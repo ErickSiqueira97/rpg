@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 import unicodedata
 
@@ -29,6 +30,18 @@ RISK_DICE = {
 }
 
 SOCIAL = {"persuasao", "enganacao", "intimidacao", "atuacao"}
+SAGA_DC_TABLE = {"muito_facil": 5, "facil": 10, "medio": 15, "dificil": 20}
+SAGA_ACTION_CHECKS = (
+    (re.compile(r"\b(piadas?|brincadeiras?|gracas?)\b"), "atuacao", "essencia"),
+    (re.compile(r"\b(ment\w*|engan\w*|blef\w*|desentendid\w*|fing\w*)\b"), "enganacao", "essencia"),
+    (re.compile(r"\b(intuir|ler.*intenc\w*|perceber mentira|notar mentira|avaliar.*dispos\w*)\b"), "intuicao", "essencia"),
+    (re.compile(r"\b(resist\w*|aguent\w*|suport\w*)\b.*\b(frio|veneno|cansaco|exaust\w*|folego|respir\w*|sufoc\w*)\b"), "", "vigor"),
+    (re.compile(r"\b(prender|segurar)\b.*\b(respir\w*|folego)\b"), "", "vigor"),
+    (re.compile(r"\b(convers\w*|convenc\w*|persuad\w*|acalm\w*|negoci\w*|suborn\w*)\b"), "persuasao", "essencia"),
+    (re.compile(r"\b(salt\w*|escal\w*|arromb\w*|forc\w*|empurr\w*|pux\w*|levant\w*|nad\w*)\b"), "atletismo", "forca"),
+)
+SAGA_PRESENCE_SKILLS = {"atuacao", "enganacao", "intuicao", "persuasao"}
+logger = logging.getLogger(__name__)
 
 
 def _fold(text: str) -> str:
@@ -96,6 +109,28 @@ def _force_risky(action: str, intent: dict) -> dict:
     return forced
 
 
+def _map_saga_action(action: str, intent: dict) -> dict:
+    if intent.get("tipo") not in {"pericia", "atributo", "salvaguarda"}:
+        return intent
+    text = _fold(action)
+    for pattern, skill, ability in SAGA_ACTION_CHECKS:
+        if not pattern.search(text):
+            continue
+        mapped = dict(intent)
+        suggested = intent.get("atributo")
+        if suggested and suggested != ability:
+            logger.info("teste corrigido: %s -> %s", suggested, ability)
+        mapped.update(
+            {
+                "tipo": "pericia" if skill else "atributo",
+                "pericia": skill,
+                "atributo": ability,
+            }
+        )
+        return mapped
+    return intent
+
+
 def _signed(value: int) -> str:
     return f"+{value}" if value >= 0 else str(value)
 
@@ -136,6 +171,8 @@ def resolve_action(
         return _death_save(character, world, sheet, seed, mode, profile)
 
     intent = _force_risky(action, intent)
+    if mode == "saga":
+        intent = _map_saga_action(action, intent)
     _maybe_crime(world, action, seed)
     if intent.get("intencao") in {"descansar_curto", "descanso_curto"} or "descanso curto" in _fold(action):
         return _short_rest(character, world, sheet, mode)
@@ -247,7 +284,22 @@ def _check(character, world, sheet, intent, seed, mode, profile, action) -> dict
     flat, advantage, disadvantage, notes = _bonus_and_sides(
         character, sheet, world, kind="salvaguarda" if intent.get("tipo") == "salvaguarda" else "pericia", ability=ability, proficient=proficient
     )
-    if intent.get("pericia") == "furtividade" and intent.get("intencao") == "esconder":
+    difficulty = str(intent.get("dificuldade") or "medio")
+    if mode == "saga":
+        if intent.get("pericia") == "furtividade" and intent.get("intencao") == "esconder":
+            dc = SAGA_DC_TABLE["medio"]
+            dc_reason = "CD fixa de Esconder"
+        else:
+            dc = SAGA_DC_TABLE.get(difficulty, SAGA_DC_TABLE["medio"])
+            dc_reason = f"tabela fixa, dificuldade {difficulty}"
+        if intent.get("intencao") == "influenciar" or intent.get("pericia") in SOCIAL:
+            attitude = str(world.get("atitudeAlvo") or "indiferente")
+            if attitude == "amigavel":
+                advantage = True
+            elif attitude == "hostil":
+                disadvantage = True
+        logger.info("CD do teste: %s; motivo: %s", dc, dc_reason)
+    elif intent.get("pericia") == "furtividade" and intent.get("intencao") == "esconder":
         dc = 15
     elif intent.get("intencao") == "influenciar" or intent.get("pericia") in SOCIAL:
         dc = max(15, 10)
@@ -257,8 +309,9 @@ def _check(character, world, sheet, intent, seed, mode, profile, action) -> dict
         elif attitude == "hostil":
             disadvantage = True
     else:
-        dc = dc_from_label(intent.get("dificuldade") or "medio", mode=mode, profile=profile)
-    dc = max(5, min(dc, 20 if mode != "saga" else {"facil": 20, "normal": 25, "brutal": 30}.get(profile, 25)))
+        dc = dc_from_label(difficulty, mode=mode, profile=profile)
+    if mode != "saga":
+        dc = max(5, min(dc, 20))
     advantage, disadvantage = _merge_advantage(intent.get("vantagem") or "nenhuma", advantage, disadvantage)
     if flat <= -100:
         linha = f"🛡️ {label}: falha automática"
@@ -273,6 +326,8 @@ def _check(character, world, sheet, intent, seed, mode, profile, action) -> dict
     modo_txt = f", {modo} {dice_txt}" if modo != "normal" else ""
     shown = dice[0] if modo == "normal" else used
     linha = f"🎲 {label} ({ATTR_NAMES.get(ability, ability)}){modo_txt}: {shown} + {flat} = {total} vs CD {dc} — {'sucesso' if success else 'falha'}"
+    if mode == "saga" and intent.get("pericia") in SAGA_PRESENCE_SKILLS:
+        linha = linha.replace(f"({ATTR_NAMES.get(ability, ability)})", "(Presença)")
     if intent.get("forcado"):
         linha += " · teste obrigatório"
     if notes:

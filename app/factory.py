@@ -13,6 +13,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
+from app.anilist import AniListError, search_characters
 from app.billing import ACTIVATED, CANCELED, WEBHOOK_CONTRACT, apply_billing_event
 from app.config import Settings, load_settings
 from app.db import Store
@@ -22,18 +23,31 @@ from app.missions import STARTER, mission_by_id
 from app.moderation import Moderator
 from app.narrator import GameEvent, Narrator, new_saga_world
 from app.plans import daily_limit, day_key, days_left, effective_plan, next_reset_at
-from app.catalog import origin_by_id, public_catalog, resolve_quero
+from app.catalog import (
+    RACES,
+    archetype_by_id,
+    locked_milestones,
+    origin_by_id,
+    public_catalog,
+    resolve_quero,
+)
 from app.engine.duel import archetype_profile, fight, profile_from_character
 from app.engine.sheet import (
+    CLASSES,
     apply_asi,
     apply_origin_bonus,
     blank_sheet,
     class_id_for,
     grant_xp,
+    hit_die,
+    hp_at_level_one,
     migrate_legacy,
+    proficiency_bonus,
     recompute_pe,
     training_xp_cap,
+    validate_point_budget,
 )
+from app.engine.math import ATTR_NAMES, SKILL_NAMES, modifier
 from app.engine.world import SHOP, buy, judgment, set_contract
 from app.story import clean_line, validate_attributes
 
@@ -76,6 +90,7 @@ def create_app(
             "falso": settings.fake,
             "provedores": providers,
             "rotaPaga": (not settings.fake and build_spec(settings).paid_entry is not None) or settings.fake,
+            "oficina": settings.feature_oficina,
         }
 
     @app.post("/api/cadastro")
@@ -109,6 +124,35 @@ def create_app(
             return user
         return _public_user(store, settings, user, clock())
 
+    @app.post("/api/personagens/detalhamento")
+    async def detalhamento_personagem(request: Request):
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        body = await _body(request)
+        try:
+            origin = clean_line(body.get("origem"), 80, "Origem")
+            archetype = clean_line(body.get("arquetipo"), 40, "Arquétipo")
+            attributes, sheet, archetype = _build_sheet(body, origin, archetype)
+        except ValueError as exc:
+            return _erro(400, "ficha", str(exc))
+        detail = _character_detail(attributes, sheet, archetype)
+        sources = sheet.get("fontesAtributos") or {}
+        base = sources.get("base") or attributes
+        return {
+            "detalhamento": detail,
+            "previsaoAtributos": [
+                {
+                    "id": item["id"],
+                    "nome": item["nome"],
+                    "antes": int(base.get(item["id"], item["total"])),
+                    "depois": item["total"],
+                    "resumo": item["resumo"],
+                }
+                for item in detail["atributos"]
+            ],
+        }
+
     @app.post("/api/personagens")
     async def criar_personagem(request: Request):
         user = _user(request, store)
@@ -124,6 +168,12 @@ def create_app(
             attributes, sheet, archetype = _build_sheet(body, origin, archetype)
         except ValueError as exc:
             return _erro(400, "ficha", str(exc))
+        reference_id = str(body.get("referenciaAnilistId") or "").strip()
+        if reference_id:
+            reference = store.external_reference("anilist", reference_id)
+            if reference is None:
+                return _erro(400, "referencia", "Busque novamente a referência do AniList antes de criar a ficha.")
+            sheet["referenciaAnilist"] = {"id": reference_id, "url": reference["url"]}
         character = store.create_character(user.id, name, origin, archetype, concept, attributes, clock(), sheet)
         return _public_character(character)
 
@@ -146,13 +196,86 @@ def create_app(
     async def catalogo():
         return public_catalog()
 
+    @app.get("/api/referencias/anilist")
+    async def buscar_referencias_anilist(request: Request):
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        query = (request.query_params.get("q") or "").strip()
+        if len(query) < 2 or len(query) > 80:
+            return _erro(400, "busca", "A busca precisa ter entre 2 e 80 caracteres.")
+        query_key = " ".join(query.casefold().split())
+        cached = store.cached_external_search("anilist", query_key, clock())
+        if cached is not None:
+            return {"resultados": cached, "cache": True}
+        try:
+            results = await search_characters(query)
+        except AniListError as exc:
+            return _erro(503, "anilist", str(exc))
+        now = clock()
+        store.cache_external_search("anilist", query_key, results, now, now + 6 * 60 * 60)
+        return {"resultados": results, "cache": False}
+
+    @app.get("/api/biblioteca")
+    async def listar_biblioteca(request: Request):
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        return store.list_user_creations(user.id)
+
+    @app.post("/api/biblioteca")
+    async def criar_conteudo_biblioteca(request: Request):
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        body = await _body(request)
+        kind = str(body.get("tipo") or "")
+        if kind not in {"item", "habilidade"}:
+            return _erro(400, "conteudo", "O tipo deve ser item ou habilidade.")
+        try:
+            name = clean_line(body.get("nome"), 60, "Nome")
+            summary = clean_line(body.get("resumo"), 240, "Resumo")
+            effect = clean_line(body.get("efeito"), 1000, "Efeito")
+        except ValueError as exc:
+            return _erro(400, "conteudo", str(exc))
+        reference_id = str(body.get("referenciaAnilistId") or "").strip() or None
+        if reference_id and (
+            not reference_id.isdecimal()
+            or store.external_reference("anilist", reference_id) is None
+        ):
+            return _erro(400, "referencia", "Busque novamente a referência do AniList antes de vincular.")
+        creation = store.create_user_creation(
+            user.id,
+            kind,
+            name,
+            summary,
+            effect,
+            reference_id,
+            clock(),
+        )
+        return creation
+
+    @app.delete("/api/biblioteca/{creation_id}")
+    async def excluir_conteudo_biblioteca(creation_id: str, request: Request):
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        if not store.delete_user_creation(user.id, creation_id):
+            return _erro(404, "conteudo", "Conteúdo não encontrado.")
+        return {"ok": True}
+
     @app.post("/api/quero")
     async def quero(request: Request):
         user = _user(request, store)
         if isinstance(user, JSONResponse):
             return user
         body = await _body(request)
-        build = await resolve_quero(str(body.get("texto") or ""), request.app.state.gateway)
+        build = await resolve_quero(
+            str(body.get("texto") or ""),
+            request.app.state.gateway,
+            anilist_id=body.get("referenciaAnilistId"),
+            anilist_search=search_characters,
+        )
         if build is None:
             return _erro(400, "quero", "Diga o que você quer ser, em uma frase.")
         return build
@@ -425,21 +548,39 @@ def _build_sheet(body: dict, origin: str, archetype: str) -> tuple[dict, dict, s
     class_id = class_id_for(class_name)
     origin_row = origin_by_id(str(body.get("origemId") or ""))
     values = {name: raw.get(name) for name in ("forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia")}
-    try:
-        base = {name: int(value) for name, value in values.items()}
-    except (TypeError, ValueError) as exc:
-        raise ValueError("Atributos inválidos.") from exc
-    if all(8 <= value <= 15 for value in base.values()):
-        bonus = body.get("bonusOrigem") or {}
-        if origin_row and bonus and any(name not in origin_row["atributos"] for name in bonus):
-            raise ValueError("O bônus da origem só cai nos três atributos dela.")
+    if any(isinstance(value, bool) or not isinstance(value, int) for value in values.values()):
+        raise ValueError("Atributos devem ser números inteiros.")
+    base = {name: int(value) for name, value in values.items()}
+    legacy_input = (
+        not body.get("classe")
+        and not body.get("origemId")
+        and not body.get("bonusOrigem")
+        and all(4 <= value <= 10 for value in base.values())
+    )
+    if not legacy_input:
+        base = validate_point_budget(base)
+        raw_bonus = body.get("bonusOrigem")
+        if raw_bonus is not None and not isinstance(raw_bonus, dict):
+            raise ValueError("O bônus da origem deve ser informado como atributos e valores.")
+        if raw_bonus == {}:
+            raise ValueError("A origem soma +2 e +1, ou +1 em três atributos.")
+        bonus = raw_bonus or {}
+        if bonus and (
+            origin_row is None
+            or any(name not in origin_row["atributos"] for name in bonus)
+        ):
+            raise ValueError("O bônus da origem só pode ser aplicado aos atributos disponíveis.")
         if bonus:
             attributes = apply_origin_bonus(base, bonus)
         elif origin_row:
-            first, second = origin_row["atributos"][0], origin_row["atributos"][1]
-            attributes = apply_origin_bonus(base, {first: 2, second: 1})
+            attributes = apply_origin_bonus(base, origin_row["bonusAtributos"])
         else:
             attributes = apply_origin_bonus(base, {"vigor": 2, "forca": 1})
+        origin_bonus = {
+            name: attributes[name] - base[name]
+            for name in base
+            if attributes[name] != base[name]
+        }
         sheet = blank_sheet(class_id, attributes)
         if origin_row:
             sheet["pericias"] = list(dict.fromkeys([*sheet["pericias"], *origin_row["pericias"]]))
@@ -447,10 +588,14 @@ def _build_sheet(body: dict, origin: str, archetype: str) -> tuple[dict, dict, s
     else:
         attributes = validate_attributes(base)
         attributes, sheet = migrate_legacy(attributes, class_name)
+        base = dict(attributes)
+        origin_bonus = {}
     sheet = recompute_pe(sheet, attributes)
     sheet["classeId"] = class_id
     if body.get("raca"):
         sheet["racaId"] = str(body.get("raca"))
+    if body.get("variante"):
+        sheet["varianteRaca"] = str(body.get("variante"))[:40]
     if body.get("via"):
         sheet["viaId"] = str(body.get("via"))
     if body.get("subclasse"):
@@ -461,7 +606,151 @@ def _build_sheet(body: dict, origin: str, archetype: str) -> tuple[dict, dict, s
         sheet["viaId"] = ""
     if origin_row:
         sheet["origemId"] = origin_row["id"]
+    sheet["fontesAtributos"] = {
+        "base": base,
+        "origem": origin_bonus,
+        "raca": {},
+        "classe": {},
+    }
+    known_build = archetype_by_id(str(body.get("buildId") or ""))
+    if known_build:
+        submitted = {
+            "raca": body.get("raca"),
+            "variante": body.get("variante") or "",
+            "origem": body.get("origemId"),
+            "classe": body.get("classe"),
+            "subclasse": body.get("subclasse"),
+            "via": body.get("via") or "",
+            "traco_destino": body.get("traco") or "",
+            "conceito": body.get("conceito") or "",
+        }
+        fixed = {name: known_build.get(name, "") for name in submitted}
+        if submitted == fixed:
+            sheet["buildId"] = known_build["id"]
+            sheet["estiloLuta"] = known_build["estilo_luta"]
+            sheet["atributosBase"] = dict(known_build["atributos_base"])
+            sheet["marcosSaga"] = locked_milestones(
+                known_build["marcos_saga"],
+                level=int(sheet.get("nivel") or 1),
+            )
     return attributes, sheet, archetype
+
+
+def _character_detail(attributes: dict, sheet: dict, archetype: str) -> dict:
+    sources = sheet.get("fontesAtributos") or {}
+    base = sources.get("base") or attributes
+    origin_bonus = sources.get("origem") or {}
+    race_bonus = sources.get("raca") or {}
+    class_bonus = sources.get("classe") or {}
+    origin_row = origin_by_id(str(sheet.get("origemId") or ""))
+    origin_name = origin_row["nome"] if origin_row else "origem"
+    race_row = next(
+        (item for item in RACES if item["id"] == str(sheet.get("racaId") or "")),
+        None,
+    )
+    race_name = race_row["nome"] if race_row else "raça"
+    attribute_details = []
+    for key, total in attributes.items():
+        base_value = int(base.get(key, total))
+        race_value = int(race_bonus.get(key, 0))
+        origin_value = int(origin_bonus.get(key, 0))
+        class_value = int(class_bonus.get(key, 0))
+        other_value = int(total) - base_value - race_value - origin_value - class_value
+        changes = [
+            (race_value, race_name),
+            (origin_value, origin_name),
+            (class_value, archetype),
+            (other_value, "outros"),
+        ]
+        bonuses = [
+            f"{_signed_detail(amount)} ({source})"
+            for amount, source in changes
+            if amount
+        ]
+        formula = f"{ATTR_NAMES.get(key, key)} {base_value}"
+        if bonuses:
+            formula += " " + " ".join(bonuses)
+        formula += f" = {int(total)} → mod {_signed_detail(modifier(total))}"
+        attribute_details.append(
+            {
+                "id": key,
+                "nome": ATTR_NAMES.get(key, key),
+                "base": base_value,
+                "raca": race_value,
+                "origem": origin_value,
+                "classe": class_value,
+                "outros": other_value,
+                "total": int(total),
+                "modificador": modifier(total),
+                "resumo": formula,
+            }
+        )
+
+    class_id = str(sheet.get("classeId") or class_id_for(archetype))
+    class_skills = set(CLASSES.get(class_id, {}).get("pericias") or [])
+    origin_skills = set(origin_row.get("pericias") or []) if origin_row else set()
+    race_skills = set(sheet.get("periciasRaca") or [])
+    skill_details = []
+    for skill in sheet.get("pericias") or []:
+        sources_for_skill = []
+        if skill in class_skills:
+            sources_for_skill.append(archetype)
+        if skill in origin_skills:
+            sources_for_skill.append(origin_name)
+        if skill in race_skills:
+            sources_for_skill.append(race_name)
+        if not sources_for_skill:
+            sources_for_skill.append("outros")
+        skill_details.append(
+            {
+                "id": skill,
+                "nome": SKILL_NAMES.get(skill, skill),
+                "fontes": sources_for_skill,
+            }
+        )
+
+    level = int(sheet.get("nivel") or 1)
+    vigor = int(attributes.get("vigor") or 10)
+    max_hp = int(sheet.get("vidaMax") or hp_at_level_one(class_id, vigor))
+    starting_hp = hp_at_level_one(class_id, vigor)
+    hp_growth = max_hp - starting_hp
+    hp_formula = (
+        f"PV {max_hp} = d{hit_die(class_id)} máximo {hit_die(class_id)} "
+        f"+ Vigor {_signed_detail(modifier(vigor))}"
+    )
+    if level > 1:
+        hp_formula += f" + progressão de níveis {_signed_detail(hp_growth)}"
+    agility_mod = modifier(int(attributes.get("agilidade") or 10))
+    prof = proficiency_bonus(sheet)
+    return {
+        "atributos": attribute_details,
+        "estatisticas": [
+            {
+                "id": "ca",
+                "nome": "CA",
+                "valor": 10 + agility_mod,
+                "formula": f"CA {10 + agility_mod} = 10 + Agilidade {_signed_detail(agility_mod)} + armadura 0 (sem armadura equipada)",
+            },
+            {"id": "pv", "nome": "PV", "valor": max_hp, "formula": hp_formula},
+            {
+                "id": "iniciativa",
+                "nome": "Iniciativa",
+                "formula": f"Iniciativa = d20 + Agilidade {_signed_detail(agility_mod)}",
+            },
+            {
+                "id": "proficiencia",
+                "nome": "Bônus de proficiência",
+                "valor": prof,
+                "formula": f"Proficiência +{prof} = 2 + ⌊(nível {level} - 1) / 4⌋",
+            },
+        ],
+        "pericias": skill_details,
+        "marcosSaga": sheet.get("marcosSaga") or [],
+    }
+
+
+def _signed_detail(value: int) -> str:
+    return f"+{value}" if value >= 0 else str(value)
 
 
 def _public_character(character) -> dict:
@@ -485,6 +774,7 @@ def _public_character(character) -> dict:
         "estagio": sheet.get("estagio") or 0,
         "pendente": bool(sheet.get("pendente")),
         "ficha": sheet,
+        "detalhamento": _character_detail(character.attributes, sheet, character.archetype),
     }
 
 

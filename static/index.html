@@ -32,6 +32,35 @@
     <h2>Seus personagens</h2>
     <div id="personagens" class="cards"></div>
     <p><button type="button" id="abrir-ficha">Novo personagem</button></p>
+    <section id="estudio" hidden>
+      <h2>Oficina privada</h2>
+      <p>Crie rascunhos autorais de itens e habilidades. As referências do AniList não são copiadas para as regras do jogo.</p>
+      <p class="muted">Os efeitos ficam salvos como texto e ainda não são executados pelo motor de regras.</p>
+      <form id="biblioteca-busca">
+        <label for="biblioteca-query">Buscar personagem no AniList</label>
+        <input id="biblioteca-query" maxlength="80" autocomplete="off" placeholder="Nome do personagem">
+        <button type="submit">Buscar referência</button>
+      </form>
+      <div id="biblioteca-resultados" class="reference-results" aria-live="polite"></div>
+      <p id="biblioteca-referencia-selecionada" class="muted" hidden></p>
+      <form id="biblioteca-form">
+        <label for="conteudo-tipo">Tipo</label>
+        <select id="conteudo-tipo" name="tipo">
+          <option value="item">Item</option>
+          <option value="habilidade">Habilidade</option>
+        </select>
+        <label for="conteudo-nome">Nome próprio no RPG</label>
+        <input id="conteudo-nome" name="nome" required maxlength="60">
+        <label for="conteudo-resumo">Resumo</label>
+        <input id="conteudo-resumo" name="resumo" required maxlength="240">
+        <label for="conteudo-efeito">Efeito e regras pretendidas</label>
+        <textarea id="conteudo-efeito" name="efeito" required maxlength="1000"></textarea>
+        <input id="conteudo-ref-id" name="referenciaAnilistId" type="hidden">
+        <button type="submit">Salvar rascunho privado</button>
+      </form>
+      <h3>Seus rascunhos</h3>
+      <div id="biblioteca-lista" class="cards"></div>
+    </section>
     <h2>Treino e arena</h2>
     <p>
       <label for="treino-personagem">Personagem</label>
@@ -76,28 +105,53 @@
       <input id="quero-texto" maxlength="120" autocomplete="off" placeholder="Descreva o herói, sem precisar do nome">
       <button type="button" id="quero">Sugerir ficha</button>
       <p id="quero-resultado"></p>
+      <p id="build-warning" class="build-warning" role="status" hidden>Fora do build conhecido.</p>
+      <section id="quero-marcos" class="detalhamento" aria-live="polite" hidden>
+        <h3>A conquistar nas sagas</h3>
+        <ul id="quero-marcos-list"></ul>
+      </section>
       <label for="nome">Nome</label>
       <input id="nome" name="nome" required maxlength="40" autocomplete="off">
+      <details class="reference-picker">
+        <summary>Vincular referência do AniList (opcional)</summary>
+        <label for="ficha-referencia-query">Buscar personagem</label>
+        <input id="ficha-referencia-query" maxlength="80" autocomplete="off">
+        <button type="button" id="ficha-referencia-buscar">Buscar</button>
+        <div id="ficha-referencia-resultados" class="reference-results" aria-live="polite"></div>
+        <p id="ficha-referencia-selecionada" class="muted" hidden></p>
+      </details>
       <label for="raca">Raça</label>
-      <select id="raca" name="raca"></select>
+      <select id="raca" name="raca" class="catalog-choice"></select>
+      <p class="catalog-selected-summary" data-selected-summary-for="raca" aria-live="polite"></p>
+      <details class="catalog-picker" data-picker-for="raca"><summary>Ver opções de raça</summary><div class="catalog-options"></div><ul class="catalog-preview" aria-live="polite"></ul></details>
       <label for="variante">Variante</label>
       <select id="variante" name="variante"></select>
       <label for="origem-id">Origem</label>
-      <select id="origem-id" name="origemId"></select>
+      <select id="origem-id" name="origemId" class="catalog-choice"></select>
+      <p class="catalog-selected-summary" data-selected-summary-for="origem-id" aria-live="polite"></p>
+      <details class="catalog-picker" data-picker-for="origem-id"><summary>Ver opções de origem</summary><div class="catalog-options"></div><ul class="catalog-preview" aria-live="polite"></ul></details>
       <input id="origem" name="origem" required maxlength="80" value="Mercenário" class="visually-hidden" tabindex="-1" aria-hidden="true">
       <label for="classe">Classe</label>
-      <select id="classe" name="classe"></select>
+      <select id="classe" name="classe" class="catalog-choice"></select>
+      <p class="catalog-selected-summary" data-selected-summary-for="classe" aria-live="polite"></p>
+      <details class="catalog-picker" data-picker-for="classe"><summary>Ver opções de classe</summary><div class="catalog-options"></div><ul class="catalog-preview" aria-live="polite"></ul></details>
       <label for="subclasse">Subclasse</label>
-      <select id="subclasse" name="subclasse"></select>
+      <select id="subclasse" name="subclasse" class="catalog-choice"></select>
+      <p class="catalog-selected-summary" data-selected-summary-for="subclasse" aria-live="polite"></p>
+      <details class="catalog-picker" data-picker-for="subclasse"><summary>Ver opções de subclasse</summary><div class="catalog-options"></div><ul class="catalog-preview" aria-live="polite"></ul></details>
       <label for="via">Via</label>
-      <select id="via" name="via"></select>
+      <select id="via" name="via" class="catalog-choice"></select>
+      <p class="catalog-selected-summary" data-selected-summary-for="via" aria-live="polite"></p>
+      <details class="catalog-picker" data-picker-for="via"><summary>Ver opções de Via</summary><div class="catalog-options"></div><ul class="catalog-preview" aria-live="polite"></ul></details>
       <label for="traco">Traço de Destino</label>
-      <select id="traco" name="traco"></select>
+      <select id="traco" name="traco" class="catalog-choice"></select>
+      <p class="catalog-selected-summary" data-selected-summary-for="traco" aria-live="polite"></p>
+      <details class="catalog-picker" data-picker-for="traco"><summary>Ver opções de Traço</summary><div class="catalog-options"></div><ul class="catalog-preview" aria-live="polite"></ul></details>
       <label for="conceito">Conceito</label>
       <textarea id="conceito" name="conceito" maxlength="400"></textarea>
       <fieldset>
         <legend>Atributos</legend>
-        <p id="pontos">Pontos usados: 27 / 27</p>
+        <p id="pontos">Pontos restantes: 27</p>
         <p id="bonus-origem">Bônus da origem: +2 e +1</p>
         <div class="atributo"><span id="rotulo-forca">Força</span><button type="button" data-step="forca" data-dir="-1" aria-label="Diminuir Força">−</button><input id="forca" data-attr type="number" min="8" max="15" value="15" aria-labelledby="rotulo-forca"><button type="button" data-step="forca" data-dir="1" aria-label="Aumentar Força">+</button><button type="button" data-bonus="forca">+2</button></div>
         <div class="atributo"><span id="rotulo-agilidade">Agilidade</span><button type="button" data-step="agilidade" data-dir="-1" aria-label="Diminuir Agilidade">−</button><input id="agilidade" data-attr type="number" min="8" max="15" value="14" aria-labelledby="rotulo-agilidade"><button type="button" data-step="agilidade" data-dir="1" aria-label="Aumentar Agilidade">+</button><button type="button" data-bonus="agilidade">+1</button></div>
@@ -106,7 +160,15 @@
         <div class="atributo"><span id="rotulo-intelecto">Intelecto</span><button type="button" data-step="intelecto" data-dir="-1" aria-label="Diminuir Intelecto">−</button><input id="intelecto" data-attr type="number" min="8" max="15" value="10" aria-labelledby="rotulo-intelecto"><button type="button" data-step="intelecto" data-dir="1" aria-label="Aumentar Intelecto">+</button><button type="button" data-bonus="intelecto">+0</button></div>
         <div class="atributo"><span id="rotulo-essencia">Essência</span><button type="button" data-step="essencia" data-dir="-1" aria-label="Diminuir Essência">−</button><input id="essencia" data-attr type="number" min="8" max="15" value="8" aria-labelledby="rotulo-essencia"><button type="button" data-step="essencia" data-dir="1" aria-label="Aumentar Essência">+</button><button type="button" data-bonus="essencia">+0</button></div>
       </fieldset>
-      <button type="submit">Criar ficha</button>
+      <section id="quero-revisao" class="detalhamento" aria-live="polite" hidden>
+        <h3>Revise os valores e suas fontes</h3>
+        <p id="quero-origem-build" class="muted"></p>
+        <ul id="quero-atributos" data-detalhamento-atributos></ul>
+        <ul id="quero-estatisticas" data-detalhamento-estatisticas></ul>
+        <h4>Perícias proficientes</h4>
+        <ul id="quero-pericias" data-detalhamento-pericias></ul>
+      </section>
+      <button type="submit" id="confirmar-ficha">Revisar ficha</button>
       <button type="button" id="fechar-ficha">Cancelar</button>
     </form>
   </dialog>
@@ -169,7 +231,13 @@
           </p>
           <p id="vida-rotulo"></p>
           <div class="barra" aria-hidden="true"><span id="vida-barra"></span></div>
-          <ul id="atributos-lista"></ul>
+          <ul id="atributos-lista" hidden></ul>
+          <div id="ficha-detalhamento" class="detalhamento">
+            <ul data-detalhamento-atributos></ul>
+            <ul data-detalhamento-estatisticas></ul>
+            <h4>Perícias proficientes</h4>
+            <ul data-detalhamento-pericias></ul>
+          </div>
         </div>
         <div role="tabpanel" id="painel-inventario" aria-labelledby="tab-inventario" hidden>
           <ul id="inventario"></ul>

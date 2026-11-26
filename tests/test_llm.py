@@ -266,6 +266,46 @@ async def test_resposta_so_com_estado_e_transitória_e_cai_no_proximo(caplog):
     assert "finish_reason=stop" in caplog.text or "finish_reason=length" in caplog.text
 
 
+@pytest.mark.asyncio
+async def test_build_json_usa_modo_estruturado_e_tenta_modelo_reserva(caplog):
+    caplog.set_level(logging.WARNING, logger="uvicorn.error")
+    settings = Settings(
+        gemini_api_key="gemini-secret",
+        gemini_model="gemini-3.5-flash-lite",
+        gemini_fallback_model="gemini-3.1-flash-lite,gemini-3.8-flash",
+    )
+    calls = []
+
+    async def complete(**kwargs):
+        calls.append(kwargs)
+        if len(calls) == 1:
+            return {
+                "choices": [{"message": {"content": ""}, "finish_reason": "stop"}],
+                "promptFeedback": {"blockReason": "SAFETY"},
+                "raw": "sem conteúdo",
+            }
+        return {
+            "choices": [{"message": {"content": '{"classe":"grimorista"}'}, "finish_reason": "stop"}]
+        }
+
+    gateway = LiteLLMGateway(build_spec(settings), settings, complete=complete)
+    result = await gateway.complete_json("free", [{"role": "user", "content": "build"}])
+
+    assert result == '{"classe":"grimorista"}'
+    assert calls[0]["model"] == "gemini/gemini-3.5-flash-lite"
+    assert calls[1]["model"] == "gemini/gemini-3.1-flash-lite"
+    for call in calls:
+        assert call["stream"] is False
+        assert call["response_format"] == {"type": "json_object"}
+        assert call["max_tokens"] == 1500
+        assert call["timeout"] == 25
+        assert "temperature" not in call
+        assert "top_p" not in call
+    assert "finish_reason=stop" in caplog.text
+    assert "blockReason" in caplog.text
+    assert "resposta_bruta=" in caplog.text
+
+
 def test_classifica_falha_do_provedor():
     assert classify_provider_error(RuntimeError("401 API key not valid"), "Gemini") == "Gemini: chave inválida"
     assert classify_provider_error(RuntimeError("model gemini-x was not found"), "Gemini") == "Gemini: modelo não encontrado"

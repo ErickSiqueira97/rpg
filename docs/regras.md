@@ -520,3 +520,9 @@ O lançamento segue as fases pedidas no código, que cobrem o plano abaixo:
 | 3 | Combate por zonas e sistemas de mundo |
 | 4 | Arena e Professor |
 | 5 | Simulador `python -m app.simular` e changelog |
+
+## Testes da saga
+
+Nos testes da saga, a CD usa somente a tabela fixa: muito fácil 5, fácil 10, média 15 e difícil 20. A escolha de dificuldade não recebe ajustes por perfil; se uma regra futura alterar a CD, o motivo deve ser registrado no log.
+
+Persuasão, Enganação, Atuação e Intuição usam Presença (Essência na ficha); Atletismo usa Força. Vigor fica reservado a testes de resistência física, como frio, veneno, cansaço e prender o fôlego. Essas regras do fluxo da saga não alteram o motor de duelo do treino.

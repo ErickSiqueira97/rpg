@@ -102,6 +102,7 @@ class Settings:
     moderation_terms: tuple[str, ...] = ()
     billing_checkout_url: str = ""
     allow_dev_plan_toggle: bool = False
+    feature_oficina: bool = False
     host: str = "127.0.0.1"
     port: int = 8000
 
@@ -170,6 +171,7 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         moderation_terms=terms,
         billing_checkout_url=get("BILLING_CHECKOUT_URL").strip(),
         allow_dev_plan_toggle=_bool(get("ALLOW_DEV_PLAN_TOGGLE")),
+        feature_oficina=_bool(get("FEATURE_OFICINA")),
         host=get("HOST", "127.0.0.1").strip() or "127.0.0.1",
         port=_int("PORT", get("PORT"), 8000),
     )

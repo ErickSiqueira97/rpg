@@ -7,9 +7,90 @@ const fichaDialog = document.querySelector("#ficha-dialog");
 let token = localStorage.getItem("token") || "";
 let sagaId = "";
 let fichaAtual = null;
+let buildConhecido = null;
+let origemBuildFicha = "";
+let referenciaFicha = null;
+let referenciaConteudo = null;
 
 function say(text) {
   statusEl.textContent = text || "";
+}
+
+function renderizarReferencias(resultados, raiz, escolher) {
+  raiz.replaceChildren();
+  if (!resultados.length) {
+    const empty = document.createElement("p");
+    empty.className = "muted";
+    empty.textContent = "Nenhum personagem encontrado.";
+    raiz.append(empty);
+    return;
+  }
+  resultados.forEach((referencia) => {
+    const card = document.createElement("article");
+    card.className = "reference-card";
+    const nome = document.createElement("strong");
+    nome.textContent = referencia.nome;
+    const obras = document.createElement("p");
+    obras.textContent = (referencia.obras || []).map((obra) => obra.titulo).join(" · ")
+      || "Obra não informada";
+    const link = document.createElement("a");
+    link.href = referencia.url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "Abrir no AniList";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "Vincular referência";
+    button.addEventListener("click", () => escolher(referencia));
+    card.append(nome, obras, link, button);
+    raiz.append(card);
+  });
+}
+
+async function buscarReferenciasAnilist(query) {
+  const result = await api("/api/referencias/anilist?q=" + encodeURIComponent(query));
+  return result.resultados || [];
+}
+
+async function carregarBiblioteca() {
+  const contents = await api("/api/biblioteca");
+  const list = document.querySelector("#biblioteca-lista");
+  list.replaceChildren();
+  contents.forEach((content) => {
+    const card = document.createElement("article");
+    card.className = "card";
+    const title = document.createElement("h3");
+    title.textContent = (content.tipo === "item" ? "Item · " : "Habilidade · ") + content.nome;
+    const summary = document.createElement("p");
+    summary.textContent = content.resumo;
+    const effect = document.createElement("p");
+    effect.textContent = content.efeito;
+    const status = document.createElement("small");
+    status.className = "muted";
+    status.textContent = "Rascunho privado · efeito não executado pelo motor";
+    card.append(title, summary, effect, status);
+    if (content.referenciaAnilistId) {
+      const source = document.createElement("a");
+      source.href = "https://anilist.co/character/" + encodeURIComponent(content.referenciaAnilistId);
+      source.target = "_blank";
+      source.rel = "noopener noreferrer";
+      source.textContent = "Referência AniList";
+      card.append(source);
+    }
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.textContent = "Excluir";
+    remove.addEventListener("click", async () => {
+      try {
+        await api("/api/biblioteca/" + encodeURIComponent(content.id), { method: "DELETE" });
+        await carregarBiblioteca();
+      } catch (error) {
+        say(error.message);
+      }
+    });
+    card.append(remove);
+    list.append(card);
+  });
 }
 
 async function api(path, options = {}) {
@@ -37,18 +118,160 @@ function atributos() {
   return values;
 }
 
-const CUSTO = { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 };
 let bonusOrigem = { forca: 2, agilidade: 1 };
+let fichaRevisada = false;
 
-function custoCompra() {
-  return Object.values(atributos()).reduce((sum, value) => sum + (CUSTO[value] || 0), 0);
+function invalidarRevisao() {
+  if (!fichaRevisada) return;
+  fichaRevisada = false;
+  document.querySelector("#quero-revisao").hidden = true;
+  document.querySelector("#confirmar-ficha").textContent = "Revisar ficha";
+}
+
+function dadosPersonagem() {
+  return {
+    nome: document.querySelector("#nome").value,
+    origem: document.querySelector("#origem").value,
+    origemId: document.querySelector("#origem-id").value,
+    arquetipo: document.querySelector("#classe").selectedOptions[0].textContent,
+    classe: document.querySelector("#classe").value,
+    subclasse: document.querySelector("#subclasse").value,
+    raca: document.querySelector("#raca").value,
+    via: document.querySelector("#traco").value === "nulo" ? "" : document.querySelector("#via").value,
+    traco: document.querySelector("#traco").value,
+    variante: document.querySelector("#variante").hidden ? "" : document.querySelector("#variante").value,
+    conceito: document.querySelector("#conceito").value,
+    atributos: atributos(),
+    bonusOrigem: bonusOrigem,
+    buildId: buildConhecido ? buildConhecido.id : "",
+    referenciaAnilistId: referenciaFicha ? referenciaFicha.id : "",
+  };
+}
+
+function estadoBuildAtual() {
+  const body = dadosPersonagem();
+  return {
+    raca: body.raca,
+    variante: body.variante,
+    origemId: body.origemId,
+    classe: body.classe,
+    subclasse: body.subclasse,
+    via: body.via,
+    traco: body.traco,
+    conceito: body.conceito,
+    atributos: body.atributos,
+    bonusOrigem: Object.keys(bonusOrigem).sort().map((name) => [name, bonusOrigem[name]]),
+  };
+}
+
+function atualizarAvisoBuild() {
+  const warning = document.querySelector("#build-warning");
+  warning.hidden = !buildConhecido
+    || !buildConhecido.snapshot
+    || JSON.stringify(estadoBuildAtual()) === JSON.stringify(buildConhecido.snapshot);
+}
+
+function renderizarMarcosSaga(marcos) {
+  const section = document.querySelector("#quero-marcos");
+  const list = document.querySelector("#quero-marcos-list");
+  list.replaceChildren();
+  (marcos || []).forEach((milestone) => {
+    const item = document.createElement("li");
+    const heading = document.createElement("strong");
+    heading.textContent = (milestone.bloqueado ? "Bloqueado · " : "")
+      + "Nível " + milestone.nivel + " — " + milestone.habilidade;
+    const condition = document.createElement("small");
+    condition.textContent = milestone.descricao;
+    item.append(heading, condition);
+    list.append(item);
+  });
+  section.hidden = !list.childElementCount;
+}
+
+function renderizarDetalhamento(detalhamento, raiz) {
+  const atributosLista = raiz.querySelector("[data-detalhamento-atributos]");
+  const estatisticasLista = raiz.querySelector("[data-detalhamento-estatisticas]");
+  const periciasLista = raiz.querySelector("[data-detalhamento-pericias]");
+  atributosLista.replaceChildren();
+  (detalhamento.atributos || []).forEach((atributo) => {
+    const item = document.createElement("li");
+    const valor = document.createElement("strong");
+    valor.textContent = atributo.nome + " " + atributo.total;
+    const fontes = document.createElement("small");
+    fontes.textContent = atributo.resumo;
+    item.append(valor, fontes);
+    atributosLista.append(item);
+  });
+  estatisticasLista.replaceChildren();
+  (detalhamento.estatisticas || []).forEach((estatistica) => {
+    const item = document.createElement("li");
+    const valor = document.createElement("strong");
+    valor.textContent = estatistica.valor == null
+      ? estatistica.nome
+      : estatistica.nome + " " + estatistica.valor;
+    const formula = document.createElement("small");
+    formula.textContent = estatistica.formula;
+    item.append(valor, formula);
+    estatisticasLista.append(item);
+  });
+  periciasLista.replaceChildren();
+  (detalhamento.pericias || []).forEach((pericia) => {
+    const item = document.createElement("li");
+    item.textContent = pericia.nome + " — fonte: " + pericia.fontes.join(", ");
+    periciasLista.append(item);
+  });
+  if (!periciasLista.childElementCount) {
+    const item = document.createElement("li");
+    item.textContent = "Nenhuma perícia proficiente.";
+    periciasLista.append(item);
+  }
+}
+
+function custoCompra(values = atributos()) {
+  const costs = catalogo ? catalogo.custosAtributos : {};
+  return Object.values(values).reduce((sum, value) => {
+    const cost = costs[String(value)];
+    return sum + (Number.isInteger(value) && cost !== undefined ? cost : Number.POSITIVE_INFINITY);
+  }, 0);
+}
+
+function bonusOrigemValido() {
+  const origin = catalogo && catalogo.origens.find(
+    (item) => item.id === document.querySelector("#origem-id").value
+  );
+  if (!origin) return false;
+  const entries = Object.entries(bonusOrigem);
+  if (entries.some(([name, value]) => !origin.atributos.includes(name) || ![1, 2].includes(value))) {
+    return false;
+  }
+  const amounts = entries.map(([, value]) => value).sort((a, b) => b - a).join(",");
+  return amounts === "2,1" || (origin.bonusTresUm && amounts === "1,1,1");
 }
 
 function atualizarPontos() {
-  document.querySelector("#pontos").textContent = "Pontos usados: " + custoCompra() + " / 27";
+  const budget = catalogo ? catalogo.orcamentoAtributos : 0;
+  const cost = custoCompra();
+  const validAttributes = Number.isFinite(cost) && cost <= budget;
+  document.querySelector("#pontos").textContent = Number.isFinite(cost)
+    ? "Pontos restantes: " + (budget - cost)
+    : "Pontos restantes: inválido";
+  document.querySelectorAll("[data-step][data-dir='1']").forEach((button) => {
+    const input = document.getElementById(button.dataset.step);
+    const next = Number(input.value) + 1;
+    const nextCost = custoCompra({ ...atributos(), [button.dataset.step]: next });
+    button.disabled = next > 15 || !Number.isFinite(nextCost) || nextCost > budget;
+  });
+  document.querySelectorAll("[data-step][data-dir='-1']").forEach((button) => {
+    button.disabled = Number(document.getElementById(button.dataset.step).value) <= 8;
+  });
   document.querySelectorAll("[data-bonus]").forEach((button) => {
     button.textContent = "+" + (bonusOrigem[button.dataset.bonus] || 0);
+    const origin = catalogo && catalogo.origens.find(
+      (item) => item.id === document.querySelector("#origem-id").value
+    );
+    button.disabled = !origin || !origin.atributos.includes(button.dataset.bonus);
   });
+  document.querySelector("#confirmar-ficha").disabled = !validAttributes || !bonusOrigemValido();
 }
 
 document.querySelectorAll("[data-attr]").forEach((input) => {
@@ -56,41 +279,156 @@ document.querySelectorAll("[data-attr]").forEach((input) => {
 });
 
 let catalogo = null;
+let efeitoDomSingular = null;
 
 function preencherSelecao(select, items, label) {
   select.replaceChildren();
   items.forEach((item) => {
     const option = document.createElement("option");
     option.value = typeof item === "string" ? item : item.id;
-    option.textContent = label(item);
+    const name = label(item);
+    option.textContent = name;
+    if (item && typeof item === "object") option.dataset.summary = item.resumo || "";
     select.append(option);
   });
 }
 
-async function prepararCatalogo() {
-  if (!catalogo) catalogo = await api("/api/catalogo");
+function resumoOpcao(type, item) {
+  if (type === "traco" && item && typeof item === "object"
+      && item.id === "dom_singular" && efeitoDomSingular) {
+    return "Benefício: " + efeitoDomSingular.beneficio + " Custo: " + efeitoDomSingular.custo;
+  }
+  return item && typeof item === "object" ? item.resumo || "" : "";
+}
+
+function renderCatalogPicker(type, items) {
+  const picker = document.querySelector(`[data-picker-for="${type}"]`);
+  const select = document.getElementById(type);
+  const options = picker.querySelector(".catalog-options");
+  options.replaceChildren();
+  items.forEach((item) => {
+    const value = typeof item === "string" ? item : item.id;
+    const name = typeof item === "string" ? item : item.nome;
+    const card = document.createElement("article");
+    card.className = "catalog-option";
+    card.dataset.value = value;
+    card.setAttribute("aria-current", select.value === value ? "true" : "false");
+    const title = document.createElement("h4");
+    title.textContent = name;
+    card.append(title);
+    const summaryText = resumoOpcao(type, item);
+    if (summaryText) {
+      const summary = document.createElement("p");
+      summary.textContent = summaryText;
+      card.append(summary);
+    }
+    const preview = document.createElement("ul");
+    preview.className = "catalog-preview";
+    preview.setAttribute("aria-live", "polite");
+    card.addEventListener("click", () => previewCatalogChoice(type, item, preview));
+    const choose = document.createElement("button");
+    choose.type = "button";
+    choose.textContent = "Escolher";
+    choose.addEventListener("focus", () => previewCatalogChoice(type, item, preview));
+    choose.addEventListener("click", (event) => {
+      event.stopPropagation();
+      select.value = value;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+      picker.querySelector("summary").textContent = "Selecionado: " + name;
+      picker.open = false;
+      renderCatalogPicker(type, items);
+    });
+    card.append(preview, choose);
+    options.append(card);
+  });
+  const selected = items.find((item) =>
+    (typeof item === "string" ? item : item.id) === select.value
+  );
+  const selectedSummary = document.querySelector(`[data-selected-summary-for="${type}"]`);
+  if (selectedSummary) {
+    selectedSummary.textContent = selected ? resumoOpcao(type, selected) : "";
+  }
+  picker.querySelector("summary").textContent = selected
+    ? "Selecionado: " + (typeof selected === "string" ? selected : selected.nome)
+    : "Ver opções";
+}
+
+async function previewCatalogChoice(type, item, previewElement) {
+  const body = dadosPersonagem();
+  const value = typeof item === "string" ? item : item.id;
+  const name = typeof item === "string" ? item : item.nome;
+  if (type === "origem-id") {
+    body.origemId = value;
+    body.origem = name;
+    body.bonusOrigem = null;
+  } else if (type === "classe") {
+    body.classe = value;
+    body.arquetipo = name;
+    body.subclasse = item.subclasses[0];
+  } else if (type === "subclasse") {
+    body.subclasse = value;
+  } else if (type === "raca") {
+    body.raca = value;
+  } else if (type === "via") {
+    body.via = value;
+  } else if (type === "traco") {
+    body.traco = value;
+  }
+  try {
+    const result = await api("/api/personagens/detalhamento", {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+    previewElement.replaceChildren();
+    const changed = (result.previsaoAtributos || []).filter(
+      (attribute) => attribute.antes !== attribute.depois
+    );
+    if (!changed.length) {
+      const itemLine = document.createElement("li");
+      itemLine.textContent = "Atributos sem alteração para esta opção.";
+      previewElement.append(itemLine);
+      return;
+    }
+    changed.forEach((attribute) => {
+      const itemLine = document.createElement("li");
+      itemLine.textContent = `${attribute.nome} ${attribute.antes} → ${attribute.depois}`;
+      previewElement.append(itemLine);
+    });
+  } catch (error) {
+    previewElement.textContent = error.message;
+  }
+}
+
+async function prepararCatalogo(signal) {
+  if (!catalogo) catalogo = await api("/api/catalogo", signal ? { signal } : {});
   preencherSelecao(document.querySelector("#raca"), catalogo.racas, (item) => item.nome);
   preencherSelecao(document.querySelector("#origem-id"), catalogo.origens, (item) => item.nome);
   preencherSelecao(document.querySelector("#classe"), catalogo.classes, (item) => item.nome);
-  preencherSelecao(document.querySelector("#via"), [{ id: "", nome: "Sem Via" }, ...catalogo.vias], (item) => item.nome);
-  preencherSelecao(document.querySelector("#traco"), [{ id: "", nome: "Nenhum" }, ...catalogo.tracos], (item) => item.nome);
+  preencherSelecao(document.querySelector("#via"), [{ id: "", nome: "Sem Via", resumo: "Sem atributo principal ou fraqueza de Via." }, ...catalogo.vias], (item) => item.nome);
+  preencherSelecao(document.querySelector("#traco"), [{ id: "", nome: "Nenhum", resumo: "Sem benefício ou custo adicional." }, ...catalogo.tracos], (item) => item.nome);
   sincronizarClasse();
   sincronizarOrigem();
   sincronizarRaca();
+  renderCatalogPicker("raca", catalogo.racas);
+  renderCatalogPicker("origem-id", catalogo.origens);
+  renderCatalogPicker("classe", catalogo.classes);
+  renderCatalogPicker("via", [{ id: "", nome: "Sem Via", resumo: "Sem atributo principal ou fraqueza de Via." }, ...catalogo.vias]);
+  renderCatalogPicker("traco", [{ id: "", nome: "Nenhum", resumo: "Sem benefício ou custo adicional." }, ...catalogo.tracos]);
   atualizarPontos();
 }
 
 function sincronizarClasse() {
   const classe = catalogo.classes.find((item) => item.id === document.querySelector("#classe").value);
-  preencherSelecao(document.querySelector("#subclasse"), (classe.subclasses || []).map((nome) => ({ id: nome, nome })), (item) => item.nome);
+  const subclasses = classe.subclasseDetalhes || [];
+  preencherSelecao(document.querySelector("#subclasse"), subclasses, (item) => item.nome);
+  renderCatalogPicker("subclasse", subclasses);
 }
 
 function sincronizarOrigem() {
   const origem = catalogo.origens.find((item) => item.id === document.querySelector("#origem-id").value);
   document.querySelector("#origem").value = origem.nome;
-  bonusOrigem = {};
-  bonusOrigem[origem.atributos[0]] = 2;
-  bonusOrigem[origem.atributos[1]] = 1;
+  bonusOrigem = Object.assign({}, origem.bonusAtributos);
+  renderCatalogPicker("origem-id", catalogo.origens);
   atualizarPontos();
 }
 
@@ -111,45 +449,113 @@ function sincronizarRaca() {
 document.querySelector("#classe").addEventListener("change", sincronizarClasse);
 document.querySelector("#origem-id").addEventListener("change", sincronizarOrigem);
 document.querySelector("#raca").addEventListener("change", sincronizarRaca);
+document.querySelectorAll("select.catalog-choice").forEach((select) => {
+  select.addEventListener("change", () => {
+    const type = select.id;
+    let items = [];
+    if (type === "raca") items = catalogo.racas;
+    else if (type === "origem-id") items = catalogo.origens;
+    else if (type === "classe") items = catalogo.classes;
+    else if (type === "subclasse") {
+      const classe = catalogo.classes.find((item) => item.id === document.querySelector("#classe").value);
+      items = classe ? classe.subclasseDetalhes : [];
+    } else if (type === "via") {
+      items = [{ id: "", nome: "Sem Via", resumo: "Sem atributo principal ou fraqueza de Via." }, ...catalogo.vias];
+    } else if (type === "traco") {
+      items = [{ id: "", nome: "Nenhum", resumo: "Sem benefício ou custo adicional." }, ...catalogo.tracos];
+      if (select.value !== "dom_singular") efeitoDomSingular = null;
+    }
+    renderCatalogPicker(type, items);
+  });
+});
 
 document.querySelectorAll("[data-bonus]").forEach((button) => {
   button.addEventListener("click", () => {
     const origem = catalogo.origens.find((item) => item.id === document.querySelector("#origem-id").value);
     if (!origem.atributos.includes(button.dataset.bonus)) return;
     const current = bonusOrigem[button.dataset.bonus] || 0;
-    bonusOrigem[button.dataset.bonus] = current === 2 ? 0 : current + 1;
+    const next = current === 2 ? 0 : current + 1;
+    if (next === 2) {
+      Object.keys(bonusOrigem).forEach((name) => {
+        if (bonusOrigem[name] === 2) delete bonusOrigem[name];
+      });
+    }
+    if (next) bonusOrigem[button.dataset.bonus] = next;
+    else delete bonusOrigem[button.dataset.bonus];
+    invalidarRevisao();
     atualizarPontos();
+    atualizarAvisoBuild();
   });
 });
 
 document.querySelector("#quero").addEventListener("click", async () => {
+  const button = document.querySelector("#quero");
+  const label = button.textContent;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 135000);
+  button.disabled = true;
+  button.textContent = "Carregando sugestão...";
   try {
-    if (!catalogo) await prepararCatalogo();
+    if (!catalogo) await prepararCatalogo(controller.signal);
     const data = await api("/api/quero", {
       method: "POST",
-      body: JSON.stringify({ texto: "quero ser " + document.querySelector("#quero-texto").value }),
+      signal: controller.signal,
+      body: JSON.stringify({
+        texto: "quero ser " + document.querySelector("#quero-texto").value,
+        referenciaAnilistId: referenciaFicha ? String(referenciaFicha.id) : "",
+      }),
     });
     document.querySelector("#nome").value = data.nome;
     document.querySelector("#conceito").value = data.conceito || "";
     document.querySelector("#raca").value = data.raca;
-    sincronizarRaca();
+    document.querySelector("#raca").dispatchEvent(new Event("change", { bubbles: true }));
     if (data.variante) document.querySelector("#variante").value = data.variante;
     document.querySelector("#classe").value = data.classe;
     sincronizarClasse();
+    renderCatalogPicker("classe", catalogo.classes);
     document.querySelector("#subclasse").value = data.subclasse;
     if (data.origemId) {
       document.querySelector("#origem-id").value = data.origemId;
       sincronizarOrigem();
     }
     document.querySelector("#via").value = data.via || "";
+    document.querySelector("#via").dispatchEvent(new Event("change", { bubbles: true }));
+    efeitoDomSingular = data.efeitoTraco || null;
     document.querySelector("#traco").value = data.traco || "";
-    const conhecido = data.fonte === "tabela" && data.build
-      ? " Build conhecido: " + data.build + "."
-      : " A tabela não reconheceu o pedido.";
-    document.querySelector("#quero-resultado").textContent = "Sugestão: " + data.nome + "." + conhecido + " O nome pedido não entra na ficha.";
+    document.querySelector("#traco").dispatchEvent(new Event("change", { bubbles: true }));
+    Object.entries(data.atributosIniciais || {}).forEach(([name, value]) => {
+      const input = document.getElementById(name);
+      if (input) input.value = String(value);
+    });
+    renderizarMarcosSaga(data.marcosSaga);
+    buildConhecido = data.buildId ? { id: data.buildId, snapshot: null } : null;
+    origemBuildFicha = data.origemBuild || "Sugerida pelo narrador (sem referência)";
+    if (buildConhecido) buildConhecido.snapshot = estadoBuildAtual();
+    invalidarRevisao();
+    atualizarPontos();
+    atualizarAvisoBuild();
+    const singular = data.efeitoTraco
+      ? " Dom Singular: " + data.efeitoTraco.beneficio + " Custo: " + data.efeitoTraco.custo
+      : "";
+    document.querySelector("#quero-resultado").textContent = "Sugestão: " + data.nome + ". " + origemBuildFicha + "." + singular + " O nome pedido não entra na ficha.";
   } catch (error) {
-    say(error.message);
+    say(error.name === "AbortError"
+      ? "A sugestão excedeu o tempo limite. Tente novamente."
+      : error.message);
+  } finally {
+    clearTimeout(timeout);
+    button.disabled = false;
+    button.textContent = label;
   }
+});
+
+document.querySelector("#ficha").addEventListener("input", () => {
+  invalidarRevisao();
+  atualizarAvisoBuild();
+});
+document.querySelector("#ficha").addEventListener("change", () => {
+  invalidarRevisao();
+  atualizarAvisoBuild();
 });
 
 document.querySelectorAll("[data-step]").forEach((button) => {
@@ -158,7 +564,9 @@ document.querySelectorAll("[data-step]").forEach((button) => {
     const next = Number(input.value) + Number(button.dataset.dir);
     if (next < 8 || next > 15) return;
     input.value = String(next);
+    invalidarRevisao();
     atualizarPontos();
+    atualizarAvisoBuild();
   });
 });
 
@@ -215,6 +623,10 @@ async function abrirJogo(jogador) {
   if (!jogador) jogador = await api("/api/eu");
   mostrarJogador(jogador);
   await carregarFichas();
+  const features = await api("/api/saude");
+  const oficinaEnabled = Boolean(features.oficina);
+  document.querySelector("#estudio").hidden = !oficinaEnabled;
+  if (oficinaEnabled) await carregarBiblioteca();
   const sagas = await carregarSagas();
   const escolhida = escolherSaga(sagas, localStorage.getItem("sagaId"));
   const salva = localStorage.getItem("sagaId");
@@ -248,11 +660,22 @@ async function carregarFichas() {
     arq.textContent = ficha.arquetipo;
     const vida = document.createElement("p");
     vida.textContent = "Vida " + ficha.vida + "/" + ficha.vidaMax;
+    const sourceReference = ficha.ficha && ficha.ficha.referenciaAnilist;
+    if (sourceReference && sourceReference.url) {
+      const source = document.createElement("a");
+      source.href = sourceReference.url;
+      source.target = "_blank";
+      source.rel = "noopener noreferrer";
+      source.textContent = "Referência AniList";
+      card.append(titulo, arq, vida, source);
+    } else {
+      card.append(titulo, arq, vida);
+    }
     const jogar = document.createElement("button");
     jogar.type = "button";
     jogar.textContent = "Nova missão";
     jogar.addEventListener("click", () => criarMissao(ficha.id).catch((error) => say(error.message)));
-    card.append(titulo, arq, vida, jogar);
+    card.append(jogar);
     card.dataset.id = ficha.id;
     grade.append(card);
     const option = document.createElement("option");
@@ -344,35 +767,110 @@ async function arquivarSaga(id) {
 
 document.querySelector("#abrir-ficha").addEventListener("click", () => {
   prepararCatalogo().then(() => {
+    referenciaFicha = null;
+    document.querySelector("#ficha-referencia-query").value = "";
+    document.querySelector("#ficha-referencia-resultados").replaceChildren();
+    document.querySelector("#ficha-referencia-selecionada").hidden = true;
     fichaDialog.showModal();
     document.querySelector("#nome").focus();
   }).catch((error) => say(error.message));
 });
 document.querySelector("#fechar-ficha").addEventListener("click", () => fichaDialog.close());
 
+document.querySelector("#ficha-referencia-buscar").addEventListener("click", async () => {
+  const query = document.querySelector("#ficha-referencia-query").value.trim();
+  referenciaFicha = null;
+  document.querySelector("#ficha-referencia-selecionada").hidden = true;
+  try {
+    const results = await buscarReferenciasAnilist(query);
+    renderizarReferencias(results, document.querySelector("#ficha-referencia-resultados"), (reference) => {
+      referenciaFicha = reference;
+      const selected = document.querySelector("#ficha-referencia-selecionada");
+      selected.textContent = "Referência selecionada: " + reference.nome;
+      selected.hidden = false;
+    });
+  } catch (error) {
+    say(error.message);
+  }
+});
+
+document.querySelector("#biblioteca-busca").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const query = document.querySelector("#biblioteca-query").value.trim();
+  const results = document.querySelector("#biblioteca-resultados");
+  referenciaConteudo = null;
+  document.querySelector("#conteudo-ref-id").value = "";
+  document.querySelector("#biblioteca-referencia-selecionada").hidden = true;
+  try {
+    const references = await buscarReferenciasAnilist(query);
+    renderizarReferencias(references, results, (reference) => {
+      referenciaConteudo = reference;
+      document.querySelector("#conteudo-ref-id").value = String(reference.id);
+      const selected = document.querySelector("#biblioteca-referencia-selecionada");
+      selected.textContent = "Referência selecionada: " + reference.nome;
+      selected.hidden = false;
+    });
+  } catch (error) {
+    say(error.message);
+  }
+});
+
+document.querySelector("#biblioteca-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector("button[type=submit]");
+  button.disabled = true;
+  try {
+    await api("/api/biblioteca", {
+      method: "POST",
+      body: JSON.stringify({
+        tipo: document.querySelector("#conteudo-tipo").value,
+        nome: document.querySelector("#conteudo-nome").value,
+        resumo: document.querySelector("#conteudo-resumo").value,
+        efeito: document.querySelector("#conteudo-efeito").value,
+        referenciaAnilistId: referenciaConteudo ? String(referenciaConteudo.id) : "",
+      }),
+    });
+    form.reset();
+    referenciaConteudo = null;
+    document.querySelector("#conteudo-ref-id").value = "";
+    document.querySelector("#biblioteca-referencia-selecionada").hidden = true;
+    document.querySelector("#biblioteca-resultados").replaceChildren();
+    await carregarBiblioteca();
+    say("Rascunho privado salvo.");
+  } catch (error) {
+    say(error.message);
+  } finally {
+    button.disabled = false;
+  }
+});
+
 document.querySelector("#ficha").addEventListener("submit", async (event) => {
   event.preventDefault();
   const button = event.target.querySelector("button[type=submit]");
   button.disabled = true;
   try {
+    const body = dadosPersonagem();
+    if (!fichaRevisada) {
+      const preview = await api("/api/personagens/detalhamento", {
+        method: "POST",
+        body: JSON.stringify(body),
+      });
+      renderizarDetalhamento(preview.detalhamento, document.querySelector("#quero-revisao"));
+      document.querySelector("#quero-origem-build").textContent = origemBuildFicha;
+      document.querySelector("#quero-revisao").hidden = false;
+      fichaRevisada = true;
+      button.textContent = "Confirmar e criar";
+      return;
+    }
     await api("/api/personagens", {
       method: "POST",
-      body: JSON.stringify({
-        nome: document.querySelector("#nome").value,
-        origem: document.querySelector("#origem").value,
-        origemId: document.querySelector("#origem-id").value,
-        arquetipo: document.querySelector("#classe").selectedOptions[0].textContent,
-        classe: document.querySelector("#classe").value,
-        subclasse: document.querySelector("#subclasse").value,
-        raca: document.querySelector("#raca").value,
-        via: document.querySelector("#traco").value === "nulo" ? "" : document.querySelector("#via").value,
-        traco: document.querySelector("#traco").value,
-        conceito: document.querySelector("#conceito").value,
-        atributos: atributos(),
-        bonusOrigem: bonusOrigem,
-      }),
+      body: JSON.stringify(body),
     });
     fichaDialog.close();
+    fichaRevisada = false;
+    document.querySelector("#quero-revisao").hidden = true;
+    button.textContent = "Revisar ficha";
     say("Ficha criada.");
     await carregarFichas();
   } catch (error) {
@@ -560,11 +1058,11 @@ function preencherPainel(mundo, resumo, ficha) {
   document.querySelector("#vida-barra").style.width = Math.max(0, Math.min(100, (vida / maximo) * 100)) + "%";
   const lista = document.querySelector("#atributos-lista");
   lista.replaceChildren();
-  Object.entries(ficha.atributos || {}).forEach(([nome, valor]) => {
-    const item = document.createElement("li");
-    item.textContent = nome + " " + valor;
-    lista.append(item);
-  });
+  lista.hidden = true;
+  renderizarDetalhamento(
+    ficha.detalhamento || { atributos: [], estatisticas: [], pericias: [] },
+    document.querySelector("#ficha-detalhamento"),
+  );
 }
 
 function ativarAba(id) {

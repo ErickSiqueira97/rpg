@@ -10,6 +10,7 @@ from app.engine.math import (
 )
 from app.engine.resolve import apply_death_roll, parse_intent, resolve_action
 from app.engine.rng import roll_d20, roller, turn_key
+import app.engine.resolve as resolve_module
 from app.engine.sheet import (
     blank_sheet,
     hp_at_level_one,
@@ -24,6 +25,108 @@ def _hero(attrs=None, classe="espadachim"):
     attrs = attrs or {"forca": 16, "agilidade": 14, "vigor": 14, "percepcao": 10, "intelecto": 10, "essencia": 10}
     sheet = blank_sheet(classe, attrs)
     return Character("c", "u", "Lia", "Porto", classe, "", attrs, sheet)
+
+
+def test_acoes_da_saga_escolhem_pericia_e_atributo_corretos(caplog):
+    caplog.set_level("INFO", logger="app.engine.resolve")
+    hero = _hero()
+    hero.attributes["essencia"] = 16
+    cases = (
+        ("conto uma piada", "Atuação", "Presença", "vigor"),
+        ("vou convencer a guarda", "Persuasão", "Presença", "vigor"),
+        ("vou mentir para a guarda", "Enganação", "Presença", "vigor"),
+        ("resistir ao frio", "Vigor", "Vigor", "essencia"),
+    )
+    for action, skill, ability, suggested in cases:
+        resolved = resolve_action(
+            character=hero,
+            world={"vida": 20, "vidaMax": 20, "condicoes": []},
+            action=action,
+            intent={
+                "tipo": "atributo",
+                "pericia": "",
+                "atributo": suggested,
+                "dificuldade": "medio",
+                "vantagem": "nenhuma",
+                "intencao": "teste",
+                "falha": "nenhum",
+                "condicao": "",
+            },
+            seed=action,
+            mode="saga",
+            profile="normal",
+            abertura=False,
+            now=0,
+        )
+        assert skill in resolved["linhas"][0]
+        assert f"({ability})" in resolved["linhas"][0]
+        assert len(resolved["rolagem"]["dados"]) == 1
+        assert 1 <= resolved["rolagem"]["dados"][0] <= 20
+    assert "teste corrigido: vigor -> essencia" in caplog.text
+    assert "teste corrigido: essencia -> vigor" in caplog.text
+
+
+def test_cd_da_saga_usa_tabela_fixa_e_registra_o_motivo(caplog):
+    caplog.set_level("INFO", logger="app.engine.resolve")
+    hero = _hero()
+    resolved = resolve_action(
+        character=hero,
+        world={"vida": 20, "vidaMax": 20, "condicoes": []},
+        action="vou convencer a guarda",
+        intent={
+            "tipo": "pericia",
+            "pericia": "persuasao",
+            "atributo": "essencia",
+            "dificuldade": "dificil",
+            "vantagem": "nenhuma",
+            "intencao": "teste",
+            "falha": "nenhum",
+            "condicao": "",
+        },
+        seed="dc-saga",
+        mode="saga",
+        profile="brutal",
+        abertura=False,
+        now=0,
+    )
+    assert resolved["rolagem"]["cd"] == 20
+    assert "CD do teste: 20; motivo: tabela fixa, dificuldade dificil" in caplog.text
+
+
+def test_cada_teste_da_saga_rola_um_d20_novo(monkeypatch):
+    hero = _hero()
+    seen_rngs = []
+    values = iter((4, 16))
+
+    def fake_roll_d20(rng, advantage, disadvantage):
+        seen_rngs.append(rng)
+        value = next(values)
+        return [value], value, "normal"
+
+    monkeypatch.setattr(resolve_module, "roll_d20", fake_roll_d20)
+    world = {"vida": 20, "vidaMax": 20, "condicoes": []}
+    intent = {
+        "tipo": "pericia",
+        "pericia": "atuacao",
+        "atributo": "essencia",
+        "dificuldade": "medio",
+        "vantagem": "nenhuma",
+        "intencao": "teste",
+        "falha": "nenhum",
+        "condicao": "",
+    }
+    first = resolve_action(
+        character=hero, world=world, action="conto uma piada", intent=intent, seed="novo-d20-1",
+        mode="saga", profile="normal", abertura=False, now=0,
+    )
+    second = resolve_action(
+        character=hero, world=first["mundo"], action="conto outra piada", intent=intent, seed="novo-d20-2",
+        mode="saga", profile="normal", abertura=False, now=0,
+    )
+    assert first["rolagem"]["dados"] == [4]
+    assert second["rolagem"]["dados"] == [16]
+    assert len(seen_rngs) == 2
+    assert seen_rngs[0] is not seen_rngs[1]
 
 
 def test_modificador_e_proficiencia():
@@ -145,23 +248,26 @@ def test_descanso_curto_so_um_por_missao_e_pe_pela_metade():
     assert "recusado" in second["linhas"][0]
 
 
-def test_quero_nao_devolve_apelido_e_forma_respeita_o_teto():
-    from app.catalog import public_catalog, suggest_build
+def test_quero_nao_devolve_apelido_e_forma_respeita_o_teto(caplog):
+    from app.catalog import public_catalog, suggest_build, validate_build
+    from app.engine.sheet import CLASSES
 
+    caplog.set_level("WARNING", logger="uvicorn.error")
     catalogo = public_catalog()
     assert len(catalogo["racas"]) == 19
     assert len(catalogo["classes"]) == 15
-    assert len(catalogo["vias"]) == 9
-    assert len(catalogo["origens"]) == 20
+    assert len(catalogo["vias"]) == 10
+    assert len(catalogo["origens"]) == 21
     build = suggest_build("quero ser um artista marcial do despertar")
     assert build["nome"] == "Guerreiro do Despertar"
     assert build["classe"] == "punho_de_aura"
     assert "apelido" not in build
     goku = suggest_build("quero ser o goku")
     assert goku["classe"] == "punho_de_aura"
+    assert goku["estilo_luta"] == "desarmado"
     assert goku["subclasse"] == "Ascensão"
     assert goku["raca"] == "estelar"
-    assert goku["via"] == "aura"
+    assert goku["via"] == "folego_interior"
     assert goku["traco"] == "forjado_na_luta"
     assert goku["conceito"]
     assert goku["build"] == "Guerreiro do Despertar"
@@ -180,10 +286,70 @@ def test_quero_nao_devolve_apelido_e_forma_respeita_o_teto():
     assert kirito["classe"] == "espadachim"
     assert kirito["subclasse"] == "Três Lâminas"
     assert kirito["raca"] == "humano"
-    assert kirito["via"] == ""
+    assert kirito["via"] == "aura"
     assert kirito["raca"] != "receptaculo"
     assert "kirito" not in __import__("json").dumps(kirito).lower()
     assert suggest_build("quero ser o kirito")["build"] == "Lâmina Dupla"
+    luffy = suggest_build("quero ser luffy")
+    assert luffy["classe"] == "punho_de_aura"
+    assert luffy["estilo_luta"] == "desarmado"
+    assert luffy["efeitoTraco"] == {
+        "beneficio": "Golpes desarmados alcançam corpo a corpo a 3 m.",
+        "custo": "Não consegue nadar.",
+    }
+    zoro = suggest_build("quero ser zoro")
+    assert zoro["classe"] == "espadachim"
+    assert zoro["estilo_luta"] == "lamina"
+    ippo = suggest_build("quero ser ippo")
+    assert ippo["classe"] == "punho_de_aura"
+    assert ippo["estilo_luta"] == "desarmado"
+    gojo = suggest_build("quero ser satoru gojo")
+    assert gojo["classe"] == "desperto"
+    assert gojo["via"] == "energia_inata"
+    assert gojo["traco"] == "olhos_raros"
+    assert gojo["atributosIniciais"]["essencia"] == 15
+    assert gojo["atributosIniciais"]["percepcao"] == 15
+    assert gojo["atributosIniciais"]["agilidade"] == 13
+    assert gojo["via"] != "grimorio"
+    from app.catalog import _BUILDS
+
+    for known_build in _BUILDS:
+        suggested = suggest_build("quero ser " + known_build["aliases"][0])
+        assert suggested is not None
+        main_attribute = CLASSES[suggested["classe"]]["atributo"]
+        assert suggested["atributosIniciais"][main_attribute] == max(
+            suggested["atributosIniciais"].values()
+        )
+        assert suggested["atributosIniciais"][main_attribute] == 15
+        if suggested["via"]:
+            via = next(item for item in public_catalog()["vias"] if item["id"] == suggested["via"])
+            assert via["atributo"] == main_attribute
+            assert suggested["estilo_luta"] in via["estilos_luta"]
+    from app.catalog import _compatible_via
+
+    incompatible_via = _compatible_via(
+        {"classe": "desperto", "estilo_luta": "arco", "via": "grimorio", "traco": ""}
+    )
+    assert incompatible_via["via"] == ""
+    assert "nenhuma via compatível" in caplog.text
+    fallback, reason = validate_build(
+        {
+            "nome": "Combatente",
+            "conceito": "Luta com os punhos.",
+            "raca": "humano",
+            "variante": "",
+            "classe": "espadachim",
+            "subclasse": "Três Lâminas",
+            "estilo_luta": "desarmado",
+            "origemId": "mercenario",
+            "via": "",
+            "traco": "",
+        }
+    )
+    assert reason == ""
+    assert fallback["classe"] == "punho_de_aura"
+    assert fallback["subclasse"] == "Palma Aberta"
+    assert "estilo de luta desarmado incompatível com espadachim" in caplog.text
 
 
 def test_xyzabc_nao_vira_build_conhecido():
@@ -195,12 +361,12 @@ def test_xyzabc_nao_vira_build_conhecido():
 
     gateway = FakeGateway()
     build = asyncio.run(resolve_quero("xyzabc", gateway))
-    assert build["fonte"] == "fallback"
+    assert build["fonte"] == "narrador_sem_referencia"
     assert build["build"] == ""
-    assert build["via"] == ""
+    assert build["via"] == "folego_interior"
     assert build["classe"] != "receptaculo"
     assert "Build conhecido" not in json.dumps(build)
-    assert len(gateway.calls) == 2
+    assert len(gateway.calls) == 1
     hero = _hero()
     hero.sheet["racaId"] = "licantropo"
     hero.sheet["estagio"] = 2

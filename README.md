@@ -32,6 +32,13 @@ Não havia servidor, banco, conta de jogador nem chamada de modelo. A página di
 - Moderação básica na ação e na narração (bloqueia conteúdo sexual envolvendo menor, mais termos extras). Dá para desligar ou apontar um webhook.
 - Pensado para cerca de 100 jogadores ao mesmo tempo **neste processo**: o estado está no banco, cada jogador só tem um turno em voo, e no máximo 20 narrações correm juntas. Quem não pega vaga em poucos segundos recebe um aviso, sem gastar o turno.
 
+### Referências e conteúdo autoral
+
+- A criação de fichas pode vincular um personagem público do AniList. A busca é feita pelo servidor, limitada a oito resultados e cacheada por seis horas; a ficha guarda apenas o ID e o link da referência.
+- A Oficina privada permite salvar rascunhos próprios de itens e habilidades associados opcionalmente a uma referência. Esses rascunhos pertencem à conta que os criou e não alteram as regras nem os efeitos do motor de jogo.
+- O AniList é uma fonte de metadados, não de regras de RPG. O projeto não importa biografias, imagens ou textos de habilidades; nomes, resumos e efeitos dos rascunhos são escritos pelo jogador.
+- O catálogo externo pode ficar indisponível ou limitar buscas. Fichas, referências já selecionadas e rascunhos salvos continuam no SQLite.
+
 ## Rodar localmente com um provedor grátis
 
 Requisito: Python 3.12. Os comandos abaixo partem da pasta do repositório.

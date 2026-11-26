@@ -1,3 +1,5 @@
+import asyncio
+import json
 import httpx
 import pytest
 from pathlib import Path
@@ -5,6 +7,7 @@ from pathlib import Path
 import logging
 
 from app.config import Settings
+from app.engine.math import point_buy_cost
 from app.factory import create_app
 from app.llm import NarratorUnavailable
 from app.story import SYSTEM_PROMPT
@@ -23,6 +26,18 @@ SHEET = {
         "essencia": 6,
     },
 }
+
+
+class JsonGateway:
+    def __init__(self, value):
+        self.value = value
+        self.calls = []
+
+    async def complete_json(self, route, messages, *, timeout=25, max_tokens=1500):
+        self.calls.append((route, messages, timeout, max_tokens))
+        if isinstance(self.value, str):
+            return self.value
+        return json.dumps(self.value)
 
 
 @pytest.fixture
@@ -105,6 +120,599 @@ async def test_cadastro_ficha_saga_e_continuacao(client, app):
     assert login.status_code == 200
     wrong = await client.post("/api/entrar", json={"usuario": "lia", "senha": "errada"})
     assert wrong.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_detalhamento_de_personagem_explica_fontes_e_soma_atributos(client):
+    registration = await client.post("/api/cadastro", json={"usuario": "resumo", "senha": "segredo"})
+    headers = {"Authorization": f"Bearer {registration.json()['token']}"}
+    character_body = {
+        "nome": "Lia",
+        "origem": "Mercenário",
+        "origemId": "mercenario",
+        "arquetipo": "Sentinela",
+        "classe": "sentinela",
+        "raca": "humano",
+        "atributos": {
+            "forca": 15,
+            "agilidade": 14,
+            "vigor": 13,
+            "percepcao": 12,
+            "intelecto": 10,
+            "essencia": 8,
+        },
+        "bonusOrigem": {"forca": 2, "agilidade": 1},
+    }
+
+    preview = await client.post(
+        "/api/personagens/detalhamento",
+        headers=headers,
+        json=character_body,
+    )
+    assert preview.status_code == 200
+    created = await client.post("/api/personagens", headers=headers, json=character_body)
+    assert created.status_code == 200
+    detail = created.json()["detalhamento"]
+    assert preview.json()["detalhamento"] == detail
+
+    for attribute in detail["atributos"]:
+        components = (
+            attribute["base"]
+            + attribute["raca"]
+            + attribute["origem"]
+            + attribute["classe"]
+            + attribute["outros"]
+        )
+        assert components == attribute["total"] == created.json()["atributos"][attribute["id"]]
+        assert "→ mod" in attribute["resumo"]
+
+    for name in ("forca", "agilidade"):
+        attribute = next(item for item in detail["atributos"] if item["id"] == name)
+        assert attribute["origem"] == (2 if name == "forca" else 1)
+    assert detail["estatisticas"][0]["formula"].startswith("CA ")
+    assert "d10 máximo 10" in detail["estatisticas"][1]["formula"]
+    assert "Iniciativa = d20 +" in detail["estatisticas"][2]["formula"]
+    assert "Proficiência +2" in detail["estatisticas"][3]["formula"]
+    athletics = next(item for item in detail["pericias"] if item["id"] == "atletismo")
+    assert athletics["fontes"] == ["Sentinela", "Mercenário"]
+    for attribute in preview.json()["previsaoAtributos"]:
+        assert attribute["depois"] == created.json()["atributos"][attribute["id"]]
+        assert attribute["resumo"] == next(
+            item["resumo"] for item in detail["atributos"] if item["id"] == attribute["id"]
+        )
+
+
+@pytest.mark.asyncio
+async def test_catalogo_expoe_resumos_para_previsualizar_opcoes(client):
+    response = await client.get("/api/catalogo")
+    assert response.status_code == 200
+    catalog = response.json()
+    assert "+2 Agilidade, +1 Vigor" in next(
+        item["resumo"] for item in catalog["origens"] if item["id"] == "orfao_de_guerra"
+    )
+    assert "Ataque natural" in next(
+        item["resumo"] for item in catalog["racas"] if item["id"] == "feral"
+    )
+    assert "PV/nível" in next(
+        item["resumo"] for item in catalog["classes"] if item["id"] == "punho_de_aura"
+    )
+    assert all(item["resumo"] for item in catalog["vias"] + catalog["tracos"])
+    assert all(item["resumo"] for item in catalog["classes"][0]["subclasseDetalhes"])
+    assert catalog["custosAtributos"] == {
+        "8": 0, "9": 1, "10": 2, "11": 3, "12": 4, "13": 5, "14": 7, "15": 9,
+    }
+    assert "ácido" in next(item["resumo"] for item in catalog["vias"] if item["id"] == "transmutacao")
+    assert "necrótico" in next(item["resumo"] for item in catalog["vias"] if item["id"] == "rancor")
+    dom = next(item for item in catalog["tracos"] if item["id"] == "dom_singular")
+    assert "como" not in dom["resumo"]
+
+
+@pytest.mark.asyncio
+async def test_compra_de_pontos_e_bonus_de_origem_sao_validados(client):
+    registration = await client.post("/api/cadastro", json={"usuario": "pontos", "senha": "segredo"})
+    headers = {"Authorization": f"Bearer {registration.json()['token']}"}
+    base = {
+        "nome": "Lia",
+        "origem": "Mercenário",
+        "origemId": "mercenario",
+        "arquetipo": "Punho de Aura",
+        "classe": "punho_de_aura",
+        "atributos": {
+            "forca": 15,
+            "agilidade": 14,
+            "vigor": 13,
+            "percepcao": 12,
+            "intelecto": 10,
+            "essencia": 8,
+        },
+        "bonusOrigem": {"forca": 2, "agilidade": 1},
+    }
+
+    over_budget = {**base, "atributos": {
+        "forca": 15, "agilidade": 15, "vigor": 15,
+        "percepcao": 15, "intelecto": 8, "essencia": 8,
+    }}
+    rejected_budget = await client.post("/api/personagens", headers=headers, json=over_budget)
+    assert rejected_budget.status_code == 400
+    assert "máximo permitido é 27" in rejected_budget.json()["mensagem"]
+
+    out_of_range = {**base, "atributos": {**base["atributos"], "forca": 16}}
+    rejected_attribute = await client.post("/api/personagens", headers=headers, json=out_of_range)
+    assert rejected_attribute.status_code == 400
+    assert "entre 8 e 15" in rejected_attribute.json()["mensagem"]
+
+    accepted = await client.post("/api/personagens", headers=headers, json=base)
+    assert accepted.status_code == 200
+
+    two_plus_two = {**base, "nome": "Outra", "bonusOrigem": {"forca": 2, "agilidade": 2}}
+    rejected_bonus = await client.post("/api/personagens", headers=headers, json=two_plus_two)
+    assert rejected_bonus.status_code == 400
+
+    valid_bonus = {**base, "nome": "Terceira", "bonusOrigem": {"forca": 2, "vigor": 1}}
+    accepted_bonus = await client.post("/api/personagens", headers=headers, json=valid_bonus)
+    assert accepted_bonus.status_code == 200
+    three_ones = {
+        **base,
+        "nome": "Quarta",
+        "bonusOrigem": {"forca": 1, "agilidade": 1, "vigor": 1},
+    }
+    accepted_three_ones = await client.post("/api/personagens", headers=headers, json=three_ones)
+    assert accepted_three_ones.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_criacao_aplica_exatamente_os_bonus_publicados_de_cada_origem(client):
+    registration = await client.post("/api/cadastro", json={"usuario": "origens", "senha": "segredo"})
+    headers = {"Authorization": f"Bearer {registration.json()['token']}"}
+    catalog = (await client.get("/api/catalogo")).json()
+    base_attributes = {
+        "forca": 15,
+        "agilidade": 14,
+        "vigor": 13,
+        "percepcao": 12,
+        "intelecto": 10,
+        "essencia": 8,
+    }
+
+    for origin in catalog["origens"]:
+        response = await client.post(
+            "/api/personagens",
+            headers=headers,
+            json={
+                "nome": "Teste " + origin["id"],
+                "origem": origin["nome"],
+                "origemId": origin["id"],
+                "arquetipo": "Punho de Aura",
+                "classe": "punho_de_aura",
+                "atributos": base_attributes,
+            },
+        )
+        assert response.status_code == 200
+        applied = {
+            item["id"]: item["origem"]
+            for item in response.json()["detalhamento"]["atributos"]
+            if item["origem"]
+        }
+        assert applied == origin["bonusAtributos"]
+
+
+@pytest.mark.asyncio
+async def test_builds_conhecidos_preservam_campos_fixos_e_marcos_bloqueados(client, app):
+    from app.catalog import _BUILDS, public_catalog
+
+    registration = await client.post("/api/cadastro", json={"usuario": "builds", "senha": "segredo"})
+    headers = {"Authorization": f"Bearer {registration.json()['token']}"}
+    origin_names = {item["id"]: item["nome"] for item in public_catalog()["origens"]}
+    for index, build in enumerate(_BUILDS):
+        suggested_response = await client.post(
+            "/api/quero",
+            headers=headers,
+            json={"texto": "quero ser " + build["aliases"][0]},
+        )
+        assert suggested_response.status_code == 200
+        suggested = suggested_response.json()
+        assert suggested["buildId"] == build["id"]
+        assert suggested["raca"] == build["raca"]
+        assert suggested["origemId"] == build["origem"]
+        assert suggested["classe"] == build["classe"]
+        assert suggested["subclasse"] == build["subclasse"]
+        assert suggested["via"] == build["via"]
+        assert suggested["traco"] == build["traco_destino"]
+        assert suggested["estilo_luta"] == build["estilo_luta"]
+        assert suggested["atributosIniciais"] == build["atributos_base"]
+        assert point_buy_cost(suggested["atributosIniciais"]) == 27
+        assert all(milestone["bloqueado"] for milestone in suggested["marcosSaga"])
+        assert all(milestone["nivel"] > 1 for milestone in suggested["marcosSaga"])
+        assert all(
+            {"nivel", "habilidade", "descricao", "bloqueado"} <= milestone.keys()
+            for milestone in suggested["marcosSaga"]
+        )
+
+        created_response = await client.post(
+            "/api/personagens",
+            headers=headers,
+            json={
+                "nome": f"Build {index}",
+                "origem": origin_names[build["origem"]],
+                "origemId": suggested["origemId"],
+                "arquetipo": suggested["classe"],
+                "classe": suggested["classe"],
+                "subclasse": suggested["subclasse"],
+                "raca": suggested["raca"],
+                "variante": suggested["variante"],
+                "via": suggested["via"],
+                "traco": suggested["traco"],
+                "conceito": suggested["conceito"],
+                "atributos": suggested["atributosIniciais"],
+                "buildId": suggested["buildId"],
+            },
+        )
+        assert created_response.status_code == 200
+        created = created_response.json()
+        sheet = created["ficha"]
+        assert created["conceito"] == build["conceito"]
+        assert created["origem"] == origin_names[build["origem"]]
+        assert sheet["fontesAtributos"]["base"] == suggested["atributosIniciais"]
+        assert sheet["racaId"] == build["raca"]
+        if build["variante"]:
+            assert sheet["varianteRaca"] == build["variante"]
+        else:
+            assert "varianteRaca" not in sheet
+        assert sheet["origemId"] == build["origem"]
+        assert sheet["classeId"] == build["classe"]
+        assert sheet["subclasse"] == build["subclasse"]
+        assert sheet.get("viaId", "") == build["via"]
+        assert sheet["traco"] == build["traco_destino"]
+        assert sheet["estiloLuta"] == build["estilo_luta"]
+        assert sheet["atributosBase"] == build["atributos_base"]
+        assert sheet["fontesAtributos"]["base"] == build["atributos_base"]
+        assert sheet["buildId"] == build["id"]
+        assert all(milestone["bloqueado"] for milestone in created["detalhamento"]["marcosSaga"])
+        if build["id"] == "olhar_infinito":
+            totals = {item["id"]: item["total"] for item in created["detalhamento"]["atributos"]}
+            assert totals["essencia"] == 17
+            assert totals["percepcao"] == 16
+    assert app.state.gateway.calls == []
+
+
+@pytest.mark.asyncio
+async def test_anilist_id_resolve_build_fixo_sem_chamar_anilist_ou_narrador(client, app, monkeypatch):
+    lookups = []
+
+    async def lookup(query):
+        lookups.append(query)
+        return []
+
+    monkeypatch.setattr("app.factory.search_characters", lookup)
+    registration = await client.post("/api/cadastro", json={"usuario": "anibuild", "senha": "segredo"})
+    assert registration.status_code == 200
+    headers = {"Authorization": f"Bearer {registration.json()['token']}"}
+
+    response = await client.post(
+        "/api/quero",
+        headers=headers,
+        json={"texto": "quero um feiticeiro de olhos raros", "referenciaAnilistId": "127691"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["buildId"] == "olhar_infinito"
+    assert response.json()["atributosIniciais"]["essencia"] == 15
+    assert response.json()["atributosIniciais"]["percepcao"] == 15
+    assert lookups == []
+    assert app.state.gateway.calls == []
+
+
+@pytest.mark.asyncio
+async def test_timeout_anilist_chama_narrador_so_com_texto(client, app, monkeypatch):
+    import app.catalog as catalog
+
+    lookups = []
+
+    async def slow_lookup(query):
+        lookups.append(query)
+        await asyncio.sleep(0.1)
+        return []
+
+    monkeypatch.setattr(catalog, "ANILIST_TIMEOUT_SECONDS", 0.01)
+    monkeypatch.setattr("app.factory.search_characters", slow_lookup)
+    gateway = JsonGateway(
+        {
+            "nome": "Viajante das Marés",
+            "conceito": "Explora ruínas inundadas.",
+            "raca": "humano",
+            "origem": "mercenario",
+            "classe": "cacador",
+            "subclasse": "Caçador",
+            "via": "folego_interior",
+            "traco_destino": "faro_apurado",
+            "atributos_base": {
+                "forca": 10,
+                "agilidade": 15,
+                "vigor": 13,
+                "percepcao": 14,
+                "intelecto": 12,
+                "essencia": 8,
+            },
+            "estilo_luta": "arco",
+            "marcos_saga": [],
+        }
+    )
+    app.state.gateway = gateway
+    registration = await client.post("/api/cadastro", json={"usuario": "timeoutanilist", "senha": "segredo"})
+    assert registration.status_code == 200
+    headers = {"Authorization": f"Bearer {registration.json()['token']}"}
+
+    response = await client.post(
+        "/api/quero",
+        headers=headers,
+        json={"texto": "quero ser um explorador arcano"},
+    )
+
+    assert response.status_code == 200
+    assert lookups == ["explorador arcano"]
+    assert response.json()["origemBuild"] == "Sugerida pelo narrador (sem referência)"
+    assert "Contexto de referência AniList" not in gateway.calls[0][1][-1]["content"]
+
+
+@pytest.mark.asyncio
+async def test_resposta_vazia_usa_build_heuristica_da_descricao_anilist(client, app, monkeypatch):
+    from app.engine.math import point_buy_cost
+
+    async def lookup(query):
+        return [{"nome": "Broly", "descricao": "Um guerreiro Saiyajin conhecido por sua força extraordinária."}]
+
+    monkeypatch.setattr("app.factory.search_characters", lookup)
+    gateway = JsonGateway("")
+    app.state.gateway = gateway
+    registration = await client.post("/api/cadastro", json={"usuario": "brolybuild", "senha": "segredo"})
+    assert registration.status_code == 200
+    headers = {"Authorization": f"Bearer {registration.json()['token']}"}
+
+    response = await client.post(
+        "/api/quero",
+        headers=headers,
+        json={"texto": "quero ser broly"},
+    )
+
+    assert response.status_code == 200
+    build = response.json()
+    assert build["origemBuild"] == "Build heurística (AniList)"
+    assert build["classe"] == "punho_de_aura"
+    assert build["estilo_luta"] == "desarmado"
+    assert point_buy_cost(build["atributosIniciais"]) == 27
+    assert len(gateway.calls) == 2
+
+
+@pytest.mark.asyncio
+async def test_json_valido_do_narrador_e_validado_com_27_pontos(client, app, monkeypatch):
+    from app.engine.math import point_buy_cost
+
+    async def no_results(query):
+        return []
+
+    monkeypatch.setattr("app.factory.search_characters", no_results)
+    gateway = JsonGateway(
+        {
+            "nome": "Tecelã de Runas",
+            "conceito": "Estuda inscrições arcanas para proteger seu grupo.",
+            "raca": "humano",
+            "origem": "estudante_de_exorcismo",
+            "classe": "grimorista",
+            "subclasse": "Evocador",
+            "via": "grimorio",
+            "traco_destino": "forjado_na_luta",
+            "atributos_base": {
+                "forca": 8,
+                "agilidade": 10,
+                "vigor": 12,
+                "percepcao": 13,
+                "intelecto": 15,
+                "essencia": 14,
+            },
+            "estilo_luta": "magia",
+            "marcos_saga": [],
+        }
+    )
+    app.state.gateway = gateway
+    registration = await client.post("/api/cadastro", json={"usuario": "runebuild", "senha": "segredo"})
+    assert registration.status_code == 200
+    headers = {"Authorization": f"Bearer {registration.json()['token']}"}
+
+    response = await client.post(
+        "/api/quero",
+        headers=headers,
+        json={"texto": "quero ser uma tecelã de runas"},
+    )
+
+    assert response.status_code == 200
+    build = response.json()
+    assert build["origemBuild"] == "Sugerida pelo narrador (sem referência)"
+    assert build["classe"] == "grimorista"
+    assert build["atributosIniciais"]["intelecto"] == 15
+    assert point_buy_cost(build["atributosIniciais"]) == 27
+    assert gateway.calls[0][2:] == (25, 1500)
+
+
+@pytest.mark.asyncio
+async def test_build_narrador_invalida_corrigida_com_point_buy_27(client, app, monkeypatch):
+    from app.engine.math import point_buy_cost
+
+    async def lookup(query):
+        return [{"nome": "Guardião Errante", "descricao": "Protege viajantes nas estradas."}]
+
+    monkeypatch.setattr("app.factory.search_characters", lookup)
+    gateway = JsonGateway(
+        {
+            "nome": "Guardião Errante",
+            "conceito": "Protege o caminho entre cidades.",
+            "raca": "raca-inexistente",
+            "origem": "origem-inexistente",
+            "classe": "classe-inexistente",
+            "subclasse": "subclasse-inexistente",
+            "via": "via-inexistente",
+            "traco_destino": "traco-inexistente",
+            "atributos_base": {
+                "forca": 15,
+                "agilidade": 15,
+                "vigor": 15,
+                "percepcao": 15,
+                "intelecto": 15,
+                "essencia": 15,
+            },
+            "estilo_luta": "estilo-inexistente",
+            "marcos_saga": [{"nivel": 1, "habilidade": "Marca Inicial", "descricao": "Vencer um desafio."}],
+        }
+    )
+    app.state.gateway = gateway
+    registration = await client.post("/api/cadastro", json={"usuario": "buildcorrigida", "senha": "segredo"})
+    assert registration.status_code == 200
+    headers = {"Authorization": f"Bearer {registration.json()['token']}"}
+
+    response = await client.post(
+        "/api/quero",
+        headers=headers,
+        json={"texto": "quero ser um guardião das estradas"},
+    )
+
+    assert response.status_code == 200
+    build = response.json()
+    assert build["origemBuild"] == "Sugerida pelo narrador"
+    assert build["raca"] == "humano"
+    assert build["origemId"] == "mercenario"
+    assert build["classe"] == "cacador"
+    assert build["subclasse"] == "Caçador"
+    assert build["estilo_luta"] == "arco"
+    assert build["via"] == "folego_interior"
+    assert build["traco"] == "faro_apurado"
+    assert point_buy_cost(build["atributosIniciais"]) == 27
+    assert build["marcosSaga"][0]["nivel"] == 2
+    assert build["marcosSaga"][0]["bloqueado"] is True
+    narrator_input = gateway.calls[0][1][-1]["content"]
+    assert "Nome listado: Guardião Errante" in narrator_input
+    assert "Protege viajantes nas estradas." in narrator_input
+
+
+@pytest.mark.asyncio
+async def test_oficina_respeita_feature_flag(client, tmp_path):
+    assert (await client.get("/api/saude")).json()["oficina"] is False
+    enabled_app = create_app(
+        Settings(database_path=str(tmp_path / "oficina.sqlite"), fake=True, moderation="off", feature_oficina=True)
+    )
+    try:
+        transport = httpx.ASGITransport(app=enabled_app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as enabled_client:
+            assert (await enabled_client.get("/api/saude")).json()["oficina"] is True
+    finally:
+        enabled_app.state.store.close()
+
+
+@pytest.mark.asyncio
+async def test_referencias_anilist_criam_fichas_e_conteudos_privados(client, monkeypatch):
+    calls = []
+
+    async def fake_search(query):
+        calls.append(query)
+        return [
+            {
+                "id": 40,
+                "nome": "Monkey D. Luffy",
+                "url": "https://anilist.co/character/40",
+                "obras": [{"id": 21, "tipo": "ANIME", "titulo": "One Piece"}],
+            }
+        ]
+
+    monkeypatch.setattr("app.factory.search_characters", fake_search)
+    created = await client.post("/api/cadastro", json={"usuario": "autor", "senha": "segredo"})
+    headers = {"Authorization": f"Bearer {created.json()['token']}"}
+
+    unauthorized = await client.get("/api/referencias/anilist?q=Luffy")
+    assert unauthorized.status_code == 401
+    search = await client.get("/api/referencias/anilist?q=Luffy", headers=headers)
+    assert search.status_code == 200
+    assert search.json()["resultados"][0]["nome"] == "Monkey D. Luffy"
+    cached = await client.get("/api/referencias/anilist?q=luffy", headers=headers)
+    assert cached.json()["cache"] is True
+    assert calls == ["Luffy"]
+
+    character_body = {
+        "nome": "Viajante do Mar",
+        "origem": "Mercenário",
+        "origemId": "mercenario",
+        "arquetipo": "Sentinela",
+        "classe": "sentinela",
+        "raca": "humano",
+        "atributos": {
+            "forca": 15,
+            "agilidade": 14,
+            "vigor": 13,
+            "percepcao": 12,
+            "intelecto": 10,
+            "essencia": 8,
+        },
+        "bonusOrigem": {"forca": 2, "agilidade": 1},
+        "referenciaAnilistId": "40",
+    }
+    character = await client.post("/api/personagens", headers=headers, json=character_body)
+    assert character.status_code == 200
+    assert character.json()["nome"] == "Viajante do Mar"
+    assert character.json()["ficha"]["referenciaAnilist"] == {
+        "id": "40",
+        "url": "https://anilist.co/character/40",
+    }
+    assert "Monkey D. Luffy" not in str(character.json()["ficha"])
+
+    item = await client.post(
+        "/api/biblioteca",
+        headers=headers,
+        json={
+            "tipo": "item",
+            "nome": "Bússola das Marés",
+            "resumo": "Aponta para um destino escolhido.",
+            "efeito": "Uma vez por saga, revela uma rota segura.",
+            "referenciaAnilistId": "40",
+        },
+    )
+    assert item.status_code == 200
+    ability = await client.post(
+        "/api/biblioteca",
+        headers=headers,
+        json={
+            "tipo": "habilidade",
+            "nome": "Passo do Vendaval",
+            "resumo": "Um deslocamento veloz.",
+            "efeito": "Atravessa uma zona sem provocar ataques de oportunidade.",
+        },
+    )
+    assert ability.status_code == 200
+    assert {content["tipo"] for content in (await client.get("/api/biblioteca", headers=headers)).json()} == {
+        "item",
+        "habilidade",
+    }
+
+    second_user = await client.post("/api/cadastro", json={"usuario": "outra", "senha": "segredo"})
+    other_headers = {"Authorization": f"Bearer {second_user.json()['token']}"}
+    assert (await client.get("/api/biblioteca", headers=other_headers)).json() == []
+    deleted_by_other = await client.delete(
+        f"/api/biblioteca/{item.json()['id']}",
+        headers=other_headers,
+    )
+    assert deleted_by_other.status_code == 404
+
+
+def test_origens_nao_repetem_par_de_bonus_e_pericias():
+    from app.catalog import public_catalog
+
+    origins = public_catalog()["origens"]
+    signatures = {
+        (
+            tuple(sorted(origin["bonusAtributos"].items())),
+            tuple(sorted(origin["pericias"])),
+        )
+        for origin in origins
+    }
+    assert len(signatures) == len(origins)
+    erudite = next(item for item in origins if item["id"] == "erudito")
+    assert erudite["bonusAtributos"] == {"intelecto": 2, "percepcao": 1}
 
 
 @pytest.mark.asyncio

@@ -23,6 +23,30 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .atributo { display: flex; gap: 0.4rem; align-items: center; margin: 0.3rem 0; }
 .atributo span { min-width: 7rem; }
 .atributo input { width: 4rem; }
+.detalhamento { color: #666; font-size: 0.9rem; }
+.detalhamento ul { padding-left: 1.25rem; }
+.detalhamento li { margin: 0.25rem 0; }
+.detalhamento strong { color: #333; font-size: 1rem; }
+.detalhamento small { display: block; color: #666; }
+.build-warning { margin: 0.2rem 0; color: #777; font-size: 0.9rem; }
+.muted { color: #666; font-size: 0.9rem; }
+.reference-results { display: grid; gap: 0.5rem; margin: 0.5rem 0; }
+.reference-card { border: 1px solid #bbb; padding: 0.65rem; }
+.reference-card p { margin: 0.2rem 0; color: #666; font-size: 0.9rem; }
+.reference-card a { color: inherit; }
+.reference-picker { margin: 0.7rem 0; padding: 0.5rem; border: 1px solid #bbb; }
+#estudio { margin: 1.5rem 0; padding: 1rem; border: 1px solid #bbb; }
+#biblioteca-form { max-width: 40rem; }
+#biblioteca-form textarea { box-sizing: border-box; }
+.catalog-picker { display: none; }
+.catalog-selected-summary { margin: 0.15rem 0 0.4rem; color: #666; font-size: 0.9rem; }
+.catalog-options { display: grid; gap: 0.5rem; margin-top: 0.5rem; }
+.catalog-option { border: 1px solid #bbb; padding: 0.65rem; }
+.catalog-option[aria-current="true"], .catalog-option:focus-within { border-color: #9a7b42; }
+.catalog-option h4 { margin: 0 0 0.2rem; }
+.catalog-option p, .catalog-preview { margin: 0.2rem 0; color: #666; font-size: 0.9rem; }
+.catalog-option button { margin-top: 0.35rem; }
+.catalog-option button:focus-visible { outline: 1px solid #9a7b42; outline-offset: 1px; }
 [role="tablist"] { display: flex; flex-wrap: wrap; gap: 0.25rem; }
 [role="tab"][aria-selected="true"] { font-weight: 700; border-color: #111; }
 .barra { height: 0.6rem; background: #ddd; }
@@ -32,4 +56,10 @@ dialog { border: 1px solid #999; max-width: 32rem; width: calc(100% - 2rem); }
 dialog::backdrop { background: rgb(0 0 0 / 40%); }
 @media (min-width: 52rem) {
   .mesa { grid-template-columns: minmax(0, 1.6fr) minmax(16rem, 0.8fr); align-items: start; }
+}
+@media (max-width: 51.99rem) {
+  select.catalog-choice { display: none; }
+  .catalog-picker { display: block; border: 1px solid #bbb; padding: 0.4rem; }
+  .catalog-picker > summary { cursor: pointer; min-height: 2rem; }
+  .catalog-option { background: #fff; }
 }

@@ -401,6 +401,39 @@ class FakeGateway:
     def __init__(self) -> None:
         self.calls: list[tuple[str, list[dict[str, str]]]] = []
 
+    async def complete_json(
+        self,
+        route: str,
+        messages: list[dict[str, str]],
+        *,
+        timeout: float = 25,
+        max_tokens: int = 1500,
+    ) -> str:
+        self.calls.append((route, messages))
+        return json.dumps(
+            {
+                "nome": "Viajante das Marés",
+                "conceito": "Uma exploradora atenta que se prepara para terrenos desconhecidos.",
+                "raca": "humano",
+                "origem": "paria_da_floresta",
+                "classe": "cacador",
+                "subclasse": "Caçador",
+                "via": "folego_interior",
+                "traco_destino": "faro_apurado",
+                "atributos_base": {
+                    "forca": 10,
+                    "agilidade": 15,
+                    "vigor": 13,
+                    "percepcao": 14,
+                    "intelecto": 12,
+                    "essencia": 8,
+                },
+                "estilo_luta": "arco",
+                "marcos_saga": [],
+            },
+            ensure_ascii=False,
+        )
+
     async def stream(self, route: str, messages: list[dict[str, str]], *, expect: str = "prose", temperature: float | None = None):
         self.calls.append((route, messages))
         if expect == "json":
@@ -439,6 +472,18 @@ def fake_intent(messages: list[dict[str, str]]) -> str:
 
 
 class UnconfiguredGateway:
+    async def complete_json(self, route: str, messages: list[dict[str, str]], *, timeout: float = 25, max_tokens: int = 1500):
+        if route == "paid":
+            raise NarratorUnavailable(
+                "A rota paga não está configurada. Defina LLM_PAID_MODEL e LLM_PAID_API_KEY.",
+                public=True,
+            )
+        raise NarratorUnavailable(
+            "Nenhum provedor do pool grátis está configurado. "
+            "Defina a chave do Gemini, do OpenRouter ou do Cloudflare.",
+            public=True,
+        )
+
     async def stream(self, route: str, messages: list[dict[str, str]], *, expect: str = "prose", temperature: float | None = None):
         if False:
             yield Piece()
@@ -485,14 +530,23 @@ def attempts_for(settings: Settings, route: str) -> list[Attempt]:
 
 
 def message_text(response: object) -> str:
-    choices = getattr(response, "choices", None)
+    choices = response.get("choices") if isinstance(response, dict) else getattr(response, "choices", None)
     if not choices:
         return ""
     message = getattr(choices[0], "message", None)
+    if isinstance(choices[0], dict):
+        message = choices[0].get("message")
     if message is None:
         return ""
-    content = getattr(message, "content", None)
-    return content or ""
+    content = message.get("content") if isinstance(message, dict) else getattr(message, "content", None)
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        return "".join(
+            item.get("text", "") if isinstance(item, dict) else str(getattr(item, "text", "") or "")
+            for item in content
+        )
+    return ""
 
 
 class LiteLLMGateway:
@@ -550,6 +604,79 @@ class LiteLLMGateway:
                 reason=message,
             )
             failure.transient = True
+        raise failure from last_exc
+
+    async def complete_json(
+        self,
+        route: str,
+        messages: list[dict[str, str]],
+        *,
+        timeout: float = 25,
+        max_tokens: int = 1500,
+    ) -> str:
+        attempts = attempts_for(self.settings, route)
+        if not attempts:
+            if route == "paid":
+                raise NarratorUnavailable(
+                    "A rota paga não está configurada. Defina LLM_PAID_MODEL e LLM_PAID_API_KEY.",
+                    public=True,
+                )
+            raise NarratorUnavailable(
+                "Nenhum provedor do pool grátis está configurado. "
+                "Defina a chave do Gemini, do OpenRouter ou do Cloudflare.",
+                public=True,
+            )
+
+        last_exc: BaseException | None = None
+        last_attempt = attempts[0]
+        for attempt in attempts:
+            last_attempt = attempt
+            log.info("Gerando build JSON provedor=%s modelo=%s", attempt.label, attempt.model)
+            try:
+                response = await asyncio.wait_for(
+                    self._call(
+                        attempt,
+                        messages,
+                        stream=False,
+                        max_tokens=max_tokens,
+                        timeout_override=timeout,
+                        omit_temperature=attempt.model.startswith("gemini/gemini-3"),
+                        response_format={"type": "json_object"},
+                    ),
+                    timeout=timeout,
+                )
+            except Exception as exc:
+                last_exc = exc
+                if not is_transient(exc):
+                    raise self._failure(exc, attempt.label, attempt.model) from exc
+                log.warning(
+                    "build JSON segue para o próximo modelo=%s tipo=%s",
+                    attempt.model,
+                    type(unwrap_provider_error(exc)).__name__,
+                )
+                continue
+
+            text = message_text(response)
+            if text.strip():
+                try:
+                    decoded = json.loads(text)
+                except json.JSONDecodeError:
+                    decoded = None
+                if isinstance(decoded, dict):
+                    return text
+                log.warning(
+                    "build JSON inválido provedor=%s modelo=%s finish_reason=%s resposta_bruta=%s",
+                    attempt.label,
+                    attempt.model,
+                    chunk_finish(response) or "?",
+                    text[:600],
+                )
+                last_exc = ValueError("resposta JSON inválida")
+                continue
+            _log_empty_json_response(attempt, response)
+            last_exc = TimeoutError("resposta JSON vazia")
+
+        failure = self._failure(last_exc or TimeoutError("limite da geração JSON"), last_attempt.label, last_attempt.model)
         raise failure from last_exc
 
     async def _one(
@@ -654,8 +781,13 @@ class LiteLLMGateway:
         max_tokens: int | None = None,
         deadline: float | None = None,
         temperature: float | None = None,
+        timeout_override: float | None = None,
+        omit_temperature: bool = False,
+        response_format: dict | None = None,
     ):
-        timeout = self.settings.first_token_seconds if stream else self.settings.llm_timeout
+        timeout = timeout_override
+        if timeout is None:
+            timeout = self.settings.first_token_seconds if stream else self.settings.llm_timeout
         if deadline is not None:
             timeout = min(timeout, max(0.05, deadline - time.monotonic()))
         kwargs: dict = {
@@ -665,10 +797,13 @@ class LiteLLMGateway:
             "stream": stream,
             "timeout": timeout,
             "stream_timeout": self.settings.first_token_seconds,
-            "temperature": self.settings.temperature if temperature is None else temperature,
             "max_tokens": self.settings.max_output_tokens if max_tokens is None else max_tokens,
             "drop_params": True,
         }
+        if not omit_temperature:
+            kwargs["temperature"] = self.settings.temperature if temperature is None else temperature
+        if response_format is not None:
+            kwargs["response_format"] = response_format
         if attempt.model.startswith("gemini/"):
             kwargs["reasoning_effort"] = "minimal"
         if attempt.api_base:
@@ -700,11 +835,78 @@ def chunk_finish(chunk: object) -> str:
     choices = getattr(chunk, "choices", None)
     if choices is None and isinstance(chunk, dict):
         choices = chunk.get("choices")
-    if not choices:
+    if choices:
+        first = choices[0]
+        reason = first.get("finish_reason") if isinstance(first, dict) else getattr(first, "finish_reason", None)
+        if reason:
+            return str(reason)
+
+    def find_reason(value: object, depth: int = 0) -> str:
+        if depth > 5:
+            return ""
+        if isinstance(value, dict):
+            for key, child in value.items():
+                if str(key).casefold().replace("_", "") == "finishreason" and child:
+                    return str(child)
+            for child in value.values():
+                found = find_reason(child, depth + 1)
+                if found:
+                    return found
+        elif isinstance(value, list):
+            for child in value[:20]:
+                found = find_reason(child, depth + 1)
+                if found:
+                    return found
         return ""
-    first = choices[0]
-    reason = first.get("finish_reason") if isinstance(first, dict) else getattr(first, "finish_reason", None)
-    return str(reason or "")
+
+    return find_reason(_response_payload(chunk))
+
+
+def _response_payload(response: object) -> object:
+    if isinstance(response, (dict, list, str, int, float, bool)) or response is None:
+        return response
+    for method_name in ("model_dump", "to_dict"):
+        method = getattr(response, method_name, None)
+        if callable(method):
+            try:
+                return method()
+            except Exception:
+                pass
+    attributes = getattr(response, "__dict__", None)
+    return attributes if isinstance(attributes, dict) else repr(response)
+
+
+def _safety_metadata(value: object, depth: int = 0) -> list[str]:
+    if depth > 5:
+        return []
+    found = []
+    if isinstance(value, dict):
+        for key, child in value.items():
+            folded = str(key).casefold().replace("_", "")
+            if "safety" in folded or "blockreason" in folded or "contentfilter" in folded:
+                found.append(f"{key}={child!r}")
+            found.extend(_safety_metadata(child, depth + 1))
+    elif isinstance(value, list):
+        for child in value[:20]:
+            found.extend(_safety_metadata(child, depth + 1))
+    return found[:8]
+
+
+def _log_empty_json_response(attempt: Attempt, response: object) -> None:
+    payload = _response_payload(response)
+    try:
+        raw = json.dumps(payload, ensure_ascii=False, default=str)
+    except (TypeError, ValueError):
+        raw = repr(payload)
+    safety = "; ".join(_safety_metadata(payload)) or "não informado"
+    log.warning(
+        "build JSON vazio provedor=%s modelo=%s finish_reason=%s safety=%s resposta_bruta=%s",
+        attempt.label,
+        attempt.model,
+        chunk_finish(response) or "?",
+        safety[:300],
+        raw[:600],
+    )
 
 
 def _usable(pieces: list[Piece], expect: str) -> bool:

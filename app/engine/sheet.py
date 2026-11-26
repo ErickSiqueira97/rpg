@@ -7,6 +7,8 @@ from app.engine.math import (
     MEIA_CIRCLE,
     MEIA_PE,
     PACTO_PE,
+    POINT_BUDGET,
+    POINT_COST,
     PLENA_CIRCLE,
     PLENA_PE,
     level_for_xp,
@@ -154,12 +156,18 @@ def migrate_legacy(attributes: dict[str, int], archetype: str) -> tuple[dict[str
 
 
 def apply_origin_bonus(base: dict[str, int], bonus: dict[str, int]) -> dict[str, int]:
-    cleaned = validate_point_buy(base)
+    cleaned = validate_point_budget(base)
     if not isinstance(bonus, dict) or not bonus:
         raise ValueError("A origem soma +2 e +1, ou +1 em três atributos.")
-    values = {name: int(bonus[name]) for name in bonus}
-    if any(name not in ATTRIBUTES for name in values) or any(amount not in {1, 2} for amount in values.values()):
+    if any(
+        name not in ATTRIBUTES
+        or isinstance(amount, bool)
+        or not isinstance(amount, int)
+        or amount not in {1, 2}
+        for name, amount in bonus.items()
+    ):
         raise ValueError("O bônus da origem é +2 e +1, ou +1 em três atributos.")
+    values = dict(bonus)
     amounts = sorted(values.values(), reverse=True)
     if amounts not in ([2, 1], [1, 1, 1]):
         raise ValueError("O bônus da origem é +2 e +1, ou +1 em três atributos.")
@@ -167,6 +175,21 @@ def apply_origin_bonus(base: dict[str, int], bonus: dict[str, int]) -> dict[str,
     for name, amount in values.items():
         final[name] = min(20, final[name] + amount)
     return final
+
+
+def validate_point_budget(values: dict[str, int]) -> dict[str, int]:
+    if not isinstance(values, dict) or any(
+        isinstance(values.get(name), bool) or not isinstance(values.get(name), int)
+        for name in ATTRIBUTES
+    ):
+        raise ValueError("Atributos devem ser números inteiros.")
+    cleaned = {name: values[name] for name in ATTRIBUTES}
+    if any(value < 8 or value > 15 for value in cleaned.values()):
+        raise ValueError("Cada atributo base deve ficar entre 8 e 15.")
+    spent = sum(POINT_COST[value] for value in cleaned.values())
+    if spent > POINT_BUDGET:
+        raise ValueError(f"A compra de pontos custa {spent}; o máximo permitido é {POINT_BUDGET}.")
+    return cleaned
 
 
 def grant_xp(sheet: dict, amount: int, vigor: int) -> dict:
