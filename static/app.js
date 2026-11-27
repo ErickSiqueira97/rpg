@@ -14,6 +14,10 @@ let buildSuggestionKey = "";
 let origemBuildFicha = "";
 let referenciaFicha = null;
 let referenciaConteudo = null;
+let cidadePersonagemId = "";
+let cidadeData = null;
+let missoesCatalogo = null;
+let fichasAtuais = [];
 
 function say(text) {
   statusEl.textContent = text || "";
@@ -660,6 +664,8 @@ async function abrirJogo(jogador) {
   if (!jogador) jogador = await api("/api/eu");
   mostrarJogador(jogador);
   await carregarFichas();
+  await carregarMissoes().catch(() => {});
+  await carregarCidade().catch((error) => say(error.message));
   const features = await api("/api/saude");
   const oficinaEnabled = Boolean(features.oficina);
   document.querySelector("#estudio").hidden = !oficinaEnabled;
@@ -674,23 +680,27 @@ async function abrirJogo(jogador) {
   mostrarLobby();
 }
 
+const ICONE_MOCHILA = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8V7a6 6 0 0 1 12 0v1"/><rect x="4" y="8" width="16" height="13" rx="2"/><path d="M9.5 13h5"/></svg>';
+
 async function carregarFichas() {
   const fichas = await api("/api/personagens");
-  const select = document.querySelector("#personagem-escolha");
+  fichasAtuais = fichas;
   const grade = document.querySelector("#personagens");
-  if (select) select.replaceChildren();
   grade.replaceChildren();
-  const treino = document.querySelector("#treino-personagem");
-  if (treino) treino.replaceChildren();
+  if (!fichas.length) {
+    cidadePersonagemId = "";
+    localStorage.removeItem("hubPersonagemId");
+  } else if (!fichas.some((ficha) => ficha.id === cidadePersonagemId)) {
+    const salvo = localStorage.getItem("hubPersonagemId");
+    cidadePersonagemId = fichas.some((ficha) => ficha.id === salvo) ? salvo : fichas[0].id;
+  }
   fichas.forEach((ficha) => {
-    if (select) {
-      const option = document.createElement("option");
-      option.value = ficha.id;
-      option.textContent = ficha.nome + " · " + ficha.arquetipo;
-      select.append(option);
-    }
     const card = document.createElement("article");
-    card.className = "card";
+    card.className = "card card-personagem";
+    card.dataset.id = ficha.id;
+    card.tabIndex = 0;
+    card.setAttribute("role", "button");
+    card.setAttribute("aria-label", "Selecionar " + ficha.nome);
     const titulo = document.createElement("h3");
     titulo.textContent = ficha.nome;
     const arq = document.createElement("p");
@@ -708,19 +718,67 @@ async function carregarFichas() {
     } else {
       card.append(titulo, arq, vida);
     }
+    const mochila = document.createElement("button");
+    mochila.type = "button";
+    mochila.className = "mochila-btn";
+    mochila.title = "Mochila de " + ficha.nome;
+    mochila.setAttribute("aria-label", "Abrir mochila de " + ficha.nome);
+    mochila.innerHTML = ICONE_MOCHILA;
+    mochila.addEventListener("click", (event) => {
+      event.stopPropagation();
+      selecionarPersonagem(ficha.id, "hub-tab-mochila");
+    });
     const jogar = document.createElement("button");
     jogar.type = "button";
     jogar.textContent = "Nova missão";
-    jogar.addEventListener("click", () => criarMissao(ficha.id).catch((error) => say(error.message)));
-    card.append(jogar);
-    card.dataset.id = ficha.id;
+    jogar.addEventListener("click", (event) => {
+      event.stopPropagation();
+      selecionarPersonagem(ficha.id, "hub-tab-missao");
+    });
+    card.append(mochila, jogar);
+    card.addEventListener("click", () => selecionarPersonagem(ficha.id));
+    card.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        selecionarPersonagem(ficha.id);
+      }
+    });
     grade.append(card);
-    const option = document.createElement("option");
-    option.value = ficha.id;
-    option.textContent = ficha.nome;
-    document.querySelector("#treino-personagem").append(option);
   });
+  destacarSelecionado();
+  renderizarHub();
   return fichas;
+}
+
+function destacarSelecionado() {
+  document.querySelectorAll("#personagens .card-personagem").forEach((card) => {
+    const selecionado = card.dataset.id === cidadePersonagemId;
+    card.classList.toggle("selecionado", selecionado);
+    card.setAttribute("aria-current", selecionado ? "true" : "false");
+  });
+}
+
+function renderizarHub() {
+  const hub = document.querySelector("#hub");
+  const ficha = fichasAtuais.find((item) => item.id === cidadePersonagemId);
+  hub.hidden = !ficha;
+  if (!ficha) return;
+  document.querySelector("#hub-nome").textContent = ficha.nome;
+  const identidade = cidadeData && cidadeData.detalhamento && cidadeData.detalhamento.identidade;
+  document.querySelector("#hub-classe").textContent = (identidade && identidade.classe) || ficha.arquetipo || "";
+  document.querySelector("#treinar").disabled = !cidadePersonagemId;
+  document.querySelector("#arena").disabled = !cidadePersonagemId;
+}
+
+function selecionarPersonagem(id, aba) {
+  if (!id) return;
+  const trocou = id !== cidadePersonagemId;
+  cidadePersonagemId = id;
+  localStorage.setItem("hubPersonagemId", id);
+  destacarSelecionado();
+  renderizarHub();
+  if (trocou) carregarCidade().catch((error) => say(error.message));
+  if (aba) ativarAba(aba);
 }
 
 function escolherSaga(sagas, salvaId) {
@@ -780,10 +838,12 @@ async function carregarSagas() {
   return sagas;
 }
 
-async function criarMissao(personagemId) {
+async function criarMissao(personagemId, roteiroId) {
+  const body = { personagemId: personagemId };
+  if (roteiroId) body.roteiroId = roteiroId;
   const saga = await api("/api/sagas", {
     method: "POST",
-    body: JSON.stringify({ personagemId: personagemId }),
+    body: JSON.stringify(body),
   });
   await carregarSagas();
   await abrirSaga(saga.id);
@@ -791,6 +851,160 @@ async function criarMissao(personagemId) {
     await enviarTurno({ abertura: true });
   }
 }
+
+async function carregarMissoes() {
+  if (missoesCatalogo) return missoesCatalogo;
+  const data = await api("/api/missoes");
+  missoesCatalogo = data.missoes || [];
+  const select = document.querySelector("#prep-missao");
+  select.replaceChildren();
+  missoesCatalogo.forEach((missao) => {
+    const option = document.createElement("option");
+    option.value = missao.id;
+    option.textContent = missao.titulo + " · " + missao.lugar;
+    select.append(option);
+  });
+  renderizarPreparacao();
+  return missoesCatalogo;
+}
+
+async function carregarCidade() {
+  if (!cidadePersonagemId) {
+    cidadeData = null;
+    renderizarCidade();
+    return;
+  }
+  cidadeData = await api("/api/personagens/" + cidadePersonagemId + "/cidade");
+  renderizarCidade();
+}
+
+function renderizarCidade() {
+  const data = cidadeData;
+  document.querySelector("#cidade-saldo").textContent = data
+    ? data.runas + " runas" + (data.casa ? " · casa própria" : "")
+    : "";
+  const loja = document.querySelector("#cidade-loja");
+  loja.replaceChildren();
+  (data ? data.loja : []).forEach((item) => {
+    const card = document.createElement("article");
+    card.className = "card";
+    const nome = document.createElement("h3");
+    nome.textContent = item.nome;
+    const descricao = document.createElement("p");
+    descricao.textContent = item.descricao;
+    const preco = document.createElement("p");
+    preco.textContent = item.preco + " runas";
+    const comprar = document.createElement("button");
+    comprar.type = "button";
+    comprar.textContent = "Comprar";
+    comprar.disabled = !data || data.runas < item.preco;
+    comprar.addEventListener("click", () => comprarNaCidade(item).catch((error) => say(error.message)));
+    card.append(nome, descricao, preco, comprar);
+    loja.append(card);
+  });
+  document.querySelector("#cidade-loja-vazia").hidden = loja.childElementCount > 0;
+
+  const mochila = document.querySelector("#cidade-mochila");
+  mochila.replaceChildren();
+  ((data && data.inventario) || []).forEach((nome) => {
+    const item = document.createElement("li");
+    item.append(document.createTextNode(nome));
+    const option = ((data.equipados || {}).paraEquipar || []).find((entry) => entry.nome === nome);
+    if (option) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = "Equipar como " + option.slotNome;
+      button.addEventListener("click", () => alterarEquipamentoCidade("equipar", option));
+      item.append(" ", button);
+    }
+    mochila.append(item);
+  });
+  document.querySelector("#cidade-mochila-vazio").hidden = mochila.childElementCount > 0;
+
+  const equipados = document.querySelector("#cidade-equipados");
+  equipados.replaceChildren();
+  ((data && data.equipados && data.equipados.equipados) || []).forEach((entry) => {
+    const item = document.createElement("li");
+    item.append(document.createTextNode(entry.slotNome + ": " + entry.nome
+      + (entry.bonusCA ? " (+" + entry.bonusCA + " CA)" : "")));
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "Desequipar";
+    button.addEventListener("click", () => alterarEquipamentoCidade("desequipar", entry));
+    item.append(" ", button);
+    equipados.append(item);
+  });
+  document.querySelector("#cidade-equipados-vazio").hidden = equipados.childElementCount > 0;
+  renderizarPreparacao();
+  renderizarHub();
+}
+
+function renderizarPreparacao() {
+  const detail = cidadeData && cidadeData.detalhamento;
+  const identity = (detail && detail.identidade) || {};
+  const progress = (detail && detail.progresso) || {};
+  const poderes = (detail && detail.poderes) || {};
+  document.querySelector("#prep-resumo").textContent = detail
+    ? [identity.nome, "Nível " + (identity.nivel || 1), identity.classe, identity.raca]
+        .filter(Boolean).join(" · ")
+    : "Escolha um personagem para preparar a missão.";
+  const stats = (detail && detail.estatisticas) || [];
+  const pv = stats.find((stat) => stat.id === "pv");
+  const ca = stats.find((stat) => stat.id === "ca");
+  const xpNext = progress.xpProximoNivel == null ? "nível máximo" : "faltam " + (progress.xpRestante || 0) + " XP";
+  document.querySelector("#prep-atributos").textContent = detail
+    ? "XP " + (progress.xp || 0) + " (" + xpNext + ")"
+      + (pv ? " · PV " + pv.valor : "")
+      + (ca ? " · CA " + ca.valor : "")
+    : "";
+  const techniques = ((poderes.tecnicas && poderes.tecnicas.itens) || []);
+  document.querySelector("#prep-tecnicas").textContent = techniques.length
+    ? "Técnicas: " + techniques.map((technique) => technique.nome).join(", ")
+    : "";
+  const missao = missoesCatalogo && missoesCatalogo.find(
+    (item) => item.id === document.querySelector("#prep-missao").value
+  );
+  document.querySelector("#prep-objetivo").textContent = missao
+    ? "Objetivo: " + missao.objetivo + " · " + missao.lugar
+      + (missao.nivelSugerido ? " · nível sugerido " + missao.nivelSugerido : "")
+    : "";
+  document.querySelector("#prep-iniciar").disabled = !cidadePersonagemId;
+}
+
+async function comprarNaCidade(item) {
+  if (!cidadePersonagemId) return;
+  const chave = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random());
+  const data = await api("/api/personagens/" + cidadePersonagemId + "/loja", {
+    method: "POST",
+    body: JSON.stringify({ item: item.id, chave }),
+  });
+  cidadeData = data.cidade;
+  renderizarCidade();
+  say((data.linhas || []).join(" "));
+}
+
+async function alterarEquipamentoCidade(action, item) {
+  if (!cidadePersonagemId) return;
+  try {
+    const data = await api("/api/personagens/" + cidadePersonagemId + "/equipamento", {
+      method: "POST",
+      body: JSON.stringify(action === "equipar"
+        ? { acao: action, item: item.nome }
+        : { acao: action, slot: item.slot }),
+    });
+    cidadeData = data.cidade;
+    renderizarCidade();
+    say((data.linhas || []).join(" "));
+  } catch (error) {
+    say(error.message);
+  }
+}
+
+document.querySelector("#prep-missao").addEventListener("change", renderizarPreparacao);
+document.querySelector("#prep-iniciar").addEventListener("click", () => {
+  const roteiroId = document.querySelector("#prep-missao").value;
+  criarMissao(cidadePersonagemId, roteiroId).catch((error) => say(error.message));
+});
 
 async function arquivarSaga(id) {
   await api("/api/sagas/" + id + "/arquivar", { method: "POST", body: "{}" });
@@ -918,9 +1132,9 @@ document.querySelector("#ficha").addEventListener("submit", async (event) => {
 });
 
 async function lutar(path) {
-  const personagem = document.querySelector("#treino-personagem").value;
+  const personagem = cidadePersonagemId;
   if (!personagem) {
-    say("Crie um personagem antes de treinar.");
+    say("Selecione um personagem no hub antes de treinar.");
     return;
   }
   const data = await api(path, {
@@ -997,6 +1211,8 @@ document.querySelector("#inicio").addEventListener("click", async () => {
   mostrarLobby();
   await carregarSagas();
   await carregarFichas();
+  await carregarMissoes().catch(() => {});
+  await carregarCidade().catch((error) => say(error.message));
 });
 
 function mostrarErro(node, message) {
@@ -1036,7 +1252,7 @@ async function abrirSaga(id) {
   document.querySelector("#objetivo").textContent = textoObjetivo(saga);
   document.querySelector("#mundo").textContent = resumoMundo(saga.mundo);
   preencherPainel(saga.mundo, saga.resumo, fichaAtual);
-  document.querySelector("#comecar").hidden = saga.mensagens.length > 0;
+  document.querySelector("#comecar").hidden = saga.mensagens.length > 0 || missaoEncerrada(saga.mundo);
   say("");
   logEl.focus();
 }
@@ -1071,9 +1287,34 @@ async function atualizarFichaAventura() {
   }
 }
 
+const MISSAO_ENCERRADA = new Set(["concluida", "falhou", "abandonada"]);
+
+function missaoEncerrada(mundo) {
+  if (!mundo) return false;
+  const status = String(mundo.objetivoStatus || "").toLowerCase();
+  return MISSAO_ENCERRADA.has(status) || Boolean(mundo.derrota) || Boolean(mundo.morto);
+}
+
+function atualizarEstadoMissao(mundo) {
+  const encerrada = missaoEncerrada(mundo);
+  const loja = document.querySelector("#loja-contexto");
+  loja.hidden = encerrada || !mundo || !mundo.loja;
+  const form = document.querySelector("#acao");
+  const campo = form.querySelector("textarea");
+  const enviar = form.querySelector("button[type=submit]");
+  campo.disabled = encerrada;
+  enviar.disabled = encerrada;
+  if (encerrada) document.querySelector("#comecar").hidden = true;
+  document.querySelector("#abandonar").hidden = encerrada || jogoEl.hidden;
+  if (encerrada && !jogoEl.hidden) {
+    say("Missão encerrada — volte à cidade para continuar.");
+  }
+}
+
 function preencherPainel(mundo, resumo, ficha) {
   mundoAtual = mundo;
   resumoSagaAtual = resumo || "";
+  atualizarEstadoMissao(mundo);
   const npcs = document.querySelector("#npcs");
   npcs.replaceChildren();
   (mundo.npcs || []).forEach((npc) => {
@@ -1193,6 +1434,12 @@ function preencherFichaAventura(ficha, mundo) {
       + (energy.fonte ? " · " + (energy.peMax || 0) + " PE (" + (energy.reserva || "sem reserva") + ")" : "");
   document.querySelector("#ficha-aventura-especializacao").textContent =
     textoLista(powers.especializacao, "Especializações");
+  const abilities = (powers.habilidadesNivel1 && powers.habilidadesNivel1.itens || []).map((ability) => ({
+    nome: ability.nome
+      + (ability.pendente ? " · escolha pendente" + (ability.escolha ? ": " + ability.escolha : "") : "")
+      + (ability.descricao ? " — " + ability.descricao : ""),
+  }));
+  preencherLista("#ficha-aventura-habilidades", "#ficha-aventura-habilidades-vazio", abilities);
   const techniques = (powers.tecnicas && powers.tecnicas.itens || []).map((technique) => ({
     nome: (technique.nome || "Técnica") + (technique.disponivel ? " · disponível" : " · registrado; uso não validado pelo motor"),
   }));
@@ -1240,7 +1487,10 @@ function preencherFichaAventura(ficha, mundo) {
     item.textContent = "Nível " + entry.nivel + (entry.desbloqueado ? " · desbloqueado" : " · bloqueado");
     (entry.marcos || []).forEach((milestone) => {
       const description = document.createElement("small");
-      description.textContent = milestone.nome + ": " + milestone.descricao;
+      description.textContent = milestone.nome + ": " + milestone.descricao
+        + (milestone.pendente
+          ? " — escolha pendente" + (milestone.escolha ? ": " + milestone.escolha : "")
+          : "");
       item.append(description);
     });
     track.append(item);
@@ -1353,6 +1603,23 @@ function ativarAba(id) {
 
 document.querySelectorAll("[role=tab]").forEach((tab) => {
   tab.addEventListener("click", () => ativarAba(tab.id));
+});
+document.querySelectorAll("[role=tablist]").forEach((list) => {
+  list.addEventListener("keydown", (event) => {
+    const tabs = [...list.querySelectorAll("[role=tab]")];
+    const index = tabs.indexOf(document.activeElement);
+    if (index < 0) return;
+    let next = null;
+    if (event.key === "ArrowRight") next = tabs[(index + 1) % tabs.length];
+    else if (event.key === "ArrowLeft") next = tabs[(index - 1 + tabs.length) % tabs.length];
+    else if (event.key === "Home") next = tabs[0];
+    else if (event.key === "End") next = tabs[tabs.length - 1];
+    if (next) {
+      event.preventDefault();
+      next.focus();
+      next.click();
+    }
+  });
 });
 
 async function enviarTurno(payload) {
@@ -1477,6 +1744,22 @@ document.querySelector("#texto").addEventListener("keydown", (event) => {
 
 document.querySelector("#comecar").addEventListener("click", () => {
   enviarTurno({ abertura: true });
+});
+
+document.querySelector("#abandonar").addEventListener("click", async () => {
+  if (!sagaId) return;
+  try {
+    const data = await api("/api/sagas/" + sagaId + "/abandonar", { method: "POST", body: "{}" });
+    sagaId = "";
+    localStorage.removeItem("sagaId");
+    say((data.linhas || []).join(" "));
+    mostrarLobby();
+    await carregarSagas();
+    await carregarFichas();
+    await carregarCidade().catch(() => {});
+  } catch (error) {
+    say(error.message);
+  }
 });
 
 if (token) {

@@ -19,6 +19,7 @@ from app.config import Settings, load_settings
 from app.db import Store
 from app.gate import Gate
 from app.llm import build_gateway, build_spec, log_startup
+from app.missions import CATALOG as MISSIONS_CATALOG
 from app.missions import STARTER, mission_by_id
 from app.moderation import Moderator
 from app.narrator import GameEvent, Narrator, new_saga_world
@@ -55,7 +56,17 @@ from app.engine.sheet import (
     validate_point_budget,
 )
 from app.engine.math import ATTR_NAMES, SKILL_NAMES, XP_BY_LEVEL, modifier
-from app.engine.world import SHOP, buy, judgment, set_contract
+from app.engine.world import (
+    SHOP,
+    apply_satchel,
+    buy,
+    city_buy,
+    judgment,
+    mission_terminal,
+    satchel_from_world,
+    set_contract,
+    shop_catalog,
+)
 from app.story import clean_line, validate_attributes
 
 USERNAME = re.compile(r"^[A-Za-z0-9_\u00C0-\u024f]{3,24}$")
@@ -378,10 +389,12 @@ def create_app(
                 return _erro(404, "roteiro", "Missão desconhecida.")
         else:
             script = STARTER
+        world = new_saga_world(character, script)
+        apply_satchel(world, character.satchel)
         saga = store.create_saga(
             user.id,
             character,
-            new_saga_world(character, script),
+            world,
             clock(),
             title=script.title,
             kind=script.kind,
@@ -397,6 +410,132 @@ def create_app(
             return user
         return store.list_sagas(user.id)
 
+    @app.get("/api/missoes")
+    async def missoes_disponiveis():
+        return {
+            "missoes": [
+                {
+                    "id": script.id,
+                    "titulo": script.title,
+                    "tipo": script.kind,
+                    "lugar": script.place,
+                    "objetivo": script.objective,
+                    "duracao": script.span,
+                    "nivelSugerido": script.recommended_level,
+                }
+                for script in MISSIONS_CATALOG.values()
+            ]
+        }
+
+    def _satchel(character) -> dict:
+        satchel = dict(character.satchel) if isinstance(character.satchel, dict) else {}
+        satchel.setdefault("runas", 0)
+        satchel.setdefault("inventario", [])
+        satchel.setdefault("equipados", {})
+        satchel.setdefault("casa", False)
+        return satchel
+
+    def _cidade_payload(character) -> dict:
+        satchel = _satchel(character)
+        return {
+            "runas": satchel["runas"],
+            "inventario": satchel["inventario"],
+            "equipados": equipment_details(satchel),
+            "casa": satchel["casa"],
+            "loja": shop_catalog(),
+            "detalhamento": _character_detail(
+                character.attributes,
+                character.sheet or {},
+                character.archetype,
+                name=character.name,
+                origin=character.origin,
+                concept=character.concept,
+                world=satchel,
+            ),
+        }
+
+    @app.get("/api/personagens/{character_id}/cidade")
+    async def cidade(character_id: str, request: Request):
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        character = store.get_character(user.id, character_id)
+        if character is None:
+            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
+        return _cidade_payload(character)
+
+    @app.post("/api/personagens/{character_id}/loja")
+    async def comprar_na_cidade(character_id: str, request: Request):
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        character = store.get_character(user.id, character_id)
+        if character is None:
+            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
+        body = await _body(request)
+        satchel = _satchel(character)
+        result = city_buy(satchel, str(body.get("item") or ""), str(body.get("chave") or ""))
+        if not result["ok"]:
+            return _erro(400, "loja", result["linhas"][0])
+        character.satchel = result["satchel"]
+        store.update_character(character)
+        return {"ok": True, "linhas": result["linhas"], "cidade": _cidade_payload(character)}
+
+    @app.post("/api/personagens/{character_id}/equipamento")
+    async def equipamento_na_cidade(character_id: str, request: Request):
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        character = store.get_character(user.id, character_id)
+        if character is None:
+            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
+        body = await _body(request)
+        action = str(body.get("acao") or "").strip().lower()
+        satchel = _satchel(character)
+        if action == "equipar":
+            result = equip_item(satchel, body.get("item"))
+        elif action == "desequipar":
+            result = unequip_item(satchel, body.get("slot"))
+        else:
+            return _erro(400, "equipamento", "Ação de equipamento inválida.")
+        if not result["ok"]:
+            return _erro(400, "equipamento", result["linhas"][0])
+        character.satchel = satchel
+        store.update_character(character)
+        return {"ok": True, "linhas": result["linhas"], "cidade": _cidade_payload(character)}
+
+    @app.post("/api/sagas/{saga_id}/abandonar")
+    async def abandonar_saga(saga_id: str, request: Request):
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        memory = store.saga_memory(user.id, saga_id)
+        if memory is None:
+            return _erro(404, "nao_encontrado", "Saga não encontrada.")
+        world = memory["mundo"]
+        if mission_terminal(world):
+            return _erro(400, "missao", "A missão já está encerrada.")
+        world["objetivoStatus"] = "abandonada"
+        events = list(world.get("eventos") or [])
+        events.append(
+            {
+                "estado": "registrado",
+                "tipo": "missao",
+                "estadoObjetivo": "abandonada",
+                "titulo": "Missão abandonada",
+                "descricao": str(world.get("objetivo") or ""),
+                "local": str(world.get("lugar") or ""),
+                "quando": str(world.get("quando") or ""),
+            }
+        )
+        world["eventos"] = events[-40:]
+        store.save_world(user.id, saga_id, world)
+        character = store.get_character(user.id, memory["personagemId"])
+        if character is not None:
+            character.satchel = satchel_from_world(world)
+            store.update_character(character)
+        return {"ok": True, "linhas": ["Missão abandonada. O que ficou na mochila voltou para a ficha."], "mundo": world}
+
     @app.post("/api/sagas/{saga_id}/loja")
     async def loja(saga_id: str, request: Request):
         user = _user(request, store)
@@ -405,6 +544,8 @@ def create_app(
         memory = store.saga_memory(user.id, saga_id)
         if memory is None:
             return _erro(404, "nao_encontrado", "Saga não encontrada.")
+        if mission_terminal(memory["mundo"]):
+            return _erro(400, "missao", "A missão já está encerrada.")
         body = await _body(request)
         result = buy(memory["mundo"], str(body.get("item") or ""), str(clock()))
         if result["ok"]:
@@ -428,6 +569,8 @@ def create_app(
         memory = store.saga_memory(user.id, saga_id)
         if memory is None:
             return _erro(404, "nao_encontrado", "Saga não encontrada.")
+        if mission_terminal(memory["mundo"]):
+            return _erro(400, "missao", "A missão já está encerrada.")
         body = await _body(request)
         action = str(body.get("acao") or "").strip().lower()
         if action == "equipar":
@@ -803,6 +946,9 @@ def _build_sheet(
                 cleaned.append(clean_line(normalized, 120, label))
         if cleaned:
             sheet[key] = list(dict.fromkeys(cleaned))
+    from app.catalog import ensure_level_one_marks
+
+    sheet = ensure_level_one_marks(sheet, include_pending=True)
     return attributes, sheet, archetype
 
 
@@ -985,6 +1131,7 @@ def _character_detail(
         "falhou": "falhou",
         "desviada": "abandonado",
         "abandonado": "abandonado",
+        "abandonada": "abandonado",
     }
     current_objective = (world or {}).get("objetivo")
     current_objective_status = str((world or {}).get("objetivoStatus") or "").casefold()
@@ -1014,6 +1161,16 @@ def _character_detail(
     ]
 
     milestones = sheet.get("marcosSaga") or []
+    level_one_abilities = [
+        {
+            "nome": str(item.get("habilidade") or ""),
+            "descricao": str(item.get("descricao") or ""),
+            "pendente": bool(item.get("pendente")),
+            "escolha": str(item.get("escolha") or ""),
+        }
+        for item in milestones
+        if isinstance(item, dict) and int(item.get("nivel") or 0) == 1
+    ]
     milestones_by_level: dict[int, list[dict]] = {}
     for milestone in milestones:
         milestone_level = int(milestone.get("nivel") or 1)
@@ -1022,6 +1179,8 @@ def _character_detail(
                 "nome": milestone.get("habilidade") or "Marco",
                 "descricao": milestone.get("descricao") or "",
                 "desbloqueado": level >= milestone_level,
+                "pendente": bool(milestone.get("pendente")),
+                "escolha": str(milestone.get("escolha") or ""),
             }
         )
     return {
@@ -1074,6 +1233,10 @@ def _character_detail(
                 "reserva": str(sheet.get("reserva") or "nenhuma"),
             },
             "especializacao": items(specialization),
+            "habilidadesNivel1": {
+                "estado": "definido" if level_one_abilities else "nao_definido",
+                "itens": level_one_abilities,
+            },
             "tecnicas": items(recorded_techniques),
             "deck": items(deck),
             "transformacoes": {
@@ -1152,6 +1315,7 @@ def _public_character(character) -> dict:
         "estagio": sheet.get("estagio") or 0,
         "pendente": bool(sheet.get("pendente")),
         "ficha": sheet,
+        "runas": int(((character.satchel or {}) if isinstance(character.satchel, dict) else {}).get("runas") or 0),
         "detalhamento": _character_detail(
             character.attributes,
             sheet,

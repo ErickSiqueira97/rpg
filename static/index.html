@@ -32,6 +32,73 @@
     <h2>Seus personagens</h2>
     <div id="personagens" class="cards"></div>
     <p><button type="button" id="abrir-ficha">Novo personagem</button></p>
+    <section id="hub" hidden>
+      <h2 id="hub-nome"></h2>
+      <p id="hub-classe" class="muted"></p>
+      <div role="tablist" aria-label="Hub do personagem">
+        <button type="button" role="tab" id="hub-tab-mochila" aria-controls="hub-painel-mochila" aria-selected="true">Mochila</button>
+        <button type="button" role="tab" id="hub-tab-loja" aria-controls="hub-painel-loja" aria-selected="false">Loja</button>
+        <button type="button" role="tab" id="hub-tab-missao" aria-controls="hub-painel-missao" aria-selected="false">Missão</button>
+        <button type="button" role="tab" id="hub-tab-treino" aria-controls="hub-painel-treino" aria-selected="false">Treino</button>
+      </div>
+      <div role="tabpanel" id="hub-painel-mochila" aria-labelledby="hub-tab-mochila">
+        <h3>Mochila</h3>
+        <ul id="cidade-mochila"></ul>
+        <p id="cidade-mochila-vazio" class="muted">Mochila vazia.</p>
+        <h4>Equipado</h4>
+        <ul id="cidade-equipados"></ul>
+        <p id="cidade-equipados-vazio" class="muted">Nada equipado.</p>
+      </div>
+      <div role="tabpanel" id="hub-painel-loja" aria-labelledby="hub-tab-loja" hidden>
+        <p><span id="cidade-saldo" class="muted"></span></p>
+        <h3>Loja do Porto</h3>
+        <ul id="cidade-loja" class="cards"></ul>
+        <p id="cidade-loja-vazia" class="muted">Escolha um personagem para ver a loja.</p>
+      </div>
+      <div role="tabpanel" id="hub-painel-missao" aria-labelledby="hub-tab-missao" hidden>
+        <h3>Preparar missão</h3>
+        <div id="cidade-preparacao">
+          <p id="prep-resumo" class="muted"></p>
+          <p id="prep-atributos" class="muted"></p>
+          <p id="prep-tecnicas" class="muted"></p>
+          <p>
+            <label for="prep-missao">Missão</label>
+            <select id="prep-missao"></select>
+          </p>
+          <p id="prep-objetivo" class="muted"></p>
+          <button type="button" id="prep-iniciar">Preparar e iniciar</button>
+        </div>
+      </div>
+      <div role="tabpanel" id="hub-painel-treino" aria-labelledby="hub-tab-treino" hidden>
+        <h3>Treino e arena</h3>
+        <p>
+          <label for="treino-nivel">Nível</label>
+          <select id="treino-nivel">
+            <option value="5">5</option>
+            <option value="11">11</option>
+            <option value="17">17</option>
+          </select>
+          <label for="treino-dif">Dificuldade</label>
+          <select id="treino-dif">
+            <option value="aprendiz">Aprendiz</option>
+            <option value="padrao" selected>Padrão</option>
+            <option value="mestre">Mestre</option>
+          </select>
+          <label for="treino-tipo">Oponente</label>
+          <select id="treino-tipo">
+            <option value="espelho">Espelho</option>
+            <option value="tanque">Tanque</option>
+            <option value="dano">Dano</option>
+            <option value="controle">Controle</option>
+            <option value="conjurador">Conjurador</option>
+            <option value="transformador">Transformador</option>
+          </select>
+          <button type="button" id="treinar">Treinar</button>
+          <button type="button" id="arena">Arena</button>
+        </p>
+        <pre id="treino-log"></pre>
+      </div>
+    </section>
     <section id="estudio" hidden>
       <h2>Oficina privada</h2>
       <p>Crie rascunhos autorais de itens e habilidades. As referências do AniList não são copiadas para as regras do jogo.</p>
@@ -61,35 +128,6 @@
       <h3>Seus rascunhos</h3>
       <div id="biblioteca-lista" class="cards"></div>
     </section>
-    <h2>Treino e arena</h2>
-    <p>
-      <label for="treino-personagem">Personagem</label>
-      <select id="treino-personagem"></select>
-      <label for="treino-nivel">Nível</label>
-      <select id="treino-nivel">
-        <option value="5">5</option>
-        <option value="11">11</option>
-        <option value="17">17</option>
-      </select>
-      <label for="treino-dif">Dificuldade</label>
-      <select id="treino-dif">
-        <option value="aprendiz">Aprendiz</option>
-        <option value="padrao" selected>Padrão</option>
-        <option value="mestre">Mestre</option>
-      </select>
-      <label for="treino-tipo">Oponente</label>
-      <select id="treino-tipo">
-        <option value="espelho">Espelho</option>
-        <option value="tanque">Tanque</option>
-        <option value="dano">Dano</option>
-        <option value="controle">Controle</option>
-        <option value="conjurador">Conjurador</option>
-        <option value="transformador">Transformador</option>
-      </select>
-      <button type="button" id="treinar">Treinar</button>
-      <button type="button" id="arena">Arena</button>
-    </p>
-    <pre id="treino-log"></pre>
     <h2>Suas aventuras</h2>
     <div id="aventuras" class="cards"></div>
     <details id="vazias">
@@ -194,6 +232,7 @@
       <button type="button" id="inicio">Início</button>
       <h1 id="saga-titulo">Crônica</h1>
       <button type="button" id="abrir-ficha-aventura" aria-haspopup="dialog">Ficha</button>
+      <button type="button" id="abandonar" hidden>Abandonar</button>
       <p id="meta-jogo"></p>
     </header>
     <div class="mesa">
@@ -216,16 +255,18 @@
         <div role="tabpanel" id="painel-missao" aria-labelledby="tab-missao">
           <p id="objetivo"></p>
           <p id="mundo"></p>
-          <h3>Loja</h3>
-          <label for="loja-item">Item</label>
-          <select id="loja-item">
-            <option value="pocao_cura">Poção de Cura (50)</option>
-            <option value="pocao_maior">Poção de Cura Maior (200)</option>
-            <option value="tonico">Tônico Instável (50)</option>
-            <option value="elixir_furia">Elixir de Fúria (80)</option>
-            <option value="casa">Casa, descanso seguro (100)</option>
-          </select>
-          <button type="button" id="comprar">Comprar</button>
+          <div id="loja-contexto" hidden>
+            <h3>Loja</h3>
+            <label for="loja-item">Item</label>
+            <select id="loja-item">
+              <option value="pocao_cura">Poção de Cura (50)</option>
+              <option value="pocao_maior">Poção de Cura Maior (200)</option>
+              <option value="tonico">Tônico Instável (50)</option>
+              <option value="elixir_furia">Elixir de Fúria (80)</option>
+              <option value="casa">Casa, descanso seguro (100)</option>
+            </select>
+            <button type="button" id="comprar">Comprar</button>
+          </div>
           <h3>NPCs</h3>
           <ul id="npcs"></ul>
         </div>
@@ -272,6 +313,9 @@
       <h3>Poderes e evolução</h3>
       <p id="ficha-aventura-energia" class="muted"></p>
       <p id="ficha-aventura-especializacao" class="muted"></p>
+      <h4>Habilidades de nível 1</h4>
+      <ul id="ficha-aventura-habilidades"></ul>
+      <p id="ficha-aventura-habilidades-vazio" class="muted" hidden>Nenhuma habilidade de nível 1 registrada.</p>
       <h4>Técnicas</h4>
       <ul id="ficha-aventura-tecnicas"></ul>
       <p id="ficha-aventura-tecnicas-vazio" class="muted" hidden>Nenhuma técnica registrada.</p>

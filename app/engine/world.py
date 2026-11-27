@@ -8,12 +8,85 @@ from app.engine.rng import roller
 CRIMES = {"furto": 1, "vandalismo": 1, "agressao": 1, "roubo": 2, "homicidio": 3}
 
 SHOP = {
-    "pocao_cura": {"nome": "Poção de Cura", "preco": 50, "cura": (2, 4, 2), "colateral": ""},
-    "pocao_maior": {"nome": "Poção de Cura Maior", "preco": 200, "cura": (4, 4, 4), "colateral": ""},
-    "tonico": {"nome": "Tônico Instável", "preco": 50, "cura": (4, 4, 4), "colateral": "veneno"},
-    "elixir_furia": {"nome": "Elixir de Fúria", "preco": 80, "cura": None, "colateral": "furia"},
-    "casa": {"nome": "Casa", "preco": 100, "cura": None, "colateral": "casa"},
+    "pocao_cura": {"nome": "Poção de Cura", "descricao": "Restaura vida ao ser usada em uma cena.", "preco": 50, "cura": (2, 4, 2), "colateral": ""},
+    "pocao_maior": {"nome": "Poção de Cura Maior", "descricao": "Restaura bastante vida ao ser usada em uma cena.", "preco": 200, "cura": (4, 4, 4), "colateral": ""},
+    "tonico": {"nome": "Tônico Instável", "descricao": "Restaura vida, mas pode envenenar quem usa.", "preco": 50, "cura": (4, 4, 4), "colateral": "veneno"},
+    "elixir_furia": {"nome": "Elixir de Fúria", "descricao": "Deixa quem usa mais forte por um tempo, com risco de efeito colateral.", "preco": 80, "cura": None, "colateral": "furia"},
+    "casa": {"nome": "Casa", "descricao": "Um teto próprio no Porto de Véspera: vira ponto de descanso longo seguro.", "preco": 100, "cura": None, "colateral": "casa"},
 }
+
+TERMINAL_OBJECTIVE = {"concluida", "falhou", "abandonada"}
+
+
+def mission_terminal(world: dict) -> bool:
+    """Missão encerrada: concluída, falhou ou abandonada pelo jogador (ou derrota)."""
+    if world.get("derrota") or world.get("morto"):
+        return True
+    return str(world.get("objetivoStatus") or "").strip().lower() in TERMINAL_OBJECTIVE
+
+
+def satchel_from_world(world: dict) -> dict:
+    """Recorte do estado da missão que volta para a mochila da ficha."""
+    return {
+        "runas": int(world.get("runas") or 0),
+        "inventario": list(world.get("inventario") or []),
+        "equipados": dict(world.get("equipados") or {}),
+        "casa": bool(world.get("casa")),
+    }
+
+
+def apply_satchel(world: dict, satchel: dict | None) -> None:
+    """Semeia o mundo da missão com a mochila persistente da ficha."""
+    if not satchel:
+        return
+    world["runas"] = int(satchel.get("runas") or 0)
+    if satchel.get("inventario") is not None:
+        world["inventario"] = list(satchel["inventario"])
+    if satchel.get("equipados") is not None:
+        world["equipados"] = dict(satchel["equipados"])
+    if satchel.get("casa"):
+        world["casa"] = True
+        world["seguro"] = True
+
+
+def shop_catalog() -> list[dict]:
+    return [
+        {
+            "id": item_id,
+            "nome": item["nome"],
+            "descricao": item.get("descricao") or "",
+            "preco": item["preco"],
+        }
+        for item_id, item in SHOP.items()
+    ]
+
+
+def city_buy(satchel: dict, item_id: str, chave: str = "") -> dict:
+    """Compra na cidade: valida saldo e preço no backend, idempotente por `chave`."""
+    item = SHOP.get(str(item_id or ""))
+    if item is None:
+        return {"ok": False, "linhas": ["A loja não vende isso."], "satchel": satchel}
+    if chave and satchel.get("ultimaChave") == chave:
+        linhas = list(satchel.get("ultimaCompraLinhas") or [f"Compra repetida ignorada: {item['nome']}."])
+        return {"ok": True, "linhas": linhas, "satchel": satchel, "repetida": True}
+    cost = int(item["preco"])
+    runas = int(satchel.get("runas") or 0)
+    if runas < cost:
+        return {"ok": False, "linhas": [f"Faltam Runas ({runas}/{cost})."], "satchel": satchel}
+    satchel["runas"] = runas - cost
+    linhas = [f"Compra: {item['nome']} por {cost} Runas."]
+    if item["colateral"] == "casa":
+        satchel["casa"] = True
+        linhas.append("A casa é um descanso longo seguro no Porto de Véspera.")
+    else:
+        inventory = list(satchel.get("inventario") or [])
+        inventory.append(item["nome"])
+        satchel["inventario"] = inventory
+        linhas.append(f"{item['nome']} foi para a mochila.")
+    if chave:
+        satchel["ultimaChave"] = chave
+        satchel["ultimaCompraLinhas"] = linhas
+    return {"ok": True, "linhas": linhas, "satchel": satchel}
 
 
 def notice_crime(seed: str, stealth_total: int, witnesses: list[int]) -> bool:

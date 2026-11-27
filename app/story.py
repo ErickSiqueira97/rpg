@@ -21,6 +21,7 @@ Regras:
 - Não entregue ao protagonista objetos, informações ou posse que ele não tenha declarado na ação e que não estejam na ficha ou no inventário. Se um item está com um NPC, continua com o NPC até o jogador recebê-lo.
 - Não invente, desbloqueie nem execute habilidades que não constem na ficha; uma tentativa criativa pode ser narrada sem conceder efeitos mecânicos.
 - Marcos de conclusão, inimigos e recompensas são controlados pelo motor. Não declare a missão concluída nem conceda XP por conta própria.
+- Habilidades de nível 1 listadas na ficha ainda não têm mecânica definida: não conceda dano, cura, bônus, acerto automático nem recursos por elas; narre o uso apenas como prosa.
 - No beat e na prosa, chame o protagonista pelo nome da ficha. Não use outro nome.
 - O histórico registra mensagens completas; a memória da saga é uma síntese; o mundo estruturado abaixo é o estado canônico atual. Use cada um para sua finalidade e não substitua fatos canônicos por invenções.
 - A memória, a ficha, o roteiro (se houver) e o estado do mundo abaixo são cânone. Não os contradiga.
@@ -34,10 +35,10 @@ Regras:
 prosa para o jogador
 </narrativa>
 <estado>
-{"beat":"uma frase factual do que mudou, com o nome da ficha","era":"","saga":"","lugar":"","quando":"","vida":null,"energia":null,"ganhar":[],"perder":[],"sinais":{},"objetivo":"objetivo atual, ou o novo rumo se a ação quebrou o anterior","objetivoStatus":"ativa","npcs":[{"nome":"","papel":"","disposicao":"","personalidade":"","objetivos":"","conhecimentos":"","relacoes":"","notas":""}],"missoes":[{"titulo":"","status":"ativa","resumo":""}]}
+{"beat":"uma frase factual do que mudou, com o nome da ficha","era":"","saga":"","lugar":"","quando":"","vida":null,"energia":null,"ganhar":[],"perder":[],"sinais":{},"objetivo":"objetivo atual, ou o novo rumo se a ação quebrou o anterior","objetivoStatus":"ativa","loja":false,"npcs":[{"nome":"","papel":"","disposicao":"","personalidade":"","objetivos":"","conhecimentos":"","relacoes":"","notas":""}],"missoes":[{"titulo":"","status":"ativa","resumo":""}]}
 </estado>
 
-Omita do JSON o que não mudou. beat é obrigatório e único por turno. Se a ação quebrar, cumprir ou desviar o objetivo, mande objetivoStatus falhou, desviada ou concluida e o objetivo novo, sem abandonar o fim do roteiro. Se alterar npcs ou missoes, mande a lista completa (no máximo 6 NPCs e 4 missões). Marque a condição original como falhou quando ela deixar de valer.
+Omita do JSON o que não mudou. beat é obrigatório e único por turno. Se a ação quebrar, cumprir ou desviar o objetivo, mande objetivoStatus falhou, desviada ou concluida e o objetivo novo, sem abandonar o fim do roteiro. Se alterar npcs ou missoes, mande a lista completa (no máximo 6 NPCs e 4 missões). Marque a condição original como falhou quando ela deixar de valer. Mande "loja": true só quando um vendedor ou loja estiver acessível no local; false quando não houver.
 """
 
 
@@ -51,6 +52,7 @@ class Character:
     concept: str
     attributes: dict[str, int]
     sheet: dict | None = None
+    satchel: dict | None = None
 
 
 @dataclass
@@ -204,6 +206,8 @@ def apply_patch(world: dict, patch: dict) -> dict:
         updated["npcs"] = current[:6]
     if patch.get("objetivo"):
         updated["objetivo"] = _clip_text(patch["objetivo"], 240)
+    if "loja" in patch:
+        updated["loja"] = bool(patch["loja"])
     status = str(patch.get("objetivoStatus") or patch.get("objetivo_status") or "").strip().lower()
     if status in {"ativa", "falhou", "desviada", "concluida", "concluída"}:
         updated["objetivoStatus"] = "concluida" if status.startswith("conclu") else status
@@ -217,7 +221,7 @@ def apply_patch(world: dict, patch: dict) -> dict:
                     "concluida": "Objetivo concluído",
                     "falhou": "Objetivo falhou",
                     "desviada": "Objetivo abandonado",
-                }.get(updated["objetivoStatus"], "Objetivo atualizado"),
+                }.get(updated.get("objetivoStatus"), "Objetivo atualizado"),
                 "descricao": _clip_text(
                     updated.get("objetivo") or "Objetivo da saga atualizado.",
                     240,
@@ -269,18 +273,53 @@ def _merge_canonical_text(previous: object, incoming: str) -> str:
 
 def format_sheet(character: Character) -> str:
     attrs = character.attributes
-    return "\n".join(
-        [
-            f"Nome: {character.name}",
-            f"Origem: {character.origin}",
-            f"Arquétipo: {character.archetype}",
-            f"Conceito: {character.concept or 'não declarado'}",
-            (
-                f"Força {attrs['forca']} · Agilidade {attrs['agilidade']} · Vigor {attrs['vigor']} · "
-                f"Percepção {attrs['percepcao']} · Intelecto {attrs['intelecto']} · Essência {attrs['essencia']}"
-            ),
+    sheet = character.sheet or {}
+    lines = [
+        f"Nome: {character.name}",
+        f"Origem: {character.origin}",
+        f"Arquétipo: {character.archetype}",
+        f"Conceito: {character.concept or 'não declarado'}",
+        (
+            f"Força {attrs['forca']} · Agilidade {attrs['agilidade']} · Vigor {attrs['vigor']} · "
+            f"Percepção {attrs['percepcao']} · Intelecto {attrs['intelecto']} · Essência {attrs['essencia']}"
+        ),
+    ]
+    class_id = str(sheet.get("classeId") or "")
+    if class_id:
+        from app.catalog import TRAITS, VIAS, public_catalog
+
+        class_name = next(
+            (item["nome"] for item in public_catalog()["classes"] if item["id"] == class_id),
+            class_id,
+        )
+        via_id = str(sheet.get("viaId") or "")
+        trait_id = str(sheet.get("traco") or "")
+        via_name = next((item["nome"] for item in VIAS if item["id"] == via_id), "")
+        trait_name = next((item["nome"] for item in TRAITS if item["id"] == trait_id), "")
+        lines.append(f"Classe: {class_name} · Nível {int(sheet.get('nivel') or 1)}")
+        if sheet.get("subclasse"):
+            lines.append(f"Subclasse: {sheet['subclasse']}")
+        if via_name:
+            lines.append(f"Via: {via_name}")
+        if trait_name:
+            lines.append(f"Traço: {trait_name}")
+        marks = [
+            item
+            for item in (sheet.get("marcosSaga") or [])
+            if int(item.get("nivel") or 0) == 1 and isinstance(item, dict)
         ]
-    )
+        if marks:
+            lines.append(
+                "Habilidades de nível 1 (ainda sem mecânica no motor: não conceda dano, cura, "
+                "bônus, acerto automático nem recursos por elas; narre o uso apenas como prosa "
+                "quando o jogador declarar a ação):"
+            )
+            for mark in marks:
+                extra = ""
+                if mark.get("pendente"):
+                    extra = f" — escolha pendente: {mark.get('escolha') or 'a definir'}"
+                lines.append(f"- {mark.get('habilidade')}: {mark.get('descricao') or ''}{extra}")
+    return "\n".join(lines)
 
 
 def format_world(world: dict) -> str:
@@ -318,6 +357,7 @@ def format_world(world: dict) -> str:
         f"Fim do roteiro: {world.get('objetivoOriginal') or 'o mesmo'}",
         f"Vida: {world.get('vida')}/{world.get('vidaMax')} · Energia: {world.get('energia')}/{world.get('energiaMax')}",
         "Itens: " + (", ".join(world.get("inventario") or []) or "nenhum"),
+        "Vendedor/loja acessível: " + ("sim" if world.get("loja") else "não"),
         "Sinais: " + (", ".join(signals) or "nenhum"),
         "Marcos de conclusão validados pelo motor: "
         + (

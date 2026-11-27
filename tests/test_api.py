@@ -750,7 +750,10 @@ async def test_builds_conhecidos_preservam_campos_fixos_e_marcos_bloqueados(clie
         assert sheet["atributosBase"] == build["atributos_base"]
         assert sheet["fontesAtributos"]["base"] == build["atributos_base"]
         assert sheet["buildId"] == build["id"]
-        assert all(milestone["bloqueado"] for milestone in created["detalhamento"]["marcosSaga"])
+        assert all(
+            milestone["bloqueado"] == (milestone["nivel"] > 1)
+            for milestone in created["detalhamento"]["marcosSaga"]
+        )
         if build["id"] == "olhar_infinito":
             totals = {item["id"]: item["total"] for item in created["detalhamento"]["atributos"]}
             assert totals["essencia"] == 17
@@ -1055,14 +1058,18 @@ async def test_quero_reutiliza_build_por_nome_e_so_regenera_quando_solicitado(cl
     }
     preview = await client.post("/api/personagens/detalhamento", headers=headers, json=character_payload)
     assert preview.status_code == 200
-    assert preview.json()["detalhamento"]["marcosSaga"] == build["marcosSaga"]
+    assert [
+        m for m in preview.json()["detalhamento"]["marcosSaga"] if m["nivel"] > 1
+    ] == build["marcosSaga"]
     created = await client.post(
         "/api/personagens",
         headers=headers,
         json=character_payload,
     )
     assert created.status_code == 200
-    assert created.json()["detalhamento"]["marcosSaga"] == build["marcosSaga"]
+    assert [
+        m for m in created.json()["detalhamento"]["marcosSaga"] if m["nivel"] > 1
+    ] == build["marcosSaga"]
 
     gateway.value = {
         **gateway.value,

@@ -202,6 +202,8 @@ class Store:
         character_columns = {row[1] for row in self._db.execute("PRAGMA table_info(characters)")}
         if "sheet_json" not in character_columns:
             self._db.execute("ALTER TABLE characters ADD COLUMN sheet_json TEXT")
+        if "satchel_json" not in character_columns:
+            self._db.execute("ALTER TABLE characters ADD COLUMN satchel_json TEXT")
         self._db.execute(
             """
             CREATE TABLE IF NOT EXISTS fights (
@@ -496,13 +498,14 @@ class Store:
         attributes: dict[str, int],
         now: int,
         sheet: dict | None = None,
+        satchel: dict | None = None,
     ) -> Character:
         character_id = str(uuid.uuid4())
         with self._lock:
             self._db.execute(
                 """
-                INSERT INTO characters (id, user_id, name, origin, archetype, concept, attributes_json, sheet_json, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO characters (id, user_id, name, origin, archetype, concept, attributes_json, sheet_json, satchel_json, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     character_id,
@@ -513,11 +516,12 @@ class Store:
                     concept,
                     json.dumps(attributes),
                     json.dumps(sheet or {}, ensure_ascii=False),
+                    json.dumps(satchel, ensure_ascii=False) if satchel is not None else None,
                     now,
                 ),
             )
             self._db.commit()
-        return Character(character_id, user_id, name, origin, archetype, concept, attributes, sheet or {})
+        return Character(character_id, user_id, name, origin, archetype, concept, attributes, sheet or {}, satchel)
 
     def list_characters(self, user_id: str) -> list[Character]:
         with self._lock:
@@ -540,7 +544,7 @@ class Store:
             self._db.execute(
                 """
                 UPDATE characters
-                SET name = ?, origin = ?, archetype = ?, concept = ?, attributes_json = ?, sheet_json = ?
+                SET name = ?, origin = ?, archetype = ?, concept = ?, attributes_json = ?, sheet_json = ?, satchel_json = ?
                 WHERE id = ? AND user_id = ?
                 """,
                 (
@@ -550,6 +554,7 @@ class Store:
                     character.concept,
                     json.dumps(character.attributes),
                     json.dumps(character.sheet or {}, ensure_ascii=False),
+                    json.dumps(character.satchel, ensure_ascii=False) if character.satchel is not None else None,
                     character.id,
                     character.user_id,
                 ),
@@ -634,6 +639,8 @@ class Store:
         attributes = json.loads(row["attributes_json"])
         raw_sheet = row["sheet_json"] if "sheet_json" in row.keys() else None
         sheet = json.loads(raw_sheet) if raw_sheet else {}
+        raw_satchel = row["satchel_json"] if "satchel_json" in row.keys() else None
+        satchel = json.loads(raw_satchel) if raw_satchel else None
         if sheet.get("escala") != "5e":
             from app.engine.sheet import migrate_legacy
 
@@ -641,6 +648,16 @@ class Store:
             self._db.execute(
                 "UPDATE characters SET attributes_json = ?, sheet_json = ? WHERE id = ?",
                 (json.dumps(attributes), json.dumps(sheet, ensure_ascii=False), row["id"]),
+            )
+            self._db.commit()
+        from app.catalog import ensure_level_one_marks
+
+        enriched = ensure_level_one_marks(sheet, include_pending=False)
+        if enriched is not sheet:
+            sheet = enriched
+            self._db.execute(
+                "UPDATE characters SET sheet_json = ? WHERE id = ?",
+                (json.dumps(sheet, ensure_ascii=False), row["id"]),
             )
             self._db.commit()
         return Character(
@@ -652,6 +669,7 @@ class Store:
             concept=row["concept"],
             attributes=attributes,
             sheet=sheet,
+            satchel=satchel,
         )
 
     def create_saga(

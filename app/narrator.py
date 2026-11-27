@@ -14,6 +14,7 @@ from app.missions import format_script, mission_by_id, opening_command
 from app.moderation import Moderator
 from app.plans import daily_limit, day_key, effective_plan, llm_route, next_reset_at
 from app.engine.resolve import contradicts, ensure_defeated, format_locked, parse_intent, resolve_action
+from app.engine.world import mission_terminal, satchel_from_world
 from app.engine.rng import turn_key
 from app.engine.sheet import grant_xp, recompute_pe
 from app.story import (
@@ -90,11 +91,23 @@ class Narrator:
             return
         if ensure_defeated(memory["mundo"]):
             self.store.save_world(user.id, saga_id, memory["mundo"])
+            self._sync_satchel(user, character, memory["mundo"])
             yield GameEvent(
                 "erro",
                 {
                     "codigo": "derrotado",
                     "mensagem": "Personagem derrotado: a missão falhou. Inicie outra missão para continuar.",
+                },
+                409,
+            )
+            return
+        if mission_terminal(memory["mundo"]):
+            self._sync_satchel(user, character, memory["mundo"])
+            yield GameEvent(
+                "erro",
+                {
+                    "codigo": "missao_encerrada",
+                    "mensagem": "A missão já foi encerrada. Volte à cidade para começar outra.",
                 },
                 409,
             )
@@ -319,6 +332,8 @@ class Narrator:
                     now=now,
                 )
                 saved = True
+                if mission_terminal(world):
+                    self._sync_satchel(user, character, world)
                 fresh_user_turns = self.store.daily_turns(user.id, day)
                 yield GameEvent(
                     "done",
@@ -357,6 +372,11 @@ class Narrator:
             self._busy.discard(user.id)
             if consumed and not saved:
                 self.store.refund_turn(user.id, day)
+
+    def _sync_satchel(self, user, character: Character, world: dict) -> None:
+        """Devolve à mochila da ficha o que restou da missão encerrada."""
+        character.satchel = satchel_from_world(world)
+        self.store.update_character(character)
 
     async def _gather(self, route: str, messages, *, expect: str, temperature: float | None = None):
         raw: list[str] = []

@@ -1,0 +1,39 @@
+# Segredos e ambiente local — nunca entram na imagem
+.env
+.env.*
+!.env.example
+
+# VCS e metadados
+.git
+.gitignore
+.gitattributes
+
+# Ambientes virtuais e caches
+.venv
+venv
+__pycache__
+*.pyc
+.pytest_cache
+.pytest_tmp
+tmp_pytest
+*.egg-info
+
+# Bancos e backups (o banco de produção vive no volume /app/persist)
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+*.bak
+*.backup
+*.dump
+backup*
+
+# Não necessários em runtime
+tests
+docs
+scripts
+deploy
+Dockerfile
+.dockerignore
+*.md
+!README.md

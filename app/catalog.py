@@ -200,6 +200,154 @@ VIA_MILESTONES = {
     "culinaria": ("Tempero Revigorante", "Prepara um reforço rápido com ingredientes à mão."),
 }
 
+# Marcos de nível 1 por classe (docs/catalogo.md, linha "Marcos: 1").
+# pendente=True marca habilidade que exige escolha do jogador; o motor ainda
+# não aplica efeito de nenhuma delas — constam na ficha como texto.
+LEVEL_ONE_MARKS = {
+    "espadachim": [
+        {"id": "estilo_de_luta", "nome": "Estilo de Luta", "pendente": True,
+         "escolha": "Definir o estilo de luta marcial.",
+         "descricao": "Postura marcial básica da classe."},
+        {"id": "retomar_folego", "nome": "Retomar Fôlego",
+         "descricao": "Recupera fôlego em combate (2 usos no nível 1)."},
+        {"id": "maestria_de_arma", "nome": "Maestria de Arma", "pendente": True,
+         "escolha": "Escolher a arma e a propriedade de maestria.",
+         "descricao": "Propriedade especial de arma; exige arma e traço de maestria."},
+    ],
+    "furioso": [
+        {"id": "furia", "nome": "Fúria",
+         "descricao": "Fúria de combate: 2 usos no nível 1, 1 recupera no descanso curto."},
+        {"id": "defesa_sem_armadura", "nome": "Defesa sem Armadura",
+         "descricao": "Sem armadura, a CA considera Agilidade e Vigor."},
+    ],
+    "punho_de_aura": [
+        {"id": "artes_marciais", "nome": "Artes Marciais", "pendente": True,
+         "escolha": "Escolher o dado de Artes Marciais (d6 a d12).",
+         "descricao": "Golpes desarmados aprimorados; o dado é escolha do jogador."},
+    ],
+    "sombra": [
+        {"id": "especializacao", "nome": "Especialização", "pendente": True,
+         "escolha": "Escolher duas perícias ou ferramentas de ladino.",
+         "descricao": "Perícias e ferramentas de ladino."},
+        {"id": "golpe_oculto", "nome": "Golpe Oculto",
+         "descricao": "Dano extra em ataque furtivo: 1d6 no nível 1."},
+        {"id": "selos", "nome": "Selos",
+         "descricao": "Técnicas de selo com custo em PE."},
+    ],
+    "cacador": [
+        {"id": "presa_marcada", "nome": "Presa Marcada",
+         "descricao": "Marca uma presa e explora a fraqueza dela."},
+        {"id": "maestria", "nome": "Maestria de Arma", "pendente": True,
+         "escolha": "Escolher a arma e a propriedade de maestria.",
+         "descricao": "Propriedade especial de arma; exige arma e traço de maestria."},
+    ],
+    "sentinela": [
+        {"id": "imposicao_de_maos", "nome": "Imposição de Mãos",
+         "descricao": "Cura aliados tocando-os; gasta reserva de PV."},
+        {"id": "conjuracao", "nome": "Conjuração",
+         "descricao": "Técnicas de conjuração da lista do juramento."},
+    ],
+    "exorcista": [
+        {"id": "selos_malditos", "nome": "Selos Malditos",
+         "descricao": "Invocações com espaços de pacto."},
+        {"id": "magia_de_pacto", "nome": "Magia de Pacto",
+         "descricao": "Técnicas de pacto; os espaços voltam no descanso curto."},
+    ],
+    "grimorista": [
+        {"id": "conjuracao", "nome": "Conjuração",
+         "descricao": "Conjuração plena pelo grimório."},
+        {"id": "rituais", "nome": "Rituais",
+         "descricao": "Técnicas de ritual sem gastar PE, com 10 minutos a mais."},
+        {"id": "recuperacao_arcana", "nome": "Recuperação Arcana",
+         "descricao": "Recupera PE extra no descanso curto."},
+    ],
+    "alquimista": [
+        {"id": "transmutacao", "nome": "Transmutação",
+         "descricao": "Transmuta a matéria presente na cena."},
+        {"id": "recuperacao", "nome": "Recuperação",
+         "descricao": "Recuperação Arcana no descanso curto."},
+    ],
+    "desperto": [
+        {"id": "conjuracao", "nome": "Conjuração",
+         "descricao": "Conjuração plena."},
+        {"id": "feiticeria_inata", "nome": "Feitiçaria Inata", "pendente": True,
+         "escolha": "Escolher a manifestação inata (tipo de dano ou elemento).",
+         "descricao": "Manifestação de energia inata; o tipo é escolha do jogador."},
+    ],
+    "invocador": [
+        {"id": "conjuracao", "nome": "Conjuração",
+         "descricao": "Conjuração plena."},
+        {"id": "ordem_primal", "nome": "Ordem Primal",
+         "descricao": "Vínculo primal: forma bestial e criaturas invocadas."},
+    ],
+    "devoto": [
+        {"id": "conjuracao", "nome": "Conjuração",
+         "descricao": "Conjuração plena com domínios."},
+    ],
+    "idolo": [
+        {"id": "inspiracao", "nome": "Inspiração",
+         "descricao": "Inspinação do Palco com dado d6."},
+    ],
+    "cozinheiro_de_batalha": [
+        {"id": "cozinha_de_batalha", "nome": "Cozinha de Batalha",
+         "descricao": "Porções e temperos preparados em descanso."},
+        {"id": "golpe_de_utensilio", "nome": "Golpe de Utensílio",
+         "descricao": "Golpe corpo a corpo com utensílios de cozinha."},
+    ],
+    "artifice": [
+        {"id": "engenhos", "nome": "Engenhos", "pendente": True,
+         "escolha": "Escolher as engenharias (infusões) do nível 1.",
+         "descricao": "Dispositivos e engenharias com cargas."},
+        {"id": "consertar", "nome": "Consertar",
+         "descricao": "Conserta objetos e equipamentos."},
+    ],
+}
+
+
+def level_one_marks(class_id: str) -> list[dict]:
+    return [dict(item) for item in LEVEL_ONE_MARKS.get(class_id, [])]
+
+
+def ensure_level_one_marks(sheet: dict, *, include_pending: bool = False) -> dict:
+    """Garante os marcos de nível 1 em sheet['marcosSaga']. Idempotente: nunca remove
+    entradas existentes e não duplica nomes já presentes no nível 1."""
+    class_id = str((sheet or {}).get("classeId") or "")
+    marks = LEVEL_ONE_MARKS.get(class_id)
+    if not marks:
+        return sheet
+    milestones = [dict(item) for item in (sheet.get("marcosSaga") or []) if isinstance(item, dict)]
+    existing = {
+        str(item.get("habilidade") or "")
+        for item in milestones
+        if int(item.get("nivel") or 0) == 1
+    }
+    level = int(sheet.get("nivel") or 1)
+    changed = False
+    for mark in marks:
+        if mark["nome"] in existing:
+            continue
+        if mark.get("pendente") and not include_pending:
+            continue
+        entry = {
+            "nivel": 1,
+            "habilidade": mark["nome"],
+            "descricao": mark["descricao"],
+            "bloqueado": level < 1,
+        }
+        if mark.get("pendente"):
+            entry["pendente"] = True
+            entry["escolha"] = mark.get("escolha") or ""
+        milestones.append(entry)
+        existing.add(mark["nome"])
+        changed = True
+    if not changed:
+        return sheet
+    milestones.sort(key=lambda item: int(item.get("nivel") or 0))
+    updated = dict(sheet)
+    updated["marcosSaga"] = milestones
+    return updated
+
+
 TRAIT_MILESTONES = {
     "forjado_na_luta": ("Resposta Forjada", "Transforma uma falha recente em impulso para a próxima tentativa."),
     "sistema": ("Objetivo Diário", "Define uma tarefa curta que orienta a próxima jornada."),
