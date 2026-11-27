@@ -104,6 +104,7 @@
       <label for="quero-texto">Quero ser tal personagem</label>
       <input id="quero-texto" maxlength="120" autocomplete="off" placeholder="Descreva o herói, sem precisar do nome">
       <button type="button" id="quero">Sugerir ficha</button>
+      <button type="button" id="quero-outra">Gerar outra sugestão</button>
       <p id="quero-resultado"></p>
       <p id="build-warning" class="build-warning" role="status" hidden>Fora do build conhecido.</p>
       <section id="quero-marcos" class="detalhamento" aria-live="polite" hidden>
@@ -149,6 +150,21 @@
       <details class="catalog-picker" data-picker-for="traco"><summary>Ver opções de Traço</summary><div class="catalog-options"></div><ul class="catalog-preview" aria-live="polite"></ul></details>
       <label for="conceito">Conceito</label>
       <textarea id="conceito" name="conceito" maxlength="400"></textarea>
+      <details>
+        <summary>História e personalidade (opcional)</summary>
+        <label for="procedencia">Procedência</label>
+        <input id="procedencia" name="procedencia" maxlength="120">
+        <label for="passado">Passado</label>
+        <textarea id="passado" name="passado" maxlength="500"></textarea>
+        <label for="motivacoes">Motivações (uma por linha)</label>
+        <textarea id="motivacoes" name="motivacoes"></textarea>
+        <label for="objetivos-personagem">Objetivos pessoais (um por linha)</label>
+        <textarea id="objetivos-personagem" name="objetivosPersonagem"></textarea>
+        <label for="tracos-personalidade">Traços de personalidade (um por linha)</label>
+        <textarea id="tracos-personalidade" name="tracosPersonalidade"></textarea>
+        <label for="comportamento">Características comportamentais</label>
+        <textarea id="comportamento" name="caracteristicasComportamentais" maxlength="200"></textarea>
+      </details>
       <fieldset>
         <legend>Atributos</legend>
         <p id="pontos">Pontos restantes: 27</p>
@@ -177,6 +193,7 @@
     <header class="topo">
       <button type="button" id="inicio">Início</button>
       <h1 id="saga-titulo">Crônica</h1>
+      <button type="button" id="abrir-ficha-aventura" aria-haspopup="dialog">Ficha</button>
       <p id="meta-jogo"></p>
     </header>
     <div class="mesa">
@@ -193,7 +210,6 @@
       <div class="coluna-painel">
         <div role="tablist" aria-label="Informações da mesa">
           <button type="button" role="tab" id="tab-missao" aria-controls="painel-missao" aria-selected="true">Missão</button>
-          <button type="button" role="tab" id="tab-ficha" aria-controls="painel-ficha" aria-selected="false">Ficha</button>
           <button type="button" role="tab" id="tab-inventario" aria-controls="painel-inventario" aria-selected="false">Inventário</button>
           <button type="button" role="tab" id="tab-diario" aria-controls="painel-diario" aria-selected="false">Diário</button>
         </div>
@@ -213,32 +229,6 @@
           <h3>NPCs</h3>
           <ul id="npcs"></ul>
         </div>
-        <div role="tabpanel" id="painel-ficha" aria-labelledby="tab-ficha" hidden>
-          <p id="ficha-resumo"></p>
-          <p id="ficha-extra"></p>
-          <p>
-            <label for="asi" id="asi-rotulo" hidden>Atributo da melhoria</label>
-            <select id="asi" hidden>
-              <option value="forca">Força</option>
-              <option value="agilidade">Agilidade</option>
-              <option value="vigor">Vigor</option>
-              <option value="percepcao">Percepção</option>
-              <option value="intelecto">Intelecto</option>
-              <option value="essencia">Essência</option>
-            </select>
-            <button type="button" id="subir" hidden>Subir de nível (+2)</button>
-            <button type="button" id="rito" hidden>Cumprir rito de estágio</button>
-          </p>
-          <p id="vida-rotulo"></p>
-          <div class="barra" aria-hidden="true"><span id="vida-barra"></span></div>
-          <ul id="atributos-lista" hidden></ul>
-          <div id="ficha-detalhamento" class="detalhamento">
-            <ul data-detalhamento-atributos></ul>
-            <ul data-detalhamento-estatisticas></ul>
-            <h4>Perícias proficientes</h4>
-            <ul data-detalhamento-pericias></ul>
-          </div>
-        </div>
         <div role="tabpanel" id="painel-inventario" aria-labelledby="tab-inventario" hidden>
           <ul id="inventario"></ul>
           <p id="inventario-vazio">Nenhum item por enquanto.</p>
@@ -250,9 +240,85 @@
       </div>
     </div>
   </section>
+  <dialog id="ficha-aventura" class="sheet-drawer" aria-labelledby="ficha-aventura-titulo">
+    <header class="sheet-drawer-header">
+      <div>
+        <h2 id="ficha-aventura-titulo">Ficha</h2>
+        <p id="ficha-aventura-identidade" class="muted"></p>
+        <p id="ficha-aventura-conceito" class="muted"></p>
+        <p id="ficha-aventura-xp" class="muted"></p>
+      </div>
+      <button type="button" id="fechar-ficha-aventura" aria-label="Fechar ficha">Fechar</button>
+    </header>
+    <section>
+      <h3>Atributos</h3>
+      <ul class="detalhamento" data-detalhamento-atributos></ul>
+    </section>
+    <section>
+      <h3>Estatísticas</h3>
+      <p id="ficha-aventura-vida" class="muted"></p>
+      <ul class="detalhamento" data-detalhamento-estatisticas></ul>
+      <p id="ficha-aventura-pe" class="muted"></p>
+    </section>
+    <section>
+      <h3>Origem e história</h3>
+      <p id="ficha-aventura-passado" class="muted"></p>
+      <p id="ficha-aventura-procedencia" class="muted"></p>
+      <p id="ficha-aventura-motivacoes" class="muted"></p>
+      <p id="ficha-aventura-historico" class="muted"></p>
+      <p id="ficha-aventura-objetivo" class="muted"></p>
+    </section>
+    <section>
+      <h3>Poderes e evolução</h3>
+      <p id="ficha-aventura-energia" class="muted"></p>
+      <p id="ficha-aventura-especializacao" class="muted"></p>
+      <h4>Técnicas</h4>
+      <ul id="ficha-aventura-tecnicas"></ul>
+      <p id="ficha-aventura-tecnicas-vazio" class="muted" hidden>Nenhuma técnica registrada.</p>
+      <h4>Deck de técnicas</h4>
+      <ul id="ficha-aventura-deck"></ul>
+      <p id="ficha-aventura-deck-vazio" class="muted" hidden>Nenhum deck definido.</p>
+      <h4>Transformações</h4>
+      <ul id="ficha-aventura-transformacoes"></ul>
+      <p id="ficha-aventura-transformacoes-vazio" class="muted" hidden>Nenhuma transformação desbloqueada.</p>
+    </section>
+    <section>
+      <h3>Personalidade e relações</h3>
+      <p id="ficha-aventura-tracos" class="muted"></p>
+      <p id="ficha-aventura-comportamento" class="muted"></p>
+      <p id="ficha-aventura-relacoes" class="muted"></p>
+    </section>
+    <section>
+      <h3>Perícias proficientes</h3>
+      <ul class="detalhamento" data-detalhamento-pericias></ul>
+    </section>
+    <section>
+      <h3>Inventário</h3>
+      <ul id="ficha-aventura-inventario"></ul>
+      <p id="ficha-aventura-inventario-vazio" class="muted" hidden>Inventário vazio.</p>
+      <h4>Equipamento atual</h4>
+      <ul id="ficha-aventura-equipamento"></ul>
+      <p id="ficha-aventura-equipamento-vazio" class="muted" hidden>Nenhum equipamento equipado.</p>
+    </section>
+    <section>
+      <h3>Trilha e marcos de nível</h3>
+      <label for="asi" id="asi-rotulo" hidden>Atributo da melhoria</label>
+      <select id="asi" hidden>
+        <option value="forca">Força</option>
+        <option value="agilidade">Agilidade</option>
+        <option value="vigor">Vigor</option>
+        <option value="percepcao">Percepção</option>
+        <option value="intelecto">Intelecto</option>
+        <option value="essencia">Essência</option>
+      </select>
+      <button type="button" id="subir" hidden>Subir de nível (+2)</button>
+      <button type="button" id="rito" hidden>Cumprir rito de estágio</button>
+      <ol id="ficha-aventura-trilha" class="milestone-track"></ol>
+    </section>
+  </dialog>
   <footer>
     <p>Regras traduzidas e adaptadas. This work includes material from the System Reference Document 5.2 (“SRD 5.2”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.</p>
   </footer>
-  <script src="/static/app.js"></script>
+  <script src="/static/app.js?v=2"></script>
 </body>
 </html>

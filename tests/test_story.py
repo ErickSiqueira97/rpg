@@ -52,6 +52,15 @@ def test_objetivo_falho_fica_no_mundo():
     assert updated["objetivoOriginal"] == "não abrir"
     assert "guardas" in updated["objetivo"]
     assert updated["missoes"][0]["status"] == "falhou"
+    assert updated["eventos"][0]["estado"] == "registrado"
+    assert updated["eventos"][0]["tipo"] == "objetivo"
+
+
+def test_turno_sem_mudanca_de_objetivo_nao_vira_acontecimento():
+    world = initial_world(character())
+    updated = apply_patch(world, {"beat": "Lia cumprimentou Maíra."})
+
+    assert updated["eventos"] == []
 
 
 def test_ponto_de_compra():
@@ -107,6 +116,8 @@ def test_pacote_e_estavel_e_so_traz_as_ultimas_mensagens():
     assert "mensagem 19" in first.messages[-2]["content"]
     assert "mensagem 0" not in "\n".join(item["content"] for item in first.messages)
     assert first.estimated_tokens == estimate_tokens_of(first.messages)
+    assert "podem recusar" in SYSTEM_PROMPT
+    assert "estado canônico atual" in SYSTEM_PROMPT
 
 
 def estimate_tokens_of(messages):
@@ -123,6 +134,51 @@ def test_patch_de_mundo_preserva_o_que_nao_mudou():
     assert updated["vida"] == world["vida"]
     assert updated["lugar"] == world["lugar"]
     assert updated["vidaMax"] == world["vidaMax"]
+
+
+def test_memoria_canonica_de_npc_preserva_fatos_e_registra_presenca():
+    world = initial_world(character())
+    world["npcs"] = [
+        {
+            "nome": "Maíra",
+            "papel": "guia",
+            "disposicao": "desconfiada",
+            "personalidade": "cautelosa",
+            "objetivos": "proteger a caixa",
+            "conhecimentos": "o farol apagou há anos",
+            "relacoes": "não confia nos guardas",
+            "notas": "recusa abrir a caixa",
+        }
+    ]
+
+    updated = apply_patch(
+        world,
+        {
+            "npcs": [
+                {
+                    "nome": "Maíra",
+                    "papel": "mercadora",
+                    "disposicao": "irritada",
+                    "notas": "pede que Lia se afaste",
+                }
+            ]
+        },
+    )
+
+    npc = updated["npcs"][0]
+    assert npc["papel"] == "guia"
+    assert npc["disposicao"] == "irritada"
+    assert npc["personalidade"] == "cautelosa"
+    assert npc["objetivos"] == "proteger a caixa"
+    assert npc["conhecimentos"] == "o farol apagou há anos"
+    assert npc["relacoes"] == "não confia nos guardas"
+    assert "recusa abrir a caixa" in npc["notas"]
+    assert "pede que Lia se afaste" in npc["notas"]
+
+    moved = apply_patch(updated, {"npcs": []})
+    assert moved["npcs"][0]["nome"] == "Maíra"
+    assert moved["npcs"][0]["presente"] is False
+    assert moved["npcs"][0]["personalidade"] == "cautelosa"
 
 
 def test_extrator_esconde_o_estado_e_junta_pedacos():

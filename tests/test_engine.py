@@ -32,9 +32,9 @@ def test_acoes_da_saga_escolhem_pericia_e_atributo_corretos(caplog):
     hero = _hero()
     hero.attributes["essencia"] = 16
     cases = (
-        ("conto uma piada", "Atuação", "Presença", "vigor"),
-        ("vou convencer a guarda", "Persuasão", "Presença", "vigor"),
-        ("vou mentir para a guarda", "Enganação", "Presença", "vigor"),
+        ("conto uma piada para distrair o guarda", "Atuação", "Essência", "vigor"),
+        ("vou convencer a guarda a deixar a gente passar", "Persuasão", "Essência", "vigor"),
+        ("vou mentir para a guarda sobre a porta", "Enganação", "Essência", "vigor"),
         ("resistir ao frio", "Vigor", "Vigor", "essencia"),
     )
     for action, skill, ability, suggested in cases:
@@ -72,7 +72,7 @@ def test_cd_da_saga_usa_tabela_fixa_e_registra_o_motivo(caplog):
     resolved = resolve_action(
         character=hero,
         world={"vida": 20, "vidaMax": 20, "condicoes": []},
-        action="vou convencer a guarda",
+        action="vou convencer a guarda a deixar a gente passar sob ataque",
         intent={
             "tipo": "pericia",
             "pericia": "persuasao",
@@ -90,7 +90,7 @@ def test_cd_da_saga_usa_tabela_fixa_e_registra_o_motivo(caplog):
         now=0,
     )
     assert resolved["rolagem"]["cd"] == 20
-    assert "CD do teste: 20; motivo: tabela fixa, dificuldade dificil" in caplog.text
+    assert "CD do teste: 20; motivo: CD elevada por perigo físico explícito" in caplog.text
 
 
 def test_cada_teste_da_saga_rola_um_d20_novo(monkeypatch):
@@ -116,17 +116,294 @@ def test_cada_teste_da_saga_rola_um_d20_novo(monkeypatch):
         "condicao": "",
     }
     first = resolve_action(
-        character=hero, world=world, action="conto uma piada", intent=intent, seed="novo-d20-1",
+        character=hero, world=world, action="conto uma piada para distrair o guarda", intent=intent, seed="novo-d20-1",
         mode="saga", profile="normal", abertura=False, now=0,
     )
     second = resolve_action(
-        character=hero, world=first["mundo"], action="conto outra piada", intent=intent, seed="novo-d20-2",
+        character=hero, world=first["mundo"], action="conto outra piada para distrair o guarda", intent=intent, seed="novo-d20-2",
         mode="saga", profile="normal", abertura=False, now=0,
     )
     assert first["rolagem"]["dados"] == [4]
     assert second["rolagem"]["dados"] == [16]
     assert len(seen_rngs) == 2
     assert seen_rngs[0] is not seen_rngs[1]
+
+
+def test_acao_descritiva_e_pergunta_nao_rolam_mesmo_se_narrador_sugerir_vigor():
+    hero = _hero()
+    suggested = {
+        "tipo": "salvaguarda",
+        "atributo": "vigor",
+        "pericia": "",
+        "dificuldade": "dificil",
+        "falha": "dano_grave",
+        "condicao": "exaustao",
+        "intencao": "teste",
+    }
+    for action in (
+        "como vamos entrar?",
+        "meu olho se enche de lágrimas e sigo ela subindo as escadas",
+    ):
+        result = resolve_action(
+            character=hero,
+            world={
+                "vida": 20,
+                "vidaMax": 20,
+                "condicoes": [],
+                "ultimaAcao": "ação anterior",
+                "ultimaRolagem": {"resultado": "falha", "dano": 8},
+                "ultimaLinhas": ["Falha anterior"],
+            },
+            action=action,
+            intent=suggested,
+            seed=action,
+            mode="saga",
+            profile="normal",
+            abertura=False,
+            now=0,
+        )
+        assert result["rolagem"] is None
+        assert result["linhas"] == []
+        assert result["mundo"]["vida"] == 20
+        assert result["mundo"]["ultimaRolagem"] is None
+
+
+def test_empurrar_porta_emperrada_usa_forca_e_falha_nao_causa_dano(monkeypatch):
+    hero = _hero()
+
+    def failed_roll(_rng, _advantage, _disadvantage):
+        return [1], 1, "normal"
+
+    monkeypatch.setattr(resolve_module, "roll_d20", failed_roll)
+    result = resolve_action(
+        character=hero,
+        world={"vida": 20, "vidaMax": 20, "condicoes": []},
+        action="empurro a porta emperrada",
+        intent={
+            "tipo": "salvaguarda",
+            "atributo": "vigor",
+            "pericia": "",
+            "dificuldade": "quase_impossivel",
+            "falha": "dano_grave",
+            "condicao": "exaustao",
+            "intencao": "teste",
+        },
+        seed="porta-emperrada",
+        mode="saga",
+        profile="normal",
+        abertura=False,
+        now=0,
+    )
+    assert result["rolagem"]["resultado"] == "falha"
+    assert result["rolagem"]["cd"] == 15
+    assert "Atletismo (Força)" in result["linhas"][0]
+    assert result["mundo"]["vida"] == 20
+    assert any("Consequência:" in line for line in result["linhas"])
+
+
+def test_missao_ignora_testes_sugeridos_para_conversa_e_movimento():
+    hero = _hero()
+    suggested = {
+        "tipo": "salvaguarda",
+        "atributo": "vigor",
+        "dificuldade": "dificil",
+        "falha": "dano_grave",
+        "intencao": "teste",
+    }
+    for action in ("converso com Maíra", "caminho normalmente pelo cais"):
+        result = resolve_action(
+            character=hero,
+            world={"vida": 20, "vidaMax": 20, "condicoes": []},
+            action=action,
+            intent=suggested,
+            seed=action,
+            mode="missao",
+            profile="normal",
+            abertura=False,
+            now=0,
+        )
+        assert result["rolagem"] is None
+        assert result["mundo"]["vida"] == 20
+
+
+def test_furtividade_percepcao_estudo_e_intuicao_usam_atributos_mapeados():
+    hero = _hero()
+    cases = (
+        ("me esgueiro sem ser visto pela guarda", "Furtividade", "Agilidade"),
+        ("procuro uma pista escondida antes que a patrulha chegue", "Percepção", "Percepção"),
+        ("estudo a inscrição rúnica antes que o selo feche", "Investigação", "Intelecto"),
+        ("leio as intenções da guarda desconfiada", "Intuição", "Percepção"),
+    )
+    for action, skill, attribute in cases:
+        result = resolve_action(
+            character=hero,
+            world={"vida": 20, "vidaMax": 20, "condicoes": []},
+            action=action,
+            intent={"tipo": "nenhum", "atributo": "vigor", "falha": "dano_grave"},
+            seed=action,
+            mode="saga",
+            profile="normal",
+            abertura=False,
+            now=0,
+        )
+        assert skill in result["linhas"][0]
+        assert f"({attribute})" in result["linhas"][0]
+
+
+def test_escalada_perigosa_usa_agilidade_e_dano_e_codificado():
+    hero = _hero()
+    result = resolve_action(
+        character=hero,
+        world={"vida": 20, "vidaMax": 20, "condicoes": []},
+        action="escalo o penhasco sob ataque",
+        intent={
+            "tipo": "atributo",
+            "atributo": "vigor",
+            "pericia": "",
+            "dificuldade": "facil",
+            "falha": "nenhum",
+            "intencao": "teste",
+        },
+        seed="escalada-perigosa",
+        mode="saga",
+        profile="normal",
+        abertura=False,
+        now=0,
+    )
+    assert result["rolagem"]["cd"] == 20
+    assert "Acrobacia (Agilidade)" in result["linhas"][0]
+    if result["rolagem"]["resultado"] == "falha":
+        assert result["mundo"]["vida"] < 20
+
+
+def test_passar_por_janela_aberta_na_missao_nao_rola_vigor_nem_reaproveita_falha():
+    hero = _hero()
+    result = resolve_action(
+        character=hero,
+        world={
+            "vida": 20,
+            "vidaMax": 20,
+            "condicoes": [],
+            "ultimaAcao": "volto para a janela e passo para o lado de fora",
+            "ultimaRolagem": {"resultado": "falha", "dano": 4},
+            "ultimaLinhas": ["Vigor: falha"],
+        },
+        action="volto para a janela e passo para o lado de fora",
+        intent={
+            "tipo": "salvaguarda",
+            "atributo": "vigor",
+            "dificuldade": "medio",
+            "falha": "dano_grave",
+            "condicao": "exaustao",
+        },
+        seed="janela-aberta",
+        mode="missao",
+        profile="normal",
+        abertura=False,
+        now=0,
+    )
+    assert result["rolagem"] is None
+    assert result["linhas"] == []
+    assert result["mundo"]["vida"] == 20
+    assert result["mundo"]["ultimaRolagem"] is None
+
+
+def test_pergunta_de_percepcao_na_missao_nao_roda_vigor_ou_qualquer_dado():
+    hero = _hero()
+    result = resolve_action(
+        character=hero,
+        world={"vida": 20, "vidaMax": 20, "condicoes": []},
+        action="pela minha percepção, consigo perceber algo?",
+        intent={
+            "tipo": "salvaguarda",
+            "atributo": "vigor",
+            "dificuldade": "medio",
+            "falha": "dano_grave",
+            "condicao": "exaustao",
+        },
+        seed="pergunta-percepcao",
+        mode="missao",
+        profile="normal",
+        abertura=False,
+        now=0,
+    )
+    assert result["rolagem"] is None
+    assert result["linhas"] == []
+    assert result["mundo"]["vida"] == 20
+
+
+def test_busca_de_pista_com_pressa_usa_percepcao_na_missao():
+    hero = _hero()
+    result = resolve_action(
+        character=hero,
+        world={"vida": 20, "vidaMax": 20, "condicoes": []},
+        action="procuro uma pista escondida antes que a patrulha chegue",
+        intent={"tipo": "salvaguarda", "atributo": "vigor", "falha": "dano_grave"},
+        seed="busca-percepcao",
+        mode="missao",
+        profile="normal",
+        abertura=False,
+        now=0,
+    )
+    assert "Percepção (Percepção)" in result["linhas"][0]
+    assert result["mundo"]["vida"] == 20
+
+
+def test_complicadores_de_janela_usam_apenas_agilidade_ou_forca():
+    hero = _hero()
+    cases = (
+        ("passo pela janela estreita", "Acrobacia (Agilidade)", 10),
+        ("pulo da janela até outra plataforma", "Acrobacia (Agilidade)", 15),
+        ("escalo até a janela alta", "Atletismo (Força)", 15),
+        ("forço a janela emperrada", "Atletismo (Força)", 15),
+        ("passo pela janela sem fazer barulho com a guarda por perto", "Furtividade (Agilidade)", 10),
+    )
+    for action, expected, dc in cases:
+        result = resolve_action(
+            character=hero,
+            world={"vida": 20, "vidaMax": 20, "condicoes": []},
+            action=action,
+            intent={
+                "tipo": "salvaguarda",
+                "atributo": "vigor",
+                "dificuldade": "dificil",
+                "falha": "dano_grave",
+                "condicao": "exaustao",
+            },
+            seed=action,
+            mode="missao",
+            profile="normal",
+            abertura=False,
+            now=0,
+        )
+        assert expected in result["linhas"][0]
+        assert result["rolagem"]["cd"] == dc
+
+
+def test_queda_de_janela_causa_um_d6_por_cada_3m(monkeypatch):
+    hero = _hero()
+
+    def fixed_die(_rng, sides):
+        assert sides == 6
+        return 3
+
+    monkeypatch.setattr(resolve_module, "roll_die", fixed_die)
+    monkeypatch.setattr(resolve_module, "roll_d20", lambda *_args: ([1], 1, "normal"))
+    result = resolve_action(
+        character=hero,
+        world={"vida": 20, "vidaMax": 20, "condicoes": []},
+        action="pulo da janela alta do farol e caio 6 m",
+        intent={"tipo": "salvaguarda", "atributo": "vigor", "falha": "dano_grave"},
+        seed="queda-farol",
+        mode="missao",
+        profile="normal",
+        abertura=False,
+        now=0,
+    )
+    assert result["rolagem"]["cd"] == 15
+    assert "Acrobacia (Agilidade)" in result["linhas"][0]
+    assert "2d6 [3, 3] = 6 de dano" in result["linhas"][1]
+    assert result["mundo"]["vida"] == 14
 
 
 def test_modificador_e_proficiencia():
@@ -185,51 +462,94 @@ def test_mesma_semente_nao_rerrola():
     assert turn_key("s", 1, "ato") != turn_key("s", 2, "ato")
 
 
-def test_vantagem_e_desvantagem_se_anulam():
+def test_sugestao_do_arbitro_nao_remove_desvantagem_da_condicao():
     hero = _hero()
     world = {"vida": 20, "vidaMax": 20, "condicoes": ["envenenado"], "morte": {"sucessos": 0, "falhas": 0}}
     intent = parse_intent('{"intencao":"teste","teste":{"tipo":"pericia","pericia":"atletismo","atributo":"forca","dificuldade":"medio","vantagem":"vantagem"}}')
     resolved = resolve_action(
-        character=hero, world=world, action="escalo", intent=intent, seed="v1",
+        character=hero, world=world, action="escalo o muro sob ataque", intent=intent, seed="v1",
         mode="missao", profile="normal", abertura=False, now=0,
     )
-    assert resolved["rolagem"]["modo"] == "normal"
+    assert resolved["rolagem"]["modo"] == "desvantagem"
 
 
-def test_20_natural_nao_abre_teste():
+def test_observacao_e_sem_teste_mesmo_com_sugestao_do_arbitro():
     hero = _hero()
     world = {"vida": 12, "vidaMax": 12, "condicoes": [], "morte": {"sucessos": 0, "falhas": 0}, "pericias": []}
     intent = parse_intent('{"teste":{"tipo":"pericia","pericia":"atletismo","dificuldade":"quase_impossivel","vantagem":"nenhuma"}}')
-    # Força 16 mod +3, sem proficiência de perícia (espadachim tem atletismo). CD de missão corta em 20.
     resolved = resolve_action(
         character=hero, world=world, action="olho o horizonte", intent=intent, seed="nat",
         mode="missao", profile="normal", abertura=False, now=0,
     )
-    assert resolved["rolagem"]["cd"] == 20
-    assert "sucesso" in resolved["linhas"][0] or "falha" in resolved["linhas"][0]
-    assert "natural" not in resolved["linhas"][0]
+    assert resolved["rolagem"] is None
+    assert resolved["mundo"]["vida"] == 12
 
 
 def test_salvaguarda_da_morte_missao_e_derrota():
     world = {"vida": 0, "vidaMax": 12, "condicoes": ["inconsciente"], "morte": {"sucessos": 0, "falhas": 2}}
     line = apply_death_roll(world, 8, "missao", "normal")
-    assert "falha" in line
+    assert "derrotado" in line
     assert world["derrota"] is True
-    assert world["vida"] == 1
+    assert world["vida"] == 0
     assert not world.get("morto")
 
 
-def test_salvaguarda_da_morte_saga_brutal_mata():
+def test_perfil_brutal_nao_causa_morte_permanente():
     world = {"vida": 0, "vidaMax": 12, "condicoes": [], "morte": {"sucessos": 0, "falhas": 2}}
     apply_death_roll(world, 1, "saga", "brutal")
-    assert world["morto"] is True
+    assert world["derrota"] is True
+    assert world["morto"] is False
 
 
-def test_vinte_natural_na_morte_volta_com_1():
+def test_resultado_de_salvaguarda_nao_reanima_personagem_derrotado():
     world = {"vida": 0, "vidaMax": 12, "condicoes": ["inconsciente", "caido"], "morte": {"sucessos": 2, "falhas": 2}}
     apply_death_roll(world, 20, "saga", "normal")
-    assert world["vida"] == 1
-    assert "inconsciente" not in world["condicoes"]
+    assert world["vida"] == 0
+    assert world["derrota"] is True
+    assert "inconsciente" in world["condicoes"]
+
+
+def test_chegar_a_zero_falha_missao_e_bloqueia_acoes_subsequentes(monkeypatch):
+    hero = _hero()
+    monkeypatch.setattr(resolve_module, "roll_d20", lambda *_args: ([1], 1, "normal"))
+    monkeypatch.setattr(resolve_module, "roll_die", lambda *_args: 4)
+    world = {
+        "vida": 1,
+        "vidaMax": 20,
+        "condicoes": [],
+        "objetivo": "Escalar o muro",
+        "objetivoStatus": "ativa",
+        "missoes": [{"titulo": "Escapar", "status": "ativa", "resumo": "Escalar o muro"}],
+    }
+    failed = resolve_action(
+        character=hero,
+        world=world,
+        action="escalo o muro sob ataque",
+        intent={"tipo": "nenhum"},
+        seed="queda-derrota",
+        mode="missao",
+        profile="brutal",
+        abertura=False,
+        now=0,
+    )
+    assert failed["mundo"]["vida"] == 0
+    assert failed["mundo"]["derrota"] is True
+    assert failed["mundo"]["objetivoStatus"] == "falhou"
+    assert failed["mundo"]["missoes"][0]["status"] == "falhou"
+    assert failed["mundo"]["historicoDerrotas"][0]["motivo"] == "PV chegou a zero"
+    still_defeated = resolve_action(
+        character=hero,
+        world=failed["mundo"],
+        action="ataco o guarda",
+        intent={"tipo": "ataque"},
+        seed="acao-apos-derrota",
+        mode="missao",
+        profile="normal",
+        abertura=False,
+        now=1,
+    )
+    assert still_defeated["rolagem"] is None
+    assert still_defeated["mundo"]["vida"] == 0
 
 
 def test_descanso_curto_so_um_por_missao_e_pe_pela_metade():
@@ -386,9 +706,57 @@ def test_xyzabc_nao_vira_build_conhecido():
     assert "Maior" in junto["linhas"][0]
 
 
+def test_habilidade_nao_desbloqueada_nao_ganha_efeito_mecanico():
+    hero = _hero()
+    result = resolve_action(
+        character=hero,
+        world={"vida": 12, "vidaMax": 12, "condicoes": [], "pe": 5, "peMax": 5},
+        action="uso uma técnica secreta que não está na minha ficha",
+        intent={
+            "tipo": "pericia",
+            "pericia": "arcano",
+            "atributo": "intelecto",
+            "falha": "dano_grave",
+        },
+        seed="habilidade-inexistente",
+        mode="saga",
+        profile="normal",
+        abertura=False,
+        now=0,
+    )
+    assert result["rolagem"] is None
+    assert result["mundo"]["vida"] == 12
+    assert result["mundo"]["pe"] == 5
+
+
+def test_transformacao_sem_requisito_de_nivel_nao_e_ativada():
+    hero = _hero()
+    hero.sheet["racaId"] = "humano"
+    result = resolve_action(
+        character=hero,
+        world={"vida": 12, "vidaMax": 12, "condicoes": [], "pe": 5, "peMax": 5, "formas": []},
+        action="eu vou transformar",
+        intent={"tipo": "nenhum"},
+        seed="transformacao-indisponivel",
+        mode="saga",
+        profile="normal",
+        abertura=False,
+        now=0,
+    )
+    assert "não cabe no nível" in result["linhas"][0]
+    assert result["mundo"]["formas"] == []
+    assert result["mundo"]["pe"] == 5
+
+
 def test_ataque_escreve_a_linha_no_chat():
     hero = _hero()
-    world = {"vida": 12, "vidaMax": 12, "condicoes": [], "morte": {"sucessos": 0, "falhas": 0}, "inimigos": []}
+    world = {
+        "vida": 12,
+        "vidaMax": 12,
+        "condicoes": [],
+        "morte": {"sucessos": 0, "falhas": 0},
+        "inimigos": [{"id": "guarda", "nome": "Guarda", "vida": 11, "vidaMax": 11, "ca": 13, "ativo": True}],
+    }
     intent = parse_intent('{"intencao":"atacar","teste":{"tipo":"ataque","atributo":"forca","dificuldade":"medio","vantagem":"nenhuma"}}')
     resolved = resolve_action(
         character=hero, world=world, action="eu ataco o guarda", intent=intent, seed="atk",
@@ -396,6 +764,121 @@ def test_ataque_escreve_a_linha_no_chat():
     )
     assert resolved["linhas"][0].startswith("⚔️ Ataque")
     assert "vs CA" in resolved["linhas"][0] or "natural" in resolved["linhas"][0]
+
+
+def test_contrato_do_farol_exige_descoberta_guardiao_caixa_fechada_e_escolha(monkeypatch):
+    from app.missions import STARTER
+    from app.story import initial_world
+
+    hero = _hero()
+    monkeypatch.setattr(resolve_module, "roll_d20", lambda *_args: ([20], 20, "normal"))
+    monkeypatch.setattr(resolve_module, "roll_die", lambda *_args: 8)
+    world = initial_world(hero, STARTER)
+
+    early_choice = resolve_action(
+        character=hero, world=world, action="entrego a caixa", intent={"tipo": "nenhum"},
+        seed="final-prematuro", mode="missao", profile="normal", abertura=False, now=0,
+    )
+    assert early_choice["mundo"]["objetivoStatus"] == "ativa"
+    assert early_choice["mundo"]["recompensaElegivel"] is False
+
+    hidden_guardian = resolve_action(
+        character=hero, world=early_choice["mundo"], action="ataco o guardião",
+        intent={"tipo": "ataque"}, seed="sem-guardiao", mode="missao", profile="normal", abertura=False, now=0,
+    )
+    assert hidden_guardian["rolagem"] is None
+
+    investigation = resolve_action(
+        character=hero,
+        world=hidden_guardian["mundo"],
+        action="investigo o motivo do farol",
+        intent={"tipo": "nenhum", "atributo": "vigor", "falha": "dano_grave"},
+        seed="causa-farol",
+        mode="missao",
+        profile="normal",
+        abertura=False,
+        now=0,
+    )
+    assert "Investigação (Intelecto)" in investigation["linhas"][0]
+    assert investigation["mundo"]["progressoConclusao"]["causaDescoberta"] is True
+    assert investigation["mundo"]["vida"] == hero.sheet["vidaMax"]
+
+    arrival = resolve_action(
+        character=hero,
+        world=investigation["mundo"],
+        action="vou até o farol",
+        intent={"tipo": "salvaguarda", "atributo": "vigor", "falha": "dano_grave"},
+        seed="chegada-farol",
+        mode="missao",
+        profile="normal",
+        abertura=False,
+        now=0,
+    )
+    assert arrival["rolagem"] is None
+    assert arrival["mundo"]["inimigos"][0]["ativo"] is True
+    defeated = resolve_action(
+        character=hero,
+        world=arrival["mundo"],
+        action="ataco o guardião",
+        intent={"tipo": "nenhum"},
+        seed="derrota-guardiao",
+        mode="missao",
+        profile="normal",
+        abertura=False,
+        now=0,
+    )
+    assert defeated["mundo"]["progressoConclusao"]["guardiaoDerrotado"] is True
+    assert defeated["mundo"]["inimigos"][0]["vida"] == 0
+
+    ending = resolve_action(
+        character=hero,
+        world=defeated["mundo"],
+        action="entrego a caixa a quem a espera",
+        intent={"tipo": "nenhum"},
+        seed="final-farol",
+        mode="missao",
+        profile="normal",
+        abertura=False,
+        now=0,
+    )
+    assert ending["mundo"]["objetivoStatus"] == "concluida"
+    assert ending["mundo"]["recompensaElegivel"] is True
+    assert ending["mundo"]["progressoConclusao"]["escolhaFinal"] == "entregar_caixa"
+    assert ending["mundo"]["missoes"][0]["status"] == "concluida"
+
+
+def test_caixa_aberta_invalida_o_contrato_de_conclusao():
+    from app.missions import STARTER
+    from app.story import initial_world
+
+    hero = _hero()
+    world = initial_world(hero, STARTER)
+    closed = resolve_action(
+        character=hero, world=world, action="não vou abrir a caixa", intent={"tipo": "nenhum"},
+        seed="mantem-caixa-fechada", mode="missao", profile="normal", abertura=False, now=0,
+    )
+    assert closed["mundo"]["objetivoStatus"] == "ativa"
+    assert closed["mundo"]["progressoConclusao"]["caixaAberta"] is False
+    opened = resolve_action(
+        character=hero, world=closed["mundo"], action="deslacro a caixa", intent={"tipo": "nenhum"},
+        seed="abre-caixa", mode="missao", profile="normal", abertura=False, now=0,
+    )
+    opened["mundo"]["progressoConclusao"].update(
+        {"causaDescoberta": True, "guardiaoDerrotado": True}
+    )
+    ending = resolve_action(
+        character=hero,
+        world=opened["mundo"],
+        action="entrego a caixa",
+        intent={"tipo": "nenhum"},
+        seed="final-caixa-aberta",
+        mode="missao",
+        profile="normal",
+        abertura=False,
+        now=0,
+    )
+    assert ending["mundo"]["objetivoStatus"] == "falhou"
+    assert ending["mundo"]["recompensaElegivel"] is False
 
 
 def test_acao_repetida_nao_rola_de_novo():

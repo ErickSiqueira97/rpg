@@ -40,6 +40,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 #biblioteca-form textarea { box-sizing: border-box; }
 .catalog-picker { display: none; }
 .catalog-selected-summary { margin: 0.15rem 0 0.4rem; color: #666; font-size: 0.9rem; }
+.catalog-selected-summary span, .catalog-selected-summary small { display: block; }
+.catalog-selected-summary small { margin-top: 0.2rem; color: #888; }
 .catalog-options { display: grid; gap: 0.5rem; margin-top: 0.5rem; }
 .catalog-option { border: 1px solid #bbb; padding: 0.65rem; }
 .catalog-option[aria-current="true"], .catalog-option:focus-within { border-color: #9a7b42; }
@@ -54,10 +56,33 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 dialog { border: 1px solid #999; max-width: 32rem; width: calc(100% - 2rem); }
 dialog::backdrop { background: rgb(0 0 0 / 40%); }
+.sheet-drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  padding: 1rem;
+  width: min(36rem, 92vw);
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  overflow: auto;
+  box-sizing: border-box;
+  border: 0;
+  border-left: 1px solid #bbb;
+}
+.sheet-drawer section { border-bottom: 1px solid #ddd; padding: 0.4rem 0 0.8rem; }
+.sheet-drawer h3 { margin-bottom: 0.3rem; }
+.sheet-drawer-header { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; }
+.sheet-drawer-header h2, .sheet-drawer-header p { margin: 0.2rem 0; }
+.milestone-track { padding-left: 1.7rem; }
+.milestone-track li { padding: 0.3rem 0.4rem; border-left: 1px solid #bbb; }
+.milestone-track li[data-unlocked="false"] { color: #777; }
+.milestone-track small { display: block; color: #666; }
 @media (min-width: 52rem) {
   .mesa { grid-template-columns: minmax(0, 1.6fr) minmax(16rem, 0.8fr); align-items: start; }
 }
 @media (max-width: 51.99rem) {
+  .sheet-drawer { inset: 0; width: 100vw; height: 100vh; height: 100dvh; border: 0; }
   select.catalog-choice { display: none; }
   .catalog-picker { display: block; border: 1px solid #bbb; padding: 0.4rem; }
   .catalog-picker > summary { cursor: pointer; min-height: 2rem; }

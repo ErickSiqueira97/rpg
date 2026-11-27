@@ -1,10 +1,12 @@
 import asyncio
 import json
-import httpx
-import pytest
+import logging
+import re
+
 from pathlib import Path
 
-import logging
+import httpx
+import pytest
 
 from app.config import Settings
 from app.engine.math import point_buy_cost
@@ -38,6 +40,23 @@ class JsonGateway:
         if isinstance(self.value, str):
             return self.value
         return json.dumps(self.value)
+
+
+class _CompletaNarracao:
+    async def stream(self, route, messages, *, expect, **kwargs):
+        from app.llm import Piece
+
+        if expect == "json":
+            yield Piece(text='{"teste":{"tipo":"nenhum"}}', model="fake", finish_reason="stop")
+        else:
+            yield Piece(
+                text=(
+                    "<narrativa>Lia escorrega e a missão termina.</narrativa>"
+                    '<estado>{"beat":"Lia caiu durante a escalada","lugar":"Local inventado","objetivoStatus":"concluida"}</estado>'
+                ),
+                model="fake",
+                finish_reason="stop",
+            )
 
 
 @pytest.fixture
@@ -123,6 +142,143 @@ async def test_cadastro_ficha_saga_e_continuacao(client, app):
 
 
 @pytest.mark.asyncio
+async def test_derrota_persistida_bloqueia_turnos_sem_tocar_ficha_ou_inventario(client, app):
+    headers, saga_id = await jogar(client)
+    user = app.state.store.user_by_token(headers["Authorization"].split(" ", 1)[1])
+    saga = app.state.store.saga_memory(user.id, saga_id)
+    original_character = app.state.store.get_character(user.id, saga["personagemId"])
+    world = saga["mundo"]
+    world["vida"] = 0
+    world["inventario"] = ["Patty"]
+    app.state.store.save_world(user.id, saga_id, world)
+    calls_before = len(app.state.gateway.calls)
+
+    response = await client.post(
+        f"/api/sagas/{saga_id}/turnos",
+        headers=headers,
+        json={"texto": "continuo lutando"},
+    )
+
+    assert response.status_code == 409
+    assert response.json()["codigo"] == "derrotado"
+    assert len(app.state.gateway.calls) == calls_before
+    saved = app.state.store.get_saga(user.id, saga_id)
+    assert saved["mundo"]["vida"] == 0
+    assert saved["mundo"]["derrota"] is True
+    assert saved["mundo"]["objetivoStatus"] == "falhou"
+    assert saved["mundo"]["historicoDerrotas"][0]["motivo"] == "PV chegou a zero"
+    assert saved["mundo"]["inventario"] == ["Patty"]
+    assert saved["mensagens"] == []
+    sheet = await client.get(f"/api/sagas/{saga_id}", headers=headers)
+    defeat_event = next(
+        event for event in sheet.json()["detalhamentoFicha"]["historia"]["acontecimentos"]["itens"]
+        if event["tipo"] == "derrota"
+    )
+    assert defeat_event["estado"] == "registrado"
+    after_character = app.state.store.get_character(user.id, saga["personagemId"])
+    assert after_character.sheet == original_character.sheet
+    assert after_character.attributes == original_character.attributes
+
+    next_saga = await client.post(
+        "/api/sagas",
+        headers=headers,
+        json={"personagemId": saga["personagemId"]},
+    )
+    assert next_saga.status_code == 200
+    assert next_saga.json()["mundo"]["vida"] == original_character.sheet["vidaMax"]
+
+
+@pytest.mark.asyncio
+async def test_narrador_nao_reverte_derrota_nem_concede_xp(client, app, monkeypatch):
+    import app.engine.resolve as resolve_module
+
+    headers, saga_id = await jogar(client)
+    user = app.state.store.user_by_token(headers["Authorization"].split(" ", 1)[1])
+    saga = app.state.store.saga_memory(user.id, saga_id)
+    saga["mundo"]["vida"] = 1
+    app.state.store.save_world(user.id, saga_id, saga["mundo"])
+    app.state.narrator.gateway = _CompletaNarracao()
+    monkeypatch.setattr(resolve_module, "roll_d20", lambda *_args: ([1], 1, "normal"))
+    monkeypatch.setattr(resolve_module, "roll_die", lambda *_args: 4)
+
+    result = await client.post(
+        f"/api/sagas/{saga_id}/turnos",
+        headers=headers,
+        json={"texto": "escalo o muro sob ataque"},
+    )
+
+    assert result.status_code == 200
+    assert result.json()["mundo"]["vida"] == 0
+    assert result.json()["mundo"]["derrota"] is True
+    assert result.json()["mundo"]["objetivoStatus"] == "falhou"
+    character = app.state.store.get_character(user.id, saga["personagemId"])
+    assert character.sheet["xp"] == 0
+
+
+@pytest.mark.asyncio
+async def test_narrador_nao_concede_xp_sem_contrato_de_conclusao(client, app):
+    headers, saga_id = await jogar(client)
+    user = app.state.store.user_by_token(headers["Authorization"].split(" ", 1)[1])
+    saga = app.state.store.saga_memory(user.id, saga_id)
+    app.state.narrator.gateway = _CompletaNarracao()
+
+    result = await client.post(
+        f"/api/sagas/{saga_id}/turnos",
+        headers=headers,
+        json={"texto": "vou até o farol"},
+    )
+
+    assert result.status_code == 200
+    assert result.json()["mundo"]["objetivoStatus"] == "ativa"
+    assert result.json()["mundo"]["recompensaElegivel"] is False
+    assert result.json()["mundo"]["inimigos"][0]["ativo"] is True
+    assert result.json()["mundo"]["lugar"] == "Farol de Véspera"
+    character = app.state.store.get_character(user.id, saga["personagemId"])
+    assert character.sheet["xp"] == 0
+
+
+@pytest.mark.asyncio
+async def test_xp_so_e_pago_apos_cumprir_o_contrato_do_farol(client, app, monkeypatch):
+    import app.engine.resolve as resolve_module
+
+    headers, saga_id = await jogar(client)
+    user = app.state.store.user_by_token(headers["Authorization"].split(" ", 1)[1])
+    saga = app.state.store.saga_memory(user.id, saga_id)
+    character_before = app.state.store.get_character(user.id, saga["personagemId"])
+    app.state.narrator.gateway = _CompletaNarracao()
+    monkeypatch.setattr(resolve_module, "roll_d20", lambda *_args: ([20], 20, "normal"))
+    monkeypatch.setattr(resolve_module, "roll_die", lambda *_args: 8)
+    await client.post("/api/dev/plano", headers=headers, json={"plano": "paid"})
+
+    for action in (
+        "investigo o motivo do farol",
+        "vou até o farol",
+        "ataco o guardião",
+    ):
+        response = await client.post(
+            f"/api/sagas/{saga_id}/turnos",
+            headers=headers,
+            json={"texto": action},
+        )
+        assert response.status_code == 200
+        assert response.json()["mundo"]["objetivoStatus"] == "ativa"
+        assert response.json()["mundo"]["recompensaElegivel"] is False
+
+    finished = await client.post(
+        f"/api/sagas/{saga_id}/turnos",
+        headers=headers,
+        json={"texto": "entrego a caixa a quem a espera"},
+    )
+    assert finished.status_code == 200
+    assert finished.json()["mundo"]["objetivoStatus"] == "concluida"
+    assert finished.json()["mundo"]["recompensaElegivel"] is True
+    character_after = app.state.store.get_character(user.id, saga["personagemId"])
+    assert character_after.sheet["xp"] == 300
+    assert character_after.sheet["nivel"] == 2
+    assert character_after.sheet["vidaMax"] > character_before.sheet["vidaMax"]
+
+
+@pytest.mark.asyncio
 async def test_detalhamento_de_personagem_explica_fontes_e_soma_atributos(client):
     registration = await client.post("/api/cadastro", json={"usuario": "resumo", "senha": "segredo"})
     headers = {"Authorization": f"Bearer {registration.json()['token']}"}
@@ -173,6 +329,59 @@ async def test_detalhamento_de_personagem_explica_fontes_e_soma_atributos(client
     assert "d10 máximo 10" in detail["estatisticas"][1]["formula"]
     assert "Iniciativa = d20 +" in detail["estatisticas"][2]["formula"]
     assert "Proficiência +2" in detail["estatisticas"][3]["formula"]
+    assert detail["identidade"] == {
+        "nome": "Lia",
+        "raca": "Humano",
+        "origem": "Mercenário",
+        "origemEstado": "definido",
+        "conceito": {"estado": "nao_definido", "valor": None},
+        "classe": "Sentinela",
+        "subclasse": "",
+        "via": "Nenhuma",
+        "traco": "Nenhum",
+        "nivel": 1,
+    }
+    assert detail["progresso"]["xp"] == 0
+    assert detail["progresso"]["xpProximoNivel"] == 300
+    assert detail["progresso"]["xpRestante"] == 300
+    assert detail["progresso"]["vidaProximoNivel"] == created.json()["vidaMax"] + detail["progresso"]["vidaPorNivel"]
+    assert len(detail["trilhaNiveis"]) == 20
+    assert detail["trilhaNiveis"][0]["desbloqueado"] is True
+    assert detail["trilhaNiveis"][-1]["desbloqueado"] is False
+    assert detail["historia"]["procedencia"] == {"estado": "nao_definido", "valor": None}
+    assert detail["historia"]["passado"] == {"estado": "nao_definido", "valor": None}
+    assert detail["historia"]["acontecimentos"] == {"estado": "nao_definido", "itens": []}
+    assert detail["historia"]["objetivoAtual"] == {"estado": "nao_definido", "valor": None}
+    assert detail["poderes"]["energia"]["estado"] == "desconhecido"
+    assert detail["poderes"]["tecnicas"] == {"estado": "nao_definido", "itens": []}
+    assert detail["poderes"]["deck"] == {"estado": "nao_definido", "itens": []}
+    assert detail["personalidade"]["tracos"] == {"estado": "nao_definido", "itens": []}
+    assert detail["personalidade"]["relacoes"] == {"estado": "nao_definido", "itens": []}
+    assert detail["equipamentoEstado"] == "nao_definido"
+    assert detail["equipamento"] == {"equipados": [], "paraEquipar": [], "bonusCA": 0}
+
+    page = await client.get("/")
+    assert page.status_code == 200
+    assert 'id="abrir-ficha-aventura"' in page.text
+    assert 'id="ficha-aventura"' in page.text
+    assert 'id="ficha-aventura-pe"' in page.text
+    assert 'class="sheet-drawer"' in page.text
+    assert 'id="tab-ficha"' not in page.text
+    assert 'id="painel-ficha"' not in page.text
+    drawer = page.text.split('<dialog id="ficha-aventura"', 1)[1].split("</dialog>", 1)[0]
+    assert 'id="subir"' in drawer and 'id="rito"' in drawer
+    assert 'id="ficha-aventura-progresso-acao"' not in page.text
+    assert page.text.count('src="/static/app.js?v=2"') == 1
+    all_page_ids = re.findall(r'id="([^"]+)"', page.text)
+    assert len(all_page_ids) == len(set(all_page_ids))
+    page_ids = set(all_page_ids)
+    script = Path("static/app.js").read_text(encoding="utf-8")
+    assert "Acontecimentos da saga:" not in script
+    sheet_script = script.split("function preencherFichaAventura", 1)[1].split(
+        'document.querySelector("#abrir-ficha-aventura")', 1
+    )[0]
+    referenced_ids = set(re.findall(r'document\.querySelector\("#([^"]+)"\)', sheet_script))
+    assert referenced_ids <= page_ids
     athletics = next(item for item in detail["pericias"] if item["id"] == "atletismo")
     assert athletics["fontes"] == ["Sentinela", "Mercenário"]
     for attribute in preview.json()["previsaoAtributos"]:
@@ -180,6 +389,150 @@ async def test_detalhamento_de_personagem_explica_fontes_e_soma_atributos(client
         assert attribute["resumo"] == next(
             item["resumo"] for item in detail["atributos"] if item["id"] == attribute["id"]
         )
+
+
+@pytest.mark.asyncio
+async def test_ficha_exibe_campos_persistidos_sem_confundir_inventario_equipado(client, app):
+    registration = await client.post("/api/cadastro", json={"usuario": "ficha_completa", "senha": "segredo"})
+    headers = {"Authorization": f"Bearer {registration.json()['token']}"}
+    created = await client.post(
+        "/api/personagens",
+        headers=headers,
+        json={
+            "nome": "Lia",
+            "origem": "Mercenário",
+            "origemId": "mercenario",
+            "arquetipo": "Punho de Aura",
+            "classe": "punho_de_aura",
+            "raca": "sangue_de_colosso",
+            "subclasse": "Ascensão",
+            "via": "aura",
+            "atributos": {
+                "forca": 15,
+                "agilidade": 14,
+                "vigor": 13,
+                "percepcao": 12,
+                "intelecto": 10,
+                "essencia": 8,
+            },
+            "bonusOrigem": {"forca": 2, "agilidade": 1},
+            "procedencia": "Ilha de Véspera",
+            "passado": "Encontrou uma trilha antiga.",
+            "motivacoes": "Proteger a tripulação.",
+            "objetivosPersonagem": "Descobrir a origem da trilha.",
+            "tracosPersonalidade": "Leal",
+            "caracteristicasComportamentais": "Observa antes de agir.",
+        },
+    )
+    assert created.status_code == 200
+    user = app.state.store.user_by_token(registration.json()["token"])
+    character = app.state.store.get_character(user.id, created.json()["id"])
+    character.sheet.update(
+        {
+            "nivel": 3,
+            "historico": ["Encontrou uma trilha antiga."],
+            "relacoes": ["Maíra: confiança crescente"],
+            "especializacao": ["atletismo"],
+            "tecnicas": ["Rajada de Aura"],
+            "deck": ["Rajada de Aura"],
+        }
+    )
+    app.state.store.update_character(character)
+    saga_response = await client.post("/api/sagas", headers=headers, json={"personagemId": character.id})
+    assert saga_response.status_code == 200
+    saga_id = saga_response.json()["id"]
+    memory = app.state.store.saga_memory(user.id, saga_id)
+    world = memory["mundo"]
+    world["inventario"] = ["um broquel", "Patty"]
+    world["npcs"] = [{"nome": "Maíra", "relacoes": "confiança crescente", "presente": True}]
+    world["eventos"] = [{
+        "estado": "registrado",
+        "titulo": "Trilha encontrada",
+        "descricao": "Encontrou uma trilha antiga.",
+        "quando": "Capítulo 1",
+    }]
+    app.state.store.save_world(user.id, saga_id, world)
+
+    saga = await client.get(f"/api/sagas/{saga_id}", headers=headers)
+    assert saga.status_code == 200
+    detail = saga.json()["detalhamentoFicha"]
+    assert detail["historia"]["procedencia"] == {"estado": "definido", "valor": "Ilha de Véspera"}
+    assert detail["historia"]["passado"] == {"estado": "definido", "valor": "Encontrou uma trilha antiga."}
+    assert detail["historia"]["acontecimentos"]["estado"] == "registrado"
+    assert len(detail["historia"]["acontecimentos"]["itens"]) == 2
+    assert detail["historia"]["objetivoAtual"]["estado"] == "em_andamento"
+    assert detail["personalidade"]["tracos"]["itens"] == ["Leal"]
+    assert detail["personalidade"]["comportamento"]["valor"] == "Observa antes de agir."
+    assert "Maíra: confiança crescente" in detail["personalidade"]["relacoes"]["itens"]
+    assert detail["poderes"]["especializacao"]["itens"] == ["atletismo"]
+    technique = detail["poderes"]["tecnicas"]["itens"][0]
+    assert technique == {"nome": "Rajada de Aura", "estado": "registrado", "disponivel": False}
+    assert detail["poderes"]["deck"]["itens"] == ["Rajada de Aura"]
+    assert {item["id"] for item in detail["poderes"]["transformacoes"]["itens"]} == {
+        "colosso_parcial",
+        "despertar_1",
+    }
+    assert detail["equipamento"]["equipados"] == []
+    assert detail["equipamento"]["paraEquipar"][0]["id"] == "broquel"
+    assert detail["equipamento"]["bonusCA"] == 0
+    assert next(item for item in detail["estatisticas"] if item["id"] == "ca")["valor"] == 12
+
+    equipped = await client.post(
+        f"/api/sagas/{saga_id}/equipamento",
+        headers=headers,
+        json={"acao": "equipar", "item": "um broquel"},
+    )
+    assert equipped.status_code == 200
+    equipped_body = equipped.json()
+    assert "um broquel" not in equipped_body["mundo"]["inventario"]
+    assert "Patty" in equipped_body["mundo"]["inventario"]
+    assert equipped_body["detalhamentoFicha"]["equipamento"]["equipados"][0]["slot"] == "escudo"
+    assert next(item for item in equipped_body["detalhamentoFicha"]["estatisticas"] if item["id"] == "ca")["valor"] == 14
+
+    removed = await client.post(
+        f"/api/sagas/{saga_id}/equipamento",
+        headers=headers,
+        json={"acao": "desequipar", "slot": "escudo"},
+    )
+    assert removed.status_code == 200
+    assert "um broquel" in removed.json()["mundo"]["inventario"]
+    assert next(item for item in removed.json()["detalhamentoFicha"]["estatisticas"] if item["id"] == "ca")["valor"] == 12
+
+    from app.db import Store
+
+    database_path = app.state.store._db.execute("PRAGMA database_list").fetchone()[2]
+    reopened_store = Store(database_path)
+    try:
+        persisted = reopened_store.get_character(user.id, character.id)
+        persisted_saga = reopened_store.get_saga(user.id, saga_id)
+        assert persisted.sheet["tecnicas"] == ["Rajada de Aura"]
+        assert persisted.sheet["passado"] == "Encontrou uma trilha antiga."
+        assert persisted_saga["mundo"]["equipados"] == {}
+        assert "um broquel" in persisted_saga["mundo"]["inventario"]
+        assert len(persisted_saga["mundo"]["eventos"]) == 1
+    finally:
+        reopened_store.close()
+
+
+def test_ficha_nao_exibe_placeholder_quando_origem_nao_esta_definida():
+    from app.engine.sheet import blank_sheet
+    from app.factory import _character_detail
+
+    attributes = {
+        "forca": 14,
+        "agilidade": 12,
+        "vigor": 12,
+        "percepcao": 10,
+        "intelecto": 10,
+        "essencia": 10,
+    }
+    detail = _character_detail(
+        attributes,
+        blank_sheet("sentinela", attributes),
+        "Sentinela",
+    )
+    assert detail["identidade"]["origem"] == "Não definida"
+    assert detail["identidade"]["origemEstado"] == "nao_definido"
 
 
 @pytest.mark.asyncio
@@ -205,6 +558,36 @@ async def test_catalogo_expoe_resumos_para_previsualizar_opcoes(client):
     assert "necrótico" in next(item["resumo"] for item in catalog["vias"] if item["id"] == "rancor")
     dom = next(item for item in catalog["tracos"] if item["id"] == "dom_singular")
     assert "como" not in dom["resumo"]
+
+
+@pytest.mark.asyncio
+async def test_subclasses_tem_resumos_marcos_proprios_e_atualizam_ao_selecionar(client):
+    response = await client.get("/api/catalogo")
+    assert response.status_code == 200
+    classes = response.json()["classes"]
+    for classe in classes:
+        details = classe["subclasseDetalhes"]
+        assert details
+        assert len({item["resumo"] for item in details}) == len(details)
+        for item in details:
+            assert item["resumo"]
+            assert item["foco"]
+            assert item["marco"]["nivel"] == 3
+            assert item["marco"]["nome"]
+            assert item["marco"]["efeito"]
+            assert item["dadosHerdados"]
+    chef = next(
+        item
+        for item in next(item for item in classes if item["id"] == "cozinheiro_de_batalha")["subclasseDetalhes"]
+        if item["nome"] == "Chef de Campanha"
+    )
+    assert chef["foco"] == "suporte"
+    assert "restaur" in chef["resumo"]
+
+    frontend = (Path(__file__).parent.parent / "static" / "app.js").read_text(encoding="utf-8")
+    assert 'select.addEventListener("change"' in frontend
+    assert "renderCatalogPicker(type, items)" in frontend
+    assert "atualizarResumoSelecionado(type, selected, selectedSummary)" in frontend
 
 
 @pytest.mark.asyncio
@@ -434,7 +817,7 @@ async def test_timeout_anilist_chama_narrador_so_com_texto(client, app, monkeypa
                 "essencia": 8,
             },
             "estilo_luta": "arco",
-            "marcos_saga": [],
+            "renomear_marcos": [],
         }
     )
     app.state.gateway = gateway
@@ -510,7 +893,7 @@ async def test_json_valido_do_narrador_e_validado_com_27_pontos(client, app, mon
                 "essencia": 14,
             },
             "estilo_luta": "magia",
-            "marcos_saga": [],
+            "renomear_marcos": [],
         }
     )
     app.state.gateway = gateway
@@ -544,7 +927,7 @@ async def test_build_narrador_invalida_corrigida_com_point_buy_27(client, app, m
     gateway = JsonGateway(
         {
             "nome": "Guardião Errante",
-            "conceito": "Protege o caminho entre cidades.",
+            "conceito": "Uma esponja marinha que explora cidades submersas.",
             "raca": "raca-inexistente",
             "origem": "origem-inexistente",
             "classe": "classe-inexistente",
@@ -560,7 +943,14 @@ async def test_build_narrador_invalida_corrigida_com_point_buy_27(client, app, m
                 "essencia": 15,
             },
             "estilo_luta": "estilo-inexistente",
-            "marcos_saga": [{"nivel": 1, "habilidade": "Marca Inicial", "descricao": "Vencer um desafio."}],
+            "marcos_saga": [{"nivel": 1, "habilidade": "Marco Inventado", "descricao": "Vencer um desafio."}],
+            "renomear_marcos": [
+                {"nome": "Nome de classe", "descricao": "Descrição de classe"},
+                {"nome": "Nome de subclasse", "descricao": "Descrição de subclasse"},
+                {"nome": "Nome de via", "descricao": "Descrição de via"},
+                {"nome": "Nome de traço", "descricao": "Descrição de traço"},
+                {"nome": "Marco adicional inventado", "descricao": "Deve ser ignorado"},
+            ],
         }
     )
     app.state.gateway = gateway
@@ -577,7 +967,8 @@ async def test_build_narrador_invalida_corrigida_com_point_buy_27(client, app, m
     assert response.status_code == 200
     build = response.json()
     assert build["origemBuild"] == "Sugerida pelo narrador"
-    assert build["raca"] == "humano"
+    assert build["raca"] == "feral"
+    assert build["variante"] == "Anfíbio"
     assert build["origemId"] == "mercenario"
     assert build["classe"] == "cacador"
     assert build["subclasse"] == "Caçador"
@@ -585,11 +976,127 @@ async def test_build_narrador_invalida_corrigida_com_point_buy_27(client, app, m
     assert build["via"] == "folego_interior"
     assert build["traco"] == "faro_apurado"
     assert point_buy_cost(build["atributosIniciais"]) == 27
-    assert build["marcosSaga"][0]["nivel"] == 2
-    assert build["marcosSaga"][0]["bloqueado"] is True
+    assert [milestone["nivel"] for milestone in build["marcosSaga"]] == [3, 3, 5, 7]
+    assert [milestone["habilidade"] for milestone in build["marcosSaga"]] == [
+        "Nome de classe",
+        "Nome de subclasse",
+        "Nome de via",
+        "Nome de traço",
+    ]
+    assert all(milestone["bloqueado"] for milestone in build["marcosSaga"])
+    assert all(milestone["habilidade"] != "Marco Inventado" for milestone in build["marcosSaga"])
     narrator_input = gateway.calls[0][1][-1]["content"]
     assert "Nome listado: Guardião Errante" in narrator_input
     assert "Protege viajantes nas estradas." in narrator_input
+
+
+@pytest.mark.asyncio
+async def test_quero_reutiliza_build_por_nome_e_so_regenera_quando_solicitado(client, app, monkeypatch):
+    async def no_results(query):
+        return []
+
+    monkeypatch.setattr("app.factory.search_characters", no_results)
+    gateway = JsonGateway(
+        {
+            "nome": "Aventureiro das Runas",
+            "conceito": "Estuda inscrições arcanas para proteger seu grupo.",
+            "raca": "humano",
+            "origem": "estudante_de_exorcismo",
+            "classe": "grimorista",
+            "subclasse": "Evocador",
+            "via": "grimorio",
+            "traco_destino": "forjado_na_luta",
+            "atributos_base": {
+                "forca": 8,
+                "agilidade": 10,
+                "vigor": 12,
+                "percepcao": 13,
+                "intelecto": 15,
+                "essencia": 14,
+            },
+            "estilo_luta": "magia",
+            "renomear_marcos": [],
+        }
+    )
+    app.state.gateway = gateway
+    registration = await client.post("/api/cadastro", json={"usuario": "buildcache", "senha": "segredo"})
+    headers = {"Authorization": f"Bearer {registration.json()['token']}"}
+
+    first = await client.post("/api/quero", headers=headers, json={"texto": "quero ser Aventureiro das Runas"})
+    for _ in range(4):
+        repeated = await client.post(
+            "/api/quero",
+            headers=headers,
+            json={"texto": "Quero ser aventureiro das runas"},
+        )
+        assert repeated.json() == first.json()
+    assert len(gateway.calls) == 1
+    assert len(first.json()["marcosSaga"]) == 4
+    assert [milestone["nivel"] for milestone in first.json()["marcosSaga"]] == [3, 3, 5, 7]
+
+    from app.catalog import public_catalog
+
+    build = first.json()
+    origin = next(item for item in public_catalog()["origens"] if item["id"] == build["origemId"])
+    character_payload = {
+        "nome": build["nome"],
+        "origem": origin["nome"],
+        "origemId": build["origemId"],
+        "arquetipo": build["classe"],
+        "classe": build["classe"],
+        "subclasse": build["subclasse"],
+        "raca": build["raca"],
+        "variante": build["variante"],
+        "via": build["via"],
+        "traco": build["traco"],
+        "conceito": build["conceito"],
+        "atributos": build["atributosIniciais"],
+        "buildSuggestionKey": build["cacheKey"],
+    }
+    preview = await client.post("/api/personagens/detalhamento", headers=headers, json=character_payload)
+    assert preview.status_code == 200
+    assert preview.json()["detalhamento"]["marcosSaga"] == build["marcosSaga"]
+    created = await client.post(
+        "/api/personagens",
+        headers=headers,
+        json=character_payload,
+    )
+    assert created.status_code == 200
+    assert created.json()["detalhamento"]["marcosSaga"] == build["marcosSaga"]
+
+    gateway.value = {
+        **gateway.value,
+        "nome": "Aventureiro das Runas",
+        "classe": "cacador",
+        "subclasse": "Caçador",
+        "via": "folego_interior",
+        "traco_destino": "faro_apurado",
+        "origem": "paria_da_floresta",
+        "atributos_base": {
+            "forca": 10,
+            "agilidade": 15,
+            "vigor": 13,
+            "percepcao": 14,
+            "intelecto": 12,
+            "essencia": 8,
+        },
+        "estilo_luta": "arco",
+    }
+    regenerated = await client.post(
+        "/api/quero",
+        headers=headers,
+        json={"texto": "quero ser Aventureiro das Runas", "forceNew": True},
+    )
+    assert regenerated.status_code == 200
+    assert regenerated.json()["classe"] == "cacador"
+    assert len(gateway.calls) == 2
+    cached_replacement = await client.post(
+        "/api/quero",
+        headers=headers,
+        json={"texto": "quero ser Aventureiro das Runas"},
+    )
+    assert cached_replacement.json() == regenerated.json()
+    assert len(gateway.calls) == 2
 
 
 @pytest.mark.asyncio
@@ -726,6 +1233,22 @@ async def test_memoria_continua_depois_de_reabrir_o_banco(tmp_path):
         opened = await client.post(f"/api/sagas/{saga_id}/turnos", headers=headers, json={"abertura": True})
         assert opened.status_code == 200
         token = headers["Authorization"]
+        user = first.state.store.user_by_token(token.split(" ", 1)[1])
+        memory = first.state.store.saga_memory(user.id, saga_id)
+        memory["mundo"]["npcs"] = [
+            {
+                "nome": "Maíra",
+                "papel": "guia",
+                "disposicao": "desconfiada",
+                "personalidade": "cautelosa",
+                "objetivos": "proteger a caixa",
+                "conhecimentos": "o farol apagou há anos",
+                "relacoes": "não confia nos guardas",
+                "notas": "protege a caixa",
+            }
+        ]
+        memory["mundo"]["inventario"] = ["Patty"]
+        first.state.store.save_world(user.id, saga_id, memory["mundo"])
     first.state.store.close()
 
     second = create_app(settings)
@@ -734,6 +1257,9 @@ async def test_memoria_continua_depois_de_reabrir_o_banco(tmp_path):
         headers = {"Authorization": token, "Accept": "application/json"}
         saved = await client.get(f"/api/sagas/{saga_id}", headers=headers)
         assert "névoa" in saved.json()["resumo"]
+        assert saved.json()["mundo"]["npcs"][0]["disposicao"] == "desconfiada"
+        assert saved.json()["mundo"]["npcs"][0]["personalidade"] == "cautelosa"
+        assert saved.json()["mundo"]["inventario"] == ["Patty"]
         follow = await client.post(
             f"/api/sagas/{saga_id}/turnos",
             headers=headers,
@@ -742,6 +1268,9 @@ async def test_memoria_continua_depois_de_reabrir_o_banco(tmp_path):
         assert follow.status_code == 200
     canon = second.state.gateway.calls[-1][1][1]["content"]
     assert "A névoa se moveu." in canon
+    assert "desconfiada" in canon
+    assert "cautelosa" in canon
+    assert "Patty" in canon
     second.state.store.close()
 
 

@@ -1,7 +1,7 @@
 from app.engine.combat import apply_resistance, attack_count, cover_bonus, opportunity
 from app.engine.resolve import resolve_action
 from app.engine.sheet import blank_sheet
-from app.engine.world import add_stars, buy, merchant_sells, notice_crime, price
+from app.engine.world import add_stars, buy, judgment, merchant_sells, notice_crime, price
 from app.story import Character
 
 
@@ -41,7 +41,37 @@ def test_loja_nao_vende_sem_runas_e_cura_com_runas():
     bought = buy(world, "pocao_cura", "semente")
     assert bought["ok"] is True
     assert world["vida"] > 4
+    world["vida"] = world["vidaMax"] - 1
+    world["runas"] = 50
+    capped = buy(world, "pocao_cura", "semente")
+    assert capped["ok"] is True
+    assert world["vida"] == world["vidaMax"]
     assert world["runas"] == 0
+
+
+def test_personagem_derrotado_nao_pode_se_curar_pela_loja():
+    world = {
+        "vida": 0,
+        "vidaMax": 20,
+        "derrota": True,
+        "runas": 50,
+        "inventario": [],
+    }
+    result = buy(world, "pocao_cura", "semente")
+    assert result["ok"] is False
+    assert world["vida"] == 0
+    assert world["runas"] == 50
+    assert world["inventario"] == []
+
+
+def test_julgamento_nao_aplica_morte_permanente_ou_retorno():
+    hero = _hero()
+    world = {"vida": 0, "vidaMax": 20, "derrota": True, "morto": False}
+    result = judgment(hero, world, "julgamento")
+    assert result["ok"] is False
+    assert world["vida"] == 0
+    assert world["derrota"] is True
+    assert world["morto"] is False
 
 
 def test_acao_de_furto_grava_procurado():

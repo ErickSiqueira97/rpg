@@ -7,7 +7,10 @@ const fichaDialog = document.querySelector("#ficha-dialog");
 let token = localStorage.getItem("token") || "";
 let sagaId = "";
 let fichaAtual = null;
+let mundoAtual = null;
+let resumoSagaAtual = "";
 let buildConhecido = null;
+let buildSuggestionKey = "";
 let origemBuildFicha = "";
 let referenciaFicha = null;
 let referenciaConteudo = null;
@@ -141,9 +144,16 @@ function dadosPersonagem() {
     traco: document.querySelector("#traco").value,
     variante: document.querySelector("#variante").hidden ? "" : document.querySelector("#variante").value,
     conceito: document.querySelector("#conceito").value,
+    procedencia: document.querySelector("#procedencia").value,
+    passado: document.querySelector("#passado").value,
+    motivacoes: document.querySelector("#motivacoes").value,
+    objetivosPersonagem: document.querySelector("#objetivos-personagem").value,
+    tracosPersonalidade: document.querySelector("#tracos-personalidade").value,
+    caracteristicasComportamentais: document.querySelector("#comportamento").value,
     atributos: atributos(),
     bonusOrigem: bonusOrigem,
     buildId: buildConhecido ? buildConhecido.id : "",
+    buildSuggestionKey,
     referenciaAnilistId: referenciaFicha ? referenciaFicha.id : "",
   };
 }
@@ -298,7 +308,26 @@ function resumoOpcao(type, item) {
       && item.id === "dom_singular" && efeitoDomSingular) {
     return "Benefício: " + efeitoDomSingular.beneficio + " Custo: " + efeitoDomSingular.custo;
   }
+  if (type === "subclasse" && item && typeof item === "object") {
+    const marco = item.marco || {};
+    return item.resumo + " Foco: " + item.foco + ". Nv " + marco.nivel + ": "
+      + marco.nome + " — " + marco.efeito;
+  }
   return item && typeof item === "object" ? item.resumo || "" : "";
+}
+
+function atualizarResumoSelecionado(type, selected, element) {
+  element.replaceChildren();
+  if (!selected) return;
+  if (type !== "subclasse") {
+    element.textContent = resumoOpcao(type, selected);
+    return;
+  }
+  const summary = document.createElement("span");
+  summary.textContent = resumoOpcao(type, selected);
+  const inherited = document.createElement("small");
+  inherited.textContent = "Dados herdados da classe: " + selected.dadosHerdados;
+  element.append(summary, inherited);
 }
 
 function renderCatalogPicker(type, items) {
@@ -346,7 +375,7 @@ function renderCatalogPicker(type, items) {
   );
   const selectedSummary = document.querySelector(`[data-selected-summary-for="${type}"]`);
   if (selectedSummary) {
-    selectedSummary.textContent = selected ? resumoOpcao(type, selected) : "";
+    atualizarResumoSelecionado(type, selected, selectedSummary);
   }
   picker.querySelector("summary").textContent = selected
     ? "Selecionado: " + (typeof selected === "string" ? selected : selected.nome)
@@ -488,12 +517,14 @@ document.querySelectorAll("[data-bonus]").forEach((button) => {
   });
 });
 
-document.querySelector("#quero").addEventListener("click", async () => {
+async function sugerirFicha(forceNew = false) {
   const button = document.querySelector("#quero");
+  const anotherButton = document.querySelector("#quero-outra");
   const label = button.textContent;
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 135000);
+  const timeout = setTimeout(() => controller.abort(), 60000);
   button.disabled = true;
+  anotherButton.disabled = true;
   button.textContent = "Carregando sugestão...";
   try {
     if (!catalogo) await prepararCatalogo(controller.signal);
@@ -503,6 +534,7 @@ document.querySelector("#quero").addEventListener("click", async () => {
       body: JSON.stringify({
         texto: "quero ser " + document.querySelector("#quero-texto").value,
         referenciaAnilistId: referenciaFicha ? String(referenciaFicha.id) : "",
+        forceNew,
       }),
     });
     document.querySelector("#nome").value = data.nome;
@@ -529,6 +561,7 @@ document.querySelector("#quero").addEventListener("click", async () => {
     });
     renderizarMarcosSaga(data.marcosSaga);
     buildConhecido = data.buildId ? { id: data.buildId, snapshot: null } : null;
+    buildSuggestionKey = data.cacheKey || "";
     origemBuildFicha = data.origemBuild || "Sugerida pelo narrador (sem referência)";
     if (buildConhecido) buildConhecido.snapshot = estadoBuildAtual();
     invalidarRevisao();
@@ -545,9 +578,13 @@ document.querySelector("#quero").addEventListener("click", async () => {
   } finally {
     clearTimeout(timeout);
     button.disabled = false;
+    anotherButton.disabled = false;
     button.textContent = label;
   }
-});
+}
+
+document.querySelector("#quero").addEventListener("click", () => sugerirFicha(false));
+document.querySelector("#quero-outra").addEventListener("click", () => sugerirFicha(true));
 
 document.querySelector("#ficha").addEventListener("input", () => {
   invalidarRevisao();
@@ -915,7 +952,11 @@ document.querySelector("#comprar").addEventListener("click", async () => {
       body: JSON.stringify({ item: document.querySelector("#loja-item").value }),
     });
     say((data.linhas || []).join(" "));
-    if (data.mundo) document.querySelector("#mundo").textContent = resumoMundo(data.mundo);
+    if (data.mundo) {
+      document.querySelector("#mundo").textContent = resumoMundo(data.mundo);
+      if (fichaAtual && data.detalhamentoFicha) fichaAtual.detalhamento = data.detalhamentoFicha;
+      preencherPainel(data.mundo, resumoSagaAtual, fichaAtual);
+    }
   } catch (error) {
     say(error.message);
   }
@@ -930,6 +971,7 @@ document.querySelector("#subir").addEventListener("click", async () => {
     });
     say("Nível atualizado.");
     const saga = await api("/api/sagas/" + sagaId);
+    if (saga.detalhamentoFicha) fichaAtual.detalhamento = saga.detalhamentoFicha;
     preencherPainel(saga.mundo, saga.resumo, fichaAtual);
   } catch (error) {
     say(error.message);
@@ -941,6 +983,11 @@ document.querySelector("#rito").addEventListener("click", async () => {
   try {
     fichaAtual = await api("/api/personagens/" + fichaAtual.id + "/rito", { method: "POST", body: "{}" });
     say("Estágio " + (fichaAtual.estagio || (fichaAtual.ficha && fichaAtual.ficha.estagio)));
+    if (sagaId) {
+      const saga = await api("/api/sagas/" + sagaId);
+      if (saga.detalhamentoFicha) fichaAtual.detalhamento = saga.detalhamentoFicha;
+      preencherPainel(saga.mundo, saga.resumo, fichaAtual);
+    }
   } catch (error) {
     say(error.message);
   }
@@ -976,6 +1023,7 @@ async function abrirSaga(id) {
   sagaId = saga.id;
   localStorage.setItem("sagaId", saga.id);
   fichaAtual = (await api("/api/personagens")).find((item) => item.id === saga.personagemId) || null;
+  if (fichaAtual && saga.detalhamentoFicha) fichaAtual.detalhamento = saga.detalhamentoFicha;
   authEl.hidden = true;
   lobbyEl.hidden = true;
   jogoEl.hidden = false;
@@ -1009,7 +1057,23 @@ function resumoMundo(mundo) {
   return "Lugar: " + (mundo.lugar || "—") + " · " + (mundo.quando || "—") + stars + runas;
 }
 
+async function atualizarFichaAventura() {
+  if (!fichaAtual) return;
+  const characterId = fichaAtual.id;
+  const fichas = await api("/api/personagens");
+  fichaAtual = fichas.find((item) => item.id === characterId) || fichaAtual;
+  if (sagaId) {
+    const saga = await api("/api/sagas/" + sagaId);
+    if (saga.detalhamentoFicha) fichaAtual.detalhamento = saga.detalhamentoFicha;
+    preencherPainel(saga.mundo, saga.resumo, fichaAtual);
+  } else if (mundoAtual) {
+    preencherPainel(mundoAtual, resumoSagaAtual, fichaAtual);
+  }
+}
+
 function preencherPainel(mundo, resumo, ficha) {
+  mundoAtual = mundo;
+  resumoSagaAtual = resumo || "";
   const npcs = document.querySelector("#npcs");
   npcs.replaceChildren();
   (mundo.npcs || []).forEach((npc) => {
@@ -1039,31 +1103,245 @@ function preencherPainel(mundo, resumo, ficha) {
   });
   document.querySelector("#diario-vazio").hidden = diario.childElementCount > 0;
   if (!ficha) return;
-  const extra = ficha.ficha || {};
-  document.querySelector("#ficha-resumo").textContent = ficha.nome + " · " + ficha.arquetipo + " · nível " + (ficha.nivel || 1);
-  document.querySelector("#ficha-extra").textContent = [
-    "PE " + (mundo.pe != null ? mundo.pe : extra.peMax || 0) + "/" + (mundo.peMax || extra.peMax || 0),
-    extra.subclasse || "",
-    "estágio " + (extra.estagio || 0),
-    (mundo.formas || []).map((forma) => forma.nome).join(", "),
-  ].filter(Boolean).join(" · ");
-  const pendente = Boolean(ficha.pendente);
-  document.querySelector("#subir").hidden = !pendente;
-  document.querySelector("#asi").hidden = !pendente;
-  document.querySelector("#asi-rotulo").hidden = !pendente;
-  document.querySelector("#rito").hidden = !(extra.ritoPronto);
-  const vida = mundo.vida != null ? mundo.vida : ficha.vida;
-  const maximo = mundo.vidaMax || ficha.vidaMax || vida;
-  document.querySelector("#vida-rotulo").textContent = "Vida " + vida + "/" + maximo;
-  document.querySelector("#vida-barra").style.width = Math.max(0, Math.min(100, (vida / maximo) * 100)) + "%";
-  const lista = document.querySelector("#atributos-lista");
-  lista.replaceChildren();
-  lista.hidden = true;
-  renderizarDetalhamento(
-    ficha.detalhamento || { atributos: [], estatisticas: [], pericias: [] },
-    document.querySelector("#ficha-detalhamento"),
-  );
+  preencherFichaAventura(ficha, mundo);
 }
+
+function rotuloEstado(estado) {
+  return ({
+    definido: "definido",
+    descoberto: "descoberto",
+    bloqueado: "bloqueado",
+    nao_definido: "não definido",
+    desconhecido: "desconhecido",
+    registrado: "registrado",
+    em_andamento: "em andamento",
+    concluido: "concluído",
+    abandonado: "abandonado",
+    falhou: "falhou",
+  })[estado] || "não definido";
+}
+
+function textoCampo(field, label) {
+  if (!field) return label + ": não definido.";
+  if (field.valor != null && field.valor !== "") {
+    return label + ": " + field.valor + " · " + rotuloEstado(field.estado) + ".";
+  }
+  return label + ": " + rotuloEstado(field.estado) + ".";
+}
+
+function preencherFichaAventura(ficha, mundo) {
+  const detail = ficha.detalhamento || {};
+  const identity = detail.identidade || {};
+  const progress = detail.progresso || {};
+  const story = detail.historia || {};
+  const powers = detail.poderes || {};
+  const personality = detail.personalidade || {};
+  const level = Number(identity.nivel || ficha.nivel || 1);
+  const name = ficha.nome || "Personagem";
+  document.querySelector("#ficha-aventura-titulo").textContent = name;
+  document.querySelector("#ficha-aventura-conceito").textContent =
+    identity.conceito && identity.conceito.valor
+      ? "Conceito: " + identity.conceito.valor
+      : "";
+  document.querySelector("#ficha-aventura-identidade").textContent = [
+    identity.raca,
+    identity.origemEstado === "definido" ? identity.origem : "",
+    [identity.classe, identity.subclasse].filter(Boolean).join(" / "),
+    identity.via && identity.via !== "Nenhuma" ? "Via " + identity.via : "",
+    identity.traco && identity.traco !== "Nenhum" ? "Traço " + identity.traco : "",
+    "Nível " + level,
+  ].filter(Boolean).join(" · ");
+  const xpText = progress.xpProximoNivel == null
+    ? "XP " + (progress.xp || 0) + " · nível máximo"
+    : "XP " + (progress.xp || 0) + " · faltam " + (progress.xpRestante || 0)
+      + " para o nível " + progress.nivelSeguinte + " (" + progress.xpProximoNivel + " XP)";
+  document.querySelector("#ficha-aventura-xp").textContent = xpText;
+
+  const currentHp = mundo && mundo.vida != null ? mundo.vida : ficha.vida;
+  const maxHp = mundo && mundo.vidaMax != null ? mundo.vidaMax : ficha.vidaMax;
+  document.querySelector("#ficha-aventura-vida").textContent = "PV atuais: " + currentHp + "/" + maxHp + ".";
+  const currentPe = mundo && mundo.pe != null ? mundo.pe : ficha.peMax;
+  const maxPe = mundo && mundo.peMax != null ? mundo.peMax : detail.recursos && detail.recursos.peMax;
+  const reserve = detail.recursos && detail.recursos.reserva;
+  document.querySelector("#ficha-aventura-pe").textContent =
+    "PE: " + (currentPe || 0) + "/" + (maxPe || 0) + (reserve ? " · reserva " + reserve : "");
+  const characterSheet = ficha.ficha || {};
+  const pending = Boolean(ficha.pendente);
+  document.querySelector("#subir").hidden = !pending;
+  document.querySelector("#asi").hidden = !pending;
+  document.querySelector("#asi-rotulo").hidden = !pending;
+  document.querySelector("#rito").hidden = !characterSheet.ritoPronto;
+
+  document.querySelector("#ficha-aventura-passado").textContent =
+    textoCampo(story.passado, "Passado");
+  document.querySelector("#ficha-aventura-procedencia").textContent =
+    textoCampo(story.procedencia, "Procedência");
+  document.querySelector("#ficha-aventura-motivacoes").textContent =
+    textoLista(story.motivacoes, "Motivações");
+  const recordedHistory = story.acontecimentos && story.acontecimentos.itens || [];
+  document.querySelector("#ficha-aventura-historico").textContent = recordedHistory.length
+    ? textoAcontecimentos(story.acontecimentos)
+    : "Acontecimentos: nenhum registrado.";
+  const currentObjective = story.objetivoAtual || {};
+  document.querySelector("#ficha-aventura-objetivo").textContent = currentObjective.valor
+    ? "Objetivo atual: " + currentObjective.valor + " · " + rotuloEstado(currentObjective.estado) + "."
+    : textoLista(story.objetivos, "Objetivos pessoais");
+
+  const energy = powers.energia || {};
+  document.querySelector("#ficha-aventura-energia").textContent =
+    "Energia: " + (energy.fonte || rotuloEstado(energy.estado))
+      + (energy.fonte ? " · " + (energy.peMax || 0) + " PE (" + (energy.reserva || "sem reserva") + ")" : "");
+  document.querySelector("#ficha-aventura-especializacao").textContent =
+    textoLista(powers.especializacao, "Especializações");
+  const techniques = (powers.tecnicas && powers.tecnicas.itens || []).map((technique) => ({
+    nome: (technique.nome || "Técnica") + (technique.disponivel ? " · disponível" : " · registrado; uso não validado pelo motor"),
+  }));
+  preencherLista("#ficha-aventura-tecnicas", "#ficha-aventura-tecnicas-vazio", techniques);
+  const deck = (powers.deck && powers.deck.itens || []).map((entry) => ({
+    nome: (typeof entry === "string" ? entry : entry.nome || "Técnica")
+      + " · registro, não valida disponibilidade",
+  }));
+  preencherLista("#ficha-aventura-deck", "#ficha-aventura-deck-vazio", deck);
+  const availableForms = powers.transformacoes && powers.transformacoes.itens || [];
+  const activeForms = mundo && mundo.formas || [];
+  const activeIds = new Set(activeForms.map((form) => form.id));
+  const forms = availableForms.map((form) => ({
+    nome: form.nome + (activeIds.has(form.id) ? " · ativa" : " · desbloqueada"),
+  }));
+  activeForms.forEach((form) => {
+    if (!availableForms.some((option) => option.id === form.id)) {
+      forms.push({ nome: form.nome + " · ativa" });
+    }
+  });
+  preencherLista("#ficha-aventura-transformacoes", "#ficha-aventura-transformacoes-vazio", forms);
+
+  document.querySelector("#ficha-aventura-tracos").textContent =
+    textoLista(personality.tracos, "Traços de personalidade");
+  document.querySelector("#ficha-aventura-comportamento").textContent =
+    textoCampo(personality.comportamento, "Características comportamentais");
+  const relations = personality.relations || personality.relacoes || {};
+  document.querySelector("#ficha-aventura-relacoes").textContent =
+    relations.itens && relations.itens.length
+      ? textoLista(relations, "Relações importantes")
+      : "Nenhuma relação registrada.";
+
+  const stats = (detail.estatisticas || []).map((stat) => {
+    if (stat.id !== "pv") return stat;
+    return { ...stat, valor: currentHp + "/" + maxHp };
+  });
+  renderizarDetalhamento({ ...detail, estatisticas: stats }, document.querySelector("#ficha-aventura"));
+  renderizarEquipamentos(mundo, detail.equipamento || {});
+
+  const track = document.querySelector("#ficha-aventura-trilha");
+  track.replaceChildren();
+  (detail.trilhaNiveis || []).forEach((entry) => {
+    const item = document.createElement("li");
+    item.dataset.unlocked = entry.desbloqueado ? "true" : "false";
+    item.textContent = "Nível " + entry.nivel + (entry.desbloqueado ? " · desbloqueado" : " · bloqueado");
+    (entry.marcos || []).forEach((milestone) => {
+      const description = document.createElement("small");
+      description.textContent = milestone.nome + ": " + milestone.descricao;
+      item.append(description);
+    });
+    track.append(item);
+  });
+}
+
+function textoLista(field, label) {
+  const entries = field && Array.isArray(field.itens) ? field.itens : [];
+  if (entries.length) {
+    return label + ": " + entries.map((entry) => typeof entry === "string"
+      ? entry
+      : entry && typeof entry === "object" ? (entry.nome || entry.descricao || JSON.stringify(entry))
+        : String(entry)).join(", ") + " · " + rotuloEstado(field.estado) + ".";
+  }
+  return label + ": " + rotuloEstado(field && field.estado) + ".";
+}
+
+function textoAcontecimentos(field) {
+  const entries = field && Array.isArray(field.itens) ? field.itens : [];
+  const descriptions = entries.map((entry) => {
+    if (!entry || typeof entry !== "object") return String(entry);
+    const title = entry.titulo || entry.nome || entry.descricao || "Acontecimento";
+    const detail = entry.titulo && entry.descricao ? " — " + entry.descricao : "";
+    const context = [entry.quando, entry.local].filter(Boolean).join(" · ");
+    return title + detail + (context ? " (" + context + ")" : "");
+  });
+  return "Acontecimentos: " + descriptions.join("; ") + " · "
+    + rotuloEstado(field && field.estado) + ".";
+}
+
+function preencherLista(listSelector, emptySelector, entries) {
+  const list = document.querySelector(listSelector);
+  list.replaceChildren();
+  (Array.isArray(entries) ? entries : entries ? [entries] : []).forEach((entry) => {
+    const item = document.createElement("li");
+    item.textContent = typeof entry === "string" ? entry
+      : entry && typeof entry === "object" ? (entry.nome || entry.name || JSON.stringify(entry))
+        : String(entry);
+    list.append(item);
+  });
+  document.querySelector(emptySelector).hidden = list.childElementCount > 0;
+}
+
+function renderizarEquipamentos(mundo, equipment) {
+  const inventory = document.querySelector("#ficha-aventura-inventario");
+  inventory.replaceChildren();
+  (mundo && mundo.inventario || []).forEach((name) => {
+    const item = document.createElement("li");
+    item.append(document.createTextNode(name));
+    const option = (equipment.paraEquipar || []).find((entry) => entry.nome === name);
+    if (option) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = "Equipar como " + option.slotNome;
+      button.addEventListener("click", () => alterarEquipamento("equipar", option));
+      item.append(" ", button);
+    }
+    inventory.append(item);
+  });
+  document.querySelector("#ficha-aventura-inventario-vazio").hidden = inventory.childElementCount > 0;
+
+  const equipped = document.querySelector("#ficha-aventura-equipamento");
+  equipped.replaceChildren();
+  (equipment.equipados || []).forEach((entry) => {
+    const item = document.createElement("li");
+    item.append(document.createTextNode(entry.slotNome + ": " + entry.nome
+      + (entry.bonusCA ? " (+" + entry.bonusCA + " CA)" : "")));
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "Desequipar";
+    button.addEventListener("click", () => alterarEquipamento("desequipar", entry));
+    item.append(" ", button);
+    equipped.append(item);
+  });
+  document.querySelector("#ficha-aventura-equipamento-vazio").hidden = equipped.childElementCount > 0;
+}
+
+async function alterarEquipamento(action, item) {
+  if (!sagaId) return;
+  try {
+    const data = await api("/api/sagas/" + sagaId + "/equipamento", {
+      method: "POST",
+      body: JSON.stringify(action === "equipar"
+        ? { acao: action, item: item.nome }
+        : { acao: action, slot: item.slot }),
+    });
+    if (fichaAtual && data.detalhamentoFicha) fichaAtual.detalhamento = data.detalhamentoFicha;
+    document.querySelector("#mundo").textContent = resumoMundo(data.mundo);
+    preencherPainel(data.mundo, resumoSagaAtual, fichaAtual);
+    say((data.linhas || []).join(" "));
+  } catch (error) {
+    say(error.message);
+  }
+}
+
+document.querySelector("#abrir-ficha-aventura").addEventListener("click", () => {
+  if (fichaAtual) document.querySelector("#ficha-aventura").showModal();
+});
+document.querySelector("#fechar-ficha-aventura").addEventListener("click", () => {
+  document.querySelector("#ficha-aventura").close();
+});
 
 function ativarAba(id) {
   document.querySelectorAll("[role=tab]").forEach((tab) => {
@@ -1134,11 +1412,17 @@ async function lerEventos(response, atual, acao) {
         }
         atual.textContent += data.texto || "";
       } else if (event === "done") {
+        let fichaRefreshError = "";
         atual.textContent = data.narrativa || atual.textContent;
         document.querySelector("#objetivo").textContent = textoObjetivo(data);
         document.querySelector("#mundo").textContent = resumoMundo(data.mundo);
         document.querySelector("#saga-titulo").textContent = data.titulo || document.querySelector("#saga-titulo").textContent;
         preencherPainel(data.mundo, data.resumo, fichaAtual);
+        try {
+          await atualizarFichaAventura();
+        } catch (error) {
+          fichaRefreshError = error.message;
+        }
         if (data.cota) {
           const limite = data.cota.limite == null ? "sem teto" : data.cota.usados + "/" + data.cota.limite;
           const texto = "Plano " + data.cota.plano + " · turnos hoje " + limite;
@@ -1147,7 +1431,9 @@ async function lerEventos(response, atual, acao) {
         }
         document.querySelector("#comecar").hidden = true;
         document.querySelector("#texto").value = "";
-        say("");
+        say(fichaRefreshError
+          ? "A cena foi atualizada, mas não foi possível atualizar a ficha: " + fichaRefreshError
+          : "");
         settled = true;
         await carregarSagas();
       } else if (event === "troca") {

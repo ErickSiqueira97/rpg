@@ -168,6 +168,11 @@ class Store:
                 expires_at INTEGER NOT NULL,
                 PRIMARY KEY (provider, query_key)
             );
+            CREATE TABLE IF NOT EXISTS builds_sugeridas (
+                nome_normalizado TEXT PRIMARY KEY,
+                build_json TEXT NOT NULL,
+                created_at INTEGER NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS user_creations (
                 id TEXT PRIMARY KEY,
                 user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -354,6 +359,51 @@ class Store:
             "url": row["url"],
             "related": json.loads(row["related_json"]),
         }
+
+    def suggested_build(self, normalized_name: str) -> dict | None:
+        with self._lock:
+            row = self._db.execute(
+                "SELECT build_json FROM builds_sugeridas WHERE nome_normalizado = ?",
+                (normalized_name,),
+            ).fetchone()
+        return json.loads(row["build_json"]) if row else None
+
+    def cache_suggested_build(
+        self,
+        normalized_name: str,
+        build: dict,
+        now: int,
+        *,
+        replace: bool = False,
+    ) -> dict:
+        with self._lock:
+            if replace:
+                self._db.execute(
+                    """
+                    INSERT INTO builds_sugeridas (nome_normalizado, build_json, created_at)
+                    VALUES (?, ?, ?)
+                    ON CONFLICT(nome_normalizado) DO UPDATE SET
+                        build_json = excluded.build_json,
+                        created_at = excluded.created_at
+                    """,
+                    (normalized_name, json.dumps(build, ensure_ascii=False), now),
+                )
+            else:
+                self._db.execute(
+                    """
+                    INSERT OR IGNORE INTO builds_sugeridas (nome_normalizado, build_json, created_at)
+                    VALUES (?, ?, ?)
+                    """,
+                    (normalized_name, json.dumps(build, ensure_ascii=False), now),
+                )
+            self._db.commit()
+            row = self._db.execute(
+                "SELECT build_json FROM builds_sugeridas WHERE nome_normalizado = ?",
+                (normalized_name,),
+            ).fetchone()
+        if row is None:
+            raise RuntimeError("Não foi possível persistir a build sugerida.")
+        return json.loads(row["build_json"])
 
     def create_user_creation(
         self,

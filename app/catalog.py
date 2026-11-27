@@ -91,6 +91,128 @@ SUBCLASSES = {
     "artifice": ["Armadura Motorizada", "Pistoleiro", "Construtor de Autômatos"],
 }
 
+SUBCLASS_DETAILS = {
+    "espadachim": {
+        "Lâmina Campeã": ("Busca vencer duelos com golpes precisos e controle da distância.", "dano", "Riposta precisa", "Contra-ataque após aparar um golpe."),
+        "Cadências Elementais": ("Alterna ritmos e elementos para explorar a defesa do oponente.", "controle", "Ritmo quebrado", "Reduz o deslocamento de um alvo atingido."),
+        "Três Lâminas": ("Pressiona o adversário com sequências de cortes em vários ângulos.", "dano", "Corte cruzado", "Um segundo corte alcança outro alvo próximo."),
+    },
+    "furioso": {
+        "Caminho do Furioso": ("Converte a fúria em ataques diretos antes que o inimigo se recomponha.", "dano", "Investida feroz", "Avança e golpeia com força ampliada."),
+        "Fera Interior": ("Resiste à pressão e protege aliados com instintos selvagens.", "tanque", "Instinto guardião", "Reduz o dano de um golpe contra aliado próximo."),
+        "Corpo-Arma": ("Transforma o próprio corpo em uma arma de impacto e alcance.", "dano", "Membros de impacto", "Ataque desarmado recebe alcance e dano adicionais."),
+    },
+    "punho_de_aura": {
+        "Palma Aberta": ("Usa postura e precisão para deslocar e desequilibrar oponentes.", "controle", "Empurrão de palma", "Empurra ou derruba um alvo atingido."),
+        "Rajada de Aura": ("Descarrega energia em golpes rápidos para causar dano à distância.", "dano", "Rajada curta", "Projeta um golpe de aura contra um alvo próximo."),
+        "Ascensão": ("Ultrapassa limites físicos em explosões breves de poder.", "dano", "Despertar inicial", "Aumenta o impacto do próximo ataque desarmado."),
+    },
+    "sombra": {
+        "Lâmina Silenciosa": ("Entra e sai do combate sem revelar sua posição.", "dano", "Ataque furtivo", "Causa dano extra ao atingir um alvo distraído."),
+        "Mestre dos Selos": ("Usa símbolos preparados para restringir ameaças e abrir passagens.", "controle", "Selo de contenção", "Dificulta o movimento de uma criatura marcada."),
+        "Andarilho da Bruma": ("Desaparece em névoa e reposiciona-se para escapar de perigos.", "mobilidade", "Passo enevoado", "Move-se para um ponto próximo sem provocar reação."),
+    },
+    "cacador": {
+        "Caçador": ("Estuda uma presa e adapta suas táticas para persegui-la.", "dano", "Marca da presa", "Marca um alvo para causar dano adicional."),
+        "Batedor da Muralha": ("Protege rotas e aliados com vigilância e ataques de cobertura.", "suporte", "Cobertura rápida", "Concede proteção a um aliado próximo."),
+        "Caçador da Noite": ("Rastreia ameaças no escuro e ataca antes que sejam percebidas.", "dano", "Emboscada noturna", "Recebe vantagem no primeiro ataque contra alvo desprevenido."),
+    },
+    "sentinela": {
+        "Juramento da Vigília": ("Mantém a linha de frente e impede que ameaças alcancem o grupo.", "tanque", "Interpor escudo", "Reduz o dano recebido por um aliado adjacente."),
+        "Juramento da Caçada Noturna": ("Persegue alvos perigosos sem lhes dar espaço para escapar.", "dano", "Perseguição implacável", "Avança até um inimigo marcado e desfere um golpe."),
+        "Juramento do Escudo": ("Transforma defesa disciplinada em proteção para toda a equipe.", "suporte", "Guarda compartilhada", "Um aliado próximo recebe bônus defensivo."),
+    },
+    "exorcista": {
+        "Pacto Abissal": ("Canaliza uma presença sombria para enfraquecer seus inimigos.", "controle", "Sussurro abissal", "Enfraquece os ataques de uma criatura."),
+        "Técnica Herdada": ("Aperfeiçoa uma técnica transmitida e a aplica com precisão.", "dano", "Técnica ancestral", "Executa uma versão concentrada da técnica."),
+        "Hospedeiro": ("Divide o próprio corpo com uma entidade e negocia seu poder.", "risco e recompensa", "Troca de controle", "Recebe vigor temporário ao ceder espaço ao hóspede."),
+    },
+    "grimorista": {
+        "Evocador": ("Invoca forças elementais para atingir grupos e áreas abertas.", "dano", "Explosão arcana", "Causa dano mágico em uma pequena área."),
+        "Afinidade Elemental": ("Especializa sua magia em um elemento para superar resistências.", "dano", "Afinidade manifesta", "Acrescenta dano elemental ao próximo feitiço."),
+        "Mago de Barreiras": ("Desenha proteções arcanas que bloqueiam ataques e controlam terreno.", "controle", "Barreira rúnica", "Ergue cobertura mágica para aliados próximos."),
+    },
+    "alquimista": {
+        "Alquimista de Combate": ("Prepara compostos instáveis para mudar o ritmo do confronto.", "dano", "Frasco reativo", "Arremessa um composto que causa dano em área."),
+        "Alquimista Médico": ("Converte reagentes em tratamentos rápidos para manter aliados de pé.", "suporte", "Dose restauradora", "Recupera vida de um aliado ao alcance."),
+        "Alquimista Proibido": ("Manipula transmutação arriscada para obter efeitos extraordinários.", "risco e recompensa", "Reação proibida", "Amplifica um efeito arcano ao custo de vida."),
+    },
+    "desperto": {
+        "Sangue Dracônico": ("Libera uma herança elemental em sopros e resistência.", "dano", "Sopro dracônico", "Ataca em cone com energia elemental."),
+        "Dom Singular": ("Molda um poder pessoal em uma técnica imprevisível e marcante.", "versátil", "Dom desperto", "Manifesta o dom para alterar uma ação decisiva."),
+        "Mutante": ("Adapta o corpo para ganhar mobilidade e superar obstáculos físicos.", "mobilidade", "Adaptação súbita", "Altera o corpo para escapar ou alcançar um ponto."),
+    },
+    "invocador": {
+        "Círculo da Terra": ("Invoca forças naturais para proteger o grupo e moldar o terreno.", "controle", "Raízes prendedoras", "Imobiliza ou retarda criaturas em uma área."),
+        "Pastor de Sombras": ("Comanda sombras invocadas para pressionar e cercar inimigos.", "dano", "Sombra auxiliar", "Uma sombra ataca um alvo escolhido."),
+        "Domador de Feras": ("Cria vínculos com criaturas que apoiam suas táticas.", "suporte", "Companheiro fiel", "Uma fera protege um aliado ou ataca um alvo."),
+    },
+    "devoto": {
+        "Domínio da Vida": ("Canaliza energia restauradora para recuperar aliados feridos.", "suporte", "Toque restaurador", "Recupera vida de uma criatura tocada."),
+        "Chama Interior": ("Concentra fé e disciplina em uma explosão de energia radiante.", "dano", "Chama consagrada", "Causa dano radiante a um inimigo próximo."),
+        "Domínio do Selo": ("Marca criaturas e limita seus poderes com votos sagrados.", "controle", "Selo de interdição", "Reduz a capacidade de ação de um alvo marcado."),
+    },
+    "idolo": {
+        "Colégio do Saber": ("Reúne histórias e conhecimento para aconselhar e preparar aliados.", "suporte", "Inspiração erudita", "Concede bônus a um teste de um aliado."),
+        "Palco": ("Transforma presença e ritmo em distrações que abrem espaço ao grupo.", "controle", "Número cativante", "Distrai inimigos próximos por um instante."),
+        "Contador de Lendas": ("Narra feitos heroicos para fortalecer a coragem dos companheiros.", "suporte", "Lenda inspiradora", "Concede pontos temporários a um aliado."),
+    },
+    "cozinheiro_de_batalha": {
+        "Caçador de Ingredientes": ("Busca ingredientes raros e os converte em vantagens táticas.", "exploração", "Ingrediente especial", "Prepara um componente que concede vantagem em uma cena."),
+        "Chef de Campanha": ("Serve refeições revigorantes que restauram forças e sustentam aliados.", "suporte", "Refeição restauradora", "Uma refeição recupera vida de aliados próximos."),
+        "Lâminas de Cozinha": ("Combina utensílios afiados e movimentos rápidos para atacar de perto.", "dano", "Corte de serviço", "Executa um ataque rápido com arma de cozinha."),
+    },
+    "artifice": {
+        "Armadura Motorizada": ("Veste uma armadura equipada para proteger e avançar sob pressão.", "tanque", "Placas reativas", "Reduz o próximo dano recebido pela armadura."),
+        "Pistoleiro": ("Ajusta disparos e munições para atingir alvos com precisão.", "dano", "Disparo calibrado", "Realiza um disparo preciso com dano ampliado."),
+        "Construtor de Autômatos": ("Monta dispositivos auxiliares para proteger e apoiar o grupo.", "suporte", "Autômato auxiliar", "Um dispositivo concede cobertura a um aliado."),
+    },
+}
+
+CLASS_MILESTONES = {
+    "espadachim": ("Golpe de Especialista", "Aperfeiçoa uma manobra marcial para superar uma defesa."),
+    "furioso": ("Fúria Controlada", "Canaliza a fúria sem perder de vista seus aliados."),
+    "punho_de_aura": ("Fluxo de Combate", "Combina movimento e técnica em uma sequência marcial."),
+    "sombra": ("Passo Oculto", "Aprende a atravessar uma cena sem chamar atenção."),
+    "cacador": ("Presa Estudada", "Identifica uma fraqueza e prepara uma abordagem para explorá-la."),
+    "sentinela": ("Postura de Guarda", "Mantém a posição e protege quem luta ao seu lado."),
+    "exorcista": ("Ritual de Contenção", "Reconhece e limita a influência de uma força sobrenatural."),
+    "grimorista": ("Fórmula Aprimorada", "Amplia o alcance ou precisão de uma fórmula conhecida."),
+    "alquimista": ("Mistura Preparada", "Combina reagentes para responder a um problema da cena."),
+    "desperto": ("Manifestação Inicial", "Descobre uma nova aplicação controlada de seu dom."),
+    "invocador": ("Vínculo Menor", "Fortalece a cooperação com uma presença invocada."),
+    "devoto": ("Canalizar Convicção", "Converte sua fé em um efeito breve e direcionado."),
+    "idolo": ("Presença Marcante", "Usa voz e presença para influenciar o ritmo da cena."),
+    "cozinheiro_de_batalha": ("Preparo de Campanha", "Planeja uma refeição ou ferramenta útil antes do confronto."),
+    "artifice": ("Ajuste de Oficina", "Aprimora uma peça do equipamento para uma tarefa específica."),
+}
+
+VIA_MILESTONES = {
+    "folego_interior": ("Ritmo Interior", "Ajusta a respiração para manter precisão sob pressão."),
+    "aura": ("Pulso de Aura", "Concentra energia em um golpe ou defesa."),
+    "grimorio": ("Glifo de Estudo", "Inscreve uma fórmula para ampliar uma magia conhecida."),
+    "transmutacao": ("Reação Alquímica", "Transforma matéria disponível em uma resposta imediata."),
+    "rancor": ("Eco do Rancor", "Canaliza uma lembrança intensa para pressionar um alvo."),
+    "energia_inata": ("Impulso Inato", "Amplia uma manifestação de energia pessoal."),
+    "fe": ("Sinal de Fé", "Invoca um sinal breve para orientar ou proteger alguém."),
+    "engenho": ("Mecanismo Ajustado", "Adapta uma ferramenta para superar um obstáculo."),
+    "sangue": ("Instinto do Sangue", "Usa os sentidos aguçados para antecipar um perigo."),
+    "culinaria": ("Tempero Revigorante", "Prepara um reforço rápido com ingredientes à mão."),
+}
+
+TRAIT_MILESTONES = {
+    "forjado_na_luta": ("Resposta Forjada", "Transforma uma falha recente em impulso para a próxima tentativa."),
+    "sistema": ("Objetivo Diário", "Define uma tarefa curta que orienta a próxima jornada."),
+    "olhos_raros": ("Leitura Impossível", "Percebe um detalhe oculto que escaparia a outros."),
+    "dom_singular": ("Dom em Expansão", "Descobre um novo uso controlado de seu dom singular."),
+    "membro_de_aco": ("Ajuste da Prótese", "Adapta o membro para uma manobra ou ferramenta."),
+    "faro_apurado": ("Rastro Distante", "Segue um vestígio sutil em condições difíceis."),
+    "marca_do_sacrificio": ("Presságio da Marca", "Reconhece um sinal de perigo sobrenatural."),
+    "nulo": ("Vontade Inabalável", "Resiste a uma influência que tentaria alterar suas escolhas."),
+    "divida_com_fera": ("Acordo Renovado", "Negocia com a fera o uso breve de seu poder."),
+    "mutagenico": ("Adaptação Menor", "Ajusta o corpo para tolerar uma condição adversa."),
+}
+
 TRAITS = [
     {"id": "forjado_na_luta", "nome": "Forjado na Luta", "beneficio": "+1 no próximo ataque ou salvaguarda depois de falhar, até +3.", "custo": "Começa sem laços."},
     {"id": "sistema", "nome": "Sistema", "beneficio": "Missão diária concede Inspiração Heroica.", "custo": "Falhar a missão diária dá 1 Exaustão."},
@@ -178,6 +300,11 @@ def public_catalog() -> dict:
                 "pericias": stats["pericias"],
                 "atributoPrincipal": stats["atributo"],
                 "estilo_luta": _STYLE_CLASS.get(class_id, "magia"),
+                "marco": {
+                    "nivel": 3,
+                    "nome": CLASS_MILESTONES[class_id][0],
+                    "efeito": CLASS_MILESTONES[class_id][1],
+                },
                 "resumo": (
                     f"d{stats['dv']} PV/nível · Atributo principal: {ability} · "
                     f"Perícias: {', '.join(skill_names)}"
@@ -187,9 +314,16 @@ def public_catalog() -> dict:
                     {
                         "id": name,
                         "nome": name,
-                        "resumo": (
-                            f"Subclasse de {class_name} · {stats['dv']} PV por dado de vida · "
-                            f"Atributo principal: {ability} · Perícias: {', '.join(skill_names)}"
+                        "resumo": SUBCLASS_DETAILS[class_id][name][0],
+                        "foco": SUBCLASS_DETAILS[class_id][name][1],
+                        "marco": {
+                            "nivel": 3,
+                            "nome": SUBCLASS_DETAILS[class_id][name][2],
+                            "efeito": SUBCLASS_DETAILS[class_id][name][3],
+                        },
+                        "dadosHerdados": (
+                            f"d{stats['dv']} PV/nível · Atributo principal: {ability} · "
+                            f"Perícias: {', '.join(skill_names)}"
                         ),
                     }
                     for name in subclasses
@@ -238,6 +372,11 @@ def public_catalog() -> dict:
         {
             **via,
             "danoNome": DAMAGE_NAMES.get(via["dano"], via["dano"]),
+            "marco": {
+                "nivel": 5,
+                "nome": VIA_MILESTONES[via["id"]][0],
+                "efeito": VIA_MILESTONES[via["id"]][1],
+            },
             "resumo": (
                 f"Atributo principal: {ATTR_NAMES.get(via['atributo'], via['atributo'])} · "
                 f"Dano: {DAMAGE_NAMES.get(via['dano'], via['dano'])} · "
@@ -247,7 +386,15 @@ def public_catalog() -> dict:
         for via in VIAS
     ]
     traits = [
-        {**trait, "resumo": f"{trait['beneficio']} Custo: {trait['custo']}"}
+        {
+            **trait,
+            "resumo": f"{trait['beneficio']} Custo: {trait['custo']}",
+            "marco": {
+                "nivel": 7,
+                "nome": TRAIT_MILESTONES[trait["id"]][0],
+                "efeito": TRAIT_MILESTONES[trait["id"]][1],
+            },
+        }
         for trait in TRAITS
     ]
     return {
@@ -294,6 +441,10 @@ def _normalize_request(text: str) -> str:
     return " ".join(folded.split())
 
 
+def build_cache_key(text: str) -> str:
+    return _normalize_request(text)
+
+
 def _contains_alias(text: str, alias: str) -> bool:
     """Casa só a frase inteira do apelido, em palavras completas. Sem trecho dentro de outro nome."""
     alias = _fold(alias)
@@ -320,7 +471,15 @@ def _public_from(build: dict, *, fonte: str, motivo: str) -> dict:
         "origemBuild": "Build conhecida",
         "motivo": motivo,
         "atributosIniciais": _initial_attributes(build),
-        "marcosSaga": locked_milestones(build["marcos_saga"], level=1),
+        "marcosSaga": locked_milestones(
+            milestones_for_selection(
+                class_id=build["classe"],
+                subclass=build["subclasse"],
+                via_id=build.get("via") or "",
+                trait_id=build.get("traco_destino") or "",
+            ),
+            level=1,
+        ),
     }
     if build.get("efeito_traco"):
         result["efeitoTraco"] = build["efeito_traco"]
@@ -337,6 +496,69 @@ def locked_milestones(milestones: list[dict], *, level: int) -> list[dict]:
         }
         for item in milestones
     ]
+
+
+def milestones_for_selection(
+    *,
+    class_id: str,
+    subclass: str,
+    via_id: str,
+    trait_id: str,
+    renames: object = None,
+) -> list[dict]:
+    if class_id not in SUBCLASS_DETAILS or subclass not in SUBCLASS_DETAILS[class_id]:
+        raise ValueError("A classe e a subclasse precisam existir no catálogo.")
+    if via_id and via_id not in VIA_MILESTONES:
+        raise ValueError("A Via precisa existir no catálogo.")
+    if trait_id not in TRAIT_MILESTONES:
+        raise ValueError("O traço precisa existir no catálogo.")
+
+    subclass_data = SUBCLASS_DETAILS[class_id][subclass]
+    milestones = [
+        {
+            "nivel": 3,
+            "habilidade": CLASS_MILESTONES[class_id][0],
+            "descricao": CLASS_MILESTONES[class_id][1],
+        },
+        {
+            "nivel": 3,
+            "habilidade": subclass_data[2],
+            "descricao": subclass_data[3],
+        },
+    ]
+    if via_id:
+        milestones.append(
+            {
+                "nivel": 5,
+                "habilidade": VIA_MILESTONES[via_id][0],
+                "descricao": VIA_MILESTONES[via_id][1],
+            }
+        )
+    milestones.append(
+        {
+            "nivel": 7,
+            "habilidade": TRAIT_MILESTONES[trait_id][0],
+            "descricao": TRAIT_MILESTONES[trait_id][1],
+        }
+    )
+
+    if renames is not None:
+        if not isinstance(renames, list):
+            _corrected_field("renomear_marcos", "lista inválida ignorada")
+        else:
+            for index, rename in enumerate(renames[:len(milestones)]):
+                if not isinstance(rename, dict):
+                    _corrected_field("renomear_marcos", "entrada inválida ignorada")
+                    continue
+                name = rename.get("nome")
+                description = rename.get("descricao")
+                if isinstance(name, str) and name.strip():
+                    milestones[index]["habilidade"] = name.strip()[:100]
+                if isinstance(description, str) and description.strip():
+                    milestones[index]["descricao"] = description.strip()[:300]
+            if len(renames) > len(milestones):
+                _corrected_field("renomear_marcos", "marcos extras ignorados")
+    return milestones
 
 
 def _compatible_fight_style(build: dict, style: str | None = None) -> dict:
@@ -483,7 +705,19 @@ def _unknown_fallback(motivo: str) -> dict:
             "essencia": 8,
         },
     })
-    return {**selected, "atributosIniciais": _initial_attributes(selected)}
+    return {
+        **selected,
+        "atributosIniciais": _initial_attributes(selected),
+        "marcosSaga": locked_milestones(
+            milestones_for_selection(
+                class_id=selected["classe"],
+                subclass=selected["subclasse"],
+                via_id=selected["via"],
+                trait_id=selected["traco"],
+            ),
+            level=1,
+        ),
+    }
 
 
 def catalog_prompt() -> str:
@@ -513,15 +747,21 @@ def catalog_prompt() -> str:
         f"Origens: {origins}\n"
         f"Vias: {vias}\n"
         f"Traços: {traits}\n"
-        "Use estilo_luta desarmado, lamina, arco ou magia e escolha classe, subclasse e via compatíveis. "
+        "Devolva somente estes campos: raca, origem, classe, subclasse, via, traco_destino, "
+        "atributos_base, estilo_luta, conceito e renomear_marcos. Não devolva nome, variante, marcos_saga, "
+        "níveis ou qualquer outro campo. Use estilo_luta desarmado, lamina, arco ou magia e escolha classe, "
+        "subclasse e via compatíveis. Se raca estiver ausente ou não existir no catálogo, o código selecionará "
+        "uma raça compatível com o conceito. "
         "atributos_base deve conter forca, agilidade, vigor, percepcao, intelecto e essencia, cada um de 8 a 15, "
         "com custo total exatamente 27 (custos por valor: 8=0, 9=1, 10=2, 11=3, 12=4, 13=5, 14=7, 15=9). "
-        "marcos_saga deve ser uma lista de {nivel, habilidade, descricao}, com níveis entre 2 e 20; pode ser vazia.\n"
-        'Formato: {"nome":"nome original (opcional)","conceito":"uma ou duas frases","raca":"id",'
-        '"variante":"","classe":"id","subclasse":"nome exato","estilo_luta":"desarmado|lamina|arco|magia",'
-        '"origem":"id","via":"id ou vazio","traco_destino":"id","atributos_base":{"forca":8,'
+        "renomear_marcos pode somente sugerir uma lista em ordem com campos nome e descricao de sabor para "
+        "marcos já existentes; não pode criar, remover, reordenar nem alterar níveis. Use lista vazia quando "
+        "não houver renomeações.\n"
+        '{"raca":"id","origem":"id","classe":"id","subclasse":"nome exato",'
+        '"via":"id ou vazio","traco_destino":"id","atributos_base":{"forca":8,'
         '"agilidade":15,"vigor":13,"percepcao":14,"intelecto":12,"essencia":8},'
-        '"marcos_saga":[{"nivel":3,"habilidade":"nome","descricao":"condição narrativa"}]}'
+        '"estilo_luta":"desarmado|lamina|arco|magia","conceito":"uma ou duas frases",'
+        '"renomear_marcos":[{"nome":"nome de sabor","descricao":"descrição de sabor"}]}'
     )
 
 
@@ -539,37 +779,29 @@ def _corrected_field(field: str, reason: str) -> None:
     log.warning("quero campo corrigido: %s; motivo=%s", field, reason)
 
 
-def _narrator_milestones(value: object) -> list[dict]:
-    if not isinstance(value, list):
-        _corrected_field("marcos_saga", "lista ausente ou inválida")
-        return []
-    milestones = []
-    for item in value[:12]:
-        if not isinstance(item, dict):
-            _corrected_field("marcos_saga", "entrada inválida ignorada")
-            continue
-        level = item.get("nivel")
-        ability = item.get("habilidade")
-        description = item.get("descricao")
-        if isinstance(level, bool) or not isinstance(level, int) or not isinstance(ability, str) or not ability.strip():
-            _corrected_field("marcos_saga", "entrada incompleta ignorada")
-            continue
-        if not isinstance(description, str) or not description.strip():
-            _corrected_field("marcos_saga", "descrição ausente; entrada ignorada")
-            continue
-        corrected_level = max(2, min(20, level))
-        if corrected_level != level:
-            _corrected_field("marcos_saga.nivel", "nível fora de 2 a 20")
-        milestones.append(
-            {
-                "nivel": corrected_level,
-                "habilidade": ability.strip()[:100],
-                "descricao": description.strip()[:300],
-            }
-        )
-    if len(value) > 12:
-        _corrected_field("marcos_saga", "limite de 12 entradas")
-    return milestones
+def _race_for_concept(concept: str) -> tuple[str, str]:
+    folded = _fold(concept)
+    candidates = (
+        (("aquatic", "amphib", "water", "marinho", "marinha", "oceano", "peixe", "esponja"), "feral", "Anfíbio"),
+        (("dragon", "dracon", "sopro de fogo"), "sangue_de_dragao", ""),
+        (("giant", "gigante", "colossal", "titã"), "meio_gigante", ""),
+        (("vampir", "noturno", "morcego"), "noturno", ""),
+        (("undead", "morto-vivo", "esqueleto", "zumbi"), "morto_andante", ""),
+        (("spirit", "espírito", "fantasma", "spectral"), "espirito_amaldicoado", ""),
+        (("wolf", "lobo", "lupin", "licantrop"), "licantropo", ""),
+        (("demon", "oni", "ogro"), "oni", ""),
+        (("machine", "robot", "autômato", "android", "armadura"), "automato", ""),
+        (("celestial", "angel", "iluminad"), "iluminado", ""),
+        (("dragonborn", "escamas", "dracônico"), "sangue_de_dragao", ""),
+        (("small", "pequeno", "miúdo"), "miudo", ""),
+        (("elf", "élfico", "longevo"), "longevo", ""),
+        (("alien", "estrela", "cósmic", "space"), "estelar", ""),
+    )
+    for words, race_id, variant in candidates:
+        if any(_fold(word) in folded for word in words):
+            return race_id, variant
+    log.warning("quero raça não reconhecida no catálogo; conceito sem correspondência, usando Humano")
+    return "humano", ""
 
 
 def validate_build(
@@ -580,11 +812,19 @@ def validate_build(
     if not isinstance(raw, dict):
         return None, "JSON não é um objeto"
 
+    raw_concept = raw.get("conceito")
+    concept = " ".join(raw_concept.split())[:400] if isinstance(raw_concept, str) else ""
+    if not concept:
+        concept = "Uma pessoa em busca do próprio caminho."
+        _corrected_field("conceito", "conceito ausente")
+
     race_ids = {item["id"] for item in RACES}
     race_id = raw.get("raca")
     if not isinstance(race_id, str) or race_id not in race_ids:
-        race_id = "humano"
-        _corrected_field("raca", "id inexistente no catálogo")
+        race_id, inferred_variant = _race_for_concept(concept)
+        _corrected_field("raca", "id ausente ou inexistente; raça selecionada pelo conceito")
+    else:
+        inferred_variant = ""
     race = next(item for item in RACES if item["id"] == race_id)
 
     style = _fold(str(raw.get("estilo_luta") or ""))
@@ -614,14 +854,9 @@ def validate_build(
         trait = "faro_apurado"
         _corrected_field("traco_destino", "id inexistente no catálogo")
 
-    variant = raw.get("variante") or ""
+    variant = inferred_variant or ""
     if race.get("variantes"):
-        if not isinstance(variant, str) or variant not in race["variantes"]:
-            variant = race["variantes"][0]
-            _corrected_field("variante", "variante incompatível com a raça")
-    elif variant:
-        variant = ""
-        _corrected_field("variante", "raça não possui variantes")
+        variant = variant if variant in race["variantes"] else race["variantes"][0]
 
     via = raw.get("via") or ""
     via_ids = {item["id"] for item in VIAS}
@@ -662,25 +897,12 @@ def validate_build(
         attributes = _initial_attributes({"classe": selected["classe"]})
         _corrected_field("atributos_base", "valores fora dos limites ou soma diferente de 27")
 
-    raw_name = raw.get("nome")
-    if not isinstance(raw_name, str) or not raw_name.strip():
-        name = "Viajante"
-        _corrected_field("nome", "nome ausente ou inválido")
-    else:
-        name = " ".join(raw_name.split())[:40]
-    raw_concept = raw.get("conceito")
-    if not isinstance(raw_concept, str) or not raw_concept.strip():
-        concept = "Uma pessoa em busca do próprio caminho."
-        _corrected_field("conceito", "conceito ausente")
-    else:
-        concept = " ".join(raw_concept.split())[:400]
-    if _blocked_words(name + " " + concept):
-        name = "Viajante"
+    if _blocked_words(concept):
         concept = "Uma pessoa em busca do próprio caminho."
         _corrected_field("identidade", "referência protegida removida")
 
     normalized = {
-        "nome": name,
+        "nome": "Viajante",
         "conceito": concept,
         "raca": selected["raca"],
         "variante": selected["variante"],
@@ -699,7 +921,16 @@ def validate_build(
         }.get(fonte, "Sugerida pelo narrador (sem referência)"),
         "motivo": "build validada pelo catálogo",
         "atributosIniciais": attributes,
-        "marcosSaga": locked_milestones(_narrator_milestones(raw.get("marcos_saga")), level=1),
+        "marcosSaga": locked_milestones(
+            milestones_for_selection(
+                class_id=selected["classe"],
+                subclass=selected["subclasse"],
+                via_id=selected["via"],
+                trait_id=selected["traco"],
+                renames=raw.get("renomear_marcos"),
+            ),
+            level=1,
+        ),
     }
     return normalized, ""
 
@@ -748,7 +979,7 @@ def _heuristic_reference_build(reference: dict) -> dict:
         "traco_destino": "forjado_na_luta",
         "atributos_base": _initial_attributes({"classe": class_id}),
         "estilo_luta": style,
-        "marcos_saga": [],
+        "renomear_marcos": [],
     }
     build, error = validate_build(raw, fonte="anilist_heuristica")
     if build is None:

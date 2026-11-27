@@ -15,6 +15,8 @@ class MissionScript:
     beats: tuple[str, ...]
     span: str
     recommended_level: int | None = None
+    final_enemy: tuple[str, str, int, int] | None = None
+    completion_markers: tuple[str, ...] = ()
 
 
 STARTER = MissionScript(
@@ -31,11 +33,13 @@ STARTER = MissionScript(
         "Dois guardas observam de longe e não interferem, a menos que o protagonista os provoque.",
         "O símbolo da caixa também está riscado num poste do cais e aponta o caminho do farol.",
         "No caminho, um detalhe do passado do farol (quem o apagou, ou por quê) aparece por um NPC ou por um objeto.",
-        "Diante do farol, a luz azul pulsa. Dá para entrar, contornar ou chamar alguém.",
-        "O desfecho cabe em poucos gestos: entregar a caixa a quem a espera, escondê-la ou confrontar quem reacendeu o farol. A caixa continua lacrada.",
+        "Diante do farol, a luz azul pulsa e o Guardião do Farol de Véspera bloqueia a passagem.",
+        "Depois de derrotar o Guardião, o desfecho cabe em poucos gestos: entregar a caixa a quem a espera, escondê-la ou confrontar quem reacendeu o farol. A caixa continua lacrada.",
     ),
     span="cerca de 8 turnos",
     recommended_level=1,
+    final_enemy=("guardiao_farol", "Guardião do Farol de Véspera", 8, 12),
+    completion_markers=("causa_descoberta", "guardiao_derrotado", "escolha_final", "caixa_fechada"),
 )
 
 CATALOG: dict[str, MissionScript] = {STARTER.id: STARTER}
@@ -51,17 +55,21 @@ def format_script(mission: MissionScript) -> str:
     steps = "\n".join(f"{index}. {beat}" for index, beat in enumerate(mission.beats, start=1))
     level = f"Nível sugerido: {mission.recommended_level}" if mission.recommended_level else "Nível sugerido: livre"
     kind = "missão curta" if mission.kind == "missao" else "saga"
-    return "\n".join(
-        [
-            f"ROTEIRO ({kind}): {mission.title}",
-            f"Lugar: {mission.place}",
-            f"Objetivo: {mission.objective}",
-            level,
-            f"Duração esperada: {mission.span}. Conduza por estes passos e aceite o que o jogador fizer.",
-            steps,
-            "Quando o objetivo se resolver, encerre a missão com uma cena clara. Não abra a caixa no lugar do jogador.",
-        ]
-    )
+    lines = [
+        f"ROTEIRO ({kind}): {mission.title}",
+        f"Lugar: {mission.place}",
+        f"Objetivo: {mission.objective}",
+        level,
+        f"Duração esperada: {mission.span}. Conduza por estes passos e aceite o que o jogador fizer.",
+        steps,
+        "Quando o objetivo se resolver, encerre a missão com uma cena clara. Não abra a caixa no lugar do jogador.",
+    ]
+    if mission.final_enemy:
+        lines.append(
+            "Contrato de conclusão validado pelo motor: a causa do farol precisa ser descoberta, "
+            "o Guardião derrotado, a caixa mantida fechada e uma escolha final realizada."
+        )
+    return "\n".join(lines)
 
 
 def opening_command(mission: MissionScript | None) -> str:

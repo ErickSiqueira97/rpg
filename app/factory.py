@@ -25,13 +25,19 @@ from app.narrator import GameEvent, Narrator, new_saga_world
 from app.plans import daily_limit, day_key, days_left, effective_plan, next_reset_at
 from app.catalog import (
     RACES,
+    TRAITS,
+    VIAS,
     archetype_by_id,
+    build_cache_key,
     locked_milestones,
+    match_known_build,
+    milestones_for_selection,
     origin_by_id,
     public_catalog,
     resolve_quero,
 )
 from app.engine.duel import archetype_profile, fight, profile_from_character
+from app.engine.equipment import equipment_details, equip_item, unequip_item
 from app.engine.sheet import (
     CLASSES,
     apply_asi,
@@ -41,13 +47,14 @@ from app.engine.sheet import (
     grant_xp,
     hit_die,
     hp_at_level_one,
+    hp_per_level,
     migrate_legacy,
     proficiency_bonus,
     recompute_pe,
     training_xp_cap,
     validate_point_budget,
 )
-from app.engine.math import ATTR_NAMES, SKILL_NAMES, modifier
+from app.engine.math import ATTR_NAMES, SKILL_NAMES, XP_BY_LEVEL, modifier
 from app.engine.world import SHOP, buy, judgment, set_contract
 from app.story import clean_line, validate_attributes
 
@@ -133,10 +140,18 @@ def create_app(
         try:
             origin = clean_line(body.get("origem"), 80, "Origem")
             archetype = clean_line(body.get("arquetipo"), 40, "Arquétipo")
-            attributes, sheet, archetype = _build_sheet(body, origin, archetype)
+            suggestion = _matching_suggestion(body, store)
+            attributes, sheet, archetype = _build_sheet(body, origin, archetype, suggestion)
         except ValueError as exc:
             return _erro(400, "ficha", str(exc))
-        detail = _character_detail(attributes, sheet, archetype)
+        detail = _character_detail(
+            attributes,
+            sheet,
+            archetype,
+            name=str(body.get("nome") or ""),
+            origin=origin,
+            concept=str(body.get("conceito") or ""),
+        )
         sources = sheet.get("fontesAtributos") or {}
         base = sources.get("base") or attributes
         return {
@@ -165,7 +180,8 @@ def create_app(
             archetype = clean_line(body.get("arquetipo"), 40, "Arquétipo")
             concept_raw = body.get("conceito") or ""
             concept = clean_line(concept_raw, 400, "Conceito") if str(concept_raw).strip() else ""
-            attributes, sheet, archetype = _build_sheet(body, origin, archetype)
+            suggestion = _matching_suggestion(body, store)
+            attributes, sheet, archetype = _build_sheet(body, origin, archetype, suggestion)
         except ValueError as exc:
             return _erro(400, "ficha", str(exc))
         reference_id = str(body.get("referenciaAnilistId") or "").strip()
@@ -270,14 +286,35 @@ def create_app(
         if isinstance(user, JSONResponse):
             return user
         body = await _body(request)
+        text = str(body.get("texto") or "")
+        anilist_id = body.get("referenciaAnilistId")
+        known = match_known_build(text, anilist_id)
+        cache_key = build_cache_key(text)
+        force_new = body.get("forceNew") is True
+        if known is None and cache_key and not force_new:
+            cached = store.suggested_build(cache_key)
+            if cached is not None:
+                return cached
         build = await resolve_quero(
-            str(body.get("texto") or ""),
+            text,
             request.app.state.gateway,
-            anilist_id=body.get("referenciaAnilistId"),
+            anilist_id=anilist_id,
             anilist_search=search_characters,
         )
         if build is None:
             return _erro(400, "quero", "Diga o que você quer ser, em uma frase.")
+        if known is None and build.get("fonte") in {
+            "narrador_com_referencia",
+            "narrador_sem_referencia",
+            "anilist_heuristica",
+        }:
+            build["cacheKey"] = cache_key
+            build = store.cache_suggested_build(
+                cache_key,
+                build,
+                clock(),
+                replace=force_new,
+            )
         return build
 
     @app.post("/api/personagens/{character_id}/subir")
@@ -372,7 +409,50 @@ def create_app(
         result = buy(memory["mundo"], str(body.get("item") or ""), str(clock()))
         if result["ok"]:
             store.save_world(user.id, saga_id, memory["mundo"])
-        return {"ok": result["ok"], "linhas": result["linhas"], "mundo": memory["mundo"], "loja": list(SHOP)}
+        character = store.get_character(user.id, memory["personagemId"])
+        detail = _character_detail(
+            character.attributes, character.sheet or {}, character.archetype,
+            name=character.name, origin=character.origin, concept=character.concept,
+            world=memory["mundo"],
+        ) if character else None
+        return {
+            "ok": result["ok"], "linhas": result["linhas"], "mundo": memory["mundo"],
+            "loja": list(SHOP), "detalhamentoFicha": detail,
+        }
+
+    @app.post("/api/sagas/{saga_id}/equipamento")
+    async def alterar_equipamento(saga_id: str, request: Request):
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        memory = store.saga_memory(user.id, saga_id)
+        if memory is None:
+            return _erro(404, "nao_encontrado", "Saga não encontrada.")
+        body = await _body(request)
+        action = str(body.get("acao") or "").strip().lower()
+        if action == "equipar":
+            result = equip_item(memory["mundo"], body.get("item"))
+        elif action == "desequipar":
+            result = unequip_item(memory["mundo"], body.get("slot"))
+        else:
+            return _erro(400, "equipamento", "Ação de equipamento inválida.")
+        if not result["ok"]:
+            return _erro(400, "equipamento", result["linhas"][0])
+        store.save_world(user.id, saga_id, memory["mundo"])
+        character = store.get_character(user.id, memory["personagemId"])
+        if character is None:
+            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
+        detail = _character_detail(
+            character.attributes, character.sheet or {}, character.archetype,
+            name=character.name, origin=character.origin, concept=character.concept,
+            world=memory["mundo"],
+        )
+        return {
+            "ok": True,
+            "linhas": result["linhas"],
+            "mundo": memory["mundo"],
+            "detalhamentoFicha": detail,
+        }
 
     @app.post("/api/sagas/{saga_id}/contrato")
     async def contrato(saga_id: str, request: Request):
@@ -420,6 +500,17 @@ def create_app(
         saga = store.get_saga(user.id, saga_id)
         if saga is None:
             return _erro(404, "nao_encontrado", "Saga não encontrada.")
+        character = store.get_character(user.id, saga["personagemId"])
+        if character:
+            saga["detalhamentoFicha"] = _character_detail(
+                character.attributes,
+                character.sheet or {},
+                character.archetype,
+                name=character.name,
+                origin=character.origin,
+                concept=character.concept,
+                world=saga["mundo"],
+            )
         return saga
 
     @app.post("/api/sagas/{saga_id}/turnos")
@@ -542,7 +633,37 @@ async def _treino(request: Request, store: Store, clock, settings: Settings, *, 
     }
 
 
-def _build_sheet(body: dict, origin: str, archetype: str) -> tuple[dict, dict, str]:
+def _matching_suggestion(body: dict, store: Store) -> dict | None:
+    cache_key = body.get("buildSuggestionKey")
+    if not isinstance(cache_key, str) or not cache_key:
+        return None
+    suggestion = store.suggested_build(cache_key)
+    if suggestion is None:
+        return None
+    fields = {
+        "raca": "raca",
+        "variante": "variante",
+        "origemId": "origemId",
+        "classe": "classe",
+        "subclasse": "subclasse",
+        "via": "via",
+        "traco": "traco",
+        "conceito": "conceito",
+    }
+    if any((body.get(field) or "") != (suggestion.get(key) or "") for field, key in fields.items()):
+        return None
+    attributes = body.get("atributos")
+    if not isinstance(attributes, dict) or attributes != suggestion.get("atributosIniciais"):
+        return None
+    return suggestion
+
+
+def _build_sheet(
+    body: dict,
+    origin: str,
+    archetype: str,
+    suggestion: dict | None = None,
+) -> tuple[dict, dict, str]:
     raw = body.get("atributos") or {}
     class_name = str(body.get("classe") or archetype)
     class_id = class_id_for(class_name)
@@ -630,20 +751,78 @@ def _build_sheet(body: dict, origin: str, archetype: str) -> tuple[dict, dict, s
             sheet["estiloLuta"] = known_build["estilo_luta"]
             sheet["atributosBase"] = dict(known_build["atributos_base"])
             sheet["marcosSaga"] = locked_milestones(
-                known_build["marcos_saga"],
+                milestones_for_selection(
+                    class_id=known_build["classe"],
+                    subclass=known_build["subclasse"],
+                    via_id=known_build.get("via") or "",
+                    trait_id=known_build.get("traco_destino") or "",
+                ),
                 level=int(sheet.get("nivel") or 1),
             )
+    if suggestion is not None:
+        sheet["estiloLuta"] = suggestion["estilo_luta"]
+        sheet["atributosBase"] = dict(suggestion["atributosIniciais"])
+        sheet["marcosSaga"] = locked_milestones(
+            suggestion["marcosSaga"],
+            level=int(sheet.get("nivel") or 1),
+        )
+    for key, label, maximum in (
+        ("procedencia", "Procedência", 120),
+        ("passado", "Passado", 500),
+        ("caracteristicasComportamentais", "Características comportamentais", 200),
+    ):
+        value = body.get(key)
+        if value is not None:
+            if not isinstance(value, str):
+                raise ValueError(f"{label} precisa ser texto.")
+            value = " ".join(value.split())
+            if value:
+                sheet[key] = clean_line(value, maximum, label)
+    for key, label, maximum_items in (
+        ("motivacoes", "Motivações", 5),
+        ("objetivosPersonagem", "Objetivos pessoais", 5),
+        ("tracosPersonalidade", "Traços de personalidade", 8),
+    ):
+        value = body.get(key)
+        if value is None:
+            continue
+        if isinstance(value, str):
+            entries = value.splitlines()
+        elif isinstance(value, list):
+            entries = value
+        else:
+            raise ValueError(f"{label} deve ser uma lista ou texto.")
+        if len(entries) > maximum_items:
+            raise ValueError(f"{label} aceita no máximo {maximum_items} itens.")
+        cleaned = []
+        for entry in entries:
+            if not isinstance(entry, str):
+                raise ValueError(f"{label} deve conter apenas textos.")
+            normalized = " ".join(entry.split())
+            if normalized:
+                cleaned.append(clean_line(normalized, 120, label))
+        if cleaned:
+            sheet[key] = list(dict.fromkeys(cleaned))
     return attributes, sheet, archetype
 
 
-def _character_detail(attributes: dict, sheet: dict, archetype: str) -> dict:
+def _character_detail(
+    attributes: dict,
+    sheet: dict,
+    archetype: str,
+    *,
+    name: str = "",
+    origin: str = "",
+    concept: str = "",
+    world: dict | None = None,
+) -> dict:
     sources = sheet.get("fontesAtributos") or {}
     base = sources.get("base") or attributes
     origin_bonus = sources.get("origem") or {}
     race_bonus = sources.get("raca") or {}
     class_bonus = sources.get("classe") or {}
     origin_row = origin_by_id(str(sheet.get("origemId") or ""))
-    origin_name = origin_row["nome"] if origin_row else "origem"
+    origin_name = origin_row["nome"] if origin_row else origin.strip()
     race_row = next(
         (item for item in RACES if item["id"] == str(sheet.get("racaId") or "")),
         None,
@@ -714,6 +893,9 @@ def _character_detail(attributes: dict, sheet: dict, archetype: str) -> dict:
     max_hp = int(sheet.get("vidaMax") or hp_at_level_one(class_id, vigor))
     starting_hp = hp_at_level_one(class_id, vigor)
     hp_growth = max_hp - starting_hp
+    xp = int(sheet.get("xp") or 0)
+    next_level_xp = XP_BY_LEVEL[level] if level < 20 else None
+    hp_next_level = max_hp + hp_per_level(class_id, vigor) if level < 20 else max_hp
     hp_formula = (
         f"PV {max_hp} = d{hit_die(class_id)} máximo {hit_die(class_id)} "
         f"+ Vigor {_signed_detail(modifier(vigor))}"
@@ -722,19 +904,205 @@ def _character_detail(attributes: dict, sheet: dict, archetype: str) -> dict:
         hp_formula += f" + progressão de níveis {_signed_detail(hp_growth)}"
     agility_mod = modifier(int(attributes.get("agilidade") or 10))
     prof = proficiency_bonus(sheet)
+    equipment = equipment_details(world or {"inventario": [], "equipados": {}})
+    ca = 10 + agility_mod + equipment["bonusCA"]
+    ca_formula = (
+        f"CA {ca} = 10 + Agilidade {_signed_detail(agility_mod)}"
+        + (
+            f" + broquel equipado +{equipment['bonusCA']}"
+            if equipment["bonusCA"]
+            else " + equipamento 0 (nenhum equipamento com bônus)"
+        )
+    )
+    catalog = public_catalog()
+    race_name = race_row["nome"] if race_row else "Não definida"
+    variant = str(sheet.get("varianteRaca") or "")
+    class_name = next((item["nome"] for item in catalog["classes"] if item["id"] == class_id), class_id)
+    via_id = str(sheet.get("viaId") or "")
+    trait_id = str(sheet.get("traco") or "")
+    via_name = next((item["nome"] for item in VIAS if item["id"] == via_id), "")
+    trait_name = next((item["nome"] for item in TRAITS if item["id"] == trait_id), "")
+    race_id = str(sheet.get("racaId") or "")
+    stage = int(sheet.get("estagio") or 0)
+    from app.catalog import transformation_offer
+
+    transformations = transformation_offer(
+        race_id,
+        class_id,
+        level,
+        stage,
+        str(sheet.get("subclasse") or ""),
+    )
+    def as_entries(value):
+        if isinstance(value, list):
+            return value
+        return [value] if value else []
+
+    specialization = as_entries(sheet.get("especializacao"))
+    techniques = as_entries(sheet.get("tecnicas"))
+    deck = as_entries(sheet.get("deck"))
+
+    def field(value, missing_state="nao_definido"):
+        if value is None or value == "" or value == []:
+            return {"estado": missing_state, "valor": None}
+        return {"estado": "definido", "valor": value}
+
+    def items(value, missing_state="nao_definido"):
+        entries = value if isinstance(value, list) else ([value] if value else [])
+        return {
+            "estado": "definido" if entries else missing_state,
+            "itens": entries,
+        }
+
+    history = []
+    for entry in as_entries(sheet.get("historico")):
+        if isinstance(entry, dict):
+            history.append({**entry, "estado": "registrado"})
+        elif isinstance(entry, str) and entry.strip():
+            history.append({"descricao": entry.strip(), "estado": "registrado"})
+    for entry in (world or {}).get("eventos") or []:
+        if isinstance(entry, dict):
+            history.append({**entry, "estado": "registrado"})
+    for entry in (world or {}).get("historicoDerrotas") or []:
+        if not isinstance(entry, dict):
+            continue
+        reason = str(entry.get("motivo") or "Missão perdida.")
+        if not any(event.get("tipo") == "derrota" and event.get("descricao") == reason
+                   for event in history if isinstance(event, dict)):
+            history.append(
+                {
+                    "estado": "registrado",
+                    "tipo": "derrota",
+                    "titulo": "Personagem derrotado",
+                    "descricao": reason,
+                }
+            )
+    objective_states = {
+        "ativa": "em_andamento",
+        "em_andamento": "em_andamento",
+        "concluida": "concluido",
+        "concluído": "concluido",
+        "falhou": "falhou",
+        "desviada": "abandonado",
+        "abandonado": "abandonado",
+    }
+    current_objective = (world or {}).get("objetivo")
+    current_objective_status = str((world or {}).get("objetivoStatus") or "").casefold()
+    objective = (
+        {
+            "estado": objective_states.get(current_objective_status, "em_andamento"),
+            "valor": current_objective,
+        }
+        if current_objective
+        else {"estado": "nao_definido", "valor": None}
+    )
+    relations = as_entries(sheet.get("relacoes"))
+    for npc in (world or {}).get("npcs") or []:
+        if isinstance(npc, dict) and npc.get("nome") and npc.get("relacoes"):
+            relation = f"{npc['nome']}: {npc['relacoes']}"
+            if relation not in relations:
+                relations.append(relation)
+    recorded_techniques = [
+        {
+            "nome": str(entry.get("nome") or entry.get("id") or "Técnica"),
+            "estado": "registrado",
+            "disponivel": False,
+        }
+        if isinstance(entry, dict)
+        else {"nome": str(entry), "estado": "registrado", "disponivel": False}
+        for entry in techniques
+    ]
+
+    milestones = sheet.get("marcosSaga") or []
+    milestones_by_level: dict[int, list[dict]] = {}
+    for milestone in milestones:
+        milestone_level = int(milestone.get("nivel") or 1)
+        milestones_by_level.setdefault(milestone_level, []).append(
+            {
+                "nome": milestone.get("habilidade") or "Marco",
+                "descricao": milestone.get("descricao") or "",
+                "desbloqueado": level >= milestone_level,
+            }
+        )
     return {
+        "identidade": {
+            "nome": name,
+            "raca": race_name + (f" ({variant})" if variant else ""),
+            "origem": origin_name or "Não definida",
+            "origemEstado": "definido" if origin_name else "nao_definido",
+            "conceito": field(concept),
+            "classe": class_name,
+            "subclasse": str(sheet.get("subclasse") or ""),
+            "via": via_name or "Nenhuma",
+            "traco": trait_name or "Nenhum",
+            "nivel": level,
+        },
+        "progresso": {
+            "xp": xp,
+            "xpProximoNivel": next_level_xp,
+            "xpRestante": max(0, next_level_xp - xp) if next_level_xp is not None else 0,
+            "nivelSeguinte": level + 1 if level < 20 else None,
+            "vidaPorNivel": hp_per_level(class_id, vigor),
+            "vidaProximoNivel": hp_next_level,
+            "formulaVidaPorNivel": (
+                f"d{hit_die(class_id)}: média fixa {hit_die(class_id) // 2 + 1} "
+                f"+ Vigor {_signed_detail(modifier(vigor))} = "
+                f"+{hp_per_level(class_id, vigor)} PV por nível"
+            ),
+        },
+        "recursos": {
+            "peMax": int(sheet.get("peMax") or 0),
+            "reserva": str(sheet.get("reserva") or "nenhuma"),
+        },
+        "historia": {
+            "procedencia": field(sheet.get("procedencia") or sheet.get("localNascimento")),
+            "antecedente": field(origin_name),
+            "passado": field(sheet.get("passado")),
+            "acontecimentos": {
+                "estado": "registrado" if history else "nao_definido",
+                "itens": history,
+            },
+            "motivacoes": items(sheet.get("motivacoes")),
+            "objetivos": items(sheet.get("objetivosPersonagem")),
+            "objetivoAtual": objective,
+        },
+        "poderes": {
+            "energia": {
+                "estado": "definido" if via_name else "desconhecido",
+                "fonte": via_name or None,
+                "peMax": int(sheet.get("peMax") or 0),
+                "reserva": str(sheet.get("reserva") or "nenhuma"),
+            },
+            "especializacao": items(specialization),
+            "tecnicas": items(recorded_techniques),
+            "deck": items(deck),
+            "transformacoes": {
+                "estado": "definido" if transformations else "nao_definido",
+                "itens": transformations,
+            },
+        },
+        "personalidade": {
+            "tracos": items(sheet.get("tracosPersonalidade")),
+            "motivacoes": items(sheet.get("motivacoes")),
+            "comportamento": field(sheet.get("caracteristicasComportamentais")),
+            "relacoes": {
+                "estado": "registrado" if relations else "nao_definido",
+                "itens": relations,
+            },
+        },
         "atributos": attribute_details,
         "estatisticas": [
             {
                 "id": "ca",
                 "nome": "CA",
-                "valor": 10 + agility_mod,
-                "formula": f"CA {10 + agility_mod} = 10 + Agilidade {_signed_detail(agility_mod)} + armadura 0 (sem armadura equipada)",
+                "valor": ca,
+                "formula": ca_formula,
             },
             {"id": "pv", "nome": "PV", "valor": max_hp, "formula": hp_formula},
             {
                 "id": "iniciativa",
                 "nome": "Iniciativa",
+                "valor": agility_mod,
                 "formula": f"Iniciativa = d20 + Agilidade {_signed_detail(agility_mod)}",
             },
             {
@@ -745,7 +1113,17 @@ def _character_detail(attributes: dict, sheet: dict, archetype: str) -> dict:
             },
         ],
         "pericias": skill_details,
-        "marcosSaga": sheet.get("marcosSaga") or [],
+        "marcosSaga": milestones,
+        "trilhaNiveis": [
+            {
+                "nivel": milestone_level,
+                "desbloqueado": level >= milestone_level,
+                "marcos": milestones_by_level.get(milestone_level, []),
+            }
+            for milestone_level in range(1, 21)
+        ],
+        "equipamento": equipment,
+        "equipamentoEstado": "definido" if equipment["equipados"] else "nao_definido",
     }
 
 
@@ -774,7 +1152,14 @@ def _public_character(character) -> dict:
         "estagio": sheet.get("estagio") or 0,
         "pendente": bool(sheet.get("pendente")),
         "ficha": sheet,
-        "detalhamento": _character_detail(character.attributes, sheet, character.archetype),
+        "detalhamento": _character_detail(
+            character.attributes,
+            sheet,
+            character.archetype,
+            name=character.name,
+            origin=character.origin,
+            concept=character.concept,
+        ),
     }
 
 

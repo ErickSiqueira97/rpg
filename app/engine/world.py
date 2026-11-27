@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from app.engine.math import modifier
-from app.engine.rng import roll_die, roller
+from app.engine.rng import roller
 
 CRIMES = {"furto": 1, "vandalismo": 1, "agressao": 1, "roubo": 2, "homicidio": 3}
 
@@ -88,38 +88,15 @@ def raise_bond(world: dict, name: str, scenes: int = 1) -> int:
 
 
 def judgment(character, world: dict, seed: str) -> dict:
-    if world.get("julgamentoUsado"):
-        return {"ok": False, "linhas": ["O Julgamento desta saga já foi usado."]}
-    if world.get("perfil") == "brutal" and not (world.get("contrato") or {}).get("julgamento"):
-        world["morto"] = True
-        return {"ok": False, "linhas": ["No perfil Brutal o Julgamento está desligado."]}
-    rng = roller(seed + "|julgamento")
-    passed = 0
-    lines = []
-    for ability in ("percepcao", "percepcao", "essencia"):
-        roll = rng.randint(1, 20)
-        bonus = modifier(character.attributes.get(ability, 10))
-        total = roll + bonus
-        success = total >= 15
-        passed += int(success)
-        lines.append(f"🎲 Julgamento ({ability}): {roll} + {bonus} = {total} vs CD 15 — {'sucesso' if success else 'falha'}")
-    world["julgamentoUsado"] = True
-    world["julgamentoDisponivel"] = False
-    if passed >= 2:
-        world["morto"] = False
-        world["vida"] = 1
-        world["exaustao"] = min(5, int(world.get("exaustao") or 0) + 1)
-        costs = ("cicatriz", "item", "divida")
-        world["custoJulgamento"] = costs[roll_die(rng, 3) - 1]
-        lines.append(f"Volta com 1 PV, 1 Exaustão e custo: {world['custoJulgamento']}.")
-        return {"ok": True, "linhas": lines}
-    world["morto"] = True
-    world["causaMorte"] = "julgamento"
-    lines.append("O Julgamento falhou. Morte permanente.")
-    return {"ok": False, "linhas": lines}
+    return {
+        "ok": False,
+        "linhas": ["Julgamento indisponível: com 0 PV, o personagem fica derrotado e a missão falha."],
+    }
 
 
 def buy(world: dict, item_id: str, seed: str) -> dict:
+    if world.get("derrota") or int(world.get("vida") or 0) <= 0:
+        return {"ok": False, "linhas": ["Personagem derrotado não pode comprar ou usar itens nesta missão."]}
     item = SHOP.get(item_id)
     if item is None:
         return {"ok": False, "linhas": ["A loja não vende isso."]}

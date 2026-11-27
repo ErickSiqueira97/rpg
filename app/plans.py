@@ -27,12 +27,14 @@ def llm_route(plan: str) -> str:
 
 
 def daily_limit(plan: str, settings: Settings) -> int | None:
-    """None significa sem teto diário."""
+    """None significa sem teto diário. Valor <= 0 desliga a cota do plano."""
     if plan == "paid":
-        return None if settings.paid_turns_per_day <= 0 else settings.paid_turns_per_day
-    if plan == "trial":
-        return settings.trial_turns_per_day
-    return settings.free_turns_per_day
+        value = settings.paid_turns_per_day
+    elif plan == "trial":
+        value = settings.trial_turns_per_day
+    else:
+        value = settings.free_turns_per_day
+    return None if value <= 0 else value
 
 
 def day_key(now: int, offset_hours: int) -> str:
