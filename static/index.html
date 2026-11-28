@@ -4,7 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>RPG Multiverso</title>
-  <link rel="stylesheet" href="/static/styles.css?v=3">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap">
+  <link rel="stylesheet" href="/static/styles.css?v=4">
+  <link rel="stylesheet" href="/static/gravura.css?v=2">
   <script src="/static/tema.js?v=1"></script>
 </head>
 <body>
@@ -138,15 +142,24 @@
     </details>
   </section>
 
-  <dialog id="ficha-dialog" aria-labelledby="ficha-titulo">
+  <dialog id="ficha-dialog" class="gravura" aria-labelledby="ficha-titulo">
     <form id="ficha">
-      <h2 id="ficha-titulo">Novo personagem</h2>
+      <header class="frontispicio">
+        <p class="sobretitulo">Registro de Heróis · RPG Multiverso</p>
+        <h2 id="ficha-titulo">Novo personagem</h2>
+        <p class="vinheta" aria-hidden="true"><span>❦</span></p>
+      </header>
+      <section class="folio folio-invocacao" aria-labelledby="folio-invocacao">
+      <h3 id="folio-invocacao"><span class="numeral">I</span> Invocação</h3>
       <label for="quero-texto">Quero ser tal personagem</label>
       <input id="quero-texto" maxlength="120" autocomplete="off" placeholder="Descreva o herói, sem precisar do nome">
       <button type="button" id="quero">Sugerir ficha</button>
       <p id="quero-resultado"></p>
       <div id="arquetipo-opcoes" class="arquetipo-opcoes" hidden></div>
       <button type="button" id="nao-e-isso" hidden>Não é isso</button>
+      </section>
+      <section class="folio folio-nome" aria-labelledby="folio-nome">
+      <h3 id="folio-nome"><span class="numeral">II</span> Nome</h3>
       <label for="nome">Nome</label>
       <input id="nome" name="nome" required maxlength="40" autocomplete="off">
       <details class="reference-picker">
@@ -157,6 +170,9 @@
         <div id="ficha-referencia-resultados" class="reference-results" aria-live="polite"></div>
         <p id="ficha-referencia-selecionada" class="muted" hidden></p>
       </details>
+      </section>
+      <section class="folio" aria-labelledby="folio-linhagem">
+      <h3 id="folio-linhagem"><span class="numeral">III</span> Linhagem</h3>
       <label for="raca">Raça</label>
       <select id="raca" name="raca" class="catalog-choice"></select>
       <p class="catalog-selected-summary" data-selected-summary-for="raca" aria-live="polite"></p>
@@ -168,6 +184,9 @@
       <p class="catalog-selected-summary" data-selected-summary-for="origem-id" aria-live="polite"></p>
       <details class="catalog-picker" data-picker-for="origem-id"><summary>Ver opções de origem</summary><div class="catalog-options"></div><ul class="catalog-preview" aria-live="polite"></ul></details>
       <input id="origem" name="origem" required maxlength="80" value="Mercenário" class="visually-hidden" tabindex="-1" aria-hidden="true">
+      </section>
+      <section class="folio" aria-labelledby="folio-oficio">
+      <h3 id="folio-oficio"><span class="numeral">IV</span> Ofício e destino</h3>
       <label for="classe">Classe</label>
       <select id="classe" name="classe" class="catalog-choice"></select>
       <p class="catalog-selected-summary" data-selected-summary-for="classe" aria-live="polite"></p>
@@ -185,6 +204,9 @@
       <select id="traco" name="traco" class="catalog-choice"></select>
       <p class="catalog-selected-summary" data-selected-summary-for="traco" aria-live="polite"></p>
       <details class="catalog-picker" data-picker-for="traco"><summary>Ver opções de Traço</summary><div class="catalog-options"></div><ul class="catalog-preview" aria-live="polite"></ul></details>
+      </section>
+      <section class="folio" aria-labelledby="folio-cronica">
+      <h3 id="folio-cronica"><span class="numeral">V</span> Crônica</h3>
       <label for="conceito">Conceito</label>
       <textarea id="conceito" name="conceito" maxlength="400"></textarea>
       <details>
@@ -202,8 +224,9 @@
         <label for="comportamento">Características comportamentais</label>
         <textarea id="comportamento" name="caracteristicasComportamentais" maxlength="200"></textarea>
       </details>
-      <fieldset>
-        <legend>Atributos</legend>
+      </section>
+      <fieldset class="folio livro-razao">
+        <legend><span class="numeral">VI</span> Atributos</legend>
         <p id="pontos">Pontos restantes: 27</p>
         <p id="bonus-origem">Bônus da origem: +2 e +1</p>
         <div class="atributo"><span id="rotulo-forca">Força</span><button type="button" data-step="forca" data-dir="-1" aria-label="Diminuir Força">−</button><input id="forca" data-attr type="number" min="8" max="15" value="15" aria-labelledby="rotulo-forca"><button type="button" data-step="forca" data-dir="1" aria-label="Aumentar Força">+</button><button type="button" data-bonus="forca">+2</button></div>
@@ -221,12 +244,14 @@
         <h4>Perícias proficientes</h4>
         <ul id="quero-pericias" data-detalhamento-pericias></ul>
       </section>
-      <button type="submit" id="confirmar-ficha">Revisar ficha</button>
-      <button type="button" id="fechar-ficha">Cancelar</button>
+      <footer class="colofao">
+        <button type="submit" id="confirmar-ficha">Revisar ficha</button>
+        <button type="button" id="fechar-ficha">Cancelar</button>
+      </footer>
     </form>
   </dialog>
 
-  <section id="jogo" hidden>
+  <section id="jogo" class="gravura" hidden>
     <header class="topo">
       <button type="button" id="inicio">Início</button>
       <h1 id="saga-titulo">Crônica</h1>
@@ -280,7 +305,7 @@
       </div>
     </div>
   </section>
-  <dialog id="ficha-aventura" class="sheet-drawer" aria-labelledby="ficha-aventura-titulo">
+  <dialog id="ficha-aventura" class="sheet-drawer gravura" aria-labelledby="ficha-aventura-titulo">
     <header class="sheet-drawer-header">
       <div>
         <h2 id="ficha-aventura-titulo">Ficha</h2>

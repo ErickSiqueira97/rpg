@@ -1,0 +1,632 @@
+/* Direção "gravura": tinta escura sobre papel envelhecido, filetes finos,
+   serifa clássica nos títulos. Vale na criação de ficha, na aventura e na ficha
+   do personagem (.gravura). Com a aventura aberta, a página inteira vira papel. */
+
+.gravura, body:has(> #jogo:not([hidden])) {
+  --papel: #eee2c6;
+  --papel-fundo: #e4d3ae;
+  --tinta: #2b1d12;
+  --sepia: #5a3f27;
+  --sepia-claro: #765a3d;
+  --filete: #8a6c4c;
+  --carmim: #8c1c22;
+  --carmim-tinta: #fbf1dc;
+  --ouro: #a8822a;
+  --foco: #8c1c22;
+  --titulo: "IM Fell English SC", "IM Fell English", Georgia, serif;
+  --titulo-italico: "IM Fell English", Georgia, serif;
+  --texto: "EB Garamond", Garamond, Georgia, serif;
+  /* Fibras do papel: ruído em SVG, sem imagem externa. */
+  --grao: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .35  0 0 0 0 .24  0 0 0 0 .12  0 0 0 .09 0'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>");
+  color-scheme: light;
+}
+
+/* Papel à luz de vela: mesmo desenho, contraste invertido para o modo escuro. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .gravura,
+  :root:not([data-theme="light"]) body:has(> #jogo:not([hidden])) {
+    --papel: #241b12; --papel-fundo: #1b140d; --tinta: #ecdfc4; --sepia: #ccae88; --sepia-claro: #b3956f;
+    --filete: #7d6247; --carmim: #c9484f; --carmim-tinta: #1b140d; --ouro: #cfa94a; --foco: #e0767b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] .gravura,
+:root[data-theme="dark"] body:has(> #jogo:not([hidden])) {
+  --papel: #241b12; --papel-fundo: #1b140d; --tinta: #ecdfc4; --sepia: #ccae88; --sepia-claro: #b3956f;
+  --filete: #7d6247; --carmim: #c9484f; --carmim-tinta: #1b140d; --ouro: #cfa94a; --foco: #e0767b;
+  color-scheme: dark;
+}
+
+/* Página inteira em papel quando a aventura está aberta. */
+body:has(> #jogo:not([hidden])) {
+  background-color: var(--papel);
+  background-image: var(--grao);
+  color: var(--tinta);
+  font-family: var(--texto);
+}
+body:has(> #jogo:not([hidden])) > .tema-linha button,
+body:has(> #jogo:not([hidden])) > footer { font-family: var(--texto); color: var(--sepia); }
+body:has(> #jogo:not([hidden])) > .tema-linha button { background: transparent; border: 1px solid var(--filete); color: var(--sepia); border-radius: 0; }
+body:has(> #jogo:not([hidden])) > footer { font-size: 0.85rem; border-top: 1px solid var(--filete); margin-top: 2rem; }
+
+/* ---------- Folha (mobile first: tela cheia) ---------- */
+#ficha-dialog {
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  max-height: none;
+  box-sizing: border-box;
+  padding: 0;
+  border: 0;
+  overflow: auto;
+  background-color: var(--papel);
+  background-image: var(--grao);
+  color: var(--tinta);
+  font: 400 1.0625rem/1.55 var(--texto);
+  font-variant-numeric: oldstyle-nums;
+}
+#ficha-dialog::backdrop { background: rgb(27 18 10 / 70%); }
+
+#ficha-dialog form {
+  position: relative;
+  padding: 1.25rem 1rem 0;
+  /* Moldura de dupla linha fina, típica de frontispício. */
+  outline: 1px solid var(--filete);
+  outline-offset: -0.5rem;
+  box-shadow: inset 0 0 0 calc(0.5rem + 3px) var(--papel), inset 0 0 0 calc(0.5rem + 4px) var(--filete);
+  min-height: 100%;
+  box-sizing: border-box;
+}
+
+/* ---------- Frontispício ---------- */
+.gravura .frontispicio { text-align: center; padding: 1rem 0.5rem 0.25rem; }
+.gravura .sobretitulo {
+  margin: 0;
+  font: italic 0.95rem/1.3 var(--titulo-italico);
+  color: var(--sepia);
+  letter-spacing: 0.02em;
+}
+.gravura h2 {
+  margin: 0.35rem 0 0;
+  font: 400 clamp(2rem, 9vw, 2.9rem)/1.05 var(--titulo);
+  letter-spacing: 0.01em;
+  color: var(--tinta);
+}
+.gravura .vinheta {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.6rem auto 0;
+  max-width: 18rem;
+  color: var(--ouro);
+  font-size: 1.35rem;
+  line-height: 1;
+}
+.gravura .vinheta::before, .gravura .vinheta::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--filete);
+  border-bottom: 1px solid var(--filete);
+  height: 2px;
+}
+
+/* ---------- Fólios (seções) ---------- */
+.gravura .folio {
+  margin: 1.5rem 0 0;
+  padding: 0 0 1.25rem;
+  border: 0;
+  border-bottom: 1px solid var(--filete);
+  min-width: 0;
+}
+.gravura .folio > h3, .gravura .folio > legend {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin: 0 0 0.25rem;
+  padding: 0;
+  font: 400 1.45rem/1.2 var(--titulo);
+  color: var(--tinta);
+}
+.gravura .numeral {
+  font: italic 1rem/1 var(--titulo-italico);
+  color: var(--carmim);
+  min-width: 1.4rem;
+}
+.gravura .numeral::after { content: "."; }
+
+/* Rótulos em versalete, como legendas de prancha. */
+.gravura label, .gravura #pontos, .gravura #bonus-origem {
+  display: block;
+  margin: 1rem 0 0.15rem;
+  font: 600 0.78rem/1.3 var(--texto);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--sepia);
+}
+
+/* ---------- Campos: linha de escrita, sem caixa ---------- */
+.gravura input:not([type="number"]):not(.visually-hidden), .gravura textarea, .gravura select {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 2.75rem;
+  padding: 0.35rem 0.1rem;
+  border: 0;
+  border-bottom: 1px solid var(--tinta);
+  border-radius: 0;
+  background: transparent;
+  color: var(--tinta);
+  font: 400 1.0625rem/1.4 var(--texto);
+}
+.gravura textarea {
+  min-height: 5.5rem;
+  border: 1px solid var(--filete);
+  padding: 0.5rem 0.6rem;
+  /* Pauta de caderno de bordo. */
+  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(1.4em - 1px), color-mix(in srgb, var(--filete) 35%, transparent) calc(1.4em - 1px), color-mix(in srgb, var(--filete) 35%, transparent) 1.4em);
+  background-attachment: local;
+  line-height: 1.4;
+  resize: vertical;
+}
+.gravura select {
+  appearance: none;
+  padding-right: 1.75rem;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1l5 5 5-5' fill='none' stroke='%235a3f27' stroke-width='1.3'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 0.25rem center;
+}
+.gravura select option { background: var(--papel); color: var(--tinta); }
+.gravura input::placeholder, .gravura textarea::placeholder { color: var(--sepia-claro); font-style: italic; }
+.gravura input:focus-visible, .gravura textarea:focus-visible, .gravura select:focus-visible {
+  outline: none;
+  border-bottom: 2px solid var(--foco);
+  margin-bottom: -1px;
+}
+.gravura textarea:focus-visible { border: 1px solid var(--foco); margin: 0; box-shadow: 0 0 0 1px var(--foco); }
+
+/* Invocação: citação em itálico, como epígrafe. */
+.gravura .folio-invocacao #quero-texto { font-style: italic; font-size: 1.15rem; }
+.gravura #quero-resultado:not(:empty) {
+  margin: 0.6rem 0 0;
+  padding-left: 0.75rem;
+  border-left: 2px solid var(--ouro);
+  font-style: italic;
+  color: var(--sepia);
+}
+
+/* Nome: a linha de assinatura é o centro da folha. */
+.gravura .folio-nome > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.gravura .folio-nome #nome {
+  margin-top: 0.5rem;
+  font: 400 1.75rem/1.2 var(--titulo-italico);
+  font-style: italic;
+  text-align: center;
+  border-bottom-width: 1.5px;
+}
+
+/* ---------- Botões ---------- */
+.gravura button {
+  min-height: 2.75rem;
+  margin: 0.6rem 0.5rem 0 0;
+  padding: 0.4rem 1rem;
+  border: 1px solid var(--tinta);
+  border-radius: 0;
+  background: transparent;
+  color: var(--tinta);
+  font: 500 0.95rem/1.2 var(--texto);
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+.gravura button:hover { background: color-mix(in srgb, var(--tinta) 8%, transparent); }
+.gravura button:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.gravura button:active { transform: translateY(1px); }
+
+/* Ação de invocação: o mesmo selo, contornado. */
+.gravura #quero {
+  border-color: var(--carmim);
+  color: var(--carmim);
+  box-shadow: inset 0 0 0 2px var(--papel), inset 0 0 0 3px var(--carmim);
+  font: 400 1.05rem/1.2 var(--titulo);
+  letter-spacing: 0.06em;
+  padding: 0.55rem 1.25rem;
+}
+.gravura #quero:hover { background: color-mix(in srgb, var(--carmim) 8%, transparent); }
+
+/* Ação principal: selo em carmim com filete duplo. */
+.gravura #confirmar-ficha {
+  background: var(--carmim);
+  color: var(--carmim-tinta);
+  border-color: var(--carmim);
+  box-shadow: inset 0 0 0 2px var(--carmim), inset 0 0 0 3px var(--carmim-tinta);
+  font: 400 1.15rem/1.2 var(--titulo);
+  letter-spacing: 0.06em;
+  padding: 0.65rem 1.5rem;
+}
+.gravura #confirmar-ficha:hover { background: color-mix(in srgb, var(--carmim) 88%, var(--tinta)); }
+.gravura #fechar-ficha {
+  border-color: transparent;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+  color: var(--sepia);
+}
+
+/* ---------- Detalhes (AniList, história, opções do catálogo) ---------- */
+.gravura details { margin: 0.9rem 0 0; }
+.gravura details > summary {
+  min-height: 2.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  list-style: none;
+  font-style: italic;
+  color: var(--sepia);
+}
+.gravura details > summary::-webkit-details-marker { display: none; }
+.gravura details > summary::before {
+  content: "❧";
+  color: var(--carmim);
+  font-style: normal;
+  transition: transform 0.15s ease;
+}
+.gravura details[open] > summary::before { transform: rotate(90deg); }
+.gravura .reference-picker { border: 0; padding: 0; }
+.gravura .reference-card { border: 0; border-top: 1px dotted var(--filete); padding: 0.6rem 0; }
+.gravura .reference-card p { color: var(--sepia); }
+
+/* Resumo da escolha: nota de rodapé. */
+.gravura .catalog-selected-summary { margin: 0.35rem 0 0; color: var(--sepia); font-size: 0.95rem; }
+.gravura .catalog-selected-summary span::before { content: "— "; color: var(--sepia-claro); }
+.gravura .catalog-selected-summary small { color: var(--sepia-claro); font-style: italic; }
+.gravura .muted { color: var(--sepia); }
+
+/* Opções do catálogo: verbetes de dicionário, não cartões. */
+.gravura .catalog-picker { border: 0; padding: 0; }
+.gravura .catalog-options { display: block; margin-top: 0.25rem; }
+.gravura .catalog-option {
+  background: transparent;
+  border: 0;
+  border-top: 1px dotted var(--filete);
+  padding: 0.7rem 0 0.7rem 0.9rem;
+  position: relative;
+}
+.gravura .catalog-option:first-child { border-top: 0; }
+.gravura .catalog-option h4 { margin: 0; font: 400 1.15rem/1.25 var(--titulo); }
+.gravura .catalog-option p { margin: 0.15rem 0 0; color: var(--sepia); font-size: 0.95rem; }
+.gravura .catalog-option[aria-current="true"]::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 0.75rem; bottom: 0.75rem;
+  border-left: 3px double var(--ouro);
+}
+.gravura .catalog-option[aria-current="true"] h4::after { content: " ✦"; color: var(--ouro); font-size: 0.8em; }
+.gravura .catalog-option:focus-within { border-color: var(--filete); }
+/* Verbete: nome à esquerda, "escolher" discreto à direita na mesma linha. */
+.gravura .catalog-option { display: grid; grid-template-columns: 1fr auto; column-gap: 0.75rem; align-items: center; }
+.gravura .catalog-option > :not(button) { grid-column: 1; }
+.gravura .catalog-option > button {
+  grid-column: 2; grid-row: 1 / span 2; align-self: center;
+  margin: 0; min-height: 2.75rem; padding: 0 0.25rem;
+  border: 0;
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em;
+  font: italic 0.95rem/1 var(--texto); color: var(--carmim);
+}
+.gravura .catalog-option > .catalog-preview { grid-column: 1 / -1; }
+.gravura .catalog-preview { color: var(--sepia); font-size: 0.95rem; padding-left: 1.1rem; }
+
+/* Arquétipos sugeridos: lista de verbetes. */
+.gravura .arquetipo-opcoes { display: block; max-height: 20rem; overflow: auto; margin-top: 0.5rem; border-top: 1px solid var(--filete); border-bottom: 1px solid var(--filete); }
+.gravura .arquetipo-opcoes button { display: block; width: 100%; margin: 0; padding: 0.6rem 0.25rem; border: 0; border-bottom: 1px dotted var(--filete); text-align: left; }
+.gravura .arquetipo-opcoes button:last-child { border-bottom: 0; }
+.gravura .arquetipo-opcoes strong { font: 400 1.1rem/1.2 var(--titulo); }
+.gravura .arquetipo-opcoes span { display: block; color: var(--sepia); font-size: 0.92rem; }
+
+/* ---------- Atributos: livro-razão com pontilhado ---------- */
+.gravura .livro-razao #pontos {
+  display: inline-block;
+  margin: 0.4rem 0 0;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid var(--ouro);
+  color: var(--tinta);
+}
+.gravura .livro-razao #bonus-origem { margin-top: 0.5rem; text-transform: none; letter-spacing: 0; font: italic 0.95rem/1.4 var(--texto); }
+.gravura .atributo {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto auto;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0.35rem 0;
+  border-bottom: 1px dotted var(--filete);
+}
+.gravura .atributo span {
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  font: 400 1.1rem/1.2 var(--titulo);
+}
+/* Pontilhado de índice entre o nome e o valor. */
+.gravura .atributo span::after { content: ""; flex: 1; border-bottom: 1px dotted var(--sepia-claro); transform: translateY(-0.25em); }
+.gravura .atributo button { margin: 0; min-width: 2.75rem; padding: 0; font-size: 1.15rem; }
+.gravura .atributo input[type="number"] {
+  width: 3rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--tinta);
+  text-align: center;
+  font: 600 1.3rem/1 var(--texto);
+  font-variant-numeric: lining-nums tabular-nums;
+  -moz-appearance: textfield;
+}
+.gravura .atributo input[type="number"]::-webkit-inner-spin-button,
+.gravura .atributo input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.gravura .atributo button[data-bonus] {
+  min-width: 2.6rem;
+  margin-left: 0.25rem;
+  border-color: var(--filete);
+  color: var(--sepia);
+  font: italic 0.95rem/1 var(--texto);
+}
+
+/* Revisão: nota de rodapé longa. */
+.gravura #quero-revisao { margin-top: 1.25rem; color: var(--tinta); }
+.gravura #quero-revisao h3 { font: 400 1.25rem/1.2 var(--titulo); }
+.gravura .detalhamento, .gravura .detalhamento small { color: var(--sepia); }
+.gravura .detalhamento strong { color: var(--tinta); }
+
+/* ---------- Colofão (ações) ---------- */
+.gravura .colofao {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin: 1.25rem -1rem 0;
+  padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+  background-color: var(--papel);
+  background-image: var(--grao);
+  border-top: 1px solid var(--filete);
+}
+.gravura .colofao button { margin: 0; }
+
+/* ---------- Telas maiores: folha centrada ---------- */
+@media (min-width: 40rem) {
+  #ficha-dialog {
+    inset: 0;
+    margin: auto;
+    width: min(42rem, calc(100% - 2rem));
+    height: auto;
+    max-height: calc(100dvh - 2rem);
+    box-shadow: 0 1.5rem 3rem rgb(20 12 4 / 45%);
+  }
+  #ficha-dialog form { padding: 2rem 2.75rem 0; }
+  .gravura .colofao { margin: 1.5rem -2.75rem 0; padding: 0.9rem 2.75rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gravura details > summary::before { transition: none; }
+}
+
+/* =====================================================================
+   Aventura (#jogo): a crônica é a página; o painel é a margem do livro.
+   ===================================================================== */
+#jogo.gravura { color: var(--tinta); font: 400 1.0625rem/1.6 var(--texto); }
+
+#jogo .topo {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 3px double var(--filete);
+}
+#jogo .topo h1 {
+  grid-column: 2;
+  grid-row: 1;
+  margin: 0;
+  text-align: center;
+  font: 400 clamp(1.5rem, 6.5vw, 2.4rem)/1.1 var(--titulo);
+  overflow-wrap: anywhere;
+}
+#jogo #inicio { grid-column: 1; grid-row: 1; }
+#jogo #abrir-ficha-aventura { grid-column: 3; grid-row: 1; }
+#jogo #abandonar { grid-column: 1 / -1; justify-self: center; }
+#jogo #meta-jogo {
+  grid-column: 1 / -1;
+  margin: 0;
+  text-align: center;
+  font: italic 0.95rem/1.35 var(--titulo-italico);
+  color: var(--sepia);
+}
+/* Botões do cabeçalho: discretos, como marcadores de página. */
+#jogo .topo > button {
+  margin: 0;
+  padding: 0.3rem 0.6rem;
+  border-color: var(--filete);
+  color: var(--sepia);
+  font: 600 0.75rem/1 var(--texto);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+#jogo .topo > #abrir-ficha-aventura { border-color: var(--carmim); color: var(--carmim); }
+
+#jogo .mesa { margin-top: 1rem; gap: 1.5rem; }
+
+/* A crônica: página emoldurada, texto corrido sem caixas. */
+#jogo #log {
+  border: 0;
+  outline: 1px solid var(--filete);
+  outline-offset: -0.35rem;
+  box-shadow: inset 0 0 0 calc(0.35rem + 3px) var(--papel), inset 0 0 0 calc(0.35rem + 4px) var(--filete);
+  padding: 1.25rem 1.1rem;
+  min-height: 16rem;
+  max-height: 62vh;
+  max-height: 62dvh;
+  background: transparent;
+}
+#jogo #log:focus-visible { outline: 2px solid var(--foco); }
+#jogo #log .narrador, #jogo #log .narrando { margin: 0 0 1rem; font-size: 1.1rem; line-height: 1.65; hyphens: auto; }
+/* Capitular em carmim no primeiro parágrafo do narrador. */
+#jogo #log .narrador:first-of-type::first-letter {
+  float: left;
+  margin: 0.08em 0.12em 0 0;
+  font: 400 3.4em/0.8 var(--titulo);
+  color: var(--carmim);
+}
+#jogo #log .narrando { color: var(--sepia); font-style: italic; }
+#jogo #log .jogador {
+  margin: 0 0 1rem;
+  padding: 0.1rem 0 0.1rem 0.8rem;
+  border-left: 2px solid var(--carmim);
+  font-style: italic;
+  color: var(--sepia);
+}
+#jogo .erro-chat {
+  background: transparent;
+  border: 1px solid var(--carmim);
+  box-shadow: inset 0 0 0 2px var(--papel), inset 0 0 0 3px var(--carmim);
+  color: var(--carmim);
+  font-weight: 600;
+  padding: 0.7rem 0.85rem;
+}
+
+/* Ação do jogador: pena sobre papel pautado. */
+#jogo #acao { margin-top: 0.75rem; }
+#jogo #acao label { margin-top: 0.5rem; }
+#jogo #acao button[type="submit"] {
+  background: var(--carmim);
+  color: var(--carmim-tinta);
+  border-color: var(--carmim);
+  box-shadow: inset 0 0 0 2px var(--carmim), inset 0 0 0 3px var(--carmim-tinta);
+  font: 400 1.1rem/1.2 var(--titulo);
+  letter-spacing: 0.06em;
+  padding: 0.55rem 1.6rem;
+}
+#jogo #acao button[type="submit"]:hover { background: color-mix(in srgb, var(--carmim) 88%, var(--tinta)); }
+#jogo #comecar {
+  border-color: transparent;
+  color: var(--sepia);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+
+/* Painel lateral: abas como orelhas de livro, sem caixas. */
+#jogo .coluna-painel { border-top: 1px solid var(--filete); padding-top: 0.5rem; }
+#jogo [role="tablist"] { gap: 0; border-bottom: 1px solid var(--filete); }
+#jogo [role="tab"] {
+  margin: 0;
+  padding: 0.4rem 0.75rem;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  color: var(--sepia);
+  font: 400 1.05rem/1.2 var(--titulo);
+  letter-spacing: 0.03em;
+}
+#jogo [role="tab"][aria-selected="true"] { color: var(--tinta); font-weight: 400; border-bottom: 3px double var(--carmim); }
+#jogo [role="tabpanel"] { padding-top: 0.6rem; }
+#jogo #objetivo { margin: 0.4rem 0; font: italic 1.1rem/1.45 var(--titulo-italico); }
+#jogo #objetivo:not(:empty)::before { content: "☙ "; color: var(--ouro); font-style: normal; }
+#jogo #mundo { color: var(--sepia); font-size: 0.95rem; }
+#jogo [role="tabpanel"] h3 { margin: 1rem 0 0.3rem; font: 400 1.2rem/1.2 var(--titulo); }
+#jogo [role="tabpanel"] ul { margin: 0; padding: 0; list-style: none; }
+#jogo [role="tabpanel"] li { padding: 0.4rem 0; border-bottom: 1px dotted var(--filete); }
+#jogo #inventario-vazio, #jogo #diario-vazio { color: var(--sepia); font-style: italic; }
+#jogo #loja-contexto { margin-top: 0.75rem; padding: 0.6rem 0 0.9rem; border-top: 1px solid var(--filete); border-bottom: 1px solid var(--filete); }
+
+@media (min-width: 52rem) {
+  #jogo .coluna-painel { border-top: 0; border-left: 1px solid var(--filete); padding: 0 0 0 1.25rem; }
+}
+
+/* =====================================================================
+   Ficha do personagem (gaveta): fólios numerados por contador.
+   ===================================================================== */
+#ficha-aventura.gravura {
+  background-color: var(--papel);
+  background-image: var(--grao);
+  color: var(--tinta);
+  font: 400 1.0625rem/1.5 var(--texto);
+  border-left: 3px double var(--filete);
+  counter-reset: folio;
+  max-height: none; /* o navegador limita dialog a 100% - 2em; a gaveta vai até o fim */
+}
+#ficha-aventura::backdrop { background: rgb(27 18 10 / 65%); }
+#ficha-aventura .sheet-drawer-header {
+  padding-bottom: 0.75rem;
+  border-bottom: 3px double var(--filete);
+}
+#ficha-aventura .sheet-drawer-header h2 { margin: 0; font: 400 clamp(2rem, 8vw, 2.6rem)/1.05 var(--titulo); }
+#ficha-aventura .sheet-drawer-header p { margin: 0.15rem 0; }
+#ficha-aventura #ficha-aventura-identidade { font: italic 1.05rem/1.35 var(--titulo-italico); color: var(--tinta); }
+#ficha-aventura #fechar-ficha-aventura {
+  margin: 0;
+  border-color: transparent;
+  color: var(--sepia);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+#ficha-aventura section { border-bottom: 1px solid var(--filete); padding: 0.75rem 0 1rem; }
+#ficha-aventura section > h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin: 0.25rem 0 0.4rem;
+  font: 400 1.4rem/1.2 var(--titulo);
+}
+#ficha-aventura section > h3::before {
+  counter-increment: folio;
+  content: counter(folio, upper-roman) ".";
+  min-width: 1.6rem;
+  font: italic 1rem/1 var(--titulo-italico);
+  color: var(--carmim);
+}
+#ficha-aventura h4 { margin: 0.9rem 0 0.2rem; font: 600 0.78rem/1.3 var(--texto); text-transform: uppercase; letter-spacing: 0.12em; color: var(--sepia); }
+#ficha-aventura .muted { color: var(--sepia); font-size: 0.98rem; }
+#ficha-aventura ul:not(.detalhamento) { margin: 0; padding-left: 1.1rem; }
+#ficha-aventura ul:not(.detalhamento) li::marker { content: "· "; color: var(--ouro); }
+
+/* Atributos e estatísticas: livro-razão (nome e valor, fonte em nota). */
+#ficha-aventura .detalhamento { margin: 0; padding: 0; list-style: none; color: var(--sepia); font-size: 0.95rem; }
+#ficha-aventura .detalhamento li { margin: 0; padding: 0.45rem 0; border-bottom: 1px dotted var(--filete); }
+#ficha-aventura .detalhamento strong {
+  display: block;
+  color: var(--tinta);
+  font: 400 1.1rem/1.25 var(--titulo);
+  font-variant-numeric: lining-nums;
+}
+#ficha-aventura .detalhamento small { color: var(--sepia); font-style: italic; }
+
+/* Trilha de níveis: linha do tempo gravada. */
+#ficha-aventura .milestone-track { margin: 0.5rem 0 0; padding-left: 1.4rem; list-style: none; }
+#ficha-aventura .milestone-track li {
+  position: relative;
+  padding: 0.35rem 0 0.6rem 0.9rem;
+  border-left: 1px solid var(--filete);
+  font: 400 1.05rem/1.3 var(--titulo);
+}
+#ficha-aventura .milestone-track li::before {
+  content: "◇";
+  position: absolute;
+  left: -0.42rem;
+  top: 0.35rem;
+  background: var(--papel);
+  color: var(--sepia-claro);
+  font-size: 0.8rem;
+  line-height: 1.2;
+}
+#ficha-aventura .milestone-track li[data-unlocked="true"]::before { content: "✦"; color: var(--ouro); }
+#ficha-aventura .milestone-track li[data-unlocked="false"] { color: var(--sepia-claro); }
+#ficha-aventura .milestone-track small { display: block; margin-top: 0.15rem; color: var(--sepia); font: italic 0.95rem/1.4 var(--texto); }
+#ficha-aventura #subir, #ficha-aventura #rito {
+  border-color: var(--carmim);
+  color: var(--carmim);
+  box-shadow: inset 0 0 0 2px var(--papel), inset 0 0 0 3px var(--carmim);
+  font: 400 1rem/1.2 var(--titulo);
+}
