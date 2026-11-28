@@ -247,6 +247,10 @@ def resolve_action(
     world["tecnicaUsadaNoTurno"] = False
     world["peGastoNoTurno"] = 0
     world["defesa"] = False
+    # Cada ação do jogador é uma rodada: zera quem já agiu e as reações gastas.
+    world["inimigosAgiram"] = []
+    world["oportunidadeUsada"] = False
+    world["acaoBonusUsada"] = False
     form_lines = _tick_forms(character, world, sheet, seed, mode)
     if int(world.get("vida") or 0) <= 0 and not world.get("morto") and not (world.get("morte") or {}).get("estavel"):
         res = _death_save(character, world, sheet, seed, mode, profile)
@@ -268,21 +272,40 @@ def resolve_action(
         world["vidaTemp"] = 0
         return {"linhas": [*form_lines, *ended], "rolagem": None, "mundo": world, "sheet": sheet}
 
+    ability = _cited_ability(sheet, folded)
+    if ability is not None:
+        # Usar habilidade não é deslocamento: só move se o texto pedir movimento.
+        intent = dict(intent)
+        intent["zona"] = ""
     move_lines = _maybe_move(character, world, sheet, intent, folded, seed, mode, profile)
     if re.search(r"\b(esquivo|esquivar|defendo|postura defensiva)\b", folded) or intent.get("intencao") in {"esquivar", "defender"}:
         world["defesa"] = True
 
     if sheet.get("classeId") == "furioso" and re.search(r"\b(entr\w*\s+em\s+furia|ativ\w*\s+furia)\b", folded):
         if not world.get("furiaAtiva"):
-            world["furiaAtiva"] = True
-            return {"linhas": [*form_lines, *move_lines, "🔥 Fúria ativada: resistência a dano físico e bônus no corpo a corpo."], "rolagem": None, "mundo": world, "sheet": sheet}
+            return {"linhas": [*form_lines, *move_lines, *_activate_rage(world)], "rolagem": None, "mundo": world, "sheet": sheet}
 
     if sheet.get("classeId") == "espadachim" and "retomar folego" in folded and not world.get("retomarFolegoUsado"):
-        world["retomarFolegoUsado"] = True
-        rng = roller(seed + "|retomar")
-        healed = roll_die(rng, 10) + int(sheet.get("nivel") or 1)
-        world["vida"] = min(int(world.get("vidaMax") or healed), int(world.get("vida") or 0) + healed)
-        return {"linhas": [*form_lines, *move_lines, f"💨 Retomar Fôlego: recupera {healed} PV. Vida {world['vida']}/{world['vidaMax']}."], "rolagem": None, "mundo": world, "sheet": sheet}
+        return {"linhas": [*form_lines, *move_lines, *_second_wind(world, sheet, seed)], "rolagem": None, "mundo": world, "sheet": sheet}
+
+    if ability is not None:
+        ability_lines, follow = _use_ability(ability, world, sheet, intent, action, folded, seed)
+        if not follow:
+            res = {"linhas": [*form_lines, *move_lines, *ability_lines], "rolagem": None, "mundo": world, "sheet": sheet}
+            world["ultimaAcao"] = action
+            world["ultimaLinhas"] = list(res["linhas"])
+            return res
+        rolled_intent = dict(intent)
+        rolled_intent.update({"falha": "nenhum", "condicao": ""})
+        if follow == "tecnica":
+            rolled_intent.update({"tipo": "tecnica", "intencao": "tecnica"})
+            res = _technique(character, world, sheet, rolled_intent, seed, mode, profile, action)
+        else:
+            rolled_intent.update({"tipo": "ataque", "intencao": "atacar"})
+            res = _attack(character, world, sheet, rolled_intent, seed, mode, profile, action)
+        res["linhas"] = [*form_lines, *move_lines, *ability_lines, *(res.get("linhas") or [])]
+        res["mundo"]["ultimaLinhas"] = list(res["linhas"])
+        return res
 
     crime_lines = _maybe_crime(character, sheet, world, action, seed)
     if intent.get("intencao") in {"descansar_curto", "descanso_curto"} or "descanso curto" in folded:
@@ -308,6 +331,135 @@ def resolve_action(
         res["linhas"] = [*prefix, *(res.get("linhas") or [])]
         res["mundo"]["ultimaLinhas"] = list(res["linhas"])
     return res
+
+
+ATTACK_WORDS = r"\b(ataco|ataque|atacar|golpe|golpeio|corto|soco|disparo|atiro)\b"
+
+
+def _owned_abilities(sheet: dict) -> list[dict]:
+    """Habilidades da ficha (marcosSaga) já liberadas pelo nível."""
+    level = int(sheet.get("nivel") or 1)
+    owned = []
+    for item in sheet.get("marcosSaga") or []:
+        if not isinstance(item, dict) or not str(item.get("habilidade") or "").strip():
+            continue
+        if int(item.get("nivel") or 1) > level:
+            continue
+        owned.append(item)
+    return owned
+
+
+def _ability_id(name: str, class_id: str) -> str:
+    from app.catalog import LEVEL_ONE_MARKS
+
+    folded = _fold(name)
+    for mark in LEVEL_ONE_MARKS.get(class_id, []):
+        if _fold(mark["nome"]) == folded:
+            return mark["id"]
+    return ""
+
+
+def _cited_ability(sheet: dict, folded: str) -> dict | None:
+    """Habilidade da ficha citada pelo nome na ação (a de nome mais longo vence)."""
+    best = None
+    for item in _owned_abilities(sheet):
+        name = _fold(str(item["habilidade"]).strip())
+        if re.search(r"(?<!\w)" + re.escape(name) + r"(?!\w)", folded):
+            if best is None or len(name) > len(_fold(best["habilidade"])):
+                best = item
+    if best is None:
+        return None
+    return {
+        "id": _ability_id(best["habilidade"], str(sheet.get("classeId") or "")),
+        "nome": str(best["habilidade"]).strip(),
+        "pendente": bool(best.get("pendente")),
+    }
+
+
+def _enemy_key(enemy: dict) -> str:
+    return _fold(str(enemy.get("id") or enemy.get("nome") or ""))
+
+
+def _pick_target(world: dict, intent: dict, folded: str) -> dict | None:
+    living = [item for item in (world.get("inimigos") or []) if int(item.get("vida") or 0) > 0]
+    if not living:
+        return None
+    wanted = _fold(str(intent.get("alvo") or ""))
+    for enemy in living:
+        name = _fold(str(enemy.get("nome") or ""))
+        if name and (name in folded or (wanted and (wanted in name or name in wanted))):
+            return enemy
+    return living[0]
+
+
+def _activate_rage(world: dict) -> list[str]:
+    world["furiaAtiva"] = True
+    return ["🔥 Fúria ativada: resistência a dano físico e bônus no corpo a corpo."]
+
+
+def _second_wind(world: dict, sheet: dict, seed: str) -> list[str]:
+    world["retomarFolegoUsado"] = True
+    rng = roller(seed + "|retomar")
+    healed = roll_die(rng, 10) + int(sheet.get("nivel") or 1)
+    world["vida"] = min(int(world.get("vidaMax") or healed), int(world.get("vida") or 0) + healed)
+    return [f"💨 Retomar Fôlego: recupera {healed} PV. Vida {world['vida']}/{world['vidaMax']}."]
+
+
+# Habilidades cuja regra é um ataque ou uma técnica: rolam pelo caminho próprio.
+ATTACK_ABILITIES = {"golpe_de_utensilio", "golpe_oculto", "artes_marciais"}
+TECHNIQUE_ABILITIES = {"conjuracao", "selos", "selos_malditos", "magia_de_pacto"}
+PASSIVE_ABILITIES = {
+    "defesa_sem_armadura", "estilo_de_luta", "maestria_de_arma", "maestria",
+    "especializacao", "recuperacao_arcana", "recuperacao", "rituais",
+}
+
+
+def _use_ability(ability: dict, world: dict, sheet: dict, intent: dict, action: str, folded: str, seed: str) -> tuple[list[str], str]:
+    """Executa a habilidade pelas regras dela, sem teste de perícia.
+
+    Devolve as linhas e o que vem depois: "" (só a habilidade), "ataque" ou "tecnica"."""
+    name = ability["nome"]
+    rest = re.sub(r"(?<!\w)" + re.escape(_fold(name)) + r"(?!\w)", " ", folded)
+    wants_attack = "ataque" if re.search(ATTACK_WORDS, rest) else ""
+    ability_id = ability["id"]
+
+    if ability_id in ATTACK_ABILITIES:
+        return [], "ataque"
+    if ability_id in TECHNIQUE_ABILITIES:
+        return [], "tecnica"
+    if ability_id in PASSIVE_ABILITIES:
+        return [f"✨ {name}: habilidade passiva, já vale sem ação nem teste."], wants_attack
+
+    if ability_id == "presa_marcada":
+        if world.get("acaoBonusUsada"):
+            return ["Presa Marcada: a ação bônus desta rodada já foi usada."], wants_attack
+        target = _pick_target(world, intent, folded)
+        if target is None:
+            return ["🎯 Presa Marcada (ação bônus): nenhuma presa à vista para marcar."], wants_attack
+        world["acaoBonusUsada"] = True
+        world["presaMarcada"] = _enemy_key(target)
+        target_name = target.get("nome") or "Opositor"
+        return [f"🎯 Presa Marcada (ação bônus, sem custo de PE): {target_name} está marcado · +1d6 de dano nos seus acertos contra ele."], wants_attack
+
+    if ability_id == "furia" and sheet.get("classeId") == "furioso":
+        if world.get("furiaAtiva"):
+            return ["Fúria já está ativa."], wants_attack
+        world["acaoBonusUsada"] = True
+        return _activate_rage(world), wants_attack
+
+    if ability_id == "retomar_folego" and sheet.get("classeId") == "espadachim":
+        if world.get("retomarFolegoUsado"):
+            return ["Retomar Fôlego já foi usado; recupera no descanso."], wants_attack
+        world["acaoBonusUsada"] = True
+        return _second_wind(world, sheet, seed), wants_attack
+
+    if ability.get("pendente"):
+        return [f"✨ {name}: falta definir a escolha desta habilidade na ficha; sem efeito mecânico por enquanto."], wants_attack
+    return [f"✨ {name}: habilidade usada, sem teste. O efeito é narrativo; o motor ainda não aplica bônus numérico."], wants_attack
+
+
+def _in_combat(world: dict) -> bool:
+    return any(int(item.get("vida") or 0) > 0 for item in (world.get("inimigos") or []))
 
 
 def _maybe_move(character, world: dict, sheet: dict, intent: dict, folded: str, seed: str, mode: str, profile: str) -> list[str]:
@@ -571,7 +723,7 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
     return _finish(character, world, sheet, action, lines, roll, intent, success=success, seed=seed, mode=mode, profile=profile)
 
 
-def _extra_damage(character, world: dict, sheet: dict, rng, *, advantage: bool, hit_index: int) -> tuple[int, list[str]]:
+def _extra_damage(character, world: dict, sheet: dict, rng, *, advantage: bool, hit_index: int, target: dict | None = None) -> tuple[int, list[str]]:
     """No máximo 2 fontes extras de dano por turno (regra de empilhamento)."""
     level = int(sheet.get("nivel") or 1)
     pb = proficiency_bonus(sheet)
@@ -594,6 +746,9 @@ def _extra_damage(character, world: dict, sheet: dict, rng, *, advantage: bool, 
         dice_count = (level + 1) // 2
         sneak = sum(roll_die(rng, 6) for _ in range(dice_count))
         sources.append((sneak, f"golpe oculto {dice_count}d6"))
+
+    if target is not None and world.get("presaMarcada") and world.get("presaMarcada") == _enemy_key(target):
+        sources.append((roll_die(rng, 6), "presa marcada 1d6"))
 
     if sheet.get("classeId") == "furioso" and world.get("furiaAtiva"):
         rage_bonus = 2 if level < 9 else (3 if level < 16 else 4)
@@ -673,7 +828,7 @@ def _attack(character, world, sheet, intent, seed, mode, profile, action: str = 
             if crit:
                 rolls.append(roll_die(rng, sides))
             extra_dmg, extra_labels = _extra_damage(
-                character, world, sheet, rng, advantage=advantage, hit_index=swing
+                character, world, sheet, rng, advantage=advantage, hit_index=swing, target=target
             )
             damage = max(0, sum(rolls) + modifier(character.attributes.get(ability, 10)) + extra_dmg)
             damage = apply_resistance(damage, dmg_type, target)
@@ -829,22 +984,38 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
     living = [item for item in (world.get("inimigos") or []) if int(item.get("vida") or 0) > 0]
     if not living:
         return []
-    targets = living[:1] if single_opportunity else living[:3]
+    if single_opportunity:
+        # Reação: no máximo 1 ataque de oportunidade por rodada.
+        if world.get("oportunidadeUsada"):
+            return []
+        world["oportunidadeUsada"] = True
+        targets = living[:1]
+    else:
+        # Cada inimigo age no máximo 1 vez por rodada (reações à parte).
+        acted = [str(item) for item in (world.get("inimigosAgiram") or [])]
+        slots = [
+            (f"{pos}:{_enemy_key(item)}", item)
+            for pos, item in enumerate(world.get("inimigos") or [])
+            if int(item.get("vida") or 0) > 0
+        ][:3]
+        targets = [item for slot, item in slots if slot not in acted]
+        world["inimigosAgiram"] = [*acted, *(slot for slot, _item in slots if slot not in acted)]
     player_ac = armor_class(character.attributes, sheet, world)
     disadv = bool(world.get("defesa"))
     lines: list[str] = []
     for index, enemy in enumerate(targets):
         if int(world.get("vida") or 0) <= 0:
             break
+        name = enemy.get("nome") or "Opositor"
+        head = f"⚡ Ataque de oportunidade — {name}" if single_opportunity else f"🛡️ {name} ataca"
         rng = roller(f"{seed}|{index}")
         _dice, used, _modo = roll_d20(rng, False, disadv)
         atk = int(enemy.get("ataque") or 4)
         total = used + atk
         crit = used == 20
         hit = crit or (used != 1 and total >= player_ac)
-        name = enemy.get("nome") or "Opositor"
         if not hit:
-            lines.append(f"🛡️ {name} ataca: {used} + {atk} = {total} vs CA {player_ac} — erro.")
+            lines.append(f"{head}: {used} + {atk} = {total} vs CA {player_ac} — erro.")
             continue
         sides = int(enemy.get("dado") or 6)
         rolls = [roll_die(rng, sides)]
@@ -855,7 +1026,7 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
         damage = apply_resistance(raw, dmg_type, _character_resistances(sheet, world))
         _apply_damage(world, damage, mode=mode, profile=profile, crit=crit, sheet=sheet)
         tag = "crítico" if crit else "acerto"
-        lines.append(f"🛡️ {name} ataca: {used} + {atk} = {total} vs CA {player_ac} — {tag} · {damage} {dmg_type}. Vida {world.get('vida')}/{world.get('vidaMax')}.")
+        lines.append(f"{head}: {used} + {atk} = {total} vs CA {player_ac} — {tag} · {damage} {dmg_type}. Vida {world.get('vida')}/{world.get('vidaMax')}.")
     return lines
 
 
@@ -887,7 +1058,10 @@ def _ensure_enemy(world: dict) -> dict:
 
 
 def _finish(character, world, sheet, action, linhas, roll, intent, *, success, seed, mode, profile, damage_already=False) -> dict:
-    if not success and not damage_already and intent.get("falha") in RISK_DICE:
+    # Em combate, dano só vem de ataques e efeitos com rolagem própria:
+    # falha em teste de perícia ou atributo nunca tira PV direto.
+    skill_in_combat = _in_combat(world) and intent.get("tipo") in {"pericia", "atributo"}
+    if not success and not damage_already and not skill_in_combat and intent.get("falha") in RISK_DICE:
         amount = _risk_damage(seed, intent["falha"], int(sheet.get("nivel") or 1))
         _apply_damage(world, amount, mode=mode, profile=profile, crit=False, sheet=sheet)
         linhas.append(f"Dano {amount}. Vida {world.get('vida')}/{world.get('vidaMax')}.")
