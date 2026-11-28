@@ -232,6 +232,8 @@ async def test_derrota_falha_missão_e_preserva_ficha_e_mochila(client, app):
 
     world = memory["mundo"]
     world["vida"] = 0
+    world["derrota"] = True
+    world["objetivoStatus"] = "falhou"
     world["inventario"] = ["Poção de Cura", "um broquel"]
     app.state.store.save_world(user_id, saga_id, world)
 

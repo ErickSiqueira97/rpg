@@ -188,6 +188,13 @@ class Store:
             );
             CREATE INDEX IF NOT EXISTS idx_user_creations_owner
                 ON user_creations(user_id, created_at);
+            CREATE TABLE IF NOT EXISTS apelidos_aprendidos (
+                user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                nome_normalizado TEXT NOT NULL,
+                arquetipo_id TEXT NOT NULL,
+                created_at INTEGER NOT NULL,
+                PRIMARY KEY (user_id, nome_normalizado)
+            );
             """
         )
         columns = {row[1] for row in self._db.execute("PRAGMA table_info(sagas)")}
@@ -561,6 +568,36 @@ class Store:
             )
             self._db.commit()
 
+    def learned_archetype(self, user_id: str, normalized_name: str) -> str | None:
+        with self._lock:
+            row = self._db.execute(
+                "SELECT arquetipo_id FROM apelidos_aprendidos WHERE user_id = ? AND nome_normalizado = ?",
+                (user_id, normalized_name),
+            ).fetchone()
+        return row["arquetipo_id"] if row else None
+
+    def learn_archetype(self, user_id: str, normalized_name: str, archetype_id: str, now: int) -> None:
+        with self._lock:
+            self._db.execute(
+                """
+                INSERT INTO apelidos_aprendidos (user_id, nome_normalizado, arquetipo_id, created_at)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT(user_id, nome_normalizado) DO UPDATE SET
+                    arquetipo_id = excluded.arquetipo_id,
+                    created_at = excluded.created_at
+                """,
+                (user_id, normalized_name, archetype_id, now),
+            )
+            self._db.commit()
+
+    def forget_learned_archetype(self, user_id: str, normalized_name: str) -> None:
+        with self._lock:
+            self._db.execute(
+                "DELETE FROM apelidos_aprendidos WHERE user_id = ? AND nome_normalizado = ?",
+                (user_id, normalized_name),
+            )
+            self._db.commit()
+
     def record_fight(self, user_id: str, sheet: dict, opponent: str, result: str, kind: str, now: int) -> None:
         with self._lock:
             self._db.execute(
@@ -641,18 +678,26 @@ class Store:
         sheet = json.loads(raw_sheet) if raw_sheet else {}
         raw_satchel = row["satchel_json"] if "satchel_json" in row.keys() else None
         satchel = json.loads(raw_satchel) if raw_satchel else None
+        changed = False
         if sheet.get("escala") != "5e":
             from app.engine.sheet import migrate_legacy
 
             attributes, sheet = migrate_legacy(attributes, row["archetype"])
+            changed = True
+        from app.catalog import rename_subclass
+
+        if rename_subclass(sheet):
+            changed = True
+        if changed:
             self._db.execute(
                 "UPDATE characters SET attributes_json = ?, sheet_json = ? WHERE id = ?",
                 (json.dumps(attributes), json.dumps(sheet, ensure_ascii=False), row["id"]),
             )
             self._db.commit()
-        from app.catalog import ensure_level_one_marks
+        from app.catalog import ensure_level_one_marks, ensure_selection_milestones
 
         enriched = ensure_level_one_marks(sheet, include_pending=False)
+        enriched = ensure_selection_milestones(enriched)
         if enriched is not sheet:
             sheet = enriched
             self._db.execute(

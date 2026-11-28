@@ -15,6 +15,7 @@ CLASSES = [
 ]
 
 ATTRS8 = {name: 8 for name in ATTRIBUTES}
+ATTRS27 = {"forca": 15, "agilidade": 14, "vigor": 13, "percepcao": 12, "intelecto": 10, "essencia": 8}
 
 
 @pytest.fixture
@@ -51,7 +52,7 @@ def body_classe(classe, nome="Prova"):
         "conceito": "prova de nível 1",
         "classe": classe,
         "origemId": "mercenario",
-        "atributos": dict(ATTRS8),
+        "atributos": dict(ATTRS27),
     }
 
 
@@ -129,7 +130,8 @@ async def test_quero_ser_mantem_marcos_de_niveis_altos(client):
         "subclasse": build["subclasse"],
         "via": build.get("via") or "",
         "traco": build.get("traco") or "",
-        "atributos": build["atributosIniciais"],
+        "atributos": build["atributos"],
+        "bonusOrigem": build.get("bonusOrigem") or {},
     }
     response = await client.post("/api/personagens", headers=headers, json=body)
     assert response.status_code == 200, response.text
@@ -217,8 +219,7 @@ def test_format_sheet_envia_classe_habilidades_e_instrucao():
         archetype="Espadachim", concept="", attributes=dict(ATTRS8), sheet=sheet,
     )
     text = format_sheet(character)
-    assert "Classe: Espadachim" in text
-    assert "Subclasse: Lâmina Campeã" in text
+    assert "Classe: Espadachim (Lâmina Campeã)" in text
     assert "Via:" in text
     assert "Retomar Fôlego" in text
     assert "Estilo de Luta" in text

@@ -1,1577 +1,377 @@
 [
   {
-    "id": "ascendente_solitario",
-    "nome": "Ascendente Solitário",
-    "aliases": [
-      "solo leveling",
-      "protagonista de solo leveling",
-      "monarca das sombras",
-      "shadow monarch",
-      "sung jinwoo",
-      "jinwoo",
-      "cacador de sombras",
-      "necromante",
-      "necromancer"
-    ],
+    "id": "ninja_sombrio",
+    "nome": "Ninja Sombrio",
+    "descricao": "Um combatente furtivo que vence pela mobilidade e por golpes precisos.",
     "raca": "humano",
     "variante": "",
-    "origem": "cacador_de_portais",
-    "classe": "invocador",
-    "subclasse": "Pastor de Sombras",
-    "via": "fe",
-    "traco_destino": "sistema",
-    "prioridade_atributos": [
-      "percepcao",
-      "intelecto",
-      "essencia",
-      "agilidade",
-      "vigor",
-      "forca"
-    ],
-    "estilo_luta": "magia",
-    "conceito": "Caçador que sobe sozinho. Ergues sombras de quem derrota e cumpre a tarefa que o próprio corpo impõe.",
-    "marcos_saga": [
-      {
-        "nivel": 3,
-        "habilidade": "Passo da Sombra",
-        "descricao": "Concluir uma missão sem ajuda direta."
-      },
-      {
-        "nivel": 5,
-        "habilidade": "Exército Silencioso",
-        "descricao": "Firmar um vínculo com uma criatura vencida."
-      }
-    ],
-    "atributos_base": {
-      "forca": 8,
-      "agilidade": 12,
-      "vigor": 10,
-      "percepcao": 15,
-      "intelecto": 14,
-      "essencia": 13
-    }
+    "classe": "sombra",
+    "subclasse": "Lâmina Silenciosa",
+    "via": "folego_interior",
+    "origemId": "herdeiro_de_cla_assassino",
+    "traco": "forjado_na_luta",
+    "atributos": {"forca": 12, "agilidade": 15, "vigor": 13, "percepcao": 10, "intelecto": 14, "essencia": 8},
+    "bonusOrigem": {"agilidade": 2, "intelecto": 1},
+    "aliases": ["ninja", "madara", "itachi", "shinobi", "assassino", "killua", "zoldyck", "naruto", "uzumaki", "batman"]
   },
   {
-    "id": "ra_sombra",
+    "id": "ninja_anfibio",
     "nome": "Rã-Sombra da Correnteza",
-    "aliases": [
-      "greninja",
-      "frog ninja",
-      "sapo ninja",
-      "ninja sapo",
-      "anfibio ninja",
-      "ra de sombra"
-    ],
+    "descricao": "Um anfíbio veloz que combina selos, furtividade e ataques de surpresa.",
     "raca": "feral",
     "variante": "Anfíbio",
-    "origem": "aprendiz_de_cla",
     "classe": "sombra",
     "subclasse": "Mestre dos Selos",
-    "via": "",
-    "traco_destino": "forjado_na_luta",
-    "prioridade_atributos": [
-      "agilidade",
-      "intelecto",
-      "percepcao",
-      "essencia",
-      "vigor",
-      "forca"
-    ],
-    "estilo_luta": "magia",
-    "conceito": "Anfíbio de um clã das sombras. Luta com selos de água, cópias ilusórias e um passo que some na correnteza.",
-    "marcos_saga": [
-      {
-        "nivel": 3,
-        "habilidade": "Passo da Correnteza",
-        "descricao": "Escapar de dois ataques na mesma cena."
-      },
-      {
-        "nivel": 5,
-        "habilidade": "Reflexo Ilusório",
-        "descricao": "Distrair um inimigo para proteger um aliado."
-      }
-    ],
-    "atributos_base": {
-      "forca": 8,
-      "agilidade": 15,
-      "vigor": 10,
-      "percepcao": 13,
-      "intelecto": 14,
-      "essencia": 12
-    },
-    "anilist_id": 216225
-  },
-  {
-    "id": "rei_faminto",
-    "nome": "Receptáculo do Rei Faminto",
-    "aliases": [
-      "sukuna",
-      "ryomen",
-      "rei faminto",
-      "rei das maldicoes"
-    ],
-    "raca": "receptaculo",
-    "variante": "",
-    "origem": "estudante_de_exorcismo",
-    "classe": "exorcista",
-    "subclasse": "Hospedeiro",
-    "via": "rancor",
-    "traco_destino": "divida_com_fera",
-    "prioridade_atributos": [
-      "essencia",
-      "percepcao",
-      "intelecto",
-      "forca",
-      "vigor",
-      "agilidade"
-    ],
-    "estilo_luta": "magia",
-    "conceito": "Estudante que carrega um rei faminto. A troca com o hóspede aumenta o golpe e cobra o corpo depois.",
-    "marcos_saga": [
-      {
-        "nivel": 3,
-        "habilidade": "Marca do Hóspede",
-        "descricao": "Sobreviver a uma cena em que o hóspede toma o controle."
-      },
-      {
-        "nivel": 5,
-        "habilidade": "Troca de Controle",
-        "descricao": "Ceder voluntariamente o controle para salvar o grupo."
-      }
-    ],
-    "atributos_base": {
-      "forca": 12,
-      "agilidade": 8,
-      "vigor": 10,
-      "percepcao": 14,
-      "intelecto": 13,
-      "essencia": 15
-    },
-    "anilist_id": 133701
-  },
-  {
-    "id": "punho_exorcista",
-    "nome": "Punho Exorcista",
-    "aliases": [
-      "yuji",
-      "itadori",
-      "punho exorcista"
-    ],
-    "raca": "humano",
-    "variante": "",
-    "origem": "estudante_de_exorcismo",
-    "classe": "punho_de_aura",
-    "subclasse": "Palma Aberta",
     "via": "folego_interior",
-    "traco_destino": "forjado_na_luta",
-    "prioridade_atributos": [
-      "agilidade",
-      "forca",
-      "essencia",
-      "vigor",
-      "percepcao",
-      "intelecto"
-    ],
-    "estilo_luta": "desarmado",
-    "conceito": "Estudante que soca maldições de perto. O corpo aguenta o que a energia negativa devolve.",
-    "marcos_saga": [
-      {
-        "nivel": 3,
-        "habilidade": "Impacto Retardado",
-        "descricao": "Acertar dois golpes no mesmo adversário numa cena."
-      },
-      {
-        "nivel": 5,
-        "habilidade": "Punho de Energia",
-        "descricao": "Conter uma ameaça sobrenatural sem ferir um inocente."
-      }
-    ],
-    "atributos_base": {
-      "forca": 14,
-      "agilidade": 15,
-      "vigor": 12,
-      "percepcao": 10,
-      "intelecto": 8,
-      "essencia": 13
-    },
-    "anilist_id": 127212
+    "origemId": "aprendiz_de_cla",
+    "traco": "forjado_na_luta",
+    "atributos": {"forca": 12, "agilidade": 15, "vigor": 13, "percepcao": 14, "intelecto": 10, "essencia": 8},
+    "bonusOrigem": {"agilidade": 2, "percepcao": 1},
+    "aliases": ["greninja", "frog ninja", "sapo ninja", "ninja sapo", "anfibio ninja"]
   },
   {
-    "id": "olhar_infinito",
-    "nome": "Olhar do Infinito",
-    "aliases": [
-      "gojo",
-      "satoru",
-      "olhar do infinito",
-      "seis olhos",
-      "barreira infinita"
-    ],
+    "id": "espadachim_duplo",
+    "nome": "Lâmina Dupla",
+    "descricao": "Um duelista que transforma duas armas em uma sequência contínua de cortes.",
     "raca": "humano",
     "variante": "",
-    "origem": "nobre_de_cla",
-    "classe": "desperto",
-    "subclasse": "Dom Singular",
-    "via": "energia_inata",
-    "traco_destino": "olhos_raros",
-    "prioridade_atributos": [
-      "essencia",
-      "percepcao",
-      "agilidade",
-      "intelecto",
-      "forca",
-      "vigor"
-    ],
-    "estilo_luta": "magia",
-    "conceito": "Herdeiro de um olhar que vê o que os outros não veem e ergue uma barreira entre si e o golpe.",
-    "marcos_saga": [
-      {
-        "nivel": 3,
-        "habilidade": "Barreira do Infinito",
-        "descricao": "Proteger outra pessoa de um ataque inevitável."
-      },
-      {
-        "nivel": 5,
-        "habilidade": "Vazio Roxo",
-        "descricao": "Concentrar duas forças opostas sem atingir aliados."
-      },
-      {
-        "nivel": 10,
-        "habilidade": "Expansão de Domínio",
-        "descricao": "Aceitar o risco de revelar todo o próprio poder."
-      }
-    ],
-    "atributos_base": {
-      "forca": 8,
-      "agilidade": 13,
-      "vigor": 8,
-      "percepcao": 15,
-      "intelecto": 12,
-      "essencia": 15
-    },
-    "anilist_id": 127691
-  },
-  {
-    "id": "fera_selada",
-    "nome": "Herdeiro da Fera Selada",
-    "aliases": [
-      "naruto",
-      "uzumaki",
-      "ninja",
-      "fera selada",
-      "selos de mao",
-      "orfao ninja"
-    ],
-    "raca": "receptaculo",
-    "variante": "",
-    "origem": "orfao_de_guerra",
-    "classe": "sombra",
-    "subclasse": "Mestre dos Selos",
+    "classe": "espadachim",
+    "subclasse": "Múltiplas Lâminas",
     "via": "",
-    "traco_destino": "forjado_na_luta",
-    "prioridade_atributos": [
-      "agilidade",
-      "essencia",
-      "percepcao",
-      "vigor",
-      "forca",
-      "intelecto"
-    ],
-    "estilo_luta": "magia",
-    "conceito": "Órfão de um clã de selos. Uma fera dorme no corpo e os sinais de mão chamam cópias e vento.",
-    "marcos_saga": [
-      {
-        "nivel": 3,
-        "habilidade": "Selo da Fera",
-        "descricao": "Conter a fera interior para proteger um aliado."
-      },
-      {
-        "nivel": 5,
-        "habilidade": "Manto da Fera",
-        "descricao": "Enfrentar uma ameaça enquanto está com poucos PV."
-      }
-    ],
-    "atributos_base": {
-      "forca": 10,
-      "agilidade": 15,
-      "vigor": 12,
-      "percepcao": 13,
-      "intelecto": 8,
-      "essencia": 14
-    },
-    "anilist_id": 17
+    "origemId": "mercenario",
+    "traco": "forjado_na_luta",
+    "atributos": {"forca": 14, "agilidade": 15, "vigor": 13, "percepcao": 12, "intelecto": 10, "essencia": 8},
+    "bonusOrigem": {"agilidade": 2, "forca": 1},
+    "aliases": ["kirito", "kirigaya", "zoro", "roronoa", "duas espadas", "duas laminas", "dual wield", "swordsman", "espadachim de duas espadas"]
   },
   {
-    "id": "guerreiro_despertar",
+    "id": "lutador_aura",
     "nome": "Guerreiro do Despertar",
-    "aliases": [
-      "goku",
-      "kakaroto",
-      "kakarotto",
-      "saiyajin",
-      "sayajin",
-      "saiyan",
-      "ki fighter",
-      "lutador de ki",
-      "artista marcial de ki",
-      "dragon ball",
-      "artista marcial",
-      "guerreiro do despertar"
-    ],
+    "descricao": "Um lutador que rompe limites físicos ao despertar uma aura poderosa.",
     "raca": "estelar",
     "variante": "",
-    "origem": "discipulo_de_eremita",
     "classe": "punho_de_aura",
     "subclasse": "Ascensão",
-    "via": "folego_interior",
-    "traco_destino": "forjado_na_luta",
-    "prioridade_atributos": [
-      "agilidade",
-      "forca",
-      "vigor",
-      "percepcao",
-      "essencia",
-      "intelecto"
-    ],
-    "estilo_luta": "desarmado",
-    "conceito": "Guerreiro vindo de outro mundo. Treina com um eremita e desperta o corpo em estágios, cada limite rompido mais alto que o anterior.",
-    "marcos_saga": [
-      {
-        "nivel": 3,
-        "habilidade": "Despertar Ascendente",
-        "descricao": "Superar um limite físico para defender alguém."
-      },
-      {
-        "nivel": 5,
-        "habilidade": "Limite Celeste",
-        "descricao": "Vencer um rival sem abandonar o próprio código."
-      }
-    ],
-    "atributos_base": {
-      "forca": 14,
-      "agilidade": 15,
-      "vigor": 13,
-      "percepcao": 12,
-      "intelecto": 8,
-      "essencia": 10
-    },
-    "anilist_id": 246
-  },
-  {
-    "id": "punho_elastico",
-    "nome": "Punho Elástico",
-    "aliases": [
-      "luffy",
-      "punho elastico",
-      "corpo de borracha",
-      "corpo elastico"
-    ],
-    "raca": "humano",
-    "variante": "",
-    "origem": "marujo_errante",
-    "classe": "punho_de_aura",
-    "subclasse": "Palma Aberta",
-    "via": "folego_interior",
-    "traco_destino": "dom_singular",
-    "prioridade_atributos": [
-      "agilidade",
-      "forca",
-      "vigor",
-      "percepcao",
-      "essencia",
-      "intelecto"
-    ],
-    "estilo_luta": "desarmado",
-    "conceito": "Marujo cujo corpo estica o golpe até três metros. O mesmo dom o impede de nadar.",
-    "marcos_saga": [
-      {
-        "nivel": 3,
-        "habilidade": "Golpe Alongado",
-        "descricao": "Atingir um alvo distante sem colocar um aliado em risco."
-      },
-      {
-        "nivel": 5,
-        "habilidade": "Vontade do Mar",
-        "descricao": "Manter a promessa feita à tripulação diante de uma perda."
-      }
-    ],
-    "efeito_traco": {
-      "beneficio": "Golpes desarmados alcançam corpo a corpo a 3 m.",
-      "custo": "Não consegue nadar."
-    },
-    "atributos_base": {
-      "forca": 14,
-      "agilidade": 15,
-      "vigor": 13,
-      "percepcao": 12,
-      "intelecto": 8,
-      "essencia": 10
-    },
-    "anilist_id": 40
-  },
-  {
-    "id": "lamina_tripla",
-    "nome": "Lâmina Tripla",
-    "aliases": [
-      "zoro",
-      "roronoa",
-      "tres laminas",
-      "tres espadas",
-      "swordsman",
-      "espadachim de tres laminas"
-    ],
-    "raca": "humano",
-    "variante": "",
-    "origem": "mercenario",
-    "classe": "espadachim",
-    "subclasse": "Três Lâminas",
     "via": "aura",
-    "traco_destino": "forjado_na_luta",
-    "prioridade_atributos": [
-      "forca",
-      "agilidade",
-      "vigor",
-      "percepcao",
-      "essencia",
-      "intelecto"
-    ],
-    "estilo_luta": "lamina",
-    "conceito": "Mercenário que luta com três lâminas ao mesmo tempo e transforma o estilo num ritmo de golpes.",
-    "marcos_saga": [
-      {
-        "nivel": 3,
-        "habilidade": "Corte de Três Linhas",
-        "descricao": "Vencer uma troca sem largar nenhuma lâmina."
-      },
-      {
-        "nivel": 5,
-        "habilidade": "Dança das Lâminas",
-        "descricao": "Abrir caminho para o grupo contra vários inimigos."
-      }
-    ],
-    "atributos_base": {
-      "forca": 15,
-      "agilidade": 14,
-      "vigor": 13,
-      "percepcao": 12,
-      "intelecto": 8,
-      "essencia": 10
-    },
-    "anilist_id": 62
+    "origemId": "discipulo_de_eremita",
+    "traco": "forjado_na_luta",
+    "atributos": {"forca": 15, "agilidade": 12, "vigor": 14, "percepcao": 13, "intelecto": 10, "essencia": 8},
+    "bonusOrigem": {"forca": 2, "vigor": 1},
+    "aliases": ["goku", "kakaroto", "kakarotto", "saiyajin", "saiyan", "lutador de ki", "artista marcial do despertar", "dragon ball", "deku", "midoriya", "gon freecss"]
   },
   {
-    "id": "lamina_dupla",
-    "nome": "Lâmina Dupla",
-    "aliases": [
-      "kirito",
-      "kirigaya",
-      "duas espadas",
-      "duas laminas",
-      "dual wield",
-      "espadachim de duas espadas",
-      "espadachim"
-    ],
-    "raca": "humano",
-    "variante": "",
-    "origem": "mercenario",
-    "classe": "espadachim",
-    "subclasse": "Três Lâminas",
-    "via": "aura",
-    "traco_destino": "forjado_na_luta",
-    "prioridade_atributos": [
-      "forca",
-      "agilidade",
-      "percepcao",
-      "vigor",
-      "essencia",
-      "intelecto"
-    ],
-    "estilo_luta": "lamina",
-    "conceito": "Espadachim de duas mãos. Uma lâmina em cada punho, no estilo leve de quem luta sozinho no claro.",
-    "marcos_saga": [
-      {
-        "nivel": 3,
-        "habilidade": "Passo Duplo",
-        "descricao": "Evitar dois ataques e responder na mesma cena."
-      },
-      {
-        "nivel": 5,
-        "habilidade": "Dança das Lâminas",
-        "descricao": "Vencer um duelo protegendo alguém que não pode lutar."
-      }
-    ],
-    "atributos_base": {
-      "forca": 15,
-      "agilidade": 14,
-      "vigor": 12,
-      "percepcao": 13,
-      "intelecto": 8,
-      "essencia": 10
-    },
-    "anilist_id": 36765
-  },
-  {
-    "id": "portador_colosso",
-    "nome": "Portador do Colosso",
-    "aliases": [
-      "eren",
-      "yeager",
-      "jaeger",
-      "portador do colosso",
-      "titã",
-      "tita",
-      "attack on titan"
-    ],
-    "raca": "sangue_de_colosso",
-    "variante": "",
-    "origem": "cadete_da_muralha",
-    "classe": "cacador",
-    "subclasse": "Batedor da Muralha",
-    "via": "folego_interior",
-    "traco_destino": "forjado_na_luta",
-    "prioridade_atributos": [
-      "agilidade",
-      "forca",
-      "vigor",
-      "percepcao",
-      "essencia",
-      "intelecto"
-    ],
-    "estilo_luta": "lamina",
-    "conceito": "Cadete da muralha que herda um corpo capaz de crescer até a forma colossal.",
-    "marcos_saga": [
-      {
-        "nivel": 3,
-        "habilidade": "Forma Parcial",
-        "descricao": "Suportar uma consequência física para defender a muralha."
-      },
-      {
-        "nivel": 5,
-        "habilidade": "Forma Colossal",
-        "descricao": "Transformar-se para abrir uma rota de fuga ao grupo."
-      }
-    ],
-    "atributos_base": {
-      "forca": 14,
-      "agilidade": 15,
-      "vigor": 13,
-      "percepcao": 12,
-      "intelecto": 8,
-      "essencia": 10
-    },
-    "anilist_id": 40882
-  },
-  {
-    "id": "antidom",
-    "nome": "Antidom",
-    "aliases": [
-      "asta",
-      "antimagia",
-      "antidom",
-      "anula magia",
-      "nulo"
-    ],
-    "raca": "humano",
-    "variante": "",
-    "origem": "orfao_de_guerra",
-    "classe": "espadachim",
-    "subclasse": "Lâmina Campeã",
-    "via": "",
-    "traco_destino": "nulo",
-    "prioridade_atributos": [
-      "forca",
-      "agilidade",
-      "vigor",
-      "percepcao",
-      "essencia",
-      "intelecto"
-    ],
-    "estilo_luta": "lamina",
-    "conceito": "Órfão cuja lâmina anula técnicas. Não usa Vias: o aço é o bastante.",
-    "marcos_saga": [
-      {
-        "nivel": 3,
-        "habilidade": "Corte Nulo",
-        "descricao": "Interromper uma técnica sem ferir quem a conjurou."
-      },
-      {
-        "nivel": 5,
-        "habilidade": "Lâmina Dissipadora",
-        "descricao": "Proteger o grupo de uma ameaça sobrenatural decisiva."
-      }
-    ],
-    "atributos_base": {
-      "forca": 15,
-      "agilidade": 14,
-      "vigor": 13,
-      "percepcao": 12,
-      "intelecto": 8,
-      "essencia": 10
-    },
-    "anilist_id": 123285
-  },
-  {
-    "id": "grimorista_vento",
-    "nome": "Grimorista do Vento",
-    "aliases": [
-      "yuno",
-      "grimorista de vento",
-      "mago de vento",
-      "sorcerer",
-      "feiticeiro",
-      "mago"
-    ],
+    "id": "mago_elemental",
+    "nome": "Mago Elemental",
+    "descricao": "Um estudioso que molda os elementos em feitiços de alcance e controle.",
     "raca": "longevo",
     "variante": "",
-    "origem": "orfao_de_guerra",
     "classe": "grimorista",
     "subclasse": "Afinidade Elemental",
     "via": "grimorio",
-    "traco_destino": "olhos_raros",
-    "prioridade_atributos": [
-      "intelecto",
-      "percepcao",
-      "agilidade",
-      "essencia",
-      "vigor",
-      "forca"
-    ],
-    "estilo_luta": "magia",
-    "conceito": "Leitor de um grimório de vento. A página escolhe o elemento e o livro guarda o que a memória não segura.",
-    "marcos_saga": [
-      {
-        "nivel": 3,
-        "habilidade": "Página Elemental",
-        "descricao": "Resolver um obstáculo usando o ambiente e o grimório."
-      },
-      {
-        "nivel": 5,
-        "habilidade": "Tempestade em Espiral",
-        "descricao": "Conter uma ameaça sem atingir os companheiros."
-      }
-    ],
-    "atributos_base": {
-      "forca": 8,
-      "agilidade": 13,
-      "vigor": 10,
-      "percepcao": 14,
-      "intelecto": 15,
-      "essencia": 12
-    },
-    "anilist_id": 123284
+    "origemId": "erudito",
+    "traco": "olhos_raros",
+    "atributos": {"forca": 8, "agilidade": 10, "vigor": 12, "percepcao": 14, "intelecto": 15, "essencia": 13},
+    "bonusOrigem": {"intelecto": 2, "percepcao": 1},
+    "aliases": ["mago elemental", "elementalista", "yuno", "feiticeiro elemental", "mago de vento", "sorcerer"]
   },
   {
-    "id": "alquimista_aco",
-    "nome": "Alquimista de Aço",
-    "aliases": [
-      "edward elric",
-      "elric",
-      "fullmetal",
-      "alquimista",
-      "alchemist",
-      "protese",
-      "membro de aco"
-    ],
+    "id": "invocador",
+    "nome": "Invocador de Sombras",
+    "descricao": "Um estrategista que chama criaturas e aliados para lutar ao seu lado.",
     "raca": "humano",
     "variante": "",
-    "origem": "orfao_de_guerra",
-    "classe": "alquimista",
-    "subclasse": "Alquimista de Combate",
-    "via": "transmutacao",
-    "traco_destino": "membro_de_aco",
-    "prioridade_atributos": [
-      "intelecto",
-      "vigor",
-      "agilidade",
-      "percepcao",
-      "essencia",
-      "forca"
-    ],
-    "estilo_luta": "magia",
-    "conceito": "Alquimista de troca equivalente. Uma prótese de aço bate como arma e trava quando o círculo falha.",
-    "marcos_saga": [
-      {
-        "nivel": 3,
-        "habilidade": "Transmutação de Campo",
-        "descricao": "Improvisar uma solução com os recursos da cena."
-      },
-      {
-        "nivel": 5,
-        "habilidade": "Prótese de Combate",
-        "descricao": "Continuar lutando após a prótese falhar."
-      }
-    ],
-    "atributos_base": {
-      "forca": 8,
-      "agilidade": 13,
-      "vigor": 14,
-      "percepcao": 12,
-      "intelecto": 15,
-      "essencia": 10
-    },
-    "anilist_id": 11
+    "classe": "invocador",
+    "subclasse": "Pastor de Sombras",
+    "via": "grimorio",
+    "origemId": "cacador_de_portais",
+    "traco": "sistema",
+    "atributos": {"forca": 12, "agilidade": 14, "vigor": 10, "percepcao": 15, "intelecto": 13, "essencia": 8},
+    "bonusOrigem": {"percepcao": 2, "agilidade": 1},
+    "aliases": ["invocador", "necromante", "necromancer", "solo leveling", "sung jinwoo", "jinwoo", "monarca das sombras", "cacador de sombras", "ascendente solitario"]
   },
   {
-    "id": "lamina_mare",
-    "nome": "Lâmina da Maré",
-    "aliases": [
-      "tanjiro",
-      "kamado",
-      "lamina da mare",
-      "cadencia da agua",
-      "respiracao da agua"
-    ],
-    "raca": "humano",
-    "variante": "",
-    "origem": "orfao_de_guerra",
-    "classe": "espadachim",
-    "subclasse": "Cadências Elementais",
-    "via": "aura",
-    "traco_destino": "faro_apurado",
-    "prioridade_atributos": [
-      "forca",
-      "agilidade",
-      "percepcao",
-      "vigor",
-      "essencia",
-      "intelecto"
-    ],
-    "estilo_luta": "lamina",
-    "conceito": "Espadachim de uma cadência de água. O faro acha o rasto e a lâmina segue a maré.",
-    "marcos_saga": [
-      {
-        "nivel": 3,
-        "habilidade": "Cadência da Maré",
-        "descricao": "Manter a calma diante de uma ameaça inesperada."
-      },
-      {
-        "nivel": 5,
-        "habilidade": "Corte da Onda",
-        "descricao": "Abrir passagem sem abandonar um companheiro."
-      }
-    ],
-    "atributos_base": {
-      "forca": 15,
-      "agilidade": 14,
-      "vigor": 12,
-      "percepcao": 13,
-      "intelecto": 8,
-      "essencia": 10
-    },
-    "anilist_id": 126071
-  },
-  {
-    "id": "herdeiro_dom",
-    "nome": "Herdeiro do Dom",
-    "aliases": [
-      "deku",
-      "midoriya",
-      "izuku",
-      "herdeiro do dom",
-      "one for all"
-    ],
-    "raca": "humano",
-    "variante": "",
-    "origem": "aspirante_a_heroi",
-    "classe": "punho_de_aura",
-    "subclasse": "Ascensão",
-    "via": "folego_interior",
-    "traco_destino": "dom_singular",
-    "prioridade_atributos": [
-      "agilidade",
-      "forca",
-      "vigor",
-      "essencia",
-      "percepcao",
-      "intelecto"
-    ],
-    "estilo_luta": "desarmado",
-    "conceito": "Aspirante que herdou um poder grande demais para o corpo. Cada despertar cobra um recuo em dor.",
-    "marcos_saga": [
-      {
-        "nivel": 3,
-        "habilidade": "Rajada Herdada",
-        "descricao": "Usar o poder para salvar alguém apesar do custo físico."
-      },
-      {
-        "nivel": 5,
-        "habilidade": "Despertar Integral",
-        "descricao": "Aceitar ajuda para controlar uma força perigosa."
-      }
-    ],
-    "efeito_traco": {
-      "beneficio": "Libera rajadas de força ao romper o próprio limite.",
-      "custo": "Cada despertar causa dor intensa e reduz seus movimentos por um turno."
-    },
-    "atributos_base": {
-      "forca": 14,
-      "agilidade": 15,
-      "vigor": 13,
-      "percepcao": 10,
-      "intelecto": 8,
-      "essencia": 12
-    },
-    "anilist_id": 89028
-  },
-  {
-    "id": "menino_floresta",
-    "nome": "Menino da Floresta",
-    "aliases": [
-      "gon freecss",
-      "gon",
-      "menino da floresta",
-      "exame de cacador"
-    ],
-    "raca": "humano",
-    "variante": "",
-    "origem": "candidato_do_exame",
-    "classe": "punho_de_aura",
-    "subclasse": "Palma Aberta",
-    "via": "folego_interior",
-    "traco_destino": "faro_apurado",
-    "prioridade_atributos": [
-      "agilidade",
-      "percepcao",
-      "forca",
-      "vigor",
-      "essencia",
-      "intelecto"
-    ],
-    "estilo_luta": "desarmado",
-    "conceito": "Menino da mata que presta um exame de caçadores e solta a aura em rajadas curtas.",
-    "marcos_saga": [
-      {
-        "nivel": 3,
-        "habilidade": "Instinto de Caça",
-        "descricao": "Rastrear uma ameaça sem colocar o grupo em perigo."
-      },
-      {
-        "nivel": 5,
-        "habilidade": "Abertura de Aura",
-        "descricao": "Vencer um desafio sem perder a compostura."
-      }
-    ],
-    "atributos_base": {
-      "forca": 13,
-      "agilidade": 15,
-      "vigor": 12,
-      "percepcao": 14,
-      "intelecto": 8,
-      "essencia": 10
-    },
-    "anilist_id": 30
-  },
-  {
-    "id": "herdeiro_raio",
-    "nome": "Herdeiro do Raio",
-    "aliases": [
-      "killua",
-      "zoldyck",
-      "herdeiro do raio",
-      "cla assassino"
-    ],
-    "raca": "humano",
-    "variante": "",
-    "origem": "herdeiro_de_cla_assassino",
-    "classe": "sombra",
-    "subclasse": "Lâmina Silenciosa",
-    "via": "",
-    "traco_destino": "forjado_na_luta",
-    "prioridade_atributos": [
-      "agilidade",
-      "intelecto",
-      "percepcao",
-      "essencia",
-      "vigor",
-      "forca"
-    ],
-    "estilo_luta": "magia",
-    "conceito": "Herdeiro de um clã assassino. O golpe oculto vem com um estalo de raio e some antes do grito.",
-    "marcos_saga": [
-      {
-        "nivel": 3,
-        "habilidade": "Passo Relâmpago",
-        "descricao": "Retirar um aliado de perigo antes de ser atingido."
-      },
-      {
-        "nivel": 5,
-        "habilidade": "Ritmo do Trovão",
-        "descricao": "Confiar o próprio flanco a um companheiro."
-      }
-    ],
-    "atributos_base": {
-      "forca": 8,
-      "agilidade": 15,
-      "vigor": 10,
-      "percepcao": 13,
-      "intelecto": 14,
-      "essencia": 12
-    },
-    "anilist_id": 27
-  },
-  {
-    "id": "coracao_serra",
-    "nome": "Coração-Serra",
-    "aliases": [
-      "denji",
-      "chainsaw",
-      "coracao serra",
-      "serra humana"
-    ],
-    "raca": "receptaculo",
-    "variante": "",
-    "origem": "orfao_de_guerra",
-    "classe": "furioso",
-    "subclasse": "Corpo-Arma",
-    "via": "aura",
-    "traco_destino": "divida_com_fera",
-    "prioridade_atributos": [
-      "forca",
-      "vigor",
-      "agilidade",
-      "essencia",
-      "percepcao",
-      "intelecto"
-    ],
-    "estilo_luta": "lamina",
-    "conceito": "Órfão que deve a vida a uma fera-máquina. Lâminas brotam do corpo quando a fúria abre.",
-    "marcos_saga": [
-      {
-        "nivel": 3,
-        "habilidade": "Lâmina Viva",
-        "descricao": "Proteger alguém mesmo quando a fúria domina."
-      },
-      {
-        "nivel": 5,
-        "habilidade": "Motor Desperto",
-        "descricao": "Concluir uma luta sem ceder ao impulso destrutivo."
-      }
-    ],
-    "atributos_base": {
-      "forca": 15,
-      "agilidade": 13,
-      "vigor": 14,
-      "percepcao": 10,
-      "intelecto": 8,
-      "essencia": 12
-    },
-    "anilist_id": 130102
-  },
-  {
-    "id": "espadachim_negro",
-    "nome": "Espadachim Negro",
-    "aliases": [
-      "guts",
-      "berserk",
-      "espadachim negro",
-      "marca do sacrificio"
-    ],
-    "raca": "humano",
-    "variante": "",
-    "origem": "mercenario",
-    "classe": "furioso",
-    "subclasse": "Caminho do Furioso",
-    "via": "aura",
-    "traco_destino": "marca_do_sacrificio",
-    "prioridade_atributos": [
-      "forca",
-      "vigor",
-      "agilidade",
-      "essencia",
-      "percepcao",
-      "intelecto"
-    ],
-    "estilo_luta": "lamina",
-    "conceito": "Mercenário de montante marcado. À noite, o que não é deste mundo vem atrás da marca.",
-    "marcos_saga": [
-      {
-        "nivel": 3,
-        "habilidade": "Golpe do Montante",
-        "descricao": "Manter-se de pé após sofrer uma grande perda."
-      },
-      {
-        "nivel": 5,
-        "habilidade": "Marca Noturna",
-        "descricao": "Enfrentar uma ameaça sobrenatural sem abandonar um aliado."
-      }
-    ],
-    "atributos_base": {
-      "forca": 15,
-      "agilidade": 13,
-      "vigor": 14,
-      "percepcao": 10,
-      "intelecto": 8,
-      "essencia": 12
-    },
-    "anilist_id": 422
-  },
-  {
-    "id": "guardiao_almas",
-    "nome": "Guardião de Almas",
-    "aliases": [
-      "ichigo",
-      "bleach",
-      "guardiao de almas",
-      "lamina que se libera"
-    ],
-    "raca": "humano",
-    "variante": "",
-    "origem": "aspirante_a_heroi",
-    "classe": "espadachim",
-    "subclasse": "Cadências Elementais",
-    "via": "aura",
-    "traco_destino": "olhos_raros",
-    "prioridade_atributos": [
-      "forca",
-      "essencia",
-      "agilidade",
-      "percepcao",
-      "vigor",
-      "intelecto"
-    ],
-    "estilo_luta": "lamina",
-    "conceito": "Guardião cuja lâmina se libera. O corte carrega o rancor dos que ficaram do outro lado.",
-    "marcos_saga": [
-      {
-        "nivel": 3,
-        "habilidade": "Lâmina Liberada",
-        "descricao": "Aceitar uma responsabilidade ligada ao próprio poder."
-      },
-      {
-        "nivel": 5,
-        "habilidade": "Corte Espiritual",
-        "descricao": "Defender uma comunidade de uma ameaça sobrenatural."
-      }
-    ],
-    "atributos_base": {
-      "forca": 15,
-      "agilidade": 13,
-      "vigor": 10,
-      "percepcao": 12,
-      "intelecto": 8,
-      "essencia": 14
-    },
-    "anilist_id": 5
-  },
-  {
-    "id": "cacador_mutante",
-    "nome": "Caçador Mutante",
-    "aliases": [
-      "geralt",
-      "witcher",
-      "bruxo de rivia",
-      "cacador mutante"
-    ],
-    "raca": "humano",
-    "variante": "",
-    "origem": "discipulo_de_escola_de_caca",
-    "classe": "cacador",
-    "subclasse": "Caçador da Noite",
-    "via": "folego_interior",
-    "traco_destino": "mutagenico",
-    "prioridade_atributos": [
-      "agilidade",
-      "percepcao",
-      "vigor",
-      "intelecto",
-      "forca",
-      "essencia"
-    ],
-    "estilo_luta": "lamina",
-    "conceito": "Caçador de uma escola antiga. Óleos, sinais e um corpo mudado pelo veneno que aprendeu a beber.",
-    "marcos_saga": [
-      {
-        "nivel": 3,
-        "habilidade": "Sinais de Caça",
-        "descricao": "Preparar-se com pistas antes de enfrentar a presa."
-      },
-      {
-        "nivel": 5,
-        "habilidade": "Elixir Mutagênico",
-        "descricao": "Vencer uma ameaça sem deixar a mutação controlar suas escolhas."
-      }
-    ],
-    "atributos_base": {
-      "forca": 10,
-      "agilidade": 15,
-      "vigor": 13,
-      "percepcao": 14,
-      "intelecto": 12,
-      "essencia": 8
-    }
-  },
-  {
-    "id": "senhor_noite",
-    "nome": "Senhor da Noite",
-    "aliases": [
-      "dracula",
-      "alucard",
-      "vampiro",
-      "vampire",
-      "senhor da noite"
-    ],
+    "id": "vampiro_devorador",
+    "nome": "Vampiro Devorador",
+    "descricao": "Um predador noturno que converte a vitalidade roubada em poder sombrio.",
     "raca": "noturno",
     "variante": "",
-    "origem": "nobre_decadente",
     "classe": "exorcista",
     "subclasse": "Pacto Abissal",
     "via": "rancor",
-    "traco_destino": "divida_com_fera",
-    "prioridade_atributos": [
-      "essencia",
-      "agilidade",
-      "percepcao",
-      "vigor",
-      "intelecto",
-      "forca"
-    ],
-    "estilo_luta": "magia",
-    "conceito": "Nobre da noite. A mordida devolve vida e o sol cobra cada passo dado fora da sombra.",
-    "marcos_saga": [
-      {
-        "nivel": 3,
-        "habilidade": "Mordida Regente",
-        "descricao": "Escolher poupar alguém vulnerável quando seria mais fácil dominar."
-      },
-      {
-        "nivel": 5,
-        "habilidade": "Manto da Noite",
-        "descricao": "Proteger um aliado sob luz que enfraquece seus poderes."
-      }
-    ],
-    "atributos_base": {
-      "forca": 8,
-      "agilidade": 14,
-      "vigor": 12,
-      "percepcao": 13,
-      "intelecto": 10,
-      "essencia": 15
-    }
+    "origemId": "estudante_de_exorcismo",
+    "traco": "divida_com_fera",
+    "atributos": {"forca": 10, "agilidade": 12, "vigor": 8, "percepcao": 13, "intelecto": 14, "essencia": 15},
+    "bonusOrigem": {"essencia": 2, "intelecto": 1},
+    "aliases": ["vampiro", "vampire", "dracula", "alucard", "senhor da noite", "rei faminto"]
   },
   {
-    "id": "vigia_cacada",
-    "nome": "Vigia da Caçada",
-    "aliases": [
-      "van helsing",
-      "helsing",
-      "belmont",
-      "cacador de vampiros",
-      "vigia da cacada"
-    ],
+    "id": "arqueiro",
+    "nome": "Arqueiro",
+    "descricao": "Um especialista de longo alcance que vence com precisão, percepção e movimento.",
     "raca": "humano",
     "variante": "",
-    "origem": "novico_do_templo",
-    "classe": "sentinela",
-    "subclasse": "Juramento da Caçada Noturna",
-    "via": "aura",
-    "traco_destino": "forjado_na_luta",
-    "prioridade_atributos": [
-      "forca",
-      "percepcao",
-      "vigor",
-      "essencia",
-      "agilidade",
-      "intelecto"
-    ],
-    "estilo_luta": "lamina",
-    "conceito": "Noviço que jurou caçar mortos-vivos. A fé vira luz radiante quando a noite chega.",
-    "marcos_saga": [
-      {
-        "nivel": 3,
-        "habilidade": "Juramento Radiante",
-        "descricao": "Manter o juramento diante de uma escolha difácil."
-      },
-      {
-        "nivel": 5,
-        "habilidade": "Caçada Implacável",
-        "descricao": "Rastrear uma ameaça sem pôr inocentes em risco."
-      }
-    ],
-    "atributos_base": {
-      "forca": 15,
-      "agilidade": 10,
-      "vigor": 13,
-      "percepcao": 14,
-      "intelecto": 8,
-      "essencia": 12
-    }
+    "classe": "cacador",
+    "subclasse": "Caçador da Noite",
+    "via": "",
+    "origemId": "cacador_de_portais",
+    "traco": "faro_apurado",
+    "atributos": {"forca": 12, "agilidade": 15, "vigor": 10, "percepcao": 14, "intelecto": 13, "essencia": 8},
+    "bonusOrigem": {"agilidade": 2, "percepcao": 1},
+    "aliases": ["arqueiro", "atirador de arco", "van helsing", "helsing", "cacador de vampiros"]
   },
   {
-    "id": "pele_lua",
-    "nome": "Pele de Lua",
-    "aliases": [
-      "lobisomem",
-      "werewolf",
-      "lycan",
-      "pele de lua",
-      "licantropo"
-    ],
-    "raca": "licantropo",
+    "id": "paladino",
+    "nome": "Paladino",
+    "descricao": "Um guardião que une treinamento marcial, fé e proteção dos aliados.",
+    "raca": "iluminado",
     "variante": "",
-    "origem": "paria_da_floresta",
-    "classe": "furioso",
-    "subclasse": "Fera Interior",
-    "via": "aura",
-    "traco_destino": "forjado_na_luta",
-    "prioridade_atributos": [
-      "forca",
-      "vigor",
-      "agilidade",
-      "percepcao",
-      "essencia",
-      "intelecto"
-    ],
-    "estilo_luta": "desarmado",
-    "conceito": "Pária da mata. A lua puxa a forma lupina e a fúria mora no mesmo peito.",
-    "marcos_saga": [
-      {
-        "nivel": 3,
-        "habilidade": "Forma Lupina",
-        "descricao": "Controlar a transformação para proteger o grupo."
-      },
-      {
-        "nivel": 5,
-        "habilidade": "Faro da Lua",
-        "descricao": "Encontrar uma ameaça antes que ela alcance a comunidade."
-      }
-    ],
-    "atributos_base": {
-      "forca": 15,
-      "agilidade": 13,
-      "vigor": 14,
-      "percepcao": 12,
-      "intelecto": 8,
-      "essencia": 10
-    }
+    "classe": "devoto",
+    "subclasse": "Chama Interior",
+    "via": "fe",
+    "origemId": "novico_do_templo",
+    "traco": "forjado_na_luta",
+    "atributos": {"forca": 14, "agilidade": 10, "vigor": 13, "percepcao": 15, "intelecto": 8, "essencia": 12},
+    "bonusOrigem": {"percepcao": 2, "essencia": 1},
+    "aliases": ["paladino", "cavaleiro sagrado", "guerreiro da luz", "superman", "clark kent"]
   },
   {
-    "id": "estrela_caida",
-    "nome": "Estrela Caída",
-    "aliases": [
-      "superman",
-      "clark kent",
-      "estrela caida"
-    ],
-    "raca": "estelar",
+    "id": "tanque",
+    "nome": "Guardião de Ferro",
+    "descricao": "Um defensor resistente que mantém a linha e protege quem está atrás.",
+    "raca": "rochoso",
     "variante": "",
-    "origem": "criado_no_campo",
     "classe": "sentinela",
     "subclasse": "Juramento do Escudo",
-    "via": "aura",
-    "traco_destino": "forjado_na_luta",
-    "prioridade_atributos": [
-      "forca",
-      "vigor",
-      "essencia",
-      "percepcao",
-      "agilidade",
-      "intelecto"
-    ],
-    "estilo_luta": "desarmado",
-    "conceito": "Forasteiro criado no campo. O corpo aguenta o que derrubaria outros e o juramento é pôr-se na frente.",
-    "marcos_saga": [
-      {
-        "nivel": 3,
-        "habilidade": "Voo Guardião",
-        "descricao": "Chegar a tempo de impedir dano a outra pessoa."
-      },
-      {
-        "nivel": 5,
-        "habilidade": "Força Celeste",
-        "descricao": "Resolver um conflito sem recorrer à força letal."
-      }
-    ],
-    "atributos_base": {
-      "forca": 15,
-      "agilidade": 10,
-      "vigor": 14,
-      "percepcao": 12,
-      "intelecto": 8,
-      "essencia": 13
-    }
+    "via": "",
+    "origemId": "cadete_da_muralha",
+    "traco": "forjado_na_luta",
+    "atributos": {"forca": 14, "agilidade": 12, "vigor": 15, "percepcao": 13, "intelecto": 10, "essencia": 8},
+    "bonusOrigem": {"vigor": 2, "forca": 1},
+    "aliases": ["tanque", "guardiao de ferro", "guardiao do escudo", "sentinela", "defensor"]
   },
   {
-    "id": "vigilante_noite",
-    "nome": "Vigilante da Noite",
-    "aliases": [
-      "batman",
-      "bruce wayne",
-      "vigilante da noite",
-      "vigilante rico"
-    ],
+    "id": "curandeiro",
+    "nome": "Curandeiro",
+    "descricao": "Um devoto que restaura aliados e sustenta o grupo quando a luta aperta.",
     "raca": "humano",
     "variante": "",
-    "origem": "herdeiro_rico",
+    "classe": "devoto",
+    "subclasse": "Domínio da Vida",
+    "via": "fe",
+    "origemId": "novico_do_templo",
+    "traco": "olhos_raros",
+    "atributos": {"forca": 8, "agilidade": 10, "vigor": 12, "percepcao": 15, "intelecto": 13, "essencia": 14},
+    "bonusOrigem": {"percepcao": 2, "essencia": 1},
+    "aliases": ["curandeiro", "curandeira", "healer", "medico", "sacerdote", "cleric"]
+  },
+  {
+    "id": "ladino",
+    "nome": "Ladino",
+    "descricao": "Um especialista ágil em furtividade, ferramentas e ataques oportunos.",
+    "raca": "pequenino",
+    "variante": "",
     "classe": "sombra",
     "subclasse": "Lâmina Silenciosa",
     "via": "folego_interior",
-    "traco_destino": "forjado_na_luta",
-    "prioridade_atributos": [
-      "agilidade",
-      "intelecto",
-      "percepcao",
-      "forca",
-      "vigor",
-      "essencia"
-    ],
-    "estilo_luta": "lamina",
-    "conceito": "Herdeiro rico que desce à noite com engenhos e uma lâmina curta. A fortuna fica no enredo, não no poder.",
-    "marcos_saga": [
-      {
-        "nivel": 3,
-        "habilidade": "Arsenal Oculto",
-        "descricao": "Preparar uma ferramenta para uma fraqueza descoberta em cena."
-      },
-      {
-        "nivel": 5,
-        "habilidade": "Plano de Contingência",
-        "descricao": "Virar o rumo de um confronto usando preparação prévia."
-      }
-    ],
-    "atributos_base": {
-      "forca": 12,
-      "agilidade": 15,
-      "vigor": 10,
-      "percepcao": 13,
-      "intelecto": 14,
-      "essencia": 8
-    }
+    "origemId": "rato_de_beco",
+    "traco": "faro_apurado",
+    "atributos": {"forca": 10, "agilidade": 15, "vigor": 13, "percepcao": 12, "intelecto": 14, "essencia": 8},
+    "bonusOrigem": {"agilidade": 2, "intelecto": 1},
+    "aliases": ["ladino", "ladina", "ladrão", "ladrao", "thief", "rogue"]
   },
   {
-    "id": "saltador_teias",
-    "nome": "Saltador de Teias",
-    "aliases": [
-      "homem aranha",
-      "spider",
-      "peter parker",
-      "saltador de teias",
-      "aranha"
-    ],
+    "id": "berserker",
+    "nome": "Berserker",
+    "descricao": "Um combatente feroz que troca sutileza por força e resistência.",
+    "raca": "oni",
+    "variante": "",
+    "classe": "furioso",
+    "subclasse": "Fera Interior",
+    "via": "",
+    "origemId": "mercenario",
+    "traco": "divida_com_fera",
+    "atributos": {"forca": 15, "agilidade": 12, "vigor": 14, "percepcao": 13, "intelecto": 10, "essencia": 8},
+    "bonusOrigem": {"forca": 2, "vigor": 1},
+    "aliases": ["berserker", "guts", "berserk", "denji", "chainsaw", "furioso", "espadachim negro"]
+  },
+  {
+    "id": "domador_fera",
+    "nome": "Domador de Feras",
+    "descricao": "Um guia da natureza que forma vínculos e luta em parceria com feras.",
     "raca": "feral",
-    "variante": "Aracnídeo",
-    "origem": "aspirante_a_heroi",
-    "classe": "punho_de_aura",
-    "subclasse": "Palma Aberta",
-    "via": "folego_interior",
-    "traco_destino": "olhos_raros",
-    "prioridade_atributos": [
-      "agilidade",
-      "percepcao",
-      "forca",
-      "vigor",
-      "essencia",
-      "intelecto"
-    ],
-    "estilo_luta": "desarmado",
-    "conceito": "Aspirante de sangue aracnídeo. Escala paredes, sente o perigo e luta de punhos no alto da rua.",
-    "marcos_saga": [
-      {
-        "nivel": 3,
-        "habilidade": "Sentido de Perigo",
-        "descricao": "Perceber uma ameaça e proteger alguém antes do impacto."
-      },
-      {
-        "nivel": 5,
-        "habilidade": "Teia Aderente",
-        "descricao": "Conter vários adversários sem feri-los gravemente."
-      }
-    ],
-    "atributos_base": {
-      "forca": 13,
-      "agilidade": 15,
-      "vigor": 12,
-      "percepcao": 14,
-      "intelecto": 8,
-      "essencia": 10
-    }
-  },
-  {
-    "id": "couraca_fogo",
-    "nome": "Couraça de Fogo",
-    "aliases": [
-      "homem de ferro",
-      "iron man",
-      "tony stark",
-      "couraca de fogo",
-      "armadura motorizada"
-    ],
-    "raca": "humano",
-    "variante": "",
-    "origem": "herdeiro_rico",
-    "classe": "artifice",
-    "subclasse": "Armadura Motorizada",
+    "variante": "Lupino",
+    "classe": "invocador",
+    "subclasse": "Domador de Feras",
     "via": "grimorio",
-    "traco_destino": "membro_de_aco",
-    "prioridade_atributos": [
-      "intelecto",
-      "agilidade",
-      "vigor",
-      "percepcao",
-      "forca",
-      "essencia"
-    ],
-    "estilo_luta": "magia",
-    "conceito": "Inventor rico dentro de uma couraça. O engenho dispara e a armadura é o corpo extra.",
-    "marcos_saga": [
-      {
-        "nivel": 3,
-        "habilidade": "Voo da Couraça",
-        "descricao": "Usar a armadura para retirar civis de uma zona perigosa."
-      },
-      {
-        "nivel": 5,
-        "habilidade": "Canhão de Energia",
-        "descricao": "Conter uma ameaça sem causar dano colateral."
-      }
-    ],
-    "atributos_base": {
-      "forca": 10,
-      "agilidade": 14,
-      "vigor": 13,
-      "percepcao": 12,
-      "intelecto": 15,
-      "essencia": 8
-    }
+    "origemId": "paria_da_floresta",
+    "traco": "faro_apurado",
+    "atributos": {"forca": 13, "agilidade": 12, "vigor": 14, "percepcao": 15, "intelecto": 10, "essencia": 8},
+    "bonusOrigem": {"percepcao": 2, "vigor": 1},
+    "aliases": ["domador de feras", "invocador de feras", "summoner", "pastor de feras", "domador"]
   },
   {
-    "id": "gourmet",
-    "nome": "Gourmet Caçador",
-    "aliases": [
-      "toriko",
-      "soma",
-      "gourmet",
-      "cozinheiro",
-      "chef"
-    ],
+    "id": "druida_natureza",
+    "nome": "Druida da Terra",
+    "descricao": "Um guardião natural que canaliza forças vivas para defender e transformar.",
+    "raca": "longevo",
+    "variante": "",
+    "classe": "invocador",
+    "subclasse": "Círculo da Terra",
+    "via": "grimorio",
+    "origemId": "erudito",
+    "traco": "faro_apurado",
+    "atributos": {"forca": 8, "agilidade": 10, "vigor": 12, "percepcao": 14, "intelecto": 15, "essencia": 13},
+    "bonusOrigem": {"intelecto": 2, "percepcao": 1},
+    "aliases": ["druida", "druida da terra", "natureza", "druid", "guardiao da floresta"]
+  },
+  {
+    "id": "alquimista",
+    "nome": "Alquimista",
+    "descricao": "Um inventor que combina reagentes, engenhos e soluções de combate.",
     "raca": "humano",
     "variante": "",
-    "origem": "aprendiz_de_cozinha",
+    "classe": "alquimista",
+    "subclasse": "Alquimista Médico",
+    "via": "transmutacao",
+    "origemId": "erudito",
+    "traco": "membro_de_aco",
+    "atributos": {"forca": 10, "agilidade": 12, "vigor": 14, "percepcao": 13, "intelecto": 15, "essencia": 8},
+    "bonusOrigem": {"intelecto": 2, "vigor": 1},
+    "aliases": ["alquimista", "alchemist", "edward elric", "elric", "fullmetal", "transmutador"]
+  },
+  {
+    "id": "guerreiro_sagrado",
+    "nome": "Guerreiro Sagrado",
+    "descricao": "Um espadachim que combina técnica, disciplina e propósito sagrado.",
+    "raca": "humano",
+    "variante": "",
+    "classe": "espadachim",
+    "subclasse": "Lâmina Campeã",
+    "via": "",
+    "origemId": "aspirante_a_heroi",
+    "traco": "nulo",
+    "atributos": {"forca": 15, "agilidade": 12, "vigor": 14, "percepcao": 13, "intelecto": 10, "essencia": 8},
+    "bonusOrigem": {"forca": 2, "vigor": 1},
+    "aliases": ["guerreiro sagrado", "asta", "antidom", "anti magia", "ichigo", "bleach", "guardiao de almas"]
+  },
+  {
+    "id": "monge_relampago",
+    "nome": "Monge do Relâmpago",
+    "descricao": "Um artista marcial que canaliza energia em golpes rápidos e precisos.",
+    "raca": "humano",
+    "variante": "",
+    "classe": "punho_de_aura",
+    "subclasse": "Rajada de Aura",
+    "via": "aura",
+    "origemId": "discipulo_de_eremita",
+    "traco": "forjado_na_luta",
+    "atributos": {"forca": 15, "agilidade": 13, "vigor": 14, "percepcao": 12, "intelecto": 10, "essencia": 8},
+    "bonusOrigem": {"forca": 2, "vigor": 1},
+    "aliases": ["monge", "monge relampago", "artista marcial", "punho exorcista", "yuji", "itadori"]
+  },
+  {
+    "id": "bruxa",
+    "nome": "Bruxa do Pacto",
+    "descricao": "Uma ocultista que negocia com forças antigas para lançar maldições.",
+    "raca": "marcado_abissal",
+    "variante": "",
+    "classe": "exorcista",
+    "subclasse": "Pacto Abissal",
+    "via": "rancor",
+    "origemId": "estudante_de_exorcismo",
+    "traco": "olhos_raros",
+    "atributos": {"forca": 8, "agilidade": 10, "vigor": 12, "percepcao": 14, "intelecto": 13, "essencia": 15},
+    "bonusOrigem": {"essencia": 2, "percepcao": 1},
+    "aliases": ["bruxa", "feiticeira sombria", "sukuna", "ryomen", "rei das maldicoes", "maldição", "maldicao"]
+  },
+  {
+    "id": "mago_barreiras",
+    "nome": "Mago de Barreiras",
+    "descricao": "Um estrategista arcano que controla o espaço com proteções e selos.",
+    "raca": "longevo",
+    "variante": "",
+    "classe": "grimorista",
+    "subclasse": "Mago de Barreiras",
+    "via": "grimorio",
+    "origemId": "nobre_decadente",
+    "traco": "olhos_raros",
+    "atributos": {"forca": 8, "agilidade": 10, "vigor": 12, "percepcao": 13, "intelecto": 15, "essencia": 14},
+    "bonusOrigem": {"intelecto": 2, "essencia": 1},
+    "aliases": ["mago de barreiras", "gojo", "satoru", "olhar infinito", "seis olhos", "barreira infinita"]
+  },
+  {
+    "id": "pistoleiro",
+    "nome": "Pistoleiro de Engenho",
+    "descricao": "Um atirador inventivo que transforma ferramentas em vantagem tática.",
+    "raca": "humano",
+    "variante": "",
+    "classe": "artifice",
+    "subclasse": "Pistoleiro",
+    "via": "engenho",
+    "origemId": "herdeiro_rico",
+    "traco": "membro_de_aco",
+    "atributos": {"forca": 10, "agilidade": 15, "vigor": 12, "percepcao": 8, "intelecto": 14, "essencia": 13},
+    "bonusOrigem": {"agilidade": 2, "intelecto": 1},
+    "aliases": ["pistoleiro", "atirador", "homem de ferro", "iron man", "tony stark", "armadura motorizada"]
+  },
+  {
+    "id": "duelista",
+    "nome": "Duelista",
+    "descricao": "Um espadachim disciplinado que procura a abertura certa para finalizar o duelo.",
+    "raca": "humano",
+    "variante": "",
+    "classe": "espadachim",
+    "subclasse": "Lâmina Campeã",
+    "via": "",
+    "origemId": "mercenario",
+    "traco": "forjado_na_luta",
+    "atributos": {"forca": 15, "agilidade": 14, "vigor": 13, "percepcao": 12, "intelecto": 10, "essencia": 8},
+    "bonusOrigem": {"forca": 2, "agilidade": 1},
+    "aliases": ["duelista", "samurai", "espadachim", "tanjiro", "kamado", "lamina da mare", "cadencia da agua"]
+  },
+  {
+    "id": "cacador_monstros",
+    "nome": "Caçador de Monstros",
+    "descricao": "Um rastreador preparado para estudar criaturas e explorar suas fraquezas.",
+    "raca": "humano",
+    "variante": "",
+    "classe": "cacador",
+    "subclasse": "Caçador da Noite",
+    "via": "folego_interior",
+    "origemId": "discipulo_de_escola_de_caca",
+    "traco": "mutagenico",
+    "atributos": {"forca": 12, "agilidade": 15, "vigor": 14, "percepcao": 13, "intelecto": 10, "essencia": 8},
+    "bonusOrigem": {"agilidade": 2, "vigor": 1},
+    "aliases": ["cacador de monstros", "geralt", "witcher", "bruxo de rivia", "cacador mutante"]
+  },
+  {
+    "id": "cavaleiro_gigante",
+    "nome": "Cavaleiro Gigante",
+    "descricao": "Um protetor colossal que domina o campo com presença e resistência.",
+    "raca": "meio_gigante",
+    "variante": "",
+    "classe": "sentinela",
+    "subclasse": "Juramento da Caçada Noturna",
+    "via": "",
+    "origemId": "cadete_da_muralha",
+    "traco": "forjado_na_luta",
+    "atributos": {"forca": 14, "agilidade": 12, "vigor": 15, "percepcao": 13, "intelecto": 10, "essencia": 8},
+    "bonusOrigem": {"vigor": 2, "forca": 1},
+    "aliases": ["cavaleiro gigante", "eren", "yeager", "jaeger", "colosso", "portador do colosso", "tita"]
+  },
+  {
+    "id": "cozinheiro_batalha",
+    "nome": "Cozinheiro de Batalha",
+    "descricao": "Um combatente de suporte que transforma ingredientes em preparo e vigor.",
+    "raca": "humano",
+    "variante": "",
     "classe": "cozinheiro_de_batalha",
     "subclasse": "Caçador de Ingredientes",
     "via": "culinaria",
-    "traco_destino": "faro_apurado",
-    "prioridade_atributos": [
-      "percepcao",
-      "vigor",
-      "agilidade",
-      "forca",
-      "essencia",
-      "intelecto"
-    ],
-    "estilo_luta": "desarmado",
-    "conceito": "Aprendiz de cozinha que caça o ingrediente e serve o banquete antes da luta.",
-    "marcos_saga": [
-      {
-        "nivel": 3,
-        "habilidade": "Prato de Combate",
-        "descricao": "Preparar uma refeição com ingredientes encontrados na missão."
-      },
-      {
-        "nivel": 5,
-        "habilidade": "Banquete de Caça",
-        "descricao": "Alimentar o grupo após superar uma grande ameaça."
-      }
-    ],
-    "atributos_base": {
-      "forca": 12,
-      "agilidade": 13,
-      "vigor": 14,
-      "percepcao": 15,
-      "intelecto": 8,
-      "essencia": 10
-    }
-  },
-  {
-    "id": "invocador_feras",
-    "nome": "Pastor de Feras",
-    "aliases": [
-      "summoner",
-      "invocador",
-      "domador de feras"
-    ],
-    "raca": "humano",
-    "variante": "",
-    "origem": "paria_da_floresta",
-    "classe": "invocador",
-    "subclasse": "Domador de Feras",
-    "via": "fe",
-    "traco_destino": "faro_apurado",
-    "prioridade_atributos": [
-      "percepcao",
-      "essencia",
-      "intelecto",
-      "vigor",
-      "agilidade",
-      "forca"
-    ],
-    "estilo_luta": "magia",
-    "conceito": "Invocador que chama feras para lutar ao lado. O vínculo é o poder, não o golpe próprio.",
-    "marcos_saga": [
-      {
-        "nivel": 3,
-        "habilidade": "Chamado das Feras",
-        "descricao": "Ganhar a confiança de uma criatura sem dominá-la."
-      },
-      {
-        "nivel": 5,
-        "habilidade": "Matilha Vinculada",
-        "descricao": "Coordenar criaturas e aliados para proteger um lugar."
-      }
-    ],
-    "atributos_base": {
-      "forca": 8,
-      "agilidade": 10,
-      "vigor": 12,
-      "percepcao": 15,
-      "intelecto": 13,
-      "essencia": 14
-    }
-  },
-  {
-    "id": "lutador_ringue",
-    "nome": "Lutador de Ringue",
-    "aliases": [
-      "ippo",
-      "makunouchi",
-      "boxeador",
-      "boxeador de ringue",
-      "lutador de boxe"
-    ],
-    "raca": "humano",
-    "variante": "",
-    "origem": "mercenario",
-    "classe": "punho_de_aura",
-    "subclasse": "Palma Aberta",
-    "via": "folego_interior",
-    "traco_destino": "forjado_na_luta",
-    "prioridade_atributos": [
-      "agilidade",
-      "forca",
-      "vigor",
-      "percepcao",
-      "essencia",
-      "intelecto"
-    ],
-    "estilo_luta": "desarmado",
-    "conceito": "Lutador de boxe que confia no treino, no jogo de pernas e nos golpes desarmados.",
-    "marcos_saga": [
-      {
-        "nivel": 3,
-        "habilidade": "Esquiva em Ritmo",
-        "descricao": "Evitar uma sequência de ataques sem revidar por impulso."
-      },
-      {
-        "nivel": 5,
-        "habilidade": "Combinação de Ringue",
-        "descricao": "Vencer um duelo sem atingir espectadores ou aliados."
-      }
-    ],
-    "atributos_base": {
-      "forca": 14,
-      "agilidade": 15,
-      "vigor": 13,
-      "percepcao": 12,
-      "intelecto": 8,
-      "essencia": 10
-    }
+    "origemId": "aprendiz_de_cozinha",
+    "traco": "faro_apurado",
+    "atributos": {"forca": 10, "agilidade": 12, "vigor": 14, "percepcao": 15, "intelecto": 13, "essencia": 8},
+    "bonusOrigem": {"percepcao": 2, "vigor": 1},
+    "aliases": ["cozinheiro", "chef", "gourmet", "toriko", "soma"]
   }
 ]

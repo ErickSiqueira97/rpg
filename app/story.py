@@ -272,6 +272,8 @@ def _merge_canonical_text(previous: object, incoming: str) -> str:
 
 
 def format_sheet(character: Character) -> str:
+    from app.engine.sheet import armor_class
+
     attrs = character.attributes
     sheet = character.sheet or {}
     lines = [
@@ -284,25 +286,35 @@ def format_sheet(character: Character) -> str:
             f"Percepção {attrs['percepcao']} · Intelecto {attrs['intelecto']} · Essência {attrs['essencia']}"
         ),
     ]
-    class_id = str(sheet.get("classeId") or "")
-    if class_id:
+    if sheet:
         from app.catalog import TRAITS, VIAS, public_catalog
 
+        class_id = str(sheet.get("classeId") or "")
         class_name = next(
             (item["nome"] for item in public_catalog()["classes"] if item["id"] == class_id),
-            class_id,
+            class_id or character.archetype,
         )
         via_id = str(sheet.get("viaId") or "")
         trait_id = str(sheet.get("traco") or "")
-        via_name = next((item["nome"] for item in VIAS if item["id"] == via_id), "")
-        trait_name = next((item["nome"] for item in TRAITS if item["id"] == trait_id), "")
-        lines.append(f"Classe: {class_name} · Nível {int(sheet.get('nivel') or 1)}")
-        if sheet.get("subclasse"):
-            lines.append(f"Subclasse: {sheet['subclasse']}")
-        if via_name:
-            lines.append(f"Via: {via_name}")
-        if trait_name:
-            lines.append(f"Traço: {trait_name}")
+        via_name = next((item["nome"] for item in VIAS if item["id"] == via_id), via_id or "nenhuma")
+        trait_name = next((item["nome"] for item in TRAITS if item["id"] == trait_id), trait_id or "nenhum")
+        skills = ", ".join(sheet.get("pericias") or []) or "nenhuma"
+        saves = ", ".join(sheet.get("salvaguardas") or []) or "nenhuma"
+        ca = armor_class(attrs, sheet)
+        lines.extend(
+            [
+                (
+                    f"Nível {sheet.get('nivel') or 1} · Raça: {sheet.get('racaId') or 'humano'} "
+                    f"(estágio {sheet.get('estagio') or 0}) · Classe: {class_name}"
+                    + (f" ({sheet['subclasse']})" if sheet.get("subclasse") else "")
+                ),
+                (
+                    f"Via: {via_name} · Traço: {trait_name} · "
+                    f"CA {ca} · Inspiração: {'sim' if sheet.get('inspiracao') else 'não'}"
+                ),
+                f"Perícias: {skills} · Salvaguardas: {saves}",
+            ]
+        )
         marks = [
             item
             for item in (sheet.get("marcosSaga") or [])
@@ -348,6 +360,13 @@ def format_world(world: dict) -> str:
     ]
     signals = [f"{key}={value}" for key, value in list((world.get("sinais") or {}).items())[:8]]
     progress = world.get("progressoConclusao") or {}
+    conditions = ", ".join(world.get("condicoes") or []) or "nenhuma"
+    forms = ", ".join(f"{item.get('nome')} ({item.get('rodadas', 0)}r)" for item in (world.get("formas") or [])) or "nenhuma"
+    enemies = [
+        f"- {enemy.get('nome') or 'Opositor'}: PV {enemy.get('vida', 0)}/{enemy.get('vidaMax', 0)}, CA {enemy.get('ca', 13)}, zona {enemy.get('zona', 'corpo')}"
+        for enemy in (world.get("inimigos") or [])[:4]
+        if int(enemy.get("vida") or 0) > 0
+    ]
     lines = [
         f"Época: {world.get('era')}",
         f"Saga: {world.get('saga')}",
@@ -355,7 +374,12 @@ def format_world(world: dict) -> str:
         f"Quando: {world.get('quando')}",
         f"Objetivo ({world.get('objetivoStatus') or 'ativa'}): {world.get('objetivo') or 'indefinido'}",
         f"Fim do roteiro: {world.get('objetivoOriginal') or 'o mesmo'}",
-        f"Vida: {world.get('vida')}/{world.get('vidaMax')} · Energia: {world.get('energia')}/{world.get('energiaMax')}",
+        (
+            f"Vida: {world.get('vida')}/{world.get('vidaMax')} (temp {world.get('vidaTemp') or 0}) · "
+            f"PE: {world.get('pe', world.get('energia'))}/{world.get('peMax', world.get('energiaMax'))} · "
+            f"Exaustão: {world.get('exaustao') or 0} · Zona: {world.get('zona') or 'corpo'}"
+        ),
+        f"Condições: {conditions} · Formas: {forms} · Procurado: {world.get('procurado') or 0}★ · Runas: {world.get('runas') or 0}",
         "Itens: " + (", ".join(world.get("inventario") or []) or "nenhum"),
         "Vendedor/loja acessível: " + ("sim" if world.get("loja") else "não"),
         "Sinais: " + (", ".join(signals) or "nenhum"),
@@ -375,6 +399,8 @@ def format_world(world: dict) -> str:
         "Missões:",
         *(quests or ["- nenhuma"]),
     ]
+    if enemies:
+        lines.extend(["Inimigos ativos:", *enemies])
     return "\n".join(lines)
 
 

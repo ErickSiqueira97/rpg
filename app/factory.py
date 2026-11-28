@@ -28,11 +28,11 @@ from app.catalog import (
     RACES,
     TRAITS,
     VIAS,
-    archetype_by_id,
-    build_cache_key,
-    locked_milestones,
-    match_known_build,
-    milestones_for_selection,
+    archetype_choices,
+    choose_archetype,
+    ensure_level_one_marks,
+    ensure_selection_milestones,
+    normalize_quero,
     origin_by_id,
     public_catalog,
     resolve_quero,
@@ -43,6 +43,7 @@ from app.engine.sheet import (
     CLASSES,
     apply_asi,
     apply_origin_bonus,
+    apply_sheet_traits,
     blank_sheet,
     class_id_for,
     grant_xp,
@@ -53,7 +54,6 @@ from app.engine.sheet import (
     proficiency_bonus,
     recompute_pe,
     training_xp_cap,
-    validate_point_budget,
 )
 from app.engine.math import ATTR_NAMES, SKILL_NAMES, XP_BY_LEVEL, modifier
 from app.engine.world import (
@@ -151,8 +151,7 @@ def create_app(
         try:
             origin = clean_line(body.get("origem"), 80, "Origem")
             archetype = clean_line(body.get("arquetipo"), 40, "Arquétipo")
-            suggestion = _matching_suggestion(body, store)
-            attributes, sheet, archetype = _build_sheet(body, origin, archetype, suggestion)
+            attributes, sheet, archetype = _build_sheet(body, origin, archetype)
         except ValueError as exc:
             return _erro(400, "ficha", str(exc))
         detail = _character_detail(
@@ -191,8 +190,7 @@ def create_app(
             archetype = clean_line(body.get("arquetipo"), 40, "Arquétipo")
             concept_raw = body.get("conceito") or ""
             concept = clean_line(concept_raw, 400, "Conceito") if str(concept_raw).strip() else ""
-            suggestion = _matching_suggestion(body, store)
-            attributes, sheet, archetype = _build_sheet(body, origin, archetype, suggestion)
+            attributes, sheet, archetype = _build_sheet(body, origin, archetype)
         except ValueError as exc:
             return _erro(400, "ficha", str(exc))
         reference_id = str(body.get("referenciaAnilistId") or "").strip()
@@ -298,34 +296,23 @@ def create_app(
             return user
         body = await _body(request)
         text = str(body.get("texto") or "")
-        anilist_id = body.get("referenciaAnilistId")
-        known = match_known_build(text, anilist_id)
-        cache_key = build_cache_key(text)
-        force_new = body.get("forceNew") is True
-        if known is None and cache_key and not force_new:
-            cached = store.suggested_build(cache_key)
-            if cached is not None:
-                return cached
-        build = await resolve_quero(
-            text,
-            request.app.state.gateway,
-            anilist_id=anilist_id,
-            anilist_search=search_characters,
-        )
-        if build is None:
+        normalized = normalize_quero(text)
+        if not normalized:
             return _erro(400, "quero", "Diga o que você quer ser, em uma frase.")
-        if known is None and build.get("fonte") in {
-            "narrador_com_referencia",
-            "narrador_sem_referencia",
-            "anilist_heuristica",
-        }:
-            build["cacheKey"] = cache_key
-            build = store.cache_suggested_build(
-                cache_key,
-                build,
-                clock(),
-                replace=force_new,
-            )
+        if body.get("nao_e_isso"):
+            store.forget_learned_archetype(user.id, normalized)
+            return archetype_choices()
+        selected_id = str(body.get("arquetipo_id") or "")
+        if selected_id:
+            build = choose_archetype(selected_id)
+            if build is None:
+                return _erro(400, "arquetipo", "Esse arquétipo não existe.")
+            store.learn_archetype(user.id, normalized, selected_id, clock())
+            return build
+        learned_id = store.learned_archetype(user.id, normalized)
+        build = await resolve_quero(text, request.app.state.gateway, learned_id)
+        if build and build.get("fonte") == "llm":
+            store.learn_archetype(user.id, normalized, build["arquetipo_id"], clock())
         return build
 
     @app.post("/api/personagens/{character_id}/subir")
@@ -362,6 +349,36 @@ def create_app(
             return _erro(400, "rito", "O rito abre depois de concluir uma missão já nesse nível.")
         sheet["estagio"] = stage + 1
         sheet["ritoPronto"] = False
+        character.sheet = sheet
+        store.update_character(character)
+        return _public_character(character)
+
+    @app.post("/api/personagens/{character_id}/respec")
+    async def respec(character_id: str, request: Request):
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        character = store.get_character(user.id, character_id)
+        if character is None:
+            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
+        old_sheet = dict(character.sheet or {})
+        if not old_sheet.get("respecGratis") and not settings.allow_dev_plan_toggle:
+            return _erro(400, "respec", "O respec grátis abre quando há atualização de equilíbrio.")
+        body = await _body(request)
+        origin = str(body.get("origem") or character.origin)
+        archetype = str(body.get("arquetipo") or body.get("classe") or character.archetype)
+        try:
+            attributes, sheet, archetype = _build_sheet(body, origin, archetype)
+        except ValueError as exc:
+            return _erro(400, "ficha", str(exc))
+        for key in ("nivel", "xp", "estagio", "ritoPronto", "treinoDia", "treinoXp", "pendente"):
+            if key in old_sheet:
+                sheet[key] = old_sheet[key]
+        sheet["respecGratis"] = False
+        sheet = apply_sheet_traits(sheet, attributes)
+        character.origin = origin[:80]
+        character.archetype = archetype[:40]
+        character.attributes = attributes
         character.sheet = sheet
         store.update_character(character)
         return _public_character(character)
@@ -764,11 +781,12 @@ async def _treino(request: Request, store: Store, clock, settings: Settings, *, 
     store.record_fight(user.id, character.sheet or sheet, opponent, result["vencedor"], kind, clock())
     lines = list(result["linhas"])
     if body.get("aula"):
-        lines.insert(0, "Aula: o d20 soma o bônus de ataque e compara com a CA. Abaixo da metade dos PV, quem luta defende em vez de atacar.")
+        lines.insert(0, "Aula: CA (Classe de Armadura) é o valor que um ataque precisa alcançar; o bônus de ataque é somado ao d20; acertando, o dano reduz os PV. Abaixo da metade dos PV, quem luta defende em vez de atacar.")
     return {
         "vencedor": result["vencedor"],
         "rodadas": result["rodadas"],
-        "linhas": lines[:12],
+        "resultado": result["resultado"],
+        "linhas": lines,
         "xp": gained,
         "nivel": level,
         "dificuldade": difficulty,
@@ -776,68 +794,28 @@ async def _treino(request: Request, store: Store, clock, settings: Settings, *, 
     }
 
 
-def _matching_suggestion(body: dict, store: Store) -> dict | None:
-    cache_key = body.get("buildSuggestionKey")
-    if not isinstance(cache_key, str) or not cache_key:
-        return None
-    suggestion = store.suggested_build(cache_key)
-    if suggestion is None:
-        return None
-    fields = {
-        "raca": "raca",
-        "variante": "variante",
-        "origemId": "origemId",
-        "classe": "classe",
-        "subclasse": "subclasse",
-        "via": "via",
-        "traco": "traco",
-        "conceito": "conceito",
-    }
-    if any((body.get(field) or "") != (suggestion.get(key) or "") for field, key in fields.items()):
-        return None
-    attributes = body.get("atributos")
-    if not isinstance(attributes, dict) or attributes != suggestion.get("atributosIniciais"):
-        return None
-    return suggestion
-
-
 def _build_sheet(
     body: dict,
     origin: str,
     archetype: str,
-    suggestion: dict | None = None,
 ) -> tuple[dict, dict, str]:
     raw = body.get("atributos") or {}
     class_name = str(body.get("classe") or archetype)
     class_id = class_id_for(class_name)
     origin_row = origin_by_id(str(body.get("origemId") or ""))
     values = {name: raw.get(name) for name in ("forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia")}
-    if any(isinstance(value, bool) or not isinstance(value, int) for value in values.values()):
-        raise ValueError("Atributos devem ser números inteiros.")
-    base = {name: int(value) for name, value in values.items()}
-    legacy_input = (
-        not body.get("classe")
-        and not body.get("origemId")
-        and not body.get("bonusOrigem")
-        and all(4 <= value <= 10 for value in base.values())
-    )
-    if not legacy_input:
-        base = validate_point_budget(base)
-        raw_bonus = body.get("bonusOrigem")
-        if raw_bonus is not None and not isinstance(raw_bonus, dict):
-            raise ValueError("O bônus da origem deve ser informado como atributos e valores.")
-        if raw_bonus == {}:
-            raise ValueError("A origem soma +2 e +1, ou +1 em três atributos.")
-        bonus = raw_bonus or {}
-        if bonus and (
-            origin_row is None
-            or any(name not in origin_row["atributos"] for name in bonus)
-        ):
-            raise ValueError("O bônus da origem só pode ser aplicado aos atributos disponíveis.")
+    try:
+        base = {name: int(value) for name, value in values.items()}
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Atributos inválidos.") from exc
+    if all(8 <= value <= 15 for value in base.values()):
+        bonus = body.get("bonusOrigem") or {}
+        allowed = origin_row["atributos"] if origin_row else None
         if bonus:
-            attributes = apply_origin_bonus(base, bonus)
+            attributes = apply_origin_bonus(base, bonus, allowed)
         elif origin_row:
-            attributes = apply_origin_bonus(base, origin_row["bonusAtributos"])
+            first, second = origin_row["atributos"][0], origin_row["atributos"][1]
+            attributes = apply_origin_bonus(base, {first: 2, second: 1})
         else:
             attributes = apply_origin_bonus(base, {"vigor": 2, "forca": 1})
         origin_bonus = {
@@ -876,39 +854,7 @@ def _build_sheet(
         "raca": {},
         "classe": {},
     }
-    known_build = archetype_by_id(str(body.get("buildId") or ""))
-    if known_build:
-        submitted = {
-            "raca": body.get("raca"),
-            "variante": body.get("variante") or "",
-            "origem": body.get("origemId"),
-            "classe": body.get("classe"),
-            "subclasse": body.get("subclasse"),
-            "via": body.get("via") or "",
-            "traco_destino": body.get("traco") or "",
-            "conceito": body.get("conceito") or "",
-        }
-        fixed = {name: known_build.get(name, "") for name in submitted}
-        if submitted == fixed:
-            sheet["buildId"] = known_build["id"]
-            sheet["estiloLuta"] = known_build["estilo_luta"]
-            sheet["atributosBase"] = dict(known_build["atributos_base"])
-            sheet["marcosSaga"] = locked_milestones(
-                milestones_for_selection(
-                    class_id=known_build["classe"],
-                    subclass=known_build["subclasse"],
-                    via_id=known_build.get("via") or "",
-                    trait_id=known_build.get("traco_destino") or "",
-                ),
-                level=int(sheet.get("nivel") or 1),
-            )
-    if suggestion is not None:
-        sheet["estiloLuta"] = suggestion["estilo_luta"]
-        sheet["atributosBase"] = dict(suggestion["atributosIniciais"])
-        sheet["marcosSaga"] = locked_milestones(
-            suggestion["marcosSaga"],
-            level=int(sheet.get("nivel") or 1),
-        )
+    sheet = apply_sheet_traits(sheet, attributes)
     for key, label, maximum in (
         ("procedencia", "Procedência", 120),
         ("passado", "Passado", 500),
@@ -946,9 +892,8 @@ def _build_sheet(
                 cleaned.append(clean_line(normalized, 120, label))
         if cleaned:
             sheet[key] = list(dict.fromkeys(cleaned))
-    from app.catalog import ensure_level_one_marks
-
     sheet = ensure_level_one_marks(sheet, include_pending=True)
+    sheet = ensure_selection_milestones(sheet)
     return attributes, sheet, archetype
 
 

@@ -96,7 +96,7 @@
           <button type="button" id="treinar">Treinar</button>
           <button type="button" id="arena">Arena</button>
         </p>
-        <pre id="treino-log"></pre>
+        <pre id="treino-log" aria-live="polite"></pre>
       </div>
     </section>
     <section id="estudio" hidden>
@@ -142,13 +142,9 @@
       <label for="quero-texto">Quero ser tal personagem</label>
       <input id="quero-texto" maxlength="120" autocomplete="off" placeholder="Descreva o herói, sem precisar do nome">
       <button type="button" id="quero">Sugerir ficha</button>
-      <button type="button" id="quero-outra">Gerar outra sugestão</button>
       <p id="quero-resultado"></p>
-      <p id="build-warning" class="build-warning" role="status" hidden>Fora do build conhecido.</p>
-      <section id="quero-marcos" class="detalhamento" aria-live="polite" hidden>
-        <h3>A conquistar nas sagas</h3>
-        <ul id="quero-marcos-list"></ul>
-      </section>
+      <div id="arquetipo-opcoes" class="arquetipo-opcoes" hidden></div>
+      <button type="button" id="nao-e-isso" hidden>Não é isso</button>
       <label for="nome">Nome</label>
       <input id="nome" name="nome" required maxlength="40" autocomplete="off">
       <details class="reference-picker">
@@ -182,6 +178,7 @@
       <select id="via" name="via" class="catalog-choice"></select>
       <p class="catalog-selected-summary" data-selected-summary-for="via" aria-live="polite"></p>
       <details class="catalog-picker" data-picker-for="via"><summary>Ver opções de Via</summary><div class="catalog-options"></div><ul class="catalog-preview" aria-live="polite"></ul></details>
+      <p id="via-dica" class="muted" hidden></p>
       <label for="traco">Traço de Destino</label>
       <select id="traco" name="traco" class="catalog-choice"></select>
       <p class="catalog-selected-summary" data-selected-summary-for="traco" aria-live="polite"></p>

@@ -4,7 +4,6 @@ __pycache__/
 *.pyc
 .env
 data/*
-!data/
 !data/arquetipos.json
 *.sqlite
 *.sqlite-journal
