@@ -1,4 +1,4 @@
-/* Cores do tema. O escuro vale pela preferência do sistema ou pela escolha salva no botão. */
+/* Cores do tema (escuro no tom quente do Claude). O escuro vale pela preferência do sistema ou pela escolha salva no botão. */
 :root {
   color-scheme: light;
   --bg: #fff; --surface: #fff; --fg: #111; --fg-forte: #333;
@@ -10,19 +10,19 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --bg: #14161a; --surface: #1d2026; --fg: #e6e6e6; --fg-forte: #f3f3f3;
-    --muted: #a8adb5; --faint: #8b9099;
-    --border: #3a3f48; --border-forte: #555c66; --linha: #2c3038;
-    --accent: #7aa7ff; --link: #8ab4ff; --ouro: #d4b06a; --vida: #e05252;
+    --bg: #262624; --surface: #30302e; --fg: #e8e6dc; --fg-forte: #faf9f5;
+    --muted: #a6a39a; --faint: #8a877e;
+    --border: #45443f; --border-forte: #5c5a53; --linha: #3a3935;
+    --accent: #d97757; --link: #e3967a; --ouro: #d4b06a; --vida: #e05252;
     --erro-bg: #3b1616; --erro-fg: #fecaca; --erro-borda: #ef4444;
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #14161a; --surface: #1d2026; --fg: #e6e6e6; --fg-forte: #f3f3f3;
-  --muted: #a8adb5; --faint: #8b9099;
-  --border: #3a3f48; --border-forte: #555c66; --linha: #2c3038;
-  --accent: #7aa7ff; --link: #8ab4ff; --ouro: #d4b06a; --vida: #e05252;
+  --bg: #262624; --surface: #30302e; --fg: #e8e6dc; --fg-forte: #faf9f5;
+  --muted: #a6a39a; --faint: #8a877e;
+  --border: #45443f; --border-forte: #5c5a53; --linha: #3a3935;
+  --accent: #d97757; --link: #e3967a; --ouro: #d4b06a; --vida: #e05252;
   --erro-bg: #3b1616; --erro-fg: #fecaca; --erro-borda: #ef4444;
 }
 body { background: var(--bg); color: var(--fg); font: 16px/1.45 system-ui, sans-serif; margin: 0 auto; max-width: 64rem; padding: 1rem; }
