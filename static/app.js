@@ -157,6 +157,7 @@ function dadosPersonagem() {
     atributos: atributos(),
     bonusOrigem: bonusOrigem,
     referenciaAnilistId: referenciaFicha ? referenciaFicha.id : "",
+    retrato: retratoEscolha && retratoEscolha.galeria ? retratoEscolha.galeria : "",
   };
 }
 
@@ -656,7 +657,15 @@ function mostrarJogador(jogador) {
   const texto = "Plano " + jogador.plano + " · turnos hoje " + limite + teste;
   document.querySelector("#meta").textContent = texto;
   document.querySelector("#meta-jogo").textContent = texto;
+  // A tinta salva na conta vale em qualquer aparelho.
+  if (jogador.preferencias && window.rpgTema) window.rpgTema.aplicarTinta(jogador.preferencias.tinta);
 }
+
+document.addEventListener("rpg:tinta", (event) => {
+  if (!token) return;
+  api("/api/eu/preferencias", { method: "POST", body: JSON.stringify({ tinta: event.detail.tinta }) })
+    .catch((error) => say(error.message));
+});
 
 function mostrarLobby() {
   authEl.hidden = true;
@@ -1026,11 +1035,68 @@ document.querySelector("#abrir-ficha").addEventListener("click", () => {
     document.querySelector("#ficha-referencia-query").value = "";
     document.querySelector("#ficha-referencia-resultados").replaceChildren();
     document.querySelector("#ficha-referencia-selecionada").hidden = true;
+    retratoEscolha = null;
+    atualizarRetratoCriacao();
     fichaDialog.showModal();
     document.querySelector("#nome").focus();
   }).catch((error) => say(error.message));
 });
 document.querySelector("#fechar-ficha").addEventListener("click", () => fichaDialog.close());
+
+// ---------- Retrato (galeria em gravura ou imagem própria) ----------
+let retratoEscolha = null;
+let retratoPreviaUrl = "";
+
+function contextoRetratoCriacao() {
+  const raca = document.querySelector("#raca");
+  const classe = document.querySelector("#classe");
+  return {
+    nome: document.querySelector("#nome").value,
+    racaId: raca.value,
+    racaNome: raca.selectedOptions[0] ? raca.selectedOptions[0].textContent : "",
+    classeId: classe.value,
+    classeNome: classe.selectedOptions[0] ? classe.selectedOptions[0].textContent : "",
+  };
+}
+
+function atualizarRetratoCriacao() {
+  if (!window.rpgRetrato) return;
+  const ctx = contextoRetratoCriacao();
+  const previa = document.querySelector("#ficha-retrato");
+  if (retratoEscolha && retratoEscolha.arquivo) {
+    if (retratoPreviaUrl) URL.revokeObjectURL(retratoPreviaUrl);
+    retratoPreviaUrl = URL.createObjectURL(retratoEscolha.arquivo);
+    rpgRetrato.mostrar(previa, { tipo: "upload", url: retratoPreviaUrl }, ctx);
+  } else {
+    const galeria = retratoEscolha && retratoEscolha.galeria;
+    rpgRetrato.mostrar(previa, galeria ? { tipo: "galeria", id: galeria } : null, ctx);
+  }
+  const atual = retratoEscolha && retratoEscolha.galeria ? { tipo: "galeria", id: retratoEscolha.galeria } : null;
+  rpgRetrato.montarSeletor(document.querySelector("#ficha-retrato-seletor"), ctx, atual, (escolha) => {
+    retratoEscolha = escolha;
+    atualizarRetratoCriacao();
+  });
+}
+document.querySelector("#raca").addEventListener("change", atualizarRetratoCriacao);
+document.querySelector("#classe").addEventListener("change", atualizarRetratoCriacao);
+
+async function enviarRetrato(personagemId, escolha) {
+  if (escolha.arquivo) {
+    if (escolha.arquivo.size > 2 * 1024 * 1024) throw new Error("Imagem grande demais (máximo 2 MB).");
+    const response = await fetch("/api/personagens/" + personagemId + "/retrato", {
+      method: "POST",
+      headers: { "Content-Type": escolha.arquivo.type || "application/octet-stream", Authorization: "Bearer " + token },
+      body: escolha.arquivo,
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.mensagem || "Não foi possível enviar o retrato.");
+    return data;
+  }
+  return api("/api/personagens/" + personagemId + "/retrato", {
+    method: "POST",
+    body: JSON.stringify({ galeria: escolha.galeria }),
+  });
+}
 
 document.querySelector("#ficha-referencia-buscar").addEventListener("click", async () => {
   const query = document.querySelector("#ficha-referencia-query").value.trim();
@@ -1120,10 +1186,13 @@ document.querySelector("#ficha").addEventListener("submit", async (event) => {
       button.textContent = "Confirmar e criar";
       return;
     }
-    await api("/api/personagens", {
+    const criado = await api("/api/personagens", {
       method: "POST",
       body: JSON.stringify(body),
     });
+    if (retratoEscolha && retratoEscolha.arquivo) {
+      await enviarRetrato(criado.id, retratoEscolha).catch((error) => say("Ficha criada, mas o retrato falhou: " + error.message));
+    }
     fichaDialog.close();
     fichaRevisada = false;
     document.querySelector("#quero-revisao").hidden = true;
@@ -1389,6 +1458,26 @@ function preencherFichaAventura(ficha, mundo) {
   const level = Number(identity.nivel || ficha.nivel || 1);
   const name = ficha.nome || "Personagem";
   document.querySelector("#ficha-aventura-titulo").textContent = name;
+  if (window.rpgRetrato) {
+    const ctxRetrato = {
+      nome: name,
+      racaId: ficha.racaId,
+      racaNome: identity.raca || "",
+      classeId: ficha.classeId,
+      classeNome: identity.classe || "",
+    };
+    const retratoAtual = (ficha.ficha || {}).retrato || null;
+    rpgRetrato.mostrar(document.querySelector("#ficha-aventura-retrato"), retratoAtual, ctxRetrato);
+    rpgRetrato.montarSeletor(document.querySelector("#ficha-aventura-retrato-seletor"), ctxRetrato, retratoAtual, (escolha) => {
+      enviarRetrato(ficha.id, escolha)
+        .then((atualizada) => {
+          fichaAtual = atualizada;
+          preencherFichaAventura(atualizada, mundo);
+          say("Retrato atualizado.");
+        })
+        .catch((error) => say(error.message));
+    });
+  }
   document.querySelector("#ficha-aventura-conceito").textContent =
     identity.conceito && identity.conceito.valor
       ? "Conceito: " + identity.conceito.valor

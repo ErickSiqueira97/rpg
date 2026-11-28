@@ -211,6 +211,9 @@ class Store:
             self._db.execute("ALTER TABLE characters ADD COLUMN sheet_json TEXT")
         if "satchel_json" not in character_columns:
             self._db.execute("ALTER TABLE characters ADD COLUMN satchel_json TEXT")
+        user_columns = {row[1] for row in self._db.execute("PRAGMA table_info(users)")}
+        if "prefs_json" not in user_columns:
+            self._db.execute("ALTER TABLE users ADD COLUMN prefs_json TEXT")
         self._db.execute(
             """
             CREATE TABLE IF NOT EXISTS fights (
@@ -277,6 +280,23 @@ class Store:
             )
             self._db.commit()
         return self._user_from(row), token
+
+    def user_prefs(self, user_id: str) -> dict:
+        with self._lock:
+            row = self._db.execute("SELECT prefs_json FROM users WHERE id = ?", (user_id,)).fetchone()
+        if not row or not row["prefs_json"]:
+            return {}
+        try:
+            data = json.loads(row["prefs_json"])
+        except json.JSONDecodeError:
+            return {}
+        return data if isinstance(data, dict) else {}
+
+    def update_user_prefs(self, user_id: str, changes: dict) -> dict:
+        prefs = {**self.user_prefs(user_id), **changes}
+        with self._lock, self._db:
+            self._db.execute("UPDATE users SET prefs_json = ? WHERE id = ?", (json.dumps(prefs), user_id))
+        return prefs
 
     def user_by_token(self, token: str) -> User | None:
         with self._lock:

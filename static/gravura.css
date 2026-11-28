@@ -26,14 +26,14 @@
   :root:not([data-theme="light"]) .gravura,
   :root:not([data-theme="light"]) body {
     --papel: #241b12; --papel-fundo: #1b140d; --tinta: #ecdfc4; --sepia: #ccae88; --sepia-claro: #b3956f;
-    --filete: #7d6247; --carmim: #c9484f; --carmim-tinta: #1b140d; --ouro: #cfa94a; --foco: #e0767b;
+    --filete: #7d6247; --carmim: #e07a7f; --carmim-tinta: #1b140d; --ouro: #cfa94a; --foco: #e07a7f;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] .gravura,
 :root[data-theme="dark"] body {
   --papel: #241b12; --papel-fundo: #1b140d; --tinta: #ecdfc4; --sepia: #ccae88; --sepia-claro: #b3956f;
-  --filete: #7d6247; --carmim: #c9484f; --carmim-tinta: #1b140d; --ouro: #cfa94a; --foco: #e0767b;
+  --filete: #7d6247; --carmim: #e07a7f; --carmim-tinta: #1b140d; --ouro: #cfa94a; --foco: #e07a7f;
   color-scheme: dark;
 }
 
@@ -861,3 +861,84 @@ article.gravura h2::before { content: "❧ "; color: var(--carmim); }
 @media (prefers-reduced-motion: reduce) {
   #lobby .card-personagem { transition: none; }
 }
+
+/* =====================================================================
+   Tintas: cor do texto principal e dos destaques. Sépia é o padrão.
+   Todas passam WCAG AA (≥ 4,5:1) sobre o papel claro e o escuro;
+   tests/test_tintas.py confere os números.
+   ===================================================================== */
+:root[data-tinta="carmim"][data-theme="light"] body, :root[data-tinta="carmim"][data-theme="light"] .gravura { --tinta: #4a1016; --carmim: #9b1b2a; --foco: #9b1b2a; }
+:root[data-tinta="carmim"][data-theme="dark"] body, :root[data-tinta="carmim"][data-theme="dark"] .gravura { --tinta: #f2cfcb; --carmim: #f08a90; --foco: #f08a90; }
+:root[data-tinta="violeta"][data-theme="light"] body, :root[data-tinta="violeta"][data-theme="light"] .gravura { --tinta: #2a1a45; --carmim: #5e2d8c; --foco: #5e2d8c; }
+:root[data-tinta="violeta"][data-theme="dark"] body, :root[data-tinta="violeta"][data-theme="dark"] .gravura { --tinta: #e3d5f5; --carmim: #c3a0f0; --foco: #c3a0f0; }
+:root[data-tinta="rosa_antigo"][data-theme="light"] body, :root[data-tinta="rosa_antigo"][data-theme="light"] .gravura { --tinta: #46222e; --carmim: #8e3a56; --foco: #8e3a56; }
+:root[data-tinta="rosa_antigo"][data-theme="dark"] body, :root[data-tinta="rosa_antigo"][data-theme="dark"] .gravura { --tinta: #f2d6dd; --carmim: #e59ab0; --foco: #e59ab0; }
+
+/* Seletor de tinta no topo: rótulo em versalete, linha de escrita. */
+body > .tema-linha label { font: 600 0.72rem/1 var(--texto); text-transform: uppercase; letter-spacing: 0.12em; color: var(--sepia); }
+body > .tema-linha select {
+  appearance: none;
+  padding: 0 1.5rem 0 0.25rem;
+  border: 0;
+  border-bottom: 1px solid var(--filete);
+  border-radius: 0;
+  background: transparent url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1l5 5 5-5' fill='none' stroke='%23765a3d' stroke-width='1.3'/></svg>") no-repeat right 0.2rem center;
+  color: var(--tinta);
+  font: italic 1rem/1.2 var(--texto);
+}
+body > .tema-linha select option { background: var(--papel); color: var(--tinta); }
+
+/* =====================================================================
+   Retrato: medalhão em gravura (galeria) ou imagem própria em sépia.
+   ===================================================================== */
+.retrato { margin: 0; width: 7.5rem; aspect-ratio: 120 / 146; flex: none; }
+.retrato .retrato-svg { display: block; width: 100%; height: 100%; }
+/* Imagem enviada: recorte oval com aro duplo e tom de gravura, para não destoar do papel. */
+.retrato .retrato-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--papel), 0 0 0 3px var(--tinta), 0 0 0 6px var(--papel), 0 0 0 7px var(--filete);
+  filter: grayscale(1) sepia(0.45) contrast(1.12);
+}
+.gravura .retrato-bloco {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.75rem 1rem;
+  align-items: start;
+  margin-top: 1rem;
+}
+.gravura .retrato-rotulo { margin: 0 0 0.3rem; font: 600 0.78rem/1.3 var(--texto); text-transform: uppercase; letter-spacing: 0.12em; color: var(--sepia); }
+.gravura .retrato-galeria { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.gravura .retrato-opcao {
+  width: 3.4rem;
+  min-height: 2.75rem;
+  margin: 0;
+  padding: 2px;
+  border: 3px double transparent;
+  background: transparent;
+}
+.gravura .retrato-opcao:hover { background: transparent; border-color: var(--filete); }
+.gravura .retrato-opcao[aria-pressed="true"] { border-color: var(--carmim); }
+.gravura .retrato-opcao .retrato-svg { display: block; width: 100%; height: auto; }
+.gravura .retrato-envio {
+  display: inline-flex;
+  flex-direction: column;
+  margin: 0.6rem 0 0;
+  min-height: 2.75rem;
+  justify-content: center;
+  cursor: pointer;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.gravura .retrato-envio span { font: italic 1rem/1.2 var(--texto); color: var(--carmim); text-decoration: underline; text-underline-offset: 0.22em; text-decoration-thickness: 1px; }
+.gravura .retrato-envio small { margin-top: 0.15rem; font: 400 0.85rem/1.2 var(--texto); color: var(--sepia); }
+.gravura .retrato-envio:focus-within span { outline: 2px solid var(--foco); outline-offset: 2px; }
+
+/* Na gaveta da ficha: retrato menor ao lado do nome. */
+#ficha-aventura .sheet-drawer-header { display: grid; grid-template-columns: auto 1fr auto; gap: 0.75rem; align-items: start; }
+#ficha-aventura .retrato-pequeno { width: 5.25rem; }
+#ficha-aventura .retrato-trocar { margin: 0.5rem 0 0; }
+#ficha-aventura .retrato-trocar > summary { font-style: italic; color: var(--sepia); }

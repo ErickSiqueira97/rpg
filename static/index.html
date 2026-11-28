@@ -7,12 +7,21 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap">
-  <link rel="stylesheet" href="/static/styles.css?v=5">
-  <link rel="stylesheet" href="/static/gravura.css?v=3">
-  <script src="/static/tema.js?v=1"></script>
+  <link rel="stylesheet" href="/static/styles.css?v=6">
+  <link rel="stylesheet" href="/static/gravura.css?v=4">
+  <script src="/static/tema.js?v=2"></script>
 </head>
 <body>
-  <p class="tema-linha"><button type="button" id="alternar-tema">🌙 Modo escuro</button></p>
+  <p class="tema-linha">
+    <label for="tinta">Tinta</label>
+    <select id="tinta">
+      <option value="sepia">Sépia</option>
+      <option value="carmim">Carmim</option>
+      <option value="violeta">Violeta</option>
+      <option value="rosa_antigo">Rosa antigo</option>
+    </select>
+    <button type="button" id="alternar-tema">🌙 Modo escuro</button>
+  </p>
   <p id="status" role="status"></p>
 
   <section id="auth" class="gravura">
@@ -174,6 +183,13 @@
         <div id="ficha-referencia-resultados" class="reference-results" aria-live="polite"></div>
         <p id="ficha-referencia-selecionada" class="muted" hidden></p>
       </details>
+      <div class="retrato-bloco">
+        <figure id="ficha-retrato" class="retrato" aria-live="polite"></figure>
+        <div>
+          <p class="retrato-rotulo">Retrato</p>
+          <div id="ficha-retrato-seletor"></div>
+        </div>
+      </div>
       </section>
       <section class="folio" aria-labelledby="folio-linhagem">
       <h3 id="folio-linhagem"><span class="numeral">III</span> Linhagem</h3>
@@ -311,6 +327,7 @@
   </section>
   <dialog id="ficha-aventura" class="sheet-drawer gravura" aria-labelledby="ficha-aventura-titulo">
     <header class="sheet-drawer-header">
+      <figure id="ficha-aventura-retrato" class="retrato retrato-pequeno"></figure>
       <div>
         <h2 id="ficha-aventura-titulo">Ficha</h2>
         <p id="ficha-aventura-identidade" class="muted"></p>
@@ -319,6 +336,10 @@
       </div>
       <button type="button" id="fechar-ficha-aventura" aria-label="Fechar ficha">Fechar</button>
     </header>
+    <details class="retrato-trocar">
+      <summary>Trocar retrato</summary>
+      <div id="ficha-aventura-retrato-seletor"></div>
+    </details>
     <section>
       <h3>Atributos</h3>
       <ul class="detalhamento" data-detalhamento-atributos></ul>
@@ -391,6 +412,7 @@
   <footer>
     <p>Regras traduzidas e adaptadas. This work includes material from the System Reference Document 5.2 (“SRD 5.2”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.</p>
   </footer>
-  <script src="/static/app.js?v=3"></script>
+  <script src="/static/retrato.js?v=1"></script>
+  <script src="/static/app.js?v=4"></script>
 </body>
 </html>

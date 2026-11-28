@@ -13,6 +13,11 @@ from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
+from app.portraits import FILE_NAME as PORTRAIT_FILE
+from app.portraits import MAX_BYTES as PORTRAIT_MAX_BYTES
+from app.portraits import MEDIA_TYPES as PORTRAIT_MEDIA
+from app.portraits import gallery_portrait, is_gallery_id, portraits_dir, remove_upload, save_upload
+
 from app.anilist import AniListError, search_characters
 from app.billing import ACTIVATED, CANCELED, WEBHOOK_CONTRACT, apply_billing_event
 from app.config import Settings, load_settings
@@ -142,6 +147,17 @@ def create_app(
             return user
         return _public_user(store, settings, user, clock())
 
+    @app.post("/api/eu/preferencias")
+    async def preferencias(request: Request):
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        body = await _body(request)
+        tinta = body.get("tinta")
+        if tinta not in TINTAS:
+            return _erro(400, "tinta", "Tinta inválida. Use: " + ", ".join(TINTAS) + ".")
+        return _public_prefs(store.update_user_prefs(user.id, {"tinta": tinta}))
+
     @app.post("/api/personagens/detalhamento")
     async def detalhamento_personagem(request: Request):
         user = _user(request, store)
@@ -199,8 +215,60 @@ def create_app(
             if reference is None:
                 return _erro(400, "referencia", "Busque novamente a referência do AniList antes de criar a ficha.")
             sheet["referenciaAnilist"] = {"id": reference_id, "url": reference["url"]}
+        portrait_id = str(body.get("retrato") or "").strip()
+        if portrait_id:
+            if not is_gallery_id(portrait_id):
+                return _erro(400, "retrato", "Retrato da galeria inválido.")
+            sheet["retrato"] = gallery_portrait(portrait_id)
         character = store.create_character(user.id, name, origin, archetype, concept, attributes, clock(), sheet)
         return _public_character(character)
+
+    @app.post("/api/personagens/{character_id}/retrato")
+    async def retrato(character_id: str, request: Request):
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        character = store.get_character(user.id, character_id)
+        if character is None:
+            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
+        content_type = (request.headers.get("content-type") or "").split(";")[0].strip().lower()
+        if content_type.startswith("image/"):
+            declared = request.headers.get("content-length")
+            if declared and declared.isdigit() and int(declared) > PORTRAIT_MAX_BYTES:
+                return _erro(413, "retrato", "Imagem grande demais (máximo 2 MB).")
+            data = bytearray()
+            async for chunk in request.stream():
+                data += chunk
+                if len(data) > PORTRAIT_MAX_BYTES:
+                    return _erro(413, "retrato", "Imagem grande demais (máximo 2 MB).")
+            portrait, error = save_upload(settings.database_path, bytes(data))
+            if portrait is None:
+                return _erro(400, "retrato", error)
+        else:
+            body = await _body(request)
+            gallery_id = str(body.get("galeria") or "").strip()
+            if not is_gallery_id(gallery_id):
+                return _erro(400, "retrato", "Retrato da galeria inválido.")
+            portrait = gallery_portrait(gallery_id)
+        sheet = dict(character.sheet or {})
+        remove_upload(settings.database_path, sheet.get("retrato"))
+        sheet["retrato"] = portrait
+        character.sheet = sheet
+        store.update_character(character)
+        return _public_character(character)
+
+    @app.get("/api/retratos/{name}")
+    async def retrato_arquivo(name: str):
+        if not PORTRAIT_FILE.match(name):
+            return _erro(404, "nao_encontrado", "Retrato não encontrado.")
+        path = portraits_dir(settings.database_path) / name
+        if not path.is_file():
+            return _erro(404, "nao_encontrado", "Retrato não encontrado.")
+        return FileResponse(
+            path,
+            media_type=PORTRAIT_MEDIA[name.rsplit(".", 1)[1]],
+            headers={"Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff"},
+        )
 
     @app.post("/api/professor")
     async def professor(request: Request):
@@ -736,7 +804,17 @@ def _public_user(store: Store, settings: Settings, user, moment: int) -> dict:
         "turnosLimite": limit,
         "resetEm": next_reset_at(moment, settings.day_offset_hours),
         "assinaturaUrl": settings.billing_checkout_url or None,
+        "preferencias": _public_prefs(store.user_prefs(user.id)),
     }
+
+
+# Cor da tinta (texto e destaques) na ficha e na aventura. Sépia é o padrão.
+TINTAS = ("sepia", "carmim", "violeta", "rosa_antigo")
+
+
+def _public_prefs(prefs: dict) -> dict:
+    tinta = prefs.get("tinta")
+    return {"tinta": tinta if tinta in TINTAS else "sepia"}
 
 
 async def _treino(request: Request, store: Store, clock, settings: Settings, *, kind: str):
