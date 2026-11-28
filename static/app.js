@@ -685,7 +685,6 @@ async function abrirJogo(jogador) {
   mostrarLobby();
 }
 
-const ICONE_MOCHILA = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8V7a6 6 0 0 1 12 0v1"/><rect x="4" y="8" width="16" height="13" rx="2"/><path d="M9.5 13h5"/></svg>';
 
 async function carregarFichas() {
   const fichas = await api("/api/personagens");
@@ -728,7 +727,7 @@ async function carregarFichas() {
     mochila.className = "mochila-btn";
     mochila.title = "Mochila de " + ficha.nome;
     mochila.setAttribute("aria-label", "Abrir mochila de " + ficha.nome);
-    mochila.innerHTML = ICONE_MOCHILA;
+    mochila.textContent = "Mochila";
     mochila.addEventListener("click", (event) => {
       event.stopPropagation();
       selecionarPersonagem(ficha.id, "hub-tab-mochila");

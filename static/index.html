@@ -7,16 +7,20 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap">
-  <link rel="stylesheet" href="/static/styles.css?v=4">
-  <link rel="stylesheet" href="/static/gravura.css?v=2">
+  <link rel="stylesheet" href="/static/styles.css?v=5">
+  <link rel="stylesheet" href="/static/gravura.css?v=3">
   <script src="/static/tema.js?v=1"></script>
 </head>
 <body>
   <p class="tema-linha"><button type="button" id="alternar-tema">🌙 Modo escuro</button></p>
   <p id="status" role="status"></p>
 
-  <section id="auth">
-    <h1>RPG Multiverso</h1>
+  <section id="auth" class="gravura">
+    <header class="frontispicio">
+      <p class="sobretitulo">Crônicas de muitos mundos</p>
+      <h1>RPG Multiverso</h1>
+      <p class="vinheta" aria-hidden="true"><span>❦</span></p>
+    </header>
     <h2>Entrar</h2>
     <form id="auth-form">
       <label for="usuario">Usuário</label>
@@ -28,7 +32,7 @@
     </form>
   </section>
 
-  <section id="lobby" hidden>
+  <section id="lobby" class="gravura" hidden>
     <header class="topo">
       <h1>RPG Multiverso</h1>
       <p id="meta"></p>
@@ -387,6 +391,6 @@
   <footer>
     <p>Regras traduzidas e adaptadas. This work includes material from the System Reference Document 5.2 (“SRD 5.2”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.</p>
   </footer>
-  <script src="/static/app.js?v=2"></script>
+  <script src="/static/app.js?v=3"></script>
 </body>
 </html>
