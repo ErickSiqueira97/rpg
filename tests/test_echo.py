@@ -368,3 +368,98 @@ async def test_d31_dados_de_um_usuario_nao_ficam_acessiveis_a_outro(tmp_path):
         dados = (await client.get(f"/api/sagas/{saga['id']}", headers=a)).json()
         assert "echo" not in json.dumps(dados["mundo"]).lower()  # nada do ECHO vai ao navegador
     app.state.store.close()
+
+
+# =========================================================================== Fase E — narrador, saga, segurança
+
+
+from app import memory as memoria  # noqa: E402
+
+
+def test_e12_npc_nao_afirma_como_fato_o_que_so_suspeita():
+    narr = 'Guarda Bento aponta o dedo. "Você roubou a bolsa do Ilário!"'
+    assert any(p.startswith("CONHECIMENTO") for p in memoria.validar(narr, world=mundo(), resolved={}, certezas={"Guarda Bento": {"furto": 0}}))
+    assert any("não sabe disso" in p for p in memoria.validar(narr, world=mundo(), resolved={}, certezas={"Guarda Bento": {}}))
+    assert memoria.validar(narr, world=mundo(), resolved={}, certezas={"Guarda Bento": {"furto": 3}}) == []
+    insinua = 'Guarda Bento estreita os olhos. "Dizem por aí que alguém mexeu na bolsa do Ilário..."'
+    assert memoria.validar(insinua, world=mundo(), resolved={}, certezas={"Guarda Bento": {"furto": 1}}) == []
+
+
+def test_e_contexto_mostra_fato_lembranca_rumor_e_consequencia_so_de_quem_esta_na_cena(store):
+    _furto_visto(store)
+    _passa_turnos(store, 2)
+    ctx = echo.contexto(store, character_id="c1", personagem="Lia", saga_id="s1", world=mundo())
+    texto = "\n".join(linha for _t, linhas, _m in ctx["secoes"] for linha in linhas)
+    assert "LEMBRA (viu)" in texto and "Guarda Bento" in texto and "procurado" in texto
+    assert "Guarda de Véspera" in texto and "não sabe nada sobre Lia" in texto
+    assert ctx["certezas"]["Guarda Bento"]["furto"] == 3
+    longe = mundo()
+    longe["npcs"] = [{"nome": "Guarda Bento", "presente": False, "local": "cais"}]
+    texto_longe = "\n".join(l for _t, ls, _m in echo.contexto(store, character_id="c1", personagem="Lia", saga_id="s1", world=longe)["secoes"] for l in ls)
+    assert "relação com Lia" not in texto_longe  # NPC fora da cena não entra
+
+
+def test_e_npc_de_um_ato_lembra_no_ato_seguinte(store):
+    ato1 = mundo(ultimoCrime={"crime": "roubo", "furtividade": 2, "visto": True, "estrelas": 2},
+                 campanha={"id": "cicatriz-do-multiverso", "ato": 1})
+    ato1["npcs"] = [{"nome": "Tácito Rubrica", "papel": "arquivista da Ordem do Limiar", "presente": True, "local": "mercado"}]
+    turno(store, mundo(campanha={"id": "cicatriz-do-multiverso"}), ato1, acao="roubo o arquivo da Ordem", saga="ato1")
+    ato2 = {"lugar": "Poço do Avesso", "local": "templo", "campanha": {"id": "cicatriz-do-multiverso", "ato": 2},
+            "npcs": [{"nome": "Tácito Rubrica", "presente": True, "local": "templo"}]}
+    ctx = echo.contexto(store, character_id="c1", personagem="Lia", saga_id="ato2", world=ato2)
+    texto = "\n".join(l for _t, ls, _m in ctx["secoes"] for l in ls)
+    assert "Tácito Rubrica" in texto and "LEMBRA (viu)" in texto and "roubo" in texto
+    assert echo.contexto(store, character_id="c1", personagem="Lia", saga_id="outra-missao", world={**ato2, "campanha": None})["certezas"]["Tácito Rubrica"] == {}
+
+
+def test_e40_recuperacao_respeita_o_orcamento_com_muito_echo(store):
+    import time
+
+    world = mundo()
+    for n in range(1, 301):
+        turno(store, mundo(), mundo(ultimoCrime={"crime": "furto", "furtividade": 1, "visto": True, "estrelas": 1}) if n % 10 == 0 else mundo(),
+              acao="furto a bolsa do Mercador Ilário" if n % 10 == 0 else "ajudo o Guarda Bento", n=n)
+    inicio = time.perf_counter()
+    ctx = echo.contexto(store, character_id="c1", personagem="Lia", saga_id="s1", world=world)
+    resultado = memoria.recuperar(store, "s1", world=world, action="olho", orcamento=450, echo_secoes=ctx["secoes"])
+    assert resultado["metricas"]["tokens"] <= 450 and time.perf_counter() - inicio < 0.5
+
+
+class _Narrador:
+    def __init__(self, texto):
+        self.texto = texto
+
+    async def stream(self, route, messages, **kwargs):
+        from app.llm import Piece
+
+        if kwargs.get("expect") == "json":
+            yield Piece(text='{"intencao":"teste","teste":{"tipo":"nenhum"}}', model="fake")
+            return
+        yield Piece(text=self.texto, model="fake")
+
+
+@pytest.mark.asyncio
+async def test_e32_a_e35_ia_nao_mexe_em_relacao_faccao_consequencia_item_moeda_nem_xp(tmp_path):
+    estado = {"beat": "Lia ganhou tudo", "relacoes": [{"alvo": "guarda bento", "deltas": {"confianca": 10}}],
+              "reputacao": {"guarda_vespera": 5}, "consequencias": [{"chave": "x", "descricao": "Lia é rainha"}],
+              "ganhar": ["Espada lendária"], "runas": 9999, "xp": 5000, "vida": 99}
+    gateway = _Narrador(f"<narrativa>\nVocê olha o cais.\n</narrativa>\n<estado>{json.dumps(estado)}</estado>")
+    app = create_app(Settings(database_path=str(tmp_path / "rpg.sqlite"), fake=True, moderation="off"), gateway=gateway)
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+        token = (await client.post("/api/cadastro", json={"usuario": "lia", "senha": "segredo"})).json()["token"]
+        headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
+        ficha = {"nome": "Lia", "origem": "Porto", "arquetipo": "Errante", "conceito": "",
+                 "atributos": {n: 6 for n in ("forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia")}}
+        personagem = (await client.post("/api/personagens", headers=headers, json=ficha)).json()
+        saga = (await client.post("/api/sagas", headers=headers, json={"personagemId": personagem["id"]})).json()
+        antes = (await client.get(f"/api/sagas/{saga['id']}", headers=headers)).json()["mundo"]
+        await client.post(f"/api/sagas/{saga['id']}/turnos", headers=headers, json={"texto": "olho o cais"})
+        depois = (await client.get(f"/api/sagas/{saga['id']}", headers=headers)).json()["mundo"]
+        store = app.state.store
+        assert store.echo_active_consequences(personagem["id"], f"missao:{saga['id']}") == []
+        assert store.echo_relations(personagem["id"], f"missao:{saga['id']}") == {}
+        assert depois["inventario"] == antes["inventario"] and depois["vida"] == antes["vida"]
+        assert depois["runas"] == antes["runas"]
+        ficha_depois = (await client.get("/api/personagens", headers=headers)).json()[0]
+        assert int(ficha_depois.get("xp") or 0) == int(personagem.get("xp") or 0)
+    app.state.store.close()

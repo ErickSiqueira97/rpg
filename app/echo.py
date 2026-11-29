@@ -516,6 +516,82 @@ def encerramentos(store, character_id: str, relacoes_novas: list[dict]) -> list[
     return []
 
 
+# --------------------------------------------------------------------------- Fase E: contexto para o narrador
+ROTULO_MEMORIA = {
+    "presenciado": "LEMBRA (viu)", "recebido": "SOUBE", "rumor": "RUMOR", "suspeita": "SUSPEITA (não confirmou)",
+    "promessa": "PROMESSA", "divida": "DÍVIDA", "traicao": "TRAIÇÃO", "experiencia_positiva": "LEMBRA (bom)",
+    "experiencia_negativa": "LEMBRA (ruim)", "medo": "MEDO", "motivacao": "PRETENDE", "conhecimento": "SABE", "crenca": "ACREDITA",
+}
+CERTEZA = {"presenciado": 3, "recebido": 2, "conhecimento": 2, "experiencia_negativa": 3, "experiencia_positiva": 3,
+           "medo": 3, "rumor": 1, "suspeita": 0}
+
+
+def _resumo_relacao(dims: dict) -> str:
+    valores = sorted(((k, v) for k, v in dims.items() if k != "nome" and v), key=lambda kv: -abs(kv[1]))[:3]
+    return ", ".join(f"{k} {v:+d}" for k, v in valores)
+
+
+def _tipo_da_escolha(dedup: str | None) -> str:
+    partes = str(dedup or "").split("|")
+    return partes[1] if len(partes) > 1 else ""
+
+
+def contexto(store, *, character_id: str, personagem: str, saga_id: str, world: dict) -> dict:
+    """Seções do ECHO para a MEMÓRIA ESTRUTURADA e o mapa de certezas de cada NPC presente.
+
+    Poucas consultas e limitadas: relações em uma consulta; memória por NPC presente (até 6);
+    facções da região; consequências ativas (até 6).
+    """
+    from app.memory import testemunhas
+
+    campanha = campanha_de(world, saga_id)
+    regiao = regiao_de(world)
+    presentes = testemunhas(world)[:6]
+    relacoes = store.echo_relations(character_id, campanha, [chave_npc(n) for n in presentes])
+    linhas_npc: list[str] = []
+    certezas: dict[str, dict[str, int]] = {}
+    for nome in presentes:
+        memorias = store.npc_memories(character_id, campanha, nome, limite=8)
+        rel = _resumo_relacao(relacoes.get(chave_npc(nome), {}))
+        certezas[nome] = {}
+        for m in memorias:
+            tipo = _tipo_da_escolha(m.get("escolha"))
+            if tipo:
+                certezas[nome][tipo] = max(certezas[nome].get(tipo, -1), CERTEZA.get(m["tipo"], 0))
+        if not memorias and not rel:
+            continue
+        partes = [f"{ROTULO_MEMORIA.get(m['tipo'], m['tipo'].upper())}"
+                  + (f" de {m['origem']}" if m["tipo"] in {"recebido", "rumor"} and m.get("origem") else "")
+                  + (f" ({m['confiabilidade']}%)" if m["tipo"] in {"rumor", "suspeita"} else "") + f": {m['conteudo']}"
+                  for m in memorias[-4:]]
+        linhas_npc.append(f"- {nome}" + (f" — relação com {personagem}: {rel}" if rel else "") + (". " + " | ".join(partes) if partes else "")
+                          + f". Fora disso, não sabe nada sobre {personagem}.")
+    linhas_faccao: list[str] = []
+    for fid, faccao in FACCOES.items():
+        if not ("*" in faccao["regioes"] or any(r in regiao for r in faccao["regioes"])):
+            continue
+        escopo = _escopo_faccao(fid, campanha)
+        saber = store.holder_knowledge(character_id, faccao["nome"], [escopo])
+        rel = _resumo_relacao(store.echo_relation(character_id, escopo, f"faccao:{fid}"))
+        if not saber and not rel:
+            continue
+        ultimo = saber[-1] if saber else None
+        texto = (f"{'SOUBE' if ultimo['tipo'] == 'recebido' else 'RUMOR'} por {ultimo['origem']} ({ultimo['confiabilidade']}%): {ultimo['conteudo']}"
+                 if ultimo else "")
+        linhas_faccao.append(f"- {faccao['nome']}" + (f" — opinião sobre {personagem}: {rel}" if rel else "") + (f". {texto}" if texto else ""))
+    linhas_cons = [f"- {c['descricao']}" + (" (Multiverso)" if c["escopo"] == "multiverso" else "")
+                   for c in store.echo_active_consequences(character_id, campanha, regiao, limite=6)]
+    linhas_escolhas = [f"- [{e['estado']}] {e['executado'] or e['declarado']}"
+                       for e in reversed(store.echo_choices(character_id, campanha, limite=5, importancia_min=4))]
+    secoes = [
+        ("ECHO — CONSEQUÊNCIAS ATIVAS (fatos do mundo; já valem, não reaplique)", linhas_cons, "echo_consequencia"),
+        ("ECHO — O QUE CADA NPC PRESENTE LEMBRA DE " + personagem.upper() + " (só isso; rumor e suspeita não são fato)", linhas_npc, "echo_npc"),
+        ("ECHO — FACÇÕES DA REGIÃO (só o que chegou até elas)", linhas_faccao, "echo_faccao"),
+        ("ECHO — ESCOLHAS IMPORTANTES DESTA CAMPANHA", linhas_escolhas, "echo_escolha"),
+    ]
+    return {"secoes": secoes, "certezas": certezas}
+
+
 # --------------------------------------------------------------------------- turno
 
 

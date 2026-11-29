@@ -125,3 +125,165 @@ Na primeira jogada depois da atualização, `semear_campanha_antiga` registra os
 1. **Backup antes de implantar:** copie o banco do volume `rpg-data`, por exemplo o arquivo `.sqlite` junto com o `-wal` e o `-shm`, de preferência com o app parado. A migração só **cria** tabelas, então voltar ao código anterior funciona com o mesmo banco, porque as tabelas novas são ignoradas.
 2. **Homologue numa cópia do banco**, nunca no de produção. Abra o app apontando `DATABASE_PATH` para a cópia, jogue uma missão do Sal e uma do farol, e confira `memory_diagnostics` (`SELECT tipo, dados_json FROM memory_diagnostics ORDER BY created_at DESC LIMIT 20`).
 3. **Ajuste fino** por variável de ambiente, sem código: `MEMORY_MAX_TOKENS`.
+
+---
+
+# ECHO — o mundo que aprende com você
+
+O ECHO é uma camada sobre a Memory Engine 2.0. Ele não é uma segunda memória: usa as mesmas tabelas e a mesma transação do turno. Tudo é determinístico e não faz nenhuma chamada extra de IA.
+
+**Código:**
+
+| O quê | Onde |
+| --- | --- |
+| Lógica | `app/echo.py` |
+| Persistência | `app/echo_store.py` |
+| Administração | `app/echo_admin.py` |
+| Testes | `tests/test_echo.py` |
+
+**Fluxo do turno:**
+1. O jogador age.
+2. O motor resolve a ação.
+3. A Memory Engine registra o evento.
+4. O ECHO calcula:
+   - escolhas;
+   - percepção de cada NPC;
+   - memórias individuais;
+   - relações;
+   - rumores a caminho;
+   - rumores entregues e reações das facções;
+   - consequências.
+5. Tudo grava junto com o turno (`save_turn`).
+6. Na jogada seguinte, a recuperação leva ao narrador só o que importa para a cena.
+
+## Conceitos (separados de propósito)
+
+| Conceito | O que é | Onde fica |
+| --- | --- | --- |
+| Acontecimento | O que o motor executou | `memory_events`, campo `executado` da escolha |
+| Escolha | Ação relevante do jogador, com declarado, executado, narrado, quem percebeu e estado | `echo_choices` |
+| Percepção | O que cada NPC captou agora: viu, ouviu ou nada | `echo.percepcao` (calculada, não salva) |
+| Memória / conhecimento | O que cada NPC lembra, com origem e confiabilidade | `npc_knowledge` (ampliada) |
+| Suspeita | Ouviu algo sem ver quem foi (confiabilidade 40%) | `npc_knowledge.tipo = suspeita` |
+| Rumor | Chegou por terceiros e não é fato | `npc_knowledge.tipo = rumor` e `echo_transmissions` |
+| Relação | Nove dimensões por NPC (ou facção), com histórico | `echo_relations` e `echo_relation_history` |
+| Reputação da saga | A mesma de antes (`sheet.campanhas`). O ECHO só ajusta quando uma facção da saga fica sabendo de algo. | `sagas.ajustar_reputacao` |
+| Consequência | Mudança persistente no mundo, com origem, escopo, estado e histórico | `echo_consequences` |
+
+## Escolhas
+
+Uma escolha só é registrada quando tem um tipo reconhecido. Frase comum não vira escolha.
+
+| Tipo | Vem de |
+| --- | --- |
+| furto, roubo, homicídio | `mundo.ultimoCrime` |
+| matar, poupar, vencido rendido, ataque | estado dos inimigos e rolagem |
+| ameaça, mentira, persuasão | rolagem social |
+| entrega, pegar | objetos que mudaram de mão |
+| desmascarar | NPC com segredo revelado |
+| promessa, ajuda, acusação, traição | atos de fala |
+
+Os estados possíveis são `confirmada`, `tentativa_falhou` e `declarada`. Uma tentativa de roubo que falhou nunca vira roubo.
+
+## Conhecimento dos NPCs
+
+- **Estar no local não basta.** Quem dorme ou está desacordado não percebe. Com o protagonista escondido, NPC comum não vê nada, e NPC da missão segue o `percebe` do motor. Distraído só ouve.
+- **Quem viu** lembra do fato. **Quem só ouviu** fica com uma suspeita, sem saber quem foi. Quem não percebeu não sabe de nada.
+- **Crime que ninguém notou** (furtividade do motor) não deixa testemunha, só evidência.
+- **Memórias** são guardadas por personagem e campanha, então atravessam os atos de uma saga. Exemplo: Tácito viu algo no Ato I e lembra no Ato II.
+- **Reação** de cada NPC depende do temperamento, que vem dos dados dele (papel, personalidade, perfil). Não é sorteio.
+
+| Temperamento | Diante de um crime |
+| --- | --- |
+| Honesto | Denuncia |
+| Corrupto | Chantageia |
+| Rival da vítima | Acoberta |
+| Vítima | Denuncia |
+
+## Relações
+
+As dimensões são: confiança, respeito, medo, afinidade, rivalidade, gratidão, ressentimento, dívida e lealdade, de −10 a +10.
+
+- Elas só mudam por uma escolha que o NPC **percebeu**, com motivo registrado no histórico.
+- Não crescem com o tempo nem com a presença do NPC.
+- Reprocessar o mesmo turno não soma de novo, porque o histórico tem chave única.
+- Uma tentativa que falhou só afeta quem sofreu a tentativa.
+
+## Facções e rumores
+
+As facções são dados com regiões, membros, interesses, aliados, rivais, reações e escopo:
+- **Guarda de Véspera**, **Companhia Fiel da Balança** (rede de mercadores, alcance amplo) e **Povo de Véspera**: escopo pessoal. Lembram do personagem em qualquer aventura na região.
+- **Ordem do Limiar**: escopo de campanha.
+
+As rotas válidas de um rumor são:
+1. **Membro → própria facção:** atraso de 2 turnos.
+2. **Quem denuncia → facção que cuida disso na região:** atraso de 1 turno.
+3. **Facção → aliado:** atraso de 2 turnos, perde 20% de confiabilidade, até 3 saltos. Pode sofrer distorção determinística: exagero ou identidade imprecisa.
+
+Regras gerais:
+- Sem rota, a informação não anda. Nada é instantâneo: a entrega acontece num turno posterior do personagem.
+- A facção registra a informação como `recebido` (fonte direta, confiável) ou `rumor`, nunca como fato. Cada fonte fica registrada com a origem. O evento original e a escolha nunca mudam.
+
+A reação da facção segue os interesses dela:
+- ignora o que prejudica um rival;
+- reage em dobro quando atingem um dos seus;
+- com informação fraca ou identidade incerta, começa investigando; com informação forte e identificada, persegue.
+
+A opinião da facção muda uma vez por fato. Facções da saga refletem a mudança na reputação da campanha.
+
+## Consequências
+
+- A **chave** é um aspecto do mundo, por exemplo `guarda:situacao`. A nova consequência substitui a anterior, que fica no histórico, ou a encerra. Só existe uma ativa por chave.
+- **Regras atuais:**
+  - **Guarda:** investiga, depois manda prender (procurado). A busca acaba quando a confiança da Guarda volta por fatos que chegaram até ela.
+  - **Fiel da Balança:** recompensa por informação, ameaça ou negócio.
+  - **Povo:** desconfia, hostiliza ou acolhe.
+  - **Ordem:** desconfia, afasta, confia ou recruta.
+- **A IA não aplica consequências.** Chaves como "relacoes", "reputacao" e "consequencias" no `<estado>` são ignoradas.
+
+## Escopos e isolamento
+
+| Escopo | Chave | Quem vê |
+| --- | --- | --- |
+| Pessoal | `character_id` + `campanha = 'pessoal'` | Só esse personagem, em qualquer aventura da região. |
+| Campanha | `character_id` + `saga:<id>` ou `missao:<saga_id>` | Só aquela campanha. |
+| Multiverso | `escopo = 'multiverso'` | Todos. Só recebe por autorização explícita (`python -m app.echo_admin multiverso --chave ... --descricao ... --autorizado-por ...`). Nenhum turno grava aqui. |
+
+Nada do ECHO vai ao navegador. O jogador percebe o ECHO pela narração.
+
+## Para o narrador
+
+O ECHO entra na MEMÓRIA ESTRUTURADA logo depois do estado do motor, **dentro do mesmo orçamento** (`MEMORY_MAX_TOKENS`, que não foi aumentado). Ele manda quatro seções:
+1. consequências ativas da região;
+2. o que cada NPC presente lembra, com rótulos (LEMBRA, SOUBE, RUMOR, SUSPEITA, PROMESSA, PRETENDE) e o lembrete de que fora disso o NPC não sabe nada;
+3. o que as facções da região sabem;
+4. as escolhas importantes da campanha.
+
+O validador também bloqueia NPC que afirma como fato algo que só suspeita, ouviu como rumor ou não sabe, por exemplo "Você roubou!". Insinuar ou perguntar continua permitido.
+
+## Migrações (todas aditivas e idempotentes)
+
+| Migração | O que faz |
+| --- | --- |
+| `echo_a_v1` | Cria `echo_choices` e `echo_clock`. |
+| `echo_b_v1` | Adiciona colunas em `npc_knowledge` (`character_id`, `campanha`, `escolha`, `confiabilidade`, `meio`) e cria `echo_relations` e `echo_relation_history`. |
+| `echo_c_v1` | Cria `echo_transmissions`. |
+| `echo_d_v1` | Cria `echo_consequences`. |
+
+Os registros antigos continuam valendo. Os de `npc_knowledge` ficam com as colunas novas vazias e seguem funcionando por saga.
+
+## Limites de desempenho
+
+- **Por turno:** uma consulta de relações para todos os NPCs presentes, uma consulta de memória por NPC presente (até 6), uma por facção da região, uma de consequências (até 6), uma de escolhas (até 5) e as entregas devidas (até 20).
+- **Em escala:** o teste com 300 turnos recupera em menos de 0,5 s e respeita o orçamento.
+
+## Homologação
+
+1. Numa cópia do banco, jogue uma missão em Véspera:
+   - furte alguém diante de um guarda, depois jogue mais dois turnos;
+   - confira que nasceu a consequência `guarda:situacao` e a opinião da Guarda.
+2. Comece outra missão em Véspera com o mesmo personagem. A busca da Guarda deve aparecer no contexto, porque o escopo é pessoal.
+3. Com outro personagem, nada disso deve aparecer.
+4. Para inspecionar: `python -m app.echo_admin consequencias --personagem <id>`.
+
+**Limitação atual:** facções e regras de consequência cobrem Véspera e a primeira saga. Regiões e facções novas entram como dados em `FACCOES` e `CONSEQUENCIAS`.

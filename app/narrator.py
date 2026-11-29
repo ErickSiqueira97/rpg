@@ -246,9 +246,11 @@ class Narrator:
                     yield GameEvent("dados", {"mesa": resolved["mesa"]})
                 character.sheet = resolved.get("sheet") or character.sheet
                 locked_world = resolved.get("mundo") or memory["mundo"]
+                eco_contexto = eco.contexto(self.store, character_id=character.id, personagem=character.name,
+                                            saga_id=saga_id, world=locked_world)
                 recuperado = memoria.recuperar(
                     self.store, saga_id, world=locked_world, action=player_text or "",
-                    orcamento=self.settings.memory_max_tokens,
+                    orcamento=self.settings.memory_max_tokens, echo_secoes=eco_contexto["secoes"],
                 )
                 package = assemble_context(
                     character=character,
@@ -342,6 +344,7 @@ class Narrator:
                 problemas = memoria.validar(
                     parsed.narrative, world=locked_world, resolved=resolved, conhecimento=recuperado["conhecimento"],
                     missao_encerra=memoria.conclusao_aceita(locked_world, parsed.patch, texto_jogador, abertura),
+                    certezas=eco_contexto["certezas"],
                 )
                 diagnosticos = [memoria.diagnostico("recuperacao", message_count, recuperado["metricas"])]
                 if problemas:
@@ -359,6 +362,7 @@ class Narrator:
                         if again.narrative.strip() and not contradicts(again.narrative, resolved) and not memoria.validar(
                             again.narrative, world=locked_world, resolved=resolved, conhecimento=recuperado["conhecimento"],
                             missao_encerra=memoria.conclusao_aceita(locked_world, again.patch, texto_jogador, abertura),
+                            certezas=eco_contexto["certezas"],
                         ):
                             parsed = replace(again, narrative=npc_ocultar(again.narrative, locked_world),
                                              beat=npc_ocultar(again.beat, locked_world),

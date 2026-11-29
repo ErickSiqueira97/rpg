@@ -281,7 +281,8 @@ def _linha_evento(evento: dict) -> str:
     return f"- [#{evento['ordem']}{onde}; {selo}] {evento['descricao']}"
 
 
-def recuperar(store, saga_id: str, *, world: dict, action: str, orcamento: int = 500) -> dict:
+def recuperar(store, saga_id: str, *, world: dict, action: str, orcamento: int = 500,
+              echo_secoes: list | None = None) -> dict:
     """Seleciona o que o narrador precisa, por prioridade, dentro do orçamento de tokens."""
     secoes: list[tuple[str, list[str], str]] = []
     conflitos: list[str] = []
@@ -299,6 +300,8 @@ def recuperar(store, saga_id: str, *, world: dict, action: str, orcamento: int =
                f" ({npc.get('local') or 'local não registrado'})"
                for npc in world.get("npcs") or [] if isinstance(npc, dict) and npc.get("nome")]
     secoes.append(("ESTADO ATUAL DE OBJETOS E NPCs (motor; vale sobre qualquer lembrança)", atuais, "estado"))
+    # ECHO: consequências ativas e o que os NPCs presentes lembram vêm logo depois do estado do motor.
+    secoes.extend(echo_secoes or [])
 
     termos = _termos_da_acao(world, action)
     relacionados = store.memory_events_about(saga_id, termos, limite=6) if termos else []
@@ -365,8 +368,14 @@ def conclusao_aceita(world: dict, patch: dict, player_text: str, abertura: bool 
     return pedido.startswith("conclu") and not updates.get("encerramentoRecusado")
 
 
+ACUSACOES = {
+    "roubou": ("roubo", "furto"), "furtou": ("furto",), "matou": ("matar", "homicidio"), "assassinou": ("homicidio", "matar"),
+    "traiu": ("traicao",), "mentiu": ("mentira",), "atacou": ("ataque",), "ameacou": ("ameaca",),
+}
+
+
 def validar(narrativa: str, *, world: dict, resolved: dict, conhecimento: dict | None = None,
-            missao_encerra: bool = False) -> list[str]:
+            missao_encerra: bool = False, certezas: dict | None = None) -> list[str]:
     """Contradições objetivas entre a prosa e o que o motor/memória confirmam."""
     problemas: list[str] = []
     texto = _fold(narrativa)
@@ -422,6 +431,19 @@ def validar(narrativa: str, *, world: dict, resolved: dict, conhecimento: dict |
                     visivel = objetos_engine.mesmo_local(objeto.get("local"), local) or objeto.get("portador") == "protagonista"
                     if termo and termo in ff and termo not in sabe and not visivel:
                         problemas.append(f"CONHECIMENTO: {nome} fala de {entidade}, mas não presenciou nem soube disso.")
+    # ECHO: NPC não afirma como fato o que só suspeita ou ouviu dizer.
+    for nome, por_tipo in (certezas or {}).items():
+        primeiro = _fold(nome).split()[0] if _fold(nome).split() else ""
+        for paragrafo in _paragrafos(narrativa):
+            fp = _fold(paragrafo)
+            if not primeiro or primeiro not in fp:
+                continue
+            for verbo, tipos in ACUSACOES.items():
+                if re.search(r"\bvoce\s+(\w+\s+)?" + verbo + r"\b", fp):
+                    certeza = max((por_tipo.get(t, -1) for t in tipos), default=-1)
+                    if certeza < 2:
+                        problemas.append(f"CONHECIMENTO: {nome} afirma como fato que você {verbo}, mas "
+                                         + ("só tem rumor ou suspeita." if certeza >= 0 else "não sabe disso."))
     # Os segredos de NPC já têm guarda própria (app/engine/npcs.py, vazamentos).
     return list(dict.fromkeys(problemas))
 

@@ -43,6 +43,7 @@ Regras:
 - Graus do teste: "parcial" = o protagonista consegue parte do que queria, com a complicação indicada; "desastre" = complicação proporcional ao que foi tentado (ruído, rastro, oportunidade perdida, desconfiança). Desastre nunca é morte, ferimento sem rolagem, perda de item importante nem fim da missão.
 - MEMÓRIA ESTRUTURADA é o que de fato aconteceu, com a origem de cada item. O estado atual do motor vale sobre qualquer lembrança: objeto largado continua onde ficou e não está com o protagonista; NPC fora de cena não fala nem vê o protagonista.
 - Cada NPC sabe só o que a memória diz que ele presenciou ou recebeu. Não faça um NPC comentar o que não viu nem ouviu. Se um NPC contar algo a outro presente na cena, registre em "transmissoes".
+- Blocos "ECHO" dizem o que o mundo lembra do protagonista: consequências ativas já valem (narre, não reaplique); cada NPC sabe só o que está listado para ele. LEMBRA = viu; SOUBE = ouviu de alguém; RUMOR e SUSPEITA não são fato: o NPC pode insinuar, perguntar ou desconfiar, nunca afirmar. Relações e facções só mudam pelo motor.
 - Quando o protagonista se move, os NPCs ficam onde estavam, a não ser quem o acompanha ("acompanha": true) ou quem chega ao novo local ("chegou": true).
 - Responda só neste formato, sem texto fora das marcas:
 
