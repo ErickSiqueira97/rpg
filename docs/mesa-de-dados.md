@@ -1,0 +1,127 @@
+# Mesa de dados 3D — Fase 0 (auditoria e recomendação)
+
+Estado do código auditado: `main` em `20c7e27` (F3: técnicas individuais). Data: 29/11/2026.
+Nada do jogo foi alterado nesta fase. Os testes de bibliotecas rodaram fora do repositório.
+
+## 1. Como o motor rola dados hoje
+
+- `app/engine/rng.py`: todo dado sai de `roller(seed)` (SHA-256 → `random.Random`), `roll_die` e `roll_d20` (vantagem/desvantagem). O resultado é **determinístico pela semente**.
+- **Histórias** (`app/narrator.py`): um turno é uma requisição só, em SSE.
+  1. Texto do jogador → moderação → cota.
+  2. Semente `turn_key(saga_id, nº de mensagens, texto)`. Se já existe linha em `rolls` (PK `saga_id, turn_key`), reaproveita.
+  3. Senão, o **árbitro LLM** devolve só a intenção (tipo, perícia, atributo); o **código** (`resolve_action`) decide CD, rola e aplica. Grava em `rolls`.
+  4. O narrador recebe `RESULTADO_TRAVADO` (`format_locked`) e não pode contradizê-lo (`contradicts` + nova tentativa).
+  5. Eventos: `token` (prosa), `troca` (prosa com as linhas mecânicas na frente), `done` (mundo), `erro`.
+- **Duelos PvP** (`app/pvp.py`): requisição JSON (sem SSE). Semente `duel_id|rodada|assento` (não depende do texto). Mesmo `resolve_action`. Iniciativa d20 em `_start`.
+- **Arena / Professor / simulador** (`app/engine/duel.py`): luta automática só com o motor, sem narrador.
+- **O frontend não recebe dados estruturados.** Os números chegam só como texto em `linhas` (“⚔️ Ataque: 17 + 5 = 22 vs CA 15 — acerto · dano 1d8 + 3 = 9”). O dicionário `rolagem` guarda só o d20 do último golpe (`dados`, `usado`, `mod`, `prof`, `total`, `cd`, `resultado`, `dano`), e não vai para a tela.
+- **Uma ação resolve várias rolagens de uma vez**: d20 do jogador, dano, dano extra (forma, elixir, golpe oculto, presa marcada), ataques e dano dos inimigos no mesmo turno, salvaguarda contra a morte etc.
+
+## 2. Mapeamento dos sete dados (uso real no código)
+
+| Dado | Mecânicas existentes | Onde |
+|---|---|---|
+| D4 | Dano de adaga; elixir de fúria +1d4; Vida Falsa 2d4+4 PV temporários; poções 2d4+2 e 4d4+4; risco `dano_leve` 1d4 | `equipment.py`, `resolve.py` (`_extra_damage`, técnica modo vigor, `_risk_damage`), `world.py` (poção) |
+| D6 | Dano de armas (espada curta, maça, bordão, arco curto…); técnicas de ataque 2d6 / (círculo+2)d6; cura (círculo+1)d6; golpe oculto ⌈nível/2⌉d6; presa marcada 1d6; forma 1d6; recuo 1d6; risco `dano_medio`; dado de vida (Grimorista, Desperto); artes marciais d6 no nível 1–4; ataque natural Feral; dado de bônus | `resolve.py`, `combat.py`, `techniques.py` |
+| D8 | Dano de rapieira, espada longa, arco longo, besta leve; forma suprema 2d8; risco `dano_grave`; dado de vida (8 classes); artes marciais 5–10 | `equipment.py`, `resolve.py`, `sheet.py`, `combat.py` |
+| D10 | Besta pesada; espada longa versátil; Retomar Fôlego 1d10 + nível; dado de vida (Espadachim, Caçador, Sentinela); artes marciais 11–16 | `equipment.py`, `resolve.py:496`, `sheet.py` |
+| D12 | Machado grande; dado de vida do Furioso; artes marciais 17+ | `equipment.py`, `sheet.py`, `combat.py` |
+| D20 | Testes de perícia e atributo; salvaguardas; ataques (jogador e inimigos); iniciativa (PvP, arena); salvaguarda contra a morte; domínio; furtividade; veneno de poção; rerrolagem da Inspiração Heroica; Pequenino rerrola o 1 | `resolve.py`, `pvp.py`, `duel.py`, `world.py` |
+| D100 | **Nenhuma mecânica usa.** | — |
+
+Observações:
+- O sopro 1d10 do Sangue de Dragão existe só como texto do catálogo (`catalog.py:26`); o motor não rola. Não entra na mesa até existir no motor.
+- D100 fica suportado na mesa (pedido do projeto), mas sem uso mecânico. Convenção proposta: dois D10 (dezenas 00–90 + unidades 0–9), **00 + 0 = 100**, como no SRD.
+
+## 3. Bibliotecas estudadas
+
+Os três pacotes foram baixados e lidos. As duas WebGL rodaram de verdade num benchmark (seção 5).
+
+| Critério | Dice Box (`@3d-dice/dice-box` 1.1.4) | Dice Box ThreeJS (`@3d-dice/dice-box-threejs` 0.0.12) | dice-roller-3d (drdreo) |
+|---|---|---|---|
+| Tecnologia | BabylonJS 5.57 + AmmoJS (WASM), física e render num Web Worker com OffscreenCanvas | three.js 0.143 + cannon-es 0.20, tudo na thread principal | CSS 3D + LESS, webpack 4 |
+| Visual | O melhor: temas com mapa normal/especular, temas CC0 extras | Bom: materiais (metal, vidro, madeira), colorsets, texturas | Simples: só um cubo |
+| Física | A mais realista (Ammo) | Convincente (cannon-es) | Nenhuma: keyframes fixos |
+| Dados | d4–d20 e d100 | d4–d20 e d100 | **Só D6** |
+| Resultado definido pelo servidor | **Não existe** (zero ocorrências no código) | Existe (`"1d20@17"`): simula o lance e troca a numeração das faces. **Falhou no teste**: D4 quase sempre, D8 às vezes, D100 sempre que o valor não é múltiplo de 10 | Não |
+| D100 | Dado único de dezenas + d10 | **Um dado só de dezenas**; `1d100@37` caiu em 60 e 80 | — |
+| Personalização / skins | Temas por JSON + texturas | Colorsets e materiais por config | Só CSS |
+| Peso | `dist` 5,4 MB; worker 1,4 MB + core 0,2 MB min + Ammo WASM 0,2 MB | ES 0,7 MB não minificado (three embutido) + texturas/sons opcionais | Mínimo |
+| Licença | MIT (temas extras CC0) | MIT | MIT; o `.mp3` do repositório não tem licença declarada |
+| Manutenção | Último push 10/2024, 254 ★, 29 issues | Último push 11/2023, 77 ★, 13 issues, versão 0.0.x | Parado desde 09/2019, 9 ★ |
+| Integração com o projeto | Frontend sem build: dá para servir os arquivos de `static/vendor`; carregamento sob demanda viável | Idem; ES module único | Trivial, mas não serve |
+
+## 4. Recomendação de arquitetura
+
+**Nenhuma das três atende sozinha ao requisito central** (a animação terminar exatamente no número do servidor, nos sete dados):
+- Dice Box: bonita e leve para a thread principal, mas não aceita resultado definido.
+- Dice Box ThreeJS: tem a ideia certa (simular e renumerar), mas a implementação erra no D4, D8 e D100.
+- CSS: só D6.
+
+**Proposta: adaptador próprio sobre three.js + cannon-es (MIT, auto-hospedados), reaproveitando a técnica da Dice Box ThreeJS com correção garantida.**
+1. Simular o lance sem desenhar; ler a face que fica para cima.
+2. Renumerar as faces para que a face de cima mostre o valor do servidor (D4 lê o vértice de cima, não a face).
+3. Conferir no fim. Se a face visível não bater, girar o dado até a orientação da face certa nos últimos quadros. O número exibido sempre vem do servidor, nunca da física.
+4. D100 = dois D10 (dezenas + unidades).
+
+Plano B, se a fase 1 mostrar que o caminho acima custa demais: fazer um fork MIT da Dice Box ThreeJS e corrigir `swapDiceFace` para D4, D8 e D100. A Dice Box (Babylon) fica como referência visual. Ela só valeria o fork se o desempenho da thread principal virar problema, porque falta a ela a base do resultado definido.
+
+Camadas (nada de mecânica na biblioteca visual):
+- **Motor** (`app/engine`): sem mudança de regra. Novo **registrador de dados** em `rng.py`: `roll_die`/`roll_d20` anotam `{lados, valor, rótulo, quem}` numa lista do turno. A ordem de consumo do RNG não muda, então os testes e as rolagens já gravadas continuam iguais.
+- **Serviço de rolagem**: o `resolve_action` devolve `dados: [...]` estruturado ao lado de `linhas`; isso é gravado em `rolls` / `duel_messages`. As linhas antigas não têm o campo e continuam funcionando.
+- **Entrega**: novo evento SSE `dados` (histórias) e campo `dados` na resposta do turno (duelos), com os números, modificadores, CD e classificação **já calculados pelo motor**.
+- **Mesa** (`static/mesa.js`, carregado só quando chega o primeiro pedido de dados): mostra só os dados do pedido; o jogador clica para lançar; os dados dos inimigos rolam sozinhos, em grupo separado e mais rápido; a prosa já recebida fica no buffer até o fim da animação, com teto de tempo e botão “pular”.
+- **Fallback**: sem WebGL, ou em “reduzir movimento”, os mesmos números aparecem em cartões 2D com uma animação curta em CSS.
+- **Cosméticos**: itens `categoria: "cosmetico"` no catálogo existente, comprados pelo caminho único `wallet.gastar_diamantes`, com o equipado salvo em `/api/eu/preferencias`. Três encaixes: aparência, animação, efeitos. A mesa só lê o id do tema; o servidor nunca lê cosmético ao resolver.
+
+O clique do jogador é encenação: o número já foi sorteado e gravado no servidor antes da animação. Isso cumpre “o servidor é a autoridade”. A interface deve deixar isso honesto, sem sugerir que a força do clique influencia.
+
+## 5. Achado de segurança (anterior à mesa, e a mesa piora)
+
+Pela leitura de `narrator.py`, **sem teste executado**:
+- A semente da história inclui o **texto** da ação.
+- O evento `troca`, com as linhas mecânicas (o resultado), sai **antes** de gravar o turno.
+- Se a conexão cai antes do `done`, o `finally` devolve o turno à cota e nada é gravado.
+
+Ou seja: quem vê um resultado ruim pode fechar a aba e reenviar a ação com outra frase, ganhando uma rolagem nova. Hoje isso exige ler a prosa; com a mesa mostrando o d20 antes da narração, fica óbvio.
+
+Correção proposta para a fase 2 (precisa de decisão, porque muda a semente): amarrar a rolagem pendente ao estado da saga (`saga_id` + nº de mensagens) e não ao texto. Enquanto houver rolagem resolvida e não narrada, uma ação nova reaproveita o mesmo resultado; só um texto que o árbitro classifique como ação diferente gera rolagem nova. Nos duelos a semente já não depende do texto, e `turn_seat` + `_busy` já impedem processar duas vezes.
+
+## 6. Ambiente e desempenho (o que foi medido de fato)
+
+Máquina de desenvolvimento: Windows 11 Home 10.0.26300, Intel Core i3-1315U (6 núcleos / 8 threads), 7,7 GB RAM, Intel UHD Graphics (driver 31.0.101.4953). Navegador: o navegador embutido do app Claude (Chromium 156), WebGL 2 e OffscreenCanvas disponíveis, renderer ANGLE/D3D11. É um bom “computador comum de entrada”.
+
+Medido no benchmark:
+
+| Cenário | Dice Box ThreeJS | Dice Box |
+|---|---|---|
+| Carga da biblioteca + init (cache local) | ~0,2 s | ~0,5 s |
+| Heap JS da página após init | +1,6 MB → ~4 MB | ~12,6 MB (sem contar o worker) |
+| 1d20 até parar | 2,4–3,6 s | ~4,0 s |
+| Vários dados (2d6+1d8+1d4) | ~3,0 s | ~3,0 s |
+| 10 × 1d20 em sequência | 31 s (~3,1 s cada) | não terminou no tempo do teste |
+| Heap após 10 rolagens | ~8 MB, sem crescimento claro | — |
+| Resultado forçado correto | d20, d6, d10, d12 e 100 sim; **d4 não; d8 às vezes; d100 ≠ dezenas não** | não suportado |
+
+**Não é medição válida de FPS**: o painel do navegador estava oculto durante o teste, e o Chromium limita a animação de abas em segundo plano (deu 30 fps na ThreeJS e ~1 fps na thread principal da Dice Box). FPS, CPU e GPU precisam ser medidos com a janela visível na fase 1, nesta máquina e num celular.
+
+Conclusões que já valem:
+- ~3 s por rolagem é **demais para o ritmo da narração**. A mesa precisa de lance mais curto (≈1,2–1,8 s), dados dos inimigos em lote e botão pular.
+- Carregar sob demanda é obrigatório: ~0,7 MB de JS antes de minificar não pode pesar nas telas que não rolam.
+- Ao fechar a mesa, parar o laço de render e liberar geometrias e texturas (as bibliotecas não fazem isso sozinhas).
+
+Ainda não testado: abrir/fechar repetido, troca de cosmético, hardware mais fraco, celular, Firefox/Safari.
+
+## 7. Próximas fases (ordem proposta)
+
+1. **Protótipo isolado** (`static/mesa-prototipo.html`, fora do jogo): sete dados, adaptador com correção garantida, teste de 1.000 rolagens forçadas por tipo, FPS com janela visível.
+2. **Serviço**: registrador em `rng.py`, campo `dados`, correção da semente (seção 5), testes de idempotência.
+3. **Histórias**: evento `dados`, mesa contextual e buffer da prosa.
+4. **Duelos**: campo `dados` na resposta do turno, dados do oponente mostrados ao outro assento.
+5. **Cosméticos**: tema padrão grátis; encaixes premium pelo fluxo de Diamantes existente.
+6. **Otimização**: medições completas e documentação de limites.
+
+Decisões em aberto:
+1. Aprovar o adaptador próprio (three.js + cannon-es) em vez de usar uma biblioteca pronta.
+2. Aprovar a troca da semente das histórias (fecha a brecha da seção 5, mas muda como a rolagem de turnos novos é sorteada; as já gravadas não mudam).
+3. Clique obrigatório ou lance automático com opção de clicar: o clique em toda rolagem pode cansar nas lutas longas.
