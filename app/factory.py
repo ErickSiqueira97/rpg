@@ -172,6 +172,9 @@ def create_app(
             attributes, sheet, archetype = _build_sheet(body, origin, archetype)
         except ValueError as exc:
             return _erro(400, "ficha", str(exc))
+        # Prévia do kit inicial: o mesmo cálculo da criação, só que sem salvar nada.
+        kit = {"inventario": list(sheet.get("equipamento") or ["um pertence pessoal"]), "equipados": {}}
+        grant_starting_kit(kit, str(sheet.get("classeId") or ""), attributes)
         detail = _character_detail(
             attributes,
             sheet,
@@ -179,11 +182,16 @@ def create_app(
             name=str(body.get("nome") or ""),
             origin=origin,
             concept=str(body.get("conceito") or ""),
+            world=kit,
         )
         sources = sheet.get("fontesAtributos") or {}
         base = sources.get("base") or attributes
         return {
             "detalhamento": detail,
+            "kitInicial": {
+                "equipados": [entry["nome"] for entry in kit["equipados"].values()],
+                "mochila": list(kit["inventario"]),
+            },
             "previsaoAtributos": [
                 {
                     "id": item["id"],

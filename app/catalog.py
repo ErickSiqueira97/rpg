@@ -10,7 +10,7 @@ from pathlib import Path
 
 log = logging.getLogger("uvicorn.error")
 
-from app.engine.math import POINT_BUDGET, POINT_COST
+from app.engine.math import ATTR_NAMES, POINT_BUDGET, POINT_COST, SKILL_NAMES
 from app.engine.sheet import CLASSES as CLASS_STATS, apply_origin_bonus
 
 RACES = [
@@ -377,8 +377,8 @@ def public_catalog() -> dict:
             _with_resumo(
                 item,
                 "Talento: " + item["talento"]
-                + ". Perícias: " + ", ".join(item["pericias"])
-                + ". Bônus em: " + ", ".join(item["atributos"]) + ".",
+                + ". Perícias: " + ", ".join(SKILL_NAMES.get(p, p) for p in item["pericias"])
+                + ". Bônus em: " + ", ".join(ATTR_NAMES.get(a, a) for a in item["atributos"]) + ".",
             )
             for item in ORIGINS
         ],
@@ -397,6 +397,9 @@ def public_catalog() -> dict:
         "estagios": list(STAGE_LEVELS),
         "custosAtributos": POINT_COST,
         "orcamentoAtributos": POINT_BUDGET,
+        # Só para exibição (a criação de ficha mostra nomes, não ids).
+        "nomesPericias": dict(SKILL_NAMES),
+        "nomesAtributos": dict(ATTR_NAMES),
     }
 
 

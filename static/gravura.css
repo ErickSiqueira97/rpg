@@ -1253,3 +1253,159 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
   #lobby .lobby-nav { flex-wrap: wrap; overflow: visible; gap: 0 1rem; }
   #lobby .lobby-nav a { font-size: 1rem; }
 }
+
+/* =====================================================================
+   CRIAÇÃO EM ETAPAS (Missão 2): Identidade → Origem → Vocação → Atributos → Revisão.
+   O mesmo papel e a mesma tipografia da folha; só a ordem e a hierarquia mudam.
+   ===================================================================== */
+@media (min-width: 60rem) {
+  #ficha-dialog { width: min(64rem, calc(100% - 2rem)); }
+}
+
+/* Indicador de progresso: cinco numerais ligados por um filete. */
+.etapas-progresso { margin: 1rem 0 0.25rem; }
+.etapas-progresso ol { display: flex; margin: 0; padding: 0; list-style: none; }
+.etapas-progresso li { flex: 1 1 0; display: flex; align-items: center; min-width: 0; }
+.etapas-progresso li:first-child { flex: 0 0 auto; }
+.etapas-progresso li + li::before { content: ""; flex: 1 1 auto; min-width: 0.5rem; border-top: 1px solid var(--filete); margin: 0 0.35rem; }
+.gravura .etapas-progresso button {
+  display: inline-flex; align-items: center; gap: 0.45rem; flex: 0 0 auto;
+  min-height: 2.75rem; margin: 0; padding: 0 0.15rem;
+  border: 0; background: transparent; color: var(--sepia);
+  font: 400 1rem/1.1 var(--titulo); letter-spacing: 0.02em; cursor: pointer;
+}
+.gravura .etapas-progresso .numeral {
+  display: inline-grid; place-items: center; width: 2rem; height: 2rem; min-width: 0;
+  border: 3px double var(--filete); border-radius: 50%;
+  font: italic 0.95rem/1 var(--titulo-italico); color: var(--sepia);
+}
+.gravura .etapas-progresso .numeral::after { content: none; }
+.gravura .etapas-progresso button[data-estado="feita"] .numeral { border-color: var(--ouro); color: var(--tinta); }
+.gravura .etapas-progresso button[aria-current="step"] { color: var(--tinta); }
+.gravura .etapas-progresso button[aria-current="step"] .numeral { background: var(--carmim); border-color: var(--carmim); color: var(--carmim-tinta); box-shadow: inset 0 0 0 2px var(--carmim-tinta); }
+.gravura .etapas-progresso button[data-problema="true"] .numeral { border-color: var(--carmim); color: var(--carmim); }
+.gravura .etapas-progresso button[data-problema="true"] .etapa-nome::after { content: " !"; color: var(--carmim); }
+.gravura .etapas-progresso button:hover { color: var(--carmim); }
+.gravura .etapas-progresso button:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+@media (max-width: 47.99rem) {
+  .gravura .etapas-progresso .etapa-nome { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+
+/* Corpo: etapa à esquerda, resumo vivo à direita (no celular, recolhido no topo). */
+.criacao-corpo { display: flex; flex-direction: column; }
+.criacao-corpo > .criacao-resumo { order: -1; }
+@media (min-width: 60rem) {
+  .criacao-corpo { display: grid; grid-template-columns: minmax(0, 1fr) 15.5rem; gap: 0 2.25rem; align-items: start; }
+  .criacao-corpo > .criacao-resumo { order: 0; position: sticky; top: 0.5rem; margin-top: 1.5rem; }
+}
+.criacao-resumo details { border: 1px solid var(--filete); border-left: 3px double var(--ouro); padding: 0 0.85rem; margin-top: 0.75rem; }
+.criacao-resumo summary {
+  min-height: 2.75rem; display: flex; align-items: center;
+  font: italic 1.05rem/1.2 var(--titulo-italico); color: var(--tinta); cursor: pointer;
+}
+.resumo-corpo { padding: 0 0 0.75rem; }
+.resumo-corpo .retrato { width: 4.5rem; margin: 0.25rem auto 0; }
+.resumo-nome { margin: 0.35rem 0 0.5rem; text-align: center; font: 400 1.35rem/1.15 var(--titulo); color: var(--tinta); overflow-wrap: anywhere; }
+#resumo-escolhas { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 0.6rem; margin: 0; }
+#resumo-escolhas dt { align-self: center; font: 600 0.7rem/1.2 var(--texto); text-transform: uppercase; letter-spacing: 0.1em; color: var(--sepia); }
+#resumo-escolhas dd { margin: 0; border-bottom: 1px dotted var(--filete); }
+.gravura #resumo-escolhas .link {
+  display: block; width: 100%; min-height: 2.75rem; margin: 0; padding: 0.2rem 0; text-align: left;
+  border: 0; background: transparent; color: var(--tinta); text-decoration: none;
+  font: 400 0.98rem/1.25 var(--texto); overflow-wrap: anywhere;
+}
+.gravura #resumo-escolhas .link:hover { color: var(--carmim); text-decoration: underline; }
+
+/* Cabeçalho da etapa: onde estou e por que esta etapa importa. */
+.etapa-cabecalho { margin: 1.5rem 0 0; padding-bottom: 0.75rem; border-bottom: 3px double var(--filete); }
+.etapa-contador { margin: 0; font: 600 0.75rem/1.3 var(--texto); text-transform: uppercase; letter-spacing: 0.14em; color: var(--sepia); }
+.gravura .etapa-cabecalho h3 { margin: 0.15rem 0 0.35rem; font: 400 clamp(1.7rem, 6vw, 2.2rem)/1.1 var(--titulo); color: var(--tinta); }
+.gravura .etapa-cabecalho h3:focus { outline: none; }
+.gravura .etapa-cabecalho h3:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.etapa-intro { margin: 0; max-width: 40rem; font: italic 1.05rem/1.5 var(--titulo-italico); color: var(--sepia); }
+.gravura .etapa .folio > h4 { margin: 0 0 0.15rem; font: 400 1.35rem/1.2 var(--titulo); color: var(--tinta); }
+.gravura .etapa .folio > h4 + label[for="raca"], .gravura .etapa .folio > h4 + label[for="origem-id"],
+.gravura .etapa .folio > h4 + label[for="traco"], .gravura .etapa .folio > h4 + label[for="classe"],
+.gravura .etapa .folio > h4 + label[for="via"] {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0;
+}
+.gravura .folio-invocacao #quero { margin-top: 0.6rem; }
+
+/* Verbete da escolha: o que dá, o que custa, o que exige. */
+.gravura .verbete { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.3rem 0.9rem; margin: 0.6rem 0 0; }
+.gravura .verbete dt { font: 600 0.72rem/1.5 var(--texto); text-transform: uppercase; letter-spacing: 0.1em; color: var(--sepia); padding-top: 0.15rem; }
+.gravura .verbete dd { margin: 0; color: var(--tinta); font-size: 1rem; line-height: 1.45; }
+@media (max-width: 32rem) {
+  .gravura .verbete { grid-template-columns: 1fr; gap: 0; }
+  .gravura .verbete dd { margin-bottom: 0.45rem; }
+}
+.gravura .catalog-selected-summary .verbete { color: var(--tinta); }
+
+/* Avisos de regra e erros de campo: texto visível, nunca só cor. */
+.gravura .aviso-regra { margin: 0.75rem 0 0; padding: 0.45rem 0.7rem; border-left: 3px double var(--ouro); font: italic 1rem/1.45 var(--titulo-italico); color: var(--tinta); }
+.gravura .aviso-regra[data-grave="true"] { border-left-color: var(--carmim); color: var(--carmim); }
+.gravura .campo-erro { margin: 0.4rem 0 0; color: var(--carmim); font: italic 1rem/1.4 var(--titulo-italico); }
+.gravura .campo-erro::before { content: "✦ "; font-style: normal; }
+.gravura #nome[aria-invalid="true"] { border-bottom-color: var(--carmim); }
+.gravura .atributo button[data-bonus][data-permitido="true"] { border-color: var(--ouro); color: var(--tinta); }
+
+/* Habilidades iniciais: lista de verbetes. */
+.gravura .lista-habilidades { margin: 0.4rem 0 0; padding: 0; list-style: none; }
+.gravura .lista-habilidades li { padding: 0.55rem 0; border-bottom: 1px dotted var(--filete); }
+.gravura .lista-habilidades li:last-child { border-bottom: 0; }
+.gravura .lista-habilidades strong { display: block; font: 400 1.12rem/1.25 var(--titulo); color: var(--tinta); }
+.gravura .lista-habilidades span { display: block; color: var(--tinta); }
+.gravura .lista-habilidades small { display: block; margin-top: 0.1rem; color: var(--sepia); font-style: italic; font-size: 0.95rem; }
+
+/* Resultado dos atributos: tabela de livro-razão. */
+.gravura .tabela-atributos { width: 100%; border-collapse: collapse; margin-top: 0.4rem; font-variant-numeric: lining-nums tabular-nums; }
+.gravura .tabela-atributos th, .gravura .tabela-atributos td { padding: 0.45rem 0.3rem; border-bottom: 1px dotted var(--filete); text-align: center; }
+.gravura .tabela-atributos thead th { font: 600 0.7rem/1.2 var(--texto); text-transform: uppercase; letter-spacing: 0.1em; color: var(--sepia); border-bottom: 1px solid var(--filete); }
+.gravura .tabela-atributos tbody th { text-align: left; font: 400 1.05rem/1.2 var(--titulo); color: var(--tinta); }
+.gravura .tabela-atributos td:nth-child(3) { color: var(--sepia); font-size: 0.92rem; }
+.gravura .tabela-atributos td:nth-child(4) { font-weight: 600; color: var(--tinta); }
+.gravura .tabela-atributos .mod { font: 600 1.1rem/1 var(--texto); color: var(--carmim); }
+.gravura .resultado-combate { margin: 0.8rem 0 0.2rem; font: 400 1.2rem/1.3 var(--titulo); color: var(--tinta); font-variant-numeric: lining-nums; }
+@media (max-width: 32rem) {
+  .gravura .tabela-atributos th, .gravura .tabela-atributos td { padding: 0.4rem 0.15rem; }
+  .gravura .tabela-atributos td:nth-child(3) { font-size: 0.82rem; }
+}
+
+/* Revisão: frontispício do herói e blocos com "Editar". */
+.gravura .revisao-identidade { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 1.1rem; align-items: center; margin: 1.25rem 0 0.5rem; }
+.gravura .revisao-identidade .retrato { width: 6.5rem; margin: 0; }
+.gravura .revisao-nome { margin: 0; font: 400 clamp(1.7rem, 6vw, 2.3rem)/1.05 var(--titulo); color: var(--tinta); overflow-wrap: anywhere; }
+.gravura .revisao-vocacao { margin: 0.3rem 0 0; font: italic 1.1rem/1.35 var(--titulo-italico); color: var(--carmim); }
+.gravura .revisao-identidade p:not([class]) { margin: 0.15rem 0 0; color: var(--sepia); }
+.gravura .revisao-conceito { margin: 0.5rem 0 0; font: italic 1.02rem/1.45 var(--titulo-italico); color: var(--tinta); }
+.gravura .revisao-bloco { margin: 1.1rem 0 0; padding: 0 0 0.9rem; border-bottom: 1px solid var(--filete); }
+.gravura .revisao-bloco > header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.gravura .revisao-bloco h4 { margin: 0; font: 400 1.35rem/1.2 var(--titulo); color: var(--tinta); }
+.gravura .revisao-bloco .link { min-height: 2.75rem; margin: 0; padding: 0 0.25rem; border: 0; background: transparent; }
+.gravura .grade-atributos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; margin: 0.6rem 0 0; padding: 0; list-style: none; }
+@media (min-width: 40rem) { .gravura .grade-atributos { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.gravura .grade-atributos li { display: grid; justify-items: center; padding: 0.45rem 0.2rem; border: 1px solid var(--filete); text-align: center; }
+.gravura .grade-atributos span { font: 600 0.68rem/1.2 var(--texto); text-transform: uppercase; letter-spacing: 0.08em; color: var(--sepia); }
+.gravura .grade-atributos strong { font: 400 1.7rem/1.1 var(--titulo); color: var(--tinta); font-variant-numeric: lining-nums; }
+.gravura .grade-atributos small { color: var(--carmim); font-variant-numeric: lining-nums; }
+.gravura .revisao-pendencias { margin: 1rem 0 0; padding: 0.6rem 0.9rem; border: 1px solid var(--carmim); border-left: 4px double var(--carmim); }
+.gravura .revisao-pendencias .pendencias-titulo { margin: 0; font: italic 1.05rem/1.3 var(--titulo-italico); color: var(--carmim); }
+.gravura .revisao-pendencias ul { margin: 0.3rem 0 0; padding-left: 1.1rem; }
+.gravura .revisao-pendencias .link { min-height: 2.75rem; margin: 0; padding: 0 0.25rem; border: 0; background: transparent; }
+.gravura #quero-revisao h5 { margin: 0.9rem 0 0.2rem; font: 600 0.75rem/1.3 var(--texto); text-transform: uppercase; letter-spacing: 0.12em; color: var(--sepia); }
+.gravura #quero-revisao > h4 { margin: 0; font: 400 1.35rem/1.2 var(--titulo); color: var(--tinta); }
+.gravura #quero-revisao ul { margin: 0; padding-left: 1.1rem; }
+.gravura #quero-revisao li { margin: 0.25rem 0; }
+.gravura #quero-revisao small { display: block; }
+
+/* Colofão da criação: Voltar · Continuar ......... Cancelar */
+#ficha .colofao #fechar-ficha { margin-left: auto; min-height: 2.75rem; border: 0; background: transparent; }
+#ficha .colofao #confirmar-ficha { min-width: 9rem; }
+.resumo-corpo .retrato-legenda { display: none; }
+@media (max-width: 32rem) {
+  .gravura .verbete.verbete-curto { grid-template-columns: max-content minmax(0, 1fr); gap: 0.2rem 0.9rem; }
+  .gravura .verbete.verbete-curto dd { margin-bottom: 0; }
+  #ficha .colofao { flex-wrap: nowrap; gap: 0.5rem; }
+  #ficha .colofao #confirmar-ficha { min-width: 0; flex: 1 1 auto; padding: 0.5rem 0.8rem; }
+  #ficha .colofao #fechar-ficha { padding: 0 0.2rem; }
+}

@@ -126,13 +126,9 @@ function atributos() {
 }
 
 let bonusOrigem = { forca: 2, agilidade: 1 };
-let fichaRevisada = false;
-
+// Qualquer mudança no formulário: atualiza o resumo e agenda nova prévia do motor.
 function invalidarRevisao() {
-  if (!fichaRevisada) return;
-  fichaRevisada = false;
-  document.querySelector("#quero-revisao").hidden = true;
-  document.querySelector("#confirmar-ficha").textContent = "Revisar ficha";
+  if (typeof agendarPrevia === "function") agendarPrevia();
 }
 
 function dadosPersonagem() {
@@ -244,7 +240,26 @@ function atualizarPontos() {
     );
     button.disabled = !origin || !origin.atributos.includes(button.dataset.bonus);
   });
-  document.querySelector("#confirmar-ficha").disabled = !validAttributes || !bonusOrigemValido();
+  const aviso = document.querySelector("#atributos-aviso");
+  if (aviso) {
+    const restantes = budget - cost;
+    if (!validAttributes || !bonusOrigemValido()) {
+      aviso.textContent = !validAttributes
+        ? "A compra passou do limite: reduza algum atributo."
+        : "Escolha o bônus da origem: +2 e +1, ou +1 em três dos atributos destacados.";
+      aviso.dataset.grave = "true";
+      aviso.hidden = false;
+    } else if (restantes > 0) {
+      aviso.textContent = "Ainda restam " + restantes + " ponto(s). Você pode criar assim, mas pontos não gastos não ficam guardados.";
+      aviso.dataset.grave = "false";
+      aviso.hidden = false;
+    } else {
+      aviso.hidden = true;
+    }
+  }
+  document.querySelectorAll("[data-bonus]").forEach((button) => {
+    button.dataset.permitido = button.disabled ? "false" : "true";
+  });
 }
 
 document.querySelectorAll("[data-attr]").forEach((input) => {
@@ -279,18 +294,77 @@ function resumoOpcao(type, item) {
   return item && typeof item === "object" ? item.resumo || "" : "";
 }
 
+const NOMES_ATRIBUTO = {
+  forca: "Força", agilidade: "Agilidade", vigor: "Vigor",
+  percepcao: "Percepção", intelecto: "Intelecto", essencia: "Essência",
+};
+function nomeAtributo(id) {
+  return (catalogo && catalogo.nomesAtributos && catalogo.nomesAtributos[id]) || NOMES_ATRIBUTO[id] || id;
+}
+function nomePericia(id) {
+  return (catalogo && catalogo.nomesPericias && catalogo.nomesPericias[id]) || String(id).replace(/_/g, " ");
+}
+
+// Cada escolha vira um verbete: o que dá, o que custa, o que exige. Nada escondido em tooltip.
+function camposDaOpcao(type, item) {
+  if (!item || typeof item !== "object") return null;
+  if (type === "raca" && item.texto) {
+    return [["Papel", item.papel], ["Dons", item.texto], ["Fraqueza", item.fraqueza]];
+  }
+  if (type === "origem-id" && item.talento) {
+    return [
+      ["Talento", item.talento],
+      ["Perícias", (item.pericias || []).map(nomePericia).join(", ")],
+      ["Bônus de atributo em", (item.atributos || []).map(nomeAtributo).join(", ")],
+    ];
+  }
+  if (type === "classe" && item.dado) {
+    return [
+      ["Dado de vida", item.dado],
+      ["Salvaguardas", (item.salvaguardas || []).map(nomeAtributo).join(" e ")],
+      ["Perícias da classe", (item.pericias || []).map(nomePericia).join(", ")],
+      ["Subclasses", (item.subclasses || []).join(", ")],
+    ];
+  }
+  if (type === "subclasse" && item.foco) {
+    const marco = item.marco || {};
+    return [
+      ["Estilo", item.resumo],
+      ["Foco", item.foco],
+      [marco.nivel ? "No nível " + marco.nivel : "Marco", marco.nome ? marco.nome + ": " + marco.efeito : ""],
+      ["Herda da classe", item.dadosHerdados],
+    ];
+  }
+  if (type === "via" && item.atributo) {
+    return [["Atributo", nomeAtributo(item.atributo)], ["Dano", item.dano], ["Fraqueza", item.fraqueza]];
+  }
+  if (type === "traco" && item.beneficio) {
+    if (item.id === "dom_singular" && efeitoDomSingular) {
+      return [["Benefício", efeitoDomSingular.beneficio], ["Custo", efeitoDomSingular.custo]];
+    }
+    return [["Benefício", item.beneficio], ["Custo", item.custo]];
+  }
+  return null;
+}
+
 function atualizarResumoSelecionado(type, selected, element) {
   element.replaceChildren();
   if (!selected) return;
-  if (type !== "subclasse" || !selected.dadosHerdados) {
+  const campos = camposDaOpcao(type, selected);
+  if (!campos) {
     element.textContent = resumoOpcao(type, selected);
     return;
   }
-  const summary = document.createElement("span");
-  summary.textContent = resumoOpcao(type, selected);
-  const inherited = document.createElement("small");
-  inherited.textContent = "Dados herdados da classe: " + selected.dadosHerdados;
-  element.append(summary, inherited);
+  const lista = document.createElement("dl");
+  lista.className = "verbete";
+  campos.filter(([, valor]) => valor).forEach(([termo, valor]) => {
+    const dt = document.createElement("dt");
+    dt.textContent = termo;
+    const dd = document.createElement("dd");
+    dd.textContent = valor;
+    lista.append(dt, dd);
+  });
+  element.append(lista);
 }
 
 function renderCatalogPicker(type, items) {
@@ -407,6 +481,8 @@ async function prepararCatalogo(signal) {
   renderCatalogPicker("via", [{ id: "", nome: "Sem Via", resumo: "Sem atributo principal ou fraqueza de Via." }, ...catalogo.vias]);
   renderCatalogPicker("traco", [{ id: "", nome: "Nenhum", resumo: "Sem benefício ou custo adicional." }, ...catalogo.tracos]);
   atualizarPontos();
+  atualizarAvisosRegras();
+  atualizarResumoVivo();
 }
 
 function sincronizarClasse() {
@@ -530,6 +606,7 @@ function preencherFichaSugerida(data) {
   if (data.origemId) {
     document.querySelector("#origem-id").value = data.origemId;
     sincronizarOrigem();
+    renderCatalogPicker("origem-id", catalogo.origens);
   }
   document.querySelector("#via").value = data.via || "";
   document.querySelector("#via").dispatchEvent(new Event("change", { bubbles: true }));
@@ -555,7 +632,9 @@ function preencherFichaSugerida(data) {
     botoes: "Arquétipo escolhido.",
   };
   document.querySelector("#quero-resultado").textContent =
-    "Sugestão: " + data.nome + ". " + (stages[data.fonte] || "") + " O nome pedido não entra na ficha.";
+    "Sugestão: " + data.nome + ". " + (stages[data.fonte] || "") + " O nome pedido não entra na ficha."
+    + " Origem, Vocação e Atributos já foram preenchidos; confira cada etapa.";
+  atualizarAvisosRegras();
   invalidarRevisao();
   atualizarPontos();
 }
@@ -580,7 +659,12 @@ async function resolverQuero(extra = {}) {
 }
 
 document.querySelector("#quero").addEventListener("click", () => {
-  resolverQuero().catch((error) => say(error.message));
+  const botao = document.querySelector("#quero");
+  botao.disabled = true;
+  document.querySelector("#quero-resultado").textContent = "Consultando o registro…";
+  resolverQuero()
+    .catch((error) => { document.querySelector("#quero-resultado").textContent = error.message; })
+    .finally(() => { botao.disabled = false; });
 });
 
 document.querySelector("#nao-e-isso").addEventListener("click", async () => {
@@ -1073,8 +1157,10 @@ document.querySelector("#abrir-ficha").addEventListener("click", () => {
     document.querySelector("#ficha-referencia-selecionada").hidden = true;
     retratoEscolha = null;
     atualizarRetratoCriacao();
+    document.querySelector("#resumo-detalhes").open = window.matchMedia("(min-width: 60rem)").matches;
     fichaDialog.showModal();
-    document.querySelector("#nome").focus();
+    irPara(1, false);
+    document.querySelector("#quero-texto").focus();
   }).catch((error) => say(error.message));
 });
 document.querySelector("#fechar-ficha").addEventListener("click", () => fichaDialog.close());
@@ -1112,6 +1198,11 @@ function atualizarRetratoCriacao() {
     retratoEscolha = escolha;
     atualizarRetratoCriacao();
   });
+  const resumo = document.querySelector("#resumo-retrato");
+  if (resumo) {
+    if (retratoEscolha && retratoEscolha.arquivo) rpgRetrato.mostrar(resumo, { tipo: "upload", url: retratoPreviaUrl }, ctx);
+    else rpgRetrato.mostrar(resumo, atual, ctx);
+  }
 }
 document.querySelector("#raca").addEventListener("change", atualizarRetratoCriacao);
 document.querySelector("#classe").addEventListener("change", atualizarRetratoCriacao);
@@ -1204,24 +1295,21 @@ document.querySelector("#biblioteca-form").addEventListener("submit", async (eve
 
 document.querySelector("#ficha").addEventListener("submit", async (event) => {
   event.preventDefault();
-  const button = event.target.querySelector("button[type=submit]");
+  // Enter num campo, ou "Continuar": avança. Só a etapa de revisão cria a ficha.
+  if (etapaAtual < TOTAL_ETAPAS) {
+    avancar();
+    return;
+  }
+  const button = document.querySelector("#confirmar-ficha");
+  const problemas = problemasDaFicha();
+  if (problemas.length || !revisaoOk) {
+    renderizarRevisao();
+    return;
+  }
   button.disabled = true;
+  button.textContent = "Inscrevendo no registro…";
   try {
     const body = dadosPersonagem();
-    if (!fichaRevisada) {
-      const preview = await api("/api/personagens/detalhamento", {
-        method: "POST",
-        body: JSON.stringify(body),
-      });
-      renderizarDetalhamento(preview.detalhamento, document.querySelector("#quero-revisao"));
-      document.querySelector("#quero-origem-build").textContent = sugestaoAtual && sugestaoAtual.build
-        ? "Arquétipo: " + sugestaoAtual.build
-        : "";
-      document.querySelector("#quero-revisao").hidden = false;
-      fichaRevisada = true;
-      button.textContent = "Confirmar e criar";
-      return;
-    }
     const criado = await api("/api/personagens", {
       method: "POST",
       body: JSON.stringify(body),
@@ -1230,17 +1318,516 @@ document.querySelector("#ficha").addEventListener("submit", async (event) => {
       await enviarRetrato(criado.id, retratoEscolha).catch((error) => say("Ficha criada, mas o retrato falhou: " + error.message));
     }
     fichaDialog.close();
-    fichaRevisada = false;
-    document.querySelector("#quero-revisao").hidden = true;
-    button.textContent = "Revisar ficha";
-    say("Ficha criada.");
+    say(criado.nome + " entrou no registro de heróis.");
     await carregarFichas();
+    if (criado.id && typeof selecionarPersonagem === "function") selecionarPersonagem(criado.id);
   } catch (error) {
-    say(error.message);
+    renderizarPendencias([], error.message);
   } finally {
-    button.disabled = false;
+    atualizarBotaoConfirmar();
   }
 });
+
+// =====================================================================
+// Criação em etapas: Identidade → Origem → Vocação → Atributos → Revisão.
+// Todas as etapas vivem no mesmo formulário: voltar nunca apaga nada.
+// Os números da prévia e da revisão vêm do motor (/api/personagens/detalhamento).
+// =====================================================================
+const TOTAL_ETAPAS = 5;
+const NOMES_ETAPA = ["Identidade", "Origem", "Vocação", "Atributos", "Revisão"];
+let etapaAtual = 1;
+const etapasVisitadas = new Set([1]);
+let previaFicha = null;
+let previaChave = "";
+let previaSeq = 0;
+let previaTimer = null;
+let revisaoOk = false;
+
+function sinal(valor) {
+  const n = Number(valor) || 0;
+  return n >= 0 ? "+" + n : String(n);
+}
+
+function textoSelecionado(id) {
+  const select = document.getElementById(id);
+  return select && !select.hidden && select.selectedOptions[0] ? select.selectedOptions[0].textContent : "";
+}
+
+function tracoAtual() {
+  return catalogo ? catalogo.tracos.find((item) => item.id === document.querySelector("#traco").value) : null;
+}
+
+function tracoBloqueiaVia() {
+  const traco = tracoAtual();
+  return Boolean(traco && traco.efeito_motor && traco.efeito_motor.bloqueia_via);
+}
+
+async function obterPrevia() {
+  const chave = JSON.stringify(dadosPersonagem());
+  if (previaFicha && chave === previaChave) return previaFicha;
+  const data = await api("/api/personagens/detalhamento", { method: "POST", body: chave });
+  previaFicha = data;
+  previaChave = chave;
+  return data;
+}
+
+function problemasDaFicha() {
+  const lista = [];
+  if (!document.querySelector("#nome").value.trim()) {
+    lista.push({ etapa: 1, texto: "Falta o nome do herói." });
+  }
+  const orcamento = catalogo ? catalogo.orcamentoAtributos : 0;
+  const custo = custoCompra();
+  if (!Number.isFinite(custo) || custo > orcamento) {
+    lista.push({ etapa: 4, texto: "A compra de pontos passou do limite ou tem valor fora de 8 a 15." });
+  }
+  if (!bonusOrigemValido()) {
+    lista.push({ etapa: 4, texto: "Distribua o bônus da origem: +2 e +1, ou +1 em três atributos que a origem permite." });
+  }
+  return lista;
+}
+
+function problemasDaEtapa(numero) {
+  return problemasDaFicha().filter((item) => item.etapa === numero);
+}
+
+function atualizarProgresso() {
+  document.querySelectorAll("[data-ir-etapa]").forEach((botao) => {
+    const numero = Number(botao.dataset.irEtapa);
+    if (numero === etapaAtual) botao.setAttribute("aria-current", "step");
+    else botao.removeAttribute("aria-current");
+    botao.dataset.estado = numero === etapaAtual ? "atual" : etapasVisitadas.has(numero) ? "feita" : "futura";
+    const problema = numero !== etapaAtual && numero !== TOTAL_ETAPAS && etapasVisitadas.has(numero)
+      && problemasDaEtapa(numero).length > 0;
+    botao.dataset.problema = problema ? "true" : "false";
+    const rotulo = "Etapa " + numero + " de " + TOTAL_ETAPAS + ": " + NOMES_ETAPA[numero - 1]
+      + (numero === etapaAtual ? " (atual)" : "") + (problema ? ", precisa de atenção" : "");
+    botao.setAttribute("aria-label", rotulo);
+  });
+}
+
+function atualizarBotaoConfirmar() {
+  const botao = document.querySelector("#confirmar-ficha");
+  if (etapaAtual === TOTAL_ETAPAS) {
+    botao.textContent = "Criar herói";
+    botao.disabled = !revisaoOk || problemasDaFicha().length > 0;
+  } else {
+    botao.textContent = "Continuar";
+    botao.disabled = false;
+  }
+  document.querySelector("#etapa-voltar").hidden = etapaAtual === 1;
+}
+
+function irPara(numero, foco = true) {
+  etapaAtual = Math.min(Math.max(1, numero), TOTAL_ETAPAS);
+  etapasVisitadas.add(etapaAtual);
+  document.querySelectorAll("#ficha .etapa").forEach((secao) => {
+    secao.hidden = Number(secao.dataset.etapa) !== etapaAtual;
+  });
+  revisaoOk = false;
+  atualizarProgresso();
+  atualizarBotaoConfirmar();
+  fichaDialog.scrollTop = 0;
+  if (foco) {
+    const titulo = document.getElementById("etapa-" + etapaAtual + "-titulo");
+    if (titulo) titulo.focus({ preventScroll: true });
+  }
+  if (etapaAtual === 3 || etapaAtual === 4) renderizarPreviaEtapa();
+  if (etapaAtual === 5) renderizarRevisao();
+}
+
+function avancar() {
+  if (etapaAtual === 1 && !document.querySelector("#nome").value.trim()) {
+    const nome = document.querySelector("#nome");
+    document.querySelector("#nome-erro").hidden = false;
+    nome.setAttribute("aria-invalid", "true");
+    document.querySelector("#nome-erro").scrollIntoView({ block: "center" });
+    nome.focus({ preventScroll: true });
+    return;
+  }
+  if (etapaAtual === 4) {
+    const problemas = problemasDaEtapa(4);
+    if (problemas.length) {
+      const aviso = document.querySelector("#atributos-aviso");
+      aviso.textContent = problemas.map((item) => item.texto).join(" ");
+      aviso.hidden = false;
+      aviso.dataset.grave = "true";
+      aviso.scrollIntoView({ block: "center" });
+      return;
+    }
+  }
+  irPara(etapaAtual + 1);
+}
+
+function agendarPrevia() {
+  atualizarResumoVivo();
+  atualizarProgresso();
+  if (etapaAtual === TOTAL_ETAPAS) atualizarBotaoConfirmar();
+  clearTimeout(previaTimer);
+  previaTimer = setTimeout(() => {
+    if (fichaDialog.open && (etapaAtual === 3 || etapaAtual === 4)) renderizarPreviaEtapa();
+  }, 250);
+}
+
+async function renderizarPreviaEtapa() {
+  const seq = ++previaSeq;
+  let data = null;
+  let erro = null;
+  try {
+    data = await obterPrevia();
+  } catch (error) {
+    erro = error;
+  }
+  if (seq !== previaSeq) return;
+  if (etapaAtual === 3) renderizarHabilidades(data, erro);
+  if (etapaAtual === 4) renderizarResultadoAtributos(data, erro);
+}
+
+function linhaHabilidade(nome, descricao, nota) {
+  const li = document.createElement("li");
+  const titulo = document.createElement("strong");
+  titulo.textContent = nome;
+  li.append(titulo);
+  if (descricao) {
+    const texto = document.createElement("span");
+    texto.textContent = descricao;
+    li.append(texto);
+  }
+  if (nota) {
+    const extra = document.createElement("small");
+    extra.textContent = nota;
+    li.append(extra);
+  }
+  return li;
+}
+
+function listaHabilidades(detalhamento) {
+  const ul = document.createElement("ul");
+  ul.className = "lista-habilidades";
+  const poderes = (detalhamento && detalhamento.poderes) || {};
+  ((poderes.habilidadesNivel1 || {}).itens || []).forEach((item) => {
+    ul.append(linhaHabilidade(item.nome, item.descricao, item.pendente && item.escolha ? "A definir em jogo: " + item.escolha : ""));
+  });
+  const energia = poderes.energia || {};
+  if (Number(energia.peMax) > 0) {
+    ul.append(linhaHabilidade("Pontos de Energia: " + energia.peMax, energia.fonte ? "Fonte: " + energia.fonte + "." : "", ""));
+  }
+  return ul;
+}
+
+function renderizarHabilidades(data, erro) {
+  const alvo = document.querySelector("#habilidades-iniciais");
+  alvo.replaceChildren();
+  if (erro || !data) {
+    const p = document.createElement("p");
+    p.className = "muted";
+    p.textContent = erro ? erro.message : "Sem prévia disponível.";
+    alvo.append(p);
+    return;
+  }
+  const ul = listaHabilidades(data.detalhamento);
+  if (!ul.childElementCount) {
+    const p = document.createElement("p");
+    p.className = "muted";
+    p.textContent = "Esta combinação não tem habilidades de nível 1 registradas.";
+    alvo.append(p);
+    return;
+  }
+  const intro = document.createElement("p");
+  intro.className = "muted";
+  intro.textContent = "O que o herói já sabe fazer no nível 1, segundo o motor:";
+  alvo.append(intro, ul);
+}
+
+function renderizarResultadoAtributos(data, erro) {
+  const alvo = document.querySelector("#atributos-resultado");
+  alvo.replaceChildren();
+  if (erro || !data) {
+    const p = document.createElement("p");
+    p.className = "muted";
+    p.textContent = erro ? erro.message : "Sem prévia disponível.";
+    alvo.append(p);
+    return;
+  }
+  const detalhamento = data.detalhamento;
+  const tabela = document.createElement("table");
+  tabela.className = "tabela-atributos";
+  const cabeca = document.createElement("thead");
+  cabeca.innerHTML = "<tr><th scope=\"col\">Atributo</th><th scope=\"col\">Base</th><th scope=\"col\">Bônus</th><th scope=\"col\">Total</th><th scope=\"col\">Mod</th></tr>";
+  const corpo = document.createElement("tbody");
+  (detalhamento.atributos || []).forEach((attr) => {
+    const tr = document.createElement("tr");
+    const partes = [];
+    if (attr.origem) partes.push(sinal(attr.origem) + " origem");
+    if (attr.raca) partes.push(sinal(attr.raca) + " raça");
+    if (attr.classe) partes.push(sinal(attr.classe) + " classe");
+    if (attr.outros) partes.push(sinal(attr.outros) + " outros");
+    const celulas = [attr.nome, String(attr.base), partes.join(", ") || "—", String(attr.total), sinal(attr.modificador)];
+    celulas.forEach((texto, indice) => {
+      const td = document.createElement(indice === 0 ? "th" : "td");
+      if (indice === 0) td.scope = "row";
+      td.textContent = texto;
+      if (indice === 4) td.className = "mod";
+      tr.append(td);
+    });
+    corpo.append(tr);
+  });
+  tabela.append(cabeca, corpo);
+  alvo.append(tabela);
+  const stats = detalhamento.estatisticas || [];
+  const pegar = (id) => stats.find((item) => item.id === id);
+  const linha = document.createElement("p");
+  linha.className = "resultado-combate";
+  const pv = pegar("pv");
+  const ca = pegar("ca");
+  const ini = pegar("iniciativa");
+  linha.textContent = [pv && "PV " + pv.valor, ca && "CA " + ca.valor, ini && "Iniciativa " + sinal(ini.valor)].filter(Boolean).join(" · ");
+  alvo.append(linha);
+  const classe = catalogo.classes.find((item) => item.id === document.querySelector("#classe").value);
+  const via = catalogo.vias.find((item) => item.id === document.querySelector("#via").value);
+  const dicas = [];
+  if (classe) dicas.push("Salvaguardas de " + classe.nome + ": " + classe.salvaguardas.map(nomeAtributo).join(" e ") + ".");
+  if (via && !tracoBloqueiaVia()) dicas.push("A Via " + via.nome + " usa " + nomeAtributo(via.atributo) + ".");
+  if (dicas.length) {
+    const p = document.createElement("p");
+    p.className = "muted";
+    p.textContent = dicas.join(" ");
+    alvo.append(p);
+  }
+}
+
+function blocoRevisao(titulo, etapa, conteudo) {
+  const secao = document.createElement("section");
+  secao.className = "revisao-bloco";
+  const cabeca = document.createElement("header");
+  const h = document.createElement("h4");
+  h.textContent = titulo;
+  cabeca.append(h);
+  if (etapa) {
+    const editar = document.createElement("button");
+    editar.type = "button";
+    editar.className = "link";
+    editar.textContent = "Editar";
+    editar.setAttribute("aria-label", "Editar " + titulo.toLowerCase());
+    editar.addEventListener("click", () => irPara(etapa));
+    cabeca.append(editar);
+  }
+  secao.append(cabeca);
+  conteudo.forEach((item) => item && secao.append(item));
+  return secao;
+}
+
+function renderizarPendencias(problemas, erroMotor) {
+  const caixa = document.querySelector("#revisao-pendencias");
+  caixa.replaceChildren();
+  if (!problemas.length && !erroMotor) {
+    caixa.hidden = true;
+    return;
+  }
+  const titulo = document.createElement("p");
+  titulo.className = "pendencias-titulo";
+  titulo.textContent = "Antes de criar, resolva:";
+  const ul = document.createElement("ul");
+  problemas.forEach((item) => {
+    const li = document.createElement("li");
+    li.textContent = item.texto + " ";
+    const corrigir = document.createElement("button");
+    corrigir.type = "button";
+    corrigir.className = "link";
+    corrigir.textContent = "Corrigir em " + NOMES_ETAPA[item.etapa - 1];
+    corrigir.addEventListener("click", () => irPara(item.etapa));
+    li.append(corrigir);
+    ul.append(li);
+  });
+  if (erroMotor) {
+    const li = document.createElement("li");
+    li.textContent = erroMotor;
+    ul.append(li);
+  }
+  caixa.append(titulo, ul);
+  caixa.hidden = false;
+}
+
+async function renderizarRevisao() {
+  const alvo = document.querySelector("#revisao-ficha");
+  const numeros = document.querySelector("#quero-revisao");
+  revisaoOk = false;
+  atualizarBotaoConfirmar();
+  const problemas = problemasDaFicha();
+  renderizarPendencias(problemas, "");
+  const carregando = document.createElement("p");
+  carregando.className = "muted";
+  carregando.textContent = "Consultando o motor do jogo…";
+  alvo.replaceChildren(carregando);
+  numeros.hidden = true;
+  const seq = ++previaSeq;
+  let data;
+  try {
+    data = await obterPrevia();
+  } catch (error) {
+    if (seq !== previaSeq || etapaAtual !== TOTAL_ETAPAS) return;
+    alvo.replaceChildren();
+    renderizarPendencias(problemas, error.message);
+    return;
+  }
+  if (seq !== previaSeq || etapaAtual !== TOTAL_ETAPAS) return;
+  const d = data.detalhamento;
+  const ident = d.identidade || {};
+
+  const cabeca = document.createElement("div");
+  cabeca.className = "revisao-identidade";
+  const figura = document.createElement("figure");
+  figura.className = "retrato";
+  if (window.rpgRetrato) {
+    const ctx = contextoRetratoCriacao();
+    if (retratoEscolha && retratoEscolha.arquivo && retratoPreviaUrl) rpgRetrato.mostrar(figura, { tipo: "upload", url: retratoPreviaUrl }, ctx);
+    else rpgRetrato.mostrar(figura, retratoEscolha && retratoEscolha.galeria ? { tipo: "galeria", id: retratoEscolha.galeria } : null, ctx);
+  }
+  const texto = document.createElement("div");
+  const nome = document.createElement("p");
+  nome.className = "revisao-nome";
+  nome.textContent = ident.nome || document.querySelector("#nome").value.trim() || "Sem nome";
+  const vocacao = document.createElement("p");
+  vocacao.className = "revisao-vocacao";
+  vocacao.textContent = [ident.classe, ident.subclasse].filter(Boolean).join(" · ") + " · nível " + (ident.nivel || 1);
+  const linhagem = document.createElement("p");
+  const variante = textoSelecionado("variante");
+  linhagem.textContent = (ident.raca || "") + (variante && variante !== "—" ? " (" + variante + ")" : "") + " · " + (ident.origem || "");
+  texto.append(nome, vocacao, linhagem);
+  const conceito = document.querySelector("#conceito").value.trim();
+  if (conceito) {
+    const frase = document.createElement("p");
+    frase.className = "revisao-conceito";
+    frase.textContent = "“" + conceito.replace(/^["“”']+|["“”']+$/g, "") + "”";
+    texto.append(frase);
+  }
+  cabeca.append(figura, texto);
+
+  const dl = (pares) => {
+    const lista = document.createElement("dl");
+    lista.className = "verbete";
+    pares.filter(([, valor]) => valor).forEach(([termo, valor]) => {
+      const dt = document.createElement("dt");
+      dt.textContent = termo;
+      const dd = document.createElement("dd");
+      dd.textContent = valor;
+      lista.append(dt, dd);
+    });
+    return lista;
+  };
+  const origem = catalogo.origens.find((item) => item.id === document.querySelector("#origem-id").value);
+  const traco = tracoAtual();
+  const blocoOrigem = blocoRevisao("Origem", 2, [dl([
+    ["Raça", ident.raca + (variante && variante !== "—" ? " (" + variante + ")" : "")],
+    ["Origem", (ident.origem || "") + (origem ? " · talento " + origem.talento : "")],
+    ["Traço", traco ? traco.nome + ": " + traco.beneficio + " Custo: " + traco.custo : "Nenhum"],
+  ])]);
+
+  const blocoVocacao = blocoRevisao("Vocação", 3, [dl([
+    ["Classe", ident.classe],
+    ["Subclasse", ident.subclasse],
+    ["Via", tracoBloqueiaVia() ? "Nenhuma (o traço " + (traco ? traco.nome : "") + " não usa Vias)" : ident.via],
+  ]), listaHabilidades(d)]);
+
+  const grade = document.createElement("ul");
+  grade.className = "grade-atributos";
+  (d.atributos || []).forEach((attr) => {
+    const li = document.createElement("li");
+    const rotulo = document.createElement("span");
+    rotulo.textContent = attr.nome;
+    const total = document.createElement("strong");
+    total.textContent = String(attr.total);
+    const mod = document.createElement("small");
+    mod.textContent = "mod " + sinal(attr.modificador);
+    li.append(rotulo, total, mod);
+    grade.append(li);
+  });
+  const blocoAtributos = blocoRevisao("Atributos", 4, [grade]);
+
+  const stats = d.estatisticas || [];
+  const listaCombate = dl(stats.map((item) => [
+    item.nome, item.id === "iniciativa" || item.id === "proficiencia" ? sinal(item.valor) : String(item.valor),
+  ]));
+  listaCombate.classList.add("verbete-curto");
+  const blocoCombate = blocoRevisao("Em combate", 0, [listaCombate]);
+
+  const kit = data.kitInicial || { equipados: [], mochila: [] };
+  const pericias = (d.pericias || []).map((item) => item.nome).join(", ");
+  const blocoKit = blocoRevisao("Kit e perícias", 0, [dl([
+    ["Empunhado", kit.equipados.join(", ")],
+    ["Na mochila", kit.mochila.join(", ")],
+    ["Perícias", pericias || "Nenhuma perícia proficiente."],
+  ])]);
+
+  alvo.replaceChildren(cabeca, blocoOrigem, blocoVocacao, blocoAtributos, blocoCombate, blocoKit);
+  renderizarDetalhamento(d, numeros);
+  document.querySelector("#quero-origem-build").textContent = sugestaoAtual && sugestaoAtual.build
+    ? "Arquétipo sugerido: " + sugestaoAtual.build
+    : "";
+  numeros.hidden = false;
+  revisaoOk = true;
+  atualizarBotaoConfirmar();
+}
+
+function atualizarResumoVivo() {
+  const nome = document.querySelector("#nome").value.trim();
+  document.querySelector("#resumo-nome").textContent = nome || "Sem nome";
+  const lista = document.querySelector("#resumo-escolhas");
+  if (!lista || !catalogo) return;
+  lista.replaceChildren();
+  const variante = textoSelecionado("variante");
+  const orcamento = catalogo.orcamentoAtributos;
+  const custo = custoCompra();
+  const pares = [
+    ["Raça", textoSelecionado("raca") + (variante && variante !== "—" ? " (" + variante + ")" : ""), 2],
+    ["Origem", textoSelecionado("origem-id"), 2],
+    ["Traço", textoSelecionado("traco"), 2],
+    ["Classe", textoSelecionado("classe"), 3],
+    ["Subclasse", textoSelecionado("subclasse"), 3],
+    ["Via", tracoBloqueiaVia() ? "Nenhuma (traço)" : textoSelecionado("via"), 3],
+    ["Pontos", Number.isFinite(custo) ? String(orcamento - custo) + " restantes" : "inválido", 4],
+  ];
+  pares.forEach(([termo, valor, etapa]) => {
+    const dt = document.createElement("dt");
+    dt.textContent = termo;
+    const dd = document.createElement("dd");
+    const ir = document.createElement("button");
+    ir.type = "button";
+    ir.className = "link";
+    ir.textContent = valor || "—";
+    ir.setAttribute("aria-label", termo + ": " + (valor || "não escolhido") + ". Ir para " + NOMES_ETAPA[etapa - 1]);
+    ir.addEventListener("click", () => irPara(etapa));
+    dd.append(ir);
+    lista.append(dt, dd);
+  });
+}
+
+function atualizarAvisosRegras() {
+  if (!catalogo) return;
+  const traco = tracoAtual();
+  const bloqueia = tracoBloqueiaVia();
+  const avisoTraco = document.querySelector("#traco-aviso");
+  avisoTraco.hidden = !bloqueia;
+  avisoTraco.textContent = bloqueia ? "Este traço não usa Vias: qualquer Via escolhida na Vocação será ignorada." : "";
+  const via = document.querySelector("#via").value;
+  const avisoVia = document.querySelector("#via-aviso");
+  avisoVia.hidden = !(bloqueia && via);
+  avisoVia.textContent = bloqueia && via
+    ? "O traço " + (traco ? traco.nome : "") + " não usa Vias. Esta Via não entra na ficha; troque o traço na Origem se quiser usá-la."
+    : "";
+}
+
+document.querySelectorAll("[data-ir-etapa]").forEach((botao) => {
+  botao.addEventListener("click", () => irPara(Number(botao.dataset.irEtapa)));
+});
+document.querySelector("#etapa-voltar").addEventListener("click", () => irPara(etapaAtual - 1));
+document.querySelector("#nome").addEventListener("input", () => {
+  document.querySelector("#nome-erro").hidden = true;
+  document.querySelector("#nome").removeAttribute("aria-invalid");
+});
+document.querySelector("#traco").addEventListener("change", atualizarAvisosRegras);
+document.querySelector("#via").addEventListener("change", atualizarAvisosRegras);
+
 
 async function lutar(path) {
   const personagem = cidadePersonagemId;
