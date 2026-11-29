@@ -1503,3 +1503,94 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
   #jogo .acao-dica { font-size: 0.86rem; }
   #jogo .atalhos-rotulo span { display: block; }
 }
+
+/* =====================================================================
+   DUELO (Missão 2): placar → de quem é a vez → lances → ações.
+   ===================================================================== */
+/* Placar: os dois lados frente a frente; quem está na vez ganha moldura carmim. */
+#duelo .placar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; gap: 0.5rem; margin: 0 0 0.6rem; }
+#duelo .placar-lado { padding: 0.55rem 0.7rem; border: 1px solid var(--filete); min-width: 0; font-variant-numeric: lining-nums; }
+#duelo .placar-lado[data-vez="true"] { border: 1px solid var(--carmim); box-shadow: inset 0 0 0 2px var(--papel), inset 0 0 0 3px var(--carmim); }
+#duelo .placar-lado p { margin: 0; }
+#duelo .placar-quem { font: 600 0.68rem/1.3 var(--texto); text-transform: uppercase; letter-spacing: 0.12em; color: var(--sepia); overflow-wrap: anywhere; }
+#duelo .placar-nome { font: 400 1.2rem/1.15 var(--titulo); color: var(--tinta); overflow-wrap: anywhere; }
+#duelo .placar-pv { margin-top: 0.2rem !important; font: 400 1rem/1.2 var(--texto); color: var(--sepia); }
+#duelo .placar-pv strong { font: 400 1.6rem/1 var(--titulo); color: var(--tinta); margin-right: 0.05rem; }
+#duelo .placar-lado[data-critico="true"] .placar-pv strong { color: var(--carmim); }
+#duelo .placar-lado .barra-vida { margin: 0.3rem 0; }
+#duelo .placar-extra { font-size: 0.9rem; color: var(--sepia); }
+#duelo .placar-vez { margin-top: 0.3rem !important; font: 600 0.72rem/1.3 var(--texto); text-transform: uppercase; letter-spacing: 0.14em; color: var(--carmim); }
+#duelo .placar-vez::before { content: "✦ "; color: var(--ouro); }
+#duelo .placar-centro { display: grid; place-items: center; align-content: center; gap: 0.1rem; }
+#duelo .placar-x { font: 400 1.9rem/1 var(--titulo); color: var(--ouro); }
+#duelo .placar-rodada { font: italic 0.85rem/1 var(--titulo-italico); color: var(--sepia); white-space: nowrap; }
+
+/* Aviso de turno: claro e parado (sem animação). */
+#duelo .aviso-turno { margin: 0 0 0.75rem; padding: 0.55rem 0.8rem; border: 1px solid var(--filete); border-left: 4px double var(--ouro); font: italic 1.02rem/1.4 var(--titulo-italico); color: var(--tinta); }
+#duelo .aviso-turno strong { font: 400 1.15rem/1.2 var(--titulo); font-style: normal; }
+#duelo .aviso-turno[data-tipo="sua-vez"] { border: 1px solid var(--carmim); border-left: 6px double var(--carmim); }
+#duelo .aviso-turno[data-tipo="sua-vez"] strong { color: var(--carmim); }
+
+/* Crônica do duelo: os mesmos lances da aventura. */
+#duelo #duelo-log .lance { margin: 0; }
+#duelo #duelo-log .lance + .lance::before { content: "❦"; display: block; margin: 0.1rem 0 0.8rem; text-align: center; color: var(--ouro); font-size: 1rem; line-height: 1; }
+#duelo #duelo-log .lance[data-autor="oponente"] .jogador { border-left-color: var(--sepia); }
+#duelo #duelo-log .lance[data-estado="pendente"] .jogador { border-left-style: dashed; }
+#duelo #duelo-log .jogador-rotulo { display: block; margin-bottom: 0.1rem; font: 600 0.68rem/1.2 var(--texto); font-style: normal; text-transform: uppercase; letter-spacing: 0.14em; color: var(--carmim); }
+#duelo #duelo-log .lance[data-autor="oponente"] .jogador-rotulo { color: var(--sepia); }
+#duelo #duelo-log .prosa .narrador { margin: 0 0 0.85rem; }
+#duelo #duelo-log .prosa .narrador.fala { padding-left: 1.1rem; font-style: italic; }
+#duelo #duelo-log .realce { font-variant: small-caps; letter-spacing: 0.02em; }
+#duelo #duelo-log .mecanica { margin: 0 0 0.85rem; padding: 0.4rem 0 0.4rem 0.75rem; list-style: none; border-left: 1px solid var(--filete); font: 400 0.98rem/1.45 var(--texto); font-variant-numeric: lining-nums tabular-nums; color: var(--sepia); }
+#duelo #duelo-log .mecanica li { display: grid; grid-template-columns: 1.3rem minmax(0, 1fr); gap: 0.35rem; padding: 0.12rem 0; white-space: normal; }
+#duelo #duelo-log .mecanica li p { margin: 0; }
+#duelo #duelo-log .mecanica .glifo { color: var(--ouro); text-align: center; }
+#duelo #duelo-log .mecanica .desfecho { font-weight: 600; text-transform: uppercase; font-size: 0.82em; letter-spacing: 0.08em; }
+#duelo #duelo-log .mecanica li[data-efeito="bom"] .desfecho { color: var(--tinta); }
+#duelo #duelo-log .mecanica li[data-efeito="bom"] .desfecho::before { content: "✦ "; color: var(--ouro); }
+#duelo #duelo-log .mecanica li[data-efeito="ruim"] .desfecho { color: var(--carmim); }
+#duelo #duelo-log .mecanica li[data-efeito="ruim"] .desfecho::before { content: "✕ "; }
+#duelo #duelo-log .consequencias { margin: -0.25rem 0 0.9rem; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 0.3rem 0.5rem; }
+#duelo #duelo-log .consequencias li { padding: 0.1rem 0.55rem; border: 1px solid var(--filete); font: italic 0.95rem/1.45 var(--titulo-italico); }
+#duelo #duelo-log .consequencias li[data-efeito="bom"] { border-color: var(--ouro); }
+#duelo #duelo-log .consequencias li[data-efeito="bom"]::before { content: "✦ "; color: var(--ouro); font-style: normal; }
+#duelo #duelo-log .consequencias li[data-efeito="ruim"] { border-color: var(--carmim); color: var(--carmim); }
+#duelo #duelo-log .consequencias li[data-efeito="ruim"]::before { content: "✕ "; font-style: normal; }
+#duelo #duelo-log .erro-chat { padding: 0.6rem 0.8rem; border: 1px solid var(--carmim); color: var(--carmim); background: transparent; font-weight: 600; }
+
+/* Ações, fim e regras. */
+#duelo .atalhos { margin: 0.6rem 0 0.2rem; }
+#duelo .atalhos-rotulo { margin: 0 0 0.35rem; font: 600 0.75rem/1.3 var(--texto); text-transform: uppercase; letter-spacing: 0.12em; color: var(--sepia); }
+#duelo .atalhos-rotulo span { text-transform: none; letter-spacing: 0; font: italic 0.9rem/1.3 var(--titulo-italico); }
+#duelo .atalhos-lista { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+#duelo .atalho {
+  display: inline-flex; flex-direction: column; align-items: flex-start; justify-content: center;
+  min-height: 2.75rem; margin: 0; padding: 0.3rem 0.75rem;
+  border: 1px solid var(--filete); background: transparent; color: var(--tinta); text-align: left;
+  font: 400 1rem/1.2 var(--titulo); letter-spacing: 0.02em; cursor: pointer;
+}
+#duelo .atalho small { font: italic 0.8rem/1.2 var(--titulo-italico); color: var(--sepia); letter-spacing: 0; }
+#duelo .atalho:hover:not(:disabled) { border-color: var(--carmim); color: var(--carmim); }
+#duelo .atalho:disabled { border-style: dashed; cursor: not-allowed; opacity: 0.6; }
+#duelo .atalho:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+#duelo .acao-dica { margin: 0.3rem 0 0; font: italic 0.92rem/1.4 var(--titulo-italico); color: var(--sepia); }
+#duelo .acao-botoes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-top: 0.6rem; }
+#duelo .acao-botoes button { margin: 0; min-height: 2.75rem; }
+#duelo .fim-missao { margin-top: 0.9rem; padding: 0.8rem 1rem; border: 1px solid var(--filete); border-left: 4px double var(--ouro); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; }
+#duelo .fim-missao[data-status="ruim"] { border-left-color: var(--carmim); }
+#duelo .fim-missao p { margin: 0; flex: 1 1 16rem; font: italic 1.15rem/1.4 var(--titulo-italico); color: var(--tinta); }
+#duelo .duelo-regras { margin: 1rem 0 0; padding-top: 0.6rem; border-top: 1px dotted var(--filete); font: italic 0.92rem/1.45 var(--titulo-italico); color: var(--sepia); }
+#duelo .duelo-regras #duelo-render { display: inline-flex; align-items: center; min-height: 2.75rem; margin: 0 0 0 0.25rem; padding: 0 0.25rem; border: 0; background: transparent; color: var(--carmim); font: italic 0.95rem/1 var(--texto); text-decoration: underline; text-underline-offset: 0.2em; }
+
+@media (max-width: 40rem) {
+  #duelo #duelo-log { max-height: 46dvh; padding: 1rem 0.9rem; }
+  #duelo .placar { gap: 0.3rem; }
+  #duelo .placar-lado { padding: 0.45rem 0.5rem; }
+  #duelo .placar-nome { font-size: 1.02rem; }
+  #duelo .placar-pv strong { font-size: 1.35rem; }
+  #duelo .placar-x { font-size: 1.4rem; }
+  #duelo .placar-rodada { font-size: 0.72rem; }
+  #duelo .atalhos-rotulo span { display: block; }
+  /* No celular o placar já mostra os lutadores; os cartões completos ficam no fim da página. */
+  #duelo .coluna-painel { margin-top: 0.5rem; }
+}

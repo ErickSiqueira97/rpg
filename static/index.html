@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap">
   <link rel="stylesheet" href="/static/styles.css?v=8">
-  <link rel="stylesheet" href="/static/gravura.css?v=11">
+  <link rel="stylesheet" href="/static/gravura.css?v=12">
   <script src="/static/tema.js?v=3"></script>
 </head>
 <body>
@@ -505,15 +505,29 @@
     </header>
     <div class="mesa">
       <div class="coluna-log">
+        <section id="duelo-placar" class="placar" aria-label="Placar do duelo"></section>
+        <div id="duelo-turno" class="aviso-turno" role="status" aria-live="polite"></div>
         <h2 class="visually-hidden">Crônica do duelo</h2>
-        <div id="duelo-log" tabindex="-1" aria-live="polite"></div>
+        <div id="duelo-log" tabindex="-1" aria-live="polite" aria-relevant="additions"></div>
         <form id="duelo-acao">
+          <div id="duelo-atalhos" class="atalhos" hidden>
+            <p class="atalhos-rotulo" id="duelo-atalhos-rotulo">Ações possíveis <span>(preenchem o campo; você pode editar antes de enviar)</span></p>
+            <div class="atalhos-lista" role="group" aria-labelledby="duelo-atalhos-rotulo"></div>
+          </div>
           <label for="duelo-texto">Sua jogada</label>
-          <textarea id="duelo-texto" maxlength="1500" placeholder="Descreva o que seu personagem faz neste turno"></textarea>
-          <button type="submit">Enviar jogada</button>
-          <button type="button" id="duelo-render">Render-se</button>
+          <textarea id="duelo-texto" maxlength="1500" placeholder="Descreva o que seu personagem faz neste turno" aria-describedby="duelo-dica"></textarea>
+          <p id="duelo-dica" class="acao-dica">Enter envia · Shift+Enter quebra a linha. O motor rola os dados; uma jogada por turno.</p>
+          <div class="acao-botoes">
+            <button type="submit">Enviar jogada</button>
+          </div>
         </form>
         <p id="duelo-espera" class="muted" hidden></p>
+        <div id="duelo-fim" class="fim-missao" role="status" hidden>
+          <p id="duelo-fim-texto"></p>
+          <button type="button" id="duelo-fim-voltar" class="botao-selo">Voltar ao início</button>
+        </div>
+        <p class="duelo-regras">Vence quem levar a vida do oponente a zero. Render-se, ou deixar o prazo de 24 h do turno passar, dá a vitória ao outro.
+          <button type="button" id="duelo-render">Render-se</button></p>
       </div>
       <div class="coluna-painel">
         <h2 class="visually-hidden">Lutadores</h2>
@@ -646,7 +660,7 @@
     <p>Regras traduzidas e adaptadas. This work includes material from the System Reference Document 5.2 (“SRD 5.2”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.</p>
   </footer>
   <script src="/static/retrato.js?v=3"></script>
-  <script src="/static/app.js?v=11"></script>
-  <script src="/static/duelos.js?v=3"></script>
+  <script src="/static/app.js?v=12"></script>
+  <script src="/static/duelos.js?v=4"></script>
 </body>
 </html>

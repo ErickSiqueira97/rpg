@@ -2452,7 +2452,7 @@ function ehLinhaMecanica(linha) {
   return GLIFO_MECANICA.test(linha);
 }
 
-function linhaMecanica(linha) {
+function linhaMecanica(linha, inverter = false) {
   const li = document.createElement("li");
   const texto = semEmoji(linha.trim());
   const glifo = texto.match(/^\S+/);
@@ -2481,6 +2481,8 @@ function linhaMecanica(linha) {
   } else {
     corpo.textContent = resto;
   }
+  // No duelo, a jogada do oponente é escrita do ponto de vista dele: o "acerto" dele é ruim para você.
+  if (inverter && efeito !== "neutro") efeito = efeito === "bom" ? "ruim" : "bom";
   li.dataset.efeito = efeito;
   if (contraVoce) li.dataset.lado = "inimigo";
   li.append(marca, corpo);
@@ -2524,8 +2526,9 @@ function textoComRealce(texto, nomes) {
   return frag;
 }
 
-function renderizarNarracao(texto) {
+function renderizarNarracao(texto, opcoes = {}) {
   const frag = document.createDocumentFragment();
+  const inverter = Boolean(opcoes.inverter);
   const linhas = String(texto || "").split("\n");
   const mecanica = [];
   let inicioProsa = 0;
@@ -2538,12 +2541,12 @@ function renderizarNarracao(texto) {
     const ul = document.createElement("ul");
     ul.className = "mecanica";
     ul.setAttribute("aria-label", "Resultado do motor");
-    mecanica.forEach((linha) => ul.append(linhaMecanica(linha)));
+    mecanica.forEach((linha) => ul.append(linhaMecanica(linha, inverter)));
     frag.append(ul);
   }
   const prosa = linhas.slice(inicioProsa).join("\n").trim();
   if (prosa) {
-    const nomes = nomesParaRealce();
+    const nomes = opcoes.nomes || nomesParaRealce();
     const div = document.createElement("div");
     div.className = "prosa";
     prosa.split(/\n\s*\n/).forEach((bloco) => {
@@ -2553,7 +2556,7 @@ function renderizarNarracao(texto) {
       if (trecho.split("\n").every(ehLinhaMecanica)) {
         const ul = document.createElement("ul");
         ul.className = "mecanica";
-        trecho.split("\n").forEach((linha) => ul.append(linhaMecanica(linha)));
+        trecho.split("\n").forEach((linha) => ul.append(linhaMecanica(linha, inverter)));
         div.append(ul);
         return;
       }
@@ -2775,14 +2778,20 @@ function atualizarAtalhos(mundo) {
   const inimigos = inimigosEmCombate(mundo);
   const equipados = (fichaAtual && fichaAtual.detalhamento && fichaAtual.detalhamento.equipamento && fichaAtual.detalhamento.equipamento.equipados) || [];
   const arma = equipados.find((item) => item.slot === "arma" || item.slot === "distancia");
-  const via = fichaAtual && fichaAtual.detalhamento && fichaAtual.detalhamento.identidade && fichaAtual.detalhamento.identidade.via;
+  const identidade = (fichaAtual && fichaAtual.detalhamento && fichaAtual.detalhamento.identidade) || {};
+  const via = identidade.via && identidade.via !== "Nenhuma" ? identidade.via : "";
+  const nulo = String(identidade.traco || "") === "Nulo";
   const pe = Number(mundo.pe ?? mundo.energia ?? 0);
   const ideias = [];
   if (inimigos.length) {
     const alvo = inimigos[0].nome;
     ideias.push({ rotulo: "Atacar " + alvo, nota: "rolagem de ataque", texto: "Ataco " + alvo + (arma ? " com " + arma.nome : "") + "." });
-    if (mundo.peMax && pe > 0 && via && via !== "Nenhuma") {
-      ideias.push({ rotulo: "Técnica de " + via, nota: "custa PE · rolagem", texto: "Uso uma técnica de " + via + " contra " + alvo + "." });
+    if (mundo.peMax && pe > 0 && !nulo) {
+      ideias.push({
+        rotulo: via ? "Técnica de " + via : "Usar técnica",
+        nota: "custa PE · rolagem",
+        texto: "Uso uma técnica" + (via ? " de " + via : "") + " contra " + alvo + ".",
+      });
     }
     ideias.push({ rotulo: "Esconder-me", nota: "teste de Furtividade", texto: "Tento me esconder de " + alvo + "." });
   } else {
