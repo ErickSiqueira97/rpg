@@ -652,6 +652,38 @@ def create_app(
             return user
         return store.list_sagas(user.id)
 
+    @app.post("/api/feedback")
+    async def enviar_feedback(request: Request):
+        """Bug, melhoria ou ideia mandado pelo jogador, com o contexto da aventura (sem segredos)."""
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        body = await _body(request)
+        tipo = str(body.get("tipo") or "")
+        if tipo not in {"bug", "melhoria", "ideia"}:
+            return _erro(400, "tipo", "Escolha bug, melhoria ou ideia.")
+        texto = " ".join(str(body.get("texto") or "").split())
+        if len(texto) < 5 or len(texto) > 2000:
+            return _erro(400, "texto", "Escreva de 5 a 2000 caracteres.")
+        now = clock()
+        if store.feedback_count_since(user.id, now - 24 * 3600) >= 20:
+            return _erro(429, "limite", "Você já mandou 20 relatos hoje. Obrigado! Tente amanhã.")
+        saga_id = str(body.get("sagaId") or "") or None
+        contexto: dict = {"pagina": str(body.get("pagina") or "")[:40]}
+        if saga_id:
+            saga = store.get_saga(user.id, saga_id)
+            if saga is None:
+                saga_id = None
+            else:
+                mundo = saga.get("mundo") or {}
+                contexto.update({
+                    "titulo": saga.get("titulo"), "roteiroId": saga.get("roteiroId"), "tipo": saga.get("tipo"),
+                    "turnos": len(saga.get("mensagens") or []), "local": mundo.get("local") or mundo.get("lugar"),
+                    "objetivoStatus": mundo.get("objetivoStatus"),
+                })
+        store.feedback_add(user.id, saga_id, tipo, texto, contexto, now)
+        return {"ok": True, "mensagem": "Recebido! Obrigado por ajudar a melhorar o jogo."}
+
     @app.get("/api/campanhas")
     async def campanhas(request: Request):
         """Sagas (separadas das missões) com o progresso do personagem escolhido."""

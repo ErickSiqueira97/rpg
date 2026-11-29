@@ -81,6 +81,19 @@ MEMORY_MIGRATIONS = {
         );
         CREATE INDEX IF NOT EXISTS idx_memory_diag ON memory_diagnostics(saga_id, created_at);
     """,
+    "feedback_v1": """
+        CREATE TABLE IF NOT EXISTS feedback (
+            id TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL REFERENCES users(id),
+            saga_id TEXT,
+            tipo TEXT NOT NULL,
+            texto TEXT NOT NULL,
+            contexto_json TEXT NOT NULL DEFAULT '{}',
+            created_at INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_feedback_data ON feedback(created_at);
+        CREATE INDEX IF NOT EXISTS idx_feedback_usuario ON feedback(user_id, created_at);
+    """,
 }
 
 TIPOS_CONHECIMENTO = ("conhecimento", "presenciado", "recebido", "suspeita", "crenca")
@@ -257,6 +270,31 @@ class MemoryStoreMixin:
         registro = {"conhecimentos": [{"npc": para, "tipo": "recebido", "conteudo": sabe["conteudo"], "evento_id": evento_id,
                                        "origem": de, "turno": turno}]}
         return self.memory_record(saga_id, registro, now)["conhecimentos"] > 0
+
+    # ------------------------------------------------------------------ feedback dos jogadores
+    def feedback_count_since(self, user_id: str, since: int) -> int:
+        with self._lock:
+            return int(self._db.execute(
+                "SELECT COUNT(*) FROM feedback WHERE user_id = ? AND created_at >= ?", (user_id, since)
+            ).fetchone()[0])
+
+    def feedback_add(self, user_id: str, saga_id: str | None, tipo: str, texto: str, contexto: dict, now: int) -> str:
+        feedback_id = str(uuid.uuid4())
+        with self.transaction() as db:
+            db.execute(
+                "INSERT INTO feedback (id, user_id, saga_id, tipo, texto, contexto_json, created_at) VALUES (?,?,?,?,?,?,?)",
+                (feedback_id, user_id, saga_id, tipo, texto, json.dumps(contexto, ensure_ascii=False), now),
+            )
+        return feedback_id
+
+    def feedback_list(self, limite: int = 50) -> list[dict]:
+        with self._lock:
+            rows = self._db.execute(
+                """SELECT f.*, u.username FROM feedback f JOIN users u ON u.id = f.user_id
+                   ORDER BY f.created_at DESC LIMIT ?""", (limite,)
+            ).fetchall()
+        return [{"id": r["id"], "usuario": r["username"], "sagaId": r["saga_id"], "tipo": r["tipo"], "texto": r["texto"],
+                 "contexto": json.loads(r["contexto_json"]), "quando": r["created_at"]} for r in rows]
 
     def memory_diagnostics(self, saga_id: str, limite: int = 50) -> list[dict]:
         with self._lock:

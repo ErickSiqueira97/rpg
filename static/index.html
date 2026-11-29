@@ -8,13 +8,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap">
   <link rel="stylesheet" href="/static/styles.css?v=8">
-  <link rel="stylesheet" href="/static/gravura.css?v=22">
+  <link rel="stylesheet" href="/static/gravura.css?v=23">
   <link rel="stylesheet" href="/static/mesa/mesa.css?v=6">
   <script src="/static/tema.js?v=3"></script>
 </head>
 <body>
   <div class="barra-superior">
     <p id="status" role="status"></p>
+    <button type="button" id="abrir-feedback" class="botao-loja botao-feedback" hidden>Relatar</button>
     <button type="button" id="abrir-loja" class="botao-loja" hidden>Loja</button>
     <details class="aparencia">
       <summary>Aparência</summary>
@@ -564,6 +565,25 @@
       </div>
     </div>
   </section>
+  <dialog id="feedback-dialog" class="gravura perfil feedback" aria-labelledby="feedback-titulo">
+    <form id="feedback-form" method="dialog">
+      <h2 id="feedback-titulo">Relatar ao time</h2>
+      <p class="muted">Achou um bug, tem uma melhoria ou uma ideia? Se você estiver numa aventura, ela vai junto para a gente entender o contexto.</p>
+      <label for="feedback-tipo">Tipo</label>
+      <select id="feedback-tipo">
+        <option value="bug">Bug (algo deu errado)</option>
+        <option value="melhoria">Melhoria (algo pode ficar melhor)</option>
+        <option value="ideia">Ideia (algo novo)</option>
+      </select>
+      <label for="feedback-texto">O que aconteceu ou o que você sugere</label>
+      <textarea id="feedback-texto" required minlength="5" maxlength="2000" rows="6"></textarea>
+      <div class="feedback-botoes">
+        <button type="button" id="feedback-cancelar">Cancelar</button>
+        <button type="submit" id="feedback-enviar">Enviar</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="loja-dialog" class="gravura perfil loja" aria-labelledby="loja-titulo">
     <header class="loja-cabecalho">
       <div>
@@ -714,7 +734,7 @@
     <p>Regras traduzidas e adaptadas. This work includes material from the System Reference Document 5.2 (“SRD 5.2”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.</p>
   </footer>
   <script src="/static/retrato.js?v=3"></script>
-  <script src="/static/app.js?v=28"></script>
+  <script src="/static/app.js?v=29"></script>
   <script src="/static/duelos.js?v=9"></script>
 </body>
 </html>

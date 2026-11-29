@@ -38,6 +38,10 @@ MITOLOGIA = f"""BÍBLIA DO MESTRE — SEGREDO. Use para dar coerência; NUNCA re
 - {ANACRONTE}: só existe como assinatura "A." em registros que descrevem acontecimentos que ainda não ocorreram. Não diga quem ou o que é, não confirme ligação com nenhuma força. Ninguém na Saga 1 sabe.
 - Nunca revele nesta saga: quem fez a Costura; se o Nó foi criado, encontrado ou despertado; se as três forças são independentes; o que há além do Véu; se o colapso é acidente ou plano; se existe quem compreenda toda a estrutura.
 - Os protagonistas são aventureiros comuns, sem destino escolhido. Ficam importantes porque decidem continuar investigando quando poderiam desistir.
+- Emissários das três forças (só aparecem pelo nome a partir do Ato V; antes, no máximo boatos de "três visitantes"): Dom Entrelinha fala pelos Manipuladores (coleciona segredos; nada do que diz é mentira inteira); Dama Esquadria fala pelos Arquitetos (mede tudo; quer recortar o Véu do jeito dela); Senhor Fastio fala pelos Devoradores (sempre com fome; ajuda e cobra crescendo).
+- A Traça do Véu come as bordas podres do tecido: é perigosa, mas sem ela os rasgos crescem mais depressa.
+- Cinzário, um dos mundos do Ato IV, é a Véspera de outra linha do tempo, a que caiu. Só revele isso se o jogador juntar as pistas (o pregoeiro, os mapas, as falas de Vesta).
+- O Bastidor é o aro antigo que mantém o Nó Primordial esticado; está corrompido. A Desfiadora não fez a Costura: só aproveita o rasgo para atravessar.
 """
 
 
@@ -70,78 +74,89 @@ class Saga:
 
 # --------------------------------------------------------------------------- elenco recorrente e grupos
 ELENCO = (
-    ("odilia", {"nome": "Odília Prumo", "papel": "mestra da Ordem do Limiar", "grupo": "ordem_do_limiar"}),
-    ("tobias", {"nome": "Tobias Sinete", "papel": "arquivista da Ordem do Limiar", "grupo": "ordem_do_limiar"}),
-    ("mirela", {"nome": "Mirela Vau", "papel": "líder da Expedição Clepsidra", "grupo": "ordem_do_limiar"}),
-    ("bartolo", {"nome": "Bartolo Dízimo", "papel": "agente da Companhia Vela Parda", "grupo": "vela_parda"}),
+    ("severina", {"nome": "Severina Prumo", "papel": "mestra da Ordem do Limiar", "grupo": "ordem_do_limiar"}),
+    ("tacito", {"nome": "Tácito Rubrica", "papel": "arquivista da Ordem do Limiar", "grupo": "ordem_do_limiar"}),
+    ("horacia", {"nome": "Horácia Vau", "papel": "líder da Expedição Clepsidra", "grupo": "ordem_do_limiar"}),
+    ("lucrecio", {"nome": "Lucrécio Dízimo", "papel": "agente da Companhia Fiel da Balança", "grupo": "fiel_da_balanca"}),
+    ("vesta", {"nome": "Vesta Rescaldo", "papel": "bibliotecária e guardiã das brasas de Cinzário", "grupo": "cinzario"}),
 )
-GRUPOS = (("ordem_do_limiar", "Ordem do Limiar"), ("vela_parda", "Companhia Vela Parda"))
+GRUPOS = (
+    ("ordem_do_limiar", "Ordem do Limiar"),
+    ("fiel_da_balanca", "Companhia Fiel da Balança"),
+    ("povo_de_vespera", "Povo de Véspera"),
+    ("cinzario", "Sobreviventes de Cinzário"),
+    ("entrelinha", "Dom Entrelinha"),
+    ("esquadria", "Dama Esquadria"),
+    ("fastio", "Senhor Fastio"),
+)
 
 MARCAS_ATO_1 = (
     # O estado do caderno (com quem ficou) decide; o texto do desfecho só vale se o caderno ficou no chão.
-    {"id": "caderno_com_ordem", "descricao": "O caderno de Mirela foi entregue à Ordem do Limiar.",
-     "objeto": ("caderno_mirela", ("Odília Prumo", "Tobias Sinete")),
-     "texto": r"\b(entreg\w*|lev\w*|devolv\w*)\b.{0,40}\b(ordem|odilia|tobias)\b",
-     "reputacao": {"ordem_do_limiar": 1}, "relacoes": {"odilia": 1, "tobias": 1}, "grupoExclusivo": "caderno"},
-    {"id": "caderno_vendido", "descricao": "O caderno de Mirela foi negociado com a Companhia Vela Parda.",
-     "objeto": ("caderno_mirela", ("Bartolo Dízimo",)),
-     "texto": r"\b(vend\w*|negoci\w*|troc\w*)\b.{0,40}\b(vela parda|bartolo)\b",
-     "reputacao": {"vela_parda": 1, "ordem_do_limiar": -1}, "relacoes": {"bartolo": 1, "odilia": -1}, "grupoExclusivo": "caderno"},
-    {"id": "caderno_com_protagonista", "descricao": "O protagonista ficou com o caderno de Mirela.",
-     "objeto": ("caderno_mirela", ("protagonista",)),
+    {"id": "caderno_com_ordem", "descricao": "O caderno de Horácia foi entregue à Ordem do Limiar.",
+     "objeto": ("caderno_horacia", ("Severina Prumo", "Tácito Rubrica")),
+     "texto": r"\b(entreg\w*|lev\w*|devolv\w*)\b.{0,40}\b(ordem|severina|tacito)\b",
+     "reputacao": {"ordem_do_limiar": 1}, "relacoes": {"severina": 1, "tacito": 1}, "grupoExclusivo": "caderno"},
+    {"id": "caderno_vendido", "descricao": "O caderno de Horácia foi negociado com a Companhia Fiel da Balança.",
+     "objeto": ("caderno_horacia", ("Lucrécio Dízimo",)),
+     "texto": r"\b(vend\w*|negoci\w*|troc\w*)\b.{0,40}\b(fiel da balanca|lucrecio)\b",
+     "reputacao": {"fiel_da_balanca": 1, "ordem_do_limiar": -1}, "relacoes": {"lucrecio": 1, "severina": -1}, "grupoExclusivo": "caderno"},
+    {"id": "caderno_com_protagonista", "descricao": "O protagonista ficou com o caderno de Horácia.",
+     "objeto": ("caderno_horacia", ("protagonista",)),
      "texto": r"\b(fic\w* com|guard\w*|lev\w* comigo|mantenh\w*)\b",
      "grupoExclusivo": "caderno"},
-    {"id": "bartolo_desmascarado", "descricao": "Bartolo Dízimo foi desmascarado como receptador da Clepsidra.",
-     "atorRevelado": "bartolo", "reputacao": {"vela_parda": -2, "ordem_do_limiar": 1}, "relacoes": {"bartolo": -2}},
+    {"id": "lucrecio_desmascarado", "descricao": "Lucrécio Dízimo foi desmascarado como receptador da Clepsidra.",
+     "atorRevelado": "lucrecio", "reputacao": {"fiel_da_balanca": -2, "ordem_do_limiar": 1}, "relacoes": {"lucrecio": -2}},
 )
 
 ENTRADA_ATO_2 = (
     {"se": {"marca": "caderno_com_ordem"}, "efeitos": (
-        {"tipo": "pista", "texto": "Cópia da Ordem: a última página do caderno de Mirela fala de uma câmara 'onde as horas giram ao contrário'."},
-        {"tipo": "elenco", "id": "tobias", "nota": "veio junto, mandado por Odília, para registrar tudo"},
+        {"tipo": "pista", "texto": "Cópia da Ordem: a última página do caderno de Horácia fala de uma câmara 'onde as horas giram ao contrário'."},
+        {"tipo": "elenco", "id": "tacito", "nota": "veio junto, mandado por Severina, para registrar tudo"},
     )},
     {"se": {"marca": "caderno_com_protagonista"}, "efeitos": (
-        {"tipo": "objeto", "objeto": {"id": "caderno_mirela", "nome": "caderno de Mirela", "termos": ["caderno", "diario"],
+        {"tipo": "objeto", "objeto": {"id": "caderno_horacia", "nome": "caderno de Horácia", "termos": ["caderno", "diario"],
                                        "local": "", "portador": "protagonista"}},
-        {"tipo": "pista", "texto": "No caderno de Mirela, a letra envelhece de página em página, como se escrita ao longo de anos."},
+        {"tipo": "pista", "texto": "No caderno de Horácia, a letra envelhece de página em página, como se escrita ao longo de anos."},
     )},
     {"se": {"marca": "caderno_vendido"}, "efeitos": (
-        {"tipo": "ator", "inimigo": {"id": "agente_vela", "nome": "Homem de luvas de couro", "vida": 9, "vidaMax": 9,
+        {"tipo": "ator", "inimigo": {"id": "agente_balanca", "nome": "Homem de luvas de couro", "vida": 9, "vidaMax": 9,
                                      "ca": 12, "ativo": False, "ataque": 3, "dado": 6},
-         "ator": {"id": "agente_vela", "perfil": "contrabandista", "nomePublico": "Homem de luvas de couro",
-                  "referencia": "homem de luvas de couro", "nomeReal": "Agente da Vela Parda",
-                  "identidade": "foi mandado por Bartolo, que leu o caderno, para pegar o registro do futuro antes do protagonista",
-                  "segredo": "tem uma cópia do mapa do caderno de Mirela", "termos": ["agente da vela parda", "mandado por bartolo"],
-                  "locais": ["templo", "fortaleza", "floresta", "camara"], "inimigoId": "agente_vela",
+         "ator": {"id": "agente_balanca", "perfil": "contrabandista", "nomePublico": "Homem de luvas de couro",
+                  "referencia": "homem de luvas de couro", "nomeReal": "Agente da Fiel da Balança",
+                  "identidade": "foi mandado por Lucrécio, que leu o caderno, para pegar o registro do futuro antes do protagonista",
+                  "segredo": "tem uma cópia do mapa do caderno de Horácia", "termos": ["agente da fiel da balanca", "mandado por lucrecio"],
+                  "locais": ["templo", "fortaleza", "floresta", "camara"], "inimigoId": "agente_balanca",
                   "rotaFuga": "por uma fenda no sal", "destinoFuga": ["fenda", "saida"],
                   "pistasParaIdentificar": 2,
                   "pistas": [
                       {"id": "selo", "metodo": "observar", "cd": 12, "peso": 1,
-                       "texto": "As luvas de couro do homem têm o selo de uma vela parda, gasto de tanto uso."},
+                       "texto": "As luvas de couro do homem têm o selo de uma balança, gasto de tanto uso."},
                       {"id": "mapa", "metodo": "investigar", "cd": 13, "peso": 1,
-                       "texto": "Ele consulta um mapa copiado à mão, com a letra de Mirela Vau."},
+                       "texto": "Ele consulta um mapa copiado à mão, com a letra de Horácia Vau."},
                   ]}},
     )},
-    {"se": {"reputacao": ("vela_parda", "<=", -1)}, "efeitos": (
-        {"tipo": "nota", "texto": "A Companhia Vela Parda sabe que o protagonista expôs Bartolo: quem for da Vela Parda no Poço o trata como inimigo."},
+    {"se": {"reputacao": ("fiel_da_balanca", "<=", -1)}, "efeitos": (
+        {"tipo": "nota", "texto": "A Companhia Fiel da Balança sabe que o protagonista expôs Lucrécio: quem for da Fiel da Balança no Poço o trata como inimigo."},
     )},
-    {"se": {"relacao": ("odilia", ">=", 1)}, "efeitos": (
-        {"tipo": "pista", "texto": "Odília ensinou o sinal da Ordem para pedir socorro no Poço: três batidas, uma pausa, uma batida."},
+    {"se": {"relacao": ("severina", ">=", 1)}, "efeitos": (
+        {"tipo": "pista", "texto": "Severina ensinou o sinal da Ordem para pedir socorro no Poço: três batidas, uma pausa, uma batida."},
     )},
 )
 
 MARCAS_ATO_2 = (
-    {"id": "vigia_convencido", "descricao": "O Vigia do Relógio Partido foi superado sem ser destruído.", "inimigoSuperado": "vigia_relogio"},
-    {"id": "vigia_destruido", "descricao": "O Vigia do Relógio Partido foi destruído.", "inimigoCaido": "vigia_relogio"},
+    {"id": "vigia_convencido", "descricao": "O Vigia Treze-Badaladas foi superado sem ser destruído.", "inimigoSuperado": "vigia_treze"},
+    {"id": "vigia_destruido", "descricao": "O Vigia Treze-Badaladas foi destruído.", "inimigoCaido": "vigia_treze"},
     {"id": "registro_com_protagonista", "descricao": "O protagonista guardou o registro do futuro.",
      "objeto": ("registro_futuro", ("protagonista",)), "texto": r"\b(guard\w*|fic\w* com|lev\w* comigo)\b", "grupoExclusivo": "registro"},
     {"id": "registro_destruido", "descricao": "O registro do futuro foi destruído.", "texto": r"\b(destru\w*|queim\w*|rasg\w*)\b",
      "grupoExclusivo": "registro"},
     {"id": "registro_com_ordem", "descricao": "O registro do futuro foi entregue à Ordem.",
-     "objeto": ("registro_futuro", ("Odília Prumo", "Tobias Sinete")), "texto": r"\b(entreg\w*)\b.{0,40}\b(ordem|odilia|tobias)\b",
+     "objeto": ("registro_futuro", ("Severina Prumo", "Tácito Rubrica")), "texto": r"\b(entreg\w*)\b.{0,40}\b(ordem|severina|tacito)\b",
      "reputacao": {"ordem_do_limiar": 1}, "grupoExclusivo": "registro"},
-    {"id": "mirela_resgatada", "descricao": "Mirela Vau saiu do Poço com o protagonista.", "elencoAcompanha": "mirela",
-     "relacoes": {"mirela": 2}},
+    {"id": "agente_desmascarado", "descricao": "O agente da Fiel da Balança no Poço foi desmascarado.",
+     "atorRevelado": "agente_balanca", "reputacao": {"fiel_da_balanca": -1}},
+    {"id": "horacia_resgatada", "descricao": "Horácia Vau saiu do Poço com o protagonista.", "elencoAcompanha": "horacia",
+     "relacoes": {"horacia": 2}},
 )
 
 
@@ -150,57 +165,57 @@ ATO_1 = MissionScript(
     id="cicatriz-ato-1",
     kind="saga",
     title="A Cicatriz do Multiverso · Ato I: O mundo das dungeons",
-    place="Porto de Véspera e as Salinas do Sul",
+    place="Porto de Véspera e as Salinas do Relento",
     objective=(
         "A Ordem do Limiar procura notícias da Expedição Clepsidra, que entrou numa dungeon recém-surgida "
         "nas salinas e não voltou. Descubra o que houve antes de decidir o que fazer com a estrutura."
     ),
     beats=(
-        "Na sede da Ordem do Limiar (a guilda que cartografa dungeons; 'limiar' é a soleira entre dois lugares), a mestra Odília Prumo convoca o protagonista. Prumo é o fio que mostra o que está reto: ela quer ordem e números exatos. Uma estrutura nova surgiu nas Salinas do Sul e foi apelidada de Poço Inverso.",
-        "A Expedição Clepsidra (clepsidra é o relógio de água) entrou há três dias, liderada por Mirela Vau (vau: a passagem rasa por onde se atravessa um rio), e não voltou. O arquivista Tobias Sinete (sinete: o selo que garante um registro) mostra os diários dela: as datas não batem, e uma entrada está datada de duas semanas no futuro.",
-        "Relatos contraditórios: Bartolo Dízimo, da Companhia Vela Parda, que financia expedições em troca da décima parte do que se acha, jura que a Clepsidra voltou ontem à noite; os guardas da estrada dizem que ninguém saiu. Recompensas e interesses comerciais disputam o protagonista.",
-        "Nas salinas, o Poço Inverso desce, mas quem desce sente que está subindo. O sal ao redor cristalizou em formas de uma arquitetura que ninguém conhece. Primeiros indícios de que algo está errado com o tempo e com o lugar.",
-        "Na boca do Poço, o protagonista encontra o caderno de Mirela Vau. A última página está assinada só com 'A.' e diz que outra expedição entrará depois da Clepsidra, descrevendo detalhes do próprio protagonista. Ele decide: entrar, levar o caderno à Ordem ou negociá-lo com a Vela Parda.",
+        "Na sede da Ordem do Limiar (a guilda que cartografa dungeons; 'limiar' é a soleira entre dois lugares), a mestra Severina Prumo convoca o protagonista. Severina, severa; prumo, o fio que mostra o que está reto: ela quer ordem e números exatos. Uma estrutura nova surgiu nas Salinas do Relento e foi apelidada de Poço do Avesso.",
+        "A Expedição Clepsidra (clepsidra é o relógio de água) entrou há três dias, liderada por Horácia Vau (Horácia guarda a palavra 'hora'; vau é a passagem rasa por onde se atravessa um rio), e não voltou. O arquivista Tácito Rubrica (tácito, o que fica calado, como o historiador romano; rubrica, a assinatura que garante um registro) mostra os diários dela: as datas não batem, e uma entrada está datada de duas semanas no futuro.",
+        "Relatos contraditórios: Lucrécio Dízimo (no nome, 'lucro'; no sobrenome, a décima parte que cobra), da Companhia Fiel da Balança (o fiel é o ponteiro da balança; a ironia é que não são fiéis), que financia expedições, jura que a Clepsidra voltou ontem à noite; os guardas da estrada dizem que ninguém saiu. Recompensas e interesses comerciais disputam o protagonista.",
+        "Nas Salinas do Relento, o Poço do Avesso (o avesso do tecido é onde aparecem as costuras) desce, mas quem desce sente que está subindo. O sal ao redor cristalizou em formas de uma arquitetura que ninguém conhece. Primeiros indícios de que algo está errado com o tempo e com o lugar.",
+        "Na boca do Poço, o protagonista encontra o caderno de Horácia Vau. A última página está assinada só com 'A.' e diz que outra expedição entrará depois da Clepsidra, descrevendo detalhes do próprio protagonista. Ele decide: entrar, levar o caderno à Ordem ou negociá-lo com a Fiel da Balança.",
     ),
     span="cerca de 8 a 10 turnos",
     recommended_level=1,
     markers=(
         ("registrosExaminados", "Registros da Clepsidra examinados", "narrativo"),
         ("relatosConfrontados", "Relatos contraditórios esclarecidos", "narrativo"),
-        ("bocaDoPoco", "Boca do Poço Inverso alcançada", "narrativo"),
-        ("destinoDoCaderno", "Destino do caderno de Mirela decidido", "final"),
+        ("bocaDoPoco", "Boca do Poço do Avesso alcançada", "narrativo"),
+        ("destinoDoCaderno", "Destino do caderno de Horácia decidido", "final"),
     ),
     ambiente=(("luz", "claro"), ("cobertura", "parcial")),
     atores=(
         {
-            "id": "bartolo",
+            "id": "lucrecio",
             "perfil": "comerciante",
-            "nomePublico": "Bartolo Dízimo",
-            "referencia": "Bartolo Dízimo",
-            "nomeReal": "Bartolo Dízimo, receptador da Clepsidra",
+            "nomePublico": "Lucrécio Dízimo",
+            "referencia": "Lucrécio Dízimo",
+            "nomeReal": "Lucrécio Dízimo, receptador da Clepsidra",
             "identidade": "comprou da Expedição Clepsidra, na véspera do sumiço, um fragmento de sal que marca uma hora que não existe; mente que ela voltou para esconder a compra",
-            "segredo": "o fragmento está trancado no escritório da Vela Parda, junto com um recibo assinado por Mirela Vau",
+            "segredo": "o fragmento está trancado no escritório da Fiel da Balança, junto com um recibo assinado por Horácia Vau",
             "termos": ["receptador"],
-            "locais": ["vela parda", "escritorio", "companhia"],
+            "locais": ["fiel da balanca", "escritorio", "companhia"],
             "pistasParaIdentificar": 3,
             "marcoAoIdentificar": "relatosConfrontados",
             "pistas": [
                 {"id": "recibo", "metodo": "investigar", "cd": 13, "peso": 2,
-                 "texto": "Entre os papéis da Vela Parda há um recibo de compra assinado por Mirela Vau, datado da véspera do sumiço."},
+                 "texto": "Entre os papéis da Fiel da Balança há um recibo de compra assinado por Horácia Vau, datado da véspera do sumiço."},
                 {"id": "maos", "metodo": "observar", "cd": 12, "peso": 1,
-                 "texto": "Bartolo esfrega sal cristalizado dos dedos enquanto fala, um sal que brilha como o das salinas."},
+                 "texto": "Lucrécio esfrega sal cristalizado dos dedos enquanto fala, um sal que brilha como o das salinas."},
                 {"id": "versao", "metodo": "conversar", "cd": 13, "peso": 1,
-                 "texto": "Pressionado, Bartolo muda a hora em que 'viu a Clepsidra voltar' e evita olhar para a gaveta trancada."},
+                 "texto": "Pressionado, Lucrécio muda a hora em que 'viu a Clepsidra voltar' e evita olhar para a gaveta trancada."},
                 {"id": "gaveta", "metodo": "arredores", "cd": 14, "peso": 1,
                  "texto": "A gaveta trancada do escritório está fria ao toque, como se guardasse algo que não pertence a este lugar."},
             ],
         },
     ),
     objetos=(
-        {"id": "caderno_mirela", "nome": "caderno de Mirela", "termos": ["caderno", "diario"], "local": "boca do poço", "portador": ""},
+        {"id": "caderno_horacia", "nome": "caderno de Horácia", "termos": ["caderno", "diario"], "local": "boca do poço", "portador": ""},
     ),
     abertura=(
-        "Abra o Ato I na sede da Ordem do Limiar, em Porto de Véspera. Mostre a mestra Odília Prumo e o pedido: "
+        "Abra o Ato I na sede da Ordem do Limiar, em Porto de Véspera. Mostre a mestra Severina Prumo e o pedido: "
         "notícias da Expedição Clepsidra. Não decida a ação do protagonista."
     ),
     lore=MITOLOGIA,
@@ -211,24 +226,24 @@ ATO_2 = MissionScript(
     id="cicatriz-ato-2",
     kind="saga",
     title="A Cicatriz do Multiverso · Ato II: A dungeon impossível",
-    place="Poço Inverso, nas Salinas do Sul",
+    place="Poço do Avesso, nas Salinas do Relento",
     objective=(
-        "Atravesse o Poço Inverso, descubra o destino da Expedição Clepsidra e encontre o que guarda o coração da dungeon."
+        "Atravesse o Poço do Avesso, descubra o destino da Expedição Clepsidra e encontre o que guarda o coração da dungeon."
     ),
     beats=(
         "Dentro do Poço, setores que não deveriam coexistir: um templo de uma civilização desaparecida, com orações a um céu de duas luas; uma fortaleza de outra época, de pedra nova e armas que ninguém fabrica; uma floresta de criaturas desconhecidas crescendo de dentro do sal.",
         "Uma região onde o tempo anda de outro jeito: uma tocha queima ao contrário, um passo dado agora deixa pegada ontem. Há escolhas de caminho, enigmas e consequências; nada obriga a lutar.",
-        "Mirela Vau é encontrada viva, mas mais velha do que deveria: para ela, passaram-se anos. Ela fala da Costura como um boato e de três tipos de 'visitantes' que já viu no Poço, sem saber quem são.",
-        "No coração do Poço, numa câmara de engrenagens quebradas, o Vigia do Relógio Partido, um guardião feito de bronze e sal que conta horas que não existem, bloqueia a passagem. Pode ser enfrentado, contornado com astúcia ou convencido (ele obedece a quem mostrar uma hora que ele reconheça).",
+        "Horácia Vau é encontrada viva, mas mais velha do que deveria: para ela, passaram-se anos. Ela fala da Costura como um boato e de três tipos de 'visitantes' que já viu no Poço, sem saber quem são.",
+        "No coração do Poço, numa câmara de engrenagens quebradas, o Vigia Treze-Badaladas, um guardião de bronze e sal que bate uma hora que não existe, bloqueia a passagem. Pode ser enfrentado, contornado com astúcia ou convencido (ele obedece a quem mostrar uma hora que ele reconheça).",
         "Na câmara está um registro de expedição na letra do próprio protagonista, datado de semanas no futuro, assinado também por 'A.'. Ele decide o que fazer com o registro: ler, guardar, destruir ou entregar à Ordem.",
     ),
     span="cerca de 10 a 12 turnos",
     recommended_level=2,
-    final_enemy=("vigia_relogio", "Vigia do Relógio Partido", 18, 13),
+    final_enemy=("vigia_treze", "Vigia Treze-Badaladas", 18, 13),
     markers=(
         ("setoresAtravessados", "Setores impossíveis atravessados", "narrativo"),
         ("clepsidraEncontrada", "Destino da Clepsidra descoberto", "narrativo"),
-        ("vigiaSuperado", "Vigia do Relógio Partido superado", "inimigo"),
+        ("vigiaSuperado", "Vigia Treze-Badaladas superado", "inimigo"),
         ("registroDoFuturo", "Destino do registro do futuro decidido", "final"),
     ),
     ambiente=(("luz", "penumbra"), ("cobertura", "parcial")),
@@ -237,10 +252,414 @@ ATO_2 = MissionScript(
          "local": "câmara do relógio", "portador": ""},
     ),
     abertura=(
-        "Abra o Ato II na descida do Poço Inverso: quem desce sente que sobe. Mostre o primeiro setor impossível. "
+        "Abra o Ato II na descida do Poço do Avesso: quem desce sente que sobe. Mostre o primeiro setor impossível. "
         "Não decida a ação do protagonista."
     ),
     lore=MITOLOGIA,
+)
+
+# --------------------------------------------------------------------------- Ato III
+ATO_3 = MissionScript(
+    id="cicatriz-ato-3",
+    kind="saga",
+    title="A Cicatriz do Multiverso · Ato III: A realidade começa a falhar",
+    place="Porto de Véspera",
+    objective=(
+        "Véspera acordou errada. Mapeie as falhas da realidade na cidade, descubra quem é o pregoeiro que anuncia o amanhã "
+        "e decida o que fazer com o cais que dobrou sobre si mesmo."
+    ),
+    beats=(
+        "Véspera acorda errada: no Mercado de Sal surgiu, durante a noite, uma torre de vidro que ninguém construiu, e meio porto jura ter ido a uma festa no cais que nunca aconteceu. A Ordem do Limiar pede ao protagonista que mapeie as falhas antes do pânico.",
+        "Um pregoeiro do mercado anuncia em voz alta notícias que só acontecem no dia seguinte, e acerta. Ele reconhece o protagonista por um feito que o protagonista ainda não fez. Quem ele é fica a cargo do motor (NPC com segredo).",
+        "O cais leste dobrou: quem entra por uma ponta sai pela mesma ponta, de costas. É uma passagem malformada para outro lugar, e ninguém consegue atravessá-la de propósito... ainda.",
+        "À noite, a Traça do Véu, uma mariposa do tamanho de um barco que come o tecido da realidade (traça come pano) e, com ele, as lembranças de quem está perto, ronda o farol atraída pela luz. Pode ser enfrentada, presa numa armadilha de luz ou afastada.",
+        "Chegam cartas à Ordem: outras dungeons pelo mundo começaram a mostrar anomalias parecidas. O protagonista decide o destino do cais dobrado: isolar a área, avisar a cidade, guardar segredo para evitar pânico ou atravessar.",
+    ),
+    span="cerca de 10 a 12 turnos",
+    recommended_level=3,
+    final_enemy=("traca_veu", "Traça do Véu", 26, 13),
+    markers=(
+        ("falhasMapeadas", "Falhas de Véspera mapeadas", "narrativo"),
+        ("pregoeiroIdentificado", "Identidade do pregoeiro descoberta", "narrativo"),
+        ("tracaSuperada", "Traça do Véu superada", "inimigo"),
+        ("destinoDoCais", "Destino do cais dobrado decidido", "final"),
+    ),
+    ambiente=(("luz", "claro"), ("cobertura", "parcial")),
+    atores=(
+        {
+            "id": "pregoeiro",
+            "perfil": "civil",
+            "nomePublico": "Pregoeiro do mercado",
+            "referencia": "pregoeiro do mercado",
+            "nomeReal": "Tácito Rubrica de outra linha do tempo",
+            "identidade": "é o mesmo Tácito Rubrica da Ordem, vindo de uma linha do tempo vizinha em que Véspera já caiu; ficou preso aqui quando o Véu rasgou e lê em voz alta o que lembra do amanhã dele",
+            "segredo": "carrega no bolso uma rubrica idêntica à de Tácito, com a data de um dia que ainda não veio",
+            "termos": ["outra linha do tempo", "outro tacito"],
+            "locais": ["mercado", "torre de vidro", "praca"],
+            "pistasParaIdentificar": 3,
+            "marcoAoIdentificar": "pregoeiroIdentificado",
+            "pistas": [
+                {"id": "rubrica", "metodo": "investigar", "cd": 13, "peso": 2,
+                 "texto": "A rubrica no papel do pregoeiro é idêntica à de Tácito Rubrica, traço por traço, mas a tinta é de um dia que ainda não veio."},
+                {"id": "voz", "metodo": "observar", "cd": 12, "peso": 1,
+                 "texto": "Quando o pregoeiro se cansa, a voz dele fica igual à de Tácito, até no pigarro antes de ler."},
+                {"id": "incendio", "metodo": "conversar", "cd": 13, "peso": 1,
+                 "texto": "Perguntado sobre a Ordem, o pregoeiro fala da sede 'antes do incêndio', um incêndio que nunca aconteceu."},
+                {"id": "cinza", "metodo": "arredores", "cd": 12, "peso": 1,
+                 "texto": "Onde o pregoeiro dorme, o chão está coberto de cinza fina, embora nada tenha queimado ali."},
+            ],
+        },
+    ),
+    abertura=(
+        "Abra o Ato III em Porto de Véspera, na manhã em que a cidade acorda errada: a torre de vidro no Mercado de Sal "
+        "e gente lembrando de uma festa que não houve. Não decida a ação do protagonista."
+    ),
+    lore=MITOLOGIA,
+)
+
+MARCAS_ATO_3 = (
+    {"id": "cidade_avisada", "descricao": "A cidade foi avisada das falhas do Véu.", "grupoExclusivo": "cais",
+     "texto": r"\b(avis\w*|anunci\w*|cont\w*|alert\w*)\b.{0,40}\b(cidade|povo|todos|populacao|porto)\b",
+     "reputacao": {"povo_de_vespera": 1, "ordem_do_limiar": -1}, "relacoes": {"severina": -1}},
+    {"id": "segredo_guardado", "descricao": "As falhas do Véu foram escondidas da cidade.", "grupoExclusivo": "cais",
+     "texto": r"\b(segredo|escond\w*|nao cont\w*|silencio|abaf\w*)\b",
+     "reputacao": {"ordem_do_limiar": 1, "povo_de_vespera": -1}, "relacoes": {"severina": 1}},
+    {"id": "cais_isolado", "descricao": "O cais dobrado foi isolado.", "grupoExclusivo": "cais",
+     "texto": r"\b(isol\w*|interdit\w*|cerc\w*|bloque\w*|fech\w*)\b", "reputacao": {"ordem_do_limiar": 1}},
+    {"id": "cais_atravessado", "descricao": "O protagonista atravessou o cais dobrado.", "grupoExclusivo": "cais",
+     "texto": r"\b(atravess\w*|cruz\w*)\b"},
+    {"id": "traca_destruida", "descricao": "A Traça do Véu foi destruída.", "inimigoCaido": "traca_veu"},
+    {"id": "traca_afastada", "descricao": "A Traça do Véu foi afastada sem ser destruída.", "inimigoSuperado": "traca_veu"},
+    {"id": "pregoeiro_identificado", "descricao": "O pregoeiro foi reconhecido como um Tácito de outra linha do tempo.",
+     "atorRevelado": "pregoeiro", "relacoes": {"tacito": 1}},
+)
+
+ENTRADA_ATO_3 = (
+    {"se": {"marca": "horacia_resgatada"}, "efeitos": (
+        {"tipo": "elenco", "id": "horacia", "nota": "está em Véspera, ainda se acostumando a ser anos mais velha, e reconhece os sinais do Avesso"},
+        {"tipo": "pista", "texto": "Horácia avisa: no Avesso, antes de cada falha, o ar cheira a sal queimado."},
+    )},
+    {"se": {"marca": "registro_com_protagonista"}, "efeitos": (
+        {"tipo": "objeto", "objeto": {"id": "registro_futuro", "nome": "registro do futuro", "termos": ["registro"],
+                                       "local": "", "portador": "protagonista"}},
+        {"tipo": "pista", "texto": "Páginas novas apareceram no registro do futuro durante a noite: a próxima descreve uma torre de vidro."},
+    )},
+    {"se": {"marca": "registro_destruido"}, "efeitos": (
+        {"tipo": "pista", "texto": "As cinzas do registro destruído reapareceram, inteiras, na mesa de Tácito Rubrica. Destruí-lo não mudou nada."},
+    )},
+    {"se": {"marca": "registro_com_ordem"}, "efeitos": (
+        {"tipo": "pista", "texto": "Tácito leu o registro do futuro para a Ordem: ele fala de 'um pregoeiro que sabe o amanhã'."},
+    )},
+    {"se": {"marca": "vigia_convencido"}, "efeitos": (
+        {"tipo": "pista", "texto": "Desde o Poço, um sino bate treze vezes sempre que uma falha vai acontecer em Véspera: é o Vigia, avisando quem o poupou."},
+    )},
+    {"se": {"marca": "vigia_destruido"}, "efeitos": (
+        {"tipo": "nota", "texto": "Sem o Vigia, o Poço deixou de contar as horas: as falhas em Véspera chegam sem aviso nenhum."},
+    )},
+    {"se": {"marca": "agente_desmascarado"}, "efeitos": (
+        {"tipo": "nota", "texto": "A Fiel da Balança perdeu um agente por causa do protagonista: Lucrécio Dízimo tenta lucrar com o pânico vendendo amuletos contra falhas."},
+    )},
+    {"se": {"reputacao": ("fiel_da_balanca", "<=", -1)}, "efeitos": (
+        {"tipo": "elenco", "id": "lucrecio", "nota": "anda pela cidade vendendo amuletos falsos e dizendo que a culpa das falhas é da Ordem"},
+    )},
+)
+
+# --------------------------------------------------------------------------- Ato IV
+ATO_4 = MissionScript(
+    id="cicatriz-ato-4",
+    kind="saga",
+    title="A Cicatriz do Multiverso · Ato IV: Os outros mundos",
+    place="Além do cais dobrado: Metrônomo, Aquarela e Cinzário",
+    objective=(
+        "Atravesse para os mundos ligados ao Avesso, entenda o que eles têm em comum com Véspera e volte, "
+        "decidindo o que deve a quem ficou do outro lado."
+    ),
+    beats=(
+        "A Ordem do Limiar organiza a travessia (pelo cais dobrado ou por outra passagem que o protagonista conheça). Do outro lado não há um mundo, há três, ligados por pontes de sal que não deveriam existir.",
+        "Metrônomo: um mundo de engrenagens em que o tempo é racionado por máquinas, e cada pessoa carrega no peito o relógio das horas que lhe restam. Lá, o Cobrador de Horas cobra de cada viajante o tempo gasto no Avesso.",
+        "Aquarela: um mundo em que a magia corre como água colorida pelas ruas e se mistura quando chove. Os aquarelistas sentem as rupturas como manchas escorrendo pelo céu.",
+        "Cinzário: um mundo já destruído, só cinza e arquivos (cinza, cenário e cinerário, a urna das cinzas). Vesta Rescaldo (Vesta, a deusa do fogo do lar; rescaldo, o que sobra depois do incêndio) guarda as últimas brasas e conta que o fim começou com uma dungeon igual ao Poço do Avesso. Ela revela que a interferência foi intencional e que tem um nome: a Costura. Não sabe quem a fez.",
+        "O Cobrador de Horas, na fronteira de Metrônomo, quer cobrar anos de vida para deixar o protagonista voltar. Pode ser enfrentado, enganado, convencido ou pago com outra coisa. No fim, Vesta pede ajuda, e o protagonista decide o que promete ou oferece a Cinzário.",
+    ),
+    span="cerca de 12 turnos",
+    recommended_level=4,
+    final_enemy=("cobrador_horas", "Cobrador de Horas", 30, 14),
+    markers=(
+        ("mundosVisitados", "Outros mundos conhecidos", "narrativo"),
+        ("costuraRevelada", "A interferência intencional revelada", "narrativo"),
+        ("cobradorSuperado", "Cobrador de Horas superado", "inimigo"),
+        ("pactoComCinzario", "Promessa a Cinzário decidida", "final"),
+    ),
+    ambiente=(("luz", "penumbra"), ("cobertura", "parcial")),
+    atores=(
+        {
+            "id": "viajante",
+            "perfil": "assassino",
+            "nomePublico": "Viajante de capa de relógios",
+            "referencia": "viajante de capa de relógios",
+            "nomeReal": "Agente de Dom Entrelinha",
+            "identidade": "serve a Dom Entrelinha: segue o protagonista desde Véspera e vende a cada mundo uma versão diferente da verdade",
+            "segredo": "guarda uma página de livro em que só as entrelinhas estão escritas",
+            "termos": ["entrelinha", "manipulador"],
+            "locais": ["metronomo", "aquarela", "cinzario", "ponte"],
+            "pistasParaIdentificar": 2,
+            "pistas": [
+                {"id": "capa_seca", "metodo": "observar", "cd": 13, "peso": 1,
+                 "texto": "O viajante aparece em cada mundo um passo antes de você, sempre com a capa seca, até em Aquarela, onde chove cor."},
+                {"id": "versoes", "metodo": "conversar", "cd": 14, "peso": 1,
+                 "texto": "Ele conta a Vesta uma versão da história de Véspera diferente da que contou ao Cobrador, e as duas são quase verdade."},
+                {"id": "pagina", "metodo": "investigar", "cd": 14, "peso": 1,
+                 "texto": "Entre os relógios da capa há uma página de livro com as entrelinhas escritas e as linhas em branco."},
+            ],
+        },
+    ),
+    objetos=(
+        {"id": "arquivo_cinzario", "nome": "arquivo de Cinzário", "termos": ["arquivo"], "local": "cinzario", "portador": ""},
+    ),
+    abertura=(
+        "Abra o Ato IV na travessia: o protagonista passa pela dobra e vê três mundos ligados por pontes de sal. "
+        "Não decida a ação do protagonista."
+    ),
+    lore=MITOLOGIA,
+)
+
+MARCAS_ATO_4 = (
+    {"id": "arquivo_levado", "descricao": "O protagonista levou o arquivo de Cinzário.", "grupoExclusivo": "pacto",
+     "objeto": ("arquivo_cinzario", ("protagonista",)), "texto": r"\b(roub\w*|lev\w*)\b.{0,30}\b(arquivo)\b",
+     "reputacao": {"cinzario": -2}, "relacoes": {"vesta": -2}},
+    {"id": "promessa_cinzario", "descricao": "O protagonista prometeu ajudar Cinzário.", "grupoExclusivo": "pacto",
+     "texto": r"\b(promet\w*|jur\w*|ajud\w*)\b.{0,40}\b(cinzario|vesta|reconstru\w*)\b",
+     "reputacao": {"cinzario": 2}, "relacoes": {"vesta": 2}},
+    {"id": "refugiados_trazidos", "descricao": "Sobreviventes de Cinzário foram trazidos para Véspera.", "grupoExclusivo": "pacto",
+     "texto": r"\b(trag\w*|trouxe|lev\w*|refugi\w*|abrig\w*)\b.{0,40}\b(vespera|refugiad\w*|sobreviv\w*)\b",
+     "reputacao": {"cinzario": 1, "povo_de_vespera": -1}, "relacoes": {"vesta": 1}},
+    {"id": "pacto_recusado", "descricao": "O protagonista não prometeu nada a Cinzário.", "grupoExclusivo": "pacto",
+     "texto": r"\b(recus\w*|neg\w*|nada)\b", "relacoes": {"vesta": -1}},
+    {"id": "cobrador_pago", "descricao": "O protagonista pagou o Cobrador de Horas com tempo da própria vida.",
+     "texto": r"\b(pag\w*|cedi|dei)\b.{0,30}\b(anos?|horas?|tempo|vida)\b"},
+    {"id": "cobrador_vencido", "descricao": "O Cobrador de Horas foi derrotado.", "inimigoCaido": "cobrador_horas"},
+    {"id": "espiao_desmascarado", "descricao": "O viajante de capa de relógios foi desmascarado como agente de Dom Entrelinha.",
+     "atorRevelado": "viajante", "reputacao": {"entrelinha": -1}},
+)
+
+ENTRADA_ATO_4 = (
+    {"se": {"marca": "cidade_avisada"}, "efeitos": (
+        {"tipo": "nota", "texto": "Véspera sabe das falhas: voluntários do porto guardam a travessia, e há gente demais olhando."},
+    )},
+    {"se": {"marca": "segredo_guardado"}, "efeitos": (
+        {"tipo": "pista", "texto": "Severina deu ao protagonista o mapa secreto das dobras, que a Ordem esconde até da cidade."},
+    )},
+    {"se": {"marca": "cais_atravessado"}, "efeitos": (
+        {"tipo": "pista", "texto": "Você já atravessou a dobra uma vez: sabe que, do outro lado, o primeiro passo tem de ser para trás."},
+    )},
+    {"se": {"marca": "traca_destruida"}, "efeitos": (
+        {"tipo": "nota", "texto": "Em Cinzário, a morte da Traça do Véu é lida como mau presságio: ela comia as bordas podres e mantinha os rasgos pequenos."},
+    )},
+    {"se": {"marca": "traca_afastada"}, "efeitos": (
+        {"tipo": "pista", "texto": "A Traça do Véu que você poupou pousou em Cinzário: ela só come onde o tecido já está podre, e mostra onde não pisar."},
+    )},
+    {"se": {"marca": "pregoeiro_identificado"}, "efeitos": (
+        {"tipo": "elenco", "id": "tacito", "nota": "trouxe o outro Tácito, o pregoeiro, que diz reconhecer o caminho"},
+        {"tipo": "pista", "texto": "O pregoeiro, ao ver as cinzas, chora: diz que já andou por aquelas ruas, quando elas tinham outro nome."},
+    )},
+    {"se": {"reputacao": ("povo_de_vespera", "<=", -1)}, "efeitos": (
+        {"tipo": "nota", "texto": "Em Véspera, o povo desconfia da Ordem e do protagonista: há boatos de que vocês trazem as falhas."},
+    )},
+    {"se": {"relacao": ("horacia", ">=", 1)}, "efeitos": (
+        {"tipo": "elenco", "id": "horacia", "nota": "insistiu em ir junto: passou anos no Avesso e conhece as pontes de sal"},
+    )},
+)
+
+# --------------------------------------------------------------------------- Ato V
+ATO_5 = MissionScript(
+    id="cicatriz-ato-5",
+    kind="saga",
+    title="A Cicatriz do Multiverso · Ato V: A guerra das intenções",
+    place="Porto de Véspera e o farol",
+    objective=(
+        "Três visitantes oferecem ajuda contra a ruptura, e nenhum diz toda a verdade. Ouça-os, descubra qual é o próximo "
+        "alvo da ruptura, proteja-o e decida em quem confiar."
+    ),
+    beats=(
+        "De volta a Véspera, o protagonista é procurado por três visitantes que dizem saber o que é a Costura. Cada um oferece algo, e nenhum mente por inteiro.",
+        "Dom Entrelinha, elegante e gentil, coleciona segredos como quem coleciona selos (a verdade dele está sempre nas entrelinhas). Diz que fechar o Poço do Avesso provocará uma catástrofe maior e oferece contar quem fez a Costura em troca de um favor futuro, sem dizer qual.",
+        "Dama Esquadria fala pouco e mede tudo (esquadria: o ângulo reto, o corte exato). Diz que o Véu é um tecido mal cortado e que só ela sabe recortá-lo; quer fechar o Poço, mas do jeito dela as bordas de Véspera mudam para sempre.",
+        "O Senhor Fastio, cansado e sempre com fome (o nome é a ironia: fastio é falta de apetite), oferece ajuda bruta: quem ele ajuda fica mais forte, mas cada rasgo que ele 'conserta' cresce por dentro. Ele não esconde que se alimenta das rupturas.",
+        "O Arauto do Fastio ataca o farol: é o sinal de que o próximo estágio da ruptura vai atingir o farol e a cidade. Pode ser enfrentado ou afastado. No fim, o protagonista decide em quem confia, ou se não confia em ninguém.",
+    ),
+    span="cerca de 12 turnos",
+    recommended_level=4,
+    final_enemy=("arauto_fastio", "Arauto do Fastio", 34, 14),
+    markers=(
+        ("ofertasOuvidas", "As três ofertas ouvidas", "narrativo"),
+        ("alvoDescoberto", "Próximo alvo da ruptura descoberto", "narrativo"),
+        ("arautoSuperado", "Arauto do Fastio superado", "inimigo"),
+        ("confiancaEscolhida", "Em quem confiar decidido", "final"),
+    ),
+    ambiente=(("luz", "claro"), ("cobertura", "parcial")),
+    atores=(
+        {
+            "id": "severina_segredo",
+            "perfil": "guarda",
+            "nomePublico": "Severina Prumo",
+            "referencia": "Severina Prumo",
+            "nomeReal": "Severina Prumo, aliada secreta da Dama Esquadria",
+            "identidade": "há meses troca cartas com a Dama Esquadria: acredita que só um recorte firme do Véu salva Véspera e esconde isso da própria Ordem",
+            "segredo": "as cartas da Dama estão num cofre na sala dela; o último pedido da Dama é a chave do farol",
+            "termos": ["aliada da dama", "aliada secreta", "trabalha para a dama"],
+            "locais": ["ordem", "sede", "farol"],
+            "pistasParaIdentificar": 3,
+            "pistas": [
+                {"id": "cartas", "metodo": "investigar", "cd": 14, "peso": 2,
+                 "texto": "Na sala de Severina há cartas sem remetente, escritas em linhas perfeitamente retas, como se traçadas com régua."},
+                {"id": "palavras", "metodo": "observar", "cd": 13, "peso": 1,
+                 "texto": "Severina usa as mesmas palavras da Dama Esquadria: 'recorte', 'bordas', 'tecido mal cortado'."},
+                {"id": "chave", "metodo": "conversar", "cd": 14, "peso": 1,
+                 "texto": "Perguntada sobre o farol, Severina diz que a chave dele 'já está prometida', e se cala."},
+                {"id": "esquadro", "metodo": "arredores", "cd": 13, "peso": 1,
+                 "texto": "Um esquadro de bronze gravado com a letra E está pendurado onde antes ficava o prumo da mestra."},
+            ],
+        },
+    ),
+    abertura=(
+        "Abra o Ato V em Porto de Véspera: o protagonista mal voltou dos outros mundos e há um bilhete à espera, sem assinatura, "
+        "escrito nas entrelinhas de uma carta em branco. Não decida a ação do protagonista."
+    ),
+    lore=MITOLOGIA,
+)
+
+MARCAS_ATO_5 = (
+    {"id": "confia_entrelinha", "descricao": "O protagonista aceitou a oferta de Dom Entrelinha.", "grupoExclusivo": "alianca",
+     "texto": r"\b(confi\w*|aceit\w*|ali\w*|acord\w*|escolh\w*)\b.{0,40}\b(entrelinha)\b",
+     "reputacao": {"entrelinha": 2, "esquadria": -1, "fastio": -1}},
+    {"id": "confia_esquadria", "descricao": "O protagonista aceitou a oferta da Dama Esquadria.", "grupoExclusivo": "alianca",
+     "texto": r"\b(confi\w*|aceit\w*|ali\w*|acord\w*|escolh\w*)\b.{0,40}\b(esquadria)\b",
+     "reputacao": {"esquadria": 2, "entrelinha": -1, "fastio": -1}, "relacoes": {"severina": 1}},
+    {"id": "confia_fastio", "descricao": "O protagonista aceitou a ajuda do Senhor Fastio.", "grupoExclusivo": "alianca",
+     "texto": r"\b(confi\w*|aceit\w*|ali\w*|acord\w*|escolh\w*)\b.{0,40}\b(fastio)\b",
+     "reputacao": {"fastio": 2, "entrelinha": -1, "esquadria": -1}},
+    {"id": "sem_alianca", "descricao": "O protagonista recusou os três visitantes.", "grupoExclusivo": "alianca",
+     "texto": r"\b(ningu\w*|nenhum\w*|recus\w*|sozinh\w*)\b",
+     "reputacao": {"entrelinha": -1, "esquadria": -1, "fastio": -1, "ordem_do_limiar": 1}},
+    {"id": "severina_exposta", "descricao": "Severina Prumo foi exposta como aliada secreta da Dama Esquadria.",
+     "atorRevelado": "severina_segredo", "relacoes": {"severina": -2}, "reputacao": {"esquadria": -1}},
+    {"id": "arauto_destruido", "descricao": "O Arauto do Fastio foi destruído.", "inimigoCaido": "arauto_fastio",
+     "reputacao": {"fastio": -1}},
+    {"id": "arauto_afastado", "descricao": "O Arauto do Fastio foi afastado.", "inimigoSuperado": "arauto_fastio"},
+)
+
+ENTRADA_ATO_5 = (
+    {"se": {"marca": "promessa_cinzario"}, "efeitos": (
+        {"tipo": "elenco", "id": "vesta", "nota": "veio a Véspera cobrar a promessa e ajudar: já ouviu as três vozes em Cinzário"},
+        {"tipo": "pista", "texto": "Vesta avisa: em Cinzário, os três visitantes também apareceram, pouco antes do fim."},
+    )},
+    {"se": {"marca": "refugiados_trazidos"}, "efeitos": (
+        {"tipo": "elenco", "id": "vesta", "nota": "mora agora no porto com os sobreviventes"},
+        {"tipo": "nota", "texto": "Há sobreviventes de Cinzário morando no porto; o povo de Véspera os olha com medo, e os visitantes sabem disso."},
+    )},
+    {"se": {"marca": "arquivo_levado"}, "efeitos": (
+        {"tipo": "objeto", "objeto": {"id": "arquivo_cinzario", "nome": "arquivo de Cinzário", "termos": ["arquivo"],
+                                       "local": "", "portador": "protagonista"}},
+        {"tipo": "pista", "texto": "No arquivo de Cinzário há um retrato de três figuras numa sala de fusos: uma de traços retos, uma elegante, uma magra e faminta."},
+        {"tipo": "nota", "texto": "Os sobreviventes de Cinzário falam mal do protagonista a quem quiser ouvir: ele roubou o arquivo deles."},
+    )},
+    {"se": {"marca": "cobrador_pago"}, "efeitos": (
+        {"tipo": "nota", "texto": "O protagonista pagou o Cobrador com tempo de vida: sente-se mais velho, e Dom Entrelinha sabe exatamente quanto."},
+    )},
+    {"se": {"marca": "espiao_desmascarado"}, "efeitos": (
+        {"tipo": "pista", "texto": "O viajante desmascarado deixou cair a página das entrelinhas: o patrão dele se chama Dom Entrelinha."},
+    )},
+    {"se": {"reputacao": ("povo_de_vespera", "<=", -1)}, "efeitos": (
+        {"tipo": "nota", "texto": "O povo de Véspera culpa o protagonista pelas falhas: ninguém no porto ajuda sem pagamento."},
+    )},
+    {"se": {"relacao": ("severina", "<=", -1)}, "efeitos": (
+        {"tipo": "nota", "texto": "Severina Prumo trata o protagonista com frieza e o mantém longe da sala dela."},
+    )},
+    {"se": {"relacao": ("tacito", ">=", 1)}, "efeitos": (
+        {"tipo": "pista", "texto": "Tácito Rubrica separou tudo o que a Ordem sabe sobre o farol: ele é mais antigo que o próprio porto."},
+    )},
+)
+
+# --------------------------------------------------------------------------- Ato VI
+ATO_6 = MissionScript(
+    id="cicatriz-ato-6",
+    kind="saga",
+    title="A Cicatriz do Multiverso · Ato VI: A primeira contenção",
+    place="O coração do Poço do Avesso: o Nó Primordial",
+    objective=(
+        "Desça ao fundo do Poço do Avesso, chegue ao Bastidor que segura o Nó Primordial, impeça a Desfiadora de "
+        "atravessar e decida o destino do Nó."
+    ),
+    beats=(
+        "A ruptura avança: o farol de Véspera pisca na cor do Avesso e partes do porto se repetem como eco. O protagonista volta ao Poço do Avesso, mais fundo do que nunca, até onde a Clepsidra só viu de longe.",
+        "No fundo está o Nó Primordial: fios de mundos diferentes embolados num nó do tamanho de uma catedral, preso pelo Bastidor, o aro antigo que mantém o tecido esticado (bastidor também é o que fica por trás da cena). O Bastidor está corrompido e cede.",
+        "A Desfiadora, uma coisa feita de fios soltos que puxa e não corta, tenta atravessar o Nó por inteiro para o mundo principal. Ela não fez a Costura: só aproveita o rasgo. Pode ser enfrentada, contida pelo Bastidor ou enganada.",
+        "Aliados escolhidos e inimigos feitos cobram suas promessas aqui, no pior momento. A vitória é parcial: o protagonista escolhe o destino do Nó (estabilizar o Bastidor, destruir o Nó, alterá-lo ou entregá-lo a quem prometeu).",
+        "Ao encerrar o ato, narre a cena final: Véspera sobrevive e a Ordem registra a vitória. Mas o protagonista encontra um documento com o nome de todos da expedição, descrevendo o que ainda não aconteceu, assinado 'A.', que termina assim: 'A primeira ruptura foi apenas uma tentativa. A próxima não precisará de uma dungeon.'",
+    ),
+    span="cerca de 12 a 15 turnos",
+    recommended_level=5,
+    final_enemy=("desfiadora", "A Desfiadora", 45, 15),
+    markers=(
+        ("bastidorAlcancado", "O Bastidor alcançado", "narrativo"),
+        ("desfiadoraContida", "A Desfiadora contida", "inimigo"),
+        ("destinoDoNo", "Destino do Nó Primordial decidido", "final"),
+    ),
+    ambiente=(("luz", "penumbra"), ("cobertura", "parcial")),
+    abertura=(
+        "Abra o Ato VI em Véspera, com o farol piscando na cor do Avesso e o porto se repetindo como eco. "
+        "Não decida a ação do protagonista."
+    ),
+    lore=MITOLOGIA,
+)
+
+MARCAS_ATO_6 = (
+    # Ficam gravadas para a Saga 2.
+    {"id": "no_entregue", "descricao": "O Nó Primordial foi entregue a um dos visitantes.", "grupoExclusivo": "no",
+     "texto": r"\b(entreg\w*|d(ei|ou)|cedi)\b.{0,40}\b(entrelinha|esquadria|fastio)\b"},
+    {"id": "no_destruido", "descricao": "O Nó Primordial foi destruído.", "grupoExclusivo": "no",
+     "texto": r"\b(destru\w*|desfiz|desfaz\w*|cort\w*)\b"},
+    {"id": "no_alterado", "descricao": "O Nó Primordial foi alterado.", "grupoExclusivo": "no",
+     "texto": r"\b(alter\w*|mud\w*|recort\w*|refiz)\b"},
+    {"id": "no_estabilizado", "descricao": "O Bastidor foi reforçado e o Nó estabilizado.", "grupoExclusivo": "no",
+     "texto": r"\b(estabiliz\w*|reforc\w*|consert\w*|prend\w*|segur\w*)\b"},
+    {"id": "desfiadora_destruida", "descricao": "A Desfiadora foi destruída.", "inimigoCaido": "desfiadora"},
+    {"id": "desfiadora_contida", "descricao": "A Desfiadora foi contida sem ser destruída.", "inimigoSuperado": "desfiadora"},
+)
+
+ENTRADA_ATO_6 = (
+    {"se": {"marca": "confia_entrelinha"}, "efeitos": (
+        {"tipo": "nota", "texto": "Dom Entrelinha aparece no Nó para cobrar o favor: quer que o Nó não seja destruído, só 'guardado'. Em troca, conhece cada fio do Bastidor."},
+        {"tipo": "pista", "texto": "Dom Entrelinha soprou: a Desfiadora não enxerga o que está parado; ela sente o que se move."},
+    )},
+    {"se": {"marca": "confia_esquadria"}, "efeitos": (
+        {"tipo": "nota", "texto": "A Dama Esquadria chega com réguas de luz para recortar o Nó: ajuda a conter a Desfiadora, mas o corte dela leva um pedaço de Véspera."},
+        {"tipo": "pista", "texto": "Com as réguas da Dama, o Bastidor pode ser reforçado em três pontos."},
+    )},
+    {"se": {"marca": "confia_fastio"}, "efeitos": (
+        {"tipo": "nota", "texto": "O Senhor Fastio come parte da Desfiadora e a enfraquece, mas cresce a cada fio que engole e não vai embora satisfeito."},
+    )},
+    {"se": {"marca": "sem_alianca"}, "efeitos": (
+        {"tipo": "nota", "texto": "Os três visitantes observam de longe, ofendidos: nenhum ajuda, e um deles pode atrapalhar."},
+        {"tipo": "pista", "texto": "Sem dever nada a ninguém, o protagonista pode escolher o destino do Nó sem cobrança."},
+    )},
+    {"se": {"marca": "severina_exposta"}, "efeitos": (
+        {"tipo": "nota", "texto": "Severina Prumo, exposta, desce ao Nó por conta própria para cumprir o pedido da Dama Esquadria: pode ser convencida a ajudar ou atrapalhar."},
+    )},
+    {"se": {"relacao": ("horacia", ">=", 2)}, "efeitos": (
+        {"tipo": "elenco", "id": "horacia", "nota": "volta ao Avesso com o protagonista: conhece o caminho até o fundo"},
+        {"tipo": "pista", "texto": "Horácia sabe o atalho: um corredor onde o tempo corre a favor de quem desce."},
+    )},
+    {"se": {"relacao": ("vesta", ">=", 1)}, "efeitos": (
+        {"tipo": "elenco", "id": "vesta", "nota": "trouxe a última brasa de Cinzário"},
+        {"tipo": "pista", "texto": "A brasa de Vesta queima fios soltos: contra a Desfiadora, é uma arma."},
+    )},
+    {"se": {"reputacao": ("fiel_da_balanca", ">=", 1)}, "efeitos": (
+        {"tipo": "elenco", "id": "lucrecio", "nota": "mandou mercenários da Fiel da Balança, que lutam bem e cobram caro"},
+    )},
+    {"se": {"marca": "arauto_destruido"}, "efeitos": (
+        {"tipo": "nota", "texto": "Com o Arauto destruído, o Senhor Fastio está com mais fome e mais pressa."},
+    )},
 )
 
 CICATRIZ = Saga(
@@ -257,21 +676,33 @@ CICATRIZ = Saga(
         Ato(1, "O mundo das dungeons", "Apresentar o mundo e criar vínculo.",
             "Uma expedição desapareceu numa dungeon nova, e os registros dela falam de datas que não batem.",
             "Existem dungeons, e algumas são anormais.",
-            "A Ordem do Limiar registra o Poço Inverso como a primeira dungeon anômala conhecida.",
-            ATO_1, marcas=MARCAS_ATO_1, elenco=("odilia", "tobias")),
+            "A Ordem do Limiar registra o Poço do Avesso como a primeira dungeon anômala conhecida.",
+            ATO_1, marcas=MARCAS_ATO_1, elenco=("severina", "tacito")),
         Ato(2, "A dungeon impossível", "Apresentar o mistério e a identidade da saga.",
-            "Dentro do Poço Inverso, lugares de épocas e mundos diferentes dividem o mesmo corredor.",
+            "Dentro do Poço do Avesso, lugares de épocas e mundos diferentes dividem o mesmo corredor.",
             "A dungeon tem regiões de outras épocas e de outros mundos.",
             "Em Véspera, pessoas começam a lembrar de uma festa no cais que nunca aconteceu.",
             ATO_2, marcas=MARCAS_ATO_2, entrada=ENTRADA_ATO_2),
         Ato(3, "A realidade começa a falhar", "Fazer a ameaça passar dos limites da dungeon.",
-            "Em breve.", "As anomalias afetam o mundo principal.", ""),
+            "Véspera acorda com uma torre de vidro que ninguém construiu, e um pregoeiro anuncia o dia de amanhã.",
+            "As anomalias afetam o mundo principal.",
+            "Outras dungeons pelo mundo começam a mostrar anomalias parecidas com as do Poço do Avesso.",
+            ATO_3, marcas=MARCAS_ATO_3, entrada=ENTRADA_ATO_3, elenco=("severina", "tacito")),
         Ato(4, "Os outros mundos", "Mostrar o tamanho do universo.",
-            "Em breve.", "Existem outras realidades independentes.", ""),
+            "Além do cais dobrado há mundos com histórias próprias. Um deles já acabou.",
+            "Existem outras realidades independentes, e a interferência no Nó foi intencional.",
+            "A Ordem do Limiar confirma que existem outros mundos, e que pelo menos um deles já acabou.",
+            ATO_4, marcas=MARCAS_ATO_4, entrada=ENTRADA_ATO_4),
         Ato(5, "A guerra das intenções", "Introduzir o conflito entre as inteligências.",
-            "Em breve.", "Diferentes inteligências interferem nas dungeons.", ""),
+            "Três visitantes oferecem ajuda para conter a ruptura. Nenhum diz toda a verdade.",
+            "Diferentes inteligências interferem nas dungeons, cada uma com a própria intenção.",
+            "O farol de Véspera passa a piscar numa cor que não existe.",
+            ATO_5, marcas=MARCAS_ATO_5, entrada=ENTRADA_ATO_5, elenco=("tacito",)),
         Ato(6, "A primeira contenção", "Clímax e preparação da próxima saga.",
-            "Em breve.", "A primeira dungeon foi alterada de propósito, mas a cadeia de responsáveis segue oculta.", ""),
+            "No fundo do Poço do Avesso, algo tenta atravessar por inteiro.",
+            "A primeira dungeon foi alterada de propósito, mas a cadeia de responsáveis segue oculta.",
+            "A ruptura para de crescer e a cidade acredita que a crise acabou. As dungeons, porém, começam a mudar.",
+            ATO_6, marcas=MARCAS_ATO_6, entrada=ENTRADA_ATO_6),
     ),
     elenco=ELENCO,
     grupos=GRUPOS,
@@ -374,7 +805,7 @@ def publica(saga: Saga, sheet: dict | None) -> dict:
         ],
         "reputacao": [
             {"grupo": nomes_grupo[gid], "estado": rotulo_reputacao(valor)}
-            for gid, valor in prog["reputacao"].items() if prog["concluidos"]
+            for gid, valor in prog["reputacao"].items() if valor
         ],
         "atos": [
             {
@@ -615,7 +1046,9 @@ def registrar_conclusao(sheet: dict, world: dict, conhecimentos: dict | None = N
     # Recorrentes: a disposição narrada no fim do ato e o que eles presenciaram (Memory Engine).
     for eid, dados in prog["elenco"].items():
         npc = next((n for n in world.get("npcs") or [] if isinstance(n, dict) and _fold(n.get("nome")) == _fold(dados["nome"])), None)
-        if npc and npc.get("disposicao"):
+        inicial = int(((campanha.get("elenco") or {}).get(eid) or {}).get("relacao") or 0)
+        # Só conta a disposição que mudou no ato; o rótulo posto na entrada não é uma reação nova.
+        if npc and npc.get("disposicao") and _fold(npc["disposicao"]) != _fold(rotulo_relacao(inicial)):
             dados["relacao"] = max(-3, min(3, int(dados["relacao"]) + _relacao_pela_disposicao(npc["disposicao"])))
         lembra = [{"conteudo": item["conteudo"][:200], "origem": f"Ato {ato.numero}"}
                   for item in (conhecimentos or {}).get(dados["nome"], []) if item.get("tipo") in {"presenciado", "recebido", "conhecimento"}]

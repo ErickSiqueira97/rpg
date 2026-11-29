@@ -732,6 +732,7 @@ document.querySelector("#sair").addEventListener("click", () => {
   lobbyEl.hidden = true;
   authEl.hidden = false;
   document.querySelector("#abrir-loja").hidden = true;
+  document.querySelector("#abrir-feedback").hidden = true;
   say("Você saiu.");
 });
 
@@ -747,6 +748,7 @@ function mostrarJogador(jogador) {
   // Visual da mesa de dados em uso (validado pelo servidor: grátis ou da coleção da conta).
   visualMesa = (jogador.preferencias && jogador.preferencias.mesa) || {};
   document.querySelector("#abrir-loja").hidden = false;
+  document.querySelector("#abrir-feedback").hidden = false;
 }
 
 // Mesa de dados: visual em uso; a coleção fica na janela "Loja" (carregada só ao abrir).
@@ -799,6 +801,37 @@ async function abrirLoja(aba) {
   }
 }
 document.querySelector("#abrir-loja").addEventListener("click", () => abrirLoja());
+
+// Relatos dos jogadores (bugs, melhorias, ideias): a aventura aberta vai junto como contexto.
+const feedbackDialog = document.querySelector("#feedback-dialog");
+document.querySelector("#abrir-feedback").addEventListener("click", () => {
+  document.querySelector("#feedback-texto").value = "";
+  feedbackDialog.showModal();
+});
+document.querySelector("#feedback-cancelar").addEventListener("click", () => feedbackDialog.close());
+document.querySelector("#feedback-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const enviar = document.querySelector("#feedback-enviar");
+  enviar.disabled = true;
+  try {
+    const emJogo = !jogoEl.hidden && sagaId;
+    const data = await api("/api/feedback", {
+      method: "POST",
+      body: JSON.stringify({
+        tipo: document.querySelector("#feedback-tipo").value,
+        texto: document.querySelector("#feedback-texto").value,
+        sagaId: emJogo ? sagaId : "",
+        pagina: emJogo ? "aventura" : (!lobbyEl.hidden ? "lobby" : "outra"),
+      }),
+    });
+    feedbackDialog.close();
+    say(data.mensagem);
+  } catch (error) {
+    say(error.message);
+  } finally {
+    enviar.disabled = false;
+  }
+});
 document.querySelector("#fechar-loja").addEventListener("click", () => lojaDialog.close());
 lojaDialog.addEventListener("click", (event) => {
   if (event.target === lojaDialog) lojaDialog.close(); // clique no fundo fecha

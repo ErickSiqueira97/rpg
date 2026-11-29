@@ -1707,3 +1707,10 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
 #lobby .saga-vinculos { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; margin-top: 0.8rem; padding-top: 0.6rem; border-top: 1px dotted var(--filete); }
 #lobby .saga-vinculo { margin: 0; font-size: 0.95rem; }
 #lobby .saga-grupo { color: var(--ouro); }
+
+/* Relatar ao time */
+.barra-superior .botao-feedback::before { content: "✎ "; }
+dialog.feedback form { display: grid; gap: 0.5rem; }
+dialog.feedback h2 { margin: 0; font: 400 1.8rem/1.1 var(--titulo); }
+dialog.feedback textarea { width: 100%; box-sizing: border-box; font: inherit; }
+dialog.feedback .feedback-botoes { display: flex; gap: 0.5rem; justify-content: flex-end; }
