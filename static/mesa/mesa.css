@@ -103,18 +103,39 @@
 .mesa-jogo-fim { padding-bottom: 0.5rem; }
 
 /* Coleção da mesa no painel "Aparência" */
-.mesa-colecao { margin-top: 0.8rem; padding-top: 0.6rem; border-top: 1px solid var(--filete, #5c5a53); max-width: 30rem; }
-.mesa-colecao-titulo { margin: 0; font: 600 0.72rem/1.4 var(--texto, serif); text-transform: uppercase; letter-spacing: 0.12em; color: var(--sepia, #a6a39a); }
-.mesa-colecao-nota { margin: 0.2rem 0 0.5rem; font-size: 0.85rem; color: var(--sepia, #a6a39a); }
-.mesa-colecao-encaixe { border: 1px solid var(--filete, #5c5a53); margin: 0 0 0.6rem; padding: 0.3rem 0.6rem 0.5rem; }
-.mesa-colecao-encaixe legend { font-variant: small-caps; color: var(--ouro, #d4b06a); padding: 0 0.3rem; }
-.mesa-colecao-opcao { display: flex; flex-wrap: wrap; gap: 0.4rem 0.8rem; align-items: center; justify-content: space-between; padding: 0.35rem 0; border-top: 1px dotted var(--filete, #5c5a53); }
-.mesa-colecao-opcao:first-of-type { border-top: 0; }
-.mesa-colecao-opcao[data-em-uso="true"] .mesa-colecao-nome { color: var(--carmim, #8c1c22); }
-.mesa-colecao-texto { display: flex; flex-direction: column; min-width: 12rem; flex: 1; }
-.mesa-colecao-nome { font-weight: 600; }
-.mesa-colecao-desc { font-size: 0.82rem; color: var(--sepia, #a6a39a); }
-.mesa-colecao-botoes { display: flex; gap: 0.4rem; }
-.aparencia-painel .mesa-colecao-botoes button { min-height: 2.5rem; padding: 0.2rem 0.7rem; font-size: 0.9rem; }
-.aparencia-painel .mesa-colecao-botoes .mesa-colecao-comprar { border-color: var(--ouro, #d4b06a); }
 .mesa-colecao-previa .mesa-dados { max-height: 30vh; }
+
+/* Loja: botão na barra do topo e janela com cabeçalho fixo, abas e grade de cartões. */
+.barra-superior .botao-loja {
+  margin: 0; min-height: 2.75rem; padding: 0 0.6rem; background: transparent; border: 0; border-bottom: 1px solid transparent;
+  border-radius: 0; color: var(--sepia, #a6a39a); font: 600 0.72rem/1 var(--texto, serif); text-transform: uppercase; letter-spacing: 0.12em; cursor: pointer;
+}
+.barra-superior .botao-loja::before { content: "◆ "; color: var(--ouro, #d4b06a); }
+.barra-superior .botao-loja:hover { border-bottom-color: var(--filete, #5c5a53); }
+dialog.loja { width: min(52rem, calc(100vw - 1rem)); height: min(44rem, calc(100dvh - 1rem)); padding: 0; display: none; flex-direction: column; overflow: hidden; }
+dialog.loja[open] { display: flex; }
+.loja-cabecalho { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 1rem 1.25rem 0.6rem; border-bottom: 3px double var(--filete, #5c5a53); }
+.loja-cabecalho h2 { margin: 0; font: 400 clamp(1.6rem, 6vw, 2.2rem)/1.05 var(--titulo, serif); }
+.loja-saldo { margin: 0.2rem 0 0; color: var(--ouro, #d4b06a); font-variant-numeric: lining-nums; }
+.loja-cabecalho > button { margin: 0; min-height: 2.75rem; background: transparent; border-color: transparent; color: var(--sepia, #a6a39a); text-decoration: underline; text-underline-offset: 0.2em; }
+dialog.loja .loja-abas { display: flex; gap: 0.25rem; padding: 0.5rem 1.25rem 0; border-bottom: 1px solid var(--filete, #5c5a53); overflow-x: auto; overflow-y: hidden; }
+dialog.loja .loja-abas [role=tab] { margin: 0 0 -1px; min-height: 2.75rem; white-space: nowrap; }
+.loja-painel { flex: 1; min-height: 0; overflow-y: auto; padding: 0.9rem 1.25rem 1.25rem; overscroll-behavior: contain; }
+.loja-nota { margin: 0 0 0.75rem; font-size: 0.92rem; color: var(--sepia, #a6a39a); }
+.loja-filtros { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.9rem; }
+.loja-filtros .loja-filtro { margin: 0; min-height: 2.5rem; padding: 0.2rem 0.9rem; background: transparent; border: 1px solid var(--filete, #5c5a53); border-radius: 0; color: var(--tinta, inherit); font: inherit; font-size: 0.95rem; }
+.loja-filtros .loja-filtro[aria-pressed="true"] { border-color: var(--carmim, #8c1c22); color: var(--carmim, #8c1c22); font-weight: 600; box-shadow: inset 0 -2px 0 var(--carmim, #8c1c22); }
+.loja-grade { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: 0.75rem; }
+.loja-cartao { display: flex; flex-direction: column; gap: 0.35rem; padding: 0.75rem; border: 1px solid var(--filete, #5c5a53); min-width: 0; }
+.loja-cartao[data-em-uso="true"] { border-color: var(--ouro, #d4b06a); box-shadow: 0 0 0 1px var(--ouro, #d4b06a); }
+.loja-cartao-selo { align-self: flex-start; font: 600 0.68rem/1.3 var(--texto, serif); text-transform: uppercase; letter-spacing: 0.1em; color: var(--ouro, #d4b06a); }
+.loja-cartao-nome { margin: 0; font: 600 1.05rem/1.25 var(--texto, serif); overflow-wrap: anywhere; }
+.loja-cartao-desc { margin: 0; flex: 1; font-size: 0.88rem; color: var(--sepia, #a6a39a); }
+.loja-cartao-botoes { display: flex; gap: 0.4rem; margin-top: 0.3rem; }
+.loja-cartao-botoes button { flex: 1; margin: 0; min-height: 2.5rem; padding: 0.2rem 0.5rem; background: transparent; border: 1px solid var(--filete, #5c5a53); border-radius: 0; color: var(--tinta, inherit); font: inherit; font-size: 0.92rem; }
+.loja-cartao-botoes .loja-cartao-comprar { border-color: var(--carmim, #8c1c22); color: var(--carmim, #8c1c22); font-weight: 600; }
+.loja-cartao-botoes button:disabled { opacity: 0.55; cursor: default; }
+.mesa-colecao-previa { margin-bottom: 0.9rem; }
+@media (max-width: 32rem) {
+  .loja-cabecalho, dialog.loja .loja-abas, .loja-painel { padding-left: 0.9rem; padding-right: 0.9rem; }
+}

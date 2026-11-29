@@ -731,6 +731,7 @@ document.querySelector("#sair").addEventListener("click", () => {
   jogoEl.hidden = true;
   lobbyEl.hidden = true;
   authEl.hidden = false;
+  document.querySelector("#abrir-loja").hidden = true;
   say("Você saiu.");
 });
 
@@ -745,10 +746,10 @@ function mostrarJogador(jogador) {
   if (jogador.preferencias && window.rpgTema) window.rpgTema.aplicarTinta(jogador.preferencias.tinta);
   // Visual da mesa de dados em uso (validado pelo servidor: grátis ou da coleção da conta).
   visualMesa = (jogador.preferencias && jogador.preferencias.mesa) || {};
-  document.querySelector("#mesa-colecao").hidden = false;
+  document.querySelector("#abrir-loja").hidden = false;
 }
 
-// Mesa de dados: visual em uso e coleção no painel "Aparência" (carregada só ao abrir o painel).
+// Mesa de dados: visual em uso; a coleção fica na janela "Loja" (carregada só ao abrir).
 var visualMesa = {}; // var: mostrarJogador pode rodar antes desta linha
 function visualDaMesa() {
   return visualMesa;
@@ -767,11 +768,28 @@ function visualDaMesa() {
     } catch (error) { /* ignora */ }
   });
 })();
-document.querySelector("details.aparencia").addEventListener("toggle", async (event) => {
-  if (!event.target.open || !token || document.querySelector("#mesa-colecao").hidden) return;
+// Loja: uma janela só para tudo que se compra. Diamantes (visuais da mesa) aqui mesmo;
+// Runas são de cada personagem, então a aba Equipamentos leva à loja da Cidade dele.
+const lojaDialog = document.querySelector("#loja-dialog");
+let colecaoModulo = null;
+function estadoLojaRunas() {
+  const naCidade = !lobbyEl.hidden;
+  const ficha = (fichasAtuais || []).find((f) => f.id === cidadePersonagemId);
+  const botao = document.querySelector("#loja-ir-cidade");
+  let texto = "";
+  if (!naCidade) texto = "Você está numa aventura ou duelo. Durante a missão, as compras são feitas no comerciante do lugar (painel Missão); na volta, a loja da Cidade fica aqui.";
+  else if (!ficha) texto = "Crie um personagem para comprar com Runas.";
+  else texto = "Comprando para " + ficha.nome + ".";
+  document.querySelector("#loja-runas-estado").textContent = texto;
+  botao.hidden = !naCidade || !ficha;
+}
+async function abrirLoja(aba) {
+  estadoLojaRunas();
+  ativarAba(aba || "loja-tab-mesa");
+  if (!lojaDialog.open) lojaDialog.showModal();
   try {
-    const modulo = await import("/static/mesa/colecao.js?v=2");
-    await modulo.montarColecao(document.querySelector("#mesa-colecao"), {
+    colecaoModulo = colecaoModulo || await import("/static/mesa/colecao.js?v=3");
+    await colecaoModulo.montarColecao(lojaDialog, {
       api,
       aoMudar: (emUso) => { visualMesa = emUso || {}; },
       avisar: say,
@@ -779,6 +797,22 @@ document.querySelector("details.aparencia").addEventListener("toggle", async (ev
   } catch (error) {
     say(error.message);
   }
+}
+document.querySelector("#abrir-loja").addEventListener("click", () => abrirLoja());
+document.querySelector("#fechar-loja").addEventListener("click", () => lojaDialog.close());
+lojaDialog.addEventListener("click", (event) => {
+  if (event.target === lojaDialog) lojaDialog.close(); // clique no fundo fecha
+});
+lojaDialog.addEventListener("close", () => {
+  if (colecaoModulo) colecaoModulo.fecharPrevia();
+  const previa = document.querySelector("#mesa-previa");
+  previa.hidden = true;
+  previa.replaceChildren();
+});
+document.querySelector("#loja-ir-cidade").addEventListener("click", () => {
+  lojaDialog.close();
+  selecionarPersonagem(cidadePersonagemId, "hub-tab-loja");
+  document.querySelector("#hub").scrollIntoView({ block: "start" });
 });
 
 document.addEventListener("rpg:tinta", (event) => {
