@@ -1959,17 +1959,17 @@ async function abrirSaga(id) {
   document.querySelector("#duelo").hidden = true;
   jogoEl.hidden = false;
   document.querySelector("#saga-titulo").textContent = saga.titulo;
-  logEl.replaceChildren();
-  saga.mensagens.forEach((mensagem) => {
-    const mine = mensagem.papel === "player";
-    logEl.append(paragrafo(mine ? "jogador" : "narrador", (mine ? "Você: " : "") + mensagem.texto));
-  });
+  mundoAtual = saga.mundo;
+  renderizarHistorico(saga.mensagens);
   document.querySelector("#objetivo").textContent = textoObjetivo(saga);
   document.querySelector("#mundo").textContent = resumoMundo(saga.mundo);
   preencherPainel(saga.mundo, saga.resumo, fichaAtual);
   document.querySelector("#comecar").hidden = saga.mensagens.length > 0 || missaoEncerrada(saga.mundo);
   say("");
-  logEl.focus();
+  // Ao voltar para a missão, a página abre no último lance (continuidade), não no começo.
+  const ultimo = logEl.lastElementChild;
+  logEl.scrollTop = ultimo ? Math.max(0, ultimo.offsetTop - logEl.offsetTop - 8) : 0;
+  logEl.focus({ preventScroll: true });
 }
 
 function textoObjetivo(data) {
@@ -2030,6 +2030,8 @@ function preencherPainel(mundo, resumo, ficha) {
   mundoAtual = mundo;
   resumoSagaAtual = resumo || "";
   atualizarEstadoMissao(mundo);
+  atualizarCena(mundo, resumo);
+  atualizarFimMissao(mundo);
   const npcs = document.querySelector("#npcs");
   npcs.replaceChildren();
   (mundo.npcs || []).forEach((npc) => {
@@ -2438,6 +2440,396 @@ document.querySelectorAll("[role=tablist]").forEach((list) => {
   });
 });
 
+// =====================================================================
+// Aventura: cena, lances (jogada → resultado do motor → narração → consequências).
+// Tudo vem do texto salvo e do estado do mundo; nada é inventado na tela.
+// =====================================================================
+const GLIFO_MECANICA = /^\s*(?:⚔️|⚔︎|⚔|🛡️|🛡|◈|🎲|⚂|✨|✦|💀|☠︎|☠|🎯|◎|👁️|👁|◉|🔥|✷|💨|≋|⚡|↯)/u;
+const DESFECHOS_BONS = new Set(["acerto", "sucesso", "crítico", "sem testemunhas"]);
+const DESFECHOS_RUINS = new Set(["erro", "falha", "visto", "duas falhas"]);
+
+function ehLinhaMecanica(linha) {
+  return GLIFO_MECANICA.test(linha);
+}
+
+function linhaMecanica(linha) {
+  const li = document.createElement("li");
+  const texto = semEmoji(linha.trim());
+  const glifo = texto.match(/^\S+/);
+  const resto = glifo ? texto.slice(glifo[0].length).trim() : texto;
+  // Linha que começa com o escudo é o inimigo agindo contra você: o "acerto" dele é ruim para você.
+  const contraVoce = /^\s*(?:🛡|◈)/u.test(linha);
+  const marca = document.createElement("span");
+  marca.className = "glifo";
+  marca.setAttribute("aria-hidden", "true");
+  marca.textContent = glifo ? glifo[0] : "·";
+  const corpo = document.createElement("span");
+  corpo.className = "linha";
+  const partes = resto.split(" — ");
+  let efeito = "neutro";
+  if (partes.length > 1) {
+    const depois = partes.slice(1).join(" — ");
+    const palavra = (depois.match(/^[^·(.,]+/) || [""])[0].trim();
+    const chave = palavra.toLowerCase();
+    if (DESFECHOS_BONS.has(chave)) efeito = contraVoce ? "ruim" : "bom";
+    else if (DESFECHOS_RUINS.has(chave)) efeito = contraVoce ? "bom" : "ruim";
+    corpo.append(partes[0] + " — ");
+    const destaque = document.createElement("strong");
+    destaque.className = "desfecho";
+    destaque.textContent = palavra;
+    corpo.append(destaque, depois.slice(palavra.length));
+  } else {
+    corpo.textContent = resto;
+  }
+  li.dataset.efeito = efeito;
+  if (contraVoce) li.dataset.lado = "inimigo";
+  li.append(marca, corpo);
+  return li;
+}
+
+function nomesParaRealce() {
+  const nomes = new Set();
+  const mundo = mundoAtual || {};
+  (mundo.npcs || []).forEach((npc) => npc && npc.nome && nomes.add(npc.nome));
+  (mundo.inimigos || []).forEach((inimigo) => inimigo && inimigo.nome && nomes.add(inimigo.nome));
+  if (fichaAtual && fichaAtual.nome) nomes.add(fichaAtual.nome);
+  const lugar = mundo.local || mundo.lugar;
+  if (lugar) String(lugar).split(",").forEach((parte) => parte.trim() && nomes.add(parte.trim()));
+  return [...nomes].filter((nome) => nome.length >= 3).sort((a, b) => b.length - a.length);
+}
+
+function escaparRegex(texto) {
+  return texto.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+// Nomes de personagens e lugares ganham um realce discreto (versalete), sem HTML vindo do texto.
+function textoComRealce(texto, nomes) {
+  const frag = document.createDocumentFragment();
+  if (!nomes.length) {
+    frag.append(texto);
+    return frag;
+  }
+  const padrao = new RegExp("(" + nomes.map(escaparRegex).join("|") + ")", "g");
+  let ultimo = 0;
+  texto.replace(padrao, (achado, _grupo, indice) => {
+    if (indice > ultimo) frag.append(texto.slice(ultimo, indice));
+    const span = document.createElement("span");
+    span.className = "realce";
+    span.textContent = achado;
+    frag.append(span);
+    ultimo = indice + achado.length;
+    return achado;
+  });
+  if (ultimo < texto.length) frag.append(texto.slice(ultimo));
+  return frag;
+}
+
+function renderizarNarracao(texto) {
+  const frag = document.createDocumentFragment();
+  const linhas = String(texto || "").split("\n");
+  const mecanica = [];
+  let inicioProsa = 0;
+  // As linhas do motor vêm primeiro; a narração começa depois delas.
+  while (inicioProsa < linhas.length && (ehLinhaMecanica(linhas[inicioProsa]) || !linhas[inicioProsa].trim())) {
+    if (linhas[inicioProsa].trim()) mecanica.push(linhas[inicioProsa]);
+    inicioProsa += 1;
+  }
+  if (mecanica.length) {
+    const ul = document.createElement("ul");
+    ul.className = "mecanica";
+    ul.setAttribute("aria-label", "Resultado do motor");
+    mecanica.forEach((linha) => ul.append(linhaMecanica(linha)));
+    frag.append(ul);
+  }
+  const prosa = linhas.slice(inicioProsa).join("\n").trim();
+  if (prosa) {
+    const nomes = nomesParaRealce();
+    const div = document.createElement("div");
+    div.className = "prosa";
+    prosa.split(/\n\s*\n/).forEach((bloco) => {
+      const trecho = semEmoji(bloco.trim());
+      if (!trecho) return;
+      // Linhas mecânicas soltas no meio da narração também viram resultado do motor.
+      if (trecho.split("\n").every(ehLinhaMecanica)) {
+        const ul = document.createElement("ul");
+        ul.className = "mecanica";
+        trecho.split("\n").forEach((linha) => ul.append(linhaMecanica(linha)));
+        div.append(ul);
+        return;
+      }
+      const p = document.createElement("p");
+      p.className = /^[—–"“«]/.test(trecho) ? "narrador fala" : "narrador";
+      p.append(textoComRealce(trecho, nomes));
+      div.append(p);
+    });
+    frag.append(div);
+  }
+  return frag;
+}
+
+function novoLance() {
+  const lance = document.createElement("article");
+  lance.className = "lance";
+  return lance;
+}
+
+function paragrafoJogador(texto) {
+  const p = document.createElement("p");
+  p.className = "jogador";
+  const rotulo = document.createElement("span");
+  rotulo.className = "jogador-rotulo";
+  rotulo.textContent = "Sua jogada";
+  p.append(rotulo, document.createTextNode(semEmoji(texto)));
+  return p;
+}
+
+function renderizarHistorico(mensagens) {
+  logEl.replaceChildren();
+  let lance = null;
+  mensagens.forEach((mensagem) => {
+    if (mensagem.papel === "player") {
+      lance = novoLance();
+      lance.append(paragrafoJogador(mensagem.texto));
+      logEl.append(lance);
+      return;
+    }
+    if (!lance || lance.querySelector(".prosa, .mecanica")) {
+      lance = novoLance();
+      logEl.append(lance);
+    }
+    lance.append(renderizarNarracao(mensagem.texto));
+  });
+}
+
+// Consequências: compara o mundo antes e depois da jogada.
+function consequenciasDoTurno(antes, depois) {
+  const lista = [];
+  if (!antes || !depois) return lista;
+  const vidaAntes = Number(antes.vida);
+  const vidaDepois = Number(depois.vida);
+  if (Number.isFinite(vidaAntes) && Number.isFinite(vidaDepois) && vidaAntes !== vidaDepois) {
+    lista.push({ efeito: vidaDepois > vidaAntes ? "bom" : "ruim", texto: "Vida " + vidaAntes + " → " + vidaDepois + "/" + (depois.vidaMax || "?") });
+  }
+  const peAntes = Number(antes.pe ?? antes.energia);
+  const peDepois = Number(depois.pe ?? depois.energia);
+  if (depois.peMax && Number.isFinite(peAntes) && Number.isFinite(peDepois) && peAntes !== peDepois) {
+    lista.push({ efeito: "neutro", texto: "PE " + peAntes + " → " + peDepois + "/" + depois.peMax });
+  }
+  const pistasAntes = new Set(antes.pistas || []);
+  (depois.pistas || []).filter((pista) => !pistasAntes.has(pista)).forEach((pista) => {
+    lista.push({ efeito: "bom", texto: "Nova pista: " + pista });
+  });
+  const itensAntes = (antes.inventario || []).slice();
+  (depois.inventario || []).forEach((item) => {
+    const indice = itensAntes.indexOf(item);
+    if (indice >= 0) itensAntes.splice(indice, 1);
+    else lista.push({ efeito: "bom", texto: "Na mochila: " + item });
+  });
+  itensAntes.forEach((item) => lista.push({ efeito: "neutro", texto: "Saiu da mochila: " + item }));
+  const condAntes = new Set(antes.condicoes || []);
+  (depois.condicoes || []).filter((cond) => !condAntes.has(cond)).forEach((cond) => {
+    lista.push({ efeito: "ruim", texto: "Condição: " + cond });
+  });
+  const progressoAntes = antes.progressoConclusao || {};
+  const progressoDepois = depois.progressoConclusao || {};
+  (depois.marcosConclusao || []).forEach((marco) => {
+    if (progressoDepois[marco.id] && !progressoAntes[marco.id]) {
+      lista.push({ efeito: "bom", texto: "Marco cumprido: " + (marco.rotulo || marco.id) });
+    }
+  });
+  const inimigosAntes = new Map((antes.inimigos || []).map((inimigo) => [inimigo.id, inimigo]));
+  (depois.inimigos || []).forEach((inimigo) => {
+    const anterior = inimigosAntes.get(inimigo.id);
+    if (!anterior) return;
+    const caiu = (Number(inimigo.vida) <= 0 || inimigo.superado) && !(Number(anterior.vida) <= 0 || anterior.superado);
+    if (caiu) lista.push({ efeito: "bom", texto: inimigo.nome + (inimigo.superado ? " foi superado." : " caiu.") });
+    else if (Number(inimigo.vida) !== Number(anterior.vida)) {
+      lista.push({
+        efeito: Number(inimigo.vida) < Number(anterior.vida) ? "bom" : "ruim",
+        texto: inimigo.nome + ": " + anterior.vida + " → " + inimigo.vida + "/" + inimigo.vidaMax + " PV",
+      });
+    }
+  });
+  if ((antes.objetivoStatus || "ativa") !== (depois.objetivoStatus || "ativa")) {
+    lista.push({ efeito: depois.objetivoStatus === "concluida" ? "bom" : "neutro", texto: "Missão: " + rotuloStatusMissao(depois.objetivoStatus) });
+  }
+  return lista;
+}
+
+function rotuloStatusMissao(status) {
+  return ({ ativa: "em andamento", concluida: "concluída", falhou: "falhou", abandonada: "abandonada", desviada: "desviada do roteiro" })[status] || status;
+}
+
+function blocoConsequencias(lista) {
+  if (!lista.length) return null;
+  const ul = document.createElement("ul");
+  ul.className = "consequencias";
+  ul.setAttribute("aria-label", "Consequências da jogada");
+  lista.forEach((item) => {
+    const li = document.createElement("li");
+    li.dataset.efeito = item.efeito;
+    li.textContent = item.texto;
+    ul.append(li);
+  });
+  return ul;
+}
+
+function inimigosEmCombate(mundo) {
+  return ((mundo && mundo.inimigos) || []).filter((inimigo) => {
+    const vida = Number(inimigo.vida || 0);
+    if (vida <= 0 || inimigo.superado) return false;
+    const ferido = vida < Number(inimigo.vidaMax || vida);
+    return inimigo.ativo !== false || ferido;
+  });
+}
+
+function barraPequena(valor, maximo, rotulo) {
+  const barra = document.createElement("span");
+  barra.className = "barra-vida barra-pequena";
+  barra.setAttribute("role", "meter");
+  barra.setAttribute("aria-label", rotulo);
+  barra.setAttribute("aria-valuemin", "0");
+  barra.setAttribute("aria-valuemax", String(maximo));
+  barra.setAttribute("aria-valuenow", String(valor));
+  const cheio = document.createElement("span");
+  cheio.style.width = Math.max(0, Math.min(100, (valor / Math.max(1, maximo)) * 100)) + "%";
+  barra.append(cheio);
+  return barra;
+}
+
+function atualizarCena(mundo, resumo) {
+  if (!mundo) return;
+  const lugar = mundo.local || mundo.lugar || "";
+  const extras = [mundo.quando && mundo.quando !== "depois" ? mundo.quando : "", mundo.procurado ? "procurado " + mundo.procurado + "★" : "", mundo.runas ? mundo.runas + " runas" : ""].filter(Boolean);
+  document.querySelector("#cena-local").textContent = (lugar ? lugar : "Lugar desconhecido") + (extras.length ? " · " + extras.join(" · ") : "");
+  const objetivo = document.querySelector("#cena-objetivo");
+  const status = mundo.objetivoStatus && mundo.objetivoStatus !== "ativa" ? " (" + rotuloStatusMissao(mundo.objetivoStatus) + ")" : "";
+  objetivo.textContent = mundo.objetivo ? "Objetivo" + status + ": " + mundo.objetivo : "";
+
+  const estado = document.querySelector("#cena-estado");
+  estado.replaceChildren();
+  const vida = Number(mundo.vida || 0);
+  const vidaMax = Math.max(1, Number(mundo.vidaMax || 1));
+  const vidaTexto = document.createElement("span");
+  vidaTexto.className = "cena-vida";
+  vidaTexto.textContent = "Vida " + vida + "/" + vidaMax + (mundo.vidaTemp ? " (+" + mundo.vidaTemp + ")" : "");
+  estado.append(vidaTexto, barraPequena(vida, vidaMax, "Sua vida"));
+  estado.dataset.critico = vida <= Math.ceil(vidaMax / 4) ? "true" : "false";
+  if (mundo.peMax) {
+    const pe = document.createElement("span");
+    pe.className = "cena-pe";
+    pe.textContent = "PE " + (mundo.pe ?? mundo.energia ?? 0) + "/" + mundo.peMax;
+    estado.append(pe);
+  }
+  (mundo.condicoes || []).forEach((cond) => {
+    const tag = document.createElement("span");
+    tag.className = "cena-condicao";
+    tag.textContent = cond;
+    estado.append(tag);
+  });
+
+  const combate = document.querySelector("#cena-combate");
+  combate.replaceChildren();
+  const inimigos = inimigosEmCombate(mundo);
+  combate.hidden = !inimigos.length;
+  if (inimigos.length) {
+    const titulo = document.createElement("p");
+    titulo.className = "cena-combate-titulo";
+    titulo.textContent = "Em combate";
+    combate.append(titulo);
+    inimigos.forEach((inimigo) => {
+      const linha = document.createElement("p");
+      linha.className = "cena-inimigo";
+      const nome = document.createElement("strong");
+      nome.textContent = inimigo.nome;
+      const dados = document.createElement("span");
+      dados.textContent = " · " + inimigo.vida + "/" + inimigo.vidaMax + " PV · CA " + inimigo.ca;
+      linha.append(nome, dados, barraPequena(Number(inimigo.vida), Number(inimigo.vidaMax), "Vida de " + inimigo.nome));
+      combate.append(linha);
+    });
+  }
+
+  const linhas = String(resumo || "").split("\n").map((linha) => linha.replace(/^\s*-\s*/, "").trim()).filter(Boolean);
+  const ateAqui = document.querySelector("#ate-aqui");
+  const lista = document.querySelector("#ate-aqui-lista");
+  lista.replaceChildren();
+  linhas.forEach((linha) => {
+    const li = document.createElement("li");
+    li.textContent = linha;
+    lista.append(li);
+  });
+  ateAqui.hidden = !linhas.length;
+  ateAqui.querySelector("summary").textContent = "Até aqui na missão (" + linhas.length + ")";
+  atualizarAtalhos(mundo);
+}
+
+// Atalhos só preenchem o campo com ações que o motor já sabe resolver (ataque, técnica, furtividade).
+function atualizarAtalhos(mundo) {
+  const caixa = document.querySelector("#atalhos");
+  const lista = caixa.querySelector(".atalhos-lista");
+  lista.replaceChildren();
+  if (!mundo || missaoEncerrada(mundo)) {
+    caixa.hidden = true;
+    return;
+  }
+  const inimigos = inimigosEmCombate(mundo);
+  const equipados = (fichaAtual && fichaAtual.detalhamento && fichaAtual.detalhamento.equipamento && fichaAtual.detalhamento.equipamento.equipados) || [];
+  const arma = equipados.find((item) => item.slot === "arma" || item.slot === "distancia");
+  const via = fichaAtual && fichaAtual.detalhamento && fichaAtual.detalhamento.identidade && fichaAtual.detalhamento.identidade.via;
+  const pe = Number(mundo.pe ?? mundo.energia ?? 0);
+  const ideias = [];
+  if (inimigos.length) {
+    const alvo = inimigos[0].nome;
+    ideias.push({ rotulo: "Atacar " + alvo, nota: "rolagem de ataque", texto: "Ataco " + alvo + (arma ? " com " + arma.nome : "") + "." });
+    if (mundo.peMax && pe > 0 && via && via !== "Nenhuma") {
+      ideias.push({ rotulo: "Técnica de " + via, nota: "custa PE · rolagem", texto: "Uso uma técnica de " + via + " contra " + alvo + "." });
+    }
+    ideias.push({ rotulo: "Esconder-me", nota: "teste de Furtividade", texto: "Tento me esconder de " + alvo + "." });
+  } else {
+    const npc = (mundo.npcs || [])[0];
+    if (npc && npc.nome) ideias.push({ rotulo: "Falar com " + npc.nome, nota: "o motor decide se há teste", texto: "Falo com " + npc.nome + ": " });
+    ideias.push({ rotulo: "Observar a cena", nota: "o motor decide se há teste", texto: "Observo o lugar com atenção, procurando o que pode me ajudar." });
+    ideias.push({ rotulo: "Andar sem ser visto", nota: "teste de Furtividade", texto: "Avanço com cuidado, tentando não ser notado." });
+  }
+  ideias.forEach((ideia) => {
+    const botao = document.createElement("button");
+    botao.type = "button";
+    botao.className = "atalho";
+    const rotulo = document.createElement("span");
+    rotulo.textContent = ideia.rotulo;
+    const nota = document.createElement("small");
+    nota.textContent = ideia.nota;
+    botao.append(rotulo, nota);
+    botao.addEventListener("click", () => {
+      const campo = document.querySelector("#texto");
+      campo.value = ideia.texto;
+      campo.focus();
+      campo.setSelectionRange(campo.value.length, campo.value.length);
+    });
+    lista.append(botao);
+  });
+  caixa.hidden = !ideias.length;
+}
+
+function atualizarFimMissao(mundo) {
+  const fim = document.querySelector("#fim-missao");
+  const encerrada = missaoEncerrada(mundo);
+  fim.hidden = !encerrada;
+  document.querySelector("#acao").hidden = encerrada;
+  if (!encerrada) return;
+  const status = String(mundo.objetivoStatus || "").toLowerCase();
+  let texto = "Missão encerrada.";
+  if (mundo.morto) texto = "Seu herói caiu. A crônica desta missão termina aqui.";
+  else if (mundo.derrota) texto = "Derrota. A missão terminou sem que o objetivo fosse cumprido.";
+  else if (status === "concluida") texto = "Missão concluída. Volte à cidade para ver a ficha atualizada.";
+  else if (status === "falhou") texto = "A missão falhou. Volte à cidade para preparar a próxima.";
+  else if (status === "abandonada") texto = "Missão abandonada.";
+  document.querySelector("#fim-missao-texto").textContent = texto;
+  fim.dataset.status = mundo.morto || mundo.derrota || status === "falhou" ? "ruim" : status === "concluida" ? "bom" : "neutro";
+}
+
+document.querySelector("#fim-voltar").addEventListener("click", () => document.querySelector("#inicio").click());
+
 async function enviarTurno(payload) {
   if (!sagaId) {
     say("Abra ou crie uma saga.");
@@ -2448,8 +2840,19 @@ async function enviarTurno(payload) {
   button.disabled = true;
   comecar.disabled = true;
   logEl.querySelectorAll(".erro-chat").forEach((node) => node.remove());
-  const atual = paragrafo("narrando", "Narrando…");
-  logEl.append(atual);
+  logEl.querySelectorAll(".lance:empty").forEach((node) => node.remove());
+  const lance = novoLance();
+  lance.dataset.estado = "pendente";
+  let playerNode = null;
+  if (payload.texto) {
+    playerNode = paragrafoJogador(payload.texto);
+    lance.append(playerNode);
+  }
+  const atual = paragrafo("narrando", "O motor resolve a jogada e o narrador escreve…");
+  lance.append(atual);
+  logEl.append(lance);
+  atual.scrollIntoView({ block: "nearest" });
+  const mundoAntes = mundoAtual ? JSON.parse(JSON.stringify(mundoAtual)) : null;
   say("Narrando…");
   try {
     const response = await api("/api/sagas/" + sagaId + "/turnos", {
@@ -2458,21 +2861,23 @@ async function enviarTurno(payload) {
       signal: AbortSignal.timeout(70000),
       body: JSON.stringify(payload),
     });
-    await lerEventos(response, atual, payload.texto);
+    await lerEventos(response, atual, payload.texto, { lance, playerNode, mundoAntes });
   } catch (error) {
     const interrompido = error.name === "TimeoutError" || error.name === "AbortError";
-    mostrarErro(atual, interrompido ? "A narração demorou demais e foi interrompida. Tente de novo." : error.message);
+    if (playerNode) playerNode.remove();
+    mostrarErro(atual, interrompido ? "A narração demorou demais e foi interrompida. Sua jogada continua no campo: tente de novo." : error.message);
   } finally {
+    delete lance.dataset.estado;
     button.disabled = false;
     comecar.disabled = false;
   }
 }
 
-async function lerEventos(response, atual, acao) {
+async function lerEventos(response, atual, acao, contexto = {}) {
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
-  let playerNode = null;
+  let playerNode = contexto.playerNode || null;
   let settled = false;
   while (true) {
     const chunk = await reader.read();
@@ -2490,13 +2895,18 @@ async function lerEventos(response, atual, acao) {
           atual.textContent = "";
         }
         if (acao && !playerNode) {
-          playerNode = paragrafo("jogador", "Você: " + acao);
-          logEl.insertBefore(playerNode, atual);
+          playerNode = paragrafoJogador(acao);
+          atual.before(playerNode);
         }
         atual.textContent += data.texto || "";
       } else if (event === "done") {
         let fichaRefreshError = "";
-        atual.textContent = semEmoji(data.narrativa || atual.textContent);
+        const textoFinal = data.narrativa || atual.textContent;
+        mundoAtual = data.mundo || mundoAtual;
+        const renderizado = renderizarNarracao(textoFinal);
+        const consequencias = blocoConsequencias(consequenciasDoTurno(contexto.mundoAntes, data.mundo));
+        atual.replaceWith(renderizado);
+        if (consequencias && contexto.lance) contexto.lance.append(consequencias);
         document.querySelector("#objetivo").textContent = textoObjetivo(data);
         document.querySelector("#mundo").textContent = resumoMundo(data.mundo);
         document.querySelector("#saga-titulo").textContent = data.titulo || document.querySelector("#saga-titulo").textContent;

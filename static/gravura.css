@@ -1409,3 +1409,97 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
   #ficha .colofao #confirmar-ficha { min-width: 0; flex: 1 1 auto; padding: 0.5rem 0.8rem; }
   #ficha .colofao #fechar-ficha { padding: 0 0.2rem; }
 }
+
+/* =====================================================================
+   AVENTURA (Missão 2): cena → lances → consequências → sua jogada.
+   Livro interativo: a narração é texto corrido; o motor fala em notas de margem.
+   ===================================================================== */
+/* A cena: onde estou, o que busco, como estou. Uma faixa, não um painel. */
+#jogo .cena { margin: 0 0 0.75rem; padding: 0 0 0.6rem; border-bottom: 1px solid var(--filete); }
+#jogo .cena p { margin: 0; }
+#jogo .cena-local { font: 600 0.75rem/1.4 var(--texto); text-transform: uppercase; letter-spacing: 0.12em; color: var(--sepia); }
+#jogo .cena-local::before { content: "⚜ "; color: var(--ouro); }
+#jogo .cena-objetivo:not(:empty) { margin-top: 0.2rem; font: italic 1.08rem/1.4 var(--titulo-italico); color: var(--tinta); }
+#jogo .cena-estado { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.75rem; margin-top: 0.45rem; font-variant-numeric: lining-nums; }
+#jogo .cena-vida { font: 400 1.05rem/1.2 var(--titulo); color: var(--tinta); }
+#jogo .cena-estado[data-critico="true"] .cena-vida { color: var(--carmim); }
+#jogo .cena-estado[data-critico="true"] .cena-vida::after { content: " · ferido"; font: italic 0.95rem/1 var(--titulo-italico); }
+#jogo .cena-pe { color: var(--sepia); font-size: 0.95rem; }
+#jogo .cena-condicao { padding: 0 0.4rem; border: 1px solid var(--carmim); color: var(--carmim); font: italic 0.9rem/1.5 var(--titulo-italico); }
+#jogo .barra-pequena { display: inline-block; width: 7rem; height: 0.45rem; margin: 0; vertical-align: middle; border: 1px solid var(--filete); }
+#jogo .barra-pequena > span { display: block; height: 100%; background: var(--carmim); }
+#jogo .cena-combate { margin-top: 0.55rem; padding: 0.45rem 0.7rem; border: 1px solid var(--carmim); border-left: 4px double var(--carmim); }
+#jogo .cena-combate-titulo { font: 600 0.72rem/1.3 var(--texto) !important; text-transform: uppercase; letter-spacing: 0.14em; color: var(--carmim); }
+#jogo .cena-inimigo { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.5rem; margin-top: 0.15rem !important; font-variant-numeric: lining-nums; }
+#jogo .cena-inimigo strong { font: 400 1.05rem/1.2 var(--titulo); color: var(--tinta); }
+#jogo .cena-inimigo span:not(.barra-pequena) { color: var(--sepia); }
+#jogo .ate-aqui { margin-top: 0.45rem; }
+#jogo .ate-aqui > summary { min-height: 2.75rem; display: flex; align-items: center; font: italic 1rem/1.2 var(--titulo-italico); color: var(--sepia); cursor: pointer; }
+#jogo .ate-aqui ol { margin: 0 0 0.4rem; padding-left: 1.4rem; color: var(--tinta); }
+#jogo .ate-aqui li { margin: 0.2rem 0; }
+/* O painel lateral não repete o que a cena já mostra. */
+#jogo #painel-vitais, #jogo #objetivo, #jogo #painel-local, #jogo #mundo { display: none; }
+
+/* Lances: cada jogada é um pequeno capítulo, separado por um florão. */
+#jogo #log .lance { margin: 0; }
+#jogo #log .lance + .lance::before { content: "❦"; display: block; margin: 0.2rem 0 0.9rem; text-align: center; color: var(--ouro); font-size: 1.05rem; line-height: 1; }
+#jogo #log .lance[data-estado="pendente"] .jogador { border-left-style: dashed; }
+#jogo #log .jogador { white-space: pre-wrap; }
+#jogo #log .jogador-rotulo { display: block; margin-bottom: 0.1rem; font: 600 0.68rem/1.2 var(--texto); font-style: normal; text-transform: uppercase; letter-spacing: 0.14em; color: var(--carmim); }
+#jogo #log .prosa { margin: 0; }
+#jogo #log .prosa .narrador { margin: 0 0 0.85rem; white-space: pre-wrap; }
+#jogo #log .prosa .narrador.fala { padding-left: 1.1rem; font-style: italic; }
+#jogo #log .narrador:first-of-type::first-letter { float: none; margin: 0; font: inherit; color: inherit; }
+#jogo #log .lance:first-child .prosa .narrador:first-child::first-letter {
+  float: left; margin: 0.08em 0.12em 0 0; font: 400 3.4em/0.8 var(--titulo); color: var(--carmim);
+}
+#jogo #log .realce { font-variant: small-caps; letter-spacing: 0.02em; color: var(--tinta); }
+
+/* Resultado do motor: nota de margem com os números à vista. */
+#jogo #log .mecanica { margin: 0 0 0.85rem; padding: 0.4rem 0 0.4rem 0.75rem; list-style: none; border-left: 1px solid var(--filete); font: 400 0.98rem/1.45 var(--texto); font-variant-numeric: lining-nums tabular-nums; color: var(--sepia); }
+#jogo #log .mecanica li { display: grid; grid-template-columns: 1.3rem minmax(0, 1fr); gap: 0.35rem; padding: 0.12rem 0; white-space: normal; }
+#jogo #log .mecanica .glifo { color: var(--ouro); text-align: center; }
+#jogo #log .mecanica .desfecho { font-weight: 600; text-transform: uppercase; font-size: 0.82em; letter-spacing: 0.08em; }
+#jogo #log .mecanica li[data-efeito="bom"] .desfecho { color: var(--tinta); }
+#jogo #log .mecanica li[data-efeito="bom"] .desfecho::before { content: "✦ "; color: var(--ouro); }
+#jogo #log .mecanica li[data-efeito="ruim"] .desfecho { color: var(--carmim); }
+#jogo #log .mecanica li[data-efeito="ruim"] .desfecho::before { content: "✕ "; }
+#jogo #log .mecanica li[data-lado="inimigo"] { color: var(--tinta); }
+
+/* Consequências: o que mudou depois da jogada, em nota de rodapé. */
+#jogo #log .consequencias { margin: -0.25rem 0 0.9rem; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 0.3rem 0.5rem; }
+#jogo #log .consequencias li { padding: 0.1rem 0.55rem; border: 1px solid var(--filete); font: italic 0.95rem/1.45 var(--titulo-italico); color: var(--tinta); }
+#jogo #log .consequencias li[data-efeito="bom"] { border-color: var(--ouro); }
+#jogo #log .consequencias li[data-efeito="bom"]::before { content: "✦ "; color: var(--ouro); font-style: normal; }
+#jogo #log .consequencias li[data-efeito="ruim"] { border-color: var(--carmim); color: var(--carmim); }
+#jogo #log .consequencias li[data-efeito="ruim"]::before { content: "✕ "; font-style: normal; }
+
+/* Fim da missão: aviso claro no lugar do campo de jogada. */
+#jogo .fim-missao { margin-top: 0.9rem; padding: 0.8rem 1rem; border: 1px solid var(--filete); border-left: 4px double var(--ouro); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; }
+#jogo .fim-missao[data-status="ruim"] { border-left-color: var(--carmim); }
+#jogo .fim-missao p { margin: 0; flex: 1 1 16rem; font: italic 1.1rem/1.4 var(--titulo-italico); color: var(--tinta); }
+
+/* Sua jogada: ideias que preenchem o campo, dica de teclado, botões grandes. */
+#jogo .atalhos { margin: 0.25rem 0 0.2rem; }
+#jogo .atalhos-rotulo { margin: 0 0 0.35rem; font: 600 0.75rem/1.3 var(--texto); text-transform: uppercase; letter-spacing: 0.12em; color: var(--sepia); }
+#jogo .atalhos-rotulo span { text-transform: none; letter-spacing: 0; font: italic 0.9rem/1.3 var(--titulo-italico); }
+#jogo .atalhos-lista { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+#jogo .atalho {
+  display: inline-flex; flex-direction: column; align-items: flex-start; justify-content: center;
+  min-height: 2.75rem; margin: 0; padding: 0.3rem 0.75rem;
+  border: 1px solid var(--filete); background: transparent; color: var(--tinta); text-align: left;
+  font: 400 1rem/1.2 var(--titulo); letter-spacing: 0.02em; cursor: pointer;
+}
+#jogo .atalho small { font: italic 0.8rem/1.2 var(--titulo-italico); color: var(--sepia); letter-spacing: 0; }
+#jogo .atalho:hover { border-color: var(--carmim); color: var(--carmim); }
+#jogo .atalho:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+#jogo .acao-dica { margin: 0.3rem 0 0; font: italic 0.92rem/1.4 var(--titulo-italico); color: var(--sepia); }
+#jogo .acao-botoes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-top: 0.6rem; }
+#jogo .acao-botoes button { margin: 0; min-height: 2.75rem; }
+
+@media (max-width: 40rem) {
+  #jogo #log { max-height: 58dvh; padding: 1rem 0.9rem; }
+  #jogo .barra-pequena { width: 5rem; }
+  #jogo .acao-dica { font-size: 0.86rem; }
+  #jogo .atalhos-rotulo span { display: block; }
+}
