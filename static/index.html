@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap">
   <link rel="stylesheet" href="/static/styles.css?v=8">
-  <link rel="stylesheet" href="/static/gravura.css?v=20">
+  <link rel="stylesheet" href="/static/gravura.css?v=21">
   <link rel="stylesheet" href="/static/mesa/mesa.css?v=6">
   <script src="/static/tema.js?v=3"></script>
 </head>
@@ -66,6 +66,7 @@
     <nav class="lobby-nav" aria-label="Seções do lobby">
       <a href="#sec-personagens">Personagens</a>
       <a href="#hub">Cidade</a>
+      <a href="#sec-saga">Saga</a>
       <a href="#sec-aventuras">Aventuras <span class="contador" data-contador="aventuras" hidden></span></a>
       <a href="#sec-duelos">Duelos <span class="contador" data-contador="duelos" hidden></span></a>
     </nav>
@@ -155,6 +156,11 @@
         </p>
         <pre id="treino-log" aria-live="polite"></pre>
       </div>
+    </section>
+    <h2 id="sec-saga">Saga</h2>
+    <section id="saga-campanha" class="saga-campanha" aria-labelledby="sec-saga">
+      <p class="muted" id="saga-vazia">Escolha um personagem para ver a saga.</p>
+      <div id="saga-lista"></div>
     </section>
     <h2 id="sec-aventuras">Suas aventuras</h2>
     <div id="aventuras" class="cards"></div>
@@ -708,7 +714,7 @@
     <p>Regras traduzidas e adaptadas. This work includes material from the System Reference Document 5.2 (“SRD 5.2”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.</p>
   </footer>
   <script src="/static/retrato.js?v=3"></script>
-  <script src="/static/app.js?v=26"></script>
+  <script src="/static/app.js?v=27"></script>
   <script src="/static/duelos.js?v=9"></script>
 </body>
 </html>

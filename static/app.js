@@ -980,6 +980,7 @@ function selecionarPersonagem(id, aba) {
   destacarSelecionado();
   renderizarHub();
   if (trocou) carregarCidade().catch((error) => say(error.message));
+  if (trocou) carregarCampanhas().catch((error) => say(error.message));
   if (aba) ativarAba(aba);
 }
 
@@ -1038,7 +1039,80 @@ async function carregarSagas() {
   });
   document.querySelector("#vazias").hidden = vazias.childElementCount === 0;
   if (window.rpgDuelos) rpgDuelos.aventuras(sagas);
+  sagasLista = sagas;
+  carregarCampanhas().catch((error) => say(error.message));
   return sagas;
+}
+
+// Saga: campanha longa em atos, separada das missões. O servidor diz o que está liberado.
+var sagasLista = []; // var: carregarSagas pode rodar antes desta linha
+const ROMANOS = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII"];
+async function carregarCampanhas() {
+  const lista = document.querySelector("#saga-lista");
+  const vazio = document.querySelector("#saga-vazia");
+  if (!cidadePersonagemId) {
+    lista.replaceChildren();
+    vazio.hidden = false;
+    return;
+  }
+  const data = await api("/api/campanhas?personagemId=" + encodeURIComponent(cidadePersonagemId));
+  vazio.hidden = true;
+  const ficha = (fichasAtuais || []).find((f) => f.id === cidadePersonagemId);
+  lista.replaceChildren(...(data.sagas || []).map((saga) => cartaoSaga(saga, ficha)));
+}
+
+function no(tag, classe, texto) {
+  const el = document.createElement(tag);
+  if (classe) el.className = classe;
+  if (texto != null) el.textContent = texto;
+  return el;
+}
+
+function cartaoSaga(saga, ficha) {
+  const card = no("article", "saga-cartao");
+  card.append(no("p", "saga-genero", saga.genero));
+  card.append(no("h3", "saga-titulo", saga.titulo));
+  card.append(no("p", "saga-premissa", saga.premissa));
+  if (ficha) card.append(no("p", "muted", "Jogando com " + ficha.nome + "."));
+  const atos = no("ol", "saga-atos");
+  saga.atos.forEach((ato) => {
+    const item = no("li", "saga-ato");
+    item.dataset.estado = ato.estado;
+    const cabeca = no("div", "saga-ato-cabeca");
+    cabeca.append(no("span", "saga-ato-numero", "Ato " + (ROMANOS[ato.numero] || ato.numero)));
+    cabeca.append(no("strong", "saga-ato-titulo", ato.titulo));
+    const selo = { concluido: "Concluído", disponivel: "Disponível", travado: "Travado", em_breve: "Em breve" }[ato.estado] || ato.estado;
+    cabeca.append(no("span", "saga-ato-selo", selo));
+    item.append(cabeca);
+    if (ato.estado !== "em_breve") item.append(no("p", "saga-ato-resumo", ato.resumo));
+    if (ato.estado === "disponivel" && ato.roteiroId) {
+      const emAndamento = (sagasLista || []).find((s) => s.roteiroId === ato.roteiroId && s.personagemId === cidadePersonagemId
+        && (s.objetivoStatus || "ativa") !== "concluida" && !s.vazia);
+      const botao = no("button", "saga-jogar", emAndamento ? "Continuar o ato" : "Jogar o Ato " + (ROMANOS[ato.numero] || ato.numero));
+      botao.type = "button";
+      if (ato.nivelSugerido) item.append(no("p", "muted", "Nível sugerido: " + ato.nivelSugerido));
+      botao.addEventListener("click", () => {
+        const acao = emAndamento ? abrirSaga(emAndamento.id) : criarMissao(cidadePersonagemId, ato.roteiroId);
+        acao.catch((error) => say(error.message));
+      });
+      item.append(botao);
+    } else if (ato.estado === "travado") {
+      item.append(no("p", "muted", "Conclua o ato anterior para liberar."));
+    }
+    atos.append(item);
+  });
+  card.append(atos);
+  if (saga.revelacoes.length || saga.eventosGlobais.length) {
+    const sabido = no("details", "saga-sabido");
+    sabido.append(no("summary", null, "O que se sabe até agora (" + (saga.revelacoes.length + saga.eventosGlobais.length) + ")"));
+    const ul = no("ul");
+    saga.revelacoes.forEach((r) => ul.append(no("li", null, r)));
+    saga.eventosGlobais.forEach((e) => ul.append(no("li", "saga-evento", e)));
+    saga.decisoes.forEach((d) => ul.append(no("li", "saga-decisao", d)));
+    sabido.append(ul);
+    card.append(sabido);
+  }
+  return card;
 }
 
 async function criarMissao(personagemId, roteiroId) {

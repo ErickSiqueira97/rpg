@@ -24,6 +24,12 @@ class MissionScript:
     atores: tuple[dict, ...] = ()
     # Luz, cobertura e ruído do lugar: (chave, valor).
     ambiente: tuple[tuple[str, str], ...] = ()
+    # Objetos de história com local (app/engine/objetos.py).
+    objetos: tuple[dict, ...] = ()
+    # Comando de abertura próprio (sem isso, usa o da missão inicial).
+    abertura: str = ""
+    # Bíblia do mestre: só vai para o narrador (sagas).
+    lore: str = ""
 
 
 STARTER = MissionScript(
@@ -117,15 +123,20 @@ CATALOG: dict[str, MissionScript] = {STARTER.id: STARTER, SAL.id: SAL}
 
 
 def mission_by_id(script_id: str | None) -> MissionScript | None:
+    """Missões curtas e atos de saga. O catálogo de missões (/api/missoes) continua só com as missões."""
     if not script_id:
         return None
-    return CATALOG.get(script_id)
+    if script_id in CATALOG:
+        return CATALOG[script_id]
+    from app.sagas import ATOS
+
+    return ATOS.get(script_id)
 
 
 def format_script(mission: MissionScript) -> str:
     steps = "\n".join(f"{index}. {beat}" for index, beat in enumerate(mission.beats, start=1))
     level = f"Nível sugerido: {mission.recommended_level}" if mission.recommended_level else "Nível sugerido: livre"
-    kind = "missão curta" if mission.kind == "missao" else "saga"
+    kind = "missão curta" if mission.kind == "missao" else "ato de saga"
     lines = [
         f"ROTEIRO ({kind}): {mission.title}",
         f"Lugar: {mission.place}",
@@ -135,6 +146,8 @@ def format_script(mission: MissionScript) -> str:
         steps,
         "Quando o objetivo se resolver, encerre a missão com uma cena clara e mande objetivoStatus \"concluida\".",
     ]
+    if mission.lore:
+        lines.append(mission.lore)
     if mission.id == STARTER.id:
         lines.append("Não abra a caixa no lugar do jogador; se ele abrir, mostre o conteúdo e as consequências.")
     if mission.markers:
@@ -156,6 +169,8 @@ def opening_command(mission: MissionScript | None) -> str:
             "Abra a cena agora. Apresente o lugar, um NPC e um gancho. Não decida a ação do protagonista.\n"
             "</comando_do_servidor>"
         )
+    if mission.abertura:
+        return "<comando_do_servidor>\n" + mission.abertura + "\n</comando_do_servidor>"
     return (
         "<comando_do_servidor>\n"
         f"Abra a missão «{mission.title}» agora, em {mission.place}. "

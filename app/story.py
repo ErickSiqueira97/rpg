@@ -171,6 +171,9 @@ def initial_world(character: Character, mission: object | None = None) -> dict:
             world["progressoConclusao"] = {
                 key: ("" if kind == "final" else False) for key, _label, kind in markers
             }
+        objetos_iniciais = getattr(mission, "objetos", ()) or ()
+        if objetos_iniciais:
+            world["objetos"] = [json.loads(json.dumps(item)) for item in objetos_iniciais]
         ambiente = dict(getattr(mission, "ambiente", ()) or ())
         if ambiente:
             world["ambiente"] = ambiente

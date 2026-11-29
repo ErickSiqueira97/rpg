@@ -11,6 +11,7 @@ from app.db import Store
 from app.gate import Gate, GateFull, GateTimeout
 from app.llm import NarratorUnavailable, log_narrator_failure, player_failure_text
 from app.missions import format_script, mission_by_id, opening_command
+from app.sagas import formatar_campanha, registrar_conclusao
 from app.moderation import Moderator
 from app.plans import daily_limit, day_key, effective_plan, llm_route, next_reset_at
 from app import memory as memoria
@@ -143,6 +144,8 @@ class Narrator:
             return
         mission = mission_by_id(memory.get("roteiroId"))
         script_text = format_script(mission) if mission else ""
+        if memory["mundo"].get("campanha"):
+            script_text += "\n" + formatar_campanha(memory["mundo"]["campanha"])
         player_text = None
         if abertura:
             action = opening_command(mission)
@@ -449,6 +452,8 @@ class Narrator:
                     sheet = grant_xp(sheet, 900 if (memory.get("tipo") == "saga") else 300, character.attributes["vigor"])
                     sheet = recompute_pe(sheet, character.attributes)
                     world["xpPago"] = True
+                    # Ato de saga concluído: revelação, decisão e evento global vão para a ficha.
+                    sheet = registrar_conclusao(sheet, world)
                     world["vidaMax"] = sheet.get("vidaMax") or world.get("vidaMax")
                     stage = int(sheet.get("estagio") or 0)
                     if stage < 3 and int(sheet.get("nivel") or 1) >= (5, 11, 17)[stage]:

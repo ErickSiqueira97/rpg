@@ -1184,6 +1184,7 @@ class Store(MemoryStoreMixin):
                     "personagemId": row["character_id"],
                     "personagemNome": row["character_name"],
                     "tipo": row["kind"] or "missao",
+                    "roteiroId": row["script_id"],
                     "objetivoStatus": world.get("objetivoStatus") or "ativa",
                     "vida": world.get("vida"),
                     "vidaMax": world.get("vidaMax"),

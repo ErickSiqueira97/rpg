@@ -28,6 +28,8 @@ from app.gate import Gate
 from app.llm import build_gateway, build_spec, log_startup
 from app.missions import CATALOG as MISSIONS_CATALOG
 from app.missions import STARTER, mission_by_id
+from app.sagas import SAGAS, contexto_campanha, pode_jogar
+from app.sagas import publica as publica_saga
 from app.moderation import Moderator
 from app.narrator import GameEvent, Narrator, new_saga_world
 from app.profiles import install_pvp_routes
@@ -614,7 +616,13 @@ def create_app(
                 return _erro(404, "roteiro", "Missão desconhecida.")
         else:
             script = STARTER
+        if script.kind == "saga":
+            motivo = pode_jogar(character.sheet or {}, script.id)
+            if motivo:
+                return _erro(409, "ato_travado", motivo)
         world = new_saga_world(character, script)
+        if script.kind == "saga":
+            world["campanha"] = contexto_campanha(character.sheet or {}, script.id)
         apply_satchel(world, character.satchel)
         # Fichas antigas, criadas antes do kit, recebem-no uma única vez na próxima missão.
         grant_starting_kit(world, str((character.sheet or {}).get("classeId") or ""), character.attributes)
@@ -638,6 +646,19 @@ def create_app(
         if isinstance(user, JSONResponse):
             return user
         return store.list_sagas(user.id)
+
+    @app.get("/api/campanhas")
+    async def campanhas(request: Request):
+        """Sagas (separadas das missões) com o progresso do personagem escolhido."""
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        character_id = str(request.query_params.get("personagemId") or "")
+        character = store.get_character(user.id, character_id) if character_id else None
+        if character_id and character is None:
+            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
+        sheet = (character.sheet or {}) if character else {}
+        return {"sagas": [publica_saga(saga, sheet) for saga in SAGAS.values()]}
 
     @app.get("/api/missoes")
     async def missoes_disponiveis():
