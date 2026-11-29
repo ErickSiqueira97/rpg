@@ -13,6 +13,7 @@ from app.llm import NarratorUnavailable, log_narrator_failure, player_failure_te
 from app.missions import format_script, mission_by_id, opening_command
 from app.moderation import Moderator
 from app.plans import daily_limit, day_key, effective_plan, llm_route, next_reset_at
+from app.engine.npcs import mundo_publico, ocultar, ocultar_no_patch, termos_secretos, vazamentos
 from app.engine.resolve import contradicts, ensure_defeated, format_locked, parse_intent, resolve_action
 from app.engine.world import merge_satchel, mission_terminal
 from app.engine.rng import state_seed, turn_key
@@ -61,6 +62,7 @@ PROTECTED_WORLD = (
     "dominioFalhou", "falhasDominio", "zona", "forjadoAcumulo", "membroTravado",
     "oniResistenciaUsada", "dividaFeraUsada", "impetoUsado", "tecnicaUsadaNoTurno",
     "ultimaResolucao", "julgamentoUsado", "custoJulgamento",
+    "segredos", "furtivo", "ambiente",
 )
 
 
@@ -292,6 +294,34 @@ class Narrator:
                             parsed = again
                     except NarratorUnavailable:
                         pass
+                if vazamentos(parsed.narrative, locked_world):
+                    # O narrador entregou a identidade secreta de um NPC: pede reescrita uma vez.
+                    retry = list(package.messages) + [
+                        {"role": "assistant", "content": "".join(raw)},
+                        {
+                            "role": "user",
+                            "content": (
+                                "A narração revelou a identidade secreta de um NPC que o jogador ainda não descobriu. "
+                                "Reescreva chamando-o só pela aparência, sem insinuar quem ele é."
+                            ),
+                        },
+                    ]
+                    try:
+                        retried, model, provider_prompt, provider_completion = await self._gather(
+                            route, retry, expect="prose"
+                        )
+                        again = parse_narration(retried)
+                        if again.narrative.strip() and not contradicts(again.narrative, resolved):
+                            parsed = again
+                    except NarratorUnavailable:
+                        pass
+                if vazamentos(parsed.narrative, locked_world) or termos_secretos(locked_world):
+                    parsed = replace(
+                        parsed,
+                        narrative=ocultar(parsed.narrative, locked_world),
+                        beat=ocultar(parsed.beat, locked_world),
+                        patch=ocultar_no_patch(parsed.patch, locked_world),
+                    )
                 rewritten = False
                 if moralizes(parsed.narrative):
                     # O narrador não dá sermão por linguagem: pede reescrita e, se insistir, corta as frases.
@@ -423,7 +453,7 @@ class Narrator:
                     {
                         "narrativa": narrative,
                         "mesa": resolved.get("mesa"),
-                        "mundo": world,
+                        "mundo": mundo_publico(world),
                         "resumo": summary,
                         "titulo": title,
                         "objetivo": world.get("objetivo"),

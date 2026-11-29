@@ -20,6 +20,10 @@ class MissionScript:
     # (chave, rótulo, tipo). tipo: "narrativo" (a IA relata), "inimigo" (o motor confirma
     # a queda do inimigo final ou a rendição em combate) e "final" (só depois dos outros).
     markers: tuple[tuple[str, str, str], ...] = ()
+    # NPCs com comportamento e segredo controlados pelo motor (app/engine/npcs.py).
+    atores: tuple[dict, ...] = ()
+    # Luz, cobertura e ruído do lugar: (chave, valor).
+    ambiente: tuple[tuple[str, str], ...] = ()
 
 
 STARTER = MissionScript(
@@ -62,17 +66,50 @@ SAL = MissionScript(
     beats=(
         "Na sala da Guilda do Sal, a mestra contadora Odete Varra conta o roubo: o cofre foi aberto sem arrombamento e só o livro-caixa sumiu.",
         "Grãos de sal grosso no chão e um lacre de cera azul apontam para o cais dos salgadores.",
-        "Tico, aprendiz da guilda, está nervoso e sabe mais do que diz; pode ser convencido, intimidado ou seguido de longe.",
-        "No armazém alagado do cais, o Contrabandista de Sal guarda o livro e não quer testemunhas. Pode ser enfrentado, convencido, enganado ou subornado; em desvantagem, prefere negociar ou fugir.",
+        "Tico, aprendiz da guilda, está nervoso e sabe mais do que diz: viu um homem de capa encerada rondando o cofre, mas não sabe quem é. Pode ser convencido, intimidado ou seguido de longe.",
+        "No armazém alagado do cais trabalha um homem de capa encerada entre sacos e caixas. Quem ele é fica a cargo do motor: o protagonista descobre por pistas, observação, conversa ou seguindo-o. Pode ser enfrentado, convencido, enganado ou subornado; em desvantagem, prefere negociar ou fugir.",
         "Com o contrabandista superado (vencido, rendido ou convencido), o livro revela dívidas de gente importante do porto: devolver à guilda, entregar à guarda, queimar ou usar os segredos.",
     ),
     span="cerca de 8 a 10 turnos",
     recommended_level=1,
-    final_enemy=("contrabandista_sal", "Contrabandista de Sal", 11, 12),
+    final_enemy=("suspeito_sal", "Contrabandista de Sal", 11, 12),
     markers=(
         ("ladraoIdentificado", "Ladrão identificado", "narrativo"),
-        ("contrabandistaVencido", "Contrabandista superado", "inimigo"),
+        ("suspeitoVencido", "Suspeito superado", "inimigo"),
         ("destinoDoLivro", "Destino do livro decidido", "final"),
+    ),
+    ambiente=(("luz", "penumbra"), ("cobertura", "parcial")),
+    atores=(
+        {
+            "id": "homem_capa",
+            "perfil": "contrabandista",
+            "nomePublico": "Homem de capa encerada",
+            "referencia": "homem de capa encerada",
+            "identidade": "é o Contrabandista de Sal, que roubou o livro-caixa da Guilda",
+            "segredo": "o livro-caixa está embrulhado em oleado debaixo dos sacos de sal",
+            "termos": ["contrabandista"],
+            "locais": ["armazem"],
+            "inimigoId": "suspeito_sal",
+            "rotaFuga": "pela porta dos fundos que dá para o canal",
+            "destinoFuga": ["canal", "barcaca"],
+            "rastroFuga": "Pegadas molhadas de sal grosso saem pela porta dos fundos e seguem para o canal dos salgadores.",
+            "aliado": {"id": "comparsa_sal", "nome": "Comparsa do armazém", "vida": 7, "ca": 12, "ataque": 3, "dado": 6,
+                       "danoMod": 1, "tipoDano": "contundente"},
+            "pistasParaIdentificar": 3,
+            "marcoAoIdentificar": "ladraoIdentificado",
+            "pistas": [
+                {"id": "olhares", "metodo": "observar", "cd": 12, "peso": 1,
+                 "texto": "O homem de capa encerada olha para a porta dos fundos toda vez que alguém entra no armazém."},
+                {"id": "lacre", "metodo": "investigar", "cd": 13, "peso": 2, "tag": "mercadoria",
+                 "texto": "Um dos sacos de sal tem um lacre de cera azul, igual ao do cofre da Guilda do Sal."},
+                {"id": "rastros", "metodo": "arredores", "cd": 12, "peso": 1,
+                 "texto": "Rastros de sal grosso vão das caixas até a porta dos fundos, que tem a tranca recém-oleada."},
+                {"id": "nervoso", "metodo": "conversar", "cd": 13, "peso": 1,
+                 "texto": "Perguntado sobre a carga, ele responde rápido demais e esconde as mãos manchadas de tinta de livro."},
+                {"id": "oleado", "metodo": "seguir", "cd": 13, "peso": 2,
+                 "texto": "Seguindo-o sem ser visto, você o vê conferir um volume embrulhado em oleado debaixo dos sacos."},
+            ],
+        },
     ),
 )
 

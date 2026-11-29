@@ -78,6 +78,7 @@ from app.engine.world import (
     shop_catalog,
 )
 from app.story import clean_line, validate_attributes
+from app.engine.npcs import mundo_publico
 from app.items import ITEMS, catalogo_publico, descrever, raridade
 from app.inventory import BAU_CAPACIDADE, MOCHILA_CAPACIDADE, agrupar, descartar, mover_bau, usar
 from app.shop import COMERCIANTE_PADRAO, COMERCIANTES, comprar as comprar_oferta, vitrine
@@ -855,7 +856,7 @@ def create_app(
         world["eventos"] = events[-40:]
         store.save_world(user.id, saga_id, world)
         store.return_satchel(user.id, saga_id, merge_satchel)
-        return {"ok": True, "linhas": ["Missão abandonada. O que ficou na mochila voltou para a ficha."], "mundo": world}
+        return {"ok": True, "linhas": ["Missão abandonada. O que ficou na mochila voltou para a ficha."], "mundo": mundo_publico(world)}
 
     @app.post("/api/sagas/{saga_id}/loja")
     async def loja(saga_id: str, request: Request):
@@ -891,7 +892,7 @@ def create_app(
             world=world,
         ) if character else None
         return {
-            "ok": result["ok"], "linhas": result["linhas"], "mundo": world,
+            "ok": result["ok"], "linhas": result["linhas"], "mundo": mundo_publico(world),
             "loja": list(SHOP), "detalhamentoFicha": detail,
         }
 
@@ -918,7 +919,7 @@ def create_app(
             character.attributes, character.sheet or {}, character.archetype,
             name=character.name, origin=character.origin, concept=character.concept, world=world,
         ) if character else None
-        return {"ok": True, "linhas": result["linhas"], "mundo": world, "detalhamentoFicha": detail, "mesa": result.get("mesa")}
+        return {"ok": True, "linhas": result["linhas"], "mundo": mundo_publico(world), "detalhamentoFicha": detail, "mesa": result.get("mesa")}
 
     @app.post("/api/sagas/{saga_id}/usar")
     async def usar_item(saga_id: str, request: Request):
@@ -972,7 +973,7 @@ def create_app(
         return {
             "ok": True,
             "linhas": result["linhas"],
-            "mundo": memory["mundo"],
+            "mundo": mundo_publico(memory["mundo"]),
             "detalhamentoFicha": detail,
         }
 
@@ -1033,6 +1034,7 @@ def create_app(
                 concept=character.concept,
                 world=saga["mundo"],
             )
+        saga["mundo"] = mundo_publico(saga["mundo"])
         return saga
 
     @app.post("/api/sagas/{saga_id}/turnos")

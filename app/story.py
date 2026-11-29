@@ -38,6 +38,9 @@ Regras:
 - Diferencie ação, desafio, cena, capítulo e missão. Só mande objetivoStatus "concluida" quando os marcos de conclusão estiverem cumpridos; o motor recusa encerramento antecipado.
 - Espaço: o protagonista está no "Local exato" do mundo e só sai dele se a ação do jogador declarar movimento. Não o leve a outro lugar, não desça escadas por ele, não aproxime inimigos. Inimigo "fora de combate" não aparece, não ataca e não se move até o protagonista chegar até ele ou provocá-lo.
 - Combate só começa quando o jogador ataca, provoca ou entra no local do inimigo; então mande "ativarInimigos" com o nome dele. Investigar, conversar ou usar um item nunca inicia combate.
+- NPCs marcados como SEGREDO: você conhece a verdade, o jogador não. Nunca diga, insinue nem confirme a identidade ou a profissão secreta; chame o NPC pela aparência. Ele age pelo estado e pela personalidade descritos (mente, desvia, se mostra nervoso, faz perguntas) e nunca confessa sozinho. Pistas novas sobre ele só chegam pelo RESULTADO_TRAVADO; narre exatamente essas, sem acrescentar outras que entreguem a verdade.
+- Reações de NPC (fugir, esconder carga, chamar alguém, atacar, ir ver um barulho) são decididas pelo motor e vêm nas linhas do RESULTADO_TRAVADO. Não invente outra reação mais grave.
+- Graus do teste: "parcial" = o protagonista consegue parte do que queria, com a complicação indicada; "desastre" = complicação proporcional ao que foi tentado (ruído, rastro, oportunidade perdida, desconfiança). Desastre nunca é morte, ferimento sem rolagem, perda de item importante nem fim da missão.
 - Responda só neste formato, sem texto fora das marcas:
 
 <narrativa>
@@ -165,6 +168,14 @@ def initial_world(character: Character, mission: object | None = None) -> dict:
             world["progressoConclusao"] = {
                 key: ("" if kind == "final" else False) for key, _label, kind in markers
             }
+        ambiente = dict(getattr(mission, "ambiente", ()) or ())
+        if ambiente:
+            world["ambiente"] = ambiente
+        atores = getattr(mission, "atores", ()) or ()
+        if atores:
+            from app.engine.npcs import preparar_atores
+
+            preparar_atores(world, atores)
     # Equipamento inicial agora vem do kit por classe (app.engine.equipment.grant_starting_kit).
     return world
 
@@ -271,6 +282,10 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
             if not value or progress.get(key):
                 continue
             if kind == "narrativo":
+                from app.engine.npcs import marco_bloqueado
+
+                if marco_bloqueado(world, key):
+                    continue  # a identidade só se confirma por pistas, rendição ou queda (motor)
                 accepted[key] = True
             elif kind == "inimigo" and engaged:
                 # Vencido sem zerar PV, em combate: rendição, fuga, nocaute.
@@ -337,10 +352,15 @@ def apply_engine_updates(world: dict, updates: dict) -> None:
                 folded_known.add(_fold_text(clue))
         world["pistas"] = known[-20:]
     if updates.get("ativar"):
+        from app.engine.npcs import ator_do_inimigo
+
         wanted = {_fold_text(item) for item in updates["ativar"]}
         enemies = [dict(item) for item in (world.get("inimigos") or [])]
         for enemy in enemies:
             names = {_fold_text(str(enemy.get("id") or "")), _fold_text(str(enemy.get("nome") or ""))}
+            ator = ator_do_inimigo(world, enemy)
+            if ator is not None and ator.get("estado") != "hostil":
+                continue  # quem decide se esse NPC luta é o comportamento dele, não o narrador
             if names & wanted and int(enemy.get("vida") or 0) > 0:
                 enemy["ativo"] = True
                 enemy["zona"] = enemy.get("zona") or world.get("zona") or "corpo"
@@ -361,6 +381,9 @@ def apply_engine_updates(world: dict, updates: dict) -> None:
                 # Continua vivo, mas deixou de ser obstáculo: não luta nem bloqueia mais.
                 enemy.update({"ativo": False, "superado": True})
         world["inimigos"] = enemies
+    from app.engine.npcs import sincronizar
+
+    sincronizar(world)
     if world.get("roteiroId") and world.get("objetivoStatus") == "concluida" and markers_satisfied(world):
         world["recompensaElegivel"] = True
 
@@ -559,6 +582,9 @@ def format_world(world: dict) -> str:
     conditions = ", ".join(world.get("condicoes") or []) or "nenhuma"
     forms = ", ".join(f"{item.get('nome')} ({item.get('rodadas', 0)}r)" for item in (world.get("formas") or [])) or "nenhuma"
     # Inimigo inativo ainda não está na cena do protagonista: a IA não pode trazê-lo para a luta.
+    from app.engine.npcs import ambiente as ambiente_do_local
+    from app.engine.npcs import ator_do_inimigo, contexto_narrador, furtivo
+
     enemies = [
         (
             f"- {enemy.get('nome') or 'Opositor'}: PV {enemy.get('vida', 0)}/{enemy.get('vidaMax', 0)}, "
@@ -570,7 +596,10 @@ def format_world(world: dict) -> str:
         )
         for enemy in (world.get("inimigos") or [])[:4]
         if int(enemy.get("vida") or 0) > 0
+        # NPC com segredo fora de combate não é "inimigo" para o narrador: aparece só no bloco dele.
+        and (enemy_engaged(enemy) or ator_do_inimigo(world, enemy) is None)
     ]
+    secret_lines = contexto_narrador(world)
     lines = [
         f"Época: {world.get('era')}",
         f"Saga: {world.get('saga')}",
@@ -606,6 +635,16 @@ def format_world(world: dict) -> str:
         *(enemies or ["- nenhum"]),
         "NPCs:",
         *(npc_lines or ["- nenhum"]),
+    ]
+    if secret_lines or world.get("ambiente") or (world.get("furtivo") or {}).get("escondido"):
+        amb = ambiente_do_local(world)
+        lines += [
+            f"Ambiente: luz {amb['luz']}, cobertura {amb['cobertura']}, ruído {amb['ruido']}. "
+            f"Protagonista escondido: {'sim' if furtivo(world)['escondido'] else 'não'}.",
+        ]
+    if secret_lines:
+        lines += ["NPCs com segredo e comportamento decididos pelo motor:", *secret_lines]
+    lines += [
         "Missões:",
         *(quests or ["- nenhuma"]),
     ]

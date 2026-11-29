@@ -27,7 +27,7 @@ Regras traduzidas e adaptadas. Este resumo não substitui orientação jurídica
 | Testes | Teste em grupo | Não existe no SRD 5.2. No SRD 5.1, o grupo passa se pelo menos metade passar. | Adaptar | Regra da casa para sagas (furtividade ou escalada do grupo). |
 | Testes | Teste resistido (disputa) | No SRD 5.1, os dois rolam e vence o maior. A 5.2 troca quase tudo por CD fixa: quem se esconde define a CD de quem procura; agarrar usa salvaguarda contra 8 + For + proficiência. | Adaptar | Usar o estilo 5.2: uma só rolagem contra CD derivada da ficha. |
 | Combate | Iniciativa | Teste de Destreza; ordem fixa a cada rodada. SRD 5.2, Combat, The Order of Combat, p. 13. | Adotar | Ordem visível; inimigos iguais agem juntos. |
-| Combate | Surpresa | Quem é surpreendido rola iniciativa com Desvantagem (mudança da 5.2). SRD 5.2, p. 13. | Adotar | Servidor compara Furtividade com Percepção passiva. |
+| Combate | Surpresa | Quem é surpreendido rola iniciativa com Desvantagem (mudança da 5.2). SRD 5.2, p. 13. | Adotar | Servidor compara Furtividade com a Percepção passiva do NPC (luz, distância, estado de alerta). Atacante não visto tem Vantagem; detalhes em [npcs.md](npcs.md). |
 | Combate | Turno | Movimento + uma ação; interagir com um objeto é grátis; falar pouco é grátis. SRD 5.2, Combat, p. 13–14. | Adaptar | Uma ação principal por mensagem do jogador. |
 | Combate | Ações | Atacar, Disparar, Desengajar, Esquivar, Ajudar, Esconder, Influenciar, Magia, Preparar, Procurar, Estudar, Usar objeto. SRD 5.2, Actions, p. 9. | Adotar | A IA classifica o texto do jogador em uma dessas ações. |
 | Combate | Ação bônus | Só existe quando um traço concede; uma por turno. SRD 5.2, Bonus Actions, p. 10. | Adaptar | Só via traço de classe, raça ou técnica. |

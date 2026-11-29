@@ -88,7 +88,7 @@ def test_motor_marca_inimigo_final_vencido_em_qualquer_missao():
                              intent=intent, seed=f"s{n}", mode="missao", profile="normal", abertura=False, now=0)
         if res["mundo"]["inimigos"][0]["vida"] == 0:
             break
-    assert res["mundo"]["progressoConclusao"]["contrabandistaVencido"] is True
+    assert res["mundo"]["progressoConclusao"]["suspeitoVencido"] is True
 
 
 def test_ataque_com_alvo_acorda_o_unico_inimigo_mas_nao_um_npc():
@@ -112,8 +112,10 @@ def test_segunda_missao_no_catalogo_com_marcos_proprios():
     assert set(CATALOG) == {"farol-de-vespera", "livro-do-sal"}
     world = initial_world(_hero(), SAL)
     assert world["roteiroId"] == "livro-do-sal"
-    assert [item["id"] for item in world["marcosConclusao"]] == ["ladraoIdentificado", "contrabandistaVencido", "destinoDoLivro"]
-    assert world["inimigos"][0]["nome"] == "Contrabandista de Sal" and world["inimigos"][0]["ativo"] is False
+    assert [item["id"] for item in world["marcosConclusao"]] == ["ladraoIdentificado", "suspeitoVencido", "destinoDoLivro"]
+    # Identidade oculta: o jogador vê a aparência; o nome real fica no segredo da missão.
+    assert world["inimigos"][0]["nome"] == "Homem de capa encerada" and world["inimigos"][0]["ativo"] is False
+    assert world["segredos"]["atores"][0]["nomeReal"] == "Contrabandista de Sal"
     script = format_script(SAL)
     assert "ladraoIdentificado" in script and "destinoDoLivro" in script and "abra a caixa" not in script
     assert "Ladrão identificado" in format_world(world)
@@ -203,5 +205,5 @@ def test_desfecho_pacifico_conclui_no_mesmo_turno():
 
 def test_contrabandista_convencido_conta_como_superado():
     world = initial_world(_hero(), SAL)
-    done, _updates = _concluir(world, {"marcos": {"contrabandistaVencido": True}}, "ofereço metade do livro se ele sumir do porto")
-    assert done["progressoConclusao"]["contrabandistaVencido"] is True
+    done, _updates = _concluir(world, {"marcos": {"suspeitoVencido": True}}, "ofereço metade do livro se ele sumir do porto")
+    assert done["progressoConclusao"]["suspeitoVencido"] is True

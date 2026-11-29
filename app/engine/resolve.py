@@ -234,10 +234,40 @@ def resolve_action(
             character=character, world=world, action=action, intent=intent, seed=seed,
             mode=mode, profile=profile, abertura=abertura, now=now,
         )
+    if not abertura:
+        _npc_hook(res, character=character, action=action, intent=intent, seed=seed)
     _mark_engine_progress(res.get("mundo") or {})
     # Pedido da mesa de dados: os dados que o motor de fato rolou neste turno (ou None).
     res["mesa"] = montar_pedido(registro, seed, res.get("rolagem"))
     return res
+
+
+def _npc_hook(res: dict, *, character, action: str, intent: dict, seed: str) -> None:
+    """Depois de resolver: pistas, furtividade e reação dos NPCs (app/engine/npcs.py)."""
+    from app.engine import npcs
+
+    world = res.get("mundo")
+    if not isinstance(world, dict):
+        return
+    contexto = world.pop("_ctxNpc", None)
+    folded = _fold(action)
+    checked = _sanity_intent(_force_risky(action, intent), folded, character.sheet or {})
+    roll = res.get("rolagem") if isinstance(res.get("rolagem"), dict) else None
+    extra = npcs.depois_da_acao(
+        world, intent=checked, folded=folded, roll=roll, contexto=contexto,
+        tipo_acao=str((roll or {}).get("tipo") or ""), seed=seed,
+    )
+    if roll is not None and roll.get("tipo") == "teste" and not roll.get("repetida"):
+        roll["grau"] = npcs.grau(roll)
+        if not contexto:
+            conseq = npcs.consequencia_geral(checked, roll["grau"])
+            if conseq:
+                roll["consequencia"] = conseq
+    if extra["linhas"]:
+        res["linhas"] = [*(res.get("linhas") or []), *extra["linhas"]]
+        world["ultimaLinhas"] = list(res["linhas"])
+    if extra["narrador"]:
+        res["npc"] = extra["narrador"]
 
 
 def _mark_engine_progress(world: dict) -> None:
@@ -957,7 +987,19 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
         proficient=proficient,
         skill=intent.get("pericia") or "",
     )
-    if intent.get("pericia") == "furtividade" and intent.get("intencao") == "esconder":
+    from app.engine import npcs
+
+    contexto = npcs.contexto_do_teste(world, intent, _fold(action))
+    if contexto and contexto.get("cd"):
+        dc = int(contexto["cd"])
+        world["_ctxNpc"] = contexto
+        if contexto.get("desvantagem"):
+            disadvantage = True
+            notes.append(contexto["desvantagem"])
+    elif contexto:
+        world["_ctxNpc"] = contexto
+        dc = dc_from_label(intent.get("dificuldade") or "medio", mode=mode, profile=profile)
+    elif intent.get("pericia") == "furtividade" and intent.get("intencao") == "esconder":
         dc = 15
     elif is_influence:
         dc = max(15, 10)
@@ -973,7 +1015,8 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
     dc = max(5, min(dc, 20 if mode != "saga" else {"facil": 20, "normal": 25, "brutal": 30}.get(profile, 25)))
     challenge_key = ""
     # Em combate cada rodada já é uma situação nova; fora dele, o obstáculo guarda CD e tentativas.
-    if not is_influence and intent.get("tipo") != "salvaguarda" and not _in_combat(world):
+    furtivo_npc = bool(contexto and contexto.get("metodo") in {"furtivo", "seguir", "distrair"})
+    if not is_influence and intent.get("tipo") != "salvaguarda" and not _in_combat(world) and not furtivo_npc:
         challenge_key, challenge = _challenge_lookup(world, intent, action)
         if challenge is not None:
             if challenge.get("resolvido"):
@@ -1087,6 +1130,19 @@ def _attack(character, world, sheet, intent, seed, mode, profile, action: str = 
     enemy, start_lines = _combat_target(world, intent, _fold(action))
     if enemy is None:
         return {"linhas": start_lines, "rolagem": None, "mundo": world, "sheet": sheet}
+    from app.engine import npcs
+
+    surprise = npcs.surpresa(world, enemy, iniciou=bool(start_lines))
+    if surprise.get("vantagem"):
+        advantage = True
+        notes.append("não visto")
+    if surprise.get("alvoSurpreso"):
+        # 5.2: atacante não visto tem Vantagem; o surpreso só perde a iniciativa, e aqui o jogador já age primeiro.
+        start_lines.append("🗡️ Ataque surpresa: o alvo estava desprevenido. Vantagem (atacante não visto).")
+    elif surprise.get("categoria") == 2:
+        start_lines.append("🗡️ Você ataca sem ser visto: vantagem. O alvo, porém, já estava atento.")
+    elif surprise.get("categoria") in {3, 4} and re.search(r"\b(surpresa|desprevenid\w*|furtiv\w*|sorrateir\w*|pelas costas|escondido)\b", _fold(action)):
+        start_lines.append("O alvo " + ("percebeu movimento" if surprise["categoria"] == 3 else "sabe onde você está") + ": sem vantagem de surpresa.")
     cover = str(intent.get("cobertura") or enemy.get("cobertura") or "")
     cover_ac = cover_bonus(cover)
     if cover_ac is None:
@@ -1170,6 +1226,7 @@ def _attack(character, world, sheet, intent, seed, mode, profile, action: str = 
             "modAtributo": modifier(character.attributes.get(ability, 10)), "prof": proficiency_bonus(sheet),
         }
 
+    npcs.depois_do_ataque(world, enemy)
     linhas.extend(_enemy_turn(character, world, sheet, seed + "|inimigos", mode, profile))
     roll = last_roll or {"dados": [], "modo": "normal", "usado": 0, "mod": flat, "total": 0, "cd": ac, "resultado": "falha", "margem": -ac, "dano": 0, "critico": False}
     roll["dano"] = total_damage
@@ -1354,11 +1411,17 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
         name = enemy.get("nome") or "Opositor"
         head = f"⚡ Ataque de oportunidade — {name}" if single_opportunity else f"🛡️ {name} ataca"
         rng = roller(f"{seed}|{index}")
-        _dice, used, _modo = roll_d20(rng, False, disadv)
+        hidden = bool((world.get("furtivo") or {}).get("escondido")) and not world.get("pvp")
+        ambush = bool(enemy.pop("emboscada", False))
+        _dice, used, _modo = roll_d20(rng, ambush, disadv or hidden)
         atk = int(enemy.get("ataque") or 4)
         total = used + atk
         crit = used == 20
         hit = crit or (used != 1 and total >= player_ac)
+        if hidden:
+            head += " (você escondido: desvantagem)"
+        if ambush:
+            head += " (emboscada: vantagem)"
         if not hit:
             lines.append(f"{head}: {used} + {atk} = {total} vs CA {player_ac} — erro.")
             continue
@@ -1451,7 +1514,7 @@ def _finish(character, world, sheet, action, linhas, roll, intent, *, success, s
         amount = _risk_damage(seed, intent["falha"], int(sheet.get("nivel") or 1))
         _apply_damage(world, amount, mode=mode, profile=profile, crit=False, sheet=sheet)
         linhas.append(f"Dano {amount}. Vida {world.get('vida')}/{world.get('vidaMax')}.")
-    if not success and intent.get("condicao"):
+    if not success and intent.get("condicao") and _hazard_check(intent) and not skill_in_combat:
         _add_condition(world, intent["condicao"], 3)
         linhas.append(f"Condição: {intent['condicao']}.")
     if sheet.get("traco") == "forjado_na_luta" and intent.get("tipo") in {"ataque", "salvaguarda"}:
@@ -1811,6 +1874,8 @@ def format_locked(resolved: dict) -> str:
         "morto": bool((resolved.get("mundo") or {}).get("morto")),
         "derrota": bool((resolved.get("mundo") or {}).get("derrota")),
     }
+    if resolved.get("npc"):
+        payload["npcs"] = resolved["npc"]
     return (
         "RESULTADO_TRAVADO (não contradiga; não invente número, sucesso, PV, item, XP nem morte):\n"
         + json.dumps(payload, ensure_ascii=False)
@@ -1823,6 +1888,7 @@ def contradicts(narrative: str, resolved: dict) -> bool:
     text = _fold(narrative)
     if result == "sucesso" and re.search(r"\b(voce falha|nao consegue|erra o golpe|o ataque erra)\b", text):
         return True
-    if result == "falha" and re.search(r"\b(voce consegue|voce acerta|o ataque acerta)\b", text):
+    # Falha por pouco (grau parcial) entrega parte do objetivo: "você consegue..., mas" é coerente.
+    if result == "falha" and roll.get("grau") != "parcial" and re.search(r"\b(voce consegue|voce acerta|o ataque acerta)\b", text):
         return True
     return False

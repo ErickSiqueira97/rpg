@@ -1,0 +1,940 @@
+"""NPCs vivos: estados de comportamento, percepção, investigação por pistas e furtividade.
+
+Tudo aqui é determinístico e roda sem IA. O narrador só recebe o resultado pronto.
+
+Onde mora cada coisa no mundo da missão (persistido junto com a saga):
+- ``segredos.atores``: a verdade da missão sobre cada NPC (identidade, pistas, estado,
+  o que ele percebe). Nunca sai do servidor: ``mundo_publico`` remove essa chave.
+- ``furtivo``: o que o próprio jogador sabe da sua situação (escondido ou não).
+- ``ambiente``: luz, cobertura e ruído do lugar.
+- ``pistas``: pistas já descobertas (lista existente, compartilhada com o narrador).
+
+Separação pedida pelo design:
+- o sistema sabe tudo (``segredos``);
+- o NPC sabe o que percebe (``percebe``, ``suspeita``, ``estado``);
+- o jogador sabe o que descobriu (``pistas`` e o nome público do NPC);
+- hipóteses do jogador ficam no texto dele; só evidência revela identidade.
+
+Regras de 5e reaproveitadas, sem bônus inventado:
+- Percepção passiva = 10 + modificador; desvantagem passiva = −5 (meia-luz, névoa).
+- Atacante não visto tem vantagem; surpresa (5.2) só afeta a iniciativa.
+- Atacar alguém escondido é com desvantagem.
+- Falhar num teste não machuca por si só (ver ``_hazard_check`` no motor).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import unicodedata
+
+ESTADOS = ("normal", "desconfiado", "alerta", "evasivo", "hostil")
+# Do menos ao mais informado. "localizado" = vê o jogador; ameaça é uma marca à parte.
+PERCEBE = ("nada", "ruido", "movimento", "presenca", "localizado")
+
+# --------------------------------------------------------------------------- perfis
+# Parâmetros de comportamento. Um NPC usa um perfil e pode sobrescrever qualquer campo.
+# coragem/hostilidade 0..5; percepcao = modificador da percepção passiva.
+PERFIS: dict[str, dict] = {
+    "contrabandista": {
+        "descricao": "evita chamar atenção, finge normalidade, esconde a carga, foge quando investigado e chama o comparsa se encurralado",
+        "coragem": 2, "hostilidade": 2, "percepcao": 3,
+        "reacoes": {
+            "desconfiado": ["fingir_normalidade", "observar_arredores"],
+            "alerta": ["esconder_mercadoria", "mudar_posicao"],
+            "evasivo": ["fugir"],
+            "hostil": ["atacar"],
+        },
+        "aoRuido": ["investigar_ruido", "esconder_mercadoria", "fugir"],
+        "aoSerAtacado": "hostil",
+        "encurralado": "hostil",
+        "conversa": {
+            "normal": "desvia do assunto e responde com meias-verdades",
+            "desconfiado": "mostra nervosismo, mente sobre a carga e tenta convencer o protagonista a ir embora",
+            "alerta": "faz perguntas sobre quem mandou o protagonista e mantém as mãos perto da carga",
+            "evasivo": "procura uma desculpa para sair dali",
+            "hostil": "ameaça e se prepara para lutar",
+        },
+    },
+    "guarda": {
+        "descricao": "investiga barulhos, protege a área restrita, aborda suspeitos e pede reforços",
+        "coragem": 4, "hostilidade": 3, "percepcao": 2,
+        "reacoes": {
+            "desconfiado": ["observar_arredores", "abordar"],
+            "alerta": ["investigar_ruido", "proteger_area"],
+            "evasivo": ["pedir_reforcos"],
+            "hostil": ["atacar"],
+        },
+        "aoRuido": ["investigar_ruido"],
+        "aoSerAtacado": "hostil",
+        "encurralado": "hostil",
+        "conversa": {
+            "normal": "responde com cortesia seca e pergunta o que o protagonista faz ali",
+            "desconfiado": "exige explicações e observa as mãos do protagonista",
+            "alerta": "manda o protagonista se afastar da área",
+            "evasivo": "recua chamando os colegas",
+            "hostil": "dá voz de prisão",
+        },
+    },
+    "comerciante": {
+        "descricao": "trabalha normalmente, desconfia de clientes estranhos, negocia e chama ajuda se ameaçado",
+        "coragem": 2, "hostilidade": 1, "percepcao": 1,
+        "reacoes": {
+            "desconfiado": ["fazer_perguntas"],
+            "alerta": ["proteger_area"],
+            "evasivo": ["pedir_ajuda"],
+            "hostil": ["defender_se"],
+        },
+        "aoRuido": ["observar_arredores"],
+        "aoSerAtacado": "evasivo",
+        "encurralado": "hostil",
+        "conversa": {
+            "normal": "negocia e puxa conversa sobre mercadorias",
+            "desconfiado": "faz perguntas e fica de olho no balcão",
+            "alerta": "pede que o protagonista vá embora",
+            "evasivo": "grita por ajuda",
+            "hostil": "se defende com o que tiver à mão",
+        },
+    },
+    "civil": {
+        "descricao": "ignora o que não parece perigo, foge da violência, pede ajuda e pode testemunhar",
+        "coragem": 1, "hostilidade": 0, "percepcao": 0,
+        "reacoes": {
+            "desconfiado": ["ignorar"],
+            "alerta": ["afastar_se"],
+            "evasivo": ["fugir", "pedir_ajuda"],
+            "hostil": ["defender_se"],
+        },
+        "aoRuido": ["ignorar"],
+        "aoSerAtacado": "evasivo",
+        "encurralado": "hostil",
+        "conversa": {
+            "normal": "conversa com naturalidade sobre o que viu",
+            "desconfiado": "responde curto e quer seguir caminho",
+            "alerta": "se afasta olhando para trás",
+            "evasivo": "foge pedindo ajuda",
+            "hostil": "se defende em pânico",
+        },
+    },
+    "assassino": {
+        "descricao": "identifica ameaças, observa o protagonista em silêncio, prepara armadilhas e embosca",
+        "coragem": 5, "hostilidade": 4, "percepcao": 5,
+        "reacoes": {
+            "desconfiado": ["observar_jogador"],
+            "alerta": ["preparar_armadilha", "mudar_posicao"],
+            "evasivo": ["despistar"],
+            "hostil": ["emboscada"],
+        },
+        "aoRuido": ["observar_jogador", "mudar_posicao"],
+        "aoSerAtacado": "hostil",
+        "encurralado": "hostil",
+        "conversa": {
+            "normal": "é cordial e faz perguntas para medir o protagonista",
+            "desconfiado": "sorri pouco e estuda cada gesto",
+            "alerta": "encerra a conversa e se posiciona com calma",
+            "evasivo": "some na multidão",
+            "hostil": "ataca sem aviso",
+        },
+    },
+}
+
+# O que o jogador consegue ver de cada reação (nunca o estado interno do NPC).
+REACOES_VISIVEIS = {
+    "fingir_normalidade": "{nome} volta ao que fazia, devagar demais para parecer natural.",
+    "observar_arredores": "{nome} para o que fazia e olha em volta.",
+    "esconder_mercadoria": "{nome} cobre parte da carga com uma lona e se põe na frente dela.",
+    "mudar_posicao": "{nome} muda de lugar, para um ponto de onde vê melhor o entorno.",
+    "investigar_ruido": "{nome} vai, cauteloso, na direção do barulho.",
+    "fugir": "{nome} larga o que fazia e some {rota}.",
+    "chamar_aliado": "{nome} dá um assobio curto. Alguém responde lá dentro.",
+    "atacar": "{nome} saca uma arma e parte para cima de você.",
+    "abordar": "{nome} vem na sua direção com ar de quem quer explicações.",
+    "proteger_area": "{nome} se planta diante da área, atento a quem se aproxima.",
+    "pedir_reforcos": "{nome} chama outros guardas.",
+    "fazer_perguntas": "{nome} faz perguntas demais sobre o que você procura.",
+    "pedir_ajuda": "{nome} grita por ajuda.",
+    "defender_se": "{nome} se defende como pode.",
+    "ignorar": "{nome} não dá importância e segue seu caminho.",
+    "afastar_se": "{nome} se afasta, olhando para trás.",
+    "observar_jogador": "Você tem a impressão de que alguém observa seus passos.",
+    "preparar_armadilha": "{nome} desaparece da vista por um instante.",
+    "despistar": "{nome} se mistura ao movimento e você o perde de vista.",
+    "emboscada": "{nome} surge de onde você não esperava.",
+}
+
+# --------------------------------------------------------------------------- utilidades
+
+
+def _fold(text: object) -> str:
+    normalized = unicodedata.normalize("NFKD", str(text or "").lower())
+    return "".join(char for char in normalized if not unicodedata.combining(char))
+
+
+def _escolha(seed: str, opcoes: list[str]) -> str:
+    """Escolha determinística que não passa pela mesa de dados (não é rolagem do jogador)."""
+    if not opcoes:
+        return ""
+    digest = hashlib.sha256(seed.encode()).digest()
+    return opcoes[int.from_bytes(digest[:4], "big") % len(opcoes)]
+
+
+def _perfil(ator: dict) -> dict:
+    base = dict(PERFIS.get(str(ator.get("perfil") or ""), PERFIS["civil"]))
+    for campo in ("coragem", "hostilidade", "percepcao", "descricao"):
+        if campo in ator:
+            base[campo] = ator[campo]
+    return base
+
+
+def atores(world: dict) -> list[dict]:
+    segredos = world.get("segredos") if isinstance(world.get("segredos"), dict) else {}
+    lista = segredos.get("atores") if isinstance(segredos.get("atores"), list) else []
+    return [item for item in lista if isinstance(item, dict) and item.get("id")]
+
+
+def tem_atores(world: dict) -> bool:
+    return bool(atores(world))
+
+
+def _nome(ator: dict) -> str:
+    return str(ator.get("nomeReal") if ator.get("revelado") else ator.get("nomePublico") or "alguém")
+
+
+def _inimigo(world: dict, ator: dict) -> dict | None:
+    alvo = ator.get("inimigoId")
+    if not alvo:
+        return None
+    return next((item for item in world.get("inimigos") or [] if item.get("id") == alvo), None)
+
+
+def ator_do_inimigo(world: dict, enemy: dict | None) -> dict | None:
+    if not enemy:
+        return None
+    return next((a for a in atores(world) if a.get("inimigoId") and a.get("inimigoId") == enemy.get("id")), None)
+
+
+def em_cena(ator: dict, world: dict, folded_action: str = "") -> bool:
+    """O NPC está onde o protagonista está. Quem fugiu só volta quando o jogador chega ao novo local."""
+    if ator.get("emCena"):
+        return True
+    local = _fold(world.get("local") or "")
+    chaves = [_fold(item) for item in ator.get("locais") or [] if item]
+    if any(chave and chave in local for chave in chaves):
+        ator["emCena"] = True
+        return True
+    return False
+
+
+def ambiente(world: dict) -> dict:
+    base = {"luz": "claro", "cobertura": "parcial", "ruido": "normal"}
+    if isinstance(world.get("ambiente"), dict):
+        base.update({k: v for k, v in world["ambiente"].items() if k in base})
+    return base
+
+
+def furtivo(world: dict) -> dict:
+    estado = world.get("furtivo") if isinstance(world.get("furtivo"), dict) else {}
+    return {"escondido": bool(estado.get("escondido")), "posicaoFavoravel": bool(estado.get("posicaoFavoravel")),
+            "emboscada": str(estado.get("emboscada") or "")}
+
+
+def _set_furtivo(world: dict, **valores) -> None:
+    atual = furtivo(world)
+    atual.update(valores)
+    world["furtivo"] = atual
+
+
+# --------------------------------------------------------------------------- criação
+
+
+def preparar_atores(world: dict, specs: tuple | list) -> None:
+    """Cria os NPCs da missão no mundo. O inimigo ligado passa a usar o nome público."""
+    lista = []
+    for spec in specs or ():
+        ator = json.loads(json.dumps(spec))
+        ator.setdefault("perfil", "civil")
+        ator.update({
+            "estado": ator.get("estado") or "normal",
+            "suspeita": int(ator.get("suspeita") or 0),
+            "percebe": ator.get("percebe") or "localizado",  # um desconhecido à vista: visto, sem ameaça
+            "ameaca": False,
+            "revelado": False,
+            "emCena": False,
+            "fugiu": False,
+            "encurralado": False,
+            "investigando": False,
+            "distraido": 0,
+            "turnosQuietos": 0,
+            "tentativasFurtivas": 0,
+            "mercadoriaEscondida": False,
+            "aliadoChamado": False,
+            "reacoes": [],
+        })
+        for pista in ator.get("pistas") or []:
+            pista["revelada"] = False
+            pista.setdefault("peso", 1)
+        enemy = _inimigo(world, ator)
+        if enemy is not None:
+            ator.setdefault("nomeReal", enemy.get("nome"))
+            enemy["nome"] = ator.get("nomePublico") or enemy.get("nome")
+        lista.append(ator)
+    if lista:
+        segredos = dict(world.get("segredos") or {})
+        segredos["atores"] = lista
+        world["segredos"] = segredos
+
+
+# --------------------------------------------------------------------------- percepção
+
+
+def percepcao_passiva(ator: dict, world: dict) -> tuple[int, list[str]]:
+    """10 + percepção do perfil, ajustada por luz, distância, ruído, estado e insistência."""
+    perfil = _perfil(ator)
+    valor = 10 + int(perfil.get("percepcao") or 0)
+    notas: list[str] = []
+    amb = ambiente(world)
+    if amb["luz"] in {"penumbra", "nevoa", "escuro"}:
+        valor -= 5  # 5e: desvantagem passiva por área de visão obscurecida
+        notas.append({"penumbra": "meia-luz", "nevoa": "névoa", "escuro": "escuro"}[amb["luz"]] + " −5")
+    if amb["ruido"] == "alto":
+        valor -= 2
+        notas.append("barulho do lugar −2")
+    if str(ator.get("distancia") or "") == "longe":
+        valor -= 2
+        notas.append("distância −2")
+    if int(ator.get("distraido") or 0) > 0:
+        valor -= 5
+        notas.append("distraído −5")
+    if ator.get("estado") == "desconfiado":
+        valor += 2
+        notas.append("desconfiado +2")
+    elif ator.get("estado") in {"alerta", "hostil"} or ator.get("investigando"):
+        valor += 5  # procura ativamente
+        notas.append("procurando +5")
+    insistencia = min(3, max(0, int(ator.get("tentativasFurtivas") or 0) - 2))
+    if insistencia:
+        valor += insistencia
+        notas.append(f"insistência +{insistencia}")
+    return valor, notas
+
+
+def _nivel(percebe: str) -> int:
+    return PERCEBE.index(percebe) if percebe in PERCEBE else len(PERCEBE) - 1
+
+
+def _subir_percepcao(ator: dict, novo: str) -> None:
+    if _nivel(novo) > _nivel(str(ator.get("percebe") or "nada")):
+        ator["percebe"] = novo
+
+
+def _perceber_tentativa(ator: dict, nivel: str) -> None:
+    """Resultado de uma tentativa furtiva: o que ele percebe agora é o que o teste disse.
+
+    Quem já vê o protagonista como ameaça não o "perde" por um teste ruim de furtividade.
+    """
+    if ator.get("ameaca") and _nivel(str(ator.get("percebe"))) > _nivel(nivel):
+        return
+    ator["percebe"] = nivel
+
+
+# --------------------------------------------------------------------------- abordagens
+
+PADROES = {
+    "seguir": r"\b(sigo|seguir|seguindo|acompanho de longe|vou atras|rastreio|rastrear|na cola)\b",
+    "furtivo": (
+        r"\b(furtiv\w*|escond\w*|esgueir\w*|sorrateir\w*|silencio\w*|em silencio|agach\w*|nas sombras|"
+        r"sem ser (visto|notado|percebido|ouvido)|sem fazer barulho|pelos fundos|entrada (alternativa|dos fundos)|"
+        r"de mansinho|na ponta dos pes|rastejo|me aproximo devagar)\b"
+    ),
+    "distrair": r"\b(distra\w*|jogo uma pedra|atiro uma pedra|faco barulho (para|longe|do outro)|desvio a atencao|chamo a atencao para)\b",
+    "emboscada": r"\b(emboscada|embosco|tocaia|espero ele passar|espero que ele|preparo uma armadilha)\b",
+    "arredores": r"\b(arredores|em volta|ao redor|rastros?|pegadas?|marcas no chao|porta dos fundos|outra entrada|entrada alternativa|o chao)\b",
+    "investigar": r"\b(investig\w*|examin\w*|vasculh\w*|procur\w*|revist\w*|inspecion\w*|caixas?|sacos?|carga|mercadorias?|pistas?|evidencias?)\b",
+    "observar": r"\b(observ\w*|olho|olhar|vigio|espio|espiar|reparo|analiso|estudo|de longe|fico de olho|presto atencao)\b",
+    "conversar": r"\b(convers\w*|falo|pergunt\w*|questiono|interrogo|cumprimento|digo|puxo assunto|indago)\b",
+    "acusar": r"\b(acuso|sei que (voce|foi)|foi voce|voce roubou|confess\w*)\b",
+}
+
+PERICIA_METODO = {
+    "investigacao": "investigar",
+    "percepcao": "observar",
+    "intuicao": "observar",
+    "sobrevivencia": "arredores",
+    "furtividade": "furtivo",
+    "persuasao": "conversar",
+    "enganacao": "conversar",
+    "intimidacao": "conversar",
+    "atuacao": "conversar",
+}
+
+
+def abordagens(folded: str, intent: dict) -> set[str]:
+    achadas = {nome for nome, padrao in PADROES.items() if re.search(padrao, folded)}
+    pericia = str(intent.get("pericia") or "")
+    if pericia in PERICIA_METODO:
+        achadas.add(PERICIA_METODO[pericia])
+    if pericia == "intuicao" and "conversar" in achadas:
+        achadas.discard("observar")
+    return achadas
+
+
+def metodo_principal(folded: str, intent: dict) -> str:
+    """Qual tipo de pista a ação procura. Ordem: o mais específico vence."""
+    achadas = abordagens(folded, intent)
+    pericia = str(intent.get("pericia") or "")
+    if "seguir" in achadas:
+        return "seguir"
+    if pericia == "furtividade" or ("furtivo" in achadas and not pericia):
+        return "furtivo"
+    if "distrair" in achadas:
+        return "distrair"
+    if "conversar" in achadas and pericia in {"persuasao", "enganacao", "intimidacao", "atuacao", "intuicao", ""}:
+        return "conversar"
+    if "arredores" in achadas and pericia in {"investigacao", "percepcao", "sobrevivencia", ""}:
+        return "arredores"
+    if pericia == "investigacao" or ("investigar" in achadas and not pericia):
+        return "investigar"
+    if pericia in {"percepcao", "intuicao"} or "observar" in achadas:
+        return "observar"
+    return ""
+
+
+def _alvo(world: dict, folded: str) -> dict | None:
+    """O NPC em cena a quem a ação se refere (pela aparência ou nome revelado); senão o único em cena."""
+    presentes = [a for a in atores(world) if em_cena(a, world, folded) and not a.get("fugiu")]
+    for ator in presentes:
+        nomes = [ator.get("nomePublico"), ator.get("nomeReal") if ator.get("revelado") else ""]
+        palavras = [p for nome in nomes for p in re.findall(r"\w+", _fold(nome)) if len(p) >= 5]
+        if any(p in folded for p in palavras):
+            return ator
+    return presentes[0] if len(presentes) == 1 else (presentes[0] if presentes else None)
+
+
+def _proxima_pista(ator: dict, metodo: str) -> dict | None:
+    candidatas = [p for p in ator.get("pistas") or [] if not p.get("revelada") and p.get("metodo") == metodo]
+    return min(candidatas, key=lambda p: int(p.get("cd") or 12)) if candidatas else None
+
+
+def _cd_pista(ator: dict, pista: dict) -> int:
+    cd = int(pista.get("cd") or 12) + int(pista.get("ajusteCd") or 0)
+    if pista.get("tag") == "mercadoria" and ator.get("mercadoriaEscondida"):
+        cd += 5
+    if ator.get("estado") == "alerta" and pista.get("metodo") in {"investigar", "arredores"}:
+        cd += 2  # protegendo a área
+    return max(5, min(cd, 25))
+
+
+# --------------------------------------------------------------------------- antes da rolagem
+
+
+def contexto_do_teste(world: dict, intent: dict, folded: str) -> dict | None:
+    """Antes de rolar: a CD vem da percepção do NPC (furtividade) ou da pista procurada.
+
+    Devolve None quando não há NPC da missão envolvido: o teste segue a regra de sempre.
+    """
+    if not tem_atores(world) or world.get("pvp"):
+        return None
+    ator = _alvo(world, folded)
+    metodo = metodo_principal(folded, intent)
+    if ator is None or not metodo:
+        return None
+    if metodo in {"furtivo", "seguir", "distrair"}:
+        pp, notas = percepcao_passiva(ator, world)
+        contexto = {"ator": ator["id"], "metodo": metodo, "cd": pp, "notas": notas}
+        if metodo == "seguir":
+            pista = _proxima_pista(ator, "seguir")
+            if pista:
+                contexto.update({"pista": pista["id"], "cd": max(pp, _cd_pista(ator, pista))})
+        amb = ambiente(world)
+        if metodo != "distrair" and amb["luz"] == "claro" and amb["cobertura"] == "nenhuma" and not furtivo(world)["escondido"]:
+            contexto["desvantagem"] = "sem onde se esconder"
+        return contexto
+    pista = _proxima_pista(ator, metodo)
+    if pista is None:
+        return {"ator": ator["id"], "metodo": metodo, "cd": None, "semPista": True}
+    return {"ator": ator["id"], "metodo": metodo, "cd": _cd_pista(ator, pista), "pista": pista["id"], "notas": []}
+
+
+# --------------------------------------------------------------------------- graus de resultado
+
+
+def grau(roll: dict | None) -> str:
+    """Crítico, sucesso, parcial, falha ou desastre. Sucesso e falha continuam os do motor."""
+    if not roll or roll.get("repetida"):
+        return ""
+    margem = int(roll.get("margem") or 0)
+    natural = int(roll.get("usado") or 0)
+    if roll.get("resultado") == "sucesso":
+        return "critico" if natural == 20 or margem >= 10 else "sucesso"
+    if natural == 1 or margem <= -10:
+        return "desastre"
+    if margem >= -3:
+        return "parcial"
+    return "falha"
+
+
+GRAU_ROTULO = {"critico": "sucesso crítico", "parcial": "falha por pouco: parte do objetivo, com complicação",
+               "desastre": "falha crítica: complicação proporcional, a missão continua"}
+
+# Consequência de falha crítica fora do alcance de um NPC: proporcional, nunca fim de missão.
+DESASTRE_GERAL = {
+    "furtividade": "um ruído denuncia o movimento; quem estiver perto pode ter ouvido",
+    "investigacao": "o tempo passa e um rastro seu fica para trás; nenhuma pista desta vez",
+    "percepcao": "um detalhe passa despercebido e a oportunidade se perde por ora",
+    "intuicao": "você lê a pessoa errado e acredita na versão dela por ora",
+    "persuasao": "o interlocutor se fecha nesse assunto por enquanto",
+    "enganacao": "a mentira soa mal e o interlocutor fica desconfiado",
+    "intimidacao": "a ameaça soa vazia; o interlocutor perde o medo",
+    "prestidigitacao": "o objeto escorrega e faz barulho",
+}
+
+
+def consequencia_geral(intent: dict, g: str) -> str:
+    if g != "desastre":
+        return ""
+    return DESASTRE_GERAL.get(str(intent.get("pericia") or ""), "uma complicação pequena e coerente com a cena; nada de dano, morte ou fim da missão")
+
+
+# --------------------------------------------------------------------------- comportamento
+
+
+def _aplicar_estimulo(ator: dict, tipo: str, intensidade: int) -> None:
+    """Sobe a suspeita; ameaça concreta pula etapas conforme o perfil."""
+    if tipo == "ameaca":
+        ator["ameaca"] = True
+        ator["suspeita"] = 10
+    else:
+        ator["suspeita"] = max(0, min(10, int(ator.get("suspeita") or 0) + intensidade))
+    ator["turnosQuietos"] = 0
+
+
+def _novo_estado(ator: dict) -> str:
+    """Estado a partir da suspeita e da personalidade. Não é uma escada fixa."""
+    atual = str(ator.get("estado") or "normal")
+    perfil = _perfil(ator)
+    suspeita = int(ator.get("suspeita") or 0)
+    if atual == "hostil":
+        return "hostil"  # hostilidade não esfria sozinha
+    if ator.get("ameaca"):
+        if ator.get("encurralado"):
+            return perfil.get("encurralado", "hostil")
+        if int(perfil.get("coragem") or 0) >= 4 or int(perfil.get("hostilidade") or 0) >= 4:
+            return "hostil"
+        return "evasivo"
+    if atual == "evasivo":
+        return "evasivo"
+    if suspeita >= 8:
+        return "hostil" if int(perfil.get("hostilidade") or 0) >= 4 else "evasivo"
+    if suspeita >= 6:
+        return "alerta"
+    if suspeita >= 3:
+        return "desconfiado"
+    return "normal"
+
+
+def _executar(world: dict, ator: dict, reacao: str, linhas: list[str], seed: str) -> None:
+    """Efeito persistido de cada reação + o que o jogador consegue ver."""
+    nome = _nome(ator)
+    rota = str(ator.get("rotaFuga") or "por uma saída lateral")
+    if reacao == "fugir" and (ator.get("encurralado") or not ator.get("rotaFuga") or ator.get("fugiu")):
+        reacao = "chamar_aliado" if ator.get("aliado") and not ator.get("aliadoChamado") else "atacar"
+        ator["estado"] = "hostil" if reacao == "atacar" else ator["estado"]
+    if reacao == "esconder_mercadoria":
+        ator["mercadoriaEscondida"] = True
+    elif reacao == "investigar_ruido":
+        ator["investigando"] = True
+    elif reacao == "fugir":
+        ator.update({"fugiu": True, "emCena": False, "estado": "evasivo", "investigando": False, "encurralado": True,
+                     "locais": list(ator.get("destinoFuga") or ["canal"])})
+        enemy = _inimigo(world, ator)
+        if enemy is not None:
+            enemy.update({"ativo": False, "local": ", ".join(ator["locais"])})
+        rastro = str(ator.get("rastroFuga") or f"Rastros frescos de {nome} seguem por {rota}.")
+        pistas = list(world.get("pistas") or [])
+        if rastro not in pistas:
+            pistas.append(rastro)
+        world["pistas"] = pistas[-20:]
+    elif reacao == "chamar_aliado" and ator.get("aliado") and not ator.get("aliadoChamado"):
+        ator["aliadoChamado"] = True
+        aliado = dict(ator["aliado"])
+        aliado.setdefault("vidaMax", aliado.get("vida", 7))
+        aliado.update({"ativo": ator.get("estado") == "hostil", "zona": world.get("zona") or "corpo"})
+        if not any(item.get("id") == aliado.get("id") for item in world.get("inimigos") or []):
+            world["inimigos"] = [*(world.get("inimigos") or []), aliado]
+    elif reacao in {"atacar", "emboscada", "defender_se"}:
+        enemy = _inimigo(world, ator)
+        if enemy is not None and int(enemy.get("vida") or 0) > 0:
+            enemy["ativo"] = True
+            enemy.setdefault("zona", world.get("zona") or "corpo")
+            if reacao == "emboscada" and furtivo(world)["escondido"] is False and _nivel(ator.get("percebe")) >= _nivel("localizado"):
+                enemy["emboscada"] = True  # primeiro ataque dele com vantagem (atacante não visto)
+        for item in world.get("inimigos") or []:
+            if ator.get("aliadoChamado") and item.get("id") == (ator.get("aliado") or {}).get("id"):
+                item["ativo"] = True
+    texto = REACOES_VISIVEIS.get(reacao, "")
+    if texto:
+        linhas.append("👁 " + texto.format(nome=nome[:1].upper() + nome[1:], rota=rota))
+    ator["reacoes"] = [*(ator.get("reacoes") or []), reacao][-6:]
+    ator["ultimaReacao"] = reacao
+
+
+def reagir(world: dict, ator: dict, seed: str, *, estimulo: str = "", linhas: list[str]) -> str:
+    """Escolhe e executa a reação do NPC depois de um estímulo. Devolve a reação ('' = nenhuma visível)."""
+    anterior = str(ator.get("estado") or "normal")
+    ator["estado"] = _novo_estado(ator)
+    perfil = _perfil(ator)
+    reacao = ""
+    if estimulo in {"ruido", "ruido_forte"} and ator["estado"] in {"desconfiado", "alerta"}:
+        reacao = _escolha(seed + "|ruido|" + ator["id"], list(perfil.get("aoRuido") or []))
+        if reacao == "investigar_ruido" and ator["estado"] == "desconfiado":
+            ator["estado"] = "alerta"
+    elif ator["estado"] != anterior or (
+        ator["estado"] in {"evasivo", "hostil"} and ator.get("ultimaReacao") not in {"fugir", "atacar", "emboscada"}
+    ):
+        opcoes = list((perfil.get("reacoes") or {}).get(ator["estado"]) or [])
+        if ator["estado"] == "hostil" and ator.get("aliado") and not ator.get("aliadoChamado"):
+            _executar(world, ator, "chamar_aliado", linhas, seed)
+        reacao = _escolha(seed + "|estado|" + ator["id"], opcoes)
+    if reacao:
+        _executar(world, ator, reacao, linhas, seed)
+    return reacao
+
+
+def _revelar(world: dict, ator: dict, linhas: list[str], motivo: str) -> None:
+    if ator.get("revelado"):
+        return
+    publico = str(ator.get("nomePublico") or "")
+    ator["revelado"] = True
+    enemy = _inimigo(world, ator)
+    if enemy is not None and ator.get("nomeReal"):
+        enemy["nome"] = ator["nomeReal"]
+    marco = ator.get("marcoAoIdentificar")
+    if marco and isinstance(world.get("progressoConclusao"), dict):
+        world["progressoConclusao"][marco] = True
+    if motivo == "pistas":
+        linhas.append(f"🧩 As pistas se encaixam: {publico} é {ator.get('nomeReal')}.")
+    else:
+        linhas.append(f"🧩 Agora não há dúvida: {publico} é {ator.get('nomeReal')}.")
+
+
+def _liberar_pista(world: dict, ator: dict, pista_id: str, linhas: list[str]) -> bool:
+    pista = next((p for p in ator.get("pistas") or [] if p.get("id") == pista_id and not p.get("revelada")), None)
+    if pista is None:
+        return False
+    pista["revelada"] = True
+    texto = str(pista.get("texto") or "")
+    pistas = list(world.get("pistas") or [])
+    if texto and texto not in pistas:
+        pistas.append(texto)
+    world["pistas"] = pistas[-20:]
+    linhas.append("🔎 Pista: " + texto)
+    peso = sum(int(p.get("peso") or 1) for p in ator.get("pistas") or [] if p.get("revelada"))
+    if peso >= int(ator.get("pistasParaIdentificar") or 99):
+        _revelar(world, ator, linhas, "pistas")
+    return True
+
+
+def sincronizar(world: dict) -> None:
+    """Fatos que revelam a identidade sem dedução: o NPC caiu, se rendeu ou foi superado."""
+    for ator in atores(world):
+        enemy = _inimigo(world, ator)
+        if enemy is not None and not ator.get("revelado") and (
+            int(enemy.get("vida") or 0) <= 0 or enemy.get("rendido") or enemy.get("superado")
+        ):
+            _revelar(world, ator, [], "fim")
+
+
+# --------------------------------------------------------------------------- depois da ação
+
+
+def depois_da_acao(world: dict, *, intent: dict, folded: str, roll: dict | None, contexto: dict | None,
+                   tipo_acao: str, seed: str) -> dict:
+    """Aplica investigação, furtividade e as reações dos NPCs. Devolve linhas visíveis e notas ao narrador."""
+    linhas: list[str] = []
+    notas: list[str] = []
+    if world.get("pvp"):
+        return {"linhas": linhas, "narrador": notas}
+    g = grau(roll) if roll and roll.get("tipo") == "teste" else ""
+    if not tem_atores(world):
+        # Sem NPC da missão: esconder-se continua valendo (vantagem no próximo ataque, 5e).
+        if g and str(intent.get("pericia") or "") == "furtividade":
+            _set_furtivo(world, escondido=g in {"sucesso", "critico"})
+        elif not re.search(PADROES["furtivo"], folded):
+            _set_furtivo(world, escondido=False, posicaoFavoravel=False)
+        return {"linhas": linhas, "narrador": notas, "grau": g}
+    alvo = next((a for a in atores(world) if contexto and a["id"] == contexto.get("ator")), None)
+    estimulos: dict[str, str] = {}
+    situacao = furtivo(world)
+
+    if alvo is not None and roll and not roll.get("repetida"):
+        metodo = contexto.get("metodo")
+        vendo = not situacao["escondido"]  # o NPC vê o protagonista agindo
+        if metodo in {"furtivo", "seguir"}:
+            alvo["tentativasFurtivas"] = int(alvo.get("tentativasFurtivas") or 0) + 1
+            margem = int(roll.get("margem") or 0)
+            if g in {"sucesso", "critico"}:
+                _set_furtivo(world, escondido=True, posicaoFavoravel=g == "critico" or bool(situacao["posicaoFavoravel"]))
+                alvo["investigando"] = False
+                # Ele perde você de vista. Quem já ouviu algo continua com a pulga atrás da orelha.
+                alvo["percebe"] = "nada" if alvo.get("estado") == "normal" else min(
+                    str(alvo.get("percebe") or "nada"), "ruido", key=_nivel)
+                linhas.append("🤫 Você segue sem ser notado." if g == "sucesso" else "🤫 Sem ser notado, você chega a uma posição favorável.")
+                if metodo == "seguir" and contexto.get("pista"):
+                    _liberar_pista(world, alvo, contexto["pista"], linhas)
+            elif g == "parcial":
+                _set_furtivo(world, escondido=True)
+                _perceber_tentativa(alvo, "ruido")
+                estimulos[alvo["id"]] = "ruido"
+                _aplicar_estimulo(alvo, "ruido", 2)
+                linhas.append("👂 Você chega aonde queria, mas um ruído seu ecoa.")
+            elif g == "desastre":
+                _set_furtivo(world, escondido=False, posicaoFavoravel=False)
+                _perceber_tentativa(alvo, "presenca")
+                estimulos[alvo["id"]] = "ruido_forte"
+                _aplicar_estimulo(alvo, "ruido", 4)
+                linhas.append("⚠️ Algo cai com estrondo perto de você. O barulho ecoa.")
+            else:
+                nivel = "movimento" if margem >= -7 else "presenca"
+                _set_furtivo(world, escondido=nivel == "movimento", posicaoFavoravel=False)
+                _perceber_tentativa(alvo, nivel)
+                estimulos[alvo["id"]] = "ruido"
+                _aplicar_estimulo(alvo, "ruido", 3 if nivel == "movimento" else 4)
+                linhas.append("👂 Seu movimento não passa em branco." if nivel == "movimento" else "👂 Você foi notado, ainda que não saibam bem onde você está.")
+        elif metodo == "distrair":
+            if g in {"sucesso", "critico"}:
+                alvo["distraido"] = 2
+                alvo["investigando"] = False
+                _aplicar_estimulo(alvo, "ruido", 1)
+                linhas.append("🎯 A distração funciona: a atenção vai para longe de você.")
+            else:
+                estimulos[alvo["id"]] = "ruido"
+                _aplicar_estimulo(alvo, "ruido", 2 if g != "desastre" else 4)
+                linhas.append("🎯 A distração não convence; agora há alguém mais atento.")
+        elif metodo in {"investigar", "observar", "arredores", "conversar"}:
+            pista_id = contexto.get("pista")
+            if pista_id and g in {"sucesso", "critico", "parcial"}:
+                _liberar_pista(world, alvo, pista_id, linhas)
+                if g == "critico":
+                    extra = next((p for p in alvo.get("pistas") or [] if not p.get("revelada") and p.get("metodo") != "seguir"), None)
+                    if extra:
+                        _liberar_pista(world, alvo, extra["id"], linhas)
+            if g == "parcial":
+                # Encontra, mas chama a atenção (se o NPC está vendo ou é com ele a conversa).
+                if vendo or metodo == "conversar":
+                    _aplicar_estimulo(alvo, "suspeita", 2)
+                    estimulos.setdefault(alvo["id"], "suspeita")
+                    linhas.append(f"👁 {_nome(alvo)[:1].upper() + _nome(alvo)[1:]} reparou no seu interesse.")
+                else:
+                    _subir_percepcao(alvo, "ruido")
+                    _aplicar_estimulo(alvo, "ruido", 2)
+                    estimulos.setdefault(alvo["id"], "ruido")
+            elif g == "desastre":
+                if pista_id:
+                    for p in alvo.get("pistas") or []:
+                        if p.get("id") == pista_id:
+                            p["ajusteCd"] = int(p.get("ajusteCd") or 0) + 2  # a oportunidade ficou mais difícil
+                if vendo or metodo == "conversar":
+                    _aplicar_estimulo(alvo, "suspeita", 3)
+                    estimulos.setdefault(alvo["id"], "suspeita")
+                    linhas.append("⚠️ Você foi visto bisbilhotando.")
+                else:
+                    linhas.append("⚠️ Você perde tempo e deixa rastros; nada de novo desta vez.")
+            elif g == "falha" and metodo == "conversar":
+                _aplicar_estimulo(alvo, "suspeita", 1)
+            if metodo == "conversar":
+                estado = str(alvo.get("estado") or "normal")
+                conversa = (_perfil(alvo).get("conversa") or {}).get(estado, "")
+                if conversa:
+                    notas.append(f"{_nome(alvo)} na conversa: {conversa}. Não confessa a própria identidade.")
+            if contexto.get("semPista"):
+                notas.append(f"Sobre {_nome(alvo)}: nada de novo por esse caminho; mostre só ambiente, sem revelar segredo.")
+
+    # Falar com alguém (ou acusá-lo) sai do esconderijo.
+    if situacao["escondido"] and ({"conversar", "acusar"} & abordagens(folded, intent)):
+        _set_furtivo(world, escondido=False, posicaoFavoravel=False)
+        if alvo is not None:
+            alvo["percebe"] = "localizado"
+            _aplicar_estimulo(alvo, "suspeita", 1)
+
+    for ator in atores(world):
+        if not em_cena(ator, world, folded) or ator.get("fugiu"):
+            continue
+        enemy = _inimigo(world, ator)
+        if enemy is not None and (int(enemy.get("vida") or 0) <= 0 or enemy.get("rendido") or enemy.get("superado")):
+            continue  # caiu, se rendeu ou deixou de ser obstáculo: não reage mais
+        # Violência diante do NPC, ou acusação/intimidação com evidência: ameaça concreta.
+        tem_prova = ator.get("revelado") or any(p.get("revelada") for p in ator.get("pistas") or [])
+        acusou = bool(re.search(PADROES["acusar"], folded)) and tem_prova
+        intimidou = str(intent.get("pericia") or "") == "intimidacao" and ator is alvo and tem_prova
+        if tipo_acao == "ataque" or acusou or intimidou:
+            _aplicar_estimulo(ator, "ameaca", 10)
+            ator["percebe"] = "localizado"
+            estimulos.setdefault(ator["id"], "ameaca")
+        # Quem foi conferir o barulho encontra quem não se escondeu de novo.
+        if ator.get("investigando") and ator["id"] not in estimulos and (contexto is None or contexto.get("metodo") not in {"furtivo", "seguir"}):
+            ator["investigando"] = False
+            ator["percebe"] = "localizado"
+            _set_furtivo(world, escondido=False, posicaoFavoravel=False)
+            _aplicar_estimulo(ator, "suspeita", 2)
+            estimulos[ator["id"]] = "encontrou"
+            linhas.append(f"👁 {_nome(ator)[:1].upper() + _nome(ator)[1:]} encontra você.")
+        if ator["id"] in estimulos:
+            reagir(world, ator, seed, estimulo=estimulos[ator["id"]], linhas=linhas)
+        else:
+            # Sem estímulo: a suspeita esfria devagar (um ponto a cada dois turnos quietos).
+            ator["turnosQuietos"] = int(ator.get("turnosQuietos") or 0) + 1
+            if not ator.get("ameaca") and ator["turnosQuietos"] % 2 == 0 and int(ator.get("suspeita") or 0) > 0:
+                ator["suspeita"] = int(ator["suspeita"]) - 1
+                if ator.get("estado") in {"desconfiado", "alerta"}:
+                    ator["estado"] = _novo_estado(ator)
+            if int(ator.get("distraido") or 0) > 0:
+                ator["distraido"] = int(ator["distraido"]) - 1
+    sincronizar(world)
+    for ator in atores(world):
+        if em_cena(ator, world) or ator.get("fugiu"):
+            notas.append(_nota_ator(ator))
+    if g in GRAU_ROTULO:
+        notas.append("Grau do teste: " + GRAU_ROTULO[g] + ".")
+    return {"linhas": linhas, "narrador": notas, "grau": g}
+
+
+def _nota_ator(ator: dict) -> str:
+    reacao = str(ator.get("ultimaReacao") or "nenhuma")
+    return (
+        f"{_nome(ator)}: estado {ator.get('estado')}, percebe o protagonista: {ator.get('percebe')}"
+        f"{' (vê como ameaça)' if ator.get('ameaca') else ''}; última reação decidida pelo motor: {reacao}."
+    )
+
+
+# --------------------------------------------------------------------------- ataque surpresa
+
+SURPRESA = {
+    1: "alvo desprevenido",
+    2: "alvo desconfiado, mas sem saber onde você está",
+    3: "alvo percebeu movimentação",
+    4: "alvo sabe onde você está e está preparado",
+}
+
+
+def surpresa(world: dict, enemy: dict | None, *, iniciou: bool = False) -> dict:
+    """Categoria do ataque surpresa e o que ela concede pelas regras de 5e.
+
+    1: vantagem (atacante não visto); o alvo está surpreso (5.2: só perde a iniciativa,
+       e no motor o jogador já age antes dos inimigos, então não há rodada extra).
+    2: vantagem (não visto), mas o alvo não está surpreso.
+    3 e 4: nada mecânico; só muda a narração.
+    """
+    if world.get("pvp") or enemy is None:
+        return {"categoria": 0}
+    situacao = furtivo(world)
+    ator = ator_do_inimigo(world, enemy)
+    # O motor marca o alvo como ativo ao iniciar a luta; quem acabou de iniciar não estava em combate.
+    ja_em_combate = not iniciou and enemy.get("ativo", True) is not False
+    if ator is None:
+        if not situacao["escondido"]:
+            return {"categoria": 0}
+        categoria = 1 if not ja_em_combate else 2
+    else:
+        percebe = str(ator.get("percebe") or "localizado")
+        if situacao["escondido"] and percebe == "nada" and ator.get("estado") == "normal" and not ja_em_combate:
+            categoria = 1
+        elif situacao["escondido"] and _nivel(percebe) <= _nivel("movimento") and not ator.get("ameaca"):
+            categoria = 2
+        elif ator.get("ameaca") or ator.get("estado") in {"alerta", "hostil"} or ja_em_combate:
+            categoria = 4
+        else:
+            categoria = 3
+    return {"categoria": categoria, "vantagem": categoria in {1, 2}, "alvoSurpreso": categoria == 1, "rotulo": SURPRESA[categoria]}
+
+
+def depois_do_ataque(world: dict, enemy: dict | None) -> None:
+    """Atacar revela a posição e é ameaça concreta para o alvo e para quem viu."""
+    _set_furtivo(world, escondido=False, posicaoFavoravel=False, emboscada="")
+    ator = ator_do_inimigo(world, enemy)
+    if ator is not None:
+        ator.update({"percebe": "localizado", "ameaca": True, "suspeita": 10, "investigando": False,
+                     "emCena": True, "estado": _perfil(ator).get("aoSerAtacado") or "hostil"})
+        if ator["estado"] == "hostil" and ator.get("aliado") and not ator.get("aliadoChamado"):
+            _executar(world, ator, "chamar_aliado", [], "")
+
+
+# --------------------------------------------------------------------------- segredo e saída
+
+
+def termos_secretos(world: dict) -> list[tuple[str, str]]:
+    """(termo, substituto) de identidades ainda não reveladas, do mais longo ao mais curto."""
+    pares = []
+    for ator in atores(world):
+        if ator.get("revelado"):
+            continue
+        publico = str(ator.get("referencia") or ator.get("nomePublico") or "desconhecido")
+        for termo in [ator.get("nomeReal"), *(ator.get("termos") or [])]:
+            if termo:
+                pares.append((str(termo), publico))
+    return sorted(pares, key=lambda par: len(par[0]), reverse=True)
+
+
+def vazamentos(texto: str, world: dict) -> list[str]:
+    folded = _fold(texto)
+    return [termo for termo, _sub in termos_secretos(world) if re.search(r"\b" + re.escape(_fold(termo)) + r"\w*", folded)]
+
+
+def ocultar(texto: str, world: dict) -> str:
+    """Troca a identidade secreta pela aparência. Usado só se o narrador insistir em revelar."""
+    resultado = str(texto)
+    for termo, sub in termos_secretos(world):
+        resultado = re.sub(r"\b" + re.escape(termo) + r"\w*", sub, resultado, flags=re.IGNORECASE)
+    return resultado
+
+
+def ocultar_no_patch(valor, world: dict):
+    """Aplica ``ocultar`` em todo texto do <estado> do narrador (npcs, pistas, beat, objetivo...)."""
+    if not termos_secretos(world):
+        return valor
+    if isinstance(valor, str):
+        return ocultar(valor, world)
+    if isinstance(valor, list):
+        return [ocultar_no_patch(item, world) for item in valor]
+    if isinstance(valor, dict):
+        return {chave: ocultar_no_patch(item, world) for chave, item in valor.items()}
+    return valor
+
+
+def marco_bloqueado(world: dict, chave: str) -> bool:
+    """Um marco ligado à identidade só vale depois que o motor a revelou."""
+    return any(a.get("marcoAoIdentificar") == chave and not a.get("revelado") for a in atores(world))
+
+
+def mundo_publico(world: dict | None) -> dict | None:
+    """O mundo como o jogador pode ver: sem a verdade oculta da missão."""
+    if not isinstance(world, dict):
+        return world
+    publico = {chave: valor for chave, valor in world.items() if chave != "segredos"}
+    ultima = publico.get("ultimaResolucao")
+    if isinstance(ultima, dict) and isinstance(ultima.get("mundo"), dict):
+        publico["ultimaResolucao"] = {**ultima, "mundo": mundo_publico(ultima["mundo"])}
+    return publico
+
+
+def contexto_narrador(world: dict) -> list[str]:
+    """Bloco do <mundo> para o narrador: a verdade marcada como segredo e o comportamento a seguir."""
+    linhas = []
+    for ator in atores(world):
+        perfil = _perfil(ator)
+        presente = "em cena" if em_cena(ator, world) and not ator.get("fugiu") else ("fugiu" if ator.get("fugiu") else "fora de cena")
+        reveladas = [p.get("texto") for p in ator.get("pistas") or [] if p.get("revelada")]
+        if ator.get("revelado"):
+            identidade = f"identidade já descoberta pelo jogador: {ator.get('nomeReal')}"
+        else:
+            identidade = (
+                f"SEGREDO (o jogador NÃO sabe; não revele, não insinue o nome nem a profissão): {ator.get('identidade')}. "
+                f"Chame-o só de \"{ator.get('nomePublico')}\" até o motor revelar"
+            )
+        linhas.append(
+            f"- {ator.get('nomePublico')} ({presente}): {identidade}. Segredo que protege: {ator.get('segredo') or '—'}. "
+            f"Comportamento: {perfil.get('descricao')}. Estado: {ator.get('estado')}; percebe o protagonista: {ator.get('percebe')}. "
+            f"Pistas que o jogador já tem sobre ele: {'; '.join(reveladas) or 'nenhuma'}. "
+            "Ele só age como o motor decidir; não ataca, não foge e não confessa por conta própria."
+        )
+    return linhas
