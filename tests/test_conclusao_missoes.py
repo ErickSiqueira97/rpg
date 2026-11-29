@@ -159,3 +159,49 @@ def test_inimigo_intacto_e_inativo_continua_barrando_o_fim():
     world["progressoConclusao"]["causaDescoberta"] = True
     done, _updates = _concluir(world, {"objetivoStatus": "concluida"})
     assert done["objetivoStatus"] == "ativa"
+
+
+# ---------- Superar o inimigo sem luta (5e) ----------
+
+def test_guardiao_superado_sem_luta_ao_mostrar_a_caixa():
+    world = initial_world(_hero(), STARTER)
+    done, updates = _concluir(world, {"marcos": {"guardiaoDerrotado": True}}, "mostro a caixa ao guardião e peço passagem")
+    assert done["progressoConclusao"]["guardiaoDerrotado"] is True
+    guardiao = done["inimigos"][0]
+    assert guardiao["superado"] is True and guardiao["vida"] == guardiao["vidaMax"]  # vivo, só não bloqueia
+    assert "superado sem luta" in format_world(done)
+
+
+def test_guardiao_superado_nao_luta_mais():
+    hero = _hero()
+    world = initial_world(hero, STARTER)
+    world["inimigos"][0].update({"superado": True, "ativo": False})
+    intent = {"intencao": "atacar", "tipo": "ataque", "atributo": "forca", "pericia": "", "dificuldade": "medio",
+              "vantagem": "nenhuma", "condicao": "", "falha": "nenhum", "alvo": "", "circulo": 1, "via": "",
+              "cobertura": "", "zona": "longe", "alcance": "", "cura": False, "usar_inspiracao": False, "forcado": False}
+    res = resolve_action(character=hero, world=world, action="corro para longe", intent=intent, seed="x",
+                         mode="missao", profile="normal", abertura=False, now=0)
+    assert not any("oportunidade" in line for line in res["linhas"])
+
+
+def test_ia_nao_supera_o_guardiao_sozinha():
+    world = initial_world(_hero(), STARTER)
+    done, _updates = _concluir(world, {"marcos": {"guardiaoDerrotado": True}}, "examino a caixa")
+    assert done["progressoConclusao"]["guardiaoDerrotado"] is False
+
+
+def test_desfecho_pacifico_conclui_no_mesmo_turno():
+    world = initial_world(_hero(), STARTER)
+    world["progressoConclusao"]["causaDescoberta"] = True
+    done, _updates = _concluir(
+        world, {"objetivoStatus": "concluida", "beat": "O Guardião reconheceu o símbolo e Rizzo entregou a caixa"},
+        "mostro o símbolo da caixa ao guardião e sigo para entregá-la",
+    )
+    assert done["objetivoStatus"] == "concluida" and done["recompensaElegivel"] is True
+    assert done["inimigos"][0]["superado"] is True
+
+
+def test_contrabandista_convencido_conta_como_superado():
+    world = initial_world(_hero(), SAL)
+    done, _updates = _concluir(world, {"marcos": {"contrabandistaVencido": True}}, "ofereço metade do livro se ele sumir do porto")
+    assert done["progressoConclusao"]["contrabandistaVencido"] is True

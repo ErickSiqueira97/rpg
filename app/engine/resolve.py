@@ -391,7 +391,7 @@ def _active_enemy(enemy: dict) -> bool:
     Quem já levou dano esteve em combate: conta como ativo (missões salvas antes da marcação).
     """
     hp = int(enemy.get("vida") or 0)
-    if hp <= 0:
+    if hp <= 0 or enemy.get("superado"):
         return False
     wounded = hp < int(enemy.get("vidaMax") or hp)
     return enemy.get("ativo", True) is not False or wounded

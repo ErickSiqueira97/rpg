@@ -184,7 +184,7 @@ MARKER_KEYS = {
 }
 _LEGACY_MARKERS = {
     "causa_descoberta": ("causaDescoberta", "Causa do farol descoberta", "narrativo"),
-    "guardiao_derrotado": ("guardiaoDerrotado", "Guardião vencido", "inimigo"),
+    "guardiao_derrotado": ("guardiaoDerrotado", "Guardião superado", "inimigo"),
     "escolha_final": ("escolhaFinal", "Destino da caixa decidido", "final"),
 }
 
@@ -201,6 +201,13 @@ def mission_markers(world: dict) -> list[dict]:
             legacy.append({"id": key, "rotulo": label, "tipo": kind})
     return legacy
 _PROVOKE_WORDS = r"\b(provoco|provocar|ameaco|ameacar|desafio|desafiar|insulto|grito com|empurro|invado|arrombo)\b"
+# Formas de superar um inimigo sem luta (5e: social, furtividade, astúcia). Precisam vir do jogador.
+_PEACEFUL_WORDS = (
+    r"\b(mostro|mostrar|apresento|exibo|ergo|levanto|convenco|convencer|persuado|negocio|negociar|"
+    r"converso|conversar|falo com|explico|peco passagem|peco para passar|ofereco|suborno|subornar|"
+    r"me rendo|trato|acordo|me esgueiro|esgueirar|passo escondido|contorno|contornar|distraio|distrair|"
+    r"engano|enganar|blefo|acalmo|acalmar|intimido|intimidar)\b"
+)
 
 
 def markers_satisfied(world: dict, progress: dict | None = None, *, kinds: tuple[str, ...] = ("narrativo", "inimigo", "final")) -> bool:
@@ -215,7 +222,7 @@ def _final_enemy(world: dict) -> dict | None:
 
 def enemy_engaged(enemy: dict | None) -> bool:
     """De pé e em combate: marcado como ativo ou já ferido (esteve na luta)."""
-    if not enemy:
+    if not enemy or enemy.get("superado"):
         return False
     hp = int(enemy.get("vida") or 0)
     if hp <= 0:
@@ -253,6 +260,8 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
     accepted: dict = {}
     enemy = _final_enemy(world)
     engaged = enemy_engaged(enemy)
+    # Superar sem luta: o jogador tentou algo com o inimigo neste turno (mostrar, convencer, contornar...).
+    peaceful = bool(enemy and int(enemy.get("vida") or 0) > 0 and re.search(_PEACEFUL_WORDS, folded))
     if isinstance(markers, dict):
         if markers.get("caixaAberta"):
             accepted["caixaAberta"] = True
@@ -264,9 +273,13 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
             if kind == "narrativo":
                 accepted[key] = True
             elif kind == "inimigo" and engaged:
-                # Vencido sem zerar PV só vale com o inimigo em combate (rendição, fuga, nocaute).
+                # Vencido sem zerar PV, em combate: rendição, fuga, nocaute.
                 accepted[key] = True
                 updates["inimigoRendido"] = True
+            elif kind == "inimigo" and peaceful:
+                # Superado sem luta: convencido, deixou passar, contornado (5e).
+                accepted[key] = True
+                updates["inimigoSuperado"] = True
         projected = {**progress, **accepted}
         for item in mission_markers(world):
             if item.get("tipo") == "final" and markers.get(item["id"]) and not progress.get(item["id"]):
@@ -280,11 +293,11 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
         # A IA encerrou a história. O que só ela pode julgar (pistas, escolha final) vem do
         # próprio encerramento; o que o motor confirma (inimigo final) precisa ter acontecido:
         # caído em combate, ou ferido/engajado e vencido no desfecho (rendição, fuga, nocaute).
-        if not markers_satisfied(world, progress, kinds=("inimigo",)) and engaged:
+        if not markers_satisfied(world, progress, kinds=("inimigo",)) and (engaged or peaceful):
             for item in mission_markers(world):
                 if item.get("tipo") == "inimigo":
                     accepted[item["id"]] = True
-            updates["inimigoRendido"] = True
+            updates["inimigoRendido" if engaged else "inimigoSuperado"] = True
             progress.update(accepted)
         if markers_satisfied(world, progress, kinds=("inimigo",)):
             for item in mission_markers(world):
@@ -337,11 +350,16 @@ def apply_engine_updates(world: dict, updates: dict) -> None:
         progress = dict(world["progressoConclusao"])
         progress.update(updates["marcos"])
         world["progressoConclusao"] = progress
-    if updates.get("inimigoRendido"):
+    if updates.get("inimigoRendido") or updates.get("inimigoSuperado"):
         enemies = [dict(item) for item in (world.get("inimigos") or [])]
         for enemy in enemies:
-            if enemy.get("final") and int(enemy.get("vida") or 0) > 0:
+            if not enemy.get("final") or int(enemy.get("vida") or 0) <= 0:
+                continue
+            if updates.get("inimigoRendido"):
                 enemy.update({"vida": 0, "ativo": False, "rendido": True})
+            else:
+                # Continua vivo, mas deixou de ser obstáculo: não luta nem bloqueia mais.
+                enemy.update({"ativo": False, "superado": True})
         world["inimigos"] = enemies
     if world.get("roteiroId") and world.get("objetivoStatus") == "concluida" and markers_satisfied(world):
         world["recompensaElegivel"] = True
@@ -546,6 +564,8 @@ def format_world(world: dict) -> str:
             f"- {enemy.get('nome') or 'Opositor'}: PV {enemy.get('vida', 0)}/{enemy.get('vidaMax', 0)}, "
             f"CA {enemy.get('ca', 13)}, zona {enemy.get('zona', 'corpo')}, em combate"
             if enemy_engaged(enemy)
+            else f"- {enemy.get('nome') or 'Opositor'}: superado sem luta, não é mais obstáculo"
+            if enemy.get("superado")
             else f"- {enemy.get('nome') or 'Opositor'}: fora de combate ({enemy.get('local') or 'em outro ponto do mapa'}); não age até o protagonista chegar ou provocar"
         )
         for enemy in (world.get("inimigos") or [])[:4]

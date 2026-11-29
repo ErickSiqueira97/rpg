@@ -1474,7 +1474,7 @@ function preencherPainel(mundo, resumo, ficha) {
 
 const MARCOS_ROTULOS = {
   causaDescoberta: "Causa do farol descoberta",
-  guardiaoDerrotado: "Guardião derrotado",
+  guardiaoDerrotado: "Guardião superado",
   escolhaFinal: "Escolha final",
 };
 

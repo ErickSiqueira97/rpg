@@ -36,8 +36,8 @@ STARTER = MissionScript(
         "Dois guardas observam de longe e não interferem, a menos que o protagonista os provoque.",
         "O símbolo da caixa também está riscado num poste do cais e aponta o caminho do farol.",
         "No caminho, um detalhe do passado do farol (quem o apagou, ou por quê) aparece por um NPC ou por um objeto.",
-        "Diante do farol, a luz azul pulsa e o Guardião do Farol de Véspera bloqueia a passagem.",
-        "Depois de derrotar o Guardião, o desfecho cabe em poucos gestos: entregar a caixa a quem a espera, escondê-la, abri-la ou confrontar quem reacendeu o farol. Abrir a caixa é uma escolha válida e tem consequências na história.",
+        "Diante do farol, a luz azul pulsa e o Guardião do Farol de Véspera bloqueia a passagem. Ele guarda a torre, não é um monstro: pode ser enfrentado, convencido (por exemplo, reconhecendo o símbolo da caixa) ou contornado com astúcia.",
+        "Depois de superar o Guardião (lutando ou não), o desfecho cabe em poucos gestos: entregar a caixa a quem a espera, escondê-la, abri-la ou confrontar quem reacendeu o farol. Abrir a caixa é uma escolha válida e tem consequências na história.",
     ),
     span="cerca de 8 turnos",
     recommended_level=1,
@@ -45,7 +45,7 @@ STARTER = MissionScript(
     completion_markers=("causa_descoberta", "guardiao_derrotado", "escolha_final"),
     markers=(
         ("causaDescoberta", "Causa do farol descoberta", "narrativo"),
-        ("guardiaoDerrotado", "Guardião vencido", "inimigo"),
+        ("guardiaoDerrotado", "Guardião superado", "inimigo"),
         ("escolhaFinal", "Destino da caixa decidido", "final"),
     ),
 )
@@ -63,15 +63,15 @@ SAL = MissionScript(
         "Na sala da Guilda do Sal, a mestra contadora Odete Varra conta o roubo: o cofre foi aberto sem arrombamento e só o livro-caixa sumiu.",
         "Grãos de sal grosso no chão e um lacre de cera azul apontam para o cais dos salgadores.",
         "Tico, aprendiz da guilda, está nervoso e sabe mais do que diz; pode ser convencido, intimidado ou seguido de longe.",
-        "No armazém alagado do cais, o Contrabandista de Sal guarda o livro e não quer testemunhas. Ele pode lutar, fugir ou negociar se estiver em desvantagem.",
-        "Com o contrabandista vencido ou rendido, o livro revela dívidas de gente importante do porto: devolver à guilda, entregar à guarda, queimar ou usar os segredos.",
+        "No armazém alagado do cais, o Contrabandista de Sal guarda o livro e não quer testemunhas. Pode ser enfrentado, convencido, enganado ou subornado; em desvantagem, prefere negociar ou fugir.",
+        "Com o contrabandista superado (vencido, rendido ou convencido), o livro revela dívidas de gente importante do porto: devolver à guilda, entregar à guarda, queimar ou usar os segredos.",
     ),
     span="cerca de 8 a 10 turnos",
     recommended_level=1,
     final_enemy=("contrabandista_sal", "Contrabandista de Sal", 11, 12),
     markers=(
         ("ladraoIdentificado", "Ladrão identificado", "narrativo"),
-        ("contrabandistaVencido", "Contrabandista vencido ou rendido", "inimigo"),
+        ("contrabandistaVencido", "Contrabandista superado", "inimigo"),
         ("destinoDoLivro", "Destino do livro decidido", "final"),
     ),
 )
@@ -105,8 +105,9 @@ def format_script(mission: MissionScript) -> str:
         lines.append(
             "Contrato de conclusão validado pelo motor: " + wanted + ". "
             "Quando cada um acontecer na história, mande em \"marcos\" a chave com true "
-            "(o marco final pode levar uma frase com a escolha). O inimigo final só conta vencido "
-            "se cair em combate ou se render enquanto luta."
+            "(o marco final pode levar uma frase com a escolha). O inimigo final conta como superado "
+            "se cair em combate, se render, ou se o jogador o convencer, enganar ou contornar; "
+            "lutar não é obrigatório."
         )
     return "\n".join(lines)
 
