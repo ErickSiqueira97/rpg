@@ -14,6 +14,7 @@ from app.missions import format_script, mission_by_id, opening_command
 from app.sagas import formatar_campanha, nomes_do_elenco, registrar_conclusao
 from app.moderation import Moderator
 from app.plans import daily_limit, day_key, effective_plan, llm_route, next_reset_at
+from app import echo as eco
 from app import memory as memoria
 from app.engine.npcs import mundo_publico, ocultar, ocultar_no_patch, termos_secretos, vazamentos
 from app.engine.npcs import ocultar as npc_ocultar
@@ -484,6 +485,13 @@ class Narrator:
                 )
                 registro["conhecimentos"] += memoria.transmissoes(self.store, saga_id, world, patch, message_count)
                 registro["diagnosticos"] = diagnosticos
+                if not abertura:
+                    # ECHO: escolhas, percepção, relações, rumores e consequências deste turno.
+                    registro["echo"] = eco.processar_turno(
+                        self.store, user_id=user.id, character=character, saga_id=saga_id, antes=memory["mundo"],
+                        depois=world, resolved=resolved, player_text=player_text or "",
+                        beat=beat if narracao_valida else "", narracao_valida=narracao_valida, turno=message_count,
+                    )
                 title = memory["titulo"]
                 saga_name = world.get("saga")
                 if saga_name and saga_name != "a revelar":

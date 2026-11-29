@@ -14,6 +14,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
+from app.echo_store import EchoStoreMixin
 from app.memory_store import MemoryStoreMixin
 from app.missions import mission_by_id
 from app.plans import trial_ends
@@ -48,7 +49,7 @@ class User:
     created_at: int
 
 
-class Store(MemoryStoreMixin):
+class Store(MemoryStoreMixin, EchoStoreMixin):
     def __init__(self, path: str):
         if path != ":memory:":
             Path(path).parent.mkdir(parents=True, exist_ok=True)
@@ -1329,6 +1330,9 @@ class Store(MemoryStoreMixin):
                 )
                 if memoria:
                     criados = self._memory_write(self._db, saga_id, memoria, now)
+                    if memoria.get("echo"):
+                        # ECHO grava na mesma transação: escolhas, relações, rumores e consequências.
+                        criados["echo"] = self._echo_write(self._db, saga_id, memoria["echo"], now)
                 self._db.execute("COMMIT")
             except Exception:
                 self._db.execute("ROLLBACK")

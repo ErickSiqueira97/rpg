@@ -112,7 +112,9 @@ class MemoryStoreMixin:
                 "CREATE TABLE IF NOT EXISTS schema_migrations (id TEXT PRIMARY KEY, applied_at INTEGER NOT NULL)"
             )
             feitas = {row["id"] for row in self._db.execute("SELECT id FROM schema_migrations")}
-            for nome, script in MEMORY_MIGRATIONS.items():
+            from app.echo_store import ECHO_MIGRATIONS
+
+            for nome, script in {**MEMORY_MIGRATIONS, **ECHO_MIGRATIONS}.items():
                 if nome in feitas:
                     continue
                 self._db.executescript(script)

@@ -387,5 +387,5 @@ def test_migracao_versionada_e_idempotente(tmp_path):
     for _ in range(3):
         store = Store(caminho)
         linhas = store._db.execute("SELECT id FROM schema_migrations").fetchall()
-        assert sorted(r[0] for r in linhas) == ["feedback_v1", "memory_engine_2_v1"]
+        assert {"feedback_v1", "memory_engine_2_v1", "echo_a_v1"} <= {r[0] for r in linhas}
         store.close()
