@@ -712,6 +712,15 @@ def _bonus_and_sides(character, sheet: dict, world: dict, *, kind: str, ability:
         if any(bond_effect(int((bond or {}).get("nivel") or 0)) == "vantagem_quando_parceiro_cai" for bond in (world.get("lacos") or {}).values()):
             advantage = True
 
+    # Efeitos tipados de equipamento (só o que está equipado; ver app/engine/effects.py).
+    from app.engine.effects import bonus_teste
+
+    gear_flat, gear_adv, gear_dis, gear_notes = bonus_teste(world, kind=kind, ability=ability, skill=skill)
+    flat += gear_flat
+    advantage = advantage or gear_adv
+    disadvantage = disadvantage or gear_dis
+    notes.extend(gear_notes)
+
     if kind == "salvaguarda" and ability in {"forca", "agilidade"} and conditions & {"atordoado", "paralisado", "inconsciente", "petrificado"}:
         notes.append("falha automática")
         return -100, False, False, notes
@@ -1337,7 +1346,10 @@ def _character_resistances(sheet: dict, world: dict) -> dict:
         vuln.add("radiante")
     if sheet.get("classeId") == "furioso" and world.get("furiaAtiva"):
         resist.update({"contundente", "perfurante", "cortante"})
-    return {"resistencias": list(resist), "vulnerabilidades": list(vuln), "imunidades": []}
+    from app.engine.effects import resistencias as gear_resistances
+
+    resist.update(gear_resistances(world))
+    return {"resistencias": sorted(resist), "vulnerabilidades": sorted(vuln), "imunidades": []}
 
 
 def _combat_target(world: dict, intent: dict, folded: str) -> tuple[dict | None, list[str]]:

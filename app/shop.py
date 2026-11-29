@@ -52,12 +52,18 @@ _ARSENAL_PORTO = [
     _oferta("arco_curto", 25), _oferta("arco_longo", 50), _oferta("besta_leve", 25),
     _oferta("besta_pesada", 50), _oferta("broquel", 10),
 ]
+# Armaduras pelo preço do SRD 5.2; peças mágicas incomuns na faixa de preço do SRD.
+_ARMADURAS_PORTO = [
+    _oferta("couro", 10), _oferta("couro_batido", 45), _oferta("gibao_peles", 10), _oferta("camisao_malha", 50),
+    _oferta("peitoral_aco", 400), _oferta("meia_armadura", 750), _oferta("cota_malha", 75), _oferta("placas", 1500),
+    _oferta("manto_protecao", 400), _oferta("botas_elficas", 400), _oferta("luvas_ladrao", 400),
+]
 _ALQUIMIA = [_oferta("pocao_cura", 50), _oferta("pocao_maior", 200), _oferta("tonico", 50), _oferta("elixir_furia", 80)]
 
 COMERCIANTES = {
     "porto_vespera": {
         "id": "porto_vespera", "nome": "Loja do Porto", "regiao": "Porto de Véspera",
-        "ofertas": _ARSENAL_PORTO + _ALQUIMIA + [_servico("casa", 100)],
+        "ofertas": _ARSENAL_PORTO + _ARMADURAS_PORTO + _ALQUIMIA + [_servico("casa", 100)],
     },
 }
 COMERCIANTE_PADRAO = "porto_vespera"
@@ -117,6 +123,15 @@ def descrever_oferta(item: dict) -> dict:
         detalhes.append(", ".join(nomes_prop.get(p, p) for p in mecanica["propriedades"]))
     if mecanica.get("bonusCA"):
         detalhes.append(f"+{mecanica['bonusCA']} CA")
+    if mecanica.get("caBase"):
+        agi = mecanica.get("agiMax")
+        agi_txt = "" if agi == 0 else (" + Agilidade" if agi is None else f" + Agilidade (máx. +{agi})")
+        detalhes.append(f"CA {mecanica['caBase']}{agi_txt} · armadura {mecanica['tipoArmadura'].replace('media', 'média')}")
+        if mecanica.get("forcaMin"):
+            detalhes.append(f"exige Força {mecanica['forcaMin']}")
+    from app.engine.effects import descrever_efeito
+
+    detalhes.extend(descrever_efeito(e) for e in mecanica.get("efeitos") or [])
     if mecanica.get("slot") == "distancia":
         detalhes.append("arma à distância")
     return {

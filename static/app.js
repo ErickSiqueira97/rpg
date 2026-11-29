@@ -1072,14 +1072,14 @@ function renderizarCidade() {
   mochila.replaceChildren();
   ((data && data.mochila) || []).forEach((linha) => {
     const acoes = [];
-    if (linha.equipar) acoes.push(botaoMochila("Equipar", "Equipar como " + linha.equipar.slotNome, () => alterarEquipamentoCidade("equipar", linha.equipar)));
+    if (linha.equipar) acoes.push(botaoEquipar(linha.equipar, () => alterarEquipamentoCidade("equipar", linha.equipar)));
     if (data.casa) acoes.push(botaoMochila("Guardar no baú", "", () => acaoCidade("/bau", { acao: "guardar", item: linha.nome })));
     acoes.push(botaoMochila("Descartar", "", () => {
       if (window.confirm("Descartar " + linha.nome + "? O item some da mochila e não volta.")) {
         acaoCidade("/descartar", { item: linha.nome });
       }
     }, "perigo"));
-    mochila.append(linhaMochila(linha, acoes));
+    mochila.append(linhaMochila(linha, acoes, notasEquipar(linha.equipar)));
   });
   document.querySelector("#cidade-mochila-vazio").hidden = mochila.childElementCount > 0;
 
@@ -1097,7 +1097,8 @@ function renderizarCidade() {
   ((data && data.equipados && data.equipados.equipados) || []).forEach((entry) => {
     const item = document.createElement("li");
     item.append(document.createTextNode(entry.slotNome + ": " + entry.nome
-      + (entry.bonusCA ? " (+" + entry.bonusCA + " CA)" : "")));
+      + (entry.bonusCA ? " (+" + entry.bonusCA + " CA)" : "")
+      + (entry.efeitosTexto && entry.efeitosTexto.length ? " · " + entry.efeitosTexto.join(" · ") : "")));
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = "Desequipar";
@@ -1143,7 +1144,26 @@ function renderizarPreparacao() {
 }
 
 // Linha de item (cidade e missão): nome ×quantidade, selo de raridade e ações.
-function linhaMochila(linha, acoes) {
+// Texto de apoio de um item equipável: efeitos, comparação de CA e requisito não atendido.
+function notasEquipar(opcao) {
+  if (!opcao) return [];
+  const notas = [];
+  if (opcao.efeitosTexto && opcao.efeitosTexto.length) notas.push(opcao.efeitosTexto.join(" · "));
+  if (opcao.caCom != null && opcao.caCom !== opcao.caAtual) notas.push("CA " + opcao.caAtual + " → " + opcao.caCom);
+  if (opcao.permitido === false && opcao.motivo) notas.push({ texto: opcao.motivo, aviso: true });
+  return notas;
+}
+
+function botaoEquipar(opcao, acao) {
+  const botao = botaoMochila("Equipar", "Equipar como " + opcao.slotNome, acao);
+  if (opcao.permitido === false) {
+    botao.disabled = true;
+    botao.setAttribute("aria-label", "Equipar indisponível: " + opcao.motivo);
+  }
+  return botao;
+}
+
+function linhaMochila(linha, acoes, notas) {
   const li = document.createElement("li");
   li.className = "linha-item";
   const nome = document.createElement("span");
@@ -1156,6 +1176,12 @@ function linhaMochila(linha, acoes) {
   botoes.className = "item-acoes";
   acoes.forEach((botao) => botoes.append(botao));
   li.append(nome, info, botoes);
+  (notas || []).forEach((nota) => {
+    const p = document.createElement("span");
+    p.className = "item-nota" + (nota.aviso ? " item-aviso" : "");
+    p.textContent = nota.texto || nota;
+    li.append(p);
+  });
   return li;
 }
 
@@ -2135,7 +2161,9 @@ function preencherPainel(mundo, resumo, ficha) {
     const item = document.createElement("li");
     const dado = entry.dado ? " · d" + (entry.dadoVersatil ? entry.dado + "/d" + entry.dadoVersatil : entry.dado) + " " + (entry.tipoDano || "") : "";
     const ca = entry.bonusCA ? " · +" + entry.bonusCA + " CA" : "";
-    item.append(document.createTextNode(entry.slotNome + ": " + entry.nome + dado + ca));
+    const efeitos = entry.efeitosTexto && entry.efeitosTexto.length ? " · " + entry.efeitosTexto.join(" · ") : "";
+    const armadura = entry.caBase ? " · CA " + entry.caBase + " (armadura " + String(entry.tipoArmadura || "").replace("media", "média") + ")" : "";
+    item.append(document.createTextNode(entry.slotNome + ": " + entry.nome + dado + ca + armadura + efeitos));
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = "Desequipar";
@@ -2151,7 +2179,7 @@ function preencherPainel(mundo, resumo, ficha) {
     const acoes = [];
     const option = (equipamento.paraEquipar || []).find((entry) => entry.nome === linha.nome);
     if (!encerrada) {
-      if (option) acoes.push(botaoMochila("Equipar", "Equipar como " + option.slotNome, () => alterarEquipamento("equipar", option)));
+      if (option) acoes.push(botaoEquipar(option, () => alterarEquipamento("equipar", option)));
       if (linha.usavel) acoes.push(botaoMochila("Usar", "Usar agora (o motor aplica o efeito)", () => acaoMissao("/usar", { item: linha.nome })));
       acoes.push(botaoMochila("Descartar", "", () => {
         if (window.confirm("Descartar " + linha.nome + "? O item some da mochila e não volta.")) {
@@ -2159,7 +2187,7 @@ function preencherPainel(mundo, resumo, ficha) {
         }
       }, "perigo"));
     }
-    itens.append(linhaMochila(linha, acoes));
+    itens.append(linhaMochila(linha, acoes, notasEquipar(option)));
   });
   document.querySelector("#inventario-vazio").hidden = itens.childElementCount > 0;
   const pistas = document.querySelector("#painel-pistas");
@@ -2456,7 +2484,8 @@ function renderizarEquipamentos(mundo, equipment) {
   (equipment.equipados || []).forEach((entry) => {
     const item = document.createElement("li");
     item.append(document.createTextNode(entry.slotNome + ": " + entry.nome
-      + (entry.bonusCA ? " (+" + entry.bonusCA + " CA)" : "")));
+      + (entry.bonusCA ? " (+" + entry.bonusCA + " CA)" : "")
+      + (entry.efeitosTexto && entry.efeitosTexto.length ? " · " + entry.efeitosTexto.join(" · ") : "")));
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = "Desequipar";

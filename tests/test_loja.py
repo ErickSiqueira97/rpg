@@ -18,7 +18,7 @@ def test_ofertas_validas_e_produtos_antigos_preservados():
     for key, item in SHOP.items():  # poções, tônico, elixir e casa com o mesmo preço de antes
         assert porto[key]["preco"] == item["preco"]
     secoes = [s["id"] for s in vitrine()["secoes"]]
-    assert secoes == ["arsenal", "alquimia", "especiais"]  # só seções com algo à venda
+    assert secoes == ["arsenal", "armaduras", "alquimia", "especiais"]  # só seções com algo à venda
 
 
 def test_preco_das_armas_segue_o_srd():
@@ -78,7 +78,7 @@ async def test_compra_pela_api_ignora_preco_do_cliente(client, app):
     cidade = compra.json()["cidade"]
     assert cidade["runas"] == 10
     assert any(l["nome"] == "um arco longo" for l in cidade["mochila"])
-    assert [s["id"] for s in cidade["vitrine"]["secoes"]] == ["arsenal", "alquimia", "especiais"]
+    assert [s["id"] for s in cidade["vitrine"]["secoes"]] == ["arsenal", "armaduras", "alquimia", "especiais"]
     sem = await client.post(f"/api/personagens/{character_id}/loja", headers=headers, json={"item": "rapieira", "chave": "c2"})
     assert sem.status_code == 400 and "Faltam Runas" in sem.json()["mensagem"]
 

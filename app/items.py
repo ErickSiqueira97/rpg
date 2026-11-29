@@ -41,8 +41,10 @@ CATEGORIAS = {
 # Campos mecânicos aceitos por categoria. Qualquer outro campo é erro de catálogo:
 # descrição textual não vira efeito; só o que o motor já sabe aplicar.
 CAMPOS_MECANICOS = {
-    "arma": {"slot", "dado", "dadoVersatil", "tipoDano", "propriedades"},
+    "arma": {"slot", "categoria", "dado", "dadoVersatil", "tipoDano", "propriedades"},
     "escudo": {"slot", "bonusCA"},
+    "armadura": {"slot", "tipoArmadura", "caBase", "agiMax", "forcaMin", "efeitos"},
+    "acessorio": {"slot", "efeitos"},
     "consumivel": {"cura", "colateral"},
     "especial": set(),
     "cosmetico": set(),
@@ -82,18 +84,39 @@ _DESCRICOES_ARMAS = {
     "distancia": "Arma à distância do SRD 5.2.",
     "escudo": "Escudo leve: soma à CA quando equipado.",
 }
+_DESCRICOES_EXTRAS = {
+    "manto_protecao": ("incomum", "Manto encantado do SRD 5.2: protege o corpo e a vontade."),
+    "botas_elficas": ("incomum", "Botas do SRD 5.2 que abafam os passos."),
+    "luvas_ladrao": ("incomum", "Luvas do SRD 5.2 que deixam os dedos leves."),
+    "anel_resistencia_fogo": ("raro", "Anel do SRD 5.2 que protege do fogo."),
+}
+_CAMPOS_MOTOR = ("slot", "categoria", "dado", "dadoVersatil", "tipoDano", "propriedades", "bonusCA",
+                 "tipoArmadura", "caBase", "agiMax", "forcaMin", "efeitos")
 
 
 def _from_equipment(entry: dict) -> dict:
     slot = entry["slot"]
-    mecanica = {key: entry[key] for key in ("slot", "dado", "dadoVersatil", "tipoDano", "propriedades", "bonusCA") if key in entry}
+    mecanica = {key: entry[key] for key in _CAMPOS_MOTOR if key in entry}
+    if slot in {"arma", "distancia"}:
+        categoria, descricao, rar = "arma", _DESCRICOES_ARMAS[slot], "comum"
+    elif slot == "escudo":
+        categoria, descricao, rar = "escudo", _DESCRICOES_ARMAS[slot], "comum"
+    elif slot == "acessorio":
+        rar, descricao = _DESCRICOES_EXTRAS.get(entry["id"], ("comum", "Acessório."))
+        categoria = "acessorio"
+    else:
+        categoria = "armadura"
+        if slot == "armadura":
+            rar, descricao = "comum", f"Armadura {entry['tipoArmadura']} do SRD 5.2."
+        else:
+            rar, descricao = _DESCRICOES_EXTRAS.get(entry["id"], ("comum", "Peça de armadura."))
     return {
         "nome": entry["nome"],
-        "categoria": "escudo" if slot == "escudo" else "arma",
-        "raridade": "comum",
+        "categoria": categoria,
+        "raridade": rar,
         "empilhavel": False,
-        "descricao": _DESCRICOES_ARMAS[slot],
-        "origem": ["kit", "loja_futura"],
+        "descricao": descricao,
+        "origem": ["kit", "loja"],
         "mecanica": mecanica,
     }
 
@@ -130,6 +153,10 @@ def validar_catalogo(catalog: dict | None = None) -> list[str]:
         extras = set(item.get("mecanica") or {}) - permitidos
         if extras:
             erros.append(f"{key}: campos mecânicos sem regra no motor: {sorted(extras)}")
+        from app.engine.effects import validar_efeito
+
+        for efeito in (item.get("mecanica") or {}).get("efeitos") or []:
+            erros.extend(f"{key}: {erro}" for erro in validar_efeito(efeito))
         if not str(item.get("nome") or "").strip():
             erros.append(f"{key}: sem nome")
     return erros

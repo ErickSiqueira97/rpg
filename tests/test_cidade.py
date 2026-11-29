@@ -195,6 +195,10 @@ async def test_equipar_broquel_muda_ca_e_desequipar_devolve_uma_vez(client, app)
         app, user_id, character_id,
         runas=0, inventario=["um broquel", "Patty"],
     )
+    # Desde a E4a o escudo exige proficiência: a ficha legada "Errante" vira Sombra (sem escudo).
+    personagem = app.state.store.get_character(user_id, character_id)
+    personagem.sheet = {**(personagem.sheet or {}), "classeId": "cacador"}
+    app.state.store.update_character_sheet(personagem)
 
     antes = await client.get(f"/api/personagens/{character_id}/cidade", headers=headers)
     ca_antes = next(s for s in antes.json()["detalhamento"]["estatisticas"] if s["id"] == "ca")

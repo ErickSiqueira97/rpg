@@ -1649,3 +1649,8 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
   #lobby #cidade-loja .oferta { grid-template-columns: 1fr auto; grid-template-areas: "nome preco" "selo selo" "desc desc" "comprar comprar"; }
   #lobby #cidade-loja .oferta button { justify-self: start; }
 }
+
+/* E4a: notas do item (efeitos, comparação de CA, requisito não atendido). */
+.linha-item .item-nota { grid-column: 1 / -1; flex-basis: 100%; font: italic 0.92rem/1.35 var(--titulo-italico); color: var(--sepia); }
+.linha-item .item-aviso { color: var(--carmim); }
+.linha-item .item-aviso::before { content: "✕ "; font-style: normal; }

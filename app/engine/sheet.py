@@ -285,7 +285,8 @@ def armor_class_breakdown(attributes: dict[str, int], sheet: dict | None = None,
     A base da classe já representa a proteção que ela usa (armadura implícita). O escudo
     equipado soma o bônus dele, exceto para classes cuja base já conta um escudo.
     """
-    from app.engine.equipment import SHIELD_IN_BASE_AC, equipped_item
+    from app.engine.effects import bonus_ca
+    from app.engine.equipment import SHIELD_IN_BASE_AC, TIPOS_ARMADURA, equipped_item
     from app.engine.math import armor_class_cap
 
     sheet = sheet or {}
@@ -316,6 +317,21 @@ def armor_class_breakdown(attributes: dict[str, int], sheet: dict | None = None,
     else:
         base, text = 10 + agi, f"10 + Agilidade {_signed(agi)}"
 
+    # Armadura vestida (SRD 5.2): não soma com a proteção da classe; vale a melhor das duas.
+    armor = equipped_item(world, "armadura")
+    if armor:
+        agi_cap = armor.get("agiMax")
+        agi_part = agi if agi_cap is None else min(agi, agi_cap)
+        armor_ac = int(armor.get("caBase") or 10) + agi_part
+        armor_text = f"{armor['nome'].removeprefix('um ').removeprefix('uma ')} {armor.get('caBase')}"
+        if agi_cap != 0:
+            armor_text += f" + Agilidade {_signed(agi_part)}" + (f" (máx. +{agi_cap})" if agi_cap else "")
+        armor_text += f" (armadura {TIPOS_ARMADURA.get(armor.get('tipoArmadura'), '').lower()})"
+        if armor_ac >= base:
+            base, text = armor_ac, armor_text
+        else:
+            text += f" (melhor que {armor['nome'].removeprefix('um ').removeprefix('uma ')}, que daria {armor_ac})"
+
     parts = [text]
     if sheet.get("racaId") == "automato":
         base += 1
@@ -328,6 +344,11 @@ def armor_class_breakdown(attributes: dict[str, int], sheet: dict | None = None,
         if shield:
             base += shield
             parts.append(f"{shield_item['nome'].removeprefix('um ').removeprefix('uma ')} equipado +{shield}")
+
+    effects_ca, effects_notes = bonus_ca(world)
+    if effects_ca:
+        base += effects_ca
+        parts.extend(effects_notes)
 
     permanent_cap = armor_class_cap(level)
     capped = min(base, permanent_cap)

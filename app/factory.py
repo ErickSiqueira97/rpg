@@ -590,7 +590,8 @@ def create_app(
             else:
                 item = {**item, "categoria": "servico", "raridade": "", "raridadeNome": ""}
             loja.append(item)
-        equipamento = equipment_details(satchel)
+        class_id = str((character.sheet or {}).get("classeId") or "")
+        equipamento = equipment_details(satchel, class_id, character.attributes, {**(character.sheet or {}), "classeId": class_id})
         return {
             "runas": store.wallet_balance("personagem", character.id, "runas", clock()),
             "mochila": agrupar(satchel["inventario"], equipamento["paraEquipar"]),
@@ -599,7 +600,7 @@ def create_app(
             "capacidade": {"mochila": MOCHILA_CAPACIDADE, "bau": BAU_CAPACIDADE},
             "inventarioDetalhado": [descrever(nome) for nome in satchel["inventario"]],
             "inventario": satchel["inventario"],
-            "equipados": equipment_details(satchel),
+            "equipados": equipamento,
             "casa": satchel["casa"],
             "loja": loja,
             "detalhamento": _character_detail(
@@ -693,7 +694,7 @@ def create_app(
         action = str(body.get("acao") or "").strip().lower()
         satchel = _satchel(character)
         if action == "equipar":
-            result = equip_item(satchel, body.get("item"))
+            result = equip_item(satchel, body.get("item"), str((character.sheet or {}).get("classeId") or ""), character.attributes)
         elif action == "desequipar":
             result = unequip_item(satchel, body.get("slot"))
         else:
@@ -821,8 +822,10 @@ def create_app(
             return _erro(400, "missao", "A missão já está encerrada.")
         body = await _body(request)
         action = str(body.get("acao") or "").strip().lower()
+        dono = store.get_character(user.id, memory["personagemId"])
         if action == "equipar":
-            result = equip_item(memory["mundo"], body.get("item"))
+            result = equip_item(memory["mundo"], body.get("item"),
+                                str(((dono.sheet if dono else None) or {}).get("classeId") or ""), dono.attributes if dono else None)
         elif action == "desequipar":
             result = unequip_item(memory["mundo"], body.get("slot"))
         else:
@@ -1238,7 +1241,7 @@ def _character_detail(
         hp_formula += f" + progressão de níveis {_signed_detail(hp_growth)}"
     agility_mod = modifier(int(attributes.get("agilidade") or 10))
     prof = proficiency_bonus(sheet)
-    equipment = equipment_details(world or {"inventario": [], "equipados": {}})
+    equipment = equipment_details(world or {"inventario": [], "equipados": {}}, class_id, attributes, {**sheet, "classeId": class_id})
     # Mesma conta do combate e do duelo (fonte única: armor_class_breakdown).
     sheet_for_ac = dict(sheet)
     sheet_for_ac.setdefault("classeId", class_id)
