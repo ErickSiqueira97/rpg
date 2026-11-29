@@ -11,6 +11,62 @@
   let vigia = null;
   const limpo = (texto) => (typeof semEmoji === "function" ? semEmoji(texto) : String(texto || ""));
 
+  // ------------------------------------------------------------ mesa de dados
+  // Cada rolagem do duelo tem um id (o da semente). A tela anima cada id uma vez só;
+  // o que já foi visto fica guardado neste navegador.
+  const CHAVE_VISTAS = "mesaRolagensVistas";
+  let mesaModulo = null;
+  let cartaoRolagem = null; // { id, node }: cartão da última rolagem, mantido entre redesenhos
+  function rolagemVista(id) {
+    try {
+      return JSON.parse(localStorage.getItem(CHAVE_VISTAS) || "[]").includes(id);
+    } catch (error) {
+      return false;
+    }
+  }
+  function marcarVista(id) {
+    try {
+      const lista = JSON.parse(localStorage.getItem(CHAVE_VISTAS) || "[]").filter((x) => x !== id);
+      lista.push(id);
+      localStorage.setItem(CHAVE_VISTAS, JSON.stringify(lista.slice(-80)));
+    } catch (error) { /* sem armazenamento: no pior caso a rolagem anima de novo */ }
+  }
+  // A marca é por rolagem e por assento: quem rolou e quem assiste veem uma vez cada.
+  function marcaDaRolagem(d, r) {
+    const eu = d.lutadores.find((f) => f.voce);
+    return r.id + "#" + (eu ? eu.assento : "?");
+  }
+  async function encenarRolagem(host, rolagem, comClique, titulo, marca) {
+    marcarVista(marca);
+    try {
+      mesaModulo = mesaModulo || await import("/static/mesa/mesa-jogo.js?v=6");
+      const visual = typeof visualDaMesa === "function" ? visualDaMesa() : {};
+      const node = await mesaModulo.jogarPedido(host, rolagem.mesa, { ...visual, semClique: !comClique, titulo });
+      if (node) cartaoRolagem = { id: rolagem.id, node };
+    } catch (error) {
+      console.warn("Mesa de dados não abriu:", error);
+    }
+  }
+  function nomeDoAssento(d, assento) {
+    const f = d.lutadores.find((x) => x.assento === assento);
+    return f ? f.nome || f.usuario : "";
+  }
+  // Abre o duelo mostrando antes, sozinhos, os dados de uma rolagem que este navegador ainda não viu.
+  async function apresentarDuelo(d) {
+    const r = d.ultimaRolagem;
+    if (r && r.mesa && !rolagemVista(marcaDaRolagem(d, r))) {
+      renderizarDuelo(d, { segurar: true });
+      const host = $("#duelo-log .mesa-espera");
+      if (host) {
+        host.scrollIntoView({ block: "nearest" });
+        const eu = d.lutadores.find((f) => f.voce);
+        const titulo = eu && eu.assento === r.assento ? null : "Rolagem de " + nomeDoAssento(d, r.assento);
+        await encenarRolagem(host, r, false, titulo, marcaDaRolagem(d, r));
+      }
+    }
+    if (dueloAtual && dueloAtual.id === d.id) renderizarDuelo(dueloAtual);
+  }
+
   function quando(segundos) {
     if (!segundos) return "";
     return new Date(segundos * 1000).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
@@ -235,12 +291,18 @@
     $("#lobby").hidden = true;
     $("#jogo").hidden = true;
     $("#duelo").hidden = false;
-    renderizarDuelo(d);
+    cartaoRolagem = null;
+    await apresentarDuelo(d);
     agendarEspera();
     $("#duelo-log").focus();
   }
 
-  function renderizarDuelo(d) {
+  function renderizarDuelo(d, opcoes = {}) {
+    // Enquanto os dados rolam, o placar mostra a vida de antes do turno (sem adiantar o resultado).
+    const antes = opcoes.segurar && d.ultimaRolagem && d.ultimaRolagem.vidaAntes;
+    if (antes) {
+      d = { ...d, lutadores: d.lutadores.map((f) => (String(f.assento) in antes ? { ...f, vida: antes[String(f.assento)] } : f)) };
+    }
     const [a, b] = d.lutadores;
     const eu = d.lutadores.find((f) => f.voce) || a;
     const ele = d.lutadores.find((f) => !f.voce) || b;
@@ -250,7 +312,7 @@
     $("#duelo-meta").textContent = meta;
     renderizarPlacar(d, eu, ele);
     renderizarAvisoTurno(d, ele);
-    renderizarLog(d, eu);
+    renderizarLog(d, eu, opcoes);
     const ativo = d.estado === "ativo";
     $("#duelo-acao").hidden = !(ativo && d.suaVez);
     $("#duelo-render").hidden = !ativo;
@@ -332,12 +394,18 @@
   }
 
   // Crônica em lances: quem jogou → resultado do motor → narração. Mensagens do sistema são marcos.
-  function renderizarLog(d, eu) {
+  function renderizarLog(d, eu, opcoes = {}) {
     const log = $("#duelo-log");
     log.replaceChildren();
     const nomes = nomesDoDuelo(d);
     let lance = null;
-    d.mensagens.forEach((m) => {
+    const r = d.ultimaRolagem;
+    // A narração da rolagem fica escondida até os dados pararem (segurar).
+    let ultimaNarracao = -1;
+    d.mensagens.forEach((m, i) => { if (m.papel === "narrador") ultimaNarracao = i; });
+    let lanceDaRolagem = null;
+    d.mensagens.forEach((m, i) => {
+      if (m.papel === "jogador" && r && m.assento === r.assento) lanceDaRolagem = null;
       if (m.papel === "sistema") {
         lance = null;
         const p = el("p", { className: "sistema", textContent: limpo(m.texto) });
@@ -353,15 +421,25 @@
         p.append(el("span", { className: "jogador-rotulo", textContent: meu ? "Sua jogada · " + (autor.nome || "") : "Jogada de " + (autor ? autor.nome : "?") }), document.createTextNode(limpo(m.texto)));
         lance.append(p);
         log.append(lance);
+        if (r && m.assento === r.assento) lanceDaRolagem = lance;
         return;
       }
       if (!lance) {
         lance = el("article", { className: "lance" });
         log.append(lance);
       }
+      if (opcoes.segurar && i === ultimaNarracao) {
+        lance.append(el("div", { className: "mesa-espera" }), el("p", { className: "narrando", textContent: "Os dados rolam antes da narração…" }));
+        return;
+      }
       if (typeof renderizarNarracao === "function") lance.append(renderizarNarracao(m.texto, { nomes, inverter: !meu }));
       else lance.append(el("p", { className: "narrador", textContent: limpo(m.texto) }));
     });
+    // O cartão da última rolagem continua no lance de quem rolou, abaixo da jogada.
+    if (!opcoes.segurar && cartaoRolagem && r && cartaoRolagem.id === r.id && lanceDaRolagem) {
+      const jogada = lanceDaRolagem.querySelector(".jogador");
+      if (jogada) jogada.after(cartaoRolagem.node);
+    }
     const ultimo = log.lastElementChild;
     log.scrollTop = ultimo ? Math.max(0, ultimo.offsetTop - log.offsetTop - 8) : log.scrollHeight;
   }
@@ -446,7 +524,7 @@
       try {
         const d = await api("/api/duelos/" + dueloAtual.id);
         dueloAtual = d;
-        renderizarDuelo(d);
+        await apresentarDuelo(d);
       } catch (error) { /* tenta de novo no próximo ciclo */ }
       agendarEspera();
     }, 20000);
@@ -472,6 +550,16 @@
       const d = await api("/api/duelos/" + dueloAtual.id + "/turno", { method: "POST", body: JSON.stringify({ texto }) });
       $("#duelo-texto").value = "";
       dueloAtual = d;
+      const r = d.ultimaRolagem;
+      if (r && r.mesa && !rolagemVista(marcaDaRolagem(d, r))) {
+        // O motor já rolou e gravou; a mesa só encena. A narração espera o lance.
+        const host = el("div", { className: "mesa-espera" });
+        narrando.before(host);
+        const aviso = narrando.textContent;
+        narrando.textContent = "O narrador espera o seu lance.";
+        await encenarRolagem(host, r, true, null, marcaDaRolagem(d, r));
+        narrando.textContent = aviso;
+      }
       renderizarDuelo(d);
       mostrarConsequencias(antes, d);
       agendarEspera();

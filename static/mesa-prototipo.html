@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Mesa de dados — protótipo</title>
+  <link rel="stylesheet" href="/static/mesa/mesa.css?v=4">
+  <style>
+    :root { color-scheme: dark; }
+    body { margin: 0; background: #141118; color: #e8e6dc; font: 15px/1.45 Georgia, serif; }
+    main { max-width: 1040px; margin: 0 auto; padding: 16px; }
+    h1 { font-size: 1.3rem; margin: 0 0 4px; }
+    p.nota { color: #a6a39a; margin: 0 0 14px; font-size: .9rem; }
+    .barra { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; align-items: center; }
+    button, select, input { font: inherit; background: #30302e; color: #e8e6dc; border: 1px solid #5c5a53; border-radius: 8px; padding: 6px 10px; }
+    button:hover { border-color: #d4b06a; }
+    button:disabled { opacity: .5; }
+    input[type=text] { min-width: 220px; }
+    label { color: #a6a39a; font-size: .85rem; }
+    .resultado { min-height: 1.6em; font-size: 1.05rem; }
+    .resultado b { color: #e9c97b; }
+    pre { background: #1d1a22; border: 1px solid #3a3935; border-radius: 8px; padding: 10px; white-space: pre-wrap; font-size: .8rem; max-height: 320px; overflow: auto; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Mesa de dados — protótipo isolado (Fase 1)</h1>
+  <p class="nota">Fora do jogo. Os valores digitados fazem o papel do servidor: a animação sempre termina neles.</p>
+
+  <div id="mesa" class="mesa-dados"></div>
+
+  <div class="barra" id="rapidos">
+    <button data-p="d4">D4</button><button data-p="d6">D6</button><button data-p="d8">D8</button>
+    <button data-p="d10">D10</button><button data-p="d12">D12</button><button data-p="d20">D20</button>
+    <button data-p="d100">D100</button>
+    <button data-p="2d6">2D6</button><button data-p="todos">Os sete</button><button data-p="10d6">10D6</button>
+  </div>
+  <div class="barra">
+    <label for="pedido">Pedido (tipo=valor):</label>
+    <input id="pedido" type="text" value="d20=17" spellcheck="false">
+    <button id="lancar">Lançar</button>
+    <button id="pular">Pular</button>
+  </div>
+  <div class="barra">
+    <label for="aparencia">Aparência</label>
+    <select id="aparencia"><option value="padrao">Pedra Rúnica (grátis)</option><option value="cristal_arcano">Cristal Arcano</option><option value="chamas_eternas">Chamas Eternas</option></select>
+    <label for="animacao">Animação</label>
+    <select id="animacao"><option value="padrao">Lance</option><option value="rapida">Lance rápido</option></select>
+    <label for="efeito">Efeito</label>
+    <select id="efeito"><option value="padrao">Pulso</option><option value="aurea">Aura</option><option value="nenhum">Sem efeito</option></select>
+    <label for="qualidade">Qualidade</label>
+    <select id="qualidade"><option value="auto">Automática</option><option value="alta">Alta</option><option value="baixa">Baixa</option><option value="2d">2D (fallback)</option></select>
+  </div>
+  <div class="resultado" id="resultado" role="status"></div>
+  <div class="barra">
+    <button id="bench">Rodar bateria de desempenho</button>
+  </div>
+  <pre id="log"></pre>
+</main>
+<script type="module">
+  import { abrirMesa } from "/static/mesa/mesa.js";
+  import { LADOS } from "/static/mesa/geometria.js";
+
+  const el = (s) => document.querySelector(s);
+  const log = (t) => { el("#log").textContent += t + "\n"; el("#log").scrollTop = 1e9; };
+  let mesa = null;
+  const visual = () => ({ aparencia: el("#aparencia").value, animacao: el("#animacao").value, efeito: el("#efeito").value });
+
+  async function abrir() {
+    if (mesa) mesa.fechar();
+    const q = el("#qualidade").value;
+    const t0 = performance.now();
+    mesa = await abrirMesa(el("#mesa"), { ...visual(), qualidade: q === "2d" ? "baixa" : q, forcar2d: q === "2d" });
+    log(`mesa aberta em modo ${mesa.modo} (${Math.round(performance.now() - t0)} ms)`);
+    window.mesa = mesa;
+  }
+
+  const aleatorio = (tipo) => (tipo === "d100" ? 1 + Math.floor(Math.random() * 100) : 1 + Math.floor(Math.random() * LADOS[tipo]));
+  function parse(texto) {
+    return texto.split(/[\s,;+]+/).filter(Boolean).flatMap((parte) => {
+      const [t, v] = parte.toLowerCase().split("=");
+      const m = t.match(/^(\d*)(d\d+)$/);
+      if (!m) throw new Error("não entendi: " + parte);
+      const qtd = Number(m[1] || 1), tipo = m[2];
+      return Array.from({ length: qtd }, () => ({ tipo, valor: v ? Number(v) : aleatorio(tipo) }));
+    });
+  }
+
+  async function lancar(pedidos) {
+    if (!mesa) await abrir();
+    pedidos.forEach((p) => { if ((p.tipo === "d20") && (p.valor === 20 || p.valor === 1)) p.destaque = true; });
+    el("#resultado").textContent = "Rolando…";
+    try {
+      const r = await mesa.lancar(pedidos);
+      const ok = r.dados.every((d) => d.exibido === d.valor);
+      el("#resultado").innerHTML = r.dados.map((d) => `${d.tipo.toUpperCase()}: <b>${d.exibido}</b>`).join(" · ") +
+        ` <small>(${r.ms} ms${r.ocultos ? `, +${r.ocultos} fora da mesa` : ""}${ok ? "" : " — DIVERGÊNCIA"})</small>`;
+      return r;
+    } catch (e) {
+      el("#resultado").textContent = "Erro: " + e.message;
+      throw e;
+    }
+  }
+
+  el("#rapidos").addEventListener("click", (ev) => {
+    const p = ev.target.dataset.p;
+    if (!p) return;
+    const texto = p === "todos" ? "d4 d6 d8 d10 d12 d20 d100" : p;
+    lancar(parse(texto));
+  });
+  el("#lancar").onclick = () => lancar(parse(el("#pedido").value));
+  el("#pular").onclick = () => mesa && mesa.pular();
+  for (const id of ["#aparencia", "#animacao", "#efeito"]) el(id).onchange = () => mesa && mesa.definirVisual(visual());
+  el("#qualidade").onchange = abrir;
+
+  // Bateria: os cenários da seção 9 do pedido, medidos nesta máquina.
+  async function bateria() {
+    const heap = () => (performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) : null);
+    const saida = { visivel: document.visibilityState, cenarios: {} };
+    const medir = async (nome, fn) => {
+      mesa.zerarMedidas();
+      const t0 = performance.now();
+      const extra = await fn();
+      const est = mesa.estatisticas();
+      saida.cenarios[nome] = { ms: Math.round(performance.now() - t0), fps: est.fpsMedio, piorQuadroMs: est.piorQuadroMs, heapMB: heap(), geometrias: est.geometrias, texturas: est.texturas, ...(extra || {}) };
+      log(nome + " " + JSON.stringify(saida.cenarios[nome]));
+    };
+    if (mesa) mesa.fechar();
+    mesa = null;
+    const t0 = performance.now();
+    await abrir();
+    saida.abertura = { ms: Math.round(performance.now() - t0), heapMB: heap(), modo: mesa.modo };
+    await medir("1d20", () => lancar([{ tipo: "d20", valor: 17 }]));
+    await medir("1d6", () => lancar([{ tipo: "d6", valor: 4 }]));
+    await medir("multiplos (2d6+1d8+1d4)", () => lancar([{ tipo: "d6", valor: 5 }, { tipo: "d6", valor: 2 }, { tipo: "d8", valor: 7 }, { tipo: "d4", valor: 3 }]));
+    await medir("1d100", () => lancar([{ tipo: "d100", valor: 37 }]));
+    await medir("historia: 6 rolagens", async () => { for (let i = 0; i < 6; i++) await lancar([{ tipo: "d20", valor: aleatorio("d20") }]); });
+    await medir("duelo: 8 rolagens d20+dano", async () => { for (let i = 0; i < 8; i++) await lancar([{ tipo: "d20", valor: aleatorio("d20") }, { tipo: "d8", valor: aleatorio("d8") }]); });
+    await medir("troca de cosmeticos", async () => {
+      for (const a of ["cristal_arcano", "chamas_eternas", "padrao"]) { mesa.definirVisual({ aparencia: a }); await lancar([{ tipo: "d20", valor: 20 }]); }
+    });
+    const antes = heap();
+    await medir("abrir/fechar 10x", async () => {
+      for (let i = 0; i < 10; i++) { await abrir(); await lancar([{ tipo: "d12", valor: 1 + (i % 12) }]); }
+      return { heapAntesMB: antes };
+    });
+    saida.ua = navigator.userAgent;
+    window.__bateria = saida;
+    log("FIM " + JSON.stringify({ abertura: saida.abertura, visivel: saida.visivel }));
+    return saida;
+  }
+  el("#bench").onclick = () => bateria();
+  window.bateria = bateria;
+  window.lancarPedido = (t) => lancar(parse(t));
+  abrir();
+</script>
+</body>
+</html>

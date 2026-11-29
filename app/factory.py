@@ -12,6 +12,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.datastructures import MutableHeaders
+from starlette.middleware.gzip import GZipMiddleware
 
 from app.portraits import FILE_NAME as PORTRAIT_FILE
 from app.portraits import MAX_BYTES as PORTRAIT_MAX_BYTES
@@ -43,6 +45,8 @@ from app.catalog import (
     public_catalog,
     resolve_quero,
 )
+from app.engine.dados import montar_pedido
+from app.engine.rng import registrar_dados
 from app.engine.duel import archetype_profile, fight, profile_from_character
 from app.engine.equipment import equipment_details, equip_item, grant_starting_kit, unequip_item
 from app.engine.sheet import (
@@ -78,10 +82,40 @@ from app.items import ITEMS, catalogo_publico, descrever, raridade
 from app.inventory import BAU_CAPACIDADE, MOCHILA_CAPACIDADE, agrupar, descartar, mover_bau, usar
 from app.shop import COMERCIANTE_PADRAO, COMERCIANTES, comprar as comprar_oferta, vitrine
 from app.techniques import aprender as aprender_tecnica, deck as deck_da_ficha, estado_tecnicas, estudar, preparar_deck, TECNICAS
-from app.wallet import WalletError, chave_unica
+from app.items import cosmeticos_da_mesa
+from app.mesa_cosmeticos import CosmeticoErro, equipada as mesa_equipada, escolher as escolher_mesa, vitrine as vitrine_mesa
+from app.wallet import WalletError, chave_unica, gastar_diamantes
 
 USERNAME = re.compile(r"^[A-Za-z0-9_\u00C0-\u024f]{3,24}$")
 STATIC = "static"
+
+
+class CacheDosEstaticos:
+    """Cache-Control dos arquivos de /static (ASGI puro: não mexe no streaming da narração).
+
+    - /static/vendor/: bibliotecas com a versão no nome do arquivo; nunca mudam.
+    - resto de /static: confere a versão a cada carga (ETag → 304 barato). Assim os módulos
+      importados pela mesa (sem ?v=) nunca ficam presos numa versão antiga depois de um deploy.
+    """
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        path = scope.get("path", "") if scope["type"] == "http" else ""
+        if not path.startswith("/static/"):
+            await self.app(scope, receive, send)
+            return
+        valor = "public, max-age=31536000, immutable" if path.startswith("/static/vendor/") else "no-cache"
+
+        async def enviar(message):
+            if message["type"] == "http.response.start":
+                headers = MutableHeaders(scope=message)
+                if "cache-control" not in headers:
+                    headers["Cache-Control"] = valor
+            await send(message)
+
+        await self.app(scope, receive, enviar)
 
 
 def create_app(
@@ -105,6 +139,11 @@ def create_app(
         store.close()
 
     app = FastAPI(title="RPG Multiverso", lifespan=lifespan)
+    # Compressão (a mesa 3D tem ~1 MB de JS). O Starlette não comprime text/event-stream,
+    # então a narração continua chegando aos pedaços.
+    app.add_middleware(GZipMiddleware, minimum_size=1024)
+
+    app.add_middleware(CacheDosEstaticos)
     app.state.settings = settings
     app.state.store = store
     app.state.gateway = gateway
@@ -344,6 +383,50 @@ def create_app(
                 "historico": store.wallet_history("personagem", character_id, "runas"),
             }
         return payload
+
+    # ------------------------------------------------- mesa de dados (cosméticos)
+    @app.get("/api/mesa/cosmeticos")
+    async def mesa_cosmeticos(request: Request):
+        """Coleção da mesa: grátis, premium, o que a conta tem e o que está em uso."""
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        return vitrine_mesa(store.user_prefs(user.id), store.owned_cosmetics(user.id),
+                            store.wallet_balance("conta", user.id, "diamantes", clock()))
+
+    @app.post("/api/mesa/cosmeticos/comprar")
+    async def mesa_comprar(request: Request):
+        """Compra com Diamantes pelo caminho único da carteira. O cliente manda só o id e uma chave."""
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        body = await _body(request)
+        item_id = str(body.get("itemId") or "")
+        chave = str(body.get("chave") or "")[:80]
+        if item_id not in {c["id"] for c in cosmeticos_da_mesa()}:
+            return _erro(404, "cosmetico", "Esse cosmético não existe.")
+        if not chave:
+            return _erro(400, "chave", "Pedido sem chave.")
+        try:
+            gastar_diamantes(store, user.id, item_id, "mesa:" + user.id + ":" + chave, clock())
+        except WalletError as exc:
+            return _erro(409 if exc.code == "saldo" else 400, exc.code, exc.message)
+        return vitrine_mesa(store.user_prefs(user.id), store.owned_cosmetics(user.id),
+                            store.wallet_balance("conta", user.id, "diamantes", clock()))
+
+    @app.post("/api/mesa/cosmeticos/equipar")
+    async def mesa_equipar(request: Request):
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        body = await _body(request)
+        possui = store.owned_cosmetics(user.id)
+        try:
+            mesa = escolher_mesa(store.user_prefs(user.id), possui, body)
+        except CosmeticoErro as exc:
+            return _erro(403, exc.code, exc.message)
+        prefs = store.update_user_prefs(user.id, {"mesa": mesa})
+        return vitrine_mesa(prefs, possui, store.wallet_balance("conta", user.id, "diamantes", clock()))
 
     @app.get("/api/referencias/anilist")
     async def buscar_referencias_anilist(request: Request):
@@ -835,14 +918,19 @@ def create_app(
             character.attributes, character.sheet or {}, character.archetype,
             name=character.name, origin=character.origin, concept=character.concept, world=world,
         ) if character else None
-        return {"ok": True, "linhas": result["linhas"], "mundo": world, "detalhamentoFicha": detail}
+        return {"ok": True, "linhas": result["linhas"], "mundo": world, "detalhamentoFicha": detail, "mesa": result.get("mesa")}
 
     @app.post("/api/sagas/{saga_id}/usar")
     async def usar_item(saga_id: str, request: Request):
         seed = f"{saga_id}|{clock()}"
-        return await _acao_de_mochila_na_missao(request, saga_id, lambda mundo, body: usar(
-            mundo, str(body.get("item") or ""), seed, str(body.get("chave") or "")[:80],
-        ))
+
+        def _usar(mundo, body):
+            with registrar_dados() as registro:
+                result = usar(mundo, str(body.get("item") or ""), seed, str(body.get("chave") or "")[:80])
+            result["mesa"] = montar_pedido(registro, seed)
+            return result
+
+        return await _acao_de_mochila_na_missao(request, saga_id, _usar)
 
     @app.post("/api/sagas/{saga_id}/descartar")
     async def descartar_na_missao(saga_id: str, request: Request):
@@ -1012,7 +1100,10 @@ def _public_user(store: Store, settings: Settings, user, moment: int) -> dict:
         "turnosLimite": limit,
         "resetEm": next_reset_at(moment, settings.day_offset_hours),
         "assinaturaUrl": settings.billing_checkout_url or None,
-        "preferencias": _public_prefs(store.user_prefs(user.id)),
+        "preferencias": {
+            **_public_prefs(store.user_prefs(user.id)),
+            "mesa": mesa_equipada(store.user_prefs(user.id), store.owned_cosmetics(user.id)),
+        },
     }
 
 

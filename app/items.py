@@ -25,6 +25,10 @@ RARIDADES = (
 )
 RARIDADE_IDS = tuple(item["id"] for item in RARIDADES)
 
+# Encaixes da mesa de dados e os visuais grátis de cada um (todos têm a mesa completa).
+ENCAIXES_MESA = ("aparencia", "animacao", "efeito")
+VISUAIS_GRATIS = {"aparencia": ("padrao",), "animacao": ("padrao", "rapida"), "efeito": ("padrao", "nenhum")}
+
 CATEGORIAS = {
     "arma": "Arma",
     "armadura": "Armadura",
@@ -72,6 +76,38 @@ _EXTRAS = {
         "nome": "Elixir de Fúria", "categoria": "consumivel", "raridade": "incomum", "empilhavel": True,
         "descricao": "+1d4 de dano corpo a corpo por um tempo, com risco de efeito colateral.", "origem": ["loja"],
         "mecanica": {"cura": None, "colateral": "furia"},
+    },
+    # Mesa de dados (cosméticos da conta, só por Diamantes). Só aparência: `mecanica` vazia,
+    # e o motor nunca lê cosmético. `visual` é o id do tema em static/mesa/temas.js.
+    "mesa_cristal_arcano": {
+        "nome": "Dados de Cristal Arcano", "categoria": "cosmetico", "raridade": "epico", "empilhavel": False,
+        "descricao": "Aparência da mesa de dados: cristal azul translúcido. Só visual; não muda nenhum número.",
+        "origem": ["diamantes"], "mecanica": {}, "preco": {"diamantes": 120},
+        "cosmetico": {"encaixe": "aparencia", "visual": "cristal_arcano"},
+    },
+    "mesa_chamas_eternas": {
+        "nome": "Dados de Chamas Eternas", "categoria": "cosmetico", "raridade": "epico", "empilhavel": False,
+        "descricao": "Aparência da mesa de dados: brasa escura com números em chama. Só visual; não muda nenhum número.",
+        "origem": ["diamantes"], "mecanica": {}, "preco": {"diamantes": 120},
+        "cosmetico": {"encaixe": "aparencia", "visual": "chamas_eternas"},
+    },
+    "mesa_obsidiana_real": {
+        "nome": "Dados de Obsidiana Real", "categoria": "cosmetico", "raridade": "lendario", "empilhavel": False,
+        "descricao": "Aparência da mesa de dados: obsidiana polida com filetes de ouro. Só visual; não muda nenhum número.",
+        "origem": ["diamantes"], "mecanica": {}, "preco": {"diamantes": 180},
+        "cosmetico": {"encaixe": "aparencia", "visual": "obsidiana_real"},
+    },
+    "mesa_lance_arcano": {
+        "nome": "Lance Arcano", "categoria": "cosmetico", "raridade": "raro", "empilhavel": False,
+        "descricao": "Animação da mesa: os dados surgem de um lampejo antes de cair. Só visual; mesma duração máxima.",
+        "origem": ["diamantes"], "mecanica": {}, "preco": {"diamantes": 80},
+        "cosmetico": {"encaixe": "animacao", "visual": "arcano"},
+    },
+    "mesa_aura_dourada": {
+        "nome": "Aura Dourada", "categoria": "cosmetico", "raridade": "raro", "empilhavel": False,
+        "descricao": "Efeito da mesa: aura dourada quando os dados param. Só visual.",
+        "origem": ["diamantes"], "mecanica": {}, "preco": {"diamantes": 60},
+        "cosmetico": {"encaixe": "efeito", "visual": "aurea"},
     },
     "pertence_pessoal": {
         "nome": "um pertence pessoal", "categoria": "especial", "raridade": "comum", "empilhavel": False,
@@ -201,6 +237,20 @@ def validar_catalogo(catalog: dict | None = None) -> list[str]:
                 erros.extend(f"conjunto {conjunto_id}: {erro}" for erro in validar_efeito(efeito))
         if not str(item.get("nome") or "").strip():
             erros.append(f"{key}: sem nome")
+    for key, item in (catalog or ITEMS).items():
+        if item.get("categoria") != "cosmetico":
+            if item.get("cosmetico") or (item.get("preco") or {}).get("diamantes"):
+                erros.append(f"{key}: só cosmético tem preço em Diamantes")
+            continue
+        info = item.get("cosmetico") or {}
+        if info.get("encaixe") not in ENCAIXES_MESA:
+            erros.append(f"{key}: encaixe de cosmético inválido")
+        if not str(info.get("visual") or "").strip() or info.get("visual") in VISUAIS_GRATIS.get(info.get("encaixe"), ()):
+            erros.append(f"{key}: visual inválido (vazio ou igual a um grátis)")
+        if int((item.get("preco") or {}).get("diamantes") or 0) <= 0:
+            erros.append(f"{key}: cosmético sem preço em Diamantes")
+        if item.get("mecanica"):
+            erros.append(f"{key}: cosmético não pode ter efeito mecânico")
     return erros
 
 
@@ -250,3 +300,8 @@ def catalogo_publico() -> dict:
         # Nomes antigos que ainda podem estar nas mochilas (ex.: "uma lâmina gasta").
         "apelidos": {apelido: key for apelido, key in ALIASES.items() if key in ITEMS},
     }
+
+
+def cosmeticos_da_mesa() -> list[dict]:
+    """Cosméticos premium da mesa de dados, na ordem do catálogo."""
+    return [dict(item) for item in ITEMS.values() if item["categoria"] == "cosmetico" and item.get("cosmetico")]

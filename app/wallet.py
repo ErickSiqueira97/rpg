@@ -39,7 +39,5 @@ def gastar_diamantes(store, user_id: str, item_id: str, chave: str, now: int) ->
     preco = int((item.get("preco") or {}).get("diamantes") or 0)
     if preco <= 0:
         raise WalletError("preco", "Esse cosmético não está à venda.")
-    return store.wallet_apply(
-        "conta", user_id, "diamantes", -preco, reason=f"Cosmético: {item['nome']}",
-        source_type="cosmetico", source_id=item_id, key=chave, now=now,
-    )
+    # Débito e posse juntos: nunca cobra sem entregar nem entrega sem cobrar.
+    return store.buy_cosmetic(user_id, item_id, preco, item["nome"], chave, now)

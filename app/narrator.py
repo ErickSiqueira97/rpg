@@ -15,7 +15,7 @@ from app.moderation import Moderator
 from app.plans import daily_limit, day_key, effective_plan, llm_route, next_reset_at
 from app.engine.resolve import contradicts, ensure_defeated, format_locked, parse_intent, resolve_action
 from app.engine.world import merge_satchel, mission_terminal
-from app.engine.rng import turn_key
+from app.engine.rng import state_seed, turn_key
 from app.engine.sheet import grant_xp, recompute_pe
 from app.story import (
     Character,
@@ -156,6 +156,22 @@ class Narrator:
                 return
             action = f"<acao_do_jogador>\n{player_text}\n</acao_do_jogador>"
 
+        message_count = len(memory["mensagens"])
+        key = turn_key(saga_id, message_count, player_text or action)
+        pending = None if abertura else self.store.pending_roll(saga_id, message_count)
+        if pending and pending["turn_key"] != key:
+            # Os dados já rolaram neste ponto da saga: outra frase não ganha outra rolagem.
+            yield GameEvent(
+                "erro",
+                {
+                    "codigo": "rolagem_pendente",
+                    "mensagem": "Os dados já rolaram para a sua ação anterior. Envie a mesma ação para ver o desfecho.",
+                    "acao": pending["action"],
+                },
+                409,
+            )
+            return
+
         now = self.now()
         plan = effective_plan(user.plan, user.trial_ends_at, now)
         route = llm_route(plan)
@@ -171,7 +187,6 @@ class Narrator:
                     yield self._quota(plan, used, limit, now)
                     return
                 consumed = True
-                key = turn_key(saga_id, len(memory["mensagens"]), player_text or action)
                 resolved = self.store.get_roll(saga_id, key)
                 model = ""
                 provider_prompt = None
@@ -205,13 +220,19 @@ class Narrator:
                         world=memory["mundo"],
                         action="" if abertura else (player_text or ""),
                         intent=parse_intent(intent_raw),
-                        seed=key,
+                        # A semente é do ponto da saga, não do texto: reescrever não rerrola.
+                        seed=state_seed(saga_id, message_count),
                         mode=memory.get("tipo") or "missao",
                         profile=str(memory["mundo"].get("perfil") or "normal"),
                         abertura=abertura,
                         now=now,
                     )
                     self.store.save_roll(saga_id, key, resolved)
+                if resolved.get("mesa") and not abertura:
+                    self.store.lock_roll(saga_id, message_count, key, player_text or "", now)
+                if resolved.get("mesa"):
+                    # Antes da prosa: a mesa anima enquanto o narrador escreve.
+                    yield GameEvent("dados", {"mesa": resolved["mesa"]})
                 character.sheet = resolved.get("sheet") or character.sheet
                 locked_world = resolved.get("mundo") or memory["mundo"]
                 package = assemble_context(
@@ -393,6 +414,7 @@ class Narrator:
                     now=now,
                 )
                 saved = True
+                self.store.clear_pending_rolls(saga_id)
                 if mission_terminal(world):
                     self._sync_satchel(user, character, saga_id)
                 fresh_user_turns = self.store.daily_turns(user.id, day)
@@ -400,6 +422,7 @@ class Narrator:
                     "done",
                     {
                         "narrativa": narrative,
+                        "mesa": resolved.get("mesa"),
                         "mundo": world,
                         "resumo": summary,
                         "titulo": title,

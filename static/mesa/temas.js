@@ -1,0 +1,77 @@
+// Aparência, animação e efeito da mesa. Só visual: nada aqui é lido pelo servidor
+// ao resolver uma ação, e nenhum valor daqui muda número, CD ou dano.
+//
+// "padrao" é grátis e completo. Os outros são amostras para o protótipo; no jogo
+// eles virão do catálogo de cosméticos (Diamantes) na fase 5.
+
+export const APARENCIAS = {
+  padrao: {
+    nome: "Pedra Rúnica",
+    gratis: true,
+    face: "#2b2436",
+    faceBorda: "#4b3f5c",
+    numero: "#e9c97b",
+    contorno: "rgba(0,0,0,.55)",
+    rugosidade: 0.55,
+    metal: 0.12,
+    opacidade: 1,
+    brilho: "#f3d38a",
+  },
+  cristal_arcano: {
+    nome: "Cristal Arcano",
+    gratis: false,
+    face: "#5d7fd6",
+    faceBorda: "#a8c1ff",
+    numero: "#ffffff",
+    contorno: "rgba(20,30,90,.6)",
+    rugosidade: 0.08,
+    metal: 0,
+    opacidade: 0.86,
+    emissivo: "#1b2c66",
+    brilho: "#bcd2ff",
+  },
+  chamas_eternas: {
+    nome: "Chamas Eternas",
+    gratis: false,
+    face: "#3a0f08",
+    faceBorda: "#7a2410",
+    numero: "#ffb347",
+    contorno: "rgba(0,0,0,.6)",
+    rugosidade: 0.4,
+    metal: 0.2,
+    opacidade: 1,
+    emissivo: "#2a0700",
+    brilho: "#ff8a3d",
+  },
+  obsidiana_real: {
+    nome: "Obsidiana Real",
+    gratis: false,
+    face: "#0d0b10",
+    faceBorda: "#3a3140",
+    numero: "#f0cf7a",
+    contorno: "rgba(0,0,0,.7)",
+    rugosidade: 0.18,
+    metal: 0.55,
+    opacidade: 1,
+    brilho: "#ffd98a",
+  },
+};
+
+// Velocidade de reprodução da trajetória já simulada. Não altera o resultado.
+export const ANIMACOES = {
+  padrao: { nome: "Lance", gratis: true, velocidade: 1.15 },
+  rapida: { nome: "Lance rápido", gratis: true, velocidade: 1.8 },
+  // Premium: os dados surgem de um lampejo. A duração máxima é a mesma de todos (teto de 2,2 s).
+  arcano: { nome: "Lance Arcano", gratis: false, velocidade: 1.15, entrada: "surgir" },
+};
+
+// Efeito ao parar. O básico (um pulso de luz e destaque no 20/1 natural) é grátis.
+export const EFEITOS = {
+  padrao: { nome: "Pulso", gratis: true, intensidade: 0.5, duracao: 0.55 },
+  nenhum: { nome: "Sem efeito", gratis: true, intensidade: 0, duracao: 0 },
+  aurea: { nome: "Aura", gratis: false, intensidade: 1.1, duracao: 0.9 },
+};
+
+export function escolher(tabela, id) {
+  return tabela[id] || tabela.padrao;
+}

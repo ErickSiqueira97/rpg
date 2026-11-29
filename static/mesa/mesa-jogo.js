@@ -1,0 +1,165 @@
+// Mesa de dados dentro do jogo (histórias e duelos).
+//
+// Recebe o pedido que o servidor montou (grupos de dados já rolados e resumo mecânico)
+// e só encena: o jogador clica no próprio d20; dano, inimigos e perigos rolam sozinhos.
+// Nada aqui calcula resultado. Ao terminar, libera a mesa 3D e deixa só o resumo em texto.
+
+import { abrirMesa } from "./mesa.js";
+
+const MAX_POR_LANCE = 12;
+
+function no(tag, classe, texto) {
+  const el = document.createElement(tag);
+  if (classe) el.className = classe;
+  if (texto != null) el.textContent = texto;
+  return el;
+}
+
+const sinal = (v) => (v >= 0 ? "+" + v : String(v));
+
+// Junta os grupos em etapas: o d20 do jogador é uma etapa com clique; grupos automáticos
+// seguidos do mesmo lado rolam juntos, para não alongar a cena.
+export function etapas(grupos) {
+  const saida = [];
+  for (const g of grupos || []) {
+    const clicar = g.quem === "jogador" && g.dados.length > 0 && g.dados.every((d) => d.tipo === "d20");
+    const ultima = saida[saida.length - 1];
+    if (!clicar && ultima && !ultima.clicar && ultima.quem === g.quem && ultima.dados.length + g.dados.length <= MAX_POR_LANCE) {
+      ultima.grupos.push(g);
+      ultima.dados.push(...g.dados);
+      continue;
+    }
+    saida.push({ clicar, quem: g.quem, grupos: [g], dados: [...g.dados] });
+  }
+  return saida;
+}
+
+// Texto do resultado mecânico, só com números do motor.
+export function linhasDoResumo(r) {
+  // Técnica de cura/vigor: o d20 não decide nada, então não há conta a mostrar.
+  if (!r || r.efeito) return [];
+  const linhas = [];
+  const dados = r.dados || [];
+  if (dados.length > 1) linhas.push(`D20: ${dados.join(" e ")} (${r.modo}) → ${r.natural}`);
+  else linhas.push(`D20: ${r.natural}`);
+  for (const m of r.modificadores || []) linhas.push(`${m.rotulo}: ${sinal(m.valor)}`);
+  if (r.total != null) linhas.push(`Total: ${r.total}`);
+  if (r.cd != null && !r.efeito) linhas.push(`${r.alvo || "CD"}: ${r.cd}`);
+  if (r.resultado && !r.efeito) {
+    let res = r.resultado === "sucesso" ? (r.alvo === "CA" ? "Acerto" : "Sucesso") : (r.alvo === "CA" ? "Erro" : "Falha");
+    if (r.critico) res = "Crítico";
+    linhas.push(`Resultado: ${res}`);
+  }
+  if (r.dano) linhas.push(`Dano: ${r.dano}`);
+  return linhas;
+}
+
+export function explicaResumo(etapa, resumo) {
+  if (!resumo || !Array.isArray(resumo.dados)) return false;
+  const valores = etapa.dados.map((d) => d.valor);
+  return valores.length === resumo.dados.length && valores.every((v, i) => v === resumo.dados[i]);
+}
+
+function esperarClique(botao) {
+  return new Promise((resolve) => {
+    botao.hidden = false;
+    botao.disabled = false;
+    botao.focus({ preventScroll: true });
+    botao.addEventListener("click", () => {
+      botao.hidden = true;
+      resolve();
+    }, { once: true });
+  });
+}
+
+// host: elemento onde a mesa entra. pedido: { grupos, resumo } do servidor.
+// opcoes.titulo: nome da ação (opcional); opcoes.aoEsperar(bool): avisa quando espera o clique.
+export async function jogarPedido(host, pedido, opcoes = {}) {
+  if (!pedido || !pedido.grupos || !pedido.grupos.length) return null;
+  const caixa = no("div", "mesa-jogo");
+  caixa.setAttribute("role", "group");
+  const primeiro = pedido.grupos[0];
+  caixa.setAttribute("aria-label", "Mesa de dados: " + (opcoes.titulo || primeiro.rotulo));
+  const titulo = no("p", "mesa-jogo-titulo", opcoes.titulo || primeiro.rotulo);
+  const area = no("div", "mesa-dados");
+  const controles = no("div", "mesa-jogo-controles");
+  const lancar = no("button", "mesa-jogo-lancar", "Lançar o d20");
+  lancar.type = "button";
+  lancar.hidden = true;
+  const pular = no("button", "mesa-jogo-pular", "Pular animação");
+  pular.type = "button";
+  controles.append(lancar, pular);
+  const lista = no("ul", "mesa-jogo-lista");
+  const resumo = no("p", "mesa-jogo-resumo");
+  resumo.hidden = true;
+  resumo.setAttribute("role", "status");
+  caixa.append(titulo, area, controles, lista, resumo);
+  host.append(caixa);
+  caixa.scrollIntoView({ block: "nearest" });
+
+  let pressa = false;
+  let mesa = null;
+  pular.addEventListener("click", () => {
+    pressa = true;
+    if (mesa) mesa.pular();
+  });
+
+  const mostrarResumo = () => {
+    const linhas = linhasDoResumo(pedido.resumo);
+    if (!linhas.length || !resumo.hidden) return;
+    resumo.textContent = linhas.join(" · ");
+    resumo.dataset.resultado = pedido.resumo.critico ? "critico" : pedido.resumo.resultado || "";
+    resumo.hidden = false;
+  };
+
+  try {
+    mesa = await abrirMesa(area, { aparencia: opcoes.aparencia, animacao: opcoes.animacao, efeito: opcoes.efeito, qualidade: "auto" });
+    caixa.dataset.modo = mesa.modo;
+    let resumoMostrado = false;
+    for (const etapa of etapas(pedido.grupos)) {
+      titulo.textContent = (opcoes.titulo ? opcoes.titulo + " · " : "") + etapa.grupos.map((g) => g.rotulo).join(" + ");
+      if (etapa.clicar && !pressa && !opcoes.semClique) {
+        opcoes.aoEsperar && opcoes.aoEsperar(true);
+        lancar.textContent = etapa.dados.length > 1 ? `Lançar os ${etapa.dados.length} d20` : "Lançar o d20";
+        await esperarClique(lancar);
+        opcoes.aoEsperar && opcoes.aoEsperar(false);
+      }
+      const pedidos = etapa.dados.map((d) => ({
+        tipo: d.tipo, valor: d.valor,
+        destaque: d.tipo === "d20" && etapa.quem === "jogador" && (d.valor === 20 || d.valor === 1),
+      }));
+      const lance = mesa.lancar(pedidos);
+      if (pressa) mesa.pular();
+      await lance;
+      // O resumo do motor explica um d20 do jogador (no ataque múltiplo, o último golpe).
+      // Esse grupo não ganha linha própria: o resumo já mostra o dado com a conta.
+      const explica = etapa.clicar && !resumoMostrado && explicaResumo(etapa, pedido.resumo);
+      for (const g of etapa.grupos) {
+        if (explica && linhasDoResumo(pedido.resumo).length) continue;
+        const item = no("li", "mesa-jogo-item");
+        item.dataset.quem = g.quem;
+        item.textContent = `${g.rotulo}: ${g.dados.map((d) => `${d.tipo.toUpperCase()} ${d.valor}`).join(", ")}`;
+        lista.append(item);
+      }
+      if (explica) {
+        mostrarResumo();
+        resumoMostrado = true;
+      }
+    }
+    mostrarResumo();
+  } catch (erro) {
+    // Sem mesa (módulo não carregou, WebGL caiu): os números continuam na tela em texto.
+    console.warn("Mesa de dados indisponível:", erro);
+    for (const g of pedido.grupos) {
+      lista.append(no("li", "mesa-jogo-item", `${g.rotulo}: ${g.dados.map((d) => `${d.tipo.toUpperCase()} ${d.valor}`).join(", ")}`));
+    }
+    mostrarResumo();
+  } finally {
+    opcoes.aoEsperar && opcoes.aoEsperar(false);
+    if (mesa) mesa.fechar();
+    area.remove();
+    controles.remove();
+    caixa.classList.add("mesa-jogo-fim");
+  }
+  return caixa;
+}

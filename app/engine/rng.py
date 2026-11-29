@@ -1,9 +1,18 @@
-"""Gerador determinístico. A mesma chave de turno devolve os mesmos dados."""
+"""Gerador determinístico. A mesma chave de turno devolve os mesmos dados.
+
+Cada gerador sabe de onde veio (o sufixo da semente: "|teste", "|ataque", "|inimigos|0"...).
+Dentro de `registrar_dados()`, todo dado rolado é anotado com essa origem, para a mesa
+de dados mostrar exatamente o que o motor rolou. Anotar não muda a sequência sorteada.
+"""
 
 from __future__ import annotations
 
 import hashlib
 import random
+from contextlib import contextmanager
+from contextvars import ContextVar
+
+_REGISTRO: ContextVar[list | None] = ContextVar("registro_de_dados", default=None)
 
 
 def turn_key(saga_id: str, message_count: int, action: str) -> str:
@@ -11,9 +20,40 @@ def turn_key(saga_id: str, message_count: int, action: str) -> str:
     return hashlib.sha256(blob).hexdigest()
 
 
+def state_seed(saga_id: str, message_count: int) -> str:
+    """Semente presa ao estado da saga, não ao texto: reescrever a ação não troca os dados."""
+    return turn_key(saga_id, message_count, "estado")
+
+
+class _Gerador(random.Random):
+    """random.Random que anota cada dado (randint(1, n)) no registro ativo."""
+
+    origem = ""
+
+    def randint(self, a, b):
+        valor = super().randint(a, b)
+        registro = _REGISTRO.get()
+        if registro is not None and a == 1:
+            registro.append({"origem": self.origem, "lados": int(b), "valor": int(valor)})
+        return valor
+
+
 def roller(seed: str):
     digest = hashlib.sha256(seed.encode()).digest()
-    return random.Random(int.from_bytes(digest[:8], "big"))
+    gerador = _Gerador(int.from_bytes(digest[:8], "big"))
+    gerador.origem = seed
+    return gerador
+
+
+@contextmanager
+def registrar_dados():
+    """Coleta, em ordem, todos os dados rolados dentro do bloco."""
+    registro: list[dict] = []
+    token = _REGISTRO.set(registro)
+    try:
+        yield registro
+    finally:
+        _REGISTRO.reset(token)
 
 
 def roll_die(rng: random.Random, sides: int) -> int:

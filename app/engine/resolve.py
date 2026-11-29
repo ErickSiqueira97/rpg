@@ -19,7 +19,8 @@ from app.engine.math import (
     pe_per_turn_cap,
     technique_dc_cap,
 )
-from app.engine.rng import roll_d20, roll_die, roller
+from app.engine.dados import montar_pedido
+from app.engine.rng import registrar_dados, roll_d20, roll_die, roller
 from app.engine.sheet import extra_attacks, hp_at_level_one, proficiency_bonus
 
 RISK_DICE = {
@@ -228,11 +229,14 @@ def resolve_action(
     abertura: bool,
     now: int,
 ) -> dict:
-    res = _resolve_action(
-        character=character, world=world, action=action, intent=intent, seed=seed,
-        mode=mode, profile=profile, abertura=abertura, now=now,
-    )
+    with registrar_dados() as registro:
+        res = _resolve_action(
+            character=character, world=world, action=action, intent=intent, seed=seed,
+            mode=mode, profile=profile, abertura=abertura, now=now,
+        )
     _mark_engine_progress(res.get("mundo") or {})
+    # Pedido da mesa de dados: os dados que o motor de fato rolou neste turno (ou None).
+    res["mesa"] = montar_pedido(registro, seed, res.get("rolagem"))
     return res
 
 
@@ -1010,6 +1014,7 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
         "dados": dice, "modo": modo, "usado": used, "mod": flat, "prof": proficiency_bonus(sheet) if proficient else 0,
         "total": total, "cd": dc, "resultado": "sucesso" if success else "falha", "margem": total - dc,
         "tipo": "teste", "rotulo": label,
+        "atributo": ability, "modAtributo": modifier(character.attributes.get(ability, 10)),
     }
     if not success:
         roll["pista"] = _clue_grade(total - dc)
@@ -1161,6 +1166,8 @@ def _attack(character, world, sheet, intent, seed, mode, profile, action: str = 
         last_roll = {
             "dados": dice, "modo": modo, "usado": used, "mod": flat, "total": total, "cd": target_ac,
             "resultado": "sucesso" if hit else "falha", "margem": total - target_ac, "dano": damage, "critico": crit,
+            "tipo": "ataque", "rotulo": "Ataque", "atributo": ability,
+            "modAtributo": modifier(character.attributes.get(ability, 10)), "prof": proficiency_bonus(sheet),
         }
 
     linhas.extend(_enemy_turn(character, world, sheet, seed + "|inimigos", mode, profile))
@@ -1259,7 +1266,8 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
         temp = sum(roll_die(rng, 4) for _ in range(2)) + 4 + 5 * max(0, circle - 1)
         world["vidaTemp"] = max(int(world.get("vidaTemp") or 0), temp)
         linhas.append(f"✨ Técnica ({rotulo}, -{cost} PE): {temp} PV temporários (fica {world['vidaTemp']}).")
-        roll = {"dados": dice, "modo": modo, "usado": used, "total": used + atk_bonus, "cd": dc, "resultado": "sucesso", "margem": 0, "custoPe": cost}
+        roll = {"dados": dice, "modo": modo, "usado": used, "total": used + atk_bonus, "cd": dc, "resultado": "sucesso", "margem": 0, "custoPe": cost,
+                "tipo": "tecnica", "rotulo": rotulo, "efeito": "vigor"}
         return _finish(character, world, sheet, "", linhas, roll, intent, success=True, seed=seed, mode=mode, profile=profile, damage_already=True)
 
     if healing:
@@ -1269,7 +1277,8 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
             healed = max(1, healed // 2)
         world["vida"] = min(int(world.get("vidaMax") or healed), int(world.get("vida") or 0) + healed)
         linhas.append(f"✨ Técnica ({rotulo}, -{cost} PE): cura {healed} PV. Vida {world['vida']}/{world['vidaMax']}.")
-        roll = {"dados": dice, "modo": modo, "usado": used, "total": used + atk_bonus, "cd": dc, "resultado": "sucesso", "margem": 0, "custoPe": cost}
+        roll = {"dados": dice, "modo": modo, "usado": used, "total": used + atk_bonus, "cd": dc, "resultado": "sucesso", "margem": 0, "custoPe": cost,
+                "tipo": "tecnica", "rotulo": rotulo, "efeito": "cura"}
         return _finish(character, world, sheet, "", linhas, roll, intent, success=True, seed=seed, mode=mode, profile=profile, damage_already=True)
 
     enemy = technique_target or _ensure_enemy(world)
@@ -1303,7 +1312,8 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
         linhas.append("Engenho travou no 1 natural.")
 
     linhas.extend(_enemy_turn(character, world, sheet, seed + "|inimigos", mode, profile))
-    roll = {"dados": dice, "modo": modo, "usado": used, "mod": atk_bonus, "total": total, "cd": ac, "resultado": "sucesso" if hit else "falha", "margem": total - ac, "dano": damage, "custoPe": cost}
+    roll = {"dados": dice, "modo": modo, "usado": used, "mod": atk_bonus, "total": total, "cd": ac, "resultado": "sucesso" if hit else "falha", "margem": total - ac, "dano": damage, "custoPe": cost,
+            "tipo": "tecnica", "rotulo": rotulo, "atributo": ability, "modAtributo": mod, "prof": prof, "critico": crit}
     return _finish(character, world, sheet, "", linhas, roll, intent, success=hit, seed=seed, mode=mode, profile=profile, damage_already=True)
 
 

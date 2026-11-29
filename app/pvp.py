@@ -591,6 +591,7 @@ class DuelService:
             "faixa": duel["bracket"],
             "lutadores": fighters,
             "atualizado": duel["updated_at"],
+            "ultimaRolagem": state.get("ultimaRolagem"),
         }
 
     def list(self, user) -> list[dict]:
@@ -665,6 +666,8 @@ class DuelService:
             parts = {p["seat"]: json.loads(p["snapshot_json"]) for p in self._participants(duel_id)}
             actor = _character_from(parts[seat])
             world = state["mundos"][str(seat)]
+            # Vida dos dois antes do turno: a tela mostra o placar antigo enquanto os dados rolam.
+            vida_antes = {str(k): int((v or {}).get("vida") or 0) for k, v in (state.get("mundos") or {}).items()}
             history = self._rows(
                 "SELECT * FROM duel_messages WHERE duel_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 6", (duel_id,)
             )
@@ -705,6 +708,15 @@ class DuelService:
                 other_world["inimigos"][0]["vida"] = max(0, int(new_world.get("vida") or 0))
             state["mundos"][str(seat)] = new_world
             state["mundos"][str(other_seat)] = other_world
+            # Mesa de dados: o que o motor rolou neste turno, para os dois assentos verem.
+            # O id é o mesmo da semente: a tela anima cada rolagem uma vez só.
+            state["ultimaRolagem"] = {
+                "id": f"{duel_id}|{duel['round']}|{seat}",
+                "assento": seat,
+                "rodada": int(duel["round"]),
+                "mesa": resolved.get("mesa"),
+                "vidaAntes": vida_antes,
+            }
             lines = [line for line in (resolved.get("linhas") or []) if line]
             next_round = int(duel["round"]) + (1 if other_seat == int(state.get("primeiro", 0)) else 0)
             with self.store._lock, self.db:
