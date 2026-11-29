@@ -1011,6 +1011,15 @@ async function carregarCidade() {
   renderizarCidade();
 }
 
+// Selo de raridade: sempre com o nome escrito (a moldura só reforça, nunca é a única pista).
+function seloRaridade(raridadeId, raridadeNome, categoriaNome) {
+  const selo = document.createElement("span");
+  selo.className = "selo-raridade";
+  selo.dataset.raridade = raridadeId || "comum";
+  selo.textContent = [raridadeNome, categoriaNome].filter(Boolean).join(" · ");
+  return selo;
+}
+
 function renderizarCidade() {
   const data = cidadeData;
   document.querySelector("#cidade-saldo").textContent = data
@@ -1023,6 +1032,7 @@ function renderizarCidade() {
     card.className = "card";
     const nome = document.createElement("h3");
     nome.textContent = item.nome;
+    const selo = item.raridade ? seloRaridade(item.raridade, item.raridadeNome, "") : seloRaridade("servico", "Serviço", "");
     const descricao = document.createElement("p");
     descricao.textContent = item.descricao;
     const preco = document.createElement("p");
@@ -1032,16 +1042,18 @@ function renderizarCidade() {
     comprar.textContent = "Comprar";
     comprar.disabled = !data || data.runas < item.preco;
     comprar.addEventListener("click", () => comprarNaCidade(item).catch((error) => say(error.message)));
-    card.append(nome, descricao, preco, comprar);
+    card.append(nome, selo, descricao, preco, comprar);
     loja.append(card);
   });
   document.querySelector("#cidade-loja-vazia").hidden = loja.childElementCount > 0;
 
   const mochila = document.querySelector("#cidade-mochila");
   mochila.replaceChildren();
-  ((data && data.inventario) || []).forEach((nome) => {
+  ((data && data.inventario) || []).forEach((nome, indice) => {
     const item = document.createElement("li");
     item.append(document.createTextNode(nome));
+    const detalhe = (data.inventarioDetalhado || [])[indice];
+    if (detalhe) item.append(" ", seloRaridade(detalhe.raridade, detalhe.raridadeNome, detalhe.categoriaNome));
     const option = ((data.equipados || {}).paraEquipar || []).find((entry) => entry.nome === nome);
     if (option) {
       const button = document.createElement("button");
@@ -1862,9 +1874,10 @@ document.querySelector("#arena").addEventListener("click", () => {
 document.querySelector("#comprar").addEventListener("click", async () => {
   if (!sagaId) return;
   try {
+    const chave = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random());
     const data = await api("/api/sagas/" + sagaId + "/loja", {
       method: "POST",
-      body: JSON.stringify({ item: document.querySelector("#loja-item").value }),
+      body: JSON.stringify({ item: document.querySelector("#loja-item").value, chave }),
     });
     say((data.linhas || []).join(" "));
     if (data.mundo) {

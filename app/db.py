@@ -8,7 +8,9 @@ import json
 import secrets
 import sqlite3
 import threading
+import time
 import uuid
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -57,6 +59,7 @@ class Store:
             self._db.execute("PRAGMA journal_mode = WAL")
         self._lock = threading.RLock()
         self._migrate()
+        self._migrate_runas_to_wallets()
 
     def close(self) -> None:
         with self._lock:
@@ -214,6 +217,37 @@ class Store:
         user_columns = {row[1] for row in self._db.execute("PRAGMA table_info(users)")}
         if "prefs_json" not in user_columns:
             self._db.execute("ALTER TABLE users ADD COLUMN prefs_json TEXT")
+        # Carteira (E1): Runas por personagem, Diamantes por conta. Saldo nunca negativo;
+        # cada movimento tem chave de idempotência única.
+        self._db.executescript(
+            """
+            CREATE TABLE IF NOT EXISTS wallets (
+                owner_type TEXT NOT NULL CHECK (owner_type IN ('personagem', 'conta')),
+                owner_id TEXT NOT NULL,
+                currency TEXT NOT NULL CHECK (currency IN ('runas', 'diamantes')),
+                balance INTEGER NOT NULL DEFAULT 0 CHECK (balance >= 0),
+                updated_at INTEGER NOT NULL,
+                PRIMARY KEY (owner_type, owner_id, currency),
+                CHECK ((currency = 'runas' AND owner_type = 'personagem')
+                       OR (currency = 'diamantes' AND owner_type = 'conta'))
+            );
+            CREATE TABLE IF NOT EXISTS wallet_transactions (
+                id TEXT PRIMARY KEY,
+                owner_type TEXT NOT NULL,
+                owner_id TEXT NOT NULL,
+                currency TEXT NOT NULL,
+                amount INTEGER NOT NULL CHECK (amount <> 0),
+                balance_after INTEGER NOT NULL CHECK (balance_after >= 0),
+                reason TEXT NOT NULL,
+                source_type TEXT NOT NULL,
+                source_id TEXT NOT NULL DEFAULT '',
+                idempotency_key TEXT NOT NULL UNIQUE,
+                created_at INTEGER NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_wallet_tx_owner
+                ON wallet_transactions (owner_type, owner_id, currency, created_at);
+            """
+        )
         self._db.execute(
             """
             CREATE TABLE IF NOT EXISTS fights (
@@ -230,6 +264,190 @@ class Store:
             )
             """
         )
+
+    # ------------------------------------------------------------------ carteira
+    @contextmanager
+    def transaction(self):
+        """Uma transação de escrita exclusiva: tudo dentro dela grava junto ou nada grava."""
+        with self._lock:
+            self._db.execute("BEGIN IMMEDIATE")
+            try:
+                yield self._db
+            except Exception:
+                self._db.rollback()
+                raise
+            else:
+                self._db.commit()
+
+    def _migrate_runas_to_wallets(self) -> None:
+        """Migra as Runas da mochila (satchel_json) para a carteira, uma vez por ficha."""
+        with self._lock:
+            ids = [row["id"] for row in self._db.execute(
+                """
+                SELECT c.id FROM characters c
+                LEFT JOIN wallets w ON w.owner_type = 'personagem' AND w.owner_id = c.id AND w.currency = 'runas'
+                WHERE w.owner_id IS NULL
+                """
+            )]
+        for character_id in ids:
+            with self.transaction() as db:
+                self._ensure_runas_wallet(db, character_id, int(time.time()))
+
+    def _ensure_runas_wallet(self, db, character_id: str, now: int) -> None:
+        exists = db.execute(
+            "SELECT 1 FROM wallets WHERE owner_type = 'personagem' AND owner_id = ? AND currency = 'runas'",
+            (character_id,),
+        ).fetchone()
+        if exists:
+            return
+        row = db.execute("SELECT satchel_json FROM characters WHERE id = ?", (character_id,)).fetchone()
+        if row is None:
+            return
+        satchel = json.loads(row["satchel_json"]) if row["satchel_json"] else None
+        runas = max(0, int((satchel or {}).get("runas") or 0)) if isinstance(satchel, dict) else 0
+        db.execute(
+            "INSERT INTO wallets (owner_type, owner_id, currency, balance, updated_at) VALUES ('personagem', ?, 'runas', ?, ?)",
+            (character_id, runas, now),
+        )
+        if runas:
+            db.execute(
+                """
+                INSERT INTO wallet_transactions
+                (id, owner_type, owner_id, currency, amount, balance_after, reason, source_type, source_id, idempotency_key, created_at)
+                VALUES (?, 'personagem', ?, 'runas', ?, ?, 'Migração: Runas que estavam na mochila', 'migracao', ?, ?, ?)
+                """,
+                (str(uuid.uuid4()), character_id, runas, runas, character_id, f"migracao:runas:{character_id}", now),
+            )
+        if isinstance(satchel, dict) and "runas" in satchel:
+            satchel.pop("runas", None)
+            db.execute("UPDATE characters SET satchel_json = ? WHERE id = ?", (json.dumps(satchel, ensure_ascii=False), character_id))
+
+    def _balance(self, db, owner_type: str, owner_id: str, currency: str, now: int) -> int:
+        if currency == "runas":
+            self._ensure_runas_wallet(db, owner_id, now)
+        row = db.execute(
+            "SELECT balance FROM wallets WHERE owner_type = ? AND owner_id = ? AND currency = ?",
+            (owner_type, owner_id, currency),
+        ).fetchone()
+        return int(row["balance"]) if row else 0
+
+    def wallet_balance(self, owner_type: str, owner_id: str, currency: str, now: int | None = None) -> int:
+        with self.transaction() as db:
+            return self._balance(db, owner_type, owner_id, currency, int(now or time.time()))
+
+    def _wallet_apply(self, db, owner_type: str, owner_id: str, currency: str, amount: int, *, reason: str,
+                      source_type: str, source_id: str, key: str, now: int) -> dict:
+        from app.wallet import WalletError, dono
+
+        if dono(currency) != owner_type:
+            raise WalletError("moeda", "Essa moeda não pertence a esse tipo de dono.")
+        if not key:
+            raise WalletError("chave", "Movimento sem chave de idempotência.")
+        amount = int(amount)
+        previous = db.execute("SELECT * FROM wallet_transactions WHERE idempotency_key = ?", (key,)).fetchone()
+        if previous is not None:
+            return {"aplicada": False, "saldo": self._balance(db, owner_type, owner_id, currency, now),
+                    "transacao": dict(previous)}
+        if amount == 0:
+            raise WalletError("valor", "Movimento sem valor.")
+        balance = self._balance(db, owner_type, owner_id, currency, now)
+        new_balance = balance + amount
+        if new_balance < 0:
+            raise WalletError("saldo", f"Saldo insuficiente ({balance}/{-amount}).")
+        db.execute(
+            """
+            INSERT INTO wallets (owner_type, owner_id, currency, balance, updated_at) VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(owner_type, owner_id, currency) DO UPDATE SET balance = excluded.balance, updated_at = excluded.updated_at
+            """,
+            (owner_type, owner_id, currency, new_balance, now),
+        )
+        tx = {
+            "id": str(uuid.uuid4()), "owner_type": owner_type, "owner_id": owner_id, "currency": currency,
+            "amount": amount, "balance_after": new_balance, "reason": reason, "source_type": source_type,
+            "source_id": source_id, "idempotency_key": key, "created_at": now,
+        }
+        db.execute(
+            """
+            INSERT INTO wallet_transactions
+            (id, owner_type, owner_id, currency, amount, balance_after, reason, source_type, source_id, idempotency_key, created_at)
+            VALUES (:id, :owner_type, :owner_id, :currency, :amount, :balance_after, :reason, :source_type, :source_id, :idempotency_key, :created_at)
+            """,
+            tx,
+        )
+        return {"aplicada": True, "saldo": new_balance, "transacao": tx}
+
+    def wallet_apply(self, owner_type: str, owner_id: str, currency: str, amount: int, *, reason: str,
+                     source_type: str, source_id: str = "", key: str, now: int) -> dict:
+        with self.transaction() as db:
+            return self._wallet_apply(db, owner_type, owner_id, currency, amount, reason=reason,
+                                      source_type=source_type, source_id=source_id, key=key, now=now)
+
+    def wallet_history(self, owner_type: str, owner_id: str, currency: str, limit: int = 20) -> list[dict]:
+        with self._lock:
+            rows = self._db.execute(
+                """
+                SELECT id, amount, balance_after, reason, source_type, source_id, created_at FROM wallet_transactions
+                WHERE owner_type = ? AND owner_id = ? AND currency = ? ORDER BY created_at DESC, rowid DESC LIMIT ?
+                """,
+                (owner_type, owner_id, currency, int(limit)),
+            ).fetchall()
+        return [dict(row) for row in rows]
+
+    def spend_runas_on_satchel(self, user_id: str, character_id: str, key: str, now: int, mutate) -> dict:
+        """Compra na cidade: débito em Runas e entrega na mochila na MESMA transação.
+
+        `mutate(satchel)` recebe a mochila com `runas` = saldo atual e devolve o resultado
+        do motor; o custo é o quanto o saldo caiu. Chave repetida não cobra nem entrega de novo.
+        """
+        from app.wallet import WalletError
+
+        with self.transaction() as db:
+            row = db.execute("SELECT satchel_json FROM characters WHERE id = ? AND user_id = ?", (character_id, user_id)).fetchone()
+            if row is None:
+                raise WalletError("nao_encontrado", "Ficha não encontrada.")
+            if db.execute("SELECT 1 FROM wallet_transactions WHERE idempotency_key = ?", (key,)).fetchone():
+                return {"ok": True, "repetida": True, "linhas": ["Compra repetida ignorada."]}
+            balance = self._balance(db, "personagem", character_id, "runas", now)
+            satchel = json.loads(row["satchel_json"]) if row["satchel_json"] else {}
+            satchel = dict(satchel) if isinstance(satchel, dict) else {}
+            satchel["runas"] = balance
+            result = mutate(satchel)
+            if not result.get("ok"):
+                return result
+            cost = balance - int(satchel.get("runas") or 0)
+            for transient in ("runas", "ultimaChave", "ultimaCompraLinhas"):
+                satchel.pop(transient, None)
+            if cost > 0:
+                self._wallet_apply(db, "personagem", character_id, "runas", -cost, reason=result.get("motivo") or "Compra na cidade",
+                                   source_type="loja_cidade", source_id=str(result.get("itemId") or ""), key=key, now=now)
+            db.execute("UPDATE characters SET satchel_json = ? WHERE id = ? AND user_id = ?",
+                       (json.dumps(satchel, ensure_ascii=False), character_id, user_id))
+            return result
+
+    def spend_runas_in_saga(self, user_id: str, saga_id: str, key: str, now: int, mutate) -> tuple[dict, dict | None]:
+        """Compra dentro da missão: débito em Runas e efeito no mundo na MESMA transação."""
+        with self.transaction() as db:
+            saga = db.execute("SELECT character_id, world_json FROM sagas WHERE id = ? AND user_id = ?", (saga_id, user_id)).fetchone()
+            if saga is None:
+                return {"ok": False, "linhas": ["Saga não encontrada."]}, None
+            world = json.loads(saga["world_json"] or "{}")
+            character_id = saga["character_id"]
+            if db.execute("SELECT 1 FROM wallet_transactions WHERE idempotency_key = ?", (key,)).fetchone():
+                world["runas"] = self._balance(db, "personagem", character_id, "runas", now)
+                return {"ok": True, "repetida": True, "linhas": ["Compra repetida ignorada."]}, world
+            balance = self._balance(db, "personagem", character_id, "runas", now)
+            world["runas"] = balance
+            result = mutate(world)
+            if not result.get("ok"):
+                return result, world
+            cost = balance - int(world.get("runas") or 0)
+            if cost > 0:
+                applied = self._wallet_apply(db, "personagem", character_id, "runas", -cost, reason=result.get("motivo") or "Compra na missão",
+                                             source_type="loja_missao", source_id=saga_id, key=key, now=now)
+                world["runas"] = applied["saldo"]
+            db.execute("UPDATE sagas SET world_json = ? WHERE id = ? AND user_id = ?",
+                       (json.dumps(world, ensure_ascii=False), saga_id, user_id))
+            return result, world
 
     def _user_from(self, row: sqlite3.Row) -> User:
         return User(
@@ -264,6 +482,11 @@ class Store:
                 raise
             row = self._db.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
         return self._user_from(row), token
+
+    def user_by_username(self, username: str) -> User | None:
+        with self._lock:
+            row = self._db.execute("SELECT * FROM users WHERE username = ? COLLATE NOCASE", (username,)).fetchone()
+        return self._user_from(row) if row else None
 
     def login(self, username: str, password: str, now: int) -> tuple[User, str] | None:
         with self._lock:

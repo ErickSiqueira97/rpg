@@ -287,7 +287,7 @@ Laços nunca multiplicam atributos, dano ou PV. Relações românticas ficam só
 
 ### 5. Loja de Runas, poções e casa
 
-Runas são a moeda do jogo e só se ganham jogando: missões, marcos e venda de saque. Os números das poções vêm do SRD 5.2.
+Runas são a moeda do jogo e só se ganham jogando. Saldo, histórico e regras da carteira estão em [economia.md](economia.md). Os números das poções vêm do SRD 5.2.
 
 | Item | Efeito | Efeito colateral | Origem |
 | --- | --- | --- | --- |

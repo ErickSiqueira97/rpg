@@ -105,6 +105,8 @@ class Narrator:
         if character is None:
             yield GameEvent("erro", {"codigo": "nao_encontrado", "mensagem": "Ficha não encontrada."}, 404)
             return
+        # O saldo de Runas vem da carteira (pode ter mudado na cidade durante a missão).
+        memory["mundo"]["runas"] = self.store.wallet_balance("personagem", character.id, "runas")
         if ensure_defeated(memory["mundo"]):
             self.store.save_world(user.id, saga_id, memory["mundo"])
             self._sync_satchel(user, character, saga_id)
@@ -352,7 +354,13 @@ class Narrator:
                     stage = int(sheet.get("estagio") or 0)
                     if stage < 3 and int(sheet.get("nivel") or 1) >= (5, 11, 17)[stage]:
                         sheet["ritoPronto"] = True
-                    world["runas"] = int(world.get("runas") or 0) + (80 if memory.get("tipo") == "saga" else 50)
+                    # Recompensa paga na carteira, uma única vez por missão (chave idempotente).
+                    reward = self.store.wallet_apply(
+                        "personagem", character.id, "runas", 80 if memory.get("tipo") == "saga" else 50,
+                        reason="Recompensa de missão concluída", source_type="missao", source_id=saga_id,
+                        key=f"recompensa:missao:{saga_id}", now=now,
+                    )
+                    world["runas"] = reward["saldo"]
                     if (memory.get("tipo") or "missao") != "saga":
                         world["exaustao"] = 0
                         world["formas"] = []

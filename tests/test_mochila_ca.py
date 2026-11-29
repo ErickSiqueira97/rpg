@@ -39,12 +39,18 @@ async def jogar(client, app, classe="espadachim", runas=300, inventario=None):
     user_id = app.state.store.user_by_token(headers["Authorization"].split(" ", 1)[1]).id
     stored = app.state.store.get_character(user_id, character["id"])
     satchel = dict(stored.satchel or {})
-    satchel["runas"] = runas
     if inventario is not None:
         satchel["inventario"] = list(inventario)
     stored.satchel = satchel
     app.state.store.update_character(stored)
+    if runas:
+        app.state.store.wallet_apply("personagem", character["id"], "runas", runas, reason="teste",
+                                     source_type="teste", key=f"teste:{character['id']}", now=1)
     return headers, character["id"], user_id
+
+
+def saldo(app, character_id):
+    return app.state.store.wallet_balance("personagem", character_id, "runas")
 
 
 def mochila(app, user_id, character_id):
@@ -75,14 +81,17 @@ async def test_duas_missoes_abertas_e_compra_na_cidade_nao_se_apagam(client, app
     assert compra.status_code == 200  # 300 - 50 = 250, poção na mochila
 
     mundo_a = app.state.store.saga_memory(user_id, a)["mundo"]
-    mudar_mundo(app, user_id, a, runas=mundo_a["runas"] + 50, inventario=mundo_a["inventario"] + ["Tônico Instável"])
+    mudar_mundo(app, user_id, a, inventario=mundo_a["inventario"] + ["Tônico Instável"])
+    # Recompensa das duas missões vai para a carteira; repetir a chave não paga de novo.
+    for saga, valor in ((a, 50), (b, 80), (a, 50)):
+        app.state.store.wallet_apply("personagem", character_id, "runas", valor, reason="Recompensa",
+                                     source_type="missao", source_id=saga, key=f"recompensa:missao:{saga}", now=2)
     assert (await client.post(f"/api/sagas/{a}/abandonar", headers=headers, json={})).status_code == 200
-    mundo_b = app.state.store.saga_memory(user_id, b)["mundo"]
-    mudar_mundo(app, user_id, b, runas=mundo_b["runas"] + 80)
     assert (await client.post(f"/api/sagas/{b}/abandonar", headers=headers, json={})).status_code == 200
 
     final = mochila(app, user_id, character_id)
-    assert final["runas"] == 300 - 50 + 50 + 80
+    assert saldo(app, character_id) == 300 - 50 + 50 + 80
+    assert "runas" not in final
     assert final["inventario"].count("Poção de Cura") == 1
     assert final["inventario"].count("Tônico Instável") == 1
 
@@ -92,9 +101,9 @@ async def test_devolucao_acontece_uma_vez_e_nao_apaga_compra_posterior(client, a
     headers, character_id, user_id = await jogar(client, app, runas=200, inventario=[])
     saga = await nova_missao(client, headers, character_id)
     mundo = app.state.store.saga_memory(user_id, saga)["mundo"]
-    mudar_mundo(app, user_id, saga, runas=mundo["runas"] + 50)
+    mudar_mundo(app, user_id, saga, inventario=mundo["inventario"] + ["Poção de Cura"])
     assert (await client.post(f"/api/sagas/{saga}/abandonar", headers=headers, json={})).status_code == 200
-    assert mochila(app, user_id, character_id)["runas"] == 250
+    assert mochila(app, user_id, character_id)["inventario"].count("Poção de Cura") == 1
 
     compra = await client.post(f"/api/personagens/{character_id}/loja", headers=headers,
                                json={"item": "tonico", "chave": "t1"})
@@ -104,8 +113,9 @@ async def test_devolucao_acontece_uma_vez_e_nao_apaga_compra_posterior(client, a
     assert turno.status_code == 409
     assert app.state.store.return_satchel(user_id, saga, merge_satchel) is None
     final = mochila(app, user_id, character_id)
-    assert final["runas"] == 200
+    assert saldo(app, character_id) == 150
     assert final["inventario"].count("Tônico Instável") == 1
+    assert final["inventario"].count("Poção de Cura") == 1
 
 
 def test_merge_aplica_itens_removidos_e_equipamento_trocado():
@@ -119,7 +129,7 @@ def test_merge_aplica_itens_removidos_e_equipamento_trocado():
     atual = {"runas": 30, "inventario": ["Poção de Cura", "um broquel", "Tônico Instável"],
              "equipados": {"arma": {"id": "rapieira", "nome": "uma rapieira"}}, "ultimaChave": "x"}
     final = merge_satchel(atual, mundo)
-    assert final["runas"] == 24
+    assert "runas" not in final  # Runas não passam pela mochila
     assert final["inventario"] == ["Tônico Instável"]
     assert final["equipados"]["escudo"]["id"] == "broquel"
     assert final["ultimaChave"] == "x"  # campos da cidade são preservados
@@ -131,9 +141,9 @@ def test_merge_de_missao_antiga_mantem_comportamento_anterior():
     assert final["runas"] == 7 and final["inventario"] == ["Poção de Cura"]
 
 
-def test_runas_nunca_ficam_negativas():
+def test_mochila_ignora_runas_do_mundo():
     mundo = {"mochilaInicial": {"runas": 100}, "runas": 0, "inventario": [], "equipados": {}}
-    assert merge_satchel({"runas": 20}, mundo)["runas"] == 0
+    assert "runas" not in merge_satchel({"runas": 20}, mundo)
 
 
 @pytest.mark.parametrize("classe", sorted(CLASSES))

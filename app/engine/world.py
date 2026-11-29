@@ -92,7 +92,7 @@ def _possessions(satchel: dict) -> list[str]:
 def merge_satchel(current: dict | None, world: dict) -> dict:
     """Devolve à ficha o resultado da missão aplicando só a diferença desde o início dela.
 
-    - Runas: saldo atual + (Runas no fim da missão - Runas no início), nunca negativo.
+    - Runas não passam por aqui: moram na carteira (E1) e são debitadas/creditadas na hora.
     - Itens: o que saiu durante a missão sai da mochila atual; o que entrou, entra.
     - Equipamento: só os espaços que a missão mudou são atualizados.
     Missões antigas (sem `mochilaInicial`) mantêm o comportamento anterior.
@@ -106,8 +106,6 @@ def merge_satchel(current: dict | None, world: dict) -> dict:
         return merged
     start = _normalized_satchel(start)
     now = _normalized_satchel(base)
-
-    runas = max(0, now["runas"] + final["runas"] - start["runas"])
 
     start_count = Counter(_item_key(name) for name in _possessions(start))
     final_items = _possessions(final)
@@ -146,8 +144,8 @@ def merge_satchel(current: dict | None, world: dict) -> dict:
             inventory.pop(index)
 
     merged = dict(base)
+    merged.pop("runas", None)
     merged.update({
-        "runas": runas,
         "inventario": inventory,
         "equipados": equipped,
         "casa": now["casa"] or final["casa"],

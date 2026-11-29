@@ -75,6 +75,8 @@ from app.engine.world import (
     shop_catalog,
 )
 from app.story import clean_line, validate_attributes
+from app.items import ITEMS, catalogo_publico, descrever, raridade
+from app.wallet import WalletError, chave_unica
 
 USERNAME = re.compile(r"^[A-Za-z0-9_\u00C0-\u024f]{3,24}$")
 STATIC = "static"
@@ -233,7 +235,6 @@ def create_app(
             sheet["retrato"] = gallery_portrait(portrait_id)
         # Kit inicial (5e): toda ficha nasce com uma forma válida de atacar, coerente com a classe.
         satchel = {
-            "runas": 0,
             "inventario": list(sheet.get("equipamento") or ["um pertence pessoal"]),
             "equipados": {},
             "casa": False,
@@ -242,7 +243,7 @@ def create_app(
         character = store.create_character(
             user.id, name, origin, archetype, concept, attributes, clock(), sheet, satchel=satchel
         )
-        return _public_character(character)
+        return _public_character(character, store)
 
     @app.post("/api/personagens/{character_id}/retrato")
     async def retrato(character_id: str, request: Request):
@@ -276,7 +277,7 @@ def create_app(
         sheet["retrato"] = portrait
         character.sheet = sheet
         store.update_character(character)
-        return _public_character(character)
+        return _public_character(character, store)
 
     @app.get("/api/retratos/{name}")
     async def retrato_arquivo(name: str):
@@ -309,6 +310,32 @@ def create_app(
     @app.get("/api/catalogo")
     async def catalogo():
         return public_catalog()
+
+    @app.get("/api/itens")
+    async def itens():
+        return catalogo_publico()
+
+    @app.get("/api/carteira")
+    async def carteira(request: Request):
+        """Saldo e histórico: Runas da ficha escolhida e Diamantes da conta."""
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        character_id = str(request.query_params.get("personagemId") or "")
+        payload = {
+            "diamantes": {
+                "saldo": store.wallet_balance("conta", user.id, "diamantes", clock()),
+                "historico": store.wallet_history("conta", user.id, "diamantes"),
+            },
+        }
+        if character_id:
+            if store.get_character(user.id, character_id) is None:
+                return _erro(404, "nao_encontrado", "Ficha não encontrada.")
+            payload["runas"] = {
+                "saldo": store.wallet_balance("personagem", character_id, "runas", clock()),
+                "historico": store.wallet_history("personagem", character_id, "runas"),
+            }
+        return payload
 
     @app.get("/api/referencias/anilist")
     async def buscar_referencias_anilist(request: Request):
@@ -419,7 +446,7 @@ def create_app(
         character.attributes = attributes
         character.sheet = sheet
         store.update_character(character)
-        return _public_character(character)
+        return _public_character(character, store)
 
     @app.post("/api/personagens/{character_id}/rito")
     async def rito(character_id: str, request: Request):
@@ -440,7 +467,7 @@ def create_app(
         sheet["ritoPronto"] = False
         character.sheet = sheet
         store.update_character(character)
-        return _public_character(character)
+        return _public_character(character, store)
 
     @app.post("/api/personagens/{character_id}/respec")
     async def respec(character_id: str, request: Request):
@@ -470,7 +497,7 @@ def create_app(
         character.attributes = attributes
         character.sheet = sheet
         store.update_character(character)
-        return _public_character(character)
+        return _public_character(character, store)
 
     @app.get("/api/personagens")
     async def listar_personagens(request: Request):
@@ -499,6 +526,8 @@ def create_app(
         apply_satchel(world, character.satchel)
         # Fichas antigas, criadas antes do kit, recebem-no uma única vez na próxima missão.
         grant_starting_kit(world, str((character.sheet or {}).get("classeId") or ""), character.attributes)
+        # Runas moram na carteira; no mundo fica só o saldo para exibir e para o narrador.
+        world["runas"] = store.wallet_balance("personagem", character.id, "runas", clock())
         saga = store.create_saga(
             user.id,
             character,
@@ -537,7 +566,7 @@ def create_app(
 
     def _satchel(character) -> dict:
         satchel = dict(character.satchel) if isinstance(character.satchel, dict) else {}
-        satchel.setdefault("runas", 0)
+        satchel.pop("runas", None)  # Runas moram na carteira (E1)
         satchel.setdefault("inventario", [])
         satchel.setdefault("equipados", {})
         satchel.setdefault("casa", False)
@@ -545,12 +574,22 @@ def create_app(
 
     def _cidade_payload(character) -> dict:
         satchel = _satchel(character)
+        loja = []
+        for item in shop_catalog():
+            definicao = ITEMS.get(item["id"])
+            if definicao:
+                rar = raridade(item["id"])
+                item = {**item, "categoria": definicao["categoria"], "raridade": rar["id"], "raridadeNome": rar["nome"]}
+            else:
+                item = {**item, "categoria": "servico", "raridade": "", "raridadeNome": ""}
+            loja.append(item)
         return {
-            "runas": satchel["runas"],
+            "runas": store.wallet_balance("personagem", character.id, "runas", clock()),
+            "inventarioDetalhado": [descrever(nome) for nome in satchel["inventario"]],
             "inventario": satchel["inventario"],
             "equipados": equipment_details(satchel),
             "casa": satchel["casa"],
-            "loja": shop_catalog(),
+            "loja": loja,
             "detalhamento": _character_detail(
                 character.attributes,
                 character.sheet or {},
@@ -581,12 +620,24 @@ def create_app(
         if character is None:
             return _erro(404, "nao_encontrado", "Ficha não encontrada.")
         body = await _body(request)
-        satchel = _satchel(character)
-        result = city_buy(satchel, str(body.get("item") or ""), str(body.get("chave") or ""))
+        item_id = str(body.get("item") or "")
+        chave = str(body.get("chave") or "")[:80]
+        key = f"cidade:{character_id}:{chave}" if chave else chave_unica(f"cidade:{character_id}")
+
+        def comprar(satchel: dict) -> dict:
+            result = city_buy(satchel, item_id)
+            result["itemId"] = item_id
+            if result.get("ok"):
+                result["motivo"] = result["linhas"][0]
+            return result
+
+        try:
+            result = store.spend_runas_on_satchel(user.id, character_id, key, clock(), comprar)
+        except WalletError as exc:
+            return _erro(400, "loja", exc.message)
         if not result["ok"]:
             return _erro(400, "loja", result["linhas"][0])
-        character.satchel = result["satchel"]
-        store.update_character(character)
+        character = store.get_character(user.id, character_id)
         return {"ok": True, "linhas": result["linhas"], "cidade": _cidade_payload(character)}
 
     @app.post("/api/personagens/{character_id}/equipamento")
@@ -652,17 +703,30 @@ def create_app(
         if mission_terminal(memory["mundo"]):
             return _erro(400, "missao", "A missão já está encerrada.")
         body = await _body(request)
-        result = buy(memory["mundo"], str(body.get("item") or ""), str(clock()))
-        if result["ok"]:
-            store.save_world(user.id, saga_id, memory["mundo"])
+        item_id = str(body.get("item") or "")
+        chave = str(body.get("chave") or "")[:80]
+        key = f"loja:{saga_id}:{chave}" if chave else chave_unica(f"loja:{saga_id}")
+        seed = str(clock())
+
+        def comprar(world: dict) -> dict:
+            result = buy(world, item_id, seed)
+            if result.get("ok"):
+                result["motivo"] = result["linhas"][0]
+            return result
+
+        try:
+            result, world = store.spend_runas_in_saga(user.id, saga_id, key, clock(), comprar)
+        except WalletError as exc:
+            return _erro(400, "loja", exc.message)
+        world = world or memory["mundo"]
         character = store.get_character(user.id, memory["personagemId"])
         detail = _character_detail(
             character.attributes, character.sheet or {}, character.archetype,
             name=character.name, origin=character.origin, concept=character.concept,
-            world=memory["mundo"],
+            world=world,
         ) if character else None
         return {
-            "ok": result["ok"], "linhas": result["linhas"], "mundo": memory["mundo"],
+            "ok": result["ok"], "linhas": result["linhas"], "mundo": world,
             "loja": list(SHOP), "detalhamentoFicha": detail,
         }
 
@@ -1336,7 +1400,7 @@ def _signed_detail(value: int) -> str:
     return f"+{value}" if value >= 0 else str(value)
 
 
-def _public_character(character) -> dict:
+def _public_character(character, store: Store | None = None) -> dict:
     sheet = character.sheet or {}
     vida_max = int(sheet.get("vidaMax") or 0) or max(1, 8 + int(character.attributes["vigor"]))
     return {
@@ -1357,7 +1421,7 @@ def _public_character(character) -> dict:
         "estagio": sheet.get("estagio") or 0,
         "pendente": bool(sheet.get("pendente")),
         "ficha": sheet,
-        "runas": int(((character.satchel or {}) if isinstance(character.satchel, dict) else {}).get("runas") or 0),
+        "runas": store.wallet_balance("personagem", character.id, "runas") if store is not None else 0,
         "detalhamento": _character_detail(
             character.attributes,
             sheet,
@@ -1370,7 +1434,7 @@ def _public_character(character) -> dict:
 
 
 def _character_cards(store: Store, user_id: str) -> list[dict]:
-    cards = [_public_character(item) for item in store.list_characters(user_id)]
+    cards = [_public_character(item, store) for item in store.list_characters(user_id)]
     by_character: dict[str, dict] = {}
     for saga in store.list_sagas(user_id):
         if saga["vazia"] or saga["personagemId"] in by_character:

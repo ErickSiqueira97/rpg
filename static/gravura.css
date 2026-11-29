@@ -1594,3 +1594,18 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
   /* No celular o placar já mostra os lutadores; os cartões completos ficam no fim da página. */
   #duelo .coluna-painel { margin-top: 0.5rem; }
 }
+
+/* =====================================================================
+   RARIDADES (E1): seis graus, sempre com o nome escrito; a moldura só reforça.
+   ===================================================================== */
+.selo-raridade {
+  display: inline-block; padding: 0 0.45rem; border: 1px solid var(--filete);
+  font: 600 0.68rem/1.6 var(--texto); text-transform: uppercase; letter-spacing: 0.1em; color: var(--sepia);
+  vertical-align: middle; white-space: nowrap; justify-self: start; align-self: start; width: max-content; max-width: 100%;
+}
+.selo-raridade[data-raridade="incomum"] { border-color: var(--sepia); color: var(--tinta); }
+.selo-raridade[data-raridade="raro"] { border-color: var(--ouro); color: var(--tinta); }
+.selo-raridade[data-raridade="epico"] { border-color: var(--carmim); color: var(--carmim); }
+.selo-raridade[data-raridade="lendario"] { border: 3px double var(--ouro); color: var(--tinta); }
+.selo-raridade[data-raridade="mitico"] { border: 3px double var(--carmim); color: var(--carmim); }
+.selo-raridade[data-raridade="servico"] { border-style: dashed; }

@@ -54,14 +54,19 @@ async def jogar(client):
 
 
 def satchel_com_runas(app, user_id, character_id, runas=500, inventario=None, equipados=None):
-    character = app.state.store.get_character(user_id, character_id)
+    """Prepara a ficha: itens na mochila e saldo na carteira (Runas moram na carteira desde a E1)."""
+    store = app.state.store
+    character = store.get_character(user_id, character_id)
     character.satchel = {
-        "runas": runas,
         "inventario": list(inventario or []),
         "equipados": dict(equipados or {}),
         "casa": False,
     }
-    app.state.store.update_character(character)
+    store.update_character(character)
+    atual = store.wallet_balance("personagem", character_id, "runas", 1)
+    if runas != atual:
+        store.wallet_apply("personagem", character_id, "runas", runas - atual, reason="teste", source_type="teste",
+                           key=f"teste:{character_id}:{runas}:{atual}", now=1)
     return character
 
 
@@ -251,7 +256,7 @@ async def test_derrota_falha_missão_e_preserva_ficha_e_mochila(client, app):
     character = app.state.store.get_character(user_id, character_id)
     assert character.sheet["xp"] == 0
     assert character.satchel["inventario"] == ["Poção de Cura", "um broquel"]
-    assert character.satchel["runas"] == 120
+    assert app.state.store.wallet_balance("personagem", character_id, "runas") == 120
 
     cidade = await client.get(f"/api/personagens/{character_id}/cidade", headers=headers)
     assert cidade.json()["inventario"] == ["Poção de Cura", "um broquel"]
@@ -291,9 +296,9 @@ async def test_missão_encerrada_nao_recebe_acoes_nem_compra(client, app):
     )
     assert equip.status_code == 400
 
-    # A mochila da ficha recebeu o saldo da missão encerrada.
+    # Desde a E1 as Runas moram na carteira: mexer no número do mundo não cria dinheiro.
     cidade = await client.get(f"/api/personagens/{character_id}/cidade", headers=headers)
-    assert cidade.json()["runas"] == 200
+    assert cidade.json()["runas"] == 0
 
 
 @pytest.mark.asyncio
