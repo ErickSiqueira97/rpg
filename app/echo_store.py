@@ -50,7 +50,41 @@ ECHO_MIGRATIONS = {
             turno INTEGER NOT NULL DEFAULT 0
         );
     """,
+    # Fase B — memória individual (amplia npc_knowledge) e relações por dimensão, com histórico.
+    "echo_b_v1": """
+        ALTER TABLE npc_knowledge ADD COLUMN character_id TEXT;
+        ALTER TABLE npc_knowledge ADD COLUMN campanha TEXT;
+        ALTER TABLE npc_knowledge ADD COLUMN escolha TEXT;
+        ALTER TABLE npc_knowledge ADD COLUMN confiabilidade INTEGER NOT NULL DEFAULT 100;
+        ALTER TABLE npc_knowledge ADD COLUMN meio TEXT NOT NULL DEFAULT '';
+        CREATE INDEX IF NOT EXISTS idx_npc_knowledge_echo ON npc_knowledge(character_id, campanha, npc);
+        CREATE TABLE IF NOT EXISTS echo_relations (
+            character_id TEXT NOT NULL,
+            campanha TEXT NOT NULL,
+            alvo TEXT NOT NULL,
+            nome TEXT NOT NULL,
+            dimensoes_json TEXT NOT NULL DEFAULT '{}',
+            updated_at INTEGER NOT NULL,
+            PRIMARY KEY (character_id, campanha, alvo)
+        );
+        CREATE TABLE IF NOT EXISTS echo_relation_history (
+            id TEXT PRIMARY KEY,
+            character_id TEXT NOT NULL,
+            campanha TEXT NOT NULL,
+            alvo TEXT NOT NULL,
+            saga_id TEXT NOT NULL,
+            deltas_json TEXT NOT NULL,
+            motivo TEXT NOT NULL,
+            escolha TEXT NOT NULL DEFAULT '',
+            dedup TEXT NOT NULL,
+            created_at INTEGER NOT NULL,
+            UNIQUE (character_id, campanha, dedup)
+        );
+        CREATE INDEX IF NOT EXISTS idx_echo_rel_hist ON echo_relation_history(character_id, campanha, alvo, created_at);
+    """,
 }
+
+DIMENSOES = ("confianca", "respeito", "medo", "afinidade", "rivalidade", "gratidao", "ressentimento", "divida", "lealdade")
 
 
 def _j(value, vazio="[]") -> str:
@@ -62,7 +96,7 @@ class EchoStoreMixin:
 
     # ------------------------------------------------------------------ gravação (dentro da transação do turno)
     def _echo_write(self, db, saga_id: str, echo: dict, now: int) -> dict:
-        criados = {"escolhas": 0}
+        criados = {"escolhas": 0, "relacoes": 0}
         escopo = echo.get("escopo") or {}
         user_id, character_id, campanha = escopo.get("user_id"), escopo.get("character_id"), escopo.get("campanha")
         if not (user_id and character_id and campanha):
@@ -82,6 +116,34 @@ class EchoStoreMixin:
                  escolha["dedup"], now),
             )
             criados["escolhas"] += cursor.rowcount
+        if echo.get("conhecimentos"):
+            # Memória individual dos NPCs: a mesma tabela da Memory Engine (npc_knowledge), com escopo ECHO.
+            criados["conhecimentos"] = self._memory_write(db, saga_id, {"conhecimentos": echo["conhecimentos"]}, now)["conhecimentos"]
+        for mudanca in echo.get("relacoes") or []:
+            # Histórico primeiro: se a mesma mudança já foi aplicada (reprocessamento), não soma de novo.
+            cursor = db.execute(
+                """INSERT OR IGNORE INTO echo_relation_history (id, character_id, campanha, alvo, saga_id, deltas_json,
+                   motivo, escolha, dedup, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)""",
+                (str(uuid.uuid4()), character_id, campanha, mudanca["alvo"], saga_id, _j(mudanca["deltas"], "{}"),
+                 mudanca["motivo"][:240], mudanca.get("escolha") or "", mudanca["dedup"], now),
+            )
+            if not cursor.rowcount:
+                continue
+            row = db.execute(
+                "SELECT dimensoes_json FROM echo_relations WHERE character_id = ? AND campanha = ? AND alvo = ?",
+                (character_id, campanha, mudanca["alvo"]),
+            ).fetchone()
+            dims = json.loads(row["dimensoes_json"]) if row else {}
+            for dim, delta in mudanca["deltas"].items():
+                if dim in DIMENSOES:
+                    dims[dim] = max(-10, min(10, int(dims.get(dim, 0)) + int(delta)))
+            db.execute(
+                """INSERT INTO echo_relations (character_id, campanha, alvo, nome, dimensoes_json, updated_at)
+                   VALUES (?,?,?,?,?,?) ON CONFLICT(character_id, campanha, alvo)
+                   DO UPDATE SET dimensoes_json = excluded.dimensoes_json, updated_at = excluded.updated_at""",
+                (character_id, campanha, mudanca["alvo"], mudanca.get("nome") or mudanca["alvo"], _j(dims, "{}"), now),
+            )
+            criados["relacoes"] += 1
         if echo.get("relogio") is not None:
             db.execute(
                 "INSERT INTO echo_clock (character_id, turno) VALUES (?, ?) "
@@ -124,3 +186,33 @@ class EchoStoreMixin:
         with self._lock:
             rows = self._db.execute(sql, params).fetchall()
         return [self._escolha(r) for r in rows]
+
+    def echo_relation(self, character_id: str, campanha: str, alvo: str) -> dict:
+        with self._lock:
+            row = self._db.execute(
+                "SELECT dimensoes_json FROM echo_relations WHERE character_id = ? AND campanha = ? AND alvo = ?",
+                (character_id, campanha, alvo),
+            ).fetchone()
+        return json.loads(row["dimensoes_json"]) if row else {}
+
+    def echo_relations(self, character_id: str, campanha: str, alvos: list[str] | None = None) -> dict[str, dict]:
+        sql = "SELECT alvo, nome, dimensoes_json FROM echo_relations WHERE character_id = ? AND campanha = ?"
+        params: list = [character_id, campanha]
+        if alvos is not None:
+            if not alvos:
+                return {}
+            sql += " AND alvo IN (%s)" % ",".join("?" * len(alvos))
+            params += alvos
+        with self._lock:
+            rows = self._db.execute(sql, params).fetchall()
+        return {r["alvo"]: {"nome": r["nome"], **json.loads(r["dimensoes_json"])} for r in rows}
+
+    def echo_relation_history(self, character_id: str, campanha: str, alvo: str) -> list[dict]:
+        with self._lock:
+            rows = self._db.execute(
+                """SELECT * FROM echo_relation_history WHERE character_id = ? AND campanha = ? AND alvo = ?
+                   ORDER BY created_at, rowid""",
+                (character_id, campanha, alvo),
+            ).fetchall()
+        return [{"deltas": json.loads(r["deltas_json"]), "motivo": r["motivo"], "escolha": r["escolha"], "sagaId": r["saga_id"]}
+                for r in rows]

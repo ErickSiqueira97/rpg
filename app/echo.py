@@ -167,6 +167,158 @@ def classificar_escolhas(*, antes: dict, depois: dict, resolved: dict, player_te
     return escolhas
 
 
+# --------------------------------------------------------------------------- Fase B: percepção, memória, relações
+
+def chave_npc(nome: str) -> str:
+    return _fold(nome).strip()
+
+
+def percepcao(world: dict) -> dict[str, str]:
+    """O que cada NPC presente percebe do protagonista neste turno: 'viu', 'ouviu' ou 'nada'.
+
+    Reaproveita o sistema existente: presença e local (Memory Engine), furtividade (mundo.furtivo),
+    o que cada NPC da missão percebe (npcs.percebe) e se está distraído. Estar no local não basta.
+    """
+    from app.memory import testemunhas
+
+    escondido = bool((world.get("furtivo") or {}).get("escondido"))
+    resultado: dict[str, str] = {}
+    atores = {str(a.get("nomePublico")): a for a in npcs_engine.atores(world)}
+    for nome in testemunhas(world):
+        npc = next((n for n in world.get("npcs") or [] if isinstance(n, dict) and n.get("nome") == nome), {})
+        if npc.get("consciente") is False or _fold(npc.get("estado")) in {"dormindo", "inconsciente", "desacordado"}:
+            resultado[nome] = "nada"
+            continue
+        ator = atores.get(nome)
+        if ator is not None:
+            percebe = str(ator.get("percebe") or "localizado")
+            if int(ator.get("distraido") or 0) > 0:
+                resultado[nome] = "ouviu" if percebe != "nada" else "nada"
+            elif percebe == "localizado" and not escondido:
+                resultado[nome] = "viu"
+            elif percebe in {"ruido", "movimento", "presenca"}:
+                resultado[nome] = "ouviu"
+            else:
+                resultado[nome] = "nada"
+            continue
+        resultado[nome] = "nada" if escondido else "viu"
+    return resultado
+
+
+def temperamento(world: dict, nome: str) -> str:
+    """honesto, corrupto ou neutro, pelos dados persistidos do NPC (papel, personalidade, perfil)."""
+    npc = next((n for n in world.get("npcs") or [] if isinstance(n, dict) and n.get("nome") == nome), {})
+    ator = next((a for a in npcs_engine.atores(world) if str(a.get("nomePublico")) == nome), {})
+    texto = _fold(" ".join(str(npc.get(k) or "") for k in ("papel", "personalidade", "notas", "objetivos")))
+    if ator.get("perfil") in {"contrabandista", "assassino"} or re.search(r"\b(corrupt\w*|ganancios\w*|venal|suborn\w*|receptador|contrabandist\w*|chantag\w*)\b", texto):
+        return "corrupto"
+    if ator.get("perfil") == "guarda" or re.search(r"\b(honest\w*|leal|justo|correto|integr\w*|guarda|sentinela|ordem)\b", texto):
+        return "honesto"
+    return "neutro"
+
+
+def rival_de(world: dict, nome: str, vitima: str) -> bool:
+    if not vitima:
+        return False
+    npc = next((n for n in world.get("npcs") or [] if isinstance(n, dict) and n.get("nome") == nome), {})
+    texto = _fold(f"{npc.get('relacoes') or ''} {npc.get('notas') or ''}")
+    partes = [p for p in re.findall(r"\w+", _fold(vitima)) if len(p) >= 4]
+    return bool(any(p in texto for p in partes) and re.search(r"\b(inimig\w*|rival\w*|odei\w*|detest\w*|concorrent\w*)\b", texto))
+
+
+# (tipo, resultado) → deltas para o alvo/vítima e para quem testemunhou (por temperamento).
+REGRAS_RELACAO = {
+    ("ajuda", "*"): {"alvo": {"gratidao": 2, "afinidade": 1, "confianca": 1}, "honesto": {"respeito": 1}},
+    ("promessa", "*"): {"alvo": {"confianca": 1, "divida": 1}},
+    ("ameaca", "sucesso"): {"alvo": {"medo": 2, "ressentimento": 2, "confianca": -1}, "honesto": {"confianca": -1}},
+    ("ameaca", "falha"): {"alvo": {"ressentimento": 1, "respeito": -1}},
+    ("ameaca", "declarado"): {"alvo": {"medo": 1, "ressentimento": 1}},
+    ("mentira", "falha"): {"alvo": {"confianca": -2, "ressentimento": 1}},
+    ("persuasao", "sucesso"): {"alvo": {"confianca": 1}},
+    ("ataque", "*"): {"alvo": {"medo": 1, "ressentimento": 2, "rivalidade": 1}, "honesto": {"confianca": -1, "medo": 1}},
+    ("matar", "*"): {"honesto": {"medo": 2, "confianca": -2}, "corrupto": {"respeito": 1}, "neutro": {"medo": 2}},
+    ("vencer_rendido", "*"): {"alvo": {"medo": 2, "respeito": 1}, "honesto": {"respeito": 1}},
+    ("poupar", "*"): {"alvo": {"gratidao": 2, "respeito": 1}, "honesto": {"respeito": 1}, "neutro": {"respeito": 1}},
+    ("furto", "*"): {"vitima": {"confianca": -3, "ressentimento": 2}, "honesto": {"confianca": -2}, "corrupto": {"respeito": 1}, "rival": {"afinidade": 1}},
+    ("roubo", "*"): {"vitima": {"confianca": -4, "ressentimento": 3, "medo": 2}, "honesto": {"confianca": -2, "medo": 1}, "corrupto": {"respeito": 1}, "rival": {"afinidade": 1}},
+    ("homicidio", "*"): {"honesto": {"medo": 3, "confianca": -3}, "corrupto": {"medo": 1}, "neutro": {"medo": 3}},
+    ("entrega", "*"): {"alvo": {"gratidao": 1, "confianca": 1}},
+    ("desmascarar", "*"): {"alvo": {"ressentimento": 3, "medo": 1, "rivalidade": 2}, "honesto": {"respeito": 1}},
+    ("acusacao", "*"): {"alvo": {"ressentimento": 1}},
+    ("traicao", "*"): {"alvo": {"confianca": -5, "ressentimento": 4, "lealdade": -3}},
+}
+
+# O que o NPC tende a fazer com o que percebeu (personalidade + papel na cena). Não é sorteio.
+REACOES = {
+    ("honesto", "crime"): "denunciar",
+    ("corrupto", "crime"): "chantagear",
+    ("rival", "crime"): "acobertar",
+    ("honesto", "violencia"): "denunciar",
+    ("corrupto", "violencia"): "tirar_proveito",
+    ("vitima", "crime"): "denunciar",
+}
+CRIMES = {"furto", "roubo", "homicidio", "vandalismo", "agressao"}
+VIOLENCIA = {"matar", "ataque", "ameaca"}
+MEMORIA_DO_ALVO = {
+    "promessa": "promessa", "ajuda": "experiencia_positiva", "poupar": "experiencia_positiva", "entrega": "experiencia_positiva",
+    "ameaca": "medo", "ataque": "experiencia_negativa", "furto": "experiencia_negativa", "roubo": "experiencia_negativa",
+    "desmascarar": "experiencia_negativa", "traicao": "traicao", "mentira": "experiencia_negativa", "vencer_rendido": "medo",
+}
+
+
+def _regra(tipo: str, resultado: str) -> dict:
+    return REGRAS_RELACAO.get((tipo, resultado)) or REGRAS_RELACAO.get((tipo, "*")) or {}
+
+
+def efeitos_individuais(world: dict, escolha: dict, vistos: dict[str, str], *, personagem: str, campanha: str,
+                        character_id: str, turno: int) -> tuple[list[dict], list[dict], dict[str, str]]:
+    """Para uma escolha: memórias de cada NPC, mudanças de relação e a reação provável de cada um.
+
+    Só quem percebeu muda: quem viu lembra do fato; quem só ouviu fica com uma suspeita, sem saber quem foi.
+    Uma tentativa que falhou só afeta quem sofreu a tentativa.
+    """
+    memorias: list[dict] = []
+    relacoes: list[dict] = []
+    reacoes: dict[str, str] = {}
+    tipo, resultado = escolha["tipo"], escolha["resultado"]
+    regra = _regra(tipo, resultado)
+    alvo, vitima = escolha.get("alvo") or "", escolha.get("vitima") or ""
+    comum = {"character_id": character_id, "campanha": campanha, "escolha": escolha["dedup"], "turno": turno}
+    for nome, sentido in vistos.items():
+        if sentido == "nada":
+            continue
+        papel = "vitima" if nome == vitima else ("alvo" if nome == alvo else "testemunha")
+        if sentido == "ouviu":
+            if papel == "testemunha":
+                memorias.append({**comum, "npc": nome, "tipo": "suspeita", "conteudo": f"Ouviu algo estranho em {escolha['local'] or 'um lugar'}: parecia {tipo}, sem ver quem foi.",
+                                 "origem": "ouviu", "confiabilidade": 40})
+            continue
+        # Viu: lembra do que aconteceu, como aconteceu.
+        if escolha["estado"] == "tentativa_falhou" and papel == "testemunha":
+            memorias.append({**comum, "npc": nome, "tipo": "presenciado", "conteudo": f"Viu {personagem} tentar {tipo} e não conseguir.", "origem": "viu"})
+        else:
+            memorias.append({**comum, "npc": nome, "tipo": "presenciado", "conteudo": f"Viu: {escolha['executado'] or escolha['declarado']}", "origem": "viu"})
+        if papel in {"alvo", "vitima"} and tipo in MEMORIA_DO_ALVO:
+            memorias.append({**comum, "npc": nome, "tipo": MEMORIA_DO_ALVO[tipo], "conteudo": f"{personagem}: {escolha['declarado'] or escolha['executado']}"[:300],
+                             "origem": "viveu"})
+        temp = "rival" if rival_de(world, nome, vitima) else temperamento(world, nome)
+        deltas = dict(regra.get(papel if papel in regra else temp) or {})
+        if papel == "testemunha" and "testemunha" in regra:
+            deltas = dict(regra["testemunha"])
+        if escolha["estado"] == "tentativa_falhou" and papel == "testemunha":
+            deltas = {}
+        if deltas:
+            relacoes.append({"alvo": chave_npc(nome), "nome": nome, "deltas": deltas, "escolha": escolha["dedup"],
+                             "motivo": f"{papel}: {escolha['executado'] or escolha['declarado']}"[:240],
+                             "dedup": f"{escolha['dedup']}|{chave_npc(nome)}"})
+        categoria = "crime" if tipo in CRIMES else ("violencia" if tipo in VIOLENCIA and escolha["estado"] != "tentativa_falhou" else "")
+        reacao = REACOES.get((papel if papel == "vitima" else temp, categoria)) if categoria else None
+        if reacao:
+            reacoes[nome] = reacao
+            memorias.append({**comum, "npc": nome, "tipo": "motivacao", "conteudo": f"Pretende {reacao.replace('_', ' ')} por causa disso.", "origem": "decidiu"})
+    return memorias, relacoes, reacoes
+
+
 # --------------------------------------------------------------------------- turno
 
 
@@ -177,8 +329,25 @@ def processar_turno(store, *, user_id: str, character, saga_id: str, antes: dict
     relogio = store.echo_clock(character.id) + 1
     escolhas = classificar_escolhas(antes=antes, depois=depois, resolved=resolved, player_text=player_text, beat=beat,
                                     turno=turno, personagem=character.name, narracao_valida=narracao_valida)
+    vistos = percepcao(depois)
+    conhecimentos: list[dict] = []
+    relacoes: list[dict] = []
+    reacoes: dict[str, dict[str, str]] = {}
+    for escolha in escolhas:
+        # Crime que ninguém notou (furtividade do motor) não deixa testemunha: só evidência.
+        vistos_escolha = {n: "nada" for n in vistos} if escolha["tipo"] in CRIMES and "pista deixada no local" in escolha["evidencias"] else vistos
+        escolha["testemunhas"] = {n: s for n, s in vistos_escolha.items() if s != "nada"}
+        memorias, mudancas, reage = efeitos_individuais(depois, escolha, vistos_escolha, personagem=character.name,
+                                                       campanha=campanha, character_id=character.id, turno=turno)
+        conhecimentos += memorias
+        relacoes += mudancas
+        if reage:
+            reacoes[escolha["dedup"]] = reage
     return {
         "escopo": {"user_id": user_id, "character_id": character.id, "campanha": campanha},
         "escolhas": escolhas,
+        "conhecimentos": conhecimentos,
+        "relacoes": relacoes,
+        "reacoes": reacoes,
         "relogio": relogio,
     }

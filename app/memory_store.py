@@ -96,7 +96,13 @@ MEMORY_MIGRATIONS = {
     """,
 }
 
-TIPOS_CONHECIMENTO = ("conhecimento", "presenciado", "recebido", "suspeita", "crenca")
+TIPOS_CONHECIMENTO = (
+    "conhecimento", "presenciado", "recebido", "suspeita", "crenca",
+    # ECHO (Fase B): memórias pessoais do NPC sobre o personagem.
+    "promessa", "divida", "traicao", "experiencia_positiva", "experiencia_negativa", "medo", "motivacao",
+    # ECHO (Fase C): o que chegou por terceiros e não foi confirmado.
+    "rumor",
+)
 
 
 def _json(value) -> str:
@@ -169,12 +175,15 @@ class MemoryStoreMixin:
             if item["tipo"] not in TIPOS_CONHECIMENTO:
                 continue
             evento_id = ids_por_chave.get(item.get("evento") or "", item.get("evento_id"))
-            dedup = f"{item['npc'].casefold()}|{item['tipo']}|{evento_id or item['conteudo'][:120].casefold()}"
+            referencia = item.get("escolha") or evento_id or item["conteudo"][:120].casefold()
+            dedup = f"{item['npc'].casefold()}|{item['tipo']}|{referencia}"
             cursor = db.execute(
-                """INSERT OR IGNORE INTO npc_knowledge (id, saga_id, npc, tipo, conteudo, evento_id, origem, turno, dedup, created_at)
-                   VALUES (?,?,?,?,?,?,?,?,?,?)""",
+                """INSERT OR IGNORE INTO npc_knowledge (id, saga_id, npc, tipo, conteudo, evento_id, origem, turno, dedup,
+                   created_at, character_id, campanha, escolha, confiabilidade, meio)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (str(uuid.uuid4()), saga_id, item["npc"][:60], item["tipo"], item["conteudo"][:300], evento_id,
-                 item.get("origem") or "", int(item.get("turno") or 0), dedup, now),
+                 item.get("origem") or "", int(item.get("turno") or 0), dedup, now, item.get("character_id"),
+                 item.get("campanha"), item.get("escolha"), int(item.get("confiabilidade", 100)), item.get("meio") or ""),
             )
             criados["conhecimentos"] += cursor.rowcount
         for diag in registro.get("diagnosticos") or []:
@@ -259,6 +268,17 @@ class MemoryStoreMixin:
             ).fetchall()
         return [{"npc": r["npc"], "tipo": r["tipo"], "conteudo": r["conteudo"], "evento": r["evento_id"], "origem": r["origem"],
                  "turno": r["turno"]} for r in rows]
+
+    def npc_memories(self, character_id: str, campanha: str, npc: str, limite: int = 20) -> list[dict]:
+        """Memória do NPC sobre este personagem nesta campanha (atravessa atos e sagas da mesma campanha)."""
+        with self._lock:
+            rows = self._db.execute(
+                """SELECT * FROM npc_knowledge WHERE character_id = ? AND campanha = ? AND npc = ? COLLATE NOCASE
+                   ORDER BY created_at DESC, rowid DESC LIMIT ?""",
+                (character_id, campanha, npc, limite),
+            ).fetchall()
+        return [{"npc": r["npc"], "tipo": r["tipo"], "conteudo": r["conteudo"], "origem": r["origem"], "escolha": r["escolha"],
+                 "confiabilidade": r["confiabilidade"], "meio": r["meio"], "turno": r["turno"]} for r in reversed(rows)]
 
     def memory_transmit(self, saga_id: str, de: str, para: str, evento_id: str, turno: int, now: int) -> bool:
         """A conta a B: só o que A sabe. B passa a saber, com a origem registrada."""

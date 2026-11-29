@@ -14,9 +14,15 @@ from app.story import Character
 PERSONAGEM = Character("c1", "u1", "Lia", "Porto", "sombra", "", {}, {})
 
 
+def _sem_fk(s):
+    # Testes unitários usam ids de saga fictícios; o caminho real (com FK) é coberto pelos testes pela API.
+    s._db.execute("PRAGMA foreign_keys = OFF")
+    return s
+
+
 @pytest.fixture
 def store(tmp_path):
-    s = Store(str(tmp_path / "rpg.sqlite"))
+    s = _sem_fk(Store(str(tmp_path / "rpg.sqlite")))
     yield s
     s.close()
 
@@ -77,7 +83,7 @@ def test_a3_mesmo_evento_nao_duplica(store):
 
 def test_a4_historico_sobrevive_a_reinicio(tmp_path):
     caminho = str(tmp_path / "rpg.sqlite")
-    s = Store(caminho)
+    s = _sem_fk(Store(caminho))
     turno(s, mundo(), mundo(ultimoCrime={"crime": "roubo", "furtividade": 3, "visto": True, "estrelas": 2}), acao="assalto o Mercador Ilário")
     s.close()
     s = Store(caminho)
@@ -109,3 +115,95 @@ async def test_a6_turno_real_grava_escolha_na_mesma_transacao(tmp_path):
         escolhas = app.state.store.echo_choices(personagem["id"])
         assert escolhas and escolhas[0]["tipo"] == "furto" and escolhas[0]["campanha"] == f"missao:{saga['id']}"
     app.state.store.close()
+
+
+# =========================================================================== Fase B — percepção, memória e relações
+
+FURTO_VISTO = {"crime": "furto", "furtividade": 6, "visto": True, "estrelas": 1}
+
+
+def _cena_furto(**npcs_extra):
+    world = mundo(ultimoCrime=FURTO_VISTO)
+    world["npcs"].append({"nome": "Dona Zuleica", "papel": "vendedora", "personalidade": "gananciosa, faz chantagem",
+                          "presente": True, "local": "mercado"})
+    world["npcs"].append({"nome": "Tico Rival", "papel": "mercador", "relacoes": "inimigo declarado de Ilário",
+                          "presente": True, "local": "mercado"})
+    world["npcs"].append({"nome": "Guarda Ausente", "papel": "guarda", "presente": False, "local": "cais"})
+    return world
+
+
+def test_b6_b7_quem_estava_e_percebeu_lembra_quem_estava_longe_nao(store):
+    turno(store, mundo(), _cena_furto(), acao="furto a bolsa do Mercador Ilário")
+    assert any(m["tipo"] == "presenciado" for m in store.npc_memories("c1", "missao:s1", "Guarda Bento"))
+    assert store.npc_memories("c1", "missao:s1", "Guarda Ausente") == []
+
+
+def test_b8_npc_desacordado_ou_jogador_escondido_nao_geram_conhecimento(store):
+    dormindo = _cena_furto()
+    dormindo["npcs"][1]["estado"] = "dormindo"
+    turno(store, mundo(), dormindo, acao="furto a bolsa do Mercador Ilário", n=1)
+    assert store.npc_memories("c1", "missao:s1", "Guarda Bento") == []
+    escondido = _cena_furto()
+    escondido["furtivo"] = {"escondido": True}
+    turno(store, mundo(), escondido, acao="ameaço o Mercador Ilário de longe", n=2, saga="s2")
+    assert store.npc_memories("c1", "missao:s2", "Mercador Ilário") == []
+
+
+def test_b11_quem_so_ouviu_fica_com_suspeita_sem_saber_quem_foi(store):
+    from app.missions import SAL
+    from app.story import initial_world
+
+    world = initial_world(Character("c1", "u1", "Lia", "Porto", "sombra", "", {}, {}), SAL)
+    world["local"] = "armazém alagado"
+    ator = world["segredos"]["atores"][0]
+    ator.update({"percebe": "ruido", "emCena": True})
+    world["furtivo"] = {"escondido": True}
+    assert echo.percepcao(world)["Homem de capa encerada"] == "ouviu"
+    turno(store, initial_world(Character("c1", "u1", "Lia", "Porto", "sombra", "", {}, {}), SAL),
+          {**world, "ultimoCrime": FURTO_VISTO}, acao="furto um saco de sal")
+    memorias = store.npc_memories("c1", "missao:s1", "Homem de capa encerada")
+    assert [m["tipo"] for m in memorias] == ["suspeita"] and memorias[0]["confiabilidade"] == 40
+    assert "Lia" not in memorias[0]["conteudo"]  # suspeita sem identidade
+
+
+def test_b13_b15_relacoes_mudam_com_justificativa_e_cada_um_reage_do_seu_jeito(store):
+    registro = turno(store, mundo(), _cena_furto(), acao="furto a bolsa do Mercador Ilário")
+    vitima = store.echo_relation("c1", "missao:s1", "mercador ilario")
+    assert vitima["confianca"] == -3 and vitima["ressentimento"] == 2
+    assert store.echo_relation("c1", "missao:s1", "guarda bento") == {"confianca": -2}
+    assert store.echo_relation("c1", "missao:s1", "dona zuleica") == {"respeito": 1}
+    assert store.echo_relation("c1", "missao:s1", "tico rival") == {"afinidade": 1}
+    reacoes = next(iter(registro["reacoes"].values()))
+    assert reacoes == {"Mercador Ilário": "denunciar", "Guarda Bento": "denunciar", "Dona Zuleica": "chantagear", "Tico Rival": "acobertar"}
+
+
+def test_b14_relacao_nao_cresce_sozinha(store):
+    turno(store, mundo(), mundo(), acao="ajudo o Mercador Ilário a erguer a barraca", n=1)
+    antes = store.echo_relation("c1", "missao:s1", "mercador ilario")
+    for n in range(2, 60):
+        turno(store, mundo(), mundo(), acao="fico olhando o movimento do mercado", n=n)
+    assert store.echo_relation("c1", "missao:s1", "mercador ilario") == antes == {"gratidao": 2, "afinidade": 1, "confianca": 1}
+
+
+def test_b16_relacao_nao_vaza_para_outros_npcs_campanhas_ou_personagens(store):
+    turno(store, mundo(), _cena_furto(), acao="furto a bolsa do Mercador Ilário")
+    assert store.echo_relation("c1", "missao:s1", "guarda ausente") == {}
+    assert store.echo_relation("c1", "missao:outra", "mercador ilario") == {}
+    assert store.echo_relation("c2", "missao:s1", "mercador ilario") == {}
+
+
+def test_b17_historico_das_relacoes_e_reprocessar_nao_soma_de_novo(store):
+    for _ in range(3):
+        turno(store, mundo(), _cena_furto(), acao="furto a bolsa do Mercador Ilário", n=7)
+    historico = store.echo_relation_history("c1", "missao:s1", "mercador ilario")
+    assert len(historico) == 1 and historico[0]["motivo"].startswith("vitima:")
+    assert store.echo_relation("c1", "missao:s1", "mercador ilario")["confianca"] == -3
+
+
+def test_b_tentativa_que_falhou_nao_muda_quem_so_assistiu(store):
+    resolved = {"rolagem": {"tipo": "teste", "rotulo": "Intimidação", "resultado": "falha", "total": 7, "cd": 15}}
+    turno(store, mundo(), mundo(), acao="intimido o Mercador Ilário", resolved=resolved)
+    assert store.echo_relation("c1", "missao:s1", "mercador ilario") == {"ressentimento": 1, "respeito": -1}
+    assert store.echo_relation("c1", "missao:s1", "guarda bento") == {}
+    lembra = store.npc_memories("c1", "missao:s1", "Guarda Bento")
+    assert lembra and "tentar ameaca e não conseguir" in lembra[0]["conteudo"]
