@@ -43,6 +43,8 @@ from app.catalog import (
     public_catalog,
     resolve_quero,
 )
+from app.engine.dados import montar_pedido
+from app.engine.rng import registrar_dados
 from app.engine.duel import archetype_profile, fight, profile_from_character
 from app.engine.equipment import equipment_details, equip_item, grant_starting_kit, unequip_item
 from app.engine.sheet import (
@@ -835,14 +837,19 @@ def create_app(
             character.attributes, character.sheet or {}, character.archetype,
             name=character.name, origin=character.origin, concept=character.concept, world=world,
         ) if character else None
-        return {"ok": True, "linhas": result["linhas"], "mundo": world, "detalhamentoFicha": detail}
+        return {"ok": True, "linhas": result["linhas"], "mundo": world, "detalhamentoFicha": detail, "mesa": result.get("mesa")}
 
     @app.post("/api/sagas/{saga_id}/usar")
     async def usar_item(saga_id: str, request: Request):
         seed = f"{saga_id}|{clock()}"
-        return await _acao_de_mochila_na_missao(request, saga_id, lambda mundo, body: usar(
-            mundo, str(body.get("item") or ""), seed, str(body.get("chave") or "")[:80],
-        ))
+
+        def _usar(mundo, body):
+            with registrar_dados() as registro:
+                result = usar(mundo, str(body.get("item") or ""), seed, str(body.get("chave") or "")[:80])
+            result["mesa"] = montar_pedido(registro, seed)
+            return result
+
+        return await _acao_de_mochila_na_missao(request, saga_id, _usar)
 
     @app.post("/api/sagas/{saga_id}/descartar")
     async def descartar_na_missao(saga_id: str, request: Request):

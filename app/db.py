@@ -148,6 +148,16 @@ class Store:
                 payload_json TEXT NOT NULL,
                 PRIMARY KEY (saga_id, turn_key)
             );
+            -- Mesa de dados: a rolagem que já foi mostrada prende a ação daquele ponto da saga.
+            -- Reescrever a frase não troca o resultado; só a mesma ação continua o turno.
+            CREATE TABLE IF NOT EXISTS pending_rolls (
+                saga_id TEXT NOT NULL,
+                message_count INTEGER NOT NULL,
+                turn_key TEXT NOT NULL,
+                action TEXT NOT NULL,
+                created_at INTEGER NOT NULL,
+                PRIMARY KEY (saga_id, message_count)
+            );
             CREATE TABLE IF NOT EXISTS daily_turns (
                 user_id TEXT NOT NULL,
                 day TEXT NOT NULL,
@@ -992,6 +1002,28 @@ class Store:
                 """,
                 (saga_id, turn_key, json.dumps(payload, ensure_ascii=False)),
             )
+            self._db.commit()
+
+    def lock_roll(self, saga_id: str, message_count: int, turn_key: str, action: str, now: int) -> None:
+        """Prende a ação que gerou a rolagem. A primeira vence; repetir não muda nada."""
+        with self._lock:
+            self._db.execute(
+                "INSERT OR IGNORE INTO pending_rolls (saga_id, message_count, turn_key, action, created_at) VALUES (?, ?, ?, ?, ?)",
+                (saga_id, message_count, turn_key, action, now),
+            )
+            self._db.commit()
+
+    def pending_roll(self, saga_id: str, message_count: int) -> dict | None:
+        with self._lock:
+            row = self._db.execute(
+                "SELECT turn_key, action FROM pending_rolls WHERE saga_id = ? AND message_count = ?",
+                (saga_id, message_count),
+            ).fetchone()
+        return {"turn_key": row[0], "action": row[1]} if row else None
+
+    def clear_pending_rolls(self, saga_id: str) -> None:
+        with self._lock:
+            self._db.execute("DELETE FROM pending_rolls WHERE saga_id = ?", (saga_id,))
             self._db.commit()
 
     def get_roll(self, saga_id: str, turn_key: str) -> dict | None:

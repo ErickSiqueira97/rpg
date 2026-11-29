@@ -591,6 +591,7 @@ class DuelService:
             "faixa": duel["bracket"],
             "lutadores": fighters,
             "atualizado": duel["updated_at"],
+            "ultimaRolagem": state.get("ultimaRolagem"),
         }
 
     def list(self, user) -> list[dict]:
@@ -705,6 +706,14 @@ class DuelService:
                 other_world["inimigos"][0]["vida"] = max(0, int(new_world.get("vida") or 0))
             state["mundos"][str(seat)] = new_world
             state["mundos"][str(other_seat)] = other_world
+            # Mesa de dados: o que o motor rolou neste turno, para os dois assentos verem.
+            # O id é o mesmo da semente: a tela anima cada rolagem uma vez só.
+            state["ultimaRolagem"] = {
+                "id": f"{duel_id}|{duel['round']}|{seat}",
+                "assento": seat,
+                "rodada": int(duel["round"]),
+                "mesa": resolved.get("mesa"),
+            }
             lines = [line for line in (resolved.get("linhas") or []) if line]
             next_round = int(duel["round"]) + (1 if other_seat == int(state.get("primeiro", 0)) else 0)
             with self.store._lock, self.db:

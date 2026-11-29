@@ -3227,6 +3227,8 @@ async function lerEventos(response, atual, acao, contexto = {}) {
       } else if (event === "erro" || event === "cota") {
         if (playerNode) playerNode.remove();
         mostrarErro(atual, data.mensagem || "Não foi possível narrar.");
+        // Os dados já rolaram para outra frase: devolve a ação travada ao campo.
+        if (data.codigo === "rolagem_pendente" && data.acao) document.querySelector("#texto").value = data.acao;
         settled = true;
       }
     }

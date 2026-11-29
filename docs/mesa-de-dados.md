@@ -182,10 +182,62 @@ Ainda não testado: celular real, Firefox, Safari, GPU dedicada, máquina mais f
 - O 3D soma cerca de 1 MB de JS (three minificado 0,69 MB + cannon-es 0,35 MB não minificado), baixado só na primeira abertura. O servidor atual não comprime (`StaticFiles` sem gzip); vale ativar na fase 6.
 - “Aparência/animação/efeito” premium aparecem livres **só no protótipo**. A trava por Diamantes é da fase 5.
 
-## 8. Próximas fases (ordem proposta)
+## 8. Fase 2 — serviço de rolagem (feito)
+
+Nenhuma regra mudou. Nenhum sorteio mudou de lugar. A tela ainda não mostra a mesa: isso é a Fase 3.
+
+### O que o servidor passou a fazer
+
+- **Registrador de dados** (`app/engine/rng.py`): `roller()` devolve um `random.Random` que anota cada `randint(1, n)` com a origem da semente (`|teste`, `|ataque`, `|inimigos|0`…). Só anota dentro de `registrar_dados()`. A sequência sorteada é idêntica à de antes (testado com 240 sorteios por semente), então nenhuma regra nem rolagem gravada muda.
+- **Pedido da mesa** (`app/engine/dados.py`, `montar_pedido`): agrupa os dados na ordem em que o motor rolou: “Teste de Percepção”, “Ataque”, “Dano”, “Ataque inimigo”, “Dano inimigo”, “Poção”… Cada grupo diz quem rola (`jogador`, `inimigo`, `perigo`). Devolve `None` quando a ação não rolou nada, e aí a mesa não aparece.
+- **Resumo mecânico**: dado natural, modificadores (atributo, proficiência, outros bônus), total, CD ou CA e resultado, copiados do `rolagem` do motor. A soma fecha por construção: natural + modificadores = total.
+- A técnica de cura ou de vigor rola um d20 que não decide nada (comportamento antigo do motor, mantido para não mexer no sorteio). Esse d20 **não** é pedido ao jogador.
+- `resolve_action` devolve `mesa` junto de `linhas`. Ele é gravado em `rolls` como parte da resolução; rolagens antigas não têm o campo e seguem funcionando.
+
+### Entrega
+
+| Onde | Como |
+|---|---|
+| Histórias (SSE) | Novo evento `dados` com `{mesa}`, enviado **antes** da prosa; `done` também traz `mesa` |
+| Histórias (JSON) | `mesa` no corpo da resposta |
+| Duelos | `ultimaRolagem: {id, assento, rodada, mesa}` em toda visão do duelo, para os dois jogadores. O `id` é o da semente, então a tela anima cada rolagem uma vez só |
+| Poção (`/api/sagas/{id}/usar`) | `mesa` com os dados da cura |
+
+### A brecha da seção 5, fechada
+
+- A **semente** das histórias agora é o ponto da saga (`state_seed(saga_id, nº de mensagens)`), não o texto. Duas frases para o mesmo teste no mesmo ponto rolam o mesmo d20.
+- **Trava** (`pending_rolls`, tabela nova criada com `CREATE TABLE IF NOT EXISTS`; nada existente é alterado): quando o motor rola dados, a ação fica presa àquele ponto da saga. Se o turno não for gravado (aba fechada, narrador fora do ar) e o jogador mandar **outra** frase, recebe `409 rolagem_pendente` com a ação original. A tela devolve essa ação ao campo. A **mesma** ação continua com os mesmos dados. Quando o turno é gravado, a trava some.
+- Duelos já usavam semente sem texto (`duelo|rodada|assento`) e só devolvem o resultado depois de gravar; não precisaram de trava.
+- A chave de armazenamento em `rolls` continua com o texto, então reenviar exatamente a mesma frase reaproveita a resolução gravada, como antes.
+
+Resíduo conhecido: o jogador que vê o d20 do ataque e fecha a aba não pode trocar a ação, porque ela fica travada. Antes da trava ele conseguia trocar e pegar outro fluxo de dados; agora não consegue mais.
+
+### Testes
+
+`tests/test_mesa_servico.py`, 12 testes:
+- O registrador não muda a sequência.
+- Semente por estado.
+- Teste: um d20, valores iguais aos do motor, resumo que fecha a soma.
+- Ação sem rolagem: `mesa = None`.
+- Ataque separado em ataque / dano / inimigo, com dano só se acertou.
+- A técnica de cura não pede o d20.
+- Poção: os dados batem com a cura.
+- Mesma situação com outra frase: mesmos dados.
+- SSE: `dados` chega antes de `token` e é igual ao `done`.
+- Ação sem teste não manda `dados`.
+- Reescrever a ação depois de ver o dado dá 409; a mesma ação continua com os mesmos dados; depois de gravar, a trava some.
+- Duelo: `ultimaRolagem` igual para os dois assentos.
+
+Suíte inteira: 299 testes passando.
+
+Achado nos testes (não é bug do jogo): o árbitro **falso** (`RPG_LLM_FAKE`) procura palavras no prompt inteiro, e a ficha contém “ataque”. No modo de teste, então, quase toda ação vira rolagem. O árbitro real não é afetado.
+
+Pontos de rolagem que ainda não passam pelo registrador: iniciativa dos duelos PvP (`pvp._start`) e lutas automáticas (arena, Professor, simulador em `engine/duel.py`), que não têm jogador clicando. Entram na Fase 4 se fizer sentido mostrá-los.
+
+## 9. Próximas fases (ordem proposta)
 
 1. ~~**Protótipo isolado**~~ — feito (seção 7).
-2. **Serviço**: registrador em `rng.py`, campo `dados`, correção da semente (seção 5), testes de idempotência.
+2. ~~**Serviço**~~ — feito (seção 8).
 3. **Histórias**: evento `dados`, mesa contextual e buffer da prosa.
 4. **Duelos**: campo `dados` na resposta do turno, dados do oponente mostrados ao outro assento.
 5. **Cosméticos**: tema padrão grátis; encaixes premium pelo fluxo de Diamantes existente.
@@ -193,5 +245,5 @@ Ainda não testado: celular real, Firefox, Safari, GPU dedicada, máquina mais f
 
 Decisões:
 1. ~~Aprovar o adaptador próprio (three.js + cannon-es)~~ — aprovado; feito na Fase 1 (seção 7).
-2. Aprovar a troca da semente das histórias (fecha a brecha da seção 5, mas muda como a rolagem de turnos novos é sorteada; as já gravadas não mudam).
+2. ~~Aprovar a troca da semente das histórias~~ — aprovado; feito na Fase 2 (seção 8).
 3. Clique obrigatório ou lance automático com opção de clicar: o clique em toda rolagem pode cansar nas lutas longas.
