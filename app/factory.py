@@ -80,7 +80,9 @@ from app.items import ITEMS, catalogo_publico, descrever, raridade
 from app.inventory import BAU_CAPACIDADE, MOCHILA_CAPACIDADE, agrupar, descartar, mover_bau, usar
 from app.shop import COMERCIANTE_PADRAO, COMERCIANTES, comprar as comprar_oferta, vitrine
 from app.techniques import aprender as aprender_tecnica, deck as deck_da_ficha, estado_tecnicas, estudar, preparar_deck, TECNICAS
-from app.wallet import WalletError, chave_unica
+from app.items import cosmeticos_da_mesa
+from app.mesa_cosmeticos import CosmeticoErro, equipada as mesa_equipada, escolher as escolher_mesa, vitrine as vitrine_mesa
+from app.wallet import WalletError, chave_unica, gastar_diamantes
 
 USERNAME = re.compile(r"^[A-Za-z0-9_\u00C0-\u024f]{3,24}$")
 STATIC = "static"
@@ -346,6 +348,50 @@ def create_app(
                 "historico": store.wallet_history("personagem", character_id, "runas"),
             }
         return payload
+
+    # ------------------------------------------------- mesa de dados (cosméticos)
+    @app.get("/api/mesa/cosmeticos")
+    async def mesa_cosmeticos(request: Request):
+        """Coleção da mesa: grátis, premium, o que a conta tem e o que está em uso."""
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        return vitrine_mesa(store.user_prefs(user.id), store.owned_cosmetics(user.id),
+                            store.wallet_balance("conta", user.id, "diamantes", clock()))
+
+    @app.post("/api/mesa/cosmeticos/comprar")
+    async def mesa_comprar(request: Request):
+        """Compra com Diamantes pelo caminho único da carteira. O cliente manda só o id e uma chave."""
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        body = await _body(request)
+        item_id = str(body.get("itemId") or "")
+        chave = str(body.get("chave") or "")[:80]
+        if item_id not in {c["id"] for c in cosmeticos_da_mesa()}:
+            return _erro(404, "cosmetico", "Esse cosmético não existe.")
+        if not chave:
+            return _erro(400, "chave", "Pedido sem chave.")
+        try:
+            gastar_diamantes(store, user.id, item_id, "mesa:" + user.id + ":" + chave, clock())
+        except WalletError as exc:
+            return _erro(409 if exc.code == "saldo" else 400, exc.code, exc.message)
+        return vitrine_mesa(store.user_prefs(user.id), store.owned_cosmetics(user.id),
+                            store.wallet_balance("conta", user.id, "diamantes", clock()))
+
+    @app.post("/api/mesa/cosmeticos/equipar")
+    async def mesa_equipar(request: Request):
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        body = await _body(request)
+        possui = store.owned_cosmetics(user.id)
+        try:
+            mesa = escolher_mesa(store.user_prefs(user.id), possui, body)
+        except CosmeticoErro as exc:
+            return _erro(403, exc.code, exc.message)
+        prefs = store.update_user_prefs(user.id, {"mesa": mesa})
+        return vitrine_mesa(prefs, possui, store.wallet_balance("conta", user.id, "diamantes", clock()))
 
     @app.get("/api/referencias/anilist")
     async def buscar_referencias_anilist(request: Request):
@@ -1019,7 +1065,10 @@ def _public_user(store: Store, settings: Settings, user, moment: int) -> dict:
         "turnosLimite": limit,
         "resetEm": next_reset_at(moment, settings.day_offset_hours),
         "assinaturaUrl": settings.billing_checkout_url or None,
-        "preferencias": _public_prefs(store.user_prefs(user.id)),
+        "preferencias": {
+            **_public_prefs(store.user_prefs(user.id)),
+            "mesa": mesa_equipada(store.user_prefs(user.id), store.owned_cosmetics(user.id)),
+        },
     }
 
 

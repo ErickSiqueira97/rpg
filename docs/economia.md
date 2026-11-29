@@ -45,6 +45,7 @@ Este documento descreve **só o que está implementado**. O plano das próximas 
 - **Loja do Porto (Porto de Véspera)**: as 11 armas do SRD 5.2 e o broquel pelo preço do SRD (1 Runa = 1 po), as poções, o tônico e o elixir, e a Casa (100). Os preços antigos foram mantidos. A frigideira do Cozinheiro de Batalha é arma de classe e não está à venda.
 - **Casa só uma vez** (na cidade e no mercador da missão). Antes era possível comprar e pagar de novo.
 - Cosméticos só por Diamantes, e Diamantes só para cosméticos: o catálogo de ofertas recusa qualquer combinação diferente.
+- **Cosméticos da mesa de dados** (conta): 5 itens no catálogo, comprados em `POST /api/mesa/cosmeticos/comprar` por `gastar_diamantes`, com débito e posse (`account_cosmetics`) na mesma transação. Só visual; detalhes em `docs/mesa-de-dados.md`.
 - Comerciantes por região: a estrutura `COMERCIANTES` aceita mercadores com ofertas próprias; hoje só existe o do Porto. `GET /api/lojas/{id}` mostra a vitrine.
 - Ainda não há restrição de proficiência para **equipar** armas compradas (vem na etapa de equipamentos).
 

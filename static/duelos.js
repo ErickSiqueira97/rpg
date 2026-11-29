@@ -39,8 +39,9 @@
   async function encenarRolagem(host, rolagem, comClique, titulo, marca) {
     marcarVista(marca);
     try {
-      mesaModulo = mesaModulo || await import("/static/mesa/mesa-jogo.js?v=5");
-      const node = await mesaModulo.jogarPedido(host, rolagem.mesa, { semClique: !comClique, titulo });
+      mesaModulo = mesaModulo || await import("/static/mesa/mesa-jogo.js?v=6");
+      const visual = typeof visualDaMesa === "function" ? visualDaMesa() : {};
+      const node = await mesaModulo.jogarPedido(host, rolagem.mesa, { ...visual, semClique: !comClique, titulo });
       if (node) cartaoRolagem = { id: rolagem.id, node };
     } catch (error) {
       console.warn("Mesa de dados não abriu:", error);

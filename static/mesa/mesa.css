@@ -101,3 +101,20 @@
 .mesa-jogo-resumo[data-resultado="critico"] { color: var(--ouro, #d4b06a); text-shadow: 0 0 8px rgba(212, 176, 106, 0.45); }
 .mesa-jogo-resumo[data-resultado="falha"] { color: var(--vida, #e05252); }
 .mesa-jogo-fim { padding-bottom: 0.5rem; }
+
+/* Coleção da mesa no painel "Aparência" */
+.mesa-colecao { margin-top: 0.8rem; padding-top: 0.6rem; border-top: 1px solid var(--filete, #5c5a53); max-width: 30rem; }
+.mesa-colecao-titulo { margin: 0; font: 600 0.72rem/1.4 var(--texto, serif); text-transform: uppercase; letter-spacing: 0.12em; color: var(--sepia, #a6a39a); }
+.mesa-colecao-nota { margin: 0.2rem 0 0.5rem; font-size: 0.85rem; color: var(--sepia, #a6a39a); }
+.mesa-colecao-encaixe { border: 1px solid var(--filete, #5c5a53); margin: 0 0 0.6rem; padding: 0.3rem 0.6rem 0.5rem; }
+.mesa-colecao-encaixe legend { font-variant: small-caps; color: var(--ouro, #d4b06a); padding: 0 0.3rem; }
+.mesa-colecao-opcao { display: flex; flex-wrap: wrap; gap: 0.4rem 0.8rem; align-items: center; justify-content: space-between; padding: 0.35rem 0; border-top: 1px dotted var(--filete, #5c5a53); }
+.mesa-colecao-opcao:first-of-type { border-top: 0; }
+.mesa-colecao-opcao[data-em-uso="true"] .mesa-colecao-nome { color: var(--carmim, #8c1c22); }
+.mesa-colecao-texto { display: flex; flex-direction: column; min-width: 12rem; flex: 1; }
+.mesa-colecao-nome { font-weight: 600; }
+.mesa-colecao-desc { font-size: 0.82rem; color: var(--sepia, #a6a39a); }
+.mesa-colecao-botoes { display: flex; gap: 0.4rem; }
+.aparencia-painel .mesa-colecao-botoes button { min-height: 2.5rem; padding: 0.2rem 0.7rem; font-size: 0.9rem; }
+.aparencia-painel .mesa-colecao-botoes .mesa-colecao-comprar { border-color: var(--ouro, #d4b06a); }
+.mesa-colecao-previa .mesa-dados { max-height: 30vh; }

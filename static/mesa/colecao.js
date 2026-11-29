@@ -1,0 +1,119 @@
+// Coleção da mesa de dados no painel "Aparência": escolher, comprar com Diamantes e ver uma prévia.
+// Preço, saldo e posse vêm do servidor; o cliente só manda o id do item e uma chave.
+// A prévia rola um número qualquer só para mostrar o visual: não é rolagem do jogo.
+
+import { abrirMesa } from "./mesa.js";
+
+function no(tag, classe, texto) {
+  const el = document.createElement(tag);
+  if (classe) el.className = classe;
+  if (texto != null) el.textContent = texto;
+  return el;
+}
+
+function chave() {
+  return (crypto.randomUUID && crypto.randomUUID()) || String(Date.now()) + Math.random().toString(16).slice(2);
+}
+
+let previaAberta = null;
+
+async function previa(host, visual) {
+  if (previaAberta) {
+    previaAberta.fechar();
+    previaAberta = null;
+  }
+  host.replaceChildren();
+  host.hidden = false;
+  const area = no("div", "mesa-dados");
+  host.append(no("p", "mesa-colecao-nota", "Prévia: só mostra o visual, não é uma rolagem do jogo."), area);
+  host.scrollIntoView({ block: "nearest" });
+  const mesa = await abrirMesa(area, { ...visual, qualidade: "auto" });
+  previaAberta = mesa;
+  const valor = 1 + Math.floor(Math.random() * 20);
+  try {
+    await mesa.lancar([{ tipo: "d20", valor, destaque: valor === 20 }, { tipo: "d6", valor: 1 + Math.floor(Math.random() * 6) }]);
+  } finally {
+    // Mantém o quadro final por um instante e libera a GPU.
+    setTimeout(() => {
+      if (previaAberta === mesa) {
+        mesa.fechar();
+        previaAberta = null;
+        host.hidden = true;
+        host.replaceChildren();
+      }
+    }, 2500);
+  }
+}
+
+// api: a função api() do app. aoMudar(emUso): avisa o app do visual em uso.
+export async function montarColecao(raiz, { api, aoMudar, avisar }) {
+  const saldo = raiz.querySelector("#mesa-diamantes");
+  const lista = raiz.querySelector("#mesa-encaixes");
+  const caixaPrevia = raiz.querySelector("#mesa-previa");
+
+  const desenhar = (dados) => {
+    saldo.textContent = `· ${dados.diamantes} Diamantes`;
+    aoMudar && aoMudar(dados.emUso);
+    lista.replaceChildren(...dados.encaixes.map((encaixe) => {
+      const grupo = no("fieldset", "mesa-colecao-encaixe");
+      grupo.append(no("legend", null, encaixe.nome));
+      for (const op of encaixe.opcoes) {
+        const linha = no("div", "mesa-colecao-opcao");
+        linha.dataset.emUso = op.emUso ? "true" : "false";
+        const texto = no("div", "mesa-colecao-texto");
+        texto.append(no("span", "mesa-colecao-nome", op.nome + (op.gratis ? " · grátis" : op.possui ? " · na coleção" : "")));
+        texto.append(no("span", "mesa-colecao-desc", op.descricao));
+        const botoes = no("div", "mesa-colecao-botoes");
+        const visual = { ...dados.emUso, [encaixe.id]: op.visual };
+        const ver = no("button", null, "Prévia");
+        ver.type = "button";
+        ver.addEventListener("click", () => previa(caixaPrevia, visual).catch((e) => avisar(e.message)));
+        botoes.append(ver);
+        if (op.emUso) {
+          const usando = no("button", null, "Em uso");
+          usando.type = "button";
+          usando.disabled = true;
+          botoes.append(usando);
+        } else if (op.possui) {
+          const usar = no("button", null, "Usar");
+          usar.type = "button";
+          usar.addEventListener("click", async () => {
+            usar.disabled = true;
+            try {
+              desenhar(await api("/api/mesa/cosmeticos/equipar", { method: "POST", body: JSON.stringify({ [encaixe.id]: op.visual }) }));
+            } catch (e) {
+              avisar(e.message);
+              usar.disabled = false;
+            }
+          });
+          botoes.append(usar);
+        } else {
+          const comprar = no("button", "mesa-colecao-comprar", `Comprar · ${op.preco} Diamantes`);
+          comprar.type = "button";
+          if (dados.diamantes < op.preco) {
+            comprar.disabled = true;
+            comprar.title = "Diamantes insuficientes";
+          }
+          comprar.addEventListener("click", async () => {
+            if (!window.confirm(`Comprar ${op.nome} por ${op.preco} Diamantes? É só visual: não muda nenhum número do jogo.`)) return;
+            comprar.disabled = true;
+            try {
+              const novo = await api("/api/mesa/cosmeticos/comprar", { method: "POST", body: JSON.stringify({ itemId: op.itemId, chave: chave() }) });
+              desenhar(novo);
+              avisar(`${op.nome} entrou na sua coleção.`);
+            } catch (e) {
+              avisar(e.message);
+              comprar.disabled = false;
+            }
+          });
+          botoes.append(comprar);
+        }
+        linha.append(texto, botoes);
+        grupo.append(linha);
+      }
+      return grupo;
+    }));
+  };
+
+  desenhar(await api("/api/mesa/cosmeticos"));
+}

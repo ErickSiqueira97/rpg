@@ -315,13 +315,58 @@ Testes novos em `tests/test_mesa_tela.py`:
 
 Suíte: 307 testes passando.
 
-## 11. Próximas fases (ordem proposta)
+## 11. Fase 5 — cosméticos (feito)
+
+### Regra
+
+A **mesa padrão é completa e grátis**: os sete dados, a animação, o resumo e os efeitos básicos (pulso e destaque no 20/1). Os premium só trocam a aparência, a animação ou o efeito ao parar. **Nenhum cosmético é lido pelo motor**: dados, CD, dano, resultado e duração máxima (2,2 s) são os mesmos para todos. Um teste garante que `app/engine`, `narrator.py`, `pvp.py` e `story.py` não citam preferência nem cosmético.
+
+### Sem sistema de compra duplicado
+
+| Peça | Onde já existia | O que mudou |
+|---|---|---|
+| Catálogo | `app/items.py`, categoria `cosmetico` (vazia) | 5 itens da mesa com `mecanica: {}`, preço em Diamantes e `cosmetico: {encaixe, visual}`. O validador recusa cosmético com efeito, sem preço ou com visual grátis, e recusa preço em Diamantes fora de cosmético |
+| Pagamento | `wallet.gastar_diamantes`, único caminho de gasto de Diamantes (sem uso até agora) | Passou a chamar `Store.buy_cosmetic`: débito e posse na **mesma transação**. Já tinha: não cobra. Chave repetida: não cobra. Sem saldo: nada muda |
+| Posse | — (não havia posse por conta) | Tabela nova `account_cosmetics (user_id, item_id, acquired_at, source)`, criada com `IF NOT EXISTS` |
+| Em uso | Preferências da conta (`users.prefs_json`, já guardava a tinta) | Chave `mesa: {aparencia, animacao, efeito}`. O servidor só aceita visual grátis ou da coleção; escolha inválida volta ao padrão |
+
+Rotas: `GET /api/mesa/cosmeticos` (coleção, saldo, em uso), `POST /api/mesa/cosmeticos/comprar` (`itemId` + `chave`; o cliente não manda preço) e `POST /api/mesa/cosmeticos/equipar`. `GET /api/eu` traz `preferencias.mesa`.
+
+A loja da cidade (`shop.py`) é por personagem e em Runas; cosmético é da conta. Por isso a coleção fica no painel **Aparência**, usando o mesmo catálogo e o mesmo caminho de pagamento.
+
+### Coleção inicial (preços são proposta, para você ajustar)
+
+| Encaixe | Grátis | Premium |
+|---|---|---|
+| Aparência | Pedra Rúnica | Cristal Arcano (120), Chamas Eternas (120), Obsidiana Real (180) |
+| Animação | Lance, Lance rápido | Lance Arcano (80): os dados surgem de um lampejo |
+| Efeito ao parar | Pulso, Sem efeito | Aura Dourada (60) |
+
+“Lance rápido” e “Sem efeito” são grátis porque servem à acessibilidade e ao ritmo, não ao visual. Energia Astral, Cosmos Infinito e Relíquia Ancestral ficaram como ideias para o futuro.
+
+### Tela
+
+Painel **Aparência** → “Mesa de dados”, mostrando o saldo de Diamantes. Cada opção tem **Prévia** (rola um d20 e um d6 só para mostrar o visual, com o aviso de que não é rolagem do jogo; funciona também antes de comprar), **Usar** e **Comprar · N Diamantes** (com confirmação, e bloqueado sem saldo). A coleção só carrega quando o painel é aberto. Histórias e duelos aplicam o visual em uso.
+
+### Verificado
+
+Testes em `tests/test_mesa_cosmeticos.py` (8): catálogo sem efeito mecânico; todo visual existe em `temas.js`; o motor não lê cosmético; mesa padrão grátis e completa; sem saldo não entrega; compra cobra uma vez e entrega junto (clique repetido e chave nova não cobram); Diamantes não compram item do jogo; só equipa o que é grátis ou da coleção; escolha inválida volta ao padrão. Suíte: 315 testes.
+
+No navegador (servidor local, 200 Diamantes concedidos pelo `carteira_admin` no banco de teste):
+- O painel lista grátis e premium com o saldo.
+- A prévia da Obsidiana funcionou antes da compra.
+- A compra baixou o saldo para 20 e o item entrou na coleção. Ao “Usar”, ficou “Em uso”, e o Cristal (120) ficou bloqueado por falta de saldo.
+- No turno seguinte o d20 apareceu em obsidiana, e o resultado veio do motor como sempre.
+
+Ajuste feito no teste: a caixa da prévia ficava no fim do painel, longe do botão; agora fica no topo da coleção.
+
+## 12. Próximas fases (ordem proposta)
 
 1. ~~**Protótipo isolado**~~ — feito (seção 7).
 2. ~~**Serviço**~~ — feito (seção 8).
 3. ~~**Histórias**~~ — feito (seção 9).
 4. ~~**Duelos**~~ — feito (seção 10).
-5. **Cosméticos**: tema padrão grátis; encaixes premium pelo fluxo de Diamantes existente.
+5. ~~**Cosméticos**~~ — feito (seção 11).
 6. **Otimização**: medições completas e documentação de limites.
 
 Decisões:

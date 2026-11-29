@@ -743,7 +743,29 @@ function mostrarJogador(jogador) {
   document.querySelector("#meta-jogo").textContent = texto;
   // A tinta salva na conta vale em qualquer aparelho.
   if (jogador.preferencias && window.rpgTema) window.rpgTema.aplicarTinta(jogador.preferencias.tinta);
+  // Visual da mesa de dados em uso (validado pelo servidor: grátis ou da coleção da conta).
+  visualMesa = (jogador.preferencias && jogador.preferencias.mesa) || {};
+  document.querySelector("#mesa-colecao").hidden = false;
 }
+
+// Mesa de dados: visual em uso e coleção no painel "Aparência" (carregada só ao abrir o painel).
+var visualMesa = {}; // var: mostrarJogador pode rodar antes desta linha
+function visualDaMesa() {
+  return visualMesa;
+}
+document.querySelector("details.aparencia").addEventListener("toggle", async (event) => {
+  if (!event.target.open || !token || document.querySelector("#mesa-colecao").hidden) return;
+  try {
+    const modulo = await import("/static/mesa/colecao.js?v=2");
+    await modulo.montarColecao(document.querySelector("#mesa-colecao"), {
+      api,
+      aoMudar: (emUso) => { visualMesa = emUso || {}; },
+      avisar: say,
+    });
+  } catch (error) {
+    say(error.message);
+  }
+});
 
 document.addEventListener("rpg:tinta", (event) => {
   if (!token) return;
@@ -3255,8 +3277,9 @@ async function mostrarMesaDoTurno(pedido, atual, contexto) {
   atual.before(host);
   const textoAntes = atual.textContent;
   try {
-    mesaJogoModulo = mesaJogoModulo || await import("/static/mesa/mesa-jogo.js?v=5");
+    mesaJogoModulo = mesaJogoModulo || await import("/static/mesa/mesa-jogo.js?v=6");
     await mesaJogoModulo.jogarPedido(host, pedido, {
+      ...visualDaMesa(),
       aoEsperar: (esperando) => {
         if (atual.className === "narrador") return;
         atual.textContent = esperando ? "O narrador espera o seu lance." : textoAntes;

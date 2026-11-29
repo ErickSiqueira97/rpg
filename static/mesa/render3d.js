@@ -306,7 +306,8 @@ export class Mesa3D {
       return { ...d, mesh, grupo, quadros: sim.quadros[i] };
     });
     // Teto de duração: lance raro e longo é acelerado para não atrasar a narrativa.
-    const vel = Math.max(escolher(ANIMACOES, this.animacao).velocidade, ((sim.passos - 1) * PASSO) / 2.2);
+    const anim = escolher(ANIMACOES, this.animacao);
+    const vel = Math.max(anim.velocidade, ((sim.passos - 1) * PASSO) / 2.2);
     const ef = escolher(EFEITOS, this.efeito);
     const total = (sim.passos - 1) * PASSO / vel;
     const inicio = performance.now();
@@ -335,6 +336,14 @@ export class Mesa3D {
           qa.set(q[o0 + 3], q[o0 + 4], q[o0 + 5], q[o0 + 6]);
           qb.set(q[o1 + 3], q[o1 + 4], q[o1 + 5], q[o1 + 6]);
           d.grupo.quaternion.slerpQuaternions(qa, qb, a);
+          // Entrada "surgir" (cosmético): o dado cresce de um lampejo nos primeiros 0,3 s.
+          if (anim.entrada === "surgir") {
+            const k = Math.min(1, t / 0.3);
+            const e = 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2);
+            d.grupo.scale.setScalar(Math.max(0.05, k >= 1 ? 1 : e));
+          } else if (d.grupo.scale.x !== 1) {
+            d.grupo.scale.setScalar(1);
+          }
         }
         // Pulso ao parar: só luz, discreto; mais forte no 20/1 natural.
         const pos = t - total;

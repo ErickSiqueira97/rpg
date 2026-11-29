@@ -43,12 +43,26 @@ export const APARENCIAS = {
     emissivo: "#2a0700",
     brilho: "#ff8a3d",
   },
+  obsidiana_real: {
+    nome: "Obsidiana Real",
+    gratis: false,
+    face: "#0d0b10",
+    faceBorda: "#3a3140",
+    numero: "#f0cf7a",
+    contorno: "rgba(0,0,0,.7)",
+    rugosidade: 0.18,
+    metal: 0.55,
+    opacidade: 1,
+    brilho: "#ffd98a",
+  },
 };
 
 // Velocidade de reprodução da trajetória já simulada. Não altera o resultado.
 export const ANIMACOES = {
   padrao: { nome: "Lance", gratis: true, velocidade: 1.15 },
   rapida: { nome: "Lance rápido", gratis: true, velocidade: 1.8 },
+  // Premium: os dados surgem de um lampejo. A duração máxima é a mesma de todos (teto de 2,2 s).
+  arcano: { nome: "Lance Arcano", gratis: false, velocidade: 1.15, entrada: "surgir" },
 };
 
 // Efeito ao parar. O básico (um pulso de luz e destaque no 20/1 natural) é grátis.

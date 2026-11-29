@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap">
   <link rel="stylesheet" href="/static/styles.css?v=8">
   <link rel="stylesheet" href="/static/gravura.css?v=19">
-  <link rel="stylesheet" href="/static/mesa/mesa.css?v=4">
+  <link rel="stylesheet" href="/static/mesa/mesa.css?v=5">
   <script src="/static/tema.js?v=3"></script>
 </head>
 <body>
@@ -26,6 +26,12 @@
           <option value="rosa_antigo">Rosa antigo</option>
         </select>
         <button type="button" id="alternar-tema">Modo escuro</button>
+        <section id="mesa-colecao" class="mesa-colecao" hidden aria-labelledby="mesa-colecao-titulo">
+          <p id="mesa-colecao-titulo" class="mesa-colecao-titulo">Mesa de dados <span id="mesa-diamantes"></span></p>
+          <p class="mesa-colecao-nota">A mesa padrão é completa e grátis. Os visuais premium só mudam a aparência: nenhum número do jogo.</p>
+          <div id="mesa-previa" class="mesa-colecao-previa" hidden></div>
+          <div id="mesa-encaixes"></div>
+        </section>
       </div>
     </details>
   </div>
@@ -675,7 +681,7 @@
     <p>Regras traduzidas e adaptadas. This work includes material from the System Reference Document 5.2 (“SRD 5.2”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.</p>
   </footer>
   <script src="/static/retrato.js?v=3"></script>
-  <script src="/static/app.js?v=22"></script>
-  <script src="/static/duelos.js?v=7"></script>
+  <script src="/static/app.js?v=23"></script>
+  <script src="/static/duelos.js?v=8"></script>
 </body>
 </html>

@@ -150,6 +150,14 @@ class Store:
             );
             -- Mesa de dados: a rolagem que já foi mostrada prende a ação daquele ponto da saga.
             -- Reescrever a frase não troca o resultado; só a mesma ação continua o turno.
+            -- Cosméticos da conta (mesa de dados). Posse só: o que está em uso fica nas preferências.
+            CREATE TABLE IF NOT EXISTS account_cosmetics (
+                user_id TEXT NOT NULL,
+                item_id TEXT NOT NULL,
+                acquired_at INTEGER NOT NULL,
+                source TEXT NOT NULL,
+                PRIMARY KEY (user_id, item_id)
+            );
             CREATE TABLE IF NOT EXISTS pending_rolls (
                 saga_id TEXT NOT NULL,
                 message_count INTEGER NOT NULL,
@@ -391,6 +399,30 @@ class Store:
         with self.transaction() as db:
             return self._wallet_apply(db, owner_type, owner_id, currency, amount, reason=reason,
                                       source_type=source_type, source_id=source_id, key=key, now=now)
+
+    def owned_cosmetics(self, user_id: str) -> set[str]:
+        with self._lock:
+            rows = self._db.execute("SELECT item_id FROM account_cosmetics WHERE user_id = ?", (user_id,)).fetchall()
+        return {row[0] for row in rows}
+
+    def buy_cosmetic(self, user_id: str, item_id: str, price: int, name: str, key: str, now: int) -> dict:
+        """Débito em Diamantes e posse do cosmético na MESMA transação.
+
+        Já tinha: não cobra. Chave repetida: não cobra de novo. Sem saldo: nada muda.
+        """
+        with self.transaction() as db:
+            if db.execute("SELECT 1 FROM account_cosmetics WHERE user_id = ? AND item_id = ?", (user_id, item_id)).fetchone():
+                return {"ok": True, "jaTinha": True, "saldo": self._balance(db, "conta", user_id, "diamantes", now)}
+            moved = self._wallet_apply(db, "conta", user_id, "diamantes", -int(price), reason=f"Cosmético: {name}",
+                                       source_type="cosmetico", source_id=item_id, key=key, now=now)
+            if not moved["aplicada"]:
+                # A chave já pagou outra coisa: não entrega sem cobrança.
+                return {"ok": False, "repetida": True, "saldo": moved["saldo"]}
+            db.execute(
+                "INSERT INTO account_cosmetics (user_id, item_id, acquired_at, source) VALUES (?, ?, ?, ?)",
+                (user_id, item_id, now, "diamantes"),
+            )
+            return {"ok": True, "jaTinha": False, "saldo": moved["saldo"]}
 
     def wallet_history(self, owner_type: str, owner_id: str, currency: str, limit: int = 20) -> list[dict]:
         with self._lock:
