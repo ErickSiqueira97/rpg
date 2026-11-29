@@ -9,12 +9,13 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap">
   <link rel="stylesheet" href="/static/styles.css?v=8">
   <link rel="stylesheet" href="/static/gravura.css?v=19">
-  <link rel="stylesheet" href="/static/mesa/mesa.css?v=5">
+  <link rel="stylesheet" href="/static/mesa/mesa.css?v=6">
   <script src="/static/tema.js?v=3"></script>
 </head>
 <body>
   <div class="barra-superior">
     <p id="status" role="status"></p>
+    <button type="button" id="abrir-loja" class="botao-loja" hidden>Loja</button>
     <details class="aparencia">
       <summary>Aparência</summary>
       <div class="aparencia-painel">
@@ -26,19 +27,13 @@
           <option value="rosa_antigo">Rosa antigo</option>
         </select>
         <button type="button" id="alternar-tema">Modo escuro</button>
-        <section id="mesa-colecao" class="mesa-colecao" hidden aria-labelledby="mesa-colecao-titulo">
-          <p id="mesa-colecao-titulo" class="mesa-colecao-titulo">Mesa de dados <span id="mesa-diamantes"></span></p>
-          <p class="mesa-colecao-nota">A mesa padrão é completa e grátis. Os visuais premium só mudam a aparência: nenhum número do jogo.</p>
-          <label for="mesa-qualidade">Desempenho neste aparelho</label>
-          <select id="mesa-qualidade">
-            <option value="auto">Automático (ajusta sozinho)</option>
-            <option value="alta">Alta (sombras e brilho)</option>
-            <option value="baixa">Leve (sem sombras)</option>
-            <option value="2d">Sem 3D (cartões 2D)</option>
-          </select>
-          <div id="mesa-previa" class="mesa-colecao-previa" hidden></div>
-          <div id="mesa-encaixes"></div>
-        </section>
+        <label for="mesa-qualidade">Dados neste aparelho</label>
+        <select id="mesa-qualidade">
+          <option value="auto">Automático (ajusta sozinho)</option>
+          <option value="alta">Alta (sombras e brilho)</option>
+          <option value="baixa">Leve (sem sombras)</option>
+          <option value="2d">Sem 3D (cartões 2D)</option>
+        </select>
       </div>
     </details>
   </div>
@@ -563,6 +558,31 @@
       </div>
     </div>
   </section>
+  <dialog id="loja-dialog" class="gravura perfil loja" aria-labelledby="loja-titulo">
+    <header class="loja-cabecalho">
+      <div>
+        <h2 id="loja-titulo">Loja</h2>
+        <p id="loja-saldo" class="loja-saldo"></p>
+      </div>
+      <button type="button" id="fechar-loja">Fechar</button>
+    </header>
+    <div role="tablist" aria-label="Seções da loja" class="loja-abas">
+      <button type="button" role="tab" id="loja-tab-mesa" aria-controls="loja-painel-mesa" aria-selected="true">Mesa de dados</button>
+      <button type="button" role="tab" id="loja-tab-runas" aria-controls="loja-painel-runas" aria-selected="false">Equipamentos</button>
+    </div>
+    <div role="tabpanel" id="loja-painel-mesa" class="loja-painel" aria-labelledby="loja-tab-mesa">
+      <p class="loja-nota">A mesa padrão é completa e grátis. Os visuais pagos com Diamantes só mudam a aparência: nenhum número do jogo.</p>
+      <div id="mesa-filtros" class="loja-filtros" role="group" aria-label="Tipo de visual"></div>
+      <div id="mesa-previa" class="mesa-colecao-previa" hidden></div>
+      <ul id="mesa-encaixes" class="loja-grade"></ul>
+    </div>
+    <div role="tabpanel" id="loja-painel-runas" class="loja-painel" aria-labelledby="loja-tab-runas" hidden>
+      <p class="loja-nota">Armas, armaduras, poções, relíquias e pergaminhos custam Runas. As Runas são de cada personagem, então essa loja fica na Cidade de quem vai comprar.</p>
+      <p id="loja-runas-estado" class="loja-nota"></p>
+      <button type="button" id="loja-ir-cidade">Abrir a loja da Cidade</button>
+    </div>
+  </dialog>
+
   <dialog id="perfil-dialog" class="gravura perfil" aria-labelledby="perfil-nome">
     <header class="perfil-cabecalho">
       <figure id="perfil-retrato" class="retrato retrato-pequeno"></figure>
@@ -688,7 +708,7 @@
     <p>Regras traduzidas e adaptadas. This work includes material from the System Reference Document 5.2 (“SRD 5.2”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.</p>
   </footer>
   <script src="/static/retrato.js?v=3"></script>
-  <script src="/static/app.js?v=24"></script>
+  <script src="/static/app.js?v=25"></script>
   <script src="/static/duelos.js?v=9"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-// Coleção da mesa de dados no painel "Aparência": escolher, comprar com Diamantes e ver uma prévia.
+// Coleção da mesa de dados na janela "Loja": escolher, comprar com Diamantes e ver uma prévia.
 // Preço, saldo e posse vêm do servidor; o cliente só manda o id do item e uma chave.
 // A prévia rola um número qualquer só para mostrar o visual: não é rolagem do jogo.
 
@@ -25,7 +25,7 @@ async function previa(host, visual) {
   host.replaceChildren();
   host.hidden = false;
   const area = no("div", "mesa-dados");
-  host.append(no("p", "mesa-colecao-nota", "Prévia: só mostra o visual, não é uma rolagem do jogo."), area);
+  host.append(no("p", "loja-nota", "Prévia: só mostra o visual, não é uma rolagem do jogo."), area);
   host.scrollIntoView({ block: "nearest" });
   const mesa = await abrirMesa(area, { ...visual, qualidade: "auto" });
   previaAberta = mesa;
@@ -45,75 +45,98 @@ async function previa(host, visual) {
   }
 }
 
-// api: a função api() do app. aoMudar(emUso): avisa o app do visual em uso.
+// Tipo de visual aberto na loja (Aparência, Animação, Efeito): fica entre aberturas.
+let encaixeAberto = "aparencia";
+
+function cartao(op, encaixe, dados, ctx) {
+  const { api, avisar, desenhar, caixaPrevia } = ctx;
+  const item = no("li", "loja-cartao");
+  item.dataset.emUso = op.emUso ? "true" : "false";
+  const selo = op.gratis ? "Grátis" : op.possui ? "Na coleção" : `${op.preco} Diamantes`;
+  item.append(no("span", "loja-cartao-selo", selo));
+  item.append(no("h3", "loja-cartao-nome", op.nome));
+  item.append(no("p", "loja-cartao-desc", op.descricao));
+  const botoes = no("div", "loja-cartao-botoes");
+  const visual = { ...dados.emUso, [encaixe.id]: op.visual };
+  const ver = no("button", null, "Prévia");
+  ver.type = "button";
+  ver.addEventListener("click", () => previa(caixaPrevia, visual).catch((e) => avisar(e.message)));
+  botoes.append(ver);
+  if (op.emUso) {
+    const usando = no("button", null, "Em uso");
+    usando.type = "button";
+    usando.disabled = true;
+    botoes.append(usando);
+  } else if (op.possui) {
+    const usar = no("button", null, "Usar");
+    usar.type = "button";
+    usar.addEventListener("click", async () => {
+      usar.disabled = true;
+      try {
+        desenhar(await api("/api/mesa/cosmeticos/equipar", { method: "POST", body: JSON.stringify({ [encaixe.id]: op.visual }) }));
+      } catch (e) {
+        avisar(e.message);
+        usar.disabled = false;
+      }
+    });
+    botoes.append(usar);
+  } else {
+    const comprar = no("button", "loja-cartao-comprar", "Comprar");
+    comprar.type = "button";
+    if (dados.diamantes < op.preco) {
+      comprar.disabled = true;
+      comprar.title = "Diamantes insuficientes";
+    }
+    comprar.addEventListener("click", async () => {
+      if (!window.confirm(`Comprar ${op.nome} por ${op.preco} Diamantes? É só visual: não muda nenhum número do jogo.`)) return;
+      comprar.disabled = true;
+      try {
+        desenhar(await api("/api/mesa/cosmeticos/comprar", { method: "POST", body: JSON.stringify({ itemId: op.itemId, chave: chave() }) }));
+        avisar(`${op.nome} entrou na sua coleção.`);
+      } catch (e) {
+        avisar(e.message);
+        comprar.disabled = false;
+      }
+    });
+    botoes.append(comprar);
+  }
+  item.append(botoes);
+  return item;
+}
+
+// raiz: a janela da Loja. api: a função api() do app. aoMudar(emUso): avisa o app do visual em uso.
 export async function montarColecao(raiz, { api, aoMudar, avisar }) {
-  const saldo = raiz.querySelector("#mesa-diamantes");
-  const lista = raiz.querySelector("#mesa-encaixes");
+  const saldo = raiz.querySelector("#loja-saldo");
+  const filtros = raiz.querySelector("#mesa-filtros");
+  const grade = raiz.querySelector("#mesa-encaixes");
   const caixaPrevia = raiz.querySelector("#mesa-previa");
 
   const desenhar = (dados) => {
-    saldo.textContent = `· ${dados.diamantes} Diamantes`;
+    saldo.textContent = `${dados.diamantes} Diamantes`;
     aoMudar && aoMudar(dados.emUso);
-    lista.replaceChildren(...dados.encaixes.map((encaixe) => {
-      const grupo = no("fieldset", "mesa-colecao-encaixe");
-      grupo.append(no("legend", null, encaixe.nome));
-      for (const op of encaixe.opcoes) {
-        const linha = no("div", "mesa-colecao-opcao");
-        linha.dataset.emUso = op.emUso ? "true" : "false";
-        const texto = no("div", "mesa-colecao-texto");
-        texto.append(no("span", "mesa-colecao-nome", op.nome + (op.gratis ? " · grátis" : op.possui ? " · na coleção" : "")));
-        texto.append(no("span", "mesa-colecao-desc", op.descricao));
-        const botoes = no("div", "mesa-colecao-botoes");
-        const visual = { ...dados.emUso, [encaixe.id]: op.visual };
-        const ver = no("button", null, "Prévia");
-        ver.type = "button";
-        ver.addEventListener("click", () => previa(caixaPrevia, visual).catch((e) => avisar(e.message)));
-        botoes.append(ver);
-        if (op.emUso) {
-          const usando = no("button", null, "Em uso");
-          usando.type = "button";
-          usando.disabled = true;
-          botoes.append(usando);
-        } else if (op.possui) {
-          const usar = no("button", null, "Usar");
-          usar.type = "button";
-          usar.addEventListener("click", async () => {
-            usar.disabled = true;
-            try {
-              desenhar(await api("/api/mesa/cosmeticos/equipar", { method: "POST", body: JSON.stringify({ [encaixe.id]: op.visual }) }));
-            } catch (e) {
-              avisar(e.message);
-              usar.disabled = false;
-            }
-          });
-          botoes.append(usar);
-        } else {
-          const comprar = no("button", "mesa-colecao-comprar", `Comprar · ${op.preco} Diamantes`);
-          comprar.type = "button";
-          if (dados.diamantes < op.preco) {
-            comprar.disabled = true;
-            comprar.title = "Diamantes insuficientes";
-          }
-          comprar.addEventListener("click", async () => {
-            if (!window.confirm(`Comprar ${op.nome} por ${op.preco} Diamantes? É só visual: não muda nenhum número do jogo.`)) return;
-            comprar.disabled = true;
-            try {
-              const novo = await api("/api/mesa/cosmeticos/comprar", { method: "POST", body: JSON.stringify({ itemId: op.itemId, chave: chave() }) });
-              desenhar(novo);
-              avisar(`${op.nome} entrou na sua coleção.`);
-            } catch (e) {
-              avisar(e.message);
-              comprar.disabled = false;
-            }
-          });
-          botoes.append(comprar);
-        }
-        linha.append(texto, botoes);
-        grupo.append(linha);
-      }
-      return grupo;
+    if (!dados.encaixes.some((e) => e.id === encaixeAberto)) encaixeAberto = dados.encaixes[0].id;
+    filtros.replaceChildren(...dados.encaixes.map((encaixe) => {
+      const botao = no("button", "loja-filtro", encaixe.nome);
+      botao.type = "button";
+      botao.setAttribute("aria-pressed", encaixe.id === encaixeAberto ? "true" : "false");
+      botao.addEventListener("click", () => {
+        encaixeAberto = encaixe.id;
+        desenhar(dados);
+      });
+      return botao;
     }));
+    const encaixe = dados.encaixes.find((e) => e.id === encaixeAberto);
+    const ctx = { api, avisar, desenhar, caixaPrevia };
+    grade.replaceChildren(...encaixe.opcoes.map((op) => cartao(op, encaixe, dados, ctx)));
   };
 
   desenhar(await api("/api/mesa/cosmeticos"));
+}
+
+// Fecha a prévia em andamento (ao fechar a janela da loja), liberando a GPU.
+export function fecharPrevia() {
+  if (previaAberta) {
+    previaAberta.fechar();
+    previaAberta = null;
+  }
 }
