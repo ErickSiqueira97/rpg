@@ -281,7 +281,7 @@ def preparar_atores(world: dict, specs: tuple | list) -> None:
         lista.append(ator)
     if lista:
         segredos = dict(world.get("segredos") or {})
-        segredos["atores"] = lista
+        segredos["atores"] = [*atores(world), *lista]  # acrescenta (atos podem trazer NPCs extras)
         world["segredos"] = segredos
 
 

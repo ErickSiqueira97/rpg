@@ -28,7 +28,7 @@ from app.gate import Gate
 from app.llm import build_gateway, build_spec, log_startup
 from app.missions import CATALOG as MISSIONS_CATALOG
 from app.missions import STARTER, mission_by_id
-from app.sagas import SAGAS, contexto_campanha, pode_jogar
+from app.sagas import SAGAS, aplicar_entrada, contexto_campanha, memoria_inicial, pode_jogar
 from app.sagas import publica as publica_saga
 from app.moderation import Moderator
 from app.narrator import GameEvent, Narrator, new_saga_world
@@ -622,7 +622,9 @@ def create_app(
                 return _erro(409, "ato_travado", motivo)
         world = new_saga_world(character, script)
         if script.kind == "saga":
+            # Fio da Campanha: o que os atos anteriores decidiram muda o começo deste.
             world["campanha"] = contexto_campanha(character.sheet or {}, script.id)
+            aplicar_entrada(world, world["campanha"], script.id)
         apply_satchel(world, character.satchel)
         # Fichas antigas, criadas antes do kit, recebem-no uma única vez na próxima missão.
         grant_starting_kit(world, str((character.sheet or {}).get("classeId") or ""), character.attributes)
@@ -638,6 +640,9 @@ def create_app(
             script_id=script.id,
             recommended_level=script.recommended_level,
         )
+        if script.kind == "saga":
+            # Os recorrentes lembram do ato anterior e as decisões viram fatos permanentes da memória.
+            store.memory_record(saga["id"], memoria_inicial(world.get("campanha")), clock())
         return saga
 
     @app.get("/api/sagas")

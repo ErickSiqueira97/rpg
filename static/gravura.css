@@ -1704,3 +1704,6 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
 #lobby .saga-jogar { margin-top: 0.3rem; }
 #lobby .saga-sabido { margin-top: 0.9rem; }
 #lobby .saga-sabido .saga-evento { color: var(--sepia); font-style: italic; }
+#lobby .saga-vinculos { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; margin-top: 0.8rem; padding-top: 0.6rem; border-top: 1px dotted var(--filete); }
+#lobby .saga-vinculo { margin: 0; font-size: 0.95rem; }
+#lobby .saga-grupo { color: var(--ouro); }

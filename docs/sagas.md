@@ -79,3 +79,27 @@ Ao concluir um ato (missão encerrada com os marcos cumpridos), `registrar_concl
 A gravação é idempotente. O próximo ato recebe isso em `mundo.campanha`, e o narrador usa no bloco "CAMPANHA" para dar consequência às decisões, sem antecipar revelações.
 
 Dentro de cada ato, a continuidade fina (quem viu o quê, objetos, promessas) fica na Memory Engine ([memoria.md](memoria.md)).
+
+## Fio da Campanha: como os atos se ligam
+
+O servidor carrega a saga de um ato para o outro. A IA não decide nada aqui: ela só narra o que o motor já fixou.
+
+| Peça | O que é | Onde |
+| --- | --- | --- |
+| **Elenco recorrente** | Odília, Tobias, Mirela e Bartolo existem na saga inteira. Cada um tem uma relação com o protagonista (de −3 a +3) e lembranças do que presenciou em atos anteriores, vindas da Memory Engine. | `ELENCO`, `sheet.campanhas[saga].elenco` |
+| **Marcas** | Decisões detectadas no fim do ato. O **estado do motor decide**, por exemplo com quem o objeto ficou. O texto do desfecho só vale quando o estado não diz nada. | `Ato.marcas` |
+| **Reputação** | A relação com a Ordem do Limiar e a Companhia Vela Parda sobe ou desce com as marcas. | `GRUPOS`, `reputacao` |
+| **Entrada** | Regras do tipo "se aconteceu X antes, então Y" aplicadas ao abrir o ato: pista inicial, NPC recorrente presente, objeto com o protagonista, NPC rival com segredo ou nota para o narrador. | `Ato.entrada`, `aplicar_entrada` |
+| **Memória inicial** | As decisões e revelações anteriores entram como eventos confirmados de importância 4 e 5 (nunca somem do contexto). O que cada recorrente lembra entra como conhecimento dele, com a origem "Ato N". | `memoria_inicial` |
+
+### Do Ato I para o Ato II
+
+| Marca no fim do Ato I | Consequência no Ato II |
+| --- | --- |
+| Caderno com a Ordem (Ordem +1, Odília e Tobias +1) | Tobias vai junto ao Poço, e você já tem a pista da cópia do caderno. |
+| Caderno vendido à Vela Parda (Ordem −1, Bartolo +1, Odília −1) | Um **Homem de luvas de couro** (agente secreto da Vela Parda, com pistas, que pode fugir ou lutar) chega ao Poço antes de você. |
+| Caderno com o protagonista | Você entra com o caderno, e ele traz uma pista sobre a letra de Mirela. |
+| Bartolo desmascarado (Vela Parda −2, Ordem +1) | Quem for da Vela Parda no Poço trata você como inimigo. |
+| Odília com relação ≥ 1 | Ela ensinou o sinal de socorro da Ordem. |
+
+O Ato II já registra as marcas para o Ato III: Vigia convencido ou destruído, destino do registro do futuro e Mirela resgatada. A área "Saga" mostra ao jogador as relações e a reputação, nunca os segredos.

@@ -1102,6 +1102,12 @@ function cartaoSaga(saga, ficha) {
     atos.append(item);
   });
   card.append(atos);
+  if ((saga.relacoes || []).length || (saga.reputacao || []).length) {
+    const vinculos = no("div", "saga-vinculos");
+    (saga.relacoes || []).forEach((r) => vinculos.append(no("p", "saga-vinculo", r.nome + " · " + r.relacao)));
+    (saga.reputacao || []).forEach((r) => vinculos.append(no("p", "saga-vinculo saga-grupo", r.grupo + " · " + r.estado)));
+    card.append(vinculos);
+  }
   if (saga.revelacoes.length || saga.eventosGlobais.length) {
     const sabido = no("details", "saga-sabido");
     sabido.append(no("summary", null, "O que se sabe até agora (" + (saga.revelacoes.length + saga.eventosGlobais.length) + ")"));

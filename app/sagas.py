@@ -15,6 +15,9 @@ a Cicatriz é o que a costura malfeita deixou no mundo.
 
 from __future__ import annotations
 
+import json
+import re
+import unicodedata
 from dataclasses import dataclass, field
 
 from app.missions import MissionScript
@@ -47,6 +50,10 @@ class Ato:
     revelacao: str  # o que o jogador passa a saber ao concluir
     evento_global: str  # o que muda no mundo principal ao concluir
     script: MissionScript | None = None  # None = ainda não jogável
+    # Fio da Campanha: o que o servidor lê no fim do ato e aplica no começo do próximo.
+    marcas: tuple[dict, ...] = ()  # decisões detectadas pelo estado (e, na falta, pelo desfecho)
+    entrada: tuple[dict, ...] = ()  # regras "se X aconteceu antes, então Y" ao abrir o ato
+    elenco: tuple[str, ...] = ()  # personagens recorrentes presentes ao abrir o ato
 
 
 @dataclass(frozen=True)
@@ -57,6 +64,85 @@ class Saga:
     premissa: str
     lore: str
     atos: tuple[Ato, ...] = field(default_factory=tuple)
+    elenco: tuple[tuple[str, dict], ...] = ()  # (id, {nome, papel, grupo})
+    grupos: tuple[tuple[str, str], ...] = ()  # (id, nome) com reputação
+
+
+# --------------------------------------------------------------------------- elenco recorrente e grupos
+ELENCO = (
+    ("odilia", {"nome": "Odília Prumo", "papel": "mestra da Ordem do Limiar", "grupo": "ordem_do_limiar"}),
+    ("tobias", {"nome": "Tobias Sinete", "papel": "arquivista da Ordem do Limiar", "grupo": "ordem_do_limiar"}),
+    ("mirela", {"nome": "Mirela Vau", "papel": "líder da Expedição Clepsidra", "grupo": "ordem_do_limiar"}),
+    ("bartolo", {"nome": "Bartolo Dízimo", "papel": "agente da Companhia Vela Parda", "grupo": "vela_parda"}),
+)
+GRUPOS = (("ordem_do_limiar", "Ordem do Limiar"), ("vela_parda", "Companhia Vela Parda"))
+
+MARCAS_ATO_1 = (
+    # O estado do caderno (com quem ficou) decide; o texto do desfecho só vale se o caderno ficou no chão.
+    {"id": "caderno_com_ordem", "descricao": "O caderno de Mirela foi entregue à Ordem do Limiar.",
+     "objeto": ("caderno_mirela", ("Odília Prumo", "Tobias Sinete")),
+     "texto": r"\b(entreg\w*|lev\w*|devolv\w*)\b.{0,40}\b(ordem|odilia|tobias)\b",
+     "reputacao": {"ordem_do_limiar": 1}, "relacoes": {"odilia": 1, "tobias": 1}, "grupoExclusivo": "caderno"},
+    {"id": "caderno_vendido", "descricao": "O caderno de Mirela foi negociado com a Companhia Vela Parda.",
+     "objeto": ("caderno_mirela", ("Bartolo Dízimo",)),
+     "texto": r"\b(vend\w*|negoci\w*|troc\w*)\b.{0,40}\b(vela parda|bartolo)\b",
+     "reputacao": {"vela_parda": 1, "ordem_do_limiar": -1}, "relacoes": {"bartolo": 1, "odilia": -1}, "grupoExclusivo": "caderno"},
+    {"id": "caderno_com_protagonista", "descricao": "O protagonista ficou com o caderno de Mirela.",
+     "objeto": ("caderno_mirela", ("protagonista",)),
+     "texto": r"\b(fic\w* com|guard\w*|lev\w* comigo|mantenh\w*)\b",
+     "grupoExclusivo": "caderno"},
+    {"id": "bartolo_desmascarado", "descricao": "Bartolo Dízimo foi desmascarado como receptador da Clepsidra.",
+     "atorRevelado": "bartolo", "reputacao": {"vela_parda": -2, "ordem_do_limiar": 1}, "relacoes": {"bartolo": -2}},
+)
+
+ENTRADA_ATO_2 = (
+    {"se": {"marca": "caderno_com_ordem"}, "efeitos": (
+        {"tipo": "pista", "texto": "Cópia da Ordem: a última página do caderno de Mirela fala de uma câmara 'onde as horas giram ao contrário'."},
+        {"tipo": "elenco", "id": "tobias", "nota": "veio junto, mandado por Odília, para registrar tudo"},
+    )},
+    {"se": {"marca": "caderno_com_protagonista"}, "efeitos": (
+        {"tipo": "objeto", "objeto": {"id": "caderno_mirela", "nome": "caderno de Mirela", "termos": ["caderno", "diario"],
+                                       "local": "", "portador": "protagonista"}},
+        {"tipo": "pista", "texto": "No caderno de Mirela, a letra envelhece de página em página, como se escrita ao longo de anos."},
+    )},
+    {"se": {"marca": "caderno_vendido"}, "efeitos": (
+        {"tipo": "ator", "inimigo": {"id": "agente_vela", "nome": "Homem de luvas de couro", "vida": 9, "vidaMax": 9,
+                                     "ca": 12, "ativo": False, "ataque": 3, "dado": 6},
+         "ator": {"id": "agente_vela", "perfil": "contrabandista", "nomePublico": "Homem de luvas de couro",
+                  "referencia": "homem de luvas de couro", "nomeReal": "Agente da Vela Parda",
+                  "identidade": "foi mandado por Bartolo, que leu o caderno, para pegar o registro do futuro antes do protagonista",
+                  "segredo": "tem uma cópia do mapa do caderno de Mirela", "termos": ["agente da vela parda", "mandado por bartolo"],
+                  "locais": ["templo", "fortaleza", "floresta", "camara"], "inimigoId": "agente_vela",
+                  "rotaFuga": "por uma fenda no sal", "destinoFuga": ["fenda", "saida"],
+                  "pistasParaIdentificar": 2,
+                  "pistas": [
+                      {"id": "selo", "metodo": "observar", "cd": 12, "peso": 1,
+                       "texto": "As luvas de couro do homem têm o selo de uma vela parda, gasto de tanto uso."},
+                      {"id": "mapa", "metodo": "investigar", "cd": 13, "peso": 1,
+                       "texto": "Ele consulta um mapa copiado à mão, com a letra de Mirela Vau."},
+                  ]}},
+    )},
+    {"se": {"reputacao": ("vela_parda", "<=", -1)}, "efeitos": (
+        {"tipo": "nota", "texto": "A Companhia Vela Parda sabe que o protagonista expôs Bartolo: quem for da Vela Parda no Poço o trata como inimigo."},
+    )},
+    {"se": {"relacao": ("odilia", ">=", 1)}, "efeitos": (
+        {"tipo": "pista", "texto": "Odília ensinou o sinal da Ordem para pedir socorro no Poço: três batidas, uma pausa, uma batida."},
+    )},
+)
+
+MARCAS_ATO_2 = (
+    {"id": "vigia_convencido", "descricao": "O Vigia do Relógio Partido foi superado sem ser destruído.", "inimigoSuperado": "vigia_relogio"},
+    {"id": "vigia_destruido", "descricao": "O Vigia do Relógio Partido foi destruído.", "inimigoCaido": "vigia_relogio"},
+    {"id": "registro_com_protagonista", "descricao": "O protagonista guardou o registro do futuro.",
+     "objeto": ("registro_futuro", ("protagonista",)), "texto": r"\b(guard\w*|fic\w* com|lev\w* comigo)\b", "grupoExclusivo": "registro"},
+    {"id": "registro_destruido", "descricao": "O registro do futuro foi destruído.", "texto": r"\b(destru\w*|queim\w*|rasg\w*)\b",
+     "grupoExclusivo": "registro"},
+    {"id": "registro_com_ordem", "descricao": "O registro do futuro foi entregue à Ordem.",
+     "objeto": ("registro_futuro", ("Odília Prumo", "Tobias Sinete")), "texto": r"\b(entreg\w*)\b.{0,40}\b(ordem|odilia|tobias)\b",
+     "reputacao": {"ordem_do_limiar": 1}, "grupoExclusivo": "registro"},
+    {"id": "mirela_resgatada", "descricao": "Mirela Vau saiu do Poço com o protagonista.", "elencoAcompanha": "mirela",
+     "relacoes": {"mirela": 2}},
+)
 
 
 # --------------------------------------------------------------------------- Ato I
@@ -172,12 +258,12 @@ CICATRIZ = Saga(
             "Uma expedição desapareceu numa dungeon nova, e os registros dela falam de datas que não batem.",
             "Existem dungeons, e algumas são anormais.",
             "A Ordem do Limiar registra o Poço Inverso como a primeira dungeon anômala conhecida.",
-            ATO_1),
+            ATO_1, marcas=MARCAS_ATO_1, elenco=("odilia", "tobias")),
         Ato(2, "A dungeon impossível", "Apresentar o mistério e a identidade da saga.",
             "Dentro do Poço Inverso, lugares de épocas e mundos diferentes dividem o mesmo corredor.",
             "A dungeon tem regiões de outras épocas e de outros mundos.",
             "Em Véspera, pessoas começam a lembrar de uma festa no cais que nunca aconteceu.",
-            ATO_2),
+            ATO_2, marcas=MARCAS_ATO_2, entrada=ENTRADA_ATO_2),
         Ato(3, "A realidade começa a falhar", "Fazer a ameaça passar dos limites da dungeon.",
             "Em breve.", "As anomalias afetam o mundo principal.", ""),
         Ato(4, "Os outros mundos", "Mostrar o tamanho do universo.",
@@ -187,6 +273,8 @@ CICATRIZ = Saga(
         Ato(6, "A primeira contenção", "Clímax e preparação da próxima saga.",
             "Em breve.", "A primeira dungeon foi alterada de propósito, mas a cadeia de responsáveis segue oculta.", ""),
     ),
+    elenco=ELENCO,
+    grupos=GRUPOS,
 )
 
 SAGAS: dict[str, Saga] = {CICATRIZ.id: CICATRIZ}
@@ -201,17 +289,42 @@ def saga_do_ato(script_id: str) -> tuple[Saga, Ato] | None:
     return None
 
 
-# --------------------------------------------------------------------------- progresso por personagem
+# --------------------------------------------------------------------------- progresso por personagem (Fio da Campanha)
+
+
+def _fold(text: object) -> str:
+    normalized = unicodedata.normalize("NFKD", str(text or "").lower())
+    return "".join(char for char in normalized if not unicodedata.combining(char))
+
+
+def _saga(saga_id: str) -> Saga | None:
+    return SAGAS.get(saga_id)
+
+
+def _elenco_base(saga: Saga | None) -> dict:
+    return {eid: {"nome": dados["nome"], "papel": dados["papel"], "grupo": dados["grupo"], "relacao": 0,
+                  "estado": "conhecido", "sabe": []}
+            for eid, dados in (saga.elenco if saga else ())}
 
 
 def progresso(sheet: dict, saga_id: str) -> dict:
     campanhas = sheet.get("campanhas") if isinstance(sheet.get("campanhas"), dict) else {}
     atual = campanhas.get(saga_id) if isinstance(campanhas.get(saga_id), dict) else {}
+    saga = _saga(saga_id)
+    elenco = _elenco_base(saga)
+    for eid, dados in (atual.get("elenco") or {}).items():
+        if eid in elenco and isinstance(dados, dict):
+            elenco[eid].update({k: dados[k] for k in ("relacao", "estado", "sabe") if k in dados})
+    reputacao = {gid: 0 for gid, _nome in (saga.grupos if saga else ())}
+    reputacao.update({k: int(v) for k, v in (atual.get("reputacao") or {}).items() if k in reputacao})
     return {
         "concluidos": [int(n) for n in atual.get("concluidos") or []],
         "decisoes": list(atual.get("decisoes") or []),
         "revelacoes": list(atual.get("revelacoes") or []),
         "eventosGlobais": list(atual.get("eventosGlobais") or []),
+        "marcas": list(atual.get("marcas") or []),
+        "reputacao": reputacao,
+        "elenco": elenco,
     }
 
 
@@ -224,9 +337,29 @@ def estado_do_ato(saga: Saga, ato: Ato, prog: dict) -> str:
     return "disponivel" if all(n in prog["concluidos"] for n in anteriores) else "travado"
 
 
+def rotulo_relacao(valor: int) -> str:
+    if valor >= 2:
+        return "confia em você"
+    if valor == 1:
+        return "simpático a você"
+    if valor == 0:
+        return "neutro"
+    if valor == -1:
+        return "desconfiado de você"
+    return "hostil a você"
+
+
+def rotulo_reputacao(valor: int) -> str:
+    if valor >= 2:
+        return "aliado"
+    return {1: "bem-visto", 0: "neutro", -1: "malvisto"}.get(valor, "inimigo")
+
+
 def publica(saga: Saga, sheet: dict | None) -> dict:
-    """O que o jogador pode ver da saga (sem a bíblia do mestre)."""
+    """O que o jogador pode ver da saga (sem a bíblia do mestre nem segredos dos NPCs)."""
     prog = progresso(sheet or {}, saga.id)
+    nomes_grupo = dict(saga.grupos)
+    conhecidos = {eid for eid, dados in prog["elenco"].items() if dados["relacao"] or dados["sabe"]}
     return {
         "id": saga.id,
         "titulo": saga.titulo,
@@ -235,6 +368,14 @@ def publica(saga: Saga, sheet: dict | None) -> dict:
         "revelacoes": prog["revelacoes"],
         "eventosGlobais": prog["eventosGlobais"],
         "decisoes": prog["decisoes"],
+        "relacoes": [
+            {"nome": dados["nome"], "papel": dados["papel"], "relacao": rotulo_relacao(dados["relacao"])}
+            for eid, dados in prog["elenco"].items() if eid in conhecidos
+        ],
+        "reputacao": [
+            {"grupo": nomes_grupo[gid], "estado": rotulo_reputacao(valor)}
+            for gid, valor in prog["reputacao"].items() if prog["concluidos"]
+        ],
         "atos": [
             {
                 "numero": ato.numero,
@@ -273,6 +414,99 @@ def contexto_campanha(sheet: dict, script_id: str) -> dict | None:
     return {"id": saga.id, "titulo": saga.titulo, "ato": ato.numero, "atoTitulo": ato.titulo, **prog}
 
 
+# --------------------------------------------------------------------------- entrada do ato: consequências
+
+
+def _compara(valor: int, operador: str, alvo: int) -> bool:
+    return {"<=": valor <= alvo, ">=": valor >= alvo, "==": valor == alvo, "<": valor < alvo, ">": valor > alvo}[operador]
+
+
+def condicao_vale(cond: dict, campanha: dict) -> bool:
+    if "marca" in cond:
+        return cond["marca"] in (campanha.get("marcas") or [])
+    if "reputacao" in cond:
+        grupo, operador, alvo = cond["reputacao"]
+        return _compara(int((campanha.get("reputacao") or {}).get(grupo, 0)), operador, int(alvo))
+    if "relacao" in cond:
+        eid, operador, alvo = cond["relacao"]
+        return _compara(int(((campanha.get("elenco") or {}).get(eid) or {}).get("relacao", 0)), operador, int(alvo))
+    return False
+
+
+def _npc_do_elenco(dados: dict, local: str, nota: str = "") -> dict:
+    lembra = "; ".join(item["conteudo"] for item in dados.get("sabe") or [])[:170]
+    return {
+        "nome": dados["nome"], "papel": dados["papel"], "disposicao": rotulo_relacao(int(dados.get("relacao") or 0)),
+        "personalidade": "", "objetivos": "", "conhecimentos": lembra,
+        "relacoes": f"com o protagonista: {rotulo_relacao(int(dados.get('relacao') or 0))}",
+        "notas": nota[:180], "presente": True, "local": local, "recorrente": True,
+    }
+
+
+def aplicar_entrada(world: dict, campanha: dict | None, script_id: str) -> list[str]:
+    """Aplica no mundo novo o que os atos anteriores decidiram. Devolve notas para o narrador."""
+    achado = saga_do_ato(script_id)
+    if not campanha or achado is None:
+        return []
+    from app.engine.npcs import preparar_atores
+
+    _saga_obj, ato = achado
+    local = str(world.get("local") or world.get("lugar") or "")
+    notas: list[str] = []
+    npcs = list(world.get("npcs") or [])
+    elenco = campanha.get("elenco") or {}
+
+    def por_no_mundo(eid: str, nota: str = "") -> None:
+        dados = elenco.get(eid)
+        if dados and not any(_fold(n.get("nome")) == _fold(dados["nome"]) for n in npcs if isinstance(n, dict)):
+            npcs.append(_npc_do_elenco(dados, local, nota))
+
+    for eid in ato.elenco:
+        por_no_mundo(eid)
+    for regra in ato.entrada:
+        if not condicao_vale(regra["se"], campanha):
+            continue
+        for efeito in regra["efeitos"]:
+            tipo = efeito["tipo"]
+            if tipo == "pista":
+                world["pistas"] = [*(world.get("pistas") or []), efeito["texto"]][-20:]
+            elif tipo == "elenco":
+                por_no_mundo(efeito["id"], efeito.get("nota", ""))
+                notas.append(f"{elenco.get(efeito['id'], {}).get('nome', efeito['id'])} {efeito.get('nota', 'está aqui')}.")
+            elif tipo == "objeto":
+                objeto = json.loads(json.dumps(efeito["objeto"]))
+                objeto["local"] = objeto.get("local") or local
+                world["objetos"] = [o for o in world.get("objetos") or [] if o.get("id") != objeto["id"]] + [objeto]
+            elif tipo == "ator":
+                if not any(i.get("id") == efeito["inimigo"]["id"] for i in world.get("inimigos") or []):
+                    world["inimigos"] = [*(world.get("inimigos") or []), dict(efeito["inimigo"])]
+                    preparar_atores(world, (efeito["ator"],))
+            elif tipo == "nota":
+                notas.append(efeito["texto"])
+    world["npcs"] = npcs[:6]
+    if notas:
+        world["campanha"] = {**campanha, "notasDeEntrada": notas}
+    return notas
+
+
+def memoria_inicial(campanha: dict | None, turno: int = 0) -> dict:
+    """Semente da Memory Engine do novo ato: decisões anteriores e o que cada recorrente lembra."""
+    if not campanha:
+        return {}
+    eventos, conhecimentos = [], []
+    for indice, decisao in enumerate(campanha.get("decisoes") or []):
+        eventos.append({"tipo": "campanha", "descricao": decisao, "origem": "motor", "confirmacao": "confirmado",
+                        "importancia": 5, "turno": turno, "dedup": f"campanha|decisao|{indice}"})
+    for indice, revelacao in enumerate(campanha.get("revelacoes") or []):
+        eventos.append({"tipo": "campanha", "descricao": f"Já descoberto: {revelacao}", "origem": "motor",
+                        "confirmacao": "confirmado", "importancia": 4, "turno": turno, "dedup": f"campanha|revelacao|{indice}"})
+    for dados in (campanha.get("elenco") or {}).values():
+        for item in dados.get("sabe") or []:
+            conhecimentos.append({"npc": dados["nome"], "tipo": "conhecimento", "conteudo": item["conteudo"],
+                                  "origem": item.get("origem") or "ato anterior", "turno": turno})
+    return {"eventos": eventos, "conhecimentos": conhecimentos}
+
+
 def formatar_campanha(campanha: dict | None) -> str:
     """Bloco do roteiro para o narrador: o que o personagem já viveu nesta saga."""
     if not campanha:
@@ -281,15 +515,65 @@ def formatar_campanha(campanha: dict | None) -> str:
     if campanha.get("revelacoes"):
         linhas.append("O protagonista já descobriu (pode usar): " + " ".join(campanha["revelacoes"]))
     if campanha.get("decisoes"):
-        linhas.append("Decisões dele em atos anteriores (têm consequência aqui): " + " | ".join(campanha["decisoes"]))
+        linhas.append("Decisões em atos anteriores (são fatos; têm consequência aqui): " + " | ".join(campanha["decisoes"]))
+    relacoes = [f"{d['nome']} ({rotulo_relacao(int(d.get('relacao') or 0))})"
+                for d in (campanha.get("elenco") or {}).values() if d.get("relacao") or d.get("sabe")]
+    if relacoes:
+        linhas.append("Personagens recorrentes e a relação com o protagonista: " + "; ".join(relacoes)
+                      + ". Eles lembram só do que viveram com ele (ver MEMÓRIA ESTRUTURADA).")
+    reputacao = [f"{nome}: {rotulo_reputacao(int((campanha.get('reputacao') or {}).get(gid, 0)))}"
+                 for gid, nome in GRUPOS if (campanha.get("reputacao") or {}).get(gid)]
+    if reputacao:
+        linhas.append("Reputação com os grupos: " + "; ".join(reputacao) + ".")
+    for nota in campanha.get("notasDeEntrada") or []:
+        linhas.append("Consequência em vigor: " + nota)
     if campanha.get("eventosGlobais"):
         linhas.append("Estado do mundo principal: " + " ".join(campanha["eventosGlobais"]))
     linhas.append("Não antecipe revelações de atos seguintes.")
     return "\n".join(linhas)
 
 
-def registrar_conclusao(sheet: dict, world: dict) -> dict:
-    """Ato concluído: grava revelação, decisão e evento global na ficha. Idempotente."""
+# --------------------------------------------------------------------------- fim do ato: o que fica
+
+
+def _objeto(world: dict, oid: str) -> dict | None:
+    return next((o for o in world.get("objetos") or [] if isinstance(o, dict) and o.get("id") == oid), None)
+
+
+def _marca_vale(marca: dict, world: dict, desfecho: str) -> bool:
+    if marca.get("atorRevelado"):
+        segredos = (world.get("segredos") or {}).get("atores") or []
+        return any(a.get("id") == marca["atorRevelado"] and a.get("revelado") for a in segredos)
+    if marca.get("inimigoSuperado"):
+        alvo = next((i for i in world.get("inimigos") or [] if i.get("id") == marca["inimigoSuperado"]), None)
+        return bool(alvo and alvo.get("superado"))
+    if marca.get("inimigoCaido"):
+        alvo = next((i for i in world.get("inimigos") or [] if i.get("id") == marca["inimigoCaido"]), None)
+        return bool(alvo and int(alvo.get("vida") or 0) <= 0 and not alvo.get("superado"))
+    if marca.get("elencoAcompanha"):
+        nome = dict(ELENCO).get(marca["elencoAcompanha"], {}).get("nome", "")
+        return any(_fold(n.get("nome")) == _fold(nome) and n.get("presente", True) is not False
+                   for n in world.get("npcs") or [] if isinstance(n, dict))
+    if marca.get("objeto"):
+        oid, portadores = marca["objeto"]
+        objeto = _objeto(world, oid)
+        if objeto is not None and objeto.get("portador"):
+            # O estado do motor decide: com quem o objeto ficou.
+            return any(_fold(objeto["portador"]) == _fold(p) for p in portadores)
+    return bool(marca.get("texto") and re.search(marca["texto"], _fold(desfecho)))
+
+
+def _relacao_pela_disposicao(texto: str) -> int:
+    t = _fold(texto)
+    if re.search(r"\b(alia\w*|amig\w*|confi\w*|grat\w*|leal)\b", t):
+        return 1
+    if re.search(r"\b(hostil|odei\w*|furios\w*|traid\w*|inimig\w*|desconfi\w*)\b", t):
+        return -1
+    return 0
+
+
+def registrar_conclusao(sheet: dict, world: dict, conhecimentos: dict | None = None) -> dict:
+    """Ato concluído: revelação, evento global, marcas, reputação e elenco vão para a ficha. Idempotente."""
     campanha = world.get("campanha") if isinstance(world.get("campanha"), dict) else None
     if not campanha:
         return sheet
@@ -306,10 +590,48 @@ def registrar_conclusao(sheet: dict, world: dict) -> dict:
         prog["eventosGlobais"].append(ato.evento_global)
     final = next((m["id"] for m in world.get("marcosConclusao") or [] if m.get("tipo") == "final"), None)
     escolha = (world.get("progressoConclusao") or {}).get(final) if final else None
-    if isinstance(escolha, str) and escolha.strip():
-        prog["decisoes"].append(f"Ato {ato.numero}: {escolha.strip()[:160]}")
+    desfecho = escolha if isinstance(escolha, str) else ""
+    if desfecho.strip():
+        prog["decisoes"].append(f"Ato {ato.numero}: {desfecho.strip()[:160]}")
+
+    grupos_usados: set[str] = set()
+    for marca in ato.marcas:
+        exclusivo = marca.get("grupoExclusivo")
+        if exclusivo and exclusivo in grupos_usados:
+            continue
+        if not _marca_vale(marca, world, desfecho):
+            continue
+        if exclusivo:
+            grupos_usados.add(exclusivo)
+        prog["marcas"].append(marca["id"])
+        prog["decisoes"].append(f"Ato {ato.numero}: {marca['descricao']}")
+        for grupo, delta in (marca.get("reputacao") or {}).items():
+            if grupo in prog["reputacao"]:
+                prog["reputacao"][grupo] = max(-3, min(3, prog["reputacao"][grupo] + int(delta)))
+        for eid, delta in (marca.get("relacoes") or {}).items():
+            if eid in prog["elenco"]:
+                prog["elenco"][eid]["relacao"] = max(-3, min(3, int(prog["elenco"][eid]["relacao"]) + int(delta)))
+
+    # Recorrentes: a disposição narrada no fim do ato e o que eles presenciaram (Memory Engine).
+    for eid, dados in prog["elenco"].items():
+        npc = next((n for n in world.get("npcs") or [] if isinstance(n, dict) and _fold(n.get("nome")) == _fold(dados["nome"])), None)
+        if npc and npc.get("disposicao"):
+            dados["relacao"] = max(-3, min(3, int(dados["relacao"]) + _relacao_pela_disposicao(npc["disposicao"])))
+        lembra = [{"conteudo": item["conteudo"][:200], "origem": f"Ato {ato.numero}"}
+                  for item in (conhecimentos or {}).get(dados["nome"], []) if item.get("tipo") in {"presenciado", "recebido", "conhecimento"}]
+        if lembra:
+            antigos = [s for s in dados.get("sabe") or [] if s not in lembra]
+            dados["sabe"] = (antigos + lembra)[-8:]
+
     novo = dict(sheet)
     campanhas = dict(novo.get("campanhas") or {})
     campanhas[saga.id] = prog
     novo["campanhas"] = campanhas
     return novo
+
+
+def nomes_do_elenco(world: dict) -> list[str]:
+    """Nomes dos recorrentes da saga do mundo (para buscar o que cada um presenciou)."""
+    campanha = world.get("campanha") if isinstance(world.get("campanha"), dict) else None
+    saga = _saga(str((campanha or {}).get("id") or ""))
+    return [dados["nome"] for _eid, dados in (saga.elenco if saga else ())]
