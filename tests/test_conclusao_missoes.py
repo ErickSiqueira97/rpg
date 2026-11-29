@@ -136,3 +136,26 @@ async def test_segunda_missao_pela_api(tmp_path):
         opening = await client.post(f"/api/sagas/{saga.json()['id']}/turnos", headers=headers, json={"abertura": True})
         assert opening.status_code == 200
     app.state.store.close()
+
+
+def test_missao_do_rizzo_guardiao_ferido_e_inativo_conclui_no_desfecho():
+    """Estado real em produção: luta nas regras antigas deixou o Guardião com 1 PV e 'inativo'."""
+    world = initial_world(_hero(), STARTER)
+    world.pop("marcosConclusao")
+    world["marcosConclusaoRequeridos"] = ["causa_descoberta", "guardiao_derrotado", "escolha_final", "caixa_fechada"]
+    world["progressoConclusao"] = {"causaDescoberta": True, "guardiaoDerrotado": False, "escolhaFinal": "", "caixaAberta": False}
+    world["inimigos"][0].update({"vida": 1, "ativo": False})
+    # Ferido = esteve em combate: a IA o vê na luta, e o ataque dele ainda conta.
+    assert "em combate" in format_world(world)
+    done, updates = _concluir(world, {"objetivoStatus": "concluida", "beat": "Rizzo entregou a caixa a Maíra"})
+    assert done["objetivoStatus"] == "concluida"
+    assert done["recompensaElegivel"] is True
+    assert done["progressoConclusao"]["guardiaoDerrotado"] is True
+    assert done["inimigos"][0]["vida"] == 0
+
+
+def test_inimigo_intacto_e_inativo_continua_barrando_o_fim():
+    world = initial_world(_hero(), STARTER)
+    world["progressoConclusao"]["causaDescoberta"] = True
+    done, _updates = _concluir(world, {"objetivoStatus": "concluida"})
+    assert done["objetivoStatus"] == "ativa"

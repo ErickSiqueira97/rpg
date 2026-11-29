@@ -213,6 +213,16 @@ def _final_enemy(world: dict) -> dict | None:
     return next((item for item in world.get("inimigos") or [] if item.get("final")), None)
 
 
+def enemy_engaged(enemy: dict | None) -> bool:
+    """De pé e em combate: marcado como ativo ou já ferido (esteve na luta)."""
+    if not enemy:
+        return False
+    hp = int(enemy.get("vida") or 0)
+    if hp <= 0:
+        return False
+    return enemy.get("ativo", True) is not False or hp < int(enemy.get("vidaMax") or hp)
+
+
 def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abertura: bool = False) -> tuple[dict, dict]:
     """Separa o que a IA pode mudar livremente do que precisa passar pelas regras.
 
@@ -242,7 +252,7 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
     progress = dict(world.get("progressoConclusao") or {})
     accepted: dict = {}
     enemy = _final_enemy(world)
-    enemy_engaged = bool(enemy and enemy.get("ativo") is not False and int(enemy.get("vida") or 0) > 0)
+    engaged = enemy_engaged(enemy)
     if isinstance(markers, dict):
         if markers.get("caixaAberta"):
             accepted["caixaAberta"] = True
@@ -253,7 +263,7 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
                 continue
             if kind == "narrativo":
                 accepted[key] = True
-            elif kind == "inimigo" and enemy_engaged:
+            elif kind == "inimigo" and engaged:
                 # Vencido sem zerar PV só vale com o inimigo em combate (rendição, fuga, nocaute).
                 accepted[key] = True
                 updates["inimigoRendido"] = True
@@ -268,7 +278,14 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
     status = str(patch.get("objetivoStatus") or patch.get("objetivo_status") or "").strip().lower()
     if world.get("roteiroId") and status.startswith("conclu") and mission_markers(world):
         # A IA encerrou a história. O que só ela pode julgar (pistas, escolha final) vem do
-        # próprio encerramento; o que o motor confirma (inimigo final) precisa ter acontecido.
+        # próprio encerramento; o que o motor confirma (inimigo final) precisa ter acontecido:
+        # caído em combate, ou ferido/engajado e vencido no desfecho (rendição, fuga, nocaute).
+        if not markers_satisfied(world, progress, kinds=("inimigo",)) and engaged:
+            for item in mission_markers(world):
+                if item.get("tipo") == "inimigo":
+                    accepted[item["id"]] = True
+            updates["inimigoRendido"] = True
+            progress.update(accepted)
         if markers_satisfied(world, progress, kinds=("inimigo",)):
             for item in mission_markers(world):
                 if not progress.get(item["id"]) and item.get("tipo") in {"narrativo", "final"}:
@@ -528,7 +545,7 @@ def format_world(world: dict) -> str:
         (
             f"- {enemy.get('nome') or 'Opositor'}: PV {enemy.get('vida', 0)}/{enemy.get('vidaMax', 0)}, "
             f"CA {enemy.get('ca', 13)}, zona {enemy.get('zona', 'corpo')}, em combate"
-            if enemy.get("ativo", True) is not False
+            if enemy_engaged(enemy)
             else f"- {enemy.get('nome') or 'Opositor'}: fora de combate ({enemy.get('local') or 'em outro ponto do mapa'}); não age até o protagonista chegar ou provocar"
         )
         for enemy in (world.get("inimigos") or [])[:4]

@@ -386,8 +386,15 @@ MOVE_WORDS = (
 
 
 def _active_enemy(enemy: dict) -> bool:
-    """Inimigo em cena e lutando. Os do roteiro nascem inativos (ex.: Guardião na entrada do farol)."""
-    return int(enemy.get("vida") or 0) > 0 and enemy.get("ativo", True) is not False
+    """Inimigo em cena e lutando. Os do roteiro nascem inativos (ex.: Guardião na entrada do farol).
+
+    Quem já levou dano esteve em combate: conta como ativo (missões salvas antes da marcação).
+    """
+    hp = int(enemy.get("vida") or 0)
+    if hp <= 0:
+        return False
+    wounded = hp < int(enemy.get("vidaMax") or hp)
+    return enemy.get("ativo", True) is not False or wounded
 
 
 def _active_enemies(world: dict) -> list[dict]:
