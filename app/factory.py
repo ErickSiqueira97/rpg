@@ -67,7 +67,6 @@ from app.engine.world import (
     SHOP,
     apply_satchel,
     buy,
-    city_buy,
     judgment,
     mission_terminal,
     merge_satchel,
@@ -77,6 +76,7 @@ from app.engine.world import (
 from app.story import clean_line, validate_attributes
 from app.items import ITEMS, catalogo_publico, descrever, raridade
 from app.inventory import BAU_CAPACIDADE, MOCHILA_CAPACIDADE, agrupar, descartar, mover_bau, usar
+from app.shop import COMERCIANTE_PADRAO, COMERCIANTES, comprar as comprar_oferta, vitrine
 from app.wallet import WalletError, chave_unica
 
 USERNAME = re.compile(r"^[A-Za-z0-9_\u00C0-\u024f]{3,24}$")
@@ -315,6 +315,12 @@ def create_app(
     @app.get("/api/itens")
     async def itens():
         return catalogo_publico()
+
+    @app.get("/api/lojas/{comerciante_id}")
+    async def loja_do_comerciante(comerciante_id: str):
+        if comerciante_id not in COMERCIANTES:
+            return _erro(404, "nao_encontrado", "Comerciante desconhecido.")
+        return vitrine(comerciante_id)
 
     @app.get("/api/carteira")
     async def carteira(request: Request):
@@ -588,6 +594,7 @@ def create_app(
         return {
             "runas": store.wallet_balance("personagem", character.id, "runas", clock()),
             "mochila": agrupar(satchel["inventario"], equipamento["paraEquipar"]),
+            "vitrine": vitrine(COMERCIANTE_PADRAO),
             "bau": agrupar(list(satchel.get("bau") or [])),
             "capacidade": {"mochila": MOCHILA_CAPACIDADE, "bau": BAU_CAPACIDADE},
             "inventarioDetalhado": [descrever(nome) for nome in satchel["inventario"]],
@@ -630,11 +637,8 @@ def create_app(
         key = f"cidade:{character_id}:{chave}" if chave else chave_unica(f"cidade:{character_id}")
 
         def comprar(satchel: dict) -> dict:
-            result = city_buy(satchel, item_id)
-            result["itemId"] = item_id
-            if result.get("ok"):
-                result["motivo"] = result["linhas"][0]
-            return result
+            # Preço, moeda, limite e espaço vêm do catálogo de ofertas do servidor.
+            return comprar_oferta(satchel, COMERCIANTE_PADRAO, item_id, MOCHILA_CAPACIDADE)
 
         try:
             result = store.spend_runas_on_satchel(user.id, character_id, key, clock(), comprar)

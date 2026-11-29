@@ -1629,3 +1629,23 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
   .gravura .linha-item, #lobby .linha-item { grid-template-columns: 1fr; grid-template-areas: "nome" "info" "acoes"; }
   .linha-item .item-acoes { justify-content: flex-start; }
 }
+
+/* =====================================================================
+   LOJA POR SEÇÕES (E3): Arsenal, Alquimia, Relíquias... uma vitrine de livro-razão.
+   ===================================================================== */
+#lobby #cidade-loja { display: block; margin: 0; padding: 0; list-style: none; }
+#lobby #cidade-loja .loja-secao { margin: 0 0 1rem; padding: 0; border: 0; }
+#lobby #cidade-loja .loja-ofertas { margin: 0; padding: 0; list-style: none; }
+#lobby #cidade-loja .oferta {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "nome preco" "selo comprar" "desc comprar";
+  gap: 0.15rem 1rem; align-items: center; padding: 0.55rem 0; border-bottom: 1px dotted var(--filete);
+}
+#lobby #cidade-loja .oferta-nome { grid-area: nome; margin: 0; font: 400 1.1rem/1.2 var(--titulo); }
+#lobby #cidade-loja .selo-raridade { grid-area: selo; }
+#lobby #cidade-loja .oferta-descricao { grid-area: desc; margin: 0; color: var(--sepia); font-size: 0.95rem; }
+#lobby #cidade-loja .oferta-preco { grid-area: preco; margin: 0; justify-self: end; font-variant-numeric: lining-nums; font-weight: 600; }
+#lobby #cidade-loja .oferta button { grid-area: comprar; justify-self: end; margin: 0; min-height: 2.75rem; }
+@media (max-width: 32rem) {
+  #lobby #cidade-loja .oferta { grid-template-columns: 1fr auto; grid-template-areas: "nome preco" "selo selo" "desc desc" "comprar comprar"; }
+  #lobby #cidade-loja .oferta button { justify-self: start; }
+}

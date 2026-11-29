@@ -38,6 +38,16 @@ Este documento descreve **só o que está implementado**. O plano das próximas 
 - **Compra durante a missão**: o mercador entrega e o personagem usa na hora (não fica cópia na mochila). Para guardar poções, compre na cidade.
 - Capacidade da mochila e do baú: ainda sem limite (não balanceado); o código já respeita um limite se for definido.
 
+## Loja e comerciantes (E3)
+
+- Ofertas em `app/shop.py`: cada oferta liga um item do catálogo (ou um serviço, como a Casa) a preço e moeda definidos no servidor. O cliente só envia o id da oferta; preço, moeda, limite e espaço são validados aqui, e débito + entrega acontecem na mesma transação.
+- Seções: Arsenal, Armaduras, Alquimia, Materiais, Conhecimento, Cosméticos, Relíquias e Especiais. A tela mostra só as seções que têm algo à venda (hoje: Arsenal, Alquimia e Especiais).
+- **Loja do Porto (Porto de Véspera)**: as 11 armas do SRD 5.2 e o broquel pelo preço do SRD (1 Runa = 1 po), as poções, o tônico e o elixir, e a Casa (100). Os preços antigos foram mantidos. A frigideira do Cozinheiro de Batalha é arma de classe e não está à venda.
+- **Casa só uma vez** (na cidade e no mercador da missão). Antes era possível comprar e pagar de novo.
+- Cosméticos só por Diamantes, e Diamantes só para cosméticos: o catálogo de ofertas recusa qualquer combinação diferente.
+- Comerciantes por região: a estrutura `COMERCIANTES` aceita mercadores com ofertas próprias; hoje só existe o do Porto. `GET /api/lojas/{id}` mostra a vitrine.
+- Ainda não há restrição de proficiência para **equipar** armas compradas (vem na etapa de equipamentos).
+
 ## Migração
 
 - Ao subir, o servidor cria `wallets` e `wallet_transactions` e move as Runas que estavam na mochila de cada ficha para a carteira (uma transação "migração" por ficha). Rodar de novo não migra outra vez.

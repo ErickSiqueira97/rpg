@@ -286,6 +286,8 @@ def buy(world: dict, item_id: str, seed: str) -> dict:
         return {"ok": False, "linhas": [f"Faltam Runas ({runas}/{cost})."]}
     if item["colateral"] == "furia" and world.get("elixir"):
         return {"ok": False, "linhas": ["Já há um elixir ativo."]}
+    if item["colateral"] == "casa" and world.get("casa"):
+        return {"ok": False, "linhas": ["Você já tem uma casa."]}
     world["runas"] = runas - cost
     lines = [f"Compra: {item['nome']} por {cost} Runas."]
     if item["colateral"] == "casa":

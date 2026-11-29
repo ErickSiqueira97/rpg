@@ -34,6 +34,7 @@ CATEGORIAS = {
     "material": "Material",
     "livro": "Livro ou pergaminho",
     "cosmetico": "Cosmético",
+    "reliquia": "Relíquia",
     "especial": "Especial ou de missão",
 }
 

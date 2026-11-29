@@ -1027,23 +1027,44 @@ function renderizarCidade() {
     : "";
   const loja = document.querySelector("#cidade-loja");
   loja.replaceChildren();
-  (data ? data.loja : []).forEach((item) => {
-    const card = document.createElement("article");
-    card.className = "card";
-    const nome = document.createElement("h3");
-    nome.textContent = item.nome;
-    const selo = item.raridade ? seloRaridade(item.raridade, item.raridadeNome, "") : seloRaridade("servico", "Serviço", "");
-    const descricao = document.createElement("p");
-    descricao.textContent = item.descricao;
-    const preco = document.createElement("p");
-    preco.textContent = item.preco + " runas";
-    const comprar = document.createElement("button");
-    comprar.type = "button";
-    comprar.textContent = "Comprar";
-    comprar.disabled = !data || data.runas < item.preco;
-    comprar.addEventListener("click", () => comprarNaCidade(item).catch((error) => say(error.message)));
-    card.append(nome, selo, descricao, preco, comprar);
-    loja.append(card);
+  const vitrine = data && data.vitrine;
+  document.querySelector("#cidade-loja-titulo").textContent = vitrine ? vitrine.nome + " · " + vitrine.regiao : "Loja";
+  ((vitrine && vitrine.secoes) || []).forEach((secao) => {
+    const bloco = document.createElement("li");
+    bloco.className = "loja-secao";
+    const titulo = document.createElement("h4");
+    titulo.textContent = secao.nome + " (" + secao.ofertas.length + ")";
+    const lista = document.createElement("ul");
+    lista.className = "loja-ofertas";
+    secao.ofertas.forEach((item) => {
+      const card = document.createElement("li");
+      card.className = "oferta";
+      const nome = document.createElement("p");
+      nome.className = "oferta-nome";
+      nome.textContent = item.nome;
+      const selo = item.raridade ? seloRaridade(item.raridade, item.raridadeNome, "") : seloRaridade("servico", "Serviço", "");
+      const descricao = document.createElement("p");
+      descricao.className = "oferta-descricao";
+      descricao.textContent = [item.descricao, (item.detalhes || []).join(" · ")].filter(Boolean).join(" ");
+      const preco = document.createElement("p");
+      preco.className = "oferta-preco";
+      preco.textContent = item.preco + " Runas";
+      const comprar = document.createElement("button");
+      comprar.type = "button";
+      comprar.className = "botao-contorno";
+      const jaTem = item.servicoId === "casa" && data.casa;
+      comprar.textContent = jaTem ? "Já é sua" : "Comprar";
+      comprar.disabled = jaTem || data.runas < item.preco;
+      if (!jaTem && data.runas < item.preco) comprar.title = "Faltam " + (item.preco - data.runas) + " Runas";
+      comprar.addEventListener("click", () => {
+        if (!window.confirm("Comprar " + item.nome + " por " + item.preco + " Runas? Você fica com " + (data.runas - item.preco) + ".")) return;
+        comprarNaCidade(item).catch((error) => say(error.message));
+      });
+      card.append(nome, selo, descricao, preco, comprar);
+      lista.append(card);
+    });
+    bloco.append(titulo, lista);
+    loja.append(bloco);
   });
   document.querySelector("#cidade-loja-vazia").hidden = loja.childElementCount > 0;
 
