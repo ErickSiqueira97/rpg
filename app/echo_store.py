@@ -112,6 +112,31 @@ ECHO_MIGRATIONS = {
         );
         CREATE INDEX IF NOT EXISTS idx_echo_trans_pendentes ON echo_transmissions(character_id, estado, previsto);
     """,
+    # Fase D — consequências persistentes do mundo, com histórico (substituída/encerrada) e escopo.
+    "echo_d_v1": """
+        CREATE TABLE IF NOT EXISTS echo_consequences (
+            id TEXT PRIMARY KEY,
+            user_id TEXT,
+            character_id TEXT,
+            escopo TEXT NOT NULL,
+            campanha TEXT NOT NULL,
+            chave TEXT NOT NULL,
+            tipo TEXT NOT NULL,
+            descricao TEXT NOT NULL,
+            entidades_json TEXT NOT NULL DEFAULT '[]',
+            regioes_json TEXT NOT NULL DEFAULT '[]',
+            origem_escolha TEXT NOT NULL DEFAULT '',
+            origem_reacao TEXT NOT NULL DEFAULT '',
+            condicao TEXT NOT NULL DEFAULT '',
+            estado TEXT NOT NULL,
+            substitui_id TEXT,
+            autorizado_por TEXT NOT NULL DEFAULT '',
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_echo_cons_personagem ON echo_consequences(character_id, campanha, estado);
+        CREATE INDEX IF NOT EXISTS idx_echo_cons_escopo ON echo_consequences(escopo, estado);
+    """,
 }
 
 DIMENSOES = ("confianca", "respeito", "medo", "afinidade", "rivalidade", "gratidao", "ressentimento", "divida", "lealdade")
@@ -126,7 +151,7 @@ class EchoStoreMixin:
 
     # ------------------------------------------------------------------ gravação (dentro da transação do turno)
     def _echo_write(self, db, saga_id: str, echo: dict, now: int) -> dict:
-        criados = {"escolhas": 0, "relacoes": 0, "transmissoes": 0, "entregues": 0}
+        criados = {"escolhas": 0, "relacoes": 0, "transmissoes": 0, "entregues": 0, "consequencias": 0}
         escopo = echo.get("escopo") or {}
         user_id, character_id, campanha = escopo.get("user_id"), escopo.get("character_id"), escopo.get("campanha")
         if not (user_id and character_id and campanha):
@@ -195,6 +220,10 @@ class EchoStoreMixin:
                 (int(entregue["turno"]), entregue["id"]),
             )
             criados["entregues"] += cursor.rowcount
+        for consequencia in echo.get("consequencias") or []:
+            if consequencia.get("escopo") == "multiverso":
+                continue  # turno nenhum grava no Multiverso; só a autorização explícita (echo_multiverse_add)
+            criados["consequencias"] += self._consequence_write(db, user_id, character_id, consequencia, now)
         if echo.get("relogio") is not None:
             db.execute(
                 "INSERT INTO echo_clock (character_id, turno) VALUES (?, ?) "
@@ -309,3 +338,72 @@ class EchoStoreMixin:
             ).fetchall()
         return [{"npc": r["npc"], "tipo": r["tipo"], "conteudo": r["conteudo"], "origem": r["origem"], "escolha": r["escolha"],
                  "confiabilidade": r["confiabilidade"], "meio": r["meio"], "campanha": r["campanha"]} for r in rows]
+
+    def _consequence_write(self, db, user_id, character_id, c: dict, now: int, autorizado_por: str = "") -> int:
+        """Nova consequência na chave: a anterior vira histórico (substituída ou encerrada), nunca some."""
+        escopo, campanha = c.get("escopo") or "campanha", c.get("campanha") or ""
+        dono = "character_id IS NULL" if escopo == "multiverso" else "character_id = ?"
+        params = [] if escopo == "multiverso" else [character_id]
+        atual = db.execute(
+            f"SELECT id, descricao, estado FROM echo_consequences WHERE {dono} AND escopo = ? AND campanha = ? AND chave = ? AND estado = 'ativa'",
+            [*params, escopo, campanha, c["chave"]],
+        ).fetchone()
+        estado = c.get("estado") or "ativa"
+        if atual is not None and atual["descricao"] == c["descricao"] and estado == "ativa":
+            return 0
+        if atual is None and estado == "encerrada":
+            return 0  # não há o que encerrar
+        if atual is not None:
+            db.execute("UPDATE echo_consequences SET estado = ?, updated_at = ? WHERE id = ?",
+                       ("encerrada" if estado == "encerrada" else "substituida", now, atual["id"]))
+        db.execute(
+            """INSERT INTO echo_consequences (id, user_id, character_id, escopo, campanha, chave, tipo, descricao,
+               entidades_json, regioes_json, origem_escolha, origem_reacao, condicao, estado, substitui_id,
+               autorizado_por, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (str(uuid.uuid4()), None if escopo == "multiverso" else user_id, None if escopo == "multiverso" else character_id,
+             escopo, campanha, c["chave"], c.get("tipo") or "mundo", c["descricao"][:300], _j(c.get("entidades")),
+             _j(c.get("regioes")), c.get("origem_escolha") or "", c.get("origem_reacao") or "", c.get("condicao") or "",
+             "encerrada" if estado == "encerrada" else "ativa", atual["id"] if atual else None, autorizado_por, now, now),
+        )
+        return 1
+
+    def echo_multiverse_add(self, chave: str, descricao: str, autorizado_por: str, now: int, regioes: list | None = None) -> int:
+        """Único caminho para a memória do Multiverso: classificação explícita, com quem autorizou."""
+        if not autorizado_por.strip():
+            raise ValueError("Memória do Multiverso exige autorização explícita.")
+        with self.transaction() as db:
+            return self._consequence_write(db, None, None, {"escopo": "multiverso", "campanha": "multiverso", "chave": chave,
+                                                             "tipo": "multiverso", "descricao": descricao, "regioes": regioes or ["*"]},
+                                           now, autorizado_por=autorizado_por)
+
+    @staticmethod
+    def _consequencia(r) -> dict:
+        return {"id": r["id"], "escopo": r["escopo"], "campanha": r["campanha"], "chave": r["chave"], "tipo": r["tipo"],
+                "descricao": r["descricao"], "entidades": json.loads(r["entidades_json"]), "regioes": json.loads(r["regioes_json"]),
+                "origemEscolha": r["origem_escolha"], "origemReacao": r["origem_reacao"], "estado": r["estado"],
+                "substitui": r["substitui_id"], "autorizadoPor": r["autorizado_por"]}
+
+    def echo_active_consequences(self, character_id: str, campanha: str, regiao: str = "", limite: int = 12) -> list[dict]:
+        """Ativas que valem aqui: pessoais do personagem, desta campanha e do Multiverso (filtradas pela região)."""
+        with self._lock:
+            rows = self._db.execute(
+                """SELECT * FROM echo_consequences WHERE estado = 'ativa' AND (
+                       (escopo = 'pessoal' AND character_id = ?) OR
+                       (escopo = 'campanha' AND character_id = ? AND campanha = ?) OR
+                       escopo = 'multiverso')
+                   ORDER BY updated_at DESC, rowid DESC LIMIT ?""",
+                (character_id, character_id, campanha, limite * 3),
+            ).fetchall()
+        itens = [self._consequencia(r) for r in rows]
+        if regiao:
+            itens = [c for c in itens if not c["regioes"] or "*" in c["regioes"] or any(r in regiao for r in c["regioes"])]
+        return itens[:limite]
+
+    def echo_consequence_history(self, character_id: str | None, chave: str) -> list[dict]:
+        dono = "character_id IS NULL" if character_id is None else "character_id = ?"
+        params = [] if character_id is None else [character_id]
+        with self._lock:
+            rows = self._db.execute(
+                f"SELECT * FROM echo_consequences WHERE {dono} AND chave = ? ORDER BY created_at, rowid", [*params, chave]
+            ).fetchall()
+        return [self._consequencia(r) for r in rows]

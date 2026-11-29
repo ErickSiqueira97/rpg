@@ -465,6 +465,57 @@ def entregar(envio: dict, *, personagem: str, relogio: int, campanha: str, chara
     return saida
 
 
+# --------------------------------------------------------------------------- Fase D: consequências persistentes
+# Reação de facção → consequência no mundo. Mesma chave = o mesmo aspecto do mundo, que evolui
+# (investigação → procurado) ou encerra; o estado anterior fica no histórico.
+CONSEQUENCIAS = {
+    ("guarda_vespera", "investigar"): ("guarda:situacao", "investigacao", "A Guarda de Véspera investiga {o_que} em {regiao}."),
+    ("guarda_vespera", "perseguir"): ("guarda:situacao", "procurado", "{quem} é procurado(a) pela Guarda de Véspera por {tipo}."),
+    ("guarda_vespera", "reconhecer"): ("guarda:reconhecimento", "reconhecimento", "A Guarda de Véspera reconhece {quem} por {tipo}."),
+    ("fiel_da_balanca", "oferecer_recompensa_por_informacao"): ("fiel:situacao", "recompensa", "A Fiel da Balança oferece recompensa por informações sobre {o_que}."),
+    ("fiel_da_balanca", "ameacar"): ("fiel:situacao", "ameaca", "A Fiel da Balança mandou recado: {quem} vai pagar pelo prejuízo."),
+    ("fiel_da_balanca", "oferecer_negocio"): ("fiel:negocio", "oportunidade", "A Fiel da Balança quer fazer negócio com {quem}."),
+    ("povo_de_vespera", "desconfiar"): ("povo:humor", "humor", "Em Véspera, o povo comenta {o_que} e desconfia de estranhos."),
+    ("povo_de_vespera", "hostilizar"): ("povo:humor", "humor", "Em Véspera, o povo hostiliza {quem}."),
+    ("povo_de_vespera", "acolher"): ("povo:humor", "humor", "O povo de Véspera acolhe {quem} com gratidão."),
+    ("ordem_do_limiar", "desconfiar"): ("ordem:postura", "postura", "A Ordem do Limiar desconfia de {quem}."),
+    ("ordem_do_limiar", "afastar"): ("ordem:postura", "postura", "A Ordem do Limiar afasta {quem} das decisões."),
+    ("ordem_do_limiar", "confiar"): ("ordem:postura", "postura", "A Ordem do Limiar confia em {quem}."),
+    ("ordem_do_limiar", "recrutar"): ("ordem:postura", "postura", "A Ordem do Limiar quer {quem} entre os seus."),
+}
+
+
+def consequencias_de(reacoes: list[dict], *, personagem: str, campanha: str) -> list[dict]:
+    saida = []
+    for r in reacoes:
+        regra = CONSEQUENCIAS.get((r["faccao"], r["reacao"]))
+        if regra is None:
+            continue
+        chave, tipo, molde = regra
+        quem = personagem if r["identificado"] else "alguém"
+        descricao = molde.format(quem=quem, tipo=r["tipo"], regiao=r["regiao"] or "região",
+                                 o_que=f"um {r['tipo']}" + (f" de {personagem}" if r["identificado"] else " sem autor conhecido"))
+        saida.append({
+            "escopo": "pessoal" if r["escopo"] == "pessoal" else "campanha", "campanha": r["escopo"],
+            "chave": chave, "tipo": tipo, "descricao": descricao, "entidades": [personagem if r["identificado"] else "", FACCOES[r["faccao"]]["nome"]],
+            "regioes": FACCOES[r["faccao"]]["regioes"], "origem_escolha": r["escolha"], "origem_reacao": f"{r['faccao']}:{r['reacao']}",
+            "condicao": f"confiabilidade {r['confiabilidade']}%", "estado": "ativa",
+        })
+    return saida
+
+
+def encerramentos(store, character_id: str, relacoes_novas: list[dict]) -> list[dict]:
+    """Procurado deixa de ser procurado quando a Guarda volta a confiar (por fatos que chegaram até ela)."""
+    atual = store.echo_relation(character_id, "pessoal", "faccao:guarda_vespera")
+    confianca = int(atual.get("confianca", 0)) + sum(int(m["deltas"].get("confianca", 0)) for m in relacoes_novas
+                                                     if m["alvo"] == "faccao:guarda_vespera")
+    if confianca >= 0 and atual:
+        return [{"escopo": "pessoal", "campanha": "pessoal", "chave": "guarda:situacao", "tipo": "encerrada",
+                 "descricao": "A Guarda de Véspera deixou de procurar o personagem.", "estado": "encerrada",
+                 "origem_reacao": "guarda_vespera:confianca_restaurada"}]
+    return []
+
+
 # --------------------------------------------------------------------------- turno
 
 
@@ -503,8 +554,12 @@ def processar_turno(store, *, user_id: str, character, saga_id: str, antes: dict
         reacoes_faccoes += resultado["reacoes"]
         for grupo, delta in resultado["reputacao"].items():
             reputacao[grupo] = reputacao.get(grupo, 0) + delta
+    consequencias = consequencias_de(reacoes_faccoes, personagem=character.name, campanha=campanha)
+    if any(m["alvo"] == "faccao:guarda_vespera" and m["deltas"].get("confianca", 0) > 0 for m in relacoes):
+        consequencias += encerramentos(store, character.id, relacoes)
     return {
         "escopo": {"user_id": user_id, "character_id": character.id, "campanha": campanha},
+        "consequencias": consequencias,
         "escolhas": escolhas,
         "conhecimentos": conhecimentos,
         "relacoes": relacoes,

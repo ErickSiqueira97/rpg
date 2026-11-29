@@ -281,3 +281,90 @@ def test_c22_faccoes_reagem_pelos_proprios_interesses(store):
                                      "escolha": "x", "tipo_escolha": "roubo", "vitima": "", "regiao": "vespera", "original": "", "id": "2"}},
                                  personagem="Lia", relogio=3, campanha="missao:s9", character_id="c1")
     assert guarda_saida["reacoes"][0]["reacao"] == "perseguir"
+
+
+# =========================================================================== Fase D — consequências e escopos
+
+
+def test_d23_consequencia_confirmada_sobrevive_a_reinicio(tmp_path):
+    caminho = str(tmp_path / "rpg.sqlite")
+    s = _sem_fk(Store(caminho))
+    _furto_visto(s)
+    _passa_turnos(s, 1)
+    s.close()
+    s = Store(caminho)
+    ativas = s.echo_active_consequences("c1", "missao:outra", "porto de vespera")
+    assert any(c["tipo"] == "procurado" and "Lia" in c["descricao"] for c in ativas)  # pessoal: vale em outra missão
+    s.close()
+
+
+def test_d24_d25_d26_consequencia_evolui_encerra_e_preserva_historico(store):
+    turno(store, mundo(), mundo(ultimoCrime=FURTO_VISTO, furtivo={"escondido": False}), acao="furto a bolsa do Mercador Ilário")
+    _passa_turnos(store, 1)
+    historico = store.echo_consequence_history("c1", "guarda:situacao")
+    assert [c["tipo"] for c in historico][-1] == "procurado"
+    # Uma ajuda que chega à guarda (ajudar um guarda, que conta à Guarda) restaura a confiança e encerra a busca.
+    for n in range(20, 24):
+        turno(store, mundo(), mundo(), acao="ajudo o Guarda Bento a carregar o ferido", n=n)
+    historico = store.echo_consequence_history("c1", "guarda:situacao")
+    estados = [(c["tipo"], c["estado"]) for c in historico]
+    assert ("procurado", "encerrada") in estados or ("procurado", "substituida") in estados
+    assert not any(c["chave"] == "guarda:situacao" for c in store.echo_active_consequences("c1", "missao:s1"))
+
+
+def test_d26_estado_atual_e_o_mais_recente_e_so_ha_um_ativo_por_chave(store):
+    base = {"escopo": "pessoal", "campanha": "pessoal", "chave": "povo:humor", "tipo": "humor"}
+    for descricao in ("O povo desconfia de Lia.", "O povo hostiliza Lia.", "O povo acolhe Lia."):
+        store.echo_record("s1", {"escopo": {"user_id": "u1", "character_id": "c1", "campanha": "missao:s1"},
+                                 "consequencias": [{**base, "descricao": descricao}]}, 1)
+    ativas = [c for c in store.echo_active_consequences("c1", "missao:s1") if c["chave"] == "povo:humor"]
+    assert [c["descricao"] for c in ativas] == ["O povo acolhe Lia."]
+    historico = store.echo_consequence_history("c1", "povo:humor")
+    assert [c["estado"] for c in historico] == ["substituida", "substituida", "ativa"]
+    assert historico[2]["substitui"] == historico[1]["id"]
+
+
+def test_d27_d29_consequencia_de_campanha_nao_contamina_outra(store):
+    saida = echo.consequencias_de([{"faccao": "ordem_do_limiar", "reacao": "desconfiar", "identificado": True, "tipo": "roubo",
+                                    "regiao": "vespera", "escolha": "x", "confiabilidade": 90, "escopo": "saga:a"}],
+                                  personagem="Lia", campanha="saga:a")
+    store.echo_record("s1", {"escopo": {"user_id": "u1", "character_id": "c1", "campanha": "saga:a"}, "consequencias": saida}, 1)
+    assert store.echo_active_consequences("c1", "saga:a")
+    assert store.echo_active_consequences("c1", "saga:b") == []
+
+
+def test_d28_memoria_pessoal_nao_vaza_entre_personagens(store):
+    _furto_visto(store)
+    _passa_turnos(store, 1)
+    assert store.echo_active_consequences("c1", "missao:s1")
+    assert store.echo_active_consequences("c2", "missao:s1") == []
+    assert store.npc_memories("c2", "missao:s1", "Guarda Bento") == []
+
+
+def test_d30_multiverso_so_recebe_o_que_foi_autorizado(store):
+    store.echo_record("s1", {"escopo": {"user_id": "u1", "character_id": "c1", "campanha": "missao:s1"},
+                             "consequencias": [{"escopo": "multiverso", "campanha": "multiverso", "chave": "x", "descricao": "invasão"}]}, 1)
+    assert store.echo_active_consequences("c9", "qualquer") == []  # turno não grava no Multiverso
+    with pytest.raises(ValueError):
+        store.echo_multiverse_add("ruptura", "O Véu rasgou sobre Véspera.", "  ", 2)
+    store.echo_multiverse_add("ruptura", "O Véu rasgou sobre Véspera.", "Erick (admin)", 2)
+    global_ = store.echo_active_consequences("c9", "qualquer")
+    assert global_ and global_[0]["escopo"] == "multiverso" and global_[0]["autorizadoPor"] == "Erick (admin)"
+
+
+@pytest.mark.asyncio
+async def test_d31_dados_de_um_usuario_nao_ficam_acessiveis_a_outro(tmp_path):
+    app = create_app(Settings(database_path=str(tmp_path / "rpg.sqlite"), fake=True, moderation="off"))
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+        ficha = {"nome": "Lia", "origem": "Porto", "arquetipo": "Errante", "conceito": "",
+                 "atributos": {n: 6 for n in ("forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia")}}
+        a = {"Authorization": "Bearer " + (await client.post("/api/cadastro", json={"usuario": "lia", "senha": "segredo"})).json()["token"], "Accept": "application/json"}
+        b = {"Authorization": "Bearer " + (await client.post("/api/cadastro", json={"usuario": "rui", "senha": "segredo"})).json()["token"], "Accept": "application/json"}
+        personagem = (await client.post("/api/personagens", headers=a, json=ficha)).json()
+        saga = (await client.post("/api/sagas", headers=a, json={"personagemId": personagem["id"]})).json()
+        await client.post(f"/api/sagas/{saga['id']}/turnos", headers=a, json={"texto": "furto a bolsa de um pescador"})
+        assert (await client.get(f"/api/sagas/{saga['id']}", headers=b)).status_code == 404
+        assert (await client.post(f"/api/sagas/{saga['id']}/turnos", headers=b, json={"texto": "olho"})).status_code == 404
+        dados = (await client.get(f"/api/sagas/{saga['id']}", headers=a)).json()
+        assert "echo" not in json.dumps(dados["mundo"]).lower()  # nada do ECHO vai ao navegador
+    app.state.store.close()
