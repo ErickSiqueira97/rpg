@@ -23,8 +23,8 @@
     var s = semente(galeriaId || "neutro");
     var uid = "r" + s.toString(36) + Math.random().toString(36).slice(2, 7);
     var angulo = ANGULOS[s % ANGULOS.length];
-    var sombra = ANGULOS[(s >> 3) % ANGULOS.length];
-    var ornamento = ORNAMENTOS[(s >> 5) % ORNAMENTOS.length];
+    var sombra = ANGULOS[(s >>> 3) % ANGULOS.length];
+    var ornamento = ORNAMENTOS[(s >>> 5) % ORNAMENTOS.length];
     var tinta = "stroke:var(--tinta)";
 
     var hachura = el("pattern", { id: uid + "h", width: "4", height: "4", patternUnits: "userSpaceOnUse", patternTransform: "rotate(" + angulo + ")" }, [

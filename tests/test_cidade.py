@@ -85,7 +85,8 @@ async def test_cidade_expõe_loja_missões_e_mochila_fora_de_missão(client, app
     }
     assert all(item["preco"] > 0 and item["nome"] for item in body["loja"])
     assert body["detalhamento"]["identidade"]["nome"] == "Lia"
-    assert body["equipados"]["equipados"] == []
+    # Kit inicial (5e): a ficha nasce com a arma da classe equipada.
+    assert [item["id"] for item in body["equipados"]["equipados"]] == ["espada_curta"]
 
 
 @pytest.mark.asyncio
@@ -228,7 +229,9 @@ async def test_derrota_falha_missão_e_preserva_ficha_e_mochila(client, app):
     # A missão nasce com a mochila da ficha.
     memory = app.state.store.saga_memory(user_id, saga_id)
     assert memory["mundo"]["runas"] == 120
-    assert memory["mundo"]["inventario"] == ["Poção de Cura"]
+    # Mochila antiga (sem kit) recebe o kit uma única vez: espada curta na mão, adaga na mochila.
+    assert memory["mundo"]["inventario"] == ["Poção de Cura", "uma adaga"]
+    assert memory["mundo"]["equipados"]["arma"]["id"] == "espada_curta"
 
     world = memory["mundo"]
     world["vida"] = 0
@@ -360,6 +363,7 @@ def test_satchel_do_mundo_e_helpers():
         "inventario": ["a"],
         "equipados": {"escudo": {"id": "broquel"}},
         "casa": True,
+        "kitInicial": False,
     }
     assert mission_terminal({"objetivoStatus": "ativa"}) is False
     assert mission_terminal({"objetivoStatus": "desviada"}) is False

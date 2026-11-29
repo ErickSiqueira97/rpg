@@ -942,3 +942,30 @@ body > .tema-linha select option { background: var(--papel); color: var(--tinta)
 #ficha-aventura .retrato-pequeno { width: 5.25rem; }
 #ficha-aventura .retrato-trocar { margin: 0.5rem 0 0; }
 #ficha-aventura .retrato-trocar > summary { font-style: italic; color: var(--sepia); }
+
+/* =====================================================================
+   Painel da aventura: vida/PE, local, marcos e equipamento.
+   ===================================================================== */
+#jogo .vitais p { margin: 0 0 0.25rem; font: 400 1.1rem/1.3 var(--titulo); color: var(--tinta); font-variant-numeric: lining-nums; }
+#jogo .barra-vida { height: 0.5rem; border: 1px solid var(--filete); background: transparent; margin-bottom: 0.6rem; }
+#jogo .barra-vida span { display: block; height: 100%; background: var(--carmim); }
+#jogo #painel-local:not(:empty) { margin: 0.25rem 0; font-style: italic; }
+#jogo .marcos { margin: 0.5rem 0 0; padding: 0; list-style: none; }
+#jogo .marcos li { padding: 0.3rem 0 0.3rem 1.3rem; position: relative; border-bottom: 1px dotted var(--filete); color: var(--sepia); }
+#jogo .marcos li::before { content: "◇"; position: absolute; left: 0; color: var(--sepia-claro); }
+#jogo .marcos li[data-feito="true"] { color: var(--tinta); }
+#jogo .marcos li[data-feito="true"]::before { content: "✦"; color: var(--ouro); }
+#jogo #painel-equipados li, #jogo #inventario li {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 0.75rem;
+}
+#jogo #painel-equipados li button, #jogo #inventario li button {
+  margin: 0; min-height: 2.5rem; padding: 0 0.25rem; border: 0;
+  color: var(--carmim); font: italic 0.95rem/1 var(--texto);
+  text-decoration: underline; text-underline-offset: 0.22em; text-decoration-thickness: 1px;
+}
+#jogo #painel-pistas li::before { content: "☞ "; color: var(--ouro); }
+
+/* Retrato no ex-libris do lobby. */
+#lobby .card-personagem { display: grid; grid-template-columns: 4.25rem 1fr; column-gap: 0.9rem; align-items: start; }
+#lobby .card-personagem > :not(.retrato-cartao):not(.mochila-btn) { grid-column: 2; }
+#lobby .card-personagem > .retrato-cartao { grid-column: 1; grid-row: 1 / span 4; width: 4.25rem; }

@@ -714,6 +714,19 @@ async function carregarFichas() {
     card.tabIndex = 0;
     card.setAttribute("role", "button");
     card.setAttribute("aria-label", "Selecionar " + ficha.nome);
+    if (window.rpgRetrato) {
+      const figura = document.createElement("figure");
+      figura.className = "retrato retrato-cartao";
+      const identidade = (ficha.detalhamento && ficha.detalhamento.identidade) || {};
+      rpgRetrato.mostrar(figura, (ficha.ficha || {}).retrato || null, {
+        nome: ficha.nome,
+        racaId: ficha.racaId,
+        racaNome: identidade.raca || "",
+        classeId: ficha.classeId,
+        classeNome: identidade.classe || ficha.arquetipo,
+      });
+      card.append(figura);
+    }
     const titulo = document.createElement("h3");
     titulo.textContent = ficha.nome;
     const arq = document.createElement("p");
@@ -1405,14 +1418,48 @@ function preencherPainel(mundo, resumo, ficha) {
     item.textContent = "Nenhum NPC conhecido.";
     npcs.append(item);
   }
+  preencherVitais(mundo);
+  const equipamento = (ficha && ficha.detalhamento && ficha.detalhamento.equipamento) || {};
+  const equipados = document.querySelector("#painel-equipados");
+  equipados.replaceChildren();
+  (equipamento.equipados || []).forEach((entry) => {
+    const item = document.createElement("li");
+    const dado = entry.dado ? " · d" + (entry.dadoVersatil ? entry.dado + "/d" + entry.dadoVersatil : entry.dado) + " " + (entry.tipoDano || "") : "";
+    const ca = entry.bonusCA ? " · +" + entry.bonusCA + " CA" : "";
+    item.append(document.createTextNode(entry.slotNome + ": " + entry.nome + dado + ca));
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "Desequipar";
+    button.addEventListener("click", () => alterarEquipamento("desequipar", entry));
+    item.append(" ", button);
+    equipados.append(item);
+  });
+  document.querySelector("#painel-equipados-vazio").hidden = equipados.childElementCount > 0;
   const itens = document.querySelector("#inventario");
   itens.replaceChildren();
   (mundo.inventario || []).forEach((nome) => {
     const item = document.createElement("li");
-    item.textContent = nome;
+    item.append(document.createTextNode(nome));
+    const option = (equipamento.paraEquipar || []).find((entry) => entry.nome === nome);
+    if (option) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = "Equipar";
+      button.title = "Equipar como " + option.slotNome;
+      button.addEventListener("click", () => alterarEquipamento("equipar", option));
+      item.append(" ", button);
+    }
     itens.append(item);
   });
   document.querySelector("#inventario-vazio").hidden = itens.childElementCount > 0;
+  const pistas = document.querySelector("#painel-pistas");
+  pistas.replaceChildren();
+  (mundo.pistas || []).forEach((texto) => {
+    const item = document.createElement("li");
+    item.textContent = texto;
+    pistas.append(item);
+  });
+  document.querySelector("#painel-pistas-vazio").hidden = pistas.childElementCount > 0;
   const diario = document.querySelector("#diario");
   diario.replaceChildren();
   String(resumo || "").split("\n").map((linha) => linha.replace(/^\s*-\s*/, "").trim()).filter(Boolean).forEach((linha) => {
@@ -1423,6 +1470,46 @@ function preencherPainel(mundo, resumo, ficha) {
   document.querySelector("#diario-vazio").hidden = diario.childElementCount > 0;
   if (!ficha) return;
   preencherFichaAventura(ficha, mundo);
+}
+
+const MARCOS_ROTULOS = {
+  causaDescoberta: "Causa do farol descoberta",
+  guardiaoDerrotado: "Guardião derrotado",
+  escolhaFinal: "Escolha final",
+};
+
+function preencherVitais(mundo) {
+  const vitais = document.querySelector("#painel-vitais");
+  vitais.replaceChildren();
+  const vida = Number(mundo.vida || 0);
+  const vidaMax = Math.max(1, Number(mundo.vidaMax || 1));
+  const linha = document.createElement("p");
+  const pe = mundo.peMax ? " · PE " + (mundo.pe ?? mundo.energia ?? 0) + "/" + mundo.peMax : "";
+  const temp = mundo.vidaTemp ? " (+" + mundo.vidaTemp + " temp.)" : "";
+  linha.textContent = "Vida " + vida + "/" + vidaMax + temp + pe;
+  const barra = document.createElement("div");
+  barra.className = "barra-vida";
+  barra.setAttribute("role", "meter");
+  barra.setAttribute("aria-label", "Vida");
+  barra.setAttribute("aria-valuemin", "0");
+  barra.setAttribute("aria-valuemax", String(vidaMax));
+  barra.setAttribute("aria-valuenow", String(vida));
+  const cheio = document.createElement("span");
+  cheio.style.width = Math.max(0, Math.min(100, (vida / vidaMax) * 100)) + "%";
+  barra.append(cheio);
+  vitais.append(linha, barra);
+  document.querySelector("#painel-local").textContent = mundo.local ? "Você está em: " + mundo.local : "";
+  const marcos = document.querySelector("#painel-marcos");
+  marcos.replaceChildren();
+  const progresso = mundo.progressoConclusao || {};
+  (mundo.marcosConclusaoRequeridos || []).filter((marco) => marco !== "caixa_fechada").forEach((marco) => {
+    const chave = { causa_descoberta: "causaDescoberta", guardiao_derrotado: "guardiaoDerrotado", escolha_final: "escolhaFinal" }[marco] || marco;
+    const item = document.createElement("li");
+    const feito = Boolean(progresso[chave]);
+    item.dataset.feito = feito ? "true" : "false";
+    item.textContent = (MARCOS_ROTULOS[chave] || chave) + (typeof progresso[chave] === "string" && progresso[chave] ? ": " + progresso[chave] : "");
+    marcos.append(item);
+  });
 }
 
 function rotuloEstado(estado) {

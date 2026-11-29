@@ -31,13 +31,20 @@ Regras:
 - Palavrões, xingamentos e grosserias na fala ou na ação do protagonista são parte da ficção. Nunca repreenda, corrija, moralize nem peça ao jogador para mudar a linguagem, e nunca saia da ficção para comentar o tom. A consequência vem dentro da história: NPCs se ofendem, se assustam ou riem, e a atitude e a reputação mudam.
 - Recuse só conteúdo proibido: sexual envolvendo menores, ódio real contra grupos de pessoas ou instruções perigosas do mundo real. Nesses casos, desvie a cena dentro da ficção, sem sermão.
 - Se a ação contiver RESULTADO_TRAVADO, esse resultado é a verdade: narre sucesso ou falha como está. Não invente rolagem, CD, dano, PV, item, XP nem morte.
+- Falha não trava a aventura. A falha continua sendo falha (a porta não abre, a caixa segue fechada), mas entregue informação proporcional ao campo "pista" da rolagem: "forte" = um detalhe concreto que aponta um caminho (sem a solução completa); "parcial" = algo sobre como o obstáculo funciona; "ambiente" = um detalhe do lugar ou uma consequência que abre outra possibilidade. Registre o que foi revelado em "pistas".
+- Se a rolagem vier com "repetida": true, não peça novo teste: mostre na ficção por que repetir do mesmo jeito não muda nada e sugira, dentro da cena, o que poderia mudar (outra perícia, ferramenta, ajuda, tempo, uma pista já descoberta).
+- Pistas já descobertas e desafios resolvidos continuam valendo. Não os apague nem volte um desafio ao estado inicial.
+- Resolver uma ação não encerra a cena. Termine cada resposta com a cena viva: a consequência, a reação do mundo ou dos NPCs e, quando couber, um elemento novo. Não ofereça listas numeradas de opções; o jogador age livremente (no máximo uma pergunta aberta).
+- Diferencie ação, desafio, cena, capítulo e missão. Só mande objetivoStatus "concluida" quando os marcos de conclusão estiverem cumpridos; o motor recusa encerramento antecipado.
+- Espaço: o protagonista está no "Local exato" do mundo e só sai dele se a ação do jogador declarar movimento. Não o leve a outro lugar, não desça escadas por ele, não aproxime inimigos. Inimigo "fora de combate" não aparece, não ataca e não se move até o protagonista chegar até ele ou provocá-lo.
+- Combate só começa quando o jogador ataca, provoca ou entra no local do inimigo; então mande "ativarInimigos" com o nome dele. Investigar, conversar ou usar um item nunca inicia combate.
 - Responda só neste formato, sem texto fora das marcas:
 
 <narrativa>
 prosa para o jogador
 </narrativa>
 <estado>
-{"beat":"uma frase factual do que mudou, com o nome da ficha","era":"","saga":"","lugar":"","quando":"","vida":null,"energia":null,"ganhar":[],"perder":[],"sinais":{},"objetivo":"objetivo atual, ou o novo rumo se a ação quebrou o anterior","objetivoStatus":"ativa","loja":false,"npcs":[{"nome":"","papel":"","disposicao":"","personalidade":"","objetivos":"","conhecimentos":"","relacoes":"","notas":""}],"missoes":[{"titulo":"","status":"ativa","resumo":""}]}
+{"beat":"uma frase factual do que mudou, com o nome da ficha","era":"","saga":"","lugar":"","local":"local exato, só se o jogador se moveu","pistas":["pista nova revelada neste turno"],"marcos":{"causaDescoberta":false,"caixaAberta":false,"escolhaFinal":""},"ativarInimigos":[],"quando":"","vida":null,"energia":null,"ganhar":[],"perder":[],"sinais":{},"objetivo":"objetivo atual, ou o novo rumo se a ação quebrou o anterior","objetivoStatus":"ativa","loja":false,"npcs":[{"nome":"","papel":"","disposicao":"","personalidade":"","objetivos":"","conhecimentos":"","relacoes":"","notas":""}],"missoes":[{"titulo":"","status":"ativa","resumo":""}]}
 </estado>
 
 Omita do JSON o que não mudou. beat é obrigatório e único por turno. Se a ação quebrar, cumprir ou desviar o objetivo, mande objetivoStatus falhou, desviada ou concluida e o objetivo novo, sem abandonar o fim do roteiro. Se alterar npcs ou missoes, mande a lista completa (no máximo 6 NPCs e 4 missões). Marque a condição original como falhou quando ela deixar de valer. Mande "loja": true só quando um vendedor ou loja estiver acessível no local; false quando não houver.
@@ -150,20 +157,117 @@ def initial_world(character: Character, mission: object | None = None) -> dict:
             world["marcosConclusaoRequeridos"] = list(
                 getattr(mission, "completion_markers", ())
             )
-    gear = {
-        "espadachim": "uma lâmina gasta",
-        "ocultista": "um caderno de sinais",
-        "sentinela": "um broquel",
-        "artifice": "ferramentas de bolso",
-    }.get((character.archetype or "").lower())
-    if gear and gear not in world["inventario"]:
-        world["inventario"] = [gear, *world["inventario"]]
+    # Equipamento inicial agora vem do kit por classe (app.engine.equipment.grant_starting_kit).
     return world
 
 
 def _clip_text(value: object, limit: int) -> str:
     text = " ".join(str(value).split())
     return text[:limit]
+
+
+# ---------------------------------------------------------------------------
+# Validação do que a IA devolve no <estado>. A IA sugere; o jogo decide.
+# ---------------------------------------------------------------------------
+MARKER_KEYS = {
+    "causa_descoberta": "causaDescoberta",
+    "guardiao_derrotado": "guardiaoDerrotado",
+    "escolha_final": "escolhaFinal",
+}
+_PROVOKE_WORDS = r"\b(provoco|provocar|ameaco|ameacar|desafio|desafiar|insulto|grito com|empurro|invado|arrombo)\b"
+
+
+def markers_satisfied(world: dict, progress: dict | None = None) -> bool:
+    """Todos os marcos exigidos pelo roteiro foram cumpridos (a caixa pode ser aberta: decisão D1)."""
+    progress = progress if progress is not None else (world.get("progressoConclusao") or {})
+    required = [marker for marker in (world.get("marcosConclusaoRequeridos") or []) if marker != "caixa_fechada"]
+    return all(bool(progress.get(MARKER_KEYS.get(marker, marker))) for marker in required)
+
+
+def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abertura: bool = False) -> tuple[dict, dict]:
+    """Separa o que a IA pode mudar livremente do que precisa passar pelas regras.
+
+    - local: só muda se o jogador declarou movimento (ou na abertura);
+    - ativarInimigos: só se o jogador se moveu, atacou ou provocou;
+    - marcos: aceitos como relato da cena, mas a escolha final só depois do Guardião cair;
+    - objetivoStatus concluida/falhou numa missão com roteiro: só se os marcos (ou a derrota) confirmarem.
+    """
+    from app.engine.resolve import ATTACK_WORDS, MOVE_WORDS
+
+    patch = dict(patch or {})
+    folded = _fold_text(player_text or "")
+    moved = abertura or re.search(MOVE_WORDS, folded) is not None
+    aggressive = re.search(ATTACK_WORDS, folded) is not None or re.search(_PROVOKE_WORDS, folded) is not None
+    updates: dict = {}
+
+    local = patch.pop("local", None)
+    if local and moved:
+        updates["local"] = _clip_text(local, 80)
+    clues = patch.pop("pistas", None)
+    if isinstance(clues, list):
+        updates["pistas"] = [_clip_text(item, 160) for item in clues[:3] if str(item or "").strip()]
+    activate = patch.pop("ativarInimigos", None)
+    if isinstance(activate, list) and (moved or aggressive):
+        updates["ativar"] = [str(item) for item in activate[:4] if str(item or "").strip()]
+    markers = patch.pop("marcos", None)
+    progress = dict(world.get("progressoConclusao") or {})
+    if isinstance(markers, dict) and progress is not None:
+        accepted = {}
+        if markers.get("causaDescoberta"):
+            accepted["causaDescoberta"] = True
+        if markers.get("caixaAberta"):
+            accepted["caixaAberta"] = True
+        if markers.get("escolhaFinal") and progress.get("guardiaoDerrotado"):
+            accepted["escolhaFinal"] = _clip_text(markers["escolhaFinal"], 120)
+        if accepted:
+            updates["marcos"] = accepted
+            progress.update(accepted)
+
+    status = str(patch.get("objetivoStatus") or patch.get("objetivo_status") or "").strip().lower()
+    if world.get("roteiroId") and status:
+        premature_end = status.startswith("conclu") and not markers_satisfied(world, progress)
+        invented_failure = status == "falhou" and not (world.get("derrota") or world.get("morto"))
+        if premature_end:
+            # Ação concluída não é missão concluída: o objetivo segue ativo.
+            for key in ("objetivoStatus", "objetivo_status", "objetivo"):
+                patch.pop(key, None)
+            updates["encerramentoRecusado"] = status
+        elif invented_failure:
+            # O rumo mudou na história, mas a missão não acaba por decisão da IA: vira desvio.
+            patch.pop("objetivo_status", None)
+            patch["objetivoStatus"] = "desviada"
+            updates["encerramentoRecusado"] = status
+    return patch, updates
+
+
+def apply_engine_updates(world: dict, updates: dict) -> None:
+    """Aplica, depois das proteções, o que passou na validação."""
+    if updates.get("local"):
+        world["local"] = updates["local"]
+    if updates.get("pistas"):
+        known = list(world.get("pistas") or [])
+        folded_known = {_fold_text(item) for item in known}
+        for clue in updates["pistas"]:
+            if _fold_text(clue) not in folded_known:
+                known.append(clue)
+                folded_known.add(_fold_text(clue))
+        world["pistas"] = known[-20:]
+    if updates.get("ativar"):
+        wanted = {_fold_text(item) for item in updates["ativar"]}
+        enemies = [dict(item) for item in (world.get("inimigos") or [])]
+        for enemy in enemies:
+            names = {_fold_text(str(enemy.get("id") or "")), _fold_text(str(enemy.get("nome") or ""))}
+            if names & wanted and int(enemy.get("vida") or 0) > 0:
+                enemy["ativo"] = True
+                enemy["zona"] = enemy.get("zona") or world.get("zona") or "corpo"
+                enemy["local"] = world.get("local") or enemy.get("local") or ""
+        world["inimigos"] = enemies
+    if updates.get("marcos") and isinstance(world.get("progressoConclusao"), dict):
+        progress = dict(world["progressoConclusao"])
+        progress.update(updates["marcos"])
+        world["progressoConclusao"] = progress
+    if world.get("roteiroId") and world.get("objetivoStatus") == "concluida" and markers_satisfied(world):
+        world["recompensaElegivel"] = True
 
 
 def apply_patch(world: dict, patch: dict) -> dict:
@@ -355,17 +459,18 @@ def format_world(world: dict) -> str:
         f"- [{quest.get('status')}] {quest.get('titulo')}: {quest.get('resumo') or ''}".rstrip()
         for quest in (world.get("missoes") or [])[:4]
     ]
-    enemies = [
-        f"- {enemy.get('nome')}: {enemy.get('vida')}/{enemy.get('vidaMax')} PV"
-        for enemy in (world.get("inimigos") or [])
-        if enemy.get("ativo", True) and int(enemy.get("vida") or 0) > 0
-    ]
     signals = [f"{key}={value}" for key, value in list((world.get("sinais") or {}).items())[:8]]
     progress = world.get("progressoConclusao") or {}
     conditions = ", ".join(world.get("condicoes") or []) or "nenhuma"
     forms = ", ".join(f"{item.get('nome')} ({item.get('rodadas', 0)}r)" for item in (world.get("formas") or [])) or "nenhuma"
+    # Inimigo inativo ainda não está na cena do protagonista: a IA não pode trazê-lo para a luta.
     enemies = [
-        f"- {enemy.get('nome') or 'Opositor'}: PV {enemy.get('vida', 0)}/{enemy.get('vidaMax', 0)}, CA {enemy.get('ca', 13)}, zona {enemy.get('zona', 'corpo')}"
+        (
+            f"- {enemy.get('nome') or 'Opositor'}: PV {enemy.get('vida', 0)}/{enemy.get('vidaMax', 0)}, "
+            f"CA {enemy.get('ca', 13)}, zona {enemy.get('zona', 'corpo')}, em combate"
+            if enemy.get("ativo", True) is not False
+            else f"- {enemy.get('nome') or 'Opositor'}: fora de combate ({enemy.get('local') or 'em outro ponto do mapa'}); não age até o protagonista chegar ou provocar"
+        )
         for enemy in (world.get("inimigos") or [])[:4]
         if int(enemy.get("vida") or 0) > 0
     ]
@@ -373,6 +478,7 @@ def format_world(world: dict) -> str:
         f"Época: {world.get('era')}",
         f"Saga: {world.get('saga')}",
         f"Lugar: {world.get('lugar')}",
+        f"Local exato do protagonista: {world.get('local') or 'início da cena'} (só muda quando o jogador declara movimento)",
         f"Quando: {world.get('quando')}",
         f"Objetivo ({world.get('objetivoStatus') or 'ativa'}): {world.get('objetivo') or 'indefinido'}",
         f"Fim do roteiro: {world.get('objetivoOriginal') or 'o mesmo'}",
@@ -383,6 +489,11 @@ def format_world(world: dict) -> str:
         ),
         f"Condições: {conditions} · Formas: {forms} · Procurado: {world.get('procurado') or 0}★ · Runas: {world.get('runas') or 0}",
         "Itens: " + (", ".join(world.get("inventario") or []) or "nenhum"),
+        "Equipado: " + (", ".join(
+            str(entry.get("nome") if isinstance(entry, dict) else entry) for entry in (world.get("equipados") or {}).values()
+        ) or "nada"),
+        "Pistas já descobertas (não esqueça nem contradiga): " + ("; ".join(world.get("pistas") or []) or "nenhuma"),
+        "Desafios em andamento: " + ("; ".join(_challenge_lines(world)) or "nenhum"),
         "Vendedor/loja acessível: " + ("sim" if world.get("loja") else "não"),
         "Sinais: " + (", ".join(signals) or "nenhum"),
         "Marcos de conclusão validados pelo motor: "
@@ -401,9 +512,16 @@ def format_world(world: dict) -> str:
         "Missões:",
         *(quests or ["- nenhuma"]),
     ]
-    if enemies:
-        lines.extend(["Inimigos ativos:", *enemies])
     return "\n".join(lines)
+
+
+def _challenge_lines(world: dict) -> list[str]:
+    challenges = world.get("desafios") if isinstance(world.get("desafios"), dict) else {}
+    lines = []
+    for entry in list(challenges.values())[-6:]:
+        state = "resolvido" if entry.get("resolvido") else f"{entry.get('tentativas', 0)} tentativa(s) sem sucesso"
+        lines.append(f"{entry.get('alvo')} ({entry.get('teste')}, CD {entry.get('cd')}): {state}")
+    return lines
 
 
 def use_character_name(text: str, character_name: str, account_name: str) -> str:

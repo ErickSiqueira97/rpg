@@ -32,6 +32,7 @@ def satchel_from_world(world: dict) -> dict:
         "inventario": list(world.get("inventario") or []),
         "equipados": dict(world.get("equipados") or {}),
         "casa": bool(world.get("casa")),
+        "kitInicial": bool(world.get("kitInicial")),
     }
 
 
@@ -47,6 +48,8 @@ def apply_satchel(world: dict, satchel: dict | None) -> None:
     if satchel.get("casa"):
         world["casa"] = True
         world["seguro"] = True
+    if satchel.get("kitInicial"):
+        world["kitInicial"] = True
 
 
 def shop_catalog() -> list[dict]:

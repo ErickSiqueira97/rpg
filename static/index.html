@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap">
   <link rel="stylesheet" href="/static/styles.css?v=6">
-  <link rel="stylesheet" href="/static/gravura.css?v=4">
+  <link rel="stylesheet" href="/static/gravura.css?v=5">
   <script src="/static/tema.js?v=2"></script>
 </head>
 <body>
@@ -297,8 +297,11 @@
           <button type="button" role="tab" id="tab-diario" aria-controls="painel-diario" aria-selected="false">Diário</button>
         </div>
         <div role="tabpanel" id="painel-missao" aria-labelledby="tab-missao">
+          <div id="painel-vitais" class="vitais" aria-live="polite"></div>
           <p id="objetivo"></p>
+          <p id="painel-local" class="muted"></p>
           <p id="mundo"></p>
+          <ul id="painel-marcos" class="marcos" aria-label="Marcos da missão"></ul>
           <div id="loja-contexto" hidden>
             <h3>Loja</h3>
             <label for="loja-item">Item</label>
@@ -315,10 +318,18 @@
           <ul id="npcs"></ul>
         </div>
         <div role="tabpanel" id="painel-inventario" aria-labelledby="tab-inventario" hidden>
+          <h3>Equipado</h3>
+          <ul id="painel-equipados"></ul>
+          <p id="painel-equipados-vazio" class="muted">Nada equipado: o golpe padrão da classe vale.</p>
+          <h3>Mochila</h3>
           <ul id="inventario"></ul>
           <p id="inventario-vazio">Nenhum item por enquanto.</p>
         </div>
         <div role="tabpanel" id="painel-diario" aria-labelledby="tab-diario" hidden>
+          <h3>Pistas descobertas</h3>
+          <ul id="painel-pistas"></ul>
+          <p id="painel-pistas-vazio" class="muted">Nenhuma pista ainda.</p>
+          <h3>Crônica</h3>
           <ul id="diario"></ul>
           <p id="diario-vazio">O diário ainda está em branco.</p>
         </div>
@@ -412,7 +423,7 @@
   <footer>
     <p>Regras traduzidas e adaptadas. This work includes material from the System Reference Document 5.2 (“SRD 5.2”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.</p>
   </footer>
-  <script src="/static/retrato.js?v=1"></script>
-  <script src="/static/app.js?v=4"></script>
+  <script src="/static/retrato.js?v=2"></script>
+  <script src="/static/app.js?v=5"></script>
 </body>
 </html>

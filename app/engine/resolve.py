@@ -228,10 +228,43 @@ def resolve_action(
     abertura: bool,
     now: int,
 ) -> dict:
+    res = _resolve_action(
+        character=character, world=world, action=action, intent=intent, seed=seed,
+        mode=mode, profile=profile, abertura=abertura, now=now,
+    )
+    _mark_engine_progress(res.get("mundo") or {})
+    return res
+
+
+def _mark_engine_progress(world: dict) -> None:
+    """Marcos que só o motor pode afirmar (ex.: o Guardião caiu de fato)."""
+    progress = world.get("progressoConclusao")
+    if not isinstance(progress, dict):
+        return
+    for enemy in world.get("inimigos") or []:
+        if enemy.get("final") and int(enemy.get("vida") or 0) <= 0:
+            progress["guardiaoDerrotado"] = True
+
+
+def _resolve_action(
+    *,
+    character,
+    world: dict,
+    action: str,
+    intent: dict,
+    seed: str,
+    mode: str,
+    profile: str,
+    abertura: bool,
+    now: int,
+) -> dict:
     world = json.loads(json.dumps(world))
     sheet = json.loads(json.dumps(character.sheet or {}))
     if abertura:
         return empty_resolution(world, sheet)
+    bonus = _maybe_bonus_die(world, sheet, action, seed)
+    if bonus is not None:
+        return bonus
     if _repeat_failure(world, action):
         previous = world.get("ultimaResolucao") or empty_resolution(world, sheet)
         previous = json.loads(json.dumps(previous))
@@ -260,6 +293,7 @@ def resolve_action(
 
     intent = _force_risky(action, intent)
     folded = _fold(action)
+    intent = _sanity_intent(intent, folded)
     if (world.get("contrato") or {}).get("travado") and (world.get("contrato") or {}).get("fuga") is False:
         if intent.get("intencao") == "fugir" or re.search(r"\b(fujo|fugir|escapar da luta)\b", folded):
             return {"linhas": [*form_lines, "Fuga bloqueada pelo contrato da cena."], "rolagem": None, "mundo": world, "sheet": sheet}
@@ -333,7 +367,47 @@ def resolve_action(
     return res
 
 
-ATTACK_WORDS = r"\b(ataco|ataque|atacar|golpe|golpeio|corto|soco|disparo|atiro)\b"
+ATTACK_WORDS = (
+    r"\b(ataco|ataque|atacar|atacando|golpe|golpeio|golpear|corto|cortar|soco|socar|chuto|chutar|"
+    r"disparo|disparar|atiro|atirar|flecha|flechada|esfaqueio|apunhalo|investida|arremesso|"
+    r"luto|lutar|mato|matar|acerto o|acertar o|acertar a|acerto a)\b"
+)
+TECHNIQUE_WORDS = r"\b(tecnica|magia|conjuro|conjurar|lanco|feitico|selos?|encantamento|truque|cura|curo|curar)\b"
+# Movimento declarado pelo jogador. Sem isso, o personagem não muda de zona nem de local.
+MOVE_WORDS = (
+    r"\b(vou|ando|caminho|corro|avanco|avancar|aproximo|aproximar|afasto|afastar|recuo|recuar|fujo|fugir|"
+    r"saio|sair|entro|entrar|subo|subir|desco|descer|volto|voltar|atravesso|sigo|seguir|pulo|salto|"
+    r"me movo|mover|chego|longe|perto|distancia|corpo a corpo|colo)\b"
+)
+
+
+def _active_enemy(enemy: dict) -> bool:
+    """Inimigo em cena e lutando. Os do roteiro nascem inativos (ex.: Guardião na entrada do farol)."""
+    return int(enemy.get("vida") or 0) > 0 and enemy.get("ativo", True) is not False
+
+
+def _active_enemies(world: dict) -> list[dict]:
+    return [item for item in (world.get("inimigos") or []) if _active_enemy(item)]
+
+
+def _sanity_intent(intent: dict, folded: str) -> dict:
+    """O árbitro (IA) não decide sozinho que houve ataque, técnica ou deslocamento.
+
+    O texto do jogador precisa dizer isso. Investigar, abrir uma caixa ou usar um
+    dado de bônus nunca viram ataque.
+    """
+    checked = dict(intent)
+    if (checked.get("tipo") == "ataque" or checked.get("intencao") == "atacar") and not re.search(ATTACK_WORDS, folded):
+        checked["tipo"] = "pericia" if checked.get("pericia") else ("atributo" if checked.get("atributo") else "nenhum")
+        checked["intencao"] = "teste" if checked["tipo"] != "nenhum" else "nenhum"
+        checked["corrigido"] = "ataque_sem_pedido"
+    if (checked.get("tipo") == "tecnica" or checked.get("intencao") == "tecnica") and not re.search(TECHNIQUE_WORDS, folded):
+        checked["tipo"] = "pericia" if checked.get("pericia") else "nenhum"
+        checked["intencao"] = "teste" if checked["tipo"] != "nenhum" else "nenhum"
+        checked["corrigido"] = "tecnica_sem_pedido"
+    if checked.get("zona") and not re.search(MOVE_WORDS, folded):
+        checked["zona"] = ""
+    return checked
 
 
 def _owned_abilities(sheet: dict) -> list[dict]:
@@ -381,7 +455,7 @@ def _enemy_key(enemy: dict) -> str:
 
 
 def _pick_target(world: dict, intent: dict, folded: str) -> dict | None:
-    living = [item for item in (world.get("inimigos") or []) if int(item.get("vida") or 0) > 0]
+    living = _active_enemies(world)
     if not living:
         return None
     wanted = _fold(str(intent.get("alvo") or ""))
@@ -459,7 +533,7 @@ def _use_ability(ability: dict, world: dict, sheet: dict, intent: dict, action: 
 
 
 def _in_combat(world: dict) -> bool:
-    return any(int(item.get("vida") or 0) > 0 for item in (world.get("inimigos") or []))
+    return bool(_active_enemies(world))
 
 
 def _maybe_move(character, world: dict, sheet: dict, intent: dict, folded: str, seed: str, mode: str, profile: str) -> list[str]:
@@ -481,7 +555,7 @@ def _maybe_move(character, world: dict, sheet: dict, intent: dict, folded: str, 
     world["zona"] = target
     lines = [f"Zona: {before} → {target}."]
     disengage = "desengaj" in folded or intent.get("intencao") == "desengajar"
-    living = [item for item in (world.get("inimigos") or []) if int(item.get("vida") or 0) > 0]
+    living = _active_enemies(world)
     if living and opportunity(before, target, disengage):
         lines.extend(_enemy_turn(character, world, sheet, seed + "|oportunidade", mode, profile, single_opportunity=True))
     return lines
@@ -643,6 +717,183 @@ def _merge_advantage(intent_flag: str, advantage: bool, disadvantage: bool) -> t
     return advantage, disadvantage
 
 
+_STOPWORDS = {
+    "a", "o", "as", "os", "um", "uma", "uns", "umas", "de", "do", "da", "dos", "das", "no", "na", "nos", "nas",
+    "em", "com", "para", "pra", "pro", "por", "que", "e", "eu", "me", "meu", "minha", "seu", "sua", "isso",
+    "esse", "essa", "este", "esta", "aquele", "aquela", "ele", "ela", "novo", "nova", "outra", "outro", "vez",
+    "mais", "bem", "muito", "calma", "cuidado", "cuidadosamente", "atentamente", "tento", "tentar", "quero",
+}
+# Mudança real de abordagem: ferramenta, ajuda, tempo, nova circunstância ou pista nova.
+NEW_APPROACH_WORDS = (
+    r"\b(usando|com ajuda|com a ajuda|ferramenta|ferramentas|gazua|alavanca|pe de cabra|corda|tocha|lanterna|"
+    r"de outro jeito|de outra forma|outra abordagem|diferente|agora que|levo tempo|com tempo|demoro|"
+    r"sem pressa|com calma|com mais luz|por baixo|por cima|pelo lado|pela base|pela ranhura)\b"
+)
+BONUS_WORDS = (
+    r"(dado (de )?(bonus|extra|adicional)|\bd(4|6|8|10|12) (de )?(bonus|extra|adicional)|"
+    r"\bsom\w* (o |um |meu |minha |mais )?(dado|d\d+|\+?1d\d+)|\badicion\w* (o |um |meu )?(dado|d\d+|1d\d+)|"
+    r"inspiracao de bardo|inspiracao bardica)"
+)
+HEROIC_WORDS = r"(\b(us\w*|gast\w*) (a |minha )?inspiracao( heroica)?\b|\brerrol\w*|\brolo de novo\b|\brolar de novo\b)"
+
+
+def _clue_grade(margin: int) -> str:
+    """Falha não trava a aventura: quanto mais perto da CD, mais informação o mestre entrega."""
+    if margin >= -4:
+        return "forte"
+    if margin >= -9:
+        return "parcial"
+    return "ambiente"
+
+
+def _challenge_target(intent: dict, action: str) -> str:
+    target = _fold(str(intent.get("alvo") or "")).strip()
+    if target:
+        words = [word for word in re.findall(r"\w+", target) if word not in _STOPWORDS]
+        return " ".join(words[:3]) or target[:40]
+    words = [word for word in re.findall(r"\w+", _fold(action)) if word not in _STOPWORDS and len(word) > 2]
+    # Primeira palavra costuma ser o verbo ("examino a joia"): o alvo é a seguinte.
+    return (words[1] if len(words) > 1 else (words[0] if words else "cena"))[:40]
+
+
+def _challenge_lookup(world: dict, intent: dict, action: str) -> tuple[str, dict | None]:
+    skill = str(intent.get("pericia") or intent.get("atributo") or "teste")
+    key = f"{_challenge_target(intent, action)}|{skill}"
+    challenges = world.get("desafios") if isinstance(world.get("desafios"), dict) else {}
+    return key, challenges.get(key)
+
+
+def _approach_marks(folded: str, world: dict) -> set[str]:
+    """O que a tentativa traz de diferente: expressões de abordagem e itens citados."""
+    marks = {match.group(0) for match in re.finditer(NEW_APPROACH_WORDS, folded)}
+    for item in world.get("inventario") or []:
+        words = [word for word in re.findall(r"\w+", _fold(str(item))) if len(word) >= 5]
+        if any(word in folded for word in words):
+            marks.add("item:" + _fold(str(item)))
+    return marks
+
+
+def _new_approach(folded: str, intent: dict, world: dict, challenge: dict) -> bool:
+    # Só conta se for algo ainda não tentado neste obstáculo ("com calma" não vale duas vezes).
+    if _approach_marks(folded, world) - set(challenge.get("abordagens") or []):
+        return True
+    if intent.get("vantagem") == "vantagem" or _wants_inspiration(folded, intent):
+        return True
+    # Pista nova desde a última tentativa também muda a situação.
+    return len(world.get("pistas") or []) > int(challenge.get("pistasNaTentativa") or 0)
+
+
+def _challenge_record(world: dict, key: str, intent: dict, action: str, label: str, roll: dict) -> None:
+    challenges = dict(world.get("desafios") or {}) if isinstance(world.get("desafios"), dict) else {}
+    entry = dict(challenges.get(key) or {})
+    entry.setdefault("alvo", key.split("|", 1)[0])
+    entry.setdefault("cd", int(roll["cd"]))
+    entry["teste"] = label
+    entry["tentativas"] = int(entry.get("tentativas") or 0) + 1
+    entry["ultimo"] = roll["resultado"]
+    entry["ultimaRolagem"] = {k: roll[k] for k in ("usado", "mod", "total", "cd", "resultado", "margem") if k in roll}
+    entry["resolvido"] = roll["resultado"] == "sucesso"
+    entry["pistasNaTentativa"] = len(world.get("pistas") or [])
+    entry["abordagens"] = sorted(set(entry.get("abordagens") or []) | _approach_marks(_fold(action), world))[:20]
+    challenges[key] = entry
+    # Mantém os 30 mais recentes.
+    world["desafios"] = dict(list(challenges.items())[-30:])
+
+
+def _challenge_already_done(world: dict, sheet: dict, action: str, challenge: dict) -> dict:
+    line = f"✔ {challenge.get('alvo')}: já resolvido ({challenge.get('teste')}). Não precisa rolar de novo."
+    roll = dict(challenge.get("ultimaRolagem") or {})
+    roll.update({"tipo": "teste", "resultado": "sucesso", "repetida": True})
+    world["ultimaAcao"] = action
+    world["ultimaLinhas"] = [line]
+    return {"linhas": [line], "rolagem": roll, "mundo": world, "sheet": sheet}
+
+
+def _challenge_repeat(world: dict, sheet: dict, action: str, challenge: dict, label: str) -> dict:
+    last = challenge.get("ultimaRolagem") or {}
+    line = (
+        f"↺ {challenge.get('alvo')} ({label}): mesma abordagem, mesma situação. Vale o resultado anterior "
+        f"({last.get('total')} vs CD {challenge.get('cd')}). Mude algo: outra perícia, uma ferramenta, "
+        "ajuda, mais tempo ou o que você já descobriu."
+    )
+    roll = dict(last)
+    roll.update({"tipo": "teste", "resultado": "falha", "repetida": True, "pista": _clue_grade(int(last.get("margem") or -10))})
+    world["ultimaAcao"] = action
+    world["ultimaLinhas"] = [line]
+    return {"linhas": [line], "rolagem": roll, "mundo": world, "sheet": sheet}
+
+
+def _maybe_bonus_die(world: dict, sheet: dict, action: str, seed: str) -> dict | None:
+    """Dado de bônus ou Inspiração Heroica aplicados ao último teste que falhou (regras 5e 2024).
+
+    Não é uma ação nova: não passa rodada, não vira ataque e inimigo nenhum age.
+    """
+    folded = _fold(action)
+    wants_bonus = re.search(BONUS_WORDS, folded) is not None
+    wants_reroll = re.search(HEROIC_WORDS, folded) is not None
+    if not (wants_bonus or wants_reroll) or re.search(ATTACK_WORDS, folded):
+        return None
+    last = world.get("ultimaRolagem") or {}
+    eligible = last.get("tipo") == "teste" and last.get("resultado") == "falha" and not last.get("bonusAplicado") and not last.get("repetida")
+    if not eligible:
+        if wants_reroll and not wants_bonus:
+            return None  # inspiração para a ação nova do mesmo texto: o fluxo normal cuida
+        line = "Não há teste que falhou agora há pouco para receber o dado de bônus. Nada foi rolado."
+        return {"linhas": [line], "rolagem": None, "mundo": world, "sheet": sheet}
+
+    rng = roller(seed + "|bonus")
+    base = int(last.get("total") or 0) - int(last.get("usado") or 0)
+    cd = int(last.get("cd") or 10)
+    lines: list[str] = []
+    new_total = None
+    pool = list(world.get("dadosBonus") or [])
+    if wants_bonus and pool:
+        die = pool.pop(0)
+        sides = int(die.get("dado") or 6) if isinstance(die, dict) else 6
+        source = (die.get("fonte") if isinstance(die, dict) else "") or "dado de bônus"
+        extra = roll_die(rng, sides)
+        new_total = int(last.get("total") or 0) + extra
+        world["dadosBonus"] = pool
+        lines.append(f"🎲 {source} (d{sides}): +{extra} no teste de {last.get('rotulo') or 'antes'} → {new_total} vs CD {cd}")
+    elif sheet.get("inspiracao") and (wants_reroll or wants_bonus):
+        if wants_bonus and not wants_reroll:
+            line = (
+                "Você não tem dado de bônus para somar. Você tem Inspiração Heroica: ela rerrola o d20 "
+                "(diga “uso minha inspiração”)."
+            )
+            return {"linhas": [line], "rolagem": None, "mundo": world, "sheet": sheet}
+        sheet["inspiracao"] = False
+        reroll = roll_die(rng, 20)
+        new_total = reroll + base
+        lines.append(f"✨ Inspiração Heroica: novo d20 = {reroll} (antes {last.get('usado')}) → {new_total} vs CD {cd}")
+    else:
+        line = "Você não tem dado de bônus nem Inspiração Heroica disponível agora. Nada foi rolado."
+        return {"linhas": [line], "rolagem": None, "mundo": world, "sheet": sheet}
+
+    success = new_total >= cd
+    lines[-1] += " — sucesso" if success else " — falha"
+    roll = dict(last)
+    roll.update({"total": new_total, "resultado": "sucesso" if success else "falha", "margem": new_total - cd, "bonusAplicado": True})
+    if success:
+        roll.pop("pista", None)
+    else:
+        roll["pista"] = _clue_grade(new_total - cd)
+    key = str(last.get("desafio") or "")
+    challenges = world.get("desafios") if isinstance(world.get("desafios"), dict) else {}
+    if key and key in challenges:
+        entry = dict(challenges[key])
+        entry["ultimo"] = roll["resultado"]
+        entry["resolvido"] = success
+        entry["ultimaRolagem"] = {k: roll[k] for k in ("usado", "mod", "total", "cd", "resultado", "margem") if k in roll}
+        challenges = dict(challenges)
+        challenges[key] = entry
+        world["desafios"] = challenges
+    world["ultimaRolagem"] = roll
+    world["ultimaAcao"] = action
+    world["ultimaLinhas"] = list(lines)
+    return {"linhas": lines, "rolagem": roll, "mundo": world, "sheet": sheet}
+
+
 def _check(character, world, sheet, intent, seed, mode, profile, action, now: int = 0) -> dict:
     is_influence = intent.get("intencao") == "influenciar" or intent.get("pericia") in SOCIAL
     target_key = _fold(str(intent.get("alvo") or "npc")) or "npc"
@@ -688,6 +939,17 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
     else:
         dc = dc_from_label(intent.get("dificuldade") or "medio", mode=mode, profile=profile)
     dc = max(5, min(dc, 20 if mode != "saga" else {"facil": 20, "normal": 25, "brutal": 30}.get(profile, 25)))
+    challenge_key = ""
+    # Em combate cada rodada já é uma situação nova; fora dele, o obstáculo guarda CD e tentativas.
+    if not is_influence and intent.get("tipo") != "salvaguarda" and not _in_combat(world):
+        challenge_key, challenge = _challenge_lookup(world, intent, action)
+        if challenge is not None:
+            if challenge.get("resolvido"):
+                return _challenge_already_done(world, sheet, action, challenge)
+            if challenge.get("ultimo") == "falha" and not _new_approach(_fold(action), intent, world, challenge):
+                return _challenge_repeat(world, sheet, action, challenge, label)
+            # Mesma tentativa, mesma CD: a dificuldade do obstáculo não oscila.
+            dc = int(challenge["cd"])
     advantage, disadvantage = _merge_advantage(intent.get("vantagem") or "nenhuma", advantage, disadvantage)
     if flat <= -100:
         linha = f"🛡️ {label}: falha automática"
@@ -719,7 +981,13 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
     roll = {
         "dados": dice, "modo": modo, "usado": used, "mod": flat, "prof": proficiency_bonus(sheet) if proficient else 0,
         "total": total, "cd": dc, "resultado": "sucesso" if success else "falha", "margem": total - dc,
+        "tipo": "teste", "rotulo": label,
     }
+    if not success:
+        roll["pista"] = _clue_grade(total - dc)
+    if challenge_key:
+        roll["desafio"] = challenge_key
+        _challenge_record(world, challenge_key, intent, action, label, roll)
     return _finish(character, world, sheet, action, lines, roll, intent, success=success, seed=seed, mode=mode, profile=profile)
 
 
@@ -764,7 +1032,7 @@ def _attack(character, world, sheet, intent, seed, mode, profile, action: str = 
     level = int(sheet.get("nivel") or 1)
     class_id = sheet.get("classeId") or "espadachim"
     zone = str(world.get("zona") or "corpo")
-    sides, dmg_type, ranged, ability = weapon_profile(class_id, sheet, character.attributes, zone)
+    sides, dmg_type, ranged, ability = weapon_profile(class_id, sheet, character.attributes, zone, world)
     if sheet.get("traco") == "membro_de_aco" and world.get("membroTravado"):
         sides = 4
     if sheet.get("racaId") == "feral":
@@ -783,7 +1051,9 @@ def _attack(character, world, sheet, intent, seed, mode, profile, action: str = 
         flat = capped
     advantage, disadvantage = _merge_advantage(intent.get("vantagem") or "nenhuma", advantage, disadvantage)
 
-    enemy = _ensure_enemy(world)
+    enemy, start_lines = _combat_target(world, intent, _fold(action))
+    if enemy is None:
+        return {"linhas": start_lines, "rolagem": None, "mundo": world, "sheet": sheet}
     cover = str(intent.get("cobertura") or enemy.get("cobertura") or "")
     cover_ac = cover_bonus(cover)
     if cover_ac is None:
@@ -800,13 +1070,13 @@ def _attack(character, world, sheet, intent, seed, mode, profile, action: str = 
     swings = attack_count(base_swings, 0, surge=surge)
 
     crit_min = 19 if (class_id == "espadachim" and level >= 3 and sheet.get("subclasse") == "Lâmina Campeã") else 20
-    linhas = []
+    linhas = list(start_lines)
     total_damage = 0
     last_roll = None
     any_hit = False
 
     for swing in range(swings):
-        targets = [item for item in (world.get("inimigos") or []) if int(item.get("vida") or 0) > 0]
+        targets = _active_enemies(world)
         if not targets:
             break
         target = targets[0]
@@ -887,6 +1157,12 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
     if not via_id and reserva == "nenhuma":
         return {"linhas": ["A ficha não tem Via nem reserva de energia para técnicas."], "rolagem": None, "mundo": world, "sheet": sheet}
     via = next((item for item in VIAS if item["id"] == via_id), None)
+    healing = bool(intent.get("cura") or "cura" in _fold(action))
+    technique_target, technique_start = (None, [])
+    if not healing:
+        technique_target, technique_start = _combat_target(world, intent, _fold(action))
+        if technique_target is None:
+            return {"linhas": technique_start, "rolagem": None, "mundo": world, "sheet": sheet}
     if via_id == "folego_interior" and set(world.get("condicoes") or []) & {"agarrado", "contido"}:
         return {"linhas": ["Fôlego Interior exige mãos livres: bloqueado por Agarrado/Contido."], "rolagem": None, "mundo": world, "sheet": sheet}
 
@@ -941,7 +1217,8 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
         roll = {"dados": dice, "modo": modo, "usado": used, "total": used + atk_bonus, "cd": dc, "resultado": "sucesso", "margem": 0, "custoPe": cost}
         return _finish(character, world, sheet, "", linhas, roll, intent, success=True, seed=seed, mode=mode, profile=profile, damage_already=True)
 
-    enemy = _ensure_enemy(world)
+    enemy = technique_target or _ensure_enemy(world)
+    linhas.extend(technique_start)
     ac = min(int(enemy.get("ca") or 13), armor_class_cap(level) + 2)
     total = used + atk_bonus
     crit = used == 20
@@ -981,7 +1258,7 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
 
     if int(world.get("vida") or 0) <= 0:
         return []
-    living = [item for item in (world.get("inimigos") or []) if int(item.get("vida") or 0) > 0]
+    living = _active_enemies(world)
     if not living:
         return []
     if single_opportunity:
@@ -996,7 +1273,7 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
         slots = [
             (f"{pos}:{_enemy_key(item)}", item)
             for pos, item in enumerate(world.get("inimigos") or [])
-            if int(item.get("vida") or 0) > 0
+            if _active_enemy(item)
         ][:3]
         targets = [item for slot, item in slots if slot not in acted]
         world["inimigosAgiram"] = [*acted, *(slot for slot, _item in slots if slot not in acted)]
@@ -1049,6 +1326,33 @@ def _character_resistances(sheet: dict, world: dict) -> dict:
     return {"resistencias": list(resist), "vulnerabilidades": list(vuln), "imunidades": []}
 
 
+def _combat_target(world: dict, intent: dict, folded: str) -> tuple[dict | None, list[str]]:
+    """Alvo válido para ataque ou técnica ofensiva.
+
+    - Há inimigo ativo: ataca-o.
+    - Inimigo do roteiro ainda inativo e citado pelo nome no ataque: o jogador inicia o combate.
+    - Nenhum inimigo registrado (saga livre): cria o opositor genérico, como antes.
+    - Inimigos só inativos e nenhum citado: não há o que atacar; nada é rolado.
+    """
+    active = _active_enemies(world)
+    if active:
+        return active[0], []
+    enemies = [item for item in (world.get("inimigos") or []) if int(item.get("vida") or 0) > 0]
+    if not enemies:
+        if world.get("inimigos"):
+            return None, ["Não há inimigo de pé para atacar."]
+        return _ensure_enemy(world), []
+    wanted = _fold(str(intent.get("alvo") or ""))
+    for enemy in enemies:
+        name = _fold(str(enemy.get("nome") or ""))
+        words = [word for word in re.findall(r"\w+", name) if len(word) >= 5]
+        if any(word in folded for word in words) or (wanted and wanted in name):
+            enemy["ativo"] = True
+            enemy.setdefault("zona", str(world.get("zona") or "corpo"))
+            return enemy, [f"⚔️ Você inicia o combate contra {enemy.get('nome') or 'o inimigo'}."]
+    return None, ["Não há inimigo ativo ao seu alcance. Nada foi rolado."]
+
+
 def _ensure_enemy(world: dict) -> dict:
     enemies = list(world.get("inimigos") or [])
     if not enemies:
@@ -1061,7 +1365,7 @@ def _finish(character, world, sheet, action, linhas, roll, intent, *, success, s
     # Em combate, dano só vem de ataques e efeitos com rolagem própria:
     # falha em teste de perícia ou atributo nunca tira PV direto.
     skill_in_combat = _in_combat(world) and intent.get("tipo") in {"pericia", "atributo"}
-    if not success and not damage_already and not skill_in_combat and intent.get("falha") in RISK_DICE:
+    if not success and not damage_already and not skill_in_combat and intent.get("falha") in RISK_DICE and _hazard_check(intent):
         amount = _risk_damage(seed, intent["falha"], int(sheet.get("nivel") or 1))
         _apply_damage(world, amount, mode=mode, profile=profile, crit=False, sheet=sheet)
         linhas.append(f"Dano {amount}. Vida {world.get('vida')}/{world.get('vidaMax')}.")
@@ -1086,6 +1390,23 @@ def _finish(character, world, sheet, action, linhas, roll, intent, *, success, s
     world["ultimaLinhas"] = list(linhas)
     world["vida"] = max(0, int(world.get("vida") or 0))
     return {"linhas": linhas, "rolagem": roll, "mundo": world, "sheet": sheet}
+
+
+def _hazard_check(intent: dict) -> bool:
+    """5e: falhar num teste não machuca por si só; quem machuca é o perigo.
+
+    Dano de falha só vale para salvaguardas (armadilha, queda, veneno) e esforço físico
+    arriscado (Atletismo, Acrobacia, teste de Força/Agilidade/Vigor). Investigar,
+    perceber, abrir uma fechadura ou convencer alguém não tira PV.
+    """
+    kind = intent.get("tipo")
+    if kind == "salvaguarda":
+        return True
+    if kind == "pericia":
+        return intent.get("pericia") in {"atletismo", "acrobacia"}
+    if kind == "atributo":
+        return intent.get("atributo") in {"forca", "agilidade", "vigor"}
+    return False
 
 
 def _risk_damage(seed: str, label: str, level: int) -> int:

@@ -57,14 +57,23 @@ def passive_perception(modifier_value: int, proficient: bool, prof: int) -> int:
     return 10 + modifier_value + (prof if proficient else 0)
 
 
-def weapon_profile(class_id: str, sheet: dict, attributes: dict, zone: str = "corpo") -> tuple[int, str, bool, str]:
-    """Dado da arma/golpe, tipo de dano, se é à distância e atributo principal."""
+def weapon_profile(class_id: str, sheet: dict, attributes: dict, zone: str = "corpo", world: dict | None = None) -> tuple[int, str, bool, str]:
+    """Dado da arma/golpe, tipo de dano, se é à distância e atributo principal.
+
+    Com `world`, usa a arma realmente equipada (regra 5e: dado e propriedades da arma).
+    Sem arma equipada, cai no golpe padrão da classe (compatível com campanhas antigas).
+    """
     from app.engine.math import modifier
 
     level = max(1, min(20, int(sheet.get("nivel") or 1)))
     agi_mod = modifier(attributes.get("agilidade", 10))
     for_mod = modifier(attributes.get("forca", 10))
     finesse = "agilidade" if agi_mod > for_mod else "forca"
+
+    if world is not None:
+        equipped = _equipped_weapon_profile(class_id, sheet, world, zone, finesse, level)
+        if equipped is not None:
+            return equipped
 
     if class_id == "punho_de_aura":
         sides = 6 if level < 5 else (8 if level < 11 else (10 if level < 17 else 12))
@@ -85,3 +94,39 @@ def weapon_profile(class_id: str, sheet: dict, attributes: dict, zone: str = "co
     if class_id == "cozinheiro_de_batalha":
         return 6, "contundente", False, finesse
     return 6, "contundente", False, finesse
+
+
+def _martial_arts_die(level: int) -> int:
+    return 6 if level < 5 else (8 if level < 11 else (10 if level < 17 else 12))
+
+
+def _equipped_weapon_profile(class_id: str, sheet: dict, world: dict, zone: str, finesse: str, level: int):
+    from app.engine.equipment import SHIELD_IN_BASE_AC, equipped_item
+
+    melee = equipped_item(world, "arma")
+    ranged = equipped_item(world, "distancia")
+    if zone != "corpo" and ranged:
+        weapon = ranged
+    elif melee:
+        weapon = melee
+    elif ranged:
+        weapon = ranged  # só arma à distância no corpo a corpo: desvantagem (5e)
+    else:
+        return None
+    props = weapon.get("propriedades") or []
+    is_ranged = weapon["slot"] == "distancia"
+    sides = int(weapon["dado"])
+    has_shield = equipped_item(world, "escudo") is not None or class_id in SHIELD_IN_BASE_AC
+    if "versatil" in props and weapon.get("dadoVersatil") and not has_shield:
+        sides = int(weapon["dadoVersatil"])
+    if class_id == "punho_de_aura" and not is_ranged and "duas_maos" not in props:
+        # Artes Marciais (5e): arma de monge pode usar o dado de Artes Marciais.
+        sides = max(sides, _martial_arts_die(level))
+        return sides, weapon["tipoDano"], False, finesse
+    if is_ranged:
+        ability = "agilidade"
+    elif "acuidade" in props:
+        ability = finesse
+    else:
+        ability = "forca"
+    return sides, weapon["tipoDano"], is_ranged, ability

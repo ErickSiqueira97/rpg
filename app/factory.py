@@ -43,7 +43,7 @@ from app.catalog import (
     resolve_quero,
 )
 from app.engine.duel import archetype_profile, fight, profile_from_character
-from app.engine.equipment import equipment_details, equip_item, unequip_item
+from app.engine.equipment import equipment_details, equip_item, grant_starting_kit, unequip_item
 from app.engine.sheet import (
     CLASSES,
     apply_asi,
@@ -220,7 +220,17 @@ def create_app(
             if not is_gallery_id(portrait_id):
                 return _erro(400, "retrato", "Retrato da galeria inválido.")
             sheet["retrato"] = gallery_portrait(portrait_id)
-        character = store.create_character(user.id, name, origin, archetype, concept, attributes, clock(), sheet)
+        # Kit inicial (5e): toda ficha nasce com uma forma válida de atacar, coerente com a classe.
+        satchel = {
+            "runas": 0,
+            "inventario": list(sheet.get("equipamento") or ["um pertence pessoal"]),
+            "equipados": {},
+            "casa": False,
+        }
+        grant_starting_kit(satchel, str(sheet.get("classeId") or ""), attributes)
+        character = store.create_character(
+            user.id, name, origin, archetype, concept, attributes, clock(), sheet, satchel=satchel
+        )
         return _public_character(character)
 
     @app.post("/api/personagens/{character_id}/retrato")
@@ -476,6 +486,8 @@ def create_app(
             script = STARTER
         world = new_saga_world(character, script)
         apply_satchel(world, character.satchel)
+        # Fichas antigas, criadas antes do kit, recebem-no uma única vez na próxima missão.
+        grant_starting_kit(world, str((character.sheet or {}).get("classeId") or ""), character.attributes)
         saga = store.create_saga(
             user.id,
             character,
