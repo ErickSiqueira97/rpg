@@ -63,12 +63,20 @@ _RELIQUIAS_PORTO = [
     _oferta("elmo_vigia", 250), _oferta("couraca_vigia", 300), _oferta("luvas_vigia", 250),
     _oferta("botas_vigia", 250), _oferta("manto_vigia", 250), _oferta("broquel_vigia", 150),
 ]
+def _conhecimento() -> list[dict]:
+    # Preço na faixa dos pergaminhos de magia do SRD: círculo 1 = 100, círculo 2 = 250.
+    from app.techniques import TECNICAS
+
+    return [_oferta("pergaminho_" + t["id"], 100 if t["circulo"] <= 1 else 250)
+            for t in TECNICAS.values() if t["fonte"] == "pergaminho"]
+
+
 _ALQUIMIA = [_oferta("pocao_cura", 50), _oferta("pocao_maior", 200), _oferta("tonico", 50), _oferta("elixir_furia", 80)]
 
 COMERCIANTES = {
     "porto_vespera": {
         "id": "porto_vespera", "nome": "Loja do Porto", "regiao": "Porto de Véspera",
-        "ofertas": _ARSENAL_PORTO + _ARMADURAS_PORTO + _RELIQUIAS_PORTO + _ALQUIMIA + [_servico("casa", 100)],
+        "ofertas": _ARSENAL_PORTO + _ARMADURAS_PORTO + _RELIQUIAS_PORTO + _ALQUIMIA + _conhecimento() + [_servico("casa", 100)],
     },
 }
 COMERCIANTE_PADRAO = "porto_vespera"
@@ -141,6 +149,11 @@ def descrever_oferta(item: dict) -> dict:
         from app.engine.equipment import CONJUNTOS
 
         detalhes.append(f"peça do conjunto {CONJUNTOS[mecanica['conjunto']]['nome']}")
+    if mecanica.get("ensina"):
+        from app.techniques import TECNICAS, publica
+
+        info = publica(TECNICAS[mecanica["ensina"]])
+        detalhes.append(f"ensina {info['nome']} ({info['viaNome']}, círculo {info['circulo']}): {info['efeito']}")
     if mecanica.get("slot") == "distancia":
         detalhes.append("arma à distância")
     secao = "reliquias" if mecanica.get("conjunto") else _SECAO[definicao["categoria"]]

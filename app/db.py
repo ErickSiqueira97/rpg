@@ -438,6 +438,21 @@ class Store:
                            (json.dumps(satchel, ensure_ascii=False), character_id, user_id))
             return result, satchel
 
+    def mutate_character(self, user_id: str, character_id: str, mutate) -> tuple[dict, dict | None, dict | None]:
+        """Lê ficha e mochila atuais, aplica `mutate(sheet, satchel)` e grava as duas juntas (se ok)."""
+        with self.transaction() as db:
+            row = db.execute("SELECT sheet_json, satchel_json FROM characters WHERE id = ? AND user_id = ?",
+                             (character_id, user_id)).fetchone()
+            if row is None:
+                return {"ok": False, "linhas": ["Ficha não encontrada."]}, None, None
+            sheet = json.loads(row["sheet_json"]) if row["sheet_json"] else {}
+            satchel = json.loads(row["satchel_json"]) if row["satchel_json"] else {}
+            result = mutate(sheet, satchel)
+            if result.get("ok"):
+                db.execute("UPDATE characters SET sheet_json = ?, satchel_json = ? WHERE id = ? AND user_id = ?",
+                           (json.dumps(sheet, ensure_ascii=False), json.dumps(satchel, ensure_ascii=False), character_id, user_id))
+            return result, sheet, satchel
+
     def mutate_saga_world(self, user_id: str, saga_id: str, mutate) -> tuple[dict, dict | None]:
         """Lê o mundo atual da missão, aplica `mutate` e grava na mesma transação (se ok)."""
         with self.transaction() as db:

@@ -297,7 +297,7 @@ def _resolve_action(
 
     intent = _force_risky(action, intent)
     folded = _fold(action)
-    intent = _sanity_intent(intent, folded)
+    intent = _sanity_intent(intent, folded, sheet)
     if (world.get("contrato") or {}).get("travado") and (world.get("contrato") or {}).get("fuga") is False:
         if intent.get("intencao") == "fugir" or re.search(r"\b(fujo|fugir|escapar da luta)\b", folded):
             return {"linhas": [*form_lines, "Fuga bloqueada pelo contrato da cena."], "rolagem": None, "mundo": world, "sheet": sheet}
@@ -401,7 +401,7 @@ def _active_enemies(world: dict) -> list[dict]:
     return [item for item in (world.get("inimigos") or []) if _active_enemy(item)]
 
 
-def _sanity_intent(intent: dict, folded: str) -> dict:
+def _sanity_intent(intent: dict, folded: str, sheet: dict | None = None) -> dict:
     """O árbitro (IA) não decide sozinho que houve ataque, técnica ou deslocamento.
 
     O texto do jogador precisa dizer isso. Investigar, abrir uma caixa ou usar um
@@ -412,7 +412,15 @@ def _sanity_intent(intent: dict, folded: str) -> dict:
         checked["tipo"] = "pericia" if checked.get("pericia") else ("atributo" if checked.get("atributo") else "nenhum")
         checked["intencao"] = "teste" if checked["tipo"] != "nenhum" else "nenhum"
         checked["corrigido"] = "ataque_sem_pedido"
-    if (checked.get("tipo") == "tecnica" or checked.get("intencao") == "tecnica") and not re.search(TECHNIQUE_WORDS, folded):
+    # Citar pelo nome uma técnica preparada no deck é pedir a técnica (F3).
+    from app.techniques import TECNICAS, deck
+
+    cita_deck = any(
+        re.search(r"\b" + re.escape(_fold(TECNICAS[tid]["nome"])) + r"\b", folded) for tid in deck(sheet or {})
+    )
+    if cita_deck and checked.get("tipo") in {"nenhum", "", None, "ataque", "pericia", "atributo"}:
+        checked.update({"tipo": "tecnica", "intencao": "tecnica"})
+    if (checked.get("tipo") == "tecnica" or checked.get("intencao") == "tecnica") and not cita_deck and not re.search(TECHNIQUE_WORDS, folded):
         checked["tipo"] = "pericia" if checked.get("pericia") else "nenhum"
         checked["intencao"] = "teste" if checked["tipo"] != "nenhum" else "nenhum"
         checked["corrigido"] = "tecnica_sem_pedido"
@@ -1178,8 +1186,23 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
         return {"linhas": ["A ficha não tem Via nem reserva de energia para técnicas."], "rolagem": None, "mundo": world, "sheet": sheet}
     via = next((item for item in VIAS if item["id"] == via_id), None)
     healing = bool(intent.get("cura") or "cura" in _fold(action))
+    # Técnica individual do deck (F3). Sem deck, segue a técnica genérica de antes.
+    from app.techniques import escolher
+
+    escolha = escolher(sheet, action, healing)
+    if escolha.get("erro"):
+        return {"linhas": [escolha["erro"]], "rolagem": None, "mundo": world, "sheet": sheet}
+    tecnica = escolha.get("tecnica")
+    vigor = False
+    if tecnica:
+        if tecnica["via"]:
+            via_id = tecnica["via"]
+            via = next((item for item in VIAS if item["id"] == via_id), None)
+        healing = tecnica["modo"] == "cura"
+        vigor = tecnica["modo"] == "vigor"
+    rotulo = (tecnica["nome"] + " · " if tecnica else "") + (via["nome"] if via else "Energia")
     technique_target, technique_start = (None, [])
-    if not healing:
+    if not healing and not vigor:
         technique_target, technique_start = _combat_target(world, intent, _fold(action))
         if technique_target is None:
             return {"linhas": technique_start, "rolagem": None, "mundo": world, "sheet": sheet}
@@ -1188,6 +1211,8 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
 
     level = int(sheet.get("nivel") or 1)
     circle = int(intent.get("circulo") if intent.get("circulo") is not None else 1)
+    if tecnica:
+        circle = int(tecnica["circulo"])
     max_circle = 5 if mode != "saga" else 5
     if reserva in {"plena", "meia", "pacto"}:
         from app.engine.sheet import circle_max
@@ -1224,16 +1249,26 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
     rng = roller(seed + "|tecnica")
     dice, used, modo = roll_d20(rng, False, False)
     dmg_type = via["dano"] if via else "energia"
+    if tecnica and tecnica["dano"]:
+        dmg_type = tecnica["dano"]
     dice_count = 2 if circle == 0 else (circle + 2)
     linhas = []
 
-    if intent.get("cura") or "cura" in _fold(action):
+    if vigor:
+        # Vida Falsa (SRD 5.2): 2d4 + 4 PV temporários, +5 por círculo acima do 1º. Não somam: fica o maior.
+        temp = sum(roll_die(rng, 4) for _ in range(2)) + 4 + 5 * max(0, circle - 1)
+        world["vidaTemp"] = max(int(world.get("vidaTemp") or 0), temp)
+        linhas.append(f"✨ Técnica ({rotulo}, -{cost} PE): {temp} PV temporários (fica {world['vidaTemp']}).")
+        roll = {"dados": dice, "modo": modo, "usado": used, "total": used + atk_bonus, "cd": dc, "resultado": "sucesso", "margem": 0, "custoPe": cost}
+        return _finish(character, world, sheet, "", linhas, roll, intent, success=True, seed=seed, mode=mode, profile=profile, damage_already=True)
+
+    if healing:
         healed = sum(roll_die(rng, 6) for _ in range(max(1, circle + 1))) + mod
         healed = max(1, healed)
         if sheet.get("racaId") in {"espirito_amaldicoado", "morto_andante"}:
             healed = max(1, healed // 2)
         world["vida"] = min(int(world.get("vidaMax") or healed), int(world.get("vida") or 0) + healed)
-        linhas.append(f"✨ Técnica ({via['nome'] if via else 'Energia'}, -{cost} PE): cura {healed} PV. Vida {world['vida']}/{world['vidaMax']}.")
+        linhas.append(f"✨ Técnica ({rotulo}, -{cost} PE): cura {healed} PV. Vida {world['vida']}/{world['vidaMax']}.")
         roll = {"dados": dice, "modo": modo, "usado": used, "total": used + atk_bonus, "cd": dc, "resultado": "sucesso", "margem": 0, "custoPe": cost}
         return _finish(character, world, sheet, "", linhas, roll, intent, success=True, seed=seed, mode=mode, profile=profile, damage_already=True)
 
@@ -1251,11 +1286,11 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
         damage = apply_resistance(damage, dmg_type, enemy)
         enemy["vida"] = max(0, int(enemy.get("vida") or 0) - damage)
         linhas.append(
-            f"✨ Técnica ({via['nome'] if via else 'Energia'}, -{cost} PE, CD {dc}): {used} + {atk_bonus} = {total} vs CA {ac} — {'crítico' if crit else 'acerto'} · {damage} {dmg_type}"
+            f"✨ Técnica ({rotulo}, -{cost} PE, CD {dc}): {used} + {atk_bonus} = {total} vs CA {ac} — {'crítico' if crit else 'acerto'} · {damage} {dmg_type}"
         )
     else:
         linhas.append(
-            f"✨ Técnica ({via['nome'] if via else 'Energia'}, -{cost} PE, CD {dc}): {'1 natural' if fumble else f'{used} + {atk_bonus} = {total} vs CA {ac}'} — erro"
+            f"✨ Técnica ({rotulo}, -{cost} PE, CD {dc}): {'1 natural' if fumble else f'{used} + {atk_bonus} = {total} vs CA {ac}'} — erro"
         )
     if cut:
         linhas[-1] += f" · teto CD {dc}"

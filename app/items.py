@@ -46,6 +46,7 @@ CAMPOS_MECANICOS = {
     "armadura": {"slot", "tipoArmadura", "caBase", "agiMax", "forcaMin", "efeitos", "conjunto"},
     "acessorio": {"slot", "efeitos", "conjunto"},
     "consumivel": {"cura", "colateral"},
+    "livro": {"ensina"},
     "especial": set(),
     "cosmetico": set(),
 }
@@ -126,12 +127,31 @@ def _from_equipment(entry: dict) -> dict:
     }
 
 
+def _pergaminhos() -> dict:
+    """Um pergaminho por técnica de fonte "pergaminho": estudar = descobrir (não é aprender)."""
+    from app.techniques import TECNICAS
+
+    saida = {}
+    for tecnica in TECNICAS.values():
+        if tecnica["fonte"] != "pergaminho":
+            continue
+        key = "pergaminho_" + tecnica["id"]
+        saida[key] = {
+            "id": key, "nome": f"Pergaminho: {tecnica['nome']}", "categoria": "livro",
+            "raridade": "incomum" if tecnica["circulo"] <= 1 else "raro", "empilhavel": False,
+            "descricao": "Estudar revela a técnica. Aprender exige a mesma Via e o círculo permitido pelo nível.",
+            "origem": ["loja", "recompensa"], "mecanica": {"ensina": tecnica["id"]},
+        }
+    return saida
+
+
 def _build() -> dict:
     catalog = {}
     for key, entry in EQUIPMENT.items():
         catalog[key] = {"id": key, **_from_equipment(entry)}
     for key, entry in _EXTRAS.items():
         catalog[key] = {"id": key, **entry}
+    catalog.update(_pergaminhos())
     return catalog
 
 

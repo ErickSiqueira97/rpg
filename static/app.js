@@ -1005,10 +1005,98 @@ async function carregarCidade() {
   if (!cidadePersonagemId) {
     cidadeData = null;
     renderizarCidade();
+    renderizarTecnicas(null);
     return;
   }
   cidadeData = await api("/api/personagens/" + cidadePersonagemId + "/cidade");
   renderizarCidade();
+  carregarTecnicas().catch(() => renderizarTecnicas(null));
+}
+
+// ---------------------------------------------------------------- técnicas e deck (F3)
+let tecnicasData = null;
+const ESTADOS_TECNICA = { preparada: "Preparada no deck", aprendida: "Aprendida", descoberta: "Descoberta", bloqueada: "Trilha da Via" };
+
+async function carregarTecnicas() {
+  if (!cidadePersonagemId) return;
+  tecnicasData = await api("/api/personagens/" + cidadePersonagemId + "/tecnicas");
+  renderizarTecnicas(tecnicasData);
+}
+
+function renderizarTecnicas(data) {
+  const lista = document.querySelector("#tecnicas-lista");
+  const vazio = document.querySelector("#tecnicas-vazio");
+  const salvar = document.querySelector("#tecnicas-salvar");
+  const resumo = document.querySelector("#tecnicas-deck-resumo");
+  lista.replaceChildren();
+  if (!data || !data.usaTecnicas) {
+    vazio.hidden = false;
+    vazio.textContent = data ? "Esta ficha não usa técnicas (sem Via nem reserva de energia, ou traço Nulo)." : "Escolha um personagem.";
+    salvar.hidden = true;
+    resumo.textContent = "";
+    return;
+  }
+  vazio.hidden = true;
+  const marcadas = new Set(data.deck);
+  const atualizarResumo = () => {
+    resumo.textContent = "Deck: " + marcadas.size + "/" + data.limiteDeck + " técnicas preparadas"
+      + (marcadas.size > data.limiteDeck ? " — acima do limite" : "");
+    salvar.disabled = marcadas.size > data.limiteDeck;
+  };
+  const ordem = { preparada: 0, aprendida: 1, descoberta: 2, bloqueada: 3 };
+  [...data.tecnicas].sort((a, b) => ordem[a.estado] - ordem[b.estado] || a.circulo - b.circulo).forEach((tecnica) => {
+    const li = document.createElement("li");
+    li.className = "tecnica";
+    li.dataset.estado = tecnica.estado;
+    const titulo = document.createElement("p");
+    titulo.className = "tecnica-nome";
+    titulo.textContent = tecnica.nome + " · " + (tecnica.circulo === 0 ? "truque" : "círculo " + tecnica.circulo);
+    const estado = document.createElement("span");
+    estado.className = "tecnica-estado";
+    estado.textContent = ESTADOS_TECNICA[tecnica.estado] || tecnica.estado;
+    const efeito = document.createElement("p");
+    efeito.className = "tecnica-efeito";
+    efeito.textContent = tecnica.modoNome + ": " + tecnica.efeito + " · " + tecnica.custo;
+    li.append(titulo, estado, efeito);
+    if (tecnica.requisito && tecnica.estado !== "aprendida" && tecnica.estado !== "preparada") {
+      const req = document.createElement("p");
+      req.className = "item-nota item-aviso";
+      req.textContent = tecnica.requisito;
+      li.append(req);
+    }
+    if (tecnica.estado === "aprendida" || tecnica.estado === "preparada") {
+      const rotulo = document.createElement("label");
+      rotulo.className = "tecnica-marcar";
+      const caixa = document.createElement("input");
+      caixa.type = "checkbox";
+      caixa.checked = marcadas.has(tecnica.id);
+      caixa.addEventListener("change", () => {
+        if (caixa.checked) marcadas.add(tecnica.id); else marcadas.delete(tecnica.id);
+        atualizarResumo();
+      });
+      rotulo.append(caixa, document.createTextNode(" Preparar no deck"));
+      li.append(rotulo);
+    } else if (tecnica.estado === "descoberta" && !tecnica.requisito) {
+      li.append(botaoMochila("Aprender", "", () => acaoTecnica("/tecnicas/aprender", { tecnica: tecnica.id })));
+    }
+    lista.append(li);
+  });
+  salvar.hidden = false;
+  salvar.onclick = () => acaoTecnica("/deck", { tecnicas: [...marcadas] });
+  atualizarResumo();
+}
+
+async function acaoTecnica(caminho, corpo) {
+  if (!cidadePersonagemId) return;
+  try {
+    const data = await api("/api/personagens/" + cidadePersonagemId + caminho, { method: "POST", body: JSON.stringify(corpo) });
+    tecnicasData = data.tecnicas;
+    renderizarTecnicas(tecnicasData);
+    if (caminho.endsWith("/estudar")) await carregarCidade();
+    say((data.linhas || []).join(" "));
+  } catch (error) {
+    say(error.message);
+  }
 }
 
 // Selo de raridade: sempre com o nome escrito (a moldura só reforça, nunca é a única pista).
@@ -1073,6 +1161,7 @@ function renderizarCidade() {
   ((data && data.mochila) || []).forEach((linha) => {
     const acoes = [];
     if (linha.equipar) acoes.push(botaoEquipar(linha.equipar, () => alterarEquipamentoCidade("equipar", linha.equipar)));
+    if (linha.categoria === "livro") acoes.push(botaoMochila("Estudar", "Revela a técnica (aprender exige requisitos)", () => acaoTecnica("/tecnicas/estudar", { item: linha.nome })));
     if (data.casa) acoes.push(botaoMochila("Guardar no baú", "", () => acaoCidade("/bau", { acao: "guardar", item: linha.nome })));
     acoes.push(botaoMochila("Descartar", "", () => {
       if (window.confirm("Descartar " + linha.nome + "? O item some da mochila e não volta.")) {

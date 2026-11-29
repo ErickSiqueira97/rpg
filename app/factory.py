@@ -77,6 +77,7 @@ from app.story import clean_line, validate_attributes
 from app.items import ITEMS, catalogo_publico, descrever, raridade
 from app.inventory import BAU_CAPACIDADE, MOCHILA_CAPACIDADE, agrupar, descartar, mover_bau, usar
 from app.shop import COMERCIANTE_PADRAO, COMERCIANTES, comprar as comprar_oferta, vitrine
+from app.techniques import aprender as aprender_tecnica, deck as deck_da_ficha, estado_tecnicas, estudar, preparar_deck, TECNICAS
 from app.wallet import WalletError, chave_unica
 
 USERNAME = re.compile(r"^[A-Za-z0-9_\u00C0-\u024f]{3,24}$")
@@ -682,6 +683,45 @@ def create_app(
             return _erro(400, "mochila", result["linhas"][0])
         return {"ok": True, "linhas": result["linhas"], "cidade": _cidade_payload(store.get_character(user.id, character_id))}
 
+    def _payload_tecnicas(user_id: str, character_id: str) -> dict:
+        character = store.get_character(user_id, character_id)
+        return estado_tecnicas(character.sheet or {}, character.attributes)
+
+    @app.get("/api/personagens/{character_id}/tecnicas")
+    async def tecnicas(character_id: str, request: Request):
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        if store.get_character(user.id, character_id) is None:
+            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
+        return _payload_tecnicas(user.id, character_id)
+
+    async def _acao_tecnica(request: Request, character_id: str, acao) -> dict | JSONResponse:
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        character = store.get_character(user.id, character_id)
+        if character is None:
+            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
+        body = await _body(request)
+        result, _sheet, _satchel_novo = store.mutate_character(user.id, character_id, lambda sheet, satchel: acao(sheet, satchel, body, character))
+        if not result["ok"]:
+            return _erro(400, "tecnicas", result["linhas"][0])
+        return {"ok": True, "linhas": result["linhas"], "tecnicas": _payload_tecnicas(user.id, character_id)}
+
+    @app.post("/api/personagens/{character_id}/tecnicas/estudar")
+    async def estudar_pergaminho(character_id: str, request: Request):
+        return await _acao_tecnica(request, character_id, lambda sheet, satchel, body, _c: estudar(sheet, satchel, str(body.get("item") or "")))
+
+    @app.post("/api/personagens/{character_id}/tecnicas/aprender")
+    async def aprender(character_id: str, request: Request):
+        return await _acao_tecnica(request, character_id, lambda sheet, _s, body, _c: aprender_tecnica(sheet, str(body.get("tecnica") or "")))
+
+    @app.post("/api/personagens/{character_id}/deck")
+    async def preparar(character_id: str, request: Request):
+        return await _acao_tecnica(request, character_id, lambda sheet, _s, body, c: preparar_deck(
+            sheet, c.attributes, body.get("tecnicas") if isinstance(body.get("tecnicas"), list) else []))
+
     @app.post("/api/personagens/{character_id}/equipamento")
     async def equipamento_na_cidade(character_id: str, request: Request):
         user = _user(request, store)
@@ -1274,7 +1314,7 @@ def _character_detail(
 
     specialization = as_entries(sheet.get("especializacao"))
     techniques = as_entries(sheet.get("tecnicas"))
-    deck = as_entries(sheet.get("deck"))
+    deck = [TECNICAS[tid]["nome"] for tid in deck_da_ficha(sheet)]
 
     def field(value, missing_state="nao_definido"):
         if value is None or value == "" or value == []:

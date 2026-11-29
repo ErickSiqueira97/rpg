@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap">
   <link rel="stylesheet" href="/static/styles.css?v=8">
-  <link rel="stylesheet" href="/static/gravura.css?v=18">
+  <link rel="stylesheet" href="/static/gravura.css?v=19">
   <script src="/static/tema.js?v=3"></script>
 </head>
 <body>
@@ -73,6 +73,7 @@
       <div role="tablist" aria-label="Hub do personagem">
         <button type="button" role="tab" id="hub-tab-mochila" aria-controls="hub-painel-mochila" aria-selected="true">Mochila</button>
         <button type="button" role="tab" id="hub-tab-loja" aria-controls="hub-painel-loja" aria-selected="false">Loja</button>
+        <button type="button" role="tab" id="hub-tab-tecnicas" aria-controls="hub-painel-tecnicas" aria-selected="false">Técnicas</button>
         <button type="button" role="tab" id="hub-tab-missao" aria-controls="hub-painel-missao" aria-selected="false">Missão</button>
         <button type="button" role="tab" id="hub-tab-treino" aria-controls="hub-painel-treino" aria-selected="false">Treino</button>
       </div>
@@ -88,6 +89,13 @@
         <ul id="cidade-bau"></ul>
         <p id="cidade-bau-vazio" class="muted">O baú está vazio.</p>
         <p id="cidade-sem-casa" class="muted" hidden>Sem casa, sem baú: a Casa está à venda na loja (100 Runas) e guarda itens que não vão para a missão.</p>
+      </div>
+      <div role="tabpanel" id="hub-painel-tecnicas" aria-labelledby="hub-tab-tecnicas" hidden>
+        <p class="muted tecnicas-ajuda">Técnicas da trilha da Via chegam com o nível. Pergaminhos revelam outras (descobrir não é aprender: é preciso cumprir os requisitos). Só as técnicas do deck podem ser usadas em missões e duelos.</p>
+        <p id="tecnicas-deck-resumo" class="tecnicas-deck-resumo" aria-live="polite"></p>
+        <ul id="tecnicas-lista" class="tecnicas-lista"></ul>
+        <p id="tecnicas-vazio" class="muted" hidden></p>
+        <button type="button" id="tecnicas-salvar" class="botao-selo" hidden>Salvar deck</button>
       </div>
       <div role="tabpanel" id="hub-painel-loja" aria-labelledby="hub-tab-loja" hidden>
         <p><span id="cidade-saldo" class="muted"></span></p>
@@ -666,7 +674,7 @@
     <p>Regras traduzidas e adaptadas. This work includes material from the System Reference Document 5.2 (“SRD 5.2”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.</p>
   </footer>
   <script src="/static/retrato.js?v=3"></script>
-  <script src="/static/app.js?v=17"></script>
+  <script src="/static/app.js?v=18"></script>
   <script src="/static/duelos.js?v=4"></script>
 </body>
 </html>
