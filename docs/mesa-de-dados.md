@@ -445,7 +445,7 @@ Suíte final: **319 testes Python** (o pytest chama os testes JS) e **23 testes 
 
 ```
 .venv/Scripts/python.exe -m pytest -q          # tudo (inclui node --test tests/js)
-node --test tests/js/                          # só a mesa (geometria, física, etapas, qualidade)
+node --test tests/js/*.test.mjs                # só a mesa (geometria, física, etapas, qualidade)
 RPG_LLM_FAKE=1 DATABASE_PATH=data/preview.sqlite .venv/Scripts/python.exe -m app.main
 ```
 
