@@ -49,7 +49,8 @@
     var faixa = el("path", { d: "M14 128h92l-6 7 6 7H14l6-7z", style: "fill:var(--papel);" + tinta + ";stroke-width:0.8" });
     var texto = el("text", {
       x: "60", y: "138.5", "text-anchor": "middle",
-      style: "fill:var(--tinta);font:9px 'IM Fell English SC', Georgia, serif;letter-spacing:0.04em",
+      class: "retrato-legenda",
+      style: "fill:var(--tinta);font:11.5px 'IM Fell English SC', Georgia, serif;letter-spacing:0.02em",
     });
     texto.textContent = legenda || "Anônimo";
     var orn = el("text", { x: "60", y: "12", "text-anchor": "middle", style: "fill:var(--ouro);font:11px Georgia, serif" });
@@ -107,6 +108,7 @@
       var escolhido = atual && atual.tipo === "galeria" && atual.id === id;
       botao.setAttribute("aria-pressed", escolhido ? "true" : "false");
       botao.appendChild(desenhar(id, legendaDe(id, ctx)));
+      botao.title = legendaDe(id, ctx);
       var nome = document.createElement("span");
       nome.className = "visually-hidden";
       nome.textContent = "Usar retrato: " + legendaDe(id, ctx);

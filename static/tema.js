@@ -35,7 +35,7 @@
   aplicarTinta(ler(CHAVE_TINTA));
 
   function rotular(botao) {
-    botao.textContent = raiz.getAttribute("data-theme") === "dark" ? "☀️ Modo claro" : "🌙 Modo escuro";
+    botao.textContent = raiz.getAttribute("data-theme") === "dark" ? "Modo claro" : "Modo escuro";
   }
 
   window.rpgTema = { aplicarTinta: aplicarTinta, tintas: TINTAS.slice() };

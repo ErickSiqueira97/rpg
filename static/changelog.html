@@ -7,12 +7,28 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap">
-  <link rel="stylesheet" href="/static/styles.css?v=6">
-  <link rel="stylesheet" href="/static/gravura.css?v=4">
-  <script src="/static/tema.js?v=2"></script>
+  <link rel="stylesheet" href="/static/styles.css?v=7">
+  <link rel="stylesheet" href="/static/gravura.css?v=8">
+  <script src="/static/tema.js?v=3"></script>
 </head>
 <body>
-  <p class="tema-linha"><button type="button" id="alternar-tema">🌙 Modo escuro</button></p>
+  <div class="barra-superior">
+    <p id="status" role="status"></p>
+    <details class="aparencia">
+      <summary>Aparência</summary>
+      <div class="aparencia-painel">
+        <label for="tinta">Tinta</label>
+        <select id="tinta">
+          <option value="sepia">Sépia</option>
+          <option value="carmim">Carmim</option>
+          <option value="violeta">Violeta</option>
+          <option value="rosa_antigo">Rosa antigo</option>
+        </select>
+        <button type="button" id="alternar-tema">Modo escuro</button>
+      </div>
+    </details>
+  </div>
+
   <header class="topo gravura">
     <h1>Changelog</h1>
     <p><a href="/">Voltar ao jogo</a></p>

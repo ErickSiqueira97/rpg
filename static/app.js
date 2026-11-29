@@ -714,9 +714,6 @@ async function carregarFichas() {
     const card = document.createElement("article");
     card.className = "card card-personagem";
     card.dataset.id = ficha.id;
-    card.tabIndex = 0;
-    card.setAttribute("role", "button");
-    card.setAttribute("aria-label", "Selecionar " + ficha.nome);
     if (window.rpgRetrato) {
       const figura = document.createElement("figure");
       figura.className = "retrato retrato-cartao";
@@ -730,12 +727,27 @@ async function carregarFichas() {
       });
       card.append(figura);
     }
+    const info = document.createElement("div");
+    info.className = "ficha-info";
     const titulo = document.createElement("h3");
-    titulo.textContent = ficha.nome;
+    // O nome é o controle de seleção (antes o cartão inteiro era um "botão" com botões dentro).
+    const seletor = document.createElement("button");
+    seletor.type = "button";
+    seletor.className = "ficha-nome";
+    seletor.textContent = ficha.nome;
+    seletor.setAttribute("aria-label", "Selecionar " + ficha.nome);
+    seletor.addEventListener("click", (event) => {
+      event.stopPropagation();
+      selecionarPersonagem(ficha.id);
+    });
+    titulo.append(seletor);
     const arq = document.createElement("p");
-    arq.textContent = ficha.arquetipo;
+    arq.className = "ficha-arquetipo";
+    arq.textContent = ficha.arquetipo + " · nível " + (ficha.nivel || 1);
     const vida = document.createElement("p");
+    vida.className = "ficha-vida";
     vida.textContent = "Vida " + ficha.vida + "/" + ficha.vidaMax;
+    info.append(titulo, arq, vida);
     const sourceReference = ficha.ficha && ficha.ficha.referenciaAnilist;
     if (sourceReference && sourceReference.url) {
       const source = document.createElement("a");
@@ -743,13 +755,12 @@ async function carregarFichas() {
       source.target = "_blank";
       source.rel = "noopener noreferrer";
       source.textContent = "Referência AniList";
-      card.append(titulo, arq, vida, source);
-    } else {
-      card.append(titulo, arq, vida);
+      info.append(source);
     }
+    card.append(info);
     const mochila = document.createElement("button");
     mochila.type = "button";
-    mochila.className = "mochila-btn";
+    mochila.className = "botao-secundario";
     mochila.title = "Mochila de " + ficha.nome;
     mochila.setAttribute("aria-label", "Abrir mochila de " + ficha.nome);
     mochila.textContent = "Mochila";
@@ -759,6 +770,7 @@ async function carregarFichas() {
     });
     const jogar = document.createElement("button");
     jogar.type = "button";
+    jogar.className = "botao-contorno";
     jogar.textContent = "Nova missão";
     jogar.addEventListener("click", (event) => {
       event.stopPropagation();
@@ -766,20 +778,18 @@ async function carregarFichas() {
     });
     const perfil = document.createElement("button");
     perfil.type = "button";
-    perfil.className = "perfil-btn link";
+    perfil.className = "link";
+    perfil.setAttribute("aria-label", "Perfil de " + ficha.nome);
     perfil.textContent = "Perfil";
     perfil.addEventListener("click", (event) => {
       event.stopPropagation();
       if (window.rpgDuelos) rpgDuelos.perfilPersonagem(ficha.id);
     });
-    card.append(mochila, jogar, perfil);
+    const acoes = document.createElement("div");
+    acoes.className = "ficha-acoes";
+    acoes.append(jogar, mochila, perfil);
+    card.append(acoes);
     card.addEventListener("click", () => selecionarPersonagem(ficha.id));
-    card.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
-        selecionarPersonagem(ficha.id);
-      }
-    });
     grade.append(card);
   });
   destacarSelecionado();
@@ -791,7 +801,8 @@ function destacarSelecionado() {
   document.querySelectorAll("#personagens .card-personagem").forEach((card) => {
     const selecionado = card.dataset.id === cidadePersonagemId;
     card.classList.toggle("selecionado", selecionado);
-    card.setAttribute("aria-current", selecionado ? "true" : "false");
+    const nome = card.querySelector(".ficha-nome");
+    if (nome) nome.setAttribute("aria-pressed", selecionado ? "true" : "false");
   });
 }
 
@@ -872,6 +883,7 @@ async function carregarSagas() {
     else ativas.append(cartaoAventura(saga, false));
   });
   document.querySelector("#vazias").hidden = vazias.childElementCount === 0;
+  if (window.rpgDuelos) rpgDuelos.aventuras(sagas);
   return sagas;
 }
 
@@ -1330,10 +1342,22 @@ function erroNoLog(message) {
   say(message);
 }
 
+// O motor escreve as linhas mecânicas com emoji; na tela viram ornamentos tipográficos
+// monocromáticos, que herdam a cor da tinta (nenhuma informação é removida).
+const GLIFOS_GRAVURA = [
+  ["⚔️", "⚔︎"], ["⚔", "⚔︎"], ["🛡️", "◈"], ["🛡", "◈"], ["🎲", "⚂"], ["✨", "✦"], ["💀", "☠︎"],
+  ["🎯", "◎"], ["👁️", "◉"], ["👁", "◉"], ["🔥", "✷"], ["💨", "≋"], ["⚡", "↯"],
+];
+function semEmoji(texto) {
+  let saida = String(texto == null ? "" : texto);
+  GLIFOS_GRAVURA.forEach(([de, para]) => { saida = saida.split(de).join(para); });
+  return saida.split("︎︎").join("︎");
+}
+
 function paragrafo(className, text) {
   const el = document.createElement("p");
   el.className = className;
-  el.textContent = text;
+  el.textContent = semEmoji(text);
   return el;
 }
 
@@ -1885,7 +1909,7 @@ async function lerEventos(response, atual, acao) {
         atual.textContent += data.texto || "";
       } else if (event === "done") {
         let fichaRefreshError = "";
-        atual.textContent = data.narrativa || atual.textContent;
+        atual.textContent = semEmoji(data.narrativa || atual.textContent);
         document.querySelector("#objetivo").textContent = textoObjetivo(data);
         document.querySelector("#mundo").textContent = resumoMundo(data.mundo);
         document.querySelector("#saga-titulo").textContent = data.titulo || document.querySelector("#saga-titulo").textContent;
@@ -1909,7 +1933,7 @@ async function lerEventos(response, atual, acao) {
         settled = true;
         await carregarSagas();
       } else if (event === "troca") {
-        atual.textContent = data.texto || "";
+        atual.textContent = semEmoji(data.texto || "");
       } else if (event === "erro" || event === "cota") {
         if (playerNode) playerNode.remove();
         mostrarErro(atual, data.mensagem || "Não foi possível narrar.");

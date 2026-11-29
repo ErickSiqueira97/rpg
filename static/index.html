@@ -7,22 +7,27 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap">
-  <link rel="stylesheet" href="/static/styles.css?v=6">
-  <link rel="stylesheet" href="/static/gravura.css?v=7">
-  <script src="/static/tema.js?v=2"></script>
+  <link rel="stylesheet" href="/static/styles.css?v=7">
+  <link rel="stylesheet" href="/static/gravura.css?v=8">
+  <script src="/static/tema.js?v=3"></script>
 </head>
 <body>
-  <p class="tema-linha">
-    <label for="tinta">Tinta</label>
-    <select id="tinta">
-      <option value="sepia">Sépia</option>
-      <option value="carmim">Carmim</option>
-      <option value="violeta">Violeta</option>
-      <option value="rosa_antigo">Rosa antigo</option>
-    </select>
-    <button type="button" id="alternar-tema">🌙 Modo escuro</button>
-  </p>
-  <p id="status" role="status"></p>
+  <div class="barra-superior">
+    <p id="status" role="status"></p>
+    <details class="aparencia">
+      <summary>Aparência</summary>
+      <div class="aparencia-painel">
+        <label for="tinta">Tinta</label>
+        <select id="tinta">
+          <option value="sepia">Sépia</option>
+          <option value="carmim">Carmim</option>
+          <option value="violeta">Violeta</option>
+          <option value="rosa_antigo">Rosa antigo</option>
+        </select>
+        <button type="button" id="alternar-tema">Modo escuro</button>
+      </div>
+    </details>
+  </div>
 
   <section id="auth" class="gravura">
     <header class="frontispicio">
@@ -49,7 +54,17 @@
       <button type="button" id="sair">Sair</button>
       <a href="/changelog">Changelog</a>
     </header>
-    <h2>Seus personagens</h2>
+    <nav class="lobby-nav" aria-label="Seções do lobby">
+      <a href="#sec-personagens">Personagens</a>
+      <a href="#hub">Cidade</a>
+      <a href="#sec-aventuras">Aventuras <span class="contador" data-contador="aventuras" hidden></span></a>
+      <a href="#sec-duelos">Duelos <span class="contador" data-contador="duelos" hidden></span></a>
+    </nav>
+    <section id="pendencias" class="pendencias" aria-labelledby="pendencias-titulo" aria-live="polite" hidden>
+      <h2 id="pendencias-titulo" class="visually-hidden">Ações pendentes</h2>
+      <ul id="pendencias-lista"></ul>
+    </section>
+    <h2 id="sec-personagens">Seus personagens</h2>
     <div id="personagens" class="cards"></div>
     <p><button type="button" id="abrir-ficha">Novo personagem</button></p>
     <section id="hub" hidden>
@@ -119,6 +134,12 @@
         <pre id="treino-log" aria-live="polite"></pre>
       </div>
     </section>
+    <h2 id="sec-aventuras">Suas aventuras</h2>
+    <div id="aventuras" class="cards"></div>
+    <details id="vazias">
+      <summary>Missões vazias</summary>
+      <div id="aventuras-vazias" class="cards"></div>
+    </details>
     <section id="estudio" hidden>
       <h2>Oficina privada</h2>
       <p>Crie rascunhos autorais de itens e habilidades. As referências do AniList não são copiadas para as regras do jogo.</p>
@@ -148,7 +169,7 @@
       <h3>Seus rascunhos</h3>
       <div id="biblioteca-lista" class="cards"></div>
     </section>
-    <h2>Duelos</h2>
+    <h2 id="sec-duelos">Duelos</h2>
     <section id="duelos" aria-label="Duelos entre jogadores">
       <div class="duelos-acoes">
         <form id="desafio-form" class="duelo-cartao">
@@ -162,7 +183,7 @@
         </form>
         <section id="ranqueada" class="duelo-cartao" aria-labelledby="ranqueada-titulo">
           <h3 id="ranqueada-titulo">Ranqueada</h3>
-          <p id="ranqueada-resumo"></p>
+          <div id="ranqueada-resumo" class="placa-ranqueada" aria-live="polite"></div>
           <p class="muted">Um duelo ranqueado por vez. A ficha entra na faixa de nível 5, 11 ou 17. Vitória vale 1 gema; 5 gemas sobem a divisão.</p>
           <div id="ranqueada-entrada">
             <label for="ranqueada-personagem">Personagem</label>
@@ -178,12 +199,6 @@
       <ul id="duelos-lista" class="duelos-lista"></ul>
       <p id="duelos-vazio" class="muted">Nenhum duelo ainda. Desafie alguém ou entre na ranqueada.</p>
     </section>
-    <h2>Suas aventuras</h2>
-    <div id="aventuras" class="cards"></div>
-    <details id="vazias">
-      <summary>Missões vazias</summary>
-      <div id="aventuras-vazias" class="cards"></div>
-    </details>
   </section>
 
   <dialog id="ficha-dialog" class="gravura" aria-labelledby="ficha-titulo">
@@ -516,8 +531,8 @@
   <footer>
     <p>Regras traduzidas e adaptadas. This work includes material from the System Reference Document 5.2 (“SRD 5.2”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.</p>
   </footer>
-  <script src="/static/retrato.js?v=2"></script>
-  <script src="/static/app.js?v=7"></script>
-  <script src="/static/duelos.js?v=2"></script>
+  <script src="/static/retrato.js?v=3"></script>
+  <script src="/static/app.js?v=8"></script>
+  <script src="/static/duelos.js?v=3"></script>
 </body>
 </html>

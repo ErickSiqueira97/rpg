@@ -6,6 +6,10 @@
   let dueloAtual = null;
   let espera = null;
   let fichasDuelo = [];
+  let duelosLobby = [];
+  let sagasLobby = [];
+  let vigia = null;
+  const limpo = (texto) => (typeof semEmoji === "function" ? semEmoji(texto) : String(texto || ""));
 
   function quando(segundos) {
     if (!segundos) return "";
@@ -37,9 +41,88 @@
     renderizarRanqueada(ranq);
     const ul = $("#duelos-lista");
     ul.replaceChildren();
-    lista.duelos.forEach((d) => ul.append(cartaoDuelo(d)));
+    // Quem espera por você vem primeiro.
+    const ordem = (d) => (d.suaVez || d.aguardandoAceite ? 0 : d.estado === "ativo" ? 1 : d.estado === "convite" ? 2 : 3);
+    [...lista.duelos].sort((a, b) => ordem(a) - ordem(b)).forEach((d) => ul.append(cartaoDuelo(d)));
     $("#duelos-vazio").hidden = ul.childElementCount > 0;
+    duelosLobby = lista.duelos;
+    renderizarPendencias();
+    vigiar();
     return lista;
+  }
+
+  // ------------------------------------------------------------ pendências
+  function aventuras(sagas) {
+    sagasLobby = (sagas || []).filter((s) => !s.vazia && (!s.objetivoStatus || s.objetivoStatus === "ativa" || s.objetivoStatus === "desviada"));
+    renderizarPendencias();
+  }
+
+  function itemPendencia(texto, rotulo, acaoFn, destaque) {
+    const li = el("li", { className: "pendencia" });
+    if (destaque) li.dataset.destaque = "true";
+    const p = el("p", { textContent: texto });
+    const botao = el("button", { type: "button", className: destaque ? "botao-selo" : "botao-contorno", textContent: rotulo });
+    botao.addEventListener("click", acaoFn);
+    li.append(p, botao);
+    return li;
+  }
+
+  function renderizarPendencias() {
+    const vez = duelosLobby.filter((d) => d.suaVez);
+    const convites = duelosLobby.filter((d) => d.aguardandoAceite);
+    const lista = $("#pendencias-lista");
+    lista.replaceChildren();
+    vez.forEach((d) => {
+      const ele = d.lutadores.find((f) => !f.voce) || {};
+      lista.append(itemPendencia(
+        "Sua vez no duelo contra " + (ele.usuario || "?") + (ele.nome ? " (" + ele.nome + ")" : "") + " · prazo " + quando(d.prazo),
+        "Jogar", () => abrir(d.id).catch((e) => say(e.message)), true,
+      ));
+    });
+    convites.forEach((d) => {
+      const ele = d.lutadores.find((f) => !f.voce) || {};
+      lista.append(itemPendencia(
+        (ele.usuario || "Alguém") + " desafiou você para um duelo · responda até " + quando(d.prazo),
+        "Ver convite", () => document.getElementById("sec-duelos").scrollIntoView({ behavior: "smooth" }), true,
+      ));
+    });
+    const recente = sagasLobby[0];
+    if (recente) {
+      lista.append(itemPendencia(
+        "Aventura em andamento: " + recente.titulo + (recente.personagemNome ? " · " + recente.personagemNome : ""),
+        "Continuar", () => abrirSaga(recente.id).catch((e) => say(e.message)), false,
+      ));
+    }
+    $("#pendencias").hidden = lista.childElementCount === 0;
+    const urgentes = vez.length + convites.length;
+    contador("duelos", urgentes, urgentes === 1 ? "1 duelo esperando você" : urgentes + " duelos esperando você");
+    contador("aventuras", sagasLobby.length, sagasLobby.length + " em andamento");
+    // Selo no botão Início das telas de jogo: lembra que há duelo esperando.
+    ["#inicio", "#duelo-voltar"].forEach((sel) => {
+      const botao = $(sel);
+      if (!botao) return;
+      botao.dataset.pendente = urgentes ? String(urgentes) : "";
+      botao.setAttribute("aria-label", urgentes ? "Início, " + urgentes + " duelo(s) esperando você" : "Início");
+    });
+  }
+
+  function contador(nome, valor, rotulo) {
+    const span = document.querySelector('[data-contador="' + nome + '"]');
+    if (!span) return;
+    span.hidden = !valor;
+    span.textContent = valor ? String(valor) : "";
+    span.setAttribute("aria-label", rotulo);
+    span.dataset.urgente = nome === "duelos" && valor ? "true" : "false";
+  }
+
+  // Com a página aberta e visível, confere os duelos a cada minuto (só lê; não gasta turno).
+  function vigiar() {
+    if (vigia) return;
+    vigia = setInterval(() => {
+      if (document.visibilityState !== "visible" || !token) return;
+      if (!$("#duelo").hidden) return;
+      carregar().catch(() => {});
+    }, 60000);
   }
 
   function cartaoDuelo(d) {
@@ -95,13 +178,33 @@
   }
 
   function renderizarRanqueada(r) {
-    $("#ranqueada-resumo").textContent = r.temporada.nome + " · " + r.divisao + " · " + r.gemas + " gema(s)"
-      + (r.gemasParaSubir ? " · faltam " + r.gemasParaSubir + " para subir" : "") + " · termina em " + quando(r.temporada.fim);
+    // Placa: divisão em destaque, gemas como medidor, temporada e prazo em nota.
+    const placa = $("#ranqueada-resumo");
+    const naDivisao = (5 - (r.gemasParaSubir || 5)) % 5;
+    const gemas = el("span", { className: "gemas" });
+    gemas.setAttribute("role", "img");
+    gemas.setAttribute("aria-label", naDivisao + " de 5 gemas para a próxima divisão");
+    gemas.textContent = "◆".repeat(naDivisao) + "◇".repeat(5 - naDivisao);
+    const estado = el("p", { className: "ranq-estado" });
+    if (r.duelo) {
+      estado.textContent = "Duelo ranqueado em andamento. ";
+      const abrirBtn = el("button", { type: "button", className: "link", textContent: "Abrir duelo" });
+      abrirBtn.addEventListener("click", () => abrir(r.duelo).catch((e) => say(e.message)));
+      estado.append(abrirBtn);
+    } else if (r.naFila) {
+      estado.textContent = "Na fila desde " + quando(r.filaDesde) + ": procurando adversário de divisão parecida.";
+    } else {
+      estado.textContent = "Fora da fila.";
+    }
+    placa.replaceChildren(
+      el("p", { className: "ranq-divisao", textContent: r.divisao }),
+      gemas,
+      el("p", { className: "ranq-gemas", textContent: r.gemas + " gema(s) na temporada" + (r.gemasParaSubir ? " · faltam " + r.gemasParaSubir + " para subir" : "") }),
+      el("p", { className: "ranq-temporada", textContent: r.temporada.nome + " · termina em " + quando(r.temporada.fim) }),
+      estado,
+    );
     $("#ranqueada-entrada").hidden = r.naFila || Boolean(r.duelo);
     $("#ranqueada-sair").hidden = !r.naFila;
-    const resumo = $("#ranqueada-resumo");
-    if (r.naFila) resumo.textContent += " · Na fila desde " + quando(r.filaDesde) + ": procurando adversário.";
-    if (r.duelo) resumo.textContent += " · Você tem um duelo ranqueado em andamento.";
     const ol = $("#ranqueada-ranking");
     ol.replaceChildren(...r.ranking.map((row) => el("li", { textContent: row.usuario + " — " + row.divisao + " · " + row.gemas + " gema(s)" })));
     if (!r.ranking.length) ol.append(el("li", { className: "muted", textContent: "Ninguém pontuou ainda nesta temporada." }));
@@ -149,7 +252,7 @@
     d.mensagens.forEach((m) => {
       const autor = m.assento === null || m.assento === undefined ? null : d.lutadores.find((f) => f.assento === m.assento);
       const p = el("p", { className: m.papel === "jogador" ? "jogador" : m.papel === "sistema" ? "sistema" : "narrador" });
-      p.textContent = m.papel === "jogador" ? (autor ? autor.nome + ": " : "") + m.texto : m.texto;
+      p.textContent = limpo(m.papel === "jogador" ? (autor ? autor.nome + ": " : "") + m.texto : m.texto);
       log.append(p);
     });
     log.scrollTop = log.scrollHeight;
@@ -336,7 +439,7 @@
   $("#perfil-fechar").addEventListener("click", () => $("#perfil-dialog").close());
   $("#pp-fechar").addEventListener("click", () => $("#personagem-perfil-dialog").close());
 
-  window.rpgDuelos = { carregar, personagens, abrir, perfil, perfilPersonagem };
+  window.rpgDuelos = { carregar, personagens, abrir, perfil, perfilPersonagem, aventuras };
   // Se as fichas já chegaram antes deste script, preenche as escolhas agora.
   if (typeof fichasAtuais !== "undefined" && Array.isArray(fichasAtuais)) personagens(fichasAtuais);
 })();
