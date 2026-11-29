@@ -96,6 +96,10 @@ MEMORY_MIGRATIONS = {
     """,
 }
 
+def _fold_simples(texto) -> str:
+    return str(texto or "").casefold().strip()
+
+
 TIPOS_CONHECIMENTO = (
     "conhecimento", "presenciado", "recebido", "suspeita", "crenca",
     # ECHO (Fase B): memórias pessoais do NPC sobre o personagem.
@@ -175,7 +179,9 @@ class MemoryStoreMixin:
             if item["tipo"] not in TIPOS_CONHECIMENTO:
                 continue
             evento_id = ids_por_chave.get(item.get("evento") or "", item.get("evento_id"))
-            referencia = item.get("escolha") or evento_id or item["conteudo"][:120].casefold()
+            # ECHO: a mesma escolha chegando por fontes diferentes fica registrada por fonte (origem preservada).
+            referencia = (f"{item['escolha']}|{_fold_simples(item.get('origem'))}" if item.get("escolha")
+                          else evento_id or item["conteudo"][:120].casefold())
             dedup = f"{item['npc'].casefold()}|{item['tipo']}|{referencia}"
             cursor = db.execute(
                 """INSERT OR IGNORE INTO npc_knowledge (id, saga_id, npc, tipo, conteudo, evento_id, origem, turno, dedup,

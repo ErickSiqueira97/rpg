@@ -319,6 +319,152 @@ def efeitos_individuais(world: dict, escolha: dict, vistos: dict[str, str], *, p
     return memorias, relacoes, reacoes
 
 
+# --------------------------------------------------------------------------- Fase C: facções e rumores
+# Dados, não prompts. Uma facção só sabe o que chegou até ela por uma rota (testemunha, membro, aliado).
+# escopo "pessoal": facção do mundo, lembra do personagem em qualquer aventura naquela região;
+# escopo "campanha": facção de uma saga, só dentro dela.
+FACCOES = {
+    "guarda_vespera": {
+        "nome": "Guarda de Véspera", "escopo": "pessoal", "regioes": ["vespera", "porto", "cais", "mercado", "salinas"],
+        "membros": r"\b(guarda|sentinela|patrulh\w*)\b",
+        "interesses": {"furto": -2, "roubo": -3, "homicidio": -4, "agressao": -2, "matar": -1, "ameaca": -1,
+                       "ajuda": 1, "poupar": 1, "desmascarar": 1},
+        "reacoes": {"negativa": ["investigar", "perseguir"], "positiva": ["reconhecer"]},
+        "aliados": [], "rivais": [], "influencia": 3,
+    },
+    "fiel_da_balanca": {
+        "nome": "Companhia Fiel da Balança", "escopo": "pessoal", "regioes": ["*"],  # rede de mercadores: leva notícia longe
+        "membros": r"\b(mercador\w*|comerciante|lucrecio|balanca)\b",
+        "interesses": {"furto": -2, "roubo": -3, "desmascarar": -2, "entrega": 1, "ajuda": 1},
+        "reacoes": {"negativa": ["oferecer_recompensa_por_informacao", "ameacar"], "positiva": ["oferecer_negocio"]},
+        "aliados": [], "rivais": ["ordem_do_limiar"], "influencia": 3, "grupoSaga": "fiel_da_balanca",
+    },
+    "povo_de_vespera": {
+        "nome": "Povo de Véspera", "escopo": "pessoal", "regioes": ["vespera", "porto", "cais", "mercado"],
+        "membros": r"\b(pescador\w*|vendedor\w*|morador\w*|estivador\w*|crianca\w*|feirante\w*)\b",
+        "interesses": {"ajuda": 2, "poupar": 1, "furto": -1, "roubo": -2, "homicidio": -3, "ameaca": -1},
+        "reacoes": {"negativa": ["desconfiar", "hostilizar"], "positiva": ["acolher"]},
+        "aliados": ["guarda_vespera"], "rivais": [], "influencia": 2, "grupoSaga": "povo_de_vespera",
+    },
+    "ordem_do_limiar": {
+        "nome": "Ordem do Limiar", "escopo": "campanha", "regioes": ["vespera", "porto", "salinas", "poco"],
+        "membros": r"\b(severina|tacito|ordem do limiar|arquivista)\b",
+        "interesses": {"entrega": 2, "desmascarar": 1, "ajuda": 1, "roubo": -1, "homicidio": -2, "traicao": -3},
+        "reacoes": {"negativa": ["desconfiar", "afastar"], "positiva": ["confiar", "recrutar"]},
+        "aliados": ["guarda_vespera"], "rivais": ["fiel_da_balanca"], "influencia": 2, "grupoSaga": "ordem_do_limiar",
+    },
+}
+
+CONFIANCA_POR_SENTIDO = {"viu": 90, "ouviu": 50}
+EXAGEROS = {"furto": "roubo", "ameaca": "agressão", "ataque": "tentativa de assassinato", "ajuda": "salvamento heroico"}
+
+
+def faccoes_do_npc(world: dict, nome: str) -> list[str]:
+    npc = next((n for n in world.get("npcs") or [] if isinstance(n, dict) and n.get("nome") == nome), {})
+    texto = _fold(f"{nome} {npc.get('papel') or ''}")
+    return [fid for fid, f in FACCOES.items() if re.search(f["membros"], texto)]
+
+
+def _na_regiao(faccao: dict, regiao: str) -> bool:
+    return "*" in faccao["regioes"] or any(r in regiao for r in faccao["regioes"])
+
+
+def _escopo_faccao(fid: str, campanha: str) -> str:
+    return "pessoal" if FACCOES[fid]["escopo"] == "pessoal" else campanha
+
+
+def _distorcer(conteudo: str, tipo: str, personagem: str, semente: str) -> tuple[str, bool]:
+    """Distorção determinística da informação (o evento original nunca muda)."""
+    jeito = int(hashlib.sha1(semente.encode()).hexdigest(), 16) % 3
+    if jeito == 1 and tipo in EXAGEROS:
+        return f"{conteudo} (dizem que foi {EXAGEROS[tipo]})", True
+    if jeito == 2 and personagem and personagem in conteudo:
+        return conteudo.replace(personagem, f"alguém parecido com {personagem}"), True
+    return conteudo, False
+
+
+def rotas_de_rumor(world: dict, escolha: dict, vistos: dict[str, str], reacoes: dict[str, str], *, personagem: str,
+                   campanha: str, relogio: int) -> list[dict]:
+    """Quem conta para quem, a partir do que cada NPC percebeu. Sem rota, a informação não anda."""
+    regiao = regiao_de(world)
+    envios: list[dict] = []
+    for nome, sentido in vistos.items():
+        if sentido == "nada" or reacoes.get(nome) in {"acobertar", "chantagear"}:
+            continue
+        destinos: dict[str, int] = {}
+        for fid in faccoes_do_npc(world, nome):  # membro conta à própria facção
+            if FACCOES[fid]["interesses"].get(escolha["tipo"]):
+                destinos[fid] = 2
+        if reacoes.get(nome) == "denunciar":  # denúncia vai a quem cuida disso na região
+            for fid, faccao in FACCOES.items():
+                if faccao["interesses"].get(escolha["tipo"], 0) < 0 and _na_regiao(faccao, regiao) and fid != "povo_de_vespera":
+                    destinos[fid] = min(destinos.get(fid, 9), 1)
+        identificado = sentido == "viu"
+        conteudo = (f"{personagem}: {escolha['executado'] or escolha['declarado']}" if identificado
+                    else f"Alguém em {escolha['local'] or 'algum lugar'}: parecia {escolha['tipo']}.")
+        for fid, atraso in destinos.items():
+            envios.append({
+                "escolha": escolha["dedup"], "tipo_escolha": escolha["tipo"], "de": nome, "de_tipo": "npc", "para": fid,
+                "para_tipo": "faccao", "meio": "denuncia" if atraso == 1 else "relato", "conteudo": conteudo, "original": conteudo,
+                "vitima": escolha.get("vitima") or "", "confiabilidade": CONFIANCA_POR_SENTIDO[sentido], "saltos": 1,
+                "regiao": regiao, "previsto": relogio + atraso, "campanha": campanha,
+                "dedup": f"{escolha['dedup']}|{_fold(nome)}>{fid}",
+            })
+    return envios
+
+
+def entregar(envio: dict, *, personagem: str, relogio: int, campanha: str, character_id: str) -> dict:
+    """A informação chega à facção: ela registra (como recebido ou rumor), reage pelos interesses e pode repassar."""
+    fid = envio["para"]
+    faccao = FACCOES.get(fid)
+    saida = {"conhecimentos": [], "relacoes": [], "transmissoes": [], "reacoes": [], "reputacao": {}}
+    if faccao is None:
+        return saida
+    escopo = _escopo_faccao(fid, envio["campanha"])
+    tipo_conhecimento = "recebido" if envio["confiabilidade"] >= 80 and envio["saltos"] == 1 and not envio["distorcida"] else "rumor"
+    saida["conhecimentos"].append({
+        "npc": faccao["nome"], "tipo": tipo_conhecimento, "conteudo": envio["conteudo"], "origem": envio["de"],
+        "meio": envio["meio"], "confiabilidade": envio["confiabilidade"], "escolha": envio["escolha"],
+        "character_id": character_id, "campanha": escopo, "turno": relogio,
+    })
+    identificado = personagem in envio["conteudo"] and "parecido com" not in envio["conteudo"]
+    valencia = faccao["interesses"].get(envio["tipo_escolha"], 0)
+    vitima_faccoes = [f for f in FACCOES if re.search(FACCOES[f]["membros"], _fold(envio["vitima"]))] if envio["vitima"] else []
+    if any(f in faccao["rivais"] for f in vitima_faccoes):
+        valencia = 0  # prejudicou um rival: não é problema dela
+    elif fid in vitima_faccoes:
+        valencia *= 2  # mexeu com um dos seus
+    if valencia == 0:
+        reacao = "ignorar"
+    else:
+        lista = faccao["reacoes"]["negativa" if valencia < 0 else "positiva"]
+        reacao = lista[-1] if envio["confiabilidade"] >= 60 and identificado else lista[0]
+    saida["reacoes"].append({"faccao": fid, "nome": faccao["nome"], "reacao": reacao, "conteudo": envio["conteudo"],
+                             "confiabilidade": envio["confiabilidade"], "identificado": identificado,
+                             "tipo": envio["tipo_escolha"], "escolha": envio["escolha"], "regiao": envio["regiao"], "escopo": escopo})
+    if identificado and valencia:
+        intensidade = 1 if abs(valencia) < 3 else 2
+        deltas = ({"confianca": -intensidade, "rivalidade": intensidade} if valencia < 0
+                  else {"confianca": intensidade, "respeito": 1})
+        saida["relacoes"].append({"alvo": f"faccao:{fid}", "nome": faccao["nome"], "deltas": deltas, "escolha": envio["escolha"],
+                                  "motivo": f"soube por {envio['de']} ({envio['meio']}, {envio['confiabilidade']}%): {envio['conteudo']}"[:240],
+                                  "dedup": f"{envio['escolha']}|faccao:{fid}", "campanha": escopo})
+        if faccao.get("grupoSaga") and campanha.startswith("saga:"):
+            saida["reputacao"][faccao["grupoSaga"]] = -1 if valencia < 0 else 1
+    # Repasse: aliados na região (ou a rede da Fiel da Balança), com perda de confiança e chance de distorção.
+    if envio["saltos"] < 3 and envio["confiabilidade"] - 20 >= 30:
+        for aliado in faccao["aliados"]:
+            conteudo, distorcida = _distorcer(envio["conteudo"], envio["tipo_escolha"], personagem, f"{envio['escolha']}|{aliado}")
+            saida["transmissoes"].append({
+                **{k: envio[k] for k in ("escolha", "tipo_escolha", "original", "vitima", "regiao", "campanha")},
+                "de": fid, "de_tipo": "faccao", "para": aliado, "para_tipo": "faccao", "meio": "boato",
+                "conteudo": conteudo, "distorcida": distorcida or envio["distorcida"],
+                "confiabilidade": envio["confiabilidade"] - 20, "saltos": envio["saltos"] + 1, "previsto": relogio + 2,
+                "dedup": f"{envio['escolha']}|{fid}>{aliado}",
+            })
+    return saida
+
+
 # --------------------------------------------------------------------------- turno
 
 
@@ -332,6 +478,7 @@ def processar_turno(store, *, user_id: str, character, saga_id: str, antes: dict
     vistos = percepcao(depois)
     conhecimentos: list[dict] = []
     relacoes: list[dict] = []
+    transmissoes: list[dict] = []
     reacoes: dict[str, dict[str, str]] = {}
     for escolha in escolhas:
         # Crime que ninguém notou (furtividade do motor) não deixa testemunha: só evidência.
@@ -343,11 +490,28 @@ def processar_turno(store, *, user_id: str, character, saga_id: str, antes: dict
         relacoes += mudancas
         if reage:
             reacoes[escolha["dedup"]] = reage
+        transmissoes += rotas_de_rumor(depois, escolha, vistos_escolha, reage, personagem=character.name,
+                                       campanha=campanha, relogio=relogio)
+    # Rumores que chegam agora (agendados em turnos anteriores): nunca no mesmo turno do acontecimento.
+    entregues, reacoes_faccoes, reputacao = [], [], {}
+    for envio in store.echo_due_transmissions(character.id, relogio):
+        resultado = entregar(envio, personagem=character.name, relogio=relogio, campanha=campanha, character_id=character.id)
+        entregues.append({"id": envio["id"], "turno": relogio})
+        conhecimentos += resultado["conhecimentos"]
+        relacoes += resultado["relacoes"]
+        transmissoes += resultado["transmissoes"]
+        reacoes_faccoes += resultado["reacoes"]
+        for grupo, delta in resultado["reputacao"].items():
+            reputacao[grupo] = reputacao.get(grupo, 0) + delta
     return {
         "escopo": {"user_id": user_id, "character_id": character.id, "campanha": campanha},
         "escolhas": escolhas,
         "conhecimentos": conhecimentos,
         "relacoes": relacoes,
         "reacoes": reacoes,
+        "transmissoes": transmissoes,
+        "entregues": entregues,
+        "reacoesFaccoes": reacoes_faccoes,
+        "reputacao": reputacao,
         "relogio": relogio,
     }

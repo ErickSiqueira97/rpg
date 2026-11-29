@@ -82,6 +82,36 @@ ECHO_MIGRATIONS = {
         );
         CREATE INDEX IF NOT EXISTS idx_echo_rel_hist ON echo_relation_history(character_id, campanha, alvo, created_at);
     """,
+    # Fase C — rumores: cada transmissão é uma linha (origem, destino, meio, confiabilidade, distorção).
+    "echo_c_v1": """
+        CREATE TABLE IF NOT EXISTS echo_transmissions (
+            id TEXT PRIMARY KEY,
+            character_id TEXT NOT NULL,
+            campanha TEXT NOT NULL,
+            saga_id TEXT NOT NULL,
+            escolha TEXT NOT NULL,
+            tipo_escolha TEXT NOT NULL,
+            de TEXT NOT NULL,
+            de_tipo TEXT NOT NULL,
+            para TEXT NOT NULL,
+            para_tipo TEXT NOT NULL,
+            meio TEXT NOT NULL,
+            conteudo TEXT NOT NULL,
+            original TEXT NOT NULL,
+            vitima TEXT NOT NULL DEFAULT '',
+            confiabilidade INTEGER NOT NULL,
+            distorcida INTEGER NOT NULL DEFAULT 0,
+            saltos INTEGER NOT NULL DEFAULT 1,
+            regiao TEXT NOT NULL DEFAULT '',
+            estado TEXT NOT NULL DEFAULT 'pendente',
+            previsto INTEGER NOT NULL,
+            entregue_em INTEGER,
+            dedup TEXT NOT NULL,
+            created_at INTEGER NOT NULL,
+            UNIQUE (character_id, dedup)
+        );
+        CREATE INDEX IF NOT EXISTS idx_echo_trans_pendentes ON echo_transmissions(character_id, estado, previsto);
+    """,
 }
 
 DIMENSOES = ("confianca", "respeito", "medo", "afinidade", "rivalidade", "gratidao", "ressentimento", "divida", "lealdade")
@@ -96,7 +126,7 @@ class EchoStoreMixin:
 
     # ------------------------------------------------------------------ gravação (dentro da transação do turno)
     def _echo_write(self, db, saga_id: str, echo: dict, now: int) -> dict:
-        criados = {"escolhas": 0, "relacoes": 0}
+        criados = {"escolhas": 0, "relacoes": 0, "transmissoes": 0, "entregues": 0}
         escopo = echo.get("escopo") or {}
         user_id, character_id, campanha = escopo.get("user_id"), escopo.get("character_id"), escopo.get("campanha")
         if not (user_id and character_id and campanha):
@@ -119,7 +149,9 @@ class EchoStoreMixin:
         if echo.get("conhecimentos"):
             # Memória individual dos NPCs: a mesma tabela da Memory Engine (npc_knowledge), com escopo ECHO.
             criados["conhecimentos"] = self._memory_write(db, saga_id, {"conhecimentos": echo["conhecimentos"]}, now)["conhecimentos"]
+        campanha_turno = campanha
         for mudanca in echo.get("relacoes") or []:
+            campanha = mudanca.get("campanha") or campanha_turno  # facções do mundo lembram em escopo pessoal
             # Histórico primeiro: se a mesma mudança já foi aplicada (reprocessamento), não soma de novo.
             cursor = db.execute(
                 """INSERT OR IGNORE INTO echo_relation_history (id, character_id, campanha, alvo, saga_id, deltas_json,
@@ -144,6 +176,25 @@ class EchoStoreMixin:
                 (character_id, campanha, mudanca["alvo"], mudanca.get("nome") or mudanca["alvo"], _j(dims, "{}"), now),
             )
             criados["relacoes"] += 1
+        campanha = campanha_turno
+        for envio in echo.get("transmissoes") or []:
+            cursor = db.execute(
+                """INSERT OR IGNORE INTO echo_transmissions (id, character_id, campanha, saga_id, escolha, tipo_escolha, de,
+                   de_tipo, para, para_tipo, meio, conteudo, original, vitima, confiabilidade, distorcida, saltos, regiao,
+                   estado, previsto, dedup, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'pendente',?,?,?)""",
+                (str(uuid.uuid4()), character_id, envio.get("campanha") or campanha, saga_id, envio["escolha"],
+                 envio["tipo_escolha"], envio["de"], envio["de_tipo"], envio["para"], envio["para_tipo"], envio["meio"],
+                 envio["conteudo"][:300], envio["original"][:300], envio.get("vitima") or "", int(envio["confiabilidade"]),
+                 1 if envio.get("distorcida") else 0, int(envio.get("saltos") or 1), envio.get("regiao") or "",
+                 int(envio["previsto"]), envio["dedup"], now),
+            )
+            criados["transmissoes"] += cursor.rowcount
+        for entregue in echo.get("entregues") or []:
+            cursor = db.execute(
+                "UPDATE echo_transmissions SET estado = 'entregue', entregue_em = ? WHERE id = ? AND estado = 'pendente'",
+                (int(entregue["turno"]), entregue["id"]),
+            )
+            criados["entregues"] += cursor.rowcount
         if echo.get("relogio") is not None:
             db.execute(
                 "INSERT INTO echo_clock (character_id, turno) VALUES (?, ?) "
@@ -216,3 +267,45 @@ class EchoStoreMixin:
             ).fetchall()
         return [{"deltas": json.loads(r["deltas_json"]), "motivo": r["motivo"], "escolha": r["escolha"], "sagaId": r["saga_id"]}
                 for r in rows]
+
+    @staticmethod
+    def _transmissao(r) -> dict:
+        return {
+            "id": r["id"], "campanha": r["campanha"], "sagaId": r["saga_id"], "escolha": r["escolha"], "tipo_escolha": r["tipo_escolha"],
+            "de": r["de"], "de_tipo": r["de_tipo"], "para": r["para"], "para_tipo": r["para_tipo"], "meio": r["meio"],
+            "conteudo": r["conteudo"], "original": r["original"], "vitima": r["vitima"], "confiabilidade": r["confiabilidade"],
+            "distorcida": bool(r["distorcida"]), "saltos": r["saltos"], "regiao": r["regiao"], "estado": r["estado"],
+            "previsto": r["previsto"], "entregue_em": r["entregue_em"],
+        }
+
+    def echo_due_transmissions(self, character_id: str, relogio: int, limite: int = 20) -> list[dict]:
+        with self._lock:
+            rows = self._db.execute(
+                """SELECT * FROM echo_transmissions WHERE character_id = ? AND estado = 'pendente' AND previsto <= ?
+                   ORDER BY previsto, rowid LIMIT ?""",
+                (character_id, relogio, limite),
+            ).fetchall()
+        return [self._transmissao(r) for r in rows]
+
+    def echo_transmissions(self, character_id: str, escolha: str | None = None) -> list[dict]:
+        sql = "SELECT * FROM echo_transmissions WHERE character_id = ?"
+        params: list = [character_id]
+        if escolha is not None:
+            sql += " AND escolha = ?"
+            params.append(escolha)
+        with self._lock:
+            rows = self._db.execute(sql + " ORDER BY previsto, rowid", params).fetchall()
+        return [self._transmissao(r) for r in rows]
+
+    def holder_knowledge(self, character_id: str, holder: str, campanhas: list[str]) -> list[dict]:
+        """O que um NPC ou facção sabe deste personagem, nos escopos pedidos (consulta única)."""
+        if not campanhas:
+            return []
+        with self._lock:
+            rows = self._db.execute(
+                """SELECT * FROM npc_knowledge WHERE character_id = ? AND npc = ? COLLATE NOCASE AND campanha IN (%s)
+                   ORDER BY created_at, rowid""" % ",".join("?" * len(campanhas)),
+                [character_id, holder, *campanhas],
+            ).fetchall()
+        return [{"npc": r["npc"], "tipo": r["tipo"], "conteudo": r["conteudo"], "origem": r["origem"], "escolha": r["escolha"],
+                 "confiabilidade": r["confiabilidade"], "meio": r["meio"], "campanha": r["campanha"]} for r in rows]

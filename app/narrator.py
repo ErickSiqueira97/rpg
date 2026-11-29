@@ -11,7 +11,7 @@ from app.db import Store
 from app.gate import Gate, GateFull, GateTimeout
 from app.llm import NarratorUnavailable, log_narrator_failure, player_failure_text
 from app.missions import format_script, mission_by_id, opening_command
-from app.sagas import formatar_campanha, nomes_do_elenco, registrar_conclusao
+from app.sagas import ajustar_reputacao, formatar_campanha, nomes_do_elenco, registrar_conclusao
 from app.moderation import Moderator
 from app.plans import daily_limit, day_key, effective_plan, llm_route, next_reset_at
 from app import echo as eco
@@ -492,6 +492,11 @@ class Narrator:
                         depois=world, resolved=resolved, player_text=player_text or "",
                         beat=beat if narracao_valida else "", narracao_valida=narracao_valida, turno=message_count,
                     )
+                    saga_campanha = (world.get("campanha") or {}).get("id") if isinstance(world.get("campanha"), dict) else None
+                    if registro["echo"].get("reputacao") and saga_campanha:
+                        # Facção da saga soube de algo: a reputação da campanha muda já, com origem no rumor.
+                        character.sheet = ajustar_reputacao(character.sheet or {}, saga_campanha, registro["echo"]["reputacao"])
+                        self.store.update_character_sheet(character)
                 title = memory["titulo"]
                 saga_name = world.get("saga")
                 if saga_name and saga_name != "a revelar":

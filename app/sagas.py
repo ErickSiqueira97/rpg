@@ -1068,3 +1068,23 @@ def nomes_do_elenco(world: dict) -> list[str]:
     campanha = world.get("campanha") if isinstance(world.get("campanha"), dict) else None
     saga = _saga(str((campanha or {}).get("id") or ""))
     return [dados["nome"] for _eid, dados in (saga.elenco if saga else ())]
+
+
+def ajustar_reputacao(sheet: dict, saga_id: str, deltas: dict) -> dict:
+    """ECHO: uma facção da saga soube de algo e mudou de opinião no meio do ato (mesma reputação da campanha)."""
+    saga = _saga(saga_id)
+    if saga is None or not deltas:
+        return sheet
+    prog = progresso(sheet, saga_id)
+    mudou = False
+    for grupo, delta in deltas.items():
+        if grupo in prog["reputacao"]:
+            prog["reputacao"][grupo] = max(-3, min(3, prog["reputacao"][grupo] + int(delta)))
+            mudou = True
+    if not mudou:
+        return sheet
+    novo = dict(sheet)
+    campanhas = dict(novo.get("campanhas") or {})
+    campanhas[saga_id] = {**(campanhas.get(saga_id) or {}), "reputacao": prog["reputacao"]}
+    novo["campanhas"] = campanhas
+    return novo

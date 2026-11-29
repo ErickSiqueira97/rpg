@@ -207,3 +207,77 @@ def test_b_tentativa_que_falhou_nao_muda_quem_so_assistiu(store):
     assert store.echo_relation("c1", "missao:s1", "guarda bento") == {}
     lembra = store.npc_memories("c1", "missao:s1", "Guarda Bento")
     assert lembra and "tentar ameaca e não conseguir" in lembra[0]["conteudo"]
+
+
+# =========================================================================== Fase C — facções e rumores
+
+
+def _furto_visto(store, n=1, saga="s1", **kw):
+    return turno(store, mundo(), mundo(ultimoCrime=FURTO_VISTO, **kw), acao="furto a bolsa do Mercador Ilário", n=n, saga=saga)
+
+
+def _passa_turnos(store, quantos, saga="s1", inicio=10):
+    for n in range(inicio, inicio + quantos):
+        turno(store, mundo(), mundo(), acao="espero no mercado", n=n, saga=saga)
+
+
+def test_c18_c19_rumor_so_anda_por_rota_valida_e_nao_e_instantaneo(store):
+    _furto_visto(store)
+    envios = store.echo_transmissions("c1")
+    rotas = {(e["de"], e["para"]) for e in envios}
+    assert ("Guarda Bento", "guarda_vespera") in rotas and ("Mercador Ilário", "fiel_da_balanca") in rotas
+    assert all(e["estado"] == "pendente" for e in envios)  # ainda não chegou
+    assert store.holder_knowledge("c1", "Guarda de Véspera", ["pessoal"]) == []
+    _passa_turnos(store, 1)
+    guarda = store.holder_knowledge("c1", "Guarda de Véspera", ["pessoal"])
+    assert {k["origem"] for k in guarda} == {"Guarda Bento", "Mercador Ilário"}  # cada fonte, com a origem preservada
+    assert all(k["tipo"] == "recebido" for k in guarda)
+    assert len(store.echo_relation_history("c1", "pessoal", "faccao:guarda_vespera")) == 1  # a opinião muda uma vez por fato
+    assert store.holder_knowledge("c1", "Ordem do Limiar", ["missao:s1", "pessoal"]) == []  # sem rota, não sabe
+
+
+def test_c19_crime_que_ninguem_viu_nao_chega_a_faccao_nenhuma(store):
+    turno(store, mundo(), mundo(ultimoCrime={"crime": "furto", "furtividade": 18, "visto": False, "estrelas": 0}),
+          acao="furto a bolsa do Mercador Ilário")
+    _passa_turnos(store, 5)
+    assert store.echo_transmissions("c1") == []
+    assert store.holder_knowledge("c1", "Guarda de Véspera", ["pessoal"]) == []
+
+
+def test_c20_c21_rumor_repassado_perde_confianca_pode_distorcer_e_nao_vira_fato(store):
+    world = mundo(ultimoCrime=FURTO_VISTO)
+    world["npcs"].append({"nome": "Pescador Joca", "papel": "pescador", "presente": True, "local": "mercado"})
+    turno(store, mundo(), world, acao="furto a bolsa do Mercador Ilário")
+    _passa_turnos(store, 6)
+    povo = [e for e in store.echo_transmissions("c1") if e["para"] == "povo_de_vespera"]
+    repasse = [e for e in store.echo_transmissions("c1") if e["de"] == "povo_de_vespera" and e["para"] == "guarda_vespera"]
+    assert povo and repasse and repasse[0]["confiabilidade"] == povo[0]["confiabilidade"] - 20 and repasse[0]["saltos"] == 2
+    for envio in store.echo_transmissions("c1"):
+        assert envio["original"].startswith("Lia: Lia cometeu furto")  # o evento original não muda
+    rumores = [k for k in store.holder_knowledge("c1", "Guarda de Véspera", ["pessoal"]) if k["origem"] == "povo_de_vespera"]
+    assert rumores and all(k["tipo"] == "rumor" for k in rumores)
+    assert store.echo_choices("c1")[0]["executado"].startswith("Lia cometeu furto")
+
+
+def test_c21_distorcao_deterministica_preserva_o_original():
+    conteudos = {echo._distorcer("Lia: Lia cometeu furto", "furto", "Lia", f"x{i}") for i in range(12)}
+    assert ("Lia: Lia cometeu furto", False) in conteudos
+    assert any(d and "roubo" in c for c, d in conteudos) and any(d and "parecido com Lia" in c for c, d in conteudos)
+
+
+def test_c22_faccoes_reagem_pelos_proprios_interesses(store):
+    _furto_visto(store)
+    _passa_turnos(store, 1)
+    guarda = store.echo_relation("c1", "pessoal", "faccao:guarda_vespera")
+    assert guarda["confianca"] < 0 and guarda["rivalidade"] > 0
+    # Contra um membro da Ordem, a Fiel da Balança (rival da Ordem) não se importa.
+    saida = echo.entregar({"para": "fiel_da_balanca", "campanha": "missao:s9", "confiabilidade": 90, "saltos": 1,
+                           "distorcida": False, "conteudo": "Lia: Lia cometeu roubo", "de": "Guarda Bento", "meio": "denuncia",
+                           "escolha": "x", "tipo_escolha": "roubo", "vitima": "Tácito Rubrica", "regiao": "vespera",
+                           "original": "", "id": "1"}, personagem="Lia", relogio=3, campanha="missao:s9", character_id="c1")
+    assert saida["reacoes"][0]["reacao"] == "ignorar" and saida["relacoes"] == []
+    guarda_saida = echo.entregar({**{"para": "guarda_vespera", "campanha": "missao:s9", "confiabilidade": 90, "saltos": 1,
+                                     "distorcida": False, "conteudo": "Lia: Lia cometeu roubo", "de": "Bento", "meio": "denuncia",
+                                     "escolha": "x", "tipo_escolha": "roubo", "vitima": "", "regiao": "vespera", "original": "", "id": "2"}},
+                                 personagem="Lia", relogio=3, campanha="missao:s9", character_id="c1")
+    assert guarda_saida["reacoes"][0]["reacao"] == "perseguir"
