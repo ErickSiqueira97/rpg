@@ -157,6 +157,14 @@ def initial_world(character: Character, mission: object | None = None) -> dict:
             world["marcosConclusaoRequeridos"] = list(
                 getattr(mission, "completion_markers", ())
             )
+        markers = getattr(mission, "markers", ())
+        if markers:
+            world["marcosConclusao"] = [
+                {"id": key, "rotulo": label, "tipo": kind} for key, label, kind in markers
+            ]
+            world["progressoConclusao"] = {
+                key: ("" if kind == "final" else False) for key, _label, kind in markers
+            }
     # Equipamento inicial agora vem do kit por classe (app.engine.equipment.grant_starting_kit).
     return world
 
@@ -174,14 +182,35 @@ MARKER_KEYS = {
     "guardiao_derrotado": "guardiaoDerrotado",
     "escolha_final": "escolhaFinal",
 }
+_LEGACY_MARKERS = {
+    "causa_descoberta": ("causaDescoberta", "Causa do farol descoberta", "narrativo"),
+    "guardiao_derrotado": ("guardiaoDerrotado", "Guardião vencido", "inimigo"),
+    "escolha_final": ("escolhaFinal", "Destino da caixa decidido", "final"),
+}
+
+
+def mission_markers(world: dict) -> list[dict]:
+    """Marcos de conclusão da missão. Missões salvas antes desta versão usam a lista antiga."""
+    markers = world.get("marcosConclusao")
+    if isinstance(markers, list) and markers:
+        return [item for item in markers if isinstance(item, dict) and item.get("id")]
+    legacy = []
+    for marker in world.get("marcosConclusaoRequeridos") or []:
+        if marker in _LEGACY_MARKERS:
+            key, label, kind = _LEGACY_MARKERS[marker]
+            legacy.append({"id": key, "rotulo": label, "tipo": kind})
+    return legacy
 _PROVOKE_WORDS = r"\b(provoco|provocar|ameaco|ameacar|desafio|desafiar|insulto|grito com|empurro|invado|arrombo)\b"
 
 
-def markers_satisfied(world: dict, progress: dict | None = None) -> bool:
-    """Todos os marcos exigidos pelo roteiro foram cumpridos (a caixa pode ser aberta: decisão D1)."""
+def markers_satisfied(world: dict, progress: dict | None = None, *, kinds: tuple[str, ...] = ("narrativo", "inimigo", "final")) -> bool:
+    """Os marcos exigidos pelo roteiro (dos tipos pedidos) estão cumpridos."""
     progress = progress if progress is not None else (world.get("progressoConclusao") or {})
-    required = [marker for marker in (world.get("marcosConclusaoRequeridos") or []) if marker != "caixa_fechada"]
-    return all(bool(progress.get(MARKER_KEYS.get(marker, marker))) for marker in required)
+    return all(bool(progress.get(item["id"])) for item in mission_markers(world) if item.get("tipo") in kinds)
+
+
+def _final_enemy(world: dict) -> dict | None:
+    return next((item for item in world.get("inimigos") or [] if item.get("final")), None)
 
 
 def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abertura: bool = False) -> tuple[dict, dict]:
@@ -211,19 +240,44 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
         updates["ativar"] = [str(item) for item in activate[:4] if str(item or "").strip()]
     markers = patch.pop("marcos", None)
     progress = dict(world.get("progressoConclusao") or {})
-    if isinstance(markers, dict) and progress is not None:
-        accepted = {}
-        if markers.get("causaDescoberta"):
-            accepted["causaDescoberta"] = True
+    accepted: dict = {}
+    enemy = _final_enemy(world)
+    enemy_engaged = bool(enemy and enemy.get("ativo") is not False and int(enemy.get("vida") or 0) > 0)
+    if isinstance(markers, dict):
         if markers.get("caixaAberta"):
             accepted["caixaAberta"] = True
-        if markers.get("escolhaFinal") and progress.get("guardiaoDerrotado"):
-            accepted["escolhaFinal"] = _clip_text(markers["escolhaFinal"], 120)
-        if accepted:
-            updates["marcos"] = accepted
-            progress.update(accepted)
+        for item in mission_markers(world):
+            key, kind = item["id"], item.get("tipo")
+            value = markers.get(key)
+            if not value or progress.get(key):
+                continue
+            if kind == "narrativo":
+                accepted[key] = True
+            elif kind == "inimigo" and enemy_engaged:
+                # Vencido sem zerar PV só vale com o inimigo em combate (rendição, fuga, nocaute).
+                accepted[key] = True
+                updates["inimigoRendido"] = True
+        projected = {**progress, **accepted}
+        for item in mission_markers(world):
+            if item.get("tipo") == "final" and markers.get(item["id"]) and not progress.get(item["id"]):
+                if markers_satisfied(world, projected, kinds=("narrativo", "inimigo")):
+                    value = markers[item["id"]]
+                    accepted[item["id"]] = _clip_text(value, 120) if isinstance(value, str) else True
+    progress.update(accepted)
 
     status = str(patch.get("objetivoStatus") or patch.get("objetivo_status") or "").strip().lower()
+    if world.get("roteiroId") and status.startswith("conclu") and mission_markers(world):
+        # A IA encerrou a história. O que só ela pode julgar (pistas, escolha final) vem do
+        # próprio encerramento; o que o motor confirma (inimigo final) precisa ter acontecido.
+        if markers_satisfied(world, progress, kinds=("inimigo",)):
+            for item in mission_markers(world):
+                if not progress.get(item["id"]) and item.get("tipo") in {"narrativo", "final"}:
+                    filled = _clip_text(patch.get("beat") or patch.get("objetivo") or "decidido no desfecho", 120)
+                    accepted[item["id"]] = filled if item.get("tipo") == "final" else True
+            progress.update(accepted)
+    if accepted:
+        updates["marcos"] = accepted
+
     if world.get("roteiroId") and status:
         premature_end = status.startswith("conclu") and not markers_satisfied(world, progress)
         invented_failure = status == "falhou" and not (world.get("derrota") or world.get("morto"))
@@ -266,6 +320,12 @@ def apply_engine_updates(world: dict, updates: dict) -> None:
         progress = dict(world["progressoConclusao"])
         progress.update(updates["marcos"])
         world["progressoConclusao"] = progress
+    if updates.get("inimigoRendido"):
+        enemies = [dict(item) for item in (world.get("inimigos") or [])]
+        for enemy in enemies:
+            if enemy.get("final") and int(enemy.get("vida") or 0) > 0:
+                enemy.update({"vida": 0, "ativo": False, "rendido": True})
+        world["inimigos"] = enemies
     if world.get("roteiroId") and world.get("objetivoStatus") == "concluida" and markers_satisfied(world):
         world["recompensaElegivel"] = True
 
@@ -498,11 +558,11 @@ def format_world(world: dict) -> str:
         "Sinais: " + (", ".join(signals) or "nenhum"),
         "Marcos de conclusão validados pelo motor: "
         + (
-            f"causa descoberta={progress.get('causaDescoberta', False)}, "
-            f"guardião derrotado={progress.get('guardiaoDerrotado', False)}, "
-            f"caixa aberta={progress.get('caixaAberta', False)}, "
-            f"escolha final={progress.get('escolhaFinal') or 'pendente'}"
-            if progress
+            ", ".join(
+                f"{item['id']} ({item.get('rotulo')})={progress.get(item['id']) or 'pendente'}"
+                for item in mission_markers(world)
+            )
+            if mission_markers(world)
             else "não aplicável"
         ),
         "Inimigos presentes:",

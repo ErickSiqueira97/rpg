@@ -238,12 +238,16 @@ def resolve_action(
 
 def _mark_engine_progress(world: dict) -> None:
     """Marcos que só o motor pode afirmar (ex.: o Guardião caiu de fato)."""
+    from app.story import mission_markers
+
     progress = world.get("progressoConclusao")
     if not isinstance(progress, dict):
         return
     for enemy in world.get("inimigos") or []:
         if enemy.get("final") and int(enemy.get("vida") or 0) <= 0:
-            progress["guardiaoDerrotado"] = True
+            for item in mission_markers(world):
+                if item.get("tipo") == "inimigo":
+                    progress[item["id"]] = True
 
 
 def _resolve_action(
@@ -1347,10 +1351,21 @@ def _combat_target(world: dict, intent: dict, folded: str) -> tuple[dict | None,
         name = _fold(str(enemy.get("nome") or ""))
         words = [word for word in re.findall(r"\w+", name) if len(word) >= 5]
         if any(word in folded for word in words) or (wanted and wanted in name):
-            enemy["ativo"] = True
-            enemy.setdefault("zona", str(world.get("zona") or "corpo"))
-            return enemy, [f"⚔️ Você inicia o combate contra {enemy.get('nome') or 'o inimigo'}."]
+            return _start_fight(world, enemy)
+    # Ataque com alvo ("ataco a criatura", "ataco ele") e um único inimigo possível:
+    # o jogador escolheu lutar. Ataque sem alvo nenhum, ou contra um NPC conhecido, não acorda ninguém.
+    npc_names = {_fold(str(npc.get("nome") or "")) for npc in world.get("npcs") or [] if isinstance(npc, dict)}
+    has_target = bool(wanted) or re.search(ATTACK_WORDS + r"\s+(\w+\s+)?\w{2,}", folded) is not None
+    targets_npc = bool(wanted) and any(wanted in name or name in wanted for name in npc_names if name)
+    if len(enemies) == 1 and has_target and not targets_npc:
+        return _start_fight(world, enemies[0])
     return None, ["Não há inimigo ativo ao seu alcance. Nada foi rolado."]
+
+
+def _start_fight(world: dict, enemy: dict) -> tuple[dict, list[str]]:
+    enemy["ativo"] = True
+    enemy.setdefault("zona", str(world.get("zona") or "corpo"))
+    return enemy, [f"⚔️ Você inicia o combate contra {enemy.get('nome') or 'o inimigo'}."]
 
 
 def _ensure_enemy(world: dict) -> dict:

@@ -54,7 +54,7 @@ PROTECTED_WORLD = (
     "vida", "vidaMax", "vidaTemp", "pe", "peMax", "energia", "energiaMax", "inventario", "equipados",
     "condicoes", "condicaoRodadas", "exaustao", "morte", "morto", "derrota", "causaMorte",
     "inimigos", "dadosVida", "ultimaRolagem", "ultimaLinhas", "ultimaAcao", "julgamentoDisponivel",
-    "roteiroId", "recompensaElegivel", "progressoConclusao", "marcosConclusaoRequeridos",
+    "roteiroId", "recompensaElegivel", "progressoConclusao", "marcosConclusaoRequeridos", "marcosConclusao",
     "formas", "procurado", "pista", "atitudeMercadores", "ultimoCrime", "influenciarBloqueado",
     "lacos", "contrato", "runas", "casa", "seguro", "maiorUsada", "descansoCurto",
     "recuperacaoArcana", "recuperacaoArcanaUsos", "ultimoDescansoLongo", "elixir",

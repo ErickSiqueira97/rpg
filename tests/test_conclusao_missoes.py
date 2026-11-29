@@ -1,0 +1,138 @@
+"""Conclusão de missão com roteiro: marcos, rendição, missões antigas e a segunda missão."""
+
+import json
+
+import httpx
+import pytest
+
+from app.catalog import ensure_level_one_marks
+from app.config import Settings
+from app.engine.resolve import resolve_action
+from app.engine.sheet import blank_sheet
+from app.factory import create_app
+from app.missions import CATALOG, SAL, STARTER, format_script
+from app.story import (
+    Character,
+    apply_engine_updates,
+    apply_patch,
+    format_world,
+    initial_world,
+    markers_satisfied,
+    mission_markers,
+    validate_narrator_patch,
+)
+
+ATTRS = {"forca": 14, "agilidade": 16, "vigor": 14, "percepcao": 12, "intelecto": 10, "essencia": 10}
+
+
+def _hero(classe="cacador"):
+    return Character("c", "u", "Rizzo", "Porto", classe, "", ATTRS, ensure_level_one_marks(blank_sheet(classe, ATTRS)))
+
+
+def _concluir(world, patch, texto="entrego a caixa a Maíra"):
+    clean, updates = validate_narrator_patch(world, patch, texto)
+    new = apply_patch(world, clean)
+    for key in ("progressoConclusao", "inimigos", "recompensaElegivel", "marcosConclusao", "marcosConclusaoRequeridos", "roteiroId"):
+        if key in world:
+            new[key] = world[key]
+    apply_engine_updates(new, updates)
+    return new, updates
+
+
+def test_conclusao_sem_campo_marcos_fecha_quando_o_inimigo_caiu():
+    world = initial_world(_hero(), STARTER)
+    world["inimigos"][0]["vida"] = 0
+    world["progressoConclusao"]["guardiaoDerrotado"] = True  # o motor marcou na luta
+    done, updates = _concluir(world, {"objetivoStatus": "concluida", "beat": "Rizzo entregou a caixa a Maíra"})
+    assert done["objetivoStatus"] == "concluida"
+    assert done["recompensaElegivel"] is True
+    assert done["progressoConclusao"]["causaDescoberta"] is True
+    assert "Maíra" in done["progressoConclusao"]["escolhaFinal"]
+
+
+def test_conclusao_recusada_com_o_inimigo_final_de_pe_e_fora_de_combate():
+    world = initial_world(_hero(), STARTER)
+    done, updates = _concluir(world, {"objetivoStatus": "concluida", "marcos": {"guardiaoDerrotado": True}})
+    assert done["objetivoStatus"] == "ativa"
+    assert updates["encerramentoRecusado"] == "concluida"
+    assert done["inimigos"][0]["vida"] == done["inimigos"][0]["vidaMax"]
+
+
+def test_rendicao_em_combate_conta_como_inimigo_vencido():
+    world = initial_world(_hero(), STARTER)
+    world["inimigos"][0]["ativo"] = True
+    done, _updates = _concluir(world, {"marcos": {"guardiaoDerrotado": True}}, "mando o guardião se render")
+    assert done["progressoConclusao"]["guardiaoDerrotado"] is True
+    assert done["inimigos"][0]["vida"] == 0 and done["inimigos"][0]["rendido"] is True
+
+
+def test_missao_antiga_sem_marcos_novos_ainda_conclui():
+    world = initial_world(_hero(), STARTER)
+    world.pop("marcosConclusao")
+    world["marcosConclusaoRequeridos"] = ["causa_descoberta", "guardiao_derrotado", "escolha_final", "caixa_fechada"]
+    world["progressoConclusao"] = {"causaDescoberta": False, "guardiaoDerrotado": True, "escolhaFinal": "", "caixaAberta": False}
+    assert [item["id"] for item in mission_markers(world)] == ["causaDescoberta", "guardiaoDerrotado", "escolhaFinal"]
+    done, _updates = _concluir(world, {"objetivoStatus": "concluida", "beat": "Rizzo escondeu a caixa"})
+    assert done["objetivoStatus"] == "concluida" and markers_satisfied(done)
+
+
+def test_motor_marca_inimigo_final_vencido_em_qualquer_missao():
+    hero = _hero()
+    world = initial_world(hero, SAL)
+    world["inimigos"][0].update({"ativo": True, "vida": 1, "ca": 1})
+    intent = {"intencao": "atacar", "tipo": "ataque", "atributo": "forca", "pericia": "", "dificuldade": "medio",
+              "vantagem": "nenhuma", "condicao": "", "falha": "nenhum", "alvo": "", "circulo": 1, "via": "",
+              "cobertura": "", "zona": "", "alcance": "", "cura": False, "usar_inspiracao": False, "forcado": False}
+    for n in range(30):
+        res = resolve_action(character=hero, world=json.loads(json.dumps(world)), action="ataco o contrabandista",
+                             intent=intent, seed=f"s{n}", mode="missao", profile="normal", abertura=False, now=0)
+        if res["mundo"]["inimigos"][0]["vida"] == 0:
+            break
+    assert res["mundo"]["progressoConclusao"]["contrabandistaVencido"] is True
+
+
+def test_ataque_com_alvo_acorda_o_unico_inimigo_mas_nao_um_npc():
+    hero = _hero()
+    world = initial_world(hero, SAL)
+    world["npcs"] = [{"nome": "Tico", "presente": True}]
+    base = {"intencao": "atacar", "tipo": "ataque", "atributo": "forca", "pericia": "", "dificuldade": "medio",
+            "vantagem": "nenhuma", "condicao": "", "falha": "nenhum", "circulo": 1, "via": "", "cobertura": "",
+            "zona": "", "alcance": "", "cura": False, "usar_inspiracao": False, "forcado": False}
+    npc = resolve_action(character=hero, world=json.loads(json.dumps(world)), action="ataco o Tico",
+                         intent={**base, "alvo": "Tico"}, seed="a", mode="missao", profile="normal", abertura=False, now=0)
+    assert npc["mundo"]["inimigos"][0]["ativo"] is False and npc["rolagem"] is None
+    fight = resolve_action(character=hero, world=json.loads(json.dumps(world)), action="ataco a figura encapuzada",
+                           intent={**base, "alvo": "figura encapuzada"}, seed="b", mode="missao", profile="normal", abertura=False, now=0)
+    assert fight["mundo"]["inimigos"][0]["ativo"] is True
+
+
+# ---------- Segunda missão ----------
+
+def test_segunda_missao_no_catalogo_com_marcos_proprios():
+    assert set(CATALOG) == {"farol-de-vespera", "livro-do-sal"}
+    world = initial_world(_hero(), SAL)
+    assert world["roteiroId"] == "livro-do-sal"
+    assert [item["id"] for item in world["marcosConclusao"]] == ["ladraoIdentificado", "contrabandistaVencido", "destinoDoLivro"]
+    assert world["inimigos"][0]["nome"] == "Contrabandista de Sal" and world["inimigos"][0]["ativo"] is False
+    script = format_script(SAL)
+    assert "ladraoIdentificado" in script and "destinoDoLivro" in script and "abra a caixa" not in script
+    assert "Ladrão identificado" in format_world(world)
+
+
+@pytest.mark.asyncio
+async def test_segunda_missao_pela_api(tmp_path):
+    app = create_app(Settings(database_path=str(tmp_path / "rpg.sqlite"), fake=True, moderation="off"))
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+        missoes = (await client.get("/api/missoes")).json()["missoes"]
+        assert [item["id"] for item in missoes] == ["farol-de-vespera", "livro-do-sal"]
+        token = (await client.post("/api/cadastro", json={"usuario": "rizzo", "senha": "segredo"})).json()["token"]
+        headers = {"Authorization": f"Bearer {token}"}
+        sheet = {"nome": "Rizzo", "origem": "Porto", "arquetipo": "Errante", "conceito": "",
+                 "atributos": {name: 6 for name in ("forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia")}}
+        character = (await client.post("/api/personagens", headers=headers, json=sheet)).json()
+        saga = await client.post("/api/sagas", headers=headers, json={"personagemId": character["id"], "roteiroId": "livro-do-sal"})
+        assert saga.status_code == 200
+        assert saga.json()["titulo"] == "O livro-caixa do Mercado de Sal"
+        opening = await client.post(f"/api/sagas/{saga.json()['id']}/turnos", headers=headers, json={"abertura": True})
+        assert opening.status_code == 200
+    app.state.store.close()

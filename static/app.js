@@ -1502,12 +1502,16 @@ function preencherVitais(mundo) {
   const marcos = document.querySelector("#painel-marcos");
   marcos.replaceChildren();
   const progresso = mundo.progressoConclusao || {};
-  (mundo.marcosConclusaoRequeridos || []).filter((marco) => marco !== "caixa_fechada").forEach((marco) => {
-    const chave = { causa_descoberta: "causaDescoberta", guardiao_derrotado: "guardiaoDerrotado", escolha_final: "escolhaFinal" }[marco] || marco;
+  const legado = { causa_descoberta: "causaDescoberta", guardiao_derrotado: "guardiaoDerrotado", escolha_final: "escolhaFinal" };
+  const lista = (mundo.marcosConclusao && mundo.marcosConclusao.length)
+    ? mundo.marcosConclusao
+    : (mundo.marcosConclusaoRequeridos || []).filter((marco) => legado[marco]).map((marco) => ({ id: legado[marco], rotulo: MARCOS_ROTULOS[legado[marco]] }));
+  lista.forEach((marco) => {
+    const chave = marco.id;
     const item = document.createElement("li");
     const feito = Boolean(progresso[chave]);
     item.dataset.feito = feito ? "true" : "false";
-    item.textContent = (MARCOS_ROTULOS[chave] || chave) + (typeof progresso[chave] === "string" && progresso[chave] ? ": " + progresso[chave] : "");
+    item.textContent = (marco.rotulo || MARCOS_ROTULOS[chave] || chave) + (typeof progresso[chave] === "string" && progresso[chave] ? ": " + progresso[chave] : "");
     marcos.append(item);
   });
 }
@@ -1779,7 +1783,10 @@ document.querySelector("#fechar-ficha-aventura").addEventListener("click", () =>
 });
 
 function ativarAba(id) {
-  document.querySelectorAll("[role=tab]").forEach((tab) => {
+  // Cada lista de abas é independente (hub do lobby x painel da aventura).
+  const escolhida = document.getElementById(id);
+  const lista = (escolhida && escolhida.closest("[role=tablist]")) || document;
+  lista.querySelectorAll("[role=tab]").forEach((tab) => {
     const selected = tab.id === id;
     tab.setAttribute("aria-selected", selected ? "true" : "false");
     document.getElementById(tab.getAttribute("aria-controls")).hidden = !selected;

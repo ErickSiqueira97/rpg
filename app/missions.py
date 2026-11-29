@@ -17,6 +17,9 @@ class MissionScript:
     recommended_level: int | None = None
     final_enemy: tuple[str, str, int, int] | None = None
     completion_markers: tuple[str, ...] = ()
+    # (chave, rótulo, tipo). tipo: "narrativo" (a IA relata), "inimigo" (o motor confirma
+    # a queda do inimigo final ou a rendição em combate) e "final" (só depois dos outros).
+    markers: tuple[tuple[str, str, str], ...] = ()
 
 
 STARTER = MissionScript(
@@ -40,9 +43,40 @@ STARTER = MissionScript(
     recommended_level=1,
     final_enemy=("guardiao_farol", "Guardião do Farol de Véspera", 8, 12),
     completion_markers=("causa_descoberta", "guardiao_derrotado", "escolha_final"),
+    markers=(
+        ("causaDescoberta", "Causa do farol descoberta", "narrativo"),
+        ("guardiaoDerrotado", "Guardião vencido", "inimigo"),
+        ("escolhaFinal", "Destino da caixa decidido", "final"),
+    ),
 )
 
-CATALOG: dict[str, MissionScript] = {STARTER.id: STARTER}
+SAL = MissionScript(
+    id="livro-do-sal",
+    kind="missao",
+    title="O livro-caixa do Mercado de Sal",
+    place="Mercado de Sal, Porto de Véspera",
+    objective=(
+        "Descobrir quem roubou o livro-caixa da Guilda do Sal e decidir o que fazer "
+        "com os segredos escritos nele."
+    ),
+    beats=(
+        "Na sala da Guilda do Sal, a mestra contadora Odete Varra conta o roubo: o cofre foi aberto sem arrombamento e só o livro-caixa sumiu.",
+        "Grãos de sal grosso no chão e um lacre de cera azul apontam para o cais dos salgadores.",
+        "Tico, aprendiz da guilda, está nervoso e sabe mais do que diz; pode ser convencido, intimidado ou seguido de longe.",
+        "No armazém alagado do cais, o Contrabandista de Sal guarda o livro e não quer testemunhas. Ele pode lutar, fugir ou negociar se estiver em desvantagem.",
+        "Com o contrabandista vencido ou rendido, o livro revela dívidas de gente importante do porto: devolver à guilda, entregar à guarda, queimar ou usar os segredos.",
+    ),
+    span="cerca de 8 a 10 turnos",
+    recommended_level=1,
+    final_enemy=("contrabandista_sal", "Contrabandista de Sal", 11, 12),
+    markers=(
+        ("ladraoIdentificado", "Ladrão identificado", "narrativo"),
+        ("contrabandistaVencido", "Contrabandista vencido ou rendido", "inimigo"),
+        ("destinoDoLivro", "Destino do livro decidido", "final"),
+    ),
+)
+
+CATALOG: dict[str, MissionScript] = {STARTER.id: STARTER, SAL.id: SAL}
 
 
 def mission_by_id(script_id: str | None) -> MissionScript | None:
@@ -62,12 +96,17 @@ def format_script(mission: MissionScript) -> str:
         level,
         f"Duração esperada: {mission.span}. Conduza por estes passos e aceite o que o jogador fizer.",
         steps,
-        "Quando o objetivo se resolver, encerre a missão com uma cena clara. Não abra a caixa no lugar do jogador; se ele abrir, mostre o conteúdo e as consequências.",
+        "Quando o objetivo se resolver, encerre a missão com uma cena clara e mande objetivoStatus \"concluida\".",
     ]
-    if mission.final_enemy:
+    if mission.id == STARTER.id:
+        lines.append("Não abra a caixa no lugar do jogador; se ele abrir, mostre o conteúdo e as consequências.")
+    if mission.markers:
+        wanted = "; ".join(f"{key} = {label}" for key, label, _kind in mission.markers)
         lines.append(
-            "Contrato de conclusão validado pelo motor: a causa do farol precisa ser descoberta, "
-            "o Guardião derrotado e uma escolha final realizada. Marque causaDescoberta e escolhaFinal em \"marcos\" quando acontecerem."
+            "Contrato de conclusão validado pelo motor: " + wanted + ". "
+            "Quando cada um acontecer na história, mande em \"marcos\" a chave com true "
+            "(o marco final pode levar uma frase com a escolha). O inimigo final só conta vencido "
+            "se cair em combate ou se render enquanto luta."
         )
     return "\n".join(lines)
 
