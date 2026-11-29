@@ -47,6 +47,7 @@ from app.engine.duel import archetype_profile, fight, profile_from_character
 from app.engine.equipment import equipment_details, equip_item, grant_starting_kit, unequip_item
 from app.engine.sheet import (
     CLASSES,
+    armor_class_breakdown,
     apply_asi,
     apply_origin_bonus,
     apply_sheet_traits,
@@ -69,7 +70,7 @@ from app.engine.world import (
     city_buy,
     judgment,
     mission_terminal,
-    satchel_from_world,
+    merge_satchel,
     set_contract,
     shop_catalog,
 )
@@ -637,10 +638,7 @@ def create_app(
         )
         world["eventos"] = events[-40:]
         store.save_world(user.id, saga_id, world)
-        character = store.get_character(user.id, memory["personagemId"])
-        if character is not None:
-            character.satchel = satchel_from_world(world)
-            store.update_character(character)
+        store.return_satchel(user.id, saga_id, merge_satchel)
         return {"ok": True, "linhas": ["Missão abandonada. O que ficou na mochila voltou para a ficha."], "mundo": world}
 
     @app.post("/api/sagas/{saga_id}/loja")
@@ -1098,15 +1096,12 @@ def _character_detail(
     agility_mod = modifier(int(attributes.get("agilidade") or 10))
     prof = proficiency_bonus(sheet)
     equipment = equipment_details(world or {"inventario": [], "equipados": {}})
-    ca = 10 + agility_mod + equipment["bonusCA"]
-    ca_formula = (
-        f"CA {ca} = 10 + Agilidade {_signed_detail(agility_mod)}"
-        + (
-            f" + broquel equipado +{equipment['bonusCA']}"
-            if equipment["bonusCA"]
-            else " + equipamento 0 (nenhum equipamento com bônus)"
-        )
-    )
+    # Mesma conta do combate e do duelo (fonte única: armor_class_breakdown).
+    sheet_for_ac = dict(sheet)
+    sheet_for_ac.setdefault("classeId", class_id)
+    ac_detail = armor_class_breakdown(attributes, sheet_for_ac, world or {"inventario": [], "equipados": {}})
+    ca = ac_detail["total"]
+    ca_formula = ac_detail["formula"]
     catalog = public_catalog()
     race_name = race_row["nome"] if race_row else "Não definida"
     variant = str(sheet.get("varianteRaca") or "")

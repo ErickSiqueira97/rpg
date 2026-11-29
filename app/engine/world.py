@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections import Counter
+
 from app.engine.math import modifier
 from app.engine.rng import roller
 
@@ -37,7 +39,13 @@ def satchel_from_world(world: dict) -> dict:
 
 
 def apply_satchel(world: dict, satchel: dict | None) -> None:
-    """Semeia o mundo da missão com a mochila persistente da ficha."""
+    """Semeia o mundo da missão com a mochila persistente da ficha.
+
+    Guarda também uma foto da mochila no início (`mochilaInicial`): no fim da missão,
+    só a diferença (o que entrou e o que saiu) volta para a ficha. Assim duas missões
+    abertas, ou uma compra na cidade no meio de uma missão, não se apagam.
+    """
+    world["mochilaInicial"] = _normalized_satchel(satchel or {})
     if not satchel:
         return
     world["runas"] = int(satchel.get("runas") or 0)
@@ -50,6 +58,102 @@ def apply_satchel(world: dict, satchel: dict | None) -> None:
         world["seguro"] = True
     if satchel.get("kitInicial"):
         world["kitInicial"] = True
+
+
+def _normalized_satchel(satchel: dict) -> dict:
+    return {
+        "runas": max(0, int(satchel.get("runas") or 0)),
+        "inventario": [str(name) for name in (satchel.get("inventario") or [])],
+        "equipados": {str(slot): dict(entry) if isinstance(entry, dict) else {"id": "", "nome": str(entry)}
+                      for slot, entry in dict(satchel.get("equipados") or {}).items()},
+        "casa": bool(satchel.get("casa")),
+        "kitInicial": bool(satchel.get("kitInicial")),
+    }
+
+
+def _item_key(name: object) -> str:
+    from app.engine.equipment import item_id
+
+    text = " ".join(str(name or "").split())
+    return item_id(text) or text.casefold()
+
+
+def _equipped_name(entry: object) -> str:
+    return str(entry.get("nome") or entry.get("id") or "") if isinstance(entry, dict) else str(entry or "")
+
+
+def _possessions(satchel: dict) -> list[str]:
+    """Tudo o que o personagem carrega: mochila + equipado (nomes)."""
+    names = list(satchel.get("inventario") or [])
+    names.extend(_equipped_name(entry) for entry in (satchel.get("equipados") or {}).values())
+    return [name for name in names if name]
+
+
+def merge_satchel(current: dict | None, world: dict) -> dict:
+    """Devolve à ficha o resultado da missão aplicando só a diferença desde o início dela.
+
+    - Runas: saldo atual + (Runas no fim da missão - Runas no início), nunca negativo.
+    - Itens: o que saiu durante a missão sai da mochila atual; o que entrou, entra.
+    - Equipamento: só os espaços que a missão mudou são atualizados.
+    Missões antigas (sem `mochilaInicial`) mantêm o comportamento anterior.
+    """
+    final = _normalized_satchel(satchel_from_world(world))
+    start = world.get("mochilaInicial")
+    base = dict(current or {})
+    if not isinstance(start, dict):
+        merged = dict(base)
+        merged.update(final)
+        return merged
+    start = _normalized_satchel(start)
+    now = _normalized_satchel(base)
+
+    runas = max(0, now["runas"] + final["runas"] - start["runas"])
+
+    start_count = Counter(_item_key(name) for name in _possessions(start))
+    final_items = _possessions(final)
+    final_count = Counter(_item_key(name) for name in final_items)
+    removed = start_count - final_count
+    added = final_count - start_count
+
+    pool = _possessions(now)
+    for key, amount in removed.items():
+        for _ in range(amount):
+            index = next((i for i, name in enumerate(pool) if _item_key(name) == key), None)
+            if index is not None:
+                pool.pop(index)
+    for key, amount in added.items():
+        names = [name for name in final_items if _item_key(name) == key]
+        pool.extend(names[:amount])
+
+    equipped = dict(now["equipados"])
+    for slot in set(start["equipados"]) | set(final["equipados"]):
+        before = _item_key(_equipped_name(start["equipados"].get(slot)))
+        after = _item_key(_equipped_name(final["equipados"].get(slot)))
+        if before == after:
+            continue
+        if slot in final["equipados"]:
+            equipped[slot] = final["equipados"][slot]
+        else:
+            equipped.pop(slot, None)
+
+    inventory = list(pool)
+    for slot, entry in list(equipped.items()):
+        key = _item_key(_equipped_name(entry))
+        index = next((i for i, name in enumerate(inventory) if _item_key(name) == key), None)
+        if index is None:
+            equipped.pop(slot)  # não dá para equipar o que não se tem mais
+        else:
+            inventory.pop(index)
+
+    merged = dict(base)
+    merged.update({
+        "runas": runas,
+        "inventario": inventory,
+        "equipados": equipped,
+        "casa": now["casa"] or final["casa"],
+        "kitInicial": now["kitInicial"] or final["kitInicial"],
+    })
+    return merged
 
 
 def shop_catalog() -> list[dict]:

@@ -69,7 +69,8 @@ async def test_duelo_amistoso_por_turnos_assincrono(mesa):
     assert any(m["papel"] == "narrador" for m in body["mensagens"])
     assert any(m["papel"] == "jogador" and "ataco" in m["texto"] for m in body["mensagens"])
     other = (await client.get(f"/api/duelos/{duel_id}", headers=p[second]["h"])).json()
-    assert other["suaVez"] is True
+    # A semente do dado inclui o id aleatório do duelo: às vezes o primeiro golpe já derruba.
+    assert other["suaVez"] is True or other["estado"] == "encerrado"
     # O dano do motor chega à ficha do oponente.
     alvo = next(f for f in other["lutadores"] if f["voce"])
     assert alvo["vida"] <= alvo["vidaMax"]

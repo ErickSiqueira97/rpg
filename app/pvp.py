@@ -188,7 +188,7 @@ def fighter_snapshot(character: Character, level: int) -> dict:
         "classeId": class_id,
         "racaId": race_id,
         "vidaMax": _hp(class_id, int(attrs.get("vigor", 10)), level, race_id),
-        "ca": armor_class(attrs, sheet, {}),
+        "ca": armor_class(attrs, sheet, {"equipados": equipped}),
         "ataque": profile["ataque"],
         "dado": profile["dado"],
         "mod": profile["mod"],

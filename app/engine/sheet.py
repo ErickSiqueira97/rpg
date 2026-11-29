@@ -275,8 +275,17 @@ def proficiency_bonus(sheet: dict) -> int:
     return proficiency(int(sheet.get("nivel") or 1))
 
 
-def armor_class(attributes: dict[str, int], sheet: dict | None = None, world: dict | None = None) -> int:
-    """CA real da ficha com teto por patamar e bônus temporário limitado a +2."""
+def _signed(value: int) -> str:
+    return f"+{value}" if value >= 0 else str(value)
+
+
+def armor_class_breakdown(attributes: dict[str, int], sheet: dict | None = None, world: dict | None = None) -> dict:
+    """Fonte única da CA: a mesma conta vale para a ficha, o combate e o duelo.
+
+    A base da classe já representa a proteção que ela usa (armadura implícita). O escudo
+    equipado soma o bônus dele, exceto para classes cuja base já conta um escudo.
+    """
+    from app.engine.equipment import SHIELD_IN_BASE_AC, equipped_item
     from app.engine.math import armor_class_cap
 
     sheet = sheet or {}
@@ -288,25 +297,42 @@ def armor_class(attributes: dict[str, int], sheet: dict | None = None, world: di
     per = modifier(attributes.get("percepcao", 10))
 
     if class_id == "sentinela":
-        base = 18
+        base, text = 18, "proteção da classe 18 (já inclui escudo)"
     elif class_id == "espadachim":
-        base = 16
+        base, text = 16, "proteção da classe 16"
     elif class_id == "punho_de_aura":
-        base = 10 + agi + max(0, per)
+        base, text = 10 + agi + max(0, per), f"10 + Agilidade {_signed(agi)} + Percepção {_signed(max(0, per))}"
     elif class_id == "furioso":
-        base = max(13 + min(2, agi), 10 + agi + max(0, vig))
+        light = 13 + min(2, agi)
+        unarmored = 10 + agi + max(0, vig)
+        if unarmored >= light:
+            base, text = unarmored, f"10 + Agilidade {_signed(agi)} + Vigor {_signed(max(0, vig))}"
+        else:
+            base, text = light, f"proteção da classe 13 + Agilidade {_signed(min(2, agi))} (máx. +2)"
     elif class_id in {"cacador", "artifice", "devoto", "invocador"}:
-        base = 13 + min(2, agi)
+        base, text = 13 + min(2, agi), f"proteção da classe 13 + Agilidade {_signed(min(2, agi))} (máx. +2)"
     elif class_id in {"sombra", "cozinheiro_de_batalha"}:
-        base = 11 + agi
+        base, text = 11 + agi, f"proteção da classe 11 + Agilidade {_signed(agi)}"
     else:
-        base = 10 + agi
+        base, text = 10 + agi, f"10 + Agilidade {_signed(agi)}"
 
+    parts = [text]
     if sheet.get("racaId") == "automato":
         base += 1
+        parts.append("Autômato +1")
+
+    shield = 0
+    shield_item = equipped_item(world, "escudo")
+    if shield_item and class_id not in SHIELD_IN_BASE_AC:
+        shield = int(shield_item.get("bonusCA") or 0)
+        if shield:
+            base += shield
+            parts.append(f"{shield_item['nome'].removeprefix('um ').removeprefix('uma ')} equipado +{shield}")
 
     permanent_cap = armor_class_cap(level)
-    base = min(base, permanent_cap)
+    capped = min(base, permanent_cap)
+    if capped < base:
+        parts.append(f"teto do nível {permanent_cap}")
 
     temp = 0
     for form in world.get("formas") or []:
@@ -315,4 +341,12 @@ def armor_class(attributes: dict[str, int], sheet: dict | None = None, world: di
     if world.get("defesa"):
         temp += 2
     temp = min(2, temp)
-    return min(permanent_cap + 2, base + temp)
+    if temp:
+        parts.append(f"bônus temporário +{temp}")
+    total = min(permanent_cap + 2, capped + temp)
+    return {"total": total, "base": capped, "escudo": shield, "temporario": temp, "formula": f"CA {total} = " + " + ".join(parts)}
+
+
+def armor_class(attributes: dict[str, int], sheet: dict | None = None, world: dict | None = None) -> int:
+    """CA real da ficha com teto por patamar e bônus temporário limitado a +2."""
+    return armor_class_breakdown(attributes, sheet, world)["total"]

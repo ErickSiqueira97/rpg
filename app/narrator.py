@@ -14,7 +14,7 @@ from app.missions import format_script, mission_by_id, opening_command
 from app.moderation import Moderator
 from app.plans import daily_limit, day_key, effective_plan, llm_route, next_reset_at
 from app.engine.resolve import contradicts, ensure_defeated, format_locked, parse_intent, resolve_action
-from app.engine.world import mission_terminal, satchel_from_world
+from app.engine.world import merge_satchel, mission_terminal
 from app.engine.rng import turn_key
 from app.engine.sheet import grant_xp, recompute_pe
 from app.story import (
@@ -107,7 +107,7 @@ class Narrator:
             return
         if ensure_defeated(memory["mundo"]):
             self.store.save_world(user.id, saga_id, memory["mundo"])
-            self._sync_satchel(user, character, memory["mundo"])
+            self._sync_satchel(user, character, saga_id)
             yield GameEvent(
                 "erro",
                 {
@@ -118,7 +118,7 @@ class Narrator:
             )
             return
         if mission_terminal(memory["mundo"]):
-            self._sync_satchel(user, character, memory["mundo"])
+            self._sync_satchel(user, character, saga_id)
             yield GameEvent(
                 "erro",
                 {
@@ -359,7 +359,8 @@ class Narrator:
                         world["vidaTemp"] = 0
                     character.sheet = sheet
                 character.sheet = sheet
-                self.store.update_character(character)
+                # Só a ficha: a mochila volta pela diferença quando a missão termina.
+                self.store.update_character_sheet(character)
                 beat = parsed.beat if output_refusal is None else "A cena foi interrompida."
                 beat = use_character_name(beat, character.name, user.username)
                 summary = update_summary(memory["resumo"], beat, self.settings.summary_max_tokens)
@@ -385,7 +386,7 @@ class Narrator:
                 )
                 saved = True
                 if mission_terminal(world):
-                    self._sync_satchel(user, character, world)
+                    self._sync_satchel(user, character, saga_id)
                 fresh_user_turns = self.store.daily_turns(user.id, day)
                 yield GameEvent(
                     "done",
@@ -425,10 +426,11 @@ class Narrator:
             if consumed and not saved:
                 self.store.refund_turn(user.id, day)
 
-    def _sync_satchel(self, user, character: Character, world: dict) -> None:
-        """Devolve à mochila da ficha o que restou da missão encerrada."""
-        character.satchel = satchel_from_world(world)
-        self.store.update_character(character)
+    def _sync_satchel(self, user, character: Character, saga_id: str) -> None:
+        """Devolve à mochila da ficha o resultado da missão encerrada (uma vez, por diferença)."""
+        merged = self.store.return_satchel(user.id, saga_id, merge_satchel)
+        if merged is not None:
+            character.satchel = merged
 
     async def _gather(self, route: str, messages, *, expect: str, temperature: float | None = None):
         raw: list[str] = []

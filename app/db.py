@@ -566,6 +566,53 @@ class Store:
             ).fetchone()
         return self._character(row) if row else None
 
+    def update_character_sheet(self, character: Character) -> None:
+        """Grava só a ficha (XP, PE, marcos), sem tocar na mochila."""
+        with self._lock:
+            self._db.execute(
+                "UPDATE characters SET sheet_json = ? WHERE id = ? AND user_id = ?",
+                (json.dumps(character.sheet or {}, ensure_ascii=False), character.id, character.user_id),
+            )
+            self._db.commit()
+
+    def return_satchel(self, user_id: str, saga_id: str, merge) -> dict | None:
+        """Devolve à ficha a mochila de uma missão encerrada, uma única vez e numa só transação.
+
+        Lê o mundo e a mochila atuais do banco (nunca uma cópia velha), aplica `merge`
+        e marca a missão com `mochilaDevolvida`. Chamadas repetidas não fazem nada.
+        """
+        with self._lock:
+            saga = self._db.execute(
+                "SELECT character_id, world_json FROM sagas WHERE id = ? AND user_id = ?", (saga_id, user_id)
+            ).fetchone()
+            if saga is None:
+                return None
+            world = json.loads(saga["world_json"] or "{}")
+            if world.get("mochilaDevolvida"):
+                return None
+            row = self._db.execute(
+                "SELECT satchel_json FROM characters WHERE id = ? AND user_id = ?", (saga["character_id"], user_id)
+            ).fetchone()
+            if row is None:
+                return None
+            current = json.loads(row["satchel_json"]) if row["satchel_json"] else {}
+            merged = merge(current, world)
+            world["mochilaDevolvida"] = True
+            try:
+                self._db.execute(
+                    "UPDATE characters SET satchel_json = ? WHERE id = ? AND user_id = ?",
+                    (json.dumps(merged, ensure_ascii=False), saga["character_id"], user_id),
+                )
+                self._db.execute(
+                    "UPDATE sagas SET world_json = ? WHERE id = ? AND user_id = ?",
+                    (json.dumps(world, ensure_ascii=False), saga_id, user_id),
+                )
+                self._db.commit()
+            except Exception:
+                self._db.rollback()
+                raise
+            return merged
+
     def update_character(self, character: Character) -> None:
         with self._lock:
             self._db.execute(
