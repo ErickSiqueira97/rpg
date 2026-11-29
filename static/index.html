@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap">
   <link rel="stylesheet" href="/static/styles.css?v=6">
-  <link rel="stylesheet" href="/static/gravura.css?v=5">
+  <link rel="stylesheet" href="/static/gravura.css?v=7">
   <script src="/static/tema.js?v=2"></script>
 </head>
 <body>
@@ -45,6 +45,7 @@
     <header class="topo">
       <h1>RPG Multiverso</h1>
       <p id="meta"></p>
+      <button type="button" id="abrir-perfil">Perfil</button>
       <button type="button" id="sair">Sair</button>
       <a href="/changelog">Changelog</a>
     </header>
@@ -146,6 +147,36 @@
       </form>
       <h3>Seus rascunhos</h3>
       <div id="biblioteca-lista" class="cards"></div>
+    </section>
+    <h2>Duelos</h2>
+    <section id="duelos" aria-label="Duelos entre jogadores">
+      <div class="duelos-acoes">
+        <form id="desafio-form" class="duelo-cartao">
+          <h3>Desafiar um jogador</h3>
+          <p class="muted">Por turnos: cada um joga quando puder (prazo de 24 h por jogada). Até 5 amistosos abertos.</p>
+          <label for="desafio-nome">Nome do jogador</label>
+          <input id="desafio-nome" maxlength="24" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+          <label for="desafio-personagem">Seu personagem</label>
+          <select id="desafio-personagem" required></select>
+          <button type="submit">Enviar desafio</button>
+        </form>
+        <section id="ranqueada" class="duelo-cartao" aria-labelledby="ranqueada-titulo">
+          <h3 id="ranqueada-titulo">Ranqueada</h3>
+          <p id="ranqueada-resumo"></p>
+          <p class="muted">Um duelo ranqueado por vez. A ficha entra na faixa de nível 5, 11 ou 17. Vitória vale 1 gema; 5 gemas sobem a divisão.</p>
+          <div id="ranqueada-entrada">
+            <label for="ranqueada-personagem">Personagem</label>
+            <select id="ranqueada-personagem"></select>
+            <button type="button" id="ranqueada-entrar">Entrar na fila</button>
+          </div>
+          <button type="button" id="ranqueada-sair" hidden>Sair da fila</button>
+          <h4>Ranking da temporada</h4>
+          <ol id="ranqueada-ranking"></ol>
+        </section>
+      </div>
+      <h3>Seus duelos</h3>
+      <ul id="duelos-lista" class="duelos-lista"></ul>
+      <p id="duelos-vazio" class="muted">Nenhum duelo ainda. Desafie alguém ou entre na ranqueada.</p>
     </section>
     <h2>Suas aventuras</h2>
     <div id="aventuras" class="cards"></div>
@@ -336,6 +367,68 @@
       </div>
     </div>
   </section>
+  <section id="duelo" class="gravura" hidden>
+    <header class="topo">
+      <button type="button" id="duelo-voltar">Início</button>
+      <h1 id="duelo-titulo">Duelo</h1>
+      <button type="button" id="duelo-atualizar">Atualizar</button>
+      <p id="duelo-meta"></p>
+    </header>
+    <div class="mesa">
+      <div class="coluna-log">
+        <h2 class="visually-hidden">Crônica do duelo</h2>
+        <div id="duelo-log" tabindex="-1" aria-live="polite"></div>
+        <form id="duelo-acao">
+          <label for="duelo-texto">Sua jogada</label>
+          <textarea id="duelo-texto" maxlength="1500" placeholder="Descreva o que seu personagem faz neste turno"></textarea>
+          <button type="submit">Enviar jogada</button>
+          <button type="button" id="duelo-render">Render-se</button>
+        </form>
+        <p id="duelo-espera" class="muted" hidden></p>
+      </div>
+      <div class="coluna-painel">
+        <h2 class="visually-hidden">Lutadores</h2>
+        <div id="duelo-lutadores" class="lutadores"></div>
+      </div>
+    </div>
+  </section>
+  <dialog id="perfil-dialog" class="gravura perfil" aria-labelledby="perfil-nome">
+    <header class="perfil-cabecalho">
+      <figure id="perfil-retrato" class="retrato retrato-pequeno"></figure>
+      <div>
+        <p id="perfil-titulo" class="perfil-titulo"></p>
+        <h2 id="perfil-nome">Perfil</h2>
+        <p id="perfil-bio" class="muted"></p>
+      </div>
+      <button type="button" id="perfil-fechar">Fechar</button>
+    </header>
+    <section><h3>Registro</h3><dl id="perfil-estatisticas" class="perfil-numeros"></dl></section>
+    <section><h3>Conquistas</h3><ul id="perfil-conquistas" class="conquistas"></ul></section>
+    <section><h3>Personagens</h3><ul id="perfil-personagens" class="perfil-personagens"></ul></section>
+    <form id="perfil-editar" hidden>
+      <h3>Editar perfil</h3>
+      <label for="perfil-campo-titulo">Título</label>
+      <select id="perfil-campo-titulo"></select>
+      <label for="perfil-campo-moldura">Moldura</label>
+      <select id="perfil-campo-moldura"></select>
+      <label for="perfil-campo-bio">Bio (até 160 caracteres)</label>
+      <textarea id="perfil-campo-bio" maxlength="160"></textarea>
+      <button type="submit">Salvar perfil</button>
+    </form>
+  </dialog>
+  <dialog id="personagem-perfil-dialog" class="gravura perfil" aria-labelledby="pp-nome">
+    <header class="perfil-cabecalho">
+      <figure id="pp-retrato" class="retrato retrato-pequeno"></figure>
+      <div>
+        <p id="pp-identidade" class="perfil-titulo"></p>
+        <h2 id="pp-nome">Personagem</h2>
+        <p id="pp-conceito" class="muted"></p>
+        <p><button type="button" id="pp-dono" class="link">—</button></p>
+      </div>
+      <button type="button" id="pp-fechar">Fechar</button>
+    </header>
+    <section><h3>Registro</h3><dl id="pp-estatisticas" class="perfil-numeros"></dl></section>
+  </dialog>
   <dialog id="ficha-aventura" class="sheet-drawer gravura" aria-labelledby="ficha-aventura-titulo">
     <header class="sheet-drawer-header">
       <figure id="ficha-aventura-retrato" class="retrato retrato-pequeno"></figure>
@@ -424,6 +517,7 @@
     <p>Regras traduzidas e adaptadas. This work includes material from the System Reference Document 5.2 (“SRD 5.2”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.</p>
   </footer>
   <script src="/static/retrato.js?v=2"></script>
-  <script src="/static/app.js?v=6"></script>
+  <script src="/static/app.js?v=7"></script>
+  <script src="/static/duelos.js?v=2"></script>
 </body>
 </html>

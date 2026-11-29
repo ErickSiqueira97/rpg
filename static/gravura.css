@@ -969,3 +969,117 @@ body > .tema-linha select option { background: var(--papel); color: var(--tinta)
 #lobby .card-personagem { display: grid; grid-template-columns: 4.25rem 1fr; column-gap: 0.9rem; align-items: start; }
 #lobby .card-personagem > :not(.retrato-cartao):not(.mochila-btn) { grid-column: 2; }
 #lobby .card-personagem > .retrato-cartao { grid-column: 1; grid-row: 1 / span 4; width: 4.25rem; }
+
+/* =====================================================================
+   Duelos: cartões de desafio/ranqueada, lista e tela do duelo.
+   ===================================================================== */
+.gravura .link {
+  margin: 0; min-height: 2.5rem; padding: 0 0.2rem; border: 0; background: transparent;
+  color: var(--carmim); font: italic 1rem/1 var(--texto);
+  text-decoration: underline; text-underline-offset: 0.22em; text-decoration-thickness: 1px;
+}
+#lobby .duelos-acoes { display: grid; gap: 1.25rem; }
+#lobby .duelo-cartao { padding: 1rem 1.1rem 1.2rem; border: 3px double var(--filete); }
+#lobby .duelo-cartao h3 { margin: 0 0 0.3rem; font: 400 1.3rem/1.2 var(--titulo); }
+#lobby .duelo-cartao h4 { margin: 1rem 0 0.25rem; font: 600 0.78rem/1.3 var(--texto); text-transform: uppercase; letter-spacing: 0.12em; color: var(--sepia); }
+#lobby #desafio-form button[type="submit"], #lobby #ranqueada-entrar {
+  border-color: var(--carmim); color: var(--carmim);
+  box-shadow: inset 0 0 0 2px var(--papel), inset 0 0 0 3px var(--carmim);
+  font: 400 1.05rem/1.2 var(--titulo); letter-spacing: 0.06em; padding: 0.55rem 1.25rem; margin-top: 0.9rem;
+}
+#lobby #ranqueada-resumo { font: italic 1.02rem/1.4 var(--titulo-italico); color: var(--tinta); }
+#lobby #ranqueada-ranking { margin: 0; padding-left: 1.4rem; }
+#lobby #ranqueada-ranking li { padding: 0.25rem 0; border-bottom: 1px dotted var(--filete); }
+#lobby #duelos > h3 { margin: 1.5rem 0 0.4rem; font: 400 1.3rem/1.2 var(--titulo); }
+#lobby .duelos-lista { margin: 0; padding: 0; list-style: none; }
+#lobby .duelo-item { padding: 0.7rem 0 0.7rem 0.9rem; border-bottom: 1px dotted var(--filete); border-left: 3px solid transparent; }
+#lobby .duelo-item[data-atencao="true"] { border-left-color: var(--carmim); }
+#lobby .duelo-item[data-estado="encerrado"], #lobby .duelo-item[data-estado="recusado"],
+#lobby .duelo-item[data-estado="expirado"], #lobby .duelo-item[data-estado="cancelado"] { opacity: 0.75; }
+#lobby .duelo-oponente { margin: 0; font: 400 1.1rem/1.3 var(--titulo); }
+#lobby .duelo-estado { margin: 0.1rem 0 0.3rem; color: var(--sepia); font-size: 0.95rem; }
+#lobby .duelo-item[data-atencao="true"] .duelo-estado { color: var(--carmim); font-weight: 600; }
+#lobby .duelo-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; }
+#lobby .duelo-acoes button, #lobby .duelo-acoes select { margin: 0; }
+#lobby .duelo-acoes select { width: auto; min-width: 12rem; }
+#lobby .perfil-btn { position: absolute; bottom: 0.4rem; right: 0.6rem; }
+@media (min-width: 52rem) { #lobby .duelos-acoes { grid-template-columns: 1fr 1fr; } }
+
+/* Tela do duelo: mesma página emoldurada da aventura. */
+#duelo.gravura { color: var(--tinta); font: 400 1.0625rem/1.6 var(--texto); }
+#duelo .topo { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.25rem 0.5rem; padding-bottom: 0.6rem; border-bottom: 3px double var(--filete); }
+#duelo .topo h1 { grid-column: 2; grid-row: 1; margin: 0; text-align: center; font: 400 clamp(1.4rem, 6vw, 2.2rem)/1.1 var(--titulo); overflow-wrap: anywhere; }
+#duelo .topo > button { grid-row: 1; margin: 0; padding: 0.3rem 0.6rem; border-color: var(--filete); color: var(--sepia); font: 600 0.75rem/1 var(--texto); text-transform: uppercase; letter-spacing: 0.12em; }
+#duelo #duelo-voltar { grid-column: 1; }
+#duelo #duelo-atualizar { grid-column: 3; }
+#duelo #duelo-meta { grid-column: 1 / -1; margin: 0; text-align: center; font: italic 0.95rem/1.35 var(--titulo-italico); color: var(--sepia); }
+#duelo .mesa { margin-top: 1rem; gap: 1.5rem; }
+#duelo #duelo-log {
+  border: 0; outline: 1px solid var(--filete); outline-offset: -0.35rem;
+  box-shadow: inset 0 0 0 calc(0.35rem + 3px) var(--papel), inset 0 0 0 calc(0.35rem + 4px) var(--filete);
+  padding: 1.25rem 1.1rem; min-height: 16rem; max-height: 62vh; max-height: 62dvh; overflow: auto; background: transparent;
+}
+#duelo #duelo-log p { margin: 0 0 1rem; white-space: pre-wrap; }
+#duelo #duelo-log .narrador { font-size: 1.1rem; line-height: 1.65; }
+#duelo #duelo-log .jogador { padding-left: 0.8rem; border-left: 2px solid var(--carmim); font-style: italic; color: var(--sepia); }
+#duelo #duelo-log .sistema { font: italic 0.95rem/1.4 var(--titulo-italico); color: var(--sepia); text-align: center; }
+#duelo #duelo-log .sistema::before, #duelo #duelo-log .sistema::after { content: " ❦ "; color: var(--ouro); font-style: normal; }
+#duelo #duelo-log .narrando { color: var(--sepia); font-style: italic; }
+#duelo #duelo-acao button[type="submit"] {
+  background: var(--carmim); color: var(--carmim-tinta); border-color: var(--carmim);
+  box-shadow: inset 0 0 0 2px var(--carmim), inset 0 0 0 3px var(--carmim-tinta);
+  font: 400 1.1rem/1.2 var(--titulo); letter-spacing: 0.06em; padding: 0.55rem 1.6rem;
+}
+#duelo #duelo-render { border-color: transparent; color: var(--sepia); text-decoration: underline; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+#duelo #duelo-espera { margin-top: 0.75rem; padding-left: 0.75rem; border-left: 2px solid var(--ouro); font-style: italic; }
+#duelo .lutadores { display: grid; gap: 1rem; }
+#duelo .lutador { display: grid; grid-template-columns: 4.5rem 1fr; column-gap: 0.9rem; padding: 0.8rem; border: 3px double var(--filete); }
+#duelo .lutador[data-voce="true"] { border-color: var(--carmim); }
+#duelo .lutador > :not(figure) { grid-column: 2; margin: 0.1rem 0; }
+#duelo .lutador > figure { grid-column: 1; grid-row: 1 / span 6; width: 4.5rem; }
+#duelo .lutador h3 { font: 400 1.25rem/1.2 var(--titulo); }
+#duelo .barra-vida { height: 0.5rem; border: 1px solid var(--filete); }
+#duelo .barra-vida span { display: block; height: 100%; background: var(--carmim); }
+@media (min-width: 52rem) {
+  #duelo .coluna-painel { border-left: 1px solid var(--filete); padding-left: 1.25rem; }
+}
+
+/* =====================================================================
+   Perfis (jogador e personagem): folha de registro.
+   ===================================================================== */
+dialog.perfil {
+  width: min(40rem, calc(100% - 1rem)); max-width: none; max-height: calc(100dvh - 1rem);
+  padding: 1.25rem 1.25rem 1.5rem; border: 3px double var(--filete);
+  background-color: var(--papel); background-image: var(--grao); color: var(--tinta);
+  font: 400 1.0625rem/1.5 var(--texto);
+}
+dialog.perfil::backdrop { background: rgb(27 18 10 / 65%); }
+dialog.perfil[data-moldura="ouro"] { border-color: var(--ouro); box-shadow: 0 0 0 1px var(--ouro); }
+dialog.perfil[data-moldura="carmim"] { border-color: var(--carmim); box-shadow: 0 0 0 1px var(--carmim); }
+.perfil .perfil-cabecalho { display: grid; grid-template-columns: auto 1fr auto; gap: 0.9rem; align-items: start; padding-bottom: 0.75rem; border-bottom: 3px double var(--filete); }
+.perfil .perfil-cabecalho h2 { margin: 0; font: 400 clamp(1.8rem, 7vw, 2.4rem)/1.05 var(--titulo); }
+.perfil .perfil-titulo { margin: 0; font: italic 1rem/1.3 var(--titulo-italico); color: var(--carmim); }
+.perfil .perfil-cabecalho > button { margin: 0; border-color: transparent; color: var(--sepia); text-decoration: underline; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+.perfil section { padding: 0.75rem 0; border-bottom: 1px solid var(--filete); }
+.perfil section > h3 { margin: 0.2rem 0 0.4rem; font: 400 1.3rem/1.2 var(--titulo); }
+.perfil .perfil-numeros { display: grid; grid-template-columns: auto 1fr; gap: 0.2rem 1rem; margin: 0; }
+.perfil .perfil-numeros dt { color: var(--sepia); font: 600 0.8rem/1.6 var(--texto); text-transform: uppercase; letter-spacing: 0.1em; }
+.perfil .perfil-numeros dd { margin: 0; font-variant-numeric: lining-nums; }
+.perfil .conquistas { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.4rem; }
+.perfil .conquista { display: grid; grid-template-columns: 1fr auto; column-gap: 0.75rem; padding: 0.45rem 0 0.45rem 0.7rem; border-left: 3px double var(--filete); }
+.perfil .conquista strong { font: 400 1.1rem/1.25 var(--titulo); }
+.perfil .conquista small { grid-column: 1 / -1; color: var(--sepia); font-style: italic; }
+.perfil .conquista-raridade { font: 600 0.72rem/1.6 var(--texto); text-transform: uppercase; letter-spacing: 0.12em; color: var(--sepia); }
+.perfil .conquista[data-raridade="RARA"] { border-left-color: var(--sepia); }
+.perfil .conquista[data-raridade="EPICA"] { border-left-color: var(--carmim); }
+.perfil .conquista[data-raridade="LENDARIA"] { border-left-color: var(--ouro); }
+.perfil .conquista[data-desbloqueada="true"] strong::after { content: " ✦"; color: var(--ouro); font-size: 0.8em; }
+.perfil .conquista[data-desbloqueada="false"] { opacity: 0.55; }
+.perfil .perfil-personagens { margin: 0; padding-left: 1.1rem; }
+.perfil #perfil-editar { padding-top: 0.75rem; }
+.perfil #perfil-editar button[type="submit"] {
+  border-color: var(--carmim); color: var(--carmim);
+  box-shadow: inset 0 0 0 2px var(--papel), inset 0 0 0 3px var(--carmim);
+  font: 400 1.05rem/1.2 var(--titulo); margin-top: 0.9rem;
+}
+#lobby #ranqueada-ranking li.muted { list-style: none; margin-left: -1.4rem; }

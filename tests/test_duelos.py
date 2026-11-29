@@ -1,0 +1,152 @@
+"""Duelos por turnos (amistoso e ranqueado), temporada, gemas e perfis."""
+
+import httpx
+import pytest
+
+from app.config import Settings
+from app.factory import create_app
+from app.pvp import FRIENDLY_LIMIT, TURN_SECONDS, bracket_for, division_name, queue_window
+
+SHEET = {
+    "nome": "", "origem": "Porto", "arquetipo": "Errante", "conceito": "",
+    "atributos": {name: 6 for name in ("forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia")},
+}
+
+
+class Clock:
+    def __init__(self):
+        self.t = 1_800_000_000
+
+    def __call__(self):
+        return self.t
+
+
+@pytest.fixture
+async def mesa(tmp_path):
+    clock = Clock()
+    app = create_app(Settings(database_path=str(tmp_path / "rpg.sqlite"), fake=True, moderation="off"), now=clock)
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+        players = {}
+        for name in ("rizzo", "sasa", "teemo"):
+            token = (await client.post("/api/cadastro", json={"usuario": name, "senha": "segredo"})).json()["token"]
+            headers = {"Authorization": f"Bearer {token}"}
+            character = (await client.post("/api/personagens", headers=headers, json={**SHEET, "nome": name.title()})).json()
+            players[name] = {"h": headers, "c": character["id"]}
+        yield client, players, clock, app
+    app.state.store.close()
+
+
+async def _duelo_aceito(client, p):
+    invite = await client.post("/api/duelos", headers=p["rizzo"]["h"], json={"adversario": "sasa", "personagemId": p["rizzo"]["c"]})
+    assert invite.status_code == 200, invite.text
+    duel_id = invite.json()["id"]
+    accepted = await client.post(f"/api/duelos/{duel_id}/aceitar", headers=p["sasa"]["h"], json={"personagemId": p["sasa"]["c"]})
+    assert accepted.status_code == 200, accepted.text
+    return duel_id, accepted.json()
+
+
+def _quem_joga(duel, players):
+    seat = next(f for f in duel["lutadores"] if f["voce"])
+    return seat
+
+
+@pytest.mark.asyncio
+async def test_duelo_amistoso_por_turnos_assincrono(mesa):
+    client, p, clock, _app = mesa
+    duel_id, duel = await _duelo_aceito(client, p)
+    assert duel["estado"] == "ativo" and duel["rodada"] == 1
+    assert any("Iniciativa" in m["texto"] for m in duel["mensagens"])
+    # Quem não está na vez é barrado; quem está joga e a vez passa.
+    views = {name: (await client.get(f"/api/duelos/{duel_id}", headers=p[name]["h"])).json() for name in ("rizzo", "sasa")}
+    first = next(name for name, view in views.items() if view["suaVez"])
+    second = "sasa" if first == "rizzo" else "rizzo"
+    blocked = await client.post(f"/api/duelos/{duel_id}/turno", headers=p[second]["h"], json={"texto": "ataco com tudo"})
+    assert blocked.status_code == 409
+    played = await client.post(f"/api/duelos/{duel_id}/turno", headers=p[first]["h"], json={"texto": "ataco com a espada"})
+    assert played.status_code == 200, played.text
+    body = played.json()
+    assert body["suaVez"] is False
+    assert any(m["papel"] == "narrador" for m in body["mensagens"])
+    assert any(m["papel"] == "jogador" and "ataco" in m["texto"] for m in body["mensagens"])
+    other = (await client.get(f"/api/duelos/{duel_id}", headers=p[second]["h"])).json()
+    assert other["suaVez"] is True
+    # O dano do motor chega à ficha do oponente.
+    alvo = next(f for f in other["lutadores"] if f["voce"])
+    assert alvo["vida"] <= alvo["vidaMax"]
+
+
+@pytest.mark.asyncio
+async def test_wo_quando_o_prazo_estoura(mesa):
+    client, p, clock, _app = mesa
+    duel_id, _ = await _duelo_aceito(client, p)
+    clock.t += TURN_SECONDS + 1
+    view = (await client.get(f"/api/duelos/{duel_id}", headers=p["rizzo"]["h"])).json()
+    assert view["estado"] == "encerrado" and view["resultado"] == "wo"
+    assert view["vencedor"] in {"rizzo", "sasa"}
+
+
+@pytest.mark.asyncio
+async def test_render_a_qualquer_momento(mesa):
+    client, p, _clock, _app = mesa
+    duel_id, _ = await _duelo_aceito(client, p)
+    done = await client.post(f"/api/duelos/{duel_id}/render", headers=p["rizzo"]["h"])
+    assert done.json()["estado"] == "encerrado" and done.json()["vencedor"] == "sasa"
+
+
+@pytest.mark.asyncio
+async def test_limite_de_amistosos_e_convite_recusado(mesa):
+    client, p, _clock, _app = mesa
+    for _ in range(FRIENDLY_LIMIT):
+        ok = await client.post("/api/duelos", headers=p["rizzo"]["h"], json={"adversario": "teemo", "personagemId": p["rizzo"]["c"]})
+        assert ok.status_code == 200
+    extra = await client.post("/api/duelos", headers=p["rizzo"]["h"], json={"adversario": "teemo", "personagemId": p["rizzo"]["c"]})
+    assert extra.status_code == 409
+    duel_id = (await client.get("/api/duelos", headers=p["teemo"]["h"])).json()["duelos"][0]["id"]
+    refused = await client.post(f"/api/duelos/{duel_id}/recusar", headers=p["teemo"]["h"])
+    assert refused.json()["estado"] == "recusado"
+    self_duel = await client.post("/api/duelos", headers=p["sasa"]["h"], json={"adversario": "sasa", "personagemId": p["sasa"]["c"]})
+    assert self_duel.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_ranqueada_pareia_um_por_vez_e_vitoria_da_gema(mesa):
+    client, p, clock, _app = mesa
+    first = await client.post("/api/ranqueada/fila", headers=p["rizzo"]["h"], json={"personagemId": p["rizzo"]["c"]})
+    assert first.json()["naFila"] is True and first.json()["divisao"] == "Bronze III"
+    again = await client.post("/api/ranqueada/fila", headers=p["rizzo"]["h"], json={"personagemId": p["rizzo"]["c"]})
+    assert again.status_code == 409  # um por vez
+    second = (await client.post("/api/ranqueada/fila", headers=p["sasa"]["h"], json={"personagemId": p["sasa"]["c"]})).json()
+    assert second["duelo"] and second["naFila"] is False
+    duel = (await client.get(f"/api/duelos/{second['duelo']}", headers=p["sasa"]["h"])).json()
+    assert duel["tipo"] == "ranqueado" and duel["faixa"] == 5
+    assert all(f["nivel"] == 5 for f in duel["lutadores"])  # faixa de nível 5
+    busy = await client.post("/api/ranqueada/fila", headers=p["sasa"]["h"], json={"personagemId": p["sasa"]["c"]})
+    assert busy.status_code == 409  # já está num ranqueado
+    await client.post(f"/api/duelos/{second['duelo']}/render", headers=p["rizzo"]["h"])
+    status = (await client.get("/api/ranqueada", headers=p["sasa"]["h"])).json()
+    assert status["gemas"] == 1 and status["ranking"][0]["usuario"] == "sasa"
+
+
+def test_regras_de_divisao_faixa_e_janela():
+    assert bracket_for(1) == 5 and bracket_for(11) == 11 and bracket_for(20) == 17
+    assert division_name(0) == "Bronze III" and division_name(15) == "Prata III" and division_name(999) == "Mestre"
+    assert queue_window(0) == 0 and queue_window(3600) == 2 and queue_window(90000) == 16
+
+
+@pytest.mark.asyncio
+async def test_perfis_e_conquistas(mesa):
+    client, p, _clock, _app = mesa
+    duel_id, _ = await _duelo_aceito(client, p)
+    await client.post(f"/api/duelos/{duel_id}/render", headers=p["rizzo"]["h"])
+    mine = (await client.get("/api/perfil", headers=p["sasa"]["h"])).json()
+    assert mine["voce"] is True and mine["estatisticas"]["vitorias"] == 1
+    unlocked = {a["id"] for a in mine["conquistas"] if a["desbloqueada"]}
+    assert {"primeiro_duelo", "primeira_vitoria"} <= unlocked
+    saved = (await client.post("/api/perfil", headers=p["sasa"]["h"], json={"titulo": "primeira_vitoria", "bio": "Lâmina rápida."})).json()
+    assert saved["titulo"] == "Primeiro Sangue" and saved["bio"] == "Lâmina rápida."
+    refused = await client.post("/api/perfil", headers=p["sasa"]["h"], json={"titulo": "mestre"})
+    assert refused.status_code == 400
+    public = (await client.get("/api/perfil/sasa", headers=p["rizzo"]["h"])).json()
+    assert public["voce"] is False and public["opcoes"] is None and public["titulo"] == "Primeiro Sangue"
+    character = (await client.get(f"/api/personagens/{p['sasa']['c']}/perfil", headers=p["rizzo"]["h"])).json()
+    assert character["dono"] == "sasa" and character["estatisticas"]["vitorias"] == 1

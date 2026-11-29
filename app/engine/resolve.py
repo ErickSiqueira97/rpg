@@ -1269,6 +1269,9 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
 
     if int(world.get("vida") or 0) <= 0:
         return []
+    # Duelo entre jogadores: o oponente age no próprio turno; só a reação (oportunidade) é automática.
+    if world.get("pvp") and not single_opportunity:
+        return []
     living = _active_enemies(world)
     if not living:
         return []

@@ -670,6 +670,7 @@ document.addEventListener("rpg:tinta", (event) => {
 function mostrarLobby() {
   authEl.hidden = true;
   jogoEl.hidden = true;
+  document.querySelector("#duelo").hidden = true;
   lobbyEl.hidden = false;
 }
 
@@ -684,6 +685,7 @@ async function abrirJogo(jogador) {
   const oficinaEnabled = Boolean(features.oficina);
   document.querySelector("#estudio").hidden = !oficinaEnabled;
   if (oficinaEnabled) await carregarBiblioteca();
+  if (window.rpgDuelos) await rpgDuelos.carregar().catch((error) => say(error.message));
   const sagas = await carregarSagas();
   const escolhida = escolherSaga(sagas, localStorage.getItem("sagaId"));
   const salva = localStorage.getItem("sagaId");
@@ -698,6 +700,7 @@ async function abrirJogo(jogador) {
 async function carregarFichas() {
   const fichas = await api("/api/personagens");
   fichasAtuais = fichas;
+  if (window.rpgDuelos) rpgDuelos.personagens(fichas);
   const grade = document.querySelector("#personagens");
   grade.replaceChildren();
   if (!fichas.length) {
@@ -761,7 +764,15 @@ async function carregarFichas() {
       event.stopPropagation();
       selecionarPersonagem(ficha.id, "hub-tab-missao");
     });
-    card.append(mochila, jogar);
+    const perfil = document.createElement("button");
+    perfil.type = "button";
+    perfil.className = "perfil-btn link";
+    perfil.textContent = "Perfil";
+    perfil.addEventListener("click", (event) => {
+      event.stopPropagation();
+      if (window.rpgDuelos) rpgDuelos.perfilPersonagem(ficha.id);
+    });
+    card.append(mochila, jogar, perfil);
     card.addEventListener("click", () => selecionarPersonagem(ficha.id));
     card.addEventListener("keydown", (event) => {
       if (event.key === "Enter" || event.key === " ") {
@@ -1300,6 +1311,7 @@ document.querySelector("#rito").addEventListener("click", async () => {
 
 document.querySelector("#inicio").addEventListener("click", async () => {
   mostrarLobby();
+  if (window.rpgDuelos) rpgDuelos.carregar().catch((error) => say(error.message));
   await carregarSagas();
   await carregarFichas();
   await carregarMissoes().catch(() => {});
@@ -1333,6 +1345,7 @@ async function abrirSaga(id) {
   if (fichaAtual && saga.detalhamentoFicha) fichaAtual.detalhamento = saga.detalhamentoFicha;
   authEl.hidden = true;
   lobbyEl.hidden = true;
+  document.querySelector("#duelo").hidden = true;
   jogoEl.hidden = false;
   document.querySelector("#saga-titulo").textContent = saga.titulo;
   logEl.replaceChildren();

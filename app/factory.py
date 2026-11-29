@@ -28,6 +28,7 @@ from app.missions import CATALOG as MISSIONS_CATALOG
 from app.missions import STARTER, mission_by_id
 from app.moderation import Moderator
 from app.narrator import GameEvent, Narrator, new_saga_world
+from app.profiles import install_pvp_routes
 from app.plans import daily_limit, day_key, days_left, effective_plan, next_reset_at
 from app.catalog import (
     RACES,
@@ -103,6 +104,7 @@ def create_app(
     app.state.store = store
     app.state.gateway = gateway
     app.state.narrator = narrator
+    install_pvp_routes(app, store, narrator, authenticate=_user, error=_erro, read_body=_body)
     app.state.now = clock
     app.state.providers = providers
 
