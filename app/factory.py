@@ -794,11 +794,13 @@ def create_app(
 
     @app.get("/")
     async def index():
-        return FileResponse(f"{STATIC}/index.html")
+        # A página sempre confere a versão nova; CSS/JS têm ?v= e podem ficar em cache.
+        return FileResponse(f"{STATIC}/index.html", headers={"Cache-Control": "no-cache"})
 
     @app.get("/changelog")
     async def changelog():
-        return FileResponse(f"{STATIC}/changelog.html")
+        # A página sempre confere a versão nova; CSS/JS têm ?v= e podem ficar em cache.
+        return FileResponse(f"{STATIC}/changelog.html", headers={"Cache-Control": "no-cache"})
 
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     return app

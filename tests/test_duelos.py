@@ -150,3 +150,10 @@ async def test_perfis_e_conquistas(mesa):
     assert public["voce"] is False and public["opcoes"] is None and public["titulo"] == "Primeiro Sangue"
     character = (await client.get(f"/api/personagens/{p['sasa']['c']}/perfil", headers=p["rizzo"]["h"])).json()
     assert character["dono"] == "sasa" and character["estatisticas"]["vitorias"] == 1
+
+
+@pytest.mark.asyncio
+async def test_pagina_principal_nao_fica_presa_no_cache(mesa):
+    client, _p, _clock, _app = mesa
+    page = await client.get("/")
+    assert page.headers["cache-control"] == "no-cache"
