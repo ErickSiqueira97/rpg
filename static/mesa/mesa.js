@@ -1,0 +1,166 @@
+// API pública da mesa de dados. O jogo chama isto; nada aqui decide resultado.
+//
+//   const mesa = await abrirMesa(elemento, { aparencia: "padrao" });
+//   await mesa.lancar([{ tipo: "d20", valor: 17 }]);   // valor vem do servidor
+//   mesa.fechar();
+//
+// Sem WebGL (ou com "reduzir movimento"), a mesma API mostra cartões 2D.
+// three.js e a física só são baixados quando a mesa 3D é aberta pela primeira vez.
+
+import { expandirPedido, valorDeJogo } from "./geometria.js";
+
+const MAX_VISIVEIS = 12;
+
+function reduzirMovimento() {
+  return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+export function qualidadeAutomatica() {
+  const nucleos = navigator.hardwareConcurrency || 4;
+  const memoria = navigator.deviceMemory || 4;
+  const pequena = Math.min(screen.width, screen.height) < 500;
+  return nucleos <= 4 || memoria <= 2 || pequena ? "baixa" : "alta";
+}
+
+// Converte pedidos do jogo em dados físicos, preservando a que pedido cada um pertence.
+function preparar(pedidos) {
+  const fisicos = [];
+  pedidos.forEach((p, i) => {
+    for (const d of expandirPedido(p)) {
+      fisicos.push({ tipo: d.tipo, face: d.face, papel: d.papel, pedido: i, destaque: !!p.destaque });
+    }
+  });
+  return fisicos;
+}
+
+function resumo(pedidos, fisicos, visiveis) {
+  return pedidos.map((p, i) => {
+    const faces = fisicos.map((d, k) => (d.pedido === i ? visiveis[k] : null)).filter((v) => v !== null);
+    return { tipo: p.tipo, valor: p.valor, exibido: valorDeJogo(String(p.tipo).toLowerCase(), faces) };
+  });
+}
+
+// ------------------------------------------------------------- fallback 2D
+const FORMA_2D = {
+  d4: "polygon(50% 4%, 96% 92%, 4% 92%)",
+  d6: "inset(6% round 14%)",
+  d8: "polygon(50% 2%, 96% 50%, 50% 98%, 4% 50%)",
+  d10: "polygon(50% 2%, 96% 42%, 50% 98%, 4% 42%)",
+  d12: "polygon(50% 2%, 97% 36%, 79% 95%, 21% 95%, 3% 36%)",
+  d20: "polygon(50% 2%, 94% 26%, 94% 74%, 50% 98%, 6% 74%, 6% 26%)",
+};
+
+class Mesa2D {
+  constructor(container) {
+    this.container = container;
+    this.raiz = document.createElement("div");
+    this.raiz.className = "mesa-2d";
+    container.appendChild(this.raiz);
+    this.timer = 0;
+  }
+  rotulo(d, v) {
+    if (d.tipo === "d10") {
+      if (d.papel === "dezenas") return v === 0 ? "00" : v + "0";
+      if (d.papel === "unidades") return String(v);
+      return v === 0 ? "10" : String(v);
+    }
+    return String(v);
+  }
+  reproduzir(dados) {
+    this.raiz.innerHTML = "";
+    const nos = dados.map((d) => {
+      const no = document.createElement("div");
+      no.className = "mesa-2d-dado" + (d.destaque ? " destaque" : "");
+      no.style.clipPath = FORMA_2D[d.tipo];
+      no.dataset.tipo = d.tipo;
+      this.raiz.appendChild(no);
+      return no;
+    });
+    const parado = reduzirMovimento();
+    const duracao = parado ? 0 : 650;
+    const inicio = performance.now();
+    return new Promise((resolve) => {
+      const passo = () => {
+        const fim = performance.now() - inicio >= duracao || this.pulou;
+        dados.forEach((d, i) => {
+          const lados = d.tipo === "d10" ? 10 : Number(d.tipo.slice(1));
+          const v = fim ? d.face : (d.tipo === "d10" ? 0 : 1) + Math.floor(Math.random() * lados);
+          nos[i].textContent = this.rotulo(d, v);
+          nos[i].classList.toggle("rolando", !fim);
+        });
+        if (fim) {
+          this.pulou = false;
+          resolve({ ms: Math.round(performance.now() - inicio) });
+        } else {
+          this.timer = setTimeout(passo, 60);
+        }
+      };
+      passo();
+    });
+  }
+  pular() { this.pulou = true; }
+  definirVisual() {}
+  estatisticas() { return { modo: "2d" }; }
+  zerarMedidas() {}
+  fechar() {
+    clearTimeout(this.timer);
+    this.raiz.remove();
+  }
+}
+
+// --------------------------------------------------------------- abertura
+export async function abrirMesa(container, opcoes = {}) {
+  let modo = "2d";
+  let mesa;
+  let simular = null;
+  const quer3d = !opcoes.forcar2d && !reduzirMovimento();
+  if (quer3d) {
+    try {
+      const r3d = await import("./render3d.js");
+      if (r3d.suportaWebGL()) {
+        const fis = await import("./fisica.js");
+        simular = fis.simularLance;
+        const qualidade = opcoes.qualidade && opcoes.qualidade !== "auto" ? opcoes.qualidade : qualidadeAutomatica();
+        mesa = new r3d.Mesa3D(container, { ...opcoes, qualidade });
+        modo = "3d";
+      }
+    } catch (erro) {
+      console.warn("Mesa 3D indisponível, usando 2D:", erro);
+      mesa = null;
+    }
+  }
+  if (!mesa) mesa = new Mesa2D(container);
+
+  let ocupada = false;
+  return {
+    modo,
+    // pedidos: [{ tipo: "d20", valor: 17, destaque? }]. Os valores são do servidor.
+    async lancar(pedidos, { semente } = {}) {
+      if (ocupada) throw new Error("a mesa já está rolando");
+      ocupada = true;
+      try {
+        const fisicos = preparar(pedidos);
+        const visiveisNaMesa = fisicos.slice(0, MAX_VISIVEIS);
+        let visiveis;
+        let ms;
+        if (modo === "3d") {
+          const sim = simular(visiveisNaMesa, { semente });
+          if (!sim.confere) throw new Error("conferência visual falhou");
+          ({ ms } = await mesa.reproduzir(visiveisNaMesa, sim));
+          visiveis = [...sim.visiveis, ...fisicos.slice(MAX_VISIVEIS).map((d) => d.face)];
+        } else {
+          ({ ms } = await mesa.reproduzir(visiveisNaMesa));
+          visiveis = fisicos.map((d) => d.face);
+        }
+        return { ms, ocultos: Math.max(0, fisicos.length - MAX_VISIVEIS), dados: resumo(pedidos, fisicos, visiveis) };
+      } finally {
+        ocupada = false;
+      }
+    },
+    pular: () => mesa.pular(),
+    definirVisual: (v) => mesa.definirVisual(v),
+    estatisticas: () => ({ modo, ...mesa.estatisticas() }),
+    zerarMedidas: () => mesa.zerarMedidas(),
+    fechar: () => mesa.fechar(),
+  };
+}

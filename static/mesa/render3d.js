@@ -1,0 +1,406 @@
+// Renderizador 3D da mesa (three.js). Só desenha a trajetória que fisica.js já simulou.
+// Não renderiza nada quando está parado: o laço só roda durante a animação.
+
+import * as THREE from "../vendor/three-0.170.0.module.min.js";
+import { modelo, dot, sub, cross, unit } from "./geometria.js";
+import { RAIO, limitesDaMesa, PASSO } from "./fisica.js";
+import { APARENCIAS, ANIMACOES, EFEITOS, escolher } from "./temas.js";
+
+const CELULA = 128;
+
+export function suportaWebGL() {
+  try {
+    const c = document.createElement("canvas");
+    return !!(window.WebGLRenderingContext && (c.getContext("webgl2") || c.getContext("webgl")));
+  } catch {
+    return false;
+  }
+}
+
+// Base 2D de cada face no atlas: e aponta para o vértice de referência, r = e × n.
+function baseDaFace(m, f) {
+  let ref = f.ids[0];
+  if (m.tipo === "d10") ref = f.ids.reduce((b, i) => (Math.abs(m.verts[i][1]) > Math.abs(m.verts[b][1]) ? i : b), f.ids[0]);
+  const e = unit(sub(m.verts[ref], f.centro));
+  return { e, r: cross(e, f.normal) };
+}
+
+function layout(m) {
+  const n = m.faces.length;
+  const cols = Math.ceil(Math.sqrt(n));
+  const rows = Math.ceil(n / cols);
+  return {
+    cols, rows,
+    faces: m.faces.map((f, i) => {
+      const { e, r } = baseDaFace(m, f);
+      const p2 = f.ids.map((id) => {
+        const d = sub(m.verts[id], f.centro);
+        return [dot(d, r), dot(d, e)];
+      });
+      const raio = Math.max(...p2.map(([x, y]) => Math.hypot(x, y)));
+      const s = 0.47 / raio;
+      const col = i % cols, row = Math.floor(i / cols);
+      // Pixels no canvas (y para baixo) e uv (v para cima, flipY do three).
+      const px = p2.map(([x, y]) => [(col + 0.5 + s * x) * CELULA, (row + 0.5 - s * y) * CELULA]);
+      return { e, r, s, col, row, px, ids: f.ids };
+    }),
+  };
+}
+
+function rotuloFace(tipo, papel, valor) {
+  if (tipo === "d10") {
+    if (papel === "dezenas") return valor === 0 ? "00" : valor + "0";
+    if (papel === "unidades") return String(valor);
+    return valor === 0 ? "10" : String(valor);
+  }
+  return String(valor);
+}
+
+function desenharAtlas(m, lay, ap, papel) {
+  const canvas = document.createElement("canvas");
+  canvas.width = lay.cols * CELULA;
+  canvas.height = lay.rows * CELULA;
+  const g = canvas.getContext("2d");
+  g.fillStyle = ap.face;
+  g.fillRect(0, 0, canvas.width, canvas.height);
+  const sublinhar = m.lados >= 8;
+  lay.faces.forEach((f, i) => {
+    // Borda interna clara dá a sensação de chanfro sem custo de geometria.
+    g.beginPath();
+    f.px.forEach(([x, y], k) => (k ? g.lineTo(x, y) : g.moveTo(x, y)));
+    g.closePath();
+    const cx = (f.col + 0.5) * CELULA, cy = (f.row + 0.5) * CELULA;
+    const grad = g.createRadialGradient(cx, cy, 2, cx, cy, CELULA * 0.55);
+    grad.addColorStop(0, ap.face);
+    grad.addColorStop(1, ap.faceBorda);
+    g.fillStyle = grad;
+    g.fill();
+    g.lineWidth = 3;
+    g.strokeStyle = ap.faceBorda;
+    g.stroke();
+
+    const escrever = (texto, x, y, ang, tam) => {
+      g.save();
+      g.translate(x, y);
+      g.rotate(ang);
+      g.font = `700 ${tam}px Georgia, "Times New Roman", serif`;
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.lineWidth = Math.max(2, tam / 9);
+      g.strokeStyle = ap.contorno;
+      g.strokeText(texto, 0, 0);
+      g.fillStyle = ap.numero;
+      g.fillText(texto, 0, 0);
+      if (sublinhar && (texto === "6" || texto === "9")) g.fillRect(-tam * 0.22, tam * 0.42, tam * 0.44, tam * 0.07);
+      g.restore();
+    };
+
+    if (m.elementos === "vertices") {
+      // d4: o número de cada vértice perto dele, com o topo do texto apontando para o vértice.
+      f.ids.forEach((id, k) => {
+        const [vx, vy] = f.px[k];
+        const x = cx + (vx - cx) * 0.58, y = cy + (vy - cy) * 0.58;
+        escrever(String(m.valores[id]), x, y, Math.atan2(vx - cx, -(vy - cy)), CELULA * 0.2);
+      });
+      return;
+    }
+    const texto = rotuloFace(m.tipo, papel, m.valores[i]);
+    const tam = { d6: 0.42, d8: 0.3, d10: 0.26, d12: 0.3, d20: 0.24 }[m.tipo] * CELULA * (texto.length > 1 ? 0.92 : 1);
+    // No d10 o centro geométrico da pipa fica perto do polo; o número desce um pouco.
+    const desloc = m.tipo === "d10" ? CELULA * 0.06 : m.tipo === "d8" || m.tipo === "d20" ? CELULA * 0.04 : 0;
+    escrever(texto, cx, cy + desloc, 0, tam);
+  });
+  return canvas;
+}
+
+function geometria(m, lay) {
+  const r = RAIO[m.tipo];
+  const pos = [], nor = [], uv = [];
+  const W = lay.cols * CELULA, H = lay.rows * CELULA;
+  lay.faces.forEach((f, i) => {
+    const face = m.faces[i];
+    for (let k = 1; k < f.ids.length - 1; k++) {
+      for (const j of [0, k, k + 1]) {
+        const v = m.verts[f.ids[j]];
+        pos.push(v[0] * r, v[1] * r, v[2] * r);
+        nor.push(...face.normal);
+        uv.push(f.px[j][0] / W, 1 - f.px[j][1] / H);
+      }
+    }
+  });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  return geo;
+}
+
+export class Mesa3D {
+  constructor(container, opcoes = {}) {
+    this.container = container;
+    this.qualidade = opcoes.qualidade || "alta";
+    this.aparencia = opcoes.aparencia || "padrao";
+    this.animacao = opcoes.animacao || "padrao";
+    this.efeito = opcoes.efeito || "padrao";
+    this.geos = new Map();
+    this.mats = new Map();
+    this.texs = new Map();
+    this.dados = [];
+    this.raf = 0;
+    this.medidas = { quadros: 0, tempoQuadros: 0, piorQuadro: 0 };
+    this._montar();
+  }
+
+  _montar() {
+    const baixa = this.qualidade === "baixa";
+    const renderer = new THREE.WebGLRenderer({ antialias: !baixa, alpha: true, powerPreference: baixa ? "low-power" : "default" });
+    renderer.setPixelRatio(baixa ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.shadowMap.enabled = !baixa;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.domElement.className = "mesa-canvas";
+    this.container.appendChild(renderer.domElement);
+    this.renderer = renderer;
+
+    const scene = new THREE.Scene();
+    scene.add(new THREE.HemisphereLight(0xd8ccff, 0x1a1420, 1.25));
+    const sol = new THREE.DirectionalLight(0xfff1dc, 2.1);
+    sol.position.set(-6, 18, 8);
+    sol.castShadow = !baixa;
+    sol.shadow.mapSize.set(1024, 1024);
+    Object.assign(sol.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 40 });
+    sol.shadow.bias = -0.0015;
+    scene.add(sol);
+    this.pulso = new THREE.PointLight(0xffffff, 0, 9, 1.6);
+    this.pulso.position.set(0, 4, 0);
+    scene.add(this.pulso);
+    // O chão só recebe sombra; a mesa em si é o fundo CSS do contêiner (barato e tematizável).
+    const chao = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ opacity: 0.42 }));
+    chao.rotation.x = -Math.PI / 2;
+    chao.receiveShadow = true;
+    scene.add(chao);
+    this.chao = chao;
+    this.scene = scene;
+
+    this.camera = new THREE.PerspectiveCamera(34, 1, 0.5, 100);
+    this._ajustar();
+    this.observador = new ResizeObserver(() => {
+      this._ajustar();
+      this._desenhar();
+    });
+    this.observador.observe(this.container);
+    // Pré-aquece shaders e texturas fora da animação: evita o tranco no primeiro lance.
+    const ocioso = window.requestIdleCallback || ((fn) => setTimeout(fn, 50));
+    ocioso(() => this.aquecer());
+  }
+
+  aquecer() {
+    if (!this.renderer || this.raf || this.aquecido) return;
+    this.aquecido = true;
+    const temp = ["d4", "d6", "d8", "d10", "d12", "d20"].map((tipo) => {
+      const { geo, mat } = this._recursos(tipo, "simples");
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = this.qualidade !== "baixa";
+      mesh.position.set(0, -50, 0);
+      this.scene.add(mesh);
+      this.renderer.initTexture(mat.map);
+      return mesh;
+    });
+    this.renderer.compile(this.scene, this.camera);
+    this.renderer.render(this.scene, this.camera);
+    for (const m of temp) this.scene.remove(m);
+    this._desenhar();
+  }
+
+  _ajustar(qtd = this.dados.length || 1) {
+    const w = Math.max(1, this.container.clientWidth), h = Math.max(1, this.container.clientHeight);
+    // Redimensionar o canvas realoca o buffer da GPU: só quando o tamanho muda de fato.
+    if (w !== this._w || h !== this._h) {
+      this.renderer.setSize(w, h, false);
+      this._w = w;
+      this._h = h;
+    }
+    this.camera.aspect = w / h;
+    // Enquadra a área da mesa inteira, em qualquer proporção de tela.
+    const lim = limitesDaMesa(qtd);
+    const meiaAltura = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+    const dist = Math.max((lim.x + 1.2) / (meiaAltura * this.camera.aspect), (lim.z + 1.6) / meiaAltura) * 1.02;
+    this.camera.position.set(0, dist * 0.94, dist * 0.34);
+    this.camera.lookAt(0, 0, 0.3);
+    this.camera.updateProjectionMatrix();
+  }
+
+  _recursos(tipo, papel, destaque = false) {
+    const m = modelo(tipo);
+    if (!this.geos.has(tipo)) {
+      const lay = layout(m);
+      this.geos.set(tipo, { geo: geometria(m, lay), lay });
+    }
+    // Material compartilhado (sem clone por dado): o destaque tem o seu, porque o pulso é dele.
+    const chave = `${tipo}|${papel}|${this.aparencia}|${destaque ? 1 : 0}`;
+    if (!this.mats.has(chave)) {
+      const ap = escolher(APARENCIAS, this.aparencia);
+      const chaveTex = `${tipo}|${papel}|${this.aparencia}`;
+      if (!this.texs.has(chaveTex)) {
+        const t = new THREE.CanvasTexture(desenharAtlas(m, this.geos.get(tipo).lay, ap, papel));
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.anisotropy = this.qualidade === "baixa" ? 1 : 4;
+        this.texs.set(chaveTex, t);
+      }
+      const tex = this.texs.get(chaveTex);
+      const mat = new THREE.MeshStandardMaterial({
+        map: tex,
+        roughness: ap.rugosidade,
+        metalness: ap.metal,
+        transparent: ap.opacidade < 1,
+        opacity: ap.opacidade,
+        emissive: new THREE.Color(ap.emissivo || "#000000"),
+        flatShading: true,
+      });
+      this.mats.set(chave, mat);
+    }
+    return { geo: this.geos.get(tipo).geo, mat: this.mats.get(chave) };
+  }
+
+  // Troca de cosmético: libera só as texturas antigas; geometrias continuam no cache.
+  definirVisual({ aparencia, animacao, efeito } = {}) {
+    if (aparencia && aparencia !== this.aparencia) {
+      this.aparencia = aparencia;
+      this._liberarMateriais();
+      this.aquecido = false;
+      for (const d of this.dados) d.mesh.material = this._recursos(d.tipo, d.papel, d.destaque).mat;
+      this._desenhar();
+    }
+    if (animacao) this.animacao = animacao;
+    if (efeito) this.efeito = efeito;
+  }
+
+  _liberarMateriais() {
+    for (const mat of this.mats.values()) mat.dispose();
+    for (const tex of this.texs.values()) tex.dispose();
+    this.mats.clear();
+    this.texs.clear();
+  }
+
+  _limpar() {
+    for (const d of this.dados) this.scene.remove(d.grupo);
+    this.dados = [];
+  }
+
+  // dados: [{ tipo, face, papel, destaque }], sim: retorno de simularLance
+  reproduzir(dados, sim) {
+    cancelAnimationFrame(this.raf);
+    this.raf = 0;
+    this.aquecer(); // se o lance veio antes do ocioso, o custo fica antes da animação, não no meio
+    this._limpar();
+    this._ajustar(dados.length);
+    this.dados = dados.map((d, i) => {
+      const { geo, mat } = this._recursos(d.tipo, d.papel, d.destaque);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = this.qualidade !== "baixa";
+      const [x, y, z, w] = sim.simetrias[i];
+      mesh.quaternion.set(x, y, z, w);
+      const grupo = new THREE.Group();
+      grupo.add(mesh);
+      this.scene.add(grupo);
+      return { ...d, mesh, grupo, quadros: sim.quadros[i] };
+    });
+    // Teto de duração: lance raro e longo é acelerado para não atrasar a narrativa.
+    const vel = Math.max(escolher(ANIMACOES, this.animacao).velocidade, ((sim.passos - 1) * PASSO) / 2.2);
+    const ef = escolher(EFEITOS, this.efeito);
+    const total = (sim.passos - 1) * PASSO / vel;
+    const inicio = performance.now();
+    let anterior = inicio;
+    const qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
+    return new Promise((resolve) => {
+      this._terminar = () => { this._pularPara = true; };
+      this._pularPara = false;
+      const quadro = (agora) => {
+        const dt = agora - anterior;
+        anterior = agora;
+        if (dt > 0 && agora !== inicio) {
+          this.medidas.quadros++;
+          this.medidas.tempoQuadros += dt;
+          this.medidas.piorQuadro = Math.max(this.medidas.piorQuadro, dt);
+        }
+        let t = (agora - inicio) / 1000;
+        if (this._pularPara) t = total + ef.duracao;
+        const f = Math.min(t * vel / PASSO, sim.passos - 1);
+        const i0 = Math.floor(f), i1 = Math.min(i0 + 1, sim.passos - 1), a = f - i0;
+        for (const d of this.dados) {
+          const q = d.quadros, o0 = i0 * 7, o1 = i1 * 7;
+          d.grupo.position.set(
+            q[o0] + (q[o1] - q[o0]) * a, q[o0 + 1] + (q[o1 + 1] - q[o0 + 1]) * a, q[o0 + 2] + (q[o1 + 2] - q[o0 + 2]) * a,
+          );
+          qa.set(q[o0 + 3], q[o0 + 4], q[o0 + 5], q[o0 + 6]);
+          qb.set(q[o1 + 3], q[o1 + 4], q[o1 + 5], q[o1 + 6]);
+          d.grupo.quaternion.slerpQuaternions(qa, qb, a);
+        }
+        // Pulso ao parar: só luz, discreto; mais forte no 20/1 natural.
+        const pos = t - total;
+        const ap = escolher(APARENCIAS, this.aparencia);
+        if (pos > 0 && ef.duracao > 0 && pos < ef.duracao) {
+          const k = Math.sin((pos / ef.duracao) * Math.PI);
+          for (const d of this.dados) {
+            d.mesh.material.emissive.set(d.destaque ? ap.brilho : (ap.emissivo || "#000000"));
+            d.mesh.material.emissiveIntensity = d.destaque ? 0.25 + k * ef.intensidade : 1;
+          }
+          this.pulso.color.set(ap.brilho);
+          this.pulso.intensity = k * ef.intensidade * 40;
+        } else {
+          this.pulso.intensity = 0;
+        }
+        this.renderer.render(this.scene, this.camera);
+        if (t < total + ef.duracao) {
+          this.raf = requestAnimationFrame(quadro);
+        } else {
+          for (const d of this.dados) d.mesh.material.emissiveIntensity = d.destaque && ef.duracao ? 0.25 : 1;
+          this.pulso.intensity = 0;
+          this.renderer.render(this.scene, this.camera);
+          this.raf = 0;
+          resolve({ ms: Math.round(performance.now() - inicio) });
+        }
+      };
+      this.raf = requestAnimationFrame(quadro);
+    });
+  }
+
+  pular() {
+    if (this._terminar) this._terminar();
+  }
+
+  _desenhar() {
+    if (!this.raf && this.renderer) this.renderer.render(this.scene, this.camera);
+  }
+
+  estatisticas() {
+    const mem = this.renderer ? this.renderer.info.memory : { geometries: 0, textures: 0 };
+    const q = this.medidas.quadros;
+    return {
+      geometrias: mem.geometries, texturas: mem.textures, programas: this.renderer?.info.programs?.length || 0,
+      quadros: q, fpsMedio: q ? +(1000 / (this.medidas.tempoQuadros / q)).toFixed(1) : null, piorQuadroMs: +this.medidas.piorQuadro.toFixed(1),
+    };
+  }
+
+  zerarMedidas() {
+    this.medidas = { quadros: 0, tempoQuadros: 0, piorQuadro: 0 };
+  }
+
+  // Libera tudo: nada fica na GPU nem rodando depois de fechar.
+  fechar() {
+    cancelAnimationFrame(this.raf);
+    this.raf = 0;
+    this.observador?.disconnect();
+    this._limpar();
+    for (const { geo } of this.geos.values()) geo.dispose();
+    this._liberarMateriais();
+    this.geos.clear();
+    this.chao.geometry.dispose();
+    this.chao.material.dispose();
+    this.renderer.dispose();
+    this.renderer.forceContextLoss();
+    this.renderer.domElement.remove();
+    this.renderer = null;
+  }
+}
+

@@ -112,16 +112,86 @@ Conclusões que já valem:
 
 Ainda não testado: abrir/fechar repetido, troca de cosmético, hardware mais fraco, celular, Firefox/Safari.
 
-## 7. Próximas fases (ordem proposta)
+## 7. Fase 1 — protótipo isolado (feito)
 
-1. **Protótipo isolado** (`static/mesa-prototipo.html`, fora do jogo): sete dados, adaptador com correção garantida, teste de 1.000 rolagens forçadas por tipo, FPS com janela visível.
+Abrir com o servidor rodando: `/static/mesa-prototipo.html`. A página não tem link no jogo e não toca histórias, duelos nem servidor.
+
+### Arquivos
+
+| Arquivo | Papel |
+|---|---|
+| `static/vendor/three-0.170.0.module.min.js`, `static/vendor/cannon-es-0.20.0.js` (+ `LICENSE-*.txt`) | Bibliotecas MIT, auto-hospedadas, baixadas só quando a mesa 3D abre |
+| `static/mesa/geometria.js` | Sólidos, valores das faces (opostas somam n+1; d10 de 0 a 9), leitura da face de cima, simetrias, d100 = dois d10. Sem dependências |
+| `static/mesa/fisica.js` | Simula o lance inteiro antes de mostrar (cannon-es), grava a trajetória e calcula a correção visual |
+| `static/mesa/render3d.js` | Desenha a trajetória gravada (three.js). Só renderiza durante a animação; `fechar()` libera GPU e contexto |
+| `static/mesa/temas.js` | Aparência / animação / efeito, separados. Só visual |
+| `static/mesa/mesa.js` | API pública `abrirMesa(el).lancar([{tipo, valor}])` e fallback 2D |
+| `static/mesa/mesa.css` | Superfície da mesa em CSS e cartões 2D |
+| `static/mesa-prototipo.html` | Página de teste com os sete dados, cosméticos, qualidade e bateria de desempenho |
+| `tests/js/mesa.test.mjs`, `tests/test_mesa_js.py` | Testes em Node, chamados pelo pytest (e pelo CI) |
+
+### Como a animação termina no número do servidor
+
+1. A física simula o lance até os dados pararem, sem desenhar (cerca de 1 a 4 ms por lance nesta máquina).
+2. Lê qual face (no d4, qual vértice) ficou para cima.
+3. Calcula a rotação **S** que leva a face com o valor pedido até essa posição. S é uma simetria do poliedro, então a forma não muda e a física continua idêntica; só os números trocam de lugar em bloco. As convenções se mantêm: no d20, as faces opostas continuam somando 21.
+4. Desenha a trajetória gravada com o modelo girado por S. Antes de animar, confere de novo; se não bater, recusa o lance em vez de mostrar um número errado.
+
+Por isso não há correção no fim nem dado que vira sozinho: o acerto é garantido pela construção, e os testes o verificam.
+
+### Testes (rodados)
+
+`node --test tests/js/`: 13 testes, todos passando. A suíte completa do pytest também passa (287 testes).
+- 1.000 rolagens forçadas de cada tipo (d4, d6, d8, d10, d12, d20) e 1.000 de d100: **zero divergências**, nenhum dado fora da mesa.
+- Todas as combinações de face pedida × face que caiu (8 a 400 por tipo): S leva a face certa ao lugar e cada vértice a outro vértice, ou seja, é simetria de verdade.
+- Combinações de vários dados (2d6, 4d6+1d8, os seis tipos juntos, 10d6).
+- d100 de 1 a 100, ida e volta; 00 + 0 = 100; 07 = "00" + "7"; 70 = "70" + "0".
+- Pedidos inválidos (0, 21, 2,5, d7, 101) são recusados, nunca convertidos.
+- A mesma semente reproduz a mesma trajetória. Mudar o valor pedido muda só S, nunca o movimento.
+
+### Desempenho medido (janela visível)
+
+Mesma máquina da seção 6. Painel do navegador **visível** (`document.visibilityState = visible`); qualidade alta, salvo indicação.
+
+| Cenário | Tempo | FPS médio | Pior quadro | Heap JS |
+|---|---|---|---|---|
+| Abrir a mesa (módulos em cache) | 29–76 ms | — | — | ~7 MB |
+| 1d20 | 1,5–1,8 s | 58–60 | 66 ms no 1º lance após abrir; 17 ms depois | 6,6 MB |
+| 1d6 | 1,6 s | 60 | 17 ms | 6,5 MB |
+| 2d6 + 1d8 + 1d4 | 1,7 s | 60 | 17 ms | 7,5 MB |
+| 1d100 (dois d10) | 2,1–2,4 s | 60 | 33 ms | 7,4 MB |
+| História: 6 rolagens seguidas | 11,5 s (~1,9 s cada) | 60 | 18 ms | 7,0 MB |
+| Duelo: 8 × (d20 + d8) | 16,8 s (~2,1 s cada) | 60 | 17 ms | 7,7 MB |
+| Troca de cosmético (3 trocas) | 7,1 s | 60 | 50 ms → resolvido com pré-aquecimento | 6,6 MB, texturas antigas liberadas |
+| Abrir/fechar 10× | — | — | — | 6,6 → 6,8 MB; GPU volta a 2 geometrias / 2 texturas |
+| Qualidade baixa (sem sombra, pixel ratio 1) | 1,8–1,9 s | 60 | 17 ms | — |
+| Fallback 2D | 0,67 s | — | — | — |
+
+Problemas encontrados e corrigidos durante a medição:
+- Trancos de 130–250 ms no primeiro quadro de cada lance. Causas: `setSize` do canvas a cada lance (realoca o buffer) e um material clonado por dado. Agora redimensiona só quando o tamanho muda, e os materiais são compartilhados. Resultado: quadros de 15–17 ms.
+- Tranco no primeiro lance logo após abrir (shaders). Agora os shaders e as texturas são pré-aquecidos quando a janela fica ociosa ou, no máximo, antes da animação começar.
+- Dados pequenos demais na mesa e lance lento: a mesa diminuiu, a câmera se enquadra sozinha, o lance ficou mais fraco e há teto de 2,2 s (o lance longo e raro é acelerado).
+
+Ainda não testado: celular real, Firefox, Safari, GPU dedicada, máquina mais fraca que esta. O protótipo já escolhe qualidade baixa sozinho com ≤ 4 núcleos, ≤ 2 GB ou tela pequena.
+
+### Limites conhecidos do protótipo
+
+- No máximo 12 dados na mesa ao mesmo tempo. O resto aparece só no resumo (“+N fora da mesa”). O motor pode pedir mais: uma técnica crítica de círculo alto chega a 22d6.
+- O d10 avulso mostra “10” na face 0, para não confundir quem não joga RPG de mesa; o par do d100 mostra “00”–“90” e “0”–“9”.
+- Os números das faces aparecem em ângulos variados, como num dado real. No d6, o 6 de cabeça para baixo pode parecer um 9; no d8 em diante, 6 e 9 levam sublinhado.
+- O 3D soma cerca de 1 MB de JS (three minificado 0,69 MB + cannon-es 0,35 MB não minificado), baixado só na primeira abertura. O servidor atual não comprime (`StaticFiles` sem gzip); vale ativar na fase 6.
+- “Aparência/animação/efeito” premium aparecem livres **só no protótipo**. A trava por Diamantes é da fase 5.
+
+## 8. Próximas fases (ordem proposta)
+
+1. ~~**Protótipo isolado**~~ — feito (seção 7).
 2. **Serviço**: registrador em `rng.py`, campo `dados`, correção da semente (seção 5), testes de idempotência.
 3. **Histórias**: evento `dados`, mesa contextual e buffer da prosa.
 4. **Duelos**: campo `dados` na resposta do turno, dados do oponente mostrados ao outro assento.
 5. **Cosméticos**: tema padrão grátis; encaixes premium pelo fluxo de Diamantes existente.
 6. **Otimização**: medições completas e documentação de limites.
 
-Decisões em aberto:
-1. Aprovar o adaptador próprio (three.js + cannon-es) em vez de usar uma biblioteca pronta.
+Decisões:
+1. ~~Aprovar o adaptador próprio (three.js + cannon-es)~~ — aprovado; feito na Fase 1 (seção 7).
 2. Aprovar a troca da semente das histórias (fecha a brecha da seção 5, mas muda como a rolagem de turnos novos é sorteada; as já gravadas não mudam).
 3. Clique obrigatório ou lance automático com opção de clicar: o clique em toda rolagem pode cansar nas lutas longas.

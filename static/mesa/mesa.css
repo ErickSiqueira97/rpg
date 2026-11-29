@@ -1,0 +1,58 @@
+/* Mesa de dados. A superfície é CSS (barata); os dados são o canvas por cima. */
+.mesa {
+  --mesa-fundo: #1b1622;
+  --mesa-borda: #6b5a3e;
+  --mesa-runa: rgba(212, 176, 106, 0.10);
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  min-height: 220px;
+  max-height: 70vh;
+  border-radius: 14px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 52%, var(--mesa-runa) 0 22%, transparent 22.4% 30%, var(--mesa-runa) 30.3% 30.8%, transparent 31.2%),
+    radial-gradient(ellipse at 50% 40%, #2c2436 0%, var(--mesa-fundo) 62%, #0d0a11 100%);
+  box-shadow: inset 0 0 0 3px var(--mesa-borda), inset 0 0 60px rgba(0, 0, 0, 0.75);
+}
+.mesa .mesa-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+@media (max-width: 600px) {
+  .mesa { aspect-ratio: 4 / 3; }
+}
+
+/* Fallback sem WebGL / reduzir movimento */
+.mesa-2d {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 16px;
+}
+.mesa-2d-dado {
+  width: 72px;
+  height: 72px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(160deg, #4b3f5c, #2b2436);
+  color: #e9c97b;
+  font: 700 26px/1 Georgia, "Times New Roman", serif;
+  text-shadow: 0 1px 2px #000;
+}
+.mesa-2d-dado.rolando { animation: mesa-2d-giro 0.18s linear infinite; opacity: 0.85; }
+.mesa-2d-dado.destaque { color: #fff3c4; text-shadow: 0 0 10px #e9c97b; }
+@keyframes mesa-2d-giro {
+  from { transform: rotate(-8deg) scale(0.94); }
+  to { transform: rotate(8deg) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mesa-2d-dado.rolando { animation: none; }
+}
