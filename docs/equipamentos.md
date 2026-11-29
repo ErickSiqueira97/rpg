@@ -46,3 +46,12 @@ Armaduras à venda (preço do SRD): couro, couro batido, gibão de peles, camis�
 Efeito que não está nesta lista é recusado na carga do catálogo. Itens com efeito hoje: meia-armadura, cota de malha e placas (desvantagem em Furtividade), manto de proteção (+1 CA e +1 em todas as salvaguardas), botas élficas (vantagem em Furtividade), luvas de ladrão (+5 em Prestidigitação) e anel de resistência ao fogo (ainda sem fonte de obtenção: reservado para recompensas).
 
 A tela mostra os efeitos, a comparação de CA antes de equipar e o requisito que falta.
+
+## Conjuntos (E4b)
+
+- Definidos em `CONJUNTOS` (`app/engine/equipment.py`). Cada peça diz a que conjunto pertence; o bônus é **cumulativo por quantidade de peças vestidas** (2, 4, 6...) e usa os mesmos efeitos tipados acima.
+- O bônus é recalculado das peças equipadas a cada consulta (nunca fica gravado): trocar uma peça liga ou desliga na hora, e cada limiar conta uma vez só.
+- Misturar peças de conjuntos diferentes é permitido; ninguém é obrigado a completar um conjunto.
+- A carga do catálogo recusa conjunto com duas peças no mesmo espaço, limiar maior que o número de peças ou efeito fora da lista.
+- **Vigia da Névoa** (Porto de Véspera, peças raras pela identidade, não pelo número): elmo (+1 Percepção), couraça (armadura média, CA 13 + Agilidade máx. +2), luvas (+1 Atletismo), botas (+1 Sobrevivência), manto (+1 salvaguarda de Percepção) e broquel (+2 CA). Bônus: 2 peças +1 Percepção; 4 peças vantagem em Percepção; 6 peças +1 CA. À venda na seção Relíquias da Loja do Porto.
+- A tela mostra peças vestidas e quais bônus estão ativos, na cidade e na missão.

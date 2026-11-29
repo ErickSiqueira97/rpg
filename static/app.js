@@ -1107,6 +1107,7 @@ function renderizarCidade() {
     equipados.append(item);
   });
   document.querySelector("#cidade-equipados-vazio").hidden = equipados.childElementCount > 0;
+  renderizarConjuntos(document.querySelector("#cidade-conjuntos"), data && data.equipados && data.equipados.conjuntos);
   renderizarPreparacao();
   renderizarHub();
 }
@@ -1144,6 +1145,28 @@ function renderizarPreparacao() {
 }
 
 // Linha de item (cidade e missão): nome ×quantidade, selo de raridade e ações.
+// Conjuntos: peças vestidas e quais bônus estão ativos (o motor recalcula a cada troca).
+function renderizarConjuntos(alvo, conjuntos) {
+  if (!alvo) return;
+  alvo.replaceChildren();
+  (conjuntos || []).forEach((conjunto) => {
+    const bloco = document.createElement("section");
+    bloco.className = "conjunto";
+    const titulo = document.createElement("p");
+    titulo.className = "conjunto-titulo";
+    titulo.textContent = "Conjunto " + conjunto.nome + " · " + conjunto.vestidas + "/" + conjunto.total + " peças vestidas";
+    const lista = document.createElement("ul");
+    conjunto.bonus.forEach((bonus) => {
+      const li = document.createElement("li");
+      li.dataset.ativo = bonus.ativo ? "true" : "false";
+      li.textContent = "(" + bonus.pecas + ") " + bonus.efeitosTexto.join(" · ") + (bonus.ativo ? " — ativo" : "");
+      lista.append(li);
+    });
+    bloco.append(titulo, lista);
+    alvo.append(bloco);
+  });
+}
+
 // Texto de apoio de um item equipável: efeitos, comparação de CA e requisito não atendido.
 function notasEquipar(opcao) {
   if (!opcao) return [];
@@ -2172,6 +2195,7 @@ function preencherPainel(mundo, resumo, ficha) {
     equipados.append(item);
   });
   document.querySelector("#painel-equipados-vazio").hidden = equipados.childElementCount > 0;
+  renderizarConjuntos(document.querySelector("#painel-conjuntos"), equipamento.conjuntos);
   const itens = document.querySelector("#inventario");
   itens.replaceChildren();
   const encerrada = missaoEncerrada(mundo);

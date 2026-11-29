@@ -58,7 +58,87 @@ EQUIPMENT = {
                      "efeitos": [{"tipo": "pericia", "pericia": "prestidigitacao", "bonus": 5}]},
     "anel_resistencia_fogo": {"id": "anel_resistencia_fogo", "nome": "um anel de resistência ao fogo", "slot": "acessorio",
                               "efeitos": [{"tipo": "resistencia", "dano": "fogo"}]},
+    # Conjunto Vigia da Névoa (Porto de Véspera): seis peças com efeitos modestos próprios;
+    # o conjunto soma bônus por quantidade de peças vestidas (ver CONJUNTOS).
+    "elmo_vigia": {"id": "elmo_vigia", "nome": "o elmo do vigia", "slot": "cabeca", "conjunto": "vigia_nevoa",
+                   "efeitos": [{"tipo": "pericia", "pericia": "percepcao", "bonus": 1}]},
+    "couraca_vigia": {"id": "couraca_vigia", "nome": "a couraça do vigia", "slot": "armadura", "conjunto": "vigia_nevoa",
+                      "tipoArmadura": "media", "caBase": 13, "agiMax": 2, "forcaMin": 0, "efeitos": []},
+    "luvas_vigia": {"id": "luvas_vigia", "nome": "as luvas do vigia", "slot": "maos", "conjunto": "vigia_nevoa",
+                    "efeitos": [{"tipo": "pericia", "pericia": "atletismo", "bonus": 1}]},
+    "botas_vigia": {"id": "botas_vigia", "nome": "as botas do vigia", "slot": "pes", "conjunto": "vigia_nevoa",
+                    "efeitos": [{"tipo": "pericia", "pericia": "sobrevivencia", "bonus": 1}]},
+    "manto_vigia": {"id": "manto_vigia", "nome": "o manto do vigia", "slot": "manto", "conjunto": "vigia_nevoa",
+                    "efeitos": [{"tipo": "salvaguarda", "atributo": "percepcao", "bonus": 1}]},
+    "broquel_vigia": {"id": "broquel_vigia", "nome": "o broquel do vigia", "slot": "escudo", "conjunto": "vigia_nevoa", "bonusCA": 2},
 }
+
+# Conjuntos: bônus cumulativos por quantidade de peças vestidas (2, 4, 6...). Misturar
+# peças de conjuntos diferentes é permitido; só conta o que está equipado.
+CONJUNTOS = {
+    "vigia_nevoa": {
+        "id": "vigia_nevoa",
+        "nome": "Vigia da Névoa",
+        "descricao": "Equipamento dos vigias do cais de Véspera, feito para enxergar através da névoa.",
+        "bonus": {
+            2: [{"tipo": "pericia", "pericia": "percepcao", "bonus": 1}],
+            4: [{"tipo": "vantagem_pericia", "pericia": "percepcao"}],
+            6: [{"tipo": "ca", "bonus": 1}],
+        },
+    },
+}
+
+
+def pecas_do_conjunto(conjunto_id: str) -> list[dict]:
+    return [item for item in EQUIPMENT.values() if item.get("conjunto") == conjunto_id]
+
+
+def conjuntos_vestidos(world: dict) -> dict[str, int]:
+    """Quantas peças de cada conjunto estão equipadas (cada slot conta uma vez)."""
+    contagem: dict[str, int] = {}
+    for slot in SLOT_NAMES:
+        item = equipped_item(world, slot)
+        if item and item.get("conjunto"):
+            contagem[item["conjunto"]] = contagem.get(item["conjunto"], 0) + 1
+    return contagem
+
+
+def bonus_de_conjunto(world: dict) -> list[tuple[str, dict]]:
+    """(rótulo, efeito) dos bônus ativos; recalculado a cada consulta, nunca guardado."""
+    ativos = []
+    for conjunto_id, pecas in conjuntos_vestidos(world).items():
+        conjunto = CONJUNTOS.get(conjunto_id)
+        if not conjunto:
+            continue
+        for limiar, efeitos in sorted(conjunto["bonus"].items()):
+            if pecas >= limiar:
+                ativos.extend((f"{conjunto['nome']} ({limiar} peças)", efeito) for efeito in efeitos)
+    return ativos
+
+
+def progresso_conjuntos(world: dict) -> list[dict]:
+    """Para a tela: conjuntos com alguma peça equipada ou na mochila."""
+    from app.engine.effects import descrever_efeito
+
+    vestidos = conjuntos_vestidos(world)
+    na_mochila = {EQUIPMENT[item_id(nome)].get("conjunto") for nome in world.get("inventario") or [] if item_id(nome) in EQUIPMENT}
+    resultado = []
+    for conjunto_id, conjunto in CONJUNTOS.items():
+        if conjunto_id not in vestidos and conjunto_id not in na_mochila:
+            continue
+        pecas = vestidos.get(conjunto_id, 0)
+        resultado.append({
+            "id": conjunto_id,
+            "nome": conjunto["nome"],
+            "descricao": conjunto["descricao"],
+            "vestidas": pecas,
+            "total": len(pecas_do_conjunto(conjunto_id)),
+            "bonus": [
+                {"pecas": limiar, "ativo": pecas >= limiar, "efeitosTexto": [descrever_efeito(e) for e in efeitos]}
+                for limiar, efeitos in sorted(conjunto["bonus"].items())
+            ],
+        })
+    return resultado
 
 TIPOS_ARMADURA = {"leve": "Leve", "media": "Média", "pesada": "Pesada", "arcana": "Arcana", "especial": "Especial"}
 
@@ -242,6 +322,7 @@ def equipment_details(world: dict, class_id: str = "", attributes: dict | None =
         "equipados": equipped_items,
         "paraEquipar": equip_options,
         "bonusCA": bonus_ca,
+        "conjuntos": progresso_conjuntos(world),
     }
 
 

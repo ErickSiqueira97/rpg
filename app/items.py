@@ -42,9 +42,9 @@ CATEGORIAS = {
 # descrição textual não vira efeito; só o que o motor já sabe aplicar.
 CAMPOS_MECANICOS = {
     "arma": {"slot", "categoria", "dado", "dadoVersatil", "tipoDano", "propriedades"},
-    "escudo": {"slot", "bonusCA"},
-    "armadura": {"slot", "tipoArmadura", "caBase", "agiMax", "forcaMin", "efeitos"},
-    "acessorio": {"slot", "efeitos"},
+    "escudo": {"slot", "bonusCA", "conjunto"},
+    "armadura": {"slot", "tipoArmadura", "caBase", "agiMax", "forcaMin", "efeitos", "conjunto"},
+    "acessorio": {"slot", "efeitos", "conjunto"},
     "consumivel": {"cura", "colateral"},
     "especial": set(),
     "cosmetico": set(),
@@ -91,7 +91,7 @@ _DESCRICOES_EXTRAS = {
     "anel_resistencia_fogo": ("raro", "Anel do SRD 5.2 que protege do fogo."),
 }
 _CAMPOS_MOTOR = ("slot", "categoria", "dado", "dadoVersatil", "tipoDano", "propriedades", "bonusCA",
-                 "tipoArmadura", "caBase", "agiMax", "forcaMin", "efeitos")
+                 "tipoArmadura", "caBase", "agiMax", "forcaMin", "efeitos", "conjunto")
 
 
 def _from_equipment(entry: dict) -> dict:
@@ -110,6 +110,11 @@ def _from_equipment(entry: dict) -> dict:
             rar, descricao = "comum", f"Armadura {entry['tipoArmadura']} do SRD 5.2."
         else:
             rar, descricao = _DESCRICOES_EXTRAS.get(entry["id"], ("comum", "Peça de armadura."))
+    if entry.get("conjunto"):
+        from app.engine.equipment import CONJUNTOS
+
+        rar = "raro"  # raridade marca a identidade da coleção, não multiplica números
+        descricao = f"Peça do conjunto {CONJUNTOS[entry['conjunto']]['nome']}."
     return {
         "nome": entry["nome"],
         "categoria": categoria,
@@ -157,6 +162,23 @@ def validar_catalogo(catalog: dict | None = None) -> list[str]:
 
         for efeito in (item.get("mecanica") or {}).get("efeitos") or []:
             erros.extend(f"{key}: {erro}" for erro in validar_efeito(efeito))
+        conjunto = (item.get("mecanica") or {}).get("conjunto")
+        if conjunto:
+            from app.engine.equipment import CONJUNTOS
+
+            if conjunto not in CONJUNTOS:
+                erros.append(f"{key}: conjunto desconhecido")
+    from app.engine.equipment import CONJUNTOS, pecas_do_conjunto
+
+    for conjunto_id, conjunto in CONJUNTOS.items():
+        slots = [peca["slot"] for peca in pecas_do_conjunto(conjunto_id)]
+        if len(slots) != len(set(slots)):
+            erros.append(f"conjunto {conjunto_id}: duas peças no mesmo espaço")
+        for limiar, efeitos in conjunto["bonus"].items():
+            if limiar > len(slots):
+                erros.append(f"conjunto {conjunto_id}: bônus de {limiar} peças, mas o conjunto tem {len(slots)}")
+            for efeito in efeitos:
+                erros.extend(f"conjunto {conjunto_id}: {erro}" for erro in validar_efeito(efeito))
         if not str(item.get("nome") or "").strip():
             erros.append(f"{key}: sem nome")
     return erros

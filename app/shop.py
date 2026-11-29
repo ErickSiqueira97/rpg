@@ -58,12 +58,17 @@ _ARMADURAS_PORTO = [
     _oferta("peitoral_aco", 400), _oferta("meia_armadura", 750), _oferta("cota_malha", 75), _oferta("placas", 1500),
     _oferta("manto_protecao", 400), _oferta("botas_elficas", 400), _oferta("luvas_ladrao", 400),
 ]
+# Conjunto Vigia da Névoa: peças raras pela identidade, com efeitos modestos (+1).
+_RELIQUIAS_PORTO = [
+    _oferta("elmo_vigia", 250), _oferta("couraca_vigia", 300), _oferta("luvas_vigia", 250),
+    _oferta("botas_vigia", 250), _oferta("manto_vigia", 250), _oferta("broquel_vigia", 150),
+]
 _ALQUIMIA = [_oferta("pocao_cura", 50), _oferta("pocao_maior", 200), _oferta("tonico", 50), _oferta("elixir_furia", 80)]
 
 COMERCIANTES = {
     "porto_vespera": {
         "id": "porto_vespera", "nome": "Loja do Porto", "regiao": "Porto de Véspera",
-        "ofertas": _ARSENAL_PORTO + _ARMADURAS_PORTO + _ALQUIMIA + [_servico("casa", 100)],
+        "ofertas": _ARSENAL_PORTO + _ARMADURAS_PORTO + _RELIQUIAS_PORTO + _ALQUIMIA + [_servico("casa", 100)],
     },
 }
 COMERCIANTE_PADRAO = "porto_vespera"
@@ -132,10 +137,15 @@ def descrever_oferta(item: dict) -> dict:
     from app.engine.effects import descrever_efeito
 
     detalhes.extend(descrever_efeito(e) for e in mecanica.get("efeitos") or [])
+    if mecanica.get("conjunto"):
+        from app.engine.equipment import CONJUNTOS
+
+        detalhes.append(f"peça do conjunto {CONJUNTOS[mecanica['conjunto']]['nome']}")
     if mecanica.get("slot") == "distancia":
         detalhes.append("arma à distância")
+    secao = "reliquias" if mecanica.get("conjunto") else _SECAO[definicao["categoria"]]
     return {
-        **item, "nome": definicao["nome"], "descricao": definicao["descricao"], "secao": _SECAO[definicao["categoria"]],
+        **item, "nome": definicao["nome"], "descricao": definicao["descricao"], "secao": secao,
         "categoria": definicao["categoria"], "raridade": rar["id"], "raridadeNome": rar["nome"], "detalhes": detalhes,
     }
 

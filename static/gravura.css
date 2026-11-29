@@ -1654,3 +1654,11 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
 .linha-item .item-nota { grid-column: 1 / -1; flex-basis: 100%; font: italic 0.92rem/1.35 var(--titulo-italico); color: var(--sepia); }
 .linha-item .item-aviso { color: var(--carmim); }
 .linha-item .item-aviso::before { content: "✕ "; font-style: normal; }
+
+/* E4b: progresso de conjunto (bônus ativo com estrela e texto; inativo em sépia). */
+.conjuntos .conjunto { margin: 0.75rem 0 0; padding: 0.5rem 0.75rem; border: 1px solid var(--filete); border-left: 3px double var(--ouro); }
+.conjuntos .conjunto-titulo { margin: 0; font: 400 1.05rem/1.3 var(--titulo); color: var(--tinta); }
+.conjuntos ul { margin: 0.3rem 0 0; padding: 0; list-style: none; }
+.conjuntos li { padding: 0.15rem 0; font: italic 0.95rem/1.4 var(--titulo-italico); color: var(--sepia); border: 0; }
+.conjuntos li[data-ativo="true"] { color: var(--tinta); }
+.conjuntos li[data-ativo="true"]::before { content: "✦ "; color: var(--ouro); font-style: normal; }

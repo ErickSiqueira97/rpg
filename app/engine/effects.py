@@ -79,6 +79,10 @@ def efeitos_equipados(world: dict | None) -> list[tuple[str, dict]]:
             nome = nome.removeprefix(artigo)
         for efeito in item.get("efeitos") or []:
             lista.append((nome, efeito))
+    # Bônus de conjunto: calculados das peças vestidas agora (trocar peça liga/desliga na hora).
+    from app.engine.equipment import bonus_de_conjunto
+
+    lista.extend(bonus_de_conjunto(world or {}))
     return lista
 
 
