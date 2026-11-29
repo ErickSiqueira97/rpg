@@ -29,6 +29,15 @@ Este documento descreve **só o que está implementado**. O plano das próximas 
 - A missão guarda uma foto da mochila ao começar. Ao terminar, volta para a ficha **só a diferença** (itens que entraram ou saíram, espaços de equipamento trocados), uma única vez e numa transação.
 - Duas missões abertas, ou uma compra na cidade durante uma missão, não se apagam mais.
 
+## Mochila e baú (E2)
+
+- A mochila guarda uma unidade por item. Itens empilháveis (poções, tônico, elixir) aparecem agrupados com quantidade; armas, escudos e itens especiais aparecem um por linha.
+- **Baú da casa**: só para quem comprou a Casa. Guardar e retirar acontecem fora da missão, numa transação que lê a mochila atual do banco; nada some nem duplica, mesmo com pedidos simultâneos ou repetidos (chave do pedido). O baú **não vai para a missão**.
+- **Usar** (só na missão): o motor aplica o efeito do item (dados do SRD 5.2 para as poções; veneno do tônico; elixir não acumula) e tira uma unidade. Poção com a vida cheia é recusada. Bloqueado com a missão encerrada, com o personagem derrotado ou enquanto a narração do turno está em andamento.
+- **Descartar** (cidade e missão): remove da mochila com confirmação na tela. Item equipado precisa ser desequipado antes.
+- **Compra durante a missão**: o mercador entrega e o personagem usa na hora (não fica cópia na mochila). Para guardar poções, compre na cidade.
+- Capacidade da mochila e do baú: ainda sem limite (não balanceado); o código já respeita um limite se for definido.
+
 ## Migração
 
 - Ao subir, o servidor cria `wallets` e `wallet_transactions` e move as Runas que estavam na mochila de cada ficha para a carteira (uma transação "migração" por ficha). Rodar de novo não migra outra vez.

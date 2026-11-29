@@ -13,7 +13,7 @@ Regras deste catálogo:
 
 from __future__ import annotations
 
-from app.engine.equipment import EQUIPMENT, item_id as equipment_id
+from app.engine.equipment import ALIASES, EQUIPMENT, item_id as equipment_id
 
 RARIDADES = (
     {"id": "comum", "nome": "Comum", "ordem": 1},
@@ -177,4 +177,6 @@ def catalogo_publico() -> dict:
             {key: value for key, value in item.items()} | {"raridadeNome": raridade(item["id"])["nome"]}
             for item in ITEMS.values()
         ],
+        # Nomes antigos que ainda podem estar nas mochilas (ex.: "uma lâmina gasta").
+        "apelidos": {apelido: key for apelido, key in ALIASES.items() if key in ITEMS},
     }

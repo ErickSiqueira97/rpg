@@ -76,6 +76,7 @@ from app.engine.world import (
 )
 from app.story import clean_line, validate_attributes
 from app.items import ITEMS, catalogo_publico, descrever, raridade
+from app.inventory import BAU_CAPACIDADE, MOCHILA_CAPACIDADE, agrupar, descartar, mover_bau, usar
 from app.wallet import WalletError, chave_unica
 
 USERNAME = re.compile(r"^[A-Za-z0-9_\u00C0-\u024f]{3,24}$")
@@ -583,8 +584,12 @@ def create_app(
             else:
                 item = {**item, "categoria": "servico", "raridade": "", "raridadeNome": ""}
             loja.append(item)
+        equipamento = equipment_details(satchel)
         return {
             "runas": store.wallet_balance("personagem", character.id, "runas", clock()),
+            "mochila": agrupar(satchel["inventario"], equipamento["paraEquipar"]),
+            "bau": agrupar(list(satchel.get("bau") or [])),
+            "capacidade": {"mochila": MOCHILA_CAPACIDADE, "bau": BAU_CAPACIDADE},
             "inventarioDetalhado": [descrever(nome) for nome in satchel["inventario"]],
             "inventario": satchel["inventario"],
             "equipados": equipment_details(satchel),
@@ -639,6 +644,38 @@ def create_app(
             return _erro(400, "loja", result["linhas"][0])
         character = store.get_character(user.id, character_id)
         return {"ok": True, "linhas": result["linhas"], "cidade": _cidade_payload(character)}
+
+    @app.post("/api/personagens/{character_id}/bau")
+    async def bau(character_id: str, request: Request):
+        """Guardar ou retirar do baú da casa (fora de missão). Tudo validado aqui."""
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        if store.get_character(user.id, character_id) is None:
+            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
+        body = await _body(request)
+        result, _satchel_novo = store.mutate_satchel(user.id, character_id, lambda satchel: mover_bau(
+            satchel, str(body.get("acao") or ""), str(body.get("item") or ""),
+            int(body.get("quantidade") or 1), str(body.get("chave") or "")[:80],
+        ))
+        if not result["ok"]:
+            return _erro(400, "bau", result["linhas"][0])
+        return {"ok": True, "linhas": result["linhas"], "cidade": _cidade_payload(store.get_character(user.id, character_id))}
+
+    @app.post("/api/personagens/{character_id}/descartar")
+    async def descartar_na_cidade(character_id: str, request: Request):
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        if store.get_character(user.id, character_id) is None:
+            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
+        body = await _body(request)
+        result, _satchel_novo = store.mutate_satchel(user.id, character_id, lambda satchel: descartar(
+            satchel, str(body.get("item") or ""), int(body.get("quantidade") or 1), str(body.get("chave") or "")[:80],
+        ))
+        if not result["ok"]:
+            return _erro(400, "mochila", result["linhas"][0])
+        return {"ok": True, "linhas": result["linhas"], "cidade": _cidade_payload(store.get_character(user.id, character_id))}
 
     @app.post("/api/personagens/{character_id}/equipamento")
     async def equipamento_na_cidade(character_id: str, request: Request):
@@ -729,6 +766,44 @@ def create_app(
             "ok": result["ok"], "linhas": result["linhas"], "mundo": world,
             "loja": list(SHOP), "detalhamentoFicha": detail,
         }
+
+    async def _acao_de_mochila_na_missao(request: Request, saga_id: str, acao) -> dict | JSONResponse:
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        memory = store.saga_memory(user.id, saga_id)
+        if memory is None:
+            return _erro(404, "nao_encontrado", "Saga não encontrada.")
+        if mission_terminal(memory["mundo"]):
+            return _erro(400, "missao", "A missão já está encerrada.")
+        if user.id in narrator._busy:
+            # O turno em andamento grava o mundo inteiro ao terminar; esperar evita perder o uso.
+            return _erro(409, "ocupado", "Espere a narração terminar para mexer na mochila.")
+        body = await _body(request)
+        result, world = store.mutate_saga_world(user.id, saga_id, lambda mundo: acao(mundo, body))
+        if not result["ok"]:
+            return _erro(400, "mochila", result["linhas"][0])
+        world = world or memory["mundo"]
+        world["runas"] = store.wallet_balance("personagem", memory["personagemId"], "runas", clock())
+        character = store.get_character(user.id, memory["personagemId"])
+        detail = _character_detail(
+            character.attributes, character.sheet or {}, character.archetype,
+            name=character.name, origin=character.origin, concept=character.concept, world=world,
+        ) if character else None
+        return {"ok": True, "linhas": result["linhas"], "mundo": world, "detalhamentoFicha": detail}
+
+    @app.post("/api/sagas/{saga_id}/usar")
+    async def usar_item(saga_id: str, request: Request):
+        seed = f"{saga_id}|{clock()}"
+        return await _acao_de_mochila_na_missao(request, saga_id, lambda mundo, body: usar(
+            mundo, str(body.get("item") or ""), seed, str(body.get("chave") or "")[:80],
+        ))
+
+    @app.post("/api/sagas/{saga_id}/descartar")
+    async def descartar_na_missao(saga_id: str, request: Request):
+        return await _acao_de_mochila_na_missao(request, saga_id, lambda mundo, body: descartar(
+            mundo, str(body.get("item") or ""), int(body.get("quantidade") or 1), str(body.get("chave") or "")[:80],
+        ))
 
     @app.post("/api/sagas/{saga_id}/equipamento")
     async def alterar_equipamento(saga_id: str, request: Request):

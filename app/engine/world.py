@@ -288,13 +288,27 @@ def buy(world: dict, item_id: str, seed: str) -> dict:
         return {"ok": False, "linhas": ["Já há um elixir ativo."]}
     world["runas"] = runas - cost
     lines = [f"Compra: {item['nome']} por {cost} Runas."]
-    if item["cura"]:
-        count, sides, bonus = item["cura"]
+    if item["colateral"] == "casa":
+        world["casa"] = True
+        world["seguro"] = True
+        lines.append("A casa é um descanso longo seguro.")
+    else:
+        # Na missão, o mercador entrega e o personagem usa na hora (o item não fica na mochila,
+        # para o mesmo efeito não valer duas vezes). Para guardar, compre na cidade.
+        lines.extend(consumable_effect(world, item["cura"], item["colateral"], seed))
+    return {"ok": True, "linhas": lines}
+
+
+def consumable_effect(world: dict, cura: tuple | None, colateral: str, seed: str) -> list[str]:
+    """Efeito de um consumível, decidido pelo motor (dados do SRD 5.2 e colaterais da casa)."""
+    lines = []
+    if cura:
+        count, sides, bonus = cura
         rng = roller(seed + "|pocao")
         healed = sum(rng.randint(1, sides) for _ in range(count)) + bonus
         world["vida"] = min(int(world.get("vidaMax") or healed), int(world.get("vida") or 0) + healed)
         lines.append(f"Cura {healed}. Vida {world['vida']}/{world['vidaMax']}.")
-    if item["colateral"] == "veneno":
+    if colateral == "veneno":
         roll = roller(seed + "|veneno").randint(1, 20) + modifier(10)
         if roll < 12:
             cond = list(world.get("condicoes") or [])
@@ -302,15 +316,7 @@ def buy(world: dict, item_id: str, seed: str) -> dict:
                 cond.append("envenenado")
             world["condicoes"] = cond
             lines.append("O tônico envenena.")
-    elif item["colateral"] == "furia":
+    elif colateral == "furia":
         world["elixir"] = "furia"
         lines.append("Elixir de Fúria ativo. Conta como fonte de dano extra.")
-    elif item["colateral"] == "casa":
-        world["casa"] = True
-        world["seguro"] = True
-        lines.append("A casa é um descanso longo seguro.")
-    inventory = list(world.get("inventario") or [])
-    if item_id not in {"casa"} and item["nome"] not in inventory:
-        inventory.append(item["nome"])
-    world["inventario"] = inventory
-    return {"ok": True, "linhas": lines}
+    return lines

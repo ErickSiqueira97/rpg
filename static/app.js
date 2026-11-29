@@ -1049,22 +1049,27 @@ function renderizarCidade() {
 
   const mochila = document.querySelector("#cidade-mochila");
   mochila.replaceChildren();
-  ((data && data.inventario) || []).forEach((nome, indice) => {
-    const item = document.createElement("li");
-    item.append(document.createTextNode(nome));
-    const detalhe = (data.inventarioDetalhado || [])[indice];
-    if (detalhe) item.append(" ", seloRaridade(detalhe.raridade, detalhe.raridadeNome, detalhe.categoriaNome));
-    const option = ((data.equipados || {}).paraEquipar || []).find((entry) => entry.nome === nome);
-    if (option) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.textContent = "Equipar como " + option.slotNome;
-      button.addEventListener("click", () => alterarEquipamentoCidade("equipar", option));
-      item.append(" ", button);
-    }
-    mochila.append(item);
+  ((data && data.mochila) || []).forEach((linha) => {
+    const acoes = [];
+    if (linha.equipar) acoes.push(botaoMochila("Equipar", "Equipar como " + linha.equipar.slotNome, () => alterarEquipamentoCidade("equipar", linha.equipar)));
+    if (data.casa) acoes.push(botaoMochila("Guardar no baú", "", () => acaoCidade("/bau", { acao: "guardar", item: linha.nome })));
+    acoes.push(botaoMochila("Descartar", "", () => {
+      if (window.confirm("Descartar " + linha.nome + "? O item some da mochila e não volta.")) {
+        acaoCidade("/descartar", { item: linha.nome });
+      }
+    }, "perigo"));
+    mochila.append(linhaMochila(linha, acoes));
   });
   document.querySelector("#cidade-mochila-vazio").hidden = mochila.childElementCount > 0;
+
+  const bau = document.querySelector("#cidade-bau");
+  bau.replaceChildren();
+  ((data && data.bau) || []).forEach((linha) => {
+    bau.append(linhaMochila(linha, [botaoMochila("Retirar", "", () => acaoCidade("/bau", { acao: "retirar", item: linha.nome }))]));
+  });
+  const temCasa = Boolean(data && data.casa);
+  document.querySelector("#cidade-bau-vazio").hidden = !temCasa || bau.childElementCount > 0;
+  document.querySelector("#cidade-sem-casa").hidden = temCasa || !data;
 
   const equipados = document.querySelector("#cidade-equipados");
   equipados.replaceChildren();
@@ -1114,6 +1119,49 @@ function renderizarPreparacao() {
       + (missao.nivelSugerido ? " · nível sugerido " + missao.nivelSugerido : "")
     : "";
   document.querySelector("#prep-iniciar").disabled = !cidadePersonagemId;
+}
+
+// Linha de item (cidade e missão): nome ×quantidade, selo de raridade e ações.
+function linhaMochila(linha, acoes) {
+  const li = document.createElement("li");
+  li.className = "linha-item";
+  const nome = document.createElement("span");
+  nome.className = "item-nome";
+  nome.textContent = linha.nome + (linha.quantidade > 1 ? " ×" + linha.quantidade : "");
+  const info = document.createElement("span");
+  info.className = "item-info";
+  info.append(seloRaridade(linha.raridade, linha.raridadeNome, linha.categoriaNome));
+  const botoes = document.createElement("span");
+  botoes.className = "item-acoes";
+  acoes.forEach((botao) => botoes.append(botao));
+  li.append(nome, info, botoes);
+  return li;
+}
+
+function botaoMochila(rotulo, titulo, acao, tipo) {
+  const botao = document.createElement("button");
+  botao.type = "button";
+  botao.className = tipo === "perigo" ? "link item-perigo" : "botao-secundario";
+  botao.textContent = rotulo;
+  if (titulo) botao.title = titulo;
+  botao.addEventListener("click", acao);
+  return botao;
+}
+
+async function acaoCidade(caminho, corpo) {
+  if (!cidadePersonagemId) return;
+  try {
+    const chave = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random());
+    const data = await api("/api/personagens/" + cidadePersonagemId + caminho, {
+      method: "POST",
+      body: JSON.stringify(Object.assign({ chave }, corpo)),
+    });
+    cidadeData = data.cidade;
+    renderizarCidade();
+    say((data.linhas || []).join(" "));
+  } catch (error) {
+    say(error.message);
+  }
 }
 
 async function comprarNaCidade(item) {
@@ -1962,6 +2010,7 @@ function paragrafo(className, text) {
 }
 
 async function abrirSaga(id) {
+  await carregarCatalogoItens().catch(() => null);
   const saga = await api("/api/sagas/" + id);
   sagaId = saga.id;
   localStorage.setItem("sagaId", saga.id);
@@ -2076,19 +2125,20 @@ function preencherPainel(mundo, resumo, ficha) {
   document.querySelector("#painel-equipados-vazio").hidden = equipados.childElementCount > 0;
   const itens = document.querySelector("#inventario");
   itens.replaceChildren();
-  (mundo.inventario || []).forEach((nome) => {
-    const item = document.createElement("li");
-    item.append(document.createTextNode(nome));
-    const option = (equipamento.paraEquipar || []).find((entry) => entry.nome === nome);
-    if (option) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.textContent = "Equipar";
-      button.title = "Equipar como " + option.slotNome;
-      button.addEventListener("click", () => alterarEquipamento("equipar", option));
-      item.append(" ", button);
+  const encerrada = missaoEncerrada(mundo);
+  agruparItens(mundo.inventario || []).forEach((linha) => {
+    const acoes = [];
+    const option = (equipamento.paraEquipar || []).find((entry) => entry.nome === linha.nome);
+    if (!encerrada) {
+      if (option) acoes.push(botaoMochila("Equipar", "Equipar como " + option.slotNome, () => alterarEquipamento("equipar", option)));
+      if (linha.usavel) acoes.push(botaoMochila("Usar", "Usar agora (o motor aplica o efeito)", () => acaoMissao("/usar", { item: linha.nome })));
+      acoes.push(botaoMochila("Descartar", "", () => {
+        if (window.confirm("Descartar " + linha.nome + "? O item some da mochila e não volta.")) {
+          acaoMissao("/descartar", { item: linha.nome });
+        }
+      }, "perigo"));
     }
-    itens.append(item);
+    itens.append(linhaMochila(linha, acoes));
   });
   document.querySelector("#inventario-vazio").hidden = itens.childElementCount > 0;
   const pistas = document.querySelector("#painel-pistas");
@@ -2394,6 +2444,64 @@ function renderizarEquipamentos(mundo, equipment) {
     equipped.append(item);
   });
   document.querySelector("#ficha-aventura-equipamento-vazio").hidden = equipped.childElementCount > 0;
+}
+
+// Catálogo de itens (só leitura) para agrupar e rotular a mochila da missão.
+let catalogoItens = null;
+function infoItem(nome) {
+  const chave = String(nome).toLocaleLowerCase("pt-BR").split(/\s+/).join(" ");
+  const item = catalogoItens && catalogoItens.porNome[chave];
+  if (!item) return { id: "", nome, categoria: "especial", categoriaNome: "Especial ou de missão", raridade: "comum", raridadeNome: "Comum", empilhavel: false };
+  return { id: item.id, nome, categoria: item.categoria, categoriaNome: catalogoItens.categorias[item.categoria] || "", raridade: item.raridade, raridadeNome: item.raridadeNome, empilhavel: Boolean(item.empilhavel) };
+}
+
+function agruparItens(nomes) {
+  const linhas = [];
+  const pilhas = {};
+  nomes.forEach((nome) => {
+    const info = infoItem(nome);
+    const chave = info.id || "nome:" + nome;
+    if (info.empilhavel && pilhas[chave]) {
+      pilhas[chave].quantidade += 1;
+      return;
+    }
+    const linha = Object.assign({}, info, { quantidade: 1, usavel: info.categoria === "consumivel" });
+    linhas.push(linha);
+    if (info.empilhavel) pilhas[chave] = linha;
+  });
+  return linhas;
+}
+
+async function carregarCatalogoItens() {
+  if (catalogoItens) return catalogoItens;
+  const data = await api("/api/itens");
+  const porNome = {};
+  const porId = {};
+  data.itens.forEach((item) => {
+    porId[item.id] = item;
+    porNome[item.nome.toLocaleLowerCase("pt-BR").split(/\s+/).join(" ")] = item;
+  });
+  Object.entries(data.apelidos || {}).forEach(([apelido, id]) => { if (porId[id]) porNome[apelido] = porId[id]; });
+  const categorias = {};
+  data.categorias.forEach((cat) => { categorias[cat.id] = cat.nome; });
+  catalogoItens = { porNome, categorias };
+  return catalogoItens;
+}
+
+async function acaoMissao(caminho, corpo) {
+  if (!sagaId) return;
+  try {
+    const chave = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random());
+    const data = await api("/api/sagas/" + sagaId + caminho, {
+      method: "POST",
+      body: JSON.stringify(Object.assign({ chave }, corpo)),
+    });
+    if (fichaAtual && data.detalhamentoFicha) fichaAtual.detalhamento = data.detalhamentoFicha;
+    preencherPainel(data.mundo, resumoSagaAtual, fichaAtual);
+    say((data.linhas || []).join(" "));
+  } catch (error) {
+    say(error.message);
+  }
 }
 
 async function alterarEquipamento(action, item) {

@@ -424,6 +424,33 @@ class Store:
                        (json.dumps(satchel, ensure_ascii=False), character_id, user_id))
             return result
 
+    def mutate_satchel(self, user_id: str, character_id: str, mutate) -> tuple[dict, dict | None]:
+        """Lê a mochila atual do banco, aplica `mutate` e grava na mesma transação (se ok)."""
+        with self.transaction() as db:
+            row = db.execute("SELECT satchel_json FROM characters WHERE id = ? AND user_id = ?", (character_id, user_id)).fetchone()
+            if row is None:
+                return {"ok": False, "linhas": ["Ficha não encontrada."]}, None
+            satchel = json.loads(row["satchel_json"]) if row["satchel_json"] else {}
+            satchel = dict(satchel) if isinstance(satchel, dict) else {}
+            result = mutate(satchel)
+            if result.get("ok") and not result.get("repetida"):
+                db.execute("UPDATE characters SET satchel_json = ? WHERE id = ? AND user_id = ?",
+                           (json.dumps(satchel, ensure_ascii=False), character_id, user_id))
+            return result, satchel
+
+    def mutate_saga_world(self, user_id: str, saga_id: str, mutate) -> tuple[dict, dict | None]:
+        """Lê o mundo atual da missão, aplica `mutate` e grava na mesma transação (se ok)."""
+        with self.transaction() as db:
+            row = db.execute("SELECT world_json FROM sagas WHERE id = ? AND user_id = ?", (saga_id, user_id)).fetchone()
+            if row is None:
+                return {"ok": False, "linhas": ["Saga não encontrada."]}, None
+            world = json.loads(row["world_json"] or "{}")
+            result = mutate(world)
+            if result.get("ok") and not result.get("repetida"):
+                db.execute("UPDATE sagas SET world_json = ? WHERE id = ? AND user_id = ?",
+                           (json.dumps(world, ensure_ascii=False), saga_id, user_id))
+            return result, world
+
     def spend_runas_in_saga(self, user_id: str, saga_id: str, key: str, now: int, mutate) -> tuple[dict, dict | None]:
         """Compra dentro da missão: débito em Runas e efeito no mundo na MESMA transação."""
         with self.transaction() as db:

@@ -762,8 +762,8 @@ body a { color: var(--carmim); text-underline-offset: 0.18em; text-decoration-th
 #lobby [role="tabpanel"] { padding-top: 0.5rem; }
 #lobby [role="tabpanel"] h3 { margin: 0.9rem 0 0.35rem; font: 400 1.25rem/1.2 var(--titulo); }
 #lobby [role="tabpanel"] h4 { margin: 1rem 0 0.2rem; font: 600 0.78rem/1.3 var(--texto); text-transform: uppercase; letter-spacing: 0.12em; color: var(--sepia); }
-#lobby #cidade-mochila, #lobby #cidade-equipados { margin: 0; padding: 0; list-style: none; }
-#lobby #cidade-mochila li, #lobby #cidade-equipados li {
+#lobby #cidade-mochila, #lobby #cidade-equipados, #lobby #cidade-bau { margin: 0; padding: 0; list-style: none; }
+#lobby #cidade-mochila li, #lobby #cidade-equipados li, #lobby #cidade-bau li {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -772,9 +772,12 @@ body a { color: var(--carmim); text-underline-offset: 0.18em; text-decoration-th
   padding: 0.35rem 0;
   border-bottom: 1px dotted var(--filete);
 }
-#lobby #cidade-mochila li button, #lobby #cidade-equipados li button {
+#lobby #cidade-mochila li button, #lobby #cidade-equipados li button, #lobby #cidade-bau li button {
   margin: 0;
-  min-height: 2.5rem;
+  min-height: 2.75rem;
+  background: transparent;
+  text-transform: none;
+  letter-spacing: 0;
   padding: 0 0.25rem;
   border: 0;
   color: var(--carmim);
@@ -1609,3 +1612,20 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
 .selo-raridade[data-raridade="lendario"] { border: 3px double var(--ouro); color: var(--tinta); }
 .selo-raridade[data-raridade="mitico"] { border: 3px double var(--carmim); color: var(--carmim); }
 .selo-raridade[data-raridade="servico"] { border-style: dashed; }
+
+/* =====================================================================
+   MOCHILA E BAÚ (E2): linha de item com quantidade, raridade e ações.
+   ===================================================================== */
+.gravura .linha-item, #lobby .linha-item {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "nome acoes" "info acoes";
+  align-items: center; gap: 0.15rem 0.75rem; padding: 0.45rem 0; border-bottom: 1px dotted var(--filete);
+}
+.linha-item .item-nome { grid-area: nome; overflow-wrap: anywhere; }
+.linha-item .item-info { grid-area: info; }
+.linha-item .item-acoes { grid-area: acoes; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.35rem; }
+.linha-item .item-acoes button { margin: 0; min-height: 2.75rem; }
+.linha-item .item-perigo { color: var(--carmim); border: 0; background: transparent; }
+@media (max-width: 32rem) {
+  .gravura .linha-item, #lobby .linha-item { grid-template-columns: 1fr; grid-template-areas: "nome" "info" "acoes"; }
+  .linha-item .item-acoes { justify-content: flex-start; }
+}

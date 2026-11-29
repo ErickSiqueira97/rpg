@@ -1,0 +1,142 @@
+"""Mochila e baú (E2).
+
+Fonte única de verdade: a ficha guarda `inventario` (mochila) e `bau` (baú da casa) como
+listas de unidades (um nome por unidade). Empilhar é só apresentação: itens empilháveis
+aparecem agrupados com quantidade; os demais, um por linha. O baú nunca vai para a missão.
+"""
+
+from __future__ import annotations
+
+from app.engine.world import consumable_effect
+from app.items import descrever, item_por_id
+
+# Capacidade ainda não balanceada: None = sem limite. O código já respeita um número se definido.
+MOCHILA_CAPACIDADE: int | None = None
+BAU_CAPACIDADE: int | None = None
+MAX_CHAVES = 30
+
+
+def chave_item(nome: object) -> str:
+    info = descrever(nome)
+    return info["id"] or "nome:" + " ".join(str(nome).casefold().split())
+
+
+def agrupar(nomes: list, para_equipar: list | None = None) -> list[dict]:
+    """Linhas para a tela: empilháveis somados; não empilháveis um por linha."""
+    linhas: list[dict] = []
+    por_chave: dict[str, dict] = {}
+    opcoes = {chave_item(item["nome"]): item for item in (para_equipar or [])}
+    for nome in nomes or []:
+        info = descrever(nome)
+        chave = chave_item(nome)
+        definicao = item_por_id(info["id"]) if info["id"] else None
+        empilhavel = bool(definicao and definicao.get("empilhavel"))
+        if empilhavel and chave in por_chave:
+            por_chave[chave]["quantidade"] += 1
+            continue
+        linha = {
+            **info,
+            "chave": chave,
+            "quantidade": 1,
+            "empilhavel": empilhavel,
+            "usavel": info["categoria"] == "consumivel",
+            "equipar": opcoes.get(chave),
+        }
+        linhas.append(linha)
+        if empilhavel:
+            por_chave[chave] = linha
+    return linhas
+
+
+def _tirar(lista: list, chave: str, quantidade: int) -> list[str]:
+    tirados = []
+    for _ in range(quantidade):
+        indice = next((i for i, nome in enumerate(lista) if chave_item(nome) == chave), None)
+        if indice is None:
+            break
+        tirados.append(lista.pop(indice))
+    return tirados
+
+
+def _cabe(lista: list, capacidade: int | None, quantidade: int) -> bool:
+    return capacidade is None or len(lista) + quantidade <= capacidade
+
+
+def _repetida(satchel: dict, chave: str) -> bool:
+    return bool(chave) and chave in (satchel.get("chavesRecentes") or [])
+
+
+def _lembrar(satchel: dict, chave: str) -> None:
+    if chave:
+        satchel["chavesRecentes"] = ((satchel.get("chavesRecentes") or []) + [chave])[-MAX_CHAVES:]
+
+
+def mover_bau(satchel: dict, acao: str, item: str, quantidade: int = 1, chave: str = "") -> dict:
+    """Guardar (mochila → baú) ou retirar (baú → mochila). Exige casa. Nada some nem duplica."""
+    if _repetida(satchel, chave):
+        return {"ok": True, "repetida": True, "linhas": ["Pedido repetido ignorado."]}
+    if not satchel.get("casa"):
+        return {"ok": False, "linhas": ["O baú fica na casa: compre a Casa na loja para usá-lo."]}
+    quantidade = max(1, min(99, int(quantidade or 1)))
+    mochila = list(satchel.get("inventario") or [])
+    bau = list(satchel.get("bau") or [])
+    alvo = chave_item(item)
+    if acao == "guardar":
+        origem, destino, capacidade, onde = mochila, bau, BAU_CAPACIDADE, "baú"
+    elif acao == "retirar":
+        origem, destino, capacidade, onde = bau, mochila, MOCHILA_CAPACIDADE, "mochila"
+    else:
+        return {"ok": False, "linhas": ["Ação do baú inválida."]}
+    disponivel = sum(1 for nome in origem if chave_item(nome) == alvo)
+    if disponivel < quantidade:
+        return {"ok": False, "linhas": ["Não há essa quantidade para mover."]}
+    if not _cabe(destino, capacidade, quantidade):
+        return {"ok": False, "linhas": [f"Não cabe mais nada na {onde}."]}
+    movidos = _tirar(origem, alvo, quantidade)
+    destino.extend(movidos)
+    satchel["inventario"], satchel["bau"] = mochila, bau
+    _lembrar(satchel, chave)
+    verbo = "guardado no baú" if acao == "guardar" else "foi para a mochila"
+    return {"ok": True, "linhas": [f"{movidos[0]} ×{len(movidos)} {verbo}." if len(movidos) > 1 else f"{movidos[0]} {verbo}."]}
+
+
+def descartar(bolsa: dict, item: str, quantidade: int = 1, chave: str = "") -> dict:
+    """Descarta da mochila (cidade ou missão). Item equipado precisa ser desequipado antes."""
+    if _repetida(bolsa, chave):
+        return {"ok": True, "repetida": True, "linhas": ["Pedido repetido ignorado."]}
+    quantidade = max(1, min(99, int(quantidade or 1)))
+    mochila = list(bolsa.get("inventario") or [])
+    alvo = chave_item(item)
+    if sum(1 for nome in mochila if chave_item(nome) == alvo) < quantidade:
+        return {"ok": False, "linhas": ["Esse item não está na mochila (se estiver equipado, desequipe antes)."]}
+    tirados = _tirar(mochila, alvo, quantidade)
+    bolsa["inventario"] = mochila
+    _lembrar(bolsa, chave)
+    return {"ok": True, "linhas": [f"Descartado: {tirados[0]}" + (f" ×{len(tirados)}." if len(tirados) > 1 else ".")]}
+
+
+def usar(world: dict, item: str, seed: str, chave: str = "") -> dict:
+    """Usa um consumível da mochila durante a missão: efeito do motor e uma unidade a menos."""
+    if _repetida(world, chave):
+        return {"ok": True, "repetida": True, "linhas": ["Pedido repetido ignorado."]}
+    if world.get("derrota") or int(world.get("vida") or 0) <= 0:
+        return {"ok": False, "linhas": ["Personagem derrotado não pode usar itens nesta missão."]}
+    info = descrever(item)
+    definicao = item_por_id(info["id"]) if info["id"] else None
+    if not definicao or definicao["categoria"] != "consumivel":
+        return {"ok": False, "linhas": ["Esse item não é consumível."]}
+    mochila = list(world.get("inventario") or [])
+    alvo = chave_item(item)
+    if not any(chave_item(nome) == alvo for nome in mochila):
+        return {"ok": False, "linhas": ["Esse item não está na mochila."]}
+    mecanica = definicao.get("mecanica") or {}
+    cura = tuple(mecanica["cura"]) if mecanica.get("cura") else None
+    if cura and int(world.get("vida") or 0) >= int(world.get("vidaMax") or 0):
+        return {"ok": False, "linhas": ["A vida já está cheia: a poção ficaria desperdiçada."]}
+    if mecanica.get("colateral") == "furia" and world.get("elixir"):
+        return {"ok": False, "linhas": ["Já há um elixir ativo."]}
+    linhas = consumable_effect(world, cura, mecanica.get("colateral") or "", seed)
+    _tirar(mochila, alvo, 1)
+    world["inventario"] = mochila
+    _lembrar(world, chave)
+    return {"ok": True, "linhas": [f"Usou: {definicao['nome']}."] + linhas}
