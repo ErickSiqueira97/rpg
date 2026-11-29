@@ -93,6 +93,7 @@ class Settings:
     max_recent: int = 8
     max_context_tokens: int = 2800
     summary_max_tokens: int = 450
+    memory_max_tokens: int = 450
     message_max_tokens: int = 180
     temperature: float = 0.8
     max_output_tokens: int = 700
@@ -162,6 +163,7 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         max_recent=_int("NARRATOR_MAX_RECENT", get("NARRATOR_MAX_RECENT"), 8),
         max_context_tokens=_int("NARRATOR_MAX_TOKENS", get("NARRATOR_MAX_TOKENS"), 2800),
         summary_max_tokens=_int("SUMMARY_MAX_TOKENS", get("SUMMARY_MAX_TOKENS"), 450),
+        memory_max_tokens=_int("MEMORY_MAX_TOKENS", get("MEMORY_MAX_TOKENS"), 450),
         message_max_tokens=_int("MESSAGE_MAX_TOKENS", get("MESSAGE_MAX_TOKENS"), 180),
         temperature=float(get("NARRATOR_TEMPERATURE", "0.8") or "0.8"),
         max_output_tokens=_int("NARRATOR_MAX_OUTPUT_TOKENS", get("NARRATOR_MAX_OUTPUT_TOKENS"), 700),

@@ -13,7 +13,9 @@ from app.llm import NarratorUnavailable, log_narrator_failure, player_failure_te
 from app.missions import format_script, mission_by_id, opening_command
 from app.moderation import Moderator
 from app.plans import daily_limit, day_key, effective_plan, llm_route, next_reset_at
+from app import memory as memoria
 from app.engine.npcs import mundo_publico, ocultar, ocultar_no_patch, termos_secretos, vazamentos
+from app.engine.npcs import ocultar as npc_ocultar
 from app.engine.resolve import contradicts, ensure_defeated, format_locked, parse_intent, resolve_action
 from app.engine.world import merge_satchel, mission_terminal
 from app.engine.rng import state_seed, turn_key
@@ -193,6 +195,9 @@ class Narrator:
                 model = ""
                 provider_prompt = None
                 provider_completion = None
+                # Campanha anterior à Memory Engine: registra o que existe como "não verificado".
+                memoria.semear_campanha_antiga(self.store, saga_id, memory["mundo"], memory["resumo"])
+                memory["mundo"]["turnoAtual"] = message_count
                 if resolved is None:
                     arbiter_prompt = ARBITER_PROMPT
                     if memory.get("tipo") == "saga":
@@ -237,6 +242,10 @@ class Narrator:
                     yield GameEvent("dados", {"mesa": resolved["mesa"]})
                 character.sheet = resolved.get("sheet") or character.sheet
                 locked_world = resolved.get("mundo") or memory["mundo"]
+                recuperado = memoria.recuperar(
+                    self.store, saga_id, world=locked_world, action=player_text or "",
+                    orcamento=self.settings.memory_max_tokens,
+                )
                 package = assemble_context(
                     character=character,
                     world=locked_world,
@@ -248,6 +257,7 @@ class Narrator:
                     max_context_tokens=self.settings.max_context_tokens,
                     summary_max_tokens=self.settings.summary_max_tokens,
                     message_max_tokens=self.settings.message_max_tokens,
+                    memory_block=recuperado["texto"],
                 )
                 raw: list[str] = []
                 extractor = NarrativeExtractor()
@@ -322,7 +332,43 @@ class Narrator:
                         beat=ocultar(parsed.beat, locked_world),
                         patch=ocultar_no_patch(parsed.patch, locked_world),
                     )
-                rewritten = False
+                # Validador de coerência (memória + motor): uma reescrita; se insistir, cena segura.
+                narracao_valida = True
+                texto_jogador = "" if abertura else (player_text or "")
+                problemas = memoria.validar(
+                    parsed.narrative, world=locked_world, resolved=resolved, conhecimento=recuperado["conhecimento"],
+                    missao_encerra=memoria.conclusao_aceita(locked_world, parsed.patch, texto_jogador, abertura),
+                )
+                diagnosticos = [memoria.diagnostico("recuperacao", message_count, recuperado["metricas"])]
+                if problemas:
+                    retry = list(package.messages) + [
+                        {"role": "assistant", "content": "".join(raw)},
+                        {"role": "user", "content": (
+                            "A narração contradiz fatos confirmados. Reescreva sem mudar o resultado dos dados, corrigindo: "
+                            + " ".join(problemas)
+                        )},
+                    ]
+                    reescrita = False
+                    try:
+                        retried, model, provider_prompt, provider_completion = await self._gather(route, retry, expect="prose")
+                        again = parse_narration(retried)
+                        if again.narrative.strip() and not contradicts(again.narrative, resolved) and not memoria.validar(
+                            again.narrative, world=locked_world, resolved=resolved, conhecimento=recuperado["conhecimento"],
+                            missao_encerra=memoria.conclusao_aceita(locked_world, again.patch, texto_jogador, abertura),
+                        ):
+                            parsed = replace(again, narrative=npc_ocultar(again.narrative, locked_world),
+                                             beat=npc_ocultar(again.beat, locked_world),
+                                             patch=ocultar_no_patch(again.patch, locked_world))
+                            reescrita = True
+                    except NarratorUnavailable:
+                        pass
+                    if not reescrita:
+                        # Não aceita a contradição nem muda o mundo com base nela.
+                        parsed = replace(parsed, narrative=memoria.narrativa_segura(resolved, locked_world), beat="", patch={})
+                        narracao_valida = False
+                    diagnosticos.append(memoria.diagnostico(
+                        "validacao", message_count, {"problemas": problemas, "reescrita": reescrita}))
+                rewritten = bool(problemas)
                 if moralizes(parsed.narrative):
                     # O narrador não dá sermão por linguagem: pede reescrita e, se insistir, corta as frases.
                     retry = list(package.messages) + [
@@ -369,6 +415,8 @@ class Narrator:
                     if field in locked_world:
                         world[field] = locked_world[field]
                 apply_engine_updates(world, engine_updates)
+                memoria.sincronizar_presenca(world, str(locked_world.get("local") or locked_world.get("lugar") or ""),
+                                             patch, "" if abertura else (player_text or ""))
                 if locked_world.get("roteiroId"):
                     world["lugar"] = locked_world.get("lugar")
                     world["missoes"] = locked_world.get("missoes") or []
@@ -423,6 +471,13 @@ class Narrator:
                 beat = parsed.beat if output_refusal is None else "A cena foi interrompida."
                 beat = use_character_name(beat, character.name, user.username)
                 summary = update_summary(memory["resumo"], beat, self.settings.summary_max_tokens)
+                registro = memoria.extrair(
+                    antes=memory["mundo"], depois=world, resolved=resolved, player_text="" if abertura else (player_text or ""),
+                    beat=beat if narracao_valida else "", patch=patch, narracao_valida=narracao_valida,
+                    turno=message_count, personagem=character.name,
+                )
+                registro["conhecimentos"] += memoria.transmissoes(self.store, saga_id, world, patch, message_count)
+                registro["diagnosticos"] = diagnosticos
                 title = memory["titulo"]
                 saga_name = world.get("saga")
                 if saga_name and saga_name != "a revelar":
@@ -442,6 +497,7 @@ class Narrator:
                     provider_prompt_tokens=provider_prompt,
                     provider_completion_tokens=provider_completion,
                     now=now,
+                    memoria=registro,
                 )
                 saved = True
                 self.store.clear_pending_rolls(saga_id)

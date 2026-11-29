@@ -229,11 +229,22 @@ def resolve_action(
     abertura: bool,
     now: int,
 ) -> dict:
+    pre_lines: list[str] = []
+    if not abertura and action:
+        # Estado mecânico de objetos e alcance de diálogo vem antes da rolagem (app/engine/objetos.py).
+        from app.engine import objetos
+
+        world = json.loads(json.dumps(world))
+        pre_lines = [*objetos.processar(world, action, int(world.get("turnoAtual") or 0)), *objetos.alcance_dialogo(world, action)]
     with registrar_dados() as registro:
         res = _resolve_action(
             character=character, world=world, action=action, intent=intent, seed=seed,
             mode=mode, profile=profile, abertura=abertura, now=now,
         )
+    if pre_lines:
+        res["linhas"] = [*pre_lines, *(res.get("linhas") or [])]
+        if isinstance(res.get("mundo"), dict):
+            res["mundo"]["ultimaLinhas"] = list(res["linhas"])
     if not abertura:
         _npc_hook(res, character=character, action=action, intent=intent, seed=seed)
     _mark_engine_progress(res.get("mundo") or {})
@@ -753,6 +764,14 @@ def _bonus_and_sides(character, sheet: dict, world: dict, *, kind: str, ability:
 
         if any(bond_effect(int((bond or {}).get("nivel") or 0)) == "vantagem_quando_parceiro_cai" for bond in (world.get("lacos") or {}).values()):
             advantage = True
+
+    if skill in {"furtividade", "acrobacia"}:
+        from app.engine.objetos import volumoso_carregado
+
+        fardo = volumoso_carregado(world)
+        if fardo is not None:
+            disadvantage = True
+            notes.append(f"carregando {fardo.get('nome')}")
 
     # Efeitos tipados de equipamento (só o que está equipado; ver app/engine/effects.py).
     from app.engine.effects import bonus_teste

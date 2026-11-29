@@ -14,6 +14,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
+from app.memory_store import MemoryStoreMixin
 from app.missions import mission_by_id
 from app.plans import trial_ends
 from app.story import Character
@@ -47,7 +48,7 @@ class User:
     created_at: int
 
 
-class Store:
+class Store(MemoryStoreMixin):
     def __init__(self, path: str):
         if path != ":memory:":
             Path(path).parent.mkdir(parents=True, exist_ok=True)
@@ -60,6 +61,7 @@ class Store:
         self._lock = threading.RLock()
         self._migrate()
         self._migrate_runas_to_wallets()
+        self._migrate_memory()
 
     def close(self) -> None:
         with self._lock:
@@ -1279,7 +1281,10 @@ class Store:
         provider_prompt_tokens: int | None,
         provider_completion_tokens: int | None,
         now: int,
-    ) -> None:
+        memoria: dict | None = None,
+    ) -> dict | None:
+        """Mensagens, mundo, turno e memória do turno gravam juntos ou nada grava."""
+        criados = None
         with self._lock:
             self._db.execute("BEGIN IMMEDIATE")
             try:
@@ -1321,10 +1326,13 @@ class Store:
                         now,
                     ),
                 )
+                if memoria:
+                    criados = self._memory_write(self._db, saga_id, memoria, now)
                 self._db.execute("COMMIT")
             except Exception:
                 self._db.execute("ROLLBACK")
                 raise
+        return criados
 
     def daily_turns(self, user_id: str, day: str) -> int:
         with self._lock:

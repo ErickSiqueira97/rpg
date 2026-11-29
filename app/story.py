@@ -41,13 +41,16 @@ Regras:
 - NPCs marcados como SEGREDO: você conhece a verdade, o jogador não. Nunca diga, insinue nem confirme a identidade ou a profissão secreta; chame o NPC pela aparência. Ele age pelo estado e pela personalidade descritos (mente, desvia, se mostra nervoso, faz perguntas) e nunca confessa sozinho. Pistas novas sobre ele só chegam pelo RESULTADO_TRAVADO; narre exatamente essas, sem acrescentar outras que entreguem a verdade.
 - Reações de NPC (fugir, esconder carga, chamar alguém, atacar, ir ver um barulho) são decididas pelo motor e vêm nas linhas do RESULTADO_TRAVADO. Não invente outra reação mais grave.
 - Graus do teste: "parcial" = o protagonista consegue parte do que queria, com a complicação indicada; "desastre" = complicação proporcional ao que foi tentado (ruído, rastro, oportunidade perdida, desconfiança). Desastre nunca é morte, ferimento sem rolagem, perda de item importante nem fim da missão.
+- MEMÓRIA ESTRUTURADA é o que de fato aconteceu, com a origem de cada item. O estado atual do motor vale sobre qualquer lembrança: objeto largado continua onde ficou e não está com o protagonista; NPC fora de cena não fala nem vê o protagonista.
+- Cada NPC sabe só o que a memória diz que ele presenciou ou recebeu. Não faça um NPC comentar o que não viu nem ouviu. Se um NPC contar algo a outro presente na cena, registre em "transmissoes".
+- Quando o protagonista se move, os NPCs ficam onde estavam, a não ser quem o acompanha ("acompanha": true) ou quem chega ao novo local ("chegou": true).
 - Responda só neste formato, sem texto fora das marcas:
 
 <narrativa>
 prosa para o jogador
 </narrativa>
 <estado>
-{"beat":"uma frase factual do que mudou, com o nome da ficha","era":"","saga":"","lugar":"","local":"local exato, só se o jogador se moveu","pistas":["pista nova revelada neste turno"],"marcos":{"causaDescoberta":false,"caixaAberta":false,"escolhaFinal":""},"ativarInimigos":[],"quando":"","vida":null,"energia":null,"ganhar":[],"perder":[],"sinais":{},"objetivo":"objetivo atual, ou o novo rumo se a ação quebrou o anterior","objetivoStatus":"ativa","loja":false,"npcs":[{"nome":"","papel":"","disposicao":"","personalidade":"","objetivos":"","conhecimentos":"","relacoes":"","notas":""}],"missoes":[{"titulo":"","status":"ativa","resumo":""}]}
+{"beat":"uma frase factual do que mudou, com o nome da ficha","era":"","saga":"","lugar":"","local":"local exato, só se o jogador se moveu","pistas":["pista nova revelada neste turno"],"marcos":{"causaDescoberta":false,"caixaAberta":false,"escolhaFinal":""},"ativarInimigos":[],"quando":"","vida":null,"energia":null,"ganhar":[],"perder":[],"sinais":{},"objetivo":"objetivo atual, ou o novo rumo se a ação quebrou o anterior","objetivoStatus":"ativa","loja":false,"npcs":[{"nome":"","papel":"","disposicao":"","personalidade":"","objetivos":"","conhecimentos":"","relacoes":"","notas":"","acompanha":false,"chegou":false}],"transmissoes":[{"de":"","para":"","sobre":""}],"missoes":[{"titulo":"","status":"ativa","resumo":""}]}
 </estado>
 
 Omita do JSON o que não mudou. beat é obrigatório e único por turno. Se a ação quebrar, cumprir ou desviar o objetivo, mande objetivoStatus falhou, desviada ou concluida e o objetivo novo, sem abandonar o fim do roteiro. Se alterar npcs ou missoes, mande a lista completa (no máximo 6 NPCs e 4 missões). Marque a condição original como falhou quando ela deixar de valer. Mande "loja": true só quando um vendedor ou loja estiver acessível no local; false quando não houver.
@@ -418,6 +421,8 @@ def apply_patch(world: dict, patch: dict) -> dict:
                 continue
             old = previous.pop(key, None)
             if old:
+                if old.get("local"):
+                    npc["local"] = old["local"]  # o local é do motor (app.memory.sincronizar_presenca)
                 npc["papel"] = old.get("papel") or npc["papel"]
                 for field in ("personalidade", "objetivos", "conhecimentos", "relacoes", "notas"):
                     npc[field] = _merge_canonical_text(old.get(field), npc[field])
@@ -476,6 +481,8 @@ def apply_patch(world: dict, patch: dict) -> dict:
 def _npc(item: dict) -> dict:
     disposition = item.get("disposicao") or item.get("disposição") or ""
     return {
+        "acompanha": bool(item.get("acompanha")),
+        "chegou": bool(item.get("chegou")),
         "nome": _clip_text(item.get("nome"), 60),
         "papel": _clip_text(item.get("papel") or "", 60),
         "disposicao": _clip_text(disposition, 40),
@@ -615,6 +622,7 @@ def format_world(world: dict) -> str:
         ),
         f"Condições: {conditions} · Formas: {forms} · Procurado: {world.get('procurado') or 0}★ · Runas: {world.get('runas') or 0}",
         "Itens: " + (", ".join(world.get("inventario") or []) or "nenhum"),
+        "Objetos da missão: " + ("; ".join(_describe_object(o) for o in (world.get("objetos") or []) if isinstance(o, dict)) or "nenhum"),
         "Equipado: " + (", ".join(
             str(entry.get("nome") if isinstance(entry, dict) else entry) for entry in (world.get("equipados") or {}).values()
         ) or "nada"),
@@ -649,6 +657,12 @@ def format_world(world: dict) -> str:
         *(quests or ["- nenhuma"]),
     ]
     return "\n".join(lines)
+
+
+def _describe_object(item: dict) -> str:
+    from app.engine.objetos import descrever
+
+    return descrever(item)
 
 
 def _challenge_lines(world: dict) -> list[str]:
@@ -739,6 +753,7 @@ def assemble_context(
     max_context_tokens: int,
     summary_max_tokens: int,
     message_max_tokens: int,
+    memory_block: str = "",
 ) -> Package:
     """Pacote estável: o mesmo texto segue para o Gemini, o OpenRouter ou o Cloudflare."""
     summary = update_summary(summary, "", summary_max_tokens)
@@ -753,6 +768,9 @@ def assemble_context(
             "MUNDO E NPCS",
             format_world(world),
         ]
+        if memory_block:
+            # Eventos e fatos persistentes: não somem quando o resumo é compactado.
+            blocks.extend(["MEMÓRIA ESTRUTURADA", memory_block])
         if script:
             blocks.extend(["ROTEIRO", script])
         canon = "\n\n".join(blocks)

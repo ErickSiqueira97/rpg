@@ -1678,3 +1678,9 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
 #lobby .tecnica button { justify-self: start; }
 #lobby .tecnicas-deck-resumo { font: 400 1.1rem/1.3 var(--titulo); color: var(--tinta); }
 #lobby #tecnicas-salvar { margin-top: 0.75rem; }
+
+/* Narração em rascunho: chega aos poucos e só vira definitiva depois da validação no servidor. */
+.narrador[data-provisorio="true"] { opacity: 0.72; }
+.narrador[data-provisorio="true"]::after {
+  content: " · confirmando a cena…"; font: italic 0.85rem/1.4 var(--texto); color: var(--sepia);
+}

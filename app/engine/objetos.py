@@ -1,0 +1,133 @@
+"""Objetos da cena e alcance de diálogo: estado mecânico que o narrador não decide.
+
+``mundo.objetos`` guarda objetos de história (a caixa de Maíra, um livro, uma chave) com
+local, portador e histórico. Pegar e largar saem do texto do jogador e são validados aqui:
+só se pega o que está no mesmo local (ou o que um NPC presente entrega). O objeto largado
+continua no mundo, no local onde ficou.
+
+Objeto volumoso carregado dá Desvantagem em Furtividade e Acrobacia (é difícil ser
+silencioso abraçado a uma caixa); largou, a penalidade acaba.
+"""
+
+from __future__ import annotations
+
+import re
+import unicodedata
+
+PEGAR = r"\b(pego|pegar|apanho|apanhar|recolho|recolher|levanto|agarro|agarrar|recebo|receber|aceito|carrego|carregar|levo|levar|guardo|guardar)\b"
+LARGAR = r"\b(deixo|deixar|largo|largar|solto|soltar|abandono|abandonar|coloco|colocar|ponho|pouso|escondo|esconder|entrego|entregar)\b"
+FALAR = r"\b(falo com|falar com|converso com|conversar com|pergunto (a|ao|para)|digo (a|ao|para)|chamo|grito para|sussurro para|peco (a|ao)|conto (a|ao|para))\s+"
+
+
+def _fold(text: object) -> str:
+    normalized = unicodedata.normalize("NFKD", str(text or "").lower())
+    return "".join(char for char in normalized if not unicodedata.combining(char))
+
+
+def mesmo_local(a: object, b: object) -> bool:
+    fa, fb = _fold(a).strip(), _fold(b).strip()
+    return bool(fa and fb and (fa == fb or fa in fb or fb in fa))
+
+
+def objetos(world: dict) -> list[dict]:
+    lista = world.get("objetos") if isinstance(world.get("objetos"), list) else []
+    return [item for item in lista if isinstance(item, dict) and item.get("id")]
+
+
+def termos(objeto: dict) -> list[str]:
+    nomes = [objeto.get("nome"), *(objeto.get("termos") or [])]
+    return [_fold(n) for n in nomes if n and len(_fold(n)) >= 3]
+
+
+def citado(objeto: dict, folded: str) -> bool:
+    return any(re.search(r"\b" + re.escape(t) + r"s?\b", folded) for t in termos(objeto))
+
+
+def carregados(world: dict) -> list[dict]:
+    return [o for o in objetos(world) if o.get("portador") == "protagonista"]
+
+
+def volumoso_carregado(world: dict) -> dict | None:
+    return next((o for o in carregados(world) if o.get("volumoso")), None)
+
+
+def descrever(objeto: dict) -> str:
+    if objeto.get("portador") == "protagonista":
+        return f"{objeto.get('nome')}: com o protagonista"
+    if objeto.get("portador"):
+        return f"{objeto.get('nome')}: com {objeto.get('portador')}"
+    return f"{objeto.get('nome')}: em {objeto.get('local') or 'lugar desconhecido'}"
+
+
+def _mover(objeto: dict, *, local: str, portador: str, turno: int) -> None:
+    historico = list(objeto.get("historico") or [])
+    historico.append({"turno": turno, "local": objeto.get("local") or "", "portador": objeto.get("portador") or ""})
+    objeto["historico"] = historico[-20:]
+    objeto["local"] = local
+    objeto["portador"] = portador
+
+
+def _npc_presente(world: dict, nome: str) -> bool:
+    for npc in world.get("npcs") or []:
+        if isinstance(npc, dict) and _fold(npc.get("nome")) == _fold(nome):
+            return npc.get("presente", True) is not False and (not npc.get("local") or mesmo_local(npc.get("local"), world.get("local")))
+    return False
+
+
+def processar(world: dict, action: str, turno: int = 0) -> list[str]:
+    """Pegar ou largar objetos citados na ação. Devolve as linhas do motor."""
+    folded = _fold(action)
+    linhas: list[str] = []
+    if not objetos(world):
+        return linhas
+    local = str(world.get("local") or world.get("lugar") or "")
+    for objeto in objetos(world):
+        if not citado(objeto, folded):
+            continue
+        largar = re.search(LARGAR, folded) and objeto.get("portador") == "protagonista"
+        pegar = re.search(PEGAR, folded) and objeto.get("portador") != "protagonista" and not largar
+        if largar:
+            destino = local
+            entrega = re.search(r"\b(entrego|entregar)\b\s+\w+\s+(a|ao|para)\s+(\w+)", folded)
+            if entrega:
+                nome = next((n.get("nome") for n in world.get("npcs") or [] if isinstance(n, dict)
+                             and _fold(n.get("nome")).split()[0:1] == [entrega.group(3)]), "")
+                if nome and _npc_presente(world, nome):
+                    _mover(objeto, local=local, portador=nome, turno=turno)
+                    linhas.append(f"📦 Você entrega {objeto.get('nome')} a {nome}.")
+                    continue
+            _mover(objeto, local=destino, portador="", turno=turno)
+            linhas.append(f"📦 Você deixa {objeto.get('nome')} em {destino or 'o chão'}. Ele continua lá.")
+        elif pegar:
+            dono = str(objeto.get("portador") or "")
+            if dono and dono != "protagonista":
+                if _npc_presente(world, dono) and re.search(r"\b(recebo|receber|aceito|pego|pegar)\b", folded):
+                    _mover(objeto, local=local, portador="protagonista", turno=turno)
+                    linhas.append(f"📦 Você fica com {objeto.get('nome')}, que estava com {dono}.")
+                else:
+                    linhas.append(f"📦 {objeto.get('nome')} está com {dono}, não ao seu alcance.")
+            elif mesmo_local(objeto.get("local"), local):
+                _mover(objeto, local=local, portador="protagonista", turno=turno)
+                linhas.append(f"📦 Você pega {objeto.get('nome')}.")
+            else:
+                linhas.append(f"📦 {objeto.get('nome')} não está aqui (ficou em {objeto.get('local') or 'outro lugar'}).")
+    return linhas
+
+
+def alcance_dialogo(world: dict, action: str) -> list[str]:
+    """Falar com um NPC conhecido que não está no local: não há diálogo (sem magia ou meio explícito)."""
+    folded = _fold(action)
+    linhas: list[str] = []
+    if not re.search(FALAR, folded) and not re.search(r"^\s*\w+\s*,", folded):
+        return linhas
+    for npc in world.get("npcs") or []:
+        if not isinstance(npc, dict) or not npc.get("nome"):
+            continue
+        primeiro = _fold(npc["nome"]).split()[0] if _fold(npc["nome"]).split() else ""
+        if len(primeiro) < 3 or not re.search(r"\b" + re.escape(primeiro) + r"\b", folded):
+            continue
+        ausente = npc.get("presente") is False or (npc.get("local") and not mesmo_local(npc.get("local"), world.get("local")))
+        if ausente:
+            onde = f" (ficou em {npc.get('local')})" if npc.get("local") else ""
+            linhas.append(f"🗣️ {npc['nome']} não está aqui para ouvir você{onde}.")
+    return linhas

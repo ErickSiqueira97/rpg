@@ -1,0 +1,463 @@
+"""Multiverso Memory Engine 2.0: extração, recuperação e validação de memória.
+
+Regra de ouro: o motor determina o que aconteceu; a memória preserva; os NPCs sabem o
+que descobriram; o narrador conta respeitando tudo isso.
+
+Hierarquia de fontes (aplicada na montagem do contexto e nos conflitos):
+1. estado atual do motor; 2. eventos mecânicos confirmados; 3. estado salvo do mundo;
+4. memória episódica; 5. memória semântica; 6. resumo; 7. histórico textual; 8. inferências.
+
+Tudo aqui é determinístico (sem chamada de IA). A persistência fica em
+``app/memory_store.py``; os objetos e o alcance de diálogo, em ``app/engine/objetos.py``.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import logging
+import re
+import unicodedata
+
+from app.engine import npcs as npcs_engine
+from app.engine import objetos as objetos_engine
+
+log = logging.getLogger("rpg.memoria")
+
+HIERARQUIA = (
+    "Em caso de conflito vale, nesta ordem: estado atual do motor > eventos confirmados pelo motor > "
+    "estado salvo do mundo > eventos > fatos > resumo > histórico de mensagens > inferências."
+)
+
+# Critérios estruturados de importância (não dependem da IA): 5 nunca some do contexto.
+IMPORTANCIA_TEXTO = (
+    (5, "promessa", r"\b(promet\w*|jur\w*|juramento|pacto|acordo selado|dou minha palavra)\b"),
+    (5, "traicao", r"\b(trai\w*|apunhal\w* pelas costas|vir\w* a casaca)\b"),
+    (5, "morte", r"\b(morre\w*|morto|morta|mata\w*|assassin\w*)\b"),
+    (4, "escolha", r"\b(escolh\w*|decid\w*|irreversivel|para sempre)\b"),
+    (4, "relacao", r"\b(alian\w*|aliad\w*|amizade|inimig\w*|confian\w*|divida|deve um favor)\b"),
+    (3, "descoberta", r"\b(descobr\w*|revela\w*|encontr\w*|passagem secreta|segredo)\b"),
+    (3, "abandono", r"\b(abandon\w*|deix\w* para tras|larg\w*)\b"),
+)
+
+LINHA_MOTOR = (
+    ("🧩", "identidade_revelada", 5),
+    ("🔎", "descoberta", 4),
+    ("📦", "objeto", 3),
+    ("🗣️", "dialogo_sem_alcance", 2),
+    ("⚠️", "complicacao", 2),
+    ("👁", "reacao_npc", 2),
+    ("🤫", "furtividade", 1),
+    ("👂", "furtividade", 2),
+    ("🗡️", "ataque", 2),
+    ("⚔️", "ataque", 2),
+    ("🛡️", "ataque_inimigo", 2),
+    ("🎲", "rolagem", 1),
+)
+
+
+def _fold(text: object) -> str:
+    normalized = unicodedata.normalize("NFKD", str(text or "").lower())
+    return "".join(char for char in normalized if not unicodedata.combining(char))
+
+
+def _hash(*partes: object) -> str:
+    return hashlib.sha1("|".join(str(p) for p in partes).encode()).hexdigest()[:16]
+
+
+def estimar_tokens(texto: str) -> int:
+    return max(1, len(texto) // 4)
+
+
+def importancia_do_texto(texto: str) -> tuple[int, str]:
+    folded = _fold(texto)
+    for nivel, tipo, padrao in IMPORTANCIA_TEXTO:
+        if re.search(padrao, folded):
+            return nivel, tipo
+    return 2, "narrado"
+
+
+# --------------------------------------------------------------------------- presença e local dos NPCs
+
+
+def sincronizar_presenca(world: dict, local_antes: str, patch: dict, player_text: str) -> None:
+    """Cada NPC fica onde foi visto pela última vez. Só muda de local se acompanhar o protagonista
+    (dito pelo jogador ou marcado pelo narrador) ou se o narrador disser que ele chegou."""
+    local = str(world.get("local") or world.get("lugar") or "")
+    moveu = not objetos_engine.mesmo_local(local_antes, local) and bool(local_antes)
+    folded = _fold(player_text)
+    citados = {_fold(item.get("nome")): item for item in (patch.get("npcs") or []) if isinstance(item, dict) and item.get("nome")}
+    for npc in world.get("npcs") or []:
+        if not isinstance(npc, dict) or not npc.get("nome"):
+            continue
+        chave = _fold(npc["nome"])
+        primeiro = chave.split()[0] if chave.split() else chave
+        no_patch = citados.get(chave) or {}
+        acompanha = bool(no_patch.get("acompanha")) or bool(
+            re.search(r"\b(com|levo|chamo)\s+(a |o )?" + re.escape(primeiro) + r"\b", folded)
+            or re.search(re.escape(primeiro) + r"\s+(vem|me acompanha|me segue|vai comigo)", folded)
+        )
+        if not npc.get("local"):
+            npc["local"] = local_antes or local  # primeira vez: onde a cena estava
+        if moveu and acompanha and objetos_engine.mesmo_local(npc.get("local"), local_antes):
+            npc["local"] = local
+        elif no_patch.get("chegou") and not moveu:
+            npc["local"] = local
+        npc["presente"] = objetos_engine.mesmo_local(npc.get("local"), local)
+
+
+def testemunhas(world: dict) -> list[str]:
+    """Quem está na cena e pode ver o protagonista agora."""
+    nomes = [npc["nome"] for npc in world.get("npcs") or []
+             if isinstance(npc, dict) and npc.get("nome") and npc.get("presente", True) is not False
+             and (not npc.get("local") or objetos_engine.mesmo_local(npc.get("local"), world.get("local") or world.get("lugar")))]
+    for ator in npcs_engine.atores(world):
+        if npcs_engine.em_cena(ator, world) and not ator.get("fugiu"):
+            nomes.append(str(ator.get("nomePublico")))
+    return list(dict.fromkeys(nomes))
+
+
+# --------------------------------------------------------------------------- extração
+
+
+def extrair(*, antes: dict, depois: dict, resolved: dict, player_text: str, beat: str, patch: dict,
+            narracao_valida: bool, turno: int, personagem: str) -> dict:
+    """Transforma o turno confirmado em eventos, fatos e conhecimentos (com idempotência)."""
+    eventos: list[dict] = []
+    conhecimentos: list[dict] = []
+    local = str(depois.get("local") or depois.get("lugar") or "")
+    vistos = testemunhas(depois)
+    escondido = bool((depois.get("furtivo") or {}).get("escondido"))
+    publico_vistos = [] if escondido else vistos
+
+    def evento(tipo, descricao, *, origem, confirmacao, importancia, entidades=(), participantes=(), dedup, testem=None):
+        item = {
+            "tipo": tipo, "descricao": " ".join(str(descricao).split())[:400], "local": local, "turno": turno,
+            "origem": origem, "confirmacao": confirmacao, "importancia": importancia,
+            "entidades": [e for e in entidades if e], "participantes": [personagem, *participantes],
+            "testemunhas": list(publico_vistos if testem is None else testem), "dedup": dedup,
+        }
+        eventos.append(item)
+        return item
+
+    texto = " ".join(str(player_text or "").split())
+    if texto:
+        alvo = [n for n in vistos if _fold(n).split()[:1] and re.search(r"\b" + re.escape(_fold(n).split()[0]) + r"\b", _fold(texto))]
+        evento("acao_jogador", f"{personagem}: {texto[:200]}", origem="jogador", confirmacao="informado", importancia=1,
+               participantes=alvo, dedup=f"t{turno}|jogador")
+        for nome in alvo:  # quem ouviu o protagonista sabe o que ele disse, com a origem
+            if not escondido and re.search(objetos_engine.FALAR + r"|^\s*\w+\s*,", _fold(texto)):
+                conhecimentos.append({"npc": nome, "tipo": "recebido", "conteudo": f"{personagem} disse: {texto[:200]}",
+                                      "evento": f"t{turno}|jogador", "origem": personagem, "turno": turno})
+
+    for indice, linha in enumerate(resolved.get("linhas") or []):
+        tipo, nivel = "motor", 1
+        for prefixo, nome_tipo, peso in LINHA_MOTOR:
+            if str(linha).startswith(prefixo):
+                tipo, nivel = nome_tipo, peso
+                break
+        entidades = [o.get("nome") for o in objetos_engine.objetos(depois) if objetos_engine.citado(o, _fold(linha))]
+        privado = tipo in {"furtividade", "rolagem"}
+        evento(tipo, linha, origem="motor", confirmacao="confirmado", importancia=nivel, entidades=entidades,
+               dedup=f"t{turno}|motor|{indice}|{_hash(linha)}", testem=[] if privado else None)
+
+    local_antes = str(antes.get("local") or antes.get("lugar") or "")
+    if local and not objetos_engine.mesmo_local(local_antes, local):
+        evento("mudanca_local", f"{personagem} foi de {local_antes or 'o início'} para {local}.", origem="motor",
+               confirmacao="confirmado", importancia=3, entidades=[local_antes, local], dedup=f"t{turno}|local|{_hash(local)}")
+
+    for inimigo in depois.get("inimigos") or []:
+        anterior = next((i for i in antes.get("inimigos") or [] if i.get("id") == inimigo.get("id")), {})
+        if int(inimigo.get("vida") or 0) <= 0 < int(anterior.get("vida") or 0):
+            evento("inimigo_derrotado", f"{inimigo.get('nome')} foi derrotado.", origem="motor", confirmacao="confirmado",
+                   importancia=4, entidades=[inimigo.get("nome")], dedup=f"t{turno}|derrota|{inimigo.get('id')}")
+
+    progresso_antes = antes.get("progressoConclusao") or {}
+    for chave, valor in (depois.get("progressoConclusao") or {}).items():
+        if valor and not progresso_antes.get(chave):
+            rotulo = next((m.get("rotulo") for m in depois.get("marcosConclusao") or [] if m.get("id") == chave), chave)
+            evento("marco", f"Marco cumprido: {rotulo}.", origem="motor", confirmacao="confirmado", importancia=4,
+                   dedup=f"marco|{chave}")
+    if (depois.get("objetivoStatus") or "ativa") != (antes.get("objetivoStatus") or "ativa"):
+        evento("missao", f"Missão {depois.get('objetivoStatus')}: {depois.get('objetivo') or ''}", origem="motor",
+               confirmacao="confirmado", importancia=5, dedup=f"t{turno}|missao|{depois.get('objetivoStatus')}")
+    if depois.get("derrota") and not antes.get("derrota"):
+        evento("derrota", f"{personagem} foi derrotado.", origem="motor", confirmacao="confirmado", importancia=5,
+               dedup=f"t{turno}|derrota_pj")
+
+    if narracao_valida and beat:
+        nivel, tipo = importancia_do_texto(beat)
+        evento(tipo, beat, origem="narrador", confirmacao="narrado", importancia=nivel, dedup=f"t{turno}|beat|{_hash(beat)}")
+        for pista in (patch.get("pistas") or [])[:3]:
+            evento("pista_narrada", pista, origem="narrador", confirmacao="narrado", importancia=3,
+                   dedup=f"pista|{_hash(_fold(pista))}")
+
+    # Conhecimento individual: só quem viu (e só eventos visíveis), nada de saber global.
+    for item in eventos:
+        if item["importancia"] < 2 or item["tipo"] == "acao_jogador":
+            continue
+        for nome in item["testemunhas"]:
+            conhecimentos.append({"npc": nome, "tipo": "presenciado", "conteudo": item["descricao"], "evento": item["dedup"],
+                                  "origem": "visto", "turno": turno})
+    for ator in npcs_engine.atores(depois):
+        antes_ator = next((a for a in npcs_engine.atores(antes) if a.get("id") == ator.get("id")), {})
+        if int(ator.get("suspeita") or 0) > int(antes_ator.get("suspeita") or 0):
+            conhecimentos.append({"npc": str(ator.get("nomePublico")), "tipo": "suspeita",
+                                  "conteudo": f"Desconfia de movimentação perto de {local or 'onde está'}.",
+                                  "origem": "percepcao", "turno": turno, "evento_id": None})
+
+    return {"eventos": eventos, "fatos": fatos_do_mundo(depois, turno), "conhecimentos": conhecimentos}
+
+
+def fatos_do_mundo(world: dict, turno: int) -> list[dict]:
+    """Memória semântica derivada do estado do motor (fonte de maior prioridade)."""
+    fatos = []
+
+    def fato(entidade, chave, conteudo, categoria="estado", origem="motor", confianca="confirmado"):
+        if conteudo:
+            fatos.append({"entidade": entidade, "chave": chave, "conteudo": str(conteudo)[:300], "categoria": categoria,
+                          "origem": origem, "confianca": confianca})
+
+    fato("protagonista", "local", world.get("local") or world.get("lugar"), "localizacao")
+    fato("protagonista", "objetivo", f"[{world.get('objetivoStatus') or 'ativa'}] {world.get('objetivo') or ''}", "missao")
+    for objeto in objetos_engine.objetos(world):
+        fato(f"objeto:{objeto['id']}", "posicao", objetos_engine.descrever(objeto), "objeto")
+    for npc in world.get("npcs") or []:
+        if isinstance(npc, dict) and npc.get("nome"):
+            fato(f"npc:{_fold(npc['nome'])}", "local", f"{npc['nome']} está em {npc.get('local') or 'lugar desconhecido'}", "npc")
+            if npc.get("disposicao"):
+                fato(f"npc:{_fold(npc['nome'])}", "disposicao", f"{npc['nome']}: {npc['disposicao']}", "relacao",
+                     origem="narrador", confianca="narrado")
+    for inimigo in world.get("inimigos") or []:
+        estado = "derrotado" if int(inimigo.get("vida") or 0) <= 0 else ("superado" if inimigo.get("superado") else (
+            "em combate" if inimigo.get("ativo") else "fora de combate"))
+        fato(f"inimigo:{inimigo.get('id')}", "estado", f"{inimigo.get('nome')}: {estado}", "combate")
+    for chave, valor in (world.get("progressoConclusao") or {}).items():
+        fato(f"marco:{chave}", "status", f"{chave}: {'cumprido' if valor else 'pendente'}", "missao")
+    return fatos
+
+
+def semear_campanha_antiga(store, saga_id: str, world: dict, summary: str) -> dict:
+    """Campanha anterior à Memory Engine: registra o que existe como 'não verificado', sem inventar
+    conhecimento de NPC. Idempotente (chaves fixas)."""
+    if store.memory_event_count(saga_id) > 0:
+        return {"eventos": 0}
+    eventos = []
+    for indice, item in enumerate(world.get("eventos") or []):
+        if isinstance(item, dict) and item.get("descricao"):
+            eventos.append({"tipo": str(item.get("tipo") or "registro"), "descricao": f"{item.get('titulo') or ''}: {item['descricao']}",
+                            "local": str(item.get("local") or ""), "origem": "migracao", "confirmacao": "nao_verificado",
+                            "importancia": 4 if item.get("tipo") in {"derrota", "objetivo"} else 3, "turno": 0,
+                            "dedup": f"migr|evento|{indice}|{_hash(item['descricao'])}"})
+    for indice, linha in enumerate(line for line in (summary or "").split("\n") if line.strip()):
+        texto = linha.strip().lstrip("-").strip()
+        nivel, tipo = importancia_do_texto(texto)
+        eventos.append({"tipo": tipo, "descricao": texto, "origem": "migracao", "confirmacao": "nao_verificado",
+                        "importancia": nivel, "turno": 0, "dedup": f"migr|resumo|{indice}|{_hash(texto)}"})
+    for pista in world.get("pistas") or []:
+        eventos.append({"tipo": "pista", "descricao": pista, "origem": "migracao", "confirmacao": "nao_verificado",
+                        "importancia": 3, "turno": 0, "dedup": f"pista|{_hash(_fold(pista))}"})
+    return store.memory_record(saga_id, {"eventos": eventos, "fatos": fatos_do_mundo(world, 0)}, int(world.get("agora") or 0))
+
+
+# --------------------------------------------------------------------------- recuperação
+
+
+def _termos_da_acao(world: dict, action: str) -> list[str]:
+    folded = _fold(action)
+    termos = [w for w in re.findall(r"[a-z]{5,}", folded)][:6]
+    for objeto in objetos_engine.objetos(world):
+        if objetos_engine.citado(objeto, folded):
+            termos.append(str(objeto.get("nome")))
+    for npc in world.get("npcs") or []:
+        if isinstance(npc, dict) and npc.get("nome") and _fold(npc["nome"]).split()[0] in folded:
+            termos.append(str(npc["nome"]))
+    return list(dict.fromkeys(termos))
+
+
+def _linha_evento(evento: dict) -> str:
+    selo = {"confirmado": "confirmado", "informado": "dito pelo jogador", "narrado": "narrado",
+            "inferido": "inferência", "nao_verificado": "não verificado"}.get(evento["confirmacao"], evento["confirmacao"])
+    onde = f" em {evento['local']}" if evento.get("local") else ""
+    return f"- [#{evento['ordem']}{onde}; {selo}] {evento['descricao']}"
+
+
+def recuperar(store, saga_id: str, *, world: dict, action: str, orcamento: int = 500) -> dict:
+    """Seleciona o que o narrador precisa, por prioridade, dentro do orçamento de tokens."""
+    secoes: list[tuple[str, list[str], str]] = []
+    conflitos: list[str] = []
+
+    fatos = store.memory_facts(saga_id)
+    vistos: dict[tuple, dict] = {}
+    for fato in fatos:
+        chave = (fato["entidade"], fato["chave"])
+        if chave in vistos:
+            conflitos.append(f"{chave[0]}.{chave[1]}")  # dois ativos: vale o mais recente
+        vistos[chave] = fato
+    # O estado do motor vence: objeto/NPC atuais vêm do mundo, não do fato salvo.
+    atuais = [f"- {objetos_engine.descrever(o)}" for o in objetos_engine.objetos(world)]
+    atuais += [f"- {npc['nome']}: {'presente' if npc.get('presente', True) is not False else 'fora de cena'}"
+               f" ({npc.get('local') or 'local não registrado'})"
+               for npc in world.get("npcs") or [] if isinstance(npc, dict) and npc.get("nome")]
+    secoes.append(("ESTADO ATUAL DE OBJETOS E NPCs (motor; vale sobre qualquer lembrança)", atuais, "estado"))
+
+    termos = _termos_da_acao(world, action)
+    relacionados = store.memory_events_about(saga_id, termos, limite=6) if termos else []
+    secoes.append(("RELACIONADO À AÇÃO", [_linha_evento(e) for e in relacionados], "relacionado"))
+    recentes = [e for e in store.memory_events(saga_id, importancia_min=2, limite=6)]
+    secoes.append(("ACONTECIMENTOS RECENTES", [_linha_evento(e) for e in reversed(recentes)], "recente"))
+    importantes = store.memory_events(saga_id, importancia_min=4, limite=12)
+    secoes.append(("REGISTRO DE FATOS IMPORTANTES (não podem ser esquecidos)", [_linha_evento(e) for e in reversed(importantes)], "importante"))
+
+    conhecimento: dict[str, list[dict]] = {}
+    linhas_npc = []
+    for nome in testemunhas(world):
+        itens = store.npc_knowledge(saga_id, nome)
+        conhecimento[nome] = itens
+        if itens:
+            partes = [f"{i['tipo']}{' de ' + i['origem'] if i['tipo'] == 'recebido' else ''}: {i['conteudo']}" for i in itens[-5:]]
+            linhas_npc.append(f"- {nome} sabe só isto: " + " | ".join(partes) + ". Não sabe de mais nada que não viu ou não lhe contaram.")
+        else:
+            linhas_npc.append(f"- {nome} não presenciou nada registrado com o protagonista; não conhece acontecimentos anteriores.")
+    secoes.append(("O QUE CADA NPC PRESENTE SABE (conhecimento individual)", linhas_npc, "npc"))
+
+    usados, descartados, linhas, ja = 0, 0, [HIERARQUIA], set()
+    gasto = estimar_tokens(HIERARQUIA)
+    for titulo, itens, _motivo in secoes:
+        novos = [i for i in itens if i not in ja]
+        if not novos:
+            continue
+        cabecalho = f"{titulo}:"
+        if gasto + estimar_tokens(cabecalho) + estimar_tokens(novos[0]) > orcamento:
+            descartados += len(novos)
+            continue
+        linhas.append(cabecalho)
+        gasto += estimar_tokens(cabecalho)
+        for item in novos:
+            custo = estimar_tokens(item)
+            if gasto + custo > orcamento:
+                descartados += 1
+                continue
+            linhas.append(item)
+            ja.add(item)
+            gasto += custo
+            usados += 1
+    metricas = {"recuperadas": usados, "descartadas": descartados, "tokens": gasto, "conflitos": conflitos,
+                "eventosRelevantes": len(relacionados), "termos": termos[:8]}
+    log.info("memoria.recuperar", extra={"saga": saga_id, **{k: v for k, v in metricas.items() if k != "termos"}})
+    return {"texto": "\n".join(linhas), "metricas": metricas, "conhecimento": conhecimento}
+
+
+# --------------------------------------------------------------------------- validação da narração
+
+FALA = r"(diz|disse|fala|falou|responde|respondeu|pergunta|perguntou|grita|gritou|sussurra|sussurrou|murmura|comenta)"
+
+
+def _paragrafos(narrativa: str) -> list[str]:
+    return [p for p in re.split(r"\n\s*\n|\n", narrativa) if p.strip()]
+
+
+def conclusao_aceita(world: dict, patch: dict, player_text: str, abertura: bool = False) -> bool:
+    """O motor aceitaria encerrar a missão com este <estado>? (mesma regra de validate_narrator_patch)."""
+    from app.story import validate_narrator_patch
+
+    limpo, updates = validate_narrator_patch(world, dict(patch or {}), player_text, abertura=abertura)
+    pedido = str(limpo.get("objetivoStatus") or limpo.get("objetivo_status") or "").lower()
+    return pedido.startswith("conclu") and not updates.get("encerramentoRecusado")
+
+
+def validar(narrativa: str, *, world: dict, resolved: dict, conhecimento: dict | None = None,
+            missao_encerra: bool = False) -> list[str]:
+    """Contradições objetivas entre a prosa e o que o motor/memória confirmam."""
+    problemas: list[str] = []
+    texto = _fold(narrativa)
+    roll = resolved.get("rolagem") or {}
+
+    # MECÂNICA: número do dado diferente do rolado; missão concluída sem estar.
+    for match in re.finditer(r"\b(tirou|tira|rolou|rola|o dado (?:deu|mostra|marca)|resultado de)\s+(?:um |uma )?(\d{1,2})\b", texto):
+        numero = int(match.group(2))
+        validos = {int(roll.get(k) or -1) for k in ("usado", "total")} | {int(d) for d in roll.get("dados") or []}
+        if roll and numero not in validos:
+            problemas.append(f"MECÂNICA: a narração cita o dado {numero}, mas o motor rolou {roll.get('usado')} (total {roll.get('total')}).")
+    if not missao_encerra and (world.get("objetivoStatus") or "ativa") != "concluida" and re.search(
+        r"\b(missao|objetivo)\s+(esta\s+|foi\s+)?(concluid[ao]|cumprid[ao]|complet[ao])\b", texto
+    ):
+        problemas.append("MISSÃO: a narração dá a missão como concluída, mas ela continua ativa.")
+
+    # INVENTÁRIO e OBJETOS.
+    local = world.get("local") or world.get("lugar")
+    for objeto in objetos_engine.objetos(world):
+        for termo in objetos_engine.termos(objeto):
+            alvo = r"(?:a |o |as |os |sua |seu )?" + re.escape(termo)
+            carrega = re.search(r"\bvoce\s+(?:ainda\s+)?(carrega|segura|leva|traz|tem nas maos|abraca)\s+" + alvo, texto)
+            if carrega and objeto.get("portador") != "protagonista":
+                problemas.append(f"INVENTÁRIO: a narração diz que você carrega {objeto.get('nome')}, mas {objetos_engine.descrever(objeto)}.")
+            pega = re.search(r"\bvoce\s+(pega|apanha|recolhe|agarra)\s+" + alvo, texto)
+            if pega and objeto.get("portador") != "protagonista" and not objetos_engine.mesmo_local(objeto.get("local"), local):
+                problemas.append(f"OBJETOS: {objeto.get('nome')} não está neste local ({objetos_engine.descrever(objeto)}).")
+
+    # PERCEPÇÃO/ALCANCE: NPC fora de cena falando com o protagonista.
+    presentes = {_fold(n) for n in testemunhas(world)}
+    for npc in world.get("npcs") or []:
+        if not isinstance(npc, dict) or not npc.get("nome") or _fold(npc["nome"]) in presentes:
+            continue
+        primeiro = _fold(npc["nome"]).split()[0]
+        if len(primeiro) >= 3 and re.search(r"\b" + re.escape(primeiro) + r"\b[^.!?]{0,40}\b" + FALA + r"\b", texto):
+            problemas.append(f"PERCEPÇÃO: {npc['nome']} está em {npc.get('local') or 'outro lugar'} e não pode falar com você agora.")
+
+    # CONHECIMENTO: NPC presente citando objeto/pessoa que só conhece quem viu.
+    if conhecimento:
+        entidades = {str(o.get("nome")): o for o in objetos_engine.objetos(world)}
+        for nome, itens in conhecimento.items():
+            sabe = _fold(" ".join(i["conteudo"] for i in itens))
+            primeiro = _fold(nome).split()[0] if _fold(nome).split() else ""
+            for paragrafo in _paragrafos(narrativa):
+                fp = _fold(paragrafo)
+                if not primeiro or primeiro not in fp or not re.search(FALA + r"|[\"“«—]", fp):
+                    continue
+                pares = re.findall(r"[\"“«]([^\"”»]+)[\"”»]|—\s*([^—\n]+)", paragrafo)
+                falas = " ".join(x or y for x, y in pares)
+                ff = _fold(falas)
+                for entidade, objeto in entidades.items():
+                    termo = _fold(entidade)
+                    visivel = objetos_engine.mesmo_local(objeto.get("local"), local) or objeto.get("portador") == "protagonista"
+                    if termo and termo in ff and termo not in sabe and not visivel:
+                        problemas.append(f"CONHECIMENTO: {nome} fala de {entidade}, mas não presenciou nem soube disso.")
+    # Os segredos de NPC já têm guarda própria (app/engine/npcs.py, vazamentos).
+    return list(dict.fromkeys(problemas))
+
+
+def narrativa_segura(resolved: dict, world: dict) -> str:
+    """Quando o narrador insiste em contradizer: uma cena curta e fiel ao resultado do motor."""
+    roll = resolved.get("rolagem") or {}
+    local = world.get("local") or world.get("lugar") or "o lugar"
+    if roll.get("resultado") == "sucesso":
+        nucleo = "A tentativa dá certo, do jeito que os dados mostraram."
+    elif roll.get("resultado") == "falha":
+        nucleo = "A tentativa não sai como você queria, do jeito que os dados mostraram."
+    else:
+        nucleo = "Você age, e o mundo responde sem pressa."
+    return f"{nucleo} Em {local}, a cena continua à sua volta, à espera do seu próximo passo."
+
+
+def transmissoes(store, saga_id: str, world: dict, patch: dict, turno: int) -> list[dict]:
+    """NPC A conta a B: só vale se os dois estão na cena e A sabe do assunto. A origem fica gravada."""
+    presentes = {_fold(n): n for n in testemunhas(world)}
+    novos = []
+    for item in (patch.get("transmissoes") or [])[:4]:
+        if not isinstance(item, dict):
+            continue
+        de, para = presentes.get(_fold(item.get("de"))), presentes.get(_fold(item.get("para")))
+        sobre = [w for w in re.findall(r"[a-z]{5,}", _fold(item.get("sobre")))]
+        if not de or not para or de == para or not sobre:
+            continue
+        for saber in store.npc_knowledge(saga_id, de):
+            if saber["tipo"] in {"presenciado", "recebido", "conhecimento"} and any(w in _fold(saber["conteudo"]) for w in sobre):
+                novos.append({"npc": para, "tipo": "recebido", "conteudo": saber["conteudo"], "evento_id": saber["evento"],
+                              "origem": de, "turno": turno})
+                break
+    return novos
+
+
+def diagnostico(tipo: str, turno: int, dados: dict) -> dict:
+    log.info("memoria.%s", tipo, extra={"turno": turno})
+    return {"tipo": tipo, "turno": turno, "dados": dados}

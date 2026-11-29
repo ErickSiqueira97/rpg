@@ -3252,6 +3252,9 @@ async function lerEventos(response, atual, acao, contexto = {}) {
         if (atual.className !== "narrador") {
           atual.className = "narrador";
           atual.textContent = "";
+          // Rascunho: o servidor ainda valida a cena contra o motor e a memória; só "done" é definitivo.
+          atual.dataset.provisorio = "true";
+          atual.setAttribute("aria-busy", "true");
         }
         if (acao && !playerNode) {
           playerNode = paragrafoJogador(acao);
