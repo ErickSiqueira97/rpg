@@ -3255,7 +3255,7 @@ async function mostrarMesaDoTurno(pedido, atual, contexto) {
   atual.before(host);
   const textoAntes = atual.textContent;
   try {
-    mesaJogoModulo = mesaJogoModulo || await import("/static/mesa/mesa-jogo.js?v=3");
+    mesaJogoModulo = mesaJogoModulo || await import("/static/mesa/mesa-jogo.js?v=5");
     await mesaJogoModulo.jogarPedido(host, pedido, {
       aoEsperar: (esperando) => {
         if (atual.className === "narrador") return;

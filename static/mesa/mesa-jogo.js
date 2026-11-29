@@ -117,8 +117,8 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     caixa.dataset.modo = mesa.modo;
     let resumoMostrado = false;
     for (const etapa of etapas(pedido.grupos)) {
-      titulo.textContent = etapa.grupos.map((g) => g.rotulo).join(" + ");
-      if (etapa.clicar && !pressa) {
+      titulo.textContent = (opcoes.titulo ? opcoes.titulo + " · " : "") + etapa.grupos.map((g) => g.rotulo).join(" + ");
+      if (etapa.clicar && !pressa && !opcoes.semClique) {
         opcoes.aoEsperar && opcoes.aoEsperar(true);
         lancar.textContent = etapa.dados.length > 1 ? `Lançar os ${etapa.dados.length} d20` : "Lançar o d20";
         await esperarClique(lancar);

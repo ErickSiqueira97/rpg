@@ -39,3 +39,29 @@ def test_classe_da_mesa_nao_colide_com_o_layout_do_jogo():
     for linha in MESA_CSS.splitlines():
         assert not linha.lstrip().startswith(".mesa {"), linha
     assert 'no("div", "mesa-dados")' in MESA_JOGO
+
+
+DUELOS = Path("static/duelos.js").read_text(encoding="utf-8")
+
+
+def test_duelo_meu_turno_tem_clique_e_a_narracao_espera():
+    corpo = DUELOS.split('$("#duelo-acao").addEventListener("submit"', 1)[1].split("\n  });\n", 1)[0]
+    assert "await encenarRolagem(host, r, true," in corpo
+    # O duelo só é redesenhado (vida, narração) depois do lance.
+    assert corpo.index("await encenarRolagem") < corpo.index("renderizarDuelo(d);")
+
+
+def test_duelo_rolagem_do_oponente_rola_sozinha_uma_vez_por_assento():
+    corpo = DUELOS.split("async function apresentarDuelo", 1)[1].split("\n  }\n", 1)[0]
+    assert "renderizarDuelo(d, { segurar: true })" in corpo
+    assert "await encenarRolagem(host, r, false," in corpo
+    assert "!rolagemVista(marcaDaRolagem(d, r))" in corpo
+    assert 'return r.id + "#" + (eu ? eu.assento : "?");' in DUELOS
+    # Abrir o duelo e a espera pelo oponente passam pela mesa.
+    assert DUELOS.count("await apresentarDuelo(d);") == 2
+
+
+def test_mesa_carrega_um_modulo_so_nas_duas_telas():
+    import re
+    versoes = set(re.findall(r'mesa-jogo\.js\?v=(\d+)', APP + DUELOS))
+    assert len(versoes) == 1, versoes

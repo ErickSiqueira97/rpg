@@ -282,12 +282,45 @@ Testes novos:
 
 Ainda não verificado: um combate com inimigos ativos na tela (o narrador falso não ativa inimigos). As etapas de ataque, dano e inimigo estão cobertas por testes, não por navegação.
 
-## 10. Próximas fases (ordem proposta)
+## 10. Fase 4 — mesa nos duelos (feito)
+
+Mesmo componente das histórias (`mesa-jogo.js`). Nenhuma regra de combate mudou. Em PvP o motor não faz contra-ataque automático (`resolve.py`, `world["pvp"]`), então cada rolagem traz só os dados de quem jogou.
+
+### Como fica
+
+- **Meu turno**: envio a jogada → o servidor resolve e grava → a mesa entra no lance com **Lançar o d20** (o dano rola sozinho). Placar, vida e narração só são redesenhados **depois** do lance, para o resultado não aparecer antes.
+- **Turno do oponente** (ao abrir o duelo ou na checagem automática a cada 20 s): a narração dele fica em “Os dados rolam antes da narração…”, e os dados rolam **sozinhos, sem botão**, com o título “Rolagem de Bia · Ataque”. Depois aparece a narração.
+- **Uma vez só**: cada rolagem tem o id da semente (`duelo|rodada|assento`). O navegador guarda “já vi” por rolagem **e por assento** (`localStorage`, últimas 80, com try/catch). Reabrir ou atualizar o duelo não repete a animação. Sem armazenamento, no pior caso anima de novo; nunca muda resultado.
+- O cartão da última rolagem continua no lance de quem rolou enquanto a tela está aberta. Ao reabrir, ficam as linhas do motor, como antes.
+
+### Verificado no navegador (servidor local, dois jogadores no mesmo navegador)
+
+- Ana ataca: a mesa espera o clique e a vida da Bia não muda antes do lance. Saiu 20 natural: `D20: 20 · Força: +0 · Proficiência: +2 · Total: 22 · CA: 11 · Resultado: Crítico · Dano: 8`, com 2d6 = 4 + 4 rolados sozinhos. Só depois a vida da Bia foi para 1/9.
+- Bia abre o duelo: a rolagem da Ana rola sozinha, sem botão, com a narração segurada e o mesmo resultado. Atualizar o duelo não repete.
+- Bia ataca com clique (19, acerto, 6 de dano). Ana abre e vê “Rolagem de Bia · Ataque” rolar sozinha, com o mesmo resultado.
+- Problema encontrado e corrigido: a marca de “já vi” era do navegador inteiro, e o oponente no mesmo navegador não via a rolagem. Agora a marca é por assento.
+
+O console mostrou 4 erros `ERR_CONNECTION_REFUSED` no fim, coerentes com o servidor local sendo desligado enquanto a checagem de 20 s do duelo rodava. Não reproduzi com o servidor no ar.
+
+### Limites
+
+- Quem **abre** o duelo depois da jogada do oponente já vê, no placar, a vida nova antes dos dados (a tela não tem o valor anterior). No fluxo ao vivo, pela checagem de 20 s, acontece o mesmo. Corrigir isso pede o servidor mandar a vida de antes da rolagem; fica para a fase 6, se valer.
+- A iniciativa do início do duelo e as lutas automáticas (arena, Professor, simulador) continuam sem mesa: não há jogador lançando, e o log já mostra os números.
+
+Testes novos em `tests/test_mesa_tela.py`:
+- No meu turno há clique, e o redesenho vem depois do lance.
+- A rolagem do oponente rola sozinha e uma vez por assento.
+- Abrir e esperar passam pela mesa.
+- Um único módulo `mesa-jogo.js` serve as duas telas.
+
+Suíte: 307 testes passando.
+
+## 11. Próximas fases (ordem proposta)
 
 1. ~~**Protótipo isolado**~~ — feito (seção 7).
 2. ~~**Serviço**~~ — feito (seção 8).
 3. ~~**Histórias**~~ — feito (seção 9).
-4. **Duelos**: campo `dados` na resposta do turno, dados do oponente mostrados ao outro assento.
+4. ~~**Duelos**~~ — feito (seção 10).
 5. **Cosméticos**: tema padrão grátis; encaixes premium pelo fluxo de Diamantes existente.
 6. **Otimização**: medições completas e documentação de limites.
 
