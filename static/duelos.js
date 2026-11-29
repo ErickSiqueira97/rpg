@@ -298,6 +298,11 @@
   }
 
   function renderizarDuelo(d, opcoes = {}) {
+    // Enquanto os dados rolam, o placar mostra a vida de antes do turno (sem adiantar o resultado).
+    const antes = opcoes.segurar && d.ultimaRolagem && d.ultimaRolagem.vidaAntes;
+    if (antes) {
+      d = { ...d, lutadores: d.lutadores.map((f) => (String(f.assento) in antes ? { ...f, vida: antes[String(f.assento)] } : f)) };
+    }
     const [a, b] = d.lutadores;
     const eu = d.lutadores.find((f) => f.voce) || a;
     const ele = d.lutadores.find((f) => !f.voce) || b;

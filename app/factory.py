@@ -12,6 +12,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.datastructures import MutableHeaders
+from starlette.middleware.gzip import GZipMiddleware
 
 from app.portraits import FILE_NAME as PORTRAIT_FILE
 from app.portraits import MAX_BYTES as PORTRAIT_MAX_BYTES
@@ -88,6 +90,34 @@ USERNAME = re.compile(r"^[A-Za-z0-9_\u00C0-\u024f]{3,24}$")
 STATIC = "static"
 
 
+class CacheDosEstaticos:
+    """Cache-Control dos arquivos de /static (ASGI puro: não mexe no streaming da narração).
+
+    - /static/vendor/: bibliotecas com a versão no nome do arquivo; nunca mudam.
+    - resto de /static: confere a versão a cada carga (ETag → 304 barato). Assim os módulos
+      importados pela mesa (sem ?v=) nunca ficam presos numa versão antiga depois de um deploy.
+    """
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        path = scope.get("path", "") if scope["type"] == "http" else ""
+        if not path.startswith("/static/"):
+            await self.app(scope, receive, send)
+            return
+        valor = "public, max-age=31536000, immutable" if path.startswith("/static/vendor/") else "no-cache"
+
+        async def enviar(message):
+            if message["type"] == "http.response.start":
+                headers = MutableHeaders(scope=message)
+                if "cache-control" not in headers:
+                    headers["Cache-Control"] = valor
+            await send(message)
+
+        await self.app(scope, receive, enviar)
+
+
 def create_app(
     settings: Settings | None = None,
     now: Callable[[], int] | None = None,
@@ -109,6 +139,11 @@ def create_app(
         store.close()
 
     app = FastAPI(title="RPG Multiverso", lifespan=lifespan)
+    # Compressão (a mesa 3D tem ~1 MB de JS). O Starlette não comprime text/event-stream,
+    # então a narração continua chegando aos pedaços.
+    app.add_middleware(GZipMiddleware, minimum_size=1024)
+
+    app.add_middleware(CacheDosEstaticos)
     app.state.settings = settings
     app.state.store = store
     app.state.gateway = gateway

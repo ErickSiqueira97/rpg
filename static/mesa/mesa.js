@@ -15,11 +15,47 @@ function reduzirMovimento() {
   return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+// Qualidade por aparelho (localStorage; nunca vai para o servidor):
+// - "mesaQualidade": escolha do jogador ("auto", "alta", "baixa", "2d");
+// - "mesaQualidadeMedida": rebaixamento automático depois de medir lances lentos.
+const CHAVE_ESCOLHA = "mesaQualidade";
+const CHAVE_MEDIDA = "mesaQualidadeMedida";
+function ler(chave) {
+  try {
+    return localStorage.getItem(chave) || "";
+  } catch {
+    return "";
+  }
+}
+function gravar(chave, valor) {
+  try {
+    localStorage.setItem(chave, valor);
+  } catch { /* sem armazenamento: mede de novo na próxima mesa */ }
+}
+
 export function qualidadeAutomatica() {
+  const medida = ler(CHAVE_MEDIDA);
+  if (medida === "baixa" || medida === "2d") return medida;
   const nucleos = navigator.hardwareConcurrency || 4;
   const memoria = navigator.deviceMemory || 4;
   const pequena = Math.min(screen.width, screen.height) < 500;
   return nucleos <= 4 || memoria <= 2 || pequena ? "baixa" : "alta";
+}
+
+// "auto" respeita a escolha do aparelho; depois a medição; depois o palpite pelo hardware.
+export function qualidadeDoAparelho(pedida = "auto") {
+  if (pedida && pedida !== "auto") return pedida;
+  const escolha = ler(CHAVE_ESCOLHA);
+  if (["alta", "baixa", "2d"].includes(escolha)) return escolha;
+  return qualidadeAutomatica();
+}
+
+// Depois de um lance 3D: se rodou devagar, a próxima mesa abre mais leve (só no modo automático).
+export function avaliarDesempenho(qualidade, est) {
+  if (ler(CHAVE_ESCOLHA) && ler(CHAVE_ESCOLHA) !== "auto") return;
+  if (!est || !est.fpsMedio || (est.quadros || 0) < 30) return;
+  if (qualidade === "alta" && est.fpsMedio < 40) gravar(CHAVE_MEDIDA, "baixa");
+  else if (qualidade === "baixa" && est.fpsMedio < 20) gravar(CHAVE_MEDIDA, "2d");
 }
 
 // Converte pedidos do jogo em dados físicos, preservando a que pedido cada um pertence.
@@ -113,14 +149,14 @@ export async function abrirMesa(container, opcoes = {}) {
   let modo = "2d";
   let mesa;
   let simular = null;
-  const quer3d = !opcoes.forcar2d && !reduzirMovimento();
+  const qualidade = qualidadeDoAparelho(opcoes.qualidade);
+  const quer3d = !opcoes.forcar2d && qualidade !== "2d" && !reduzirMovimento();
   if (quer3d) {
     try {
       const r3d = await import("./render3d.js");
       if (r3d.suportaWebGL()) {
         const fis = await import("./fisica.js");
         simular = fis.simularLance;
-        const qualidade = opcoes.qualidade && opcoes.qualidade !== "auto" ? opcoes.qualidade : qualidadeAutomatica();
         mesa = new r3d.Mesa3D(container, { ...opcoes, qualidade });
         modo = "3d";
       }
@@ -146,7 +182,9 @@ export async function abrirMesa(container, opcoes = {}) {
         if (modo === "3d") {
           const sim = simular(visiveisNaMesa, { semente });
           if (!sim.confere) throw new Error("conferência visual falhou");
+          mesa.zerarMedidas();
           ({ ms } = await mesa.reproduzir(visiveisNaMesa, sim));
+          avaliarDesempenho(qualidade, mesa.estatisticas());
           visiveis = [...sim.visiveis, ...fisicos.slice(MAX_VISIVEIS).map((d) => d.face)];
         } else {
           ({ ms } = await mesa.reproduzir(visiveisNaMesa));

@@ -29,6 +29,13 @@
         <section id="mesa-colecao" class="mesa-colecao" hidden aria-labelledby="mesa-colecao-titulo">
           <p id="mesa-colecao-titulo" class="mesa-colecao-titulo">Mesa de dados <span id="mesa-diamantes"></span></p>
           <p class="mesa-colecao-nota">A mesa padrão é completa e grátis. Os visuais premium só mudam a aparência: nenhum número do jogo.</p>
+          <label for="mesa-qualidade">Desempenho neste aparelho</label>
+          <select id="mesa-qualidade">
+            <option value="auto">Automático (ajusta sozinho)</option>
+            <option value="alta">Alta (sombras e brilho)</option>
+            <option value="baixa">Leve (sem sombras)</option>
+            <option value="2d">Sem 3D (cartões 2D)</option>
+          </select>
           <div id="mesa-previa" class="mesa-colecao-previa" hidden></div>
           <div id="mesa-encaixes"></div>
         </section>
@@ -681,7 +688,7 @@
     <p>Regras traduzidas e adaptadas. This work includes material from the System Reference Document 5.2 (“SRD 5.2”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.</p>
   </footer>
   <script src="/static/retrato.js?v=3"></script>
-  <script src="/static/app.js?v=23"></script>
-  <script src="/static/duelos.js?v=8"></script>
+  <script src="/static/app.js?v=24"></script>
+  <script src="/static/duelos.js?v=9"></script>
 </body>
 </html>

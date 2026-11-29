@@ -201,13 +201,22 @@ export class Mesa3D {
       const { geo, mat } = this._recursos(tipo, "simples");
       const mesh = new THREE.Mesh(geo, mat);
       mesh.castShadow = this.qualidade !== "baixa";
-      mesh.position.set(0, -50, 0);
+      // Desenhado de verdade (fora do descarte por câmera) e minúsculo: força o driver a terminar
+      // o shader e subir a textura agora, não no primeiro quadro do lance.
+      mesh.frustumCulled = false;
+      mesh.scale.setScalar(0.001);
+      mesh.position.set(0, 0.5, 0);
       this.scene.add(mesh);
       this.renderer.initTexture(mat.map);
       return mesh;
     });
     this.renderer.compile(this.scene, this.camera);
     this.renderer.render(this.scene, this.camera);
+    // Ler 1 pixel espera a GPU terminar (link dos shaders inclusive): o custo fica aqui, na abertura.
+    try {
+      const gl = this.renderer.getContext();
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+    } catch { /* sem leitura: segue, no pior caso o primeiro quadro demora */ }
     for (const m of temp) this.scene.remove(m);
     this._desenhar();
   }
@@ -310,8 +319,8 @@ export class Mesa3D {
     const vel = Math.max(anim.velocidade, ((sim.passos - 1) * PASSO) / 2.2);
     const ef = escolher(EFEITOS, this.efeito);
     const total = (sim.passos - 1) * PASSO / vel;
-    const inicio = performance.now();
-    let anterior = inicio;
+    let inicio = 0;
+    let anterior = 0;
     const qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
     return new Promise((resolve) => {
       this._terminar = () => { this._pularPara = true; };
@@ -370,7 +379,20 @@ export class Mesa3D {
           resolve({ ms: Math.round(performance.now() - inicio) });
         }
       };
-      this.raf = requestAnimationFrame(quadro);
+      // Dois quadros com a mesa vazia antes do movimento: se o navegador demorar para
+      // apresentar o canvas (acontece no primeiro uso), a espera cai aqui, não no meio do lance.
+      const comecar = (agora) => {
+        inicio = agora;
+        anterior = agora;
+        for (const d of this.dados) d.grupo.visible = true;
+        quadro(agora);
+      };
+      for (const d of this.dados) d.grupo.visible = false;
+      this.renderer.render(this.scene, this.camera);
+      this.raf = requestAnimationFrame(() => {
+        this.renderer.render(this.scene, this.camera);
+        this.raf = requestAnimationFrame(comecar);
+      });
     });
   }
 

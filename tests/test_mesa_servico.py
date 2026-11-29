@@ -241,6 +241,9 @@ async def test_duelo_mostra_a_rolagem_para_os_dois(tmp_path):
         assert rolagem["id"] == f"{duel_id}|1|{rolagem['assento']}"
         assert rolagem["mesa"]["grupos"][0]["rotulo"] == "Ataque"
         assert rolagem["mesa"]["grupos"][0]["dados"][0]["tipo"] == "d20"
+        # A vida de antes do turno vai junto, para o placar não adiantar o resultado.
+        inicio = {str(f["assento"]): f["vidaMax"] for f in views[first]["lutadores"]}
+        assert rolagem["vidaAntes"] == inicio
         # O oponente vê exatamente a mesma rolagem.
         visto = (await client.get(f"/api/duelos/{duel_id}", headers=p[other]["h"])).json()["ultimaRolagem"]
         assert visto == rolagem

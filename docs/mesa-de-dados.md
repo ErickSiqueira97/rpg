@@ -360,14 +360,107 @@ No navegador (servidor local, 200 Diamantes concedidos pelo `carteira_admin` no 
 
 Ajuste feito no teste: a caixa da prévia ficava no fim do painel, longe do botão; agora fica no topo da coleção.
 
-## 12. Próximas fases (ordem proposta)
+## 12. Fase 6 — otimização e validação (feito)
+
+### O que mudou
+
+| Problema | Correção |
+|---|---|
+| O servidor não comprimia nada; o 3D pesava ~1 MB | `GZipMiddleware` (mínimo 1 KB). Medido: three 692 → **171 KB**, cannon-es 346 → **75 KB** na rede. O Starlette não comprime `text/event-stream`; um teste confirma que a narração continua em SSE sem compressão |
+| Módulos importados pela mesa (sem `?v=`) podiam ficar em cache antigo depois de um deploy | Middleware ASGI puro (não mexe no streaming): `/static/vendor/*` com cache imutável (a versão está no nome do arquivo); o resto de `/static` com `no-cache`, revalidando por ETag e recebendo 304 quando nada mudou |
+| No duelo, quem abria a tela via a vida nova no placar antes dos dados | `ultimaRolagem.vidaAntes` (vida dos dois antes do turno); enquanto os dados rolam, o placar mostra esse valor |
+| Tranco de 250–300 ms no primeiro lance depois de abrir a mesa | Duas causas. (1) O pré-aquecimento ficava fora da câmera e era descartado: agora desenha de verdade, minúsculo, e lê 1 pixel para esperar a GPU. (2) A primeira apresentação de um canvas novo: o lance agora começa depois de dois quadros com a mesa vazia, então a espera cai antes do movimento, não no meio |
+| Máquina fraca sem saída | Qualidade **adaptativa**: um lance em “alta” abaixo de 40 fps faz a próxima mesa abrir em “leve”; “leve” abaixo de 20 fps passa para 2D. E o jogador escolhe em Aparência → “Desempenho neste aparelho”: Automático / Alta / Leve / Sem 3D. A escolha fica no aparelho (`localStorage`), não na conta |
+
+### Desempenho final (medido, janela visível)
+
+Máquina: Windows 11, Intel Core i3-1315U (6 núcleos / 8 threads), 7,7 GB RAM, Intel UHD Graphics. Navegador: Chromium 156 (navegador embutido do app Claude), WebGL 2.
+
+| Cenário | Alta (desktop) | Leve (celular emulado 375×812) |
+|---|---|---|
+| Abrir a mesa | 34–78 ms | 23 ms |
+| 1d20 (primeiro lance logo após abrir) | 1,9 s · 60 fps · pior quadro 17 ms | 2,0 s · 60 fps · 17 ms |
+| 1d6 | 1,7 s · 60 fps · 17 ms | 1,8 s · 60 fps · 17 ms |
+| 2d6 + 1d8 + 1d4 | 2,0 s · 60 fps · 17 ms | 1,8 s · 60 fps · 17 ms |
+| 1d100 (dois d10) | 1,9 s · 60 fps · 17 ms | 1,7 s · 60 fps · 17 ms |
+| História: 6 rolagens | 11,4 s · 60 fps · 17 ms | 12,0 s · 60 fps · 17 ms |
+| Duelo: 8 × (d20 + d8) | 17,0 s · 60 fps · 17 ms | 14,9 s · 60 fps · 17 ms |
+| Troca de cosmético (3×) | 6,5 s · 60 fps · 17 ms | 5,5 s · 60 fps · 17 ms |
+| Abrir/fechar 10× | heap 7,3 MB no fim; GPU com 7 geometrias / 7 texturas (só a mesa aberta) | heap 8,9 MB no fim |
+| Heap JS durante o uso | 6–11 MB | 7–9 MB |
+
+Na emulação de celular, o automático escolheu “leve” sozinho, e a página não ganhou rolagem horizontal. A escolha “Sem 3D” foi testada num turno real: a mesa abriu em 2D e o resumo veio do motor.
+
+**O que não foi medido de verdade:**
+- **Celular real:** a emulação usa o mesmo processador e a mesma GPU deste computador; só a tela, o toque e o user agent mudam.
+- **Outros navegadores:** Firefox e Safari não foram testados; só o Chromium deste app.
+- **GPU dedicada e máquina mais fraca que esta.**
+- **CPU e GPU por processo:** o ambiente não dá acesso a esses números; medi FPS, tempo de quadro e heap JS.
+
+A qualidade adaptativa existe justamente para cobrir o hardware que não pude testar.
+
+### Testes desta fase
+
+- `tests/test_mesa_entrega.py` (4): vendor imutável e comprimido; módulos da mesa com `no-cache` e 304 por ETag; página principal intacta; SSE da narração sem compressão.
+- `tests/js/mesa-qualidade.test.mjs` (4): palpite por hardware e tela; rebaixamento por FPS; poucos quadros não julgam; a escolha do jogador manda.
+- `test_duelo_mostra_a_rolagem_para_os_dois` agora confere também `vidaAntes`.
+
+Suíte final: **319 testes Python** (o pytest chama os testes JS) e **23 testes JS**, todos passando.
+
+## 13. Entrega final
+
+1. **Bibliotecas estudadas:** seção 3. Dice Box (Babylon): bonita, mas sem resultado definido. Dice Box ThreeJS: tem resultado definido, mas falhou no d4, d8 e d100. dice-roller-3d: só d6, parada desde 2019.
+2. **Escolha:** adaptador próprio sobre three.js 0.170 + cannon-es 0.20 (MIT, auto-hospedados). Simula o lance antes e gira o modelo por uma **simetria do poliedro**, então a face do servidor fica para cima sem mexer na física (seções 4 e 7).
+3. **Mapeamento dos sete dados:** seção 2. O d100 não tem uso mecânico hoje; a mesa o suporta como dois d10, com 00 + 0 = 100.
+4. **Arquitetura:**
+   - Motor (sem mudança de regra) → registrador em `rng.py` → `engine/dados.py` (pedido + resumo).
+   - Narrador e duelos entregam o pedido.
+   - `static/mesa/` cuida do visual: geometria, física, render, temas, API, componente do jogo e coleção.
+   - O visual não conhece regra, e o motor não conhece visual.
+5. **Arquivos:**
+   - Novos: `app/engine/dados.py`, `app/mesa_cosmeticos.py`, `static/mesa/*`, `static/vendor/*`, `static/mesa-prototipo.html`, testes `tests/test_mesa_*.py` e `tests/js/*`.
+   - Alterados: `app/engine/rng.py`, `resolve.py` (só campos extras no dicionário `rolagem`), `narrator.py`, `pvp.py`, `factory.py`, `db.py` (duas tabelas novas), `items.py`, `wallet.py`, `static/app.js`, `duelos.js`, `index.html`, `docs/economia.md`.
+6. **Histórias:** seção 9. Clique só no d20 do jogador; a prosa espera; a mesa fecha e fica o resumo.
+7. **Duelos:** seção 10. No meu turno há clique; o oponente vê os dados rolarem sozinhos, uma vez por assento, com o placar antigo durante a animação.
+8. **Animação controlada pelo servidor:**
+   - O número sai do motor e fica gravado antes da animação.
+   - A mesa só encena e confere antes de mostrar.
+   - A semente da história é o ponto da saga e há trava de rolagem pendente, então reescrever a frase não rerrola (seção 8).
+9. **Cosméticos:** seção 11. Mesa padrão grátis e completa; 5 premium por Diamantes, pelo caminho único da carteira; nenhum efeito mecânico (garantido por teste).
+10. **Testes:** 319 Python + 23 JS. Entre eles: 7.000 rolagens forçadas sem divergência, todas as simetrias verificadas, idempotência, trava, SSE, duelos, compra, cache e qualidade.
+11. **Desempenho:** seção 12 (e 6–7 para o histórico das medições).
+12. **Problemas e limites:**
+    - Achados e corrigidos: a brecha de rerrolagem (seção 5); a colisão da classe `.mesa`; a marca “já vi” por navegador; os trancos de primeiro quadro.
+    - Limites que continuam:
+      - até 12 dados por lance na mesa (os demais só no resumo);
+      - iniciativa e lutas automáticas sem mesa;
+      - turnos antigos não re-animam;
+      - celular real, Firefox e Safari não testados;
+      - Diamantes ainda só por concessão de administrador.
+    - O console do navegador de teste acumulou erros `ERR_CONNECTION_REFUSED` nos momentos em que o servidor local foi desligado com o jogo aberto. Não os reproduzi com o servidor no ar.
+13. **Rodar e testar localmente** — veja abaixo.
+14. **Branch:** `feat/mesa-de-dados`, com um commit por fase (0 a 6). Nada foi para a `main` e não houve deploy.
+
+### Como rodar e testar
+
+```
+.venv/Scripts/python.exe -m pytest -q          # tudo (inclui node --test tests/js)
+node --test tests/js/                          # só a mesa (geometria, física, etapas, qualidade)
+RPG_LLM_FAKE=1 DATABASE_PATH=data/preview.sqlite .venv/Scripts/python.exe -m app.main
+```
+
+- Jogo: `http://localhost:8000/`. Qualquer ação de teste rola dados com o narrador falso.
+- Protótipo e bateria de desempenho: `http://localhost:8000/static/mesa-prototipo.html` (botão “Rodar bateria de desempenho”).
+- Diamantes de teste: `python -m app.carteira_admin conceder --usuario NOME --diamantes 200 --motivo "teste"`, com o mesmo `DATABASE_PATH`.
+
+## 14. Fases (histórico)
 
 1. ~~**Protótipo isolado**~~ — feito (seção 7).
 2. ~~**Serviço**~~ — feito (seção 8).
 3. ~~**Histórias**~~ — feito (seção 9).
 4. ~~**Duelos**~~ — feito (seção 10).
 5. ~~**Cosméticos**~~ — feito (seção 11).
-6. **Otimização**: medições completas e documentação de limites.
+6. ~~**Otimização**~~ — feito (seção 12).
 
 Decisões:
 1. ~~Aprovar o adaptador próprio (three.js + cannon-es)~~ — aprovado; feito na Fase 1 (seção 7).

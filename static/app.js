@@ -753,6 +753,20 @@ var visualMesa = {}; // var: mostrarJogador pode rodar antes desta linha
 function visualDaMesa() {
   return visualMesa;
 }
+// Desempenho da mesa: escolha deste aparelho (não vai para a conta: cada aparelho é diferente).
+(function () {
+  const seletor = document.querySelector("#mesa-qualidade");
+  try {
+    seletor.value = localStorage.getItem("mesaQualidade") || "auto";
+  } catch (error) { /* sem armazenamento: fica no automático */ }
+  seletor.addEventListener("change", () => {
+    try {
+      localStorage.setItem("mesaQualidade", seletor.value);
+      // Voltar ao automático recomeça a medição do zero.
+      if (seletor.value === "auto") localStorage.removeItem("mesaQualidadeMedida");
+    } catch (error) { /* ignora */ }
+  });
+})();
 document.querySelector("details.aparencia").addEventListener("toggle", async (event) => {
   if (!event.target.open || !token || document.querySelector("#mesa-colecao").hidden) return;
   try {
