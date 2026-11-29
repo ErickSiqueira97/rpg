@@ -234,11 +234,59 @@ Achado nos testes (não é bug do jogo): o árbitro **falso** (`RPG_LLM_FAKE`) p
 
 Pontos de rolagem que ainda não passam pelo registrador: iniciativa dos duelos PvP (`pvp._start`) e lutas automáticas (arena, Professor, simulador em `engine/duel.py`), que não têm jogador clicando. Entram na Fase 4 se fizer sentido mostrá-los.
 
-## 9. Próximas fases (ordem proposta)
+## 9. Fase 3 — mesa nas histórias (feito)
+
+Decisão: o jogador **clica só no próprio d20**. Dano, ataques inimigos, perigo e poção rolam sozinhos.
+
+### Como fica um turno
+
+1. O jogador envia a ação. O servidor resolve, rola e manda o evento `dados` antes da prosa.
+2. Se a ação não rolou nada, nada muda na tela: a mesa não aparece e o módulo 3D nem é baixado.
+3. Se rolou, entra um cartão “Teste de Atletismo” (ou “Ataque”…) acima da narração, com a mesa e o botão **Lançar o d20**. O texto do narrador fica em “O narrador espera o seu lance.” e o botão Enviar continua bloqueado.
+4. O clique lança o d20. A animação para no número do servidor. Logo depois aparece a conta, que vem do motor: `D20: 17 · Força: +3 · Proficiência: +2 · Total: 22 · CD: 15 · Resultado: Sucesso`.
+5. Os grupos automáticos seguem sozinhos (o dano do jogador; depois os inimigos juntos, até 12 dados por lance).
+6. A mesa 3D é fechada (GPU e contexto liberados) e fica só o cartão em texto. A prosa, que chegou durante a animação e ficou guardada, aparece em seguida.
+7. **Pular animação** encerra o lance atual e os automáticos seguintes (~0,75 s no total).
+
+### Arquivos
+
+| Arquivo | Papel |
+|---|---|
+| `static/mesa/mesa-jogo.js` | Componente compartilhado (histórias agora, duelos na fase 4): etapas, clique, resumo, liberação da mesa |
+| `static/app.js` | `lerEventos` trata os eventos numa fila: a prosa espera a mesa, mas a leitura da rede continua (o prazo de 70 s do fetch não depende do clique). `mostrarMesaDoTurno` importa o módulo sob demanda |
+| `static/mesa/mesa.css` | Cartão da mesa no visual de pergaminho; botão no carmim do jogo |
+| `static/index.html` | Só o CSS da mesa (pequeno); nada de JS 3D |
+
+Detalhes:
+- O resumo do motor explica um d20 do jogador (no ataque com vários golpes, o último). O grupo que ele explica não ganha linha repetida.
+- Técnica de cura ou de vigor não mostra conta de d20 (o motor rola, mas não decide nada).
+- Se o módulo não carregar ou o WebGL falhar, os números aparecem em texto e o turno segue. Sem WebGL ou com “reduzir movimento”, aparece a mesa 2D.
+- Ao reabrir a saga, os turnos antigos não re-animam: ficam as linhas do motor que já existiam.
+
+### Problema encontrado e corrigido
+
+A classe `.mesa` da mesa de dados colidia com a `.mesa` que o jogo já usa no layout das páginas, e a cena ficou com fundo escuro. A mesa de dados agora usa `.mesa-dados`, e há um teste que impede a volta.
+
+### Verificado no navegador (servidor local, narrador falso)
+
+- Conta, personagem e saga criados pela API, e a ação enviada pelo formulário real.
+- O cartão aparece e espera o clique, com a prosa segurada; depois vêm a animação 3D, o resumo e a narração.
+- O canvas é removido ao terminar.
+- “Pular” leva ~0,75 s.
+- Enviar volta a funcionar ao final.
+- Console sem erros.
+
+Testes novos:
+- `tests/js/mesa-jogo.test.mjs` (6 testes): o que pede clique, agrupamento, limite de 12, textos do resumo, qual grupo o resumo explica.
+- `tests/test_mesa_tela.py` (5 testes): sem 3D no HTML, fila de eventos, mesa só com pedido, sem `innerHTML`, sem colisão de classe.
+
+Ainda não verificado: um combate com inimigos ativos na tela (o narrador falso não ativa inimigos). As etapas de ataque, dano e inimigo estão cobertas por testes, não por navegação.
+
+## 10. Próximas fases (ordem proposta)
 
 1. ~~**Protótipo isolado**~~ — feito (seção 7).
 2. ~~**Serviço**~~ — feito (seção 8).
-3. **Histórias**: evento `dados`, mesa contextual e buffer da prosa.
+3. ~~**Histórias**~~ — feito (seção 9).
 4. **Duelos**: campo `dados` na resposta do turno, dados do oponente mostrados ao outro assento.
 5. **Cosméticos**: tema padrão grátis; encaixes premium pelo fluxo de Diamantes existente.
 6. **Otimização**: medições completas e documentação de limites.
@@ -246,4 +294,4 @@ Pontos de rolagem que ainda não passam pelo registrador: iniciativa dos duelos 
 Decisões:
 1. ~~Aprovar o adaptador próprio (three.js + cannon-es)~~ — aprovado; feito na Fase 1 (seção 7).
 2. ~~Aprovar a troca da semente das histórias~~ — aprovado; feito na Fase 2 (seção 8).
-3. Clique obrigatório ou lance automático com opção de clicar: o clique em toda rolagem pode cansar nas lutas longas.
+3. ~~Clique obrigatório ou lance automático~~ — decidido: clique só no d20 do jogador; o resto rola sozinho.

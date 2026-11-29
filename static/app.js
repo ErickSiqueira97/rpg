@@ -3172,17 +3172,13 @@ async function lerEventos(response, atual, acao, contexto = {}) {
   let buffer = "";
   let playerNode = contexto.playerNode || null;
   let settled = false;
-  while (true) {
-    const chunk = await reader.read();
-    if (chunk.done) break;
-    buffer += decoder.decode(chunk.value, { stream: true });
-    const parts = buffer.split("\n\n");
-    buffer = parts.pop();
-    for (const part of parts) {
-      const event = (part.match(/^event: (.+)$/m) || [])[1];
-      const dataLine = part.split("\n").filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trim()).join("\n");
-      const data = dataLine ? JSON.parse(dataLine) : {};
-      if (event === "token") {
+  // Os eventos são tratados em fila: quando chega a mesa de dados, a prosa espera o lance
+  // terminar, mas a leitura da rede continua (o prazo do fetch não depende do clique).
+  let fila = Promise.resolve();
+  const tratar = async (event, data) => {
+      if (event === "dados") {
+        await mostrarMesaDoTurno(data.mesa, atual, contexto);
+      } else if (event === "token") {
         if (atual.className !== "narrador") {
           atual.className = "narrador";
           atual.textContent = "";
@@ -3231,9 +3227,46 @@ async function lerEventos(response, atual, acao, contexto = {}) {
         if (data.codigo === "rolagem_pendente" && data.acao) document.querySelector("#texto").value = data.acao;
         settled = true;
       }
+  };
+  while (true) {
+    const chunk = await reader.read();
+    if (chunk.done) break;
+    buffer += decoder.decode(chunk.value, { stream: true });
+    const parts = buffer.split("\n\n");
+    buffer = parts.pop();
+    for (const part of parts) {
+      const event = (part.match(/^event: (.+)$/m) || [])[1];
+      const dataLine = part.split("\n").filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trim()).join("\n");
+      const data = dataLine ? JSON.parse(dataLine) : {};
+      fila = fila.then(() => tratar(event, data));
     }
   }
+  await fila;
   if (!settled) mostrarErro(atual, "A narração parou antes de terminar. Tente de novo.");
+}
+
+// Mesa de dados do turno: só aparece quando o motor rolou algo. O módulo 3D é baixado
+// na primeira vez que alguém precisa dele; páginas sem rolagem não carregam nada.
+let mesaJogoModulo = null;
+async function mostrarMesaDoTurno(pedido, atual, contexto) {
+  if (!pedido || !pedido.grupos || !pedido.grupos.length) return;
+  const host = document.createElement("div");
+  host.className = "mesa-turno";
+  atual.before(host);
+  const textoAntes = atual.textContent;
+  try {
+    mesaJogoModulo = mesaJogoModulo || await import("/static/mesa/mesa-jogo.js?v=3");
+    await mesaJogoModulo.jogarPedido(host, pedido, {
+      aoEsperar: (esperando) => {
+        if (atual.className === "narrador") return;
+        atual.textContent = esperando ? "O narrador espera o seu lance." : textoAntes;
+      },
+    });
+  } catch (error) {
+    // Sem a mesa, o turno segue: os números do motor continuam nas linhas da narração.
+    host.remove();
+    console.warn("Mesa de dados não abriu:", error);
+  }
 }
 
 function textoObjetivo(data) {
