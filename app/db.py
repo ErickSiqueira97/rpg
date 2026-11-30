@@ -48,6 +48,7 @@ class User:
     trial_started_at: int
     trial_ends_at: int
     created_at: int
+    pro_ate: int = 0
 
 
 class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin):
@@ -545,6 +546,7 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin):
             trial_started_at=row["trial_started_at"],
             trial_ends_at=row["trial_ends_at"],
             created_at=row["created_at"],
+            pro_ate=int(row["pro_ate"] or 0) if "pro_ate" in row.keys() else 0,
         )
 
     def create_user(self, username: str, password: str, now: int, trial_days: int) -> tuple[User, str]:

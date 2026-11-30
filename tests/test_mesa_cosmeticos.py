@@ -35,7 +35,7 @@ def test_cosmeticos_da_mesa_nao_tem_efeito_mecanico_e_tem_preco():
     for item in itens:
         assert item["categoria"] == "cosmetico"
         assert item["mecanica"] == {}
-        assert item["preco"]["diamantes"] > 0
+        assert (item["preco"] == {} and item.get("exclusivo")) or item["preco"]["diamantes"] > 0  # exclusivo não se vende por Diamantes
         assert item["cosmetico"]["visual"] not in VISUAIS_GRATIS[item["cosmetico"]["encaixe"]]
 
 

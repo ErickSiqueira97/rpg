@@ -103,6 +103,13 @@ _EXTRAS = {
         "origem": ["diamantes"], "mecanica": {}, "preco": {"diamantes": 80},
         "cosmetico": {"encaixe": "animacao", "visual": "arcano"},
     },
+    # Exclusivo do Pacote Inicial (compra em reais, uma vez por conta): não se vende por Diamantes.
+    "mesa_farol_vespera": {
+        "nome": "Dados do Farol de Véspera", "categoria": "cosmetico", "raridade": "lendario", "empilhavel": False,
+        "descricao": "Aparência da mesa de dados: marfim da carta gravada, números em carmim e filete de ouro. Exclusivo do Pacote Inicial; só visual.",
+        "origem": ["pacote_inicial"], "mecanica": {}, "preco": {}, "exclusivo": "pacote_inicial",
+        "cosmetico": {"encaixe": "aparencia", "visual": "farol_vespera"},
+    },
     "mesa_aura_dourada": {
         "nome": "Aura Dourada", "categoria": "cosmetico", "raridade": "raro", "empilhavel": False,
         "descricao": "Efeito da mesa: aura dourada quando os dados param. Só visual.",
@@ -258,7 +265,11 @@ def validar_catalogo(catalog: dict | None = None) -> list[str]:
             erros.append(f"{key}: encaixe de cosmético inválido")
         if not str(info.get("visual") or "").strip() or info.get("visual") in VISUAIS_GRATIS.get(info.get("encaixe"), ()):
             erros.append(f"{key}: visual inválido (vazio ou igual a um grátis)")
-        if int((item.get("preco") or {}).get("diamantes") or 0) <= 0:
+        preco = int((item.get("preco") or {}).get("diamantes") or 0)
+        if item.get("exclusivo"):
+            if preco:
+                erros.append(f"{key}: cosmético exclusivo não se vende por Diamantes")
+        elif preco <= 0:
             erros.append(f"{key}: cosmético sem preço em Diamantes")
         if item.get("mecanica"):
             erros.append(f"{key}: cosmético não pode ter efeito mecânico")

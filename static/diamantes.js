@@ -49,6 +49,53 @@
   }
 
   // ------------------------------------------------------------------ pacotes
+  function escolher(host, est, p) {
+    est.pacote = p;
+    est.tela = "dados";
+    est.erro = "";
+    desenhar(host);
+  }
+
+  function dataCurta(segundos) {
+    return new Date(segundos * 1000).toLocaleDateString("pt-BR", { day: "2-digit", month: "long" });
+  }
+
+  // Ofertas especiais no topo: o Pro (30 dias, sem renovação automática) e o Pacote Inicial (uma vez).
+  function destaques(host, est) {
+    const v = est.vitrine;
+    const conta = v.conta || {};
+    const caixa = h("div", "dia-destaques");
+    const pro = v.pacotes.find((p) => p.tipo === "pro");
+    if (pro) {
+      const card = h("section", "dia-destaque dia-pro");
+      card.append(h("p", "dia-selo", "Plano Pro"), h("p", "dia-titulo", reais(pro.precoCents) + " por " + pro.proDias + " dias"));
+      const lista = h("ul", "dia-beneficios");
+      [pro.diamantes + " Diamantes na hora", "Turnos sem teto por dia", "O narrador do plano pago", "Selo Pro no topo"]
+        .forEach((b) => lista.append(h("li", null, b)));
+      card.append(lista);
+      if (conta.proAte) card.append(h("p", "dia-ativo", "Seu Pro vale até " + dataCurta(conta.proAte) + ". Renovar soma mais " + pro.proDias + " dias."));
+      card.append(h("p", "dia-letra", "Pago no Pix, sem renovação automática: nada é cobrado sem você pedir."));
+      const b = botao(conta.proAte ? "Renovar com Pix" : "Assinar 30 dias com Pix", "", () => escolher(host, est, pro));
+      b.disabled = !v.ativo;
+      card.append(b);
+      caixa.append(card);
+    }
+    const inicial = v.pacotes.find((p) => p.tipo === "inicial");
+    if (inicial && !conta.inicialComprado) {
+      const card = h("section", "dia-destaque dia-inicial");
+      card.append(h("p", "dia-selo", "Uma vez por conta"), h("p", "dia-titulo", inicial.nome + " · " + reais(inicial.precoCents)));
+      const lista = h("ul", "dia-beneficios");
+      [inicial.diamantes + " Diamantes", "Dados do Farol de Véspera (exclusivo: não se vendem por Diamantes)"]
+        .forEach((b) => lista.append(h("li", null, b)));
+      card.append(lista);
+      const b = botao("Comprar com Pix", "", () => escolher(host, est, inicial));
+      b.disabled = !v.ativo;
+      card.append(b);
+      caixa.append(card);
+    }
+    return caixa;
+  }
+
   function telaPacotes(host, est) {
     const v = est.vitrine;
     const caixa = h("div", "dia");
@@ -56,8 +103,9 @@
     if (!v.ativo) {
       caixa.append(h("p", "dia-fechado", "A compra de Diamantes ainda não abriu. Por enquanto, eles vêm só jogando."));
     }
+    caixa.append(destaques(host, est), h("p", "inv-bloco-titulo", "Diamantes avulsos"));
     const grade = h("ul", "dia-pacotes");
-    v.pacotes.forEach((p) => {
+    v.pacotes.filter((p) => (p.tipo || "diamantes") === "diamantes").forEach((p) => {
       const li = h("li", "dia-pacote");
       const icone = document.createElement("img");
       icone.src = "/static/art/moeda-diamante.svg";
@@ -66,7 +114,7 @@
       icone.height = 44;
       li.append(icone, h("p", "dia-nome", p.nome), h("p", "dia-qtd", p.diamantes.toLocaleString("pt-BR") + " Diamantes"),
         h("p", "dia-preco", reais(p.precoCents)));
-      const b = botao("Comprar com Pix", "botao-contorno", () => { est.pacote = p; est.tela = "dados"; est.erro = ""; desenhar(host); });
+      const b = botao("Comprar com Pix", "botao-contorno", () => escolher(host, est, p));
       b.disabled = !v.ativo;
       b.setAttribute("aria-label", "Comprar " + p.nome + ", " + p.diamantes + " Diamantes, por " + reais(p.precoCents) + " com Pix");
       li.append(b);
@@ -131,8 +179,10 @@
     caixa.setAttribute("aria-live", "polite");
     caixa.append(h("p", "inv-bloco-titulo", pedido.pacote + " · " + pedido.diamantes.toLocaleString("pt-BR") + " Diamantes · " + reais(pedido.totalCents)));
     if (pedido.status === "aprovado") {
-      caixa.append(h("p", "dia-ok", "Pagamento confirmado! +" + pedido.diamantes.toLocaleString("pt-BR") + " Diamantes na sua conta."),
-        botao("Ver os visuais", "", () => { est.tela = "pacotes"; est.pedido = null; est.op.aoVerVisuais && est.op.aoVerVisuais(); desenhar(host); }));
+      const extra = { pro: " Seu Pro está ativo.", inicial: " Os Dados do Farol de Véspera estão na sua coleção (aba Dados)." }[pedido.tipo] || "";
+      est.vitrine = null; // a vitrine muda (validade do Pro, Pacote Inicial já comprado)
+      caixa.append(h("p", "dia-ok", "Pagamento confirmado! +" + pedido.diamantes.toLocaleString("pt-BR") + " Diamantes na sua conta." + extra),
+        botao("Ver os visuais", "", () => { est.tela = "pacotes"; est.pedido = null; est.op.aoVerVisuais && est.op.aoVerVisuais(); montar(host, est.op); }));
       if (!est.creditado) { est.creditado = pedido.id; est.op.aoCreditar && est.op.aoCreditar(); }
       return host.replaceChildren(caixa);
     }

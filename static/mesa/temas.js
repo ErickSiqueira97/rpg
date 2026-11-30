@@ -17,6 +17,19 @@ export const APARENCIAS = {
     opacidade: 1,
     brilho: "#f3d38a",
   },
+  // Exclusivo do Pacote Inicial: o marfim da carta gravada, números em carmim, filete de ouro.
+  farol_vespera: {
+    nome: "Farol de Véspera",
+    gratis: false,
+    face: "#efe2c0",
+    faceBorda: "#c79a45",
+    numero: "#b3302a",
+    contorno: "rgba(46,32,20,.75)",
+    rugosidade: 0.42,
+    metal: 0.08,
+    opacidade: 1,
+    brilho: "#ffd27a",
+  },
   cristal_arcano: {
     nome: "Cristal Arcano",
     gratis: false,

@@ -2271,3 +2271,11 @@ dialog.loja .loja-saldo::before {
 .gravura .dia-codigo { width: 100%; font: 0.8rem/1.3 ui-monospace, Consolas, monospace; word-break: break-all; resize: none; }
 .gravura .dia-prazo, .gravura .dia-espera, .gravura .dia-passo { margin: 0; }
 .gravura .dia-espera { font-style: italic; color: var(--sepia, #5a3f27); }
+.gravura .dia-destaques { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.8rem; }
+.gravura .dia-destaque { display: grid; gap: 0.35rem; align-content: start; padding: 0.9rem 1rem; border: 2px solid var(--ouro, #a8822a); }
+.gravura .dia-destaque p { margin: 0; }
+.gravura .dia-pro { box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--ouro, #a8822a) 25%, transparent); }
+.gravura .dia-selo { font: 600 0.75rem/1.3 "EB Garamond", serif; letter-spacing: 0.14em; text-transform: uppercase; color: var(--carmim, #8c1c22); }
+.gravura .dia-titulo { font-family: "IM Fell English SC", Georgia, serif; font-size: 1.25rem; }
+.gravura .dia-beneficios { margin: 0.2rem 0 0.4rem; padding-left: 1.1rem; }
+.gravura .dia-ativo { font-style: italic; color: var(--ouro, #a8822a); }
