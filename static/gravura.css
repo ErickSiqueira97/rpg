@@ -2246,3 +2246,6 @@ dialog.loja .loja-saldo::before {
   filter: drop-shadow(0 1px 1px rgb(0 0 0 / 50%));
 }
 @media (prefers-reduced-motion: reduce) { .gravura .loja-moeda-mudou .loja-moeda-icone img { animation: none; } }
+/* Aguada mais leve: a figura aparece por baixo das peças. */
+.gravura .inv-figura .inv-peca > *, .gravura .inv-figura .inv-peca g > * { fill-opacity: 0.34; }
+.gravura .inv-figura .inv-peca { stroke-opacity: 0.85; }
