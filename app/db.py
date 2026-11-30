@@ -429,6 +429,23 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin):
             )
             return {"ok": True, "jaTinha": False, "saldo": moved["saldo"]}
 
+    def buy_cosmetic_bundle(self, user_id: str, bundle_id: str, item_ids: list[str], price: int, name: str,
+                            key: str, now: int) -> dict:
+        """Conjunto: um débito só e todas as peças que faltam, na MESMA transação."""
+        with self.transaction() as db:
+            faltam = [i for i in item_ids if not db.execute(
+                "SELECT 1 FROM account_cosmetics WHERE user_id = ? AND item_id = ?", (user_id, i)).fetchone()]
+            if not faltam:
+                return {"ok": True, "jaTinha": True, "saldo": self._balance(db, "conta", user_id, "diamantes", now)}
+            moved = self._wallet_apply(db, "conta", user_id, "diamantes", -int(price), reason=f"Conjunto: {name}",
+                                       source_type="cosmetico", source_id=bundle_id, key=key, now=now)
+            if not moved["aplicada"]:
+                return {"ok": False, "repetida": True, "saldo": moved["saldo"]}
+            for item_id in faltam:
+                db.execute("INSERT INTO account_cosmetics (user_id, item_id, acquired_at, source) VALUES (?, ?, ?, ?)",
+                           (user_id, item_id, now, f"conjunto:{bundle_id}"))
+            return {"ok": True, "jaTinha": False, "saldo": moved["saldo"], "pecas": faltam}
+
     def wallet_history(self, owner_type: str, owner_id: str, currency: str, limit: int = 20) -> list[dict]:
         with self._lock:
             rows = self._db.execute(

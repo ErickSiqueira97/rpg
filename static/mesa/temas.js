@@ -5,6 +5,30 @@
 // eles virão do catálogo de cosméticos (Diamantes) na fase 5.
 
 export const APARENCIAS = {
+  osso: {
+    nome: "Osso Entalhado",
+    gratis: false,
+    face: "#e8dcc0",
+    faceBorda: "#b59f74",
+    numero: "#2e2014",
+    contorno: "rgba(60,40,20,.7)",
+    rugosidade: 0.7,
+    metal: 0,
+    opacidade: 1,
+    brilho: "#fff3d2",
+  },
+  coral: {
+    nome: "Coral",
+    gratis: false,
+    face: "#e9897a",
+    faceBorda: "#f6c3b4",
+    numero: "#fff8ef",
+    contorno: "rgba(110,30,30,.6)",
+    rugosidade: 0.5,
+    metal: 0.05,
+    opacidade: 1,
+    brilho: "#ffd9cc",
+  },
   padrao: {
     nome: "Pedra Rúnica",
     gratis: true,

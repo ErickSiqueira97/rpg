@@ -2309,3 +2309,32 @@ dialog.loja .loja-saldo::before {
 .grupo-heroi.pronto .grupo-selo { color: #2f6b2f; font-style: normal; font-weight: 600; }
 .grupo-heroi .barra-vida { margin-top: 0.3rem; }
 .grupo-jogadores { margin: 0.2rem 0 0.5rem; }
+
+/* Cosméticos fora da mesa 3D: prévia, lacre e marcador */
+.cosmetico-previa { display: grid; place-items: center; padding: 0.6rem; }
+.cosmetico-previa .retrato-svg { width: min(11rem, 60vw); height: auto; }
+.grupo-heroi { position: relative; }
+.grupo-heroi .selo-cera { position: absolute; top: 0.45rem; right: 0.5rem; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 45%)); }
+.mp-marcador { fill: var(--mp-carmim, #b3302a); stroke: var(--mp-tinta, #2e2014); stroke-width: 1.6; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.loja-conjunto-pecas { margin: 0.2rem 0 0.4rem; padding-left: 1rem; font-size: 0.92rem; }
+.loja-conjunto-pecas li.possui { color: var(--ouro, #a8822a); }
+
+/* Campanha no celular: a ação e o Pronto ficam fixos embaixo, como num chat. */
+@media (max-width: 700px) {
+  #grupo-mesa .topo { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; }
+  #grupo-mesa .topo h1 { flex: 1 1 100%; order: -1; margin: 0; font-size: 1.5rem; line-height: 1.15; }
+  #grupo-mesa .topo button { min-height: 2.5rem; padding: 0.3rem 0.8rem; }
+  #grupo-mesa .topo p { flex: 1 1 100%; margin: 0; font-size: 0.9rem; }
+  #grupo-mesa:not([hidden]) { padding-bottom: 13rem; }
+  #grupo-acao:not([hidden]) {
+    position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; margin: 0;
+    padding: 0.5rem 0.75rem calc(0.5rem + env(safe-area-inset-bottom));
+    background-color: var(--papel); background-image: var(--grao);
+    border-top: 1px solid var(--ouro); box-shadow: 0 -0.4rem 1.2rem rgb(0 0 0 / 25%);
+  }
+  #grupo-acao label, #grupo-acao .acao-dica { display: none; }
+  #grupo-acao textarea { min-height: 3.6rem; max-height: 6.5rem; }
+  #grupo-acao .acao-botoes { display: flex; gap: 0.5rem; }
+  #grupo-acao .acao-botoes button { flex: 1; min-height: 2.75rem; }
+  #grupo-status { margin: 0.2rem 0; font-size: 0.85rem; }
+}

@@ -146,6 +146,8 @@ class Mesa2D {
 
 // --------------------------------------------------------------- abertura
 export async function abrirMesa(container, opcoes = {}) {
+  // Tabuleiro (cosmético): só a superfície em CSS; os dados e o resultado são os mesmos.
+  container.dataset.tabuleiro = opcoes.tabuleiro || "padrao";
   let modo = "2d";
   let mesa;
   let simular = null;
