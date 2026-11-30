@@ -748,7 +748,10 @@ def create_app(
         return {
             "runas": store.wallet_balance("personagem", character.id, "runas", clock()),
             "mochila": detalhamento["inventario"]["mochila"],
-            "vitrine": vitrine(COMERCIANTE_PADRAO),
+            "vitrine": vitrine(COMERCIANTE_PADRAO, {
+                "mundo": satchel, "classe": str((character.sheet or {}).get("classeId") or ""),
+                "atributos": character.attributes, "sheet": {**(character.sheet or {}), "classeId": str((character.sheet or {}).get("classeId") or "")},
+            }),
             "bau": agrupar(list(satchel.get("bau") or [])),
             "capacidade": {"mochila": MOCHILA_CAPACIDADE, "bau": BAU_CAPACIDADE},
             "inventarioDetalhado": [descrever(nome) for nome in satchel["inventario"]],

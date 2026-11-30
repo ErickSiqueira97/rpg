@@ -1,5 +1,8 @@
 """Carteira: Runas (por personagem, economia do jogo) e Diamantes (por conta, só cosméticos).
 
+Como se ganha: Runas só jogando (missão concluída). Diamantes jogando (missão concluída, valor
+pequeno) ou comprando pacotes. Diamantes nunca viram Runas: o que tem efeito no jogo não se compra.
+
 O saldo mora na tabela `wallets`; cada movimento fica em `wallet_transactions` com motivo,
 origem, data, id único e chave de idempotência (a mesma chave nunca aplica duas vezes).
 O cliente nunca informa saldo, preço nem valor: só pede uma ação, e o servidor calcula.
@@ -12,6 +15,25 @@ import uuid
 from app.items import item_por_id
 
 MOEDAS = {"runas": "personagem", "diamantes": "conta"}
+
+# Recompensa por missão concluída (paga uma vez por missão; a tela "como ganhar" lê daqui).
+RECOMPENSAS = {
+    "missao": {"runas": 50, "diamantes": 5},
+    "saga": {"runas": 80, "diamantes": 10},
+}
+
+
+def pagar_recompensa(store, *, character_id: str, user_id: str, tipo: str, missao_id: str, now: int) -> dict:
+    """Runas (do personagem) e Diamantes (da conta) numa transação só, com chave por missão."""
+    valores = RECOMPENSAS["saga" if tipo == "saga" else "missao"]
+    with store.transaction() as db:
+        runas = store._wallet_apply(db, "personagem", character_id, "runas", valores["runas"],
+                                    reason="Recompensa de missão concluída", source_type="missao", source_id=missao_id,
+                                    key=f"recompensa:missao:{missao_id}", now=now)
+        diamantes = store._wallet_apply(db, "conta", user_id, "diamantes", valores["diamantes"],
+                                        reason="Recompensa de missão concluída", source_type="missao", source_id=missao_id,
+                                        key=f"recompensa:diamantes:{missao_id}", now=now)
+    return {"runas": runas["saldo"], "diamantes": diamantes["saldo"], "valores": dict(valores)}
 
 
 class WalletError(Exception):

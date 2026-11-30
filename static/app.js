@@ -770,24 +770,46 @@ function visualDaMesa() {
     } catch (error) { /* ignora */ }
   });
 })();
-// Loja: uma janela só para tudo que se compra. Diamantes (visuais da mesa) aqui mesmo;
-// Runas são de cada personagem, então a aba Equipamentos leva à loja da Cidade dele.
+// Loja: uma janela só para tudo que se compra. Dados (visuais da mesa) com Diamantes; as abas
+// Equipamentos, Poções, Pergaminhos e Serviços com as Runas do personagem escolhido.
 const lojaDialog = document.querySelector("#loja-dialog");
 let colecaoModulo = null;
-function estadoLojaRunas() {
+
+function abaLojaRunas() {
+  const aba = lojaDialog.querySelector('[role=tab][data-aba][aria-selected="true"]');
+  return aba ? aba.dataset.aba : "equipamentos";
+}
+
+function renderizarLojaRunas() {
+  if (!window.rpgLoja) return;
   const naCidade = !lobbyEl.hidden;
   const ficha = (fichasAtuais || []).find((f) => f.id === cidadePersonagemId);
-  const botao = document.querySelector("#loja-ir-cidade");
-  let texto = "";
-  if (!naCidade) texto = "Você está numa aventura ou duelo. Durante a missão, as compras são feitas no comerciante do lugar (painel Missão); na volta, a loja da Cidade fica aqui.";
-  else if (!ficha) texto = "Crie um personagem para comprar com Runas.";
-  else texto = "Comprando para " + ficha.nome + ".";
-  document.querySelector("#loja-runas-estado").textContent = texto;
-  botao.hidden = !naCidade || !ficha;
+  let aviso = "";
+  if (!naCidade) aviso = "Você está numa aventura ou duelo. Durante a missão, as compras são feitas no comerciante do lugar (painel Missão); na volta, a loja fica aqui.";
+  else if (!ficha) aviso = "Crie um personagem para comprar com Runas.";
+  const pronto = !aviso && cidadeData && cidadeData.vitrine;
+  rpgLoja.renderizar(document.querySelector("#loja-runas"), {
+    vitrine: pronto ? cidadeData.vitrine : null,
+    aviso: aviso || "Carregando a loja…",
+    aba: abaLojaRunas(),
+    runas: pronto ? cidadeData.runas : 0,
+    casa: pronto ? Boolean(cidadeData.casa) : false,
+    personagem: ficha ? ficha.nome : "",
+    aoComprar: (oferta) => {
+      if (!window.confirm("Comprar " + oferta.nome + " por " + oferta.preco + " Runas? Você fica com " + (cidadeData.runas - oferta.preco) + ".")) return;
+      comprarNaCidade(oferta).catch((error) => say(error.message));
+    },
+    aoIrMissao: () => {
+      lojaDialog.close();
+      selecionarPersonagem(cidadePersonagemId, "hub-tab-missao");
+      document.querySelector("#hub").scrollIntoView({ block: "start" });
+    },
+  });
 }
+
 async function abrirLoja(aba) {
-  estadoLojaRunas();
   ativarAba(aba || "loja-tab-mesa");
+  renderizarLojaRunas();
   if (!lojaDialog.open) lojaDialog.showModal();
   try {
     colecaoModulo = colecaoModulo || await import("/static/mesa/colecao.js?v=3");
@@ -800,6 +822,12 @@ async function abrirLoja(aba) {
     say(error.message);
   }
 }
+// A aba escolhida é marcada antes de desenhar (o ouvinte geral das abas roda depois deste).
+lojaDialog.querySelectorAll("[role=tab][data-aba]").forEach((aba) => aba.addEventListener("click", () => {
+  ativarAba(aba.id);
+  renderizarLojaRunas();
+}));
+document.querySelector("#hub-abrir-loja").addEventListener("click", () => abrirLoja("loja-tab-equipamentos"));
 document.querySelector("#abrir-loja").addEventListener("click", () => abrirLoja());
 
 // Relatos dos jogadores (bugs, melhorias, ideias): a aventura aberta vai junto como contexto.
@@ -842,12 +870,6 @@ lojaDialog.addEventListener("close", () => {
   previa.hidden = true;
   previa.replaceChildren();
 });
-document.querySelector("#loja-ir-cidade").addEventListener("click", () => {
-  lojaDialog.close();
-  selecionarPersonagem(cidadePersonagemId, "hub-tab-loja");
-  document.querySelector("#hub").scrollIntoView({ block: "start" });
-});
-
 document.addEventListener("rpg:tinta", (event) => {
   if (!token) return;
   api("/api/eu/preferencias", { method: "POST", body: JSON.stringify({ tinta: event.detail.tinta }) })
@@ -1284,61 +1306,13 @@ async function acaoTecnica(caminho, corpo) {
 
 // Selo de raridade: sempre com o nome escrito (a moldura só reforça, nunca é a única pista).
 function seloRaridade(raridadeId, raridadeNome, categoriaNome) {
-  const selo = document.createElement("span");
-  selo.className = "selo-raridade";
-  selo.dataset.raridade = raridadeId || "comum";
-  selo.textContent = [raridadeNome, categoriaNome].filter(Boolean).join(" · ");
-  return selo;
+  // O mesmo selo do inventário (um desenho só).
+  return rpgInventario.pecas.seloRaridade({ raridade: raridadeId, raridadeNome }, categoriaNome);
 }
 
 function renderizarCidade() {
   const data = cidadeData;
-  document.querySelector("#cidade-saldo").textContent = data
-    ? data.runas + " runas" + (data.casa ? " · casa própria" : "")
-    : "";
-  const loja = document.querySelector("#cidade-loja");
-  loja.replaceChildren();
-  const vitrine = data && data.vitrine;
-  document.querySelector("#cidade-loja-titulo").textContent = vitrine ? vitrine.nome + " · " + vitrine.regiao : "Loja";
-  ((vitrine && vitrine.secoes) || []).forEach((secao) => {
-    const bloco = document.createElement("li");
-    bloco.className = "loja-secao";
-    const titulo = document.createElement("h4");
-    titulo.textContent = secao.nome + " (" + secao.ofertas.length + ")";
-    const lista = document.createElement("ul");
-    lista.className = "loja-ofertas";
-    secao.ofertas.forEach((item) => {
-      const card = document.createElement("li");
-      card.className = "oferta";
-      const nome = document.createElement("p");
-      nome.className = "oferta-nome";
-      nome.textContent = item.nome;
-      const selo = item.raridade ? seloRaridade(item.raridade, item.raridadeNome, "") : seloRaridade("servico", "Serviço", "");
-      const descricao = document.createElement("p");
-      descricao.className = "oferta-descricao";
-      descricao.textContent = [item.descricao, (item.detalhes || []).join(" · ")].filter(Boolean).join(" ");
-      const preco = document.createElement("p");
-      preco.className = "oferta-preco";
-      preco.textContent = item.preco + " Runas";
-      const comprar = document.createElement("button");
-      comprar.type = "button";
-      comprar.className = "botao-contorno";
-      const jaTem = item.servicoId === "casa" && data.casa;
-      comprar.textContent = jaTem ? "Já é sua" : "Comprar";
-      comprar.disabled = jaTem || data.runas < item.preco;
-      if (!jaTem && data.runas < item.preco) comprar.title = "Faltam " + (item.preco - data.runas) + " Runas";
-      comprar.addEventListener("click", () => {
-        if (!window.confirm("Comprar " + item.nome + " por " + item.preco + " Runas? Você fica com " + (data.runas - item.preco) + ".")) return;
-        comprarNaCidade(item).catch((error) => say(error.message));
-      });
-      card.append(nome, selo, descricao, preco, comprar);
-      lista.append(card);
-    });
-    bloco.append(titulo, lista);
-    loja.append(bloco);
-  });
-  document.querySelector("#cidade-loja-vazia").hidden = loja.childElementCount > 0;
-
+  if (lojaDialog.open) renderizarLojaRunas();
   // Inventário: o mesmo componente da missão, com as ações da cidade (rotas do motor).
   if (window.rpgInventario && data && data.detalhamento && data.detalhamento.inventario) {
     rpgInventario.renderizar(document.querySelector("#cidade-inventario"), {
@@ -2732,10 +2706,15 @@ function ativarAba(id) {
   // Cada lista de abas é independente (hub do lobby x painel da aventura).
   const escolhida = document.getElementById(id);
   const lista = (escolhida && escolhida.closest("[role=tablist]")) || document;
-  lista.querySelectorAll("[role=tab]").forEach((tab) => {
-    const selected = tab.id === id;
-    tab.setAttribute("aria-selected", selected ? "true" : "false");
-    document.getElementById(tab.getAttribute("aria-controls")).hidden = !selected;
+  // Várias abas podem mostrar o mesmo painel (as quatro de Runas da Loja): o painel aparece se a
+  // aba escolhida apontar para ele.
+  const abas = [...lista.querySelectorAll("[role=tab]")];
+  const alvo = escolhida ? escolhida.getAttribute("aria-controls") : "";
+  abas.forEach((tab) => tab.setAttribute("aria-selected", tab.id === id ? "true" : "false"));
+  abas.forEach((tab) => {
+    const painel = document.getElementById(tab.getAttribute("aria-controls"));
+    painel.hidden = painel.id !== alvo;
+    if (painel.id === alvo) painel.setAttribute("aria-labelledby", id);
   });
 }
 

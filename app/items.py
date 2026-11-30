@@ -331,6 +331,35 @@ GRUPOS = (
 )
 _GRUPO_POR_SLOT = {"arma": "armas", "distancia": "armas", "escudo": "vestes", "armadura": "vestes", "cabeca": "vestes",
                    "maos": "vestes", "pes": "vestes", "manto": "vestes", "acessorio": "acessorios"}
+# Gênero (filtro fino da loja e da mochila): sai do espaço e do tipo da arma, nunca de texto livre.
+GENEROS = (
+    ("espadas", "Espadas e lâminas"),
+    ("machados", "Machados e maças"),
+    ("cajados", "Cajados"),
+    ("distancia", "Arcos e bestas"),
+    ("escudos", "Escudos"),
+    ("peitorais", "Peitorais"),
+    ("cabeca", "Capacetes e chapéus"),
+    ("maos", "Luvas"),
+    ("pes", "Botas"),
+    ("mantos", "Mantos"),
+    ("acessorios", "Acessórios"),
+)
+_GENERO_POR_SLOT = {"distancia": "distancia", "escudo": "escudos", "armadura": "peitorais", "cabeca": "cabeca",
+                    "maos": "maos", "pes": "pes", "manto": "mantos", "acessorio": "acessorios"}
+
+
+def genero(item_id: str, mecanica: dict) -> str:
+    slot = mecanica.get("slot") or ""
+    if slot != "arma":
+        return _GENERO_POR_SLOT.get(slot, "")
+    if item_id == "bordao":
+        return "cajados"
+    if item_id.startswith("machado") or mecanica.get("tipoDano") == "contundente":
+        return "machados"
+    return "espadas"
+
+
 PROPRIEDADES = {"versatil": "Versátil", "duas_maos": "Duas mãos", "pesada": "Pesada", "acuidade": "Acuidade",
                 "leve": "Leve", "arremesso": "Arremesso", "municao": "Munição"}
 _CATEGORIA_ARMA = {"simples": "simples", "marcial": "marciais"}
@@ -393,6 +422,7 @@ def detalhar(nome: object) -> dict:
         "slot": slot,
         "slotNome": SLOT_NAMES.get(slot, ""),
         "grupo": grupo,
+        "genero": genero(info["id"], mec),
         "tipoDano": mec.get("tipoDano", ""),
         "tipoArmadura": mec.get("tipoArmadura", ""),
         "duasMaos": "duas_maos" in (mec.get("propriedades") or []),

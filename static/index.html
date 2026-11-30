@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap">
   <link rel="stylesheet" href="/static/styles.css?v=8">
-  <link rel="stylesheet" href="/static/gravura.css?v=30">
+  <link rel="stylesheet" href="/static/gravura.css?v=33">
   <link rel="stylesheet" href="/static/mesa/mesa.css?v=6">
   <script src="/static/tema.js?v=3"></script>
 </head>
@@ -83,11 +83,11 @@
       <p id="hub-classe" class="muted"></p>
       <div role="tablist" aria-label="Hub do personagem">
         <button type="button" role="tab" id="hub-tab-mochila" aria-controls="hub-painel-mochila" aria-selected="true">Mochila</button>
-        <button type="button" role="tab" id="hub-tab-loja" aria-controls="hub-painel-loja" aria-selected="false">Loja</button>
         <button type="button" role="tab" id="hub-tab-tecnicas" aria-controls="hub-painel-tecnicas" aria-selected="false">Técnicas</button>
         <button type="button" role="tab" id="hub-tab-missao" aria-controls="hub-painel-missao" aria-selected="false">Missão</button>
         <button type="button" role="tab" id="hub-tab-treino" aria-controls="hub-painel-treino" aria-selected="false">Treino</button>
       </div>
+      <button type="button" id="hub-abrir-loja" class="botao-contorno hub-loja">Loja</button>
       <div role="tabpanel" id="hub-painel-mochila" aria-labelledby="hub-tab-mochila">
         <section id="cidade-inventario" class="inventario" aria-label="Inventário"></section>
         <h4>Baú da casa</h4>
@@ -101,12 +101,6 @@
         <ul id="tecnicas-lista" class="tecnicas-lista"></ul>
         <p id="tecnicas-vazio" class="muted" hidden></p>
         <button type="button" id="tecnicas-salvar" class="botao-selo" hidden>Salvar deck</button>
-      </div>
-      <div role="tabpanel" id="hub-painel-loja" aria-labelledby="hub-tab-loja" hidden>
-        <p><span id="cidade-saldo" class="muted"></span></p>
-        <h3 id="cidade-loja-titulo">Loja do Porto</h3>
-        <ul id="cidade-loja" class="cards"></ul>
-        <p id="cidade-loja-vazia" class="muted">Escolha um personagem para ver a loja.</p>
       </div>
       <div role="tabpanel" id="hub-painel-missao" aria-labelledby="hub-tab-missao" hidden>
         <h3>Preparar missão</h3>
@@ -581,8 +575,11 @@
       <button type="button" id="fechar-loja">Fechar</button>
     </header>
     <div role="tablist" aria-label="Seções da loja" class="loja-abas">
-      <button type="button" role="tab" id="loja-tab-mesa" aria-controls="loja-painel-mesa" aria-selected="true">Mesa de dados</button>
-      <button type="button" role="tab" id="loja-tab-runas" aria-controls="loja-painel-runas" aria-selected="false">Equipamentos</button>
+      <button type="button" role="tab" id="loja-tab-mesa" aria-controls="loja-painel-mesa" aria-selected="true">Dados</button>
+      <button type="button" role="tab" id="loja-tab-equipamentos" aria-controls="loja-painel-runas" aria-selected="false" data-aba="equipamentos">Equipamentos</button>
+      <button type="button" role="tab" id="loja-tab-pocoes" aria-controls="loja-painel-runas" aria-selected="false" data-aba="pocoes">Poções</button>
+      <button type="button" role="tab" id="loja-tab-pergaminhos" aria-controls="loja-painel-runas" aria-selected="false" data-aba="pergaminhos">Pergaminhos</button>
+      <button type="button" role="tab" id="loja-tab-servicos" aria-controls="loja-painel-runas" aria-selected="false" data-aba="servicos">Serviços</button>
     </div>
     <div role="tabpanel" id="loja-painel-mesa" class="loja-painel" aria-labelledby="loja-tab-mesa">
       <p class="loja-nota">A mesa padrão é completa e grátis. Os visuais pagos com Diamantes só mudam a aparência: nenhum número do jogo.</p>
@@ -590,10 +587,8 @@
       <div id="mesa-previa" class="mesa-colecao-previa" hidden></div>
       <ul id="mesa-encaixes" class="loja-grade"></ul>
     </div>
-    <div role="tabpanel" id="loja-painel-runas" class="loja-painel" aria-labelledby="loja-tab-runas" hidden>
-      <p class="loja-nota">Armas, armaduras, poções, relíquias e pergaminhos custam Runas. As Runas são de cada personagem, então essa loja fica na Cidade de quem vai comprar.</p>
-      <p id="loja-runas-estado" class="loja-nota"></p>
-      <button type="button" id="loja-ir-cidade">Abrir a loja da Cidade</button>
+    <div role="tabpanel" id="loja-painel-runas" class="loja-painel" aria-labelledby="loja-tab-equipamentos" hidden>
+      <section id="loja-runas" aria-label="Compras com Runas" aria-live="polite"></section>
     </div>
   </dialog>
 
@@ -719,8 +714,9 @@
     <p>Regras traduzidas e adaptadas. This work includes material from the System Reference Document 5.2 (“SRD 5.2”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.</p>
   </footer>
   <script src="/static/retrato.js?v=3"></script>
-  <script src="/static/inventario.js?v=4"></script>
-  <script src="/static/app.js?v=31"></script>
+  <script src="/static/inventario.js?v=5"></script>
+  <script src="/static/loja.js?v=2"></script>
+  <script src="/static/app.js?v=33"></script>
   <script src="/static/duelos.js?v=9"></script>
 </body>
 </html>

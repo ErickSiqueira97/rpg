@@ -91,6 +91,8 @@
     avental: "M7 7 L17 7 L19 21 L5 21 Z M7 7 L9 3 M17 7 L15 3 M9 14 L15 14 L15 18 L9 18 Z",
     brasao: "M5 4 L19 4 L19 11 Q19 18 12 21 Q5 18 5 11 Z M10 8 L14 8 L14 15 L10 15 Z",
     pele: "M8 4 Q12 6 16 4 L19 20 Q12 22 5 20 Z M14 4 Q17 1 20 3 L19 7 Z",
+    casa: "M4 11 L12 4 L20 11 L20 20 L4 20 Z M10 20 L10 14 L14 14 L14 20",
+    runa: "M12 2 L20 7 L20 17 L12 22 L4 17 L4 7 Z M9 8 L12 16 L15 8 M8 12 L16 12",
   };
 
   function garantirIcones() {
@@ -119,7 +121,7 @@
     if (id.startsWith("arco")) return "arco";
     if (id.startsWith("anel")) return "anel";
     if (item.slot) return ICONE_DO_ESPACO[item.slot];
-    return { consumivel: "pocao", livro: "pergaminho", cosmetico: "dado" }[item.categoria] || "bolsa";
+    return { consumivel: "pocao", livro: "pergaminho", cosmetico: "dado", servico: "casa" }[item.categoria] || "bolsa";
   }
 
   // ------------------------------------------------------------------ figura (humano em camadas)
@@ -772,5 +774,9 @@
     host.replaceChildren(arranjo);
   }
 
-  window.rpgInventario = { renderizar, ESPACOS };
+  // Peças reaproveitadas pela loja (mesmos ícones, mesma ficha, mesma comparação).
+  window.rpgInventario = {
+    renderizar, ESPACOS,
+    pecas: { garantirIcones, icone, iconeDoItem, corpoItem, comparacao, saldoDaTroca, seloRaridade, html, botao },
+  };
 })();

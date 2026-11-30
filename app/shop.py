@@ -159,13 +159,41 @@ def descrever_oferta(item: dict) -> dict:
     }
 
 
-def vitrine(comerciante_id: str = COMERCIANTE_PADRAO) -> dict:
-    """Ofertas agrupadas por seção, só as seções que têm algo à venda (nada simulado)."""
+# Abas da loja em Runas (a aba de Diamantes, a mesa de dados, fica na janela da Loja).
+ABAS_RUNAS = (("equipamentos", "Equipamentos"), ("pocoes", "Poções"), ("pergaminhos", "Pergaminhos"), ("servicos", "Serviços"))
+_ABA_POR_CATEGORIA = {"arma": "equipamentos", "escudo": "equipamentos", "armadura": "equipamentos", "acessorio": "equipamentos",
+                      "consumivel": "pocoes", "livro": "pergaminhos"}
+
+
+def _para_personagem(oferta: dict, personagem: dict | None) -> dict:
+    """Aba, gênero, ficha e, com personagem, se a classe usa e o que muda em relação ao que veste."""
+    if oferta.get("servicoId"):
+        return {**oferta, "aba": "servicos", "genero": ""}
+    from app.engine.equipment import EQUIPMENT, comparar, requisito_para_equipar
+    from app.items import detalhar
+
+    ficha = detalhar(oferta["nome"])
+    saida = {**oferta, "aba": _ABA_POR_CATEGORIA.get(oferta["categoria"], "equipamentos"), "genero": ficha["genero"], "ficha": ficha}
+    peca = EQUIPMENT.get(oferta["itemId"])
+    if peca and personagem:
+        motivo = requisito_para_equipar(peca, personagem["classe"], personagem["atributos"])
+        saida["permitido"] = not motivo
+        saida["motivo"] = motivo
+        saida["comparacao"] = comparar(personagem["mundo"], peca, personagem["atributos"], personagem["sheet"])
+    return saida
+
+
+def vitrine(comerciante_id: str = COMERCIANTE_PADRAO, personagem: dict | None = None) -> dict:
+    """Ofertas agrupadas por seção, só as seções que têm algo à venda (nada simulado).
+
+    `personagem` ({mundo, classe, atributos, sheet}) acrescenta a cada peça se a classe usa e a
+    comparação com o que está vestido; a conta é a mesma do inventário (equipment.comparar).
+    """
     from app.engine.equipment import CONJUNTOS
     from app.engine.sheet import NOMES_CLASSES
 
     comerciante = COMERCIANTES[comerciante_id]
-    ofertas = [descrever_oferta(item) for item in comerciante["ofertas"]]
+    ofertas = [_para_personagem(descrever_oferta(item), personagem) for item in comerciante["ofertas"]]
     # Uma seção por categoria e, depois do arsenal e das armaduras, uma por conjunto.
     nomes = dict(CATEGORIAS_LOJA)
     ordem = ["arsenal", "armaduras"]
@@ -179,7 +207,17 @@ def vitrine(comerciante_id: str = COMERCIANTE_PADRAO) -> dict:
         itens = [item for item in ofertas if item["secao"] == secao_id]
         if itens:
             secoes.append({"id": secao_id, "nome": nomes[secao_id], "ofertas": itens})
-    return {"id": comerciante["id"], "nome": comerciante["nome"], "regiao": comerciante["regiao"], "secoes": secoes}
+    from app.items import GENEROS
+    from app.wallet import RECOMPENSAS
+
+    presentes = {item["genero"] for item in ofertas}
+    return {
+        "id": comerciante["id"], "nome": comerciante["nome"], "regiao": comerciante["regiao"], "secoes": secoes,
+        "abas": [{"id": aid, "nome": nome} for aid, nome in ABAS_RUNAS if any(o["aba"] == aid for o in ofertas)],
+        "generos": [{"id": gid, "nome": nome} for gid, nome in GENEROS if gid in presentes],
+        "conjuntos": [{"id": cid, "nome": c["nome"]} for cid, c in CONJUNTOS.items()],
+        "recompensas": RECOMPENSAS,
+    }
 
 
 def comprar(satchel: dict, comerciante_id: str, oferta_id: str, capacidade: int | None = None) -> dict:

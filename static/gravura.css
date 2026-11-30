@@ -790,8 +790,6 @@ body a { color: var(--carmim); text-underline-offset: 0.18em; text-decoration-th
 #lobby #cidade-saldo:not(:empty)::before { content: "⚜ "; color: var(--ouro); font-style: normal; }
 
 /* Loja: tabela de preços com pontilhado, não cartões. */
-#lobby #cidade-loja { display: block; margin: 0; padding: 0; list-style: none; }
-#lobby #cidade-loja .card {
   display: grid;
   grid-template-columns: 1fr auto;
   column-gap: 0.75rem;
@@ -801,10 +799,6 @@ body a { color: var(--carmim); text-underline-offset: 0.18em; text-decoration-th
   border: 0;
   border-bottom: 1px dotted var(--filete);
 }
-#lobby #cidade-loja .card h3 { grid-column: 1; margin: 0; font: 400 1.15rem/1.25 var(--titulo); }
-#lobby #cidade-loja .card p { grid-column: 1; margin: 0.1rem 0 0; color: var(--sepia); font-size: 0.95rem; }
-#lobby #cidade-loja .card p:nth-of-type(2) { grid-column: 2; grid-row: 1; margin: 0; color: var(--tinta); font-weight: 600; font-variant-numeric: lining-nums; white-space: nowrap; }
-#lobby #cidade-loja .card button {
   grid-column: 2; grid-row: 2 / span 2; justify-self: end; align-self: start;
   margin: 0; min-height: 2.5rem; padding: 0 0.25rem; border: 0;
   color: var(--carmim); font: italic 0.95rem/1 var(--texto);
@@ -1625,21 +1619,10 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
 /* =====================================================================
    LOJA POR SEÇÕES (E3): Arsenal, Alquimia, Relíquias... uma vitrine de livro-razão.
    ===================================================================== */
-#lobby #cidade-loja { display: block; margin: 0; padding: 0; list-style: none; }
-#lobby #cidade-loja .loja-secao { margin: 0 0 1rem; padding: 0; border: 0; }
-#lobby #cidade-loja .loja-ofertas { margin: 0; padding: 0; list-style: none; }
-#lobby #cidade-loja .oferta {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "nome preco" "selo comprar" "desc comprar";
   gap: 0.15rem 1rem; align-items: center; padding: 0.55rem 0; border-bottom: 1px dotted var(--filete);
 }
-#lobby #cidade-loja .oferta-nome { grid-area: nome; margin: 0; font: 400 1.1rem/1.2 var(--titulo); }
-#lobby #cidade-loja .selo-raridade { grid-area: selo; }
-#lobby #cidade-loja .oferta-descricao { grid-area: desc; margin: 0; color: var(--sepia); font-size: 0.95rem; }
-#lobby #cidade-loja .oferta-preco { grid-area: preco; margin: 0; justify-self: end; font-variant-numeric: lining-nums; font-weight: 600; }
-#lobby #cidade-loja .oferta button { grid-area: comprar; justify-self: end; margin: 0; min-height: 2.75rem; }
 @media (max-width: 32rem) {
-  #lobby #cidade-loja .oferta { grid-template-columns: 1fr auto; grid-template-areas: "nome preco" "selo selo" "desc desc" "comprar comprar"; }
-  #lobby #cidade-loja .oferta button { justify-self: start; }
 }
 
 /* E4a: notas do item (efeitos, comparação de CA, requisito não atendido). */
@@ -1920,3 +1903,87 @@ dialog.feedback .feedback-botoes { display: flex; gap: 0.5rem; justify-content: 
 @media (prefers-reduced-motion: reduce) {
   .gravura .inventario, .gravura .inventario * { animation: none !important; transition: none !important; }
 }
+
+
+/* =====================================================================
+   Loja em Runas (janela Loja: Equipamentos, Poções, Pergaminhos, Serviços).
+   Reaproveita grade, molduras, detalhe e comparação do inventário.
+   ===================================================================== */
+.gravura .loja-runas { container-type: inline-size; }
+.gravura .loja-runas ul { margin: 0; padding: 0; list-style: none; }
+.gravura .loja-runas li { padding: 0; border: 0; }
+.gravura .loja-runas button { margin: 0; }
+.gravura .loja-runas [data-raridade] { --cor-raridade: var(--filete); }
+.gravura .loja-runas [data-raridade="incomum"] { --cor-raridade: var(--sepia); }
+.gravura .loja-runas [data-raridade="raro"], .gravura .loja-runas [data-raridade="lendario"] { --cor-raridade: var(--ouro); }
+.gravura .loja-runas [data-raridade="epico"], .gravura .loja-runas [data-raridade="mitico"] { --cor-raridade: var(--carmim); }
+.gravura .loja-runas-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.9rem; margin: 0 0 0.6rem; }
+.gravura .loja-runas .loja-moeda {
+  display: inline-flex; align-items: center; gap: 0.45rem; min-height: 2.75rem; padding: 0 0.9rem 0 0.4rem;
+  border: 1px solid var(--ouro); border-radius: 999px; background: color-mix(in srgb, var(--ouro) 10%, var(--papel)); color: var(--tinta);
+  font: 400 1rem/1 var(--texto);
+}
+.gravura .loja-runas .loja-moeda strong { font: 600 1.1rem/1 var(--titulo); color: var(--ouro); font-variant-numeric: lining-nums; }
+.gravura .loja-moeda-icone { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; color: var(--ouro);
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--ouro) 35%, transparent), transparent 70%); animation: loja-runa-brilho 3.2s ease-in-out infinite; }
+.gravura .loja-moeda-icone .inv-icone { width: 1.4rem; height: 1.4rem; stroke-width: 1.8; }
+.gravura .loja-moeda-mudou .loja-moeda-icone { animation: loja-runa-gira 700ms ease-out; }
+.gravura .loja-runas .loja-moeda[aria-expanded="true"] { box-shadow: 0 0 0 2px color-mix(in srgb, var(--ouro) 45%, transparent); }
+.gravura .loja-para { margin: 0; font: italic 0.95rem/1.3 var(--titulo-italico); color: var(--sepia); }
+.gravura .loja-ajuda { flex-basis: 100%; padding: 0.6rem 0.8rem; border: 1px solid var(--filete); border-left: 3px double var(--ouro); animation: inv-surge 200ms ease-out; }
+.gravura .loja-ajuda .botao-secundario { margin-top: 0.5rem; }
+.gravura .loja-filtros-runas { display: grid; gap: 0.5rem; margin: 0 0 0.7rem; }
+.gravura .loja-linha { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.gravura .loja-linha .inv-busca { flex: 1 1 12rem; margin: 0; min-height: 2.75rem; min-width: 0; }
+.gravura .loja-linha .inv-ordem, .gravura .loja-linha .loja-conjunto { margin: 0; min-height: 2.75rem; width: auto; max-width: 100%; }
+.gravura .loja-minha-classe { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.75rem; font: 400 0.95rem/1.2 var(--texto); cursor: pointer; }
+.gravura .loja-minha-classe input { width: 1.2rem; height: 1.2rem; margin: 0; accent-color: var(--ouro); }
+.gravura .loja-runas .inv-filtros { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.gravura .loja-runas .inv-filtro {
+  flex: none; min-height: 2.5rem; padding: 0 0.7rem; border: 1px solid var(--filete); background: transparent; color: var(--sepia);
+  font: 600 0.66rem/1 var(--texto); text-transform: uppercase; letter-spacing: 0.08em; white-space: nowrap;
+}
+.gravura .loja-runas .inv-filtro[aria-pressed="true"] { border-color: var(--ouro); color: var(--tinta); box-shadow: inset 0 -2px 0 var(--ouro); }
+.gravura .loja-runas .inv-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.2rem, 1fr)); gap: 0.45rem; }
+.gravura .loja-runas .inv-celula {
+  display: grid; justify-items: center; align-content: start; gap: 0.3rem; width: 100%; height: 100%; min-height: 7rem; padding: 0.45rem 0.25rem;
+  border: 1px solid color-mix(in srgb, var(--filete) 60%, transparent); background: color-mix(in srgb, var(--tinta) 4%, var(--papel)); color: var(--tinta); letter-spacing: 0;
+  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+.gravura .loja-runas .inv-celula:hover { border-color: var(--cor-raridade); }
+.gravura .loja-runas .inv-celula[aria-pressed="true"] { border-color: var(--ouro); box-shadow: 0 0 0 2px var(--ouro); transform: translateY(-1px); }
+.gravura .loja-runas .inv-celula .inv-moldura { width: 3rem; height: 3rem; }
+.gravura .loja-runas .inv-celula .inv-icone { width: 1.8rem; height: 1.8rem; }
+.gravura .loja-preco { font: 600 0.78rem/1 var(--texto); color: var(--ouro); font-variant-numeric: lining-nums; }
+.gravura .loja-arranjo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
+.gravura .loja-arranjo > * { min-width: 0; }
+@container (min-width: 44rem) {
+  .gravura .loja-arranjo { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+  .gravura .loja-arranjo > .loja-detalhe { position: sticky; top: 0; align-self: start; }
+}
+@media (max-width: 40rem) {
+  .gravura .loja-runas[data-selecionado="true"] .loja-detalhe:not([data-vazio="true"]) {
+    position: fixed; z-index: 60; left: 0; right: 0; bottom: 0; max-height: 64vh; overflow-y: auto; overscroll-behavior: contain;
+    padding: 0.9rem 1rem calc(1rem + env(safe-area-inset-bottom)); border: 0; border-top: 3px double var(--ouro);
+    box-shadow: 0 -0.6rem 1.6rem rgb(0 0 0 / 35%); background-color: var(--papel); background-image: var(--grao); animation: inv-folha 220ms ease-out;
+  }
+  .gravura .loja-runas[data-selecionado="true"] .loja-detalhe[data-vazio="true"] { display: none; }
+  .gravura .loja-runas .inv-grade { grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr)); }
+}
+.gravura .hub-loja { margin: 0.5rem 0 0; }
+@keyframes loja-runa-brilho { 0%, 100% { filter: drop-shadow(0 0 0 transparent); } 50% { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--ouro) 70%, transparent)); } }
+@keyframes loja-runa-gira { from { transform: rotateY(0deg) scale(1.15); } to { transform: rotateY(360deg) scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .gravura .loja-runas, .gravura .loja-runas * { animation: none !important; transition: none !important; }
+}
+.gravura .loja-runas .loja-minha-classe { text-transform: none; letter-spacing: 0; font: 400 0.95rem/1.2 var(--texto); color: var(--tinta); }
+.gravura .loja-runas .loja-minha-classe input[type="checkbox"] {
+  appearance: auto; width: 1.15rem; height: 1.15rem; min-height: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; flex: none;
+}
+.gravura .loja-runas .inv-filtro { min-height: 2.3rem; padding: 0 0.55rem; font-size: 0.62rem; }
+.gravura .loja-runas .inv-fechar {
+  position: absolute; top: 0.3rem; right: 0.3rem; min-height: 2.75rem; padding: 0 0.6rem; border: 0; background: transparent;
+  color: var(--sepia); font: 600 0.65rem/1 var(--texto); text-transform: uppercase; letter-spacing: 0.1em;
+}
+.gravura .loja-runas .inv-detalhes { position: relative; padding: 0.75rem 0.85rem; border: 1px solid var(--filete); background: var(--papel); }
+.gravura .loja-runas .inv-detalhes[data-vazio="true"] { border-style: dashed; }
