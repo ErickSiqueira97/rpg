@@ -83,6 +83,7 @@ from app.story import clean_line, validate_attributes
 from app.engine.npcs import mundo_publico
 from app.items import ITEMS, catalogo_publico, descrever, raridade
 from app.inventory import BAU_CAPACIDADE, MOCHILA_CAPACIDADE, agrupar, descartar, mover_bau, usar
+from app.inventory import painel as painel_inventario
 from app.shop import COMERCIANTE_PADRAO, COMERCIANTES, comprar as comprar_oferta, vitrine
 from app.techniques import aprender as aprender_tecnica, deck as deck_da_ficha, estado_tecnicas, estudar, preparar_deck, TECNICAS
 from app.items import cosmeticos_da_mesa
@@ -733,12 +734,24 @@ def create_app(
             else:
                 item = {**item, "categoria": "servico", "raridade": "", "raridadeNome": ""}
             loja.append(item)
-        class_id = str((character.sheet or {}).get("classeId") or "")
-        equipamento = equipment_details(satchel, class_id, character.attributes, {**(character.sheet or {}), "classeId": class_id})
+        detalhamento = _character_detail(
+            character.attributes,
+            character.sheet or {},
+            character.archetype,
+            name=character.name,
+            origin=character.origin,
+            concept=character.concept,
+            world=satchel,
+        )
+        # Uma conta só: o equipamento e a mochila vêm do mesmo detalhamento que a tela usa.
+        equipamento = detalhamento["equipamento"]
         return {
             "runas": store.wallet_balance("personagem", character.id, "runas", clock()),
-            "mochila": agrupar(satchel["inventario"], equipamento["paraEquipar"]),
-            "vitrine": vitrine(COMERCIANTE_PADRAO),
+            "mochila": detalhamento["inventario"]["mochila"],
+            "vitrine": vitrine(COMERCIANTE_PADRAO, {
+                "mundo": satchel, "classe": str((character.sheet or {}).get("classeId") or ""),
+                "atributos": character.attributes, "sheet": {**(character.sheet or {}), "classeId": str((character.sheet or {}).get("classeId") or "")},
+            }),
             "bau": agrupar(list(satchel.get("bau") or [])),
             "capacidade": {"mochila": MOCHILA_CAPACIDADE, "bau": BAU_CAPACIDADE},
             "inventarioDetalhado": [descrever(nome) for nome in satchel["inventario"]],
@@ -746,15 +759,7 @@ def create_app(
             "equipados": equipamento,
             "casa": satchel["casa"],
             "loja": loja,
-            "detalhamento": _character_detail(
-                character.attributes,
-                character.sheet or {},
-                character.archetype,
-                name=character.name,
-                origin=character.origin,
-                concept=character.concept,
-                world=satchel,
-            ),
+            "detalhamento": detalhamento,
         }
 
     @app.get("/api/personagens/{character_id}/cidade")
@@ -1665,6 +1670,7 @@ def _character_detail(
             for milestone_level in range(1, 21)
         ],
         "equipamento": equipment,
+        "inventario": painel_inventario(world or {"inventario": [], "equipados": {}}, equipment),
         "equipamentoEstado": "definido" if equipment["equipados"] else "nao_definido",
     }
 

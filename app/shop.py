@@ -9,7 +9,7 @@ Preços: 1 Runa equivale a 1 peça de ouro do SRD 5.2 (a Poção de Cura custa 5
 
 from __future__ import annotations
 
-from app.items import ITEMS, raridade
+from app.items import ITEMS
 
 CATEGORIAS_LOJA = {
     "arsenal": "Arsenal",
@@ -59,10 +59,26 @@ _ARMADURAS_PORTO = [
     _oferta("manto_protecao", 400), _oferta("botas_elficas", 400), _oferta("luvas_ladrao", 400),
 ]
 # Conjunto Vigia da Névoa: peças raras pela identidade, com efeitos modestos (+1).
-_RELIQUIAS_PORTO = [
-    _oferta("elmo_vigia", 250), _oferta("couraca_vigia", 300), _oferta("luvas_vigia", 250),
-    _oferta("botas_vigia", 250), _oferta("manto_vigia", 250), _oferta("broquel_vigia", 150),
-]
+_VIGIA = {"elmo_vigia": 250, "couraca_vigia": 300, "luvas_vigia": 250, "botas_vigia": 250, "manto_vigia": 250, "broquel_vigia": 150}
+# Conjuntos básicos (incomuns): armadura pelo preço do SRD da armadura equivalente + 40; escudo
+# pelo do broquel + 40; as outras peças (efeito +1) custam 60.
+_PRECO_ARMADURA_SRD = {("leve", 11): 10, ("leve", 12): 45, ("media", 12): 10, ("media", 13): 50, ("pesada", 16): 75}
+
+
+def _preco_peca(peca: dict) -> int:
+    if peca["id"] in _VIGIA:
+        return _VIGIA[peca["id"]]
+    if peca["slot"] == "armadura":
+        return _PRECO_ARMADURA_SRD[(peca["tipoArmadura"], peca["caBase"])] + 40
+    if peca["slot"] == "escudo":
+        return 10 + 40
+    return 60
+
+
+def _conjuntos() -> list[dict]:
+    from app.engine.equipment import CONJUNTOS, pecas_do_conjunto
+
+    return [_oferta(peca["id"], _preco_peca(peca)) for conjunto_id in CONJUNTOS for peca in pecas_do_conjunto(conjunto_id)]
 def _conhecimento() -> list[dict]:
     # Preço na faixa dos pergaminhos de magia do SRD: círculo 1 = 100, círculo 2 = 250.
     from app.techniques import TECNICAS
@@ -76,7 +92,7 @@ _ALQUIMIA = [_oferta("pocao_cura", 50), _oferta("pocao_maior", 200), _oferta("to
 COMERCIANTES = {
     "porto_vespera": {
         "id": "porto_vespera", "nome": "Loja do Porto", "regiao": "Porto de Véspera",
-        "ofertas": _ARSENAL_PORTO + _ARMADURAS_PORTO + _RELIQUIAS_PORTO + _ALQUIMIA + _conhecimento() + [_servico("casa", 100)],
+        "ofertas": _ARSENAL_PORTO + _ARMADURAS_PORTO + _conjuntos() + _ALQUIMIA + _conhecimento() + [_servico("casa", 100)],
     },
 }
 COMERCIANTE_PADRAO = "porto_vespera"
@@ -123,56 +139,85 @@ def descrever_oferta(item: dict) -> dict:
         servico = SERVICOS[item["servicoId"]]
         return {**item, "nome": servico["nome"], "descricao": servico["descricao"], "secao": "especiais",
                 "categoria": "servico", "categoriaNome": "Serviço", "raridade": "", "raridadeNome": "", "detalhes": []}
+    from app.items import detalhar
+
     definicao = ITEMS[item["itemId"]]
-    rar = raridade(item["itemId"])
-    mecanica = definicao.get("mecanica") or {}
-    detalhes = []
-    if mecanica.get("dado"):
-        dado = f"d{mecanica['dado']}" + (f"/d{mecanica['dadoVersatil']}" if mecanica.get("dadoVersatil") else "")
-        detalhes.append(f"{dado} {mecanica.get('tipoDano', '')}".strip())
-    nomes_prop = {"acuidade": "acuidade", "leve": "leve", "arremesso": "arremesso", "versatil": "versátil",
-                  "duas_maos": "duas mãos", "pesada": "pesada", "municao": "munição"}
-    if mecanica.get("propriedades"):
-        detalhes.append(", ".join(nomes_prop.get(p, p) for p in mecanica["propriedades"]))
-    if mecanica.get("bonusCA"):
-        detalhes.append(f"+{mecanica['bonusCA']} CA")
-    if mecanica.get("caBase"):
-        agi = mecanica.get("agiMax")
-        agi_txt = "" if agi == 0 else (" + Agilidade" if agi is None else f" + Agilidade (máx. +{agi})")
-        detalhes.append(f"CA {mecanica['caBase']}{agi_txt} · armadura {mecanica['tipoArmadura'].replace('media', 'média')}")
-        if mecanica.get("forcaMin"):
-            detalhes.append(f"exige Força {mecanica['forcaMin']}")
-    from app.engine.effects import descrever_efeito
-
-    detalhes.extend(descrever_efeito(e) for e in mecanica.get("efeitos") or [])
-    if mecanica.get("conjunto"):
-        from app.engine.equipment import CONJUNTOS
-
-        detalhes.append(f"peça do conjunto {CONJUNTOS[mecanica['conjunto']]['nome']}")
-    if mecanica.get("ensina"):
-        from app.techniques import TECNICAS, publica
-
-        info = publica(TECNICAS[mecanica["ensina"]])
-        detalhes.append(f"ensina {info['nome']} ({info['viaNome']}, círculo {info['circulo']}): {info['efeito']}")
-    if mecanica.get("slot") == "distancia":
-        detalhes.append("arma à distância")
-    secao = "reliquias" if mecanica.get("conjunto") else _SECAO[definicao["categoria"]]
+    ficha = detalhar(definicao["nome"])
+    detalhes = [f"{a['rotulo']} {a['valor']}" for a in ficha["atributos"]]
+    if ficha["propriedades"]:
+        detalhes.append(", ".join(ficha["propriedades"]).lower())
+    detalhes.extend(ficha["efeitosTexto"])
+    detalhes.extend(r for r in ficha["requisitos"] if r.startswith("Força"))
+    if ficha["slot"] and ficha["slot"] != "armadura":  # a armadura já diz "Armadura leve/média/pesada"
+        detalhes.insert(0, ficha["slotNome"])
+    conjunto = ficha["conjunto"]
+    secao = "conjunto:" + conjunto if conjunto else _SECAO[definicao["categoria"]]
     return {
         **item, "nome": definicao["nome"], "descricao": definicao["descricao"], "secao": secao,
-        "categoria": definicao["categoria"], "raridade": rar["id"], "raridadeNome": rar["nome"], "detalhes": detalhes,
+        "categoria": definicao["categoria"], "raridade": ficha["raridade"], "raridadeNome": ficha["raridadeNome"],
+        "detalhes": detalhes, "conjunto": conjunto,
     }
 
 
-def vitrine(comerciante_id: str = COMERCIANTE_PADRAO) -> dict:
-    """Ofertas agrupadas por seção, só as seções que têm algo à venda (nada simulado)."""
+# Abas da loja em Runas (a aba de Diamantes, a mesa de dados, fica na janela da Loja).
+ABAS_RUNAS = (("equipamentos", "Equipamentos"), ("pocoes", "Poções"), ("pergaminhos", "Pergaminhos"), ("servicos", "Serviços"))
+_ABA_POR_CATEGORIA = {"arma": "equipamentos", "escudo": "equipamentos", "armadura": "equipamentos", "acessorio": "equipamentos",
+                      "consumivel": "pocoes", "livro": "pergaminhos"}
+
+
+def _para_personagem(oferta: dict, personagem: dict | None) -> dict:
+    """Aba, gênero, ficha e, com personagem, se a classe usa e o que muda em relação ao que veste."""
+    if oferta.get("servicoId"):
+        return {**oferta, "aba": "servicos", "genero": ""}
+    from app.engine.equipment import EQUIPMENT, comparar, requisito_para_equipar
+    from app.items import detalhar
+
+    ficha = detalhar(oferta["nome"])
+    saida = {**oferta, "aba": _ABA_POR_CATEGORIA.get(oferta["categoria"], "equipamentos"), "genero": ficha["genero"], "ficha": ficha}
+    peca = EQUIPMENT.get(oferta["itemId"])
+    if peca and personagem:
+        motivo = requisito_para_equipar(peca, personagem["classe"], personagem["atributos"])
+        saida["permitido"] = not motivo
+        saida["motivo"] = motivo
+        saida["comparacao"] = comparar(personagem["mundo"], peca, personagem["atributos"], personagem["sheet"])
+    return saida
+
+
+def vitrine(comerciante_id: str = COMERCIANTE_PADRAO, personagem: dict | None = None) -> dict:
+    """Ofertas agrupadas por seção, só as seções que têm algo à venda (nada simulado).
+
+    `personagem` ({mundo, classe, atributos, sheet}) acrescenta a cada peça se a classe usa e a
+    comparação com o que está vestido; a conta é a mesma do inventário (equipment.comparar).
+    """
+    from app.engine.equipment import CONJUNTOS
+    from app.engine.sheet import NOMES_CLASSES
+
     comerciante = COMERCIANTES[comerciante_id]
+    ofertas = [_para_personagem(descrever_oferta(item), personagem) for item in comerciante["ofertas"]]
+    # Uma seção por categoria e, depois do arsenal e das armaduras, uma por conjunto.
+    nomes = dict(CATEGORIAS_LOJA)
+    ordem = ["arsenal", "armaduras"]
+    for conjunto_id, conjunto in CONJUNTOS.items():
+        para = ", ".join(NOMES_CLASSES.get(c, c) for c in conjunto.get("pensadoPara") or [])
+        nomes["conjunto:" + conjunto_id] = f"Conjunto {conjunto['nome']}" + (f" · para {para}" if para else "")
+        ordem.append("conjunto:" + conjunto_id)
+    ordem += [c for c in CATEGORIAS_LOJA if c not in ordem]
     secoes = []
-    for secao_id, nome in CATEGORIAS_LOJA.items():
-        itens = [descrever_oferta(item) for item in comerciante["ofertas"]]
-        itens = [item for item in itens if item["secao"] == secao_id]
+    for secao_id in ordem:
+        itens = [item for item in ofertas if item["secao"] == secao_id]
         if itens:
-            secoes.append({"id": secao_id, "nome": nome, "ofertas": itens})
-    return {"id": comerciante["id"], "nome": comerciante["nome"], "regiao": comerciante["regiao"], "secoes": secoes}
+            secoes.append({"id": secao_id, "nome": nomes[secao_id], "ofertas": itens})
+    from app.items import GENEROS
+    from app.wallet import RECOMPENSAS
+
+    presentes = {item["genero"] for item in ofertas}
+    return {
+        "id": comerciante["id"], "nome": comerciante["nome"], "regiao": comerciante["regiao"], "secoes": secoes,
+        "abas": [{"id": aid, "nome": nome} for aid, nome in ABAS_RUNAS if any(o["aba"] == aid for o in ofertas)],
+        "generos": [{"id": gid, "nome": nome} for gid, nome in GENEROS if gid in presentes],
+        "conjuntos": [{"id": cid, "nome": c["nome"]} for cid, c in CONJUNTOS.items()],
+        "recompensas": RECOMPENSAS,
+    }
 
 
 def comprar(satchel: dict, comerciante_id: str, oferta_id: str, capacidade: int | None = None) -> dict:

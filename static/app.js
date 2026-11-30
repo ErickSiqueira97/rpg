@@ -770,24 +770,46 @@ function visualDaMesa() {
     } catch (error) { /* ignora */ }
   });
 })();
-// Loja: uma janela só para tudo que se compra. Diamantes (visuais da mesa) aqui mesmo;
-// Runas são de cada personagem, então a aba Equipamentos leva à loja da Cidade dele.
+// Loja: uma janela só para tudo que se compra. Dados (visuais da mesa) com Diamantes; as abas
+// Equipamentos, Poções, Pergaminhos e Serviços com as Runas do personagem escolhido.
 const lojaDialog = document.querySelector("#loja-dialog");
 let colecaoModulo = null;
-function estadoLojaRunas() {
+
+function abaLojaRunas() {
+  const aba = lojaDialog.querySelector('[role=tab][data-aba][aria-selected="true"]');
+  return aba ? aba.dataset.aba : "equipamentos";
+}
+
+function renderizarLojaRunas() {
+  if (!window.rpgLoja) return;
   const naCidade = !lobbyEl.hidden;
   const ficha = (fichasAtuais || []).find((f) => f.id === cidadePersonagemId);
-  const botao = document.querySelector("#loja-ir-cidade");
-  let texto = "";
-  if (!naCidade) texto = "Você está numa aventura ou duelo. Durante a missão, as compras são feitas no comerciante do lugar (painel Missão); na volta, a loja da Cidade fica aqui.";
-  else if (!ficha) texto = "Crie um personagem para comprar com Runas.";
-  else texto = "Comprando para " + ficha.nome + ".";
-  document.querySelector("#loja-runas-estado").textContent = texto;
-  botao.hidden = !naCidade || !ficha;
+  let aviso = "";
+  if (!naCidade) aviso = "Você está numa aventura ou duelo. Durante a missão, as compras são feitas no comerciante do lugar (painel Missão); na volta, a loja fica aqui.";
+  else if (!ficha) aviso = "Crie um personagem para comprar com Runas.";
+  const pronto = !aviso && cidadeData && cidadeData.vitrine;
+  rpgLoja.renderizar(document.querySelector("#loja-runas"), {
+    vitrine: pronto ? cidadeData.vitrine : null,
+    aviso: aviso || "Carregando a loja…",
+    aba: abaLojaRunas(),
+    runas: pronto ? cidadeData.runas : 0,
+    casa: pronto ? Boolean(cidadeData.casa) : false,
+    personagem: ficha ? ficha.nome : "",
+    aoComprar: (oferta) => {
+      if (!window.confirm("Comprar " + oferta.nome + " por " + oferta.preco + " Runas? Você fica com " + (cidadeData.runas - oferta.preco) + ".")) return;
+      comprarNaCidade(oferta).catch((error) => say(error.message));
+    },
+    aoIrMissao: () => {
+      lojaDialog.close();
+      selecionarPersonagem(cidadePersonagemId, "hub-tab-missao");
+      document.querySelector("#hub").scrollIntoView({ block: "start" });
+    },
+  });
 }
+
 async function abrirLoja(aba) {
-  estadoLojaRunas();
   ativarAba(aba || "loja-tab-mesa");
+  renderizarLojaRunas();
   if (!lojaDialog.open) lojaDialog.showModal();
   try {
     colecaoModulo = colecaoModulo || await import("/static/mesa/colecao.js?v=3");
@@ -800,6 +822,12 @@ async function abrirLoja(aba) {
     say(error.message);
   }
 }
+// A aba escolhida é marcada antes de desenhar (o ouvinte geral das abas roda depois deste).
+lojaDialog.querySelectorAll("[role=tab][data-aba]").forEach((aba) => aba.addEventListener("click", () => {
+  ativarAba(aba.id);
+  renderizarLojaRunas();
+}));
+document.querySelector("#hub-abrir-loja").addEventListener("click", () => abrirLoja("loja-tab-equipamentos"));
 document.querySelector("#abrir-loja").addEventListener("click", () => abrirLoja());
 
 // Relatos dos jogadores (bugs, melhorias, ideias): a aventura aberta vai junto como contexto.
@@ -842,12 +870,6 @@ lojaDialog.addEventListener("close", () => {
   previa.hidden = true;
   previa.replaceChildren();
 });
-document.querySelector("#loja-ir-cidade").addEventListener("click", () => {
-  lojaDialog.close();
-  selecionarPersonagem(cidadePersonagemId, "hub-tab-loja");
-  document.querySelector("#hub").scrollIntoView({ block: "start" });
-});
-
 document.addEventListener("rpg:tinta", (event) => {
   if (!token) return;
   api("/api/eu/preferencias", { method: "POST", body: JSON.stringify({ tinta: event.detail.tinta }) })
@@ -1284,76 +1306,28 @@ async function acaoTecnica(caminho, corpo) {
 
 // Selo de raridade: sempre com o nome escrito (a moldura só reforça, nunca é a única pista).
 function seloRaridade(raridadeId, raridadeNome, categoriaNome) {
-  const selo = document.createElement("span");
-  selo.className = "selo-raridade";
-  selo.dataset.raridade = raridadeId || "comum";
-  selo.textContent = [raridadeNome, categoriaNome].filter(Boolean).join(" · ");
-  return selo;
+  // O mesmo selo do inventário (um desenho só).
+  return rpgInventario.pecas.seloRaridade({ raridade: raridadeId, raridadeNome }, categoriaNome);
 }
 
 function renderizarCidade() {
   const data = cidadeData;
-  document.querySelector("#cidade-saldo").textContent = data
-    ? data.runas + " runas" + (data.casa ? " · casa própria" : "")
-    : "";
-  const loja = document.querySelector("#cidade-loja");
-  loja.replaceChildren();
-  const vitrine = data && data.vitrine;
-  document.querySelector("#cidade-loja-titulo").textContent = vitrine ? vitrine.nome + " · " + vitrine.regiao : "Loja";
-  ((vitrine && vitrine.secoes) || []).forEach((secao) => {
-    const bloco = document.createElement("li");
-    bloco.className = "loja-secao";
-    const titulo = document.createElement("h4");
-    titulo.textContent = secao.nome + " (" + secao.ofertas.length + ")";
-    const lista = document.createElement("ul");
-    lista.className = "loja-ofertas";
-    secao.ofertas.forEach((item) => {
-      const card = document.createElement("li");
-      card.className = "oferta";
-      const nome = document.createElement("p");
-      nome.className = "oferta-nome";
-      nome.textContent = item.nome;
-      const selo = item.raridade ? seloRaridade(item.raridade, item.raridadeNome, "") : seloRaridade("servico", "Serviço", "");
-      const descricao = document.createElement("p");
-      descricao.className = "oferta-descricao";
-      descricao.textContent = [item.descricao, (item.detalhes || []).join(" · ")].filter(Boolean).join(" ");
-      const preco = document.createElement("p");
-      preco.className = "oferta-preco";
-      preco.textContent = item.preco + " Runas";
-      const comprar = document.createElement("button");
-      comprar.type = "button";
-      comprar.className = "botao-contorno";
-      const jaTem = item.servicoId === "casa" && data.casa;
-      comprar.textContent = jaTem ? "Já é sua" : "Comprar";
-      comprar.disabled = jaTem || data.runas < item.preco;
-      if (!jaTem && data.runas < item.preco) comprar.title = "Faltam " + (item.preco - data.runas) + " Runas";
-      comprar.addEventListener("click", () => {
-        if (!window.confirm("Comprar " + item.nome + " por " + item.preco + " Runas? Você fica com " + (data.runas - item.preco) + ".")) return;
-        comprarNaCidade(item).catch((error) => say(error.message));
-      });
-      card.append(nome, selo, descricao, preco, comprar);
-      lista.append(card);
+  if (lojaDialog.open) renderizarLojaRunas();
+  // Inventário: o mesmo componente da missão, com as ações da cidade (rotas do motor).
+  if (window.rpgInventario && data && data.detalhamento && data.detalhamento.inventario) {
+    rpgInventario.renderizar(document.querySelector("#cidade-inventario"), {
+      inventario: data.detalhamento.inventario,
+      acoes: {
+        equipar: (nome) => alterarEquipamentoCidade("equipar", { nome }),
+        desequipar: (slot) => alterarEquipamentoCidade("desequipar", { slot }),
+        estudar: (nome) => acaoTecnica("/tecnicas/estudar", { item: nome }),
+        guardar: data.casa ? (nome) => acaoCidade("/bau", { acao: "guardar", item: nome }) : null,
+        descartar: (nome) => acaoCidade("/descartar", { item: nome }),
+      },
     });
-    bloco.append(titulo, lista);
-    loja.append(bloco);
-  });
-  document.querySelector("#cidade-loja-vazia").hidden = loja.childElementCount > 0;
-
-  const mochila = document.querySelector("#cidade-mochila");
-  mochila.replaceChildren();
-  ((data && data.mochila) || []).forEach((linha) => {
-    const acoes = [];
-    if (linha.equipar) acoes.push(botaoEquipar(linha.equipar, () => alterarEquipamentoCidade("equipar", linha.equipar)));
-    if (linha.categoria === "livro") acoes.push(botaoMochila("Estudar", "Revela a técnica (aprender exige requisitos)", () => acaoTecnica("/tecnicas/estudar", { item: linha.nome })));
-    if (data.casa) acoes.push(botaoMochila("Guardar no baú", "", () => acaoCidade("/bau", { acao: "guardar", item: linha.nome })));
-    acoes.push(botaoMochila("Descartar", "", () => {
-      if (window.confirm("Descartar " + linha.nome + "? O item some da mochila e não volta.")) {
-        acaoCidade("/descartar", { item: linha.nome });
-      }
-    }, "perigo"));
-    mochila.append(linhaMochila(linha, acoes, notasEquipar(linha.equipar)));
-  });
-  document.querySelector("#cidade-mochila-vazio").hidden = mochila.childElementCount > 0;
+  } else {
+    document.querySelector("#cidade-inventario").replaceChildren();
+  }
 
   const bau = document.querySelector("#cidade-bau");
   bau.replaceChildren();
@@ -1364,22 +1338,6 @@ function renderizarCidade() {
   document.querySelector("#cidade-bau-vazio").hidden = !temCasa || bau.childElementCount > 0;
   document.querySelector("#cidade-sem-casa").hidden = temCasa || !data;
 
-  const equipados = document.querySelector("#cidade-equipados");
-  equipados.replaceChildren();
-  ((data && data.equipados && data.equipados.equipados) || []).forEach((entry) => {
-    const item = document.createElement("li");
-    item.append(document.createTextNode(entry.slotNome + ": " + entry.nome
-      + (entry.bonusCA ? " (+" + entry.bonusCA + " CA)" : "")
-      + (entry.efeitosTexto && entry.efeitosTexto.length ? " · " + entry.efeitosTexto.join(" · ") : "")));
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = "Desequipar";
-    button.addEventListener("click", () => alterarEquipamentoCidade("desequipar", entry));
-    item.append(" ", button);
-    equipados.append(item);
-  });
-  document.querySelector("#cidade-equipados-vazio").hidden = equipados.childElementCount > 0;
-  renderizarConjuntos(document.querySelector("#cidade-conjuntos"), data && data.equipados && data.equipados.conjuntos);
   renderizarPreparacao();
   renderizarHub();
 }
@@ -1418,46 +1376,6 @@ function renderizarPreparacao() {
 
 // Linha de item (cidade e missão): nome ×quantidade, selo de raridade e ações.
 // Conjuntos: peças vestidas e quais bônus estão ativos (o motor recalcula a cada troca).
-function renderizarConjuntos(alvo, conjuntos) {
-  if (!alvo) return;
-  alvo.replaceChildren();
-  (conjuntos || []).forEach((conjunto) => {
-    const bloco = document.createElement("section");
-    bloco.className = "conjunto";
-    const titulo = document.createElement("p");
-    titulo.className = "conjunto-titulo";
-    titulo.textContent = "Conjunto " + conjunto.nome + " · " + conjunto.vestidas + "/" + conjunto.total + " peças vestidas";
-    const lista = document.createElement("ul");
-    conjunto.bonus.forEach((bonus) => {
-      const li = document.createElement("li");
-      li.dataset.ativo = bonus.ativo ? "true" : "false";
-      li.textContent = "(" + bonus.pecas + ") " + bonus.efeitosTexto.join(" · ") + (bonus.ativo ? " — ativo" : "");
-      lista.append(li);
-    });
-    bloco.append(titulo, lista);
-    alvo.append(bloco);
-  });
-}
-
-// Texto de apoio de um item equipável: efeitos, comparação de CA e requisito não atendido.
-function notasEquipar(opcao) {
-  if (!opcao) return [];
-  const notas = [];
-  if (opcao.efeitosTexto && opcao.efeitosTexto.length) notas.push(opcao.efeitosTexto.join(" · "));
-  if (opcao.caCom != null && opcao.caCom !== opcao.caAtual) notas.push("CA " + opcao.caAtual + " → " + opcao.caCom);
-  if (opcao.permitido === false && opcao.motivo) notas.push({ texto: opcao.motivo, aviso: true });
-  return notas;
-}
-
-function botaoEquipar(opcao, acao) {
-  const botao = botaoMochila("Equipar", "Equipar como " + opcao.slotNome, acao);
-  if (opcao.permitido === false) {
-    botao.disabled = true;
-    botao.setAttribute("aria-label", "Equipar indisponível: " + opcao.motivo);
-  }
-  return botao;
-}
-
 function linhaMochila(linha, acoes, notas) {
   const li = document.createElement("li");
   li.className = "linha-item";
@@ -2352,7 +2270,6 @@ function paragrafo(className, text) {
 }
 
 async function abrirSaga(id) {
-  await carregarCatalogoItens().catch(() => null);
   const saga = await api("/api/sagas/" + id);
   sagaId = saga.id;
   localStorage.setItem("sagaId", saga.id);
@@ -2449,55 +2366,21 @@ function preencherPainel(mundo, resumo, ficha) {
     npcs.append(item);
   }
   preencherVitais(mundo);
-  const equipamento = (ficha && ficha.detalhamento && ficha.detalhamento.equipamento) || {};
-  const equipados = document.querySelector("#painel-equipados");
-  equipados.replaceChildren();
-  (equipamento.equipados || []).forEach((entry) => {
-    const item = document.createElement("li");
-    const dado = entry.dado ? " · d" + (entry.dadoVersatil ? entry.dado + "/d" + entry.dadoVersatil : entry.dado) + " " + (entry.tipoDano || "") : "";
-    const ca = entry.bonusCA ? " · +" + entry.bonusCA + " CA" : "";
-    const efeitos = entry.efeitosTexto && entry.efeitosTexto.length ? " · " + entry.efeitosTexto.join(" · ") : "";
-    const armadura = entry.caBase ? " · CA " + entry.caBase + " (armadura " + String(entry.tipoArmadura || "").replace("media", "média") + ")" : "";
-    item.append(document.createTextNode(entry.slotNome + ": " + entry.nome + dado + ca + armadura + efeitos));
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = "Desequipar";
-    button.addEventListener("click", () => alterarEquipamento("desequipar", entry));
-    item.append(" ", button);
-    equipados.append(item);
-  });
-  document.querySelector("#painel-equipados-vazio").hidden = equipados.childElementCount > 0;
-  renderizarConjuntos(document.querySelector("#painel-conjuntos"), equipamento.conjuntos);
-  // Manequim: desenha o mesmo estado oficial; equipar/desequipar passam pelas rotas do motor.
-  if (window.rpgManequim) {
-    rpgManequim.renderizar(document.querySelector("#manequim"), {
-      equipados: equipamento.equipados || [],
-      paraEquipar: equipamento.paraEquipar || [],
-      info: infoItem,
+  // Inventário: desenha o estado oficial; equipar, usar e descartar passam pelas rotas do motor.
+  const inventario = ficha && ficha.detalhamento && ficha.detalhamento.inventario;
+  if (window.rpgInventario && inventario) {
+    rpgInventario.renderizar(document.querySelector("#inventario-missao"), {
+      inventario,
       bloqueado: missaoEncerrada(mundo),
-      titulo: ficha && ficha.nome ? ficha.nome + (ficha.arquetipo ? " · " + ficha.arquetipo : "") : "",
-      aoEquipar: (opcao) => alterarEquipamento("equipar", opcao),
-      aoDesequipar: (entrada) => alterarEquipamento("desequipar", entrada),
+      titulo: ficha.nome ? ficha.nome + (ficha.arquetipo ? " · " + ficha.arquetipo : "") : "",
+      acoes: {
+        equipar: (nome) => alterarEquipamento("equipar", { nome }),
+        desequipar: (slot) => alterarEquipamento("desequipar", { slot }),
+        usar: (nome) => acaoMissao("/usar", { item: nome }),
+        descartar: (nome) => acaoMissao("/descartar", { item: nome }),
+      },
     });
   }
-  const itens = document.querySelector("#inventario");
-  itens.replaceChildren();
-  const encerrada = missaoEncerrada(mundo);
-  agruparItens(mundo.inventario || []).forEach((linha) => {
-    const acoes = [];
-    const option = (equipamento.paraEquipar || []).find((entry) => entry.nome === linha.nome);
-    if (!encerrada) {
-      if (option) acoes.push(botaoEquipar(option, () => alterarEquipamento("equipar", option)));
-      if (linha.usavel) acoes.push(botaoMochila("Usar", "Usar agora (o motor aplica o efeito)", () => acaoMissao("/usar", { item: linha.nome })));
-      acoes.push(botaoMochila("Descartar", "", () => {
-        if (window.confirm("Descartar " + linha.nome + "? O item some da mochila e não volta.")) {
-          acaoMissao("/descartar", { item: linha.nome });
-        }
-      }, "perigo"));
-    }
-    itens.append(linhaMochila(linha, acoes, notasEquipar(option)));
-  });
-  document.querySelector("#inventario-vazio").hidden = itens.childElementCount > 0;
   const pistas = document.querySelector("#painel-pistas");
   pistas.replaceChildren();
   (mundo.pistas || []).forEach((texto) => {
@@ -2712,7 +2595,6 @@ function preencherFichaAventura(ficha, mundo) {
     return { ...stat, valor: currentHp + "/" + maxHp };
   });
   renderizarDetalhamento({ ...detail, estatisticas: stats }, document.querySelector("#ficha-aventura"));
-  renderizarEquipamentos(mundo, detail.equipamento || {});
 
   const track = document.querySelector("#ficha-aventura-trilha");
   track.replaceChildren();
@@ -2769,82 +2651,15 @@ function preencherLista(listSelector, emptySelector, entries) {
   document.querySelector(emptySelector).hidden = list.childElementCount > 0;
 }
 
-function renderizarEquipamentos(mundo, equipment) {
-  const inventory = document.querySelector("#ficha-aventura-inventario");
-  inventory.replaceChildren();
-  (mundo && mundo.inventario || []).forEach((name) => {
-    const item = document.createElement("li");
-    item.append(document.createTextNode(name));
-    const option = (equipment.paraEquipar || []).find((entry) => entry.nome === name);
-    if (option) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.textContent = "Equipar como " + option.slotNome;
-      button.addEventListener("click", () => alterarEquipamento("equipar", option));
-      item.append(" ", button);
-    }
-    inventory.append(item);
-  });
-  document.querySelector("#ficha-aventura-inventario-vazio").hidden = inventory.childElementCount > 0;
-
-  const equipped = document.querySelector("#ficha-aventura-equipamento");
-  equipped.replaceChildren();
-  (equipment.equipados || []).forEach((entry) => {
-    const item = document.createElement("li");
-    item.append(document.createTextNode(entry.slotNome + ": " + entry.nome
-      + (entry.bonusCA ? " (+" + entry.bonusCA + " CA)" : "")
-      + (entry.efeitosTexto && entry.efeitosTexto.length ? " · " + entry.efeitosTexto.join(" · ") : "")));
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = "Desequipar";
-    button.addEventListener("click", () => alterarEquipamento("desequipar", entry));
-    item.append(" ", button);
-    equipped.append(item);
-  });
-  document.querySelector("#ficha-aventura-equipamento-vazio").hidden = equipped.childElementCount > 0;
-}
-
-// Catálogo de itens (só leitura) para agrupar e rotular a mochila da missão.
-let catalogoItens = null;
-function infoItem(nome) {
-  const chave = String(nome).toLocaleLowerCase("pt-BR").split(/\s+/).join(" ");
-  const item = catalogoItens && catalogoItens.porNome[chave];
-  if (!item) return { id: "", nome, categoria: "especial", categoriaNome: "Especial ou de missão", raridade: "comum", raridadeNome: "Comum", empilhavel: false };
-  return { id: item.id, nome, categoria: item.categoria, categoriaNome: catalogoItens.categorias[item.categoria] || "", raridade: item.raridade, raridadeNome: item.raridadeNome, empilhavel: Boolean(item.empilhavel), descricao: item.descricao || "", visual: item.visual || "" };
-}
-
-function agruparItens(nomes) {
-  const linhas = [];
-  const pilhas = {};
-  nomes.forEach((nome) => {
-    const info = infoItem(nome);
-    const chave = info.id || "nome:" + nome;
-    if (info.empilhavel && pilhas[chave]) {
-      pilhas[chave].quantidade += 1;
-      return;
-    }
-    const linha = Object.assign({}, info, { quantidade: 1, usavel: info.categoria === "consumivel" });
-    linhas.push(linha);
-    if (info.empilhavel) pilhas[chave] = linha;
-  });
-  return linhas;
-}
-
-async function carregarCatalogoItens() {
-  if (catalogoItens) return catalogoItens;
-  const data = await api("/api/itens");
-  const porNome = {};
-  const porId = {};
-  data.itens.forEach((item) => {
-    porId[item.id] = item;
-    porNome[item.nome.toLocaleLowerCase("pt-BR").split(/\s+/).join(" ")] = item;
-  });
-  Object.entries(data.apelidos || {}).forEach(([apelido, id]) => { if (porId[id]) porNome[apelido] = porId[id]; });
-  const categorias = {};
-  data.categorias.forEach((cat) => { categorias[cat.id] = cat.nome; });
-  catalogoItens = { porNome, categorias };
-  return catalogoItens;
-}
+document.querySelector("#ficha-abrir-inventario").addEventListener("click", () => {
+  // A ficha é um diálogo: fecha e leva o jogador à aba Inventário da mesa.
+  const ficha = document.querySelector("#ficha-aventura");
+  if (ficha.open) ficha.close();
+  const aba = document.querySelector("#tab-inventario");
+  aba.click();
+  aba.focus();
+  document.querySelector("#painel-inventario").scrollIntoView({ block: "start" });
+});
 
 async function acaoMissao(caminho, corpo) {
   if (!sagaId) return;
@@ -2891,10 +2706,15 @@ function ativarAba(id) {
   // Cada lista de abas é independente (hub do lobby x painel da aventura).
   const escolhida = document.getElementById(id);
   const lista = (escolhida && escolhida.closest("[role=tablist]")) || document;
-  lista.querySelectorAll("[role=tab]").forEach((tab) => {
-    const selected = tab.id === id;
-    tab.setAttribute("aria-selected", selected ? "true" : "false");
-    document.getElementById(tab.getAttribute("aria-controls")).hidden = !selected;
+  // Várias abas podem mostrar o mesmo painel (as quatro de Runas da Loja): o painel aparece se a
+  // aba escolhida apontar para ele.
+  const abas = [...lista.querySelectorAll("[role=tab]")];
+  const alvo = escolhida ? escolhida.getAttribute("aria-controls") : "";
+  abas.forEach((tab) => tab.setAttribute("aria-selected", tab.id === id ? "true" : "false"));
+  abas.forEach((tab) => {
+    const painel = document.getElementById(tab.getAttribute("aria-controls"));
+    painel.hidden = painel.id !== alvo;
+    if (painel.id === alvo) painel.setAttribute("aria-labelledby", id);
   });
 }
 

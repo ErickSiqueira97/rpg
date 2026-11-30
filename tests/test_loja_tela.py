@@ -19,9 +19,13 @@ def test_aparencia_so_tem_preferencias_e_nao_vende_nada():
 
 def test_loja_e_uma_janela_com_abas_e_grade():
     janela = HTML.split('<dialog id="loja-dialog"', 1)[1].split("</dialog>", 1)[0]
-    for trecho in ('id="loja-tab-mesa"', 'id="loja-tab-runas"', 'id="mesa-filtros"', 'id="mesa-encaixes"',
-                   'id="loja-saldo"', 'id="loja-ir-cidade"'):
+    for trecho in ('id="loja-tab-mesa"', 'id="mesa-filtros"', 'id="mesa-encaixes"', 'id="loja-saldo"', 'id="loja-runas"'):
         assert trecho in janela
+    # Uma loja só: as quatro abas de Runas dividem um painel e a cidade não tem mais lista própria.
+    for aba in ("equipamentos", "pocoes", "pergaminhos", "servicos"):
+        assert f'data-aba="{aba}"' in janela and f'id="loja-tab-{aba}"' in janela
+    assert 'id="cidade-loja"' not in HTML and 'id="hub-tab-loja"' not in HTML and 'id="hub-abrir-loja"' in HTML
+    assert "loja-ir-cidade" not in HTML and "loja-ir-cidade" not in APP
     assert 'id="abrir-loja"' in HTML.split('<div class="barra-superior">', 1)[1].split("</div>", 1)[0]
 
 
@@ -30,3 +34,15 @@ def test_colecao_carrega_so_ao_abrir_e_libera_a_previa():
     assert 'await import("/static/mesa/colecao.js' in APP.split("async function abrirLoja", 1)[1]
     assert "fecharPrevia()" in APP and "export function fecharPrevia" in COLECAO
     assert "innerHTML" not in COLECAO
+
+
+LOJA = Path("static/loja.js").read_text(encoding="utf-8")
+
+
+def test_loja_reaproveita_o_inventario_e_nao_decide_nada():
+    # Ícones, ficha e comparação são os do inventário; nada de preço ou saldo calculado aqui.
+    assert "rpgInventario.pecas" in LOJA and "P.comparacao(" in LOJA and "P.corpoItem(" in LOJA
+    assert "fetch(" not in LOJA and "api(" not in LOJA and "innerHTML" not in LOJA and "localStorage" not in LOJA
+    assert HTML.index("static/inventario.js") < HTML.index("static/loja.js") < HTML.index("static/app.js")
+    # Filtros pedidos: tipo, conjunto, só a classe, busca e ordem; "minha classe" ligado por padrão.
+    assert "minhaClasse: true" in LOJA and "vitrine.generos" in LOJA and "vitrine.conjuntos" in LOJA

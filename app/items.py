@@ -131,6 +131,9 @@ _CAMPOS_MOTOR = ("slot", "categoria", "dado", "dadoVersatil", "tipoDano", "propr
                  "tipoArmadura", "caBase", "agiMax", "forcaMin", "efeitos", "conjunto")
 
 
+_TIPO_ARMADURA = {"leve": "leve", "media": "média", "pesada": "pesada"}
+
+
 def _from_equipment(entry: dict) -> dict:
     slot = entry["slot"]
     mecanica = {key: entry[key] for key in _CAMPOS_MOTOR if key in entry}
@@ -144,14 +147,16 @@ def _from_equipment(entry: dict) -> dict:
     else:
         categoria = "armadura"
         if slot == "armadura":
-            rar, descricao = "comum", f"Armadura {entry['tipoArmadura']} do SRD 5.2."
+            rar, descricao = "comum", f"Armadura {_TIPO_ARMADURA.get(entry['tipoArmadura'], entry['tipoArmadura'])} do SRD 5.2."
         else:
             rar, descricao = _DESCRICOES_EXTRAS.get(entry["id"], ("comum", "Peça de armadura."))
     if entry.get("conjunto"):
         from app.engine.equipment import CONJUNTOS
 
-        rar = "raro"  # raridade marca a identidade da coleção, não multiplica números
-        descricao = f"Peça do conjunto {CONJUNTOS[entry['conjunto']]['nome']}."
+        # A raridade marca a identidade da coleção (definida no conjunto), não multiplica números.
+        conjunto = CONJUNTOS[entry["conjunto"]]
+        rar = conjunto["raridade"]
+        descricao = entry.get("descricao") or f"Peça do conjunto {conjunto['nome']}."
     return {
         "nome": entry["nome"],
         "categoria": categoria,
@@ -160,6 +165,7 @@ def _from_equipment(entry: dict) -> dict:
         "descricao": descricao,
         "origem": ["kit", "loja"],
         "mecanica": mecanica,
+        "forma": entry.get("forma", ""),
     }
 
 
@@ -224,9 +230,14 @@ def validar_catalogo(catalog: dict | None = None) -> list[str]:
 
             if conjunto not in CONJUNTOS:
                 erros.append(f"{key}: conjunto desconhecido")
-    from app.engine.equipment import CONJUNTOS, pecas_do_conjunto
+    from app.engine.equipment import CONJUNTOS, pecas_do_conjunto, vestivel_por
 
     for conjunto_id, conjunto in CONJUNTOS.items():
+        if conjunto.get("raridade") not in RARIDADE_IDS:
+            erros.append(f"conjunto {conjunto_id}: raridade inválida")
+        pensado = conjunto.get("pensadoPara") or []
+        if not pensado or set(pensado) - set(vestivel_por(conjunto_id)):
+            erros.append(f"conjunto {conjunto_id}: classe de destino não consegue vestir o conjunto inteiro")
         slots = [peca["slot"] for peca in pecas_do_conjunto(conjunto_id)]
         if len(slots) != len(set(slots)):
             erros.append(f"conjunto {conjunto_id}: duas peças no mesmo espaço")
@@ -305,3 +316,122 @@ def catalogo_publico() -> dict:
 def cosmeticos_da_mesa() -> list[dict]:
     """Cosméticos premium da mesa de dados, na ordem do catálogo."""
     return [dict(item) for item in ITEMS.values() if item["categoria"] == "cosmetico" and item.get("cosmetico")]
+
+
+# ------------------------------------------------------------------ ficha completa para a tela
+# Grupos do filtro da mochila: saem do espaço de equipar (a categoria do catálogo junta elmo,
+# botas e manto em "armadura", o que confunde quem procura uma arma ou uma roupa).
+GRUPOS = (
+    ("armas", "Armas"),
+    ("vestes", "Armaduras e vestes"),
+    ("acessorios", "Acessórios"),
+    ("consumiveis", "Consumíveis"),
+    ("pergaminhos", "Pergaminhos"),
+    ("outros", "Outros"),
+)
+_GRUPO_POR_SLOT = {"arma": "armas", "distancia": "armas", "escudo": "vestes", "armadura": "vestes", "cabeca": "vestes",
+                   "maos": "vestes", "pes": "vestes", "manto": "vestes", "acessorio": "acessorios"}
+# Gênero (filtro fino da loja e da mochila): sai do espaço e do tipo da arma, nunca de texto livre.
+GENEROS = (
+    ("espadas", "Espadas e lâminas"),
+    ("machados", "Machados e maças"),
+    ("cajados", "Cajados"),
+    ("distancia", "Arcos e bestas"),
+    ("escudos", "Escudos"),
+    ("peitorais", "Peitorais"),
+    ("cabeca", "Capacetes e chapéus"),
+    ("maos", "Luvas"),
+    ("pes", "Botas"),
+    ("mantos", "Mantos"),
+    ("acessorios", "Acessórios"),
+)
+_GENERO_POR_SLOT = {"distancia": "distancia", "escudo": "escudos", "armadura": "peitorais", "cabeca": "cabeca",
+                    "maos": "maos", "pes": "pes", "manto": "mantos", "acessorio": "acessorios"}
+
+
+def genero(item_id: str, mecanica: dict) -> str:
+    slot = mecanica.get("slot") or ""
+    if slot != "arma":
+        return _GENERO_POR_SLOT.get(slot, "")
+    if item_id == "bordao":
+        return "cajados"
+    if item_id.startswith("machado") or mecanica.get("tipoDano") == "contundente":
+        return "machados"
+    return "espadas"
+
+
+PROPRIEDADES = {"versatil": "Versátil", "duas_maos": "Duas mãos", "pesada": "Pesada", "acuidade": "Acuidade",
+                "leve": "Leve", "arremesso": "Arremesso", "municao": "Munição"}
+_CATEGORIA_ARMA = {"simples": "simples", "marcial": "marciais"}
+
+
+def _nome_conjunto(conjunto_id: str) -> str:
+    from app.engine.equipment import CONJUNTOS
+
+    return CONJUNTOS[conjunto_id]["nome"] if conjunto_id in CONJUNTOS else ""
+
+
+def detalhar(nome: object) -> dict:
+    """Tudo o que a tela mostra de um item, montado num lugar só (mochila, espaço, baú, comparação).
+
+    Só dados que existem no catálogo e no motor; o navegador não formata número de regra.
+    """
+    from app.engine.effects import descrever_efeito
+    from app.engine.equipment import SLOT_NAMES
+
+    info = descrever(nome)
+    item = ITEMS.get(info["id"]) or {}
+    mec = item.get("mecanica") or {}
+    slot = mec.get("slot") or ""
+    atributos = []
+    if mec.get("dado"):
+        texto = f"d{mec['dado']} {mec.get('tipoDano', '')}".strip()
+        if mec.get("dadoVersatil"):
+            texto += f" (d{mec['dadoVersatil']} com as duas mãos)"
+        atributos.append({"rotulo": "Dano", "valor": texto})
+    if mec.get("caBase"):
+        agi = "sem Agilidade" if mec.get("agiMax") == 0 else ("+ Agilidade" if mec.get("agiMax") is None else f"+ Agilidade (até +{mec['agiMax']})")
+        atributos.append({"rotulo": "CA", "valor": f"{mec['caBase']} {agi}"})
+        atributos.append({"rotulo": "Armadura", "valor": _TIPO_ARMADURA.get(mec.get("tipoArmadura"), str(mec.get("tipoArmadura")))})
+    if mec.get("bonusCA"):
+        atributos.append({"rotulo": "CA", "valor": f"+{mec['bonusCA']}"})
+    if mec.get("cura"):
+        qtd, faces, extra = mec["cura"]
+        atributos.append({"rotulo": "Cura", "valor": f"{qtd}d{faces} + {extra}"})
+    if mec.get("ensina"):
+        from app.techniques import TECNICAS, publica
+
+        tecnica = publica(TECNICAS[mec["ensina"]])
+        atributos.append({"rotulo": "Ensina", "valor": f"{tecnica['nome']} ({tecnica['viaNome']}, círculo {tecnica['circulo']}): {tecnica['efeito']}"})
+    requisitos = []
+    if slot in {"arma", "distancia"}:
+        requisitos.append("Proficiência em armas " + _CATEGORIA_ARMA.get(mec.get("categoria") or "simples", "simples"))
+    if mec.get("tipoArmadura") in _TIPO_ARMADURA:
+        requisitos.append(f"Proficiência em armadura {_TIPO_ARMADURA[mec['tipoArmadura']]}")
+    if slot == "escudo":
+        requisitos.append("Proficiência com escudos")
+    if mec.get("forcaMin"):
+        requisitos.append(f"Força {mec['forcaMin']}")
+    if mec.get("ensina"):
+        requisitos.append("Mesma Via da técnica e círculo permitido pelo nível")
+    categoria = info["categoria"]
+    grupo = _GRUPO_POR_SLOT.get(slot) or {"consumivel": "consumiveis", "livro": "pergaminhos"}.get(categoria, "outros")
+    return {
+        **info,
+        "ordemRaridade": raridade(info["id"])["ordem"] if info["id"] else 1,
+        "slot": slot,
+        "slotNome": SLOT_NAMES.get(slot, ""),
+        "grupo": grupo,
+        "genero": genero(info["id"], mec),
+        "tipoDano": mec.get("tipoDano", ""),
+        "tipoArmadura": mec.get("tipoArmadura", ""),
+        "duasMaos": "duas_maos" in (mec.get("propriedades") or []),
+        "atributos": atributos,
+        "propriedades": [PROPRIEDADES.get(p, p) for p in mec.get("propriedades") or []],
+        "efeitosTexto": [descrever_efeito(e) for e in mec.get("efeitos") or []],
+        "requisitos": requisitos,
+        "conjunto": mec.get("conjunto", ""),
+        "conjuntoNome": _nome_conjunto(mec.get("conjunto", "")),
+        "forma": item.get("forma", ""),
+        "visual": item.get("visual", ""),
+    }

@@ -14,6 +14,7 @@ from app.missions import format_script, mission_by_id, opening_command
 from app.sagas import ajustar_reputacao, formatar_campanha, nomes_do_elenco, registrar_conclusao
 from app.moderation import Moderator
 from app.plans import daily_limit, day_key, effective_plan, llm_route, next_reset_at
+from app.wallet import pagar_recompensa
 from app import echo as eco
 from app import memory as memoria
 from app.engine.npcs import mundo_publico, ocultar, ocultar_no_patch, termos_secretos, vazamentos
@@ -464,13 +465,11 @@ class Narrator:
                     stage = int(sheet.get("estagio") or 0)
                     if stage < 3 and int(sheet.get("nivel") or 1) >= (5, 11, 17)[stage]:
                         sheet["ritoPronto"] = True
-                    # Recompensa paga na carteira, uma única vez por missão (chave idempotente).
-                    reward = self.store.wallet_apply(
-                        "personagem", character.id, "runas", 80 if memory.get("tipo") == "saga" else 50,
-                        reason="Recompensa de missão concluída", source_type="missao", source_id=saga_id,
-                        key=f"recompensa:missao:{saga_id}", now=now,
-                    )
-                    world["runas"] = reward["saldo"]
+                    # Recompensa paga na carteira, uma única vez por missão (chaves idempotentes):
+                    # Runas para o personagem e alguns Diamantes para a conta.
+                    reward = pagar_recompensa(self.store, character_id=character.id, user_id=user.id,
+                                              tipo=memory.get("tipo") or "missao", missao_id=saga_id, now=now)
+                    world["runas"] = reward["runas"]
                     if (memory.get("tipo") or "missao") != "saga":
                         world["exaustao"] = 0
                         world["formas"] = []

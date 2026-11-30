@@ -17,6 +17,24 @@ from app.engine.math import (
 )
 
 # Dado de vida, salvaguardas, reserva, atributo de ataque/PE, perícias iniciais.
+NOMES_CLASSES = {
+    "espadachim": "Espadachim",
+    "furioso": "Furioso",
+    "punho_de_aura": "Punho de Aura",
+    "sombra": "Sombra",
+    "cacador": "Caçador",
+    "sentinela": "Sentinela",
+    "exorcista": "Exorcista",
+    "grimorista": "Grimorista",
+    "alquimista": "Alquimista",
+    "desperto": "Desperto",
+    "invocador": "Invocador",
+    "devoto": "Devoto",
+    "idolo": "Ídolo",
+    "cozinheiro_de_batalha": "Cozinheiro de Batalha",
+    "artifice": "Artífice",
+}
+
 CLASSES = {
     "espadachim": {"dv": 10, "salv": ["forca", "vigor"], "reserva": "nenhuma", "atributo": "forca", "pericias": ["atletismo", "intimidacao"], "ataques": (1, 5, 11, 20)},
     "furioso": {"dv": 12, "salv": ["forca", "vigor"], "reserva": "nenhuma", "atributo": "forca", "pericias": ["atletismo", "intimidacao"], "ataques": (1, 5)},

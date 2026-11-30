@@ -8,7 +8,7 @@ aparecem agrupados com quantidade; os demais, um por linha. O baú nunca vai par
 from __future__ import annotations
 
 from app.engine.world import consumable_effect
-from app.items import descrever, item_por_id
+from app.items import GRUPOS, descrever, detalhar, item_por_id
 
 # Capacidade ainda não balanceada: None = sem limite. O código já respeita um número se definido.
 MOCHILA_CAPACIDADE: int | None = None
@@ -35,7 +35,7 @@ def agrupar(nomes: list, para_equipar: list | None = None) -> list[dict]:
             por_chave[chave]["quantidade"] += 1
             continue
         linha = {
-            **info,
+            **detalhar(nome),
             "chave": chave,
             "quantidade": 1,
             "empilhavel": empilhavel,
@@ -46,6 +46,30 @@ def agrupar(nomes: list, para_equipar: list | None = None) -> list[dict]:
         if empilhavel:
             por_chave[chave] = linha
     return linhas
+
+
+def painel(world: dict, equipamento: dict) -> dict:
+    """Pacote único do inventário para a tela (cidade e missão usam o mesmo).
+
+    `equipamento` é o resultado de equipment_details para o mesmo mundo. Cada item aparece num
+    lugar só: o que está vestido fica nos espaços; o que está na mochila, na grade.
+    """
+    from app.engine.equipment import SLOT_NAMES
+
+    vestidos = {entrada["slot"]: entrada for entrada in equipamento.get("equipados") or []}
+    espacos = [
+        {"slot": slot, "nome": nome, "item": detalhar(vestidos[slot]["nome"]) if slot in vestidos else None}
+        for slot, nome in SLOT_NAMES.items()
+    ]
+    mochila = agrupar(list(world.get("inventario") or []), equipamento.get("paraEquipar"))
+    presentes = {linha["grupo"] for linha in mochila}
+    return {
+        "espacos": espacos,
+        "mochila": mochila,
+        "grupos": [{"id": gid, "nome": nome} for gid, nome in GRUPOS if gid in presentes],
+        "conjuntos": equipamento.get("conjuntos") or [],
+        "capacidade": MOCHILA_CAPACIDADE,
+    }
 
 
 def _tirar(lista: list, chave: str, quantidade: int) -> list[str]:
