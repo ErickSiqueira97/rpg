@@ -21,6 +21,10 @@
     { slot: "escudo", lado: "dir" },
     { slot: "distancia", lado: "dir" },
   ];
+  const ROTULO_CURTO = {
+    cabeca: "Cabeça", manto: "Manto", armadura: "Peito", maos: "Mãos", pes: "Pés",
+    acessorio: "Acessório", arma: "Arma", escudo: "Escudo", distancia: "Distância",
+  };
   const ICONE_DO_ESPACO = {
     cabeca: "elmo", manto: "manto", armadura: "armadura", maos: "luvas", pes: "botas",
     acessorio: "anel", arma: "espada", escudo: "escudo", distancia: "arco",
@@ -718,7 +722,7 @@
       b.setAttribute("aria-pressed", estado.sel && estado.sel.tipo === "slot" && estado.sel.valor === e.slot ? "true" : "false");
       b.setAttribute("aria-label", nome + ": " + (item ? item.nome + ", " + (item.raridadeNome || "Comum") : "vazio"));
       b.title = item ? item.nome : nome + " vazio";
-      b.append(icone(item ? iconeDoItem(item) : ICONE_DO_ESPACO[e.slot]), html("span", "inv-espaco-rotulo", nome));
+      b.append(icone(item ? iconeDoItem(item) : ICONE_DO_ESPACO[e.slot]), html("span", "inv-espaco-rotulo", ROTULO_CURTO[e.slot] || nome));
       colunas[e.lado].append(b);
     });
     const palco = html("div", "inv-palco");

@@ -81,7 +81,7 @@
 
   function opcoesPersonagem(select) {
     const atual = select.value;
-    select.replaceChildren(...fichasDuelo.map((f) => el("option", { value: f.id, textContent: f.nome + " · nível " + (f.nivel || 1) })));
+    select.replaceChildren(...fichasDuelo.map((f) => el("option", { value: f.id, textContent: (f.rotulo || f.nome) + " · nível " + (f.nivel || 1) })));
     if (fichasDuelo.some((f) => f.id === atual)) select.value = atual;
   }
 
@@ -139,7 +139,7 @@
       const ele = d.lutadores.find((f) => !f.voce) || {};
       lista.append(itemPendencia(
         (ele.usuario || "Alguém") + " desafiou você para um duelo · responda até " + quando(d.prazo),
-        "Ver convite", () => document.getElementById("sec-duelos").scrollIntoView({ behavior: "smooth" }), true,
+        "Ver convite", () => (window.irParaTela ? window.irParaTela("duelos") : document.getElementById("sec-duelos").scrollIntoView()), true,
       ));
     });
     const recente = sagasLobby[0];
@@ -384,7 +384,8 @@
       aviso.dataset.tipo = "espera";
       aviso.append(
         el("strong", { textContent: "Vez de " + (ele.nome || ele.usuario || "do oponente") + "." }),
-        document.createTextNode(" Prazo até " + quando(d.prazo) + ". A tela confere sozinha a cada 20 segundos; você pode sair e voltar depois."),
+        document.createTextNode(" Até " + quando(d.prazo) + "."),
+        el("small", { className: "aviso-detalhe", textContent: "A tela se atualiza sozinha; pode sair e voltar depois." }),
       );
     }
   }
@@ -654,7 +655,7 @@
       }));
       const lista = $("#perfil-personagens");
       lista.replaceChildren(...(p.personagens || []).map((c) => {
-        const botao = el("button", { type: "button", className: "link", textContent: c.nome + " · " + c.arquetipo + " · nível " + c.nivel });
+        const botao = el("button", { type: "button", className: "link", textContent: (c.rotulo || c.nome) + " · " + c.arquetipo + " · nível " + c.nivel });
         botao.addEventListener("click", () => perfilPersonagem(c.id));
         return el("li", {}, [botao]);
       }));

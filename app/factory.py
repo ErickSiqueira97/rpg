@@ -1713,7 +1713,9 @@ def _public_character(character, store: Store | None = None) -> dict:
 
 
 def _character_cards(store: Store, user_id: str) -> list[dict]:
-    cards = [_public_character(item, store) for item in store.list_characters(user_id)]
+    from app.profiles import rotular_personagens
+
+    cards = rotular_personagens([_public_character(item, store) for item in store.list_characters(user_id)])
     by_character: dict[str, dict] = {}
     for saga in store.list_sagas(user_id):
         if saga["vazia"] or saga["personagemId"] in by_character:

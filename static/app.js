@@ -713,13 +713,35 @@ async function entrar(path) {
   await abrirJogo(data.jogador);
 }
 
-document.querySelector("#auth-form").addEventListener("submit", (event) => {
+// Acesso em dois modos (Entrar | Criar conta): o mesmo formulário, com o que muda bem à vista.
+const authForm = document.querySelector("#auth-form");
+function modoAcesso(modo) {
+  const criar = modo === "criar";
+  authForm.dataset.modo = criar ? "criar" : "entrar";
+  ativarAba(criar ? "auth-tab-criar" : "auth-tab-entrar");
+  document.querySelector("#auth-confirmar").hidden = !criar;
+  document.querySelector("#senha2").required = criar;
+  document.querySelector("#auth-ajuda").hidden = !criar;
+  document.querySelector("#senha").autocomplete = criar ? "new-password" : "current-password";
+  document.querySelector("#auth-enviar").textContent = criar ? "Criar conta e entrar" : "Entrar";
+  document.querySelector("#auth-erro").textContent = "";
+}
+document.querySelectorAll(".auth-modos [role=tab]").forEach((aba) => aba.addEventListener("click", () => modoAcesso(aba.dataset.modo)));
+authForm.addEventListener("submit", (event) => {
   event.preventDefault();
-  entrar("/api/entrar").catch((error) => say(error.message));
-});
-
-document.querySelector("#cadastrar").addEventListener("click", () => {
-  entrar("/api/cadastro").catch((error) => say(error.message));
+  const erro = document.querySelector("#auth-erro");
+  erro.textContent = "";
+  const criar = authForm.dataset.modo === "criar";
+  if (criar && document.querySelector("#senha").value !== document.querySelector("#senha2").value) {
+    erro.textContent = "As duas senhas não são iguais.";
+    document.querySelector("#senha2").focus();
+    return;
+  }
+  const botao = document.querySelector("#auth-enviar");
+  botao.disabled = true;
+  entrar(criar ? "/api/cadastro" : "/api/entrar")
+    .catch((error) => { erro.textContent = error.message; })
+    .finally(() => { botao.disabled = false; });
 });
 
 document.querySelector("#sair").addEventListener("click", () => {
@@ -827,7 +849,6 @@ lojaDialog.querySelectorAll("[role=tab][data-aba]").forEach((aba) => aba.addEven
   ativarAba(aba.id);
   renderizarLojaRunas();
 }));
-document.querySelector("#hub-abrir-loja").addEventListener("click", () => abrirLoja("loja-tab-equipamentos"));
 document.querySelector("#abrir-loja").addEventListener("click", () => abrirLoja());
 
 // Relatos dos jogadores (bugs, melhorias, ideias): a aventura aberta vai junto como contexto.
@@ -943,8 +964,8 @@ async function carregarFichas() {
     const seletor = document.createElement("button");
     seletor.type = "button";
     seletor.className = "ficha-nome";
-    seletor.textContent = ficha.nome;
-    seletor.setAttribute("aria-label", "Selecionar " + ficha.nome);
+    seletor.textContent = ficha.rotulo || ficha.nome;
+    seletor.setAttribute("aria-label", "Selecionar " + (ficha.rotulo || ficha.nome));
     seletor.addEventListener("click", (event) => {
       event.stopPropagation();
       selecionarPersonagem(ficha.id);
@@ -955,7 +976,13 @@ async function carregarFichas() {
     arq.textContent = ficha.arquetipo + " · nível " + (ficha.nivel || 1);
     const vida = document.createElement("p");
     vida.className = "ficha-vida";
-    vida.textContent = "Vida " + ficha.vida + "/" + ficha.vidaMax;
+    const barra = document.createElement("span");
+    barra.className = "barra-vida";
+    barra.setAttribute("aria-hidden", "true");
+    const cheio = document.createElement("span");
+    cheio.style.width = Math.max(0, Math.min(100, Math.round(100 * (ficha.vida || 0) / Math.max(1, ficha.vidaMax || 1)))) + "%";
+    barra.append(cheio);
+    vida.append(document.createTextNode("Vida " + ficha.vida + "/" + ficha.vidaMax), barra);
     info.append(titulo, arq, vida);
     const sourceReference = ficha.ficha && ficha.ficha.referenciaAnilist;
     if (sourceReference && sourceReference.url) {
@@ -967,36 +994,19 @@ async function carregarFichas() {
       info.append(source);
     }
     card.append(info);
-    const mochila = document.createElement("button");
-    mochila.type = "button";
-    mochila.className = "botao-secundario";
-    mochila.title = "Mochila de " + ficha.nome;
-    mochila.setAttribute("aria-label", "Abrir mochila de " + ficha.nome);
-    mochila.textContent = "Mochila";
-    mochila.addEventListener("click", (event) => {
-      event.stopPropagation();
-      selecionarPersonagem(ficha.id, "hub-tab-mochila");
-    });
     const jogar = document.createElement("button");
     jogar.type = "button";
     jogar.className = "botao-contorno";
-    jogar.textContent = "Nova missão";
+    jogar.textContent = "Jogar";
+    jogar.setAttribute("aria-label", "Jogar com " + (ficha.rotulo || ficha.nome));
     jogar.addEventListener("click", (event) => {
       event.stopPropagation();
       selecionarPersonagem(ficha.id, "hub-tab-missao");
-    });
-    const perfil = document.createElement("button");
-    perfil.type = "button";
-    perfil.className = "link";
-    perfil.setAttribute("aria-label", "Perfil de " + ficha.nome);
-    perfil.textContent = "Perfil";
-    perfil.addEventListener("click", (event) => {
-      event.stopPropagation();
-      if (window.rpgDuelos) rpgDuelos.perfilPersonagem(ficha.id);
+      document.querySelector("#hub").scrollIntoView({ block: "start", behavior: "smooth" });
     });
     const acoes = document.createElement("div");
     acoes.className = "ficha-acoes";
-    acoes.append(jogar, mochila, perfil);
+    acoes.append(jogar);
     card.append(acoes);
     card.addEventListener("click", () => selecionarPersonagem(ficha.id));
     grade.append(card);
@@ -1020,7 +1030,7 @@ function renderizarHub() {
   const ficha = fichasAtuais.find((item) => item.id === cidadePersonagemId);
   hub.hidden = !ficha;
   if (!ficha) return;
-  document.querySelector("#hub-nome").textContent = ficha.nome;
+  document.querySelector("#hub-nome").textContent = ficha.rotulo || ficha.nome;
   const identidade = cidadeData && cidadeData.detalhamento && cidadeData.detalhamento.identidade;
   document.querySelector("#hub-classe").textContent = (identidade && identidade.classe) || ficha.arquetipo || "";
   document.querySelector("#treinar").disabled = !cidadePersonagemId;
@@ -1036,7 +1046,10 @@ function selecionarPersonagem(id, aba) {
   renderizarHub();
   if (trocou) carregarCidade().catch((error) => say(error.message));
   if (trocou) carregarCampanhas().catch((error) => say(error.message));
-  if (aba) ativarAba(aba);
+  if (aba) {
+    irParaTela("herois");
+    ativarAba(aba);
+  }
 }
 
 function escolherSaga(sagas, salvaId) {
@@ -1128,7 +1141,18 @@ function cartaoSaga(saga, ficha) {
   card.append(no("p", "saga-genero", saga.genero));
   card.append(no("h3", "saga-titulo", saga.titulo));
   card.append(no("p", "saga-premissa", saga.premissa));
-  if (ficha) card.append(no("p", "muted", "Jogando com " + ficha.nome + "."));
+  if (ficha) card.append(no("p", "muted", "Jogando com " + (ficha.rotulo || ficha.nome) + "."));
+  // Progresso da campanha e a regra de liberação uma vez só (antes repetia em cada ato travado).
+  const feitos = saga.atos.filter((a) => a.estado === "concluido").length;
+  const progresso = no("div", "saga-progresso");
+  const barra = no("span", "barra-vida saga-barra");
+  barra.setAttribute("aria-hidden", "true");
+  const cheio = no("span");
+  cheio.style.width = Math.round((100 * feitos) / Math.max(1, saga.atos.length)) + "%";
+  barra.append(cheio);
+  progresso.append(no("span", "saga-progresso-texto", feitos + " de " + saga.atos.length + " atos concluídos"), barra);
+  card.append(progresso);
+  if (saga.atos.some((a) => a.estado === "travado")) card.append(no("p", "muted saga-regra", "Cada ato abre quando o anterior termina."));
   const atos = no("ol", "saga-atos");
   saga.atos.forEach((ato) => {
     const item = no("li", "saga-ato");
@@ -1139,7 +1163,13 @@ function cartaoSaga(saga, ficha) {
     const selo = { concluido: "Concluído", disponivel: "Disponível", travado: "Travado", em_breve: "Em breve" }[ato.estado] || ato.estado;
     cabeca.append(no("span", "saga-ato-selo", selo));
     item.append(cabeca);
-    if (ato.estado !== "em_breve") item.append(no("p", "saga-ato-resumo", ato.resumo));
+    // Só o ato jogável mostra o resumo aberto; o concluído guarda num "Resumo"; travado e em breve, só o título.
+    if (ato.estado === "disponivel") item.append(no("p", "saga-ato-resumo", ato.resumo));
+    else if (ato.estado === "concluido" && ato.resumo) {
+      const resumo = no("details", "saga-ato-detalhe");
+      resumo.append(no("summary", null, "Resumo"), no("p", "saga-ato-resumo", ato.resumo));
+      item.append(resumo);
+    }
     if (ato.estado === "disponivel" && ato.roteiroId) {
       const emAndamento = (sagasLista || []).find((s) => s.roteiroId === ato.roteiroId && s.personagemId === cidadePersonagemId
         && (s.objetivoStatus || "ativa") !== "concluida" && !s.vazia);
@@ -1151,8 +1181,6 @@ function cartaoSaga(saga, ficha) {
         acao.catch((error) => say(error.message));
       });
       item.append(botao);
-    } else if (ato.estado === "travado") {
-      item.append(no("p", "muted", "Conclua o ato anterior para liberar."));
     }
     atos.append(item);
   });
@@ -2721,6 +2749,27 @@ function ativarAba(id) {
 document.querySelectorAll("[role=tab]").forEach((tab) => {
   tab.addEventListener("click", () => ativarAba(tab.id));
 });
+
+// Telas do lobby (Heróis, Saga, Aventuras, Duelos): uma visível por vez, como num jogo.
+function irParaTela(nome) {
+  const aba = document.getElementById("tela-tab-" + nome);
+  if (!aba) return;
+  ativarAba(aba.id);
+  try { localStorage.setItem("lobbyTela", nome); } catch (erro) { /* sem armazenamento */ }
+  const lobby = document.querySelector("#lobby");
+  if (lobby.getBoundingClientRect().top < 0) lobby.scrollIntoView({ block: "start" });
+}
+window.irParaTela = irParaTela;
+document.querySelectorAll("#lobby .lobby-abas [role=tab]").forEach((aba) => {
+  aba.addEventListener("click", () => irParaTela(aba.dataset.tela));
+});
+try {
+  const salva = localStorage.getItem("lobbyTela");
+  if (salva && salva !== "herois" && document.getElementById("tela-tab-" + salva)) ativarAba("tela-tab-" + salva);
+} catch (erro) { /* sem armazenamento */ }
+document.querySelector("#hub-perfil").addEventListener("click", () => {
+  if (window.rpgDuelos && cidadePersonagemId) rpgDuelos.perfilPersonagem(cidadePersonagemId);
+});
 document.querySelectorAll("[role=tablist]").forEach((list) => {
   list.addEventListener("keydown", (event) => {
     const tabs = [...list.querySelectorAll("[role=tab]")];
@@ -3107,6 +3156,9 @@ function atualizarAtalhos(mundo) {
     rotulo.textContent = ideia.rotulo;
     const nota = document.createElement("small");
     nota.textContent = ideia.nota;
+    nota.setAttribute("aria-hidden", "true");
+    botao.setAttribute("aria-label", ideia.rotulo);
+    botao.title = ideia.rotulo + " (" + ideia.nota + ")";
     botao.append(rotulo, nota);
     botao.addEventListener("click", () => {
       const campo = document.querySelector("#texto");

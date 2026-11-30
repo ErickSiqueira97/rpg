@@ -1,29 +1,12 @@
-/* Cores do tema (escuro no tom quente do Claude). O escuro vale pela preferência do sistema ou pela escolha salva no botão. */
+/* Tokens semânticos. Os valores vêm da paleta da gravura (gravura.css, em body e .gravura);
+   aqui ficam só valores de reserva para a página nunca aparecer sem cor. */
 :root {
   color-scheme: light;
-  --bg: #fff; --surface: #fff; --fg: #111; --fg-forte: #333;
-  --muted: #666; --faint: #777;
-  --border: #bbb; --border-forte: #999; --linha: #ddd;
-  --accent: #0b57d0; --link: #0b57d0; --ouro: #9a7b42; --vida: #9b2c2c;
-  --erro-bg: #fde8e8; --erro-fg: #7f1d1d; --erro-borda: #b91c1c;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --bg: #262624; --surface: #30302e; --fg: #e8e6dc; --fg-forte: #faf9f5;
-    --muted: #a6a39a; --faint: #8a877e;
-    --border: #45443f; --border-forte: #5c5a53; --linha: #3a3935;
-    --accent: #d97757; --link: #e3967a; --ouro: #d4b06a; --vida: #e05252;
-    --erro-bg: #3b1616; --erro-fg: #fecaca; --erro-borda: #ef4444;
-  }
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #262624; --surface: #30302e; --fg: #e8e6dc; --fg-forte: #faf9f5;
-  --muted: #a6a39a; --faint: #8a877e;
-  --border: #45443f; --border-forte: #5c5a53; --linha: #3a3935;
-  --accent: #d97757; --link: #e3967a; --ouro: #d4b06a; --vida: #e05252;
-  --erro-bg: #3b1616; --erro-fg: #fecaca; --erro-borda: #ef4444;
+  --bg: #eee2c6; --surface: #eee2c6; --fg: #2b1d12; --fg-forte: #2b1d12;
+  --muted: #5a3f27; --faint: #765a3d;
+  --border: #8a6c4c; --border-forte: #8a6c4c; --linha: #8a6c4c;
+  --accent: #8c1c22; --link: #8c1c22; --vida: #8c1c22;
+  --erro-bg: #f6dcd6; --erro-fg: #6e1218; --erro-borda: #8c1c22;
 }
 body { background: var(--bg); color: var(--fg); font: 16px/1.45 system-ui, sans-serif; margin: 0 auto; max-width: 64rem; padding: 1rem; }
 h1, h2, h3 { line-height: 1.2; }

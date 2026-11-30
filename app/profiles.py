@@ -6,6 +6,22 @@ nível, dias jogados). O desbloqueio é gravado uma vez por jogador (PK), com a 
 
 from __future__ import annotations
 
+_ROMANOS = ("", " II", " III", " IV", " V", " VI", " VII", " VIII", " IX", " X")
+
+
+def rotular_personagens(lista: list[dict]) -> list[dict]:
+    """Acrescenta "rotulo" a cada personagem (na ordem de criação): o nome, com II, III... quando repete.
+
+    Fonte única do rótulo mostrado nos cards, nos seletores de duelo e no perfil; o nome guardado não muda.
+    """
+    vistos: dict[str, int] = {}
+    for item in lista:
+        chave = " ".join(str(item.get("nome") or "").casefold().split())
+        n = vistos.get(chave, 0)
+        vistos[chave] = n + 1
+        item["rotulo"] = str(item.get("nome") or "") + (_ROMANOS[n] if n < len(_ROMANOS) else f" {n + 1}")
+    return lista
+
 import json
 from datetime import date, timedelta
 
@@ -196,7 +212,7 @@ class ProfileService:
             },
             "ranqueada": {"temporada": season["nome"], "gemas": gems, "divisao": division_name(gems)},
             "conquistas": achievements,
-            "personagens": characters,
+            "personagens": rotular_personagens(characters),
             "opcoes": {
                 "titulos": [{"id": a["id"], "titulo": a["titulo"]} for a in achievements if a["desbloqueada"]],
                 "molduras": frames,
