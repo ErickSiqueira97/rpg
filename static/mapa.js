@@ -67,6 +67,7 @@
     dados.nos.forEach((no) => {
       const g = s("g", {
         class: "mp-no", "data-x": no.x, "data-y": no.y, transform: `translate(${no.x} ${no.y})`, "data-estado": no.estado, "data-tipo": no.tipo, "data-id": no.id,
+        "data-importante": ["disponivel", "atual"].includes(no.estado) || no.tipo === "jogador" || (no.tipo === "local" && no.estado !== "bloqueado") ? "true" : "false",
         role: "button", tabindex: inst.somenteLeitura ? -1 : 0, "aria-label": rotuloAria(no), "aria-pressed": inst.sel === no.id ? "true" : "false",
       });
       g.append(s("circle", { r: 37, class: "mp-alvo" }), marca(no));
@@ -141,6 +142,7 @@
   function aplicarVista(inst) {
     const v = inst.vista;
     inst.svg.setAttribute("viewBox", `${v.x} ${v.y} ${v.w} ${v.h}`);
+    inst.alvo.dataset.zoom = v.w < (inst.larguraBase || inst.dados.coord.largura) * 0.75 ? "perto" : "longe";
     escalarNos(inst);
   }
   // Marco e rótulo do mesmo tamanho na tela em qualquer largura e zoom (texto ≥ 12 px, toque ≥ 44 px).
@@ -148,15 +150,36 @@
     const largura = inst.svg.clientWidth || inst.svg.getBoundingClientRect().width;
     if (!largura) return;
     const f = Math.min(8, Math.max(0.35, (inst.vista.w / largura) * 0.6));
+    inst.alvo.dataset.largo = largura >= 600 ? "true" : "false"; // tela larga: todos os rótulos cabem
     inst.svg.querySelectorAll(".mp-no").forEach((g) => g.setAttribute("transform", `translate(${g.dataset.x} ${g.dataset.y}) scale(${f.toFixed(3)})`));
   }
+  // Vista inteira. Em tela cheia (cobrir), a vista tem a proporção da tela: o mapa preenche e se arrasta.
+  function vistaInteira(inst, cx, cy) {
+    const W = inst.dados.coord.largura, H = inst.dados.coord.altura;
+    const r = inst.cobrir && inst.svg.clientWidth ? inst.svg.clientHeight / inst.svg.clientWidth : H / W;
+    let w = W, h = W * r;
+    if (h > H) { h = H; w = H / r; }
+    const x = Math.min(Math.max((cx == null ? W / 2 : cx) - w / 2, 0), W - w);
+    const y = Math.min(Math.max((cy == null ? H / 2 : cy) - h / 2, 0), H - h);
+    return { x, y, w, h };
+  }
+  function focar(inst, id) {
+    const no = inst.dados.nos.find((n) => n.id === id);
+    if (!no) return;
+    inst.vista = vistaInteira(inst, no.x, no.y);
+    inst.larguraBase = inst.vista.w;
+    zoom(inst, 0.7, no.x, no.y);
+  }
+
   function enquadrar(inst) {
-    inst.vista = { x: 0, y: 0, w: inst.dados.coord.largura, h: inst.dados.coord.altura };
+    inst.vista = vistaInteira(inst);
+    inst.larguraBase = inst.vista.w;
     aplicarVista(inst);
   }
   function zoom(inst, fator, cx, cy) {
     const v = inst.vista, W = inst.dados.coord.largura, H = inst.dados.coord.altura;
-    const w = Math.min(W, Math.max(W / 5, v.w * fator)), hh = w * (H / W);
+    const proporcao = v.h / v.w, maxW = Math.min(W, H / proporcao);
+    const w = Math.min(maxW, Math.max(maxW / 5, v.w * fator)), hh = w * proporcao;
     const px = cx == null ? v.x + v.w / 2 : cx, py = cy == null ? v.y + v.h / 2 : cy;
     inst.vista = { x: Math.min(Math.max(px - (px - v.x) * (w / v.w), 0), W - w), y: Math.min(Math.max(py - (py - v.y) * (hh / v.h), 0), H - hh), w, h: hh };
     aplicarVista(inst);
@@ -206,7 +229,7 @@
     destruir(alvo);
     const inst = {
       alvo, dados: op.dados, sel: null, limpar: [], onNoSelecionado: op.onNoSelecionado, onAcao: op.onAcao,
-      somenteLeitura: Boolean(op.somenteLeitura),
+      somenteLeitura: Boolean(op.somenteLeitura), cobrir: Boolean(op.cobrir),
     };
     alvo.classList.add("mp");
     alvo.dataset.movimento = op.reduzirMovimento ? "reduzido" : "normal";
@@ -256,6 +279,7 @@
       lista(inst);
       ligarGestos(inst);
     }
+    if (op.foco) focar(inst, op.foco);
     return inst;
   }
 
@@ -279,5 +303,48 @@
     alvo.replaceChildren();
   }
 
-  window.rpgMapa = { montar, atualizar, destruir };
+  let telaCheia = null;
+  function abrir(op) {
+    fecharTelaCheia(true);
+    const dialogo = document.createElement("dialog");
+    dialogo.className = "mp-tela-cheia gravura";
+    dialogo.setAttribute("aria-label", "Mapa: " + op.dados.titulo);
+    const topo = h("header", "mp-tela-topo");
+    const textos = h("div");
+    textos.append(h("p", "mp-tela-titulo", op.dados.titulo), h("p", "mp-tela-lugar", op.dados.lugar));
+    const fechar = h("button", "mp-tela-fechar", "Fechar mapa");
+    fechar.type = "button";
+    topo.append(textos, fechar);
+    const corpo = h("div", "mp-tela-corpo");
+    dialogo.append(topo, corpo);
+    document.body.append(dialogo);
+    dialogo.showModal();
+    const inst = montar({ ...op, alvo: corpo, cobrir: true });
+    // O voltar do celular fecha o mapa em vez de sair da página.
+    history.pushState({ rpgMapa: true }, "");
+    const aoVoltar = () => fecharTelaCheia(false);
+    window.addEventListener("popstate", aoVoltar);
+    telaCheia = { dialogo, corpo, aoVoltar, aoFechar: op.aoFechar };
+    fechar.addEventListener("click", () => fecharTelaCheia(true));
+    dialogo.addEventListener("cancel", (e) => { e.preventDefault(); fecharTelaCheia(true); });
+    fechar.focus();
+    return inst;
+  }
+  function fecharTelaCheia(voltarHistorico) {
+    if (!telaCheia) return;
+    const t = telaCheia;
+    telaCheia = null;
+    window.removeEventListener("popstate", t.aoVoltar);
+    destruir(t.corpo);
+    if (t.dialogo.open) t.dialogo.close();
+    t.dialogo.remove();
+    if (voltarHistorico && history.state && history.state.rpgMapa) history.back();
+    if (t.aoFechar) t.aoFechar();
+  }
+  // Atualiza o mapa em tela cheia (ex.: a missão avançou com o mapa aberto).
+  function atualizarTelaCheia(dados) {
+    return telaCheia ? atualizar(telaCheia.corpo, dados) : null;
+  }
+
+  window.rpgMapa = { montar, atualizar, destruir, abrir, fechar: () => fecharTelaCheia(true), atualizarTelaCheia };
 })();

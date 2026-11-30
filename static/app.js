@@ -1137,6 +1137,15 @@ function no(tag, classe, texto) {
   return el;
 }
 
+// Mapa da missão em tela cheia (bússola no celular, botão no painel do computador).
+var mapaMissaoAtual = null;
+function abrirMapaMissao() {
+  if (!mapaMissaoAtual || !window.rpgMapa) return;
+  rpgMapa.abrir({ dados: mapaMissaoAtual, foco: "jogador", reduzirMovimento: window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches });
+}
+document.querySelector("#missao-bussola").addEventListener("click", abrirMapaMissao);
+document.querySelector("#missao-mapa-tela").addEventListener("click", abrirMapaMissao);
+
 // Jogar (ou continuar) um ato pelo roteiro: a mesma regra da lista de atos.
 function jogarAto(roteiroId) {
   const emAndamento = (sagasLista || []).find((s) => s.roteiroId === roteiroId && s.personagemId === cidadePersonagemId
@@ -1163,14 +1172,20 @@ function cartaoSaga(saga, ficha) {
   card.append(progresso);
   if (saga.atos.some((a) => a.estado === "travado")) card.append(no("p", "muted saga-regra", "Cada ato abre quando o anterior termina."));
   if (saga.mapa && window.rpgMapa) {
+    // Celular: miniatura e "Abrir mapa" (tela cheia). Computador: o mapa interativo aqui, e tela cheia opcional.
+    const celular = window.matchMedia && matchMedia("(max-width: 40rem)").matches;
+    const reduzir = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
     const alvo = no("div", "saga-mapa");
     alvo.id = "saga-mapa";
     card.append(alvo);
-    rpgMapa.montar({
-      alvo, dados: saga.mapa,
-      reduzirMovimento: window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches,
-      onAcao: (acao) => jogarAto(acao.id),
-    });
+    rpgMapa.montar({ alvo, dados: saga.mapa, somenteLeitura: celular, reduzirMovimento: reduzir, onAcao: (acao) => jogarAto(acao.id) });
+    const abrir = no("button", "botao-contorno mp-abrir", celular ? "Abrir mapa" : "Ver em tela cheia");
+    abrir.type = "button";
+    abrir.addEventListener("click", () => rpgMapa.abrir({
+      dados: saga.mapa, reduzirMovimento: reduzir,
+      onAcao: (acao) => { rpgMapa.fechar(); jogarAto(acao.id); },
+    }));
+    card.append(abrir);
   }
   const atos = no("ol", "saga-atos");
   atos.hidden = Boolean(saga.mapa && window.rpgMapa); // sem mapa (cliente antigo ou falha), a lista de sempre
@@ -2485,7 +2500,16 @@ function preencherVitais(mundo) {
   const marcos = document.querySelector("#painel-marcos");
   marcos.replaceChildren();
   const alvoMapa = document.querySelector("#missao-mapa");
+  const bussola = document.querySelector("#missao-bussola");
+  mapaMissaoAtual = mundo.mapa || null;
   if (mundo.mapa && window.rpgMapa) {
+    // Bússola (celular): contador de objetivos; o mapa em tela cheia acompanha a missão.
+    const objetivos = mundo.mapa.nos.filter((n) => n.tipo === "objetivo");
+    const feitos = objetivos.filter((n) => n.estado === "concluido").length;
+    bussola.querySelector(".mp-bussola-contador").textContent = feitos + "/" + objetivos.length;
+    bussola.setAttribute("aria-label", "Abrir o mapa da missão: " + feitos + " de " + objetivos.length + " objetivos");
+    bussola.hidden = false;
+    rpgMapa.atualizarTelaCheia(mundo.mapa);
     if (!rpgMapa.atualizar(alvoMapa, mundo.mapa)) {
       rpgMapa.montar({ alvo: alvoMapa, dados: mundo.mapa, reduzirMovimento: window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches });
     }
@@ -2493,6 +2517,7 @@ function preencherVitais(mundo) {
     return;
   }
   if (window.rpgMapa) rpgMapa.destruir(alvoMapa);
+  bussola.hidden = true;
   marcos.hidden = false;
   const progresso = mundo.progressoConclusao || {};
   const legado = { causa_descoberta: "causaDescoberta", guardiao_derrotado: "guardiaoDerrotado", escolha_final: "escolhaFinal" };

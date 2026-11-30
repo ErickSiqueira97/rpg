@@ -65,7 +65,10 @@ def test_nada_da_biblia_do_mestre_no_mapa():
 
 
 def test_um_renderizador_e_uma_entrada_por_tela():
-    assert "window.rpgMapa = { montar, atualizar, destruir }" in MAPA_JS
+    assert "window.rpgMapa = { montar, atualizar, destruir, abrir," in MAPA_JS
+    # Tela cheia é o mesmo componente (montar dentro de um diálogo), não um segundo mapa.
+    assert "const inst = montar({ ...op, alvo: corpo, cobrir: true });" in MAPA_JS
+    assert 'id="missao-bussola"' in HTML and "rpgMapa.abrir(" in APP
     assert "fetch(" not in MAPA_JS and "innerHTML" not in MAPA_JS
     assert 'id="missao-mapa"' in HTML and 'id="prep-mapa"' in HTML and 'tela-tab-mapa' not in HTML
     assert APP.count("rpgMapa.montar(") == 3  # saga, missão e prévia: o mesmo componente
