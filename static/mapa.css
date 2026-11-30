@@ -82,7 +82,7 @@
 
 /* Rótulos: de longe só os importantes (jogável, atual, escolhido); de perto, todos. */
 .mp[data-zoom="longe"]:not([data-largo="true"]) .mp-no[data-importante="false"]:not([aria-pressed="true"]):not(:focus-visible) .mp-rotulo { display: none; }
-.mp[data-largo="true"] .mp-no .mp-rotulo { display: inline; }
+.mp[data-largo="true"] .mp-no:not([data-tipo="jogador"]) .mp-rotulo { display: inline; }
 
 /* Tela cheia (mesmo componente num diálogo). */
 .mp-tela-cheia { position: fixed; inset: 0; width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0;

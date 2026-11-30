@@ -144,7 +144,7 @@ def mapa_da_missao(roteiro_id: str, world: dict | None = None) -> dict | None:
         alvo = alvo or next((n for n in nos if n["id"] == primeiro_pendente), nos[0])
         nos.append(_no("jogador", "jogador", "Você está aqui", alvo["subtitulo"], alvo["x"], alvo["y"] - 34, "atual", "jogador"))
     mapa = {"id": dados["id"], "titulo": script.title, "tipo": "missao", "lugar": dados["lugar"], "coord": dados["coord"],
-            "nos": nos, "arestas": arestas, "leyenda": LEGENDA}
+            "fundo": dados.get("fundo") or "/static/art/mapa-local.svg", "nos": nos, "arestas": arestas, "leyenda": LEGENDA}
     return _filtrar_segredos(mapa)
 
 
