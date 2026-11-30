@@ -35,7 +35,7 @@ Os dois mapas usam **o mesmo formato** e **o mesmo renderizador** (`static/mapa.
 - **Segredos:**
   - Nós com `segredo: true` são retirados em `app/mapas.py::_filtrar_segredos`, e o campo não chega ao navegador.
   - Ato fechado não mostra os seus objetivos.
-  - Lugar sob a névoa aparece como "Terra incógnita".
+  - Lugar sob a névoa se chama "Terra incógnita" no nome acessível e na lista; na carta, só o marco tracejado (sem rótulo repetido).
   - Nada da bíblia do mestre entra no mapa: mitologia, revelações, segredos de NPC.
   - Os letreiros da gravura só nomeiam o que o jogador já conhece (título, mar, região, escala).
 - **Dados:** as posições ficam em `data/mapas/`:
