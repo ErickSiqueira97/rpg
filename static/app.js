@@ -2281,7 +2281,7 @@ function erroNoLog(message) {
 // O motor escreve as linhas mecânicas com emoji; na tela viram ornamentos tipográficos
 // monocromáticos, que herdam a cor da tinta (nenhuma informação é removida).
 const GLIFOS_GRAVURA = [
-  ["⚔️", "⚔︎"], ["⚔", "⚔︎"], ["🛡️", "◈"], ["🛡", "◈"], ["🎲", "⚂"], ["✨", "✦"], ["💀", "☠︎"],
+  ["⚔️", "⚔︎"], ["⚔", "⚔︎"], ["🛡️", "◈"], ["🛡", "◈"], ["🎲", "⚂"], ["✨", "◆"], ["💀", "☠︎"],
   ["🎯", "◎"], ["👁️", "◉"], ["👁", "◉"], ["🔥", "✷"], ["💨", "≋"], ["⚡", "↯"],
 ];
 function semEmoji(texto) {
@@ -2792,7 +2792,7 @@ document.querySelectorAll("[role=tablist]").forEach((list) => {
 // Aventura: cena, lances (jogada → resultado do motor → narração → consequências).
 // Tudo vem do texto salvo e do estado do mundo; nada é inventado na tela.
 // =====================================================================
-const GLIFO_MECANICA = /^\s*(?:⚔️|⚔︎|⚔|🛡️|🛡|◈|🎲|⚂|✨|✦|💀|☠︎|☠|🎯|◎|👁️|👁|◉|🔥|✷|💨|≋|⚡|↯)/u;
+const GLIFO_MECANICA = /^\s*(?:⚔️|⚔︎|⚔|🛡️|🛡|◈|🎲|⚂|✨|◆|💀|☠︎|☠|🎯|◎|👁️|👁|◉|🔥|✷|💨|≋|⚡|↯)/u;
 const DESFECHOS_BONS = new Set(["acerto", "sucesso", "crítico", "sem testemunhas"]);
 const DESFECHOS_RUINS = new Set(["erro", "falha", "visto", "duas falhas"]);
 

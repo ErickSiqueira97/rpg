@@ -155,6 +155,10 @@
       svg("path", { d: "M72 72 C84 66 116 66 128 72 C134 76 136 86 134 98 L130 132 C128 146 125 156 123 164 L77 164 C75 156 72 146 70 132 L66 98 C64 86 66 76 72 72 Z" }),
       svg("path", { d: "M93 52 L107 52 L108 68 L92 68 Z" }),
       svg("ellipse", { cx: 100, cy: 38, rx: 15, ry: 18 }),
+      // Manequim de madeira articulado (docs/arte.md): juntas de latão nos ombros, cotovelos e joelhos.
+      ...[[71, 78, 5], [129, 78, 5], [56, 143, 3.6], [144, 143, 3.6], [88, 250, 4.2], [112, 250, 4.2], [100, 60, 3]]
+        .map(([cx, cy, r]) => svg("circle", { cx, cy, r, class: "inv-junta" })),
+      svg("path", { d: "M100 22 Q104 30 100 38", class: "inv-fio inv-veio" }),
     ]);
   }
 
@@ -189,7 +193,7 @@
         svg("path", { d: "M98 37 L102 37 M85 35 L88 36 M115 35 L112 36", class: "inv-fio" }),
       ],
       chifres: () => [
-        svg("path", { d: "M84 36 C84 16 116 16 116 36 Z" }),
+        svg("path", { d: "M84 36 C84 16 116 16 116 36 Z", class: "inv-metal" }),
         ...par("M86 26 Q70 22 72 4 Q78 18 90 22 Z", { class: "inv-metal" }),
       ],
       plumas: () => [
@@ -197,7 +201,7 @@
         svg("path", { d: "M112 14 Q126 -6 142 -2 Q128 4 116 16 Z", class: "inv-tecido" }),
       ],
       elmo_fechado: () => [
-        svg("path", { d: "M82 46 C80 14 120 14 118 46 L118 60 L82 60 Z" }),
+        svg("path", { d: "M82 46 C80 14 120 14 118 46 L118 60 L82 60 Z", class: "inv-metal" }),
         svg("path", { d: "M88 36 L112 36 M88 42 L112 42 M100 30 L100 52", class: "inv-fio" }),
       ],
     },
@@ -243,7 +247,7 @@
     switch (slot) {
       case "cabeca":
         return [
-          svg("path", { d: "M83 42 C82 18 118 18 117 42 L117 52 L111 52 L110 39 L90 39 L89 52 L83 52 Z" }),
+          svg("path", { d: "M83 42 C82 18 118 18 117 42 L117 52 L111 52 L110 39 L90 39 L89 52 L83 52 Z", class: "inv-metal" }),
           svg("path", { d: "M99 39 L101 39 L101 50 L99 50 Z", class: "inv-metal" }),
           svg("path", { d: "M100 21 Q106 12 112 16", class: "inv-fio" }),
         ];
@@ -344,6 +348,12 @@
       if (estado.sel && estado.sel.tipo === "slot" && estado.sel.valor === slot) g.classList.add("inv-realce");
       desenho.append(g);
     });
+    // Luz, sombra e hachura iguais às dos retratos (rpgArte).
+    if (window.rpgArte) {
+      const ing = rpgArte.ingredientes("bn");
+      desenho.prepend(ing.defs);
+      desenho.querySelectorAll("g[data-camada]").forEach((g) => rpgArte.darVolume(g, ing.ids));
+    }
     estado.desenhado = {};
     ESPACOS.forEach((e) => { estado.desenhado[e.slot] = porSlot[e.slot] ? porSlot[e.slot].nome : ""; });
     return desenho;
@@ -367,6 +377,31 @@
     });
   }
 
+  // Selo de estado na grade: pílula com fundo e ícone SVG (nunca um caractere solto).
+  const SELOS = {
+    melhor: { texto: "Melhora o que você usa", d: "M12 5 L19 13 L14.5 13 L14.5 19 L9.5 19 L9.5 13 L5 13 Z" },
+    nao: { texto: "Sua classe não usa", d: "M7 7 L17 17 M17 7 L7 17" },
+  };
+  function seloEstado(tipo) {
+    const info = SELOS[tipo];
+    const selo = html("span", "inv-selo inv-selo-" + tipo);
+    selo.setAttribute("role", "img");
+    selo.setAttribute("aria-label", info.texto);
+    selo.title = info.texto;
+    const s = svg("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", focusable: "false" });
+    s.append(svg("path", { d: info.d }));
+    selo.append(s);
+    return selo;
+  }
+
+  // Medalhão 1:1 do item (docs/arte.md): disco com a cor da raridade, anel em bisel e o ícone cheio.
+  function medalha(item, raridade) {
+    const m = html("span", "inv-moldura inv-medalha");
+    m.dataset.raridade = raridade || "comum";
+    m.append(icone(iconeDoItem(item)));
+    return m;
+  }
+
   function seloRaridade(item, extra) {
     const selo = html("span", "selo-raridade", [item.raridadeNome || "Comum", extra].filter(Boolean).join(" · "));
     selo.dataset.raridade = item.raridade || "comum";
@@ -386,9 +421,7 @@
 
   function cabecalhoItem(item, subtitulo) {
     const topo = html("div", "inv-det-topo");
-    const moldura = html("span", "inv-moldura");
-    moldura.dataset.raridade = item.raridade || "comum";
-    moldura.append(icone(iconeDoItem(item)));
+    const moldura = medalha(item, item.raridade);
     const textos = html("div", "inv-det-textos");
     if (subtitulo) textos.append(html("p", "inv-det-espaco", subtitulo));
     textos.append(html("p", "inv-det-nome", item.nome + (item.quantidade > 1 ? " ×" + item.quantidade : "")));
@@ -595,16 +628,14 @@
       b.dataset.raridade = l.raridade || "comum";
       b.setAttribute("aria-pressed", estado.sel && estado.sel.tipo === "item" && estado.sel.valor === l.chaveTela ? "true" : "false");
       b.setAttribute("aria-label", l.nome + (l.quantidade > 1 ? ", " + l.quantidade + " unidades" : "") + ", " + (l.raridadeNome || "Comum"));
-      const moldura = html("span", "inv-moldura");
-      moldura.dataset.raridade = l.raridade || "comum";
-      moldura.append(icone(iconeDoItem(l)));
+      const moldura = medalha(l, l.raridade);
       if (l.quantidade > 1) moldura.append(html("span", "inv-qtd", "×" + l.quantidade));
-      // Marca rápida: ✕ a classe não usa; ▲ melhora o que está vestido no mesmo espaço.
+      // Selo rápido: a classe não usa, ou melhora o que está vestido no mesmo espaço.
       if (l.equipar && l.equipar.permitido === false) {
-        moldura.append(html("span", "inv-marca inv-marca-nao", "✕"));
+        moldura.append(seloEstado("nao"));
         b.setAttribute("aria-label", b.getAttribute("aria-label") + ", sua classe não usa");
       } else if (l.equipar && saldoDaTroca(l.equipar) > 0) {
-        moldura.append(html("span", "inv-marca inv-marca-melhor", "▲"));
+        moldura.append(seloEstado("melhor"));
         b.setAttribute("aria-label", b.getAttribute("aria-label") + ", melhora o equipamento atual");
       }
       b.append(moldura, html("span", "inv-celula-nome", l.nome));
@@ -781,6 +812,6 @@
   // Peças reaproveitadas pela loja (mesmos ícones, mesma ficha, mesma comparação).
   window.rpgInventario = {
     renderizar, ESPACOS,
-    pecas: { garantirIcones, icone, iconeDoItem, corpoItem, comparacao, saldoDaTroca, seloRaridade, html, botao },
+    pecas: { garantirIcones, icone, iconeDoItem, corpoItem, comparacao, saldoDaTroca, seloRaridade, seloEstado, medalha, html, botao },
   };
 })();

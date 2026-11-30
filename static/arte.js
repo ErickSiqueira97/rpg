@@ -1,0 +1,76 @@
+// Ingredientes comuns da arte (docs/arte.md): luz do alto à esquerda, hachura só no lado da sombra
+// e o ornamento único (frisão). Retratos, boneco e medalhões usam estes mesmos ingredientes.
+(function () {
+  var NS = "http://www.w3.org/2000/svg";
+  var seq = 0;
+
+  function el(nome, atributos, filhos) {
+    var node = document.createElementNS(NS, nome);
+    Object.keys(atributos || {}).forEach(function (chave) { node.setAttribute(chave, atributos[chave]); });
+    (filhos || []).forEach(function (filho) { if (filho) node.appendChild(filho); });
+    return node;
+  }
+
+  // <defs> com os ingredientes; os ids são únicos por desenho (vários SVGs na mesma página).
+  function ingredientes(prefixo) {
+    var uid = (prefixo || "a") + (++seq).toString(36);
+    var ids = { luz: uid + "l", hachura: uid + "h", sombra: uid + "s", mascara: uid + "m", brilho: uid + "b" };
+    var defs = el("defs", {}, [
+      // Volume: claro no alto à esquerda, escuro embaixo à direita.
+      el("linearGradient", { id: ids.luz, x1: "0", y1: "0", x2: "1", y2: "1" }, [
+        el("stop", { offset: "0", "stop-color": "#fff", "stop-opacity": "0.30" }),
+        el("stop", { offset: "0.42", "stop-color": "#fff", "stop-opacity": "0" }),
+        el("stop", { offset: "0.58", "stop-color": "#000", "stop-opacity": "0" }),
+        el("stop", { offset: "1", "stop-color": "#000", "stop-opacity": "0.34" }),
+      ]),
+      el("pattern", { id: ids.hachura, width: "3", height: "3", patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, [
+        el("line", { x1: "0", y1: "0", x2: "0", y2: "3", style: "stroke:var(--tinta);stroke-width:0.6;opacity:0.5" }),
+      ]),
+      // Máscara: a hachura só aparece na metade da sombra (embaixo à direita).
+      el("linearGradient", { id: ids.sombra, x1: "0", y1: "0", x2: "1", y2: "1" }, [
+        el("stop", { offset: "0.45", "stop-color": "#fff", "stop-opacity": "0" }),
+        el("stop", { offset: "1", "stop-color": "#fff", "stop-opacity": "0.75" }),
+      ]),
+      el("mask", { id: ids.mascara, maskContentUnits: "objectBoundingBox" }, [
+        el("rect", { x: "0", y: "0", width: "1", height: "1", fill: "url(#" + ids.sombra + ")" }),
+      ]),
+      el("radialGradient", { id: ids.brilho, cx: "0.35", cy: "0.3", r: "0.8" }, [
+        el("stop", { offset: "0", "stop-color": "#fff", "stop-opacity": "0.22" }),
+        el("stop", { offset: "1", "stop-color": "#fff", "stop-opacity": "0" }),
+      ]),
+    ]);
+    return { defs: defs, ids: ids };
+  }
+
+  // Dá volume a uma forma: por cima dela, a luz e a hachura da sombra (cópias sem contorno).
+  // A cor de base continua vindo do CSS da forma; só as cópias têm estilo próprio.
+  function volume(forma, ids) {
+    var nome = forma.tagName.toLowerCase();
+    if (!/^(path|circle|ellipse|rect|polygon)$/.test(nome)) return [forma];
+    if (forma.getAttribute("data-plano") === "true") return [forma];
+    var luz = forma.cloneNode(false);
+    luz.removeAttribute("class");
+    luz.setAttribute("style", "fill:url(#" + ids.luz + ");stroke:none;pointer-events:none");
+    var hachura = forma.cloneNode(false);
+    hachura.removeAttribute("class");
+    hachura.setAttribute("style", "fill:url(#" + ids.hachura + ");stroke:none;pointer-events:none");
+    hachura.setAttribute("mask", "url(#" + ids.mascara + ")");
+    return [forma, luz, hachura];
+  }
+
+  // Aplica volume a todas as formas cheias de um grupo (linhas finas e traços ficam como estão).
+  function darVolume(grupo, ids) {
+    Array.prototype.slice.call(grupo.children).forEach(function (filho) {
+      var nome = filho.tagName.toLowerCase();
+      if (nome === "g") { darVolume(filho, ids); return; }
+      if (nome === "title" || nome === "image") return;
+      var classe = filho.getAttribute("class") || "";
+      if (/\b(inv-fio|inv-corda|arte-linha|arte-sem-volume|inv-sombra)\b/.test(classe)) return;
+      var partes = volume(filho, ids);
+      var depois = filho.nextSibling;
+      partes.slice(1).forEach(function (p) { grupo.insertBefore(p, depois); });
+    });
+  }
+
+  window.rpgArte = { NS: NS, el: el, ingredientes: ingredientes, volume: volume, darVolume: darVolume };
+})();
