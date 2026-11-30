@@ -2468,6 +2468,18 @@ function preencherPainel(mundo, resumo, ficha) {
   });
   document.querySelector("#painel-equipados-vazio").hidden = equipados.childElementCount > 0;
   renderizarConjuntos(document.querySelector("#painel-conjuntos"), equipamento.conjuntos);
+  // Manequim: desenha o mesmo estado oficial; equipar/desequipar passam pelas rotas do motor.
+  if (window.rpgManequim) {
+    rpgManequim.renderizar(document.querySelector("#manequim"), {
+      equipados: equipamento.equipados || [],
+      paraEquipar: equipamento.paraEquipar || [],
+      info: infoItem,
+      bloqueado: missaoEncerrada(mundo),
+      titulo: ficha && ficha.nome ? ficha.nome + (ficha.arquetipo ? " · " + ficha.arquetipo : "") : "",
+      aoEquipar: (opcao) => alterarEquipamento("equipar", opcao),
+      aoDesequipar: (entrada) => alterarEquipamento("desequipar", entrada),
+    });
+  }
   const itens = document.querySelector("#inventario");
   itens.replaceChildren();
   const encerrada = missaoEncerrada(mundo);
@@ -2798,7 +2810,7 @@ function infoItem(nome) {
   const chave = String(nome).toLocaleLowerCase("pt-BR").split(/\s+/).join(" ");
   const item = catalogoItens && catalogoItens.porNome[chave];
   if (!item) return { id: "", nome, categoria: "especial", categoriaNome: "Especial ou de missão", raridade: "comum", raridadeNome: "Comum", empilhavel: false };
-  return { id: item.id, nome, categoria: item.categoria, categoriaNome: catalogoItens.categorias[item.categoria] || "", raridade: item.raridade, raridadeNome: item.raridadeNome, empilhavel: Boolean(item.empilhavel) };
+  return { id: item.id, nome, categoria: item.categoria, categoriaNome: catalogoItens.categorias[item.categoria] || "", raridade: item.raridade, raridadeNome: item.raridadeNome, empilhavel: Boolean(item.empilhavel), descricao: item.descricao || "", visual: item.visual || "" };
 }
 
 function agruparItens(nomes) {

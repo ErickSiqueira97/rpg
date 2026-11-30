@@ -1738,3 +1738,70 @@ dialog.feedback .feedback-botoes { display: flex; gap: 0.5rem; justify-content: 
   scrollbar-color: var(--filete) transparent;
 }
 #jogo .log-moldura > #log:focus-visible, #duelo .log-moldura > #duelo-log:focus-visible { outline: 2px solid var(--foco); outline-offset: -2px; }
+
+/* =====================================================================
+   Manequim de equipamentos (aba Inventário). Desenha o estado oficial do
+   inventário; a cor da borda segue a raridade, como nos selos.
+   ===================================================================== */
+#jogo .manequim { margin: 0 0 1rem; }
+#jogo .manequim-titulo { margin: 0 0 0.4rem; text-align: center; font: italic 0.95rem/1.3 var(--titulo-italico); color: var(--sepia); }
+#jogo .manequim-palco {
+  display: grid; grid-template-columns: 3.6rem minmax(0, 1fr) 3.6rem; gap: 0.4rem; align-items: center;
+  padding: 0.6rem 0.4rem; border: 3px double var(--filete);
+  background: radial-gradient(ellipse at 50% 38%, color-mix(in srgb, var(--ouro) 10%, transparent), transparent 62%), color-mix(in srgb, var(--tinta) 6%, var(--papel));
+}
+#jogo .manequim-coluna { display: grid; gap: 0.35rem; align-content: center; }
+#jogo .manequim-figura { width: 100%; max-height: 23rem; filter: drop-shadow(0 0.3rem 0.6rem rgb(0 0 0 / 22%)); display: block; margin: 0 auto; overflow: visible; }
+#jogo .manequim-corpo > * { fill: color-mix(in srgb, var(--tinta) 20%, var(--papel)); stroke: color-mix(in srgb, var(--ouro) 45%, var(--tinta)); stroke-width: 1; }
+#jogo .manequim-corpo .manequim-sombra { fill: color-mix(in srgb, var(--tinta) 18%, transparent); stroke: none; }
+#jogo .manequim-peca { --cor-raridade: var(--filete); fill: color-mix(in srgb, var(--cor-raridade) 30%, var(--papel)); stroke: var(--cor-raridade); stroke-width: 1.4; transition: opacity 260ms ease, transform 260ms ease; }
+#jogo .manequim-peca[data-raridade="incomum"] { --cor-raridade: var(--sepia); }
+#jogo .manequim-peca[data-raridade="raro"], #jogo .manequim-peca[data-raridade="lendario"] { --cor-raridade: var(--ouro); }
+#jogo .manequim-peca[data-raridade="epico"], #jogo .manequim-peca[data-raridade="mitico"] { --cor-raridade: var(--carmim); }
+#jogo .manequim-peca .manequim-metal { fill: color-mix(in srgb, var(--cor-raridade) 55%, var(--papel)); }
+#jogo .manequim-peca .manequim-tecido { fill: color-mix(in srgb, var(--cor-raridade) 22%, var(--papel)); opacity: 0.92; }
+#jogo .manequim-peca .manequim-detalhe, #jogo .manequim-peca .manequim-fio { fill: none; }
+#jogo .manequim-peca .manequim-arco { stroke-width: 3; }
+#jogo .manequim-peca .manequim-corda { fill: none; stroke-width: 0.6; }
+#jogo .manequim-peca .manequim-armadura-media { fill: color-mix(in srgb, var(--cor-raridade) 42%, var(--papel)); }
+#jogo .manequim-peca .manequim-armadura-pesada { fill: color-mix(in srgb, var(--cor-raridade) 58%, var(--papel)); }
+#jogo .manequim-realce { filter: drop-shadow(0 0 3px var(--ouro)); }
+#jogo .manequim-entra { animation: manequim-entra 320ms ease-out; }
+@keyframes manequim-entra { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+
+#jogo .manequim-espaco {
+  position: relative; display: grid; justify-items: center; gap: 0.05rem; width: 100%; min-height: 3rem; margin: 0; padding: 0.25rem 0.1rem;
+  background: var(--papel); border: 1px solid var(--filete); border-radius: 0; color: var(--tinta); cursor: pointer;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+#jogo .manequim-espaco[data-vazio="true"] { border-style: dashed; color: var(--sepia); opacity: 0.8; }
+#jogo .manequim-espaco[data-raridade="incomum"] { border-color: var(--sepia); }
+#jogo .manequim-espaco[data-raridade="raro"] { border-color: var(--ouro); }
+#jogo .manequim-espaco[data-raridade="epico"] { border-color: var(--carmim); }
+#jogo .manequim-espaco[data-raridade="lendario"] { border: 3px double var(--ouro); }
+#jogo .manequim-espaco[data-raridade="mitico"] { border: 3px double var(--carmim); }
+#jogo .manequim-espaco:hover, #jogo .manequim-espaco:focus-visible { box-shadow: 0 0 0 2px color-mix(in srgb, var(--ouro) 55%, transparent); }
+#jogo .manequim-espaco[aria-pressed="true"] { box-shadow: inset 0 -2px 0 var(--carmim), 0 0 0 1px var(--ouro); }
+#jogo .manequim-sigla { font-size: 1.05rem; line-height: 1.1; }
+#jogo .manequim-rotulo { font: 600 0.55rem/1.1 var(--texto); text-transform: uppercase; letter-spacing: 0.06em; text-align: center; }
+#jogo .manequim-dica {
+  position: absolute; z-index: 5; top: 50%; transform: translateY(-50%); width: 12rem; display: none; gap: 0.15rem; padding: 0.5rem 0.6rem;
+  background: var(--papel); border: 1px solid var(--ouro); box-shadow: 0 0.4rem 1rem rgb(20 12 4 / 25%);
+  font: 0.82rem/1.35 var(--texto); color: var(--tinta); text-align: left; pointer-events: none;
+}
+#jogo .manequim-esq .manequim-dica { left: calc(100% + 0.4rem); }
+#jogo .manequim-dir .manequim-dica { right: calc(100% + 0.4rem); }
+#jogo .manequim-espaco:hover .manequim-dica, #jogo .manequim-espaco:focus-visible .manequim-dica { display: grid; }
+#jogo .manequim-dica span { color: var(--sepia); }
+
+#jogo .manequim-detalhe-painel:not(:empty) { margin-top: 0.6rem; padding: 0.6rem 0.7rem; border: 1px solid var(--filete); }
+#jogo .manequim-cartao-espaco { margin: 0; font: 600 0.7rem/1.3 var(--texto); text-transform: uppercase; letter-spacing: 0.1em; color: var(--ouro); }
+#jogo .manequim-cartao-nome { margin: 0.1rem 0 0.25rem; font: 400 1.1rem/1.25 var(--titulo); }
+#jogo .manequim-cartao-linha { margin: 0.15rem 0 0; font-size: 0.9rem; color: var(--sepia); }
+#jogo .manequim-acao { margin: 0.5rem 0.4rem 0 0; }
+#jogo .manequim-opcoes { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid; gap: 0.3rem; }
+#jogo .manequim-motivo { margin-left: 0.4rem; font-size: 0.85rem; color: var(--sepia); }
+@media (prefers-reduced-motion: reduce) {
+  #jogo .manequim-entra { animation: none; }
+  #jogo .manequim-peca, #jogo .manequim-espaco { transition: none; }
+}
