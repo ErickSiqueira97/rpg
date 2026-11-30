@@ -94,7 +94,15 @@ MEMORY_MIGRATIONS = {
         CREATE INDEX IF NOT EXISTS idx_feedback_data ON feedback(created_at);
         CREATE INDEX IF NOT EXISTS idx_feedback_usuario ON feedback(user_id, created_at);
     """,
+    # Painel /admin: status do relato (novo, visto, resolvido). Aditiva: os antigos ficam "novo".
+    "feedback_status_v1": """
+        ALTER TABLE feedback ADD COLUMN status TEXT NOT NULL DEFAULT 'novo';
+        CREATE INDEX IF NOT EXISTS idx_feedback_status ON feedback(status, created_at);
+    """,
 }
+
+FEEDBACK_STATUS = ("novo", "visto", "resolvido")
+FEEDBACK_TIPOS = ("bug", "melhoria", "ideia")
 
 def _fold_simples(texto) -> str:
     return str(texto or "").casefold().strip()
@@ -324,6 +332,33 @@ class MemoryStoreMixin:
             ).fetchall()
         return [{"id": r["id"], "usuario": r["username"], "sagaId": r["saga_id"], "tipo": r["tipo"], "texto": r["texto"],
                  "contexto": json.loads(r["contexto_json"]), "quando": r["created_at"]} for r in rows]
+
+    def feedback_admin_list(self, tipo: str | None = None, status: str | None = None,
+                            limite: int = 30, offset: int = 0) -> tuple[list[dict], int]:
+        """Página de relatos para o /admin, mais novos primeiro, com o total do filtro."""
+        filtros, args = [], []
+        if tipo:
+            filtros.append("f.tipo = ?")
+            args.append(tipo)
+        if status:
+            filtros.append("f.status = ?")
+            args.append(status)
+        where = ("WHERE " + " AND ".join(filtros)) if filtros else ""
+        with self._lock:
+            total = int(self._db.execute(f"SELECT COUNT(*) FROM feedback f {where}", args).fetchone()[0])
+            rows = self._db.execute(
+                f"""SELECT f.*, u.username FROM feedback f LEFT JOIN users u ON u.id = f.user_id {where}
+                    ORDER BY f.created_at DESC, f.rowid DESC LIMIT ? OFFSET ?""", (*args, limite, offset)
+            ).fetchall()
+        itens = [{"id": r["id"], "usuario": r["username"] or "?", "sagaId": r["saga_id"], "tipo": r["tipo"],
+                  "texto": r["texto"], "contexto": json.loads(r["contexto_json"] or "{}"), "quando": r["created_at"],
+                  "status": r["status"]} for r in rows]
+        return itens, total
+
+    def feedback_set_status(self, feedback_id: str, status: str) -> bool:
+        with self.transaction() as db:
+            cur = db.execute("UPDATE feedback SET status = ? WHERE id = ?", (status, feedback_id))
+        return cur.rowcount > 0
 
     def memory_diagnostics(self, saga_id: str, limite: int = 50) -> list[dict]:
         with self._lock:
