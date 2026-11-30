@@ -58,6 +58,12 @@
     ["fundo", "regiao", "aresta", "no", "objetivo", "jogador", "overlay"].forEach((nome) => { camadas[nome] = s("g", { class: "mp-camada-" + nome }); });
     if (dados.fundo) camadas.fundo.append(s("image", { href: dados.fundo, x: 0, y: 0, width: dados.coord.largura, height: dados.coord.altura, preserveAspectRatio: "xMidYMid slice" }));
     else camadas.fundo.append(s("rect", { x: 0, y: 0, width: dados.coord.largura, height: dados.coord.altura, class: "mp-papel" }));
+    // Letreiros da carta (título, mar, escala): parte da gravura, na fonte da página; decorativos para leitor de tela.
+    (dados.letreiros || []).forEach((l) => {
+      const at = { x: l.x, y: l.y, class: "mp-letreiro", "data-estilo": l.estilo || "terra", "text-anchor": "middle", "aria-hidden": "true" };
+      if (l.rot) at.transform = `rotate(${l.rot} ${l.x} ${l.y})`;
+      camadas.fundo.append(s("text", at, [document.createTextNode(l.texto)]));
+    });
     const porId = Object.fromEntries(dados.nos.map((n) => [n.id, n]));
     dados.arestas.forEach((a) => {
       const de = porId[a.de], para = porId[a.para];
