@@ -911,6 +911,11 @@ def mundo_publico(world: dict | None) -> dict | None:
     if not isinstance(world, dict):
         return world
     publico = {chave: valor for chave, valor in world.items() if chave != "segredos"}
+    if world.get("roteiroId") and "mapa" not in publico:
+        # Mapa da missão em andamento (campo novo, opcional): onde você está e onde ficam os objetivos.
+        from app.mapas import mapa_da_missao
+
+        publico["mapa"] = mapa_da_missao(str(world["roteiroId"]), world)
     ultima = publico.get("ultimaResolucao")
     if isinstance(ultima, dict) and isinstance(ultima.get("mundo"), dict):
         publico["ultimaResolucao"] = {**ultima, "mundo": mundo_publico(ultima["mundo"])}

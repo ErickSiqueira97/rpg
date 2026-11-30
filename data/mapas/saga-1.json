@@ -1,0 +1,130 @@
+{
+  "id": "saga-1",
+  "sagaId": "cicatriz-do-multiverso",
+  "lugar": "Véspera e o Relento",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "fundo": "/static/art/mapa.svg",
+  "locais": [
+    {
+      "id": "vespera",
+      "titulo": "Porto de Véspera",
+      "x": 470,
+      "y": 430,
+      "revelaNoAto": null,
+      "icone": "cidade"
+    },
+    {
+      "id": "farol",
+      "titulo": "O farol",
+      "x": 250,
+      "y": 285,
+      "revelaNoAto": null,
+      "icone": "farol"
+    },
+    {
+      "id": "salinas",
+      "titulo": "Salinas do Relento",
+      "x": 730,
+      "y": 545,
+      "revelaNoAto": null,
+      "icone": "salinas"
+    },
+    {
+      "id": "poco",
+      "titulo": "Poço do Avesso",
+      "x": 820,
+      "y": 600,
+      "revelaNoAto": 2,
+      "icone": "poco"
+    },
+    {
+      "id": "metronomo",
+      "titulo": "Metrônomo",
+      "x": 140,
+      "y": 120,
+      "revelaNoAto": 4,
+      "icone": "mundo"
+    },
+    {
+      "id": "aquarela",
+      "titulo": "Aquarela",
+      "x": 870,
+      "y": 120,
+      "revelaNoAto": 4,
+      "icone": "mundo"
+    },
+    {
+      "id": "cinzario",
+      "titulo": "Cinzário",
+      "x": 120,
+      "y": 610,
+      "revelaNoAto": 4,
+      "icone": "mundo"
+    },
+    {
+      "id": "no",
+      "titulo": "O Nó Primordial",
+      "x": 905,
+      "y": 655,
+      "revelaNoAto": 6,
+      "icone": "no"
+    }
+  ],
+  "atos": [
+    {
+      "numero": 1,
+      "x": 600,
+      "y": 492,
+      "locais": [
+        "vespera",
+        "salinas"
+      ]
+    },
+    {
+      "numero": 2,
+      "x": 790,
+      "y": 640,
+      "locais": [
+        "poco"
+      ]
+    },
+    {
+      "numero": 3,
+      "x": 430,
+      "y": 380,
+      "locais": [
+        "vespera"
+      ]
+    },
+    {
+      "numero": 4,
+      "x": 560,
+      "y": 300,
+      "locais": [
+        "metronomo",
+        "aquarela",
+        "cinzario"
+      ]
+    },
+    {
+      "numero": 5,
+      "x": 300,
+      "y": 330,
+      "locais": [
+        "vespera",
+        "farol"
+      ]
+    },
+    {
+      "numero": 6,
+      "x": 880,
+      "y": 610,
+      "locais": [
+        "no"
+      ]
+    }
+  ]
+}

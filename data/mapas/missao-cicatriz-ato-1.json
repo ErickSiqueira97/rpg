@@ -1,0 +1,42 @@
+{
+  "id": "missao-cicatriz-ato-1",
+  "roteiroId": "cicatriz-ato-1",
+  "lugar": "Porto de Véspera e as Salinas do Relento",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Porto de Véspera e as Salinas do Relento",
+    "x": 110,
+    "y": 560,
+    "titulo": "Sede da Ordem do Limiar"
+  },
+  "objetivos": [
+    {
+      "marco": "registrosExaminados",
+      "subtitulo": "Arquivo da Ordem, Véspera",
+      "x": 300,
+      "y": 430
+    },
+    {
+      "marco": "relatosConfrontados",
+      "subtitulo": "Cais e tabernas de Véspera",
+      "x": 500,
+      "y": 330
+    },
+    {
+      "marco": "bocaDoPoco",
+      "subtitulo": "Salinas do Relento",
+      "x": 720,
+      "y": 220
+    },
+    {
+      "marco": "destinoDoCaderno",
+      "subtitulo": "Boca do Poço do Avesso",
+      "x": 880,
+      "y": 130
+    }
+  ]
+}

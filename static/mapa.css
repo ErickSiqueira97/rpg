@@ -1,0 +1,81 @@
+/* Mapa do mundo (static/mapa.js): carta à pena; estado por forma + padrão + texto, nunca só cor. */
+.mp { container-type: inline-size; --mp-tinta: #2b1d12; --mp-ouro: #a8822a; --mp-carmim: #8c1c22; --mp-violeta: #5e2d8c; --mp-cinza: #7d7366; --mp-papel: #eee2c6; }
+.mp-arranjo { display: grid; gap: 0.9rem; grid-template-columns: minmax(0, 1fr); }
+@container (min-width: 46rem) { .mp-arranjo { grid-template-columns: minmax(0, 1fr) 17rem; align-items: start; } }
+.mp-esquerda { display: grid; gap: 0.5rem; min-width: 0; }
+.mp-quadro { position: relative; border: 1px solid #000; box-shadow: 0 0 0 1px #8f7440, 0 0.6rem 1.2rem rgb(0 0 0 / 40%); background: #e6d4ad; touch-action: none; overflow: hidden; }
+.mp-svg { display: block; width: 100%; height: auto; aspect-ratio: 10 / 7; cursor: grab; }
+.mp-svg:active { cursor: grabbing; }
+.mp-papel { fill: #e9dbb8; }
+
+/* arestas: sólida = aberta; tracejada = fechada; pontilhada = rumor */
+.mp-aresta { stroke: var(--mp-tinta); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linecap: round; fill: none; opacity: 0.8; }
+.mp-aresta[data-estado="fechada"] { stroke-dasharray: 8 6; opacity: 0.55; }
+.mp-aresta[data-estado="rumor"] { stroke: var(--mp-violeta); stroke-dasharray: 1 6; stroke-width: 2.4; opacity: 0.75; }
+.mp-aresta[data-tipo="pista"] { stroke-width: 1.2; }
+
+/* nós */
+.mp-no { cursor: pointer; outline: none; }
+.mp-alvo { fill: transparent; } /* área de toque de 52 unidades (≥ 44 px no celular) */
+.mp-marca * { stroke: var(--mp-tinta); stroke-width: 2; }
+.mp-cheio { fill: var(--mp-ouro); }
+.mp-anel { fill: var(--mp-papel); stroke-width: 3 !important; }
+.mp-selo { fill: none; stroke: var(--mp-carmim) !important; stroke-width: 3 !important; stroke-linecap: round; stroke-linejoin: round; }
+.mp-anel-externo { fill: none; stroke: var(--mp-carmim) !important; stroke-width: 2.5 !important; }
+.mp-vazado { fill: var(--mp-papel); }
+.mp-losango { fill: rgb(125 115 102 / 35%); stroke: var(--mp-cinza) !important; stroke-dasharray: 4 3; }
+.mp-ponto { fill: var(--mp-cinza); }
+.mp-reticencias { fill: var(--mp-tinta); stroke: none !important; font: 700 16px Georgia, serif; }
+.mp-no[data-tipo="local"] .mp-vazado { fill: var(--mp-papel); stroke-width: 1.5; }
+.mp-no[data-tipo="jogador"] .mp-cheio { fill: var(--mp-carmim); }
+.mp-contador { fill: var(--mp-tinta); font: 700 13px "EB Garamond", Georgia, serif; pointer-events: none; }
+.mp-no[data-estado="disponivel"] .mp-contador, .mp-no[data-estado="atual"] .mp-contador { fill: #fff8e8; }
+.mp-rotulo { fill: var(--mp-tinta); font: 400 21px "IM Fell English SC", Georgia, serif; paint-order: stroke; stroke: rgb(238 226 198 / 92%); stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
+.mp-no[data-tipo="local"] .mp-rotulo { font-size: 20px; }
+.mp-no[data-estado="bloqueado"] .mp-rotulo { fill: #5a4f43; }
+.mp-no:focus-visible .mp-alvo, .mp-no[aria-pressed="true"] .mp-alvo { fill: rgb(140 28 34 / 12%); stroke: var(--mp-carmim); stroke-width: 2.5; }
+
+/* zoom */
+.mp-zoom { position: absolute; right: 0.4rem; top: 0.4rem; display: grid; gap: 0.3rem; }
+.mp .mp-zoom-botao { width: 2.75rem; height: 2.75rem; margin: 0; padding: 0; display: grid; place-items: center; border: 1px solid #8f7440; background: rgb(18 13 8 / 88%); color: #e3c873; font: 700 1.2rem/1 Georgia, serif; }
+.mp .mp-zoom-botao:focus-visible { outline: 2px solid var(--foco, #8c1c22); outline-offset: 2px; }
+
+/* legenda: o mesmo desenho dos nós, com texto */
+.mp-legenda { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; margin: 0; padding: 0; list-style: none; font-size: 0.85rem; color: var(--sepia, #5a3f27); }
+.mp-legenda li { display: inline-flex; align-items: center; gap: 0.35rem; }
+.mp-legenda-marca { width: 0.9rem; height: 0.9rem; border: 2px solid var(--mp-tinta); border-radius: 50%; background: var(--mp-papel); }
+.mp-legenda li[data-estado="disponivel"] .mp-legenda-marca { background: var(--mp-ouro); }
+.mp-legenda li[data-estado="concluido"] .mp-legenda-marca { box-shadow: inset 0 0 0 2px var(--mp-papel), inset 0 0 0 4px var(--mp-carmim); }
+.mp-legenda li[data-estado="bloqueado"] .mp-legenda-marca { border-radius: 0; transform: rotate(45deg) scale(0.8); border-style: dashed; border-color: var(--mp-cinza); }
+.mp-legenda li[data-estado="atual"] .mp-legenda-marca { background: var(--mp-carmim); box-shadow: 0 0 0 2px var(--mp-papel), 0 0 0 4px var(--mp-carmim); }
+
+/* painel do ponto escolhido (no celular, folha que sobe de baixo) */
+.mp-painel { position: relative; padding: 0.8rem 0.9rem; border: 1px solid var(--filete, #8a6c4c); background: var(--papel, #eee2c6); }
+.mp-painel[data-vazio="true"] { border-style: dashed; }
+.mp .mp-fechar { position: absolute; top: 0.3rem; right: 0.3rem; margin: 0; min-height: 2.75rem; padding: 0 0.6rem; border: 0; background: transparent; color: var(--sepia, #5a3f27); font: 600 0.75rem/1 "EB Garamond", serif; text-transform: uppercase; letter-spacing: 0.08em; }
+.mp-titulo { margin: 0; padding-right: 4rem; font: 400 1.2rem/1.2 "IM Fell English SC", Georgia, serif; }
+.mp-lugar { margin: 0.15rem 0 0; font: italic 0.95rem/1.35 "EB Garamond", serif; color: var(--sepia, #5a3f27); }
+.mp-estado { margin: 0.3rem 0 0; font: 600 0.8rem/1.2 "EB Garamond", serif; }
+.mp-dica { margin: 0; font: italic 0.95rem/1.4 "EB Garamond", serif; color: var(--sepia, #5a3f27); }
+.mp-objetivos { margin: 0.5rem 0 0; padding: 0; list-style: none; display: grid; gap: 0.25rem; }
+.mp-objetivos li { padding-left: 1.1rem; position: relative; font-size: 0.95rem; }
+.mp-objetivos li::before { content: ""; position: absolute; left: 0; top: 0.4em; width: 0.6rem; height: 0.6rem; border: 2px solid currentColor; border-radius: 50%; }
+.mp-objetivos li[data-estado="concluido"]::before { background: var(--mp-carmim); border-color: var(--mp-carmim); }
+.mp-objetivos li[data-estado="em_andamento"]::before { background: var(--mp-ouro); }
+.mp-obj-estado { color: var(--sepia, #5a3f27); font-size: 0.85rem; }
+.mp-painel .botao-contorno { margin-top: 0.6rem; }
+.mp-detalhes { margin-top: 0.4rem; }
+.mp-detalhes > summary { min-height: 2.75rem; display: flex; align-items: center; cursor: pointer; color: var(--sepia, #5a3f27); }
+.mp-lista { margin: 0.3rem 0 0; padding-left: 1.2rem; font-size: 0.95rem; }
+@media (max-width: 40rem) {
+  .mp[data-selecionado="true"] .mp-painel:not([data-vazio="true"]) {
+    position: fixed; z-index: 60; left: 0; right: 0; bottom: 0; max-height: 60vh; overflow-y: auto;
+    padding: 0.9rem 1rem calc(1rem + env(safe-area-inset-bottom)); border: 0; border-top: 3px double var(--mp-ouro); box-shadow: 0 -0.6rem 1.6rem rgb(0 0 0 / 35%);
+  }
+}
+.mp[data-movimento="normal"] .mp-no[data-estado="disponivel"] .mp-cheio { transition: fill 160ms ease; }
+@media (prefers-reduced-motion: reduce) { .mp * { transition: none !important; animation: none !important; } }
+
+.prep-mapa { max-width: 26rem; margin: 0.5rem 0; }
+.prep-mapa .mp-legenda { display: none; }
+.mp-no[data-tipo="jogador"] .mp-rotulo { display: none; }

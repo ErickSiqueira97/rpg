@@ -1,0 +1,36 @@
+{
+  "id": "missao-livro-do-sal",
+  "roteiroId": "livro-do-sal",
+  "lugar": "Mercado de Sal, Porto de Véspera",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Mercado de Sal, Porto de Véspera",
+    "x": 120,
+    "y": 580,
+    "titulo": "Entrada do mercado"
+  },
+  "objetivos": [
+    {
+      "marco": "ladraoIdentificado",
+      "subtitulo": "Bancas do sal grosso",
+      "x": 400,
+      "y": 470
+    },
+    {
+      "marco": "suspeitoVencido",
+      "subtitulo": "Becos dos fundos",
+      "x": 650,
+      "y": 300
+    },
+    {
+      "marco": "destinoDoLivro",
+      "subtitulo": "Escritório do contador",
+      "x": 860,
+      "y": 160
+    }
+  ]
+}

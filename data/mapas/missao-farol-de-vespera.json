@@ -1,0 +1,36 @@
+{
+  "id": "missao-farol-de-vespera",
+  "roteiroId": "farol-de-vespera",
+  "lugar": "Porto de Véspera",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Porto de Véspera",
+    "x": 140,
+    "y": 560,
+    "titulo": "Cais de Véspera"
+  },
+  "objetivos": [
+    {
+      "marco": "causaDescoberta",
+      "subtitulo": "Escadaria do farol",
+      "x": 420,
+      "y": 400
+    },
+    {
+      "marco": "guardiaoDerrotado",
+      "subtitulo": "Galeria da lanterna",
+      "x": 640,
+      "y": 230
+    },
+    {
+      "marco": "escolhaFinal",
+      "subtitulo": "Topo do farol",
+      "x": 840,
+      "y": 120
+    }
+  ]
+}

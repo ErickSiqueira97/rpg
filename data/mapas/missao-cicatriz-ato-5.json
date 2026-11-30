@@ -1,0 +1,42 @@
+{
+  "id": "missao-cicatriz-ato-5",
+  "roteiroId": "cicatriz-ato-5",
+  "lugar": "Porto de Véspera e o farol",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Porto de Véspera e o farol",
+    "x": 120,
+    "y": 560,
+    "titulo": "Praça de Véspera"
+  },
+  "objetivos": [
+    {
+      "marco": "ofertasOuvidas",
+      "subtitulo": "Salões de Véspera",
+      "x": 330,
+      "y": 430
+    },
+    {
+      "marco": "alvoDescoberto",
+      "subtitulo": "Arquivo da Ordem",
+      "x": 540,
+      "y": 330
+    },
+    {
+      "marco": "arautoSuperado",
+      "subtitulo": "Escadaria do farol",
+      "x": 720,
+      "y": 220
+    },
+    {
+      "marco": "confiancaEscolhida",
+      "subtitulo": "Topo do farol",
+      "x": 880,
+      "y": 110
+    }
+  ]
+}

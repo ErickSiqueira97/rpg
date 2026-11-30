@@ -1,0 +1,42 @@
+{
+  "id": "missao-cicatriz-ato-3",
+  "roteiroId": "cicatriz-ato-3",
+  "lugar": "Porto de Véspera",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Porto de Véspera",
+    "x": 120,
+    "y": 360,
+    "titulo": "Praça de Véspera"
+  },
+  "objetivos": [
+    {
+      "marco": "falhasMapeadas",
+      "subtitulo": "Ruas que se repetem",
+      "x": 340,
+      "y": 220
+    },
+    {
+      "marco": "pregoeiroIdentificado",
+      "subtitulo": "Mercado e praça do pregão",
+      "x": 560,
+      "y": 420
+    },
+    {
+      "marco": "tracaSuperada",
+      "subtitulo": "Torre da Ordem",
+      "x": 720,
+      "y": 200
+    },
+    {
+      "marco": "destinoDoCais",
+      "subtitulo": "Cais dobrado",
+      "x": 880,
+      "y": 470
+    }
+  ]
+}
