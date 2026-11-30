@@ -932,6 +932,7 @@ function mostrarLobby() {
   authEl.hidden = true;
   jogoEl.hidden = true;
   document.querySelector("#duelo").hidden = true;
+  document.querySelector("#grupo-mesa").hidden = true;
   lobbyEl.hidden = false;
 }
 
@@ -947,6 +948,7 @@ async function abrirJogo(jogador) {
   document.querySelector("#estudio").hidden = !oficinaEnabled;
   if (oficinaEnabled) await carregarBiblioteca();
   if (window.rpgDuelos) await rpgDuelos.carregar().catch((error) => say(error.message));
+  if (window.rpgGrupo) rpgGrupo.carregar().catch(() => {});
   const sagas = await carregarSagas();
   const escolhida = escolherSaga(sagas, localStorage.getItem("sagaId"));
   const salva = localStorage.getItem("sagaId");
@@ -962,6 +964,7 @@ async function carregarFichas() {
   const fichas = await api("/api/personagens");
   fichasAtuais = fichas;
   if (window.rpgDuelos) rpgDuelos.personagens(fichas);
+  if (window.rpgGrupo) rpgGrupo.personagens(fichas);
   const grade = document.querySelector("#personagens");
   grade.replaceChildren();
   if (!fichas.length) {
