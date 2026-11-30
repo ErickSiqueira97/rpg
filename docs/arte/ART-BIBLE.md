@@ -151,3 +151,21 @@ Antes de aprovar uma arte, tire um detalhe. Se ela continua legível, o detalhe 
 | Prints de validação | `docs/arte/validacao/` |
 
 Os mesmos paths não podem existir em versões diferentes: o runtime lê o desenho de `static/art/`, ou monta a peça com as mesmas regras desta página.
+
+## 13. Boneco do inventário: estudo vitruviano
+
+O boneco é um estudo de proporção à maneira do Homem Vitruviano (`static/art/vitruviano.svg`):
+- **Figura:** sem rosto; quatro braços e quatro pernas com o mesmo peso, círculo e quadrado; traço de pena repassado, com modelado em traços curtos.
+- **Peças:** cada peça é desenhada à pena com aguada (tinta diluída, a 60% em multiplicação) e assentada sobre a figura (`POSE` em `static/inventario.js`):
+
+  | Peça | Onde fica |
+  | --- | --- |
+  | Elmo | cabeça |
+  | Peito | tronco |
+  | Arma | mão direita, pendendo para baixo |
+  | Escudo, arco e anel | mão esquerda |
+  | Botas | pés |
+  | Manto | atrás do corpo, recortado pela silhueta |
+- **Elmo padrão:** barbuta italiana, com abertura em T.
+- **Tela:** a figura fica numa prancha de pergaminho dentro de uma vitrine escura, como num RPG sério. Os espaços são quadros escuros com fio de latão.
+- **Ícones:** gravados em três camadas: tom da silhueta, hachura a 45° e contorno.

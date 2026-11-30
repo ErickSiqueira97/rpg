@@ -102,8 +102,16 @@
   function garantirIcones() {
     if (document.getElementById("inv-icones")) return;
     const sprite = svg("svg", { id: "inv-icones", "aria-hidden": "true", width: 0, height: 0, style: "position:absolute" });
+    // Hachura a 45° (art bible): só dentro da silhueta, como gravura em metal.
+    sprite.append(svg("defs", {}, [svg("pattern", { id: "inv-ico-hachura", width: 2.4, height: 2.4, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, [
+      svg("line", { x1: 0, y1: 0, x2: 0, y2: 2.4, stroke: "#000", "stroke-width": 0.5, "stroke-opacity": 0.35 }),
+    ])]));
     Object.entries(FORMAS).forEach(([nome, d]) => {
-      sprite.append(svg("symbol", { id: "inv-ico-" + nome, viewBox: "0 0 24 24" }, [svg("path", { d })]));
+      sprite.append(svg("symbol", { id: "inv-ico-" + nome, viewBox: "0 0 24 24" }, [
+        svg("path", { d, class: "ico-tom" }),
+        svg("path", { d, class: "ico-hachura", fill: "url(#inv-ico-hachura)" }),
+        svg("path", { d, class: "ico-traco" }),
+      ]));
     });
     document.body.append(sprite);
   }
@@ -138,29 +146,6 @@
     return [svg("path", Object.assign({ d }, attrs || {})), svg("path", Object.assign({ d: espelho(d) }, attrs || {}))];
   }
 
-  const CORPO = {
-    braco: "M72 74 C62 78 58 90 57 102 L53 142 C52 148 60 150 62 145 L67 106 C69 96 71 88 73 82 Z",
-    antebraco: "M53 142 L50 182 C50 187 58 188 59 183 L62 145 Z",
-    perna: "M76 192 L99 192 L98 248 L96 300 L95 330 L83 330 L81 300 L78 248 Z",
-    pe: "M83 328 L95 328 L97 340 L74 340 Q74 333 83 328 Z",
-  };
-
-  function corpoBase() {
-    return svg("g", { "data-camada": "corpo", class: "inv-corpo" }, [
-      svg("ellipse", { cx: 100, cy: 344, rx: 50, ry: 6, class: "inv-sombra" }),
-      ...par(CORPO.braco), ...par(CORPO.antebraco),
-      svg("circle", { cx: 54, cy: 190, r: 6 }), svg("circle", { cx: 146, cy: 190, r: 6 }),
-      ...par(CORPO.perna), ...par(CORPO.pe),
-      svg("path", { d: "M78 160 L122 160 L126 196 L74 196 Z" }),
-      svg("path", { d: "M72 72 C84 66 116 66 128 72 C134 76 136 86 134 98 L130 132 C128 146 125 156 123 164 L77 164 C75 156 72 146 70 132 L66 98 C64 86 66 76 72 72 Z" }),
-      svg("path", { d: "M93 52 L107 52 L108 68 L92 68 Z" }),
-      svg("ellipse", { cx: 100, cy: 38, rx: 15, ry: 18 }),
-      // Manequim de madeira articulado (docs/arte/ART-BIBLE.md): juntas de latão nos ombros, cotovelos e joelhos.
-      ...[[71, 78, 5], [129, 78, 5], [56, 143, 3.6], [144, 143, 3.6], [88, 250, 4.2], [112, 250, 4.2], [100, 60, 3]]
-        .map(([cx, cy, r]) => svg("circle", { cx, cy, r, class: "inv-junta" })),
-      svg("path", { d: "M100 22 Q104 30 100 38", class: "inv-fio inv-veio" }),
-    ]);
-  }
 
   function laminaNaMao(comprimento, largura, guarda) {
     const topo = 184 - comprimento;
@@ -247,9 +232,9 @@
     switch (slot) {
       case "cabeca":
         return [
-          svg("path", { d: "M83 42 C82 18 118 18 117 42 L117 52 L111 52 L110 39 L90 39 L89 52 L83 52 Z", class: "inv-metal" }),
-          svg("path", { d: "M99 39 L101 39 L101 50 L99 50 Z", class: "inv-metal" }),
-          svg("path", { d: "M100 21 Q106 12 112 16", class: "inv-fio" }),
+          svg("path", { d: "M83 58 C80 40 82 22 100 18 C118 22 120 40 117 58 L106 58 L106 44 L109 38 L91 38 L94 44 L94 58 Z", class: "inv-metal" }),
+          svg("path", { d: "M100 18 C98 24 98 30 100 36 M86 26 C88 22 92 20 96 19", class: "inv-fio" }),
+          svg("circle", { cx: 87, cy: 46, r: 1.1, class: "inv-metal" }), svg("circle", { cx: 113, cy: 46, r: 1.1, class: "inv-metal" }),
         ];
       case "manto":
         return [
@@ -324,6 +309,40 @@
     return g;
   }
 
+  let seqFigura = 0;
+  const VITRUVIO = "/static/art/vitruviano.svg";
+  const POSE = {
+    cabeca: "translate(70 42)",
+    armadura: "translate(70 36)",
+    manto: "translate(70 38) scale(1 0.86)",
+    pes: "translate(70 -12)",
+    arma: "translate(304 112) rotate(180) translate(-54 -192)",
+    escudo: "translate(-114 -46)",
+    distancia: "translate(-112 -80)",
+    distanciaCostas: "translate(70 30)",
+    colar: "translate(70 40)",
+    anel: "translate(-106 -78)",
+    luvaEsq: "translate(-14 -72)",
+    luvaDir: "translate(152 -72)",
+  };
+  // Silhueta do corpo (recorta o manto, que fica atrás).
+  const SILHUETA = "M156 60 L184 60 L186 100 L204 108 L305 104 L305 120 L210 132 L196 136 L194 200 L198 232 L192 272 L186 312 L206 330 L134 330 L154 312 L148 272 L142 232 L146 200 L144 136 L130 132 L35 120 L35 104 L136 108 L154 100 Z";
+
+  function posar(slot, g, item, ctx) {
+    if (slot === "maos") {
+      // par(): esquerda e direita alternadas; cada luva vai para a mão do seu lado.
+      const filhos = [...g.children].filter((c) => c.tagName !== "title");
+      const esq = svg("g", { transform: POSE.luvaEsq }), dir = svg("g", { transform: POSE.luvaDir });
+      filhos.forEach((c, i) => (i % 2 ? dir : esq).append(c));
+      g.prepend(esq, dir);
+      return;
+    }
+    let pose = POSE[slot];
+    if (slot === "acessorio") pose = (item && (item.forma === "anel" || String(item.id || "").startsWith("anel"))) ? POSE.anel : POSE.colar;
+    if (slot === "distancia" && ctx.distanciaNasCostas) pose = POSE.distanciaCostas;
+    if (pose) g.setAttribute("transform", pose);
+  }
+
   function figura(porSlot, estado, previa) {
     const vestido = Object.assign({}, porSlot);
     if (previa && previa.slot) vestido[previa.slot] = previa;
@@ -333,16 +352,27 @@
       // Mão livre? O arco/besta fica na mão; com escudo (ou arma de duas mãos), vai às costas.
       distanciaNasCostas: Boolean(vestido.escudo || (arma && arma.duasMaos)),
     };
-    const ordem = ["manto", ctx.distanciaNasCostas ? "distancia" : null, "corpo", "pes", "armadura", "maos", "acessorio", "cabeca", "escudo",
+    const ordem = ["corpo", "manto", ctx.distanciaNasCostas ? "distancia" : null, "pes", "armadura", "maos", "acessorio", "cabeca", "escudo",
       ctx.distanciaNasCostas ? null : "distancia", "arma"].filter(Boolean);
-    const desenho = svg("svg", { viewBox: "0 0 200 360", class: "inv-figura", role: "img", "aria-label": "Seu personagem com o que está vestido" });
+    const desenho = svg("svg", { viewBox: "0 0 340 340", class: "inv-figura", role: "img", "aria-label": "Estudo de proporção do seu herói com o que está vestido" });
+    const mascara = "inv-atras-" + (++seqFigura).toString(36);
+    desenho.append(svg("defs", {}, [svg("mask", { id: mascara }, [
+      svg("rect", { width: 340, height: 340, fill: "#fff" }), svg("path", { d: SILHUETA, fill: "#000" }),
+    ])]));
     ordem.forEach((slot) => {
       if (slot === "corpo") {
-        desenho.append(corpoBase());
+        desenho.append(svg("image", { href: VITRUVIO, x: 0, y: 0, width: 340, height: 340, "data-camada": "corpo", class: "inv-vitruvio" }));
         return;
       }
       const eprevia = Boolean(previa && previa.slot === slot);
       const g = camada(slot, vestido[slot], ctx, eprevia);
+      posar(slot, g, vestido[slot], ctx);
+      if (slot === "manto" || (slot === "distancia" && ctx.distanciaNasCostas)) {
+        const atras = svg("g", { mask: "url(#" + mascara + ")" });
+        atras.append(g);
+        desenho.append(atras);
+        return;
+      }
       const nome = porSlot[slot] ? porSlot[slot].nome : "";
       if (!eprevia && estado.desenhado && nome !== (estado.desenhado[slot] || "")) g.classList.add(nome ? "inv-entra" : "inv-sai");
       if (estado.sel && estado.sel.tipo === "slot" && estado.sel.valor === slot) g.classList.add("inv-realce");
