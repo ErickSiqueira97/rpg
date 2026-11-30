@@ -23,7 +23,8 @@ def effective_plan(plan: str, trial_ends_at: int, now: int, pro_ate: int = 0) ->
 
 
 def llm_route(plan: str) -> str:
-    return "paid" if plan == "paid" else "free"
+    """Todos os planos usam o mesmo narrador: o Pro paga por turnos sem teto e Diamantes, não por outra IA."""
+    return "free"
 
 
 def daily_limit(plan: str, settings: Settings) -> int | None:
