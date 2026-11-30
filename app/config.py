@@ -113,6 +113,7 @@ class Settings:
     mp_public_key: str = ""
     mp_webhook_secret: str = ""
     mp_conta: str = ""  # identifica a conta que recebe (CPF agora, MEI depois)
+    mp_sandbox_aprovar: bool = False  # só em teste: pagador "APRO", o Mercado Pago aprova o Pix sozinho
     pagamento_limite_diario_cents: int = 20000
     pagamento_cartao_idade_min_dias: int = 3
     pix_prazo_minutos: int = 30
@@ -196,6 +197,7 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         mp_public_key=get("MP_PUBLIC_KEY").strip(),
         mp_webhook_secret=one_secret("MP_WEBHOOK_SECRET", get("MP_WEBHOOK_SECRET")),
         mp_conta=get("MP_CONTA").strip(),
+        mp_sandbox_aprovar=_bool(get("MP_SANDBOX_APROVAR")),
         pagamento_limite_diario_cents=_int("PAGAMENTO_LIMITE_DIARIO_CENTS", get("PAGAMENTO_LIMITE_DIARIO_CENTS"), 20000),
         pagamento_cartao_idade_min_dias=_int("PAGAMENTO_CARTAO_IDADE_MIN_DIAS", get("PAGAMENTO_CARTAO_IDADE_MIN_DIAS"), 3),
         pix_prazo_minutos=_int("PIX_PRAZO_MINUTOS", get("PIX_PRAZO_MINUTOS"), 30),

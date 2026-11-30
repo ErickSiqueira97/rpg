@@ -852,6 +852,23 @@ lojaDialog.querySelectorAll("[role=tab][data-aba]").forEach((aba) => aba.addEven
   renderizarLojaRunas();
 }));
 document.querySelector("#abrir-loja").addEventListener("click", () => abrirLoja());
+// Aba Diamantes: compra com Pix (static/diamantes.js). O saldo da Loja se atualiza quando o servidor credita.
+async function atualizarColecaoLoja() {
+  if (!colecaoModulo) return;
+  try {
+    await colecaoModulo.montarColecao(lojaDialog, { api, aoMudar: (emUso) => { visualMesa = emUso || {}; }, avisar: say });
+  } catch (error) {
+    say(error.message);
+  }
+}
+document.querySelector("#loja-tab-diamantes").addEventListener("click", () => {
+  if (!window.rpgDiamantes) return;
+  rpgDiamantes.montar(document.querySelector("#loja-diamantes"), {
+    api,
+    aoCreditar: atualizarColecaoLoja,
+    aoVerVisuais: () => ativarAba("loja-tab-mesa"),
+  });
+});
 
 // Relatos dos jogadores (bugs, melhorias, ideias): a aventura aberta vai junto como contexto.
 const feedbackDialog = document.querySelector("#feedback-dialog");

@@ -6,7 +6,7 @@ As decisões estão na auditoria: https://claude.ai/artifact/XNZ9ZKYZ5w1DifHv5Ww
 | --- | --- | --- |
 | 1 | Segurança das contas | **pronto** |
 | 2 | Base, sem gateway real | **pronto** |
-| 3 | Pix no sandbox do Mercado Pago (Orders API) | a fazer |
+| 3 | Pix no sandbox do Mercado Pago (Orders API) | **código pronto**; falta o teste com as credenciais de teste |
 | 4 | Estornos: reembolso, chargeback e MED, com dívida e bloqueio | a fazer |
 | 5 | Cartão (Card Payment Brick) | a fazer |
 | 6 | Homologação e piloto | a fazer |
@@ -118,7 +118,23 @@ Trocar a conta (CPF agora, MEI depois) é só trocar as credenciais nas variáve
 
 **Use só credenciais de teste até o piloto.**
 
+## Passo 3: Pix pelo Mercado Pago
+
+- **Cliente:** `app/gateway_mercadopago.py` (`GatewayMercadoPago`), no mesmo contrato do gateway falso.
+  - `POST /v1/orders` com `X-Idempotency-Key` = id do pedido, `type: online`, `processing_mode: automatic`, valores em string ("4.90") e o Pix com `expiration_time` `PT30M`.
+  - A referência externa é o id do pedido sem hífens (o Mercado Pago aceita só letras e números).
+  - Estados: `processed/accredited` → aprovado; `action_required` e `created` → aguardando; `canceled|failed/expired` → expirado; `failed` → recusado; `refunded` → reembolsado; `charged_back` → em contestação. Processada sem `accredited` não credita.
+  - O crédito exige `total_paid_amount` igual ao total; senão o pedido vai para revisão.
+  - O token nunca vai para log; erro da API vira 503 para o jogador, sem cobrança.
+- **Aviso:** `POST /api/diamantes/aviso` (configure esta URL no painel do Mercado Pago, tópico **Order**).
+  - Assinatura: HMAC-SHA256 de `id:<data.id em minúsculas>;request-id:<x-request-id>;ts:<ts>;` com `MP_WEBHOOK_SECRET`, comparada com o `v1` do `x-signature`. Assinatura errada responde 401 e não aplica nada.
+  - Mesmo assinado, o aviso é só um gatilho: o estado vale pela consulta `GET /v1/orders/{id}`.
+- **Tela:** aba **Diamantes** da Loja (`static/diamantes.js`): pacotes, e-mail e maioridade na primeira compra, QR Code e copia e cola, prazo correndo e consulta a cada 5 s até confirmar.
+- **Para testar no sandbox:** `PAGAMENTOS_GATEWAY=mercadopago`, `MP_ACCESS_TOKEN` e `MP_WEBHOOK_SECRET` **de teste**, e `MP_SANDBOX_APROVAR=1` (o pagador vai como "APRO" e o Mercado Pago aprova o Pix sozinho). Nunca ligue `MP_SANDBOX_APROVAR` com credenciais de produção.
+
 ## Testes
+
+`tests/test_pagamentos_mercadopago.py` simula a API do Mercado Pago (corpo da ordem, idempotência, estados, assinatura, valor divergente, rede fora).
 
 `tests/test_pagamentos.py` cobre:
 - a segurança das contas;

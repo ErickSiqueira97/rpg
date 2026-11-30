@@ -85,7 +85,8 @@ from app.engine.world import (
 from app.story import clean_line, validate_attributes
 from app.engine.npcs import mundo_publico
 from app.gateway_pagamento import GatewayFalso
-from app.pagamentos import ABERTOS, METODOS, PagamentoErro, criar_pedido, pacotes_publicos, reconciliar, sincronizar
+from app.gateway_mercadopago import GatewayMercadoPago, assinatura_valida
+from app.pagamentos import ABERTOS, METODOS, PagamentoErro, criar_pedido, pacotes_publicos, processar_aviso, reconciliar, sincronizar
 from app.seguranca import TentativasLogin
 from app.pagamentos import publico as publico_pedido
 from app.items import ITEMS, catalogo_publico, descrever, raridade
@@ -133,6 +134,7 @@ def create_app(
     settings: Settings | None = None,
     now: Callable[[], int] | None = None,
     gateway: object | None = None,
+    pagamento_gateway: object | None = None,
 ) -> FastAPI:
     settings = settings or load_settings()
     clock = now or (lambda: int(time.time()))
@@ -141,7 +143,7 @@ def create_app(
     store.session_clock = clock
     tentativas = TentativasLogin()
     # Pagamentos: desligado até haver gateway configurado. "falso" só para testes e desenvolvimento.
-    gateway_pagamento = GatewayFalso() if settings.pagamentos_gateway == "falso" else None
+    gateway_pagamento = pagamento_gateway if pagamento_gateway is not None else _gateway_pagamento(settings)
     gateway = gateway or build_gateway(settings)
     moderator = Moderator(settings.moderation, settings.moderation_terms, settings.moderation_webhook)
     gate = Gate(settings.max_concurrent, settings.max_waiting, settings.queue_wait_seconds)
@@ -241,7 +243,7 @@ def create_app(
         return {
             "pacotes": pacotes_publicos(),
             "metodos": [{"id": mid, "nome": nome} for mid, nome in METODOS.items()],
-            "aviso": "Pix e cartão à vista sem acréscimo. No parcelado, os juros do cartão aparecem antes de confirmar.",
+            "aviso": "Pix sem acréscimo, confirmado em segundos. Cartão em breve.",
             "ativo": gateway_pagamento is not None,
             "pixPrazoMinutos": settings.pix_prazo_minutos,
         }
@@ -256,9 +258,11 @@ def create_app(
         body = await _body(request)
         # Só o id do pacote, o método e a chave: preço e quantidade vêm do servidor.
         try:
-            pedido = criar_pedido(store, gateway_pagamento, settings, user=user, pacote_id=str(body.get("pacote") or ""),
-                                  metodo=str(body.get("metodo") or ""), chave=str(body.get("chave") or ""),
-                                  email=str(body.get("email") or ""), maioridade=bool(body.get("maioridade")), now=clock())
+            # A chamada ao gateway é de rede: roda fora do loop para não travar os outros jogadores.
+            pedido = await asyncio.to_thread(
+                criar_pedido, store, gateway_pagamento, settings, user=user, pacote_id=str(body.get("pacote") or ""),
+                metodo=str(body.get("metodo") or ""), chave=str(body.get("chave") or ""),
+                email=str(body.get("email") or ""), maioridade=bool(body.get("maioridade")), now=clock())
         except PagamentoErro as exc:
             return _erro(exc.status, exc.codigo, exc.mensagem)
         return publico_pedido(pedido)
@@ -281,8 +285,31 @@ def create_app(
         agora = clock()
         if gateway_pagamento is not None and pedido["status"] in ABERTOS and agora - pedido["updated_at"] >= 10:
             # A tela pergunta pelo NOSSO pedido; no máximo a cada 10 s consultamos o gateway por ela.
-            pedido = sincronizar(store, gateway_pagamento, pedido_id, origem="consulta", now=agora) or pedido
+            pedido = await asyncio.to_thread(sincronizar, store, gateway_pagamento, pedido_id, origem="consulta", now=agora) or pedido
         return publico_pedido(pedido)
+
+    @app.post("/api/diamantes/aviso")
+    async def diamantes_aviso(request: Request):
+        """Aviso (webhook) do Mercado Pago. Só um gatilho: o estado vale pela consulta à API."""
+        if gateway_pagamento is None:
+            return _erro(503, "pagamentos_desligados", "Pagamentos desligados.")
+        consulta = request.query_params
+        body = await _body(request)
+        dados = body.get("data") if isinstance(body.get("data"), dict) else {}
+        recurso = str(consulta.get("data.id") or dados.get("id") or "")
+        topico = str(consulta.get("type") or body.get("type") or "")
+        pedido_req = request.headers.get("x-request-id", "")
+        assinatura_ok = assinatura_valida(settings.mp_webhook_secret, request.headers.get("x-signature", ""), pedido_req, recurso)
+        if topico != "order" or not recurso:
+            return {"ok": True, "resultado": "ignorado"}  # outros tópicos não mexem em Diamantes
+        # Sem x-request-id, a chave do aviso é o próprio conteúdo (reenvio idêntico não duplica).
+        chave = pedido_req or "sem-id:" + recurso + ":" + str(body.get("action") or "") + ":" + str(body.get("date_created") or "")
+        resultado = await asyncio.to_thread(
+            processar_aviso, store, gateway_pagamento, request_id=chave, topic=topico, action=str(body.get("action") or ""),
+            resource_id=recurso, assinatura_ok=assinatura_ok, payload=body, now=clock())
+        if resultado == "assinatura_invalida":
+            return _erro(401, "assinatura", "Assinatura inválida.")
+        return {"ok": True, "resultado": resultado}
 
     @app.get("/api/eu")
     async def eu(request: Request):
@@ -1896,3 +1923,16 @@ async def _sse(events: AsyncIterator[GameEvent]):
             yield f"event: {event.type}\ndata: {json.dumps(event.data, ensure_ascii=False)}\n\n"
     finally:
         await events.aclose()
+
+
+def _gateway_pagamento(settings: Settings):
+    """Qual gateway de Diamantes usar. Desligado é o padrão: as rotas respondem 503."""
+    if settings.pagamentos_gateway == "falso":
+        return GatewayFalso()
+    if settings.pagamentos_gateway == "mercadopago":
+        if not settings.mp_access_token:
+            logging.getLogger(__name__).warning("PAGAMENTOS_GATEWAY=mercadopago sem MP_ACCESS_TOKEN: compras desligadas.")
+            return None
+        return GatewayMercadoPago(settings.mp_access_token, prazo_pix_minutos=settings.pix_prazo_minutos,
+                                  aprovar_no_sandbox=settings.mp_sandbox_aprovar)
+    return None
