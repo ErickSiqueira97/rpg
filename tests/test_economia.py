@@ -115,6 +115,8 @@ def test_migracao_leva_runas_da_mochila_para_a_carteira_uma_vez(tmp_path):
     _user, character = personagem(store, satchel={"runas": 120, "inventario": ["Poção de Cura"], "equipados": {}})
     # Simula um banco anterior à E1: ficha com Runas na mochila e sem carteira.
     with store.transaction() as db:
+        # Banco anterior à E1 não tinha os gatilhos de imutabilidade do livro-razão.
+        db.execute("DROP TRIGGER IF EXISTS wallet_transactions_sem_delete")
         db.execute("DELETE FROM wallet_transactions")
         db.execute("DELETE FROM wallets")
         db.execute("UPDATE characters SET satchel_json = ? WHERE id = ?",

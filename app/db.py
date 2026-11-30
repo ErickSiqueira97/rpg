@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from app.echo_store import EchoStoreMixin
+from app.pagamentos_store import PagamentosStoreMixin
 from app.memory_store import MemoryStoreMixin
 from app.missions import mission_by_id
 from app.plans import trial_ends
@@ -49,7 +50,7 @@ class User:
     created_at: int
 
 
-class Store(MemoryStoreMixin, EchoStoreMixin):
+class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin):
     def __init__(self, path: str):
         if path != ":memory:":
             Path(path).parent.mkdir(parents=True, exist_ok=True)
@@ -608,17 +609,24 @@ class Store(MemoryStoreMixin, EchoStoreMixin):
             self._db.execute("UPDATE users SET prefs_json = ? WHERE id = ?", (json.dumps(prefs), user_id))
         return prefs
 
-    def user_by_token(self, token: str) -> User | None:
+    def user_by_token(self, token: str, *, now: int | None = None, ttl: int | None = None) -> User | None:
+        """Sessão válida. Com ``now`` e ``ttl``, a sessão expira ``ttl`` segundos depois de criada."""
+        sql = "SELECT users.* FROM tokens JOIN users ON users.id = tokens.user_id WHERE tokens.token_hash = ?"
+        params: list = [hash_token(token)]
+        if now is not None and ttl:
+            sql += " AND tokens.created_at > ?"
+            params.append(int(now) - int(ttl))
         with self._lock:
-            row = self._db.execute(
-                """
-                SELECT users.* FROM tokens
-                JOIN users ON users.id = tokens.user_id
-                WHERE tokens.token_hash = ?
-                """,
-                (hash_token(token),),
-            ).fetchone()
+            row = self._db.execute(sql, params).fetchone()
         return self._user_from(row) if row else None
+
+    def revoke_token(self, token: str) -> None:
+        with self.transaction() as db:
+            db.execute("DELETE FROM tokens WHERE token_hash = ?", (hash_token(token),))
+
+    def revoke_all_tokens(self, user_id: str) -> int:
+        with self.transaction() as db:
+            return db.execute("DELETE FROM tokens WHERE user_id = ?", (user_id,)).rowcount
 
     def cached_external_search(self, provider: str, query_key: str, now: int) -> list[dict] | None:
         with self._lock:
