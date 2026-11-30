@@ -52,7 +52,12 @@
     saldo.setAttribute("aria-expanded", estado.ajuda ? "true" : "false");
     saldo.setAttribute("aria-label", dados.runas + " Runas. Como ganhar Runas");
     const brilho = P.html("span", "loja-moeda-icone");
-    brilho.append(P.icone("runa"));
+    const moedaRuna = document.createElement("img");
+    moedaRuna.src = "/static/art/moeda-runa.svg";
+    moedaRuna.alt = "";
+    moedaRuna.width = 28;
+    moedaRuna.height = 28;
+    brilho.append(moedaRuna);
     saldo.append(brilho, P.html("strong", null, String(dados.runas)), P.html("span", null, " Runas"));
     if (estado.ultimoSaldo != null && estado.ultimoSaldo !== dados.runas) saldo.classList.add("loja-moeda-mudou");
     estado.ultimoSaldo = dados.runas;

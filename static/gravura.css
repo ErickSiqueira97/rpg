@@ -2229,3 +2229,20 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 .gravura .inv-medalha[data-raridade="epico"], .gravura .inv-medalha[data-raridade="mitico"] { --cor-raridade: #b8413f; }
 .gravura .inv-medalha .inv-icone { filter: drop-shadow(0 1px 0 #000); }
 .gravura .inv-medalha .inv-icone .ico-tom { fill-opacity: 0.3; }
+
+/* Moedas (static/art/moeda-*.svg): Runa de bronze e Diamante lapidado, em pílulas iguais. */
+.gravura .loja-runas .loja-moeda, dialog.loja .loja-saldo {
+  display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 1rem 0 0.35rem; border-radius: 999px;
+  border: 1px solid #8f7440; background: linear-gradient(#1d160d, #120d08); box-shadow: inset 0 1px 0 rgb(255 236 190 / 10%), 0 1px 2px rgb(0 0 0 / 40%);
+  color: #e6d8bb; font: 400 1rem/1 var(--texto);
+}
+.gravura .loja-runas .loja-moeda strong { color: #e3c873; }
+.gravura .loja-moeda-icone { width: 2rem; height: 2rem; background: none; animation: none; }
+.gravura .loja-moeda-icone img { width: 2rem; height: 2rem; display: block; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 50%)); }
+.gravura .loja-moeda-mudou .loja-moeda-icone img { animation: loja-runa-gira 700ms ease-out; }
+dialog.loja .loja-saldo { margin-top: 0.4rem; color: #e6d8bb; }
+dialog.loja .loja-saldo::before {
+  content: ""; width: 2rem; height: 2rem; flex: none; background: url("/static/art/moeda-diamante.svg") center / contain no-repeat;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 50%));
+}
+@media (prefers-reduced-motion: reduce) { .gravura .loja-moeda-mudou .loja-moeda-icone img { animation: none; } }
