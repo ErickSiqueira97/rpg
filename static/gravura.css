@@ -2249,3 +2249,25 @@ dialog.loja .loja-saldo::before {
 /* Aguada mais leve: a figura aparece por baixo das peças. */
 .gravura .inv-figura .inv-peca > *, .gravura .inv-figura .inv-peca g > * { fill-opacity: 0.34; }
 .gravura .inv-figura .inv-peca { stroke-opacity: 0.85; }
+
+/* Compra de Diamantes com Pix (static/diamantes.js) */
+.gravura .dia { display: grid; gap: 0.8rem; }
+.gravura .dia-fechado { margin: 0; padding: 0.7rem 0.9rem; border: 1px dashed var(--filete, #8a6c4c); font-style: italic; }
+.gravura .dia-pacotes { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 0.7rem; margin: 0; padding: 0; list-style: none; }
+.gravura .dia-pacote { display: grid; justify-items: center; gap: 0.25rem; padding: 0.9rem 0.6rem; border: 1px solid var(--filete, #8a6c4c); text-align: center; }
+.gravura .dia-pacote p { margin: 0; }
+.gravura .dia-nome { font-family: "IM Fell English SC", Georgia, serif; font-size: 1.15rem; }
+.gravura .dia-qtd { color: var(--sepia, #5a3f27); }
+.gravura .dia-preco { font-weight: 600; font-size: 1.1rem; margin-bottom: 0.3rem !important; }
+.gravura .dia-letra { margin: 0; font-size: 0.85rem; color: var(--sepia, #5a3f27); }
+.gravura .dia-campo { display: grid; gap: 0.3rem; }
+.gravura .dia-check { display: flex; gap: 0.5rem; align-items: flex-start; }
+.gravura .dia-acoes { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.gravura .dia-erro { margin: 0; color: var(--carmim, #8c1c22); }
+.gravura .dia-erro:empty { display: none; }
+.gravura .dia-ok { margin: 0; font-size: 1.15rem; color: #2f6b2f; font-weight: 600; }
+.gravura .dia-pix { justify-items: center; text-align: center; }
+.gravura .dia-qr { width: min(15rem, 70vw); height: auto; image-rendering: pixelated; background: #fff; padding: 0.5rem; border: 1px solid var(--filete, #8a6c4c); }
+.gravura .dia-codigo { width: 100%; font: 0.8rem/1.3 ui-monospace, Consolas, monospace; word-break: break-all; resize: none; }
+.gravura .dia-prazo, .gravura .dia-espera, .gravura .dia-passo { margin: 0; }
+.gravura .dia-espera { font-style: italic; color: var(--sepia, #5a3f27); }

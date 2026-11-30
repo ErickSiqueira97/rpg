@@ -106,6 +106,19 @@ class Settings:
     feature_oficina: bool = False
     host: str = "127.0.0.1"
     port: int = 8000
+    # Contas e pagamentos (docs/pagamentos.md).
+    session_ttl_days: int = 30
+    pagamentos_gateway: str = "desligado"  # desligado | falso (testes/dev) | mercadopago
+    mp_access_token: str = ""
+    mp_public_key: str = ""
+    mp_webhook_secret: str = ""
+    mp_conta: str = ""  # identifica a conta que recebe (CPF agora, MEI depois)
+    mp_sandbox_aprovar: bool = False  # só em teste: pagador "APRO", o Mercado Pago aprova o Pix sozinho
+    pagamento_limite_diario_cents: int = 20000
+    pagamento_cartao_idade_min_dias: int = 3
+    pix_prazo_minutos: int = 30
+    taxa_pix: float = 0.0099
+    taxa_cartao: float = 0.0498
 
     @property
     def secrets(self) -> tuple[str, ...]:
@@ -117,6 +130,8 @@ class Settings:
                 self.cloudflare_api_key,
                 self.cloudflare_account_id,
                 self.paid_api_key,
+                self.mp_access_token,
+                self.mp_webhook_secret,
             )
             if secret
         )
@@ -176,4 +191,14 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         feature_oficina=_bool(get("FEATURE_OFICINA")),
         host=get("HOST", "127.0.0.1").strip() or "127.0.0.1",
         port=_int("PORT", get("PORT"), 8000),
+        session_ttl_days=_int("SESSION_TTL_DAYS", get("SESSION_TTL_DAYS"), 30),
+        pagamentos_gateway=(get("PAGAMENTOS_GATEWAY", "desligado").strip().lower() or "desligado"),
+        mp_access_token=one_secret("MP_ACCESS_TOKEN", get("MP_ACCESS_TOKEN")),
+        mp_public_key=get("MP_PUBLIC_KEY").strip(),
+        mp_webhook_secret=one_secret("MP_WEBHOOK_SECRET", get("MP_WEBHOOK_SECRET")),
+        mp_conta=get("MP_CONTA").strip(),
+        mp_sandbox_aprovar=_bool(get("MP_SANDBOX_APROVAR")),
+        pagamento_limite_diario_cents=_int("PAGAMENTO_LIMITE_DIARIO_CENTS", get("PAGAMENTO_LIMITE_DIARIO_CENTS"), 20000),
+        pagamento_cartao_idade_min_dias=_int("PAGAMENTO_CARTAO_IDADE_MIN_DIAS", get("PAGAMENTO_CARTAO_IDADE_MIN_DIAS"), 3),
+        pix_prazo_minutos=_int("PIX_PRAZO_MINUTOS", get("PIX_PRAZO_MINUTOS"), 30),
     )

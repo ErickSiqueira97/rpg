@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap">
   <link rel="stylesheet" href="/static/styles.css?v=9">
-  <link rel="stylesheet" href="/static/gravura.css?v=48">
+  <link rel="stylesheet" href="/static/gravura.css?v=49">
   <link rel="stylesheet" href="/static/mapa.css?v=12">
   <link rel="stylesheet" href="/static/mesa/mesa.css?v=7">
   <script src="/static/tema.js?v=3"></script>
@@ -616,6 +616,7 @@
       <button type="button" role="tab" id="loja-tab-pocoes" aria-controls="loja-painel-runas" aria-selected="false" data-aba="pocoes">Poções</button>
       <button type="button" role="tab" id="loja-tab-pergaminhos" aria-controls="loja-painel-runas" aria-selected="false" data-aba="pergaminhos">Pergaminhos</button>
       <button type="button" role="tab" id="loja-tab-servicos" aria-controls="loja-painel-runas" aria-selected="false" data-aba="servicos">Serviços</button>
+      <button type="button" role="tab" id="loja-tab-diamantes" aria-controls="loja-painel-diamantes" aria-selected="false">Diamantes</button>
     </div>
     <div role="tabpanel" id="loja-painel-mesa" class="loja-painel" aria-labelledby="loja-tab-mesa">
       <p class="loja-nota">A mesa padrão é completa e grátis. Os visuais pagos com Diamantes só mudam a aparência: nenhum número do jogo.</p>
@@ -625,6 +626,9 @@
     </div>
     <div role="tabpanel" id="loja-painel-runas" class="loja-painel" aria-labelledby="loja-tab-equipamentos" hidden>
       <section id="loja-runas" aria-label="Compras com Runas" aria-live="polite"></section>
+    </div>
+    <div role="tabpanel" id="loja-painel-diamantes" class="loja-painel" aria-labelledby="loja-tab-diamantes" hidden>
+      <section id="loja-diamantes" aria-label="Comprar Diamantes"></section>
     </div>
   </dialog>
 
@@ -753,8 +757,9 @@
   <script src="/static/retrato.js?v=5"></script>
   <script src="/static/inventario.js?v=11"></script>
   <script src="/static/loja.js?v=4"></script>
+  <script src="/static/diamantes.js?v=1"></script>
   <script src="/static/mapa.js?v=12"></script>
-  <script src="/static/app.js?v=40"></script>
+  <script src="/static/app.js?v=42"></script>
   <script src="/static/duelos.js?v=10"></script>
 </body>
 </html>

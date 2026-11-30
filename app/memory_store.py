@@ -123,8 +123,9 @@ class MemoryStoreMixin:
             )
             feitas = {row["id"] for row in self._db.execute("SELECT id FROM schema_migrations")}
             from app.echo_store import ECHO_MIGRATIONS
+            from app.pagamentos_store import PAGAMENTOS_MIGRATIONS
 
-            for nome, script in {**MEMORY_MIGRATIONS, **ECHO_MIGRATIONS}.items():
+            for nome, script in {**MEMORY_MIGRATIONS, **ECHO_MIGRATIONS, **PAGAMENTOS_MIGRATIONS}.items():
                 if nome in feitas:
                     continue
                 self._db.executescript(script)
