@@ -180,7 +180,7 @@ def requisito_para_equipar(item: dict, class_id: str = "", attributes: dict | No
         if categoria == "marcial" and (("marcial_leve" in prof["armas"] and "leve" in props)
                                        or ("marcial_acuidade" in prof["armas"] and "acuidade" in props)):
             return ""
-        return f"A classe não tem proficiência em armas {categoria}s como essa."
+        return f"A classe não tem proficiência em armas {'marciais' if categoria == 'marcial' else 'simples'} como essa."
     if slot == "escudo":
         return "" if prof["escudo"] else "A classe não tem proficiência com escudos."
     if slot == "armadura":
@@ -287,6 +287,61 @@ def _two_handed_melee(world: dict) -> bool:
     return bool(weapon and "duas_maos" in weapon.get("propriedades", []))
 
 
+def conflito_de_maos(world: dict, item: dict) -> str:
+    """Regra 5e de mãos ('' = sem conflito): arma de duas mãos e escudo não cabem juntos."""
+    if item["slot"] == "escudo" and _two_handed_melee(world):
+        return "Arma de duas mãos equipada: não dá para usar escudo junto."
+    if item["slot"] == "arma" and "duas_maos" in item.get("propriedades", []) and equipped_item(world, "escudo"):
+        return "Essa arma exige as duas mãos: desequipe o escudo antes."
+    return ""
+
+
+def _vestindo(world: dict, item: dict) -> dict:
+    """Cópia do mundo com o item no espaço dele (hipótese para comparar; nada é gravado)."""
+    return {**world, "equipados": {**(world.get("equipados") or {}), item["slot"]: {"id": item["id"], "nome": item["nome"]}}}
+
+
+def _media_dado(item: dict | None) -> float:
+    return (int(item.get("dado") or 0) + 1) / 2 if item and item.get("dado") else 0.0
+
+
+def comparar(world: dict, item: dict, attributes: dict | None = None, sheet: dict | None = None) -> dict:
+    """O que muda ao vestir `item` no lugar do que está no mesmo espaço. Só compara o mesmo espaço.
+
+    Cada número vem da mesma conta do combate (CA real, dado da arma, efeitos e bônus de conjunto);
+    nada aqui é inventado nem gravado.
+    """
+    from app.engine.effects import descrever_efeito
+
+    atual = equipped_item(world, item["slot"])
+    hipotese = _vestindo(world, item)
+    linhas = []
+    if sheet is not None and attributes is not None:
+        from app.engine.sheet import armor_class
+
+        antes, depois = armor_class(attributes, sheet, world), armor_class(attributes, sheet, hipotese)
+        if antes != depois or item["slot"] in {"armadura", "escudo"}:
+            linhas.append({"rotulo": "CA", "antes": str(antes), "depois": str(depois), "delta": depois - antes})
+    if item["slot"] in {"arma", "distancia"}:
+        antes_txt = f"d{atual['dado']}" if atual and atual.get("dado") else "—"
+        delta = _media_dado(item) - _media_dado(atual)
+        linhas.append({"rotulo": "Dano", "antes": antes_txt, "depois": f"d{item['dado']}",
+                       "delta": 0 if not atual else (1 if delta > 0 else -1 if delta < 0 else 0)})
+
+    def textos(mundo: dict, peca: dict | None) -> list[str]:
+        proprios = [descrever_efeito(e) for e in (peca or {}).get("efeitos") or []]
+        conjunto = [f"{rotulo}: {descrever_efeito(e)}" for rotulo, e in bonus_de_conjunto(mundo)]
+        return proprios + conjunto
+
+    antes_ef, depois_ef = textos(world, atual), textos(hipotese, item)
+    return {
+        "atual": {"id": atual["id"], "nome": atual["nome"]} if atual else None,
+        "linhas": linhas,
+        "ganha": [t for t in depois_ef if t not in antes_ef],
+        "perde": [t for t in antes_ef if t not in depois_ef],
+    }
+
+
 def equipment_details(world: dict, class_id: str = "", attributes: dict | None = None, sheet: dict | None = None) -> dict:
     from app.engine.effects import descrever_efeito
 
@@ -300,23 +355,25 @@ def equipment_details(world: dict, class_id: str = "", attributes: dict | None =
                                "efeitosTexto": [descrever_efeito(e) for e in item.get("efeitos") or []]})
         bonus_ca += int(item.get("bonusCA") or 0)
 
-    occupied_slots = {item["slot"] for item in equipped_items}
+    # Toda peça equipável da mochila vira opção, inclusive para espaço ocupado (equipar troca).
     equip_options = []
+    vistos: set[str] = set()
     for name in world.get("inventario") or []:
         item = EQUIPMENT.get(item_id(name))
-        if item and item["slot"] not in occupied_slots:
-            motivo = requisito_para_equipar(item, class_id, attributes)
-            option = {"id": item["id"], "nome": str(name), "slot": item["slot"], "slotNome": SLOT_NAMES[item["slot"]],
-                      "permitido": not motivo, "motivo": motivo,
-                      "efeitosTexto": [descrever_efeito(e) for e in item.get("efeitos") or []]}
-            if sheet is not None and attributes is not None:
-                # Comparação: CA atual x CA com o item vestido (mesma conta do combate).
-                from app.engine.sheet import armor_class
-
-                hipotese = {**world, "equipados": {**(world.get("equipados") or {}), item["slot"]: {"id": item["id"], "nome": item["nome"]}}}
-                option["caAtual"] = armor_class(attributes, sheet, world)
-                option["caCom"] = armor_class(attributes, sheet, hipotese)
-            equip_options.append(option)
+        if not item or item["id"] in vistos:
+            continue
+        vistos.add(item["id"])
+        motivo = requisito_para_equipar(item, class_id, attributes) or conflito_de_maos(world, item)
+        comparacao = comparar(world, item, attributes, sheet)
+        option = {"id": item["id"], "nome": str(name), "slot": item["slot"], "slotNome": SLOT_NAMES[item["slot"]],
+                  "permitido": not motivo, "motivo": motivo,
+                  "substitui": comparacao["atual"]["nome"] if comparacao["atual"] else "",
+                  "comparacao": comparacao,
+                  "efeitosTexto": [descrever_efeito(e) for e in item.get("efeitos") or []]}
+        ca = next((linha for linha in comparacao["linhas"] if linha["rotulo"] == "CA"), None)
+        if ca:
+            option["caAtual"], option["caCom"] = int(ca["antes"]), int(ca["depois"])
+        equip_options.append(option)
 
     return {
         "equipados": equipped_items,
@@ -327,31 +384,35 @@ def equipment_details(world: dict, class_id: str = "", attributes: dict | None =
 
 
 def equip_item(world: dict, name: object, class_id: str = "", attributes: dict | None = None) -> dict:
+    """Equipa da mochila. Espaço ocupado: troca numa operação só (a peça antiga volta à mochila)."""
     requested_id = item_id(name)
     item = EQUIPMENT.get(requested_id)
     inventory = list(world.get("inventario") or [])
     matching = next((entry for entry in inventory if item_id(entry) == requested_id), None)
     if not item or matching is None:
         return {"ok": False, "linhas": ["Esse item não está no inventário ou não tem regra de equipamento."]}
-    motivo = requisito_para_equipar(item, class_id, attributes)
+    motivo = requisito_para_equipar(item, class_id, attributes) or conflito_de_maos(world, item)
     if motivo:
         return {"ok": False, "linhas": [motivo]}
 
     equipped = dict(world.get("equipados") or {})
     slot = item["slot"]
-    if slot in equipped:
-        return {"ok": False, "linhas": [f"O espaço de {SLOT_NAMES[slot].lower()} já está ocupado. Desequipe antes."]}
-    # 5e: arma de duas mãos e escudo não cabem juntos.
-    if slot == "escudo" and _two_handed_melee(world):
-        return {"ok": False, "linhas": ["Arma de duas mãos equipada: não dá para usar escudo junto."]}
-    if slot == "arma" and "duas_maos" in item.get("propriedades", []) and equipped_item(world, "escudo"):
-        return {"ok": False, "linhas": ["Essa arma exige as duas mãos: desequipe o escudo antes."]}
-
+    anterior = equipped_item(world, slot)
+    bruto = equipped.get(slot)
+    if anterior is None and bruto:
+        # Registro antigo que o motor não reconhece: volta à mochila pelo nome, nunca some.
+        nome_bruto = str(bruto.get("nome") if isinstance(bruto, dict) else bruto or "").strip()
+        anterior = {"nome": nome_bruto} if nome_bruto else None
     inventory.remove(matching)
+    if anterior:
+        inventory.append(anterior["nome"])
     equipped[slot] = {"id": item["id"], "nome": item["nome"]}
     world["inventario"] = inventory
     world["equipados"] = equipped
-    return {"ok": True, "linhas": [f"{item['nome']} equipado ({SLOT_NAMES[slot].lower()})."]}
+    linha = f"{item['nome']} equipado ({SLOT_NAMES[slot].lower()})."
+    if anterior:
+        linha += f" {anterior['nome'][0].upper()}{anterior['nome'][1:]} voltou à mochila."
+    return {"ok": True, "linhas": [linha], "trocou": anterior["nome"] if anterior else ""}
 
 
 def unequip_item(world: dict, slot: object) -> dict:

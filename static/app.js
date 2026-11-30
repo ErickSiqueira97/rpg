@@ -1339,21 +1339,21 @@ function renderizarCidade() {
   });
   document.querySelector("#cidade-loja-vazia").hidden = loja.childElementCount > 0;
 
-  const mochila = document.querySelector("#cidade-mochila");
-  mochila.replaceChildren();
-  ((data && data.mochila) || []).forEach((linha) => {
-    const acoes = [];
-    if (linha.equipar) acoes.push(botaoEquipar(linha.equipar, () => alterarEquipamentoCidade("equipar", linha.equipar)));
-    if (linha.categoria === "livro") acoes.push(botaoMochila("Estudar", "Revela a técnica (aprender exige requisitos)", () => acaoTecnica("/tecnicas/estudar", { item: linha.nome })));
-    if (data.casa) acoes.push(botaoMochila("Guardar no baú", "", () => acaoCidade("/bau", { acao: "guardar", item: linha.nome })));
-    acoes.push(botaoMochila("Descartar", "", () => {
-      if (window.confirm("Descartar " + linha.nome + "? O item some da mochila e não volta.")) {
-        acaoCidade("/descartar", { item: linha.nome });
-      }
-    }, "perigo"));
-    mochila.append(linhaMochila(linha, acoes, notasEquipar(linha.equipar)));
-  });
-  document.querySelector("#cidade-mochila-vazio").hidden = mochila.childElementCount > 0;
+  // Inventário: o mesmo componente da missão, com as ações da cidade (rotas do motor).
+  if (window.rpgInventario && data && data.detalhamento && data.detalhamento.inventario) {
+    rpgInventario.renderizar(document.querySelector("#cidade-inventario"), {
+      inventario: data.detalhamento.inventario,
+      acoes: {
+        equipar: (nome) => alterarEquipamentoCidade("equipar", { nome }),
+        desequipar: (slot) => alterarEquipamentoCidade("desequipar", { slot }),
+        estudar: (nome) => acaoTecnica("/tecnicas/estudar", { item: nome }),
+        guardar: data.casa ? (nome) => acaoCidade("/bau", { acao: "guardar", item: nome }) : null,
+        descartar: (nome) => acaoCidade("/descartar", { item: nome }),
+      },
+    });
+  } else {
+    document.querySelector("#cidade-inventario").replaceChildren();
+  }
 
   const bau = document.querySelector("#cidade-bau");
   bau.replaceChildren();
@@ -1364,22 +1364,6 @@ function renderizarCidade() {
   document.querySelector("#cidade-bau-vazio").hidden = !temCasa || bau.childElementCount > 0;
   document.querySelector("#cidade-sem-casa").hidden = temCasa || !data;
 
-  const equipados = document.querySelector("#cidade-equipados");
-  equipados.replaceChildren();
-  ((data && data.equipados && data.equipados.equipados) || []).forEach((entry) => {
-    const item = document.createElement("li");
-    item.append(document.createTextNode(entry.slotNome + ": " + entry.nome
-      + (entry.bonusCA ? " (+" + entry.bonusCA + " CA)" : "")
-      + (entry.efeitosTexto && entry.efeitosTexto.length ? " · " + entry.efeitosTexto.join(" · ") : "")));
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = "Desequipar";
-    button.addEventListener("click", () => alterarEquipamentoCidade("desequipar", entry));
-    item.append(" ", button);
-    equipados.append(item);
-  });
-  document.querySelector("#cidade-equipados-vazio").hidden = equipados.childElementCount > 0;
-  renderizarConjuntos(document.querySelector("#cidade-conjuntos"), data && data.equipados && data.equipados.conjuntos);
   renderizarPreparacao();
   renderizarHub();
 }
@@ -1418,46 +1402,6 @@ function renderizarPreparacao() {
 
 // Linha de item (cidade e missão): nome ×quantidade, selo de raridade e ações.
 // Conjuntos: peças vestidas e quais bônus estão ativos (o motor recalcula a cada troca).
-function renderizarConjuntos(alvo, conjuntos) {
-  if (!alvo) return;
-  alvo.replaceChildren();
-  (conjuntos || []).forEach((conjunto) => {
-    const bloco = document.createElement("section");
-    bloco.className = "conjunto";
-    const titulo = document.createElement("p");
-    titulo.className = "conjunto-titulo";
-    titulo.textContent = "Conjunto " + conjunto.nome + " · " + conjunto.vestidas + "/" + conjunto.total + " peças vestidas";
-    const lista = document.createElement("ul");
-    conjunto.bonus.forEach((bonus) => {
-      const li = document.createElement("li");
-      li.dataset.ativo = bonus.ativo ? "true" : "false";
-      li.textContent = "(" + bonus.pecas + ") " + bonus.efeitosTexto.join(" · ") + (bonus.ativo ? " — ativo" : "");
-      lista.append(li);
-    });
-    bloco.append(titulo, lista);
-    alvo.append(bloco);
-  });
-}
-
-// Texto de apoio de um item equipável: efeitos, comparação de CA e requisito não atendido.
-function notasEquipar(opcao) {
-  if (!opcao) return [];
-  const notas = [];
-  if (opcao.efeitosTexto && opcao.efeitosTexto.length) notas.push(opcao.efeitosTexto.join(" · "));
-  if (opcao.caCom != null && opcao.caCom !== opcao.caAtual) notas.push("CA " + opcao.caAtual + " → " + opcao.caCom);
-  if (opcao.permitido === false && opcao.motivo) notas.push({ texto: opcao.motivo, aviso: true });
-  return notas;
-}
-
-function botaoEquipar(opcao, acao) {
-  const botao = botaoMochila("Equipar", "Equipar como " + opcao.slotNome, acao);
-  if (opcao.permitido === false) {
-    botao.disabled = true;
-    botao.setAttribute("aria-label", "Equipar indisponível: " + opcao.motivo);
-  }
-  return botao;
-}
-
 function linhaMochila(linha, acoes, notas) {
   const li = document.createElement("li");
   li.className = "linha-item";
@@ -2352,7 +2296,6 @@ function paragrafo(className, text) {
 }
 
 async function abrirSaga(id) {
-  await carregarCatalogoItens().catch(() => null);
   const saga = await api("/api/sagas/" + id);
   sagaId = saga.id;
   localStorage.setItem("sagaId", saga.id);
@@ -2449,55 +2392,21 @@ function preencherPainel(mundo, resumo, ficha) {
     npcs.append(item);
   }
   preencherVitais(mundo);
-  const equipamento = (ficha && ficha.detalhamento && ficha.detalhamento.equipamento) || {};
-  const equipados = document.querySelector("#painel-equipados");
-  equipados.replaceChildren();
-  (equipamento.equipados || []).forEach((entry) => {
-    const item = document.createElement("li");
-    const dado = entry.dado ? " · d" + (entry.dadoVersatil ? entry.dado + "/d" + entry.dadoVersatil : entry.dado) + " " + (entry.tipoDano || "") : "";
-    const ca = entry.bonusCA ? " · +" + entry.bonusCA + " CA" : "";
-    const efeitos = entry.efeitosTexto && entry.efeitosTexto.length ? " · " + entry.efeitosTexto.join(" · ") : "";
-    const armadura = entry.caBase ? " · CA " + entry.caBase + " (armadura " + String(entry.tipoArmadura || "").replace("media", "média") + ")" : "";
-    item.append(document.createTextNode(entry.slotNome + ": " + entry.nome + dado + ca + armadura + efeitos));
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = "Desequipar";
-    button.addEventListener("click", () => alterarEquipamento("desequipar", entry));
-    item.append(" ", button);
-    equipados.append(item);
-  });
-  document.querySelector("#painel-equipados-vazio").hidden = equipados.childElementCount > 0;
-  renderizarConjuntos(document.querySelector("#painel-conjuntos"), equipamento.conjuntos);
-  // Manequim: desenha o mesmo estado oficial; equipar/desequipar passam pelas rotas do motor.
-  if (window.rpgManequim) {
-    rpgManequim.renderizar(document.querySelector("#manequim"), {
-      equipados: equipamento.equipados || [],
-      paraEquipar: equipamento.paraEquipar || [],
-      info: infoItem,
+  // Inventário: desenha o estado oficial; equipar, usar e descartar passam pelas rotas do motor.
+  const inventario = ficha && ficha.detalhamento && ficha.detalhamento.inventario;
+  if (window.rpgInventario && inventario) {
+    rpgInventario.renderizar(document.querySelector("#inventario-missao"), {
+      inventario,
       bloqueado: missaoEncerrada(mundo),
-      titulo: ficha && ficha.nome ? ficha.nome + (ficha.arquetipo ? " · " + ficha.arquetipo : "") : "",
-      aoEquipar: (opcao) => alterarEquipamento("equipar", opcao),
-      aoDesequipar: (entrada) => alterarEquipamento("desequipar", entrada),
+      titulo: ficha.nome ? ficha.nome + (ficha.arquetipo ? " · " + ficha.arquetipo : "") : "",
+      acoes: {
+        equipar: (nome) => alterarEquipamento("equipar", { nome }),
+        desequipar: (slot) => alterarEquipamento("desequipar", { slot }),
+        usar: (nome) => acaoMissao("/usar", { item: nome }),
+        descartar: (nome) => acaoMissao("/descartar", { item: nome }),
+      },
     });
   }
-  const itens = document.querySelector("#inventario");
-  itens.replaceChildren();
-  const encerrada = missaoEncerrada(mundo);
-  agruparItens(mundo.inventario || []).forEach((linha) => {
-    const acoes = [];
-    const option = (equipamento.paraEquipar || []).find((entry) => entry.nome === linha.nome);
-    if (!encerrada) {
-      if (option) acoes.push(botaoEquipar(option, () => alterarEquipamento("equipar", option)));
-      if (linha.usavel) acoes.push(botaoMochila("Usar", "Usar agora (o motor aplica o efeito)", () => acaoMissao("/usar", { item: linha.nome })));
-      acoes.push(botaoMochila("Descartar", "", () => {
-        if (window.confirm("Descartar " + linha.nome + "? O item some da mochila e não volta.")) {
-          acaoMissao("/descartar", { item: linha.nome });
-        }
-      }, "perigo"));
-    }
-    itens.append(linhaMochila(linha, acoes, notasEquipar(option)));
-  });
-  document.querySelector("#inventario-vazio").hidden = itens.childElementCount > 0;
   const pistas = document.querySelector("#painel-pistas");
   pistas.replaceChildren();
   (mundo.pistas || []).forEach((texto) => {
@@ -2712,7 +2621,6 @@ function preencherFichaAventura(ficha, mundo) {
     return { ...stat, valor: currentHp + "/" + maxHp };
   });
   renderizarDetalhamento({ ...detail, estatisticas: stats }, document.querySelector("#ficha-aventura"));
-  renderizarEquipamentos(mundo, detail.equipamento || {});
 
   const track = document.querySelector("#ficha-aventura-trilha");
   track.replaceChildren();
@@ -2769,82 +2677,15 @@ function preencherLista(listSelector, emptySelector, entries) {
   document.querySelector(emptySelector).hidden = list.childElementCount > 0;
 }
 
-function renderizarEquipamentos(mundo, equipment) {
-  const inventory = document.querySelector("#ficha-aventura-inventario");
-  inventory.replaceChildren();
-  (mundo && mundo.inventario || []).forEach((name) => {
-    const item = document.createElement("li");
-    item.append(document.createTextNode(name));
-    const option = (equipment.paraEquipar || []).find((entry) => entry.nome === name);
-    if (option) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.textContent = "Equipar como " + option.slotNome;
-      button.addEventListener("click", () => alterarEquipamento("equipar", option));
-      item.append(" ", button);
-    }
-    inventory.append(item);
-  });
-  document.querySelector("#ficha-aventura-inventario-vazio").hidden = inventory.childElementCount > 0;
-
-  const equipped = document.querySelector("#ficha-aventura-equipamento");
-  equipped.replaceChildren();
-  (equipment.equipados || []).forEach((entry) => {
-    const item = document.createElement("li");
-    item.append(document.createTextNode(entry.slotNome + ": " + entry.nome
-      + (entry.bonusCA ? " (+" + entry.bonusCA + " CA)" : "")
-      + (entry.efeitosTexto && entry.efeitosTexto.length ? " · " + entry.efeitosTexto.join(" · ") : "")));
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = "Desequipar";
-    button.addEventListener("click", () => alterarEquipamento("desequipar", entry));
-    item.append(" ", button);
-    equipped.append(item);
-  });
-  document.querySelector("#ficha-aventura-equipamento-vazio").hidden = equipped.childElementCount > 0;
-}
-
-// Catálogo de itens (só leitura) para agrupar e rotular a mochila da missão.
-let catalogoItens = null;
-function infoItem(nome) {
-  const chave = String(nome).toLocaleLowerCase("pt-BR").split(/\s+/).join(" ");
-  const item = catalogoItens && catalogoItens.porNome[chave];
-  if (!item) return { id: "", nome, categoria: "especial", categoriaNome: "Especial ou de missão", raridade: "comum", raridadeNome: "Comum", empilhavel: false };
-  return { id: item.id, nome, categoria: item.categoria, categoriaNome: catalogoItens.categorias[item.categoria] || "", raridade: item.raridade, raridadeNome: item.raridadeNome, empilhavel: Boolean(item.empilhavel), descricao: item.descricao || "", visual: item.visual || "" };
-}
-
-function agruparItens(nomes) {
-  const linhas = [];
-  const pilhas = {};
-  nomes.forEach((nome) => {
-    const info = infoItem(nome);
-    const chave = info.id || "nome:" + nome;
-    if (info.empilhavel && pilhas[chave]) {
-      pilhas[chave].quantidade += 1;
-      return;
-    }
-    const linha = Object.assign({}, info, { quantidade: 1, usavel: info.categoria === "consumivel" });
-    linhas.push(linha);
-    if (info.empilhavel) pilhas[chave] = linha;
-  });
-  return linhas;
-}
-
-async function carregarCatalogoItens() {
-  if (catalogoItens) return catalogoItens;
-  const data = await api("/api/itens");
-  const porNome = {};
-  const porId = {};
-  data.itens.forEach((item) => {
-    porId[item.id] = item;
-    porNome[item.nome.toLocaleLowerCase("pt-BR").split(/\s+/).join(" ")] = item;
-  });
-  Object.entries(data.apelidos || {}).forEach(([apelido, id]) => { if (porId[id]) porNome[apelido] = porId[id]; });
-  const categorias = {};
-  data.categorias.forEach((cat) => { categorias[cat.id] = cat.nome; });
-  catalogoItens = { porNome, categorias };
-  return catalogoItens;
-}
+document.querySelector("#ficha-abrir-inventario").addEventListener("click", () => {
+  // A ficha é um diálogo: fecha e leva o jogador à aba Inventário da mesa.
+  const ficha = document.querySelector("#ficha-aventura");
+  if (ficha.open) ficha.close();
+  const aba = document.querySelector("#tab-inventario");
+  aba.click();
+  aba.focus();
+  document.querySelector("#painel-inventario").scrollIntoView({ block: "start" });
+});
 
 async function acaoMissao(caminho, corpo) {
   if (!sagaId) return;

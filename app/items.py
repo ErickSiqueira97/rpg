@@ -305,3 +305,80 @@ def catalogo_publico() -> dict:
 def cosmeticos_da_mesa() -> list[dict]:
     """Cosméticos premium da mesa de dados, na ordem do catálogo."""
     return [dict(item) for item in ITEMS.values() if item["categoria"] == "cosmetico" and item.get("cosmetico")]
+
+
+# ------------------------------------------------------------------ ficha completa para a tela
+# Grupos do filtro da mochila: saem do espaço de equipar (a categoria do catálogo junta elmo,
+# botas e manto em "armadura", o que confunde quem procura uma arma ou uma roupa).
+GRUPOS = (
+    ("armas", "Armas"),
+    ("vestes", "Armaduras e vestes"),
+    ("acessorios", "Acessórios"),
+    ("consumiveis", "Consumíveis"),
+    ("pergaminhos", "Pergaminhos"),
+    ("outros", "Outros"),
+)
+_GRUPO_POR_SLOT = {"arma": "armas", "distancia": "armas", "escudo": "vestes", "armadura": "vestes", "cabeca": "vestes",
+                   "maos": "vestes", "pes": "vestes", "manto": "vestes", "acessorio": "acessorios"}
+PROPRIEDADES = {"versatil": "Versátil", "duas_maos": "Duas mãos", "pesada": "Pesada", "acuidade": "Acuidade",
+                "leve": "Leve", "arremesso": "Arremesso", "municao": "Munição"}
+_TIPO_ARMADURA = {"leve": "leve", "media": "média", "pesada": "pesada"}
+_CATEGORIA_ARMA = {"simples": "simples", "marcial": "marciais"}
+
+
+def detalhar(nome: object) -> dict:
+    """Tudo o que a tela mostra de um item, montado num lugar só (mochila, espaço, baú, comparação).
+
+    Só dados que existem no catálogo e no motor; o navegador não formata número de regra.
+    """
+    from app.engine.effects import descrever_efeito
+    from app.engine.equipment import SLOT_NAMES
+
+    info = descrever(nome)
+    item = ITEMS.get(info["id"]) or {}
+    mec = item.get("mecanica") or {}
+    slot = mec.get("slot") or ""
+    atributos = []
+    if mec.get("dado"):
+        texto = f"d{mec['dado']} {mec.get('tipoDano', '')}".strip()
+        if mec.get("dadoVersatil"):
+            texto += f" (d{mec['dadoVersatil']} com as duas mãos)"
+        atributos.append({"rotulo": "Dano", "valor": texto})
+    if mec.get("caBase"):
+        agi = "sem Agilidade" if mec.get("agiMax") == 0 else ("+ Agilidade" if mec.get("agiMax") is None else f"+ Agilidade (até +{mec['agiMax']})")
+        atributos.append({"rotulo": "CA", "valor": f"{mec['caBase']} {agi}"})
+        atributos.append({"rotulo": "Tipo", "valor": "Armadura " + _TIPO_ARMADURA.get(mec.get("tipoArmadura"), str(mec.get("tipoArmadura")))})
+    if mec.get("bonusCA"):
+        atributos.append({"rotulo": "CA", "valor": f"+{mec['bonusCA']}"})
+    if mec.get("cura"):
+        qtd, faces, extra = mec["cura"]
+        atributos.append({"rotulo": "Cura", "valor": f"{qtd}d{faces} + {extra}"})
+    requisitos = []
+    if slot in {"arma", "distancia"}:
+        requisitos.append("Proficiência em armas " + _CATEGORIA_ARMA.get(mec.get("categoria") or "simples", "simples"))
+    if mec.get("tipoArmadura") in _TIPO_ARMADURA:
+        requisitos.append(f"Proficiência em armadura {_TIPO_ARMADURA[mec['tipoArmadura']]}")
+    if slot == "escudo":
+        requisitos.append("Proficiência com escudos")
+    if mec.get("forcaMin"):
+        requisitos.append(f"Força {mec['forcaMin']}")
+    if mec.get("ensina"):
+        requisitos.append("Mesma Via da técnica e círculo permitido pelo nível")
+    categoria = info["categoria"]
+    grupo = _GRUPO_POR_SLOT.get(slot) or {"consumivel": "consumiveis", "livro": "pergaminhos"}.get(categoria, "outros")
+    return {
+        **info,
+        "ordemRaridade": raridade(info["id"])["ordem"] if info["id"] else 1,
+        "slot": slot,
+        "slotNome": SLOT_NAMES.get(slot, ""),
+        "grupo": grupo,
+        "tipoDano": mec.get("tipoDano", ""),
+        "tipoArmadura": mec.get("tipoArmadura", ""),
+        "duasMaos": "duas_maos" in (mec.get("propriedades") or []),
+        "atributos": atributos,
+        "propriedades": [PROPRIEDADES.get(p, p) for p in mec.get("propriedades") or []],
+        "efeitosTexto": [descrever_efeito(e) for e in mec.get("efeitos") or []],
+        "requisitos": requisitos,
+        "conjunto": mec.get("conjunto", ""),
+        "visual": item.get("visual", ""),
+    }
