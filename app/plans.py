@@ -13,9 +13,9 @@ def trial_ends(start: int, days: int = TRIAL_DAYS) -> int:
     return start + days * 86400
 
 
-def effective_plan(plan: str, trial_ends_at: int, now: int) -> str:
-    """paid permanece. trial vira free quando o prazo acaba."""
-    if plan == "paid":
+def effective_plan(plan: str, trial_ends_at: int, now: int, pro_ate: int = 0) -> str:
+    """paid permanece (plano gravado à mão). O Pro comprado vale até ``pro_ate``. trial vira free no prazo."""
+    if plan == "paid" or (pro_ate or 0) > now:
         return "paid"
     if plan == "trial" and now < trial_ends_at:
         return "trial"
@@ -23,7 +23,8 @@ def effective_plan(plan: str, trial_ends_at: int, now: int) -> str:
 
 
 def llm_route(plan: str) -> str:
-    return "paid" if plan == "paid" else "free"
+    """Todos os planos usam o mesmo narrador: o Pro paga por turnos sem teto e Diamantes, não por outra IA."""
+    return "free"
 
 
 def daily_limit(plan: str, settings: Settings) -> int | None:

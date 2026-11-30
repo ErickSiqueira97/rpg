@@ -27,6 +27,13 @@ PACOTES = {
     "bolsa": {"nome": "Bolsa", "diamantes": 250, "preco_cents": 1190, "bonus": 10, "versao": 1},
     "bau": {"nome": "Baú", "diamantes": 550, "preco_cents": 2490, "bonus": 20, "versao": 1},
     "tesouro": {"nome": "Tesouro", "diamantes": 1200, "preco_cents": 4990, "bonus": 30, "versao": 1},
+    # Plano Pro por 30 dias, pago no Pix (sem renovação automática): 300 Diamantes, turnos sem teto,
+    # o narrador do plano pago e o selo. Comprar de novo soma 30 dias à validade.
+    "pro30": {"nome": "Pro · 30 dias", "diamantes": 300, "preco_cents": 2970, "bonus": 0, "versao": 1,
+              "tipo": "pro", "pro_dias": 30},
+    # Uma vez por conta: 200 Diamantes e os Dados do Farol de Véspera, que não se vendem por Diamantes.
+    "inicial": {"nome": "Pacote Inicial", "diamantes": 200, "preco_cents": 990, "bonus": 0, "versao": 1,
+                "tipo": "inicial", "cosmetico": "mesa_farol_vespera", "unico": True},
 }
 METODOS = {"pix": "Pix", "card": "Cartão de crédito"}
 
@@ -54,8 +61,16 @@ def pode_transitar(atual: str, novo: str) -> bool:
 
 
 def pacotes_publicos() -> list[dict]:
-    return [{"id": pid, "nome": p["nome"], "diamantes": p["diamantes"], "precoCents": p["preco_cents"], "bonus": p["bonus"]}
+    return [{"id": pid, "nome": p["nome"], "diamantes": p["diamantes"], "precoCents": p["preco_cents"], "bonus": p["bonus"],
+             "tipo": p.get("tipo", "diamantes"), "proDias": p.get("pro_dias", 0), "cosmetico": p.get("cosmetico"),
+             "unico": bool(p.get("unico"))}
             for pid, p in PACOTES.items()]
+
+
+def entrega(pacote_id: str) -> dict:
+    """O que a aprovação entrega além dos Diamantes do pedido."""
+    p = PACOTES.get(pacote_id, {})
+    return {"pro_dias": p.get("pro_dias", 0), "cosmetico": p.get("cosmetico")}
 
 
 def taxa_estimada(total_cents: int, metodo: str, settings) -> int:
@@ -72,6 +87,7 @@ def publico(pedido: dict) -> dict:
     """O que o jogador vê do pedido (sem dados internos do gateway)."""
     return {
         "id": pedido["id"], "pacote": PACOTES.get(pedido["package_id"], {}).get("nome", pedido["package_id"]),
+        "tipo": PACOTES.get(pedido["package_id"], {}).get("tipo", "diamantes"),
         "diamantes": pedido["diamonds"], "totalCents": pedido["total_cents"], "metodo": METODOS[pedido["method"]],
         "status": pedido["status"], "criadoEm": pedido["created_at"], "aprovadoEm": pedido["approved_at"],
         "pix": ({"qr": pedido["pix_qr"], "copiaECola": pedido["pix_copia_cola"], "expiraEm": pedido["pix_expires_at"]}
@@ -90,6 +106,8 @@ def criar_pedido(store, gateway, settings, *, user, pacote_id: str, metodo: str,
         raise PagamentoErro("pacote", "Pacote desconhecido.")
     if metodo not in METODOS:
         raise PagamentoErro("metodo", "Escolha Pix ou cartão.")
+    if pacote.get("unico") and store.payment_package_taken(user.id, pacote_id):
+        raise PagamentoErro("ja_comprado", "O Pacote Inicial é uma vez por conta, e você já tem o seu.", 409)
     chave = str(chave or "").strip()[:80]
     if not chave:
         raise PagamentoErro("chave", "Pedido sem chave.")
@@ -159,7 +177,7 @@ def confirmar_pedido(store, pedido_id: str, estado: dict, *, origem: str, now: i
     return store.payment_transition(
         pedido_id, novo, source=origem, now=now, detail=detalhe, snapshot=estado.get("snapshot"),
         paid_cents=estado.get("pago_cents"), payment_id=estado.get("payment_id"),
-        credito={} if novo == "aprovado" else None, permitido=pode_transitar, actor=actor,
+        credito=entrega(pedido["package_id"]) if novo == "aprovado" else None, permitido=pode_transitar, actor=actor,
     )
 
 

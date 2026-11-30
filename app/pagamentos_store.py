@@ -125,6 +125,10 @@ PAGAMENTOS_MIGRATIONS = {
         CREATE TRIGGER IF NOT EXISTS payment_orders_sem_delete BEFORE DELETE ON payment_orders
             BEGIN SELECT RAISE(ABORT, 'pedido de pagamento nao pode ser apagado'); END;
     """,
+    # Pro de 30 dias (validade na conta) e o pacote inicial (uma vez por conta).
+    "pagamentos_v2": """
+        ALTER TABLE users ADD COLUMN pro_ate INTEGER NOT NULL DEFAULT 0;
+    """,
 }
 
 CAMPOS_PEDIDO = ("id", "user_id", "package_id", "package_version", "diamonds", "price_base_cents", "fee_cents",
@@ -212,6 +216,20 @@ class PagamentosStoreMixin:
                    ORDER BY updated_at LIMIT ?""", (antes_de, limite)).fetchall()
         return [self._pedido(r) for r in rows]
 
+    def payment_package_taken(self, user_id: str, package_id: str) -> bool:
+        """Já comprou (ou tem em aberto) este pacote? Para os de uma vez por conta."""
+        with self._lock:
+            row = self._db.execute(
+                """SELECT 1 FROM payment_orders WHERE user_id = ? AND package_id = ?
+                   AND status IN ('aguardando', 'processando', 'aprovado', 'revisao', 'em_contestacao') LIMIT 1""",
+                (user_id, package_id)).fetchone()
+        return row is not None
+
+    def pro_ate(self, user_id: str) -> int:
+        with self._lock:
+            row = self._db.execute("SELECT pro_ate FROM users WHERE id = ?", (user_id,)).fetchone()
+        return int(row["pro_ate"] or 0) if row else 0
+
     def payment_spent_today(self, user_id: str, desde: int) -> int:
         """Centavos já comprometidos hoje (pedidos aprovados ou ainda abertos) para o limite diário."""
         with self._lock:
@@ -256,6 +274,14 @@ class PagamentosStoreMixin:
                     key=f"compra:{order_id}:credito", now=now,
                 )
                 credit_tx_id = movimento["transacao"]["id"]
+                # O que o produto entrega além dos Diamantes, na MESMA transação (nunca um sem o outro).
+                dias = int(credito.get("pro_dias") or 0)
+                if dias > 0:
+                    db.execute("UPDATE users SET pro_ate = MAX(COALESCE(pro_ate, 0), ?) + ? WHERE id = ?",
+                               (now, dias * 86400, row["user_id"]))
+                if credito.get("cosmetico"):
+                    db.execute("INSERT OR IGNORE INTO account_cosmetics (user_id, item_id, acquired_at, source) VALUES (?, ?, ?, ?)",
+                               (row["user_id"], credito["cosmetico"], now, f"compra:{order_id}"))
             db.execute(
                 """UPDATE payment_orders SET status = ?, status_detail = ?, updated_at = ?, paid_cents = COALESCE(?, paid_cents),
                    gateway_payment_id = COALESCE(?, gateway_payment_id), credit_tx_id = ?,
