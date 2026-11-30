@@ -2171,3 +2171,9 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 .gravura .inv-peca .inv-armadura-leve { fill: color-mix(in srgb, var(--sepia) 85%, var(--papel)); }
 .gravura .inv-peca .inv-tecido { fill: color-mix(in srgb, var(--cor-raridade) 82%, var(--tinta)); }
 .gravura .inv-peca[data-raridade="comum"] .inv-tecido { fill: color-mix(in srgb, var(--sepia) 60%, var(--papel)); }
+
+/* Retrato em carta de tarô: carta inteira 5:8; miniatura só com a janela em arco. */
+.retrato.retrato-em-carta { aspect-ratio: 5 / 8; }
+.retrato.retrato-cartao, .retrato.retrato-pequeno { aspect-ratio: 242 / 339; }
+.retrato .retrato-svg { border-radius: 0; }
+.gravura .retrato-opcao .retrato-svg { width: 4.5rem; }

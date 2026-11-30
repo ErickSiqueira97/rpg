@@ -3,8 +3,6 @@
 import re
 from pathlib import Path
 
-from app.catalog import RACES
-from app.engine.sheet import NOMES_CLASSES
 
 STATIC = Path("static")
 RETRATO = (STATIC / "retrato.js").read_text(encoding="utf-8")
@@ -25,16 +23,15 @@ def test_art_bible_existe_e_define_as_regras():
         assert regra in bible
 
 
-def test_todo_busto_de_raca_e_de_classe_tem_desenho_proprio():
-    assert _chaves("var RACAS = {") == {r["id"] for r in RACES}
-    assert _chaves("var CLASSES = {") == set(NOMES_CLASSES)
-
-
-def test_retrato_sem_sorteio_e_com_a_mesma_api():
-    assert "ORNAMENTOS" not in RETRATO and "Math.random" not in RETRATO
+def test_retrato_e_carta_de_taro_com_a_imagem_do_jogador():
+    # A moldura é do jogo (arcano maior: numeral = nível, placa = nome); o conteúdo é a imagem do jogador.
+    assert "function carta(" in RETRATO and "function romano(" in RETRATO and 'el("image"' in RETRATO
+    assert "Math.random" not in RETRATO and "ORNAMENTOS" not in RETRATO
     assert "window.rpgRetrato = { desenhar: desenhar, mostrar: mostrar, montarSeletor: montarSeletor" in RETRATO
-    for preservado in ('"raca:"', '"classe:"', '"neutro"', "aria-pressed", "image/png,image/jpeg,image/webp", "aria-label"):
+    for preservado in ('"upload"', '"neutro"', "aria-pressed", "image/png,image/jpeg,image/webp", "aria-label"):
         assert preservado in RETRATO
+    # Sem imagem, o padrão é neutro: nada de raça ou classe impostas no rosto.
+    assert "raca:" not in RETRATO.split("function estudo", 1)[1].split("function carta", 1)[0]
 
 
 def test_nenhum_glifo_decorativo_nos_arquivos_da_tela():
@@ -51,4 +48,4 @@ def test_selos_e_medalhoes_no_lugar_de_caracteres_soltos():
 
 def test_arte_compartilhada_carrega_antes_de_quem_usa():
     assert HTML.index("static/arte.js") < HTML.index("static/retrato.js") < HTML.index("static/inventario.js")
-    assert "rpgArte.darVolume" in INVENTARIO and "A.darVolume" in RETRATO
+    assert "rpgArte.darVolume" in INVENTARIO and "window.rpgArte" in RETRATO

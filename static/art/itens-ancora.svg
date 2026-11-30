@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 340" role="img" aria-labelledby="it id">
+  <title id="it">Equipamento da âncora</title>
+  <desc id="id">Elmo de aba com crista, manto caído atrás dos ombros e espada longa na mão direita, desenhados à pena com aguada.</desc>
+  <g stroke="#3b2a1a" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <!-- manto: aguada carmim em multiplicação, dobras à pena; cai atrás do tronco, aparece entre braço e quadril -->
+    <defs>
+      <!-- O manto fica atrás: a silhueta do corpo e dos braços recorta o tecido. -->
+      <mask id="atras-do-corpo">
+        <rect width="340" height="340" fill="#fff"/>
+        <path d="M156 60 L184 60 L186 100 L204 108 L305 104 L305 120 L210 132 L196 136 L194 200 L198 232 L192 272 L186 312 L206 330 L134 330 L154 312 L148 272 L142 232 L146 200 L144 136 L130 132 L35 120 L35 104 L136 108 L154 100 Z" fill="#000"/>
+      </mask>
+    </defs>
+    <g data-camada="manto" mask="url(#atras-do-corpo)">
+      <path d="M146 112 C160 106 180 106 194 112 C206 150 222 220 236 300 C214 308 194 304 170 310 C146 304 126 308 104 300 C118 220 134 150 146 112 Z" fill="#6e1218" fill-opacity="0.5" style="mix-blend-mode:multiply" stroke-width="1.2"/>
+      <path d="M128 200 C122 236 116 268 112 298 M150 160 C146 210 142 260 140 306 M190 160 C194 210 198 260 200 306 M212 200 C218 236 224 268 228 298" stroke-width="0.7" stroke-opacity="0.65"/>
+      <path d="M104 300 C114 296 124 304 136 300 C146 306 158 302 170 310 C182 302 194 306 204 300 C216 304 226 296 236 300" stroke-width="0.9"/>
+    </g>
+    <!-- elmo (borgonhota): calota, crista, aba e guarda de rosto; aguada de aço -->
+    <g data-camada="cabeca">
+      <path d="M152 84 C150 66 158 50 170 48 C182 50 190 66 188 84 L184 86 C184 74 178 64 170 64 C162 64 156 74 156 86 Z" fill="#b9b2a2" fill-opacity="0.75" style="mix-blend-mode:multiply" stroke-width="1.4"/>
+      <path d="M160 52 C164 42 176 42 180 52 C176 50 164 50 160 52 Z" fill="#8c1c22" fill-opacity="0.6" stroke-width="1"/>
+      <path d="M150 80 C142 82 140 86 146 88 L156 86 M190 80 C198 82 200 86 194 88 L184 86" stroke-width="1.2"/>
+      <path d="M156 86 C156 92 158 96 162 98 M184 86 C184 92 182 96 178 98" stroke-width="1.2"/>
+      <path d="M178 56 C184 62 186 72 186 82 M181 60 L185 66 M183 66 L186 72 M184 72 L187 78" stroke-width="0.6" stroke-opacity="0.7"/>
+    </g>
+    <!-- espada longa na mão direita: pomo, empunhadura, guarda e lâmina com sombra própria -->
+    <g data-camada="arma">
+      <path d="M303 128 L305 262 L301 270 L297 262 L299 128 Z" fill="#3b2a1a" fill-opacity="0.18" stroke="none" transform="translate(4 3)"/>
+      <path d="M298 128 L300 260 L302 268 L304 260 L306 128 Z" fill="#b9b2a2" fill-opacity="0.75" style="mix-blend-mode:multiply" stroke-width="1.2"/>
+      <path d="M302 132 L302 258" stroke-width="0.6"/>
+      <path d="M288 124 C294 126 310 126 316 124 L316 129 C310 131 294 131 288 129 Z" fill="#a8822a" fill-opacity="0.6" stroke-width="1"/>
+      <path d="M300 104 L304 104 L304 124 L300 124 Z" fill="#43301e" fill-opacity="0.55" stroke-width="1"/>
+      <circle cx="302" cy="100" r="4" fill="#a8822a" fill-opacity="0.6" stroke-width="1"/>
+    </g>
+  </g>
+</svg>
