@@ -43,6 +43,11 @@ def test_mapa_da_saga_para_heroi_novo():
     assert len(atos) == 6 and all(a["subtitulo"] for a in atos)
     assert atos[0]["estado"] == "disponivel" and atos[0]["progresso"]["total"] > 0 and atos[0]["acao"]["tipo"] == "abrirAto"
     assert all(a["estado"] == "bloqueado" and a["objetivos"] == [] for a in atos[1:])  # ato fechado não revela objetivos
+    # nem o lugar: nada de "Poço do Avesso", "Metrônomo" ou "Nó Primordial" antes da hora
+    assert all(a["subtitulo"] == "Sob a névoa" for a in atos[1:])
+    texto = json.dumps([n for n in mapa["nos"] if n["estado"] == "bloqueado"], ensure_ascii=False)
+    for futuro in ("Poço do Avesso", "Metrônomo", "Aquarela", "Cinzário", "Nó Primordial"):
+        assert futuro not in texto, futuro
     ocultos = [n for n in mapa["nos"] if n["tipo"] == "local" and n["estado"] == "bloqueado"]
     assert ocultos and all(n["titulo"] == "Terra incógnita" for n in ocultos)
     em_curso = mapa_da_saga("cicatriz-do-multiverso", {}, {atos[0]["acao"]["id"]})
@@ -70,6 +75,8 @@ def test_um_renderizador_e_uma_entrada_por_tela():
     assert "const inst = montar({ ...op, alvo: corpo, cobrir: true });" in MAPA_JS
     assert 'id="missao-bussola"' in HTML and "rpgMapa.abrir(" in APP
     assert "fetch(" not in MAPA_JS and "innerHTML" not in MAPA_JS
+    assert '"mp-camada-" + nome' in MAPA_JS and '.mp-no[data-id]' in MAPA_JS  # camada não se confunde com nó
+    assert '"aria-hidden": "true" },' in MAPA_JS  # contador visível fora do nome acessível
     assert 'id="missao-mapa"' in HTML and 'id="prep-mapa"' in HTML and 'tela-tab-mapa' not in HTML
     assert APP.count("rpgMapa.montar(") == 3  # saga, missão e prévia: o mesmo componente
     assert HTML.index("static/mapa.js") < HTML.index("static/app.js") and "static/mapa.css" in HTML

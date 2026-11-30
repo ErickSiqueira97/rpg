@@ -55,7 +55,7 @@
   function desenhar(inst) {
     const { dados, svg } = inst;
     const camadas = {};
-    ["fundo", "regiao", "aresta", "no", "objetivo", "jogador", "overlay"].forEach((nome) => { camadas[nome] = s("g", { class: "mp-" + nome }); });
+    ["fundo", "regiao", "aresta", "no", "objetivo", "jogador", "overlay"].forEach((nome) => { camadas[nome] = s("g", { class: "mp-camada-" + nome }); });
     if (dados.fundo) camadas.fundo.append(s("image", { href: dados.fundo, x: 0, y: 0, width: dados.coord.largura, height: dados.coord.altura, preserveAspectRatio: "xMidYMid slice" }));
     else camadas.fundo.append(s("rect", { x: 0, y: 0, width: dados.coord.largura, height: dados.coord.altura, class: "mp-papel" }));
     const porId = Object.fromEntries(dados.nos.map((n) => [n.id, n]));
@@ -72,7 +72,7 @@
       });
       g.append(s("circle", { r: 37, class: "mp-alvo" }), marca(no));
       if (no.progresso && no.progresso.total) {
-        g.append(s("text", { x: 0, y: 4, class: "mp-contador", "text-anchor": "middle" }, [document.createTextNode(no.progresso.atual + "/" + no.progresso.total)]));
+        g.append(s("text", { x: 0, y: 4, class: "mp-contador", "text-anchor": "middle", "aria-hidden": "true" }, [document.createTextNode(no.progresso.atual + "/" + no.progresso.total)]));
       }
       const rot = s("text", { x: 0, y: (no.tipo === "ato" ? 15 : 12) + 24, class: "mp-rotulo", "text-anchor": "middle" }, [document.createTextNode(no.tipo === "ato" ? no.titulo.split(":")[0] : no.titulo)]);
       g.append(rot);
@@ -151,7 +151,7 @@
     if (!largura) return;
     const f = Math.min(8, Math.max(0.35, (inst.vista.w / largura) * 0.6));
     inst.alvo.dataset.largo = largura >= 600 ? "true" : "false"; // tela larga: todos os rótulos cabem
-    inst.svg.querySelectorAll(".mp-no").forEach((g) => g.setAttribute("transform", `translate(${g.dataset.x} ${g.dataset.y}) scale(${f.toFixed(3)})`));
+    inst.svg.querySelectorAll(".mp-no[data-id]").forEach((g) => g.setAttribute("transform", `translate(${g.dataset.x} ${g.dataset.y}) scale(${f.toFixed(3)})`));
   }
   // Vista inteira. Em tela cheia (cobrir), a vista tem a proporção da tela: o mapa preenche e se arrasta.
   function vistaInteira(inst, cx, cy) {

@@ -88,6 +88,8 @@ def mapa_da_saga(saga_id: str, sheet: dict | None, em_andamento: set[str] | None
         if estado == "disponivel" and ato["roteiroId"] in em_andamento:
             estado = "atual"
         lugar = (_roteiro(ato["roteiroId"]).place if ato["roteiroId"] else "") or ", ".join(locais[l]["titulo"] for l in pos["locais"])
+        if estado in {"bloqueado", "em_breve"}:
+            lugar = "Sob a névoa"
         if estado == "concluido":
             objetivos = [{"id": m, "titulo": r, "estado": "concluido"} for m, r in _marcos(ato["roteiroId"])]
         elif estado in {"disponivel", "atual"}:
