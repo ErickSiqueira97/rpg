@@ -182,7 +182,7 @@ class Narrator:
             return
 
         now = self.now()
-        plan = effective_plan(user.plan, user.trial_ends_at, now)
+        plan = effective_plan(user.plan, user.trial_ends_at, now, user.pro_ate)
         route = llm_route(plan)
         self._busy.add(user.id)
         consumed = False

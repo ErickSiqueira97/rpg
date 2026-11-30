@@ -239,8 +239,12 @@ def create_app(
 
     # ------------------------------------------------- Diamantes (docs/pagamentos.md)
     @app.get("/api/diamantes/pacotes")
-    async def diamantes_pacotes():
+    async def diamantes_pacotes(request: Request):
+        # Com login, a vitrine diz se o Pro está ativo e se o Pacote Inicial já foi comprado.
+        quem = store.user_by_token(_token(request) or "") if _token(request) else None
         return {
+            "conta": ({"proAte": quem.pro_ate if quem.pro_ate > clock() else 0,
+                       "inicialComprado": store.payment_package_taken(quem.id, "inicial")} if quem else None),
             "pacotes": pacotes_publicos(),
             "metodos": [{"id": mid, "nome": nome} for mid, nome in METODOS.items()],
             "aviso": "Pix sem acréscimo, confirmado em segundos. Cartão em breve.",
@@ -1284,7 +1288,7 @@ def create_app(
 
 
 def _public_user(store: Store, settings: Settings, user, moment: int) -> dict:
-    plan = effective_plan(user.plan, user.trial_ends_at, moment)
+    plan = effective_plan(user.plan, user.trial_ends_at, moment, user.pro_ate)
     limit = daily_limit(plan, settings)
     return {
         "id": user.id,
@@ -1297,6 +1301,7 @@ def _public_user(store: Store, settings: Settings, user, moment: int) -> dict:
         "turnosLimite": limit,
         "resetEm": next_reset_at(moment, settings.day_offset_hours),
         "assinaturaUrl": settings.billing_checkout_url or None,
+        "proAte": user.pro_ate if user.pro_ate > moment else 0,
         "preferencias": {
             **_public_prefs(store.user_prefs(user.id)),
             "mesa": mesa_equipada(store.user_prefs(user.id), store.owned_cosmetics(user.id)),

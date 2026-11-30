@@ -60,6 +60,20 @@ Ficam em `app/pagamentos.py::PACOTES`. Mudar um pacote é subir a versão dele.
 
 Taxas (decisão 2): o Pix e o cartão à vista não têm acréscimo (`fee_cents = 0`). `fee_estimate_cents` serve só para os relatórios. No parcelado, os juros são do comprador e cobrados pelo gateway.
 
+### Pro e Pacote Inicial (decisão 8, primeira versão)
+
+Os dois entram como produtos do mesmo pedido (`PACOTES`, com `tipo`), pagos no Pix pelo mesmo fluxo. A aprovação entrega tudo numa transação só (`payment_transition`, com `entrega(pacote)`).
+
+| Produto | Preço | Entrega |
+| --- | --- | --- |
+| Pro · 30 dias (`pro30`) | R$ 29,70 | 300 Diamantes, `users.pro_ate` + 30 dias (renovar antes de vencer soma), plano pago enquanto valer: turnos sem teto (`PAID_TURNS_PER_DAY`, 0 = sem teto). O narrador é o mesmo de todos os planos |
+| Pacote Inicial (`inicial`) | R$ 9,90 | 200 Diamantes e os **Dados do Farol de Véspera** (`mesa_farol_vespera`), uma vez por conta |
+
+- **Sem renovação automática:** o Pro vence sozinho e o plano volta ao de antes; os Diamantes ficam. O topo mostra "Pro até dd/mm" e, a 3 dias do fim, "renove na Loja". A renovação automática vem com o cartão (passo 5).
+- **Exclusivo:** `mesa_farol_vespera` tem `exclusivo: pacote_inicial` e nenhum preço em Diamantes: `gastar_diamantes` recusa, e a vitrine da mesa só o mostra para quem tem.
+- **Uma vez por conta:** pedido novo do Pacote Inicial com outro aprovado ou em aberto responde 409 (`ja_comprado`).
+- Migração `pagamentos_v2` (aditiva): `users.pro_ate`.
+
 ### Limites (decisão 5)
 
 | Limite | Variável | Padrão |

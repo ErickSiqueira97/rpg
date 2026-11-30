@@ -376,9 +376,62 @@ async def test_limite_diario_e_pedido_de_outro_jogador(client, app):
 @pytest.mark.asyncio
 async def test_pacotes_publicos_e_historico(client):
     pacotes = (await client.get("/api/diamantes/pacotes")).json()
-    assert [p["id"] for p in pacotes["pacotes"]] == ["punhado", "bolsa", "bau", "tesouro"]
+    assert [p["id"] for p in pacotes["pacotes"]] == ["punhado", "bolsa", "bau", "tesouro", "pro30", "inicial"]
     assert pacotes["pacotes"][0]["precoCents"] == 490 and "sem acréscimo" in pacotes["aviso"]
     headers = await entrar(client)
     await comprar(client, headers)
     lista = (await client.get("/api/diamantes/pedidos", headers=headers)).json()["pedidos"]
     assert lista[0]["metodo"] == "Pix" and lista[0]["diamantes"] == 100
+
+
+# =========================================================================== Pro de 30 dias e Pacote Inicial
+
+
+@pytest.mark.asyncio
+async def test_pro_30_dias_da_plano_pago_diamantes_e_soma_validade(client, app, relogio):
+    headers = await entrar(client)
+    assert (await client.get("/api/eu", headers=headers)).json()["plano"] == "trial"
+    pedido = (await comprar(client, headers, pacote="pro30")).json()
+    assert pedido["tipo"] == "pro" and pedido["totalCents"] == 2970
+    gateway(app).definir(next(iter(gateway(app).pedidos)), "aprovado")
+    pagamentos.reconciliar(app.state.store, gateway(app), now=relogio() + 600)
+    eu = (await client.get("/api/eu", headers=headers)).json()
+    assert eu["plano"] == "paid" and eu["proAte"] == relogio() + 600 + 30 * DIA and saldo(app, headers) == 300
+    # Renovar antes de vencer soma 30 dias à validade, não recomeça do zero.
+    await comprar(client, headers, pacote="pro30", chave="c2")
+    gid = sorted(gateway(app).pedidos)[-1]
+    gateway(app).definir(gid, "aprovado")
+    pagamentos.reconciliar(app.state.store, gateway(app), now=relogio() + 600)
+    assert (await client.get("/api/eu", headers=headers)).json()["proAte"] == relogio() + 600 + 60 * DIA
+    # Venceu: volta ao plano de antes (o teste de 7 dias já acabou), sem perder os Diamantes.
+    uid = user_id(app, headers)
+    relogio.passar(61 * DIA)  # (a sessão de login também venceu: confere direto na conta)
+    from app.plans import effective_plan
+    assert effective_plan("trial", relogio() - DIA, relogio(), app.state.store.pro_ate(uid)) == "free"
+    assert app.state.store.wallet_balance("conta", uid, "diamantes") == 600
+
+
+@pytest.mark.asyncio
+async def test_pacote_inicial_entrega_dado_exclusivo_uma_vez_so(client, app, relogio):
+    headers = await entrar(client)
+    vitrine = (await client.get("/api/diamantes/pacotes", headers=headers)).json()
+    assert vitrine["conta"] == {"proAte": 0, "inicialComprado": False}
+    await comprar(client, headers, pacote="inicial")
+    gateway(app).definir(next(iter(gateway(app).pedidos)), "aprovado")
+    pagamentos.reconciliar(app.state.store, gateway(app), now=relogio() + 600)
+    uid = user_id(app, headers)
+    assert "mesa_farol_vespera" in app.state.store.owned_cosmetics(uid) and saldo(app, headers) == 200
+    # Uma vez por conta (mesmo com outra chave), e o dado não se compra por Diamantes.
+    segunda = await comprar(client, headers, pacote="inicial", chave="outra")
+    assert segunda.status_code == 409 and segunda.json()["codigo"] == "ja_comprado"
+    assert (await client.get("/api/diamantes/pacotes", headers=headers)).json()["conta"]["inicialComprado"] is True
+    compra = await client.post("/api/mesa/cosmeticos/comprar", headers=headers, json={"itemId": "mesa_farol_vespera", "chave": "k"})
+    assert compra.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_dado_exclusivo_some_da_vitrine_de_quem_nao_tem(client):
+    headers = await entrar(client)
+    vitrine = (await client.get("/api/mesa/cosmeticos", headers=headers)).json()
+    visuais = [o["visual"] for e in vitrine["encaixes"] for o in e["opcoes"]]
+    assert "farol_vespera" not in visuais and "cristal_arcano" in visuais

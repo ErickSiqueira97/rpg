@@ -653,7 +653,7 @@ class DuelService:
         if refusal:
             raise DuelError(400, "moderacao", refusal)
 
-        plan = effective_plan(user.plan, user.trial_ends_at, now)
+        plan = effective_plan(user.plan, user.trial_ends_at, now, user.pro_ate)
         route = llm_route(plan)
         day = day_key(now, self.settings.day_offset_hours)
         allowed, _used = self.store.consume_turn(user.id, day, daily_limit(plan, self.settings))

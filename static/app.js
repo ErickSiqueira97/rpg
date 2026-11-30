@@ -760,11 +760,23 @@ document.querySelector("#sair").addEventListener("click", () => {
   say("Você saiu.");
 });
 
+// Nome do plano para o jogador. O Pro comprado tem validade; a 3 dias do fim, o topo lembra de renovar.
+let proAteAtual = 0;
+function textoPlano(plano, usados, limiteMax) {
+  const limite = limiteMax == null ? "sem teto" : usados + "/" + limiteMax;
+  if (plano === "paid" && proAteAtual) {
+    const dias = Math.ceil((proAteAtual * 1000 - Date.now()) / 86400000);
+    const ate = new Date(proAteAtual * 1000).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+    return "Pro até " + ate + (dias <= 3 ? " (renove na Loja)" : "") + " · turnos hoje " + limite;
+  }
+  return "Plano " + ({ paid: "Pro", trial: "teste", free: "grátis" }[plano] || plano) + " · turnos hoje " + limite;
+}
+
 function mostrarJogador(jogador) {
   jogadorId = jogador.id;
-  const limite = jogador.turnosLimite == null ? "sem teto" : jogador.turnosUsados + "/" + jogador.turnosLimite;
-  const teste = jogador.plano === "trial" ? " · teste: " + jogador.diasDeTeste + " dia(s)" : "";
-  const texto = "Plano " + jogador.plano + " · turnos hoje " + limite + teste;
+  proAteAtual = jogador.proAte || 0;
+  const teste = jogador.plano === "trial" ? " · " + jogador.diasDeTeste + " dia(s) de teste" : "";
+  const texto = textoPlano(jogador.plano, jogador.turnosUsados, jogador.turnosLimite) + teste;
   document.querySelector("#meta").textContent = texto;
   document.querySelector("#meta-jogo").textContent = texto;
   // A tinta salva na conta vale em qualquer aparelho.
@@ -865,7 +877,7 @@ document.querySelector("#loja-tab-diamantes").addEventListener("click", () => {
   if (!window.rpgDiamantes) return;
   rpgDiamantes.montar(document.querySelector("#loja-diamantes"), {
     api,
-    aoCreditar: atualizarColecaoLoja,
+    aoCreditar: () => { atualizarColecaoLoja(); api("/api/eu").then(mostrarJogador).catch(() => {}); },
     aoVerVisuais: () => ativarAba("loja-tab-mesa"),
   });
 });
@@ -3357,8 +3369,7 @@ async function lerEventos(response, atual, acao, contexto = {}) {
           fichaRefreshError = error.message;
         }
         if (data.cota) {
-          const limite = data.cota.limite == null ? "sem teto" : data.cota.usados + "/" + data.cota.limite;
-          const texto = "Plano " + data.cota.plano + " · turnos hoje " + limite;
+          const texto = textoPlano(data.cota.plano, data.cota.usados, data.cota.limite);
           document.querySelector("#meta").textContent = texto;
           document.querySelector("#meta-jogo").textContent = texto;
         }

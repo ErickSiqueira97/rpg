@@ -59,8 +59,11 @@ def vitrine(prefs: dict, possui: set[str], diamantes: int) -> dict:
             opcoes.append({"visual": visual, "nome": nome, "descricao": descricao, "gratis": True,
                            "itemId": None, "preco": 0, "possui": True, "emUso": uso[encaixe] == visual})
         for visual, item in _premium_por_visual(encaixe).items():
+            if item.get("exclusivo") and item["id"] not in possui:
+                continue  # exclusivo (Pacote Inicial): só aparece para quem tem
             opcoes.append({"visual": visual, "nome": item["nome"], "descricao": item["descricao"], "gratis": False,
-                           "itemId": item["id"], "preco": int(item["preco"]["diamantes"]),
+                           "itemId": item["id"], "preco": int((item.get("preco") or {}).get("diamantes") or 0),
+                           "exclusivo": bool(item.get("exclusivo")),
                            "possui": item["id"] in possui, "emUso": uso[encaixe] == visual,
                            "raridade": item["raridade"]})
         encaixes.append({"id": encaixe, "nome": NOMES_ENCAIXE[encaixe], "opcoes": opcoes})
