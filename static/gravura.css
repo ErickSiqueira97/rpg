@@ -1714,3 +1714,27 @@ dialog.feedback form { display: grid; gap: 0.5rem; }
 dialog.feedback h2 { margin: 0; font: 400 1.8rem/1.1 var(--titulo); }
 dialog.feedback textarea { width: 100%; box-sizing: border-box; font: inherit; }
 dialog.feedback .feedback-botoes { display: flex; gap: 0.5rem; justify-content: flex-end; }
+
+/* ---------------------------------------------------------------------
+   Moldura da crônica (aventura e duelo): a moldura fica parada por fora e o
+   texto rola por dentro, sumindo devagar nas bordas. O texto não passa mais
+   por cima dos filetes ao rolar.
+   --------------------------------------------------------------------- */
+#jogo .log-moldura, #duelo .log-moldura {
+  position: relative;
+  outline: 1px solid var(--filete);
+  outline-offset: -0.35rem;
+  box-shadow: inset 0 0 0 calc(0.35rem + 3px) var(--papel), inset 0 0 0 calc(0.35rem + 4px) var(--filete);
+  padding: calc(0.35rem + 6px);
+}
+#jogo .log-moldura > #log, #duelo .log-moldura > #duelo-log {
+  outline: 0;
+  outline-offset: 0;
+  box-shadow: none;
+  padding: 1rem 0.85rem;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 1.1rem, #000 calc(100% - 1.1rem), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 1.1rem, #000 calc(100% - 1.1rem), transparent 100%);
+  scrollbar-width: thin;
+  scrollbar-color: var(--filete) transparent;
+}
+#jogo .log-moldura > #log:focus-visible, #duelo .log-moldura > #duelo-log:focus-visible { outline: 2px solid var(--foco); outline-offset: -2px; }

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap">
   <link rel="stylesheet" href="/static/styles.css?v=8">
-  <link rel="stylesheet" href="/static/gravura.css?v=23">
+  <link rel="stylesheet" href="/static/gravura.css?v=24">
   <link rel="stylesheet" href="/static/mesa/mesa.css?v=6">
   <script src="/static/tema.js?v=3"></script>
 </head>
@@ -460,7 +460,7 @@
           </details>
         </section>
         <h2 class="visually-hidden">Narração</h2>
-        <div id="log" tabindex="-1" aria-live="polite" aria-relevant="additions"></div>
+        <div class="log-moldura"><div id="log" tabindex="-1" aria-live="polite" aria-relevant="additions"></div></div>
         <div id="fim-missao" class="fim-missao" role="status" hidden>
           <p id="fim-missao-texto"></p>
           <button type="button" id="fim-voltar" class="botao-selo">Voltar à cidade</button>
@@ -538,7 +538,7 @@
         <section id="duelo-placar" class="placar" aria-label="Placar do duelo"></section>
         <div id="duelo-turno" class="aviso-turno" role="status" aria-live="polite"></div>
         <h2 class="visually-hidden">Crônica do duelo</h2>
-        <div id="duelo-log" tabindex="-1" aria-live="polite" aria-relevant="additions"></div>
+        <div class="log-moldura"><div id="duelo-log" tabindex="-1" aria-live="polite" aria-relevant="additions"></div></div>
         <form id="duelo-acao">
           <div id="duelo-atalhos" class="atalhos" hidden>
             <p class="atalhos-rotulo" id="duelo-atalhos-rotulo">Ações possíveis <span>(preenchem o campo; você pode editar antes de enviar)</span></p>
