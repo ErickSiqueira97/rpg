@@ -108,7 +108,7 @@
 /* Loja: botão na barra do topo e janela com cabeçalho fixo, abas e grade de cartões. */
 .barra-superior .botao-loja {
   margin: 0; min-height: 2.75rem; padding: 0 0.6rem; background: transparent; border: 0; border-bottom: 1px solid transparent;
-  border-radius: 0; color: var(--sepia, #a6a39a); font: 600 0.72rem/1 var(--texto, serif); text-transform: uppercase; letter-spacing: 0.12em; cursor: pointer;
+  border-radius: 0; color: var(--sepia, #a6a39a); font: 600 0.75rem/1 var(--texto, serif); text-transform: uppercase; letter-spacing: 0.12em; cursor: pointer;
 }
 .barra-superior .botao-loja::before { content: "◆ "; color: var(--ouro, #d4b06a); }
 .barra-superior .botao-loja:hover { border-bottom-color: var(--filete, #5c5a53); }
@@ -128,7 +128,7 @@ dialog.loja .loja-abas [role=tab] { margin: 0 0 -1px; min-height: 2.75rem; white
 .loja-grade { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: 0.75rem; }
 .loja-cartao { display: flex; flex-direction: column; gap: 0.35rem; padding: 0.75rem; border: 1px solid var(--filete, #5c5a53); min-width: 0; }
 .loja-cartao[data-em-uso="true"] { border-color: var(--ouro, #d4b06a); box-shadow: 0 0 0 1px var(--ouro, #d4b06a); }
-.loja-cartao-selo { align-self: flex-start; font: 600 0.68rem/1.3 var(--texto, serif); text-transform: uppercase; letter-spacing: 0.1em; color: var(--ouro, #d4b06a); }
+.loja-cartao-selo { align-self: flex-start; font: 600 0.75rem/1.3 var(--texto, serif); text-transform: uppercase; letter-spacing: 0.1em; color: var(--ouro, #d4b06a); }
 .loja-cartao-nome { margin: 0; font: 600 1.05rem/1.25 var(--texto, serif); overflow-wrap: anywhere; }
 .loja-cartao-desc { margin: 0; flex: 1; font-size: 0.88rem; color: var(--sepia, #a6a39a); }
 .loja-cartao-botoes { display: flex; gap: 0.4rem; margin-top: 0.3rem; }

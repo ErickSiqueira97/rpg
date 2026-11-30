@@ -4,12 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>RPG Multiverso</title>
+  <meta name="description" content="RPG de texto em português: crie seu herói, jogue sagas narradas, monte o equipamento e enfrente outros jogadores em duelos por turnos.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap">
-  <link rel="stylesheet" href="/static/styles.css?v=8">
-  <link rel="stylesheet" href="/static/gravura.css?v=33">
-  <link rel="stylesheet" href="/static/mesa/mesa.css?v=6">
+  <link rel="stylesheet" href="/static/styles.css?v=9">
+  <link rel="stylesheet" href="/static/gravura.css?v=37">
+  <link rel="stylesheet" href="/static/mesa/mesa.css?v=7">
   <script src="/static/tema.js?v=3"></script>
 </head>
 <body>
@@ -39,20 +40,30 @@
     </details>
   </div>
 
+  <main id="principal">
   <section id="auth" class="gravura">
     <header class="frontispicio">
       <p class="sobretitulo">Crônicas de muitos mundos</p>
       <h1>RPG Multiverso</h1>
       <p class="vinheta" aria-hidden="true"><span>❦</span></p>
     </header>
-    <h2>Entrar</h2>
-    <form id="auth-form">
+    <h2 id="auth-titulo" class="visually-hidden">Acesso</h2>
+    <div role="tablist" class="auth-modos" aria-labelledby="auth-titulo">
+      <button type="button" role="tab" id="auth-tab-entrar" aria-controls="auth-form" aria-selected="true" data-modo="entrar">Entrar</button>
+      <button type="button" role="tab" id="auth-tab-criar" aria-controls="auth-form" aria-selected="false" data-modo="criar">Criar conta</button>
+    </div>
+    <form id="auth-form" role="tabpanel" aria-labelledby="auth-tab-entrar" data-modo="entrar">
       <label for="usuario">Usuário</label>
       <input id="usuario" name="usuario" required minlength="3" maxlength="24" autocomplete="username" autocapitalize="none" spellcheck="false">
+      <p id="auth-ajuda" class="auth-ajuda" hidden>De 3 a 24 letras, números ou _. É o nome que os outros jogadores veem nos duelos.</p>
       <label for="senha">Senha</label>
       <input id="senha" name="senha" type="password" required minlength="6" maxlength="72" autocomplete="current-password">
-      <button type="submit">Entrar</button>
-      <button type="button" id="cadastrar">Cadastrar</button>
+      <div id="auth-confirmar" hidden>
+        <label for="senha2">Repita a senha</label>
+        <input id="senha2" name="senha2" type="password" minlength="6" maxlength="72" autocomplete="new-password">
+      </div>
+      <p id="auth-erro" class="auth-erro" role="alert"></p>
+      <button type="submit" id="auth-enviar" class="botao-selo">Entrar</button>
     </form>
   </section>
 
@@ -64,30 +75,38 @@
       <button type="button" id="sair">Sair</button>
       <a href="/changelog">Changelog</a>
     </header>
-    <nav class="lobby-nav" aria-label="Seções do lobby">
-      <a href="#sec-personagens">Personagens</a>
-      <a href="#hub">Cidade</a>
-      <a href="#sec-saga">Saga</a>
-      <a href="#sec-aventuras">Aventuras <span class="contador" data-contador="aventuras" hidden></span></a>
-      <a href="#sec-duelos">Duelos <span class="contador" data-contador="duelos" hidden></span></a>
+    <nav class="lobby-nav" aria-label="Telas do lobby">
+    <div role="tablist" class="lobby-abas" aria-label="Telas do lobby">
+      <button type="button" role="tab" id="tela-tab-herois" aria-controls="tela-herois" aria-selected="true" data-tela="herois"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3 L15 6 L15 10 Q15 14 12 15 Q9 14 9 10 L9 6 Z M5 21 Q5 15 12 15 Q19 15 19 21"/></svg><span class="lobby-aba-rotulo">Heróis</span></button>
+      <button type="button" role="tab" id="tela-tab-saga" aria-controls="tela-saga" aria-selected="false" data-tela="saga"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 4 L17 4 Q19 4 19 6 L19 20 L7 20 Q5 20 5 18 Z M8 8 L16 8 M8 11 L16 11 M8 14 L13 14"/></svg><span class="lobby-aba-rotulo">Saga</span></button>
+      <button type="button" role="tab" id="tela-tab-aventuras" aria-controls="tela-aventuras" aria-selected="false" data-tela="aventuras"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3 L14.5 9.5 L21 10 L16 14.5 L17.5 21 L12 17.5 L6.5 21 L8 14.5 L3 10 L9.5 9.5 Z"/></svg><span class="lobby-aba-rotulo">Aventuras</span> <span class="contador" data-contador="aventuras" hidden></span></button>
+      <button type="button" role="tab" id="tela-tab-duelos" aria-controls="tela-duelos" aria-selected="false" data-tela="duelos"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4 L14 14 M14 14 L12 16 M14 14 L16 12 M20 4 L10 14 M10 14 L12 16 M10 14 L8 12 M15 17 L18 20 M9 17 L6 20"/></svg><span class="lobby-aba-rotulo">Duelos</span> <span class="contador" data-contador="duelos" hidden></span></button>
+    </div>
     </nav>
     <section id="pendencias" class="pendencias" aria-labelledby="pendencias-titulo" aria-live="polite" hidden>
       <h2 id="pendencias-titulo" class="visually-hidden">Ações pendentes</h2>
       <ul id="pendencias-lista"></ul>
     </section>
-    <h2 id="sec-personagens">Seus personagens</h2>
-    <div id="personagens" class="cards"></div>
-    <p><button type="button" id="abrir-ficha">Novo personagem</button></p>
-    <section id="hub" hidden>
-      <h2 id="hub-nome"></h2>
-      <p id="hub-classe" class="muted"></p>
+    <div role="tabpanel" id="tela-herois" class="lobby-tela" aria-labelledby="tela-tab-herois">
+    <div class="herois-fila">
+      <h2 id="sec-personagens">Seus heróis</h2>
+      <div id="personagens" class="cards"></div>
+      <p><button type="button" id="abrir-ficha">Novo personagem</button></p>
+    </div>
+    <section id="hub" hidden aria-labelledby="hub-nome">
+      <header class="hub-cabecalho">
+        <div>
+          <h2 id="hub-nome"></h2>
+          <p id="hub-classe" class="muted"></p>
+        </div>
+        <button type="button" id="hub-perfil" class="link">Perfil</button>
+      </header>
       <div role="tablist" aria-label="Hub do personagem">
         <button type="button" role="tab" id="hub-tab-mochila" aria-controls="hub-painel-mochila" aria-selected="true">Mochila</button>
         <button type="button" role="tab" id="hub-tab-tecnicas" aria-controls="hub-painel-tecnicas" aria-selected="false">Técnicas</button>
         <button type="button" role="tab" id="hub-tab-missao" aria-controls="hub-painel-missao" aria-selected="false">Missão</button>
         <button type="button" role="tab" id="hub-tab-treino" aria-controls="hub-painel-treino" aria-selected="false">Treino</button>
       </div>
-      <button type="button" id="hub-abrir-loja" class="botao-contorno hub-loja">Loja</button>
       <div role="tabpanel" id="hub-painel-mochila" aria-labelledby="hub-tab-mochila">
         <section id="cidade-inventario" class="inventario" aria-label="Inventário"></section>
         <h4>Baú da casa</h4>
@@ -146,11 +165,15 @@
         <pre id="treino-log" aria-live="polite"></pre>
       </div>
     </section>
+    </div>
+    <div role="tabpanel" id="tela-saga" class="lobby-tela" aria-labelledby="tela-tab-saga" hidden>
     <h2 id="sec-saga">Saga</h2>
     <section id="saga-campanha" class="saga-campanha" aria-labelledby="sec-saga">
       <p class="muted" id="saga-vazia">Escolha um personagem para ver a saga.</p>
       <div id="saga-lista"></div>
     </section>
+    </div>
+    <div role="tabpanel" id="tela-aventuras" class="lobby-tela" aria-labelledby="tela-tab-aventuras" hidden>
     <h2 id="sec-aventuras">Suas aventuras</h2>
     <div id="aventuras" class="cards"></div>
     <details id="vazias">
@@ -186,6 +209,8 @@
       <h3>Seus rascunhos</h3>
       <div id="biblioteca-lista" class="cards"></div>
     </section>
+    </div>
+    <div role="tabpanel" id="tela-duelos" class="lobby-tela" aria-labelledby="tela-tab-duelos" hidden>
     <h2 id="sec-duelos">Duelos</h2>
     <section id="duelos" aria-label="Duelos entre jogadores">
       <div class="duelos-acoes">
@@ -216,6 +241,7 @@
       <ul id="duelos-lista" class="duelos-lista"></ul>
       <p id="duelos-vazio" class="muted">Nenhum duelo ainda. Desafie alguém ou entre na ranqueada.</p>
     </section>
+    </div>
   </section>
 
   <dialog id="ficha-dialog" class="gravura" aria-labelledby="ficha-titulo">
@@ -547,6 +573,8 @@
       </div>
     </div>
   </section>
+  </main>
+
   <dialog id="feedback-dialog" class="gravura perfil feedback" aria-labelledby="feedback-titulo">
     <form id="feedback-form" method="dialog">
       <h2 id="feedback-titulo">Relatar ao time</h2>
@@ -711,12 +739,12 @@
     </section>
   </dialog>
   <footer>
-    <p>Regras traduzidas e adaptadas. This work includes material from the System Reference Document 5.2 (“SRD 5.2”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.</p>
+    <p class="credito-srd">Regras traduzidas e adaptadas. This work includes material from the System Reference Document 5.2 (“SRD 5.2”) by Wizards of the Coast LLC, available at <a href="https://www.dndbeyond.com/srd" rel="noopener noreferrer" target="_blank">dndbeyond.com/srd</a>. The SRD 5.2 is licensed under the <a href="https://creativecommons.org/licenses/by/4.0/legalcode" rel="noopener noreferrer" target="_blank">Creative Commons Attribution 4.0 International License</a>.</p>
   </footer>
   <script src="/static/retrato.js?v=3"></script>
-  <script src="/static/inventario.js?v=5"></script>
+  <script src="/static/inventario.js?v=6"></script>
   <script src="/static/loja.js?v=2"></script>
-  <script src="/static/app.js?v=33"></script>
-  <script src="/static/duelos.js?v=9"></script>
+  <script src="/static/app.js?v=35"></script>
+  <script src="/static/duelos.js?v=10"></script>
 </body>
 </html>

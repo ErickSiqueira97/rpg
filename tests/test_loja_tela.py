@@ -24,7 +24,7 @@ def test_loja_e_uma_janela_com_abas_e_grade():
     # Uma loja só: as quatro abas de Runas dividem um painel e a cidade não tem mais lista própria.
     for aba in ("equipamentos", "pocoes", "pergaminhos", "servicos"):
         assert f'data-aba="{aba}"' in janela and f'id="loja-tab-{aba}"' in janela
-    assert 'id="cidade-loja"' not in HTML and 'id="hub-tab-loja"' not in HTML and 'id="hub-abrir-loja"' in HTML
+    assert 'id="cidade-loja"' not in HTML and 'id="hub-tab-loja"' not in HTML and 'id="hub-abrir-loja"' not in HTML  # Loja num lugar só: o botão do topo
     assert "loja-ir-cidade" not in HTML and "loja-ir-cidade" not in APP
     assert 'id="abrir-loja"' in HTML.split('<div class="barra-superior">', 1)[1].split("</div>", 1)[0]
 
