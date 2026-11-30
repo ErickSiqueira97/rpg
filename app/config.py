@@ -120,6 +120,8 @@ class Settings:
     pix_prazo_minutos: int = 30
     taxa_pix: float = 0.0099
     taxa_cartao: float = 0.0498
+    # Painel /admin (docs/admin.md). Vazio: ninguém é admin.
+    admin_usuarios: tuple[str, ...] = ()
 
     @property
     def secrets(self) -> tuple[str, ...]:
@@ -136,6 +138,11 @@ class Settings:
             )
             if secret
         )
+
+
+def admin_usuarios(value: str) -> tuple[str, ...]:
+    """Nomes de usuário com acesso ao /admin, sem diferenciar maiúsculas."""
+    return tuple(dict.fromkeys(p.strip().casefold() for p in value.replace(chr(10), ",").split(",") if p.strip()))
 
 
 def load_settings(env: dict[str, str] | None = None) -> Settings:
@@ -203,4 +210,5 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         pagamento_limite_diario_cents=_int("PAGAMENTO_LIMITE_DIARIO_CENTS", get("PAGAMENTO_LIMITE_DIARIO_CENTS"), 20000),
         pagamento_cartao_idade_min_dias=_int("PAGAMENTO_CARTAO_IDADE_MIN_DIAS", get("PAGAMENTO_CARTAO_IDADE_MIN_DIAS"), 3),
         pix_prazo_minutos=_int("PIX_PRAZO_MINUTOS", get("PIX_PRAZO_MINUTOS"), 30),
+        admin_usuarios=admin_usuarios(get("ADMIN_USUARIOS")),
     )

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Administração — RPG Multiverso</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap">
+  <link rel="stylesheet" href="/static/styles.css?v=7">
+  <link rel="stylesheet" href="/static/gravura.css?v=8">
+  <script src="/static/tema.js?v=3"></script>
+  <style>
+    body.admin { margin: 0; padding: 0 16px 2rem; overflow-x: hidden; }
+    .admin main, .admin .topo { max-width: 60rem; margin: 0 auto; }
+    .admin .topo { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1rem; padding-top: 1rem; }
+    .admin .topo p { margin: 0; }
+    .admin .abas { display: flex; gap: 0.5rem; margin: 1rem 0 0.75rem; border-bottom: 1px solid var(--filete); }
+    .admin .abas button { font: 400 1.1rem/1.2 var(--titulo); background: transparent; border: 1px solid var(--filete); border-bottom: 0; color: var(--sepia); padding: 0.4rem 0.9rem; border-radius: 0; margin-bottom: -1px; }
+    .admin .abas button[aria-selected="true"] { color: var(--tinta); background: var(--papel); border-color: var(--tinta); border-bottom: 1px solid var(--papel); }
+    .admin .filtros { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: end; margin-bottom: 0.75rem; }
+    .admin .filtros label { display: flex; flex-direction: column; font: italic 0.9rem/1.2 var(--titulo-italico); color: var(--sepia); gap: 0.2rem; }
+    .admin .filtros select { font: 400 1rem/1.3 var(--texto); color: var(--tinta); background: var(--papel); border: 0; border-bottom: 1px solid var(--tinta); padding: 0.2rem 0; min-width: 8rem; }
+    .admin .resumo { margin: 0 0 0.5rem; color: var(--sepia); font-style: italic; }
+    .admin ol.relatos { list-style: none; margin: 0; padding: 0; }
+    .admin .relato { border-top: 1px solid var(--filete); padding: 0.75rem 0; overflow-wrap: anywhere; }
+    .admin .relato header { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; align-items: baseline; font-size: 0.95rem; color: var(--sepia); }
+    .admin .relato .jogador { color: var(--tinta); font-weight: 600; }
+    .admin .etiqueta { font: 400 0.85rem/1 var(--titulo); letter-spacing: 0.04em; border: 1px solid currentColor; padding: 0.15rem 0.4rem; }
+    .admin .etiqueta.bug, .admin .etiqueta.st-novo { color: var(--carmim); }
+    .admin .texto { margin: 0.4rem 0; white-space: pre-wrap; font: 400 1.0625rem/1.5 var(--texto); }
+    .admin .contexto { margin: 0; font-size: 0.9rem; color: var(--sepia); }
+    .admin .acoes { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
+    .admin .acoes button, .admin .paginacao button { font: 400 0.95rem/1.2 var(--texto); background: transparent; color: var(--tinta); border: 1px solid var(--tinta); border-radius: 0; padding: 0.3rem 0.7rem; }
+    .admin .acoes button[aria-pressed="true"] { background: var(--carmim); border-color: var(--carmim); color: var(--carmim-tinta); }
+    .admin button:disabled { opacity: 0.5; }
+    .admin .paginacao { display: flex; gap: 0.5rem; align-items: center; justify-content: center; margin-top: 1rem; }
+    .admin .restrito { text-align: center; padding: 3rem 0; }
+    .admin .restrito h2 { font: 400 clamp(1.8rem, 7vw, 2.4rem)/1.1 var(--titulo); margin: 0 0 0.5rem; }
+  </style>
+</head>
+<body class="admin">
+  <header class="topo gravura">
+    <h1>Administração</h1>
+    <p><span id="quem"></span> <a href="/">Voltar ao jogo</a></p>
+  </header>
+  <main class="gravura">
+    <p id="carregando" class="resumo">Conferindo acesso…</p>
+    <section id="restrito" class="restrito" hidden>
+      <h2>Acesso restrito</h2>
+      <p id="restrito-motivo">Esta página é só para a administração do jogo.</p>
+    </section>
+    <div id="painel" hidden>
+      <nav class="abas" role="tablist">
+        <button type="button" role="tab" id="aba-relatos" aria-selected="true" aria-controls="relatos-painel">Relatos</button>
+      </nav>
+      <section id="relatos-painel" role="tabpanel" aria-labelledby="aba-relatos">
+        <form class="filtros" id="filtros">
+          <label>Tipo
+            <select id="filtro-tipo">
+              <option value="">Todos</option>
+              <option value="bug">Bug</option>
+              <option value="melhoria">Melhoria</option>
+              <option value="ideia">Ideia</option>
+            </select>
+          </label>
+          <label>Status
+            <select id="filtro-status">
+              <option value="">Todos</option>
+              <option value="novo">Novo</option>
+              <option value="visto">Visto</option>
+              <option value="resolvido">Resolvido</option>
+            </select>
+          </label>
+        </form>
+        <p id="resumo" class="resumo" role="status"></p>
+        <ol id="relatos" class="relatos"></ol>
+        <nav class="paginacao" id="paginacao" hidden>
+          <button type="button" id="anterior">Anterior</button>
+          <span id="pagina-atual"></span>
+          <button type="button" id="proxima">Próxima</button>
+        </nav>
+      </section>
+    </div>
+  </main>
+  <script src="/static/admin.js?v=1"></script>
+</body>
+</html>
