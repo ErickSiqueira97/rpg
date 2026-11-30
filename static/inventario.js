@@ -313,8 +313,8 @@
   const VITRUVIO = "/static/art/vitruviano.svg";
   const POSE = {
     cabeca: "translate(70 42)",
-    armadura: "translate(70 36)",
-    manto: "translate(70 38) scale(1 0.86)",
+    armadura: "translate(170 34) scale(0.86 0.96) translate(-100 0)",
+    manto: "translate(170 40) scale(0.95 0.88) translate(-100 0)",
     pes: "translate(70 -12)",
     arma: "translate(304 112) rotate(180) translate(-54 -192)",
     escudo: "translate(-114 -46)",

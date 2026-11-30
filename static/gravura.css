@@ -2213,3 +2213,19 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 .inv-icone .ico-hachura { stroke: none; }
 .inv-icone .ico-traco { fill: none; stroke: currentColor; }
 .gravura .inv-medalha .inv-icone .ico-tom { fill-opacity: 0.28; }
+
+/* Medalhões escuros (mesma vitrine do inventário): disco de ônix, aro na cor da raridade, ícone em latão. */
+.gravura .inv-medalha {
+  border: 1.5px solid color-mix(in srgb, var(--cor-raridade) 85%, #000);
+  color: #d8b86a;
+  background:
+    radial-gradient(circle at 35% 28%, rgb(255 236 190 / 14%), transparent 50%),
+    radial-gradient(circle at 50% 55%, #241a10 0 55%, #0d0906 100%);
+  box-shadow: inset 0 0 0 2px #000, inset 0 -4px 8px rgb(0 0 0 / 60%), 0 0 0 1px color-mix(in srgb, var(--cor-raridade) 40%, transparent), 0 2px 4px rgb(0 0 0 / 45%);
+}
+.gravura .inv-medalha[data-raridade="comum"] { --cor-raridade: #7d6a4c; }
+.gravura .inv-medalha[data-raridade="incomum"] { --cor-raridade: #a77b52; }
+.gravura .inv-medalha[data-raridade="raro"], .gravura .inv-medalha[data-raridade="lendario"] { --cor-raridade: #c2a15a; }
+.gravura .inv-medalha[data-raridade="epico"], .gravura .inv-medalha[data-raridade="mitico"] { --cor-raridade: #b8413f; }
+.gravura .inv-medalha .inv-icone { filter: drop-shadow(0 1px 0 #000); }
+.gravura .inv-medalha .inv-icone .ico-tom { fill-opacity: 0.3; }
