@@ -85,6 +85,8 @@ from app.engine.world import (
 from app.story import clean_line, validate_attributes
 from app.engine.npcs import mundo_publico
 from app.gateway_pagamento import GatewayFalso
+from app.grupo import GrupoService
+from app.grupo import instalar_rotas as instalar_rotas_grupo
 from app.gateway_mercadopago import GatewayMercadoPago, assinatura_valida
 from app.pagamentos import ABERTOS, METODOS, PagamentoErro, criar_pedido, pacotes_publicos, processar_aviso, reconciliar, sincronizar
 from app.seguranca import TentativasLogin
@@ -180,6 +182,9 @@ def create_app(
     app.state.gateway = gateway
     app.state.narrator = narrator
     install_pvp_routes(app, store, narrator, authenticate=_user, error=_erro, read_body=_body)
+    # Campanha em grupo (app/grupo.py): mesa de 2 a 6 heróis, rodada com todos prontos.
+    app.state.grupos = GrupoService(store, narrator, settings, clock)
+    instalar_rotas_grupo(app, app.state.grupos, authenticate=_user, error=_erro, read_body=_body)
     app.state.now = clock
     app.state.providers = providers
 

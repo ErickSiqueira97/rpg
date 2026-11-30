@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap">
   <link rel="stylesheet" href="/static/styles.css?v=9">
-  <link rel="stylesheet" href="/static/gravura.css?v=50">
+  <link rel="stylesheet" href="/static/gravura.css?v=51">
   <link rel="stylesheet" href="/static/mapa.css?v=12">
   <link rel="stylesheet" href="/static/mesa/mesa.css?v=7">
   <script src="/static/tema.js?v=3"></script>
@@ -82,6 +82,7 @@
       <button type="button" role="tab" id="tela-tab-saga" aria-controls="tela-saga" aria-selected="false" data-tela="saga"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 4 L17 4 Q19 4 19 6 L19 20 L7 20 Q5 20 5 18 Z M8 8 L16 8 M8 11 L16 11 M8 14 L13 14"/></svg><span class="lobby-aba-rotulo">Saga</span></button>
       <button type="button" role="tab" id="tela-tab-aventuras" aria-controls="tela-aventuras" aria-selected="false" data-tela="aventuras"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3 L14.5 9.5 L21 10 L16 14.5 L17.5 21 L12 17.5 L6.5 21 L8 14.5 L3 10 L9.5 9.5 Z"/></svg><span class="lobby-aba-rotulo">Aventuras</span> <span class="contador" data-contador="aventuras" hidden></span></button>
       <button type="button" role="tab" id="tela-tab-duelos" aria-controls="tela-duelos" aria-selected="false" data-tela="duelos"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4 L14 14 M14 14 L12 16 M14 14 L16 12 M20 4 L10 14 M10 14 L12 16 M10 14 L8 12 M15 17 L18 20 M9 17 L6 20"/></svg><span class="lobby-aba-rotulo">Duelos</span> <span class="contador" data-contador="duelos" hidden></span></button>
+      <button type="button" role="tab" id="tela-tab-grupo" aria-controls="tela-grupo" aria-selected="false" data-tela="grupo"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 8 a2.5 2.5 0 1 0 0.01 0 M16 8 a2.5 2.5 0 1 0 0.01 0 M12 10 a2.5 2.5 0 1 0 0.01 0 M3 19 Q3 14 8 14 Q10 14 11 15 M21 19 Q21 14 16 14 Q14 14 13 15 M7 21 Q7 16 12 16 Q17 16 17 21"/></svg><span class="lobby-aba-rotulo">Campanha</span> <span class="contador" data-contador="grupo" hidden></span></button>
     </div>
     </nav>
     <section id="pendencias" class="pendencias" aria-labelledby="pendencias-titulo" aria-live="polite" hidden>
@@ -242,6 +243,29 @@
       <h3>Seus duelos</h3>
       <ul id="duelos-lista" class="duelos-lista"></ul>
       <p id="duelos-vazio" class="muted">Nenhum duelo ainda. Desafie alguém ou entre na ranqueada.</p>
+    </section>
+    </div>
+    <div role="tabpanel" id="tela-grupo" class="lobby-tela" aria-labelledby="tela-tab-grupo" hidden>
+    <h2 id="sec-grupo">Campanha em grupo</h2>
+    <section id="grupo" aria-label="Campanhas em grupo">
+      <p class="muted">De 2 a 6 heróis na mesma história, ao vivo: cada um escreve a ação e marca pronto; quando todos estão prontos, o mestre rola os dados de cada um e narra a rodada.</p>
+      <div id="grupo-discord" class="grupo-discord" hidden></div>
+      <div class="duelos-acoes">
+        <form id="grupo-form" class="duelo-cartao">
+          <h3>Abrir uma mesa</h3>
+          <label for="grupo-historia">História</label>
+          <select id="grupo-historia" required></select>
+          <p id="grupo-historia-info" class="muted"></p>
+          <label for="grupo-personagem">Seu personagem</label>
+          <select id="grupo-personagem" required></select>
+          <label for="grupo-convidados">Convidar (nomes de jogador, separados por vírgula)</label>
+          <input id="grupo-convidados" maxlength="200" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="ex.: sasa, teemo">
+          <button type="submit">Criar mesa</button>
+        </form>
+      </div>
+      <h3>Suas mesas</h3>
+      <ul id="grupo-lista" class="duelos-lista"></ul>
+      <p id="grupo-vazio" class="muted">Nenhuma mesa ainda. Abra uma e chame o grupo.</p>
     </section>
     </div>
   </section>
@@ -542,6 +566,47 @@
       </div>
     </div>
   </section>
+  <section id="grupo-mesa" class="gravura" hidden>
+    <header class="topo">
+      <button type="button" id="grupo-voltar">Início</button>
+      <h1 id="grupo-titulo">Campanha</h1>
+      <button type="button" id="grupo-atualizar">Atualizar</button>
+      <p id="grupo-meta"></p>
+    </header>
+    <div class="mesa">
+      <div class="coluna-log">
+        <div id="grupo-discord-mesa" class="grupo-discord-mesa"></div>
+        <section id="grupo-marcos" class="grupo-marcos" aria-label="Objetivo e marcos"></section>
+        <h2 class="visually-hidden">Crônica da campanha</h2>
+        <div class="log-moldura"><div id="grupo-log" tabindex="-1" aria-live="polite" aria-relevant="additions"></div></div>
+        <div id="grupo-dados" class="grupo-dados" aria-live="polite"></div>
+        <div id="grupo-preparo" class="grupo-preparo" hidden>
+          <p id="grupo-preparo-texto"></p>
+          <button type="button" id="grupo-iniciar">Começar a campanha</button>
+          <button type="button" id="grupo-convidar" class="botao-secundario">Convidar jogador</button>
+        </div>
+        <form id="grupo-acao" hidden>
+          <label for="grupo-texto">Sua ação nesta rodada</label>
+          <textarea id="grupo-texto" maxlength="1500" placeholder="O que seu personagem faz enquanto o grupo age" aria-describedby="grupo-dica"></textarea>
+          <p id="grupo-dica" class="acao-dica">Enter marca pronto · Shift+Enter quebra a linha. Dá para desmarcar e mudar até todos ficarem prontos.</p>
+          <p id="grupo-status" class="grupo-status" role="status" aria-live="polite"></p>
+          <div class="acao-botoes">
+            <button type="submit" id="grupo-pronto">Marcar pronto</button>
+            <button type="button" id="grupo-narrar" class="botao-secundario" hidden>Narrar agora</button>
+          </div>
+        </form>
+        <div id="grupo-fim" class="fim-missao" role="status" hidden>
+          <p id="grupo-fim-texto"></p>
+          <button type="button" id="grupo-fim-voltar" class="botao-selo">Voltar ao início</button>
+        </div>
+        <p class="duelo-regras"><button type="button" id="grupo-sair">Sair da mesa</button></p>
+      </div>
+      <div class="coluna-painel">
+        <h2 class="visually-hidden">O grupo</h2>
+        <div id="grupo-jogadores" class="lutadores"></div>
+      </div>
+    </div>
+  </section>
   <section id="duelo" class="gravura" hidden>
     <header class="topo">
       <button type="button" id="duelo-voltar">Início</button>
@@ -759,7 +824,8 @@
   <script src="/static/loja.js?v=4"></script>
   <script src="/static/diamantes.js?v=3"></script>
   <script src="/static/mapa.js?v=12"></script>
-  <script src="/static/app.js?v=43"></script>
+  <script src="/static/app.js?v=44"></script>
   <script src="/static/duelos.js?v=10"></script>
+  <script src="/static/grupo.js?v=1"></script>
 </body>
 </html>
