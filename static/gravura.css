@@ -2031,7 +2031,7 @@ body:has(#lobby:not([hidden])) { max-width: 80rem; }
     background-color: var(--papel); background-image: var(--grao);
     border-top: 1px solid var(--ouro); border-bottom: 0; box-shadow: 0 -0.4rem 1.2rem rgb(0 0 0 / 22%);
   }
-  #lobby .lobby-abas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; }
+  #lobby .lobby-abas { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; }
   #lobby .lobby-abas [role="tab"] {
     flex-direction: column; justify-content: center; gap: 0.2rem; min-height: 3.6rem; padding: 0.3rem 0.1rem;
     border-bottom: 0; border-top: 3px solid transparent; font-size: 0.82rem;
@@ -2279,3 +2279,33 @@ dialog.loja .loja-saldo::before {
 .gravura .dia-titulo { font-family: "IM Fell English SC", Georgia, serif; font-size: 1.25rem; }
 .gravura .dia-beneficios { margin: 0.2rem 0 0.4rem; padding-left: 1.1rem; }
 .gravura .dia-ativo { font-style: italic; color: var(--ouro, #a8822a); }
+
+/* Campanha em grupo (static/grupo.js) */
+.botao-discord { display: inline-flex; align-items: center; gap: 0.55rem; min-height: 2.75rem; padding: 0.45rem 1rem; border-radius: 0.4rem;
+  background: #5865f2; color: #fff; font: 600 1rem/1.2 "EB Garamond", Georgia, serif; text-decoration: none; }
+.botao-discord:hover, .botao-discord:focus-visible { background: #4752c4; color: #fff; outline: 2px solid var(--ouro, #a8822a); outline-offset: 2px; }
+.botao-discord svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.botao-discord.compacto { min-height: 2.4rem; padding: 0.3rem 0.8rem; font-size: 0.95rem; }
+.grupo-discord { display: grid; gap: 0.4rem; justify-items: start; margin: 0.4rem 0 1rem; }
+.grupo-discord-mesa:empty { display: none; }
+.grupo-discord-mesa { margin-bottom: 0.6rem; }
+.grupo-marcos { margin-bottom: 0.6rem; }
+.grupo-marcos ul { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; margin: 0.2rem 0 0; padding: 0; list-style: none; font-size: 0.92rem; color: var(--sepia, #5a3f27); }
+.grupo-marcos li.feito { color: var(--ouro, #a8822a); font-weight: 600; }
+.grupo-objetivo { margin: 0; font-style: italic; }
+.grupo-msg { margin: 0 0 0.7rem; white-space: pre-wrap; }
+.grupo-jogador { color: var(--sepia, #5a3f27); }
+.grupo-sistema { font-style: italic; color: var(--ouro, #a8822a); }
+.grupo-dados:empty { display: none; }
+.grupo-dados { display: grid; gap: 0.6rem; margin: 0.6rem 0; }
+.grupo-status { margin: 0.2rem 0 0.4rem; font-style: italic; color: var(--sepia, #5a3f27); }
+.grupo-preparo { display: grid; gap: 0.5rem; justify-items: start; margin: 0.8rem 0; }
+.grupo-preparo p { margin: 0; }
+.grupo-heroi { padding: 0.6rem 0.75rem; border: 1px solid var(--filete, #8a6c4c); margin-bottom: 0.5rem; }
+.grupo-heroi p { margin: 0; }
+.grupo-heroi.voce { border-width: 2px; border-color: var(--ouro, #a8822a); }
+.grupo-heroi-nome { font-family: "IM Fell English SC", Georgia, serif; font-size: 1.1rem; }
+.grupo-selo { font-size: 0.85rem; font-style: italic; }
+.grupo-heroi.pronto .grupo-selo { color: #2f6b2f; font-style: normal; font-weight: 600; }
+.grupo-heroi .barra-vida { margin-top: 0.3rem; }
+.grupo-jogadores { margin: 0.2rem 0 0.5rem; }
