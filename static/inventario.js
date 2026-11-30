@@ -155,7 +155,7 @@
       svg("path", { d: "M72 72 C84 66 116 66 128 72 C134 76 136 86 134 98 L130 132 C128 146 125 156 123 164 L77 164 C75 156 72 146 70 132 L66 98 C64 86 66 76 72 72 Z" }),
       svg("path", { d: "M93 52 L107 52 L108 68 L92 68 Z" }),
       svg("ellipse", { cx: 100, cy: 38, rx: 15, ry: 18 }),
-      // Manequim de madeira articulado (docs/arte.md): juntas de latão nos ombros, cotovelos e joelhos.
+      // Manequim de madeira articulado (docs/arte/ART-BIBLE.md): juntas de latão nos ombros, cotovelos e joelhos.
       ...[[71, 78, 5], [129, 78, 5], [56, 143, 3.6], [144, 143, 3.6], [88, 250, 4.2], [112, 250, 4.2], [100, 60, 3]]
         .map(([cx, cy, r]) => svg("circle", { cx, cy, r, class: "inv-junta" })),
       svg("path", { d: "M100 22 Q104 30 100 38", class: "inv-fio inv-veio" }),
@@ -394,7 +394,7 @@
     return selo;
   }
 
-  // Medalhão 1:1 do item (docs/arte.md): disco com a cor da raridade, anel em bisel e o ícone cheio.
+  // Medalhão 1:1 do item (docs/arte/ART-BIBLE.md): disco com a cor da raridade, anel em bisel e o ícone cheio.
   function medalha(item, raridade) {
     const m = html("span", "inv-moldura inv-medalha");
     m.dataset.raridade = raridade || "comum";

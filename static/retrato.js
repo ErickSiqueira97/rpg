@@ -1,4 +1,4 @@
-// Retratos em busto (docs/arte.md): SVG montado de partes, sem imagens de fora nem sorteio.
+// Retratos em busto (docs/arte/ART-BIBLE.md): SVG montado de partes, sem imagens de fora nem sorteio.
 // Raça decide rosto e cabeça (orelhas, chifres, focinho, placas, auréola); classe decide roupa,
 // peça de cabeça e emblema. Mesmo enquadramento 3:4, mesma luz (alto à esquerda), mesma paleta.
 // O jogador também pode enviar a própria imagem. API: window.rpgRetrato {desenhar, mostrar, montarSeletor}.

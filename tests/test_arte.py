@@ -1,4 +1,4 @@
-"""Direção de arte (docs/arte.md): bustos por raça e classe, ornamento único e nenhum glifo sorteado."""
+"""Direção de arte (docs/arte/ART-BIBLE.md): bustos por raça e classe, ornamento único e nenhum glifo sorteado."""
 
 import re
 from pathlib import Path
@@ -20,8 +20,8 @@ def _chaves(bloco_inicio: str) -> set[str]:
 
 
 def test_art_bible_existe_e_define_as_regras():
-    bible = Path("docs/arte.md").read_text(encoding="utf-8")
-    for regra in ("3:4", "1:1", "alto à esquerda", "Traço por tamanho", "Superfícies", "frisão"):
+    bible = Path("docs/arte/ART-BIBLE.md").read_text(encoding="utf-8")
+    for regra in ("Cicatriz Gravada", "Três tons por material", "45°", "Traço por tamanho", "Superfícies", "Lista negativa", "arcano maior", "naipe"):
         assert regra in bible
 
 

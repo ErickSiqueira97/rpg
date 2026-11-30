@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Âncora de arte</title>
+  <link rel="stylesheet" href="/static/gravura.css">
+  <style>
+    body { margin: 0; padding: 1rem; font-family: "EB Garamond", Georgia, serif; }
+    main { display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); align-items: start; max-width: 76rem; margin: 0 auto; }
+    figure { margin: 0; display: grid; gap: 0.5rem; justify-items: center; }
+    figcaption { font-size: 0.95rem; color: var(--sepia); text-align: center; }
+    .retrato { width: min(100%, 18rem); }
+    .boneco { width: min(100%, 13rem); padding: 0.75rem; border: 1px solid var(--filete); background: color-mix(in srgb, var(--tinta) 8%, var(--papel)); }
+    .medalhas { display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; }
+    .medalhas figure { width: 6rem; }
+    .medalhas img { width: 6rem; height: 6rem; }
+    .medalhas strong { font: 600 0.85rem/1.2 "EB Garamond", serif; }
+    .mini { display: flex; gap: 1rem; align-items: end; justify-content: center; }
+    .mini img { filter: grayscale(1); }
+    h1 { font: 400 1.5rem/1.2 "IM Fell English SC", serif; text-align: center; }
+  </style>
+</head>
+<body class="gravura">
+  <h1>Âncora de estilo: Cicatriz Gravada</h1>
+  <main>
+    <figure><img class="retrato" src="/static/art/arcano-guerreiro.svg" alt="Guerreiro"><figcaption>Arcano maior · O Guerreiro</figcaption></figure>
+    <figure><img class="boneco" src="/static/art/boneco-ancora.svg" alt="Boneco com elmo de plumas, manto e espada longa"><figcaption>Boneco 200×360 com 3 itens</figcaption></figure>
+    <figure>
+      <div class="medalhas">
+        <figure><img src="/static/art/medalha-comum.svg" alt="Espadas: espada longa, comum"><strong>Comum</strong></figure>
+        <figure><img src="/static/art/medalha-raro.svg" alt="Paus: bordão, raro"><strong>Raro</strong></figure>
+        <figure><img src="/static/art/medalha-lendario.svg" alt="Ouros: anel, lendário"><strong>Lendário</strong></figure>
+      </div>
+      <figcaption>Arcanos menores 1:1 (Espadas, Paus, Ouros): raridade por cor, forma e texto</figcaption>
+    </figure>
+    <figure>
+      <div class="mini">
+        <img src="/static/art/arcano-guerreiro.svg" alt="" width="40" height="64">
+        <img src="/static/art/boneco-ancora.svg" alt="" width="54" height="96">
+        <img src="/static/art/medalha-comum.svg" alt="" width="64" height="64">
+        <img src="/static/art/medalha-raro.svg" alt="" width="64" height="64">
+        <img src="/static/art/medalha-lendario.svg" alt="" width="64" height="64">
+      </div>
+      <figcaption>Sem cor (cinza): 64 px; boneco 96 px</figcaption>
+    </figure>
+  </main>
+  <script>
+    // ?tema=escuro para ver a mesma arte sobre a superfície escura.
+    if (new URLSearchParams(location.search).get("tema") === "escuro") document.documentElement.setAttribute("data-theme", "dark");
+    else document.documentElement.setAttribute("data-theme", "light");
+  </script>
+</body>
+</html>
