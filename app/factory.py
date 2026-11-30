@@ -30,6 +30,7 @@ from app.missions import CATALOG as MISSIONS_CATALOG
 from app.missions import STARTER, mission_by_id
 from app.sagas import SAGAS, aplicar_entrada, contexto_campanha, memoria_inicial, pode_jogar
 from app.sagas import publica as publica_saga
+from app.mapas import POS_NO_MUNDO, mapa_da_missao, mapa_da_saga
 from app.moderation import Moderator
 from app.narrator import GameEvent, Narrator, new_saga_world
 from app.profiles import install_pvp_routes
@@ -696,7 +697,12 @@ def create_app(
         if character_id and character is None:
             return _erro(404, "nao_encontrado", "Ficha não encontrada.")
         sheet = (character.sheet or {}) if character else {}
-        return {"sagas": [publica_saga(saga, sheet) for saga in SAGAS.values()]}
+        em_andamento = {
+            s["roteiroId"] for s in store.list_sagas(user.id)
+            if character and s.get("personagemId") == character.id and not s.get("vazia")
+            and (s.get("objetivoStatus") or "ativa") != "concluida" and s.get("roteiroId")
+        }
+        return {"sagas": [{**publica_saga(saga, sheet), "mapa": mapa_da_saga(saga.id, sheet, em_andamento)} for saga in SAGAS.values()]}
 
     @app.get("/api/missoes")
     async def missoes_disponiveis():
@@ -710,6 +716,11 @@ def create_app(
                     "objetivo": script.objective,
                     "duracao": script.span,
                     "nivelSugerido": script.recommended_level,
+                    # Campos novos (opcionais): o mapa da missão em prévia e o lugar no mundo.
+                    "mapaId": "missao-" + script.id,
+                    "pos": POS_NO_MUNDO.get(script.id),
+                    "objetivos": [{"id": m[0], "titulo": m[1]} for m in script.markers],
+                    "mapa": mapa_da_missao(script.id),
                 }
                 for script in MISSIONS_CATALOG.values()
             ]

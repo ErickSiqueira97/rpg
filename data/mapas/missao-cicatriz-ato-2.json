@@ -1,0 +1,42 @@
+{
+  "id": "missao-cicatriz-ato-2",
+  "roteiroId": "cicatriz-ato-2",
+  "lugar": "Poço do Avesso",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Poço do Avesso",
+    "x": 500,
+    "y": 80,
+    "titulo": "Boca do poço"
+  },
+  "objetivos": [
+    {
+      "marco": "setoresAtravessados",
+      "subtitulo": "Setores invertidos",
+      "x": 300,
+      "y": 240
+    },
+    {
+      "marco": "clepsidraEncontrada",
+      "subtitulo": "Câmara da clepsidra",
+      "x": 680,
+      "y": 340
+    },
+    {
+      "marco": "vigiaSuperado",
+      "subtitulo": "Corredor do Vigia Treze-Badaladas",
+      "x": 380,
+      "y": 500
+    },
+    {
+      "marco": "registroDoFuturo",
+      "subtitulo": "Fundo que sobe",
+      "x": 640,
+      "y": 630
+    }
+  ]
+}

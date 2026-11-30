@@ -1137,6 +1137,14 @@ function no(tag, classe, texto) {
   return el;
 }
 
+// Jogar (ou continuar) um ato pelo roteiro: a mesma regra da lista de atos.
+function jogarAto(roteiroId) {
+  const emAndamento = (sagasLista || []).find((s) => s.roteiroId === roteiroId && s.personagemId === cidadePersonagemId
+    && (s.objetivoStatus || "ativa") !== "concluida" && !s.vazia);
+  const acao = emAndamento ? abrirSaga(emAndamento.id) : criarMissao(cidadePersonagemId, roteiroId);
+  acao.catch((error) => say(error.message));
+}
+
 function cartaoSaga(saga, ficha) {
   const card = no("article", "saga-cartao");
   card.append(no("p", "saga-genero", saga.genero));
@@ -1154,7 +1162,18 @@ function cartaoSaga(saga, ficha) {
   progresso.append(no("span", "saga-progresso-texto", feitos + " de " + saga.atos.length + " atos concluídos"), barra);
   card.append(progresso);
   if (saga.atos.some((a) => a.estado === "travado")) card.append(no("p", "muted saga-regra", "Cada ato abre quando o anterior termina."));
+  if (saga.mapa && window.rpgMapa) {
+    const alvo = no("div", "saga-mapa");
+    alvo.id = "saga-mapa";
+    card.append(alvo);
+    rpgMapa.montar({
+      alvo, dados: saga.mapa,
+      reduzirMovimento: window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches,
+      onAcao: (acao) => jogarAto(acao.id),
+    });
+  }
   const atos = no("ol", "saga-atos");
+  atos.hidden = Boolean(saga.mapa && window.rpgMapa); // sem mapa (cliente antigo ou falha), a lista de sempre
   saga.atos.forEach((ato) => {
     const item = no("li", "saga-ato");
     item.dataset.estado = ato.estado;
@@ -1401,6 +1420,12 @@ function renderizarPreparacao() {
       + (missao.nivelSugerido ? " · nível sugerido " + missao.nivelSugerido : "")
     : "";
   document.querySelector("#prep-iniciar").disabled = !cidadePersonagemId;
+  // Miniatura somente leitura: onde fica cada objetivo da missão escolhida.
+  const prevMapa = document.querySelector("#prep-mapa");
+  if (window.rpgMapa && prevMapa) {
+    if (missao && missao.mapa) rpgMapa.montar({ alvo: prevMapa, dados: missao.mapa, somenteLeitura: true, reduzirMovimento: true });
+    else rpgMapa.destruir(prevMapa);
+  }
 }
 
 // Linha de item (cidade e missão): nome ×quantidade, selo de raridade e ações.
@@ -2459,6 +2484,16 @@ function preencherVitais(mundo) {
   document.querySelector("#painel-local").textContent = mundo.local ? "Você está em: " + mundo.local : "";
   const marcos = document.querySelector("#painel-marcos");
   marcos.replaceChildren();
+  const alvoMapa = document.querySelector("#missao-mapa");
+  if (mundo.mapa && window.rpgMapa) {
+    if (!rpgMapa.atualizar(alvoMapa, mundo.mapa)) {
+      rpgMapa.montar({ alvo: alvoMapa, dados: mundo.mapa, reduzirMovimento: window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches });
+    }
+    marcos.hidden = true;
+    return;
+  }
+  if (window.rpgMapa) rpgMapa.destruir(alvoMapa);
+  marcos.hidden = false;
   const progresso = mundo.progressoConclusao || {};
   const legado = { causa_descoberta: "causaDescoberta", guardiao_derrotado: "guardiaoDerrotado", escolha_final: "escolhaFinal" };
   const lista = (mundo.marcosConclusao && mundo.marcosConclusao.length)

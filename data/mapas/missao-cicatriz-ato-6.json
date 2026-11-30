@@ -1,0 +1,36 @@
+{
+  "id": "missao-cicatriz-ato-6",
+  "roteiroId": "cicatriz-ato-6",
+  "lugar": "O Nó Primordial",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "O Nó Primordial",
+    "x": 500,
+    "y": 620,
+    "titulo": "Fundo do Poço do Avesso"
+  },
+  "objetivos": [
+    {
+      "marco": "bastidorAlcancado",
+      "subtitulo": "O Bastidor",
+      "x": 300,
+      "y": 380
+    },
+    {
+      "marco": "desfiadoraContida",
+      "subtitulo": "Câmara da Desfiadora",
+      "x": 700,
+      "y": 300
+    },
+    {
+      "marco": "destinoDoNo",
+      "subtitulo": "O Nó Primordial",
+      "x": 500,
+      "y": 110
+    }
+  ]
+}

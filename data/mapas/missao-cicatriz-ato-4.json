@@ -1,0 +1,42 @@
+{
+  "id": "missao-cicatriz-ato-4",
+  "roteiroId": "cicatriz-ato-4",
+  "lugar": "Além do cais dobrado",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Além do cais dobrado",
+    "x": 500,
+    "y": 620,
+    "titulo": "Cais dobrado"
+  },
+  "objetivos": [
+    {
+      "marco": "mundosVisitados",
+      "subtitulo": "Metrônomo, Aquarela e Cinzário",
+      "x": 500,
+      "y": 420
+    },
+    {
+      "marco": "costuraRevelada",
+      "subtitulo": "Aquarela",
+      "x": 820,
+      "y": 200
+    },
+    {
+      "marco": "cobradorSuperado",
+      "subtitulo": "Metrônomo",
+      "x": 180,
+      "y": 200
+    },
+    {
+      "marco": "pactoComCinzario",
+      "subtitulo": "Cinzário",
+      "x": 500,
+      "y": 110
+    }
+  ]
+}
