@@ -723,6 +723,8 @@ document.querySelector("#cadastrar").addEventListener("click", () => {
 });
 
 document.querySelector("#sair").addEventListener("click", () => {
+  // Encerra a sessão também no servidor (o token deixa de valer).
+  if (token) api("/api/sair", { method: "POST" }).catch(() => {});
   token = "";
   sagaId = "";
   jogadorId = "";
