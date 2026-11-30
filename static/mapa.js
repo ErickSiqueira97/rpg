@@ -24,6 +24,13 @@
   function marca(no) {
     const g = s("g", { class: "mp-marca" });
     const r = no.tipo === "ato" ? 15 : no.tipo === "objetivo" ? 12 : 9;
+    // Marcador escolhido na Loja (cosmético) para o "Você está aqui".
+    const marcador = no.tipo === "jogador" && typeof visualDaMesa === "function" ? (visualDaMesa() || {}).marcador : "";
+    const desenho = marcador && window.rpgCosmeticos ? window.rpgCosmeticos.marcadorD(marcador) : "";
+    if (desenho) {
+      g.append(s("circle", { r: r + 7, class: "mp-anel-externo" }), s("path", { d: desenho, class: "mp-marcador", transform: `scale(${(r + 3) / 12})` }));
+      return g;
+    }
     switch (no.estado) {
       case "concluido":
         g.append(s("circle", { r, class: "mp-anel" }), s("path", { d: `M${-r * 0.45} 0 L${-r * 0.1} ${r * 0.38} L${r * 0.5} ${-r * 0.4}`, class: "mp-selo" }));

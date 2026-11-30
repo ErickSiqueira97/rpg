@@ -783,6 +783,7 @@ function mostrarJogador(jogador) {
   if (jogador.preferencias && window.rpgTema) window.rpgTema.aplicarTinta(jogador.preferencias.tinta);
   // Visual da mesa de dados em uso (validado pelo servidor: grátis ou da coleção da conta).
   visualMesa = (jogador.preferencias && jogador.preferencias.mesa) || {};
+  window.rpgMolduraEmUso = visualMesa.moldura || "padrao";
   document.querySelector("#abrir-loja").hidden = false;
   document.querySelector("#abrir-feedback").hidden = false;
 }
@@ -848,10 +849,17 @@ async function abrirLoja(aba) {
   renderizarLojaRunas();
   if (!lojaDialog.open) lojaDialog.showModal();
   try {
-    colecaoModulo = colecaoModulo || await import("/static/mesa/colecao.js?v=3");
+    colecaoModulo = colecaoModulo || await import("/static/mesa/colecao.js?v=4");
     await colecaoModulo.montarColecao(lojaDialog, {
       api,
-      aoMudar: (emUso) => { visualMesa = emUso || {}; },
+      aoMudar: (emUso) => {
+        visualMesa = emUso || {};
+        // Moldura nova: as cartas dos heróis se redesenham com ela.
+        if ((visualMesa.moldura || "padrao") !== window.rpgMolduraEmUso) {
+          window.rpgMolduraEmUso = visualMesa.moldura || "padrao";
+          carregarFichas().catch(() => {});
+        }
+      },
       avisar: say,
     });
   } catch (error) {
@@ -868,7 +876,14 @@ document.querySelector("#abrir-loja").addEventListener("click", () => abrirLoja(
 async function atualizarColecaoLoja() {
   if (!colecaoModulo) return;
   try {
-    await colecaoModulo.montarColecao(lojaDialog, { api, aoMudar: (emUso) => { visualMesa = emUso || {}; }, avisar: say });
+    await colecaoModulo.montarColecao(lojaDialog, { api, aoMudar: (emUso) => {
+        visualMesa = emUso || {};
+        // Moldura nova: as cartas dos heróis se redesenham com ela.
+        if ((visualMesa.moldura || "padrao") !== window.rpgMolduraEmUso) {
+          window.rpgMolduraEmUso = visualMesa.moldura || "padrao";
+          carregarFichas().catch(() => {});
+        }
+      }, avisar: say });
   } catch (error) {
     say(error.message);
   }
@@ -3420,7 +3435,7 @@ async function mostrarMesaDoTurno(pedido, atual, contexto) {
   atual.before(host);
   const textoAntes = atual.textContent;
   try {
-    mesaJogoModulo = mesaJogoModulo || await import("/static/mesa/mesa-jogo.js?v=6");
+    mesaJogoModulo = mesaJogoModulo || await import("/static/mesa/mesa-jogo.js?v=7");
     await mesaJogoModulo.jogarPedido(host, pedido, {
       ...visualDaMesa(),
       aoEsperar: (esperando) => {

@@ -539,6 +539,8 @@ class GrupoService:
                 "vida": h.get("vida"), "vidaMax": h.get("vidaMax"), "pe": h.get("pe"), "peMax": h.get("peMax"),
                 "pronto": bool(acoes.get(m["user_id"]) and acoes[m["user_id"]]["pronto"]),
                 "anfitriao": m["user_id"] == grupo["host_user_id"],
+                # Selo de pronto de cada um: os outros veem o lacre que a pessoa escolheu.
+                "selo": mesa_equipada(self.store.user_prefs(m["user_id"]), self.store.owned_cosmetics(m["user_id"])).get("selo", "padrao"),
             })
         nomes = {}
         for m in self._membros(grupo_id):

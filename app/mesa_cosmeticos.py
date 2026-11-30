@@ -9,8 +9,13 @@ from __future__ import annotations
 
 from app.items import ENCAIXES_MESA, VISUAIS_GRATIS, cosmeticos_da_mesa
 
-NOMES_ENCAIXE = {"aparencia": "Aparência", "animacao": "Animação", "efeito": "Efeito ao parar"}
+NOMES_ENCAIXE = {"tabuleiro": "Tabuleiro", "aparencia": "Dados", "animacao": "Animação", "efeito": "Efeito ao parar",
+                 "moldura": "Moldura da carta", "selo": "Selo de pronto", "marcador": "Marcador no mapa"}
 NOMES_GRATIS = {
+    "tabuleiro": {"padrao": ("Pedra Rúnica", "A mesa de pedra escura com o círculo rúnico. A mesa de todos.")},
+    "moldura": {"padrao": ("Moldura de Pergaminho", "A carta de retrato de sempre, em papel e tinta.")},
+    "selo": {"padrao": ("Lacre de Cera", "O lacre carmim que aparece quando você marca pronto na campanha.")},
+    "marcador": {"padrao": ("Anel Carmim", "O círculo de “Você está aqui” nas cartas.")},
     "aparencia": {"padrao": ("Pedra Rúnica", "Pedra escura com números em ouro velho. A mesa de todos.")},
     "animacao": {
         "padrao": ("Lance", "Os dados rolam e quicam até parar."),
@@ -67,7 +72,30 @@ def vitrine(prefs: dict, possui: set[str], diamantes: int) -> dict:
                            "possui": item["id"] in possui, "emUso": uso[encaixe] == visual,
                            "raridade": item["raridade"]})
         encaixes.append({"id": encaixe, "nome": NOMES_ENCAIXE[encaixe], "opcoes": opcoes})
-    return {"diamantes": int(diamantes), "emUso": uso, "encaixes": encaixes}
+    return {"diamantes": int(diamantes), "emUso": uso, "encaixes": encaixes, "conjuntos": conjuntos(possui)}
+
+
+def preco_conjunto(conjunto_id: str, possui: set[str]) -> tuple[int, list[str]]:
+    """Preço do que falta (com o desconto) e as peças que entram. Já tem tudo: (0, [])."""
+    from app.items import CONJUNTOS_COSMETICOS, DESCONTO_CONJUNTO, item_por_id
+
+    conjunto = CONJUNTOS_COSMETICOS[conjunto_id]
+    faltam = [i for i in conjunto["itens"] if i not in possui]
+    cheio = sum(int((item_por_id(i)["preco"] or {}).get("diamantes") or 0) for i in faltam)
+    return int(cheio * (1 - DESCONTO_CONJUNTO) + 0.999), faltam
+
+
+def conjuntos(possui: set[str]) -> list[dict]:
+    from app.items import CONJUNTOS_COSMETICOS, item_por_id
+
+    lista = []
+    for cid, c in CONJUNTOS_COSMETICOS.items():
+        preco, faltam = preco_conjunto(cid, possui)
+        cheio = sum(int((item_por_id(i)["preco"] or {}).get("diamantes") or 0) for i in faltam)
+        lista.append({"id": cid, "nome": c["nome"], "descricao": c["descricao"], "preco": preco, "precoCheio": cheio,
+                      "pecas": [{"id": i, "nome": item_por_id(i)["nome"], "possui": i in possui} for i in c["itens"]],
+                      "completo": not faltam})
+    return lista
 
 
 def escolher(prefs: dict, possui: set[str], pedido: dict) -> dict:

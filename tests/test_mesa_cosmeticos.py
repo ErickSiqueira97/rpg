@@ -46,12 +46,30 @@ def test_todo_visual_existe_na_mesa_do_navegador():
         "animacao": temas.split("export const ANIMACOES", 1)[1].split("};", 1)[0],
         "efeito": temas.split("export const EFEITOS", 1)[1].split("};", 1)[0],
     }
+    # Os espaços fora da mesa 3D têm o desenho em outro lugar: CSS do tabuleiro, paleta da moldura, lacre e marcador.
+    css = Path("static/mesa/mesa.css").read_text(encoding="utf-8")
+    retrato = Path("static/retrato.js").read_text(encoding="utf-8").split("var MOLDURAS", 1)[1].split("};", 1)[0]
+    cosmeticos = Path("static/cosmeticos.js").read_text(encoding="utf-8")
+    selos = cosmeticos.split("var SELOS", 1)[1].split("};", 1)[0]
+    marcadores = cosmeticos.split("var MARCADORES", 1)[1].split("};", 1)[0]
+
+    def existe(encaixe, visual):
+        if encaixe in blocos:
+            return re.search(rf"^\s*{visual}: {{", blocos[encaixe], re.M)
+        if encaixe == "tabuleiro":
+            return visual == "padrao" or f'data-tabuleiro="{visual}"' in css
+        if encaixe == "moldura":
+            return re.search(rf"^\s*{visual}: {{", retrato, re.M)
+        if encaixe == "selo":
+            return re.search(rf"^\s*{visual}: {{", selos, re.M)
+        return visual == "padrao" or re.search(rf"^\s*{visual}: ", marcadores, re.M)
+
     for encaixe, gratis in VISUAIS_GRATIS.items():
         for visual in gratis:
-            assert re.search(rf"^\s*{visual}: {{", blocos[encaixe], re.M), (encaixe, visual)
+            assert existe(encaixe, visual), (encaixe, visual)
     for item in cosmeticos_da_mesa():
         info = item["cosmetico"]
-        assert re.search(rf"^\s*{info['visual']}: {{", blocos[info["encaixe"]], re.M), item["id"]
+        assert existe(info["encaixe"], info["visual"]), item["id"]
 
 
 def test_motor_e_narrador_nunca_leem_cosmetico_nem_preferencia():
@@ -68,7 +86,7 @@ async def test_mesa_padrao_e_gratis_e_completa(mesa):
     client, h, _store = mesa
     vitrine = (await client.get("/api/mesa/cosmeticos", headers=h)).json()
     assert vitrine["diamantes"] == 0
-    assert vitrine["emUso"] == {"aparencia": "padrao", "animacao": "padrao", "efeito": "padrao"}
+    assert vitrine["emUso"] == {"tabuleiro": "padrao", "moldura": "padrao", "selo": "padrao", "marcador": "padrao", "aparencia": "padrao", "animacao": "padrao", "efeito": "padrao"}
     for encaixe in vitrine["encaixes"]:
         gratis = [o for o in encaixe["opcoes"] if o["gratis"]]
         assert gratis and all(o["possui"] and o["preco"] == 0 for o in gratis)
@@ -120,7 +138,7 @@ async def test_so_equipa_o_que_e_gratis_ou_da_colecao(mesa):
     negado = await client.post("/api/mesa/cosmeticos/equipar", headers=h, json={"aparencia": "obsidiana_real"})
     assert negado.status_code == 403
     rapido = (await client.post("/api/mesa/cosmeticos/equipar", headers=h, json={"animacao": "rapida", "efeito": "nenhum"})).json()
-    assert rapido["emUso"] == {"aparencia": "padrao", "animacao": "rapida", "efeito": "nenhum"}
+    assert rapido["emUso"] == {"tabuleiro": "padrao", "moldura": "padrao", "selo": "padrao", "marcador": "padrao", "aparencia": "padrao", "animacao": "rapida", "efeito": "nenhum"}
     conceder_diamantes(store, "lia", 200, "teste", chave="adm3")
     await client.post("/api/mesa/cosmeticos/comprar", headers=h, json={"itemId": "mesa_obsidiana_real", "chave": "o1"})
     usado = (await client.post("/api/mesa/cosmeticos/equipar", headers=h, json={"aparencia": "obsidiana_real"})).json()
@@ -131,3 +149,39 @@ async def test_so_equipa_o_que_e_gratis_ou_da_colecao(mesa):
     store.update_user_prefs(eu["id"], {"mesa": {"aparencia": "cristal_arcano"}})
     eu = (await client.get("/api/eu", headers=h)).json()
     assert eu["preferencias"]["mesa"]["aparencia"] == "padrao"
+
+
+
+@pytest.mark.asyncio
+async def test_conjunto_com_desconto_entrega_o_que_falta_numa_compra_so(tmp_path):
+    import httpx
+
+    from app.config import Settings
+    from app.factory import create_app
+    from app.items import CONJUNTOS_COSMETICOS, item_por_id
+
+    app = create_app(Settings(database_path=str(tmp_path / "rpg.sqlite"), fake=True, moderation="off"))
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+        token = (await client.post("/api/cadastro", json={"usuario": "cora", "senha": "segredo"})).json()["token"]
+        h = {"Authorization": f"Bearer {token}"}
+        store = app.state.store
+        uid = store.user_by_token(token).id
+        with store.transaction() as db:
+            store._wallet_apply(db, "conta", uid, "diamantes", 1000, reason="teste", source_type="teste", source_id="t", key="t", now=1)
+        # Já tem uma peça: o conjunto cobra só o resto, com 20% de desconto.
+        await client.post("/api/mesa/cosmeticos/comprar", headers=h, json={"itemId": "selo_caneca", "chave": "a"})
+        vitrine = (await client.get("/api/mesa/cosmeticos", headers=h)).json()
+        taverna = next(c for c in vitrine["conjuntos"] if c["id"] == "conjunto_taverna")
+        resto = sum(item_por_id(i)["preco"]["diamantes"] for i in CONJUNTOS_COSMETICOS["conjunto_taverna"]["itens"] if i != "selo_caneca")
+        assert taverna["precoCheio"] == resto and taverna["preco"] == int(resto * 0.8 + 0.999)
+        antes = store.wallet_balance("conta", uid, "diamantes")
+        depois = (await client.post("/api/mesa/conjuntos/comprar", headers=h, json={"conjuntoId": "conjunto_taverna", "chave": "b"})).json()
+        assert depois["diamantes"] == antes - taverna["preco"]
+        assert set(CONJUNTOS_COSMETICOS["conjunto_taverna"]["itens"]) <= store.owned_cosmetics(uid)
+        # Repetir não cobra de novo.
+        again = (await client.post("/api/mesa/conjuntos/comprar", headers=h, json={"conjuntoId": "conjunto_taverna", "chave": "c"})).json()
+        assert again["diamantes"] == depois["diamantes"]
+        # E a peça nova pode ser usada.
+        usado = (await client.post("/api/mesa/cosmeticos/equipar", headers=h, json={"tabuleiro": "taverna", "moldura": "carvalho"})).json()
+        assert usado["emUso"]["tabuleiro"] == "taverna" and usado["emUso"]["moldura"] == "carvalho"
+    app.state.store.close()

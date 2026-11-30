@@ -139,3 +139,41 @@ dialog.loja .loja-abas [role=tab] { margin: 0 0 -1px; min-height: 2.75rem; white
 @media (max-width: 32rem) {
   .loja-cabecalho, dialog.loja .loja-abas, .loja-painel { padding-left: 0.9rem; padding-right: 0.9rem; }
 }
+
+/* Tabuleiros (cosméticos da mesa): só a superfície muda. */
+.mesa-dados[data-tabuleiro="taverna"] {
+  --mesa-borda: #6b4423;
+  background:
+    radial-gradient(circle at 30% 70%, rgba(40, 20, 0, 0.18) 0 7%, transparent 7.5% 9%, rgba(40, 20, 0, 0.12) 9.3% 9.8%, transparent 10%),
+    radial-gradient(ellipse at 50% 45%, #3f6b3a 0%, #2b4c28 60%, #15270f 100%);
+  box-shadow: inset 0 0 0 6px #5b3a1c, inset 0 0 0 9px #8a5d30, inset 0 0 60px rgba(0, 0, 0, 0.6);
+}
+.mesa-dados[data-tabuleiro="conves"] {
+  --mesa-borda: #c9a46a;
+  background:
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.35) 0 2px, transparent 2px 72px),
+    repeating-linear-gradient(90deg, #7a5233 0 24px, #6c482c 24px 48px, #83593a 48px 72px);
+  box-shadow: inset 0 0 0 4px #c9a46a, inset 0 0 0 7px #4a3020, inset 0 0 70px rgba(10, 30, 40, 0.65);
+}
+.mesa-dados[data-tabuleiro="observatorio"] {
+  --mesa-borda: #b9c3ff;
+  background:
+    radial-gradient(circle at 18% 22%, #fff 0 1px, transparent 1.5px), radial-gradient(circle at 72% 30%, #fff 0 1.2px, transparent 1.8px),
+    radial-gradient(circle at 40% 78%, #dfe4ff 0 1px, transparent 1.5px), radial-gradient(circle at 86% 70%, #fff 0 1px, transparent 1.5px),
+    radial-gradient(circle at 58% 12%, #cfd6ff 0 1px, transparent 1.5px), radial-gradient(circle at 10% 60%, #fff 0 0.8px, transparent 1.3px),
+    radial-gradient(circle at 50% 52%, transparent 0 29%, rgba(185, 195, 255, 0.25) 29.3% 29.8%, transparent 30.2%),
+    radial-gradient(ellipse at 50% 40%, #26305e 0%, #141a3a 65%, #080b1c 100%);
+}
+.mesa-dados[data-tabuleiro="obsidiana"] {
+  --mesa-borda: #d4af37;
+  background:
+    radial-gradient(circle at 50% 52%, transparent 0 30%, rgba(212, 175, 55, 0.45) 30.3% 30.9%, transparent 31.3% 34%, rgba(212, 175, 55, 0.25) 34.2% 34.6%, transparent 35%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.06) 0 30%, transparent 45%),
+    radial-gradient(ellipse at 50% 40%, #1d1b22 0%, #0b0a0e 70%, #000 100%);
+  box-shadow: inset 0 0 0 3px #d4af37, inset 0 0 60px rgba(0, 0, 0, 0.8);
+}
+.mesa-dados[data-tabuleiro="carta"] {
+  --mesa-borda: #2e2014;
+  background: linear-gradient(rgba(30, 20, 10, 0.08), rgba(30, 20, 10, 0.25)), url("/static/art/mapa.svg?v=2") center / cover;
+  box-shadow: inset 0 0 0 3px #2e2014, inset 0 0 50px rgba(60, 35, 10, 0.55);
+}
