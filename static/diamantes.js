@@ -70,7 +70,7 @@
       const card = h("section", "dia-destaque dia-pro");
       card.append(h("p", "dia-selo", "Plano Pro"), h("p", "dia-titulo", reais(pro.precoCents) + " por " + pro.proDias + " dias"));
       const lista = h("ul", "dia-beneficios");
-      [pro.diamantes + " Diamantes na hora", "Turnos sem teto por dia", "O narrador do plano pago", "Selo Pro no topo"]
+      [pro.diamantes + " Diamantes na hora", "Turnos sem teto por dia", "Selo Pro no topo", "Apoia o desenvolvimento do jogo"]
         .forEach((b) => lista.append(h("li", null, b)));
       card.append(lista);
       if (conta.proAte) card.append(h("p", "dia-ativo", "Seu Pro vale até " + dataCurta(conta.proAte) + ". Renovar soma mais " + pro.proDias + " dias."));
