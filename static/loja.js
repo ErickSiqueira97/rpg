@@ -150,11 +150,9 @@
       b.dataset.raridade = o.raridade || "comum";
       b.setAttribute("aria-pressed", estado.sel === o.id ? "true" : "false");
       b.setAttribute("aria-label", o.nome + ", " + o.preco + " Runas" + (o.permitido === false ? ", sua classe não usa" : ""));
-      const moldura = P.html("span", "inv-moldura");
-      moldura.dataset.raridade = o.raridade || "comum";
-      moldura.append(P.icone(P.iconeDoItem(item)));
-      if (o.permitido === false) moldura.append(P.html("span", "inv-marca inv-marca-nao", "✕"));
-      else if (o.comparacao && P.saldoDaTroca(o) > 0) moldura.append(P.html("span", "inv-marca inv-marca-melhor", "▲"));
+      const moldura = P.medalha(item, o.raridade);
+      if (o.permitido === false) moldura.append(P.seloEstado("nao"));
+      else if (o.comparacao && P.saldoDaTroca(o) > 0) moldura.append(P.seloEstado("melhor"));
       b.append(moldura, P.html("span", "inv-celula-nome", o.nome), P.html("span", "loja-preco", o.preco + " Runas"));
       li.append(b);
       ul.append(li);
@@ -175,9 +173,7 @@
     const item = Object.assign({ nome: oferta.nome, raridade: oferta.raridade, raridadeNome: oferta.raridadeNome, descricao: oferta.descricao },
       oferta.ficha || { categoria: "servico" });
     const topo = P.html("div", "inv-det-topo");
-    const moldura = P.html("span", "inv-moldura");
-    moldura.dataset.raridade = oferta.raridade || "comum";
-    moldura.append(P.icone(P.iconeDoItem(item)));
+    const moldura = P.medalha(item, oferta.raridade);
     const textos = P.html("div", "inv-det-textos");
     textos.append(P.html("p", "inv-det-nome", oferta.nome));
     if (oferta.raridadeNome) textos.append(P.seloRaridade(item, item.slotNome || item.categoriaNome));
