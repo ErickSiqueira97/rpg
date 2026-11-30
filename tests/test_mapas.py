@@ -78,7 +78,9 @@ def test_um_renderizador_e_uma_entrada_por_tela():
     assert 'id="missao-bussola"' in HTML and "rpgMapa.abrir(" in APP
     assert "fetch(" not in MAPA_JS and "innerHTML" not in MAPA_JS
     assert '"mp-camada-" + nome' in MAPA_JS and '.mp-no[data-id]' in MAPA_JS  # camada não se confunde com nó
-    assert '"aria-hidden": "true" },' in MAPA_JS  # contador visível fora do nome acessível
+    assert 'camadas.contador.append(s("g", { class: "mp-contador-g"' in MAPA_JS and '"aria-hidden": "true" },' in MAPA_JS  # contador fora do botão
+    assert '"/" + no.progresso.total + " objetivos"' in MAPA_JS  # nome acessível contém o "0/4" visível
+    assert 'if (!(no.tipo === "local" && no.estado === "bloqueado")) g.append(rot);' in MAPA_JS  # "Terra incógnita" não se repete na carta
     assert "dados.letreiros || []" in MAPA_JS and 'class: "mp-letreiro"' in MAPA_JS  # letreiros da carta, decorativos
     assert 'id="missao-mapa"' in HTML and 'id="prep-mapa"' in HTML and 'tela-tab-mapa' not in HTML
     assert APP.count("rpgMapa.montar(") == 3  # saga, missão e prévia: o mesmo componente
