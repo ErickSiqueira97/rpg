@@ -24,6 +24,7 @@ from app.portraits import gallery_portrait, is_gallery_id, portraits_dir, remove
 
 from app.anilist import AniListError, search_characters
 from app.billing import ACTIVATED, CANCELED, WEBHOOK_CONTRACT, apply_billing_event
+from app.admin import instalar_rotas_admin
 from app.config import Settings, load_settings
 from app.db import Store
 from app.gate import Gate
@@ -1282,6 +1283,13 @@ def create_app(
     async def index():
         # A página sempre confere a versão nova; CSS/JS têm ?v= e podem ficar em cache.
         return FileResponse(f"{STATIC}/index.html", headers={"Cache-Control": "no-cache"})
+
+    instalar_rotas_admin(app, store, settings)
+
+    @app.get("/admin")
+    async def pagina_admin():
+        # A página é só a casca; os dados vêm de /api/admin/*, que confere o papel de admin.
+        return FileResponse(f"{STATIC}/admin.html", headers={"Cache-Control": "no-cache", "X-Robots-Tag": "noindex"})
 
     @app.get("/changelog")
     async def changelog():
