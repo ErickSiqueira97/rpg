@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Âncora do inventário</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=IM+Fell+English+SC&display=swap">
+  <style>
+    /* Clima de RPG sério: superfície escura, latão fosco, o estudo em prancha de pergaminho. */
+    :root { --fundo: #120e0a; --painel: #1c1610; --latao: #8f7440; --latao-vivo: #c2a15a; --texto: #e6d8bb; --apagado: #9c8b6c; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at 50% 30%, #1f1811, var(--fundo) 70%); color: var(--texto); font: 1rem/1.4 "EB Garamond", Georgia, serif; }
+    .tela { max-width: 72rem; margin: 0 auto; padding: 1rem; display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+    h1 { margin: 0; font: 400 1.6rem/1.1 "IM Fell English SC", serif; letter-spacing: 0.02em; color: var(--texto); }
+    h1 small { display: block; font: italic 0.95rem/1.3 "EB Garamond", serif; color: var(--apagado); }
+    .equip { display: grid; gap: 0.75rem; grid-template-columns: 4.5rem minmax(0, 1fr) 4.5rem; align-items: center; }
+    .coluna { display: grid; gap: 0.5rem; }
+    .espaco { aspect-ratio: 1; display: grid; place-items: center; border: 1px solid #3a2f22; background: linear-gradient(#171209, #0e0a06); box-shadow: inset 0 0 0 1px #000, inset 0 0 12px #000; position: relative; }
+    .espaco[data-cheio="true"] { border-color: var(--latao); box-shadow: inset 0 0 0 1px #000, inset 0 0 12px #000, 0 0 0 1px #000; }
+    .espaco[data-sel="true"] { outline: 1px solid var(--latao-vivo); outline-offset: 2px; }
+    .espaco svg { width: 58%; height: 58%; fill: none; stroke: var(--apagado); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; opacity: 0.55; }
+    .espaco[data-cheio="true"] svg { stroke: var(--latao-vivo); opacity: 1; }
+    .prancha { position: relative; aspect-ratio: 1; border: 1px solid #000; box-shadow: 0 0 0 1px var(--latao), 0 1.2rem 2.4rem rgb(0 0 0 / 70%); }
+    .prancha img { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .prancha::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 40px rgb(60 35 10 / 55%); pointer-events: none; }
+    .detalhe { border: 1px solid #3a2f22; background: var(--painel); padding: 0.9rem 1rem; }
+    .detalhe h2 { margin: 0 0 0.2rem; font: 400 1.25rem/1.2 "IM Fell English SC", serif; }
+    .detalhe .raridade { color: var(--latao-vivo); font-style: italic; }
+    dl { display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 1rem; margin: 0.6rem 0 0; }
+    dt { color: var(--apagado); }
+    dd { margin: 0; text-align: right; font-variant-numeric: lining-nums tabular-nums; }
+    .melhor { color: #c9b27a; }
+    .nota { color: var(--apagado); font-size: 0.85rem; margin: 0.6rem 0 0; }
+    @media (min-width: 60rem) { .tela { grid-template-columns: minmax(0, 1.6fr) minmax(16rem, 1fr); align-items: start; } }
+  </style>
+</head>
+<body>
+  <div class="tela">
+    <section>
+      <h1>Equipamento <small>Estudo de proporção do herói</small></h1>
+      <div class="equip" style="margin-top:0.75rem">
+        <div class="coluna">
+          <div class="espaco" data-cheio="true" data-sel="true" title="Cabeça"><svg viewBox="0 0 24 24"><path d="M5 15 Q5 4 12 4 Q19 4 19 15 L15 15 L15 11 L9 11 L9 15 Z M12 4 L12 11"/></svg></div>
+          <div class="espaco" data-cheio="true" title="Manto"><svg viewBox="0 0 24 24"><path d="M8 4 Q12 6 16 4 L19 20 Q12 22 5 20 Z M12 6 L12 20"/></svg></div>
+          <div class="espaco" title="Peito"><svg viewBox="0 0 24 24"><path d="M8 4 L12 6 L16 4 L20 7 L18 11 L17 20 L7 20 L6 11 L4 7 Z"/></svg></div>
+          <div class="espaco" title="Mãos"><svg viewBox="0 0 24 24"><path d="M7 20 L7 11 L8 6 L10 6 L10 10 L11 5 L13 5 L13 10 L14 6 L16 6 L16 12 L18 10 L19 11 L16 16 L16 20 Z"/></svg></div>
+          <div class="espaco" title="Pés"><svg viewBox="0 0 24 24"><path d="M8 3 L14 3 L14 14 L20 16 L20 20 L6 20 L8 14 Z"/></svg></div>
+        </div>
+        <div class="prancha">
+          <img src="/static/art/vitruviano.svg" alt="Estudo de proporção do herói">
+          <img src="/static/art/itens-ancora.svg" alt="Elmo, manto e espada longa equipados">
+        </div>
+        <div class="coluna">
+          <div class="espaco" title="Acessório"><svg viewBox="0 0 24 24"><path d="M12 9 A6 6 0 1 1 11.99 9 Z M10 3 L14 3 L15.5 6 L12 9 L8.5 6 Z"/></svg></div>
+          <div class="espaco" data-cheio="true" title="Arma"><svg viewBox="0 0 24 24"><path d="M14.5 3.5 L20.5 3.5 L20.5 9.5 L10 20 L7 17 Z M5.5 15.5 L8.5 18.5 M4 20 L6.5 17.5"/></svg></div>
+          <div class="espaco" title="Escudo"><svg viewBox="0 0 24 24"><path d="M12 3 L19 6 L19 12 Q19 18 12 21 Q5 18 5 12 L5 6 Z"/></svg></div>
+          <div class="espaco" title="Distância"><svg viewBox="0 0 24 24"><path d="M7 3 Q20 12 7 21 M7 3 L7 21"/></svg></div>
+        </div>
+      </div>
+    </section>
+    <aside class="detalhe" aria-label="Detalhe do item">
+      <h2>Elmo com crista</h2>
+      <p class="raridade">Raro · Cabeça</p>
+      <p>Aço batido com crista carmim. Exemplo da âncora: os números abaixo são ilustrativos.</p>
+      <dl>
+        <dt>Classe de Armadura</dt><dd class="melhor">14 → 15</dd>
+        <dt>Percepção</dt><dd>+1</dd>
+        <dt>Requisito</dt><dd>Armadura média</dd>
+      </dl>
+      <p class="nota">Raridade sempre com texto, cor e forma do medalhão.</p>
+    </aside>
+  </div>
+</body>
+</html>

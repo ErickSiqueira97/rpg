@@ -949,7 +949,8 @@ async function carregarFichas() {
       figura.className = "retrato retrato-cartao";
       const identidade = (ficha.detalhamento && ficha.detalhamento.identidade) || {};
       rpgRetrato.mostrar(figura, (ficha.ficha || {}).retrato || null, {
-        nome: ficha.nome,
+        nome: ficha.rotulo || ficha.nome,
+        nivel: ficha.nivel || 1,
         racaId: ficha.racaId,
         racaNome: identidade.raca || "",
         classeId: ficha.classeId,
@@ -2509,6 +2510,7 @@ function preencherFichaAventura(ficha, mundo) {
   if (window.rpgRetrato) {
     const ctxRetrato = {
       nome: name,
+      nivel: level,
       racaId: ficha.racaId,
       racaNome: identity.raca || "",
       classeId: ficha.classeId,

@@ -1,4 +1,4 @@
-// Ingredientes comuns da arte (docs/arte.md): luz do alto à esquerda, hachura só no lado da sombra
+// Ingredientes comuns da arte (docs/arte/ART-BIBLE.md): luz do alto à esquerda, hachura só no lado da sombra
 // e o ornamento único (frisão). Retratos, boneco e medalhões usam estes mesmos ingredientes.
 (function () {
   var NS = "http://www.w3.org/2000/svg";

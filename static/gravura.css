@@ -2097,7 +2097,7 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 .gravura .retrato-opcao-nome { font: 600 0.75rem/1.2 var(--texto); color: var(--sepia); text-align: center; }
 .retrato-svg { border-radius: 6px; }
 
-/* Arte (docs/arte.md): a paleta da ilustração é fixa nos dois temas, como uma pintura sobre papel.
+/* Arte (docs/arte/ART-BIBLE.md): a paleta da ilustração é fixa nos dois temas, como uma pintura sobre papel.
    Retratos, boneco e medalhões usam estes valores; a interface em volta segue o tema. */
 .retrato-svg, .inv-figura, .inv-medalha {
   --papel: #eee2c6; --papel-fundo: #e4d3ae; --tinta: #2b1d12; --sepia: #5a3f27; --sepia-claro: #765a3d;
@@ -2144,7 +2144,7 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 .gravura .loja-celula .loja-preco { padding: 0.1rem 0.45rem; border-radius: 999px; background: color-mix(in srgb, var(--ouro) 14%, transparent); }
 
 
-/* Ornamento único (docs/arte.md): o frisão nos cabeçalhos de seção; o losango como sinal. */
+/* Ornamento único (docs/arte/ART-BIBLE.md): o frisão nos cabeçalhos de seção; o losango como sinal. */
 :root {
   --marca: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 0 L10 5 L5 10 L0 5 Z'/%3E%3C/svg%3E");
   --frisao: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 12'%3E%3Cpath d='M0 5.4h50v1.2H0zM70 5.4h50v1.2H70z'/%3E%3Cpath d='M60 1 L65 6 L60 11 L55 6 Z'/%3E%3Ccircle cx='51.5' cy='6' r='1.4'/%3E%3Ccircle cx='68.5' cy='6' r='1.4'/%3E%3C/svg%3E");
@@ -2156,7 +2156,7 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 .vinheta-frisao { display: block; width: 9rem; height: 0.8rem; margin: 0.6rem auto; background: var(--ouro);
   -webkit-mask: var(--frisao) center / contain no-repeat; mask: var(--frisao) center / contain no-repeat; }
 
-/* Materiais do boneco (docs/arte.md): couro por padrão, aço no metal e na armadura pesada, tecido na cor da raridade.
+/* Materiais do boneco (docs/arte/ART-BIBLE.md): couro por padrão, aço no metal e na armadura pesada, tecido na cor da raridade.
    A raridade também marca o contorno de cada peça. */
 .gravura .inv-peca { fill: color-mix(in srgb, var(--sepia) 62%, var(--papel)); stroke: color-mix(in srgb, var(--cor-raridade) 65%, var(--tinta)); stroke-width: 1.3; }
 .gravura .inv-peca .inv-metal, .gravura .inv-peca .inv-armadura-pesada { fill: color-mix(in srgb, var(--tinta) 36%, var(--papel)); }
@@ -2171,3 +2171,81 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 .gravura .inv-peca .inv-armadura-leve { fill: color-mix(in srgb, var(--sepia) 85%, var(--papel)); }
 .gravura .inv-peca .inv-tecido { fill: color-mix(in srgb, var(--cor-raridade) 82%, var(--tinta)); }
 .gravura .inv-peca[data-raridade="comum"] .inv-tecido { fill: color-mix(in srgb, var(--sepia) 60%, var(--papel)); }
+
+/* Retrato em carta de tarô: carta inteira 5:8; miniatura só com a janela em arco. */
+.retrato.retrato-em-carta { aspect-ratio: 5 / 8; }
+.retrato.retrato-cartao, .retrato.retrato-pequeno { aspect-ratio: 242 / 339; }
+.retrato .retrato-svg { border-radius: 0; }
+.gravura .retrato-opcao .retrato-svg { width: 4.5rem; }
+
+
+/* =====================================================================
+   Inventário vitruviano (docs/arte/ART-BIBLE.md): a figura em prancha de pergaminho dentro de uma
+   vitrine escura; espaços em quadros escuros com fio de latão; peças à pena com aguada.
+   ===================================================================== */
+.gravura .inventario .inv-palco {
+  background: radial-gradient(ellipse at 50% 30%, #1f1811, #110d09 75%); border: 1px solid #000;
+  box-shadow: inset 0 0 0 1px #3a2f22, inset 0 0 40px rgb(0 0 0 / 60%);
+}
+.gravura .inv-centro { padding: 0.35rem; }
+.gravura .inv-figura { max-width: 22rem; max-height: none; aspect-ratio: 1; background: #e6d4ad; box-shadow: 0 0 0 1px #000, 0 0 0 2px #8f7440, 0 0.8rem 1.6rem rgb(0 0 0 / 60%); filter: none; }
+.gravura .inv-palco[data-ampliado="true"] .inv-figura { max-width: min(36rem, 90vw); max-height: none; }
+/* peças à pena: tinta sépia, aguada translúcida em multiplicação sobre o papel */
+.gravura .inv-figura .inv-peca { stroke: #4a2e16; stroke-width: 1.1; mix-blend-mode: multiply; }
+.gravura .inv-figura .inv-peca > *, .gravura .inv-figura .inv-peca g > * { fill-opacity: 0.6; }
+.gravura .inv-figura .inv-peca .inv-fio, .gravura .inv-figura .inv-peca .inv-corda { fill: none; }
+.gravura .inv-figura .inv-realce { filter: drop-shadow(0 0 2px #c2a15a); }
+/* espaços: quadro escuro, fio de latão; vazio apagado; cheio com o ícone em latão vivo */
+.gravura .inventario .inv-espaco {
+  border: 1px solid #3a2f22; background: linear-gradient(#171209, #0e0a06); color: #c2a15a;
+  box-shadow: inset 0 0 0 1px #000, inset 0 0 12px #000;
+}
+.gravura .inventario .inv-espaco[data-vazio="true"] { border-style: solid; color: #7d6a4c; }
+.gravura .inventario .inv-espaco:not([data-vazio="true"]) { border-color: #8f7440; }
+.gravura .inventario .inv-espaco:not([data-vazio="true"]) .inv-icone { color: #d8b86a; }
+.gravura .inventario .inv-espaco:hover { background: linear-gradient(#1d160c, #120d07); }
+.gravura .inventario .inv-espaco[aria-pressed="true"] { outline: 1px solid #c2a15a; outline-offset: 2px; box-shadow: inset 0 0 0 1px #000, inset 0 0 12px #000; transform: none; }
+.gravura .inventario .inv-espaco-rotulo { color: #a8956f; }
+.gravura .inventario .inv-ampliar { border-color: #3a2f22; color: #c2a15a; background: #120d08; }
+.gravura .inventario .inv-previa-aviso { color: #c2a15a; }
+/* ícones gravados: tom da silhueta, hachura e contorno (cor do contexto) */
+.inv-icone .ico-tom { fill: currentColor; fill-opacity: 0.2; stroke: none; }
+.inv-icone .ico-hachura { stroke: none; }
+.inv-icone .ico-traco { fill: none; stroke: currentColor; }
+.gravura .inv-medalha .inv-icone .ico-tom { fill-opacity: 0.28; }
+
+/* Medalhões escuros (mesma vitrine do inventário): disco de ônix, aro na cor da raridade, ícone em latão. */
+.gravura .inv-medalha {
+  border: 1.5px solid color-mix(in srgb, var(--cor-raridade) 85%, #000);
+  color: #d8b86a;
+  background:
+    radial-gradient(circle at 35% 28%, rgb(255 236 190 / 14%), transparent 50%),
+    radial-gradient(circle at 50% 55%, #241a10 0 55%, #0d0906 100%);
+  box-shadow: inset 0 0 0 2px #000, inset 0 -4px 8px rgb(0 0 0 / 60%), 0 0 0 1px color-mix(in srgb, var(--cor-raridade) 40%, transparent), 0 2px 4px rgb(0 0 0 / 45%);
+}
+.gravura .inv-medalha[data-raridade="comum"] { --cor-raridade: #7d6a4c; }
+.gravura .inv-medalha[data-raridade="incomum"] { --cor-raridade: #a77b52; }
+.gravura .inv-medalha[data-raridade="raro"], .gravura .inv-medalha[data-raridade="lendario"] { --cor-raridade: #c2a15a; }
+.gravura .inv-medalha[data-raridade="epico"], .gravura .inv-medalha[data-raridade="mitico"] { --cor-raridade: #b8413f; }
+.gravura .inv-medalha .inv-icone { filter: drop-shadow(0 1px 0 #000); }
+.gravura .inv-medalha .inv-icone .ico-tom { fill-opacity: 0.3; }
+
+/* Moedas (static/art/moeda-*.svg): Runa de bronze e Diamante lapidado, em pílulas iguais. */
+.gravura .loja-runas .loja-moeda, dialog.loja .loja-saldo {
+  display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 1rem 0 0.35rem; border-radius: 999px;
+  border: 1px solid #8f7440; background: linear-gradient(#1d160d, #120d08); box-shadow: inset 0 1px 0 rgb(255 236 190 / 10%), 0 1px 2px rgb(0 0 0 / 40%);
+  color: #e6d8bb; font: 400 1rem/1 var(--texto);
+}
+.gravura .loja-runas .loja-moeda strong { color: #e3c873; }
+.gravura .loja-moeda-icone { width: 2rem; height: 2rem; background: none; animation: none; }
+.gravura .loja-moeda-icone img { width: 2rem; height: 2rem; display: block; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 50%)); }
+.gravura .loja-moeda-mudou .loja-moeda-icone img { animation: loja-runa-gira 700ms ease-out; }
+dialog.loja .loja-saldo { margin-top: 0.4rem; color: #e6d8bb; }
+dialog.loja .loja-saldo::before {
+  content: ""; width: 2rem; height: 2rem; flex: none; background: url("/static/art/moeda-diamante.svg") center / contain no-repeat;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 50%));
+}
+@media (prefers-reduced-motion: reduce) { .gravura .loja-moeda-mudou .loja-moeda-icone img { animation: none; } }
+/* Aguada mais leve: a figura aparece por baixo das peças. */
+.gravura .inv-figura .inv-peca > *, .gravura .inv-figura .inv-peca g > * { fill-opacity: 0.34; }
+.gravura .inv-figura .inv-peca { stroke-opacity: 0.85; }

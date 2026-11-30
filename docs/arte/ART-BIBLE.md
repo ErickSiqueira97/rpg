@@ -1,0 +1,171 @@
+# Art bible: RPG Multiverso
+
+**Meio de produção:** SVG desenhado no código e versionado no repositório. Não há PNG por personagem, arte gerada por IA nem ilustrador. Foi decisão do dono do produto, que pediu para não depender de gerar PNG manualmente para cada personagem.
+
+**Regra:** arte que não segue esta página não entra.
+
+## 1. Movimento: *Cicatriz Gravada*
+
+Cada herói é uma gravura riscada à mão sobre papel de muitos mundos. A luz é a mesma em todos; o que distingue um do outro é o que o multiverso deixou neles: a cicatriz, o elmo amassado, o manto remendado.
+
+### Linguagem do tarô
+
+A forma de apresentar personagens e itens vem das cartas de tarô.
+
+**Personagem = arcano maior.** Carta 5:8 com:
+- filete externo e painel interno;
+- **cartucho com o numeral** no topo: o nível do herói, em algarismo romano;
+- **janela em arco** com céu e o sol de 24 raios finos atrás da cabeça;
+- **placa do título** embaixo: "O Guerreiro", "A Sombra", "O Grimorista".
+
+O numeral e o título comunicam informação real (nível e classe), por isso podem existir. Quando a carta aparece pequena (até 96 px), cartucho e placa saem e fica só a janela em arco.
+
+**Item = arcano menor.** O medalhão leva o **naipe** do tipo do item:
+
+| Naipe | Itens |
+| --- | --- |
+| Espadas | armas |
+| Paus | cajados, arcos e armaduras |
+| Ouros | joias e acessórios |
+| Copas | poções e consumíveis |
+
+## 2. Paleta fixa
+
+A arte é igual no tema claro e no escuro. No escuro muda só a superfície em volta.
+
+| Papel | Hex | Uso |
+| --- | --- | --- |
+| `tinta` | `#2b1d12` | contorno, hachura, íris |
+| `papel` | `#eee2c6` | fundo da ilustração, realce mais claro |
+| `ouro` | `#a8822a` | latão, fivelas, raridade rara |
+| `carmim` | `#8c1c22` | tecido nobre, sangue, raridade épica |
+| `violeta` | `#5e2d8c` | magia, raridade mítica |
+| `sombra` | `#1b140d` | oclusão (cantos onde duas formas se encostam) |
+
+### Três tons por material
+
+Cada material tem exatamente três tons: luz, meio e sombra. Nenhum outro tom entra.
+
+| Material | Luz | Meio | Sombra |
+| --- | --- | --- | --- |
+| Aço | `#d6d0c2` | `#9a9282` | `#575041` |
+| Pele | `#efd5b2` | `#d0a77f` | `#9a6d4d` |
+| Carmim (tecido) | `#b8413f` | `#8c1c22` | `#5a1014` |
+| Latão (ouro) | `#e3c873` | `#a8822a` | `#6e5418` |
+| Couro | `#a77b52` | `#6f4c2f` | `#43301e` |
+| Madeira (manequim) | `#e7cfa6` | `#c39a6b` | `#8a6440` |
+| Cabelo | `#5a4330` | `#3a2a1c` | `#1f160e` |
+
+### Rim light
+
+Um fio de `#fbf4e4` com 0,8 de opacidade no contorno esquerdo e superior de cada volume principal (cabeça, ombro, peitoral, lâmina).
+
+## 3. Tipografia
+
+Só duas fontes.
+
+| Papel | Fonte | Escala |
+| --- | --- | --- |
+| Título | IM Fell English SC | 1,7 / 1,25 / 1,05 rem |
+| Texto | EB Garamond | 1 rem; legendas 0,85 rem; nada abaixo de 0,75 rem |
+
+Texto dentro do SVG só no cartucho e na placa do arcano maior (numeral e título). Raridade e preço ficam no HTML.
+
+## 4. Luz e hachura
+
+- **Luz:** uma fonte só, a 45° do alto à esquerda. A sombra sempre cai embaixo à direita.
+- **Hachura:** linhas a **45°**, espaçamento de **4 unidades**, traço de **0,8** em `tinta` a 55%. Ângulo e espaçamento são fixos e nada é sorteado.
+- **Onde vai a hachura:** só dentro das formas de sombra (o tom escuro do material). Nunca sobre a luz.
+- **Contra-hachura:** a mesma hachura a 135°, só na oclusão (`sombra`): sob o queixo, sob o ombro, entre o braço e o tronco.
+
+## 5. Traço por tamanho
+
+O traço é medido no tamanho em que a peça aparece na tela, e engrossa quando a peça diminui.
+
+| Tamanho na tela | Contorno | Detalhe | Hachura |
+| --- | --- | --- | --- |
+| 24 px | 1,75 px | — | não |
+| 32 px | 1,5 px | 1 px | não |
+| 48 px | 1,25 px | 0,9 px | não |
+| 96 px | 1,1 px | 0,7 px | sim, só na sombra |
+| 200 px | 1 px | 0,6 px | sim |
+| 360 px | 1 px | 0,5 px | sim, com contra-hachura |
+
+## 6. Superfícies
+
+Só três:
+1. **papel:** fundo de página, com grão.
+2. **painel:** papel com borda de 1 px `#8a6c4c`.
+3. **relevo:** painel com sombra interna no alto e fio de luz embaixo. Só para medalhão e palco do boneco.
+
+Cards e listas usam papel ou painel, sem moldura dupla. A moldura dupla fica só na capa e no cabeçalho.
+
+## 7. Silhueta
+
+Toda peça precisa ser reconhecível em **64 px, em preto chapado e sem cor**.
+- **Busto:** a distinção vem da estrutura (crânio e maxilar, cabelo ou capuz, ombro ou armadura, olhar, adereço funcional), nunca do enfeite. Cada busto tem pelo menos 3 atributos que dá para descrever.
+- **Equipamento:** muda a silhueta do boneco, não só a cor. O capacete altera o contorno da cabeça, o manto tem dobra e caimento, a espada tem guarda e peso, a bota tem cano.
+
+## 8. Raridade
+
+Sempre três pistas juntas: **cor, forma e texto**. Nunca só a cor.
+
+| Raridade | Cor do anel | Forma do medalhão | Texto |
+| --- | --- | --- | --- |
+| Comum | aço | aro liso | "Comum" |
+| Incomum | couro | aro com 4 cravos | "Incomum" |
+| Raro | latão | aro com 8 cravos | "Raro" |
+| Épico | carmim | aro com 8 cravos e uma gema | "Épico" |
+| Lendário | latão | aro duplo com 12 pontas | "Lendário" |
+| Mítico | violeta | aro duplo com 12 pontas e uma gema | "Mítico" |
+
+## 9. Acessibilidade
+
+- **Contraste AA:** 4,5:1 para texto e 3:1 para borda e ícone de interface, nos temas claro e escuro.
+- **Ilustração:** todo SVG tem `role="img"` com `aria-label`, ou `<title>`. Ilustração decorativa leva `aria-hidden`.
+- **Movimento:** nada se anima sozinho. Animação só como resposta a uma ação do jogador, e sempre respeitando `prefers-reduced-motion`.
+
+## 10. Lista negativa
+
+Nada disto entra:
+- os glifos ✦ ❦ ☙ ⚜ ✠ ❧ e qualquer ornamento sorteado;
+- rótulos acima do título em CAIXA ALTA;
+- ponto médio como enfeite em metadado;
+- travessão decorativo;
+- seta colada em botão;
+- cartões idênticos com a mesma sombra;
+- creme com terracota, preto com verde ácido;
+- gradiente usado só como enfeite (gradiente só como luz).
+
+## 11. Regra da última peça
+
+Antes de aprovar uma arte, tire um detalhe. Se ela continua legível, o detalhe era dispensável e sai.
+
+## 12. Onde fica cada coisa
+
+| O quê | Onde |
+| --- | --- |
+| Fontes canônicas (âncora e peças desenhadas à mão) | `static/art/*.svg` |
+| Ingredientes comuns usados em tempo de execução (luz, hachura, volume) | `static/arte.js` |
+| Montagem em tempo de execução | `static/retrato.js` (bustos), `static/inventario.js` (boneco e ícones), `static/loja.js` (medalhões) |
+| Prints de validação | `docs/arte/validacao/` |
+
+Os mesmos paths não podem existir em versões diferentes: o runtime lê o desenho de `static/art/`, ou monta a peça com as mesmas regras desta página.
+
+## 13. Boneco do inventário: estudo vitruviano
+
+O boneco é um estudo de proporção à maneira do Homem Vitruviano (`static/art/vitruviano.svg`):
+- **Figura:** sem rosto; quatro braços e quatro pernas com o mesmo peso, círculo e quadrado; traço de pena repassado, com modelado em traços curtos.
+- **Peças:** cada peça é desenhada à pena com aguada (tinta diluída, a 60% em multiplicação) e assentada sobre a figura (`POSE` em `static/inventario.js`):
+
+  | Peça | Onde fica |
+  | --- | --- |
+  | Elmo | cabeça |
+  | Peito | tronco |
+  | Arma | mão direita, pendendo para baixo |
+  | Escudo, arco e anel | mão esquerda |
+  | Botas | pés |
+  | Manto | atrás do corpo, recortado pela silhueta |
+- **Elmo padrão:** barbuta italiana, com abertura em T.
+- **Tela:** a figura fica numa prancha de pergaminho dentro de uma vitrine escura, como num RPG sério. Os espaços são quadros escuros com fio de latão.
+- **Ícones:** gravados em três camadas: tom da silhueta, hachura a 45° e contorno.
