@@ -67,10 +67,28 @@ def _mover(objeto: dict, *, local: str, portador: str, turno: int) -> None:
     objeto["portador"] = portador
 
 
+def local_do_npc(npc: dict, world: dict) -> str:
+    """Onde o NPC está, se for conhecido. Vazio, ou só a região inteira (o "lugar" da aventura),
+    não é um local de verdade: o NPC acompanha a cena até ser visto num ponto específico."""
+    local = str(npc.get("local") or "").strip()
+    if not local or _fold(local) == _fold(world.get("lugar")):
+        return ""
+    return local
+
+
+def cena_atual(world: dict) -> str:
+    return str(world.get("local") or world.get("lugar") or "")
+
+
+def npc_na_cena(npc: dict, world: dict) -> bool:
+    local = local_do_npc(npc, world)
+    return not local or mesmo_local(local, cena_atual(world))
+
+
 def _npc_presente(world: dict, nome: str) -> bool:
     for npc in world.get("npcs") or []:
         if isinstance(npc, dict) and _fold(npc.get("nome")) == _fold(nome):
-            return npc.get("presente", True) is not False and (not npc.get("local") or mesmo_local(npc.get("local"), world.get("local")))
+            return npc_na_cena(npc, world)
     return False
 
 
@@ -126,8 +144,8 @@ def alcance_dialogo(world: dict, action: str) -> list[str]:
         primeiro = _fold(npc["nome"]).split()[0] if _fold(npc["nome"]).split() else ""
         if len(primeiro) < 3 or not re.search(r"\b" + re.escape(primeiro) + r"\b", folded):
             continue
-        ausente = npc.get("presente") is False or (npc.get("local") and not mesmo_local(npc.get("local"), world.get("local")))
-        if ausente:
-            onde = f" (ficou em {npc.get('local')})" if npc.get("local") else ""
+        # Ausente só quando se sabe onde ele está e não é aqui (o "lugar" inteiro não conta como local).
+        if not npc_na_cena(npc, world):
+            onde = f" (ficou em {local_do_npc(npc, world)})"
             linhas.append(f"🗣️ {npc['nome']} não está aqui para ouvir você{onde}.")
     return linhas

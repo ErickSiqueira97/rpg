@@ -870,6 +870,7 @@ def _npc_do_elenco(dados: dict, local: str, nota: str = "") -> dict:
         "nome": dados["nome"], "papel": dados["papel"], "disposicao": rotulo_relacao(int(dados.get("relacao") or 0)),
         "personalidade": "", "objetivos": "", "conhecimentos": lembra,
         "relacoes": f"com o protagonista: {rotulo_relacao(int(dados.get('relacao') or 0))}",
+        # Local fica em aberto até a cena ser definida (o "lugar" da aventura é uma região, não um ponto).
         "notas": nota[:180], "presente": True, "local": local, "recorrente": True,
     }
 
@@ -890,7 +891,7 @@ def aplicar_entrada(world: dict, campanha: dict | None, script_id: str) -> list[
     def por_no_mundo(eid: str, nota: str = "") -> None:
         dados = elenco.get(eid)
         if dados and not any(_fold(n.get("nome")) == _fold(dados["nome"]) for n in npcs if isinstance(n, dict)):
-            npcs.append(_npc_do_elenco(dados, local, nota))
+            npcs.append(_npc_do_elenco(dados, str(world.get("local") or ""), nota))
 
     for eid in ato.elenco:
         por_no_mundo(eid)

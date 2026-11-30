@@ -300,3 +300,39 @@ async def test_feedback_dos_jogadores(tmp_path):
         assert relatos[0]["tipo"] == "bug" and relatos[0]["contexto"]["roteiroId"] == ATO_1.id
         assert "segredos" not in json.dumps(relatos, ensure_ascii=False)
     app.state.store.close()
+
+
+# --------------------------------------------------------------------------- regressão: "Severina não está aqui"
+
+
+def test_regressao_falar_com_severina_na_abertura_do_ato_1():
+    """Relato de jogador: na sede da Ordem, 'Falo com Severina Prumo' dizia que ela não estava ali."""
+    from app import memory as memoria
+    from app.engine.objetos import alcance_dialogo
+
+    world = initial_world(_heroi(), ATO_1)
+    world["campanha"] = contexto_campanha({}, ATO_1.id)
+    aplicar_entrada(world, world["campanha"], ATO_1.id)
+    assert {n["nome"]: n["local"] for n in world["npcs"]} == {"Severina Prumo": "", "Tácito Rubrica": ""}
+    # Abertura: o narrador define a cena e mostra os dois.
+    world["local"] = "sede da Ordem do Limiar"
+    memoria.sincronizar_presenca(world, "", {"npcs": [{"nome": "Severina Prumo"}, {"nome": "Tácito Rubrica"}]}, "")
+    assert all(n["presente"] and n["local"] == "sede da Ordem do Limiar" for n in world["npcs"])
+    assert alcance_dialogo(world, "Falo com Severina Prumo: qual a missão?") == []
+    assert "Severina Prumo" in memoria.testemunhas(world)
+
+
+def test_regressao_mundo_salvo_com_npc_na_regiao_inteira_se_conserta():
+    from app import memory as memoria
+    from app.engine.objetos import alcance_dialogo
+
+    world = initial_world(_heroi(), ATO_1)
+    world["local"] = "sede da Ordem do Limiar"
+    # Estado real que ficou salvo em produção: local = a região inteira, presente = falso.
+    world["npcs"] = [{"nome": "Severina Prumo", "local": "Porto de Véspera e as Salinas do Relento", "presente": False}]
+    assert alcance_dialogo(world, "Falo com Severina Prumo") == []
+    memoria.sincronizar_presenca(world, "sede da Ordem do Limiar", {}, "Falo com Severina Prumo")
+    assert world["npcs"][0]["local"] == "sede da Ordem do Limiar" and world["npcs"][0]["presente"] is True
+    # Um NPC que ficou num ponto específico continua ausente (a regra do teste B segue valendo).
+    world["npcs"].append({"nome": "Guarda Bento", "local": "cais leste", "presente": False})
+    assert alcance_dialogo(world, "Falo com Guarda Bento") == ["🗣️ Guarda Bento não está aqui para ouvir você (ficou em cais leste)."]

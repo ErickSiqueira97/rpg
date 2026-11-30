@@ -96,8 +96,10 @@ def sincronizar_presenca(world: dict, local_antes: str, patch: dict, player_text
             re.search(r"\b(com|levo|chamo)\s+(a |o )?" + re.escape(primeiro) + r"\b", folded)
             or re.search(re.escape(primeiro) + r"\s+(vem|me acompanha|me segue|vai comigo)", folded)
         )
-        if not npc.get("local"):
-            npc["local"] = local_antes or local  # primeira vez: onde a cena estava
+        if not objetos_engine.local_do_npc(npc, world):
+            # Local desconhecido (ou só a região): quem o narrador mostra agora, ou quem estava na cena
+            # que está sendo aberta, fica aqui; os demais ficam onde a cena estava.
+            npc["local"] = local if (no_patch or not local_antes) else (local_antes or local)
         if moveu and acompanha and objetos_engine.mesmo_local(npc.get("local"), local_antes):
             npc["local"] = local
         elif no_patch.get("chegou") and not moveu:
@@ -108,8 +110,8 @@ def sincronizar_presenca(world: dict, local_antes: str, patch: dict, player_text
 def testemunhas(world: dict) -> list[str]:
     """Quem está na cena e pode ver o protagonista agora."""
     nomes = [npc["nome"] for npc in world.get("npcs") or []
-             if isinstance(npc, dict) and npc.get("nome") and npc.get("presente", True) is not False
-             and (not npc.get("local") or objetos_engine.mesmo_local(npc.get("local"), world.get("local") or world.get("lugar")))]
+             if isinstance(npc, dict) and npc.get("nome") and objetos_engine.npc_na_cena(npc, world)
+             and (npc.get("presente", True) is not False or not objetos_engine.local_do_npc(npc, world))]
     for ator in npcs_engine.atores(world):
         if npcs_engine.em_cena(ator, world) and not ator.get("fugiu"):
             nomes.append(str(ator.get("nomePublico")))
