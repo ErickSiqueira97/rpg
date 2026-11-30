@@ -76,6 +76,21 @@
     pergaminho: "M6 5 L17 5 Q19 5 19 7 L19 19 L8 19 Q6 19 6 17 Z M6 5 Q4 5 4 7 L6 7 M9 9 L16 9 M9 12 L16 12 M9 15 L14 15",
     bolsa: "M6 9 L18 9 L19 20 L5 20 Z M9 9 Q9 4 12 4 Q15 4 15 9 M10 13 L14 13",
     dado: "M12 3 L20 8 L20 16 L12 21 L4 16 L4 8 Z M12 3 L12 21 M4 8 L20 16 M20 8 L4 16",
+    capuz: "M5 20 Q4 6 12 3 Q20 6 19 20 Z M9 12 Q12 9 15 12 L15 17 L9 17 Z",
+    chapeu: "M3 18 Q12 21 21 18 Q12 15 3 18 Z M8 17 L13 3 L16 17",
+    faixa: "M3 10 L21 10 L21 14 L3 14 Z M19 14 L22 20 M18 14 L19 21",
+    mitra: "M6 21 L7 8 L12 3 L17 8 L18 21 Z M7 15 L17 15 M12 8 L12 13",
+    touca: "M7 20 L7 12 Q3 10 5 6 Q8 2 12 4 Q16 2 19 6 Q21 10 17 12 L17 20 Z M7 16 L17 16",
+    oculos: "M4 13 A4 4 0 1 0 12 13 A4 4 0 1 0 4 13 Z M12 13 A4 4 0 1 0 20 13 A4 4 0 1 0 12 13 Z M4 12 L2 9 M20 12 L22 9",
+    chifres: "M6 19 Q6 9 12 9 Q18 9 18 19 Z M7 12 Q2 10 3 3 Q6 9 9 10 M17 12 Q22 10 21 3 Q18 9 15 10",
+    plumas: "M3 17 Q12 20 21 17 L18 14 Q12 11 6 14 Z M15 13 Q19 3 23 4 Q19 7 17 13",
+    elmo_fechado: "M5 20 L5 10 Q5 3 12 3 Q19 3 19 10 L19 20 Z M8 11 L16 11 M8 14 L16 14 M12 8 L12 17",
+    sandalias: "M5 19 L19 19 L19 21 L5 21 Z M8 19 L12 12 L16 19 M10 15 L14 15",
+    ataduras: "M8 21 L8 9 L16 9 L16 21 Z M8 12 L16 14 M8 16 L16 18 M10 9 L10 5 L14 5 L14 9",
+    colar: "M5 4 Q12 16 19 4 M12 14 L15 17 L12 20 L9 17 Z",
+    avental: "M7 7 L17 7 L19 21 L5 21 Z M7 7 L9 3 M17 7 L15 3 M9 14 L15 14 L15 18 L9 18 Z",
+    brasao: "M5 4 L19 4 L19 11 Q19 18 12 21 Q5 18 5 11 Z M10 8 L14 8 L14 15 L10 15 Z",
+    pele: "M8 4 Q12 6 16 4 L19 20 Q12 22 5 20 Z M14 4 Q17 1 20 3 L19 7 Z",
   };
 
   function garantirIcones() {
@@ -95,6 +110,7 @@
 
   function iconeDoItem(item) {
     if (!item) return "bolsa";
+    if (item.forma && FORMAS[item.forma]) return item.forma;
     const id = String(item.id || "");
     if (["frigideira", "bordao", "adaga", "rapieira"].includes(id)) return id;
     if (id === "maca") return "maca";
@@ -147,8 +163,77 @@
   }
 
   // Forma de cada peça a partir dos dados reais do item (tipo de armadura, tipo de dano, id).
+  // Variações pelo campo "forma" do item (só desenho; nenhuma regra muda).
+  const VARIANTES = {
+    cabeca: {
+      capuz: () => [
+        svg("path", { d: "M80 46 C78 12 122 12 120 46 L119 64 Q100 72 81 64 Z", class: "inv-tecido" }),
+        svg("ellipse", { cx: 100, cy: 42, rx: 10, ry: 12, class: "inv-oco" }),
+      ],
+      chapeu: () => [
+        svg("path", { d: "M68 30 Q100 40 132 30 Q100 22 68 30 Z" }),
+        svg("path", { d: "M86 29 L102 -12 Q106 -16 108 -10 L114 29 Z", class: "inv-tecido" }),
+        svg("path", { d: "M88 24 L113 24", class: "inv-fio" }),
+      ],
+      faixa: () => [svg("path", { d: "M84 28 L116 28 L116 34 L84 34 Z", class: "inv-tecido" }), svg("path", { d: "M116 31 L128 42 M116 33 L124 50", class: "inv-fio" })],
+      mitra: () => [svg("path", { d: "M86 26 L91 4 L100 13 L109 4 L114 26 Z", class: "inv-tecido" }), svg("path", { d: "M85 25 L115 25 L115 31 L85 31 Z", class: "inv-metal" })],
+      touca: () => [svg("path", { d: "M86 27 L86 14 Q78 6 88 0 Q100 -6 112 0 Q122 6 114 14 L114 27 Z", class: "inv-tecido" }), svg("path", { d: "M86 21 L114 21", class: "inv-fio" })],
+      oculos: () => [
+        svg("circle", { cx: 93, cy: 37, r: 5, class: "inv-metal" }), svg("circle", { cx: 107, cy: 37, r: 5, class: "inv-metal" }),
+        svg("path", { d: "M98 37 L102 37 M85 35 L88 36 M115 35 L112 36", class: "inv-fio" }),
+      ],
+      chifres: () => [
+        svg("path", { d: "M84 36 C84 16 116 16 116 36 Z" }),
+        ...par("M86 26 Q70 22 72 4 Q78 18 90 22 Z", { class: "inv-metal" }),
+      ],
+      plumas: () => [
+        svg("path", { d: "M70 27 Q100 34 130 27 L121 22 L115 12 Q100 8 85 12 L79 22 Z" }),
+        svg("path", { d: "M112 14 Q126 -6 142 -2 Q128 4 116 16 Z", class: "inv-tecido" }),
+      ],
+      elmo_fechado: () => [
+        svg("path", { d: "M82 46 C80 14 120 14 118 46 L118 60 L82 60 Z" }),
+        svg("path", { d: "M88 36 L112 36 M88 42 L112 42 M100 30 L100 52", class: "inv-fio" }),
+      ],
+    },
+    maos: {
+      ataduras: () => [...par("M52 148 L62 150 L60 186 L50 184 Z", { class: "inv-tecido" }), ...par("M51 158 L61 160 M51 168 L61 170 M50 177 L60 179", { class: "inv-fio" })],
+    },
+    pes: {
+      sandalias: () => [...par("M79 334 L97 334 L97 341 L74 341 Q74 336 79 334 Z"), ...par("M84 334 L92 322 M88 334 L95 326", { class: "inv-fio" })],
+    },
+    manto: {
+      faixa: () => [
+        svg("path", { d: "M78 68 Q100 80 122 68 L124 78 Q100 92 76 78 Z", class: "inv-tecido" }),
+        svg("path", { d: "M110 80 L122 150 L112 152 L104 84 Z", class: "inv-tecido" }),
+      ],
+      pele: () => [
+        svg("path", { d: "M70 70 C58 120 52 200 48 270 Q100 286 152 270 C148 200 142 120 130 70 Q100 62 70 70 Z", class: "inv-tecido" }),
+        svg("path", { d: "M112 64 Q124 52 138 60 L136 78 Q124 82 116 76 Z" }),
+        svg("path", { d: "M124 56 L126 48 L130 56 M132 58 L136 51 L137 60", class: "inv-fio" }),
+      ],
+    },
+    armadura: {
+      avental: () => [
+        svg("path", { d: "M78 82 L122 82 L127 200 L73 200 Z", class: "inv-tecido" }),
+        svg("path", { d: "M80 82 L90 66 M120 82 L110 66", class: "inv-fio" }),
+        svg("path", { d: "M90 126 L110 126 L110 142 L90 142 Z", class: "inv-metal" }),
+      ],
+    },
+    escudo: {
+      brasao: () => [
+        svg("path", { d: "M132 134 L168 134 L168 156 Q168 178 150 188 Q132 178 132 156 Z" }),
+        svg("path", { d: "M145 144 L155 144 L155 168 L145 168 Z M143 144 L143 140 M150 144 L150 140 M157 144 L157 140", class: "inv-metal" }),
+      ],
+    },
+    acessorio: {
+      anel: () => [svg("circle", { cx: 146, cy: 188, r: 4.5, class: "inv-fio inv-anel" }), svg("circle", { cx: 146, cy: 183.5, r: 2, class: "inv-metal" })],
+    },
+  };
+
   function forma(slot, item, ctx) {
     const id = String(item.id || "");
+    const variante = VARIANTES[slot] && VARIANTES[slot][item.forma];
+    if (variante) return variante();
     switch (slot) {
       case "cabeca":
         return [
@@ -181,7 +266,7 @@
       case "pes":
         return par("M82 296 L96 296 L96 328 L98 340 L74 340 Q74 331 82 328 Z");
       case "acessorio":
-        if (id.startsWith("anel")) return [svg("circle", { cx: 146, cy: 188, r: 4.5, class: "inv-fio inv-anel" }), svg("circle", { cx: 146, cy: 183.5, r: 2, class: "inv-metal" })];
+        if (id.startsWith("anel")) return VARIANTES.acessorio.anel();
         return [svg("path", { d: "M88 68 Q100 86 112 68", class: "inv-fio" }), svg("path", { d: "M100 80 L105 86 L100 92 L95 86 Z", class: "inv-metal" })];
       case "escudo":
         return [
@@ -306,7 +391,26 @@
     return topo;
   }
 
-  function corpoItem(item) {
+  function blocoConjunto(item, conjuntos) {
+    if (!item.conjunto) return null;
+    const c = (conjuntos || []).find((x) => x.id === item.conjunto);
+    const bloco = html("div", "inv-bloco");
+    bloco.append(html("p", "inv-bloco-titulo", "Conjunto"));
+    const texto = item.conjuntoNome + (c ? " · " + c.vestidas + "/" + c.total + " peças vestidas" : "");
+    bloco.append(html("p", "inv-det-conjunto", texto));
+    if (c && c.bonus && c.bonus.length) {
+      const ul = html("ul", "inv-lista inv-bonus");
+      c.bonus.forEach((b) => {
+        const li = html("li", null, "(" + b.pecas + ") " + b.efeitosTexto.join(" · "));
+        li.dataset.ativo = b.ativo ? "true" : "false";
+        ul.append(li);
+      });
+      bloco.append(ul);
+    }
+    return bloco;
+  }
+
+  function corpoItem(item, conjuntos) {
     const partes = [];
     if (item.descricao) partes.push(html("p", "inv-det-descricao", item.descricao));
     if (item.atributos && item.atributos.length) {
@@ -320,6 +424,7 @@
       partes.push(chips);
     }
     partes.push(blocoLista("Efeitos", item.efeitosTexto));
+    partes.push(blocoConjunto(item, conjuntos));
     partes.push(blocoLista("Requisitos", item.requisitos));
     return partes.filter(Boolean);
   }
@@ -370,12 +475,13 @@
     fechar.setAttribute("aria-label", "Fechar detalhes");
     const corpo = html("div", "inv-det-corpo");
     const botoes = html("div", "inv-det-acoes");
+    let outras = null;
 
     if (sel.tipo === "slot") {
       const espaco = (dados.inventario.espacos || []).find((e) => e.slot === sel.valor) || { slot: sel.valor, nome: sel.valor };
       const item = porSlot[sel.valor];
       if (item) {
-        corpo.append(cabecalhoItem(item, espaco.nome), ...corpoItem(item));
+        corpo.append(cabecalhoItem(item, espaco.nome), ...corpoItem(item, dados.inventario.conjuntos));
         if (!bloqueado && acoes.desequipar) botoes.append(botao("Desequipar", "botao-secundario", () => {
           selecionar({ tipo: "item", valor: item.nome + "#0" }, true);
           acoes.desequipar(sel.valor);
@@ -392,7 +498,7 @@
       }
       // Opções da mochila para este espaço: só escolhem (a ação fica no painel do item).
       const opcoes = mochila.filter((l) => l.equipar && l.equipar.slot === sel.valor);
-      const bloco = html("div", "inv-bloco");
+      const bloco = html("div", "inv-bloco inv-bloco-opcoes");
       bloco.append(html("p", "inv-bloco-titulo", item ? "Outras opções na mochila" : "Na mochila para este espaço"));
       if (opcoes.length) {
         const ul = html("ul", "inv-opcoes");
@@ -408,7 +514,7 @@
       } else {
         bloco.append(html("p", "inv-det-descricao", "Nada na mochila serve neste espaço."));
       }
-      corpo.append(bloco);
+      outras = bloco;
     } else {
       const linha = mochila.find((l) => l.chaveTela === sel.valor);
       if (!linha) {
@@ -416,7 +522,7 @@
         painel.append(html("p", "inv-dica", "Escolha um espaço do personagem ou um item da mochila para ver os detalhes."));
         return painel;
       }
-      corpo.append(cabecalhoItem(linha, "Na mochila"), ...corpoItem(linha));
+      corpo.append(cabecalhoItem(linha, "Na mochila"), ...corpoItem(linha, dados.inventario.conjuntos));
       const opcao = linha.equipar;
       if (opcao) {
         const atual = porSlot[opcao.slot];
@@ -445,6 +551,7 @@
     }
     painel.append(fechar, corpo);
     if (botoes.childElementCount) painel.append(botoes);
+    if (outras) painel.append(outras);
     const assinatura = sel.tipo + ":" + sel.valor;
     if (assinatura !== estado.ultimaSel) painel.classList.add("inv-surge");
     estado.ultimaSel = assinatura;
@@ -463,6 +570,16 @@
     return lista;
   }
 
+  // Resumo da comparação feita no servidor: 1 melhora, -1 piora, 0 igual ou misto.
+  function saldoDaTroca(opcao) {
+    const comp = opcao && opcao.comparacao;
+    if (!comp) return 0;
+    let saldo = (comp.linhas || []).reduce((soma, l) => soma + Math.sign(Number(l.delta) || 0), 0);
+    if ((comp.ganha || []).length) saldo += 1;
+    if ((comp.perde || []).length) saldo -= 1;
+    return Math.sign(saldo);
+  }
+
   function grade(mochila, estado, selecionar) {
     const ul = html("ul", "inv-grade");
     const lista = filtrar(mochila, estado);
@@ -476,6 +593,14 @@
       moldura.dataset.raridade = l.raridade || "comum";
       moldura.append(icone(iconeDoItem(l)));
       if (l.quantidade > 1) moldura.append(html("span", "inv-qtd", "×" + l.quantidade));
+      // Marca rápida: ✕ a classe não usa; ▲ melhora o que está vestido no mesmo espaço.
+      if (l.equipar && l.equipar.permitido === false) {
+        moldura.append(html("span", "inv-marca inv-marca-nao", "✕"));
+        b.setAttribute("aria-label", b.getAttribute("aria-label") + ", sua classe não usa");
+      } else if (l.equipar && saldoDaTroca(l.equipar) > 0) {
+        moldura.append(html("span", "inv-marca inv-marca-melhor", "▲"));
+        b.setAttribute("aria-label", b.getAttribute("aria-label") + ", melhora o equipamento atual");
+      }
       b.append(moldura, html("span", "inv-celula-nome", l.nome));
       li.append(b);
       ul.append(li);
@@ -529,12 +654,14 @@
   }
 
   // ------------------------------------------------------------------ conjuntos
-  function conjuntos(lista) {
-    if (!lista || !lista.length) return null;
+  function conjuntos(todos) {
+    const lista = (todos || []).filter((c) => c.vestidas > 0);
+    if (!lista.length) return null;
     const box = html("div", "conjuntos inv-conjuntos");
     lista.forEach((c) => {
       const bloco = html("section", "conjunto");
       bloco.append(html("p", "conjunto-titulo", "Conjunto " + c.nome + " · " + c.vestidas + "/" + c.total + " peças vestidas"));
+      if (c.pensadoPara && c.pensadoPara.length) bloco.append(html("p", "conjunto-para", "Pensado para " + c.pensadoPara.join(", ")));
       const ul = html("ul");
       c.bonus.forEach((b) => {
         const li = html("li", null, "(" + b.pecas + ") " + b.efeitosTexto.join(" · ") + (b.ativo ? " — ativo" : ""));
@@ -626,6 +753,18 @@
     secaoMochila.append(cab, barraMochila(dados, mochila, estado, atualizarGrade), gradeAtual);
 
     host.classList.add("inventario");
+    if (!host.dataset.teclas) {
+      // Esc fecha os detalhes (útil sobretudo na folha do celular).
+      host.dataset.teclas = "1";
+      host.addEventListener("keydown", (evento) => {
+        if (evento.key === "Escape" && estadoDe(host).sel) {
+          evento.preventDefault();
+          estadoDe(host).sel = null;
+          renderizar(host, host._dadosInventario);
+        }
+      });
+    }
+    host._dadosInventario = dados;
     host.dataset.selecionado = estado.sel ? "true" : "false";
     // O host é o contêiner (mede a largura); o arranjo em grade fica num filho.
     const arranjo = html("div", "inv-arranjo");

@@ -346,23 +346,8 @@ def public_catalog() -> dict:
                 ],
             }
         )
-    names = {
-        "espadachim": "Espadachim",
-        "furioso": "Furioso",
-        "punho_de_aura": "Punho de Aura",
-        "sombra": "Sombra",
-        "cacador": "Caçador",
-        "sentinela": "Sentinela",
-        "exorcista": "Exorcista",
-        "grimorista": "Grimorista",
-        "alquimista": "Alquimista",
-        "desperto": "Desperto",
-        "invocador": "Invocador",
-        "devoto": "Devoto",
-        "idolo": "Ídolo",
-        "cozinheiro_de_batalha": "Cozinheiro de Batalha",
-        "artifice": "Artífice",
-    }
+    from app.engine.sheet import NOMES_CLASSES as names
+
     for item in classes:
         item["nome"] = names[item["id"]]
     def _with_resumo(item: dict, resumo: str) -> dict:

@@ -35,6 +35,39 @@ A Mochila da cidade e a aba Inventário da missão usam **o mesmo componente**. 
 - **Desktop:** o personagem e os detalhes ficam lado a lado, com a mochila embaixo. Isso acontece quando o componente tem 46rem ou mais (container query). Na coluna estreita da missão, tudo fica empilhado.
 - **Ficha da aventura:** não repete o inventário; tem um atalho para a aba Inventário.
 
+## Conjuntos
+
+Ficam em `app/engine/equipment.py`, junto com as outras peças: `_CONJUNTOS_BASICOS` e `CONJUNTOS`. Cada conjunto declara:
+- **raridade:** os básicos são incomuns e o Vigia da Névoa é raro;
+- **pensadoPara:** as classes de destino;
+- **bonus:** os bônus por número de peças vestidas.
+
+O catálogo recusa subir se alguma classe de destino não conseguir vestir o conjunto inteiro (`vestivel_por`, derivado das proficiências).
+
+| Conjunto | Para | Peças | Bônus (2 / 4 / completo) |
+| --- | --- | --- | --- |
+| Passo Velado | Sombra | capuz, gibão leve, luvas, tabis, faixa | +1 Furtividade / vantagem em Furtividade / +1 CA |
+| Círculo de Giz | Grimorista, Desperto, Invocador | chapéu, manto, luvas, sapatos, anel | +1 Arcano / vantagem em Arcano / +1 CA |
+| Punho Sereno | Punho de Aura | faixa de testa, ataduras, sandálias, manto, colar de contas | +1 Acrobacia / vantagem em Atletismo / +1 CA |
+| Bastião de Ferro | Sentinela, Espadachim | elmo fechado, cota pesada (Força 13), manoplas, grevas, escudo | +1 Intimidação / vantagem em Atletismo / +1 salvaguarda de Vigor |
+| Estepe Rubra | Furioso | elmo de chifres, gibão médio, braçadeiras, botas, pele de lobo | +1 Intimidação / resistência a frio / +1 salvaguarda de Vigor |
+| Rastro Verde | Caçador | capuz, couraça leve, luvas, botas, capa | +1 Natureza / vantagem em Sobrevivência / +1 salvaguarda de Percepção |
+| Lume Votivo | Devoto | mitra, cota média, luvas, sandálias, escudo, símbolo | +1 Crenças / resistência a necrótico / +1 salvaguarda de Essência (6 peças) |
+| Palco Dourado | Ídolo | chapéu de plumas, gibão leve, luvas, botas, capa | +1 Atuação / vantagem em Persuasão / +1 salvaguarda de Essência |
+| Brigada do Fogão | Cozinheiro de Batalha | touca, avental, luvas de forno, tamancos, lenço | +1 Sobrevivência / resistência a fogo / +1 salvaguarda de Vigor |
+| Engenho de Latão | Artífice, Alquimista | óculos, colete, luvas, botas, engrenagem | +1 Investigação / resistência a ácido / +1 salvaguarda de Intelecto |
+
+- **Peças:** cada uma tem um efeito de +1 (perícia ou salvaguarda), dentro do limite do motor (`EFEITO_MAX`).
+- **Armaduras:** repetem a CA de uma armadura do SRD equivalente; nenhuma passa da peça comum.
+- **Preços na Loja do Porto:**
+  - armadura: o preço do SRD da armadura equivalente + 40;
+  - escudo: 50;
+  - outras peças: 60.
+
+  Cada conjunto tem a sua seção na loja.
+- **Desenho:** o campo `forma` (capuz, chapéu, mitra, sandálias, avental, brasão, pele...) escolhe o desenho no boneco e o ícone. É só aparência.
+- **Testes:** `tests/test_conjuntos_basicos.py`.
+
 ## Fora do escopo (decisões futuras)
 
 - O catálogo classifica elmo, botas, luvas e manto como "Armadura". O filtro usa o espaço de equipar, sem mudar o catálogo.

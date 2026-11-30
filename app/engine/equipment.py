@@ -73,12 +73,111 @@ EQUIPMENT = {
     "broquel_vigia": {"id": "broquel_vigia", "nome": "o broquel do vigia", "slot": "escudo", "conjunto": "vigia_nevoa", "bonusCA": 2},
 }
 
+
+def _pc(pid: str, nome: str, slot: str, conjunto: str, descricao: str, forma: str = "", efeitos: list | None = None, **mecanica) -> dict:
+    """Peça de conjunto. A descrição e a forma (desenho no boneco) não têm efeito mecânico."""
+    peca = {"id": pid, "nome": nome, "slot": slot, "conjunto": conjunto, "descricao": descricao, **mecanica}
+    if slot != "escudo":
+        peca["efeitos"] = list(efeitos or [])
+    if forma:
+        peca["forma"] = forma
+    return peca
+
+
+def _per(pericia: str, bonus: int = 1) -> dict:
+    return {"tipo": "pericia", "pericia": pericia, "bonus": bonus}
+
+
+def _salv(atributo: str, bonus: int = 1) -> dict:
+    return {"tipo": "salvaguarda", "atributo": atributo, "bonus": bonus}
+
+
+def _vant(pericia: str) -> dict:
+    return {"tipo": "vantagem_pericia", "pericia": pericia}
+
+
+def _resist(dano: str) -> dict:
+    return {"tipo": "resistencia", "dano": dano}
+
+
+_LEVE = {"tipoArmadura": "leve", "agiMax": None, "forcaMin": 0}
+_MEDIA = {"tipoArmadura": "media", "agiMax": 2, "forcaMin": 0}
+
+# Conjuntos básicos por estilo de luta. Cada peça tem um efeito pequeno (+1) e o conjunto completo
+# soma bônus modestos. As peças respeitam a proficiência das classes de destino (ver vestivel_por).
+_CONJUNTOS_BASICOS = [
+    # Passo Velado (ninja): couro leve, tudo para não ser visto.
+    _pc("capuz_velado", "o capuz velado", "cabeca", "passo_velado", "Capuz de pano escuro que apaga o rosto na penumbra.", "capuz", [_per("furtividade")]),
+    _pc("gibao_velado", "o gibão velado", "armadura", "passo_velado", "Couro fino costurado em camadas que não rangem.", "", [], caBase=11, **_LEVE),
+    _pc("luvas_veladas", "as luvas veladas", "maos", "passo_velado", "Dedos de pelica para soltar fivelas sem som.", "", [_per("prestidigitacao")]),
+    _pc("tabis_velados", "os tabis velados", "pes", "passo_velado", "Sola dividida e macia: o chão quase não sente o peso.", "sandalias", [_per("acrobacia")]),
+    _pc("faixa_velada", "a faixa velada", "manto", "passo_velado", "Faixa longa de seda negra que se confunde com a sombra.", "faixa", [_salv("agilidade")]),
+    # Círculo de Giz (mago): sem armadura; foco no estudo e na vontade.
+    _pc("chapeu_giz", "o chapéu de giz", "cabeca", "circulo_giz", "Chapéu pontudo com a aba manchada de giz e tinta.", "chapeu", [_per("arcano")]),
+    _pc("manto_giz", "o manto de giz", "manto", "circulo_giz", "Manto bordado com círculos que o dono redesenha toda manhã.", "", [_salv("intelecto")]),
+    _pc("luvas_giz", "as luvas de giz", "maos", "circulo_giz", "Luvas sem ponta nos dedos, para escrever runas no ar.", "", [_per("investigacao")]),
+    _pc("sapatos_giz", "os sapatos de giz", "pes", "circulo_giz", "Sapatos de biblioteca que deixam pegadas de pó branco.", "sandalias", [_per("historia")]),
+    _pc("anel_giz", "o anel de giz", "acessorio", "circulo_giz", "Aro de prata com um toco de giz encravado.", "anel", [_salv("essencia")]),
+    # Punho Sereno (artes marciais): sem armadura nem escudo.
+    _pc("faixa_serena", "a faixa de testa serena", "cabeca", "punho_sereno", "Faixa de algodão que segura o suor e a atenção.", "faixa", [_per("intuicao")]),
+    _pc("ataduras_serenas", "as ataduras serenas", "maos", "punho_sereno", "Ataduras gastas de mil golpes no saco de areia.", "ataduras", [_per("atletismo")]),
+    _pc("sandalias_serenas", "as sandálias serenas", "pes", "punho_sereno", "Palha trançada, leve o bastante para correr pelas paredes.", "sandalias", [_per("acrobacia")]),
+    _pc("manto_sereno", "o manto de viagem sereno", "manto", "punho_sereno", "Manto curto de peregrino, remendado com cuidado.", "", [_salv("vigor")]),
+    _pc("contas_serenas", "o colar de contas sereno", "acessorio", "punho_sereno", "Cento e oito contas de madeira, uma por respiração.", "colar", [_salv("essencia")]),
+    # Bastião de Ferro (guerreiro de armadura pesada e escudo).
+    _pc("elmo_bastiao", "o elmo do bastião", "cabeca", "bastiao_ferro", "Elmo fechado com viseira em grade.", "elmo_fechado", [_salv("vigor")]),
+    _pc("cota_bastiao", "a cota do bastião", "armadura", "bastiao_ferro", "Malha de anéis grossos sob uma sobreveste com a torre do bastião.", "",
+        [{"tipo": "desvantagem_pericia", "pericia": "furtividade"}], tipoArmadura="pesada", caBase=16, agiMax=0, forcaMin=13),
+    _pc("manoplas_bastiao", "as manoplas do bastião", "maos", "bastiao_ferro", "Manoplas articuladas que não soltam o cabo.", "", [_per("atletismo")]),
+    _pc("grevas_bastiao", "as grevas do bastião", "pes", "bastiao_ferro", "Grevas de ferro batido até o joelho.", "", [_salv("forca")]),
+    _pc("escudo_bastiao", "o escudo do bastião", "escudo", "bastiao_ferro", "Escudo de brasão com a torre pintada em ocre.", "brasao", bonusCA=2),
+    # Estepe Rubra (fúria): couro e peles, armadura média.
+    _pc("elmo_chifres", "o elmo de chifres rubro", "cabeca", "estepe_rubra", "Elmo de couro coroado por dois chifres de auroque.", "chifres", [_per("intimidacao")]),
+    _pc("gibao_rubro", "o gibão rubro", "armadura", "estepe_rubra", "Peles curtidas e tingidas de vermelho com raiz de garança.", "", [], caBase=12, **_MEDIA),
+    _pc("bracadeiras_rubras", "as braçadeiras rubras", "maos", "estepe_rubra", "Couro cru amarrado do pulso ao cotovelo.", "ataduras", [_per("atletismo")]),
+    _pc("botas_rubras", "as botas rubras", "pes", "estepe_rubra", "Botas forradas de pelo para a neve das estepes.", "", [_per("sobrevivencia")]),
+    _pc("pele_rubra", "a pele de lobo rubra", "manto", "estepe_rubra", "Pele inteira de lobo, com a cabeça sobre o ombro.", "pele", [_salv("vigor")]),
+    # Rastro Verde (caçador): couro leve e capas de mato.
+    _pc("capuz_rastro", "o capuz do rastro", "cabeca", "rastro_verde", "Capuz verde-musgo com a borda desfiada como folhagem.", "capuz", [_per("percepcao")]),
+    _pc("couraca_rastro", "a couraça do rastro", "armadura", "rastro_verde", "Couro batido com placas de casca de carvalho.", "", [], caBase=12, **_LEVE),
+    _pc("luvas_rastro", "as luvas do rastro", "maos", "rastro_verde", "Luvas de falcoeiro com o polegar reforçado.", "", [_per("adestrar_animais")]),
+    _pc("botas_rastro", "as botas do rastro", "pes", "rastro_verde", "Botas de cano alto que não guardam lama.", "", [_per("sobrevivencia")]),
+    _pc("capa_rastro", "a capa do rastro", "manto", "rastro_verde", "Capa de mato trançado: deitado, você vira moita.", "", [_per("furtividade")]),
+    # Lume Votivo (devoto): malha média e escudo com o símbolo.
+    _pc("mitra_lume", "a mitra do lume", "cabeca", "lume_votivo", "Mitra baixa com uma chama bordada em fio de ouro.", "mitra", [_per("crencas")]),
+    _pc("cota_lume", "a cota do lume", "armadura", "lume_votivo", "Camisão de malha sob uma túnica branca de vigília.", "", [], caBase=13, **_MEDIA),
+    _pc("luvas_lume", "as luvas do lume", "maos", "lume_votivo", "Luvas de linho que cheiram a óleo de unção.", "", [_per("medicina")]),
+    _pc("sandalias_lume", "as sandálias do lume", "pes", "lume_votivo", "Sandálias de romeiro, gastas de procissão.", "sandalias", [_salv("vigor")]),
+    _pc("escudo_lume", "o escudo do lume", "escudo", "lume_votivo", "Escudo redondo com uma lamparina pintada no centro.", "", bonusCA=2),
+    _pc("simbolo_lume", "o símbolo do lume", "acessorio", "lume_votivo", "Lamparina de latão do tamanho de um polegar, pendurada no pescoço.", "colar", [_per("intuicao")]),
+    # Palco Dourado (ídolo): roupa de cena, couro leve.
+    _pc("chapeu_palco", "o chapéu de plumas do palco", "cabeca", "palco_dourado", "Aba larga e uma pluma que a plateia segue com os olhos.", "plumas", [_per("atuacao")]),
+    _pc("gibao_palco", "o gibão do palco", "armadura", "palco_dourado", "Couro acolchoado com botões dourados que brilham sob a ribalta.", "", [], caBase=11, **_LEVE),
+    _pc("luvas_palco", "as luvas do palco", "maos", "palco_dourado", "Luvas brancas de mágico: o truque está sempre na outra mão.", "", [_per("prestidigitacao")]),
+    _pc("botas_palco", "as botas do palco", "pes", "palco_dourado", "Botas de salto que marcam o compasso.", "", [_per("acrobacia")]),
+    _pc("capa_palco", "a capa do palco", "manto", "palco_dourado", "Capa forrada de cetim que gira com estilo.", "", [_per("persuasao")]),
+    # Brigada do Fogão (cozinheiro de batalha): couro leve de cozinha.
+    _pc("touca_brigada", "a touca da brigada", "cabeca", "brigada_fogao", "Touca alta e engomada; ninguém discute com ela.", "touca", [_per("sobrevivencia")]),
+    _pc("avental_brigada", "o avental da brigada", "armadura", "brigada_fogao", "Avental de couro grosso, com marcas de faca e de brasa.", "avental", [], caBase=11, **_LEVE),
+    _pc("luvas_brigada", "as luvas de forno da brigada", "maos", "brigada_fogao", "Luvas acolchoadas que seguram panela quente sem reclamar.", "", [_per("medicina")]),
+    _pc("tamancos_brigada", "os tamancos da brigada", "pes", "brigada_fogao", "Tamancos de madeira que não escorregam em chão engordurado.", "", [_per("atletismo")]),
+    _pc("lenco_brigada", "o lenço da brigada", "acessorio", "brigada_fogao", "Lenço no pescoço para o suor e para as receitas.", "colar", [_per("intuicao")]),
+    # Engenho de Latão (artífice e alquimista): couro leve cheio de bolsos.
+    _pc("oculos_engenho", "os óculos do engenho", "cabeca", "engenho_latao", "Óculos de latão com lentes que trocam de aumento.", "oculos", [_per("investigacao")]),
+    _pc("colete_engenho", "o colete do engenho", "armadura", "engenho_latao", "Colete de couro com vinte e três bolsos, todos cheios.", "", [], caBase=11, **_LEVE),
+    _pc("luvas_engenho", "as luvas do engenho", "maos", "engenho_latao", "Luvas de couro fino com pontas de cobre.", "", [_per("prestidigitacao")]),
+    _pc("botas_engenho", "as botas do engenho", "pes", "engenho_latao", "Botas com biqueira de aço e ferramentas no cano.", "", [_per("atletismo")]),
+    _pc("engrenagem_engenho", "a engrenagem do engenho", "acessorio", "engenho_latao", "Engrenagem de latão que nunca para de girar.", "colar", [_per("arcano")]),
+]
+EQUIPMENT.update({peca["id"]: peca for peca in _CONJUNTOS_BASICOS})
+
 # Conjuntos: bônus cumulativos por quantidade de peças vestidas (2, 4, 6...). Misturar
 # peças de conjuntos diferentes é permitido; só conta o que está equipado.
 CONJUNTOS = {
     "vigia_nevoa": {
-        "id": "vigia_nevoa",
+        "id": "vigia_nevoa", "pensadoPara": ["sentinela", "cacador"],
         "nome": "Vigia da Névoa",
+        "raridade": "raro",
         "descricao": "Equipamento dos vigias do cais de Véspera, feito para enxergar através da névoa.",
         "bonus": {
             2: [{"tipo": "pericia", "pericia": "percepcao", "bonus": 1}],
@@ -86,11 +185,48 @@ CONJUNTOS = {
             6: [{"tipo": "ca", "bonus": 1}],
         },
     },
+    "passo_velado": {"id": "passo_velado", "pensadoPara": ["sombra"], "nome": "Passo Velado", "raridade": "incomum",
+                     "descricao": "Roupas de quem entra sem bater e sai sem ser visto.",
+                     "bonus": {2: [_per("furtividade")], 4: [_vant("furtividade")], 5: [{"tipo": "ca", "bonus": 1}]}},
+    "circulo_giz": {"id": "circulo_giz", "pensadoPara": ["grimorista", "desperto", "invocador"], "nome": "Círculo de Giz", "raridade": "incomum",
+                    "descricao": "Traje de estudo dos magos que desenham a magia antes de soltá-la.",
+                    "bonus": {2: [_per("arcano")], 4: [_vant("arcano")], 5: [{"tipo": "ca", "bonus": 1}]}},
+    "punho_sereno": {"id": "punho_sereno", "pensadoPara": ["punho_de_aura"], "nome": "Punho Sereno", "raridade": "incomum",
+                     "descricao": "Veste de monastério: nada pesa, nada prende o movimento.",
+                     "bonus": {2: [_per("acrobacia")], 4: [_vant("atletismo")], 5: [{"tipo": "ca", "bonus": 1}]}},
+    "bastiao_ferro": {"id": "bastiao_ferro", "pensadoPara": ["sentinela", "espadachim"], "nome": "Bastião de Ferro", "raridade": "incomum",
+                      "descricao": "Ferro dos guardiões de muralha: segurar a linha já é a vitória.",
+                      "bonus": {2: [_per("intimidacao")], 4: [_vant("atletismo")], 5: [_salv("vigor")]}},
+    "estepe_rubra": {"id": "estepe_rubra", "pensadoPara": ["furioso"], "nome": "Estepe Rubra", "raridade": "incomum",
+                     "descricao": "Couro e pele das tribos que lutam no vento gelado.",
+                     "bonus": {2: [_per("intimidacao")], 4: [_resist("frio")], 5: [_salv("vigor")]}},
+    "rastro_verde": {"id": "rastro_verde", "pensadoPara": ["cacador"], "nome": "Rastro Verde", "raridade": "incomum",
+                     "descricao": "Equipamento de quem segue pegadas por dias sem perder a trilha.",
+                     "bonus": {2: [_per("natureza")], 4: [_vant("sobrevivencia")], 5: [_salv("percepcao")]}},
+    "lume_votivo": {"id": "lume_votivo", "pensadoPara": ["devoto"], "nome": "Lume Votivo", "raridade": "incomum",
+                    "descricao": "Paramentos dos que guardam a chama acesa a noite inteira.",
+                    "bonus": {2: [_per("crencas")], 4: [_resist("necrotico")], 6: [_salv("essencia")]}},
+    "palco_dourado": {"id": "palco_dourado", "pensadoPara": ["idolo"], "nome": "Palco Dourado", "raridade": "incomum",
+                      "descricao": "Figurino de quem transforma qualquer praça num teatro.",
+                      "bonus": {2: [_per("atuacao")], 4: [_vant("persuasao")], 5: [_salv("essencia")]}},
+    "brigada_fogao": {"id": "brigada_fogao", "pensadoPara": ["cozinheiro_de_batalha"], "nome": "Brigada do Fogão", "raridade": "incomum",
+                      "descricao": "Uniforme de cozinha de campanha: brasa, faca e panela no fogo.",
+                      "bonus": {2: [_per("sobrevivencia")], 4: [_resist("fogo")], 5: [_salv("vigor")]}},
+    "engenho_latao": {"id": "engenho_latao", "pensadoPara": ["artifice", "alquimista"], "nome": "Engenho de Latão", "raridade": "incomum",
+                      "descricao": "Traje de oficina: cada bolso guarda uma ferramenta e uma ideia.",
+                      "bonus": {2: [_per("investigacao")], 4: [_resist("acido")], 5: [_salv("intelecto")]}},
 }
 
 
 def pecas_do_conjunto(conjunto_id: str) -> list[dict]:
     return [item for item in EQUIPMENT.values() if item.get("conjunto") == conjunto_id]
+
+
+def vestivel_por(conjunto_id: str) -> list[str]:
+    """Classes que vestem o conjunto inteiro (derivado da proficiência; Força mínima não conta)."""
+    pecas = pecas_do_conjunto(conjunto_id)
+    return [classe for classe in PROFICIENCIAS
+            if pecas and all(not requisito_para_equipar(peca, classe, {"forca": 20}) for peca in pecas)]
 
 
 def conjuntos_vestidos(world: dict) -> dict[str, int]:
@@ -127,10 +263,13 @@ def progresso_conjuntos(world: dict) -> list[dict]:
         if conjunto_id not in vestidos and conjunto_id not in na_mochila:
             continue
         pecas = vestidos.get(conjunto_id, 0)
+        from app.engine.sheet import NOMES_CLASSES
+
         resultado.append({
             "id": conjunto_id,
             "nome": conjunto["nome"],
             "descricao": conjunto["descricao"],
+            "pensadoPara": [NOMES_CLASSES.get(c, c) for c in conjunto.get("pensadoPara") or []],
             "vestidas": pecas,
             "total": len(pecas_do_conjunto(conjunto_id)),
             "bonus": [
