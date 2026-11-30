@@ -1,5 +1,5 @@
 /* Mapa do mundo (static/mapa.js): carta à pena; estado por forma + padrão + texto, nunca só cor. */
-.mp { container-type: inline-size; --mp-tinta: #2b1d12; --mp-ouro: #a8822a; --mp-carmim: #8c1c22; --mp-violeta: #5e2d8c; --mp-cinza: #7d7366; --mp-papel: #eee2c6; }
+.mp { container-type: inline-size; --mp-tinta: #2e2014; --mp-ouro: #c79a45; --mp-carmim: #b3302a; --mp-violeta: #5e2d8c; --mp-cinza: #7d7366; --mp-papel: #f3e7c9; }
 .mp-arranjo { display: grid; gap: 0.9rem; grid-template-columns: minmax(0, 1fr); }
 @container (min-width: 46rem) { .mp-arranjo { grid-template-columns: minmax(0, 1fr) 17rem; align-items: start; } }
 .mp-esquerda { display: grid; gap: 0.5rem; min-width: 0; }
@@ -82,7 +82,7 @@
 
 /* Rótulos: de longe só os importantes (jogável, atual, escolhido); de perto, todos. */
 .mp[data-zoom="longe"]:not([data-largo="true"]) .mp-no[data-importante="false"]:not([aria-pressed="true"]):not(:focus-visible) .mp-rotulo { display: none; }
-.mp[data-largo="true"] .mp-no .mp-rotulo { display: inline; }
+.mp[data-largo="true"] .mp-no:not([data-tipo="jogador"]) .mp-rotulo { display: inline; }
 
 /* Tela cheia (mesmo componente num diálogo). */
 .mp-tela-cheia { position: fixed; inset: 0; width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0;
@@ -116,3 +116,14 @@
   #missao-mapa { display: none; }
 }
 @media (max-width: 40rem) { .mp-so-largo { display: none; } }
+
+/* Letreiros gravados na carta (vêm do mapa: título da cartela, mar, terra, escala). */
+.mp-letreiro { fill: var(--mp-tinta); pointer-events: none; font-family: "IM Fell English", "EB Garamond", Georgia, serif; }
+.mp-letreiro[data-estilo="titulo"] { font-family: "IM Fell English SC", Georgia, serif; font-size: 19px; letter-spacing: 0.04em; }
+.mp-letreiro[data-estilo="subtitulo"] { font-style: italic; font-size: 12px; letter-spacing: 0.12em; fill: #5a3f27; }
+.mp-letreiro[data-estilo="mar"] { font-style: italic; font-size: 21px; letter-spacing: 0.32em; fill: #2f4a4f; }
+.mp-letreiro[data-estilo="terra"] { font-family: "IM Fell English SC", Georgia, serif; font-size: 17px; letter-spacing: 0.42em; fill: #6b4a2c; opacity: 0.85; }
+.mp-letreiro[data-estilo="escala"] { font-style: italic; font-size: 10px; letter-spacing: 0.1em; }
+/* Marcos como selos de carta: halo de papel em volta, para destacarem da gravura. */
+.mp-marca { paint-order: stroke; }
+.mp-marca circle, .mp-marca path { filter: drop-shadow(0 0 1.5px rgb(243 231 201 / 95%)); }

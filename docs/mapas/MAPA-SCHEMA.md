@@ -9,7 +9,8 @@ Os dois mapas usam **o mesmo formato** e **o mesmo renderizador** (`static/mapa.
   id: "saga-1" | "missao-<roteiroId>",
   titulo, tipo: "saga" | "missao", lugar,
   coord: { largura: 1000, altura: 700 },   // espaço lógico; o renderizador escala
-  fundo: "/static/art/mapa.svg" | undefined, // carta à pena (só no mapa da saga)
+  fundo: "/static/art/mapa.svg?v=2" | "/static/art/mapa-local.svg?v=2", // carta gravada (saga) ou papel da missão
+  letreiros: [{ texto, x, y, estilo: "titulo" | "subtitulo" | "mar" | "terra" | "escala", rot? }], // textos da gravura, na fonte da página
   nos: [{
     id, tipo: "ato" | "local" | "objetivo" | "jogador",
     titulo, subtitulo /* o LUGAR */, x, y,
@@ -36,6 +37,7 @@ Os dois mapas usam **o mesmo formato** e **o mesmo renderizador** (`static/mapa.
   - Ato fechado não mostra os seus objetivos.
   - Lugar sob a névoa aparece como "Terra incógnita".
   - Nada da bíblia do mestre entra no mapa: mitologia, revelações, segredos de NPC.
+  - Os letreiros da gravura só nomeiam o que o jogador já conhece (título, mar, região, escala).
 - **Dados:** as posições ficam em `data/mapas/`:
   - `saga-1.json`: atos e os 8 lugares, em teia de costura;
   - `missao-<roteiroId>.json`: a entrada e cada marco no seu lugar.

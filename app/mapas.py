@@ -88,6 +88,8 @@ def mapa_da_saga(saga_id: str, sheet: dict | None, em_andamento: set[str] | None
         if estado == "disponivel" and ato["roteiroId"] in em_andamento:
             estado = "atual"
         lugar = (_roteiro(ato["roteiroId"]).place if ato["roteiroId"] else "") or ", ".join(locais[l]["titulo"] for l in pos["locais"])
+        if estado in {"bloqueado", "em_breve"}:
+            lugar = "Sob a névoa"
         if estado == "concluido":
             objetivos = [{"id": m, "titulo": r, "estado": "concluido"} for m, r in _marcos(ato["roteiroId"])]
         elif estado in {"disponivel", "atual"}:
@@ -106,7 +108,7 @@ def mapa_da_saga(saga_id: str, sheet: dict | None, em_andamento: set[str] | None
                             "estado": "aberta" if estado in {"concluido", "disponivel", "atual"} else "fechada"})
         anterior = (id_ato, estado)
     mapa = {"id": "saga-1", "titulo": saga.titulo, "tipo": "saga", "lugar": dados["lugar"], "coord": dados["coord"],
-            "fundo": dados.get("fundo"), "nos": nos, "arestas": arestas, "leyenda": LEGENDA}
+            "fundo": dados.get("fundo"), "letreiros": dados.get("letreiros", []), "nos": nos, "arestas": arestas, "leyenda": LEGENDA}
     return _filtrar_segredos(mapa)
 
 
@@ -142,7 +144,7 @@ def mapa_da_missao(roteiro_id: str, world: dict | None = None) -> dict | None:
         alvo = alvo or next((n for n in nos if n["id"] == primeiro_pendente), nos[0])
         nos.append(_no("jogador", "jogador", "Você está aqui", alvo["subtitulo"], alvo["x"], alvo["y"] - 34, "atual", "jogador"))
     mapa = {"id": dados["id"], "titulo": script.title, "tipo": "missao", "lugar": dados["lugar"], "coord": dados["coord"],
-            "nos": nos, "arestas": arestas, "leyenda": LEGENDA}
+            "fundo": dados.get("fundo") or "/static/art/mapa-local.svg?v=2", "letreiros": dados.get("letreiros", []), "nos": nos, "arestas": arestas, "leyenda": LEGENDA}
     return _filtrar_segredos(mapa)
 
 

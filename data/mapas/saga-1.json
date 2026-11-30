@@ -6,7 +6,41 @@
     "largura": 1000,
     "altura": 700
   },
-  "fundo": "/static/art/mapa.svg",
+  "fundo": "/static/art/mapa.svg?v=2",
+  "letreiros": [
+    {
+      "texto": "Carta de",
+      "x": 576,
+      "y": 52,
+      "estilo": "subtitulo"
+    },
+    {
+      "texto": "Véspera e o Relento",
+      "x": 576,
+      "y": 74,
+      "estilo": "titulo"
+    },
+    {
+      "texto": "Mar Oceano",
+      "x": 110,
+      "y": 258,
+      "estilo": "mar",
+      "rot": -4
+    },
+    {
+      "texto": "O Relento",
+      "x": 292,
+      "y": 448,
+      "estilo": "terra",
+      "rot": -3
+    },
+    {
+      "texto": "Léguas",
+      "x": 476,
+      "y": 663,
+      "estilo": "escala"
+    }
+  ],
   "locais": [
     {
       "id": "vespera",
