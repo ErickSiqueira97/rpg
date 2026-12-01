@@ -1,4 +1,4 @@
-"""Cliente do Mercado Pago (Orders API, Pix) no mesmo contrato do ``GatewayFalso``.
+"""Cliente do Mercado Pago (Orders API, Pix e cartão) no mesmo contrato do ``GatewayFalso``.
 
 Passo 3 de docs/pagamentos.md. O resto do jogo só conhece ``criar`` e ``consultar`` com os
 estados normalizados; aqui se traduz o que o Mercado Pago responde.
@@ -7,6 +7,8 @@ estados normalizados; aqui se traduz o que o Mercado Pago responde.
   repetido, rede instável) devolve a mesma ordem, nunca uma segunda cobrança.
 - Valores em string com duas casas ("4.90"); ``total_amount`` = soma dos pagamentos.
 - O token de acesso nunca vai para log nem para mensagem de erro.
+- Cartão: o navegador manda só o token de uso único do Card Payment Brick; número, validade e CVV
+  nunca passam pelo nosso servidor. O token também não vai para log.
 - Use credenciais de TESTE até o piloto (docs/pagamentos.md).
 """
 
@@ -19,7 +21,7 @@ import re
 
 import httpx
 
-from app.gateway_pagamento import GatewayIndisponivel
+from app.gateway_pagamento import GatewayIndisponivel, GatewayRecusou
 
 log = logging.getLogger(__name__)
 API = "https://api.mercadopago.com"
@@ -111,6 +113,16 @@ class GatewayMercadoPago:
             raise GatewayIndisponivel(f"Mercado Pago sem resposta ({type(exc).__name__})") from None
         if resp.status_code == 404:
             raise KeyError(caminho)
+        if resp.status_code == 402:
+            # Ordem criada, mas a transação falhou (cartão recusado). Com o id da ordem, seguimos por ela.
+            try:
+                corpo = resp.json()
+            except ValueError:
+                corpo = {}
+            if isinstance(corpo, dict) and corpo.get("id"):
+                return corpo
+            codigo = ((corpo.get("errors") or [{}])[0].get("code") if isinstance(corpo, dict) else "") or "recusado"
+            raise GatewayRecusou(str(codigo))
         if resp.status_code >= 400:
             # Só o código do erro: o corpo pode ecoar dados do pagador, e o token nunca aparece.
             codigo = ""
@@ -125,8 +137,8 @@ class GatewayMercadoPago:
 
     # ------------------------------------------------------------------ contrato
     def criar(self, pedido: dict, pagador: dict, *, cartao: dict | None = None) -> dict:
-        if pedido["method"] != "pix":
-            raise GatewayIndisponivel("Cartão ainda não está aberto (passo 5).")
+        if pedido["method"] == "card":
+            return self._criar_cartao(pedido, pagador, cartao or {})
         valor = _reais(pedido["total_cents"])
         payer = {"email": pagador.get("email") or ""}
         if self._aprovar_no_sandbox:
@@ -141,6 +153,29 @@ class GatewayMercadoPago:
                 "amount": valor,
                 "payment_method": {"id": "pix", "type": "bank_transfer"},
                 "expiration_time": f"PT{self._prazo}M",
+            }]},
+        }
+        ordem = self._pedir("POST", "/v1/orders", json=corpo, headers={"X-Idempotency-Key": pedido["id"]})
+        return self._resposta_criacao(ordem, pedido)
+
+    def _criar_cartao(self, pedido: dict, pagador: dict, cartao: dict) -> dict:
+        """Cartão à vista. No sandbox, o nome do titular (APRO, OTHE, CONT...) decide o resultado."""
+        if not cartao.get("token"):
+            raise GatewayRecusou("sem_token")
+        valor = _reais(pedido["total_cents"])
+        payer = {"email": pagador.get("email") or ""}
+        if cartao.get("documento"):
+            payer["identification"] = cartao["documento"]
+        corpo = {
+            "type": "online",
+            "processing_mode": "automatic",
+            "external_reference": referencia_externa(pedido["id"]),
+            "total_amount": valor,
+            "payer": payer,
+            "transactions": {"payments": [{
+                "amount": valor,
+                "payment_method": {"id": cartao["bandeira"], "type": cartao["tipo"], "token": cartao["token"],
+                                   "installments": 1, "statement_descriptor": "RPG MULTIVERSO"},
             }]},
         }
         ordem = self._pedir("POST", "/v1/orders", json=corpo, headers={"X-Idempotency-Key": pedido["id"]})

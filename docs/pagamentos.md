@@ -6,9 +6,9 @@ As decisões estão na auditoria: https://claude.ai/artifact/XNZ9ZKYZ5w1DifHv5Ww
 | --- | --- | --- |
 | 1 | Segurança das contas | **pronto** |
 | 2 | Base, sem gateway real | **pronto** |
-| 3 | Pix no sandbox do Mercado Pago (Orders API) | **código pronto**; falta o teste com as credenciais de teste |
+| 3 | Pix pelo Mercado Pago (Orders API) | **pronto**, em produção |
 | 4 | Estornos: reembolso, chargeback e MED, com dívida e bloqueio | a fazer |
-| 5 | Cartão (Card Payment Brick) | a fazer |
+| 5 | Cartão à vista (Card Payment Brick) | **código pronto**; falta o teste no sandbox com cartões de teste |
 | 6 | Homologação e piloto | a fazer |
 | 7 | Painel administrativo web | a fazer |
 
@@ -146,7 +146,34 @@ Trocar a conta (CPF agora, MEI depois) é só trocar as credenciais nas variáve
 - **Tela:** aba **Diamantes** da Loja (`static/diamantes.js`): pacotes, e-mail e maioridade na primeira compra, QR Code e copia e cola, prazo correndo e consulta a cada 5 s até confirmar.
 - **Para testar no sandbox:** `PAGAMENTOS_GATEWAY=mercadopago`, `MP_ACCESS_TOKEN` e `MP_WEBHOOK_SECRET` **de teste**, e `MP_SANDBOX_APROVAR=1` (o pagador vai como "APRO" e o Mercado Pago aprova o Pix sozinho). Nunca ligue `MP_SANDBOX_APROVAR` com credenciais de produção.
 
+## Passo 5: cartão de crédito à vista
+
+- **Tela:** na aba **Diamantes**, depois do e-mail e da maioridade, o jogador escolhe **Pix** ou **Cartão de crédito (à vista)**.
+  O cartão abre o **Card Payment Brick**, o formulário do próprio Mercado Pago (`https://sdk.mercadopago.com/js/v2`,
+  carregado só quando o jogador escolhe cartão). O número, a validade e o CVV vão direto para o Mercado Pago.
+  O nosso servidor recebe só um **token de uso único**, a bandeira e o CPF do titular, e não grava nenhum deles.
+- **Servidor:** `limpar_cartao` (`app/pagamentos.py`) confere o token, a bandeira, o tipo (crédito ou débito) e as
+  parcelas. `GatewayMercadoPago._criar_cartao` cria a ordem com `payment_method` = bandeira, tipo, token e 1 parcela,
+  com a mesma `X-Idempotency-Key` = id do pedido. O preço vem sempre do pacote, nunca do navegador.
+- **Resultados:**
+  - aprovado na hora (`processed/accredited`): credita na mesma resposta;
+  - recusado (HTTP 402, com ou sem ordem): o pedido fecha como `recusado`, nada é cobrado, e a tela oferece
+    "Tentar de novo", que cria outro pedido;
+  - em análise (`processing`): a tela consulta a cada 5 s, e o aviso ou a reconciliação creditam quando aprovar.
+- **Só à vista por enquanto.** Com parcelas, o comprador pagaria juros e o valor pago não bateria com o total do pedido,
+  que iria para revisão manual. Parcelar fica para depois do passo 4.
+- **Antifraude:** cartão só para contas com `PAGAMENTO_CARTAO_IDADE_MIN_DIAS` (padrão 3) dias ou mais. A tela mostra o
+  cartão desabilitado, com o motivo, para contas novas.
+- **Variáveis:** além das do Pix, o cartão precisa de `MP_PUBLIC_KEY`. Sem ela, a opção de cartão nem aparece.
+- **Preview local:** com `PAGAMENTOS_GATEWAY=falso`, o formulário vira dois botões ("Simular cartão aprovado" e
+  "Simular cartão recusado"), sem cartão de verdade.
+- **Sandbox:** use as credenciais de teste e um cartão de teste do Mercado Pago (ex.: Visa 4235 6477 2802 5682,
+  CVV 123, validade 11/30, CPF 12345678909). O **nome do titular** decide o resultado: `APRO` aprova, `OTHE` recusa e
+  `CONT` deixa pendente.
+
 ## Testes
+
+`tests/test_pagamentos_cartao.py` simula o cartão: aprovado na hora, recusado com e sem ordem, em análise, dados inválidos, conta nova e o token fora do banco.
 
 `tests/test_pagamentos_mercadopago.py` simula a API do Mercado Pago (corpo da ordem, idempotência, estados, assinatura, valor divergente, rede fora).
 
