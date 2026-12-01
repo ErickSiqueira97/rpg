@@ -19,7 +19,7 @@ import re
 import time
 import uuid
 
-from app.gateway_pagamento import GatewayIndisponivel
+from app.gateway_pagamento import GatewayIndisponivel, GatewayRecusou
 
 # Decisão 5. Mudar um pacote = subir a versão; pedidos antigos guardam a versão que compraram.
 PACOTES = {
@@ -47,6 +47,9 @@ TRANSICOES = {
     "recusado": set(), "cancelado": set(), "expirado": set(), "reembolsado": set(),
 }
 ABERTOS = {"aguardando", "processando"}
+TOKEN_CARTAO = re.compile(r"^[A-Za-z0-9_-]{8,200}$")
+BANDEIRA = re.compile(r"^[a-z_]{2,30}$")
+TIPOS_CARTAO = {"credit_card", "debit_card"}
 EMAIL = re.compile(r"^[^@\s]{1,64}@[^@\s]+\.[a-z]{2,}$", re.IGNORECASE)
 
 
@@ -88,7 +91,7 @@ def publico(pedido: dict) -> dict:
     return {
         "id": pedido["id"], "pacote": PACOTES.get(pedido["package_id"], {}).get("nome", pedido["package_id"]),
         "tipo": PACOTES.get(pedido["package_id"], {}).get("tipo", "diamantes"),
-        "diamantes": pedido["diamonds"], "totalCents": pedido["total_cents"], "metodo": METODOS[pedido["method"]],
+        "diamantes": pedido["diamonds"], "totalCents": pedido["total_cents"], "metodo": METODOS[pedido["method"]], "metodoId": pedido["method"],
         "status": pedido["status"], "criadoEm": pedido["created_at"], "aprovadoEm": pedido["approved_at"],
         "pix": ({"qr": pedido["pix_qr"], "copiaECola": pedido["pix_copia_cola"], "expiraEm": pedido["pix_expires_at"]}
                 if pedido["method"] == "pix" and pedido["status"] in ABERTOS else None),
@@ -98,14 +101,43 @@ def publico(pedido: dict) -> dict:
 # --------------------------------------------------------------------------- criação
 
 
+def limpar_cartao(dados) -> dict:
+    """O que o Card Payment Brick entrega, já conferido. Nunca o número do cartão: só o token de uso único.
+
+    Só à vista por enquanto: com parcelas, o valor pago pelo comprador (com juros) não bateria com o total
+    do pedido e ele iria para revisão manual.
+    """
+    if not isinstance(dados, dict):
+        raise PagamentoErro("cartao", "Dados do cartão ausentes. Preencha o cartão de novo.")
+    token = str(dados.get("token") or "")
+    bandeira = str(dados.get("payment_method_id") or "").lower()
+    tipo = str(dados.get("tipo") or "credit_card")
+    if not TOKEN_CARTAO.match(token) or not BANDEIRA.match(bandeira) or tipo not in TIPOS_CARTAO:
+        raise PagamentoErro("cartao", "Dados do cartão inválidos. Preencha o cartão de novo.")
+    try:
+        parcelas = int(dados.get("installments") or 1)
+    except (TypeError, ValueError):
+        parcelas = 0
+    if parcelas != 1:
+        raise PagamentoErro("parcelas", "Por enquanto o cartão é só à vista.")
+    limpo = {"token": token, "bandeira": bandeira, "tipo": tipo}
+    doc = dados.get("identification") if isinstance(dados.get("identification"), dict) else {}
+    doc_tipo, doc_num = str(doc.get("type") or "").upper(), re.sub(r"\D", "", str(doc.get("number") or ""))
+    if doc_tipo in {"CPF", "CNPJ"} and len(doc_num) in {11, 14}:
+        limpo["documento"] = {"type": doc_tipo, "number": doc_num}
+    return limpo
+
+
+
 def criar_pedido(store, gateway, settings, *, user, pacote_id: str, metodo: str, chave: str,
-                 email: str = "", maioridade: bool = False, now: int | None = None) -> dict:
+                 email: str = "", maioridade: bool = False, cartao: dict | None = None, now: int | None = None) -> dict:
     now = int(now or time.time())
     pacote = PACOTES.get(str(pacote_id))
     if pacote is None:
         raise PagamentoErro("pacote", "Pacote desconhecido.")
     if metodo not in METODOS:
         raise PagamentoErro("metodo", "Escolha Pix ou cartão.")
+    cartao = limpar_cartao(cartao) if metodo == "card" else None
     if pacote.get("unico") and store.payment_package_taken(user.id, pacote_id):
         raise PagamentoErro("ja_comprado", "O Pacote Inicial é uma vez por conta, e você já tem o seu.", 409)
     chave = str(chave or "").strip()[:80]
@@ -142,9 +174,14 @@ def criar_pedido(store, gateway, settings, *, user, pacote_id: str, metodo: str,
     try:
         # Chamada externa FORA da transação do banco. A chave de idempotência no gateway é o id do pedido,
         # então tentar de novo (mesmo clique repetido) nunca cria uma segunda cobrança.
-        resposta = gateway.criar(pedido, {"email": store.payer_info(user.id).get("email")})
+        resposta = gateway.criar(pedido, {"email": store.payer_info(user.id).get("email")}, cartao=cartao)
     except GatewayIndisponivel:
         raise PagamentoErro("gateway", "O pagamento está indisponível agora. Tente de novo em instantes.", 503)
+    except GatewayRecusou as exc:
+        # Recusado já na criação, sem ordem para consultar: o pedido fecha como recusado, sem cobrança.
+        store.payment_transition(pedido["id"], "recusado", source="consulta", now=now, detail=f"recusado na criação: {exc}",
+                                 permitido=pode_transitar)
+        return store.payment_order(pedido["id"])
     pedido = store.payment_order_attach_gateway(pedido["id"], resposta, now)
     return sincronizar(store, gateway, pedido["id"], origem="consulta", now=now) or pedido
 

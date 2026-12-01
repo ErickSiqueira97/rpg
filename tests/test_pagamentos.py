@@ -56,6 +56,7 @@ async def entrar(client, nome="lia"):
 
 
 PRIMEIRA = {"email": "lia@gmail.com", "maioridade": True}
+CARTAO = {"token": "tok-de-teste-123", "payment_method_id": "visa", "tipo": "credit_card", "installments": 1}
 
 
 async def comprar(client, headers, pacote="punhado", metodo="pix", chave="c1", **extra):
@@ -163,7 +164,7 @@ async def test_02_pix_expirado_nao_credita(client, app, relogio):
 async def test_03_cartao_aprovado_via_aviso(client, app, relogio):
     headers = await entrar(client)
     relogio.passar(3 * DIA + 1)
-    pedido = (await comprar(client, headers, metodo="card", pacote="bau")).json()
+    pedido = (await comprar(client, headers, metodo="card", pacote="bau", cartao=CARTAO)).json()
     gid = app.state.store.payment_order(pedido["id"])["gateway_order_id"]
     gateway(app).definir(gid, "aprovado")
     resultado = pagamentos.processar_aviso(app.state.store, gateway(app), request_id="r1", topic="order", action="updated",
@@ -174,14 +175,14 @@ async def test_03_cartao_aprovado_via_aviso(client, app, relogio):
 @pytest.mark.asyncio
 async def test_04_cartao_recusado_e_conta_nova_sem_cartao(client, app, relogio):
     headers = await entrar(client)
-    nova = await comprar(client, headers, metodo="card")
+    nova = await comprar(client, headers, metodo="card", cartao=CARTAO)
     assert nova.status_code == 400 and nova.json()["codigo"] == "cartao_conta_nova"
     relogio.passar(3 * DIA + 1)
-    pedido = (await comprar(client, headers, metodo="card", chave="c2")).json()
+    pedido = (await comprar(client, headers, metodo="card", chave="c2", cartao=CARTAO)).json()
     gateway(app).definir(app.state.store.payment_order(pedido["id"])["gateway_order_id"], "recusado", detalhe="saldo insuficiente")
     pagamentos.sincronizar(app.state.store, gateway(app), pedido["id"], origem="consulta", now=relogio())
     assert app.state.store.payment_order(pedido["id"])["status"] == "recusado" and saldo(app, headers) == 0
-    outra = (await comprar(client, headers, metodo="card", chave="c3")).json()
+    outra = (await comprar(client, headers, metodo="card", chave="c3", cartao=CARTAO)).json()
     assert outra["id"] != pedido["id"]  # nova tentativa = novo pedido
 
 

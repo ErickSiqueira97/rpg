@@ -11,10 +11,15 @@ cancelado, expirado, reembolsado, em_contestacao.
 from __future__ import annotations
 
 import itertools
+import uuid
 
 
 class GatewayIndisponivel(Exception):
     """O gateway não respondeu (rede, tempo esgotado, erro 5xx). Nada muda do nosso lado."""
+
+
+class GatewayRecusou(Exception):
+    """O gateway recusou o pagamento na criação (cartão recusado sem ordem para consultar)."""
 
 
 class GatewayFalso:
@@ -36,13 +41,20 @@ class GatewayFalso:
         self._checar()
         if pedido["id"] in self.chaves:  # mesma chave de idempotência: mesmo pedido no gateway
             return self._resposta(self.chaves[pedido["id"]])
-        gid = f"falso-{next(self._seq)}"
+        # Único entre reinícios: o banco do preview sobrevive, a memória deste gateway não.
+        gid = f"falso-{next(self._seq)}-{uuid.uuid4().hex[:8]}"
         self.chaves[pedido["id"]] = gid
         self.pedidos[gid] = {
             "status": "aguardando", "pago_cents": None, "external_reference": pedido["id"],
             "total_cents": pedido["total_cents"], "metodo": pedido["method"], "payment_id": f"pg-{gid}",
             "pix_expires_at": pedido.get("pix_expires_at"),
         }
+        # Cartão de mentira para o preview: o token decide o resultado, como o titular APRO/OTHE no sandbox.
+        token = (cartao or {}).get("token", "")
+        if token == "falso-aprovar":
+            self.definir(gid, "aprovado")
+        elif token == "falso-recusar":
+            self.definir(gid, "recusado", detalhe="cartão de teste recusado")
         return self._resposta(gid)
 
     def _resposta(self, gid: str) -> dict:
