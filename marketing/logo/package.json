@@ -1,0 +1,12 @@
+{
+  "name": "rpg-multiverso-logo",
+  "private": true,
+  "description": "Logo do RPG Multiverso: SVG vetorial (texto em contornos) e PNGs.",
+  "scripts": {
+    "gerar": "node gerar-logo.mjs"
+  },
+  "dependencies": {
+    "opentype.js": "^1.3.4",
+    "puppeteer-core": "^23.11.1"
+  }
+}
