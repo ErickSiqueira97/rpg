@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import re
 import unicodedata
+from pathlib import Path
 
 # Elementos: (id, palavras que o chamam). A ordem decide a prioridade quando há muitos.
 MOTIVOS = (
@@ -53,6 +54,22 @@ BANNERS_FIXOS: dict[str, dict] = {
     "cicatriz-do-multiverso": {"cena": "abismo", "motivos": ["farol", "rasgo", "olho"], "paleta": "vespera"},
 }
 
+# Ilustrações pintadas (docs/arte/banners.md): id da história -> arquivo em static/art/banners/.
+# O navegador desenha o banner gerado por baixo; a pintura cobre e, se não carregar, a gravura aparece.
+PASTA_IMAGENS = "/static/art/banners/"
+_DISCO = Path(__file__).resolve().parent.parent / "static" / "art" / "banners"
+_PREVISTAS: dict[str, str] = {
+    "cicatriz-do-multiverso": "cicatriz-do-multiverso.webp",
+    **{f"cicatriz-do-multiverso:{n}": f"cicatriz-do-multiverso-{n}.webp" for n in range(1, 7)},
+    "farol-de-vespera": "farol-de-vespera.webp",
+    "livro-do-sal": "livro-do-sal.webp",
+    "grupo-corvo-marinho": "grupo-corvo-marinho.webp",
+    "grupo-grande-contencao": "grupo-grande-contencao.webp",
+    **{f"grupo-contencao-{n}": f"grupo-contencao-{n}.webp" for n in range(1, 4)},
+}
+# Só entra o que já existe no disco: história sem pintura fica com a gravura gerada.
+IMAGENS: dict[str, str] = {chave: arq for chave, arq in _PREVISTAS.items() if (_DISCO / arq).is_file()}
+
 
 def _fold(texto: str) -> str:
     sem = unicodedata.normalize("NFKD", texto or "").encode("ascii", "ignore").decode()
@@ -69,11 +86,13 @@ def banner(chave: str, *textos: str, fechado: bool = False) -> dict:
     if fechado:
         return {"cena": "nevoa", "motivos": [], "paleta": "nevoa", "semente": semente, "fechado": True}
     if chave in BANNERS_FIXOS:
-        return {**BANNERS_FIXOS[chave], "semente": semente}
-    fold = _fold(" ".join(t for t in textos if t))
-    motivos = [mid for mid, palavras in MOTIVOS if _tem(fold, palavras)][:3]
-    cena = next((cid for cid, palavras in CENAS if _tem(fold, palavras)), "campo")
-    paleta = next((pid for pid, palavras in PALETAS if _tem(fold, palavras)), "vespera")
-    if not motivos:
-        motivos = ["chave"]
-    return {"cena": cena, "motivos": motivos, "paleta": paleta, "semente": semente}
+        desc = {**BANNERS_FIXOS[chave], "semente": semente}
+    else:
+        fold = _fold(" ".join(t for t in textos if t))
+        motivos = [mid for mid, palavras in MOTIVOS if _tem(fold, palavras)][:3]
+        cena = next((cid for cid, palavras in CENAS if _tem(fold, palavras)), "campo")
+        paleta = next((pid for pid, palavras in PALETAS if _tem(fold, palavras)), "vespera")
+        desc = {"cena": cena, "motivos": motivos or ["chave"], "paleta": paleta, "semente": semente}
+    if chave in IMAGENS:
+        desc["imagem"] = PASTA_IMAGENS + IMAGENS[chave]
+    return desc

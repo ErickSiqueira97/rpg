@@ -47,3 +47,15 @@ def test_tela_usa_os_cartoes_com_banner():
     assert html.index("static/banner.js") < html.index("static/historias.js") < html.index("static/app.js")
     assert 'id="prep-catalogo"' in html and 'id="grupo-catalogo"' in html
     assert "rpgHistorias.cartao" in app and "innerHTML" not in Path("static/banner.js").read_text(encoding="utf-8")
+
+
+def test_ilustracao_pintada_entra_so_quando_existe_e_nunca_em_ato_fechado():
+    from app.banners import IMAGENS, PASTA_IMAGENS
+
+    b = banner("grupo-grande-contencao", "A Grande Contenção")
+    assert b["imagem"] == PASTA_IMAGENS + "grupo-grande-contencao.webp"
+    assert Path("static/art/banners/grupo-grande-contencao.webp").is_file()
+    assert all(Path("static/art/banners", arq).is_file() for arq in IMAGENS.values())
+    assert "imagem" not in banner("grupo-grande-contencao", "x", fechado=True)
+    assert "imagem" not in banner("historia-sem-pintura", "O sinal do farol")
+    assert "b.imagem" in Path("static/banner.js").read_text(encoding="utf-8")
