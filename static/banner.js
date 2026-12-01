@@ -142,6 +142,12 @@
     var vagas = lista.length === 1 ? [[300, hz - 34, 120]] : lista.length === 2 ? [[210, hz - 30, 104], [400, hz - 38, 118]]
       : [[150, hz - 28, 92], [300, hz - 42, 122], [450, hz - 28, 92]];
     lista.forEach(function (id, i) { var m = motivo(id, p, vagas[i][0] + Math.round((r() - 0.5) * 30), vagas[i][1], vagas[i][2]); if (m) svg.appendChild(m); });
+    if (b.imagem && !b.fechado) { // ilustração pintada por cima; se não carregar, a gravura de baixo continua
+      var img = s("image", { href: b.imagem, x: 0, y: 0, width: 600, height: 200, preserveAspectRatio: "xMidYMid slice" });
+      img.addEventListener("error", function () { img.remove(); });
+      svg.appendChild(img);
+      svg.classList.add("banner-pintado");
+    }
     svg.appendChild(s("rect", { width: 600, height: 200, fill: "url(#" + uid + "v)" }));
     if (b.fechado) svg.appendChild(s("text", { x: 300, y: 108, "text-anchor": "middle", class: "banner-nevoa" }, [document.createTextNode("Sob a névoa")]));
     svg.appendChild(s("rect", { x: 3, y: 3, width: 594, height: 194, fill: "none", stroke: p.tinta, "stroke-width": 2 }));
