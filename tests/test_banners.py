@@ -1,0 +1,49 @@
+"""Banners das histórias: gerados do texto público, estáveis, e ato fechado vira névoa (nada vaza)."""
+
+from pathlib import Path
+
+import httpx
+import pytest
+
+from app.banners import banner
+from app.config import Settings
+from app.factory import create_app
+from app.sagas import SAGAS, publica
+
+
+def test_banner_sai_do_texto_e_e_estavel():
+    b = banner("x", "O sinal do farol", "Porto de Véspera", "decidir o destino da caixa lacrada")
+    assert b["cena"] == "torre" and b["motivos"][:2] == ["farol", "caixa"] and b["paleta"] == "vespera"
+    assert banner("x", "O sinal do farol") == banner("x", "O sinal do farol")  # mesma história, mesmo banner
+    assert banner("a", "nada")["semente"] != banner("b", "nada")["semente"]  # variação por história
+    assert banner("c", "Uma maré de cinza traz os mortos")["paleta"] == "cinza"
+    assert len(banner("d", "farol sino navio serpente livro coroa")["motivos"]) == 3
+
+
+def test_ato_fechado_vira_nevoa_sem_pistas():
+    saga = next(iter(SAGAS.values()))
+    atos = publica(saga, {})["atos"]
+    assert atos[0]["banner"].get("fechado") is None and atos[0]["banner"]["motivos"]
+    for ato in atos[1:]:
+        assert ato["banner"] == {**ato["banner"], "cena": "nevoa", "motivos": [], "paleta": "nevoa", "fechado": True}
+
+
+@pytest.mark.asyncio
+async def test_apis_mandam_o_banner(tmp_path):
+    app = create_app(Settings(database_path=str(tmp_path / "rpg.sqlite"), fake=True, moderation="off"))
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+        missoes = (await client.get("/api/missoes")).json()["missoes"]
+        assert all(m["banner"]["motivos"] for m in missoes)
+        token = (await client.post("/api/cadastro", json={"usuario": "bia", "senha": "segredo"})).json()["token"]
+        grupos = (await client.get("/api/grupos", headers={"Authorization": f"Bearer {token}"})).json()
+        contencao = next(h for h in grupos["historias"] if h["id"] == "grupo-grande-contencao")
+        assert contencao["banner"] and len(contencao["listaAtos"]) == 3 and contencao["listaAtos"][1]["banner"]["motivos"]
+    app.state.store.close()
+
+
+def test_tela_usa_os_cartoes_com_banner():
+    html = Path("static/index.html").read_text(encoding="utf-8")
+    app = Path("static/app.js").read_text(encoding="utf-8")
+    assert html.index("static/banner.js") < html.index("static/historias.js") < html.index("static/app.js")
+    assert 'id="prep-catalogo"' in html and 'id="grupo-catalogo"' in html
+    assert "rpgHistorias.cartao" in app and "innerHTML" not in Path("static/banner.js").read_text(encoding="utf-8")

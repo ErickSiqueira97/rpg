@@ -229,9 +229,15 @@ def historia_por_id(historia_id: str) -> CampanhaGrupo | None:
 
 
 def historias_publicas() -> list[dict]:
+    from app.banners import banner
+
     return [
         {"id": h.id, "titulo": h.title, "lugar": h.place, "objetivo": h.objective, "duracao": h.span,
          "nivel": h.recommended_level, "atos": len(h.atos), "nomesAtos": list(h.resumo_atos),
+         "banner": banner(h.id, h.title, h.place, h.objective),
+         "listaAtos": [{"titulo": (h.resumo_atos[i] if i < len(h.resumo_atos) else a.script.title), "resumo": a.script.objective,
+                        "banner": banner(a.script.id, a.script.title, a.script.place, a.script.objective)}
+                       for i, a in enumerate(h.atos)],
          "marcos": [rotulo for ato in h.atos for _chave, rotulo, _tipo in ato.script.markers]}
         for h in HISTORIAS.values()
     ]

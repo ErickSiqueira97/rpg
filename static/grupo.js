@@ -68,8 +68,11 @@
     const info = $("#grupo-historia-info");
     const h = historias[0];
     info.textContent = h ? h.objetivo + " (" + h.duracao + ")" : "";
+    const antes = $("#grupo-historia").value;
     $("#grupo-historia").replaceChildren(...historias.map((x) => el("option", { value: x.id,
       textContent: x.titulo + (x.atos > 1 ? " · " + x.atos + " noites" : "") + " · " + x.lugar })));
+    if (antes && historias.some((x) => x.id === antes)) $("#grupo-historia").value = antes;
+    catalogo();
     const discord = $("#grupo-discord");
     discord.replaceChildren();
     const b = botaoDiscord(dados.discordUrl);
@@ -104,6 +107,26 @@
       li.append(botao(m.estado === "ativo" ? (m.suaVez ? "Sua ação" : "Entrar na mesa") : "Abrir", () => acao(() => abrir(m.id))));
     }
     return li;
+  }
+
+  // Histórias de campanha como cartões com banner; clicar no banner mostra as noites.
+  function catalogo() {
+    const host = $("#grupo-catalogo");
+    if (!host || !window.rpgHistorias) return;
+    const escolhida = $("#grupo-historia").value;
+    host.replaceChildren(...historias.map((x) => rpgHistorias.cartao({
+      titulo: x.titulo,
+      subtitulo: x.lugar + " · nível " + x.nivel + (x.atos > 1 ? " · " + x.atos + " noites" : ""),
+      banner: x.banner,
+      escolhido: escolhida === x.id,
+      detalhes: [x.objetivo, x.duracao],
+      atos: x.atos > 1 ? (x.listaAtos || []).map((a, i) => ({ rotulo: "Noite " + (i + 1), titulo: a.titulo, resumo: a.resumo, banner: a.banner })) : [],
+      botao: { texto: escolhida === x.id ? "História escolhida" : "Escolher esta história", aoClicar: () => {
+        $("#grupo-historia").value = x.id;
+        $("#grupo-historia").dispatchEvent(new Event("change"));
+        catalogo();
+      } },
+    })));
   }
 
   $("#grupo-historia").addEventListener("change", () => {
