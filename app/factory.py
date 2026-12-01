@@ -34,6 +34,7 @@ from app.missions import STARTER, mission_by_id
 from app.sagas import SAGAS, aplicar_entrada, contexto_campanha, memoria_inicial, pode_jogar
 from app.sagas import publica as publica_saga
 from app.mapas import POS_NO_MUNDO, mapa_da_missao, mapa_da_saga
+from app.banners import banner as banner_da_historia
 from app.moderation import Moderator
 from app.narrator import GameEvent, Narrator, new_saga_world
 from app.profiles import install_pvp_routes
@@ -863,6 +864,7 @@ def create_app(
                     "pos": POS_NO_MUNDO.get(script.id),
                     "objetivos": [{"id": m[0], "titulo": m[1]} for m in script.markers],
                     "mapa": mapa_da_missao(script.id),
+                    "banner": banner_da_historia(script.id, script.title, script.place, script.objective),
                 }
                 for script in MISSIONS_CATALOG.values()
             ]
