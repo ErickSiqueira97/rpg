@@ -2274,6 +2274,16 @@ dialog.loja .loja-saldo::before {
 @media (max-width: 30rem) { .gravura .dia-acoes > button, .gravura .dia-pix > .botao-selo { max-width: none; } }
 .gravura .dia-copiado { margin: 0; font-size: 0.9rem; font-style: italic; color: var(--sepia, #5a3f27); }
 .gravura .dia-copiado:empty { display: none; }
+/* Escolha do meio de pagamento (Pix ou cartão) e o formulário do Mercado Pago. */
+.gravura .dia-metodos { display: grid; gap: 0.4rem; margin: 0; padding: 0.6rem 0.8rem 0.7rem; border: 1px solid var(--filete, #8a6c4c); min-width: 0; }
+.gravura .dia-metodos legend { padding: 0 0.3rem; font: 600 0.78rem/1.3 var(--texto); text-transform: uppercase; letter-spacing: 0.12em; color: var(--sepia); }
+.gravura .dia-metodo { display: flex; gap: 0.6rem; align-items: center; margin: 0; min-height: 2.75rem;
+  text-transform: none; letter-spacing: 0; font: 400 1.05rem/1.3 var(--texto); color: var(--tinta); cursor: pointer; }
+.gravura .dia-metodo input[type="radio"] { appearance: auto; flex: none; width: 1.25rem; height: 1.25rem; min-height: 0;
+  margin: 0; padding: 0; border: 0; accent-color: var(--carmim); }
+.gravura .dia-metodo:has(input:disabled) { color: var(--sepia-claro, #8a6c4c); cursor: not-allowed; }
+.gravura .dia-brick { min-height: 4rem; width: 100%; max-width: 32rem; justify-self: center; }
+.gravura .dia-cartao { justify-items: stretch; }
 .gravura .dia-destino { display: grid; gap: 0.25rem; padding: 0.7rem 0.9rem; border-left: 3px solid var(--ouro, #a8822a);
   background: color-mix(in srgb, var(--ouro, #a8822a) 8%, transparent); }
 .gravura .dia-destino p { margin: 0; }

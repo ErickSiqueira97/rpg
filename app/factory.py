@@ -253,10 +253,21 @@ def create_app(
                        "inicialComprado": store.payment_package_taken(quem.id, "inicial")} if quem else None),
             "pacotes": pacotes_publicos(),
             "metodos": [{"id": mid, "nome": nome} for mid, nome in METODOS.items()],
-            "aviso": "Pix sem acréscimo, confirmado em segundos. Cartão em breve.",
+            "aviso": "Pix ou cartão à vista, sem acréscimo.",
             "ativo": gateway_pagamento is not None,
             "pixPrazoMinutos": settings.pix_prazo_minutos,
+            "cartao": _cartao_publico(quem),
         }
+
+    def _cartao_publico(quem) -> dict:
+        """O cartão abre com o gateway falso (preview) ou com o Mercado Pago e a chave pública dele."""
+        nome = getattr(gateway_pagamento, "nome", "")
+        ativo = nome == "falso" or (nome == "mercadopago" and bool(settings.mp_public_key))
+        idade = settings.pagamento_cartao_idade_min_dias
+        criada = int(store.payer_info(quem.id).get("criadaEm") or clock()) if quem else clock()
+        return {"ativo": ativo, "modo": nome if ativo else "",
+                "publicKey": settings.mp_public_key if nome == "mercadopago" else "",
+                "liberado": bool(quem) and clock() - criada >= idade * 86400, "idadeMinDias": idade}
 
     @app.post("/api/diamantes/pedidos")
     async def diamantes_criar(request: Request):
@@ -272,7 +283,8 @@ def create_app(
             pedido = await asyncio.to_thread(
                 criar_pedido, store, gateway_pagamento, settings, user=user, pacote_id=str(body.get("pacote") or ""),
                 metodo=str(body.get("metodo") or ""), chave=str(body.get("chave") or ""),
-                email=str(body.get("email") or ""), maioridade=bool(body.get("maioridade")), now=clock())
+                email=str(body.get("email") or ""), maioridade=bool(body.get("maioridade")),
+                cartao=body.get("cartao") if isinstance(body.get("cartao"), dict) else None, now=clock())
         except PagamentoErro as exc:
             return _erro(exc.status, exc.codigo, exc.mensagem)
         return publico_pedido(pedido)

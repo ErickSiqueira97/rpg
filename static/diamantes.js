@@ -1,7 +1,8 @@
-// Compra de Diamantes com Pix (aba Diamantes da Loja). docs/pagamentos.md, passo 3.
+// Compra de Diamantes com Pix ou cartão (aba Diamantes da Loja). docs/pagamentos.md, passos 3 e 5.
 //
 // O navegador só escolhe o pacote e mostra o Pix. Preço, quantidade e aprovação vêm do servidor;
 // o crédito só acontece quando o servidor confirma o pagamento com o Mercado Pago.
+// Cartão: o formulário é o Card Payment Brick do próprio Mercado Pago; aqui só passa o token de uso único.
 // API: window.rpgDiamantes.montar(host, { api, aoCreditar, avisar })
 (function () {
   const reais = (cents) => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -53,7 +54,9 @@
   function desenhar(host) {
     const est = estados.get(host);
     clearTimeout(est.timer);
+    if (est.tela !== "cartao") desmontarBrick(est);
     if (est.tela === "pix" && est.pedido) return telaPix(host, est);
+    if (est.tela === "cartao" && est.pacote) return telaCartao(host, est);
     if (est.tela === "dados" && est.pacote) return telaDados(host, est);
     return telaPacotes(host, est);
   }
@@ -84,8 +87,8 @@
         .forEach((b) => lista.append(h("li", null, b)));
       card.append(lista);
       if (conta.proAte) card.append(h("p", "dia-ativo", "Seu Pro vale até " + dataCurta(conta.proAte) + ". Renovar soma mais " + pro.proDias + " dias."));
-      card.append(h("p", "dia-letra", "Pago no Pix, sem renovação automática: nada é cobrado sem você pedir."));
-      const b = botao(conta.proAte ? "Renovar com Pix" : "Assinar 30 dias com Pix", "", () => escolher(host, est, pro));
+      card.append(h("p", "dia-letra", "Pix ou cartão à vista, sem renovação automática: nada é cobrado sem você pedir."));
+      const b = botao(conta.proAte ? "Renovar o Pro" : "Assinar 30 dias", "", () => escolher(host, est, pro));
       b.disabled = !v.ativo;
       card.append(b);
       caixa.append(card);
@@ -98,7 +101,7 @@
       [inicial.diamantes + " Diamantes", "Dados do Farol de Véspera (exclusivo: não se vendem por Diamantes)"]
         .forEach((b) => lista.append(h("li", null, b)));
       card.append(lista);
-      const b = botao("Comprar com Pix", "", () => escolher(host, est, inicial));
+      const b = botao("Comprar", "", () => escolher(host, est, inicial));
       b.disabled = !v.ativo;
       card.append(b);
       caixa.append(card);
@@ -129,9 +132,9 @@
       icone.height = 44;
       li.append(icone, h("p", "dia-nome", p.nome), h("p", "dia-qtd", p.diamantes.toLocaleString("pt-BR") + " Diamantes"),
         h("p", "dia-preco", reais(p.precoCents)));
-      const b = botao("Comprar com Pix", "botao-contorno", () => escolher(host, est, p));
+      const b = botao("Comprar", "botao-contorno", () => escolher(host, est, p));
       b.disabled = !v.ativo;
-      b.setAttribute("aria-label", "Comprar " + p.nome + ", " + p.diamantes + " Diamantes, por " + reais(p.precoCents) + " com Pix");
+      b.setAttribute("aria-label", "Comprar " + p.nome + ", " + p.diamantes + " Diamantes, por " + reais(p.precoCents));
       li.append(b);
       grade.append(li);
     });
@@ -159,14 +162,46 @@
     erro.setAttribute("role", "alert");
     const enviar = h("button", "botao-selo", "Gerar Pix");
     enviar.type = "submit";
+    const cartao = est.vitrine.cartao || {};
+    if (!cartao.ativo || !cartao.liberado) est.metodo = "pix";
+    const metodos = h("fieldset", "dia-metodos");
+    if (cartao.ativo) {
+      metodos.append(h("legend", null, "Pagar com"));
+      const opcao = (valor, texto, liberada) => {
+        const rot = h("label", "dia-metodo");
+        const radio = h("input");
+        radio.type = "radio";
+        radio.name = "dia-metodo";
+        radio.value = valor;
+        radio.disabled = !liberada;
+        radio.checked = (est.metodo || "pix") === valor;
+        radio.addEventListener("change", () => { est.metodo = valor; rotular(); });
+        rot.append(radio, h("span", null, texto));
+        return rot;
+      };
+      metodos.append(opcao("pix", "Pix", true), opcao("card", "Cartão de crédito (à vista)", cartao.liberado));
+      if (!cartao.liberado) {
+        metodos.append(h("p", "dia-letra", "Cartão liberado para contas com " + cartao.idadeMinDias + " dias ou mais. Por enquanto, use o Pix."));
+      }
+    }
+    const rotular = () => { enviar.textContent = est.metodo === "card" ? "Pagar com cartão" : "Gerar Pix"; };
+    rotular();
     const voltar = botao("Voltar", "botao-secundario", () => { est.tela = "pacotes"; desenhar(host); });
     const acoes = h("div", "dia-acoes");
     acoes.append(enviar, voltar);
-    form.append(rotEmail, rotIdade, erro, acoes);
+    form.append(rotEmail, rotIdade);
+    if (cartao.ativo) form.append(metodos);
+    form.append(erro, acoes);
     form.addEventListener("submit", async (evento) => {
       evento.preventDefault();
       est.email = email.value.trim();
       est.maioridade = idade.checked;
+      if (est.metodo === "card") {
+        if (!idade.checked) { erro.textContent = "Confirme que você tem 18 anos ou autorização de um responsável."; return idade.focus(); }
+        est.erro = "";
+        est.tela = "cartao";
+        return desenhar(host);
+      }
       est.chave = est.chave || novaChave(); // a mesma chave se o clique se repetir: nunca dois pedidos
       enviar.disabled = true;
       enviar.textContent = "Gerando…";
@@ -187,6 +222,106 @@
     (est.erro && /mail/i.test(est.erro) ? email : (email.value ? idade : email)).focus();
   }
 
+  // ------------------------------------------------------------------ cartão
+  let sdk = null;
+  function carregarSdk() {
+    if (window.MercadoPago) return Promise.resolve();
+    if (!sdk) {
+      sdk = new Promise((ok, falha) => {
+        const s = document.createElement("script");
+        s.src = "https://sdk.mercadopago.com/js/v2";
+        s.onload = () => ok();
+        s.onerror = () => { sdk = null; falha(new Error("sdk")); };
+        document.head.append(s);
+      });
+    }
+    return sdk;
+  }
+
+  function desmontarBrick(est) {
+    if (est && est.brick) {
+      try { est.brick.unmount(); } catch (e) { /* já saiu da tela */ }
+      est.brick = null;
+    }
+  }
+
+  // Manda ao NOSSO servidor só o token e a bandeira; o servidor cria a cobrança no Mercado Pago.
+  async function enviarCartao(host, est, cartao) {
+    const p = est.pacote;
+    est.chave = est.chave || novaChave();
+    try {
+      est.pedido = await est.op.api("/api/diamantes/pedidos", {
+        method: "POST",
+        body: JSON.stringify({ pacote: p.id, metodo: "card", chave: est.chave, email: est.email, maioridade: est.maioridade, cartao }),
+      });
+      est.chave = "";
+      est.erro = "";
+      est.tela = "pix";
+    } catch (e) {
+      est.erro = e.message;
+      if (e.status && e.status !== 503) est.chave = "";
+      // O token do cartão vale uma vez: em erro, o formulário volta limpo para tentar de novo.
+      est.tela = "cartao";
+    }
+    desmontarBrick(est);
+    desenhar(host);
+  }
+
+  function telaCartao(host, est) {
+    const p = est.pacote;
+    const cartao = est.vitrine.cartao || {};
+    const caixa = h("div", "dia dia-cartao");
+    caixa.append(h("p", "inv-bloco-titulo", p.nome + " · " + p.diamantes.toLocaleString("pt-BR") + " Diamantes · " + reais(p.precoCents)),
+      h("p", "dia-letra", "Cartão à vista, sem acréscimo. Os dados do cartão vão direto para o Mercado Pago: o jogo não vê nem guarda o número."));
+    const erro = h("p", "dia-erro", est.erro || "");
+    erro.setAttribute("role", "alert");
+    const area = h("div", "dia-brick");
+    area.id = "dia-brick-" + Math.random().toString(36).slice(2);
+    const acoes = h("div", "dia-acoes");
+    acoes.append(botao("Voltar", "botao-secundario", () => { est.erro = ""; est.tela = "dados"; desenhar(host); }));
+    caixa.append(erro, area, acoes);
+    host.replaceChildren(caixa);
+
+    if (cartao.modo === "falso") {
+      // Preview com o gateway falso: nenhum cartão de verdade, só o resultado escolhido.
+      area.append(h("p", "dia-fechado", "Modo de teste: nenhum cartão real é cobrado."));
+      const simular = h("div", "dia-acoes");
+      const tentar = (token) => enviarCartao(host, est, { token, payment_method_id: "visa", tipo: "credit_card", installments: 1 });
+      simular.append(botao("Simular cartão aprovado", "botao-selo", () => tentar("falso-aprovar")),
+        botao("Simular cartão recusado", "botao-contorno", () => tentar("falso-recusar")));
+      area.append(simular);
+      return;
+    }
+    area.append(h("p", "loja-nota", "Carregando o formulário seguro do Mercado Pago…"));
+    carregarSdk().then(async () => {
+      if (!host.isConnected || est.tela !== "cartao" || !area.isConnected) return;
+      const mp = new window.MercadoPago(cartao.publicKey, { locale: "pt-BR" });
+      const escuro = document.documentElement.getAttribute("data-theme") === "dark";
+      est.brick = await mp.bricks().create("cardPayment", area.id, {
+        initialization: { amount: p.precoCents / 100, payer: { email: est.email || undefined } },
+        customization: {
+          visual: { style: { theme: escuro ? "dark" : "default" }, texts: { formSubmit: "Pagar " + reais(p.precoCents) } },
+          paymentMethods: { minInstallments: 1, maxInstallments: 1 },
+        },
+        callbacks: {
+          onReady: () => { const aviso = area.querySelector(".loja-nota"); if (aviso) aviso.remove(); },
+          onSubmit: (dados, extra) => enviarCartao(host, est, {
+            token: dados.token,
+            payment_method_id: dados.payment_method_id,
+            tipo: (extra && extra.paymentTypeId) || "credit_card",
+            installments: dados.installments,
+            identification: dados.payer && dados.payer.identification,
+          }),
+          onError: () => { erro.textContent = "O formulário do cartão teve um problema. Confira os dados ou use o Pix."; },
+        },
+      });
+      if (!host.isConnected || est.tela !== "cartao") desmontarBrick(est);
+    }).catch(() => {
+      if (!area.isConnected) return;
+      area.replaceChildren(h("p", "dia-erro", "Não foi possível abrir o formulário do cartão agora. Tente de novo ou use o Pix."));
+    });
+  }
+
   // ------------------------------------------------------------------ Pix
   function telaPix(host, est) {
     const pedido = est.pedido;
@@ -201,6 +336,15 @@
       if (!est.creditado) { est.creditado = pedido.id; est.op.aoCreditar && est.op.aoCreditar(); }
       return host.replaceChildren(caixa);
     }
+    const ehCartao = pedido.metodoId === "card";
+    if (ehCartao && pedido.status === "recusado") {
+      caixa.append(h("p", "dia-erro", "O cartão foi recusado. Nada foi cobrado. Tente outro cartão ou pague com Pix."));
+      const acoes = h("div", "dia-acoes");
+      acoes.append(botao("Tentar de novo", "botao-selo", () => { est.pedido = null; est.tela = "dados"; desenhar(host); }),
+        botao("Voltar aos pacotes", "botao-secundario", () => { est.tela = "pacotes"; est.pedido = null; desenhar(host); }));
+      caixa.append(acoes);
+      return host.replaceChildren(caixa);
+    }
     if (FINAIS[pedido.status]) {
       const texto = {
         expirado: "O Pix venceu sem pagamento. Nada foi cobrado.",
@@ -211,6 +355,16 @@
       }[pedido.status];
       caixa.append(h("p", "dia-erro", texto), botao("Voltar aos pacotes", "botao-secundario", () => { est.tela = "pacotes"; est.pedido = null; desenhar(host); }));
       return host.replaceChildren(caixa);
+    }
+    if (ehCartao) {
+      // Cartão em análise: o banco ainda não respondeu. A tela consulta até sair o resultado.
+      caixa.append(h("p", "dia-espera", "Confirmando o pagamento do cartão… pode levar alguns instantes."),
+        h("p", "dia-letra", "Se o banco pedir uma análise, os Diamantes entram sozinhos quando ela terminar."));
+      const acoes = h("div", "dia-acoes");
+      acoes.append(botao("Voltar aos pacotes", "botao-secundario", () => { est.tela = "pacotes"; est.pedido = null; desenhar(host); }));
+      caixa.append(acoes);
+      host.replaceChildren(caixa);
+      return acompanhar(host, est, pedido, null);
     }
     const pix = pedido.pix || {};
     if (pix.qr && String(pix.qr).startsWith("data:image/")) {
@@ -252,8 +406,12 @@
     };
     prazo();
     const relogio = setInterval(() => { if (!host.isConnected || est.tela !== "pix") return clearInterval(relogio); prazo(); }, 1000);
-    // Pergunta ao NOSSO servidor a cada 5 s (ele consulta o Mercado Pago no máximo a cada 10 s).
-    // Só redesenha quando o status muda: assim o "Copiado!" e a seleção do código não somem.
+    acompanhar(host, est, pedido, relogio);
+  }
+
+  // Pergunta ao NOSSO servidor a cada 5 s (ele consulta o Mercado Pago no máximo a cada 10 s).
+  // Só redesenha quando o status muda: assim o "Copiado!" e a seleção do código não somem.
+  function acompanhar(host, est, pedido, relogio) {
     const consultar = () => {
       est.timer = setTimeout(async () => {
         if (!host.isConnected || est.tela !== "pix" || est.pedido !== pedido) return clearInterval(relogio);
