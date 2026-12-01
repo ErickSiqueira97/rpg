@@ -2261,8 +2261,22 @@ dialog.loja .loja-saldo::before {
 .gravura .dia-preco { font-weight: 600; font-size: 1.1rem; margin-bottom: 0.3rem !important; }
 .gravura .dia-letra { margin: 0; font-size: 0.85rem; color: var(--sepia, #5a3f27); }
 .gravura .dia-campo { display: grid; gap: 0.3rem; }
-.gravura .dia-check { display: flex; gap: 0.5rem; align-items: flex-start; }
-.gravura .dia-acoes { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+/* A caixa de maioridade não herda a largura de 100% dos campos de texto. */
+.gravura .dia-check { display: flex; gap: 0.6rem; align-items: flex-start; margin: 0.2rem 0 0;
+  text-transform: none; letter-spacing: 0; font: 400 1rem/1.4 var(--texto); color: var(--tinta); cursor: pointer; }
+.gravura .dia-check input[type="checkbox"] { appearance: auto; flex: none; width: 1.25rem; height: 1.25rem; min-height: 0;
+  margin: 0.1rem 0 0; padding: 0; border: 0; accent-color: var(--carmim); }
+/* Ações lado a lado com a mesma altura e largura; empilham no celular estreito. */
+.gravura .dia-acoes { display: flex; flex-wrap: wrap; gap: 0.6rem; width: 100%; }
+.gravura .dia-pix .dia-acoes { justify-content: center; }
+.gravura .dia-acoes > button, .gravura .dia-pix > .botao-selo { flex: 1 1 10rem; max-width: 16rem; min-height: 2.75rem; margin: 0; }
+.gravura .dia-pix > .botao-selo { width: 100%; }
+@media (max-width: 30rem) { .gravura .dia-acoes > button, .gravura .dia-pix > .botao-selo { max-width: none; } }
+.gravura .dia-copiado { margin: 0; font-size: 0.9rem; font-style: italic; color: var(--sepia, #5a3f27); }
+.gravura .dia-copiado:empty { display: none; }
+.gravura .dia-destino { display: grid; gap: 0.25rem; padding: 0.7rem 0.9rem; border-left: 3px solid var(--ouro, #a8822a);
+  background: color-mix(in srgb, var(--ouro, #a8822a) 8%, transparent); }
+.gravura .dia-destino p { margin: 0; }
 .gravura .dia-erro { margin: 0; color: var(--carmim, #8c1c22); }
 .gravura .dia-erro:empty { display: none; }
 .gravura .dia-ok { margin: 0; font-size: 1.15rem; color: #2f6b2f; font-weight: 600; }
