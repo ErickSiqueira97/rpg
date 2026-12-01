@@ -1190,9 +1190,27 @@ function jogarAto(roteiroId) {
 
 function cartaoSaga(saga, ficha) {
   const card = no("article", "saga-cartao");
-  card.append(no("p", "saga-genero", saga.genero));
-  card.append(no("h3", "saga-titulo", saga.titulo));
-  card.append(no("p", "saga-premissa", saga.premissa));
+  if (window.rpgHistorias && saga.banner) {
+    // Banner da saga: clicar expande para os atos (ato fechado fica sob a névoa).
+    card.append(rpgHistorias.cartao({
+      titulo: saga.titulo,
+      subtitulo: saga.genero,
+      banner: saga.banner,
+      detalhes: [saga.premissa],
+      atos: saga.atos.map((ato) => ({
+        rotulo: "Ato " + (ROMANOS[ato.numero] || ato.numero),
+        titulo: ato.titulo,
+        estado: ato.estado,
+        resumo: ["disponivel", "concluido"].includes(ato.estado) ? ato.resumo : "",
+        banner: ato.banner,
+        botao: ato.estado === "disponivel" && ato.roteiroId ? { texto: "Jogar o ato", aoClicar: () => jogarAto(ato.roteiroId) } : null,
+      })),
+    }));
+  } else {
+    card.append(no("p", "saga-genero", saga.genero));
+    card.append(no("h3", "saga-titulo", saga.titulo));
+    card.append(no("p", "saga-premissa", saga.premissa));
+  }
   if (ficha) card.append(no("p", "muted", "Jogando com " + (ficha.rotulo || ficha.nome) + "."));
   // Progresso da campanha e a regra de liberação uma vez só (antes repetia em cada ato travado).
   const feitos = saga.atos.filter((a) => a.estado === "concluido").length;
@@ -1300,7 +1318,34 @@ async function carregarMissoes() {
     select.append(option);
   });
   renderizarPreparacao();
+  renderizarCatalogoMissoes();
   return missoesCatalogo;
+}
+
+// Missões como cartões com banner: clicar no banner mostra as etapas; "Escolher" prepara a missão.
+function renderizarCatalogoMissoes() {
+  const host = document.querySelector("#prep-catalogo");
+  const select = document.querySelector("#prep-missao");
+  if (!host || !window.rpgHistorias || !missoesCatalogo) return;
+  host.replaceChildren(...missoesCatalogo.map((m) => {
+    const escolhida = select.value === m.id;
+    return rpgHistorias.cartao({
+      titulo: m.titulo,
+      subtitulo: m.lugar + (m.nivelSugerido ? " · nível " + m.nivelSugerido : ""),
+      banner: m.banner,
+      escolhido: escolhida,
+      detalhes: [m.objetivo, m.duracao ? "Duração: " + m.duracao + "." : ""],
+      atos: (m.objetivos || []).map((o, i) => ({ rotulo: "Etapa " + (i + 1), titulo: o.titulo })),
+      botao: {
+        texto: escolhida ? "Missão escolhida" : "Escolher esta missão",
+        aoClicar: () => {
+          select.value = m.id;
+          select.dispatchEvent(new Event("change"));
+          renderizarCatalogoMissoes();
+        },
+      },
+    });
+  }));
 }
 
 async function carregarCidade() {
