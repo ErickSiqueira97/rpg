@@ -68,6 +68,8 @@
     const info = $("#grupo-historia-info");
     const h = historias[0];
     info.textContent = h ? h.objetivo + " (" + h.duracao + ")" : "";
+    $("#grupo-historia").replaceChildren(...historias.map((x) => el("option", { value: x.id,
+      textContent: x.titulo + (x.atos > 1 ? " · " + x.atos + " noites" : "") + " · " + x.lugar })));
     const discord = $("#grupo-discord");
     discord.replaceChildren();
     const b = botaoDiscord(dados.discordUrl);
@@ -84,7 +86,8 @@
 
   function cartao(m) {
     const li = el("li", { className: "duelo-cartao grupo-cartao" });
-    const estados = { lobby: "Reunindo o grupo", ativo: "Em jogo · rodada " + m.rodada, encerrado: m.resultado === "vitoria" ? "Concluída" : "Encerrada" };
+    const noite = m.ato && m.ato.total > 1 ? "Noite " + m.ato.numero + " de " + m.ato.total + " · " : "";
+    const estados = { lobby: "Reunindo o grupo", ativo: "Em jogo · " + noite + "rodada " + m.rodada, encerrado: m.resultado === "vitoria" ? "Concluída" : "Encerrada" };
     li.append(el("h4", { textContent: m.titulo }), el("p", { className: "muted", textContent: estados[m.estado] + " · anfitrião: " + m.anfitriaoNome }),
       el("p", { className: "grupo-jogadores", textContent: m.jogadores.map((j) => j.usuario + (j.estado === "convidado" ? " (convidado)" : "")).join(", ") }));
     if (m.meuEstado === "convidado") {
@@ -150,7 +153,8 @@
   function renderizar(d) {
     $("#grupo-titulo").textContent = d.titulo;
     document.title = d.titulo + " · RPG Multiverso";
-    $("#grupo-meta").textContent = d.estado === "ativo" ? "Rodada " + d.rodada + (d.lugar ? " · " + d.lugar : "") : "";
+    const noite = d.ato && d.ato.total > 1 ? "Noite " + d.ato.numero + " de " + d.ato.total + (d.ato.titulo ? ": " + d.ato.titulo : "") + " · " : "";
+    $("#grupo-meta").textContent = d.estado === "ativo" ? noite + "Rodada " + d.rodada + (d.frentes && d.frentes.length ? "" : (d.lugar ? " · " + d.lugar : "")) : "";
     const disc = $("#grupo-discord-mesa");
     disc.replaceChildren();
     const b = botaoDiscord(d.discordUrl, "compacto");
@@ -159,12 +163,38 @@
     const marcos = $("#grupo-marcos");
     marcos.replaceChildren(el("p", { className: "grupo-objetivo", textContent: d.objetivo || "" }),
       el("ul", {}, d.marcos.map((m) => el("li", { className: m.feito ? "feito" : "", textContent: (m.feito ? "✓ " : "· ") + m.rotulo }))));
+    // Inimigos em cada frente (só os que já entraram em cena).
+    if (d.inimigosPorFrente && d.inimigosPorFrente.length) {
+      marcos.append(el("ul", { className: "grupo-inimigos" }, d.inimigosPorFrente.map((i) =>
+        el("li", { textContent: i.nome + (i.frente ? " · " + i.frente : "") + " · " + i.vida + "/" + i.vidaMax + " PV" }))));
+    }
+    // Seus Ecos: os mortos que voltaram por sua causa (a Grande Contenção).
+    const ecos = $("#grupo-ecos");
+    // Só a partir da segunda noite: na primeira, quem volta ainda é surpresa.
+    ecos.hidden = !(d.meusEcos && d.meusEcos.length) || !d.ato || d.ato.numero < 2;
+    if (!ecos.hidden) {
+      const rotulo = { perdoado: " (perdoado)", provocado: " (provocado)", destruido: " (destruído)" };
+      ecos.replaceChildren(el("p", { className: "inv-bloco-titulo", textContent: "Seus Ecos" }),
+        el("ul", {}, d.meusEcos.map((e) => el("li", { textContent: "Eco de " + e.nome + (rotulo[e.estado] || "") + ": " + e.como }))));
+    }
+    // Escolha de frente: cada herói num lugar na mesma rodada.
+    const caixaFrente = $("#grupo-frente-caixa");
+    const eu = d.jogadores.find((j) => j.voce);
+    caixaFrente.hidden = !(d.frentes && d.frentes.length) || d.estado !== "ativo";
+    if (!caixaFrente.hidden) {
+      const sel = $("#grupo-frente");
+      if (document.activeElement !== sel) {
+        sel.replaceChildren(...d.frentes.map((f) => el("option", { value: f.id, textContent: f.nome })));
+        sel.value = (eu && eu.frente) || d.frentes[0].id;
+      }
+      sel.disabled = d.minhaAcao.pronto || d.narrando;
+    }
     // Jogadores: quem está pronto, vida
     $("#grupo-jogadores").replaceChildren(...d.jogadores.map((j) => {
       const card = el("div", { className: "grupo-heroi" + (j.voce ? " voce" : "") + (j.pronto ? " pronto" : "") });
       const vida = j.vidaMax ? j.vida + "/" + j.vidaMax + " PV" : "";
       card.append(el("p", { className: "grupo-heroi-nome", textContent: (j.nome || j.usuario) + (j.anfitriao ? " · anfitrião" : "") }),
-        el("p", { className: "muted", textContent: j.usuario + (vida ? " · " + vida : "") }),
+        el("p", { className: "muted", textContent: j.usuario + (vida ? " · " + vida : "") + (j.frenteNome ? " · " + j.frenteNome : "") }),
         el("p", { className: "grupo-selo", textContent: j.estado === "convidado" ? "Convidado" : (d.estado !== "ativo" ? "Na mesa" : (j.pronto ? "Pronto" : "Escrevendo…")) }));
       if (j.vidaMax) {
         const barra = el("div", { className: "barra-vida" });
@@ -239,6 +269,14 @@
 
   // ------------------------------------------------------------------ ações
   $("#grupo-texto").addEventListener("input", () => { $("#grupo-texto").dataset.sujo = "1"; });
+  // Trocar de frente vale na hora (sem marcar pronto): os outros veem onde você está.
+  $("#grupo-frente").addEventListener("change", () => acao(async () => {
+    if (!mesaAtual) return;
+    const d = await api("/api/grupos/" + mesaAtual.id + "/acao", { method: "POST",
+      body: JSON.stringify({ texto: $("#grupo-texto").value, pronto: false, frente: $("#grupo-frente").value }) });
+    mesaAtual = d;
+    renderizar(d);
+  }));
   $("#grupo-acao").addEventListener("submit", (evento) => {
     evento.preventDefault();
     if (!mesaAtual) return;
@@ -247,7 +285,7 @@
       $("#grupo-pronto").disabled = true;
       try {
         const d = await api("/api/grupos/" + mesaAtual.id + "/acao", { method: "POST",
-          body: JSON.stringify({ texto: $("#grupo-texto").value, pronto }) });
+          body: JSON.stringify({ texto: $("#grupo-texto").value, pronto, frente: $("#grupo-frente-caixa").hidden ? "" : $("#grupo-frente").value }) });
         delete $("#grupo-texto").dataset.sujo;
         if (d.rodada !== mesaAtual.rodada) $("#grupo-texto").value = "";
         mesaAtual = d;
