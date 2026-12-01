@@ -20,6 +20,16 @@
     b.addEventListener("click", aoClicar);
     return b;
   }
+  // Clipboard moderno; se o navegador recusar, seleciona o texto e tenta o comando antigo.
+  async function copiarTexto(texto, campo) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(texto); return true; }
+    } catch (e) { /* cai no plano B */ }
+    campo.focus();
+    campo.select();
+    campo.setSelectionRange(0, texto.length);
+    try { return Boolean(document.execCommand && document.execCommand("copy")); } catch (e) { return false; }
+  }
   function novaChave() {
     return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2);
   }
@@ -100,6 +110,11 @@
     const v = est.vitrine;
     const caixa = h("div", "dia");
     caixa.append(h("p", "loja-nota", "Diamantes só compram visuais: nenhum número do jogo. Também vêm jogando, em missões e atos de saga."));
+    const destino = h("aside", "dia-destino");
+    destino.setAttribute("aria-label", "Para onde vai o dinheiro");
+    destino.append(h("p", "dia-selo", "Para onde vai o seu dinheiro"),
+      h("p", null, "A maior parte do valor de cada compra paga o motor de IA que narra as aventuras e o servidor que mantém o jogo no ar. Obrigado por manter a mesa acesa!"));
+    caixa.append(destino);
     if (!v.ativo) {
       caixa.append(h("p", "dia-fechado", "A compra de Diamantes ainda não abriu. Por enquanto, eles vêm só jogando."));
     }
@@ -142,7 +157,7 @@
     rotIdade.append(idade, document.createTextNode(" Tenho 18 anos ou mais, ou a autorização de um responsável."));
     const erro = h("p", "dia-erro", est.erro || "");
     erro.setAttribute("role", "alert");
-    const enviar = h("button", "", "Gerar Pix");
+    const enviar = h("button", "botao-selo", "Gerar Pix");
     enviar.type = "submit";
     const voltar = botao("Voltar", "botao-secundario", () => { est.tela = "pacotes"; desenhar(host); });
     const acoes = h("div", "dia-acoes");
@@ -212,16 +227,24 @@
       codigo.rows = 3;
       codigo.value = pix.copiaECola;
       codigo.setAttribute("aria-label", "Código Pix copia e cola");
-      const copiar = botao("Copiar código Pix", "", async () => {
-        try { await navigator.clipboard.writeText(pix.copiaECola); copiar.textContent = "Copiado!"; }
-        catch (e) { codigo.select(); document.execCommand && document.execCommand("copy"); copiar.textContent = "Copiado!"; }
-        setTimeout(() => { copiar.textContent = "Copiar código Pix"; }, 2500);
+      // Tocar no código seleciona tudo, para copiar à mão se o botão não puder.
+      codigo.addEventListener("focus", () => codigo.select());
+      const aviso = h("p", "dia-copiado");
+      aviso.setAttribute("role", "status");
+      const copiar = botao("Copiar código Pix", "botao-selo", async () => {
+        const ok = await copiarTexto(pix.copiaECola, codigo);
+        aviso.textContent = ok ? "Código copiado. Agora cole no Pix copia e cola do seu banco."
+          : "Não deu para copiar sozinho: o código ficou selecionado, use Copiar do seu aparelho.";
+        copiar.textContent = ok ? "Copiado!" : "Copiar código Pix";
+        clearTimeout(copiar.volta);
+        copiar.volta = setTimeout(() => { copiar.textContent = "Copiar código Pix"; }, 2500);
       });
-      caixa.append(codigo, copiar);
+      caixa.append(codigo, copiar, aviso);
     }
     const restante = h("p", "dia-prazo");
-    caixa.append(restante, h("p", "dia-espera", "Aguardando o pagamento… os Diamantes entram sozinhos quando o banco confirmar."),
-      botao("Voltar aos pacotes", "botao-secundario", () => { est.tela = "pacotes"; est.pedido = null; desenhar(host); }));
+    const acoes = h("div", "dia-acoes");
+    acoes.append(botao("Voltar aos pacotes", "botao-secundario", () => { est.tela = "pacotes"; est.pedido = null; desenhar(host); }));
+    caixa.append(restante, h("p", "dia-espera", "Aguardando o pagamento… os Diamantes entram sozinhos quando o banco confirmar."), acoes);
     host.replaceChildren(caixa);
     const prazo = () => {
       const s = Math.max(0, Math.round(((pix.expiraEm || 0) * 1000 - Date.now()) / 1000));
@@ -230,12 +253,20 @@
     prazo();
     const relogio = setInterval(() => { if (!host.isConnected || est.tela !== "pix") return clearInterval(relogio); prazo(); }, 1000);
     // Pergunta ao NOSSO servidor a cada 5 s (ele consulta o Mercado Pago no máximo a cada 10 s).
-    est.timer = setTimeout(async () => {
-      clearInterval(relogio);
-      if (!host.isConnected || est.tela !== "pix" || !est.pedido) return;
-      try { est.pedido = await est.op.api("/api/diamantes/pedidos/" + encodeURIComponent(pedido.id)); } catch (e) { /* tenta de novo */ }
-      desenhar(host);
-    }, 5000);
+    // Só redesenha quando o status muda: assim o "Copiado!" e a seleção do código não somem.
+    const consultar = () => {
+      est.timer = setTimeout(async () => {
+        if (!host.isConnected || est.tela !== "pix" || est.pedido !== pedido) return clearInterval(relogio);
+        let novo = pedido;
+        try { novo = await est.op.api("/api/diamantes/pedidos/" + encodeURIComponent(pedido.id)); } catch (e) { /* tenta de novo */ }
+        if (!host.isConnected || est.tela !== "pix" || est.pedido !== pedido) return clearInterval(relogio);
+        if (novo.status === pedido.status) return consultar();
+        clearInterval(relogio);
+        est.pedido = novo;
+        desenhar(host);
+      }, 5000);
+    };
+    consultar();
   }
 
   window.rpgDiamantes = { montar };
