@@ -2333,3 +2333,15 @@ dialog.loja .loja-saldo::before {
 .grupo-heroi.pronto .grupo-selo { color: #2f6b2f; font-style: normal; font-weight: 600; }
 .grupo-heroi .barra-vida { margin-top: 0.3rem; }
 .grupo-jogadores { margin: 0.2rem 0 0.5rem; }
+
+/* A Grande Contenção: frente, Ecos e inimigos por frente */
+.grupo-frente-caixa { display: grid; gap: 0.25rem; margin-bottom: 0.4rem; }
+.grupo-frente-caixa select { max-width: 18rem; }
+.grupo-ecos { margin: 0 0 0.6rem; padding: 0.5rem 0.75rem; border-left: 3px solid var(--carmim, #8c1c22); }
+.grupo-ecos ul, .grupo-inimigos { margin: 0.2rem 0 0; padding-left: 1rem; font-size: 0.92rem; }
+.grupo-inimigos { color: var(--carmim, #8c1c22); }
+@media (max-width: 700px) {
+  #grupo-acao .grupo-frente-caixa { grid-template-columns: auto 1fr; align-items: center; }
+  #grupo-acao .grupo-frente-caixa label { display: block; font-size: 0.85rem; }
+  #grupo-mesa:not([hidden]) { padding-bottom: 15rem; }
+}
