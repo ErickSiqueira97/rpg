@@ -1,0 +1,59 @@
+{
+ "sistemas_de_poder": [
+  {"arquetipo": "Energia vital canalizada", "ideia": "Uma reserva interna treinável, moldada em técnicas; quem domina a forma vence quem só tem quantidade.", "exemplos": ["Naruto", "Hunter x Hunter", "Dragon Ball", "Jujutsu Kaisen"], "nome": "Fôlego", "regra": "Já é o PE do jogo; técnicas gastam Fôlego e a perícia decide a forma."},
+  {"arquetipo": "Condição que aumenta o poder", "ideia": "Quanto mais restrita e arriscada a regra que você se impõe, mais forte o efeito.", "exemplos": ["Hunter x Hunter", "Jujutsu Kaisen"], "nome": "Voto", "regra": "O jogador declara uma restrição (ex.: só contra quem o feriu); a técnica ganha +2 no teste e dado extra; quebrar o voto apaga a técnica até o descanso longo."},
+  {"arquetipo": "Troca equivalente", "ideia": "Criar exige dar algo do mesmo valor; atalhos cobram caro.", "exemplos": ["Fullmetal Alchemist"], "nome": "Forja do Preço", "regra": "Transmutar exige material de valor igual; sem material, paga com PV máximos ou uma memória (marca na ficha)."},
+  {"arquetipo": "Pacto com entidade", "ideia": "Poder emprestado de um ser que cobra parte de você.", "exemplos": ["Chainsaw Man", "Black Clover", "Warlock de mesa"], "nome": "Pacto do Avesso", "regra": "Técnica forte sem gasto de PE; cada uso dá uma marca; três marcas, a entidade pede um favor na história."},
+  {"arquetipo": "Transformação por emoção ou limite", "ideia": "No limite (raiva, perda, quase morte) o herói desperta outra forma.", "exemplos": ["Dragon Ball", "Bleach", "Naruto"], "nome": "Despertar", "regra": "Abaixo de 25% de vida, uma vez por missão: forma desperta por 3 rodadas (+dado de dano, vantagem), depois exaustão."},
+  {"arquetipo": "Olhos ou linhagem especial", "ideia": "Um dom herdado no sangue, visto nos olhos ou na marca.", "exemplos": ["Naruto", "Jujutsu Kaisen", "Fate"], "nome": "Marca de Linhagem", "regra": "Escolhida na criação (raça/origem); dá uma percepção especial (ver através de ilusão, prever um ataque por missão)."},
+  {"arquetipo": "Espírito na arma", "ideia": "A arma tem nome, vontade e libera uma forma verdadeira.", "exemplos": ["Bleach", "Soul Eater", "Fire Emblem"], "nome": "Arma de Nome", "regra": "Arma que aprende o nome do herói ao subir de nível; liberação: troca o dado de dano e ganha um efeito do tipo da arma."},
+  {"arquetipo": "Invocação de heróis ou criaturas", "ideia": "Chamar um aliado de outro lugar com contrato.", "exemplos": ["Fate", "Pokémon", "Final Fantasy"], "nome": "Eco Invocado", "regra": "Invoca um eco (NPC aliado temporário) por 3 rodadas; custo alto de Fôlego."},
+  {"arquetipo": "Elementos e afinidades", "ideia": "Cada pessoa domina um elemento; elementos têm vantagem uns sobre os outros.", "exemplos": ["Avatar", "Naruto", "Pokémon", "Genshin Impact"], "nome": "Afinidade", "regra": "Já existe o tipo de dano; adicionar resistência e vulnerabilidade por elemento nos inimigos."},
+  {"arquetipo": "Domínio / território", "ideia": "Criar um espaço onde suas regras valem.", "exemplos": ["Jujutsu Kaisen", "Bleach", "Mob Psycho"], "nome": "Território", "regra": "Uma vez por descanso longo: por 2 rodadas, o herói escolhe uma regra do lugar (luz, cobertura, ruído) e ganha vantagem."},
+  {"arquetipo": "Sistema de jogo dentro do mundo", "ideia": "O mundo mostra janelas, níveis e missões ao escolhido.", "exemplos": ["Solo Leveling", "Sword Art Online", "Overlord"], "nome": "Chamado do Poço", "regra": "Missões diárias do Poço (objetivos curtos) dão XP extra; é o motor falando, sem quebrar a ficção."},
+  {"arquetipo": "Ritual e círculo", "ideia": "Magia lenta, de preparo, que faz o que a rápida não faz.", "exemplos": ["Fullmetal Alchemist", "Frieren", "D&D"], "nome": "Círculo de Sal", "regra": "Ritual leva 10 minutos de ficção (fora de combate): proteção, comunicação, abrir passagem."}
+ ],
+ "magias": [
+  {"arquetipo": "Bola de fogo / explosão", "nome": "Brasa do Relento", "regra": "Área, dano de fogo, salvaguarda de Agilidade para metade; queima cordas e velas no ambiente."},
+  {"arquetipo": "Escudo / barreira", "nome": "Muralha de Névoa", "regra": "Reação: +5 na defesa contra um ataque; custa Fôlego."},
+  {"arquetipo": "Cura", "nome": "Sutura de Sal", "regra": "Cura dado + Essência; não funciona em quem está sob maldição."},
+  {"arquetipo": "Teleporte curto", "nome": "Passo do Rasgo", "regra": "Troca de zona sem provocar ataque; desorientado na rodada seguinte."},
+  {"arquetipo": "Parar o tempo / lentidão", "nome": "Ponteiro Parado", "regra": "Um inimigo perde a próxima ação (teste de Intelecto contra a CD dele); uma vez por missão."},
+  {"arquetipo": "Ilusão", "nome": "Aquarela Falsa", "regra": "Cria uma imagem; NPC testa Percepção para não acreditar; ótimo para vencer sem lutar."},
+  {"arquetipo": "Controle mental / ordem", "nome": "Voz do Farol", "regra": "Uma ordem curta a um NPC; ele resiste com Essência; não serve para fazer mal a si mesmo."},
+  {"arquetipo": "Necromancia / eco dos mortos", "nome": "Pergunta ao Eco", "regra": "Fazer três perguntas a um morto que a memória do mundo registra (ECHO); respostas só do que ele viu."},
+  {"arquetipo": "Raio / relâmpago", "nome": "Trovão de Maré", "regra": "Linha, dano elétrico; vantagem contra quem está molhado ou na água."},
+  {"arquetipo": "Gelo / prender", "nome": "Geada de Sal", "regra": "Prende os pés de um alvo (impedido) até ele vencer Força."},
+  {"arquetipo": "Invisibilidade", "nome": "Manto da Penumbra", "regra": "Escondido até atacar ou falar; só em luz fraca."},
+  {"arquetipo": "Adivinhação", "nome": "Leitura das Marés", "regra": "Uma pergunta de sim ou não sobre o futuro próximo; o narrador responde pela verdade do motor."},
+  {"arquetipo": "Transformação / metamorfose", "nome": "Pele Emprestada", "regra": "Vira um animal comum por 10 minutos; perde técnicas, ganha os sentidos dele."},
+  {"arquetipo": "Selamento", "nome": "Lacre do Avesso", "regra": "Sela uma porta, um objeto ou uma criatura enfraquecida (abaixo de 25% de vida)."},
+  {"arquetipo": "Gravidade / empurrar", "nome": "Peso do Poço", "regra": "Empurra ou derruba; dano extra se jogar contra parede ou para baixo."}
+ ],
+ "habilidades": [
+  {"arquetipo": "Contra-ataque / parry", "nome": "Resposta de Aço", "regra": "Reação ao errar de um inimigo: ataque imediato com desvantagem."},
+  {"arquetipo": "Golpe carregado", "nome": "Golpe Pleno", "regra": "Gasta a rodada carregando; próxima rodada dano dobrado."},
+  {"arquetipo": "Furtividade e ataque pelas costas", "nome": "Lâmina na Sombra", "regra": "Dano extra quando o alvo não percebeu o herói."},
+  {"arquetipo": "Provocar / chamar a atenção", "nome": "Grito do Convés", "regra": "Na campanha: os inimigos miram em você por uma rodada (papel de tanque)."},
+  {"arquetipo": "Comando / tática de grupo", "nome": "Ordem de Marcha", "regra": "Na campanha: um aliado ganha vantagem no próximo teste."},
+  {"arquetipo": "Combo / sequência", "nome": "Corrente de Golpes", "regra": "Cada acerto seguido aumenta +1 o próximo; erro zera."},
+  {"arquetipo": "Leitura do adversário", "nome": "Olho de Mestre", "regra": "Teste de Percepção revela uma fraqueza (resistência ou próximo ataque)."},
+  {"arquetipo": "Fuga / mobilidade", "nome": "Pés de Gaivota", "regra": "Mover sem provocar e com vantagem em escapar."},
+  {"arquetipo": "Negociação / labia", "nome": "Língua de Mercador", "regra": "Vantagem para convencer quem quer dinheiro; base do vencer sem lutar."},
+  {"arquetipo": "Investigação / dedução", "nome": "Fio da Meada", "regra": "Junta duas pistas já achadas para revelar uma terceira (usa o sistema de pistas dos NPCs com segredo)."}
+ ],
+ "itens": [
+  {"arquetipo": "Artefato corruptor", "nome": "Bússola que Mente", "regra": "Aponta para o que você mais quer; +1 em um teste por dia; cada uso dá uma marca; 3 marcas mudam a decisão final."},
+  {"arquetipo": "Relíquias que juntas concedem um desejo", "nome": "As Sete Marés", "regra": "Itens de missão espalhados por sagas; com todos, um pedido (decidido no ato final)."},
+  {"arquetipo": "Arma lendária que escolhe o dono", "nome": "Lâmina do Primeiro Farol", "regra": "Só equipa quem cumpriu um feito; sobe de nível com o herói."},
+  {"arquetipo": "Bolsa sem fundo", "nome": "Saco do Contador", "regra": "Mochila com mais espaço; já existe mochila e baú."},
+  {"arquetipo": "Poção de cura e elixires", "nome": "Água do Relento", "regra": "Já existe; variar por raridade e efeito (cura, remover condição)."},
+  {"arquetipo": "Mapa vivo", "nome": "Carta que Respira", "regra": "Revela um lugar escondido do mapa da missão por ato."},
+  {"arquetipo": "Máscara / disfarce", "nome": "Máscara de Cera", "regra": "Assume a aparência de um NPC visto; teste para manter."},
+  {"arquetipo": "Chave de qualquer porta", "nome": "Chave do Faroleiro", "regra": "Abre uma porta trancada por missão, sem teste."},
+  {"arquetipo": "Item amaldiçoado com preço", "nome": "Anel de Sal Negro", "regra": "+2 em ataques; não sai do dedo; perde 1 PV por rodada de combate."},
+  {"arquetipo": "Diário / livro com segredos", "nome": "Livro-Caixa", "regra": "Item de história: revela segredos de NPCs (já usado na missão do Mercado de Sal)."},
+  {"arquetipo": "Montaria / navio", "nome": "O Corvo-Marinho", "regra": "Para sagas: viajar entre lugares do mapa da saga; tripulação como NPCs."},
+  {"arquetipo": "Conjunto de equipamento temático", "nome": "Conjuntos", "regra": "Já existe (bônus por peças); caçadas da maré podem forjar novos."}
+ ]
+}

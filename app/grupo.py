@@ -4,10 +4,16 @@ Ritmo (decisão do jogo): a cada rodada, todos escrevem a ação e marcam "pront
 fica pronto (ou o anfitrião manda narrar com quem já está pronto), o motor resolve a ação de cada
 herói, na ordem dos assentos, com as rolagens de cada um, e o mestre narra a rodada inteira.
 
-- As histórias são exclusivas do modo (app/grupo_historias.py).
-- Mundo compartilhado (lugar, NPCs, inimigos, marcos) e vida/energia/condições de cada herói em
-  ``mundo["grupo"]["herois"][userId]``. Para resolver a ação de um herói, o motor recebe a visão
-  dele (mundo + os números dele) e devolve; o resto volta para o mundo comum.
+- As histórias são exclusivas do modo (app/grupo_historias.py) e podem ter vários ATOS (noites):
+  ao concluir um ato, a mesma mesa passa ao próximo com os mesmos heróis.
+- FRENTES: num ato com frentes, cada herói está num lugar (cais, salinas, torre...) na mesma rodada.
+  O motor resolve cada ação com a visão daquele lugar (só os inimigos daquela frente) e o mestre
+  narra em cortes, frente por frente.
+- ECOS: na Grande Contenção, os mortos que cada herói derrubou nas próprias histórias (memória
+  ECHO: escolhas "matar" confirmadas) voltam como inimigos; perdoar ou provocar cada Eco vale
+  para os atos seguintes (perdoados ajudam, provocados atrapalham).
+- INVOCADOR: um inimigo final pode chamar um reforço por rodada até cair (o sino).
+- Mundo compartilhado e números de cada herói em ``mundo["grupo"]["herois"][userId]``.
 - Cada ação pronta gasta 1 turno da cota de quem a enviou (devolvido se a rodada falhar ou se a
   pessoa desmarcar o pronto antes da narração).
 - A mesa de dados de cada rolagem leva o visual de quem rolou (cosméticos da conta dele).
@@ -22,11 +28,12 @@ import uuid
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
-from app.engine.resolve import format_locked, parse_intent, resolve_action
+from app.engine.equipment import grant_starting_kit
+from app.engine.resolve import format_locked, fresh_world, parse_intent, resolve_action
 from app.engine.sheet import grant_xp, recompute_pe
 from app.engine.world import apply_satchel
-from app.engine.equipment import grant_starting_kit
-from app.grupo_historias import historia_por_id, historias_publicas
+from app.grupo_historias import CampanhaGrupo, historia_por_id, historias_publicas
+from app.items import item_por_id
 from app.llm import NarratorUnavailable, log_narrator_failure, player_failure_text
 from app.mesa_cosmeticos import equipada as mesa_equipada
 from app.plans import daily_limit, day_key, effective_plan, llm_route
@@ -36,10 +43,18 @@ from app.wallet import pagar_recompensa
 
 MIN_JOGADORES, MAX_JOGADORES = 2, 6
 CONVITE_SEGUNDOS = 48 * 3600
-# Números de cada herói: ficam fora do mundo comum.
+MAX_INVOCADOS = 5
+# Números de cada herói: ficam fora do mundo comum ("local" é a frente onde ele está).
 VITAIS = ("vida", "vidaMax", "vidaTemp", "dadosVida", "pe", "peMax", "energia", "energiaMax", "exaustao", "condicoes",
           "condicaoRodadas", "morte", "morto", "causaMorte", "inventario", "equipados", "formas", "zona", "runas",
-          "kitInicial", "maiorUsada", "descansoCurto", "elixir", "membroTravado")
+          "kitInicial", "maiorUsada", "descansoCurto", "elixir", "membroTravado", "local")
+# Ecos de reserva para quem ainda não derrubou ninguém (personagem novo).
+ECOS_RESERVA = (
+    ("Contrabandista de Sal", "caiu no armazém alagado do cais"),
+    ("Guardião do Farol de Véspera", "foi superado diante do farol"),
+    ("Afogado sem nome", "morreu no naufrágio de anos atrás"),
+    ("Caranguejo-Rei do Corvo-Marinho", "caiu no porão do Corvo-Marinho"),
+)
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS grupos (
@@ -92,7 +107,9 @@ MESA EM GRUPO
 - Há vários protagonistas: o GRUPO listado abaixo, cada um com o nome da própria ficha. Narre a rodada inteira: a ação de cada herói, na ordem dada, com o RESULTADO_TRAVADO de cada um, e o que a cena faz em resposta.
 - Chame cada herói pelo nome. Não decida o que nenhum deles faz depois; termine com a cena aberta para a próxima rodada do grupo.
 - Heróis podem se ajudar, discordar e agir em lugares diferentes da mesma cena. Respeite o que cada um declarou.
-- No <estado>, "beat" resume a rodada com os nomes. "local" só muda se o grupo (ou quem declarou) se moveu.
+- FRENTES: quando os heróis estão em frentes diferentes, narre em cortes, um parágrafo por frente ("No cais, ..."; "Enquanto isso, nas salinas, ..."). Quem está na mesma frente aparece junto. Inimigos de uma frente só agem nela.
+- ECOS: são mortos que voltaram com a lembrança de como caíram. Um Eco só sabe o que viveu e a cena da própria queda. Quando um herói perdoa, provoca ou destrói um Eco, registre no <estado> "ecos": {"nome do Eco": "perdoado" | "provocado" | "destruido"}.
+- No <estado>, "beat" resume a rodada com os nomes. Não mande "local": a frente de cada herói é escolha do jogador.
 - Prosa de 2 a 5 parágrafos curtos, ritmo de mesa ao vivo.
 """
 
@@ -103,20 +120,50 @@ class GrupoErro(Exception):
         self.status, self.codigo, self.mensagem = status, codigo, mensagem
 
 
+def _copia(valor):
+    return json.loads(json.dumps(valor))
+
+
 def _visao(mundo: dict, heroi: dict) -> dict:
-    """O mundo como o motor vê para um herói: o comum mais os números dele."""
-    v = json.loads(json.dumps({k: val for k, val in mundo.items() if k != "grupo"}))
-    v.update(json.loads(json.dumps(heroi)))
+    """O mundo como o motor vê para um herói: o comum, os números dele e só os inimigos da frente dele."""
+    v = _copia({k: val for k, val in mundo.items() if k != "grupo"})
+    v.update(_copia(heroi))
+    frente = heroi.get("local") or ""
+    if (mundo.get("grupo") or {}).get("frentes"):
+        v["inimigos"] = [i for i in v.get("inimigos") or [] if not i.get("frente") or i.get("frente") == frente]
+        if frente:
+            v["local"] = frente
     return v
 
 
-def _devolver(mundo: dict, heroi_id: str, resolvido: dict) -> None:
-    """Depois da ação: os números voltam para o herói, o resto (inimigos, marcos, objetos) para o mundo comum."""
+def _devolver(mundo: dict, heroi_id: str, resolvido: dict, frente: str) -> None:
+    """Depois da ação: os números voltam para o herói, os inimigos vistos voltam ao mundo comum (por id) e o resto
+    (marcos, objetos, NPCs) fica com o mundo comum."""
     grupo = mundo["grupo"]
-    grupo["herois"][heroi_id] = {k: resolvido[k] for k in VITAIS if k in resolvido}
+    antes = grupo["herois"].get(heroi_id) or {}
+    novo = {k: resolvido[k] for k in VITAIS if k in resolvido}
+    if grupo.get("frentes"):
+        novo["local"] = antes.get("local") or frente  # a frente é escolha do jogador, não do motor
+    grupo["herois"][heroi_id] = novo
+    vistos = {i.get("id"): i for i in resolvido.get("inimigos") or [] if isinstance(i, dict)}
+    comuns = []
+    for inimigo in mundo.get("inimigos") or []:
+        comuns.append(vistos.pop(inimigo.get("id"), inimigo))
+    for novo_inimigo in vistos.values():  # surgiu na ação: fica na frente de quem agiu
+        if grupo.get("frentes") and not novo_inimigo.get("frente"):
+            novo_inimigo["frente"] = frente
+        comuns.append(novo_inimigo)
     for k, val in resolvido.items():
-        if k not in VITAIS and k != "grupo":
+        if k not in VITAIS and k not in {"grupo", "inimigos"}:
             mundo[k] = val
+    mundo["inimigos"] = comuns
+
+
+def _eco(nome: str, como: str, heroi: str, nivel: int, frente: str, seq: int, importancia: int = 3) -> dict:
+    vida = 6 + 2 * max(1, nivel)
+    return {"id": f"eco_{seq}", "nome": f"Eco de {nome}", "origem": nome, "como": como, "heroi": heroi,
+            "vida": vida, "vidaMax": vida, "ca": 12, "ataque": 2 + max(1, nivel) // 2, "dado": 6, "danoMod": 1,
+            "tipoDano": "necrotico", "ativo": False, "frente": frente, "eco": True, "importancia": importancia}
 
 
 class GrupoService:
@@ -126,6 +173,11 @@ class GrupoService:
         self._ocupado: set[str] = set()
         with store._lock:
             self.db.executescript(SCHEMA)
+            colunas = {r[1] for r in self.db.execute("PRAGMA table_info(grupos)").fetchall()}
+            if "ato" not in colunas:
+                self.db.execute("ALTER TABLE grupos ADD COLUMN ato INTEGER NOT NULL DEFAULT 0")
+            if "dados_json" not in colunas:
+                self.db.execute("ALTER TABLE grupos ADD COLUMN dados_json TEXT NOT NULL DEFAULT '{}'")
             self.db.commit()
 
     # ------------------------------------------------------------------ leitura
@@ -138,6 +190,12 @@ class GrupoService:
         if not rows:
             raise GrupoErro(404, "nao_encontrado", "Mesa não encontrada.")
         return rows[0]
+
+    def _campanha(self, grupo) -> CampanhaGrupo:
+        campanha = historia_por_id(grupo["script_id"])
+        if campanha is None:
+            raise GrupoErro(404, "historia", "História de campanha desconhecida.")
+        return campanha
 
     def _membros(self, grupo_id: str) -> list:
         return self._rows("SELECT * FROM grupo_membros WHERE grupo_id = ? ORDER BY seat", (grupo_id,))
@@ -173,8 +231,8 @@ class GrupoService:
         return historias_publicas()
 
     def criar(self, user, historia_id: str, character_id: str, convidados: list[str]) -> dict:
-        historia = historia_por_id(historia_id)
-        if historia is None:
+        campanha = historia_por_id(historia_id)
+        if campanha is None:
             raise GrupoErro(404, "historia", "História de campanha desconhecida.")
         self._personagem(user.id, character_id)
         nomes = []
@@ -194,7 +252,7 @@ class GrupoService:
         gid = str(uuid.uuid4())
         with self.store._lock, self.db:
             self.db.execute("INSERT INTO grupos (id, host_user_id, script_id, state, created_at, updated_at) VALUES (?,?,?,?,?,?)",
-                            (gid, user.id, historia.id, "lobby", now, now))
+                            (gid, user.id, campanha.id, "lobby", now, now))
             self.db.execute("INSERT INTO grupo_membros (grupo_id, user_id, seat, character_id, state, invited_at) VALUES (?,?,?,?,?,?)",
                             (gid, user.id, 0, str(character_id), "aceito", now))
             for i, alvo in enumerate(alvos, start=1):
@@ -252,11 +310,98 @@ class GrupoService:
                 self.db.execute("UPDATE grupo_membros SET state = ? WHERE grupo_id = ? AND user_id = ?", (novo, grupo_id, user.id))
                 if grupo["state"] == "ativo":
                     self._mensagem(grupo_id, grupo["round"], "sistema", None, f"{user.username} deixou a mesa.", now)
-        # A cota de quem saiu com ação pronta volta.
         for acao in self._rows("SELECT * FROM grupo_acoes WHERE grupo_id = ? AND round = ? AND user_id = ? AND pronto = 1",
                                (grupo_id, grupo["round"], user.id)):
             self.store.refund_turn(user.id, acao["turno_dia"])
         return {"ok": True}
+
+    # ------------------------------------------------------------------ Ecos (memória ECHO)
+    def _ecos_de(self, ficha) -> list[tuple[str, str, int]]:
+        """Até 2 NPCs que ESTE herói derrubou (escolhas "matar" confirmadas), mais importantes primeiro."""
+        vistos, saida = set(), []
+        escolhas = sorted(self.store.echo_choices(ficha.id, limite=80, importancia_min=3),
+                          key=lambda e: -int(e.get("importancia") or 0))
+        for e in escolhas:
+            alvo = str(e.get("alvo") or "").strip()
+            if e.get("tipo") != "matar" or not alvo or e.get("estado") not in {"confirmada", "confirmado"} or alvo.casefold() in vistos:
+                continue
+            vistos.add(alvo.casefold())
+            saida.append((alvo, str(e.get("executado") or f"{alvo} caiu diante de {ficha.name}"), int(e.get("importancia") or 3)))
+            if len(saida) == 2:
+                break
+        return saida
+
+    def _preparar_ecos(self, fichas: dict, ordem: list[str]) -> dict:
+        ecos, reserva = {}, list(ECOS_RESERVA)
+        for i, uid in enumerate(ordem):
+            proprios = self._ecos_de(fichas[uid])
+            if not proprios:  # personagem novo: um morto da cidade no lugar
+                nome, como = reserva[i % len(reserva)]
+                proprios = [(nome, como, 2)]
+            ecos[uid] = [{"nome": n, "como": c, "importancia": imp, "estado": ""} for n, c, imp in proprios]
+        return ecos
+
+    # ------------------------------------------------------------------ montar um ato
+    def _montar_ato(self, campanha: CampanhaGrupo, indice: int, fichas: dict, ordem: list[str], dados: dict,
+                    herois_antes: dict | None = None) -> dict:
+        ato = campanha.atos[indice]
+        script = ato.script
+        from app.narrator import new_saga_world
+
+        mundo = new_saga_world(fichas[ordem[0]], script)
+        for k in VITAIS:
+            mundo.pop(k, None)
+        frentes = [f for f, _nome in ato.frentes]
+        n = len(ordem)
+        nivel = max(1, round(sum(int((fichas[u].sheet or {}).get("nivel") or 1) for u in ordem) / max(1, n)))
+        # O inimigo final cresce com o grupo (2 heróis = 1,5x; 6 heróis = 3,5x) e fica na frente dele.
+        for inimigo in mundo.get("inimigos") or []:
+            vida = int(inimigo.get("vida") or 1) * (n + 1) // 2
+            inimigo["vida"] = inimigo["vidaMax"] = max(int(inimigo.get("vida") or 1), vida)
+            if ato.final_frente:
+                inimigo["frente"] = ato.final_frente
+            if ato.final_invocador and inimigo.get("final"):
+                inimigo["invocador"] = True
+        for extra in ato.inimigos_frente:
+            mundo.setdefault("inimigos", []).append({**_copia(extra), "vidaMax": extra["vida"], "ativo": False})
+        # Heróis: números cheios a cada noite (descansaram de dia); mochila e equipamento seguem.
+        herois = {}
+        for i, uid in enumerate(ordem):
+            ficha = fichas[uid]
+            proprio = fresh_world(ficha, script.place, script.objective)
+            apply_satchel(proprio, ficha.satchel)
+            grant_starting_kit(proprio, str((ficha.sheet or {}).get("classeId") or ""), ficha.attributes)
+            heroi = {k: proprio[k] for k in VITAIS if k in proprio}
+            if herois_antes and uid in herois_antes:
+                heroi["inventario"] = herois_antes[uid].get("inventario", heroi.get("inventario"))
+            if frentes:
+                heroi["local"] = frentes[i % len(frentes)]
+            herois[uid] = heroi
+        # Ecos pessoais: cada herói encontra os seus, na frente onde ele começa.
+        seq = 0
+        if ato.ecos == "pessoais":
+            for uid in ordem:
+                for eco in (dados.get("ecos") or {}).get(uid) or []:
+                    seq += 1
+                    mundo["inimigos"].append(_eco(eco["nome"], eco["como"], fichas[uid].name, nivel,
+                                                  herois[uid].get("local", ""), seq, eco["importancia"]))
+            campeao = max(((e, uid) for uid in ordem for e in (dados.get("ecos") or {}).get(uid) or []),
+                          key=lambda par: par[0]["importancia"], default=None)
+            final = next((i for i in mundo["inimigos"] if i.get("final")), None)
+            if campeao and final:
+                final["nome"] = f"Eco de {campeao[0]['nome']}, o Campeão"
+                final["como"] = campeao[0]["como"]
+                final["origem"] = campeao[0]["nome"]
+                final["eco"] = True
+        if ato.ecos == "aliados":
+            provocados = [(uid, e) for uid in ordem for e in (dados.get("ecos") or {}).get(uid) or [] if e.get("estado") == "provocado"]
+            for uid, eco in provocados:
+                seq += 1
+                mundo["inimigos"].append(_eco(eco["nome"], eco["como"], fichas[uid].name, nivel, frentes[0] if frentes else "", seq))
+            dados["aliadosRestantes"] = sum(1 for uid in ordem for e in (dados.get("ecos") or {}).get(uid) or []
+                                            if e.get("estado") == "perdoado")
+        mundo["grupo"] = {"herois": herois, "ordem": list(ordem), "frentes": [list(f) for f in ato.frentes]}
+        return mundo
 
     # ------------------------------------------------------------------ começar
     async def iniciar(self, user, grupo_id: str) -> dict:
@@ -267,37 +412,21 @@ class GrupoService:
         if grupo["state"] != "lobby":
             raise GrupoErro(409, "estado", "A campanha já começou.")
         aceitos = [m for m in self._membros(grupo_id) if m["state"] == "aceito"]
-        if len(aceitos) < MIN_JOGADORES:
-            raise GrupoErro(400, "poucos", f"Precisa de pelo menos {MIN_JOGADORES} jogadores que aceitaram.")
-        historia = historia_por_id(grupo["script_id"])
+        campanha = self._campanha(grupo)
+        if len(aceitos) < max(MIN_JOGADORES, campanha.minimo):
+            raise GrupoErro(400, "poucos", f"Precisa de pelo menos {max(MIN_JOGADORES, campanha.minimo)} jogadores que aceitaram.")
         fichas = {m["user_id"]: self._personagem(m["user_id"], m["character_id"]) for m in aceitos}
-        anfitriao = fichas[user.id]
-        from app.narrator import new_saga_world
-
-        mundo = new_saga_world(anfitriao, historia)
-        for k in VITAIS:
-            mundo.pop(k, None)
-        # O inimigo final cresce com o grupo (2 heróis = 1,5x; 6 heróis = 3,5x).
-        for inimigo in mundo.get("inimigos") or []:
-            vida = int(inimigo.get("vida") or 1) * (len(aceitos) + 1) // 2
-            inimigo["vida"] = inimigo["vidaMax"] = max(int(inimigo.get("vida") or 1), vida)
-        herois = {}
-        for m in aceitos:
-            ficha = fichas[m["user_id"]]
-            from app.engine.resolve import fresh_world
-
-            proprio = fresh_world(ficha, historia.place, historia.objective)
-            apply_satchel(proprio, ficha.satchel)
-            grant_starting_kit(proprio, str((ficha.sheet or {}).get("classeId") or ""), ficha.attributes)
-            herois[m["user_id"]] = {k: proprio[k] for k in VITAIS if k in proprio}
-        mundo["grupo"] = {"herois": herois, "ordem": [m["user_id"] for m in aceitos]}
+        ordem = [m["user_id"] for m in aceitos]
+        dados = {"rodadaInicioAto": 1, "escolhas": {}, "invocados": 0}
+        if any(a.ecos for a in campanha.atos):
+            dados["ecos"] = self._preparar_ecos(fichas, ordem)
+        mundo = self._montar_ato(campanha, 0, fichas, ordem, dados)
         now = self.now()
         with self.store._lock, self.db:
-            self.db.execute("UPDATE grupos SET state = 'ativo', round = 1, world_json = ?, updated_at = ? WHERE id = ?",
-                            (json.dumps(mundo, ensure_ascii=False), now, grupo_id))
+            self.db.execute("UPDATE grupos SET state = 'ativo', round = 1, ato = 0, world_json = ?, dados_json = ?, updated_at = ? WHERE id = ?",
+                            (json.dumps(mundo, ensure_ascii=False), json.dumps(dados, ensure_ascii=False), now, grupo_id))
             self.db.execute("UPDATE grupo_membros SET state = 'recusado' WHERE grupo_id = ? AND state = 'convidado'", (grupo_id,))
-            self._mensagem(grupo_id, 1, "sistema", None,
-                           "A campanha começou: " + ", ".join(f.name for f in fichas.values()) + ".", now)
+            self._mensagem(grupo_id, 1, "sistema", None, "A campanha começou: " + ", ".join(f.name for f in fichas.values()) + ".", now)
         try:
             await self._narrar(grupo_id, abertura=True)
         except GrupoErro:
@@ -305,7 +434,7 @@ class GrupoService:
         return self.ver(user, grupo_id)
 
     # ------------------------------------------------------------------ rodada
-    async def acao(self, user, grupo_id: str, texto: str, pronto: bool) -> dict:
+    async def acao(self, user, grupo_id: str, texto: str, pronto: bool, frente: str = "") -> dict:
         grupo = self._grupo(grupo_id)
         membro = self._membro(grupo_id, user.id)
         if grupo["state"] != "ativo" or membro["state"] != "aceito":
@@ -317,6 +446,8 @@ class GrupoService:
             raise GrupoErro(400, "acao_longa", "A ação pode ter até 1500 caracteres.")
         if pronto and not texto:
             raise GrupoErro(400, "acao_vazia", "Escreva o que seu personagem faz antes de marcar pronto.")
+        if frente:
+            self._mudar_frente(grupo, user.id, frente)
         rodada = int(grupo["round"])
         atual = self._rows("SELECT * FROM grupo_acoes WHERE grupo_id = ? AND round = ? AND user_id = ?", (grupo_id, rodada, user.id))
         ja_pronto = bool(atual and atual[0]["pronto"])
@@ -341,8 +472,20 @@ class GrupoService:
                    turno_dia = excluded.turno_dia, updated_at = excluded.updated_at""",
                 (grupo_id, rodada, user.id, texto, 1 if pronto else 0, dia, now))
         if pronto and self._todos_prontos(grupo_id, rodada):
-            await self._narrar(grupo_id)
+            await self._rodada_completa(grupo_id)
         return self.ver(user, grupo_id)
+
+    def _mudar_frente(self, grupo, user_id: str, frente: str) -> None:
+        mundo = json.loads(grupo["world_json"] or "{}")
+        validas = {f for f, _n in (mundo.get("grupo") or {}).get("frentes") or []}
+        if frente not in validas:
+            raise GrupoErro(400, "frente", "Essa frente não existe neste ato.")
+        heroi = mundo["grupo"]["herois"].get(user_id)
+        if heroi is None or heroi.get("local") == frente:
+            return
+        heroi["local"] = frente
+        with self.store._lock, self.db:
+            self.db.execute("UPDATE grupos SET world_json = ? WHERE id = ?", (json.dumps(mundo, ensure_ascii=False), grupo["id"]))
 
     async def narrar_agora(self, user, grupo_id: str) -> dict:
         """O anfitrião narra com quem já está pronto (alguém saiu da call ou demorou)."""
@@ -352,8 +495,16 @@ class GrupoService:
         prontos = self._rows("SELECT 1 FROM grupo_acoes WHERE grupo_id = ? AND round = ? AND pronto = 1", (grupo_id, grupo["round"]))
         if not prontos:
             raise GrupoErro(400, "ninguem_pronto", "Ninguém marcou pronto nesta rodada.")
-        await self._narrar(grupo_id)
+        await self._rodada_completa(grupo_id)
         return self.ver(user, grupo_id)
+
+    async def _rodada_completa(self, grupo_id: str) -> None:
+        resultado = await self._narrar(grupo_id)
+        if resultado == "proximo_ato":
+            try:
+                await self._narrar(grupo_id, abertura=True)
+            except GrupoErro:
+                pass
 
     def _todos_prontos(self, grupo_id: str, rodada: int) -> bool:
         mundo = json.loads(self._grupo(grupo_id)["world_json"])
@@ -365,20 +516,38 @@ class GrupoService:
     def _jogando(self, grupo_id: str) -> list[str]:
         return [m["user_id"] for m in self._membros(grupo_id) if m["state"] == "aceito"]
 
-    async def _narrar(self, grupo_id: str, abertura: bool = False) -> None:
+    def _contexto_ecos(self, ato, dados: dict, nomes: dict) -> str:
+        ecos = dados.get("ecos") or {}
+        if not ecos or not ato.ecos:
+            return ""
+        linhas = []
+        for uid, lista in ecos.items():
+            for e in lista:
+                estado = f" [{e['estado']}]" if e.get("estado") else ""
+                linhas.append(f"- Eco de {e['nome']} (derrubado por {nomes.get(uid, 'um herói')}): {e['como']}{estado}")
+        titulo = "ECOS PESSOAIS" if ato.ecos == "pessoais" else "ECOS (perdoados ajudam como ECOS ALIADOS; provocados lutam contra)"
+        return f"\n\n{titulo}\n" + "\n".join(linhas)
+
+    async def _narrar(self, grupo_id: str, abertura: bool = False) -> str:
         if grupo_id in self._ocupado:
-            return
+            return ""
         self._ocupado.add(grupo_id)
         grupo = self._grupo(grupo_id)
         rodada = int(grupo["round"])
         acoes = [] if abertura else self._rows(
             "SELECT * FROM grupo_acoes WHERE grupo_id = ? AND round = ? AND pronto = 1", (grupo_id, rodada))
-        salvo = False
+        salvo, resultado = False, ""
         try:
-            historia = historia_por_id(grupo["script_id"])
+            campanha = self._campanha(grupo)
+            indice = int(grupo["ato"] or 0)
+            ato = campanha.atos[indice]
+            historia = ato.script
             mundo = json.loads(grupo["world_json"])
+            dados = json.loads(grupo["dados_json"] or "{}")
             membros = {m["user_id"]: m for m in self._membros(grupo_id) if m["state"] == "aceito"}
             fichas = {uid: self._personagem(uid, m["character_id"]) for uid, m in membros.items()}
+            nomes = {uid: f.name for uid, f in fichas.items()}
+            nomes_frente = {f: n for f, n in ato.frentes}
             por_assento = sorted(acoes, key=lambda a: membros.get(a["user_id"], {"seat": 9})["seat"])
             now = self.now()
             rota = "free"
@@ -394,6 +563,7 @@ class GrupoService:
                     heroi = mundo["grupo"]["herois"].get(uid)
                     if ficha is None or heroi is None:
                         continue
+                    frente = heroi.get("local") or ""
                     visao = _visao(mundo, heroi)
                     arbitro = [
                         {"role": "system", "content": _prompt_arbitro()},
@@ -403,31 +573,45 @@ class GrupoService:
                     resolvido = resolve_action(character=ficha, world=visao, action=acao["texto"], intent=parse_intent(bruto),
                                                seed=f"{grupo_id}|{rodada}|{uid}", mode="missao", profile="normal",
                                                abertura=False, now=now)
-                    _devolver(mundo, uid, resolvido["mundo"])
-                    travados.append((ficha.name, acao["texto"], format_locked(resolvido)))
+                    _devolver(mundo, uid, resolvido["mundo"], frente)
+                    onde = f" (na frente: {nomes_frente.get(frente, frente)})" if ato.frentes else ""
+                    travados.append((ficha.name + onde, acao["texto"], format_locked(resolvido)))
                     if resolvido.get("mesa"):
-                        u = self._usuario(uid)
-                        visual = mesa_equipada(self.store.user_prefs(uid), self.store.owned_cosmetics(uid)) if u else {}
+                        visual = mesa_equipada(self.store.user_prefs(uid), self.store.owned_cosmetics(uid))
                         rolagens.append({"id": f"{grupo_id}|{rodada}|{uid}", "userId": uid, "nome": ficha.name,
                                          "mesa": resolvido["mesa"], "visual": visual, "ordem": i})
+                linhas_sino = [] if abertura else self._invocar(mundo, ato, dados)
                 historico = self._rows("SELECT * FROM grupo_mensagens WHERE grupo_id = ? ORDER BY id DESC LIMIT 10", (grupo_id,))
-                nomes = {uid: f.name for uid, f in fichas.items()}
                 recente = "\n".join(
                     (f"{nomes.get(m['user_id'], 'Jogador')}: " if m["role"] == "jogador" else ("Narrador: " if m["role"] == "narrador" else "Sistema: "))
                     + m["content"] for m in reversed(historico))
                 grupo_txt = "\n".join(
                     f"- {f.name} ({f.archetype or (f.sheet or {}).get('classeId', '')}): vida {mundo['grupo']['herois'][uid].get('vida')}/"
-                    f"{mundo['grupo']['herois'][uid].get('vidaMax')}" for uid, f in fichas.items() if uid in mundo["grupo"]["herois"])
+                    f"{mundo['grupo']['herois'][uid].get('vidaMax')}"
+                    + (f" · frente: {nomes_frente.get(mundo['grupo']['herois'][uid].get('local'), '')}" if ato.frentes else "")
+                    for uid, f in fichas.items() if uid in mundo["grupo"]["herois"])
+                inimigos_txt = ""
+                if ato.frentes:
+                    inimigos_txt = "\n\nINIMIGOS POR FRENTE\n" + "\n".join(
+                        f"- {i.get('nome')} ({nomes_frente.get(i.get('frente'), 'todas')}): vida {i.get('vida')}/{i.get('vidaMax')}"
+                        + (" · chama um Eco por rodada" if i.get("invocador") else "")
+                        for i in mundo.get("inimigos") or [] if int(i.get("vida") or 0) > 0)
+                aliados = dados.get("aliadosRestantes")
+                if ato.ecos == "aliados" and aliados is not None:
+                    inimigos_txt += f"\nEcos aliados ainda de pé ao lado do grupo: {aliados}"
                 roteiro = (f"ROTEIRO: {historia.title} ({historia.place})\nObjetivo: {historia.objective}\n"
                            + "\n".join(f"{n}. {b}" for n, b in enumerate(historia.beats, 1)))
                 if abertura:
-                    pedido = f"<abertura>\n{historia.abertura}\n</abertura>"
+                    pedido = f"<abertura>\n{historia.abertura or 'Abra a cena com a chegada do grupo.'}\n</abertura>"
                 else:
                     pedido = "\n\n".join(f"<acao_do_jogador heroi=\"{nome}\">\n{texto}\n</acao_do_jogador>\n{trava}"
                                          for nome, texto, trava in travados)
+                    if linhas_sino:
+                        pedido += "\n\nO MOTOR AINDA RESOLVEU:\n" + "\n".join(linhas_sino)
                 narracao = [
                     {"role": "system", "content": _prompt_narrador() + GRUPO_NOTA},
-                    {"role": "user", "content": (f"{roteiro}\n\nGRUPO\n{grupo_txt}\n\nMUNDO\n{format_world({k: v for k, v in mundo.items() if k != 'grupo'})}"
+                    {"role": "user", "content": (f"{roteiro}\n\nGRUPO\n{grupo_txt}{inimigos_txt}{self._contexto_ecos(ato, dados, nomes)}"
+                                                 f"\n\nMUNDO\n{format_world({k: v for k, v in mundo.items() if k != 'grupo'})}"
                                                  f"\n\nÚltimos acontecimentos:\n{recente or '(início)'}\n\nRODADA {rodada}\n{pedido}")},
                 ]
                 bruto, *_ = await self.narrator._gather(rota, narracao, expect="prose")
@@ -440,11 +624,11 @@ class GrupoService:
             recusa = await self.narrator.moderator.check(texto, "output")
             if recusa is not None:
                 texto = "A cena se fecha antes de mostrar isso. Tentem outra ação."
-            linhas_motor = []
-            for nome, _t, trava in travados:
-                linhas_motor.extend(line for line in trava.splitlines() if line.startswith(("Rolagem", "Ataque", "Dano", "Teste")))
+            patch = dict(parsed.patch if recusa is None else {})
+            self._registrar_ecos(patch.pop("ecos", None), mundo, dados)
+            patch.pop("local", None)
             acoes_txt = " ".join(a["texto"] for a in por_assento)
-            patch, updates = validate_narrator_patch(mundo, parsed.patch if recusa is None else {}, acoes_txt, abertura=abertura)
+            patch, updates = validate_narrator_patch(mundo, patch, acoes_txt, abertura=abertura)
             protegido = {k: mundo[k] for k in ("inimigos", "progressoConclusao", "marcosConclusao", "marcosConclusaoRequeridos",
                                                 "roteiroId", "recompensaElegivel", "grupo") if k in mundo}
             mundo = apply_patch(mundo, patch)
@@ -453,6 +637,8 @@ class GrupoService:
             mundo["lugar"] = mundo.get("lugar") or historia.place
             terminou = mundo.get("objetivoStatus") == "concluida" and mundo.get("recompensaElegivel")
             caidos = all(int(h.get("vida") or 0) <= 0 for h in mundo["grupo"]["herois"].values())
+            proximo = indice + 1 if terminou and indice + 1 < len(campanha.atos) else None
+            ordem = [uid for uid in mundo["grupo"].get("ordem") or fichas if uid in fichas]
             with self.store._lock, self.db:
                 atual = self.db.execute("SELECT state, round FROM grupos WHERE id = ?", (grupo_id,)).fetchone()
                 if atual["state"] != "ativo" or int(atual["round"]) != rodada:
@@ -460,20 +646,33 @@ class GrupoService:
                 for acao in por_assento:
                     self._mensagem(grupo_id, rodada, "jogador", acao["user_id"], acao["texto"], now)
                 self._mensagem(grupo_id, rodada, "narrador", None, texto, now)
-                estado, resultado = "ativo", ""
-                if terminou:
-                    estado, resultado = "encerrado", "vitoria"
+                for linha in linhas_sino:
+                    self._mensagem(grupo_id, rodada, "sistema", None, linha, now)
+                estado, final, ato_novo = "ativo", "", indice
+                if proximo is not None:
+                    self._mensagem(grupo_id, rodada, "sistema", None,
+                                   f"Fim da noite{': ' + campanha.resumo_atos[indice] if indice < len(campanha.resumo_atos) else ''}. Cada herói recebe XP e Runas.", now)
+                    mundo = self._montar_ato(campanha, proximo, fichas, ordem, dados, mundo["grupo"]["herois"])
+                    dados["rodadaInicioAto"] = rodada + 1
+                    dados["invocados"] = 0
+                    ato_novo = proximo
+                    resultado = "proximo_ato"
+                elif terminou:
+                    estado, final = "encerrado", "vitoria"
                     self._mensagem(grupo_id, rodada, "sistema", None, "Campanha concluída! Cada herói recebe XP e Runas.", now)
+                    resultado = "fim"
                 elif caidos:
-                    estado, resultado = "encerrado", "derrota"
+                    estado, final = "encerrado", "derrota"
                     self._mensagem(grupo_id, rodada, "sistema", None, "Todos os heróis caíram. Fim da campanha.", now)
+                    resultado = "fim"
                 self.db.execute(
-                    "UPDATE grupos SET world_json = ?, rolagens_json = ?, round = ?, state = ?, resultado = ?, updated_at = ? WHERE id = ?",
-                    (json.dumps(mundo, ensure_ascii=False), json.dumps(rolagens, ensure_ascii=False),
-                     rodada if abertura else rodada + 1, estado, resultado, now, grupo_id))
+                    """UPDATE grupos SET world_json = ?, rolagens_json = ?, dados_json = ?, round = ?, ato = ?, state = ?, resultado = ?,
+                       updated_at = ? WHERE id = ?""",
+                    (json.dumps(mundo, ensure_ascii=False), json.dumps(rolagens, ensure_ascii=False), json.dumps(dados, ensure_ascii=False),
+                     rodada if abertura else rodada + 1, ato_novo, estado, final, now, grupo_id))
             salvo = True
             if terminou:
-                self._recompensar(grupo_id, fichas, now)
+                self._recompensar(grupo_id, fichas, now, indice, campanha, ultimo=proximo is None, dados=dados)
         except NarratorUnavailable as exc:
             log_narrator_failure(exc, self.settings.secrets)
             raise GrupoErro(503, "narrador", player_failure_text(exc, self.settings)) from exc
@@ -484,13 +683,71 @@ class GrupoService:
                     self.store.refund_turn(acao["user_id"], acao["turno_dia"])
                 with self.store._lock, self.db:
                     self.db.execute("UPDATE grupo_acoes SET pronto = 0, turno_dia = '' WHERE grupo_id = ? AND round = ?", (grupo_id, rodada))
+        return resultado
 
-    def _recompensar(self, grupo_id: str, fichas: dict, now: int) -> None:
-        """XP na ficha e Runas/Diamantes na carteira de cada herói, uma vez por mesa (chaves idempotentes)."""
+    def _invocar(self, mundo: dict, ato, dados: dict) -> list[str]:
+        """O invocador (o sino) chama um Eco por rodada até cair. Cada Eco perdoado segura uma chamada."""
+        invocador = next((i for i in mundo.get("inimigos") or [] if i.get("invocador") and int(i.get("vida") or 0) > 0), None)
+        if invocador is None or int(dados.get("invocados") or 0) >= MAX_INVOCADOS:
+            return []
+        if int(dados.get("aliadosRestantes") or 0) > 0:
+            dados["aliadosRestantes"] = int(dados["aliadosRestantes"]) - 1
+            return ["O sino chama mais um morto, mas um Eco perdoado se põe no caminho e o segura."]
+        dados["invocados"] = int(dados.get("invocados") or 0) + 1
+        frentes = [f for f, _n in ato.frentes] or [""]
+        frente = frentes[(dados["invocados"] - 1) % len(frentes)]
+        nome_frente = dict(ato.frentes).get(frente, frente)
+        mundo.setdefault("inimigos", []).append({
+            "id": f"invocado_{dados['invocados']}", "nome": "Eco chamado pelo sino", "vida": 8, "vidaMax": 8, "ca": 12,
+            "ataque": 3, "dado": 6, "danoMod": 1, "tipoDano": "necrotico", "ativo": True, "frente": frente, "eco": True})
+        return [f"O sino toca: um Eco se levanta {('na ' + nome_frente) if frente else 'perto do grupo'}."]
+
+    def _registrar_ecos(self, relato, mundo: dict, dados: dict) -> None:
+        """Perdoado, provocado ou destruído: o narrador relata, o jogo guarda só para Ecos que existem."""
+        ecos = dados.get("ecos") or {}
+        if not ecos:
+            return
+        por_nome = {}
+        for lista in ecos.values():
+            for e in lista:
+                por_nome[e["nome"].casefold()] = e
+                por_nome[f"eco de {e['nome']}".casefold()] = e
+        if isinstance(relato, dict):
+            for nome, estado in list(relato.items())[:12]:
+                e = por_nome.get(str(nome).strip().casefold())
+                if e is not None and estado in {"perdoado", "provocado", "destruido"}:
+                    e["estado"] = estado
+        for inimigo in mundo.get("inimigos") or []:  # Eco que o motor derrubou conta como destruído
+            if inimigo.get("eco") and inimigo.get("origem") and int(inimigo.get("vida") or 0) <= 0:
+                e = por_nome.get(str(inimigo["origem"]).casefold())
+                if e is not None and not e.get("estado"):
+                    e["estado"] = "destruido"
+
+    def _recompensar(self, grupo_id: str, fichas: dict, now: int, indice: int, campanha: CampanhaGrupo, *, ultimo: bool,
+                     dados: dict) -> None:
+        """XP na ficha e Runas/Diamantes na carteira de cada herói, uma vez por ato (chaves idempotentes).
+        No fim da campanha, o item de recompensa vai para a mochila e as escolhas sobre os Ecos para a ficha."""
+        sufixo = f":{indice}" if len(campanha.atos) > 1 else ""
+        item = item_por_id(campanha.recompensa_item) if ultimo and campanha.recompensa_item else None
         for uid, ficha in fichas.items():
-            ficha.sheet = recompute_pe(grant_xp(ficha.sheet or {}, 300, ficha.attributes["vigor"]), ficha.attributes)
+            sheet = recompute_pe(grant_xp(ficha.sheet or {}, 300, ficha.attributes["vigor"]), ficha.attributes)
+            if ultimo and (dados.get("ecos") or {}).get(uid):
+                memorias = list(sheet.get("memoriasGrupo") or [])
+                for e in dados["ecos"][uid]:
+                    if e.get("estado"):
+                        memorias.append(f"{campanha.title}: o Eco de {e['nome']} foi {e['estado']}.")
+                sheet["memoriasGrupo"] = memorias[-20:]
+            ficha.sheet = sheet
             self.store.update_character_sheet(ficha)
-            pagar_recompensa(self.store, character_id=ficha.id, user_id=uid, tipo="missao", missao_id=f"grupo:{grupo_id}:{uid}", now=now)
+            pagar_recompensa(self.store, character_id=ficha.id, user_id=uid, tipo="missao", missao_id=f"grupo:{grupo_id}:{uid}{sufixo}", now=now)
+            if item is not None:
+                def entregar(mochila, nome=item["nome"]):
+                    inventario = list(mochila.get("inventario") or [])
+                    if nome in inventario:
+                        return {"ok": True, "repetida": True}
+                    mochila["inventario"] = inventario + [nome]
+                    return {"ok": True}
+                self.store.mutate_satchel(uid, ficha.id, entregar)
 
     # ------------------------------------------------------------------ o que a tela vê
     def listar(self, user) -> dict:
@@ -503,17 +760,23 @@ class GrupoService:
 
     def _resumo(self, user, grupo) -> dict:
         membros = self._membros(grupo["id"])
-        historia = historia_por_id(grupo["script_id"])
+        campanha = historia_por_id(grupo["script_id"])
         eu = next((m for m in membros if m["user_id"] == user.id), None)
         nomes = {r["id"]: r["username"] for r in self._rows(
             f"SELECT id, username FROM users WHERE id IN ({','.join('?' * len(membros))})", [m["user_id"] for m in membros])} if membros else {}
         pronto = self._rows("SELECT 1 FROM grupo_acoes WHERE grupo_id = ? AND round = ? AND user_id = ? AND pronto = 1",
                             (grupo["id"], grupo["round"], user.id))
+        indice = int(grupo["ato"] or 0)
+        dados = json.loads(grupo["dados_json"] or "{}")
+        total = len(campanha.atos) if campanha else 1
         return {
-            "id": grupo["id"], "titulo": historia.title if historia else grupo["script_id"], "estado": grupo["state"],
-            "rodada": grupo["round"], "resultado": grupo["resultado"], "anfitriao": grupo["host_user_id"] == user.id,
+            "id": grupo["id"], "titulo": campanha.title if campanha else grupo["script_id"], "estado": grupo["state"],
+            "rodada": max(1, int(grupo["round"]) - int(dados.get("rodadaInicioAto") or 1) + 1) if grupo["state"] != "lobby" else 0,
+            "rodadaGeral": grupo["round"], "resultado": grupo["resultado"], "anfitriao": grupo["host_user_id"] == user.id,
             "anfitriaoNome": nomes.get(grupo["host_user_id"], ""), "meuEstado": eu["state"] if eu else "",
             "suaVez": grupo["state"] == "ativo" and not pronto,
+            "ato": {"numero": indice + 1, "total": total,
+                    "titulo": (campanha.resumo_atos[indice] if campanha and indice < len(campanha.resumo_atos) else "")},
             "jogadores": [{"usuario": nomes.get(m["user_id"], ""), "estado": m["state"]} for m in membros if m["state"] in {"convidado", "aceito"}],
         }
 
@@ -522,39 +785,48 @@ class GrupoService:
         grupo = self._grupo(grupo_id)
         self._membro(grupo_id, user.id)
         mundo = json.loads(grupo["world_json"] or "{}")
+        dados = json.loads(grupo["dados_json"] or "{}")
         herois = (mundo.get("grupo") or {}).get("herois") or {}
+        frentes = [{"id": f, "nome": n} for f, n in (mundo.get("grupo") or {}).get("frentes") or []]
+        nome_frente = {f["id"]: f["nome"] for f in frentes}
         rodada = int(grupo["round"])
         acoes = {a["user_id"]: a for a in self._rows("SELECT * FROM grupo_acoes WHERE grupo_id = ? AND round = ?", (grupo_id, rodada))}
-        jogadores = []
+        jogadores, nomes = [], {}
         for m in self._membros(grupo_id):
+            ficha = self.store.get_character(m["user_id"], m["character_id"]) if m["character_id"] else None
+            nomes[m["user_id"]] = ficha.name if ficha else ""
             if m["state"] not in {"convidado", "aceito"}:
                 continue
             u = self._usuario(m["user_id"])
-            ficha = self.store.get_character(m["user_id"], m["character_id"]) if m["character_id"] else None
             h = herois.get(m["user_id"]) or {}
             jogadores.append({
                 "assento": m["seat"], "usuario": u.username if u else "", "voce": m["user_id"] == user.id, "estado": m["state"],
                 "nome": ficha.name if ficha else "", "classe": (ficha.sheet or {}).get("classe") if ficha else "",
                 "retrato": (ficha.sheet or {}).get("retrato") if ficha else None,
                 "vida": h.get("vida"), "vidaMax": h.get("vidaMax"), "pe": h.get("pe"), "peMax": h.get("peMax"),
+                "frente": h.get("local") if frentes else None, "frenteNome": nome_frente.get(h.get("local") or "", ""),
                 "pronto": bool(acoes.get(m["user_id"]) and acoes[m["user_id"]]["pronto"]),
                 "anfitriao": m["user_id"] == grupo["host_user_id"],
+                "selo": mesa_equipada(self.store.user_prefs(m["user_id"]), self.store.owned_cosmetics(m["user_id"])).get("selo", "padrao"),
             })
-        nomes = {}
-        for m in self._membros(grupo_id):
-            ficha = self.store.get_character(m["user_id"], m["character_id"]) if m["character_id"] else None
-            nomes[m["user_id"]] = ficha.name if ficha else ""
         mensagens = [{"id": r["id"], "rodada": r["round"], "papel": r["role"], "nome": nomes.get(r["user_id"] or "", ""),
                       "texto": r["content"]}
                      for r in self._rows("SELECT * FROM grupo_mensagens WHERE grupo_id = ? ORDER BY id DESC LIMIT 60", (grupo_id,))][::-1]
         minha = acoes.get(user.id)
         progresso = mundo.get("progressoConclusao") or {}
         marcos = [{"rotulo": m.get("rotulo"), "feito": bool(progresso.get(m.get("id")))} for m in mundo.get("marcosConclusao") or []]
+        meus_ecos = [{"nome": e["nome"], "como": e["como"], "estado": e.get("estado", "")}
+                     for e in (dados.get("ecos") or {}).get(user.id) or []]
         return {
             **self._resumo(user, grupo),
             "lugar": mundo.get("local") or mundo.get("lugar") or "",
             "objetivo": mundo.get("objetivo") or "",
             "marcos": marcos,
+            "frentes": frentes,
+            "inimigosPorFrente": [{"nome": i.get("nome"), "frente": nome_frente.get(i.get("frente") or "", ""),
+                                   "vida": i.get("vida"), "vidaMax": i.get("vidaMax")}
+                                  for i in mundo.get("inimigos") or [] if frentes and int(i.get("vida") or 0) > 0 and i.get("ativo")],
+            "meusEcos": meus_ecos,
             "jogadores": jogadores,
             "minhaAcao": {"texto": minha["texto"] if minha else "", "pronto": bool(minha and minha["pronto"])},
             "narrando": grupo_id in self._ocupado,
@@ -640,7 +912,7 @@ def instalar_rotas(app, servico: GrupoService, *, authenticate, error, read_body
         body = await read_body(request)
 
         async def fn(user):
-            return await servico.acao(user, grupo_id, str(body.get("texto") or ""), bool(body.get("pronto")))
+            return await servico.acao(user, grupo_id, str(body.get("texto") or ""), bool(body.get("pronto")), str(body.get("frente") or ""))
         return await run(request, fn)
 
     @app.post("/api/grupos/{grupo_id}/narrar")

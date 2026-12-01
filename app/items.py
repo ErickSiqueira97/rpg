@@ -116,6 +116,13 @@ _EXTRAS = {
         "origem": ["diamantes"], "mecanica": {}, "preco": {"diamantes": 60},
         "cosmetico": {"encaixe": "efeito", "visual": "aurea"},
     },
+    # Recompensa da campanha em grupo A Grande Contenção (só história: o narrador usa; sem efeito no motor).
+    "sino_de_bolso": {
+        "nome": "Sino de Bolso", "categoria": "especial", "raridade": "raro", "empilhavel": False,
+        "descricao": "Pequeno sino de bronze refundido com cinza da Maré. Tocado perto de onde alguém que você conheceu morreu, "
+                     "o Eco dele responde a três perguntas sobre o que viu. Uma vez por aventura.",
+        "origem": ["campanha_grupo"], "mecanica": {},
+    },
     "pertence_pessoal": {
         "nome": "um pertence pessoal", "categoria": "especial", "raridade": "comum", "empilhavel": False,
         "descricao": "Lembrança que acompanha o personagem desde a criação. Sem efeito mecânico.", "origem": ["criacao"],
