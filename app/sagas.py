@@ -791,9 +791,12 @@ def publica(saga: Saga, sheet: dict | None) -> dict:
     prog = progresso(sheet or {}, saga.id)
     nomes_grupo = dict(saga.grupos)
     conhecidos = {eid for eid, dados in prog["elenco"].items() if dados["relacao"] or dados["sabe"]}
+    from app.banners import banner
+
     return {
         "id": saga.id,
         "titulo": saga.titulo,
+        "banner": banner(saga.id, saga.titulo, saga.premissa),
         "genero": saga.genero,
         "premissa": saga.premissa,
         "revelacoes": prog["revelacoes"],
@@ -815,6 +818,8 @@ def publica(saga: Saga, sheet: dict | None) -> dict:
                 "estado": estado_do_ato(saga, ato, prog),
                 "roteiroId": ato.script.id if ato.script else None,
                 "nivelSugerido": ato.script.recommended_level if ato.script else None,
+                "banner": banner(f"{saga.id}:{ato.numero}", ato.titulo, ato.resumo,
+                                 fechado=estado_do_ato(saga, ato, prog) not in {"disponivel", "concluido"}),
             }
             for ato in saga.atos
         ],

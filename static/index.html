@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap">
   <link rel="stylesheet" href="/static/styles.css?v=9">
-  <link rel="stylesheet" href="/static/gravura.css?v=54">
+  <link rel="stylesheet" href="/static/gravura.css?v=55">
   <link rel="stylesheet" href="/static/mapa.css?v=12">
   <link rel="stylesheet" href="/static/mesa/mesa.css?v=7">
   <script src="/static/tema.js?v=3"></script>
@@ -129,10 +129,8 @@
           <p id="prep-resumo" class="muted"></p>
           <p id="prep-atributos" class="muted"></p>
           <p id="prep-tecnicas" class="muted"></p>
-          <p>
-            <label for="prep-missao">Missão</label>
-            <select id="prep-missao"></select>
-          </p>
+          <div id="prep-catalogo" class="hist-grade" role="group" aria-label="Missões"></div>
+          <p hidden><label for="prep-missao">Missão</label> <select id="prep-missao"></select></p>
           <p id="prep-objetivo" class="muted"></p>
         <div id="prep-mapa" class="prep-mapa" aria-label="Prévia do mapa da missão"></div>
           <button type="button" id="prep-iniciar">Preparar e iniciar</button>
@@ -253,8 +251,8 @@
       <div class="duelos-acoes">
         <form id="grupo-form" class="duelo-cartao">
           <h3>Abrir uma mesa</h3>
-          <label for="grupo-historia">História</label>
-          <select id="grupo-historia" required></select>
+          <div id="grupo-catalogo" class="hist-grade" role="group" aria-label="Histórias de campanha"></div>
+          <div hidden><label for="grupo-historia">História</label> <select id="grupo-historia" required></select></div>
           <p id="grupo-historia-info" class="muted"></p>
           <label for="grupo-personagem">Seu personagem</label>
           <select id="grupo-personagem" required></select>
@@ -829,8 +827,10 @@
   <script src="/static/loja.js?v=4"></script>
   <script src="/static/diamantes.js?v=5"></script>
   <script src="/static/mapa.js?v=12"></script>
-  <script src="/static/app.js?v=44"></script>
+  <script src="/static/banner.js?v=1"></script>
+  <script src="/static/historias.js?v=1"></script>
+  <script src="/static/app.js?v=45"></script>
   <script src="/static/duelos.js?v=10"></script>
-  <script src="/static/grupo.js?v=3"></script>
+  <script src="/static/grupo.js?v=4"></script>
 </body>
 </html>
