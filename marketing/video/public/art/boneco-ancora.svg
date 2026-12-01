@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 360" role="img" aria-labelledby="bt bd">
+  <title id="bt">Boneco com três itens</title>
+  <desc id="bd">Manequim de madeira articulado vestindo elmo com pluma carmim, manto com dobras e espada longa com guarda de latão na mão direita.</desc>
+  <defs>
+    <pattern id="bh" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="4" stroke="#2b1d12" stroke-width="0.8" stroke-opacity="0.55"/>
+    </pattern>
+    <radialGradient id="contato" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#1b140d" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#1b140d" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <g stroke="#2b1d12" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Sombra de contato presa aos pés -->
+    <path d="M58 344 C70 336 130 336 142 344 C130 352 70 352 58 344 Z" fill="url(#contato)" stroke="none"/>
+
+    <!-- CAMADA manto (atrás do corpo): caimento com três dobras -->
+    <g data-camada="manto">
+      <path d="M68 66 C52 120 44 220 36 318 C60 330 80 326 100 332 C120 326 140 330 164 318 C156 220 148 120 132 66 C112 58 88 58 68 66 Z" fill="#8c1c22"/>
+      <path d="M118 64 C138 110 150 210 164 318 C150 324 138 326 124 326 C126 240 122 140 112 66 Z" fill="#5a1014"/>
+      <path d="M118 64 C138 110 150 210 164 318 C150 324 138 326 124 326 C126 240 122 140 112 66 Z" fill="url(#bh)" stroke="none"/>
+      <path d="M58 140 C52 200 48 260 44 316 M82 120 C78 200 78 260 80 328" fill="none" stroke="#5a1014" stroke-width="1.1"/>
+      <path d="M66 80 C58 130 52 200 46 300" fill="none" stroke="#b8413f" stroke-width="1.6"/>
+    </g>
+
+    <!-- CORPO: madeira, volumes ovais, juntas de latão -->
+    <g data-camada="corpo">
+      <!-- pernas -->
+      <path d="M80 196 C76 222 78 246 84 262 C90 262 96 258 98 250 C100 230 100 210 98 196 Z" fill="#c39a6b"/>
+      <path d="M120 196 C124 222 122 246 116 262 C110 262 104 258 102 250 C100 230 100 210 102 196 Z" fill="#8a6440"/>
+      <path d="M84 268 C82 290 84 312 88 330 L98 330 C100 312 100 288 98 268 Z" fill="#c39a6b"/>
+      <path d="M116 268 C118 290 116 312 112 330 L102 330 C100 312 100 288 102 268 Z" fill="#8a6440"/>
+      <!-- pés -->
+      <path d="M84 330 C80 334 72 338 70 342 L100 342 L100 330 Z" fill="#c39a6b"/>
+      <path d="M116 330 C120 334 128 338 130 342 L100 342 L100 330 Z" fill="#8a6440"/>
+      <!-- pelve -->
+      <path d="M76 168 C84 160 116 160 124 168 L122 198 C110 206 90 206 78 198 Z" fill="#c39a6b"/>
+      <path d="M106 162 C116 163 122 165 124 168 L122 198 C116 202 110 204 104 205 C108 190 108 176 106 162 Z" fill="#8a6440"/>
+      <!-- braço esquerdo (luz) -->
+      <path d="M66 82 C56 92 54 110 56 128 C60 134 68 134 72 128 C74 112 74 96 72 84 Z" fill="#e7cfa6"/>
+      <path d="M56 134 C52 150 52 166 54 180 C58 184 64 184 66 180 C68 166 70 150 70 136 Z" fill="#c39a6b"/>
+      <!-- braço direito (sombra) -->
+      <path d="M134 82 C144 92 146 110 144 128 C140 134 132 134 128 128 C126 112 126 96 128 84 Z" fill="#8a6440"/>
+      <path d="M144 134 C148 150 148 166 146 180 C142 184 136 184 134 180 C132 166 130 150 130 136 Z" fill="#8a6440"/>
+      <path d="M144 134 C148 150 148 166 146 180 C142 184 136 184 134 180 C132 166 130 150 130 136 Z" fill="url(#bh)" stroke="none"/>
+      <!-- tronco -->
+      <path d="M70 74 C84 66 116 66 130 74 C136 96 134 128 126 160 C116 168 84 168 74 160 C66 128 64 96 70 74 Z" fill="#c39a6b"/>
+      <path d="M110 70 C120 70 126 72 130 74 C136 96 134 128 126 160 C120 164 114 166 108 167 C116 136 118 100 110 70 Z" fill="#8a6440"/>
+      <path d="M110 70 C120 70 126 72 130 74 C136 96 134 128 126 160 C120 164 114 166 108 167 C116 136 118 100 110 70 Z" fill="url(#bh)" stroke="none"/>
+      <path d="M74 80 C70 100 70 126 76 150" fill="none" stroke="#fbf4e4" stroke-width="1.2" stroke-opacity="0.8"/>
+      <!-- oclusão onde o braço encosta no tronco -->
+      <path d="M128 86 C130 104 130 120 128 128" fill="none" stroke="#1b140d" stroke-width="2.4" stroke-opacity="0.5"/>
+      <!-- pescoço -->
+      <path d="M93 52 L107 52 L108 68 L92 68 Z" fill="#c39a6b"/>
+      <!-- juntas -->
+      <circle cx="68" cy="80" r="6" fill="#a8822a"/>
+      <circle cx="132" cy="80" r="6" fill="#6e5418"/>
+      <circle cx="62" cy="132" r="4.4" fill="#a8822a"/>
+      <circle cx="138" cy="132" r="4.4" fill="#6e5418"/>
+      <circle cx="91" cy="265" r="5" fill="#a8822a"/>
+      <circle cx="109" cy="265" r="5" fill="#6e5418"/>
+      <circle cx="66.5" cy="78.5" r="1.6" fill="#e3c873" stroke="none"/>
+      <circle cx="60.8" cy="130.8" r="1.2" fill="#e3c873" stroke="none"/>
+      <circle cx="89.6" cy="263.6" r="1.3" fill="#e3c873" stroke="none"/>
+      <!-- mãos -->
+      <path d="M52 182 C50 190 54 198 60 198 C66 198 68 190 66 182 Z" fill="#e7cfa6"/>
+      <path d="M134 182 C132 190 136 198 142 198 C148 198 150 190 148 182 Z" fill="#8a6440"/>
+      <!-- cabeça (ovo de madeira) -->
+      <path d="M100 18 C114 18 118 30 118 40 C118 52 110 58 100 58 C90 58 82 52 82 40 C82 30 86 18 100 18 Z" fill="#c39a6b"/>
+    </g>
+
+    <!-- CAMADA cabeca: elmo com pluma (muda o contorno da cabeça) -->
+    <g data-camada="cabeca">
+      <path d="M96 12 C110 -8 140 -6 150 6 C136 4 122 8 108 22 Z" fill="#8c1c22"/>
+      <path d="M108 22 C120 12 134 8 150 6 C142 14 128 20 112 28 Z" fill="#5a1014"/>
+      <path d="M78 46 C76 20 90 10 100 10 C112 10 124 20 122 46 L122 58 L112 60 L112 42 L88 42 L88 60 L78 58 Z" fill="#9a9282"/>
+      <path d="M108 12 C118 18 124 30 122 46 L122 58 L114 60 L114 40 C114 28 112 18 108 12 Z" fill="#575041"/>
+      <path d="M108 12 C118 18 124 30 122 46 L122 58 L114 60 L114 40 C114 28 112 18 108 12 Z" fill="url(#bh)" stroke="none"/>
+      <path d="M82 44 C80 26 88 14 98 12" fill="none" stroke="#fbf4e4" stroke-width="1.3" stroke-opacity="0.85"/>
+      <path d="M97 40 L103 40 L103 56 L97 56 Z" fill="#9a9282"/>
+      <path d="M86 32 L114 32" fill="none" stroke-width="1"/>
+      <circle cx="100" cy="22" r="2.4" fill="#a8822a"/>
+    </g>
+
+    <!-- CAMADA arma: espada longa na mão direita do boneco (esquerda de quem olha), com sombra própria -->
+    <g data-camada="arma">
+      <path d="M55 192 L52 80 L56 70 L60 80 L59 192 Z" fill="#1b140d" fill-opacity="0.25" stroke="none" transform="translate(4 3)"/>
+      <path d="M54 190 L52 82 L56 70 L60 82 L58 190 Z" fill="#d6d0c2"/>
+      <path d="M56 72 L60 82 L58 190 L56 190 Z" fill="#9a9282" stroke="none"/>
+      <path d="M56 76 L56 188" fill="none" stroke-width="0.6"/>
+      <path d="M53 86 L54 184" fill="none" stroke="#fbf4e4" stroke-width="1" stroke-opacity="0.9"/>
+      <path d="M40 190 L72 190 C73 194 72 196 70 196 L42 196 C40 196 39 194 40 190 Z" fill="#a8822a"/>
+      <path d="M53 196 L59 196 L59 212 L53 212 Z" fill="#43301e"/>
+      <circle cx="56" cy="216" r="4.2" fill="#a8822a"/>
+      <circle cx="54.8" cy="214.8" r="1.2" fill="#e3c873" stroke="none"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-labelledby="t">
+  <title id="t">Anel (lendário)</title>
+  <desc>Arcano menor de Ouros: moeda de latão com losango, aro duplo de doze pontas.</desc>
+  <defs>
+    <radialGradient id="fundo" cx="0.38" cy="0.32" r="0.75">
+      <stop offset="0" stop-color="#f4ead2"/>
+      <stop offset="1" stop-color="#d9c39a"/>
+    </radialGradient>
+    <pattern id="h" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="4" stroke="#2b1d12" stroke-width="0.7" stroke-opacity="0.5"/>
+    </pattern>
+  </defs>
+  <g stroke="#2b1d12" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M48.0 1.0 L58.6 8.4 L71.5 7.3 L77.0 19.0 L88.7 24.5 L87.6 37.4 L95.0 48.0 L87.6 58.6 L88.7 71.5 L77.0 77.0 L71.5 88.7 L58.6 87.6 L48.0 95.0 L37.4 87.6 L24.5 88.7 L19.0 77.0 L7.3 71.5 L8.4 58.6 L1.0 48.0 L8.4 37.4 L7.3 24.5 L19.0 19.0 L24.5 7.3 L37.4 8.4 Z" fill="#a8822a" stroke="#2b1d12" stroke-width="1.1"/>
+    <circle cx="48" cy="48" r="40" fill="#a8822a"/>
+    <path d="M20.0 20.0 A40 40 0 0 1 88 48" fill="none" stroke="#e3c873" stroke-width="2"/>
+    <circle cx="48" cy="48" r="34" fill="url(#fundo)"/>
+    <path d="M54.8 82.0 A34 34 0 0 0 82 41.2" fill="url(#h)" stroke="none"/>
+    <circle cx="48" cy="50" r="18" fill="#a8822a"/><circle cx="48" cy="50" r="12" fill="none" stroke="#6e5418" stroke-width="1.2"/><path d="M48 40 L56 50 L48 60 L40 50 Z" fill="#e3c873"/><path d="M48 40 L56 50 L48 60 Z" fill="#a8822a" stroke="none"/>
+  </g>
+</svg>

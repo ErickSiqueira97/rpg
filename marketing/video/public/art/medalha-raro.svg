@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-labelledby="t">
+  <title id="t">Bordão (raro)</title>
+  <desc>Arcano menor de Paus: bordão de madeira com brotos, aro de latão com oito cravos.</desc>
+  <defs>
+    <radialGradient id="fundo" cx="0.38" cy="0.32" r="0.75">
+      <stop offset="0" stop-color="#f4ead2"/>
+      <stop offset="1" stop-color="#d9c39a"/>
+    </radialGradient>
+    <pattern id="h" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="4" stroke="#2b1d12" stroke-width="0.7" stroke-opacity="0.5"/>
+    </pattern>
+  </defs>
+  <g stroke="#2b1d12" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round">
+    <circle cx="92.0" cy="48.0" r="3.4" fill="#e3c873" stroke="#2b1d12" stroke-width="0.9"/><circle cx="79.1" cy="79.1" r="3.4" fill="#e3c873" stroke="#2b1d12" stroke-width="0.9"/><circle cx="48.0" cy="92.0" r="3.4" fill="#e3c873" stroke="#2b1d12" stroke-width="0.9"/><circle cx="16.9" cy="79.1" r="3.4" fill="#e3c873" stroke="#2b1d12" stroke-width="0.9"/><circle cx="4.0" cy="48.0" r="3.4" fill="#e3c873" stroke="#2b1d12" stroke-width="0.9"/><circle cx="16.9" cy="16.9" r="3.4" fill="#e3c873" stroke="#2b1d12" stroke-width="0.9"/><circle cx="48.0" cy="4.0" r="3.4" fill="#e3c873" stroke="#2b1d12" stroke-width="0.9"/><circle cx="79.1" cy="16.9" r="3.4" fill="#e3c873" stroke="#2b1d12" stroke-width="0.9"/>
+    <circle cx="48" cy="48" r="40" fill="#a8822a"/>
+    <path d="M20.0 20.0 A40 40 0 0 1 88 48" fill="none" stroke="#e3c873" stroke-width="2"/>
+    <circle cx="48" cy="48" r="34" fill="url(#fundo)"/>
+    <path d="M54.8 82.0 A34 34 0 0 0 82 41.2" fill="url(#h)" stroke="none"/>
+    <path d="M45 80 L45 26 Q48 20 51 26 L51 80 Z" fill="#a77b52"/><path d="M49 24 Q51 26 51 30 L51 80 L49 80 Z" fill="#6f4c2f" stroke="none"/><path d="M45 34 Q38 30 36 22 Q44 24 46 30 M51 44 Q58 40 60 32 Q52 34 50 40" fill="#6f4c2f"/>
+  </g>
+</svg>
