@@ -141,9 +141,9 @@
     const img = document.createElement("img");
     const dobro = Math.min(256, lado * 2);
     img.className = "arte-ia";
-    const um = "/static/img/itens/" + base + "-" + lado + ".webp";
-    img.src = um;
-    if (dobro > lado) img.srcset = um + " 1x, /static/img/itens/" + base + "-" + dobro + ".webp 2x";
+    const url = (l) => rpgArte.urlArte("/static/img/itens/" + base + "-" + l + ".webp");
+    img.src = url(lado);
+    if (dobro > lado) img.srcset = url(lado) + " 1x, " + url(dobro) + " 2x";
     img.width = lado;
     img.height = lado;
     img.loading = "lazy";
@@ -352,7 +352,7 @@
   }
 
   let seqFigura = 0;
-  const VITRUVIO = "/static/art/vitruviano.svg";
+  const VITRUVIO = "/static/art/vitruviano.svg?v=2";
   const POSE = {
     cabeca: "translate(70 42)",
     armadura: "translate(170 34) scale(0.86 0.96) translate(-100 0)",
