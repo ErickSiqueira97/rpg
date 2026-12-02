@@ -2596,3 +2596,77 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
   .gravura .esqueleto-celula { animation: esqueleto 1.4s ease-in-out infinite; }
 }
 @keyframes esqueleto { 50% { opacity: 0.45; } }
+
+/* =====================================================================
+   Auditoria de UX (01/12/2026), lote de arte. Ver AUDITORIA.md.
+   ===================================================================== */
+
+/* Medalhão do item como arcano menor: naipe no canto e raridade também em forma
+   (de 1 a 6 losangos), não só na cor. */
+.gravura .inv-medalha { position: relative; overflow: visible; }
+.gravura .inv-naipe {
+  position: absolute; left: -0.3rem; top: -0.3rem; width: 1.15rem; height: 1.15rem; padding: 0.12rem;
+  border-radius: 50%; background: var(--papel); border: 1px solid color-mix(in srgb, var(--cor-raridade) 80%, var(--tinta));
+  fill: color-mix(in srgb, var(--tinta) 80%, var(--cor-raridade)); stroke: none; box-sizing: border-box;
+}
+.gravura .inv-pips {
+  position: absolute; left: 50%; bottom: -0.32rem; transform: translateX(-50%);
+  display: flex; gap: 1px; padding: 1px 3px; background: var(--papel); border: 1px solid color-mix(in srgb, var(--cor-raridade) 70%, var(--tinta));
+}
+.gravura .inv-pip { width: 0.32rem; height: 0.32rem; background: var(--cor-raridade); transform: rotate(45deg) scale(0.8); }
+/* Medalhas pequenas (espaços do boneco): só o naipe, os losangos ficariam ilegíveis. */
+.gravura .inv-espaco .inv-pips { display: none; }
+
+/* Mochila com espaços livres desenhados. */
+.gravura .inv-grade > .inv-livre {
+  min-height: 6.2rem; border: 1px dashed color-mix(in srgb, var(--filete) 55%, transparent);
+  background:
+    radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--filete) 14%, transparent) 0 1.4rem, transparent 1.45rem),
+    color-mix(in srgb, var(--tinta) 2%, var(--papel));
+}
+.gravura .inv-vazia > .inv-dica { margin-bottom: 0.5rem; }
+
+/* Loja: miniatura do visual em cada cartão. */
+.loja .loja-miniatura {
+  display: grid; place-items: center; height: 5.5rem; margin: 0.35rem 0 0.4rem;
+  border: 1px solid color-mix(in srgb, var(--filete) 60%, transparent);
+  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--ouro) 10%, transparent), transparent 70%), color-mix(in srgb, var(--tinta) 6%, var(--papel));
+  overflow: hidden;
+}
+.loja .loja-d20 { width: 4.2rem; height: 4.2rem; filter: drop-shadow(0 3px 4px rgb(0 0 0 / 35%)); }
+.loja .loja-miniatura-mesa { position: static; display: grid; place-items: center; width: 100%; height: 100%; min-height: 0; border-radius: 0; }
+.loja .loja-miniatura-mesa .loja-d20 { width: 3rem; height: 3rem; }
+.loja .loja-miniatura .cosmetico-previa { display: grid; place-items: center; height: 100%; margin: 0; padding: 0.3rem 0; border: 0; background: none; }
+.loja .loja-miniatura .cosmetico-previa svg { display: block; height: 4.9rem; width: auto; max-width: 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .loja .loja-cartao:hover .loja-d20, .loja .loja-cartao:focus-within .loja-d20 { transform: rotate(-12deg) scale(1.06); transition: transform 260ms ease-out; }
+  .loja .loja-miniatura[data-movimento] .loja-d20 { animation: loja-d20-gira 3.6s ease-in-out infinite; }
+}
+@keyframes loja-d20-gira { 50% { transform: rotate(18deg) translateY(-3px); } }
+
+/* Criação: cartões de classe com emblema e dado de vida. */
+.gravura .catalog-option-classe { display: grid; grid-template-columns: 3.2rem minmax(0, 1fr); column-gap: 0.8rem; align-items: start; }
+.gravura .catalog-option-classe > .classe-emblema { grid-row: span 4; margin-top: 0.15rem; }
+.gravura .catalog-option-classe > :not(.classe-emblema) { grid-column: 2; }
+.gravura .classe-emblema .inv-icone { width: 1.8rem; height: 1.8rem; }
+.gravura .classe-dado { margin-left: 0.3rem; font: 600 0.75rem/1 var(--texto); text-transform: uppercase; letter-spacing: 0.1em; color: var(--sepia); vertical-align: 0.15em; }
+
+/* Login: a gravura pintada abre o livro, com a promessa do jogo em uma linha. */
+#auth .auth-gravura { margin: 0.8rem 0 0.2rem; }
+#auth .auth-gravura img {
+  display: block; width: 100%; height: auto; aspect-ratio: 3 / 1; object-fit: cover;
+  border: 1px solid var(--filete); box-shadow: inset 0 0 0 3px var(--papel), 0 0 0 1px var(--filete);
+}
+#auth .auth-gravura figcaption { margin: 0.55rem 0 0; text-align: center; font: italic 1.02rem/1.4 var(--titulo-italico); color: var(--sepia); }
+/* A classe se escolhe pelos cartões em qualquer tela (antes só no celular; no computador era
+   uma lista suspensa de texto). O select continua no formulário, escondido. */
+.gravura .catalog-picker[data-picker-for="classe"] { display: block; }
+.gravura #classe, .gravura label[for="classe"] { display: none; }
+@media (min-width: 52rem) {
+  .gravura [data-picker-for="classe"] .catalog-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1rem; }
+}
+#lobby .inventario .inv-grade > .inv-livre, #jogo .inventario .inv-grade > .inv-livre { border: 1px dashed color-mix(in srgb, var(--filete) 55%, transparent); }
+/* Loja de equipamentos: tipos numa linha que rola de lado, para os itens aparecerem logo
+   (antes os 13 filtros ocupavam quatro linhas). */
+.gravura .loja-runas .inv-filtros { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding-bottom: 0.35rem; -webkit-mask: linear-gradient(90deg, #000 92%, transparent); mask: linear-gradient(90deg, #000 92%, transparent); }
+.gravura .loja-runas .inv-filtros > .inv-filtro { flex: none; }

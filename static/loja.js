@@ -113,7 +113,7 @@
     const extras = P.html("div", "loja-linha");
     const conjunto = P.html("select", "loja-conjunto");
     conjunto.setAttribute("aria-label", "Filtrar por conjunto");
-    [{ id: "", nome: "Todos os itens" }].concat((dados.vitrine.conjuntos || []).map((c) => ({ id: c.id, nome: "Conjunto " + c.nome })))
+    [{ id: "", nome: "Qualquer conjunto" }].concat((dados.vitrine.conjuntos || []).map((c) => ({ id: c.id, nome: "Conjunto " + c.nome })))
       .forEach((c) => {
         const opt = P.html("option", null, c.nome);
         opt.value = c.id;
