@@ -321,4 +321,20 @@ def consumable_effect(world: dict, cura: tuple | None, colateral: str, seed: str
     elif colateral == "furia":
         world["elixir"] = "furia"
         lines.append("Elixir de Fúria ativo. Conta como fonte de dano extra.")
+    elif colateral in {"limpa", "limpa_tudo"}:
+        from app.engine import condicoes as cond
+
+        ruins = [c for c in cond.ativas(world) if c not in {"escondido", "invisivel", "inconsciente", "caido"}]
+        for c in ruins[: 1 if colateral == "limpa" else None]:
+            cond.remover(world, c)
+        lines.append("Condição removida: " + ", ".join(cond.nome(c) for c in ruins[: 1 if colateral == "limpa" else None]) + "."
+                     if ruins else "Nenhuma condição para tirar.")
+    elif colateral == "pe":
+        rng = roller(seed + "|pe")
+        ganho = rng.randint(1, 4) + 2
+        pe_max = int(world.get("peMax") or world.get("energiaMax") or 0)
+        novo = min(pe_max, int(world.get("pe") if world.get("pe") is not None else world.get("energia") or 0) + ganho)
+        world["pe"] = novo
+        world["energia"] = novo
+        lines.append(f"Recupera {ganho} PE. PE {novo}/{pe_max}.")
     return lines

@@ -167,6 +167,28 @@ As 10 habilidades ficam em `app/engine/habilidades.py` e na ficha em `habilidade
 
 Na campanha, as condições dos inimigos contam uma vez por rodada do grupo (não uma vez por herói). Testes: `tests/test_habilidades_poderes.py`.
 
+## Etapa 4: itens (branch `feat/itens-lendarios`)
+
+| Item | Id | Raridade | De onde vem | Regra no motor |
+| --- | --- | --- | --- | --- |
+| Bússola que Mente | `bussola_mente` | lendário | história | "consulto a bússola": +1 no próximo teste, 1 por dia, marca de bússola; 3 marcas = `bussolaDecisao` na ficha |
+| As Sete Portas | `porta_1` a `porta_7` | mítico | história | relíquias; `portas_reunidas` conta quantas estão na mochila; com as sete, um pedido no ato final |
+| Lâmina do Primeiro Rasgo | `lamina_primeiro_rasgo` | lendário | história | só equipa quem tem o feito `primeiro_rasgo` na ficha (`feitos`); d8, d10 no nível 5, d12 no 11 |
+| Saco do Contador | `saco_contador` | incomum | loja (300 Runas) | `espaco_mochila` +10 (vale quando a mochila tiver limite; hoje não tem) |
+| Água do Relento | `agua_relento` | incomum | loja (90) | cura 2d4 + 2 e tira uma condição ruim |
+| Tônico de Tinta | `tonico_tinta` | raro | loja (150) | tira todas as condições ruins |
+| Elixir de Bronze | `elixir_bronze` | raro | loja (150) | recupera 1d4 + 2 PE |
+| Carta que Respira | `carta_respira` | lendário | história | "abro a carta": 1 por ato, revela o próximo lugar escondido do mapa da saga (`locaisRevelados`) |
+| Máscara de Cera | `mascara_cera` | raro | loja (400) e recompensa | "visto a máscara de cera e viro <NPC já visto>": Enganação CD 12 para o disfarce se sustentar |
+| Chave do Porteiro | `chave_porteiro` | raro | recompensa | "uso a chave do porteiro": 1 por missão, abre uma porta trancada sem teste |
+| Anel de Cinza Negra | `anel_cinza_negra` | raro | recompensa | +2 nos ataques, não sai do dedo, -1 PV por rodada de combate |
+| Livro-Caixa | `livro_caixa` | épico | história | "leio o livro-caixa": 1 por missão, revela a próxima pista de alguém da cena |
+| Conjuntos | `vigilia_limiar` | raro | loja (peças) | Vigília do Limiar, 5 peças: +1 Investigação, vantagem em Percepção, +1 CA |
+
+**Fica para depois: O Corvo-Marinho como navio/montaria.** Precisa de um sistema de viagem entre lugares do mapa da saga (custo de tempo, encontros no caminho e tripulação como NPCs), que ainda não existe. O navio continua na campanha em grupo, como já está. Fazer junto com a próxima saga que tenha mar no mapa.
+
+Itens lendários e relíquias nunca entram na loja nem no kit inicial. Testes: `tests/test_itens_poderes.py`.
+
 ### Catálogo atual do jogo
 
 | Onde | Nome atual | Proposta | Por quê |

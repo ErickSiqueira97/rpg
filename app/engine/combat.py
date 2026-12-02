@@ -150,6 +150,9 @@ def _equipped_weapon_profile(class_id: str, sheet: dict, world: dict, zone: str,
     props = weapon.get("propriedades") or []
     is_ranged = weapon["slot"] == "distancia"
     sides = int(weapon["dado"])
+    if weapon.get("escala"):
+        # Arma lendária que sobe com o herói (Lâmina do Primeiro Rasgo): d8, d10 no nível 5, d12 no 11.
+        sides = 8 if level < 5 else (10 if level < 11 else 12)
     has_shield = equipped_item(world, "escudo") is not None or class_id in SHIELD_IN_BASE_AC
     if "versatil" in props and weapon.get("dadoVersatil") and not has_shield:
         sides = int(weapon["dadoVersatil"])
