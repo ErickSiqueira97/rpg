@@ -59,7 +59,7 @@ zona só quando o jogador declara movimento (aproximar, afastar, recuar, correr)
 PROTECTED_WORLD = (
     "vida", "vidaMax", "vidaTemp", "pe", "peMax", "energia", "energiaMax", "inventario", "equipados",
     "condicoes", "condicaoRodadas", "condicaoSalvar", "condicaoFonte", "usos", "reacaoUsada", "utilidadesUsadas", "exaustao",
-    "peleEmprestada", "ilusaoCriada", "ordemAceita", "perguntasAoEco", "leituraDoAmanha", "lacreFeito", "morte", "morto", "derrota", "causaMorte",
+    "peleEmprestada", "golpeCarregado", "corrente", "ordemDeMarcha", "heroiChave", "ilusaoCriada", "ordemAceita", "perguntasAoEco", "leituraDoAmanha", "lacreFeito", "morte", "morto", "derrota", "causaMorte",
     "inimigos", "dadosVida", "ultimaRolagem", "ultimaLinhas", "ultimaAcao", "julgamentoDisponivel",
     "roteiroId", "recompensaElegivel", "progressoConclusao", "marcosConclusaoRequeridos", "marcosConclusao",
     "formas", "procurado", "pista", "atitudeMercadores", "ultimoCrime", "influenciarBloqueado",

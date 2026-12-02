@@ -281,6 +281,7 @@ def estado_tecnicas(sheet: dict, attributes: dict) -> dict:
         "deck": preparadas,
         "tecnicas": linhas,
         "fontes": fontes.publicas(sheet),
+        "habilidades": __import__("app.engine.habilidades", fromlist=["publicas"]).publicas(sheet),
         "chamado": fontes.chamado_do_dia(copia),
         "votos": fontes.votos(sheet) if fontes.tem(sheet, "voto") else None,
         "restricoesVoto": [{"id": k, "nome": v} for k, v in fontes.RESTRICOES_VOTO.items()],
