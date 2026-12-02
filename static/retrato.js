@@ -132,7 +132,9 @@
     var w = 240 * z, h = 340 * z;
     var x = 30 - (w - 240) * (aj.x == null ? 0.5 : aj.x), y = 60 - (h - 340) * (aj.y == null ? 0.5 : aj.y);
     return function (uid) {
-      var img = el("image", { href: "/static/img/retratos/racas/" + id + "-" + largura + ".webp", x: x, y: y, width: w, height: h, preserveAspectRatio: "xMidYMin slice" });
+      var img = el("image", { x: x, y: y, width: w, height: h, preserveAspectRatio: "xMidYMin slice" });
+      // A janela em arco já tem fundo de papel; a gravura só baixa quando a carta chega perto da tela.
+      A.adiarImagem(img, A.urlArte("/static/img/retratos/racas/" + id + "-" + largura + ".webp"));
       // Se a imagem não carregar, volta o estudo de proporção.
       img.addEventListener("error", function () { img.replaceWith(estudo(uid)); }, { once: true });
       return img;

@@ -62,3 +62,15 @@ async def test_narracao_em_sse_nao_e_comprimida(client):
     assert resp.headers["content-type"].startswith("text/event-stream")
     assert "content-encoding" not in resp.headers
     assert "event: done" in resp.text
+
+
+@pytest.mark.asyncio
+async def test_arquivo_versionado_e_imagem_tem_cache_longo(client):
+    resp = await client.get("/static/app.js?v=1")
+    assert resp.headers["cache-control"] == "public, max-age=31536000, immutable"
+    resp = await client.get("/static/img/retratos/racas/humano-192.webp")
+    assert resp.headers["cache-control"].startswith("public, max-age=86400")
+    resp = await client.get("/static/img/retratos/racas/humano-192.webp?v=abc")
+    assert "immutable" in resp.headers["cache-control"]
+    # Sem ?v=, o JS continua conferindo a versão a cada carga.
+    assert (await client.get("/static/app.js")).headers["cache-control"] == "no-cache"

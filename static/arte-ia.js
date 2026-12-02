@@ -197,6 +197,7 @@ window.rpgArteIA = {
   "sangue_de_colosso": "sangue_de_colosso",
   "sangue_de_dragao": "sangue_de_dragao"
  },
+ "versao": "1a7d22652b",
  "vias": {
   "aura": "vias/via-aura",
   "culinaria": "vias/via-culinaria-batalha",

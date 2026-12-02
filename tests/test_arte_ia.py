@@ -79,3 +79,27 @@ def test_retratos_de_raca_resolvem_pelo_id_de_galeria():
 def test_html_carrega_o_mapa_antes_do_inventario():
     html = (RAIZ / "static" / "index.html").read_text(encoding="utf-8")
     assert html.index("/static/arte-ia.js") < html.index("/static/inventario.js")
+
+
+def test_paginas_usam_a_mesma_versao_dos_estaticos():
+    """Com ?v= o navegador guarda o arquivo por um ano: duas páginas não podem pedir o mesmo
+    arquivo com versões diferentes (uma delas ficaria presa ao conteúdo antigo)."""
+    import re
+
+    versoes: dict[str, set[str]] = {}
+    for pagina in (RAIZ / "static").glob("*.html"):
+        for caminho, v in re.findall(r"(/static/[\w/.\-]+)\?v=([0-9a-z]+)", pagina.read_text(encoding="utf-8")):
+            versoes.setdefault(caminho, set()).add(v)
+    divergentes = {c: v for c, v in versoes.items() if len(v) > 1}
+    assert not divergentes, divergentes
+
+
+
+
+def test_banners_tem_versao_leve():
+    pasta = RAIZ / "static" / "art" / "banners"
+    originais = [a for a in pasta.glob("*.webp") if not a.stem.endswith("-768")]
+    for arquivo in originais:
+        leve = arquivo.with_name(arquivo.stem + "-768.webp")
+        assert leve.exists(), leve.name
+        assert leve.stat().st_size < arquivo.stat().st_size, leve.name
