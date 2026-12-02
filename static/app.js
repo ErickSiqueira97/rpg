@@ -1030,12 +1030,14 @@ async function carregarFichas() {
   const grade = document.querySelector("#personagens");
   grade.replaceChildren();
   document.querySelector("#herois-vazio").hidden = fichas.length > 0;
-  if (!fichas.length) {
+  // Personagem adormecido aparece na lista, mas não é escolhido para jogar.
+  const ativas = fichas.filter((ficha) => !ficha.adormecido);
+  if (!ativas.length) {
     cidadePersonagemId = "";
     localStorage.removeItem("hubPersonagemId");
-  } else if (!fichas.some((ficha) => ficha.id === cidadePersonagemId)) {
+  } else if (!ativas.some((ficha) => ficha.id === cidadePersonagemId)) {
     const salvo = localStorage.getItem("hubPersonagemId");
-    cidadePersonagemId = fichas.some((ficha) => ficha.id === salvo) ? salvo : fichas[0].id;
+    cidadePersonagemId = ativas.some((ficha) => ficha.id === salvo) ? salvo : ativas[0].id;
   }
   fichas.forEach((ficha) => {
     const card = document.createElement("article");
@@ -1092,26 +1094,97 @@ async function carregarFichas() {
       info.append(source);
     }
     card.append(info);
+    // Um botão principal: "Jogar", ou "Manter ativo" quando o plano tem menos vagas que personagens.
     const jogar = document.createElement("button");
     jogar.type = "button";
     jogar.className = "botao-contorno";
-    jogar.textContent = "Jogar";
-    jogar.setAttribute("aria-label", "Jogar com " + (ficha.rotulo || ficha.nome));
-    jogar.addEventListener("click", (event) => {
-      event.stopPropagation();
-      selecionarPersonagem(ficha.id, "hub-tab-missao");
-      document.querySelector("#hub").scrollIntoView({ block: "start", behavior: "smooth" });
-    });
     const acoes = document.createElement("div");
     acoes.className = "ficha-acoes";
     acoes.append(jogar);
+    if (ficha.adormecido) {
+      // Adormecido: aparece bloqueado, com os dados intactos.
+      card.classList.add("adormecido");
+      const aviso = document.createElement("p");
+      aviso.className = "ficha-adormecido";
+      aviso.textContent = "Adormecido: sem vaga ativa no plano atual. Nada foi apagado.";
+      info.append(aviso);
+      jogar.textContent = "Manter ativo";
+      jogar.setAttribute("aria-label", "Manter " + (ficha.rotulo || ficha.nome) + " ativo");
+      jogar.addEventListener("click", (event) => {
+        event.stopPropagation();
+        manterAtivo(ficha).catch((error) => say(error.message));
+      });
+    } else {
+      jogar.textContent = "Jogar";
+      jogar.setAttribute("aria-label", "Jogar com " + (ficha.rotulo || ficha.nome));
+      jogar.addEventListener("click", (event) => {
+        event.stopPropagation();
+        selecionarPersonagem(ficha.id, "hub-tab-missao");
+        document.querySelector("#hub").scrollIntoView({ block: "start", behavior: "smooth" });
+      });
+      card.addEventListener("click", () => selecionarPersonagem(ficha.id));
+    }
     card.append(acoes);
-    card.addEventListener("click", () => selecionarPersonagem(ficha.id));
     grade.append(card);
   });
   destacarSelecionado();
   renderizarHub();
   return fichas;
+}
+
+// Limite de personagens por plano: escolher quem fica ativo e apagar para recriar.
+async function manterAtivo(ficha) {
+  const ok = await rpgConfirmar({
+    titulo: "Manter " + (ficha.rotulo || ficha.nome) + " ativo?",
+    texto: "Seu plano atual tem menos vagas que personagens. Este volta a jogar e outro fica adormecido no lugar, sem perder nada. Dá para trocar de novo quando quiser.",
+    confirmar: "Manter ativo",
+    cancelar: "Voltar",
+  });
+  if (!ok) return;
+  await api("/api/personagens/" + ficha.id + "/manter-ativo", { method: "POST", body: "{}" });
+  say((ficha.rotulo || ficha.nome) + " está ativo.");
+  await carregarFichas();
+}
+
+document.querySelector("#hub-apagar").addEventListener("click", () => {
+  const ficha = fichasAtuais.find((item) => item.id === cidadePersonagemId);
+  if (ficha) apagarPersonagem(ficha).catch((error) => say(error.message));
+});
+
+async function apagarPersonagem(ficha) {
+  const ok = await rpgConfirmar({
+    titulo: "Apagar " + (ficha.rotulo || ficha.nome) + "?",
+    texto: "A ficha, o nível e a trilha deste personagem saem do registro e a vaga fica livre para criar outro. Diamantes, visuais e conquistas da conta continuam com você.",
+    confirmar: "Apagar personagem",
+    cancelar: "Manter",
+  });
+  if (!ok) return;
+  await api("/api/personagens/" + ficha.id, { method: "DELETE" });
+  if (cidadePersonagemId === ficha.id) {
+    cidadePersonagemId = "";
+    localStorage.removeItem("hubPersonagemId");
+  }
+  say((ficha.rotulo || ficha.nome) + " saiu do registro.");
+  await carregarFichas();
+  await carregarSagas().catch(() => {});
+}
+
+// Antes de abrir a criação: se não há vaga, explica o limite sem fazer a pessoa preencher cinco etapas à toa.
+async function haVagaParaCriar() {
+  const vagas = await api("/api/personagens/vagas").catch(() => null);
+  if (!vagas || vagas.podeCriar) return true;
+  const verPro = !vagas.assinante;
+  const ok = await rpgConfirmar({
+    titulo: "Sem vaga de personagem",
+    texto: vagas.mensagem,
+    confirmar: verPro ? "Ver o Pro" : "Entendi",
+    cancelar: "Voltar",
+  });
+  if (ok && verPro) {
+    await abrirLoja("loja-tab-diamantes").catch(() => {});
+    document.querySelector("#loja-tab-diamantes").click();
+  }
+  return false;
 }
 
 function destacarSelecionado() {
@@ -1819,7 +1892,8 @@ async function arquivarSaga(id) {
   say("Missão arquivada.");
 }
 
-document.querySelector("#abrir-ficha").addEventListener("click", () => {
+document.querySelector("#abrir-ficha").addEventListener("click", async () => {
+  if (!(await haVagaParaCriar())) return;
   prepararCatalogo().then(() => {
     referenciaFicha = null;
     document.querySelector("#ficha-referencia-query").value = "";

@@ -214,6 +214,10 @@ class GrupoService:
         ficha = self.store.get_character(user_id, str(character_id or ""))
         if ficha is None:
             raise GrupoErro(404, "personagem", "Escolha um dos seus personagens.")
+        if self.store.character_dormant(user_id, ficha.id, self.now()):
+            from app.plans import dormant_message
+
+            raise GrupoErro(403, "personagem_adormecido", dormant_message())
         return ficha
 
     def _mensagem(self, grupo_id: str, rodada: int, role: str, user_id: str | None, texto: str, now: int) -> None:

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap">
-  <link rel="stylesheet" href="/static/styles.css?v=9">
+  <link rel="stylesheet" href="/static/styles.css?v=10">
   <link rel="stylesheet" href="/static/gravura.css?v=60">
   <link rel="stylesheet" href="/static/mapa.css?v=13">
   <link rel="stylesheet" href="/static/mesa/mesa.css?v=9">
@@ -112,7 +112,10 @@
           <h2 id="hub-nome"></h2>
           <p id="hub-classe" class="muted"></p>
         </div>
-        <button type="button" id="hub-perfil" class="link">Perfil</button>
+        <div class="hub-cabecalho-acoes">
+          <button type="button" id="hub-perfil" class="link">Perfil</button>
+          <button type="button" id="hub-apagar" class="link">Apagar personagem</button>
+        </div>
       </header>
       <div role="tablist" aria-label="Hub do personagem">
         <button type="button" role="tab" id="hub-tab-mochila" aria-controls="hub-painel-mochila" aria-selected="true">Mochila</button>
@@ -848,7 +851,7 @@
   <script src="/static/mapa.js?v=13"></script>
   <script src="/static/banner.js?v=2"></script>
   <script src="/static/historias.js?v=1"></script>
-  <script src="/static/app.js?v=49"></script>
+  <script src="/static/app.js?v=50"></script>
   <script src="/static/duelos.js?v=15"></script>
   <script src="/static/grupo.js?v=6"></script>
 </body>

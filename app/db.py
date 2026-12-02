@@ -40,6 +40,14 @@ def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+class CharacterLimitError(Exception):
+    """Criar outra ficha passaria do limite de personagens ativos do plano."""
+
+    def __init__(self, slots: dict):
+        super().__init__("Limite de personagens do plano.")
+        self.slots = slots
+
+
 @dataclass
 class User:
     id: str
@@ -240,6 +248,14 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin):
         user_columns = {row[1] for row in self._db.execute("PRAGMA table_info(users)")}
         if "prefs_json" not in user_columns:
             self._db.execute("ALTER TABLE users ADD COLUMN prefs_json TEXT")
+        # Limite de personagens por plano: vagas extras são da conta; a escolha de quem fica
+        # ativo e o "apagar" (exclusão lógica, sem perder dados) são do personagem.
+        if "vagas_extras" not in user_columns:
+            self._db.execute("ALTER TABLE users ADD COLUMN vagas_extras INTEGER NOT NULL DEFAULT 0")
+        if "ativo_escolhido_em" not in character_columns:
+            self._db.execute("ALTER TABLE characters ADD COLUMN ativo_escolhido_em INTEGER NOT NULL DEFAULT 0")
+        if "apagado_em" not in character_columns:
+            self._db.execute("ALTER TABLE characters ADD COLUMN apagado_em INTEGER")
         # Carteira (E1): Runas por personagem, Diamantes por conta. Saldo nunca negativo;
         # cada movimento tem chave de idempotência única.
         self._db.executescript(
@@ -879,6 +895,92 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin):
             self._db.execute("UPDATE users SET plan = ? WHERE id = ?", (plan, user_id))
             self._db.commit()
 
+    # ------------------------------------------------- personagens por plano
+    def _characters_settings(self):
+        from app.config import Settings
+
+        return getattr(self, "characters_settings", None) or Settings()
+
+    def _now(self) -> int:
+        clock = getattr(self, "session_clock", None)
+        return int(clock()) if clock else int(time.time())
+
+    def character_slots(self, user_id: str, now: int | None = None) -> dict:
+        """Limite do plano, quem está ativo e quem está adormecido. Nada é apagado aqui.
+
+        A ordem decide quem fica ativo: primeiro o que o jogador escolheu por último
+        (``ativo_escolhido_em``), depois o mais antigo. Os primeiros ``limite`` ficam ativos;
+        os demais ficam adormecidos até o plano voltar a ter vaga.
+        """
+        from app.plans import character_limit, effective_plan
+
+        moment = self._now() if now is None else int(now)
+        settings = self._characters_settings()
+        with self._lock:
+            user = self._db.execute(
+                "SELECT plan, trial_ends_at, pro_ate, vagas_extras FROM users WHERE id = ?", (user_id,)
+            ).fetchone()
+            rows = self._db.execute(
+                """
+                SELECT id FROM characters WHERE user_id = ? AND apagado_em IS NULL
+                ORDER BY ativo_escolhido_em DESC, created_at ASC, rowid ASC
+                """,
+                (user_id,),
+            ).fetchall()
+        keys = user.keys() if user else []
+        plan = effective_plan(
+            user["plan"], user["trial_ends_at"], moment, int(user["pro_ate"] or 0) if "pro_ate" in keys else 0
+        ) if user else "free"
+        extras = int(user["vagas_extras"] or 0) if user else 0
+        limit = character_limit(plan, extras, settings)
+        ids = [row["id"] for row in rows]
+        return {
+            "limite": limit,
+            "total": len(ids),
+            "assinante": plan == "paid",
+            "vagasExtras": extras,
+            "gratis": max(1, int(settings.characters_free)),
+            "assinatura": max(1, int(settings.characters_paid)),
+            "teto": max(1, int(settings.characters_cap)),
+            "ativos": ids[:limit],
+            "adormecidos": ids[limit:],
+            "podeCriar": len(ids) < limit,
+        }
+
+    def character_dormant(self, user_id: str, character_id: str, now: int | None = None) -> bool:
+        return character_id in self.character_slots(user_id, now)["adormecidos"]
+
+    def keep_character_active(self, user_id: str, character_id: str, now: int) -> bool:
+        """O jogador escolhe quem fica ativo: a ficha passa à frente na ordem de vagas."""
+        with self._lock:
+            cursor = self._db.execute(
+                "UPDATE characters SET ativo_escolhido_em = ? WHERE id = ? AND user_id = ? AND apagado_em IS NULL",
+                (int(now), character_id, user_id),
+            )
+            self._db.commit()
+        return cursor.rowcount > 0
+
+    def delete_character(self, user_id: str, character_id: str, now: int) -> bool:
+        """Apaga a ficha para o jogador (some da lista e libera a vaga). A linha fica no banco."""
+        with self._lock:
+            cursor = self._db.execute(
+                "UPDATE characters SET apagado_em = ? WHERE id = ? AND user_id = ? AND apagado_em IS NULL",
+                (int(now), character_id, user_id),
+            )
+            self._db.commit()
+        return cursor.rowcount > 0
+
+    def add_character_slots(self, user_id: str, amount: int = 1) -> int:
+        """Soma vagas extras avulsas à conta. O teto do plano é aplicado no cálculo do limite."""
+        with self._lock:
+            self._db.execute(
+                "UPDATE users SET vagas_extras = MAX(0, COALESCE(vagas_extras, 0) + ?) WHERE id = ?",
+                (int(amount), user_id),
+            )
+            self._db.commit()
+            row = self._db.execute("SELECT vagas_extras FROM users WHERE id = ?", (user_id,)).fetchone()
+        return int(row["vagas_extras"] or 0) if row else 0
+
     def create_character(
         self,
         user_id: str,
@@ -890,9 +992,14 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin):
         now: int,
         sheet: dict | None = None,
         satchel: dict | None = None,
+        enforce_limit: bool = False,
     ) -> Character:
         character_id = str(uuid.uuid4())
         with self._lock:
+            if enforce_limit:
+                slots = self.character_slots(user_id, now)
+                if not slots["podeCriar"]:
+                    raise CharacterLimitError(slots)
             self._db.execute(
                 """
                 INSERT INTO characters (id, user_id, name, origin, archetype, concept, attributes_json, sheet_json, satchel_json, created_at)
@@ -917,7 +1024,7 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin):
     def list_characters(self, user_id: str) -> list[Character]:
         with self._lock:
             rows = self._db.execute(
-                "SELECT * FROM characters WHERE user_id = ? ORDER BY created_at",
+                "SELECT * FROM characters WHERE user_id = ? AND apagado_em IS NULL ORDER BY created_at",
                 (user_id,),
             ).fetchall()
         return [self._character(row) for row in rows]
@@ -925,7 +1032,7 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin):
     def get_character(self, user_id: str, character_id: str) -> Character | None:
         with self._lock:
             row = self._db.execute(
-                "SELECT * FROM characters WHERE id = ? AND user_id = ?",
+                "SELECT * FROM characters WHERE id = ? AND user_id = ? AND apagado_em IS NULL",
                 (character_id, user_id),
             ).fetchone()
         return self._character(row) if row else None
@@ -1218,7 +1325,7 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin):
                        (SELECT COUNT(*) FROM messages m WHERE m.saga_id = s.id) AS turns
                 FROM sagas s
                 JOIN characters c ON c.id = s.character_id
-                WHERE s.user_id = ? AND COALESCE(s.archived, 0) = 0
+                WHERE s.user_id = ? AND COALESCE(s.archived, 0) = 0 AND c.apagado_em IS NULL
                 ORDER BY s.updated_at DESC
                 """,
                 (user_id,),

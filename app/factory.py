@@ -26,7 +26,7 @@ from app.anilist import AniListError, search_characters
 from app.billing import ACTIVATED, CANCELED, WEBHOOK_CONTRACT, apply_billing_event
 from app.admin import instalar_rotas_admin
 from app.config import Settings, load_settings
-from app.db import Store
+from app.db import CharacterLimitError, Store
 from app.gate import Gate
 from app.llm import build_gateway, build_spec, log_startup
 from app.missions import CATALOG as MISSIONS_CATALOG
@@ -38,7 +38,15 @@ from app.banners import banner as banner_da_historia
 from app.moderation import Moderator
 from app.narrator import GameEvent, Narrator, new_saga_world
 from app.profiles import install_pvp_routes
-from app.plans import daily_limit, day_key, days_left, effective_plan, next_reset_at
+from app.plans import (
+    character_limit_message,
+    daily_limit,
+    day_key,
+    days_left,
+    dormant_message,
+    effective_plan,
+    next_reset_at,
+)
 from app.catalog import (
     RACES,
     TRAITS,
@@ -145,6 +153,7 @@ def create_app(
     store = Store(settings.database_path)
     store.session_ttl = settings.session_ttl_days * 86400
     store.session_clock = clock
+    store.characters_settings = settings
     tentativas = TentativasLogin()
     # Pagamentos: desligado até haver gateway configurado. "falso" só para testes e desenvolvimento.
     gateway_pagamento = pagamento_gateway if pagamento_gateway is not None else _gateway_pagamento(settings)
@@ -179,6 +188,27 @@ def create_app(
     app.add_middleware(GZipMiddleware, minimum_size=1024)
 
     app.add_middleware(CacheDosEstaticos)
+
+    @app.middleware("http")
+    async def personagem_adormecido(request: Request, call_next):
+        """Personagem adormecido pode ser visto, mas não joga nem muda: barra ações no backend."""
+        if request.method in {"POST", "PUT", "PATCH"}:
+            parts = request.url.path.strip("/").split("/")
+            character_id = None
+            user = None
+            if len(parts) >= 4 and parts[:2] == ["api", "personagens"] and parts[3] != "manter-ativo":
+                user = _user(request, store)
+                character_id = parts[2]
+            elif len(parts) >= 4 and parts[:2] == ["api", "sagas"]:
+                user = _user(request, store)
+                if not isinstance(user, JSONResponse):
+                    saga = store.get_saga(user.id, parts[2])
+                    character_id = saga["personagemId"] if saga else None
+            if character_id and user is not None and not isinstance(user, JSONResponse):
+                if store.character_dormant(user.id, character_id, clock()):
+                    return _erro(403, "personagem_adormecido", dormant_message())
+        return await call_next(request)
+
     app.state.settings = settings
     app.state.store = store
     app.state.gateway = gateway
@@ -438,9 +468,18 @@ def create_app(
 
         aplicar_kit(sheet, satchel, arquetipo_para(str(sheet.get("classeId") or ""), str(sheet.get("subclasse") or ""),
                                                    str(body.get("arquetipoId") or "")))
-        character = store.create_character(
-            user.id, name, origin, archetype, concept, attributes, clock(), sheet, satchel=satchel
-        )
+        try:
+            character = store.create_character(
+                user.id, name, origin, archetype, concept, attributes, clock(), sheet, satchel=satchel,
+                enforce_limit=True,
+            )
+        except CharacterLimitError as exc:
+            return JSONResponse(status_code=403, content={
+                "codigo": "limite_personagens",
+                "mensagem": character_limit_message(exc.slots),
+                "vagas": _vagas_publicas(exc.slots),
+                "assinaturaUrl": settings.billing_checkout_url or None,
+            })
         return _public_character(character, store)
 
     @app.post("/api/personagens/{character_id}/retrato")
@@ -785,6 +824,36 @@ def create_app(
             return user
         return _character_cards(store, user.id)
 
+    @app.get("/api/personagens/vagas")
+    async def vagas_personagens(request: Request):
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        slots = store.character_slots(user.id, clock())
+        return {**_vagas_publicas(slots),
+                "mensagem": character_limit_message(slots) if not slots["podeCriar"] else "",
+                "assinaturaUrl": settings.billing_checkout_url or None}
+
+    @app.post("/api/personagens/{character_id}/manter-ativo")
+    async def manter_personagem_ativo(character_id: str, request: Request):
+        """O jogador escolhe quem fica ativo quando o plano tem menos vagas que personagens."""
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        if not store.keep_character_active(user.id, character_id, clock()):
+            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
+        return _vagas_publicas(store.character_slots(user.id, clock()))
+
+    @app.delete("/api/personagens/{character_id}")
+    async def apagar_personagem(character_id: str, request: Request):
+        """Apagar libera a vaga para recriar. A ficha some da lista; a coleção da conta continua."""
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        if not store.delete_character(user.id, character_id, clock()):
+            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
+        return {"ok": True, "vagas": _vagas_publicas(store.character_slots(user.id, clock()))}
+
     @app.post("/api/sagas")
     async def criar_saga(request: Request):
         user = _user(request, store)
@@ -794,6 +863,8 @@ def create_app(
         character = store.get_character(user.id, str(body.get("personagemId") or ""))
         if character is None:
             return _erro(404, "nao_encontrado", "Ficha não encontrada.")
+        if store.character_dormant(user.id, character.id, clock()):
+            return _erro(403, "personagem_adormecido", dormant_message())
         requested = str(body.get("roteiroId") or "")
         if requested:
             script = mission_by_id(requested)
@@ -1425,6 +1496,7 @@ def _public_user(store: Store, settings: Settings, user, moment: int) -> dict:
         "resetEm": next_reset_at(moment, settings.day_offset_hours),
         "assinaturaUrl": settings.billing_checkout_url or None,
         "proAte": user.pro_ate if user.pro_ate > moment else 0,
+        "personagens": _vagas_publicas(store.character_slots(user.id, moment)),
         "preferencias": {
             **_public_prefs(store.user_prefs(user.id)),
             "mesa": mesa_equipada(store.user_prefs(user.id), store.owned_cosmetics(user.id)),
@@ -1449,6 +1521,8 @@ async def _treino(request: Request, store: Store, clock, settings: Settings, *, 
     character = store.get_character(user.id, str(body.get("personagemId") or ""))
     if character is None:
         return _erro(404, "nao_encontrado", "Ficha não encontrada.")
+    if store.character_dormant(user.id, character.id, clock()):
+        return _erro(403, "personagem_adormecido", dormant_message())
     level = int(body.get("nivel") or (character.sheet or {}).get("nivel") or 1)
     if kind == "arena" and level not in {5, 11, 17}:
         return _erro(400, "arena", "A arena usa fichas no nível 5, 11 ou 17.")
@@ -1972,10 +2046,28 @@ def _public_character(character, store: Store | None = None) -> dict:
     }
 
 
+def _vagas_publicas(slots: dict) -> dict:
+    """Resumo das vagas de personagem para a tela (sem ids)."""
+    return {
+        "limite": slots["limite"],
+        "usados": min(slots["total"], slots["limite"]),
+        "adormecidos": len(slots["adormecidos"]),
+        "assinante": slots["assinante"],
+        "vagasExtras": slots["vagasExtras"],
+        "gratis": slots["gratis"],
+        "assinatura": slots["assinatura"],
+        "teto": slots["teto"],
+        "podeCriar": slots["podeCriar"],
+    }
+
+
 def _character_cards(store: Store, user_id: str) -> list[dict]:
     from app.profiles import rotular_personagens
 
     cards = rotular_personagens([_public_character(item, store) for item in store.list_characters(user_id)])
+    dormant = set(store.character_slots(user_id)["adormecidos"])
+    for card in cards:
+        card["adormecido"] = card["id"] in dormant
     by_character: dict[str, dict] = {}
     for saga in store.list_sagas(user_id):
         if saga["vazia"] or saga["personagemId"] in by_character:

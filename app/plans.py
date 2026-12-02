@@ -22,6 +22,20 @@ def effective_plan(plan: str, trial_ends_at: int, now: int, pro_ate: int = 0) ->
     return "free"
 
 
+def character_limit(plan: str, extra_slots: int, settings: Settings) -> int:
+    """Quantos personagens ficam ativos ao mesmo tempo.
+
+    Grátis (e teste): ``characters_free``. Assinante: ``characters_paid`` mais as vagas extras
+    compradas na conta, até ``characters_cap``. As vagas extras ficam guardadas na conta e só
+    valem enquanto a assinatura está ativa.
+    """
+    free = max(1, int(settings.characters_free))
+    if plan != "paid":
+        return free
+    cap = max(free, int(settings.characters_cap))
+    return max(free, min(int(settings.characters_paid) + max(0, int(extra_slots or 0)), cap))
+
+
 def llm_route(plan: str) -> str:
     """Todos os planos usam o mesmo narrador: o Pro paga por turnos sem teto e Diamantes, não por outra IA."""
     return "free"
@@ -55,3 +69,33 @@ def days_left(trial_ends_at: int, now: int) -> int:
     if remaining <= 0:
         return 0
     return (remaining + 86399) // 86400
+
+
+def character_limit_message(slots: dict) -> str:
+    """Texto calmo para quem tenta criar além do limite: o que já tem, o que pode fazer e o que a assinatura libera."""
+    limite, assinatura, teto = slots["limite"], slots["assinatura"], slots["teto"]
+    if not slots["assinante"]:
+        vagas = "1 personagem ativo" if limite == 1 else f"{limite} personagens ativos"
+        return (
+            f"O plano grátis tem {vagas}, e você já está usando essa vaga. "
+            "Para criar outro agora, você pode apagar um personagem e começar de novo. "
+            f"Se quiser jogar com mais de um, a assinatura Pro libera {assinatura} personagens ativos, "
+            f"com vagas extras avulsas até {teto}. "
+            "Se a assinatura acabar, nenhum personagem é apagado: os extras só ficam adormecidos até você voltar."
+        )
+    if limite < teto:
+        return (
+            f"Você está usando as {limite} vagas de personagem da sua assinatura. "
+            f"Dá para comprar vagas extras avulsas até {teto}, ou apagar um personagem para abrir espaço."
+        )
+    return (
+        f"Você chegou ao teto de {teto} personagens ativos. "
+        "Para criar outro, apague um personagem que não usa mais."
+    )
+
+
+def dormant_message() -> str:
+    return (
+        "Este personagem está adormecido porque o plano atual tem menos vagas. "
+        "Nada foi apagado: escolha mantê-lo ativo no lugar de outro, ou assine de novo para acordar todos."
+    )

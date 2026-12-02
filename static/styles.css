@@ -39,6 +39,10 @@ a { color: var(--link); }
 .card p { margin: 0.2rem 0; }
 .card-personagem { position: relative; cursor: pointer; }
 .card-personagem h3 { padding-right: 2.6rem; }
+.card-personagem.adormecido { cursor: default; opacity: 0.72; filter: grayscale(0.6); }
+.card-personagem.adormecido .ficha-nome { pointer-events: none; }
+.hub-cabecalho-acoes { display: flex; flex-wrap: wrap; gap: 0 0.75rem; justify-content: flex-end; }
+.ficha-adormecido { font-size: 0.9rem; font-style: italic; }
 .card-personagem.selecionado { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .card-personagem:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .mochila-btn { position: absolute; top: 0.4rem; right: 0.4rem; padding: 0.2rem 0.45rem; min-height: 2.2rem; line-height: 1; }
