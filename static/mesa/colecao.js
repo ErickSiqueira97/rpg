@@ -45,8 +45,40 @@ async function previa(host, visual) {
   }
 }
 
-// Tipo de visual aberto na loja (Aparência, Animação, Efeito): fica entre aberturas.
-let encaixeAberto = "aparencia";
+// Tipo de visual aberto na loja (Tabuleiro, Dados, Animação, Efeito, Moldura...): fica entre aberturas.
+let encaixeAberto = "tabuleiro";
+// Espaços que não rolam dados: a prévia é um desenho (moldura, lacre, marcador).
+const SEM_DADOS = ["moldura", "selo", "marcador"];
+
+function cartaoConjunto(c, dados, ctx) {
+  const { api, avisar, desenhar } = ctx;
+  const item = no("li", "loja-cartao loja-conjunto");
+  item.append(no("span", "loja-cartao-selo", c.completo ? "Completo" : (c.preco + " Diamantes" + (c.precoCheio > c.preco ? " (de " + c.precoCheio + ")" : ""))),
+    no("h3", "loja-cartao-nome", c.nome), no("p", "loja-cartao-desc", c.descricao));
+  const lista = no("ul", "loja-conjunto-pecas");
+  c.pecas.forEach((p) => lista.append(no("li", p.possui ? "possui" : "", (p.possui ? "✓ " : "· ") + p.nome)));
+  item.append(lista);
+  const botoes = no("div", "loja-cartao-botoes");
+  if (!c.completo) {
+    const comprar = no("button", "loja-cartao-comprar", "Comprar o conjunto");
+    comprar.type = "button";
+    if (dados.diamantes < c.preco) { comprar.disabled = true; comprar.title = "Diamantes insuficientes"; }
+    comprar.addEventListener("click", async () => {
+      if (!window.confirm(`Comprar ${c.nome} por ${c.preco} Diamantes? Entra o que falta na sua coleção. É só visual.`)) return;
+      comprar.disabled = true;
+      try {
+        desenhar(await api("/api/mesa/conjuntos/comprar", { method: "POST", body: JSON.stringify({ conjuntoId: c.id, chave: chave() }) }));
+        avisar(`${c.nome} entrou na sua coleção.`);
+      } catch (e) {
+        avisar(e.message);
+        comprar.disabled = false;
+      }
+    });
+    botoes.append(comprar);
+  }
+  item.append(botoes);
+  return item;
+}
 
 function cartao(op, encaixe, dados, ctx) {
   const { api, avisar, desenhar, caixaPrevia } = ctx;
@@ -60,7 +92,16 @@ function cartao(op, encaixe, dados, ctx) {
   const visual = { ...dados.emUso, [encaixe.id]: op.visual };
   const ver = no("button", null, "Prévia");
   ver.type = "button";
-  ver.addEventListener("click", () => previa(caixaPrevia, visual).catch((e) => avisar(e.message)));
+  ver.addEventListener("click", () => {
+    if (SEM_DADOS.includes(encaixe.id) && window.rpgCosmeticos) {
+      if (previaAberta) { previaAberta.fechar(); previaAberta = null; }
+      caixaPrevia.replaceChildren(no("p", "loja-nota", "Prévia de " + op.nome + "."), window.rpgCosmeticos.previa(encaixe.id, op.visual));
+      caixaPrevia.hidden = false;
+      caixaPrevia.scrollIntoView({ block: "nearest" });
+      return;
+    }
+    previa(caixaPrevia, visual).catch((e) => avisar(e.message));
+  });
   botoes.append(ver);
   if (op.emUso) {
     const usando = no("button", null, "Em uso");
@@ -114,8 +155,9 @@ export async function montarColecao(raiz, { api, aoMudar, avisar }) {
   const desenhar = (dados) => {
     saldo.textContent = `${dados.diamantes} Diamantes`;
     aoMudar && aoMudar(dados.emUso);
-    if (!dados.encaixes.some((e) => e.id === encaixeAberto)) encaixeAberto = dados.encaixes[0].id;
-    filtros.replaceChildren(...dados.encaixes.map((encaixe) => {
+    const abas = [...dados.encaixes, ...(dados.conjuntos && dados.conjuntos.length ? [{ id: "conjuntos", nome: "Conjuntos" }] : [])];
+    if (!abas.some((e) => e.id === encaixeAberto)) encaixeAberto = abas[0].id;
+    filtros.replaceChildren(...abas.map((encaixe) => {
       const botao = no("button", "loja-filtro", encaixe.nome);
       botao.type = "button";
       botao.setAttribute("aria-pressed", encaixe.id === encaixeAberto ? "true" : "false");
@@ -125,8 +167,12 @@ export async function montarColecao(raiz, { api, aoMudar, avisar }) {
       });
       return botao;
     }));
-    const encaixe = dados.encaixes.find((e) => e.id === encaixeAberto);
     const ctx = { api, avisar, desenhar, caixaPrevia };
+    if (encaixeAberto === "conjuntos") {
+      grade.replaceChildren(...dados.conjuntos.map((c) => cartaoConjunto(c, dados, ctx)));
+      return;
+    }
+    const encaixe = dados.encaixes.find((e) => e.id === encaixeAberto);
     grade.replaceChildren(...encaixe.opcoes.map((op) => cartao(op, encaixe, dados, ctx)));
   };
 
