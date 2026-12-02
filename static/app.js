@@ -1812,8 +1812,27 @@ function renderizarPreparacao() {
   // Miniatura somente leitura: onde fica cada objetivo da missão escolhida.
   const prevMapa = document.querySelector("#prep-mapa");
   if (window.rpgMapa && prevMapa) {
-    if (missao && missao.mapa) rpgMapa.montar({ alvo: prevMapa, dados: missao.mapa, somenteLeitura: true, reduzirMovimento: true });
-    else rpgMapa.destruir(prevMapa);
+    let abrirPrev = document.querySelector("#prep-mapa-tela");
+    if (missao && missao.mapa) {
+      rpgMapa.montar({ alvo: prevMapa, dados: missao.mapa, somenteLeitura: true, reduzirMovimento: true });
+      // Como na aba Saga: a prévia é pequena, a carta inteira abre em tela cheia.
+      if (!abrirPrev) {
+        abrirPrev = document.createElement("button");
+        abrirPrev.type = "button";
+        abrirPrev.id = "prep-mapa-tela";
+        abrirPrev.className = "botao-contorno mp-abrir";
+        prevMapa.after(abrirPrev);
+      }
+      const celular = window.matchMedia && matchMedia("(max-width: 40rem)").matches;
+      abrirPrev.textContent = celular ? "Abrir mapa" : "Ver em tela cheia";
+      abrirPrev.hidden = false;
+      abrirPrev.onclick = () => rpgMapa.abrir({
+        dados: missao.mapa, reduzirMovimento: window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches,
+      });
+    } else {
+      rpgMapa.destruir(prevMapa);
+      if (abrirPrev) abrirPrev.hidden = true;
+    }
   }
 }
 
@@ -2905,8 +2924,14 @@ function preencherVitais(mundo) {
     bussola.setAttribute("aria-label", "Abrir o mapa da missão: " + feitos + " de " + objetivos.length + " objetivos");
     bussola.hidden = false;
     rpgMapa.atualizarTelaCheia(mundo.mapa);
-    if (!rpgMapa.atualizar(alvoMapa, mundo.mapa)) {
-      rpgMapa.montar({ alvo: alvoMapa, dados: mundo.mapa, reduzirMovimento: window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches });
+    // Celular: miniatura só de leitura (não briga com a rolagem da página) e "Abrir mapa" em tela cheia.
+    // Computador: o mapa interativo aqui, com os controles fora da arte, e "Ver em tela cheia".
+    const celular = window.matchMedia && matchMedia("(max-width: 40rem)").matches;
+    document.querySelector("#missao-mapa-tela").textContent = celular ? "Abrir mapa" : "Ver em tela cheia";
+    const modo = celular ? "leitura" : "interativo";
+    if (alvoMapa.dataset.modo !== modo || !rpgMapa.atualizar(alvoMapa, mundo.mapa)) {
+      rpgMapa.montar({ alvo: alvoMapa, dados: mundo.mapa, somenteLeitura: celular, reduzirMovimento: window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches });
+      alvoMapa.dataset.modo = modo;
     }
     marcos.hidden = true;
     return;

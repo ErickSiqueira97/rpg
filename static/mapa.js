@@ -53,6 +53,74 @@
     return g;
   }
 
+  // Rótulo na carta: no máximo duas linhas de ~18 letras; o que passar vira "…".
+  // O nome completo fica no <title> (passar o mouse) e no painel ao tocar no ponto.
+  const LETRAS_POR_LINHA = 18;
+  function linhasDoRotulo(texto) {
+    const palavras = String(texto || "").split(/\s+/).filter(Boolean);
+    const linhas = [""];
+    palavras.forEach((p) => {
+      const atual = linhas[linhas.length - 1];
+      if (!atual) linhas[linhas.length - 1] = p;
+      else if ((atual + " " + p).length <= LETRAS_POR_LINHA) linhas[linhas.length - 1] = atual + " " + p;
+      else linhas.push(p);
+    });
+    if (linhas.length > 2) {
+      const segunda = linhas.slice(1).join(" ");
+      linhas.length = 1;
+      linhas.push(segunda.slice(0, LETRAS_POR_LINHA - 1).replace(/\s+\S*$/, "") + "…");
+    }
+    return linhas.map((l) => (l.length > LETRAS_POR_LINHA + 2 ? l.slice(0, LETRAS_POR_LINHA) + "…" : l));
+  }
+  function rotuloDoNo(no, W, H) {
+    const texto = no.tipo === "ato" ? no.titulo.split(":")[0] : no.titulo;
+    // Perto da borda o texto cresce para dentro da carta, para não ser cortado.
+    const ancora = no.x < W * 0.22 ? "start" : no.x > W * 0.78 ? "end" : "middle";
+    const dx = ancora === "start" ? -14 : ancora === "end" ? 14 : 0;
+    const r = no.tipo === "ato" ? 15 : 12;
+    const linhas = linhasDoRotulo(texto);
+    // Perto da borda de baixo o nome vai para cima do ponto (senão a última linha é cortada).
+    const acima = no.y > H * 0.74;
+    const y = acima ? -(r + 12) : r + 24;
+    const t = s("text", { x: dx, y, class: "mp-rotulo", "text-anchor": ancora });
+    linhas.forEach((linha, i) => {
+      const dy = i ? "1.05em" : acima ? -(linhas.length - 1) * 1.05 + "em" : 0;
+      t.append(s("tspan", { x: dx, dy }, [document.createTextNode(linha)]));
+    });
+    return t;
+  }
+
+  // Rótulos que se encostam: o mais importante fica; o outro tenta ir para cima do ponto e,
+  // se ainda bater, some (o nome continua no título do ponto, no painel e na lista).
+  function evitarSobreposicao(inst) {
+    const rotulos = [...inst.svg.querySelectorAll(".mp-no .mp-rotulo")];
+    rotulos.forEach((r) => { r.removeAttribute("data-oculto"); r.removeAttribute("data-acima"); r.setAttribute("transform", ""); });
+    const peso = (r) => {
+      const g = r.closest(".mp-no");
+      return (g.getAttribute("aria-pressed") === "true" ? 4 : 0) + (g.dataset.estado === "atual" ? 3 : 0)
+        + (g.dataset.estado === "disponivel" ? 2 : 0) + (g.dataset.importante === "true" ? 1 : 0);
+    };
+    const visiveis = rotulos.filter((r) => r.getBoundingClientRect().width > 0).sort((a, b) => peso(b) - peso(a));
+    const colocadas = [];
+    const bate = (a) => colocadas.some((b) => !(a.right < b.left || a.left > b.right || a.bottom < b.top || a.top > b.bottom));
+    const caixa = (r) => { const c = r.getBoundingClientRect(); return { left: c.left - 2, right: c.right + 2, top: c.top - 1, bottom: c.bottom + 1 }; };
+    visiveis.forEach((r) => {
+      let c = caixa(r);
+      if (bate(c)) {
+        // Acima do ponto: espelha a distância do texto em relação ao marco.
+        const altura = r.getBBox().height;
+        const y = Number(r.getAttribute("y")) || 36;
+        // Só o rótulo de baixo tenta subir; o que já está em cima (borda de baixo) não desce de volta.
+        if (y < 0) { r.dataset.oculto = "true"; return; }
+        r.setAttribute("transform", `translate(0 ${-(2 * y + altura - 8)})`);
+        r.dataset.acima = "true";
+        c = caixa(r);
+        if (bate(c)) { r.setAttribute("transform", ""); r.removeAttribute("data-acima"); r.dataset.oculto = "true"; return; }
+      }
+      colocadas.push(c);
+    });
+  }
+
   function rotuloAria(no) {
     const partes = [no.titulo, no.subtitulo, ROTULO_ESTADO[no.estado] || no.estado];
     if (no.progresso) partes.push(no.progresso.atual + "/" + no.progresso.total + " objetivos"); // o mesmo texto do contador visível
@@ -89,13 +157,13 @@
         "data-importante": ["disponivel", "atual"].includes(no.estado) || no.tipo === "jogador" || (no.tipo === "local" && no.estado !== "bloqueado") ? "true" : "false",
         role: "button", tabindex: inst.somenteLeitura ? -1 : 0, "aria-label": rotuloAria(no), "aria-pressed": inst.sel === no.id ? "true" : "false",
       });
-      g.append(s("circle", { r: 37, class: "mp-alvo" }), marca(no));
+      g.append(s("title", {}, [document.createTextNode(no.titulo)]), s("circle", { r: 37, class: "mp-alvo" }), marca(no));
       if (no.progresso && no.progresso.total) {
         // Fora do botão: o texto visível dentro do nó é só o rótulo, e o nome acessível o contém (o "0/4" vai no aria-label).
         camadas.contador.append(s("g", { class: "mp-contador-g", "data-x": no.x, "data-y": no.y, "data-estado": no.estado, transform: `translate(${no.x} ${no.y})`, "aria-hidden": "true" },
           [s("text", { x: 0, y: 4, class: "mp-contador", "text-anchor": "middle" }, [document.createTextNode(no.progresso.atual + "/" + no.progresso.total)])]));
       }
-      const rot = s("text", { x: 0, y: (no.tipo === "ato" ? 15 : 12) + 24, class: "mp-rotulo", "text-anchor": "middle" }, [document.createTextNode(no.tipo === "ato" ? no.titulo.split(":")[0] : no.titulo)]);
+      const rot = rotuloDoNo(no, dados.coord.largura, dados.coord.altura);
       // Lugar sob a névoa não escreve nada na carta: o marco tracejado basta (o nome acessível continua "Terra incógnita").
       if (!(no.tipo === "local" && no.estado === "bloqueado")) g.append(rot);
       if (!inst.somenteLeitura) {
@@ -155,6 +223,7 @@
   function selecionar(inst, id) {
     inst.sel = inst.sel === id ? null : id;
     inst.svg.querySelectorAll(".mp-no").forEach((g) => g.setAttribute("aria-pressed", g.dataset.id === inst.sel ? "true" : "false"));
+    evitarSobreposicao(inst); // o ponto escolhido mostra o nome mesmo que outro tenha de sair
     painel(inst);
     const no = inst.dados.nos.find((n) => n.id === inst.sel);
     if (no && inst.onNoSelecionado) inst.onNoSelecionado(no);
@@ -174,6 +243,7 @@
     const f = Math.min(8, Math.max(0.35, (inst.vista.w / largura) * 0.6));
     inst.alvo.dataset.largo = largura >= 600 ? "true" : "false"; // tela larga: todos os rótulos cabem
     inst.svg.querySelectorAll(".mp-no[data-id], .mp-contador-g").forEach((g) => g.setAttribute("transform", `translate(${g.dataset.x} ${g.dataset.y}) scale(${f.toFixed(3)})`));
+    evitarSobreposicao(inst);
   }
   // Vista inteira. Em tela cheia (cobrir), a vista tem a proporção da tela: o mapa preenche e se arrasta.
   function vistaInteira(inst, cx, cy) {
@@ -254,6 +324,7 @@
       somenteLeitura: Boolean(op.somenteLeitura), cobrir: Boolean(op.cobrir),
     };
     alvo.classList.add("mp");
+    alvo.dataset.leitura = inst.somenteLeitura ? "true" : "false";
     alvo.dataset.movimento = op.reduzirMovimento ? "reduzido" : "normal";
     const quadro = h("div", "mp-quadro");
     inst.svg = s("svg", { class: "mp-svg", role: "group", "aria-label": "Mapa: " + op.dados.titulo + ", " + op.dados.lugar });
@@ -267,7 +338,10 @@
         b.addEventListener("click", fn);
         zoomUi.append(b);
       });
-      quadro.append(zoomUi);
+      // Na carta embutida, os controles ficam fora da arte (numa faixa embaixo); em tela cheia,
+      // pequenos no canto.
+      if (inst.cobrir) quadro.append(zoomUi);
+      else { zoomUi.classList.add("mp-zoom-fora"); inst.zoomFora = zoomUi; }
     }
     const legenda = h("ul", "mp-legenda");
     (op.dados.leyenda || []).forEach((l) => {
@@ -281,7 +355,14 @@
     inst.lista = h("details", "mp-detalhes");
     const arranjo = h("div", "mp-arranjo");
     const esquerda = h("div", "mp-esquerda");
-    esquerda.append(quadro, legenda);
+    esquerda.append(quadro);
+    if (inst.zoomFora) {
+      const faixa = h("div", "mp-faixa");
+      faixa.append(legenda, inst.zoomFora);
+      esquerda.append(faixa);
+    } else {
+      esquerda.append(legenda);
+    }
     if (!inst.somenteLeitura) {
       arranjo.append(esquerda, inst.painel);
       alvo.replaceChildren(arranjo, inst.lista);

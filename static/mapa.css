@@ -115,7 +115,6 @@
 .mp-bussola-contador { position: absolute; top: -0.35rem; right: -0.35rem; min-width: 1.6rem; padding: 0.1rem 0.3rem; border-radius: 999px; background: #8c1c22; color: #fff3e0; font: 700 0.75rem/1.2 "EB Garamond", serif; border: 1px solid #000; }
 @media (max-width: 40rem) {
   #jogo:not([hidden]) .mp-bussola:not([hidden]) { display: grid; }
-  #missao-mapa { display: none; }
 }
 @media (max-width: 40rem) { .mp-so-largo { display: none; } }
 
@@ -126,13 +125,26 @@
 .mp-letreiro[data-estilo="mar"] { font-style: italic; font-size: 21px; letter-spacing: 0.32em; fill: #2f4a4f; }
 .mp-letreiro[data-estilo="terra"] { font-family: "IM Fell English SC", Georgia, serif; font-size: 17px; letter-spacing: 0.42em; fill: #6b4a2c; opacity: 0.85; }
 .mp-letreiro[data-estilo="escala"] { font-style: italic; font-size: 12px; letter-spacing: 0.1em; }
-/* Mapa estreito (painel lateral e celular): o SVG encolhe junto com o texto, então os nomes
-   dos pontos crescem para continuar legíveis (cerca de 12 px na tela). */
-@container (max-width: 30rem) {
-  .mp-rotulo { font-size: 32px; stroke-width: 6px; }
-  .mp-no[data-tipo="local"] .mp-rotulo { font-size: 30px; }
-  .mp-contador { font-size: 17px; }
-}
+/* Rótulos: o tamanho na tela vem de escalarNos (mapa.js), igual em qualquer largura;
+   duas linhas no máximo, e os que se encostariam vão para cima do ponto ou somem. */
+.mp-rotulo[data-oculto="true"] { display: none; }
+.mp-no[aria-pressed="true"] .mp-rotulo, .mp-no:focus-visible .mp-rotulo { font-weight: 700; }
+/* Controles de zoom fora da arte: faixa embaixo da carta, junto da legenda. */
+.mp-faixa { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 1rem; }
+.mp-zoom.mp-zoom-fora { position: static; display: flex; gap: 0.3rem; margin-left: auto; }
+.mp .mp-zoom-fora .mp-zoom-botao { width: 2.75rem; height: 2.75rem; background: transparent; color: var(--tinta, #2e2014); border-color: var(--filete, #8f7440); font-size: 1.1rem; }
+/* Em tela cheia: menores e encostados no canto. */
+.mp-tela-corpo .mp-zoom { top: 0.5rem; right: 0.5rem; gap: 0.25rem; opacity: 0.9; }
+.mp-tela-corpo .mp .mp-zoom-botao, .mp-tela-corpo .mp-zoom-botao { width: 2.75rem; height: 2.75rem; font-size: 1rem; }
+/* Prévia da missão (aba Missão do herói): proporção da carta e botão de tela cheia. */
+.prep-mapa .mp-svg { aspect-ratio: 10 / 7; }
+/* Miniatura só de leitura: o toque rola a página normalmente. */
+.mp[data-leitura="true"] .mp-quadro { touch-action: auto; }
+.mp[data-leitura="true"] .mp-svg { cursor: default; }
 /* Marcos como selos de carta: halo de papel em volta, para destacarem da gravura. */
 .mp-marca { paint-order: stroke; }
 .mp-marca circle, .mp-marca path { filter: drop-shadow(0 0 1.5px rgb(243 231 201 / 95%)); }
+/* Tela larga: a coluna do mapa cresce (era ~1/3), para a carta da missão não ficar miúda. */
+@media (min-width: 70rem) {
+  #jogo .mesa { grid-template-columns: minmax(0, 1.45fr) minmax(22rem, 1fr); }
+}
