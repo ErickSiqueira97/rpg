@@ -407,14 +407,26 @@ function renderCatalogPicker(type, items) {
     card.setAttribute("aria-current", select.value === value ? "true" : "false");
     const title = document.createElement("h4");
     title.textContent = name;
-    if (type === "classe" && window.rpgInventario && typeof item === "object") {
-      rpgInventario.pecas.garantirIcones();
+    // Classe e Via com emblema: a gravura aprovada (static/arte-ia.js) ou, na falta dela, o ícone SVG.
+    const tipoArte = { classe: "classes", via: "vias" }[type];
+    const P = window.rpgInventario && rpgInventario.pecas;
+    const baseArte = P && tipoArte && typeof item === "object" ? P.arteDe(tipoArte, item.id) : null;
+    if (P && typeof item === "object" && (type === "classe" || baseArte)) {
+      P.garantirIcones();
       const emblema = document.createElement("span");
       emblema.className = "inv-moldura inv-medalha classe-emblema";
       emblema.dataset.raridade = "raro";
-      emblema.append(rpgInventario.pecas.icone(EMBLEMA_CLASSE[item.id] || "espada"));
+      const svgEmblema = () => P.icone(EMBLEMA_CLASSE[item.id] || "espada");
+      if (baseArte) {
+        emblema.dataset.arte = "ia";
+        emblema.append(P.imagemArte(baseArte, 64, "", svgEmblema));
+      } else {
+        emblema.append(svgEmblema());
+      }
       card.classList.add("catalog-option-classe");
       card.append(emblema);
+    }
+    if (type === "classe" && typeof item === "object") {
       if (item.dado) {
         const dado = document.createElement("span");
         dado.className = "classe-dado";
