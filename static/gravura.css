@@ -2432,11 +2432,20 @@ dialog.loja .loja-saldo::before {
 .hist-ato { display: grid; grid-template-columns: minmax(0, 9rem) 1fr; gap: 0.7rem; align-items: start; }
 .hist-ato:not(:has(.hist-ato-arte)) { grid-template-columns: 1fr; }
 .hist-ato-arte .banner-svg { display: block; width: 100%; height: auto; }
+/* Ato fechado: selo "sob a névoa" (névoa + cadeado) no lugar da miniatura, com quando abre. */
+.hist-selo-nevoa { box-sizing: border-box; width: 100%; min-width: 0; display: grid; justify-items: center; align-content: center; gap: 0.1rem; min-height: 3.4rem; padding: 0.3rem 0.4rem;
+  border: 1px dashed color-mix(in srgb, var(--tinta, #2e2014) 45%, transparent); background: color-mix(in srgb, var(--papel, #eee2c6) 70%, var(--tinta, #2e2014) 6%);
+  color: var(--tinta, #2e2014); text-align: center; }
+.hist-selo-icone { width: 2.2rem; height: auto; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.hist-selo-nevoa-linha { opacity: 0.55; }
+.hist-selo-corpo { fill: currentColor; stroke: none; }
+.hist-selo-titulo { font: 600 0.8rem/1.1 "EB Garamond", Georgia, serif; letter-spacing: 0.06em; text-transform: uppercase; }
+.hist-selo-legenda { font: italic 0.8rem/1.15 "EB Garamond", Georgia, serif; color: var(--sepia, #5a3f27); overflow-wrap: anywhere; }
 .hist-ato-cabeca { margin: 0; display: flex; flex-wrap: wrap; gap: 0.2rem 0.5rem; align-items: baseline; }
 .hist-ato-rotulo { font-variant: small-caps; color: var(--sepia, #5a3f27); }
 .hist-ato-selo { font-size: var(--fs-min); font-style: italic; color: var(--sepia, #5a3f27); }
 .hist-ato[data-estado="disponivel"] .hist-ato-selo { color: var(--ouro, #a8822a); font-style: normal; font-weight: 600; }
-.hist-ato[data-estado="travado"], .hist-ato[data-estado="em_breve"] { opacity: 0.75; }
+.hist-ato[data-estado="travado"] .hist-ato-texto, .hist-ato[data-estado="em_breve"] .hist-ato-texto { opacity: 0.75; } /* o selo da névoa fica nítido */
 .hist-ato-resumo { margin: 0.2rem 0 0.3rem; font-size: 0.95rem; }
 .banner-nevoa { font: italic 30px "IM Fell English", Georgia, serif; fill: #4a4238; }
 @media (min-width: 900px) {

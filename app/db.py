@@ -1380,6 +1380,7 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin):
                     "tipo": row["kind"] or "missao",
                     "roteiroId": row["script_id"],
                     "objetivoStatus": world.get("objetivoStatus") or "ativa",
+                    "marcos": world.get("progressoConclusao") or {},  # objetivos já cumpridos (mapa da saga)
                     "vida": world.get("vida"),
                     "vidaMax": world.get("vidaMax"),
                     "turnos": turns,
