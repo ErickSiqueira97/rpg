@@ -77,3 +77,18 @@ test("o resumo explica o grupo cujo d20 bate com o do motor", () => {
   assert.equal(explicaResumo({ dados: [{ valor: 18 }] }, resumo), false);
   assert.equal(explicaResumo({ dados: [{ valor: 3 }] }, null), false);
 });
+
+test("iniciativa nunca junta num lance só: cada lado rola o seu dado, com a sua cor", () => {
+  const e = etapas([
+    { rotulo: "Sua iniciativa", quem: "iniciativa", lado: "jogador", dados: [{ tipo: "d20", valor: 16 }] },
+    { rotulo: "Iniciativa de Lobo", quem: "iniciativa", lado: "inimigo", dados: [{ tipo: "d20", valor: 17 }] },
+    { rotulo: "Iniciativa de Corvo", quem: "iniciativa", lado: "inimigo", dados: [{ tipo: "d20", valor: 3 }] },
+    { rotulo: "Seu ataque", quem: "jogador", lado: "jogador", dados: [{ tipo: "d20", valor: 12 }] },
+  ]);
+  assert.deepEqual(e.map((x) => [x.iniciativa, x.clicar, x.dados.map((d) => `${d.valor}:${d.lado}`)]), [
+    [true, false, ["16:jogador"]],
+    [true, false, ["17:inimigo"]],
+    [true, false, ["3:inimigo"]],
+    [false, true, ["12:jogador"]],
+  ]);
+});

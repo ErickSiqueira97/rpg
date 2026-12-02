@@ -48,6 +48,7 @@
   text-shadow: 0 1px 2px #000;
 }
 .mesa-2d-dado.rolando { animation: mesa-2d-giro 0.18s linear infinite; opacity: 0.85; }
+.mesa-2d-dado.inimigo { background: linear-gradient(160deg, #7a3a36, #47201e); }
 .mesa-2d-dado.destaque { color: #fff3c4; text-shadow: 0 0 10px #e9c97b; }
 @keyframes mesa-2d-giro {
   from { transform: rotate(-8deg) scale(0.94); }
@@ -114,6 +115,8 @@
 .mesa-jogo-lista { list-style: none; margin: 0.4rem 0 0; padding: 0; font-size: 0.9rem; color: var(--fg, #e8e6dc); }
 .mesa-jogo-item { padding: 0.1rem 0; }
 .mesa-jogo-item[data-quem="inimigo"], .mesa-jogo-item[data-quem="perigo"] { color: var(--muted, #a6a39a); }
+.mesa-jogo-veredito { padding: 0.25rem 0 0.1rem; font-weight: 600; color: var(--ouro-texto, var(--ouro, #d4b06a)); }
+.mesa-jogo-explica { padding: 0 0 0.2rem; font: italic 0.85rem/1.35 var(--texto, serif); color: var(--sepia, #a6a39a); }
 .mesa-jogo-resumo { margin: 0.35rem 0 0; font-weight: 600; }
 .mesa-jogo-resumo[data-resultado="sucesso"] { color: var(--ouro-texto, var(--ouro, #d4b06a)); }
 .mesa-jogo-resumo[data-resultado="critico"] { color: var(--ouro, #d4b06a); text-shadow: 0 0 8px rgba(212, 176, 106, 0.45); }

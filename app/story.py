@@ -506,6 +506,18 @@ def _merge_canonical_text(previous: object, incoming: str) -> str:
     return _clip_text(f"{old}; {incoming}" if old else incoming, 180)
 
 
+def linha_genero(sheet: dict | None) -> str:
+    """Gênero gramatical do protagonista, pelo corpo escolhido no boneco (masculino/feminino)."""
+    corpo = str((sheet or {}).get("corpo") or "")
+    if corpo == "feminino":
+        return ("Gênero: feminino (corpo escolhido pelo jogador). Refira-se à protagonista sempre no feminino: "
+                "ela, a heroína, a sentinela, cansada, ferida; nunca no masculino.")
+    if corpo == "masculino":
+        return ("Gênero: masculino (corpo escolhido pelo jogador). Refira-se ao protagonista sempre no masculino: "
+                "ele, o herói, o sentinela, cansado, ferido.")
+    return ""
+
+
 def format_sheet(character: Character) -> str:
     from app.engine.sheet import armor_class
 
@@ -521,6 +533,9 @@ def format_sheet(character: Character) -> str:
             f"Percepção {attrs['percepcao']} · Intelecto {attrs['intelecto']} · Essência {attrs['essencia']}"
         ),
     ]
+    genero = linha_genero(sheet)
+    if genero:
+        lines.append(genero)
     if sheet:
         from app.catalog import TRAITS, VIAS, public_catalog
 
@@ -573,6 +588,11 @@ def format_sheet(character: Character) -> str:
             lines.append(f"Marcas (fato do motor, não mude os números): {marcas}")
     return "\n".join(lines)
 
+
+REGRA_INIMIGOS = (
+    "Só o motor cria inimigos: ninguém fora desta lista ataca. Se o jogador procurar briga sem inimigo, "
+    "nada responde por enquanto; nem dê por derrotado um inimigo que o motor não derrubou."
+)
 
 REGRA_PRESENTES = (
     "Regra de presença: só diga que um NPC está ausente se ele não estiver na lista de presentes. "
@@ -669,6 +689,7 @@ def format_world(world: dict) -> str:
         ),
         "Inimigos presentes:",
         *(enemies or ["- nenhum"]),
+        REGRA_INIMIGOS,
         "NPCs:",
         *(npc_lines or ["- nenhum"]),
         "NPCs presentes na cena (lista do motor, vale sobre qualquer lembrança): " + (", ".join(presentes) or "nenhum"),

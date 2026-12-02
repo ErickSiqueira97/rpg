@@ -368,6 +368,60 @@ PRESENCA = (
 AUSENCIA = r"(lembr\w*|record\w*|pens\w* em|saudade|em outra cidade|longe daqui|ficou em|ficaram em|esta em|estao em|espera\w* em)"
 
 
+# Criatura hostil genérica (o motor não cria inimigo pela prosa: só os do roteiro lutam).
+CRIATURA = (
+    r"(criatura|monstro|fera|besta|bicho|predador|abominacao|aberracao|horda|vulto|coisa|garras|presas|"
+    r"lobo|aranha|serpente|cobra|urso|javali|goblin|orc|ogro|troll|esqueleto|zumbi|morto-vivo|demonio|"
+    r"bandido|salteador|assaltante|atacante|inimigo|agressor)s?"
+)
+# Só o presente: "os bandidos atacaram a caravana ontem" é lembrança, não luta agora.
+ATAQUE_HOSTIL = (
+    r"(atacam?|investem?|arremetem?|saltam? sobre|lancam?-se sobre|se lancam? sobre|avancam? (?:contra|sobre|em sua direcao)|"
+    r"cravam?|mordem?|abocanham?|golpeiam?|arranham?|dilaceram?|irrompem?|emergem?|surgem?|partem? para cima)"
+)
+NEGACAO = r"\b(nada|nenhum|nenhuma|ninguem|nao|nem)\b"
+DERROTA = r"(jaz\w*|derrotad[ao]s?|abatid[ao]s?|ja (?:esta|estava|foi) mort[ao]|caid[ao]s? sem vida|sem vida no chao)"
+
+
+def _inimigos_de_pe(world: dict) -> list[dict]:
+    """Mesmo critério de app/story.enemy_engaged: de pé e em combate (ativo ou já ferido)."""
+    saida = []
+    for inimigo in world.get("inimigos") or []:
+        if not isinstance(inimigo, dict) or inimigo.get("superado"):
+            continue
+        vida = int(inimigo.get("vida") or 0)
+        if vida > 0 and (inimigo.get("ativo", True) is not False or vida < int(inimigo.get("vidaMax") or vida)):
+            saida.append(inimigo)
+    return saida
+
+
+def inimigo_fantasma(narrativa: str, world: dict, linhas_motor: list[str] | None = None) -> list[str]:
+    """Narração com luta que o motor não tem: criatura atacando sem inimigo em combate,
+    ou, quando o motor disse que não há inimigo de pé, um inimigo "já derrotado" que nunca existiu."""
+    if _inimigos_de_pe(world):
+        return []
+    problemas = []
+    texto = _fold(narrativa)
+    for frase in re.split(r"(?<=[.!?…])\s+", texto):
+        if re.search(NEGACAO, frase):
+            continue
+        if re.search(r"\b" + CRIATURA + r"\b[^.!?]{0,60}\b" + ATAQUE_HOSTIL + r"\b", frase):
+            problemas.append(
+                "INIMIGO: nenhum inimigo está em combate neste momento, e o motor não criou nenhum. "
+                "Não descreva criatura atacando nem surgindo para lutar; se o jogador procurou briga, "
+                "narre que nada responde por enquanto (silêncio, ruídos, rastros)."
+            )
+            break
+    sem_alvo = any("Não há inimigo de pé" in str(linha) for linha in linhas_motor or [])
+    derrotados = [i for i in world.get("inimigos") or [] if isinstance(i, dict) and int(i.get("vida") or 0) <= 0]
+    if sem_alvo and not derrotados:
+        for frase in re.split(r"(?<=[.!?…])\s+", texto):
+            if re.search(r"\b" + CRIATURA + r"\b[^.!?]{0,60}\b" + DERROTA, frase):
+                problemas.append("INIMIGO: o motor não registrou nenhum inimigo derrotado; não diga que um já jaz morto ou derrotado.")
+                break
+    return problemas
+
+
 def _paragrafos(narrativa: str) -> list[str]:
     return [p for p in re.split(r"\n\s*\n|\n", narrativa) if p.strip()]
 
@@ -444,6 +498,15 @@ def validar(narrativa: str, *, world: dict, resolved: dict, conhecimento: dict |
                     "não o descreva aqui, assistindo nem reagindo."
                 )
                 break
+
+    # INIMIGO: luta que o motor não sustenta (monstro inventado, ou "já derrotado" sem derrota).
+    # Turno com luta resolvida pelo motor (golpe, ataque inimigo): a prosa pode contá-la mesmo
+    # que o último inimigo tenha caído agora. Só vale sem luta nenhuma no turno.
+    linhas_motor = [str(linha) for linha in resolved.get("linhas") or []]
+    luta_no_turno = (roll.get("tipo") in {"ataque", "tecnica"}
+                     or any(linha.startswith(("⚔️", "🛡️", "↺", "🗡️", "✨", "🎲 Iniciativa")) for linha in linhas_motor))
+    if not luta_no_turno:
+        problemas.extend(inimigo_fantasma(narrativa, world, linhas_motor))
 
     # CONHECIMENTO: NPC presente citando objeto/pessoa que só conhece quem viu.
     if conhecimento:
