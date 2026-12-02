@@ -911,6 +911,12 @@ def mundo_publico(world: dict | None) -> dict | None:
     if not isinstance(world, dict):
         return world
     publico = {chave: valor for chave, valor in world.items() if chave != "segredos"}
+    if isinstance(world.get("npcs"), list):
+        # A interface mostra a mesma presença que o motor e o narrador usam (objetos.npcs_presentes).
+        from app.engine.objetos import npc_na_cena
+
+        publico["npcs"] = [{**npc, "presente": npc_na_cena(npc, world)} if isinstance(npc, dict) and npc.get("nome") else npc
+                           for npc in world["npcs"]]
     if world.get("roteiroId") and "mapa" not in publico:
         # Mapa da missão em andamento (campo novo, opcional): onde você está e onde ficam os objetivos.
         from app.mapas import mapa_da_missao

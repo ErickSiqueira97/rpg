@@ -40,6 +40,10 @@ def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+class AberturaJaGravada(Exception):
+    """A abertura da cena já está gravada: uma segunda não entra (uma abertura por cena)."""
+
+
 class CharacterLimitError(Exception):
     """Criar outra ficha passaria do limite de personagens ativos do plano."""
 
@@ -1445,12 +1449,19 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin):
         provider_completion_tokens: int | None,
         now: int,
         memoria: dict | None = None,
+        abertura: bool = False,
     ) -> dict | None:
-        """Mensagens, mundo, turno e memória do turno gravam juntos ou nada grava."""
+        """Mensagens, mundo, turno e memória do turno gravam juntos ou nada grava.
+
+        Abertura só grava numa saga sem mensagens; senão levanta AberturaJaGravada e nada muda."""
         criados = None
         with self._lock:
             self._db.execute("BEGIN IMMEDIATE")
             try:
+                if abertura and self._db.execute(
+                    "SELECT 1 FROM messages WHERE saga_id = ? LIMIT 1", (saga_id,)
+                ).fetchone():
+                    raise AberturaJaGravada(saga_id)
                 if player_text:
                     self._db.execute(
                         "INSERT INTO messages (id, saga_id, role, content, created_at) VALUES (?, ?, 'player', ?, ?)",

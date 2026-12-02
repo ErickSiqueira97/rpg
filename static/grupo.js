@@ -13,6 +13,8 @@
   let mesaModulo = null;
   let animando = false;
   let ultimaMensagem = 0;
+  // Ids já desenhados na crônica: refresh, reconexão ou duas respostas cruzadas não repetem texto.
+  const mensagensVistas = new Set();
 
   function el(tag, props, filhos) {
     const n = document.createElement(tag);
@@ -147,9 +149,11 @@
 
   // ------------------------------------------------------------------ a mesa
   async function abrir(id) {
+    clearTimeout(espera);
     const d = await api("/api/grupos/" + id);
     mesaAtual = d;
     ultimaMensagem = 0;
+    mensagensVistas.clear();
     $("#lobby").hidden = true;
     $("#jogo").hidden = true;
     $("#duelo").hidden = true;
@@ -165,7 +169,9 @@
     espera = setTimeout(async () => {
       if ($("#grupo-mesa").hidden || !mesaAtual || document.hidden) return agendar();
       try {
-        const d = await api("/api/grupos/" + mesaAtual.id);
+        const pedida = mesaAtual.id;
+        const d = await api("/api/grupos/" + pedida);
+        if (!mesaAtual || mesaAtual.id !== pedida) return agendar();  // trocou de mesa no meio
         mesaAtual = d;
         renderizar(d);
       } catch (e) { /* tenta de novo */ }
@@ -232,8 +238,9 @@
     }));
     // Crônica: só acrescenta o que é novo
     const log = $("#grupo-log");
-    const novas = d.mensagens.filter((m) => m.id > ultimaMensagem);
+    const novas = d.mensagens.filter((m) => m.id > ultimaMensagem && !mensagensVistas.has(m.id));
     novas.forEach((m) => {
+      mensagensVistas.add(m.id);
       const p = el("div", { className: "grupo-msg grupo-" + m.papel });
       if (m.papel === "jogador") p.append(el("strong", { textContent: m.nome + ": " }));
       p.append(el("span", { textContent: m.texto }));
