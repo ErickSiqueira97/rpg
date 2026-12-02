@@ -204,6 +204,9 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
       resumo.textContent = linhas.join(" · ");
     }
     resumo.hidden = false;
+    // O número grande do resultado não pode ficar embaixo do HUD preso no alto (celular):
+    // a mesa inteira volta para a vista, com o scroll-margin-top da altura do HUD.
+    if (caixa.scrollIntoView) caixa.scrollIntoView({ block: "nearest" });
   };
 
   try {

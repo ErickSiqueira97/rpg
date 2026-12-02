@@ -98,14 +98,22 @@
   // ~1250 px da tela, o que dentro da loja (lista que rola) eram os 87 ícones de uma vez.
   // Um observador por área que rola (loja, mochila, página): o root precisa ser a própria área,
   // senão a margem de antecipação não vale para o que está escondido pela rolagem dela.
+  // Painel fixo (folha de detalhe no celular): a área que rola por fora não é o bloco que o
+  // contém, e o observador com ela de root nunca dispara (a imagem do detalhe ficava sem src).
+  // Por isso, ao achar um ancestral fixo antes da área que rola, a imagem baixa na hora.
   var observadoresImg = new Map();
+  var AGORA = {};
   function areaQueRola(el) {
     for (var p = el.parentElement; p && p !== document.body; p = p.parentElement) {
-      var o = getComputedStyle(p).overflowY;
+      var estilo = getComputedStyle(p);
+      var o = estilo.overflowY;
       if ((o === "auto" || o === "scroll") && p.scrollHeight > p.clientHeight) return p;
+      if (estilo.position === "fixed") return AGORA;
     }
     return null;
   }
+  // Detalhe de item e painéis pequenos que acabaram de abrir: sem espera.
+  var PAINEL_AGORA = ".inv-detalhes, .loja-detalhe, .inv-opcoes, .inv-det-opcoes";
   function carregarAgora(img) {
     if (img.dataset.srcset) img.srcset = img.dataset.srcset;
     if (img.dataset.src) img.src = img.dataset.src;
@@ -115,8 +123,9 @@
     if (srcset) img.dataset.srcset = srcset;
     if (!("IntersectionObserver" in window)) { carregarAgora(img); return img; }
     requestAnimationFrame(function () {
-      if (!img.isConnected) { carregarAgora(img); return; }
+      if (!img.isConnected || img.closest(PAINEL_AGORA)) { carregarAgora(img); return; }
       var root = areaQueRola(img);
+      if (root === AGORA) { carregarAgora(img); return; }
       var obs = observadoresImg.get(root);
       if (!obs) {
         obs = new IntersectionObserver(function (entradas, quem) {
