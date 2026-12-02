@@ -2711,3 +2711,4 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
 @media (min-width: 52rem) {
   .gravura [data-picker-for="via"] .catalog-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1rem; }
 }
+.gravura .inv-medalha[data-arte="ia"] > .inv-pips, .gravura .inv-medalha[data-arte="ia"] > .inv-naipe, .gravura .inv-medalha[data-arte="ia"] > .inv-qtd, .gravura .inv-medalha[data-arte="ia"] > .inv-selo { z-index: 2; }

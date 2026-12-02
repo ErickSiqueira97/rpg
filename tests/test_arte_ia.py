@@ -1,0 +1,79 @@
+"""Arte de IA aprovada (ART-BIBLE, 02/12/2026): arquivos, mapa do front-end e ids do catálogo."""
+
+import json
+from pathlib import Path
+
+from app import catalog, items
+from app.portraits import is_gallery_id
+
+RAIZ = Path(__file__).resolve().parents[1]
+IMG = RAIZ / "static" / "img"
+MAPA_JS = RAIZ / "static" / "arte-ia.js"
+# Derivados servidos: um ícone de 256 px fica bem abaixo disso; um retrato de 384 px também.
+MAX_ICONE = 40 * 1024
+MAX_RETRATO = 120 * 1024
+
+
+def _mapa() -> dict:
+    texto = MAPA_JS.read_text(encoding="utf-8")
+    return json.loads(texto.split("window.rpgArteIA = ", 1)[1].rsplit(";", 1)[0])
+
+
+def _ids(colecao) -> set[str]:
+    if isinstance(colecao, dict):
+        return set(colecao)
+    return {c["id"] if isinstance(c, dict) else c for c in colecao}
+
+
+def test_todo_arquivo_do_manifest_existe_e_tem_id_do_catalogo():
+    manifest = json.loads((IMG / "itens" / "manifest.json").read_text(encoding="utf-8"))
+    assert len(manifest) == 168
+    for entrada in manifest:
+        assert entrada["id"], entrada["slug"]
+        for lado, caminho in entrada["arquivos"].items():
+            arquivo = RAIZ / caminho.lstrip("/")
+            assert arquivo.exists(), caminho
+            assert lado in {"64", "128", "256"}
+
+
+def test_mapa_do_front_aponta_para_arquivos_e_ids_reais():
+    mapa = _mapa()
+    validos = {
+        "itens": set(items.ITEMS),
+        "classes": _ids(catalog.CLASS_STATS),
+        "vias": _ids(catalog.VIAS),
+        "espacos": {"arma", "distancia", "escudo", "armadura", "cabeca", "maos", "pes", "manto", "acessorio"},
+    }
+    for tipo, ids in validos.items():
+        for iid, base in mapa[tipo].items():
+            assert iid in ids, (tipo, iid)
+            for lado in mapa["lados"]:
+                assert (IMG / "itens" / f"{base}-{lado}.webp").exists(), (tipo, iid, lado)
+    # Tudo do catálogo que não é cosmético da mesa tem gravura; os cosméticos ficam em SVG.
+    sem_arte = {i for i, it in items.ITEMS.items() if i not in mapa["itens"]}
+    assert all(items.ITEMS[i].get("categoria") == "cosmetico" for i in sem_arte), sorted(sem_arte)
+    assert set(mapa["classes"]) == validos["classes"]
+    assert set(mapa["vias"]) == validos["vias"]
+    assert set(mapa["espacos"]) == validos["espacos"]
+
+
+def test_derivados_tem_tamanho_razoavel():
+    for arquivo in (IMG / "itens").rglob("*.webp"):
+        assert arquivo.stat().st_size <= MAX_ICONE, arquivo.name
+    for arquivo in (IMG / "retratos").rglob("*.webp"):
+        assert arquivo.stat().st_size <= MAX_RETRATO, arquivo.name
+
+
+def test_retratos_de_raca_resolvem_pelo_id_de_galeria():
+    mapa = _mapa()
+    racas = _ids(catalog.RACES)
+    for rid in mapa["racas"]:
+        assert rid in racas
+        assert is_gallery_id("raca:" + rid)
+        for largura in mapa["larguras"]:
+            assert (IMG / "retratos" / "racas" / f"{rid}-{largura}.webp").exists(), (rid, largura)
+
+
+def test_html_carrega_o_mapa_antes_do_inventario():
+    html = (RAIZ / "static" / "index.html").read_text(encoding="utf-8")
+    assert html.index("/static/arte-ia.js") < html.index("/static/inventario.js")
