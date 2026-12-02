@@ -88,6 +88,7 @@ function cartaoConjunto(c, dados, ctx) {
       try {
         desenhar(await api("/api/mesa/conjuntos/comprar", { method: "POST", body: JSON.stringify({ conjuntoId: c.id, chave: chave() }) }));
         avisar(`${c.nome} entrou na sua coleção.`);
+        window.rpgCelebrar?.("Na coleção", c.nome, "compra");
       } catch (e) {
         avisar(e.message);
         comprar.disabled = false;
@@ -154,6 +155,7 @@ function cartao(op, encaixe, dados, ctx) {
       try {
         desenhar(await api("/api/mesa/cosmeticos/comprar", { method: "POST", body: JSON.stringify({ itemId: op.itemId, chave: chave() }) }));
         avisar(`${op.nome} entrou na sua coleção.`);
+        window.rpgCelebrar?.("Na coleção", op.nome, "compra");
       } catch (e) {
         avisar(e.message);
         comprar.disabled = false;

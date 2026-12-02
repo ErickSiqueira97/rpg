@@ -54,6 +54,27 @@ export function linhasDoResumo(r) {
   return linhas;
 }
 
+// Placar do lance: o número que decide (total ou d20), contra o quê, e o veredito em palavra.
+// A conta completa continua em linhasDoResumo; o placar só dá a hierarquia para o olho.
+export function placarDoResumo(r) {
+  if (!r || r.efeito) return null;
+  const natural = r.natural ?? (r.dados || [])[0];
+  if (natural == null) return null;
+  const numero = r.total != null ? r.total : natural;
+  let veredito = "";
+  let tom = "";
+  if (r.resultado) {
+    const ataque = r.alvo === "CA";
+    if (r.critico) { veredito = "Crítico"; tom = "critico"; }
+    else if (r.resultado === "sucesso") { veredito = ataque ? "Acerto" : "Sucesso"; tom = "sucesso"; }
+    else { veredito = ataque ? "Erro" : "Falha"; tom = "falha"; }
+  }
+  const contra = r.cd != null ? `contra ${r.alvo || "CD"} ${r.cd}` : "";
+  const dano = r.dano ? `Dano ${r.dano}` : "";
+  const d20 = (r.dados || []).length > 1 ? `d20 ${r.dados.join(" e ")} (${r.modo}) → ${natural}` : `d20 ${natural}`;
+  return { numero, contra, veredito, tom, dano, d20 };
+}
+
 export function explicaResumo(etapa, resumo) {
   if (!resumo || !Array.isArray(resumo.dados)) return false;
   const valores = etapa.dados.map((d) => d.valor);
@@ -107,8 +128,23 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
   const mostrarResumo = () => {
     const linhas = linhasDoResumo(pedido.resumo);
     if (!linhas.length || !resumo.hidden) return;
-    resumo.textContent = linhas.join(" · ");
     resumo.dataset.resultado = pedido.resumo.critico ? "critico" : pedido.resumo.resultado || "";
+    const placar = placarDoResumo(pedido.resumo);
+    if (placar) {
+      // Número grande + veredito em selo; a conta inteira fica embaixo, menor.
+      const topo = no("span", "mesa-placar");
+      topo.append(no("span", "mesa-placar-numero", String(placar.numero)));
+      if (placar.contra) topo.append(no("span", "mesa-placar-contra", placar.contra));
+      if (placar.veredito) {
+        const selo = no("span", "mesa-placar-selo", placar.veredito);
+        selo.dataset.tom = placar.tom;
+        topo.append(selo);
+      }
+      if (placar.dano) topo.append(no("span", "mesa-placar-dano", placar.dano));
+      resumo.replaceChildren(topo, no("span", "mesa-placar-conta", linhas.join(" · ")));
+    } else {
+      resumo.textContent = linhas.join(" · ");
+    }
     resumo.hidden = false;
   };
 

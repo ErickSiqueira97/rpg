@@ -220,7 +220,16 @@
       estado.busca = "";
     }
     if (!dados.vitrine) {
-      host.replaceChildren(P.html("p", "inv-dica", dados.aviso || "Escolha um personagem para comprar com Runas."));
+      const dica = P.html("p", "inv-dica", dados.aviso || "Escolha um personagem para comprar com Runas.");
+      // Carregando: esqueleto com o formato da grade, para a tela não pular quando os itens chegam.
+      if (dados.aviso && /^Carregando/.test(dados.aviso)) {
+        const esqueleto = P.html("div", "loja-esqueleto");
+        esqueleto.setAttribute("aria-hidden", "true");
+        for (let i = 0; i < 8; i += 1) esqueleto.append(P.html("span", "esqueleto-celula"));
+        host.replaceChildren(dica, esqueleto);
+      } else {
+        host.replaceChildren(dica);
+      }
       return;
     }
     const ofertas = ofertasDa(dados.vitrine);

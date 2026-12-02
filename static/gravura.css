@@ -2475,3 +2475,124 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
 
 /* Loja: o botão de quem não tem saldo é legível e leva à aba Diamantes. */
 .loja .loja-faltam { opacity: 1; font-style: italic; }
+
+/* =====================================================================
+   Auditoria de UX (01/12/2026), lote do HUD. Ver AUDITORIA.md.
+   ===================================================================== */
+
+/* HUD da missão: Vida, PE e XP como medidores; preso no alto ao rolar a crônica. */
+#jogo .cena-estado.cena-estado {
+  position: sticky; top: 0; z-index: 5;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 0.4rem 0.9rem; align-items: end;
+  margin: 0.45rem -0.5rem 0; padding: 0.5rem 0.5rem 0.55rem;
+  background: var(--papel); border-bottom: 1px solid var(--filete);
+}
+#jogo .hud-medidor { min-width: 0; }
+#jogo .hud-topo { display: flex; align-items: baseline; gap: 0.35rem; margin: 0 0 0.2rem; font-variant-numeric: lining-nums tabular-nums; }
+#jogo .hud-rotulo { font: 600 0.75rem/1 var(--texto); text-transform: uppercase; letter-spacing: 0.12em; color: var(--sepia); }
+#jogo .hud-valor { font: 600 1.45rem/1 var(--texto); color: var(--tinta); font-variant-numeric: lining-nums tabular-nums; }
+#jogo .hud-max { font-size: 0.9rem; color: var(--sepia); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#jogo .hud-medidor .barra-pequena { display: block; width: 100%; height: 0.6rem; }
+#jogo .hud-medidor[data-tipo="pe"] .barra-pequena > span { background: var(--ouro); }
+#jogo .hud-medidor[data-tipo="xp"] .barra-pequena { height: 0.35rem; }
+#jogo .hud-medidor[data-tipo="xp"] .barra-pequena > span { background: var(--sepia); }
+#jogo .cena-estado[data-critico="true"] .hud-medidor[data-tipo="vida"] .hud-valor { color: var(--carmim); }
+#jogo .hud-etiqueta { margin-left: 0.4rem; padding: 0 0.35rem; border: 1px solid var(--carmim); color: var(--carmim); font: italic 0.85rem/1.4 var(--titulo-italico); }
+#jogo .hud-condicoes { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0; padding: 0; list-style: none; }
+#jogo .hud-condicoes .cena-condicao { margin: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  #jogo .cena-estado[data-critico="true"] .hud-medidor[data-tipo="vida"] .barra-pequena { animation: hud-pulso 1.6s ease-in-out infinite; }
+}
+@keyframes hud-pulso { 50% { box-shadow: 0 0 0 2px color-mix(in srgb, var(--carmim) 45%, transparent); } }
+/* Celular: HUD recolhido (Vida e PE lado a lado, XP fino embaixo). */
+@media (max-width: 32rem) {
+  #jogo .cena-estado.cena-estado { grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 0.25rem 0.7rem; padding: 0.35rem 0.5rem 0.4rem; }
+  #jogo .hud-valor { font-size: 1.2rem; }
+  #jogo .hud-medidor[data-tipo="xp"] { grid-column: 1 / -1; }
+  #jogo .hud-medidor[data-tipo="xp"] .hud-topo { display: none; }
+}
+
+/* Cartões dos inimigos no combate. */
+#jogo .cena-inimigos { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0.5rem; margin-top: 0.35rem; }
+#jogo .cena-inimigo.cena-inimigo {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.25rem 0.5rem;
+  margin: 0 !important; padding: 0.5rem 0.6rem; border: 1px solid var(--filete); background: color-mix(in srgb, var(--carmim) 5%, var(--papel));
+}
+#jogo .cena-inimigo-nome { margin: 0; font: 400 1.1rem/1.2 var(--titulo); color: var(--tinta); }
+#jogo .cena-inimigo-estado { font: italic 0.9rem/1.3 var(--titulo-italico); color: var(--sepia); }
+#jogo .cena-inimigo[data-estado="muito-ferido"] .cena-inimigo-estado, #jogo .cena-inimigo[data-estado="a-beira"] .cena-inimigo-estado { color: var(--carmim); }
+#jogo .cena-inimigo .barra-pequena { grid-column: 1 / -1; display: block; width: 100%; height: 0.55rem; }
+#jogo .cena-inimigo-numeros, #jogo .cena-inimigo-condicoes { grid-column: 1 / -1; margin: 0; font-size: 0.9rem; color: var(--sepia); font-variant-numeric: lining-nums; }
+
+/* Placar dos dados: número grande, contra o quê, veredito em selo; a conta embaixo. */
+.mesa-jogo-resumo:has(.mesa-placar) { display: grid; gap: 0.3rem; font-weight: 400; }
+.mesa-placar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.7rem; }
+.mesa-placar-numero { font: 600 2.4rem/1 var(--texto, serif); color: var(--tinta, #2b1d12); font-variant-numeric: lining-nums; }
+.mesa-placar-contra { font: italic 1rem/1.2 var(--titulo-italico, serif); color: var(--sepia, #5a3f27); }
+.mesa-placar-selo { padding: 0.25rem 0.7rem; border: 1px solid currentColor; font: 400 1.05rem/1.1 var(--titulo, serif); letter-spacing: 0.06em; }
+.mesa-placar-selo[data-tom="sucesso"] { color: var(--ouro-texto, #6e5418); box-shadow: inset 0 0 0 2px var(--papel, #eee2c6), inset 0 0 0 3px currentColor; }
+.mesa-placar-selo[data-tom="critico"] { color: var(--carmim-tinta, #fbf1dc); background: var(--carmim, #8c1c22); border-color: var(--carmim, #8c1c22); }
+.mesa-placar-selo[data-tom="falha"] { color: var(--sepia, #5a3f27); border-style: dashed; }
+.mesa-placar-dano { font: 600 0.95rem/1 var(--texto, serif); color: var(--carmim, #8c1c22); }
+.mesa-placar-conta { font-size: 0.85rem; color: var(--sepia, #5a3f27); font-weight: 400; }
+@media (prefers-reduced-motion: no-preference) {
+  .mesa-placar-selo { animation: carimbo 420ms cubic-bezier(.2, 1.4, .4, 1) both; }
+}
+@keyframes carimbo { from { transform: scale(1.6) rotate(-6deg); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Trilha de XP (preparar missão e ficha). */
+.gravura .xp-trilha { display: grid; grid-template-columns: auto minmax(4rem, 1fr) auto; align-items: center; gap: 0.5rem; max-width: 26rem; margin: 0.15rem 0 0.5rem; }
+.gravura .xp-trilha[hidden] { display: none; }
+.gravura .xp-trilha .barra-pequena { display: block; width: 100%; height: 0.4rem; border: 1px solid var(--filete); }
+.gravura .xp-trilha .barra-pequena > span { display: block; height: 100%; background: var(--sepia); }
+.gravura .xp-ponta { font-size: 0.85rem; color: var(--sepia); font-variant-numeric: lining-nums; white-space: nowrap; }
+
+/* Atributos em grade (criação e ficha). */
+.gravura .atributos-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 0.5rem; padding: 0; list-style: none; }
+.gravura .atributos-grade .atributo-celula {
+  display: grid; grid-template-columns: auto auto; justify-content: start; align-items: baseline; gap: 0 0.45rem;
+  padding: 0.5rem 0.6rem !important; border: 1px solid var(--filete) !important;
+}
+.gravura .atributo-nome { grid-column: 1 / -1; font: 600 0.75rem/1.2 var(--texto); text-transform: uppercase; letter-spacing: 0.1em; color: var(--sepia); }
+.gravura .atributo-valor { font: 600 1.9rem/1 var(--texto); color: var(--tinta); font-variant-numeric: lining-nums; }
+.gravura .atributo-mod { padding: 0.05rem 0.4rem; border: 1px solid var(--carmim); color: var(--carmim); font: 600 0.9rem/1.2 var(--texto); font-variant-numeric: lining-nums; }
+.gravura .atributo-celula small { grid-column: 1 / -1; margin-top: 0.2rem; font-size: 0.8rem; line-height: 1.3; color: var(--sepia); }
+
+/* Selo de comemoração (static/celebrar.js). */
+.celebracao { position: fixed; inset: 1rem 0 auto; z-index: 60; display: flex; justify-content: center; pointer-events: none; }
+.celebracao[hidden] { display: none; }
+.celebracao-selo {
+  display: grid; justify-items: center; gap: 0.1rem; padding: 0.7rem 1.4rem; max-width: calc(100vw - 2rem);
+  background: var(--papel); color: var(--tinta); border: 1px solid var(--ouro);
+  box-shadow: inset 0 0 0 3px var(--papel), inset 0 0 0 4px var(--ouro), 0 10px 30px rgb(0 0 0 / 30%);
+}
+.celebracao-selo strong { font: 400 1.6rem/1.1 var(--titulo); color: var(--ouro-texto); }
+.celebracao-selo span { font: italic 1rem/1.3 var(--titulo-italico); color: var(--sepia); text-align: center; }
+.celebracao-selo[data-tipo="nivel"] { border-color: var(--carmim); box-shadow: inset 0 0 0 3px var(--papel), inset 0 0 0 4px var(--carmim), 0 10px 30px rgb(0 0 0 / 30%); }
+.celebracao-selo[data-tipo="nivel"] strong { color: var(--carmim); }
+@media (prefers-reduced-motion: no-preference) {
+  .celebracao-selo { animation: carimbo 480ms cubic-bezier(.2, 1.4, .4, 1) both, celebracao-sai 400ms ease-in 2.4s forwards; }
+}
+@keyframes celebracao-sai { to { opacity: 0; transform: translateY(-0.5rem); } }
+
+/* Consequências da jogada entram uma a uma; item novo na mochila ganha brilho de ouro. */
+@media (prefers-reduced-motion: no-preference) {
+  #jogo #log .consequencias li { animation: consequencia-entra 360ms ease-out both; animation-delay: calc(var(--ordem, 0) * 90ms); }
+  #jogo #log .consequencias li[data-tipo="item"] { animation: consequencia-entra 360ms ease-out both, item-brilho 1.4s ease-out both; animation-delay: calc(var(--ordem, 0) * 90ms); }
+}
+@keyframes consequencia-entra { from { opacity: 0; transform: translateY(0.3rem); } }
+@keyframes item-brilho { 30% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--ouro) 55%, transparent); } }
+
+/* Espera do narrador: reticências que se escrevem. */
+@media (prefers-reduced-motion: no-preference) {
+  #jogo #log .narrando::after { content: "…"; display: inline-block; width: 0; overflow: hidden; vertical-align: bottom; white-space: nowrap; animation: pena 1.2s steps(4) infinite; }
+}
+@keyframes pena { to { width: 1.2em; } }
+
+/* Esqueleto da loja enquanto carrega. */
+.gravura .loja-esqueleto { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); gap: 0.5rem; margin-top: 0.6rem; }
+.gravura .esqueleto-celula { aspect-ratio: 1 / 1.15; border: 1px solid var(--filete); background: color-mix(in srgb, var(--filete) 12%, var(--papel)); }
+@media (prefers-reduced-motion: no-preference) {
+  .gravura .esqueleto-celula { animation: esqueleto 1.4s ease-in-out infinite; }
+}
+@keyframes esqueleto { 50% { opacity: 0.45; } }
