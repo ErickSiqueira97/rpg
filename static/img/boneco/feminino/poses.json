@@ -1,6 +1,6 @@
 {
  "corpo": "feminino",
- "largura": 469,
+ "largura": 596,
  "altura": 880,
  "ordem": [
   "manto",
@@ -63,63 +63,63 @@
  "camadas": {
   "manto": {
    "arquivo": "pecas/manto.webp",
-   "x": 66,
+   "x": 110,
    "y": 139,
    "w": 376,
    "h": 557
   },
   "base": {
    "arquivo": "base.webp",
-   "x": 106,
+   "x": 150,
    "y": 28,
    "w": 297,
    "h": 843
   },
   "perneiras": {
    "arquivo": "pecas/perneiras.webp",
-   "x": 160,
+   "x": 203,
    "y": 530,
    "w": 190,
    "h": 297
   },
   "bota-esq": {
    "arquivo": "pecas/bota-esq.webp",
-   "x": 160,
+   "x": 204,
    "y": 669,
    "w": 71,
    "h": 202
   },
   "bota-dir": {
    "arquivo": "pecas/bota-dir.webp",
-   "x": 281,
+   "x": 324,
    "y": 669,
    "w": 65,
    "h": 202
   },
   "espada": {
    "arquivo": "pecas/espada.webp",
-   "x": 370,
-   "y": 464,
-   "w": 71,
-   "h": 315
+   "x": 401,
+   "y": 426,
+   "w": 166,
+   "h": 428
   },
   "peitoral": {
    "arquivo": "pecas/peitoral.webp",
-   "x": 96,
+   "x": 139,
    "y": 119,
    "w": 315,
    "h": 423
   },
   "elmo": {
    "arquivo": "pecas/elmo.webp",
-   "x": 202,
+   "x": 245,
    "y": 16,
    "w": 105,
    "h": 130
   },
   "escudo": {
    "arquivo": "pecas/escudo.webp",
-   "x": 26,
+   "x": 69,
    "y": 375,
    "w": 176,
    "h": 190

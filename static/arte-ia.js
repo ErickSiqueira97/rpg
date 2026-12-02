@@ -9,63 +9,63 @@ window.rpgArteIA = {
      "arquivo": "base.webp",
      "h": 843,
      "w": 297,
-     "x": 106,
+     "x": 150,
      "y": 28
     },
     "bota-dir": {
      "arquivo": "pecas/bota-dir.webp",
      "h": 202,
      "w": 65,
-     "x": 281,
+     "x": 324,
      "y": 669
     },
     "bota-esq": {
      "arquivo": "pecas/bota-esq.webp",
      "h": 202,
      "w": 71,
-     "x": 160,
+     "x": 204,
      "y": 669
     },
     "elmo": {
      "arquivo": "pecas/elmo.webp",
      "h": 130,
      "w": 105,
-     "x": 202,
+     "x": 245,
      "y": 16
     },
     "escudo": {
      "arquivo": "pecas/escudo.webp",
      "h": 190,
      "w": 176,
-     "x": 26,
+     "x": 69,
      "y": 375
     },
     "espada": {
      "arquivo": "pecas/espada.webp",
-     "h": 315,
-     "w": 71,
-     "x": 370,
-     "y": 464
+     "h": 428,
+     "w": 166,
+     "x": 401,
+     "y": 426
     },
     "manto": {
      "arquivo": "pecas/manto.webp",
      "h": 557,
      "w": 376,
-     "x": 66,
+     "x": 110,
      "y": 139
     },
     "peitoral": {
      "arquivo": "pecas/peitoral.webp",
      "h": 423,
      "w": 315,
-     "x": 96,
+     "x": 139,
      "y": 119
     },
     "perneiras": {
      "arquivo": "pecas/perneiras.webp",
      "h": 297,
      "w": 190,
-     "x": 160,
+     "x": 203,
      "y": 530
     }
    },
@@ -88,7 +88,7 @@ window.rpgArteIA = {
      "bota-dir"
     ]
    },
-   "largura": 469,
+   "largura": 596,
    "ordem": [
     "manto",
     "base",
@@ -137,63 +137,63 @@ window.rpgArteIA = {
      "arquivo": "base.webp",
      "h": 843,
      "w": 312,
-     "x": 99,
+     "x": 143,
      "y": 26
     },
     "bota-dir": {
      "arquivo": "pecas/bota-dir.webp",
      "h": 216,
      "w": 69,
-     "x": 283,
+     "x": 327,
      "y": 655
     },
     "bota-esq": {
      "arquivo": "pecas/bota-esq.webp",
      "h": 216,
      "w": 76,
-     "x": 153,
+     "x": 196,
      "y": 655
     },
     "elmo": {
      "arquivo": "pecas/elmo.webp",
      "h": 140,
      "w": 113,
-     "x": 198,
+     "x": 242,
      "y": 9
     },
     "escudo": {
      "arquivo": "pecas/escudo.webp",
      "h": 190,
      "w": 176,
-     "x": 9,
+     "x": 53,
      "y": 370
     },
     "espada": {
      "arquivo": "pecas/espada.webp",
-     "h": 315,
-     "w": 71,
-     "x": 389,
-     "y": 456
+     "h": 441,
+     "w": 170,
+     "x": 417,
+     "y": 425
     },
     "manto": {
      "arquivo": "pecas/manto.webp",
      "h": 557,
      "w": 376,
-     "x": 66,
+     "x": 110,
      "y": 139
     },
     "peitoral": {
      "arquivo": "pecas/peitoral.webp",
      "h": 435,
      "w": 379,
-     "x": 65,
+     "x": 108,
      "y": 119
     },
     "perneiras": {
      "arquivo": "pecas/perneiras.webp",
      "h": 297,
      "w": 206,
-     "x": 152,
+     "x": 196,
      "y": 528
     }
    },
@@ -216,7 +216,7 @@ window.rpgArteIA = {
      "bota-dir"
     ]
    },
-   "largura": 469,
+   "largura": 596,
    "ordem": [
     "manto",
     "base",
@@ -455,7 +455,7 @@ window.rpgArteIA = {
   "sangue_de_colosso": "sangue_de_colosso",
   "sangue_de_dragao": "sangue_de_dragao"
  },
- "versao": "e11bf5cf21",
+ "versao": "cbe1bbb183",
  "vias": {
   "aura": "vias/via-aura",
   "culinaria": "vias/via-culinaria-batalha",

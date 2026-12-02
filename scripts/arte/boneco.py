@@ -66,7 +66,7 @@ CFG = {
         "bota-dir": dict(arquivo="pecas/bota-dir.png", anchor="bc", pos=(CX + 84, 1195), sx=0.46),
         "peitoral": dict(arquivo="pecas/peitoral-bracais-fauld.png", anchor=(340, 0), pos=(CX, 196), sx=0.74),
         "elmo": dict(arquivo="pecas/elmo.png", anchor="bc", pos=(CX, 236), sx=150 / 523),
-        "espada": dict(arquivo="pecas/espada.png", anchor=(101, 140), pos=(CX + 222, 708), sx=0.46, rot=-5),
+        "espada": dict(arquivo="pecas/espada.png", anchor=(101, 130), pos=(CX + 202, 686), sx=0.68, rot=-20),
         "escudo": dict(arquivo="pecas/escudo.png", anchor="c", pos=(CX - 212, 655), sx=0.35, rot=6),
     },
     "feminino": {
@@ -77,10 +77,15 @@ CFG = {
         "bota-dir": dict(arquivo="pecas-fem/bota-dir.png", anchor="bc", pos=(CX + 78, 1195), sx=0.43),
         "peitoral": dict(arquivo="pecas-fem/peitoral-bracais-fauld-fem.png", anchor=(277, 0), pos=(CX, 196), sx=0.76, sy=0.87),
         "elmo": dict(arquivo="pecas-fem/elmo.png", anchor="bc", pos=(CX, 232), sx=140 / 523),
-        "espada": dict(arquivo="pecas-fem/espada.png", anchor=(101, 140), pos=(CX + 196, 718), sx=0.46, rot=-5),
+        "espada": dict(arquivo="pecas-fem/espada.png", anchor=(101, 130), pos=(CX + 180, 686), sx=0.66, rot=-20),
         "escudo": dict(arquivo="pecas-fem/escudo.png", anchor="c", pos=(CX - 190, 662), sx=0.35, rot=6),
     },
 }
+
+
+# Espada: no protótipo (sx 0.46, -5°) ela ficava curta (~0,65 m) e ao lado da manopla. Aqui o
+# centro do punho (101, 130 no PNG) fica no centro da manopla direita da tela e a escala dá
+# ~0,95 m para um herói de ~1,75 m; inclinada 20° para fora, a ponta para perto do chão.
 
 
 def na_prancha(img: Image.Image, cfg: dict) -> Image.Image:
@@ -130,6 +135,9 @@ def gerar(origem: Path, saida: Path) -> dict:
     y0 = max(0, min(c[1] for c in caixas) - margem)
     x1 = min(CW, max(c[2] for c in caixas) + margem)
     y1 = min(CH, max(c[3] for c in caixas) + margem)
+    # simétrica em volta do centro do corpo: o herói fica no meio da vitrine
+    meia = max(CX - x0, x1 - CX)
+    x0, x1 = max(0, CX - meia), min(CW, CX + meia)
     escala = ALTURA_2X / (y1 - y0)
     largura, altura = round((x1 - x0) * escala), ALTURA_2X
     manifesto = {"escala": round(escala, 5), "prancha": [largura, altura], "arquivos": []}
