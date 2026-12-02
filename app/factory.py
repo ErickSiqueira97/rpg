@@ -436,8 +436,13 @@ def create_app(
         from app.poderes_mundo import arquetipo_para, kit_publico
 
         kit_id = arquetipo_para(str(sheet.get("classeId") or ""), str(sheet.get("subclasse") or ""), str(body.get("arquetipoId") or ""))
+        poderes_iniciais = kit_publico({"arquetipoKit": kit_id, "nivel": 1})
+        if poderes_iniciais:
+            # "Do arquétipo" só aparece quando o jogador escolheu esse arquétipo (referência "Quero ser").
+            # Sem escolha, o kit vem da classe e da subclasse e o arquétipo não é citado.
+            poderes_iniciais["arquetipoEscolhido"] = bool(body.get("arquetipoId")) and kit_id == str(body.get("arquetipoId"))
         return {
-            "poderesIniciais": kit_publico({"arquetipoKit": kit_id, "nivel": 1}),
+            "poderesIniciais": poderes_iniciais,
             "detalhamento": detail,
             "kitInicial": {
                 "equipados": [entry["nome"] for entry in kit["equipados"].values()],

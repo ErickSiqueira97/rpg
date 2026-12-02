@@ -4,6 +4,7 @@ from app.catalog import ensure_level_one_marks
 from app.engine.resolve import resolve_action
 from app.engine.sheet import blank_sheet
 from app.story import Character
+from conftest import em_combate  # noqa: E402
 
 ATTRS = {"forca": 12, "agilidade": 16, "vigor": 14, "percepcao": 14, "intelecto": 10, "essencia": 10}
 
@@ -34,7 +35,7 @@ def _skill_intent(**extra):
 
 def _resolve(hero, world, action, intent, seed="s"):
     return resolve_action(
-        character=hero, world=world, action=action, intent=intent,
+        character=hero, world=em_combate(world), action=action, intent=intent,
         seed=seed, mode="missao", profile="normal", abertura=False, now=0,
     )
 
@@ -115,3 +116,21 @@ def json_copy(value):
     import json
 
     return json.loads(json.dumps(value))
+
+
+def test_ataque_de_oportunidade_aparece_rotulado_na_mesa_uma_vez_por_rodada():
+    hero = _hero()
+    intent = _skill_intent(tipo="nenhum", intencao="mover", pericia="", falha="nenhum")
+    res = _resolve(hero, _world("Lobo", "Corvo", "Urso"), "me afasto para longe", intent)
+    oportunidade = [g for g in res["mesa"]["grupos"] if g["rotulo"].startswith("Ataque de oportunidade")]
+    assert [g["rotulo"] for g in oportunidade] == ["Ataque de oportunidade de Lobo"]
+    assert oportunidade[0]["quem"] == "inimigo"
+    # Na mesma rodada, a reação já foi gasta: um segundo afastamento não gera outro.
+    mundo = res["mundo"]
+    mundo["zona"] = "corpo"
+    for inimigo in mundo["inimigos"]:
+        inimigo["zona"] = "corpo"
+    assert mundo.get("oportunidadeUsada")
+    from app.engine.resolve import _enemy_turn
+
+    assert _enemy_turn(hero, mundo, hero.sheet, "s2|oportunidade", "missao", "normal", single_opportunity=True) == []

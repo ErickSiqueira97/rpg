@@ -442,6 +442,23 @@ def equipped_item(world: dict, slot: str) -> dict | None:
     return found if found and found["slot"] == slot else None
 
 
+def golpe_do_heroi(world: dict | None) -> dict:
+    """Com o que o herói ataca agora, para o atalho "Atacar" e para o narrador não inventar arma.
+
+    Mesma escolha do motor (combat._equipped_weapon_profile): no corpo a corpo a arma de mão;
+    longe, a de distância; sem arma equipada, o golpe desarmado."""
+    world = world or {}
+    longe = str(world.get("zona") or "corpo") != "corpo"
+    ordem = ("distancia", "arma") if longe else ("arma", "distancia")
+    for slot in ordem:
+        item = equipped_item(world, slot)
+        if item:
+            stored = (world.get("equipados") or {}).get(slot)
+            nome = str(stored.get("nome") if isinstance(stored, dict) and stored.get("nome") else item["nome"])
+            return {"texto": f"com {nome}", "arma": nome, "desarmado": False}
+    return {"texto": "com os punhos", "arma": "", "desarmado": True}
+
+
 def _two_handed_melee(world: dict) -> bool:
     weapon = equipped_item(world, "arma")
     return bool(weapon and "duas_maos" in weapon.get("propriedades", []))

@@ -56,6 +56,15 @@ def registrar_dados():
         _REGISTRO.reset(token)
 
 
+def anotar(origem: str, **dados) -> None:
+    """Anota um dado de apresentação (nome de quem rolou, conta do dano) para a mesa.
+
+    Não rola nem muda nada: só entra no registro ativo, se houver um."""
+    registro = _REGISTRO.get()
+    if registro is not None:
+        registro.append({"origem": origem, "lados": 0, "nota": dados})
+
+
 def roll_die(rng: random.Random, sides: int) -> int:
     return rng.randint(1, sides)
 

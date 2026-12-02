@@ -36,12 +36,12 @@
     const eu = d.lutadores.find((f) => f.voce);
     return r.id + "#" + (eu ? eu.assento : "?");
   }
-  async function encenarRolagem(host, rolagem, comClique, titulo, marca) {
+  async function encenarRolagem(host, rolagem, comClique, titulo, marca, ator) {
     marcarVista(marca);
     try {
-      mesaModulo = mesaModulo || await import("/static/mesa/mesa-jogo.js?v=9");
+      mesaModulo = mesaModulo || await import("/static/mesa/mesa-jogo.js?v=10");
       const visual = typeof visualDaMesa === "function" ? visualDaMesa() : {};
-      const node = await mesaModulo.jogarPedido(host, rolagem.mesa, { ...visual, semClique: !comClique, titulo });
+      const node = await mesaModulo.jogarPedido(host, rolagem.mesa, { ...visual, semClique: !comClique, titulo, ator });
       if (node) cartaoRolagem = { id: rolagem.id, node };
     } catch (error) {
       console.warn("Mesa de dados não abriu:", error);
@@ -65,7 +65,7 @@
         host.scrollIntoView({ block: "nearest" });
         const eu = d.lutadores.find((f) => f.voce);
         const titulo = eu && eu.assento === r.assento ? null : "Rolagem de " + nomeDoAssento(d, r.assento);
-        await encenarRolagem(host, r, false, titulo, marcaDaRolagem(d, r));
+        await encenarRolagem(host, r, false, titulo, marcaDaRolagem(d, r), titulo ? nomeDoAssento(d, r.assento) : "");
       }
     }
     if (dueloAtual && dueloAtual.id === d.id) renderizarDuelo(dueloAtual);
@@ -94,7 +94,7 @@
     } else if (!rolagemVista(marcaDaRolagem(d, r))) {
       const host = el("div", { className: "mesa-espera" });
       narrando.before(host);
-      await encenarRolagem(host, r, false, "Rolagem de " + nomeDoAssento(d, r.assento), marcaDaRolagem(d, r));
+      await encenarRolagem(host, r, false, "Rolagem de " + nomeDoAssento(d, r.assento), marcaDaRolagem(d, r), nomeDoAssento(d, r.assento));
     }
   }
 

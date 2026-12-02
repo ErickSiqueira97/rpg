@@ -358,6 +358,14 @@ def recuperar(store, saga_id: str, *, world: dict, action: str, orcamento: int =
 # --------------------------------------------------------------------------- validação da narração
 
 FALA = r"(diz|disse|fala|falou|responde|respondeu|pergunta|perguntou|grita|gritou|sussurra|sussurrou|murmura|comenta)"
+# Verbos e expressões que põem alguém NA cena (assistindo a luta, ao lado, reagindo).
+PRESENCA = (
+    r"(assist\w*|observ\w*|olh\w*|torc\w*|aplaud\w*|acompanh\w*|encar\w*|vigi\w*|testemunh\w*|"
+    r"recu\w*|se aproxim\w*|aparec\w*|surg\w*|chega\w*|ao seu lado|ao lado|a seu lado|na plateia|da beira|"
+    r"esta(?:o)? (?:ali|aqui|perto)|segur\w* o folego|prend\w* a respiracao)"
+)
+# Menção legítima de quem está longe: lembrança, plano ou o lugar onde ele está.
+AUSENCIA = r"(lembr\w*|record\w*|pens\w* em|saudade|em outra cidade|longe daqui|ficou em|ficaram em|esta em|estao em|espera\w* em)"
 
 
 def _paragrafos(narrativa: str) -> list[str]:
@@ -417,6 +425,25 @@ def validar(narrativa: str, *, world: dict, resolved: dict, conhecimento: dict |
         primeiro = _fold(npc["nome"]).split()[0]
         if len(primeiro) >= 3 and re.search(r"\b" + re.escape(primeiro) + r"\b[^.!?]{0,40}\b" + FALA + r"\b", texto):
             problemas.append(f"PERCEPÇÃO: {npc['nome']} está em {npc.get('local') or 'outro lugar'} e não pode falar com você agora.")
+
+    # PRESENÇA: NPC fora da lista de presentes descrito como se estivesse na cena (assistindo à luta...).
+    for npc in world.get("npcs") or []:
+        if not isinstance(npc, dict) or not npc.get("nome") or _fold(npc["nome"]) in presentes:
+            continue
+        primeiro = _fold(npc["nome"]).split()[0]
+        if len(primeiro) < 3:
+            continue
+        for frase in re.split(r"(?<=[.!?…])\s+", texto):
+            if not re.search(r"\b" + re.escape(primeiro) + r"\b", frase) or re.search(r"\b" + AUSENCIA + r"\b", frase):
+                continue
+            perto = (r"\b" + re.escape(primeiro) + r"\b[^.!?]{0,60}\b" + PRESENCA + r"\b",
+                     r"\b" + PRESENCA + r"\b[^.!?]{0,30}\b" + re.escape(primeiro) + r"\b")
+            if any(re.search(padrao, frase) for padrao in perto):
+                problemas.append(
+                    f"PRESENÇA: {npc['nome']} não está nesta cena (está em {npc.get('local') or 'outro lugar'}); "
+                    "não o descreva aqui, assistindo nem reagindo."
+                )
+                break
 
     # CONHECIMENTO: NPC presente citando objeto/pessoa que só conhece quem viu.
     if conhecimento:
