@@ -447,7 +447,15 @@ function renderCatalogPicker(type, items) {
     card.addEventListener("click", () => previewCatalogChoice(type, item, preview));
     const choose = document.createElement("button");
     choose.type = "button";
-    choose.textContent = "Escolher";
+    const jaSelecionada = select.value === value;
+    choose.textContent = jaSelecionada ? "Selecionada" : "Escolher";
+    if (jaSelecionada) {
+      // A opção atual não se escolhe de novo: o botão vira selo, desabilitado e destacado.
+      choose.disabled = true;
+      choose.classList.add("opcao-selecionada");
+      choose.setAttribute("aria-pressed", "true");
+      card.classList.add("catalog-option-atual");
+    }
     choose.addEventListener("focus", () => previewCatalogChoice(type, item, preview));
     choose.addEventListener("click", (event) => {
       event.stopPropagation();
@@ -2298,7 +2306,7 @@ function listaHabilidades(detalhamento) {
   ul.className = "lista-habilidades";
   const poderes = (detalhamento && detalhamento.poderes) || {};
   ((poderes.habilidadesNivel1 || {}).itens || []).forEach((item) => {
-    ul.append(linhaHabilidade(item.nome, item.descricao, item.pendente && item.escolha ? "A definir em jogo: " + item.escolha : ""));
+    ul.append(linhaHabilidade(item.nome, item.descricao, item.pendente ? "Você escolhe isto durante a aventura." : ""));
   });
   const energia = poderes.energia || {};
   if (Number(energia.peMax) > 0) {
@@ -2555,7 +2563,7 @@ async function renderizarRevisao() {
   const blocos = [cabeca, blocoOrigem, blocoVocacao, blocoAtributos, blocoCombate, blocoKit];
   if (poderes) {
     blocos.push(blocoRevisao("Seus poderes iniciais", 3, [dl([
-      ["Do arquétipo", poderes.arquetipo],
+      ...(poderes.arquetipoEscolhido ? [["Do arquétipo", poderes.arquetipo]] : []),
       ["Começa com", poderes.iniciais.map((p) => p.nome).join(", ")],
       ...(poderes.item ? [["Item", poderes.item]] : []),
       ["Ao subir de nível", poderes.trilha.map((p) => p.nome + " (nível " + p.nivel + ")").join(", ") || "—"],
@@ -2971,12 +2979,28 @@ function rotuloEstado(estado) {
   })[estado] || "não definido";
 }
 
+// Campo ainda vazio numa ficha nova: em vez de "não definido", diz como ele se preenche.
+const DICAS_CAMPO_VAZIO = {
+  "Objetivos pessoais": "o narrador anota os seus objetivos conforme você joga.",
+  "Especializações": "aparecem aqui quando o herói se especializa, ao subir de nível.",
+  "Traços de personalidade": "aparecem conforme você joga; o narrador anota o jeito do herói.",
+  "Características comportamentais": "aparecem conforme você joga.",
+  "Motivações": "o narrador anota conforme você joga.",
+  "Passado": "o narrador anota conforme você joga.",
+  "Procedência": "o narrador anota conforme você joga.",
+};
+
+function textoVazio(label, estado) {
+  if (estado && estado !== "nao_definido") return label + ": " + rotuloEstado(estado) + ".";
+  return label + ": " + (DICAS_CAMPO_VAZIO[label] || "ainda vazio; preenche-se durante a aventura.");
+}
+
 function textoCampo(field, label) {
-  if (!field) return label + ": não definido.";
+  if (!field) return textoVazio(label);
   if (field.valor != null && field.valor !== "") {
-    return label + ": " + field.valor + " · " + rotuloEstado(field.estado) + ".";
+    return label + ": " + field.valor + (field.estado && field.estado !== "nao_definido" ? " · " + rotuloEstado(field.estado) : "") + ".";
   }
-  return label + ": " + rotuloEstado(field.estado) + ".";
+  return textoVazio(label, field.estado);
 }
 
 function preencherFichaAventura(ficha, mundo) {
@@ -3072,8 +3096,11 @@ function preencherFichaAventura(ficha, mundo) {
 
   const energy = powers.energia || {};
   document.querySelector("#ficha-aventura-energia").textContent =
-    "Energia: " + (energy.fonte || rotuloEstado(energy.estado))
-      + (energy.fonte ? " · " + (energy.peMax || 0) + " PE (" + (energy.reserva || "sem reserva") + ")" : "");
+    energy.fonte
+      ? "Energia: " + energy.fonte + " · " + (energy.peMax || 0) + " PE (" + (energy.reserva || "sem reserva") + ")"
+      : Number(maxPe) > 0
+        ? "Energia: " + maxPe + " PE" + (reserve ? " (reserva " + reserve + ")" : "") + ". Fontes de poder novas aparecem na aba Técnicas do herói."
+        : "Energia: sem PE por enquanto. Fontes de poder aparecem na aba Técnicas do herói.";
   document.querySelector("#ficha-aventura-especializacao").textContent =
     textoLista(powers.especializacao, "Especializações");
   const abilities = (powers.habilidadesNivel1 && powers.habilidadesNivel1.itens || []).map((ability) => ({
@@ -3114,7 +3141,12 @@ function preencherFichaAventura(ficha, mundo) {
       ? textoLista(relations, "Relações importantes")
       : "Nenhuma relação registrada.";
 
+  const ordemIniciativa = textoOrdemIniciativa(mundo);
   const stats = (detail.estatisticas || []).map((stat) => {
+    if (stat.id === "iniciativa" && ordemIniciativa) {
+      // Em combate, a Iniciativa mostra a ordem rolada, não só a fórmula.
+      return { ...stat, formula: stat.formula + " · Ordem agora: " + ordemIniciativa };
+    }
     if (stat.id !== "pv") return stat;
     return { ...stat, valor: currentHp + "/" + maxHp };
   });
@@ -3144,9 +3176,9 @@ function textoLista(field, label) {
     return label + ": " + entries.map((entry) => typeof entry === "string"
       ? entry
       : entry && typeof entry === "object" ? (entry.nome || entry.descricao || JSON.stringify(entry))
-        : String(entry)).join(", ") + " · " + rotuloEstado(field.estado) + ".";
+        : String(entry)).join(", ") + (field.estado && field.estado !== "nao_definido" ? " · " + rotuloEstado(field.estado) : "") + ".";
   }
-  return label + ": " + rotuloEstado(field && field.estado) + ".";
+  return textoVazio(label, field && field.estado);
 }
 
 function textoAcontecimentos(field) {
@@ -3709,6 +3741,8 @@ function atualizarCena(mundo, resumo) {
       lista.append(cartao);
     });
     combate.append(lista);
+    const ordem = blocoIniciativa(mundo);
+    if (ordem) combate.append(ordem);
   }
 
   const linhas = String(resumo || "").split("\n").map((linha) => linha.replace(/^\s*-\s*/, "").trim()).filter(Boolean);
@@ -3723,6 +3757,47 @@ function atualizarCena(mundo, resumo) {
   ateAqui.hidden = !linhas.length;
   ateAqui.querySelector("summary").textContent = "Até aqui na missão (" + linhas.length + ")";
   atualizarAtalhos(mundo);
+}
+
+// Ordem de iniciativa rolada pelo motor no começo do combate: nome, valor e de quem é a vez.
+function textoOrdemIniciativa(mundo) {
+  const ini = mundo && mundo.iniciativa;
+  if (!ini || !ini.ativa || !(ini.ordem || []).length) return "";
+  return ini.ordem.map((item) => (item.heroi ? "Você" : item.nome) + " " + item.valor
+    + (item.chave === ini.vez ? " (vez agora)" : "")).join(" → ");
+}
+
+function blocoIniciativa(mundo) {
+  const ini = mundo && mundo.iniciativa;
+  if (!ini || !ini.ativa || !(ini.ordem || []).length) return null;
+  const bloco = document.createElement("section");
+  bloco.className = "cena-iniciativa";
+  bloco.setAttribute("aria-label", "Ordem de iniciativa");
+  const titulo = document.createElement("p");
+  titulo.className = "cena-iniciativa-titulo";
+  titulo.textContent = "Iniciativa" + (ini.rodada ? " · rodada " + ini.rodada : "");
+  const lista = document.createElement("ol");
+  lista.className = "cena-iniciativa-ordem";
+  ini.ordem.forEach((item) => {
+    const li = document.createElement("li");
+    li.dataset.heroi = item.heroi ? "true" : "false";
+    const vez = item.chave === ini.vez;
+    if (vez) li.setAttribute("aria-current", "step");
+    const nome = document.createElement("span");
+    nome.textContent = item.heroi ? "Você" : item.nome;
+    const valor = document.createElement("strong");
+    valor.textContent = String(item.valor);
+    valor.title = "d20 " + item.d20 + " " + sinal(item.mod);
+    li.append(nome, " ", valor);
+    if (vez) {
+      const selo = document.createElement("small");
+      selo.textContent = item.heroi ? "sua vez" : "vez agora";
+      li.append(" ", selo);
+    }
+    lista.append(li);
+  });
+  bloco.append(titulo, lista);
+  return bloco;
 }
 
 // Nomes das condições do motor (app/engine/condicoes.py); id desconhecido aparece como veio.
@@ -3763,7 +3838,9 @@ function atualizarAtalhos(mundo) {
   const ideias = [];
   if (inimigos.length) {
     const alvo = inimigos[0].nome;
-    ideias.push({ rotulo: "Atacar " + alvo, nota: "rolagem de ataque", texto: "Ataco " + alvo + (arma ? " com " + arma.nome : "") + "." });
+    // O servidor diz com o que o herói ataca (arma equipada ou punhos); o texto segue isso.
+    const golpe = mundo.golpe && mundo.golpe.texto ? mundo.golpe.texto : (arma ? "com " + arma.nome : "com os punhos");
+    ideias.push({ rotulo: "Atacar " + alvo, nota: "rolagem de ataque", texto: "Ataco " + alvo + " " + golpe + "." });
     if (mundo.peMax && pe > 0 && !nulo) {
       ideias.push({
         rotulo: via ? "Técnica de " + via : "Usar técnica",
@@ -3988,7 +4065,7 @@ async function mostrarMesaDoTurno(pedido, atual, contexto) {
   atual.before(host);
   const textoAntes = atual.textContent;
   try {
-    mesaJogoModulo = mesaJogoModulo || await import("/static/mesa/mesa-jogo.js?v=9");
+    mesaJogoModulo = mesaJogoModulo || await import("/static/mesa/mesa-jogo.js?v=10");
     await mesaJogoModulo.jogarPedido(host, pedido, {
       ...visualDaMesa(),
       aoEsperar: (esperando) => {
