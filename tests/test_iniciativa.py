@@ -73,11 +73,53 @@ def test_heroi_que_comeca_a_luta_rola_a_ordem_para_as_proximas_rodadas():
     world["inimigos"][0]["ativo"] = False  # o lobo ainda não está lutando
     res = _turno(world, acao="Ataco o lobo.", intent=_skill_intent(intencao="ataque", tipo="ataque", dificuldade="medio"))
     assert res["mundo"]["iniciativa"]["ativa"]
-    assert res["linhas"][-1].startswith("🎲 Iniciativa rolada: ")
+    # Rolada depois do golpe que abriu a luta, mas mostrada antes, com o veredito de quando vale.
+    assert res["linhas"][0].startswith("🎲 Iniciativa rolada: ")
+    assert "Você abriu a luta e agiu primeiro. Da próxima rodada em diante" in res["linhas"][0]
     assert "⏩ Quem ganhou a iniciativa age antes de você." not in res["linhas"]
+    grupos = res["mesa"]["grupos"]
+    quem = [g["quem"] for g in grupos]
+    assert quem[:2] == ["iniciativa", "iniciativa"] and "iniciativa" not in quem[2:]
+    assert res["mesa"]["iniciativa"]["abriu"] is True
 
 
 def test_duelo_e_campanha_em_grupo_nao_usam_esta_iniciativa():
     for extra in ({"pvp": True}, {"heroiChave": "u1"}):
         world = {**_world("Lobo"), **extra}
         assert "iniciativa" not in _turno(world)["mundo"]
+
+
+def _ordem(*valores):
+    """valores: (nome, total); o primeiro é o herói."""
+    itens = [{"nome": n, "heroi": i == 0, "valor": v} for i, (n, v) in enumerate(valores)]
+    itens.sort(key=lambda item: (-item["valor"], 0 if item["heroi"] else 1))
+    return itens
+
+
+def test_veredito_diz_quem_comeca_e_a_regra_do_empate():
+    from app.engine.resolve import _veredito_iniciativa
+
+    assert _veredito_iniciativa(_ordem(("Rin", 18), ("Lobo", 9)), False) == "Você começa."
+    assert _veredito_iniciativa(_ordem(("Rin", 9), ("Guardião", 17)), False) == "Guardião começa."
+    assert _veredito_iniciativa(_ordem(("Rin", 17), ("Guardião", 17)), False) == (
+        "Empate em 17 com Guardião: no empate, você começa.")
+    assert _veredito_iniciativa(_ordem(("Rin", 5), ("Lobo", 12)), True) == (
+        "Você abriu a luta e agiu primeiro. Da próxima rodada em diante, Lobo começa.")
+
+
+def test_mesa_mostra_cada_iniciativa_separada_com_lado_e_veredito_antes_do_ataque():
+    res = _turno(_world("Lobo"), acao="Ataco o lobo.", seed="v1",
+                 intent=_skill_intent(intencao="ataque", tipo="ataque", dificuldade="medio"))
+    mesa = res["mesa"]
+    grupos = mesa["grupos"]
+    assert [g["rotulo"] for g in grupos[:2]] == ["Sua iniciativa", "Iniciativa de Lobo"]
+    assert [g["lado"] for g in grupos[:2]] == ["jogador", "inimigo"]
+    assert all(g["quem"] != "iniciativa" for g in grupos[2:])
+    assert mesa["iniciativa"]["veredito"].endswith("começa.")
+    assert mesa["iniciativa"]["abriu"] is False
+    assert "Iniciativa decide quem age primeiro" in mesa["iniciativa"]["explicacao"]
+    assert mesa["iniciativa"]["veredito"] in res["linhas"][0]
+    # Sem iniciativa no turno, o pedido não traz veredito.
+    seguinte = _turno(res["mundo"], acao="Ataco o lobo.", seed="v2",
+                      intent=_skill_intent(intencao="ataque", tipo="ataque", dificuldade="medio"))
+    assert "iniciativa" not in (seguinte["mesa"] or {})

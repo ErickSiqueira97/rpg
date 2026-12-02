@@ -148,3 +148,49 @@ test("o cartão do ataque do jogador termina com 'Seu ataque', não com o ataque
   assert.ok(itens.includes("Dano de Bandido: D6 1 + modificador 2 = 3 contundente"));
   assert.ok(caixa);
 });
+
+test("iniciativa: cada lado rola sozinho, o veredito aparece e a mesa limpa antes do d20 do ataque", async () => {
+  const host = new No("div");
+  const passos = [];
+  const abrirMesa = async () => ({
+    modo: "falsa",
+    lancar: async (pedidos) => { passos.push(["lancar", pedidos.map((p) => `${p.tipo}:${p.valor}:${p.lado}`)]); },
+    limpar: () => passos.push(["limpar"]),
+    pular: () => {},
+    fechar: () => {},
+  });
+  const memoria = new Map();
+  const armazem = { getItem: (k) => memoria.get(k) ?? null, setItem: (k, v) => memoria.set(k, v) };
+  const combate = {
+    grupos: [
+      { rotulo: "Sua iniciativa", quem: "iniciativa", lado: "jogador", dados: [{ tipo: "d20", valor: 16 }] },
+      { rotulo: "Iniciativa de Guardião", quem: "iniciativa", lado: "inimigo", dados: [{ tipo: "d20", valor: 17 }] },
+      { rotulo: "Seu ataque", quem: "jogador", lado: "jogador", dados: [{ tipo: "d20", valor: 12 }] },
+    ],
+    resumo: null,
+    iniciativa: { veredito: "Empate em 17 com Guardião: no empate, você começa.", explicacao: "Iniciativa decide quem age primeiro.", abriu: false },
+  };
+  const fim = jogarPedido(host, combate, { abrirMesa, armazem, pausaVeredito: 0 });
+  for (let i = 0; i < 10 && !passos.some((p) => p[0] === "limpar"); i += 1) await new Promise((r) => setTimeout(r, 5));
+  // Os dois dados da iniciativa rolaram separados, cada um com a sua cor, e a mesa limpou.
+  assert.deepEqual(passos, [
+    ["lancar", ["d20:16:jogador"]],
+    ["lancar", ["d20:17:inimigo"]],
+    ["limpar"],
+  ]);
+  assert.equal(host.achar("mesa-jogo-veredito").textContent, "Empate em 17 com Guardião: no empate, você começa.");
+  assert.equal(host.achar("mesa-jogo-explica").textContent, "Iniciativa decide quem age primeiro.");
+  // Só então pede o d20 do ataque.
+  assert.equal(host.achar("mesa-jogo-lancar").hidden, false);
+  host.achar("mesa-jogo-lancar").click();
+  await fim;
+  assert.deepEqual(passos.at(-1), ["lancar", ["d20:12:jogador"]]);
+  assert.equal(memoria.get("rpg.iniciativaExplicada"), "1");
+});
+
+test("a explicação da iniciativa some depois das primeiras lutas", async () => {
+  const { deveExplicarIniciativa, LUTAS_COM_EXPLICACAO } = await import("../../static/mesa/mesa-jogo.js");
+  const memoria = new Map([["rpg.iniciativaExplicada", String(LUTAS_COM_EXPLICACAO)]]);
+  assert.equal(deveExplicarIniciativa({ getItem: (k) => memoria.get(k) ?? null }), false);
+  assert.equal(deveExplicarIniciativa({ getItem: () => null }), true);
+});

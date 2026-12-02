@@ -63,7 +63,7 @@ function preparar(pedidos) {
   const fisicos = [];
   pedidos.forEach((p, i) => {
     for (const d of expandirPedido(p)) {
-      fisicos.push({ tipo: d.tipo, face: d.face, papel: d.papel, pedido: i, destaque: !!p.destaque });
+      fisicos.push({ tipo: d.tipo, face: d.face, papel: d.papel, pedido: i, destaque: !!p.destaque, lado: p.lado === "inimigo" ? "inimigo" : "" });
     }
   });
   return fisicos;
@@ -106,7 +106,7 @@ class Mesa2D {
     this.raiz.innerHTML = "";
     const nos = dados.map((d) => {
       const no = document.createElement("div");
-      no.className = "mesa-2d-dado" + (d.destaque ? " destaque" : "");
+      no.className = "mesa-2d-dado" + (d.destaque ? " destaque" : "") + (d.lado === "inimigo" ? " inimigo" : "");
       no.style.clipPath = FORMA_2D[d.tipo];
       no.dataset.tipo = d.tipo;
       this.raiz.appendChild(no);
@@ -135,6 +135,7 @@ class Mesa2D {
     });
   }
   pular() { this.pulou = true; }
+  limpar() { this.raiz.innerHTML = ""; }
   definirVisual() {}
   estatisticas() { return { modo: "2d" }; }
   zerarMedidas() {}
@@ -198,6 +199,8 @@ export async function abrirMesa(container, opcoes = {}) {
       }
     },
     pular: () => mesa.pular(),
+    // Tira os dados parados da bandeja (ex.: a iniciativa antes do d20 do ataque).
+    limpar: () => mesa.limpar(),
     definirVisual: (v) => mesa.definirVisual(v),
     estatisticas: () => ({ modo, ...mesa.estatisticas() }),
     zerarMedidas: () => mesa.zerarMedidas(),

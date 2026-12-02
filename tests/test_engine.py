@@ -319,8 +319,10 @@ def test_ataque_escreve_a_linha_no_chat():
         character=hero, world=world, action="eu ataco o guarda", intent=intent, seed="atk",
         mode="missao", profile="normal", abertura=False, now=0,
     )
-    assert resolved["linhas"][0].startswith("⚔️ Ataque")
-    assert "vs CA" in resolved["linhas"][0] or "natural" in resolved["linhas"][0]
+    # A iniciativa (rolada porque o golpe abriu a luta) vem antes no texto; o golpe logo depois.
+    linhas = [linha for linha in resolved["linhas"] if not linha.startswith("🎲 Iniciativa")]
+    assert linhas[0].startswith("⚔️ Ataque")
+    assert "vs CA" in linhas[0] or "natural" in linhas[0]
 
 
 def test_acao_repetida_nao_rola_de_novo():
