@@ -1529,6 +1529,13 @@ def create_app(
         # A página é só a casca; os dados vêm de /api/admin/*, que confere o papel de admin.
         return FileResponse(f"{STATIC}/admin.html", headers={"Cache-Control": "no-cache", "X-Robots-Tag": "noindex"})
 
+    @app.get("/favicon.ico", include_in_schema=False)
+    async def favicon():
+        # O navegador pede /favicon.ico por conta própria; a resposta é a moeda de runa do jogo.
+        return FileResponse(
+            f"{STATIC}/art/moeda-runa.svg", media_type="image/svg+xml", headers={"Cache-Control": "public, max-age=86400"}
+        )
+
     @app.get("/changelog")
     async def changelog():
         # A página sempre confere a versão nova; CSS/JS têm ?v= e podem ficar em cache.

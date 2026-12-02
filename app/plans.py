@@ -76,8 +76,9 @@ def character_limit_message(slots: dict) -> str:
     limite, assinatura, teto = slots["limite"], slots["assinatura"], slots["teto"]
     if not slots["assinante"]:
         vagas = "1 personagem ativo" if limite == 1 else f"{limite} personagens ativos"
+        nome_plano = "teste" if slots.get("plano") == "trial" else "grátis"
         return (
-            f"O plano grátis tem {vagas}, e você já está usando essa vaga. "
+            f"O plano {nome_plano} tem {vagas}, e você já está usando essa vaga. "
             "Para criar outro agora, você pode apagar um personagem e começar de novo. "
             f"Se quiser jogar com mais de um, a assinatura Pro libera {assinatura} personagens ativos, "
             f"com vagas extras avulsas até {teto}. "
