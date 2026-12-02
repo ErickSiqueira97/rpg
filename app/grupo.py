@@ -548,6 +548,12 @@ class GrupoService:
             historia = ato.script
             mundo = json.loads(grupo["world_json"])
             dados = json.loads(grupo["dados_json"] or "{}")
+            if abertura:
+                if indice in (dados.get("aberturas") or []):
+                    # Uma abertura por cena (ato): repetir a chamada não regera nem regrava o texto.
+                    salvo = True
+                    return ""
+                dados["aberturas"] = [*(dados.get("aberturas") or []), indice]
             membros = {m["user_id"]: m for m in self._membros(grupo_id) if m["state"] == "aceito"}
             fichas = {uid: self._personagem(uid, m["character_id"]) for uid, m in membros.items()}
             nomes = {uid: f.name for uid, f in fichas.items()}
@@ -646,9 +652,12 @@ class GrupoService:
             proximo = indice + 1 if terminou and indice + 1 < len(campanha.atos) else None
             ordem = [uid for uid in mundo["grupo"].get("ordem") or fichas if uid in fichas]
             with self.store._lock, self.db:
-                atual = self.db.execute("SELECT state, round FROM grupos WHERE id = ?", (grupo_id,)).fetchone()
+                atual = self.db.execute("SELECT state, round, dados_json FROM grupos WHERE id = ?", (grupo_id,)).fetchone()
                 if atual["state"] != "ativo" or int(atual["round"]) != rodada:
                     raise GrupoErro(409, "rodada", "A mesa mudou enquanto a rodada era narrada.")
+                if abertura and indice in (json.loads(atual["dados_json"] or "{}").get("aberturas") or []):
+                    salvo = True  # outra chamada gravou a abertura deste ato primeiro: nada é regravado
+                    return ""
                 for acao in por_assento:
                     self._mensagem(grupo_id, rodada, "jogador", acao["user_id"], acao["texto"], now)
                 self._mensagem(grupo_id, rodada, "narrador", None, texto, now)
