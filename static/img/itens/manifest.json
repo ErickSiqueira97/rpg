@@ -1,0 +1,3194 @@
+[
+ {
+  "slug": "espada-longa",
+  "categoria": "armas",
+  "nome": "Espada longa",
+  "arquivo": "armas/espada-longa.jpg",
+  "seed": 372572,
+  "arquivo_origem_hf": "f883e8a805fa9ac10e18b2588b1a0c4ba364dc5b66a3aa507c9bf36828044e43.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 0.89,
+  "regenerado_v2": false,
+  "id": "espada_longa",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/armas/espada-longa-64.webp",
+   "128": "/static/img/itens/armas/espada-longa-128.webp",
+   "256": "/static/img/itens/armas/espada-longa-256.webp"
+  }
+ },
+ {
+  "slug": "machado-grande",
+  "categoria": "armas",
+  "nome": "Machado grande",
+  "arquivo": "armas/machado-grande.jpg",
+  "seed": 342209,
+  "arquivo_origem_hf": "de6f0d1a333ad5d96d6d6c0855103a1d3ee3e91c375f5e9558a2c8a172121f1c.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.13,
+  "regenerado_v2": false,
+  "id": "machado_grande",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/armas/machado-grande-64.webp",
+   "128": "/static/img/itens/armas/machado-grande-128.webp",
+   "256": "/static/img/itens/armas/machado-grande-256.webp"
+  }
+ },
+ {
+  "slug": "rapieira",
+  "categoria": "armas",
+  "nome": "Rapieira",
+  "arquivo": "armas/rapieira.jpg",
+  "seed": 984392,
+  "arquivo_origem_hf": "4e1124ea5bc4ed9c592ef2e85ec0462265bc78349ff6bac8a683fb8ec9244fc6.webp",
+  "dessaturacao": 1.0,
+  "nota": "(substitui; sem guarda de cesto, aceitável)",
+  "escala_enquadramento": 0.89,
+  "regenerado_v2": false,
+  "id": "rapieira",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/armas/rapieira-64.webp",
+   "128": "/static/img/itens/armas/rapieira-128.webp",
+   "256": "/static/img/itens/armas/rapieira-256.webp"
+  }
+ },
+ {
+  "slug": "espada-curta",
+  "categoria": "armas",
+  "nome": "Espada curta",
+  "arquivo": "armas/espada-curta.jpg",
+  "seed": 743719,
+  "arquivo_origem_hf": "ffa8a44db542af10717bbc7adc0a1463a642afd3790c406c32df9fe56e25dd07.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.12,
+  "regenerado_v2": false,
+  "id": "espada_curta",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/armas/espada-curta-64.webp",
+   "128": "/static/img/itens/armas/espada-curta-128.webp",
+   "256": "/static/img/itens/armas/espada-curta-256.webp"
+  }
+ },
+ {
+  "slug": "adaga",
+  "categoria": "armas",
+  "nome": "Adaga",
+  "arquivo": "armas/adaga.jpg",
+  "seed": 924915,
+  "arquivo_origem_hf": "41fec5ce5a67d3124640c1394b749860e0347da242f079111561c4290af81148.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.22,
+  "regenerado_v2": false,
+  "id": "adaga",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/armas/adaga-64.webp",
+   "128": "/static/img/itens/armas/adaga-128.webp",
+   "256": "/static/img/itens/armas/adaga-256.webp"
+  }
+ },
+ {
+  "slug": "bordao",
+  "categoria": "armas",
+  "nome": "Bordão",
+  "arquivo": "armas/bordao.jpg",
+  "seed": 941919,
+  "arquivo_origem_hf": "cd0b321572bfbfbfa7ff58b023dd03f28fe7cc7dca0a64998159cec3831ac69b.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.02,
+  "regenerado_v2": false,
+  "id": "bordao",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/armas/bordao-64.webp",
+   "128": "/static/img/itens/armas/bordao-128.webp",
+   "256": "/static/img/itens/armas/bordao-256.webp"
+  }
+ },
+ {
+  "slug": "maca",
+  "categoria": "armas",
+  "nome": "Maça",
+  "arquivo": "armas/maca.jpg",
+  "seed": 463261,
+  "arquivo_origem_hf": "83e1d435b3747a3395834fbd6f7c016b93167a007957a9baa853efa07e7294d2.webp",
+  "dessaturacao": 1.0,
+  "nota": "(substitui a anterior)",
+  "escala_enquadramento": 0.93,
+  "regenerado_v2": false,
+  "id": "maca",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/armas/maca-64.webp",
+   "128": "/static/img/itens/armas/maca-128.webp",
+   "256": "/static/img/itens/armas/maca-256.webp"
+  }
+ },
+ {
+  "slug": "frigideira",
+  "categoria": "armas",
+  "nome": "Frigideira de ferro",
+  "arquivo": "armas/frigideira.jpg",
+  "seed": 647641,
+  "arquivo_origem_hf": "17866a54a4458c9102dfb9da15c8324bfea0005349ada1c809a01607c2c99271.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.4,
+  "regenerado_v2": false,
+  "id": "frigideira",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/armas/frigideira-64.webp",
+   "128": "/static/img/itens/armas/frigideira-128.webp",
+   "256": "/static/img/itens/armas/frigideira-256.webp"
+  }
+ },
+ {
+  "slug": "arco-curto",
+  "categoria": "armas",
+  "nome": "Arco curto",
+  "arquivo": "armas/arco-curto.jpg",
+  "seed": 379287,
+  "arquivo_origem_hf": "98886db1bda86ecd8a8dcd11bd7d3708ae50d9346f6555fb0061e8db9c56d82a.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 0.92,
+  "regenerado_v2": false,
+  "id": "arco_curto",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/armas/arco-curto-64.webp",
+   "128": "/static/img/itens/armas/arco-curto-128.webp",
+   "256": "/static/img/itens/armas/arco-curto-256.webp"
+  }
+ },
+ {
+  "slug": "arco-longo",
+  "categoria": "armas",
+  "nome": "Arco longo",
+  "arquivo": "armas/arco-longo.jpg",
+  "seed": 353349,
+  "arquivo_origem_hf": "dd9c3a31d6e6371fd9b436be122ba74ab786d4be78f0593b4b6208c9de945c45.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 0.95,
+  "regenerado_v2": false,
+  "id": "arco_longo",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/armas/arco-longo-64.webp",
+   "128": "/static/img/itens/armas/arco-longo-128.webp",
+   "256": "/static/img/itens/armas/arco-longo-256.webp"
+  }
+ },
+ {
+  "slug": "besta-leve",
+  "categoria": "armas",
+  "nome": "Besta leve",
+  "arquivo": "armas/besta-leve.jpg",
+  "seed": 975449,
+  "arquivo_origem_hf": "64f9eb202c7abb6ccc4ecdeede38c0604e6d02bde9c87cf51fbe0d924a6525a8.webp",
+  "dessaturacao": 1.0,
+  "nota": "(substitui)",
+  "escala_enquadramento": 1.14,
+  "regenerado_v2": false,
+  "id": "besta_leve",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/armas/besta-leve-64.webp",
+   "128": "/static/img/itens/armas/besta-leve-128.webp",
+   "256": "/static/img/itens/armas/besta-leve-256.webp"
+  }
+ },
+ {
+  "slug": "besta-pesada",
+  "categoria": "armas",
+  "nome": "Besta pesada",
+  "arquivo": "armas/besta-pesada.jpg",
+  "seed": 181918,
+  "arquivo_origem_hf": "79091300b704b7efd23452d3649ae429fb7e4eea4370695e14200b2174aa5811.webp",
+  "dessaturacao": 1.0,
+  "nota": "(substitui)",
+  "escala_enquadramento": 1.1,
+  "regenerado_v2": false,
+  "id": "besta_pesada",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/armas/besta-pesada-64.webp",
+   "128": "/static/img/itens/armas/besta-pesada-128.webp",
+   "256": "/static/img/itens/armas/besta-pesada-256.webp"
+  }
+ },
+ {
+  "slug": "lamina-primeiro-rasgo",
+  "categoria": "armas",
+  "nome": "Lâmina do Primeiro Rasgo",
+  "arquivo": "armas/lamina-primeiro-rasgo.jpg",
+  "seed": 930662,
+  "arquivo_origem_hf": "aad2bd6394610e35cce8260a7df662a7e6f43e4b7150a0c562531687280a5de7.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 0.96,
+  "regenerado_v2": false,
+  "id": "lamina_primeiro_rasgo",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/armas/lamina-primeiro-rasgo-64.webp",
+   "128": "/static/img/itens/armas/lamina-primeiro-rasgo-128.webp",
+   "256": "/static/img/itens/armas/lamina-primeiro-rasgo-256.webp"
+  }
+ },
+ {
+  "slug": "broquel",
+  "categoria": "escudos",
+  "nome": "Broquel",
+  "arquivo": "escudos/broquel.jpg",
+  "seed": 384703,
+  "arquivo_origem_hf": "c7a30be42cef261d0feeb3c972d9711c2339f8064545ee686f25a32ff78ab8b1.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.47,
+  "regenerado_v2": false,
+  "id": "broquel",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/escudos/broquel-64.webp",
+   "128": "/static/img/itens/escudos/broquel-128.webp",
+   "256": "/static/img/itens/escudos/broquel-256.webp"
+  }
+ },
+ {
+  "slug": "broquel-vigia",
+  "categoria": "escudos",
+  "nome": "Broquel do vigia",
+  "arquivo": "escudos/broquel-vigia.jpg",
+  "seed": 495454,
+  "arquivo_origem_hf": "13abb161e455048acf7c25ca3a8384f2a6df32c5912486d2b1ed258237498bfc.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.41,
+  "regenerado_v2": false,
+  "id": "broquel_vigia",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/escudos/broquel-vigia-64.webp",
+   "128": "/static/img/itens/escudos/broquel-vigia-128.webp",
+   "256": "/static/img/itens/escudos/broquel-vigia-256.webp"
+  }
+ },
+ {
+  "slug": "escudo-bastiao",
+  "categoria": "escudos",
+  "nome": "Escudo do bastião",
+  "arquivo": "escudos/escudo-bastiao.jpg",
+  "seed": 302466,
+  "arquivo_origem_hf": "18bd8ad900debf456e1f0df3847cab6bbd1637134610d240b7c37129b36e526a.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.17,
+  "regenerado_v2": false,
+  "id": "escudo_bastiao",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/escudos/escudo-bastiao-64.webp",
+   "128": "/static/img/itens/escudos/escudo-bastiao-128.webp",
+   "256": "/static/img/itens/escudos/escudo-bastiao-256.webp"
+  }
+ },
+ {
+  "slug": "escudo-lume",
+  "categoria": "escudos",
+  "nome": "Escudo do lume",
+  "arquivo": "escudos/escudo-lume.jpg",
+  "seed": 110141,
+  "arquivo_origem_hf": "4cc3a8d3cb526c1a2096d2a4544977d340cf701b545172fe6ebe42b71bf1d411.webp",
+  "dessaturacao": 0.7,
+  "nota": "",
+  "escala_enquadramento": 1.32,
+  "regenerado_v2": false,
+  "id": "escudo_lume",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/escudos/escudo-lume-64.webp",
+   "128": "/static/img/itens/escudos/escudo-lume-128.webp",
+   "256": "/static/img/itens/escudos/escudo-lume-256.webp"
+  }
+ },
+ {
+  "slug": "couro",
+  "categoria": "armaduras",
+  "nome": "Armadura de couro",
+  "arquivo": "armaduras/couro.jpg",
+  "seed": 718967,
+  "arquivo_origem_hf": "81516d53e4a10ba60c26da35e03adaf8b1504320139f2ae49b24a571ac1d4518.webp",
+  "dessaturacao": 0.7,
+  "nota": "(substitui; colete de couro)",
+  "escala_enquadramento": 1.37,
+  "regenerado_v2": false,
+  "id": "couro",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/armaduras/couro-64.webp",
+   "128": "/static/img/itens/armaduras/couro-128.webp",
+   "256": "/static/img/itens/armaduras/couro-256.webp"
+  }
+ },
+ {
+  "slug": "couro-batido",
+  "categoria": "armaduras",
+  "nome": "Armadura de couro batido",
+  "arquivo": "armaduras/couro-batido.jpg",
+  "seed": 934123,
+  "arquivo_origem_hf": "c4adee0490fbd7f362f87de2a8c6fa43bacfd9abc588a104e07aa5b156d0c67d.webp",
+  "dessaturacao": 1.0,
+  "nota": "v2: regenerado no HF",
+  "escala_enquadramento": 1.02,
+  "regenerado_v2": true,
+  "id": "couro_batido",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/armaduras/couro-batido-64.webp",
+   "128": "/static/img/itens/armaduras/couro-batido-128.webp",
+   "256": "/static/img/itens/armaduras/couro-batido-256.webp"
+  }
+ },
+ {
+  "slug": "gibao-peles",
+  "categoria": "armaduras",
+  "nome": "Gibão de peles",
+  "arquivo": "armaduras/gibao-peles.jpg",
+  "seed": 170503,
+  "arquivo_origem_hf": "60b01c9837f5dee0321d461618bf57b1f979dc1cede72f520aef10a935acb751.webp",
+  "dessaturacao": 0.7,
+  "nota": "",
+  "escala_enquadramento": 1.06,
+  "regenerado_v2": false,
+  "id": "gibao_peles",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/armaduras/gibao-peles-64.webp",
+   "128": "/static/img/itens/armaduras/gibao-peles-128.webp",
+   "256": "/static/img/itens/armaduras/gibao-peles-256.webp"
+  }
+ },
+ {
+  "slug": "camisao-malha",
+  "categoria": "armaduras",
+  "nome": "Camisão de malha",
+  "arquivo": "armaduras/camisao-malha.jpg",
+  "seed": 838653,
+  "arquivo_origem_hf": "edf205fe71562f3884718539df3ca51a1ddfeb3a78d6544892b4f36e76ddfe7a.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.2,
+  "regenerado_v2": false,
+  "id": "camisao_malha",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/armaduras/camisao-malha-64.webp",
+   "128": "/static/img/itens/armaduras/camisao-malha-128.webp",
+   "256": "/static/img/itens/armaduras/camisao-malha-256.webp"
+  }
+ },
+ {
+  "slug": "peitoral-aco",
+  "categoria": "armaduras",
+  "nome": "Peitoral de aço",
+  "arquivo": "armaduras/peitoral-aco.jpg",
+  "seed": 693923,
+  "arquivo_origem_hf": "8d04a67eca6afbe9053901cf57b27ada939e1f55d45b690e296d5b2d4cffd76e.webp",
+  "dessaturacao": 1.0,
+  "nota": "CROP_BORDA_PRETA",
+  "escala_enquadramento": 1.21,
+  "regenerado_v2": false,
+  "id": "peitoral_aco",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/armaduras/peitoral-aco-64.webp",
+   "128": "/static/img/itens/armaduras/peitoral-aco-128.webp",
+   "256": "/static/img/itens/armaduras/peitoral-aco-256.webp"
+  }
+ },
+ {
+  "slug": "meia-armadura",
+  "categoria": "armaduras",
+  "nome": "Meia-armadura",
+  "arquivo": "armaduras/meia-armadura.jpg",
+  "seed": 784660,
+  "arquivo_origem_hf": "c252374e4621c82cd1013e19a849b6c4c25db172d57e1911291b2018b1bdd0d4.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.32,
+  "regenerado_v2": false,
+  "id": "meia_armadura",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/armaduras/meia-armadura-64.webp",
+   "128": "/static/img/itens/armaduras/meia-armadura-128.webp",
+   "256": "/static/img/itens/armaduras/meia-armadura-256.webp"
+  }
+ },
+ {
+  "slug": "cota-malha",
+  "categoria": "armaduras",
+  "nome": "Cota de malha",
+  "arquivo": "armaduras/cota-malha.jpg",
+  "seed": 977902,
+  "arquivo_origem_hf": "349acebafbca7be8a6063928509f5e568f34d6764f992191186b6b33498e2fef.webp",
+  "dessaturacao": 0.7,
+  "nota": "(vem com elmo)",
+  "escala_enquadramento": 0.97,
+  "regenerado_v2": false,
+  "id": "cota_malha",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/armaduras/cota-malha-64.webp",
+   "128": "/static/img/itens/armaduras/cota-malha-128.webp",
+   "256": "/static/img/itens/armaduras/cota-malha-256.webp"
+  }
+ },
+ {
+  "slug": "placas",
+  "categoria": "armaduras",
+  "nome": "Armadura de placas",
+  "arquivo": "armaduras/placas.jpg",
+  "seed": 584089,
+  "arquivo_origem_hf": "0a7245a12348c66e88a49089be7d79fb1299bde71a2567cb969061d0f29d877f.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.19,
+  "regenerado_v2": false,
+  "id": "placas",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/armaduras/placas-64.webp",
+   "128": "/static/img/itens/armaduras/placas-128.webp",
+   "256": "/static/img/itens/armaduras/placas-256.webp"
+  }
+ },
+ {
+  "slug": "couraca-vigia",
+  "categoria": "armaduras",
+  "nome": "Couraça do vigia",
+  "arquivo": "armaduras/couraca-vigia.jpg",
+  "seed": 860321,
+  "arquivo_origem_hf": "5c1c4a0c86c13b871ba6e76dca9aaa121f1ba6f8a103af4d778a5b98c692a90b.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.35,
+  "regenerado_v2": false,
+  "id": "couraca_vigia",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/armaduras/couraca-vigia-64.webp",
+   "128": "/static/img/itens/armaduras/couraca-vigia-128.webp",
+   "256": "/static/img/itens/armaduras/couraca-vigia-256.webp"
+  }
+ },
+ {
+  "slug": "gibao-velado",
+  "categoria": "armaduras",
+  "nome": "Gibão velado",
+  "arquivo": "armaduras/gibao-velado.jpg",
+  "seed": 438396,
+  "arquivo_origem_hf": "b84635f10bad962189587ead091e8bf4972f3cd3a9a1a4bb532b96b3c66ae489.webp",
+  "dessaturacao": 0.7,
+  "nota": "",
+  "escala_enquadramento": 1.22,
+  "regenerado_v2": false,
+  "id": "gibao_velado",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/armaduras/gibao-velado-64.webp",
+   "128": "/static/img/itens/armaduras/gibao-velado-128.webp",
+   "256": "/static/img/itens/armaduras/gibao-velado-256.webp"
+  }
+ },
+ {
+  "slug": "gibao-rubro",
+  "categoria": "armaduras",
+  "nome": "Gibão rubro",
+  "arquivo": "armaduras/gibao-rubro.jpg",
+  "seed": 643187,
+  "arquivo_origem_hf": "bdd09acc0bae86afbf84a36938a994f77c9b5daf30a6fe2c294257bb01391b15.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.24,
+  "regenerado_v2": false,
+  "id": "gibao_rubro",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/armaduras/gibao-rubro-64.webp",
+   "128": "/static/img/itens/armaduras/gibao-rubro-128.webp",
+   "256": "/static/img/itens/armaduras/gibao-rubro-256.webp"
+  }
+ },
+ {
+  "slug": "cota-bastiao",
+  "categoria": "armaduras",
+  "nome": "Cota do bastião",
+  "arquivo": "armaduras/cota-bastiao.jpg",
+  "seed": 517299,
+  "arquivo_origem_hf": "9152ab53cd8001c54d55562fd50457c19608ee401fab0ac8eedc9f475d147bd9.webp",
+  "dessaturacao": 1.0,
+  "nota": "CROP_BORDA_PRETA",
+  "escala_enquadramento": 1.17,
+  "regenerado_v2": false,
+  "id": "cota_bastiao",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/armaduras/cota-bastiao-64.webp",
+   "128": "/static/img/itens/armaduras/cota-bastiao-128.webp",
+   "256": "/static/img/itens/armaduras/cota-bastiao-256.webp"
+  }
+ },
+ {
+  "slug": "couraca-rastro",
+  "categoria": "armaduras",
+  "nome": "Couraça do rastro",
+  "arquivo": "armaduras/couraca-rastro.jpg",
+  "seed": 723762,
+  "arquivo_origem_hf": "7f5b4daf5b14bb6e1c62d9b8c9b6aae56c1f921d9c231a5e3273e03df62cde38.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.25,
+  "regenerado_v2": false,
+  "id": "couraca_rastro",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/armaduras/couraca-rastro-64.webp",
+   "128": "/static/img/itens/armaduras/couraca-rastro-128.webp",
+   "256": "/static/img/itens/armaduras/couraca-rastro-256.webp"
+  }
+ },
+ {
+  "slug": "cota-lume",
+  "categoria": "armaduras",
+  "nome": "Cota do lume",
+  "arquivo": "armaduras/cota-lume.jpg",
+  "seed": 49227,
+  "arquivo_origem_hf": "cb79bf1a1ddc69a0e566802f31e5caa39143edfb064c9bf59966a8d0b22d5301.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.09,
+  "regenerado_v2": false,
+  "id": "cota_lume",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/armaduras/cota-lume-64.webp",
+   "128": "/static/img/itens/armaduras/cota-lume-128.webp",
+   "256": "/static/img/itens/armaduras/cota-lume-256.webp"
+  }
+ },
+ {
+  "slug": "gibao-palco",
+  "categoria": "armaduras",
+  "nome": "Gibão do palco",
+  "arquivo": "armaduras/gibao-palco.jpg",
+  "seed": 9840,
+  "arquivo_origem_hf": "6f481be836a2955ea9a2815bf8e6538aa85d59404b8d4d379f6dc360e50b5562.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.21,
+  "regenerado_v2": false,
+  "id": "gibao_palco",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/armaduras/gibao-palco-64.webp",
+   "128": "/static/img/itens/armaduras/gibao-palco-128.webp",
+   "256": "/static/img/itens/armaduras/gibao-palco-256.webp"
+  }
+ },
+ {
+  "slug": "avental-brigada",
+  "categoria": "armaduras",
+  "nome": "Avental da brigada",
+  "arquivo": "armaduras/avental-brigada.jpg",
+  "seed": 555825,
+  "arquivo_origem_hf": "ac311d2504273ad4c1c184ab8965c12a8467d37afc9b9c5db4d718b2d0026b67.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.04,
+  "regenerado_v2": false,
+  "id": "avental_brigada",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/armaduras/avental-brigada-64.webp",
+   "128": "/static/img/itens/armaduras/avental-brigada-128.webp",
+   "256": "/static/img/itens/armaduras/avental-brigada-256.webp"
+  }
+ },
+ {
+  "slug": "colete-engenho",
+  "categoria": "armaduras",
+  "nome": "Colete do engenho",
+  "arquivo": "armaduras/colete-engenho.jpg",
+  "seed": 59031,
+  "arquivo_origem_hf": "eb87b361081f4a02e2b91e869f17218efa5fec9bf21eb96225ceb409ebbd7f49.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.46,
+  "regenerado_v2": false,
+  "id": "colete_engenho",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/armaduras/colete-engenho-64.webp",
+   "128": "/static/img/itens/armaduras/colete-engenho-128.webp",
+   "256": "/static/img/itens/armaduras/colete-engenho-256.webp"
+  }
+ },
+ {
+  "slug": "elmo-vigia",
+  "categoria": "cabeca",
+  "nome": "Elmo do vigia",
+  "arquivo": "cabeca/elmo-vigia.jpg",
+  "seed": 673186,
+  "arquivo_origem_hf": "7117f898691379dca5660717e8395ab98e5ca77ee68783aa119e8713ce02b998.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.36,
+  "regenerado_v2": false,
+  "id": "elmo_vigia",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/cabeca/elmo-vigia-64.webp",
+   "128": "/static/img/itens/cabeca/elmo-vigia-128.webp",
+   "256": "/static/img/itens/cabeca/elmo-vigia-256.webp"
+  }
+ },
+ {
+  "slug": "capuz-velado",
+  "categoria": "cabeca",
+  "nome": "Capuz velado",
+  "arquivo": "cabeca/capuz-velado.jpg",
+  "seed": 69907,
+  "arquivo_origem_hf": "d791347629efa794b78995fe4cc14d000326da407a226c5b3b106320c52a0a05.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.09,
+  "regenerado_v2": false,
+  "id": "capuz_velado",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/cabeca/capuz-velado-64.webp",
+   "128": "/static/img/itens/cabeca/capuz-velado-128.webp",
+   "256": "/static/img/itens/cabeca/capuz-velado-256.webp"
+  }
+ },
+ {
+  "slug": "chapeu-giz",
+  "categoria": "cabeca",
+  "nome": "Chapéu de giz",
+  "arquivo": "cabeca/chapeu-giz.jpg",
+  "seed": 847436,
+  "arquivo_origem_hf": "716452c20a00034aa9ea85f5e7c34535cbc1abe8770b8d41a4acf5417efa9340.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.12,
+  "regenerado_v2": false,
+  "id": "chapeu_giz",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/cabeca/chapeu-giz-64.webp",
+   "128": "/static/img/itens/cabeca/chapeu-giz-128.webp",
+   "256": "/static/img/itens/cabeca/chapeu-giz-256.webp"
+  }
+ },
+ {
+  "slug": "faixa-serena",
+  "categoria": "cabeca",
+  "nome": "Faixa de testa serena",
+  "arquivo": "cabeca/faixa-serena.jpg",
+  "seed": 681855,
+  "arquivo_origem_hf": "ab0ab8c7ea1885778419d4c751af66d9967c7c19ea7ecb90c4a83f109b10a644.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.21,
+  "regenerado_v2": false,
+  "id": "faixa_serena",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/cabeca/faixa-serena-64.webp",
+   "128": "/static/img/itens/cabeca/faixa-serena-128.webp",
+   "256": "/static/img/itens/cabeca/faixa-serena-256.webp"
+  }
+ },
+ {
+  "slug": "elmo-bastiao",
+  "categoria": "cabeca",
+  "nome": "Elmo do bastião",
+  "arquivo": "cabeca/elmo-bastiao.jpg",
+  "seed": 90287,
+  "arquivo_origem_hf": "bf329718a7961dc046b9b44ff2378d63128805619aa4676e272cdd1dd3555758.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.55,
+  "regenerado_v2": false,
+  "id": "elmo_bastiao",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/cabeca/elmo-bastiao-64.webp",
+   "128": "/static/img/itens/cabeca/elmo-bastiao-128.webp",
+   "256": "/static/img/itens/cabeca/elmo-bastiao-256.webp"
+  }
+ },
+ {
+  "slug": "elmo-chifres",
+  "categoria": "cabeca",
+  "nome": "Elmo de chifres",
+  "arquivo": "cabeca/elmo-chifres.jpg",
+  "seed": 236369,
+  "arquivo_origem_hf": "71abb5a12c596affd0ec6760cc86a09b4d9928ad4e4c7fd4f0797196912c095f.webp",
+  "dessaturacao": 0.7,
+  "nota": "",
+  "escala_enquadramento": 1.14,
+  "regenerado_v2": false,
+  "id": "elmo_chifres",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/cabeca/elmo-chifres-64.webp",
+   "128": "/static/img/itens/cabeca/elmo-chifres-128.webp",
+   "256": "/static/img/itens/cabeca/elmo-chifres-256.webp"
+  }
+ },
+ {
+  "slug": "capuz-rastro",
+  "categoria": "cabeca",
+  "nome": "Capuz do rastro",
+  "arquivo": "cabeca/capuz-rastro.jpg",
+  "seed": 141282,
+  "arquivo_origem_hf": "28fa2160d78a2a78884b9d5b6b249c080f10aed63baf5b65f772378a2c34a680.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.12,
+  "regenerado_v2": false,
+  "id": "capuz_rastro",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/cabeca/capuz-rastro-64.webp",
+   "128": "/static/img/itens/cabeca/capuz-rastro-128.webp",
+   "256": "/static/img/itens/cabeca/capuz-rastro-256.webp"
+  }
+ },
+ {
+  "slug": "mitra-lume",
+  "categoria": "cabeca",
+  "nome": "Mitra do lume",
+  "arquivo": "cabeca/mitra-lume.jpg",
+  "seed": 902148,
+  "arquivo_origem_hf": "376c174b0379401c25665ac4e445c572c0bd5ed2631233a8ef903651cfb16ec0.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.02,
+  "regenerado_v2": false,
+  "id": "mitra_lume",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/cabeca/mitra-lume-64.webp",
+   "128": "/static/img/itens/cabeca/mitra-lume-128.webp",
+   "256": "/static/img/itens/cabeca/mitra-lume-256.webp"
+  }
+ },
+ {
+  "slug": "chapeu-palco",
+  "categoria": "cabeca",
+  "nome": "Chapéu de plumas do palco",
+  "arquivo": "cabeca/chapeu-palco.jpg",
+  "seed": 856942,
+  "arquivo_origem_hf": "0935375bb82114f6984e01867556e50f26a48be29cb52744a28c16748fc56ec1.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.17,
+  "regenerado_v2": false,
+  "id": "chapeu_palco",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/cabeca/chapeu-palco-64.webp",
+   "128": "/static/img/itens/cabeca/chapeu-palco-128.webp",
+   "256": "/static/img/itens/cabeca/chapeu-palco-256.webp"
+  }
+ },
+ {
+  "slug": "touca-brigada",
+  "categoria": "cabeca",
+  "nome": "Touca da brigada",
+  "arquivo": "cabeca/touca-brigada.jpg",
+  "seed": 592402,
+  "arquivo_origem_hf": "5d854611b88ee7b931a6f7fcc2750d86530a2fe585e3ddd8fdb0d807860012f6.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.12,
+  "regenerado_v2": false,
+  "id": "touca_brigada",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/cabeca/touca-brigada-64.webp",
+   "128": "/static/img/itens/cabeca/touca-brigada-128.webp",
+   "256": "/static/img/itens/cabeca/touca-brigada-256.webp"
+  }
+ },
+ {
+  "slug": "oculos-engenho",
+  "categoria": "cabeca",
+  "nome": "Óculos do engenho",
+  "arquivo": "cabeca/oculos-engenho.jpg",
+  "seed": 289057,
+  "arquivo_origem_hf": "733e68a9dfd69c31fa94f2cf1a86901f406216bc12e00da127fa9ccfc1a1ad84.webp",
+  "dessaturacao": 0.7,
+  "nota": "",
+  "escala_enquadramento": 1.02,
+  "regenerado_v2": false,
+  "id": "oculos_engenho",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/cabeca/oculos-engenho-64.webp",
+   "128": "/static/img/itens/cabeca/oculos-engenho-128.webp",
+   "256": "/static/img/itens/cabeca/oculos-engenho-256.webp"
+  }
+ },
+ {
+  "slug": "capuz-limiar",
+  "categoria": "cabeca",
+  "nome": "Capuz do limiar",
+  "arquivo": "cabeca/capuz-limiar.jpg",
+  "seed": 26502,
+  "arquivo_origem_hf": "1e397ebe6cc0def983855864db72317d986fdd3c43b3cf9ab0dec0b626d3f3aa.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.12,
+  "regenerado_v2": false,
+  "id": "capuz_limiar",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/cabeca/capuz-limiar-64.webp",
+   "128": "/static/img/itens/cabeca/capuz-limiar-128.webp",
+   "256": "/static/img/itens/cabeca/capuz-limiar-256.webp"
+  }
+ },
+ {
+  "slug": "luvas-ladrao",
+  "categoria": "maos",
+  "nome": "Luvas de ladrão",
+  "arquivo": "maos/luvas-ladrao.jpg",
+  "seed": 312952,
+  "arquivo_origem_hf": "ec9d2792565a5b242217360cd7e87edaaf9dc69d92b34ba441099570d8fe866c.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.31,
+  "regenerado_v2": false,
+  "id": "luvas_ladrao",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/maos/luvas-ladrao-64.webp",
+   "128": "/static/img/itens/maos/luvas-ladrao-128.webp",
+   "256": "/static/img/itens/maos/luvas-ladrao-256.webp"
+  }
+ },
+ {
+  "slug": "luvas-vigia",
+  "categoria": "maos",
+  "nome": "Luvas do vigia",
+  "arquivo": "maos/luvas-vigia.jpg",
+  "seed": 908715,
+  "arquivo_origem_hf": "7f3750b05649bd25669e06298c96dc211971546afea97a61b6426b56a3d198be.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.43,
+  "regenerado_v2": false,
+  "id": "luvas_vigia",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/maos/luvas-vigia-64.webp",
+   "128": "/static/img/itens/maos/luvas-vigia-128.webp",
+   "256": "/static/img/itens/maos/luvas-vigia-256.webp"
+  }
+ },
+ {
+  "slug": "luvas-veladas",
+  "categoria": "maos",
+  "nome": "Luvas veladas",
+  "arquivo": "maos/luvas-veladas.jpg",
+  "seed": 254454,
+  "arquivo_origem_hf": "e5a212e806ccf08f01459594431945ca416862907e38fd8f4c53bc8ae6b4cbcf.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.22,
+  "regenerado_v2": false,
+  "id": "luvas_veladas",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/maos/luvas-veladas-64.webp",
+   "128": "/static/img/itens/maos/luvas-veladas-128.webp",
+   "256": "/static/img/itens/maos/luvas-veladas-256.webp"
+  }
+ },
+ {
+  "slug": "luvas-giz",
+  "categoria": "maos",
+  "nome": "Luvas de giz",
+  "arquivo": "maos/luvas-giz.jpg",
+  "seed": 846880,
+  "arquivo_origem_hf": "f5b7a3d11f3339465c79db7ee7f8178ad72065f653b48bf2d4b524080907b151.webp",
+  "dessaturacao": 0.7,
+  "nota": "",
+  "escala_enquadramento": 1.26,
+  "regenerado_v2": false,
+  "id": "luvas_giz",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/maos/luvas-giz-64.webp",
+   "128": "/static/img/itens/maos/luvas-giz-128.webp",
+   "256": "/static/img/itens/maos/luvas-giz-256.webp"
+  }
+ },
+ {
+  "slug": "ataduras-serenas",
+  "categoria": "maos",
+  "nome": "Ataduras serenas",
+  "arquivo": "maos/ataduras-serenas.jpg",
+  "seed": 452828,
+  "arquivo_origem_hf": "3ee807c04698ff2b03e0ae200e2da54a059e33a5dff784f89ad092226868e4a4.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.4,
+  "regenerado_v2": false,
+  "id": "ataduras_serenas",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/maos/ataduras-serenas-64.webp",
+   "128": "/static/img/itens/maos/ataduras-serenas-128.webp",
+   "256": "/static/img/itens/maos/ataduras-serenas-256.webp"
+  }
+ },
+ {
+  "slug": "manoplas-bastiao",
+  "categoria": "maos",
+  "nome": "Manoplas do bastião",
+  "arquivo": "maos/manoplas-bastiao.jpg",
+  "seed": 511196,
+  "arquivo_origem_hf": "7d9a5e9469e795179ed1b410ec529f0c93099c4b17b0a1320c24cad8da6c428c.webp",
+  "dessaturacao": 1.0,
+  "nota": "v2: regenerado no HF",
+  "escala_enquadramento": 1.19,
+  "regenerado_v2": true,
+  "id": "manoplas_bastiao",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/maos/manoplas-bastiao-64.webp",
+   "128": "/static/img/itens/maos/manoplas-bastiao-128.webp",
+   "256": "/static/img/itens/maos/manoplas-bastiao-256.webp"
+  }
+ },
+ {
+  "slug": "bracadeiras-rubras",
+  "categoria": "maos",
+  "nome": "Braçadeiras rubras",
+  "arquivo": "maos/bracadeiras-rubras.jpg",
+  "seed": 668198,
+  "arquivo_origem_hf": "f975129f3fe2902358872584ae4c31019d56fe432a2e5ebde586284ae83465ef.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.4,
+  "regenerado_v2": false,
+  "id": "bracadeiras_rubras",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/maos/bracadeiras-rubras-64.webp",
+   "128": "/static/img/itens/maos/bracadeiras-rubras-128.webp",
+   "256": "/static/img/itens/maos/bracadeiras-rubras-256.webp"
+  }
+ },
+ {
+  "slug": "luvas-rastro",
+  "categoria": "maos",
+  "nome": "Luvas do rastro",
+  "arquivo": "maos/luvas-rastro.jpg",
+  "seed": 276247,
+  "arquivo_origem_hf": "f9de619ea36ae70934c8fde0322ee0c0b9727426481bfcb2ed615a364b942877.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.29,
+  "regenerado_v2": false,
+  "id": "luvas_rastro",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/maos/luvas-rastro-64.webp",
+   "128": "/static/img/itens/maos/luvas-rastro-128.webp",
+   "256": "/static/img/itens/maos/luvas-rastro-256.webp"
+  }
+ },
+ {
+  "slug": "pocao-cura",
+  "categoria": "consumiveis",
+  "nome": "Poção de Cura",
+  "arquivo": "consumiveis/pocao-cura.jpg",
+  "seed": 829973,
+  "arquivo_origem_hf": "a665aead5ab5f3f352a626eebbe9e1d6ac05123c214c2a60d273d0c748185d9f.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.3,
+  "regenerado_v2": false,
+  "id": "pocao_cura",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/consumiveis/pocao-cura-64.webp",
+   "128": "/static/img/itens/consumiveis/pocao-cura-128.webp",
+   "256": "/static/img/itens/consumiveis/pocao-cura-256.webp"
+  }
+ },
+ {
+  "slug": "pocao-maior",
+  "categoria": "consumiveis",
+  "nome": "Poção de Cura Maior",
+  "arquivo": "consumiveis/pocao-maior.jpg",
+  "seed": 605332,
+  "arquivo_origem_hf": "355ca16cc36c848036350e84e485367cabd299fa78d3cb912fd7fc44c6a3f6b9.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.05,
+  "regenerado_v2": false,
+  "id": "pocao_maior",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/consumiveis/pocao-maior-64.webp",
+   "128": "/static/img/itens/consumiveis/pocao-maior-128.webp",
+   "256": "/static/img/itens/consumiveis/pocao-maior-256.webp"
+  }
+ },
+ {
+  "slug": "tonico",
+  "categoria": "consumiveis",
+  "nome": "Tônico Instável",
+  "arquivo": "consumiveis/tonico.jpg",
+  "seed": 255765,
+  "arquivo_origem_hf": "b60263ae4340c890bc362c255437c1c1e8e90d292bcb1445696532cea6e58178.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.44,
+  "regenerado_v2": false,
+  "id": "tonico",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/consumiveis/tonico-64.webp",
+   "128": "/static/img/itens/consumiveis/tonico-128.webp",
+   "256": "/static/img/itens/consumiveis/tonico-256.webp"
+  }
+ },
+ {
+  "slug": "elixir-furia",
+  "categoria": "consumiveis",
+  "nome": "Elixir de Fúria",
+  "arquivo": "consumiveis/elixir-furia.jpg",
+  "seed": 556582,
+  "arquivo_origem_hf": "75ee1bb7cd35beb688dbdb11ffcefb7e64ededdeb98dc7e6122e653a1bcc2171.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.09,
+  "regenerado_v2": false,
+  "id": "elixir_furia",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/consumiveis/elixir-furia-64.webp",
+   "128": "/static/img/itens/consumiveis/elixir-furia-128.webp",
+   "256": "/static/img/itens/consumiveis/elixir-furia-256.webp"
+  }
+ },
+ {
+  "slug": "agua-relento",
+  "categoria": "consumiveis",
+  "nome": "Água do Relento",
+  "arquivo": "consumiveis/agua-relento.jpg",
+  "seed": 955227,
+  "arquivo_origem_hf": "39c01bda7c3ab30e30bed7f96189ccfb74947b23c39c4af011677b9269cdeb78.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.2,
+  "regenerado_v2": false,
+  "id": "agua_relento",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/consumiveis/agua-relento-64.webp",
+   "128": "/static/img/itens/consumiveis/agua-relento-128.webp",
+   "256": "/static/img/itens/consumiveis/agua-relento-256.webp"
+  }
+ },
+ {
+  "slug": "tonico-tinta",
+  "categoria": "consumiveis",
+  "nome": "Tônico de Tinta",
+  "arquivo": "consumiveis/tonico-tinta.jpg",
+  "seed": 472901,
+  "arquivo_origem_hf": "824d37c263bf707a39ab2ce0e2222f2b03d385d82b41090c898d100ec7971d5d.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.22,
+  "regenerado_v2": false,
+  "id": "tonico_tinta",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/consumiveis/tonico-tinta-64.webp",
+   "128": "/static/img/itens/consumiveis/tonico-tinta-128.webp",
+   "256": "/static/img/itens/consumiveis/tonico-tinta-256.webp"
+  }
+ },
+ {
+  "slug": "elixir-bronze",
+  "categoria": "consumiveis",
+  "nome": "Elixir de Bronze",
+  "arquivo": "consumiveis/elixir-bronze.jpg",
+  "seed": 469610,
+  "arquivo_origem_hf": "95d9c6ffcca37352a1678f134211a16ebf24304914471f3bd7e72fbe35e6c604.webp",
+  "dessaturacao": 0.7,
+  "nota": "",
+  "escala_enquadramento": 1.13,
+  "regenerado_v2": false,
+  "id": "elixir_bronze",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/consumiveis/elixir-bronze-64.webp",
+   "128": "/static/img/itens/consumiveis/elixir-bronze-128.webp",
+   "256": "/static/img/itens/consumiveis/elixir-bronze-256.webp"
+  }
+ },
+ {
+  "slug": "sino-de-bolso",
+  "categoria": "especiais",
+  "nome": "Sino de Bolso",
+  "arquivo": "especiais/sino-de-bolso.jpg",
+  "seed": 381880,
+  "arquivo_origem_hf": "1efd9ad59ed509269690e295257c5c2c8f949aa10d1000cb2c532c9c268d7965.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.41,
+  "regenerado_v2": false,
+  "id": "sino_de_bolso",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/especiais/sino-de-bolso-64.webp",
+   "128": "/static/img/itens/especiais/sino-de-bolso-128.webp",
+   "256": "/static/img/itens/especiais/sino-de-bolso-256.webp"
+  }
+ },
+ {
+  "slug": "bussola-mente",
+  "categoria": "especiais",
+  "nome": "Bússola que Mente",
+  "arquivo": "especiais/bussola-mente.jpg",
+  "seed": 213022,
+  "arquivo_origem_hf": "0a0035e4f4a7462d2531958596b6f04afdcc63c8fe5f3849c7ac20505ac866c8.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.16,
+  "regenerado_v2": false,
+  "id": "bussola_mente",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/especiais/bussola-mente-64.webp",
+   "128": "/static/img/itens/especiais/bussola-mente-128.webp",
+   "256": "/static/img/itens/especiais/bussola-mente-256.webp"
+  }
+ },
+ {
+  "slug": "carta-respira",
+  "categoria": "especiais",
+  "nome": "Carta que Respira",
+  "arquivo": "especiais/carta-respira.jpg",
+  "seed": 156645,
+  "arquivo_origem_hf": "329281a38ebd22919ad4843d11f08ebfdf46d8b482e3247a43f6a714446b0419.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.32,
+  "regenerado_v2": false,
+  "id": "carta_respira",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/especiais/carta-respira-64.webp",
+   "128": "/static/img/itens/especiais/carta-respira-128.webp",
+   "256": "/static/img/itens/especiais/carta-respira-256.webp"
+  }
+ },
+ {
+  "slug": "mascara-cera",
+  "categoria": "especiais",
+  "nome": "Máscara de Cera",
+  "arquivo": "especiais/mascara-cera.jpg",
+  "seed": 435398,
+  "arquivo_origem_hf": "037d9f3840db6e0d1b0168631d9dffc3f646d372e9633802248dd0597ad47bb9.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.06,
+  "regenerado_v2": false,
+  "id": "mascara_cera",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/especiais/mascara-cera-64.webp",
+   "128": "/static/img/itens/especiais/mascara-cera-128.webp",
+   "256": "/static/img/itens/especiais/mascara-cera-256.webp"
+  }
+ },
+ {
+  "slug": "chave-porteiro",
+  "categoria": "especiais",
+  "nome": "Chave do Porteiro",
+  "arquivo": "especiais/chave-porteiro.jpg",
+  "seed": 964322,
+  "arquivo_origem_hf": "6f32ca456f224954e241cbd621f8549fe946ce1246790e045e398bf5491afcab.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.13,
+  "regenerado_v2": false,
+  "id": "chave_porteiro",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/especiais/chave-porteiro-64.webp",
+   "128": "/static/img/itens/especiais/chave-porteiro-128.webp",
+   "256": "/static/img/itens/especiais/chave-porteiro-256.webp"
+  }
+ },
+ {
+  "slug": "livro-caixa",
+  "categoria": "especiais",
+  "nome": "Livro-Caixa",
+  "arquivo": "especiais/livro-caixa.jpg",
+  "seed": 993589,
+  "arquivo_origem_hf": "1008cffb72fb7208e972fc758132d8a6b72224f91598cce5978d622430301542.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.24,
+  "regenerado_v2": false,
+  "id": "livro_caixa",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/especiais/livro-caixa-64.webp",
+   "128": "/static/img/itens/especiais/livro-caixa-128.webp",
+   "256": "/static/img/itens/especiais/livro-caixa-256.webp"
+  }
+ },
+ {
+  "slug": "pertence-pessoal",
+  "categoria": "especiais",
+  "nome": "Pertence pessoal",
+  "arquivo": "especiais/pertence-pessoal.jpg",
+  "seed": 859079,
+  "arquivo_origem_hf": "d0b9b65d64339dfad5d952ebeb6cb3bcab8bd18b6088d3833f89015f9255de60.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.36,
+  "regenerado_v2": false,
+  "id": "pertence_pessoal",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/especiais/pertence-pessoal-64.webp",
+   "128": "/static/img/itens/especiais/pertence-pessoal-128.webp",
+   "256": "/static/img/itens/especiais/pertence-pessoal-256.webp"
+  }
+ },
+ {
+  "slug": "anel-resistencia-fogo",
+  "categoria": "acessorios",
+  "nome": "Anel de resistência ao fogo",
+  "arquivo": "acessorios/anel-resistencia-fogo.jpg",
+  "seed": 899000,
+  "arquivo_origem_hf": "a02bf51e2540e255e08be63e9273c15ba148ce2663ba5231bcf23cdc156a5087.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.6,
+  "regenerado_v2": false,
+  "id": "anel_resistencia_fogo",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/acessorios/anel-resistencia-fogo-64.webp",
+   "128": "/static/img/itens/acessorios/anel-resistencia-fogo-128.webp",
+   "256": "/static/img/itens/acessorios/anel-resistencia-fogo-256.webp"
+  }
+ },
+ {
+  "slug": "anel-cinza-negra",
+  "categoria": "acessorios",
+  "nome": "Anel de Cinza Negra",
+  "arquivo": "acessorios/anel-cinza-negra.jpg",
+  "seed": 788546,
+  "arquivo_origem_hf": "4e34f6e13ac9b56bc6a527762dbfe2912e9cad3d673236b16585d462b281bcfc.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.59,
+  "regenerado_v2": false,
+  "id": "anel_cinza_negra",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/acessorios/anel-cinza-negra-64.webp",
+   "128": "/static/img/itens/acessorios/anel-cinza-negra-128.webp",
+   "256": "/static/img/itens/acessorios/anel-cinza-negra-256.webp"
+  }
+ },
+ {
+  "slug": "saco-contador",
+  "categoria": "acessorios",
+  "nome": "Saco do Contador",
+  "arquivo": "acessorios/saco-contador.jpg",
+  "seed": 153149,
+  "arquivo_origem_hf": "4dcc836ef5dd25f5c538ad99ced81a3c4edfbaffe1cf6a1b7bdb7b55fa6006b1.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.3,
+  "regenerado_v2": false,
+  "id": "saco_contador",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/acessorios/saco-contador-64.webp",
+   "128": "/static/img/itens/acessorios/saco-contador-128.webp",
+   "256": "/static/img/itens/acessorios/saco-contador-256.webp"
+  }
+ },
+ {
+  "slug": "anel-giz",
+  "categoria": "acessorios",
+  "nome": "Anel de giz",
+  "arquivo": "acessorios/anel-giz.jpg",
+  "seed": 912489,
+  "arquivo_origem_hf": "607b292c17f7a11ddb205dd25eca6cd674ae8c5ab102c0e28f728efbc45b5f5d.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.45,
+  "regenerado_v2": false,
+  "id": "anel_giz",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/acessorios/anel-giz-64.webp",
+   "128": "/static/img/itens/acessorios/anel-giz-128.webp",
+   "256": "/static/img/itens/acessorios/anel-giz-256.webp"
+  }
+ },
+ {
+  "slug": "contas-serenas",
+  "categoria": "acessorios",
+  "nome": "Colar de contas sereno",
+  "arquivo": "acessorios/contas-serenas.jpg",
+  "seed": 860503,
+  "arquivo_origem_hf": "4948ecf245a1589d41ff30c891b233fc5941d9b850e6d1f120fc547181de6846.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.02,
+  "regenerado_v2": false,
+  "id": "contas_serenas",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/acessorios/contas-serenas-64.webp",
+   "128": "/static/img/itens/acessorios/contas-serenas-128.webp",
+   "256": "/static/img/itens/acessorios/contas-serenas-256.webp"
+  }
+ },
+ {
+  "slug": "simbolo-lume",
+  "categoria": "acessorios",
+  "nome": "Símbolo do lume",
+  "arquivo": "acessorios/simbolo-lume.jpg",
+  "seed": 596845,
+  "arquivo_origem_hf": "3cc20bed560a3d0e9249d7821e06ccc2ff32aa0b6e750cff047cbb27522bdfd3.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.12,
+  "regenerado_v2": false,
+  "id": "simbolo_lume",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/acessorios/simbolo-lume-64.webp",
+   "128": "/static/img/itens/acessorios/simbolo-lume-128.webp",
+   "256": "/static/img/itens/acessorios/simbolo-lume-256.webp"
+  }
+ },
+ {
+  "slug": "lenco-brigada",
+  "categoria": "acessorios",
+  "nome": "Lenço da brigada",
+  "arquivo": "acessorios/lenco-brigada.jpg",
+  "seed": 786414,
+  "arquivo_origem_hf": "b2cf89cb7405bfc08fb1a283b88b9fd24804e95784dce81e5a39dc9301aec782.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.17,
+  "regenerado_v2": false,
+  "id": "lenco_brigada",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/acessorios/lenco-brigada-64.webp",
+   "128": "/static/img/itens/acessorios/lenco-brigada-128.webp",
+   "256": "/static/img/itens/acessorios/lenco-brigada-256.webp"
+  }
+ },
+ {
+  "slug": "engrenagem-engenho",
+  "categoria": "acessorios",
+  "nome": "Engrenagem do engenho",
+  "arquivo": "acessorios/engrenagem-engenho.jpg",
+  "seed": 974861,
+  "arquivo_origem_hf": "ce9f15878df1d6953aaa633a54fec361376c4f461386698c406f3c519473482b.webp",
+  "dessaturacao": 1.0,
+  "nota": " desaturacao extra 0.45 pos-build",
+  "escala_enquadramento": 1.4,
+  "regenerado_v2": false,
+  "id": "engrenagem_engenho",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/acessorios/engrenagem-engenho-64.webp",
+   "128": "/static/img/itens/acessorios/engrenagem-engenho-128.webp",
+   "256": "/static/img/itens/acessorios/engrenagem-engenho-256.webp"
+  }
+ },
+ {
+  "slug": "chaveiro-limiar",
+  "categoria": "acessorios",
+  "nome": "Chaveiro do limiar",
+  "arquivo": "acessorios/chaveiro-limiar.jpg",
+  "seed": 956392,
+  "arquivo_origem_hf": "3bb57cc0a958076ddd08dc949a2e1acdd714e7c4c10313609bb865c5f00bb98a.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.38,
+  "regenerado_v2": false,
+  "id": "chaveiro_limiar",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/acessorios/chaveiro-limiar-64.webp",
+   "128": "/static/img/itens/acessorios/chaveiro-limiar-128.webp",
+   "256": "/static/img/itens/acessorios/chaveiro-limiar-256.webp"
+  }
+ },
+ {
+  "slug": "luvas-lume",
+  "categoria": "maos",
+  "nome": "Luvas do lume",
+  "arquivo": "maos/luvas-lume.jpg",
+  "seed": 426123,
+  "arquivo_origem_hf": "f3373035a46e4bb94c15c7403e81db731c8907340bc36d2697efe8c90a94d517.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.39,
+  "regenerado_v2": false,
+  "id": "luvas_lume",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/maos/luvas-lume-64.webp",
+   "128": "/static/img/itens/maos/luvas-lume-128.webp",
+   "256": "/static/img/itens/maos/luvas-lume-256.webp"
+  }
+ },
+ {
+  "slug": "luvas-palco",
+  "categoria": "maos",
+  "nome": "Luvas do palco",
+  "arquivo": "maos/luvas-palco.jpg",
+  "seed": 651535,
+  "arquivo_origem_hf": "3f3b06bec1b5132ee6ba76da6dbcfae6c11c3b9f8632670cd4ba7e04d9e94453.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.21,
+  "regenerado_v2": false,
+  "id": "luvas_palco",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/maos/luvas-palco-64.webp",
+   "128": "/static/img/itens/maos/luvas-palco-128.webp",
+   "256": "/static/img/itens/maos/luvas-palco-256.webp"
+  }
+ },
+ {
+  "slug": "luvas-brigada",
+  "categoria": "maos",
+  "nome": "Luvas de forno da brigada",
+  "arquivo": "maos/luvas-brigada.jpg",
+  "seed": 561843,
+  "arquivo_origem_hf": "bf4e5d3cfe36c457a5c93799713ab6cc81ac5cb80e4097505f5670e7e1e7e5df.webp",
+  "dessaturacao": 1.0,
+  "nota": "v2: regenerado no HF",
+  "escala_enquadramento": 1.03,
+  "regenerado_v2": true,
+  "id": "luvas_brigada",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/maos/luvas-brigada-64.webp",
+   "128": "/static/img/itens/maos/luvas-brigada-128.webp",
+   "256": "/static/img/itens/maos/luvas-brigada-256.webp"
+  }
+ },
+ {
+  "slug": "luvas-engenho",
+  "categoria": "maos",
+  "nome": "Luvas do engenho",
+  "arquivo": "maos/luvas-engenho.jpg",
+  "seed": 62781,
+  "arquivo_origem_hf": "32b21dd91185f3f4ec2716b03ad7b8eca8e80f3ab9f576c87ed5c7483d4d6686.webp",
+  "dessaturacao": 0.7,
+  "nota": "",
+  "escala_enquadramento": 1.34,
+  "regenerado_v2": false,
+  "id": "luvas_engenho",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/maos/luvas-engenho-64.webp",
+   "128": "/static/img/itens/maos/luvas-engenho-128.webp",
+   "256": "/static/img/itens/maos/luvas-engenho-256.webp"
+  }
+ },
+ {
+  "slug": "luvas-limiar",
+  "categoria": "maos",
+  "nome": "Luvas do limiar",
+  "arquivo": "maos/luvas-limiar.jpg",
+  "seed": 663892,
+  "arquivo_origem_hf": "de0d567f5cc9737dc20f0533536a2517be9b2573dfc8511e026a2af1e092b842.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.33,
+  "regenerado_v2": false,
+  "id": "luvas_limiar",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/maos/luvas-limiar-64.webp",
+   "128": "/static/img/itens/maos/luvas-limiar-128.webp",
+   "256": "/static/img/itens/maos/luvas-limiar-256.webp"
+  }
+ },
+ {
+  "slug": "manto-protecao",
+  "categoria": "mantos",
+  "nome": "Manto de proteção",
+  "arquivo": "mantos/manto-protecao.jpg",
+  "seed": 845458,
+  "arquivo_origem_hf": "21763138ba96528a2c98c6e376d24f15a0e1489ead7f98791b7f6c2f4296ed6f.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.2,
+  "regenerado_v2": false,
+  "id": "manto_protecao",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/mantos/manto-protecao-64.webp",
+   "128": "/static/img/itens/mantos/manto-protecao-128.webp",
+   "256": "/static/img/itens/mantos/manto-protecao-256.webp"
+  }
+ },
+ {
+  "slug": "manto-vigia",
+  "categoria": "mantos",
+  "nome": "Manto do vigia",
+  "arquivo": "mantos/manto-vigia.jpg",
+  "seed": 1707,
+  "arquivo_origem_hf": "f722362cb47068ef5dcd46b4ca5693009cb688174d233aba19e8725e9396b1db.webp",
+  "dessaturacao": 0.7,
+  "nota": "",
+  "escala_enquadramento": 0.96,
+  "regenerado_v2": false,
+  "id": "manto_vigia",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/mantos/manto-vigia-64.webp",
+   "128": "/static/img/itens/mantos/manto-vigia-128.webp",
+   "256": "/static/img/itens/mantos/manto-vigia-256.webp"
+  }
+ },
+ {
+  "slug": "faixa-velada",
+  "categoria": "mantos",
+  "nome": "Faixa velada",
+  "arquivo": "mantos/faixa-velada.jpg",
+  "seed": 316421,
+  "arquivo_origem_hf": "ed3cc0ab88e9cbe7ff2d519458681ae36226d281e12ca7a9c71e83c70289a03b.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.22,
+  "regenerado_v2": false,
+  "id": "faixa_velada",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/mantos/faixa-velada-64.webp",
+   "128": "/static/img/itens/mantos/faixa-velada-128.webp",
+   "256": "/static/img/itens/mantos/faixa-velada-256.webp"
+  }
+ },
+ {
+  "slug": "manto-giz",
+  "categoria": "mantos",
+  "nome": "Manto de giz",
+  "arquivo": "mantos/manto-giz.jpg",
+  "seed": 892082,
+  "arquivo_origem_hf": "f56f148e3c064d80c2d7a186683ea66ece2ec721faec4c892a4dcb9ba3f86569.webp",
+  "dessaturacao": 1.0,
+  "nota": "v2: regenerado no HF",
+  "escala_enquadramento": 1.18,
+  "regenerado_v2": true,
+  "id": "manto_giz",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/mantos/manto-giz-64.webp",
+   "128": "/static/img/itens/mantos/manto-giz-128.webp",
+   "256": "/static/img/itens/mantos/manto-giz-256.webp"
+  }
+ },
+ {
+  "slug": "manto-sereno",
+  "categoria": "mantos",
+  "nome": "Manto de viagem sereno",
+  "arquivo": "mantos/manto-sereno.jpg",
+  "seed": 476204,
+  "arquivo_origem_hf": "c77223af6d3aeaaa6be4685e85c0e4be6e0f2d7736a91433ef7512e36e955712.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.19,
+  "regenerado_v2": false,
+  "id": "manto_sereno",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/mantos/manto-sereno-64.webp",
+   "128": "/static/img/itens/mantos/manto-sereno-128.webp",
+   "256": "/static/img/itens/mantos/manto-sereno-256.webp"
+  }
+ },
+ {
+  "slug": "pele-rubra",
+  "categoria": "mantos",
+  "nome": "Pele de lobo rubra",
+  "arquivo": "mantos/pele-rubra.jpg",
+  "seed": 280297,
+  "arquivo_origem_hf": "9ebfb1ec5acb92896a6fb5941bef5f8caed5e3ce6b9f3b47e3138645ddfc6d80.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.09,
+  "regenerado_v2": false,
+  "id": "pele_rubra",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/mantos/pele-rubra-64.webp",
+   "128": "/static/img/itens/mantos/pele-rubra-128.webp",
+   "256": "/static/img/itens/mantos/pele-rubra-256.webp"
+  }
+ },
+ {
+  "slug": "capa-rastro",
+  "categoria": "mantos",
+  "nome": "Capa do rastro",
+  "arquivo": "mantos/capa-rastro.jpg",
+  "seed": 862768,
+  "arquivo_origem_hf": "3284aac2c1871ed165c994ab829d10848c14a12ee516466a8d91b11b632cb916.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.12,
+  "regenerado_v2": false,
+  "id": "capa_rastro",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/mantos/capa-rastro-64.webp",
+   "128": "/static/img/itens/mantos/capa-rastro-128.webp",
+   "256": "/static/img/itens/mantos/capa-rastro-256.webp"
+  }
+ },
+ {
+  "slug": "capa-palco",
+  "categoria": "mantos",
+  "nome": "Capa do palco",
+  "arquivo": "mantos/capa-palco.jpg",
+  "seed": 295635,
+  "arquivo_origem_hf": "6c3768542a08f6ca30724d58ab9fc5ff40b55e27a551fb5bfe6f4e23d3b9d8ae.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.25,
+  "regenerado_v2": false,
+  "id": "capa_palco",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/mantos/capa-palco-64.webp",
+   "128": "/static/img/itens/mantos/capa-palco-128.webp",
+   "256": "/static/img/itens/mantos/capa-palco-256.webp"
+  }
+ },
+ {
+  "slug": "manto-limiar",
+  "categoria": "mantos",
+  "nome": "Manto do limiar",
+  "arquivo": "mantos/manto-limiar.jpg",
+  "seed": 434887,
+  "arquivo_origem_hf": "5a422d42c7d68bdadb965ae27bd31838db19416341e36d755a8de3358978aabe.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.05,
+  "regenerado_v2": false,
+  "id": "manto_limiar",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/mantos/manto-limiar-64.webp",
+   "128": "/static/img/itens/mantos/manto-limiar-128.webp",
+   "256": "/static/img/itens/mantos/manto-limiar-256.webp"
+  }
+ },
+ {
+  "slug": "botas-elficas",
+  "categoria": "pes",
+  "nome": "Botas élficas",
+  "arquivo": "pes/botas-elficas.jpg",
+  "seed": 331136,
+  "arquivo_origem_hf": "e6f9527a86af8dc513c1753f2be4cdcb3d68aba40aaa15ac9175607f930cf231.webp",
+  "dessaturacao": 1.0,
+  "nota": "v2: regenerado no HF",
+  "escala_enquadramento": 1.07,
+  "regenerado_v2": true,
+  "id": "botas_elficas",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/pes/botas-elficas-64.webp",
+   "128": "/static/img/itens/pes/botas-elficas-128.webp",
+   "256": "/static/img/itens/pes/botas-elficas-256.webp"
+  }
+ },
+ {
+  "slug": "botas-vigia",
+  "categoria": "pes",
+  "nome": "Botas do vigia",
+  "arquivo": "pes/botas-vigia.jpg",
+  "seed": 397400,
+  "arquivo_origem_hf": "773b20aa8e74f32fd8d90bea76372ac847511aab705cb0ee57020d9f0da5ba25.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.2,
+  "regenerado_v2": false,
+  "id": "botas_vigia",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/pes/botas-vigia-64.webp",
+   "128": "/static/img/itens/pes/botas-vigia-128.webp",
+   "256": "/static/img/itens/pes/botas-vigia-256.webp"
+  }
+ },
+ {
+  "slug": "tabis-velados",
+  "categoria": "pes",
+  "nome": "Tabis velados",
+  "arquivo": "pes/tabis-velados.jpg",
+  "seed": 193833,
+  "arquivo_origem_hf": "85c0f13d2fab6c301ac89e54fa48992860fa3d8bbbe3e491ac73742003d37460.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.11,
+  "regenerado_v2": false,
+  "id": "tabis_velados",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/pes/tabis-velados-64.webp",
+   "128": "/static/img/itens/pes/tabis-velados-128.webp",
+   "256": "/static/img/itens/pes/tabis-velados-256.webp"
+  }
+ },
+ {
+  "slug": "sapatos-giz",
+  "categoria": "pes",
+  "nome": "Sapatos de giz",
+  "arquivo": "pes/sapatos-giz.jpg",
+  "seed": 812679,
+  "arquivo_origem_hf": "3ae1063bfb4d0fa3e8b5060995c96e26da5c0ec8030daebd69a448a00b233ca3.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.03,
+  "regenerado_v2": false,
+  "id": "sapatos_giz",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/pes/sapatos-giz-64.webp",
+   "128": "/static/img/itens/pes/sapatos-giz-128.webp",
+   "256": "/static/img/itens/pes/sapatos-giz-256.webp"
+  }
+ },
+ {
+  "slug": "sandalias-serenas",
+  "categoria": "pes",
+  "nome": "Sandálias serenas",
+  "arquivo": "pes/sandalias-serenas.jpg",
+  "seed": 737926,
+  "arquivo_origem_hf": "a6345bea22fb3f51bbc423ff43d024eea3c216c907ac1739611e22a4d93a8c14.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.07,
+  "regenerado_v2": false,
+  "id": "sandalias_serenas",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/pes/sandalias-serenas-64.webp",
+   "128": "/static/img/itens/pes/sandalias-serenas-128.webp",
+   "256": "/static/img/itens/pes/sandalias-serenas-256.webp"
+  }
+ },
+ {
+  "slug": "grevas-bastiao",
+  "categoria": "pes",
+  "nome": "Grevas do bastião",
+  "arquivo": "pes/grevas-bastiao.jpg",
+  "seed": 472554,
+  "arquivo_origem_hf": "8c9fbf6a7391a7ec344966db89db954facf04fabf46dc99745c09814065478f7.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.22,
+  "regenerado_v2": false,
+  "id": "grevas_bastiao",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/pes/grevas-bastiao-64.webp",
+   "128": "/static/img/itens/pes/grevas-bastiao-128.webp",
+   "256": "/static/img/itens/pes/grevas-bastiao-256.webp"
+  }
+ },
+ {
+  "slug": "botas-rubras",
+  "categoria": "pes",
+  "nome": "Botas rubras",
+  "arquivo": "pes/botas-rubras.jpg",
+  "seed": 764845,
+  "arquivo_origem_hf": "14f3a32f43f3d311c91d0f22f22e21990d060bc0f21841baab6fc7e41460a863.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.24,
+  "regenerado_v2": false,
+  "id": "botas_rubras",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/pes/botas-rubras-64.webp",
+   "128": "/static/img/itens/pes/botas-rubras-128.webp",
+   "256": "/static/img/itens/pes/botas-rubras-256.webp"
+  }
+ },
+ {
+  "slug": "botas-rastro",
+  "categoria": "pes",
+  "nome": "Botas do rastro",
+  "arquivo": "pes/botas-rastro.jpg",
+  "seed": 694696,
+  "arquivo_origem_hf": "484d8b2182c0f468bc7a725554376c301e118718413f1664fe53dd02612b20a7.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.33,
+  "regenerado_v2": false,
+  "id": "botas_rastro",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/pes/botas-rastro-64.webp",
+   "128": "/static/img/itens/pes/botas-rastro-128.webp",
+   "256": "/static/img/itens/pes/botas-rastro-256.webp"
+  }
+ },
+ {
+  "slug": "sandalias-lume",
+  "categoria": "pes",
+  "nome": "Sandálias do lume",
+  "arquivo": "pes/sandalias-lume.jpg",
+  "seed": 643314,
+  "arquivo_origem_hf": "ebff4ab7182e8a5e25449c35a8c986a4f4cf49ccecbef2ee95ebb20289719a0e.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.05,
+  "regenerado_v2": false,
+  "id": "sandalias_lume",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/pes/sandalias-lume-64.webp",
+   "128": "/static/img/itens/pes/sandalias-lume-128.webp",
+   "256": "/static/img/itens/pes/sandalias-lume-256.webp"
+  }
+ },
+ {
+  "slug": "botas-palco",
+  "categoria": "pes",
+  "nome": "Botas do palco",
+  "arquivo": "pes/botas-palco.jpg",
+  "seed": 608064,
+  "arquivo_origem_hf": "503a1cb2a09b7a3ea82130d524742824d56139855b13532ab3fc1432af93a3b5.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.2,
+  "regenerado_v2": false,
+  "id": "botas_palco",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/pes/botas-palco-64.webp",
+   "128": "/static/img/itens/pes/botas-palco-128.webp",
+   "256": "/static/img/itens/pes/botas-palco-256.webp"
+  }
+ },
+ {
+  "slug": "tamancos-brigada",
+  "categoria": "pes",
+  "nome": "Tamancos da brigada",
+  "arquivo": "pes/tamancos-brigada.jpg",
+  "seed": 719091,
+  "arquivo_origem_hf": "f0e6da4000f32cd7a7c22098fedb03462efea0a03427bf2a46ad8ffb7bc903d5.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.13,
+  "regenerado_v2": false,
+  "id": "tamancos_brigada",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/pes/tamancos-brigada-64.webp",
+   "128": "/static/img/itens/pes/tamancos-brigada-128.webp",
+   "256": "/static/img/itens/pes/tamancos-brigada-256.webp"
+  }
+ },
+ {
+  "slug": "botas-engenho",
+  "categoria": "pes",
+  "nome": "Botas do engenho",
+  "arquivo": "pes/botas-engenho.jpg",
+  "seed": 979749,
+  "arquivo_origem_hf": "2d4d690a2d2f13bae2d85433b86caeea4b00f8d422b1c103dc978f05c2847f44.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.29,
+  "regenerado_v2": false,
+  "id": "botas_engenho",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/pes/botas-engenho-64.webp",
+   "128": "/static/img/itens/pes/botas-engenho-128.webp",
+   "256": "/static/img/itens/pes/botas-engenho-256.webp"
+  }
+ },
+ {
+  "slug": "botas-limiar",
+  "categoria": "pes",
+  "nome": "Botas do limiar",
+  "arquivo": "pes/botas-limiar.jpg",
+  "seed": 802086,
+  "arquivo_origem_hf": "8a078910b4139d9e0a32c3da670a5d35d83de2af288531c251da4ccf70c3381d.webp",
+  "dessaturacao": 0.7,
+  "nota": "",
+  "escala_enquadramento": 1.15,
+  "regenerado_v2": false,
+  "id": "botas_limiar",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/pes/botas-limiar-64.webp",
+   "128": "/static/img/itens/pes/botas-limiar-128.webp",
+   "256": "/static/img/itens/pes/botas-limiar-256.webp"
+  }
+ },
+ {
+  "slug": "porta-1",
+  "categoria": "reliquias",
+  "nome": "Primeira Porta",
+  "arquivo": "reliquias/porta-1.jpg",
+  "seed": 54979,
+  "arquivo_origem_hf": "b1d8a8bc9de3063bd0d6a876571dfa269d993fd9a0b8c214b1953cbb8ebd986f.webp",
+  "dessaturacao": 1.0,
+  "nota": "v2: regenerado no HF",
+  "escala_enquadramento": 1.08,
+  "regenerado_v2": true,
+  "id": "porta_1",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/reliquias/porta-1-64.webp",
+   "128": "/static/img/itens/reliquias/porta-1-128.webp",
+   "256": "/static/img/itens/reliquias/porta-1-256.webp"
+  }
+ },
+ {
+  "slug": "porta-2",
+  "categoria": "reliquias",
+  "nome": "Segunda Porta",
+  "arquivo": "reliquias/porta-2.jpg",
+  "seed": 582942,
+  "arquivo_origem_hf": "9bf4890bb4f7492c04049add8d4dc9bbe28c3861cabe896c2c82a2d8785a5bb9.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.29,
+  "regenerado_v2": false,
+  "id": "porta_2",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/reliquias/porta-2-64.webp",
+   "128": "/static/img/itens/reliquias/porta-2-128.webp",
+   "256": "/static/img/itens/reliquias/porta-2-256.webp"
+  }
+ },
+ {
+  "slug": "porta-3",
+  "categoria": "reliquias",
+  "nome": "Terceira Porta",
+  "arquivo": "reliquias/porta-3.jpg",
+  "seed": 497437,
+  "arquivo_origem_hf": "d2514b982ffc9f09503ca5e51610307c3f3d7b055a9bd63f81b11e0f3aac94ca.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.19,
+  "regenerado_v2": false,
+  "id": "porta_3",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/reliquias/porta-3-64.webp",
+   "128": "/static/img/itens/reliquias/porta-3-128.webp",
+   "256": "/static/img/itens/reliquias/porta-3-256.webp"
+  }
+ },
+ {
+  "slug": "porta-4",
+  "categoria": "reliquias",
+  "nome": "Quarta Porta",
+  "arquivo": "reliquias/porta-4.jpg",
+  "seed": 684221,
+  "arquivo_origem_hf": "e234cf22d66d6cdef1838500c14706da7c63624cc5a9849da2459625863e37ef.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.18,
+  "regenerado_v2": false,
+  "id": "porta_4",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/reliquias/porta-4-64.webp",
+   "128": "/static/img/itens/reliquias/porta-4-128.webp",
+   "256": "/static/img/itens/reliquias/porta-4-256.webp"
+  }
+ },
+ {
+  "slug": "porta-5",
+  "categoria": "reliquias",
+  "nome": "Quinta Porta",
+  "arquivo": "reliquias/porta-5.jpg",
+  "seed": 148890,
+  "arquivo_origem_hf": "5e0d55d3fde3404dc46efe6d2513d2d07ed032625fa2dc5157a66b9f9a6ba13b.webp",
+  "dessaturacao": 1.0,
+  "nota": "v2: regenerado no HF",
+  "escala_enquadramento": 1.31,
+  "regenerado_v2": true,
+  "id": "porta_5",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/reliquias/porta-5-64.webp",
+   "128": "/static/img/itens/reliquias/porta-5-128.webp",
+   "256": "/static/img/itens/reliquias/porta-5-256.webp"
+  }
+ },
+ {
+  "slug": "porta-6",
+  "categoria": "reliquias",
+  "nome": "Sexta Porta",
+  "arquivo": "reliquias/porta-6.jpg",
+  "seed": 307432,
+  "arquivo_origem_hf": "23c95b6efb3c5e330f32eb7a0a03e69d6b362ad2414e7df13160ae238f277fbd.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.26,
+  "regenerado_v2": false,
+  "id": "porta_6",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/reliquias/porta-6-64.webp",
+   "128": "/static/img/itens/reliquias/porta-6-128.webp",
+   "256": "/static/img/itens/reliquias/porta-6-256.webp"
+  }
+ },
+ {
+  "slug": "porta-7",
+  "categoria": "reliquias",
+  "nome": "Sétima Porta",
+  "arquivo": "reliquias/porta-7.jpg",
+  "seed": 343772,
+  "arquivo_origem_hf": "3d79ad4ac6852b9f70ce6a293faa7ce9a7270e0a1517627957f92d28e0a2b670.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.25,
+  "regenerado_v2": false,
+  "id": "porta_7",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/reliquias/porta-7-64.webp",
+   "128": "/static/img/itens/reliquias/porta-7-128.webp",
+   "256": "/static/img/itens/reliquias/porta-7-256.webp"
+  }
+ },
+ {
+  "slug": "slot-arma",
+  "categoria": "slots",
+  "nome": "Espaço: arma",
+  "arquivo": "slots/slot-arma.jpg",
+  "seed": 288819,
+  "arquivo_origem_hf": "4159b3710a1801998f405bc1c663c8ddc9485ff6fc3ae93d14951aec95daeb35.webp",
+  "dessaturacao": 1.0,
+  "nota": "v2: regenerado no HF",
+  "escala_enquadramento": 1.19,
+  "regenerado_v2": true,
+  "id": "arma",
+  "tipo": "espacos",
+  "arquivos": {
+   "64": "/static/img/itens/slots/slot-arma-64.webp",
+   "128": "/static/img/itens/slots/slot-arma-128.webp",
+   "256": "/static/img/itens/slots/slot-arma-256.webp"
+  }
+ },
+ {
+  "slug": "slot-distancia",
+  "categoria": "slots",
+  "nome": "Espaço: arma à distância",
+  "arquivo": "slots/slot-distancia.jpg",
+  "seed": 337908,
+  "arquivo_origem_hf": "8fd26017b778262e3389432d8995476b676e64b49831e78bfa7d90d575b79fad.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.05,
+  "regenerado_v2": false,
+  "id": "distancia",
+  "tipo": "espacos",
+  "arquivos": {
+   "64": "/static/img/itens/slots/slot-distancia-64.webp",
+   "128": "/static/img/itens/slots/slot-distancia-128.webp",
+   "256": "/static/img/itens/slots/slot-distancia-256.webp"
+  }
+ },
+ {
+  "slug": "slot-escudo",
+  "categoria": "slots",
+  "nome": "Espaço: escudo",
+  "arquivo": "slots/slot-escudo.jpg",
+  "seed": 698703,
+  "arquivo_origem_hf": "536069f3d861ba654c5def2605bafe5f817b3f6baba89037d088967069eda40a.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.11,
+  "regenerado_v2": false,
+  "id": "escudo",
+  "tipo": "espacos",
+  "arquivos": {
+   "64": "/static/img/itens/slots/slot-escudo-64.webp",
+   "128": "/static/img/itens/slots/slot-escudo-128.webp",
+   "256": "/static/img/itens/slots/slot-escudo-256.webp"
+  }
+ },
+ {
+  "slug": "slot-armadura",
+  "categoria": "slots",
+  "nome": "Espaço: armadura",
+  "arquivo": "slots/slot-armadura.jpg",
+  "seed": 685382,
+  "arquivo_origem_hf": "fd59df20dca960ce0cd84576d332ee513ec18eb644964ce8d79633dad561c4db.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.33,
+  "regenerado_v2": false,
+  "id": "armadura",
+  "tipo": "espacos",
+  "arquivos": {
+   "64": "/static/img/itens/slots/slot-armadura-64.webp",
+   "128": "/static/img/itens/slots/slot-armadura-128.webp",
+   "256": "/static/img/itens/slots/slot-armadura-256.webp"
+  }
+ },
+ {
+  "slug": "slot-cabeca",
+  "categoria": "slots",
+  "nome": "Espaço: cabeça",
+  "arquivo": "slots/slot-cabeca.jpg",
+  "seed": 680457,
+  "arquivo_origem_hf": "4c697bf2f7fff86a38ea60084522866a8d9bef0810ffeb6ba52903e4c9af0662.webp",
+  "dessaturacao": 0.7,
+  "nota": "",
+  "escala_enquadramento": 1.21,
+  "regenerado_v2": false,
+  "id": "cabeca",
+  "tipo": "espacos",
+  "arquivos": {
+   "64": "/static/img/itens/slots/slot-cabeca-64.webp",
+   "128": "/static/img/itens/slots/slot-cabeca-128.webp",
+   "256": "/static/img/itens/slots/slot-cabeca-256.webp"
+  }
+ },
+ {
+  "slug": "slot-maos",
+  "categoria": "slots",
+  "nome": "Espaço: mãos",
+  "arquivo": "slots/slot-maos.jpg",
+  "seed": 286503,
+  "arquivo_origem_hf": "a9a582be85042d4c70f92d7b37c98aa019daa92c6c637b39e222a801965793c2.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.42,
+  "regenerado_v2": false,
+  "id": "maos",
+  "tipo": "espacos",
+  "arquivos": {
+   "64": "/static/img/itens/slots/slot-maos-64.webp",
+   "128": "/static/img/itens/slots/slot-maos-128.webp",
+   "256": "/static/img/itens/slots/slot-maos-256.webp"
+  }
+ },
+ {
+  "slug": "slot-pes",
+  "categoria": "slots",
+  "nome": "Espaço: pés",
+  "arquivo": "slots/slot-pes.jpg",
+  "seed": 585092,
+  "arquivo_origem_hf": "561f7657a5d01ea9bc82c429f890ee19dc18b237a362312f27454bba95fed3ba.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.27,
+  "regenerado_v2": false,
+  "id": "pes",
+  "tipo": "espacos",
+  "arquivos": {
+   "64": "/static/img/itens/slots/slot-pes-64.webp",
+   "128": "/static/img/itens/slots/slot-pes-128.webp",
+   "256": "/static/img/itens/slots/slot-pes-256.webp"
+  }
+ },
+ {
+  "slug": "slot-manto",
+  "categoria": "slots",
+  "nome": "Espaço: manto",
+  "arquivo": "slots/slot-manto.jpg",
+  "seed": 522545,
+  "arquivo_origem_hf": "7215fa599c66b4d020c7d388983af90143574c79d6e796c8a91a9681f8144def.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.29,
+  "regenerado_v2": false,
+  "id": "manto",
+  "tipo": "espacos",
+  "arquivos": {
+   "64": "/static/img/itens/slots/slot-manto-64.webp",
+   "128": "/static/img/itens/slots/slot-manto-128.webp",
+   "256": "/static/img/itens/slots/slot-manto-256.webp"
+  }
+ },
+ {
+  "slug": "slot-acessorio",
+  "categoria": "slots",
+  "nome": "Espaço: acessório",
+  "arquivo": "slots/slot-acessorio.jpg",
+  "seed": 433110,
+  "arquivo_origem_hf": "d6816ffdb372b4a3b431540e82fa805017778768607ca6c628e40e7b59fea88e.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.4,
+  "regenerado_v2": false,
+  "id": "acessorio",
+  "tipo": "espacos",
+  "arquivos": {
+   "64": "/static/img/itens/slots/slot-acessorio-64.webp",
+   "128": "/static/img/itens/slots/slot-acessorio-128.webp",
+   "256": "/static/img/itens/slots/slot-acessorio-256.webp"
+  }
+ },
+ {
+  "slug": "via-folego-interior",
+  "categoria": "vias",
+  "nome": "Via: Fôlego Interior",
+  "arquivo": "vias/via-folego-interior.jpg",
+  "seed": 23753,
+  "arquivo_origem_hf": "7e33939c5c53ec9fdc923a767cdbb9ef667caea903aad7af38c3269ef1d9a151.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.18,
+  "regenerado_v2": false,
+  "id": "folego_interior",
+  "tipo": "vias",
+  "arquivos": {
+   "64": "/static/img/itens/vias/via-folego-interior-64.webp",
+   "128": "/static/img/itens/vias/via-folego-interior-128.webp",
+   "256": "/static/img/itens/vias/via-folego-interior-256.webp"
+  }
+ },
+ {
+  "slug": "via-aura",
+  "categoria": "vias",
+  "nome": "Via: Aura",
+  "arquivo": "vias/via-aura.jpg",
+  "seed": 895297,
+  "arquivo_origem_hf": "eb02fece5a4be9e6b35954eee8a47a05dbda55b7a2ce28ae01e7cf24dd68ad1b.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.21,
+  "regenerado_v2": false,
+  "id": "aura",
+  "tipo": "vias",
+  "arquivos": {
+   "64": "/static/img/itens/vias/via-aura-64.webp",
+   "128": "/static/img/itens/vias/via-aura-128.webp",
+   "256": "/static/img/itens/vias/via-aura-256.webp"
+  }
+ },
+ {
+  "slug": "via-grimorio",
+  "categoria": "vias",
+  "nome": "Via: Grimório",
+  "arquivo": "vias/via-grimorio.jpg",
+  "seed": 431798,
+  "arquivo_origem_hf": "dedf16cae7d10d39ce9f0dd8adf62e4ab2b3c13595a70d5375822f2bba159f47.webp",
+  "dessaturacao": 1.0,
+  "nota": "v2: regenerado no HF",
+  "escala_enquadramento": 1.06,
+  "regenerado_v2": true,
+  "id": "grimorio",
+  "tipo": "vias",
+  "arquivos": {
+   "64": "/static/img/itens/vias/via-grimorio-64.webp",
+   "128": "/static/img/itens/vias/via-grimorio-128.webp",
+   "256": "/static/img/itens/vias/via-grimorio-256.webp"
+  }
+ },
+ {
+  "slug": "via-transmutacao",
+  "categoria": "vias",
+  "nome": "Via: Transmutação",
+  "arquivo": "vias/via-transmutacao.jpg",
+  "seed": 791925,
+  "arquivo_origem_hf": "acb2e635448be2eedbac089e92edf827747740997bbfd3b0dd5961d8a3bbdc94.webp",
+  "dessaturacao": 1.0,
+  "nota": "v2: regenerado no HF",
+  "escala_enquadramento": 1.13,
+  "regenerado_v2": true,
+  "id": "transmutacao",
+  "tipo": "vias",
+  "arquivos": {
+   "64": "/static/img/itens/vias/via-transmutacao-64.webp",
+   "128": "/static/img/itens/vias/via-transmutacao-128.webp",
+   "256": "/static/img/itens/vias/via-transmutacao-256.webp"
+  }
+ },
+ {
+  "slug": "via-rancor",
+  "categoria": "vias",
+  "nome": "Via: Rancor",
+  "arquivo": "vias/via-rancor.jpg",
+  "seed": 262619,
+  "arquivo_origem_hf": "4dc6d0ccc1db03227388c5fa196938f8ef374aa1da69c4bd882712081071eb0f.webp",
+  "dessaturacao": 0.7,
+  "nota": "",
+  "escala_enquadramento": 1.26,
+  "regenerado_v2": false,
+  "id": "rancor",
+  "tipo": "vias",
+  "arquivos": {
+   "64": "/static/img/itens/vias/via-rancor-64.webp",
+   "128": "/static/img/itens/vias/via-rancor-128.webp",
+   "256": "/static/img/itens/vias/via-rancor-256.webp"
+  }
+ },
+ {
+  "slug": "via-fe",
+  "categoria": "vias",
+  "nome": "Via: Fé",
+  "arquivo": "vias/via-fe.jpg",
+  "seed": 476799,
+  "arquivo_origem_hf": "66703203910418c647565b7fc0e6d65f2ba875f933deae2cc03a5a5e346f9201.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.16,
+  "regenerado_v2": false,
+  "id": "fe",
+  "tipo": "vias",
+  "arquivos": {
+   "64": "/static/img/itens/vias/via-fe-64.webp",
+   "128": "/static/img/itens/vias/via-fe-128.webp",
+   "256": "/static/img/itens/vias/via-fe-256.webp"
+  }
+ },
+ {
+  "slug": "via-engenho",
+  "categoria": "vias",
+  "nome": "Via: Engenho",
+  "arquivo": "vias/via-engenho.jpg",
+  "seed": 240121,
+  "arquivo_origem_hf": "5776f980333432416692f7d97e157d1f183e82d6490d35932166428cf0f3f04c.webp",
+  "dessaturacao": 0.7,
+  "nota": " desaturacao extra 0.45 pos-build",
+  "escala_enquadramento": 1.1,
+  "regenerado_v2": false,
+  "id": "engenho",
+  "tipo": "vias",
+  "arquivos": {
+   "64": "/static/img/itens/vias/via-engenho-64.webp",
+   "128": "/static/img/itens/vias/via-engenho-128.webp",
+   "256": "/static/img/itens/vias/via-engenho-256.webp"
+  }
+ },
+ {
+  "slug": "via-sangue",
+  "categoria": "vias",
+  "nome": "Via: Sangue",
+  "arquivo": "vias/via-sangue.jpg",
+  "seed": 51243,
+  "arquivo_origem_hf": "fa98fd9e304212be4806423e04668ef82192db9084d1f5a680d83a362e23492a.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.54,
+  "regenerado_v2": false,
+  "id": "sangue",
+  "tipo": "vias",
+  "arquivos": {
+   "64": "/static/img/itens/vias/via-sangue-64.webp",
+   "128": "/static/img/itens/vias/via-sangue-128.webp",
+   "256": "/static/img/itens/vias/via-sangue-256.webp"
+  }
+ },
+ {
+  "slug": "via-culinaria-batalha",
+  "categoria": "vias",
+  "nome": "Via: Culinária de Batalha",
+  "arquivo": "vias/via-culinaria-batalha.jpg",
+  "seed": 913592,
+  "arquivo_origem_hf": "b605110b909b49bbf9c19dcdcef9a72777e59eeee07a38741db32db9d5e5f43a.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.47,
+  "regenerado_v2": false,
+  "id": "culinaria",
+  "tipo": "vias",
+  "arquivos": {
+   "64": "/static/img/itens/vias/via-culinaria-batalha-64.webp",
+   "128": "/static/img/itens/vias/via-culinaria-batalha-128.webp",
+   "256": "/static/img/itens/vias/via-culinaria-batalha-256.webp"
+  }
+ },
+ {
+  "slug": "classe-espadachim",
+  "categoria": "classes",
+  "nome": "Classe: Espadachim",
+  "arquivo": "classes/classe-espadachim.jpg",
+  "seed": 823460,
+  "arquivo_origem_hf": "376e26d3aa56db06d92b9293b3fbada27e2e4a2fb171ae76c0efec8c9a46069c.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.29,
+  "regenerado_v2": false,
+  "id": "espadachim",
+  "tipo": "classes",
+  "arquivos": {
+   "64": "/static/img/itens/classes/classe-espadachim-64.webp",
+   "128": "/static/img/itens/classes/classe-espadachim-128.webp",
+   "256": "/static/img/itens/classes/classe-espadachim-256.webp"
+  }
+ },
+ {
+  "slug": "classe-furioso",
+  "categoria": "classes",
+  "nome": "Classe: Furioso",
+  "arquivo": "classes/classe-furioso.jpg",
+  "seed": 480611,
+  "arquivo_origem_hf": "e7eb30dd7e97ef9d5ece68f58984e1ef4bdcd74ac483a8028db6dd61e01056fa.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.28,
+  "regenerado_v2": false,
+  "id": "furioso",
+  "tipo": "classes",
+  "arquivos": {
+   "64": "/static/img/itens/classes/classe-furioso-64.webp",
+   "128": "/static/img/itens/classes/classe-furioso-128.webp",
+   "256": "/static/img/itens/classes/classe-furioso-256.webp"
+  }
+ },
+ {
+  "slug": "classe-punho-de-aura",
+  "categoria": "classes",
+  "nome": "Classe: Punho de Aura",
+  "arquivo": "classes/classe-punho-de-aura.jpg",
+  "seed": 256536,
+  "arquivo_origem_hf": "5a5878f1ad389fc9278b20352919a7e8528edf50a2eacfa28e5dcdccd5036a6f.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.2,
+  "regenerado_v2": false,
+  "id": "punho_de_aura",
+  "tipo": "classes",
+  "arquivos": {
+   "64": "/static/img/itens/classes/classe-punho-de-aura-64.webp",
+   "128": "/static/img/itens/classes/classe-punho-de-aura-128.webp",
+   "256": "/static/img/itens/classes/classe-punho-de-aura-256.webp"
+  }
+ },
+ {
+  "slug": "classe-sombra",
+  "categoria": "classes",
+  "nome": "Classe: Sombra",
+  "arquivo": "classes/classe-sombra.jpg",
+  "seed": 361139,
+  "arquivo_origem_hf": "c588fe14fef4d2e551e99d5895300df1e209fc7f51e2c23713c888f550e79e38.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.27,
+  "regenerado_v2": false,
+  "id": "sombra",
+  "tipo": "classes",
+  "arquivos": {
+   "64": "/static/img/itens/classes/classe-sombra-64.webp",
+   "128": "/static/img/itens/classes/classe-sombra-128.webp",
+   "256": "/static/img/itens/classes/classe-sombra-256.webp"
+  }
+ },
+ {
+  "slug": "classe-cacador",
+  "categoria": "classes",
+  "nome": "Classe: Caçador",
+  "arquivo": "classes/classe-cacador.jpg",
+  "seed": 554865,
+  "arquivo_origem_hf": "c3e2350652bd5600fc0301050436b7737f6d66679b71d81e0d6d34c1e7da550b.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.62,
+  "regenerado_v2": false,
+  "id": "cacador",
+  "tipo": "classes",
+  "arquivos": {
+   "64": "/static/img/itens/classes/classe-cacador-64.webp",
+   "128": "/static/img/itens/classes/classe-cacador-128.webp",
+   "256": "/static/img/itens/classes/classe-cacador-256.webp"
+  }
+ },
+ {
+  "slug": "classe-sentinela",
+  "categoria": "classes",
+  "nome": "Classe: Sentinela",
+  "arquivo": "classes/classe-sentinela.jpg",
+  "seed": 872341,
+  "arquivo_origem_hf": "4b212d5c3fec77e4dcdf1a214e37bea4d80e2984968170fd55de8a86e06be97d.webp",
+  "dessaturacao": 1.0,
+  "nota": "v2: regenerado no HF",
+  "escala_enquadramento": 1.19,
+  "regenerado_v2": true,
+  "id": "sentinela",
+  "tipo": "classes",
+  "arquivos": {
+   "64": "/static/img/itens/classes/classe-sentinela-64.webp",
+   "128": "/static/img/itens/classes/classe-sentinela-128.webp",
+   "256": "/static/img/itens/classes/classe-sentinela-256.webp"
+  }
+ },
+ {
+  "slug": "classe-exorcista",
+  "categoria": "classes",
+  "nome": "Classe: Exorcista",
+  "arquivo": "classes/classe-exorcista.jpg",
+  "seed": 685284,
+  "arquivo_origem_hf": "27a185828e28cba8611421753500a46e8cbfaeff3cdd30df03ba1359b9cd3914.webp",
+  "dessaturacao": 1.0,
+  "nota": "v2: regenerado no HF",
+  "escala_enquadramento": 0.91,
+  "regenerado_v2": true,
+  "id": "exorcista",
+  "tipo": "classes",
+  "arquivos": {
+   "64": "/static/img/itens/classes/classe-exorcista-64.webp",
+   "128": "/static/img/itens/classes/classe-exorcista-128.webp",
+   "256": "/static/img/itens/classes/classe-exorcista-256.webp"
+  }
+ },
+ {
+  "slug": "classe-grimorista",
+  "categoria": "classes",
+  "nome": "Classe: Grimorista",
+  "arquivo": "classes/classe-grimorista.jpg",
+  "seed": 346163,
+  "arquivo_origem_hf": "79e13007f004c729fbe9b6c8aa78933b0ccb72a3eda6ca623a94123936a66045.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.26,
+  "regenerado_v2": false,
+  "id": "grimorista",
+  "tipo": "classes",
+  "arquivos": {
+   "64": "/static/img/itens/classes/classe-grimorista-64.webp",
+   "128": "/static/img/itens/classes/classe-grimorista-128.webp",
+   "256": "/static/img/itens/classes/classe-grimorista-256.webp"
+  }
+ },
+ {
+  "slug": "classe-alquimista",
+  "categoria": "classes",
+  "nome": "Classe: Alquimista",
+  "arquivo": "classes/classe-alquimista.jpg",
+  "seed": 158771,
+  "arquivo_origem_hf": "1781e688c2ec990c445bbcc7adff3d98a416ac66e4748dfc620ee97200d9149b.webp",
+  "dessaturacao": 1.0,
+  "nota": "obs: frasco + triangulo, sem circulo",
+  "escala_enquadramento": 1.35,
+  "regenerado_v2": false,
+  "id": "alquimista",
+  "tipo": "classes",
+  "arquivos": {
+   "64": "/static/img/itens/classes/classe-alquimista-64.webp",
+   "128": "/static/img/itens/classes/classe-alquimista-128.webp",
+   "256": "/static/img/itens/classes/classe-alquimista-256.webp"
+  }
+ },
+ {
+  "slug": "classe-desperto",
+  "categoria": "classes",
+  "nome": "Classe: Desperto",
+  "arquivo": "classes/classe-desperto.jpg",
+  "seed": 154231,
+  "arquivo_origem_hf": "6172fafc9a5e4330030f6f3718a3e493d922b01f82e84d49330954ebb4fb1c3f.webp",
+  "dessaturacao": 1.0,
+  "nota": "v2: regenerado no HF",
+  "escala_enquadramento": 1.21,
+  "regenerado_v2": true,
+  "id": "desperto",
+  "tipo": "classes",
+  "arquivos": {
+   "64": "/static/img/itens/classes/classe-desperto-64.webp",
+   "128": "/static/img/itens/classes/classe-desperto-128.webp",
+   "256": "/static/img/itens/classes/classe-desperto-256.webp"
+  }
+ },
+ {
+  "slug": "classe-invocador",
+  "categoria": "classes",
+  "nome": "Classe: Invocador",
+  "arquivo": "classes/classe-invocador.jpg",
+  "seed": 36720,
+  "arquivo_origem_hf": "1a20376f8a12a74cae6fde0e209f27edea5dcaf3d24a01b3a23320e4e3eeafcd.webp",
+  "dessaturacao": 1.0,
+  "nota": "v2: regenerado no HF",
+  "escala_enquadramento": 1.21,
+  "regenerado_v2": true,
+  "id": "invocador",
+  "tipo": "classes",
+  "arquivos": {
+   "64": "/static/img/itens/classes/classe-invocador-64.webp",
+   "128": "/static/img/itens/classes/classe-invocador-128.webp",
+   "256": "/static/img/itens/classes/classe-invocador-256.webp"
+  }
+ },
+ {
+  "slug": "classe-devoto",
+  "categoria": "classes",
+  "nome": "Classe: Devoto",
+  "arquivo": "classes/classe-devoto.jpg",
+  "seed": 668341,
+  "arquivo_origem_hf": "4948ccb34acfe99609d2a6f3494539b20512308cd57e9842d2d019d6964a4630.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.06,
+  "regenerado_v2": false,
+  "id": "devoto",
+  "tipo": "classes",
+  "arquivos": {
+   "64": "/static/img/itens/classes/classe-devoto-64.webp",
+   "128": "/static/img/itens/classes/classe-devoto-128.webp",
+   "256": "/static/img/itens/classes/classe-devoto-256.webp"
+  }
+ },
+ {
+  "slug": "classe-idolo",
+  "categoria": "classes",
+  "nome": "Classe: Ídolo",
+  "arquivo": "classes/classe-idolo.jpg",
+  "seed": 171319,
+  "arquivo_origem_hf": "dffdd7f392eb9de88b6005d3c0725035d377c95091059bc707b8ce24e75049de.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.27,
+  "regenerado_v2": false,
+  "id": "idolo",
+  "tipo": "classes",
+  "arquivos": {
+   "64": "/static/img/itens/classes/classe-idolo-64.webp",
+   "128": "/static/img/itens/classes/classe-idolo-128.webp",
+   "256": "/static/img/itens/classes/classe-idolo-256.webp"
+  }
+ },
+ {
+  "slug": "classe-cozinheiro-de-batalha",
+  "categoria": "classes",
+  "nome": "Classe: Cozinheiro de Batalha",
+  "arquivo": "classes/classe-cozinheiro-de-batalha.jpg",
+  "seed": 630547,
+  "arquivo_origem_hf": "b5567b5d89e30af814faabf426029938c35c8ce0c216438ec474fffb330803fd.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.34,
+  "regenerado_v2": false,
+  "id": "cozinheiro_de_batalha",
+  "tipo": "classes",
+  "arquivos": {
+   "64": "/static/img/itens/classes/classe-cozinheiro-de-batalha-64.webp",
+   "128": "/static/img/itens/classes/classe-cozinheiro-de-batalha-128.webp",
+   "256": "/static/img/itens/classes/classe-cozinheiro-de-batalha-256.webp"
+  }
+ },
+ {
+  "slug": "classe-artifice",
+  "categoria": "classes",
+  "nome": "Classe: Artífice",
+  "arquivo": "classes/classe-artifice.jpg",
+  "seed": 946269,
+  "arquivo_origem_hf": "896deea2af374435b41541942803b62ca35165d549fddb6f79ec2a9937a9b7ee.webp",
+  "dessaturacao": 1.0,
+  "nota": "",
+  "escala_enquadramento": 1.05,
+  "regenerado_v2": false,
+  "id": "artifice",
+  "tipo": "classes",
+  "arquivos": {
+   "64": "/static/img/itens/classes/classe-artifice-64.webp",
+   "128": "/static/img/itens/classes/classe-artifice-128.webp",
+   "256": "/static/img/itens/classes/classe-artifice-256.webp"
+  }
+ },
+ {
+  "slug": "pergaminho-folego-dragao-trovao",
+  "categoria": "pergaminhos",
+  "nome": "Pergaminho: Dragão do Trovão",
+  "arquivo": "pergaminhos/pergaminho-folego-dragao-trovao.jpg",
+  "seed": 381048,
+  "arquivo_origem_hf": "4f8d6a6061c4ef4d5e7f43642ef0cee60ae2ea2203593d06e1cab526feecb326.webp",
+  "dessaturacao": 1.0,
+  "nota": "v2: regenerado no HF",
+  "escala_enquadramento": 0.92,
+  "regenerado_v2": true,
+  "id": "pergaminho_folego_dragao_trovao",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/pergaminhos/pergaminho-folego-dragao-trovao-64.webp",
+   "128": "/static/img/itens/pergaminhos/pergaminho-folego-dragao-trovao-128.webp",
+   "256": "/static/img/itens/pergaminhos/pergaminho-folego-dragao-trovao-256.webp"
+  }
+ },
+ {
+  "slug": "pergaminho-aura-onda",
+  "categoria": "pergaminhos",
+  "nome": "Pergaminho: Estrondo de Aura",
+  "arquivo": "pergaminhos/pergaminho-aura-onda.jpg",
+  "seed": 975812,
+  "arquivo_origem_hf": "e0ed09205de349484c42209aa9f6777295733c907da00326c3e7458f63f51e9c.webp",
+  "dessaturacao": 1.0,
+  "nota": "v2: regenerado no HF",
+  "escala_enquadramento": 0.87,
+  "regenerado_v2": true,
+  "id": "pergaminho_aura_onda",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/pergaminhos/pergaminho-aura-onda-64.webp",
+   "128": "/static/img/itens/pergaminhos/pergaminho-aura-onda-128.webp",
+   "256": "/static/img/itens/pergaminhos/pergaminho-aura-onda-256.webp"
+  }
+ },
+ {
+  "slug": "pergaminho-grimorio-relampago",
+  "categoria": "pergaminhos",
+  "nome": "Pergaminho: Relâmpago Acorrentado",
+  "arquivo": "pergaminhos/pergaminho-grimorio-relampago.jpg",
+  "seed": 996780,
+  "arquivo_origem_hf": "1d789ec1ba7ce8da1e14eaf2df309a35f4897a31e4fc0a869743381e103de1e9.webp",
+  "dessaturacao": 1.0,
+  "nota": "v2: regenerado no HF",
+  "escala_enquadramento": 1.0,
+  "regenerado_v2": true,
+  "id": "pergaminho_grimorio_relampago",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/pergaminhos/pergaminho-grimorio-relampago-64.webp",
+   "128": "/static/img/itens/pergaminhos/pergaminho-grimorio-relampago-128.webp",
+   "256": "/static/img/itens/pergaminhos/pergaminho-grimorio-relampago-256.webp"
+  }
+ },
+ {
+  "slug": "pergaminho-trans-corrosao",
+  "categoria": "pergaminhos",
+  "nome": "Pergaminho: Corrosão Profunda",
+  "arquivo": "pergaminhos/pergaminho-trans-corrosao.jpg",
+  "seed": 632495,
+  "arquivo_origem_hf": "cbaa0ee9a682ab978c06f14d60ebbfa3cde853e546f63712a6afa6dcf76cf974.webp",
+  "dessaturacao": 1.0,
+  "nota": "v2: regenerado no HF",
+  "escala_enquadramento": 1.04,
+  "regenerado_v2": true,
+  "id": "pergaminho_trans_corrosao",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/pergaminhos/pergaminho-trans-corrosao-64.webp",
+   "128": "/static/img/itens/pergaminhos/pergaminho-trans-corrosao-128.webp",
+   "256": "/static/img/itens/pergaminhos/pergaminho-trans-corrosao-256.webp"
+  }
+ },
+ {
+  "slug": "pergaminho-rancor-maldicao",
+  "categoria": "pergaminhos",
+  "nome": "Pergaminho: Maldição Antiga",
+  "arquivo": "pergaminhos/pergaminho-rancor-maldicao.jpg",
+  "seed": 995594,
+  "arquivo_origem_hf": "7b2af43121f989d5b54c830bb1dc6077f9d4ae0a3e7649b6c766143dfa95ea11.webp",
+  "dessaturacao": 1.0,
+  "nota": "v2: regenerado no HF",
+  "escala_enquadramento": 0.95,
+  "regenerado_v2": true,
+  "id": "pergaminho_rancor_maldicao",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/pergaminhos/pergaminho-rancor-maldicao-64.webp",
+   "128": "/static/img/itens/pergaminhos/pergaminho-rancor-maldicao-128.webp",
+   "256": "/static/img/itens/pergaminhos/pergaminho-rancor-maldicao-256.webp"
+  }
+ },
+ {
+  "slug": "pergaminho-fe-juizo",
+  "categoria": "pergaminhos",
+  "nome": "Pergaminho: Juízo Trovejante",
+  "arquivo": "pergaminhos/pergaminho-fe-juizo.jpg",
+  "seed": 182822,
+  "arquivo_origem_hf": "05e6f2775da68ebdea9a3b17e4b8fd3053bbe198694c0570150f176d06309a47.webp",
+  "dessaturacao": 1.0,
+  "nota": "v2: regenerado no HF",
+  "escala_enquadramento": 1.01,
+  "regenerado_v2": true,
+  "id": "pergaminho_fe_juizo",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/pergaminhos/pergaminho-fe-juizo-64.webp",
+   "128": "/static/img/itens/pergaminhos/pergaminho-fe-juizo-128.webp",
+   "256": "/static/img/itens/pergaminhos/pergaminho-fe-juizo-256.webp"
+  }
+ },
+ {
+  "slug": "pergaminho-engenho-bobina",
+  "categoria": "pergaminhos",
+  "nome": "Pergaminho: Bobina Elétrica",
+  "arquivo": "pergaminhos/pergaminho-engenho-bobina.jpg",
+  "seed": 904830,
+  "arquivo_origem_hf": "35e0f33ff3d2707e46e1533fc697f6917d1e663383fc5699ae630e4edbf70a02.webp",
+  "dessaturacao": 1.0,
+  "nota": "v2: regenerado no HF",
+  "escala_enquadramento": 0.97,
+  "regenerado_v2": true,
+  "id": "pergaminho_engenho_bobina",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/pergaminhos/pergaminho-engenho-bobina-64.webp",
+   "128": "/static/img/itens/pergaminhos/pergaminho-engenho-bobina-128.webp",
+   "256": "/static/img/itens/pergaminhos/pergaminho-engenho-bobina-256.webp"
+  }
+ },
+ {
+  "slug": "pergaminho-sangue-frenesi",
+  "categoria": "pergaminhos",
+  "nome": "Pergaminho: Frenesi Escarlate",
+  "arquivo": "pergaminhos/pergaminho-sangue-frenesi.jpg",
+  "seed": 959545,
+  "arquivo_origem_hf": "1f053fa7e9bd93fcea590a638ae513bfc263b84c24900c483d0ae7abea32aa71.webp",
+  "dessaturacao": 1.0,
+  "nota": "v2: regenerado no HF",
+  "escala_enquadramento": 0.95,
+  "regenerado_v2": true,
+  "id": "pergaminho_sangue_frenesi",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/pergaminhos/pergaminho-sangue-frenesi-64.webp",
+   "128": "/static/img/itens/pergaminhos/pergaminho-sangue-frenesi-128.webp",
+   "256": "/static/img/itens/pergaminhos/pergaminho-sangue-frenesi-256.webp"
+  }
+ },
+ {
+  "slug": "pergaminho-culinaria-wok",
+  "categoria": "pergaminhos",
+  "nome": "Pergaminho: Chama do Wok",
+  "arquivo": "pergaminhos/pergaminho-culinaria-wok.jpg",
+  "seed": 775322,
+  "arquivo_origem_hf": "e413b5d8aa80d4ac92b72b44d74e56178bb119e84ff5735603f7a614e0430cee.webp",
+  "dessaturacao": 1.0,
+  "nota": "v2: regenerado no HF",
+  "escala_enquadramento": 0.93,
+  "regenerado_v2": true,
+  "id": "pergaminho_culinaria_wok",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/pergaminhos/pergaminho-culinaria-wok-64.webp",
+   "128": "/static/img/itens/pergaminhos/pergaminho-culinaria-wok-128.webp",
+   "256": "/static/img/itens/pergaminhos/pergaminho-culinaria-wok-256.webp"
+  }
+ },
+ {
+  "slug": "pergaminho-magia-area-fogo",
+  "categoria": "pergaminhos",
+  "nome": "Pergaminho: Chuva de Brasa",
+  "arquivo": "pergaminhos/pergaminho-magia-area-fogo.jpg",
+  "seed": 474152,
+  "arquivo_origem_hf": "2fc7c5b406c10ab943b396959ac3327b08e8a3b8594e44ca5f300c7ca7ee9cec.webp",
+  "dessaturacao": 1.0,
+  "nota": "v2: regenerado no HF",
+  "escala_enquadramento": 0.96,
+  "regenerado_v2": true,
+  "id": "pergaminho_magia_area_fogo",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/pergaminhos/pergaminho-magia-area-fogo-64.webp",
+   "128": "/static/img/itens/pergaminhos/pergaminho-magia-area-fogo-128.webp",
+   "256": "/static/img/itens/pergaminhos/pergaminho-magia-area-fogo-256.webp"
+  }
+ },
+ {
+  "slug": "pergaminho-magia-barreira",
+  "categoria": "pergaminhos",
+  "nome": "Pergaminho: Escudo de Tinta",
+  "arquivo": "pergaminhos/pergaminho-magia-barreira.jpg",
+  "seed": 835087,
+  "arquivo_origem_hf": "58daa19c0e7fc35276af088c8afa43ece4e6f60b5d441a4922d41d7742dc91ad.webp",
+  "dessaturacao": 1.0,
+  "nota": "v2: regenerado no HF",
+  "escala_enquadramento": 1.01,
+  "regenerado_v2": true,
+  "id": "pergaminho_magia_barreira",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/pergaminhos/pergaminho-magia-barreira-64.webp",
+   "128": "/static/img/itens/pergaminhos/pergaminho-magia-barreira-128.webp",
+   "256": "/static/img/itens/pergaminhos/pergaminho-magia-barreira-256.webp"
+  }
+ },
+ {
+  "slug": "pergaminho-magia-cura-basica",
+  "categoria": "pergaminhos",
+  "nome": "Pergaminho: Ponto Firme",
+  "arquivo": "pergaminhos/pergaminho-magia-cura-basica.jpg",
+  "seed": 898683,
+  "arquivo_origem_hf": "3b3394f09dbe64c2eab75a85f1fca407a8fb85e598774601a6a75fce42f022ef.webp",
+  "dessaturacao": 1.0,
+  "nota": "v2: regenerado no HF",
+  "escala_enquadramento": 0.94,
+  "regenerado_v2": true,
+  "id": "pergaminho_magia_cura_basica",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/pergaminhos/pergaminho-magia-cura-basica-64.webp",
+   "128": "/static/img/itens/pergaminhos/pergaminho-magia-cura-basica-128.webp",
+   "256": "/static/img/itens/pergaminhos/pergaminho-magia-cura-basica-256.webp"
+  }
+ },
+ {
+  "slug": "pergaminho-magia-teleporte-curto",
+  "categoria": "pergaminhos",
+  "nome": "Pergaminho: Passo do Rasgo",
+  "arquivo": "pergaminhos/pergaminho-magia-teleporte-curto.jpg",
+  "seed": 32846,
+  "arquivo_origem_hf": "5712e3f64891e0835acf61ac9fc56976e1c4dea2b55d6716dbb45da2477094d1.webp",
+  "dessaturacao": 0.7,
+  "nota": "v2: regenerado no HF",
+  "escala_enquadramento": 0.98,
+  "regenerado_v2": true,
+  "id": "pergaminho_magia_teleporte_curto",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/pergaminhos/pergaminho-magia-teleporte-curto-64.webp",
+   "128": "/static/img/itens/pergaminhos/pergaminho-magia-teleporte-curto-128.webp",
+   "256": "/static/img/itens/pergaminhos/pergaminho-magia-teleporte-curto-256.webp"
+  }
+ },
+ {
+  "slug": "pergaminho-magia-parar-tempo",
+  "categoria": "pergaminhos",
+  "nome": "Pergaminho: Ponteiro Parado",
+  "arquivo": "pergaminhos/pergaminho-magia-parar-tempo.jpg",
+  "seed": 923317,
+  "arquivo_origem_hf": "ac731ad0eb2bad2c0d2d94e85daba39096d4310852142fb362a948ef28c1f560.webp",
+  "dessaturacao": 1.0,
+  "nota": "v2: regenerado no HF",
+  "escala_enquadramento": 0.99,
+  "regenerado_v2": true,
+  "id": "pergaminho_magia_parar_tempo",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/pergaminhos/pergaminho-magia-parar-tempo-64.webp",
+   "128": "/static/img/itens/pergaminhos/pergaminho-magia-parar-tempo-128.webp",
+   "256": "/static/img/itens/pergaminhos/pergaminho-magia-parar-tempo-256.webp"
+  }
+ },
+ {
+  "slug": "pergaminho-magia-ilusao",
+  "categoria": "pergaminhos",
+  "nome": "Pergaminho: Aquarela Falsa",
+  "arquivo": "pergaminhos/pergaminho-magia-ilusao.jpg",
+  "seed": 305985,
+  "arquivo_origem_hf": "1e607a10fa6e5a0ce2300e2e8f4b7e3987d88f9bc9fb30ef93c5a3ff96e0885d.webp",
+  "dessaturacao": 1.0,
+  "nota": "v2: regenerado no HF",
+  "escala_enquadramento": 0.95,
+  "regenerado_v2": true,
+  "id": "pergaminho_magia_ilusao",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/pergaminhos/pergaminho-magia-ilusao-64.webp",
+   "128": "/static/img/itens/pergaminhos/pergaminho-magia-ilusao-128.webp",
+   "256": "/static/img/itens/pergaminhos/pergaminho-magia-ilusao-256.webp"
+  }
+ },
+ {
+  "slug": "pergaminho-magia-ordem-mental",
+  "categoria": "pergaminhos",
+  "nome": "Pergaminho: Voz de Bronze",
+  "arquivo": "pergaminhos/pergaminho-magia-ordem-mental.jpg",
+  "seed": 278799,
+  "arquivo_origem_hf": "e49a1a09914d8e60cd9eaf95427798b6cdb2252cd15fba7e3dff6325d5ddedb8.webp",
+  "dessaturacao": 1.0,
+  "nota": "v2: regenerado no HF",
+  "escala_enquadramento": 0.93,
+  "regenerado_v2": true,
+  "id": "pergaminho_magia_ordem_mental",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/pergaminhos/pergaminho-magia-ordem-mental-64.webp",
+   "128": "/static/img/itens/pergaminhos/pergaminho-magia-ordem-mental-128.webp",
+   "256": "/static/img/itens/pergaminhos/pergaminho-magia-ordem-mental-256.webp"
+  }
+ },
+ {
+  "slug": "pergaminho-magia-eco-dos-mortos",
+  "categoria": "pergaminhos",
+  "nome": "Pergaminho: Pergunta ao Eco",
+  "arquivo": "pergaminhos/pergaminho-magia-eco-dos-mortos.jpg",
+  "seed": 715291,
+  "arquivo_origem_hf": "2f56c1922d2241d724bdac93539539ed9a6629ea4795e3095823fd0aabd96c73.webp",
+  "dessaturacao": 1.0,
+  "nota": "v2: regenerado no HF",
+  "escala_enquadramento": 0.97,
+  "regenerado_v2": true,
+  "id": "pergaminho_magia_eco_dos_mortos",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/pergaminhos/pergaminho-magia-eco-dos-mortos-64.webp",
+   "128": "/static/img/itens/pergaminhos/pergaminho-magia-eco-dos-mortos-128.webp",
+   "256": "/static/img/itens/pergaminhos/pergaminho-magia-eco-dos-mortos-256.webp"
+  }
+ },
+ {
+  "slug": "pergaminho-magia-raio-linha",
+  "categoria": "pergaminhos",
+  "nome": "Pergaminho: Faísca de Limiar",
+  "arquivo": "pergaminhos/pergaminho-magia-raio-linha.jpg",
+  "seed": 937771,
+  "arquivo_origem_hf": "a5e50845f8e30e20ba947398c9de0d5456adfe696e4dada05146f9f9fa2de4dd.webp",
+  "dessaturacao": 0.7,
+  "nota": "v2: regenerado no HF",
+  "escala_enquadramento": 0.94,
+  "regenerado_v2": true,
+  "id": "pergaminho_magia_raio_linha",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/pergaminhos/pergaminho-magia-raio-linha-64.webp",
+   "128": "/static/img/itens/pergaminhos/pergaminho-magia-raio-linha-128.webp",
+   "256": "/static/img/itens/pergaminhos/pergaminho-magia-raio-linha-256.webp"
+  }
+ },
+ {
+  "slug": "pergaminho-magia-prender",
+  "categoria": "pergaminhos",
+  "nome": "Pergaminho: Grilhão de Geada",
+  "arquivo": "pergaminhos/pergaminho-magia-prender.jpg",
+  "seed": 504098,
+  "arquivo_origem_hf": "877ca36d7822b26a8a4a39663db2a93b1fff10587b09033c7cfe5b04218211e6.webp",
+  "dessaturacao": 1.0,
+  "nota": "v2: regenerado no HF",
+  "escala_enquadramento": 0.88,
+  "regenerado_v2": true,
+  "id": "pergaminho_magia_prender",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/pergaminhos/pergaminho-magia-prender-64.webp",
+   "128": "/static/img/itens/pergaminhos/pergaminho-magia-prender-128.webp",
+   "256": "/static/img/itens/pergaminhos/pergaminho-magia-prender-256.webp"
+  }
+ },
+ {
+  "slug": "pergaminho-magia-invisibilidade",
+  "categoria": "pergaminhos",
+  "nome": "Pergaminho: Manto da Penumbra",
+  "arquivo": "pergaminhos/pergaminho-magia-invisibilidade.jpg",
+  "seed": 501801,
+  "arquivo_origem_hf": "5942d651c4ed5f7f9e81f4d89f4b578ec696da4933a6a1f42a080246bfb70280.webp",
+  "dessaturacao": 1.0,
+  "nota": "v2: regenerado no HF",
+  "escala_enquadramento": 0.95,
+  "regenerado_v2": true,
+  "id": "pergaminho_magia_invisibilidade",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/pergaminhos/pergaminho-magia-invisibilidade-64.webp",
+   "128": "/static/img/itens/pergaminhos/pergaminho-magia-invisibilidade-128.webp",
+   "256": "/static/img/itens/pergaminhos/pergaminho-magia-invisibilidade-256.webp"
+  }
+ },
+ {
+  "slug": "pergaminho-magia-adivinhacao",
+  "categoria": "pergaminhos",
+  "nome": "Pergaminho: Folhear o Amanhã",
+  "arquivo": "pergaminhos/pergaminho-magia-adivinhacao.jpg",
+  "seed": 372044,
+  "arquivo_origem_hf": "618882a705b633a53e843722a6af5d7cf0ee1ebe30ed7dc85a2a4f7b1369faad.webp",
+  "dessaturacao": 1.0,
+  "nota": "v2: regenerado no HF",
+  "escala_enquadramento": 1.01,
+  "regenerado_v2": true,
+  "id": "pergaminho_magia_adivinhacao",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/pergaminhos/pergaminho-magia-adivinhacao-64.webp",
+   "128": "/static/img/itens/pergaminhos/pergaminho-magia-adivinhacao-128.webp",
+   "256": "/static/img/itens/pergaminhos/pergaminho-magia-adivinhacao-256.webp"
+  }
+ },
+ {
+  "slug": "pergaminho-magia-metamorfose",
+  "categoria": "pergaminhos",
+  "nome": "Pergaminho: Pele Emprestada",
+  "arquivo": "pergaminhos/pergaminho-magia-metamorfose.jpg",
+  "seed": 48560,
+  "arquivo_origem_hf": "dada6eb57e66748b067a337ffa6248b988e9b2b7a265d51c9adfd2fecee1424f.webp",
+  "dessaturacao": 1.0,
+  "nota": "v2: regenerado no HF",
+  "escala_enquadramento": 0.97,
+  "regenerado_v2": true,
+  "id": "pergaminho_magia_metamorfose",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/pergaminhos/pergaminho-magia-metamorfose-64.webp",
+   "128": "/static/img/itens/pergaminhos/pergaminho-magia-metamorfose-128.webp",
+   "256": "/static/img/itens/pergaminhos/pergaminho-magia-metamorfose-256.webp"
+  }
+ },
+ {
+  "slug": "pergaminho-magia-selamento",
+  "categoria": "pergaminhos",
+  "nome": "Pergaminho: Lacre do Avesso",
+  "arquivo": "pergaminhos/pergaminho-magia-selamento.jpg",
+  "seed": 769494,
+  "arquivo_origem_hf": "406f96c9ae0d0959c4e49eee4e3f4bce57fdc933e45f7fa9dc62756b0255d6d3.webp",
+  "dessaturacao": 1.0,
+  "nota": "v2: regenerado no HF",
+  "escala_enquadramento": 0.9,
+  "regenerado_v2": true,
+  "id": "pergaminho_magia_selamento",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/pergaminhos/pergaminho-magia-selamento-64.webp",
+   "128": "/static/img/itens/pergaminhos/pergaminho-magia-selamento-128.webp",
+   "256": "/static/img/itens/pergaminhos/pergaminho-magia-selamento-256.webp"
+  }
+ },
+ {
+  "slug": "pergaminho-magia-gravidade",
+  "categoria": "pergaminhos",
+  "nome": "Pergaminho: Peso do Poço",
+  "arquivo": "pergaminhos/pergaminho-magia-gravidade.jpg",
+  "seed": 947707,
+  "arquivo_origem_hf": "201fb4546887f5eda2344a29178a9b5dedc6878038d653363707e1fdfa605e7c.webp",
+  "dessaturacao": 1.0,
+  "nota": "v2: regenerado no HF",
+  "escala_enquadramento": 0.93,
+  "regenerado_v2": true,
+  "id": "pergaminho_magia_gravidade",
+  "tipo": "itens",
+  "arquivos": {
+   "64": "/static/img/itens/pergaminhos/pergaminho-magia-gravidade-64.webp",
+   "128": "/static/img/itens/pergaminhos/pergaminho-magia-gravidade-128.webp",
+   "256": "/static/img/itens/pergaminhos/pergaminho-magia-gravidade-256.webp"
+  }
+ }
+]
