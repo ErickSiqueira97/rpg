@@ -9,9 +9,10 @@ from app.portraits import is_gallery_id
 RAIZ = Path(__file__).resolve().parents[1]
 IMG = RAIZ / "static" / "img"
 MAPA_JS = RAIZ / "static" / "arte-ia.js"
-# Derivados servidos: um ícone de 256 px fica bem abaixo disso; um retrato de 384 px também.
-MAX_ICONE = 40 * 1024
-MAX_RETRATO = 120 * 1024
+# Metas do prompt de otimização (02/12/2026): ícone até ~12 KB, retrato de 384 px até 45 KB.
+MAX_ICONE = 13 * 1024
+MAX_RETRATO = 45 * 1024
+MAX_BANNER_LEVE = 40 * 1024
 
 
 def _mapa() -> dict:
@@ -103,3 +104,21 @@ def test_banners_tem_versao_leve():
         leve = arquivo.with_name(arquivo.stem + "-768.webp")
         assert leve.exists(), leve.name
         assert leve.stat().st_size < arquivo.stat().st_size, leve.name
+
+
+def test_banner_leve_tem_peso_de_cartao():
+    for arquivo in (RAIZ / "static" / "art" / "banners").glob("*-768.webp"):
+        assert arquivo.stat().st_size <= MAX_BANNER_LEVE, arquivo.name
+
+
+def test_img_do_html_tem_tamanho_alt_e_carga_preguicosa():
+    """Toda <img> de arte no HTML tem width e height (sem salto de layout), alt e loading."""
+    import re
+
+    for pagina in (RAIZ / "static").glob("*.html"):
+        for tag in re.findall(r"<img[^>]*>", pagina.read_text(encoding="utf-8")):
+            for atributo in ("width=", "height=", "alt=", "loading=", "decoding="):
+                assert atributo in tag, (pagina.name, atributo, tag[:80])
+            caminho = re.search(r'src="(/static/[^"?]+)', tag)
+            if caminho:
+                assert (RAIZ / caminho.group(1).lstrip("/")).exists(), caminho.group(1)
