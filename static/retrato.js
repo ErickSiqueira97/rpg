@@ -113,6 +113,32 @@
     };
   }
 
+  // Gravura de IA aprovada da raça (static/arte-ia.js → static/img/retratos/racas/).
+  // Ajuste fino de enquadramento por raça ({ zoom, x, y }), se algum retrato precisar.
+  // Os retratos v2 já vêm no mesmo corte 3:4, com a cabeça no mesmo tamanho e lugar.
+  var AJUSTE_RACA = {};
+  function racaComArte(id) {
+    var a = window.rpgArteIA;
+    return id && a && a.racas && a.racas[id] ? id : "";
+  }
+  function racaDe(retrato, ctx) {
+    if (retrato && retrato.tipo === "galeria" && /^raca:/.test(retrato.id || "")) return racaComArte(retrato.id.slice(5));
+    return racaComArte(ctx && ctx.racaId);
+  }
+  function imagemRaca(id, compacto) {
+    var largura = compacto ? 192 : 384;
+    var aj = AJUSTE_RACA[id] || {};
+    var z = aj.zoom || 1;
+    var w = 240 * z, h = 340 * z;
+    var x = 30 - (w - 240) * (aj.x == null ? 0.5 : aj.x), y = 60 - (h - 340) * (aj.y == null ? 0.5 : aj.y);
+    return function (uid) {
+      var img = el("image", { href: "/static/img/retratos/racas/" + id + "-" + largura + ".webp", x: x, y: y, width: w, height: h, preserveAspectRatio: "xMidYMin slice" });
+      // Se a imagem não carregar, volta o estudo de proporção.
+      img.addEventListener("error", function () { img.replaceWith(estudo(uid)); }, { once: true });
+      return img;
+    };
+  }
+
   function opcoesDe(ctx, alvo) {
     var c = ctx || {};
     var nivel = Number(c.nivel || 0);
@@ -126,9 +152,11 @@
     };
   }
 
-  // Compatível com a API antiga: qualquer id de galeria desenha o estudo neutro.
+  // Galeria: "raca:<id>" desenha a gravura da raça (se houver); o resto, o estudo neutro.
   function desenhar(galeriaId, legenda, ctx) {
-    return carta(estudo, opcoesDe(Object.assign({ nome: legenda }, ctx || {})));
+    var o = opcoesDe(Object.assign({ nome: legenda }, ctx || {}));
+    var raca = racaDe({ tipo: "galeria", id: galeriaId || "" }, null);
+    return carta(raca ? imagemRaca(raca, o.compacto) : estudo, o);
   }
 
   function mostrar(alvo, retrato, contexto) {
@@ -139,7 +167,9 @@
       alvo.appendChild(carta(imagem(retrato.url), o));
       return;
     }
-    alvo.appendChild(carta(estudo, o));
+    // Sem upload: a gravura da raça do herói; sem gravura, o estudo de proporção.
+    var raca = racaDe(retrato, contexto);
+    alvo.appendChild(carta(raca ? imagemRaca(raca, o.compacto) : estudo, o));
   }
 
   // Seletor: o estudo (padrão) ou a imagem do jogador. aoEscolher recebe {galeria: id} ou {arquivo: File}.
@@ -152,12 +182,15 @@
     var botao = document.createElement("button");
     botao.type = "button";
     botao.className = "retrato-opcao";
-    botao.dataset.galeria = "neutro";
+    var racaPadrao = racaComArte(ctx && ctx.racaId);
+    var galeriaPadrao = racaPadrao ? "raca:" + racaPadrao : "neutro";
+    botao.dataset.galeria = galeriaPadrao;
     botao.setAttribute("aria-pressed", !atual || atual.tipo !== "upload" ? "true" : "false");
-    botao.appendChild(carta(estudo, { compacto: true, rotulo: "Estudo de proporção" }));
+    botao.appendChild(carta(racaPadrao ? imagemRaca(racaPadrao, true) : estudo,
+      { compacto: true, rotulo: racaPadrao ? "Gravura da raça " + ((ctx && ctx.racaNome) || "") : "Estudo de proporção" }));
     var nome = document.createElement("span");
     nome.className = "retrato-opcao-nome";
-    nome.textContent = "Estudo (padrão)";
+    nome.textContent = racaPadrao ? "Gravura da raça (padrão)" : "Estudo (padrão)";
     var leitor = document.createElement("span");
     leitor.className = "visually-hidden";
     leitor.textContent = "Usar retrato: ";
@@ -165,7 +198,7 @@
     botao.appendChild(nome);
     botao.addEventListener("click", function () {
       botao.setAttribute("aria-pressed", "true");
-      aoEscolher({ galeria: "neutro" });
+      aoEscolher({ galeria: galeriaPadrao });
     });
     galeria.appendChild(botao);
     var envio = document.createElement("label");

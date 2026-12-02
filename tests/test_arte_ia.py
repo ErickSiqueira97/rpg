@@ -67,6 +67,8 @@ def test_derivados_tem_tamanho_razoavel():
 def test_retratos_de_raca_resolvem_pelo_id_de_galeria():
     mapa = _mapa()
     racas = _ids(catalog.RACES)
+    assert set(mapa["racas"]) == racas, sorted(racas - set(mapa["racas"]))
+    assert len(racas) == 19
     for rid in mapa["racas"]:
         assert rid in racas
         assert is_gallery_id("raca:" + rid)
