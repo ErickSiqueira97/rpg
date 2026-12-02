@@ -176,7 +176,27 @@ window.rpgArteIA = {
   192,
   384
  ],
- "racas": {},
+ "racas": {
+  "automato": "automato",
+  "espirito_amaldicoado": "espirito_amaldicoado",
+  "estelar": "estelar",
+  "feral": "feral",
+  "humano": "humano",
+  "iluminado": "iluminado",
+  "licantropo": "licantropo",
+  "longevo": "longevo",
+  "marcado_abissal": "marcado_abissal",
+  "meio_gigante": "meio_gigante",
+  "miudo": "miudo",
+  "morto_andante": "morto_andante",
+  "noturno": "noturno",
+  "oni": "oni",
+  "pequenino": "pequenino",
+  "receptaculo": "receptaculo",
+  "rochoso": "rochoso",
+  "sangue_de_colosso": "sangue_de_colosso",
+  "sangue_de_dragao": "sangue_de_dragao"
+ },
  "vias": {
   "aura": "vias/via-aura",
   "culinaria": "vias/via-culinaria-batalha",
