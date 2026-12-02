@@ -1487,6 +1487,10 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
 #jogo .acao-dica { margin: 0.3rem 0 0; font: italic 0.92rem/1.4 var(--titulo-italico); color: var(--sepia); }
 #jogo .acao-botoes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-top: 0.6rem; }
 #jogo .acao-botoes button { margin: 0; min-height: 2.75rem; }
+#jogo .acao-aviso { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; margin: 0.5rem 0 0; font: italic 0.95rem/1.4 var(--titulo-italico); color: var(--sepia); }
+#jogo .acao-aviso[hidden] { display: none; }
+#jogo .acao-aviso[data-tipo="erro"], #jogo .acao-aviso[data-tipo="dado"] { font-style: normal; font-weight: 600; color: var(--carmim); }
+#jogo .acao-aviso .acao-tentar { margin: 0; min-height: 2.75rem; }
 
 @media (max-width: 40rem) {
   #jogo #log { max-height: 58dvh; padding: 1rem 0.9rem; }
