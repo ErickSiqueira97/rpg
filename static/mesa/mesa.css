@@ -84,6 +84,19 @@
 }
 :is(#log, #duelo-log, main) .mesa-jogo .mesa-jogo-lancar:hover { filter: brightness(1.08); }
 :is(#log, #duelo-log, main) .mesa-jogo .mesa-jogo-lancar:focus-visible { outline: 3px solid var(--accent, #d97757); outline-offset: 2px; }
+/* Teste pendente: leve pulso dourado no "Lançar o d20" até o jogador rolar. */
+:is(#log, #duelo-log, main) .mesa-jogo .mesa-jogo-lancar[data-pendente="true"] { animation: mesa-pulso-ouro 1.6s ease-in-out infinite; }
+@keyframes mesa-pulso-ouro {
+  0%, 100% { box-shadow: inset 0 0 0 2px var(--carmim, #8c1c22), inset 0 0 0 3px var(--carmim-tinta, #f6ead0), 0 0 0 0 rgba(207, 169, 74, 0); }
+  50% { box-shadow: inset 0 0 0 2px var(--carmim, #8c1c22), inset 0 0 0 3px var(--carmim-tinta, #f6ead0), 0 0 0 5px rgba(207, 169, 74, 0.55); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(#log, #duelo-log, main) .mesa-jogo .mesa-jogo-lancar[data-pendente="true"] { animation: none; outline: 3px solid var(--ouro, #cfa94a); outline-offset: 2px; }
+}
+.mesa-jogo:focus { outline: none; }
+.mesa-jogo-dica { flex-basis: 100%; margin: 0; font: italic 0.85rem/1.3 var(--texto, serif); color: var(--sepia, #a6a39a); }
+.mesa-jogo-dica[hidden] { display: none; }
+:is(#log, #duelo-log, main) .mesa-jogo .mesa-jogo-pular[aria-pressed="true"] { color: var(--ouro-texto, var(--ouro, #d4b06a)); border-color: var(--ouro, #d4b06a); }
 :is(#log, #duelo-log, main) .mesa-jogo .mesa-jogo-pular {
   /* Mesmo desenho do .botao-secundario da gravura (versalete sépia, filete). */
   font: 600 0.75rem/1 var(--texto, serif);
