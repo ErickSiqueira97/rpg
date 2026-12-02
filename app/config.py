@@ -85,6 +85,10 @@ class Settings:
     free_turns_per_day: int = 20
     trial_turns_per_day: int = 40
     paid_turns_per_day: int = 0
+    # Personagens ativos por plano. Vagas extras avulsas só somam para assinantes, até o teto.
+    characters_free: int = 1
+    characters_paid: int = 3
+    characters_cap: int = 6
     trial_days: int = 7
     day_offset_hours: int = -3
     max_concurrent: int = 20
@@ -178,6 +182,9 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         free_turns_per_day=_int("FREE_TURNS_PER_DAY", get("FREE_TURNS_PER_DAY"), 20),
         trial_turns_per_day=_int("TRIAL_TURNS_PER_DAY", get("TRIAL_TURNS_PER_DAY"), 40),
         paid_turns_per_day=_int("PAID_TURNS_PER_DAY", get("PAID_TURNS_PER_DAY"), 0),
+        characters_free=_int("CHARACTERS_FREE", get("CHARACTERS_FREE"), 1),
+        characters_paid=_int("CHARACTERS_PAID", get("CHARACTERS_PAID"), 3),
+        characters_cap=_int("CHARACTERS_CAP", get("CHARACTERS_CAP"), 6),
         trial_days=_int("TRIAL_DAYS", get("TRIAL_DAYS"), 7),
         day_offset_hours=_int("PLAYER_UTC_OFFSET_HOURS", get("PLAYER_UTC_OFFSET_HOURS"), -3),
         max_concurrent=_int("LLM_MAX_CONCURRENCY", get("LLM_MAX_CONCURRENCY"), 20),

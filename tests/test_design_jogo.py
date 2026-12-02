@@ -62,7 +62,9 @@ def test_rotulo_desempata_nomes_repetidos_na_ordem_de_criacao():
 
 @pytest.mark.asyncio
 async def test_api_de_personagens_traz_rotulo_unico(tmp_path):
-    app = create_app(Settings(database_path=str(tmp_path / "rpg.sqlite"), fake=True, moderation="off"))
+    # Duas fichas com o mesmo nome: o limite do plano grátis sobe para 2 só neste teste.
+    app = create_app(Settings(database_path=str(tmp_path / "rpg.sqlite"), fake=True, moderation="off",
+                              characters_free=2))
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
         token = (await client.post("/api/cadastro", json={"usuario": "rotulos", "senha": "segredo"})).json()["token"]
         headers = {"Authorization": f"Bearer {token}"}

@@ -375,6 +375,10 @@ class DuelService:
         character = self.store.get_character(user.id, str(character_id or ""))
         if character is None:
             raise DuelError(404, "nao_encontrado", "Ficha não encontrada.")
+        if self.store.character_dormant(user.id, character.id, self.now()):
+            from app.plans import dormant_message
+
+            raise DuelError(403, "personagem_adormecido", dormant_message())
         return character
 
     def invite(self, user, opponent_name: str, character_id: str) -> dict:
