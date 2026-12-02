@@ -124,6 +124,30 @@ As 12 fontes ficam em `app/engine/fontes.py` (registro e regras) e na ficha em `
 
 Testes: `tests/test_fontes_de_poder.py` (semente fixa, mais a API da aba Técnicas).
 
+## Etapa 2: magias (branch `feat/magias`)
+
+As 15 magias são técnicas em `app/techniques.py` (`MAGIAS`), todas de pergaminho (loja: círculo 1 = 100 Runas, círculo 2 = 250). Aprender pede a mesma Via, exceto Folhear o Amanhã (qualquer Via). Técnicas em `tecnicasConcedidas` (kit do arquétipo, recompensa) valem fora da Via, respeitando o círculo.
+
+| Magia | Via | Círculo / PE | Modo | Regra no motor |
+| --- | --- | --- | --- | --- |
+| Chuva de Brasa | Grimório | 2 / 3 PE | área | até 3 alvos, 4d6 + mod fogo, Agilidade para metade; cordas e velas pegam fogo (fato) |
+| Escudo de Tinta | Grimório | 1 / 2 PE na reação | reação | +5 CA contra um ataque que ia acertar |
+| Ponto Firme | Fé | 1 / 2 PE | cura | 2d6 + Essência; não pega em Amaldiçoado |
+| Passo do Rasgo | Fôlego Interior | 1 / 2 PE | utilidade | troca de zona sem oportunidade; Desorientado 2 rodadas |
+| Ponteiro Parado | Grimório | 2 / 3 PE | condição | salvaguarda de Intelecto ou Sem ação; 1 por missão |
+| Aquarela Falsa | Grimório | 1 / 2 PE | utilidade | quem vê testa Percepção (+2) contra a CD; fato `ilusaoCriada` |
+| Voz de Bronze | Rancor | 1 / 2 PE | utilidade | o alvo resiste com Essência (+2); fato `ordemAceita`; nunca para se ferir |
+| Pergunta ao Eco | Rancor | 2 / 3 PE | utilidade | 3 perguntas a um morto; só o que ele viu |
+| Faísca de Limiar | Grimório | 1 / 2 PE | área (linha) | até 2 alvos, 3d6 + mod elétrico; Molhado salva com desvantagem |
+| Grilhão de Geada | Grimório | 1 / 2 PE | condição | salvaguarda de Força ou Impedido (sai com Força, até 3 rodadas) |
+| Manto da Penumbra | Fôlego Interior | 1 / 2 PE | utilidade | Escondido até atacar (10 rodadas); só em luz fraca |
+| Folhear o Amanhã | qualquer | 1 / 2 PE | utilidade | d20 ≥ 8: resposta clara; senão, vaga |
+| Pele Emprestada | Sangue | 2 / 3 PE | utilidade | 10 rodadas como animal: sem técnicas, vantagem em Percepção; "volto à minha forma" |
+| Lacre do Avesso | Rancor | 2 / 3 PE | utilidade | criatura abaixo de 25%: Essência ou selada (fora da luta); fora de combate, sela porta ou objeto |
+| Peso do Poço | Aura | 1 / 2 PE | condição | salvaguarda de Força ou Caído + 2d6 contundente |
+
+Balanceamento: as de área e condição seguem o dano das técnicas de ataque do mesmo círculo (área usa salvaguarda em vez de rolagem de ataque; a linha atinge só 2). Testes: `tests/test_magias.py`.
+
 ### Catálogo atual do jogo
 
 | Onde | Nome atual | Proposta | Por quê |

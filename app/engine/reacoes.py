@@ -23,6 +23,8 @@ TIPOS = ("bonus_ca", "contra_ataque", "erra")
 
 # id -> {"nome", "evento", "efeito", "custoPe" (opcional), "usos" (opcional: {"limite", "periodo"})}
 REACOES: dict[str, dict] = {
+    # Escudo de Tinta (magia, Etapa 2): parede pintada no ar no último instante.
+    "barreira": {"nome": "Escudo de Tinta", "evento": "ao_ser_atingido", "efeito": {"tipo": "bonus_ca", "valor": 5}, "custoPe": 2},
     # Marca de Linhagem (fonte de poder): prevê um ataque por missão.
     "prever_ataque": {"nome": "Marca de Linhagem", "evento": "ao_ser_atingido", "efeito": {"tipo": "erra"},
                       "usos": {"limite": 1, "periodo": "missao"}},

@@ -570,6 +570,9 @@ def _source_action(character, world: dict, sheet: dict, folded: str, action: str
             return ["A Forja do Preço pede calma: não dá para transmutar no meio do combate."]
         texto = action[found.start(2):].strip() if found.group(2) else ""
         return fontes.forjar(world, sheet, texto)
+    if world.get("peleEmprestada") and re.search(r"\bvolto\b.*\bforma\b", folded):
+        world["peleEmprestada"] = 0
+        return ["Você volta à sua forma."]
     if re.search(r"\brito do sino\b", folded):
         return fontes.rito(world, sheet, fontes.tipo_do_rito(folded), _in_combat(world))
     return None
@@ -727,6 +730,10 @@ def _save_bonus(character, sheet: dict, world: dict, ability: str) -> tuple[int,
 def _round_start(character, world: dict, sheet: dict, seed: str, mode: str, profile: str) -> list[str]:
     """Salvaguardas para sair de condições e preço das maldições, antes da ação do jogador."""
     lines: list[str] = list(fontes.passar_rodada(world))
+    if int(world.get("peleEmprestada") or 0) > 0:
+        world["peleEmprestada"] = int(world["peleEmprestada"]) - 1
+        if world["peleEmprestada"] == 0:
+            lines.append("A Pele Emprestada se desfaz: você volta à sua forma.")
     if world.get("condicaoSalvar"):
         lines.extend(cond.tentar_sair(world, roller(seed + "|sair"), lambda a: _save_bonus(character, sheet, world, a), "Você"))
     if _in_combat(world) and int(world.get("vida") or 0) > 0:
@@ -793,6 +800,9 @@ def _bonus_and_sides(character, sheet: dict, world: dict, *, kind: str, ability:
     src_adv, src_notes = fontes.lados_de_fonte(world, kind)
     advantage = advantage or src_adv
     notes.extend(src_notes)
+    if int(world.get("peleEmprestada") or 0) > 0 and skill == "percepcao":
+        advantage = True
+        notes.append("sentidos do animal")
     if world.get("ilusaoAtiva") and skill in {"percepcao", "investigacao"} and fontes.tem(sheet, "linhagem"):
         advantage = True
         notes.append("marca de linhagem")
@@ -1372,7 +1382,7 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
     vigor = False
     modo_t = "cura" if healing else "ataque"
     if tecnica:
-        if tecnica["via"]:
+        if tecnica["via"] and tecnica["via"] != "*":
             via_id = tecnica["via"]
             via = next((item for item in VIAS if item["id"] == via_id), None)
         healing = tecnica["modo"] == "cura"
@@ -1388,6 +1398,14 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
     if modo_t == "reacao":
         # Reação não se lança: fica pronta no deck e o motor dispara no evento (uma por rodada).
         return {"linhas": [f"{tecnica['nome']} é uma reação: dispara sozinha quando o momento chega (uma por rodada)."],
+                "rolagem": None, "mundo": world, "sheet": sheet}
+    if int(world.get("peleEmprestada") or 0) > 0:
+        return {"linhas": ["Na Pele Emprestada não há técnicas: volte à sua forma primeiro (\"volto à minha forma\")."],
+                "rolagem": None, "mundo": world, "sheet": sheet}
+    if efeito.get("luzFraca") and (world.get("luzForte") or (world.get("ambiente") or {}).get("luz") == "forte"):
+        return {"linhas": [f"{tecnica['nome']} só funciona em luz fraca."], "rolagem": None, "mundo": world, "sheet": sheet}
+    if efeito.get("lacre") and _in_combat(world) and not _weak_enemies(world):
+        return {"linhas": ["Nenhuma criatura está fraca o bastante para o lacre (abaixo de 25% da vida). Nenhum PE gasto."],
                 "rolagem": None, "mundo": world, "sheet": sheet}
     blocked = cond.cura_bloqueada(world) if healing else ""
     if blocked:
@@ -1441,6 +1459,8 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
         world["tecnicaUsadaNoTurno"] = True
 
     ability = via["atributo"] if via else "intelecto"
+    if tecnica and tecnica.get("atributo"):
+        ability = tecnica["atributo"]
     mod = modifier(character.attributes.get(ability, 10))
     prof = proficiency_bonus(sheet)
     dc, cut = technique_dc(level, mod, prof)
@@ -1504,6 +1524,7 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
         desc = str(efeito.get("descricao") or "efeito fora de combate")
         world["utilidadesUsadas"] = [*(world.get("utilidadesUsadas") or []), tecnica["id"]][-20:]
         linhas.append(f"✨ Técnica ({rotulo}, -{cost} PE): {desc}.")
+        linhas.extend(_utility_effect(world, sheet, efeito, intent, action, rng, dc))
         if _in_combat(world):
             linhas.extend(_enemy_turn(character, world, sheet, seed + "|inimigos", mode, profile))
         roll = {**base_roll, "total": used, "resultado": "sucesso", "margem": 0, "efeito": "utilidade"}
@@ -1527,6 +1548,10 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
             rounds = int(efeito.get("rodadas") or 1)
             cond.aplicar(enemy, efeito["condicao"], rounds, cd=dc if efeito.get("sair") else 0, salvar=str(efeito.get("sair") or ""), fonte="heroi")
             linhas.append(head + f" — falha: fica {cond.nome(efeito['condicao']).lower()} ({rounds} rodada{'s' if rounds > 1 else ''}).")
+            if efeito.get("dano"):
+                hurt = apply_resistance(max(1, sum(roll_die(rng, 6) for _ in range(int(efeito["dano"])))), dmg_type, enemy)
+                enemy["vida"] = max(0, int(enemy.get("vida") or 0) - hurt)
+                linhas.append(f"  {hurt} {dmg_type}.")
         linhas.extend(_enemy_turn(character, world, sheet, seed + "|inimigos", mode, profile))
         roll = {**base_roll, "total": save_total, "cd": dc, "resultado": "falha" if resisted else "sucesso", "margem": dc - save_total, "efeito": "condicao"}
         return _finish(character, world, sheet, "", linhas, roll, intent, success=not resisted, seed=seed, mode=mode, profile=profile, damage_already=True)
@@ -1539,12 +1564,14 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
         targets = [technique_target, *[e for e in _active_enemies(world) if e is not technique_target]][: int(efeito.get("alvos") or 3)]
         rolls = [roll_die(rng, 6) for _ in range(dice_count)]
         full = max(1, sum(rolls) + mod + affinity)
-        linhas.append(f"✨ Técnica ({rotulo}, -{cost} PE, CD {dc}): área, {dice_count}d6 + {mod} = {full} {dmg_type}, salvaguarda de {ATTR_NAMES[save_attr]} para metade.")
+        linhas.append(f"✨ Técnica ({rotulo}, -{cost} PE, CD {dc}): área, {dice_count}d6 + {mod} = {full} {dmg_type}, salvaguarda de {ATTR_NAMES[save_attr]} para metade."
+                      + (f" {efeito['nota'][0].upper()}{efeito['nota'][1:]}." if efeito.get("nota") else ""))
         total_damage = 0
         for index, target in enumerate(targets):
             target["ativo"] = True
             bonus = enemy_save_bonus(target, save_attr)
-            _sd, save_used, _sm = roll_d20(roller(f"{seed}|area|{index}"), False, False)
+            wet = dmg_type in sum((cond.CONDICOES.get(c, {}).get("vantagemContra") or [] for c in cond.ativas(target)), [])
+            _sd, save_used, _sm = roll_d20(roller(f"{seed}|area|{index}"), False, wet)
             saved = save_used + bonus >= dc
             amount = full // 2 if saved else full
             amount = apply_resistance(amount, dmg_type, target)
@@ -1601,6 +1628,72 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
     roll = {"dados": dice, "modo": modo, "usado": used, "mod": atk_bonus, "total": total, "cd": ac, "resultado": "sucesso" if hit else "falha", "margem": total - ac, "dano": damage, "custoPe": cost,
             "tipo": "tecnica", "rotulo": rotulo, "atributo": ability, "modAtributo": mod, "prof": prof, "critico": crit}
     return _finish(character, world, sheet, "", linhas, roll, intent, success=hit, seed=seed, mode=mode, profile=profile, damage_already=True)
+
+
+def _weak_enemies(world: dict) -> list[dict]:
+    return [e for e in _active_enemies(world) if int(e.get("vida") or 0) * 4 <= int(e.get("vidaMax") or e.get("vida") or 1)]
+
+
+def _npc_resists(rng, dc: int, bonus: int = 2) -> tuple[bool, str]:
+    """Teste de um NPC contra a CD da técnica (NPC sem ficha: +2)."""
+    _dice, used, _modo = roll_d20(rng, False, False)
+    total = used + bonus
+    return total >= dc, f"{used} + {bonus} = {total} vs CD {dc}"
+
+
+def _utility_effect(world: dict, sheet: dict, efeito: dict, intent: dict, action: str, rng, dc: int) -> list[str]:
+    """Efeitos das técnicas de utilidade (magias da Etapa 2). Tudo vira fato travado para o narrador."""
+    lines: list[str] = []
+    if efeito.get("zona"):
+        from app.engine.combat import ZONES
+
+        before = str(world.get("zona") or "corpo")
+        target = str(intent.get("zona") or "")
+        if target not in ZONES or target == before:
+            target = "longe" if before == "corpo" else "corpo"
+        world["zona"] = target
+        lines.append(f"Zona: {before} → {target}, sem ataque de oportunidade.")
+    if efeito.get("condicaoPropria"):
+        rounds = int(efeito.get("rodadas") or 1)
+        cond.aplicar(world, efeito["condicaoPropria"], rounds)
+        lines.append(f"Você fica {cond.nome(efeito['condicaoPropria']).lower()} ({rounds} rodadas).")
+    if efeito.get("ilusao"):
+        resisted, roll_txt = _npc_resists(rng, dc)
+        world["ilusaoCriada"] = not resisted
+        lines.append(f"Quem vê testa Percepção: {roll_txt} — " + ("não acredita." if resisted else "acredita na imagem."))
+    if efeito.get("ordem"):
+        resisted, roll_txt = _npc_resists(rng, dc)
+        world["ordemAceita"] = not resisted
+        lines.append(f"O alvo resiste com Essência: {roll_txt} — " + ("resiste." if resisted else "obedece (nada que o fira)."))
+    if efeito.get("eco"):
+        world["perguntasAoEco"] = 3
+        lines.append("Três perguntas. O morto só conta o que viu em vida.")
+    if efeito.get("adivinhacao"):
+        _dice, used, _modo = roll_d20(rng, False, False)
+        clara = used >= 8
+        world["leituraDoAmanha"] = "clara" if clara else "vaga"
+        lines.append(f"Leitura: {used} — a resposta vem {'clara e verdadeira' if clara else 'vaga, em imagens'}.")
+    if efeito.get("forma"):
+        world["peleEmprestada"] = int(efeito.get("rodadas") or 10)
+        lines.append("Sem técnicas enquanto durar; vantagem em Percepção pelos sentidos do animal.")
+    if efeito.get("lacre"):
+        weak = _weak_enemies(world)
+        if weak:
+            from app.engine.combat import enemy_save_bonus
+
+            enemy = weak[0]
+            bonus = enemy_save_bonus(enemy, str(efeito.get("salvar") or "essencia"))
+            _dice, used, _modo = roll_d20(rng, False, False)
+            if used + bonus >= dc:
+                lines.append(f"{enemy.get('nome') or 'O alvo'} resiste ao lacre: {used} + {bonus} = {used + bonus} vs CD {dc}.")
+            else:
+                enemy["vida"] = 0
+                enemy["selado"] = True
+                lines.append(f"{enemy.get('nome') or 'O alvo'} é selado: {used} + {bonus} = {used + bonus} vs CD {dc}. Fora da luta.")
+        else:
+            world["lacreFeito"] = True
+            lines.append("A porta ou o objeto fica selado.")
+    return lines
 
 
 def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profile: str, *, single_opportunity: bool = False) -> list[str]:
