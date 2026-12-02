@@ -47,6 +47,10 @@
       console.warn("Mesa de dados não abriu:", error);
     }
   }
+  // No celular os dados rolam sozinhos: é só escrever a jogada e enviar.
+  function celular() {
+    return (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches) || window.innerWidth <= 700;
+  }
   function nomeDoAssento(d, assento) {
     const f = d.lutadores.find((x) => x.assento === assento);
     return f ? f.nome || f.usuario : "";
@@ -65,6 +69,33 @@
       }
     }
     if (dueloAtual && dueloAtual.id === d.id) renderizarDuelo(dueloAtual);
+    await apresentarAoVivo(d);
+  }
+
+  // Turno do oponente sendo resolvido agora: a jogada aparece assim que ele envia e os dados
+  // rolam assim que o motor decide, enquanto o narrador ainda escreve.
+  async function apresentarAoVivo(d) {
+    const v = d.aoVivo;
+    const eu = d.lutadores.find((f) => f.voce);
+    if (!v || !eu || v.assento === eu.assento || !dueloAtual || dueloAtual.id !== d.id) return;
+    const lance = el("article", { className: "lance" });
+    lance.dataset.autor = "oponente";
+    lance.dataset.estado = "pendente";
+    const jogada = el("p", { className: "jogador" });
+    jogada.append(el("span", { className: "jogador-rotulo", textContent: "Jogada de " + nomeDoAssento(d, v.assento) }), document.createTextNode(limpo(v.jogada)));
+    const narrando = el("p", { className: "narrando", textContent: v.rolagem ? "O narrador escreve a cena…" : "O motor resolve a jogada…" });
+    lance.append(jogada, narrando);
+    $("#duelo-log").append(lance);
+    lance.scrollIntoView({ block: "nearest" });
+    const r = v.rolagem;
+    if (!r || !r.mesa) return;
+    if (cartaoRolagem && cartaoRolagem.id === r.id) {
+      narrando.before(cartaoRolagem.node);
+    } else if (!rolagemVista(marcaDaRolagem(d, r))) {
+      const host = el("div", { className: "mesa-espera" });
+      narrando.before(host);
+      await encenarRolagem(host, r, false, "Rolagem de " + nomeDoAssento(d, r.assento), marcaDaRolagem(d, r));
+    }
   }
 
   function quando(segundos) {
@@ -518,18 +549,26 @@
     return card;
   }
 
-  function agendarEspera() {
+  function agendarEspera(imediato = false) {
     clearTimeout(espera);
     if (!dueloAtual || dueloAtual.estado !== "ativo" || dueloAtual.suaVez || $("#duelo").hidden) return;
+    // Na vez do oponente, confere a cada 2,5 s com a tela à vista: a jogada e os dados chegam quase na hora.
+    const intervalo = imediato ? 0 : document.visibilityState === "visible" ? 2500 : 20000;
     espera = setTimeout(async () => {
       try {
         const d = await api("/api/duelos/" + dueloAtual.id);
+        const mudou = d.atualizado !== dueloAtual.atualizado || JSON.stringify(d.aoVivo) !== JSON.stringify(dueloAtual.aoVivo);
         dueloAtual = d;
-        await apresentarDuelo(d);
+        if (mudou) await apresentarDuelo(d);
       } catch (error) { /* tenta de novo no próximo ciclo */ }
       agendarEspera();
-    }, 20000);
+    }, intervalo);
   }
+
+  // Voltou para a aba (ou desbloqueou o celular): confere o duelo na hora.
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") agendarEspera(true);
+  });
 
   $("#duelo-acao").addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -547,24 +586,48 @@
     $("#duelo-log").append(lance);
     lance.scrollIntoView({ block: "nearest" });
     const antes = dueloAtual.lutadores.map((f) => ({ assento: f.assento, vida: Number(f.vida), nome: f.nome, voce: f.voce, vidaMax: f.vidaMax }));
+    const dueloId = dueloAtual.id;
+    const base = dueloAtual;
+    // Os dados rolam assim que o motor decide, sem esperar o narrador: enquanto o turno é resolvido,
+    // a tela espia o duelo e, quando a rolagem aparece, a mesa já entra (no celular, sem toque).
+    let espiando = true;
+    let animacao = null;
+    const rolarAgora = (r) => {
+      const marca = marcaDaRolagem(base, r);
+      if (rolagemVista(marca)) return null;
+      const host = el("div", { className: "mesa-espera" });
+      narrando.before(host);
+      narrando.textContent = celular() ? "Os dados rolam; o narrador escreve…" : "O narrador espera o seu lance.";
+      return encenarRolagem(host, r, !celular(), null, marca);
+    };
+    (async () => {
+      while (espiando && !animacao) {
+        await new Promise((ok) => setTimeout(ok, 900));
+        if (!espiando) break;
+        try {
+          const v = (await api("/api/duelos/" + dueloId)).aoVivo;
+          if (espiando && v && v.rolagem && v.rolagem.mesa) animacao = rolarAgora(v.rolagem) || Promise.resolve();
+        } catch (error) { /* a resposta do turno ainda traz a rolagem */ }
+      }
+    })();
     try {
-      const d = await api("/api/duelos/" + dueloAtual.id + "/turno", { method: "POST", body: JSON.stringify({ texto }) });
+      const d = await api("/api/duelos/" + dueloId + "/turno", { method: "POST", body: JSON.stringify({ texto }) });
+      espiando = false;
       $("#duelo-texto").value = "";
       dueloAtual = d;
+      if (animacao) await animacao;
       const r = d.ultimaRolagem;
       if (r && r.mesa && !rolagemVista(marcaDaRolagem(d, r))) {
-        // O motor já rolou e gravou; a mesa só encena. A narração espera o lance.
-        const host = el("div", { className: "mesa-espera" });
-        narrando.before(host);
-        const aviso = narrando.textContent;
-        narrando.textContent = "O narrador espera o seu lance.";
-        await encenarRolagem(host, r, true, null, marcaDaRolagem(d, r));
+        // A rolagem não foi vista ao vivo (resposta rápida): a mesa encena agora. A narração espera o lance.
+        const aviso = "O motor resolve a jogada e o narrador escreve…";
+        await rolarAgora(r);
         narrando.textContent = aviso;
       }
       renderizarDuelo(d);
       mostrarConsequencias(antes, d);
       agendarEspera();
     } catch (error) {
+      espiando = false;
       lance.remove();
       const erro = el("p", { className: "erro-chat", textContent: error.message + " Sua jogada continua no campo." });
       $("#duelo-log").append(erro);

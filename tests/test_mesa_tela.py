@@ -46,9 +46,12 @@ DUELOS = Path("static/duelos.js").read_text(encoding="utf-8")
 
 def test_duelo_meu_turno_tem_clique_e_a_narracao_espera():
     corpo = DUELOS.split('$("#duelo-acao").addEventListener("submit"', 1)[1].split("\n  });\n", 1)[0]
-    assert "await encenarRolagem(host, r, true," in corpo
-    # O duelo só é redesenhado (vida, narração) depois do lance.
-    assert corpo.index("await encenarRolagem") < corpo.index("renderizarDuelo(d);")
+    # No computador o jogador clica para lançar; no celular os dados rolam sozinhos.
+    assert "encenarRolagem(host, r, !celular(), null, marca)" in corpo
+    assert 'matchMedia("(pointer: coarse)")' in DUELOS
+    # Os dados entram assim que o motor rola (ao vivo), e o duelo só é redesenhado depois do lance.
+    assert "v.rolagem" in corpo and "if (animacao) await animacao;" in corpo
+    assert corpo.index("if (animacao) await animacao;") < corpo.index("await rolarAgora(r);") < corpo.index("renderizarDuelo(d);")
 
 
 def test_duelo_rolagem_do_oponente_rola_sozinha_uma_vez_por_assento():

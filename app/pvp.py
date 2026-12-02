@@ -242,6 +242,9 @@ class DuelService:
         self.settings = narrator.settings
         self.now = narrator.now
         self._busy: set[str] = set()
+        # Turno sendo resolvido agora, para os dois assentos verem ao vivo: a jogada assim que chega
+        # e os dados assim que o motor rola (antes do narrador escrever). Some quando o turno grava ou falha.
+        self._ao_vivo: dict[str, dict] = {}
         with self.store._lock:
             self.store._db.executescript(DUEL_SCHEMA)
             self.store._db.commit()
@@ -609,6 +612,7 @@ class DuelService:
         summary = self._summary(duel, user.id)
         messages = self._rows("SELECT * FROM duel_messages WHERE duel_id = ? ORDER BY created_at, rowid", (duel_id,))
         summary["mensagens"] = [{"papel": m["role"], "assento": m["seat"], "texto": m["content"], "em": m["created_at"]} for m in messages]
+        summary["aoVivo"] = self._ao_vivo.get(duel_id) if duel["state"] == "ativo" else None
         return summary
 
     def surrender(self, user, duel_id: str) -> dict:
@@ -660,6 +664,7 @@ class DuelService:
         if not allowed:
             raise DuelError(402, "cota", "Os turnos de hoje acabaram. Eles voltam no próximo reset.")
         self._busy.add(duel_id)
+        self._ao_vivo[duel_id] = {"assento": seat, "jogada": player_text, "fase": "resolvendo", "rolagem": None}
         saved = False
         try:
             state = json.loads(duel["state_json"])
@@ -681,6 +686,12 @@ class DuelService:
                     character=actor, world=world, action=player_text, intent=parse_intent(intent_raw),
                     seed=f"{duel_id}|{duel['round']}|{seat}", mode="missao", profile="normal", abertura=False, now=now,
                 )
+                # Os dados já estão decididos: os dois veem a rolagem enquanto o narrador escreve.
+                self._ao_vivo[duel_id] = {
+                    "assento": seat, "jogada": player_text, "fase": "narrando",
+                    "rolagem": {"id": f"{duel_id}|{duel['round']}|{seat}", "assento": seat, "rodada": int(duel["round"]),
+                                "mesa": resolved.get("mesa"), "vidaAntes": vida_antes},
+                }
                 recent = "\n".join(
                     f"{'Narrador' if m['role'] == 'narrador' else ('Sistema' if m['role'] == 'sistema' else parts[m['seat']]['nome'])}: {m['content']}"
                     for m in reversed(history)
@@ -739,6 +750,7 @@ class DuelService:
             raise DuelError(503, "narrador", player_failure_text(exc, self.settings)) from exc
         finally:
             self._busy.discard(duel_id)
+            self._ao_vivo.pop(duel_id, None)
             if not saved:
                 self.store.refund_turn(user.id, day)
         return self.view(user, duel_id)
