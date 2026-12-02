@@ -2350,7 +2350,8 @@ dialog.loja .loja-saldo::before {
 .hist-grade { display: grid; gap: 0.8rem; margin: 0.4rem 0 0.8rem; }
 .hist-cartao { border: 1px solid var(--filete, #8a6c4c); background: color-mix(in srgb, var(--papel, #eee2c6) 6%, transparent); }
 .hist-cartao.escolhido { border: 2px solid var(--ouro, #a8822a); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ouro, #a8822a) 20%, transparent); }
-.hist-banner { position: relative; display: block; width: 100%; padding: 0; margin: 0; border: 0; background: none; cursor: pointer; text-align: left; min-height: 0; }
+/* .hist-cartao na frente: precisa vencer o ".gravura button" (borda, margem e espaçamento faziam um risco sobre o banner). */
+.hist-cartao .hist-banner, .hist-cartao .hist-banner:hover, .hist-cartao .hist-banner:active { position: relative; display: block; width: 100%; padding: 0; margin: 0; border: 0; background: none; cursor: pointer; text-align: left; min-height: 0; transform: none; }
 .hist-banner .banner-svg { display: block; width: 100%; height: auto; aspect-ratio: 3 / 1; }
 .hist-banner:focus-visible { outline: 3px solid var(--ouro, #a8822a); outline-offset: 2px; }
 .hist-faixa { position: absolute; left: 0; right: 0; bottom: 0; display: grid; gap: 0.1rem; padding: 0.5rem 0.9rem 0.55rem;
