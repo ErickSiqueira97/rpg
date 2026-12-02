@@ -492,6 +492,10 @@ def create_app(
             if not is_gallery_id(portrait_id):
                 return _erro(400, "retrato", "Retrato da galeria inválido.")
             sheet["retrato"] = gallery_portrait(portrait_id)
+        corpo = str(body.get("corpo") or CORPOS_BONECO[0])
+        if corpo not in CORPOS_BONECO:
+            return _erro(400, "corpo", "Corpo inválido: escolha masculino ou feminino.")
+        sheet["corpo"] = corpo
         # Kit inicial (5e): toda ficha nasce com uma forma válida de atacar, coerente com a classe.
         satchel = {
             "inventario": list(sheet.get("equipamento") or ["um pertence pessoal"]),
@@ -549,6 +553,22 @@ def create_app(
         remove_upload(settings.database_path, sheet.get("retrato"))
         sheet["retrato"] = portrait
         character.sheet = sheet
+        store.update_character(character)
+        return _public_character(character, store)
+
+    @app.post("/api/personagens/{character_id}/corpo")
+    async def trocar_corpo(character_id: str, request: Request):
+        """Corpo do boneco do inventário: só visual, não muda nenhum número."""
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        character = store.get_character(user.id, character_id)
+        if character is None:
+            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
+        corpo = str((await _body(request)).get("corpo") or "")
+        if corpo not in CORPOS_BONECO:
+            return _erro(400, "corpo", "Corpo inválido: escolha masculino ou feminino.")
+        character.sheet = {**(character.sheet or {}), "corpo": corpo}
         store.update_character(character)
         return _public_character(character, store)
 
@@ -2040,9 +2060,19 @@ def _character_detail(
             for milestone_level in range(1, 21)
         ],
         "equipamento": equipment,
-        "inventario": painel_inventario(world or {"inventario": [], "equipados": {}}, equipment),
+        "inventario": {**painel_inventario(world or {"inventario": [], "equipados": {}}, equipment), "corpo": corpo_do_boneco(sheet)},
         "equipamentoEstado": "definido" if equipment["equipados"] else "nao_definido",
     }
+
+
+# Corpo do boneco do inventário (só visual). Fica dentro da ficha (sheet_json): sem coluna nova e
+# sem migração; ficha antiga sem o campo é "masculino".
+CORPOS_BONECO = ("masculino", "feminino")
+
+
+def corpo_do_boneco(sheet: dict | None) -> str:
+    corpo = str((sheet or {}).get("corpo") or "")
+    return corpo if corpo in CORPOS_BONECO else CORPOS_BONECO[0]
 
 
 def _signed_detail(value: int) -> str:
@@ -2069,6 +2099,7 @@ def _public_character(character, store: Store | None = None) -> dict:
         "racaId": sheet.get("racaId") or "",
         "estagio": sheet.get("estagio") or 0,
         "pendente": bool(sheet.get("pendente")),
+        "corpo": corpo_do_boneco(sheet),
         "ficha": sheet,
         "runas": store.wallet_balance("personagem", character.id, "runas") if store is not None else 0,
         "detalhamento": _character_detail(
