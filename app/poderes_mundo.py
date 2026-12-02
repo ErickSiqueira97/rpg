@@ -1,0 +1,294 @@
+"""De onde vêm os poderes (Etapas 5 e 6 do plano de poderes).
+
+- Instrutores: NPCs de Véspera que ensinam por Runas.
+- Especialização por subclasse: cada subclasse destrava 1 poder no nível 3.
+- Recompensas de história: cada roteiro declara os poderes e itens que dá ao ser concluído.
+- Kit do arquétipo: 1 fonte, 1 habilidade, 1 técnica de círculo baixo (às vezes 1 item) na criação,
+  e a trilha do arquétipo, que destrava pelo nível (3, 5, 7).
+
+O que é derivado (subclasse, kit, trilha) não é gravado na ficha: é calculado, então mudar a tabela
+não exige migração. O que é concedido (instrutor, recompensa) fica em `fontes`, `habilidades`,
+`tecnicasConcedidas` e `feitos` da ficha.
+"""
+
+from __future__ import annotations
+
+TIPOS = ("fonte", "habilidade", "tecnica")
+NIVEIS_TRILHA = (3, 5, 7)
+NIVEL_SUBCLASSE = 3
+
+
+def tipo_de(pid: str) -> str:
+    from app.engine.fontes import FONTES
+    from app.engine.habilidades import HABILIDADES
+    from app.techniques import TECNICAS
+
+    if pid in FONTES:
+        return "fonte"
+    if pid in HABILIDADES:
+        return "habilidade"
+    if pid in TECNICAS:
+        return "tecnica"
+    return ""
+
+
+def nome_de(pid: str) -> str:
+    from app.engine.fontes import FONTES
+    from app.engine.habilidades import HABILIDADES
+    from app.items import ITEMS
+    from app.techniques import TECNICAS
+
+    for tabela in (FONTES, HABILIDADES, TECNICAS, ITEMS):
+        if pid in tabela:
+            return tabela[pid]["nome"]
+    return pid
+
+
+# ---------------------------------------------------------------- Etapa 5: subclasses
+
+SUBCLASSE_PODERES = {
+    "Lâmina Campeã": "contra_ataque", "Cadências Elementais": "afinidade", "Múltiplas Lâminas": "combo",
+    "Caminho do Furioso": "golpe_carregado", "Fera Interior": "despertar", "Corpo-Arma": "arma_de_nome",
+    "Palma Aberta": "combo", "Rajada de Aura": "fuga", "Ascensão": "despertar",
+    "Lâmina Silenciosa": "ataque_furtivo", "Mestre dos Selos": "magia_selamento", "Andarilho da Bruma": "magia_invisibilidade",
+    "Caçador": "ler_adversario", "Batedor da Muralha": "fuga", "Caçador da Noite": "linhagem",
+    "Juramento da Vigília": "comando", "Juramento da Caçada Noturna": "voto", "Juramento do Escudo": "provocar",
+    "Pacto Abissal": "pacto", "Técnica Herdada": "linhagem", "Hospedeiro": "invocacao",
+    "Evocador": "magia_area_fogo", "Afinidade Elemental": "afinidade", "Mago de Barreiras": "magia_barreira",
+    "Alquimista de Combate": "troca_equivalente", "Alquimista Médico": "magia_cura_basica", "Alquimista Proibido": "pacto",
+    "Sangue Dracônico": "afinidade", "Dom Singular": "linhagem", "Mutante": "magia_metamorfose",
+    "Círculo da Terra": "territorio", "Pastor de Sombras": "invocacao", "Domador de Feras": "comando",
+    "Domínio da Vida": "magia_cura_basica", "Chama Interior": "voto", "Domínio do Selo": "magia_selamento",
+    "Colégio do Saber": "deducao", "Palco": "magia_ilusao", "Contador de Lendas": "magia_eco_dos_mortos",
+    "Caçador de Ingredientes": "ler_adversario", "Chef de Campanha": "comando", "Lâminas de Cozinha": "combo",
+    "Armadura Motorizada": "magia_barreira", "Pistoleiro": "ler_adversario", "Construtor de Autômatos": "troca_equivalente",
+}
+
+
+# ---------------------------------------------------------------- Etapa 5: instrutores
+
+INSTRUTORES = {
+    "tome_ferreiro": {
+        "nome": "Tomé, o ferreiro das docas", "local": "Porto de Véspera",
+        "fala": "Golpe bom é golpe repetido. Pague e eu repito com você até doer.",
+        "ensina": {"contra_ataque": 250, "golpe_carregado": 250, "combo": 250},
+    },
+    "ilda_relento": {
+        "nome": "Ilda, do Relento", "local": "Salinas do Relento",
+        "fala": "No Relento quem não sabe correr nem barganhar não volta para casa.",
+        "ensina": {"fuga": 200, "labia": 200, "ataque_furtivo": 300},
+    },
+    "irma_cendra": {
+        "nome": "Irmã Cendra, que veio do Cinzário", "local": "Porto de Véspera",
+        "fala": "Eu aprendi a ouvir os mortos. Ensino a quem promete não abusar.",
+        "ensina": {"ritual": 400, "ler_adversario": 250, "voto": 400},
+    },
+    "cartografo_rasgo": {
+        "nome": "O Cartógrafo do Rasgo", "local": "Ordem do Limiar",
+        "fala": "Mapas mentem. Eu ensino a ler o que eles escondem.",
+        "ensina": {"deducao": 250, "comando": 250, "territorio": 500},
+    },
+}
+
+
+# ---------------------------------------------------------------- Etapa 5: recompensas de história
+
+RECOMPENSAS_PODER = {
+    # Missões avulsas
+    "farol-de-vespera": {"poderes": [], "itens": ["Água do Relento", "Pergaminho: Folhear o Amanhã"]},
+    "livro-do-sal": {"poderes": ["deducao"], "itens": ["Livro-Caixa"]},
+    # Saga 1: A Cicatriz do Multiverso (uma Porta por ato a partir do II; o fim dá a lâmina e a bússola)
+    "cicatriz-ato-1": {"poderes": [], "itens": ["Chave do Porteiro"]},
+    "cicatriz-ato-2": {"poderes": ["ler_adversario"], "itens": ["Primeira Porta"]},
+    "cicatriz-ato-3": {"poderes": ["territorio"], "itens": ["Segunda Porta", "Máscara de Cera"]},
+    "cicatriz-ato-4": {"poderes": ["ritual"], "itens": ["Terceira Porta", "o Anel de Cinza Negra"]},
+    "cicatriz-ato-5": {"poderes": [], "itens": ["Quarta Porta", "Carta que Respira"]},
+    "cicatriz-ato-6": {"poderes": [], "itens": ["Quinta Porta", "Bússola que Mente", "a Lâmina do Primeiro Rasgo"],
+                       "feitos": ["primeiro_rasgo"]},
+}
+
+
+def conceder(sheet: dict, pid: str) -> bool:
+    """Grava um poder concedido na ficha. False se já tinha ou não existe."""
+    tipo = tipo_de(pid)
+    chave = {"fonte": "fontes", "habilidade": "habilidades", "tecnica": "tecnicasConcedidas"}.get(tipo)
+    if not chave or pid in (sheet.get(chave) or []):
+        return False
+    sheet[chave] = [*(sheet.get(chave) or []), pid]
+    return True
+
+
+def conceder_recompensas(sheet: dict, world: dict, roteiro_id: str) -> list[str]:
+    """Na conclusão de um roteiro: poderes vão para a ficha, itens para a mochila. Uma vez por roteiro."""
+    regra = RECOMPENSAS_PODER.get(str(roteiro_id or ""))
+    if not regra or roteiro_id in (sheet.get("recompensasPoder") or []):
+        return []
+    sheet["recompensasPoder"] = [*(sheet.get("recompensasPoder") or []), roteiro_id]
+    linhas = []
+    for pid in regra.get("poderes") or []:
+        if conceder(sheet, pid):
+            linhas.append(f"Novo poder: {nome_de(pid)}.")
+    for feito in regra.get("feitos") or []:
+        if feito not in (sheet.get("feitos") or []):
+            sheet["feitos"] = [*(sheet.get("feitos") or []), feito]
+    if regra.get("itens"):
+        world["inventario"] = [*(world.get("inventario") or []), *regra["itens"]]
+        linhas.append("Na mochila: " + ", ".join(regra["itens"]) + ".")
+    return linhas
+
+
+def aprender_com_instrutor(sheet: dict, satchel: dict, instrutor_id: str, pid: str) -> dict:
+    instrutor = INSTRUTORES.get(str(instrutor_id or ""))
+    if instrutor is None or pid not in instrutor["ensina"]:
+        return {"ok": False, "linhas": ["Esse instrutor não ensina isso."]}
+    if pid in poderes_da_ficha(sheet)["todos"]:
+        return {"ok": False, "linhas": [f"Você já tem {nome_de(pid)}."]}
+    preco = int(instrutor["ensina"][pid])
+    runas = int(satchel.get("runas") or 0)
+    if runas < preco:
+        return {"ok": False, "linhas": [f"{instrutor['nome']} cobra {preco} Runas; você tem {runas}."]}
+    satchel["runas"] = runas - preco
+    conceder(sheet, pid)
+    return {"ok": True, "linhas": [f"{instrutor['nome']} ensina {nome_de(pid)} (-{preco} Runas)."]}
+
+
+def instrutores_publicos(sheet: dict) -> list[dict]:
+    ja = set(poderes_da_ficha(sheet)["todos"])
+    return [{"id": iid, "nome": i["nome"], "local": i["local"], "fala": i["fala"],
+             "ensina": [{"id": pid, "nome": nome_de(pid), "tipo": tipo_de(pid), "preco": preco, "jaTem": pid in ja}
+                        for pid, preco in i["ensina"].items()]}
+            for iid, i in INSTRUTORES.items()]
+
+
+# ---------------------------------------------------------------- Etapa 6: kit do arquétipo
+
+def kit_do_arquetipo(arquetipo_id: str) -> dict | None:
+    from app.catalog import ARCHETYPES_BY_ID
+
+    row = ARCHETYPES_BY_ID.get(str(arquetipo_id or ""))
+    return dict(row["kit"]) if row and row.get("kit") else None
+
+
+def arquetipo_para(classe: str, subclasse: str = "", preferido: str = "") -> str:
+    """Arquétipo do kit: o escolhido na criação, se bater com a classe; senão o da classe e subclasse."""
+    from app.catalog import ARCHETYPES, ARCHETYPES_BY_ID
+
+    if preferido in ARCHETYPES_BY_ID and ARCHETYPES_BY_ID[preferido]["classe"] == classe:
+        return preferido
+    mesmo = [a for a in ARCHETYPES if a["classe"] == classe]
+    exato = next((a for a in mesmo if a["subclasse"] == subclasse), None)
+    if exato:
+        return exato["id"]
+    return mesmo[0]["id"] if mesmo else ""
+
+
+def poderes_do_kit(arquetipo_id: str, nivel: int) -> tuple[list[str], list[dict]]:
+    """(poderes ativos do kit, trilha com o nível de cada passo)."""
+    kit = kit_do_arquetipo(arquetipo_id)
+    if not kit:
+        return [], []
+    base = [pid for pid in (kit.get("fonte"), kit.get("habilidade"), kit.get("tecnica")) if pid]
+    trilha = [{"id": pid, "nome": nome_de(pid), "nivel": NIVEIS_TRILHA[min(i, len(NIVEIS_TRILHA) - 1)]}
+              for i, pid in enumerate(kit.get("trilha") or [])]
+    ativos = base + [passo["id"] for passo in trilha if nivel >= passo["nivel"]]
+    return ativos, trilha
+
+
+def poderes_da_ficha(sheet: dict | None) -> dict:
+    """Tudo que o herói tem, por tipo: concedido (gravado) + subclasse + kit e trilha (derivados)."""
+    sheet = sheet or {}
+    nivel = int(sheet.get("nivel") or 1)
+    derivados = []
+    if nivel >= NIVEL_SUBCLASSE and sheet.get("subclasse") in SUBCLASSE_PODERES:
+        derivados.append(SUBCLASSE_PODERES[sheet["subclasse"]])
+    if sheet.get("arquetipoKit"):
+        derivados.extend(poderes_do_kit(sheet["arquetipoKit"], nivel)[0])
+    saida = {"fonte": list(sheet.get("fontes") or []), "habilidade": list(sheet.get("habilidades") or []),
+             "tecnica": list(sheet.get("tecnicasConcedidas") or [])}
+    for pid in derivados:
+        tipo = tipo_de(pid)
+        if tipo and pid not in saida[tipo]:
+            saida[tipo].append(pid)
+    saida["todos"] = [*saida["fonte"], *saida["habilidade"], *saida["tecnica"]]
+    return saida
+
+
+def kit_publico(sheet: dict) -> dict | None:
+    aid = sheet.get("arquetipoKit") or ""
+    kit = kit_do_arquetipo(aid)
+    if not kit:
+        return None
+    from app.catalog import ARCHETYPES_BY_ID
+
+    _ativos, trilha = poderes_do_kit(aid, int(sheet.get("nivel") or 1))
+    nivel = int(sheet.get("nivel") or 1)
+    return {
+        "arquetipo": ARCHETYPES_BY_ID[aid]["nome"],
+        "iniciais": [{"id": pid, "nome": nome_de(pid), "tipo": tipo_de(pid)}
+                     for pid in (kit.get("fonte"), kit.get("habilidade"), kit.get("tecnica")) if pid],
+        "item": nome_de(kit["item"]) if kit.get("item") else "",
+        "trilha": [{**passo, "liberado": nivel >= passo["nivel"]} for passo in trilha],
+        "itensSugeridos": [nome_de(i) for i in kit.get("itensSugeridos") or []],
+    }
+
+
+def aplicar_kit(sheet: dict, satchel: dict | None, arquetipo_id: str) -> list[str]:
+    """Na criação (ou no botão das fichas antigas, uma vez só): grava o arquétipo do kit e entrega o item."""
+    kit = kit_do_arquetipo(arquetipo_id)
+    if not kit or sheet.get("kitPoderesRecebido"):
+        return []
+    sheet["arquetipoKit"] = arquetipo_id
+    sheet["kitPoderesRecebido"] = True
+    linhas = ["Seus poderes iniciais: " + ", ".join(p["nome"] for p in kit_publico(sheet)["iniciais"]) + "."]
+    if kit.get("item") and satchel is not None:
+        from app.items import ITEMS
+
+        satchel["inventario"] = [*(satchel.get("inventario") or []), ITEMS[kit["item"]]["nome"]]
+        linhas.append(f"Na mochila: {ITEMS[kit['item']]['nome']}.")
+    return linhas
+
+
+def validar() -> list[str]:
+    """Todo arquétipo tem kit válido; toda subclasse, instrutor e recompensa aponta para algo que existe."""
+    from app.catalog import ARCHETYPES, SUBCLASSES
+    from app.items import ITEMS, descrever
+
+    erros = []
+    for a in ARCHETYPES:
+        kit = a.get("kit")
+        if not kit:
+            erros.append(f"{a['id']}: sem kit")
+            continue
+        if tipo_de(kit.get("fonte", "")) != "fonte":
+            erros.append(f"{a['id']}: fonte inválida")
+        if tipo_de(kit.get("habilidade", "")) != "habilidade":
+            erros.append(f"{a['id']}: habilidade inválida")
+        if kit.get("tecnica"):
+            from app.techniques import TECNICAS
+
+            if tipo_de(kit["tecnica"]) != "tecnica" or TECNICAS[kit["tecnica"]]["circulo"] > 1:
+                erros.append(f"{a['id']}: técnica inválida (precisa ser de círculo baixo)")
+        for pid in kit.get("trilha") or []:
+            if not tipo_de(pid):
+                erros.append(f"{a['id']}: trilha com id desconhecido {pid}")
+        for iid in [kit.get("item")] + list(kit.get("itensSugeridos") or []):
+            if iid and iid not in ITEMS:
+                erros.append(f"{a['id']}: item desconhecido {iid}")
+            elif iid and ITEMS[iid]["raridade"] in {"lendario", "mitico"}:
+                erros.append(f"{a['id']}: item lendário não entra no kit")
+    todas = {s for lista in SUBCLASSES.values() for s in lista}
+    for sub, pid in SUBCLASSE_PODERES.items():
+        if sub not in todas or not tipo_de(pid):
+            erros.append(f"subclasse {sub}: inválida")
+    for iid, inst in INSTRUTORES.items():
+        for pid in inst["ensina"]:
+            if not tipo_de(pid):
+                erros.append(f"instrutor {iid}: {pid} desconhecido")
+    for rid, regra in RECOMPENSAS_PODER.items():
+        for pid in regra.get("poderes") or []:
+            if not tipo_de(pid):
+                erros.append(f"recompensa {rid}: {pid} desconhecido")
+        for nome in regra.get("itens") or []:
+            if not descrever(nome)["id"]:
+                erros.append(f"recompensa {rid}: item {nome} desconhecido")
+    return erros

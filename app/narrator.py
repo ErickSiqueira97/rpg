@@ -58,7 +58,8 @@ zona só quando o jogador declara movimento (aproximar, afastar, recuar, correr)
 
 PROTECTED_WORLD = (
     "vida", "vidaMax", "vidaTemp", "pe", "peMax", "energia", "energiaMax", "inventario", "equipados",
-    "condicoes", "condicaoRodadas", "exaustao", "morte", "morto", "derrota", "causaMorte",
+    "condicoes", "condicaoRodadas", "condicaoSalvar", "condicaoFonte", "usos", "reacaoUsada", "utilidadesUsadas", "exaustao",
+    "peleEmprestada", "bonusProximoTeste", "disfarce", "portaAberta", "lugarRevelado", "golpeCarregado", "corrente", "ordemDeMarcha", "heroiChave", "ilusaoCriada", "ordemAceita", "perguntasAoEco", "leituraDoAmanha", "lacreFeito", "morte", "morto", "derrota", "causaMorte",
     "inimigos", "dadosVida", "ultimaRolagem", "ultimaLinhas", "ultimaAcao", "julgamentoDisponivel",
     "roteiroId", "recompensaElegivel", "progressoConclusao", "marcosConclusaoRequeridos", "marcosConclusao",
     "formas", "procurado", "pista", "atitudeMercadores", "ultimoCrime", "influenciarBloqueado",
@@ -246,6 +247,10 @@ class Narrator:
                     # Antes da prosa: a mesa anima enquanto o narrador escreve.
                     yield GameEvent("dados", {"mesa": resolved["mesa"]})
                 character.sheet = resolved.get("sheet") or character.sheet
+                if int((character.sheet or {}).get("xpChamadoPendente") or 0) > 0:
+                    # Chamado do Poço: XP dos objetivos do dia cumpridos neste turno.
+                    pendente = int(character.sheet.pop("xpChamadoPendente"))
+                    character.sheet = recompute_pe(grant_xp(character.sheet, pendente, character.attributes["vigor"]), character.attributes)
                 locked_world = resolved.get("mundo") or memory["mundo"]
                 eco_contexto = eco.contexto(self.store, character_id=character.id, personagem=character.name,
                                             saga_id=saga_id, world=locked_world)
@@ -461,6 +466,12 @@ class Narrator:
                     # Ato de saga concluído: revelação, decisão e evento global vão para a ficha.
                     lembrancas = {nome: self.store.npc_knowledge(saga_id, nome) for nome in nomes_do_elenco(world)}
                     sheet = registrar_conclusao(sheet, world, lembrancas)
+                    # Poderes e itens que a história declara (plano de poderes, Etapa 5).
+                    from app.poderes_mundo import conceder_recompensas
+
+                    for linha in conceder_recompensas(sheet, world, str(world.get("roteiroId") or "")):
+                        world["eventos"] = [*(world.get("eventos") or []), {"estado": "registrado", "tipo": "recompensa",
+                                                                             "titulo": linha, "descricao": linha}][-40:]
                     world["vidaMax"] = sheet.get("vidaMax") or world.get("vidaMax")
                     stage = int(sheet.get("estagio") or 0)
                     if stage < 3 and int(sheet.get("nivel") or 1) >= (5, 11, 17)[stage]:

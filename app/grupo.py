@@ -46,7 +46,7 @@ CONVITE_SEGUNDOS = 48 * 3600
 MAX_INVOCADOS = 5
 # Números de cada herói: ficam fora do mundo comum ("local" é a frente onde ele está).
 VITAIS = ("vida", "vidaMax", "vidaTemp", "dadosVida", "pe", "peMax", "energia", "energiaMax", "exaustao", "condicoes",
-          "condicaoRodadas", "morte", "morto", "causaMorte", "inventario", "equipados", "formas", "zona", "runas",
+          "condicaoRodadas", "condicaoSalvar", "condicaoFonte", "usos", "reacaoUsada", "morte", "morto", "causaMorte", "inventario", "equipados", "formas", "zona", "runas",
           "kitInicial", "maiorUsada", "descansoCurto", "elixir", "membroTravado", "local")
 # Ecos de reserva para quem ainda não derrubou ninguém (personagem novo).
 ECOS_RESERVA = (
@@ -565,6 +565,8 @@ class GrupoService:
                         continue
                     frente = heroi.get("local") or ""
                     visao = _visao(mundo, heroi)
+                    visao["heroiChave"] = uid  # Brado de Ferro e Ordem de Marcha sabem de quem é a vez
+                    visao["rodadaGrupo"] = rodada  # condições dos inimigos contam uma vez por rodada do grupo
                     arbitro = [
                         {"role": "system", "content": _prompt_arbitro()},
                         {"role": "user", "content": format_sheet(ficha) + "\n\n" + format_world(visao) + "\n\nAÇÃO\n" + acao["texto"]},

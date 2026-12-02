@@ -71,6 +71,14 @@ EQUIPMENT = {
     "manto_vigia": {"id": "manto_vigia", "nome": "o manto do vigia", "slot": "manto", "conjunto": "vigia_nevoa",
                     "efeitos": [{"tipo": "salvaguarda", "atributo": "percepcao", "bonus": 1}]},
     "broquel_vigia": {"id": "broquel_vigia", "nome": "o broquel do vigia", "slot": "escudo", "conjunto": "vigia_nevoa", "bonusCA": 2},
+    # Etapa 4 do plano de poderes: itens com os efeitos da Etapa 0 (nomes aprovados em docs/poderes.md).
+    "anel_cinza_negra": {"id": "anel_cinza_negra", "nome": "o Anel de Cinza Negra", "slot": "acessorio",
+                         "efeitos": [{"tipo": "bonus_ataque", "bonus": 2}, {"tipo": "maldicao", "custo_pv": 1}]},
+    "saco_contador": {"id": "saco_contador", "nome": "o Saco do Contador", "slot": "acessorio",
+                      "efeitos": [{"tipo": "espaco_mochila", "bonus": 10}]},
+    "lamina_primeiro_rasgo": {"id": "lamina_primeiro_rasgo", "nome": "a Lâmina do Primeiro Rasgo", "slot": "arma",
+                              "categoria": "simples", "dado": 8, "tipoDano": "cortante", "propriedades": ["acuidade"],
+                              "escala": True, "feito": "primeiro_rasgo"},
 }
 
 
@@ -171,6 +179,16 @@ _CONJUNTOS_BASICOS = [
 ]
 EQUIPMENT.update({peca["id"]: peca for peca in _CONJUNTOS_BASICOS})
 
+# Conjunto novo da Etapa 4 (Rasgo): forjado nas caçadas das dungeons, liga com os itens de porta e mapa.
+_CONJUNTO_LIMIAR = [
+    _pc("capuz_limiar", "o capuz do limiar", "cabeca", "vigilia_limiar", "Capuz que escuta portas antes de abri-las.", "capuz", [_per("percepcao")]),
+    _pc("luvas_limiar", "as luvas do limiar", "maos", "vigilia_limiar", "Luvas que sentem a fechadura do outro lado.", "", [_per("prestidigitacao")]),
+    _pc("botas_limiar", "as botas do limiar", "pes", "vigilia_limiar", "Botas de quem atravessa corredores que mudam.", "", [_per("furtividade")]),
+    _pc("manto_limiar", "o manto do limiar", "manto", "vigilia_limiar", "Manto costurado com retalhos de mapas.", "", [_salv("agilidade")]),
+    _pc("chaveiro_limiar", "o chaveiro do limiar", "acessorio", "vigilia_limiar", "Argola de chaves que não abrem nada daqui.", "colar", [_per("investigacao")]),
+]
+EQUIPMENT.update({peca["id"]: peca for peca in _CONJUNTO_LIMIAR})
+
 # Conjuntos: bônus cumulativos por quantidade de peças vestidas (2, 4, 6...). Misturar
 # peças de conjuntos diferentes é permitido; só conta o que está equipado.
 CONJUNTOS = {
@@ -185,6 +203,9 @@ CONJUNTOS = {
             6: [{"tipo": "ca", "bonus": 1}],
         },
     },
+    "vigilia_limiar": {"id": "vigilia_limiar", "pensadoPara": ["sombra", "cacador"], "nome": "Vigília do Limiar", "raridade": "raro",
+                       "descricao": "Peças das caçadas nas dungeons do Rasgo: para quem abre portas que não deviam existir.",
+                       "bonus": {2: [_per("investigacao")], 4: [_vant("percepcao")], 5: [{"tipo": "ca", "bonus": 1}]}},
     "passo_velado": {"id": "passo_velado", "pensadoPara": ["sombra"], "nome": "Passo Velado", "raridade": "incomum",
                      "descricao": "Roupas de quem entra sem bater e sai sem ser visto.",
                      "bonus": {2: [_per("furtividade")], 4: [_vant("furtividade")], 5: [{"tipo": "ca", "bonus": 1}]}},
@@ -331,7 +352,7 @@ def requisito_para_equipar(item: dict, class_id: str = "", attributes: dict | No
             return f"Exige Força {item['forcaMin']} (a ficha tem {forca})."
     return ""
 
-ALIASES = {item["nome"]: item_id for item_id, item in EQUIPMENT.items()}
+ALIASES = {" ".join(item["nome"].casefold().split()): item_id for item_id, item in EQUIPMENT.items()}
 ALIASES.update({item_id.replace("_", " "): item_id for item_id in EQUIPMENT})
 ALIASES.update({
     "broquel": "broquel",
@@ -522,7 +543,7 @@ def equipment_details(world: dict, class_id: str = "", attributes: dict | None =
     }
 
 
-def equip_item(world: dict, name: object, class_id: str = "", attributes: dict | None = None) -> dict:
+def equip_item(world: dict, name: object, class_id: str = "", attributes: dict | None = None, feitos: list | None = None) -> dict:
     """Equipa da mochila. Espaço ocupado: troca numa operação só (a peça antiga volta à mochila)."""
     requested_id = item_id(name)
     item = EQUIPMENT.get(requested_id)
@@ -531,12 +552,18 @@ def equip_item(world: dict, name: object, class_id: str = "", attributes: dict |
     if not item or matching is None:
         return {"ok": False, "linhas": ["Esse item não está no inventário ou não tem regra de equipamento."]}
     motivo = requisito_para_equipar(item, class_id, attributes) or conflito_de_maos(world, item)
+    if not motivo and item.get("feito") and item["feito"] not in (feitos or []):
+        motivo = "Essa arma escolhe o dono: só aceita quem cumpriu o feito dela."
     if motivo:
         return {"ok": False, "linhas": [motivo]}
 
     equipped = dict(world.get("equipados") or {})
     slot = item["slot"]
     anterior = equipped_item(world, slot)
+    from app.engine.effects import item_maldito
+
+    if item_maldito(anterior):
+        return {"ok": False, "linhas": [f"{anterior['nome'][0].upper()}{anterior['nome'][1:]} não sai: é maldito."]}
     bruto = equipped.get(slot)
     if anterior is None and bruto:
         # Registro antigo que o motor não reconhece: volta à mochila pelo nome, nunca some.
@@ -559,6 +586,10 @@ def unequip_item(world: dict, slot: object) -> dict:
     item = equipped_item(world, slot_id)
     if not item:
         return {"ok": False, "linhas": ["Não há equipamento válido nesse espaço."]}
+    from app.engine.effects import item_maldito
+
+    if item_maldito(item):
+        return {"ok": False, "linhas": [f"{item['nome'][0].upper()}{item['nome'][1:]} não sai: é maldito."]}
 
     equipped = dict(world.get("equipados") or {})
     equipped.pop(slot_id)

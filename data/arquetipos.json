@@ -12,6 +12,7 @@
     "traco": "forjado_na_luta",
     "atributos": {"forca": 12, "agilidade": 15, "vigor": 13, "percepcao": 10, "intelecto": 14, "essencia": 8},
     "bonusOrigem": {"agilidade": 2, "intelecto": 1},
+    "kit": {"fonte": "folego", "habilidade": "ataque_furtivo", "tecnica": "magia_teleporte_curto", "item": "", "trilha": ["magia_invisibilidade", "despertar", "fuga"], "itensSugeridos": []},
     "aliases": ["ninja", "madara", "itachi", "shinobi", "assassino", "killua", "zoldyck", "naruto", "uzumaki", "batman"]
   },
   {
@@ -27,6 +28,7 @@
     "traco": "forjado_na_luta",
     "atributos": {"forca": 12, "agilidade": 15, "vigor": 13, "percepcao": 14, "intelecto": 10, "essencia": 8},
     "bonusOrigem": {"agilidade": 2, "percepcao": 1},
+    "kit": {"fonte": "folego", "habilidade": "fuga", "tecnica": "magia_raio_linha", "item": "", "trilha": ["magia_selamento", "magia_ilusao"], "itensSugeridos": []},
     "aliases": ["greninja", "frog ninja", "sapo ninja", "ninja sapo", "anfibio ninja"]
   },
   {
@@ -42,6 +44,7 @@
     "traco": "forjado_na_luta",
     "atributos": {"forca": 14, "agilidade": 15, "vigor": 13, "percepcao": 12, "intelecto": 10, "essencia": 8},
     "bonusOrigem": {"agilidade": 2, "forca": 1},
+    "kit": {"fonte": "arma_de_nome", "habilidade": "combo", "tecnica": "", "item": "", "trilha": ["contra_ataque", "golpe_carregado"], "itensSugeridos": []},
     "aliases": ["kirito", "kirigaya", "zoro", "roronoa", "duas espadas", "duas laminas", "dual wield", "swordsman", "espadachim de duas espadas"]
   },
   {
@@ -57,6 +60,7 @@
     "traco": "forjado_na_luta",
     "atributos": {"forca": 15, "agilidade": 12, "vigor": 14, "percepcao": 13, "intelecto": 10, "essencia": 8},
     "bonusOrigem": {"forca": 2, "vigor": 1},
+    "kit": {"fonte": "despertar", "habilidade": "golpe_carregado", "tecnica": "magia_gravidade", "item": "", "trilha": ["combo", "voto", "magia_area_fogo"], "itensSugeridos": []},
     "aliases": ["goku", "kakaroto", "kakarotto", "saiyajin", "saiyan", "lutador de ki", "artista marcial do despertar", "dragon ball", "deku", "midoriya", "gon freecss"]
   },
   {
@@ -72,6 +76,7 @@
     "traco": "olhos_raros",
     "atributos": {"forca": 8, "agilidade": 10, "vigor": 12, "percepcao": 14, "intelecto": 15, "essencia": 13},
     "bonusOrigem": {"intelecto": 2, "percepcao": 1},
+    "kit": {"fonte": "afinidade", "habilidade": "ler_adversario", "tecnica": "magia_raio_linha", "item": "", "trilha": ["magia_area_fogo", "magia_prender", "territorio"], "itensSugeridos": []},
     "aliases": ["mago elemental", "elementalista", "yuno", "feiticeiro elemental", "mago de vento", "sorcerer"]
   },
   {
@@ -87,6 +92,7 @@
     "traco": "sistema",
     "atributos": {"forca": 12, "agilidade": 14, "vigor": 10, "percepcao": 15, "intelecto": 13, "essencia": 8},
     "bonusOrigem": {"percepcao": 2, "agilidade": 1},
+    "kit": {"fonte": "invocacao", "habilidade": "comando", "tecnica": "", "item": "", "trilha": ["magia_eco_dos_mortos", "territorio", "magia_selamento"], "itensSugeridos": []},
     "aliases": ["invocador", "necromante", "necromancer", "solo leveling", "sung jinwoo", "jinwoo", "monarca das sombras", "cacador de sombras", "ascendente solitario"]
   },
   {
@@ -102,6 +108,7 @@
     "traco": "divida_com_fera",
     "atributos": {"forca": 10, "agilidade": 12, "vigor": 8, "percepcao": 13, "intelecto": 14, "essencia": 15},
     "bonusOrigem": {"essencia": 2, "intelecto": 1},
+    "kit": {"fonte": "pacto", "habilidade": "ataque_furtivo", "tecnica": "magia_ordem_mental", "item": "", "trilha": ["magia_metamorfose"], "itensSugeridos": ["anel_cinza_negra"]},
     "aliases": ["vampiro", "vampire", "dracula", "alucard", "senhor da noite", "rei faminto"]
   },
   {
@@ -117,6 +124,7 @@
     "traco": "faro_apurado",
     "atributos": {"forca": 12, "agilidade": 15, "vigor": 10, "percepcao": 14, "intelecto": 13, "essencia": 8},
     "bonusOrigem": {"agilidade": 2, "percepcao": 1},
+    "kit": {"fonte": "linhagem", "habilidade": "ler_adversario", "tecnica": "", "item": "", "trilha": ["fuga", "ataque_furtivo"], "itensSugeridos": []},
     "aliases": ["arqueiro", "atirador de arco", "van helsing", "helsing", "cacador de vampiros"]
   },
   {
@@ -132,6 +140,7 @@
     "traco": "forjado_na_luta",
     "atributos": {"forca": 14, "agilidade": 10, "vigor": 13, "percepcao": 15, "intelecto": 8, "essencia": 12},
     "bonusOrigem": {"percepcao": 2, "essencia": 1},
+    "kit": {"fonte": "voto", "habilidade": "provocar", "tecnica": "magia_cura_basica", "item": "", "trilha": ["magia_barreira", "ritual"], "itensSugeridos": []},
     "aliases": ["paladino", "cavaleiro sagrado", "guerreiro da luz", "superman", "clark kent"]
   },
   {
@@ -147,6 +156,7 @@
     "traco": "forjado_na_luta",
     "atributos": {"forca": 14, "agilidade": 12, "vigor": 15, "percepcao": 13, "intelecto": 10, "essencia": 8},
     "bonusOrigem": {"vigor": 2, "forca": 1},
+    "kit": {"fonte": "voto", "habilidade": "provocar", "tecnica": "magia_barreira", "item": "", "trilha": ["contra_ataque", "comando"], "itensSugeridos": []},
     "aliases": ["tanque", "guardiao de ferro", "guardiao do escudo", "sentinela", "defensor"]
   },
   {
@@ -162,6 +172,7 @@
     "traco": "olhos_raros",
     "atributos": {"forca": 8, "agilidade": 10, "vigor": 12, "percepcao": 15, "intelecto": 13, "essencia": 14},
     "bonusOrigem": {"percepcao": 2, "essencia": 1},
+    "kit": {"fonte": "ritual", "habilidade": "comando", "tecnica": "magia_cura_basica", "item": "agua_relento", "trilha": ["magia_barreira"], "itensSugeridos": []},
     "aliases": ["curandeiro", "curandeira", "healer", "medico", "sacerdote", "cleric"]
   },
   {
@@ -177,6 +188,7 @@
     "traco": "faro_apurado",
     "atributos": {"forca": 10, "agilidade": 15, "vigor": 13, "percepcao": 12, "intelecto": 14, "essencia": 8},
     "bonusOrigem": {"agilidade": 2, "intelecto": 1},
+    "kit": {"fonte": "folego", "habilidade": "labia", "tecnica": "magia_invisibilidade", "item": "", "trilha": ["ataque_furtivo"], "itensSugeridos": ["chave_porteiro", "mascara_cera"]},
     "aliases": ["ladino", "ladina", "ladrão", "ladrao", "thief", "rogue"]
   },
   {
@@ -192,6 +204,7 @@
     "traco": "divida_com_fera",
     "atributos": {"forca": 15, "agilidade": 12, "vigor": 14, "percepcao": 13, "intelecto": 10, "essencia": 8},
     "bonusOrigem": {"forca": 2, "vigor": 1},
+    "kit": {"fonte": "despertar", "habilidade": "golpe_carregado", "tecnica": "", "item": "", "trilha": ["combo", "pacto"], "itensSugeridos": []},
     "aliases": ["berserker", "guts", "berserk", "denji", "chainsaw", "furioso", "espadachim negro"]
   },
   {
@@ -207,6 +220,7 @@
     "traco": "faro_apurado",
     "atributos": {"forca": 13, "agilidade": 12, "vigor": 14, "percepcao": 15, "intelecto": 10, "essencia": 8},
     "bonusOrigem": {"percepcao": 2, "vigor": 1},
+    "kit": {"fonte": "invocacao", "habilidade": "comando", "tecnica": "", "item": "", "trilha": ["magia_metamorfose", "ler_adversario", "territorio"], "itensSugeridos": []},
     "aliases": ["domador de feras", "invocador de feras", "summoner", "pastor de feras", "domador"]
   },
   {
@@ -222,6 +236,7 @@
     "traco": "faro_apurado",
     "atributos": {"forca": 8, "agilidade": 10, "vigor": 12, "percepcao": 14, "intelecto": 15, "essencia": 13},
     "bonusOrigem": {"intelecto": 2, "percepcao": 1},
+    "kit": {"fonte": "afinidade", "habilidade": "ler_adversario", "tecnica": "magia_prender", "item": "", "trilha": ["magia_metamorfose", "ritual"], "itensSugeridos": []},
     "aliases": ["druida", "druida da terra", "natureza", "druid", "guardiao da floresta"]
   },
   {
@@ -237,6 +252,7 @@
     "traco": "membro_de_aco",
     "atributos": {"forca": 10, "agilidade": 12, "vigor": 14, "percepcao": 13, "intelecto": 15, "essencia": 8},
     "bonusOrigem": {"intelecto": 2, "vigor": 1},
+    "kit": {"fonte": "troca_equivalente", "habilidade": "deducao", "tecnica": "magia_cura_basica", "item": "agua_relento", "trilha": ["ritual"], "itensSugeridos": []},
     "aliases": ["alquimista", "alchemist", "edward elric", "elric", "fullmetal", "transmutador"]
   },
   {
@@ -252,6 +268,7 @@
     "traco": "nulo",
     "atributos": {"forca": 15, "agilidade": 12, "vigor": 14, "percepcao": 13, "intelecto": 10, "essencia": 8},
     "bonusOrigem": {"forca": 2, "vigor": 1},
+    "kit": {"fonte": "voto", "habilidade": "contra_ataque", "tecnica": "", "item": "", "trilha": ["magia_selamento", "arma_de_nome"], "itensSugeridos": []},
     "aliases": ["guerreiro sagrado", "asta", "antidom", "anti magia", "ichigo", "bleach", "guardiao de almas"]
   },
   {
@@ -267,6 +284,7 @@
     "traco": "forjado_na_luta",
     "atributos": {"forca": 15, "agilidade": 13, "vigor": 14, "percepcao": 12, "intelecto": 10, "essencia": 8},
     "bonusOrigem": {"forca": 2, "vigor": 1},
+    "kit": {"fonte": "folego", "habilidade": "combo", "tecnica": "magia_raio_linha", "item": "", "trilha": ["fuga", "despertar"], "itensSugeridos": []},
     "aliases": ["monge", "monge relampago", "artista marcial", "punho exorcista", "yuji", "itadori"]
   },
   {
@@ -282,6 +300,7 @@
     "traco": "olhos_raros",
     "atributos": {"forca": 8, "agilidade": 10, "vigor": 12, "percepcao": 14, "intelecto": 13, "essencia": 15},
     "bonusOrigem": {"essencia": 2, "percepcao": 1},
+    "kit": {"fonte": "pacto", "habilidade": "ler_adversario", "tecnica": "magia_ordem_mental", "item": "", "trilha": ["territorio", "magia_eco_dos_mortos"], "itensSugeridos": []},
     "aliases": ["bruxa", "feiticeira sombria", "sukuna", "ryomen", "rei das maldicoes", "maldição", "maldicao"]
   },
   {
@@ -297,6 +316,7 @@
     "traco": "olhos_raros",
     "atributos": {"forca": 8, "agilidade": 10, "vigor": 12, "percepcao": 13, "intelecto": 15, "essencia": 14},
     "bonusOrigem": {"intelecto": 2, "essencia": 1},
+    "kit": {"fonte": "territorio", "habilidade": "ler_adversario", "tecnica": "magia_barreira", "item": "", "trilha": ["magia_parar_tempo", "magia_selamento"], "itensSugeridos": []},
     "aliases": ["mago de barreiras", "gojo", "satoru", "olhar infinito", "seis olhos", "barreira infinita"]
   },
   {
@@ -312,6 +332,7 @@
     "traco": "membro_de_aco",
     "atributos": {"forca": 10, "agilidade": 15, "vigor": 12, "percepcao": 8, "intelecto": 14, "essencia": 13},
     "bonusOrigem": {"agilidade": 2, "intelecto": 1},
+    "kit": {"fonte": "troca_equivalente", "habilidade": "ler_adversario", "tecnica": "", "item": "", "trilha": ["fuga"], "itensSugeridos": ["saco_contador"]},
     "aliases": ["pistoleiro", "atirador", "homem de ferro", "iron man", "tony stark", "armadura motorizada"]
   },
   {
@@ -327,6 +348,7 @@
     "traco": "forjado_na_luta",
     "atributos": {"forca": 15, "agilidade": 14, "vigor": 13, "percepcao": 12, "intelecto": 10, "essencia": 8},
     "bonusOrigem": {"forca": 2, "agilidade": 1},
+    "kit": {"fonte": "arma_de_nome", "habilidade": "contra_ataque", "tecnica": "", "item": "", "trilha": ["golpe_carregado", "voto"], "itensSugeridos": []},
     "aliases": ["duelista", "samurai", "espadachim", "tanjiro", "kamado", "lamina da mare", "cadencia da agua"]
   },
   {
@@ -342,6 +364,7 @@
     "traco": "mutagenico",
     "atributos": {"forca": 12, "agilidade": 15, "vigor": 14, "percepcao": 13, "intelecto": 10, "essencia": 8},
     "bonusOrigem": {"agilidade": 2, "vigor": 1},
+    "kit": {"fonte": "afinidade", "habilidade": "ler_adversario", "tecnica": "magia_prender", "item": "", "trilha": ["ritual", "deducao"], "itensSugeridos": []},
     "aliases": ["cacador de monstros", "geralt", "witcher", "bruxo de rivia", "cacador mutante"]
   },
   {
@@ -357,6 +380,7 @@
     "traco": "forjado_na_luta",
     "atributos": {"forca": 14, "agilidade": 12, "vigor": 15, "percepcao": 13, "intelecto": 10, "essencia": 8},
     "bonusOrigem": {"vigor": 2, "forca": 1},
+    "kit": {"fonte": "despertar", "habilidade": "provocar", "tecnica": "magia_gravidade", "item": "", "trilha": ["golpe_carregado", "voto"], "itensSugeridos": []},
     "aliases": ["cavaleiro gigante", "eren", "yeager", "jaeger", "colosso", "portador do colosso", "tita"]
   },
   {
@@ -372,6 +396,7 @@
     "traco": "faro_apurado",
     "atributos": {"forca": 10, "agilidade": 12, "vigor": 14, "percepcao": 15, "intelecto": 13, "essencia": 8},
     "bonusOrigem": {"percepcao": 2, "vigor": 1},
+    "kit": {"fonte": "troca_equivalente", "habilidade": "labia", "tecnica": "magia_cura_basica", "item": "agua_relento", "trilha": ["comando"], "itensSugeridos": []},
     "aliases": ["cozinheiro", "chef", "gourmet", "toriko", "soma"]
   }
 ]

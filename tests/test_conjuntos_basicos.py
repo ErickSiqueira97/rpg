@@ -13,7 +13,8 @@ from app.items import ITEMS, detalhar, validar_catalogo
 from app.shop import COMERCIANTES, vitrine
 
 ATTRS = {"forca": 15, "agilidade": 14, "vigor": 13, "percepcao": 12, "intelecto": 10, "essencia": 8}
-BASICOS = [c for c in CONJUNTOS if c != "vigia_nevoa"]
+# Vigia da Névoa e Vigília do Limiar (plano de poderes) são conjuntos temáticos, não os básicos por classe.
+BASICOS = [c for c in CONJUNTOS if c not in {"vigia_nevoa", "vigilia_limiar"}]
 JS = Path("static/inventario.js").read_text(encoding="utf-8")
 
 

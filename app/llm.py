@@ -413,7 +413,7 @@ class FakeGateway:
         self.calls.append((route, messages))
         return json.dumps(
             {
-                "nome": "Viajante das Marés",
+                "nome": "Viajante das Fendas",
                 "conceito": "Uma exploradora atenta que se prepara para terrenos desconhecidos.",
                 "raca": "humano",
                 "origem": "paria_da_floresta",

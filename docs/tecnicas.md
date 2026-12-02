@@ -37,6 +37,19 @@ Descobrir não é aprender: um pergaminho de outra Via, ou de círculo acima do 
 
 Aba **Técnicas** da cidade (aprender, marcar o deck, salvar) e botão **Estudar** nos pergaminhos da mochila. Pergaminhos à venda na seção Conhecimento (círculo 1 = 100 Runas, círculo 2 = 250).
 
+## Modos novos (Etapa 0 do plano de poderes)
+
+O motor já resolve estes modos; as técnicas que os usam entram nas Etapas 1 a 3 (`docs/poderes.md`). Cada técnica declara `efeito` e, se quiser, `usos` (`{"limite", "periodo"}`), conferidos por `validar_tecnica`.
+
+| Modo | O que o motor faz |
+| --- | --- |
+| Condição | o alvo faz salvaguarda (`salvar`) contra a CD da técnica; falhou, recebe a condição por `rodadas`, com salvaguarda para sair (`sair`) se a técnica disser |
+| Área | até `alvos` inimigos (padrão 3); dano rolado uma vez, cada alvo faz salvaguarda para metade; condição opcional em quem falha |
+| Reação | não se lança: preparada no deck, dispara sozinha no evento (uma reação por rodada) |
+| Utilidade | efeito fora de combate, sem rolagem de ataque; gasta PE e fica registrado |
+
+Técnicas de ataque agora somam as condições do herói e do alvo (ex.: alvo impedido dá Vantagem) e mostram o aviso de afinidade.
+
 ## Ainda não implementado
 
-Instrutores, ruínas e chefes como fontes de descoberta (fase de Mundo); domínio de equipamentos; especializações por subclasse; efeitos de técnica além de ataque, cura e PV temporários (condições, área).
+Instrutores, ruínas e chefes como fontes de descoberta (fase de Mundo); domínio de equipamentos; especializações por subclasse; o conteúdo que usa os modos novos (Etapas 1 a 3).
