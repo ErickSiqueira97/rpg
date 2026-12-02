@@ -433,10 +433,42 @@
   }
 
   // Medalhão 1:1 do item (docs/arte/ART-BIBLE.md): disco com a cor da raridade, anel em bisel e o ícone cheio.
+  // Naipe do arcano menor (ART-BIBLE): Espadas = armas; Paus = cajados, arcos e armaduras;
+  // Ouros = joias, acessórios e o resto; Copas = poções e consumíveis.
+  const NAIPES = {
+    espadas: { nome: "Espadas", d: "M12 2 L13.5 13 L17 13 L17 14.8 L13 14.8 L13 19 L14.8 20.4 L12 22 L9.2 20.4 L11 19 L11 14.8 L7 14.8 L7 13 L10.5 13 Z" },
+    paus: { nome: "Paus", d: "M11 22 L11 8 C8.6 7.2 7.6 4.8 8.6 2.6 C10.2 3.6 11.4 5 12 6.6 C12.6 5 13.8 3.6 15.4 2.6 C16.4 4.8 15.4 7.2 13 8 L13 22 Z" },
+    ouros: { nome: "Ouros", d: "M12 2.5 A9.5 9.5 0 1 1 11.99 2.5 Z M12 6 L13.4 10.3 L17.8 10.3 L14.2 12.9 L15.6 17.2 L12 14.6 L8.4 17.2 L9.8 12.9 L6.2 10.3 L10.6 10.3 Z" },
+    copas: { nome: "Copas", d: "M4.5 3.5 L19.5 3.5 C19.5 9 16.5 12.2 13 12.8 L13 18 L16.5 19.6 L16.5 21.5 L7.5 21.5 L7.5 19.6 L11 18 L11 12.8 C7.5 12.2 4.5 9 4.5 3.5 Z" },
+  };
+  const ORDEM_RARIDADE = { comum: 1, incomum: 2, raro: 3, epico: 4, lendario: 5, mitico: 6 };
+  function naipeDoItem(item) {
+    if (!item) return "ouros";
+    const forma = iconeDoItem(item);
+    if (item.categoria === "consumivel" || item.categoria === "livro" || ["pocao", "pergaminho"].includes(forma)) return "copas";
+    if (["bordao", "cajado", "arco", "besta"].includes(forma) || item.slot === "distancia") return "paus";
+    if (item.slot === "arma" || ["espada", "adaga", "rapieira", "machado", "maca", "frigideira"].includes(forma)) return "espadas";
+    if (["cabeca", "manto", "armadura", "maos", "pes", "escudo"].includes(item.slot)) return "paus";
+    return "ouros";
+  }
+  function marcaNaipe(nome) {
+    const n = NAIPES[nome] || NAIPES.ouros;
+    const s = svg("svg", { class: "inv-naipe", viewBox: "0 0 24 24", "aria-hidden": "true", focusable: "false" });
+    s.dataset.naipe = nome;
+    s.append(svg("path", { d: n.d, "fill-rule": "evenodd" }));
+    return s;
+  }
+
   function medalha(item, raridade) {
     const m = html("span", "inv-moldura inv-medalha");
-    m.dataset.raridade = raridade || "comum";
+    const r = raridade || "comum";
+    m.dataset.raridade = r;
     m.append(icone(iconeDoItem(item)));
+    // Raridade também em forma (não só cor): de 1 a 6 losangos embaixo da medalha.
+    const pips = html("span", "inv-pips");
+    pips.setAttribute("aria-hidden", "true");
+    for (let i = 0; i < (ORDEM_RARIDADE[r] || 1); i += 1) pips.append(html("span", "inv-pip"));
+    m.append(pips, marcaNaipe(naipeDoItem(item)));
     return m;
   }
 
@@ -686,9 +718,20 @@
       li.append(b);
       ul.append(li);
     });
+    if (!lista.length && mochila.length) {
+      return html("p", "inv-dica", "Nada encontrado com esse filtro.");
+    }
+    // Espaços livres desenhados: a mochila parece mochila mesmo com pouco dentro (só visual).
+    const livres = Math.max(8, Math.ceil(lista.length / 4) * 4) - lista.length;
+    for (let i = 0; i < livres; i += 1) {
+      const li = html("li", "inv-livre");
+      li.setAttribute("aria-hidden", "true");
+      ul.append(li);
+    }
     if (!lista.length) {
-      const vazio = html("p", "inv-dica", mochila.length ? "Nada encontrado com esse filtro." : "Mochila vazia.");
-      return vazio;
+      const caixa = html("div", "inv-vazia");
+      caixa.append(html("p", "inv-dica", "Mochila vazia. Itens comprados na loja ou achados nas missões aparecem aqui."), ul);
+      return caixa;
     }
     return ul;
   }
@@ -856,6 +899,6 @@
   // Peças reaproveitadas pela loja (mesmos ícones, mesma ficha, mesma comparação).
   window.rpgInventario = {
     renderizar, ESPACOS,
-    pecas: { rotulo, garantirIcones, icone, iconeDoItem, corpoItem, comparacao, saldoDaTroca, seloRaridade, seloEstado, medalha, html, botao },
+    pecas: { rotulo, naipeDoItem, marcaNaipe, garantirIcones, icone, iconeDoItem, corpoItem, comparacao, saldoDaTroca, seloRaridade, seloEstado, medalha, html, botao },
   };
 })();

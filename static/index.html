@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap">
   <link rel="stylesheet" href="/static/styles.css?v=9">
-  <link rel="stylesheet" href="/static/gravura.css?v=59">
+  <link rel="stylesheet" href="/static/gravura.css?v=60">
   <link rel="stylesheet" href="/static/mapa.css?v=13">
   <link rel="stylesheet" href="/static/mesa/mesa.css?v=9">
   <script src="/static/tema.js?v=3"></script>
@@ -48,6 +48,10 @@
       <h1>RPG Multiverso</h1>
       <p class="vinheta" aria-hidden="true"><span class="vinheta-frisao"></span></p>
     </header>
+    <figure class="auth-gravura">
+      <img src="/static/art/banners/farol-de-vespera.webp" width="1536" height="512" alt="O farol de Véspera aceso sobre o porto, em gravura pintada." decoding="async" fetchpriority="high">
+      <figcaption>Crie um herói, jogue sagas narradas e enfrente outros jogadores em duelos por turnos.</figcaption>
+    </figure>
     <h2 id="auth-titulo" class="visually-hidden">Acesso</h2>
     <div role="tablist" class="auth-modos" aria-labelledby="auth-titulo">
       <button type="button" role="tab" id="auth-tab-entrar" aria-controls="auth-form" aria-selected="true" data-modo="entrar">Entrar</button>
@@ -399,7 +403,7 @@
               <label for="classe">Classe</label>
               <select id="classe" name="classe" class="catalog-choice"></select>
               <div class="catalog-selected-summary" data-selected-summary-for="classe" aria-live="polite"></div>
-              <details class="catalog-picker" data-picker-for="classe"><summary>Ver opções de classe</summary><div class="catalog-options"></div><ul class="catalog-preview" aria-live="polite"></ul></details>
+              <details class="catalog-picker" data-picker-for="classe" open><summary>Ver opções de classe</summary><div class="catalog-options"></div><ul class="catalog-preview" aria-live="polite"></ul></details>
               <label for="subclasse">Subclasse</label>
               <select id="subclasse" name="subclasse" class="catalog-choice"></select>
               <div class="catalog-selected-summary" data-selected-summary-for="subclasse" aria-live="polite"></div>
@@ -837,13 +841,13 @@
   <script src="/static/arte.js?v=1"></script>
   <script src="/static/cosmeticos.js?v=1"></script>
   <script src="/static/retrato.js?v=6"></script>
-  <script src="/static/inventario.js?v=12"></script>
-  <script src="/static/loja.js?v=6"></script>
+  <script src="/static/inventario.js?v=13"></script>
+  <script src="/static/loja.js?v=7"></script>
   <script src="/static/diamantes.js?v=6"></script>
   <script src="/static/mapa.js?v=13"></script>
   <script src="/static/banner.js?v=2"></script>
   <script src="/static/historias.js?v=1"></script>
-  <script src="/static/app.js?v=48"></script>
+  <script src="/static/app.js?v=49"></script>
   <script src="/static/duelos.js?v=15"></script>
   <script src="/static/grupo.js?v=6"></script>
 </body>

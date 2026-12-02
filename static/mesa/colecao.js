@@ -3,6 +3,7 @@
 // A prévia rola um número qualquer só para mostrar o visual: não é rolagem do jogo.
 
 import { abrirMesa } from "./mesa.js";
+import { APARENCIAS } from "./temas.js";
 
 
 // Sem saldo: o botão diz quanto falta e leva para a aba Diamantes (em vez de "Comprar" apagado).
@@ -24,6 +25,46 @@ function no(tag, classe, texto) {
   if (classe) el.className = classe;
   if (texto != null) el.textContent = texto;
   return el;
+}
+
+// Miniatura do visual no cartão da loja: ninguém compra o que não vê.
+// d20 desenhado em SVG com as cores da aparência; tabuleiro com o fundo do tema; moldura,
+// selo e marcador com a mesma prévia de cosmeticos.js.
+const SVG = "http://www.w3.org/2000/svg";
+function s(tag, attrs) {
+  const el = document.createElementNS(SVG, tag);
+  Object.entries(attrs || {}).forEach(([k, v]) => el.setAttribute(k, v));
+  return el;
+}
+function d20(aparencia) {
+  const a = aparencia || APARENCIAS.padrao;
+  const svg = s("svg", { viewBox: "0 0 100 100", class: "loja-d20", "aria-hidden": "true", focusable: "false" });
+  svg.append(s("polygon", { points: "50,4 90,27 90,73 50,96 10,73 10,27", fill: a.face, stroke: a.faceBorda, "stroke-width": 2.5, "stroke-linejoin": "round" }));
+  svg.append(s("polygon", { points: "50,22 78,68 22,68", fill: a.faceBorda, "fill-opacity": 0.35, stroke: a.contorno || a.faceBorda, "stroke-width": 1.4, "stroke-linejoin": "round" }));
+  svg.append(s("path", { d: "M50 22 L50 4 M50 22 L10 27 M50 22 L90 27 M78 68 L90 27 M78 68 L90 73 M78 68 L50 96 M22 68 L10 73 M22 68 L50 96 M22 68 L10 27", stroke: a.contorno || a.faceBorda, "stroke-width": 1.2, fill: "none" }));
+  if (a.brilho) svg.append(s("path", { d: "M50 8 L84 28", stroke: a.brilho, "stroke-opacity": 0.55, "stroke-width": 2, "stroke-linecap": "round" }));
+  const t = s("text", { x: 50, y: 58, "text-anchor": "middle", style: `font:700 19px Georgia, serif;fill:${a.numero}` });
+  t.textContent = "20";
+  svg.append(t);
+  return svg;
+}
+function miniatura(encaixeId, visual) {
+  const caixa = no("div", "loja-miniatura");
+  caixa.setAttribute("aria-hidden", "true");
+  if (encaixeId === "aparencia") {
+    caixa.append(d20(APARENCIAS[visual]));
+  } else if (encaixeId === "tabuleiro") {
+    const mesa = no("div", "mesa-dados loja-miniatura-mesa");
+    mesa.dataset.tabuleiro = visual || "padrao";
+    mesa.append(d20(APARENCIAS.padrao));
+    caixa.append(mesa);
+  } else if (SEM_DADOS.includes(encaixeId) && window.rpgCosmeticos) {
+    caixa.append(window.rpgCosmeticos.previa(encaixeId, visual));
+  } else {
+    caixa.append(d20(APARENCIAS.padrao));
+    caixa.dataset.movimento = encaixeId;
+  }
+  return caixa;
 }
 
 function chave() {
@@ -106,6 +147,7 @@ function cartao(op, encaixe, dados, ctx) {
   item.dataset.emUso = op.emUso ? "true" : "false";
   const selo = op.gratis ? "Grátis" : op.possui ? "Na coleção" : `${op.preco} Diamantes`;
   item.append(no("span", "loja-cartao-selo", selo));
+  item.append(miniatura(encaixe.id, op.visual));
   item.append(no("h3", "loja-cartao-nome", op.nome));
   item.append(no("p", "loja-cartao-desc", op.descricao));
   const botoes = no("div", "loja-cartao-botoes");

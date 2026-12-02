@@ -383,6 +383,14 @@ function atualizarResumoSelecionado(type, selected, element) {
   element.append(lista);
 }
 
+// Emblema de cada classe nos cartões da criação: a arma ou o objeto que define o ofício,
+// no mesmo medalhão gravado dos itens.
+const EMBLEMA_CLASSE = {
+  espadachim: "rapieira", furioso: "machado", punho_de_aura: "luvas", sombra: "adaga", cacador: "arco",
+  sentinela: "escudo", exorcista: "maca", grimorista: "pergaminho", alquimista: "pocao", desperto: "faixa",
+  invocador: "anel", devoto: "mitra", idolo: "plumas", cozinheiro_de_batalha: "frigideira",
+};
+
 function renderCatalogPicker(type, items) {
   const picker = document.querySelector(`[data-picker-for="${type}"]`);
   const select = document.getElementById(type);
@@ -397,6 +405,21 @@ function renderCatalogPicker(type, items) {
     card.setAttribute("aria-current", select.value === value ? "true" : "false");
     const title = document.createElement("h4");
     title.textContent = name;
+    if (type === "classe" && window.rpgInventario && typeof item === "object") {
+      rpgInventario.pecas.garantirIcones();
+      const emblema = document.createElement("span");
+      emblema.className = "inv-moldura inv-medalha classe-emblema";
+      emblema.dataset.raridade = "raro";
+      emblema.append(rpgInventario.pecas.icone(EMBLEMA_CLASSE[item.id] || "espada"));
+      card.classList.add("catalog-option-classe");
+      card.append(emblema);
+      if (item.dado) {
+        const dado = document.createElement("span");
+        dado.className = "classe-dado";
+        dado.textContent = "Vida " + item.dado;
+        title.append(" ", dado);
+      }
+    }
     card.append(title);
     const summaryText = resumoOpcao(type, item);
     if (summaryText) {
@@ -871,7 +894,7 @@ async function abrirLoja(aba) {
   renderizarLojaRunas();
   if (!lojaDialog.open) lojaDialog.showModal();
   try {
-    colecaoModulo = colecaoModulo || await import("/static/mesa/colecao.js?v=6");
+    colecaoModulo = colecaoModulo || await import("/static/mesa/colecao.js?v=7");
     await colecaoModulo.montarColecao(lojaDialog, {
       api,
       aoMudar: (emUso) => {
