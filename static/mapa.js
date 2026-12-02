@@ -63,8 +63,14 @@
     const { dados, svg } = inst;
     const camadas = {};
     ["fundo", "regiao", "aresta", "no", "objetivo", "contador", "jogador", "overlay"].forEach((nome) => { camadas[nome] = s("g", { class: "mp-camada-" + nome }); });
-    if (dados.fundo) camadas.fundo.append(s("image", { href: dados.fundo, x: 0, y: 0, width: dados.coord.largura, height: dados.coord.altura, preserveAspectRatio: "xMidYMid slice" }));
-    else camadas.fundo.append(s("rect", { x: 0, y: 0, width: dados.coord.largura, height: dados.coord.altura, class: "mp-papel" }));
+    // Papel sempre por baixo: é o que aparece enquanto a carta do mapa (SVG grande) carrega.
+    camadas.fundo.append(s("rect", { x: 0, y: 0, width: dados.coord.largura, height: dados.coord.altura, class: "mp-papel" }));
+    if (dados.fundo) {
+      const fundo = s("image", { x: 0, y: 0, width: dados.coord.largura, height: dados.coord.altura, preserveAspectRatio: "xMidYMid slice" });
+      if (window.rpgArte && window.rpgArte.adiarImagem) window.rpgArte.adiarImagem(fundo, dados.fundo);
+      else fundo.setAttribute("href", dados.fundo);
+      camadas.fundo.append(fundo);
+    }
     // Letreiros da carta (título, mar, escala): parte da gravura, na fonte da página; decorativos para leitor de tela.
     (dados.letreiros || []).forEach((l) => {
       const at = { x: l.x, y: l.y, class: "mp-letreiro", "data-estilo": l.estilo || "terra", "text-anchor": "middle", "aria-hidden": "true" };

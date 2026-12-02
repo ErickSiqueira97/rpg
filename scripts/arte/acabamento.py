@@ -11,13 +11,16 @@ Saída:
 - static/img/itens/<categoria>/<slug>-<lado>.webp (lados 64, 128 e 256, quadrados);
 - static/img/itens/manifest.json (o manifest original + id do catálogo + arquivos);
 - static/img/retratos/racas/<raca>-<largura>.webp (larguras 96, 192 e 384, em 3:4);
-- static/arte-ia.js (mapa id → arquivo que o front-end lê, sem pedir nada ao servidor).
+- static/arte-ia.js (mapa id → arquivo que o front-end lê, sem pedir nada ao servidor), com a
+  "versao" (hash dos derivados) que vai no ?v= e deixa o navegador guardar as imagens por um ano;
+- com --banners: static/art/banners/<nome>-768.webp, a versão leve que os cartões usam.
 Slugs sem correspondência no catálogo são listados no fim e não entram no mapa.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -35,6 +38,8 @@ PAPEL = (0xEA, 0xDF, 0xC4)
 LADOS_ICONE = (64, 128, 256)
 LARGURAS_RETRATO = (96, 192, 384)
 QUALIDADE = 80
+QUALIDADE_RETRATO = 74  # retratos são os maiores arquivos; 74 não muda o traço e tira ~25%
+LARGURA_BANNER = 768
 # Categorias que não são itens do catálogo, e o tipo de id que cada uma usa.
 CATEGORIAS_ESPECIAIS = {"slots": "espacos", "classes": "classes", "vias": "vias"}
 
@@ -121,9 +126,9 @@ def enquadrar(img: Image.Image, margem: float = 0.10) -> Image.Image:
     return tela
 
 
-def salvar(img: Image.Image, destino: Path) -> int:
+def salvar(img: Image.Image, destino: Path, qualidade: int = QUALIDADE) -> int:
     destino.parent.mkdir(parents=True, exist_ok=True)
-    img.save(destino, "WEBP", quality=QUALIDADE, method=6)
+    img.save(destino, "WEBP", quality=qualidade, method=6)
     return destino.stat().st_size
 
 
@@ -164,13 +169,38 @@ def processar_retratos(origem: Path, saida: Path, ids: dict) -> tuple[dict, list
             continue
         img = ImageOps.fit(Image.open(arquivo).convert("RGB"), (864, 1152), Image.LANCZOS, centering=(0.5, 0.35))
         for largura in LARGURAS_RETRATO:
-            salvar(img.resize((largura, largura * 4 // 3), Image.LANCZOS), saida / "retratos" / "racas" / f"{rid}-{largura}.webp")
+            salvar(img.resize((largura, largura * 4 // 3), Image.LANCZOS),
+                   saida / "retratos" / "racas" / f"{rid}-{largura}.webp", QUALIDADE_RETRATO)
         mapa[rid] = rid
     return mapa, sem_par
 
 
-def escrever_mapa_js(destino: Path, itens_mapa: dict, racas: dict) -> None:
+def processar_banners(pasta: Path) -> int:
+    """Versão de 768 px de cada banner pintado (o original de 1536 px fica para tela larga)."""
+    feitos = 0
+    for arquivo in sorted(pasta.glob("*.webp")):
+        if arquivo.stem.endswith(f"-{LARGURA_BANNER}"):
+            continue
+        img = Image.open(arquivo).convert("RGB")
+        if img.width <= LARGURA_BANNER:
+            continue
+        altura = round(img.height * LARGURA_BANNER / img.width)
+        salvar(img.resize((LARGURA_BANNER, altura), Image.LANCZOS), arquivo.with_name(f"{arquivo.stem}-{LARGURA_BANNER}.webp"), 78)
+        feitos += 1
+    return feitos
+
+
+def versao_dos_derivados(saida: Path) -> str:
+    h = hashlib.sha1()
+    for arquivo in sorted(saida.rglob("*.webp")):
+        h.update(arquivo.relative_to(saida).as_posix().encode())
+        h.update(arquivo.read_bytes())
+    return h.hexdigest()[:10]
+
+
+def escrever_mapa_js(destino: Path, itens_mapa: dict, racas: dict, versao: str = "") -> None:
     dados = {
+        "versao": versao,
         "itens": itens_mapa.get("itens", {}),
         "espacos": itens_mapa.get("espacos", {}),
         "classes": itens_mapa.get("classes", {}),
@@ -193,6 +223,7 @@ def main() -> None:
     ap.add_argument("--itens", type=Path, help="pasta com manifest.json e as categorias de ícones")
     ap.add_argument("--retratos", type=Path, help="pasta com os retratos <raça>.jpg")
     ap.add_argument("--saida", type=Path, default=RAIZ / "static" / "img")
+    ap.add_argument("--banners", action="store_true", help="gera as versões de 768 px dos banners pintados")
     args = ap.parse_args()
     ids = ids_do_catalogo()
     mapa_js = RAIZ / "static" / "arte-ia.js"
@@ -209,7 +240,9 @@ def main() -> None:
     if args.retratos:
         racas, faltas = processar_retratos(args.retratos, args.saida, ids)
         sem_par += faltas
-    escrever_mapa_js(mapa_js, itens_mapa, racas)
+    if args.banners:
+        print("banners leves:", processar_banners(RAIZ / "static" / "art" / "banners"))
+    escrever_mapa_js(mapa_js, itens_mapa, racas, versao_dos_derivados(args.saida))
     print("itens:", len(itens_mapa["itens"]), "espaços:", len(itens_mapa["espacos"]),
           "classes:", len(itens_mapa["classes"]), "vias:", len(itens_mapa["vias"]), "raças:", len(racas))
     if sem_par:

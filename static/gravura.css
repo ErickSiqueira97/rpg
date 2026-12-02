@@ -2712,3 +2712,5 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
   .gravura [data-picker-for="via"] .catalog-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1rem; }
 }
 .gravura .inv-medalha[data-arte="ia"] > .inv-pips, .gravura .inv-medalha[data-arte="ia"] > .inv-naipe, .gravura .inv-medalha[data-arte="ia"] > .inv-qtd, .gravura .inv-medalha[data-arte="ia"] > .inv-selo { z-index: 2; }
+/* Enquanto a gravura carrega, o lugar dela já é papel (sem caixa branca nem salto). */
+.gravura img.arte-ia { background: #eadfc4; }
