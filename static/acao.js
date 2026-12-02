@@ -4,7 +4,7 @@
 // aparece um aviso com "Tentar de novo".
 (function (raiz) {
   const PENSANDO = "O narrador está pensando…";
-  const DADO_PENDENTE = "Lance o d20 da mesa antes de enviar outra ação.";
+  const DADO_PENDENTE = "Role o dado para continuar.";
   const VAZIO = "Escreva o que você faz.";
 
   // opcoes.form, opcoes.campo, opcoes.botao: o formulário #acao, o campo "Sua ação" e o botão "Agir".
@@ -12,6 +12,7 @@
   // opcoes.outros: botões que também ficam travados durante o envio (ex.: "Abrir a cena").
   // opcoes.enviarTurno(payload): faz o turno e devolve { ok: true } ou { ok: false, mensagem }.
   // opcoes.mesaPendente(): true enquanto o painel do d20 espera o lance do jogador.
+  // opcoes.avisoDado: aviso acima do campo, mostrado enquanto o d20 espera o lance.
   function criarEnvioDeAcao(opcoes) {
     const { form, campo, botao, aviso } = opcoes;
     const outros = opcoes.outros || [];
@@ -97,7 +98,19 @@
       enviarDoCampo();
     });
 
-    return { enviar, enviarDoCampo, ocupado: () => ocupado, mostrar };
+    // Chamado pela mesa quando o d20 começa ou termina de esperar o lance. Explica por que o
+    // "Agir" está travado: o aviso acima do campo diz o que fazer.
+    function dadoPendente(pendente) {
+      if (opcoes.avisoDado) {
+        opcoes.avisoDado.textContent = pendente ? DADO_PENDENTE : "";
+        opcoes.avisoDado.hidden = !pendente;
+      }
+      if (pendente) mostrar("");
+      else if (ocupado) mostrar(PENSANDO, "pensando");
+      else if (aviso.dataset.tipo === "dado") mostrar("");
+    }
+
+    return { enviar, enviarDoCampo, ocupado: () => ocupado, mostrar, dadoPendente };
   }
 
   raiz.rpgCriarEnvioDeAcao = criarEnvioDeAcao;

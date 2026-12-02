@@ -377,10 +377,20 @@ def create_app(
         if isinstance(user, JSONResponse):
             return user
         body = await _body(request)
-        tinta = body.get("tinta")
-        if tinta not in TINTAS:
-            return _erro(400, "tinta", "Tinta inválida. Use: " + ", ".join(TINTAS) + ".")
-        return _public_prefs(store.update_user_prefs(user.id, {"tinta": tinta}))
+        mudancas = {}
+        if "tinta" in body:
+            tinta = body.get("tinta")
+            if tinta not in TINTAS:
+                return _erro(400, "tinta", "Tinta inválida. Use: " + ", ".join(TINTAS) + ".")
+            mudancas["tinta"] = tinta
+        if "pularAnimacao" in body:
+            # Só visual: a mesa encena dados que o motor já rolou; o resultado não muda.
+            if not isinstance(body.get("pularAnimacao"), bool):
+                return _erro(400, "pularAnimacao", "pularAnimacao deve ser true ou false.")
+            mudancas["pularAnimacao"] = body["pularAnimacao"]
+        if not mudancas:
+            return _erro(400, "preferencias", "Envie tinta ou pularAnimacao.")
+        return _public_prefs(store.update_user_prefs(user.id, mudancas))
 
     @app.post("/api/personagens/detalhamento")
     async def detalhamento_personagem(request: Request):
@@ -1510,7 +1520,7 @@ TINTAS = ("sepia", "carmim", "violeta", "rosa_antigo")
 
 def _public_prefs(prefs: dict) -> dict:
     tinta = prefs.get("tinta")
-    return {"tinta": tinta if tinta in TINTAS else "sepia"}
+    return {"tinta": tinta if tinta in TINTAS else "sepia", "pularAnimacao": prefs.get("pularAnimacao") is True}
 
 
 async def _treino(request: Request, store: Store, clock, settings: Settings, *, kind: str):

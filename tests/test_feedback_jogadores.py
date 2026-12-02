@@ -244,3 +244,22 @@ async def test_palavrao_passa_pela_moderacao(tmp_path):
     assert done.status_code == 200
     assert "merda" in mensagens[-2]["texto"]
     assert "não entra na crônica" not in mensagens[-1]["texto"]
+
+
+# ---------- Pular animação da mesa ----------
+
+@pytest.mark.asyncio
+async def test_pular_animacao_fica_no_perfil_e_nao_mexe_na_tinta(tmp_path):
+    app, client = await _cliente(tmp_path)
+    async with client:
+        headers = await _entrar(client)
+        assert (await client.get("/api/eu", headers=headers)).json()["preferencias"]["pularAnimacao"] is False
+        await client.post("/api/eu/preferencias", headers=headers, json={"tinta": "violeta"})
+        saved = await client.post("/api/eu/preferencias", headers=headers, json={"pularAnimacao": True})
+        assert saved.status_code == 200
+        assert saved.json() == {"tinta": "violeta", "pularAnimacao": True}
+        login = await client.post("/api/entrar", json={"usuario": "lia", "senha": "segredo"})
+        assert login.json()["jogador"]["preferencias"]["pularAnimacao"] is True
+        assert (await client.post("/api/eu/preferencias", headers=headers, json={"pularAnimacao": "sim"})).status_code == 400
+        assert (await client.post("/api/eu/preferencias", headers=headers, json={})).status_code == 400
+    app.state.store.close()

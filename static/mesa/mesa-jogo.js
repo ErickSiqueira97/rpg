@@ -85,20 +85,30 @@ function esperarClique(botao) {
   return new Promise((resolve) => {
     botao.hidden = false;
     botao.disabled = false;
+    // Destaque (pulso dourado no CSS) enquanto o teste espera o lance.
+    botao.dataset.pendente = "true";
     botao.focus({ preventScroll: true });
     botao.addEventListener("click", () => {
       botao.hidden = true;
+      delete botao.dataset.pendente;
       resolve();
     }, { once: true });
   });
 }
 
+let mesasCriadas = 0;
+
 // host: elemento onde a mesa entra. pedido: { grupos, resumo } do servidor.
 // opcoes.titulo: nome da ação (opcional); opcoes.aoEsperar(bool): avisa quando espera o clique.
+// opcoes.pularAnimacao: preferência salva no perfil (começa pulando); opcoes.aoMudarPular(bool):
+// chamado quando o jogador liga ou desliga "Pular animação", para salvar no perfil.
+// Teclado: o painel recebe o foco; Enter lança o d20 pendente; Esc não cancela o teste.
 export async function jogarPedido(host, pedido, opcoes = {}) {
   if (!pedido || !pedido.grupos || !pedido.grupos.length) return null;
   const caixa = no("div", "mesa-jogo");
   caixa.setAttribute("role", "group");
+  caixa.tabIndex = -1;
+  const idDica = "mesa-jogo-dica-" + ++mesasCriadas;
   const primeiro = pedido.grupos[0];
   caixa.setAttribute("aria-label", "Mesa de dados: " + (opcoes.titulo || primeiro.rotulo));
   const titulo = no("p", "mesa-jogo-titulo", opcoes.titulo || primeiro.rotulo);
@@ -107,9 +117,14 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
   const lancar = no("button", "mesa-jogo-lancar", "Lançar o d20");
   lancar.type = "button";
   lancar.hidden = true;
+  lancar.setAttribute("aria-describedby", idDica);
   const pular = no("button", "mesa-jogo-pular", "Pular animação");
   pular.type = "button";
-  controles.append(lancar, pular);
+  pular.title = "Fica salvo no seu perfil para as próximas rolagens.";
+  const dica = no("p", "mesa-jogo-dica", "Enter lança o dado. O teste não pode ser cancelado.");
+  dica.id = idDica;
+  dica.hidden = true;
+  controles.append(lancar, pular, dica);
   const lista = no("ul", "mesa-jogo-lista");
   const resumo = no("p", "mesa-jogo-resumo");
   resumo.hidden = true;
@@ -118,11 +133,26 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
   host.append(caixa);
   caixa.scrollIntoView({ block: "nearest" });
 
-  let pressa = false;
+  let pressa = Boolean(opcoes.pularAnimacao);
   let mesa = null;
+  pular.setAttribute("aria-pressed", String(pressa));
   pular.addEventListener("click", () => {
-    pressa = true;
-    if (mesa) mesa.pular();
+    pressa = !pressa;
+    pular.setAttribute("aria-pressed", String(pressa));
+    if (pressa && mesa) mesa.pular();
+    if (opcoes.aoMudarPular) opcoes.aoMudarPular(pressa);
+  });
+  caixa.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      // O teste já foi rolado pelo motor: Esc não fecha nem cancela a mesa.
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    if (event.key === "Enter" && !lancar.hidden && event.target !== pular) {
+      event.preventDefault();
+      lancar.click();
+    }
   });
 
   const mostrarResumo = () => {
@@ -149,7 +179,7 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
   };
 
   try {
-    mesa = await abrirMesa(area, { tabuleiro: opcoes.tabuleiro, aparencia: opcoes.aparencia, animacao: opcoes.animacao, efeito: opcoes.efeito, qualidade: "auto" });
+    mesa = await (opcoes.abrirMesa || abrirMesa)(area, { tabuleiro: opcoes.tabuleiro, aparencia: opcoes.aparencia, animacao: opcoes.animacao, efeito: opcoes.efeito, qualidade: "auto" });
     caixa.dataset.modo = mesa.modo;
     let resumoMostrado = false;
     for (const etapa of etapas(pedido.grupos)) {
@@ -157,7 +187,12 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
       if (etapa.clicar && !pressa && !opcoes.semClique) {
         opcoes.aoEsperar && opcoes.aoEsperar(true);
         lancar.textContent = etapa.dados.length > 1 ? `Lançar os ${etapa.dados.length} d20` : "Lançar o d20";
+        caixa.dataset.esperando = "true";
+        dica.hidden = false;
+        if (caixa.scrollIntoView) caixa.scrollIntoView({ block: "nearest" });
         await esperarClique(lancar);
+        delete caixa.dataset.esperando;
+        dica.hidden = true;
         opcoes.aoEsperar && opcoes.aoEsperar(false);
       }
       const pedidos = etapa.dados.map((d) => ({

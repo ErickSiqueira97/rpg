@@ -824,6 +824,7 @@ function mostrarJogador(jogador) {
   if (jogador.preferencias && window.rpgTema) window.rpgTema.aplicarTinta(jogador.preferencias.tinta);
   // Visual da mesa de dados em uso (validado pelo servidor: grátis ou da coleção da conta).
   visualMesa = (jogador.preferencias && jogador.preferencias.mesa) || {};
+  pularAnimacaoMesa = Boolean(jogador.preferencias && jogador.preferencias.pularAnimacao);
   window.rpgMolduraEmUso = visualMesa.moldura || "padrao";
   document.querySelector("#abrir-loja").hidden = false;
   document.querySelector("#abrir-feedback").hidden = false;
@@ -831,8 +832,16 @@ function mostrarJogador(jogador) {
 
 // Mesa de dados: visual em uso; a coleção fica na janela "Loja" (carregada só ao abrir).
 var visualMesa = {}; // var: mostrarJogador pode rodar antes desta linha
+var pularAnimacaoMesa; // preferência do perfil: "Pular animação" ligado (sem valor inicial: ver visualMesa)
 function visualDaMesa() {
-  return visualMesa;
+  return { ...visualMesa, pularAnimacao: Boolean(pularAnimacaoMesa), aoMudarPular: salvarPularAnimacao };
+}
+// "Pular animação" fica salvo no perfil (vale em qualquer aparelho). Só visual: os dados já vêm rolados.
+function salvarPularAnimacao(pular) {
+  pularAnimacaoMesa = Boolean(pular);
+  if (!token) return;
+  api("/api/eu/preferencias", { method: "POST", body: JSON.stringify({ pularAnimacao: pularAnimacaoMesa }) })
+    .catch((error) => say("Não foi possível salvar a preferência de animação: " + error.message));
 }
 // Desempenho da mesa: escolha deste aparelho (não vai para a conta: cada aparelho é diferente).
 (function () {
@@ -3940,11 +3949,12 @@ async function mostrarMesaDoTurno(pedido, atual, contexto) {
   atual.before(host);
   const textoAntes = atual.textContent;
   try {
-    mesaJogoModulo = mesaJogoModulo || await import("/static/mesa/mesa-jogo.js?v=8");
+    mesaJogoModulo = mesaJogoModulo || await import("/static/mesa/mesa-jogo.js?v=9");
     await mesaJogoModulo.jogarPedido(host, pedido, {
       ...visualDaMesa(),
       aoEsperar: (esperando) => {
         mesaEsperandoLance = esperando;
+        envioDeAcao.dadoPendente(esperando);
         if (atual.className === "narrador") return;
         atual.textContent = esperando ? "O narrador espera o seu lance." : textoAntes;
       },
@@ -3972,6 +3982,7 @@ const envioDeAcao = rpgCriarEnvioDeAcao({
   campo: document.querySelector("#texto"),
   botao: document.querySelector("#acao button[type=submit]"),
   aviso: document.querySelector("#acao-aviso"),
+  avisoDado: document.querySelector("#acao-dado"),
   outros: [document.querySelector("#comecar")],
   enviarTurno,
   mesaPendente: () => mesaEsperandoLance,
