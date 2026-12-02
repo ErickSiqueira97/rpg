@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import os
 import time
 from dataclasses import dataclass
 
@@ -446,6 +447,10 @@ class FakeGateway:
                 return
             yield Piece(text=fake_intent(messages), model=f"fake-{route}")
             return
+        # Só no preview: RPG_LLM_FAKE_ATRASO=segundos imita a demora do narrador de verdade.
+        atraso = float(os.environ.get("RPG_LLM_FAKE_ATRASO") or 0)
+        if atraso > 0:
+            await asyncio.sleep(atraso)
         text = (
             "<narrativa>\nA névoa se move e a cena espera a sua próxima ação.\n</narrativa>\n"
             '<estado>\n{"beat":"A névoa se moveu.","quando":"depois"}\n</estado>'

@@ -77,6 +77,34 @@ async def test_duelo_amistoso_por_turnos_assincrono(mesa):
 
 
 @pytest.mark.asyncio
+async def test_oponente_ve_a_jogada_e_os_dados_enquanto_o_narrador_escreve(mesa, monkeypatch):
+    import asyncio
+
+    client, p, _clock, _app = mesa
+    monkeypatch.setenv("RPG_LLM_FAKE_ATRASO", "0.6")  # o narrador falso demora como o de verdade
+    duel_id, _duel = await _duelo_aceito(client, p)
+    views = {name: (await client.get(f"/api/duelos/{duel_id}", headers=p[name]["h"])).json() for name in ("rizzo", "sasa")}
+    first = next(name for name, view in views.items() if view["suaVez"])
+    second = "sasa" if first == "rizzo" else "rizzo"
+    assert views[second]["aoVivo"] is None
+
+    turno = asyncio.create_task(client.post(f"/api/duelos/{duel_id}/turno", headers=p[first]["h"], json={"texto": "ataco com a espada"}))
+    ao_vivo = None
+    for _ in range(40):
+        await asyncio.sleep(0.03)
+        ao_vivo = (await client.get(f"/api/duelos/{duel_id}", headers=p[second]["h"])).json()["aoVivo"]
+        if ao_vivo and ao_vivo["rolagem"]:
+            break
+    feito = (await turno).json()
+    # Antes de o turno gravar, o oponente já via a jogada e a rolagem decidida pelo motor.
+    assert ao_vivo and ao_vivo["jogada"] == "ataco com a espada" and ao_vivo["fase"] == "narrando"
+    assert ao_vivo["rolagem"]["mesa"] and ao_vivo["rolagem"]["id"] == feito["ultimaRolagem"]["id"]
+    # Gravado o turno, o "ao vivo" some e a rolagem é a mesma (a tela não anima duas vezes).
+    depois = (await client.get(f"/api/duelos/{duel_id}", headers=p[second]["h"])).json()
+    assert depois["aoVivo"] is None and depois["ultimaRolagem"]["id"] == ao_vivo["rolagem"]["id"]
+
+
+@pytest.mark.asyncio
 async def test_wo_quando_o_prazo_estoura(mesa):
     client, p, clock, _app = mesa
     duel_id, _ = await _duelo_aceito(client, p)
