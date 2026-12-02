@@ -2687,3 +2687,27 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
    (antes os 13 filtros ocupavam quatro linhas). */
 .gravura .loja-runas .inv-filtros { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding-bottom: 0.35rem; -webkit-mask: linear-gradient(90deg, #000 92%, transparent); mask: linear-gradient(90deg, #000 92%, transparent); }
 .gravura .loja-runas .inv-filtros > .inv-filtro { flex: none; }
+
+/* =====================================================================
+   Arte de IA aprovada (ART-BIBLE, 02/12/2026): a gravura entra como está, sem filtro,
+   sem inverter no escuro; moldura, raridade e naipe continuam por CSS.
+   ===================================================================== */
+.gravura img.arte-ia { display: block; max-width: 100%; height: auto; }
+/* Medalhão: a gravura preenche a moeda; o aro de raridade, os losangos e o naipe ficam por cima. */
+.gravura .inv-medalha[data-arte="ia"] { background: #eadfc4; overflow: visible; }
+.gravura .inv-medalha[data-arte="ia"] > img.arte-ia { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.gravura .inv-medalha[data-arte="ia"]::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--cor-raridade) 85%, #000), inset 0 0 0 3px rgb(234 223 196 / 70%);
+}
+/* Espaços do boneco e lista de opções: a gravura num quadro pequeno de papel. */
+.gravura .inventario .inv-espaco > img.arte-ia { width: 2.1rem; height: 2.1rem; border-radius: 3px; }
+.gravura .inventario .inv-espaco[data-vazio="true"] > img.arte-ia { outline: 1px dashed color-mix(in srgb, var(--filete) 70%, transparent); outline-offset: 1px; }
+.gravura .inv-opcoes button > img.arte-ia, .gravura .inv-det-opcoes button > img.arte-ia { width: 1.6rem; height: 1.6rem; border-radius: 3px; flex: none; }
+.gravura .classe-emblema[data-arte="ia"] { width: 3rem; height: 3rem; }
+/* Via também escolhida por cartões em qualquer tela, agora que tem emblema. */
+.gravura .catalog-picker[data-picker-for="via"] { display: block; }
+.gravura #via, .gravura label[for="via"] { display: none; }
+@media (min-width: 52rem) {
+  .gravura [data-picker-for="via"] .catalog-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1rem; }
+}

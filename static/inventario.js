@@ -130,6 +130,39 @@
     return s;
   }
 
+  // ------------------------------------------------------------------ arte de IA aprovada
+  // static/arte-ia.js (gerado por scripts/arte/acabamento.py) liga o id do catálogo à gravura.
+  // Sem entrada, ou se a imagem não carregar, fica o ícone SVG de sempre.
+  function arteDe(tipo, id) {
+    const a = window.rpgArteIA;
+    return (a && a[tipo] && id && a[tipo][id]) || null;
+  }
+  function imagemArte(base, lado, alt, aoFalhar) {
+    const img = document.createElement("img");
+    const dobro = Math.min(256, lado * 2);
+    img.className = "arte-ia";
+    img.src = "/static/img/itens/" + base + "-" + lado + ".webp";
+    if (dobro > lado) img.srcset = img.src + " 1x, /static/img/itens/" + base + "-" + dobro + ".webp 2x";
+    img.width = lado;
+    img.height = lado;
+    img.loading = "lazy";
+    img.decoding = "async";
+    img.alt = alt || "";
+    img.addEventListener("error", () => { if (aoFalhar) img.replaceWith(aoFalhar()); }, { once: true });
+    return img;
+  }
+  // Gravura do item se houver; senão o ícone SVG pelo nome da forma.
+  function figuraDoItem(item, lado) {
+    const base = item && arteDe("itens", item.id);
+    const svgItem = () => icone(iconeDoItem(item));
+    return base ? imagemArte(base, lado || 64, rotulo(item.nome), svgItem) : svgItem();
+  }
+  function figuraDoEspaco(slot, lado) {
+    const base = arteDe("espacos", slot);
+    const svgEspaco = () => icone(ICONE_DO_ESPACO[slot]);
+    return base ? imagemArte(base, lado || 64, "", svgEspaco) : svgEspaco();
+  }
+
   function iconeDoItem(item) {
     if (!item) return "bolsa";
     if (item.forma && FORMAS[item.forma]) return item.forma;
@@ -463,7 +496,8 @@
     const m = html("span", "inv-moldura inv-medalha");
     const r = raridade || "comum";
     m.dataset.raridade = r;
-    m.append(icone(iconeDoItem(item)));
+    m.append(figuraDoItem(item, 64));
+    if (m.firstChild.tagName === "IMG") m.dataset.arte = "ia";
     // Raridade também em forma (não só cor): de 1 a 6 losangos embaixo da medalha.
     const pips = html("span", "inv-pips");
     pips.setAttribute("aria-hidden", "true");
@@ -599,7 +633,7 @@
         const topo = html("div", "inv-det-topo");
         const moldura = html("span", "inv-moldura");
         moldura.dataset.vazio = "true";
-        moldura.append(icone(ICONE_DO_ESPACO[sel.valor]));
+        moldura.append(figuraDoEspaco(sel.valor, 64));
         const textos = html("div", "inv-det-textos");
         textos.append(html("p", "inv-det-espaco", espaco.nome), html("p", "inv-det-nome", "Vazio"));
         topo.append(moldura, textos);
@@ -615,7 +649,7 @@
           const li = html("li");
           const b = botao("", "inv-opcao", () => selecionar({ tipo: "item", valor: l.chaveTela }));
           b.dataset.raridade = l.raridade || "comum";
-          b.append(icone(iconeDoItem(l)), html("span", null, rotulo(l.nome)));
+          b.append(figuraDoItem(l, 64), html("span", null, rotulo(l.nome)));
           li.append(b);
           ul.append(li);
         });
@@ -840,7 +874,7 @@
       b.setAttribute("aria-pressed", estado.sel && estado.sel.tipo === "slot" && estado.sel.valor === e.slot ? "true" : "false");
       b.setAttribute("aria-label", nome + ": " + (item ? rotulo(item.nome) + ", " + (item.raridadeNome || "Comum") : "vazio"));
       b.title = item ? rotulo(item.nome) : nome + " vazio";
-      b.append(icone(item ? iconeDoItem(item) : ICONE_DO_ESPACO[e.slot]), html("span", "inv-espaco-rotulo", ROTULO_CURTO[e.slot] || nome));
+      b.append(item ? figuraDoItem(item, 64) : figuraDoEspaco(e.slot, 64), html("span", "inv-espaco-rotulo", ROTULO_CURTO[e.slot] || nome));
       colunas[e.lado].append(b);
     });
     const palco = html("div", "inv-palco");
@@ -899,6 +933,6 @@
   // Peças reaproveitadas pela loja (mesmos ícones, mesma ficha, mesma comparação).
   window.rpgInventario = {
     renderizar, ESPACOS,
-    pecas: { rotulo, naipeDoItem, marcaNaipe, garantirIcones, icone, iconeDoItem, corpoItem, comparacao, saldoDaTroca, seloRaridade, seloEstado, medalha, html, botao },
+    pecas: { rotulo, naipeDoItem, marcaNaipe, arteDe, imagemArte, figuraDoItem, figuraDoEspaco, garantirIcones, icone, iconeDoItem, corpoItem, comparacao, saldoDaTroca, seloRaridade, seloEstado, medalha, html, botao },
   };
 })();
