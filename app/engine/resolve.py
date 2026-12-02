@@ -20,6 +20,7 @@ from app.engine.math import (
     technique_dc_cap,
 )
 from app.engine import condicoes as cond
+from app.engine import fontes
 from app.engine import usos
 from app.engine.dados import montar_pedido
 from app.engine.rng import registrar_dados, roll_d20, roll_die, roller
@@ -363,6 +364,13 @@ def _resolve_action(
         world["vidaTemp"] = 0
         return {"linhas": [*form_lines, *ended], "rolagem": None, "mundo": world, "sheet": sheet}
 
+    source_lines = _source_action(character, world, sheet, folded, action)
+    if source_lines is not None:
+        res = {"linhas": [*form_lines, *source_lines], "rolagem": None, "mundo": world, "sheet": sheet}
+        world["ultimaAcao"] = action
+        world["ultimaLinhas"] = list(res["linhas"])
+        return res
+
     ability = _cited_ability(sheet, folded)
     if ability is not None:
         # Usar habilidade não é deslocamento: só move se o texto pedir movimento.
@@ -538,6 +546,35 @@ def _pick_target(world: dict, intent: dict, folded: str) -> dict | None:
     return living[0]
 
 
+def _source_action(character, world: dict, sheet: dict, folded: str, action: str) -> list[str] | None:
+    """Ações das fontes de poder (app/engine/fontes.py). None = a ação não é de fonte."""
+    if re.search(r"\b(desperto|despertar)\b", folded) and fontes.tem(sheet, "despertar"):
+        motivo = fontes.pode_despertar(world, sheet)
+        return fontes.despertar(world, sheet) if not motivo else [motivo]
+    if re.search(r"\blibero\s+(a\s+|minha\s+)?(arma|lamina|espada)|\bliberacao\b", folded):
+        return fontes.liberar_arma(world, sheet)
+    if re.search(r"\bterritorio\b", folded) and fontes.tem(sheet, "territorio"):
+        regra = next((r for r in ("luz", "cobertura", "ruido") if r in folded), "")
+        if not regra:
+            return ["Escolha a regra do Território: luz, cobertura ou ruído."]
+        return fontes.territorio(world, sheet, {"ruido": "ruído"}.get(regra, regra))
+    if re.search(r"\binvoc\w*\s+(um\s+|o\s+|meu\s+)?eco\b", folded):
+        lines, cost = fontes.invocar_eco(world, sheet)
+        if cost:
+            current = int(world.get("pe") if world.get("pe") is not None else world.get("energia") or 0)
+            _sync_pe(world, sheet, current - cost)
+        return lines
+    found = re.search(r"\b(forjo|transmuto|forjar|transmutar)\b\s*(.*)", folded)
+    if found and fontes.tem(sheet, "troca_equivalente"):
+        if _in_combat(world):
+            return ["A Forja do Preço pede calma: não dá para transmutar no meio do combate."]
+        texto = action[found.start(2):].strip() if found.group(2) else ""
+        return fontes.forjar(world, sheet, texto)
+    if re.search(r"\brito do sino\b", folded):
+        return fontes.rito(world, sheet, fontes.tipo_do_rito(folded), _in_combat(world))
+    return None
+
+
 def _activate_rage(world: dict) -> list[str]:
     world["furiaAtiva"] = True
     return ["🔥 Fúria ativada: resistência a dano físico e bônus no corpo a corpo."]
@@ -689,7 +726,7 @@ def _save_bonus(character, sheet: dict, world: dict, ability: str) -> tuple[int,
 
 def _round_start(character, world: dict, sheet: dict, seed: str, mode: str, profile: str) -> list[str]:
     """Salvaguardas para sair de condições e preço das maldições, antes da ação do jogador."""
-    lines: list[str] = []
+    lines: list[str] = list(fontes.passar_rodada(world))
     if world.get("condicaoSalvar"):
         lines.extend(cond.tentar_sair(world, roller(seed + "|sair"), lambda a: _save_bonus(character, sheet, world, a), "Você"))
     if _in_combat(world) and int(world.get("vida") or 0) > 0:
@@ -752,6 +789,16 @@ def _bonus_and_sides(character, sheet: dict, world: dict, *, kind: str, ability:
     advantage = advantage or cond_adv
     disadvantage = disadvantage or cond_dis
     notes.extend(cond_notes)
+    # Fontes de poder ativas (Despertar, Território), Marca de Linhagem e o que a Forja do Preço fez.
+    src_adv, src_notes = fontes.lados_de_fonte(world, kind)
+    advantage = advantage or src_adv
+    notes.extend(src_notes)
+    if world.get("ilusaoAtiva") and skill in {"percepcao", "investigacao"} and fontes.tem(sheet, "linhagem"):
+        advantage = True
+        notes.append("marca de linhagem")
+    if kind in {"pericia", "atributo"} and world.get("vantagemProximoTeste"):
+        advantage = True
+        notes.append(f"forjado: {world.pop('vantagemProximoTeste')}")
 
     if race_id == "miudo":
         if kind == "salvaguarda" and ability in {"intelecto", "percepcao", "essencia"}:
@@ -1136,6 +1183,11 @@ def _extra_damage(character, world: dict, sheet: dict, rng, *, advantage: bool, 
         rage_bonus = 2 if level < 9 else (3 if level < 16 else 4)
         sources.append((rage_bonus, "fúria"))
 
+    if int(world.get("despertarRodadas") or 0) > 0:
+        sources.append((roll_die(rng, 6), "despertar 1d6"))
+    if int(world.get("liberacaoRodadas") or 0) > 0 and world.get("liberacaoTipo") == "cortante":
+        sources.append((roll_die(rng, 4), "liberação 1d4"))
+
     from app.engine.effects import dano_extra_itens
 
     for sides, label in dano_extra_itens(world):
@@ -1157,6 +1209,10 @@ def _attack(character, world, sheet, intent, seed, mode, profile, action: str = 
     if sheet.get("racaId") == "feral":
         feral_die = 8 if (int(sheet.get("estagio") or 0) >= 1 or level >= 5) else 6
         sides = max(sides, feral_die)
+    released = int(world.get("liberacaoRodadas") or 0) > 0
+    if released:
+        sides = fontes.dado_liberado(sides)
+        world["liberacaoTipo"] = dmg_type
 
     flat, advantage, disadvantage, notes = _bonus_and_sides(
         character, sheet, world, kind="ataque", ability=ability, proficient=True
@@ -1202,6 +1258,8 @@ def _attack(character, world, sheet, intent, seed, mode, profile, action: str = 
     swings = attack_count(base_swings, 0, surge=surge)
 
     crit_min = 19 if (class_id == "espadachim" and level >= 3 and sheet.get("subclasse") == "Lâmina Campeã") else 20
+    if released and dmg_type == "perfurante":
+        crit_min = min(crit_min, 19)
     linhas = list(start_lines)
     total_damage = 0
     last_roll = None
@@ -1240,6 +1298,9 @@ def _attack(character, world, sheet, intent, seed, mode, profile, action: str = 
             swing_notes.extend(filter(None, [resistance_note(dmg_type, target)]))
             target["vida"] = max(0, int(target.get("vida") or 0) - damage)
             total_damage += damage
+            if released and dmg_type == "contundente" and target["vida"] > 0 and not cond.tem(target, "caido"):
+                cond.aplicar(target, "caido", 1)
+                swing_notes.append("liberação: derrubado")
             dice_label = f"{len(rolls)}d{sides}"
             extra_txt = f" ({', '.join(extra_labels)})" if extra_labels else ""
             if crit and used == 20:
@@ -1318,6 +1379,11 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
         vigor = tecnica["modo"] == "vigor"
         modo_t = tecnica["modo"]
     efeito = (tecnica or {}).get("efeito") or {}
+    if tecnica and fontes.voto_quebrado(world, tecnica["id"]):
+        return {"linhas": [f"{tecnica['nome']} está apagada: o voto foi quebrado. Volta no descanso longo."],
+                "rolagem": None, "mundo": world, "sheet": sheet}
+    by_pact = fontes.tem(sheet, "pacto") and re.search(r"\bpacto\b", _fold(action)) is not None
+    vow = fontes.votos(sheet).get(tecnica["id"]) if tecnica else None
     rotulo = (tecnica["nome"] + " · " if tecnica else "") + (via["nome"] if via else "Energia")
     if modo_t == "reacao":
         # Reação não se lança: fica pronta no deck e o motor dispara no evento (uma por rodada).
@@ -1353,6 +1419,8 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
         circle = max_circle
 
     cost = 0 if circle == 0 else (1 if reserva == "marcial" else PE_COST.get(circle, 2))
+    if by_pact:
+        cost = 0  # Pacto do Avesso: o poder é emprestado; o preço é a marca.
     if circle >= 1 and cost > 1 and world.get("tecnicaUsadaNoTurno"):
         return {"linhas": ["Só uma técnica de círculo por turno."], "rolagem": None, "mundo": world, "sheet": sheet}
 
@@ -1391,6 +1459,24 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
     dice, used, modo = roll_d20(rng, t_adv, t_dis)
     dice_count = 2 if circle == 0 else (circle + 2)
     linhas = []
+    if by_pact:
+        dice_count += 1
+        total_pact = usos.marcar(sheet, "pacto", motivo=f"usou {tecnica['nome'] if tecnica else 'uma técnica'} pelo pacto")
+        linhas.append(f"🕳️ Pacto do Avesso: sem PE e um dado a mais. Marca de pacto {total_pact}.")
+        if total_pact % 3 == 0:
+            sheet["favorPendente"] = True
+            linhas.append("A entidade do Avesso cobra: ela vai pedir um favor na história.")
+    if vow and modo_t == "ataque" and technique_target is not None:
+        if fontes.voto_cumprido(vow, world, technique_target):
+            atk_bonus += 2
+            dice_count += 1
+            linhas.append(f"🤞 Voto cumprido ({fontes.RESTRICOES_VOTO[vow]}): +2 no ataque e um dado a mais.")
+        else:
+            world["votosQuebrados"] = [*(world.get("votosQuebrados") or []), tecnica["id"]]
+            linhas.append(f"💔 Voto quebrado ({fontes.RESTRICOES_VOTO[vow]}): {tecnica['nome']} se apaga até o descanso longo.")
+    affinity = 0
+    if fontes.tem(sheet, "afinidade") and dmg_type == str(sheet.get("elementoAfinidade") or (via or {}).get("dano") or ""):
+        affinity = 2
 
     if vigor:
         # Vida Falsa (SRD 5.2): 2d4 + 4 PV temporários, +5 por círculo acima do 1º. Não somam: fica o maior.
@@ -1452,7 +1538,7 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
         save_attr = str(efeito.get("salvar") or "agilidade")
         targets = [technique_target, *[e for e in _active_enemies(world) if e is not technique_target]][: int(efeito.get("alvos") or 3)]
         rolls = [roll_die(rng, 6) for _ in range(dice_count)]
-        full = max(1, sum(rolls) + mod)
+        full = max(1, sum(rolls) + mod + affinity)
         linhas.append(f"✨ Técnica ({rotulo}, -{cost} PE, CD {dc}): área, {dice_count}d6 + {mod} = {full} {dmg_type}, salvaguarda de {ATTR_NAMES[save_attr]} para metade.")
         total_damage = 0
         for index, target in enumerate(targets):
@@ -1484,7 +1570,9 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
     damage = 0
     if hit:
         rolls = [roll_die(rng, 6) for _ in range(dice_count * (2 if crit else 1))]
-        damage = max(1, sum(rolls) + mod)
+        damage = max(1, sum(rolls) + mod + affinity)
+        if affinity:
+            side_notes.append(f"afinidade +{affinity}")
         damage = apply_resistance(damage, dmg_type, enemy)
         side_notes.extend(filter(None, [resistance_note(dmg_type, enemy)]))
         enemy["vida"] = max(0, int(enemy.get("vida") or 0) - damage)
@@ -1545,7 +1633,7 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
         world["inimigosAgiram"] = [*acted, *(slot for slot, _item in slots if slot not in acted)]
     player_ac = armor_class(character.attributes, sheet, world)
     disadv = bool(world.get("defesa"))
-    lines: list[str] = []
+    lines: list[str] = [] if single_opportunity else _allies_act(world, seed + "|aliados")
     for index, enemy in enumerate(targets):
         if int(world.get("vida") or 0) <= 0:
             break
@@ -1590,9 +1678,36 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
         raw = max(1, sum(rolls) + int(enemy.get("danoMod") or 2))
         damage = apply_resistance(raw, dmg_type, _character_resistances(sheet, world))
         _apply_damage(world, damage, mode=mode, profile=profile, crit=crit, sheet=sheet)
+        if damage > 0:
+            enemy["feriuHeroi"] = True
         tag = "crítico" if crit else "acerto"
         lines.append(f"{head}: {used} + {atk} = {total} vs CA {player_ac} — {tag} · {damage} {dmg_type}. Vida {world.get('vida')}/{world.get('vidaMax')}.")
         lines.extend(_enemy_escape(enemy, f"{seed}|sair|{index}"))
+    return lines
+
+
+def _allies_act(world: dict, seed: str) -> list[str]:
+    """Ecos invocados atacam o primeiro inimigo ativo antes dos inimigos agirem."""
+    from app.engine.combat import apply_resistance
+
+    lines = []
+    for index, ally in enumerate(world.get("aliados") or []):
+        living = _active_enemies(world)
+        if not living:
+            break
+        target = living[0]
+        rng = roller(f"{seed}|{index}")
+        _dice, used, _modo = roll_d20(rng, *cond.lados_contra(target)[:2])
+        atk = int(ally.get("ataque") or 4)
+        ac = int(target.get("ca") or 13)
+        hit = used == 20 or (used != 1 and used + atk >= ac)
+        head = f"👻 {ally.get('nome') or 'Eco'} ataca {target.get('nome') or 'o inimigo'}: {used} + {atk} = {used + atk} vs CA {ac}"
+        if not hit:
+            lines.append(head + " — erro.")
+            continue
+        damage = apply_resistance(max(1, roll_die(rng, int(ally.get("dado") or 8)) + int(ally.get("danoMod") or 2)), "necrotico", target)
+        target["vida"] = max(0, int(target.get("vida") or 0) - damage)
+        lines.append(head + f" — acerto · {damage} necrótico.")
     return lines
 
 
@@ -1754,11 +1869,29 @@ def _finish(character, world, sheet, action, linhas, roll, intent, *, success, s
         sheet["inspiracao"] = True
         sheet["inspiracaoGanha"] = True
         linhas.append("✨ Inspiração Heroica disponível.")
+    linhas.extend(_daily_call(world, sheet, roll, intent, success))
     world["ultimaAcao"] = action
     world["ultimaRolagem"] = roll
     world["ultimaLinhas"] = list(linhas)
     world["vida"] = max(0, int(world.get("vida") or 0))
     return {"linhas": linhas, "rolagem": roll, "mundo": world, "sheet": sheet}
+
+
+def _daily_call(world: dict, sheet: dict, roll: dict | None, intent: dict, success: bool) -> list[str]:
+    """Chamado do Poço: objetivos do dia cumpridos nesta ação (o XP o servidor aplica)."""
+    if world.get("pvp") or world.get("treino"):
+        return []
+    lines = []
+    if roll and roll.get("tipo") == "tecnica":
+        lines.extend(fontes.registrar_chamado(sheet, "tecnica"))
+    if success and intent.get("tipo") == "pericia":
+        lines.extend(fontes.registrar_chamado(sheet, "teste"))
+    fallen = [e for e in world.get("inimigos") or [] if isinstance(e, dict) and int(e.get("vida") or 0) <= 0 and not e.get("chamadoContado")]
+    if fallen:
+        for enemy in fallen:
+            enemy["chamadoContado"] = True
+        lines.extend(fontes.registrar_chamado(sheet, "vencer"))
+    return lines
 
 
 def _hazard_check(intent: dict) -> bool:
@@ -1962,6 +2095,7 @@ def _long_rest(character, world, sheet, mode, now: int) -> dict:
     world["condicaoSalvar"] = {}
     world["condicaoFonte"] = {}
     usos.zerar(world, "descanso_longo")
+    world["votosQuebrados"] = []
     if sheet.get("racaId") == "humano":
         sheet["inspiracao"] = True
     linha = f"Descanso longo. Vida {world['vida']}/{world['vidaMax']}. Exaustão {world.get('exaustao', 0)}."

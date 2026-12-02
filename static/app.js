@@ -1385,7 +1385,70 @@ async function carregarTecnicas() {
   renderizarTecnicas(tecnicasData);
 }
 
+// Plano de poderes, Etapa 1: fontes de poder e o Chamado do Poço do dia.
+function renderizarFontes(data) {
+  const caixa = document.querySelector("#tecnicas-fontes");
+  if (!caixa) return;
+  caixa.replaceChildren();
+  if (!data || !data.fontes) return;
+  const titulo = document.createElement("h4");
+  titulo.textContent = "Fontes de poder";
+  caixa.append(titulo);
+  const lista = document.createElement("ul");
+  lista.className = "fontes-lista";
+  data.fontes.forEach((fonte) => {
+    const li = document.createElement("li");
+    li.className = "fonte";
+    const nome = document.createElement("p");
+    nome.className = "fonte-nome";
+    nome.textContent = fonte.nome;
+    const regra = document.createElement("p");
+    regra.className = "fonte-regra";
+    regra.textContent = fonte.regra;
+    const como = document.createElement("p");
+    como.className = "item-nota";
+    como.textContent = fonte.comoUsar;
+    li.append(nome, regra, como);
+    if (fonte.id === "missoes_diarias" && data.chamado) {
+      const objetivos = document.createElement("ul");
+      objetivos.className = "chamado-objetivos";
+      data.chamado.objetivos.forEach((obj) => {
+        const item = document.createElement("li");
+        item.dataset.feito = obj.feito ? "true" : "false";
+        item.textContent = obj.titulo + (obj.feito ? " · cumprido" : " · +" + data.chamado.xpPorObjetivo + " XP");
+        objetivos.append(item);
+      });
+      li.append(objetivos);
+    }
+    lista.append(li);
+  });
+  caixa.append(lista);
+}
+
+function controleVoto(data, tecnica) {
+  if (!data.votos || tecnica.estado !== "preparada") return null;
+  const rotulo = document.createElement("label");
+  rotulo.className = "tecnica-voto";
+  rotulo.textContent = "Voto ";
+  const escolha = document.createElement("select");
+  const nenhum = document.createElement("option");
+  nenhum.value = "";
+  nenhum.textContent = "sem voto";
+  escolha.append(nenhum);
+  data.restricoesVoto.forEach((r) => {
+    const opcao = document.createElement("option");
+    opcao.value = r.id;
+    opcao.textContent = r.nome;
+    escolha.append(opcao);
+  });
+  escolha.value = data.votos[tecnica.id] || "";
+  escolha.addEventListener("change", () => acaoTecnica("/tecnicas/voto", { tecnica: tecnica.id, restricao: escolha.value }));
+  rotulo.append(escolha);
+  return rotulo;
+}
+
 function renderizarTecnicas(data) {
+  renderizarFontes(data);
   const lista = document.querySelector("#tecnicas-lista");
   const vazio = document.querySelector("#tecnicas-vazio");
   const salvar = document.querySelector("#tecnicas-salvar");
@@ -1438,6 +1501,8 @@ function renderizarTecnicas(data) {
       });
       rotulo.append(caixa, document.createTextNode(" Preparar no deck"));
       li.append(rotulo);
+      const voto = controleVoto(data, tecnica);
+      if (voto) li.append(voto);
     } else if (tecnica.estado === "descoberta" && !tecnica.requisito) {
       li.append(botaoMochila("Aprender", "", () => acaoTecnica("/tecnicas/aprender", { tecnica: tecnica.id })));
     }

@@ -22,7 +22,11 @@ EVENTOS = ("ao_ser_atingido", "inimigo_errou")
 TIPOS = ("bonus_ca", "contra_ataque", "erra")
 
 # id -> {"nome", "evento", "efeito", "custoPe" (opcional), "usos" (opcional: {"limite", "periodo"})}
-REACOES: dict[str, dict] = {}
+REACOES: dict[str, dict] = {
+    # Marca de Linhagem (fonte de poder): prevê um ataque por missão.
+    "prever_ataque": {"nome": "Marca de Linhagem", "evento": "ao_ser_atingido", "efeito": {"tipo": "erra"},
+                      "usos": {"limite": 1, "periodo": "missao"}},
+}
 
 
 def validar(reacao: dict) -> list[str]:
@@ -46,7 +50,13 @@ def conhecidas(sheet: dict) -> list[tuple[str, dict]]:
     """(chave de uso, definição) das reações do herói, na ordem: ficha, depois técnicas do deck."""
     from app.techniques import TECNICAS, deck
 
+    from app.engine.fontes import FONTES, fontes_da_ficha
+
     saida = []
+    for fonte in fontes_da_ficha(sheet):
+        rid = FONTES[fonte].get("reacao")
+        if rid in REACOES:
+            saida.append((rid, {**REACOES[rid], "id": rid}))
     for rid in sheet.get("reacoes") or []:
         if rid in REACOES:
             saida.append((rid, {**REACOES[rid], "id": rid}))

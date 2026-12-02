@@ -1,0 +1,352 @@
+"""Fontes de poder (Etapa 1 do plano de poderes, nomes aprovados em docs/poderes.md).
+
+Cada fonte é a origem do poder do herói, com regra própria resolvida aqui e chamada por
+`app/engine/resolve.py`. Fica na ficha em sheet["fontes"] (ids). Fôlego é de quem tem PE.
+O narrador recebe o resultado como fato travado; nada aqui é pago (vem de criação, história,
+nível ou missão).
+"""
+
+from __future__ import annotations
+
+import re
+import time
+import unicodedata
+
+from app.engine import condicoes as cond
+from app.engine import usos
+
+FONTES: dict[str, dict] = {
+    "folego": {
+        "nome": "Fôlego", "origem": "neutro: corpo",
+        "descricao": "A reserva de energia que as técnicas gastam (o PE).",
+        "regra": "Técnicas gastam Fôlego; a perícia decide a forma.",
+        "comoUsar": "Use qualquer técnica do deck.",
+    },
+    "voto": {
+        "nome": "Voto", "origem": "neutro: voto",
+        "descricao": "Uma promessa que você se impõe deixa uma técnica mais forte.",
+        "regra": "Declare um voto para uma técnica: com o voto cumprido, +2 no ataque e um dado a mais. "
+                 "Usar a técnica quebrando o voto a apaga até o descanso longo.",
+        "comoUsar": "Na aba Técnicas, escolha o voto de uma técnica preparada.",
+    },
+    "troca_equivalente": {
+        "nome": "Forja do Preço", "origem": "neutro",
+        "descricao": "Criar exige dar algo do mesmo valor.",
+        "regra": "Transmutar custa 20 Runas. Sem Runas, custa 2 PV máximos na missão e deixa uma marca. "
+                 "O que você forja dá vantagem no próximo teste.",
+        "comoUsar": "Escreva \"forjo ...\" ou \"transmuto ...\" fora de combate.",
+    },
+    "pacto": {
+        "nome": "Pacto do Avesso", "origem": "Avesso",
+        "descricao": "Uma entidade do Poço do Avesso empresta poder e cobra depois.",
+        "regra": "Diga \"pelo pacto\" ao usar uma técnica: ela não gasta PE e ganha um dado. Cada uso deixa uma marca; "
+                 "a cada 3 marcas a entidade pede um favor na história.",
+        "comoUsar": "Escreva \"uso <técnica> pelo pacto\".",
+    },
+    "despertar": {
+        "nome": "Despertar", "origem": "neutro: sangue",
+        "descricao": "No limite, o corpo acorda outra forma.",
+        "regra": "Abaixo de 25% da vida, uma vez por missão: 3 rodadas com vantagem nos ataques e +1d6 de dano; "
+                 "depois, Exausto por 2 rodadas.",
+        "comoUsar": "Escreva \"desperto\" com a vida baixa.",
+    },
+    "linhagem": {
+        "nome": "Marca de Linhagem", "origem": "neutro: sangue",
+        "descricao": "Um dom herdado no sangue.",
+        "regra": "Vantagem em Percepção e Investigação contra ilusão. Uma vez por missão, prevê um ataque: ele erra (reação).",
+        "comoUsar": "A previsão dispara sozinha quando um golpe ia acertar.",
+        "reacao": "prever_ataque",
+    },
+    "arma_de_nome": {
+        "nome": "Arma de Nome", "origem": "neutro: nome",
+        "descricao": "A arma aprendeu o seu nome e libera a forma verdadeira.",
+        "regra": "Uma vez por missão, a liberação dura 3 rodadas: o dado da arma sobe dois passos e ganha o efeito do tipo "
+                 "(cortante +1d4, perfurante crítico em 19, contundente derruba).",
+        "comoUsar": "Escreva \"libero a arma\".",
+    },
+    "invocacao": {
+        "nome": "Eco Invocado", "origem": "Avesso: eco",
+        "descricao": "Chama um eco, aliado de outro lugar, por pouco tempo.",
+        "regra": "Custa 4 PE: um eco luta ao seu lado por 3 rodadas (+4 no ataque, 1d8 + 2). Uma vez por missão.",
+        "comoUsar": "Escreva \"invoco um eco\" em combate.",
+    },
+    "afinidade": {
+        "nome": "Afinidade", "origem": "neutro",
+        "descricao": "Você domina um elemento e lê o dos outros.",
+        "regra": "Técnicas do seu elemento causam +2 de dano. Resistências e vulnerabilidades aparecem na rolagem.",
+        "comoUsar": "O elemento é o tipo de dano da sua Via (ou o escolhido na ficha).",
+    },
+    "territorio": {
+        "nome": "Território", "origem": "neutro",
+        "descricao": "Por um instante, o lugar obedece às suas regras.",
+        "regra": "Uma vez por descanso longo (ou por missão): 2 rodadas com vantagem em ataques e testes, "
+                 "pela regra que você escolher (luz, cobertura ou ruído).",
+        "comoUsar": "Escreva \"meu território: luz\" (ou cobertura, ruído).",
+    },
+    "missoes_diarias": {
+        "nome": "Chamado do Poço", "origem": "Avesso",
+        "descricao": "O Poço chama com tarefas curtas a cada dia.",
+        "regra": "Três objetivos por dia (vencer um inimigo, passar num teste, usar uma técnica). Cada um cumprido dá 25 XP.",
+        "comoUsar": "Os objetivos do dia aparecem na aba Técnicas; cumpra jogando.",
+        "todos": True,
+    },
+    "ritual": {
+        "nome": "Rito do Sino", "origem": "Cinzário",
+        "descricao": "Magia lenta de luto e memória, feita com tempo.",
+        "regra": "Fora de combate, 10 minutos de ficção: proteção (PV temporários = nível + 4), comunicação "
+                 "(uma mensagem curta a alguém conhecido) ou abrir passagem (uma porta selada por magia).",
+        "comoUsar": "Escreva \"faço o rito do sino de proteção\" (ou de comunicação, de passagem).",
+    },
+}
+
+RESTRICOES_VOTO = {
+    "quem_me_feriu": "só contra quem me feriu",
+    "sozinho": "só quando enfrento um inimigo sozinho",
+    "ferido": "só com metade da vida ou menos",
+}
+CUSTO_FORJA_RUNAS = 20
+CUSTO_ECO_PE = 4
+XP_CHAMADO = 25
+OBJETIVOS_CHAMADO = (
+    ("vencer", "Vença um inimigo"),
+    ("teste", "Passe num teste de perícia"),
+    ("tecnica", "Use uma técnica"),
+)
+
+
+def _fold(texto: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFKD", str(texto).casefold()) if not unicodedata.combining(c))
+
+
+def fontes_da_ficha(sheet: dict | None) -> list[str]:
+    sheet = sheet or {}
+    ids = [f for f in sheet.get("fontes") or [] if f in FONTES]
+    if str(sheet.get("reserva") or "nenhuma") != "nenhuma" and "folego" not in ids:
+        ids.insert(0, "folego")
+    if "missoes_diarias" not in ids:
+        ids.append("missoes_diarias")
+    return ids
+
+
+def tem(sheet: dict | None, fonte: str) -> bool:
+    return fonte in fontes_da_ficha(sheet)
+
+
+def conceder(sheet: dict, fonte: str) -> bool:
+    """Dá a fonte ao herói (criação, história, kit). Devolve False se já tinha ou não existe."""
+    if fonte not in FONTES or fonte in (sheet.get("fontes") or []):
+        return False
+    sheet["fontes"] = [*(sheet.get("fontes") or []), fonte]
+    return True
+
+
+def publicas(sheet: dict | None) -> list[dict]:
+    return [{"id": f, **{k: v for k, v in FONTES[f].items() if k in {"nome", "origem", "descricao", "regra", "comoUsar"}}}
+            for f in fontes_da_ficha(sheet)]
+
+
+# ---------------------------------------------------------------- Voto
+
+def votos(sheet: dict) -> dict:
+    return {tid: r for tid, r in (sheet.get("votos") or {}).items() if r in RESTRICOES_VOTO}
+
+
+def declarar_voto(sheet: dict, tecnica_id: str, restricao: str) -> str:
+    """'' se ok; senão o motivo."""
+    if not tem(sheet, "voto"):
+        return "Só quem tem a fonte Voto faz votos."
+    if restricao not in RESTRICOES_VOTO:
+        return "Voto desconhecido."
+    from app.techniques import deck
+
+    if tecnica_id not in deck(sheet):
+        return "O voto vale só para uma técnica preparada."
+    sheet["votos"] = {tecnica_id: restricao}  # um voto por vez
+    return ""
+
+
+def voto_cumprido(restricao: str, world: dict, alvo: dict | None) -> bool:
+    if restricao == "quem_me_feriu":
+        return bool(alvo and alvo.get("feriuHeroi"))
+    if restricao == "sozinho":
+        ativos = [e for e in world.get("inimigos") or [] if e.get("ativo") and int(e.get("vida") or 0) > 0]
+        return len(ativos) == 1
+    if restricao == "ferido":
+        return int(world.get("vida") or 0) * 2 <= int(world.get("vidaMax") or 1)
+    return False
+
+
+def voto_quebrado(world: dict, tecnica_id: str) -> bool:
+    return tecnica_id in (world.get("votosQuebrados") or [])
+
+
+# ---------------------------------------------------------------- Despertar, Arma de Nome, Território
+
+def pode_despertar(world: dict, sheet: dict) -> str:
+    if not tem(sheet, "despertar"):
+        return "sem_fonte"
+    if int(world.get("vida") or 0) * 4 > int(world.get("vidaMax") or 1):
+        return "Ainda não: o Despertar só vem abaixo de 25% da vida."
+    if usos.restantes(world, sheet, "fonte:despertar", 1, "missao") <= 0:
+        return "O Despertar já veio nesta missão."
+    return ""
+
+
+def despertar(world: dict, sheet: dict) -> list[str]:
+    usos.gastar(world, sheet, "fonte:despertar", 1, "missao")
+    world["despertarRodadas"] = 3
+    return ["🔥 Despertar: 3 rodadas com vantagem nos ataques e +1d6 de dano. Depois, Exausto."]
+
+
+def liberar_arma(world: dict, sheet: dict) -> list[str]:
+    if not tem(sheet, "arma_de_nome"):
+        return ["Sua arma ainda não tem nome."]
+    if not usos.gastar(world, sheet, "fonte:arma_de_nome", 1, "missao"):
+        return ["A liberação já foi usada nesta missão."]
+    world["liberacaoRodadas"] = 3
+    nome = sheet.get("armaNome") or "a arma"
+    return [f"⚔️ Liberação: {nome} mostra a forma verdadeira por 3 rodadas (dado da arma sobe dois passos)."]
+
+
+def dado_liberado(lados: int) -> int:
+    passos = (4, 6, 8, 10, 12)
+    if lados not in passos:
+        return lados
+    return passos[min(len(passos) - 1, passos.index(lados) + 2)]
+
+
+def territorio(world: dict, sheet: dict, regra: str) -> list[str]:
+    if not tem(sheet, "territorio"):
+        return ["Você não tem um Território."]
+    if not usos.gastar(world, sheet, "fonte:territorio", 1, "descanso_longo"):
+        return ["O Território já foi usado; volta no descanso longo."]
+    world["territorioRodadas"] = 2
+    world["territorioRegra"] = regra
+    return [f"🗺️ Território ({regra}): por 2 rodadas o lugar obedece a você. Vantagem em ataques e testes."]
+
+
+def lados_de_fonte(world: dict, kind: str) -> tuple[bool, list[str]]:
+    """Vantagem que vem de fonte ativa (Despertar, Território)."""
+    notas = []
+    if kind == "ataque" and int(world.get("despertarRodadas") or 0) > 0:
+        notas.append("desperto")
+    if kind in {"ataque", "pericia", "atributo"} and int(world.get("territorioRodadas") or 0) > 0:
+        notas.append("território")
+    return bool(notas), notas
+
+
+def passar_rodada(world: dict) -> list[str]:
+    """Começo da rodada: desconta Despertar, Liberação, Território e ecos."""
+    linhas = []
+    for chave in ("despertarRodadas", "liberacaoRodadas", "territorioRodadas"):
+        if int(world.get(chave) or 0) > 0:
+            world[chave] = int(world[chave]) - 1
+            if world[chave] == 0 and chave == "despertarRodadas":
+                cond.aplicar(world, "exausto", 2)
+                linhas.append("O Despertar passa: Exausto por 2 rodadas.")
+            elif world[chave] == 0 and chave == "liberacaoRodadas":
+                linhas.append("A liberação da arma termina.")
+            elif world[chave] == 0:
+                linhas.append("O Território se desfaz.")
+    aliados = []
+    for aliado in world.get("aliados") or []:
+        rodadas = int(aliado.get("rodadas") or 0) - 1
+        if rodadas > 0:
+            aliados.append({**aliado, "rodadas": rodadas})
+        else:
+            linhas.append(f"{aliado.get('nome') or 'O eco'} se desfaz.")
+    if world.get("aliados"):
+        world["aliados"] = aliados
+    return linhas
+
+
+# ---------------------------------------------------------------- Eco Invocado
+
+def invocar_eco(world: dict, sheet: dict, nome_eco: str = "") -> tuple[list[str], int]:
+    """(linhas, custo em PE). Custo 0 quando recusado."""
+    if not tem(sheet, "invocacao"):
+        return ["Você não sabe chamar ecos."], 0
+    pe = int(world.get("pe") if world.get("pe") is not None else world.get("energia") or 0)
+    if pe < CUSTO_ECO_PE:
+        return [f"PE insuficiente para o eco ({pe}/{CUSTO_ECO_PE})."], 0
+    if not usos.gastar(world, sheet, "fonte:invocacao", 1, "missao"):
+        return ["O eco já veio nesta missão."], 0
+    nome = f"Eco de {nome_eco}" if nome_eco else "Eco"
+    world["aliados"] = [*(world.get("aliados") or []), {"nome": nome, "rodadas": 3, "ataque": 4, "dado": 8, "danoMod": 2}]
+    return [f"👻 {nome} atende o chamado e luta ao seu lado por 3 rodadas (-{CUSTO_ECO_PE} PE)."], CUSTO_ECO_PE
+
+
+# ---------------------------------------------------------------- Forja do Preço e Rito do Sino
+
+def forjar(world: dict, sheet: dict, objeto: str) -> list[str]:
+    if not tem(sheet, "troca_equivalente"):
+        return ["Você não conhece a Forja do Preço."]
+    objeto = objeto.strip()[:60] or "uma ferramenta"
+    runas = int(world.get("runas") or 0)
+    if runas >= CUSTO_FORJA_RUNAS:
+        world["runas"] = runas - CUSTO_FORJA_RUNAS
+        preco = f"-{CUSTO_FORJA_RUNAS} Runas"
+    else:
+        world["vidaMax"] = max(1, int(world.get("vidaMax") or 1) - 2)
+        world["vida"] = min(int(world.get("vida") or 0), world["vidaMax"])
+        usos.marcar(sheet, "forja", motivo=f"forjou {objeto} sem material")
+        preco = "sem material: -2 PV máximos nesta missão e uma marca de forja"
+    world["vantagemProximoTeste"] = objeto
+    return [f"⚒️ Forja do Preço: você transmuta {objeto} ({preco}). Vantagem no próximo teste em que usar."]
+
+
+def rito(world: dict, sheet: dict, tipo: str, em_combate: bool) -> list[str]:
+    if not tem(sheet, "ritual"):
+        return ["Você não conhece o Rito do Sino."]
+    if em_combate:
+        return ["O Rito do Sino leva 10 minutos: não cabe no meio de um combate."]
+    if tipo == "protecao":
+        temp = int(sheet.get("nivel") or 1) + 4
+        world["vidaTemp"] = max(int(world.get("vidaTemp") or 0), temp)
+        return [f"🔔 Rito do Sino (proteção, 10 minutos): {temp} PV temporários (fica {world['vidaTemp']})."]
+    if tipo == "comunicacao":
+        world["ritoComunicacao"] = True
+        return ["🔔 Rito do Sino (comunicação, 10 minutos): uma mensagem curta chega a alguém que você conhece."]
+    if tipo == "passagem":
+        world["ritoPassagem"] = True
+        return ["🔔 Rito do Sino (passagem, 10 minutos): uma porta selada por magia se abre."]
+    return ["Escolha o rito: proteção, comunicação ou passagem."]
+
+
+def tipo_do_rito(folded: str) -> str:
+    if re.search(r"\bprote", folded):
+        return "protecao"
+    if re.search(r"\bcomunica|mensagem", folded):
+        return "comunicacao"
+    if re.search(r"\bpassagem|abrir|porta", folded):
+        return "passagem"
+    return ""
+
+
+# ---------------------------------------------------------------- Chamado do Poço
+
+def _hoje(now: int | None) -> str:
+    return time.strftime("%Y-%m-%d", time.gmtime(now if now else time.time()))
+
+
+def chamado_do_dia(sheet: dict, now: int | None = None) -> dict:
+    dia = _hoje(now)
+    atual = sheet.get("chamadoDia") or {}
+    if atual.get("dia") != dia:
+        atual = {"dia": dia, "feitos": []}
+        sheet["chamadoDia"] = atual
+    return {"dia": dia, "objetivos": [{"id": oid, "titulo": titulo, "feito": oid in atual.get("feitos", [])}
+                                      for oid, titulo in OBJETIVOS_CHAMADO], "xpPorObjetivo": XP_CHAMADO}
+
+
+def registrar_chamado(sheet: dict, feito: str, now: int | None = None) -> list[str]:
+    """Marca um objetivo do dia; o XP fica em xpChamadoPendente (o servidor aplica)."""
+    if feito not in dict(OBJETIVOS_CHAMADO):
+        return []
+    chamado_do_dia(sheet, now)
+    atual = sheet["chamadoDia"]
+    if feito in atual["feitos"]:
+        return []
+    atual["feitos"] = [*atual["feitos"], feito]
+    sheet["xpChamadoPendente"] = int(sheet.get("xpChamadoPendente") or 0) + XP_CHAMADO
+    return [f"🕳️ O Poço chama: \"{dict(OBJETIVOS_CHAMADO)[feito]}\" cumprido (+{XP_CHAMADO} XP)."]

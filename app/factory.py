@@ -753,7 +753,9 @@ def create_app(
             attributes, sheet, archetype = _build_sheet(body, origin, archetype)
         except ValueError as exc:
             return _erro(400, "ficha", str(exc))
-        for key in ("nivel", "xp", "estagio", "ritoPronto", "treinoDia", "treinoXp", "pendente"):
+        for key in ("nivel", "xp", "estagio", "ritoPronto", "treinoDia", "treinoXp", "pendente",
+                    # Plano de poderes: o que a história deu não some no respec.
+                    "fontes", "marcas", "votos", "usosDia", "chamadoDia", "locaisRevelados", "reacoes", "favorPendente"):
             if key in old_sheet:
                 sheet[key] = old_sheet[key]
         sheet["respecGratis"] = False
@@ -1045,6 +1047,22 @@ def create_app(
     @app.post("/api/personagens/{character_id}/tecnicas/aprender")
     async def aprender(character_id: str, request: Request):
         return await _acao_tecnica(request, character_id, lambda sheet, _s, body, _c: aprender_tecnica(sheet, str(body.get("tecnica") or "")))
+
+    @app.post("/api/personagens/{character_id}/tecnicas/voto")
+    async def declarar_voto(character_id: str, request: Request):
+        from app.engine.fontes import RESTRICOES_VOTO, declarar_voto as votar
+
+        def acao(sheet, _s, body, _c):
+            tecnica, restricao = str(body.get("tecnica") or ""), str(body.get("restricao") or "")
+            if not restricao:
+                sheet["votos"] = {}
+                return {"ok": True, "linhas": ["Voto desfeito."]}
+            erro = votar(sheet, tecnica, restricao)
+            if erro:
+                return {"ok": False, "linhas": [erro]}
+            return {"ok": True, "linhas": [f"Voto feito: {RESTRICOES_VOTO[restricao]}."]}
+
+        return await _acao_tecnica(request, character_id, acao)
 
     @app.post("/api/personagens/{character_id}/deck")
     async def preparar(character_id: str, request: Request):

@@ -217,11 +217,18 @@ def estado_tecnicas(sheet: dict, attributes: dict) -> dict:
         else:
             continue  # desconhecida: não aparece
         linhas.append({**publica(tecnica), "estado": estado, "requisito": requisito_para_aprender(tecnica, sheet)})
+    from app.engine import fontes
+
+    copia = dict(sheet)  # o painel do dia não grava nada na ficha
     return {
         "usaTecnicas": via is not None,
         "limiteDeck": limite_deck(sheet, attributes) if via is not None else 0,
         "deck": preparadas,
         "tecnicas": linhas,
+        "fontes": fontes.publicas(sheet),
+        "chamado": fontes.chamado_do_dia(copia),
+        "votos": fontes.votos(sheet) if fontes.tem(sheet, "voto") else None,
+        "restricoesVoto": [{"id": k, "nome": v} for k, v in fontes.RESTRICOES_VOTO.items()],
     }
 
 

@@ -1648,6 +1648,17 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
 #lobby .tecnica button { justify-self: start; }
 #lobby .tecnicas-deck-resumo { font: 400 1.1rem/1.3 var(--titulo); color: var(--tinta); }
 #lobby #tecnicas-salvar { margin-top: 0.75rem; }
+/* Etapa 1 do plano de poderes: fontes de poder e Chamado do Poço. */
+#lobby .tecnicas-fontes h4 { margin: 0.75rem 0 0.25rem; }
+#lobby .fontes-lista, #lobby .chamado-objetivos { margin: 0; padding: 0; list-style: none; }
+#lobby .fonte { padding: 0.5rem 0; border-bottom: 1px dotted var(--filete); }
+#lobby .fonte p { margin: 0; }
+#lobby .fonte .fonte-nome { font: 400 1.1rem/1.25 var(--titulo); color: var(--tinta); }
+#lobby .fonte .fonte-regra { color: var(--sepia); font-size: 0.95rem; }
+#lobby .chamado-objetivos li { padding: 0.15rem 0; font: italic 0.95rem/1.4 var(--titulo-italico); color: var(--sepia); }
+#lobby .chamado-objetivos li[data-feito="true"] { color: var(--tinta); text-decoration: line-through; }
+#lobby .tecnica .tecnica-voto { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; text-transform: none; letter-spacing: 0; font: 400 1rem/1.2 var(--texto); color: var(--tinta); }
+#lobby .tecnica .tecnica-voto select { min-height: 2.75rem; max-width: 100%; }
 
 /* Narração em rascunho: chega aos poucos e só vira definitiva depois da validação no servidor. */
 .narrador[data-provisorio="true"] { opacity: 0.72; }
