@@ -13,6 +13,9 @@ Saída:
 - static/img/retratos/racas/<raca>-<largura>.webp (larguras 96, 192 e 384, em 3:4);
 - static/arte-ia.js (mapa id → arquivo que o front-end lê, sem pedir nada ao servidor), com a
   "versao" (hash dos derivados) que vai no ?v= e deixa o navegador guardar as imagens por um ano;
+- a chave "boneco" de static/arte-ia.js: o poses.json de cada corpo em static/img/boneco/<corpo>/
+  (gerado por scripts/arte/boneco.py); sem a pasta, a chave fica vazia e o inventário usa o
+  boneco vitruviano em SVG;
 - com --banners: static/art/banners/<nome>-768.webp, a versão leve que os cartões usam.
 Slugs sem correspondência no catálogo são listados no fim e não entram no mapa.
 """
@@ -198,8 +201,17 @@ def versao_dos_derivados(saida: Path) -> str:
     return h.hexdigest()[:10]
 
 
-def escrever_mapa_js(destino: Path, itens_mapa: dict, racas: dict, versao: str = "") -> None:
+def poses_do_boneco(saida: Path) -> dict:
+    """Poses de cada corpo do boneco de pé (static/img/boneco/<corpo>/poses.json)."""
+    poses = {}
+    for arquivo in sorted((saida / "boneco").glob("*/poses.json")):
+        poses[arquivo.parent.name] = json.loads(arquivo.read_text(encoding="utf-8"))
+    return poses
+
+
+def escrever_mapa_js(destino: Path, itens_mapa: dict, racas: dict, versao: str = "", boneco: dict | None = None) -> None:
     dados = {
+        "boneco": boneco or {},
         "versao": versao,
         "itens": itens_mapa.get("itens", {}),
         "espacos": itens_mapa.get("espacos", {}),
@@ -242,9 +254,9 @@ def main() -> None:
         sem_par += faltas
     if args.banners:
         print("banners leves:", processar_banners(RAIZ / "static" / "art" / "banners"))
-    escrever_mapa_js(mapa_js, itens_mapa, racas, versao_dos_derivados(args.saida))
+    escrever_mapa_js(mapa_js, itens_mapa, racas, versao_dos_derivados(args.saida), poses_do_boneco(args.saida))
     print("itens:", len(itens_mapa["itens"]), "espaços:", len(itens_mapa["espacos"]),
-          "classes:", len(itens_mapa["classes"]), "vias:", len(itens_mapa["vias"]), "raças:", len(racas))
+          "classes:", len(itens_mapa["classes"]), "vias:", len(itens_mapa["vias"]), "raças:", len(racas), "corpos do boneco:", len(poses_do_boneco(args.saida)))
     if sem_par:
         print("Sem correspondência (não entraram):")
         for slug, motivo in sem_par:

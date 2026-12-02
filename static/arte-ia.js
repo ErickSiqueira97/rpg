@@ -1,6 +1,264 @@
 // Gerado por scripts/arte/acabamento.py. Não editar à mão.
 // Mapa id do catálogo → arte de IA aprovada (static/img/). Sem entrada, o jogo usa o SVG.
 window.rpgArteIA = {
+ "boneco": {
+  "feminino": {
+   "altura": 880,
+   "camadas": {
+    "base": {
+     "arquivo": "base.webp",
+     "h": 843,
+     "w": 297,
+     "x": 150,
+     "y": 28
+    },
+    "bota-dir": {
+     "arquivo": "pecas/bota-dir.webp",
+     "h": 202,
+     "w": 65,
+     "x": 324,
+     "y": 669
+    },
+    "bota-esq": {
+     "arquivo": "pecas/bota-esq.webp",
+     "h": 202,
+     "w": 71,
+     "x": 204,
+     "y": 669
+    },
+    "elmo": {
+     "arquivo": "pecas/elmo.webp",
+     "h": 130,
+     "w": 105,
+     "x": 245,
+     "y": 16
+    },
+    "escudo": {
+     "arquivo": "pecas/escudo.webp",
+     "h": 190,
+     "w": 176,
+     "x": 69,
+     "y": 375
+    },
+    "espada": {
+     "arquivo": "pecas/espada.webp",
+     "h": 428,
+     "w": 166,
+     "x": 401,
+     "y": 426
+    },
+    "manto": {
+     "arquivo": "pecas/manto.webp",
+     "h": 557,
+     "w": 376,
+     "x": 110,
+     "y": 139
+    },
+    "peitoral": {
+     "arquivo": "pecas/peitoral.webp",
+     "h": 423,
+     "w": 315,
+     "x": 139,
+     "y": 119
+    },
+    "perneiras": {
+     "arquivo": "pecas/perneiras.webp",
+     "h": 297,
+     "w": 190,
+     "x": 203,
+     "y": 530
+    }
+   },
+   "corpo": "feminino",
+   "espacos": {
+    "arma": [
+     "espada"
+    ],
+    "cabeca": [
+     "elmo"
+    ],
+    "escudo": [
+     "escudo"
+    ],
+    "manto": [
+     "manto"
+    ],
+    "pes": [
+     "bota-esq",
+     "bota-dir"
+    ]
+   },
+   "largura": 596,
+   "ordem": [
+    "manto",
+    "base",
+    "perneiras",
+    "bota-esq",
+    "bota-dir",
+    "espada",
+    "peitoral",
+    "elmo",
+    "escudo"
+   ],
+   "visuais": {
+    "leve": {
+     "camadas": [
+      "perneiras",
+      "peitoral"
+     ],
+     "todoArte": true,
+     "tom": "leve"
+    },
+    "media": {
+     "camadas": [
+      "perneiras",
+      "peitoral"
+     ],
+     "todoArte": true,
+     "tom": "media"
+    },
+    "pesada": {
+     "camadas": [
+      "perneiras",
+      "peitoral"
+     ]
+    },
+    "sem_armadura": {
+     "camadas": [
+      "base"
+     ]
+    }
+   }
+  },
+  "masculino": {
+   "altura": 880,
+   "camadas": {
+    "base": {
+     "arquivo": "base.webp",
+     "h": 843,
+     "w": 312,
+     "x": 143,
+     "y": 26
+    },
+    "bota-dir": {
+     "arquivo": "pecas/bota-dir.webp",
+     "h": 216,
+     "w": 69,
+     "x": 327,
+     "y": 655
+    },
+    "bota-esq": {
+     "arquivo": "pecas/bota-esq.webp",
+     "h": 216,
+     "w": 76,
+     "x": 196,
+     "y": 655
+    },
+    "elmo": {
+     "arquivo": "pecas/elmo.webp",
+     "h": 140,
+     "w": 113,
+     "x": 242,
+     "y": 9
+    },
+    "escudo": {
+     "arquivo": "pecas/escudo.webp",
+     "h": 190,
+     "w": 176,
+     "x": 53,
+     "y": 370
+    },
+    "espada": {
+     "arquivo": "pecas/espada.webp",
+     "h": 441,
+     "w": 170,
+     "x": 417,
+     "y": 425
+    },
+    "manto": {
+     "arquivo": "pecas/manto.webp",
+     "h": 557,
+     "w": 376,
+     "x": 110,
+     "y": 139
+    },
+    "peitoral": {
+     "arquivo": "pecas/peitoral.webp",
+     "h": 435,
+     "w": 379,
+     "x": 108,
+     "y": 119
+    },
+    "perneiras": {
+     "arquivo": "pecas/perneiras.webp",
+     "h": 297,
+     "w": 206,
+     "x": 196,
+     "y": 528
+    }
+   },
+   "corpo": "masculino",
+   "espacos": {
+    "arma": [
+     "espada"
+    ],
+    "cabeca": [
+     "elmo"
+    ],
+    "escudo": [
+     "escudo"
+    ],
+    "manto": [
+     "manto"
+    ],
+    "pes": [
+     "bota-esq",
+     "bota-dir"
+    ]
+   },
+   "largura": 596,
+   "ordem": [
+    "manto",
+    "base",
+    "perneiras",
+    "bota-esq",
+    "bota-dir",
+    "espada",
+    "peitoral",
+    "elmo",
+    "escudo"
+   ],
+   "visuais": {
+    "leve": {
+     "camadas": [
+      "perneiras",
+      "peitoral"
+     ],
+     "todoArte": true,
+     "tom": "leve"
+    },
+    "media": {
+     "camadas": [
+      "perneiras",
+      "peitoral"
+     ],
+     "todoArte": true,
+     "tom": "media"
+    },
+    "pesada": {
+     "camadas": [
+      "perneiras",
+      "peitoral"
+     ]
+    },
+    "sem_armadura": {
+     "camadas": [
+      "base"
+     ]
+    }
+   }
+  }
+ },
  "classes": {
   "alquimista": "classes/classe-alquimista",
   "artifice": "classes/classe-artifice",
@@ -197,7 +455,7 @@ window.rpgArteIA = {
   "sangue_de_colosso": "sangue_de_colosso",
   "sangue_de_dragao": "sangue_de_dragao"
  },
- "versao": "1a7d22652b",
+ "versao": "cbe1bbb183",
  "vias": {
   "aura": "vias/via-aura",
   "culinaria": "vias/via-culinaria-batalha",

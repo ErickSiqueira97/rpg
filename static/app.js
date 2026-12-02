@@ -161,6 +161,7 @@ function dadosPersonagem() {
     bonusOrigem: bonusOrigem,
     referenciaAnilistId: referenciaFicha ? referenciaFicha.id : "",
     retrato: retratoEscolha && retratoEscolha.galeria ? retratoEscolha.galeria : "",
+    corpo: (document.querySelector('#ficha-corpo input[name="corpo"]:checked') || {}).value || "masculino",
     // A referência só escolhe o tipo: o servidor usa o arquétipo se bater com a classe; senão, a classe e a subclasse.
     arquetipoId: sugestaoAtual && sugestaoAtual.buildId ? sugestaoAtual.buildId : "",
   };
@@ -3150,6 +3151,23 @@ function preencherFichaAventura(ficha, mundo) {
         .catch((error) => say(error.message));
     });
   }
+  // Corpo do boneco do inventário (só visual): troca na hora e redesenha a ficha.
+  const corpoAtual = ficha.corpo || "masculino";
+  document.querySelectorAll('#ficha-aventura-corpo input[name="corpo-aventura"]').forEach((radio) => {
+    radio.checked = radio.value === corpoAtual;
+    radio.onchange = () => {
+      if (!radio.checked) return;
+      api("/api/personagens/" + ficha.id + "/corpo", { method: "POST", body: JSON.stringify({ corpo: radio.value }) })
+        .then((atualizada) => {
+          fichaAtual = atualizada;
+          preencherFichaAventura(atualizada, mundo);
+          // Inventários já desenhados (missão e cidade) trocam de corpo sem esperar outro pedido.
+          ["#inventario-missao", "#cidade-inventario"].forEach((seletor) => rpgInventario.trocarCorpo(document.querySelector(seletor), atualizada.corpo));
+          say("Corpo do boneco atualizado.");
+        })
+        .catch((error) => say(error.message));
+    };
+  });
   document.querySelector("#ficha-aventura-conceito").textContent =
     identity.conceito && identity.conceito.valor
       ? "Conceito: " + identity.conceito.valor

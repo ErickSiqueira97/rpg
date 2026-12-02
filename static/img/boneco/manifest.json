@@ -1,0 +1,135 @@
+{
+ "escala": 0.75278,
+ "prancha": [
+  596,
+  880
+ ],
+ "arquivos": [
+  {
+   "corpo": "masculino",
+   "camada": "manto",
+   "arquivo": "masculino/pecas/manto.webp",
+   "bytes": 44558,
+   "origem": "pecas/manto.png"
+  },
+  {
+   "corpo": "masculino",
+   "camada": "base",
+   "arquivo": "masculino/base.webp",
+   "bytes": 52628,
+   "origem": "base-personagem.png"
+  },
+  {
+   "corpo": "masculino",
+   "camada": "perneiras",
+   "arquivo": "masculino/pecas/perneiras.webp",
+   "bytes": 17866,
+   "origem": "pecas/perneiras.png"
+  },
+  {
+   "corpo": "masculino",
+   "camada": "bota-esq",
+   "arquivo": "masculino/pecas/bota-esq.webp",
+   "bytes": 7224,
+   "origem": "pecas/bota-esq.png"
+  },
+  {
+   "corpo": "masculino",
+   "camada": "bota-dir",
+   "arquivo": "masculino/pecas/bota-dir.webp",
+   "bytes": 6746,
+   "origem": "pecas/bota-dir.png"
+  },
+  {
+   "corpo": "masculino",
+   "camada": "espada",
+   "arquivo": "masculino/pecas/espada.webp",
+   "bytes": 10678,
+   "origem": "pecas/espada.png"
+  },
+  {
+   "corpo": "masculino",
+   "camada": "peitoral",
+   "arquivo": "masculino/pecas/peitoral.webp",
+   "bytes": 49488,
+   "origem": "pecas/peitoral-bracais-fauld.png"
+  },
+  {
+   "corpo": "masculino",
+   "camada": "elmo",
+   "arquivo": "masculino/pecas/elmo.webp",
+   "bytes": 5924,
+   "origem": "pecas/elmo.png"
+  },
+  {
+   "corpo": "masculino",
+   "camada": "escudo",
+   "arquivo": "masculino/pecas/escudo.webp",
+   "bytes": 10956,
+   "origem": "pecas/escudo.png"
+  },
+  {
+   "corpo": "feminino",
+   "camada": "manto",
+   "arquivo": "feminino/pecas/manto.webp",
+   "bytes": 44558,
+   "origem": "pecas-fem/manto.png"
+  },
+  {
+   "corpo": "feminino",
+   "camada": "base",
+   "arquivo": "feminino/base.webp",
+   "bytes": 50520,
+   "origem": "base-feminina.png"
+  },
+  {
+   "corpo": "feminino",
+   "camada": "perneiras",
+   "arquivo": "feminino/pecas/perneiras.webp",
+   "bytes": 16810,
+   "origem": "pecas-fem/perneiras.png"
+  },
+  {
+   "corpo": "feminino",
+   "camada": "bota-esq",
+   "arquivo": "feminino/pecas/bota-esq.webp",
+   "bytes": 6784,
+   "origem": "pecas-fem/bota-esq.png"
+  },
+  {
+   "corpo": "feminino",
+   "camada": "bota-dir",
+   "arquivo": "feminino/pecas/bota-dir.webp",
+   "bytes": 6096,
+   "origem": "pecas-fem/bota-dir.png"
+  },
+  {
+   "corpo": "feminino",
+   "camada": "espada",
+   "arquivo": "feminino/pecas/espada.webp",
+   "bytes": 10692,
+   "origem": "pecas-fem/espada.png"
+  },
+  {
+   "corpo": "feminino",
+   "camada": "peitoral",
+   "arquivo": "feminino/pecas/peitoral.webp",
+   "bytes": 43348,
+   "origem": "pecas-fem/peitoral-bracais-fauld-fem.png"
+  },
+  {
+   "corpo": "feminino",
+   "camada": "elmo",
+   "arquivo": "feminino/pecas/elmo.webp",
+   "bytes": 5414,
+   "origem": "pecas-fem/elmo.png"
+  },
+  {
+   "corpo": "feminino",
+   "camada": "escudo",
+   "arquivo": "feminino/pecas/escudo.webp",
+   "bytes": 10956,
+   "origem": "pecas-fem/escudo.png"
+  }
+ ]
+}
