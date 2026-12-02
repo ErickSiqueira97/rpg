@@ -943,6 +943,7 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin):
             "limite": limit,
             "total": len(ids),
             "assinante": plan == "paid",
+            "plano": plan,
             "vagasExtras": extras,
             "gratis": max(1, int(settings.characters_free)),
             "assinatura": max(1, int(settings.characters_paid)),

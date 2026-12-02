@@ -139,6 +139,20 @@
     evento.preventDefault();
     acao(async () => {
       const convidados = $("#grupo-convidados").value.split(/[,;\n]/).map((s) => s.trim()).filter(Boolean);
+      if (!convidados.length) {
+        say("Convide pelo menos um jogador para abrir a mesa.");
+        $("#grupo-convidados").focus();
+        return;
+      }
+      const historia = historias.find((x) => x.id === $("#grupo-historia").value);
+      const ok = await rpgConfirmar({
+        titulo: "Abrir esta mesa?",
+        texto: (historia ? "“" + historia.titulo + "” com " : "Mesa com ") + convidados.join(", ")
+          + ". Os convidados recebem o convite na aba Campanha e têm 48 horas para aceitar.",
+        confirmar: "Abrir a mesa",
+        cancelar: "Voltar",
+      });
+      if (!ok) return;
       const d = await api("/api/grupos", { method: "POST", body: JSON.stringify({
         historiaId: $("#grupo-historia").value, personagemId: $("#grupo-personagem").value, convidados }) });
       $("#grupo-convidados").value = "";
