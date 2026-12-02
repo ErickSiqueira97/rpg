@@ -1,7 +1,7 @@
 {
  "escala": 0.75278,
  "prancha": [
-  469,
+  596,
   880
  ],
  "arquivos": [
@@ -44,7 +44,7 @@
    "corpo": "masculino",
    "camada": "espada",
    "arquivo": "masculino/pecas/espada.webp",
-   "bytes": 6190,
+   "bytes": 10678,
    "origem": "pecas/espada.png"
   },
   {
@@ -107,7 +107,7 @@
    "corpo": "feminino",
    "camada": "espada",
    "arquivo": "feminino/pecas/espada.webp",
-   "bytes": 6190,
+   "bytes": 10692,
    "origem": "pecas-fem/espada.png"
   },
   {

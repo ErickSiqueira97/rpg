@@ -55,8 +55,9 @@ de disposição; a arte, os nomes e os ícones são os do jogo.
 
 ## Defeitos conhecidos da arte (não corrigidos com código)
 
-- Espada e escudo não são segurados de verdade: o punho some atrás da manopla e o escudo flutua
-  sobre o antebraço.
+- O escudo flutua sobre o antebraço, sem alça. A espada foi ajustada no `poses.json` (punho no
+  centro da manopla, ~0,95 m para um herói de ~1,75 m, inclinada 20° para fora), mas a manopla
+  não foi desenhada fechada em volta dela.
 - Rosto da base é neutro; halo claro fino no recorte da base e quinas retas de sombra junto às solas.
 - Os ícones de `itens-v2` não são o mesmo desenho das peças vestidas (elmo, botas e manto diferem).
 - Perneiras, botas e elmo do corpo feminino são os do masculino; não há elmo feminino.
