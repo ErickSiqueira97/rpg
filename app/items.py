@@ -346,6 +346,10 @@ def _build() -> dict:
 
 ITEMS = _build()
 _POR_NOME = {" ".join(item["nome"].casefold().split()): key for key, item in ITEMS.items()}
+# Nomes antigos (revisão de nomes, docs/poderes.md): mochilas salvas com o nome velho continuam valendo.
+NOMES_ANTIGOS = {"Pergaminho: Onda de Aura": "pergaminho_aura_onda"}
+for _antigo, _key in NOMES_ANTIGOS.items():
+    _POR_NOME.setdefault(" ".join(_antigo.casefold().split()), _key)
 
 
 def validar_catalogo(catalog: dict | None = None) -> list[str]:

@@ -33,7 +33,7 @@ _TABELA = [
     ("aura_punho", "Punho de Aura", "aura", 0, "ataque", "energia", "via"),
     ("aura_impacto", "Impacto Concentrado", "aura", 1, "ataque", "contundente", "via"),
     ("aura_pele_ferro", "Pele de Ferro", "aura", 1, "vigor", "", "via"),
-    ("aura_onda", "Onda de Aura", "aura", 1, "ataque", "trovao", "pergaminho"),
+    ("aura_onda", "Estrondo de Aura", "aura", 1, "ataque", "trovao", "pergaminho"),
     # Grimório (Intelecto): afinidades elementais.
     ("grimorio_centelha", "Centelha", "grimorio", 0, "ataque", "fogo", "via"),
     ("grimorio_raio_gelo", "Raio de Gelo", "grimorio", 1, "ataque", "frio", "via"),

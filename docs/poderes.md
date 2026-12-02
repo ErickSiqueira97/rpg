@@ -2,7 +2,7 @@
 
 Registro único do que vem de `docs/referencias/arquetipos.json` (12 sistemas de poder, 15 magias, 10 habilidades e 12 itens) e do plano em `docs/referencias/prompt-poderes-habilidades-itens.md`.
 
-Situação: **revisão de nomes aguardando aprovação**. Nenhum nome foi trocado no jogo ainda.
+Situação: **revisão de nomes aprovada pelo usuário em 01/12/2026**. Os nomes propostos abaixo são os oficiais. No catálogo atual já trocados: Onda de Aura → Estrondo de Aura (o pergaminho com o nome antigo continua reconhecido) e o nome do narrador falso.
 
 ## Revisão de nomes: menos mar, mais Multiverso
 
