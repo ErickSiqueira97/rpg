@@ -43,6 +43,9 @@ from app.wallet import pagar_recompensa
 
 MIN_JOGADORES, MAX_JOGADORES = 2, 6
 CONVITE_SEGUNDOS = 48 * 3600
+MAX_MESAS_ABERTAS = 3  # mesas em lobby que uma conta pode ter abertas ao mesmo tempo
+# Mesma resposta para nome inexistente e para quem não pode ser convidado: não revela se a conta existe.
+CONVITE_NEUTRO = "Não deu para convidar {nome}. Confira o nome exato do jogador."
 MAX_INVOCADOS = 5
 # Números de cada herói: ficam fora do mundo comum ("local" é a frente onde ele está).
 VITAIS = ("vida", "vidaMax", "vidaTemp", "dadosVida", "pe", "peMax", "energia", "energiaMax", "exaustao", "condicoes",
@@ -244,13 +247,21 @@ class GrupoService:
             nome = " ".join(str(nome or "").split())
             if nome and nome.casefold() not in {n.casefold() for n in nomes} and nome.casefold() != user.username.casefold():
                 nomes.append(nome)
+        if not nomes:
+            raise GrupoErro(400, "sem_convidado", "Convide pelo menos um jogador para abrir a mesa.")
         if len(nomes) > MAX_JOGADORES - 1:
             raise GrupoErro(400, "lotada", f"Uma mesa tem até {MAX_JOGADORES} jogadores.")
+        abertas = self.db.execute(
+            "SELECT COUNT(*) FROM grupos WHERE host_user_id = ? AND state = 'lobby'", (user.id,)
+        ).fetchone()[0]
+        if abertas >= MAX_MESAS_ABERTAS:
+            raise GrupoErro(409, "mesas_abertas",
+                            f"Você já tem {abertas} mesas esperando jogadores. Comece ou feche uma antes de abrir outra.")
         alvos = []
         for nome in nomes:
             alvo = self.store.user_by_username(nome)
             if alvo is None:
-                raise GrupoErro(404, "usuario", f"Não achei o jogador {nome}.")
+                raise GrupoErro(400, "convite", CONVITE_NEUTRO.format(nome=nome))
             alvos.append(alvo)
         now = self.now()
         gid = str(uuid.uuid4())
@@ -270,9 +281,10 @@ class GrupoService:
             raise GrupoErro(403, "anfitriao", "Só quem abriu a mesa convida.")
         if grupo["state"] != "lobby":
             raise GrupoErro(409, "estado", "A campanha já começou.")
-        alvo = self.store.user_by_username(" ".join(str(nome or "").split()))
+        nome = " ".join(str(nome or "").split())
+        alvo = self.store.user_by_username(nome)
         if alvo is None:
-            raise GrupoErro(404, "usuario", "Jogador não encontrado.")
+            raise GrupoErro(400, "convite", CONVITE_NEUTRO.format(nome=nome))
         membros = self._membros(grupo_id)
         ativos = [m for m in membros if m["state"] in {"convidado", "aceito"}]
         if any(m["user_id"] == alvo.id for m in ativos):
