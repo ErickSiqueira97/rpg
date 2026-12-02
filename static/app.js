@@ -1629,144 +1629,8 @@ async function carregarTecnicas() {
   renderizarTecnicas(tecnicasData);
 }
 
-// Plano de poderes, Etapa 1: fontes de poder e o Chamado do Poço do dia.
-function renderizarFontes(data) {
-  const caixa = document.querySelector("#tecnicas-fontes");
-  if (!caixa) return;
-  caixa.replaceChildren();
-  if (!data || !data.fontes) return;
-  const titulo = document.createElement("h4");
-  titulo.textContent = "Fontes de poder";
-  caixa.append(titulo);
-  const lista = document.createElement("ul");
-  lista.className = "fontes-lista";
-  data.fontes.forEach((fonte) => {
-    const li = document.createElement("li");
-    li.className = "fonte";
-    const nome = document.createElement("p");
-    nome.className = "fonte-nome";
-    nome.textContent = fonte.nome;
-    const regra = document.createElement("p");
-    regra.className = "fonte-regra";
-    regra.textContent = fonte.regra;
-    const como = document.createElement("p");
-    como.className = "item-nota";
-    como.textContent = fonte.comoUsar;
-    li.append(nome, regra, como);
-    if (fonte.id === "missoes_diarias" && data.chamado) {
-      const objetivos = document.createElement("ul");
-      objetivos.className = "chamado-objetivos";
-      data.chamado.objetivos.forEach((obj) => {
-        const item = document.createElement("li");
-        item.dataset.feito = obj.feito ? "true" : "false";
-        item.textContent = obj.titulo + (obj.feito ? " · cumprido" : " · +" + data.chamado.xpPorObjetivo + " XP");
-        objetivos.append(item);
-      });
-      li.append(objetivos);
-    }
-    lista.append(li);
-  });
-  caixa.append(lista);
-  if (data.habilidades && data.habilidades.length) {
-    const tituloHab = document.createElement("h4");
-    tituloHab.textContent = "Habilidades";
-    const listaHab = document.createElement("ul");
-    listaHab.className = "fontes-lista";
-    data.habilidades.forEach((hab) => {
-      const li = document.createElement("li");
-      li.className = "fonte";
-      const nome = document.createElement("p");
-      nome.className = "fonte-nome";
-      nome.textContent = hab.nome;
-      const regra = document.createElement("p");
-      regra.className = "fonte-regra";
-      regra.textContent = hab.regra;
-      const como = document.createElement("p");
-      como.className = "item-nota";
-      como.textContent = hab.comoUsar;
-      li.append(nome, regra, como);
-      listaHab.append(li);
-    });
-    caixa.append(tituloHab, listaHab);
-  }
-  renderizarKitEInstrutores(data, caixa);
-}
-
-function renderizarKitEInstrutores(data, caixa) {
-  if (data.kit) {
-    const titulo = document.createElement("h4");
-    titulo.textContent = "Trilha do arquétipo · " + data.kit.arquetipo;
-    const lista = document.createElement("ul");
-    lista.className = "chamado-objetivos";
-    data.kit.trilha.forEach((passo) => {
-      const li = document.createElement("li");
-      li.dataset.feito = passo.liberado ? "true" : "false";
-      li.textContent = passo.nome + (passo.liberado ? " · liberado" : " · nível " + passo.nivel);
-      lista.append(li);
-    });
-    caixa.append(titulo, lista);
-    if (data.kit.itensSugeridos && data.kit.itensSugeridos.length) {
-      const dica = document.createElement("p");
-      dica.className = "item-nota";
-      dica.textContent = "Itens que combinam com você: " + data.kit.itensSugeridos.join(", ") + ".";
-      caixa.append(dica);
-    }
-  } else if (data.kitPendente) {
-    const botao = botaoMochila("Receber poderes do arquétipo", "", () => acaoTecnica("/kit-poderes", {}));
-    caixa.append(botao);
-  }
-  if (!data.instrutores || !data.instrutores.length) return;
-  const titulo = document.createElement("h4");
-  titulo.textContent = "Instrutores";
-  const lista = document.createElement("ul");
-  lista.className = "fontes-lista";
-  data.instrutores.forEach((instrutor) => {
-    const li = document.createElement("li");
-    li.className = "fonte";
-    const nome = document.createElement("p");
-    nome.className = "fonte-nome";
-    nome.textContent = instrutor.nome + " · " + instrutor.local;
-    const fala = document.createElement("p");
-    fala.className = "fonte-regra";
-    fala.textContent = "“" + instrutor.fala + "”";
-    li.append(nome, fala);
-    // 3a: cada aula numa linha própria: nome e preço em colunas, a regra embaixo e o botão à parte.
-    const aulas = document.createElement("ul");
-    aulas.className = "aulas";
-    instrutor.ensina.forEach((aula) => {
-      if (aula.jaTem) return;
-      const item = document.createElement("li");
-      item.className = "aula";
-      const cab = document.createElement("div");
-      cab.className = "aula-cabecalho";
-      const titulo = document.createElement("p");
-      titulo.className = "aula-nome";
-      titulo.textContent = aula.nome;
-      const preco = document.createElement("p");
-      preco.className = "aula-preco";
-      preco.textContent = aula.preco + " Runas";
-      cab.append(titulo, preco);
-      item.append(cab);
-      if (aula.regra) {
-        const regra = document.createElement("p");
-        regra.className = "aula-regra";
-        regra.textContent = aula.regra;
-        item.append(regra);
-      }
-      const aprender = botaoMochila("Aprender", "", () => acaoTecnica("/instrutor", {
-        instrutor: instrutor.id, poder: aula.id, chave: "aula-" + instrutor.id + "-" + aula.id + "-" + Date.now(),
-      }));
-      aprender.classList.add("aula-aprender");
-      aprender.setAttribute("aria-label", "Aprender " + aula.nome + " por " + aula.preco + " Runas");
-      item.append(aprender);
-      aulas.append(item);
-    });
-    if (aulas.childElementCount) li.append(aulas);
-    lista.append(li);
-  });
-  caixa.append(titulo, lista);
-}
-
+// Hub de Técnicas (static/tecnicas.js, docs/ux/hub-tecnicas.md): mão, trilha, cartas, detalhe e mestres.
+// Fontes de Poder, Habilidades e a trilha do arquétipo moram na aba Mestres e na Trilha do hub.
 function controleVoto(data, tecnica) {
   if (!data.votos || tecnica.estado !== "preparada") return null;
   const rotulo = document.createElement("label");
@@ -1790,69 +1654,29 @@ function controleVoto(data, tecnica) {
 }
 
 function renderizarTecnicas(data) {
-  renderizarFontes(data);
-  const lista = document.querySelector("#tecnicas-lista");
-  const vazio = document.querySelector("#tecnicas-vazio");
-  const salvar = document.querySelector("#tecnicas-salvar");
-  const resumo = document.querySelector("#tecnicas-deck-resumo");
-  lista.replaceChildren();
-  if (!data || !data.usaTecnicas) {
-    vazio.hidden = false;
-    vazio.textContent = data ? "Esta ficha não usa técnicas (sem Via nem reserva de energia, ou traço Nulo)." : "Escolha um personagem.";
-    salvar.hidden = true;
-    resumo.textContent = "";
-    return;
-  }
-  vazio.hidden = true;
-  const marcadas = new Set(data.deck);
-  const atualizarResumo = () => {
-    resumo.textContent = "Deck: " + marcadas.size + "/" + data.limiteDeck + " técnicas preparadas"
-      + (marcadas.size > data.limiteDeck ? " — acima do limite" : "");
-    salvar.disabled = marcadas.size > data.limiteDeck;
-  };
-  const ordem = { preparada: 0, aprendida: 1, descoberta: 2, bloqueada: 3 };
-  [...data.tecnicas].sort((a, b) => ordem[a.estado] - ordem[b.estado] || a.circulo - b.circulo).forEach((tecnica) => {
-    const li = document.createElement("li");
-    li.className = "tecnica";
-    li.dataset.estado = tecnica.estado;
-    const titulo = document.createElement("p");
-    titulo.className = "tecnica-nome";
-    titulo.textContent = tecnica.nome + " · " + (tecnica.circulo === 0 ? "truque" : "círculo " + tecnica.circulo);
-    const estado = document.createElement("span");
-    estado.className = "tecnica-estado";
-    estado.textContent = ESTADOS_TECNICA[tecnica.estado] || tecnica.estado;
-    const efeito = document.createElement("p");
-    efeito.className = "tecnica-efeito";
-    efeito.textContent = tecnica.modoNome + ": " + tecnica.efeito + " · " + tecnica.custo;
-    li.append(titulo, estado, efeito);
-    if (tecnica.requisito && tecnica.estado !== "aprendida" && tecnica.estado !== "preparada") {
-      const req = document.createElement("p");
-      req.className = "item-nota item-aviso";
-      req.textContent = tecnica.requisito;
-      li.append(req);
-    }
-    if (tecnica.estado === "aprendida" || tecnica.estado === "preparada") {
-      const rotulo = document.createElement("label");
-      rotulo.className = "tecnica-marcar";
-      const caixa = document.createElement("input");
-      caixa.type = "checkbox";
-      caixa.checked = marcadas.has(tecnica.id);
-      caixa.addEventListener("change", () => {
-        if (caixa.checked) marcadas.add(tecnica.id); else marcadas.delete(tecnica.id);
-        atualizarResumo();
-      });
-      rotulo.append(caixa, document.createTextNode(" Preparar no deck"));
-      li.append(rotulo);
-      const voto = controleVoto(data, tecnica);
-      if (voto) li.append(voto);
-    } else if (tecnica.estado === "descoberta" && !tecnica.requisito) {
-      li.append(botaoMochila("Aprender", "", () => acaoTecnica("/tecnicas/aprender", { tecnica: tecnica.id })));
-    }
-    lista.append(li);
+  const host = document.querySelector("#tecnicas-hub");
+  if (!host || !window.rpgTecnicas) return;
+  rpgTecnicas.renderizar(host, data, {
+    runas: cidadeData && typeof cidadeData.runas === "number" ? cidadeData.runas : null,
+    // Deck salva sozinho a cada toque. Erro sobe (o hub desfaz a troca e avisa).
+    deck: async (ids) => {
+      const resposta = await api("/api/personagens/" + cidadePersonagemId + "/deck", { method: "POST", body: JSON.stringify({ tecnicas: ids }) });
+      tecnicasData = resposta.tecnicas;
+      renderizarTecnicas(tecnicasData);
+      return resposta;
+    },
+    aprender: (id) => acaoTecnica("/tecnicas/aprender", { tecnica: id }),
+    kit: () => acaoTecnica("/kit-poderes", {}),
+    treinar: async (instrutor, aula, nome) => {
+      const ok = window.rpgConfirmar
+        ? await rpgConfirmar({ titulo: "Treinar " + aula.nome + "?", texto: nome + " cobra " + aula.preco + " Runas pela aula.", confirmar: "Treinar · " + aula.preco, cancelar: "Agora não" })
+        : true;
+      if (!ok) return;
+      await acaoTecnica("/instrutor", { instrutor, poder: aula.id, chave: "aula-" + instrutor + "-" + aula.id + "-" + Date.now() });
+    },
+    controleVoto: (tecnica) => controleVoto(data, tecnica),
+    avisar: (texto, tipo) => avisarItem(texto, tipo),
   });
-  salvar.hidden = false;
-  salvar.onclick = () => acaoTecnica("/deck", { tecnicas: [...marcadas] });
-  atualizarResumo();
 }
 
 async function acaoTecnica(caminho, corpo) {
@@ -1862,9 +1686,9 @@ async function acaoTecnica(caminho, corpo) {
     tecnicasData = data.tecnicas;
     renderizarTecnicas(tecnicasData);
     if (caminho.endsWith("/estudar") || caminho.endsWith("/instrutor") || caminho.endsWith("/kit-poderes")) await carregarCidade();
-    say((data.linhas || []).join(" "));
+    avisarItem((data.linhas || []).join(" "));
   } catch (error) {
-    say(error.message);
+    avisarItem(error.message, "erro");
   }
 }
 
