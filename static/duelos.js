@@ -133,9 +133,31 @@
     [...lista.duelos].sort((a, b) => ordem(a) - ordem(b)).forEach((d) => ul.append(cartaoDuelo(d)));
     $("#duelos-vazio").hidden = ul.childElementCount > 0;
     duelosLobby = lista.duelos;
+    renderizarRecentes(lista.duelos);
     renderizarPendencias();
     vigiar();
     return lista;
+  }
+
+  // Adversários recentes: preenchem o "Desafiar um jogador" com um toque (os mais novos primeiro).
+  function renderizarRecentes(duelos) {
+    const ul = $("#desafio-recentes-lista");
+    if (!ul) return;
+    ul.replaceChildren();
+    const vistos = new Set();
+    [...(duelos || [])].sort((a, b) => (b.atualizadoEm || b.criadoEm || 0) - (a.atualizadoEm || a.criadoEm || 0)).forEach((d) => {
+      const ele = (d.lutadores || []).find((f) => !f.voce) || {};
+      const usuario = ele.usuario;
+      if (!usuario || vistos.has(usuario) || vistos.size >= 6) return;
+      vistos.add(usuario);
+      const li = el("li");
+      const b = el("button", { type: "button", className: "botao-secundario desafio-recente", textContent: usuario });
+      b.setAttribute("aria-label", "Desafiar " + usuario + " de novo");
+      b.addEventListener("click", () => { const campo = $("#desafio-nome"); campo.value = usuario; campo.focus(); });
+      li.append(b);
+      ul.append(li);
+    });
+    $("#desafio-recentes-vazio").hidden = vistos.size > 0;
   }
 
   // ------------------------------------------------------------ pendências
@@ -147,7 +169,7 @@
   function itemPendencia(texto, rotulo, acaoFn, destaque) {
     const li = el("li", { className: "pendencia" });
     if (destaque) li.dataset.destaque = "true";
-    const p = el("p", { textContent: texto });
+    const p = el("p", { textContent: texto, title: texto });
     const botao = el("button", { type: "button", className: destaque ? "botao-selo" : "botao-contorno", textContent: rotulo });
     botao.addEventListener("click", acaoFn);
     li.append(p, botao);

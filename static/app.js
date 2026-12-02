@@ -777,6 +777,8 @@ function modoAcesso(modo) {
   document.querySelector("#auth-ajuda").hidden = !criar;
   document.querySelector("#senha").autocomplete = criar ? "new-password" : "current-password";
   document.querySelector("#auth-enviar").textContent = criar ? "Criar conta e entrar" : "Entrar";
+  // Rótulos diferentes para a senha de quem entra e a de quem cria a conta.
+  document.querySelector("#senha-rotulo").textContent = criar ? "Crie uma senha (mínimo 6 caracteres)" : "Sua senha";
   document.querySelector("#auth-erro").textContent = "";
 }
 document.querySelectorAll(".auth-modos [role=tab]").forEach((aba) => aba.addEventListener("click", () => modoAcesso(aba.dataset.modo)));
