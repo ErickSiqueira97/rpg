@@ -1,6 +1,13 @@
 # Art bible: RPG Multiverso
 
-**Meio de produção:** SVG desenhado no código e versionado no repositório. Não há PNG por personagem, arte gerada por IA nem ilustrador. Foi decisão do dono do produto, que pediu para não depender de gerar PNG manualmente para cada personagem.
+**Meio de produção (desde 02/12/2026):** retratos de raça e ícones de item são **gravuras geradas por IA, revisadas e aprovadas pelo dono do produto** (Erick). Os SVG desenhados no código foram reprovados para essas peças. O SVG continua para o que é interface: molduras, medalhões, naipes, raridade, boneco vitruviano, condições do HUD e cosméticos da mesa de dados.
+
+**Regras da arte de IA:**
+- **Estilo fixo:** gravura a pena, tinta `#2b1d12` sobre papel `#EADFC4`, hachura, luz do alto à esquerda, monocromático sépia. Nada de cor viva, nada de fundo cenográfico.
+- **Sem moldura na imagem:** a moldura em arco, o medalhão, a raridade, o naipe e o numeral são sempre aplicados por código e CSS. A imagem é só o objeto (ou o busto) sobre papel.
+- **Aprovação:** toda arte nova entra só depois de revisada e aprovada pelo dono. Não se gera nem se edita arte sem esse aval; o acabamento automático (recorte, tom do papel, tamanhos) não muda o desenho.
+- **Onde fica:** retratos em `static/img/retratos/racas/`, ícones em `static/img/itens/<categoria>/`, com `manifest.json`. Os originais em alta ficam fora do repositório; o site serve os derivados de `scripts/arte/acabamento.py`.
+- **Tema:** a imagem é igual no claro e no escuro. Não se inverte, não se escurece e não se tinge a imagem por CSS.
 
 **Regra:** arte que não segue esta página não entra.
 
@@ -145,6 +152,9 @@ Antes de aprovar uma arte, tire um detalhe. Se ela continua legível, o detalhe 
 
 | O quê | Onde |
 | --- | --- |
+| Retratos de raça (IA aprovada, derivados) | `static/img/retratos/racas/<raça>-<largura>.webp` |
+| Ícones de item, espaço, classe e via (IA aprovada, derivados) | `static/img/itens/<categoria>/<slug>-<lado>.webp` e `static/img/itens/manifest.json` |
+| Script de acabamento | `scripts/arte/acabamento.py` |
 | Fontes canônicas (âncora e peças desenhadas à mão) | `static/art/*.svg` |
 | Ingredientes comuns usados em tempo de execução (luz, hachura, volume) | `static/arte.js` |
 | Montagem em tempo de execução | `static/retrato.js` (bustos), `static/inventario.js` (boneco e ícones), `static/loja.js` (medalhões) |
@@ -168,4 +178,4 @@ O boneco é um estudo de proporção à maneira do Homem Vitruviano (`static/art
   | Manto | atrás do corpo, recortado pela silhueta |
 - **Elmo padrão:** barbuta italiana, com abertura em T.
 - **Tela:** a figura fica numa prancha de pergaminho dentro de uma vitrine escura, como num RPG sério. Os espaços são quadros escuros com fio de latão.
-- **Ícones:** gravados em três camadas: tom da silhueta, hachura a 45° e contorno.
+- **Ícones:** a gravura de IA do item dentro do medalhão; sem arte, o ícone SVG gravado em três camadas (tom da silhueta, hachura a 45° e contorno).
