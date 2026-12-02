@@ -87,6 +87,22 @@ Mundos e fontes: **Véspera/Relento** (porto, maré, sal), **Avesso** (inversão
 
 **Contagem:** dos 49 nomes acima (48 entradas mais as duas variações de poção, menos "Conjuntos"), só **O Corvo-Marinho** usa palavra de mar: 1 em 49, bem abaixo do limite de 1 em 5. Por mundo: Avesso 6, Rasgo 7, Metrônomo 4, Cinzário 3, Aquarela 3, Véspera 4, neutro o resto.
 
+## Etapa 0: motor (branch `feat/motor-condicoes`)
+
+Pronto e testado (`tests/test_motor_condicoes.py`, semente fixa). Onde está cada peça:
+
+| Peça | Onde |
+| --- | --- |
+| Condições (9 novas + as 15 do SRD num registro só) | `app/engine/condicoes.py` |
+| Reações (uma por rodada) | `app/engine/reacoes.py` |
+| Usos limitados e marcas | `app/engine/usos.py` |
+| Área, salvaguarda de inimigo, aviso de afinidade | `app/engine/combat.py`, `_technique` em `app/engine/resolve.py` |
+| Modos de técnica `condicao`, `area`, `reacao`, `utilidade` | `app/techniques.py` (`validar_tecnica`) e `_technique` |
+| Efeitos de item `bonus_ataque`, `dano_extra`, `uso_por_missao`, `maldicao`, `espaco_mochila`, `revelar_mapa` | `app/engine/effects.py`, `app/inventory.py`, `app/mapas.py` |
+| Tela | condições com nome e rodadas na cena, também nos inimigos em combate |
+
+Nenhuma entrada nova de conteúdo ainda: o registro de reações começa vazio e as técnicas novas entram nas Etapas 1 a 3.
+
 ### Catálogo atual do jogo
 
 | Onde | Nome atual | Proposta | Por quê |

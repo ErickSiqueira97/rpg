@@ -68,8 +68,15 @@ def painel(world: dict, equipamento: dict) -> dict:
         "mochila": mochila,
         "grupos": [{"id": gid, "nome": nome} for gid, nome in GRUPOS if gid in presentes],
         "conjuntos": equipamento.get("conjuntos") or [],
-        "capacidade": MOCHILA_CAPACIDADE,
+        "capacidade": capacidade_mochila(MOCHILA_CAPACIDADE, world),
     }
+
+
+def capacidade_mochila(base: int | None, world: dict | None) -> int | None:
+    """Itens com espaco_mochila (Etapa 0) aumentam a capacidade; sem limite continua sem limite."""
+    from app.engine.effects import capacidade_mochila as _com_itens
+
+    return _com_itens(base, world)
 
 
 def _tirar(lista: list, chave: str, quantidade: int) -> list[str]:
@@ -108,7 +115,7 @@ def mover_bau(satchel: dict, acao: str, item: str, quantidade: int = 1, chave: s
     if acao == "guardar":
         origem, destino, capacidade, onde = mochila, bau, BAU_CAPACIDADE, "baú"
     elif acao == "retirar":
-        origem, destino, capacidade, onde = bau, mochila, MOCHILA_CAPACIDADE, "mochila"
+        origem, destino, capacidade, onde = bau, mochila, capacidade_mochila(MOCHILA_CAPACIDADE, satchel), "mochila"
     else:
         return {"ok": False, "linhas": ["Ação do baú inválida."]}
     disponivel = sum(1 for nome in origem if chave_item(nome) == alvo)

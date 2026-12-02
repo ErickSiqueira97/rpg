@@ -42,6 +42,12 @@ Armaduras à venda (preço do SRD): couro, couro batido, gibão de peles, camis�
 | `pericia` (+1 a +5) | testes da perícia |
 | `vantagem_pericia` / `desvantagem_pericia` | testes da perícia |
 | `resistencia` (tipo de dano) | dano recebido (metade) |
+| `bonus_ataque` (+1 a +3) | rolagem de ataque |
+| `dano_extra` (1d4, 1d6 ou 1d8) | dano do acerto; conta no limite de 2 fontes extras por turno |
+| `uso_por_missao` (1 a 3 usos) | efeito ativo do item, contado por missão (`usar_efeito_item`) |
+| `maldicao` (1 a 3 PV) | o item não sai do espaço (nem trocando por outro) e cobra PV a cada rodada de combate |
+| `espaco_mochila` (+1 a +10) | capacidade da mochila (hoje a mochila não tem limite, então só vale quando tiver) |
+| `revelar_mapa` (1 a 3 usos) | revela o próximo lugar escondido do mapa da saga, contado por ato |
 
 Efeito que não está nesta lista é recusado na carga do catálogo. Itens com efeito hoje: meia-armadura, cota de malha e placas (desvantagem em Furtividade), manto de proteção (+1 CA e +1 em todas as salvaguardas), botas élficas (vantagem em Furtividade), luvas de ladrão (+5 em Prestidigitação) e anel de resistência ao fogo (ainda sem fonte de obtenção: reservado para recompensas).
 

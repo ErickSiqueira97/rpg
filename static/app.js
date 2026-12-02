@@ -3135,7 +3135,7 @@ function consequenciasDoTurno(antes, depois) {
   itensAntes.forEach((item) => lista.push({ efeito: "neutro", texto: "Saiu da mochila: " + item }));
   const condAntes = new Set(antes.condicoes || []);
   (depois.condicoes || []).filter((cond) => !condAntes.has(cond)).forEach((cond) => {
-    lista.push({ efeito: "ruim", texto: "Condição: " + cond });
+    lista.push({ efeito: cond === "escondido" ? "bom" : "ruim", texto: "Condição: " + nomeCondicao(cond) });
   });
   const progressoAntes = antes.progressoConclusao || {};
   const progressoDepois = depois.progressoConclusao || {};
@@ -3231,7 +3231,7 @@ function atualizarCena(mundo, resumo) {
   (mundo.condicoes || []).forEach((cond) => {
     const tag = document.createElement("span");
     tag.className = "cena-condicao";
-    tag.textContent = cond;
+    tag.textContent = rotuloCondicao(mundo, cond);
     estado.append(tag);
   });
 
@@ -3250,7 +3250,8 @@ function atualizarCena(mundo, resumo) {
       const nome = document.createElement("strong");
       nome.textContent = inimigo.nome;
       const dados = document.createElement("span");
-      dados.textContent = " · " + inimigo.vida + "/" + inimigo.vidaMax + " PV · CA " + inimigo.ca;
+      dados.textContent = " · " + inimigo.vida + "/" + inimigo.vidaMax + " PV · CA " + inimigo.ca
+        + (inimigo.condicoes && inimigo.condicoes.length ? " · " + inimigo.condicoes.map((c) => rotuloCondicao(inimigo, c)).join(", ") : "");
       linha.append(nome, dados, barraPequena(Number(inimigo.vida), Number(inimigo.vidaMax), "Vida de " + inimigo.nome));
       combate.append(linha);
     });
@@ -3268,6 +3269,25 @@ function atualizarCena(mundo, resumo) {
   ateAqui.hidden = !linhas.length;
   ateAqui.querySelector("summary").textContent = "Até aqui na missão (" + linhas.length + ")";
   atualizarAtalhos(mundo);
+}
+
+// Nomes das condições do motor (app/engine/condicoes.py); id desconhecido aparece como veio.
+const NOMES_CONDICAO = {
+  agarrado: "Agarrado", amedrontado: "Amedrontado", atordoado: "Atordoado", caido: "Caído", cego: "Cego",
+  contido: "Contido", enfeiticado: "Enfeitiçado", envenenado: "Envenenado", exaustao: "Exaustão",
+  inconsciente: "Inconsciente", incapacitado: "Incapacitado", invisivel: "Invisível", paralisado: "Paralisado",
+  petrificado: "Petrificado", surdo: "Surdo", impedido: "Impedido", desorientado: "Desorientado",
+  escondido: "Escondido", exausto: "Exausto", amaldicoado: "Amaldiçoado", molhado: "Molhado",
+  provocado: "Provocado", sem_acao: "Sem ação",
+};
+
+function nomeCondicao(cond) {
+  return NOMES_CONDICAO[cond] || cond;
+}
+
+function rotuloCondicao(alvo, cond) {
+  const rodadas = Number(((alvo && alvo.condicaoRodadas) || {})[cond] || 0);
+  return nomeCondicao(cond) + (rodadas ? " (" + rodadas + "r)" : "");
 }
 
 // Atalhos só preenchem o campo com ações que o motor já sabe resolver (ataque, técnica, furtividade).

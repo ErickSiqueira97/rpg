@@ -74,12 +74,54 @@ _TABELA = [
     ("energia_explosao", "Explosão de Energia", "", 1, "ataque", "energia", "via"),
 ]
 
-MODOS = {"ataque": "Ataque", "cura": "Cura", "vigor": "PV temporários"}
+MODOS = {
+    "ataque": "Ataque", "cura": "Cura", "vigor": "PV temporários",
+    # Etapa 0 do plano de poderes (o motor resolve; o conteúdo entra nas Etapas 1 a 3):
+    "condicao": "Condição",   # alvo faz salvaguarda; falhou, recebe a condição
+    "area": "Área",           # até N alvos, salvaguarda para metade do dano
+    "reacao": "Reação",       # dispara sozinha num evento (uma por rodada)
+    "utilidade": "Utilidade",  # efeito fora de combate, sem rolagem de ataque
+}
+# Campos extras de cada técnica (opcionais; ver validar_tecnica):
+# - efeito: {"condicao", "rodadas", "salvar", "sair"} (condicao); {"alvos", "salvar", "condicao", "rodadas"} (area);
+#           {"reacao": id de app/engine/reacoes.py} (reacao); {"descricao"} (utilidade)
+# - usos: {"limite": int, "periodo": "rodada" | "missao" | "descanso_longo" | "dia"}
 
 TECNICAS = {
     tid: {"id": tid, "nome": nome, "via": via, "circulo": circulo, "modo": modo, "dano": dano, "fonte": fonte}
     for tid, nome, via, circulo, modo, dano, fonte in _TABELA
 }
+
+
+def validar_tecnica(tecnica: dict) -> list[str]:
+    from app.engine.condicoes import CONDICOES
+    from app.engine.math import ATTR_NAMES
+    from app.engine.usos import PERIODOS
+
+    erros = []
+    tid = tecnica.get("id", "?")
+    modo = tecnica.get("modo")
+    efeito = tecnica.get("efeito") or {}
+    if modo not in MODOS:
+        erros.append(f"{tid}: modo inválido")
+    if modo == "condicao":
+        if efeito.get("condicao") not in CONDICOES:
+            erros.append(f"{tid}: condição inválida")
+        if efeito.get("salvar") not in ATTR_NAMES:
+            erros.append(f"{tid}: salvaguarda inválida")
+    if modo == "area" and efeito.get("salvar", "agilidade") not in ATTR_NAMES:
+        erros.append(f"{tid}: salvaguarda inválida")
+    if modo == "area" and efeito.get("condicao") and efeito["condicao"] not in CONDICOES:
+        erros.append(f"{tid}: condição inválida")
+    if modo == "reacao":
+        from app.engine.reacoes import REACOES
+
+        if efeito.get("reacao") not in REACOES:
+            erros.append(f"{tid}: reação desconhecida")
+    usos = tecnica.get("usos")
+    if usos and (usos.get("periodo") not in PERIODOS or int(usos.get("limite") or 0) < 1):
+        erros.append(f"{tid}: usos inválidos")
+    return erros
 
 
 def _fold(texto: str) -> str:

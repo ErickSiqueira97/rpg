@@ -19,6 +19,8 @@ from app.engine.math import (
     pe_per_turn_cap,
     technique_dc_cap,
 )
+from app.engine import condicoes as cond
+from app.engine import usos
 from app.engine.dados import montar_pedido
 from app.engine.rng import registrar_dados, roll_d20, roll_die, roller
 from app.engine.sheet import extra_attacks, hp_at_level_one, proficiency_bonus
@@ -326,6 +328,8 @@ def _resolve_action(
         return previous
 
     _tick_conditions(world)
+    usos.zerar(world, "rodada")
+    world["reacaoUsada"] = False
     world["tecnicaUsadaNoTurno"] = False
     world["peGastoNoTurno"] = 0
     world["defesa"] = False
@@ -333,7 +337,11 @@ def _resolve_action(
     world["inimigosAgiram"] = []
     world["oportunidadeUsada"] = False
     world["acaoBonusUsada"] = False
-    form_lines = _tick_forms(character, world, sheet, seed, mode)
+    form_lines = [*_round_start(character, world, sheet, seed, mode, profile), *_tick_forms(character, world, sheet, seed, mode)]
+    if int(world.get("vida") or 0) > 0 and cond.consumir_acao(world):
+        lines = [*form_lines, "⏸️ Você perde esta ação (sem ação)."]
+        lines.extend(_enemy_turn(character, world, sheet, seed + "|inimigos", mode, profile))
+        return {"linhas": lines, "rolagem": None, "mundo": world, "sheet": sheet}
     if int(world.get("vida") or 0) <= 0 and not world.get("morto") and not (world.get("morte") or {}).get("estavel"):
         res = _death_save(character, world, sheet, seed, mode, profile)
         if form_lines:
@@ -616,6 +624,9 @@ def _maybe_move(character, world: dict, sheet: dict, intent: dict, folded: str, 
             return []
     if target == before:
         return []
+    stuck = cond.sem_movimento(world)
+    if stuck:
+        return [f"Você está {cond.nome(stuck).lower()}: não sai do lugar."]
     world["zona"] = target
     lines = [f"Zona: {before} → {target}."]
     disengage = "desengaj" in folded or intent.get("intencao") == "desengajar"
@@ -663,19 +674,32 @@ def _repeat_failure(world: dict, action: str) -> bool:
 
 
 def _tick_conditions(world: dict) -> None:
-    timers = dict(world.get("condicaoRodadas") or {})
-    active = []
-    for name in list(world.get("condicoes") or []):
-        if name not in timers:
-            active.append(name)
-            continue
-        timers[name] = int(timers[name]) - 1
-        if timers[name] > 0:
-            active.append(name)
-        else:
-            timers.pop(name, None)
-    world["condicoes"] = active
-    world["condicaoRodadas"] = timers
+    """Começo da rodada: condições do herói e dos inimigos perdem uma rodada (registro em condicoes.py)."""
+    cond.passar_rodada(world)
+    for enemy in world.get("inimigos") or []:
+        if isinstance(enemy, dict) and enemy.get("condicoes"):
+            cond.passar_rodada(enemy)
+
+
+def _save_bonus(character, sheet: dict, world: dict, ability: str) -> tuple[int, bool, bool]:
+    proficient = ability in (sheet.get("salvaguardas") or [])
+    flat, adv, dis, _notes = _bonus_and_sides(character, sheet, world, kind="salvaguarda", ability=ability, proficient=proficient)
+    return flat, adv, dis
+
+
+def _round_start(character, world: dict, sheet: dict, seed: str, mode: str, profile: str) -> list[str]:
+    """Salvaguardas para sair de condições e preço das maldições, antes da ação do jogador."""
+    lines: list[str] = []
+    if world.get("condicaoSalvar"):
+        lines.extend(cond.tentar_sair(world, roller(seed + "|sair"), lambda a: _save_bonus(character, sheet, world, a), "Você"))
+    if _in_combat(world) and int(world.get("vida") or 0) > 0:
+        from app.engine.effects import custo_maldicao
+
+        cost, names = custo_maldicao(world)
+        if cost:
+            _apply_damage(world, cost, mode=mode, profile=profile, crit=False, sheet=sheet)
+            lines.append(f"☠️ Maldição ({', '.join(names)}): -{cost} PV. Vida {world.get('vida')}/{world.get('vidaMax')}.")
+    return lines
 
 
 def _roll_d20_for(sheet: dict, rng, advantage: bool, disadvantage: bool) -> tuple[list[int], int, str]:
@@ -723,16 +747,11 @@ def _bonus_and_sides(character, sheet: dict, world: dict, *, kind: str, ability:
     advantage = False
     disadvantage = False
     conditions = set(world.get("condicoes") or [])
-    if "envenenado" in conditions and kind in {"ataque", "pericia", "atributo"}:
-        disadvantage = True
-        notes.append("envenenado")
-    if "cego" in conditions and kind == "ataque":
-        disadvantage = True
-    if "caido" in conditions and kind == "ataque":
-        disadvantage = True
-        notes.append("caído")
-    if "invisivel" in conditions and kind == "ataque":
-        advantage = True
+    # Condições do herói: registro único em app/engine/condicoes.py.
+    cond_adv, cond_dis, cond_notes = cond.lados_proprios(world, kind)
+    advantage = advantage or cond_adv
+    disadvantage = disadvantage or cond_dis
+    notes.extend(cond_notes)
 
     if race_id == "miudo":
         if kind == "salvaguarda" and ability in {"intelecto", "percepcao", "essencia"}:
@@ -1117,12 +1136,17 @@ def _extra_damage(character, world: dict, sheet: dict, rng, *, advantage: bool, 
         rage_bonus = 2 if level < 9 else (3 if level < 16 else 4)
         sources.append((rage_bonus, "fúria"))
 
+    from app.engine.effects import dano_extra_itens
+
+    for sides, label in dano_extra_itens(world):
+        sources.append((roll_die(rng, sides), label))
+
     chosen = sources[:2]
     return sum(amount for amount, _label in chosen), [label for _amount, label in chosen]
 
 
 def _attack(character, world, sheet, intent, seed, mode, profile, action: str = "") -> dict:
-    from app.engine.combat import apply_resistance, attack_count, cover_bonus, ranged_disadvantage, weapon_profile
+    from app.engine.combat import apply_resistance, attack_count, cover_bonus, ranged_disadvantage, resistance_note, weapon_profile
 
     level = int(sheet.get("nivel") or 1)
     class_id = sheet.get("classeId") or "espadachim"
@@ -1191,7 +1215,10 @@ def _attack(character, world, sheet, intent, seed, mode, profile, action: str = 
         target_ac = min(int(target.get("ca") or 13) + cover_ac, armor_class_cap(level) + 2)
         swing_seed = seed + "|ataque" if swing == 0 else f"{seed}|ataque|{swing}"
         rng = roller(swing_seed)
-        dice, used, modo = _roll_d20_for(sheet, rng, advantage, disadvantage)
+        # Condições do alvo (caído, impedido, molhado...) dão vantagem ou desvantagem a quem ataca.
+        vs_adv, vs_dis, vs_notes = cond.lados_contra(target, dano=dmg_type, corpo=not ranged)
+        swing_notes = [note for note in vs_notes if note not in notes]
+        dice, used, modo = _roll_d20_for(sheet, rng, advantage or vs_adv, disadvantage or vs_dis)
         insp_line = None
         if swing == 0 and _wants_inspiration(action, intent):
             used, insp_line = _spend_inspiration(sheet, seed, used, advantage, disadvantage)
@@ -1210,6 +1237,7 @@ def _attack(character, world, sheet, intent, seed, mode, profile, action: str = 
             )
             damage = max(0, sum(rolls) + modifier(character.attributes.get(ability, 10)) + extra_dmg)
             damage = apply_resistance(damage, dmg_type, target)
+            swing_notes.extend(filter(None, [resistance_note(dmg_type, target)]))
             target["vida"] = max(0, int(target.get("vida") or 0) - damage)
             total_damage += damage
             dice_label = f"{len(rolls)}d{sides}"
@@ -1228,6 +1256,8 @@ def _attack(character, world, sheet, intent, seed, mode, profile, action: str = 
             linhas.append(f"⚔️ Ataque: {extra}")
         if notes and swing == 0:
             linhas[-1] += " · " + ", ".join(notes)
+        if swing_notes:
+            linhas[-1] += " · " + ", ".join(swing_notes)
         if insp_line:
             linhas.append(insp_line)
         if fumble and sheet.get("traco") == "membro_de_aco":
@@ -1246,6 +1276,8 @@ def _attack(character, world, sheet, intent, seed, mode, profile, action: str = 
         }
 
     npcs.depois_do_ataque(world, enemy)
+    if cond.ao_atacar(world):
+        linhas.append("Você atacou: deixa de estar escondido.")
     linhas.extend(_enemy_turn(character, world, sheet, seed + "|inimigos", mode, profile))
     roll = last_roll or {"dados": [], "modo": "normal", "usado": 0, "mod": flat, "total": 0, "cd": ac, "resultado": "falha", "margem": -ac, "dano": 0, "critico": False}
     roll["dano"] = total_damage
@@ -1255,7 +1287,7 @@ def _attack(character, world, sheet, intent, seed, mode, profile, action: str = 
 
 def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mode: str, profile: str, action: str) -> dict:
     from app.catalog import PE_COST, VIAS
-    from app.engine.combat import apply_resistance
+    from app.engine.combat import apply_resistance, resistance_note
 
     contract = world.get("contrato") or {}
     if contract.get("travado") and contract.get("equipamento") in {"sem_magia", "comum"}:
@@ -1277,15 +1309,29 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
         return {"linhas": [escolha["erro"]], "rolagem": None, "mundo": world, "sheet": sheet}
     tecnica = escolha.get("tecnica")
     vigor = False
+    modo_t = "cura" if healing else "ataque"
     if tecnica:
         if tecnica["via"]:
             via_id = tecnica["via"]
             via = next((item for item in VIAS if item["id"] == via_id), None)
         healing = tecnica["modo"] == "cura"
         vigor = tecnica["modo"] == "vigor"
+        modo_t = tecnica["modo"]
+    efeito = (tecnica or {}).get("efeito") or {}
     rotulo = (tecnica["nome"] + " · " if tecnica else "") + (via["nome"] if via else "Energia")
+    if modo_t == "reacao":
+        # Reação não se lança: fica pronta no deck e o motor dispara no evento (uma por rodada).
+        return {"linhas": [f"{tecnica['nome']} é uma reação: dispara sozinha quando o momento chega (uma por rodada)."],
+                "rolagem": None, "mundo": world, "sheet": sheet}
+    blocked = cond.cura_bloqueada(world) if healing else ""
+    if blocked:
+        return {"linhas": [f"Você está {cond.nome(blocked).lower()}: a cura não pega. Nenhum PE gasto."], "rolagem": None, "mundo": world, "sheet": sheet}
+    usage = (tecnica or {}).get("usos")
+    if usage and usos.restantes(world, sheet, "tecnica:" + tecnica["id"], usage["limite"], usage["periodo"]) <= 0:
+        return {"linhas": [f"{tecnica['nome']} já foi usada o máximo permitido ({usage['limite']} por {usage['periodo'].replace('_', ' ')})."],
+                "rolagem": None, "mundo": world, "sheet": sheet}
     technique_target, technique_start = (None, [])
-    if not healing and not vigor:
+    if modo_t in {"ataque", "condicao", "area"} and not healing and not vigor:
         technique_target, technique_start = _combat_target(world, intent, _fold(action))
         if technique_target is None:
             return {"linhas": technique_start, "rolagem": None, "mundo": world, "sheet": sheet}
@@ -1320,6 +1366,8 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
         return {"linhas": [f"PE insuficiente ({current_pe}/{cost})."], "rolagem": None, "mundo": world, "sheet": sheet}
 
     _sync_pe(world, sheet, current_pe - cost)
+    if usage:
+        usos.gastar(world, sheet, "tecnica:" + tecnica["id"], usage["limite"], usage["periodo"])
     world["peGastoNoTurno"] = spent_turn + cost
     if circle >= 1 and cost > 1:
         world["tecnicaUsadaNoTurno"] = True
@@ -1330,10 +1378,17 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
     dc, cut = technique_dc(level, mod, prof)
     atk_bonus, _ = clamp(mod + prof, attack_bonus_cap(level))
     rng = roller(seed + "|tecnica")
-    dice, used, modo = roll_d20(rng, False, False)
     dmg_type = via["dano"] if via else "energia"
     if tecnica and tecnica["dano"]:
         dmg_type = tecnica["dano"]
+    side_notes: list[str] = []
+    t_adv = t_dis = False
+    if modo_t == "ataque" and technique_target is not None:
+        t_adv, t_dis, side_notes = cond.lados_proprios(world, "ataque")
+        vs_adv, vs_dis, vs_notes = cond.lados_contra(technique_target, dano=dmg_type, corpo=str(world.get("zona") or "corpo") == "corpo")
+        t_adv, t_dis = t_adv or vs_adv, t_dis or vs_dis
+        side_notes.extend(vs_notes)
+    dice, used, modo = roll_d20(rng, t_adv, t_dis)
     dice_count = 2 if circle == 0 else (circle + 2)
     linhas = []
 
@@ -1357,6 +1412,68 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
                 "tipo": "tecnica", "rotulo": rotulo, "efeito": "cura"}
         return _finish(character, world, sheet, "", linhas, roll, intent, success=True, seed=seed, mode=mode, profile=profile, damage_already=True)
 
+    base_roll = {"dados": dice, "modo": modo, "usado": used, "cd": dc, "custoPe": cost, "tipo": "tecnica", "rotulo": rotulo,
+                 "atributo": ability, "modAtributo": mod, "prof": prof}
+    if modo_t == "utilidade":
+        desc = str(efeito.get("descricao") or "efeito fora de combate")
+        world["utilidadesUsadas"] = [*(world.get("utilidadesUsadas") or []), tecnica["id"]][-20:]
+        linhas.append(f"✨ Técnica ({rotulo}, -{cost} PE): {desc}.")
+        if _in_combat(world):
+            linhas.extend(_enemy_turn(character, world, sheet, seed + "|inimigos", mode, profile))
+        roll = {**base_roll, "total": used, "resultado": "sucesso", "margem": 0, "efeito": "utilidade"}
+        return _finish(character, world, sheet, "", linhas, roll, intent, success=True, seed=seed, mode=mode, profile=profile, damage_already=True)
+
+    if modo_t == "condicao":
+        from app.engine.combat import enemy_save_bonus
+
+        enemy = technique_target
+        linhas.extend(technique_start)
+        save_attr = efeito["salvar"]
+        save_bonus = enemy_save_bonus(enemy, save_attr)
+        _sd, save_used, _sm = roll_d20(rng, False, False)
+        save_total = save_used + save_bonus
+        resisted = save_total >= dc
+        nome_alvo = enemy.get("nome") or "O alvo"
+        head = f"✨ Técnica ({rotulo}, -{cost} PE, CD {dc}): {nome_alvo} faz salvaguarda de {ATTR_NAMES[save_attr]} {save_used} + {save_bonus} = {save_total}"
+        if resisted:
+            linhas.append(head + " — resiste.")
+        else:
+            rounds = int(efeito.get("rodadas") or 1)
+            cond.aplicar(enemy, efeito["condicao"], rounds, cd=dc if efeito.get("sair") else 0, salvar=str(efeito.get("sair") or ""), fonte="heroi")
+            linhas.append(head + f" — falha: fica {cond.nome(efeito['condicao']).lower()} ({rounds} rodada{'s' if rounds > 1 else ''}).")
+        linhas.extend(_enemy_turn(character, world, sheet, seed + "|inimigos", mode, profile))
+        roll = {**base_roll, "total": save_total, "cd": dc, "resultado": "falha" if resisted else "sucesso", "margem": dc - save_total, "efeito": "condicao"}
+        return _finish(character, world, sheet, "", linhas, roll, intent, success=not resisted, seed=seed, mode=mode, profile=profile, damage_already=True)
+
+    if modo_t == "area":
+        from app.engine.combat import enemy_save_bonus
+
+        linhas.extend(technique_start)
+        save_attr = str(efeito.get("salvar") or "agilidade")
+        targets = [technique_target, *[e for e in _active_enemies(world) if e is not technique_target]][: int(efeito.get("alvos") or 3)]
+        rolls = [roll_die(rng, 6) for _ in range(dice_count)]
+        full = max(1, sum(rolls) + mod)
+        linhas.append(f"✨ Técnica ({rotulo}, -{cost} PE, CD {dc}): área, {dice_count}d6 + {mod} = {full} {dmg_type}, salvaguarda de {ATTR_NAMES[save_attr]} para metade.")
+        total_damage = 0
+        for index, target in enumerate(targets):
+            target["ativo"] = True
+            bonus = enemy_save_bonus(target, save_attr)
+            _sd, save_used, _sm = roll_d20(roller(f"{seed}|area|{index}"), False, False)
+            saved = save_used + bonus >= dc
+            amount = full // 2 if saved else full
+            amount = apply_resistance(amount, dmg_type, target)
+            target["vida"] = max(0, int(target.get("vida") or 0) - amount)
+            total_damage += amount
+            extra = [resistance_note(dmg_type, target)]
+            if not saved and efeito.get("condicao"):
+                cond.aplicar(target, efeito["condicao"], int(efeito.get("rodadas") or 1), fonte="heroi")
+                extra.append(cond.nome(efeito["condicao"]).lower())
+            note = " · " + ", ".join(filter(None, extra)) if any(extra) else ""
+            linhas.append(f"  {target.get('nome') or 'Alvo'}: {save_used} + {bonus} = {save_used + bonus} — {'metade' if saved else 'cheio'} · {amount} {dmg_type}{note}")
+        linhas.extend(_enemy_turn(character, world, sheet, seed + "|inimigos", mode, profile))
+        roll = {**base_roll, "total": full, "resultado": "sucesso", "margem": 0, "dano": total_damage, "efeito": "area"}
+        return _finish(character, world, sheet, "", linhas, roll, intent, success=True, seed=seed, mode=mode, profile=profile, damage_already=True)
+
     enemy = technique_target or _ensure_enemy(world)
     linhas.extend(technique_start)
     ac = min(int(enemy.get("ca") or 13), armor_class_cap(level) + 2)
@@ -1369,6 +1486,7 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
         rolls = [roll_die(rng, 6) for _ in range(dice_count * (2 if crit else 1))]
         damage = max(1, sum(rolls) + mod)
         damage = apply_resistance(damage, dmg_type, enemy)
+        side_notes.extend(filter(None, [resistance_note(dmg_type, enemy)]))
         enemy["vida"] = max(0, int(enemy.get("vida") or 0) - damage)
         linhas.append(
             f"✨ Técnica ({rotulo}, -{cost} PE, CD {dc}): {used} + {atk_bonus} = {total} vs CA {ac} — {'crítico' if crit else 'acerto'} · {damage} {dmg_type}"
@@ -1379,6 +1497,10 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
         )
     if cut:
         linhas[-1] += f" · teto CD {dc}"
+    if side_notes:
+        linhas[-1] += " · " + ", ".join(side_notes)
+    if cond.ao_atacar(world):
+        linhas.append("Você atacou: deixa de estar escondido.")
     if fumble and via_id == "rancor":
         recoil = roll_die(rng, 6)
         _apply_damage(world, recoil, mode=mode, profile=profile, crit=False, sheet=sheet)
@@ -1428,11 +1550,18 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
         if int(world.get("vida") or 0) <= 0:
             break
         name = enemy.get("nome") or "Opositor"
+        if cond.consumir_acao(enemy):
+            lines.append(f"⏸️ {name} perde a ação.")
+            continue
         head = f"⚡ Ataque de oportunidade — {name}" if single_opportunity else f"🛡️ {name} ataca"
         rng = roller(f"{seed}|{index}")
         hidden = bool((world.get("furtivo") or {}).get("escondido")) and not world.get("pvp")
         ambush = bool(enemy.pop("emboscada", False))
-        _dice, used, _modo = roll_d20(rng, ambush, disadv or hidden)
+        dmg_type = str(enemy.get("tipoDano") or "contundente")
+        own_adv, own_dis, own_notes = cond.lados_proprios(enemy, "ataque")
+        vs_adv, vs_dis, vs_notes = cond.lados_contra(world, dano=dmg_type, corpo=str(world.get("zona") or "corpo") == "corpo",
+                                                     atacante=enemy, chave_defensor="heroi")
+        _dice, used, _modo = roll_d20(rng, ambush or own_adv or vs_adv, disadv or hidden or own_dis or vs_dis)
         atk = int(enemy.get("ataque") or 4)
         total = used + atk
         crit = used == 20
@@ -1441,20 +1570,96 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
             head += " (você escondido: desvantagem)"
         if ambush:
             head += " (emboscada: vantagem)"
+        cond_notes = [*own_notes, *(note.replace("alvo ", "você ") for note in vs_notes)]
+        if cond_notes:
+            head += f" ({', '.join(cond_notes)})"
+        reaction_lines: list[str] = []
+        if hit and not crit:
+            reaction_lines, hit = _react_on_hit(world, sheet, total, player_ac)
         if not hit:
             lines.append(f"{head}: {used} + {atk} = {total} vs CA {player_ac} — erro.")
+            lines.extend(reaction_lines)
+            if not reaction_lines:
+                lines.extend(_react_on_miss(character, world, sheet, enemy, f"{seed}|reacao|{index}"))
+            lines.extend(_enemy_escape(enemy, f"{seed}|sair|{index}"))
             continue
         sides = int(enemy.get("dado") or 6)
         rolls = [roll_die(rng, sides)]
         if crit:
             rolls.append(roll_die(rng, sides))
-        dmg_type = str(enemy.get("tipoDano") or "contundente")
         raw = max(1, sum(rolls) + int(enemy.get("danoMod") or 2))
         damage = apply_resistance(raw, dmg_type, _character_resistances(sheet, world))
         _apply_damage(world, damage, mode=mode, profile=profile, crit=crit, sheet=sheet)
         tag = "crítico" if crit else "acerto"
         lines.append(f"{head}: {used} + {atk} = {total} vs CA {player_ac} — {tag} · {damage} {dmg_type}. Vida {world.get('vida')}/{world.get('vidaMax')}.")
+        lines.extend(_enemy_escape(enemy, f"{seed}|sair|{index}"))
     return lines
+
+
+def _enemy_escape(enemy: dict, seed: str) -> list[str]:
+    """Fim da vez do inimigo: salvaguarda para sair das condições que permitem."""
+    if not enemy.get("condicaoSalvar"):
+        return []
+    from app.engine.combat import enemy_save_bonus
+
+    return cond.tentar_sair(enemy, roller(seed), lambda a: (enemy_save_bonus(enemy, a), False, False), enemy.get("nome") or "O inimigo")
+
+
+def _react_on_hit(world: dict, sheet: dict, total: int, player_ac: int) -> tuple[list[str], bool]:
+    """Reação "ao_ser_atingido": só dispara se transforma o acerto em erro. Devolve (linhas, ainda acerta)."""
+    from app.engine import reacoes
+
+    found = reacoes.disponivel(world, sheet, "ao_ser_atingido")
+    if not found:
+        return [], True
+    key, reaction = found
+    effect = reaction["efeito"]
+    if effect["tipo"] == "bonus_ca" and total >= player_ac + int(effect["valor"]):
+        return [], True
+    if effect["tipo"] not in {"bonus_ca", "erra"}:
+        return [], True
+    cost = reacoes.pagar(world, sheet, key, reaction)
+    if cost:
+        current = int(world.get("pe") if world.get("pe") is not None else world.get("energia") or 0)
+        _sync_pe(world, sheet, current - cost)
+    price = f", -{cost} PE" if cost else ""
+    what = f"+{effect['valor']} CA" if effect["tipo"] == "bonus_ca" else "previsto"
+    return [f"↺ Reação: {reaction['nome']} ({what}{price}): o golpe não entra."], False
+
+
+def _react_on_miss(character, world: dict, sheet: dict, enemy: dict, seed: str) -> list[str]:
+    """Reação "inimigo_errou": contra-ataque imediato com a arma."""
+    from app.engine import reacoes
+    from app.engine.combat import apply_resistance, resistance_note, weapon_profile
+
+    if int(enemy.get("vida") or 0) <= 0 or int(world.get("vida") or 0) <= 0:
+        return []
+    found = reacoes.disponivel(world, sheet, "inimigo_errou")
+    if not found or found[1]["efeito"]["tipo"] != "contra_ataque":
+        return []
+    key, reaction = found
+    cost = reacoes.pagar(world, sheet, key, reaction)
+    if cost:
+        current = int(world.get("pe") if world.get("pe") is not None else world.get("energia") or 0)
+        _sync_pe(world, sheet, current - cost)
+    zone = str(world.get("zona") or "corpo")
+    sides, dmg_type, _ranged, ability = weapon_profile(sheet.get("classeId") or "espadachim", sheet, character.attributes, zone, world)
+    flat, adv, dis, _notes = _bonus_and_sides(character, sheet, world, kind="ataque", ability=ability, proficient=True)
+    flat = clamp(flat, attack_bonus_cap(int(sheet.get("nivel") or 1)))[0]
+    dis = dis or bool(reaction["efeito"].get("desvantagem"))
+    rng = roller(seed)
+    _dice, used, _modo = roll_d20(rng, adv, dis)
+    ac = int(enemy.get("ca") or 13)
+    total = used + flat
+    hit = used == 20 or (used != 1 and total >= ac)
+    head = f"↺ Reação: {reaction['nome']} contra {enemy.get('nome') or 'o inimigo'}{' (desvantagem)' if dis else ''}: {used} + {flat} = {total} vs CA {ac}"
+    if not hit:
+        return [head + " — erro."]
+    damage = max(1, roll_die(rng, sides) + modifier(character.attributes.get(ability, 10)))
+    damage = apply_resistance(damage, dmg_type, enemy)
+    enemy["vida"] = max(0, int(enemy.get("vida") or 0) - damage)
+    note = resistance_note(dmg_type, enemy)
+    return [head + f" — acerto · {damage} {dmg_type}" + (f" · {note}" if note else "") + "."]
 
 
 def _character_resistances(sheet: dict, world: dict) -> dict:
@@ -1619,16 +1824,7 @@ def _apply_damage(world: dict, amount: int, *, mode: str, profile: str, crit: bo
 
 
 def _add_condition(world: dict, name: str, rounds: int) -> None:
-    if name not in CONDITIONS:
-        return
-    current = list(world.get("condicoes") or [])
-    if name not in current:
-        current.append(name)
-    world["condicoes"] = current
-    if rounds:
-        timers = dict(world.get("condicaoRodadas") or {})
-        timers[name] = rounds
-        world["condicaoRodadas"] = timers
+    cond.aplicar(world, name, rounds)
 
 
 def _death_fail(world: dict, fails: int, mode: str, profile: str) -> None:
@@ -1762,6 +1958,10 @@ def _long_rest(character, world, sheet, mode, now: int) -> dict:
         world["exaustao"] = int(world["exaustao"]) - 1
     world["ultimoDescansoLongo"] = now
     world["condicoes"] = []
+    world["condicaoRodadas"] = {}
+    world["condicaoSalvar"] = {}
+    world["condicaoFonte"] = {}
+    usos.zerar(world, "descanso_longo")
     if sheet.get("racaId") == "humano":
         sheet["inspiracao"] = True
     linha = f"Descanso longo. Vida {world['vida']}/{world['vidaMax']}. Exaustão {world.get('exaustao', 0)}."
