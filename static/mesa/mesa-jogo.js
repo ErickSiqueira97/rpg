@@ -43,20 +43,43 @@ export function rotuloDeOutro(rotulo, nome) {
 
 // Junta os grupos em etapas: o d20 do jogador é uma etapa com clique; grupos automáticos
 // seguidos do mesmo lado rolam juntos, para não alongar a cena.
+// A iniciativa nunca junta: cada lado rola o seu dado sozinho, com o seu rótulo e a sua cor.
 export function etapas(grupos) {
   const saida = [];
   for (const g of grupos || []) {
     const clicar = g.quem === "jogador" && g.dados.length > 0 && g.dados.every((d) => d.tipo === "d20");
+    const iniciativa = g.quem === "iniciativa";
+    const dados = g.dados.map((d) => (g.lado ? { ...d, lado: g.lado } : d));
     const ultima = saida[saida.length - 1];
-    if (!clicar && ultima && !ultima.clicar && ultima.quem === g.quem && ultima.dados.length + g.dados.length <= MAX_POR_LANCE) {
+    if (!clicar && !iniciativa && ultima && !ultima.clicar && ultima.quem === g.quem && ultima.dados.length + g.dados.length <= MAX_POR_LANCE) {
       ultima.grupos.push(g);
-      ultima.dados.push(...g.dados);
+      ultima.dados.push(...dados);
       continue;
     }
-    saida.push({ clicar, quem: g.quem, grupos: [g], dados: [...g.dados] });
+    saida.push({ clicar, iniciativa, quem: g.quem, grupos: [g], dados });
   }
   return saida;
 }
+
+// Explicação da iniciativa só nas primeiras lutas; depois o veredito basta.
+const CHAVE_EXPLICOU = "rpg.iniciativaExplicada";
+export const LUTAS_COM_EXPLICACAO = 3;
+export function deveExplicarIniciativa(armazem = globalThis.localStorage) {
+  try {
+    return Number(armazem?.getItem(CHAVE_EXPLICOU) || 0) < LUTAS_COM_EXPLICACAO;
+  } catch {
+    return true;
+  }
+}
+function contarExplicacao(armazem = globalThis.localStorage) {
+  try {
+    armazem?.setItem(CHAVE_EXPLICOU, String(Number(armazem.getItem(CHAVE_EXPLICOU) || 0) + 1));
+  } catch { /* modo privado: explica de novo, sem problema */ }
+}
+
+const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+// Pausa depois do veredito da iniciativa, antes de limpar a mesa e seguir para a ação.
+export const PAUSA_VEREDITO_MS = 1400;
 
 // Texto do resultado mecânico, só com números do motor.
 export function linhasDoResumo(r) {
@@ -206,11 +229,28 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     resumo.hidden = false;
   };
 
+  // Veredito da iniciativa ("Você começa." / "Guardião começa."), com a explicação nas primeiras lutas.
+  let vereditoMostrado = false;
+  const mostrarVeredito = () => {
+    const ini = pedido.iniciativa;
+    if (!ini || !ini.veredito || vereditoMostrado) return;
+    vereditoMostrado = true;
+    const item = no("li", "mesa-jogo-veredito", ini.veredito);
+    item.setAttribute("role", "status");
+    lista.append(item);
+    if (ini.explicacao && deveExplicarIniciativa(opcoes.armazem)) {
+      lista.append(no("li", "mesa-jogo-explica", ini.explicacao));
+      contarExplicacao(opcoes.armazem);
+    }
+  };
+
   try {
     mesa = await (opcoes.abrirMesa || abrirMesa)(area, { tabuleiro: opcoes.tabuleiro, aparencia: opcoes.aparencia, animacao: opcoes.animacao, efeito: opcoes.efeito, qualidade: "auto" });
     caixa.dataset.modo = mesa.modo;
     let resumoMostrado = false;
-    for (const etapa of etapas(pedido.grupos)) {
+    const todasEtapas = etapas(pedido.grupos);
+    let indiceEtapa = 0;
+    for (const etapa of todasEtapas) {
       titulo.textContent = (opcoes.titulo ? opcoes.titulo + " · " : "") + etapa.grupos.map((g) => g.rotulo).join(" + ");
       if (etapa.clicar && !pressa && !opcoes.semClique) {
         opcoes.aoEsperar && opcoes.aoEsperar(true);
@@ -224,7 +264,7 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
         opcoes.aoEsperar && opcoes.aoEsperar(false);
       }
       const pedidos = etapa.dados.map((d) => ({
-        tipo: d.tipo, valor: d.valor,
+        tipo: d.tipo, valor: d.valor, lado: d.lado || "",
         destaque: d.tipo === "d20" && etapa.quem === "jogador" && (d.valor === 20 || d.valor === 1),
       }));
       const lance = mesa.lancar(pedidos);
@@ -244,6 +284,16 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
         mostrarResumo();
         resumoMostrado = true;
       }
+      const proxima = todasEtapas[indiceEtapa + 1];
+      if (etapa.iniciativa && !(proxima && proxima.iniciativa)) {
+        // Fim da iniciativa: diz quem começa e, se houver mais dados, limpa a mesa antes da ação.
+        mostrarVeredito();
+        if (proxima) {
+          if (!pressa) await esperar(opcoes.pausaVeredito ?? PAUSA_VEREDITO_MS);
+          if (mesa.limpar) mesa.limpar();
+        }
+      }
+      indiceEtapa += 1;
     }
     mostrarResumo();
   } catch (erro) {
@@ -251,6 +301,7 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     console.warn("Mesa de dados indisponível:", erro);
     for (const g of pedido.grupos) {
       lista.append(no("li", "mesa-jogo-item", textoDoGrupo(g)));
+      if (g.quem === "iniciativa" && !pedido.grupos.slice(pedido.grupos.indexOf(g) + 1).some((x) => x.quem === "iniciativa")) mostrarVeredito();
     }
     mostrarResumo();
   } finally {

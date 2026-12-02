@@ -8,6 +8,8 @@ import { APARENCIAS, ANIMACOES, EFEITOS, escolher } from "./temas.js";
 
 const CELULA = 128;
 
+const COR_INIMIGO = "#ff8a7a";
+
 export function suportaWebGL() {
   try {
     const c = document.createElement("canvas");
@@ -239,14 +241,14 @@ export class Mesa3D {
     this.camera.updateProjectionMatrix();
   }
 
-  _recursos(tipo, papel, destaque = false) {
+  _recursos(tipo, papel, destaque = false, lado = "") {
     const m = modelo(tipo);
     if (!this.geos.has(tipo)) {
       const lay = layout(m);
       this.geos.set(tipo, { geo: geometria(m, lay), lay });
     }
     // Material compartilhado (sem clone por dado): o destaque tem o seu, porque o pulso é dele.
-    const chave = `${tipo}|${papel}|${this.aparencia}|${destaque ? 1 : 0}`;
+    const chave = `${tipo}|${papel}|${this.aparencia}|${destaque ? 1 : 0}|${lado}`;
     if (!this.mats.has(chave)) {
       const ap = escolher(APARENCIAS, this.aparencia);
       const chaveTex = `${tipo}|${papel}|${this.aparencia}`;
@@ -264,6 +266,8 @@ export class Mesa3D {
         transparent: ap.opacidade < 1,
         opacity: ap.opacidade,
         emissive: new THREE.Color(ap.emissivo || "#000000"),
+        // Dado do inimigo: a mesma aparência tingida de vermelho, para não confundir com o seu.
+        color: new THREE.Color(lado === "inimigo" ? COR_INIMIGO : "#ffffff"),
         flatShading: true,
       });
       this.mats.set(chave, mat);
@@ -277,7 +281,7 @@ export class Mesa3D {
       this.aparencia = aparencia;
       this._liberarMateriais();
       this.aquecido = false;
-      for (const d of this.dados) d.mesh.material = this._recursos(d.tipo, d.papel, d.destaque).mat;
+      for (const d of this.dados) d.mesh.material = this._recursos(d.tipo, d.papel, d.destaque, d.lado).mat;
       this._desenhar();
     }
     if (animacao) this.animacao = animacao;
@@ -296,6 +300,11 @@ export class Mesa3D {
     this.dados = [];
   }
 
+  limpar() {
+    this._limpar();
+    this._desenhar();
+  }
+
   // dados: [{ tipo, face, papel, destaque }], sim: retorno de simularLance
   reproduzir(dados, sim) {
     cancelAnimationFrame(this.raf);
@@ -304,7 +313,7 @@ export class Mesa3D {
     this._limpar();
     this._ajustar(dados.length);
     this.dados = dados.map((d, i) => {
-      const { geo, mat } = this._recursos(d.tipo, d.papel, d.destaque);
+      const { geo, mat } = this._recursos(d.tipo, d.papel, d.destaque, d.lado);
       const mesh = new THREE.Mesh(geo, mat);
       mesh.castShadow = this.qualidade !== "baixa";
       const [x, y, z, w] = sim.simetrias[i];
