@@ -2798,7 +2798,9 @@ function preencherPainel(mundo, resumo, ficha) {
   npcs.replaceChildren();
   (mundo.npcs || []).forEach((npc) => {
     const item = document.createElement("li");
-    item.textContent = npc.nome + (npc.notas ? " — " + npc.notas : "");
+    // A marca "presente" vem do motor (a mesma lista de presentes que o narrador recebe).
+    const fora = npc.presente === false ? " (fora de cena)" : "";
+    item.textContent = npc.nome + fora + (npc.notas ? " — " + npc.notas : "");
     npcs.append(item);
   });
   if (!npcs.childElementCount) {
@@ -3246,6 +3248,19 @@ function ehLinhaMecanica(linha) {
   return GLIFO_MECANICA.test(linha);
 }
 
+// Aviso do motor de que um NPC não está na cena para ouvir. Vai no estilo de citação do log
+// (o mesmo das falas), sem emoji; o prefixo 🗣️ de turnos antigos é retirado.
+const FALA_SEM_ALCANCE = /^\s*(?:\u{1F5E3}\u{FE0F}?\s*)?(\S.* não está aqui para ouvir você.*)$/u;
+function ehFalaDoMotor(linha) {
+  return FALA_SEM_ALCANCE.test(linha);
+}
+function falaDoMotor(linha) {
+  const p = document.createElement("p");
+  p.className = "narrador fala";
+  p.textContent = linha.match(FALA_SEM_ALCANCE)[1].trim();
+  return p;
+}
+
 function linhaMecanica(linha, inverter = false) {
   const li = document.createElement("li");
   const texto = semEmoji(linha.trim());
@@ -3325,10 +3340,14 @@ function renderizarNarracao(texto, opcoes = {}) {
   const inverter = Boolean(opcoes.inverter);
   const linhas = String(texto || "").split("\n");
   const mecanica = [];
+  const falasMotor = [];
   let inicioProsa = 0;
   // As linhas do motor vêm primeiro; a narração começa depois delas.
-  while (inicioProsa < linhas.length && (ehLinhaMecanica(linhas[inicioProsa]) || !linhas[inicioProsa].trim())) {
-    if (linhas[inicioProsa].trim()) mecanica.push(linhas[inicioProsa]);
+  while (inicioProsa < linhas.length
+    && (ehLinhaMecanica(linhas[inicioProsa]) || ehFalaDoMotor(linhas[inicioProsa]) || !linhas[inicioProsa].trim())) {
+    const linha = linhas[inicioProsa];
+    if (ehFalaDoMotor(linha)) falasMotor.push(linha);
+    else if (linha.trim()) mecanica.push(linha);
     inicioProsa += 1;
   }
   if (mecanica.length) {
@@ -3337,6 +3356,12 @@ function renderizarNarracao(texto, opcoes = {}) {
     ul.setAttribute("aria-label", "Resultado do motor");
     mecanica.forEach((linha) => ul.append(linhaMecanica(linha, inverter)));
     frag.append(ul);
+  }
+  if (falasMotor.length) {
+    const div = document.createElement("div");
+    div.className = "prosa";
+    falasMotor.forEach((linha) => div.append(falaDoMotor(linha)));
+    frag.append(div);
   }
   const prosa = linhas.slice(inicioProsa).join("\n").trim();
   if (prosa) {
@@ -3776,7 +3801,14 @@ async function enviarTurno(payload) {
       signal: AbortSignal.timeout(70000),
       body: JSON.stringify(payload),
     });
-    return await lerEventos(response, atual, payload.texto, { lance, playerNode, mundoAntes });
+    const resultado = await lerEventos(response, atual, payload.texto, { lance, playerNode, mundoAntes });
+    if (payload.abertura && !resultado.ok && (resultado.codigo === "ja_comecou" || resultado.emAndamento)) {
+      // A abertura é gravada uma vez por cena: se outra aba, um refresh ou a reconexão já a pediu,
+      // nada é regerado; o log mostra a abertura gravada (sem repetir) assim que ela existir.
+      lance.remove();
+      return await mostrarAberturaGravada();
+    }
+    return resultado;
   } catch (error) {
     const interrompido = error.name === "TimeoutError" || error.name === "AbortError";
     if (playerNode) playerNode.remove();
@@ -3786,6 +3818,26 @@ async function enviarTurno(payload) {
   } finally {
     delete lance.dataset.estado;
   }
+}
+
+// Recarrega o histórico da saga do servidor (fonte da verdade) em vez de acrescentar outra abertura.
+async function mostrarAberturaGravada(tentativas = 8) {
+  const id = sagaId;
+  for (let i = 0; i < tentativas; i += 1) {
+    const saga = await api("/api/sagas/" + id);
+    if (sagaId !== id) return { ok: true };
+    if (saga.mensagens && saga.mensagens.length) {
+      mundoAtual = saga.mundo;
+      renderizarHistorico(saga.mensagens);
+      preencherPainel(saga.mundo, saga.resumo, fichaAtual);
+      document.querySelector("#comecar").hidden = true;
+      say("");
+      return { ok: true };
+    }
+    say("A abertura da cena ainda está sendo escrita…");
+    await new Promise((pronto) => setTimeout(pronto, 4000));
+  }
+  return { ok: false, mensagem: "A abertura ainda não ficou pronta. Recarregue a página em instantes." };
 }
 
 async function lerEventos(response, atual, acao, contexto = {}) {
@@ -3852,7 +3904,7 @@ async function lerEventos(response, atual, acao, contexto = {}) {
         // Os dados já rolaram para outra frase: devolve a ação travada ao campo.
         if (data.codigo === "rolagem_pendente" && data.acao) document.querySelector("#texto").value = data.acao;
         settled = true;
-        resultado = { ok: false, mensagem: data.mensagem || "Não foi possível narrar." };
+        resultado = { ok: false, mensagem: data.mensagem || "Não foi possível narrar.", codigo: data.codigo || "", emAndamento: Boolean(data.emAndamento) };
       }
   };
   while (true) {

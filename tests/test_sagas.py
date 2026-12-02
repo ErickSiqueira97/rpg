@@ -335,4 +335,4 @@ def test_regressao_mundo_salvo_com_npc_na_regiao_inteira_se_conserta():
     assert world["npcs"][0]["local"] == "sede da Ordem do Limiar" and world["npcs"][0]["presente"] is True
     # Um NPC que ficou num ponto específico continua ausente (a regra do teste B segue valendo).
     world["npcs"].append({"nome": "Guarda Bento", "local": "cais leste", "presente": False})
-    assert alcance_dialogo(world, "Falo com Guarda Bento") == ["🗣️ Guarda Bento não está aqui para ouvir você (ficou em cais leste)."]
+    assert alcance_dialogo(world, "Falo com Guarda Bento") == ["Guarda Bento não está aqui para ouvir você (ficou em cais leste)."]

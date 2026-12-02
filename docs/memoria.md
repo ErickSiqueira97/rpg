@@ -82,7 +82,7 @@ O orçamento é `MEMORY_MAX_TOKENS` (padrão 450) e cabe no `MAX_CONTEXT_TOKENS`
 - **Ouvir o protagonista** gera `recebido` com origem no protagonista.
 - **Transmissão** acontece só quando o narrador a declara (`transmissoes: [{de, para, sobre}]`) e o motor valida: os dois NPCs estão presentes e quem conta sabe do assunto. A origem fica registrada, e não existe conhecimento global.
 - **Local do NPC** é onde ele foi visto pela última vez. Ele só muda se acompanhar o protagonista ("acompanha", ou "com Bento" na ação) ou se o narrador disser que ele chegou ("chegou"). `presente` = mesmo local do protagonista.
-- **Diálogo** com um NPC conhecido que está em outro local não acontece. O motor responde "🗣️ Bento não está aqui para ouvir você".
+- **Diálogo** com um NPC conhecido que está em outro local não acontece. O motor responde "Bento não está aqui para ouvir você".
 
 ## Objetos e peso
 

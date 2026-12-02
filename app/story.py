@@ -574,13 +574,23 @@ def format_sheet(character: Character) -> str:
     return "\n".join(lines)
 
 
+REGRA_PRESENTES = (
+    "Regra de presença: só diga que um NPC está ausente se ele não estiver na lista de presentes. "
+    "Quem está na lista está aqui, ouve e pode responder; quem não está na lista não fala nem age na cena."
+)
+
+
 def format_world(world: dict) -> str:
+    from app.engine.objetos import npcs_presentes
+
     npcs = world.get("npcs") or []
+    # Fonte única da verdade sobre quem está na cena: a mesma lista que o motor usa.
+    presentes = npcs_presentes(world)
     npc_lines = [
         (
             f"- {npc['nome']} ({npc.get('papel') or 'sem papel'}, "
             f"{npc.get('disposicao') or 'indiferente'}, "
-            f"{'presente' if npc.get('presente', True) else 'fora de cena'}): "
+            f"{'presente' if npc.get('nome') in presentes else 'fora de cena'}): "
             f"personalidade={npc.get('personalidade') or 'não registrada'}; "
             f"objetivos={npc.get('objetivos') or 'não registrados'}; "
             f"conhecimentos={npc.get('conhecimentos') or 'não registrados'}; "
@@ -658,6 +668,8 @@ def format_world(world: dict) -> str:
         *(enemies or ["- nenhum"]),
         "NPCs:",
         *(npc_lines or ["- nenhum"]),
+        "NPCs presentes na cena (lista do motor, vale sobre qualquer lembrança): " + (", ".join(presentes) or "nenhum"),
+        REGRA_PRESENTES,
     ]
     if secret_lines or world.get("ambiente") or (world.get("furtivo") or {}).get("escondido"):
         amb = ambiente_do_local(world)
@@ -849,6 +861,19 @@ _MORALIZING = re.compile(
 def _fold_text(text: str) -> str:
     normalized = unicodedata.normalize("NFKD", text.lower())
     return "".join(char for char in normalized if not unicodedata.combining(char))
+
+
+def repete_abertura(narrativa: str, abertura: str, limite: float = 0.6) -> bool:
+    """A narração de um turno reconta a abertura da cena (mesmo texto com pequenas variações)?"""
+    import difflib
+
+    def _base(texto: str) -> str:
+        return " ".join(_fold_text(texto or "").split())[:700]
+
+    nova, antiga = _base(narrativa), _base(abertura)
+    if len(nova) < 120 or len(antiga) < 120:
+        return False
+    return difflib.SequenceMatcher(None, nova, antiga, autojunk=False).ratio() >= limite
 
 
 def moralizes(narrative: str) -> bool:

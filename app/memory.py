@@ -39,11 +39,13 @@ IMPORTANCIA_TEXTO = (
     (3, "abandono", r"\b(abandon\w*|deix\w* para tras|larg\w*)\b"),
 )
 
+# Linha do motor sem emoji (app/engine/objetos.alcance_dialogo); o 🗣️ antigo ainda é reconhecido.
+DIALOGO_SEM_ALCANCE = re.compile(r"^(?:🗣️?\s*)?.+ não está aqui para ouvir você")
+
 LINHA_MOTOR = (
     ("🧩", "identidade_revelada", 5),
     ("🔎", "descoberta", 4),
     ("📦", "objeto", 3),
-    ("🗣️", "dialogo_sem_alcance", 2),
     ("⚠️", "complicacao", 2),
     ("👁", "reacao_npc", 2),
     ("🤫", "furtividade", 1),
@@ -104,18 +106,15 @@ def sincronizar_presenca(world: dict, local_antes: str, patch: dict, player_text
             npc["local"] = local
         elif no_patch.get("chegou") and not moveu:
             npc["local"] = local
-        npc["presente"] = objetos_engine.mesmo_local(npc.get("local"), local)
+        # A marca segue a mesma regra da lista de presentes (objetos_engine.npcs_presentes).
+        npc["presente"] = objetos_engine.npc_na_cena(npc, world)
 
 
 def testemunhas(world: dict) -> list[str]:
     """Quem está na cena e pode ver o protagonista agora."""
-    nomes = [npc["nome"] for npc in world.get("npcs") or []
-             if isinstance(npc, dict) and npc.get("nome") and objetos_engine.npc_na_cena(npc, world)
-             and (npc.get("presente", True) is not False or not objetos_engine.local_do_npc(npc, world))]
     for ator in npcs_engine.atores(world):
-        if npcs_engine.em_cena(ator, world) and not ator.get("fugiu"):
-            nomes.append(str(ator.get("nomePublico")))
-    return list(dict.fromkeys(nomes))
+        npcs_engine.em_cena(ator, world)  # marca quem entrou em cena (emCena), como antes
+    return objetos_engine.npcs_presentes(world)
 
 
 # --------------------------------------------------------------------------- extração
@@ -157,6 +156,9 @@ def extrair(*, antes: dict, depois: dict, resolved: dict, player_text: str, beat
             if str(linha).startswith(prefixo):
                 tipo, nivel = nome_tipo, peso
                 break
+        else:
+            if DIALOGO_SEM_ALCANCE.search(str(linha)):
+                tipo, nivel = "dialogo_sem_alcance", 2
         entidades = [o.get("nome") for o in objetos_engine.objetos(depois) if objetos_engine.citado(o, _fold(linha))]
         privado = tipo in {"furtividade", "rolagem"}
         evento(tipo, linha, origem="motor", confirmacao="confirmado", importancia=nivel, entidades=entidades,
@@ -298,7 +300,8 @@ def recuperar(store, saga_id: str, *, world: dict, action: str, orcamento: int =
         vistos[chave] = fato
     # O estado do motor vence: objeto/NPC atuais vêm do mundo, não do fato salvo.
     atuais = [f"- {objetos_engine.descrever(o)}" for o in objetos_engine.objetos(world)]
-    atuais += [f"- {npc['nome']}: {'presente' if npc.get('presente', True) is not False else 'fora de cena'}"
+    presentes = set(objetos_engine.npcs_presentes(world))
+    atuais += [f"- {npc['nome']}: {'presente' if npc['nome'] in presentes else 'fora de cena'}"
                f" ({npc.get('local') or 'local não registrado'})"
                for npc in world.get("npcs") or [] if isinstance(npc, dict) and npc.get("nome")]
     secoes.append(("ESTADO ATUAL DE OBJETOS E NPCs (motor; vale sobre qualquer lembrança)", atuais, "estado"))

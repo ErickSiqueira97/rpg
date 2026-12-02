@@ -989,8 +989,9 @@ def _marca_vale(marca: dict, world: dict, desfecho: str) -> bool:
         return bool(alvo and int(alvo.get("vida") or 0) <= 0 and not alvo.get("superado"))
     if marca.get("elencoAcompanha"):
         nome = dict(ELENCO).get(marca["elencoAcompanha"], {}).get("nome", "")
-        return any(_fold(n.get("nome")) == _fold(nome) and n.get("presente", True) is not False
-                   for n in world.get("npcs") or [] if isinstance(n, dict))
+        from app.engine.objetos import npcs_presentes
+
+        return any(_fold(presente) == _fold(nome) for presente in npcs_presentes(world))
     if marca.get("objeto"):
         oid, portadores = marca["objeto"]
         objeto = _objeto(world, oid)
