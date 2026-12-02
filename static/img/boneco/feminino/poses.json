@@ -1,0 +1,128 @@
+{
+ "corpo": "feminino",
+ "largura": 469,
+ "altura": 880,
+ "ordem": [
+  "manto",
+  "base",
+  "perneiras",
+  "bota-esq",
+  "bota-dir",
+  "espada",
+  "peitoral",
+  "elmo",
+  "escudo"
+ ],
+ "visuais": {
+  "sem_armadura": {
+   "camadas": [
+    "base"
+   ]
+  },
+  "pesada": {
+   "camadas": [
+    "perneiras",
+    "peitoral"
+   ]
+  },
+  "media": {
+   "camadas": [
+    "perneiras",
+    "peitoral"
+   ],
+   "tom": "media",
+   "todoArte": true
+  },
+  "leve": {
+   "camadas": [
+    "perneiras",
+    "peitoral"
+   ],
+   "tom": "leve",
+   "todoArte": true
+  }
+ },
+ "espacos": {
+  "manto": [
+   "manto"
+  ],
+  "pes": [
+   "bota-esq",
+   "bota-dir"
+  ],
+  "arma": [
+   "espada"
+  ],
+  "cabeca": [
+   "elmo"
+  ],
+  "escudo": [
+   "escudo"
+  ]
+ },
+ "camadas": {
+  "manto": {
+   "arquivo": "pecas/manto.webp",
+   "x": 66,
+   "y": 139,
+   "w": 376,
+   "h": 557
+  },
+  "base": {
+   "arquivo": "base.webp",
+   "x": 106,
+   "y": 28,
+   "w": 297,
+   "h": 843
+  },
+  "perneiras": {
+   "arquivo": "pecas/perneiras.webp",
+   "x": 160,
+   "y": 530,
+   "w": 190,
+   "h": 297
+  },
+  "bota-esq": {
+   "arquivo": "pecas/bota-esq.webp",
+   "x": 160,
+   "y": 669,
+   "w": 71,
+   "h": 202
+  },
+  "bota-dir": {
+   "arquivo": "pecas/bota-dir.webp",
+   "x": 281,
+   "y": 669,
+   "w": 65,
+   "h": 202
+  },
+  "espada": {
+   "arquivo": "pecas/espada.webp",
+   "x": 370,
+   "y": 464,
+   "w": 71,
+   "h": 315
+  },
+  "peitoral": {
+   "arquivo": "pecas/peitoral.webp",
+   "x": 96,
+   "y": 119,
+   "w": 315,
+   "h": 423
+  },
+  "elmo": {
+   "arquivo": "pecas/elmo.webp",
+   "x": 202,
+   "y": 16,
+   "w": 105,
+   "h": 130
+  },
+  "escudo": {
+   "arquivo": "pecas/escudo.webp",
+   "x": 26,
+   "y": 375,
+   "w": 176,
+   "h": 190
+  }
+ }
+}
