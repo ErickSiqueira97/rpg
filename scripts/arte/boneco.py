@@ -105,7 +105,7 @@ def na_prancha(img: Image.Image, cfg: dict) -> Image.Image:
     else:
         x0, y0 = px - ax, py - ay
     prancha = Image.new("RGBA", (CW, CH), (0, 0, 0, 0))
-    prancha.paste(im, (int(round(x0)), int(round(y0))), im)
+    prancha.paste(im, (round(x0), round(y0)), im)
     return prancha
 
 
