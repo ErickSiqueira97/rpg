@@ -60,6 +60,49 @@
    "escudo"
   ]
  },
+ "iconeNoCorpo": [
+  "maos",
+  "acessorio",
+  "distancia"
+ ],
+ "ancoras": {
+  "cabeca": {
+   "x": 298,
+   "y": 84
+  },
+  "manto": {
+   "x": 185,
+   "y": 220
+  },
+  "armadura": {
+   "x": 298,
+   "y": 288
+  },
+  "maos": {
+   "x": 151,
+   "y": 498
+  },
+  "pes": {
+   "x": 235,
+   "y": 807
+  },
+  "acessorio": {
+   "x": 351,
+   "y": 235
+  },
+  "arma": {
+   "x": 450,
+   "y": 491
+  },
+  "escudo": {
+   "x": 139,
+   "y": 464
+  },
+  "distancia": {
+   "x": 193,
+   "y": 197
+  }
+ },
  "camadas": {
   "manto": {
    "arquivo": "pecas/manto.webp",
