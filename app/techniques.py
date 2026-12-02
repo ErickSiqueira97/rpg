@@ -460,6 +460,7 @@ def carta(tecnica: dict, sheet: dict, attributes: dict, estado: str) -> dict:
         "alcance": None,  # o catálogo ainda não tem alcance (docs/ux/hub-tecnicas.md)
         "arte": arte(tecnica),
         "usos": tecnica.get("usos"),
+        "descricao": tecnica.get("descricao") or "",
         "regra": regra(tecnica, sheet, attributes),
         **situacao(tecnica, sheet, estado),
     }

@@ -29,6 +29,7 @@ continuam iguais, então o cliente antigo não quebra.
 | `alcance` | `null`. O catálogo não tem alcance e o motor não limita técnica por zona. Decisão de 02/12: esconder até existir no catálogo; a tela só mostra o ícone quando o campo vier preenchido. |
 | `arte` | `{url, todo, provisorio}` lido de `static/img/tecnicas/manifesto.json`: ícone gravado, pergaminho do site ou ícone provisório do naipe. |
 | `situacao` | Estado calculado: `feito` (aprendida ou no deck), `pronto` (descoberta e pode aprender agora), `bloqueado` (com `nivelLiberado`, o nível em que o círculo abre) ou `sem_pergaminho`. |
+| `descricao` | Texto do catálogo quando existe (as magias); vazio nas técnicas da `_TABELA`, cujo detalhe é o quadro de regra. |
 | `regra` | Números do motor para o quadro "Regra · SRD 5.2": tipo de rolagem (ataque contra a CA ou salvaguarda com CD), atributo e modificador, proficiência, dados, fixo, média e alvos. Mesmas contas de `_technique` em `app/engine/resolve.py` (bônus com teto, CD com teto, `(círculo + 2)d6`, `2d4 + 4 + 5 × (círculo − 1)`). |
 
 Chaves novas no topo da resposta:
