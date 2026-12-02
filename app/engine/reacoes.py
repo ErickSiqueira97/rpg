@@ -1,0 +1,111 @@
+"""Reações: ação fora da vez disparada por um evento (Etapa 0 do plano de poderes).
+
+Uma por rodada (world["reacaoUsada"], zerada a cada ação do jogador). O motor dispara sozinho
+quando a reação muda o resultado; o jogador não precisa declarar no meio do turno do inimigo.
+
+Eventos:
+- "ao_ser_atingido": um ataque inimigo acertaria o herói
+- "inimigo_errou":   um ataque inimigo errou o herói
+
+Efeitos:
+- {"tipo": "bonus_ca", "valor": int}          +valor na CA contra esse ataque (só dispara se vira erro)
+- {"tipo": "contra_ataque", "desvantagem": bool}  ataque imediato com a arma
+- {"tipo": "erra", ...}                          o ataque erra (previsão de ataque)
+
+De onde vêm: sheet["reacoes"] (habilidades, linhagem) e técnicas preparadas de modo "reacao".
+O conteúdo (Escudo de Tinta, Resposta de Aço, Marca de Linhagem) entra nas Etapas 1 a 3.
+"""
+
+from __future__ import annotations
+
+EVENTOS = ("ao_ser_atingido", "inimigo_errou")
+TIPOS = ("bonus_ca", "contra_ataque", "erra")
+
+# id -> {"nome", "evento", "efeito", "custoPe" (opcional), "usos" (opcional: {"limite", "periodo"})}
+REACOES: dict[str, dict] = {
+    # Escudo de Tinta (magia, Etapa 2): parede pintada no ar no último instante.
+    "barreira": {"nome": "Escudo de Tinta", "evento": "ao_ser_atingido", "efeito": {"tipo": "bonus_ca", "valor": 5}, "custoPe": 2},
+    # Resposta de Aço (habilidade, Etapa 3): contra-ataque com desvantagem.
+    "contra_ataque": {"nome": "Resposta de Aço", "evento": "inimigo_errou", "efeito": {"tipo": "contra_ataque", "desvantagem": True}},
+    # Marca de Linhagem (fonte de poder): prevê um ataque por missão.
+    "prever_ataque": {"nome": "Marca de Linhagem", "evento": "ao_ser_atingido", "efeito": {"tipo": "erra"},
+                      "usos": {"limite": 1, "periodo": "missao"}},
+}
+
+
+def validar(reacao: dict) -> list[str]:
+    from app.engine.usos import PERIODOS
+
+    erros = []
+    if reacao.get("evento") not in EVENTOS:
+        erros.append("evento inválido")
+    efeito = reacao.get("efeito") or {}
+    if efeito.get("tipo") not in TIPOS:
+        erros.append("efeito inválido")
+    if efeito.get("tipo") == "bonus_ca" and not 1 <= int(efeito.get("valor") or 0) <= 5:
+        erros.append("bonus_ca fora do limite (1 a 5)")
+    usos = reacao.get("usos")
+    if usos and usos.get("periodo") not in PERIODOS:
+        erros.append("usos inválidos")
+    return erros
+
+
+def conhecidas(sheet: dict) -> list[tuple[str, dict]]:
+    """(chave de uso, definição) das reações do herói, na ordem: ficha, depois técnicas do deck."""
+    from app.techniques import TECNICAS, deck
+
+    from app.engine.fontes import FONTES, fontes_da_ficha
+
+    saida = []
+    for fonte in fontes_da_ficha(sheet):
+        rid = FONTES[fonte].get("reacao")
+        if rid in REACOES:
+            saida.append((rid, {**REACOES[rid], "id": rid}))
+    from app.engine.habilidades import HABILIDADES, da_ficha
+
+    for hid in da_ficha(sheet):
+        rid = HABILIDADES[hid].get("reacao")
+        if rid in REACOES:
+            saida.append((rid, {**REACOES[rid], "id": rid}))
+    for rid in sheet.get("reacoes") or []:
+        if rid in REACOES:
+            saida.append((rid, {**REACOES[rid], "id": rid}))
+    for tid in deck(sheet):
+        tecnica = TECNICAS.get(tid) or {}
+        rid = (tecnica.get("efeito") or {}).get("reacao")
+        if tecnica.get("modo") == "reacao" and rid in REACOES:
+            definicao = {**REACOES[rid], "id": rid, "nome": tecnica["nome"]}
+            if tecnica.get("usos"):
+                definicao["usos"] = tecnica["usos"]
+            saida.append((tid, definicao))
+    return saida
+
+
+def disponivel(world: dict, sheet: dict, evento: str, *, now: int | None = None) -> tuple[str, dict] | None:
+    """Primeira reação do evento que pode ser paga agora (PE e usos), ou None."""
+    from app.engine import usos
+
+    if world.get("reacaoUsada"):
+        return None
+    pe = int(world.get("pe") if world.get("pe") is not None else world.get("energia") or 0)
+    for chave, definicao in conhecidas(sheet):
+        if definicao.get("evento") != evento:
+            continue
+        if int(definicao.get("custoPe") or 0) > pe:
+            continue
+        limite = definicao.get("usos")
+        if limite and usos.restantes(world, sheet, "reacao:" + chave, limite["limite"], limite["periodo"], now=now) <= 0:
+            continue
+        return chave, definicao
+    return None
+
+
+def pagar(world: dict, sheet: dict, chave: str, definicao: dict, *, now: int | None = None) -> int:
+    """Marca a reação da rodada, gasta usos e devolve o custo em PE (quem chama desconta o PE)."""
+    from app.engine import usos
+
+    world["reacaoUsada"] = True
+    limite = definicao.get("usos")
+    if limite:
+        usos.gastar(world, sheet, "reacao:" + chave, limite["limite"], limite["periodo"], now=now)
+    return int(definicao.get("custoPe") or 0)

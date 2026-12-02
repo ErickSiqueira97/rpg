@@ -199,6 +199,31 @@ As 15 condições do SRD 5.2 (Rules Glossary). Não acumulam consigo mesmas, exc
 
 A IA pode propor uma condição só na lista `condicao_na_falha` do pedido; quem aplica, conta duração e remove é o servidor, e cada condição ativa já entra no cálculo de Vantagem e Desvantagem.
 
+### Condições do motor de poderes (Etapa 0)
+
+Registro único em `app/engine/condicoes.py`: herói e inimigos usam as mesmas funções, e técnica, item e habilidade aplicam pelo mesmo caminho. A IA não aplica estas (só o motor, por técnica, item ou habilidade).
+
+| Condição | Efeito |
+| --- | --- |
+| Impedido | Não troca de zona; quem ataca tem Vantagem. |
+| Desorientado | Desvantagem em ataques e testes. |
+| Escondido | Vantagem nos próprios ataques; Desvantagem contra ele; sai ao atacar. |
+| Exausto | Desvantagem em ataques e testes até passar (diferente dos níveis de Exaustão). |
+| Amaldiçoado | Não recebe cura (técnica de cura recusada sem gastar PE). |
+| Molhado | Ataques elétricos e de frio têm Vantagem contra ele. |
+| Provocado | Desvantagem em ataques contra quem não for a fonte da provocação. |
+| Sem ação | Perde a próxima ação (o inimigo passa a vez; o herói perde a rodada). |
+
+Duração em rodadas, contada a partir da rodada em que a condição entrou (aplicada durante a ação, 1 rodada cobre o turno dos inimigos daquela rodada). Condição com salvaguarda para sair: o inimigo rola no fim da vez dele; o herói, no começo da própria ação. Agarrado e Contido agora também impedem a troca de zona, como no SRD.
+
+### Reações, usos e marcas
+
+- **Reação**: uma por rodada, disparada pelo motor quando muda o resultado (`app/engine/reacoes.py`). Eventos: ser atingido (+CA contra aquele ataque ou o ataque erra) e inimigo errar (contra-ataque com a arma).
+- **Usos limitados** (`app/engine/usos.py`): por rodada, por missão, por descanso longo (no `world`) e por dia (na ficha, com a data).
+- **Marcas**: contador por herói na ficha (`marcas`), lido pelo narrador como fato travado.
+- **Área**: até N inimigos; cada um faz salvaguarda (a do roteiro, ou ataque − 2) contra a CD da técnica e leva metade no sucesso.
+- **Afinidade**: resistência, vulnerabilidade e imunidade por elemento nos inimigos (`resistencias`, `vulnerabilidades`, `imunidades`), com aviso na rolagem ("vulnerável a fogo: dano dobrado").
+
 ## Arquétipos como classes leves
 
 Proposta inicial, substituída pelo catálogo de 15 classes em `docs/catalogo.md`. O mapeamento das fichas antigas:

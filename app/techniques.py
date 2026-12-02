@@ -33,7 +33,7 @@ _TABELA = [
     ("aura_punho", "Punho de Aura", "aura", 0, "ataque", "energia", "via"),
     ("aura_impacto", "Impacto Concentrado", "aura", 1, "ataque", "contundente", "via"),
     ("aura_pele_ferro", "Pele de Ferro", "aura", 1, "vigor", "", "via"),
-    ("aura_onda", "Onda de Aura", "aura", 1, "ataque", "trovao", "pergaminho"),
+    ("aura_onda", "Estrondo de Aura", "aura", 1, "ataque", "trovao", "pergaminho"),
     # Grimório (Intelecto): afinidades elementais.
     ("grimorio_centelha", "Centelha", "grimorio", 0, "ataque", "fogo", "via"),
     ("grimorio_raio_gelo", "Raio de Gelo", "grimorio", 1, "ataque", "frio", "via"),
@@ -74,12 +74,107 @@ _TABELA = [
     ("energia_explosao", "Explosão de Energia", "", 1, "ataque", "energia", "via"),
 ]
 
-MODOS = {"ataque": "Ataque", "cura": "Cura", "vigor": "PV temporários"}
+MODOS = {
+    "ataque": "Ataque", "cura": "Cura", "vigor": "PV temporários",
+    # Etapa 0 do plano de poderes (o motor resolve; o conteúdo entra nas Etapas 1 a 3):
+    "condicao": "Condição",   # alvo faz salvaguarda; falhou, recebe a condição
+    "area": "Área",           # até N alvos, salvaguarda para metade do dano
+    "reacao": "Reação",       # dispara sozinha num evento (uma por rodada)
+    "utilidade": "Utilidade",  # efeito fora de combate, sem rolagem de ataque
+}
+# Campos extras de cada técnica (opcionais; ver validar_tecnica):
+# - efeito: {"condicao", "rodadas", "salvar", "sair"} (condicao); {"alvos", "salvar", "condicao", "rodadas"} (area);
+#           {"reacao": id de app/engine/reacoes.py} (reacao); {"descricao"} (utilidade)
+# - usos: {"limite": int, "periodo": "rodada" | "missao" | "descanso_longo" | "dia"}
 
 TECNICAS = {
     tid: {"id": tid, "nome": nome, "via": via, "circulo": circulo, "modo": modo, "dano": dano, "fonte": fonte}
     for tid, nome, via, circulo, modo, dano, fonte in _TABELA
 }
+
+# Etapa 2 do plano de poderes: as 15 magias (nomes aprovados em docs/poderes.md). Ids descrevem a função.
+# via "*" = qualquer Via (pergaminho geral). "atributo" troca o atributo da Via no cálculo.
+MAGIAS = [
+    {"id": "magia_area_fogo", "nome": "Chuva de Brasa", "via": "grimorio", "circulo": 2, "modo": "area", "dano": "fogo",
+     "efeito": {"alvos": 3, "salvar": "agilidade", "nota": "cordas e velas ao redor pegam fogo"},
+     "descricao": "Área: até 3 alvos, 4d6 + mod de fogo; salvaguarda de Agilidade para metade. Queima cordas e velas."},
+    {"id": "magia_barreira", "nome": "Escudo de Tinta", "via": "grimorio", "circulo": 1, "modo": "reacao", "dano": "",
+     "efeito": {"reacao": "barreira"},
+     "descricao": "Reação: +5 na CA contra um ataque que ia acertar (2 PE)."},
+    {"id": "magia_cura_basica", "nome": "Ponto Firme", "via": "fe", "circulo": 1, "modo": "cura", "dano": "", "atributo": "essencia",
+     "descricao": "Cura 2d6 + Essência. Não pega em quem está Amaldiçoado."},
+    {"id": "magia_teleporte_curto", "nome": "Passo do Rasgo", "via": "folego_interior", "circulo": 1, "modo": "utilidade", "dano": "",
+     "efeito": {"zona": True, "condicaoPropria": "desorientado", "rodadas": 2, "descricao": "você atravessa uma fenda e troca de zona sem provocar ataque"},
+     "descricao": "Troca de zona sem ataque de oportunidade; Desorientado na rodada seguinte."},
+    {"id": "magia_parar_tempo", "nome": "Ponteiro Parado", "via": "grimorio", "circulo": 2, "modo": "condicao", "dano": "",
+     "efeito": {"condicao": "sem_acao", "rodadas": 1, "salvar": "intelecto"}, "usos": {"limite": 1, "periodo": "missao"},
+     "descricao": "O alvo faz salvaguarda de Intelecto; falhou, perde a próxima ação. Uma vez por missão."},
+    {"id": "magia_ilusao", "nome": "Aquarela Falsa", "via": "grimorio", "circulo": 1, "modo": "utilidade", "dano": "",
+     "efeito": {"ilusao": True, "descricao": "uma imagem pintada no ar"},
+     "descricao": "Cria uma imagem; quem vê testa Percepção para não acreditar. Serve para vencer sem lutar."},
+    {"id": "magia_ordem_mental", "nome": "Voz de Bronze", "via": "rancor", "circulo": 1, "modo": "utilidade", "dano": "",
+     "efeito": {"ordem": True, "descricao": "uma ordem curta, com som de sino"},
+     "descricao": "Uma ordem curta a alguém; resiste com Essência. Nunca serve para fazê-lo se ferir."},
+    {"id": "magia_eco_dos_mortos", "nome": "Pergunta ao Eco", "via": "rancor", "circulo": 2, "modo": "utilidade", "dano": "",
+     "efeito": {"eco": True, "descricao": "três perguntas a um morto que o mundo lembra; ele só responde o que viu"},
+     "descricao": "Três perguntas a um morto registrado na memória do mundo; as respostas só trazem o que ele viu."},
+    {"id": "magia_raio_linha", "nome": "Faísca de Limiar", "via": "grimorio", "circulo": 1, "modo": "area", "dano": "eletrico",
+     "efeito": {"alvos": 2, "salvar": "agilidade", "nota": "linha"},
+     "descricao": "Linha: até 2 alvos, 3d6 + mod elétrico; salvaguarda de Agilidade para metade (Molhado salva com desvantagem)."},
+    {"id": "magia_prender", "nome": "Grilhão de Geada", "via": "grimorio", "circulo": 1, "modo": "condicao", "dano": "frio",
+     "efeito": {"condicao": "impedido", "rodadas": 3, "salvar": "forca", "sair": "forca"},
+     "descricao": "O alvo faz salvaguarda de Força; falhou, fica Impedido até vencer Força (no máximo 3 rodadas)."},
+    {"id": "magia_invisibilidade", "nome": "Manto da Penumbra", "via": "folego_interior", "circulo": 1, "modo": "utilidade", "dano": "",
+     "efeito": {"condicaoPropria": "escondido", "rodadas": 10, "luzFraca": True, "descricao": "a penumbra cobre você"},
+     "descricao": "Escondido até atacar ou falar (até 10 rodadas). Só em luz fraca."},
+    {"id": "magia_adivinhacao", "nome": "Folhear o Amanhã", "via": "*", "circulo": 1, "modo": "utilidade", "dano": "",
+     "efeito": {"adivinhacao": True, "descricao": "uma pergunta de sim ou não sobre o futuro próximo"},
+     "descricao": "Uma pergunta de sim ou não sobre o futuro próximo. O motor decide se a resposta vem clara."},
+    {"id": "magia_metamorfose", "nome": "Pele Emprestada", "via": "sangue", "circulo": 2, "modo": "utilidade", "dano": "",
+     "efeito": {"forma": True, "rodadas": 10, "descricao": "você vira um animal comum"},
+     "descricao": "Vira um animal comum por 10 rodadas: sem técnicas, com vantagem em Percepção."},
+    {"id": "magia_selamento", "nome": "Lacre do Avesso", "via": "rancor", "circulo": 2, "modo": "utilidade", "dano": "",
+     "efeito": {"lacre": True, "salvar": "essencia", "descricao": "um lacre do Avesso fecha o que você tocou"},
+     "descricao": "Sela uma porta, um objeto ou uma criatura abaixo de 25% da vida (salvaguarda de Essência)."},
+    {"id": "magia_gravidade", "nome": "Peso do Poço", "via": "aura", "circulo": 1, "modo": "condicao", "dano": "contundente",
+     "efeito": {"condicao": "caido", "rodadas": 1, "salvar": "forca", "dano": 2},
+     "descricao": "O alvo faz salvaguarda de Força; falhou, cai e leva 2d6 contundente (mais perto de parede ou queda)."},
+]
+for _magia in MAGIAS:
+    TECNICAS[_magia["id"]] = {"fonte": "pergaminho", **_magia}
+
+
+def validar_tecnica(tecnica: dict) -> list[str]:
+    from app.engine.condicoes import CONDICOES
+    from app.engine.math import ATTR_NAMES
+    from app.engine.usos import PERIODOS
+
+    erros = []
+    tid = tecnica.get("id", "?")
+    modo = tecnica.get("modo")
+    efeito = tecnica.get("efeito") or {}
+    if modo not in MODOS:
+        erros.append(f"{tid}: modo inválido")
+    if modo == "condicao":
+        if efeito.get("condicao") not in CONDICOES:
+            erros.append(f"{tid}: condição inválida")
+        if efeito.get("salvar") not in ATTR_NAMES:
+            erros.append(f"{tid}: salvaguarda inválida")
+    if modo == "area" and efeito.get("salvar", "agilidade") not in ATTR_NAMES:
+        erros.append(f"{tid}: salvaguarda inválida")
+    if modo == "utilidade" and efeito.get("condicaoPropria") and efeito["condicaoPropria"] not in CONDICOES:
+        erros.append(f"{tid}: condição própria inválida")
+    if modo == "area" and efeito.get("condicao") and efeito["condicao"] not in CONDICOES:
+        erros.append(f"{tid}: condição inválida")
+    if modo == "reacao":
+        from app.engine.reacoes import REACOES
+
+        if efeito.get("reacao") not in REACOES:
+            erros.append(f"{tid}: reação desconhecida")
+    usos = tecnica.get("usos")
+    if usos and (usos.get("periodo") not in PERIODOS or int(usos.get("limite") or 0) < 1):
+        erros.append(f"{tid}: usos inválidos")
+    return erros
 
 
 def _fold(texto: str) -> str:
@@ -113,11 +208,18 @@ def requisito_para_aprender(tecnica: dict, sheet: dict) -> str:
     via = via_da_ficha(sheet)
     if via is None:
         return "A ficha não usa técnicas (sem Via nem reserva de energia, ou traço Nulo)."
-    if tecnica["via"] != via:
+    if tecnica["via"] not in {via, "*"} and tecnica["id"] not in _concedidas(sheet):
         return "Técnica de outra Via."
     if tecnica["circulo"] > circulo_maximo(sheet):
         return f"Exige círculo {tecnica['circulo']}: ainda não alcançado no nível atual."
     return ""
+
+
+def _concedidas(sheet: dict) -> list[str]:
+    """Técnicas dadas por recompensa, instrutor, subclasse ou kit do arquétipo (valem fora da Via)."""
+    from app.poderes_mundo import poderes_da_ficha
+
+    return _ids_validos(poderes_da_ficha(sheet)["tecnica"])
 
 
 def _ids_validos(valores) -> list[str]:
@@ -137,7 +239,9 @@ def aprendidas(sheet: dict) -> list[str]:
         return []
     auto = [t["id"] for t in TECNICAS.values() if t["fonte"] == "via" and t["via"] == via and not requisito_para_aprender(t, sheet)]
     mundo = [tid for tid in _ids_validos(sheet.get("tecnicasAprendidas")) if not requisito_para_aprender(TECNICAS[tid], sheet)]
-    return auto + [tid for tid in mundo if tid not in auto]
+    # Concedidas (kit do arquétipo, recompensa de história): valem fora da Via, respeitando o círculo.
+    dadas = [tid for tid in _concedidas(sheet) if not requisito_para_aprender(TECNICAS[tid], sheet)]
+    return auto + [tid for tid in [*mundo, *dadas] if tid not in auto]
 
 
 def limite_deck(sheet: dict, attributes: dict) -> int:
@@ -175,11 +279,22 @@ def estado_tecnicas(sheet: dict, attributes: dict) -> dict:
         else:
             continue  # desconhecida: não aparece
         linhas.append({**publica(tecnica), "estado": estado, "requisito": requisito_para_aprender(tecnica, sheet)})
+    from app.engine import fontes
+
+    copia = dict(sheet)  # o painel do dia não grava nada na ficha
     return {
         "usaTecnicas": via is not None,
         "limiteDeck": limite_deck(sheet, attributes) if via is not None else 0,
         "deck": preparadas,
         "tecnicas": linhas,
+        "fontes": fontes.publicas(sheet),
+        "habilidades": __import__("app.engine.habilidades", fromlist=["publicas"]).publicas(sheet),
+        "kit": __import__("app.poderes_mundo", fromlist=["kit_publico"]).kit_publico(sheet),
+        "kitPendente": not sheet.get("kitPoderesRecebido"),
+        "instrutores": __import__("app.poderes_mundo", fromlist=["instrutores_publicos"]).instrutores_publicos(sheet),
+        "chamado": fontes.chamado_do_dia(copia),
+        "votos": fontes.votos(sheet) if fontes.tem(sheet, "voto") else None,
+        "restricoesVoto": [{"id": k, "nome": v} for k, v in fontes.RESTRICOES_VOTO.items()],
     }
 
 
@@ -188,7 +303,9 @@ def publica(tecnica: dict) -> dict:
 
     via = next((v for v in VIAS if v["id"] == tecnica["via"]), None)
     c = tecnica["circulo"]
-    if tecnica["modo"] == "ataque":
+    if tecnica.get("descricao"):
+        efeito = tecnica["descricao"]
+    elif tecnica["modo"] == "ataque":
         efeito = f"{2 if c == 0 else c + 2}d6 + mod de dano {tecnica['dano']} (ataque contra a CA)"
     elif tecnica["modo"] == "cura":
         efeito = f"cura {c + 1}d6 + mod"
@@ -196,7 +313,8 @@ def publica(tecnica: dict) -> dict:
         efeito = f"{2}d4 + {4 + 5 * max(0, c - 1)} PV temporários"
     custo = "grátis (truque)" if c == 0 else f"{PE_COST.get(c, 2)} PE (marcial: 1 PE)"
     return {
-        "id": tecnica["id"], "nome": tecnica["nome"], "via": tecnica["via"], "viaNome": via["nome"] if via else "Energia",
+        "id": tecnica["id"], "nome": tecnica["nome"], "via": tecnica["via"],
+        "viaNome": via["nome"] if via else ("Qualquer Via" if tecnica["via"] == "*" else "Energia"),
         "circulo": c, "modo": tecnica["modo"], "modoNome": MODOS[tecnica["modo"]], "dano": tecnica["dano"],
         "fonte": tecnica["fonte"], "efeito": efeito, "custo": custo,
     }

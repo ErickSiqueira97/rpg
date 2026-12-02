@@ -30,6 +30,40 @@ def apply_resistance(amount: int, damage_type: str, profile: dict) -> int:
     return amount
 
 
+DANO_NOMES = {
+    "acido": "ácido", "contundente": "contundente", "frio": "frio", "fogo": "fogo", "energia": "energia",
+    "eletrico": "elétrico", "necrotico": "necrótico", "perfurante": "perfurante", "veneno": "veneno",
+    "psiquico": "psíquico", "radiante": "radiante", "cortante": "cortante", "trovao": "trovão",
+}
+
+
+def resistance_note(damage_type: str, profile: dict) -> str:
+    """Aviso na rolagem para afinidade: "vulnerável a fogo: dano dobrado"."""
+    nome = DANO_NOMES.get(damage_type, damage_type)
+    immunities = set(profile.get("imunidades") or [])
+    resistances = set(profile.get("resistencias") or [])
+    vulnerabilities = set(profile.get("vulnerabilidades") or [])
+    if damage_type in immunities:
+        return f"imune a {nome}: sem dano"
+    if damage_type in resistances and damage_type in vulnerabilities:
+        return ""
+    if damage_type in resistances:
+        return f"resiste a {nome}: metade do dano"
+    if damage_type in vulnerabilities:
+        return f"vulnerável a {nome}: dano dobrado"
+    return ""
+
+
+def enemy_save_bonus(enemy: dict, ability: str) -> int:
+    """Salvaguarda do inimigo: a do roteiro, se houver; senão o ataque dele menos 2 (mínimo 0)."""
+    saves = enemy.get("salvaguardas") or {}
+    if isinstance(saves, dict) and ability in saves:
+        return int(saves[ability])
+    if enemy.get("salvaguarda") is not None:
+        return int(enemy["salvaguarda"])
+    return max(0, int(enemy.get("ataque") or 4) - 2)
+
+
 def ranged_disadvantage(zone: str, ranged: bool) -> bool:
     return bool(ranged) and zone == "corpo"
 
@@ -116,6 +150,9 @@ def _equipped_weapon_profile(class_id: str, sheet: dict, world: dict, zone: str,
     props = weapon.get("propriedades") or []
     is_ranged = weapon["slot"] == "distancia"
     sides = int(weapon["dado"])
+    if weapon.get("escala"):
+        # Arma lendária que sobe com o herói (Lâmina do Primeiro Rasgo): d8, d10 no nível 5, d12 no 11.
+        sides = 8 if level < 5 else (10 if level < 11 else 12)
     has_shield = equipped_item(world, "escudo") is not None or class_id in SHIELD_IN_BASE_AC
     if "versatil" in props and weapon.get("dadoVersatil") and not has_shield:
         sides = int(weapon["dadoVersatil"])

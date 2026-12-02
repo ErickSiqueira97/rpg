@@ -488,6 +488,33 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin):
                        (json.dumps(satchel, ensure_ascii=False), character_id, user_id))
             return result
 
+    def spend_runas_on_character(self, user_id: str, character_id: str, key: str, now: int, mutate, reason: str) -> dict:
+        """Como spend_runas_on_satchel, mas o motor também muda a ficha (instrutor ensina por Runas)."""
+        from app.wallet import WalletError
+
+        with self.transaction() as db:
+            row = db.execute("SELECT sheet_json, satchel_json FROM characters WHERE id = ? AND user_id = ?",
+                             (character_id, user_id)).fetchone()
+            if row is None:
+                raise WalletError("nao_encontrado", "Ficha não encontrada.")
+            if db.execute("SELECT 1 FROM wallet_transactions WHERE idempotency_key = ?", (key,)).fetchone():
+                return {"ok": True, "repetida": True, "linhas": ["Pedido repetido ignorado."]}
+            balance = self._balance(db, "personagem", character_id, "runas", now)
+            sheet = json.loads(row["sheet_json"]) if row["sheet_json"] else {}
+            satchel = json.loads(row["satchel_json"]) if row["satchel_json"] else {}
+            satchel = dict(satchel) if isinstance(satchel, dict) else {}
+            satchel["runas"] = balance
+            result = mutate(sheet, satchel)
+            if not result.get("ok"):
+                return result
+            cost = balance - int(satchel.pop("runas", 0) or 0)
+            if cost > 0:
+                self._wallet_apply(db, "personagem", character_id, "runas", -cost, reason=reason,
+                                   source_type="instrutor", source_id=str(result.get("poder") or ""), key=key, now=now)
+            db.execute("UPDATE characters SET sheet_json = ?, satchel_json = ? WHERE id = ? AND user_id = ?",
+                       (json.dumps(sheet, ensure_ascii=False), json.dumps(satchel, ensure_ascii=False), character_id, user_id))
+            return result
+
     def mutate_satchel(self, user_id: str, character_id: str, mutate) -> tuple[dict, dict | None]:
         """Lê a mochila atual do banco, aplica `mutate` e grava na mesma transação (se ok)."""
         with self.transaction() as db:

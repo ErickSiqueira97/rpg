@@ -64,6 +64,25 @@ def _no(id_, tipo, titulo, subtitulo, x, y, estado, icone, objetivos=None, acao=
     }
 
 
+def revelar_local(sheet: dict, saga_id: str) -> str:
+    """Efeito revelar_mapa (Etapa 0): revela o próximo lugar escondido da saga. Devolve o título ou ''."""
+    dados = _dados("saga-1") if saga_id == "cicatriz-do-multiverso" else None
+    saga = SAGAS.get(saga_id)
+    if not dados or not saga:
+        return ""
+    atos = {a["numero"]: a for a in publica_saga(saga, sheet)["atos"]}
+    revelados = {n for n, a in atos.items() if a["estado"] in {"disponivel", "concluido"}}
+    todos = dict(sheet.get("locaisRevelados") or {})
+    ja = list(todos.get(saga_id) or [])
+    for local in dados["locais"]:
+        escondido = local["revelaNoAto"] is not None and local["revelaNoAto"] not in revelados
+        if escondido and local["id"] not in ja:
+            todos[saga_id] = [*ja, local["id"]]
+            sheet["locaisRevelados"] = todos
+            return local["titulo"]
+    return ""
+
+
 def mapa_da_saga(saga_id: str, sheet: dict | None, em_andamento: set[str] | None = None) -> dict | None:
     """Mapa da saga para a ficha. em_andamento: roteiros com missão aberta (o ato vira 'atual')."""
     dados = _dados("saga-1") if saga_id == "cicatriz-do-multiverso" else None
@@ -74,9 +93,10 @@ def mapa_da_saga(saga_id: str, sheet: dict | None, em_andamento: set[str] | None
     atos = {a["numero"]: a for a in publica_saga(saga, sheet or {})["atos"]}
     revelados = {n for n, a in atos.items() if a["estado"] in {"disponivel", "concluido"}}
     locais = {l["id"]: l for l in dados["locais"]}
+    extras = set(((sheet or {}).get("locaisRevelados") or {}).get(saga_id) or [])
     nos, arestas = [], []
     for local in dados["locais"]:
-        visivel = local["revelaNoAto"] is None or local["revelaNoAto"] in revelados
+        visivel = local["revelaNoAto"] is None or local["revelaNoAto"] in revelados or local["id"] in extras
         nos.append(_no("local-" + local["id"], "local", local["titulo"] if visivel else "Terra incógnita",
                        local["titulo"] if visivel else "Sob a névoa", local["x"], local["y"],
                        "pendente" if visivel else "bloqueado", local["icone"] if visivel else "nevoa",
