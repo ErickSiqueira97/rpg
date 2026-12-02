@@ -246,6 +246,10 @@ class Narrator:
                     # Antes da prosa: a mesa anima enquanto o narrador escreve.
                     yield GameEvent("dados", {"mesa": resolved["mesa"]})
                 character.sheet = resolved.get("sheet") or character.sheet
+                if int((character.sheet or {}).get("xpChamadoPendente") or 0) > 0:
+                    # Chamado do Poço: XP dos objetivos do dia cumpridos neste turno.
+                    pendente = int(character.sheet.pop("xpChamadoPendente"))
+                    character.sheet = recompute_pe(grant_xp(character.sheet, pendente, character.attributes["vigor"]), character.attributes)
                 locked_world = resolved.get("mundo") or memory["mundo"]
                 eco_contexto = eco.contexto(self.store, character_id=character.id, personagem=character.name,
                                             saga_id=saga_id, world=locked_world)

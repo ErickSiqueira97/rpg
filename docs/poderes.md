@@ -103,6 +103,27 @@ Pronto e testado (`tests/test_motor_condicoes.py`, semente fixa). Onde está cad
 
 Nenhuma entrada nova de conteúdo ainda: o registro de reações começa vazio e as técnicas novas entram nas Etapas 1 a 3.
 
+## Etapa 1: fontes de poder (branch `feat/fontes-de-poder`)
+
+As 12 fontes ficam em `app/engine/fontes.py` (registro e regras) e na ficha em `fontes` (ids). Fôlego vem para quem tem PE e o Chamado do Poço vale para todos; as outras dez ainda não têm fonte no mundo para o jogador (chegam pelo kit do arquétipo, Etapa 6, e pela história, Etapa 5). A aba Técnicas mostra as fontes do herói, os objetivos do dia e o seletor de Voto.
+
+| Fonte | Como se usa | Custo e usos | Efeito no motor |
+| --- | --- | --- | --- |
+| Fôlego | qualquer técnica | PE da técnica | é o PE |
+| Voto | seletor na aba Técnicas (1 voto por vez) | sem custo | cumprido: +2 no ataque e +1 dado; quebrado: técnica apagada até o descanso longo |
+| Forja do Preço | "forjo/transmuto ..." fora de combate | 20 Runas, ou -2 PV máximos na missão + marca de forja | vantagem no próximo teste |
+| Pacto do Avesso | "... pelo pacto" numa técnica | 0 PE, 1 marca de pacto | +1 dado; a cada 3 marcas, favor pendente na história |
+| Despertar | "desperto" abaixo de 25% da vida | 1 por missão | 3 rodadas: vantagem nos ataques e +1d6 de dano; depois Exausto 2 rodadas |
+| Marca de Linhagem | reação automática | 1 por missão | o ataque que ia acertar erra; vantagem em Percepção e Investigação contra ilusão |
+| Arma de Nome | "libero a arma" | 1 por missão | 3 rodadas: dado da arma +2 passos; cortante +1d4, perfurante crítico 19, contundente derruba |
+| Eco Invocado | "invoco um eco" | 4 PE, 1 por missão | aliado por 3 rodadas: +4 no ataque, 1d8 + 2 necrótico |
+| Afinidade | elemento da Via ou `elementoAfinidade` | sem custo | +2 de dano nas técnicas do elemento |
+| Território | "meu território: luz/cobertura/ruído" | 1 por descanso longo (ou por missão) | 2 rodadas com vantagem em ataques e testes |
+| Chamado do Poço | automático | 3 objetivos por dia | 25 XP por objetivo (vencer um inimigo, passar num teste de perícia, usar uma técnica) |
+| Rito do Sino | "faço o rito do sino de proteção/comunicação/passagem" fora de combate | sem custo | proteção: nível + 4 PV temporários; comunicação e passagem viram fato travado |
+
+Testes: `tests/test_fontes_de_poder.py` (semente fixa, mais a API da aba Técnicas).
+
 ### Catálogo atual do jogo
 
 | Onde | Nome atual | Proposta | Por quê |
