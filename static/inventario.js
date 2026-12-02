@@ -385,7 +385,9 @@
     if (pose) g.setAttribute("transform", pose);
   }
 
-  function figura(porSlot, estado, previa) {
+  // reaproveitar: o <image> do boneco do desenho anterior. Movê-lo para o desenho novo evita o
+  // instante em que a imagem recarrega e o quadro fica bege e vazio (2a).
+  function figura(porSlot, estado, previa, reaproveitar) {
     const vestido = Object.assign({}, porSlot);
     if (previa && previa.slot) vestido[previa.slot] = previa;
     const arma = vestido.arma;
@@ -403,7 +405,7 @@
     ])]));
     ordem.forEach((slot) => {
       if (slot === "corpo") {
-        desenho.append(svg("image", { href: VITRUVIO, x: 0, y: 0, width: 340, height: 340, "data-camada": "corpo", class: "inv-vitruvio" }));
+        desenho.append(reaproveitar || svg("image", { href: VITRUVIO, x: 0, y: 0, width: 340, height: 340, "data-camada": "corpo", class: "inv-vitruvio" }));
         return;
       }
       const eprevia = Boolean(previa && previa.slot === slot);
@@ -415,8 +417,6 @@
         desenho.append(atras);
         return;
       }
-      const nome = porSlot[slot] ? porSlot[slot].nome : "";
-      if (!eprevia && estado.desenhado && nome !== (estado.desenhado[slot] || "")) g.classList.add(nome ? "inv-entra" : "inv-sai");
       if (estado.sel && estado.sel.tipo === "slot" && estado.sel.valor === slot) g.classList.add("inv-realce");
       desenho.append(g);
     });
@@ -426,8 +426,6 @@
       desenho.prepend(ing.defs);
       desenho.querySelectorAll("g[data-camada]").forEach((g) => rpgArte.darVolume(g, ing.ids));
     }
-    estado.desenhado = {};
-    ESPACOS.forEach((e) => { estado.desenhado[e.slot] = porSlot[e.slot] ? porSlot[e.slot].nome : ""; });
     return desenho;
   }
 
@@ -661,16 +659,21 @@
     const corpo = html("div", "inv-det-corpo");
     const botoes = html("div", "inv-det-acoes");
     let outras = null;
+    let perigo = null;
 
     if (sel.tipo === "slot") {
       const espaco = (dados.inventario.espacos || []).find((e) => e.slot === sel.valor) || { slot: sel.valor, nome: sel.valor };
       const item = porSlot[sel.valor];
       if (item) {
         corpo.append(cabecalhoItem(item, espaco.nome), ...corpoItem(item, dados.inventario.conjuntos));
-        if (!bloqueado && acoes.desequipar) botoes.append(botao("Desequipar", "botao-secundario", () => {
-          selecionar({ tipo: "item", valor: item.nome + "#0" }, true);
-          acoes.desequipar(sel.valor);
-        }));
+        if (!bloqueado && acoes.desequipar) {
+          const tirar = botao("Desequipar", "botao-secundario", () => {
+            selecionar({ tipo: "item", valor: item.nome + "#0" }, true);
+            acoes.desequipar(sel.valor);
+          });
+          tirar.setAttribute("aria-label", "Desequipar " + rotulo(item.nome));
+          botoes.append(tirar);
+        }
       } else {
         const topo = html("div", "inv-det-topo");
         const moldura = html("span", "inv-moldura");
@@ -719,25 +722,25 @@
             selecionar({ tipo: "slot", valor: opcao.slot }, true);
             acoes.equipar(linha.nome);
           });
+          const atualNome = atual ? rotulo(atual.nome) : "";
+          b.setAttribute("aria-label", "Equipar " + rotulo(linha.nome) + (atualNome ? " no lugar de " + atualNome : ""));
           if (opcao.permitido === false) b.disabled = true;
           botoes.append(b);
         }
       }
       if (!bloqueado) {
-        if (acoes.usar && linha.usavel) botoes.append(botao("Usar", "botao-selo", () => acoes.usar(linha.nome)));
+        if (acoes.usar && linha.usavel) {
+          const usar = botao("Usar", "botao-selo", () => acoes.usar(linha.nome));
+          usar.setAttribute("aria-label", "Usar " + rotulo(linha.nome));
+          botoes.append(usar);
+        }
         if (acoes.estudar && linha.categoria === "livro") botoes.append(botao("Estudar", "botao-secundario", () => acoes.estudar(linha.nome)));
-        if (acoes.guardar) botoes.append(botao("Guardar no baú", "botao-secundario", () => { selecionar(null, true); acoes.guardar(linha.nome); }));
-        if (acoes.descartar) botoes.append(botao("Descartar", "link item-perigo", async () => {
-          const ok = await window.rpgConfirmar({
-            titulo: "Descartar " + rotulo(linha.nome) + "?",
-            texto: "O item some da mochila e não volta.",
-            confirmar: "Descartar item",
-            cancelar: "Manter na mochila",
-          });
-          if (!ok) return;
-          selecionar(null, true);
-          acoes.descartar(linha.nome);
-        }));
+        if (acoes.guardar) {
+          const guardar = botao("Guardar no baú", "botao-secundario", () => { selecionar(null, true); acoes.guardar(linha.nome); });
+          guardar.setAttribute("aria-label", "Guardar " + rotulo(linha.nome) + " no baú");
+          botoes.append(guardar);
+        }
+        if (acoes.descartar) perigo = blocoDescartar(linha, acoes, () => selecionar(null, true), window.rpgConfirmar);
       }
     }
     const cabecalho = html("div", "det-cabecalho");
@@ -746,12 +749,45 @@
     cabecalho.append(fechar);
     painel.append(cabecalho, corpo);
     if (botoes.childElementCount) painel.append(botoes);
+    if (perigo) painel.append(perigo);
     if (outras) painel.append(outras);
     const assinatura = sel.tipo + ":" + sel.valor;
     if (assinatura !== estado.ultimaSel) painel.classList.add("inv-surge");
     estado.ultimaSel = assinatura;
     return painel;
   }
+
+  // 2e/2f: "Descartar" fica longe das outras ações, em cor de perigo e sempre com confirmação.
+  // Item insubstituível (da história) vem com o motivo do servidor: o botão fica desabilitado e o
+  // motivo aparece escrito logo abaixo. confirmar: a função rpgConfirmar (injetada para os testes).
+  function blocoDescartar(linha, acoes, aoDescartar, confirmar) {
+    const bloco = html("div", "inv-det-perigo");
+    const nome = rotulo(linha.nome);
+    const b = botao("Descartar", "botao-perigo", async () => {
+      const ok = await confirmar({
+        titulo: "Descartar " + nome + "?",
+        texto: "Esta ação não pode ser desfeita.",
+        confirmar: "Descartar",
+        cancelar: "Cancelar",
+        perigo: true,
+      });
+      if (!ok) return;
+      if (aoDescartar) aoDescartar();
+      acoes.descartar(linha.nome);
+    });
+    b.setAttribute("aria-label", "Descartar " + nome);
+    bloco.append(b);
+    if (linha.motivoNaoDescarta) {
+      b.disabled = true;
+      const motivo = html("p", "inv-det-motivo", linha.motivoNaoDescarta);
+      motivo.id = "inv-motivo-" + (++seqMotivo).toString(36);
+      b.setAttribute("aria-describedby", motivo.id);
+      bloco.append(motivo);
+      bloco.dataset.bloqueado = "true";
+    }
+    return bloco;
+  }
+  let seqMotivo = 0;
 
   // ------------------------------------------------------------------ mochila em grade
   function filtrar(mochila, estado) {
@@ -775,7 +811,7 @@
     return Math.sign(saldo);
   }
 
-  function grade(mochila, estado, selecionar) {
+  function grade(mochila, estado, selecionar, acaoPrincipal) {
     const ul = html("ul", "inv-grade");
     const lista = filtrar(mochila, estado);
     lista.forEach((l) => {
@@ -783,6 +819,15 @@
       const b = botao("", "inv-celula", () => selecionar(estado.sel && estado.sel.valor === l.chaveTela ? null : { tipo: "item", valor: l.chaveTela }));
       b.dataset.raridade = l.raridade || "comum";
       b.setAttribute("aria-pressed", estado.sel && estado.sel.tipo === "item" && estado.sel.valor === l.chaveTela ? "true" : "false");
+      b.dataset.chave = l.chaveTela;
+      // Teclado (2g): Enter escolhe o item; Enter de novo no item escolhido equipa (ou usa).
+      b.addEventListener("keydown", (evento) => {
+        if (evento.key !== "Enter" || b.getAttribute("aria-pressed") !== "true" || !acaoPrincipal) return;
+        const fazer = acaoPrincipal(l);
+        if (!fazer) return;
+        evento.preventDefault();
+        fazer();
+      });
       b.setAttribute("aria-label", rotulo(l.nome) + (l.quantidade > 1 ? ", " + l.quantidade + " unidades" : "") + ", " + (l.raridadeNome || "Comum"));
       const moldura = medalha(l, l.raridade);
       if (l.quantidade > 1) moldura.append(html("span", "inv-qtd", "×" + l.quantidade));
@@ -857,6 +902,33 @@
     return barra;
   }
 
+  // 2d: ocupação da mochila. Com limite (capacidade do servidor, que já soma os itens de espaço
+  // extra): "x/y espaços" e aviso de cheia. Sem limite (regra atual): "x itens · sem limite".
+  function contagemMochila(unidades, capacidade) {
+    const caixa = html("span", "inv-contagem");
+    const itens = unidades + (unidades === 1 ? " item" : " itens");
+    if (typeof capacidade !== "number") {
+      caixa.textContent = itens + " · sem limite de espaço";
+      caixa.dataset.estado = "livre";
+      return caixa;
+    }
+    const cheia = unidades >= capacidade;
+    caixa.dataset.estado = cheia ? "cheia" : unidades >= capacidade - 2 ? "quase" : "livre";
+    caixa.append(html("span", "inv-contagem-numero", unidades + "/" + capacidade + " espaços"));
+    if (cheia) caixa.append(html("strong", "inv-contagem-cheia", " · Mochila cheia: descarte ou guarde algo para pegar mais"));
+    const barra = html("span", "inv-capacidade");
+    barra.setAttribute("role", "meter");
+    barra.setAttribute("aria-label", "Ocupação da mochila");
+    barra.setAttribute("aria-valuemin", "0");
+    barra.setAttribute("aria-valuemax", String(capacidade));
+    barra.setAttribute("aria-valuenow", String(Math.min(unidades, capacidade)));
+    const cheio = html("span", "inv-capacidade-cheio");
+    cheio.style.width = Math.min(100, Math.round((unidades / Math.max(1, capacidade)) * 100)) + "%";
+    barra.append(cheio);
+    caixa.append(barra);
+    return caixa;
+  }
+
   // ------------------------------------------------------------------ conjuntos
   function conjuntos(todos) {
     const lista = (todos || []).filter((c) => c.vestidas > 0);
@@ -906,6 +978,15 @@
     const selItem = estado.sel && estado.sel.tipo === "item" ? mochila.find((l) => l.chaveTela === estado.sel.valor) : null;
     const previa = selItem && selItem.equipar && selItem.equipar.permitido !== false ? selItem : null;
 
+    // Espaços que mudaram desde o último desenho: só o ícone deles anima (a silhueta fica parada).
+    const mudou = {};
+    ESPACOS.forEach((e) => {
+      const nome = porSlot[e.slot] ? porSlot[e.slot].nome : "";
+      if (estado.desenhado && nome !== (estado.desenhado[e.slot] || "")) mudou[e.slot] = nome ? "entra" : "sai";
+    });
+    estado.desenhado = {};
+    ESPACOS.forEach((e) => { estado.desenhado[e.slot] = porSlot[e.slot] ? porSlot[e.slot].nome : ""; });
+
     // Palco: espaços dos dois lados e o personagem no meio.
     const colunas = { esq: html("div", "inv-coluna inv-esq"), dir: html("div", "inv-coluna inv-dir") };
     ESPACOS.forEach((e) => {
@@ -920,13 +1001,19 @@
       b.setAttribute("aria-pressed", estado.sel && estado.sel.tipo === "slot" && estado.sel.valor === e.slot ? "true" : "false");
       b.setAttribute("aria-label", nome + ": " + (item ? rotulo(item.nome) + ", " + (item.raridadeNome || "Comum") : "vazio"));
       b.title = item ? rotulo(item.nome) : nome + " vazio";
-      b.append(item ? figuraDoItem(item, 64) : figuraDoEspaco(e.slot, 64), html("span", "inv-espaco-rotulo", ROTULO_CURTO[e.slot] || nome));
+      const iconeEspaco = item ? figuraDoItem(item, 64) : figuraDoEspaco(e.slot, 64);
+      if (mudou[e.slot]) {
+        iconeEspaco.classList.add("inv-espaco-" + mudou[e.slot]);
+        b.dataset.mudou = mudou[e.slot];
+      }
+      b.append(iconeEspaco, html("span", "inv-espaco-rotulo", ROTULO_CURTO[e.slot] || nome));
       colunas[e.lado].append(b);
     });
     const palco = html("div", "inv-palco");
     palco.dataset.ampliado = estado.ampliado ? "true" : "false";
     const centro = html("div", "inv-centro");
-    centro.append(figura(porSlot, estado, previa));
+    const boneco = host.querySelector(".inv-vitruvio");
+    centro.append(figura(porSlot, estado, previa, boneco));
     const ampliar = botao(estado.ampliado ? "Reduzir" : "Ampliar", "inv-ampliar", () => { estado.ampliado = !estado.ampliado; renderizar(host, dados); });
     ampliar.setAttribute("aria-pressed", estado.ampliado ? "true" : "false");
     centro.append(ampliar);
@@ -946,14 +1033,23 @@
     secaoMochila.setAttribute("aria-label", "Mochila");
     const cab = html("div", "inv-mochila-cab");
     const unidades = mochila.reduce((soma, l) => soma + (l.quantidade || 1), 0);
-    cab.append(html("h3", null, "Mochila"), html("span", "inv-contagem", unidades + (unidades === 1 ? " item" : " itens")));
+    cab.append(html("h3", null, "Mochila"), contagemMochila(unidades, inv.capacidade));
     let gradeAtual = null;
+    const acaoPrincipal = (l) => {
+      const acoes = dados.acoes || {};
+      if (dados.bloqueado) return null;
+      if (l.equipar && l.equipar.permitido !== false && acoes.equipar) {
+        return () => { selecionar({ tipo: "slot", valor: l.equipar.slot }, true); acoes.equipar(l.nome); };
+      }
+      if (l.usavel && acoes.usar) return () => acoes.usar(l.nome);
+      return null;
+    };
     const atualizarGrade = () => {
-      const nova = grade(mochila, estado, selecionar);
+      const nova = grade(mochila, estado, selecionar, acaoPrincipal);
       gradeAtual.replaceWith(nova);
       gradeAtual = nova;
     };
-    gradeAtual = grade(mochila, estado, selecionar);
+    gradeAtual = grade(mochila, estado, selecionar, acaoPrincipal);
     secaoMochila.append(cab, barraMochila(dados, mochila, estado, atualizarGrade), gradeAtual);
 
     host.classList.add("inventario");
@@ -979,6 +1075,6 @@
   // Peças reaproveitadas pela loja (mesmos ícones, mesma ficha, mesma comparação).
   window.rpgInventario = {
     renderizar, ESPACOS,
-    pecas: { botaoFecharDetalhe, resumoDaTroca, rotulo, naipeDoItem, marcaNaipe, arteDe, imagemArte, figuraDoItem, figuraDoEspaco, garantirIcones, icone, iconeDoItem, corpoItem, comparacao, saldoDaTroca, seloRaridade, seloEstado, medalha, html, botao },
+    pecas: { blocoDescartar, contagemMochila, botaoFecharDetalhe, resumoDaTroca, rotulo, naipeDoItem, marcaNaipe, arteDe, imagemArte, figuraDoItem, figuraDoEspaco, garantirIcones, icone, iconeDoItem, corpoItem, comparacao, saldoDaTroca, seloRaridade, seloEstado, medalha, html, botao },
   };
 })();

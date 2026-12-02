@@ -46,7 +46,8 @@ def test_acao_aparece_uma_vez_so_no_painel_de_detalhes():
     # Equipar/Trocar, Desequipar e Descartar só são criados dentro do painel de detalhes.
     assert JS.count('"Desequipar"') == 1
     assert JS.count('opcao.substitui ? "Trocar" : "Equipar"') == 1
-    assert JS.count('"Descartar"') == 1
+    # O botão "Descartar" existe uma vez; o outro "Descartar" é o do diálogo de confirmação.
+    assert JS.count('botao("Descartar"') == 1 and 'confirmar: "Descartar"' in JS
 
 
 def test_pronto_para_arte_propria_por_item():

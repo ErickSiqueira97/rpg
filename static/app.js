@@ -23,6 +23,13 @@ function say(text) {
   statusEl.textContent = text || "";
 }
 
+// Resultado de ação com item (equipar, desequipar, descartar, comprar, usar, baú): aviso rápido
+// visível em qualquer ponto da tela, em vez da linha de status do topo (2c).
+function avisarItem(texto, tipo) {
+  if (window.rpgAviso) rpgAviso.mostrar(texto, tipo);
+  else say(texto);
+}
+
 function renderizarReferencias(resultados, raiz, escolher) {
   raiz.replaceChildren();
   if (!resultados.length) {
@@ -1973,9 +1980,9 @@ async function acaoCidade(caminho, corpo) {
     });
     cidadeData = data.cidade;
     renderizarCidade();
-    say((data.linhas || []).join(" "));
+    avisarItem((data.linhas || []).join(" "), data.ok === false ? "erro" : "ok");
   } catch (error) {
-    say(error.message);
+    avisarItem(error.message, "erro");
   }
 }
 
@@ -1988,7 +1995,7 @@ async function comprarNaCidade(item) {
   });
   cidadeData = data.cidade;
   renderizarCidade();
-  say((data.linhas || []).join(" "));
+  avisarItem((data.linhas || []).join(" "), data.ok === false ? "erro" : "ok");
   rpgCelebrar("Comprado", rpgInventario.pecas.rotulo(item.nome || ""), "compra");
 }
 
@@ -2003,9 +2010,9 @@ async function alterarEquipamentoCidade(action, item) {
     });
     cidadeData = data.cidade;
     renderizarCidade();
-    say((data.linhas || []).join(" "));
+    avisarItem((data.linhas || []).join(" "), data.ok === false ? "erro" : "ok");
   } catch (error) {
-    say(error.message);
+    avisarItem(error.message, "erro");
   }
 }
 
@@ -2760,14 +2767,14 @@ document.querySelector("#comprar").addEventListener("click", async () => {
       method: "POST",
       body: JSON.stringify({ item: document.querySelector("#loja-item").value, chave }),
     });
-    say((data.linhas || []).join(" "));
+    avisarItem((data.linhas || []).join(" "), data.ok === false ? "erro" : "ok");
     if (data.mundo) {
       document.querySelector("#mundo").textContent = resumoMundo(data.mundo);
       if (fichaAtual && data.detalhamentoFicha) fichaAtual.detalhamento = data.detalhamentoFicha;
       preencherPainel(data.mundo, resumoSagaAtual, fichaAtual);
     }
   } catch (error) {
-    say(error.message);
+    avisarItem(error.message, "erro");
   }
 });
 
@@ -3310,9 +3317,9 @@ async function acaoMissao(caminho, corpo) {
     });
     if (fichaAtual && data.detalhamentoFicha) fichaAtual.detalhamento = data.detalhamentoFicha;
     preencherPainel(data.mundo, resumoSagaAtual, fichaAtual);
-    say((data.linhas || []).join(" "));
+    avisarItem((data.linhas || []).join(" "), data.ok === false ? "erro" : "ok");
   } catch (error) {
-    say(error.message);
+    avisarItem(error.message, "erro");
   }
 }
 
@@ -3328,9 +3335,9 @@ async function alterarEquipamento(action, item) {
     if (fichaAtual && data.detalhamentoFicha) fichaAtual.detalhamento = data.detalhamentoFicha;
     document.querySelector("#mundo").textContent = resumoMundo(data.mundo);
     preencherPainel(data.mundo, resumoSagaAtual, fichaAtual);
-    say((data.linhas || []).join(" "));
+    avisarItem((data.linhas || []).join(" "), data.ok === false ? "erro" : "ok");
   } catch (error) {
-    say(error.message);
+    avisarItem(error.message, "erro");
   }
 }
 

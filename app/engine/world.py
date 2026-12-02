@@ -179,7 +179,9 @@ def city_buy(satchel: dict, item_id: str, chave: str = "") -> dict:
     if runas < cost:
         return {"ok": False, "linhas": [f"Faltam Runas ({runas}/{cost})."], "satchel": satchel}
     satchel["runas"] = runas - cost
-    linhas = [f"Compra: {item['nome']} por {cost} Runas."]
+    from app.frases import frase
+
+    linhas = [frase("comprar", item["nome"], preco=cost)]
     if item["colateral"] == "casa":
         satchel["casa"] = True
         linhas.append("A casa é um descanso longo seguro no Porto de Véspera.")
@@ -289,7 +291,9 @@ def buy(world: dict, item_id: str, seed: str) -> dict:
     if item["colateral"] == "casa" and world.get("casa"):
         return {"ok": False, "linhas": ["Você já tem uma casa."]}
     world["runas"] = runas - cost
-    lines = [f"Compra: {item['nome']} por {cost} Runas."]
+    from app.frases import frase
+
+    lines = [frase("comprar", item["nome"], preco=cost)]
     if item["colateral"] == "casa":
         world["casa"] = True
         world["seguro"] = True

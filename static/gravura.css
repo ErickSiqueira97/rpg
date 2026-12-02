@@ -2952,3 +2952,68 @@ dialog.loja .loja-abas[data-continua-esq="true"][data-continua-dir="true"] {
   dialog.loja .loja-moeda-mudou .loja-saldo-runas::before, .gravura .loja-ajuda-resumo::before { animation: none; transition: none; }
   dialog.loja .loja-moeda-chip .loja-saldo, dialog.loja .loja-moeda-chip .loja-saldo-runas { transition: none; }
 }
+
+/* 2a — boneco com tamanho fixo: a silhueta fica parada na troca; só o ícone do espaço anima. */
+.gravura .inv-centro { min-height: 0; }
+.gravura .inv-figura { width: 100%; aspect-ratio: 1 / 1; height: auto; contain: layout paint; }
+.gravura .inv-espaco-entra { animation: inv-espaco-entra 260ms ease-out; }
+.gravura .inv-espaco-sai { animation: inv-espaco-sai 260ms ease-out; }
+@keyframes inv-espaco-entra { from { opacity: 0; transform: scale(0.7); } to { opacity: 1; transform: none; } }
+@keyframes inv-espaco-sai { from { opacity: 0.3; } to { opacity: 1; } }
+
+/* 2c — aviso rápido (toast): canto superior direito no computador, inferior central no celular. */
+.aviso-rapido {
+  position: fixed; inset: 1rem 1rem auto auto; z-index: 1000; margin: 0; max-width: min(24rem, calc(100vw - 2rem));
+  display: flex; align-items: center; gap: 0.5rem; padding: 0.55rem 0.4rem 0.55rem 0.9rem;
+  border: 1px solid #8f7440; border-left: 4px solid #c2a15a; background: #1d160d; color: #f1e6cc;
+  box-shadow: 0 0.5rem 1.4rem rgb(0 0 0 / 45%); font: 400 1rem/1.4 var(--texto, Georgia, serif);
+}
+.aviso-rapido[hidden] { display: none; }
+.aviso-rapido[data-tipo="erro"] { border-left-color: #e07a7f; }
+.aviso-rapido-texto { margin: 0; flex: 1; }
+.aviso-rapido-fechar {
+  display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; min-height: 2.75rem; margin: 0; padding: 0;
+  border: 0; border-radius: 50%; background: transparent; color: #e6d8bb; cursor: pointer;
+}
+.aviso-rapido-fechar:hover { background: rgb(255 255 255 / 8%); }
+.aviso-rapido-fechar:focus-visible { outline: 3px solid #c2a15a; outline-offset: 0; }
+.aviso-rapido-fechar svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.aviso-rapido-entra { animation: aviso-entra 200ms ease-out; }
+@keyframes aviso-entra { from { opacity: 0; transform: translateY(-0.5rem); } to { opacity: 1; transform: none; } }
+@media (max-width: 47.99rem) {
+  .aviso-rapido { inset: auto auto calc(4.75rem + env(safe-area-inset-bottom, 0px)) 50%; transform: translateX(-50%); width: max-content; }
+  .aviso-rapido-entra { animation-name: aviso-entra-baixo; }
+  @keyframes aviso-entra-baixo { from { opacity: 0; transform: translate(-50%, 0.5rem); } to { opacity: 1; transform: translateX(-50%); } }
+}
+
+/* 2d — ocupação da mochila. */
+.gravura .inv-contagem { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.4rem; justify-content: flex-end; font-variant-numeric: lining-nums; }
+.gravura .inv-contagem[data-estado="cheia"] { color: var(--carmim); font-style: normal; }
+.gravura .inv-contagem-cheia { font: 600 var(--fs-min)/1.3 var(--texto); }
+.gravura .inv-capacidade { display: block; flex-basis: 100%; height: 0.35rem; border: 1px solid var(--filete); background: var(--papel); }
+.gravura .inv-capacidade-cheio { display: block; height: 100%; background: var(--ouro); }
+.gravura .inv-contagem[data-estado="quase"] .inv-capacidade-cheio { background: var(--sepia); }
+.gravura .inv-contagem[data-estado="cheia"] .inv-capacidade-cheio { background: var(--carmim); }
+
+/* 2e/2f — "Descartar" afastado das outras ações, em cor de perigo; desabilitado com motivo. */
+.gravura .inv-det-perigo { display: grid; gap: 0.35rem; justify-items: start; margin-top: 1.1rem; padding-top: 0.7rem; border-top: 1px dashed color-mix(in srgb, var(--carmim) 45%, var(--filete)); }
+.gravura .botao-perigo {
+  min-height: 2.75rem; margin: 0; padding: 0.4rem 1rem; border: 1px solid var(--carmim); background: transparent; color: var(--carmim);
+  font: 600 0.95rem/1 var(--texto); text-transform: uppercase; letter-spacing: 0.08em;
+}
+.gravura .botao-perigo:hover:not(:disabled) { background: var(--carmim); color: var(--carmim-tinta); }
+.gravura .botao-perigo:disabled { border-style: dashed; border-color: var(--filete); color: var(--tinta-suave); cursor: not-allowed; }
+.gravura .inv-det-motivo { margin: 0; font: italic 0.95rem/1.4 var(--titulo-italico); color: var(--tinta-suave); }
+.gravura.confirmar .confirmar-acoes .botao-perigo { background: var(--carmim); color: var(--carmim-tinta); }
+
+/* 2g — foco visível com anel dourado (mais um contorno escuro, para ter contraste no papel claro). */
+.gravura .inventario :focus-visible, dialog.loja :focus-visible, .gravura .inventario button:focus-visible, dialog.loja button:focus-visible {
+  outline: 3px solid var(--ouro); outline-offset: 2px; box-shadow: 0 0 0 5px color-mix(in srgb, var(--tinta) 55%, transparent);
+}
+.gravura .inventario input:focus-visible, dialog.loja input:focus-visible, dialog.loja select:focus-visible, .gravura .inventario select:focus-visible { outline: 3px solid var(--ouro); outline-offset: 1px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .gravura .inv-espaco-entra, .gravura .inv-espaco-sai, .aviso-rapido-entra { animation: none; }
+  .gravura .inventario *, .gravura .inventario *::before, .gravura .inventario *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
+  dialog.loja *, dialog.loja *::before, dialog.loja *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
+}

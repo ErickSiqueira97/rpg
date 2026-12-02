@@ -10,6 +10,7 @@ Preços: 1 Runa equivale a 1 peça de ouro do SRD 5.2 (a Poção de Cura custa 5
 from __future__ import annotations
 
 from app.items import ITEMS
+from app.frases import frase
 
 CATEGORIAS_LOJA = {
     "arsenal": "Arsenal",
@@ -244,9 +245,9 @@ def comprar(satchel: dict, comerciante_id: str, oferta_id: str, capacidade: int 
     if item.get("servicoId"):
         satchel["casa"] = True
         nome = SERVICOS[item["servicoId"]]["nome"]
-        linhas = [f"Compra: {nome} por {preco} Runas.", "A casa é um descanso longo seguro e tem um baú para guardar itens."]
+        linhas = [frase("comprar", nome, preco=preco), "A casa é um descanso longo seguro e tem um baú para guardar itens."]
     else:
         nome = ITEMS[item["itemId"]]["nome"]
         satchel["inventario"] = list(satchel.get("inventario") or []) + [nome]
-        linhas = [f"Compra: {nome} por {preco} Runas.", f"{nome} foi para a mochila."]
+        linhas = [frase("comprar", nome, preco=preco), "Foi para a mochila."]
     return {"ok": True, "linhas": linhas, "itemId": item["id"], "motivo": linhas[0]}

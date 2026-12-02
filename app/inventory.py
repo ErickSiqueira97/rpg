@@ -8,12 +8,21 @@ aparecem agrupados com quantidade; os demais, um por linha. O baú nunca vai par
 from __future__ import annotations
 
 from app.engine.world import consumable_effect
+from app.frases import frase
 from app.items import GRUPOS, descrever, detalhar, item_por_id
 
 # Capacidade ainda não balanceada: None = sem limite. O código já respeita um número se definido.
 MOCHILA_CAPACIDADE: int | None = None
 BAU_CAPACIDADE: int | None = None
 MAX_CHAVES = 30
+
+
+def motivo_insubstituivel(nome: object) -> str:
+    """Itens da história (categoria "especial": pertence pessoal, chaves e achados de missão) não
+    têm outra cópia à venda. Descartar some com eles para sempre, então a mochila não deixa."""
+    if descrever(nome)["categoria"] == "especial":
+        return "Item da sua história: não está à venda em lugar nenhum e pode ser importante numa missão. Por isso não dá para descartá-lo."
+    return ""
 
 
 def chave_item(nome: object) -> str:
@@ -41,6 +50,8 @@ def agrupar(nomes: list, para_equipar: list | None = None) -> list[dict]:
             "empilhavel": empilhavel,
             "usavel": info["categoria"] == "consumivel",
             "equipar": opcoes.get(chave),
+            # 2f: a tela desabilita "Descartar" e mostra o motivo (o servidor recusa do mesmo jeito).
+            "motivoNaoDescarta": motivo_insubstituivel(nome),
         }
         linhas.append(linha)
         if empilhavel:
@@ -127,8 +138,7 @@ def mover_bau(satchel: dict, acao: str, item: str, quantidade: int = 1, chave: s
     destino.extend(movidos)
     satchel["inventario"], satchel["bau"] = mochila, bau
     _lembrar(satchel, chave)
-    verbo = "guardado no baú" if acao == "guardar" else "foi para a mochila"
-    return {"ok": True, "linhas": [f"{movidos[0]} ×{len(movidos)} {verbo}." if len(movidos) > 1 else f"{movidos[0]} {verbo}."]}
+    return {"ok": True, "linhas": [frase(acao, movidos[0], quantidade=len(movidos))]}
 
 
 def descartar(bolsa: dict, item: str, quantidade: int = 1, chave: str = "") -> dict:
@@ -140,10 +150,13 @@ def descartar(bolsa: dict, item: str, quantidade: int = 1, chave: str = "") -> d
     alvo = chave_item(item)
     if sum(1 for nome in mochila if chave_item(nome) == alvo) < quantidade:
         return {"ok": False, "linhas": ["Esse item não está na mochila (se estiver equipado, desequipe antes)."]}
+    motivo = motivo_insubstituivel(item)
+    if motivo:
+        return {"ok": False, "linhas": [motivo]}
     tirados = _tirar(mochila, alvo, quantidade)
     bolsa["inventario"] = mochila
     _lembrar(bolsa, chave)
-    return {"ok": True, "linhas": [f"Descartado: {tirados[0]}" + (f" ×{len(tirados)}." if len(tirados) > 1 else ".")]}
+    return {"ok": True, "linhas": [frase("descartar", tirados[0], quantidade=len(tirados))]}
 
 
 def usar(world: dict, item: str, seed: str, chave: str = "") -> dict:
@@ -170,4 +183,4 @@ def usar(world: dict, item: str, seed: str, chave: str = "") -> dict:
     _tirar(mochila, alvo, 1)
     world["inventario"] = mochila
     _lembrar(world, chave)
-    return {"ok": True, "linhas": [f"Usou: {definicao['nome']}."] + linhas}
+    return {"ok": True, "linhas": [frase("usar", definicao["nome"])] + linhas}
