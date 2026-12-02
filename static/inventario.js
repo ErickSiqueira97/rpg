@@ -513,6 +513,48 @@
     return selo;
   }
 
+  // ------------------------------------------------------------------ botão de fechar detalhe
+  // Um desenho só para o "x" dos painéis de detalhe (loja e mochila). Rótulo acessível "Fechar detalhe",
+  // diferente do "Fechar loja" da janela; o estilo também é outro (redondo, sem moldura de botão).
+  function botaoFecharDetalhe(acao) {
+    const b = botao("", "fechar-detalhe", acao);
+    b.setAttribute("aria-label", "Fechar detalhe");
+    b.title = "Fechar detalhe";
+    const s = svg("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", focusable: "false" });
+    s.append(svg("path", { d: "M6 6 L18 18 M18 6 L6 18" }));
+    b.append(s);
+    return b;
+  }
+
+  // Resumo curto da troca para o cartão (3c): seta para cima "Dano", para baixo "CA". Seta + palavra + cor suave,
+  // nunca só a cor. Os números vêm prontos do servidor (comparacao.linhas); nada é calculado aqui.
+  function resumoDaTroca(comp) {
+    if (!comp) return null;
+    const marcas = [];
+    (comp.linhas || []).forEach((l) => {
+      const d = Math.sign(Number(l.delta) || 0);
+      if (!l.neutro && d) marcas.push({ d, texto: l.rotulo });
+    });
+    if ((comp.ganha || []).length) marcas.push({ d: 1, texto: "efeito" });
+    if ((comp.perde || []).length) marcas.push({ d: -1, texto: "efeito" });
+    if (!marcas.length) return null;
+    const caixa = html("span", "troca-resumo");
+    const falado = [];
+    marcas.slice(0, 3).forEach((m) => {
+      const chip = html("span", "troca-marca");
+      chip.dataset.delta = String(m.d);
+      const seta = svg("svg", { class: "troca-seta", viewBox: "0 0 12 12", "aria-hidden": "true", focusable: "false" });
+      seta.append(svg("path", { d: m.d > 0 ? "M6 1.5 L11 10 L1 10 Z" : "M1 2 L11 2 L6 10.5 Z" }));
+      chip.append(seta, document.createTextNode(m.texto));
+      caixa.append(chip);
+      falado.push((m.d > 0 ? "melhora " : "piora ") + m.texto);
+    });
+    caixa.setAttribute("aria-hidden", "true");
+    caixa.title = falado.join(", ");
+    caixa.dataset.falado = falado.join(", ");
+    return caixa;
+  }
+
   // ------------------------------------------------------------------ painel de detalhes
   function blocoLista(titulo, itens, classe) {
     if (!itens || !itens.length) return null;
@@ -615,8 +657,7 @@
       painel.append(html("p", "inv-dica", "Escolha um espaço do personagem ou um item da mochila para ver os detalhes."));
       return painel;
     }
-    const fechar = botao("Fechar", "inv-fechar", () => selecionar(null));
-    fechar.setAttribute("aria-label", "Fechar detalhes");
+    const fechar = botaoFecharDetalhe(() => selecionar(null));
     const corpo = html("div", "inv-det-corpo");
     const botoes = html("div", "inv-det-acoes");
     let outras = null;
@@ -699,7 +740,11 @@
         }));
       }
     }
-    painel.append(fechar, corpo);
+    const cabecalho = html("div", "det-cabecalho");
+    const topo = corpo.firstChild;
+    if (topo) cabecalho.append(topo);
+    cabecalho.append(fechar);
+    painel.append(cabecalho, corpo);
     if (botoes.childElementCount) painel.append(botoes);
     if (outras) painel.append(outras);
     const assinatura = sel.tipo + ":" + sel.valor;
@@ -934,6 +979,6 @@
   // Peças reaproveitadas pela loja (mesmos ícones, mesma ficha, mesma comparação).
   window.rpgInventario = {
     renderizar, ESPACOS,
-    pecas: { rotulo, naipeDoItem, marcaNaipe, arteDe, imagemArte, figuraDoItem, figuraDoEspaco, garantirIcones, icone, iconeDoItem, corpoItem, comparacao, saldoDaTroca, seloRaridade, seloEstado, medalha, html, botao },
+    pecas: { botaoFecharDetalhe, resumoDaTroca, rotulo, naipeDoItem, marcaNaipe, arteDe, imagemArte, figuraDoItem, figuraDoEspaco, garantirIcones, icone, iconeDoItem, corpoItem, comparacao, saldoDaTroca, seloRaridade, seloEstado, medalha, html, botao },
   };
 })();

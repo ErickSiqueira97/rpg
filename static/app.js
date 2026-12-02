@@ -889,14 +889,73 @@ function abaLojaRunas() {
   return aba ? aba.dataset.aba : "equipamentos";
 }
 
+// Contexto da Loja: cidade, aventura ou duelo. Na aventura e no duelo as abas de Runas somem e a
+// janela abre em Visuais, com o aviso no topo e a prévia do comerciante do lugar (1c).
+function planoDaLojaAtual() {
+  const naCidade = !lobbyEl.hidden;
+  const emDuelo = !naCidade && !document.querySelector("#duelo").hidden;
+  let comerciante = null;
+  if (!naCidade && !emDuelo) {
+    const vende = mundoAtual && mundoAtual.loja && !missaoEncerrada(mundoAtual);
+    comerciante = vende ? [...document.querySelectorAll("#loja-item option")].map((o) => o.textContent.trim()) : [];
+  }
+  const ficha = (fichasAtuais || []).find((f) => f.id === cidadePersonagemId);
+  return rpgLoja.planoDaLoja({ naCidade, emDuelo, temPersonagem: Boolean(ficha), comerciante });
+}
+
+function aplicarPlanoDaLoja(plano) {
+  lojaDialog.querySelectorAll("[role=tab][data-aba]").forEach((aba) => { aba.hidden = !plano.abasRunas; });
+  lojaDialog.dataset.contexto = plano.abasRunas ? "cidade" : "fora";
+  rpgLoja.renderizarAviso(document.querySelector("#loja-aviso-aventura"), plano, plano.comerciante && plano.comerciante.length ? () => {
+    lojaDialog.close();
+    ativarAba("tab-missao");
+    const caixa = document.querySelector("#loja-contexto");
+    caixa.scrollIntoView({ block: "center" });
+    document.querySelector("#loja-item").focus();
+  } : null);
+  if (!plano.abasRunas && lojaDialog.querySelector('[role=tab][data-aba][aria-selected="true"]')) ativarAba(plano.abaInicial);
+}
+
+// Cabeçalho da Loja: as duas moedas separadas, cada uma com seu ícone e nota curta; a da aba
+// aberta fica em destaque (Visuais e Diamantes = Diamantes; as quatro de Runas = Runas).
+function atualizarMoedasLoja() {
+  const aba = lojaDialog.querySelector('.loja-abas [role=tab][aria-selected="true"]');
+  lojaDialog.dataset.moeda = aba && aba.dataset.aba ? "runas" : "diamantes";
+  const runas = document.querySelector("#loja-saldo-runas");
+  const chip = runas.closest(".loja-moeda-chip");
+  const ficha = (fichasAtuais || []).find((f) => f.id === cidadePersonagemId);
+  const temSaldo = !lobbyEl.hidden && ficha && cidadeData && typeof cidadeData.runas === "number";
+  chip.hidden = !temSaldo;
+  if (!temSaldo) return;
+  const antes = runas.dataset.valor;
+  runas.textContent = cidadeData.runas + " Runas";
+  runas.dataset.valor = String(cidadeData.runas);
+  chip.setAttribute("aria-label", cidadeData.runas + " Runas de " + ficha.nome + ", ganhas jogando");
+  if (antes != null && antes !== String(cidadeData.runas)) {
+    chip.classList.remove("loja-moeda-mudou");
+    void chip.offsetWidth;
+    chip.classList.add("loja-moeda-mudou");
+  }
+}
+
+function lojaPrimeiraVisita() {
+  try {
+    if (localStorage.getItem("lojaAjudaVista")) return false;
+    localStorage.setItem("lojaAjudaVista", "1");
+  } catch (erro) { /* sem armazenamento: mostra fechado */ return false; }
+  return true;
+}
+let lojaAjudaAberta = null;
+
 function renderizarLojaRunas() {
   if (!window.rpgLoja) return;
-  const naCidade = !lobbyEl.hidden;
+  const plano = planoDaLojaAtual();
+  aplicarPlanoDaLoja(plano);
+  atualizarMoedasLoja();
   const ficha = (fichasAtuais || []).find((f) => f.id === cidadePersonagemId);
-  let aviso = "";
-  if (!naCidade) aviso = "Você está numa aventura ou duelo. Durante a missão, as compras são feitas no comerciante do lugar (painel Missão); na volta, a loja fica aqui.";
-  else if (!ficha) aviso = "Crie um personagem para comprar com Runas.";
+  const aviso = plano.aviso;
   const pronto = !aviso && cidadeData && cidadeData.vitrine;
+  if (pronto && lojaAjudaAberta === null) lojaAjudaAberta = lojaPrimeiraVisita();
   rpgLoja.renderizar(document.querySelector("#loja-runas"), {
     vitrine: pronto ? cidadeData.vitrine : null,
     aviso: aviso || "Carregando a loja…",
@@ -904,6 +963,7 @@ function renderizarLojaRunas() {
     runas: pronto ? cidadeData.runas : 0,
     casa: pronto ? Boolean(cidadeData.casa) : false,
     personagem: ficha ? ficha.nome : "",
+    primeiraVisita: Boolean(lojaAjudaAberta),
     aoComprar: async (oferta) => {
       const ok = await rpgConfirmar({
         titulo: "Comprar " + rpgInventario.pecas.rotulo(oferta.nome) + "?",
@@ -912,7 +972,7 @@ function renderizarLojaRunas() {
         cancelar: "Voltar à loja",
       });
       if (!ok) return;
-      comprarNaCidade(oferta).catch((error) => say(error.message));
+      comprarNaCidade(oferta).catch((error) => avisarItem(error.message, "erro"));
     },
     aoIrMissao: () => {
       lojaDialog.close();
@@ -922,10 +982,24 @@ function renderizarLojaRunas() {
   });
 }
 
+// Abas da Loja que não cabem no celular: rolam na horizontal, com sombra no lado que continua.
+function atualizarSombrasAbasLoja() {
+  const trilho = lojaDialog.querySelector(".loja-abas");
+  const max = trilho.scrollWidth - trilho.clientWidth;
+  trilho.dataset.continuaEsq = trilho.scrollLeft > 4 ? "true" : "false";
+  trilho.dataset.continuaDir = trilho.scrollLeft < max - 4 ? "true" : "false";
+}
+lojaDialog.querySelector(".loja-abas").addEventListener("scroll", atualizarSombrasAbasLoja, { passive: true });
+window.addEventListener("resize", () => { if (lojaDialog.open) atualizarSombrasAbasLoja(); });
+
 async function abrirLoja(aba) {
   ativarAba(aba || "loja-tab-mesa");
   renderizarLojaRunas();
   if (!lojaDialog.open) lojaDialog.showModal();
+  // A aba escolhida aparece inteira no trilho (no celular, "Diamantes" fica fora da tela).
+  const escolhida = lojaDialog.querySelector('.loja-abas [role=tab][aria-selected="true"]');
+  if (escolhida) escolhida.scrollIntoView({ block: "nearest", inline: "nearest" });
+  atualizarSombrasAbasLoja();
   try {
     colecaoModulo = colecaoModulo || await import("/static/mesa/colecao.js?v=7");
     await colecaoModulo.montarColecao(lojaDialog, {
@@ -949,6 +1023,15 @@ lojaDialog.querySelectorAll("[role=tab][data-aba]").forEach((aba) => aba.addEven
   ativarAba(aba.id);
   renderizarLojaRunas();
 }));
+// Qualquer aba (Visuais, Diamantes, Runas): a moeda em destaque acompanha.
+lojaDialog.querySelectorAll(".loja-abas [role=tab]").forEach((aba) => aba.addEventListener("click", () => {
+  atualizarMoedasLoja();
+  aba.scrollIntoView({ block: "nearest", inline: "nearest" });
+}));
+// Esc com um detalhe aberto fecha só o detalhe; com nada aberto, fecha a Loja.
+lojaDialog.addEventListener("cancel", (event) => {
+  if (!document.querySelector("#loja-painel-runas").hidden && rpgLoja.fecharDetalhe(document.querySelector("#loja-runas"))) event.preventDefault();
+});
 document.querySelector("#abrir-loja").addEventListener("click", () => abrirLoja());
 // Aba Diamantes: compra com Pix (static/diamantes.js). O saldo da Loja se atualiza quando o servidor credita.
 async function atualizarColecaoLoja() {

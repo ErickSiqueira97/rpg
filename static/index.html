@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap">
   <link rel="stylesheet" href="/static/styles.css?v=11">
-  <link rel="stylesheet" href="/static/gravura.css?v=71">
+  <link rel="stylesheet" href="/static/gravura.css?v=72">
   <link rel="stylesheet" href="/static/mapa.css?v=18">
   <link rel="stylesheet" href="/static/mesa/mesa.css?v=11">
   <script src="/static/tema.js?v=5"></script>
@@ -696,12 +696,16 @@
 
   <dialog id="loja-dialog" class="gravura perfil loja" aria-labelledby="loja-titulo">
     <header class="loja-cabecalho">
-      <div>
+      <div class="loja-cabecalho-titulo">
         <h2 id="loja-titulo">Loja</h2>
-        <p id="loja-saldo" class="loja-saldo"></p>
+        <div class="loja-moedas" role="group" aria-label="Seus saldos">
+          <p class="loja-moeda-chip" data-moeda="diamantes"><span id="loja-saldo" class="loja-saldo">Diamantes</span> <small>só visuais</small></p>
+          <p class="loja-moeda-chip" data-moeda="runas"><span id="loja-saldo-runas" class="loja-saldo-runas">Runas</span> <small>ganhas jogando</small></p>
+        </div>
       </div>
-      <button type="button" id="fechar-loja">Fechar</button>
+      <button type="button" id="fechar-loja" class="fechar-loja" aria-label="Fechar loja"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6 L18 18 M18 6 L6 18"/></svg><span>Fechar loja</span></button>
     </header>
+    <div id="loja-aviso-aventura" class="loja-aviso-aventura" role="note" hidden></div>
     <div role="tablist" aria-label="Seções da loja" class="loja-abas">
       <button type="button" role="tab" id="loja-tab-mesa" aria-controls="loja-painel-mesa" aria-selected="true">Visuais</button>
       <button type="button" role="tab" id="loja-tab-equipamentos" aria-controls="loja-painel-runas" aria-selected="false" data-aba="equipamentos">Equipamentos</button>
@@ -853,14 +857,14 @@
   <script src="/static/arte.js?v=5"></script>
   <script src="/static/cosmeticos.js?v=2"></script>
   <script src="/static/retrato.js?v=9"></script>
-  <script src="/static/inventario.js?v=18"></script>
-  <script src="/static/loja.js?v=8"></script>
+  <script src="/static/inventario.js?v=19"></script>
+  <script src="/static/loja.js?v=9"></script>
   <script src="/static/diamantes.js?v=7"></script>
   <script src="/static/mapa.js?v=18"></script>
   <script src="/static/banner.js?v=4"></script>
   <script src="/static/historias.js?v=2"></script>
   <script src="/static/acao.js?v=3"></script>
-  <script src="/static/app.js?v=59"></script>
+  <script src="/static/app.js?v=60"></script>
   <script src="/static/duelos.js?v=18"></script>
   <script src="/static/grupo.js?v=9"></script>
 </body>
