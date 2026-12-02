@@ -9,9 +9,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap">
   <link rel="stylesheet" href="/static/styles.css?v=10">
-  <link rel="stylesheet" href="/static/gravura.css?v=61">
+  <link rel="stylesheet" href="/static/gravura.css?v=62">
   <link rel="stylesheet" href="/static/mapa.css?v=13">
-  <link rel="stylesheet" href="/static/mesa/mesa.css?v=9">
+  <link rel="stylesheet" href="/static/mesa/mesa.css?v=10">
   <script src="/static/tema.js?v=3"></script>
 </head>
 <body>
@@ -529,6 +529,7 @@
             <p class="atalhos-rotulo" id="atalhos-rotulo">Ideias para esta cena <span>(preenchem o campo; você pode editar antes de enviar)</span></p>
             <div class="atalhos-lista" role="group" aria-labelledby="atalhos-rotulo"></div>
           </div>
+          <p id="acao-dado" class="acao-dado" role="status" aria-live="polite" hidden></p>
           <label for="texto">Sua ação</label>
           <textarea id="texto" name="texto" maxlength="1500" placeholder="Descreva o que seu personagem faz, diz ou tenta." aria-describedby="acao-dica"></textarea>
           <p id="acao-dica" class="acao-dica">Enter age · Shift+Enter quebra a linha. O motor decide se há teste e rola os dados; o narrador conta o que aconteceu.</p>
@@ -852,8 +853,8 @@
   <script src="/static/mapa.js?v=13"></script>
   <script src="/static/banner.js?v=2"></script>
   <script src="/static/historias.js?v=1"></script>
-  <script src="/static/acao.js?v=1"></script>
-  <script src="/static/app.js?v=52"></script>
+  <script src="/static/acao.js?v=2"></script>
+  <script src="/static/app.js?v=53"></script>
   <script src="/static/duelos.js?v=15"></script>
   <script src="/static/grupo.js?v=7"></script>
 </body>

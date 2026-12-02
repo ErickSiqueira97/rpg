@@ -43,11 +43,13 @@ function montar(enviarTurno, mesaPendente) {
   const comecar = new Elemento(doc, "button");
   const aviso = new Elemento(doc, "p");
   aviso.hidden = true;
-  const envio = criarEnvioDeAcao({ form, campo, botao, aviso, outros: [comecar], enviarTurno, mesaPendente });
+  const avisoDado = new Elemento(doc, "p");
+  avisoDado.hidden = true;
+  const envio = criarEnvioDeAcao({ form, campo, botao, aviso, avisoDado, outros: [comecar], enviarTurno, mesaPendente });
   // Como no navegador: clicar num botão de envio desabilitado não submete o formulário.
   const clicarAgir = () => { if (!botao.disabled) form.dispatch("submit"); };
   const apertarEnter = () => campo.dispatch("keydown", { key: "Enter", shiftKey: false });
-  return { envio, form, campo, botao, comecar, aviso, clicarAgir, apertarEnter };
+  return { envio, form, campo, botao, comecar, aviso, avisoDado, clicarAgir, apertarEnter };
 }
 
 const tick = () => new Promise((r) => setImmediate(r));
@@ -172,4 +174,24 @@ test("campo vazio não envia", async () => {
   await tick();
   assert.equal(chamadas, 0);
   assert.equal(t.aviso.dataset.tipo, "erro");
+});
+
+test("com o d20 pendente, o aviso acima do campo diz \"Role o dado para continuar\"", async () => {
+  let terminar;
+  const t = montar(() => new Promise((r) => { terminar = r; }));
+  t.campo.value = "Salto sobre a fenda.";
+  t.clicarAgir();
+  assert.equal(t.aviso.texto, PENSANDO);
+  t.envio.dadoPendente(true);
+  assert.equal(t.avisoDado.hidden, false);
+  assert.equal(t.avisoDado.textContent, "Role o dado para continuar.");
+  assert.equal(DADO_PENDENTE, "Role o dado para continuar.");
+  assert.equal(t.aviso.hidden, true, "não mostra dois avisos ao mesmo tempo");
+  assert.equal(t.botao.disabled, true);
+  t.envio.dadoPendente(false);
+  assert.equal(t.avisoDado.hidden, true);
+  assert.equal(t.aviso.texto, PENSANDO, "depois do lance, volta a dizer que o narrador está pensando");
+  terminar({ ok: true });
+  await tick();
+  assert.equal(t.aviso.hidden, true);
 });
