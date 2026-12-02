@@ -113,7 +113,7 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
   };
 
   try {
-    mesa = await abrirMesa(area, { aparencia: opcoes.aparencia, animacao: opcoes.animacao, efeito: opcoes.efeito, qualidade: "auto" });
+    mesa = await abrirMesa(area, { tabuleiro: opcoes.tabuleiro, aparencia: opcoes.aparencia, animacao: opcoes.animacao, efeito: opcoes.efeito, qualidade: "auto" });
     caixa.dataset.modo = mesa.modo;
     let resumoMostrado = false;
     for (const etapa of etapas(pedido.grupos)) {

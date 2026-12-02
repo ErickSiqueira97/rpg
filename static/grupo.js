@@ -219,6 +219,8 @@
       card.append(el("p", { className: "grupo-heroi-nome", textContent: (j.nome || j.usuario) + (j.anfitriao ? " · anfitrião" : "") }),
         el("p", { className: "muted", textContent: j.usuario + (vida ? " · " + vida : "") + (j.frenteNome ? " · " + j.frenteNome : "") }),
         el("p", { className: "grupo-selo", textContent: j.estado === "convidado" ? "Convidado" : (d.estado !== "ativo" ? "Na mesa" : (j.pronto ? "Pronto" : "Escrevendo…")) }));
+      // O lacre que a pessoa escolheu na Loja aparece quando ela marca pronto.
+      if (j.pronto && d.estado === "ativo" && window.rpgCosmeticos) card.append(window.rpgCosmeticos.selo(j.selo, 34));
       if (j.vidaMax) {
         const barra = el("div", { className: "barra-vida" });
         const s = el("span");
@@ -276,7 +278,7 @@
     if (!novas.length) return;
     animando = true;
     try {
-      mesaModulo = mesaModulo || await import("/static/mesa/mesa-jogo.js?v=6");
+      mesaModulo = mesaModulo || await import("/static/mesa/mesa-jogo.js?v=7");
       const host = $("#grupo-dados");
       host.replaceChildren();
       for (const r of novas.sort((a, b) => a.ordem - b.ordem)) {

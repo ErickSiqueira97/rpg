@@ -562,6 +562,33 @@ def create_app(
         return vitrine_mesa(store.user_prefs(user.id), store.owned_cosmetics(user.id),
                             store.wallet_balance("conta", user.id, "diamantes", clock()))
 
+    @app.post("/api/mesa/conjuntos/comprar")
+    async def mesa_comprar_conjunto(request: Request):
+        """Conjunto com desconto: o servidor calcula o preço do que falta; o cliente manda só o id e uma chave."""
+        from app.items import CONJUNTOS_COSMETICOS
+        from app.mesa_cosmeticos import preco_conjunto
+
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        body = await _body(request)
+        conjunto_id = str(body.get("conjuntoId") or "")
+        chave = str(body.get("chave") or "")[:80]
+        if conjunto_id not in CONJUNTOS_COSMETICOS:
+            return _erro(404, "conjunto", "Esse conjunto não existe.")
+        if not chave:
+            return _erro(400, "chave", "Pedido sem chave.")
+        preco, faltam = preco_conjunto(conjunto_id, store.owned_cosmetics(user.id))
+        if faltam:
+            if store.wallet_balance("conta", user.id, "diamantes", clock()) < preco:
+                return _erro(409, "saldo", "Diamantes insuficientes para este conjunto.")
+            resultado = store.buy_cosmetic_bundle(user.id, conjunto_id, faltam, preco, CONJUNTOS_COSMETICOS[conjunto_id]["nome"],
+                                                  "conjunto:" + user.id + ":" + chave, clock())
+            if not resultado["ok"]:
+                return _erro(409, "repetida", "Esse pedido já foi usado.")
+        return vitrine_mesa(store.user_prefs(user.id), store.owned_cosmetics(user.id),
+                            store.wallet_balance("conta", user.id, "diamantes", clock()))
+
     @app.post("/api/mesa/cosmeticos/equipar")
     async def mesa_equipar(request: Request):
         user = _user(request, store)

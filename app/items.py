@@ -26,8 +26,22 @@ RARIDADES = (
 RARIDADE_IDS = tuple(item["id"] for item in RARIDADES)
 
 # Encaixes da mesa de dados e os visuais grátis de cada um (todos têm a mesa completa).
-ENCAIXES_MESA = ("aparencia", "animacao", "efeito")
-VISUAIS_GRATIS = {"aparencia": ("padrao",), "animacao": ("padrao", "rapida"), "efeito": ("padrao", "nenhum")}
+ENCAIXES_MESA = ("tabuleiro", "aparencia", "animacao", "efeito", "moldura", "selo", "marcador")
+VISUAIS_GRATIS = {"tabuleiro": ("padrao",), "aparencia": ("padrao",), "animacao": ("padrao", "rapida"),
+                  "efeito": ("padrao", "nenhum"), "moldura": ("padrao",), "selo": ("padrao",), "marcador": ("padrao",)}
+
+# Conjuntos: peças do mesmo tema com 20% de desconto sobre o que ainda falta na coleção.
+DESCONTO_CONJUNTO = 0.20
+CONJUNTOS_COSMETICOS = {
+    "conjunto_taverna": {"nome": "Conjunto da Taverna", "descricao": "Feltro da Taverna, Dados de Osso, Moldura de Carvalho, Lacre e Marcador da Caneca.",
+                         "itens": ("tabuleiro_taverna", "aparencia_osso", "moldura_carvalho", "selo_caneca", "marcador_caneca")},
+    "conjunto_corvo": {"nome": "Conjunto do Corvo-Marinho", "descricao": "Convés, Dados de Coral, Moldura da Maré, Lacre da Âncora e Marcador Navio.",
+                       "itens": ("tabuleiro_conves", "aparencia_coral", "moldura_mare", "selo_ancora", "marcador_navio")},
+    "conjunto_estelar": {"nome": "Conjunto Estelar", "descricao": "Observatório, Dados de Cristal Arcano, Moldura Estelar, Lacre da Runa e Marcador Estrela.",
+                         "itens": ("tabuleiro_observatorio", "mesa_cristal_arcano", "moldura_estelar", "selo_runa", "marcador_estrela")},
+    "conjunto_obsidiana": {"nome": "Conjunto da Obsidiana", "descricao": "Altar de Obsidiana, Dados de Obsidiana Real, Moldura de Ouro Negro, Lacre de Ouro e Marcador Chama.",
+                           "itens": ("tabuleiro_obsidiana", "mesa_obsidiana_real", "moldura_ouro_negro", "selo_ouro", "marcador_chama")},
+}
 
 CATEGORIAS = {
     "arma": "Arma",
@@ -109,6 +123,125 @@ _EXTRAS = {
         "descricao": "Aparência da mesa de dados: marfim da carta gravada, números em carmim e filete de ouro. Exclusivo do Pacote Inicial; só visual.",
         "origem": ["pacote_inicial"], "mecanica": {}, "preco": {}, "exclusivo": "pacote_inicial",
         "cosmetico": {"encaixe": "aparencia", "visual": "farol_vespera"},
+    },
+    # Tabuleiros da mesa de dados (a superfície onde os dados rolam), como as arenas de um auto battler.
+    "tabuleiro_taverna": {
+        "nome": "Feltro da Taverna", "categoria": "cosmetico", "raridade": "raro", "empilhavel": False,
+        "descricao": "Feltro verde gasto, borda de carvalho e marcas de caneca. Só visual; não muda nenhum número.",
+        "origem": ["diamantes"], "mecanica": {}, "preco": {"diamantes": 150},
+        "cosmetico": {"encaixe": "tabuleiro", "visual": "taverna"},
+    },
+    "tabuleiro_conves": {
+        "nome": "Convés do Corvo-Marinho", "categoria": "cosmetico", "raridade": "epico", "empilhavel": False,
+        "descricao": "Tábuas de convés, cordame e o brilho do mar entre as frestas. Só visual; não muda nenhum número.",
+        "origem": ["diamantes"], "mecanica": {}, "preco": {"diamantes": 180},
+        "cosmetico": {"encaixe": "tabuleiro", "visual": "conves"},
+    },
+    "tabuleiro_observatorio": {
+        "nome": "Observatório Estelar", "categoria": "cosmetico", "raridade": "epico", "empilhavel": False,
+        "descricao": "Céu noturno com constelações gravadas em prata. Só visual; não muda nenhum número.",
+        "origem": ["diamantes"], "mecanica": {}, "preco": {"diamantes": 180},
+        "cosmetico": {"encaixe": "tabuleiro", "visual": "observatorio"},
+    },
+    "tabuleiro_obsidiana": {
+        "nome": "Altar de Obsidiana", "categoria": "cosmetico", "raridade": "lendario", "empilhavel": False,
+        "descricao": "Pedra negra polida com um círculo de runas em ouro. Só visual; não muda nenhum número.",
+        "origem": ["diamantes"], "mecanica": {}, "preco": {"diamantes": 220},
+        "cosmetico": {"encaixe": "tabuleiro", "visual": "obsidiana"},
+    },
+    "tabuleiro_carta": {
+        "nome": "Carta Gravada", "categoria": "cosmetico", "raridade": "epico", "empilhavel": False,
+        "descricao": "Os dados rolam sobre a carta de Véspera e do Relento. Só visual; não muda nenhum número.",
+        "origem": ["diamantes"], "mecanica": {}, "preco": {"diamantes": 180},
+        "cosmetico": {"encaixe": "tabuleiro", "visual": "carta"},
+    },
+    # Dados novos dos conjuntos.
+    "aparencia_osso": {
+        "nome": "Dados de Osso Entalhado", "categoria": "cosmetico", "raridade": "raro", "empilhavel": False,
+        "descricao": "Aparência da mesa de dados: osso amarelado com números a tinta. Só visual; não muda nenhum número.",
+        "origem": ["diamantes"], "mecanica": {}, "preco": {"diamantes": 120},
+        "cosmetico": {"encaixe": "aparencia", "visual": "osso"},
+    },
+    "aparencia_coral": {
+        "nome": "Dados de Coral", "categoria": "cosmetico", "raridade": "epico", "empilhavel": False,
+        "descricao": "Aparência da mesa de dados: coral rosado com números em espuma. Só visual; não muda nenhum número.",
+        "origem": ["diamantes"], "mecanica": {}, "preco": {"diamantes": 120},
+        "cosmetico": {"encaixe": "aparencia", "visual": "coral"},
+    },
+    # Molduras da carta de retrato (enfeitam o jogador; o personagem continua o mesmo).
+    "moldura_carvalho": {
+        "nome": "Moldura de Carvalho", "categoria": "cosmetico", "raridade": "raro", "empilhavel": False,
+        "descricao": "Moldura da carta de retrato em madeira escura e ferragens. Só visual; não muda nenhum número.",
+        "origem": ["diamantes"], "mecanica": {}, "preco": {"diamantes": 100},
+        "cosmetico": {"encaixe": "moldura", "visual": "carvalho"},
+    },
+    "moldura_mare": {
+        "nome": "Moldura da Maré", "categoria": "cosmetico", "raridade": "epico", "empilhavel": False,
+        "descricao": "Moldura da carta de retrato em verde-mar, com ondas na borda. Só visual; não muda nenhum número.",
+        "origem": ["diamantes"], "mecanica": {}, "preco": {"diamantes": 100},
+        "cosmetico": {"encaixe": "moldura", "visual": "mare"},
+    },
+    "moldura_estelar": {
+        "nome": "Moldura Estelar", "categoria": "cosmetico", "raridade": "epico", "empilhavel": False,
+        "descricao": "Moldura da carta de retrato em azul-noite, com estrelas de prata. Só visual; não muda nenhum número.",
+        "origem": ["diamantes"], "mecanica": {}, "preco": {"diamantes": 100},
+        "cosmetico": {"encaixe": "moldura", "visual": "estelar"},
+    },
+    "moldura_ouro_negro": {
+        "nome": "Moldura de Ouro Negro", "categoria": "cosmetico", "raridade": "lendario", "empilhavel": False,
+        "descricao": "Moldura da carta de retrato em negro e ouro. Só visual; não muda nenhum número.",
+        "origem": ["diamantes"], "mecanica": {}, "preco": {"diamantes": 140},
+        "cosmetico": {"encaixe": "moldura", "visual": "ouro_negro"},
+    },
+    # Selo de pronto (o lacre que os outros veem quando você marca pronto na campanha).
+    "selo_caneca": {
+        "nome": "Lacre da Caneca", "categoria": "cosmetico", "raridade": "raro", "empilhavel": False,
+        "descricao": "Selo de pronto da campanha: lacre verde com uma caneca. Só visual; não muda nenhum número.",
+        "origem": ["diamantes"], "mecanica": {}, "preco": {"diamantes": 60},
+        "cosmetico": {"encaixe": "selo", "visual": "caneca"},
+    },
+    "selo_ancora": {
+        "nome": "Lacre da Âncora", "categoria": "cosmetico", "raridade": "raro", "empilhavel": False,
+        "descricao": "Selo de pronto da campanha: lacre azul-petróleo com uma âncora. Só visual; não muda nenhum número.",
+        "origem": ["diamantes"], "mecanica": {}, "preco": {"diamantes": 60},
+        "cosmetico": {"encaixe": "selo", "visual": "ancora"},
+    },
+    "selo_runa": {
+        "nome": "Lacre da Runa", "categoria": "cosmetico", "raridade": "epico", "empilhavel": False,
+        "descricao": "Selo de pronto da campanha: lacre azul arcano com uma runa. Só visual; não muda nenhum número.",
+        "origem": ["diamantes"], "mecanica": {}, "preco": {"diamantes": 60},
+        "cosmetico": {"encaixe": "selo", "visual": "runa"},
+    },
+    "selo_ouro": {
+        "nome": "Lacre de Ouro", "categoria": "cosmetico", "raridade": "lendario", "empilhavel": False,
+        "descricao": "Selo de pronto da campanha: lacre dourado com uma coroa. Só visual; não muda nenhum número.",
+        "origem": ["diamantes"], "mecanica": {}, "preco": {"diamantes": 80},
+        "cosmetico": {"encaixe": "selo", "visual": "ouro"},
+    },
+    # Marcador no mapa (o seu “Você está aqui” nas cartas).
+    "marcador_navio": {
+        "nome": "Marcador Navio", "categoria": "cosmetico", "raridade": "raro", "empilhavel": False,
+        "descricao": "Marcador do mapa: um pequeno navio no lugar do círculo. Só visual; não muda nenhum número.",
+        "origem": ["diamantes"], "mecanica": {}, "preco": {"diamantes": 60},
+        "cosmetico": {"encaixe": "marcador", "visual": "navio"},
+    },
+    "marcador_estrela": {
+        "nome": "Marcador Estrela", "categoria": "cosmetico", "raridade": "epico", "empilhavel": False,
+        "descricao": "Marcador do mapa: uma estrela de oito pontas. Só visual; não muda nenhum número.",
+        "origem": ["diamantes"], "mecanica": {}, "preco": {"diamantes": 60},
+        "cosmetico": {"encaixe": "marcador", "visual": "estrela"},
+    },
+    "marcador_chama": {
+        "nome": "Marcador Chama", "categoria": "cosmetico", "raridade": "epico", "empilhavel": False,
+        "descricao": "Marcador do mapa: uma chama acesa. Só visual; não muda nenhum número.",
+        "origem": ["diamantes"], "mecanica": {}, "preco": {"diamantes": 60},
+        "cosmetico": {"encaixe": "marcador", "visual": "chama"},
+    },
+    "marcador_caneca": {
+        "nome": "Marcador Caneca", "categoria": "cosmetico", "raridade": "raro", "empilhavel": False,
+        "descricao": "Marcador do mapa: uma caneca de taverna. Só visual; não muda nenhum número.",
+        "origem": ["diamantes"], "mecanica": {}, "preco": {"diamantes": 60},
+        "cosmetico": {"encaixe": "marcador", "visual": "caneca"},
     },
     "mesa_aura_dourada": {
         "nome": "Aura Dourada", "categoria": "cosmetico", "raridade": "raro", "empilhavel": False,

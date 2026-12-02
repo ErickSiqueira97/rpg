@@ -9,6 +9,14 @@
   var TINTA = "#2b1d12", PAPEL = "#eee2c6", SEPIA = "#5a3f27", OURO = "#a8822a";
   var ROMANOS = [["M", 1000], ["CM", 900], ["D", 500], ["CD", 400], ["C", 100], ["XC", 90], ["L", 50], ["XL", 40], ["X", 10], ["IX", 9], ["V", 5], ["IV", 4], ["I", 1]];
   var ARCO = "M32 398 L32 182 A118 118 0 0 1 268 182 L268 398 Z";
+  // Molduras (cosméticos): mudam o papel, a tinta e os ornamentos da carta; a janela continua clara.
+  var MOLDURAS = {
+    padrao: { papel: PAPEL, tinta: TINTA, texto: TINTA, ouro: OURO, janela: ["#e9d9b4", "#d9c39a"] },
+    carvalho: { papel: "#7a5330", tinta: "#2a170a", texto: "#f3e2c0", ouro: "#d9b26a", janela: ["#ead3a8", "#d1b07a"], cantos: "cravo" },
+    mare: { papel: "#cfe3dc", tinta: "#153c44", texto: "#153c44", ouro: "#2f7d86", janela: ["#e7f0ea", "#c3dbd2"], cantos: "onda" },
+    estelar: { papel: "#1f2750", tinta: "#0d1230", texto: "#e6e2ff", ouro: "#c3cbff", janela: ["#ece8f7", "#cfc8e6"], cantos: "estrela" },
+    ouro_negro: { papel: "#141014", tinta: "#d4af37", texto: "#e9c766", ouro: "#d4af37", janela: ["#efe3c2", "#d8c08a"], cantos: "losango" },
+  };
   var seq = 0;
 
   function romano(n) {
@@ -17,8 +25,8 @@
     return s;
   }
 
-  function texto(x, y, conteudo, tamanho) {
-    var t = el("text", { x: x, y: y, "text-anchor": "middle", style: "font:" + tamanho + "px 'IM Fell English SC', Georgia, serif;fill:" + TINTA });
+  function texto(x, y, conteudo, tamanho, cor) {
+    var t = el("text", { x: x, y: y, "text-anchor": "middle", style: "font:" + tamanho + "px 'IM Fell English SC', Georgia, serif;fill:" + (cor || TINTA) });
     t.textContent = conteudo;
     return t;
   }
@@ -46,14 +54,15 @@
   // compacto: só a janela em arco (para miniaturas até ~96 px).
   function carta(conteudo, opcoes) {
     var o = opcoes || {};
+    var p = MOLDURAS[o.moldura || window.rpgMolduraEmUso] || MOLDURAS.padrao;
     var uid = "ar" + (++seq).toString(36);
     var defs = el("defs", {}, [
       el("linearGradient", { id: uid + "c", x1: "0", y1: "0", x2: "0", y2: "1" }, [
-        el("stop", { offset: "0", "stop-color": "#e9d9b4" }), el("stop", { offset: "1", "stop-color": "#d9c39a" }),
+        el("stop", { offset: "0", "stop-color": p.janela[0] }), el("stop", { offset: "1", "stop-color": p.janela[1] }),
       ]),
       el("clipPath", { id: uid + "a" }, [el("path", { d: ARCO })]),
     ]);
-    var raios = el("g", { stroke: OURO, "stroke-width": 1, "stroke-opacity": 0.4 });
+    var raios = el("g", { stroke: p.ouro, "stroke-width": 1, "stroke-opacity": 0.4 });
     for (var i = 0; i < 24; i++) {
       var a = (-90 + i * 15) * Math.PI / 180;
       raios.appendChild(el("line", { x1: 150 + 70 * Math.cos(a), y1: 214 + 70 * Math.sin(a), x2: 150 + 200 * Math.cos(a), y2: 214 + 200 * Math.sin(a) }));
@@ -65,22 +74,37 @@
     ]);
     var filhos = [defs];
     if (!o.compacto) {
-      filhos.push(el("rect", { x: 1, y: 1, width: 298, height: 478, rx: 14, fill: PAPEL, stroke: TINTA, "stroke-width": 2 }));
-      filhos.push(el("rect", { x: 14, y: 14, width: 272, height: 452, rx: 6, fill: "none", stroke: TINTA, "stroke-width": 1.2 }));
+      filhos.push(el("rect", { x: 1, y: 1, width: 298, height: 478, rx: 14, fill: p.papel, stroke: p.tinta, "stroke-width": 2 }));
+      filhos.push(el("rect", { x: 14, y: 14, width: 272, height: 452, rx: 6, fill: "none", stroke: p.cantos ? p.ouro : p.tinta, "stroke-width": 1.2 }));
+      if (p.cantos) filhos.push(cantos(p));
       if (o.numeral) {
-        filhos.push(el("path", { d: "M122 20 L178 20 L186 35 L178 50 L122 50 L114 35 Z", fill: PAPEL, stroke: TINTA, "stroke-width": 1.2 }));
-        filhos.push(texto(150, 42, o.numeral, 20));
+        filhos.push(el("path", { d: "M122 20 L178 20 L186 35 L178 50 L122 50 L114 35 Z", fill: p.papel, stroke: p.cantos ? p.ouro : p.tinta, "stroke-width": 1.2 }));
+        filhos.push(texto(150, 42, o.numeral, 20, p.texto));
       }
     }
     filhos.push(janela);
-    filhos.push(el("path", { d: ARCO, fill: "none", stroke: TINTA, "stroke-width": o.compacto ? 3 : 1.6 }));
+    filhos.push(el("path", { d: ARCO, fill: "none", stroke: p.cantos ? p.ouro : TINTA, "stroke-width": o.compacto ? 3 : 1.6 }));
     if (!o.compacto && o.titulo) {
-      filhos.push(el("rect", { x: 44, y: 412, width: 212, height: 40, rx: 3, fill: PAPEL, stroke: TINTA, "stroke-width": 1.2 }));
-      filhos.push(texto(150, 438, o.titulo.length > 20 ? o.titulo.slice(0, 19) + "…" : o.titulo, o.titulo.length > 14 ? 16 : 19));
+      filhos.push(el("rect", { x: 44, y: 412, width: 212, height: 40, rx: 3, fill: p.papel, stroke: p.cantos ? p.ouro : p.tinta, "stroke-width": 1.2 }));
+      filhos.push(texto(150, 438, o.titulo.length > 20 ? o.titulo.slice(0, 19) + "…" : o.titulo, o.titulo.length > 14 ? 16 : 19, p.texto));
     }
     var svg = el("svg", { viewBox: o.compacto ? "29 62 242 339" : "0 0 300 480", role: "img", "aria-label": o.rotulo || "Retrato" }, filhos);
     svg.classList.add("retrato-svg", o.compacto ? "retrato-compacto" : "retrato-carta");
     return svg;
+  }
+
+  // Ornamentos dos quatro cantos das molduras premium.
+  function cantos(p) {
+    var g = el("g", { fill: p.ouro, stroke: p.tinta, "stroke-width": 0.8 });
+    [[22, 22], [278, 22], [22, 458], [278, 458]].forEach(function (c) {
+      var x = c[0], y = c[1], d;
+      if (p.cantos === "estrela") d = "M" + x + " " + (y - 7) + " L" + (x + 2) + " " + (y - 2) + " L" + (x + 7) + " " + y + " L" + (x + 2) + " " + (y + 2) + " L" + x + " " + (y + 7) + " L" + (x - 2) + " " + (y + 2) + " L" + (x - 7) + " " + y + " L" + (x - 2) + " " + (y - 2) + " Z";
+      else if (p.cantos === "onda") d = "M" + (x - 7) + " " + y + " C" + (x - 4) + " " + (y - 6) + " " + (x + 4) + " " + (y + 6) + " " + (x + 7) + " " + y;
+      else if (p.cantos === "cravo") d = "M" + (x - 4) + " " + y + " A4 4 0 1 0 " + (x + 4) + " " + y + " A4 4 0 1 0 " + (x - 4) + " " + y + " Z";
+      else d = "M" + x + " " + (y - 7) + " L" + (x + 7) + " " + y + " L" + x + " " + (y + 7) + " L" + (x - 7) + " " + y + " Z";
+      g.appendChild(el("path", { d: d, fill: p.cantos === "onda" ? "none" : p.ouro, stroke: p.cantos === "onda" ? p.ouro : p.tinta, "stroke-width": p.cantos === "onda" ? 2 : 0.8 }));
+    });
+    return g;
   }
 
   function imagem(url) {
@@ -97,6 +121,7 @@
       compacto: compacto,
       numeral: nivel > 0 ? romano(nivel) : "",
       titulo: c.nome || "",
+      moldura: c.moldura || "",
       rotulo: "Retrato de " + (c.nome || "herói") + (nivel > 0 ? ", nível " + nivel : ""),
     };
   }
