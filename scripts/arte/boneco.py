@@ -56,6 +56,17 @@ VISUAIS = {
 # Peças que aparecem só com item no espaço. Mãos, acessório e distância ficam só no espaço.
 ESPACOS = {"manto": ["manto"], "pes": ["bota-esq", "bota-dir"], "arma": ["espada"], "cabeca": ["elmo"], "escudo": ["escudo"]}
 
+# Ponto do corpo de cada espaço, na prancha de composição: onde chega o fio que liga o espaço ao
+# corpo e onde fica o ícone discreto das peças que não têm desenho vestido (mãos, acessório,
+# distância). Iguais nos dois corpos (mesma prancha, mesmo centro e mesmo chão).
+ANCORAS = {
+    "cabeca": (CX, 150), "manto": (CX - 150, 330), "armadura": (CX, 420), "maos": (CX - 196, 700),
+    "pes": (CX - 84, 1110), "acessorio": (CX + 70, 350), "arma": (CX + 202, 690), "escudo": (CX - 212, 655),
+    "distancia": (CX - 140, 300),
+}
+# Espaços sem peça vestida: mostram o ícone do item sobre o corpo, no ponto da âncora.
+ICONE_NO_CORPO = ["maos", "acessorio", "distancia"]
+
 # CFG de ac.py (masculino) e acf.py (feminino): âncora, posição na prancha, escala e giro.
 CFG = {
     "masculino": {
@@ -149,6 +160,8 @@ def gerar(origem: Path, saida: Path) -> dict:
             "ordem": ORDEM,
             "visuais": VISUAIS,
             "espacos": ESPACOS,
+            "iconeNoCorpo": ICONE_NO_CORPO,
+            "ancoras": {slot: {"x": round((ax - x0) * escala), "y": round((ay - y0) * escala)} for slot, (ax, ay) in ANCORAS.items()},
             "camadas": {},
         }
         for nome in ORDEM:
