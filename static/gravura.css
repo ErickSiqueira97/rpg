@@ -2772,3 +2772,63 @@ body .mp-bussola-contador { font-size: var(--fs-min); }
 body > .barra-superior { flex-wrap: wrap; justify-content: flex-end; row-gap: 0; }
 body > .barra-superior > * { min-width: 0; }
 .aparencia-painel { max-width: calc(100vw - 1rem); box-sizing: border-box; }
+
+/* =====================================================================
+   Correções do teste manual (dez/2026)
+   ===================================================================== */
+
+/* 3c — a opção já selecionada não oferece "Escolher": mostra "Selecionada" em destaque. */
+.gravura .catalog-option button.opcao-selecionada,
+.gravura .catalog-option button.opcao-selecionada:disabled {
+  opacity: 1;
+  cursor: default;
+  border-color: var(--ouro);
+  color: var(--tinta);
+  background: color-mix(in srgb, var(--ouro) 18%, transparent);
+  font-weight: 600;
+}
+
+/* 3d — o modal de criação tem altura máxima e rola por dentro desde a primeira abertura;
+   Voltar e Continuar ficam presos no rodapé (o colofão é sticky dentro da área que rola). */
+#ficha-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  margin: auto;
+  max-height: 90vh;
+  max-height: 90dvh;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+#ficha-dialog form {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+#ficha .colofao { position: sticky; bottom: 0; z-index: 2; }
+
+/* 4c — com a Ficha (ou outro painel lateral) aberta, a página de trás não rola. */
+html:has(dialog.sheet-drawer[open]),
+html:has(dialog.sheet-drawer[open]) body,
+html.rolagem-travada,
+html.rolagem-travada body { overflow: hidden; }
+
+/* 4d — no celular a bússola da missão fica no canto da cena, menor, e o objetivo
+   reserva espaço para ela em vez de passar por baixo. */
+@media (max-width: 40rem) {
+  #jogo .cena { position: relative; }
+  #jogo .cena:has(.mp-bussola:not([hidden])) .cena-objetivo,
+  #jogo .cena:has(.mp-bussola:not([hidden])) .cena-local { padding-right: 3.25rem; }
+  #jogo .cena .mp-bussola { position: absolute; top: 0; right: 0; bottom: auto; width: 2.75rem; height: 2.75rem; }
+  #jogo .cena .mp-bussola svg { width: 1.4rem; height: 1.4rem; }
+}
+
+/* 1d — ordem de iniciativa no painel de combate: nome, valor e de quem é a vez. */
+#jogo .cena-iniciativa { margin-top: 0.5rem; }
+#jogo .cena-iniciativa-titulo { margin: 0; font: 600 var(--fs-min)/1.4 var(--texto); text-transform: uppercase; letter-spacing: 0.12em; color: var(--tinta-suave); }
+#jogo .cena-iniciativa-ordem { display: flex; flex-wrap: wrap; gap: 0.25rem 0.5rem; margin: 0.2rem 0 0; padding: 0; list-style: none; counter-reset: ini; }
+#jogo .cena-iniciativa-ordem li { counter-increment: ini; padding: 0.1rem 0.5rem; border: 1px solid var(--filete); font-variant-numeric: lining-nums; }
+#jogo .cena-iniciativa-ordem li::before { content: counter(ini) ". "; color: var(--tinta-suave); }
+#jogo .cena-iniciativa-ordem li[aria-current="step"] { border-color: var(--ouro); background: color-mix(in srgb, var(--ouro) 16%, transparent); }
+#jogo .cena-iniciativa-ordem small { color: var(--tinta-suave); font-style: italic; }

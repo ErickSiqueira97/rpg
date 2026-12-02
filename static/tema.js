@@ -38,6 +38,57 @@
     botao.textContent = raiz.getAttribute("data-theme") === "dark" ? "Modo claro" : "Modo escuro";
   }
 
+  // Popover "Aparência": fecha com Esc, com clique fora e quando outro painel abre.
+  // Sem isso ele ficava aberto por cima do botão "Ficha" e engolia o clique.
+  function ligarAparencia() {
+    var caixas = Array.prototype.slice.call(document.querySelectorAll("details.aparencia"));
+    if (!caixas.length) return;
+    function fechar(foco) {
+      caixas.forEach(function (caixa) {
+        if (!caixa.open) return;
+        caixa.open = false;
+        if (foco) { var s = caixa.querySelector("summary"); if (s) s.focus(); }
+      });
+    }
+    document.addEventListener("keydown", function (event) {
+      if (event.key !== "Escape") return;
+      var aberta = caixas.some(function (caixa) { return caixa.open; });
+      if (!aberta) return;
+      fechar(caixas.some(function (caixa) { return caixa.contains(document.activeElement); }));
+    });
+    // pointerdown (antes do click): o painel já some antes do clique chegar ao botão de baixo.
+    document.addEventListener("pointerdown", function (event) {
+      caixas.forEach(function (caixa) {
+        if (caixa.open && !caixa.contains(event.target)) caixa.open = false;
+      });
+    }, true);
+    // Outro painel abrindo (diálogo, gaveta da ficha, outro <details>): a Aparência fecha.
+    document.addEventListener("toggle", function (event) {
+      var alvo = event.target;
+      if (!alvo || !alvo.open || caixas.indexOf(alvo) >= 0) return;
+      if (alvo.tagName === "DIALOG" || (alvo.tagName === "DETAILS" && !caixas.some(function (c) { return c.contains(alvo); }))) fechar(false);
+    }, true);
+    if (window.MutationObserver) {
+      new MutationObserver(function (mudancas) {
+        mudancas.forEach(function (m) {
+          if (m.target.tagName === "DIALOG" && m.target.open) fechar(false);
+        });
+      }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["open"] });
+    }
+  }
+
+  // Ficha aberta (gaveta lateral): a página de trás não rola. O CSS faz isso com :has();
+  // esta classe cobre navegadores sem :has().
+  function travarFundoComPainel() {
+    if (!window.MutationObserver) return;
+    function atualizar() {
+      var aberta = document.querySelector("dialog.sheet-drawer[open]");
+      raiz.classList.toggle("rolagem-travada", Boolean(aberta));
+    }
+    new MutationObserver(atualizar).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["open"] });
+    atualizar();
+  }
+
   window.rpgTema = { aplicarTinta: aplicarTinta, tintas: TINTAS.slice() };
 
   document.addEventListener("DOMContentLoaded", function () {
@@ -57,6 +108,8 @@
         });
       }
     }
+    ligarAparencia();
+    travarFundoComPainel();
     var seletor = document.getElementById("tinta");
     if (seletor) {
       seletor.value = raiz.getAttribute("data-tinta") || "sepia";

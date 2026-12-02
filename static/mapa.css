@@ -148,3 +148,9 @@
 @media (min-width: 70rem) {
   #jogo .mesa { grid-template-columns: minmax(0, 1.45fr) minmax(22rem, 1fr); }
 }
+
+/* 4b — modo escuro: o mapa (saga e missão) ganha um filtro suave e moldura escura,
+   em vez de ficar um retângulo claro na página escura. */
+[data-theme="dark"] .mp-quadro { background: #2a2016; box-shadow: 0 0 0 1px #5a4a30, 0 0 0 6px #17110b, 0 0.6rem 1.2rem rgb(0 0 0 / 55%); }
+[data-theme="dark"] .mp-svg { filter: brightness(0.78) sepia(0.25) contrast(0.95); }
+[data-theme="dark"] .mp-painel { background: color-mix(in srgb, var(--papel, #2a2118) 92%, #000); }
