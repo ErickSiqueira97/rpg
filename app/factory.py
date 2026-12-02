@@ -378,7 +378,11 @@ def create_app(
         )
         sources = sheet.get("fontesAtributos") or {}
         base = sources.get("base") or attributes
+        from app.poderes_mundo import arquetipo_para, kit_publico
+
+        kit_id = arquetipo_para(str(sheet.get("classeId") or ""), str(sheet.get("subclasse") or ""), str(body.get("arquetipoId") or ""))
         return {
+            "poderesIniciais": kit_publico({"arquetipoKit": kit_id, "nivel": 1}),
             "detalhamento": detail,
             "kitInicial": {
                 "equipados": [entry["nome"] for entry in kit["equipados"].values()],
@@ -429,6 +433,11 @@ def create_app(
             "casa": False,
         }
         grant_starting_kit(satchel, str(sheet.get("classeId") or ""), attributes)
+        # Kit de poderes do arquétipo (plano de poderes, Etapa 6): a referência só escolhe o tipo.
+        from app.poderes_mundo import aplicar_kit, arquetipo_para
+
+        aplicar_kit(sheet, satchel, arquetipo_para(str(sheet.get("classeId") or ""), str(sheet.get("subclasse") or ""),
+                                                   str(body.get("arquetipoId") or "")))
         character = store.create_character(
             user.id, name, origin, archetype, concept, attributes, clock(), sheet, satchel=satchel
         )
@@ -756,7 +765,8 @@ def create_app(
         for key in ("nivel", "xp", "estagio", "ritoPronto", "treinoDia", "treinoXp", "pendente",
                     # Plano de poderes: o que a história deu não some no respec.
                     "fontes", "marcas", "votos", "usosDia", "chamadoDia", "locaisRevelados", "reacoes", "favorPendente",
-                    "habilidades", "tecnicasConcedidas", "feitos", "bussolaDecisao"):
+                    "habilidades", "tecnicasConcedidas", "feitos", "bussolaDecisao",
+                    "arquetipoKit", "kitPoderesRecebido", "recompensasPoder"):
             if key in old_sheet:
                 sheet[key] = old_sheet[key]
         sheet["respecGratis"] = False
@@ -1048,6 +1058,44 @@ def create_app(
     @app.post("/api/personagens/{character_id}/tecnicas/aprender")
     async def aprender(character_id: str, request: Request):
         return await _acao_tecnica(request, character_id, lambda sheet, _s, body, _c: aprender_tecnica(sheet, str(body.get("tecnica") or "")))
+
+    @app.post("/api/personagens/{character_id}/kit-poderes")
+    async def receber_kit(character_id: str, request: Request):
+        """Fichas criadas antes do kit: recebem os poderes do arquétipo uma vez só."""
+        from app.poderes_mundo import aplicar_kit, arquetipo_para
+
+        def acao(sheet, satchel, _body, _c):
+            if sheet.get("kitPoderesRecebido"):
+                return {"ok": False, "linhas": ["Os poderes do arquétipo já foram recebidos."]}
+            linhas = aplicar_kit(sheet, satchel, arquetipo_para(str(sheet.get("classeId") or ""), str(sheet.get("subclasse") or "")))
+            return {"ok": bool(linhas), "linhas": linhas or ["Nenhum arquétipo combina com esta ficha."]}
+
+        return await _acao_tecnica(request, character_id, acao)
+
+    @app.post("/api/personagens/{character_id}/instrutor")
+    async def aprender_instrutor(character_id: str, request: Request):
+        from app.poderes_mundo import aprender_com_instrutor
+
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        if store.get_character(user.id, character_id) is None:
+            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
+        body = await _body(request)
+        instrutor, poder = str(body.get("instrutor") or ""), str(body.get("poder") or "")
+        chave = str(body.get("chave") or "")[:80]
+        key = f"instrutor:{character_id}:{chave}" if chave else chave_unica(f"instrutor:{character_id}")
+
+        def ensinar(sheet, satchel):
+            return {**aprender_com_instrutor(sheet, satchel, instrutor, poder), "poder": poder}
+
+        try:
+            result = store.spend_runas_on_character(user.id, character_id, key, clock(), ensinar, "Aula com instrutor")
+        except WalletError as exc:
+            return _erro(400, "instrutor", exc.message)
+        if not result["ok"]:
+            return _erro(400, "instrutor", result["linhas"][0])
+        return {"ok": True, "linhas": result["linhas"], "tecnicas": _payload_tecnicas(user.id, character_id)}
 
     @app.post("/api/personagens/{character_id}/tecnicas/voto")
     async def declarar_voto(character_id: str, request: Request):

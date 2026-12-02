@@ -154,6 +154,8 @@ function dadosPersonagem() {
     bonusOrigem: bonusOrigem,
     referenciaAnilistId: referenciaFicha ? referenciaFicha.id : "",
     retrato: retratoEscolha && retratoEscolha.galeria ? retratoEscolha.galeria : "",
+    // A referência só escolhe o tipo: o servidor usa o arquétipo se bater com a classe; senão, a classe e a subclasse.
+    arquetipoId: sugestaoAtual && sugestaoAtual.buildId ? sugestaoAtual.buildId : "",
   };
 }
 
@@ -1445,6 +1447,56 @@ function renderizarFontes(data) {
     });
     caixa.append(tituloHab, listaHab);
   }
+  renderizarKitEInstrutores(data, caixa);
+}
+
+function renderizarKitEInstrutores(data, caixa) {
+  if (data.kit) {
+    const titulo = document.createElement("h4");
+    titulo.textContent = "Trilha do arquétipo · " + data.kit.arquetipo;
+    const lista = document.createElement("ul");
+    lista.className = "chamado-objetivos";
+    data.kit.trilha.forEach((passo) => {
+      const li = document.createElement("li");
+      li.dataset.feito = passo.liberado ? "true" : "false";
+      li.textContent = passo.nome + (passo.liberado ? " · liberado" : " · nível " + passo.nivel);
+      lista.append(li);
+    });
+    caixa.append(titulo, lista);
+    if (data.kit.itensSugeridos && data.kit.itensSugeridos.length) {
+      const dica = document.createElement("p");
+      dica.className = "item-nota";
+      dica.textContent = "Itens que combinam com você: " + data.kit.itensSugeridos.join(", ") + ".";
+      caixa.append(dica);
+    }
+  } else if (data.kitPendente) {
+    const botao = botaoMochila("Receber poderes do arquétipo", "", () => acaoTecnica("/kit-poderes", {}));
+    caixa.append(botao);
+  }
+  if (!data.instrutores || !data.instrutores.length) return;
+  const titulo = document.createElement("h4");
+  titulo.textContent = "Instrutores";
+  const lista = document.createElement("ul");
+  lista.className = "fontes-lista";
+  data.instrutores.forEach((instrutor) => {
+    const li = document.createElement("li");
+    li.className = "fonte";
+    const nome = document.createElement("p");
+    nome.className = "fonte-nome";
+    nome.textContent = instrutor.nome + " · " + instrutor.local;
+    const fala = document.createElement("p");
+    fala.className = "fonte-regra";
+    fala.textContent = "“" + instrutor.fala + "”";
+    li.append(nome, fala);
+    instrutor.ensina.forEach((aula) => {
+      if (aula.jaTem) return;
+      li.append(botaoMochila(aula.nome + " · " + aula.preco + " Runas", "", () => acaoTecnica("/instrutor", {
+        instrutor: instrutor.id, poder: aula.id, chave: "aula-" + instrutor.id + "-" + aula.id + "-" + Date.now(),
+      })));
+    });
+    lista.append(li);
+  });
+  caixa.append(titulo, lista);
 }
 
 function controleVoto(data, tecnica) {
@@ -1541,7 +1593,7 @@ async function acaoTecnica(caminho, corpo) {
     const data = await api("/api/personagens/" + cidadePersonagemId + caminho, { method: "POST", body: JSON.stringify(corpo) });
     tecnicasData = data.tecnicas;
     renderizarTecnicas(tecnicasData);
-    if (caminho.endsWith("/estudar")) await carregarCidade();
+    if (caminho.endsWith("/estudar") || caminho.endsWith("/instrutor") || caminho.endsWith("/kit-poderes")) await carregarCidade();
     say((data.linhas || []).join(" "));
   } catch (error) {
     say(error.message);
@@ -2329,7 +2381,17 @@ async function renderizarRevisao() {
     ["Perícias", pericias || "Nenhuma perícia proficiente."],
   ])]);
 
-  alvo.replaceChildren(cabeca, blocoOrigem, blocoVocacao, blocoAtributos, blocoCombate, blocoKit);
+  const poderes = data.poderesIniciais;
+  const blocos = [cabeca, blocoOrigem, blocoVocacao, blocoAtributos, blocoCombate, blocoKit];
+  if (poderes) {
+    blocos.push(blocoRevisao("Seus poderes iniciais", 3, [dl([
+      ["Do arquétipo", poderes.arquetipo],
+      ["Começa com", poderes.iniciais.map((p) => p.nome).join(", ")],
+      ...(poderes.item ? [["Item", poderes.item]] : []),
+      ["Ao subir de nível", poderes.trilha.map((p) => p.nome + " (nível " + p.nivel + ")").join(", ") || "—"],
+    ])]));
+  }
+  alvo.replaceChildren(...blocos);
   renderizarDetalhamento(d, numeros);
   document.querySelector("#quero-origem-build").textContent = sugestaoAtual && sugestaoAtual.build
     ? "Arquétipo sugerido: " + sugestaoAtual.build
