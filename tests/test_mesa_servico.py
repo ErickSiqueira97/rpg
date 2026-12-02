@@ -68,15 +68,67 @@ def test_ataque_separa_ataque_dano_e_inimigo():
     for seed in ("a1", "a2", "a3", "a4", "a5", "a6"):
         res = _resolve(hero, _world(), "Ataco o lobo.", _skill_intent(intencao="ataque", tipo="ataque", dificuldade="medio"), seed=seed)
         grupos = res["mesa"]["grupos"]
-        assert grupos[0]["rotulo"] == "Ataque" and grupos[0]["quem"] == "jogador"
+        assert grupos[0]["rotulo"] == "Seu ataque" and grupos[0]["quem"] == "jogador"
         assert [d["valor"] for d in grupos[0]["dados"]] == res["rolagem"]["dados"]
         acertou = res["rolagem"]["resultado"] == "sucesso"
-        assert any(g["rotulo"] == "Dano" for g in grupos) == acertou
-        assert all(g["quem"] == "inimigo" for g in grupos if g["rotulo"].endswith("inimigo"))
+        assert any(g["rotulo"] == "Seu dano" for g in grupos) == acertou
+        # O ataque do inimigo leva o nome dele e nunca o rótulo do jogador.
+        do_inimigo = [g for g in grupos if g["quem"] == "inimigo"]
+        assert all(g["rotulo"] in {"Ataque de Lobo", "Dano de Lobo"} for g in do_inimigo)
+        assert not any(g["rotulo"] == "Ataque inimigo" for g in grupos)
         # Cada valor é um dado possível daquele tipo.
         for g in grupos:
             for d in g["dados"]:
                 assert 1 <= d["valor"] <= int(d["tipo"][1:])
+
+
+def test_dano_do_inimigo_mostra_a_conta_inteira():
+    hero = _hero("espadachim")
+    vistos = 0
+    for seed in [f"d{i}" for i in range(40)]:
+        world = _world()
+        world["inimigos"][0].update({"dado": 6, "danoMod": 2, "tipoDano": "contundente"})
+        res = _resolve(hero, world, "Ataco o lobo.", _skill_intent(intencao="ataque", tipo="ataque", dificuldade="medio"), seed=seed)
+        for g in res["mesa"]["grupos"]:
+            if g["rotulo"] != "Dano de Lobo":
+                continue
+            soma = sum(d["valor"] for d in g["dados"])
+            partes = " + ".join(f"D6 {d['valor']}" for d in g["dados"])
+            assert g["conta"] == f"{partes} + modificador 2 = {soma + 2} contundente"
+            # É o mesmo número que a linha do motor aplicou.
+            assert any(f"· {soma + 2} contundente" in linha for linha in res["linhas"])
+            vistos += 1
+    assert vistos
+
+
+def test_rotulos_dos_cartoes_dizem_de_quem_e_o_dado():
+    registro = [
+        {"origem": "s|ataque", "lados": 20, "valor": 15},
+        {"origem": "s|ataque", "lados": 8, "valor": 5},
+        {"origem": "s|inimigos|0", "lados": 0, "nota": {"nome": "Bandido"}},
+        {"origem": "s|inimigos|0", "lados": 20, "valor": 9},
+        {"origem": "s|inimigos|0", "lados": 6, "valor": 1},
+        {"origem": "s|inimigos|0", "lados": 0, "nota": {"nome": "Bandido", "dano": {"mod": 2, "bruto": 3, "final": 3, "tipo": "contundente"}}},
+        {"origem": "s|inimigos|reacao|0", "lados": 0, "nota": {"nome": "Riposta"}},
+        {"origem": "s|inimigos|reacao|0", "lados": 20, "valor": 12},
+        {"origem": "s|inimigos|sair|0", "lados": 0, "nota": {"nome": "Bandido"}},
+        {"origem": "s|inimigos|sair|0", "lados": 20, "valor": 4},
+        {"origem": "s|oportunidade|0", "lados": 0, "nota": {"nome": "Lobo"}},
+        {"origem": "s|oportunidade|0", "lados": 20, "valor": 11},
+        {"origem": "s|teste", "lados": 20, "valor": 7},
+    ]
+    pedido = montar_pedido(registro, "s", {"tipo": "pericia", "rotulo": "Atletismo"})
+    rotulos = [(g["rotulo"], g["quem"]) for g in pedido["grupos"]]
+    assert rotulos == [
+        ("Seu ataque", "jogador"), ("Seu dano", "jogador"),
+        ("Ataque de Bandido", "inimigo"), ("Dano de Bandido", "inimigo"),
+        ("Sua reação: Riposta", "reacao"),
+        ("Salvaguarda de Bandido", "inimigo"),
+        ("Ataque de oportunidade de Lobo", "inimigo"),
+        ("Teste de Atletismo", "jogador"),
+    ]
+    dano = next(g for g in pedido["grupos"] if g["rotulo"] == "Dano de Bandido")
+    assert dano["conta"] == "D6 1 + modificador 2 = 3 contundente"
 
 
 def test_tecnica_de_cura_nao_pede_o_d20_que_nao_decide_nada():
@@ -239,7 +291,7 @@ async def test_duelo_mostra_a_rolagem_para_os_dois(tmp_path):
         played = (await client.post(f"/api/duelos/{duel_id}/turno", headers=p[first]["h"], json={"texto": "ataco com a espada"})).json()
         rolagem = played["ultimaRolagem"]
         assert rolagem["id"] == f"{duel_id}|1|{rolagem['assento']}"
-        assert rolagem["mesa"]["grupos"][0]["rotulo"] == "Ataque"
+        assert rolagem["mesa"]["grupos"][0]["rotulo"] == "Seu ataque"
         assert rolagem["mesa"]["grupos"][0]["dados"][0]["tipo"] == "d20"
         # A vida de antes do turno vai junto, para o placar não adiantar o resultado.
         inicio = {str(f["assento"]): f["vidaMax"] for f in views[first]["lutadores"]}

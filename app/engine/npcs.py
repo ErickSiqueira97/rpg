@@ -922,6 +922,10 @@ def mundo_publico(world: dict | None) -> dict | None:
         from app.mapas import mapa_da_missao
 
         publico["mapa"] = mapa_da_missao(str(world["roteiroId"]), world)
+    # Com o que o herói ataca (arma equipada ou punhos): o atalho "Atacar" usa este texto.
+    from app.engine.equipment import golpe_do_heroi
+
+    publico["golpe"] = golpe_do_heroi(world)
     ultima = publico.get("ultimaResolucao")
     if isinstance(ultima, dict) and isinstance(ultima.get("mundo"), dict):
         publico["ultimaResolucao"] = {**ultima, "mundo": mundo_publico(ultima["mundo"])}

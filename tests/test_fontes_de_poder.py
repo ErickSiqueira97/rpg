@@ -7,6 +7,7 @@ from app.engine import condicoes as cond
 from app.engine import fontes, reacoes, usos
 from app.engine.resolve import resolve_action
 from app.story import Character
+from conftest import em_combate  # noqa: E402
 
 ATTRS = {"forca": 14, "agilidade": 14, "vigor": 12, "percepcao": 12, "intelecto": 16, "essencia": 8}
 ATAQUE = {"tipo": "ataque", "intencao": "atacar"}
@@ -31,7 +32,7 @@ def mundo(**extra):
 
 def turno(acao, sheet, world=None, intent=NADA, seed="s"):
     heroi = Character("c", "u", "Lia", "Porto", "Grimorista", "", dict(ATTRS), sheet)
-    return resolve_action(character=heroi, world=world or mundo(), action=acao, intent=intent, seed=seed,
+    return resolve_action(character=heroi, world=em_combate(world or mundo()), action=acao, intent=intent, seed=seed,
                           mode="missao", profile="normal", abertura=False, now=0)
 
 

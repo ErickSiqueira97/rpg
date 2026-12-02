@@ -5,6 +5,7 @@ from app.engine import reacoes
 from app.engine.habilidades import HABILIDADES, conceder, publicas
 from app.engine.resolve import resolve_action
 from app.story import Character
+from conftest import em_combate  # noqa: E402
 
 ATTRS = {"forca": 16, "agilidade": 14, "vigor": 12, "percepcao": 14, "intelecto": 10, "essencia": 12}
 ATAQUE = {"tipo": "ataque", "intencao": "atacar"}
@@ -28,7 +29,7 @@ def mundo(**extra):
 
 def turno(acao, sheet, world=None, intent=NADA, seed="s", nome="Lia"):
     heroi = Character("c", "u", nome, "Porto", "Espadachim", "", dict(ATTRS), sheet)
-    return resolve_action(character=heroi, world=world or mundo(), action=acao, intent=intent, seed=seed,
+    return resolve_action(character=heroi, world=em_combate(world or mundo()), action=acao, intent=intent, seed=seed,
                           mode="missao", profile="normal", abertura=False, now=0)
 
 

@@ -10,6 +10,7 @@ from app.factory import create_app
 from app.items import validar_catalogo
 from app.story import Character
 from app.techniques import TECNICAS, aprendidas, aprender, escolher, estado_tecnicas, estudar, limite_deck, preparar_deck
+from conftest import em_combate  # noqa: E402
 
 ATTRS = {"forca": 10, "agilidade": 14, "vigor": 12, "percepcao": 12, "intelecto": 16, "essencia": 8}
 
@@ -79,7 +80,7 @@ def _turno(sheet, acao, world=None):
     hero = Character("c", "u", "Lia", "Porto", "Grimorista", "", dict(ATTRS), sheet)
     mundo = world or {"vida": 6, "vidaMax": 6, "pe": 4, "peMax": 4, "energia": 4, "inimigos": [
         {"id": "alvo", "nome": "Guarda", "vida": 30, "vidaMax": 30, "ca": 5, "ativo": True, "zona": "perto"}]}
-    return resolve_action(character=hero, world=mundo, action=acao,
+    return resolve_action(character=hero, world=em_combate(mundo), action=acao,
                           intent={"tipo": "tecnica", "intencao": "tecnica", "circulo": 1}, seed="s", mode="missao",
                           profile="normal", abertura=False, now=0)
 

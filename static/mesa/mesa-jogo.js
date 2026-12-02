@@ -17,6 +17,30 @@ function no(tag, classe, texto) {
 
 const sinal = (v) => (v >= 0 ? "+" + v : String(v));
 
+// Linha de um cartão: o servidor manda a conta inteira do dano quando há modificador
+// ("D6 1 + modificador 2 = 3 contundente"); sem ela, só os dados.
+export function textoDoGrupo(g) {
+  return `${g.rotulo}: ${g.conta || g.dados.map((d) => `${d.tipo.toUpperCase()} ${d.valor}`).join(", ")}`;
+}
+
+// Quem assiste à rolagem de outro jogador (duelos): "Seu ataque" vira "Ataque de <nome>".
+const DE_OUTRO = [
+  [/^Seu dano \(reação\)$/, (n) => `Dano de ${n} (reação)`],
+  [/^Seu ataque$/, (n) => `Ataque de ${n}`],
+  [/^Seu dano$/, (n) => `Dano de ${n}`],
+  [/^Sua técnica$/, (n) => `Técnica de ${n}`],
+  [/^Sua reação(.*)$/, (n, resto) => `Reação de ${n}${resto}`],
+  [/^Sua salvaguarda$/, (n) => `Salvaguarda de ${n}`],
+];
+export function rotuloDeOutro(rotulo, nome) {
+  if (!nome) return rotulo;
+  for (const [padrao, troca] of DE_OUTRO) {
+    const m = padrao.exec(rotulo);
+    if (m) return troca(nome, m[1] || "");
+  }
+  return rotulo;
+}
+
 // Junta os grupos em etapas: o d20 do jogador é uma etapa com clique; grupos automáticos
 // seguidos do mesmo lado rolam juntos, para não alongar a cena.
 export function etapas(grupos) {
@@ -105,6 +129,10 @@ let mesasCriadas = 0;
 // Teclado: o painel recebe o foco; Enter lança o d20 pendente; Esc não cancela o teste.
 export async function jogarPedido(host, pedido, opcoes = {}) {
   if (!pedido || !pedido.grupos || !pedido.grupos.length) return null;
+  if (opcoes.ator) {
+    // opcoes.ator: nome de quem rolou, quando não é o próprio jogador.
+    pedido = { ...pedido, grupos: pedido.grupos.map((g) => ({ ...g, rotulo: rotuloDeOutro(g.rotulo, opcoes.ator) })) };
+  }
   const caixa = no("div", "mesa-jogo");
   caixa.setAttribute("role", "group");
   caixa.tabIndex = -1;
@@ -209,7 +237,7 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
         if (explica && linhasDoResumo(pedido.resumo).length) continue;
         const item = no("li", "mesa-jogo-item");
         item.dataset.quem = g.quem;
-        item.textContent = `${g.rotulo}: ${g.dados.map((d) => `${d.tipo.toUpperCase()} ${d.valor}`).join(", ")}`;
+        item.textContent = textoDoGrupo(g);
         lista.append(item);
       }
       if (explica) {
@@ -222,12 +250,15 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     // Sem mesa (módulo não carregou, WebGL caiu): os números continuam na tela em texto.
     console.warn("Mesa de dados indisponível:", erro);
     for (const g of pedido.grupos) {
-      lista.append(no("li", "mesa-jogo-item", `${g.rotulo}: ${g.dados.map((d) => `${d.tipo.toUpperCase()} ${d.valor}`).join(", ")}`));
+      lista.append(no("li", "mesa-jogo-item", textoDoGrupo(g)));
     }
     mostrarResumo();
   } finally {
     opcoes.aoEsperar && opcoes.aoEsperar(false);
     if (mesa) mesa.fechar();
+    // O cartão fica com o título da ação de quem rolou primeiro ("Seu ataque"), não com o da
+    // última etapa (o ataque do inimigo que veio depois); cada dado segue rotulado na lista.
+    titulo.textContent = opcoes.titulo || pedido.grupos[0].rotulo;
     area.remove();
     controles.remove();
     caixa.classList.add("mesa-jogo-fim");
