@@ -74,3 +74,10 @@ async def test_arquivo_versionado_e_imagem_tem_cache_longo(client):
     assert "immutable" in resp.headers["cache-control"]
     # Sem ?v=, o JS continua conferindo a versão a cada carga.
     assert (await client.get("/static/app.js")).headers["cache-control"] == "no-cache"
+
+
+@pytest.mark.asyncio
+async def test_webp_sai_como_imagem(client):
+    resp = await client.get("/static/img/retratos/racas/humano-192.webp")
+    assert resp.status_code == 200
+    assert resp.headers["content-type"] == "image/webp"

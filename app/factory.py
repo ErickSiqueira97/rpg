@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import mimetypes
 import re
 import sqlite3
 import time
@@ -113,6 +114,11 @@ from app.wallet import WalletError, chave_unica, gastar_diamantes
 USERNAME = re.compile(r"^[A-Za-z0-9_\u00C0-\u024f]{3,24}$")
 STATIC = "static"
 
+
+# A imagem slim do Python (Docker) não tem /etc/mime.types: sem isto o .webp sai como
+# application/octet-stream e alguns navegadores e proxies não guardam nem mostram direito.
+for _tipo, _ext in (("image/webp", ".webp"), ("image/avif", ".avif"), ("image/svg+xml", ".svg"), ("font/woff2", ".woff2")):
+    mimetypes.add_type(_tipo, _ext)
 
 CACHE_LONGO = "public, max-age=31536000, immutable"
 CACHE_IMAGEM = "public, max-age=86400, stale-while-revalidate=604800"
