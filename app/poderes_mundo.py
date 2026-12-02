@@ -44,6 +44,20 @@ def nome_de(pid: str) -> str:
     return pid
 
 
+def regra_de(pid: str) -> str:
+    """Uma linha do que o poder faz (só texto, para a lista dos instrutores)."""
+    from app.engine.fontes import FONTES
+    from app.engine.habilidades import HABILIDADES
+    from app.techniques import TECNICAS, publica
+
+    for tabela in (FONTES, HABILIDADES):
+        if pid in tabela:
+            return tabela[pid].get("regra") or tabela[pid].get("descricao") or ""
+    if pid in TECNICAS:
+        return publica(TECNICAS[pid]).get("efeito", "")
+    return ""
+
+
 # ---------------------------------------------------------------- Etapa 5: subclasses
 
 SUBCLASSE_PODERES = {
@@ -155,7 +169,7 @@ def aprender_com_instrutor(sheet: dict, satchel: dict, instrutor_id: str, pid: s
 def instrutores_publicos(sheet: dict) -> list[dict]:
     ja = set(poderes_da_ficha(sheet)["todos"])
     return [{"id": iid, "nome": i["nome"], "local": i["local"], "fala": i["fala"],
-             "ensina": [{"id": pid, "nome": nome_de(pid), "tipo": tipo_de(pid), "preco": preco, "jaTem": pid in ja}
+             "ensina": [{"id": pid, "nome": nome_de(pid), "tipo": tipo_de(pid), "preco": preco, "jaTem": pid in ja, "regra": regra_de(pid)}
                         for pid, preco in i["ensina"].items()]}
             for iid, i in INSTRUTORES.items()]
 

@@ -3017,3 +3017,49 @@ dialog.loja .loja-abas[data-continua-esq="true"][data-continua-dir="true"] {
   .gravura .inventario *, .gravura .inventario *::before, .gravura .inventario *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
   dialog.loja *, dialog.loja *::before, dialog.loja *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
 }
+
+/* 3a — Técnicas: aulas dos instrutores com nome, preço e regra separados. */
+#lobby .fonte .aulas { display: grid; gap: 0.5rem; margin: 0.5rem 0 0; padding: 0; list-style: none; }
+#lobby .fonte .aula { display: grid; gap: 0.25rem; padding: 0.55rem 0.7rem; border: 1px solid var(--filete); background: color-mix(in srgb, var(--papel) 80%, var(--papel-fundo)); }
+#lobby .fonte .aula-cabecalho { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.2rem 0.8rem; }
+#lobby .fonte .aula-nome { margin: 0; font: 600 1rem/1.3 var(--texto); color: var(--tinta); text-transform: none; letter-spacing: 0; }
+#lobby .fonte .aula-preco { margin: 0; padding: 0.05rem 0.5rem; border-radius: 999px; background: color-mix(in srgb, var(--ouro) 16%, transparent); font: 600 var(--fs-min)/1.4 var(--texto); color: var(--ouro-texto); font-variant-numeric: lining-nums; white-space: nowrap; }
+#lobby .fonte .aula-regra { margin: 0; font-size: 0.95rem; line-height: 1.4; color: var(--tinta-suave); }
+#lobby .fonte .aula-aprender { justify-self: start; margin: 0.2rem 0 0; }
+
+/* 3b — medalhão: aro da raridade em forma (cravos, aro duplo, gema), brilho sutil do raro para
+   cima e o fio interno no tom do tipo (naipe). Cor + forma + texto (o selo), nunca só cor. */
+.gravura .inv-medalha[data-raridade="comum"] { --cor-raridade: #8f9396; }
+.gravura .inv-aro { position: absolute; inset: -3px; width: calc(100% + 6px); height: calc(100% + 6px); overflow: visible; pointer-events: none; z-index: 1; }
+.gravura .inv-aro-linha { fill: none; stroke: var(--cor-raridade); stroke-width: 1.1; }
+.gravura .inv-aro-cravo { fill: var(--cor-raridade); stroke: #1a120a; stroke-width: 0.35; }
+.gravura .inv-aro-gema { fill: #b8413f; stroke: #f0d9a0; stroke-width: 0.6; }
+.gravura .inv-medalha[data-raridade="mitico"] .inv-aro-gema { fill: #8a5cc4; }
+.gravura .inv-medalha[data-raridade="raro"] { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--cor-raridade) 45%, transparent)); }
+.gravura .inv-medalha[data-raridade="epico"] { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--cor-raridade) 55%, transparent)); }
+.gravura .inv-medalha[data-raridade="lendario"], .gravura .inv-medalha[data-raridade="mitico"] { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--cor-raridade) 60%, transparent)); outline: none; }
+.gravura .inv-medalha[data-naipe="espadas"] { --cor-tipo: #9aa3a8; }
+.gravura .inv-medalha[data-naipe="paus"] { --cor-tipo: #9a7447; }
+.gravura .inv-medalha[data-naipe="copas"] { --cor-tipo: #b8413f; }
+.gravura .inv-medalha[data-naipe="ouros"] { --cor-tipo: #c2a15a; }
+.gravura .inv-medalha[data-naipe]::before {
+  content: ""; position: absolute; inset: 3px; border-radius: 50%; pointer-events: none; z-index: 1;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cor-tipo) 75%, transparent);
+}
+.gravura .inv-medalha > .inv-pips, .gravura .inv-medalha > .inv-naipe, .gravura .inv-medalha > .inv-qtd, .gravura .inv-medalha > .inv-selo { z-index: 2; }
+
+/* 3c — no cartão, o que a troca muda: seta + palavra, verde-musgo (melhora) ou vinho (piora). */
+.gravura .troca-resumo { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.15rem 0.3rem; margin: 0.1rem 0 0.1rem; }
+.gravura .troca-marca {
+  display: inline-flex; align-items: center; gap: 0.15rem; padding: 0 0.3rem; border-radius: 3px;
+  font: 600 var(--fs-min)/1.35 var(--texto); font-variant-numeric: lining-nums;
+}
+.gravura .troca-marca[data-delta="1"] { color: #2f5a2a; background: rgb(74 124 64 / 14%); }
+.gravura .troca-marca[data-delta="-1"] { color: #7a1f24; background: rgb(140 28 34 / 11%); }
+.gravura .troca-seta { width: 0.6rem; height: 0.6rem; fill: currentColor; flex: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .gravura .troca-marca[data-delta="1"] { color: #a9d79a; background: rgb(120 180 100 / 16%); }
+  :root:not([data-theme="light"]) .gravura .troca-marca[data-delta="-1"] { color: #f0a0a4; background: rgb(224 122 127 / 14%); }
+}
+:root[data-theme="dark"] .gravura .troca-marca[data-delta="1"] { color: #a9d79a; background: rgb(120 180 100 / 16%); }
+:root[data-theme="dark"] .gravura .troca-marca[data-delta="-1"] { color: #f0a0a4; background: rgb(224 122 127 / 14%); }
