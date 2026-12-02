@@ -566,6 +566,11 @@ def format_sheet(character: Character) -> str:
                 if mark.get("pendente"):
                     extra = f" — escolha pendente: {mark.get('escolha') or 'a definir'}"
                 lines.append(f"- {mark.get('habilidade')}: {mark.get('descricao') or ''}{extra}")
+        from app.engine.usos import resumo_marcas
+
+        marcas = resumo_marcas(sheet)
+        if marcas:
+            lines.append(f"Marcas (fato do motor, não mude os números): {marcas}")
     return "\n".join(lines)
 
 
@@ -590,7 +595,12 @@ def format_world(world: dict) -> str:
     ]
     signals = [f"{key}={value}" for key, value in list((world.get("sinais") or {}).items())[:8]]
     progress = world.get("progressoConclusao") or {}
-    conditions = ", ".join(world.get("condicoes") or []) or "nenhuma"
+    from app.engine.condicoes import publicas as condicoes_publicas
+
+    def _cond_text(alvo: dict) -> str:
+        return ", ".join(c["nome"] + (f" ({c['rodadas']}r)" if c["rodadas"] else "") for c in condicoes_publicas(alvo))
+
+    conditions = _cond_text(world) or "nenhuma"
     forms = ", ".join(f"{item.get('nome')} ({item.get('rodadas', 0)}r)" for item in (world.get("formas") or [])) or "nenhuma"
     # Inimigo inativo ainda não está na cena do protagonista: a IA não pode trazê-lo para a luta.
     from app.engine.npcs import ambiente as ambiente_do_local
@@ -600,6 +610,7 @@ def format_world(world: dict) -> str:
         (
             f"- {enemy.get('nome') or 'Opositor'}: PV {enemy.get('vida', 0)}/{enemy.get('vidaMax', 0)}, "
             f"CA {enemy.get('ca', 13)}, zona {enemy.get('zona', 'corpo')}, em combate"
+            + (f", condições: {_cond_text(enemy)}" if enemy.get("condicoes") else "")
             if enemy_engaged(enemy)
             else f"- {enemy.get('nome') or 'Opositor'}: superado sem luta, não é mais obstáculo"
             if enemy.get("superado")

@@ -537,6 +537,10 @@ def equip_item(world: dict, name: object, class_id: str = "", attributes: dict |
     equipped = dict(world.get("equipados") or {})
     slot = item["slot"]
     anterior = equipped_item(world, slot)
+    from app.engine.effects import item_maldito
+
+    if item_maldito(anterior):
+        return {"ok": False, "linhas": [f"{anterior['nome'][0].upper()}{anterior['nome'][1:]} não sai: é maldito."]}
     bruto = equipped.get(slot)
     if anterior is None and bruto:
         # Registro antigo que o motor não reconhece: volta à mochila pelo nome, nunca some.
@@ -559,6 +563,10 @@ def unequip_item(world: dict, slot: object) -> dict:
     item = equipped_item(world, slot_id)
     if not item:
         return {"ok": False, "linhas": ["Não há equipamento válido nesse espaço."]}
+    from app.engine.effects import item_maldito
+
+    if item_maldito(item):
+        return {"ok": False, "linhas": [f"{item['nome'][0].upper()}{item['nome'][1:]} não sai: é maldito."]}
 
     equipped = dict(world.get("equipados") or {})
     equipped.pop(slot_id)
