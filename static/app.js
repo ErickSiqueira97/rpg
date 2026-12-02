@@ -3296,6 +3296,12 @@ function etiquetaHud(tipo, texto) {
   return tag;
 }
 
+// Nome da condição para a tela. Usa rotuloCondicao quando o motor de condições existir
+// (branch feat/motor-condicoes); sem ele, mostra o texto como veio.
+function nomeCondicao(alvo, cond) {
+  return typeof rotuloCondicao === "function" ? rotuloCondicao(alvo, cond) : cond;
+}
+
 // Estado do inimigo em palavra, para quem não lê a barra (e para leitor de tela).
 function estadoDoInimigo(vida, maximo) {
   const fracao = vida / Math.max(1, maximo);
@@ -3340,7 +3346,7 @@ function atualizarCena(mundo, resumo) {
     (mundo.condicoes || []).forEach((cond) => {
       const tag = document.createElement("li");
       tag.className = "cena-condicao";
-      tag.textContent = cond;
+      tag.textContent = nomeCondicao(mundo, cond);
       condicoes.append(tag);
     });
     estado.append(condicoes);
@@ -3378,7 +3384,7 @@ function atualizarCena(mundo, resumo) {
       if ((inimigo.condicoes || []).length) {
         const conds = document.createElement("p");
         conds.className = "cena-inimigo-condicoes";
-        conds.textContent = inimigo.condicoes.join(" · ");
+        conds.textContent = inimigo.condicoes.map((c) => nomeCondicao(inimigo, c)).join(" · ");
         cartao.append(conds);
       }
       lista.append(cartao);
