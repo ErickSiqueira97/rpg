@@ -38,7 +38,7 @@
 
 /* zoom */
 .mp-zoom { position: absolute; right: 0.4rem; top: 0.4rem; display: grid; gap: 0.3rem; }
-.mp .mp-zoom-botao { width: 2.75rem; height: 2.75rem; margin: 0; padding: 0; display: grid; place-items: center; border: 1px solid #8f7440; background: rgb(18 13 8 / 88%); color: #e3c873; font: 700 1.2rem/1 Georgia, serif; }
+.mp .mp-zoom-botao { width: 2.75rem; height: 2.75rem; margin: 0; padding: 0; display: grid; place-items: center; border: 1px solid #8f7440; background: rgb(18 13 8 / 62%); color: #e3c873; font: 700 1.2rem/1 Georgia, serif; }
 .mp .mp-zoom-botao:focus-visible { outline: 2px solid var(--foco, #8c1c22); outline-offset: 2px; }
 
 /* legenda: o mesmo desenho dos nós, com texto */
@@ -125,7 +125,14 @@
 .mp-letreiro[data-estilo="subtitulo"] { font-style: italic; font-size: 12px; letter-spacing: 0.12em; fill: #5a3f27; }
 .mp-letreiro[data-estilo="mar"] { font-style: italic; font-size: 21px; letter-spacing: 0.32em; fill: #2f4a4f; }
 .mp-letreiro[data-estilo="terra"] { font-family: "IM Fell English SC", Georgia, serif; font-size: 17px; letter-spacing: 0.42em; fill: #6b4a2c; opacity: 0.85; }
-.mp-letreiro[data-estilo="escala"] { font-style: italic; font-size: 10px; letter-spacing: 0.1em; }
+.mp-letreiro[data-estilo="escala"] { font-style: italic; font-size: 12px; letter-spacing: 0.1em; }
+/* Mapa estreito (painel lateral e celular): o SVG encolhe junto com o texto, então os nomes
+   dos pontos crescem para continuar legíveis (cerca de 12 px na tela). */
+@container (max-width: 30rem) {
+  .mp-rotulo { font-size: 32px; stroke-width: 6px; }
+  .mp-no[data-tipo="local"] .mp-rotulo { font-size: 30px; }
+  .mp-contador { font-size: 17px; }
+}
 /* Marcos como selos de carta: halo de papel em volta, para destacarem da gravura. */
 .mp-marca { paint-order: stroke; }
 .mp-marca circle, .mp-marca path { filter: drop-shadow(0 0 1.5px rgb(243 231 201 / 95%)); }

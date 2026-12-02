@@ -832,8 +832,14 @@ function renderizarLojaRunas() {
     runas: pronto ? cidadeData.runas : 0,
     casa: pronto ? Boolean(cidadeData.casa) : false,
     personagem: ficha ? ficha.nome : "",
-    aoComprar: (oferta) => {
-      if (!window.confirm("Comprar " + oferta.nome + " por " + oferta.preco + " Runas? Você fica com " + (cidadeData.runas - oferta.preco) + ".")) return;
+    aoComprar: async (oferta) => {
+      const ok = await rpgConfirmar({
+        titulo: "Comprar " + rpgInventario.pecas.rotulo(oferta.nome) + "?",
+        texto: "Custa " + oferta.preco + " Runas. Você fica com " + (cidadeData.runas - oferta.preco) + ".",
+        confirmar: "Comprar por " + oferta.preco + " Runas",
+        cancelar: "Voltar à loja",
+      });
+      if (!ok) return;
       comprarNaCidade(oferta).catch((error) => say(error.message));
     },
     aoIrMissao: () => {
@@ -849,7 +855,7 @@ async function abrirLoja(aba) {
   renderizarLojaRunas();
   if (!lojaDialog.open) lojaDialog.showModal();
   try {
-    colecaoModulo = colecaoModulo || await import("/static/mesa/colecao.js?v=4");
+    colecaoModulo = colecaoModulo || await import("/static/mesa/colecao.js?v=5");
     await colecaoModulo.montarColecao(lojaDialog, {
       api,
       aoMudar: (emUso) => {
@@ -982,6 +988,7 @@ async function carregarFichas() {
   if (window.rpgGrupo) rpgGrupo.personagens(fichas);
   const grade = document.querySelector("#personagens");
   grade.replaceChildren();
+  document.querySelector("#herois-vazio").hidden = fichas.length > 0;
   if (!fichas.length) {
     cidadePersonagemId = "";
     localStorage.removeItem("hubPersonagemId");
@@ -1803,7 +1810,13 @@ document.querySelector("#ficha").addEventListener("submit", async (event) => {
     fichaDialog.close();
     say(criado.nome + " entrou no registro de heróis.");
     await carregarFichas();
-    if (criado.id && typeof selecionarPersonagem === "function") selecionarPersonagem(criado.id);
+    // Com o primeiro herói, carregarFichas() já o escolhe sozinho; aí selecionarPersonagem
+    // não vê troca e a Mochila ficava vazia até recarregar. Carrega a cidade nesse caso.
+    if (criado.id && cidadePersonagemId === criado.id) {
+      await carregarCidade().catch((error) => say(error.message));
+    } else if (criado.id) {
+      selecionarPersonagem(criado.id);
+    }
   } catch (error) {
     renderizarPendencias([], error.message);
   } finally {
@@ -2725,6 +2738,17 @@ function preencherFichaAventura(ficha, mundo) {
   document.querySelector("#ficha-aventura-historico").textContent = recordedHistory.length
     ? textoAcontecimentos(story.acontecimentos)
     : "Acontecimentos: nenhum registrado.";
+  // Campo sem nada anotado não vira linha "não definido": some, e uma frase explica o porquê.
+  const temValor = (campo) => Boolean(campo && ((campo.valor != null && campo.valor !== "")
+    || (Array.isArray(campo.itens) && campo.itens.length)));
+  const camposHistoria = [
+    ["#ficha-aventura-passado", temValor(story.passado)],
+    ["#ficha-aventura-procedencia", temValor(story.procedencia)],
+    ["#ficha-aventura-motivacoes", temValor(story.motivacoes)],
+    ["#ficha-aventura-historico", recordedHistory.length > 0],
+  ];
+  camposHistoria.forEach(([seletor, tem]) => { document.querySelector(seletor).hidden = !tem; });
+  document.querySelector("#ficha-aventura-historia-vazia").hidden = camposHistoria.some(([, tem]) => tem);
   const currentObjective = story.objetivoAtual || {};
   document.querySelector("#ficha-aventura-objetivo").textContent = currentObjective.valor
     ? "Objetivo atual: " + currentObjective.valor + " · " + rotuloEstado(currentObjective.estado) + "."
@@ -3528,6 +3552,14 @@ document.querySelector("#comecar").addEventListener("click", () => {
 
 document.querySelector("#abandonar").addEventListener("click", async () => {
   if (!sagaId) return;
+  const titulo = document.querySelector("#saga-titulo").textContent.trim();
+  const ok = await rpgConfirmar({
+    titulo: "Abandonar " + (titulo || "esta missão") + "?",
+    texto: "A missão termina aqui e o progresso dela não volta. A ficha, o nível e os itens do herói continuam.",
+    confirmar: "Abandonar missão",
+    cancelar: "Continuar jogando",
+  });
+  if (!ok) return;
   try {
     const data = await api("/api/sagas/" + sagaId + "/abandonar", { method: "POST", body: "{}" });
     sagaId = "";

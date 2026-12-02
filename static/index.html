@@ -9,9 +9,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap">
   <link rel="stylesheet" href="/static/styles.css?v=9">
-  <link rel="stylesheet" href="/static/gravura.css?v=57">
-  <link rel="stylesheet" href="/static/mapa.css?v=12">
-  <link rel="stylesheet" href="/static/mesa/mesa.css?v=8">
+  <link rel="stylesheet" href="/static/gravura.css?v=58">
+  <link rel="stylesheet" href="/static/mapa.css?v=13">
+  <link rel="stylesheet" href="/static/mesa/mesa.css?v=9">
   <script src="/static/tema.js?v=3"></script>
 </head>
 <body>
@@ -93,6 +93,13 @@
     <div class="herois-fila">
       <h2 id="sec-personagens">Seus heróis</h2>
       <div id="personagens" class="cards"></div>
+      <div id="herois-vazio" class="herois-vazio" hidden>
+        <div class="herois-vazio-carta" aria-hidden="true">?</div>
+        <div>
+          <h3>Nenhum herói no registro</h3>
+          <p>Descreva quem você quer ser e a ficha sai pronta em cinco passos. Leva uns dois minutos.</p>
+        </div>
+      </div>
       <p><button type="button" id="abrir-ficha">Novo personagem</button></p>
     </div>
     <section id="hub" hidden aria-labelledby="hub-nome">
@@ -133,7 +140,7 @@
           <p hidden><label for="prep-missao">Missão</label> <select id="prep-missao"></select></p>
           <p id="prep-objetivo" class="muted"></p>
         <div id="prep-mapa" class="prep-mapa" aria-label="Prévia do mapa da missão"></div>
-          <button type="button" id="prep-iniciar">Preparar e iniciar</button>
+          <button type="button" id="prep-iniciar" class="botao-selo">Preparar e iniciar</button>
         </div>
       </div>
       <div role="tabpanel" id="hub-painel-treino" aria-labelledby="hub-tab-treino" hidden>
@@ -514,9 +521,9 @@
           </div>
           <label for="texto">Sua ação</label>
           <textarea id="texto" name="texto" maxlength="1500" placeholder="Descreva o que seu personagem faz, diz ou tenta." aria-describedby="acao-dica"></textarea>
-          <p id="acao-dica" class="acao-dica">Enter envia · Shift+Enter quebra a linha. O motor decide se há teste e rola os dados; o narrador conta o que aconteceu.</p>
+          <p id="acao-dica" class="acao-dica">Enter age · Shift+Enter quebra a linha. O motor decide se há teste e rola os dados; o narrador conta o que aconteceu.</p>
           <div class="acao-botoes">
-            <button type="submit">Enviar</button>
+            <button type="submit">Agir</button>
             <button type="button" id="comecar">Abrir a cena</button>
           </div>
         </form>
@@ -665,7 +672,7 @@
       <textarea id="feedback-texto" required minlength="5" maxlength="2000" rows="6"></textarea>
       <div class="feedback-botoes">
         <button type="button" id="feedback-cancelar">Cancelar</button>
-        <button type="submit" id="feedback-enviar">Enviar</button>
+        <button type="submit" id="feedback-enviar">Enviar relato</button>
       </div>
     </form>
   </dialog>
@@ -769,6 +776,7 @@
       <p id="ficha-aventura-motivacoes" class="muted"></p>
       <p id="ficha-aventura-historico" class="muted"></p>
       <p id="ficha-aventura-objetivo" class="muted"></p>
+      <p id="ficha-aventura-historia-vazia" class="historia-vazia" hidden>O narrador anota o passado, a procedência e as motivações do herói conforme você joga.</p>
     </section>
     <section>
       <h3>Poderes e evolução</h3>
@@ -821,17 +829,18 @@
   <footer>
     <p class="credito-srd">Regras traduzidas e adaptadas. This work includes material from the System Reference Document 5.2 (“SRD 5.2”) by Wizards of the Coast LLC, available at <a href="https://www.dndbeyond.com/srd" rel="noopener noreferrer" target="_blank">dndbeyond.com/srd</a>. The SRD 5.2 is licensed under the <a href="https://creativecommons.org/licenses/by/4.0/legalcode" rel="noopener noreferrer" target="_blank">Creative Commons Attribution 4.0 International License</a>.</p>
   </footer>
+  <script src="/static/confirmar.js?v=1"></script>
   <script src="/static/arte.js?v=1"></script>
   <script src="/static/cosmeticos.js?v=1"></script>
   <script src="/static/retrato.js?v=6"></script>
-  <script src="/static/inventario.js?v=11"></script>
-  <script src="/static/loja.js?v=4"></script>
-  <script src="/static/diamantes.js?v=5"></script>
+  <script src="/static/inventario.js?v=12"></script>
+  <script src="/static/loja.js?v=5"></script>
+  <script src="/static/diamantes.js?v=6"></script>
   <script src="/static/mapa.js?v=13"></script>
   <script src="/static/banner.js?v=2"></script>
   <script src="/static/historias.js?v=1"></script>
-  <script src="/static/app.js?v=46"></script>
-  <script src="/static/duelos.js?v=13"></script>
-  <script src="/static/grupo.js?v=5"></script>
+  <script src="/static/app.js?v=47"></script>
+  <script src="/static/duelos.js?v=14"></script>
+  <script src="/static/grupo.js?v=6"></script>
 </body>
 </html>

@@ -35,6 +35,14 @@
     { id: "tipo", nome: "Tipo" },
   ];
 
+  // Nome do item na interface: sem artigo e com maiúscula ("uma rapieira" → "Rapieira").
+  // O motor e o narrador continuam usando o nome com artigo; as ações mandam o nome original.
+  const ARTIGO = /^(um|uma|uns|umas|o|a|os|as)\s+/i;
+  function rotulo(nome) {
+    const limpo = String(nome || "").trim().replace(ARTIGO, "");
+    return limpo ? limpo.charAt(0).toLocaleUpperCase("pt-BR") + limpo.slice(1) : "";
+  }
+
   // ------------------------------------------------------------------ utilidades de DOM
   function svg(tag, attrs, filhos) {
     const node = document.createElementNS(NS, tag);
@@ -304,7 +312,7 @@
       forma(slot, item, ctx).forEach((parte) => g.append(parte));
     }
     const titulo = svg("title");
-    titulo.textContent = (previa ? "Prévia: " : "") + item.nome;
+    titulo.textContent = (previa ? "Prévia: " : "") + rotulo(item.nome);
     g.append(titulo);
     return g;
   }
@@ -454,7 +462,7 @@
     const moldura = medalha(item, item.raridade);
     const textos = html("div", "inv-det-textos");
     if (subtitulo) textos.append(html("p", "inv-det-espaco", subtitulo));
-    textos.append(html("p", "inv-det-nome", item.nome + (item.quantidade > 1 ? " ×" + item.quantidade : "")));
+    textos.append(html("p", "inv-det-nome", rotulo(item.nome) + (item.quantidade > 1 ? " ×" + item.quantidade : "")));
     textos.append(seloRaridade(item, item.slotNome || item.categoriaNome));
     topo.append(moldura, textos);
     return topo;
@@ -502,7 +510,7 @@
     const comp = opcao && opcao.comparacao;
     if (!comp) return null;
     const bloco = html("div", "inv-comparacao");
-    const titulo = comp.atual ? "Comparado com " + comp.atual.nome : opcao.slotNome + " está vazio";
+    const titulo = comp.atual ? "Comparado com " + rotulo(comp.atual.nome) : opcao.slotNome + " está vazio";
     bloco.append(html("p", "inv-bloco-titulo", titulo));
     const linhas = (comp.linhas || []).slice();
     if (atualItem && atualItem.raridade !== item.raridade) {
@@ -575,7 +583,7 @@
           const li = html("li");
           const b = botao("", "inv-opcao", () => selecionar({ tipo: "item", valor: l.chaveTela }));
           b.dataset.raridade = l.raridade || "comum";
-          b.append(icone(iconeDoItem(l)), html("span", null, l.nome));
+          b.append(icone(iconeDoItem(l)), html("span", null, rotulo(l.nome)));
           li.append(b);
           ul.append(li);
         });
@@ -611,8 +619,14 @@
         if (acoes.usar && linha.usavel) botoes.append(botao("Usar", "botao-selo", () => acoes.usar(linha.nome)));
         if (acoes.estudar && linha.categoria === "livro") botoes.append(botao("Estudar", "botao-secundario", () => acoes.estudar(linha.nome)));
         if (acoes.guardar) botoes.append(botao("Guardar no baú", "botao-secundario", () => { selecionar(null, true); acoes.guardar(linha.nome); }));
-        if (acoes.descartar) botoes.append(botao("Descartar", "link item-perigo", () => {
-          if (!window.confirm("Descartar " + linha.nome + "? O item some da mochila e não volta.")) return;
+        if (acoes.descartar) botoes.append(botao("Descartar", "link item-perigo", async () => {
+          const ok = await window.rpgConfirmar({
+            titulo: "Descartar " + rotulo(linha.nome) + "?",
+            texto: "O item some da mochila e não volta.",
+            confirmar: "Descartar item",
+            cancelar: "Manter na mochila",
+          });
+          if (!ok) return;
           selecionar(null, true);
           acoes.descartar(linha.nome);
         }));
@@ -632,7 +646,7 @@
     const termo = estado.busca.trim().toLocaleLowerCase("pt-BR");
     const lista = mochila.filter((l) => (!estado.grupo || l.grupo === estado.grupo)
       && (!termo || l.nome.toLocaleLowerCase("pt-BR").includes(termo)));
-    const porNome = (a, b) => a.nome.localeCompare(b.nome, "pt-BR");
+    const porNome = (a, b) => rotulo(a.nome).localeCompare(rotulo(b.nome), "pt-BR");
     if (estado.ordem === "nome") lista.sort(porNome);
     else if (estado.ordem === "tipo") lista.sort((a, b) => (a.grupo || "").localeCompare(b.grupo || "") || porNome(a, b));
     else lista.sort((a, b) => (b.ordemRaridade || 1) - (a.ordemRaridade || 1) || porNome(a, b));
@@ -657,7 +671,7 @@
       const b = botao("", "inv-celula", () => selecionar(estado.sel && estado.sel.valor === l.chaveTela ? null : { tipo: "item", valor: l.chaveTela }));
       b.dataset.raridade = l.raridade || "comum";
       b.setAttribute("aria-pressed", estado.sel && estado.sel.tipo === "item" && estado.sel.valor === l.chaveTela ? "true" : "false");
-      b.setAttribute("aria-label", l.nome + (l.quantidade > 1 ? ", " + l.quantidade + " unidades" : "") + ", " + (l.raridadeNome || "Comum"));
+      b.setAttribute("aria-label", rotulo(l.nome) + (l.quantidade > 1 ? ", " + l.quantidade + " unidades" : "") + ", " + (l.raridadeNome || "Comum"));
       const moldura = medalha(l, l.raridade);
       if (l.quantidade > 1) moldura.append(html("span", "inv-qtd", "×" + l.quantidade));
       // Selo rápido: a classe não usa, ou melhora o que está vestido no mesmo espaço.
@@ -668,7 +682,7 @@
         moldura.append(seloEstado("melhor"));
         b.setAttribute("aria-label", b.getAttribute("aria-label") + ", melhora o equipamento atual");
       }
-      b.append(moldura, html("span", "inv-celula-nome", l.nome));
+      b.append(moldura, html("span", "inv-celula-nome", rotulo(l.nome)));
       li.append(b);
       ul.append(li);
     });
@@ -781,8 +795,8 @@
       const alvoDaPrevia = previa && previa.equipar.slot === e.slot;
       if (alvoDaPrevia) b.dataset.alvo = "true";
       b.setAttribute("aria-pressed", estado.sel && estado.sel.tipo === "slot" && estado.sel.valor === e.slot ? "true" : "false");
-      b.setAttribute("aria-label", nome + ": " + (item ? item.nome + ", " + (item.raridadeNome || "Comum") : "vazio"));
-      b.title = item ? item.nome : nome + " vazio";
+      b.setAttribute("aria-label", nome + ": " + (item ? rotulo(item.nome) + ", " + (item.raridadeNome || "Comum") : "vazio"));
+      b.title = item ? rotulo(item.nome) : nome + " vazio";
       b.append(icone(item ? iconeDoItem(item) : ICONE_DO_ESPACO[e.slot]), html("span", "inv-espaco-rotulo", ROTULO_CURTO[e.slot] || nome));
       colunas[e.lado].append(b);
     });
@@ -793,7 +807,7 @@
     const ampliar = botao(estado.ampliado ? "Reduzir" : "Ampliar", "inv-ampliar", () => { estado.ampliado = !estado.ampliado; renderizar(host, dados); });
     ampliar.setAttribute("aria-pressed", estado.ampliado ? "true" : "false");
     centro.append(ampliar);
-    if (previa) centro.append(html("p", "inv-previa-aviso", "Prévia: " + previa.nome));
+    if (previa) centro.append(html("p", "inv-previa-aviso", "Prévia: " + rotulo(previa.nome)));
     palco.append(colunas.esq, centro, colunas.dir);
 
     const personagem = html("section", "inv-personagem");
@@ -842,6 +856,6 @@
   // Peças reaproveitadas pela loja (mesmos ícones, mesma ficha, mesma comparação).
   window.rpgInventario = {
     renderizar, ESPACOS,
-    pecas: { garantirIcones, icone, iconeDoItem, corpoItem, comparacao, saldoDaTroca, seloRaridade, seloEstado, medalha, html, botao },
+    pecas: { rotulo, garantirIcones, icone, iconeDoItem, corpoItem, comparacao, saldoDaTroca, seloRaridade, seloEstado, medalha, html, botao },
   };
 })();

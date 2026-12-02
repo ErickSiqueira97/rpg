@@ -4,6 +4,21 @@
 
 import { abrirMesa } from "./mesa.js";
 
+
+// Sem saldo: o botão diz quanto falta e leva para a aba Diamantes (em vez de "Comprar" apagado).
+function botaoFaltam(preco, saldo) {
+  const b = no("button", "loja-cartao-comprar loja-faltam", `Faltam ${preco - saldo} Diamantes`);
+  b.type = "button";
+  b.addEventListener("click", () => document.querySelector("#loja-tab-diamantes")?.click());
+  return b;
+}
+
+// Confirmação no estilo da gravura (static/confirmar.js); cai no confirm do navegador se faltar.
+function confirmarCompra(titulo, texto, confirmar) {
+  if (window.rpgConfirmar) return window.rpgConfirmar({ titulo, texto, confirmar, cancelar: "Voltar à loja" });
+  return Promise.resolve(window.confirm(titulo + " " + texto));
+}
+
 function no(tag, classe, texto) {
   const el = document.createElement(tag);
   if (classe) el.className = classe;
@@ -60,11 +75,15 @@ function cartaoConjunto(c, dados, ctx) {
   item.append(lista);
   const botoes = no("div", "loja-cartao-botoes");
   if (!c.completo) {
+    if (dados.diamantes < c.preco) {
+      botoes.append(botaoFaltam(c.preco, dados.diamantes));
+      item.append(botoes);
+      return item;
+    }
     const comprar = no("button", "loja-cartao-comprar", "Comprar o conjunto");
     comprar.type = "button";
-    if (dados.diamantes < c.preco) { comprar.disabled = true; comprar.title = "Diamantes insuficientes"; }
     comprar.addEventListener("click", async () => {
-      if (!window.confirm(`Comprar ${c.nome} por ${c.preco} Diamantes? Entra o que falta na sua coleção. É só visual.`)) return;
+      if (!(await confirmarCompra(`Comprar ${c.nome}?`, `Custa ${c.preco} Diamantes. Entra o que falta na sua coleção. É só visual.`, `Comprar por ${c.preco} Diamantes`))) return;
       comprar.disabled = true;
       try {
         desenhar(await api("/api/mesa/conjuntos/comprar", { method: "POST", body: JSON.stringify({ conjuntoId: c.id, chave: chave() }) }));
@@ -122,14 +141,15 @@ function cartao(op, encaixe, dados, ctx) {
     });
     botoes.append(usar);
   } else {
+    if (dados.diamantes < op.preco) {
+      botoes.append(botaoFaltam(op.preco, dados.diamantes));
+      item.append(botoes);
+      return item;
+    }
     const comprar = no("button", "loja-cartao-comprar", "Comprar");
     comprar.type = "button";
-    if (dados.diamantes < op.preco) {
-      comprar.disabled = true;
-      comprar.title = "Diamantes insuficientes";
-    }
     comprar.addEventListener("click", async () => {
-      if (!window.confirm(`Comprar ${op.nome} por ${op.preco} Diamantes? É só visual: não muda nenhum número do jogo.`)) return;
+      if (!(await confirmarCompra(`Comprar ${op.nome}?`, `Custa ${op.preco} Diamantes. É só visual: não muda nenhum número do jogo.`, `Comprar por ${op.preco} Diamantes`))) return;
       comprar.disabled = true;
       try {
         desenhar(await api("/api/mesa/cosmeticos/comprar", { method: "POST", body: JSON.stringify({ itemId: op.itemId, chave: chave() }) }));

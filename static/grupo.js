@@ -324,7 +324,13 @@
     if (evento.key === "Enter" && !evento.shiftKey) { evento.preventDefault(); $("#grupo-acao").requestSubmit(); }
   });
   $("#grupo-narrar").addEventListener("click", () => acao(async () => {
-    if (!window.confirm("Narrar agora só com quem já está pronto?")) return;
+    const ok = await rpgConfirmar({
+      titulo: "Narrar sem esperar todos?",
+      texto: "O narrador conta a cena só com as ações de quem já está pronto. Quem não mandou ação fica parado neste turno.",
+      confirmar: "Narrar agora",
+      cancelar: "Esperar a mesa",
+    });
+    if (!ok) return;
     const d = await api("/api/grupos/" + mesaAtual.id + "/narrar", { method: "POST", body: "{}" });
     mesaAtual = d;
     renderizar(d);
@@ -347,7 +353,13 @@
     renderizar(d);
   }));
   $("#grupo-sair").addEventListener("click", () => acao(async () => {
-    if (!window.confirm("Sair desta mesa? Você não volta para a campanha.")) return;
+    const ok = await rpgConfirmar({
+      titulo: "Sair desta mesa?",
+      texto: "Você não volta para esta campanha depois de sair.",
+      confirmar: "Sair da mesa",
+      cancelar: "Ficar na mesa",
+    });
+    if (!ok) return;
     await api("/api/grupos/" + mesaAtual.id + "/sair", { method: "POST", body: "{}" });
     $("#grupo-voltar").click();
   }));

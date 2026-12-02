@@ -35,7 +35,8 @@
     if (aba === "equipamentos" && estado.genero) lista = lista.filter((o) => o.genero === estado.genero);
     if (termo) lista = lista.filter((o) => o.nome.toLocaleLowerCase("pt-BR").includes(termo));
     const ordemRar = (o) => (o.ficha && o.ficha.ordemRaridade) || 0;
-    const porNome = (a, b) => a.nome.localeCompare(b.nome, "pt-BR");
+    const rotulo = window.rpgInventario.pecas.rotulo;
+    const porNome = (a, b) => rotulo(a.nome).localeCompare(rotulo(b.nome), "pt-BR");
     const ordenar = {
       preco: (a, b) => a.preco - b.preco || porNome(a, b),
       preco_desc: (a, b) => b.preco - a.preco || porNome(a, b),
@@ -154,11 +155,11 @@
       const item = o.ficha || { categoria: "servico" };
       b.dataset.raridade = o.raridade || "comum";
       b.setAttribute("aria-pressed", estado.sel === o.id ? "true" : "false");
-      b.setAttribute("aria-label", o.nome + ", " + o.preco + " Runas" + (o.permitido === false ? ", sua classe não usa" : ""));
+      b.setAttribute("aria-label", P.rotulo(o.nome) + ", " + o.preco + " Runas" + (o.permitido === false ? ", sua classe não usa" : ""));
       const moldura = P.medalha(item, o.raridade);
       if (o.permitido === false) moldura.append(P.seloEstado("nao"));
       else if (o.comparacao && P.saldoDaTroca(o) > 0) moldura.append(P.seloEstado("melhor"));
-      b.append(moldura, P.html("span", "inv-celula-nome", o.nome), P.html("span", "loja-preco", o.preco + " Runas"));
+      b.append(moldura, P.html("span", "inv-celula-nome", P.rotulo(o.nome)), P.html("span", "loja-preco", o.preco + " Runas"));
       li.append(b);
       ul.append(li);
     });
@@ -180,7 +181,7 @@
     const topo = P.html("div", "inv-det-topo");
     const moldura = P.medalha(item, oferta.raridade);
     const textos = P.html("div", "inv-det-textos");
-    textos.append(P.html("p", "inv-det-nome", oferta.nome));
+    textos.append(P.html("p", "inv-det-nome", P.rotulo(oferta.nome)));
     if (oferta.raridadeNome) textos.append(P.seloRaridade(item, item.slotNome || item.categoriaNome));
     topo.append(moldura, textos);
     const corpo = P.html("div", "inv-det-corpo");

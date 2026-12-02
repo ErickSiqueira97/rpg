@@ -66,7 +66,7 @@
   background: var(--surface, #30302e);
 }
 .mesa-jogo .mesa-dados { margin: 0.4rem 0; max-height: 46vh; }
-.mesa-jogo-titulo { margin: 0; font-variant: small-caps; letter-spacing: 0.04em; color: var(--ouro, #d4b06a); }
+.mesa-jogo-titulo { margin: 0; font-variant: small-caps; letter-spacing: 0.04em; color: var(--ouro-texto, var(--ouro, #d4b06a)); }
 .mesa-jogo-controles { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
 /* :is(#id) dá a especificidade de um id: os botões genéricos do jogo não apagam o destaque. */
 :is(#log, #duelo-log, main) .mesa-jogo .mesa-jogo-lancar {
@@ -85,11 +85,16 @@
 :is(#log, #duelo-log, main) .mesa-jogo .mesa-jogo-lancar:hover { filter: brightness(1.08); }
 :is(#log, #duelo-log, main) .mesa-jogo .mesa-jogo-lancar:focus-visible { outline: 3px solid var(--accent, #d97757); outline-offset: 2px; }
 :is(#log, #duelo-log, main) .mesa-jogo .mesa-jogo-pular {
-  font-size: 0.85rem;
+  /* Mesmo desenho do .botao-secundario da gravura (versalete sépia, filete). */
+  font: 600 0.75rem/1 var(--texto, serif);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--sepia, #a6a39a);
+  border: 1px solid var(--filete, #8a6c4c);
   min-height: 2.75rem;
   margin: 0;
   padding: 0.3rem 0.8rem;
-  border-radius: 4px;
+  border-radius: 0;
   background: transparent;
   cursor: pointer;
 }
@@ -97,7 +102,7 @@
 .mesa-jogo-item { padding: 0.1rem 0; }
 .mesa-jogo-item[data-quem="inimigo"], .mesa-jogo-item[data-quem="perigo"] { color: var(--muted, #a6a39a); }
 .mesa-jogo-resumo { margin: 0.35rem 0 0; font-weight: 600; }
-.mesa-jogo-resumo[data-resultado="sucesso"] { color: var(--ouro, #d4b06a); }
+.mesa-jogo-resumo[data-resultado="sucesso"] { color: var(--ouro-texto, var(--ouro, #d4b06a)); }
 .mesa-jogo-resumo[data-resultado="critico"] { color: var(--ouro, #d4b06a); text-shadow: 0 0 8px rgba(212, 176, 106, 0.45); }
 .mesa-jogo-resumo[data-resultado="falha"] { color: var(--vida, #e05252); }
 .mesa-jogo-fim { padding-bottom: 0.5rem; }
@@ -116,7 +121,7 @@ dialog.loja { width: min(52rem, calc(100vw - 1rem)); height: min(44rem, calc(100
 dialog.loja[open] { display: flex; }
 .loja-cabecalho { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 1rem 1.25rem 0.6rem; border-bottom: 3px double var(--filete, #5c5a53); }
 .loja-cabecalho h2 { margin: 0; font: 400 clamp(1.6rem, 6vw, 2.2rem)/1.05 var(--titulo, serif); }
-.loja-saldo { margin: 0.2rem 0 0; color: var(--ouro, #d4b06a); font-variant-numeric: lining-nums; }
+.loja-saldo { margin: 0.2rem 0 0; color: var(--ouro-texto, var(--ouro, #d4b06a)); font-variant-numeric: lining-nums; }
 .loja-cabecalho > button { margin: 0; min-height: 2.75rem; background: transparent; border-color: transparent; color: var(--sepia, #a6a39a); text-decoration: underline; text-underline-offset: 0.2em; }
 dialog.loja .loja-abas { display: flex; gap: 0.25rem; padding: 0.5rem 1.25rem 0; border-bottom: 1px solid var(--filete, #5c5a53); overflow-x: auto; overflow-y: hidden; }
 dialog.loja .loja-abas [role=tab] { margin: 0 0 -1px; min-height: 2.75rem; white-space: nowrap; }
