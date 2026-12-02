@@ -3063,3 +3063,37 @@ dialog.loja .loja-abas[data-continua-esq="true"][data-continua-dir="true"] {
 }
 :root[data-theme="dark"] .gravura .troca-marca[data-delta="1"] { color: #a9d79a; background: rgb(120 180 100 / 16%); }
 :root[data-theme="dark"] .gravura .troca-marca[data-delta="-1"] { color: #f0a0a4; background: rgb(224 122 127 / 14%); }
+
+/* =====================================================================
+   Boneco de pé em gravura de IA (docs/arte/boneco-albion.md): o herói no centro numa vitrine de
+   pergaminho, espaços em volta. Posições das camadas vêm do poses.json (estilo inline em %).
+   Sem a arte, o palco fica com data-boneco="vitruviano" e valem as regras do vitruviano acima.
+   ===================================================================== */
+.gravura .inv-vitrine {
+  width: 100%; max-width: 18rem; padding: 0.45rem; box-sizing: border-box;
+  background: radial-gradient(ellipse at 50% 42%, #f4ecd8, #eadfc4 58%, #d8c69c);
+  box-shadow: 0 0 0 1px #000, 0 0 0 2px #8f7440, 0 0.8rem 1.6rem rgb(0 0 0 / 60%);
+}
+/* papel liso enquanto as camadas carregam; a caixa já tem a proporção certa (aspect-ratio inline) */
+.gravura .inv-boneco { position: relative; width: 100%; height: auto; color: #2b1d12; contain: layout paint; }
+.gravura .inv-boneco > img { position: absolute; display: block; max-width: none; user-select: none; }
+.gravura .inv-boneco > img.inv-previa { opacity: 0.6; }
+.gravura .inv-boneco > img.inv-realce { filter: drop-shadow(0 0 3px #b8924a) drop-shadow(0 0 1px #8f7440); }
+/* TODO arte: leve e média usam a armadura pesada com um tom discreto até terem desenho próprio. */
+.gravura .inv-boneco[data-tom="leve"] > img[data-espaco="armadura"] { filter: sepia(0.5) saturate(1.3) brightness(0.95); }
+.gravura .inv-boneco[data-tom="media"] > img[data-espaco="armadura"] { filter: sepia(0.22) brightness(0.92) contrast(1.06); }
+.gravura .inv-palco[data-boneco="pe"] { grid-template-columns: 4.6rem minmax(0, 1fr) 4.6rem; align-items: start; }
+.gravura .inv-palco[data-boneco="pe"] .inv-coluna { align-content: start; padding-top: 0.45rem; }
+.gravura .inv-palco[data-boneco="pe"][data-ampliado="true"] { grid-template-columns: minmax(0, 1fr); }
+.gravura .inv-palco[data-ampliado="true"] .inv-vitrine { max-width: min(28rem, 90vw); }
+
+/* Celular: o herói em cima, os espaços em duas fileiras embaixo (5 e 4). */
+@media (max-width: 40rem) {
+  .gravura .inv-palco[data-boneco="pe"] { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+  .gravura .inv-palco[data-boneco="pe"] .inv-centro { order: -1; }
+  .gravura .inv-palco[data-boneco="pe"] .inv-coluna { grid-template-columns: repeat(5, minmax(0, 1fr)); padding-top: 0; }
+  .gravura .inv-vitrine { max-width: 15rem; }
+}
+.gravura .corpo-escolha { display: flex; flex-wrap: wrap; gap: 0.2rem 1.2rem; margin: 0.6rem 0; padding: 0.3rem 0.7rem 0.4rem; border: 1px solid var(--filete); }
+.gravura .corpo-escolha legend { padding: 0 0.3rem; font: 600 var(--fs-min)/1.3 var(--texto); color: var(--tinta-suave); }
+.gravura .corpo-escolha label { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; }

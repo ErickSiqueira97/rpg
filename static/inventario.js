@@ -10,12 +10,13 @@
   const NS = "http://www.w3.org/2000/svg";
 
   // Os 9 espaços reais do motor (SLOT_NAMES), com o lado em volta do corpo.
+  // Esquerda de cima para baixo: cabeça, armadura, botas, manto, mãos (docs/arte/boneco-albion.md).
   const ESPACOS = [
     { slot: "cabeca", lado: "esq" },
-    { slot: "manto", lado: "esq" },
     { slot: "armadura", lado: "esq" },
-    { slot: "maos", lado: "esq" },
     { slot: "pes", lado: "esq" },
+    { slot: "manto", lado: "esq" },
+    { slot: "maos", lado: "esq" },
     { slot: "acessorio", lado: "dir" },
     { slot: "arma", lado: "dir" },
     { slot: "escudo", lado: "dir" },
@@ -427,6 +428,92 @@
       desenho.querySelectorAll("g[data-camada]").forEach((g) => rpgArte.darVolume(g, ing.ids));
     }
     return desenho;
+  }
+
+  // ------------------------------------------------------------------ boneco de pé (gravura de IA)
+  // Herói de pé em camadas WebP (docs/arte/boneco-albion.md). Posições, ordem e quais camadas cada
+  // visual usa vêm do poses.json de cada corpo, que scripts/arte/acabamento.py põe em
+  // rpgArteIA.boneco; aqui não há número de posição. O corpo vem do conjunto de armadura vestido
+  // (tipoArmadura), não do item. Sem poses ou sem a imagem do corpo, fica o vitruviano em SVG.
+  const NOME_TIPO_ARMADURA = { leve: "leve", media: "média", pesada: "pesada" };
+  const PECA_NO_TEXTO = { cabeca: "elmo", manto: "manto", pes: "botas", arma: "arma", escudo: "escudo" };
+  function posesDoBoneco(corpo) {
+    const b = window.rpgArteIA && window.rpgArteIA.boneco;
+    const poses = b && (b[corpo] || b.masculino);
+    return poses && poses.camadas && poses.camadas.base && poses.visuais && poses.ordem ? poses : null;
+  }
+  function visualDoConjunto(armadura) {
+    if (!armadura) return "sem_armadura";
+    const tipo = String(armadura.tipoArmadura || "leve");
+    return NOME_TIPO_ARMADURA[tipo] ? tipo : "leve";
+  }
+  function listaNatural(partes) {
+    return partes.length < 2 ? partes.join("") : partes.slice(0, -1).join(", ") + " e " + partes[partes.length - 1];
+  }
+  function textoDoBoneco(visual, pecas) {
+    const extra = listaNatural(pecas);
+    if (visual === "sem_armadura") return "Seu herói, de pé, de roupa simples" + (extra ? ", com " + extra : "");
+    return "Seu herói, de pé, vestindo " + listaNatural(["armadura " + NOME_TIPO_ARMADURA[visual]].concat(pecas));
+  }
+  // reaproveitar: as <img> do desenho anterior, pelo endereço. Mover em vez de recriar evita o
+  // instante em que a camada recarrega na troca (o mesmo cuidado do vitruviano, 2a).
+  function bonecoDePe(porSlot, estado, previa, corpo, reaproveitar, aoFalhar) {
+    const poses = posesDoBoneco(corpo);
+    if (!poses || estado.semBoneco) return null;
+    const vestido = Object.assign({}, porSlot);
+    if (previa && previa.slot) vestido[previa.slot] = previa;
+    let visual = visualDoConjunto(vestido.armadura);
+    if (!poses.visuais[visual]) visual = "sem_armadura";
+    const conjunto = poses.visuais[visual];
+    const mostrar = {};
+    conjunto.camadas.forEach((nome) => { mostrar[nome] = visual === "sem_armadura" ? "corpo" : "armadura"; });
+    Object.keys(poses.espacos || {}).forEach((slot) => {
+      if (vestido[slot]) poses.espacos[slot].forEach((nome) => { mostrar[nome] = slot; });
+    });
+    const pecas = Object.keys(PECA_NO_TEXTO).filter((slot) => vestido[slot] && (poses.espacos || {})[slot]).map((slot) => PECA_NO_TEXTO[slot]);
+    const texto = textoDoBoneco(visual, pecas);
+    const caixa = html("div", "inv-boneco");
+    caixa.dataset.corpo = poses.corpo || corpo;
+    caixa.dataset.visual = visual;
+    if (conjunto.tom) caixa.dataset.tom = conjunto.tom; // TODO arte: leve e média sem desenho próprio
+    caixa.style.aspectRatio = poses.largura + " / " + poses.altura;
+    caixa.setAttribute("role", "img");
+    caixa.setAttribute("aria-label", texto);
+    const antigas = new Map();
+    (reaproveitar || []).forEach((img) => antigas.set(img.dataset.src, img));
+    const pct = (v, total) => (100 * v / total).toFixed(3) + "%";
+    poses.ordem.forEach((nome) => {
+      const slot = mostrar[nome];
+      const c = poses.camadas[nome];
+      if (!slot || !c) return;
+      const src = rpgArte.urlArte("/static/img/boneco/" + (poses.corpo || corpo) + "/" + c.arquivo);
+      let img = antigas.get(src);
+      if (img) {
+        antigas.delete(src);
+      } else {
+        img = document.createElement("img");
+        img.dataset.src = src;
+        img.width = Math.round(c.w / 2);
+        img.height = Math.round(c.h / 2);
+        img.decoding = "async";
+        img.draggable = false;
+        // O corpo sem imagem derruba o boneco inteiro para o vitruviano; uma peça só some.
+        const ehCorpo = nome === "base" || conjunto.camadas.includes(nome);
+        img.addEventListener("error", () => { if (ehCorpo && aoFalhar) aoFalhar(); else img.hidden = true; }, { once: true });
+        img.src = src;
+      }
+      img.className = "inv-boneco-camada";
+      img.dataset.camada = nome;
+      img.dataset.espaco = slot;
+      img.alt = slot === "corpo" || slot === "armadura" ? texto : "";
+      if (previa && previa.slot === slot) img.classList.add("inv-previa");
+      if (estado.sel && estado.sel.tipo === "slot" && estado.sel.valor === slot) img.classList.add("inv-realce");
+      Object.assign(img.style, { left: pct(c.x, poses.largura), top: pct(c.y, poses.altura), width: pct(c.w, poses.largura), height: pct(c.h, poses.altura) });
+      caixa.append(img);
+    });
+    const vitrine = html("div", "inv-vitrine");
+    vitrine.append(caixa);
+    return vitrine;
   }
 
   // ------------------------------------------------------------------ estado da tela (por host)
@@ -1045,8 +1132,17 @@
     const palco = html("div", "inv-palco");
     palco.dataset.ampliado = estado.ampliado ? "true" : "false";
     const centro = html("div", "inv-centro");
-    const boneco = host.querySelector(".inv-vitruvio");
-    centro.append(figura(porSlot, estado, previa, boneco));
+    // Boneco de pé em gravura (padrão quando a arte existe); senão, o vitruviano em SVG.
+    const corpo = inv.corpo || "masculino";
+    // Se a imagem do corpo falhar, redesenha com o vitruviano e não tenta de novo nesta tela.
+    const voltarAoVitruviano = () => {
+      if (estado.semBoneco) return;
+      estado.semBoneco = true;
+      if (host._dadosInventario) renderizar(host, host._dadosInventario);
+    };
+    const dePe = bonecoDePe(porSlot, estado, previa, corpo, [...host.querySelectorAll(".inv-boneco img")], voltarAoVitruviano);
+    palco.dataset.boneco = dePe ? "pe" : "vitruviano";
+    centro.append(dePe || figura(porSlot, estado, previa, host.querySelector(".inv-vitruvio")));
     const ampliar = botao(estado.ampliado ? "Reduzir" : "Ampliar", "inv-ampliar", () => { estado.ampliado = !estado.ampliado; renderizar(host, dados); });
     ampliar.setAttribute("aria-pressed", estado.ampliado ? "true" : "false");
     centro.append(ampliar);
@@ -1105,9 +1201,16 @@
     host.replaceChildren(arranjo);
   }
 
+  // Corpo do boneco trocado na ficha: redesenha o inventário já aberto com os mesmos dados.
+  function trocarCorpo(host, corpo) {
+    const dados = host && host._dadosInventario;
+    if (!dados || !dados.inventario) return;
+    renderizar(host, Object.assign({}, dados, { inventario: Object.assign({}, dados.inventario, { corpo }) }));
+  }
+
   // Peças reaproveitadas pela loja (mesmos ícones, mesma ficha, mesma comparação).
   window.rpgInventario = {
-    renderizar, ESPACOS,
+    renderizar, ESPACOS, bonecoDePe, textoDoBoneco, trocarCorpo,
     pecas: { aroRaridade, blocoDescartar, contagemMochila, botaoFecharDetalhe, resumoDaTroca, rotulo, naipeDoItem, marcaNaipe, arteDe, imagemArte, figuraDoItem, figuraDoEspaco, garantirIcones, icone, iconeDoItem, corpoItem, comparacao, saldoDaTroca, seloRaridade, seloEstado, medalha, html, botao },
   };
 })();

@@ -162,9 +162,17 @@ Antes de aprovar uma arte, tire um detalhe. Se ela continua legível, o detalhe 
 
 Os mesmos paths não podem existir em versões diferentes: o runtime lê o desenho de `static/art/`, ou monta a peça com as mesmas regras desta página.
 
-## 13. Boneco do inventário: estudo vitruviano
+## 13. Boneco do inventário: herói de pé em gravura (padrão) e estudo vitruviano (fallback)
 
-O boneco é um estudo de proporção à maneira do Homem Vitruviano (`static/art/vitruviano.svg`):
+**Padrão: herói de pé em gravura de IA** (`static/img/boneco/<corpo>/`, plano em `docs/arte/boneco-albion.md`):
+- **Figura:** um herói de pé, de frente, com dois braços, em gravura de IA (tinta `#2b1d12` sobre papel `#EADFC4`), numa vitrine de pergaminho no centro; 5 espaços à esquerda (cabeça, armadura, botas, manto, mãos) e 4 à direita (acessório, arma, escudo, distância), com os ícones de gravura e o aro de raridade de sempre. No celular, o herói em cima e os espaços em fileiras embaixo.
+- **Dois corpos:** masculino e feminino, no mesmo enquadramento. O jogador escolhe na criação ou em "Retrato e corpo" na ficha (`corpo` na ficha, padrão masculino). Só visual.
+- **Regra: o visual vem do conjunto de armadura, não do item.** O corpo mostra `sem_armadura` (roupa simples), `leve`, `media` ou `pesada`, pelo `tipoArmadura` da armadura vestida. Hoje só `sem_armadura` e `pesada` têm arte; `leve` e `media` usam a pesada com um tom discreto (TODO arte).
+- **Peças por cima:** elmo, manto, arma (espada), escudo e botas aparecem só com item no espaço. Mãos, acessório e distância ficam só no espaço. Ordem de trás para frente: manto → corpo base → perneiras → botas → espada → peitoral → elmo → escudo. Com armadura, o corpo base não aparece.
+- **Posições:** só no `poses.json` de cada corpo (gerado por `scripts/arte/boneco.py`, copiado para `static/arte-ia.js` por `scripts/arte/acabamento.py`); nunca fixas no JS. WebP com alfa, no dobro do tamanho exibido, até ~120 KB por camada.
+- **Defeitos conhecidos da arte** (não se corrigem com código): o escudo flutua sobre o antebraço, sem alça; a espada tem o punho na manopla e tamanho real (~0,95 m), inclinada para fora, mas a manopla não foi desenhada fechada em volta dela; rosto da base neutro; halo claro fino no recorte da base e quinas retas junto às solas; os ícones de `itens-v2` não são o mesmo desenho das peças vestidas; o corpo feminino usa perneiras, botas e elmo do masculino (não há elmo feminino); toda arma aparece como a mesma espada.
+
+**Fallback: estudo vitruviano em SVG** (`static/art/vitruviano.svg`), usado quando falta a arte do boneco de pé (sem a chave `boneco` no mapa, ou a imagem do corpo não carrega):
 - **Figura:** sem rosto; quatro braços e quatro pernas com o mesmo peso, círculo e quadrado; traço de pena repassado, com modelado em traços curtos.
 - **Peças:** cada peça é desenhada à pena com aguada (tinta diluída, a 60% em multiplicação) e assentada sobre a figura (`POSE` em `static/inventario.js`):
 
