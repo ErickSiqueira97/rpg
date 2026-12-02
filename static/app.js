@@ -1728,12 +1728,38 @@ function renderizarKitEInstrutores(data, caixa) {
     fala.className = "fonte-regra";
     fala.textContent = "“" + instrutor.fala + "”";
     li.append(nome, fala);
+    // 3a: cada aula numa linha própria: nome e preço em colunas, a regra embaixo e o botão à parte.
+    const aulas = document.createElement("ul");
+    aulas.className = "aulas";
     instrutor.ensina.forEach((aula) => {
       if (aula.jaTem) return;
-      li.append(botaoMochila(aula.nome + " · " + aula.preco + " Runas", "", () => acaoTecnica("/instrutor", {
+      const item = document.createElement("li");
+      item.className = "aula";
+      const cab = document.createElement("div");
+      cab.className = "aula-cabecalho";
+      const titulo = document.createElement("p");
+      titulo.className = "aula-nome";
+      titulo.textContent = aula.nome;
+      const preco = document.createElement("p");
+      preco.className = "aula-preco";
+      preco.textContent = aula.preco + " Runas";
+      cab.append(titulo, preco);
+      item.append(cab);
+      if (aula.regra) {
+        const regra = document.createElement("p");
+        regra.className = "aula-regra";
+        regra.textContent = aula.regra;
+        item.append(regra);
+      }
+      const aprender = botaoMochila("Aprender", "", () => acaoTecnica("/instrutor", {
         instrutor: instrutor.id, poder: aula.id, chave: "aula-" + instrutor.id + "-" + aula.id + "-" + Date.now(),
-      })));
+      }));
+      aprender.classList.add("aula-aprender");
+      aprender.setAttribute("aria-label", "Aprender " + aula.nome + " por " + aula.preco + " Runas");
+      item.append(aprender);
+      aulas.append(item);
     });
+    if (aulas.childElementCount) li.append(aulas);
     lista.append(li);
   });
   caixa.append(titulo, lista);

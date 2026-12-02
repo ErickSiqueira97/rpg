@@ -491,6 +491,31 @@
     return s;
   }
 
+  // 3b: aro da raridade em forma, como na ART-BIBLE (§8): comum liso, incomum 4 cravos, raro 8,
+  // épico 8 e uma gema, lendário aro duplo com 12 pontas, mítico o mesmo e uma gema.
+  const ARO = { comum: [0, false, false], incomum: [4, false, false], raro: [8, false, false], epico: [8, false, true], lendario: [12, true, false], mitico: [12, true, true] };
+  function aroRaridade(r) {
+    const [cravos, duplo, gema] = ARO[r] || ARO.comum;
+    const s = svg("svg", { class: "inv-aro", viewBox: "0 0 40 40", "aria-hidden": "true", focusable: "false" });
+    s.append(svg("circle", { cx: 20, cy: 20, r: 19, class: "inv-aro-linha" }));
+    if (duplo) s.append(svg("circle", { cx: 20, cy: 20, r: 17.2, class: "inv-aro-linha" }));
+    const giro = cravos === 4 ? Math.PI / 4 : 0;
+    for (let i = 0; i < cravos; i += 1) {
+      const a = giro + (i / cravos) * Math.PI * 2 - Math.PI / 2;
+      const x = 20 + 19 * Math.cos(a), y = 20 + 19 * Math.sin(a);
+      if (duplo) {
+        // Ponta: triângulo pequeno para fora do aro.
+        const px = 20 + 21.4 * Math.cos(a), py = 20 + 21.4 * Math.sin(a);
+        const lx = Math.cos(a + Math.PI / 2) * 1.1, ly = Math.sin(a + Math.PI / 2) * 1.1;
+        s.append(svg("path", { d: `M${(x + lx).toFixed(2)} ${(y + ly).toFixed(2)} L${px.toFixed(2)} ${py.toFixed(2)} L${(x - lx).toFixed(2)} ${(y - ly).toFixed(2)} Z`, class: "inv-aro-cravo" }));
+      } else {
+        s.append(svg("circle", { cx: x.toFixed(2), cy: y.toFixed(2), r: 1.25, class: "inv-aro-cravo" }));
+      }
+    }
+    if (gema) s.append(svg("path", { d: "M20 -0.6 L22.3 1.8 L20 4.2 L17.7 1.8 Z", class: "inv-aro-gema" }));
+    return s;
+  }
+
   function medalha(item, raridade) {
     const m = html("span", "inv-moldura inv-medalha");
     const r = raridade || "comum";
@@ -501,7 +526,9 @@
     const pips = html("span", "inv-pips");
     pips.setAttribute("aria-hidden", "true");
     for (let i = 0; i < (ORDEM_RARIDADE[r] || 1); i += 1) pips.append(html("span", "inv-pip"));
-    m.append(pips, marcaNaipe(naipeDoItem(item)));
+    const naipe = naipeDoItem(item);
+    m.dataset.naipe = naipe;
+    m.append(aroRaridade(r), pips, marcaNaipe(naipe));
     return m;
   }
 
@@ -533,8 +560,8 @@
       const d = Math.sign(Number(l.delta) || 0);
       if (!l.neutro && d) marcas.push({ d, texto: l.rotulo });
     });
-    if ((comp.ganha || []).length) marcas.push({ d: 1, texto: "efeito" });
-    if ((comp.perde || []).length) marcas.push({ d: -1, texto: "efeito" });
+    if ((comp.ganha || []).length) marcas.push({ d: 1, texto: "bônus" });
+    if ((comp.perde || []).length) marcas.push({ d: -1, texto: "bônus" });
     if (!marcas.length) return null;
     const caixa = html("span", "troca-resumo");
     const falado = [];
@@ -840,6 +867,12 @@
         b.setAttribute("aria-label", b.getAttribute("aria-label") + ", melhora o equipamento atual");
       }
       b.append(moldura, html("span", "inv-celula-nome", rotulo(l.nome)));
+      // 3c: o que muda se vestir (setas + palavra), quando a classe usa o item.
+      const resumo = l.equipar && l.equipar.permitido !== false ? resumoDaTroca(l.equipar.comparacao) : null;
+      if (resumo) {
+        b.append(resumo);
+        b.setAttribute("aria-label", b.getAttribute("aria-label") + ", " + resumo.dataset.falado);
+      }
       li.append(b);
       ul.append(li);
     });
@@ -1075,6 +1108,6 @@
   // Peças reaproveitadas pela loja (mesmos ícones, mesma ficha, mesma comparação).
   window.rpgInventario = {
     renderizar, ESPACOS,
-    pecas: { blocoDescartar, contagemMochila, botaoFecharDetalhe, resumoDaTroca, rotulo, naipeDoItem, marcaNaipe, arteDe, imagemArte, figuraDoItem, figuraDoEspaco, garantirIcones, icone, iconeDoItem, corpoItem, comparacao, saldoDaTroca, seloRaridade, seloEstado, medalha, html, botao },
+    pecas: { aroRaridade, blocoDescartar, contagemMochila, botaoFecharDetalhe, resumoDaTroca, rotulo, naipeDoItem, marcaNaipe, arteDe, imagemArte, figuraDoItem, figuraDoEspaco, garantirIcones, icone, iconeDoItem, corpoItem, comparacao, saldoDaTroca, seloRaridade, seloEstado, medalha, html, botao },
   };
 })();
