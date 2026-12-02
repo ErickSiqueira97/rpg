@@ -4,6 +4,44 @@ window.rpgArteIA = {
  "boneco": {
   "feminino": {
    "altura": 880,
+   "ancoras": {
+    "acessorio": {
+     "x": 351,
+     "y": 235
+    },
+    "arma": {
+     "x": 450,
+     "y": 491
+    },
+    "armadura": {
+     "x": 298,
+     "y": 288
+    },
+    "cabeca": {
+     "x": 298,
+     "y": 84
+    },
+    "distancia": {
+     "x": 193,
+     "y": 197
+    },
+    "escudo": {
+     "x": 139,
+     "y": 464
+    },
+    "manto": {
+     "x": 185,
+     "y": 220
+    },
+    "maos": {
+     "x": 151,
+     "y": 498
+    },
+    "pes": {
+     "x": 235,
+     "y": 807
+    }
+   },
    "camadas": {
     "base": {
      "arquivo": "base.webp",
@@ -88,6 +126,11 @@ window.rpgArteIA = {
      "bota-dir"
     ]
    },
+   "iconeNoCorpo": [
+    "maos",
+    "acessorio",
+    "distancia"
+   ],
    "largura": 596,
    "ordem": [
     "manto",
@@ -132,6 +175,44 @@ window.rpgArteIA = {
   },
   "masculino": {
    "altura": 880,
+   "ancoras": {
+    "acessorio": {
+     "x": 351,
+     "y": 235
+    },
+    "arma": {
+     "x": 450,
+     "y": 491
+    },
+    "armadura": {
+     "x": 298,
+     "y": 288
+    },
+    "cabeca": {
+     "x": 298,
+     "y": 84
+    },
+    "distancia": {
+     "x": 193,
+     "y": 197
+    },
+    "escudo": {
+     "x": 139,
+     "y": 464
+    },
+    "manto": {
+     "x": 185,
+     "y": 220
+    },
+    "maos": {
+     "x": 151,
+     "y": 498
+    },
+    "pes": {
+     "x": 235,
+     "y": 807
+    }
+   },
    "camadas": {
     "base": {
      "arquivo": "base.webp",
@@ -216,6 +297,11 @@ window.rpgArteIA = {
      "bota-dir"
     ]
    },
+   "iconeNoCorpo": [
+    "maos",
+    "acessorio",
+    "distancia"
+   ],
    "largura": 596,
    "ordem": [
     "manto",
