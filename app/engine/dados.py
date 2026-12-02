@@ -144,6 +144,11 @@ def montar_pedido(registro: list[dict], base: str, rolagem: dict | None = None) 
         chave = f"{semente}|{fase if origem in COM_FASES else ''}"
         if atual is None or atual["chave"] != chave:
             atual = _grupo(chave, rotulo, quem)
+            # Lado de quem rola, para a mesa dar outra cor ao dado do inimigo.
+            if quem == "inimigo" or (origem == "iniciativa" and nota.get("nome")):
+                atual["lado"] = "inimigo"
+            elif quem in {"jogador", "iniciativa", "reacao"}:
+                atual["lado"] = "jogador"
             if fase == "efeito" and isinstance(nota.get("dano"), dict):
                 atual["dano"] = nota["dano"]
             grupos.append(atual)
@@ -155,13 +160,23 @@ def montar_pedido(registro: list[dict], base: str, rolagem: dict | None = None) 
 
     if not grupos:
         return None
+    # Iniciativa sempre antes das ações, mesmo quando o motor a rolou depois do golpe que abriu a luta.
+    grupos = [g for g in grupos if g["quem"] == "iniciativa"] + [g for g in grupos if g["quem"] != "iniciativa"]
+    iniciativa = next((n for semente, n in notas.items() if n.get("veredito") and _origem(semente, base) == "iniciativa"), None)
     for indice, g in enumerate(grupos):
         g["id"] = f"g{indice}"
         del g["chave"]
         dano = g.pop("dano", None)
         if dano:
             g["conta"] = _conta_do_dano(g["dados"], dano)
-    return {"grupos": grupos, "resumo": resumo_mecanico(rolagem)}
+    pedido = {"grupos": grupos, "resumo": resumo_mecanico(rolagem)}
+    if iniciativa and any(g["quem"] == "iniciativa" for g in grupos):
+        pedido["iniciativa"] = {
+            "veredito": str(iniciativa["veredito"]),
+            "abriu": bool(iniciativa.get("abriu")),
+            "explicacao": str(iniciativa.get("explicacao") or ""),
+        }
+    return pedido
 
 
 def resumo_mecanico(rolagem: dict | None) -> dict | None:

@@ -11,6 +11,11 @@ DAMAGE = (
 )
 
 
+# Ataque Desarmado (SRD 5.2): dano fixo 1 + modificador de Força, contundente. Sem dado para rolar.
+UNARMED_SIDES = 0
+UNARMED_DAMAGE = 1
+
+
 def cover_bonus(kind: str) -> int | None:
     return COVER.get(kind, 0)
 
@@ -95,7 +100,9 @@ def weapon_profile(class_id: str, sheet: dict, attributes: dict, zone: str = "co
     """Dado da arma/golpe, tipo de dano, se é à distância e atributo principal.
 
     Com `world`, usa a arma realmente equipada (regra 5e: dado e propriedades da arma).
-    Sem arma equipada, cai no golpe padrão da classe (compatível com campanhas antigas).
+    Com `world` que traz `equipados` e sem arma equipada, é o Ataque Desarmado do SRD 5.2: dano 1 + Força,
+    contundente, sem dado (lados 0). O Punho de Aura usa o dado de Artes Marciais.
+    Sem `world` ou sem `equipados` (perfil de duelo de treino, mundos antigos), cai no golpe padrão da classe.
     """
     from app.engine.math import modifier
 
@@ -108,6 +115,9 @@ def weapon_profile(class_id: str, sheet: dict, attributes: dict, zone: str = "co
         equipped = _equipped_weapon_profile(class_id, sheet, world, zone, finesse, level)
         if equipped is not None:
             return equipped
+        if class_id != "punho_de_aura" and isinstance(world.get("equipados"), dict):
+            # O mundo sabe o que o herói veste e não há arma: ele luta de mãos nuas.
+            return UNARMED_SIDES, "contundente", False, "forca"
 
     if class_id == "punho_de_aura":
         sides = 6 if level < 5 else (8 if level < 11 else (10 if level < 17 else 12))

@@ -255,9 +255,9 @@ def resolve_action(
             # rodadas; combate que acabou: limpa a ordem.
             init_lines += _iniciativa_depois_da_acao(character, res["mundo"], seed)
     if init_lines:
-        antes = [linha for linha in init_lines if not linha.startswith("🎲 Iniciativa rolada")]
-        depois = [linha for linha in init_lines if linha.startswith("🎲 Iniciativa rolada")]
-        res["linhas"] = [*antes, *(res.get("linhas") or []), *depois]
+        # A iniciativa sempre vem primeiro no texto (como na mesa de dados), mesmo quando foi
+        # rolada depois do golpe que abriu a luta: o veredito explica que ela vale da próxima rodada.
+        res["linhas"] = [*init_lines, *(res.get("linhas") or [])]
         if isinstance(res.get("mundo"), dict):
             res["mundo"]["ultimaLinhas"] = list(res["linhas"])
     if pre_lines:
@@ -1329,7 +1329,10 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
     dice_txt = f"[{', '.join(str(n) for n in dice)}]" if len(dice) > 1 else str(dice[0])
     modo_txt = f", {modo} {dice_txt}" if modo != "normal" else ""
     shown = dice[0] if modo == "normal" else used
-    linha = f"🎲 {label} ({ATTR_NAMES.get(ability, ability)}){modo_txt}: {shown} + {flat} = {total} vs CD {dc} — {'sucesso' if success else 'falha'}"
+    atributo_txt = ATTR_NAMES.get(ability, ability)
+    # "Percepção (Percepção)" repete a palavra: o atributo só aparece quando difere da perícia.
+    rotulo_txt = label if _fold(str(label)) == _fold(str(atributo_txt)) else f"{label} ({atributo_txt})"
+    linha = f"🎲 {rotulo_txt}{modo_txt}: {shown} + {flat} = {total} vs CD {dc} — {'sucesso' if success else 'falha'}"
     if intent.get("forcado"):
         linha += " · teste obrigatório"
     if notes:
@@ -1397,14 +1400,17 @@ def _extra_damage(character, world: dict, sheet: dict, rng, *, advantage: bool, 
 
 
 def _attack(character, world, sheet, intent, seed, mode, profile, action: str = "") -> dict:
-    from app.engine.combat import apply_resistance, attack_count, cover_bonus, ranged_disadvantage, resistance_note, weapon_profile
+    from app.engine.combat import UNARMED_DAMAGE, apply_resistance, attack_count, cover_bonus, ranged_disadvantage, resistance_note, weapon_profile
 
     level = int(sheet.get("nivel") or 1)
     class_id = sheet.get("classeId") or "espadachim"
     zone = str(world.get("zona") or "corpo")
     sides, dmg_type, ranged, ability = weapon_profile(class_id, sheet, character.attributes, zone, world)
-    if sheet.get("traco") == "membro_de_aco" and world.get("membroTravado"):
-        sides = 4
+    if sheet.get("traco") == "membro_de_aco":
+        if not sides:
+            sides = 6  # Membro de Aço: golpe desarmado 1d6 (app/catalog.py)
+        if world.get("membroTravado"):
+            sides = 4
     if sheet.get("racaId") == "feral":
         feral_die = 8 if (int(sheet.get("estagio") or 0) >= 1 or level >= 5) else 6
         sides = max(sides, feral_die)
@@ -1492,9 +1498,13 @@ def _attack(character, world, sheet, intent, seed, mode, profile, action: str = 
             world["corrente"] = int(world.get("corrente") or 0) + 1 if hit else 0
         if hit:
             any_hit = True
-            rolls = [roll_die(rng, sides)]
-            if crit:
-                rolls.append(roll_die(rng, sides))
+            if sides:
+                rolls = [roll_die(rng, sides)]
+                if crit:
+                    rolls.append(roll_die(rng, sides))
+            else:
+                # Ataque Desarmado (SRD 5.2): 1 + Força, sem dado; o crítico só dobra dados, então fica 1.
+                rolls = [UNARMED_DAMAGE]
             extra_dmg, extra_labels = _extra_damage(
                 character, world, sheet, rng, advantage=advantage, hit_index=swing, target=target
             )
@@ -1514,7 +1524,7 @@ def _attack(character, world, sheet, intent, seed, mode, profile, action: str = 
             if released and dmg_type == "contundente" and target["vida"] > 0 and not cond.tem(target, "caido"):
                 cond.aplicar(target, "caido", 1)
                 swing_notes.append("liberação: derrubado")
-            dice_label = f"{len(rolls)}d{sides}"
+            dice_label = f"{len(rolls)}d{sides}" if sides else f"{UNARMED_DAMAGE} (desarmado)"
             extra_txt = f" ({', '.join(extra_labels)})" if extra_labels else ""
             if crit and used == 20:
                 linhas.append(
@@ -2001,10 +2011,32 @@ def _iniciativa_suportada(world: dict) -> bool:
     return not world.get("pvp") and not world.get("heroiChave")
 
 
-def _rolar_iniciativa(character, world: dict, seed: str) -> list[str]:
+def _veredito_iniciativa(ordem: list[dict], abriu: bool) -> str:
+    """Quem começa, em palavras, com a regra do empate quando ela decidiu."""
+    primeiro = ordem[0]
+    if primeiro["heroi"]:
+        empatados = [item["nome"] for item in ordem[1:] if item["valor"] == primeiro["valor"]]
+        quem = "você começa" if not empatados else (
+            f"empate em {primeiro['valor']} com {', '.join(empatados)}: no empate, você começa")
+    else:
+        # Na ordem, o herói fica à frente de qualquer empatado: aqui o inimigo tirou mais.
+        quem = f"{primeiro['nome']} começa"
+    if abriu:
+        return f"Você abriu a luta e agiu primeiro. Da próxima rodada em diante, {quem}."
+    return quem[0].upper() + quem[1:] + "."
+
+
+EXPLICA_INICIATIVA = (
+    "Iniciativa decide quem age primeiro na luta: cada lado rola um d20 e soma a Agilidade. "
+    "Maior total começa; no empate, você começa."
+)
+
+
+def _rolar_iniciativa(character, world: dict, seed: str, abriu: bool = False) -> list[str]:
     """Rola d20 + Agilidade do herói e d20 + iniciativa de cada inimigo ativo e grava a ordem.
 
-    5.2: quem é surpreendido (herói escondido ao começar a luta) rola com Desvantagem. Empate: o herói antes."""
+    5.2: quem é surpreendido (herói escondido ao começar a luta) rola com Desvantagem. Empate: o herói antes.
+    `abriu`: o herói começou a luta nesta ação (já golpeou); a ordem vale da próxima rodada."""
     hero_mod = modifier(int((character.attributes or {}).get("agilidade", 10)))
     hero_rng = roller(seed + "|iniciativa|heroi")
     _d, hero_d20, _m = roll_d20(hero_rng, False, False)
@@ -2020,9 +2052,12 @@ def _rolar_iniciativa(character, world: dict, seed: str) -> list[str]:
     # Ordem estável: maior total primeiro; empate fica com o herói (e entre inimigos, a ordem de entrada).
     ordem.sort(key=lambda item: (-item["valor"], 0 if item["heroi"] else 1))
     world["iniciativa"] = {"ativa": True, "ordem": ordem, "vez": "heroi", "rodada": 1}
+    veredito = _veredito_iniciativa(ordem, abriu)
+    # A mesa mostra o veredito depois dos dados da iniciativa (app/engine/dados.py).
+    anotar(seed + "|iniciativa|heroi", veredito=veredito, abriu=abriu, explicacao=EXPLICA_INICIATIVA)
     partes = [f"{'Você' if item['heroi'] else item['nome']} {item['valor']} (d20 {item['d20']} {'+' if item['mod'] >= 0 else '−'} {abs(item['mod'])})"
               for item in ordem]
-    return ["🎲 Iniciativa rolada: " + ", ".join(partes) + "." + (" (Inimigos surpresos: Desvantagem.)" if surpresos else "")]
+    return ["🎲 Iniciativa rolada: " + ", ".join(partes) + ". " + veredito + (" (Inimigos surpresos: Desvantagem.)" if surpresos else "")]
 
 
 def _iniciativa_antes_da_acao(character, world: dict, seed: str, mode: str, profile: str) -> tuple[dict, list[str]]:
@@ -2056,7 +2091,7 @@ def _iniciativa_depois_da_acao(character, world: dict, seed: str) -> list[str]:
             world["iniciativa"] = {**estado, "ativa": False}
         return []
     if not estado.get("ativa"):
-        linhas = _rolar_iniciativa(character, world, seed)
+        linhas = _rolar_iniciativa(character, world, seed, abriu=True)
         world["iniciativa"]["rodada"] = 2  # a rodada em que a luta começou já foi do herói
         return linhas
     # Combate seguindo: próxima rodada, a vez volta para o herói (o motor espera a ação dele).
@@ -2138,7 +2173,7 @@ def _react_on_hit(world: dict, sheet: dict, total: int, player_ac: int) -> tuple
 def _react_on_miss(character, world: dict, sheet: dict, enemy: dict, seed: str) -> list[str]:
     """Reação "inimigo_errou": contra-ataque imediato com a arma."""
     from app.engine import reacoes
-    from app.engine.combat import apply_resistance, resistance_note, weapon_profile
+    from app.engine.combat import UNARMED_DAMAGE, apply_resistance, resistance_note, weapon_profile
 
     if int(enemy.get("vida") or 0) <= 0 or int(world.get("vida") or 0) <= 0:
         return []
@@ -2164,7 +2199,8 @@ def _react_on_miss(character, world: dict, sheet: dict, enemy: dict, seed: str) 
     head = f"↺ Reação: {reaction['nome']} contra {enemy.get('nome') or 'o inimigo'}{' (desvantagem)' if dis else ''}: {used} + {flat} = {total} vs CA {ac}"
     if not hit:
         return [head + " — erro."]
-    damage = max(1, roll_die(rng, sides) + modifier(character.attributes.get(ability, 10)))
+    die = roll_die(rng, sides) if sides else UNARMED_DAMAGE
+    damage = max(1, die + modifier(character.attributes.get(ability, 10)))
     damage = apply_resistance(damage, dmg_type, enemy)
     enemy["vida"] = max(0, int(enemy.get("vida") or 0) - damage)
     note = resistance_note(dmg_type, enemy)

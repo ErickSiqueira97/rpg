@@ -3550,10 +3550,27 @@ function textoComRealce(texto, nomes) {
   return frag;
 }
 
+// Linha técnica de deslocamento ("Zona: perto → corpo."): o narrador já conta o movimento,
+// e o painel mostra a zona atual. Não vai para o log do jogador.
+const LINHA_ZONA = /^\s*Zona: (?:corpo|perto|longe) → (?:corpo|perto|longe)\b.*$/u;
+// Linha do teste que a mesa de dados já mostrou no placar ("⚂ Percepção: 18 + 3 = 21 vs CD 15 — sucesso").
+const LINHA_TESTE = /^\s*(?:🎲|⚂)\s[^:]+: \d+ [+−-] ?-?\d+ = -?\d+ vs CD \d+ — /u;
+function linhasVisiveis(linhas, opcoes = {}) {
+  let testeOculto = false;
+  return linhas.filter((linha) => {
+    if (LINHA_ZONA.test(linha)) return false;
+    if (opcoes.semLinhaDoTeste && !testeOculto && LINHA_TESTE.test(linha)) {
+      testeOculto = true;
+      return false;
+    }
+    return true;
+  });
+}
+
 function renderizarNarracao(texto, opcoes = {}) {
   const frag = document.createDocumentFragment();
   const inverter = Boolean(opcoes.inverter);
-  const linhas = String(texto || "").split("\n");
+  const linhas = linhasVisiveis(String(texto || "").split("\n"), opcoes);
   const mecanica = [];
   const falasMotor = [];
   let inicioProsa = 0;
@@ -4112,6 +4129,9 @@ async function lerEventos(response, atual, acao, contexto = {}) {
   let fila = Promise.resolve();
   const tratar = async (event, data) => {
       if (event === "dados") {
+        // O placar da mesa já mostra a conta do teste: a linha igual no log sai (só neste turno ao vivo).
+        const resumo = data.mesa && data.mesa.resumo;
+        contexto.placarDoTeste = Boolean(resumo && resumo.tipo === "teste" && (resumo.dados || []).length);
         await mostrarMesaDoTurno(data.mesa, atual, contexto);
       } else if (event === "token") {
         if (atual.className !== "narrador") {
@@ -4130,7 +4150,7 @@ async function lerEventos(response, atual, acao, contexto = {}) {
         let fichaRefreshError = "";
         const textoFinal = data.narrativa || atual.textContent;
         mundoAtual = data.mundo || mundoAtual;
-        const renderizado = renderizarNarracao(textoFinal);
+        const renderizado = renderizarNarracao(textoFinal, { semLinhaDoTeste: contexto.placarDoTeste });
         const consequencias = blocoConsequencias(consequenciasDoTurno(contexto.mundoAntes, data.mundo));
         atual.replaceWith(renderizado);
         if (consequencias && contexto.lance) contexto.lance.append(consequencias);
@@ -4200,7 +4220,7 @@ async function mostrarMesaDoTurno(pedido, atual, contexto) {
   atual.before(host);
   const textoAntes = atual.textContent;
   try {
-    mesaJogoModulo = mesaJogoModulo || await import("/static/mesa/mesa-jogo.js?v=10");
+    mesaJogoModulo = mesaJogoModulo || await import("/static/mesa/mesa-jogo.js?v=11");
     await mesaJogoModulo.jogarPedido(host, pedido, {
       ...visualDaMesa(),
       aoEsperar: (esperando) => {
