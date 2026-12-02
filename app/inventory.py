@@ -162,7 +162,7 @@ def usar(world: dict, item: str, seed: str, chave: str = "") -> dict:
         return {"ok": False, "linhas": ["Esse item não está na mochila."]}
     mecanica = definicao.get("mecanica") or {}
     cura = tuple(mecanica["cura"]) if mecanica.get("cura") else None
-    if cura and int(world.get("vida") or 0) >= int(world.get("vidaMax") or 0):
+    if cura and mecanica.get("colateral") not in {"limpa"} and int(world.get("vida") or 0) >= int(world.get("vidaMax") or 0):
         return {"ok": False, "linhas": ["A vida já está cheia: a poção ficaria desperdiçada."]}
     if mecanica.get("colateral") == "furia" and world.get("elixir"):
         return {"ok": False, "linhas": ["Já há um elixir ativo."]}

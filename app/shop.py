@@ -87,7 +87,10 @@ def _conhecimento() -> list[dict]:
             for t in TECNICAS.values() if t["fonte"] == "pergaminho"]
 
 
-_ALQUIMIA = [_oferta("pocao_cura", 50), _oferta("pocao_maior", 200), _oferta("tonico", 50), _oferta("elixir_furia", 80)]
+_ALQUIMIA = [_oferta("pocao_cura", 50), _oferta("pocao_maior", 200), _oferta("tonico", 50), _oferta("elixir_furia", 80),
+             # Etapa 4 do plano de poderes: poções por mundo e dois itens de efeito comprados com Runas.
+             _oferta("agua_relento", 90), _oferta("tonico_tinta", 150), _oferta("elixir_bronze", 150),
+             _oferta("saco_contador", 300), _oferta("mascara_cera", 400)]
 
 COMERCIANTES = {
     "porto_vespera": {

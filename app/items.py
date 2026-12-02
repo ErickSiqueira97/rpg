@@ -59,13 +59,14 @@ CATEGORIAS = {
 # Campos mecânicos aceitos por categoria. Qualquer outro campo é erro de catálogo:
 # descrição textual não vira efeito; só o que o motor já sabe aplicar.
 CAMPOS_MECANICOS = {
-    "arma": {"slot", "categoria", "dado", "dadoVersatil", "tipoDano", "propriedades"},
+    "arma": {"slot", "categoria", "dado", "dadoVersatil", "tipoDano", "propriedades", "escala", "feito"},
     "escudo": {"slot", "bonusCA", "conjunto"},
     "armadura": {"slot", "tipoArmadura", "caBase", "agiMax", "forcaMin", "efeitos", "conjunto"},
     "acessorio": {"slot", "efeitos", "conjunto"},
     "consumivel": {"cura", "colateral"},
     "livro": {"ensina"},
-    "especial": set(),
+    "especial": {"uso"},
+    "reliquia": {"reliquia"},
     "cosmetico": set(),
 }
 
@@ -256,6 +257,48 @@ _EXTRAS = {
                      "o Eco dele responde a três perguntas sobre o que viu. Uma vez por aventura.",
         "origem": ["campanha_grupo"], "mecanica": {},
     },
+    # Etapa 4 do plano de poderes. Poções por mundo (o Relento, a Aquarela e o Metrônomo).
+    "agua_relento": {
+        "nome": "Água do Relento", "categoria": "consumivel", "raridade": "incomum", "empilhavel": True,
+        "descricao": "Água de chuva recolhida no Relento: restaura 2d4 + 2 de vida e tira uma condição ruim.", "origem": ["loja"],
+        "mecanica": {"cura": [2, 4, 2], "colateral": "limpa"},
+    },
+    "tonico_tinta": {
+        "nome": "Tônico de Tinta", "categoria": "consumivel", "raridade": "raro", "empilhavel": True,
+        "descricao": "Tinta da Aquarela que apaga o que pesa: remove todas as condições ruins.", "origem": ["loja"],
+        "mecanica": {"cura": None, "colateral": "limpa_tudo"},
+    },
+    "elixir_bronze": {
+        "nome": "Elixir de Bronze", "categoria": "consumivel", "raridade": "raro", "empilhavel": True,
+        "descricao": "Gosto de relógio parado: recupera 1d4 + 2 de PE.", "origem": ["loja"],
+        "mecanica": {"cura": None, "colateral": "pe"},
+    },
+    "bussola_mente": {
+        "nome": "Bússola que Mente", "categoria": "especial", "raridade": "lendario", "empilhavel": False,
+        "descricao": "Aponta para o que você mais quer, não para o norte. +1 num teste por dia; cada uso deixa uma marca, "
+                     "e três marcas mudam a decisão final da saga.",
+        "origem": ["historia"], "mecanica": {"uso": "bussola"},
+    },
+    "carta_respira": {
+        "nome": "Carta que Respira", "categoria": "especial", "raridade": "lendario", "empilhavel": False,
+        "descricao": "Mapa de papel que sobe e desce como um peito. Uma vez por ato, revela um lugar escondido do mapa.",
+        "origem": ["historia"], "mecanica": {"uso": "carta"},
+    },
+    "mascara_cera": {
+        "nome": "Máscara de Cera", "categoria": "especial", "raridade": "raro", "empilhavel": False,
+        "descricao": "Cera morna que toma o rosto de alguém que você já viu. Manter o disfarce pede um teste de Enganação.",
+        "origem": ["loja", "recompensa"], "mecanica": {"uso": "mascara"},
+    },
+    "chave_porteiro": {
+        "nome": "Chave do Porteiro", "categoria": "especial", "raridade": "raro", "empilhavel": False,
+        "descricao": "Chave de quem guarda as portas entre mundos. Abre uma porta trancada por missão, sem teste.",
+        "origem": ["recompensa"], "mecanica": {"uso": "chave"},
+    },
+    "livro_caixa": {
+        "nome": "Livro-Caixa", "categoria": "especial", "raridade": "epico", "empilhavel": False,
+        "descricao": "As contas de alguém que devia demais. Uma vez por missão, revela o segredo de uma pessoa da cena.",
+        "origem": ["historia"], "mecanica": {"uso": "livro"},
+    },
     "pertence_pessoal": {
         "nome": "um pertence pessoal", "categoria": "especial", "raridade": "comum", "empilhavel": False,
         "descricao": "Lembrança que acompanha o personagem desde a criação. Sem efeito mecânico.", "origem": ["criacao"],
@@ -273,9 +316,15 @@ _DESCRICOES_EXTRAS = {
     "botas_elficas": ("incomum", "Botas do SRD 5.2 que abafam os passos."),
     "luvas_ladrao": ("incomum", "Luvas do SRD 5.2 que deixam os dedos leves."),
     "anel_resistencia_fogo": ("raro", "Anel do SRD 5.2 que protege do fogo."),
+    "anel_cinza_negra": ("raro", "Cinza de um luto que não terminou, presa num aro escuro. Dá força ao golpe e não sai mais do dedo: "
+                                 "a cada rodada de combate cobra um pouco de vida."),
+    "saco_contador": ("incomum", "Bolsa de um contador do Mercado: por dentro é maior do que por fora, e ele nunca contou direito."),
 }
+# Itens lendários e de história: nunca na loja nem no kit inicial (só vêm da história).
+_LENDARIOS = {"lamina_primeiro_rasgo": ("lendario", "Forjada quando a primeira fenda se abriu. Só aceita quem cumpriu um feito "
+                                                    "e cresce com o dono: d8, d10 no nível 5, d12 no nível 11.")}
 _CAMPOS_MOTOR = ("slot", "categoria", "dado", "dadoVersatil", "tipoDano", "propriedades", "bonusCA",
-                 "tipoArmadura", "caBase", "agiMax", "forcaMin", "efeitos", "conjunto")
+                 "tipoArmadura", "caBase", "agiMax", "forcaMin", "efeitos", "conjunto", "escala", "feito")
 
 
 _TIPO_ARMADURA = {"leve": "leve", "media": "média", "pesada": "pesada"}
@@ -284,7 +333,10 @@ _TIPO_ARMADURA = {"leve": "leve", "media": "média", "pesada": "pesada"}
 def _from_equipment(entry: dict) -> dict:
     slot = entry["slot"]
     mecanica = {key: entry[key] for key in _CAMPOS_MOTOR if key in entry}
-    if slot in {"arma", "distancia"}:
+    if entry["id"] in _LENDARIOS:
+        categoria = "arma"
+        rar, descricao = _LENDARIOS[entry["id"]]
+    elif slot in {"arma", "distancia"}:
         categoria, descricao, rar = "arma", _DESCRICOES_ARMAS[slot], "comum"
     elif slot == "escudo":
         categoria, descricao, rar = "escudo", _DESCRICOES_ARMAS[slot], "comum"
@@ -341,7 +393,30 @@ def _build() -> dict:
     for key, entry in _EXTRAS.items():
         catalog[key] = {"id": key, **entry}
     catalog.update(_pergaminhos())
+    catalog.update(_reliquias())
     return catalog
+
+
+SETE_PORTAS = ("Primeira", "Segunda", "Terceira", "Quarta", "Quinta", "Sexta", "Sétima")
+
+
+def _reliquias() -> dict:
+    """As Sete Portas: sete relíquias espalhadas pelas sagas. Com todas, um pedido no ato final."""
+    return {
+        f"porta_{n}": {
+            "id": f"porta_{n}", "nome": f"{nome} Porta", "categoria": "reliquia", "raridade": "mitico", "empilhavel": False,
+            "descricao": f"Uma das Sete Portas: uma maçaneta fria que abre para um mundo. Esta é a {nome.lower()}. "
+                         "Juntas, as sete concedem um pedido no ato final de uma saga.",
+            "origem": ["historia"], "mecanica": {"reliquia": "sete_portas"},
+        }
+        for n, nome in enumerate(SETE_PORTAS, start=1)
+    }
+
+
+def portas_reunidas(inventario: list | None) -> int:
+    """Quantas das Sete Portas estão na mochila (contador da ficha e da saga)."""
+    ids = {descrever(nome)["id"] for nome in inventario or []}
+    return sum(1 for n in range(1, 8) if f"porta_{n}" in ids)
 
 
 ITEMS = _build()

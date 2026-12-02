@@ -756,7 +756,7 @@ def create_app(
         for key in ("nivel", "xp", "estagio", "ritoPronto", "treinoDia", "treinoXp", "pendente",
                     # Plano de poderes: o que a história deu não some no respec.
                     "fontes", "marcas", "votos", "usosDia", "chamadoDia", "locaisRevelados", "reacoes", "favorPendente",
-                    "habilidades", "tecnicasConcedidas"):
+                    "habilidades", "tecnicasConcedidas", "feitos", "bussolaDecisao"):
             if key in old_sheet:
                 sheet[key] = old_sheet[key]
         sheet["respecGratis"] = False
@@ -1082,7 +1082,8 @@ def create_app(
         action = str(body.get("acao") or "").strip().lower()
         satchel = _satchel(character)
         if action == "equipar":
-            result = equip_item(satchel, body.get("item"), str((character.sheet or {}).get("classeId") or ""), character.attributes)
+            result = equip_item(satchel, body.get("item"), str((character.sheet or {}).get("classeId") or ""), character.attributes,
+                                (character.sheet or {}).get("feitos"))
         elif action == "desequipar":
             result = unequip_item(satchel, body.get("slot"))
         else:
@@ -1218,7 +1219,8 @@ def create_app(
         dono = store.get_character(user.id, memory["personagemId"])
         if action == "equipar":
             result = equip_item(memory["mundo"], body.get("item"),
-                                str(((dono.sheet if dono else None) or {}).get("classeId") or ""), dono.attributes if dono else None)
+                                str(((dono.sheet if dono else None) or {}).get("classeId") or ""), dono.attributes if dono else None,
+                                ((dono.sheet if dono else None) or {}).get("feitos"))
         elif action == "desequipar":
             result = unequip_item(memory["mundo"], body.get("slot"))
         else:

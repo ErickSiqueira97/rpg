@@ -575,6 +575,9 @@ def _source_action(character, world: dict, sheet: dict, folded: str, action: str
     hab_lines = _skill_action(character, world, sheet, folded, action, seed, mode, profile)
     if hab_lines is not None:
         return hab_lines
+    item_lines = _item_action(character, world, sheet, folded, seed)
+    if item_lines is not None:
+        return item_lines
     if world.get("peleEmprestada") and re.search(r"\bvolto\b.*\bforma\b", folded):
         world["peleEmprestada"] = 0
         return ["Você volta à sua forma."]
@@ -605,6 +608,69 @@ def _skill_advantage(character, world: dict, sheet: dict, intent: dict, folded: 
         world["ordemDeMarcha"] = None
         lines.append("Ordem de Marcha: vantagem neste teste.")
     return intent, lines
+
+
+def _has_item(world: dict, item_id: str) -> bool:
+    from app.items import descrever
+
+    names = [*(world.get("inventario") or []),
+             *((e or {}).get("nome", "") for e in (world.get("equipados") or {}).values() if isinstance(e, dict))]
+    return any(descrever(name)["id"] == item_id for name in names)
+
+
+def _item_action(character, world: dict, sheet: dict, folded: str, seed: str) -> list[str] | None:
+    """Itens de efeito da Etapa 4 usados pela ação do jogador. None = não é uso de item."""
+    if re.search(r"\bbussola\b", folded) and re.search(r"\b(uso|consulto|olho|sigo|pego)\b", folded) and _has_item(world, "bussola_mente"):
+        if not usos.gastar(world, sheet, "item:bussola", 1, "dia"):
+            return ["A Bússola que Mente já apontou hoje."]
+        world["bonusProximoTeste"] = 1
+        total = usos.marcar(sheet, "bussola", motivo="seguiu a Bússola que Mente")
+        lines = [f"🧭 A Bússola que Mente aponta: +1 no próximo teste. Marca da bússola {total}."]
+        if total >= 3 and not sheet.get("bussolaDecisao"):
+            sheet["bussolaDecisao"] = True
+            lines.append("Três marcas: a bússola vai pesar na decisão final da saga.")
+        return lines
+    if re.search(r"\bcarta que respira\b|\b(leio|abro|uso) a carta\b", folded) and _has_item(world, "carta_respira"):
+        if not usos.gastar(world, sheet, "item:carta:" + str(world.get("roteiroId") or ""), 1, "missao"):
+            return ["A Carta que Respira já mostrou o que podia neste ato."]
+        from app.mapas import revelar_local
+        from app.sagas import saga_do_ato
+
+        found = saga_do_ato(str(world.get("roteiroId") or ""))
+        title = revelar_local(sheet, found[0].id) if found else ""
+        world["lugarRevelado"] = True
+        return [f"🗺️ A Carta que Respira mostra {title} no mapa da saga." if title
+                else "🗺️ A Carta que Respira mostra um lugar escondido desta missão."]
+    if re.search(r"\bmascara de cera\b", folded) and _has_item(world, "mascara_cera"):
+        npcs_seen = [str(n.get("nome") or "") for n in world.get("npcs") or [] if isinstance(n, dict) and n.get("nome")]
+        target = next((n for n in npcs_seen if _fold(n) and _fold(n).split()[-1] in folded), "")
+        if not target:
+            return ["A Máscara de Cera só copia o rosto de alguém que você já viu nesta missão."]
+        flat, adv, dis, _notes = _bonus_and_sides(character, sheet, world, kind="pericia", ability="essencia",
+                                                 proficient="enganacao" in (sheet.get("pericias") or []), skill="enganacao")
+        _dice, used, _modo = roll_d20(roller(seed + "|mascara"), adv, dis)
+        ok = used + flat >= 12
+        world["disfarce"] = {"como": target, "mantido": ok}
+        return [f"🎭 Máscara de Cera: você assume o rosto de {target}. Enganação {used} + {flat} = {used + flat} vs CD 12 — "
+                + ("o disfarce se sustenta." if ok else "algo no rosto não convence; quem olhar com atenção vai perceber.")]
+    if re.search(r"\bchave do porteiro\b", folded) and _has_item(world, "chave_porteiro"):
+        if not usos.gastar(world, sheet, "item:chave", 1, "missao"):
+            return ["A Chave do Porteiro já abriu sua porta nesta missão."]
+        world["portaAberta"] = True
+        return ["🗝️ A Chave do Porteiro gira sem resistência: uma porta trancada se abre, sem teste."]
+    if re.search(r"\blivro.caixa\b", folded) and _has_item(world, "livro_caixa"):
+        from app.engine import npcs
+
+        if not usos.gastar(world, sheet, "item:livro", 1, "missao"):
+            return ["O Livro-Caixa já contou o que sabia nesta missão."]
+        for actor in npcs.atores(world):
+            hidden = [c for c in actor.get("pistas") or [] if not c.get("revelada")]
+            if hidden:
+                lines = [f"📒 O Livro-Caixa tem uma conta em nome de {npcs._nome(actor)}."]
+                npcs._liberar_pista(world, actor, hidden[0]["id"], lines)
+                return lines
+        return ["📒 O Livro-Caixa não tem nada sobre ninguém desta cena."]
+    return None
 
 
 def _skill_action(character, world: dict, sheet: dict, folded: str, action: str, seed: str = "", mode: str = "missao", profile: str = "normal") -> list[str] | None:
@@ -910,6 +976,9 @@ def _bonus_and_sides(character, sheet: dict, world: dict, *, kind: str, ability:
     if world.get("ilusaoAtiva") and skill in {"percepcao", "investigacao"} and fontes.tem(sheet, "linhagem"):
         advantage = True
         notes.append("marca de linhagem")
+    if kind in {"pericia", "atributo", "ataque", "salvaguarda"} and world.get("bonusProximoTeste"):
+        flat += int(world.pop("bonusProximoTeste"))
+        notes.append("bússola +1")
     if kind in {"pericia", "atributo"} and world.get("vantagemProximoTeste"):
         advantage = True
         notes.append(f"forjado: {world.pop('vantagemProximoTeste')}")
