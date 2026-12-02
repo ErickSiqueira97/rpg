@@ -142,8 +142,8 @@
     const dobro = Math.min(256, lado * 2);
     img.className = "arte-ia";
     const url = (l) => rpgArte.urlArte("/static/img/itens/" + base + "-" + l + ".webp");
-    img.src = url(lado);
-    if (dobro > lado) img.srcset = url(lado) + " 1x, " + url(dobro) + " 2x";
+    // Só baixa quando o ícone chega perto da tela (loja e mochila com dezenas de itens).
+    rpgArte.adiarImg(img, url(lado), dobro > lado ? url(lado) + " 1x, " + url(dobro) + " 2x" : "");
     img.width = lado;
     img.height = lado;
     img.loading = "lazy";

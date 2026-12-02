@@ -94,11 +94,50 @@
     return imagem;
   }
 
+  // <img> só baixa perto da tela. O loading="lazy" do navegador baixa tudo o que está até
+  // ~1250 px da tela, o que dentro da loja (lista que rola) eram os 87 ícones de uma vez.
+  // Um observador por área que rola (loja, mochila, página): o root precisa ser a própria área,
+  // senão a margem de antecipação não vale para o que está escondido pela rolagem dela.
+  var observadoresImg = new Map();
+  function areaQueRola(el) {
+    for (var p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      var o = getComputedStyle(p).overflowY;
+      if ((o === "auto" || o === "scroll") && p.scrollHeight > p.clientHeight) return p;
+    }
+    return null;
+  }
+  function carregarAgora(img) {
+    if (img.dataset.srcset) img.srcset = img.dataset.srcset;
+    if (img.dataset.src) img.src = img.dataset.src;
+  }
+  function adiarImg(img, src, srcset) {
+    img.dataset.src = src;
+    if (srcset) img.dataset.srcset = srcset;
+    if (!("IntersectionObserver" in window)) { carregarAgora(img); return img; }
+    requestAnimationFrame(function () {
+      if (!img.isConnected) { carregarAgora(img); return; }
+      var root = areaQueRola(img);
+      var obs = observadoresImg.get(root);
+      if (!obs) {
+        obs = new IntersectionObserver(function (entradas, quem) {
+          entradas.forEach(function (e) {
+            if (!e.isIntersecting) return;
+            carregarAgora(e.target);
+            quem.unobserve(e.target);
+          });
+        }, { root: root, rootMargin: "400px 0px" });
+        observadoresImg.set(root, obs);
+      }
+      obs.observe(img);
+    });
+    return img;
+  }
+
   // Versão da arte de IA (static/arte-ia.js): vai no ?v= e deixa o navegador guardar por um ano.
   function urlArte(caminho) {
     var v = window.rpgArteIA && window.rpgArteIA.versao;
     return v ? caminho + "?v=" + v : caminho;
   }
 
-  window.rpgArte = { NS: NS, el: el, ingredientes: ingredientes, volume: volume, darVolume: darVolume, adiarImagem: adiarImagem, urlArte: urlArte };
+  window.rpgArte = { NS: NS, el: el, ingredientes: ingredientes, volume: volume, darVolume: darVolume, adiarImagem: adiarImagem, adiarImg: adiarImg, urlArte: urlArte };
 })();
