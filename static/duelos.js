@@ -662,7 +662,14 @@
   $("#duelo-fim-voltar").addEventListener("click", () => $("#duelo-voltar").click());
 
   $("#duelo-render").addEventListener("click", async () => {
-    if (!dueloAtual || !window.confirm("Render-se encerra o duelo com derrota. Confirmar?")) return;
+    if (!dueloAtual) return;
+    const ok = await rpgConfirmar({
+      titulo: "Render-se?",
+      texto: "O duelo termina agora e conta como derrota.",
+      confirmar: "Render-se",
+      cancelar: "Continuar o duelo",
+    });
+    if (!ok) return;
     try {
       dueloAtual = await api("/api/duelos/" + dueloAtual.id + "/render", { method: "POST", body: "{}" });
       renderizarDuelo(dueloAtual);

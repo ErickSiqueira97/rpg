@@ -12,6 +12,10 @@
   --carmim: #8c1c22;
   --carmim-tinta: #fbf1dc;
   --ouro: #a8822a;
+  /* Ouro como texto no papel claro: o tom de sombra do latão (ART-BIBLE), 5,9:1. */
+  --ouro-texto: #6e5418;
+  /* Mítico em violeta (ART-BIBLE): épico e mítico deixam de ter a mesma cor. */
+  --mitico: #6a3a9c;
   --foco: #8c1c22;
   --titulo: "IM Fell English SC", "IM Fell English", Georgia, serif;
   --titulo-italico: "IM Fell English", Georgia, serif;
@@ -27,6 +31,7 @@
   :root:not([data-theme="light"]) body {
     --papel: #241b12; --papel-fundo: #1b140d; --tinta: #ecdfc4; --sepia: #ccae88; --sepia-claro: #b3956f;
     --filete: #7d6247; --carmim: #e07a7f; --carmim-tinta: #1b140d; --ouro: #cfa94a; --foco: #e07a7f;
+    --ouro-texto: #cfa94a; --mitico: #b99be6;
     color-scheme: dark;
   }
 }
@@ -34,6 +39,7 @@
 :root[data-theme="dark"] body {
   --papel: #241b12; --papel-fundo: #1b140d; --tinta: #ecdfc4; --sepia: #ccae88; --sepia-claro: #b3956f;
   --filete: #7d6247; --carmim: #e07a7f; --carmim-tinta: #1b140d; --ouro: #cfa94a; --foco: #e07a7f;
+  --ouro-texto: #cfa94a; --mitico: #b99be6;
   color-scheme: dark;
 }
 
@@ -465,7 +471,8 @@ body > footer { font-size: 0.85rem; border-top: 1px solid var(--filete); margin-
   outline-offset: -0.35rem;
   box-shadow: inset 0 0 0 calc(0.35rem + 3px) var(--papel), inset 0 0 0 calc(0.35rem + 4px) var(--filete);
   padding: 1.25rem 1.1rem;
-  min-height: 16rem;
+  /* Cresce com o texto; antes ficava uma caixa grande vazia com a narração curta. */
+  min-height: 9rem;
   max-height: 62vh;
   max-height: 62dvh;
   background: transparent;
@@ -659,7 +666,7 @@ body a { color: var(--carmim); text-underline-offset: 0.18em; text-decoration-th
 .gravura .muted { color: var(--sepia); }
 
 /* Selos: principal cheio, secundário contornado (mesma família da criação de ficha). */
-.gravura .selo, #auth-form button[type="submit"], #lobby #abrir-ficha {
+.gravura .selo, #auth-form button[type="submit"], #lobby #abrir-ficha, #lobby #prep-iniciar {
   background: var(--carmim);
   color: var(--carmim-tinta);
   border-color: var(--carmim);
@@ -668,7 +675,7 @@ body a { color: var(--carmim); text-underline-offset: 0.18em; text-decoration-th
   letter-spacing: 0.06em;
   padding: 0.55rem 1.5rem;
 }
-#auth-form #cadastrar, #lobby #prep-iniciar, #lobby #treinar {
+#auth-form #cadastrar, #lobby #treinar {
   border-color: var(--carmim);
   color: var(--carmim);
   box-shadow: inset 0 0 0 2px var(--papel), inset 0 0 0 3px var(--carmim);
@@ -1442,7 +1449,7 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
 /* Resultado do motor: nota de margem com os números à vista. */
 #jogo #log .mecanica { margin: 0 0 0.85rem; padding: 0.4rem 0 0.4rem 0.75rem; list-style: none; border-left: 1px solid var(--filete); font: 400 0.98rem/1.45 var(--texto); font-variant-numeric: lining-nums tabular-nums; color: var(--sepia); }
 #jogo #log .mecanica li { display: grid; grid-template-columns: 1.3rem minmax(0, 1fr); gap: 0.35rem; padding: 0.12rem 0; white-space: normal; }
-#jogo #log .mecanica .glifo { color: var(--ouro); text-align: center; }
+#jogo #log .mecanica .glifo { color: var(--ouro-texto); text-align: center; }
 #jogo #log .mecanica .desfecho { font-weight: 600; text-transform: uppercase; font-size: 0.82em; letter-spacing: 0.08em; }
 #jogo #log .mecanica li[data-efeito="bom"] .desfecho { color: var(--tinta); }
 #jogo #log .mecanica li[data-efeito="bom"] .desfecho::before { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin: 0 0.4em 0 0.1em; vertical-align: 0.1em; background: currentColor; -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat; color: var(--ouro); }
@@ -1528,7 +1535,7 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
 #duelo #duelo-log .mecanica { margin: 0 0 0.85rem; padding: 0.4rem 0 0.4rem 0.75rem; list-style: none; border-left: 1px solid var(--filete); font: 400 0.98rem/1.45 var(--texto); font-variant-numeric: lining-nums tabular-nums; color: var(--sepia); }
 #duelo #duelo-log .mecanica li { display: grid; grid-template-columns: 1.3rem minmax(0, 1fr); gap: 0.35rem; padding: 0.12rem 0; white-space: normal; }
 #duelo #duelo-log .mecanica li p { margin: 0; }
-#duelo #duelo-log .mecanica .glifo { color: var(--ouro); text-align: center; }
+#duelo #duelo-log .mecanica .glifo { color: var(--ouro-texto); text-align: center; }
 #duelo #duelo-log .mecanica .desfecho { font-weight: 600; text-transform: uppercase; font-size: 0.82em; letter-spacing: 0.08em; }
 #duelo #duelo-log .mecanica li[data-efeito="bom"] .desfecho { color: var(--tinta); }
 #duelo #duelo-log .mecanica li[data-efeito="bom"] .desfecho::before { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin: 0 0.4em 0 0.1em; vertical-align: 0.1em; background: currentColor; -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat; color: var(--ouro); }
@@ -1591,7 +1598,7 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
 .selo-raridade[data-raridade="raro"] { border-color: var(--ouro); color: var(--tinta); }
 .selo-raridade[data-raridade="epico"] { border-color: var(--carmim); color: var(--carmim); }
 .selo-raridade[data-raridade="lendario"] { border: 1px solid var(--ouro); color: var(--tinta); }
-.selo-raridade[data-raridade="mitico"] { border: 1px solid var(--carmim); color: var(--carmim); }
+.selo-raridade[data-raridade="mitico"] { border: 1px solid var(--mitico); color: var(--mitico); }
 .selo-raridade[data-raridade="servico"] { border-style: dashed; }
 
 /* =====================================================================
@@ -1659,7 +1666,7 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
    Saga: campanha em atos, separada das missões.
    ===================================================================== */
 #lobby .saga-cartao { border: 1px solid var(--filete); padding: 1rem 1.1rem 1.1rem; margin: 0.5rem 0 1.5rem; }
-#lobby .saga-genero { margin: 0; font: 600 0.75rem/1.3 var(--texto); text-transform: uppercase; letter-spacing: 0.12em; color: var(--ouro); }
+#lobby .saga-genero { margin: 0; font: 600 0.75rem/1.3 var(--texto); text-transform: uppercase; letter-spacing: 0.12em; color: var(--ouro-texto); }
 #lobby .saga-titulo { margin: 0.2rem 0 0.4rem; font: 400 clamp(1.5rem, 5vw, 2rem)/1.1 var(--titulo); }
 #lobby .saga-premissa { margin: 0 0 0.6rem; font: italic 1.02rem/1.5 var(--titulo-italico); color: var(--tinta); max-width: 46rem; }
 #lobby .saga-atos { list-style: none; margin: 0.8rem 0 0; padding: 0; display: grid; gap: 0.6rem; }
@@ -1668,7 +1675,7 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
 #lobby .saga-ato-cabeca { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 0.7rem; }
 #lobby .saga-ato-numero { font: 600 0.75rem/1 var(--texto); text-transform: uppercase; letter-spacing: 0.12em; color: var(--sepia); }
 #lobby .saga-ato-titulo { font: 400 1.15rem/1.3 var(--titulo); }
-#lobby .saga-ato-selo { margin-left: auto; font: 600 0.75rem/1 var(--texto); text-transform: uppercase; letter-spacing: 0.1em; color: var(--ouro); }
+#lobby .saga-ato-selo { margin-left: auto; font: 600 0.75rem/1 var(--texto); text-transform: uppercase; letter-spacing: 0.1em; color: var(--ouro-texto); }
 #lobby .saga-ato[data-estado="concluido"] .saga-ato-selo { color: var(--carmim); }
 #lobby .saga-ato-resumo { margin: 0.25rem 0; }
 #lobby .saga-jogar { margin-top: 0.3rem; }
@@ -1676,7 +1683,7 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
 #lobby .saga-sabido .saga-evento { color: var(--sepia); font-style: italic; }
 #lobby .saga-vinculos { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; margin-top: 0.8rem; padding-top: 0.6rem; border-top: 1px dotted var(--filete); }
 #lobby .saga-vinculo { margin: 0; font-size: 0.95rem; }
-#lobby .saga-grupo { color: var(--ouro); }
+#lobby .saga-grupo { color: var(--ouro-texto); }
 
 /* Relatar ao time */
 .barra-superior .botao-feedback::before { content: "✎ "; }
@@ -1726,14 +1733,17 @@ dialog.feedback .feedback-botoes { display: flex; gap: 0.5rem; justify-content: 
 .gravura .inventario [data-raridade="incomum"] { --cor-raridade: var(--sepia); }
 .gravura .inventario [data-raridade="raro"], .gravura .inventario [data-raridade="lendario"] { --cor-raridade: var(--ouro); }
 .gravura .inventario [data-raridade="epico"], .gravura .inventario [data-raridade="mitico"] { --cor-raridade: var(--carmim); }
+.gravura .inventario [data-raridade="mitico"] { --cor-raridade: var(--mitico); }
 .inv-icone { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
-/* Espaço largo (cidade no desktop): personagem e detalhes lado a lado, mochila embaixo. */
+/* Espaço largo (cidade no desktop): personagem e mochila à esquerda, detalhes à direita.
+   Os detalhes ocupam as duas linhas da coluna: ao rolar, o painel fixo desce na própria
+   coluna e não passa mais por cima do título e da grade da Mochila. */
 @container (min-width: 46rem) {
   .gravura .inv-arranjo { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
   .gravura .inv-arranjo > .inv-personagem { grid-column: 1; grid-row: 1; }
-  .gravura .inv-arranjo > .inv-detalhes { grid-column: 2; grid-row: 1; align-self: start; position: sticky; top: 0.75rem; }
-  .gravura .inv-arranjo > .inv-mochila { grid-column: 1 / -1; }
+  .gravura .inv-arranjo > .inv-detalhes { grid-column: 2; grid-row: 1 / span 2; align-self: start; position: sticky; top: 0.75rem; }
+  .gravura .inv-arranjo > .inv-mochila { grid-column: 1; grid-row: 2; }
 }
 
 /* ---------- Personagem e espaços ---------- */
@@ -1805,7 +1815,7 @@ dialog.feedback .feedback-botoes { display: flex; gap: 0.5rem; justify-content: 
 .gravura .inv-moldura[data-raridade="lendario"], .gravura .inv-moldura[data-raridade="mitico"] { border: 1px solid var(--cor-raridade); }
 .gravura .inv-moldura[data-vazio="true"] { border-style: dashed; color: var(--sepia-claro); }
 .gravura .inv-det-topo .inv-icone { width: 2rem; height: 2rem; }
-.gravura .inv-det-espaco { margin: 0; font: 600 0.75rem/1.3 var(--texto); text-transform: uppercase; letter-spacing: 0.1em; color: var(--ouro); }
+.gravura .inv-det-espaco { margin: 0; font: 600 0.75rem/1.3 var(--texto); text-transform: uppercase; letter-spacing: 0.1em; color: var(--ouro-texto); }
 .gravura .inv-det-nome { margin: 0.05rem 0 0.25rem; font: 400 1.15rem/1.2 var(--titulo); }
 .gravura .inv-det-descricao { margin: 0.6rem 0 0; font-size: 0.95rem; color: var(--sepia); }
 .gravura .inv-atributos { display: grid; grid-template-columns: auto 1fr; gap: 0.2rem 0.8rem; margin: 0.6rem 0 0; }
@@ -1814,15 +1824,15 @@ dialog.feedback .feedback-botoes { display: flex; gap: 0.5rem; justify-content: 
 .gravura .inv-props { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.5rem 0 0; }
 .gravura .inv-prop { padding: 0.05rem 0.45rem; border: 1px solid var(--filete); font: 600 0.75rem/1.6 var(--texto); text-transform: uppercase; letter-spacing: 0.06em; color: var(--sepia); }
 .gravura .inv-bloco { margin: 0.65rem 0 0; }
-.gravura .inv-bloco-titulo { margin: 0 0 0.2rem; font: 600 0.75rem/1.3 var(--texto); text-transform: uppercase; letter-spacing: 0.1em; color: var(--ouro); }
+.gravura .inv-bloco-titulo { margin: 0 0 0.2rem; font: 600 0.75rem/1.3 var(--texto); text-transform: uppercase; letter-spacing: 0.1em; color: var(--ouro-texto); }
 .gravura .inv-lista li { font-size: 0.95rem; }
 .gravura .inv-lista li::before { content: "◆ "; color: var(--filete); font-size: 0.7em; }
-.gravura .inv-ganha li::before { content: "+ "; color: var(--ouro); font-size: 1em; font-weight: 700; }
+.gravura .inv-ganha li::before { content: "+ "; color: var(--ouro-texto); font-size: 1em; font-weight: 700; }
 .gravura .inv-perde li { color: var(--carmim); }
 .gravura .inv-perde li::before { content: "− "; color: var(--carmim); font-size: 1em; font-weight: 700; }
 .gravura .inv-comparacao { margin: 0.75rem 0 0; padding: 0.55rem 0.7rem; border: 1px solid var(--filete); border-left: 1px solid var(--ouro); background: color-mix(in srgb, var(--tinta) 4%, var(--papel)); }
 .gravura .inv-comp-linhas { display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 0.8rem; margin: 0; }
-.gravura .inv-comp-linhas dd[data-delta="1"] .inv-comp-depois, .gravura .inv-comp-linhas dd[data-delta="1"] .inv-comp-marca { color: var(--ouro); font-weight: 600; }
+.gravura .inv-comp-linhas dd[data-delta="1"] .inv-comp-depois, .gravura .inv-comp-linhas dd[data-delta="1"] .inv-comp-marca { color: var(--ouro-texto); font-weight: 600; }
 .gravura .inv-comp-linhas dd[data-delta="-1"] .inv-comp-depois, .gravura .inv-comp-linhas dd[data-delta="-1"] .inv-comp-marca { color: var(--carmim); font-weight: 600; }
 .gravura .inv-comp-antes, .gravura .inv-comp-seta { color: var(--sepia); }
 .gravura .inv-comp-marca { font-size: 0.8rem; }
@@ -1909,13 +1919,14 @@ dialog.feedback .feedback-botoes { display: flex; gap: 0.5rem; justify-content: 
 .gravura .loja-runas [data-raridade="incomum"] { --cor-raridade: var(--sepia); }
 .gravura .loja-runas [data-raridade="raro"], .gravura .loja-runas [data-raridade="lendario"] { --cor-raridade: var(--ouro); }
 .gravura .loja-runas [data-raridade="epico"], .gravura .loja-runas [data-raridade="mitico"] { --cor-raridade: var(--carmim); }
+.gravura .loja-runas [data-raridade="mitico"] { --cor-raridade: var(--mitico); }
 .gravura .loja-runas-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.9rem; margin: 0 0 0.6rem; }
 .gravura .loja-runas .loja-moeda {
   display: inline-flex; align-items: center; gap: 0.45rem; min-height: 2.75rem; padding: 0 0.9rem 0 0.4rem;
   border: 1px solid var(--ouro); border-radius: 999px; background: color-mix(in srgb, var(--ouro) 10%, var(--papel)); color: var(--tinta);
   font: 400 1rem/1 var(--texto);
 }
-.gravura .loja-runas .loja-moeda strong { font: 600 1.1rem/1 var(--titulo); color: var(--ouro); font-variant-numeric: lining-nums; }
+.gravura .loja-runas .loja-moeda strong { font: 600 1.1rem/1 var(--titulo); color: var(--ouro-texto); font-variant-numeric: lining-nums; }
 .gravura .loja-moeda-icone { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; color: var(--ouro);
   background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--ouro) 35%, transparent), transparent 70%); animation: loja-runa-brilho 3.2s ease-in-out infinite; }
 .gravura .loja-moeda-icone .inv-icone { width: 1.4rem; height: 1.4rem; stroke-width: 1.8; }
@@ -1946,7 +1957,7 @@ dialog.feedback .feedback-botoes { display: flex; gap: 0.5rem; justify-content: 
 .gravura .loja-runas .inv-celula[aria-pressed="true"] { border-color: var(--ouro); box-shadow: 0 0 0 2px var(--ouro); transform: translateY(-1px); }
 .gravura .loja-runas .inv-celula .inv-moldura { width: 3rem; height: 3rem; }
 .gravura .loja-runas .inv-celula .inv-icone { width: 1.8rem; height: 1.8rem; }
-.gravura .loja-preco { font: 600 0.78rem/1 var(--texto); color: var(--ouro); font-variant-numeric: lining-nums; }
+.gravura .loja-preco { font: 600 0.78rem/1 var(--texto); color: var(--ouro-texto); font-variant-numeric: lining-nums; }
 .gravura .loja-arranjo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
 .gravura .loja-arranjo > * { min-width: 0; }
 @container (min-width: 44rem) {
@@ -2101,7 +2112,7 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
    Retratos, boneco e medalhões usam estes valores; a interface em volta segue o tema. */
 .retrato-svg, .inv-figura, .inv-medalha {
   --papel: #eee2c6; --papel-fundo: #e4d3ae; --tinta: #2b1d12; --sepia: #5a3f27; --sepia-claro: #765a3d;
-  --filete: #8a6c4c; --carmim: #8c1c22; --ouro: #a8822a;
+  --filete: #8a6c4c; --carmim: #8c1c22; --ouro: #a8822a; --mitico: #5e2d8c;
 }
 
 /* Boneco: madeira clara com juntas de latão; peças com a cor do material e da raridade. */
@@ -2126,6 +2137,7 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 .gravura .inv-medalha[data-raridade="incomum"] { --cor-raridade: var(--sepia); }
 .gravura .inv-medalha[data-raridade="raro"], .gravura .inv-medalha[data-raridade="lendario"] { --cor-raridade: var(--ouro); }
 .gravura .inv-medalha[data-raridade="epico"], .gravura .inv-medalha[data-raridade="mitico"] { --cor-raridade: var(--carmim); }
+.gravura .inv-medalha[data-raridade="mitico"] { --cor-raridade: var(--mitico); }
 .gravura .inv-medalha[data-raridade="lendario"], .gravura .inv-medalha[data-raridade="mitico"] { outline: 1.5px solid color-mix(in srgb, var(--cor-raridade) 70%, transparent); outline-offset: 2px; }
 .gravura .inv-medalha .inv-icone { fill: currentColor; fill-opacity: 0.16; stroke-width: 1.5; filter: drop-shadow(0 1px 0 rgb(255 255 255 / 45%)); }
 .gravura .inv-celula .inv-medalha { width: 3.4rem; height: 3.4rem; }
@@ -2227,6 +2239,7 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 .gravura .inv-medalha[data-raridade="incomum"] { --cor-raridade: #a77b52; }
 .gravura .inv-medalha[data-raridade="raro"], .gravura .inv-medalha[data-raridade="lendario"] { --cor-raridade: #c2a15a; }
 .gravura .inv-medalha[data-raridade="epico"], .gravura .inv-medalha[data-raridade="mitico"] { --cor-raridade: #b8413f; }
+.gravura .inv-medalha[data-raridade="mitico"] { --cor-raridade: #8a5cc4; }
 .gravura .inv-medalha .inv-icone { filter: drop-shadow(0 1px 0 #000); }
 .gravura .inv-medalha .inv-icone .ico-tom { fill-opacity: 0.3; }
 
@@ -2409,3 +2422,56 @@ dialog.loja .loja-saldo::before {
   .hist-ato { grid-template-columns: 1fr; }
   .hist-titulo { font-size: 1.1rem; }
 }
+
+/* =====================================================================
+   Auditoria de UX (01/12/2026), lote rápido. Ver AUDITORIA.md.
+   ===================================================================== */
+
+/* Confirmação das ações sem volta (static/confirmar.js). */
+dialog.confirmar { width: min(28rem, calc(100vw - 1rem)); }
+dialog.confirmar h2 { margin: 0 0 0.5rem; font: 400 1.5rem/1.2 var(--titulo); }
+dialog.confirmar p { margin: 0 0 1.1rem; line-height: 1.5; }
+dialog.confirmar .confirmar-acoes { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
+
+/* Cabeçalho da missão: "Abandonar" sai do centro e vira um link discreto no canto,
+   ao lado do plano; título, Início e Ficha ficam numa linha. */
+#jogo #meta-jogo { grid-column: 1 / 3; grid-row: 2; text-align: left; }
+#jogo .topo > #abandonar {
+  grid-column: 3; grid-row: 2; justify-self: end;
+  min-height: 2.75rem; padding: 0 0.2rem; border-color: transparent; background: transparent;
+  font: italic 0.95rem/1 var(--titulo-italico); text-transform: none; letter-spacing: 0;
+  color: var(--sepia); text-decoration: underline; text-underline-offset: 0.2em; text-decoration-thickness: 1px;
+}
+#jogo .topo > #abandonar:hover { color: var(--carmim); }
+@media (max-width: 32rem) {
+  #jogo .topo { gap: 0.1rem 0.4rem; padding-bottom: 0.4rem; }
+  #jogo .topo h1 { font-size: clamp(1.15rem, 5.4vw, 1.5rem); }
+  #jogo .topo > #inicio, #jogo .topo > #abrir-ficha-aventura { padding: 0 0.5rem; min-width: 2.75rem; letter-spacing: 0.08em; }
+  #jogo #meta-jogo { font-size: 0.85rem; }
+  #jogo #objetivo { font-size: 0.98rem; line-height: 1.4; }
+}
+
+/* Lobby: atalhos do cabeçalho com o mesmo tom (Changelog deixa de competir com o Perfil). */
+#lobby .topo > a[href="/changelog"] { color: var(--sepia); text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+
+/* Estado vazio dos heróis e da história: diz o que é e como começar. */
+#lobby .herois-vazio {
+  display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: 0.9rem; align-items: center;
+  max-width: 30rem; margin: 0.5rem 0 1rem; padding: 0.9rem 1rem; border: 1px dashed var(--filete);
+}
+#lobby .herois-vazio[hidden] { display: none; }
+#lobby .herois-vazio-carta {
+  aspect-ratio: 5 / 8; border: 1px solid var(--filete);
+  box-shadow: inset 0 0 0 3px var(--papel), inset 0 0 0 4px var(--filete);
+  display: grid; place-items: center; color: var(--ouro); font: 400 1.6rem/1 var(--titulo);
+}
+#lobby .herois-vazio h3 { margin: 0 0 0.25rem; font: 400 1.2rem/1.2 var(--titulo); }
+#lobby .herois-vazio p { margin: 0; color: var(--sepia); line-height: 1.45; }
+#ficha-aventura .historia-vazia { color: var(--sepia); font-style: italic; }
+
+/* Rodapé de licença: links com área de toque de 44 px sem mudar o texto. */
+.credito-srd a { display: inline-block; padding: 0.7rem 0; margin: -0.7rem 0; }
+
+/* Loja: o botão de quem não tem saldo é legível e leva à aba Diamantes. */
+.loja .loja-faltam { opacity: 1; font-style: italic; }

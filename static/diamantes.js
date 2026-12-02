@@ -88,7 +88,7 @@
       card.append(lista);
       if (conta.proAte) card.append(h("p", "dia-ativo", "Seu Pro vale até " + dataCurta(conta.proAte) + ". Renovar soma mais " + pro.proDias + " dias."));
       card.append(h("p", "dia-letra", "Pix ou cartão à vista, sem renovação automática: nada é cobrado sem você pedir."));
-      const b = botao(conta.proAte ? "Renovar o Pro" : "Assinar 30 dias", "", () => escolher(host, est, pro));
+      const b = botao(conta.proAte ? "Comprar mais " + pro.proDias + " dias de Pro" : "Comprar " + pro.proDias + " dias de Pro", "botao-contorno", () => escolher(host, est, pro));
       b.disabled = !v.ativo;
       card.append(b);
       caixa.append(card);
@@ -101,7 +101,7 @@
       [inicial.diamantes + " Diamantes", "Dados do Farol de Véspera (exclusivo: não se vendem por Diamantes)"]
         .forEach((b) => lista.append(h("li", null, b)));
       card.append(lista);
-      const b = botao("Comprar", "", () => escolher(host, est, inicial));
+      const b = botao("Comprar o " + inicial.nome, "botao-selo", () => escolher(host, est, inicial));
       b.disabled = !v.ativo;
       card.append(b);
       caixa.append(card);
