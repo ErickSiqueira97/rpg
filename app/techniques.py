@@ -97,10 +97,10 @@ TECNICAS = {
 MAGIAS = [
     {"id": "magia_area_fogo", "nome": "Chuva de Brasa", "via": "grimorio", "circulo": 2, "modo": "area", "dano": "fogo",
      "efeito": {"alvos": 3, "salvar": "agilidade", "nota": "cordas e velas ao redor pegam fogo"},
-     "descricao": "Área: até 3 alvos, 4d6 + mod de fogo; salvaguarda de Agilidade para metade. Queima cordas e velas."},
+     "descricao": "Até 3 alvos, 4d6 + mod de fogo; salvaguarda de Agilidade para metade. Queima cordas e velas."},
     {"id": "magia_barreira", "nome": "Escudo de Tinta", "via": "grimorio", "circulo": 1, "modo": "reacao", "dano": "",
      "efeito": {"reacao": "barreira"},
-     "descricao": "Reação: +5 na CA contra um ataque que ia acertar (2 PE)."},
+     "descricao": "+5 na CA contra um ataque que ia acertar (2 PE)."},
     {"id": "magia_cura_basica", "nome": "Ponto Firme", "via": "fe", "circulo": 1, "modo": "cura", "dano": "", "atributo": "essencia",
      "descricao": "Cura 2d6 + Essência. Não pega em quem está Amaldiçoado."},
     {"id": "magia_teleporte_curto", "nome": "Passo do Rasgo", "via": "folego_interior", "circulo": 1, "modo": "utilidade", "dano": "",
