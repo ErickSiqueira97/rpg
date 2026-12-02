@@ -68,3 +68,11 @@ def test_agir_e_enter_passam_pela_mesma_funcao_e_o_campo_so_limpa_no_sucesso():
     assert "rpgCriarEnvioDeAcao" in JS
     assert 'id="acao-aviso"' in HTML
     assert HTML.index('src="/static/acao.js') < HTML.index('src="/static/app.js')
+
+
+def test_dado_pendente_tem_aviso_acima_do_campo_e_pular_vai_para_o_perfil():
+    acao = HTML.split('<form id="acao">', 1)[1].split("</form>", 1)[0]
+    assert acao.index('id="acao-dado"') < acao.index('id="texto"')
+    assert "envioDeAcao.dadoPendente(esperando)" in JS
+    corpo = _bloco("function salvarPularAnimacao", "\n}\n")
+    assert '"/api/eu/preferencias"' in corpo and "pularAnimacao" in corpo
