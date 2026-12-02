@@ -14,6 +14,7 @@ from app.engine.equipment import EQUIPMENT, equip_item, unequip_item
 from app.engine.resolve import resolve_action
 from app.engine.rng import roller
 from app.story import Character
+from conftest import em_combate  # noqa: E402
 
 ATTRS = {"forca": 14, "agilidade": 14, "vigor": 12, "percepcao": 12, "intelecto": 16, "essencia": 8}
 
@@ -39,7 +40,7 @@ def mundo(**extra):
 
 def turno(acao, *, sheet=None, world=None, intent=None, seed="s"):
     intent = intent or {"tipo": "nenhum", "intencao": "nenhum"}
-    return resolve_action(character=heroi(sheet), world=world or mundo(), action=acao, intent=intent, seed=seed,
+    return resolve_action(character=heroi(sheet), world=em_combate(world or mundo()), action=acao, intent=intent, seed=seed,
                           mode="missao", profile="normal", abertura=False, now=0)
 
 
