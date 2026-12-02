@@ -54,14 +54,35 @@ def _filtrar_segredos(mapa: dict) -> dict:
     return {**mapa, "nos": nos, "arestas": arestas}
 
 
-def _no(id_, tipo, titulo, subtitulo, x, y, estado, icone, objetivos=None, acao=None, segredo=False):
+# Texto do estado no cartão do ponto (o "estado" continua sendo a forma do marco na carta).
+ROTULO_ESTADO = {"concluido": "Concluído", "disponivel": "Disponível", "atual": "Em andamento", "pendente": "Disponível",
+                 "bloqueado": "Bloqueado", "em_breve": "Em breve"}
+
+
+def _no(id_, tipo, titulo, subtitulo, x, y, estado, icone, objetivos=None, acao=None, segredo=False, *,
+        rotulo_estado=None, requisito="", visitado=False, npcs=None, itens=None):
     objetivos = objetivos or []
     feitos = sum(1 for o in objetivos if o["estado"] == "concluido")
     return {
         "id": id_, "tipo": tipo, "titulo": titulo, "subtitulo": subtitulo, "x": x, "y": y, "estado": estado,
         "icone": icone, "progresso": {"atual": feitos, "total": len(objetivos)} if objetivos else None,
         "objetivos": objetivos, "acao": acao, "segredo": segredo,
+        # Cartão do ponto: o estado em texto, o que falta para abrir, e (na missão) quem e o que está ali.
+        "rotuloEstado": rotulo_estado or ROTULO_ESTADO.get(estado, estado), "requisito": requisito,
+        "visitado": visitado, "npcs": npcs or [], "itens": itens or [],
     }
+
+
+def _ato(numero: int) -> str:
+    return f"Ato {ROMANOS[numero] if numero < len(ROMANOS) else numero}"
+
+
+def _requisito_do_ato(numero: int, estados: dict[int, str]) -> str:
+    """O que falta para o ato abrir: concluir o ato anterior (cada ato abre quando o anterior termina)."""
+    if estados.get(numero) == "em_breve":
+        return "Ainda não escrito: chega numa atualização."
+    anteriores = [n for n in sorted(estados) if n < numero]
+    return f"Conclua o {_ato(anteriores[-1])}" if anteriores and estados[anteriores[-1]] != "concluido" else ""
 
 
 def revelar_local(sheet: dict, saga_id: str) -> str:
@@ -83,43 +104,47 @@ def revelar_local(sheet: dict, saga_id: str) -> str:
     return ""
 
 
-def mapa_da_saga(saga_id: str, sheet: dict | None, em_andamento: set[str] | None = None) -> dict | None:
-    """Mapa da saga para a ficha. em_andamento: roteiros com missão aberta (o ato vira 'atual')."""
+def mapa_da_saga(saga_id: str, sheet: dict | None, em_andamento: set[str] | dict[str, dict] | None = None) -> dict | None:
+    """Mapa da saga para a ficha.
+
+    em_andamento: roteiros com aventura aberta do herói escolhido (o ato vira 'atual', o "Você está aqui").
+    Pode ser um dict roteiroId -> progressoConclusao, para o cartão mostrar quantos objetivos já foram feitos."""
     dados = _dados("saga-1") if saga_id == "cicatriz-do-multiverso" else None
     saga = SAGAS.get(saga_id)
     if not dados or not saga:
         return None
-    em_andamento = em_andamento or set()
+    andamento = em_andamento if isinstance(em_andamento, dict) else {r: {} for r in (em_andamento or set())}
     atos = {a["numero"]: a for a in publica_saga(saga, sheet or {})["atos"]}
+    estados_saga = {n: a["estado"] for n, a in atos.items()}
     revelados = {n for n, a in atos.items() if a["estado"] in {"disponivel", "concluido"}}
     locais = {l["id"]: l for l in dados["locais"]}
     extras = set(((sheet or {}).get("locaisRevelados") or {}).get(saga_id) or [])
-    nos, arestas = [], []
-    for local in dados["locais"]:
-        visivel = local["revelaNoAto"] is None or local["revelaNoAto"] in revelados or local["id"] in extras
-        nos.append(_no("local-" + local["id"], "local", local["titulo"] if visivel else "Terra incógnita",
-                       local["titulo"] if visivel else "Sob a névoa", local["x"], local["y"],
-                       "pendente" if visivel else "bloqueado", local["icone"] if visivel else "nevoa",
-                       acao={"tipo": "focar", "id": "local-" + local["id"]}))
+    estado_no_ato: dict[int, str] = {}
+    nos_atos, arestas = [], []
     anterior = None
     for pos in dados["atos"]:
         ato = atos[pos["numero"]]
         estado = _ESTADO_ATO.get(ato["estado"], "bloqueado")
-        if estado == "disponivel" and ato["roteiroId"] in em_andamento:
+        if estado == "disponivel" and ato["roteiroId"] in andamento:
             estado = "atual"
+        estado_no_ato[pos["numero"]] = estado
         lugar = (_roteiro(ato["roteiroId"]).place if ato["roteiroId"] else "") or ", ".join(locais[l]["titulo"] for l in pos["locais"])
         if estado in {"bloqueado", "em_breve"}:
             lugar = "Sob a névoa"
+        feito = andamento.get(ato["roteiroId"]) or {}
         if estado == "concluido":
             objetivos = [{"id": m, "titulo": r, "estado": "concluido"} for m, r in _marcos(ato["roteiroId"])]
-        elif estado in {"disponivel", "atual"}:
-            objetivos = [{"id": m, "titulo": r, "estado": "em_andamento" if estado == "atual" else "pendente"} for m, r in _marcos(ato["roteiroId"])]
+        elif estado == "atual":
+            objetivos = [{"id": m, "titulo": r, "estado": "concluido" if feito.get(m) else "em_andamento"} for m, r in _marcos(ato["roteiroId"])]
+        elif estado == "disponivel":
+            objetivos = [{"id": m, "titulo": r, "estado": "pendente"} for m, r in _marcos(ato["roteiroId"])]
         else:
             objetivos = []  # o que se faz num ato fechado ainda não é do jogador
         id_ato = f"ato-{pos['numero']}"
         acao = {"tipo": "abrirAto", "id": ato["roteiroId"]} if estado in {"disponivel", "atual"} and ato["roteiroId"] else {"tipo": "detalhe", "id": id_ato}
-        nos.append(_no(id_ato, "ato", f"Ato {ROMANOS[ato['numero']]}: {ato['titulo']}", lugar, pos["x"], pos["y"], estado, "ato",
-                       objetivos, acao))
+        requisito = _requisito_do_ato(pos["numero"], estados_saga) if estado in {"bloqueado", "em_breve"} else ""
+        nos_atos.append(_no(id_ato, "ato", f"{_ato(ato['numero'])}: {ato['titulo']}", lugar, pos["x"], pos["y"], estado, "ato",
+                            objetivos, acao, requisito=requisito))
         for local in pos["locais"]:
             arestas.append({"de": id_ato, "para": "local-" + local, "tipo": "pista",
                             "estado": "aberta" if estado in {"concluido", "disponivel", "atual"} else "rumor"})
@@ -127,13 +152,79 @@ def mapa_da_saga(saga_id: str, sheet: dict | None, em_andamento: set[str] | None
             arestas.append({"de": anterior[0], "para": id_ato, "tipo": "progresso",
                             "estado": "aberta" if estado in {"concluido", "disponivel", "atual"} else "fechada"})
         anterior = (id_ato, estado)
+    # Lugares: o estado vem dos atos que passam por ali; a aventura ligada é a do ato jogável.
+    nos_locais, incognitas = [], 0
+    por_ato = {n: no for n, no in zip((p["numero"] for p in dados["atos"]), nos_atos)}
+    for local in dados["locais"]:
+        visivel = local["revelaNoAto"] is None or local["revelaNoAto"] in revelados or local["id"] in extras
+        ligados = sorted(p["numero"] for p in dados["atos"] if local["id"] in p["locais"])
+        if not visivel:
+            incognitas += 1
+            # Nome neutro numerado: os pontos sob a névoa não se repetem; a lista os junta num item só.
+            nos_locais.append(_no("local-" + local["id"], "local", f"Terra incógnita {incognitas}", "Sob a névoa", local["x"], local["y"],
+                                  "bloqueado", "nevoa", acao={"tipo": "focar", "id": "local-" + local["id"]},
+                                  requisito=f"Conclua o {_ato(local['revelaNoAto'] - 1)}" if local["revelaNoAto"] else ""))
+            continue
+        estados = [estado_no_ato[n] for n in ligados]
+        jogavel = next((n for n in ligados if estado_no_ato[n] in {"atual", "disponivel"}), None)
+        if estados and all(e == "concluido" for e in estados):
+            estado, rotulo = "concluido", "Concluído"
+        elif "atual" in estados:
+            estado, rotulo = "pendente", "Em andamento"
+        elif jogavel:
+            estado, rotulo = "pendente", "Disponível"
+        else:
+            estado, rotulo = "pendente", "Bloqueado"
+        requisito = ""
+        if rotulo == "Bloqueado":
+            primeiro = next((n for n in ligados if estado_no_ato[n] != "concluido"), None)
+            requisito = _requisito_do_ato(primeiro, estados_saga) if primeiro else ""
+        ato_ligado = por_ato.get(jogavel) if jogavel else None
+        acao = dict(ato_ligado["acao"]) if ato_ligado else {"tipo": "focar", "id": "local-" + local["id"]}
+        objetivos = [dict(o) for o in ato_ligado["objetivos"]] if ato_ligado else []
+        referencia = jogavel or next((n for n in ligados if estado_no_ato[n] != "concluido"), ligados[-1] if ligados else None)
+        subtitulo = f"{_ato(referencia)}: {atos[referencia]['titulo']}" if referencia else local["titulo"]
+        nos_locais.append(_no("local-" + local["id"], "local", local["titulo"], subtitulo, local["x"], local["y"], estado, local["icone"],
+                              objetivos, acao, rotulo_estado=rotulo, requisito=requisito))
+    nos = nos_locais + nos_atos
+    abertos = sum(1 for e in estado_no_ato.values() if e in {"disponivel", "atual", "concluido"})
+    total = len(estado_no_ato)
+    resumo = f"{abertos} de {total} atos {'disponível' if abertos == 1 else 'disponíveis'}"
+    atual = next((n for n in nos_atos if n["estado"] == "atual"), None)
+    if atual:
+        resumo += f"; você está no {atual['titulo']}"
+    # "Você está aqui" só aparece na legenda quando o herói escolhido tem uma aventura aberta na saga.
+    legenda = [l for l in LEGENDA if l["estado"] != "atual" or atual]
     mapa = {"id": "saga-1", "titulo": saga.titulo, "tipo": "saga", "lugar": dados["lugar"], "coord": dados["coord"],
-            "fundo": dados.get("fundo"), "letreiros": dados.get("letreiros", []), "nos": nos, "arestas": arestas, "leyenda": LEGENDA}
+            "fundo": dados.get("fundo"), "letreiros": dados.get("letreiros", []), "nos": nos, "arestas": arestas, "leyenda": legenda,
+            "resumo": resumo}
     return _filtrar_segredos(mapa)
 
 
+def _fold(texto: object) -> str:
+    import unicodedata
+
+    normal = unicodedata.normalize("NFKD", str(texto or "").casefold())
+    return "".join(c for c in normal if not unicodedata.combining(c)).strip()
+
+
+def _casa(local: object, no: dict) -> bool:
+    """O lugar citado (do mundo) é este ponto do mapa? Mesmo critério de antes: um contém o outro."""
+    a, b = _fold(local), _fold(no["subtitulo"])
+    return bool(a and b and (a in b or b in a))
+
+
+def _ponto_do_local(local: object, nos: list[dict]) -> dict | None:
+    """O ponto que melhor casa com o lugar: igual primeiro; depois um objetivo; a entrada (que costuma
+    citar a região inteira, ex. "Porto de Véspera e as Salinas do Relento") só por último."""
+    candidatos = [n for n in nos if _casa(local, n)]
+    iguais = [n for n in candidatos if _fold(n["subtitulo"]) == _fold(local)]
+    return (iguais or [n for n in candidatos if n["id"] != "entrada"] or candidatos or [None])[0]
+
+
 def mapa_da_missao(roteiro_id: str, world: dict | None = None) -> dict | None:
-    """Mapa de uma missão. Sem world: a prévia (tudo pendente). Com world: progresso e onde você está."""
+    """Mapa de uma missão. Sem world: a prévia (tudo pendente). Com world: progresso, onde você está,
+    lugares já visitados e quem (NPCs) e o que (objetos largados) está em cada ponto."""
     dados = _dados(f"missao-{roteiro_id}")
     script = _roteiro(roteiro_id)
     if not dados or not script:
@@ -141,10 +232,10 @@ def mapa_da_missao(roteiro_id: str, world: dict | None = None) -> dict | None:
     world = world or {}
     progresso = world.get("progressoConclusao") or {}
     rotulos = dict(_marcos(roteiro_id))
-    local_atual = str(world.get("local") or "").casefold()
+    local_atual = str(world.get("local") or "")
     entrada = dados["entrada"]
     nos = [_no("entrada", "local", entrada["titulo"], entrada["subtitulo"], entrada["x"], entrada["y"], "pendente", "entrada",
-               acao={"tipo": "focar", "id": "entrada"})]
+               acao={"tipo": "focar", "id": "entrada"}, rotulo_estado="Ponto de partida")]
     arestas, anterior, primeiro_pendente = [], "entrada", None
     for obj in dados["objetivos"]:
         feito = bool(progresso.get(obj["marco"]))
@@ -155,16 +246,42 @@ def mapa_da_missao(roteiro_id: str, world: dict | None = None) -> dict | None:
         titulo = rotulos.get(obj["marco"], obj["marco"])
         objetivos = [{"id": obj["marco"], "titulo": titulo, "estado": "concluido" if feito else "pendente"}]
         nos.append(_no("obj-" + obj["marco"], "objetivo", titulo, obj["subtitulo"], obj["x"], obj["y"], estado, "objetivo", objetivos,
-                       {"tipo": "detalhe", "id": "obj-" + obj["marco"]}))
+                       {"tipo": "detalhe", "id": "obj-" + obj["marco"]},
+                       rotulo_estado="Concluído" if feito else ("Próximo objetivo" if estado == "disponivel" else "Pendente")))
         arestas.append({"de": anterior, "para": "obj-" + obj["marco"], "tipo": "progresso", "estado": "aberta" if feito or estado == "disponivel" else "fechada"})
         anterior = "obj-" + obj["marco"]
     if world:
         # Onde você está: o lugar que a narração informou, se bater com um ponto; senão, o objetivo da vez.
-        alvo = next((n for n in nos if local_atual and (n["subtitulo"].casefold() in local_atual or local_atual in n["subtitulo"].casefold())), None)
+        alvo = _ponto_do_local(local_atual, nos)
         alvo = alvo or next((n for n in nos if n["id"] == primeiro_pendente), nos[0])
-        nos.append(_no("jogador", "jogador", "Você está aqui", alvo["subtitulo"], alvo["x"], alvo["y"] - 34, "atual", "jogador"))
+        # Visitados: a partida, onde um objetivo já foi cumprido e onde o herói está agora.
+        for n in nos:
+            n["visitado"] = n["id"] == "entrada" or n["estado"] == "concluido" or n is alvo
+        # Quem está em cada ponto: NPC com local conhecido fica no ponto do local; sem local, acompanha a cena.
+        from app.engine.objetos import local_do_npc
+
+        for npc in world.get("npcs") or []:
+            if not isinstance(npc, dict) or not npc.get("nome") or npc.get("fugiu"):
+                continue
+            onde = local_do_npc(npc, world)
+            ponto = _ponto_do_local(onde, nos) if onde else alvo
+            if ponto is not None:
+                ponto["npcs"].append({"nome": str(npc["nome"]), "papel": str(npc.get("papel") or "")})
+        # Objetos de história largados num lugar (o que está com alguém não fica no mapa).
+        for objeto in world.get("objetos") or []:
+            if isinstance(objeto, dict) and objeto.get("nome") and not objeto.get("portador"):
+                ponto = _ponto_do_local(objeto.get("local"), nos)
+                if ponto is not None:
+                    ponto["itens"].append(str(objeto["nome"]))
+        # "Você está aqui" exatamente sobre o ponto do local atual (antes ficava 34 unidades acima).
+        nos.append(_no("jogador", "jogador", "Você está aqui", alvo["subtitulo"], alvo["x"], alvo["y"], "atual", "jogador",
+                       rotulo_estado="Você está aqui"))
     mapa = {"id": dados["id"], "titulo": script.title, "tipo": "missao", "lugar": dados["lugar"], "coord": dados["coord"],
-            "fundo": dados.get("fundo") or "/static/art/mapa-local.svg?v=3", "letreiros": dados.get("letreiros", []), "nos": nos, "arestas": arestas, "leyenda": LEGENDA}
+            "fundo": dados.get("fundo") or "/static/art/mapa-local.svg?v=3", "letreiros": dados.get("letreiros", []), "nos": nos, "arestas": arestas,
+            "leyenda": LEGENDA if world else [l for l in LEGENDA if l["estado"] != "atual"]}
+    objetivos_feitos = sum(1 for n in nos if n["tipo"] == "objetivo" and n["estado"] == "concluido")
+    total = sum(1 for n in nos if n["tipo"] == "objetivo")
+    mapa["resumo"] = f"{objetivos_feitos} de {total} objetivos concluídos" + (f"; você está em {alvo['subtitulo']}" if world else "")
     return _filtrar_segredos(mapa)
 
 
