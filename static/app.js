@@ -1423,6 +1423,28 @@ function renderizarFontes(data) {
     lista.append(li);
   });
   caixa.append(lista);
+  if (data.habilidades && data.habilidades.length) {
+    const tituloHab = document.createElement("h4");
+    tituloHab.textContent = "Habilidades";
+    const listaHab = document.createElement("ul");
+    listaHab.className = "fontes-lista";
+    data.habilidades.forEach((hab) => {
+      const li = document.createElement("li");
+      li.className = "fonte";
+      const nome = document.createElement("p");
+      nome.className = "fonte-nome";
+      nome.textContent = hab.nome;
+      const regra = document.createElement("p");
+      regra.className = "fonte-regra";
+      regra.textContent = hab.regra;
+      const como = document.createElement("p");
+      como.className = "item-nota";
+      como.textContent = hab.comoUsar;
+      li.append(nome, regra, como);
+      listaHab.append(li);
+    });
+    caixa.append(tituloHab, listaHab);
+  }
 }
 
 function controleVoto(data, tecnica) {

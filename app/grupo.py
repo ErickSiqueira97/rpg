@@ -565,6 +565,8 @@ class GrupoService:
                         continue
                     frente = heroi.get("local") or ""
                     visao = _visao(mundo, heroi)
+                    visao["heroiChave"] = uid  # Brado de Ferro e Ordem de Marcha sabem de quem é a vez
+                    visao["rodadaGrupo"] = rodada  # condições dos inimigos contam uma vez por rodada do grupo
                     arbitro = [
                         {"role": "system", "content": _prompt_arbitro()},
                         {"role": "user", "content": format_sheet(ficha) + "\n\n" + format_world(visao) + "\n\nAÇÃO\n" + acao["texto"]},

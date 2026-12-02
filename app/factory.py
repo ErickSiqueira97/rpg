@@ -755,7 +755,8 @@ def create_app(
             return _erro(400, "ficha", str(exc))
         for key in ("nivel", "xp", "estagio", "ritoPronto", "treinoDia", "treinoXp", "pendente",
                     # Plano de poderes: o que a história deu não some no respec.
-                    "fontes", "marcas", "votos", "usosDia", "chamadoDia", "locaisRevelados", "reacoes", "favorPendente"):
+                    "fontes", "marcas", "votos", "usosDia", "chamadoDia", "locaisRevelados", "reacoes", "favorPendente",
+                    "habilidades", "tecnicasConcedidas"):
             if key in old_sheet:
                 sheet[key] = old_sheet[key]
         sheet["respecGratis"] = False

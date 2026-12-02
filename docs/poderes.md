@@ -148,6 +148,25 @@ As 15 magias são técnicas em `app/techniques.py` (`MAGIAS`), todas de pergamin
 
 Balanceamento: as de área e condição seguem o dano das técnicas de ataque do mesmo círculo (área usa salvaguarda em vez de rolagem de ataque; a linha atinge só 2). Testes: `tests/test_magias.py`.
 
+## Etapa 3: habilidades (branch `feat/habilidades`)
+
+As 10 habilidades ficam em `app/engine/habilidades.py` e na ficha em `habilidades` (ids). Não gastam PE. Chegam pela subclasse e pelo kit do arquétipo (Etapas 5 e 6). A aba Técnicas lista as do herói.
+
+| Habilidade | Como se usa | Usos | Efeito no motor |
+| --- | --- | --- | --- |
+| Resposta de Aço | reação automática | 1 reação por rodada | inimigo errou: ataque imediato com desvantagem (1 dado da arma + mod) |
+| Golpe Pleno | "carrego o golpe" | gasta a rodada | primeiro acerto da rodada seguinte com dano dobrado |
+| Lâmina na Sombra | automática | 1 por ataque | +2d6 no primeiro acerto se escondido ou não visto |
+| Brado de Ferro | "brado de ferro" (só campanha) | sem limite | inimigos da frente Provocados 1 rodada; só atacam quem bradou |
+| Ordem de Marcha | "ordem de marcha para <aliado>" (só campanha) | sem limite | o aliado tem vantagem no próximo teste |
+| Corrente de Golpes | automática | | +1 por acerto seguido (até +3); erro zera |
+| Olho de Mestre | "olho de mestre" | 1 por inimigo | Percepção contra 10 + ataque do inimigo: revela resistências, fraquezas e o próximo golpe |
+| Pés de Corredor | automática | | trocar de zona sem oportunidade; vantagem para fugir |
+| Língua de Mercador | automática | | vantagem em Persuasão e Enganação com dinheiro na conversa |
+| Fio da Meada | "junto as pistas" | 1 por pessoa na missão | com 2 pistas reveladas de alguém, revela a terceira |
+
+Na campanha, as condições dos inimigos contam uma vez por rodada do grupo (não uma vez por herói). Testes: `tests/test_habilidades_poderes.py`.
+
 ### Catálogo atual do jogo
 
 | Onde | Nome atual | Proposta | Por quê |

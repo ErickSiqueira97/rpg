@@ -21,6 +21,7 @@ from app.engine.math import (
 )
 from app.engine import condicoes as cond
 from app.engine import fontes
+from app.engine import habilidades as habs
 from app.engine import usos
 from app.engine.dados import montar_pedido
 from app.engine.rng import registrar_dados, roll_d20, roll_die, roller
@@ -364,7 +365,7 @@ def _resolve_action(
         world["vidaTemp"] = 0
         return {"linhas": [*form_lines, *ended], "rolagem": None, "mundo": world, "sheet": sheet}
 
-    source_lines = _source_action(character, world, sheet, folded, action)
+    source_lines = _source_action(character, world, sheet, folded, action, seed, mode, profile)
     if source_lines is not None:
         res = {"linhas": [*form_lines, *source_lines], "rolagem": None, "mundo": world, "sheet": sheet}
         world["ultimaAcao"] = action
@@ -406,7 +407,8 @@ def _resolve_action(
         res["mundo"]["ultimaLinhas"] = list(res["linhas"])
         return res
 
-    crime_lines = _maybe_crime(character, sheet, world, action, seed)
+    intent, granted = _skill_advantage(character, world, sheet, intent, folded)
+    crime_lines = [*granted, *_maybe_crime(character, sheet, world, action, seed)]
     if intent.get("intencao") in {"descansar_curto", "descanso_curto"} or "descanso curto" in folded:
         res = _short_rest(character, world, sheet, mode)
     elif intent.get("intencao") in {"descansar_longo", "descanso_longo"} or "descanso longo" in folded:
@@ -546,7 +548,7 @@ def _pick_target(world: dict, intent: dict, folded: str) -> dict | None:
     return living[0]
 
 
-def _source_action(character, world: dict, sheet: dict, folded: str, action: str) -> list[str] | None:
+def _source_action(character, world: dict, sheet: dict, folded: str, action: str, seed: str = "", mode: str = "missao", profile: str = "normal") -> list[str] | None:
     """Ações das fontes de poder (app/engine/fontes.py). None = a ação não é de fonte."""
     if re.search(r"\b(desperto|despertar)\b", folded) and fontes.tem(sheet, "despertar"):
         motivo = fontes.pode_despertar(world, sheet)
@@ -570,12 +572,106 @@ def _source_action(character, world: dict, sheet: dict, folded: str, action: str
             return ["A Forja do Preço pede calma: não dá para transmutar no meio do combate."]
         texto = action[found.start(2):].strip() if found.group(2) else ""
         return fontes.forjar(world, sheet, texto)
+    hab_lines = _skill_action(character, world, sheet, folded, action, seed, mode, profile)
+    if hab_lines is not None:
+        return hab_lines
     if world.get("peleEmprestada") and re.search(r"\bvolto\b.*\bforma\b", folded):
         world["peleEmprestada"] = 0
         return ["Você volta à sua forma."]
     if re.search(r"\brito do sino\b", folded):
         return fontes.rito(world, sheet, fontes.tipo_do_rito(folded), _in_combat(world))
     return None
+
+
+MONEY_WORDS = r"\b(runas?|dinheiro|pago|pagar|pagamento|suborn\w*|ouro|moedas?|preco|negocio|lucro|comissao|recompensa)\b"
+
+
+def _skill_advantage(character, world: dict, sheet: dict, intent: dict, folded: str) -> tuple[dict, list[str]]:
+    """Vantagens que vêm de habilidade e dependem do que o jogador disse."""
+    rolls = intent.get("tipo") in {"pericia", "atributo", "ataque", "salvaguarda"}
+    if not rolls:
+        return intent, []
+    lines = []
+    intent = dict(intent)
+    if habs.tem(sheet, "labia") and intent.get("pericia") in {"persuasao", "enganacao"} and re.search(MONEY_WORDS, folded):
+        intent["vantagem"] = "vantagem"
+        lines.append("Língua de Mercador: dinheiro na conversa, vantagem.")
+    if habs.tem(sheet, "fuga") and (intent.get("intencao") == "fugir" or re.search(r"\b(fujo|fugir|escapo|escapar)\b", folded)):
+        intent["vantagem"] = "vantagem"
+        lines.append("Pés de Corredor: vantagem para fugir.")
+    order = world.get("ordemDeMarcha") or {}
+    if order.get("para") and _fold(order["para"]) and _fold(order["para"]).split()[0] in _fold(character.name):
+        intent["vantagem"] = "vantagem"
+        world["ordemDeMarcha"] = None
+        lines.append("Ordem de Marcha: vantagem neste teste.")
+    return intent, lines
+
+
+def _skill_action(character, world: dict, sheet: dict, folded: str, action: str, seed: str = "", mode: str = "missao", profile: str = "normal") -> list[str] | None:
+    """Ações das habilidades (app/engine/habilidades.py). None = a ação não é de habilidade."""
+    campaign = bool(world.get("heroiChave"))
+    if re.search(r"\b(carrego|carregar)\s+(o\s+)?golpe\b|\bgolpe pleno\b", folded) and habs.tem(sheet, "golpe_carregado"):
+        world["golpeCarregado"] = True
+        lines = ["💪 Golpe Pleno: você gasta a rodada carregando. O primeiro acerto da próxima rodada causa dano dobrado."]
+        lines.extend(_enemy_turn(character, world, sheet, seed + "|carga", mode, profile))
+        return lines
+    if re.search(r"\bbrado de ferro\b|\bprovoco\b", folded) and habs.tem(sheet, "provocar"):
+        if not campaign:
+            return ["Brado de Ferro só vale na campanha em grupo, onde há aliados para proteger."]
+        living = _active_enemies(world)
+        for enemy in living:
+            cond.aplicar(enemy, "provocado", 1, fonte=str(world["heroiChave"]))
+        return [f"📣 Brado de Ferro: {len(living)} inimigo(s) provocado(s) por 1 rodada; só atacam você."]
+    found = re.search(r"\bordem de marcha\s+(para|a|ao)\s+(.+)", folded)
+    if found and habs.tem(sheet, "comando"):
+        if not campaign:
+            return ["Ordem de Marcha só vale na campanha em grupo."]
+        ally = action[found.start(2):].strip(" .!") if found.start(2) < len(action) else found.group(2)
+        world["ordemDeMarcha"] = {"para": ally[:60]}
+        return [f"🎖️ Ordem de Marcha: {ally} ganha vantagem no próximo teste."]
+    if re.search(r"\bolho de mestre\b|\bestudo o (inimigo|adversario|oponente)\b", folded) and habs.tem(sheet, "ler_adversario"):
+        return _read_opponent(character, world, sheet, seed)
+    if re.search(r"\bfio da meada\b|\bjunto as pistas\b", folded) and habs.tem(sheet, "deducao"):
+        return _connect_clues(world, sheet)
+    return None
+
+
+def _read_opponent(character, world: dict, sheet: dict, seed: str) -> list[str]:
+    living = _active_enemies(world) or [e for e in world.get("inimigos") or [] if int(e.get("vida") or 0) > 0]
+    if not living:
+        return ["Não há adversário para estudar."]
+    enemy = living[0]
+    if enemy.get("lido"):
+        return [f"Você já leu {enemy.get('nome') or 'o adversário'}."]
+    dc = 10 + int(enemy.get("ataque") or 4)
+    flat, adv, dis, _notes = _bonus_and_sides(character, sheet, world, kind="pericia", ability="percepcao",
+                                             proficient="percepcao" in (sheet.get("pericias") or []), skill="percepcao")
+    _dice, used, _modo = roll_d20(roller(seed + "|olho|" + str(enemy.get("id") or "")), adv, dis)
+    total = used + flat
+    head = f"👁️ Olho de Mestre (Percepção): {used} + {flat} = {total} vs CD {dc}"
+    enemy["lido"] = True
+    if total < dc:
+        return [head + " — o adversário não se entrega."]
+    traits = []
+    for key, label in (("resistencias", "resiste a"), ("vulnerabilidades", "vulnerável a"), ("imunidades", "imune a")):
+        if enemy.get(key):
+            traits.append(f"{label} {', '.join(enemy[key])}")
+    nxt = f"próximo golpe: {enemy.get('tipoDano') or 'contundente'}, +{int(enemy.get('ataque') or 4)} para acertar"
+    return [head + " — " + "; ".join([*(traits or ["sem resistência nem fraqueza"]), nxt]) + "."]
+
+
+def _connect_clues(world: dict, sheet: dict) -> list[str]:
+    from app.engine import npcs
+
+    for actor in npcs.atores(world):
+        clues = actor.get("pistas") or []
+        found = [c for c in clues if c.get("revelada")]
+        hidden = [c for c in clues if not c.get("revelada")]
+        if len(found) >= 2 and hidden and usos.gastar(world, sheet, "fio:" + str(actor.get("id")), 1, "missao"):
+            lines = [f"🧵 Fio da Meada: as pistas sobre {npcs._nome(actor)} se ligam."]
+            npcs._liberar_pista(world, actor, hidden[0]["id"], lines)
+            return lines
+    return ["Ainda não há duas pistas da mesma pessoa para ligar."]
 
 
 def _activate_rage(world: dict) -> list[str]:
@@ -669,7 +765,7 @@ def _maybe_move(character, world: dict, sheet: dict, intent: dict, folded: str, 
         return [f"Você está {cond.nome(stuck).lower()}: não sai do lugar."]
     world["zona"] = target
     lines = [f"Zona: {before} → {target}."]
-    disengage = "desengaj" in folded or intent.get("intencao") == "desengajar"
+    disengage = "desengaj" in folded or intent.get("intencao") == "desengajar" or habs.tem(sheet, "fuga")
     living = _active_enemies(world)
     if living and opportunity(before, target, disengage):
         lines.extend(_enemy_turn(character, world, sheet, seed + "|oportunidade", mode, profile, single_opportunity=True))
@@ -716,8 +812,16 @@ def _repeat_failure(world: dict, action: str) -> bool:
 def _tick_conditions(world: dict) -> None:
     """Começo da rodada: condições do herói e dos inimigos perdem uma rodada (registro em condicoes.py)."""
     cond.passar_rodada(world)
+    # Campanha em grupo: cada herói resolve a própria ação, mas a rodada dos inimigos é uma só.
+    group_round = world.get("rodadaGrupo")
     for enemy in world.get("inimigos") or []:
-        if isinstance(enemy, dict) and enemy.get("condicoes"):
+        if not isinstance(enemy, dict):
+            continue
+        if group_round is not None:
+            if enemy.get("tickRodada") == group_round:
+                continue
+            enemy["tickRodada"] = group_round
+        if enemy.get("condicoes"):
             cond.passar_rodada(enemy)
 
 
@@ -1227,6 +1331,10 @@ def _attack(character, world, sheet, intent, seed, mode, profile, action: str = 
     flat, advantage, disadvantage, notes = _bonus_and_sides(
         character, sheet, world, kind="ataque", ability=ability, proficient=True
     )
+    chain = min(3, int(world.get("corrente") or 0)) if habs.tem(sheet, "combo") else 0
+    if chain:
+        flat += chain
+        notes.append(f"corrente +{chain}")
     if ranged_disadvantage(zone, ranged):
         disadvantage = True
         notes.append("alcance no corpo a corpo")
@@ -1295,6 +1403,8 @@ def _attack(character, world, sheet, intent, seed, mode, profile, action: str = 
         fumble = used == 1
         hit = crit or (not fumble and total >= target_ac)
         damage = 0
+        if habs.tem(sheet, "combo"):
+            world["corrente"] = int(world.get("corrente") or 0) + 1 if hit else 0
         if hit:
             any_hit = True
             rolls = [roll_die(rng, sides)]
@@ -1304,6 +1414,14 @@ def _attack(character, world, sheet, intent, seed, mode, profile, action: str = 
                 character, world, sheet, rng, advantage=advantage, hit_index=swing, target=target
             )
             damage = max(0, sum(rolls) + modifier(character.attributes.get(ability, 10)) + extra_dmg)
+            if swing == 0 and habs.tem(sheet, "ataque_furtivo") and (cond.tem(world, "escondido") or "não visto" in notes):
+                shadow = roll_die(rng, 6) + roll_die(rng, 6)
+                damage += shadow
+                swing_notes.append(f"lâmina na sombra +{shadow}")
+            if world.get("golpeCarregado"):
+                world["golpeCarregado"] = False
+                damage *= 2
+                swing_notes.append("golpe pleno: dano dobrado")
             damage = apply_resistance(damage, dmg_type, target)
             swing_notes.extend(filter(None, [resistance_note(dmg_type, target)]))
             target["vida"] = max(0, int(target.get("vida") or 0) - damage)
@@ -1731,6 +1849,10 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
         if int(world.get("vida") or 0) <= 0:
             break
         name = enemy.get("nome") or "Opositor"
+        taunter = (enemy.get("condicaoFonte") or {}).get("provocado") if cond.tem(enemy, "provocado") else ""
+        if taunter and taunter != str(world.get("heroiChave") or "heroi") and not single_opportunity:
+            lines.append(f"📣 {name} está provocado por outro herói e ignora você.")
+            continue
         if cond.consumir_acao(enemy):
             lines.append(f"⏸️ {name} perde a ação.")
             continue
@@ -1741,7 +1863,7 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
         dmg_type = str(enemy.get("tipoDano") or "contundente")
         own_adv, own_dis, own_notes = cond.lados_proprios(enemy, "ataque")
         vs_adv, vs_dis, vs_notes = cond.lados_contra(world, dano=dmg_type, corpo=str(world.get("zona") or "corpo") == "corpo",
-                                                     atacante=enemy, chave_defensor="heroi")
+                                                     atacante=enemy, chave_defensor=str(world.get("heroiChave") or "heroi"))
         _dice, used, _modo = roll_d20(rng, ambush or own_adv or vs_adv, disadv or hidden or own_dis or vs_dis)
         atk = int(enemy.get("ataque") or 4)
         total = used + atk

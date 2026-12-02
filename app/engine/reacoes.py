@@ -25,6 +25,8 @@ TIPOS = ("bonus_ca", "contra_ataque", "erra")
 REACOES: dict[str, dict] = {
     # Escudo de Tinta (magia, Etapa 2): parede pintada no ar no último instante.
     "barreira": {"nome": "Escudo de Tinta", "evento": "ao_ser_atingido", "efeito": {"tipo": "bonus_ca", "valor": 5}, "custoPe": 2},
+    # Resposta de Aço (habilidade, Etapa 3): contra-ataque com desvantagem.
+    "contra_ataque": {"nome": "Resposta de Aço", "evento": "inimigo_errou", "efeito": {"tipo": "contra_ataque", "desvantagem": True}},
     # Marca de Linhagem (fonte de poder): prevê um ataque por missão.
     "prever_ataque": {"nome": "Marca de Linhagem", "evento": "ao_ser_atingido", "efeito": {"tipo": "erra"},
                       "usos": {"limite": 1, "periodo": "missao"}},
@@ -57,6 +59,12 @@ def conhecidas(sheet: dict) -> list[tuple[str, dict]]:
     saida = []
     for fonte in fontes_da_ficha(sheet):
         rid = FONTES[fonte].get("reacao")
+        if rid in REACOES:
+            saida.append((rid, {**REACOES[rid], "id": rid}))
+    from app.engine.habilidades import HABILIDADES, da_ficha
+
+    for hid in da_ficha(sheet):
+        rid = HABILIDADES[hid].get("reacao")
         if rid in REACOES:
             saida.append((rid, {**REACOES[rid], "id": rid}))
     for rid in sheet.get("reacoes") or []:
