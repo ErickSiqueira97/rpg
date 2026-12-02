@@ -1,7 +1,7 @@
 // Mesa no jogo: quais lances pedem clique e o que o resumo mostra.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { etapas, linhasDoResumo, explicaResumo } from "../../static/mesa/mesa-jogo.js";
+import { etapas, linhasDoResumo, explicaResumo, placarDoResumo } from "../../static/mesa/mesa-jogo.js";
 
 const ataque = [
   { rotulo: "Ataque", quem: "jogador", dados: [{ tipo: "d20", valor: 17 }] },
@@ -56,6 +56,19 @@ test("resumo usa só os números do motor", () => {
   assert.equal(linhasDoResumo({ ...r, critico: true, alvo: "CA" }).at(-1), "Resultado: Crítico");
   assert.deepEqual(linhasDoResumo({ ...r, efeito: "cura" }), []);
   assert.deepEqual(linhasDoResumo(null), []);
+});
+
+test("placar destaca o número que decide e o veredito em palavra", () => {
+  const r = { dados: [17], modo: "normal", natural: 17, total: 22, cd: 15, alvo: "CD", resultado: "sucesso", critico: false };
+  assert.deepEqual(placarDoResumo(r), { numero: 22, contra: "contra CD 15", veredito: "Sucesso", tom: "sucesso", dano: "", d20: "d20 17" });
+  const ataque = placarDoResumo({ ...r, alvo: "CA", resultado: "falha", total: 9, cd: 12 });
+  assert.equal(ataque.veredito, "Erro");
+  assert.equal(ataque.tom, "falha");
+  const critico = placarDoResumo({ ...r, alvo: "CA", critico: true, dano: 14 });
+  assert.equal(critico.veredito, "Crítico");
+  assert.equal(critico.dano, "Dano 14");
+  assert.equal(placarDoResumo({ ...r, efeito: "cura" }), null);
+  assert.equal(placarDoResumo(null), null);
 });
 
 test("o resumo explica o grupo cujo d20 bate com o do motor", () => {

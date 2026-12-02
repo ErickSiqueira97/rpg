@@ -162,13 +162,29 @@ function renderizarDetalhamento(detalhamento, raiz) {
   const estatisticasLista = raiz.querySelector("[data-detalhamento-estatisticas]");
   const periciasLista = raiz.querySelector("[data-detalhamento-pericias]");
   atributosLista.replaceChildren();
+  // Atributos em grade: nome pequeno, valor grande e o modificador num selo; a conta embaixo.
+  atributosLista.classList.add("atributos-grade");
   (detalhamento.atributos || []).forEach((atributo) => {
     const item = document.createElement("li");
+    item.className = "atributo-celula";
+    const nome = document.createElement("span");
+    nome.className = "atributo-nome";
+    nome.textContent = atributo.nome;
     const valor = document.createElement("strong");
-    valor.textContent = atributo.nome + " " + atributo.total;
+    valor.className = "atributo-valor";
+    valor.textContent = String(atributo.total);
+    item.append(nome, valor);
+    if (atributo.modificador != null) {
+      const mod = document.createElement("span");
+      mod.className = "atributo-mod";
+      const m = Number(atributo.modificador);
+      mod.textContent = (m >= 0 ? "+" : "") + m;
+      mod.setAttribute("aria-label", "modificador " + (m >= 0 ? "+" : "") + m);
+      item.append(mod);
+    }
     const fontes = document.createElement("small");
     fontes.textContent = atributo.resumo;
-    item.append(valor, fontes);
+    item.append(fontes);
     atributosLista.append(item);
   });
   estatisticasLista.replaceChildren();
@@ -855,7 +871,7 @@ async function abrirLoja(aba) {
   renderizarLojaRunas();
   if (!lojaDialog.open) lojaDialog.showModal();
   try {
-    colecaoModulo = colecaoModulo || await import("/static/mesa/colecao.js?v=5");
+    colecaoModulo = colecaoModulo || await import("/static/mesa/colecao.js?v=6");
     await colecaoModulo.montarColecao(lojaDialog, {
       api,
       aoMudar: (emUso) => {
@@ -1524,6 +1540,7 @@ function renderizarPreparacao() {
       + (pv ? " · PV " + pv.valor : "")
       + (ca ? " · CA " + ca.valor : "")
     : "";
+  desenharTrilhaXp(document.querySelector("#prep-xp"), detail ? progress : null);
   const techniques = ((poderes.tecnicas && poderes.tecnicas.itens) || []);
   document.querySelector("#prep-tecnicas").textContent = techniques.length
     ? "Técnicas: " + techniques.map((technique) => technique.nome).join(", ")
@@ -1604,6 +1621,7 @@ async function comprarNaCidade(item) {
   cidadeData = data.cidade;
   renderizarCidade();
   say((data.linhas || []).join(" "));
+  rpgCelebrar("Comprado", rpgInventario.pecas.rotulo(item.nome || ""), "compra");
 }
 
 async function alterarEquipamentoCidade(action, item) {
@@ -2382,6 +2400,7 @@ document.querySelector("#subir").addEventListener("click", async () => {
       body: JSON.stringify({ modo: "um", atributo: document.querySelector("#asi").value }),
     });
     say("Nível atualizado.");
+    rpgCelebrar(fichaAtual.nivel ? "Nível " + fichaAtual.nivel : "Novo nível", (fichaAtual.rotulo || fichaAtual.nome || "Seu herói") + " subiu de nível", "nivel");
     const saga = await api("/api/sagas/" + sagaId);
     if (saga.detalhamentoFicha) fichaAtual.detalhamento = saga.detalhamentoFicha;
     preencherPainel(saga.mundo, saga.resumo, fichaAtual);
@@ -2712,6 +2731,7 @@ function preencherFichaAventura(ficha, mundo) {
     : "XP " + (progress.xp || 0) + " · faltam " + (progress.xpRestante || 0)
       + " para o nível " + progress.nivelSeguinte + " (" + progress.xpProximoNivel + " XP)";
   document.querySelector("#ficha-aventura-xp").textContent = xpText;
+  desenharTrilhaXp(document.querySelector("#ficha-aventura-xp-trilha"), progress);
 
   const currentHp = mundo && mundo.vida != null ? mundo.vida : ficha.vida;
   const maxHp = mundo && mundo.vidaMax != null ? mundo.vidaMax : ficha.vidaMax;
@@ -3199,6 +3219,8 @@ function blocoConsequencias(lista) {
   lista.forEach((item) => {
     const li = document.createElement("li");
     li.dataset.efeito = item.efeito;
+    if (/^Na mochila: /.test(item.texto)) li.dataset.tipo = "item";
+    li.style.setProperty("--ordem", String(ul.childElementCount));
     li.textContent = item.texto;
     ul.append(li);
   });
@@ -3228,6 +3250,61 @@ function barraPequena(valor, maximo, rotulo) {
   return barra;
 }
 
+// Trilha de XP: barra do nível atual ao próximo, com os dois números nas pontas.
+function desenharTrilhaXp(host, progresso) {
+  if (!host) return;
+  host.replaceChildren();
+  const temProximo = progresso && progresso.xpProximoNivel != null;
+  host.hidden = !temProximo;
+  if (!temProximo) return;
+  const xp = Number(progresso.xp || 0);
+  const alvo = Math.max(1, Number(progresso.xpProximoNivel));
+  const inicio = document.createElement("span");
+  inicio.className = "xp-ponta";
+  inicio.textContent = xp + " XP";
+  const fim = document.createElement("span");
+  fim.className = "xp-ponta";
+  fim.textContent = "Nível " + (progresso.nivelSeguinte || "") + " · " + alvo;
+  host.append(inicio, barraPequena(xp, alvo, "XP " + xp + " de " + alvo + " para o nível " + (progresso.nivelSeguinte || "")), fim);
+}
+
+function medidorHud(tipo, rotulo, valor, maximo, extra) {
+  const caixa = document.createElement("div");
+  caixa.className = "hud-medidor";
+  caixa.dataset.tipo = tipo;
+  const topo = document.createElement("p");
+  topo.className = "hud-topo";
+  const nome = document.createElement("span");
+  nome.className = "hud-rotulo";
+  nome.textContent = rotulo;
+  const numero = document.createElement("span");
+  numero.className = "hud-valor";
+  numero.textContent = String(valor);
+  const max = document.createElement("span");
+  max.className = "hud-max";
+  max.textContent = "/" + maximo + (extra ? " · " + extra : "");
+  topo.append(nome, numero, max);
+  caixa.append(topo, barraPequena(valor, maximo, rotulo + " " + valor + " de " + maximo));
+  return caixa;
+}
+
+function etiquetaHud(tipo, texto) {
+  const tag = document.createElement("span");
+  tag.className = "hud-etiqueta";
+  tag.dataset.tipo = tipo;
+  tag.textContent = texto;
+  return tag;
+}
+
+// Estado do inimigo em palavra, para quem não lê a barra (e para leitor de tela).
+function estadoDoInimigo(vida, maximo) {
+  const fracao = vida / Math.max(1, maximo);
+  if (fracao >= 1) return { id: "ileso", nome: "Ileso" };
+  if (fracao > 0.5) return { id: "ferido", nome: "Ferido" };
+  if (fracao > 0.25) return { id: "muito-ferido", nome: "Muito ferido" };
+  return { id: "a-beira", nome: "À beira" };
+}
+
 function atualizarCena(mundo, resumo) {
   if (!mundo) return;
   const lugar = mundo.local || mundo.lugar || "";
@@ -3237,27 +3314,37 @@ function atualizarCena(mundo, resumo) {
   const status = mundo.objetivoStatus && mundo.objetivoStatus !== "ativa" ? " (" + rotuloStatusMissao(mundo.objetivoStatus) + ")" : "";
   objetivo.textContent = mundo.objetivo ? "Objetivo" + status + ": " + mundo.objetivo : "";
 
+  // HUD da missão: Vida, PE e XP como medidores com número grande, e as condições em selos.
+  // Fica preso no alto da coluna ao rolar (gravura.css, "HUD da missão").
   const estado = document.querySelector("#cena-estado");
   estado.replaceChildren();
   const vida = Number(mundo.vida || 0);
   const vidaMax = Math.max(1, Number(mundo.vidaMax || 1));
-  const vidaTexto = document.createElement("span");
-  vidaTexto.className = "cena-vida";
-  vidaTexto.textContent = "Vida " + vida + "/" + vidaMax + (mundo.vidaTemp ? " (+" + mundo.vidaTemp + ")" : "");
-  estado.append(vidaTexto, barraPequena(vida, vidaMax, "Sua vida"));
-  estado.dataset.critico = vida <= Math.ceil(vidaMax / 4) ? "true" : "false";
+  const critico = vida <= Math.ceil(vidaMax / 4);
+  estado.dataset.critico = critico ? "true" : "false";
+  const vidaHud = medidorHud("vida", "Vida", vida, vidaMax, mundo.vidaTemp ? "+" + mundo.vidaTemp + " temp." : "");
+  if (critico) vidaHud.append(etiquetaHud("ferido", "Ferido"));
+  estado.append(vidaHud);
   if (mundo.peMax) {
-    const pe = document.createElement("span");
-    pe.className = "cena-pe";
-    pe.textContent = "PE " + (mundo.pe ?? mundo.energia ?? 0) + "/" + mundo.peMax;
-    estado.append(pe);
+    estado.append(medidorHud("pe", "PE", Number(mundo.pe ?? mundo.energia ?? 0), Number(mundo.peMax)));
   }
-  (mundo.condicoes || []).forEach((cond) => {
-    const tag = document.createElement("span");
-    tag.className = "cena-condicao";
-    tag.textContent = cond;
-    estado.append(tag);
-  });
+  const progresso = (fichaAtual && fichaAtual.detalhamento && fichaAtual.detalhamento.progresso) || null;
+  if (progresso && progresso.xpProximoNivel != null) {
+    estado.append(medidorHud("xp", "XP", Number(progresso.xp || 0), Number(progresso.xpProximoNivel),
+      "nível " + (progresso.nivelSeguinte || "")));
+  }
+  if ((mundo.condicoes || []).length) {
+    const condicoes = document.createElement("ul");
+    condicoes.className = "hud-condicoes";
+    condicoes.setAttribute("aria-label", "Condições");
+    (mundo.condicoes || []).forEach((cond) => {
+      const tag = document.createElement("li");
+      tag.className = "cena-condicao";
+      tag.textContent = cond;
+      condicoes.append(tag);
+    });
+    estado.append(condicoes);
+  }
 
   const combate = document.querySelector("#cena-combate");
   combate.replaceChildren();
@@ -3268,16 +3355,35 @@ function atualizarCena(mundo, resumo) {
     titulo.className = "cena-combate-titulo";
     titulo.textContent = "Em combate";
     combate.append(titulo);
+    // Cartão por inimigo: nome, estado em palavra (não só a barra), vida, CA e condições.
+    const lista = document.createElement("div");
+    lista.className = "cena-inimigos";
     inimigos.forEach((inimigo) => {
-      const linha = document.createElement("p");
-      linha.className = "cena-inimigo";
-      const nome = document.createElement("strong");
+      const vidaI = Number(inimigo.vida || 0);
+      const maxI = Math.max(1, Number(inimigo.vidaMax || vidaI || 1));
+      const cartao = document.createElement("article");
+      cartao.className = "cena-inimigo";
+      const estadoI = estadoDoInimigo(vidaI, maxI);
+      cartao.dataset.estado = estadoI.id;
+      const nome = document.createElement("h3");
+      nome.className = "cena-inimigo-nome";
       nome.textContent = inimigo.nome;
-      const dados = document.createElement("span");
-      dados.textContent = " · " + inimigo.vida + "/" + inimigo.vidaMax + " PV · CA " + inimigo.ca;
-      linha.append(nome, dados, barraPequena(Number(inimigo.vida), Number(inimigo.vidaMax), "Vida de " + inimigo.nome));
-      combate.append(linha);
+      const selo = document.createElement("span");
+      selo.className = "cena-inimigo-estado";
+      selo.textContent = estadoI.nome;
+      const numeros = document.createElement("p");
+      numeros.className = "cena-inimigo-numeros";
+      numeros.textContent = vidaI + "/" + maxI + " PV" + (inimigo.ca != null ? " · CA " + inimigo.ca : "");
+      cartao.append(nome, selo, barraPequena(vidaI, maxI, "Vida de " + inimigo.nome), numeros);
+      if ((inimigo.condicoes || []).length) {
+        const conds = document.createElement("p");
+        conds.className = "cena-inimigo-condicoes";
+        conds.textContent = inimigo.condicoes.join(" · ");
+        cartao.append(conds);
+      }
+      lista.append(cartao);
     });
+    combate.append(lista);
   }
 
   const linhas = String(resumo || "").split("\n").map((linha) => linha.replace(/^\s*-\s*/, "").trim()).filter(Boolean);
@@ -3504,7 +3610,7 @@ async function mostrarMesaDoTurno(pedido, atual, contexto) {
   atual.before(host);
   const textoAntes = atual.textContent;
   try {
-    mesaJogoModulo = mesaJogoModulo || await import("/static/mesa/mesa-jogo.js?v=7");
+    mesaJogoModulo = mesaJogoModulo || await import("/static/mesa/mesa-jogo.js?v=8");
     await mesaJogoModulo.jogarPedido(host, pedido, {
       ...visualDaMesa(),
       aoEsperar: (esperando) => {
