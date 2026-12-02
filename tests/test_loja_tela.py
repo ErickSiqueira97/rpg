@@ -46,3 +46,27 @@ def test_loja_reaproveita_o_inventario_e_nao_decide_nada():
     assert HTML.index("static/inventario.js") < HTML.index("static/loja.js") < HTML.index("static/app.js")
     # Filtros pedidos: tipo, conjunto, só a classe, busca e ordem; "minha classe" ligado por padrão.
     assert "minhaClasse: true" in LOJA and "vitrine.generos" in LOJA and "vitrine.conjuntos" in LOJA
+
+
+def test_fechar_loja_e_fechar_detalhe_tem_rotulos_e_estilos_diferentes():
+    INVENTARIO = Path("static/inventario.js").read_text(encoding="utf-8")
+    janela = HTML.split('<dialog id="loja-dialog"', 1)[1].split("</dialog>", 1)[0]
+    assert 'id="fechar-loja" class="fechar-loja" aria-label="Fechar loja"' in janela
+    assert 'setAttribute("aria-label", "Fechar detalhe")' in INVENTARIO and '"fechar-detalhe"' in INVENTARIO
+    assert "P.botaoFecharDetalhe(" in LOJA and '"Fechar detalhes"' not in LOJA + INVENTARIO
+
+
+def test_loja_em_aventura_esconde_abas_de_runas_e_mostra_o_aviso_no_topo():
+    janela = HTML.split('<dialog id="loja-dialog"', 1)[1].split("</dialog>", 1)[0]
+    assert janela.index('id="loja-aviso-aventura"') < janela.index('role="tablist"')
+    corpo = APP.split("function aplicarPlanoDaLoja", 1)[1].split("\n}\n", 1)[0]
+    assert "aba.hidden = !plano.abasRunas" in corpo and "ativarAba(plano.abaInicial)" in corpo
+    assert 'ativarAba("tab-missao")' in corpo
+
+
+def test_moedas_separadas_no_cabecalho_e_grade_com_mostrar_mais():
+    janela = HTML.split('<dialog id="loja-dialog"', 1)[1].split("</dialog>", 1)[0]
+    assert 'data-moeda="diamantes"' in janela and "só visuais" in janela
+    assert 'data-moeda="runas"' in janela and "ganhas jogando" in janela
+    assert "POR_PAGINA = 24" in LOJA and '"Mostrar mais (' in LOJA and "loja-selo-conjunto" in LOJA
+    assert '"details", "loja-ajuda"' in LOJA and "primeiraVisita" in LOJA
