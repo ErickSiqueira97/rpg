@@ -208,11 +208,18 @@ def requisito_para_aprender(tecnica: dict, sheet: dict) -> str:
     via = via_da_ficha(sheet)
     if via is None:
         return "A ficha não usa técnicas (sem Via nem reserva de energia, ou traço Nulo)."
-    if tecnica["via"] not in {via, "*"} and tecnica["id"] not in _ids_validos(sheet.get("tecnicasConcedidas")):
+    if tecnica["via"] not in {via, "*"} and tecnica["id"] not in _concedidas(sheet):
         return "Técnica de outra Via."
     if tecnica["circulo"] > circulo_maximo(sheet):
         return f"Exige círculo {tecnica['circulo']}: ainda não alcançado no nível atual."
     return ""
+
+
+def _concedidas(sheet: dict) -> list[str]:
+    """Técnicas dadas por recompensa, instrutor, subclasse ou kit do arquétipo (valem fora da Via)."""
+    from app.poderes_mundo import poderes_da_ficha
+
+    return _ids_validos(poderes_da_ficha(sheet)["tecnica"])
 
 
 def _ids_validos(valores) -> list[str]:
@@ -233,7 +240,7 @@ def aprendidas(sheet: dict) -> list[str]:
     auto = [t["id"] for t in TECNICAS.values() if t["fonte"] == "via" and t["via"] == via and not requisito_para_aprender(t, sheet)]
     mundo = [tid for tid in _ids_validos(sheet.get("tecnicasAprendidas")) if not requisito_para_aprender(TECNICAS[tid], sheet)]
     # Concedidas (kit do arquétipo, recompensa de história): valem fora da Via, respeitando o círculo.
-    dadas = [tid for tid in _ids_validos(sheet.get("tecnicasConcedidas")) if not requisito_para_aprender(TECNICAS[tid], sheet)]
+    dadas = [tid for tid in _concedidas(sheet) if not requisito_para_aprender(TECNICAS[tid], sheet)]
     return auto + [tid for tid in [*mundo, *dadas] if tid not in auto]
 
 
@@ -282,6 +289,9 @@ def estado_tecnicas(sheet: dict, attributes: dict) -> dict:
         "tecnicas": linhas,
         "fontes": fontes.publicas(sheet),
         "habilidades": __import__("app.engine.habilidades", fromlist=["publicas"]).publicas(sheet),
+        "kit": __import__("app.poderes_mundo", fromlist=["kit_publico"]).kit_publico(sheet),
+        "kitPendente": not sheet.get("kitPoderesRecebido"),
+        "instrutores": __import__("app.poderes_mundo", fromlist=["instrutores_publicos"]).instrutores_publicos(sheet),
         "chamado": fontes.chamado_do_dia(copia),
         "votos": fontes.votos(sheet) if fontes.tem(sheet, "voto") else None,
         "restricoesVoto": [{"id": k, "nome": v} for k, v in fontes.RESTRICOES_VOTO.items()],

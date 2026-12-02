@@ -189,6 +189,43 @@ Na campanha, as condições dos inimigos contam uma vez por rodada do grupo (nã
 
 Itens lendários e relíquias nunca entram na loja nem no kit inicial. Testes: `tests/test_itens_poderes.py`.
 
+## Etapa 5: fontes de poder no mundo (branch `feat/fontes-no-mundo`)
+
+Tudo em `app/poderes_mundo.py`, validado por `validar()` e por `tests/test_poderes_no_mundo.py`.
+
+- **Instrutores** (aba Técnicas, pagos em Runas): Tomé, o ferreiro das docas (Resposta de Aço, Golpe Pleno, Corrente de Golpes: 250); Ilda, do Relento (Pés de Corredor e Língua de Mercador: 200; Lâmina na Sombra: 300); Irmã Cendra, que veio do Cinzário (Rito do Sino e Voto: 400; Olho de Mestre: 250); o Cartógrafo do Rasgo (Fio da Meada e Ordem de Marcha: 250; Território: 500).
+- **Especialização por subclasse**: cada uma das 45 subclasses destrava 1 poder no nível 3 (tabela `SUBCLASSE_PODERES`). É calculado, não gravado: fichas antigas ganham sem migração.
+- **Recompensas de história** (`RECOMPENSAS_PODER`, pagas uma vez por roteiro ao concluir): Farol de Véspera (Água do Relento, pergaminho de Folhear o Amanhã); Livro do Sal (Fio da Meada, Livro-Caixa); Cicatriz, Ato I (Chave do Porteiro); II (Olho de Mestre, Primeira Porta); III (Território, Segunda Porta, Máscara de Cera); IV (Rito do Sino, Terceira Porta, Anel de Cinza Negra); V (Quarta Porta, Carta que Respira); VI (Quinta Porta, Bússola que Mente, feito `primeiro_rasgo` e a Lâmina do Primeiro Rasgo). A Sexta e a Sétima Porta ficam para as próximas sagas e campanhas.
+
+### Onde cada poder vem
+
+| Poder | Kit do arquétipo (início ou trilha) | Subclasse (nível 3) | Instrutor | Pergaminho | História |
+| --- | --- | --- | --- | --- | --- |
+| Fôlego | todos com PE | | | | |
+| Voto | Paladino, Guardião de Ferro, Guerreiro Sagrado; trilha de 4 | Caçada Noturna, Chama Interior | Irmã Cendra | | |
+| Forja do Preço | Alquimista, Pistoleiro, Cozinheiro | Alq. de Combate, Construtor de Autômatos | | | |
+| Pacto do Avesso | Vampiro, Bruxa; trilha do Berserker | Pacto Abissal, Alq. Proibido | | | |
+| Despertar | Guerreiro do Despertar, Berserker, Cavaleiro Gigante; trilhas | Fera Interior, Ascensão | | | |
+| Marca de Linhagem | Arqueiro | Caçador da Noite, Técnica Herdada, Dom Singular | | | |
+| Arma de Nome | Lâmina Dupla, Duelista; trilha do Guerreiro Sagrado | Corpo-Arma | | | |
+| Eco Invocado | Invocador, Domador | Hospedeiro, Pastor de Sombras | | | |
+| Afinidade | Mago Elemental, Druida, Caçador de Monstros | Cadências, Afinidade Elemental, Sangue Dracônico | | | |
+| Território | Mago de Barreiras; trilhas | Círculo da Terra | Cartógrafo | | Cicatriz III |
+| Chamado do Poço | todos | | | | |
+| Rito do Sino | Curandeiro; trilhas | | Irmã Cendra | | Cicatriz IV |
+| Magias | ver kits | Mestre dos Selos, Andarilho da Bruma, Evocador, Mago de Barreiras, Alq. Médico, Mutante, Domínio da Vida, Domínio do Selo, Palco, Contador de Lendas, Armadura Motorizada | | todas (loja) | Farol de Véspera |
+| Habilidades | ver kits | as demais subclasses | Tomé, Ilda, Cendra, Cartógrafo | | Livro do Sal, Cicatriz II |
+| Itens | Água do Relento no kit de 3 arquétipos; outros sugeridos | | | loja: poções, Saco, Máscara | Cicatriz I a VI, Livro do Sal |
+
+## Etapa 6: kit do arquétipo (branch `feat/kit-do-arquetipo`)
+
+Cada um dos 25 arquétipos de `data/arquetipos.json` tem `kit`: 1 fonte, 1 habilidade, 1 técnica de círculo 1 (ou nenhuma, para quem não usa técnicas), às vezes 1 item comum ou incomum, e a trilha (destrava nos níveis 3, 5 e 7). Itens lendários nunca entram.
+
+- Na criação, a referência só escolhe o tipo: o servidor usa o arquétipo sugerido se ele bater com a classe escolhida; senão, o da classe e da subclasse. Criar à mão dá o mesmo kit pela classe e subclasse. Trocar a classe na revisão troca o kit.
+- A revisão mostra "Seus poderes iniciais"; a aba Técnicas mostra a trilha e os itens sugeridos.
+- Fichas antigas: botão "Receber poderes do arquétipo" na aba Técnicas, uma vez só.
+- O kit é guardado como `arquetipoKit` na ficha; os poderes são calculados dele, então ajustar a tabela não exige migração.
+
 ### Catálogo atual do jogo
 
 | Onde | Nome atual | Proposta | Por quê |

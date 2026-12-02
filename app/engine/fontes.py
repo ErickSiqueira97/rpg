@@ -120,7 +120,9 @@ def _fold(texto: str) -> str:
 
 def fontes_da_ficha(sheet: dict | None) -> list[str]:
     sheet = sheet or {}
-    ids = [f for f in sheet.get("fontes") or [] if f in FONTES]
+    from app.poderes_mundo import poderes_da_ficha
+
+    ids = [f for f in poderes_da_ficha(sheet)["fonte"] if f in FONTES]
     if str(sheet.get("reserva") or "nenhuma") != "nenhuma" and "folego" not in ids:
         ids.insert(0, "folego")
     if "missoes_diarias" not in ids:

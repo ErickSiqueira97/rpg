@@ -258,7 +258,8 @@ async def test_aba_tecnicas_mostra_fontes_chamado_e_aceita_voto(app):
                 "bonusOrigem": {"agilidade": 2, "vigor": 1}}
         cid = (await client.post("/api/personagens", headers=headers, json=body)).json()["id"]
         estado = (await client.get(f"/api/personagens/{cid}/tecnicas", headers=headers)).json()
-        assert [f["id"] for f in estado["fontes"]] == ["folego", "missoes_diarias"]
+        ids = [f["id"] for f in estado["fontes"]]
+        assert ids[0] == "folego" and ids[-1] == "missoes_diarias"  # no meio, a fonte do kit do arquétipo
         assert len(estado["chamado"]["objetivos"]) == 3 and estado["votos"] is None
         await client.post(f"/api/personagens/{cid}/deck", headers=headers, json={"tecnicas": ["grimorio_raio_gelo"]})
         sem_fonte = await client.post(f"/api/personagens/{cid}/tecnicas/voto", headers=headers,

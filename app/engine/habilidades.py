@@ -62,7 +62,10 @@ HABILIDADES: dict[str, dict] = {
 
 
 def da_ficha(sheet: dict | None) -> list[str]:
-    return [h for h in (sheet or {}).get("habilidades") or [] if h in HABILIDADES]
+    """Gravadas na ficha + as que vêm da subclasse e do kit do arquétipo (app/poderes_mundo.py)."""
+    from app.poderes_mundo import poderes_da_ficha
+
+    return [h for h in poderes_da_ficha(sheet)["habilidade"] if h in HABILIDADES]
 
 
 def tem(sheet: dict | None, hid: str) -> bool:

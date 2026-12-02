@@ -466,6 +466,12 @@ class Narrator:
                     # Ato de saga concluído: revelação, decisão e evento global vão para a ficha.
                     lembrancas = {nome: self.store.npc_knowledge(saga_id, nome) for nome in nomes_do_elenco(world)}
                     sheet = registrar_conclusao(sheet, world, lembrancas)
+                    # Poderes e itens que a história declara (plano de poderes, Etapa 5).
+                    from app.poderes_mundo import conceder_recompensas
+
+                    for linha in conceder_recompensas(sheet, world, str(world.get("roteiroId") or "")):
+                        world["eventos"] = [*(world.get("eventos") or []), {"estado": "registrado", "tipo": "recompensa",
+                                                                             "titulo": linha, "descricao": linha}][-40:]
                     world["vidaMax"] = sheet.get("vidaMax") or world.get("vidaMax")
                     stage = int(sheet.get("estagio") or 0)
                     if stage < 3 and int(sheet.get("nivel") or 1) >= (5, 11, 17)[stage]:
