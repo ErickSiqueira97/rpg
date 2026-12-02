@@ -1,0 +1,105 @@
+// Envio da ação do jogador: o botão "Agir" e o Enter no campo passam pela mesma função.
+// Regras: um envio por vez; o campo só é limpo depois que o servidor confirma o turno;
+// com o d20 da mesa esperando o lance, nenhuma ação nova sai; em falha, o texto fica e
+// aparece um aviso com "Tentar de novo".
+(function (raiz) {
+  const PENSANDO = "O narrador está pensando…";
+  const DADO_PENDENTE = "Lance o d20 da mesa antes de enviar outra ação.";
+  const VAZIO = "Escreva o que você faz.";
+
+  // opcoes.form, opcoes.campo, opcoes.botao: o formulário #acao, o campo "Sua ação" e o botão "Agir".
+  // opcoes.aviso: onde aparecem "pensando", "lance o d20" e os erros com "Tentar de novo".
+  // opcoes.outros: botões que também ficam travados durante o envio (ex.: "Abrir a cena").
+  // opcoes.enviarTurno(payload): faz o turno e devolve { ok: true } ou { ok: false, mensagem }.
+  // opcoes.mesaPendente(): true enquanto o painel do d20 espera o lance do jogador.
+  function criarEnvioDeAcao(opcoes) {
+    const { form, campo, botao, aviso } = opcoes;
+    const outros = opcoes.outros || [];
+    const mesaPendente = opcoes.mesaPendente || (() => false);
+    let ocupado = false;
+
+    function mostrar(texto, tipo, tentar) {
+      aviso.replaceChildren();
+      aviso.hidden = !texto;
+      aviso.dataset.tipo = tipo || "";
+      if (!texto) return;
+      const frase = aviso.ownerDocument.createElement("span");
+      frase.textContent = texto;
+      aviso.append(frase);
+      if (tentar) {
+        const botaoTentar = aviso.ownerDocument.createElement("button");
+        botaoTentar.type = "button";
+        botaoTentar.className = "acao-tentar";
+        botaoTentar.textContent = "Tentar de novo";
+        botaoTentar.addEventListener("click", tentar);
+        aviso.append(botaoTentar);
+      }
+    }
+
+    function travar(sim) {
+      botao.disabled = sim;
+      if (sim) botao.setAttribute("aria-busy", "true");
+      else botao.removeAttribute("aria-busy");
+      outros.forEach((outro) => { outro.disabled = sim; });
+    }
+
+    async function enviar(payload) {
+      if (mesaPendente()) {
+        mostrar(DADO_PENDENTE, "dado");
+        return false;
+      }
+      if (ocupado) {
+        mostrar(PENSANDO, "pensando");
+        return false;
+      }
+      ocupado = true;
+      travar(true);
+      mostrar(PENSANDO, "pensando");
+      let resultado;
+      try {
+        resultado = await opcoes.enviarTurno(payload);
+      } catch (error) {
+        resultado = { ok: false, mensagem: (error && error.message) || "Não foi possível enviar a ação." };
+      } finally {
+        ocupado = false;
+        travar(false);
+      }
+      if (resultado && resultado.ok) {
+        // Só limpa se o campo ainda tem o que foi enviado: o que o jogador digitou depois fica.
+        if (payload.texto && campo.value.trim() === payload.texto) campo.value = "";
+        mostrar("");
+        return true;
+      }
+      const mensagem = (resultado && resultado.mensagem) || "Não foi possível enviar a ação.";
+      mostrar(mensagem, "erro", () => (payload.texto ? enviarDoCampo() : enviar(payload)));
+      return false;
+    }
+
+    // A única porta de entrada para a ação escrita: clique em "Agir" e Enter chamam esta função.
+    function enviarDoCampo() {
+      const texto = campo.value.trim();
+      if (!texto) {
+        mostrar(VAZIO, "erro");
+        campo.focus();
+        return Promise.resolve(false);
+      }
+      return enviar({ texto });
+    }
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      enviarDoCampo();
+    });
+    campo.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" || event.shiftKey) return;
+      event.preventDefault();
+      if (event.isComposing || event.keyCode === 229) return;
+      enviarDoCampo();
+    });
+
+    return { enviar, enviarDoCampo, ocupado: () => ocupado, mostrar };
+  }
+
+  raiz.rpgCriarEnvioDeAcao = criarEnvioDeAcao;
+  if (typeof module !== "undefined" && module.exports) module.exports = { criarEnvioDeAcao, PENSANDO, DADO_PENDENTE };
+})(typeof window !== "undefined" ? window : globalThis);

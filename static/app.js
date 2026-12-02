@@ -1437,7 +1437,7 @@ async function criarMissao(personagemId, roteiroId) {
   await carregarSagas();
   await abrirSaga(saga.id);
   if (!saga.mensagens || saga.mensagens.length === 0) {
-    await enviarTurno({ abertura: true });
+    await envioDeAcao.enviar({ abertura: true });
   }
 }
 
@@ -3747,15 +3747,13 @@ function atualizarFimMissao(mundo) {
 
 document.querySelector("#fim-voltar").addEventListener("click", () => document.querySelector("#inicio").click());
 
+// Faz um turno e devolve { ok: true } quando o servidor confirmou ("done"), ou
+// { ok: false, mensagem } em qualquer falha. Quem trava o botão e limpa o campo é o envioDeAcao.
 async function enviarTurno(payload) {
   if (!sagaId) {
     say("Abra ou crie uma saga.");
-    return;
+    return { ok: false, mensagem: "Abra ou crie uma saga." };
   }
-  const button = document.querySelector("#acao button[type=submit]");
-  const comecar = document.querySelector("#comecar");
-  button.disabled = true;
-  comecar.disabled = true;
   logEl.querySelectorAll(".erro-chat").forEach((node) => node.remove());
   logEl.querySelectorAll(".lance:empty").forEach((node) => node.remove());
   const lance = novoLance();
@@ -3770,7 +3768,7 @@ async function enviarTurno(payload) {
   logEl.append(lance);
   atual.scrollIntoView({ block: "nearest" });
   const mundoAntes = mundoAtual ? JSON.parse(JSON.stringify(mundoAtual)) : null;
-  say("Narrando…");
+  say("O narrador está pensando…");
   try {
     const response = await api("/api/sagas/" + sagaId + "/turnos", {
       method: "POST",
@@ -3778,15 +3776,15 @@ async function enviarTurno(payload) {
       signal: AbortSignal.timeout(70000),
       body: JSON.stringify(payload),
     });
-    await lerEventos(response, atual, payload.texto, { lance, playerNode, mundoAntes });
+    return await lerEventos(response, atual, payload.texto, { lance, playerNode, mundoAntes });
   } catch (error) {
     const interrompido = error.name === "TimeoutError" || error.name === "AbortError";
     if (playerNode) playerNode.remove();
-    mostrarErro(atual, interrompido ? "A narração demorou demais e foi interrompida. Sua jogada continua no campo: tente de novo." : error.message);
+    const mensagem = interrompido ? "A narração demorou demais e foi interrompida. Sua jogada continua no campo: tente de novo." : error.message;
+    mostrarErro(atual, mensagem);
+    return { ok: false, mensagem };
   } finally {
     delete lance.dataset.estado;
-    button.disabled = false;
-    comecar.disabled = false;
   }
 }
 
@@ -3796,6 +3794,7 @@ async function lerEventos(response, atual, acao, contexto = {}) {
   let buffer = "";
   let playerNode = contexto.playerNode || null;
   let settled = false;
+  let resultado = null;
   // Os eventos são tratados em fila: quando chega a mesa de dados, a prosa espera o lance
   // terminar, mas a leitura da rede continua (o prazo do fetch não depende do clique).
   let fila = Promise.resolve();
@@ -3838,11 +3837,12 @@ async function lerEventos(response, atual, acao, contexto = {}) {
           document.querySelector("#meta-jogo").textContent = texto;
         }
         document.querySelector("#comecar").hidden = true;
-        document.querySelector("#texto").value = "";
+        // O campo não é limpo aqui: o envioDeAcao limpa só se ainda tiver o texto enviado.
         say(fichaRefreshError
           ? "A cena foi atualizada, mas não foi possível atualizar a ficha: " + fichaRefreshError
           : "");
         settled = true;
+        resultado = { ok: true };
         await carregarSagas();
       } else if (event === "troca") {
         atual.textContent = semEmoji(data.texto || "");
@@ -3852,6 +3852,7 @@ async function lerEventos(response, atual, acao, contexto = {}) {
         // Os dados já rolaram para outra frase: devolve a ação travada ao campo.
         if (data.codigo === "rolagem_pendente" && data.acao) document.querySelector("#texto").value = data.acao;
         settled = true;
+        resultado = { ok: false, mensagem: data.mensagem || "Não foi possível narrar." };
       }
   };
   while (true) {
@@ -3868,12 +3869,18 @@ async function lerEventos(response, atual, acao, contexto = {}) {
     }
   }
   await fila;
-  if (!settled) mostrarErro(atual, "A narração parou antes de terminar. Tente de novo.");
+  if (!settled) {
+    mostrarErro(atual, "A narração parou antes de terminar. Tente de novo.");
+    return { ok: false, mensagem: "A narração parou antes de terminar. Tente de novo." };
+  }
+  return resultado;
 }
 
 // Mesa de dados do turno: só aparece quando o motor rolou algo. O módulo 3D é baixado
 // na primeira vez que alguém precisa dele; páginas sem rolagem não carregam nada.
 let mesaJogoModulo = null;
+// true enquanto o painel do d20 espera o clique em "Lançar o d20": nenhuma ação nova sai.
+let mesaEsperandoLance = false;
 async function mostrarMesaDoTurno(pedido, atual, contexto) {
   if (!pedido || !pedido.grupos || !pedido.grupos.length) return;
   const host = document.createElement("div");
@@ -3885,6 +3892,7 @@ async function mostrarMesaDoTurno(pedido, atual, contexto) {
     await mesaJogoModulo.jogarPedido(host, pedido, {
       ...visualDaMesa(),
       aoEsperar: (esperando) => {
+        mesaEsperandoLance = esperando;
         if (atual.className === "narrador") return;
         atual.textContent = esperando ? "O narrador espera o seu lance." : textoAntes;
       },
@@ -3906,25 +3914,19 @@ function textoObjetivo(data) {
   return line;
 }
 
-document.querySelector("#acao").addEventListener("submit", (event) => {
-  event.preventDefault();
-  const texto = document.querySelector("#texto").value.trim();
-  if (!texto) {
-    say("Escreva o que você faz.");
-    return;
-  }
-  enviarTurno({ texto });
-});
-
-document.querySelector("#texto").addEventListener("keydown", (event) => {
-  if (event.key !== "Enter" || event.shiftKey) return;
-  event.preventDefault();
-  if (event.isComposing || event.keyCode === 229) return;
-  document.querySelector("#acao").requestSubmit();
+// "Agir" e Enter entram pela mesma função (envioDeAcao.enviarDoCampo, em static/acao.js).
+const envioDeAcao = rpgCriarEnvioDeAcao({
+  form: document.querySelector("#acao"),
+  campo: document.querySelector("#texto"),
+  botao: document.querySelector("#acao button[type=submit]"),
+  aviso: document.querySelector("#acao-aviso"),
+  outros: [document.querySelector("#comecar")],
+  enviarTurno,
+  mesaPendente: () => mesaEsperandoLance,
 });
 
 document.querySelector("#comecar").addEventListener("click", () => {
-  enviarTurno({ abertura: true });
+  envioDeAcao.enviar({ abertura: true });
 });
 
 document.querySelector("#abandonar").addEventListener("click", async () => {
