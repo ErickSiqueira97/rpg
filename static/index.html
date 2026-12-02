@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap">
   <link rel="stylesheet" href="/static/styles.css?v=11">
-  <link rel="stylesheet" href="/static/gravura.css?v=68">
+  <link rel="stylesheet" href="/static/gravura.css?v=70">
   <link rel="stylesheet" href="/static/mapa.css?v=17">
   <link rel="stylesheet" href="/static/mesa/mesa.css?v=11">
   <script src="/static/tema.js?v=4"></script>
@@ -54,17 +54,17 @@
     </figure>
     <h2 id="auth-titulo" class="visually-hidden">Acesso</h2>
     <div role="tablist" class="auth-modos" aria-labelledby="auth-titulo">
-      <button type="button" role="tab" id="auth-tab-entrar" aria-controls="auth-form" aria-selected="true" data-modo="entrar">Entrar</button>
+      <button type="button" role="tab" id="auth-tab-entrar" aria-controls="auth-form" aria-selected="true" data-modo="entrar">Já tenho conta</button>
       <button type="button" role="tab" id="auth-tab-criar" aria-controls="auth-form" aria-selected="false" data-modo="criar">Criar conta</button>
     </div>
     <form id="auth-form" role="tabpanel" aria-labelledby="auth-tab-entrar" data-modo="entrar">
       <label for="usuario">Usuário</label>
       <input id="usuario" name="usuario" required minlength="3" maxlength="24" autocomplete="username" autocapitalize="none" spellcheck="false">
       <p id="auth-ajuda" class="auth-ajuda" hidden>De 3 a 24 letras, números ou _. É o nome que os outros jogadores veem nos duelos.</p>
-      <label for="senha">Senha</label>
+      <label for="senha" id="senha-rotulo">Sua senha</label>
       <input id="senha" name="senha" type="password" required minlength="6" maxlength="72" autocomplete="current-password">
       <div id="auth-confirmar" hidden>
-        <label for="senha2">Repita a senha</label>
+        <label for="senha2">Repita a nova senha</label>
         <input id="senha2" name="senha2" type="password" minlength="6" maxlength="72" autocomplete="new-password">
       </div>
       <p id="auth-erro" class="auth-erro" role="alert"></p>
@@ -239,6 +239,11 @@
           <label for="desafio-personagem">Seu personagem</label>
           <select id="desafio-personagem" required></select>
           <button type="submit">Enviar desafio</button>
+          <div class="desafio-recentes" aria-labelledby="desafio-recentes-titulo">
+            <h4 id="desafio-recentes-titulo">Adversários recentes</h4>
+            <ul id="desafio-recentes-lista" class="desafio-recentes-lista"></ul>
+            <p id="desafio-recentes-vazio" class="muted">Ainda não há adversários. Escreva o nome de usuário de quem quer desafiar (o nome que aparece no perfil, não o do herói). O convite fica 24 h esperando a resposta.</p>
+          </div>
         </form>
         <section id="ranqueada" class="duelo-cartao" aria-labelledby="ranqueada-titulo">
           <h3 id="ranqueada-titulo">Ranqueada</h3>
@@ -855,8 +860,8 @@
   <script src="/static/banner.js?v=4"></script>
   <script src="/static/historias.js?v=2"></script>
   <script src="/static/acao.js?v=3"></script>
-  <script src="/static/app.js?v=57"></script>
-  <script src="/static/duelos.js?v=16"></script>
+  <script src="/static/app.js?v=58"></script>
+  <script src="/static/duelos.js?v=17"></script>
   <script src="/static/grupo.js?v=8"></script>
 </body>
 </html>

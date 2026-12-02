@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from app.echo_store import EchoStoreMixin
+from app.titulos import AVENTURA_ENCERRADA, ROMANOS_TITULO, normalizar_titulo, titulo_base, titulos_sem_repeticao
 from app.pagamentos_store import PagamentosStoreMixin
 from app.memory_store import MemoryStoreMixin
 from app.missions import mission_by_id
@@ -1281,6 +1282,30 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin):
             satchel=satchel,
         )
 
+    def _titulo_livre(self, user_id: str, character_id: str, titulo: str) -> str:
+        """Título da aventura sem repetir: se o herói já tem uma aventura ativa com o mesmo
+        título (sem diferenciar maiúsculas), a nova ganha "II", "III"... (ou a data, além de X)."""
+        base = titulo_base(titulo)
+        with self._lock:
+            rows = self._db.execute(
+                "SELECT title, world_json FROM sagas WHERE user_id = ? AND character_id = ? AND COALESCE(archived, 0) = 0",
+                (user_id, character_id),
+            ).fetchall()
+        usados = set()
+        for row in rows:
+            if titulo_base(row["title"]) != base:
+                continue
+            status = (json.loads(row["world_json"] or "{}").get("objetivoStatus") or "ativa")
+            if status not in AVENTURA_ENCERRADA:
+                usados.add(normalizar_titulo(row["title"]).casefold())
+        if titulo.casefold() not in usados:
+            return titulo
+        for numeral in ROMANOS_TITULO[1:]:
+            candidato = f"{titulo} {numeral}"
+            if candidato.casefold() not in usados:
+                return candidato
+        return f"{titulo} ({time.strftime('%d/%m %H:%M')})"
+
     def create_saga(
         self,
         user_id: str,
@@ -1294,7 +1319,8 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin):
         recommended_level: int | None = None,
     ) -> dict:
         saga_id = str(uuid.uuid4())
-        stored_title = title or f"Saga de {character.name}"
+        stored_title = normalizar_titulo(title or f"Saga de {character.name}")
+        stored_title = self._titulo_livre(user_id, character.id, stored_title)
         with self._lock:
             self._db.execute(
                 """
@@ -1324,7 +1350,7 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin):
         with self._lock:
             rows = self._db.execute(
                 """
-                SELECT s.id, s.title, s.updated_at, s.character_id, s.kind, s.world_json, s.script_id,
+                SELECT s.id, s.title, s.updated_at, s.created_at, s.character_id, s.kind, s.world_json, s.script_id,
                        c.name AS character_name,
                        (SELECT COUNT(*) FROM messages m WHERE m.saga_id = s.id) AS turns
                 FROM sagas s
@@ -1336,6 +1362,8 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin):
             ).fetchall()
         seen: set[str] = set()
         items = []
+        # Aventuras antigas com o mesmo título (só a maiúscula mudava): a mais nova ganha "II".
+        titulos = titulos_sem_repeticao(rows)
         for row in rows:
             if row["id"] in seen:
                 continue
@@ -1345,7 +1373,7 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin):
             items.append(
                 {
                     "id": row["id"],
-                    "titulo": row["title"],
+                    "titulo": titulos.get(row["id"], row["title"]),
                     "atualizadaEm": row["updated_at"],
                     "personagemId": row["character_id"],
                     "personagemNome": row["character_name"],

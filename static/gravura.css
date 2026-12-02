@@ -2730,3 +2730,45 @@ body > .barra-superior .botao-loja { font-size: var(--fs-min); }
 body .mp-bussola-contador { font-size: var(--fs-min); }
 /* Enquanto a gravura carrega, o lugar dela já é papel (sem caixa branca nem salto). */
 .gravura img.arte-ia { background: #eadfc4; }
+
+/* =====================================================================
+   Ajustes de UI (02/12/2026)
+   ===================================================================== */
+
+/* Duelos: as duas colunas com a mesma altura; em "Desafiar", os adversários recentes (ou a
+   ajuda) ocupam o fim do cartão em vez de deixar um vazio. */
+@media (min-width: 52rem) { #lobby .duelos-acoes { align-items: stretch; } }
+#lobby #desafio-form { display: flex; flex-direction: column; }
+#lobby #desafio-form > button[type="submit"] { align-self: flex-start; }
+#lobby .desafio-recentes { margin-top: auto; padding-top: 1rem; border-top: 1px dotted var(--filete); }
+#lobby .desafio-recentes h4 { margin-top: 0.75rem; }
+#lobby .desafio-recentes-lista { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.4rem 0 0; padding: 0; list-style: none; }
+#lobby .desafio-recentes-lista li { margin: 0; padding: 0; border: 0; }
+#lobby .desafio-recentes-lista .desafio-recente { text-transform: none; letter-spacing: 0; font: 400 1rem/1 var(--texto); color: var(--tinta); }
+#lobby .desafio-recentes p { margin: 0.4rem 0 0; }
+
+/* Login: campos com borda inteira (não só a linha de baixo), formulário um pouco mais largo. */
+#auth { max-width: 28rem; }
+#auth-form input:not([type="checkbox"]) {
+  box-sizing: border-box; width: 100%; padding: 0.6rem 0.75rem; min-height: 2.75rem;
+  border: 1px solid var(--filete); border-radius: 2px;
+  background: color-mix(in srgb, var(--papel) 70%, #fffaf0);
+}
+#auth-form input:not([type="checkbox"]):focus-visible { border-color: var(--foco); outline: 2px solid var(--foco); outline-offset: 1px; }
+:root[data-theme="dark"] #auth-form input:not([type="checkbox"]) { background: color-mix(in srgb, var(--papel) 85%, #000); }
+
+/* Cabeçalho no celular: nada empurra a tela para o lado; o que não cabe quebra a linha e o
+   aviso da aventura fica em até três linhas com reticências (o texto completo no title). */
+#lobby .topo > *, #lobby .pendencia > * { min-width: 0; }
+#lobby .topo h1 { overflow-wrap: anywhere; }
+#lobby .pendencia p {
+  overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
+}
+@media (max-width: 30rem) {
+  #lobby .pendencia p { flex-basis: 100%; }
+}
+/* Barra do topo (Relatar · Loja · Aparência): com letra grande no celular, quebra em vez de
+   empurrar "Aparência" para fora da tela; o painel nunca passa da largura da tela. */
+body > .barra-superior { flex-wrap: wrap; justify-content: flex-end; row-gap: 0; }
+body > .barra-superior > * { min-width: 0; }
+.aparencia-painel { max-width: calc(100vw - 1rem); box-sizing: border-box; }
