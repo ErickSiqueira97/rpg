@@ -141,8 +141,9 @@
     const img = document.createElement("img");
     const dobro = Math.min(256, lado * 2);
     img.className = "arte-ia";
-    img.src = "/static/img/itens/" + base + "-" + lado + ".webp";
-    if (dobro > lado) img.srcset = img.src + " 1x, /static/img/itens/" + base + "-" + dobro + ".webp 2x";
+    const um = "/static/img/itens/" + base + "-" + lado + ".webp";
+    img.src = um;
+    if (dobro > lado) img.srcset = um + " 1x, /static/img/itens/" + base + "-" + dobro + ".webp 2x";
     img.width = lado;
     img.height = lado;
     img.loading = "lazy";
