@@ -592,9 +592,11 @@ def equip_item(world: dict, name: object, class_id: str = "", attributes: dict |
     equipped[slot] = {"id": item["id"], "nome": item["nome"]}
     world["inventario"] = inventory
     world["equipados"] = equipped
-    linha = f"{item['nome']} equipado ({SLOT_NAMES[slot].lower()})."
+    from app.frases import frase, rotulo
+
+    linha = frase("equipar", item["nome"], slot=slot)
     if anterior:
-        linha += f" {anterior['nome'][0].upper()}{anterior['nome'][1:]} voltou à mochila."
+        linha += f" {rotulo(anterior['nome'])} voltou à mochila."
     return {"ok": True, "linhas": [linha], "trocou": anterior["nome"] if anterior else ""}
 
 
@@ -614,4 +616,6 @@ def unequip_item(world: dict, slot: object) -> dict:
     inventory.append(item["nome"])
     world["equipados"] = equipped
     world["inventario"] = inventory
-    return {"ok": True, "linhas": [f"{item['nome']} voltou ao inventário."]}
+    from app.frases import frase
+
+    return {"ok": True, "linhas": [frase("desequipar", item["nome"])]}

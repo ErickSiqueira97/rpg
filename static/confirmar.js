@@ -38,6 +38,8 @@
     const sim = dialogo.querySelector('[data-resposta="sim"]');
     const nao = dialogo.querySelector('[data-resposta="nao"]');
     sim.textContent = o.confirmar || "Confirmar";
+    // Ação destrutiva (descartar): o "sim" fica com a cor de perigo.
+    sim.className = o.perigo ? "botao-perigo" : "botao-selo";
     nao.textContent = o.cancelar || "Voltar";
     return new Promise((resolver) => {
       let resposta = false;
