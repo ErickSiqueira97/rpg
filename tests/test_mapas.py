@@ -15,7 +15,9 @@ from app.sagas import ATOS
 HTML = Path("static/index.html").read_text(encoding="utf-8")
 APP = Path("static/app.js").read_text(encoding="utf-8")
 MAPA_JS = Path("static/mapa.js").read_text(encoding="utf-8")
-CAMPOS_NO = {"id", "tipo", "titulo", "subtitulo", "x", "y", "estado", "icone", "progresso", "objetivos", "acao"}
+MAPA_CSS = Path("static/mapa.css").read_text(encoding="utf-8")
+CAMPOS_NO = {"id", "tipo", "titulo", "subtitulo", "x", "y", "estado", "icone", "progresso", "objetivos", "acao",
+             "rotuloEstado", "requisito", "visitado", "npcs", "itens"}
 
 
 def _contrato(mapa):
@@ -51,7 +53,8 @@ def test_mapa_da_saga_para_heroi_novo():
     letreiros = json.dumps(mapa["letreiros"], ensure_ascii=False)  # a gravura também não antecipa lugares
     assert mapa["letreiros"] and all(futuro not in letreiros for futuro in ("Poço do Avesso", "Metrônomo", "Aquarela", "Cinzário", "Nó Primordial"))
     ocultos = [n for n in mapa["nos"] if n["tipo"] == "local" and n["estado"] == "bloqueado"]
-    assert ocultos and all(n["titulo"] == "Terra incógnita" for n in ocultos)
+    # Cada ponto sob a névoa tem um nome neutro numerado (antes eram 5 "Terra incógnita" iguais).
+    assert ocultos and [n["titulo"] for n in ocultos] == [f"Terra incógnita {i}" for i in range(1, len(ocultos) + 1)]
     em_curso = mapa_da_saga("cicatriz-do-multiverso", {}, {atos[0]["acao"]["id"]})
     assert next(n for n in em_curso["nos"] if n["id"] == "ato-1")["estado"] == "atual"
 
@@ -80,7 +83,8 @@ def test_um_renderizador_e_uma_entrada_por_tela():
     assert '"mp-camada-" + nome' in MAPA_JS and '.mp-no[data-id]' in MAPA_JS  # camada não se confunde com nó
     assert 'camadas.contador.append(s("g", { class: "mp-contador-g"' in MAPA_JS and '"aria-hidden": "true" },' in MAPA_JS  # contador fora do botão
     assert '"/" + no.progresso.total + " objetivos"' in MAPA_JS  # nome acessível contém o "0/4" visível
-    assert 'if (!(no.tipo === "local" && no.estado === "bloqueado")) g.append(rot);' in MAPA_JS  # "Terra incógnita" não se repete na carta
+    assert 'if (!(no.tipo === "local" && no.estado === "bloqueado")) g.append(s("rect", { class: "mp-plaqueta"' in MAPA_JS  # "Terra incógnita" não se repete na carta
+    assert 'class: "mp-num"' in MAPA_JS  # cada ponto sob a névoa leva o seu número
     assert "dados.letreiros || []" in MAPA_JS and 'class: "mp-letreiro"' in MAPA_JS  # letreiros da carta, decorativos
     assert 'id="missao-mapa"' in HTML and 'id="prep-mapa"' in HTML and 'tela-tab-mapa' not in HTML
     assert APP.count("rpgMapa.montar(") == 3  # saga, missão e prévia: o mesmo componente
@@ -99,3 +103,86 @@ async def test_apis_trazem_o_mapa_como_campo_opcional(tmp_path):
         for m in missoes:
             assert m["titulo"] and m["lugar"] and m["mapaId"] == "missao-" + m["id"] and m["mapa"]["tipo"] == "missao" and m["objetivos"]
     app.state.store.close()
+
+
+# ---------------------------------------------------------------- teste manual dos mapas (1a, 1b, 2b)
+
+
+def test_1a_cartao_do_ponto_da_saga_traz_estado_progresso_objetivos_e_requisito():
+    mapa = mapa_da_saga("cicatriz-do-multiverso", {}, {"cicatriz-ato-1": {"registrosExaminados": True}})
+    nos = {n["id"]: n for n in mapa["nos"]}
+    ato1 = nos["ato-1"]
+    assert ato1["rotuloEstado"] == "Em andamento" and ato1["progresso"] == {"atual": 1, "total": 4}
+    assert [o["estado"] for o in ato1["objetivos"]].count("concluido") == 1
+    assert ato1["acao"] == {"tipo": "abrirAto", "id": "cicatriz-ato-1"}  # "Ir para a aventura"
+    assert nos["ato-2"]["rotuloEstado"] == "Bloqueado" and nos["ato-2"]["requisito"] == "Conclua o Ato I"
+    assert nos["ato-3"]["requisito"] == "Conclua o Ato II"
+    # Lugar visível ligado ao ato jogável: estado em texto (não "Pendente"), progresso e a mesma aventura.
+    vespera = nos["local-vespera"]
+    assert vespera["rotuloEstado"] == "Em andamento" and vespera["progresso"] == {"atual": 1, "total": 4}
+    assert vespera["acao"]["tipo"] == "abrirAto" and vespera["subtitulo"].startswith("Ato I")
+    assert nos["local-farol"]["rotuloEstado"] == "Bloqueado" and nos["local-farol"]["requisito"].startswith("Conclua o Ato")
+    assert nos["local-poco"]["requisito"] == "Conclua o Ato I"  # sob a névoa: diz o que abre o lugar
+    assert "Pendente" not in {n["rotuloEstado"] for n in mapa["nos"]}
+    assert mapa["resumo"].startswith("1 de 6 atos disponível")
+
+
+def test_1b_voce_esta_aqui_so_com_aventura_ativa_do_heroi():
+    sem = mapa_da_saga("cicatriz-do-multiverso", {})
+    assert not any(n["estado"] == "atual" for n in sem["nos"])
+    assert "atual" not in {l["estado"] for l in sem["leyenda"]}  # a legenda não promete o que não aparece
+    com = mapa_da_saga("cicatriz-do-multiverso", {}, {"cicatriz-ato-1"})
+    atuais = [n for n in com["nos"] if n["estado"] == "atual"]
+    assert [n["id"] for n in atuais] == ["ato-1"]
+    assert "atual" in {l["estado"] for l in com["leyenda"]}
+    # O anel dourado pulsa só se o jogador aceita movimento.
+    assert "mp-aqui" in MAPA_JS and "@keyframes mp-pulso" in MAPA_CSS
+    assert "prefers-reduced-motion: reduce" in MAPA_CSS
+
+
+def test_2b_voce_esta_aqui_exatamente_sobre_o_no_atual():
+    mapa = mapa_da_missao("cicatriz-ato-1", {"progressoConclusao": {"registrosExaminados": True}, "local": "Cais e tabernas de Véspera"})
+    jogador = next(n for n in mapa["nos"] if n["tipo"] == "jogador")
+    no = next(n for n in mapa["nos"] if n["id"] == "obj-relatosConfrontados")
+    assert (jogador["x"], jogador["y"]) == (no["x"], no["y"])
+    # Sem local conhecido: o objetivo da vez, também centralizado.
+    mapa = mapa_da_missao("cicatriz-ato-1", {"progressoConclusao": {}})
+    jogador = next(n for n in mapa["nos"] if n["tipo"] == "jogador")
+    alvo = next(n for n in mapa["nos"] if n["id"] == "obj-registrosExaminados")
+    assert (jogador["x"], jogador["y"]) == (alvo["x"], alvo["y"])
+
+
+def test_2e_2f_missao_marca_visitados_npcs_e_itens_no_ponto():
+    world = {"progressoConclusao": {"registrosExaminados": True}, "local": "Cais e tabernas de Véspera", "lugar": "Véspera",
+             "npcs": [{"nome": "Maíra", "papel": "estivadora", "local": "Cais e tabernas de Véspera"}, {"nome": "Tomé"},
+                      {"nome": "Fugitivo", "fugiu": True}],
+             "objetos": [{"id": "caixa", "nome": "a caixa de Maíra", "local": "Salinas do Relento"},
+                         {"id": "livro", "nome": "o livro", "portador": "protagonista"}]}
+    nos = {n["id"]: n for n in mapa_da_missao("cicatriz-ato-1", world)["nos"]}
+    assert nos["entrada"]["visitado"] and nos["obj-registrosExaminados"]["visitado"] and nos["obj-relatosConfrontados"]["visitado"]
+    assert not nos["obj-bocaDoPoco"]["visitado"]
+    assert [n["nome"] for n in nos["obj-relatosConfrontados"]["npcs"]] == ["Maíra", "Tomé"]  # sem local: acompanha a cena
+    assert nos["obj-bocaDoPoco"]["itens"] == ["a caixa de Maíra"]  # não vai para a entrada, que só cita a região
+    assert all(not n["itens"] or n["id"] == "obj-bocaDoPoco" for n in nos.values())
+
+
+def test_tela_cheia_abre_enquadrada_com_controles_fora_da_arte_e_teclado():
+    # 1c, 2d: enquadrar = a carta inteira cabe (nada de "cobrir" a tela e cortar o título da carta).
+    assert "function vistaInteira(inst)" in MAPA_JS and "if (hh < H) { hh = H; w = H / r; }" in MAPA_JS
+    assert 'foco: "jogador"' not in APP  # a missão abre enquadrada, não ampliada no herói
+    # 2c, 5: zoom sempre numa faixa embaixo da carta, com "Enquadrar" escrito.
+    assert '"mp-zoom mp-zoom-fora"' in MAPA_JS and '"⤢ Enquadrar"' in MAPA_JS and "quadro.append(zoomUi)" not in MAPA_JS
+    # 4: foco na carta, atalhos e descrição do estado geral.
+    assert 'inst.svg.setAttribute("tabindex", "0")' in MAPA_JS and 'inst.svg.setAttribute("aria-describedby", resumo.id)' in MAPA_JS
+    for tecla in ("ArrowLeft", "ArrowUp", '"+"', '"-"', "0:", "Enter"):
+        assert tecla in MAPA_JS, tecla
+    # 1g: arrastar não seleciona texto; foco por teclado em anel dourado.
+    assert "user-select: none" in MAPA_CSS and ".mp-svg:focus { outline: none; }" in MAPA_CSS
+    # 1d: a lista em texto junta os pontos sob a névoa num item só.
+    assert "regiões ainda inexploradas" in MAPA_JS
+    # 1f: ato fechado ganha o selo "sob a névoa" no lugar da miniatura apagada.
+    historias = Path("static/historias.js").read_text(encoding="utf-8")
+    assert "seloNevoa(" in historias and "Disponível após o Ato anterior" in historias
+    # 3: moldura, botões e rótulos seguem a tinta ativa.
+    for tinta in ("carmim", "violeta", "rosa_antigo"):
+        assert f':root[data-tinta="{tinta}"] .mp {{' in MAPA_CSS
