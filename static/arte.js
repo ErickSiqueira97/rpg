@@ -72,5 +72,33 @@
     });
   }
 
-  window.rpgArte = { NS: NS, el: el, ingredientes: ingredientes, volume: volume, darVolume: darVolume };
+  // Imagem dentro de SVG só baixa quando chega perto da tela (o <image> não tem loading="lazy").
+  // Sem IntersectionObserver, baixa na hora. Quem chama desenha um fundo de papel por baixo.
+  var observador = null;
+  function adiarImagem(imagem, href) {
+    if (!("IntersectionObserver" in window)) { imagem.setAttribute("href", href); return imagem; }
+    imagem.dataset.href = href;
+    if (!observador) {
+      observador = new IntersectionObserver(function (entradas) {
+        entradas.forEach(function (e) {
+          if (!e.isIntersecting) return;
+          e.target.setAttribute("href", e.target.dataset.href);
+          observador.unobserve(e.target);
+        });
+      }, { rootMargin: "300px" });
+    }
+    requestAnimationFrame(function () {
+      if (imagem.isConnected) observador.observe(imagem);
+      else imagem.setAttribute("href", href);
+    });
+    return imagem;
+  }
+
+  // Versão da arte de IA (static/arte-ia.js): vai no ?v= e deixa o navegador guardar por um ano.
+  function urlArte(caminho) {
+    var v = window.rpgArteIA && window.rpgArteIA.versao;
+    return v ? caminho + "?v=" + v : caminho;
+  }
+
+  window.rpgArte = { NS: NS, el: el, ingredientes: ingredientes, volume: volume, darVolume: darVolume, adiarImagem: adiarImagem, urlArte: urlArte };
 })();

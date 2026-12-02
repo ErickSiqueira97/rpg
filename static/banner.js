@@ -143,8 +143,16 @@
       : [[150, hz - 28, 92], [300, hz - 42, 122], [450, hz - 28, 92]];
     lista.forEach(function (id, i) { var m = motivo(id, p, vagas[i][0] + Math.round((r() - 0.5) * 30), vagas[i][1], vagas[i][2]); if (m) svg.appendChild(m); });
     if (b.imagem && !b.fechado) { // ilustração pintada por cima; se não carregar, a gravura de baixo continua
-      var img = s("image", { href: b.imagem, x: 0, y: 0, width: 600, height: 200, preserveAspectRatio: "xMidYMid slice" });
-      img.addEventListener("error", function () { img.remove(); });
+      // Cartão: a versão de 768 px (o banner aparece com até ~700 px); a gravura de baixo é o fundo
+      // enquanto a pintura carrega, e fica se ela falhar.
+      var img = s("image", { x: 0, y: 0, width: 600, height: 200, preserveAspectRatio: "xMidYMid slice" });
+      var leve = /\.webp$/.test(b.imagem) ? b.imagem.replace(/\.webp$/, "-768.webp") : b.imagem;
+      img.addEventListener("error", function () {
+        if (img.getAttribute("href") === leve && leve !== b.imagem) img.setAttribute("href", b.imagem);
+        else img.remove();
+      });
+      if (window.rpgArte && window.rpgArte.adiarImagem) window.rpgArte.adiarImagem(img, leve);
+      else img.setAttribute("href", leve);
       svg.appendChild(img);
       svg.classList.add("banner-pintado");
     }

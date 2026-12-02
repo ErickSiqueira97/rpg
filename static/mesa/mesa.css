@@ -192,6 +192,6 @@ dialog.loja .loja-abas [role=tab] { margin: 0 0 -1px; min-height: 2.75rem; white
 }
 .mesa-dados[data-tabuleiro="carta"] {
   --mesa-borda: #2e2014;
-  background: linear-gradient(rgba(30, 20, 10, 0.08), rgba(30, 20, 10, 0.25)), url("/static/art/mapa.svg?v=2") center / cover;
+  background: linear-gradient(rgba(30, 20, 10, 0.08), rgba(30, 20, 10, 0.25)), url("/static/art/mapa.svg?v=3") center / cover;
   box-shadow: inset 0 0 0 3px #2e2014, inset 0 0 50px rgba(60, 35, 10, 0.55);
 }

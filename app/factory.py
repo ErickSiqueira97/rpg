@@ -114,10 +114,18 @@ USERNAME = re.compile(r"^[A-Za-z0-9_\u00C0-\u024f]{3,24}$")
 STATIC = "static"
 
 
+CACHE_LONGO = "public, max-age=31536000, immutable"
+CACHE_IMAGEM = "public, max-age=86400, stale-while-revalidate=604800"
+
+
 class CacheDosEstaticos:
     """Cache-Control dos arquivos de /static (ASGI puro: não mexe no streaming da narração).
 
     - /static/vendor/: bibliotecas com a versão no nome do arquivo; nunca mudam.
+    - qualquer arquivo pedido com ?v= (CSS, JS e imagens do index.html, do mapa e da arte de IA):
+      a versão sobe a cada mudança, então a URL nunca muda de conteúdo → cache de um ano.
+    - imagens de /static/img/ e /static/art/ sem ?v=: um dia de cache e mais uma semana servindo
+      a cópia guardada enquanto confere em segundo plano (arte quase nunca muda).
     - resto de /static: confere a versão a cada carga (ETag → 304 barato). Assim os módulos
       importados pela mesa (sem ?v=) nunca ficam presos numa versão antiga depois de um deploy.
     """
@@ -130,7 +138,14 @@ class CacheDosEstaticos:
         if not path.startswith("/static/"):
             await self.app(scope, receive, send)
             return
-        valor = "public, max-age=31536000, immutable" if path.startswith("/static/vendor/") else "no-cache"
+        consulta = scope.get("query_string", b"").decode("latin-1")
+        versionado = any(parte.startswith("v=") and len(parte) > 2 for parte in consulta.split("&"))
+        if path.startswith("/static/vendor/") or versionado:
+            valor = CACHE_LONGO
+        elif path.startswith(("/static/img/", "/static/art/")):
+            valor = CACHE_IMAGEM
+        else:
+            valor = "no-cache"
 
         async def enviar(message):
             if message["type"] == "http.response.start":

@@ -2728,3 +2728,5 @@ body > .barra-superior .botao-loja { font-size: var(--fs-min); }
 .gravura .mp-legenda, .gravura .mp-obj-estado { font-size: var(--fs-min); color: var(--tinta-suave); }
 .gravura small, #ficha-aventura .detalhamento small, .gravura .catalog-selected-summary small { font-size: var(--fs-min); }
 body .mp-bussola-contador { font-size: var(--fs-min); }
+/* Enquanto a gravura carrega, o lugar dela já é papel (sem caixa branca nem salto). */
+.gravura img.arte-ia { background: #eadfc4; }
