@@ -10,13 +10,14 @@
   const NS = "http://www.w3.org/2000/svg";
 
   // Os 9 espaços reais do motor (SLOT_NAMES), com o lado em volta do corpo.
-  // Esquerda de cima para baixo: cabeça, armadura, botas, manto, mãos (docs/arte/boneco-albion.md).
+  // Ordem do corpo, de cima para baixo (é também a ordem do Tab): cabeça, manto, armadura, mãos e
+  // pés à esquerda; depois acessório e as armas à direita. Assim os fios até o corpo não se cruzam.
   const ESPACOS = [
     { slot: "cabeca", lado: "esq" },
-    { slot: "armadura", lado: "esq" },
-    { slot: "pes", lado: "esq" },
     { slot: "manto", lado: "esq" },
+    { slot: "armadura", lado: "esq" },
     { slot: "maos", lado: "esq" },
+    { slot: "pes", lado: "esq" },
     { slot: "acessorio", lado: "dir" },
     { slot: "arma", lado: "dir" },
     { slot: "escudo", lado: "dir" },
@@ -353,6 +354,7 @@
   }
 
   let seqFigura = 0;
+  const MOTIVO_BLOQUEIO = "A missão terminou: troque o equipamento na cidade";
   const VITRUVIO = "/static/art/vitruviano.svg?v=2";
   const POSE = {
     cabeca: "translate(70 42)",
@@ -437,9 +439,12 @@
   // (tipoArmadura), não do item. Sem poses ou sem a imagem do corpo, fica o vitruviano em SVG.
   const NOME_TIPO_ARMADURA = { leve: "leve", media: "média", pesada: "pesada" };
   const PECA_NO_TEXTO = { cabeca: "elmo", manto: "manto", pes: "botas", arma: "arma", escudo: "escudo" };
-  function posesDoBoneco(corpo) {
+  // porte: reservado para variar o boneco por raça ou porte no futuro ("<corpo>-<porte>" no mapa,
+  // ex.: "masculino-pequeno"). Hoje só existe o porte "medio", que usa o poses.json do corpo.
+  const PORTE_PADRAO = "medio";
+  function posesDoBoneco(corpo, porte) {
     const b = window.rpgArteIA && window.rpgArteIA.boneco;
-    const poses = b && (b[corpo] || b.masculino);
+    const poses = b && ((porte && b[corpo + "-" + porte]) || b[corpo] || b.masculino);
     return poses && poses.camadas && poses.camadas.base && poses.visuais && poses.ordem ? poses : null;
   }
   function visualDoConjunto(armadura) {
@@ -457,8 +462,8 @@
   }
   // reaproveitar: as <img> do desenho anterior, pelo endereço. Mover em vez de recriar evita o
   // instante em que a camada recarrega na troca (o mesmo cuidado do vitruviano, 2a).
-  function bonecoDePe(porSlot, estado, previa, corpo, reaproveitar, aoFalhar) {
-    const poses = posesDoBoneco(corpo);
+  function bonecoDePe(porSlot, estado, previa, corpo, reaproveitar, aoFalhar, porte) {
+    const poses = posesDoBoneco(corpo, porte);
     if (!poses || estado.semBoneco) return null;
     const vestido = Object.assign({}, porSlot);
     if (previa && previa.slot) vestido[previa.slot] = previa;
@@ -475,6 +480,7 @@
     const caixa = html("div", "inv-boneco");
     caixa.dataset.corpo = poses.corpo || corpo;
     caixa.dataset.visual = visual;
+    caixa.dataset.porte = porte || PORTE_PADRAO;
     if (conjunto.tom) caixa.dataset.tom = conjunto.tom; // TODO arte: leve e média sem desenho próprio
     caixa.style.aspectRatio = poses.largura + " / " + poses.altura;
     caixa.setAttribute("role", "img");
@@ -511,9 +517,85 @@
       Object.assign(img.style, { left: pct(c.x, poses.largura), top: pct(c.y, poses.altura), width: pct(c.w, poses.largura), height: pct(c.h, poses.altura) });
       caixa.append(img);
     });
+    // Mãos, acessório e distância não têm peça vestida: o ícone do item fica, discreto, no ponto do
+    // corpo (âncora do poses.json).
+    (poses.iconeNoCorpo || []).forEach((slot) => {
+      const item = vestido[slot];
+      const a = (poses.ancoras || {})[slot];
+      if (!item || !a) return;
+      const marca = html("span", "inv-boneco-icone");
+      marca.dataset.espaco = slot;
+      marca.setAttribute("aria-hidden", "true");
+      if (previa && previa.slot === slot) marca.classList.add("inv-previa");
+      Object.assign(marca.style, { left: pct(a.x, poses.largura), top: pct(a.y, poses.altura) });
+      marca.append(figuraDoItem(item, 64));
+      caixa.append(marca);
+    });
+    caixa._ancoras = poses.ancoras || {};
+    caixa._prancha = [poses.largura, poses.altura];
     const vitrine = html("div", "inv-vitrine");
     vitrine.append(caixa);
     return vitrine;
+  }
+
+  // ------------------------------------------------------------------ fios do espaço até o corpo
+  // Um fio fino dourado (SVG por cima do palco, sem receber clique) liga cada espaço à borda da
+  // vitrine, na altura da parte do corpo; com o espaço em foco, no mouse ou escolhido, o fio entra
+  // até a parte do corpo. Medido depois do desenho e de novo quando o palco muda de tamanho.
+  // Com os espaços embaixo (celular) ou ampliado, não há fio.
+  function desenharFios(palco) {
+    const antigo = palco.querySelector(".inv-fios");
+    if (antigo) antigo.remove();
+    const caixa = palco.querySelector(".inv-boneco");
+    if (!caixa || !caixa._ancoras || palco.dataset.ampliado === "true" || typeof caixa.getBoundingClientRect !== "function") return;
+    const base = palco.getBoundingClientRect();
+    const corpo = caixa.getBoundingClientRect();
+    if (!corpo.width || !base.width) return;
+    const fios = svg("svg", { class: "inv-fios", "aria-hidden": "true", focusable: "false", width: base.width, height: base.height, viewBox: "0 0 " + base.width + " " + base.height });
+    const [larg, alt] = caixa._prancha;
+    let algum = false;
+    palco.querySelectorAll(".inv-espaco").forEach((b) => {
+      const a = caixa._ancoras[b.dataset.slot];
+      if (!a) return;
+      const r = b.getBoundingClientRect();
+      const esq = r.right <= corpo.left + 1;
+      const dir = r.left >= corpo.right - 1;
+      if (!esq && !dir) return; // espaços em fileira embaixo do herói
+      const ax = corpo.left - base.left + (a.x / larg) * corpo.width;
+      const ay = corpo.top - base.top + (a.y / alt) * corpo.height;
+      const x0 = (esq ? r.right : r.left) - base.left;
+      const y0 = r.top - base.top + r.height / 2;
+      const borda = (esq ? corpo.left : corpo.right) - base.left;
+      const g = svg("g", { class: "inv-fio", "data-slot": b.dataset.slot });
+      g.append(
+        svg("path", { class: "inv-fio-fora", d: `M${x0.toFixed(1)} ${y0.toFixed(1)} L${borda.toFixed(1)} ${ay.toFixed(1)}` }),
+        svg("circle", { class: "inv-fio-ponto", cx: borda.toFixed(1), cy: ay.toFixed(1), r: 2 }),
+        svg("path", { class: "inv-fio-dentro", d: `M${borda.toFixed(1)} ${ay.toFixed(1)} L${ax.toFixed(1)} ${ay.toFixed(1)}` }),
+        svg("circle", { class: "inv-fio-alvo", cx: ax.toFixed(1), cy: ay.toFixed(1), r: 3.5 }),
+      );
+      if (b.getAttribute("aria-pressed") === "true") g.classList.add("inv-fio-ativo");
+      fios.append(g);
+      algum = true;
+    });
+    if (algum) palco.append(fios);
+  }
+  function ligarFios(host, palco) {
+    const marcar = (slot, ligado) => {
+      const g = palco.querySelector('.inv-fio[data-slot="' + slot + '"]');
+      if (g) g.classList.toggle("inv-fio-foco", ligado);
+    };
+    palco.querySelectorAll(".inv-espaco").forEach((b) => {
+      ["mouseenter", "focus"].forEach((t) => b.addEventListener(t, () => marcar(b.dataset.slot, true)));
+      ["mouseleave", "blur"].forEach((t) => b.addEventListener(t, () => marcar(b.dataset.slot, false)));
+    });
+    const medir = () => { if (palco.isConnected !== false) desenharFios(palco); };
+    if (typeof requestAnimationFrame === "function") requestAnimationFrame(medir);
+    // As camadas têm tamanho fixo (aspect-ratio), mas a coluna muda com a janela.
+    if (typeof ResizeObserver === "function") {
+      if (host._observadorFios) host._observadorFios.disconnect();
+      host._observadorFios = new ResizeObserver(() => { if (typeof requestAnimationFrame === "function") requestAnimationFrame(medir); });
+      host._observadorFios.observe(palco);
+    }
   }
 
   // ------------------------------------------------------------------ estado da tela (por host)
@@ -925,7 +1007,8 @@
     return Math.sign(saldo);
   }
 
-  function grade(mochila, estado, selecionar, acaoPrincipal) {
+  function grade(mochila, estado, selecionar, acaoPrincipal, extras) {
+    const { nomesGrupo = {}, arrastar = null } = extras || {};
     const ul = html("ul", "inv-grade");
     const lista = filtrar(mochila, estado);
     lista.forEach((l) => {
@@ -960,7 +1043,12 @@
         b.append(resumo);
         b.setAttribute("aria-label", b.getAttribute("aria-label") + ", " + resumo.dataset.falado);
       }
-      li.append(b);
+      // 4b: tooltip com nome, raridade, tipo e o que muda contra o equipado (seta e palavra, não só cor).
+      const dica = dicaDoItem(l, nomesGrupo[l.grupo]);
+      dica.id = "inv-dica-" + (++seqDica).toString(36);
+      b.setAttribute("aria-describedby", dica.id);
+      li.append(b, dica);
+      if (arrastar) arrastar(b, l);
       ul.append(li);
     });
     if (!lista.length && mochila.length) {
@@ -971,6 +1059,7 @@
     for (let i = 0; i < livres; i += 1) {
       const li = html("li", "inv-livre");
       li.setAttribute("aria-hidden", "true");
+      li.append(icone("bolsa", "inv-fantasma")); // 4a: ícone fantasma discreto
       ul.append(li);
     }
     if (!lista.length) {
@@ -979,6 +1068,59 @@
       return caixa;
     }
     return ul;
+  }
+
+  let seqDica = 0;
+  function dicaDoItem(l, tipo) {
+    const dica = html("span", "inv-dica-item");
+    dica.setAttribute("role", "tooltip");
+    dica.append(html("strong", null, rotulo(l.nome)), html("span", "inv-dica-sub", [l.raridadeNome || "Comum", tipo].filter(Boolean).join(" · ")));
+    const comp = l.equipar && l.equipar.permitido !== false && l.equipar.comparacao;
+    if (l.equipar && l.equipar.permitido === false) dica.append(html("span", "inv-dica-linha", "Sua classe não usa"));
+    if (comp) {
+      dica.append(html("span", "inv-dica-linha", comp.atual ? "Contra " + rotulo(comp.atual.nome) + ":" : (l.equipar.slotNome || "Espaço") + " está vazio"));
+      (comp.linhas || []).forEach((x) => {
+        const d = Math.sign(Number(x.delta) || 0);
+        const linha = html("span", "inv-dica-linha", x.rotulo + ": " + x.antes + " → " + x.depois + (d > 0 ? " ↑ melhora" : d < 0 ? " ↓ piora" : ""));
+        linha.dataset.delta = String(d);
+        dica.append(linha);
+      });
+    }
+    return dica;
+  }
+
+  // 4c: arrastar da mochila e soltar no espaço do boneco. Só os espaços compatíveis aceitam (o mesmo
+  // espaço que o botão Equipar usaria); soltar chama a mesma ação acoes.equipar, sem regra nova.
+  function arrastarDaMochila(host, dados) {
+    if (dados.bloqueado || !(dados.acoes && dados.acoes.equipar)) return null;
+    return (b, l) => {
+      if (!l.equipar || l.equipar.permitido === false) return;
+      b.draggable = true;
+      b.addEventListener("dragstart", (ev) => {
+        host._arrastando = l;
+        if (ev.dataTransfer) { ev.dataTransfer.effectAllowed = "move"; ev.dataTransfer.setData("text/plain", l.nome); }
+        host.querySelectorAll(".inv-espaco").forEach((s) => { if (s.dataset.slot === l.equipar.slot) s.dataset.compativel = "true"; });
+        host.dataset.arrastando = "true";
+      });
+      b.addEventListener("dragend", () => {
+        host._arrastando = null;
+        delete host.dataset.arrastando;
+        host.querySelectorAll(".inv-espaco").forEach((s) => { delete s.dataset.compativel; delete s.dataset.sobre; });
+      });
+    };
+  }
+  function soltarNoEspaco(host, b, slot, dados) {
+    if (dados.bloqueado || !(dados.acoes && dados.acoes.equipar)) return;
+    const aceita = () => host._arrastando && host._arrastando.equipar && host._arrastando.equipar.slot === slot;
+    b.addEventListener("dragover", (ev) => { if (aceita()) { ev.preventDefault(); b.dataset.sobre = "true"; } });
+    b.addEventListener("dragleave", () => { delete b.dataset.sobre; });
+    b.addEventListener("drop", (ev) => {
+      if (!aceita()) return;
+      ev.preventDefault();
+      const l = host._arrastando;
+      host._arrastando = null;
+      dados.acoes.equipar(l.nome);
+    });
   }
 
   function barraMochila(dados, mochila, estado, atualizarGrade) {
@@ -1119,14 +1261,23 @@
       const alvoDaPrevia = previa && previa.equipar.slot === e.slot;
       if (alvoDaPrevia) b.dataset.alvo = "true";
       b.setAttribute("aria-pressed", estado.sel && estado.sel.tipo === "slot" && estado.sel.valor === e.slot ? "true" : "false");
-      b.setAttribute("aria-label", nome + ": " + (item ? rotulo(item.nome) + ", " + (item.raridadeNome || "Comum") : "vazio"));
-      b.title = item ? rotulo(item.nome) : nome + " vazio";
+      // Estados (2c): vazio (tracejado, ícone fantasma), ocupado (borda na cor da raridade),
+      // escolhido (anel dourado) e bloqueado (apagado, com o motivo no tooltip).
+      b.dataset.estado = dados.bloqueado ? "bloqueado" : item ? "ocupado" : "vazio";
+      const motivo = dados.bloqueado ? (typeof dados.bloqueado === "string" ? dados.bloqueado : MOTIVO_BLOQUEIO) : "";
+      if (motivo) b.setAttribute("aria-disabled", "true");
+      b.setAttribute("aria-label", nome + ": " + (item ? rotulo(item.nome) + ", " + (item.raridadeNome || "Comum") : "vazio") + (motivo ? ". " + motivo : ""));
+      b.title = (item ? rotulo(item.nome) + " (" + (item.raridadeNome || "Comum") + ")" : nome + " vazio") + (motivo ? ". " + motivo : "");
       const iconeEspaco = item ? figuraDoItem(item, 64) : figuraDoEspaco(e.slot, 64);
       if (mudou[e.slot]) {
         iconeEspaco.classList.add("inv-espaco-" + mudou[e.slot]);
         b.dataset.mudou = mudou[e.slot];
       }
-      b.append(iconeEspaco, html("span", "inv-espaco-rotulo", ROTULO_CURTO[e.slot] || nome));
+      // 2d: ocupado mostra o nome curto do item (corta com reticências; o nome inteiro fica no tooltip).
+      const legenda = html("span", "inv-espaco-rotulo", item ? rotulo(item.nome) : ROTULO_CURTO[e.slot] || nome);
+      if (item) legenda.classList.add("inv-espaco-item");
+      b.append(iconeEspaco, legenda);
+      soltarNoEspaco(host, b, e.slot, dados);
       colunas[e.lado].append(b);
     });
     const palco = html("div", "inv-palco");
@@ -1140,7 +1291,7 @@
       estado.semBoneco = true;
       if (host._dadosInventario) renderizar(host, host._dadosInventario);
     };
-    const dePe = bonecoDePe(porSlot, estado, previa, corpo, [...host.querySelectorAll(".inv-boneco img")], voltarAoVitruviano);
+    const dePe = bonecoDePe(porSlot, estado, previa, corpo, [...host.querySelectorAll(".inv-boneco > img")], voltarAoVitruviano, inv.porte);
     palco.dataset.boneco = dePe ? "pe" : "vitruviano";
     centro.append(dePe || figura(porSlot, estado, previa, host.querySelector(".inv-vitruvio")));
     const ampliar = botao(estado.ampliado ? "Reduzir" : "Ampliar", "inv-ampliar", () => { estado.ampliado = !estado.ampliado; renderizar(host, dados); });
@@ -1164,6 +1315,9 @@
     const unidades = mochila.reduce((soma, l) => soma + (l.quantidade || 1), 0);
     cab.append(html("h3", null, "Mochila"), contagemMochila(unidades, inv.capacidade));
     let gradeAtual = null;
+    const nomesGrupo = {};
+    (inv.grupos || []).forEach((g) => { nomesGrupo[g.id] = g.nome; });
+    const extrasGrade = { nomesGrupo, arrastar: arrastarDaMochila(host, dados) };
     const acaoPrincipal = (l) => {
       const acoes = dados.acoes || {};
       if (dados.bloqueado) return null;
@@ -1174,11 +1328,11 @@
       return null;
     };
     const atualizarGrade = () => {
-      const nova = grade(mochila, estado, selecionar, acaoPrincipal);
+      const nova = grade(mochila, estado, selecionar, acaoPrincipal, extrasGrade);
       gradeAtual.replaceWith(nova);
       gradeAtual = nova;
     };
-    gradeAtual = grade(mochila, estado, selecionar, acaoPrincipal);
+    gradeAtual = grade(mochila, estado, selecionar, acaoPrincipal, extrasGrade);
     secaoMochila.append(cab, barraMochila(dados, mochila, estado, atualizarGrade), gradeAtual);
 
     host.classList.add("inventario");
@@ -1199,6 +1353,7 @@
     const arranjo = html("div", "inv-arranjo");
     arranjo.append(personagem, detalhes, secaoMochila);
     host.replaceChildren(arranjo);
+    if (palco.dataset.boneco === "pe") ligarFios(host, palco);
   }
 
   // Corpo do boneco trocado na ficha: redesenha o inventário já aberto com os mesmos dados.
