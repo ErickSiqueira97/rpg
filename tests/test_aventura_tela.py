@@ -56,3 +56,15 @@ def test_classificacao_das_linhas_do_motor(tmp_path):
     saida = subprocess.run(["node", str(script)], capture_output=True, text=True, timeout=30)
     assert saida.returncode == 0, saida.stderr
     assert saida.stdout.strip() == "ok"
+
+
+def test_agir_e_enter_passam_pela_mesma_funcao_e_o_campo_so_limpa_no_sucesso():
+    acao = Path("static/acao.js").read_text(encoding="utf-8")
+    # O Enter não usa requestSubmit (que ignora o botão desabilitado): chama a mesma função do clique.
+    assert "requestSubmit" not in acao and "requestSubmit" not in _bloco("const envioDeAcao", "\n});\n")
+    assert acao.count("enviarDoCampo();") >= 2
+    # O "done" do turno não limpa o campo; quem limpa é o envio, só se o texto ainda for o enviado.
+    assert 'document.querySelector("#texto").value = ""' not in JS
+    assert "rpgCriarEnvioDeAcao" in JS
+    assert 'id="acao-aviso"' in HTML
+    assert HTML.index('src="/static/acao.js') < HTML.index('src="/static/app.js')

@@ -1,0 +1,175 @@
+// Envio da ação no jogo: "Agir" e Enter usam a mesma função, um envio por vez, o campo só
+// limpa depois do sucesso e nada sai enquanto o d20 da mesa espera o lance.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const { criarEnvioDeAcao, PENSANDO, DADO_PENDENTE } = require("../../static/acao.js");
+
+// DOM mínimo: só o que o envio usa.
+class Elemento {
+  constructor(doc, tag) {
+    this.ownerDocument = doc;
+    this.tagName = tag;
+    this.children = [];
+    this.ouvintes = {};
+    this.dataset = {};
+    this.atributos = {};
+    this.hidden = false;
+    this.disabled = false;
+    this.value = "";
+    this.textContent = "";
+  }
+  addEventListener(tipo, fn) { (this.ouvintes[tipo] ||= []).push(fn); }
+  dispatch(tipo, extra = {}) {
+    const evento = { type: tipo, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, ...extra };
+    (this.ouvintes[tipo] || []).forEach((fn) => fn(evento));
+    return evento;
+  }
+  append(...nos) { this.children.push(...nos); }
+  replaceChildren(...nos) { this.children = nos; }
+  setAttribute(nome, valor) { this.atributos[nome] = String(valor); }
+  removeAttribute(nome) { delete this.atributos[nome]; }
+  focus() {}
+  get texto() { return this.children.map((c) => c.textContent).join(" "); }
+}
+
+function montar(enviarTurno, mesaPendente) {
+  const doc = { createElement: (tag) => new Elemento(doc, tag) };
+  const form = new Elemento(doc, "form");
+  const campo = new Elemento(doc, "textarea");
+  const botao = new Elemento(doc, "button");
+  const comecar = new Elemento(doc, "button");
+  const aviso = new Elemento(doc, "p");
+  aviso.hidden = true;
+  const envio = criarEnvioDeAcao({ form, campo, botao, aviso, outros: [comecar], enviarTurno, mesaPendente });
+  // Como no navegador: clicar num botão de envio desabilitado não submete o formulário.
+  const clicarAgir = () => { if (!botao.disabled) form.dispatch("submit"); };
+  const apertarEnter = () => campo.dispatch("keydown", { key: "Enter", shiftKey: false });
+  return { envio, form, campo, botao, comecar, aviso, clicarAgir, apertarEnter };
+}
+
+const tick = () => new Promise((r) => setImmediate(r));
+
+test("teste de dado concluído, depois ação por clique em Agir: a ação entra no log", async () => {
+  const log = [];
+  let mesa = false;
+  let lancarD20;
+  const enviarTurno = async (payload) => {
+    log.push({ papel: "jogador", texto: payload.texto });
+    if (payload.texto === "Escalo o muro do forte.") {
+      // O motor pediu um teste: o painel do d20 espera o lance.
+      mesa = true;
+      await new Promise((r) => { lancarD20 = r; });
+      mesa = false;
+    }
+    log.push({ papel: "narrador", texto: "Desfecho de: " + payload.texto });
+    return { ok: true };
+  };
+  const t = montar(enviarTurno, () => mesa);
+
+  t.campo.value = "Escalo o muro do forte.";
+  t.apertarEnter();
+  await tick();
+  assert.equal(mesa, true);
+  assert.equal(t.botao.disabled, true);
+
+  // Com o d20 pendente o jogador escreve e tenta agir (Enter passa pelo botão desabilitado).
+  t.campo.value = "Procuro o guarda do outro lado.";
+  t.apertarEnter();
+  await tick();
+  assert.equal(t.aviso.hidden, false);
+  assert.equal(t.aviso.texto, DADO_PENDENTE);
+  assert.equal(log.filter((m) => m.papel === "jogador").length, 1, "nenhuma ação nova sai com o d20 pendente");
+
+  // O jogador lança o d20; o turno do teste termina e não apaga o que ele já escreveu.
+  lancarD20();
+  await tick();
+  assert.equal(t.botao.disabled, false);
+  assert.equal(t.campo.value, "Procuro o guarda do outro lado.");
+  assert.equal(t.aviso.hidden, true);
+
+  // Agora a ação vai pelo clique em "Agir".
+  t.clicarAgir();
+  await tick();
+  assert.deepEqual(log.slice(-2), [
+    { papel: "jogador", texto: "Procuro o guarda do outro lado." },
+    { papel: "narrador", texto: "Desfecho de: Procuro o guarda do outro lado." },
+  ]);
+  assert.equal(t.campo.value, "", "campo limpo depois do sucesso");
+});
+
+test("clique em Agir e Enter chamam a mesma função com o mesmo payload", async () => {
+  const chamadas = [];
+  const t = montar(async (payload) => { chamadas.push(payload); return { ok: true }; });
+  t.campo.value = "  Abro a porta.  ";
+  t.clicarAgir();
+  await tick();
+  t.campo.value = "Abro a porta.";
+  t.apertarEnter();
+  await tick();
+  assert.deepEqual(chamadas, [{ texto: "Abro a porta." }, { texto: "Abro a porta." }]);
+});
+
+test("envio duplo é bloqueado e o botão mostra que o narrador está pensando", async () => {
+  let terminar;
+  let chamadas = 0;
+  const t = montar(() => { chamadas += 1; return new Promise((r) => { terminar = r; }); });
+  t.campo.value = "Ataco o lobo.";
+  t.clicarAgir();
+  assert.equal(t.botao.disabled, true);
+  assert.equal(t.comecar.disabled, true);
+  assert.equal(t.botao.atributos["aria-busy"], "true");
+  assert.equal(t.aviso.texto, PENSANDO);
+  t.clicarAgir();
+  t.apertarEnter();
+  t.form.dispatch("submit");
+  await tick();
+  assert.equal(chamadas, 1);
+  assert.equal(t.campo.value, "Ataco o lobo.", "o campo não limpa antes da resposta");
+  terminar({ ok: true });
+  await tick();
+  assert.equal(t.botao.disabled, false);
+  assert.equal(t.campo.value, "");
+});
+
+test("falha mantém o texto e mostra erro com Tentar de novo, que reenvia", async () => {
+  const respostas = [{ ok: false, mensagem: "O narrador não respondeu." }, { ok: true }];
+  const chamadas = [];
+  const t = montar(async (payload) => { chamadas.push(payload); return respostas.shift(); });
+  t.campo.value = "Pulo o abismo.";
+  t.clicarAgir();
+  await tick();
+  assert.equal(t.campo.value, "Pulo o abismo.");
+  assert.equal(t.aviso.hidden, false);
+  assert.equal(t.aviso.dataset.tipo, "erro");
+  const tentar = t.aviso.children.find((c) => c.tagName === "button");
+  assert.ok(tentar, "tem botão Tentar de novo");
+  assert.equal(tentar.textContent, "Tentar de novo");
+  tentar.dispatch("click");
+  await tick();
+  assert.deepEqual(chamadas, [{ texto: "Pulo o abismo." }, { texto: "Pulo o abismo." }]);
+  assert.equal(t.campo.value, "");
+  assert.equal(t.aviso.hidden, true);
+});
+
+test("erro de rede (exceção) também mantém o texto e libera o botão", async () => {
+  const t = montar(async () => { throw new Error("Falha de rede."); });
+  t.campo.value = "Grito por ajuda.";
+  t.apertarEnter();
+  await tick();
+  assert.equal(t.campo.value, "Grito por ajuda.");
+  assert.equal(t.botao.disabled, false);
+  assert.match(t.aviso.texto, /Falha de rede\./);
+});
+
+test("campo vazio não envia", async () => {
+  let chamadas = 0;
+  const t = montar(async () => { chamadas += 1; return { ok: true }; });
+  t.campo.value = "   ";
+  t.clicarAgir();
+  await tick();
+  assert.equal(chamadas, 0);
+  assert.equal(t.aviso.dataset.tipo, "erro");
+});
