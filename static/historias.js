@@ -22,6 +22,24 @@
     return window.rpgBanner ? window.rpgBanner.desenhar(banner, { titulo: titulo }) : h("span", "hist-sem-arte");
   }
 
+  var SVG = "http://www.w3.org/2000/svg";
+  function svg(tag, attrs) {
+    var n = document.createElementNS(SVG, tag);
+    Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    return n;
+  }
+  function seloNevoa(legenda) {
+    var selo = h("span", "hist-ato-arte hist-selo-nevoa");
+    var icone = svg("svg", { viewBox: "0 0 48 32", "aria-hidden": "true", focusable: "false", "class": "hist-selo-icone" });
+    // três faixas de névoa e um cadeado no meio
+    ["M2 9 Q10 5 18 9 T34 9 T46 9", "M2 17 Q10 13 18 17", "M30 17 Q38 13 46 17", "M2 25 Q10 21 18 25 T34 25 T46 25"].forEach(function (d) {
+      icone.append(svg("path", { d: d, "class": "hist-selo-nevoa-linha" }));
+    });
+    icone.append(svg("path", { d: "M20 15 V12 a4 4 0 0 1 8 0 V15", "class": "hist-selo-arco" }), svg("rect", { x: 18, y: 15, width: 12, height: 10, rx: 1.5, "class": "hist-selo-corpo" }));
+    selo.append(icone, h("span", "hist-selo-titulo", "Sob a névoa"), h("span", "hist-selo-legenda", legenda));
+    return selo;
+  }
+
   function cartao(o) {
     var id = "hist" + (++seq).toString(36);
     var art = h("article", "hist-cartao" + (o.escolhido ? " escolhido" : ""));
@@ -41,7 +59,11 @@
       o.atos.forEach(function (a) {
         var li = h("li", "hist-ato");
         li.dataset.estado = a.estado || "";
-        if (a.banner) {
+        if (a.estado === "travado" || a.estado === "em_breve") {
+          // Ato fechado: em vez de uma miniatura apagada (parecia arte faltando), um selo claro
+          // "sob a névoa", com névoa e cadeado, e quando ele abre.
+          li.append(seloNevoa(a.estado === "em_breve" ? "Chega numa atualização" : "Disponível após o Ato anterior"));
+        } else if (a.banner) {
           var mini = h("span", "hist-ato-arte");
           mini.append(arte(a.banner, a.titulo));
           li.append(mini);

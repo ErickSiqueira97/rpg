@@ -1007,8 +1007,9 @@ def create_app(
         if character_id and character is None:
             return _erro(404, "nao_encontrado", "Ficha não encontrada.")
         sheet = (character.sheet or {}) if character else {}
+        # Aventuras abertas do herói escolhido: o ato vira "Você está aqui" e o cartão mostra o progresso.
         em_andamento = {
-            s["roteiroId"] for s in store.list_sagas(user.id)
+            s["roteiroId"]: s.get("marcos") or {} for s in store.list_sagas(user.id)
             if character and s.get("personagemId") == character.id and not s.get("vazia")
             and (s.get("objetivoStatus") or "ativa") != "concluida" and s.get("roteiroId")
         }

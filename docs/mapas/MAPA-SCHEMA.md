@@ -17,8 +17,14 @@ Os dois mapas usam **o mesmo formato** e **o mesmo renderizador** (`static/mapa.
     estado: "concluido" | "disponivel" | "atual" | "pendente" | "bloqueado" | "em_breve",
     icone, progresso: { atual, total } | null,
     objetivos: [{ id, titulo, estado: "pendente" | "em_andamento" | "concluido" | "bloqueado" }],
-    acao: { tipo: "abrirAto" | "abrirMissao" | "focar" | "detalhe", id } | null
+    acao: { tipo: "abrirAto" | "abrirMissao" | "focar" | "detalhe", id } | null,
+    rotuloEstado,            // o estado em texto no cartão: "Disponível", "Em andamento", "Concluído", "Bloqueado"...
+    requisito,               // o que falta para abrir ("Conclua o Ato I"), ou ""
+    visitado,                // missão: a partida, onde um objetivo foi cumprido e onde o herói está
+    npcs: [{ nome, papel }], // missão: quem está naquele ponto
+    itens: [nome]            // missão: objetos de história largados ali
   }],
+  resumo,                    // estado geral para o leitor de tela ("1 de 6 atos disponível")
   arestas: [{ de, para, tipo: "progresso" | "portal" | "pista" | "consequencia", estado: "aberta" | "fechada" | "rumor" }],
   leyenda: [{ estado, rotulo }]
 }
@@ -35,7 +41,8 @@ Os dois mapas usam **o mesmo formato** e **o mesmo renderizador** (`static/mapa.
 - **Segredos:**
   - Nós com `segredo: true` são retirados em `app/mapas.py::_filtrar_segredos`, e o campo não chega ao navegador.
   - Ato fechado não mostra os seus objetivos.
-  - Lugar sob a névoa se chama "Terra incógnita" no nome acessível e na lista; na carta, só o marco tracejado (sem rótulo repetido).
+  - Lugar sob a névoa se chama "Terra incógnita 1", "Terra incógnita 2"... no nome acessível; na carta, o marco tracejado com o número (sem rótulo); na lista em texto, um item só ("5 regiões ainda inexploradas").
+  - "Você está aqui" (estado `atual`, anel dourado) só aparece com aventura aberta do herói escolhido; sem ela, sai da legenda. Na missão, o nó `jogador` tem o mesmo x, y do ponto do local atual.
   - Nada da bíblia do mestre entra no mapa: mitologia, revelações, segredos de NPC.
   - Os letreiros da gravura só nomeiam o que o jogador já conhece (título, mar, região, escala).
 - **Dados:** as posições ficam em `data/mapas/`:
@@ -64,7 +71,7 @@ O estado nunca é mostrado só pela cor: cada um tem forma própria e o texto ve
 | --- | --- |
 | Concluído | anel fechado com selo |
 | Disponível | círculo cheio em ouro |
-| Atual | anel duplo carmim ("Você está aqui") |
+| Atual | anel dourado pulsando, parado com movimento reduzido ("Você está aqui") |
 | Pendente | círculo vazado |
 | Bloqueado | losango tracejado |
 | Em breve | ponto com reticências |

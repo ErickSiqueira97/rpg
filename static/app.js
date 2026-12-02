@@ -1433,7 +1433,8 @@ function no(tag, classe, texto) {
 var mapaMissaoAtual = null;
 function abrirMapaMissao() {
   if (!mapaMissaoAtual || !window.rpgMapa) return;
-  rpgMapa.abrir({ dados: mapaMissaoAtual, foco: "jogador", reduzirMovimento: window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches });
+  // Abre enquadrado (a carta inteira); o anel dourado mostra onde você está.
+  rpgMapa.abrir({ dados: mapaMissaoAtual, reduzirMovimento: window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches });
 }
 document.querySelector("#missao-bussola").addEventListener("click", abrirMapaMissao);
 document.querySelector("#missao-mapa-tela").addEventListener("click", abrirMapaMissao);

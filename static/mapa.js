@@ -27,10 +27,14 @@
     // Marcador escolhido na Loja (cosmético) para o "Você está aqui".
     const marcador = no.tipo === "jogador" && typeof visualDaMesa === "function" ? (visualDaMesa() || {}).marcador : "";
     const desenho = marcador && window.rpgCosmeticos ? window.rpgCosmeticos.marcadorD(marcador) : "";
-    if (desenho) {
-      g.append(s("circle", { r: r + 7, class: "mp-anel-externo" }), s("path", { d: desenho, class: "mp-marcador", transform: `scale(${(r + 3) / 12})` }));
+    if (no.tipo === "jogador") {
+      // "Você está aqui": anel dourado centrado exatamente sobre o ponto do local atual; o marco do
+      // ponto continua visível no meio. O marcador da Loja (cosmético) vira um selo no alto do anel.
+      g.append(s("circle", { r: 21, class: "mp-aqui" }), s("circle", { r: 21, class: "mp-aqui-traco" }));
+      if (desenho) g.append(s("path", { d: desenho, class: "mp-marcador", transform: "translate(0 -21) scale(0.6)" }));
       return g;
     }
+    if (no.estado === "atual") g.append(s("circle", { r: r + 9, class: "mp-aqui" })); // ato da aventura aberta do herói
     switch (no.estado) {
       case "concluido":
         g.append(s("circle", { r, class: "mp-anel" }), s("path", { d: `M${-r * 0.45} 0 L${-r * 0.1} ${r * 0.38} L${r * 0.5} ${-r * 0.4}`, class: "mp-selo" }));
@@ -119,10 +123,29 @@
       }
       colocadas.push(c);
     });
+    ajustarPlaquetas(inst);
+  }
+
+  // A plaqueta acompanha o rótulo: mesmo tamanho (com folga), mesmo deslocamento e some junto.
+  function ajustarPlaquetas(inst) {
+    inst.svg.querySelectorAll(".mp-no .mp-plaqueta").forEach((rect) => {
+      const rot = rect.nextElementSibling;
+      const oculto = !rot || getComputedStyle(rot).display === "none";
+      rect.style.display = oculto ? "none" : "";
+      if (oculto) return;
+      let b;
+      try { b = rot.getBBox(); } catch (e) { b = null; }
+      if (!b || !b.width) { rect.style.display = "none"; return; }
+      rect.setAttribute("x", (b.x - 5).toFixed(1));
+      rect.setAttribute("y", (b.y - 2).toFixed(1));
+      rect.setAttribute("width", (b.width + 10).toFixed(1));
+      rect.setAttribute("height", (b.height + 4).toFixed(1));
+      rect.setAttribute("transform", rot.getAttribute("transform") || "");
+    });
   }
 
   function rotuloAria(no) {
-    const partes = [no.titulo, no.subtitulo, ROTULO_ESTADO[no.estado] || no.estado];
+    const partes = [no.titulo, no.subtitulo, no.rotuloEstado || ROTULO_ESTADO[no.estado] || no.estado];
     if (no.progresso) partes.push(no.progresso.atual + "/" + no.progresso.total + " objetivos"); // o mesmo texto do contador visível
     return partes.filter(Boolean).join(", ");
   }
@@ -146,26 +169,56 @@
       camadas.fundo.append(s("text", at, [document.createTextNode(l.texto)]));
     });
     const porId = Object.fromEntries(dados.nos.map((n) => [n.id, n]));
+    // O ponto onde o herói está (o "Você está aqui" da missão fica centrado sobre ele).
+    const jogador = dados.nos.find((n) => n.tipo === "jogador");
+    const sob = jogador && dados.nos.find((n) => n.tipo !== "jogador" && n.x === jogador.x && n.y === jogador.y);
+    const aquiId = sob ? sob.id : null;
     dados.arestas.forEach((a) => {
       const de = porId[a.de], para = porId[a.para];
       if (!de || !para) return;
       camadas.aresta.append(s("line", { x1: de.x, y1: de.y, x2: para.x, y2: para.y, class: "mp-aresta", "data-estado": a.estado, "data-tipo": a.tipo }));
     });
     dados.nos.forEach((no) => {
+      if (no.tipo === "jogador") {
+        // Só desenho: o clique e o foco ficam com o ponto de baixo, que diz "você está aqui" no nome acessível.
+        camadas.jogador.append(s("g", { class: "mp-no mp-no-jogador", "data-x": no.x, "data-y": no.y, transform: `translate(${no.x} ${no.y})`,
+          "data-estado": no.estado, "data-tipo": "jogador", "data-id": no.id, "aria-hidden": "true" }, [marca(no)]));
+        return;
+      }
+      const aqui = aquiId === no.id;
       const g = s("g", {
         class: "mp-no", "data-x": no.x, "data-y": no.y, transform: `translate(${no.x} ${no.y})`, "data-estado": no.estado, "data-tipo": no.tipo, "data-id": no.id,
-        "data-importante": ["disponivel", "atual"].includes(no.estado) || no.tipo === "jogador" || (no.tipo === "local" && no.estado !== "bloqueado") ? "true" : "false",
-        role: "button", tabindex: inst.somenteLeitura ? -1 : 0, "aria-label": rotuloAria(no), "aria-pressed": inst.sel === no.id ? "true" : "false",
+        "data-importante": ["disponivel", "atual"].includes(no.estado) || aqui || (no.tipo === "local" && no.estado !== "bloqueado") ? "true" : "false",
+        "data-visitado": no.visitado ? "true" : "false", "data-aqui": aqui ? "true" : "false",
+        role: "button", tabindex: inst.somenteLeitura ? -1 : 0, "aria-label": rotuloAria(no) + (aqui ? ", você está aqui" : ""), "aria-pressed": inst.sel === no.id ? "true" : "false",
       });
       g.append(s("title", {}, [document.createTextNode(no.titulo)]), s("circle", { r: 37, class: "mp-alvo" }), marca(no));
-      if (no.progresso && no.progresso.total) {
+      if (no.tipo === "local" && no.estado === "bloqueado") {
+        // Terra incógnita numerada: cada ponto sob a névoa é distinto (o número está no nome acessível).
+        const n = (String(no.titulo).match(/(\d+)\s*$/) || [])[1];
+        if (n) g.append(s("text", { y: 4, class: "mp-num", "text-anchor": "middle", "aria-hidden": "true" }, [document.createTextNode(n)]));
+      }
+      if (no.visitado && no.estado !== "concluido") {
+        // Visitado: um pequeno selo de check ao lado do marco (o concluído já tem o seu).
+        g.append(s("g", { class: "mp-visitado", transform: "translate(13 -13)", "aria-hidden": "true" },
+          [s("circle", { r: 6.5 }), s("path", { d: "M-3 0 L-1 2.6 L3.2 -2.4" })]));
+      }
+      if (no.npcs && no.npcs.length) {
+        // Quem está ali: um ícone pequeno por NPC (até 3); o nome aparece ao passar o mouse e no cartão ao tocar.
+        no.npcs.slice(0, 3).forEach((npc, i) => {
+          g.append(s("g", { class: "mp-npc", transform: `translate(${-16 - i * 11} -15)` },
+            [s("title", {}, [document.createTextNode(npc.nome)]), s("circle", { cy: -3, r: 3.2 }), s("path", { d: "M-5 6 Q-5 0 0 0 Q5 0 5 6 Z" })]));
+        });
+      }
+      if (no.tipo !== "local" && no.progresso && no.progresso.total) {
         // Fora do botão: o texto visível dentro do nó é só o rótulo, e o nome acessível o contém (o "0/4" vai no aria-label).
         camadas.contador.append(s("g", { class: "mp-contador-g", "data-x": no.x, "data-y": no.y, "data-estado": no.estado, transform: `translate(${no.x} ${no.y})`, "aria-hidden": "true" },
           [s("text", { x: 0, y: 4, class: "mp-contador", "text-anchor": "middle" }, [document.createTextNode(no.progresso.atual + "/" + no.progresso.total)])]));
       }
       const rot = rotuloDoNo(no, dados.coord.largura, dados.coord.altura);
-      // Lugar sob a névoa não escreve nada na carta: o marco tracejado basta (o nome acessível continua "Terra incógnita").
-      if (!(no.tipo === "local" && no.estado === "bloqueado")) g.append(rot);
+      // Lugar sob a névoa não escreve nada na carta: o marco tracejado e o número bastam (o nome acessível é "Terra incógnita N").
+      // Plaqueta de pergaminho atrás do nome, para ele não se perder na gravura (tamanho em ajustarPlaquetas).
+      if (!(no.tipo === "local" && no.estado === "bloqueado")) g.append(s("rect", { class: "mp-plaqueta", rx: 4, "aria-hidden": "true" }), rot);
       if (!inst.somenteLeitura) {
         const escolher = () => selecionar(inst, no.id);
         g.addEventListener("click", escolher);
@@ -177,6 +230,8 @@
     svg.replaceChildren(...Object.values(camadas));
   }
 
+  // Cartão do ponto: nome, lugar, estado, progresso, o que falta, quem e o que está ali, e o botão da aventura.
+  const MAX_OBJETIVOS = 4;
   function painel(inst) {
     const no = inst.dados.nos.find((n) => n.id === inst.sel);
     const p = inst.painel;
@@ -190,19 +245,53 @@
     const fechar = h("button", "mp-fechar", "Fechar");
     fechar.type = "button";
     fechar.addEventListener("click", () => selecionar(inst, null));
-    p.append(fechar, h("h3", "mp-titulo", no.titulo), h("p", "mp-lugar", no.subtitulo), h("p", "mp-estado", ROTULO_ESTADO[no.estado] || no.estado));
+    p.append(fechar, h("h3", "mp-titulo", no.titulo));
+    if (no.subtitulo && no.subtitulo !== no.titulo) p.append(h("p", "mp-lugar", no.subtitulo));
+    const estado = h("p", "mp-estado");
+    estado.dataset.estado = no.estado;
+    estado.append(h("span", "mp-estado-selo", no.rotuloEstado || ROTULO_ESTADO[no.estado] || no.estado));
+    if (no.progresso && no.progresso.total) estado.append(h("span", "mp-progresso", " · " + no.progresso.atual + "/" + no.progresso.total + " objetivos"));
+    p.append(estado);
+    const notas = [];
+    const jogador = inst.dados.nos.find((n) => n.tipo === "jogador");
+    if (jogador && jogador.x === no.x && jogador.y === no.y) notas.push("Você está aqui.");
+    else if (no.estado === "atual" && no.tipo === "ato") notas.push("Você está aqui: a sua aventura está neste ato.");
+    if (no.visitado) notas.push("Já visitado.");
+    if (notas.length) p.append(h("p", "mp-nota", notas.join(" ")));
+    if (no.requisito) p.append(h("p", "mp-requisito", no.requisito + "."));
     if (no.objetivos && no.objetivos.length) {
-      const ul = h("ul", "mp-objetivos");
-      no.objetivos.forEach((o) => {
-        const li = h("li", null, o.titulo);
-        li.dataset.estado = o.estado;
-        li.append(h("span", "mp-obj-estado", " · " + (ROTULO_OBJ[o.estado] || o.estado)));
-        ul.append(li);
-      });
+      // Missão: cada objetivo com o seu 0/1 ou 1/1. Saga: só o que falta, numa lista curta.
+      const missao = inst.dados.tipo === "missao";
+      const faltam = missao ? no.objetivos : no.objetivos.filter((o) => o.estado !== "concluido");
+      if (faltam.length) {
+        p.append(h("p", "mp-subtitulo", missao ? "Objetivos" : "Falta fazer"));
+        const ul = h("ul", "mp-objetivos");
+        faltam.slice(0, MAX_OBJETIVOS).forEach((o) => {
+          const li = h("li", null, o.titulo);
+          li.dataset.estado = o.estado;
+          li.append(h("span", "mp-obj-estado", missao ? " · " + (o.estado === "concluido" ? "1/1" : "0/1") : " · " + (ROTULO_OBJ[o.estado] || o.estado)));
+          ul.append(li);
+        });
+        if (faltam.length > MAX_OBJETIVOS) ul.append(h("li", "mp-mais", "e mais " + (faltam.length - MAX_OBJETIVOS)));
+        p.append(ul);
+      } else {
+        p.append(h("p", "mp-nota", "Todos os objetivos daqui foram cumpridos."));
+      }
+    }
+    if (no.npcs && no.npcs.length) {
+      p.append(h("p", "mp-subtitulo", "Quem está aqui"));
+      const ul = h("ul", "mp-gente");
+      no.npcs.forEach((npc) => ul.append(h("li", null, npc.nome + (npc.papel ? " (" + npc.papel + ")" : ""))));
+      p.append(ul);
+    }
+    if (no.itens && no.itens.length) {
+      p.append(h("p", "mp-subtitulo", "Itens neste lugar"));
+      const ul = h("ul", "mp-gente");
+      no.itens.forEach((item) => ul.append(h("li", null, item)));
       p.append(ul);
     }
     if (no.acao && ["abrirAto", "abrirMissao"].includes(no.acao.tipo) && inst.onAcao) {
-      const b = h("button", "botao-contorno", no.estado === "atual" ? "Continuar" : "Jogar");
+      const b = h("button", "botao-contorno", "Ir para a aventura");
       b.type = "button";
       b.addEventListener("click", () => inst.onAcao(no.acao, no));
       p.append(b);
@@ -213,16 +302,23 @@
     const d = inst.lista;
     d.replaceChildren(h("summary", null, "Ver como lista"));
     const ol = h("ol", "mp-lista");
-    inst.dados.nos.filter((n) => n.tipo !== "jogador").forEach((n) => {
-      const li = h("li", null, n.titulo + " — " + n.subtitulo + " (" + (ROTULO_ESTADO[n.estado] || n.estado) + (n.progresso ? ", " + n.progresso.atual + "/" + n.progresso.total : "") + ")");
+    const nos = inst.dados.nos.filter((n) => n.tipo !== "jogador");
+    const nevoa = nos.filter((n) => n.tipo === "local" && n.estado === "bloqueado");
+    nos.filter((n) => !nevoa.includes(n)).forEach((n) => {
+      const estado = n.rotuloEstado || ROTULO_ESTADO[n.estado] || n.estado;
+      const lugar = n.subtitulo && n.subtitulo !== n.titulo ? " — " + n.subtitulo : "";
+      const li = h("li", null, n.titulo + lugar + " (" + estado + (n.progresso ? ", " + n.progresso.atual + "/" + n.progresso.total : "") + ")"
+        + (n.requisito ? ". " + n.requisito + "." : ""));
       ol.append(li);
     });
+    // Os pontos sob a névoa viram um item só, em vez de "Terra incógnita" repetida.
+    if (nevoa.length) ol.append(h("li", null, nevoa.length === 1 ? "1 região ainda inexplorada (sob a névoa)" : nevoa.length + " regiões ainda inexploradas (sob a névoa)"));
     d.append(ol);
   }
 
   function selecionar(inst, id) {
     inst.sel = inst.sel === id ? null : id;
-    inst.svg.querySelectorAll(".mp-no").forEach((g) => g.setAttribute("aria-pressed", g.dataset.id === inst.sel ? "true" : "false"));
+    inst.svg.querySelectorAll(".mp-no[role]").forEach((g) => g.setAttribute("aria-pressed", g.dataset.id === inst.sel ? "true" : "false"));
     evitarSobreposicao(inst); // o ponto escolhido mostra o nome mesmo que outro tenha de sair
     painel(inst);
     const no = inst.dados.nos.find((n) => n.id === inst.sel);
@@ -236,49 +332,92 @@
     inst.alvo.dataset.zoom = v.w < (inst.larguraBase || inst.dados.coord.largura) * 0.75 ? "perto" : "longe";
     escalarNos(inst);
   }
-  // Marco e rótulo do mesmo tamanho na tela em qualquer largura e zoom (texto ≥ 12 px, toque ≥ 44 px).
+  // Marco e rótulo do mesmo tamanho na tela em qualquer largura e zoom (rótulo ≥ 13 px, toque ≥ 44 px).
+  const ESCALA_NO = 0.65;
   function escalarNos(inst) {
     const largura = inst.svg.clientWidth || inst.svg.getBoundingClientRect().width;
     if (!largura) return;
-    const f = Math.min(8, Math.max(0.35, (inst.vista.w / largura) * 0.6));
+    const f = Math.min(8, Math.max(0.35, (inst.vista.w / largura) * ESCALA_NO));
     inst.alvo.dataset.largo = largura >= 600 ? "true" : "false"; // tela larga: todos os rótulos cabem
     inst.svg.querySelectorAll(".mp-no[data-id], .mp-contador-g").forEach((g) => g.setAttribute("transform", `translate(${g.dataset.x} ${g.dataset.y}) scale(${f.toFixed(3)})`));
     evitarSobreposicao(inst);
   }
-  // Vista inteira. Em tela cheia (cobrir), a vista tem a proporção da tela: o mapa preenche e se arrasta.
-  function vistaInteira(inst, cx, cy) {
+  // Proporção da área de desenho (altura/largura). Embutido, é a da carta; em tela cheia, a da tela.
+  function proporcaoTela(inst) {
     const W = inst.dados.coord.largura, H = inst.dados.coord.altura;
-    const r = inst.cobrir && inst.svg.clientWidth ? inst.svg.clientHeight / inst.svg.clientWidth : H / W;
-    let w = W, h = W * r;
-    if (h > H) { h = H; w = H / r; }
-    const x = Math.min(Math.max((cx == null ? W / 2 : cx) - w / 2, 0), W - w);
-    const y = Math.min(Math.max((cy == null ? H / 2 : cy) - h / 2, 0), H - h);
-    return { x, y, w, h };
+    return inst.cobrir && inst.svg.clientWidth && inst.svg.clientHeight ? inst.svg.clientHeight / inst.svg.clientWidth : H / W;
+  }
+  // Enquadrar (fit to view): a carta INTEIRA cabe na área, centrada; sobra margem dos lados ou em cima
+  // e embaixo, nunca um corte (antes a tela cheia "cobria" a tela e cortava o topo e o título da carta).
+  function vistaInteira(inst) {
+    const W = inst.dados.coord.largura, H = inst.dados.coord.altura;
+    const r = proporcaoTela(inst);
+    let w = W, hh = W * r;
+    if (hh < H) { hh = H; w = H / r; }
+    return { x: (W - w) / 2, y: (H - hh) / 2, w, h: hh };
+  }
+  // Mantém a carta à vista: com a vista menor que a carta, não passa da borda; maior, fica centrada.
+  function limitar(inst, v) {
+    const W = inst.dados.coord.largura, H = inst.dados.coord.altura;
+    const faixa = (pos, tam, total) => (tam <= total ? Math.min(Math.max(pos, 0), total - tam) : (total - tam) / 2);
+    return { x: faixa(v.x, v.w, W), y: faixa(v.y, v.h, H), w: v.w, h: v.h };
   }
   function focar(inst, id) {
     const no = inst.dados.nos.find((n) => n.id === id);
     if (!no) return;
-    inst.vista = vistaInteira(inst, no.x, no.y);
-    inst.larguraBase = inst.vista.w;
+    enquadrar(inst);
     zoom(inst, 0.7, no.x, no.y);
   }
 
   function enquadrar(inst) {
     inst.vista = vistaInteira(inst);
     inst.larguraBase = inst.vista.w;
+    inst.enquadrado = true;
     aplicarVista(inst);
   }
   function zoom(inst, fator, cx, cy) {
-    const v = inst.vista, W = inst.dados.coord.largura, H = inst.dados.coord.altura;
-    const proporcao = v.h / v.w, maxW = Math.min(W, H / proporcao);
+    const v = inst.vista, inteira = vistaInteira(inst);
+    const proporcao = inteira.h / inteira.w, maxW = inteira.w;
     const w = Math.min(maxW, Math.max(maxW / 5, v.w * fator)), hh = w * proporcao;
     const px = cx == null ? v.x + v.w / 2 : cx, py = cy == null ? v.y + v.h / 2 : cy;
-    inst.vista = { x: Math.min(Math.max(px - (px - v.x) * (w / v.w), 0), W - w), y: Math.min(Math.max(py - (py - v.y) * (hh / v.h), 0), H - hh), w, h: hh };
+    inst.vista = limitar(inst, { x: px - (px - v.x) * (w / v.w), y: py - (py - v.y) * (hh / v.h), w, h: hh });
+    inst.enquadrado = w >= maxW;
+    aplicarVista(inst);
+  }
+  function mover(inst, fx, fy) {
+    const v = inst.vista;
+    inst.vista = limitar(inst, { ...v, x: v.x + v.w * fx, y: v.y + v.h * fy });
     aplicarVista(inst);
   }
   function pontoSvg(inst, evento) {
     const r = inst.svg.getBoundingClientRect();
     return { x: inst.vista.x + ((evento.clientX - r.left) / r.width) * inst.vista.w, y: inst.vista.y + ((evento.clientY - r.top) / r.height) * inst.vista.h };
+  }
+  // Teclado no mapa (com o foco na carta): setas movem, + e − dão zoom, 0 enquadra, Enter abre o
+  // cartão do ponto mais perto do centro. Esc fecha a tela cheia (o diálogo cuida disso).
+  function ligarTeclado(inst) {
+    const aoTeclar = (e) => {
+      if (e.target !== inst.svg || e.altKey || e.ctrlKey || e.metaKey) return;
+      const passo = 0.15;
+      const acoes = {
+        ArrowLeft: () => mover(inst, -passo, 0), ArrowRight: () => mover(inst, passo, 0),
+        ArrowUp: () => mover(inst, 0, -passo), ArrowDown: () => mover(inst, 0, passo),
+        "+": () => zoom(inst, 0.8), "=": () => zoom(inst, 0.8), "-": () => zoom(inst, 1.25), "−": () => zoom(inst, 1.25), _: () => zoom(inst, 1.25),
+        0: () => enquadrar(inst),
+        Enter: () => {
+          const v = inst.vista, cx = v.x + v.w / 2, cy = v.y + v.h / 2;
+          const nos = inst.dados.nos.filter((n) => n.tipo !== "jogador");
+          const perto = nos.reduce((a, n) => (!a || Math.hypot(n.x - cx, n.y - cy) < Math.hypot(a.x - cx, a.y - cy) ? n : a), null);
+          if (perto && inst.sel !== perto.id) selecionar(inst, perto.id);
+        },
+      };
+      const fn = acoes[e.key];
+      if (!fn) return;
+      e.preventDefault();
+      fn();
+    };
+    inst.svg.addEventListener("keydown", aoTeclar);
+    inst.limpar.push(() => inst.svg.removeEventListener("keydown", aoTeclar));
   }
   function ligarGestos(inst) {
     const ponteiros = new Map();
@@ -298,9 +437,8 @@
       if (ponteiros.size === 1) {
         const ini = base.ponteiros.get(e.pointerId);
         if (!ini) return;
-        const W = inst.dados.coord.largura, H = inst.dados.coord.altura;
         const dx = ((e.clientX - ini.x) / r.width) * base.vista.w, dy = ((e.clientY - ini.y) / r.height) * base.vista.h;
-        inst.vista = { ...base.vista, x: Math.min(Math.max(base.vista.x - dx, 0), W - base.vista.w), y: Math.min(Math.max(base.vista.y - dy, 0), H - base.vista.h) };
+        inst.vista = limitar(inst, { ...base.vista, x: base.vista.x - dx, y: base.vista.y - dy });
         aplicarVista(inst);
       } else if (ponteiros.size === 2) {
         const [a, b] = [...ponteiros.values()], [a0, b0] = [...base.ponteiros.values()];
@@ -313,6 +451,18 @@
     const soltar = (e) => { ponteiros.delete(e.pointerId); base = ponteiros.size ? { vista: { ...inst.vista }, ponteiros: new Map(ponteiros) } : null; };
     ao(inst.svg, "pointerup", soltar);
     ao(inst.svg, "pointercancel", soltar);
+  }
+
+  let seqResumo = 0;
+  function resumoDoMapa(dados) {
+    const contar = (tipo) => dados.nos.filter((n) => n.tipo === tipo);
+    if (dados.tipo === "saga") {
+      const atos = contar("ato");
+      const abertos = atos.filter((n) => ["disponivel", "atual", "concluido"].includes(n.estado)).length;
+      return abertos + " de " + atos.length + " atos " + (abertos === 1 ? "disponível" : "disponíveis");
+    }
+    const objs = contar("objetivo");
+    return objs.filter((n) => n.estado === "concluido").length + " de " + objs.length + " objetivos concluídos";
   }
 
   function montar(op) {
@@ -328,20 +478,27 @@
     alvo.dataset.movimento = op.reduzirMovimento ? "reduzido" : "normal";
     const quadro = h("div", "mp-quadro");
     inst.svg = s("svg", { class: "mp-svg", role: "group", "aria-label": "Mapa: " + op.dados.titulo + ", " + op.dados.lugar });
-    quadro.append(inst.svg);
+    // Descrição curta do estado geral (ex.: "1 de 6 atos disponível"), lida junto com o nome do mapa.
+    const resumo = h("p", "mp-resumo", op.dados.resumo || resumoDoMapa(op.dados));
+    resumo.id = "mp-resumo-" + (++seqResumo);
+    inst.svg.setAttribute("aria-describedby", resumo.id);
+    quadro.append(inst.svg, resumo);
     if (!inst.somenteLeitura) {
-      const zoomUi = h("div", "mp-zoom");
-      [["+", "Aproximar", () => zoom(inst, 0.8)], ["−", "Afastar", () => zoom(inst, 1.25)], ["⤢", "Enquadrar o mapa todo", () => enquadrar(inst)]].forEach(([t, rot, fn]) => {
+      // A carta recebe foco (anel dourado): setas, + e −, 0 e Enter (ligarTeclado).
+      inst.svg.setAttribute("tabindex", "0");
+      inst.svg.setAttribute("aria-keyshortcuts", "ArrowUp ArrowDown ArrowLeft ArrowRight + - 0 Enter");
+      const zoomUi = h("div", "mp-zoom mp-zoom-fora");
+      [["+", "Aproximar", () => zoom(inst, 0.8)], ["−", "Afastar", () => zoom(inst, 1.25)], ["⤢ Enquadrar", "Enquadrar o mapa todo", () => enquadrar(inst)]].forEach(([t, rot, fn]) => {
         const b = h("button", "mp-zoom-botao", t);
         b.type = "button";
         b.setAttribute("aria-label", rot);
+        if (rot.startsWith("Enquadrar")) b.classList.add("mp-enquadrar");
         b.addEventListener("click", fn);
         zoomUi.append(b);
       });
-      // Na carta embutida, os controles ficam fora da arte (numa faixa embaixo); em tela cheia,
-      // pequenos no canto.
-      if (inst.cobrir) quadro.append(zoomUi);
-      else { zoomUi.classList.add("mp-zoom-fora"); inst.zoomFora = zoomUi; }
+      // Os controles ficam sempre fora da arte, numa faixa embaixo da carta (também em tela cheia),
+      // para nunca cobrir marcadores nem rótulos.
+      inst.zoomFora = zoomUi;
     }
     const legenda = h("ul", "mp-legenda");
     (op.dados.leyenda || []).forEach((l) => {
@@ -373,7 +530,8 @@
     desenhar(inst);
     enquadrar(inst);
     if (window.ResizeObserver) {
-      const obs = new ResizeObserver(() => escalarNos(inst));
+      // Se a área mudar (girar o celular, abrir o painel), a carta enquadrada continua inteira.
+      const obs = new ResizeObserver(() => { if (inst.enquadrado) enquadrar(inst); else escalarNos(inst); });
       obs.observe(inst.svg);
       inst.limpar.push(() => obs.disconnect());
     }
@@ -381,7 +539,10 @@
       painel(inst);
       lista(inst);
       ligarGestos(inst);
+      ligarTeclado(inst);
     }
+    // Rótulos medidos de novo quando a fonte da carta termina de carregar (a plaqueta acompanha).
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (instancias.get(alvo) === inst) escalarNos(inst); });
     if (op.foco) focar(inst, op.foco);
     return inst;
   }
@@ -392,6 +553,8 @@
     if (!inst) return null;
     inst.dados = dados;
     if (inst.sel && !dados.nos.some((n) => n.id === inst.sel)) inst.sel = null;
+    const resumo = inst.alvo.querySelector(".mp-resumo");
+    if (resumo) resumo.textContent = dados.resumo || resumoDoMapa(dados);
     desenhar(inst);
     aplicarVista(inst);
     if (!inst.somenteLeitura) { painel(inst); lista(inst); }
