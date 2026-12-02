@@ -9,11 +9,12 @@ from __future__ import annotations
 
 from app.engine.math import ATTRIBUTES
 
-# Origem (sufixo da semente) → rótulo, quem rola e o que o dado decide.
+# Origem (sufixo da semente) → rótulo e quem rola. Os títulos dizem de quem é o dado:
+# "Seu ataque" é do jogador; o do inimigo leva o nome dele (ver _rotular).
 ORIGENS = {
     "teste": ("Teste", "jogador"),
-    "ataque": ("Ataque", "jogador"),
-    "tecnica": ("Técnica", "jogador"),
+    "ataque": ("Seu ataque", "jogador"),
+    "tecnica": ("Sua técnica", "jogador"),
     "inimigos": ("Ataque inimigo", "inimigo"),
     "oportunidade": ("Ataque de oportunidade", "inimigo"),
     "risco": ("Perigo", "perigo"),
@@ -21,13 +22,22 @@ ORIGENS = {
     "bonus": ("Dado de bônus", "jogador"),
     "inspiracao": ("Inspiração Heroica", "jogador"),
     "dominio": ("Domínio", "jogador"),
-    "furtividade": ("Furtividade", "jogador"),
+    "furtividade": ("Teste de Furtividade", "jogador"),
     "retomar": ("Retomar Fôlego", "jogador"),
     "curto": ("Descanso curto", "jogador"),
     "pocao": ("Poção", "jogador"),
-    "veneno": ("Veneno", "jogador"),
+    "veneno": ("Salvaguarda contra veneno", "jogador"),
     "iniciativa": ("Iniciativa", "jogador"),
+    "mascara": ("Teste de Enganação", "jogador"),
+    "olho": ("Teste de Percepção", "jogador"),
 }
+
+# Rolagens que nascem dentro de outra (reação do herói no turno do inimigo, eco aliado,
+# salvaguarda do inimigo): o marcador decide o dono do dado, não o sufixo final.
+MARCADORES = ("aliados", "reacao", "sair", "area")
+
+# Ataques e técnicas rolam o d20 e depois o efeito no mesmo gerador: cada um vira um cartão.
+COM_FASES = {"ataque", "tecnica", "inimigos", "oportunidade", "reacao", "aliados"}
 
 NOMES_ATRIBUTO = {
     "forca": "Força", "agilidade": "Agilidade", "vigor": "Vigor",
@@ -37,9 +47,18 @@ NOMES_ATRIBUTO = {
 DADOS_VALIDOS = {4, 6, 8, 10, 12, 20, 100}
 
 
-def _origem(semente: str, base: str) -> str:
+def _partes(semente: str, base: str) -> list[str]:
     resto = semente[len(base):] if base and semente.startswith(base) else semente
-    partes = [p for p in resto.split("|") if p]
+    return [p for p in resto.split("|") if p]
+
+
+def _origem(semente: str, base: str) -> str:
+    partes = _partes(semente, base)
+    for marcador in MARCADORES:
+        if marcador in partes:
+            if marcador == "sair":
+                return "sair_inimigo" if ("inimigos" in partes or "oportunidade" in partes) else "sair"
+            return marcador
     for parte in reversed(partes):
         if parte in ORIGENS:
             return parte
@@ -50,44 +69,98 @@ def _grupo(chave: str, rotulo: str, quem: str) -> dict:
     return {"chave": chave, "rotulo": rotulo, "quem": quem, "dados": []}
 
 
+def _rotular(origem: str, fase: str, nome: str, rolagem: dict) -> tuple[str, str]:
+    """Título do cartão e quem rola, a partir da origem do dado e do nome anotado pelo motor."""
+    efeito = fase == "efeito"
+    if origem == "ataque":
+        return ("Seu dano" if efeito else "Seu ataque"), "jogador"
+    if origem == "tecnica":
+        if efeito:
+            return "Efeito da técnica", "jogador"
+        return (str(rolagem["rotulo"]) if rolagem.get("rotulo") else "Sua técnica"), "jogador"
+    if origem == "inimigos":
+        if nome:
+            return (f"Dano de {nome}" if efeito else f"Ataque de {nome}"), "inimigo"
+        return ("Dano inimigo" if efeito else "Ataque inimigo"), "inimigo"
+    if origem == "oportunidade":
+        if nome:
+            return (f"Dano de {nome} (oportunidade)" if efeito else f"Ataque de oportunidade de {nome}"), "inimigo"
+        return ("Dano do ataque de oportunidade" if efeito else "Ataque de oportunidade"), "inimigo"
+    if origem == "reacao":
+        sufixo = f": {nome}" if nome else ""
+        return ("Seu dano (reação)" if efeito else f"Sua reação{sufixo}"), "reacao"
+    if origem == "aliados":
+        quem = nome or "aliado"
+        return (f"Dano de {quem}" if efeito else f"Ataque de {quem}"), "aliado"
+    if origem in {"sair_inimigo", "area"}:
+        return (f"Salvaguarda de {nome}" if nome else "Salvaguarda do inimigo"), "inimigo"
+    if origem == "iniciativa":
+        # A iniciativa rola sozinha (sem clique): é a ordem do combate, não a ação do jogador.
+        return (f"Iniciativa de {nome}" if nome else "Sua iniciativa"), "iniciativa"
+    if origem == "sair":
+        return "Sua salvaguarda", "jogador"
+    if origem == "teste" and rolagem.get("rotulo"):
+        rotulo = str(rolagem["rotulo"])
+        return (rotulo if rotulo.startswith("Salvaguarda") else f"Teste de {rotulo}"), "jogador"
+    return ORIGENS.get(origem, ("Rolagem", "jogador"))
+
+
+def _conta_do_dano(dados: list[dict], dano: dict) -> str:
+    """"D6 1 + modificador 2 = 3 contundente", com a resistência quando ela muda o total."""
+    texto = " + ".join(f"{d['tipo'].upper()} {d['valor']}" for d in dados)
+    mod = int(dano.get("mod") or 0)
+    if mod:
+        texto += f" {'+' if mod > 0 else '−'} modificador {abs(mod)}"
+    bruto, final = int(dano.get("bruto") or 0), int(dano.get("final") or 0)
+    tipo = str(dano.get("tipo") or "").strip()
+    texto += f" = {bruto}"
+    if final != bruto:
+        texto += f" → {final} (resistência/vulnerabilidade)"
+    return texto + (f" {tipo}" if tipo else "")
+
+
 def montar_pedido(registro: list[dict], base: str, rolagem: dict | None = None) -> dict | None:
     """Agrupa os dados rolados na ordem em que o motor rolou.
 
     Devolve None quando a ação não rolou nada: aí a mesa não aparece.
     """
     rolagem = rolagem or {}
+    # Notas do motor (rng.anotar): quem rolou e a conta do dano, por origem.
+    notas: dict[str, dict] = {}
+    for item in registro:
+        if item.get("nota"):
+            notas.setdefault(str(item.get("origem") or ""), {}).update(item["nota"])
     grupos: list[dict] = []
     atual: dict | None = None
     for item in registro:
         lados = int(item.get("lados") or 0)
         if lados not in DADOS_VALIDOS:
             continue
-        origem = _origem(str(item.get("origem") or ""), base)
-        rotulo, quem = ORIGENS.get(origem, ("Rolagem", "jogador"))
-        # Ataques e técnicas rolam o d20 e depois o dano no mesmo gerador: separa em dois grupos.
+        semente = str(item.get("origem") or "")
+        origem = _origem(semente, base)
+        nota = notas.get(semente, {})
         fase = "d20" if lados == 20 else "efeito"
-        if origem == "teste" and rolagem.get("rotulo"):
-            nome = str(rolagem["rotulo"])
-            rotulo = nome if nome.startswith("Salvaguarda") else f"Teste de {nome}"
-        if origem == "tecnica" and rolagem.get("rotulo") and fase == "d20":
-            rotulo = str(rolagem["rotulo"])
-        if origem in {"ataque", "tecnica", "inimigos", "oportunidade"} and fase == "efeito":
-            rotulo = {"ataque": "Dano", "tecnica": "Efeito da técnica", "inimigos": "Dano inimigo", "oportunidade": "Dano inimigo"}[origem]
-        chave = f"{item.get('origem')}|{fase if origem in {'ataque', 'tecnica', 'inimigos', 'oportunidade'} else ''}"
+        rotulo, quem = _rotular(origem, fase, str(nota.get("nome") or ""), rolagem)
+        chave = f"{semente}|{fase if origem in COM_FASES else ''}"
         if atual is None or atual["chave"] != chave:
             atual = _grupo(chave, rotulo, quem)
+            if fase == "efeito" and isinstance(nota.get("dano"), dict):
+                atual["dano"] = nota["dano"]
             grupos.append(atual)
         atual["dados"].append({"tipo": f"d{lados}", "valor": int(item["valor"])})
 
     # Técnica de cura ou de vigor rola um d20 que não decide nada: não pede esse dado ao jogador.
     if rolagem.get("tipo") == "tecnica" and rolagem.get("efeito") in {"cura", "vigor"}:
-        grupos = [g for g in grupos if not (g["chave"].endswith("|d20") and _origem(g["chave"], base) == "tecnica")]
+        grupos = [g for g in grupos if not (g["chave"].endswith("|d20") and _origem(g["chave"].rsplit("|", 1)[0], base) == "tecnica")]
 
     if not grupos:
         return None
     for indice, g in enumerate(grupos):
         g["id"] = f"g{indice}"
         del g["chave"]
+        dano = g.pop("dano", None)
+        if dano:
+            g["conta"] = _conta_do_dano(g["dados"], dano)
     return {"grupos": grupos, "resumo": resumo_mecanico(rolagem)}
 
 

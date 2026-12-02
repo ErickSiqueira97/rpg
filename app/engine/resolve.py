@@ -24,7 +24,7 @@ from app.engine import fontes
 from app.engine import habilidades as habs
 from app.engine import usos
 from app.engine.dados import montar_pedido
-from app.engine.rng import registrar_dados, roll_d20, roll_die, roller
+from app.engine.rng import anotar, registrar_dados, roll_d20, roll_die, roller
 from app.engine.sheet import extra_attacks, hp_at_level_one, proficiency_bonus
 
 RISK_DICE = {
@@ -241,10 +241,25 @@ def resolve_action(
         world = json.loads(json.dumps(world))
         pre_lines = [*objetos.processar(world, action, int(world.get("turnoAtual") or 0)), *objetos.alcance_dialogo(world, action)]
     with registrar_dados() as registro:
+        init_lines: list[str] = []
+        if not abertura:
+            # Iniciativa (5e): com o combate já em andamento e sem ordem rolada, rola agora;
+            # quem passar o herói age antes da primeira ação dele.
+            world, init_lines = _iniciativa_antes_da_acao(character, world, seed, mode, profile)
         res = _resolve_action(
             character=character, world=world, action=action, intent=intent, seed=seed,
             mode=mode, profile=profile, abertura=abertura, now=now,
         )
+        if not abertura and isinstance(res.get("mundo"), dict):
+            # Combate que começou nesta ação (o herói atacou primeiro): rola a ordem para as próximas
+            # rodadas; combate que acabou: limpa a ordem.
+            init_lines += _iniciativa_depois_da_acao(character, res["mundo"], seed)
+    if init_lines:
+        antes = [linha for linha in init_lines if not linha.startswith("🎲 Iniciativa rolada")]
+        depois = [linha for linha in init_lines if linha.startswith("🎲 Iniciativa rolada")]
+        res["linhas"] = [*antes, *(res.get("linhas") or []), *depois]
+        if isinstance(res.get("mundo"), dict):
+            res["mundo"]["ultimaLinhas"] = list(res["linhas"])
     if pre_lines:
         res["linhas"] = [*pre_lines, *(res.get("linhas") or [])]
         if isinstance(res.get("mundo"), dict):
@@ -336,7 +351,8 @@ def _resolve_action(
     world["peGastoNoTurno"] = 0
     world["defesa"] = False
     # Cada ação do jogador é uma rodada: zera quem já agiu e as reações gastas.
-    world["inimigosAgiram"] = []
+    # Quem ganhou a iniciativa e já agiu antes do herói nesta primeira rodada não age de novo.
+    world["inimigosAgiram"] = list(world.pop("agiramAntesDoHeroi", None) or [])
     world["oportunidadeUsada"] = False
     world["acaoBonusUsada"] = False
     form_lines = [*_round_start(character, world, sheet, seed, mode, profile), *_tick_forms(character, world, sheet, seed, mode)]
@@ -1758,6 +1774,7 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
             target["ativo"] = True
             bonus = enemy_save_bonus(target, save_attr)
             wet = dmg_type in sum((cond.CONDICOES.get(c, {}).get("vantagemContra") or [] for c in cond.ativas(target)), [])
+            anotar(f"{seed}|area|{index}", nome=str(target.get("nome") or "o inimigo"))
             _sd, save_used, _sm = roll_d20(roller(f"{seed}|area|{index}"), False, wet)
             saved = save_used + bonus >= dc
             amount = full // 2 if saved else full
@@ -1883,7 +1900,8 @@ def _utility_effect(world: dict, sheet: dict, efeito: dict, intent: dict, action
     return lines
 
 
-def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profile: str, *, single_opportunity: bool = False) -> list[str]:
+def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profile: str, *, single_opportunity: bool = False,
+                apenas: set[str] | None = None) -> list[str]:
     from app.engine.combat import apply_resistance
     from app.engine.sheet import armor_class
 
@@ -1909,6 +1927,9 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
             for pos, item in enumerate(world.get("inimigos") or [])
             if _active_enemy(item)
         ][:3]
+        if apenas is not None:
+            # Só quem ganhou a iniciativa do herói (age antes dele na primeira rodada).
+            slots = [(slot, item) for slot, item in slots if _enemy_key(item) in apenas]
         targets = [item for slot, item in slots if slot not in acted]
         world["inimigosAgiram"] = [*acted, *(slot for slot, _item in slots if slot not in acted)]
     player_ac = armor_class(character.attributes, sheet, world)
@@ -1926,6 +1947,8 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
             lines.append(f"⏸️ {name} perde a ação.")
             continue
         head = f"⚡ Ataque de oportunidade — {name}" if single_opportunity else f"🛡️ {name} ataca"
+        # Só para a mesa de dados: quem rola este ataque (não muda nenhum número).
+        anotar(f"{seed}|{index}", nome=str(name))
         rng = roller(f"{seed}|{index}")
         hidden = bool((world.get("furtivo") or {}).get("escondido")) and not world.get("pvp")
         ambush = bool(enemy.pop("emboscada", False))
@@ -1961,6 +1984,9 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
             rolls.append(roll_die(rng, sides))
         raw = max(1, sum(rolls) + int(enemy.get("danoMod") or 2))
         damage = apply_resistance(raw, dmg_type, _character_resistances(sheet, world))
+        # A mesa mostra a conta inteira do dano: dados + modificador = total (e a resistência, se houver).
+        anotar(f"{seed}|{index}", nome=str(name), dano={"mod": int(enemy.get("danoMod") or 2), "bruto": raw,
+                                                        "final": damage, "tipo": dmg_type})
         _apply_damage(world, damage, mode=mode, profile=profile, crit=crit, sheet=sheet)
         if damage > 0:
             enemy["feriuHeroi"] = True
@@ -1968,6 +1994,87 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
         lines.append(f"{head}: {used} + {atk} = {total} vs CA {player_ac} — {tag} · {damage} {dmg_type}. Vida {world.get('vida')}/{world.get('vidaMax')}.")
         lines.extend(_enemy_escape(enemy, f"{seed}|sair|{index}"))
     return lines
+
+
+def _iniciativa_suportada(world: dict) -> bool:
+    # Duelo e campanha em grupo têm ordem própria (app/engine/duel.py e app/grupo.py).
+    return not world.get("pvp") and not world.get("heroiChave")
+
+
+def _rolar_iniciativa(character, world: dict, seed: str) -> list[str]:
+    """Rola d20 + Agilidade do herói e d20 + iniciativa de cada inimigo ativo e grava a ordem.
+
+    5.2: quem é surpreendido (herói escondido ao começar a luta) rola com Desvantagem. Empate: o herói antes."""
+    hero_mod = modifier(int((character.attributes or {}).get("agilidade", 10)))
+    hero_rng = roller(seed + "|iniciativa|heroi")
+    _d, hero_d20, _m = roll_d20(hero_rng, False, False)
+    nome_heroi = str(getattr(character, "name", "") or "Você")
+    ordem = [{"chave": "heroi", "nome": nome_heroi, "heroi": True, "d20": hero_d20, "mod": hero_mod, "valor": hero_d20 + hero_mod}]
+    surpresos = bool((world.get("furtivo") or {}).get("escondido"))
+    for index, enemy in enumerate(_active_enemies(world)):
+        nome = str(enemy.get("nome") or "Opositor")
+        mod = int(enemy.get("iniciativa") or 0)
+        anotar(f"{seed}|iniciativa|{index}", nome=nome)
+        _d, d20, _m = roll_d20(roller(f"{seed}|iniciativa|{index}"), False, surpresos)
+        ordem.append({"chave": _enemy_key(enemy), "nome": nome, "heroi": False, "d20": d20, "mod": mod, "valor": d20 + mod})
+    # Ordem estável: maior total primeiro; empate fica com o herói (e entre inimigos, a ordem de entrada).
+    ordem.sort(key=lambda item: (-item["valor"], 0 if item["heroi"] else 1))
+    world["iniciativa"] = {"ativa": True, "ordem": ordem, "vez": "heroi", "rodada": 1}
+    partes = [f"{'Você' if item['heroi'] else item['nome']} {item['valor']} (d20 {item['d20']} {'+' if item['mod'] >= 0 else '−'} {abs(item['mod'])})"
+              for item in ordem]
+    return ["🎲 Iniciativa rolada: " + ", ".join(partes) + "." + (" (Inimigos surpresos: Desvantagem.)" if surpresos else "")]
+
+
+def _iniciativa_antes_da_acao(character, world: dict, seed: str, mode: str, profile: str) -> tuple[dict, list[str]]:
+    if not _iniciativa_suportada(world) or not _active_enemies(world) or (world.get("iniciativa") or {}).get("ativa"):
+        return world, []
+    if int(world.get("vida") or 0) <= 0:
+        return world, []
+    world = json.loads(json.dumps(world))
+    sheet = json.loads(json.dumps(character.sheet or {}))
+    lines = [linha.replace("🎲 Iniciativa rolada", "🎲 Iniciativa") for linha in _rolar_iniciativa(character, world, seed)]
+    ordem = world["iniciativa"]["ordem"]
+    pos_heroi = next(i for i, item in enumerate(ordem) if item["heroi"])
+    antes = {item["chave"] for item in ordem[:pos_heroi]}
+    if antes:
+        world["inimigosAgiram"] = []
+        world["iniciativa"]["vez"] = ordem[0]["chave"]
+        lines.append("⏩ Quem ganhou a iniciativa age antes de você.")
+        lines.extend(_enemy_turn(character, world, sheet, seed + "|iniciativa|inimigos", mode, profile, apenas=antes))
+        world["agiramAntesDoHeroi"] = list(world.get("inimigosAgiram") or [])
+        world["iniciativa"]["vez"] = "heroi"
+    return world, lines
+
+
+def _iniciativa_depois_da_acao(character, world: dict, seed: str) -> list[str]:
+    if not _iniciativa_suportada(world):
+        return []
+    ativos = _active_enemies(world)
+    estado = world.get("iniciativa") or {}
+    if not ativos or int(world.get("vida") or 0) <= 0 and world.get("morto"):
+        if estado.get("ativa"):
+            world["iniciativa"] = {**estado, "ativa": False}
+        return []
+    if not estado.get("ativa"):
+        linhas = _rolar_iniciativa(character, world, seed)
+        world["iniciativa"]["rodada"] = 2  # a rodada em que a luta começou já foi do herói
+        return linhas
+    # Combate seguindo: próxima rodada, a vez volta para o herói (o motor espera a ação dele).
+    # Inimigo que entrou no meio da luta rola e entra na ordem.
+    conhecidos = {item["chave"] for item in estado.get("ordem") or []}
+    novos = [e for e in ativos if _enemy_key(e) not in conhecidos]
+    ordem = list(estado.get("ordem") or [])
+    for index, enemy in enumerate(novos):
+        nome = str(enemy.get("nome") or "Opositor")
+        mod = int(enemy.get("iniciativa") or 0)
+        anotar(f"{seed}|iniciativa|novo|{index}", nome=nome)
+        _d, d20, _m = roll_d20(roller(f"{seed}|iniciativa|novo|{index}"), False, False)
+        ordem.append({"chave": _enemy_key(enemy), "nome": nome, "heroi": False, "d20": d20, "mod": mod, "valor": d20 + mod})
+    vivos = {_enemy_key(e) for e in ativos}
+    ordem = [item for item in ordem if item["heroi"] or item["chave"] in vivos]
+    ordem.sort(key=lambda item: (-item["valor"], 0 if item["heroi"] else 1))
+    world["iniciativa"] = {**estado, "ordem": ordem, "vez": "heroi", "rodada": int(estado.get("rodada") or 1) + 1}
+    return []
 
 
 def _allies_act(world: dict, seed: str) -> list[str]:
@@ -1980,6 +2087,7 @@ def _allies_act(world: dict, seed: str) -> list[str]:
         if not living:
             break
         target = living[0]
+        anotar(f"{seed}|{index}", nome=str(ally.get("nome") or "Eco"))
         rng = roller(f"{seed}|{index}")
         _dice, used, _modo = roll_d20(rng, *cond.lados_contra(target)[:2])
         atk = int(ally.get("ataque") or 4)
@@ -2001,6 +2109,7 @@ def _enemy_escape(enemy: dict, seed: str) -> list[str]:
         return []
     from app.engine.combat import enemy_save_bonus
 
+    anotar(seed, nome=str(enemy.get("nome") or "o inimigo"))
     return cond.tentar_sair(enemy, roller(seed), lambda a: (enemy_save_bonus(enemy, a), False, False), enemy.get("nome") or "O inimigo")
 
 
@@ -2046,6 +2155,7 @@ def _react_on_miss(character, world: dict, sheet: dict, enemy: dict, seed: str) 
     flat, adv, dis, _notes = _bonus_and_sides(character, sheet, world, kind="ataque", ability=ability, proficient=True)
     flat = clamp(flat, attack_bonus_cap(int(sheet.get("nivel") or 1)))[0]
     dis = dis or bool(reaction["efeito"].get("desvantagem"))
+    anotar(seed, nome=str(reaction["nome"]))
     rng = roller(seed)
     _dice, used, _modo = roll_d20(rng, adv, dis)
     ac = int(enemy.get("ca") or 13)
@@ -2513,6 +2623,11 @@ def format_locked(resolved: dict) -> str:
     }
     if resolved.get("npc"):
         payload["npcs"] = resolved["npc"]
+    if (resolved.get("rolagem") or {}).get("tipo") == "ataque":
+        # O narrador descreve o golpe com a arma real (ou os punhos), sem inventar outra.
+        from app.engine.equipment import golpe_do_heroi
+
+        payload["golpe"] = golpe_do_heroi(resolved.get("mundo") or {})["texto"]
     return (
         "RESULTADO_TRAVADO (não contradiga; não invente número, sucesso, PV, item, XP nem morte):\n"
         + json.dumps(payload, ensure_ascii=False)

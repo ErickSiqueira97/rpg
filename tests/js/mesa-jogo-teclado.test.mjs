@@ -127,3 +127,24 @@ test("com a preferência salva, a mesa já começa pulando a animação", async 
   assert.ok(registro.pulou >= 1);
   assert.equal(host.achar("mesa-jogo-pular"), null, "controles saem quando a mesa termina");
 });
+
+test("o cartão do ataque do jogador termina com 'Seu ataque', não com o ataque do inimigo que veio depois", async () => {
+  const host = new No("div");
+  const { abrirMesa } = mesaFalsa();
+  const combate = {
+    grupos: [
+      { rotulo: "Seu ataque", quem: "jogador", dados: [{ tipo: "d20", valor: 15 }] },
+      { rotulo: "Seu dano", quem: "jogador", dados: [{ tipo: "d8", valor: 5 }] },
+      { rotulo: "Ataque de Bandido", quem: "inimigo", dados: [{ tipo: "d20", valor: 9 }] },
+      { rotulo: "Dano de Bandido", quem: "inimigo", dados: [{ tipo: "d6", valor: 1 }], conta: "D6 1 + modificador 2 = 3 contundente" },
+    ],
+    resumo: null,
+  };
+  const fim = jogarPedido(host, combate, { abrirMesa, pularAnimacao: true });
+  await fim;
+  const caixa = host.achar("mesa-jogo");
+  assert.equal(host.achar("mesa-jogo-titulo").textContent, "Seu ataque");
+  const itens = host.achar("mesa-jogo-lista").children.map((c) => c.textContent);
+  assert.ok(itens.includes("Dano de Bandido: D6 1 + modificador 2 = 3 contundente"));
+  assert.ok(caixa);
+});

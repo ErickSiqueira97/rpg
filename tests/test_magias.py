@@ -9,6 +9,7 @@ from app.items import ITEMS
 from app.shop import COMERCIANTES
 from app.story import Character
 from app.techniques import MAGIAS, TECNICAS, aprendidas, aprender, publica, requisito_para_aprender, validar_tecnica
+from conftest import em_combate  # noqa: E402
 
 ATTRS = {"forca": 14, "agilidade": 14, "vigor": 12, "percepcao": 14, "intelecto": 16, "essencia": 14}
 TECNICA = {"tipo": "tecnica", "intencao": "tecnica", "circulo": 1}
@@ -34,7 +35,7 @@ def mundo(**extra):
 
 def turno(acao, sheet, world=None, seed="s", intent=TECNICA):
     heroi = Character("c", "u", "Lia", "Porto", "Grimorista", "", dict(ATTRS), sheet)
-    return resolve_action(character=heroi, world=world or mundo(), action=acao, intent=intent, seed=seed,
+    return resolve_action(character=heroi, world=em_combate(world or mundo()), action=acao, intent=intent, seed=seed,
                           mode="missao", profile="normal", abertura=False, now=0)
 
 

@@ -576,7 +576,9 @@ def format_sheet(character: Character) -> str:
 
 REGRA_PRESENTES = (
     "Regra de presença: só diga que um NPC está ausente se ele não estiver na lista de presentes. "
-    "Quem está na lista está aqui, ouve e pode responder; quem não está na lista não fala nem age na cena."
+    "Quem está na lista está aqui, ouve e pode responder; quem não está na lista não fala nem age na cena. "
+    "Não cite como presentes NPCs que não estão nessa lista: ninguém fora dela assiste à luta, observa, "
+    "torce, reage ou aparece ao lado do protagonista, nem durante o combate."
 )
 
 
@@ -651,6 +653,7 @@ def format_world(world: dict) -> str:
         "Equipado: " + (", ".join(
             str(entry.get("nome") if isinstance(entry, dict) else entry) for entry in (world.get("equipados") or {}).values()
         ) or "nada"),
+        _linha_golpe(world),
         "Pistas já descobertas (não esqueça nem contradiga): " + ("; ".join(world.get("pistas") or []) or "nenhuma"),
         "Desafios em andamento: " + ("; ".join(_challenge_lines(world)) or "nenhum"),
         "Vendedor/loja acessível: " + ("sim" if world.get("loja") else "não"),
@@ -684,6 +687,15 @@ def format_world(world: dict) -> str:
         *(quests or ["- nenhuma"]),
     ]
     return "\n".join(lines)
+
+
+def _linha_golpe(world: dict) -> str:
+    from app.engine.equipment import golpe_do_heroi
+
+    golpe = golpe_do_heroi(world)
+    if golpe["desarmado"]:
+        return "Ataque do protagonista: desarmado, com os punhos (não invente arma na mão dele)."
+    return f"Ataque do protagonista: {golpe['texto']} (é a arma equipada; não troque por outra arma)."
 
 
 def _describe_object(item: dict) -> str:
