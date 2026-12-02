@@ -85,6 +85,30 @@ def npc_na_cena(npc: dict, world: dict) -> bool:
     return not local or mesmo_local(local, cena_atual(world))
 
 
+def _ator_na_cena(ator: dict, world: dict) -> bool:
+    """Mesma regra de app.engine.npcs.em_cena, sem marcar nada no mundo (só consulta)."""
+    if ator.get("fugiu"):
+        return False
+    if ator.get("emCena"):
+        return True
+    local = _fold(world.get("local") or "")
+    return any(_fold(chave) and _fold(chave) in local for chave in ator.get("locais") or [] if chave)
+
+
+def npcs_presentes(world: dict) -> list[str]:
+    """Fonte única da verdade: quem está na cena agora, pelo estado do jogo.
+
+    O motor (diálogo sem alcance), o narrador (bloco do mundo) e a interface usam esta lista.
+    NPC conhecido conta pelo local dele; NPC com segredo conta pelo nome público quando está em cena."""
+    nomes = [str(npc["nome"]) for npc in world.get("npcs") or []
+             if isinstance(npc, dict) and npc.get("nome") and npc_na_cena(npc, world)]
+    segredos = world.get("segredos") if isinstance(world.get("segredos"), dict) else {}
+    for ator in segredos.get("atores") or []:
+        if isinstance(ator, dict) and ator.get("nomePublico") and _ator_na_cena(ator, world):
+            nomes.append(str(ator["nomePublico"]))
+    return list(dict.fromkeys(nomes))
+
+
 def _npc_presente(world: dict, nome: str) -> bool:
     for npc in world.get("npcs") or []:
         if isinstance(npc, dict) and _fold(npc.get("nome")) == _fold(nome):
@@ -138,14 +162,16 @@ def alcance_dialogo(world: dict, action: str) -> list[str]:
     linhas: list[str] = []
     if not re.search(FALAR, folded) and not re.search(r"^\s*\w+\s*,", folded):
         return linhas
+    presentes = {_fold(nome) for nome in npcs_presentes(world)}
     for npc in world.get("npcs") or []:
         if not isinstance(npc, dict) or not npc.get("nome"):
             continue
         primeiro = _fold(npc["nome"]).split()[0] if _fold(npc["nome"]).split() else ""
         if len(primeiro) < 3 or not re.search(r"\b" + re.escape(primeiro) + r"\b", folded):
             continue
-        # Ausente só quando se sabe onde ele está e não é aqui (o "lugar" inteiro não conta como local).
-        if not npc_na_cena(npc, world):
-            onde = f" (ficou em {local_do_npc(npc, world)})"
-            linhas.append(f"🗣️ {npc['nome']} não está aqui para ouvir você{onde}.")
+        # Ausente só quem não está na lista de presentes da cena (a mesma que o narrador recebe).
+        if _fold(npc["nome"]) in presentes:
+            continue
+        onde = local_do_npc(npc, world)
+        linhas.append(f"{npc['nome']} não está aqui para ouvir você" + (f" (ficou em {onde})." if onde else "."))
     return linhas

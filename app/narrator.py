@@ -7,7 +7,7 @@ from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, replace
 
 from app.config import Settings
-from app.db import Store
+from app.db import AberturaJaGravada, Store
 from app.gate import Gate, GateFull, GateTimeout
 from app.llm import NarratorUnavailable, log_narrator_failure, player_failure_text
 from app.missions import format_script, mission_by_id, opening_command
@@ -36,6 +36,7 @@ from app.story import (
     initial_world,
     moralizes,
     parse_narration,
+    repete_abertura,
     strip_moralizing,
     update_summary,
     use_character_name,
@@ -71,6 +72,8 @@ PROTECTED_WORLD = (
     "segredos", "furtivo", "ambiente",
 )
 
+JA_COMECOU = {"codigo": "ja_comecou", "mensagem": "A cena já foi aberta. Escreva o que você faz."}
+
 
 @dataclass
 class GameEvent:
@@ -101,7 +104,7 @@ class Narrator:
         if user.id in self._busy:
             yield GameEvent(
                 "erro",
-                {"codigo": "ocupado", "mensagem": "Você já tem um turno em andamento."},
+                {"codigo": "ocupado", "mensagem": "Você já tem um turno em andamento.", "emAndamento": True},
                 429,
             )
             return
@@ -139,11 +142,7 @@ class Narrator:
             )
             return
         if abertura and memory["mensagens"]:
-            yield GameEvent(
-                "erro",
-                {"codigo": "ja_comecou", "mensagem": "A saga já começou. Escreva o que você faz."},
-                400,
-            )
+            yield GameEvent("erro", JA_COMECOU, 400)
             return
         mission = mission_by_id(memory.get("roteiroId"))
         script_text = format_script(mission) if mission else ""
@@ -337,6 +336,31 @@ class Narrator:
                             parsed = again
                     except NarratorUnavailable:
                         pass
+                abertura_gravada = next((m["content"] for m in memory["mensagens"] if m.get("role") == "narrator"), "")
+                if not abertura and repete_abertura(parsed.narrative, abertura_gravada):
+                    # A abertura é gravada uma vez por cena: o turno não pode recontá-la.
+                    retry = list(package.messages) + [
+                        {"role": "assistant", "content": "".join(raw)},
+                        {"role": "user", "content": (
+                            "Esta narração repete a abertura da cena, que já está no log. Reescreva só o que acontece "
+                            "agora, a partir da ação do jogador, sem recontar a chegada nem apresentar o lugar de novo."
+                        )},
+                    ]
+                    try:
+                        retried, model, provider_prompt, provider_completion = await self._gather(
+                            route, retry, expect="prose"
+                        )
+                        again = parse_narration(retried)
+                        if (again.narrative.strip() and not contradicts(again.narrative, resolved)
+                                and not repete_abertura(again.narrative, abertura_gravada)):
+                            parsed = again
+                    except NarratorUnavailable:
+                        pass
+                    if repete_abertura(parsed.narrative, abertura_gravada):
+                        parsed = replace(parsed, narrative=memoria.narrativa_segura(resolved, locked_world), beat="", patch={})
+                    rewritten_abertura = True
+                else:
+                    rewritten_abertura = False
                 if vazamentos(parsed.narrative, locked_world) or termos_secretos(locked_world):
                     parsed = replace(
                         parsed,
@@ -382,7 +406,7 @@ class Narrator:
                         narracao_valida = False
                     diagnosticos.append(memoria.diagnostico(
                         "validacao", message_count, {"problemas": problemas, "reescrita": reescrita}))
-                rewritten = bool(problemas)
+                rewritten = bool(problemas) or rewritten_abertura
                 if moralizes(parsed.narrative):
                     # O narrador não dá sermão por linguagem: pede reescrita e, se insistir, corta as frases.
                     retry = list(package.messages) + [
@@ -515,23 +539,30 @@ class Narrator:
                 saga_name = world.get("saga")
                 if saga_name and saga_name != "a revelar":
                     title = str(saga_name)[:80]
-                self.store.save_turn(
-                    user_id=user.id,
-                    saga_id=saga_id,
-                    player_text=player_text,
-                    narrative=narrative,
-                    world=world,
-                    summary=summary,
-                    title=title,
-                    route=route,
-                    model=model or route,
-                    estimated_prompt_tokens=package.estimated_tokens,
-                    estimated_completion_tokens=estimate_tokens(narrative),
-                    provider_prompt_tokens=provider_prompt,
-                    provider_completion_tokens=provider_completion,
-                    now=now,
-                    memoria=registro,
-                )
+                try:
+                    self.store.save_turn(
+                        user_id=user.id,
+                        saga_id=saga_id,
+                        player_text=player_text,
+                        narrative=narrative,
+                        world=world,
+                        summary=summary,
+                        title=title,
+                        route=route,
+                        model=model or route,
+                        estimated_prompt_tokens=package.estimated_tokens,
+                        estimated_completion_tokens=estimate_tokens(narrative),
+                        provider_prompt_tokens=provider_prompt,
+                        provider_completion_tokens=provider_completion,
+                        now=now,
+                        memoria=registro,
+                        abertura=abertura,
+                    )
+                except AberturaJaGravada:
+                    # Outra requisição (refresh, reconexão, outra aba) já gravou a abertura desta cena:
+                    # esta não regrava nem reexibe; o cliente recarrega o histórico.
+                    yield GameEvent("erro", JA_COMECOU, 400)
+                    return
                 saved = True
                 self.store.clear_pending_rolls(saga_id)
                 if mission_terminal(world):
