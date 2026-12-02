@@ -142,6 +142,7 @@ MAGIAS = [
 ]
 for _magia in MAGIAS:
     TECNICAS[_magia["id"]] = {"fonte": "pergaminho", **_magia}
+_IDS_MAGIAS = {m["id"] for m in MAGIAS}
 
 
 def validar_tecnica(tecnica: dict) -> list[str]:
@@ -278,7 +279,17 @@ def estado_tecnicas(sheet: dict, attributes: dict) -> dict:
             estado = "bloqueada"  # trilha fixa da Via: o jogador vê o que vem pela frente
         else:
             continue  # desconhecida: não aparece
-        linhas.append({**publica(tecnica), "estado": estado, "requisito": requisito_para_aprender(tecnica, sheet)})
+        linhas.append({**publica(tecnica), "estado": estado, "requisito": requisito_para_aprender(tecnica, sheet),
+                       **carta(tecnica, sheet, attributes, estado)})
+    # Hub: pergaminhos da Via (ou de qualquer Via) que o herói ainda não achou. Lista à parte para não
+    # mudar `tecnicas` do cliente antigo.
+    conhecidas = {linha["id"] for linha in linhas}
+    sem_pergaminho = [
+        {**publica(t), "estado": "sem_pergaminho", "requisito": "Ache e estude o pergaminho desta técnica.",
+         **carta(t, sheet, attributes, "sem_pergaminho")}
+        for t in TECNICAS.values()
+        if via is not None and t["fonte"] == "pergaminho" and t["id"] not in conhecidas and t["via"] in {via, "*"}
+    ]
     from app.engine import fontes
 
     copia = dict(sheet)  # o painel do dia não grava nada na ficha
@@ -287,6 +298,11 @@ def estado_tecnicas(sheet: dict, attributes: dict) -> dict:
         "limiteDeck": limite_deck(sheet, attributes) if via is not None else 0,
         "deck": preparadas,
         "tecnicas": linhas,
+        "semPergaminho": sem_pergaminho,
+        "trilha": trilha_da_via(sheet, linhas + sem_pergaminho) if via is not None else None,
+        "nivel": int(sheet.get("nivel") or 1),
+        "circuloMax": circulo_maximo(sheet) if via is not None else 0,
+        "viaId": via or "",
         "fontes": fontes.publicas(sheet),
         "habilidades": __import__("app.engine.habilidades", fromlist=["publicas"]).publicas(sheet),
         "kit": __import__("app.poderes_mundo", fromlist=["kit_publico"]).kit_publico(sheet),
@@ -296,6 +312,187 @@ def estado_tecnicas(sheet: dict, attributes: dict) -> dict:
         "votos": fontes.votos(sheet) if fontes.tem(sheet, "voto") else None,
         "restricoesVoto": [{"id": k, "nome": v} for k, v in fontes.RESTRICOES_VOTO.items()],
     }
+
+
+# ------------------------------------------------------------------ hub de Técnicas (só exibição)
+# Mapeamento da ART-BIBLE ("Técnicas como cartas"): a moldura é a mesma do inventário.
+RARIDADE_NOME = {"comum": "Comum", "incomum": "Incomum", "raro": "Raro", "epico": "Épico", "lendario": "Lendário"}
+NAIPE_DO_MODO = {
+    "ataque": "espadas", "area": "espadas",
+    "reacao": "paus",
+    "condicao": "ouros", "utilidade": "ouros",
+    "cura": "copas", "vigor": "copas",
+}
+TIPO_DO_NAIPE = {"espadas": "Ataque", "paus": "Defesa", "ouros": "Magia", "copas": "Suporte"}
+# Ícone provisório do inventário (static/inventario.js, FORMAS) para técnica sem gravura própria.
+ICONE_PROVISORIO = {"espadas": "espada", "paus": "escudo", "ouros": "runa", "copas": "pocao"}
+MANIFESTO_ARTE = "static/img/tecnicas/manifesto.json"
+_manifesto_cache: dict | None = None
+
+
+def raridade(tecnica: dict) -> str:
+    """Peso da técnica: truque = comum; círculo 1 da Via = incomum; círculo 1 de pergaminho = raro;
+    círculo 2 = épico; círculo 3 ou mais = lendário."""
+    c = int(tecnica["circulo"])
+    if c <= 0:
+        return "comum"
+    if c == 1:
+        return "raro" if tecnica["fonte"] == "pergaminho" else "incomum"
+    return "epico" if c == 2 else "lendario"
+
+
+def naipe(tecnica: dict) -> str:
+    return NAIPE_DO_MODO.get(tecnica["modo"], "ouros")
+
+
+def _manifesto_completo() -> dict:
+    global _manifesto_cache
+    if _manifesto_cache is None:
+        import json
+        from pathlib import Path
+
+        caminho = Path(__file__).resolve().parent.parent / MANIFESTO_ARTE
+        try:
+            _manifesto_cache = json.loads(caminho.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            _manifesto_cache = {}
+    return _manifesto_cache
+
+
+def manifesto_arte() -> dict:
+    """Arte por técnica (static/img/tecnicas/manifesto.json). Sem arquivo: tudo provisório."""
+    return _manifesto_completo().get("tecnicas") or {}
+
+
+def arte(tecnica: dict) -> dict:
+    entrada = manifesto_arte().get(tecnica["id"]) or {}
+    return {
+        "url": entrada.get("arte") or None,
+        "provisorio": entrada.get("provisorio") or ICONE_PROVISORIO[naipe(tecnica)],
+        "todo": bool(entrada.get("todo", True)),
+    }
+
+
+def nivel_do_circulo(sheet: dict, circulo: int) -> int | None:
+    """Menor nível em que a ficha alcança o círculo (mesma tabela do motor). None = nunca."""
+    for nivel in range(1, 21):
+        if circulo_maximo({**sheet, "nivel": nivel}) >= circulo:
+            return nivel
+    return None
+
+
+def situacao(tecnica: dict, sheet: dict, estado: str) -> dict:
+    """Estado calculado para a carta e a trilha: feito, pronto, bloqueado (com nível) ou sem pergaminho."""
+    if estado in {"preparada", "aprendida"}:
+        return {"situacao": "feito", "nivelLiberado": None}
+    if estado == "sem_pergaminho":
+        return {"situacao": "sem_pergaminho", "nivelLiberado": nivel_do_circulo(sheet, tecnica["circulo"])}
+    motivo = requisito_para_aprender(tecnica, sheet)
+    if estado == "descoberta" and not motivo:
+        return {"situacao": "pronto", "nivelLiberado": None}
+    nivel = nivel_do_circulo(sheet, tecnica["circulo"]) if tecnica["circulo"] > circulo_maximo(sheet) else None
+    return {"situacao": "bloqueado", "nivelLiberado": nivel}
+
+
+def regra(tecnica: dict, sheet: dict, attributes: dict) -> dict:
+    """Números do quadro "Regra · SRD 5.2", com as mesmas contas de `_technique` (app/engine/resolve.py)."""
+    from app.catalog import PE_COST, VIAS
+    from app.engine.math import ATTR_NAMES, attack_bonus_cap, clamp
+    from app.engine.resolve import technique_dc
+    from app.engine.sheet import proficiency_bonus
+
+    via_id = tecnica["via"] if tecnica["via"] not in {"", "*"} else str(sheet.get("viaId") or "")
+    via = next((v for v in VIAS if v["id"] == via_id), None)
+    atributo = tecnica.get("atributo") or (via["atributo"] if via else "intelecto")
+    nivel = int(sheet.get("nivel") or 1)
+    mod = modifier(int((attributes or {}).get(atributo, 10)))
+    prof = proficiency_bonus(sheet)
+    bonus, _ = clamp(mod + prof, attack_bonus_cap(nivel))
+    cd, _ = technique_dc(nivel, mod, prof)
+    c = int(tecnica["circulo"])
+    modo = tecnica["modo"]
+    efeito = tecnica.get("efeito") or {}
+    dano = tecnica.get("dano") or (via["dano"] if via and modo in {"ataque", "area"} else "")
+    saida = {
+        "atributo": atributo, "atributoNome": ATTR_NAMES.get(atributo, atributo.capitalize()), "mod": mod, "prof": prof,
+        "rolagem": None, "bonusAtaque": None, "cd": None, "salvar": None, "salvarNome": None,
+        "dados": None, "fixo": 0, "somaMod": False, "media": None, "alvos": 1, "dano": dano, "metadeNaSalvaguarda": False,
+        "custoPe": 0 if c == 0 else PE_COST.get(c, 2),
+    }
+    qtd = 2 if c == 0 else c + 2
+    if modo == "ataque":
+        saida.update(rolagem="ataque", bonusAtaque=bonus, dados={"qtd": qtd, "lados": 6}, somaMod=True)
+        saida["media"] = max(1, int(qtd * 3.5 + mod))
+    elif modo == "area":
+        salvar = str(efeito.get("salvar") or "agilidade")
+        saida.update(rolagem="salvaguarda", cd=cd, salvar=salvar, salvarNome=ATTR_NAMES[salvar], dados={"qtd": qtd, "lados": 6},
+                     somaMod=True, alvos=int(efeito.get("alvos") or 3), metadeNaSalvaguarda=True)
+        saida["media"] = max(1, int(qtd * 3.5 + mod))
+    elif modo == "condicao":
+        salvar = efeito["salvar"]
+        saida.update(rolagem="salvaguarda", cd=cd, salvar=salvar, salvarNome=ATTR_NAMES[salvar])
+        if efeito.get("dano"):
+            n = int(efeito["dano"])
+            saida.update(dados={"qtd": n, "lados": 6}, media=max(1, int(n * 3.5)))
+    elif modo == "cura":
+        n = max(1, c + 1)
+        saida.update(dados={"qtd": n, "lados": 6}, somaMod=True, media=max(1, int(n * 3.5 + mod)))
+    elif modo == "vigor":
+        fixo = 4 + 5 * max(0, c - 1)
+        saida.update(dados={"qtd": 2, "lados": 4}, fixo=fixo, media=int(2 * 2.5 + fixo))
+    elif modo == "utilidade" and efeito.get("salvar"):
+        salvar = efeito["salvar"]
+        saida.update(rolagem="salvaguarda", cd=cd, salvar=salvar, salvarNome=ATTR_NAMES.get(salvar, salvar))
+    return saida
+
+
+def carta(tecnica: dict, sheet: dict, attributes: dict, estado: str) -> dict:
+    """Campos novos da carta (acréscimos ao formato de `publica`)."""
+    n = naipe(tecnica)
+    r = raridade(tecnica)
+    c = int(tecnica["circulo"])
+    from app.catalog import PE_COST
+
+    return {
+        "raridade": r, "raridadeNome": RARIDADE_NOME[r], "naipe": n, "tipo": TIPO_DO_NAIPE[n],
+        "tempo": "Reação" if tecnica["modo"] == "reacao" else "Ação",
+        "custoPe": 0 if c == 0 else PE_COST.get(c, 2),
+        "alcance": None,  # o catálogo ainda não tem alcance (docs/ux/hub-tecnicas.md)
+        "arte": arte(tecnica),
+        "usos": tecnica.get("usos"),
+        "regra": regra(tecnica, sheet, attributes),
+        **situacao(tecnica, sheet, estado),
+    }
+
+
+def trilha_da_via(sheet: dict, linhas: list[dict]) -> dict | None:
+    """Constelação da Via: técnicas da Via por círculo e os próximos círculos (marcos), com o estado de cada nó."""
+    from app.catalog import VIAS
+
+    via_id = str(sheet.get("viaId") or "")
+    via = next((v for v in VIAS if v["id"] == via_id), None)
+    if via is None or via_da_ficha(sheet) is None:
+        return None
+    por_id = {linha["id"]: linha for linha in linhas}
+    nos = []
+    # Só a trilha própria da Via (`_TABELA`); as magias de pergaminho geral ficam na grade.
+    proprias = (t for t in TECNICAS.values() if t["via"] == via_id and t["id"] not in _IDS_MAGIAS)
+    for tecnica in sorted(proprias, key=lambda t: (t["circulo"], t["fonte"] != "via", t["nome"])):
+        linha = por_id.get(tecnica["id"])
+        if linha is None:
+            continue
+        nos.append({"id": tecnica["id"], "nome": tecnica["nome"], "circulo": tecnica["circulo"], "fonte": tecnica["fonte"],
+                    "raridade": linha["raridade"], "naipe": linha["naipe"], "arte": linha["arte"],
+                    "situacao": linha["situacao"], "nivel": nivel_do_circulo(sheet, tecnica["circulo"]) or None})
+    maior = max((t["circulo"] for t in TECNICAS.values() if t["via"] == via_id and t["id"] not in _IDS_MAGIAS), default=0)
+    for c in range(maior + 1, maior + 3):
+        nivel = nivel_do_circulo(sheet, c)
+        if nivel is None:
+            break
+        nos.append({"id": "", "nome": f"Círculo {c}", "circulo": c, "fonte": "marco", "raridade": raridade({"circulo": c, "fonte": "via"}),
+                    "naipe": "ouros", "arte": None, "situacao": "feito" if circulo_maximo(sheet) >= c else "bloqueado", "nivel": nivel})
+    return {"via": via_id, "viaNome": via["nome"], "arte": _manifesto_completo().get("vias", {}).get(via_id),
+            "nivel": int(sheet.get("nivel") or 1), "circuloMax": circulo_maximo(sheet), "nos": nos}
 
 
 def publica(tecnica: dict) -> dict:

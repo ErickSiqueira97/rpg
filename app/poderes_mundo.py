@@ -81,6 +81,10 @@ SUBCLASSE_PODERES = {
 
 # ---------------------------------------------------------------- Etapa 5: instrutores
 
+# Retrato provisório de cada instrutor (busto de raça já existente em static/img/retratos/racas/) até os
+# retratos próprios. Só exibição: não muda o que ensinam nem o preço.
+RETRATO_INSTRUTOR = {"tome_ferreiro": "humano", "ilda_relento": "feral", "irma_cendra": "noturno", "cartografo_rasgo": "automato"}
+
 INSTRUTORES = {
     "tome_ferreiro": {
         "nome": "Tomé, o ferreiro das docas", "local": "Porto de Véspera",
@@ -168,7 +172,7 @@ def aprender_com_instrutor(sheet: dict, satchel: dict, instrutor_id: str, pid: s
 
 def instrutores_publicos(sheet: dict) -> list[dict]:
     ja = set(poderes_da_ficha(sheet)["todos"])
-    return [{"id": iid, "nome": i["nome"], "local": i["local"], "fala": i["fala"],
+    return [{"id": iid, "nome": i["nome"], "local": i["local"], "fala": i["fala"], "retrato": RETRATO_INSTRUTOR.get(iid, ""),
              "ensina": [{"id": pid, "nome": nome_de(pid), "tipo": tipo_de(pid), "preco": preco, "jaTem": pid in ja, "regra": regra_de(pid)}
                         for pid, preco in i["ensina"].items()]}
             for iid, i in INSTRUTORES.items()]
