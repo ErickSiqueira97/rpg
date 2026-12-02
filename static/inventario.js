@@ -141,11 +141,15 @@
   }
   function imagemArte(base, lado, alt, aoFalhar) {
     const img = document.createElement("img");
-    const dobro = Math.min(256, lado * 2);
     img.className = "arte-ia";
     const url = (l) => rpgArte.urlArte("/static/img/itens/" + base + "-" + l + ".webp");
+    // Tamanhos gerados: 64, 128 e 256. Cada densidade pega o menor que cobre lado × densidade
+    // (telas 3x usam o de 256 em vez de ampliar o de 128).
+    const TAMANHOS = [64, 128, 256];
+    const cobre = (px) => TAMANHOS.find((t) => t >= px) || 256;
+    const densidades = [1, 2, 3].map((d) => url(cobre(lado * d)) + " " + d + "x");
     // Só baixa quando o ícone chega perto da tela (loja e mochila com dezenas de itens).
-    rpgArte.adiarImg(img, url(lado), dobro > lado ? url(lado) + " 1x, " + url(dobro) + " 2x" : "");
+    rpgArte.adiarImg(img, url(cobre(lado)), densidades.join(", "));
     img.width = lado;
     img.height = lado;
     img.loading = "lazy";

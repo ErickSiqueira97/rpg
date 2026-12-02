@@ -4200,7 +4200,7 @@ async function mostrarMesaDoTurno(pedido, atual, contexto) {
   atual.before(host);
   const textoAntes = atual.textContent;
   try {
-    mesaJogoModulo = mesaJogoModulo || await import("/static/mesa/mesa-jogo.js?v=10");
+    mesaJogoModulo = mesaJogoModulo || await import("/static/mesa/mesa-jogo.js?v=11");
     await mesaJogoModulo.jogarPedido(host, pedido, {
       ...visualDaMesa(),
       aoEsperar: (esperando) => {
@@ -4274,3 +4274,14 @@ if (token) {
     say("Entre de novo.");
   });
 }
+
+// Altura do HUD preso no alto da missão (Vida/PE/XP): a mesa de dados usa como scroll-margin-top
+// para não parar embaixo dele no celular (gravura.css, "Mesa de dados na missão").
+(() => {
+  const hud = document.querySelector("#cena-estado");
+  const jogo = document.querySelector("#jogo");
+  if (!hud || !jogo || !("ResizeObserver" in window)) return;
+  new ResizeObserver(() => {
+    jogo.style.setProperty("--hud-altura", hud.offsetHeight + "px");
+  }).observe(hud);
+})();
