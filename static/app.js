@@ -908,6 +908,15 @@ function salvarRitmoMesa(ritmo) {
 // Desempenho da mesa: escolha deste aparelho (não vai para a conta: cada aparelho é diferente).
 (function () {
   const seletor = document.querySelector("#mesa-qualidade");
+  const ativa = document.querySelector("#mesa-qualidade-ativa");
+  // Mostra a qualidade que está valendo agora (no automático, a que a medição escolheu).
+  const mostrarAtiva = () => {
+    if (!ativa) return;
+    import("/static/mesa/mesa.js").then((m) => {
+      const a = m.qualidadeAtiva();
+      ativa.textContent = "Em uso agora: " + a.nome + (a.automatica ? " (automático)" : "");
+    }).catch(() => {});
+  };
   try {
     seletor.value = localStorage.getItem("mesaQualidade") || "auto";
   } catch (error) { /* sem armazenamento: fica no automático */ }
@@ -915,9 +924,15 @@ function salvarRitmoMesa(ritmo) {
     try {
       localStorage.setItem("mesaQualidade", seletor.value);
       // Voltar ao automático recomeça a medição do zero.
-      if (seletor.value === "auto") localStorage.removeItem("mesaQualidadeMedida");
+      if (seletor.value === "auto") {
+        for (const chave of ["mesaQualidadeMedida", "mesaQualidadeBons", "mesaQualidadeFalhou"]) localStorage.removeItem(chave);
+      }
     } catch (error) { /* ignora */ }
+    mostrarAtiva();
   });
+  const painel = seletor.closest("details");
+  if (painel) painel.addEventListener("toggle", () => { if (painel.open) mostrarAtiva(); });
+  mostrarAtiva();
 })();
 // Loja: uma janela só para tudo que se compra. Dados (visuais da mesa) com Diamantes; as abas
 // Equipamentos, Poções, Pergaminhos e Serviços com as Runas do personagem escolhido.
