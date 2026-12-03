@@ -3625,3 +3625,9 @@ html:has(dialog:modal), html:has(dialog:modal) body { overflow: hidden; }
   }
   dialog.loja[open] .loja-abas [role=tab] { min-width: 0; min-height: 2.75rem; padding: 0 0.2rem; white-space: normal; text-align: center; font-size: 0.92rem; }
 }
+
+/* Item 5: aviso suave de atributo, início de combate e último golpe. */
+.gravura .aviso-suave:not([hidden]) { margin: 0.5rem 0 0; padding: 0.35rem 0.6rem; border-left: 2px solid var(--ouro); font: italic 0.95rem/1.4 var(--titulo-italico); color: var(--tinta-suave); }
+#log .combate-comeca { margin: 0.75rem 0 0.25rem; font: 400 1.05rem/1.2 var(--titulo); font-variant: small-caps; letter-spacing: 0.06em; color: var(--carmim); }
+.cena-inimigo .cena-inimigo-ultimo { margin: 0.2rem 0 0; font: 600 var(--fs-min)/1.2 var(--texto); letter-spacing: 0.08em; text-transform: uppercase; color: var(--carmim); }
+@media (prefers-reduced-motion: no-preference) { #log .combate-comeca { animation: tela-entra 260ms ease-out; } }

@@ -18,25 +18,29 @@
       "marco": "falhasMapeadas",
       "subtitulo": "Ruas que se repetem",
       "x": 340,
-      "y": 220
+      "y": 220,
+      "pendente": "Mapear as falhas de Véspera"
     },
     {
       "marco": "pregoeiroIdentificado",
       "subtitulo": "Mercado e praça do pregão",
       "x": 560,
-      "y": 420
+      "y": 420,
+      "pendente": "Descobrir quem é o pregoeiro"
     },
     {
       "marco": "tracaSuperada",
       "subtitulo": "Torre da Ordem",
       "x": 720,
-      "y": 200
+      "y": 200,
+      "pendente": "Enfrentar a Traça do Véu"
     },
     {
       "marco": "destinoDoCais",
       "subtitulo": "Cais dobrado",
       "x": 880,
-      "y": 470
+      "y": 470,
+      "pendente": "Decidir o destino do cais"
     }
   ]
 }

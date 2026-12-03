@@ -1569,6 +1569,11 @@ def _attack(character, world, sheet, intent, seed, mode, profile, action: str = 
     return _finish(character, world, sheet, "", linhas, roll, intent, success=any_hit, seed=seed, mode=mode, profile=profile, damage_already=True)
 
 
+def _preco_pe(cost: int) -> str:
+    """Como o custo aparece no registro: igual à carta ("grátis" no truque, "-2 PE" no resto)."""
+    return f"-{cost} PE" if cost else "grátis"
+
+
 def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mode: str, profile: str, action: str) -> dict:
     from app.catalog import PE_COST, VIAS
     from app.engine.combat import apply_resistance, resistance_note
@@ -1649,7 +1654,9 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
     if circle > max_circle:
         circle = max_circle
 
-    cost = 0 if circle == 0 else (1 if reserva == "marcial" else PE_COST.get(circle, 2))
+    from app.techniques import custo_pe
+
+    cost = custo_pe(circle, reserva)
     if by_pact:
         cost = 0  # Pacto do Avesso: o poder é emprestado; o preço é a marca.
     if circle >= 1 and cost > 1 and world.get("tecnicaUsadaNoTurno"):
@@ -1715,7 +1722,7 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
         # Vida Falsa (SRD 5.2): 2d4 + 4 PV temporários, +5 por círculo acima do 1º. Não somam: fica o maior.
         temp = sum(roll_die(rng, 4) for _ in range(2)) + 4 + 5 * max(0, circle - 1)
         world["vidaTemp"] = max(int(world.get("vidaTemp") or 0), temp)
-        linhas.append(f"✨ Técnica ({rotulo}, -{cost} PE): {temp} PV temporários (fica {world['vidaTemp']}).")
+        linhas.append(f"✨ Técnica ({rotulo}, {_preco_pe(cost)}): {temp} PV temporários (fica {world['vidaTemp']}).")
         roll = {"dados": dice, "modo": modo, "usado": used, "total": used + atk_bonus, "cd": dc, "resultado": "sucesso", "margem": 0, "custoPe": cost,
                 "tipo": "tecnica", "rotulo": rotulo, "efeito": "vigor"}
         return _finish(character, world, sheet, "", linhas, roll, intent, success=True, seed=seed, mode=mode, profile=profile, damage_already=True)
@@ -1726,7 +1733,7 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
         if sheet.get("racaId") in {"espirito_amaldicoado", "morto_andante"}:
             healed = max(1, healed // 2)
         world["vida"] = min(int(world.get("vidaMax") or healed), int(world.get("vida") or 0) + healed)
-        linhas.append(f"✨ Técnica ({rotulo}, -{cost} PE): cura {healed} PV. Vida {world['vida']}/{world['vidaMax']}.")
+        linhas.append(f"✨ Técnica ({rotulo}, {_preco_pe(cost)}): cura {healed} PV. Vida {world['vida']}/{world['vidaMax']}.")
         roll = {"dados": dice, "modo": modo, "usado": used, "total": used + atk_bonus, "cd": dc, "resultado": "sucesso", "margem": 0, "custoPe": cost,
                 "tipo": "tecnica", "rotulo": rotulo, "efeito": "cura"}
         return _finish(character, world, sheet, "", linhas, roll, intent, success=True, seed=seed, mode=mode, profile=profile, damage_already=True)
@@ -1736,7 +1743,7 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
     if modo_t == "utilidade":
         desc = str(efeito.get("descricao") or "efeito fora de combate")
         world["utilidadesUsadas"] = [*(world.get("utilidadesUsadas") or []), tecnica["id"]][-20:]
-        linhas.append(f"✨ Técnica ({rotulo}, -{cost} PE): {desc}.")
+        linhas.append(f"✨ Técnica ({rotulo}, {_preco_pe(cost)}): {desc}.")
         linhas.extend(_utility_effect(world, sheet, efeito, intent, action, rng, dc))
         if _in_combat(world):
             linhas.extend(_enemy_turn(character, world, sheet, seed + "|inimigos", mode, profile))
@@ -1754,7 +1761,7 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
         save_total = save_used + save_bonus
         resisted = save_total >= dc
         nome_alvo = enemy.get("nome") or "O alvo"
-        head = f"✨ Técnica ({rotulo}, -{cost} PE, CD {dc}): {nome_alvo} faz salvaguarda de {ATTR_NAMES[save_attr]} {save_used} + {save_bonus} = {save_total}"
+        head = f"✨ Técnica ({rotulo}, {_preco_pe(cost)}, CD {dc}): {nome_alvo} faz salvaguarda de {ATTR_NAMES[save_attr]} {save_used} + {save_bonus} = {save_total}"
         if resisted:
             linhas.append(head + " — resiste.")
         else:
@@ -1777,7 +1784,7 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
         targets = [technique_target, *[e for e in _active_enemies(world) if e is not technique_target]][: int(efeito.get("alvos") or 3)]
         rolls = [roll_die(rng, 6) for _ in range(dice_count)]
         full = max(1, sum(rolls) + mod + affinity)
-        linhas.append(f"✨ Técnica ({rotulo}, -{cost} PE, CD {dc}): área, {dice_count}d6 + {mod} = {full} {dmg_type}, salvaguarda de {ATTR_NAMES[save_attr]} para metade."
+        linhas.append(f"✨ Técnica ({rotulo}, {_preco_pe(cost)}, CD {dc}): área, {dice_count}d6 + {mod} = {full} {dmg_type}, salvaguarda de {ATTR_NAMES[save_attr]} para metade."
                       + (f" {efeito['nota'][0].upper()}{efeito['nota'][1:]}." if efeito.get("nota") else ""))
         total_damage = 0
         for index, target in enumerate(targets):
@@ -1818,11 +1825,11 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
         side_notes.extend(filter(None, [resistance_note(dmg_type, enemy)]))
         enemy["vida"] = max(0, int(enemy.get("vida") or 0) - damage)
         linhas.append(
-            f"✨ Técnica ({rotulo}, -{cost} PE, CD {dc}): {used} + {atk_bonus} = {total} vs CA {ac} — {'crítico' if crit else 'acerto'} · {damage} {dmg_type}"
+            f"✨ Técnica ({rotulo}, {_preco_pe(cost)}, CD {dc}): {used} + {atk_bonus} = {total} vs CA {ac} — {'crítico' if crit else 'acerto'} · {damage} {dmg_type}"
         )
     else:
         linhas.append(
-            f"✨ Técnica ({rotulo}, -{cost} PE, CD {dc}): {'1 natural' if fumble else f'{used} + {atk_bonus} = {total} vs CA {ac}'} — erro"
+            f"✨ Técnica ({rotulo}, {_preco_pe(cost)}, CD {dc}): {'1 natural' if fumble else f'{used} + {atk_bonus} = {total} vs CA {ac}'} — erro"
         )
     if cut:
         linhas[-1] += f" · teto CD {dc}"

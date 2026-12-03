@@ -327,6 +327,7 @@ def public_catalog() -> dict:
                 "dado": f"d{stats['dv']}",
                 "salvaguardas": stats["salv"],
                 "reserva": stats["reserva"],
+                "atributo": stats["atributo"],
                 "pericias": stats["pericias"],
                 "subclasses": SUBCLASSES[class_id],
                 "subclasseDetalhes": [

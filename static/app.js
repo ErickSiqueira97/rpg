@@ -286,6 +286,58 @@ function atualizarPontos() {
   document.querySelectorAll("[data-bonus]").forEach((button) => {
     button.dataset.permitido = button.disabled ? "false" : "true";
   });
+  avisarAtributoDaClasse();
+  // Resultado da etapa IV acompanha cada + e − na hora; o motor confirma quando a compra fecha.
+  if (typeof etapaAtual !== "undefined" && etapaAtual === 4) {
+    renderizarResultadoLocal();
+    if (validAttributes && bonusOrigemValido() && budget - cost === 0) agendarPreviaAtributos();
+  }
+}
+
+// Aviso suave (não bloqueia): pontos fora do atributo principal da classe.
+function avisarAtributoDaClasse() {
+  const aviso = document.querySelector("#atributos-classe-aviso");
+  if (!aviso || !catalogo) return;
+  const classe = catalogo.classes.find((item) => item.id === document.querySelector("#classe").value);
+  const principal = classe && classe.atributo;
+  if (!principal) { aviso.hidden = true; return; }
+  const valores = atributos();
+  const total = (nome) => Number(valores[nome] || 0) + Number(bonusOrigem[nome] || 0);
+  const maiorOutro = Math.max(...Object.keys(valores).filter((nome) => nome !== principal).map(total));
+  const nomes = catalogo.nomesAtributos || {};
+  const nome = nomes[principal] || principal;
+  aviso.hidden = total(principal) >= maiorOutro;
+  aviso.textContent = aviso.hidden ? "" : "Essa classe usa " + nome + " para atacar; seu " + nome + " está em " + total(principal) + ".";
+}
+
+let ultimaPreviaAtributos = null;
+let previaAtributosTimer = 0;
+function agendarPreviaAtributos() {
+  clearTimeout(previaAtributosTimer);
+  previaAtributosTimer = setTimeout(() => { if (etapaAtual === 4) renderizarPreviaEtapa(); }, 250);
+}
+
+// Tabela de Resultado montada no navegador com os valores atuais (base + bônus da origem); os
+// bônus de raça/classe e PV/CA vêm da última prévia do motor.
+function renderizarResultadoLocal() {
+  if (!catalogo) return;
+  const valores = atributos();
+  const anteriores = {};
+  ((ultimaPreviaAtributos && ultimaPreviaAtributos.atributos) || []).forEach((attr) => { anteriores[attr.id] = attr; });
+  const nomes = catalogo.nomesAtributos || {};
+  const detalhamento = {
+    atributos: Object.keys(valores).map((id) => {
+      const antes = anteriores[id] || {};
+      const base = Number(valores[id] || 0);
+      const origem = Number(bonusOrigem[id] || 0);
+      const extra = Number(antes.raca || 0) + Number(antes.classe || 0) + Number(antes.outros || 0);
+      const total = base + origem + extra;
+      return { id, nome: antes.nome || nomes[id] || id, base, origem, raca: antes.raca || 0, classe: antes.classe || 0,
+        outros: antes.outros || 0, total, modificador: Math.floor((total - 10) / 2) };
+    }),
+    estatisticas: (ultimaPreviaAtributos && ultimaPreviaAtributos.estatisticas) || [],
+  };
+  renderizarResultadoAtributos({ detalhamento, local: true }, null);
 }
 
 document.querySelectorAll("[data-attr]").forEach((input) => {
@@ -2435,7 +2487,11 @@ async function renderizarPreviaEtapa() {
   }
   if (seq !== previaSeq) return;
   if (etapaAtual === 3) renderizarHabilidades(data, erro);
-  if (etapaAtual === 4) renderizarResultadoAtributos(data, erro);
+  // Compra ainda aberta (o motor recusa a prévia): a tabela segue com os valores da tela.
+  if (etapaAtual === 4) {
+    if (erro && catalogo) renderizarResultadoLocal();
+    else renderizarResultadoAtributos(data, erro);
+  }
 }
 
 function linhaHabilidade(nome, descricao, nota) {
@@ -2505,6 +2561,7 @@ function renderizarResultadoAtributos(data, erro) {
     return;
   }
   const detalhamento = data.detalhamento;
+  if (!data.local) ultimaPreviaAtributos = detalhamento;
   const tabela = document.createElement("table");
   tabela.className = "tabela-atributos";
   const cabeca = document.createElement("thead");
@@ -2537,6 +2594,7 @@ function renderizarResultadoAtributos(data, erro) {
   const ca = pegar("ca");
   const ini = pegar("iniciativa");
   linha.textContent = [pv && "PV " + pv.valor, ca && "CA " + ca.valor, ini && "Iniciativa " + sinal(ini.valor)].filter(Boolean).join(" · ");
+  if (data.local && linha.textContent) linha.textContent += " (recalcula quando os pontos fecharem)";
   alvo.append(linha);
   const classe = catalogo.classes.find((item) => item.id === document.querySelector("#classe").value);
   const via = catalogo.vias.find((item) => item.id === document.querySelector("#via").value);
@@ -3285,10 +3343,14 @@ function preencherFichaAventura(ficha, mundo) {
     nome: (technique.nome || "Técnica") + (technique.disponivel ? " · disponível" : " · registrado; uso não validado pelo motor"),
   }));
   preencherLista("#ficha-aventura-tecnicas", "#ficha-aventura-tecnicas-vazio", techniques);
-  const deck = (powers.deck && powers.deck.itens || []).map((entry) => ({
-    nome: (typeof entry === "string" ? entry : entry.nome || "Técnica")
-      + " · registro, não valida disponibilidade",
-  }));
+  // Custo igual ao da carta e ao que o motor cobra (custoPe da API de técnicas).
+  const custos = {};
+  ((tecnicasData && tecnicasData.tecnicas) || []).forEach((t) => { custos[t.nome] = t.custoPe; });
+  const deck = (powers.deck && powers.deck.itens || []).map((entry) => {
+    const nomeTec = typeof entry === "string" ? entry : entry.nome || "Técnica";
+    const custo = custos[nomeTec];
+    return { nome: nomeTec + (custo === undefined ? "" : custo ? " · " + custo + " PE" : " · grátis (truque)") };
+  });
   preencherLista("#ficha-aventura-deck", "#ficha-aventura-deck-vazio", deck);
   const availableForms = powers.transformacoes && powers.transformacoes.itens || [];
   const activeForms = mundo && mundo.formas || [];
@@ -3632,6 +3694,13 @@ function renderizarNarracao(texto, opcoes = {}) {
     else if (linha.trim()) mecanica.push(linha);
     inicioProsa += 1;
   }
+  // Cena → combate: uma linha curta antes da iniciativa, para a virada não ser brusca.
+  if (mecanica.some((linha) => /^\s*(?:🎲|⚂)\s*Iniciativa/u.test(linha))) {
+    const aviso = document.createElement("p");
+    aviso.className = "combate-comeca";
+    aviso.textContent = "Um combate começa!";
+    frag.append(aviso);
+  }
   if (mecanica.length) {
     const ul = document.createElement("ul");
     ul.className = "mecanica";
@@ -3934,6 +4003,13 @@ function atualizarCena(mundo, resumo) {
       numeros.className = "cena-inimigo-numeros";
       numeros.textContent = vidaI + "/" + maxI + " PV" + (inimigo.ca != null ? " · CA " + inimigo.ca : "");
       cartao.append(nome, selo, barraPequena(vidaI, maxI, "Vida de " + inimigo.nome), numeros);
+      // O motor encerra a luta no golpe que zera o último inimigo; aqui só avisa que falta pouco.
+      if (inimigos.length === 1 && vidaI <= Math.max(2, Math.ceil(maxI * 0.1))) {
+        const ultimo = document.createElement("p");
+        ultimo.className = "cena-inimigo-ultimo";
+        ultimo.textContent = "Último golpe";
+        cartao.append(ultimo);
+      }
       if ((inimigo.condicoes || []).length) {
         const conds = document.createElement("p");
         conds.className = "cena-inimigo-condicoes";

@@ -201,3 +201,71 @@ def test_modais_de_criacao_e_loja_ocupam_a_tela_no_celular_e_prendem_o_foco():
     html = (STATIC / "index.html").read_text(encoding="utf-8")
     assert '<script src="/static/foco-modal.js?v=' in html
     assert 'id="fechar-ficha-topo"' in html
+
+
+# ------------------------------------------------------------------ item 5: coerência
+
+
+def _turno_rancor(acao, vida_inimigo=30, deck=("rancor_toque", "rancor_grito"), reserva="pacto", via="rancor"):
+    import sys
+
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from test_tecnicas import _turno
+
+    sheet = {"classeId": "exorcista", "nivel": 1, "reserva": reserva, "viaId": via, "peMax": 2, "deck": list(deck)}
+    mundo = {"vida": 30, "vidaMax": 30, "pe": 2, "peMax": 2, "energia": 2, "inimigos": [
+        {"id": "alvo", "nome": "Guarda", "vida": vida_inimigo, "vidaMax": 30, "ca": 1, "ativo": True, "zona": "perto"}]}
+    return sheet, _turno(sheet, acao, mundo)
+
+
+def test_custo_de_pe_igual_na_lista_na_carta_e_na_barra():
+    from app.techniques import TECNICAS, carta, estado_tecnicas, regra
+
+    attrs = {"forca": 8, "agilidade": 10, "vigor": 12, "percepcao": 13, "intelecto": 10, "essencia": 15}
+    sheet, toque = _turno_rancor("uso Toque do Rancor no Guarda")
+    lista = {t["id"]: t for t in estado_tecnicas(sheet, attrs)["tecnicas"]}
+    # Toque do Rancor é truque (círculo 0): grátis na lista, na carta, na regra e no motor.
+    assert lista["rancor_toque"]["custoPe"] == 0
+    assert carta(TECNICAS["rancor_toque"], sheet, attrs, "preparada")["custoPe"] == 0
+    assert regra(TECNICAS["rancor_toque"], sheet, attrs)["custoPe"] == 0
+    assert toque["mundo"]["pe"] == 2 and "grátis" in toque["linhas"][0] and "-0 PE" not in toque["linhas"][0]
+    _sheet, grito = _turno_rancor("lanço Grito de Mágoa no Guarda")
+    assert lista["rancor_grito"]["custoPe"] == 2 and grito["mundo"]["pe"] == 0 and "-2 PE" in grito["linhas"][0]
+
+
+def test_reserva_marcial_mostra_o_mesmo_custo_que_o_motor_cobra():
+    from app.techniques import TECNICAS, carta, custo_pe
+
+    sheet = {"classeId": "sombra", "nivel": 1, "reserva": "marcial", "viaId": "folego_interior"}
+    assert custo_pe(1, "marcial") == 1
+    assert carta(TECNICAS["folego_selo_fogo"], sheet, {"agilidade": 15}, "preparada")["custoPe"] == 1
+
+
+def test_golpe_que_zera_o_ultimo_inimigo_encerra_o_combate_no_mesmo_turno():
+    _sheet, res = _turno_rancor("uso Toque do Rancor no Guarda", vida_inimigo=1)
+    mundo = res["mundo"]
+    assert all(int(e.get("vida") or 0) <= 0 for e in mundo["inimigos"])
+    assert not (mundo.get("iniciativa") or {}).get("ativa")
+
+
+def test_marcador_do_mapa_usa_texto_neutro_antes_de_cumprir():
+    from app.mapas import mapa_da_missao
+
+    titulos = lambda m: {n["id"]: n["titulo"] for n in m["nos"]}  # noqa: E731
+    previa = titulos(mapa_da_missao("farol-de-vespera"))
+    assert previa["obj-causaDescoberta"] == "Investigar o farol"
+    assert "descoberta" not in " ".join(previa.values()).lower()
+    feito = titulos(mapa_da_missao("farol-de-vespera", {"progressoConclusao": {"causaDescoberta": True}}))
+    assert feito["obj-causaDescoberta"] == "Causa do farol descoberta"
+    for arquivo in (Path(__file__).resolve().parent.parent / "data" / "mapas").glob("missao-*.json"):
+        assert all(o.get("pendente") for o in json.loads(arquivo.read_text(encoding="utf-8"))["objetivos"]), arquivo.name
+
+
+def test_criacao_avisa_atributo_da_classe_e_resultado_acompanha_os_cliques():
+    from app.catalog import public_catalog
+
+    assert {c["id"]: c["atributo"] for c in public_catalog()["classes"]}["exorcista"] == "essencia"
+    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    assert '"Essa classe usa " + nome + " para atacar; seu " + nome + " está em "' in js
+    assert "renderizarResultadoLocal();" in js
+    assert '"Um combate começa!"' in js and '"Último golpe"' in js

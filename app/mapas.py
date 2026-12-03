@@ -243,7 +243,9 @@ def mapa_da_missao(roteiro_id: str, world: dict | None = None) -> dict | None:
         if not feito and primeiro_pendente is None:
             primeiro_pendente = "obj-" + obj["marco"]
             estado = "disponivel"
-        titulo = rotulos.get(obj["marco"], obj["marco"])
+        # Antes de cumprir, um texto neutro ("Investigar o farol"): o rótulo do marco já conta o
+        # resultado ("Causa do farol descoberta") e só aparece depois de cumprido.
+        titulo = rotulos.get(obj["marco"], obj["marco"]) if feito else (obj.get("pendente") or rotulos.get(obj["marco"], obj["marco"]))
         objetivos = [{"id": obj["marco"], "titulo": titulo, "estado": "concluido" if feito else "pendente"}]
         nos.append(_no("obj-" + obj["marco"], "objetivo", titulo, obj["subtitulo"], obj["x"], obj["y"], estado, "objetivo", objetivos,
                        {"tipo": "detalhe", "id": "obj-" + obj["marco"]},
