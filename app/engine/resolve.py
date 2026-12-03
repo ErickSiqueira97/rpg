@@ -1113,10 +1113,24 @@ def _challenge_target(intent: dict, action: str) -> str:
 
 
 def _challenge_lookup(world: dict, intent: dict, action: str) -> tuple[str, dict | None]:
-    skill = str(intent.get("pericia") or intent.get("atributo") or "teste")
-    key = f"{_challenge_target(intent, action)}|{skill}"
+    # Atletismo e Acrobacia no mesmo obstáculo são o mesmo desafio (app/engine/testes.py).
+    skill = testes.grupo_pericia(str(intent.get("pericia") or intent.get("atributo") or "teste"))
+    target = _challenge_target(intent, action)
+    key = f"{target}|{skill}"
     challenges = world.get("desafios") if isinstance(world.get("desafios"), dict) else {}
-    return key, challenges.get(key)
+    if key in challenges:
+        return key, challenges[key]
+    # O árbitro trocou o nome do alvo ("escada" → "degraus") logo depois de uma falha:
+    # mesma ação, ou alvo com palavra em comum, no mesmo grupo de perícia, é o mesmo obstáculo.
+    last = world.get("ultimaRolagem") or {}
+    last_key = str(last.get("desafio") or "")
+    if last.get("resultado") == "falha" and last_key in challenges and last_key.endswith("|" + skill):
+        last_target = last_key.split("|", 1)[0]
+        same_action = _fold(str(world.get("ultimaAcao") or "")).strip() == _fold(action).strip()
+        overlap = {w for w in last_target.split() if len(w) >= 4} & {w for w in target.split() if len(w) >= 4}
+        if same_action or overlap:
+            return last_key, challenges[last_key]
+    return key, None
 
 
 def _approach_marks(folded: str, world: dict) -> set[str]:
@@ -1133,10 +1147,9 @@ def _new_approach(folded: str, intent: dict, world: dict, challenge: dict) -> bo
     # Só conta se for algo ainda não tentado neste obstáculo ("com calma" não vale duas vezes).
     if _approach_marks(folded, world) - set(challenge.get("abordagens") or []):
         return True
-    if intent.get("vantagem") == "vantagem" or _wants_inspiration(folded, intent):
-        return True
-    # Pista nova desde a última tentativa também muda a situação.
-    return len(world.get("pistas") or []) > int(challenge.get("pistasNaTentativa") or 0)
+    # Pista nova não conta sozinha: o narrador registra uma a cada falha, e isso liberava
+    # repetir o mesmo teste sem fim. Usar a pista é citar algo novo na ação.
+    return intent.get("vantagem") == "vantagem" or _wants_inspiration(folded, intent)
 
 
 def _challenge_record(world: dict, key: str, intent: dict, action: str, label: str, roll: dict) -> None:
@@ -1147,6 +1160,7 @@ def _challenge_record(world: dict, key: str, intent: dict, action: str, label: s
     entry["teste"] = label
     entry["tentativas"] = int(entry.get("tentativas") or 0) + 1
     entry["ultimo"] = roll["resultado"]
+    entry["falhas"] = int(entry.get("falhas") or 0) + (1 if roll["resultado"] == "falha" else 0)
     entry["ultimaRolagem"] = {k: roll[k] for k in ("usado", "mod", "total", "cd", "resultado", "margem") if k in roll}
     entry["resolvido"] = roll["resultado"] == "sucesso"
     entry["pistasNaTentativa"] = len(world.get("pistas") or [])
@@ -1161,6 +1175,27 @@ def _challenge_already_done(world: dict, sheet: dict, action: str, challenge: di
     roll = dict(challenge.get("ultimaRolagem") or {})
     roll.update({"tipo": "teste", "resultado": "sucesso", "repetida": True})
     world["ultimaAcao"] = action
+    world["ultimaLinhas"] = [line]
+    return {"linhas": [line], "rolagem": roll, "mundo": world, "sheet": sheet}
+
+
+def _challenge_pass_with_cost(world: dict, sheet: dict, action: str, key: str, challenge: dict, label: str) -> dict:
+    """Depois de 2 falhas no mesmo obstáculo, a ação passa com um custo. Sem nova rolagem e sem dano."""
+    line = (
+        f"↷ {challenge.get('alvo')} ({label}): depois de {testes.falhas_seguidas(challenge)} falhas, você passa, "
+        "mas com um custo (tempo, barulho, cansaço ou um recurso gasto). Sem nova rolagem e sem perder PV."
+    )
+    roll = {
+        "dados": [], "modo": "automatico", "tipo": "teste", "rotulo": label, "cd": int(challenge.get("cd") or 0),
+        "resultado": "sucesso", "comCusto": True, "desafio": key,
+    }
+    challenges = dict(world.get("desafios") or {})
+    entry = dict(challenge)
+    entry.update({"resolvido": True, "ultimo": "sucesso", "comCusto": True})
+    challenges[key] = entry
+    world["desafios"] = challenges
+    world["ultimaAcao"] = action
+    world["ultimaRolagem"] = roll
     world["ultimaLinhas"] = [line]
     return {"linhas": [line], "rolagem": roll, "mundo": world, "sheet": sheet}
 
@@ -1315,6 +1350,8 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
         if challenge is not None:
             if challenge.get("resolvido"):
                 return _challenge_already_done(world, sheet, action, challenge)
+            if testes.deve_passar_com_custo(challenge):
+                return _challenge_pass_with_cost(world, sheet, action, challenge_key, challenge, label)
             if challenge.get("ultimo") == "falha" and not _new_approach(_fold(action), intent, world, challenge):
                 return _challenge_repeat(world, sheet, action, challenge, label)
             # Mesma tentativa, mesma CD: a dificuldade do obstáculo não oscila.
