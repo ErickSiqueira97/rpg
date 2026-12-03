@@ -422,3 +422,6 @@ dialog.loja .loja-abas [role=tab] { margin: 0 0 -1px; min-height: 2.75rem; white
   .mesa-dados[data-textura][data-tabuleiro="taverna"]:not([data-qualidade="baixa"])::before { animation: mesa-vela 3.2s ease-in-out infinite alternate; }
 }
 @keyframes mesa-vela { 0% { opacity: 1; } 45% { opacity: 0.86; } 70% { opacity: 0.95; } 100% { opacity: 0.9; } }
+
+/* Opções: qual qualidade da mesa está valendo agora. */
+.aparencia-painel .opcoes-nota { margin: 0; font-size: 0.8rem; font-style: italic; color: var(--tinta-suave, #a6a39a); }
