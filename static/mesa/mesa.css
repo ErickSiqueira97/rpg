@@ -105,6 +105,8 @@
 .mesa-jogo-dica[hidden] { display: none; }
 /* Barra de cima (Pular + Ritmo): uma linha só, antes da faixa e da mesa, nunca empurrada.
    Cada botão tem pelo menos 44 px de altura e de largura (área de toque). */
+/* O Lançar o d20 para longe da borda de baixo da crônica (que esmaece) ao rolar até ele. */
+.mesa-jogo .mesa-jogo-lancar { scroll-margin-bottom: 1.75rem; }
 .mesa-jogo-barra { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; margin: 0.35rem 0 0; flex-wrap: nowrap; }
 .mesa-jogo-ritmo { display: inline-flex; align-items: center; gap: 0; flex: none; }
 .mesa-jogo-ritmo-opcao + .mesa-jogo-ritmo-opcao { border-left-width: 0 !important; }
