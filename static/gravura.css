@@ -207,6 +207,15 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
   font-style: italic;
   color: var(--tinta-suave);
 }
+/* Resumo da sugestão: frase clara e cada escolha com "Trocar" (leva ao seletor visível da etapa). */
+.gravura #quero-resultado .sugestao-frase { margin: 0 0 0.4rem; font-style: normal; color: var(--tinta); font-size: 1.05rem; }
+.gravura #quero-resultado .sugestao-escolhas { display: grid; gap: 0.15rem; margin: 0; font-style: normal; }
+.gravura #quero-resultado .sugestao-escolhas > div { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); align-items: center; gap: 0.5rem; border-bottom: 1px dotted var(--filete); }
+.gravura #quero-resultado .sugestao-escolhas dt { font: 400 0.8rem/1.2 var(--titulo); letter-spacing: 0.08em; text-transform: uppercase; color: var(--tinta-suave); }
+.gravura #quero-resultado .sugestao-escolhas dd { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin: 0; color: var(--tinta); }
+.gravura #quero-resultado .sugestao-trocar { min-height: 2.75rem; padding: 0 0.25rem; }
+.gravura #quero-resultado .sugestao-nota { margin: 0.4rem 0 0; font-size: 0.9rem; }
+.gravura #nome-protegido:not([hidden]) { margin-top: 0.35rem; }
 
 /* Nome: a linha de assinatura é o centro da folha. */
 .gravura .folio-nome > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -1687,6 +1696,7 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
 
 /* Relatar ao time */
 .barra-superior .botao-feedback::before { content: "✎ "; }
+.aparencia-painel .aparencia-feedback { display: block; min-height: 2.75rem; margin-top: 0.5rem; padding: 0; border: 0; text-align: left; }
 dialog.feedback form { display: grid; gap: 0.5rem; }
 dialog.feedback h2 { margin: 0; font: 400 1.8rem/1.1 var(--titulo); }
 dialog.feedback textarea { width: 100%; box-sizing: border-box; font: inherit; }
@@ -2440,6 +2450,7 @@ dialog.loja .loja-saldo::before {
 
 /* Confirmação das ações sem volta (static/confirmar.js). */
 dialog.confirmar { width: min(28rem, calc(100vw - 1rem)); }
+#jogar-aviso-deck h2 { margin: 0 0 0.5rem; }
 dialog.confirmar h2 { margin: 0 0 0.5rem; font: 400 1.5rem/1.2 var(--titulo); }
 dialog.confirmar p { margin: 0 0 1.1rem; line-height: 1.5; }
 dialog.confirmar .confirmar-acoes { display: flex; flex-wrap: wrap; gap: 0.6rem; }
@@ -3530,3 +3541,125 @@ dialog.tec-folha::backdrop { background: rgb(27 20 13 / 55%); }
 }
 .gravura .tec-hub .tec-cab .tec-tentar { min-height: 2.75rem; padding: 0.3rem 0.7rem; font-size: 0.9rem; }
 .gravura .tec-erro-carga { display: grid; justify-items: start; gap: 0.6rem; }
+
+
+/* =====================================================================
+   Novato no celular (dez/2026): nada fica atrás da barra de baixo.
+   ===================================================================== */
+:root { --barra-baixo: 0px; }
+@media (max-width: 40rem) {
+  /* Altura real da barra fixa (abas de 3.6rem + bordas e respiro) mais a área segura do aparelho. */
+  :root { --barra-baixo: calc(4.6rem + env(safe-area-inset-bottom)); }
+  /* O espaço fica no fim da página (depois do rodapé), então lobby e rodapé de licença ficam acima dele. */
+  body:has(#lobby:not([hidden])) { padding-bottom: var(--barra-baixo); }
+  body:has(#lobby:not([hidden])) > footer { padding-bottom: 0.75rem; }
+  /* Rolagem por foco ou por âncora para acima da barra, não atrás dela. */
+  html:has(#lobby:not([hidden])) { scroll-padding-bottom: calc(var(--barra-baixo) + 0.5rem); }
+  /* Boneco do hub: encolhe em telas baixas para caber com os espaços de equipamento sem rolar. */
+  .gravura .inv-figura { max-height: clamp(10rem, calc(100dvh - 37rem), 17rem); }
+  /* Boneco de pé (gravura): a largura manda na altura (proporção ~0,72), então limita pela altura da tela. */
+  .gravura .inv-vitrine { max-width: clamp(8rem, calc((100dvh - 34rem) * 0.72), 18rem); }
+  #lobby #hub { scroll-margin-top: 0.5rem; }
+  /* As quatro abas do herói cabem numa linha até em 360 px. */
+  #lobby #hub > [role="tablist"] { display: flex; flex-wrap: nowrap; }
+  #lobby #hub > [role="tablist"] [role="tab"] { flex: 1 1 0; min-width: 0; padding-left: 0.2rem; padding-right: 0.2rem; text-align: center; }
+  /* Licença SRD das técnicas: no fim da lista, sem disputar a barra. */
+  .gravura .tec-srd { position: static; margin: 0.75rem 0 0; }
+  /* Recado do topo ("Kael entrou no registro…") ocupa a linha toda em vez de virar uma coluna estreita. */
+  body > .barra-superior #status:not(:empty) { flex: 1 0 100%; order: 3; margin: 0.25rem 0 0.4rem; }
+}
+#lobby .hub-rodape { display: flex; justify-content: flex-end; margin: 2.5rem 0 1rem; padding-top: 0.75rem; border-top: 1px dotted var(--filete); }
+#lobby .hub-rodape .hub-apagar { min-height: 2.75rem; color: var(--tinta-suave); font-size: 0.95rem; }
+#lobby .hub-rodape .hub-apagar:hover, #lobby .hub-rodape .hub-apagar:focus-visible { color: var(--carmim); }
+
+
+/* =====================================================================
+   Novato (dez/2026), item 4: no celular, criação e loja ocupam a tela inteira, por cima da barra
+   de baixo e do topo. Cabeçalho fixo (título e fechar), conteúdo rola por dentro com folga para o
+   rodapé fixo (botões). O fundo não rola nem recebe toque (o <dialog> modal deixa o resto inerte).
+   ===================================================================== */
+html:has(dialog:modal), html:has(dialog:modal) body { overflow: hidden; }
+#ficha-dialog .fechar-modal { display: none; }
+.fechar-modal svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+@media (max-width: 40rem) {
+  #ficha-dialog[open], dialog.loja[open] {
+    inset: 0; width: 100%; max-width: none; height: 100vh; height: 100dvh; max-height: none; max-height: 100dvh;
+    margin: 0; border: 0; box-shadow: none;
+  }
+  /* Criação: o formulário é a área que rola; o cabeçalho e o colofão ficam presos. */
+  #ficha-dialog form {
+    outline: 0; box-shadow: none; padding-top: 0;
+    scroll-padding-top: 8rem; scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  }
+  #ficha-dialog .frontispicio {
+    position: sticky; top: 0; z-index: 3; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+    margin: 0 -1rem; padding: calc(0.5rem + env(safe-area-inset-top)) 0.5rem 0.4rem 1rem; text-align: left;
+    background-color: var(--papel); background-image: var(--grao); border-bottom: 1px solid var(--filete);
+  }
+  #ficha-dialog .frontispicio .sobretitulo, #ficha-dialog .frontispicio .vinheta { display: none; }
+  #ficha-dialog .frontispicio h2 { margin: 0; font-size: 1.45rem; }
+  #ficha-dialog .fechar-modal {
+    display: inline-grid; place-items: center; width: 2.75rem; height: 2.75rem; min-height: 2.75rem; margin: 0; padding: 0;
+    border: 1px solid var(--filete); background: transparent; color: var(--tinta);
+  }
+  #ficha-dialog .etapas-progresso { margin-top: 0.5rem; }
+  /* Folga no fim do conteúdo: o último bloco (ex.: a tabela de Resultado) sobe acima do colofão. */
+  #ficha-dialog .criacao-corpo { padding-bottom: 1rem; }
+  #ficha .colofao { margin-bottom: 0; }
+  #ficha .colofao > button { min-height: 2.75rem; }
+
+  /* Loja: cabeçalho fixo; o resto rola dentro. */
+  dialog.loja[open] { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+  dialog.loja[open] > .loja-cabecalho {
+    flex: none; padding: calc(0.5rem + env(safe-area-inset-top)) 1rem 0.45rem;
+    border-bottom: 1px solid var(--filete);
+  }
+  dialog.loja[open] > :not(.loja-cabecalho) { flex: none; margin-left: 1rem; margin-right: 1rem; }
+  dialog.loja[open] > .loja-painel:not([hidden]) {
+    flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+    padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+  }
+  /* Abas da loja: grade de 3 colunas, rótulo inteiro, sem corte nem máscara. */
+  /* [open] na frente: o mesa.css (carregado depois) também define as abas da loja. */
+  dialog.loja[open] .loja-abas, dialog.loja[open] .loja-abas[data-continua-dir="true"], dialog.loja[open] .loja-abas[data-continua-esq="true"] {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; -webkit-mask-image: none; mask-image: none;
+  }
+  dialog.loja[open] .loja-abas [role=tab] { min-width: 0; min-height: 2.75rem; padding: 0 0.2rem; white-space: normal; text-align: center; font-size: 0.92rem; }
+}
+
+/* Item 5: aviso suave de atributo, início de combate e último golpe. */
+.gravura .aviso-suave:not([hidden]) { margin: 0.5rem 0 0; padding: 0.35rem 0.6rem; border-left: 2px solid var(--ouro); font: italic 0.95rem/1.4 var(--titulo-italico); color: var(--tinta-suave); }
+#log .combate-comeca { margin: 0.75rem 0 0.25rem; font: 400 1.05rem/1.2 var(--titulo); font-variant: small-caps; letter-spacing: 0.06em; color: var(--carmim); }
+.cena-inimigo .cena-inimigo-ultimo { margin: 0.2rem 0 0; font: 600 var(--fs-min)/1.2 var(--texto); letter-spacing: 0.08em; text-transform: uppercase; color: var(--carmim); }
+@media (prefers-reduced-motion: no-preference) { #log .combate-comeca { animation: tela-entra 260ms ease-out; } }
+
+/* Item 6: Feedback fora do caminho do polegar na missão (fica no menu); dica de teclado só com teclado;
+   chevron de voltar das Técnicas maior; "narrador escrevendo" com pontos animados. */
+body:has(#jogo:not([hidden])) > .barra-superior #abrir-feedback { display: none; }
+@media (max-width: 40rem), (pointer: coarse) { #jogo .acao-dica-teclas { display: none; } }
+@media (max-width: 40rem) {
+  .gravura .tec-voltar { width: 3rem; height: 3rem; min-height: 3rem; margin-left: -0.6rem; }
+  .gravura .tec-voltar .tec-ico { width: 1.9rem; height: 1.9rem; }
+}
+#jogo .acao-aviso .escrevendo-pontos { display: inline-flex; gap: 0.2rem; }
+#jogo .acao-aviso .escrevendo-pontos { --p: currentColor; width: 1.6rem; height: 0.4rem; background:
+  radial-gradient(circle, var(--p) 45%, transparent 50%) 0 50% / 0.4rem 0.4rem no-repeat,
+  radial-gradient(circle, var(--p) 45%, transparent 50%) 50% 50% / 0.4rem 0.4rem no-repeat,
+  radial-gradient(circle, var(--p) 45%, transparent 50%) 100% 50% / 0.4rem 0.4rem no-repeat;
+  animation: escrevendo 1.2s ease-in-out infinite; }
+@keyframes escrevendo { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #jogo .acao-aviso .escrevendo-pontos { animation: none; opacity: 0.8; } }
+
+/* Item 7: o que é o jogo (login), convite da história com contador e dicas do primeiro turno. */
+#auth .auth-pitch { margin: 0.25rem auto 0.75rem; max-width: 34rem; text-align: center; font: italic 1.05rem/1.4 var(--titulo-italico); color: var(--tinta); }
+.gravura .historia-convite > summary { flex-wrap: wrap; row-gap: 0; padding: 0.3rem 0; }
+.gravura .historia-convite > summary .historia-convite-texto { flex-basis: 100%; padding-left: 1.4rem; font: italic 0.92rem/1.35 var(--titulo-italico); text-transform: none; letter-spacing: 0; color: var(--tinta-suave); }
+.gravura .conta-letras { display: block; margin: 0.15rem 0 0.4rem; text-align: right; font-size: var(--fs-min); color: var(--tinta-suave); }
+#jogo .dicas-primeiro-turno:not([hidden]) { margin: 0.5rem 0; padding: 0.6rem 0.9rem 0.7rem; border: 1px solid var(--ouro); border-left-width: 3px; background: var(--papel); }
+#jogo .dicas-primeiro-turno h3 { margin: 0 0 0.3rem; font: 400 1.05rem/1.2 var(--titulo); font-variant: small-caps; letter-spacing: 0.05em; }
+#jogo .dicas-primeiro-turno ol { margin: 0 0 0.5rem; padding-left: 1.3rem; line-height: 1.45; }
+#jogo .dicas-primeiro-turno .botao-selo { min-height: 2.75rem; }
+
+/* Item 8: recompensa do inimigo final, logo depois da narração do turno. */
+#log .recompensa-linha { margin: 0.5rem 0 0.75rem; padding: 0.4rem 0.7rem; border-left: 3px solid var(--ouro); font: 600 1rem/1.4 var(--texto); color: var(--tinta); }
+@media (prefers-reduced-motion: no-preference) { #log .recompensa-linha { animation: tela-entra 260ms ease-out; } }

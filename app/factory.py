@@ -106,7 +106,7 @@ from app.items import ITEMS, catalogo_publico, descrever, raridade
 from app.inventory import BAU_CAPACIDADE, MOCHILA_CAPACIDADE, agrupar, descartar, mover_bau, usar
 from app.inventory import painel as painel_inventario
 from app.shop import COMERCIANTE_PADRAO, COMERCIANTES, comprar as comprar_oferta, vitrine
-from app.techniques import aprender as aprender_tecnica, deck as deck_da_ficha, estado_tecnicas, estudar, preparar_deck, TECNICAS
+from app.techniques import aprender as aprender_tecnica, deck as deck_da_ficha, estado_tecnicas, estudar, preparar_deck, resumo_deck, TECNICAS
 from app.items import cosmeticos_da_mesa
 from app.mesa_cosmeticos import CosmeticoErro, equipada as mesa_equipada, escolher as escolher_mesa, vitrine as vitrine_mesa
 from app.wallet import WalletError, chave_unica, gastar_diamantes
@@ -424,6 +424,11 @@ def create_app(
             if not isinstance(body.get("somMudo"), bool):
                 return _erro(400, "somMudo", "somMudo deve ser true ou false.")
             mudancas["somMudo"] = body["somMudo"]
+        if "dicasPrimeiroTurnoVistas" in body:
+            # Dicas do primeiro turno dispensadas: não voltam mais nesta conta.
+            if body.get("dicasPrimeiroTurnoVistas") is not True:
+                return _erro(400, "dicasPrimeiroTurnoVistas", "dicasPrimeiroTurnoVistas só aceita true.")
+            mudancas["dicasPrimeiroTurnoVistas"] = True
         if not mudancas:
             return _erro(400, "preferencias", "Envie tinta, ritmoMesa, volumeMesa, somMudo ou pularAnimacao.")
         return _public_prefs(store.update_user_prefs(user.id, mudancas))
@@ -523,6 +528,10 @@ def create_app(
 
         aplicar_kit(sheet, satchel, arquetipo_para(str(sheet.get("classeId") or ""), str(sheet.get("subclasse") or ""),
                                                    str(body.get("arquetipoId") or "")))
+        # Herói novo não nasce "mudo": o deck sai montado com as técnicas iniciais (dá para trocar no hub).
+        from app.techniques import montar_deck_inicial
+
+        deck_montado = montar_deck_inicial(sheet, attributes)
         try:
             character = store.create_character(
                 user.id, name, origin, archetype, concept, attributes, clock(), sheet, satchel=satchel,
@@ -535,7 +544,9 @@ def create_app(
                 "vagas": _vagas_publicas(exc.slots),
                 "assinaturaUrl": settings.billing_checkout_url or None,
             })
-        return _public_character(character, store)
+        publico = _public_character(character, store)
+        publico["deckInicial"] = deck_montado
+        return publico
 
     @app.post("/api/personagens/{character_id}/retrato")
     async def retrato(character_id: str, request: Request):
@@ -812,7 +823,7 @@ def create_app(
             return build
         learned_id = store.learned_archetype(user.id, normalized)
         build = await resolve_quero(text, request.app.state.gateway, learned_id)
-        if build and build.get("fonte") == "llm":
+        if build and build.get("fonte") == "llm" and build.get("arquetipo_id"):
             store.learn_archetype(user.id, normalized, build["arquetipo_id"], clock())
         return build
 
@@ -1492,6 +1503,11 @@ def create_app(
                 world=saga["mundo"],
             )
         saga["mundo"] = mundo_publico(saga["mundo"])
+        # Três dicas do primeiro turno: só na primeira missão da conta e até o jogador dispensar.
+        saga["dicasPrimeiroTurno"] = (
+            not store.user_prefs(user.id).get("dicasPrimeiroTurnoVistas")
+            and store.first_mission_id(user.id) == saga_id
+        )
         return saga
 
     @app.post("/api/sagas/{saga_id}/turnos")
@@ -2136,6 +2152,7 @@ def _public_character(character, store: Store | None = None) -> dict:
         "estagio": sheet.get("estagio") or 0,
         "pendente": bool(sheet.get("pendente")),
         "corpo": corpo_do_boneco(sheet),
+        "tecnicasDeck": resumo_deck(sheet, character.attributes),
         "ficha": sheet,
         "runas": store.wallet_balance("personagem", character.id, "runas") if store is not None else 0,
         "detalhamento": _character_detail(

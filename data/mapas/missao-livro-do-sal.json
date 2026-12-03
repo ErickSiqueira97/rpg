@@ -18,19 +18,22 @@
       "marco": "ladraoIdentificado",
       "subtitulo": "Bancas do sal grosso",
       "x": 400,
-      "y": 470
+      "y": 470,
+      "pendente": "Descobrir quem roubou o livro"
     },
     {
       "marco": "suspeitoVencido",
       "subtitulo": "Becos dos fundos",
       "x": 650,
-      "y": 300
+      "y": 300,
+      "pendente": "Encarar o suspeito"
     },
     {
       "marco": "destinoDoLivro",
       "subtitulo": "Escritório do contador",
       "x": 860,
-      "y": 160
+      "y": 160,
+      "pendente": "Decidir o destino do livro"
     }
   ]
 }

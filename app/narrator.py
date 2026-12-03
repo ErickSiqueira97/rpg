@@ -62,7 +62,7 @@ PROTECTED_WORLD = (
     "condicoes", "condicaoRodadas", "condicaoSalvar", "condicaoFonte", "usos", "reacaoUsada", "utilidadesUsadas", "exaustao",
     "peleEmprestada", "bonusProximoTeste", "disfarce", "portaAberta", "lugarRevelado", "golpeCarregado", "corrente", "ordemDeMarcha", "heroiChave", "ilusaoCriada", "ordemAceita", "perguntasAoEco", "leituraDoAmanha", "lacreFeito", "morte", "morto", "derrota", "causaMorte",
     "inimigos", "iniciativa", "dadosVida", "ultimaRolagem", "ultimaLinhas", "ultimaAcao", "julgamentoDisponivel",
-    "roteiroId", "recompensaElegivel", "progressoConclusao", "marcosConclusaoRequeridos", "marcosConclusao",
+    "roteiroId", "recompensaElegivel", "recompensaGuardiaoPaga", "progressoConclusao", "marcosConclusaoRequeridos", "marcosConclusao",
     "formas", "procurado", "pista", "atitudeMercadores", "ultimoCrime", "influenciarBloqueado",
     "lacos", "contrato", "runas", "casa", "seguro", "maiorUsada", "descansoCurto",
     "recuperacaoArcana", "recuperacaoArcanaUsos", "ultimoDescansoLongo", "elixir",
@@ -187,6 +187,7 @@ class Narrator:
         self._busy.add(user.id)
         consumed = False
         saved = False
+        premio_guardiao = None
         day = day_key(now, self.settings.day_offset_hours)
         try:
             async with self.gate:
@@ -479,6 +480,20 @@ class Narrator:
                         )
                     world["eventos"] = events[-40:]
                 sheet = character.sheet or {}
+                # Inimigo final caído ou superado: XP e um item pequeno na hora, com uma linha de resumo.
+                from app.poderes_mundo import recompensa_do_guardiao
+
+                premio_guardiao = recompensa_do_guardiao(world)
+                if premio_guardiao:
+                    sheet = grant_xp(sheet, premio_guardiao["xp"], character.attributes["vigor"])
+                    sheet = recompute_pe(sheet, character.attributes)
+                    world["vidaMax"] = sheet.get("vidaMax") or world.get("vidaMax")
+                    world["inventario"] = [*(world.get("inventario") or []), premio_guardiao["item"]]
+                    world["recompensaGuardiaoPaga"] = True
+                    world["eventos"] = [*(world.get("eventos") or []), {"estado": "registrado", "tipo": "recompensa",
+                                                                         "titulo": premio_guardiao["linha"],
+                                                                         "descricao": premio_guardiao["linha"]}][-40:]
+                    character.sheet = sheet
                 if (
                     world.get("objetivoStatus") == "concluida"
                     and world.get("recompensaElegivel")
@@ -579,6 +594,7 @@ class Narrator:
                         "objetivo": world.get("objetivo"),
                         "objetivoStatus": world.get("objetivoStatus") or "ativa",
                         "objetivoOriginal": world.get("objetivoOriginal"),
+                        "recompensa": premio_guardiao["linha"] if premio_guardiao else None,
                         "modelo": model or route,
                         "rota": route,
                         "tokensEstimados": package.estimated_tokens,

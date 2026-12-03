@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap">
   <link rel="stylesheet" href="/static/styles.css?v=11">
-  <link rel="stylesheet" href="/static/gravura.css?v=83">
+  <link rel="stylesheet" href="/static/gravura.css?v=91">
   <link rel="stylesheet" href="/static/mapa.css?v=19">
   <link rel="stylesheet" href="/static/mesa/mesa.css?v=21">
   <script src="/static/tema.js?v=6"></script>
@@ -18,7 +18,7 @@
 <body>
   <div class="barra-superior">
     <p id="status" role="status"></p>
-    <button type="button" id="abrir-feedback" class="botao-loja botao-feedback" hidden>Relatar</button>
+    <button type="button" id="abrir-feedback" class="botao-loja botao-feedback" aria-label="Enviar feedback" hidden>Feedback</button>
     <button type="button" id="abrir-loja" class="botao-loja" hidden>Loja</button>
     <details class="aparencia">
       <summary>Aparência</summary>
@@ -42,6 +42,7 @@
         <p id="mesa-qualidade-ativa" class="opcoes-nota" aria-live="polite"></p>
         <label for="mesa-volume">Som dos dados</label>
         <input type="range" id="mesa-volume" min="0" max="100" step="10" value="60" aria-valuetext="volume">
+        <button type="button" id="abrir-feedback-menu" class="link aparencia-feedback">Enviar feedback</button>
       </div>
     </details>
   </div>
@@ -53,6 +54,7 @@
       <h1>RPG Multiverso</h1>
       <p class="vinheta" aria-hidden="true"><span class="vinheta-frisao"></span></p>
     </header>
+    <p class="auth-pitch">RPG de texto com narrador de IA. Crie um herói em 2 minutos e jogue na hora.</p>
     <figure class="auth-gravura">
       <img src="/static/art/banners/farol-de-vespera-768.webp?v=1" width="768" height="256" alt="O farol de Véspera aceso sobre o porto, em gravura pintada." decoding="async" loading="lazy">
       <figcaption>Crie um herói, jogue sagas narradas e enfrente outros jogadores em duelos por turnos.</figcaption>
@@ -119,7 +121,6 @@
         </div>
         <div class="hub-cabecalho-acoes">
           <button type="button" id="hub-perfil" class="link">Perfil</button>
-          <button type="button" id="hub-apagar" class="link">Apagar personagem</button>
         </div>
       </header>
       <div role="tablist" aria-label="Hub do personagem">
@@ -140,7 +141,7 @@
         <section id="tecnicas-hub" class="tecnicas-hub" aria-label="Técnicas, trilha e mestres"></section>
       </div>
       <div role="tabpanel" id="hub-painel-missao" aria-labelledby="hub-tab-missao" hidden>
-        <h3>Preparar missão</h3>
+        <h3 id="prep-titulo" tabindex="-1">Preparar missão</h3>
         <div id="cidade-preparacao">
           <p id="prep-resumo" class="muted"></p>
           <p id="prep-atributos" class="muted"></p>
@@ -182,6 +183,10 @@
         </p>
         <pre id="treino-log" aria-live="polite"></pre>
       </div>
+      <!-- Ação destrutiva no fim do hub, longe da barra de baixo e do polegar (pede confirmação). -->
+      <footer class="hub-rodape">
+        <button type="button" id="hub-apagar" class="link hub-apagar">Apagar personagem</button>
+      </footer>
     </section>
     </div>
     <div role="tabpanel" id="tela-saga" class="lobby-tela" aria-labelledby="tela-tab-saga" hidden>
@@ -290,11 +295,21 @@
     </div>
   </section>
 
+  <dialog id="jogar-aviso-deck" class="gravura perfil confirmar" aria-labelledby="jogar-aviso-titulo" aria-describedby="jogar-aviso-texto">
+    <h2 id="jogar-aviso-titulo">Seu deck está vazio</h2>
+    <p id="jogar-aviso-texto">Sem técnicas no deck, o herói só ataca com a arma. Quer escolher as técnicas antes da missão?</p>
+    <div class="confirmar-acoes">
+      <button type="button" class="botao-selo" data-montar-deck>Montar deck</button>
+      <button type="button" class="botao-secundario" data-jogar-assim>Jogar assim mesmo</button>
+    </div>
+  </dialog>
+
   <dialog id="ficha-dialog" class="gravura" aria-labelledby="ficha-titulo">
     <form id="ficha" novalidate>
       <header class="frontispicio">
         <p class="sobretitulo">Registro de Heróis · RPG Multiverso</p>
         <h2 id="ficha-titulo">Novo personagem</h2>
+        <button type="button" id="fechar-ficha-topo" class="fechar-modal" aria-label="Fechar criação de personagem"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6 L18 18 M18 6 L6 18"/></svg></button>
         <p class="vinheta" aria-hidden="true"><span class="vinheta-frisao"></span></p>
       </header>
 
@@ -331,6 +346,7 @@
               <label for="nome">Nome</label>
               <input id="nome" name="nome" required maxlength="40" autocomplete="off" placeholder="Como o mundo vai chamá-lo" aria-describedby="nome-erro">
               <p id="nome-erro" class="campo-erro" hidden>Dê um nome ao seu herói para continuar.</p>
+              <p id="nome-protegido" class="aviso-regra" role="status" hidden></p>
               <div class="retrato-bloco">
                 <figure id="ficha-retrato" class="retrato" aria-live="polite"></figure>
                 <div>
@@ -356,12 +372,12 @@
               <h4 id="folio-cronica">Conceito</h4>
               <label for="conceito">Em uma ou duas frases, quem é e o que busca</label>
               <textarea id="conceito" name="conceito" maxlength="400"></textarea>
-              <details>
-                <summary>História e personalidade (opcional)</summary>
+              <details class="historia-convite">
+                <summary>História e personalidade <span class="historia-convite-texto">Opcional, mas deixa o narrador mais fiel ao seu herói.</span></summary>
                 <label for="procedencia">Procedência</label>
-                <input id="procedencia" name="procedencia" maxlength="120">
+                <input id="procedencia" name="procedencia" maxlength="120" data-conta-letras>
                 <label for="passado">Passado</label>
-                <textarea id="passado" name="passado" maxlength="500"></textarea>
+                <textarea id="passado" name="passado" maxlength="500" data-conta-letras></textarea>
                 <label for="motivacoes">Motivações (uma por linha)</label>
                 <textarea id="motivacoes" name="motivacoes"></textarea>
                 <label for="objetivos-personagem">Objetivos pessoais (um por linha)</label>
@@ -369,7 +385,7 @@
                 <label for="tracos-personalidade">Traços de personalidade (um por linha)</label>
                 <textarea id="tracos-personalidade" name="tracosPersonalidade"></textarea>
                 <label for="comportamento">Características comportamentais</label>
-                <textarea id="comportamento" name="caracteristicasComportamentais" maxlength="200"></textarea>
+                <textarea id="comportamento" name="caracteristicasComportamentais" maxlength="200" data-conta-letras></textarea>
               </details>
             </section>
           </section>
@@ -456,6 +472,7 @@
               <div class="atributo"><span id="rotulo-intelecto">Intelecto</span><button type="button" data-step="intelecto" data-dir="-1" aria-label="Diminuir Intelecto">−</button><input id="intelecto" data-attr type="number" min="8" max="15" value="10" aria-labelledby="rotulo-intelecto"><button type="button" data-step="intelecto" data-dir="1" aria-label="Aumentar Intelecto">+</button><button type="button" data-bonus="intelecto" aria-label="Bônus da origem em Intelecto">+0</button></div>
               <div class="atributo"><span id="rotulo-essencia">Essência</span><button type="button" data-step="essencia" data-dir="-1" aria-label="Diminuir Essência">−</button><input id="essencia" data-attr type="number" min="8" max="15" value="8" aria-labelledby="rotulo-essencia"><button type="button" data-step="essencia" data-dir="1" aria-label="Aumentar Essência">+</button><button type="button" data-bonus="essencia" aria-label="Bônus da origem em Essência">+0</button></div>
               <p id="atributos-aviso" class="aviso-regra" hidden></p>
+              <p id="atributos-classe-aviso" class="aviso-suave" role="status" hidden></p>
             </fieldset>
             <section class="folio" aria-labelledby="folio-resultado">
               <h4 id="folio-resultado">Resultado</h4>
@@ -535,6 +552,15 @@
           <p id="fim-missao-texto"></p>
           <button type="button" id="fim-voltar" class="botao-selo">Voltar à cidade</button>
         </div>
+        <aside id="dicas-primeiro-turno" class="dicas-primeiro-turno" aria-labelledby="dicas-primeiro-turno-titulo" hidden>
+          <h3 id="dicas-primeiro-turno-titulo">Como jogar um turno</h3>
+          <ol>
+            <li>Escreva o que você faz ou toque numa sugestão.</li>
+            <li>Quando o jogo pedir, role o d20.</li>
+            <li>O resultado muda a história.</li>
+          </ol>
+          <button type="button" id="dicas-primeiro-turno-ok" class="botao-selo">Entendi</button>
+        </aside>
         <form id="acao">
           <div id="atalhos" class="atalhos" hidden>
             <p class="atalhos-rotulo" id="atalhos-rotulo">Ideias para esta cena <span>(preenchem o campo; você pode editar antes de enviar)</span></p>
@@ -543,7 +569,7 @@
           <p id="acao-dado" class="acao-dado" role="status" aria-live="polite" hidden></p>
           <label for="texto">Sua ação</label>
           <textarea id="texto" name="texto" maxlength="1500" placeholder="Descreva o que seu personagem faz, diz ou tenta." aria-describedby="acao-dica"></textarea>
-          <p id="acao-dica" class="acao-dica">Enter age · Shift+Enter quebra a linha. O motor decide se há teste e rola os dados; o narrador conta o que aconteceu.</p>
+          <p id="acao-dica" class="acao-dica"><span class="acao-dica-teclas">Enter envia · Shift+Enter quebra a linha. </span>O motor decide se há teste e rola os dados; o narrador conta o que aconteceu.</p>
           <p id="acao-aviso" class="acao-aviso" role="status" aria-live="polite" hidden></p>
           <div class="acao-botoes">
             <button type="submit">Agir</button>
@@ -683,7 +709,7 @@
 
   <dialog id="feedback-dialog" class="gravura perfil feedback" aria-labelledby="feedback-titulo">
     <form id="feedback-form" method="dialog">
-      <h2 id="feedback-titulo">Relatar ao time</h2>
+      <h2 id="feedback-titulo">Enviar feedback</h2>
       <p class="muted">Achou um bug, tem uma melhoria ou uma ideia? Se você estiver numa aventura, ela vai junto para a gente entender o contexto.</p>
       <label for="feedback-tipo">Tipo</label>
       <select id="feedback-tipo">
@@ -695,7 +721,7 @@
       <textarea id="feedback-texto" required minlength="5" maxlength="2000" rows="6"></textarea>
       <div class="feedback-botoes">
         <button type="button" id="feedback-cancelar">Cancelar</button>
-        <button type="submit" id="feedback-enviar">Enviar relato</button>
+        <button type="submit" id="feedback-enviar">Enviar feedback</button>
       </div>
     </form>
   </dialog>
@@ -821,7 +847,7 @@
       <h4>Técnicas</h4>
       <ul id="ficha-aventura-tecnicas"></ul>
       <p id="ficha-aventura-tecnicas-vazio" class="muted dica-vazia" hidden>Você ganha técnicas em sagas e baús. As que tiver aparecem na aba <strong>Técnicas</strong> do herói (botão Início).</p>
-      <h4>Deck de técnicas</h4>
+      <h4>Técnicas que você leva para a missão</h4>
       <ul id="ficha-aventura-deck"></ul>
       <p id="ficha-aventura-deck-vazio" class="muted dica-vazia" hidden>Quando tiver técnicas, monte o deck na aba <strong>Técnicas</strong> do herói.</p>
       <h4>Transformações</h4>
@@ -862,12 +888,13 @@
   <footer>
     <p class="credito-srd" id="credito-srd">Regras traduzidas e adaptadas. This work includes material from the System Reference Document 5.2 (“SRD 5.2”) by Wizards of the Coast LLC, available at <a href="https://www.dndbeyond.com/srd" rel="noopener noreferrer" target="_blank">dndbeyond.com/srd</a>. The SRD 5.2 is licensed under the <a href="https://creativecommons.org/licenses/by/4.0/legalcode" rel="noopener noreferrer" target="_blank">Creative Commons Attribution 4.0 International License</a>.</p>
   </footer>
+  <script src="/static/foco-modal.js?v=1"></script>
   <script src="/static/confirmar.js?v=3"></script>
   <script src="/static/celebrar.js?v=2"></script>
   <script src="/static/arte-ia.js?v=7"></script>
   <script src="/static/arte.js?v=6"></script>
   <script src="/static/cosmeticos.js?v=2"></script>
-  <script src="/static/retrato.js?v=9"></script>
+  <script src="/static/retrato.js?v=10"></script>
   <script src="/static/aviso.js?v=1"></script>
   <script src="/static/inventario.js?v=24"></script>
   <script src="/static/tecnicas.js?v=2"></script>
@@ -876,8 +903,8 @@
   <script src="/static/mapa.js?v=19"></script>
   <script src="/static/banner.js?v=4"></script>
   <script src="/static/historias.js?v=3"></script>
-  <script src="/static/acao.js?v=3"></script>
-  <script src="/static/app.js?v=75"></script>
+  <script src="/static/acao.js?v=4"></script>
+  <script src="/static/app.js?v=84"></script>
   <script src="/static/duelos.js?v=24"></script>
   <script src="/static/grupo.js?v=16"></script>
 </body>

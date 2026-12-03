@@ -18,25 +18,29 @@
       "marco": "registrosExaminados",
       "subtitulo": "Arquivo da Ordem, Véspera",
       "x": 300,
-      "y": 430
+      "y": 430,
+      "pendente": "Examinar os registros da Clepsidra"
     },
     {
       "marco": "relatosConfrontados",
       "subtitulo": "Cais e tabernas de Véspera",
       "x": 500,
-      "y": 330
+      "y": 330,
+      "pendente": "Confrontar os relatos"
     },
     {
       "marco": "bocaDoPoco",
       "subtitulo": "Salinas do Relento",
       "x": 720,
-      "y": 220
+      "y": 220,
+      "pendente": "Chegar à Boca do Poço"
     },
     {
       "marco": "destinoDoCaderno",
       "subtitulo": "Boca do Poço do Avesso",
       "x": 880,
-      "y": 130
+      "y": 130,
+      "pendente": "Decidir o destino do caderno"
     }
   ]
 }
