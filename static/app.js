@@ -855,6 +855,9 @@ function mostrarJogador(jogador) {
   // Visual da mesa de dados em uso (validado pelo servidor: grátis ou da coleção da conta).
   visualMesa = (jogador.preferencias && jogador.preferencias.mesa) || {};
   ritmoMesa = (jogador.preferencias && jogador.preferencias.ritmoMesa) === "rapido" ? "rapido" : "normal";
+  const prefsSom = jogador.preferencias || {};
+  somMesa = { volume: Number.isInteger(prefsSom.volumeMesa) ? prefsSom.volumeMesa : 60, mudo: prefsSom.somMudo === true };
+  mostrarVolumeMesa();
   window.rpgMolduraEmUso = visualMesa.moldura || "padrao";
   document.querySelector("#abrir-loja").hidden = false;
   document.querySelector("#abrir-feedback").hidden = false;
@@ -863,9 +866,37 @@ function mostrarJogador(jogador) {
 // Mesa de dados: visual em uso; a coleção fica na janela "Loja" (carregada só ao abrir).
 var visualMesa = {}; // var: mostrarJogador pode rodar antes desta linha
 var ritmoMesa; // preferência do perfil: "normal" ou "rapido" (sem valor inicial: ver visualMesa)
+var somMesa; // preferência do perfil: { volume 0-100, mudo }
 function visualDaMesa() {
-  return { ...visualMesa, ritmo: ritmoMesa || "normal", aoMudarRitmo: salvarRitmoMesa };
+  return { ...visualMesa, ritmo: ritmoMesa || "normal", aoMudarRitmo: salvarRitmoMesa, som: somMesa || { volume: 60, mudo: false }, aoMudarSom: salvarSomMesa };
 }
+// Som dos dados (volume e mudo) fica no perfil. Nada toca antes do primeiro toque na página.
+function salvarSomMesa(mudanca) {
+  somMesa = { ...(somMesa || { volume: 60, mudo: false }), ...mudanca };
+  mostrarVolumeMesa();
+  import("/static/mesa/som.js").then((m) => m.configurarSom(somMesa)).catch(() => {});
+  if (!token) return;
+  const corpo = {};
+  if ("volume" in mudanca) corpo.volumeMesa = somMesa.volume;
+  if ("mudo" in mudanca) corpo.somMudo = somMesa.mudo;
+  api("/api/eu/preferencias", { method: "POST", body: JSON.stringify(corpo) })
+    .catch((error) => say("Não foi possível salvar o som dos dados: " + error.message));
+}
+function mostrarVolumeMesa() {
+  const campo = document.querySelector("#mesa-volume");
+  if (!campo || !somMesa) return;
+  campo.value = String(somMesa.mudo ? 0 : somMesa.volume);
+}
+(function () {
+  const campo = document.querySelector("#mesa-volume");
+  if (!campo) return;
+  campo.addEventListener("change", () => {
+    const volume = Number(campo.value);
+    salvarSomMesa({ volume, mudo: volume === 0 });
+  });
+  // O módulo de som espera o primeiro toque na página para liberar o áudio (regra do iOS).
+  import("/static/mesa/som.js").then((m) => m.ouvirPrimeiroToque()).catch(() => {});
+})();
 // Ritmo da rolagem (Normal/Rápido) fica salvo no perfil (vale em qualquer aparelho).
 // Só visual: os dados já vêm rolados pelo servidor.
 function salvarRitmoMesa(ritmo) {
@@ -1010,7 +1041,7 @@ async function abrirLoja(aba) {
   if (escolhida) escolhida.scrollIntoView({ block: "nearest", inline: "nearest" });
   atualizarSombrasAbasLoja();
   try {
-    colecaoModulo = colecaoModulo || await import("/static/mesa/colecao.js?v=11");
+    colecaoModulo = colecaoModulo || await import("/static/mesa/colecao.js?v=12");
     await colecaoModulo.montarColecao(lojaDialog, {
       api,
       aoMudar: (emUso) => {
@@ -4085,7 +4116,7 @@ async function mostrarMesaDoTurno(pedido, atual, contexto) {
   atual.before(host);
   const textoAntes = atual.textContent;
   try {
-    mesaJogoModulo = mesaJogoModulo || await import("/static/mesa/mesa-jogo.js?v=15");
+    mesaJogoModulo = mesaJogoModulo || await import("/static/mesa/mesa-jogo.js?v=16");
     await mesaJogoModulo.jogarPedido(host, pedido, {
       ...visualDaMesa(),
       aoEsperar: (esperando) => {
