@@ -97,3 +97,91 @@ def test_prompt_do_arbitro_tem_a_regra_de_teste_tambem_nas_missoes():
     assert "No máximo 1 teste por cena" in texto
     assert "Ação comum com pequeno risco usa facil" in texto
     assert "Dificuldade padrão é medio" not in texto
+
+
+# ---------- Item 2: CD graduada, vem do contexto e não fica sempre 15 ----------
+
+
+def _cd(action, dificuldade, pericia="atletismo", hero=None, world=None, motivo=""):
+    intent = _intent(pericia=pericia, dificuldade=dificuldade, alvo="muro")
+    intent["motivoCd"] = motivo
+    res = _play(action, intent, hero=hero, world=world)
+    return res["rolagem"]
+
+
+def test_cd_segue_o_rotulo_da_situacao():
+    # Lia: Força 16 e Atletismo proficiente (+5), então nada é rebaixado pela calibragem.
+    esperado = {"muito_facil": 5, "facil": 10, "medio": 13, "dificil": 15, "muito_dificil": 20}
+    vistos = {rotulo: _cd("escalo o muro molhado", rotulo)["cd"] for rotulo in esperado}
+    assert vistos == esperado
+    assert len(set(vistos.values())) == len(esperado)  # não é sempre 15
+
+
+def test_missao_corta_quase_impossivel_em_20_e_saga_chega_a_25():
+    assert _cd("escalo o muro liso", "quase_impossivel")["cd"] == 20
+    intent = _intent(dificuldade="quase_impossivel", alvo="muro")
+    res = _play("escalo o muro liso", intent, mode="saga", profile="normal")
+    assert res["rolagem"]["cd"] == 25
+
+
+def test_sem_rotulo_usa_12_e_avisa_no_log(caplog):
+    intent = parse_intent('{"teste":{"tipo":"pericia","pericia":"atletismo","alvo":"muro"}}')
+    with caplog.at_level("WARNING", logger="rpg.narrador"):
+        res = _play("escalo o muro molhado", intent)
+    assert res["rolagem"]["cd"] == 12
+    assert any("padrão 12" in rec.getMessage() for rec in caplog.records)
+
+
+def test_personagem_fraco_naquilo_nao_enfrenta_cd_media():
+    # Percepção 10 e sem proficiência em Investigação/Intelecto 10: bônus +0.
+    rolagem = _cd("examino as marcas no muro", "medio", pericia="investigacao")
+    assert rolagem["mod"] <= 1
+    assert rolagem["cd"] == 10
+    # Rótulo explícito de difícil continua difícil: a calibragem só suaviza o médio.
+    assert _cd("examino as marcas no muro", "dificil", pericia="investigacao")["cd"] == 15
+
+
+def test_esconder_e_influenciar_nao_tem_mais_15_fixo():
+    hero = _hero({"forca": 10, "agilidade": 16, "vigor": 14, "percepcao": 10, "intelecto": 10, "essencia": 14})
+    esconder = parse_intent('{"intencao":"esconder","teste":{"tipo":"pericia","pericia":"furtividade","dificuldade":"facil","alvo":"sacos"}}')
+    res = _play("me escondo atrás dos sacos", esconder, hero=hero)
+    assert res["rolagem"]["cd"] == 10
+    influenciar = parse_intent('{"intencao":"influenciar","teste":{"tipo":"pericia","pericia":"persuasao","dificuldade":"medio","alvo":"guarda"}}')
+    res = _play("convenço o guarda a me deixar passar", influenciar, hero=hero)
+    assert res["rolagem"]["cd"] in {10, 13}  # 13, ou 10 se o bônus de Persuasão for +1 ou menos
+    assert res["rolagem"]["cd"] != 15
+
+
+def test_motivo_da_cd_chega_ao_narrador():
+    intent = parse_intent('{"teste":{"tipo":"pericia","pericia":"atletismo","dificuldade":"medio","alvo":"muro","motivo_cd":"a pedra está molhada"}}')
+    res = _play("escalo o muro molhado", intent)
+    assert res["rolagem"]["motivoCd"] == "a pedra está molhada"
+    from app.engine.resolve import format_locked
+
+    assert "a pedra está molhada" in format_locked(res)
+
+
+def _chance(bonus: int, cd: int) -> float:
+    """Chance de d20 + bônus >= CD (20 e 1 naturais não decidem testes)."""
+    return max(0, min(20, 21 - (cd - bonus))) / 20
+
+
+def test_taxa_de_acerto_no_nivel_1():
+    """Validação pedida pela Sasa: com a escala nova, nível 1 acerta a maioria dos testes comuns.
+
+    Bônus típicos de nível 1: +0 (fraco, sem perícia), +2 (atributo bom), +5 (atributo bom + perícia).
+    """
+    # Antes: quase tudo era "medio" = 15.
+    antes = {b: _chance(b, 15) for b in (0, 2, 5)}
+    assert antes == {0: 0.30, 2: 0.40, 5: 0.55}
+    # Agora: ação comum com pequeno risco é facil (10); médio é 13, mas quem tem +1 ou menos cai para 10.
+    facil = {b: _chance(b, 10) for b in (0, 2, 5)}
+    medio = {0: _chance(0, 10), 2: _chance(2, 13), 5: _chance(5, 13)}
+    assert facil == {0: 0.55, 2: 0.65, 5: 0.80}
+    assert medio == {0: 0.55, 2: 0.50, 5: 0.65}
+    # Medido no motor: 200 sementes, Lia (+5 em Atletismo) num muro "medio".
+    acertos = sum(
+        _play("escalo o muro molhado", _intent(dificuldade="medio", alvo="muro"), seed=f"taxa{n}")["rolagem"]["resultado"] == "sucesso"
+        for n in range(200)
+    )
+    assert 0.55 <= acertos / 200 <= 0.75

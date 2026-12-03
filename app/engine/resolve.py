@@ -83,7 +83,9 @@ def parse_intent(raw: str) -> dict:
         "tipo": tipo,
         "atributo": atributo,
         "pericia": pericia,
-        "dificuldade": str(teste.get("dificuldade") or "medio"),
+        # Vazio fica vazio: dc_from_label usa o padrão 12 e registra o aviso.
+        "dificuldade": str(teste.get("dificuldade") or ""),
+        "motivoCd": str(teste.get("motivo_cd") or "")[:120],
         "vantagem": vantagem,
         "condicao": condicao,
         "falha": falha,
@@ -1290,11 +1292,11 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
             notes.append(contexto["desvantagem"])
     elif contexto:
         world["_ctxNpc"] = contexto
-        dc = dc_from_label(intent.get("dificuldade") or "medio", mode=mode, profile=profile)
+        dc = testes.calibrar_cd(dc_from_label(intent.get("dificuldade") or "", mode=mode, profile=profile), intent.get("dificuldade"), flat)
     elif intent.get("pericia") == "furtividade" and intent.get("intencao") == "esconder":
-        dc = 15
+        dc = testes.calibrar_cd(dc_from_label(intent.get("dificuldade") or "", mode=mode, profile=profile), intent.get("dificuldade"), flat)
     elif is_influence:
-        dc = max(15, 10)
+        dc = testes.calibrar_cd(dc_from_label(intent.get("dificuldade") or "", mode=mode, profile=profile), intent.get("dificuldade"), flat)
         attitude = str(world.get("atitudeAlvo") or "")
         if not attitude and int(world.get("procurado") or 0) >= 2:
             attitude = "hostil"
@@ -1303,7 +1305,7 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
         elif attitude == "hostil":
             disadvantage = True
     else:
-        dc = dc_from_label(intent.get("dificuldade") or "medio", mode=mode, profile=profile)
+        dc = testes.calibrar_cd(dc_from_label(intent.get("dificuldade") or "", mode=mode, profile=profile), intent.get("dificuldade"), flat)
     dc = max(5, min(dc, 20 if mode != "saga" else {"facil": 20, "normal": 25, "brutal": 30}.get(profile, 25)))
     challenge_key = ""
     # Em combate cada rodada já é uma situação nova; fora dele, o obstáculo guarda CD e tentativas.
@@ -1354,6 +1356,8 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
         "tipo": "teste", "rotulo": label,
         "atributo": ability, "modAtributo": modifier(character.attributes.get(ability, 10)),
     }
+    if intent.get("motivoCd"):
+        roll["motivoCd"] = intent["motivoCd"]
     if not success:
         roll["pista"] = _clue_grade(total - dc)
     if challenge_key:

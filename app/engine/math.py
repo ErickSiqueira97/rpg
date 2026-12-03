@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import logging
+
+log = logging.getLogger("rpg.narrador")
+
 ATTRIBUTES = ("forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia")
 
 POINT_COST = {8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9}
@@ -12,14 +16,17 @@ XP_BY_LEVEL = (
     85000, 100000, 120000, 140000, 165000, 195000, 225000, 265000, 305000, 355000,
 )
 
+# Escala graduada (jogo casual, nível 1 comum): médio é 13, não o 15 do 5e.
 DC_LABELS = {
     "muito_facil": 5,
     "facil": 10,
-    "medio": 15,
-    "dificil": 20,
-    "muito_dificil": 25,
-    "quase_impossivel": 30,
+    "medio": 13,
+    "dificil": 15,
+    "muito_dificil": 20,
+    "quase_impossivel": 25,
 }
+# Rótulo vazio ou desconhecido (árbitro não mandou ou mandou errado).
+DC_FALLBACK = 12
 
 SKILLS = {
     "acrobacia": "agilidade",
@@ -127,7 +134,10 @@ def validate_point_buy(values: dict[str, int]) -> dict[str, int]:
 
 
 def dc_from_label(label: str, *, mode: str, profile: str) -> int:
-    raw = DC_LABELS.get(str(label or "medio"), 15)
+    raw = DC_LABELS.get(str(label or ""))
+    if raw is None:
+        raw = DC_FALLBACK
+        log.warning("CD sem rótulo válido do árbitro (%r): usando o padrão %s", label, DC_FALLBACK)
     if mode == "saga":
         cap = {"facil": 20, "normal": 25, "brutal": 30}.get(profile, 25)
     else:
