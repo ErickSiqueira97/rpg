@@ -1973,31 +1973,74 @@ function seloRaridade(raridadeId, raridadeNome, categoriaNome) {
   return rpgInventario.pecas.seloRaridade({ raridade: raridadeId, raridadeNome }, categoriaNome);
 }
 
-// Selo "Novo" da mochila: some depois que a pessoa vê a aba Mochila (fica nesta visita, não volta).
+// Selo "Novo" da mochila. Quando a aba Mochila mostra um item novo, o servidor já o esquece (recarregar
+// não traz o selo de volta), mas nesta visita ele continua na tela até a pessoa abrir o item ou sair
+// da aba Mochila (outra aba do herói, outro herói ou outra tela).
+const novosNaTela = { personagem: "", chaves: new Set() };
 function marcarMochilaVista() {
   const aba = document.querySelector("#hub-tab-mochila");
-  const novos = cidadeData && (cidadeData.mochila || []).some((linha) => linha.novo);
-  if (!novos || !cidadePersonagemId || !aba || aba.getAttribute("aria-selected") !== "true") return;
+  const novos = cidadeData ? (cidadeData.mochila || []).filter((linha) => linha.novo) : [];
+  if (!novos.length || !cidadePersonagemId || !aba || aba.getAttribute("aria-selected") !== "true") return;
+  if (novosNaTela.personagem !== cidadePersonagemId) {
+    novosNaTela.personagem = cidadePersonagemId;
+    novosNaTela.chaves.clear();
+  }
+  novos.forEach((linha) => novosNaTela.chaves.add(linha.chave));
+  // Visto: a cópia local também esquece (voltar à aba depois não traz o selo de novo).
+  [cidadeData.mochila, cidadeData.detalhamento && cidadeData.detalhamento.inventario && cidadeData.detalhamento.inventario.mochila]
+    .forEach((lista) => (lista || []).forEach((linha) => { linha.novo = false; }));
   api("/api/personagens/" + cidadePersonagemId + "/mochila/vista", { method: "POST", body: "{}" }).catch(() => {});
 }
-document.querySelector("#hub-tab-mochila").addEventListener("click", () => setTimeout(marcarMochilaVista));
+function esquecerNovosDaTela() {
+  novosNaTela.chaves.clear();
+  document.querySelectorAll("#cidade-inventario .inv-novo").forEach((selo) => selo.remove());
+}
+function comSeloNovo(inventario) {
+  const novo = (linha) => novosNaTela.personagem === cidadePersonagemId && novosNaTela.chaves.has(linha.chave);
+  inventarioNaTela = Object.assign({}, inventario, {
+    mochila: (inventario.mochila || []).map((linha) => Object.assign({}, linha, { novo: novo(linha) })),
+  });
+  return inventarioNaTela;
+}
+document.querySelector("#hub-tab-mochila").addEventListener("click", () => setTimeout(() => {
+  if (cidadeData && (cidadeData.mochila || []).some((linha) => linha.novo)) renderizarCidade();
+}));
+["#hub-tab-tecnicas", "#hub-tab-missao", "#hub-tab-treino"].forEach((aba) => {
+  document.querySelector(aba).addEventListener("click", esquecerNovosDaTela);
+});
+// Abrir o item tira o selo dele. Na captura, antes de o inventário redesenhar a grade com a seleção.
+let inventarioNaTela = null;
+document.querySelector("#cidade-inventario").addEventListener("click", (evento) => {
+  const celula = evento.target.closest(".inv-celula[data-chave]");
+  if (!celula) return;
+  const nome = celula.dataset.chave.replace(/#\d+$/, "");
+  ((inventarioNaTela && inventarioNaTela.mochila) || []).forEach((linha) => {
+    if (linha.nome !== nome || !linha.novo) return;
+    linha.novo = false;
+    novosNaTela.chaves.delete(linha.chave);
+  });
+  const selo = celula.querySelector(".inv-novo");
+  if (selo) selo.remove();
+}, true);
 
 function renderizarCidade() {
   const data = cidadeData;
   if (lojaDialog.open) renderizarLojaRunas();
   // Inventário: o mesmo componente da missão, com as ações da cidade (rotas do motor).
   if (window.rpgInventario && data && data.detalhamento && data.detalhamento.inventario) {
+    marcarMochilaVista();
     rpgInventario.renderizar(document.querySelector("#cidade-inventario"), {
-      inventario: data.detalhamento.inventario,
+      inventario: comSeloNovo(data.detalhamento.inventario),
       acoes: {
         equipar: (nome) => alterarEquipamentoCidade("equipar", { nome }),
         desequipar: (slot) => alterarEquipamentoCidade("desequipar", { slot }),
         estudar: (nome) => acaoTecnica("/tecnicas/estudar", { item: nome }),
         guardar: data.casa ? (nome) => acaoCidade("/bau", { acao: "guardar", item: nome }) : null,
         descartar: (nome) => acaoCidade("/descartar", { item: nome }),
+        usar: (nome) => acaoCidade("/usar", { item: nome }),
+        usarSoCura: true,
       },
     });
-    marcarMochilaVista();
   } else {
     document.querySelector("#cidade-inventario").replaceChildren();
   }

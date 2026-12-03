@@ -103,7 +103,7 @@ from app.pagamentos import ABERTOS, METODOS, PagamentoErro, criar_pedido, pacote
 from app.seguranca import TentativasLogin
 from app.pagamentos import publico as publico_pedido
 from app.items import ITEMS, catalogo_publico, descrever, raridade
-from app.inventory import BAU_CAPACIDADE, MOCHILA_CAPACIDADE, agrupar, descartar, mover_bau, usar
+from app.inventory import BAU_CAPACIDADE, MOCHILA_CAPACIDADE, agrupar, descartar, mover_bau, usar, usar_na_cidade
 from app.inventory import painel as painel_inventario
 from app.shop import COMERCIANTE_PADRAO, COMERCIANTES, comprar as comprar_oferta, vitrine
 from app.techniques import aprender as aprender_tecnica, deck as deck_da_ficha, estado_tecnicas, estudar, preparar_deck, resumo_deck, TECNICAS
@@ -1182,6 +1182,27 @@ def create_app(
         ))
         if not result["ok"]:
             return _erro(400, "bau", result["linhas"][0])
+        return {"ok": True, "linhas": result["linhas"], "cidade": _cidade_payload(store.get_character(user.id, character_id))}
+
+    @app.post("/api/personagens/{character_id}/usar")
+    async def usar_na_cidade_rota(character_id: str, request: Request):
+        """Usar um item de cura na mochila da cidade (mesma regra da missão)."""
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        character = store.get_character(user.id, character_id)
+        if character is None:
+            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
+        body = await _body(request)
+        chave = str(body.get("chave") or "")[:80]
+        # Fora da missão o herói está com a vida cheia da ficha (a vida só muda dentro de uma missão).
+        vida_max = int((character.sheet or {}).get("vidaMax") or 0) or max(1, 8 + int(character.attributes["vigor"]))
+        semente = f"cidade-usar:{character_id}:{chave or chave_unica('usar')}"
+        result, _satchel_novo = store.mutate_satchel(user.id, character_id, lambda satchel: usar_na_cidade(
+            satchel, str(body.get("item") or ""), vida_max, vida_max, semente, chave,
+        ))
+        if not result["ok"]:
+            return _erro(400, "mochila", result["linhas"][0])
         return {"ok": True, "linhas": result["linhas"], "cidade": _cidade_payload(store.get_character(user.id, character_id))}
 
     @app.post("/api/personagens/{character_id}/descartar")
