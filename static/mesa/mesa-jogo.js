@@ -501,15 +501,15 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     destaque.dataset.tom = placar.tom || "neutro";
     if (placar.lado) destaque.dataset.lado = placar.lado;
     destaque.setAttribute("aria-hidden", "true"); // o mesmo texto fica na lista do cartão
-    if (momento) {
-      // Crítico / falha crítica: um título por cima do número (sem movimento, também é texto e cor).
-      destaque.dataset.momento = momento;
-      destaque.append(no("span", "mesa-destaque-momento", TEXTO_DO_MOMENTO[momento]));
-    }
+    if (momento) destaque.dataset.momento = momento;
+    // Crítico: um título por cima do número (sem movimento, também é texto e cor). A falha
+    // crítica é sóbria: sem título que grite, o selo dela diz "FALHA CRÍTICA" no lugar do "Erro".
+    if (momento === "critico") destaque.append(no("span", "mesa-destaque-momento", TEXTO_DO_MOMENTO[momento]));
     destaque.append(no("span", "mesa-destaque-numero", String(placar.numero)));
     if (soma && soma !== String(placar.numero)) destaque.append(no("span", "mesa-destaque-soma", soma));
     if (placar.contra) destaque.append(no("span", "mesa-destaque-contra", placar.contra));
-    if (placar.veredito) destaque.append(no("span", "mesa-destaque-selo", placar.veredito));
+    const selo = momento === "falha" ? TEXTO_DO_MOMENTO.falha : placar.veredito;
+    if (selo) destaque.append(no("span", "mesa-destaque-selo", selo));
     if (placar.dano) destaque.append(no("span", "mesa-destaque-dano", placar.dano));
     if (extra) destaque.append(no("span", "mesa-destaque-dano", extra));
     area.append(destaque);

@@ -295,7 +295,13 @@ test("20 natural: a mesa recebe o momento crítico e o destaque ganha o título 
     await jogarPedido(host, p, { abrirMesa, semClique: true, pausas: { passo: 0, veredito: 0, destaque: 0 } });
     assert.equal(pedidos[0].momento, momento);
     assert.equal(area.achar("mesa-destaque").dataset.momento, momento);
-    assert.equal(area.achar("mesa-destaque-momento").textContent, TEXTO_DO_MOMENTO[momento]);
+    if (momento === "critico") {
+      assert.equal(area.achar("mesa-destaque-momento").textContent, TEXTO_DO_MOMENTO.critico);
+    } else {
+      // Falha crítica: sóbria, sem título; o selo diz FALHA CRÍTICA no lugar do "Erro".
+      assert.ok(!area.achar("mesa-destaque-momento"));
+      assert.equal(area.achar("mesa-destaque-selo").textContent, TEXTO_DO_MOMENTO.falha);
+    }
     assert.equal(area.dataset.momento, momento);
   }
 });

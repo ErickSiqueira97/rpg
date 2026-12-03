@@ -174,6 +174,9 @@ function geometria(m, lay) {
   return geo;
 }
 
+// 1 natural (falha crítica): cor sóbria no pulso do dado, nunca o dourado do crítico.
+export const COR_FALHA = "#7a1c1c";
+
 export class Mesa3D {
   constructor(container, opcoes = {}) {
     this.container = container;
@@ -522,11 +525,14 @@ export class Mesa3D {
         if (pos > 0 && ef.duracao > 0 && pos < ef.duracao) {
           const k = Math.sin((pos / ef.duracao) * Math.PI);
           for (const d of this.dados) {
-            d.mesh.material.emissive.set(d.destaque ? ap.brilho : (ap.emissivo || "#000000"));
-            d.mesh.material.emissiveIntensity = d.destaque ? 0.25 + k * ef.intensidade : 1;
+            const cor = d.destaque ? (d.falha ? COR_FALHA : ap.brilho) : (ap.emissivo || "#000000");
+            d.mesh.material.emissive.set(cor);
+            d.mesh.material.emissiveIntensity = d.destaque ? 0.25 + k * ef.intensidade * (d.falha ? 0.5 : 1) : 1;
           }
-          this.pulso.color.set(ap.brilho);
-          this.pulso.intensity = k * ef.intensidade * 40;
+          // Só falhas em destaque: luz vermelho-escura e fraca; havendo um 20, o dourado vence.
+          const soFalha = this.dados.some((d) => d.destaque) && this.dados.every((d) => !d.destaque || d.falha);
+          this.pulso.color.set(soFalha ? COR_FALHA : ap.brilho);
+          this.pulso.intensity = k * ef.intensidade * (soFalha ? 14 : 40);
         } else {
           this.pulso.intensity = 0;
         }
