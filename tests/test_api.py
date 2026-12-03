@@ -194,10 +194,10 @@ async def test_quero_aprende_classificacao_da_llm(client, app):
     gateway = ClassifierGateway()
     app.state.gateway = gateway
 
-    classified = await client.post("/api/quero", headers=headers, json={"texto": "quero ser um lutador energético"})
+    classified = await client.post("/api/quero", headers=headers, json={"texto": "quero ser um combatente energético"})
     assert classified.status_code == 200
     assert classified.json()["fonte"] == "llm"
-    learned = await client.post("/api/quero", headers=headers, json={"texto": "quero ser um lutador energético"})
+    learned = await client.post("/api/quero", headers=headers, json={"texto": "quero ser um combatente energético"})
     assert learned.json()["fonte"] == "aprendido"
     assert gateway.calls == 1
 

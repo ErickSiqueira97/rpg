@@ -124,7 +124,10 @@ async def test_fluxo_pela_api(client, app):
     store.wallet_apply("personagem", character_id, "runas", 300, reason="teste", source_type="teste", key="t", now=1)
 
     estado = (await client.get(f"/api/personagens/{character_id}/tecnicas", headers=headers)).json()
-    assert estado["usaTecnicas"] is True and estado["deck"] == []
+    # Herói novo nasce com o deck inicial montado (técnicas da Via, até o limite).
+    assert estado["usaTecnicas"] is True and estado["deck"] and len(estado["deck"]) <= estado["limiteDeck"]
+    assert criado.json()["deckInicial"] == len(estado["deck"])
+    assert estado["deck"][0] == "grimorio_centelha"  # o truque de ataque vem primeiro
     compra = await client.post(f"/api/personagens/{character_id}/loja", headers=headers,
                                json={"item": "pergaminho_grimorio_relampago", "chave": "p1"})
     assert compra.status_code == 200

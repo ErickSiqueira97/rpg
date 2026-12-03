@@ -18,25 +18,29 @@
       "marco": "mundosVisitados",
       "subtitulo": "Metrônomo, Aquarela e Cinzário",
       "x": 500,
-      "y": 420
+      "y": 420,
+      "pendente": "Visitar os outros mundos"
     },
     {
       "marco": "costuraRevelada",
       "subtitulo": "Aquarela",
       "x": 820,
-      "y": 200
+      "y": 200,
+      "pendente": "Investigar a costura entre mundos"
     },
     {
       "marco": "cobradorSuperado",
       "subtitulo": "Metrônomo",
       "x": 180,
-      "y": 200
+      "y": 200,
+      "pendente": "Enfrentar o Cobrador de Horas"
     },
     {
       "marco": "pactoComCinzario",
       "subtitulo": "Cinzário",
       "x": 500,
-      "y": 110
+      "y": 110,
+      "pendente": "Decidir a promessa a Cinzário"
     }
   ]
 }

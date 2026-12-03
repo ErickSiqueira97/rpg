@@ -286,6 +286,58 @@ function atualizarPontos() {
   document.querySelectorAll("[data-bonus]").forEach((button) => {
     button.dataset.permitido = button.disabled ? "false" : "true";
   });
+  avisarAtributoDaClasse();
+  // Resultado da etapa IV acompanha cada + e − na hora; o motor confirma quando a compra fecha.
+  if (typeof etapaAtual !== "undefined" && etapaAtual === 4) {
+    renderizarResultadoLocal();
+    if (validAttributes && bonusOrigemValido() && budget - cost === 0) agendarPreviaAtributos();
+  }
+}
+
+// Aviso suave (não bloqueia): pontos fora do atributo principal da classe.
+function avisarAtributoDaClasse() {
+  const aviso = document.querySelector("#atributos-classe-aviso");
+  if (!aviso || !catalogo) return;
+  const classe = catalogo.classes.find((item) => item.id === document.querySelector("#classe").value);
+  const principal = classe && classe.atributo;
+  if (!principal) { aviso.hidden = true; return; }
+  const valores = atributos();
+  const total = (nome) => Number(valores[nome] || 0) + Number(bonusOrigem[nome] || 0);
+  const maiorOutro = Math.max(...Object.keys(valores).filter((nome) => nome !== principal).map(total));
+  const nomes = catalogo.nomesAtributos || {};
+  const nome = nomes[principal] || principal;
+  aviso.hidden = total(principal) >= maiorOutro;
+  aviso.textContent = aviso.hidden ? "" : "Essa classe usa " + nome + " para atacar; seu " + nome + " está em " + total(principal) + ".";
+}
+
+let ultimaPreviaAtributos = null;
+let previaAtributosTimer = 0;
+function agendarPreviaAtributos() {
+  clearTimeout(previaAtributosTimer);
+  previaAtributosTimer = setTimeout(() => { if (etapaAtual === 4) renderizarPreviaEtapa(); }, 250);
+}
+
+// Tabela de Resultado montada no navegador com os valores atuais (base + bônus da origem); os
+// bônus de raça/classe e PV/CA vêm da última prévia do motor.
+function renderizarResultadoLocal() {
+  if (!catalogo) return;
+  const valores = atributos();
+  const anteriores = {};
+  ((ultimaPreviaAtributos && ultimaPreviaAtributos.atributos) || []).forEach((attr) => { anteriores[attr.id] = attr; });
+  const nomes = catalogo.nomesAtributos || {};
+  const detalhamento = {
+    atributos: Object.keys(valores).map((id) => {
+      const antes = anteriores[id] || {};
+      const base = Number(valores[id] || 0);
+      const origem = Number(bonusOrigem[id] || 0);
+      const extra = Number(antes.raca || 0) + Number(antes.classe || 0) + Number(antes.outros || 0);
+      const total = base + origem + extra;
+      return { id, nome: antes.nome || nomes[id] || id, base, origem, raca: antes.raca || 0, classe: antes.classe || 0,
+        outros: antes.outros || 0, total, modificador: Math.floor((total - 10) / 2) };
+    }),
+    estatisticas: (ultimaPreviaAtributos && ultimaPreviaAtributos.estatisticas) || [],
+  };
+  renderizarResultadoAtributos({ detalhamento, local: true }, null);
 }
 
 document.querySelectorAll("[data-attr]").forEach((input) => {
@@ -662,8 +714,9 @@ function mostrarOpcoesArquetipo(opcoes) {
 }
 
 function preencherFichaSugerida(data) {
-  document.querySelector("#nome").value = data.nome;
-  document.querySelector("#conceito").value = data.conceito || "";
+  // O nome que o jogador digitou fica. A sugestão nunca escreve o nome do arquétipo no campo Nome.
+  const campoNome = document.querySelector("#nome");
+  if (!document.querySelector("#conceito").value.trim()) document.querySelector("#conceito").value = data.conceito || "";
   document.querySelector("#raca").value = data.raca;
   document.querySelector("#raca").dispatchEvent(new Event("change", { bubbles: true }));
   if (data.variante) document.querySelector("#variante").value = data.variante;
@@ -694,18 +747,76 @@ function preencherFichaSugerida(data) {
   atualizarDicaVia(data);
   document.querySelector("#arquetipo-opcoes").hidden = true;
   document.querySelector("#nao-e-isso").hidden = !data.podeCorrigir;
-  const stages = {
-    apelido: "Arquétipo reconhecido pelo apelido.",
-    aprendido: "Sugestão baseada na sua escolha anterior.",
-    llm: "Arquétipo sugerido para o conceito.",
-    botoes: "Arquétipo escolhido.",
-  };
-  document.querySelector("#quero-resultado").textContent =
-    "Sugestão: " + data.nome + ". " + (stages[data.fonte] || "") + " O nome pedido não entra na ficha."
-    + " Origem, Vocação e Atributos já foram preenchidos; confira cada etapa.";
+  mostrarResumoSugestao(data);
+  const aviso = document.querySelector("#nome-protegido");
+  if (aviso) {
+    aviso.hidden = !data.nomeProtegido;
+    aviso.textContent = data.nomeProtegido
+      ? "“" + data.nomeProtegido + "” é um personagem de outra obra: o nome dele não pode entrar na ficha (direitos do autor). "
+        + "Usei só o estilo. Dê ao seu herói um nome seu."
+      : "";
+  }
+  if (!campoNome.value.trim()) campoNome.placeholder = "Dê um nome ao seu herói";
   atualizarAvisosRegras();
   invalidarRevisao();
   atualizarPontos();
+}
+
+// Resumo da sugestão em linguagem clara, com "Trocar" em cada escolha: leva à etapa e abre o
+// seletor visível (os cartões do catálogo), sem depender do <select>.
+const TROCAS_SUGESTAO = [
+  { rotulo: "Classe", campo: "classe", etapa: 3 },
+  { rotulo: "Origem", campo: "origem-id", etapa: 2 },
+  { rotulo: "Raça", campo: "raca", etapa: 2 },
+  { rotulo: "Via", campo: "via", etapa: 3 },
+];
+
+function nomeEscolhido(campo) {
+  const select = document.getElementById(campo);
+  const opcao = select && select.selectedOptions[0];
+  return opcao ? opcao.textContent : "";
+}
+
+function abrirTroca(campo, etapa) {
+  irPara(etapa, false);
+  const picker = document.querySelector(`[data-picker-for="${campo}"]`);
+  if (!picker) return;
+  picker.open = true;
+  const resumo = picker.querySelector("summary");
+  picker.scrollIntoView({ block: "start" });
+  if (resumo) resumo.focus({ preventScroll: true });
+}
+
+function mostrarResumoSugestao(data) {
+  const caixa = document.querySelector("#quero-resultado");
+  caixa.replaceChildren();
+  const frase = document.createElement("p");
+  frase.className = "sugestao-frase";
+  frase.textContent = data.resumo || ("Sugeri: " + nomeEscolhido("classe") + ".");
+  const lista = document.createElement("dl");
+  lista.className = "sugestao-escolhas";
+  TROCAS_SUGESTAO.forEach((troca) => {
+    const valor = nomeEscolhido(troca.campo) || "Nenhuma";
+    const linha = document.createElement("div");
+    const dt = document.createElement("dt");
+    dt.textContent = troca.rotulo;
+    const dd = document.createElement("dd");
+    const nome = document.createElement("span");
+    nome.textContent = valor;
+    const botao = document.createElement("button");
+    botao.type = "button";
+    botao.className = "link sugestao-trocar";
+    botao.textContent = "Trocar";
+    botao.setAttribute("aria-label", "Trocar " + troca.rotulo.toLowerCase() + " (" + valor + ")");
+    botao.addEventListener("click", () => abrirTroca(troca.campo, troca.etapa));
+    dd.append(nome, botao);
+    linha.append(dt, dd);
+    lista.append(linha);
+  });
+  const nota = document.createElement("p");
+  nota.className = "sugestao-nota";
+  nota.textContent = "Os atributos já vêm distribuídos para essa classe; dá para mexer na etapa IV.";
+  caixa.append(frase, lista, nota);
 }
 
 async function resolverQuero(extra = {}) {
@@ -721,7 +832,7 @@ async function resolverQuero(extra = {}) {
     mostrarOpcoesArquetipo(data.opcoes || []);
     document.querySelector("#nao-e-isso").hidden = true;
     document.querySelector("#quero-resultado").textContent =
-      "Não encontramos uma correspondência confiável. Escolha um arquétipo; nenhum atributo será gerado pela IA.";
+      "Não reconheci uma classe nesse texto. Escolha um arquétipo abaixo, ou cite o estilo (por exemplo: grimório, guerreiro, ladino, curandeira).";
     return;
   }
   preencherFichaSugerida(data);
@@ -833,21 +944,23 @@ document.querySelector("#sair").addEventListener("click", () => {
 
 // Nome do plano para o jogador. O Pro comprado tem validade; a 3 dias do fim, o topo lembra de renovar.
 let proAteAtual = 0;
-function textoPlano(plano, usados, limiteMax) {
-  const limite = limiteMax == null ? "sem teto" : usados + "/" + limiteMax;
+function textoPlano(plano, usados, limiteMax, diasDeTeste) {
+  const limite = limiteMax == null ? null : usados + "/" + limiteMax;
+  const turnos = limite == null ? "turnos ilimitados hoje" : "turnos hoje " + limite;
   if (plano === "paid" && proAteAtual) {
     const dias = Math.ceil((proAteAtual * 1000 - Date.now()) / 86400000);
     const ate = new Date(proAteAtual * 1000).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
-    return "Pro até " + ate + (dias <= 3 ? " (renove na Loja)" : "") + " · turnos hoje " + limite;
+    return "Pro até " + ate + (dias <= 3 ? " (renove na Loja)" : "") + " · " + turnos;
   }
-  return "Plano " + ({ paid: "Pro", trial: "teste", free: "grátis" }[plano] || plano) + " · turnos hoje " + limite;
+  // "Plano teste · 7 dias · turnos ilimitados hoje": quanto falta do teste vem logo depois do nome.
+  const dias = plano === "trial" && diasDeTeste != null ? " · " + diasDeTeste + (Number(diasDeTeste) === 1 ? " dia" : " dias") : "";
+  return "Plano " + ({ paid: "Pro", trial: "teste", free: "grátis" }[plano] || plano) + dias + " · " + turnos;
 }
 
 function mostrarJogador(jogador) {
   jogadorId = jogador.id;
   proAteAtual = jogador.proAte || 0;
-  const teste = jogador.plano === "trial" ? " · " + jogador.diasDeTeste + " dia(s) de teste" : "";
-  const texto = textoPlano(jogador.plano, jogador.turnosUsados, jogador.turnosLimite) + teste;
+  const texto = textoPlano(jogador.plano, jogador.turnosUsados, jogador.turnosLimite, jogador.diasDeTeste);
   document.querySelector("#meta").textContent = texto;
   document.querySelector("#meta-jogo").textContent = texto;
   // A tinta salva na conta vale em qualquer aparelho.
@@ -1120,9 +1233,16 @@ document.querySelector("#loja-tab-diamantes").addEventListener("click", () => {
 
 // Relatos dos jogadores (bugs, melhorias, ideias): a aventura aberta vai junto como contexto.
 const feedbackDialog = document.querySelector("#feedback-dialog");
-document.querySelector("#abrir-feedback").addEventListener("click", () => {
+function abrirFeedback() {
   document.querySelector("#feedback-texto").value = "";
   feedbackDialog.showModal();
+}
+document.querySelector("#abrir-feedback").addEventListener("click", abrirFeedback);
+// Mesmo feedback, pelo menu (Aparência): durante a missão o botão do topo sai do caminho do polegar.
+document.querySelector("#abrir-feedback-menu").addEventListener("click", () => {
+  const menu = document.querySelector(".aparencia");
+  if (menu) menu.open = false;
+  abrirFeedback();
 });
 document.querySelector("#feedback-cancelar").addEventListener("click", () => feedbackDialog.close());
 document.querySelector("#feedback-form").addEventListener("submit", async (event) => {
@@ -1226,6 +1346,7 @@ async function carregarFichas() {
         nivel: ficha.nivel || 1,
         racaId: ficha.racaId,
         racaNome: identidade.raca || "",
+        corpo: ficha.corpo || "",
         classeId: ficha.classeId,
         classeNome: identidade.classe || ficha.arquetipo,
       });
@@ -1293,10 +1414,12 @@ async function carregarFichas() {
       jogar.setAttribute("aria-label", "Jogar com " + (ficha.rotulo || ficha.nome));
       jogar.addEventListener("click", (event) => {
         event.stopPropagation();
-        selecionarPersonagem(ficha.id, "hub-tab-missao");
-        document.querySelector("#hub").scrollIntoView({ block: "start", behavior: "smooth" });
+        jogarCom(ficha).catch((error) => say(error.message));
       });
-      card.addEventListener("click", () => selecionarPersonagem(ficha.id));
+      card.addEventListener("click", () => {
+        selecionarPersonagem(ficha.id);
+        mostrarHubNoCelular();
+      });
     }
     card.append(acoes);
     grade.append(card);
@@ -1304,6 +1427,75 @@ async function carregarFichas() {
   destacarSelecionado();
   renderizarHub();
   return fichas;
+}
+
+// ---------------------------------------------------------------- Jogar
+// "Jogar" leva direto à preparação da missão com o herói escolhido. Se o deck estiver vazio, avisa antes.
+const deckAvisado = new Set();
+
+function deckVazio(fichaId) {
+  if (tecnicasData && fichaId === cidadePersonagemId && typeof tecnicasData.usaTecnicas === "boolean") {
+    return tecnicasData.usaTecnicas && !(tecnicasData.deck || []).length;
+  }
+  const ficha = fichasAtuais.find((item) => item.id === fichaId);
+  const resumo = ficha && ficha.tecnicasDeck;
+  return Boolean(resumo && resumo.usaTecnicas && !resumo.deck);
+}
+
+// Devolve "montar", "jogar" ou "" (fechou sem escolher).
+function perguntarDeckVazio() {
+  const dialogo = document.querySelector("#jogar-aviso-deck");
+  const quemAbriu = document.activeElement;
+  return new Promise((resolver) => {
+    let resposta = "";
+    const montar = dialogo.querySelector("[data-montar-deck]");
+    const jogar = dialogo.querySelector("[data-jogar-assim]");
+    montar.onclick = () => { resposta = "montar"; dialogo.close(); };
+    jogar.onclick = () => { resposta = "jogar"; dialogo.close(); };
+    dialogo.addEventListener("close", () => {
+      montar.onclick = null;
+      jogar.onclick = null;
+      if (!resposta && quemAbriu && quemAbriu.focus) quemAbriu.focus();
+      resolver(resposta);
+    }, { once: true });
+    dialogo.showModal();
+    montar.focus();
+  });
+}
+
+// true = pode seguir para a missão.
+async function conferirDeck(fichaId) {
+  if (!deckVazio(fichaId) || deckAvisado.has(fichaId)) return true;
+  const resposta = await perguntarDeckVazio();
+  if (resposta === "montar") {
+    const aba = document.querySelector("#hub-tab-tecnicas");
+    if (aba) aba.click();
+    return false;
+  }
+  if (resposta === "jogar") deckAvisado.add(fichaId);
+  return resposta === "jogar";
+}
+
+function irParaPreparacao() {
+  ativarAba("hub-tab-missao");
+  const painel = document.querySelector("#hub-painel-missao");
+  if (painel && painel.scrollIntoView) painel.scrollIntoView({ block: "start" });
+  const titulo = document.querySelector("#prep-titulo");
+  if (titulo) titulo.focus({ preventScroll: true });
+}
+
+async function jogarCom(ficha) {
+  selecionarPersonagem(ficha.id, "hub-tab-missao");
+  if (!(await conferirDeck(ficha.id))) return;
+  irParaPreparacao();
+}
+
+// Celular: o hub fica abaixo da lista de heróis. Ao escolher (ou criar) um herói, a rolagem traz o
+// hub para o topo, com boneco e espaços de equipamento acima da barra de baixo.
+function mostrarHubNoCelular() {
+  if (!window.matchMedia || !window.matchMedia("(max-width: 40rem)").matches) return;
+  const hub = document.querySelector("#hub");
+  if (hub && !hub.hidden && hub.scrollIntoView) hub.scrollIntoView({ block: "start" });
 }
 
 // Limite de personagens por plano: escolher quem fica ativo e apagar para recriar.
@@ -1726,7 +1918,7 @@ function renderizarTecnicas(data) {
       peMax: ficha.peMax || 0,
       retrato: window.rpgRetrato ? (figura) => rpgRetrato.mostrar(figura, (ficha.ficha || {}).retrato || null, {
         nome: ficha.rotulo || ficha.nome, nivel: ficha.nivel || 1, racaId: ficha.racaId, racaNome: identidade.raca || "",
-        classeId: ficha.classeId, classeNome: identidade.classe || ficha.arquetipo,
+        corpo: ficha.corpo || "", classeId: ficha.classeId, classeNome: identidade.classe || ficha.arquetipo,
       }) : null,
     } : null,
     voltar: () => {
@@ -1947,8 +2139,9 @@ async function alterarEquipamentoCidade(action, item) {
 }
 
 document.querySelector("#prep-missao").addEventListener("change", renderizarPreparacao);
-document.querySelector("#prep-iniciar").addEventListener("click", () => {
+document.querySelector("#prep-iniciar").addEventListener("click", async () => {
   const roteiroId = document.querySelector("#prep-missao").value;
+  if (!(await conferirDeck(cidadePersonagemId))) return;
   criarMissao(cidadePersonagemId, roteiroId).catch((error) => say(error.message));
 });
 
@@ -1971,6 +2164,7 @@ document.querySelector("#abrir-ficha").addEventListener("click", async () => {
     document.querySelector("#ficha-referencia-selecionada").hidden = true;
     retratoEscolha = null;
     atualizarRetratoCriacao();
+    atualizarContadoresHistoria();
     document.querySelector("#resumo-detalhes").open = window.matchMedia("(min-width: 60rem)").matches;
     fichaDialog.showModal();
     irPara(1, false);
@@ -1978,6 +2172,7 @@ document.querySelector("#abrir-ficha").addEventListener("click", async () => {
   }).catch((error) => say(error.message));
 });
 document.querySelector("#fechar-ficha").addEventListener("click", () => fichaDialog.close());
+document.querySelector("#fechar-ficha-topo").addEventListener("click", () => fichaDialog.close());
 
 // ---------- Retrato (galeria em gravura ou imagem própria) ----------
 let retratoEscolha = null;
@@ -1990,6 +2185,7 @@ function contextoRetratoCriacao() {
     nome: document.querySelector("#nome").value,
     racaId: raca.value,
     racaNome: raca.selectedOptions[0] ? raca.selectedOptions[0].textContent : "",
+    corpo: (document.querySelector('#ficha-corpo input[name="corpo"]:checked') || {}).value || "masculino",
     classeId: classe.value,
     classeNome: classe.selectedOptions[0] ? classe.selectedOptions[0].textContent : "",
   };
@@ -2020,6 +2216,25 @@ function atualizarRetratoCriacao() {
 }
 document.querySelector("#raca").addEventListener("change", atualizarRetratoCriacao);
 document.querySelector("#classe").addEventListener("change", atualizarRetratoCriacao);
+// História e personalidade: contador "usados/limite" embaixo de cada campo com limite.
+document.querySelectorAll("[data-conta-letras]").forEach((campo) => {
+  const contador = document.createElement("small");
+  contador.className = "conta-letras";
+  contador.id = campo.id + "-conta";
+  campo.setAttribute("aria-describedby", contador.id);
+  campo.after(contador);
+  const atualizar = () => { contador.textContent = campo.value.length + "/" + campo.maxLength + " caracteres"; };
+  campo.addEventListener("input", atualizar);
+  campo.form && campo.form.addEventListener("reset", () => setTimeout(atualizar));
+  campo.contarLetras = atualizar;
+  atualizar();
+});
+function atualizarContadoresHistoria() {
+  document.querySelectorAll("[data-conta-letras]").forEach((campo) => campo.contarLetras && campo.contarLetras());
+}
+
+// O corpo escolhido decide se a gravura da raça serve ou se a carta usa o estudo neutro.
+document.querySelectorAll('#ficha-corpo input[name="corpo"]').forEach((radio) => radio.addEventListener("change", atualizarRetratoCriacao));
 
 async function enviarRetrato(personagemId, escolha) {
   if (escolha.arquivo) {
@@ -2133,6 +2348,8 @@ document.querySelector("#ficha").addEventListener("submit", async (event) => {
     }
     fichaDialog.close();
     say(criado.nome + " entrou no registro de heróis.");
+    // Aviso que fica à vista mesmo com a rolagem levando ao hub.
+    if (criado.deckInicial) avisarItem("Montei seu deck inicial. Você pode trocar em Técnicas.", "ok");
     await carregarFichas();
     // Com o primeiro herói, carregarFichas() já o escolhe sozinho; aí selecionarPersonagem
     // não vê troca e a Mochila ficava vazia até recarregar. Carrega a cidade nesse caso.
@@ -2141,6 +2358,7 @@ document.querySelector("#ficha").addEventListener("submit", async (event) => {
     } else if (criado.id) {
       selecionarPersonagem(criado.id);
     }
+    mostrarHubNoCelular();
   } catch (error) {
     renderizarPendencias([], error.message);
   } finally {
@@ -2300,7 +2518,11 @@ async function renderizarPreviaEtapa() {
   }
   if (seq !== previaSeq) return;
   if (etapaAtual === 3) renderizarHabilidades(data, erro);
-  if (etapaAtual === 4) renderizarResultadoAtributos(data, erro);
+  // Compra ainda aberta (o motor recusa a prévia): a tabela segue com os valores da tela.
+  if (etapaAtual === 4) {
+    if (erro && catalogo) renderizarResultadoLocal();
+    else renderizarResultadoAtributos(data, erro);
+  }
 }
 
 function linhaHabilidade(nome, descricao, nota) {
@@ -2370,6 +2592,7 @@ function renderizarResultadoAtributos(data, erro) {
     return;
   }
   const detalhamento = data.detalhamento;
+  if (!data.local) ultimaPreviaAtributos = detalhamento;
   const tabela = document.createElement("table");
   tabela.className = "tabela-atributos";
   const cabeca = document.createElement("thead");
@@ -2402,6 +2625,7 @@ function renderizarResultadoAtributos(data, erro) {
   const ca = pegar("ca");
   const ini = pegar("iniciativa");
   linha.textContent = [pv && "PV " + pv.valor, ca && "CA " + ca.valor, ini && "Iniciativa " + sinal(ini.valor)].filter(Boolean).join(" · ");
+  if (data.local && linha.textContent) linha.textContent += " (recalcula quando os pontos fecharem)";
   alvo.append(linha);
   const classe = catalogo.classes.find((item) => item.id === document.querySelector("#classe").value);
   const via = catalogo.vias.find((item) => item.id === document.querySelector("#via").value);
@@ -2780,6 +3004,13 @@ function paragrafo(className, text) {
   return el;
 }
 
+document.querySelector("#dicas-primeiro-turno-ok").addEventListener("click", () => {
+  const caixa = document.querySelector("#dicas-primeiro-turno");
+  caixa.hidden = true;
+  document.querySelector("#texto").focus({ preventScroll: true });
+  api("/api/eu/preferencias", { method: "POST", body: JSON.stringify({ dicasPrimeiroTurnoVistas: true }) }).catch(() => {});
+});
+
 async function abrirSaga(id) {
   const saga = await api("/api/sagas/" + id);
   sagaId = saga.id;
@@ -2797,6 +3028,8 @@ async function abrirSaga(id) {
   document.querySelector("#mundo").textContent = resumoMundo(saga.mundo);
   preencherPainel(saga.mundo, saga.resumo, fichaAtual);
   document.querySelector("#comecar").hidden = saga.mensagens.length > 0 || missaoEncerrada(saga.mundo);
+  // Primeira missão da conta: três dicas curtas até o jogador tocar em "Entendi" (fica salvo no perfil).
+  document.querySelector("#dicas-primeiro-turno").hidden = !saga.dicasPrimeiroTurno;
   say("");
   // Ao voltar para a missão, a página abre no último lance (continuidade), não no começo.
   const ultimo = logEl.lastElementChild;
@@ -3039,6 +3272,7 @@ function preencherFichaAventura(ficha, mundo) {
       nivel: level,
       racaId: ficha.racaId,
       racaNome: identity.raca || "",
+      corpo: ficha.corpo || "",
       classeId: ficha.classeId,
       classeNome: identity.classe || "",
     };
@@ -3150,10 +3384,14 @@ function preencherFichaAventura(ficha, mundo) {
     nome: (technique.nome || "Técnica") + (technique.disponivel ? " · disponível" : " · registrado; uso não validado pelo motor"),
   }));
   preencherLista("#ficha-aventura-tecnicas", "#ficha-aventura-tecnicas-vazio", techniques);
-  const deck = (powers.deck && powers.deck.itens || []).map((entry) => ({
-    nome: (typeof entry === "string" ? entry : entry.nome || "Técnica")
-      + " · registro, não valida disponibilidade",
-  }));
+  // "Técnicas que você leva para a missão", com o custo igual ao da carta e ao que o motor cobra.
+  const custos = {};
+  ((tecnicasData && tecnicasData.tecnicas) || []).forEach((t) => { custos[t.nome] = t.custoPe; });
+  const deck = (powers.deck && powers.deck.itens || []).map((entry) => {
+    const nomeTec = typeof entry === "string" ? entry : entry.nome || "Técnica";
+    const custo = custos[nomeTec];
+    return { nome: nomeTec + (custo === undefined ? "" : custo ? " · " + custo + " PE" : " · grátis (truque)") };
+  });
   preencherLista("#ficha-aventura-deck", "#ficha-aventura-deck-vazio", deck);
   const availableForms = powers.transformacoes && powers.transformacoes.itens || [];
   const activeForms = mundo && mundo.formas || [];
@@ -3329,6 +3567,15 @@ document.querySelectorAll("#hub [role=tab]").forEach((tab) => {
 });
 
 // Telas do lobby (Heróis, Saga, Aventuras, Duelos): uma visível por vez, como num jogo.
+// Celular: na tela cheia de Técnicas, tocar de novo em "Heróis" na barra de baixo sai dela.
+document.querySelector("#tela-tab-herois").addEventListener("click", () => {
+  const tecnicas = document.querySelector("#hub-tab-tecnicas");
+  if (!tecnicas || tecnicas.getAttribute("aria-selected") !== "true") return;
+  if (!window.matchMedia || !window.matchMedia("(max-width: 40rem)").matches) return;
+  const volta = document.querySelector("#tecnicas-hub .tec-voltar");
+  if (volta) volta.click();
+});
+
 function irParaTela(nome) {
   const aba = document.getElementById("tela-tab-" + nome);
   if (!aba) return;
@@ -3496,6 +3743,13 @@ function renderizarNarracao(texto, opcoes = {}) {
     if (ehFalaDoMotor(linha)) falasMotor.push(linha);
     else if (linha.trim()) mecanica.push(linha);
     inicioProsa += 1;
+  }
+  // Cena → combate: uma linha curta antes da iniciativa, para a virada não ser brusca.
+  if (mecanica.some((linha) => /^\s*(?:🎲|⚂)\s*Iniciativa/u.test(linha))) {
+    const aviso = document.createElement("p");
+    aviso.className = "combate-comeca";
+    aviso.textContent = "Um combate começa!";
+    frag.append(aviso);
   }
   if (mecanica.length) {
     const ul = document.createElement("ul");
@@ -3799,6 +4053,13 @@ function atualizarCena(mundo, resumo) {
       numeros.className = "cena-inimigo-numeros";
       numeros.textContent = vidaI + "/" + maxI + " PV" + (inimigo.ca != null ? " · CA " + inimigo.ca : "");
       cartao.append(nome, selo, barraPequena(vidaI, maxI, "Vida de " + inimigo.nome), numeros);
+      // O motor encerra a luta no golpe que zera o último inimigo; aqui só avisa que falta pouco.
+      if (inimigos.length === 1 && vidaI <= Math.max(2, Math.ceil(maxI * 0.1))) {
+        const ultimo = document.createElement("p");
+        ultimo.className = "cena-inimigo-ultimo";
+        ultimo.textContent = "Último golpe";
+        cartao.append(ultimo);
+      }
       if ((inimigo.condicoes || []).length) {
         const conds = document.createElement("p");
         conds.className = "cena-inimigo-condicoes";
@@ -3985,7 +4246,7 @@ async function enviarTurno(payload) {
   logEl.append(lance);
   atual.scrollIntoView({ block: "nearest" });
   const mundoAntes = mundoAtual ? JSON.parse(JSON.stringify(mundoAtual)) : null;
-  say("O narrador está pensando…");
+  say("O narrador está escrevendo…");
   try {
     const response = await api("/api/sagas/" + sagaId + "/turnos", {
       method: "POST",
@@ -4069,6 +4330,13 @@ async function lerEventos(response, atual, acao, contexto = {}) {
         const consequencias = blocoConsequencias(consequenciasDoTurno(contexto.mundoAntes, data.mundo));
         atual.replaceWith(renderizado);
         if (consequencias && contexto.lance) contexto.lance.append(consequencias);
+        // Inimigo final superado: o que o herói ganhou na hora (XP e um item na mochila).
+        if (data.recompensa) {
+          const premio = document.createElement("p");
+          premio.className = "recompensa-linha";
+          premio.textContent = data.recompensa;
+          (contexto.lance || renderizado).after(premio);
+        }
         document.querySelector("#objetivo").textContent = textoObjetivo(data);
         document.querySelector("#mundo").textContent = resumoMundo(data.mundo);
         document.querySelector("#saga-titulo").textContent = data.titulo || document.querySelector("#saga-titulo").textContent;
@@ -4079,7 +4347,7 @@ async function lerEventos(response, atual, acao, contexto = {}) {
           fichaRefreshError = error.message;
         }
         if (data.cota) {
-          const texto = textoPlano(data.cota.plano, data.cota.usados, data.cota.limite);
+          const texto = textoPlano(data.cota.plano, data.cota.usados, data.cota.limite, data.cota.diasDeTeste);
           document.querySelector("#meta").textContent = texto;
           document.querySelector("#meta-jogo").textContent = texto;
         }
