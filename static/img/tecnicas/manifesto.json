@@ -3,19 +3,19 @@
  "tecnicas": {
   "folego_lamina_vento": {
    "arte": null,
-   "provisorio": "espada",
+   "provisorio": "vento",
    "todo": true,
    "nota": "TODO arte: ícone gravado da técnica"
   },
   "folego_selo_fogo": {
    "arte": null,
-   "provisorio": "espada",
+   "provisorio": "selo_fogo",
    "todo": true,
    "nota": "TODO arte: ícone gravado da técnica"
   },
   "folego_respiracao_calma": {
    "arte": null,
-   "provisorio": "pocao",
+   "provisorio": "respiro",
    "todo": true,
    "nota": "TODO arte: ícone gravado da técnica"
   },
@@ -26,19 +26,19 @@
   },
   "aura_punho": {
    "arte": null,
-   "provisorio": "espada",
+   "provisorio": "punho",
    "todo": true,
    "nota": "TODO arte: ícone gravado da técnica"
   },
   "aura_impacto": {
    "arte": null,
-   "provisorio": "espada",
+   "provisorio": "impacto",
    "todo": true,
    "nota": "TODO arte: ícone gravado da técnica"
   },
   "aura_pele_ferro": {
    "arte": null,
-   "provisorio": "pocao",
+   "provisorio": "bigorna",
    "todo": true,
    "nota": "TODO arte: ícone gravado da técnica"
   },
@@ -69,19 +69,19 @@
   },
   "trans_respingo_acido": {
    "arte": null,
-   "provisorio": "espada",
+   "provisorio": "gotas",
    "todo": true,
    "nota": "TODO arte: ícone gravado da técnica"
   },
   "trans_lanca_pedra": {
    "arte": null,
-   "provisorio": "espada",
+   "provisorio": "estaca",
    "todo": true,
    "nota": "TODO arte: ícone gravado da técnica"
   },
   "trans_remendo": {
    "arte": null,
-   "provisorio": "pocao",
+   "provisorio": "agulha",
    "todo": true,
    "nota": "TODO arte: ícone gravado da técnica"
   },
@@ -92,19 +92,19 @@
   },
   "rancor_toque": {
    "arte": null,
-   "provisorio": "espada",
+   "provisorio": "mao_rancor",
    "todo": true,
    "nota": "TODO arte: ícone gravado da técnica"
   },
   "rancor_grito": {
    "arte": null,
-   "provisorio": "espada",
+   "provisorio": "grito",
    "todo": true,
    "nota": "TODO arte: ícone gravado da técnica"
   },
   "rancor_casca": {
    "arte": null,
-   "provisorio": "pocao",
+   "provisorio": "casca",
    "todo": true,
    "nota": "TODO arte: ícone gravado da técnica"
   },
@@ -115,19 +115,19 @@
   },
   "fe_chama_sagrada": {
    "arte": null,
-   "provisorio": "espada",
+   "provisorio": "chama",
    "todo": true,
    "nota": "TODO arte: ícone gravado da técnica"
   },
   "fe_lanca_luz": {
    "arte": null,
-   "provisorio": "espada",
+   "provisorio": "sol",
    "todo": true,
    "nota": "TODO arte: ícone gravado da técnica"
   },
   "fe_maos_curam": {
    "arte": null,
-   "provisorio": "pocao",
+   "provisorio": "cruz",
    "todo": true,
    "nota": "TODO arte: ícone gravado da técnica"
   },
@@ -138,19 +138,19 @@
   },
   "engenho_disparo": {
    "arte": null,
-   "provisorio": "espada",
+   "provisorio": "bala",
    "todo": true,
    "nota": "TODO arte: ícone gravado da técnica"
   },
   "engenho_granada": {
    "arte": null,
-   "provisorio": "espada",
+   "provisorio": "bomba",
    "todo": true,
    "nota": "TODO arte: ícone gravado da técnica"
   },
   "engenho_placa": {
    "arte": null,
-   "provisorio": "pocao",
+   "provisorio": "placa",
    "todo": true,
    "nota": "TODO arte: ícone gravado da técnica"
   },
@@ -161,19 +161,19 @@
   },
   "sangue_garra": {
    "arte": null,
-   "provisorio": "espada",
+   "provisorio": "garras",
    "todo": true,
    "nota": "TODO arte: ícone gravado da técnica"
   },
   "sangue_dreno": {
    "arte": null,
-   "provisorio": "espada",
+   "provisorio": "dreno",
    "todo": true,
    "nota": "TODO arte: ícone gravado da técnica"
   },
   "sangue_regeneracao": {
    "arte": null,
-   "provisorio": "pocao",
+   "provisorio": "coracao",
    "todo": true,
    "nota": "TODO arte: ícone gravado da técnica"
   },
@@ -184,19 +184,19 @@
   },
   "culinaria_tempero": {
    "arte": null,
-   "provisorio": "espada",
+   "provisorio": "pimenta",
    "todo": true,
    "nota": "TODO arte: ícone gravado da técnica"
   },
   "culinaria_caldo": {
    "arte": null,
-   "provisorio": "pocao",
+   "provisorio": "tigela",
    "todo": true,
    "nota": "TODO arte: ícone gravado da técnica"
   },
   "culinaria_prato_forte": {
    "arte": null,
-   "provisorio": "pocao",
+   "provisorio": "prato",
    "todo": true,
    "nota": "TODO arte: ícone gravado da técnica"
   },
@@ -207,13 +207,13 @@
   },
   "energia_golpe": {
    "arte": null,
-   "provisorio": "espada",
+   "provisorio": "raio",
    "todo": true,
    "nota": "TODO arte: ícone gravado da técnica"
   },
   "energia_explosao": {
    "arte": null,
-   "provisorio": "espada",
+   "provisorio": "explosao",
    "todo": true,
    "nota": "TODO arte: ícone gravado da técnica"
   },
