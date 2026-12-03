@@ -1355,7 +1355,10 @@ async function carregarFichas() {
         selecionarPersonagem(ficha.id, "hub-tab-missao");
         document.querySelector("#hub").scrollIntoView({ block: "start", behavior: "smooth" });
       });
-      card.addEventListener("click", () => selecionarPersonagem(ficha.id));
+      card.addEventListener("click", () => {
+        selecionarPersonagem(ficha.id);
+        mostrarHubNoCelular();
+      });
     }
     card.append(acoes);
     grade.append(card);
@@ -1363,6 +1366,14 @@ async function carregarFichas() {
   destacarSelecionado();
   renderizarHub();
   return fichas;
+}
+
+// Celular: o hub fica abaixo da lista de heróis. Ao escolher (ou criar) um herói, a rolagem traz o
+// hub para o topo, com boneco e espaços de equipamento acima da barra de baixo.
+function mostrarHubNoCelular() {
+  if (!window.matchMedia || !window.matchMedia("(max-width: 40rem)").matches) return;
+  const hub = document.querySelector("#hub");
+  if (hub && !hub.hidden && hub.scrollIntoView) hub.scrollIntoView({ block: "start" });
 }
 
 // Limite de personagens por plano: escolher quem fica ativo e apagar para recriar.
@@ -2200,6 +2211,7 @@ document.querySelector("#ficha").addEventListener("submit", async (event) => {
     } else if (criado.id) {
       selecionarPersonagem(criado.id);
     }
+    mostrarHubNoCelular();
   } catch (error) {
     renderizarPendencias([], error.message);
   } finally {

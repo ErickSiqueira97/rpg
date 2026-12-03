@@ -110,3 +110,25 @@ def test_tela_da_sugestao_nao_sobrescreve_o_nome_e_tem_trocar():
     assert '"Trocar"' in corpo and "abrirTroca" in corpo
     html = (STATIC / "index.html").read_text(encoding="utf-8")
     assert 'id="nome-protegido"' in html
+
+
+# ------------------------------------------------------------------ item 2: barra de baixo no celular
+
+
+def test_conteudo_do_lobby_reserva_a_altura_da_barra_e_a_area_segura():
+    css = (STATIC / "gravura.css").read_text(encoding="utf-8")
+    bloco = css[css.index("Novato no celular (dez/2026)"):]
+    assert "--barra-baixo: calc(4.6rem + env(safe-area-inset-bottom))" in bloco
+    assert "body:has(#lobby:not([hidden])) { padding-bottom: var(--barra-baixo); }" in bloco
+    assert "scroll-padding-bottom" in bloco
+    # Boneco encolhe em tela baixa; licença das técnicas deixa de grudar na barra.
+    assert ".inv-vitrine { max-width: clamp(" in bloco
+    assert ".tec-srd { position: static" in bloco
+
+
+def test_apagar_personagem_fica_no_fim_do_hub():
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    cabecalho = html[html.index('<header class="hub-cabecalho">'):html.index("</header>", html.index('<header class="hub-cabecalho">'))]
+    assert "hub-apagar" not in cabecalho
+    rodape = html.index('<footer class="hub-rodape">')
+    assert html.index('id="hub-apagar"') > rodape > html.index('id="hub-painel-treino"')
