@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap">
   <link rel="stylesheet" href="/static/styles.css?v=11">
-  <link rel="stylesheet" href="/static/gravura.css?v=84">
+  <link rel="stylesheet" href="/static/gravura.css?v=85">
   <link rel="stylesheet" href="/static/mapa.css?v=19">
   <link rel="stylesheet" href="/static/mesa/mesa.css?v=21">
   <script src="/static/tema.js?v=6"></script>
@@ -119,7 +119,6 @@
         </div>
         <div class="hub-cabecalho-acoes">
           <button type="button" id="hub-perfil" class="link">Perfil</button>
-          <button type="button" id="hub-apagar" class="link">Apagar personagem</button>
         </div>
       </header>
       <div role="tablist" aria-label="Hub do personagem">
@@ -182,6 +181,10 @@
         </p>
         <pre id="treino-log" aria-live="polite"></pre>
       </div>
+      <!-- Ação destrutiva no fim do hub, longe da barra de baixo e do polegar (pede confirmação). -->
+      <footer class="hub-rodape">
+        <button type="button" id="hub-apagar" class="link hub-apagar">Apagar personagem</button>
+      </footer>
     </section>
     </div>
     <div role="tabpanel" id="tela-saga" class="lobby-tela" aria-labelledby="tela-tab-saga" hidden>
@@ -878,7 +881,7 @@
   <script src="/static/banner.js?v=4"></script>
   <script src="/static/historias.js?v=3"></script>
   <script src="/static/acao.js?v=3"></script>
-  <script src="/static/app.js?v=76"></script>
+  <script src="/static/app.js?v=77"></script>
   <script src="/static/duelos.js?v=24"></script>
   <script src="/static/grupo.js?v=16"></script>
 </body>

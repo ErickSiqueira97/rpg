@@ -3539,3 +3539,33 @@ dialog.tec-folha::backdrop { background: rgb(27 20 13 / 55%); }
 }
 .gravura .tec-hub .tec-cab .tec-tentar { min-height: 2.75rem; padding: 0.3rem 0.7rem; font-size: 0.9rem; }
 .gravura .tec-erro-carga { display: grid; justify-items: start; gap: 0.6rem; }
+
+
+/* =====================================================================
+   Novato no celular (dez/2026): nada fica atrás da barra de baixo.
+   ===================================================================== */
+:root { --barra-baixo: 0px; }
+@media (max-width: 40rem) {
+  /* Altura real da barra fixa (abas de 3.6rem + bordas e respiro) mais a área segura do aparelho. */
+  :root { --barra-baixo: calc(4.6rem + env(safe-area-inset-bottom)); }
+  /* O espaço fica no fim da página (depois do rodapé), então lobby e rodapé de licença ficam acima dele. */
+  body:has(#lobby:not([hidden])) { padding-bottom: var(--barra-baixo); }
+  body:has(#lobby:not([hidden])) > footer { padding-bottom: 0.75rem; }
+  /* Rolagem por foco ou por âncora para acima da barra, não atrás dela. */
+  html:has(#lobby:not([hidden])) { scroll-padding-bottom: calc(var(--barra-baixo) + 0.5rem); }
+  /* Boneco do hub: encolhe em telas baixas para caber com os espaços de equipamento sem rolar. */
+  .gravura .inv-figura { max-height: clamp(10rem, calc(100dvh - 37rem), 17rem); }
+  /* Boneco de pé (gravura): a largura manda na altura (proporção ~0,72), então limita pela altura da tela. */
+  .gravura .inv-vitrine { max-width: clamp(8rem, calc((100dvh - 34rem) * 0.72), 18rem); }
+  #lobby #hub { scroll-margin-top: 0.5rem; }
+  /* As quatro abas do herói cabem numa linha até em 360 px. */
+  #lobby #hub > [role="tablist"] { display: flex; flex-wrap: nowrap; }
+  #lobby #hub > [role="tablist"] [role="tab"] { flex: 1 1 0; min-width: 0; padding-left: 0.2rem; padding-right: 0.2rem; text-align: center; }
+  /* Licença SRD das técnicas: no fim da lista, sem disputar a barra. */
+  .gravura .tec-srd { position: static; margin: 0.75rem 0 0; }
+  /* Recado do topo ("Kael entrou no registro…") ocupa a linha toda em vez de virar uma coluna estreita. */
+  body > .barra-superior #status:not(:empty) { flex: 1 0 100%; order: 3; margin: 0.25rem 0 0.4rem; }
+}
+#lobby .hub-rodape { display: flex; justify-content: flex-end; margin: 2.5rem 0 1rem; padding-top: 0.75rem; border-top: 1px dotted var(--filete); }
+#lobby .hub-rodape .hub-apagar { min-height: 2.75rem; color: var(--tinta-suave); font-size: 0.95rem; }
+#lobby .hub-rodape .hub-apagar:hover, #lobby .hub-rodape .hub-apagar:focus-visible { color: var(--carmim); }
