@@ -168,3 +168,15 @@ test("filtros por tipo têm contagem e só a descoberta pronta pode ser aprendid
   const aprender = host.querySelector("aside.tec-col-detalhe").querySelectorAll("button.tec-botao").find((b) => b.textContent === "Aprender");
   assert.equal(aprender.disabled, false);
 }));
+
+test("sem gravura: cada técnica tem o seu glifo provisório (não a mesma espada)", () => {
+  const golpe = medalha(tecnica({ id: "energia_golpe", arte: { url: null, provisorio: "raio", todo: true } }), 48);
+  const explosao = medalha(tecnica({ id: "energia_explosao", arte: { url: null, provisorio: "explosao", todo: true } }), 48);
+  const g = golpe.querySelector("svg.tec-glifo");
+  const e = explosao.querySelector("svg.tec-glifo");
+  assert.ok(g && e, "glifo desenhado na medalha");
+  assert.equal(g.getAttribute("data-glifo"), "raio");
+  assert.equal(e.getAttribute("data-glifo"), "explosao");
+  assert.notEqual(g.querySelector("path").getAttribute("d"), e.querySelector("path").getAttribute("d"));
+  assert.equal(golpe.dataset.provisorio, "true");
+});
