@@ -3449,6 +3449,9 @@ dialog.tec-folha::backdrop { background: rgb(27 20 13 / 55%); }
   .gravura .tec-chips { font-size: 0.8rem; gap: 0.15rem 0.45rem; }
   .gravura .tec-mao-nome { font-size: 0.9rem; }
   .gravura .tec-aula { flex-wrap: wrap; }
+  /* Selo de estado cabe na carta: menos espaço entre letras e quebra em duas linhas se preciso. */
+  .gravura .tec-carta-selos { min-width: 0; }
+  .gravura .tec-carta-selos .tec-estado { max-width: 100%; padding: 0.2rem 0.3rem; letter-spacing: 0.04em; overflow-wrap: anywhere; }
 }
 
 /* Desktop: a lista de heróis vira uma fileira no topo e o hub usa a largura toda, em três colunas
