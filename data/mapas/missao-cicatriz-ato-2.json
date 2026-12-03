@@ -18,25 +18,29 @@
       "marco": "setoresAtravessados",
       "subtitulo": "Setores invertidos",
       "x": 300,
-      "y": 240
+      "y": 240,
+      "pendente": "Atravessar os setores impossíveis"
     },
     {
       "marco": "clepsidraEncontrada",
       "subtitulo": "Câmara da clepsidra",
       "x": 680,
-      "y": 340
+      "y": 340,
+      "pendente": "Procurar a Clepsidra"
     },
     {
       "marco": "vigiaSuperado",
       "subtitulo": "Corredor do Vigia Treze-Badaladas",
       "x": 380,
-      "y": 500
+      "y": 500,
+      "pendente": "Passar pelo Vigia"
     },
     {
       "marco": "registroDoFuturo",
       "subtitulo": "Fundo que sobe",
       "x": 640,
-      "y": 630
+      "y": 630,
+      "pendente": "Decidir o destino do registro"
     }
   ]
 }

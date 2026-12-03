@@ -18,19 +18,22 @@
       "marco": "bastidorAlcancado",
       "subtitulo": "O Bastidor",
       "x": 300,
-      "y": 380
+      "y": 380,
+      "pendente": "Alcançar o Bastidor"
     },
     {
       "marco": "desfiadoraContida",
       "subtitulo": "Câmara da Desfiadora",
       "x": 700,
-      "y": 300
+      "y": 300,
+      "pendente": "Conter a Desfiadora"
     },
     {
       "marco": "destinoDoNo",
       "subtitulo": "O Nó Primordial",
       "x": 500,
-      "y": 110
+      "y": 110,
+      "pendente": "Decidir o destino do Nó"
     }
   ]
 }

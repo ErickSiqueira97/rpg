@@ -261,6 +261,17 @@ def deck(sheet: dict) -> list[str]:
     return [tid for tid in _ids_validos(sheet.get("deck")) if tid in validas]
 
 
+def custo_pe(circulo: int, reserva: str = "") -> int:
+    """Custo em PE de uma técnica. Fonte única para a lista, a carta, a regra e o motor
+    (`_technique` em resolve.py): truque (círculo 0) é grátis; reserva marcial paga 1 PE; o resto, a tabela."""
+    from app.catalog import PE_COST
+
+    c = int(circulo)
+    if c == 0:
+        return 0
+    return 1 if reserva == "marcial" else PE_COST.get(c, 2)
+
+
 def deck_inicial(sheet: dict, attributes: dict) -> list[str]:
     """Deck do herói recém-criado: as técnicas iniciais da classe/Via, até o limite.
     Ordem: truques de ataque, ataques do círculo 1, depois cura e vigor (a primeira luta precisa de golpe)."""
@@ -447,7 +458,7 @@ def regra(tecnica: dict, sheet: dict, attributes: dict) -> dict:
         "atributo": atributo, "atributoNome": ATTR_NAMES.get(atributo, atributo.capitalize()), "mod": mod, "prof": prof,
         "rolagem": None, "bonusAtaque": None, "cd": None, "salvar": None, "salvarNome": None,
         "dados": None, "fixo": 0, "somaMod": False, "media": None, "alvos": 1, "dano": dano, "metadeNaSalvaguarda": False,
-        "custoPe": 0 if c == 0 else PE_COST.get(c, 2),
+        "custoPe": custo_pe(c, str(sheet.get("reserva") or "")),
     }
     qtd = 2 if c == 0 else c + 2
     if modo == "ataque":
@@ -486,7 +497,7 @@ def carta(tecnica: dict, sheet: dict, attributes: dict, estado: str) -> dict:
     return {
         "raridade": r, "raridadeNome": RARIDADE_NOME[r], "naipe": n, "tipo": TIPO_DO_NAIPE[n],
         "tempo": "Reação" if tecnica["modo"] == "reacao" else "Ação",
-        "custoPe": 0 if c == 0 else PE_COST.get(c, 2),
+        "custoPe": custo_pe(c, str(sheet.get("reserva") or "")),
         "alcance": None,  # o catálogo ainda não tem alcance (docs/ux/hub-tecnicas.md)
         "arte": arte(tecnica),
         "usos": tecnica.get("usos"),

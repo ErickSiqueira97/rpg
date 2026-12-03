@@ -18,25 +18,29 @@
       "marco": "ofertasOuvidas",
       "subtitulo": "Salões de Véspera",
       "x": 330,
-      "y": 430
+      "y": 430,
+      "pendente": "Ouvir as ofertas"
     },
     {
       "marco": "alvoDescoberto",
       "subtitulo": "Arquivo da Ordem",
       "x": 540,
-      "y": 330
+      "y": 330,
+      "pendente": "Descobrir o próximo alvo"
     },
     {
       "marco": "arautoSuperado",
       "subtitulo": "Escadaria do farol",
       "x": 720,
-      "y": 220
+      "y": 220,
+      "pendente": "Enfrentar o Arauto do Fastio"
     },
     {
       "marco": "confiancaEscolhida",
       "subtitulo": "Topo do farol",
       "x": 880,
-      "y": 110
+      "y": 110,
+      "pendente": "Decidir em quem confiar"
     }
   ]
 }
