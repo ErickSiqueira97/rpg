@@ -163,11 +163,14 @@ class Mesa2D {
 export async function abrirMesa(container, opcoes = {}) {
   // Tabuleiro (cosmético): só a superfície em CSS; os dados e o resultado são os mesmos.
   container.dataset.tabuleiro = opcoes.tabuleiro || "padrao";
+  // A textura CC0 do tabuleiro só baixa numa mesa de verdade (jogo ou prévia), não na miniatura.
+  container.dataset.textura = "";
   let modo = "2d";
   let mesa;
   let simular = null;
   const qualidade = qualidadeDoAparelho(opcoes.qualidade);
   const quer3d = !opcoes.forcar2d && qualidade !== "2d" && !reduzirMovimento();
+  container.dataset.qualidade = quer3d ? qualidade : "2d";
   if (quer3d) {
     try {
       const r3d = await import("./render3d.js");
