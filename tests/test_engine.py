@@ -44,8 +44,9 @@ def test_compra_de_pontos_27():
 def test_tetos_de_cd_e_ataque():
     assert dc_from_label("quase_impossivel", mode="missao", profile="normal") == 20
     assert dc_from_label("muito_facil", mode="saga", profile="brutal") == 5
-    assert dc_from_label("quase_impossivel", mode="saga", profile="brutal") == 30
-    assert dc_from_label("dificil", mode="saga", profile="facil") == 20
+    # Escala graduada: medio 13, dificil 15, muito_dificil 20, quase_impossivel 25.
+    assert dc_from_label("quase_impossivel", mode="saga", profile="brutal") == 25
+    assert dc_from_label("dificil", mode="saga", profile="facil") == 15
     assert attack_bonus_cap(1) == 7
     assert attack_bonus_cap(17) == 14
     assert technique_dc_cap(5) == 17
