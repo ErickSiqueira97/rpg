@@ -62,6 +62,13 @@
   };
 
   // ------------------------------------------------------------------ utilidades
+  // Erro de rede vira português (o navegador diz "Failed to fetch", "NetworkError…" ou "Load failed").
+  const SEM_CONEXAO = "Sem conexão. Tente de novo.";
+  function mensagemErro(erro) {
+    const texto = String((erro && erro.message) || "");
+    if (!texto || (erro && erro.name === "TypeError") || /failed to fetch|networkerror|load failed|network request failed/i.test(texto)) return SEM_CONEXAO;
+    return texto;
+  }
   function html(tag, classe, texto) {
     const no = document.createElement(tag);
     if (classe) no.className = classe;
@@ -260,6 +267,11 @@
     salvo.dataset.estado = ctx.salvo.estado;
     salvo.setAttribute("aria-live", "polite");
     cab.append(titulo, salvo);
+    if (ctx.salvo.estado === "erro" && ctx.tentarDeNovo) {
+      const de = botao("Tentar de novo", "tec-botao tec-tentar", () => ctx.tentarDeNovo());
+      de.setAttribute("aria-label", "Tentar salvar o deck de novo");
+      cab.append(de);
+    }
     sec.setAttribute("aria-labelledby", titulo.id);
     const fila = html("ul", "tec-mao-fila");
     const vagas = Math.max(dados.limiteDeck, dados.deck.length);
@@ -299,7 +311,7 @@
     if (!dados.deck.length) {
       sec.append(html("p", "tec-aviso", "Seu deck está vazio. Só técnicas do deck entram em missões e duelos: toque numa técnica aprendida e em “Pôr no deck”."));
     } else {
-      sec.append(html("p", "tec-dica", "Só as técnicas da mão entram em missões e duelos. Arraste uma carta até uma vaga ou toque nela para pôr ou tirar."));
+      sec.append(html("p", "tec-dica", "Só as técnicas da mão entram em missões e duelos. Toque numa carta para ver o detalhe e pôr ou tirar do deck, ou arraste até uma vaga."));
     }
     return sec;
   }
@@ -317,6 +329,8 @@
     sec.setAttribute("aria-labelledby", titulo.id);
     sec.append(cab);
     if (!t || !t.nos.length) {
+      // Sem trilha para mostrar: a explicação aparece uma vez só, na aba Trilha (não repete em Técnicas).
+      sec.dataset.naAba = "trilha";
       sec.append(html("p", "tec-aviso", "Este herói não tem Via, então não há trilha: as técnicas vêm da reserva de energia da classe. "
         + "A Via é escolhida na criação do herói (classes com energia) e traz técnicas que se abrem com o nível."));
       return sec;
@@ -479,7 +493,8 @@
     const forma = svg("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", focusable: "false" });
     if (lados === 20) {
       forma.append(svg("polygon", { points: "12,1.5 21.5,7 21.5,17 12,22.5 2.5,17 2.5,7", class: "tec-dado-face" }),
-        svg("polygon", { points: "12,5.5 18,15.5 6,15.5", class: "tec-dado-aresta" }));
+        // Só as pontas das arestas (de cada vértice para dentro): o número fica livre, sem traço por cima.
+        svg("path", { d: "M12 1.5 L12 4.6 M21.5 17 L18.8 15.4 M2.5 17 L5.2 15.4 M21.5 7 L18.8 8.6 M2.5 7 L5.2 8.6 M12 22.5 L12 19.4", class: "tec-dado-aresta" }));
     } else if (lados === 4) {
       forma.append(svg("polygon", { points: "12,2 22,20 2,20", class: "tec-dado-face" }));
     } else {
@@ -725,7 +740,7 @@
     }
     const textos = html("div", "tec-topo-textos");
     textos.append(html("p", "tec-topo-nome", heroi.nome));
-    const via = todas(dados).find((t) => t.via === dados.viaId && t.viaNome);
+    const via = dados.viaId ? todas(dados).find((t) => t.via === dados.viaId && t.viaNome) : null;
     const linha = [heroi.classe, "nível " + (dados.nivel || 1)].concat(via ? ["Via " + via.viaNome] : []).filter(Boolean).join(" · ");
     textos.append(html("p", "tec-topo-linha", linha));
     if (Number(heroi.peMax) > 0) {
@@ -796,7 +811,15 @@
     host._acoesTecnicas = acoes || {};
     const folhaAberta = host.querySelector("dialog.tec-folha[open]");
     if (!dados) {
-      host.replaceChildren(html("p", "tec-aviso", "Escolha um personagem."));
+      // Sem dados: ou falta escolher o herói, ou a carga falhou (aí com "Tentar de novo").
+      const aviso = html("div", "tec-erro-carga");
+      const erro = acoes && acoes.erro;
+      aviso.append(html("p", "tec-aviso", erro ? mensagemErro(erro) : "Escolha um personagem."));
+      if (erro && acoes.recarregar) {
+        aviso.setAttribute("role", "alert");
+        aviso.append(botao("Tentar de novo", "tec-botao tec-tentar", () => acoes.recarregar()));
+      }
+      host.replaceChildren(aviso);
       return;
     }
     const ctx = { acoes: acoes || {}, salvo: estado.salvo };
@@ -830,11 +853,13 @@
         renderizar(host, atual, host._acoesTecnicas);
       }).catch((erro) => {
         dados.deck = antes;
-        estado.salvo = { estado: "erro", texto: "não salvou" };
+        estado.salvo = { estado: "erro", texto: "não salvou", tentar: novo };
         renderizar(host, dados, host._acoesTecnicas);
-        if (ctx.acoes.avisar) ctx.acoes.avisar("Não deu para salvar o deck (" + ((erro && erro.message) || "sem conexão") + "). Ele voltou ao que era.", "erro");
+        if (ctx.acoes.avisar) ctx.acoes.avisar(mensagemErro(erro) + " O deck voltou ao que era.", "erro");
       });
     };
+    // "Tentar de novo" (ao lado de "não salvou"): manda de novo o deck que não salvou.
+    ctx.tentarDeNovo = estado.salvo.tentar ? () => salvarDeck(estado.salvo.tentar) : null;
     ctx.por = (id) => {
       if (noDeck(dados, id)) return null;
       if (dados.deck.length >= dados.limiteDeck) {
@@ -1004,6 +1029,6 @@
 
   window.rpgTecnicas = {
     renderizar,
-    pecas: { glifo, GLIFOS, carta, resumo, quadroRegra, detalhe, medalha, figura, rotuloAria, textoBusca, destacar },
+    mensagemErro, pecas: { glifo, GLIFOS, carta, resumo, quadroRegra, detalhe, medalha, figura, rotuloAria, textoBusca, destacar },
   };
 })();
