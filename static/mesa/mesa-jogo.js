@@ -424,6 +424,7 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
   resumo.setAttribute("role", "status");
   caixa.append(titulo, barra, faixa, area, controles, lista);
   host.append(caixa);
+  margemDoHud(caixa);
   caixa.scrollIntoView({ block: "nearest" });
 
   let ritmo = ritmoValido(opcoes.ritmo || (opcoes.pularAnimacao ? "rapido" : "normal"));
@@ -548,7 +549,9 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     item.append(resumo);
     lista.append(item);
     // O número grande não pode ficar embaixo do HUD preso no alto (celular).
+    margemDoHud(caixa);
     if (caixa.scrollIntoView) caixa.scrollIntoView({ block: "nearest" });
+    vigiarFolga(barra, lancar, 600);
     return placar ? { placar, soma } : null;
   };
 
@@ -625,6 +628,8 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
         caixa.dataset.esperando = "true";
         dica.hidden = false;
         await esperarClique(lancar, () => folgaDoHud(barra, lancar));
+        // Ao sumir o Lançar a crônica e o HUD se reacomodam por cerca de 1 s: segura a folga.
+        vigiarFolga(barra, lancar);
         delete caixa.dataset.esperando;
         dica.hidden = true;
         opcoes.aoEsperar && opcoes.aoEsperar(false);
@@ -725,8 +730,11 @@ function rolador(el) {
   }
   return null;
 }
-export function folgaDoHud(barra, lancar, hud = typeof document !== "undefined" && document.querySelector && document.querySelector("#cena-estado")) {
-  if (!hud || !barra.getBoundingClientRect || typeof window === "undefined") return 0;
+const hudDaCena = () => (typeof document !== "undefined" && document.querySelector ? document.querySelector("#cena-estado") : null);
+export function folgaDoHud(barra, lancarOuNada, hud = hudDaCena()) {
+  if (!hud || !barra || !barra.getBoundingClientRect || typeof window === "undefined") return 0;
+  // Com o Lançar escondido (logo depois do clique), quem precisa continuar à vista é a própria barra.
+  const lancar = lancarOuNada && !lancarOuNada.hidden ? lancarOuNada : barra;
   const falta = () => hud.getBoundingClientRect().bottom + FOLGA_HUD - barra.getBoundingClientRect().top;
   const cronica = rolador(barra);
   // Mede de novo a cada passo: rolar a página também pode mover o HUD (sticky).
@@ -745,6 +753,34 @@ export function folgaDoHud(barra, lancar, hud = typeof document !== "undefined" 
     else break;
   }
   return Math.max(0, falta());
+}
+
+// O scrollIntoView da caixa respeita o HUD: para FOLGA_HUD px abaixo dele, não atrás.
+export function margemDoHud(caixa, hud = hudDaCena()) {
+  if (!hud || !caixa || !caixa.style || !hud.getBoundingClientRect) return;
+  caixa.style.scrollMarginTop = `${Math.ceil(hud.getBoundingClientRect().height) + FOLGA_HUD}px`;
+}
+
+// Por `ms` depois do clique, cada quadro confere a folga e devolve a rolagem se a barra encostar
+// no HUD. Se a pessoa rolar por conta própria (dedo, roda, teclado), a vigia para na hora.
+export function vigiarFolga(barra, lancar, ms = 1500, hud = hudDaCena()) {
+  if (!hud || typeof window === "undefined" || typeof requestAnimationFrame !== "function") return () => {};
+  const fim = performance.now() + ms;
+  let parado = false;
+  const parar = () => {
+    parado = true;
+    for (const t of ["wheel", "touchstart", "keydown"]) window.removeEventListener(t, parar, true);
+  };
+  for (const t of ["wheel", "touchstart", "keydown"]) window.addEventListener(t, parar, { capture: true, passive: true });
+  const quadro = () => {
+    if (parado) return;
+    if (!barra.isConnected || performance.now() > fim) { parar(); return; }
+    folgaDoHud(barra, lancar, hud);
+    requestAnimationFrame(quadro);
+  };
+  folgaDoHud(barra, lancar, hud);
+  requestAnimationFrame(quadro);
+  return parar;
 }
 
 function esperarClique(botao, depoisDeRolar) {
