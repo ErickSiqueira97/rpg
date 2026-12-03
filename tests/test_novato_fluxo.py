@@ -339,3 +339,61 @@ def test_textos_do_primeiro_contato():
     for dica in ("Escreva o que você faz ou toque numa sugestão.", "Quando o jogo pedir, role o d20.", "O resultado muda a história."):
         assert dica in html
     assert "dicasPrimeiroTurnoVistas: true" in js
+
+
+# ------------------------------------------------------------------ item 8: recompensa do guardião
+
+
+def test_recompensa_do_guardiao_so_depois_de_superado_e_uma_vez():
+    from app.missions import STARTER
+    from app.poderes_mundo import recompensa_do_guardiao
+    from app.story import initial_world
+    from tests.test_conclusao_missoes import _hero
+
+    world = initial_world(_hero(), STARTER)
+    assert recompensa_do_guardiao(world) is None  # guardião de pé
+    world["progressoConclusao"]["guardiaoDerrotado"] = True
+    premio = recompensa_do_guardiao(world)
+    assert premio == {"xp": 25, "item": "Poção de Cura", "linha": "Você ganhou 25 XP e encontrou Poção de Cura."}
+    world["recompensaGuardiaoPaga"] = True
+    assert recompensa_do_guardiao(world) is None
+
+
+@pytest.mark.asyncio
+async def test_turno_que_supera_o_guardiao_paga_e_mostra_a_linha(tmp_path):
+    import httpx
+
+    from app.config import Settings
+    from app.factory import create_app
+
+    app = create_app(Settings(database_path=str(tmp_path / "rpg.sqlite"), fake=True, moderation="off"))
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as http:
+        token = (await http.post("/api/cadastro", json={"usuario": "vencedora", "senha": "segredo"})).json()["token"]
+        headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
+        sheet = {"nome": "Rizzo", "origem": "Porto", "arquetipo": "Errante", "conceito": "",
+                 "atributos": {name: 6 for name in ("forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia")}}
+        heroi = (await http.post("/api/personagens", headers=headers, json=sheet)).json()["id"]
+        user_id = app.state.store.user_by_token(token).id
+        saga_id = (await http.post("/api/sagas", headers=headers, json={"personagemId": heroi})).json()["id"]
+        assert (await http.post(f"/api/sagas/{saga_id}/turnos", headers=headers, json={"abertura": True})).status_code == 200
+        xp_antes = app.state.store.get_character(user_id, heroi).sheet.get("xp", 0)
+        world = app.state.store.saga_memory(user_id, saga_id)["mundo"]
+        world["inimigos"][0]["vida"] = 0
+        world["progressoConclusao"]["guardiaoDerrotado"] = True  # o motor marcou a queda
+        app.state.store.save_world(user_id, saga_id, world)
+        turno = await http.post(f"/api/sagas/{saga_id}/turnos", headers=headers, json={"texto": "respiro fundo e olho a torre"})
+        assert turno.status_code == 200, turno.text
+        assert turno.json()["recompensa"] == "Você ganhou 25 XP e encontrou Poção de Cura."
+        depois = app.state.store.saga_memory(user_id, saga_id)["mundo"]
+        assert depois["inventario"].count("Poção de Cura") == world["inventario"].count("Poção de Cura") + 1
+        # +25 do guardião; o Chamado do Poço pode somar o dele no mesmo turno (objetivos do dia).
+        ganho = app.state.store.get_character(user_id, heroi).sheet["xp"] - xp_antes
+        assert ganho >= 25 and ganho % 25 == 0
+        outro = await http.post(f"/api/sagas/{saga_id}/turnos", headers=headers, json={"texto": "subo a escada da torre"})
+        assert outro.json()["recompensa"] is None
+    app.state.store.close()
+
+
+def test_linha_de_recompensa_aparece_no_registro():
+    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    assert "if (data.recompensa) {" in js and 'premio.className = "recompensa-linha";' in js
