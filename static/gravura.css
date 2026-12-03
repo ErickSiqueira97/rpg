@@ -2997,6 +2997,7 @@ dialog.loja .loja-abas[data-continua-esq="true"][data-continua-dir="true"] {
   background: transparent; color: #f1e6cc; font: 600 var(--fs-min)/1.2 var(--texto, Georgia, serif); letter-spacing: 0.04em; cursor: pointer;
 }
 .aviso-rapido-acao[hidden] { display: none; }
+.inv-aviso-usar { margin: 0; flex-basis: 100%; font-style: italic; color: var(--sepia, #5a3f27); }
 .aviso-rapido-acao:hover { background: rgb(255 255 255 / 8%); }
 .aviso-rapido-acao:focus-visible { outline: 3px solid #c2a15a; outline-offset: 0; }
 .aviso-rapido-entra { animation: aviso-entra 200ms ease-out; }

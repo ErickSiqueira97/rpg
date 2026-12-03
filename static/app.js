@@ -3202,15 +3202,18 @@ function preencherPainel(mundo, resumo, ficha) {
   preencherVitais(mundo);
   // Inventário: desenha o estado oficial; equipar, usar e descartar passam pelas rotas do motor.
   const inventario = ficha && ficha.detalhamento && ficha.detalhamento.inventario;
+  const caido = Boolean(mundo) && mundo.vida != null && !missaoEncerrada(mundo) && Number(mundo.vida) <= 0;
   if (window.rpgInventario && inventario) {
     rpgInventario.renderizar(document.querySelector("#inventario-missao"), {
       inventario,
       bloqueado: missaoEncerrada(mundo),
+      // Caído a 0 PV (SRD 5.2): não bebe a poção sozinho; no lugar do "Usar", o motivo e o caminho.
+      avisoUsar: caido ? "Você está caído e não consegue usar itens sozinho. Com 3 sucessos contra a morte fica estável e se levanta com 1 PV quando a luta acabar." : "",
       titulo: ficha.nome ? ficha.nome + (ficha.arquetipo ? " · " + ficha.arquetipo : "") : "",
       acoes: {
         equipar: (nome) => alterarEquipamento("equipar", { nome }),
         desequipar: (slot) => alterarEquipamento("desequipar", { slot }),
-        usar: (nome) => acaoMissao("/usar", { item: nome }),
+        usar: caido ? null : (nome) => acaoMissao("/usar", { item: nome }),
         descartar: (nome) => acaoMissao("/descartar", { item: nome }),
       },
     });
