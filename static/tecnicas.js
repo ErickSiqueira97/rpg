@@ -703,6 +703,49 @@
     return sec;
   }
 
+  // ------------------------------------------------------------------ cabeçalho do celular
+  // Só no celular (CSS): a aba Técnicas vira uma tela própria, com a mão visível sem rolar.
+  // PE: só o máximo (fora de missão não existe PE atual na API; o estado "sem PE" fica pendente).
+  function topo(dados, ctx) {
+    const heroi = ctx.acoes.heroi;
+    if (!heroi) return null;
+    const cab = html("header", "tec-topo");
+    if (ctx.acoes.voltar) {
+      const volta = botao("", "tec-voltar", () => ctx.acoes.voltar());
+      volta.setAttribute("aria-label", "Voltar para " + heroi.nome);
+      volta.append(svg("svg", { class: "tec-ico", viewBox: "0 0 24 24", "aria-hidden": "true", focusable: "false" }, [
+        svg("path", { d: "M15 4 L7 12 L15 20", fill: "none", stroke: "currentColor", "stroke-width": 2.2, "stroke-linecap": "round", "stroke-linejoin": "round" }),
+      ]));
+      cab.append(volta);
+    }
+    if (heroi.retrato) {
+      const fig = html("figure", "tec-topo-retrato retrato");
+      heroi.retrato(fig);
+      cab.append(fig);
+    }
+    const textos = html("div", "tec-topo-textos");
+    textos.append(html("p", "tec-topo-nome", heroi.nome));
+    const via = todas(dados).find((t) => t.via === dados.viaId && t.viaNome);
+    const linha = [heroi.classe, "nível " + (dados.nivel || 1)].concat(via ? ["Via " + via.viaNome] : []).filter(Boolean).join(" · ");
+    textos.append(html("p", "tec-topo-linha", linha));
+    if (Number(heroi.peMax) > 0) {
+      const pe = html("p", "tec-topo-pe");
+      pe.append(document.createTextNode("PE máximo "), html("b", null, String(heroi.peMax)));
+      textos.append(pe);
+    }
+    cab.append(textos);
+    if (dados.usaTecnicas) {
+      const contas = html("div", "tec-topo-contas");
+      [["Deck", dados.deck.length + "/" + dados.limiteDeck], ["Círculo", String(dados.circuloMax || 0)]].forEach(([k, v]) => {
+        const c = html("p", "tec-topo-conta");
+        c.append(document.createTextNode(k + " "), html("b", null, v));
+        contas.append(c);
+      });
+      cab.append(contas);
+    }
+    return cab;
+  }
+
   // ------------------------------------------------------------------ folha inferior (celular)
   function folhaDe(host) {
     let folha = host.querySelector("dialog.tec-folha");
@@ -820,6 +863,9 @@
     raiz.dataset.aba = estado.aba;
     if (!dados.usaTecnicas) raiz.dataset.semTecnicas = "true";
 
+    // Cabeçalho do celular (como no mockup): voltar, retrato, nome, PE máximo, deck e círculo.
+    const cabecalho = topo(dados, ctx);
+    if (cabecalho) raiz.dataset.comTopo = "true";
     // Resumo do topo.
     const resumoTopo = html("div", "tec-resumo");
     if (dados.usaTecnicas) {
@@ -899,6 +945,7 @@
     link.href = "#credito-srd";
     srd.append(link);
 
+    if (cabecalho) raiz.append(cabecalho);
     raiz.append(resumoTopo, abas, colunas, srd);
     // A folha (<dialog>) nunca sai do lugar: um <dialog> modal tirado do DOM perde o fundo escuro, o foco
     // preso e a camada de cima, e volta como um bloco solto embaixo da barra. Só o resto é trocado.

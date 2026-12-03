@@ -3481,3 +3481,34 @@ dialog.tec-folha::backdrop { background: rgb(27 20 13 / 55%); }
   .gravura .tec-vaga .tec-mao-carta { transform: none; }
   .gravura .tec-filtros, .gravura .tec-trilha { scroll-behavior: auto; }
 }
+
+/* Hub de Técnicas no celular: a aba vira uma tela própria (mockup hub-mobile). A lista de heróis, o
+   cabeçalho do hub e as abas do herói saem de cena; o cabeçalho da técnica traz voltar, retrato, PE
+   máximo, deck e círculo, e a mão fica visível sem rolar. Fora do celular, o cabeçalho não aparece. */
+.gravura .tec-topo { display: none; }
+@media (max-width: 40rem) {
+  #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) .herois-fila,
+  #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) .hub-cabecalho,
+  #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) #hub > [role="tablist"],
+  #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) .tecnicas-ajuda { display: none; }
+  #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) #hub { margin-top: 0; padding-top: 0; border-top: 0; }
+  .gravura .tec-hub[data-com-topo="true"] > .tec-resumo { display: none; }
+  .gravura .tec-topo {
+    display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 0.4rem 0.6rem;
+    padding: 0.2rem 0 0.5rem; border-bottom: 1px solid color-mix(in srgb, var(--filete) 60%, transparent);
+  }
+  .gravura .tec-voltar {
+    display: inline-grid; place-items: center; width: 2.75rem; height: 2.75rem; min-height: 2.75rem; margin: 0 -0.4rem 0 -0.5rem; padding: 0;
+    border: 0; background: transparent; box-shadow: none; color: var(--tinta);
+  }
+  .gravura .tec-voltar .tec-ico { width: 1.5rem; height: 1.5rem; }
+  .gravura .tec-topo-retrato { width: 3.2rem; height: 3.9rem; margin: 0; overflow: hidden; border: 1px solid var(--tinta); border-radius: 50% 50% 4px 4px / 38% 38% 4px 4px; background: #eadfc4; }
+  .gravura .tec-topo-retrato img { width: 100%; height: 100%; object-fit: cover; }
+  .gravura .tec-topo-retrato .retrato-legenda { display: none; }
+  .gravura .tec-topo-textos { min-width: 0; display: grid; gap: 0.1rem; }
+  .gravura .tec-topo-nome { font: 600 1.15rem/1.1 var(--titulo); font-variant: small-caps; letter-spacing: 0.02em; overflow-wrap: anywhere; }
+  .gravura .tec-topo-linha { font: italic 400 0.85rem/1.25 var(--texto); color: var(--tinta-suave); }
+  .gravura .tec-topo-pe { font: 400 0.85rem/1.2 var(--texto); color: var(--carmim, #8c1d18); }
+  .gravura .tec-topo-contas { display: grid; justify-items: end; gap: 0.2rem; font: 400 0.78rem/1.1 var(--titulo); letter-spacing: 0.08em; text-transform: uppercase; }
+  .gravura .tec-topo-conta b { font-size: 1rem; letter-spacing: 0; }
+}
