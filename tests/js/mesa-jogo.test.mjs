@@ -16,7 +16,21 @@ test("só o d20 do jogador pede clique; dano e inimigos rolam sozinhos", () => {
   assert.deepEqual(e.map((x) => [x.clicar, x.quem, x.dados.map((d) => d.valor)]), [
     [true, "jogador", [17]],
     [false, "jogador", [6]],
-    [false, "inimigo", [9, 3, 12]], // inimigos seguidos rolam juntos
+    [false, "inimigo", [9]], // sem "acao" do servidor: um passo por grupo do inimigo
+    [false, "inimigo", [3]],
+    [false, "inimigo", [12]],
+  ]);
+});
+
+test("com 'acao' do servidor, ataque e dano do mesmo golpe inimigo viram um passo; outro golpe, outro passo", () => {
+  const e = etapas([
+    { rotulo: "Ataque de Goblin", quem: "inimigo", acao: "a1", dados: [{ tipo: "d20", valor: 9 }] },
+    { rotulo: "Dano de Goblin", quem: "inimigo", acao: "a1", dados: [{ tipo: "d6", valor: 3 }] },
+    { rotulo: "Ataque de Lobo", quem: "inimigo", acao: "a2", dados: [{ tipo: "d20", valor: 12 }] },
+    { rotulo: "Dano de Lobo", quem: "inimigo", acao: "a2", dados: [{ tipo: "d4", valor: 2 }] },
+  ]);
+  assert.deepEqual(e.map((x) => x.grupos.map((g) => g.rotulo)), [
+    ["Ataque de Goblin", "Dano de Goblin"], ["Ataque de Lobo", "Dano de Lobo"],
   ]);
 });
 

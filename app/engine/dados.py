@@ -151,6 +151,17 @@ def montar_pedido(registro: list[dict], base: str, rolagem: dict | None = None) 
                 atual["lado"] = "jogador"
             if fase == "efeito" and isinstance(nota.get("dano"), dict):
                 atual["dano"] = nota["dano"]
+            # Ataque inimigo: a conta fechada pelo motor (d20 usado + mod contra a CA) e os PV do herói.
+            if quem == "inimigo" and fase == "d20" and isinstance(nota.get("ataque"), dict):
+                atual["ataque"] = dict(nota["ataque"])
+            if quem == "inimigo" and fase == "efeito" and isinstance(nota.get("pv"), dict):
+                atual["pv"] = dict(nota["pv"])
+            # Iniciativa: d20 + modificador = total, como o motor ordenou.
+            if origem == "iniciativa" and nota.get("total") is not None:
+                atual["iniciativaConta"] = {"mod": int(nota.get("mod") or 0), "total": int(nota["total"]),
+                                            "atributo": str(nota.get("atributo") or "")}
+            # Ação: o ataque e o dano do mesmo golpe compartilham a ação (a mesa pode rolá-los juntos).
+            atual["acao"] = semente
             grupos.append(atual)
         atual["dados"].append({"tipo": f"d{lados}", "valor": int(item["valor"])})
 
@@ -163,12 +174,17 @@ def montar_pedido(registro: list[dict], base: str, rolagem: dict | None = None) 
     # Iniciativa sempre antes das ações, mesmo quando o motor a rolou depois do golpe que abriu a luta.
     grupos = [g for g in grupos if g["quem"] == "iniciativa"] + [g for g in grupos if g["quem"] != "iniciativa"]
     iniciativa = next((n for semente, n in notas.items() if n.get("veredito") and _origem(semente, base) == "iniciativa"), None)
+    acoes: dict[str, str] = {}
     for indice, g in enumerate(grupos):
         g["id"] = f"g{indice}"
         del g["chave"]
+        g["acao"] = acoes.setdefault(g["acao"], f"a{len(acoes)}")
         dano = g.pop("dano", None)
         if dano:
             g["conta"] = _conta_do_dano(g["dados"], dano)
+            # Os mesmos números em campos, para a mesa escrever "d6 + 2 → 5 de dano".
+            g["danoConta"] = {"mod": int(dano.get("mod") or 0), "bruto": int(dano.get("bruto") or 0),
+                              "final": int(dano.get("final") or 0), "tipo": str(dano.get("tipo") or "")}
     pedido = {"grupos": grupos, "resumo": resumo_mecanico(rolagem)}
     if iniciativa and any(g["quem"] == "iniciativa" for g in grupos):
         pedido["iniciativa"] = {
