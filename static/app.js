@@ -939,6 +939,7 @@ document.querySelector("#sair").addEventListener("click", () => {
   authEl.hidden = false;
   document.querySelector("#abrir-loja").hidden = true;
   document.querySelector("#abrir-feedback").hidden = true;
+  document.querySelector("#link-admin").hidden = true;
   say("Você saiu.");
 });
 
@@ -975,6 +976,8 @@ function mostrarJogador(jogador) {
   window.rpgMolduraEmUso = visualMesa.moldura || "padrao";
   document.querySelector("#abrir-loja").hidden = false;
   document.querySelector("#abrir-feedback").hidden = false;
+  // Link do painel: só a conta admin recebe "admin" no /api/eu (o servidor confere de novo no /api/admin/*).
+  document.querySelector("#link-admin").hidden = jogador.admin !== true;
 }
 
 // Mesa de dados: visual em uso; a coleção fica na janela "Loja" (carregada só ao abrir).
@@ -4578,4 +4581,45 @@ if (token) {
   new ResizeObserver(() => {
     jogo.style.setProperty("--hud-altura", hud.offsetHeight + "px");
   }).observe(hud);
+})();
+
+// Presença ("jogando agora" no painel ADM): um sinal leve a cada 30 s enquanto a aba está aberta e
+// visível. Manda só a tela atual e, numa aventura, o id dela. Aba escondida ou fechada: não manda nada,
+// e o servidor tira a conta de online em até 2 min.
+(() => {
+  const INTERVALO = 30000;
+  let ultimoEnvio = 0;
+  function telaAtual() {
+    const visivel = (sel) => { const n = document.querySelector(sel); return n && !n.hidden; };
+    if (document.querySelector("#loja-dialog[open]")) return { tela: "loja" };
+    if (visivel("#duelo")) return { tela: "duelo" };
+    if (visivel("#grupo-mesa")) return { tela: "grupo" };
+    if (!jogoEl.hidden) return { tela: "aventura", sagaId: sagaId || "" };
+    if (!lobbyEl.hidden) {
+      const aba = document.querySelector("#lobby .lobby-abas [role=tab][aria-selected=true]");
+      const nome = aba ? aba.dataset.tela : "herois";
+      return { tela: nome === "herois" ? "cidade" : "lobby-" + nome };
+    }
+    return null;
+  }
+  function enviar() {
+    if (!token || document.visibilityState !== "visible") return;
+    const onde = telaAtual();
+    if (!onde) return;
+    ultimoEnvio = Date.now();
+    fetch("/api/presenca", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+      body: JSON.stringify(onde),
+      keepalive: true,
+    }).catch(() => {});
+  }
+  setInterval(enviar, INTERVALO);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && Date.now() - ultimoEnvio > 5000) enviar();
+  });
+  // Primeiro sinal logo depois de entrar (o lobby aparece) sem esperar 30 s.
+  new MutationObserver(() => { if (!lobbyEl.hidden && Date.now() - ultimoEnvio > 5000) enviar(); })
+    .observe(lobbyEl, { attributes: true, attributeFilter: ["hidden"] });
+  enviar();
 })();

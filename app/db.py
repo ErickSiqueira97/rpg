@@ -14,6 +14,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
+from app.admin_store import AdminStoreMixin
 from app.echo_store import EchoStoreMixin
 from app.titulos import AVENTURA_ENCERRADA, ROMANOS_TITULO, normalizar_titulo, titulo_base, titulos_sem_repeticao
 from app.pagamentos_store import PagamentosStoreMixin
@@ -64,7 +65,7 @@ class User:
     pro_ate: int = 0
 
 
-class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin):
+class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin, AdminStoreMixin):
     def __init__(self, path: str):
         if path != ":memory:":
             Path(path).parent.mkdir(parents=True, exist_ok=True)
@@ -78,6 +79,7 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin):
         self._migrate()
         self._migrate_runas_to_wallets()
         self._migrate_memory()
+        self._migrate_admin()
 
     def close(self) -> None:
         with self._lock:
@@ -622,10 +624,11 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin):
             try:
                 self._db.execute(
                     """
-                    INSERT INTO users (id, username, password_hash, plan, trial_started_at, trial_ends_at, created_at)
-                    VALUES (?, ?, ?, 'trial', ?, ?, ?)
+                    INSERT INTO users (id, username, password_hash, plan, trial_started_at, trial_ends_at, created_at,
+                                       ultimo_acesso)
+                    VALUES (?, ?, ?, 'trial', ?, ?, ?, ?)
                     """,
-                    (user_id, username, hash_password(password), now, trial_ends(now, trial_days), now),
+                    (user_id, username, hash_password(password), now, trial_ends(now, trial_days), now, now),
                 )
                 self._db.execute(
                     "INSERT INTO tokens (token_hash, user_id, created_at) VALUES (?, ?, ?)",
@@ -655,6 +658,9 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin):
             self._db.execute(
                 "INSERT INTO tokens (token_hash, user_id, created_at) VALUES (?, ?, ?)",
                 (hash_token(token), row["id"], now),
+            )
+            self._db.execute(
+                "UPDATE users SET ultimo_acesso = MAX(COALESCE(ultimo_acesso, 0), ?) WHERE id = ?", (now, row["id"])
             )
             self._db.commit()
         return self._user_from(row), token

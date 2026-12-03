@@ -1,8 +1,21 @@
 # Painel de administração (`/admin`)
 
-Página em `https://<seu-domínio>/admin`. Por enquanto tem uma aba, **Relatos**: os bugs, melhorias e
-ideias que os jogadores mandam pelo botão "Relatar", com data, jogador, tipo, texto, página/aventura de
-contexto e status (`novo`, `visto`, `resolvido`). Os relatos antigos entram como `novo`; nada é apagado.
+Página em `https://<seu-domínio>/admin`. Só a conta admin vê o link **Painel ADM** no topo do lobby.
+Tem três abas, todas só para ver (nesta etapa não há botão de apagar, banir, resetar senha, dar item ou
+editar conta):
+
+- **Contas**: todas as contas criadas, 50 por página, com nome, data de criação, último acesso, status
+  (online agora / offline), personagem principal (nome e nível), quantidade de personagens e se é admin.
+  Busca por nome e ordem por criação, último acesso ou nome. No topo: total de contas, criadas hoje (fuso
+  do jogo, `PLAYER_UTC_OFFSET_HOURS`), criadas nos últimos 7 dias e online agora.
+- **Jogando agora**: quem teve sinal do jogo nos últimos 2 minutos, onde está (cidade, lobby, loja,
+  missão/saga com o título, duelo, campanha em grupo), há quanto tempo está na sessão e o último sinal.
+  Atualiza sozinha a cada 10 s.
+- **Relatos**: os bugs, melhorias e ideias que os jogadores mandam pelo botão "Relatar", com data,
+  jogador, tipo, texto, página/aventura de contexto e status (`novo`, `visto`, `resolvido`).
+
+Nada de senha, hash de senha, token ou e-mail sai do servidor (o jogo nem guarda e-mail). As consultas do
+painel listam só as colunas permitidas (`app/admin_store.py`).
 
 ## Quem é admin
 
@@ -10,23 +23,38 @@ Só os nomes de usuário listados na variável de ambiente `ADMIN_USUARIOS`, sep
 (maiúsculas não importam):
 
 ```
-ADMIN_USUARIOS=erick,outro_admin
+ADMIN_USUARIOS=erick
 ```
 
-Sem a variável (ou vazia), **ninguém** é admin. Toda rota `/api/admin/*` responde 401 sem login e 403
-para qualquer conta fora da lista. A página usa o mesmo login do jogo: entre no jogo com a conta de admin
-e abra `/admin` no mesmo navegador.
+Sem a variável (ou vazia), **ninguém** é admin. A checagem é sempre no servidor: toda rota
+`/api/admin/*` responde 401 sem login e 403 para qualquer conta fora da lista, sem dados. O login do jogo
+fica no navegador, então a página `/admin` em si é uma casca neutra: para quem não é admin ela mostra só
+"Acesso restrito", sem título de painel nem dados.
 
 ## Como definir no Easypanel
 
 1. Abra o serviço do jogo no Easypanel e vá em **Environment**.
-2. Adicione a linha `ADMIN_USUARIOS=seu_usuario` (o nome com que você entra no jogo).
+2. Adicione a linha `ADMIN_USUARIOS=erick` (o nome com que você entra no jogo).
 3. Salve e clique em **Implantar** para o serviço subir com a variável nova.
+4. Entre no jogo com a conta `erick`: o link **Painel ADM** aparece no topo do lobby.
 
 Para tirar o acesso de alguém, remova o nome da lista e implante de novo.
 
+## Presença ("jogando agora")
+
+O jogo manda `POST /api/presenca` a cada 30 s enquanto a aba está aberta e visível, só com a tela atual
+e, numa aventura, o id dela. O servidor guarda o último sinal **em memória** (`app/presenca.py`) e grava o
+último acesso da conta no banco no máximo a cada 5 min (além do login). Online = sinal nos últimos 2 min;
+fechar a aba tira a conta em até 2 min, e **Sair** tira na hora. Depois de reiniciar o servidor, a lista
+recomeça vazia e se enche de novo em até 30 s.
+
+Isso conta com o servidor em **um processo só** (`python -m app.main`, como hoje). Se um dia houver
+várias réplicas ou workers, a presença precisa ir para um lugar compartilhado.
+
 ## Rotas
 
+- `GET /api/admin/contas?busca=&ordem=criacao|acesso|usuario&direcao=asc|desc&pagina=1` — 50 por página.
+- `GET /api/admin/online` — quem está jogando agora.
 - `GET /api/admin/relatos?tipo=bug|melhoria|ideia&status=novo|visto|resolvido&pagina=1` — 30 por
   página, mais novos primeiro.
 - `POST /api/admin/relatos/{id}/status` com `{"status": "visto"}`.
