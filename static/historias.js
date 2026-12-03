@@ -70,6 +70,14 @@
         }
         var texto = h("div", "hist-ato-texto");
         var cabeca = h("p", "hist-ato-cabeca");
+        // caixa: "vazia" (objetivo a cumprir) ou "feita" (cumprido), como uma lista de tarefas.
+        if (a.caixa) {
+          var caixa = h("span", "hist-ato-caixa");
+          caixa.dataset.caixa = a.caixa;
+          caixa.setAttribute("role", "img");
+          caixa.setAttribute("aria-label", a.caixa === "feita" ? "cumprida" : "a cumprir");
+          cabeca.append(caixa);
+        }
         if (a.rotulo) cabeca.append(h("span", "hist-ato-rotulo", a.rotulo + " "));
         cabeca.append(h("strong", null, a.titulo));
         if (a.estado) cabeca.append(h("span", "hist-ato-selo", ESTADOS[a.estado] || a.estado));

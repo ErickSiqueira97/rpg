@@ -1838,7 +1838,8 @@ function renderizarCatalogoMissoes() {
       banner: m.banner,
       escolhido: escolhida,
       detalhes: [m.objetivo, m.duracao ? "Duração: " + m.duracao + "." : ""],
-      atos: (m.objetivos || []).map((o, i) => ({ rotulo: "Etapa " + (i + 1), titulo: o.titulo })),
+      // Prévia: nada foi cumprido ainda, então cada etapa aparece como objetivo, com a caixa vazia.
+      atos: (m.objetivos || []).map((o, i) => ({ rotulo: "Etapa " + (i + 1), titulo: o.objetivo || "A cumprir: " + o.titulo, caixa: "vazia" })),
       botao: {
         texto: escolhida ? "Missão escolhida" : "Escolher esta missão",
         aoClicar: () => {
@@ -3162,6 +3163,12 @@ const MARCOS_ROTULOS = {
   guardiaoDerrotado: "Guardião superado",
   escolhaFinal: "Escolha final",
 };
+// Antes de cumprir (missões antigas, sem o campo "objetivo" vindo do servidor).
+const MARCOS_OBJETIVOS = {
+  causaDescoberta: "Investigar o farol",
+  guardiaoDerrotado: "Passar pelo Guardião",
+  escolhaFinal: "Decidir o destino da caixa",
+};
 
 function preencherVitais(mundo) {
   const vitais = document.querySelector("#painel-vitais");
@@ -3222,7 +3229,11 @@ function preencherVitais(mundo) {
     const item = document.createElement("li");
     const feito = Boolean(progresso[chave]);
     item.dataset.feito = feito ? "true" : "false";
-    item.textContent = (marco.rotulo || MARCOS_ROTULOS[chave] || chave) + (typeof progresso[chave] === "string" && progresso[chave] ? ": " + progresso[chave] : "");
+    // Cumprido: o resultado no passado (com a marca de feito). Antes: o objetivo, com a caixa vazia.
+    const rotuloFeito = marco.rotulo || MARCOS_ROTULOS[chave] || chave;
+    item.textContent = feito
+      ? rotuloFeito + (typeof progresso[chave] === "string" && progresso[chave] ? ": " + progresso[chave] : "")
+      : (marco.objetivo || MARCOS_OBJETIVOS[chave] || "A cumprir: " + rotuloFeito);
     marcos.append(item);
   });
 }

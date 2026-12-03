@@ -842,7 +842,12 @@ class GrupoService:
                      for r in self._rows("SELECT * FROM grupo_mensagens WHERE grupo_id = ? ORDER BY id DESC LIMIT 60", (grupo_id,))][::-1]
         minha = acoes.get(user.id)
         progresso = mundo.get("progressoConclusao") or {}
-        marcos = [{"rotulo": m.get("rotulo"), "feito": bool(progresso.get(m.get("id")))} for m in mundo.get("marcosConclusao") or []]
+        from app.mapas import objetivo_do_marco
+
+        roteiro = str(mundo.get("roteiroId") or "")
+        marcos = [{"rotulo": m.get("rotulo"), "feito": bool(progresso.get(m.get("id"))),
+                   "objetivo": objetivo_do_marco(roteiro, str(m.get("id") or ""), str(m.get("rotulo") or ""))}
+                  for m in mundo.get("marcosConclusao") or []]
         meus_ecos = [{"nome": e["nome"], "como": e["como"], "estado": e.get("estado", "")}
                      for e in (dados.get("ecos") or {}).get(user.id) or []]
         return {

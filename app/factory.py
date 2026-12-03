@@ -34,7 +34,7 @@ from app.missions import CATALOG as MISSIONS_CATALOG
 from app.missions import STARTER, mission_by_id
 from app.sagas import SAGAS, aplicar_entrada, contexto_campanha, memoria_inicial, pode_jogar
 from app.sagas import publica as publica_saga
-from app.mapas import POS_NO_MUNDO, mapa_da_missao, mapa_da_saga
+from app.mapas import POS_NO_MUNDO, mapa_da_missao, mapa_da_saga, objetivo_do_marco
 from app.banners import banner as banner_da_historia
 from app.moderation import Moderator
 from app.narrator import GameEvent, Narrator, new_saga_world
@@ -1056,7 +1056,9 @@ def create_app(
                     # Campos novos (opcionais): o mapa da missão em prévia e o lugar no mundo.
                     "mapaId": "missao-" + script.id,
                     "pos": POS_NO_MUNDO.get(script.id),
-                    "objetivos": [{"id": m[0], "titulo": m[1]} for m in script.markers],
+                    # "titulo" é o marco cumprido; "objetivo", o que fazer antes de cumprir (prévia).
+                    "objetivos": [{"id": m[0], "titulo": m[1], "objetivo": objetivo_do_marco(script.id, m[0], m[1])}
+                                  for m in script.markers],
                     "mapa": mapa_da_missao(script.id),
                     "banner": banner_da_historia(script.id, script.title, script.place, script.objective),
                 }
