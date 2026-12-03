@@ -2109,6 +2109,7 @@ document.querySelector("#abrir-ficha").addEventListener("click", async () => {
   }).catch((error) => say(error.message));
 });
 document.querySelector("#fechar-ficha").addEventListener("click", () => fichaDialog.close());
+document.querySelector("#fechar-ficha-topo").addEventListener("click", () => fichaDialog.close());
 
 // ---------- Retrato (galeria em gravura ou imagem própria) ----------
 let retratoEscolha = null;
