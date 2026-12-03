@@ -364,13 +364,14 @@ export class Mesa3D {
           clearcoatRoughness: fis.vernizRugosidade ?? 0.1,
           ior: fis.ior ?? 1.5,
           envMapIntensity: fis.reflexo ?? 1,
-          // Vidro: as faces de trás aparecem através das da frente, dando profundidade.
-          side: fis.transmissao ? THREE.DoubleSide : THREE.FrontSide,
+          // Vidro com transmissão (alta): as faces de trás aparecem através das da frente. Sem ela,
+          // só a frente, para o número de trás (espelhado) não competir com o de cima.
+          side: fis.transmissao && this.nivel.vidro ? THREE.DoubleSide : THREE.FrontSide,
         });
         if (vidro) {
           Object.assign(mat, { transmission: fis.transmissao, thickness: fis.espessura || 0.5, transparent: false, opacity: 1 });
           mat.attenuationColor.set(fis.atenuacao || "#ffffff");
-          mat.attenuationDistance = 2.5;
+          mat.attenuationDistance = 6;
         }
       } else {
         mat = new THREE.MeshStandardMaterial(base);
@@ -378,6 +379,22 @@ export class Mesa3D {
       this.mats.set(chave, mat);
     }
     return { geo: this.geos.get(tipo).geo, mat: this.mats.get(chave) };
+  }
+
+  // Arestas acesas (aparências com "arestas", como o Cristal): linhas finas e claras, baratas.
+  _vestir(mesh, tipo) {
+    const ap = escolher(APARENCIAS, this.aparencia);
+    if (!ap.arestas) return;
+    if (!this._arestas) this._arestas = new Map();
+    if (!this._arestas.has(tipo)) this._arestas.set(tipo, new THREE.EdgesGeometry(mesh.geometry, 1));
+    if (!this._matArestas || this._matArestas.userData.cor !== ap.arestas) {
+      this._matArestas?.dispose();
+      this._matArestas = new THREE.LineBasicMaterial({ color: ap.arestas, transparent: true, opacity: 0.75 });
+      this._matArestas.userData.cor = ap.arestas;
+    }
+    const linhas = new THREE.LineSegments(this._arestas.get(tipo), this._matArestas);
+    linhas.scale.setScalar(1.004);
+    mesh.add(linhas);
   }
 
   // Troca de cosmético: libera só as texturas antigas; geometrias continuam no cache.
@@ -426,6 +443,7 @@ export class Mesa3D {
       const { geo, mat } = this._recursos(d.tipo, d.papel, d.destaque, d.lado);
       const mesh = new THREE.Mesh(geo, mat);
       mesh.castShadow = this.nivel.sombra > 0;
+      this._vestir(mesh, d.tipo);
       const [x, y, z, w] = sim.simetrias[i];
       mesh.quaternion.set(x, y, z, w);
       const grupo = new THREE.Group();
@@ -772,6 +790,8 @@ export class Mesa3D {
     }
     for (const { geo } of this.geos.values()) geo.dispose();
     this._brilho?.dispose();
+    if (this._arestas) for (const g of this._arestas.values()) g.dispose();
+    this._matArestas?.dispose();
     this._liberarMateriais();
     this.geos.clear();
     this.chao.geometry.dispose();
