@@ -183,12 +183,19 @@ def usar_na_cidade(satchel: dict, item: str, vida: int, vida_max: int, seed: str
     return resultado
 
 
+CAIDO_SEM_ITENS = ("Você está caído e não consegue beber a poção sozinho. Siga com os testes contra a morte: "
+                   "com 3 sucessos fica estável e se levanta com 1 PV quando a luta acabar. Aí a poção funciona.")
+
+
 def usar(world: dict, item: str, seed: str, chave: str = "") -> dict:
     """Usa um consumível da mochila durante a missão: efeito do motor e uma unidade a menos."""
     if _repetida(world, chave):
         return {"ok": True, "repetida": True, "linhas": ["Pedido repetido ignorado."]}
-    if world.get("derrota") or int(world.get("vida") or 0) <= 0:
+    if world.get("derrota") or world.get("morto"):
         return {"ok": False, "linhas": ["Personagem derrotado não pode usar itens nesta missão."]}
+    if int(world.get("vida") or 0) <= 0:
+        # SRD 5.2: inconsciente não age; a poção não se bebe sozinho (decisão da Sasa, rodada 4).
+        return {"ok": False, "linhas": [CAIDO_SEM_ITENS]}
     info = descrever(item)
     definicao = item_por_id(info["id"]) if info["id"] else None
     if not definicao or definicao["categoria"] != "consumivel":
