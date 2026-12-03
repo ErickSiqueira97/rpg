@@ -2346,8 +2346,12 @@ def _finish(character, world, sheet, action, linhas, roll, intent, *, success, s
     skill_in_combat = _in_combat(world) and intent.get("tipo") in {"pericia", "atributo"}
     if not success and not damage_already and not skill_in_combat and intent.get("falha") in RISK_DICE and _hazard_check(intent):
         amount = _risk_damage(seed, intent["falha"], int(sheet.get("nivel") or 1))
+        # Queda, armadilha ou ambiente só derrubam a 0 PV se o perigo foi avisado antes.
+        amount, poupado = testes.limitar_dano_sem_aviso(world, amount, testes.perigo_avisado(world, intent, action))
         _apply_damage(world, amount, mode=mode, profile=profile, crit=False, sheet=sheet)
         linhas.append(f"Dano {amount}. Vida {world.get('vida')}/{world.get('vidaMax')}.")
+        if poupado:
+            linhas.append("Sem aviso desse perigo antes: você fica com 1 PV, ferido mas consciente.")
     if not success and intent.get("condicao") and _hazard_check(intent) and not skill_in_combat:
         _add_condition(world, intent["condicao"], 3)
         linhas.append(f"Condição: {intent['condicao']}.")

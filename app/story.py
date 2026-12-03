@@ -34,6 +34,7 @@ Regras:
 - Teste: justifique a CD numa frase curta ("pedra molhada: CD 13"; use "motivoCd").
 - Falha não trava a aventura nem se repete: a história anda com um custo (tempo, barulho, cansaço, recurso) ou outro caminho; nunca peça o mesmo teste de novo. Dê informação pelo campo "pista": "forte" = detalhe concreto que aponta um caminho (sem a solução); "parcial" = como o obstáculo funciona; "ambiente" = detalhe do lugar ou consequência que abre outra possibilidade. Registre em "pistas".
 - "repetida": true: mostre na ficção por que repetir igual não muda nada e sugira o que mudaria (outra perícia, ferramenta, ajuda, tempo, pista). "comCusto": true: passou após 2 falhas; narre o sucesso e um custo pequeno, sem PV.
+- Perigo que pode ferir (queda, armadilha, ambiente): avise na prosa antes e registre em "perigos".
 - Pistas já descobertas e desafios resolvidos continuam valendo. Não os apague nem volte um desafio ao estado inicial.
 - Resolver uma ação não encerra a cena. Termine cada resposta com a cena viva: a consequência, a reação do mundo ou dos NPCs e, quando couber, um elemento novo. Não ofereça listas numeradas de opções; o jogador age livremente (no máximo uma pergunta aberta).
 - Diferencie ação, desafio, cena, capítulo e missão. Só mande objetivoStatus "concluida" quando os marcos de conclusão estiverem cumpridos; o motor recusa encerramento antecipado.
@@ -52,7 +53,7 @@ Regras:
 prosa para o jogador
 </narrativa>
 <estado>
-{"beat":"uma frase factual do que mudou, com o nome da ficha","era":"","saga":"","lugar":"","local":"local exato, só se o jogador se moveu","pistas":["pista nova revelada neste turno"],"marcos":{"causaDescoberta":false,"caixaAberta":false,"escolhaFinal":""},"ativarInimigos":[],"quando":"","vida":null,"energia":null,"ganhar":[],"perder":[],"sinais":{},"objetivo":"objetivo atual, ou o novo rumo se a ação quebrou o anterior","objetivoStatus":"ativa","loja":false,"npcs":[{"nome":"","papel":"","disposicao":"","personalidade":"","objetivos":"","conhecimentos":"","relacoes":"","notas":"","acompanha":false,"chegou":false}],"transmissoes":[{"de":"","para":"","sobre":""}],"missoes":[{"titulo":"","status":"ativa","resumo":""}]}
+{"beat":"uma frase factual do que mudou, com o nome da ficha","era":"","saga":"","lugar":"","local":"local exato, só se o jogador se moveu","pistas":["pista nova revelada neste turno"],"perigos":[],"marcos":{"causaDescoberta":false,"caixaAberta":false,"escolhaFinal":""},"ativarInimigos":[],"quando":"","vida":null,"energia":null,"ganhar":[],"perder":[],"sinais":{},"objetivo":"objetivo atual, ou o novo rumo se a ação quebrou o anterior","objetivoStatus":"ativa","loja":false,"npcs":[{"nome":"","papel":"","disposicao":"","personalidade":"","objetivos":"","conhecimentos":"","relacoes":"","notas":"","acompanha":false,"chegou":false}],"transmissoes":[{"de":"","para":"","sobre":""}],"missoes":[{"titulo":"","status":"ativa","resumo":""}]}
 </estado>
 
 Omita do JSON o que não mudou. beat é obrigatório e único por turno. Se a ação quebrar, cumprir ou desviar o objetivo, mande objetivoStatus falhou, desviada ou concluida e o objetivo novo, sem abandonar o fim do roteiro. Se alterar npcs ou missoes, mande a lista completa (no máximo 6 NPCs e 4 missões). Marque a condição original como falhou quando ela deixar de valer. Mande "loja": true só quando um vendedor ou loja estiver acessível no local; false quando não houver.
@@ -271,6 +272,10 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
     clues = patch.pop("pistas", None)
     if isinstance(clues, list):
         updates["pistas"] = [_clip_text(item, 160) for item in clues[:3] if str(item or "").strip()]
+    dangers = patch.pop("perigos", None)
+    if isinstance(dangers, list):
+        # Só perigo avisado antes pode levar a 0 PV (app/engine/testes.py).
+        updates["perigos"] = [_clip_text(item, 80) for item in dangers[:3] if str(item or "").strip()]
     activate = patch.pop("ativarInimigos", None)
     if isinstance(activate, list) and (moved or aggressive):
         updates["ativar"] = [str(item) for item in activate[:4] if str(item or "").strip()]
@@ -359,6 +364,12 @@ def apply_engine_updates(world: dict, updates: dict) -> None:
                 known.append(clue)
                 folded_known.add(_fold_text(clue))
         world["pistas"] = known[-20:]
+    if updates.get("perigos"):
+        known = [str(item) for item in world.get("perigosAvisados") or []]
+        for danger in updates["perigos"]:
+            if _fold_text(danger) not in {_fold_text(item) for item in known}:
+                known.append(danger)
+        world["perigosAvisados"] = known[-8:]
     if updates.get("ativar"):
         from app.engine.npcs import ator_do_inimigo
 
@@ -677,6 +688,7 @@ def format_world(world: dict) -> str:
         _linha_golpe(world),
         "Pistas já descobertas (não esqueça nem contradiga): " + ("; ".join(world.get("pistas") or []) or "nenhuma"),
         "Desafios em andamento: " + ("; ".join(_challenge_lines(world)) or "nenhum"),
+        *(["Perigos já avisados ao jogador: " + "; ".join(world["perigosAvisados"])] if world.get("perigosAvisados") else []),
         "Vendedor/loja acessível: " + ("sim" if world.get("loja") else "não"),
         "Sinais: " + (", ".join(signals) or "nenhum"),
         "Marcos de conclusão validados pelo motor: "

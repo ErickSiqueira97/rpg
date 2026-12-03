@@ -248,3 +248,52 @@ def test_prompts_proibem_repetir_o_teste():
     assert "Não peça o mesmo teste duas vezes seguidas" in ARBITER_PROMPT
     assert "nunca peça o mesmo teste de novo" in SYSTEM_PROMPT
     assert '"comCusto": true' in SYSTEM_PROMPT
+
+
+# ---------- Item 4: dano de cenário não mata sem aviso ----------
+
+
+def test_queda_sem_aviso_deixa_com_1_pv():
+    hero = _fraco()
+    world = _world(vida=2, vidaMax=8)
+    res = _falha("escalo o muro molhado", _intent(dificuldade="dificil", alvo="muro", falha="dano_grave"), world=world, hero=hero)
+    mundo = res["mundo"]
+    assert mundo["vida"] == 1
+    assert not mundo.get("morto") and "inconsciente" not in (mundo.get("condicoes") or [])
+    assert any("1 PV" in linha for linha in res["linhas"])
+
+
+def test_armadilha_sem_aviso_tambem_nao_derruba():
+    hero = _fraco()
+    intent = _intent(tipo="salvaguarda", pericia="", dificuldade="dificil", alvo="armadilha", falha="dano_grave")
+    intent["atributo"] = "agilidade"
+    res = _falha("atravesso o corredor da armadilha", intent, world=_world(vida=1, vidaMax=8), hero=hero)
+    assert res["mundo"]["vida"] == 1
+
+
+def test_perigo_avisado_pode_derrubar():
+    hero = _fraco()
+    world = _world(vida=1, vidaMax=8, perigosAvisados=["o muro molhado está desmoronando"])
+    res = _falha("escalo o muro molhado", _intent(dificuldade="dificil", alvo="muro", falha="dano_grave"), world=world, hero=hero)
+    assert res["mundo"]["vida"] == 0
+    assert "inconsciente" in res["mundo"]["condicoes"]
+
+
+def test_dano_que_nao_zera_e_aplicado_inteiro():
+    hero = _fraco()
+    res = _falha("escalo o muro molhado", _intent(dificuldade="dificil", alvo="muro", falha="dano_leve"),
+                 world=_world(vida=12, vidaMax=12), hero=hero)
+    assert 8 <= res["mundo"]["vida"] <= 11  # 1d4 + nível//4: nada é cortado
+
+
+def test_narrador_registra_perigo_avisado():
+    from app.story import SYSTEM_PROMPT, apply_engine_updates, validate_narrator_patch
+
+    world = _world()
+    _patch, updates = validate_narrator_patch(world, {"beat": "x", "perigos": ["degrau podre na escada"]}, "olho a escada")
+    apply_engine_updates(world, updates)
+    assert world["perigosAvisados"] == ["degrau podre na escada"]
+    assert '"perigos"' in SYSTEM_PROMPT
+    # Com o aviso dado, a escada deixa de ser trivial e o dano pode contar.
+    res = _play("subo a escada", _intent(falha="dano_medio"), world=world)
+    assert res["rolagem"] is not None
