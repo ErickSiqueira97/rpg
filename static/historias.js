@@ -74,6 +74,7 @@
         if (a.caixa) {
           var caixa = h("span", "hist-ato-caixa");
           caixa.dataset.caixa = a.caixa;
+          if (a.caixa === "feita") li.dataset.feito = "";
           caixa.setAttribute("role", "img");
           caixa.setAttribute("aria-label", a.caixa === "feita" ? "cumprida" : "a cumprir");
           cabeca.append(caixa);

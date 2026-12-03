@@ -932,7 +932,8 @@
         }
       }
       if (!bloqueado) {
-        if (acoes.usar && linha.usavel) {
+        // usarSoCura: na cidade, "Usar" só aparece nos consumíveis de cura.
+        if (acoes.usar && linha.usavel && (!acoes.usarSoCura || linha.cura)) {
           const usar = botao("Usar", "botao-selo", () => acoes.usar(linha.nome));
           usar.setAttribute("aria-label", "Usar " + rotulo(linha.nome));
           botoes.append(usar);
@@ -1336,7 +1337,7 @@
       if (l.equipar && l.equipar.permitido !== false && acoes.equipar) {
         return () => { selecionar({ tipo: "slot", valor: l.equipar.slot }, true); acoes.equipar(l.nome); };
       }
-      if (l.usavel && acoes.usar) return () => acoes.usar(l.nome);
+      if (l.usavel && acoes.usar && (!acoes.usarSoCura || l.cura)) return () => acoes.usar(l.nome);
       return null;
     };
     const atualizarGrade = () => {

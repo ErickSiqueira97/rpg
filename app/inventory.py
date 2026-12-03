@@ -49,6 +49,8 @@ def agrupar(nomes: list, para_equipar: list | None = None) -> list[dict]:
             "quantidade": 1,
             "empilhavel": empilhavel,
             "usavel": info["categoria"] == "consumivel",
+            # Consumível que cura (Poção de Cura e afins): a mochila da cidade também oferece "Usar".
+            "cura": bool(definicao and (definicao.get("mecanica") or {}).get("cura")),
             "equipar": opcoes.get(chave),
             # 2f: a tela desabilita "Descartar" e mostra o motivo (o servidor recusa do mesmo jeito).
             "motivoNaoDescarta": motivo_insubstituivel(nome),
@@ -162,6 +164,23 @@ def descartar(bolsa: dict, item: str, quantidade: int = 1, chave: str = "") -> d
     bolsa["inventario"] = mochila
     _lembrar(bolsa, chave)
     return {"ok": True, "linhas": [frase("descartar", tirados[0], quantidade=len(tirados))]}
+
+
+def usar_na_cidade(satchel: dict, item: str, vida: int, vida_max: int, seed: str, chave: str = "") -> dict:
+    """Usa um consumível de cura fora da missão, pela mesma regra da missão (com a vida cheia, avisa
+    e não gasta). Fora da missão o herói está com a vida da ficha (vida e vidaMax)."""
+    info = descrever(item)
+    definicao = item_por_id(info["id"]) if info["id"] else None
+    if not definicao or not (definicao.get("mecanica") or {}).get("cura"):
+        return {"ok": False, "linhas": ["Fora da missão, só dá para usar itens de cura."]}
+    mundo = {"inventario": list(satchel.get("inventario") or []), "vida": int(vida), "vidaMax": int(vida_max),
+             "chavesRecentes": list(satchel.get("chavesRecentes") or [])}
+    resultado = usar(mundo, item, seed, chave)
+    if resultado.get("ok") and not resultado.get("repetida"):
+        satchel["inventario"] = mundo["inventario"]
+        satchel["chavesRecentes"] = mundo.get("chavesRecentes") or []
+    resultado["vida"] = mundo["vida"]
+    return resultado
 
 
 def usar(world: dict, item: str, seed: str, chave: str = "") -> dict:
