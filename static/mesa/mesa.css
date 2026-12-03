@@ -179,6 +179,9 @@
 .mesa-destaque-contra { font: italic 1rem/1.2 Georgia, serif; color: #d8ccb0; }
 .mesa-destaque-selo { margin-top: 0.15rem; padding: 0.2rem 0.9rem; border: 2px solid var(--tom, #e9c97b); color: var(--tom, #e9c97b); font: 700 1.15rem/1.2 Georgia, serif; text-transform: uppercase; letter-spacing: 0.1em; }
 .mesa-destaque[data-tom="critico"] .mesa-destaque-selo { background: var(--tom); color: #2a1a05; }
+/* Crítico do inimigo: vermelho escuro com ouro velho, para não parecer o seu. */
+.mesa-destaque[data-lado="inimigo"][data-tom="critico"] { --tom: #c9902a; background: rgba(60, 8, 10, 0.92); }
+.mesa-destaque[data-lado="inimigo"][data-tom="critico"] .mesa-destaque-selo { background: #7a1418; color: #f0c66b; border-color: #c9902a; }
 .mesa-destaque-dano { font: 600 1rem/1.2 Georgia, serif; color: #ffb3a6; }
 @media (prefers-reduced-motion: no-preference) {
   /* Um pulso só (entra, cresce um pouco, assenta): 0,7 s, um flash, sem piscar. */
