@@ -1,7 +1,7 @@
 // Mesa no jogo: quais lances pedem clique e o que o resumo mostra.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { etapas, linhasDoResumo, explicaResumo, placarDoResumo } from "../../static/mesa/mesa-jogo.js";
+import { etapas, linhasDoResumo, explicaResumo, placarDoResumo, formulaDaEtapa, somaDoResumo, valorDoGrupo, ritmoValido } from "../../static/mesa/mesa-jogo.js";
 
 const ataque = [
   { rotulo: "Ataque", quem: "jogador", dados: [{ tipo: "d20", valor: 17 }] },
@@ -91,4 +91,46 @@ test("iniciativa nunca junta num lance só: cada lado rola o seu dado, com a sua
     [true, false, ["3:inimigo"]],
     [false, true, ["12:jogador"]],
   ]);
+});
+
+test("fórmula do passo: modificador do motor no d20 explicado; dados agrupados nos outros", () => {
+  const resumo = { dados: [17], modo: "normal", natural: 17, total: 22, modificadores: [{ valor: 3 }, { valor: 2 }] };
+  const [d20] = etapas([{ rotulo: "Seu ataque", quem: "jogador", dados: [{ tipo: "d20", valor: 17 }] }]);
+  assert.equal(formulaDaEtapa(d20, resumo), "d20 + 5");
+  assert.equal(formulaDaEtapa(d20, { ...resumo, modificadores: [{ valor: -1 }], total: 16 }), "d20 − 1");
+  assert.equal(formulaDaEtapa(d20, null), "d20");
+  const [vant] = etapas([{ rotulo: "Seu ataque", quem: "jogador", dados: [{ tipo: "d20", valor: 4 }, { tipo: "d20", valor: 15 }] }]);
+  assert.equal(formulaDaEtapa(vant, { ...resumo, dados: [4, 15], modo: "vantagem", natural: 15, total: 20 }), "2d20 (vantagem) + 5");
+  const [dano] = etapas([{ rotulo: "Dano", quem: "inimigo", dados: [{ tipo: "d6", valor: 1 }, { tipo: "d6", valor: 2 }, { tipo: "d8", valor: 3 }] }]);
+  assert.equal(formulaDaEtapa(dano, resumo), "2d6 + d8");
+});
+
+test("soma do resultado só aparece quando a conta do motor fecha", () => {
+  const r = { natural: 17, dados: [17], total: 22, modificadores: [{ valor: 3 }, { valor: 2 }] };
+  assert.equal(somaDoResumo(r), "17 + 5 = 22");
+  assert.equal(somaDoResumo({ ...r, modificadores: [{ valor: -2 }], total: 15 }), "17 − 2 = 15");
+  assert.equal(somaDoResumo({ ...r, total: 30 }), "", "não inventa conta que o motor não mandou");
+  assert.equal(somaDoResumo({ ...r, efeito: "cura" }), "");
+  assert.equal(somaDoResumo(null), "");
+});
+
+test("valor do grupo usa a conta do servidor quando existe", () => {
+  assert.equal(valorDoGrupo({ dados: [{ valor: 4 }, { valor: 2 }] }), "4, 2");
+  assert.equal(valorDoGrupo({ dados: [{ valor: 1 }], conta: "D6 1 + modificador 2 = 3" }), "D6 1 + modificador 2 = 3");
+  assert.equal(ritmoValido("rapido"), "rapido");
+  assert.equal(ritmoValido("turbo"), "normal");
+});
+
+test("prévia da loja: exemplo fixo no formato do servidor, tocado pela mesma sequência", async () => {
+  const { pedidoDeExemplo } = await import("../../static/mesa/colecao.js");
+  const p = pedidoDeExemplo("aparencia");
+  const e = etapas(p.grupos);
+  assert.deepEqual(e.map((x) => [x.quem, x.iniciativa, x.clicar]), [
+    ["iniciativa", true, false], ["iniciativa", true, false], ["jogador", false, true], ["jogador", false, false],
+  ]);
+  assert.ok(explicaResumo(e[2], p.resumo));
+  assert.equal(somaDoResumo(p.resumo), "14 + 5 = 19");
+  const efeito = pedidoDeExemplo("efeito");
+  assert.equal(efeito.resumo.natural, 20);
+  assert.equal(placarDoResumo(efeito.resumo).veredito, "Crítico");
 });

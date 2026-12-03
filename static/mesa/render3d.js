@@ -144,6 +144,7 @@ export class Mesa3D {
     this.aparencia = opcoes.aparencia || "padrao";
     this.animacao = opcoes.animacao || "padrao";
     this.efeito = opcoes.efeito || "padrao";
+    this.ritmo = opcoes.ritmo || "normal";
     this.geos = new Map();
     this.mats = new Map();
     this.texs = new Map();
@@ -324,8 +325,10 @@ export class Mesa3D {
       return { ...d, mesh, grupo, quadros: sim.quadros[i] };
     });
     // Teto de duração: lance raro e longo é acelerado para não atrasar a narrativa.
+    // Ritmo Rápido (perfil): a mesma trajetória, reproduzida mais depressa e com teto menor.
     const anim = escolher(ANIMACOES, this.animacao);
-    const vel = Math.max(anim.velocidade, ((sim.passos - 1) * PASSO) / 2.2);
+    const rapido = this.ritmo === "rapido";
+    const vel = Math.max(anim.velocidade * (rapido ? 1.8 : 1), ((sim.passos - 1) * PASSO) / (rapido ? 1.1 : 2.2));
     const ef = escolher(EFEITOS, this.efeito);
     const total = (sim.passos - 1) * PASSO / vel;
     let inicio = 0;
@@ -407,6 +410,10 @@ export class Mesa3D {
 
   pular() {
     if (this._terminar) this._terminar();
+  }
+
+  definirRitmo(r) {
+    this.ritmo = r;
   }
 
   _desenhar() {

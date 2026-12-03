@@ -257,9 +257,28 @@ async def test_pular_animacao_fica_no_perfil_e_nao_mexe_na_tinta(tmp_path):
         await client.post("/api/eu/preferencias", headers=headers, json={"tinta": "violeta"})
         saved = await client.post("/api/eu/preferencias", headers=headers, json={"pularAnimacao": True})
         assert saved.status_code == 200
-        assert saved.json() == {"tinta": "violeta", "pularAnimacao": True}
+        # Quem tinha "Pular animação" (opção antiga) entra no ritmo Rápido.
+        assert saved.json() == {"tinta": "violeta", "pularAnimacao": True, "ritmoMesa": "rapido"}
         login = await client.post("/api/entrar", json={"usuario": "lia", "senha": "segredo"})
         assert login.json()["jogador"]["preferencias"]["pularAnimacao"] is True
         assert (await client.post("/api/eu/preferencias", headers=headers, json={"pularAnimacao": "sim"})).status_code == 400
         assert (await client.post("/api/eu/preferencias", headers=headers, json={})).status_code == 400
+    app.state.store.close()
+
+
+@pytest.mark.asyncio
+async def test_ritmo_da_mesa_fica_no_perfil(tmp_path):
+    app, client = await _cliente(tmp_path)
+    async with client:
+        headers = await _entrar(client)
+        assert (await client.get("/api/eu", headers=headers)).json()["preferencias"]["ritmoMesa"] == "normal"
+        saved = await client.post("/api/eu/preferencias", headers=headers, json={"ritmoMesa": "rapido"})
+        assert saved.status_code == 200 and saved.json()["ritmoMesa"] == "rapido"
+        login = await client.post("/api/entrar", json={"usuario": "lia", "senha": "segredo"})
+        assert login.json()["jogador"]["preferencias"]["ritmoMesa"] == "rapido"
+        # A escolha nova vale mais que o "Pular animação" antigo.
+        await client.post("/api/eu/preferencias", headers=headers, json={"pularAnimacao": True})
+        volta = await client.post("/api/eu/preferencias", headers=headers, json={"ritmoMesa": "normal"})
+        assert volta.json()["ritmoMesa"] == "normal"
+        assert (await client.post("/api/eu/preferencias", headers=headers, json={"ritmoMesa": "turbo"})).status_code == 400
     app.state.store.close()

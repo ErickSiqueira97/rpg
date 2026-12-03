@@ -1,5 +1,5 @@
 // Painel do d20 no jogo: foco, teclado (Enter lança, Esc não cancela), destaque do botão
-// enquanto o teste espera e "Pular animação" salvo como preferência.
+// enquanto o teste espera, ritmo Normal/Rápido salvo como preferência e "Pular" da rolagem.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
@@ -102,30 +102,88 @@ test("teste pendente: o botão ganha destaque e foco, e Enter no painel lança",
   assert.deepEqual(esperas, [true, false, false]);
 });
 
-test("Pular animação liga e desliga e avisa para salvar no perfil", async () => {
+test("Ritmo Normal/Rápido troca no painel e avisa para salvar no perfil", async () => {
   const host = new No("div");
-  const { abrirMesa, registro } = mesaFalsa();
+  const { abrirMesa } = mesaFalsa();
   const salvos = [];
-  const fim = jogarPedido(host, pedido, { abrirMesa, aoMudarPular: (v) => salvos.push(v) });
+  const fim = jogarPedido(host, pedido, { abrirMesa, aoMudarRitmo: (v) => salvos.push(v) });
   await tick();
-  const pular = host.achar("mesa-jogo-pular");
-  assert.equal(pular.getAttribute("aria-pressed"), "false");
-  pular.click();
-  assert.equal(pular.getAttribute("aria-pressed"), "true");
-  assert.equal(registro.pulou, 1);
-  pular.click();
-  assert.equal(pular.getAttribute("aria-pressed"), "false");
-  assert.deepEqual(salvos, [true, false]);
+  const [normal, rapido] = host.achar("mesa-jogo-ritmo").children.filter((c) => c.dataset.ritmo);
+  assert.equal(normal.getAttribute("aria-pressed"), "true");
+  assert.equal(rapido.getAttribute("aria-pressed"), "false");
+  rapido.click();
+  assert.equal(rapido.getAttribute("aria-pressed"), "true");
+  assert.equal(normal.getAttribute("aria-pressed"), "false");
+  normal.click();
+  normal.click(); // o mesmo ritmo de novo não salva outra vez
+  assert.deepEqual(salvos, ["rapido", "normal"]);
   host.achar("mesa-jogo-lancar").click();
   await fim;
 });
 
-test("com a preferência salva, a mesa já começa pulando a animação", async () => {
+test("Pular está sempre à vista, lança o d20 pendente e encerra a animação desta rolagem", async () => {
   const host = new No("div");
   const { abrirMesa, registro } = mesaFalsa();
-  await jogarPedido(host, pedido, { abrirMesa, pularAnimacao: true });
+  const salvos = [];
+  const fim = jogarPedido(host, pedido, { abrirMesa, aoMudarRitmo: (v) => salvos.push(v) });
+  await tick();
+  const pular = host.achar("mesa-jogo-pular");
+  assert.equal(pular.hidden, false);
+  assert.equal(pular.textContent, "Pular");
+  pular.click();
+  await fim;
   assert.ok(registro.pulou >= 1);
-  assert.equal(host.achar("mesa-jogo-pular"), null, "controles saem quando a mesa termina");
+  assert.deepEqual(salvos, [], "Pular não muda a preferência do perfil");
+});
+
+test("no ritmo Rápido o d20 rola sozinho; a opção antiga pularAnimacao vale como Rápido", async () => {
+  for (const opcoes of [{ ritmo: "rapido" }, { pularAnimacao: true }]) {
+    const host = new No("div");
+    const { abrirMesa } = mesaFalsa();
+    await jogarPedido(host, pedido, { abrirMesa, ...opcoes, pausas: { passo: 0, veredito: 0, destaque: 0 } });
+    assert.equal(host.achar("mesa-jogo-pular"), null, "controles saem quando a mesa termina");
+    assert.equal(host.achar("mesa-jogo").dataset.ritmo, "rapido");
+  }
+});
+
+test("faixa do passo: rótulo, fórmula com o modificador do motor e o valor; destaque com a soma", async () => {
+  const host = new No("div");
+  const faixas = [];
+  let destaque = null;
+  const abrirMesa = async (area) => ({
+    modo: "falsa",
+    lancar: async () => {
+      const f = host.achar("mesa-faixa");
+      faixas.push([f.achar("mesa-faixa-passo").textContent, f.achar("mesa-faixa-rotulo").textContent, f.achar("mesa-faixa-formula").textContent]);
+    },
+    pular: () => {},
+    limpar: () => {},
+    fechar: () => { destaque = destaque || area.achar("mesa-destaque"); },
+  });
+  const combate = {
+    grupos: [
+      { rotulo: "Sua iniciativa", quem: "iniciativa", lado: "jogador", dados: [{ tipo: "d20", valor: 15 }] },
+      { rotulo: "Iniciativa de Guardião", quem: "iniciativa", lado: "inimigo", dados: [{ tipo: "d20", valor: 9 }] },
+      { rotulo: "Seu ataque", quem: "jogador", lado: "jogador", dados: [{ tipo: "d20", valor: 14 }] },
+      { rotulo: "Seu dano", quem: "jogador", dados: [{ tipo: "d8", valor: 6 }], conta: "D8 6 + modificador 3 = 9 cortante" },
+    ],
+    iniciativa: { veredito: "Você começa.", explicacao: "" },
+    resumo: {
+      tipo: "ataque", dados: [14], modo: "normal", natural: 14, total: 19, cd: 15, alvo: "CA", resultado: "sucesso", critico: false, dano: 9,
+      modificadores: [{ rotulo: "Força", valor: 3 }, { rotulo: "Proficiência", valor: 2 }],
+    },
+  };
+  await jogarPedido(host, combate, { abrirMesa, ritmo: "rapido", pausas: { passo: 0, veredito: 0, destaque: 0 } });
+  assert.deepEqual(faixas, [
+    ["Passo 1 de 5", "Sua iniciativa", "d20"],
+    ["Passo 2 de 5", "Iniciativa de Guardião", "d20"],
+    ["Passo 4 de 5", "Seu ataque", "d20 + 5"],
+    ["Passo 5 de 5", "Seu dano", "d8"],
+  ]);
+  const resumo = host.achar("mesa-jogo-resumo");
+  assert.equal(resumo.achar("mesa-placar-numero").textContent, "19");
+  assert.equal(resumo.achar("mesa-placar-soma").textContent, "14 + 5 = 19");
+  assert.equal(resumo.achar("mesa-placar-selo").textContent, "Acerto");
 });
 
 test("o cartão do ataque do jogador termina com 'Seu ataque', não com o ataque do inimigo que veio depois", async () => {
@@ -140,7 +198,7 @@ test("o cartão do ataque do jogador termina com 'Seu ataque', não com o ataque
     ],
     resumo: null,
   };
-  const fim = jogarPedido(host, combate, { abrirMesa, pularAnimacao: true });
+  const fim = jogarPedido(host, combate, { abrirMesa, ritmo: "rapido", pausas: { passo: 0, veredito: 0, destaque: 0 } });
   await fim;
   const caixa = host.achar("mesa-jogo");
   assert.equal(host.achar("mesa-jogo-titulo").textContent, "Seu ataque");
@@ -170,7 +228,7 @@ test("iniciativa: cada lado rola sozinho, o veredito aparece e a mesa limpa ante
     resumo: null,
     iniciativa: { veredito: "Empate em 17 com Guardião: no empate, você começa.", explicacao: "Iniciativa decide quem age primeiro.", abriu: false },
   };
-  const fim = jogarPedido(host, combate, { abrirMesa, armazem, pausaVeredito: 0 });
+  const fim = jogarPedido(host, combate, { abrirMesa, armazem, pausas: { passo: 0, veredito: 0, destaque: 0 } });
   for (let i = 0; i < 10 && !passos.some((p) => p[0] === "limpar"); i += 1) await new Promise((r) => setTimeout(r, 5));
   // Os dois dados da iniciativa rolaram separados, cada um com a sua cor, e a mesa limpou.
   assert.deepEqual(passos, [
