@@ -186,3 +186,18 @@ def test_jogar_leva_a_preparacao_e_avisa_deck_vazio():
     assert '"Montei seu deck inicial. Você pode trocar em Técnicas."' in js
     html = (STATIC / "index.html").read_text(encoding="utf-8")
     assert 'id="jogar-aviso-deck"' in html and "Montar deck" in html and "Jogar assim mesmo" in html
+
+
+# ------------------------------------------------------------------ item 4: modais em tela cheia
+
+
+def test_modais_de_criacao_e_loja_ocupam_a_tela_no_celular_e_prendem_o_foco():
+    css = (STATIC / "gravura.css").read_text(encoding="utf-8")
+    bloco = css[css.index("item 4: no celular, criação e loja ocupam a tela inteira"):]
+    assert "#ficha-dialog[open], dialog.loja[open]" in bloco and "height: 100dvh" in bloco
+    assert "html:has(dialog:modal), html:has(dialog:modal) body { overflow: hidden; }" in bloco
+    assert "scroll-padding-bottom" in bloco  # a tabela de Resultado sobe acima do rodapé fixo
+    assert "dialog.loja[open] .loja-abas" in bloco and "repeat(3, minmax(0, 1fr))" in bloco
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    assert '<script src="/static/foco-modal.js?v=' in html
+    assert 'id="fechar-ficha-topo"' in html

@@ -3570,3 +3570,58 @@ dialog.tec-folha::backdrop { background: rgb(27 20 13 / 55%); }
 #lobby .hub-rodape { display: flex; justify-content: flex-end; margin: 2.5rem 0 1rem; padding-top: 0.75rem; border-top: 1px dotted var(--filete); }
 #lobby .hub-rodape .hub-apagar { min-height: 2.75rem; color: var(--tinta-suave); font-size: 0.95rem; }
 #lobby .hub-rodape .hub-apagar:hover, #lobby .hub-rodape .hub-apagar:focus-visible { color: var(--carmim); }
+
+
+/* =====================================================================
+   Novato (dez/2026), item 4: no celular, criação e loja ocupam a tela inteira, por cima da barra
+   de baixo e do topo. Cabeçalho fixo (título e fechar), conteúdo rola por dentro com folga para o
+   rodapé fixo (botões). O fundo não rola nem recebe toque (o <dialog> modal deixa o resto inerte).
+   ===================================================================== */
+html:has(dialog:modal), html:has(dialog:modal) body { overflow: hidden; }
+#ficha-dialog .fechar-modal { display: none; }
+.fechar-modal svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+@media (max-width: 40rem) {
+  #ficha-dialog[open], dialog.loja[open] {
+    inset: 0; width: 100%; max-width: none; height: 100vh; height: 100dvh; max-height: none; max-height: 100dvh;
+    margin: 0; border: 0; box-shadow: none;
+  }
+  /* Criação: o formulário é a área que rola; o cabeçalho e o colofão ficam presos. */
+  #ficha-dialog form {
+    outline: 0; box-shadow: none; padding-top: 0;
+    scroll-padding-top: 8rem; scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  }
+  #ficha-dialog .frontispicio {
+    position: sticky; top: 0; z-index: 3; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+    margin: 0 -1rem; padding: calc(0.5rem + env(safe-area-inset-top)) 0.5rem 0.4rem 1rem; text-align: left;
+    background-color: var(--papel); background-image: var(--grao); border-bottom: 1px solid var(--filete);
+  }
+  #ficha-dialog .frontispicio .sobretitulo, #ficha-dialog .frontispicio .vinheta { display: none; }
+  #ficha-dialog .frontispicio h2 { margin: 0; font-size: 1.45rem; }
+  #ficha-dialog .fechar-modal {
+    display: inline-grid; place-items: center; width: 2.75rem; height: 2.75rem; min-height: 2.75rem; margin: 0; padding: 0;
+    border: 1px solid var(--filete); background: transparent; color: var(--tinta);
+  }
+  #ficha-dialog .etapas-progresso { margin-top: 0.5rem; }
+  /* Folga no fim do conteúdo: o último bloco (ex.: a tabela de Resultado) sobe acima do colofão. */
+  #ficha-dialog .criacao-corpo { padding-bottom: 1rem; }
+  #ficha .colofao { margin-bottom: 0; }
+  #ficha .colofao > button { min-height: 2.75rem; }
+
+  /* Loja: cabeçalho fixo; o resto rola dentro. */
+  dialog.loja[open] { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+  dialog.loja[open] > .loja-cabecalho {
+    flex: none; padding: calc(0.5rem + env(safe-area-inset-top)) 1rem 0.45rem;
+    border-bottom: 1px solid var(--filete);
+  }
+  dialog.loja[open] > :not(.loja-cabecalho) { flex: none; margin-left: 1rem; margin-right: 1rem; }
+  dialog.loja[open] > .loja-painel:not([hidden]) {
+    flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+    padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+  }
+  /* Abas da loja: grade de 3 colunas, rótulo inteiro, sem corte nem máscara. */
+  /* [open] na frente: o mesa.css (carregado depois) também define as abas da loja. */
+  dialog.loja[open] .loja-abas, dialog.loja[open] .loja-abas[data-continua-dir="true"], dialog.loja[open] .loja-abas[data-continua-esq="true"] {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; -webkit-mask-image: none; mask-image: none;
+  }
+  dialog.loja[open] .loja-abas [role=tab] { min-width: 0; min-height: 2.75rem; padding: 0 0.2rem; white-space: normal; text-align: center; font-size: 0.92rem; }
+}
