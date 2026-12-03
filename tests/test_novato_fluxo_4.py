@@ -87,3 +87,57 @@ def test_aviso_da_cidade_tem_botao_voltar_a_missao():
     assert "function mostrar(mensagem, tipo, acao)" in aviso
     css = (STATIC / "gravura.css").read_text(encoding="utf-8")
     assert ".aviso-rapido-acao {" in css and "min-height: 2.75rem" in css[css.index(".aviso-rapido-acao {"):]
+
+
+# ------------------------------------------------------------------ item 3: caído a 0 PV (SRD 5.2)
+
+
+def test_caido_a_zero_nao_bebe_a_pocao_e_a_mensagem_diz_o_caminho():
+    from app.inventory import CAIDO_SEM_ITENS, usar
+
+    world = {"vida": 0, "vidaMax": 7, "inventario": ["Poção de Cura"], "condicoes": ["inconsciente", "caido"],
+             "morte": {"sucessos": 0, "falhas": 0, "estavel": False}}
+    r = usar(world, "Poção de Cura", "s", "k0")
+    assert not r["ok"] and r["linhas"] == [CAIDO_SEM_ITENS]
+    assert "3 sucessos" in CAIDO_SEM_ITENS and "1 PV" in CAIDO_SEM_ITENS
+    assert world["inventario"] == ["Poção de Cura"] and world["vida"] == 0  # nada gasto
+    derrotado = {**world, "derrota": True}
+    assert usar(derrotado, "Poção de Cura", "s", "k1")["linhas"] == ["Personagem derrotado não pode usar itens nesta missão."]
+
+
+@pytest.mark.asyncio
+async def test_pocao_na_missao_com_vida_baixa_cura_e_a_zero_recusa(tmp_path):
+    import httpx
+
+    app = _app(tmp_path)
+    store = app.state.store
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as http:
+        headers, heroi, user_id = await _heroi_com_pocao(http, store, "missaobaixa")
+        saga_id = (await http.post("/api/sagas", headers=headers, json={"personagemId": heroi})).json()["id"]
+        world = store.saga_memory(user_id, saga_id)["mundo"]
+        world["vida"] = 0
+        world["condicoes"] = ["inconsciente", "caido"]
+        store.save_world(user_id, saga_id, world)
+        caido = await http.post(f"/api/sagas/{saga_id}/usar", headers=headers, json={"item": "Poção de Cura", "chave": "z0"})
+        assert caido.status_code == 400 and "não consegue beber a poção sozinho" in caido.json()["mensagem"]
+        assert store.saga_memory(user_id, saga_id)["mundo"]["inventario"].count("Poção de Cura") == 1
+        # Levantou (1 PV): agora a poção cura 2d4+2, sem passar do máximo, e some uma vez.
+        world = store.saga_memory(user_id, saga_id)["mundo"]
+        world["vida"] = 1
+        world["condicoes"] = []
+        store.save_world(user_id, saga_id, world)
+        r = await http.post(f"/api/sagas/{saga_id}/usar", headers=headers, json={"item": "Poção de Cura", "chave": "z1"})
+        assert r.status_code == 200, r.text
+        depois = store.saga_memory(user_id, saga_id)["mundo"]
+        assert min(depois["vidaMax"], 1 + 4) <= depois["vida"] <= min(depois["vidaMax"], 1 + 10)
+        assert depois["inventario"].count("Poção de Cura") == 0
+    store.close()
+
+
+def test_missao_esconde_usar_quando_caido_e_explica():
+    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    assert "usar: caido ? null : (nome) => acaoMissao(\"/usar\", { item: nome })" in js
+    assert "avisoUsar: caido ?" in js
+    inv = (STATIC / "inventario.js").read_text(encoding="utf-8")
+    assert 'html("p", "inv-aviso-usar", dados.avisoUsar)' in inv
+
