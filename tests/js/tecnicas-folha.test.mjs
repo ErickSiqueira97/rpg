@@ -1,4 +1,5 @@
 // Hub de Técnicas no celular: a folha de detalhe (<dialog>) continua modal depois de pôr ou tirar do deck,
+// o Voltar do celular fecha a folha (em vez de sair do site) e "Treinar" sem Runas suficientes explica o motivo.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -93,3 +94,27 @@ test("folha continua modal depois de pôr e tirar do deck várias vezes", async 
   assert.equal(host.children.filter((c) => c.tagName === "DIALOG").length, 1);
 });
 
+test("Voltar do celular fecha a folha e a aba Técnicas continua aberta", () => {
+  const { h } = prepararJanela();
+  const host = montar(dados(), {});
+  const antes = h.tamanho();
+  abrirFolha(host, "tinta_escudo");
+  const folha = folhaDe(host);
+  assert.equal(h.tamanho(), antes + 1, "abrir a folha empurra um passo no histórico");
+  assert.deepEqual(h.state, { rpgTecFolha: true });
+  h.back();
+  assert.equal(folha.open, false, "Voltar fechou a folha");
+  assert.equal(h.tamanho(), antes, "e não saiu do site");
+  assert.ok(host.querySelector("div.tec-hub"));
+  assert.equal(document.activeElement && document.activeElement.dataset.id, "tinta_escudo", "foco volta à carta");
+});
+
+test("fechar a folha pelo botão tira o passo do histórico", () => {
+  const { h } = prepararJanela();
+  const host = montar(dados(), {});
+  const antes = h.tamanho();
+  abrirFolha(host, "tinta_escudo");
+  folhaDe(host).querySelector("button.fechar-detalhe").click();
+  assert.equal(folhaDe(host).open, false);
+  assert.equal(h.tamanho(), antes, "sem passo sobrando: o próximo Voltar não fica parado");
+});
