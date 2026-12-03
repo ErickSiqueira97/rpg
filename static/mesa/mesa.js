@@ -188,7 +188,8 @@ export async function abrirMesa(container, opcoes = {}) {
   return {
     modo,
     // pedidos: [{ tipo: "d20", valor: 17, destaque? }]. Os valores são do servidor.
-    async lancar(pedidos, { semente } = {}) {
+    // momento: "critico" | "falha" | null, só para o efeito visual (o número não muda).
+    async lancar(pedidos, { semente, momento } = {}) {
       if (ocupada) throw new Error("a mesa já está rolando");
       ocupada = true;
       try {
@@ -200,7 +201,7 @@ export async function abrirMesa(container, opcoes = {}) {
           const sim = simular(visiveisNaMesa, { semente });
           if (!sim.confere) throw new Error("conferência visual falhou");
           mesa.zerarMedidas();
-          ({ ms } = await mesa.reproduzir(visiveisNaMesa, sim));
+          ({ ms } = await mesa.reproduzir(visiveisNaMesa, sim, { momento }));
           avaliarDesempenho(qualidade, mesa.estatisticas());
           visiveis = [...sim.visiveis, ...fisicos.slice(MAX_VISIVEIS).map((d) => d.face)];
         } else {

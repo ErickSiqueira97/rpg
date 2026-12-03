@@ -337,6 +337,7 @@ export class Mesa3D {
 
   _limpar() {
     this._limparArcano();
+    this._limparFaiscas();
     for (const d of this.dados) this.scene.remove(d.grupo);
     this.dados = [];
   }
@@ -346,8 +347,9 @@ export class Mesa3D {
     this._desenhar();
   }
 
-  // dados: [{ tipo, face, papel, destaque }], sim: retorno de simularLance
-  reproduzir(dados, sim) {
+  // dados: [{ tipo, face, papel, destaque }], sim: retorno de simularLance.
+  // opcoes.momento: "critico" | "falha" | null (20 ou 1 natural do seu d20, decidido pelo servidor).
+  reproduzir(dados, sim, opcoes = {}) {
     cancelAnimationFrame(this.raf);
     this.raf = 0;
     // O pulso do lance anterior pode ainda estar correndo: deixa luz e materiais no estado final.
@@ -375,7 +377,16 @@ export class Mesa3D {
     const vel = Math.max(anim.velocidade * (rapido ? 1.8 : 1), ((sim.passos - 1) * PASSO) / teto);
     const arcano = anim.arcano ? this._prepararArcano(anim) : null;
     const ef = escolher(EFEITOS, this.efeito);
-    const total = (sim.passos - 1) * PASSO / vel;
+    // Crítico: câmera lenta leve no fim do lance (o último quinto do trajeto a 45%) e faíscas
+    // ao parar. Só no Normal: o Rápido e o Pular vão direto ao resultado.
+    const critico = opcoes.momento === "critico" && !rapido;
+    const totalSim = (sim.passos - 1) * PASSO / vel;
+    const LENTO = 0.45, corte = totalSim * 0.8;
+    const total = critico ? corte + (totalSim - corte) / LENTO : totalSim;
+    const tempoSim = (t) => (critico && t > corte ? Math.min(totalSim, corte + (t - corte) * LENTO) : Math.min(t, totalSim));
+    const faiscas = critico && this.qualidade !== "baixa" ? this._prepararFaiscas() : null;
+    const DUR_FAISCAS = 1.0;
+    const fimDaCena = Math.max(ef.duracao, faiscas ? DUR_FAISCAS : 0);
     let inicio = 0;
     let anterior = 0;
     const qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
@@ -388,6 +399,7 @@ export class Mesa3D {
         for (const d of this.dados) d.mesh.material.emissiveIntensity = d.destaque && ef.duracao ? 0.25 : 1;
         this.pulso.intensity = 0;
         if (arcano) this._quadroArcano(arcano, Infinity, total, sim.passos - 1);
+        if (faiscas) this._limparFaiscas();
       };
       const resolve = (v) => { if (!resolvido) { resolvido = true; resolveFinal(v); } };
       this._terminar = () => { this._pularPara = true; };
@@ -401,8 +413,8 @@ export class Mesa3D {
           this.medidas.piorQuadro = Math.max(this.medidas.piorQuadro, dt);
         }
         let t = (agora - inicio) / 1000;
-        if (this._pularPara) t = total + ef.duracao;
-        const f = Math.min(t * vel / PASSO, sim.passos - 1);
+        if (this._pularPara) t = total + fimDaCena;
+        const f = Math.min(tempoSim(t) * vel / PASSO, sim.passos - 1);
         const i0 = Math.floor(f), i1 = Math.min(i0 + 1, sim.passos - 1), a = f - i0;
         for (const d of this.dados) {
           const q = d.quadros, o0 = i0 * 7, o1 = i1 * 7;
@@ -436,9 +448,10 @@ export class Mesa3D {
           this.pulso.intensity = 0;
         }
         if (arcano) this._quadroArcano(arcano, t, total, f);
+        if (faiscas) this._quadroFaiscas(faiscas, pos, DUR_FAISCAS);
         this.renderer.render(this.scene, this.camera);
         if (t >= total) resolve({ ms: Math.round(performance.now() - inicio) });
-        if (t < total + ef.duracao) {
+        if (t < total + fimDaCena) {
           this.raf = requestAnimationFrame(quadro);
         } else {
           this._finalizar();
@@ -466,6 +479,83 @@ export class Mesa3D {
 
   pular() {
     if (this._terminar) this._terminar();
+  }
+
+  // ---- Crítico: brilho dourado e faíscas saindo do dado em destaque (fora da qualidade baixa).
+  // Só núcleo: Points com textura de gradiente e um Sprite aditivo (substitui o bloom).
+  _texturaBrilho() {
+    if (!this._brilho) {
+      const c = document.createElement("canvas");
+      c.width = c.height = 64;
+      const g = c.getContext("2d");
+      const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      grad.addColorStop(0, "rgba(255,255,255,1)");
+      grad.addColorStop(0.35, "rgba(255,255,255,0.45)");
+      grad.addColorStop(1, "rgba(255,255,255,0)");
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 64, 64);
+      this._brilho = new THREE.CanvasTexture(c);
+    }
+    return this._brilho;
+  }
+
+  _prepararFaiscas() {
+    const N = 48;
+    const alvo = this.dados.find((d) => d.destaque) || this.dados[0];
+    if (!alvo) return null;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+    const cor = new THREE.Color("#ffd27a");
+    const mat = new THREE.PointsMaterial({ size: 0.55, map: this._texturaBrilho(), color: cor, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+    const pontos = new THREE.Points(geo, mat);
+    pontos.frustumCulled = false;
+    pontos.visible = false;
+    // Velocidades fixas por faísca (determinísticas: nada aqui depende do resultado).
+    const vel = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * Math.PI * 2 * 3.7, sobe = 0.55 + ((i * 37) % 11) / 11;
+      const r = 2.2 + ((i * 53) % 7) / 3;
+      vel.set([Math.cos(a) * r, 4 + sobe * 3.2, Math.sin(a) * r], i * 3);
+    }
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: this._texturaBrilho(), color: cor, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
+    halo.renderOrder = 10;
+    halo.visible = false;
+    this.scene.add(pontos, halo);
+    this._faiscas = { pontos, halo, vel, alvo, N };
+    return this._faiscas;
+  }
+
+  _quadroFaiscas(fx, pos, dur) {
+    if (pos <= 0 || pos >= dur) {
+      fx.pontos.visible = fx.halo.visible = false;
+      return;
+    }
+    const o = fx.alvo.grupo.position;
+    const arr = fx.pontos.geometry.attributes.position;
+    for (let i = 0; i < fx.N; i++) {
+      const vx = fx.vel[i * 3], vy = fx.vel[i * 3 + 1], vz = fx.vel[i * 3 + 2];
+      arr.setXYZ(i, o.x + vx * pos, Math.max(0.1, o.y + vy * pos - 4.9 * pos * pos), o.z + vz * pos);
+    }
+    arr.needsUpdate = true;
+    const k = 1 - pos / dur;
+    fx.pontos.visible = true;
+    fx.pontos.material.opacity = Math.min(1, k * 1.6);
+    // Brilho: acende rápido e apaga em 0,6 s.
+    const b = pos < 0.6 ? Math.sin((pos / 0.6) * Math.PI) : 0;
+    fx.halo.visible = b > 0;
+    fx.halo.material.opacity = b * 0.85;
+    fx.halo.position.set(o.x, o.y + 0.4, o.z);
+    fx.halo.scale.setScalar(3 + 3 * b);
+  }
+
+  _limparFaiscas() {
+    const fx = this._faiscas;
+    if (!fx) return;
+    this.scene.remove(fx.pontos, fx.halo);
+    fx.pontos.geometry.dispose();
+    fx.pontos.material.dispose();
+    fx.halo.material.dispose();
+    this._faiscas = null;
   }
 
   // ---- Lance Arcano (cosmético): arestas acesas, halo, um clarão único e rastro curto.
@@ -617,6 +707,7 @@ export class Mesa3D {
       this.arc = null;
     }
     for (const { geo } of this.geos.values()) geo.dispose();
+    this._brilho?.dispose();
     this._liberarMateriais();
     this.geos.clear();
     this.chao.geometry.dispose();
