@@ -254,6 +254,7 @@ dialog.loja .loja-abas [role=tab] { margin: 0 0 -1px; min-height: 2.75rem; white
 .loja-cartao-selo { align-self: flex-start; font: 600 0.75rem/1.3 var(--texto, serif); text-transform: uppercase; letter-spacing: 0.1em; color: var(--ouro, #d4b06a); }
 .loja-cartao-nome { margin: 0; font: 600 1.05rem/1.25 var(--texto, serif); overflow-wrap: anywhere; }
 .loja-cartao-desc { margin: 0; flex: 1; font-size: 0.88rem; color: var(--sepia, #a6a39a); }
+.loja-cartao-peso { margin: 0; font-size: 0.78rem; letter-spacing: 0.02em; color: var(--sepia, #a6a39a); font-style: italic; }
 .loja-cartao-botoes { display: flex; gap: 0.4rem; margin-top: 0.3rem; }
 .loja-cartao-botoes button { flex: 1; margin: 0; min-height: 2.5rem; padding: 0.2rem 0.5rem; background: transparent; border: 1px solid var(--filete, #5c5a53); border-radius: 0; color: var(--tinta, inherit); font: inherit; font-size: 0.92rem; }
 .loja-cartao-botoes .loja-cartao-comprar { border-color: var(--carmim, #8c1c22); color: var(--carmim, #8c1c22); font-weight: 600; }
@@ -268,8 +269,9 @@ dialog.loja .loja-abas [role=tab] { margin: 0 0 -1px; min-height: 2.75rem; white
   --mesa-borda: #6b4423;
   background:
     radial-gradient(circle at 30% 70%, rgba(40, 20, 0, 0.18) 0 7%, transparent 7.5% 9%, rgba(40, 20, 0, 0.12) 9.3% 9.8%, transparent 10%),
-    radial-gradient(ellipse at 50% 45%, #3f6b3a 0%, #2b4c28 60%, #15270f 100%);
-  box-shadow: inset 0 0 0 6px #5b3a1c, inset 0 0 0 9px #8a5d30, inset 0 0 60px rgba(0, 0, 0, 0.6);
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.12) 0 2px, transparent 2px 38px),
+    radial-gradient(ellipse at 50% 40%, #6b4527 0%, #4a2e18 60%, #24150a 100%);
+  box-shadow: inset 0 0 0 6px #3b2412, inset 0 0 0 9px #8a5d30, inset 0 0 60px rgba(0, 0, 0, 0.6);
 }
 .mesa-dados[data-tabuleiro="conves"] {
   --mesa-borda: #c9a46a;
@@ -300,3 +302,123 @@ dialog.loja .loja-abas [role=tab] { margin: 0 0 -1px; min-height: 2.75rem; white
   background: linear-gradient(rgba(30, 20, 10, 0.08), rgba(30, 20, 10, 0.25)), url("/static/art/mapa.svg?v=3") center / cover;
   box-shadow: inset 0 0 0 3px #2e2014, inset 0 0 50px rgba(60, 35, 10, 0.55);
 }
+
+/* Etapa 3: crítico (20 natural) e falha crítica (1 natural) do seu d20. Só visual.
+   O título fica no destaque (texto e cor, também com movimento reduzido); tremor, clarão e
+   escurecer só quando o aparelho aceita movimento. */
+.mesa-destaque-momento { font: 700 1.35rem/1 Georgia, "Times New Roman", serif; letter-spacing: 0.14em; text-transform: uppercase; }
+.mesa-destaque[data-momento="critico"] .mesa-destaque-momento { color: #ffe39a; text-shadow: 0 0 10px rgba(255, 196, 80, 0.85), 0 2px 0 #000; }
+.mesa-destaque[data-momento="critico"] { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 42px rgba(255, 205, 100, 0.7); }
+/* Falha crítica: sóbria, sem deboche. Cinza-azulado, sem brilho. */
+.mesa-destaque[data-momento="falha"] { --tom: #b9b3c9; border-style: solid; background: rgba(14, 12, 20, 0.92); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); }
+.mesa-destaque[data-momento="falha"] .mesa-destaque-momento { color: #d6d0e4; font-size: 1.1rem; }
+.mesa-dados::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; border-radius: inherit; }
+.mesa-dados[data-momento="critico"]::after { background: radial-gradient(ellipse at 50% 55%, rgba(255, 214, 120, 0.32), transparent 65%); }
+.mesa-dados[data-momento="falha"]::after { background: radial-gradient(ellipse at 50% 55%, rgba(0, 0, 0, 0.15), rgba(0, 0, 0, 0.6) 80%); opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .mesa-dados[data-momento="critico"] { animation: mesa-tremor-critico 380ms cubic-bezier(.36, .07, .19, .97) both; }
+  .mesa-dados[data-momento="critico"]::after { animation: mesa-clarao 900ms ease-out both; }
+  .mesa-dados[data-momento="falha"] { animation: mesa-tremor-falha 240ms ease-out both; }
+  .mesa-dados[data-momento="falha"]::after { animation: mesa-escurecer 500ms ease-out both; }
+  .mesa-destaque[data-momento="critico"] .mesa-destaque-momento { animation: mesa-momento-entra 600ms cubic-bezier(.2, 1.4, .4, 1) both; }
+}
+@keyframes mesa-tremor-critico {
+  0%, 100% { transform: translate(0, 0); }
+  15% { transform: translate(-5px, 3px); }
+  30% { transform: translate(5px, -3px); }
+  45% { transform: translate(-4px, -2px); }
+  60% { transform: translate(3px, 2px); }
+  80% { transform: translate(-1px, 1px); }
+}
+@keyframes mesa-tremor-falha {
+  0%, 100% { transform: translate(0, 0); }
+  30% { transform: translate(0, 3px); }
+  65% { transform: translate(0, -1px); }
+}
+@keyframes mesa-clarao { 0% { opacity: 0; } 20% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes mesa-escurecer { from { opacity: 0; } to { opacity: 1; } }
+@keyframes mesa-momento-entra { 0% { opacity: 0; transform: scale(1.6); } 100% { opacity: 1; transform: scale(1); } }
+/* O título já diz "Crítico!": o selo repetiria a palavra. */
+.mesa-destaque[data-momento="critico"] .mesa-destaque-selo { display: none; }
+@media (max-width: 420px) {
+  .mesa-destaque-momento { font-size: 1rem; letter-spacing: 0.1em; }
+  .mesa-destaque[data-momento="falha"] .mesa-destaque-momento { font-size: 0.9rem; }
+  .mesa-destaque[data-momento] { gap: 0.05rem; padding-top: 0.4rem; padding-bottom: 0.45rem; }
+  .mesa-destaque[data-momento] .mesa-destaque-numero { font-size: 2.5rem; }
+  .mesa-destaque[data-momento] .mesa-destaque-selo { padding: 0.1rem 0.7rem; }
+}
+
+/* Som dos dados: botão de ícone ao lado do Pular (44 px, como os outros). */
+.mesa-jogo-barra-esquerda { display: inline-flex; align-items: center; gap: 0.4rem; flex: none; }
+:is(#log, #duelo-log, main, dialog) .mesa-jogo .mesa-jogo-som {
+  min-height: 44px; min-width: 44px; margin: 0; padding: 0; border: 1px solid var(--filete, #8a6c4c); border-radius: 0;
+  background: transparent; font-size: 1.1rem; line-height: 1; cursor: pointer; flex: none;
+}
+:is(#log, #duelo-log, main, dialog) .mesa-jogo .mesa-jogo-som[aria-pressed="false"] { opacity: 0.7; }
+@media (max-width: 380px) {
+  /* 360 px: Pular + Som + Normal/Rápido numa linha só, sem sair do cartão (alvos seguem com 44 px). */
+  .mesa-jogo-barra, .mesa-jogo-barra-esquerda { gap: 0.3rem; }
+  :is(#log, #duelo-log, main, dialog) .mesa-jogo :is(.mesa-jogo-pular, .mesa-jogo-ritmo-opcao) { padding: 0.3rem 0.45rem; letter-spacing: 0.03em; }
+}
+
+/* Etapa 4: mesas com textura CC0 (ambientCG, 512 px), luz e vinheta. As texturas só entram com
+   data-textura, que a mesa de verdade (jogo e prévia) liga: miniatura da loja não baixa nada.
+   Peso por mesa: Pedra Rúnica e Obsidiana 39 KB (pedra), Taverna e Convés 24 KB (madeira),
+   Observatório 15 KB (tecido), Carta 0 KB (o mapa já existia). */
+.mesa-dados[data-textura] { --mesa-luz: rgba(255, 228, 176, 0.16); }
+.mesa-dados[data-textura]::before {
+  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; border-radius: inherit;
+  background:
+    radial-gradient(ellipse 60% 55% at 46% 38%, var(--mesa-luz), transparent 70%),
+    radial-gradient(ellipse at 50% 50%, transparent 52%, rgba(0, 0, 0, 0.5) 100%);
+}
+.mesa-dados[data-textura] .mesa-canvas, .mesa-dados[data-textura] .mesa-2d { z-index: 1; }
+.mesa-dados[data-textura][data-tabuleiro="padrao"] {
+  background:
+    radial-gradient(circle at 50% 52%, var(--mesa-runa) 0 22%, transparent 22.4% 30%, var(--mesa-runa) 30.3% 30.8%, transparent 31.2%),
+    url("/static/mesa/recursos/texturas/pedra-512.jpg?v=1") center / 420px repeat,
+    radial-gradient(ellipse at 50% 40%, #4a3e5c 0%, #2b2236 62%, #130f19 100%);
+  background-blend-mode: normal, multiply, normal;
+}
+.mesa-dados[data-textura][data-tabuleiro="taverna"] {
+  --mesa-luz: rgba(255, 196, 120, 0.22);
+  background:
+    linear-gradient(rgba(90, 50, 15, 0.18), rgba(90, 50, 15, 0.18)),
+    url("/static/mesa/recursos/texturas/madeira-512.jpg?v=1") center / 360px repeat,
+    #5a3a20;
+  background-blend-mode: normal, normal, normal;
+}
+.mesa-dados[data-textura][data-tabuleiro="conves"] {
+  --mesa-luz: rgba(255, 240, 210, 0.2);
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.38) 0 2px, transparent 2px 56px),
+    url("/static/mesa/recursos/texturas/madeira-512.jpg?v=1") center / 300px repeat,
+    #c4a27c;
+  background-blend-mode: normal, luminosity, normal;
+}
+.mesa-dados[data-textura][data-tabuleiro="observatorio"] {
+  --mesa-luz: rgba(190, 200, 255, 0.14);
+  background:
+    radial-gradient(circle at 18% 22%, #fff 0 1px, transparent 1.5px), radial-gradient(circle at 72% 30%, #fff 0 1.2px, transparent 1.8px),
+    radial-gradient(circle at 40% 78%, #dfe4ff 0 1px, transparent 1.5px), radial-gradient(circle at 86% 70%, #fff 0 1px, transparent 1.5px),
+    radial-gradient(circle at 58% 12%, #cfd6ff 0 1px, transparent 1.5px), radial-gradient(circle at 10% 60%, #fff 0 0.8px, transparent 1.3px),
+    radial-gradient(circle at 50% 52%, transparent 0 29%, rgba(185, 195, 255, 0.25) 29.3% 29.8%, transparent 30.2%),
+    url("/static/mesa/recursos/texturas/tecido-512.jpg?v=1") center / 150px repeat,
+    radial-gradient(ellipse at 50% 40%, #2c3770 0%, #18204a 65%, #0a0e22 100%);
+  background-blend-mode: normal, normal, normal, normal, normal, normal, normal, multiply, normal;
+}
+.mesa-dados[data-textura][data-tabuleiro="obsidiana"] {
+  --mesa-luz: rgba(255, 220, 140, 0.1);
+  background:
+    radial-gradient(circle at 50% 52%, transparent 0 30%, rgba(212, 175, 55, 0.45) 30.3% 30.9%, transparent 31.3% 34%, rgba(212, 175, 55, 0.25) 34.2% 34.6%, transparent 35%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.06) 0 30%, transparent 45%),
+    url("/static/mesa/recursos/texturas/pedra-512.jpg?v=1") center / 520px repeat,
+    #cfcbd4;
+  background-blend-mode: normal, normal, difference, normal;
+}
+.mesa-dados[data-textura][data-tabuleiro="carta"] { --mesa-luz: rgba(255, 236, 200, 0.18); }
+/* Vela da taverna: a luz respira devagar (fora da qualidade baixa e do movimento reduzido). */
+@media (prefers-reduced-motion: no-preference) {
+  .mesa-dados[data-textura][data-tabuleiro="taverna"]:not([data-qualidade="baixa"])::before { animation: mesa-vela 3.2s ease-in-out infinite alternate; }
+}
+@keyframes mesa-vela { 0% { opacity: 1; } 45% { opacity: 0.86; } 70% { opacity: 0.95; } 100% { opacity: 0.9; } }

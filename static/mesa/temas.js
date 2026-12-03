@@ -22,8 +22,8 @@ export const APARENCIAS = {
     gratis: false,
     face: "#e9897a",
     faceBorda: "#f6c3b4",
-    numero: "#fff8ef",
-    contorno: "rgba(110,30,30,.6)",
+    numero: "#4a1410",
+    contorno: "rgba(255,236,226,.6)",
     rugosidade: 0.5,
     metal: 0.05,
     opacidade: 1,
@@ -40,6 +40,8 @@ export const APARENCIAS = {
     metal: 0.12,
     opacidade: 1,
     brilho: "#f3d38a",
+    // Veio de pedra (mármore CC0 do ambientCG) misturado na face: só este dado é de pedra.
+    textura: "pedra",
   },
   // Exclusivo do Pacote Inicial: o marfim da carta gravada, números em carmim, filete de ouro.
   farol_vespera: {
@@ -47,25 +49,29 @@ export const APARENCIAS = {
     gratis: false,
     face: "#efe2c0",
     faceBorda: "#c79a45",
-    numero: "#b3302a",
+    numero: "#8e1f1a",
     contorno: "rgba(46,32,20,.75)",
     rugosidade: 0.42,
     metal: 0.08,
     opacidade: 1,
     brilho: "#ffd27a",
+    // Esmalte: uma camada de verniz por cima do marfim.
+    fisico: { verniz: 0.6, vernizRugosidade: 0.25 },
   },
   cristal_arcano: {
     nome: "Cristal Arcano",
     gratis: false,
-    face: "#5d7fd6",
-    faceBorda: "#a8c1ff",
+    face: "#4466c4",
+    faceBorda: "#8eaaf2",
     numero: "#ffffff",
     contorno: "rgba(20,30,90,.6)",
     rugosidade: 0.08,
     metal: 0,
-    opacidade: 0.86,
+    opacidade: 0.74,
     emissivo: "#1b2c66",
     brilho: "#bcd2ff",
+    // Vidro: transmissão e refração na qualidade alta; nas outras, translúcido com verniz e reflexo.
+    fisico: { transmissao: 0.7, ior: 1.5, espessura: 1.1, atenuacao: "#4a6fd0", verniz: 1, vernizRugosidade: 0.04 },
   },
   chamas_eternas: {
     nome: "Chamas Eternas",
@@ -79,6 +85,7 @@ export const APARENCIAS = {
     opacidade: 1,
     emissivo: "#2a0700",
     brilho: "#ff8a3d",
+    fisico: { verniz: 0.3, vernizRugosidade: 0.3 },
   },
   obsidiana_real: {
     nome: "Obsidiana Real",
@@ -87,12 +94,23 @@ export const APARENCIAS = {
     faceBorda: "#3a3140",
     numero: "#f0cf7a",
     contorno: "rgba(0,0,0,.7)",
-    rugosidade: 0.18,
-    metal: 0.55,
+    rugosidade: 0.32,
+    metal: 0.1,
     opacidade: 1,
     brilho: "#ffd98a",
+    // Vidro vulcânico: escuro, verniz espelhado e reflexo do ambiente (não metal fosco).
+    fisico: { verniz: 1, vernizRugosidade: 0.05, ior: 1.55, reflexo: 0.35 },
   },
 };
+
+// Texturas CC0 (ambientCG, 1K reduzidas) usadas nos dados. Baixadas só quando o dado aparece.
+export const TEXTURAS_DOS_DADOS = {
+  pedra: "/static/mesa/recursos/texturas/pedra-256.jpg?v=1",
+};
+
+// Reflexo do estúdio (Poly Haven studio_small_03, CC0), convertido de .hdr 1k para JPG: só na
+// qualidade alta, baixado quando a mesa abre e guardado em cache pelo navegador.
+export const AMBIENTE_ALTA = "/static/mesa/recursos/ambiente/estudio-1k.jpg?v=1";
 
 // Velocidade de reprodução da trajetória já simulada. Não altera o resultado.
 export const ANIMACOES = {
@@ -109,6 +127,19 @@ export const EFEITOS = {
   nenhum: { nome: "Sem efeito", gratis: true, intensidade: 0, duracao: 0 },
   aurea: { nome: "Aura", gratis: false, intensidade: 1.1, duracao: 0.9 },
 };
+
+// Luminância relativa (WCAG) de uma cor "#rrggbb".
+export function luminancia(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return [n >> 16, (n >> 8) & 255, n & 255]
+    .map((c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; })
+    .reduce((a, c, i) => a + c * [0.2126, 0.7152, 0.0722][i], 0);
+}
+
+export function contraste(a, b) {
+  const x = luminancia(a), y = luminancia(b);
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
 
 export function escolher(tabela, id) {
   return tabela[id] || tabela.padrao;
