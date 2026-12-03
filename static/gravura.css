@@ -2798,6 +2798,8 @@ body > .barra-superior > * { min-width: 0; }
 /* 4c — com a Ficha (ou outro painel lateral) aberta, a página de trás não rola. */
 html:has(dialog.sheet-drawer[open]),
 html:has(dialog.sheet-drawer[open]) body,
+html:has(dialog.tec-folha[open]),
+html:has(dialog.tec-folha[open]) body,
 html.rolagem-travada,
 html.rolagem-travada body { overflow: hidden; }
 
@@ -3401,7 +3403,7 @@ dialog.tec-folha::backdrop { background: rgb(27 20 13 / 55%); }
 .tec-folha-alca { flex: none; height: 1.6rem; cursor: grab; touch-action: none; }
 .tec-folha-alca::before { content: ""; display: block; width: 2.6rem; height: 0.28rem; margin: 0.6rem auto 0; border-radius: 99px; background: var(--filete); }
 .tec-folha-corpo { overflow-y: auto; overscroll-behavior: contain; padding: 0 1rem calc(0.9rem + env(safe-area-inset-bottom)); }
-.gravura .tec-folha .tec-det-acoes { position: sticky; bottom: 0; z-index: 2; padding: 0.6rem 0 0.2rem; background-color: var(--papel); background-image: var(--grao); border-top: 1px solid color-mix(in srgb, var(--filete) 50%, transparent); }
+.gravura .tec-folha .tec-det-acoes { position: sticky; bottom: 0; z-index: 2; padding: 0.6rem 0 calc(0.2rem + env(safe-area-inset-bottom)); background-color: var(--papel); background-image: var(--grao); border-top: 1px solid color-mix(in srgb, var(--filete) 50%, transparent); }
 @keyframes tec-folha-sobe { from { transform: translateY(100%); } to { transform: none; } }
 @media (min-width: 40.01rem) { dialog.tec-folha { inset: 0; margin: auto; max-height: 85dvh; border: 1px solid var(--ouro); border-radius: 0; } }
 
