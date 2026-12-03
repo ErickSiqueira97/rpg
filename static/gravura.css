@@ -2541,13 +2541,21 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
 .mesa-placar-numero { font: 600 2.4rem/1 var(--texto, serif); color: var(--tinta, #2b1d12); font-variant-numeric: lining-nums; }
 .mesa-placar-contra { font: italic 1rem/1.2 var(--titulo-italico, serif); color: var(--sepia, #5a3f27); }
 .mesa-placar-selo { padding: 0.25rem 0.7rem; border: 1px solid currentColor; font: 400 1.05rem/1.1 var(--titulo, serif); letter-spacing: 0.06em; }
-.mesa-placar-selo[data-tom="sucesso"] { color: var(--ouro-texto, #6e5418); box-shadow: inset 0 0 0 2px var(--papel, #eee2c6), inset 0 0 0 3px currentColor; }
+/* Acerto em verde-musgo, erro em vermelho tracejado, crítico em carmim cheio: cor + palavra + traço. */
+.mesa-placar-selo[data-tom="sucesso"] { color: #2e6b3a; box-shadow: inset 0 0 0 2px var(--papel, #eee2c6), inset 0 0 0 3px currentColor; }
 .mesa-placar-selo[data-tom="critico"] { color: var(--carmim-tinta, #fbf1dc); background: var(--carmim, #8c1c22); border-color: var(--carmim, #8c1c22); }
-.mesa-placar-selo[data-tom="falha"] { color: var(--sepia, #5a3f27); border-style: dashed; }
+.mesa-placar-selo[data-tom="falha"] { color: #9a2a22; border-style: dashed; }
+.mesa-placar-soma { font: 600 1.15rem/1 var(--texto, serif); color: var(--tinta, #2b1d12); font-variant-numeric: lining-nums; white-space: nowrap; }
 .mesa-placar-dano { font: 600 0.95rem/1 var(--texto, serif); color: var(--carmim, #8c1c22); }
 .mesa-placar-conta { font-size: var(--fs-min); color: var(--sepia, #5a3f27); font-weight: 400; }
 @media (prefers-reduced-motion: no-preference) {
   .mesa-placar-selo { animation: carimbo 420ms cubic-bezier(.2, 1.4, .4, 1) both; }
+  /* Um único brilho ao aparecer (bem abaixo de 3 flashes por segundo). */
+  .mesa-jogo-resumo:has(.mesa-placar) { animation: placar-brilho 900ms ease-out both; }
+}
+@keyframes placar-brilho {
+  from { background: color-mix(in srgb, var(--ouro, #cfa94a) 28%, transparent); }
+  to { background: transparent; }
 }
 @keyframes carimbo { from { transform: scale(1.6) rotate(-6deg); opacity: 0; } to { transform: none; opacity: 1; } }
 

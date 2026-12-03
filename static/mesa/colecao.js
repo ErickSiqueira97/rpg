@@ -1,8 +1,10 @@
 // Coleção da mesa de dados na janela "Loja": escolher, comprar com Diamantes e ver uma prévia.
 // Preço, saldo e posse vêm do servidor; o cliente só manda o id do item e uma chave.
-// A prévia rola um número qualquer só para mostrar o visual: não é rolagem do jogo.
+// A prévia toca um exemplo fixo pela MESMA sequência do jogo (jogarPedido): iniciativa, quem
+// começa, o seu ataque com a soma e o dano. Os números são de exemplo: não é rolagem do jogo,
+// não chama o servidor e não consome nada.
 
-import { abrirMesa } from "./mesa.js";
+import { jogarPedido } from "./mesa-jogo.js";
 import { APARENCIAS } from "./temas.js";
 
 
@@ -71,33 +73,44 @@ function chave() {
   return (crypto.randomUUID && crypto.randomUUID()) || String(Date.now()) + Math.random().toString(16).slice(2);
 }
 
-let previaAberta = null;
+let previaAberta = null; // AbortController da prévia em andamento
 
-async function previa(host, visual) {
-  if (previaAberta) {
-    previaAberta.fechar();
-    previaAberta = null;
-  }
+// Exemplo da prévia: no formato que o servidor manda ao jogo (app/engine/dados.py), com números
+// fixos. Ao ver um Efeito, o exemplo é um 20 natural, para o efeito do crítico aparecer.
+export function pedidoDeExemplo(encaixeId) {
+  const natural = encaixeId === "efeito" ? 20 : 14;
+  return {
+    grupos: [
+      { rotulo: "Sua iniciativa", quem: "iniciativa", lado: "jogador", dados: [{ tipo: "d20", valor: 15 }] },
+      { rotulo: "Iniciativa do Boneco de Treino", quem: "iniciativa", lado: "inimigo", dados: [{ tipo: "d20", valor: 9 }] },
+      { rotulo: "Seu ataque", quem: "jogador", lado: "jogador", dados: [{ tipo: "d20", valor: natural }] },
+      { rotulo: "Seu dano", quem: "jogador", lado: "jogador", dados: [{ tipo: "d8", valor: 6 }], conta: "D8 6 + modificador 3 = 9 cortante" },
+    ],
+    iniciativa: { veredito: "Você começa.", explicacao: "", abriu: true },
+    resumo: {
+      tipo: "ataque", rotulo: "", dados: [natural], modo: "normal", natural, total: natural + 5, cd: 15, alvo: "CA",
+      resultado: "sucesso", critico: natural === 20, dano: 9,
+      modificadores: [{ rotulo: "Força", valor: 3 }, { rotulo: "Proficiência", valor: 2 }],
+    },
+  };
+}
+
+async function previa(host, visual, encaixeId, ritmo) {
+  fecharPrevia();
+  const controle = new AbortController();
+  previaAberta = controle;
   host.replaceChildren();
   host.hidden = false;
-  const area = no("div", "mesa-dados");
-  host.append(no("p", "loja-nota", "Prévia: só mostra o visual, não é uma rolagem do jogo."), area);
+  host.append(no("p", "loja-nota", "Prévia só visual: um exemplo com números fixos, igual à sequência do jogo. Não é uma rolagem e não consome nada."));
   host.scrollIntoView({ block: "nearest" });
-  const mesa = await abrirMesa(area, { ...visual, qualidade: "auto" });
-  previaAberta = mesa;
-  const valor = 1 + Math.floor(Math.random() * 20);
   try {
-    await mesa.lancar([{ tipo: "d20", valor, destaque: valor === 20 }, { tipo: "d6", valor: 1 + Math.floor(Math.random() * 6) }]);
+    await jogarPedido(host, pedidoDeExemplo(encaixeId), {
+      ...visual, ritmo, titulo: "Exemplo de combate", semClique: true, sinal: controle.signal,
+      // A explicação da iniciativa é do jogo de verdade: a prévia não gasta as vezes dela.
+      armazem: { getItem: () => "99", setItem: () => {} },
+    });
   } finally {
-    // Mantém o quadro final por um instante e libera a GPU.
-    setTimeout(() => {
-      if (previaAberta === mesa) {
-        mesa.fechar();
-        previaAberta = null;
-        host.hidden = true;
-        host.replaceChildren();
-      }
-    }, 2500);
+    if (previaAberta === controle) previaAberta = null;
   }
 }
 
@@ -156,13 +169,13 @@ function cartao(op, encaixe, dados, ctx) {
   ver.type = "button";
   ver.addEventListener("click", () => {
     if (SEM_DADOS.includes(encaixe.id) && window.rpgCosmeticos) {
-      if (previaAberta) { previaAberta.fechar(); previaAberta = null; }
+      fecharPrevia();
       caixaPrevia.replaceChildren(no("p", "loja-nota", "Prévia de " + op.nome + "."), window.rpgCosmeticos.previa(encaixe.id, op.visual));
       caixaPrevia.hidden = false;
       caixaPrevia.scrollIntoView({ block: "nearest" });
       return;
     }
-    previa(caixaPrevia, visual).catch((e) => avisar(e.message));
+    previa(caixaPrevia, visual, encaixe.id, ctx.ritmo && ctx.ritmo()).catch((e) => avisar(e.message));
   });
   botoes.append(ver);
   if (op.emUso) {
@@ -210,7 +223,8 @@ function cartao(op, encaixe, dados, ctx) {
 }
 
 // raiz: a janela da Loja. api: a função api() do app. aoMudar(emUso): avisa o app do visual em uso.
-export async function montarColecao(raiz, { api, aoMudar, avisar }) {
+// ritmo(): ritmo da rolagem do perfil ("normal" | "rapido"), para a prévia tocar igual ao jogo.
+export async function montarColecao(raiz, { api, aoMudar, avisar, ritmo }) {
   const saldo = raiz.querySelector("#loja-saldo");
   const filtros = raiz.querySelector("#mesa-filtros");
   const grade = raiz.querySelector("#mesa-encaixes");
@@ -231,7 +245,7 @@ export async function montarColecao(raiz, { api, aoMudar, avisar }) {
       });
       return botao;
     }));
-    const ctx = { api, avisar, desenhar, caixaPrevia };
+    const ctx = { api, avisar, desenhar, caixaPrevia, ritmo };
     if (encaixeAberto === "conjuntos") {
       grade.replaceChildren(...dados.conjuntos.map((c) => cartaoConjunto(c, dados, ctx)));
       return;
@@ -246,7 +260,7 @@ export async function montarColecao(raiz, { api, aoMudar, avisar }) {
 // Fecha a prévia em andamento (ao fechar a janela da loja), liberando a GPU.
 export function fecharPrevia() {
   if (previaAberta) {
-    previaAberta.fechar();
+    previaAberta.abort();
     previaAberta = null;
   }
 }

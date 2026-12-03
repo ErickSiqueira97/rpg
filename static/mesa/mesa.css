@@ -67,10 +67,11 @@
   background: var(--surface, #30302e);
 }
 .mesa-jogo .mesa-dados { margin: 0.4rem 0; max-height: 46vh; }
+.mesa-jogo .mesa-faixa + .mesa-dados { margin-top: 0.3rem; }
 .mesa-jogo-titulo { margin: 0; font-variant: small-caps; letter-spacing: 0.04em; color: var(--ouro-texto, var(--ouro, #d4b06a)); }
 .mesa-jogo-controles { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
 /* :is(#id) dá a especificidade de um id: os botões genéricos do jogo não apagam o destaque. */
-:is(#log, #duelo-log, main) .mesa-jogo .mesa-jogo-lancar {
+:is(#log, #duelo-log, main, dialog) .mesa-jogo .mesa-jogo-lancar {
   font: 400 1.05rem/1.2 var(--titulo, Georgia, serif);
   letter-spacing: 0.05em;
   min-height: 2.75rem;
@@ -97,8 +98,11 @@
 .mesa-jogo:focus { outline: none; }
 .mesa-jogo-dica { flex-basis: 100%; margin: 0; font: italic 0.85rem/1.3 var(--texto, serif); color: var(--sepia, #a6a39a); }
 .mesa-jogo-dica[hidden] { display: none; }
-:is(#log, #duelo-log, main) .mesa-jogo .mesa-jogo-pular[aria-pressed="true"] { color: var(--ouro-texto, var(--ouro, #d4b06a)); border-color: var(--ouro, #d4b06a); }
-:is(#log, #duelo-log, main) .mesa-jogo .mesa-jogo-pular {
+:is(#log, #duelo-log, main, dialog) .mesa-jogo .mesa-jogo-ritmo-opcao[aria-pressed="true"] { color: var(--ouro-texto, var(--ouro, #d4b06a)); border-color: var(--ouro, #d4b06a); box-shadow: inset 0 -2px 0 var(--ouro, #d4b06a); }
+.mesa-jogo-ritmo { display: inline-flex; align-items: center; gap: 0; margin-left: auto; }
+.mesa-jogo-ritmo-rotulo { margin-right: 0.4rem; font: italic 0.85rem/1 var(--texto, serif); color: var(--sepia, #a6a39a); }
+.mesa-jogo-ritmo-opcao + .mesa-jogo-ritmo-opcao { border-left-width: 0 !important; }
+:is(#log, #duelo-log, main, dialog) .mesa-jogo :is(.mesa-jogo-pular, .mesa-jogo-ritmo-opcao) {
   /* Mesmo desenho do .botao-secundario da gravura (versalete sépia, filete). */
   font: 600 0.75rem/1 var(--texto, serif);
   text-transform: uppercase;
@@ -122,6 +126,62 @@
 .mesa-jogo-resumo[data-resultado="critico"] { color: var(--ouro, #d4b06a); text-shadow: 0 0 8px rgba(212, 176, 106, 0.45); }
 .mesa-jogo-resumo[data-resultado="falha"] { color: var(--vida, #e05252); }
 .mesa-jogo-fim { padding-bottom: 0.5rem; }
+
+/* Faixa do passo, por cima da mesa: "Passo 2 de 4 · Seu ataque · d20 + 5" e, ao parar, o valor. */
+.mesa-faixa {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.15rem 0.6rem;
+  margin: 0.4rem 0 0; min-height: 3.1rem; align-content: center;
+  padding: 0.35rem 0.7rem; border-radius: 8px;
+  background: #1b1622; color: #f4ead2;
+  border-left: 4px solid #e9c97b;
+  font: 400 1rem/1.25 var(--texto, Georgia, serif);
+  pointer-events: none;
+}
+.mesa-faixa[hidden] { display: none; }
+.mesa-faixa[data-quem="inimigo"], .mesa-faixa[data-quem="perigo"] { border-left-color: #ff8a7a; }
+.mesa-faixa[data-quem="veredito"] { border-left-color: #b9c3ff; }
+.mesa-faixa-passo { flex-basis: 100%; font: 600 0.72rem/1.2 var(--texto, serif); text-transform: uppercase; letter-spacing: 0.12em; color: #cbbf9f; }
+.mesa-faixa-passo:empty { display: none; }
+.mesa-faixa-rotulo { font-weight: 700; }
+.mesa-faixa-formula { font-variant-numeric: lining-nums; color: #e9c97b; }
+.mesa-faixa-valor { font-weight: 700; font-variant-numeric: lining-nums; }
+.mesa-faixa-valor::before { content: "→ "; color: #cbbf9f; font-weight: 400; }
+.mesa-faixa-valor[hidden] { display: none; }
+
+/* Destaque do resultado, no centro da mesa: número grande, a soma, contra o quê e o veredito. */
+.mesa-destaque {
+  position: absolute; left: 50%; top: 56%; z-index: 3; transform: translate(-50%, -50%);
+  display: grid; justify-items: center; gap: 0.25rem;
+  min-width: min(15rem, 80%); max-width: 92%; padding: 0.8rem 1.2rem 0.9rem;
+  border-radius: 14px; border: 3px solid var(--tom, #e9c97b);
+  background: rgba(12, 9, 16, 0.86); color: #f8efd8; text-align: center;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 28px color-mix(in srgb, var(--tom, #e9c97b) 45%, transparent);
+  pointer-events: none;
+}
+.mesa-destaque[data-tom="sucesso"] { --tom: #8fd694; }
+.mesa-destaque[data-tom="falha"] { --tom: #ff8a7a; border-style: dashed; }
+.mesa-destaque[data-tom="critico"] { --tom: #ffd36b; border-width: 4px; }
+.mesa-destaque-numero { font: 700 clamp(3rem, 15vw, 4.6rem)/1 Georgia, "Times New Roman", serif; color: var(--tom, #e9c97b); font-variant-numeric: lining-nums; text-shadow: 0 2px 0 #000; }
+.mesa-destaque-soma { font: 600 1.25rem/1.1 Georgia, serif; font-variant-numeric: lining-nums; }
+.mesa-destaque-contra { font: italic 1rem/1.2 Georgia, serif; color: #d8ccb0; }
+.mesa-destaque-selo { margin-top: 0.15rem; padding: 0.2rem 0.9rem; border: 2px solid var(--tom, #e9c97b); color: var(--tom, #e9c97b); font: 700 1.15rem/1.2 Georgia, serif; text-transform: uppercase; letter-spacing: 0.1em; }
+.mesa-destaque[data-tom="critico"] .mesa-destaque-selo { background: var(--tom); color: #2a1a05; }
+.mesa-destaque-dano { font: 600 1rem/1.2 Georgia, serif; color: #ffb3a6; }
+@media (prefers-reduced-motion: no-preference) {
+  /* Um pulso só (entra, cresce um pouco, assenta): 0,7 s, um flash, sem piscar. */
+  .mesa-destaque { animation: mesa-destaque-entra 700ms cubic-bezier(.2, 1.3, .4, 1) both; }
+}
+@keyframes mesa-destaque-entra {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.7); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 0 color-mix(in srgb, var(--tom, #e9c97b) 0%, transparent); }
+  45% { opacity: 1; transform: translate(-50%, -50%) scale(1.06); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 48px color-mix(in srgb, var(--tom, #e9c97b) 80%, transparent); }
+  100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+@media (max-width: 420px) {
+  .mesa-faixa { font-size: 0.92rem; padding: 0.3rem 0.55rem; }
+  .mesa-destaque { padding: 0.6rem 0.9rem 0.7rem; }
+  .mesa-destaque-soma { font-size: 1.1rem; }
+  .mesa-jogo-ritmo { margin-left: 0; }
+}
 
 /* Coleção da mesa no painel "Aparência" */
 .mesa-colecao-previa .mesa-dados { max-height: 30vh; }
