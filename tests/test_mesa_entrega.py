@@ -81,3 +81,13 @@ async def test_webp_sai_como_imagem(client):
     resp = await client.get("/static/img/retratos/racas/humano-192.webp")
     assert resp.status_code == 200
     assert resp.headers["content-type"] == "image/webp"
+
+
+@pytest.mark.asyncio
+async def test_complemento_room_environment_r170_fica_em_cache(client):
+    # Copiado da tag r170 (examples/jsm/environments); só o import aponta para o núcleo vendorizado.
+    resp = await client.get("/static/vendor/three-r170-addons/RoomEnvironment.js")
+    assert resp.status_code == 200
+    assert resp.headers["cache-control"] == "public, max-age=31536000, immutable"
+    assert len(resp.content) == 3823
+    assert b"from '../three-0.170.0.module.min.js'" in resp.content
