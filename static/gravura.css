@@ -1696,6 +1696,7 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
 
 /* Relatar ao time */
 .barra-superior .botao-feedback::before { content: "✎ "; }
+.aparencia-painel .aparencia-feedback { display: block; min-height: 2.75rem; margin-top: 0.5rem; padding: 0; border: 0; text-align: left; }
 dialog.feedback form { display: grid; gap: 0.5rem; }
 dialog.feedback h2 { margin: 0; font: 400 1.8rem/1.1 var(--titulo); }
 dialog.feedback textarea { width: 100%; box-sizing: border-box; font: inherit; }
@@ -3631,3 +3632,20 @@ html:has(dialog:modal), html:has(dialog:modal) body { overflow: hidden; }
 #log .combate-comeca { margin: 0.75rem 0 0.25rem; font: 400 1.05rem/1.2 var(--titulo); font-variant: small-caps; letter-spacing: 0.06em; color: var(--carmim); }
 .cena-inimigo .cena-inimigo-ultimo { margin: 0.2rem 0 0; font: 600 var(--fs-min)/1.2 var(--texto); letter-spacing: 0.08em; text-transform: uppercase; color: var(--carmim); }
 @media (prefers-reduced-motion: no-preference) { #log .combate-comeca { animation: tela-entra 260ms ease-out; } }
+
+/* Item 6: Feedback fora do caminho do polegar na missão (fica no menu); dica de teclado só com teclado;
+   chevron de voltar das Técnicas maior; "narrador escrevendo" com pontos animados. */
+body:has(#jogo:not([hidden])) > .barra-superior #abrir-feedback { display: none; }
+@media (max-width: 40rem), (pointer: coarse) { #jogo .acao-dica-teclas { display: none; } }
+@media (max-width: 40rem) {
+  .gravura .tec-voltar { width: 3rem; height: 3rem; min-height: 3rem; margin-left: -0.6rem; }
+  .gravura .tec-voltar .tec-ico { width: 1.9rem; height: 1.9rem; }
+}
+#jogo .acao-aviso .escrevendo-pontos { display: inline-flex; gap: 0.2rem; }
+#jogo .acao-aviso .escrevendo-pontos { --p: currentColor; width: 1.6rem; height: 0.4rem; background:
+  radial-gradient(circle, var(--p) 45%, transparent 50%) 0 50% / 0.4rem 0.4rem no-repeat,
+  radial-gradient(circle, var(--p) 45%, transparent 50%) 50% 50% / 0.4rem 0.4rem no-repeat,
+  radial-gradient(circle, var(--p) 45%, transparent 50%) 100% 50% / 0.4rem 0.4rem no-repeat;
+  animation: escrevendo 1.2s ease-in-out infinite; }
+@keyframes escrevendo { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #jogo .acao-aviso .escrevendo-pontos { animation: none; opacity: 0.8; } }

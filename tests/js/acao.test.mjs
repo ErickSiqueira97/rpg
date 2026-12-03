@@ -32,7 +32,7 @@ class Elemento {
   setAttribute(nome, valor) { this.atributos[nome] = String(valor); }
   removeAttribute(nome) { delete this.atributos[nome]; }
   focus() {}
-  get texto() { return this.children.map((c) => c.textContent).join(" "); }
+  get texto() { return this.children.map((c) => c.textContent).filter(Boolean).join(" "); }
 }
 
 function montar(enviarTurno, mesaPendente) {
@@ -124,6 +124,9 @@ test("envio duplo é bloqueado e o botão mostra que o narrador está pensando",
   assert.equal(t.comecar.disabled, true);
   assert.equal(t.botao.atributos["aria-busy"], "true");
   assert.equal(t.aviso.texto, PENSANDO);
+  // "Abrir a cena"/"Agir" travados: o aviso diz que o narrador está escrevendo, com pontos animados e a estimativa.
+  assert.match(PENSANDO, /O narrador está escrevendo… costuma levar até 30 s/);
+  assert.ok(t.aviso.children.some((c) => c.className === "escrevendo-pontos"));
   t.clicarAgir();
   t.apertarEnter();
   t.form.dispatch("submit");

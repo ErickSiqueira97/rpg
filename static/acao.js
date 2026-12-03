@@ -3,7 +3,7 @@
 // com o d20 da mesa esperando o lance, nenhuma ação nova sai; em falha, o texto fica e
 // aparece um aviso com "Tentar de novo".
 (function (raiz) {
-  const PENSANDO = "O narrador está pensando…";
+  const PENSANDO = "O narrador está escrevendo… costuma levar até 30 s.";
   const DADO_PENDENTE = "Role o dado para continuar.";
   const VAZIO = "Escreva o que você faz.";
 
@@ -24,6 +24,13 @@
       aviso.hidden = !texto;
       aviso.dataset.tipo = tipo || "";
       if (!texto) return;
+      // Enquanto o narrador escreve: indicador animado (três pontos) antes da frase.
+      if (tipo === "pensando") {
+        const pontos = aviso.ownerDocument.createElement("span");
+        pontos.className = "escrevendo-pontos";
+        pontos.setAttribute("aria-hidden", "true");
+        aviso.append(pontos);
+      }
       const frase = aviso.ownerDocument.createElement("span");
       frase.textContent = texto;
       aviso.append(frase);
