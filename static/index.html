@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="/static/styles.css?v=11">
   <link rel="stylesheet" href="/static/gravura.css?v=83">
   <link rel="stylesheet" href="/static/mapa.css?v=19">
-  <link rel="stylesheet" href="/static/mesa/mesa.css?v=17">
+  <link rel="stylesheet" href="/static/mesa/mesa.css?v=18">
   <script src="/static/tema.js?v=6"></script>
 </head>
 <body>
@@ -38,6 +38,8 @@
           <option value="baixa">Leve (sem sombras)</option>
           <option value="2d">Sem 3D (cartões 2D)</option>
         </select>
+        <label for="mesa-volume">Som dos dados</label>
+        <input type="range" id="mesa-volume" min="0" max="100" step="10" value="60" aria-valuetext="volume">
       </div>
     </details>
   </div>
@@ -873,8 +875,8 @@
   <script src="/static/banner.js?v=4"></script>
   <script src="/static/historias.js?v=3"></script>
   <script src="/static/acao.js?v=3"></script>
-  <script src="/static/app.js?v=70"></script>
-  <script src="/static/duelos.js?v=22"></script>
-  <script src="/static/grupo.js?v=14"></script>
+  <script src="/static/app.js?v=71"></script>
+  <script src="/static/duelos.js?v=23"></script>
+  <script src="/static/grupo.js?v=15"></script>
 </body>
 </html>

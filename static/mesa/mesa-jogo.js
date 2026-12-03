@@ -5,6 +5,7 @@
 // Nada aqui calcula resultado. Ao terminar, libera a mesa 3D e deixa só o resumo em texto.
 
 import { abrirMesa } from "./mesa.js";
+import { tocar, configurarSom, somAtual, ouvirPrimeiroToque } from "./som.js";
 
 const MAX_POR_LANCE = 12;
 
@@ -367,7 +368,28 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     return b;
   });
   ritmoCaixa.append(...botoesRitmo);
-  barra.append(pular, ritmoCaixa);
+  // Som: liga/desliga na própria mesa (fica no perfil). O volume fica nas opções do jogo.
+  if (opcoes.som) configurarSom(opcoes.som);
+  ouvirPrimeiroToque();
+  const som = no("button", "mesa-jogo-som");
+  som.type = "button";
+  const marcarSom = () => {
+    const mudo = somAtual().mudo;
+    som.textContent = mudo ? "🔇" : "🔊";
+    som.setAttribute("aria-label", mudo ? "Som desligado. Ligar o som dos dados" : "Som ligado. Desligar o som dos dados");
+    som.setAttribute("aria-pressed", String(!mudo));
+    som.title = mudo ? "Ligar o som" : "Desligar o som";
+  };
+  marcarSom();
+  som.addEventListener("click", () => {
+    const mudo = !somAtual().mudo;
+    configurarSom({ mudo });
+    marcarSom();
+    if (opcoes.aoMudarSom) opcoes.aoMudarSom({ mudo });
+  });
+  const esquerda = no("div", "mesa-jogo-barra-esquerda");
+  esquerda.append(pular, som);
+  barra.append(esquerda, ritmoCaixa);
   // Faixa do passo, de altura fixa, acima da mesa (não cobre os dados).
   const faixa = no("div", "mesa-faixa");
   faixa.setAttribute("role", "status");
@@ -441,7 +463,7 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
       event.stopPropagation();
       return;
     }
-    if (event.key === "Enter" && !lancar.hidden && event.target !== pular && !botoesRitmo.includes(event.target)) {
+    if (event.key === "Enter" && !lancar.hidden && event.target !== pular && event.target !== som && !botoesRitmo.includes(event.target)) {
       event.preventDefault();
       lancar.click();
     }
@@ -496,6 +518,7 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     delete area.dataset.momento;
     void area.offsetWidth; // reinicia a animação se o mesmo momento vier duas vezes seguidas
     area.dataset.momento = momento;
+    tocar(momento);
     if (momento === "critico" && !movimentoReduzido() && typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
       try { navigator.vibrate(VIBRACAO_CRITICO); } catch { /* sem vibração: segue */ }
     }
@@ -603,6 +626,7 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
         destaque: d.tipo === "d20" && etapa.quem === "jogador" && (d.valor === 20 || d.valor === 1),
       }));
       const momento = explica ? momentoDoResumo(pedido.resumo) : null;
+      if (!pulando) tocar(pedidos.length > 1 ? "rolarVarios" : "rolarUm");
       const lance = mesa.lancar(pedidos, { momento });
       if (pulando) mesa.pular();
       await lance;

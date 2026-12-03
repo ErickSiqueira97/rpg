@@ -345,3 +345,16 @@ dialog.loja .loja-abas [role=tab] { margin: 0 0 -1px; min-height: 2.75rem; white
   .mesa-destaque[data-momento] .mesa-destaque-numero { font-size: 2.5rem; }
   .mesa-destaque[data-momento] .mesa-destaque-selo { padding: 0.1rem 0.7rem; }
 }
+
+/* Som dos dados: botão de ícone ao lado do Pular (44 px, como os outros). */
+.mesa-jogo-barra-esquerda { display: inline-flex; align-items: center; gap: 0.4rem; flex: none; }
+:is(#log, #duelo-log, main, dialog) .mesa-jogo .mesa-jogo-som {
+  min-height: 44px; min-width: 44px; margin: 0; padding: 0; border: 1px solid var(--filete, #8a6c4c); border-radius: 0;
+  background: transparent; font-size: 1.1rem; line-height: 1; cursor: pointer; flex: none;
+}
+:is(#log, #duelo-log, main, dialog) .mesa-jogo .mesa-jogo-som[aria-pressed="false"] { opacity: 0.7; }
+@media (max-width: 380px) {
+  /* 360 px: Pular + Som + Normal/Rápido numa linha só, sem sair do cartão (alvos seguem com 44 px). */
+  .mesa-jogo-barra, .mesa-jogo-barra-esquerda { gap: 0.3rem; }
+  :is(#log, #duelo-log, main, dialog) .mesa-jogo :is(.mesa-jogo-pular, .mesa-jogo-ritmo-opcao) { padding: 0.3rem 0.45rem; letter-spacing: 0.03em; }
+}
