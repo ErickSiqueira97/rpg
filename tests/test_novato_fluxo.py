@@ -298,3 +298,44 @@ def test_retrato_neutro_quando_a_gravura_nao_bate_com_o_corpo():
     assert "racaComArte(ctx && ctx.racaId, ctx && ctx.corpo)" in js
     assert app.count('corpo: ficha.corpo || ""') == 3
     assert "radio.addEventListener(\"change\", atualizarRetratoCriacao)" in app
+
+
+# ------------------------------------------------------------------ item 7: primeiro turno
+
+
+@pytest.mark.asyncio
+async def test_dicas_do_primeiro_turno_so_na_primeira_missao_e_somem_de_vez(tmp_path):
+    import httpx
+
+    from app.config import Settings
+    from app.factory import create_app
+
+    app = create_app(Settings(database_path=str(tmp_path / "rpg.sqlite"), fake=True, moderation="off"))
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as http:
+        token = (await http.post("/api/cadastro", json={"usuario": "novata", "senha": "segredo"})).json()["token"]
+        headers = {"Authorization": f"Bearer {token}"}
+        body = {"nome": "Iara", "origem": "Estudante de Exorcismo", "origemId": "estudante_de_exorcismo",
+                "arquetipo": "Exorcista", "classe": "exorcista", "raca": "humano", "via": "rancor",
+                "atributos": {"forca": 8, "agilidade": 12, "vigor": 13, "percepcao": 10, "intelecto": 14, "essencia": 15},
+                "bonusOrigem": {"essencia": 2, "intelecto": 1}}
+        heroi = (await http.post("/api/personagens", headers=headers, json=body)).json()["id"]
+        primeira = (await http.post("/api/sagas", headers=headers, json={"personagemId": heroi})).json()["id"]
+        assert (await http.get(f"/api/sagas/{primeira}", headers=headers)).json()["dicasPrimeiroTurno"] is True
+        segunda = (await http.post("/api/sagas", headers=headers, json={"personagemId": heroi})).json()["id"]
+        assert (await http.get(f"/api/sagas/{segunda}", headers=headers)).json()["dicasPrimeiroTurno"] is False
+        ruim = await http.post("/api/eu/preferencias", headers=headers, json={"dicasPrimeiroTurnoVistas": False})
+        assert ruim.status_code == 400
+        ok = await http.post("/api/eu/preferencias", headers=headers, json={"dicasPrimeiroTurnoVistas": True})
+        assert ok.status_code == 200
+        assert (await http.get(f"/api/sagas/{primeira}", headers=headers)).json()["dicasPrimeiroTurno"] is False
+
+
+def test_textos_do_primeiro_contato():
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    assert "RPG de texto com narrador de IA. Crie um herói em 2 minutos e jogue na hora." in html
+    assert "Opcional, mas deixa o narrador mais fiel ao seu herói." in html
+    assert html.count("data-conta-letras") == 3 and '"/" + campo.maxLength + " caracteres"' in js
+    for dica in ("Escreva o que você faz ou toque numa sugestão.", "Quando o jogo pedir, role o d20.", "O resultado muda a história."):
+        assert dica in html
+    assert "dicasPrimeiroTurnoVistas: true" in js

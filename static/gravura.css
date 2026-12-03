@@ -3649,3 +3649,13 @@ body:has(#jogo:not([hidden])) > .barra-superior #abrir-feedback { display: none;
   animation: escrevendo 1.2s ease-in-out infinite; }
 @keyframes escrevendo { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { #jogo .acao-aviso .escrevendo-pontos { animation: none; opacity: 0.8; } }
+
+/* Item 7: o que é o jogo (login), convite da história com contador e dicas do primeiro turno. */
+#auth .auth-pitch { margin: 0.25rem auto 0.75rem; max-width: 34rem; text-align: center; font: italic 1.05rem/1.4 var(--titulo-italico); color: var(--tinta); }
+.gravura .historia-convite > summary { flex-wrap: wrap; row-gap: 0; padding: 0.3rem 0; }
+.gravura .historia-convite > summary .historia-convite-texto { flex-basis: 100%; padding-left: 1.4rem; font: italic 0.92rem/1.35 var(--titulo-italico); text-transform: none; letter-spacing: 0; color: var(--tinta-suave); }
+.gravura .conta-letras { display: block; margin: 0.15rem 0 0.4rem; text-align: right; font-size: var(--fs-min); color: var(--tinta-suave); }
+#jogo .dicas-primeiro-turno:not([hidden]) { margin: 0.5rem 0; padding: 0.6rem 0.9rem 0.7rem; border: 1px solid var(--ouro); border-left-width: 3px; background: var(--papel); }
+#jogo .dicas-primeiro-turno h3 { margin: 0 0 0.3rem; font: 400 1.05rem/1.2 var(--titulo); font-variant: small-caps; letter-spacing: 0.05em; }
+#jogo .dicas-primeiro-turno ol { margin: 0 0 0.5rem; padding-left: 1.3rem; line-height: 1.45; }
+#jogo .dicas-primeiro-turno .botao-selo { min-height: 2.75rem; }

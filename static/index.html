@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap">
   <link rel="stylesheet" href="/static/styles.css?v=11">
-  <link rel="stylesheet" href="/static/gravura.css?v=89">
+  <link rel="stylesheet" href="/static/gravura.css?v=90">
   <link rel="stylesheet" href="/static/mapa.css?v=19">
   <link rel="stylesheet" href="/static/mesa/mesa.css?v=21">
   <script src="/static/tema.js?v=6"></script>
@@ -54,6 +54,7 @@
       <h1>RPG Multiverso</h1>
       <p class="vinheta" aria-hidden="true"><span class="vinheta-frisao"></span></p>
     </header>
+    <p class="auth-pitch">RPG de texto com narrador de IA. Crie um herói em 2 minutos e jogue na hora.</p>
     <figure class="auth-gravura">
       <img src="/static/art/banners/farol-de-vespera-768.webp?v=1" width="768" height="256" alt="O farol de Véspera aceso sobre o porto, em gravura pintada." decoding="async" loading="lazy">
       <figcaption>Crie um herói, jogue sagas narradas e enfrente outros jogadores em duelos por turnos.</figcaption>
@@ -371,12 +372,12 @@
               <h4 id="folio-cronica">Conceito</h4>
               <label for="conceito">Em uma ou duas frases, quem é e o que busca</label>
               <textarea id="conceito" name="conceito" maxlength="400"></textarea>
-              <details>
-                <summary>História e personalidade (opcional)</summary>
+              <details class="historia-convite">
+                <summary>História e personalidade <span class="historia-convite-texto">Opcional, mas deixa o narrador mais fiel ao seu herói.</span></summary>
                 <label for="procedencia">Procedência</label>
-                <input id="procedencia" name="procedencia" maxlength="120">
+                <input id="procedencia" name="procedencia" maxlength="120" data-conta-letras>
                 <label for="passado">Passado</label>
-                <textarea id="passado" name="passado" maxlength="500"></textarea>
+                <textarea id="passado" name="passado" maxlength="500" data-conta-letras></textarea>
                 <label for="motivacoes">Motivações (uma por linha)</label>
                 <textarea id="motivacoes" name="motivacoes"></textarea>
                 <label for="objetivos-personagem">Objetivos pessoais (um por linha)</label>
@@ -384,7 +385,7 @@
                 <label for="tracos-personalidade">Traços de personalidade (um por linha)</label>
                 <textarea id="tracos-personalidade" name="tracosPersonalidade"></textarea>
                 <label for="comportamento">Características comportamentais</label>
-                <textarea id="comportamento" name="caracteristicasComportamentais" maxlength="200"></textarea>
+                <textarea id="comportamento" name="caracteristicasComportamentais" maxlength="200" data-conta-letras></textarea>
               </details>
             </section>
           </section>
@@ -551,6 +552,15 @@
           <p id="fim-missao-texto"></p>
           <button type="button" id="fim-voltar" class="botao-selo">Voltar à cidade</button>
         </div>
+        <aside id="dicas-primeiro-turno" class="dicas-primeiro-turno" aria-labelledby="dicas-primeiro-turno-titulo" hidden>
+          <h3 id="dicas-primeiro-turno-titulo">Como jogar um turno</h3>
+          <ol>
+            <li>Escreva o que você faz ou toque numa sugestão.</li>
+            <li>Quando o jogo pedir, role o d20.</li>
+            <li>O resultado muda a história.</li>
+          </ol>
+          <button type="button" id="dicas-primeiro-turno-ok" class="botao-selo">Entendi</button>
+        </aside>
         <form id="acao">
           <div id="atalhos" class="atalhos" hidden>
             <p class="atalhos-rotulo" id="atalhos-rotulo">Ideias para esta cena <span>(preenchem o campo; você pode editar antes de enviar)</span></p>
@@ -894,7 +904,7 @@
   <script src="/static/banner.js?v=4"></script>
   <script src="/static/historias.js?v=3"></script>
   <script src="/static/acao.js?v=4"></script>
-  <script src="/static/app.js?v=82"></script>
+  <script src="/static/app.js?v=83"></script>
   <script src="/static/duelos.js?v=24"></script>
   <script src="/static/grupo.js?v=16"></script>
 </body>

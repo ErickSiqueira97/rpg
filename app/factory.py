@@ -424,6 +424,11 @@ def create_app(
             if not isinstance(body.get("somMudo"), bool):
                 return _erro(400, "somMudo", "somMudo deve ser true ou false.")
             mudancas["somMudo"] = body["somMudo"]
+        if "dicasPrimeiroTurnoVistas" in body:
+            # Dicas do primeiro turno dispensadas: não voltam mais nesta conta.
+            if body.get("dicasPrimeiroTurnoVistas") is not True:
+                return _erro(400, "dicasPrimeiroTurnoVistas", "dicasPrimeiroTurnoVistas só aceita true.")
+            mudancas["dicasPrimeiroTurnoVistas"] = True
         if not mudancas:
             return _erro(400, "preferencias", "Envie tinta, ritmoMesa, volumeMesa, somMudo ou pularAnimacao.")
         return _public_prefs(store.update_user_prefs(user.id, mudancas))
@@ -1498,6 +1503,11 @@ def create_app(
                 world=saga["mundo"],
             )
         saga["mundo"] = mundo_publico(saga["mundo"])
+        # Três dicas do primeiro turno: só na primeira missão da conta e até o jogador dispensar.
+        saga["dicasPrimeiroTurno"] = (
+            not store.user_prefs(user.id).get("dicasPrimeiroTurnoVistas")
+            and store.first_mission_id(user.id) == saga_id
+        )
         return saga
 
     @app.post("/api/sagas/{saga_id}/turnos")
