@@ -4330,6 +4330,13 @@ async function lerEventos(response, atual, acao, contexto = {}) {
         const consequencias = blocoConsequencias(consequenciasDoTurno(contexto.mundoAntes, data.mundo));
         atual.replaceWith(renderizado);
         if (consequencias && contexto.lance) contexto.lance.append(consequencias);
+        // Inimigo final superado: o que o herói ganhou na hora (XP e um item na mochila).
+        if (data.recompensa) {
+          const premio = document.createElement("p");
+          premio.className = "recompensa-linha";
+          premio.textContent = data.recompensa;
+          (contexto.lance || renderizado).after(premio);
+        }
         document.querySelector("#objetivo").textContent = textoObjetivo(data);
         document.querySelector("#mundo").textContent = resumoMundo(data.mundo);
         document.querySelector("#saga-titulo").textContent = data.titulo || document.querySelector("#saga-titulo").textContent;

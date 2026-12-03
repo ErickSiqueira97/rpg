@@ -3659,3 +3659,7 @@ body:has(#jogo:not([hidden])) > .barra-superior #abrir-feedback { display: none;
 #jogo .dicas-primeiro-turno h3 { margin: 0 0 0.3rem; font: 400 1.05rem/1.2 var(--titulo); font-variant: small-caps; letter-spacing: 0.05em; }
 #jogo .dicas-primeiro-turno ol { margin: 0 0 0.5rem; padding-left: 1.3rem; line-height: 1.45; }
 #jogo .dicas-primeiro-turno .botao-selo { min-height: 2.75rem; }
+
+/* Item 8: recompensa do inimigo final, logo depois da narração do turno. */
+#log .recompensa-linha { margin: 0.5rem 0 0.75rem; padding: 0.4rem 0.7rem; border-left: 3px solid var(--ouro); font: 600 1rem/1.4 var(--texto); color: var(--tinta); }
+@media (prefers-reduced-motion: no-preference) { #log .recompensa-linha { animation: tela-entra 260ms ease-out; } }

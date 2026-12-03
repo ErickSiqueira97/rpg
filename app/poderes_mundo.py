@@ -126,6 +126,29 @@ RECOMPENSAS_PODER = {
 }
 
 
+# Recompensa na hora em que o inimigo final cai ou é superado (missões avulsas): um pouco de XP e um
+# item pequeno na mochila, para a vitória não passar em branco antes do desfecho. Uma vez por missão.
+XP_GUARDIAO = 25
+RECOMPENSA_GUARDIAO = {
+    "farol-de-vespera": "Poção de Cura",
+    "livro-do-sal": "Poção de Cura",
+}
+
+
+def recompensa_do_guardiao(world: dict) -> dict | None:
+    """O que o herói ganha ao superar o inimigo final, se ainda não ganhou. Não muda nada."""
+    from app.story import mission_markers
+
+    item = RECOMPENSA_GUARDIAO.get(str(world.get("roteiroId") or ""))
+    if not item or world.get("recompensaGuardiaoPaga"):
+        return None
+    progresso = world.get("progressoConclusao") or {}
+    marcos = [m["id"] for m in mission_markers(world) if m.get("tipo") == "inimigo"]
+    if not marcos or not all(progresso.get(m) for m in marcos):
+        return None
+    return {"xp": XP_GUARDIAO, "item": item, "linha": f"Você ganhou {XP_GUARDIAO} XP e encontrou {item}."}
+
+
 def conceder(sheet: dict, pid: str) -> bool:
     """Grava um poder concedido na ficha. False se já tinha ou não existe."""
     tipo = tipo_de(pid)
