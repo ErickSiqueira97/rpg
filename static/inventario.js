@@ -689,17 +689,20 @@
     return s;
   }
 
-  function medalha(item, raridade) {
+  // opcoes (hub de Técnicas): { figura: nó já pronto, naipe: "espadas" | "paus" | "ouros" | "copas" }.
+  // Sem opções, é a medalha do item de sempre.
+  function medalha(item, raridade, opcoes) {
+    const o = opcoes || {};
     const m = html("span", "inv-moldura inv-medalha");
     const r = raridade || "comum";
     m.dataset.raridade = r;
-    m.append(figuraDoItem(item, 64));
+    m.append(o.figura || figuraDoItem(item, 64));
     if (m.firstChild.tagName === "IMG") m.dataset.arte = "ia";
     // Raridade também em forma (não só cor): de 1 a 6 losangos embaixo da medalha.
     const pips = html("span", "inv-pips");
     pips.setAttribute("aria-hidden", "true");
     for (let i = 0; i < (ORDEM_RARIDADE[r] || 1); i += 1) pips.append(html("span", "inv-pip"));
-    const naipe = naipeDoItem(item);
+    const naipe = o.naipe || naipeDoItem(item);
     m.dataset.naipe = naipe;
     m.append(aroRaridade(r), pips, marcaNaipe(naipe));
     return m;

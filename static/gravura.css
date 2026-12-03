@@ -1653,31 +1653,7 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
 .conjuntos li[data-ativo="true"] { color: var(--tinta); }
 .conjuntos li[data-ativo="true"]::before { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin: 0 0.4em 0 0.1em; vertical-align: 0.1em; background: currentColor; -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat; color: var(--ouro); font-style: normal; }
 
-/* F3: técnicas e deck. */
-#lobby .tecnicas-lista { margin: 0.5rem 0 0; padding: 0; list-style: none; }
-#lobby .tecnica { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.1rem 0.75rem; padding: 0.55rem 0; border-bottom: 1px dotted var(--filete); }
-#lobby .tecnica > * { grid-column: 1 / -1; margin: 0; }
-#lobby .tecnica .tecnica-nome { grid-column: 1; font: 400 1.1rem/1.25 var(--titulo); color: var(--tinta); }
-#lobby .tecnica .tecnica-estado { grid-column: 2; grid-row: 1; align-self: center; font: 600 var(--fs-min)/1.3 var(--texto); text-transform: uppercase; letter-spacing: 0.1em; color: var(--tinta-suave); }
-#lobby .tecnica[data-estado="preparada"] .tecnica-estado { color: var(--carmim); }
-#lobby .tecnica[data-estado="preparada"] .tecnica-nome::before { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin: 0 0.4em 0 0.1em; vertical-align: 0.1em; background: currentColor; -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat; color: var(--ouro); }
-#lobby .tecnica[data-estado="bloqueada"] { opacity: 0.75; }
-#lobby .tecnica .tecnica-efeito { color: var(--tinta-suave); font-size: 0.95rem; }
-#lobby .tecnica .tecnica-marcar { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; margin: 0; text-transform: none; letter-spacing: 0; font: 400 1rem/1.2 var(--texto); color: var(--tinta); }
-#lobby .tecnica .tecnica-marcar input { width: 1.2rem; height: 1.2rem; }
-#lobby .tecnica button { justify-self: start; }
-#lobby .tecnicas-deck-resumo { font: 400 1.1rem/1.3 var(--titulo); color: var(--tinta); }
-#lobby #tecnicas-salvar { margin-top: 0.75rem; }
-/* Etapa 1 do plano de poderes: fontes de poder e Chamado do Poço. */
-#lobby .tecnicas-fontes h4 { margin: 0.75rem 0 0.25rem; }
-#lobby .fontes-lista, #lobby .chamado-objetivos { margin: 0; padding: 0; list-style: none; }
-#lobby .fonte { padding: 0.5rem 0; border-bottom: 1px dotted var(--filete); }
-#lobby .fonte p { margin: 0; }
-#lobby .fonte .fonte-nome { font: 400 1.1rem/1.25 var(--titulo); color: var(--tinta); }
-#lobby .fonte .fonte-regra { color: var(--tinta-suave); font-size: 0.95rem; }
-#lobby .chamado-objetivos li { padding: 0.15rem 0; font: italic 0.95rem/1.4 var(--titulo-italico); color: var(--tinta-suave); }
-#lobby .chamado-objetivos li[data-feito="true"] { color: var(--tinta); text-decoration: line-through; }
-#lobby .tecnica .tecnica-voto { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; text-transform: none; letter-spacing: 0; font: 400 1rem/1.2 var(--texto); color: var(--tinta); }
+/* F3: a lista antiga de técnicas deu lugar ao hub (fim do arquivo, "Hub de Técnicas"). */
 #lobby .tecnica .tecnica-voto select { min-height: 2.75rem; max-width: 100%; }
 
 /* Narração em rascunho: chega aos poucos e só vira definitiva depois da validação no servidor. */
@@ -3029,14 +3005,6 @@ dialog.loja .loja-abas[data-continua-esq="true"][data-continua-dir="true"] {
   dialog.loja *, dialog.loja *::before, dialog.loja *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
 }
 
-/* 3a — Técnicas: aulas dos instrutores com nome, preço e regra separados. */
-#lobby .fonte .aulas { display: grid; gap: 0.5rem; margin: 0.5rem 0 0; padding: 0; list-style: none; }
-#lobby .fonte .aula { display: grid; gap: 0.25rem; padding: 0.55rem 0.7rem; border: 1px solid var(--filete); background: color-mix(in srgb, var(--papel) 80%, var(--papel-fundo)); }
-#lobby .fonte .aula-cabecalho { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.2rem 0.8rem; }
-#lobby .fonte .aula-nome { margin: 0; font: 600 1rem/1.3 var(--texto); color: var(--tinta); text-transform: none; letter-spacing: 0; }
-#lobby .fonte .aula-preco { margin: 0; padding: 0.05rem 0.5rem; border-radius: 999px; background: color-mix(in srgb, var(--ouro) 16%, transparent); font: 600 var(--fs-min)/1.4 var(--texto); color: var(--ouro-texto); font-variant-numeric: lining-nums; white-space: nowrap; }
-#lobby .fonte .aula-regra { margin: 0; font-size: 0.95rem; line-height: 1.4; color: var(--tinta-suave); }
-#lobby .fonte .aula-aprender { justify-self: start; margin: 0.2rem 0 0; }
 
 /* 3b — medalhão: aro da raridade em forma (cravos, aro duplo, gema), brilho sutil do raro para
    cima e o fio interno no tom do tipo (naipe). Cor + forma + texto (o selo), nunca só cor. */
@@ -3215,3 +3183,298 @@ img.arte-ia { overflow: hidden; }
 
 /* Mesa de dados na missão: ao rolar para a vista, para abaixo do HUD (Vida/PE/XP) preso no alto. */
 #jogo .mesa-jogo, #jogo .mesa-jogo-resumo { scroll-margin-top: calc(var(--hud-altura, 7rem) + 0.75rem); }
+
+/* =====================================================================
+   Hub de Técnicas (02/12/2026, docs/ux/hub-tecnicas.md): mão, trilha em constelação, cartas,
+   detalhe em folha (celular) ou painel (desktop) e mestres. Moldura = medalha do inventário.
+   ===================================================================== */
+#lobby .tecnicas-hub { container-type: inline-size; margin-top: 0.4rem; }
+#lobby .tecnicas-ajuda { margin: 0.4rem 0 0.2rem; font-size: 0.95rem; }
+.gravura .tec-hub { --tec-cor: var(--filete); display: grid; gap: 0.75rem; }
+.gravura .tec-hub p, .gravura .tec-folha p { margin: 0; }
+.gravura .tec-ico { width: 1em; height: 1em; fill: currentColor; flex: none; }
+.gravura .tec-rotulo { margin: 0; font: 600 var(--fs-min)/1.2 var(--texto); letter-spacing: 0.14em; text-transform: uppercase; color: var(--tinta-suave); }
+.gravura .tec-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.45rem; }
+.gravura .tec-cab-nota, .gravura .tec-salvo { font: italic 0.9rem/1.2 var(--titulo-italico); color: var(--tinta-suave); white-space: nowrap; }
+.gravura .tec-salvo[data-estado="ok"]::before { content: "\2713\00a0"; font-style: normal; }
+.gravura .tec-salvo[data-estado="erro"] { color: var(--carmim); }
+.gravura .tec-aviso { padding: 0.55rem 0.7rem; border: 1px dashed var(--filete); color: var(--tinta-suave); font-size: 0.95rem; line-height: 1.4; }
+.gravura .tec-dica { margin-top: 0.4rem; font: italic 0.88rem/1.35 var(--titulo-italico); color: var(--tinta-suave); }
+
+/* Resumo e abas internas. */
+.gravura .tec-resumo { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; }
+.gravura .tec-resumo:empty { display: none; }
+.gravura .tec-conta { font: 600 var(--fs-min)/1.3 var(--texto); letter-spacing: 0.12em; text-transform: uppercase; color: var(--tinta-suave); }
+.gravura .tec-conta b { margin-left: 0.2rem; font: 400 1.15rem/1 var(--titulo); letter-spacing: 0; text-transform: none; color: var(--tinta); }
+.gravura .tec-abas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--tinta); }
+.gravura .tec-abas .tec-aba {
+  min-height: 2.75rem; margin: 0; padding: 0.3rem 0.4rem; border: 0; border-left: 1px solid var(--tinta);
+  font: 400 1.05rem/1.1 var(--titulo); letter-spacing: 0.02em; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem;
+}
+.gravura .tec-abas .tec-aba:first-child { border-left: 0; }
+.gravura .tec-abas .tec-aba[aria-selected="true"] { background: var(--tinta); color: var(--papel); }
+.gravura .tec-aba-n { font: 500 0.8rem/1 var(--texto); opacity: 0.75; }
+
+/* Colunas: no celular, uma aba por vez; no desktop, as três juntas. */
+.gravura .tec-hub { grid-template-columns: minmax(0, 1fr); }
+.gravura .tec-colunas { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-width: 0; }
+.gravura .tec-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-content: start; min-width: 0; }
+.gravura .tec-col > * { min-width: 0; }
+.gravura .tec-hub[data-aba="tecnicas"] [data-na-aba]:not([data-na-aba~="tecnicas"]),
+.gravura .tec-hub[data-aba="trilha"] [data-na-aba]:not([data-na-aba~="trilha"]),
+.gravura .tec-hub[data-aba="mestres"] [data-na-aba]:not([data-na-aba~="mestres"]) { display: none; }
+.gravura .tec-col-detalhe { display: none; }
+
+/* Selo de cera do custo: carmim = PE, ouro = grátis (truque). */
+.gravura .tec-cera {
+  display: inline-grid; place-items: center; align-content: center; width: 2.15rem; height: 2.15rem; flex: none; border-radius: 50%;
+  color: #fbf1dc; font: 700 0.875rem/0.9 var(--texto); text-align: center;
+  background: radial-gradient(circle at 38% 32%, #b43a3a 0, #8c1c22 55%, #5e1015 100%);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 45%), inset 0 0 0 2px rgb(0 0 0 / 18%);
+}
+.gravura .tec-cera small { display: block; font: 600 0.75rem/0.9 var(--texto); letter-spacing: 0; }
+.gravura .tec-cera[data-gratis="true"] { background: radial-gradient(circle at 38% 32%, #c9a24e 0, #a8822a 55%, #6e5418 100%); }
+
+/* Selo de estado da carta. */
+.gravura .tec-estado { display: inline-block; padding: 0.22rem 0.4rem; border: 1px solid var(--sepia); border-radius: 2px; font: 600 0.75rem/1 var(--texto); letter-spacing: 0.1em; text-transform: uppercase; color: var(--sepia); white-space: nowrap; }
+.gravura .tec-estado[data-estado="preparada"] { background: var(--tinta); border-color: var(--tinta); color: var(--papel); }
+.gravura .tec-estado[data-estado="descoberta"] { background: color-mix(in srgb, var(--ouro) 22%, transparent); border-color: var(--ouro); color: var(--ouro-texto); }
+.gravura .tec-estado[data-estado="bloqueada"], .gravura .tec-estado[data-estado="sem_pergaminho"] { border-style: dashed; border-color: var(--filete); color: var(--tinta-suave); }
+
+/* Medalha da técnica (a mesma do inventário) com cadeado quando bloqueada. */
+.gravura .tec-medalha { width: 3rem; height: 3rem; }
+.gravura .tec-medalha .inv-icone { width: 58%; height: 58%; }
+.gravura .tec-medalha > img.tec-gravura { object-fit: contain; padding: 14%; background: radial-gradient(circle at 50% 45%, #f4ecd8 0, #e3d4b0 100%); }
+.gravura .tec-medalha[data-bloqueada="true"] > img, .gravura .tec-medalha[data-bloqueada="true"] > .inv-icone { filter: grayscale(1) contrast(0.7) brightness(1.1); opacity: 0.45; }
+.gravura .tec-cadeado { position: absolute; inset: 0; display: grid; place-items: center; z-index: 3; color: var(--tinta-suave); }
+.gravura .tec-cadeado .tec-ico { width: 42%; height: 42%; color: #4e3620; }
+
+/* Chips de ação/reação, alcance e tipo. */
+.gravura .tec-chips { display: flex; flex-wrap: wrap; gap: 0.2rem 0.6rem; font: 500 0.85rem/1.2 var(--texto); color: var(--tinta-suave); }
+.gravura .tec-chip { display: inline-flex; align-items: center; gap: 0.22rem; white-space: nowrap; }
+.gravura .tec-chip .tec-ico { width: 0.8rem; height: 0.8rem; }
+.gravura .tec-chip-tipo { font-style: italic; }
+
+/* Carta da grade. */
+.gravura .tec-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.55rem; }
+.gravura .tec-grade > .tec-aviso { grid-column: 1 / -1; }
+.gravura .tec-grade-item { display: grid; min-width: 0; }
+.gravura .tec-hub .tec-carta {
+  --tec-cor: var(--filete);
+  display: grid; align-content: start; gap: 0.4rem; width: 100%; min-width: 0; min-height: 9.5rem; margin: 0; padding: 0.6rem 0.6rem 0.65rem; overflow: hidden;
+  text-align: left; letter-spacing: 0; text-transform: none; background: color-mix(in srgb, #fff 18%, var(--papel));
+  border: 1px solid color-mix(in srgb, var(--tec-cor) 70%, var(--tinta));
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, #fff 18%, var(--papel)), inset 0 0 0 4px color-mix(in srgb, var(--tec-cor) 45%, transparent), 0 1px 2px rgb(43 29 18 / 18%);
+}
+.gravura [data-raridade="comum"] { --tec-cor: #7d6a4c; }
+.gravura [data-raridade="incomum"] { --tec-cor: #a77b52; }
+.gravura [data-raridade="raro"], .gravura [data-raridade="lendario"] { --tec-cor: #c2a15a; }
+.gravura [data-raridade="epico"] { --tec-cor: #b8413f; }
+.gravura .tec-hub .tec-carta:hover { background: color-mix(in srgb, var(--ouro) 8%, var(--papel)); }
+.gravura .tec-hub .tec-carta[aria-current="true"] { outline: 2px solid var(--carmim); outline-offset: 2px; }
+.gravura .tec-hub .tec-carta[data-situacao="bloqueado"], .gravura .tec-hub .tec-carta[data-situacao="sem_pergaminho"] { opacity: 0.68; }
+.gravura .tec-carta-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.4rem; }
+.gravura .tec-carta-selos { display: grid; justify-items: end; gap: 0.35rem; min-width: 0; }
+.gravura .tec-carta-selos .tec-estado { white-space: normal; text-align: right; line-height: 1.15; }
+.gravura .tec-carta-topo > .tec-medalha { flex: none; }
+.gravura .tec-carta-corpo { display: grid; gap: 0.25rem; min-width: 0; }
+.gravura .tec-carta-nome { font: 400 1.05rem/1.1 var(--titulo); color: var(--tinta); overflow-wrap: anywhere; }
+.gravura .tec-carta-resumo { font: 400 0.88rem/1.3 var(--texto); color: var(--tinta-suave); }
+.gravura .tec-carta-resumo b, .gravura .tec-det-descricao b, .gravura .tec-regra b { color: var(--tinta); font-weight: 600; }
+
+/* Mão (deck): cartas em destaque e vagas tracejadas. */
+.gravura .tec-mao-fila { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.4rem, 1fr)); gap: 0.45rem; margin: 0; padding: 0; list-style: none; }
+.gravura .tec-vaga { display: grid; min-height: 9.4rem; }
+.gravura .tec-vaga[data-alvo="true"] { outline: 2px dashed var(--carmim); outline-offset: 2px; }
+.gravura .tec-hub .tec-mao-carta, .gravura .tec-hub .tec-vaga-livre { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.3rem; width: 100%; margin: 0; padding: 0.7rem 0.3rem 0.5rem; text-align: center; letter-spacing: 0; text-transform: none; }
+.gravura .tec-hub .tec-mao-carta {
+  --tec-cor: var(--filete);
+  background: color-mix(in srgb, #fff 18%, var(--papel)); border: 1px solid color-mix(in srgb, var(--tec-cor) 75%, var(--tinta));
+  box-shadow: inset 0 0 0 4px color-mix(in srgb, #fff 18%, var(--papel)), inset 0 0 0 5px color-mix(in srgb, var(--tec-cor) 70%, transparent), 0 6px 14px rgb(43 29 18 / 24%);
+}
+.gravura .tec-vaga:nth-child(odd) .tec-mao-carta { transform: rotate(-1.5deg); }
+.gravura .tec-vaga:nth-child(even) .tec-mao-carta { transform: rotate(1.2deg); }
+.gravura .tec-mao-carta .tec-cera { position: absolute; top: -0.45rem; right: -0.35rem; }
+.gravura .tec-mao-carta .tec-medalha { width: 3.4rem; height: 3.4rem; }
+.gravura .tec-mao-nome { font: 400 0.98rem/1.05 var(--titulo); color: var(--tinta); overflow-wrap: anywhere; }
+.gravura .tec-mao-tipo { font: italic 0.8rem/1.2 var(--titulo-italico); color: var(--tinta-suave); }
+.gravura .tec-hub .tec-vaga-livre {
+  border: 1.5px dashed color-mix(in srgb, var(--filete) 75%, transparent); color: var(--tinta-suave);
+  background: repeating-linear-gradient(135deg, transparent 0 6px, rgb(138 108 76 / 8%) 6px 7px);
+  font: 600 0.75rem/1.2 var(--texto); letter-spacing: 0.1em; text-transform: uppercase;
+}
+.gravura .tec-vaga-mais { display: grid; place-items: center; width: 1.7rem; height: 1.7rem; border: 1px solid var(--filete); border-radius: 50%; }
+.gravura .tec-vaga-mais .tec-ico { fill: none; stroke: currentColor; stroke-width: 1.6; }
+
+/* Trilha em constelação: rola de lado no celular; o último nó cortado indica isso. */
+.gravura .tec-trilha { overflow-x: auto; overscroll-behavior-x: contain; border: 1px solid color-mix(in srgb, var(--filete) 60%, transparent); background: radial-gradient(ellipse at 50% 50%, color-mix(in srgb, #fff 30%, var(--papel)) 0, color-mix(in srgb, var(--filete) 14%, var(--papel)) 100%); scrollbar-width: thin; }
+.gravura .tec-trilha:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.gravura .tec-trilha-palco { position: relative; }
+.gravura .tec-trilha-marca { position: absolute; right: 0.5rem; top: -0.6rem; width: 9rem; height: 9rem; opacity: 0.13; pointer-events: none; }
+.gravura .tec-trilha-linhas { position: absolute; inset: 0; }
+.gravura .tec-trilha-depois { fill: none; stroke: var(--filete); stroke-width: 1.4; stroke-dasharray: 2 4; }
+.gravura .tec-trilha-feito { fill: none; stroke: var(--tinta); stroke-width: 2; }
+.gravura .tec-trilha-nos { margin: 0; padding: 0; list-style: none; }
+.gravura .tec-no { position: absolute; transform: translate(-50%, -1.2rem); }
+.gravura .tec-hub .tec-no-alvo { display: flex; flex-direction: column; align-items: center; gap: 0.1rem; min-width: 2.75rem; min-height: 2.75rem; margin: 0; padding: 0; border: 0; background: none; text-align: center; letter-spacing: 0; text-transform: none; }
+.gravura .tec-no-medalha { position: relative; display: inline-block; line-height: 0; }
+.gravura .tec-no .tec-medalha { width: 2.4rem; height: 2.4rem; }
+.gravura .tec-no .inv-pips { display: none; }
+.gravura .tec-no-ok { position: absolute; right: -0.45rem; top: -0.4rem; z-index: 4; display: grid; place-items: center; width: 1rem; height: 1rem; border-radius: 50%; background: var(--tinta); border: 1px solid var(--papel); }
+.gravura .tec-no-ok .tec-ico { width: 0.62rem; height: 0.62rem; fill: none; stroke: var(--papel); stroke-width: 3; }
+.gravura .tec-no[data-situacao="pronto"] .tec-medalha { box-shadow: 0 0 0 3px rgb(168 130 42 / 35%), 0 0 14px 4px rgb(168 130 42 / 55%); }
+.gravura .tec-no-nome { margin-top: 0.35rem; font: 600 0.75rem/1.1 var(--texto); color: var(--tinta); white-space: nowrap; text-shadow: 0 0 3px var(--papel), 0 0 6px var(--papel); }
+.gravura .tec-no-nivel { font: italic 0.75rem/1 var(--titulo-italico); color: var(--tinta-suave); white-space: nowrap; text-shadow: 0 0 3px var(--papel); }
+.gravura .tec-no[data-situacao="bloqueado"] .tec-no-nome, .gravura .tec-no[data-situacao="sem_pergaminho"] .tec-no-nome { color: var(--tinta-suave); }
+.gravura .tec-arquetipo-lista { margin: 0; padding: 0; list-style: none; }
+.gravura .tec-arquetipo-lista li { display: flex; align-items: center; gap: 0.45rem; padding: 0.3rem 0; border-bottom: 1px dotted var(--filete); }
+.gravura .tec-arquetipo-lista li .tec-cab-nota { margin-left: auto; }
+.gravura .tec-arquetipo-lista .tec-ico { width: 0.9rem; height: 0.9rem; }
+.gravura .tec-arquetipo-lista li[data-feito="true"] .tec-ico { fill: none; stroke: currentColor; stroke-width: 2.6; }
+
+/* Busca e filtros. */
+.gravura .tec-busca { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; margin: 0; padding: 0 0.7rem; border: 1px solid var(--filete); background: color-mix(in srgb, #fff 18%, var(--papel)); text-transform: none; letter-spacing: 0; }
+.gravura .tec-busca .tec-ico { width: 1rem; height: 1rem; fill: none; stroke: var(--tinta-suave); stroke-width: 1.8; }
+.gravura .tec-hub .tec-busca input.tec-busca-campo { flex: 1; width: auto; min-width: 0; min-height: 2.6rem; margin: 0; padding: 0; border: 0; background: transparent; font: 400 1rem/1.2 var(--texto); color: var(--tinta); }
+.gravura .tec-hub .tec-busca input.tec-busca-campo:focus, .gravura .tec-hub .tec-busca input.tec-busca-campo:focus-visible { outline: none; border: 0; margin: 0; }
+.gravura .tec-busca:focus-within { outline: 2px solid var(--foco); outline-offset: 2px; }
+.gravura .tec-filtros { display: flex; gap: 0.35rem; overflow-x: auto; padding: 0.15rem 0.1rem 0.25rem; scrollbar-width: none; margin-top: 0.5rem; }
+.gravura .tec-hub .tec-filtro { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 2.75rem; margin: 0; padding: 0 0.7rem; border-color: var(--filete); background: color-mix(in srgb, #fff 18%, var(--papel)); font: 500 0.95rem/1 var(--texto); letter-spacing: 0; white-space: nowrap; flex: none; }
+.gravura .tec-hub .tec-filtro[aria-pressed="true"] { background: var(--tinta); color: var(--papel); border-color: var(--tinta); }
+.gravura .tec-filtro .inv-naipe { position: static; width: 0.9rem; height: 0.9rem; padding: 0; border: 0; background: none; fill: currentColor; }
+.gravura .tec-filtro-n { font-size: 0.78rem; opacity: 0.7; }
+.gravura .tec-grade-sec { display: grid; gap: 0.55rem; }
+.gravura .tec-grade-sec .tec-filtros { margin-top: 0; }
+
+/* Detalhe (folha no celular, painel no desktop). */
+.gravura .tec-detalhe { display: grid; gap: 0.7rem; }
+.gravura .tec-det-topo { display: flex; align-items: flex-start; gap: 0.85rem; }
+.gravura .tec-det-topo .tec-medalha { width: 4.5rem; height: 4.5rem; }
+.gravura .tec-det-textos { display: grid; gap: 0.35rem; flex: 1; min-width: 0; }
+.gravura .tec-det-nome { margin: 0; font: 400 1.45rem/1.1 var(--titulo); color: var(--tinta); overflow-wrap: anywhere; }
+.gravura .tec-det-selos { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.gravura .tec-det-topo .fechar-detalhe { flex: none; margin: -0.3rem -0.3rem 0 0; }
+.gravura .tec-fatos { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr)); margin: 0; border: 1px solid var(--tinta); }
+.gravura .tec-fatos > div { padding: 0.4rem 0.5rem; border-left: 1px solid var(--tinta); text-align: center; }
+.gravura .tec-fatos > div:first-child { border-left: 0; }
+.gravura .tec-fatos dt { font: 600 0.75rem/1.2 var(--texto); letter-spacing: 0.14em; text-transform: uppercase; color: var(--tinta-suave); }
+.gravura .tec-fatos dd { margin: 0.1rem 0 0; font: 400 1.05rem/1.15 var(--titulo); color: var(--tinta); }
+.gravura .tec-det-descricao { font: italic 1rem/1.4 var(--titulo-italico); color: var(--tinta); }
+.gravura .tec-det-texto { font-size: 0.95rem; line-height: 1.4; color: var(--tinta-suave); }
+.gravura .tec-regra { display: grid; gap: 0.35rem; padding: 0.7rem 0.8rem; border-left: 3px solid var(--ouro); background: color-mix(in srgb, var(--ouro) 10%, var(--papel)); }
+.gravura .tec-regra-linha { font-size: 0.95rem; line-height: 1.4; color: var(--tinta); }
+.gravura .tec-regra-dados { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; margin-top: 0.2rem; }
+.gravura .tec-dado { position: relative; display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; flex: none; }
+.gravura .tec-dado[data-lados="20"] { width: 1.9rem; height: 1.9rem; }
+.gravura .tec-dado svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.gravura .tec-dado-face { fill: color-mix(in srgb, #fff 30%, var(--papel)); stroke: var(--tinta); stroke-width: 1.2; }
+.gravura .tec-dado-aresta { fill: none; stroke: var(--tinta); stroke-width: 0.7; opacity: 0.55; }
+.gravura .tec-dado b { position: relative; font: 700 0.75rem/1 var(--texto); color: var(--tinta); }
+.gravura .tec-dado[data-lados="4"] b { margin-top: 0.35rem; }
+.gravura .tec-regra-op { font: 500 0.95rem/1 var(--texto); color: var(--tinta); }
+.gravura .tec-regra-media { margin-left: 0.2rem; font: italic 0.95rem/1 var(--titulo-italico); color: var(--tinta-suave); }
+.gravura .tec-requisitos { display: grid; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
+.gravura .tec-requisitos li { display: flex; align-items: center; gap: 0.5rem; font-size: 0.98rem; }
+.gravura .tec-requisitos .tec-ico { width: 1.05rem; height: 1.05rem; padding: 0.15rem; border-radius: 50%; box-sizing: border-box; }
+.gravura .tec-requisitos li[data-ok="true"] .tec-ico { background: var(--tinta); fill: none; stroke: var(--papel); stroke-width: 3; }
+.gravura .tec-requisitos li[data-ok="false"] { color: var(--tinta-suave); }
+.gravura .tec-requisitos li[data-ok="false"] .tec-ico { border: 1px dashed var(--filete); }
+.gravura .tec-det-acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.gravura .tec-det-acoes .tec-botao[hidden] { display: none; }
+.gravura .tec-det-acoes:has(.tec-botao[hidden]) { grid-template-columns: 1fr; }
+.gravura .tec-hub .tec-botao, .gravura .tec-folha .tec-botao { min-height: 2.75rem; margin: 0; padding: 0.4rem 0.8rem; font: 400 1rem/1.1 var(--titulo); letter-spacing: 0.06em; box-shadow: inset 0 0 0 2px var(--papel), inset 0 0 0 3px var(--tinta); }
+.gravura .tec-botao-primario { background: var(--carmim); color: #fbf1dc; border-color: var(--carmim); box-shadow: inset 0 0 0 2px var(--carmim), inset 0 0 0 3px rgb(251 241 220 / 55%) !important; }
+.gravura .tec-botao-primario:hover { background: color-mix(in srgb, var(--carmim) 88%, #000); }
+.gravura .tec-botao:disabled { box-shadow: none !important; border: 1px dashed var(--filete); background: transparent; color: var(--tinta-suave); opacity: 0.8; }
+.gravura .tec-det-dica { font: italic 0.9rem/1.3 var(--titulo-italico); color: var(--tinta-suave); text-align: center; }
+.gravura .tec-detalhe .tecnica-voto { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; margin: 0; text-transform: none; letter-spacing: 0; font: 400 1rem/1.2 var(--texto); }
+
+/* Folha inferior (celular e tablet): foco preso pelo <dialog>, Esc, toque fora ou arrastar a alça fecham. */
+dialog.tec-folha {
+  position: fixed; inset: auto 0 0 0; width: 100%; max-width: 40rem; max-height: 88dvh; margin: 0 auto; padding: 0;
+  border: 0; border-top: 1px solid var(--ouro); border-radius: 12px 12px 0 0; overflow: hidden;
+  background-color: var(--papel); background-image: var(--grao); color: var(--tinta); box-shadow: 0 -0.6rem 2rem rgb(0 0 0 / 35%);
+  animation: tec-folha-sobe 220ms ease-out;
+}
+dialog.tec-folha[open] { display: flex; flex-direction: column; }
+dialog.tec-folha::backdrop { background: rgb(27 20 13 / 55%); }
+.tec-folha-alca { flex: none; height: 1.6rem; cursor: grab; touch-action: none; }
+.tec-folha-alca::before { content: ""; display: block; width: 2.6rem; height: 0.28rem; margin: 0.6rem auto 0; border-radius: 99px; background: var(--filete); }
+.tec-folha-corpo { overflow-y: auto; overscroll-behavior: contain; padding: 0 1rem calc(0.9rem + env(safe-area-inset-bottom)); }
+.gravura .tec-folha .tec-det-acoes { position: sticky; bottom: 0; z-index: 2; padding: 0.6rem 0 0.2rem; background-color: var(--papel); background-image: var(--grao); border-top: 1px solid color-mix(in srgb, var(--filete) 50%, transparent); }
+@keyframes tec-folha-sobe { from { transform: translateY(100%); } to { transform: none; } }
+@media (min-width: 40.01rem) { dialog.tec-folha { inset: 0; margin: auto; max-height: 85dvh; border: 1px solid var(--ouro); border-radius: 0; } }
+
+/* Mestres e poderes. */
+.gravura .tec-mestres-lista, .gravura .tec-aulas, .gravura .tec-poder-lista, .gravura .tec-chamado { margin: 0; padding: 0; list-style: none; }
+.gravura .tec-mestres-lista { display: grid; gap: 0.7rem; }
+.gravura .tec-mestre { padding: 0.7rem 0.75rem; border: 1px solid var(--filete); background: color-mix(in srgb, #fff 14%, var(--papel)); }
+.gravura .tec-mestre-topo { display: flex; gap: 0.7rem; align-items: flex-start; }
+.gravura .tec-retrato { flex: none; width: 4rem; height: 4.6rem; overflow: hidden; border: 1px solid var(--tinta); border-radius: 50% 50% 4px 4px / 38% 38% 4px 4px; background: #eadfc4; box-shadow: inset 0 0 0 2px var(--papel), 0 2px 5px rgb(43 29 18 / 25%); }
+.gravura .tec-retrato img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; }
+.gravura .tec-mestre-textos { display: grid; gap: 0.15rem; min-width: 0; }
+.gravura .tec-mestre-nome { font: 400 1.1rem/1.15 var(--titulo); color: var(--tinta); }
+.gravura .tec-mestre-local { font: 600 0.75rem/1.2 var(--texto); letter-spacing: 0.12em; text-transform: uppercase; color: var(--tinta-suave); }
+.gravura .tec-mestre-fala { font: italic 0.92rem/1.3 var(--titulo-italico); color: var(--tinta-suave); }
+.gravura .tec-aula { display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 0; border-top: 1px dotted var(--filete); }
+.gravura .tec-aulas { margin-top: 0.5rem; }
+.gravura .tec-aula-textos { flex: 1; min-width: 0; }
+.gravura .tec-aula-nome { font: 400 1rem/1.2 var(--titulo); color: var(--tinta); }
+.gravura .tec-aula-regra { font-size: 0.88rem; line-height: 1.3; color: var(--tinta-suave); }
+.gravura .tec-hub .tec-treinar { flex: none; min-height: 2.75rem; padding: 0.3rem 0.7rem; border-color: var(--ouro); color: var(--ouro-texto); background: color-mix(in srgb, var(--ouro) 10%, transparent); box-shadow: none; font: 500 0.92rem/1 var(--texto); letter-spacing: 0.02em; white-space: nowrap; }
+.gravura .tec-poder-grupo { border-top: 1px solid var(--filete); }
+.gravura .tec-poder-grupo > summary { min-height: 2.75rem; display: flex; align-items: center; cursor: pointer; font: 400 1.05rem/1.2 var(--titulo); color: var(--tinta); }
+.gravura .tec-poder { padding: 0.45rem 0; border-top: 1px dotted var(--filete); }
+.gravura .tec-poder-nome { font: 400 1.02rem/1.2 var(--titulo); color: var(--tinta); }
+.gravura .tec-poder-regra { font-size: 0.93rem; line-height: 1.35; color: var(--tinta-suave); }
+.gravura .tec-poder-como { font: italic 0.88rem/1.3 var(--titulo-italico); color: var(--tinta-suave); }
+.gravura .tec-chamado li { padding: 0.1rem 0; font: italic 0.92rem/1.35 var(--titulo-italico); color: var(--tinta-suave); }
+.gravura .tec-chamado li[data-feito="true"] { color: var(--tinta); text-decoration: line-through; }
+
+/* Rodapé de licença: no celular fica preso logo acima da barra de navegação. */
+.gravura .tec-srd { padding: 0.35rem 0.5rem; font: 400 var(--fs-min)/1.2 var(--texto); color: var(--tinta-suave); text-align: center; border-top: 1px solid color-mix(in srgb, var(--filete) 45%, transparent); background-color: var(--papel); background-image: var(--grao); }
+.gravura .tec-srd a { color: inherit; display: inline-flex; align-items: center; min-height: 1.5rem; }
+@media (max-width: 40rem) {
+  .gravura .tec-srd { position: sticky; z-index: 5; bottom: calc(4.35rem + env(safe-area-inset-bottom)); margin: 0 -0.25rem; }
+}
+
+/* Telas estreitas (360 px): duas cartas por linha sem cortar texto. */
+@container (max-width: 23rem) {
+  .gravura .tec-grade { gap: 0.4rem; }
+  .gravura .tec-hub .tec-carta { padding: 0.5rem 0.45rem; }
+  .gravura .tec-carta-nome { font-size: 0.98rem; }
+  .gravura .tec-chips { font-size: 0.8rem; gap: 0.15rem 0.45rem; }
+  .gravura .tec-mao-nome { font-size: 0.9rem; }
+  .gravura .tec-aula { flex-wrap: wrap; }
+}
+
+/* Desktop: a lista de heróis vira uma fileira no topo e o hub usa a largura toda, em três colunas
+   (mão e mestres · trilha e grade · detalhe), sem abas internas. */
+@media (min-width: 75rem) {
+  #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) { grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
+  #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) .herois-fila { position: static; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+  #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) .herois-fila > h2 { margin: 0.6rem 1rem 0 0; font-size: 1.6rem; }
+  #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) #personagens { display: flex; gap: 0.6rem; overflow-x: auto; flex: 1; min-width: 0; }
+  #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) #personagens > .card-personagem { flex: 0 0 17rem; margin: 0; }
+  #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) .herois-fila > p { margin: 0; }
+  #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) #hub { padding-left: 0; border-left: 0; border-top: 1px solid var(--filete); padding-top: 0.6rem; }
+  .gravura .tec-abas { display: none; }
+  .gravura .tec-hub [data-na-aba] { display: revert !important; }
+  .gravura .tec-hub .tec-mao, .gravura .tec-hub .tec-grade-sec, .gravura .tec-hub .tec-mestres, .gravura .tec-hub .tec-poderes, .gravura .tec-hub .tec-arquetipo, .gravura .tec-hub .tec-trilha-sec { display: grid !important; align-content: start; }
+  .gravura .tec-colunas { grid-template-columns: minmax(15rem, 18rem) minmax(0, 1fr) minmax(18rem, 21rem); align-items: start; gap: 1.25rem; }
+  .gravura .tec-col-detalhe { display: block; position: sticky; top: 4.5rem; max-height: calc(100vh - 5.5rem); overflow-y: auto; padding: 0.9rem 1rem; border: 1px solid var(--ouro); background: color-mix(in srgb, #fff 16%, var(--papel)); box-shadow: inset 0 0 0 3px var(--papel), inset 0 0 0 4px color-mix(in srgb, var(--ouro) 45%, transparent); }
+  .gravura .tec-hub .tec-det-cab { margin-bottom: 0.9rem; }
+  .gravura .tec-grade { grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); }
+  .gravura .tec-mao-fila { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gravura .tec-col-mao .tec-mestre { padding: 0.55rem 0.6rem; }
+  .gravura .tec-col-mao .tec-retrato { width: 3.2rem; height: 3.7rem; }
+  .gravura .tec-col-mao .tec-mestre-fala { display: none; }
+  .gravura .tec-col-mao .tec-aula { flex-wrap: wrap; }
+  .gravura .tec-col-mao .tec-treinar { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.tec-folha { animation: none; }
+  .gravura .tec-vaga .tec-mao-carta { transform: none; }
+  .gravura .tec-filtros, .gravura .tec-trilha { scroll-behavior: auto; }
+}
