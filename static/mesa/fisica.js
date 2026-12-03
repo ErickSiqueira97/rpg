@@ -81,7 +81,8 @@ function lancarUmaVez(dados, semente, opcoes) {
       sleepTimeLimit: 0.12,
     });
     const fileira = Math.floor(i / 4), coluna = i % 4;
-    body.position.set(-limites.x + 1.6 + fileira * 1.4, 3.2 + rnd() * 1.5, -limites.z * 0.6 + coluna * 1.6 + rnd() * 0.6);
+    // Começa baixo e um pouco à frente: o dado entra inteiro no palco, sem cortar no topo da câmera.
+    body.position.set(-limites.x + 1.6 + fileira * 1.4, 2.3 + rnd() * 0.7, -limites.z * 0.4 + coluna * 1.4 + rnd() * 0.4);
     body.quaternion.setFromEuler(rnd() * 6.283, rnd() * 6.283, rnd() * 6.283);
     body.velocity.set((12 + rnd() * 6) * forca, -2 - rnd() * 3, (rnd() - 0.5) * 8 * forca);
     body.angularVelocity.set((rnd() - 0.5) * 30, (rnd() - 0.5) * 30, (rnd() - 0.5) * 30);
