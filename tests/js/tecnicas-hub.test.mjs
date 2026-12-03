@@ -180,3 +180,41 @@ test("sem gravura: cada técnica tem o seu glifo provisório (não a mesma espad
   assert.notEqual(g.querySelector("path").getAttribute("d"), e.querySelector("path").getAttribute("d"));
   assert.equal(golpe.dataset.provisorio, "true");
 });
+
+test("erro de rede em português, com Tentar de novo que manda o mesmo deck", async () => {
+  const { mensagemErro } = window.rpgTecnicas;
+  assert.equal(mensagemErro(new TypeError("Failed to fetch")), "Sem conexão. Tente de novo.");
+  assert.equal(mensagemErro(new Error("NetworkError when attempting to fetch resource.")), "Sem conexão. Tente de novo.");
+  assert.equal(mensagemErro(new Error("Deck cheio.")), "Deck cheio.");
+  const avisos = [];
+  const chamadas = [];
+  let falhar = true;
+  const d = dados();
+  const host = montarHub(d, {
+    deck: async (ids) => { chamadas.push(ids); if (falhar) throw new TypeError("Failed to fetch"); },
+    avisar: (t) => avisos.push(t),
+  });
+  botaoDeck(host).click();
+  await espera();
+  await espera();
+  assert.match(avisos[0], /^Sem conexão\. Tente de novo\./);
+  assert.doesNotMatch(avisos[0], /Failed to fetch/);
+  const de = host.querySelector("button.tec-tentar");
+  assert.ok(de, "botão Tentar de novo ao lado de não salvou");
+  falhar = false;
+  de.click();
+  await espera();
+  await espera();
+  assert.deepEqual(chamadas, [["grimorio_raio_gelo"], ["grimorio_raio_gelo"]]);
+  assert.deepEqual(d.deck, ["grimorio_raio_gelo"]);
+  assert.equal(host.querySelector("button.tec-tentar"), null);
+});
+
+test("carga das técnicas falhou: mensagem em português e Tentar de novo", () => {
+  let recarregou = 0;
+  const host = document.createElement("section");
+  window.rpgTecnicas.renderizar(host, null, { erro: new TypeError("Failed to fetch"), recarregar: () => { recarregou += 1; } });
+  assert.match(texto(host), /Sem conexão\. Tente de novo\./);
+  host.querySelector("button.tec-tentar").click();
+  assert.equal(recarregou, 1);
+});

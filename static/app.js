@@ -1616,12 +1616,19 @@ async function carregarCidade() {
   }
   cidadeData = await api("/api/personagens/" + cidadePersonagemId + "/cidade");
   renderizarCidade();
-  carregarTecnicas().catch(() => renderizarTecnicas(null));
+  carregarTecnicas().catch(falhaTecnicas);
 }
 
 // ---------------------------------------------------------------- técnicas e deck (F3)
 let tecnicasData = null;
 const ESTADOS_TECNICA = { preparada: "Preparada no deck", aprendida: "Aprendida", descoberta: "Descoberta", bloqueada: "Trilha da Via" };
+
+// A carga das técnicas falhou: o hub diz o motivo em português e oferece "Tentar de novo".
+function falhaTecnicas(erro) {
+  const host = document.querySelector("#tecnicas-hub");
+  if (!host || !window.rpgTecnicas) return;
+  rpgTecnicas.renderizar(host, null, { erro, recarregar: () => carregarTecnicas().catch(falhaTecnicas) });
+}
 
 async function carregarTecnicas() {
   if (!cidadePersonagemId) return;
@@ -1707,7 +1714,7 @@ async function acaoTecnica(caminho, corpo) {
     if (caminho.endsWith("/estudar") || caminho.endsWith("/instrutor") || caminho.endsWith("/kit-poderes")) await carregarCidade();
     avisarItem((data.linhas || []).join(" "));
   } catch (error) {
-    avisarItem(error.message, "erro");
+    avisarItem(window.rpgTecnicas ? rpgTecnicas.mensagemErro(error) : error.message, "erro");
   }
 }
 
