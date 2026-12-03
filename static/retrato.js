@@ -117,13 +117,24 @@
   // Ajuste fino de enquadramento por raça ({ zoom, x, y }), se algum retrato precisar.
   // Os retratos v2 já vêm no mesmo corte 3:4, com a cabeça no mesmo tamanho e lugar.
   var AJUSTE_RACA = {};
-  function racaComArte(id) {
+  // Corpo desenhado em cada gravura de raça (o resto é masculino). Se o jogador escolheu outro
+  // corpo, a carta usa o estudo neutro até existir a gravura certa (decisão de 03/12/2026).
+  var CORPO_DA_ARTE = {
+    noturno: "feminino", longevo: "feminino", estelar: "feminino", feral: "feminino",
+    marcado_abissal: "feminino", espirito_amaldicoado: "feminino", pequenino: "feminino", automato: "neutro",
+  };
+  function arteServe(id, corpo) {
+    var arte = CORPO_DA_ARTE[id] || "masculino";
+    return !corpo || arte === "neutro" || arte === corpo;
+  }
+  function racaComArte(id, corpo) {
     var a = window.rpgArteIA;
-    return id && a && a.racas && a.racas[id] ? id : "";
+    return id && a && a.racas && a.racas[id] && arteServe(id, corpo) ? id : "";
   }
   function racaDe(retrato, ctx) {
-    if (retrato && retrato.tipo === "galeria" && /^raca:/.test(retrato.id || "")) return racaComArte(retrato.id.slice(5));
-    return racaComArte(ctx && ctx.racaId);
+    var corpo = ctx && ctx.corpo;
+    if (retrato && retrato.tipo === "galeria" && /^raca:/.test(retrato.id || "")) return racaComArte(retrato.id.slice(5), corpo);
+    return racaComArte(ctx && ctx.racaId, corpo);
   }
   function imagemRaca(id, compacto) {
     var largura = compacto ? 192 : 384;
@@ -184,7 +195,7 @@
     var botao = document.createElement("button");
     botao.type = "button";
     botao.className = "retrato-opcao";
-    var racaPadrao = racaComArte(ctx && ctx.racaId);
+    var racaPadrao = racaComArte(ctx && ctx.racaId, ctx && ctx.corpo);
     var galeriaPadrao = racaPadrao ? "raca:" + racaPadrao : "neutro";
     botao.dataset.galeria = galeriaPadrao;
     botao.setAttribute("aria-pressed", !atual || atual.tipo !== "upload" ? "true" : "false");

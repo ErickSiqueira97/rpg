@@ -287,3 +287,14 @@ def test_textos_e_botoes_do_novato():
     # Tocar de novo em "Heróis" sai da tela cheia de Técnicas; chevron com 3rem (48 px).
     assert '#tela-tab-herois").addEventListener("click"' in js
     assert ".tec-voltar { width: 3rem; height: 3rem;" in css
+
+
+def test_retrato_neutro_quando_a_gravura_nao_bate_com_o_corpo():
+    js = (STATIC / "retrato.js").read_text(encoding="utf-8")
+    app = (STATIC / "app.js").read_text(encoding="utf-8")
+    # Noturno tem gravura feminina: corpo masculino cai no estudo neutro; autômato serve a qualquer corpo.
+    assert 'noturno: "feminino"' in js and 'automato: "neutro"' in js
+    assert 'return !corpo || arte === "neutro" || arte === corpo;' in js
+    assert "racaComArte(ctx && ctx.racaId, ctx && ctx.corpo)" in js
+    assert app.count('corpo: ficha.corpo || ""') == 3
+    assert "radio.addEventListener(\"change\", atualizarRetratoCriacao)" in app
