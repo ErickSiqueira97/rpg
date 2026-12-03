@@ -880,9 +880,18 @@
     const alvo = (chave && corpo.querySelector("[data-foco=\"" + chave + "\"]")) || corpo.querySelector(".fechar-detalhe");
     if (alvo && alvo.focus) alvo.focus({ preventScroll: true });
   }
+  // Voltar do celular fecha a folha (em vez de sair do site): um passo no histórico enquanto ela está aberta.
   function abrirFolha(host, folha) {
     const estado = estadoDe(host);
+    const h = window.history;
+    const comHistorico = !!(h && h.pushState && window.addEventListener);
+    let porVoltar = false;
+    const aoVoltar = () => { porVoltar = true; if (folha.open) folha.close(); };
     folha.onclose = () => {
+      if (comHistorico) {
+        window.removeEventListener("popstate", aoVoltar);
+        if (!porVoltar && h.state && h.state.rpgTecFolha) h.back();
+      }
       // Foco volta para a carta que abriu.
       const sel = "[data-id=\"" + estado.origem + "\"]";
       const volta = host.querySelector(".tec-carta" + sel) || host.querySelector(".tec-mao-carta" + sel);
@@ -890,6 +899,10 @@
     };
     if (folha.showModal) folha.showModal();
     else folha.open = true;
+    if (comHistorico) {
+      h.pushState({ rpgTecFolha: true }, "");
+      window.addEventListener("popstate", aoVoltar);
+    }
   }
 
   window.rpgTecnicas = {
