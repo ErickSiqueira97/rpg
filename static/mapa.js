@@ -212,8 +212,11 @@
       }
       if (no.tipo !== "local" && no.progresso && no.progresso.total) {
         // Fora do botão: o texto visível dentro do nó é só o rótulo, e o nome acessível o contém (o "0/4" vai no aria-label).
+        // Cumprido: o ✓ ocupa o nó, então o "1/1" vira um selo no alto, à direita (antes um cobria o outro).
+        const feito = no.estado === "concluido";
+        const texto = s("text", { x: feito ? 25 : 0, y: feito ? -9 : 4, class: "mp-contador", "text-anchor": "middle" }, [document.createTextNode(no.progresso.atual + "/" + no.progresso.total)]);
         camadas.contador.append(s("g", { class: "mp-contador-g", "data-x": no.x, "data-y": no.y, "data-estado": no.estado, transform: `translate(${no.x} ${no.y})`, "aria-hidden": "true" },
-          [s("text", { x: 0, y: 4, class: "mp-contador", "text-anchor": "middle" }, [document.createTextNode(no.progresso.atual + "/" + no.progresso.total)])]));
+          feito ? [s("rect", { x: 12, y: -22, width: 26, height: 17, rx: 8.5, class: "mp-contador-selo" }), texto] : [texto]));
       }
       const rot = rotuloDoNo(no, dados.coord.largura, dados.coord.altura);
       // Lugar sob a névoa não escreve nada na carta: o marco tracejado e o número bastam (o nome acessível é "Terra incógnita N").

@@ -1066,6 +1066,28 @@ def create_app(
             ]
         }
 
+    @app.get("/api/missoes/progresso")
+    async def missoes_progresso(request: Request):
+        """Preparação: o que o herói já cumpriu em cada missão que tem aventura em andamento.
+        Etapas feitas e o mapa com o contador certo (a prévia de /api/missoes é sempre 0)."""
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        character_id = str(request.query_params.get("personagemId") or "")
+        character = store.get_character(user.id, character_id) if character_id else None
+        if character is None:
+            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
+        progresso: dict[str, dict] = {}
+        # list_sagas vem da mais recente para a mais antiga: a primeira aberta de cada roteiro vale.
+        for s in store.list_sagas(user.id):
+            roteiro = s.get("roteiroId")
+            if (s.get("personagemId") != character.id or s.get("vazia") or roteiro not in MISSIONS_CATALOG
+                    or (s.get("objetivoStatus") or "ativa") == "concluida" or roteiro in progresso):
+                continue
+            marcos = {k: True for k, v in (s.get("marcos") or {}).items() if v}
+            progresso[roteiro] = {"sagaId": s["id"], "feitos": sorted(marcos), "mapa": mapa_da_missao(roteiro, progresso=marcos)}
+        return {"missoes": progresso}
+
     def _satchel(character) -> dict:
         satchel = dict(character.satchel) if isinstance(character.satchel, dict) else {}
         satchel.pop("runas", None)  # Runas moram na carteira (E1)

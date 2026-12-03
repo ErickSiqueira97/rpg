@@ -1842,8 +1842,12 @@ function renderizarCatalogoMissoes() {
       banner: m.banner,
       escolhido: escolhida,
       detalhes: [m.objetivo, m.duracao ? "Duração: " + m.duracao + "." : ""],
-      // Prévia: nada foi cumprido ainda, então cada etapa aparece como objetivo, com a caixa vazia.
-      atos: (m.objetivos || []).map((o, i) => ({ rotulo: "Etapa " + (i + 1), titulo: o.objetivo || "A cumprir: " + o.titulo, caixa: "vazia" })),
+      // Etapa ainda não cumprida: o objetivo ("Investigar o farol"), caixa vazia. Cumprida na aventura
+      // em andamento do herói: ✓, estilo de feito e o marco no passado ("Guardião superado").
+      atos: (m.objetivos || []).map((o, i) => {
+        const feito = etapaFeita(m.id, o.id);
+        return { rotulo: "Etapa " + (i + 1), titulo: feito ? o.titulo : (o.objetivo || "A cumprir: " + o.titulo), caixa: feito ? "feita" : "vazia" };
+      }),
       botao: {
         texto: escolhida ? "Missão escolhida" : "Escolher esta missão",
         aoClicar: () => {
@@ -1856,7 +1860,23 @@ function renderizarCatalogoMissoes() {
   }));
 }
 
+// Progresso das missões com aventura em andamento do herói escolhido (etapas feitas e mapa com contador).
+let missoesProgresso = {};
+function etapaFeita(roteiroId, marco) {
+  const p = missoesProgresso[roteiroId];
+  return Boolean(p && (p.feitos || []).includes(marco));
+}
+async function carregarProgressoMissoes() {
+  const heroi = cidadePersonagemId;
+  const data = heroi ? await api("/api/missoes/progresso?personagemId=" + encodeURIComponent(heroi)) : { missoes: {} };
+  if (heroi !== cidadePersonagemId) return; // trocou de herói no meio do caminho
+  missoesProgresso = data.missoes || {};
+  renderizarPreparacao();
+  renderizarCatalogoMissoes();
+}
+
 async function carregarCidade() {
+  carregarProgressoMissoes().catch(() => {});
   if (!cidadePersonagemId) {
     cidadeData = null;
     renderizarCidade();
@@ -2093,8 +2113,11 @@ function renderizarPreparacao() {
   const prevMapa = document.querySelector("#prep-mapa");
   if (window.rpgMapa && prevMapa) {
     let abrirPrev = document.querySelector("#prep-mapa-tela");
-    if (missao && missao.mapa) {
-      rpgMapa.montar({ alvo: prevMapa, dados: missao.mapa, somenteLeitura: true, reduzirMovimento: true });
+    // Aventura em andamento: o mapa com os marcos já cumpridos (o contador sai de 0).
+    const andamento = missao && missoesProgresso[missao.id];
+    const mapa = (andamento && andamento.mapa) || (missao && missao.mapa);
+    if (mapa) {
+      rpgMapa.montar({ alvo: prevMapa, dados: mapa, somenteLeitura: true, reduzirMovimento: true });
       // Como na aba Saga: a prévia é pequena, a carta inteira abre em tela cheia.
       if (!abrirPrev) {
         abrirPrev = document.createElement("button");
@@ -2107,7 +2130,7 @@ function renderizarPreparacao() {
       abrirPrev.textContent = celular ? "Abrir mapa" : "Ver em tela cheia";
       abrirPrev.hidden = false;
       abrirPrev.onclick = () => rpgMapa.abrir({
-        dados: missao.mapa, reduzirMovimento: window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches,
+        dados: mapa, reduzirMovimento: window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches,
       });
     } else {
       rpgMapa.destruir(prevMapa);
