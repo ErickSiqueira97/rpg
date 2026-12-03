@@ -601,9 +601,19 @@
         const txt = html("div", "tec-aula-textos");
         txt.append(html("p", "tec-aula-nome", aula.nome));
         if (aula.regra) txt.append(html("p", "tec-aula-regra", aula.regra));
-        const b = botao(aula.jaTem ? "Já sabe" : "Treinar · " + aula.preco, "tec-botao tec-treinar", () => ctx.acoes.treinar(m.id, aula, nome));
+        // Sem Runas para a aula: o botão diz quanto falta e não treina (aria-disabled: continua no Tab para ser lido).
+        const saldo = ctx.acoes.runas;
+        const falta = !aula.jaTem && typeof saldo === "number" && saldo < aula.preco ? aula.preco - saldo : 0;
+        const rotulo = aula.jaTem ? "Já sabe" : falta ? "Faltam " + falta + " Runas" : "Treinar · " + aula.preco;
+        const b = botao(rotulo, "tec-botao tec-treinar", () => { if (!falta && !aula.jaTem && ctx.acoes.treinar) ctx.acoes.treinar(m.id, aula, nome); });
         b.disabled = !!aula.jaTem;
-        b.setAttribute("aria-label", aula.jaTem ? aula.nome + ": já aprendido" : "Treinar " + aula.nome + " com " + nome + " por " + aula.preco + " Runas");
+        if (falta) {
+          b.setAttribute("aria-disabled", "true");
+          b.dataset.falta = String(falta);
+        }
+        b.setAttribute("aria-label", aula.jaTem ? aula.nome + ": já aprendido"
+          : falta ? "Treinar " + aula.nome + " com " + nome + " custa " + aula.preco + " Runas: faltam " + falta + " Runas"
+          : "Treinar " + aula.nome + " com " + nome + " por " + aula.preco + " Runas");
         a.append(txt, b);
         aulas.append(a);
       });

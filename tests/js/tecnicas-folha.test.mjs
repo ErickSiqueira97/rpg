@@ -118,3 +118,35 @@ test("fechar a folha pelo botão tira o passo do histórico", () => {
   assert.equal(folhaDe(host).open, false);
   assert.equal(h.tamanho(), antes, "sem passo sobrando: o próximo Voltar não fica parado");
 });
+
+function comMestre(runas) {
+  const d = dados({
+    instrutores: [{ id: "tome_ferreiro", nome: "Tomé, o ferreiro", local: "Forja", fala: "Bata firme.", retrato: null,
+      ensina: [{ id: "golpe", nome: "Golpe Firme", preco: 250, regra: "", jaTem: false }] }],
+  });
+  const treinos = [];
+  const host = montar(d, { runas, treinar: (...a) => treinos.push(a) });
+  host.querySelector("button.tec-aba[id=\"tec-aba-mestres\"]").click();
+  return { host, treinos, botao: host.querySelector("button.tec-treinar") };
+}
+
+test("Treinar com Runas a menos: botão desabilitado, diz quanto falta e não treina", () => {
+  const { botao, treinos } = comMestre(0);
+  assert.equal(botao.getAttribute("aria-disabled"), "true");
+  assert.equal(botao.disabled, false, "continua no Tab para o leitor de tela dizer o motivo");
+  assert.match(botao.textContent, /Faltam 250 Runas/);
+  assert.match(botao.getAttribute("aria-label"), /faltam 250 Runas/);
+  botao.click();
+  assert.equal(treinos.length, 0);
+  const parcial = comMestre(100);
+  assert.match(parcial.botao.textContent, /Faltam 150 Runas/);
+});
+
+test("Treinar com Runas suficientes continua igual", () => {
+  const { botao, treinos } = comMestre(300);
+  assert.equal(botao.disabled, false);
+  assert.equal(botao.getAttribute("aria-disabled"), null);
+  assert.equal(botao.textContent, "Treinar · 250");
+  botao.click();
+  assert.equal(treinos.length, 1);
+});
