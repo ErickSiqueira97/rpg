@@ -87,8 +87,9 @@ const FORMA_2D = {
 };
 
 class Mesa2D {
-  constructor(container) {
+  constructor(container, opcoes = {}) {
     this.container = container;
+    this.ritmo = opcoes.ritmo || "normal";
     this.raiz = document.createElement("div");
     this.raiz.className = "mesa-2d";
     container.appendChild(this.raiz);
@@ -113,7 +114,8 @@ class Mesa2D {
       return no;
     });
     const parado = reduzirMovimento();
-    const duracao = parado ? 0 : 650;
+    // Normal: o número gira por quase 1 s, legível; Rápido: um relance.
+    const duracao = parado ? 0 : this.ritmo === "rapido" ? 350 : 900;
     const inicio = performance.now();
     return new Promise((resolve) => {
       const passo = () => {
@@ -137,6 +139,7 @@ class Mesa2D {
   pular() { this.pulou = true; }
   limpar() { this.raiz.innerHTML = ""; }
   definirVisual() {}
+  definirRitmo(r) { this.ritmo = r; }
   estatisticas() { return { modo: "2d" }; }
   zerarMedidas() {}
   fechar() {
@@ -168,7 +171,7 @@ export async function abrirMesa(container, opcoes = {}) {
       mesa = null;
     }
   }
-  if (!mesa) mesa = new Mesa2D(container);
+  if (!mesa) mesa = new Mesa2D(container, opcoes);
 
   let ocupada = false;
   return {
@@ -202,6 +205,8 @@ export async function abrirMesa(container, opcoes = {}) {
     // Tira os dados parados da bandeja (ex.: a iniciativa antes do d20 do ataque).
     limpar: () => mesa.limpar(),
     definirVisual: (v) => mesa.definirVisual(v),
+    // Ritmo da rolagem ("normal" | "rapido"): só a velocidade de reprodução muda.
+    definirRitmo: (r) => mesa.definirRitmo(r),
     estatisticas: () => ({ modo, ...mesa.estatisticas() }),
     zerarMedidas: () => mesa.zerarMedidas(),
     fechar: () => mesa.fechar(),
