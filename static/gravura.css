@@ -2798,6 +2798,8 @@ body > .barra-superior > * { min-width: 0; }
 /* 4c — com a Ficha (ou outro painel lateral) aberta, a página de trás não rola. */
 html:has(dialog.sheet-drawer[open]),
 html:has(dialog.sheet-drawer[open]) body,
+html:has(dialog.tec-folha[open]),
+html:has(dialog.tec-folha[open]) body,
 html.rolagem-travada,
 html.rolagem-travada body { overflow: hidden; }
 
@@ -3335,7 +3337,7 @@ img.arte-ia { overflow: hidden; }
 /* Busca e filtros. */
 .gravura .tec-busca { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; margin: 0; padding: 0 0.7rem; border: 1px solid var(--filete); background: color-mix(in srgb, #fff 18%, var(--papel)); text-transform: none; letter-spacing: 0; }
 .gravura .tec-busca .tec-ico { width: 1rem; height: 1rem; fill: none; stroke: var(--tinta-suave); stroke-width: 1.8; }
-.gravura .tec-hub .tec-busca input.tec-busca-campo { flex: 1; width: auto; min-width: 0; min-height: 2.6rem; margin: 0; padding: 0; border: 0; background: transparent; font: 400 1rem/1.2 var(--texto); color: var(--tinta); }
+.gravura .tec-hub .tec-busca input.tec-busca-campo { flex: 1; width: auto; min-width: 0; min-height: 2.75rem; margin: 0; padding: 0; border: 0; background: transparent; font: 400 1rem/1.2 var(--texto); color: var(--tinta); }
 .gravura .tec-hub .tec-busca input.tec-busca-campo:focus, .gravura .tec-hub .tec-busca input.tec-busca-campo:focus-visible { outline: none; border: 0; margin: 0; }
 .gravura .tec-busca:focus-within { outline: 2px solid var(--foco); outline-offset: 2px; }
 .gravura .tec-filtros { display: flex; gap: 0.35rem; overflow-x: auto; padding: 0.15rem 0.1rem 0.25rem; scrollbar-width: none; margin-top: 0.5rem; }
@@ -3365,10 +3367,10 @@ img.arte-ia { overflow: hidden; }
 .gravura .tec-regra-linha { font-size: 0.95rem; line-height: 1.4; color: var(--tinta); }
 .gravura .tec-regra-dados { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; margin-top: 0.2rem; }
 .gravura .tec-dado { position: relative; display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; flex: none; }
-.gravura .tec-dado[data-lados="20"] { width: 1.9rem; height: 1.9rem; }
+.gravura .tec-dado[data-lados="20"] { width: 2.3rem; height: 2.3rem; }
 .gravura .tec-dado svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .gravura .tec-dado-face { fill: color-mix(in srgb, #fff 30%, var(--papel)); stroke: var(--tinta); stroke-width: 1.2; }
-.gravura .tec-dado-aresta { fill: none; stroke: var(--tinta); stroke-width: 0.7; opacity: 0.55; }
+.gravura .tec-dado-aresta { fill: none; stroke: var(--tinta); stroke-width: 0.9; opacity: 0.6; }
 .gravura .tec-dado b { position: relative; font: 700 0.75rem/1 var(--texto); color: var(--tinta); }
 .gravura .tec-dado[data-lados="4"] b { margin-top: 0.35rem; }
 .gravura .tec-regra-op { font: 500 0.95rem/1 var(--texto); color: var(--tinta); }
@@ -3401,7 +3403,7 @@ dialog.tec-folha::backdrop { background: rgb(27 20 13 / 55%); }
 .tec-folha-alca { flex: none; height: 1.6rem; cursor: grab; touch-action: none; }
 .tec-folha-alca::before { content: ""; display: block; width: 2.6rem; height: 0.28rem; margin: 0.6rem auto 0; border-radius: 99px; background: var(--filete); }
 .tec-folha-corpo { overflow-y: auto; overscroll-behavior: contain; padding: 0 1rem calc(0.9rem + env(safe-area-inset-bottom)); }
-.gravura .tec-folha .tec-det-acoes { position: sticky; bottom: 0; z-index: 2; padding: 0.6rem 0 0.2rem; background-color: var(--papel); background-image: var(--grao); border-top: 1px solid color-mix(in srgb, var(--filete) 50%, transparent); }
+.gravura .tec-folha .tec-det-acoes { position: sticky; bottom: 0; z-index: 2; padding: 0.6rem 0 calc(0.2rem + env(safe-area-inset-bottom)); background-color: var(--papel); background-image: var(--grao); border-top: 1px solid color-mix(in srgb, var(--filete) 50%, transparent); }
 @keyframes tec-folha-sobe { from { transform: translateY(100%); } to { transform: none; } }
 @media (min-width: 40.01rem) { dialog.tec-folha { inset: 0; margin: auto; max-height: 85dvh; border: 1px solid var(--ouro); border-radius: 0; } }
 
@@ -3422,6 +3424,7 @@ dialog.tec-folha::backdrop { background: rgb(27 20 13 / 55%); }
 .gravura .tec-aula-nome { font: 400 1rem/1.2 var(--titulo); color: var(--tinta); }
 .gravura .tec-aula-regra { font-size: 0.88rem; line-height: 1.3; color: var(--tinta-suave); }
 .gravura .tec-hub .tec-treinar { flex: none; min-height: 2.75rem; padding: 0.3rem 0.7rem; border-color: var(--ouro); color: var(--ouro-texto); background: color-mix(in srgb, var(--ouro) 10%, transparent); box-shadow: none; font: 500 0.92rem/1 var(--texto); letter-spacing: 0.02em; white-space: nowrap; }
+.gravura .tec-hub .tec-treinar[aria-disabled="true"] { border-color: var(--filete); color: var(--tinta-suave); background: transparent; cursor: not-allowed; }
 .gravura .tec-poder-grupo { border-top: 1px solid var(--filete); }
 .gravura .tec-poder-grupo > summary { min-height: 2.75rem; display: flex; align-items: center; cursor: pointer; font: 400 1.05rem/1.2 var(--titulo); color: var(--tinta); }
 .gravura .tec-poder { padding: 0.45rem 0; border-top: 1px dotted var(--filete); }
@@ -3446,6 +3449,9 @@ dialog.tec-folha::backdrop { background: rgb(27 20 13 / 55%); }
   .gravura .tec-chips { font-size: 0.8rem; gap: 0.15rem 0.45rem; }
   .gravura .tec-mao-nome { font-size: 0.9rem; }
   .gravura .tec-aula { flex-wrap: wrap; }
+  /* Selo de estado cabe na carta: menos espaço entre letras e quebra em duas linhas se preciso. */
+  .gravura .tec-carta-selos { min-width: 0; }
+  .gravura .tec-carta-selos .tec-estado { max-width: 100%; padding: 0.2rem 0.3rem; letter-spacing: 0.04em; overflow-wrap: anywhere; }
 }
 
 /* Desktop: a lista de heróis vira uma fileira no topo e o hub usa a largura toda, em três colunas
@@ -3478,3 +3484,36 @@ dialog.tec-folha::backdrop { background: rgb(27 20 13 / 55%); }
   .gravura .tec-vaga .tec-mao-carta { transform: none; }
   .gravura .tec-filtros, .gravura .tec-trilha { scroll-behavior: auto; }
 }
+
+/* Hub de Técnicas no celular: a aba vira uma tela própria (mockup hub-mobile). A lista de heróis, o
+   cabeçalho do hub e as abas do herói saem de cena; o cabeçalho da técnica traz voltar, retrato, PE
+   máximo, deck e círculo, e a mão fica visível sem rolar. Fora do celular, o cabeçalho não aparece. */
+.gravura .tec-topo { display: none; }
+@media (max-width: 40rem) {
+  #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) .herois-fila,
+  #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) .hub-cabecalho,
+  #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) #hub > [role="tablist"],
+  #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) .tecnicas-ajuda { display: none; }
+  #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) #hub { margin-top: 0; padding-top: 0; border-top: 0; }
+  .gravura .tec-hub[data-com-topo="true"] > .tec-resumo { display: none; }
+  .gravura .tec-topo {
+    display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 0.4rem 0.6rem;
+    padding: 0.2rem 0 0.5rem; border-bottom: 1px solid color-mix(in srgb, var(--filete) 60%, transparent);
+  }
+  .gravura .tec-voltar {
+    display: inline-grid; place-items: center; width: 2.75rem; height: 2.75rem; min-height: 2.75rem; margin: 0 -0.4rem 0 -0.5rem; padding: 0;
+    border: 0; background: transparent; box-shadow: none; color: var(--tinta);
+  }
+  .gravura .tec-voltar .tec-ico { width: 1.5rem; height: 1.5rem; }
+  .gravura .tec-topo-retrato { width: 3.2rem; height: 3.9rem; margin: 0; overflow: hidden; border: 1px solid var(--tinta); border-radius: 50% 50% 4px 4px / 38% 38% 4px 4px; background: #eadfc4; }
+  .gravura .tec-topo-retrato img { width: 100%; height: 100%; object-fit: cover; }
+  .gravura .tec-topo-retrato .retrato-legenda { display: none; }
+  .gravura .tec-topo-textos { min-width: 0; display: grid; gap: 0.1rem; }
+  .gravura .tec-topo-nome { font: 600 1.15rem/1.1 var(--titulo); font-variant: small-caps; letter-spacing: 0.02em; overflow-wrap: anywhere; }
+  .gravura .tec-topo-linha { font: italic 400 0.85rem/1.25 var(--texto); color: var(--tinta-suave); }
+  .gravura .tec-topo-pe { font: 400 0.85rem/1.2 var(--texto); color: var(--carmim, #8c1d18); }
+  .gravura .tec-topo-contas { display: grid; justify-items: end; gap: 0.2rem; font: 400 0.78rem/1.1 var(--titulo); letter-spacing: 0.08em; text-transform: uppercase; }
+  .gravura .tec-topo-conta b { font-size: 1rem; letter-spacing: 0; }
+}
+.gravura .tec-hub .tec-cab .tec-tentar { min-height: 2.75rem; padding: 0.3rem 0.7rem; font-size: 0.9rem; }
+.gravura .tec-erro-carga { display: grid; justify-items: start; gap: 0.6rem; }

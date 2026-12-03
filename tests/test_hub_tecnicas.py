@@ -129,7 +129,7 @@ def test_manifesto_cobre_todas_as_tecnicas_e_as_imagens_existem_e_sao_leves():
                 assert arquivo.is_file(), arquivo
                 assert arquivo.stat().st_size <= 100_000, arquivo
         else:
-            assert entrada["todo"] is True and entrada["provisorio"] in {"espada", "escudo", "runa", "pocao"}, tid
+            assert entrada["todo"] is True and entrada["provisorio"] in GLIFOS_JS, tid
     assert manifesto["tecnicas"]["grimorio_centelha"]["arte"] == "/static/img/tecnicas/grimorio-centelha"
     assert manifesto["tecnicas"]["grimorio_relampago"]["arte"].endswith("pergaminho-grimorio-relampago")
     assert all(manifesto["tecnicas"][m["id"]]["arte"] for m in MAGIAS)  # pergaminhos do site
@@ -140,6 +140,24 @@ def test_manifesto_cobre_todas_as_tecnicas_e_as_imagens_existem_e_sao_leves():
     modulo = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(modulo)
     assert modulo.gerar() == manifesto
+    todo_md = (RAIZ / "docs/arte/TODO-arte-tecnicas.md").read_text(encoding="utf-8")
+    assert modulo.lista_todo(manifesto) == todo_md
+
+
+# Glifos provisórios desenhados em static/tecnicas.js (GLIFOS).
+GLIFOS_JS = set(re.findall(r"^    (\w+): \"M", (RAIZ / "static/tecnicas.js").read_text(encoding="utf-8")
+                           .split("const GLIFOS = {")[1].split("};")[0], re.M))
+
+
+def test_tecnicas_diferentes_nunca_dividem_o_mesmo_icone():
+    manifesto = json.loads((RAIZ / "static/img/tecnicas/manifesto.json").read_text(encoding="utf-8"))
+    icones = [e["arte"] or "glifo:" + e["provisorio"] for e in manifesto["tecnicas"].values()]
+    repetidos = sorted({i for i in icones if icones.count(i) > 1})
+    assert not repetidos, repetidos
+    todo = [k for k, e in manifesto["tecnicas"].items() if e["todo"]]
+    assert len(GLIFOS_JS) >= len(todo)
+    # Golpe e Explosão de Energia (mesma Via, mesmo naipe) não parecem iguais.
+    assert manifesto["tecnicas"]["energia_golpe"]["provisorio"] != manifesto["tecnicas"]["energia_explosao"]["provisorio"]
 
 
 def test_instrutores_tem_retrato_que_existe():

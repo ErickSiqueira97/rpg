@@ -2,7 +2,10 @@
 
 - Ícone gravado próprio em static/img/tecnicas/<id com hífens>-{64,128,256}.webp, se existir.
 - Técnica de pergaminho: o pergaminho do site (static/img/itens/pergaminhos/pergaminho-<id>-*.webp).
-- Senão: ícone provisório do naipe (static/inventario.js, FORMAS) e "todo": true.
+- Senão: glifo provisório próprio da técnica (static/tecnicas.js, GLIFOS) e "todo": true. Um glifo por
+  técnica, escolhido pelo efeito, para duas técnicas nunca terem o mesmo ícone. Não é arte final.
+
+Também escreve docs/arte/TODO-arte-tecnicas.md (o que ainda precisa de ícone gravado).
 
 Uso: python scripts/arte/manifesto_tecnicas.py
 """
@@ -17,10 +20,40 @@ RAIZ = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(RAIZ))
 
 from app.catalog import VIAS  # noqa: E402
-from app.techniques import ICONE_PROVISORIO, TECNICAS, naipe  # noqa: E402
+from app.techniques import ICONE_PROVISORIO, TECNICAS, TIPO_DO_NAIPE, naipe  # noqa: E402
 
 # Gravuras de Via já usadas no site (static/arte-ia.js, seção "vias").
 ARQUIVO_VIA = {"culinaria": "via-culinaria-batalha"}
+
+# Glifo provisório de cada técnica sem gravura (nome em static/tecnicas.js, GLIFOS), pelo efeito.
+GLIFO_PROVISORIO = {
+    "folego_lamina_vento": "vento",
+    "folego_selo_fogo": "selo_fogo",
+    "folego_respiracao_calma": "respiro",
+    "aura_punho": "punho",
+    "aura_impacto": "impacto",
+    "aura_pele_ferro": "bigorna",
+    "trans_respingo_acido": "gotas",
+    "trans_lanca_pedra": "estaca",
+    "trans_remendo": "agulha",
+    "rancor_toque": "mao_rancor",
+    "rancor_grito": "grito",
+    "rancor_casca": "casca",
+    "fe_chama_sagrada": "chama",
+    "fe_lanca_luz": "sol",
+    "fe_maos_curam": "cruz",
+    "engenho_disparo": "bala",
+    "engenho_granada": "bomba",
+    "engenho_placa": "placa",
+    "sangue_garra": "garras",
+    "sangue_dreno": "dreno",
+    "sangue_regeneracao": "coracao",
+    "culinaria_tempero": "pimenta",
+    "culinaria_caldo": "tigela",
+    "culinaria_prato_forte": "prato",
+    "energia_golpe": "raio",
+    "energia_explosao": "explosao",
+}
 
 
 def existe(base: str) -> bool:
@@ -37,7 +70,7 @@ def gerar() -> dict:
         elif tecnica["fonte"] == "pergaminho" and existe(rolo):
             tecnicas[tid] = {"arte": rolo, "origem": "pergaminho do site (ideal: ícone do efeito)", "todo": False}
         else:
-            tecnicas[tid] = {"arte": None, "provisorio": ICONE_PROVISORIO[naipe(tecnica)], "todo": True,
+            tecnicas[tid] = {"arte": None, "provisorio": GLIFO_PROVISORIO.get(tid) or ICONE_PROVISORIO[naipe(tecnica)], "todo": True,
                              "nota": "TODO arte: ícone gravado da técnica"}
     vias = {}
     for via in VIAS:
@@ -51,9 +84,61 @@ def gerar() -> dict:
     }
 
 
+ASSUNTO_GLIFO = {
+    "vento": "lufada cortante", "selo_fogo": "selo com chama", "respiro": "pulmões", "punho": "punho fechado",
+    "impacto": "estrela de impacto", "bigorna": "bigorna (pele de ferro)", "gotas": "gotas de ácido", "estaca": "lança de pedra",
+    "agulha": "agulha e linha", "mao_rancor": "mão espalmada com olho", "grito": "boca e ondas de som", "casca": "casca rachada",
+    "chama": "chama", "sol": "sol de raios", "cruz": "cruz de cura", "bala": "projétil", "bomba": "granada com pavio",
+    "placa": "placa rebitada", "garras": "três garras", "dreno": "gota com seta", "coracao": "coração com pulso",
+    "pimenta": "pimenta", "tigela": "tigela fumegante", "prato": "prato e garfo", "raio": "raio", "explosao": "esfera explodindo",
+}
+
+
+def lista_todo(manifesto: dict) -> str:
+    """docs/arte/TODO-arte-tecnicas.md: o que ainda precisa de ícone gravado (sem inventar arte)."""
+    nome_via = {v["id"]: v["nome"] for v in VIAS}
+    linhas = [
+        "# TODO arte: ícones das técnicas",
+        "",
+        "Gerado por `scripts/arte/manifesto_tecnicas.py` a partir de `static/img/tecnicas/manifesto.json`. Não edite à mão.",
+        "",
+        "Padrão do ícone: ART-BIBLE §14 (gravura em tinta sobre alfa, sem fundo, WebP 64/128/256 em",
+        "`static/img/tecnicas/<id-com-hifens>-{64,128,256}.webp`, até ~100 KB). Ao salvar o arquivo, rode o script de novo.",
+        "",
+        "## O que já existe",
+        "",
+    ]
+    tec = manifesto["tecnicas"]
+    proprias = sorted(k for k, v in tec.items() if v["arte"] and "/img/tecnicas/" in v["arte"])
+    rolos = sorted(k for k, v in tec.items() if v["arte"] and "/pergaminhos/" in v["arte"])
+    todo = [k for k, v in tec.items() if v["todo"]]
+    linhas += [
+        f"- **Gravura própria ({len(proprias)}):** " + ", ".join(TECNICAS[k]["nome"] for k in proprias) + ".",
+        f"- **Pergaminho do site ({len(rolos)}):** cada uma usa a gravura do seu pergaminho, com um selo de cera diferente."
+        " Servem, mas o ideal é um ícone do efeito.",
+        f"- **Sem arte ({len(todo)}):** usam um glifo provisório próprio (traço SVG em `static/tecnicas.js`, `GLIFOS`),"
+        " um por técnica. Não é arte final.",
+        "",
+        "## Precisam de ícone gravado",
+        "",
+        "| Técnica | id | Via | Tipo (naipe) | Glifo provisório | Assunto sugerido |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+    for tid in todo:
+        t = TECNICAS[tid]
+        n = naipe(t)
+        g = tec[tid].get("provisorio") or ""
+        linhas.append(f"| {t['nome']} | `{tid}` | {nome_via.get(t['via'], 'Qualquer Via')} | {TIPO_DO_NAIPE[n]} ({n}) "
+                      f"| `{g}` | {ASSUNTO_GLIFO.get(g, '')} |")
+    linhas += ["", "## Pergaminhos que ganhariam um ícone do efeito", ""]
+    linhas += [f"- {TECNICAS[k]['nome']} (`{k}`)" for k in rolos]
+    return "\n".join(linhas) + "\n"
+
+
 if __name__ == "__main__":
     destino = RAIZ / "static/img/tecnicas/manifesto.json"
     destino.write_text(json.dumps(gerar(), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     dados = json.loads(destino.read_text(encoding="utf-8"))
     todo = sum(1 for t in dados["tecnicas"].values() if t["todo"])
+    (RAIZ / "docs/arte/TODO-arte-tecnicas.md").write_text(lista_todo(dados), encoding="utf-8")
     print(f"{len(dados['tecnicas'])} técnicas, {todo} com TODO arte, {len(dados['vias'])} Vias")

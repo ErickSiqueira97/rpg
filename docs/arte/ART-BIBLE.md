@@ -220,7 +220,7 @@ A técnica usa **a mesma moldura do inventário, sem mudança**: o medalhão de 
 - **Resumo** de uma linha com o número em negrito (ex.: **3d6 + Int** de frio), montado dos números do motor.
 - **Selo de estado:** No deck, Aprendida, Descoberta (Pronta), Nível N (bloqueada) ou Sem pergaminho. Bloqueada e sem pergaminho: gravura em cinza com cadeado por cima.
 
-**Arte da técnica** (`static/img/tecnicas/manifesto.json`, gerado por `scripts/arte/manifesto_tecnicas.py`): gravura própria quando há (WebP 64/128/256, tinta sobre alfa, sem fundo, como os ícones de item); técnica de pergaminho usa o pergaminho do site; o resto usa o ícone SVG do naipe (espada, escudo, runa, poção) e fica marcado `TODO arte`. Sem imagem, o medalhão continua com aro, losangos e naipe: nunca um ícone quebrado.
+**Arte da técnica** (`static/img/tecnicas/manifesto.json`, gerado por `scripts/arte/manifesto_tecnicas.py`): gravura própria quando há (WebP 64/128/256, tinta sobre alfa, sem fundo, como os ícones de item); técnica de pergaminho usa o pergaminho do site; o resto usa um **glifo provisório próprio** (traço SVG 24×24 com tom, hachura e traço, como os ícones do inventário; `GLIFOS` em `static/tecnicas.js`), escolhido pelo efeito e diferente para cada técnica, e fica marcado `TODO arte` (lista em `docs/arte/TODO-arte-tecnicas.md`). Duas técnicas diferentes nunca dividem o mesmo ícone. Sem imagem, o medalhão continua com aro, losangos e naipe: nunca um ícone quebrado.
 
 **Trilha:** constelação gravada sobre a gravura da Via em marca d'água (13% de opacidade). Nó feito = medalhão com ✓; pronto para aprender = brilho de latão; bloqueado = cinza com cadeado e o nível. Traço de pena sólido até o nível atual e pontilhado depois.
 

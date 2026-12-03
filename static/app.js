@@ -1616,12 +1616,19 @@ async function carregarCidade() {
   }
   cidadeData = await api("/api/personagens/" + cidadePersonagemId + "/cidade");
   renderizarCidade();
-  carregarTecnicas().catch(() => renderizarTecnicas(null));
+  carregarTecnicas().catch(falhaTecnicas);
 }
 
 // ---------------------------------------------------------------- técnicas e deck (F3)
 let tecnicasData = null;
 const ESTADOS_TECNICA = { preparada: "Preparada no deck", aprendida: "Aprendida", descoberta: "Descoberta", bloqueada: "Trilha da Via" };
+
+// A carga das técnicas falhou: o hub diz o motivo em português e oferece "Tentar de novo".
+function falhaTecnicas(erro) {
+  const host = document.querySelector("#tecnicas-hub");
+  if (!host || !window.rpgTecnicas) return;
+  rpgTecnicas.renderizar(host, null, { erro, recarregar: () => carregarTecnicas().catch(falhaTecnicas) });
+}
 
 async function carregarTecnicas() {
   if (!cidadePersonagemId) return;
@@ -1656,8 +1663,27 @@ function controleVoto(data, tecnica) {
 function renderizarTecnicas(data) {
   const host = document.querySelector("#tecnicas-hub");
   if (!host || !window.rpgTecnicas) return;
+  const ficha = fichasAtuais.find((item) => item.id === cidadePersonagemId);
+  const identidade = (ficha && ficha.detalhamento && ficha.detalhamento.identidade) || {};
   rpgTecnicas.renderizar(host, data, {
     runas: cidadeData && typeof cidadeData.runas === "number" ? cidadeData.runas : null,
+    // Cabeçalho do celular: quem é o herói, o PE máximo e o caminho de volta.
+    heroi: ficha ? {
+      nome: ficha.rotulo || ficha.nome,
+      classe: identidade.classe || ficha.arquetipo || "",
+      peMax: ficha.peMax || 0,
+      retrato: window.rpgRetrato ? (figura) => rpgRetrato.mostrar(figura, (ficha.ficha || {}).retrato || null, {
+        nome: ficha.rotulo || ficha.nome, nivel: ficha.nivel || 1, racaId: ficha.racaId, racaNome: identidade.raca || "",
+        classeId: ficha.classeId, classeNome: identidade.classe || ficha.arquetipo,
+      }) : null,
+    } : null,
+    voltar: () => {
+      ativarAba(abaAntesDasTecnicas);
+      const hub = document.querySelector("#hub");
+      if (hub && hub.scrollIntoView) hub.scrollIntoView({ block: "start" });
+      const aba = document.getElementById(abaAntesDasTecnicas);
+      if (aba) aba.focus({ preventScroll: true });
+    },
     // Deck salva sozinho a cada toque. Erro sobe (o hub desfaz a troca e avisa).
     deck: async (ids) => {
       const resposta = await api("/api/personagens/" + cidadePersonagemId + "/deck", { method: "POST", body: JSON.stringify({ tecnicas: ids }) });
@@ -1688,7 +1714,7 @@ async function acaoTecnica(caminho, corpo) {
     if (caminho.endsWith("/estudar") || caminho.endsWith("/instrutor") || caminho.endsWith("/kit-poderes")) await carregarCidade();
     avisarItem((data.linhas || []).join(" "));
   } catch (error) {
-    avisarItem(error.message, "erro");
+    avisarItem(window.rpgTecnicas ? rpgTecnicas.mensagemErro(error) : error.message, "erro");
   }
 }
 
@@ -3235,6 +3261,19 @@ function ativarAba(id) {
 
 document.querySelectorAll("[role=tab]").forEach((tab) => {
   tab.addEventListener("click", () => ativarAba(tab.id));
+});
+
+// Técnicas no celular é uma tela própria (sem a lista de heróis em cima): ao abrir, começa do topo,
+// com a mão à vista. "Voltar" devolve à aba de onde veio.
+let abaAntesDasTecnicas = "hub-tab-mochila";
+document.querySelectorAll("#hub [role=tab]").forEach((tab) => {
+  tab.addEventListener("click", () => {
+    if (tab.id !== "hub-tab-tecnicas") { abaAntesDasTecnicas = tab.id; return; }
+    if (window.matchMedia && window.matchMedia("(max-width: 40rem)").matches) {
+      const painel = document.querySelector("#hub-painel-tecnicas");
+      if (painel) painel.scrollIntoView({ block: "start" });
+    }
+  });
 });
 
 // Telas do lobby (Heróis, Saga, Aventuras, Duelos): uma visível por vez, como num jogo.
