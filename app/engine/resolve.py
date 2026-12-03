@@ -23,6 +23,7 @@ from app.engine import condicoes as cond
 from app.engine import fontes
 from app.engine import habilidades as habs
 from app.engine import usos
+from app.engine import testes
 from app.engine.dados import montar_pedido
 from app.engine.rng import anotar, registrar_dados, roll_d20, roll_die, roller
 from app.engine.sheet import extra_attacks, hp_at_level_one, proficiency_bonus
@@ -82,7 +83,9 @@ def parse_intent(raw: str) -> dict:
         "tipo": tipo,
         "atributo": atributo,
         "pericia": pericia,
-        "dificuldade": str(teste.get("dificuldade") or "medio"),
+        # Vazio fica vazio: dc_from_label usa o padrão 12 e registra o aviso.
+        "dificuldade": str(teste.get("dificuldade") or ""),
+        "motivoCd": str(teste.get("motivo_cd") or "")[:120],
         "vantagem": vantagem,
         "condicao": condicao,
         "falha": falha,
@@ -98,10 +101,12 @@ def parse_intent(raw: str) -> dict:
     }
 
 
-def _force_risky(action: str, intent: dict) -> dict:
-    if intent.get("tipo") not in {"nenhum", "", None}:
-        return intent
+def _force_risky(action: str, intent: dict, world: dict | None = None) -> dict:
     text = _fold(action)
+    # Ação comum (subir escada, abrir porta, andar, conversar) só é narrada (app/engine/testes.py).
+    intent = testes.dispensar_trivial(intent, text, world)
+    if intent.get("tipo") not in {"nenhum", "", None} or intent.get("dispensado"):
+        return intent
     forced = dict(intent)
     if re.search(r"\b(ataco|ataque|atacar|golpe|corto|soco|espada|flecha|disparo)\b", text):
         forced.update({"tipo": "ataque", "intencao": "atacar", "atributo": "forca", "forcado": True})
@@ -111,7 +116,8 @@ def _force_risky(action: str, intent: dict) -> dict:
         forced.update({"tipo": "pericia", "pericia": "furtividade", "atributo": "agilidade", "dificuldade": "medio", "intencao": "esconder", "forcado": True})
     elif re.search(r"\b(conven|persuad|minto|engan|intimid|suborn)\b", text):
         forced.update({"tipo": "pericia", "pericia": "persuasao", "atributo": "essencia", "dificuldade": "medio", "intencao": "influenciar", "forcado": True})
-    elif re.search(r"\b(salt|escal|arromb|forc)\b", text):
+    elif re.search(r"\b(salt|escal|arromb|forc)", text) and testes.ha_perigo(text):
+        # Escalar uma escada comum não é arriscado: só força teste quando o texto indica perigo.
         forced.update({"tipo": "pericia", "pericia": "atletismo", "atributo": "forca", "dificuldade": "medio", "intencao": "teste", "forcado": True})
     return forced
 
@@ -281,7 +287,7 @@ def _npc_hook(res: dict, *, character, action: str, intent: dict, seed: str) -> 
         return
     contexto = world.pop("_ctxNpc", None)
     folded = _fold(action)
-    checked = _sanity_intent(_force_risky(action, intent), folded, character.sheet or {})
+    checked = _sanity_intent(_force_risky(action, intent, world), folded, character.sheet or {})
     roll = res.get("rolagem") if isinstance(res.get("rolagem"), dict) else None
     extra = npcs.depois_da_acao(
         world, intent=checked, folded=folded, roll=roll, contexto=contexto,
@@ -370,7 +376,7 @@ def _resolve_action(
             res["linhas"] = [*form_lines, *res["linhas"]]
         return res
 
-    intent = _force_risky(action, intent)
+    intent = _force_risky(action, intent, world)
     folded = _fold(action)
     intent = _sanity_intent(intent, folded, sheet)
     if (world.get("contrato") or {}).get("travado") and (world.get("contrato") or {}).get("fuga") is False:
@@ -1107,10 +1113,24 @@ def _challenge_target(intent: dict, action: str) -> str:
 
 
 def _challenge_lookup(world: dict, intent: dict, action: str) -> tuple[str, dict | None]:
-    skill = str(intent.get("pericia") or intent.get("atributo") or "teste")
-    key = f"{_challenge_target(intent, action)}|{skill}"
+    # Atletismo e Acrobacia no mesmo obstáculo são o mesmo desafio (app/engine/testes.py).
+    skill = testes.grupo_pericia(str(intent.get("pericia") or intent.get("atributo") or "teste"))
+    target = _challenge_target(intent, action)
+    key = f"{target}|{skill}"
     challenges = world.get("desafios") if isinstance(world.get("desafios"), dict) else {}
-    return key, challenges.get(key)
+    if key in challenges:
+        return key, challenges[key]
+    # O árbitro trocou o nome do alvo ("escada" → "degraus") logo depois de uma falha:
+    # mesma ação, ou alvo com palavra em comum, no mesmo grupo de perícia, é o mesmo obstáculo.
+    last = world.get("ultimaRolagem") or {}
+    last_key = str(last.get("desafio") or "")
+    if last.get("resultado") == "falha" and last_key in challenges and last_key.endswith("|" + skill):
+        last_target = last_key.split("|", 1)[0]
+        same_action = _fold(str(world.get("ultimaAcao") or "")).strip() == _fold(action).strip()
+        overlap = {w for w in last_target.split() if len(w) >= 4} & {w for w in target.split() if len(w) >= 4}
+        if same_action or overlap:
+            return last_key, challenges[last_key]
+    return key, None
 
 
 def _approach_marks(folded: str, world: dict) -> set[str]:
@@ -1127,10 +1147,9 @@ def _new_approach(folded: str, intent: dict, world: dict, challenge: dict) -> bo
     # Só conta se for algo ainda não tentado neste obstáculo ("com calma" não vale duas vezes).
     if _approach_marks(folded, world) - set(challenge.get("abordagens") or []):
         return True
-    if intent.get("vantagem") == "vantagem" or _wants_inspiration(folded, intent):
-        return True
-    # Pista nova desde a última tentativa também muda a situação.
-    return len(world.get("pistas") or []) > int(challenge.get("pistasNaTentativa") or 0)
+    # Pista nova não conta sozinha: o narrador registra uma a cada falha, e isso liberava
+    # repetir o mesmo teste sem fim. Usar a pista é citar algo novo na ação.
+    return intent.get("vantagem") == "vantagem" or _wants_inspiration(folded, intent)
 
 
 def _challenge_record(world: dict, key: str, intent: dict, action: str, label: str, roll: dict) -> None:
@@ -1141,6 +1160,7 @@ def _challenge_record(world: dict, key: str, intent: dict, action: str, label: s
     entry["teste"] = label
     entry["tentativas"] = int(entry.get("tentativas") or 0) + 1
     entry["ultimo"] = roll["resultado"]
+    entry["falhas"] = int(entry.get("falhas") or 0) + (1 if roll["resultado"] == "falha" else 0)
     entry["ultimaRolagem"] = {k: roll[k] for k in ("usado", "mod", "total", "cd", "resultado", "margem") if k in roll}
     entry["resolvido"] = roll["resultado"] == "sucesso"
     entry["pistasNaTentativa"] = len(world.get("pistas") or [])
@@ -1155,6 +1175,27 @@ def _challenge_already_done(world: dict, sheet: dict, action: str, challenge: di
     roll = dict(challenge.get("ultimaRolagem") or {})
     roll.update({"tipo": "teste", "resultado": "sucesso", "repetida": True})
     world["ultimaAcao"] = action
+    world["ultimaLinhas"] = [line]
+    return {"linhas": [line], "rolagem": roll, "mundo": world, "sheet": sheet}
+
+
+def _challenge_pass_with_cost(world: dict, sheet: dict, action: str, key: str, challenge: dict, label: str) -> dict:
+    """Depois de 2 falhas no mesmo obstáculo, a ação passa com um custo. Sem nova rolagem e sem dano."""
+    line = (
+        f"↷ {challenge.get('alvo')} ({label}): depois de {testes.falhas_seguidas(challenge)} falhas, você passa, "
+        "mas com um custo (tempo, barulho, cansaço ou um recurso gasto). Sem nova rolagem e sem perder PV."
+    )
+    roll = {
+        "dados": [], "modo": "automatico", "tipo": "teste", "rotulo": label, "cd": int(challenge.get("cd") or 0),
+        "resultado": "sucesso", "comCusto": True, "desafio": key,
+    }
+    challenges = dict(world.get("desafios") or {})
+    entry = dict(challenge)
+    entry.update({"resolvido": True, "ultimo": "sucesso", "comCusto": True})
+    challenges[key] = entry
+    world["desafios"] = challenges
+    world["ultimaAcao"] = action
+    world["ultimaRolagem"] = roll
     world["ultimaLinhas"] = [line]
     return {"linhas": [line], "rolagem": roll, "mundo": world, "sheet": sheet}
 
@@ -1286,11 +1327,11 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
             notes.append(contexto["desvantagem"])
     elif contexto:
         world["_ctxNpc"] = contexto
-        dc = dc_from_label(intent.get("dificuldade") or "medio", mode=mode, profile=profile)
+        dc = testes.calibrar_cd(dc_from_label(intent.get("dificuldade") or "", mode=mode, profile=profile), intent.get("dificuldade"), flat)
     elif intent.get("pericia") == "furtividade" and intent.get("intencao") == "esconder":
-        dc = 15
+        dc = testes.calibrar_cd(dc_from_label(intent.get("dificuldade") or "", mode=mode, profile=profile), intent.get("dificuldade"), flat)
     elif is_influence:
-        dc = max(15, 10)
+        dc = testes.calibrar_cd(dc_from_label(intent.get("dificuldade") or "", mode=mode, profile=profile), intent.get("dificuldade"), flat)
         attitude = str(world.get("atitudeAlvo") or "")
         if not attitude and int(world.get("procurado") or 0) >= 2:
             attitude = "hostil"
@@ -1299,7 +1340,7 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
         elif attitude == "hostil":
             disadvantage = True
     else:
-        dc = dc_from_label(intent.get("dificuldade") or "medio", mode=mode, profile=profile)
+        dc = testes.calibrar_cd(dc_from_label(intent.get("dificuldade") or "", mode=mode, profile=profile), intent.get("dificuldade"), flat)
     dc = max(5, min(dc, 20 if mode != "saga" else {"facil": 20, "normal": 25, "brutal": 30}.get(profile, 25)))
     challenge_key = ""
     # Em combate cada rodada já é uma situação nova; fora dele, o obstáculo guarda CD e tentativas.
@@ -1309,6 +1350,8 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
         if challenge is not None:
             if challenge.get("resolvido"):
                 return _challenge_already_done(world, sheet, action, challenge)
+            if testes.deve_passar_com_custo(challenge):
+                return _challenge_pass_with_cost(world, sheet, action, challenge_key, challenge, label)
             if challenge.get("ultimo") == "falha" and not _new_approach(_fold(action), intent, world, challenge):
                 return _challenge_repeat(world, sheet, action, challenge, label)
             # Mesma tentativa, mesma CD: a dificuldade do obstáculo não oscila.
@@ -1350,6 +1393,8 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
         "tipo": "teste", "rotulo": label,
         "atributo": ability, "modAtributo": modifier(character.attributes.get(ability, 10)),
     }
+    if intent.get("motivoCd"):
+        roll["motivoCd"] = intent["motivoCd"]
     if not success:
         roll["pista"] = _clue_grade(total - dc)
     if challenge_key:
@@ -2301,8 +2346,12 @@ def _finish(character, world, sheet, action, linhas, roll, intent, *, success, s
     skill_in_combat = _in_combat(world) and intent.get("tipo") in {"pericia", "atributo"}
     if not success and not damage_already and not skill_in_combat and intent.get("falha") in RISK_DICE and _hazard_check(intent):
         amount = _risk_damage(seed, intent["falha"], int(sheet.get("nivel") or 1))
+        # Queda, armadilha ou ambiente só derrubam a 0 PV se o perigo foi avisado antes.
+        amount, poupado = testes.limitar_dano_sem_aviso(world, amount, testes.perigo_avisado(world, intent, action))
         _apply_damage(world, amount, mode=mode, profile=profile, crit=False, sheet=sheet)
         linhas.append(f"Dano {amount}. Vida {world.get('vida')}/{world.get('vidaMax')}.")
+        if poupado:
+            linhas.append("Sem aviso desse perigo antes: você fica com 1 PV, ferido mas consciente.")
     if not success and intent.get("condicao") and _hazard_check(intent) and not skill_in_combat:
         _add_condition(world, intent["condicao"], 3)
         linhas.append(f"Condição: {intent['condicao']}.")

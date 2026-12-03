@@ -68,10 +68,10 @@ def test_investigacao_repetida_mantem_cd_e_nao_rerrola_a_mesma_abordagem():
     new = _run(hero, again["mundo"], "examino a joia com mais luz, pela base", _intent(alvo="joia", dificuldade="facil"), seed="z2")
     assert not new["rolagem"].get("repetida")
     assert new["rolagem"]["cd"] == cd
-    # A mesma "abordagem nova" não vale duas vezes.
+    # Duas falhas no mesmo obstáculo: a próxima tentativa passa com custo, sem rolar de novo.
     if new["rolagem"]["resultado"] == "falha":
         twice = _run(hero, new["mundo"], "examino a joia com mais luz", _intent(alvo="joia"), seed="z3")
-        assert twice["rolagem"]["repetida"] is True
+        assert twice["rolagem"]["comCusto"] is True and twice["rolagem"]["dados"] == []
 
 
 def test_desafio_resolvido_nao_volta_ao_inicio():
