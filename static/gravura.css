@@ -3681,3 +3681,7 @@ body:has(#jogo:not([hidden])) > .barra-superior #abrir-feedback { display: none;
   .gravura .inv-figura { max-height: none; }
   .gravura .inv-vitrine { max-width: clamp(7rem, calc((100dvh - var(--barra-baixo) - var(--boneco-em-volta)) * 0.69), 18rem); }
 }
+
+/* Rodada 2, item 2: selo "Novo" no item que acabou de entrar na mochila. */
+.gravura .inventario .inv-celula { position: relative; }
+.gravura .inventario .inv-novo { position: absolute; top: 0.15rem; right: 0.15rem; padding: 0.05rem 0.35rem; border-radius: 0.6rem; background: var(--carmim); color: #fff8ea; font: 600 var(--fs-min)/1.2 var(--texto); letter-spacing: 0.04em; pointer-events: none; }

@@ -1968,6 +1968,15 @@ function seloRaridade(raridadeId, raridadeNome, categoriaNome) {
   return rpgInventario.pecas.seloRaridade({ raridade: raridadeId, raridadeNome }, categoriaNome);
 }
 
+// Selo "Novo" da mochila: some depois que a pessoa vê a aba Mochila (fica nesta visita, não volta).
+function marcarMochilaVista() {
+  const aba = document.querySelector("#hub-tab-mochila");
+  const novos = cidadeData && (cidadeData.mochila || []).some((linha) => linha.novo);
+  if (!novos || !cidadePersonagemId || !aba || aba.getAttribute("aria-selected") !== "true") return;
+  api("/api/personagens/" + cidadePersonagemId + "/mochila/vista", { method: "POST", body: "{}" }).catch(() => {});
+}
+document.querySelector("#hub-tab-mochila").addEventListener("click", () => setTimeout(marcarMochilaVista));
+
 function renderizarCidade() {
   const data = cidadeData;
   if (lojaDialog.open) renderizarLojaRunas();
@@ -1983,6 +1992,7 @@ function renderizarCidade() {
         descartar: (nome) => acaoCidade("/descartar", { item: nome }),
       },
     });
+    marcarMochilaVista();
   } else {
     document.querySelector("#cidade-inventario").replaceChildren();
   }
