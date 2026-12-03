@@ -371,6 +371,13 @@ export class Mesa3D {
           // só a frente, para o número de trás (espelhado) não competir com o de cima.
           side: fis.transmissao && this.nivel.vidro ? THREE.DoubleSide : THREE.FrontSide,
         });
+        // Qualidade sem reflexo do ambiente: quem pede (Obsidiana) ganha um reflexo mínimo em canvas,
+        // só no próprio material (128×64, sem arquivo e sem RoomEnvironment).
+        if (!this.nivel.reflexo && ap.brilhoSemAmbiente) {
+          mat.envMap = this._reflexoMinimo();
+          mat.envMapIntensity = ap.brilhoSemAmbiente.reflexo;
+          mat.roughness = ap.brilhoSemAmbiente.rugosidade;
+        }
         if (vidro) {
           Object.assign(mat, { transmission: fis.transmissao, thickness: fis.espessura || 0.5, transparent: false, opacity: 1 });
           mat.attenuationColor.set(fis.atenuacao || "#ffffff");
@@ -382,6 +389,38 @@ export class Mesa3D {
       this.mats.set(chave, mat);
     }
     return { geo: this.geos.get(tipo).geo, mat: this.mats.get(chave) };
+  }
+
+  // Reflexo barato para a qualidade baixa: um "estúdio" em gradiente (teto claro, uma faixa de
+  // janela, chão escuro), suficiente para as facetas de uma pedra escura e lisa brilharem.
+  _reflexoMinimo() {
+    if (!this._reflexoBaixa) {
+      const c = document.createElement("canvas");
+      c.width = 128;
+      c.height = 64;
+      const g = c.getContext("2d");
+      const grad = g.createLinearGradient(0, 0, 0, 64);
+      grad.addColorStop(0, "#15131b");
+      grad.addColorStop(0.42, "#0c0b10");
+      grad.addColorStop(0.5, "#120f16");
+      grad.addColorStop(1, "#050407");
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 128, 64);
+      // Janelas em degradê: a faceta que as reflete ganha um brilho que corre, não um cinza chapado.
+      for (const [x, y, w, h] of [[14, 4, 10, 18], [28, 4, 10, 18], [78, 8, 16, 8]]) {
+        const j = g.createLinearGradient(x, y, x + w, y + h);
+        j.addColorStop(0, "rgba(255,246,230,1)");
+        j.addColorStop(0.5, "rgba(255,246,230,0.25)");
+        j.addColorStop(1, "rgba(255,246,230,0)");
+        g.fillStyle = j;
+        g.fillRect(x, y, w, h);
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.mapping = THREE.EquirectangularReflectionMapping;
+      t.colorSpace = THREE.SRGBColorSpace;
+      this._reflexoBaixa = t;
+    }
+    return this._reflexoBaixa;
   }
 
   // Arestas acesas (aparências com "arestas", como o Cristal): linhas finas e claras, baratas.
@@ -796,6 +835,8 @@ export class Mesa3D {
     }
     for (const { geo } of this.geos.values()) geo.dispose();
     this._brilho?.dispose();
+    this._reflexoBaixa?.dispose();
+    this._reflexoBaixa = null;
     if (this._arestas) for (const g of this._arestas.values()) g.dispose();
     this._matArestas?.dispose();
     this._liberarMateriais();

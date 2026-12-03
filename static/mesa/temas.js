@@ -103,6 +103,9 @@ export const APARENCIAS = {
     brilho: "#ffd98a",
     // Vidro vulcânico: escuro, verniz espelhado e reflexo do ambiente (não metal fosco).
     fisico: { verniz: 1, vernizRugosidade: 0.05, ior: 1.55, reflexo: 0.35 },
+    // Sem o reflexo do ambiente (qualidade baixa) o verniz só pegaria o sol e a pedra ficaria
+    // cinza e fosca: lá ela ganha um reflexo mínimo desenhado em canvas (render3d).
+    brilhoSemAmbiente: { reflexo: 1, rugosidade: 0.12 },
   },
 };
 
