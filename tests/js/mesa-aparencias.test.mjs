@@ -23,3 +23,14 @@ test("cristal e obsidiana usam material físico (vidro e verniz)", () => {
   // Obsidiana é vidro vulcânico, não metal.
   assert.ok(APARENCIAS.obsidiana_real.metal < 0.3);
 });
+
+test("texturas e estúdio dos dados existem, são pequenos e versionados", async () => {
+  const { TEXTURAS_DOS_DADOS, AMBIENTE_ALTA } = await import("../../static/mesa/temas.js");
+  const { statSync } = await import("node:fs");
+  for (const url of [...Object.values(TEXTURAS_DOS_DADOS), AMBIENTE_ALTA]) {
+    assert.match(url, /\?v=\d+$/);
+    const tamanho = statSync(new URL("../.." + url.split("?")[0], import.meta.url)).size;
+    assert.ok(tamanho < 60_000, `${url}: ${tamanho} B`);
+  }
+  for (const [id, ap] of Object.entries(APARENCIAS)) if (ap.textura) assert.ok(TEXTURAS_DOS_DADOS[ap.textura], id);
+});

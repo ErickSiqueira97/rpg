@@ -40,6 +40,8 @@ export const APARENCIAS = {
     metal: 0.12,
     opacidade: 1,
     brilho: "#f3d38a",
+    // Veio de pedra (mármore CC0 do ambientCG) misturado na face: só este dado é de pedra.
+    textura: "pedra",
   },
   // Exclusivo do Pacote Inicial: o marfim da carta gravada, números em carmim, filete de ouro.
   farol_vespera: {
@@ -97,9 +99,18 @@ export const APARENCIAS = {
     opacidade: 1,
     brilho: "#ffd98a",
     // Vidro vulcânico: escuro, verniz espelhado e reflexo do ambiente (não metal fosco).
-    fisico: { verniz: 1, vernizRugosidade: 0.05, ior: 1.55, reflexo: 0.5 },
+    fisico: { verniz: 1, vernizRugosidade: 0.05, ior: 1.55, reflexo: 0.35 },
   },
 };
+
+// Texturas CC0 (ambientCG, 1K reduzidas) usadas nos dados. Baixadas só quando o dado aparece.
+export const TEXTURAS_DOS_DADOS = {
+  pedra: "/static/mesa/recursos/texturas/pedra-256.jpg?v=1",
+};
+
+// Reflexo do estúdio (Poly Haven studio_small_03, CC0), convertido de .hdr 1k para JPG: só na
+// qualidade alta, baixado quando a mesa abre e guardado em cache pelo navegador.
+export const AMBIENTE_ALTA = "/static/mesa/recursos/ambiente/estudio-1k.jpg?v=1";
 
 // Velocidade de reprodução da trajetória já simulada. Não altera o resultado.
 export const ANIMACOES = {
