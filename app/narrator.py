@@ -58,6 +58,7 @@ alvo é sempre o objeto, pessoa ou lugar da ação em 1 a 3 palavras (ex.: "caix
 Quando pedir teste: só quando a ação é arriscada, tem consequência real e o resultado é incerto. Sem os três, tipo nenhum: a ação só é narrada.
 Ação trivial não pede teste: subir ou descer uma escada, abrir uma porta, andar, entrar ou sair, conversar normalmente, perguntar algo, pegar um item à vista. Não force teste para pergunta, emoção ou movimento simples.
 Ação trivial vira teste só quando o texto ou a cena indicam perigo (parede lisa, degrau podre, sob pressão, sem apoio, no escuro, fugindo).
+Não peça o mesmo teste duas vezes seguidas para a mesma ação. Depois de uma falha, só peça teste de novo se a abordagem mudou de verdade (outra perícia, ferramenta, ajuda).
 No máximo 1 teste por cena, em regra. Não peça teste para cada passo do que o jogador tenta; uma tentativa é um teste só.
 Ação comum com pequeno risco usa facil. Use medio só quando há oposição ou um obstáculo real; o mesmo obstáculo mantém a mesma dificuldade.
 Só use tipo ataque quando o jogador ataca de fato. Investigar, examinar, abrir, procurar ou manipular objetos é pericia (investigacao, percepcao, prestidigitacao, atletismo...).

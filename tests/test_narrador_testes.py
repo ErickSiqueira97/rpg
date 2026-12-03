@@ -185,3 +185,66 @@ def test_taxa_de_acerto_no_nivel_1():
         for n in range(200)
     )
     assert 0.55 <= acertos / 200 <= 0.75
+
+
+# ---------- Item 3: falha não repete o mesmo teste e faz a história andar ----------
+
+
+def _falha(action, intent, world=None, hero=None, prefixo="f"):
+    import json
+
+    for n in range(200):
+        res = _play(action, intent, world=json.loads(json.dumps(world or _world())), seed=f"{prefixo}{n}", hero=hero)
+        if (res["rolagem"] or {}).get("resultado") == "falha":
+            return res
+    raise AssertionError("nenhuma semente falhou")
+
+
+def _fraco():
+    return _hero({"forca": 8, "agilidade": 8, "vigor": 14, "percepcao": 10, "intelecto": 10, "essencia": 10}, "grimorista")
+
+
+def test_falha_nao_repete_o_mesmo_teste_mesmo_com_pista_nova():
+    hero = _fraco()
+    primeira = _falha("escalo o muro molhado", _intent(dificuldade="dificil", alvo="muro"), hero=hero)
+    mundo = primeira["mundo"]
+    # O narrador registrou uma pista na falha: antes isso liberava rolar de novo.
+    mundo["pistas"] = [*(mundo.get("pistas") or []), "há uma rachadura à esquerda"]
+    de_novo = _play("tento escalar o muro molhado mais uma vez", _intent(dificuldade="dificil", alvo="muro"), world=mundo, seed="x", hero=hero)
+    assert de_novo["rolagem"]["repetida"] is True
+    assert not de_novo["rolagem"].get("dados")  # não rolou de novo
+
+
+def test_alvo_renomeado_ou_pericia_vizinha_continua_o_mesmo_obstaculo():
+    hero = _fraco()
+    primeira = _falha("escalo o muro molhado", _intent(dificuldade="dificil", alvo="muro"), hero=hero)
+    # Árbitro chamou de outro nome ("muro alto") e trocou Atletismo por Acrobacia.
+    de_novo = _play("subo pelo muro molhado", _intent(pericia="acrobacia", dificuldade="dificil", alvo="muro alto"),
+                    world=primeira["mundo"], seed="y", hero=hero)
+    assert de_novo["rolagem"]["repetida"] is True
+
+
+def test_duas_falhas_e_a_terceira_passa_com_custo():
+    hero = _fraco()
+    intent = _intent(dificuldade="dificil", alvo="muro", falha="dano_leve")
+    primeira = _falha("escalo o muro molhado", intent, hero=hero)
+    segunda = _falha("escalo o muro molhado usando a corda", intent, world=primeira["mundo"], hero=hero, prefixo="g")
+    assert segunda["mundo"]["desafios"][segunda["rolagem"]["desafio"]]["falhas"] == 2
+    vida = segunda["mundo"]["vida"]
+    terceira = _play("escalo o muro molhado de novo", intent, world=segunda["mundo"], seed="h", hero=hero)
+    assert terceira["rolagem"]["comCusto"] is True
+    assert terceira["rolagem"]["resultado"] == "sucesso"
+    assert terceira["rolagem"]["dados"] == []  # sem nova rolagem
+    assert terceira["mundo"]["vida"] == vida  # o custo não é PV
+    assert any("passa" in linha and "custo" in linha for linha in terceira["linhas"])
+    # Depois disso o obstáculo está superado.
+    depois = _play("escalo o muro molhado", intent, world=terceira["mundo"], seed="i", hero=hero)
+    assert any("já resolvido" in linha for linha in depois["linhas"])
+
+
+def test_prompts_proibem_repetir_o_teste():
+    from app.story import SYSTEM_PROMPT
+
+    assert "Não peça o mesmo teste duas vezes seguidas" in ARBITER_PROMPT
+    assert "nunca peça o mesmo teste de novo" in SYSTEM_PROMPT
+    assert '"comCusto": true' in SYSTEM_PROMPT
