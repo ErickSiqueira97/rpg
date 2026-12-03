@@ -299,12 +299,14 @@
     if (!novas.length) return;
     animando = true;
     try {
-      mesaModulo = mesaModulo || await import("/static/mesa/mesa-jogo.js?v=11");
+      mesaModulo = mesaModulo || await import("/static/mesa/mesa-jogo.js?v=12");
       const host = $("#grupo-dados");
       host.replaceChildren();
       for (const r of novas.sort((a, b) => a.ordem - b.ordem)) {
         marcarVista(r.id);
-        await mesaModulo.jogarPedido(host, r.mesa, { ...(r.visual || {}), semClique: true, titulo: r.nome, ator: r.nome });
+        // O ritmo (Normal/Rápido) é de quem assiste: vem do perfil deste jogador.
+        const ritmo = typeof visualDaMesa === "function" ? visualDaMesa().ritmo : undefined;
+        await mesaModulo.jogarPedido(host, r.mesa, { ...(r.visual || {}), ritmo, semClique: true, titulo: r.nome, ator: r.nome });
       }
     } catch (erro) {
       console.warn("Mesa de dados não abriu:", erro);
