@@ -101,7 +101,7 @@ export function pedidoDeExemplo(encaixeId, natural = encaixeId === "efeito" ? 20
 // Peso extra que cada visual baixa na primeira vez que entra numa mesa (KB, já comprimido).
 // Só o que a mesa de verdade usa: a miniatura da loja não baixa textura.
 export const PESO_EXTRA_KB = {
-  tabuleiro: { padrao: 39, taverna: 24, conves: 24, observatorio: 15, obsidiana: 39, carta: 0 },
+  tabuleiro: { padrao: 39, taverna: 15, conves: 24, observatorio: 15, obsidiana: 39, carta: 0 },
   aparencia: { padrao: 11 },
 };
 export function pesoExtra(encaixeId, visual) {
