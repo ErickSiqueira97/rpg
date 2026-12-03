@@ -34,3 +34,13 @@ test("texturas e estúdio dos dados existem, são pequenos e versionados", async
   }
   for (const [id, ap] of Object.entries(APARENCIAS)) if (ap.textura) assert.ok(TEXTURAS_DOS_DADOS[ap.textura], id);
 });
+
+test("Cristal Arcano é claro e translúcido, com arestas acesas e número escuro bem legível", async () => {
+  const { luminancia } = await import("../../static/mesa/temas.js");
+  const c = APARENCIAS.cristal_arcano;
+  assert.ok(luminancia(c.face) > 0.35, "face clara, não azul-marinho");
+  assert.ok(c.opacidade < 1 && c.arestas);
+  assert.ok(c.fisico.transmissao <= 0.5, "transmissão leve: não escurece no fundo escuro");
+  assert.ok(contraste(c.numero, c.face) >= 7);
+  assert.ok(contraste(APARENCIAS.coral.numero, APARENCIAS.coral.face) >= 7);
+});

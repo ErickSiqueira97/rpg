@@ -20,9 +20,9 @@ export const APARENCIAS = {
   coral: {
     nome: "Coral",
     gratis: false,
-    face: "#e9897a",
-    faceBorda: "#f6c3b4",
-    numero: "#4a1410",
+    face: "#f09d8e",
+    faceBorda: "#fad0c4",
+    numero: "#3a0c09",
     contorno: "rgba(255,236,226,.6)",
     rugosidade: 0.5,
     metal: 0.05,
@@ -61,17 +61,20 @@ export const APARENCIAS = {
   cristal_arcano: {
     nome: "Cristal Arcano",
     gratis: false,
-    face: "#4466c4",
-    faceBorda: "#8eaaf2",
-    numero: "#ffffff",
-    contorno: "rgba(20,30,90,.6)",
-    rugosidade: 0.08,
+    // Cristal claro e gelado, número entalhado em azul-noite (contraste alto) e arestas acesas.
+    face: "#9fbcf6",
+    faceBorda: "#eef3ff",
+    numero: "#0e1848",
+    contorno: "rgba(255,255,255,.75)",
+    rugosidade: 0.06,
     metal: 0,
-    opacidade: 0.74,
-    emissivo: "#1b2c66",
-    brilho: "#bcd2ff",
-    // Vidro: transmissão e refração na qualidade alta; nas outras, translúcido com verniz e reflexo.
-    fisico: { transmissao: 0.7, ior: 1.5, espessura: 1.1, atenuacao: "#4a6fd0", verniz: 1, vernizRugosidade: 0.04 },
+    opacidade: 0.88,
+    emissivo: "#16224a",
+    brilho: "#d6e4ff",
+    arestas: "#f2f6ff",
+    // Vidro: na alta, transmissão leve e clara (sem escurecer); na média e na baixa, translúcido
+    // com verniz e brilho, sem transmissão.
+    fisico: { transmissao: 0.35, ior: 1.5, espessura: 0.6, atenuacao: "#dce8ff", verniz: 1, vernizRugosidade: 0.03 },
   },
   chamas_eternas: {
     nome: "Chamas Eternas",
