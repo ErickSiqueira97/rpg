@@ -46,6 +46,34 @@ def _marcos(roteiro_id: str) -> list[tuple[str, str]]:
     return [(m[0], m[1]) for m in (script.markers if script else ())]
 
 
+# Objetivos das histórias em grupo (não têm mapa): o que fazer, antes de cumprir.
+OBJETIVOS_SEM_MAPA = {
+    ("grupo-corvo-marinho", "diarioEncontrado"): "Encontrar o diário de bordo",
+    ("grupo-corvo-marinho", "caranguejoSuperado"): "Superar o Caranguejo-Rei",
+    ("grupo-corvo-marinho", "destinoCarga"): "Decidir o destino da carga",
+    ("grupo-contencao-1", "chamadoDescoberto"): "Descobrir o chamado",
+    ("grupo-contencao-1", "arautoSuperado"): "Superar o Arauto",
+    ("grupo-contencao-1", "destinoDosConhecidos"): "Decidir o destino dos Ecos conhecidos",
+    ("grupo-contencao-2", "pastorIdentificado"): "Descobrir quem toca o sino",
+    ("grupo-contencao-2", "campeaoSuperado"): "Superar o Eco-Campeão",
+    ("grupo-contencao-2", "destinoDosEcos"): "Decidir o destino dos Ecos pessoais",
+    ("grupo-contencao-3", "ponteSegura"): "Garantir a ponte até a lua alta",
+    ("grupo-contencao-3", "pastorSuperado"): "Superar o Pastor de Cinzas",
+    ("grupo-contencao-3", "destinoDoSino"): "Decidir o destino do sino",
+}
+
+
+def objetivo_do_marco(roteiro_id: str, chave: str, rotulo: str) -> str:
+    """Como um marco aparece ANTES de cumprido: um objetivo ("Investigar o farol"), não o resultado
+    ("Causa do farol descoberta"). Vem do mapa da missão (campo "pendente") ou da tabela acima;
+    sem nenhum dos dois, um texto legível que não soa como feito."""
+    dados = _dados(f"missao-{roteiro_id}") if roteiro_id else None
+    for obj in (dados or {}).get("objetivos") or []:
+        if obj.get("marco") == chave and obj.get("pendente"):
+            return str(obj["pendente"])
+    return OBJETIVOS_SEM_MAPA.get((roteiro_id, chave)) or f"A cumprir: {rotulo or chave}"
+
+
 def _filtrar_segredos(mapa: dict) -> dict:
     """Remove nós secretos (e as arestas que tocavam neles); o campo 'segredo' não sai do servidor."""
     secretos = {no["id"] for no in mapa["nos"] if no.get("segredo")}

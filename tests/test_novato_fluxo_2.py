@@ -100,3 +100,46 @@ def test_selo_novo_na_tela():
     app = (STATIC / "app.js").read_text(encoding="utf-8")
     assert 'html("span", "inv-novo", "Novo")' in js
     assert '"/mochila/vista"' in app
+
+
+# ------------------------------------------------------------------ item 3: etapas como objetivos
+
+
+def test_todo_marco_tem_objetivo_legivel_antes_de_cumprir():
+    from app.grupo_historias import HISTORIAS
+    from app.mapas import objetivo_do_marco
+    from app.missions import CATALOG
+    from app.sagas import ATOS
+
+    scripts = [*CATALOG.values(), *ATOS.values(), *[ato.script for h in HISTORIAS.values() for ato in h.atos]]
+    for script in scripts:
+        for chave, rotulo, _tipo in script.markers:
+            objetivo = objetivo_do_marco(script.id, chave, rotulo)
+            assert objetivo and objetivo != rotulo, (script.id, chave)
+            assert not objetivo.startswith("A cumprir"), (script.id, chave)  # todos têm texto próprio
+    assert objetivo_do_marco("farol-de-vespera", "guardiaoDerrotado", "Guardião superado") == "Passar pelo Guardião"
+    assert objetivo_do_marco("x", "y", "Algo feito") == "A cumprir: Algo feito"  # fallback
+
+
+def test_preparacao_e_mundo_mostram_objetivos():
+    import asyncio
+
+    import httpx
+
+    from app.config import Settings
+    from app.engine.npcs import mundo_publico
+    from app.factory import create_app
+
+    async def missoes():
+        app = create_app(Settings(database_path=":memory:", fake=True, moderation="off"))
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as http:
+            return (await http.get("/api/missoes")).json()["missoes"]
+
+    farol = asyncio.run(missoes())[0]
+    assert [o["objetivo"] for o in farol["objetivos"]] == ["Investigar o farol", "Passar pelo Guardião", "Decidir o destino da caixa"]
+    assert farol["objetivos"][1]["titulo"] == "Guardião superado"  # o texto de feito continua
+    antigo = {"roteiroId": "farol-de-vespera", "marcosConclusao": [{"id": "causaDescoberta", "rotulo": "Causa do farol descoberta", "tipo": "narrativo"}]}
+    assert mundo_publico(antigo)["marcosConclusao"][0]["objetivo"] == "Investigar o farol"
+
+    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    assert 'titulo: o.objetivo || "A cumprir: " + o.titulo, caixa: "vazia"' in js

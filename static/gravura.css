@@ -3685,3 +3685,8 @@ body:has(#jogo:not([hidden])) > .barra-superior #abrir-feedback { display: none;
 /* Rodada 2, item 2: selo "Novo" no item que acabou de entrar na mochila. */
 .gravura .inventario .inv-celula { position: relative; }
 .gravura .inventario .inv-novo { position: absolute; top: 0.15rem; right: 0.15rem; padding: 0.05rem 0.35rem; border-radius: 0.6rem; background: var(--carmim); color: #fff8ea; font: 600 var(--fs-min)/1.2 var(--texto); letter-spacing: 0.04em; pointer-events: none; }
+
+/* Rodada 2, item 3: etapas antes de cumprir como objetivos com caixa vazia; cumpridas, com a marca. */
+.hist-ato-caixa { display: inline-block; width: 0.85em; height: 0.85em; margin-right: 0.15rem; border: 1.5px solid currentColor; border-radius: 2px; vertical-align: -0.08em; color: var(--sepia, #5a3f27); }
+.hist-ato-caixa[data-caixa="feita"] { background: var(--ouro, #a8822a); border-color: var(--ouro, #a8822a); }
+#jogo .marcos li[data-feito="false"]::before { content: ""; display: inline-block; width: 0.7em; height: 0.7em; margin: 0 0.4em 0 0.1em; border: 1.5px solid currentColor; border-radius: 2px; vertical-align: -0.05em; }

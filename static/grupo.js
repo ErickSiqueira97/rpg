@@ -205,7 +205,7 @@
     // Objetivo e marcos
     const marcos = $("#grupo-marcos");
     marcos.replaceChildren(el("p", { className: "grupo-objetivo", textContent: d.objetivo || "" }),
-      el("ul", {}, d.marcos.map((m) => el("li", { className: m.feito ? "feito" : "", textContent: (m.feito ? "✓ " : "· ") + m.rotulo }))));
+      el("ul", {}, d.marcos.map((m) => el("li", { className: m.feito ? "feito" : "", textContent: m.feito ? "✓ " + m.rotulo : "☐ " + (m.objetivo || m.rotulo) }))));
     // Inimigos em cada frente (só os que já entraram em cena).
     if (d.inimigosPorFrente && d.inimigosPorFrente.length) {
       marcos.append(el("ul", { className: "grupo-inimigos" }, d.inimigosPorFrente.map((i) =>
