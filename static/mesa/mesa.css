@@ -68,6 +68,7 @@
 }
 .mesa-jogo .mesa-dados { margin: 0.4rem 0; max-height: 46vh; }
 .mesa-jogo .mesa-faixa + .mesa-dados { margin-top: 0.3rem; }
+/* Fim da cena: a barra, a faixa e a mesa saem; o cartão fica só com a lista. */
 .mesa-jogo-titulo { margin: 0; font-variant: small-caps; letter-spacing: 0.04em; color: var(--ouro-texto, var(--ouro, #d4b06a)); }
 .mesa-jogo-controles { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
 /* :is(#id) dá a especificidade de um id: os botões genéricos do jogo não apagam o destaque. */
@@ -98,24 +99,30 @@
 .mesa-jogo:focus { outline: none; }
 .mesa-jogo-dica { flex-basis: 100%; margin: 0; font: italic 0.85rem/1.3 var(--texto, serif); color: var(--sepia, #a6a39a); }
 .mesa-jogo-dica[hidden] { display: none; }
-:is(#log, #duelo-log, main, dialog) .mesa-jogo .mesa-jogo-ritmo-opcao[aria-pressed="true"] { color: var(--ouro-texto, var(--ouro, #d4b06a)); border-color: var(--ouro, #d4b06a); box-shadow: inset 0 -2px 0 var(--ouro, #d4b06a); }
-.mesa-jogo-ritmo { display: inline-flex; align-items: center; gap: 0; margin-left: auto; }
-.mesa-jogo-ritmo-rotulo { margin-right: 0.4rem; font: italic 0.85rem/1 var(--texto, serif); color: var(--sepia, #a6a39a); }
+/* Barra de cima (Pular + Ritmo): uma linha só, antes da faixa e da mesa, nunca empurrada.
+   Cada botão tem pelo menos 44 px de altura e de largura (área de toque). */
+.mesa-jogo-barra { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; margin: 0.35rem 0 0; flex-wrap: nowrap; }
+.mesa-jogo-ritmo { display: inline-flex; align-items: center; gap: 0; flex: none; }
 .mesa-jogo-ritmo-opcao + .mesa-jogo-ritmo-opcao { border-left-width: 0 !important; }
+:is(#log, #duelo-log, main, dialog) .mesa-jogo .mesa-jogo-ritmo-opcao[aria-pressed="true"] { color: var(--ouro-texto, var(--ouro, #d4b06a)); border-color: var(--ouro, #d4b06a); box-shadow: inset 0 -3px 0 var(--ouro, #d4b06a); }
 :is(#log, #duelo-log, main, dialog) .mesa-jogo :is(.mesa-jogo-pular, .mesa-jogo-ritmo-opcao) {
   /* Mesmo desenho do .botao-secundario da gravura (versalete sépia, filete). */
   font: 600 0.75rem/1 var(--texto, serif);
   text-transform: uppercase;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   color: var(--sepia, #a6a39a);
   border: 1px solid var(--filete, #8a6c4c);
-  min-height: 2.75rem;
+  min-height: 44px;
+  min-width: 44px;
   margin: 0;
-  padding: 0.3rem 0.8rem;
+  padding: 0.3rem 0.75rem;
   border-radius: 0;
   background: transparent;
   cursor: pointer;
+  white-space: nowrap;
+  flex: none;
 }
+:is(#log, #duelo-log, main, dialog) .mesa-jogo .mesa-jogo-pular { color: var(--carmim, #8c1c22); border-color: currentColor; }
 .mesa-jogo-lista { list-style: none; margin: 0.4rem 0 0; padding: 0; font-size: 0.9rem; color: var(--fg, #e8e6dc); }
 .mesa-jogo-item { padding: 0.1rem 0; }
 .mesa-jogo-item[data-quem="inimigo"], .mesa-jogo-item[data-quem="perigo"] { color: var(--muted, #a6a39a); }
@@ -193,10 +200,14 @@
   100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 }
 @media (max-width: 420px) {
-  .mesa-faixa { font-size: 0.92rem; padding: 0.3rem 0.55rem; }
-  .mesa-destaque { padding: 0.6rem 0.9rem 0.7rem; }
-  .mesa-destaque-soma { font-size: 1.1rem; }
-  .mesa-jogo-ritmo { margin-left: 0; }
+  .mesa-faixa { font-size: 0.9rem; padding: 0.35rem 0.55rem; }
+  .mesa-destaque { padding: 0.5rem 0.8rem 0.6rem; gap: 0.15rem; }
+  .mesa-destaque-numero { font-size: 2.9rem; }
+  .mesa-destaque-soma { font-size: 1.05rem; }
+  .mesa-destaque-selo { font-size: 1rem; }
+  :is(#log, #duelo-log, main, dialog) .mesa-jogo :is(.mesa-jogo-pular, .mesa-jogo-ritmo-opcao) { padding: 0.3rem 0.6rem; letter-spacing: 0.06em; }
+  /* No celular a mesa fica um pouco mais baixa: barra + faixa + mesa + lançar cabem na crônica. */
+  .mesa-jogo .mesa-dados { aspect-ratio: 16 / 11; min-height: 190px; max-height: 34vh; max-height: 34dvh; }
 }
 
 /* Coleção da mesa no painel "Aparência" */
