@@ -1368,7 +1368,11 @@ async function carregarFichas() {
     titulo.append(seletor);
     const arq = document.createElement("p");
     arq.className = "ficha-arquetipo";
-    arq.textContent = ficha.arquetipo + " · nível " + (ficha.nivel || 1);
+    // A classe num span próprio: no celular o cartão vira uma linha (nome, nível e vida) e ela sai.
+    const classe = document.createElement("span");
+    classe.className = "ficha-classe";
+    classe.textContent = ficha.arquetipo + " · ";
+    arq.append(classe, document.createTextNode("nível " + (ficha.nivel || 1)));
     const vida = document.createElement("p");
     vida.className = "ficha-vida";
     const barra = document.createElement("span");
