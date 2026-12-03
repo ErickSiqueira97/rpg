@@ -300,3 +300,35 @@ dialog.loja .loja-abas [role=tab] { margin: 0 0 -1px; min-height: 2.75rem; white
   background: linear-gradient(rgba(30, 20, 10, 0.08), rgba(30, 20, 10, 0.25)), url("/static/art/mapa.svg?v=3") center / cover;
   box-shadow: inset 0 0 0 3px #2e2014, inset 0 0 50px rgba(60, 35, 10, 0.55);
 }
+
+/* Etapa 3: crítico (20 natural) do seu d20. Só visual.
+   O título fica no destaque (texto e cor, também com movimento reduzido); tremor e clarão
+   só quando o aparelho aceita movimento. */
+.mesa-destaque-momento { font: 700 1.35rem/1 Georgia, "Times New Roman", serif; letter-spacing: 0.14em; text-transform: uppercase; }
+.mesa-destaque[data-momento="critico"] .mesa-destaque-momento { color: #ffe39a; text-shadow: 0 0 10px rgba(255, 196, 80, 0.85), 0 2px 0 #000; }
+.mesa-destaque[data-momento="critico"] { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 42px rgba(255, 205, 100, 0.7); }
+.mesa-dados::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; border-radius: inherit; }
+.mesa-dados[data-momento="critico"]::after { background: radial-gradient(ellipse at 50% 55%, rgba(255, 214, 120, 0.32), transparent 65%); }
+@media (prefers-reduced-motion: no-preference) {
+  .mesa-dados[data-momento="critico"] { animation: mesa-tremor-critico 380ms cubic-bezier(.36, .07, .19, .97) both; }
+  .mesa-dados[data-momento="critico"]::after { animation: mesa-clarao 900ms ease-out both; }
+  .mesa-destaque[data-momento="critico"] .mesa-destaque-momento { animation: mesa-momento-entra 600ms cubic-bezier(.2, 1.4, .4, 1) both; }
+}
+@keyframes mesa-tremor-critico {
+  0%, 100% { transform: translate(0, 0); }
+  15% { transform: translate(-5px, 3px); }
+  30% { transform: translate(5px, -3px); }
+  45% { transform: translate(-4px, -2px); }
+  60% { transform: translate(3px, 2px); }
+  80% { transform: translate(-1px, 1px); }
+}
+@keyframes mesa-clarao { 0% { opacity: 0; } 20% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes mesa-momento-entra { 0% { opacity: 0; transform: scale(1.6); } 100% { opacity: 1; transform: scale(1); } }
+/* O título já diz "Crítico!": o selo repetiria a palavra. */
+.mesa-destaque[data-momento="critico"] .mesa-destaque-selo { display: none; }
+@media (max-width: 420px) {
+  .mesa-destaque-momento { font-size: 1rem; letter-spacing: 0.1em; }
+  .mesa-destaque[data-momento] { gap: 0.05rem; padding-top: 0.4rem; padding-bottom: 0.45rem; }
+  .mesa-destaque[data-momento] .mesa-destaque-numero { font-size: 2.5rem; }
+  .mesa-destaque[data-momento] .mesa-destaque-selo { padding: 0.1rem 0.7rem; }
+}
