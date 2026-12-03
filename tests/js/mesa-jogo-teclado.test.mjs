@@ -146,26 +146,34 @@ test("no ritmo Rápido o d20 rola sozinho; a opção antiga pularAnimacao vale c
   }
 });
 
-test("faixa do passo: rótulo, fórmula com o modificador do motor e o valor; destaque com a soma", async () => {
+test("faixa do passo: rótulo, conta e valor final; inimigo com o mesmo placar; cartão em ordem", async () => {
   const host = new No("div");
   const faixas = [];
-  let destaque = null;
+  const destaques = [];
   const abrirMesa = async (area) => ({
     modo: "falsa",
     lancar: async () => {
       const f = host.achar("mesa-faixa");
-      faixas.push([f.achar("mesa-faixa-passo").textContent, f.achar("mesa-faixa-rotulo").textContent, f.achar("mesa-faixa-formula").textContent]);
+      const linhas = f.children.filter((c) => c.className === "mesa-faixa-linha").map((c) => c.textContent);
+      faixas.push([f.achar("mesa-faixa-passo").textContent, f.achar("mesa-faixa-rotulo").textContent, linhas[0]]);
     },
     pular: () => {},
     limpar: () => {},
-    fechar: () => { destaque = destaque || area.achar("mesa-destaque"); },
+    fechar: () => {},
   });
+  const espiar = setInterval(() => {
+    const d = host.achar("mesa-destaque");
+    if (d && !destaques.includes(d)) destaques.push(d);
+  }, 1);
   const combate = {
     grupos: [
-      { rotulo: "Sua iniciativa", quem: "iniciativa", lado: "jogador", dados: [{ tipo: "d20", valor: 15 }] },
-      { rotulo: "Iniciativa de Guardião", quem: "iniciativa", lado: "inimigo", dados: [{ tipo: "d20", valor: 9 }] },
-      { rotulo: "Seu ataque", quem: "jogador", lado: "jogador", dados: [{ tipo: "d20", valor: 14 }] },
-      { rotulo: "Seu dano", quem: "jogador", dados: [{ tipo: "d8", valor: 6 }], conta: "D8 6 + modificador 3 = 9 cortante" },
+      { rotulo: "Sua iniciativa", quem: "iniciativa", lado: "jogador", acao: "a0", dados: [{ tipo: "d20", valor: 15 }], iniciativaConta: { mod: 3, total: 18, atributo: "Agilidade" } },
+      { rotulo: "Iniciativa de Goblin", quem: "iniciativa", lado: "inimigo", acao: "a1", dados: [{ tipo: "d20", valor: 9 }], iniciativaConta: { mod: 0, total: 9 } },
+      { rotulo: "Seu ataque", quem: "jogador", lado: "jogador", acao: "a2", dados: [{ tipo: "d20", valor: 14 }] },
+      { rotulo: "Seu dano", quem: "jogador", acao: "a2", dados: [{ tipo: "d8", valor: 6 }] },
+      { rotulo: "Ataque de Goblin", quem: "inimigo", lado: "inimigo", acao: "a3", dados: [{ tipo: "d20", valor: 9 }], ataque: { usado: 9, mod: 3, total: 12, ca: 14, resultado: "erro" } },
+      { rotulo: "Ataque de Lobo", quem: "inimigo", lado: "inimigo", acao: "a4", dados: [{ tipo: "d20", valor: 20 }], ataque: { usado: 20, mod: 2, total: 22, ca: 14, resultado: "critico" } },
+      { rotulo: "Dano de Lobo", quem: "inimigo", lado: "inimigo", acao: "a4", dados: [{ tipo: "d6", valor: 3 }, { tipo: "d6", valor: 2 }], danoConta: { mod: 2, bruto: 7, final: 7 }, pv: { antes: 14, depois: 7 } },
     ],
     iniciativa: { veredito: "Você começa.", explicacao: "" },
     resumo: {
@@ -173,17 +181,28 @@ test("faixa do passo: rótulo, fórmula com o modificador do motor e o valor; de
       modificadores: [{ rotulo: "Força", valor: 3 }, { rotulo: "Proficiência", valor: 2 }],
     },
   };
-  await jogarPedido(host, combate, { abrirMesa, ritmo: "rapido", pausas: { passo: 0, veredito: 0, destaque: 0 } });
+  await jogarPedido(host, combate, { abrirMesa, ritmo: "rapido", pausas: { passo: 5, veredito: 0, destaque: 5 } });
+  clearInterval(espiar);
   assert.deepEqual(faixas, [
-    ["Passo 1 de 5", "Sua iniciativa", "d20"],
-    ["Passo 2 de 5", "Iniciativa de Guardião", "d20"],
-    ["Passo 4 de 5", "Seu ataque", "d20 + 5"],
-    ["Passo 5 de 5", "Seu dano", "d8"],
+    ["Passo 1 de 7", "Sua iniciativa", "d20 + 3 (Agilidade)"],
+    ["Passo 2 de 7", "Iniciativa de Goblin", "d20"],
+    ["Passo 4 de 7", "Seu ataque", "d20 + 5"],
+    ["Passo 5 de 7", "Seu dano", "d8"],
+    ["Passo 6 de 7", "Ataque de Goblin", "d20 + 3"],
+    ["Passo 7 de 7", "Ataque de Lobo", "d20 + 2"],
   ]);
-  const resumo = host.achar("mesa-jogo-resumo");
-  assert.equal(resumo.achar("mesa-placar-numero").textContent, "19");
-  assert.equal(resumo.achar("mesa-placar-soma").textContent, "14 + 5 = 19");
-  assert.equal(resumo.achar("mesa-placar-selo").textContent, "Acerto");
+  // Destaque central também nos ataques do inimigo, com o selo do crítico marcado como dele.
+  const lobo = destaques.find((d) => d.dataset.lado === "inimigo" && d.dataset.tom === "critico");
+  assert.ok(lobo, "crítico do inimigo tem destaque próprio");
+  assert.deepEqual(lobo.children.map((c) => c.textContent), ["22", "20 + 2 = 22", "contra CA 14", "Crítico", "7 de dano · PV 14 → 7"]);
+  // Cartão final em ordem: iniciativa, quem começa, o seu ataque (placar), seu dano, Goblin, Lobo.
+  const itens = host.achar("mesa-jogo-lista").children;
+  assert.deepEqual(itens.map((c) => c.dataset.quem || c.className), [
+    "iniciativa", "iniciativa", "mesa-jogo-veredito", "jogador", "jogador", "inimigo", "inimigo",
+  ]);
+  assert.equal(itens[0].textContent, "Sua iniciativa: 15 + 3 = 18");
+  assert.equal(itens[3].achar("mesa-placar-soma").textContent, "14 + 5 = 19");
+  assert.equal(itens[5].achar("mesa-placar-selo").textContent, "Erro");
 });
 
 test("o cartão do ataque do jogador termina com 'Seu ataque', não com o ataque do inimigo que veio depois", async () => {

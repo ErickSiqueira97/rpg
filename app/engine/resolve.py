@@ -1981,6 +1981,9 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
         reaction_lines: list[str] = []
         if hit and not crit:
             reaction_lines, hit = _react_on_hit(world, sheet, total, player_ac)
+        # Só para a mesa de dados: a conta do ataque como o motor a fechou (não muda nenhum número).
+        anotar(f"{seed}|{index}", ataque={"usado": used, "mod": atk, "total": total, "ca": player_ac,
+                                          "resultado": "critico" if crit else ("acerto" if hit else "erro")})
         if not hit:
             lines.append(f"{head}: {used} + {atk} = {total} vs CA {player_ac} — erro.")
             lines.extend(reaction_lines)
@@ -1997,7 +2000,10 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
         # A mesa mostra a conta inteira do dano: dados + modificador = total (e a resistência, se houver).
         anotar(f"{seed}|{index}", nome=str(name), dano={"mod": int(enemy.get("danoMod") or 2), "bruto": raw,
                                                         "final": damage, "tipo": dmg_type})
+        vida_antes = int(world.get("vida") or 0)
         _apply_damage(world, damage, mode=mode, profile=profile, crit=crit, sheet=sheet)
+        # Só para a mesa: PV do herói antes e depois deste golpe, como o motor deixou.
+        anotar(f"{seed}|{index}", pv={"antes": vida_antes, "depois": int(world.get("vida") or 0)})
         if damage > 0:
             enemy["feriuHeroi"] = True
         tag = "crítico" if crit else "acerto"
@@ -2046,15 +2052,17 @@ def _rolar_iniciativa(character, world: dict, seed: str, abriu: bool = False) ->
     for index, enemy in enumerate(_active_enemies(world)):
         nome = str(enemy.get("nome") or "Opositor")
         mod = int(enemy.get("iniciativa") or 0)
-        anotar(f"{seed}|iniciativa|{index}", nome=nome)
+        anotar(f"{seed}|iniciativa|{index}", nome=nome, mod=mod)
         _d, d20, _m = roll_d20(roller(f"{seed}|iniciativa|{index}"), False, surpresos)
+        anotar(f"{seed}|iniciativa|{index}", total=d20 + mod)
         ordem.append({"chave": _enemy_key(enemy), "nome": nome, "heroi": False, "d20": d20, "mod": mod, "valor": d20 + mod})
     # Ordem estável: maior total primeiro; empate fica com o herói (e entre inimigos, a ordem de entrada).
     ordem.sort(key=lambda item: (-item["valor"], 0 if item["heroi"] else 1))
     world["iniciativa"] = {"ativa": True, "ordem": ordem, "vez": "heroi", "rodada": 1}
     veredito = _veredito_iniciativa(ordem, abriu)
     # A mesa mostra o veredito depois dos dados da iniciativa (app/engine/dados.py).
-    anotar(seed + "|iniciativa|heroi", veredito=veredito, abriu=abriu, explicacao=EXPLICA_INICIATIVA)
+    anotar(seed + "|iniciativa|heroi", veredito=veredito, abriu=abriu, explicacao=EXPLICA_INICIATIVA,
+           mod=hero_mod, total=hero_d20 + hero_mod, atributo="Agilidade")
     partes = [f"{'Você' if item['heroi'] else item['nome']} {item['valor']} (d20 {item['d20']} {'+' if item['mod'] >= 0 else '−'} {abs(item['mod'])})"
               for item in ordem]
     return ["🎲 Iniciativa rolada: " + ", ".join(partes) + ". " + veredito + (" (Inimigos surpresos: Desvantagem.)" if surpresos else "")]
@@ -2102,8 +2110,9 @@ def _iniciativa_depois_da_acao(character, world: dict, seed: str) -> list[str]:
     for index, enemy in enumerate(novos):
         nome = str(enemy.get("nome") or "Opositor")
         mod = int(enemy.get("iniciativa") or 0)
-        anotar(f"{seed}|iniciativa|novo|{index}", nome=nome)
+        anotar(f"{seed}|iniciativa|novo|{index}", nome=nome, mod=mod)
         _d, d20, _m = roll_d20(roller(f"{seed}|iniciativa|novo|{index}"), False, False)
+        anotar(f"{seed}|iniciativa|novo|{index}", total=d20 + mod)
         ordem.append({"chave": _enemy_key(enemy), "nome": nome, "heroi": False, "d20": d20, "mod": mod, "valor": d20 + mod})
     vivos = {_enemy_key(e) for e in ativos}
     ordem = [item for item in ordem if item["heroi"] or item["chave"] in vivos]

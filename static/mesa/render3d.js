@@ -297,6 +297,7 @@ export class Mesa3D {
   }
 
   _limpar() {
+    this._limparArcano();
     for (const d of this.dados) this.scene.remove(d.grupo);
     this.dados = [];
   }
@@ -310,6 +311,8 @@ export class Mesa3D {
   reproduzir(dados, sim) {
     cancelAnimationFrame(this.raf);
     this.raf = 0;
+    // O pulso do lance anterior pode ainda estar correndo: deixa luz e materiais no estado final.
+    if (this._finalizar) this._finalizar();
     this.aquecer(); // se o lance veio antes do ocioso, o custo fica antes da animação, não no meio
     this._limpar();
     this._ajustar(dados.length);
@@ -327,14 +330,27 @@ export class Mesa3D {
     // Teto de duração: lance raro e longo é acelerado para não atrasar a narrativa.
     // Ritmo Rápido (perfil): a mesma trajetória, reproduzida mais depressa e com teto menor.
     const anim = escolher(ANIMACOES, this.animacao);
+    // Tetos: Normal 1,3 s, Rápido 0,9 s (o Arcano ganha um pouco mais, para o rastro aparecer).
     const rapido = this.ritmo === "rapido";
-    const vel = Math.max(anim.velocidade * (rapido ? 1.8 : 1), ((sim.passos - 1) * PASSO) / (rapido ? 1.1 : 2.2));
+    const teto = (rapido ? 0.8 : 1.1) + (anim.tetoExtra || 0);
+    const vel = Math.max(anim.velocidade * (rapido ? 1.8 : 1), ((sim.passos - 1) * PASSO) / teto);
+    const arcano = anim.arcano ? this._prepararArcano(anim) : null;
     const ef = escolher(EFEITOS, this.efeito);
     const total = (sim.passos - 1) * PASSO / vel;
     let inicio = 0;
     let anterior = 0;
     const qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
-    return new Promise((resolve) => {
+    return new Promise((resolveFinal) => {
+      // O lance "termina" quando os dados param: o pulso de luz depois disso corre junto com a
+      // pausa em que o valor fica na tela (não soma tempo à cena).
+      let resolvido = false;
+      this._finalizar = () => {
+        this._finalizar = null;
+        for (const d of this.dados) d.mesh.material.emissiveIntensity = d.destaque && ef.duracao ? 0.25 : 1;
+        this.pulso.intensity = 0;
+        if (arcano) this._quadroArcano(arcano, Infinity, total, sim.passos - 1);
+      };
+      const resolve = (v) => { if (!resolvido) { resolvido = true; resolveFinal(v); } };
       this._terminar = () => { this._pularPara = true; };
       this._pularPara = false;
       const quadro = (agora) => {
@@ -380,12 +396,13 @@ export class Mesa3D {
         } else {
           this.pulso.intensity = 0;
         }
+        if (arcano) this._quadroArcano(arcano, t, total, f);
         this.renderer.render(this.scene, this.camera);
+        if (t >= total) resolve({ ms: Math.round(performance.now() - inicio) });
         if (t < total + ef.duracao) {
           this.raf = requestAnimationFrame(quadro);
         } else {
-          for (const d of this.dados) d.mesh.material.emissiveIntensity = d.destaque && ef.duracao ? 0.25 : 1;
-          this.pulso.intensity = 0;
+          this._finalizar();
           this.renderer.render(this.scene, this.camera);
           this.raf = 0;
           resolve({ ms: Math.round(performance.now() - inicio) });
@@ -410,6 +427,119 @@ export class Mesa3D {
 
   pular() {
     if (this._terminar) this._terminar();
+  }
+
+  // ---- Lance Arcano (cosmético): arestas acesas, halo, um clarão único e rastro curto.
+  // Só recursos do núcleo: LineSegments, MeshBasicMaterial aditivo, PointLight e Points.
+  _prepararArcano(anim) {
+    const cor = new THREE.Color(anim.cor || "#a98bff");
+    if (!this.arc) {
+      this.arc = {
+        arestas: new Map(),
+        matAresta: new THREE.LineBasicMaterial({ color: cor, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false }),
+        matHalo: new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: 0.12, side: THREE.BackSide, blending: THREE.AdditiveBlending, depthWrite: false }),
+      };
+    }
+    const arc = this.arc;
+    for (const d of this.dados) {
+      if (!arc.arestas.has(d.tipo)) arc.arestas.set(d.tipo, new THREE.EdgesGeometry(d.mesh.geometry, 1));
+      const linhas = new THREE.LineSegments(arc.arestas.get(d.tipo), arc.matAresta);
+      linhas.scale.setScalar(1.005);
+      const halo = new THREE.Mesh(d.mesh.geometry, arc.matHalo);
+      halo.scale.setScalar(1.14);
+      d.mesh.add(linhas, halo);
+    }
+    // Textura de brilho (gradiente radial em canvas): serve ao clarão e ao rastro.
+    {
+      if (!arc.brilho) {
+        const c = document.createElement("canvas");
+        c.width = c.height = 64;
+        const g = c.getContext("2d");
+        const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+        grad.addColorStop(0, "rgba(255,255,255,1)");
+        grad.addColorStop(0.35, "rgba(255,255,255,0.45)");
+        grad.addColorStop(1, "rgba(255,255,255,0)");
+        g.fillStyle = grad;
+        g.fillRect(0, 0, 64, 64);
+        arc.brilho = new THREE.CanvasTexture(c);
+      }
+    }
+    // Clarão: um sprite aditivo grande que acende e apaga uma vez no arremesso (0,25 s).
+    if (!arc.clarao) {
+      arc.clarao = new THREE.Sprite(new THREE.SpriteMaterial({ map: arc.brilho, color: cor, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
+      arc.clarao.renderOrder = 10;
+    }
+    this.scene.add(arc.clarao);
+    // Rastro: poucos pontos por dado, seguindo a trajetória já simulada (sai na qualidade baixa).
+    const N = 6;
+    let rastro = null;
+    if (this.qualidade !== "baixa") {
+      const n = this.dados.length * N;
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+      const cores = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) {
+        const k = 1 - (i % N) / N; // o ponto mais novo é o mais forte (aditivo: escuro = transparente)
+        cores.set([cor.r * k, cor.g * k, cor.b * k], i * 3);
+      }
+      geo.setAttribute("color", new THREE.BufferAttribute(cores, 3));
+      const mat = new THREE.PointsMaterial({ size: 1.1, map: arc.brilho, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+      rastro = new THREE.Points(geo, mat);
+      rastro.frustumCulled = false;
+      this.scene.add(rastro);
+    }
+    this.pulso.position.set(0, 4, 0);
+    return { cor, N, rastro };
+  }
+
+  _quadroArcano(arc, t, total, f) {
+    // Clarão único de 0,25 s no arremesso (seno: sobe e desce uma vez, sem piscar).
+    const CLARAO = 0.25;
+    const k = t >= 0 && t < CLARAO ? Math.sin((t / CLARAO) * Math.PI) : 0;
+    const parado = t >= total;
+    this.arc.matAresta.opacity = parado ? 0.35 : 0.45 + 0.55 * k;
+    this.arc.matHalo.opacity = parado ? 0.08 : 0.12 + 0.5 * k;
+    if (k > 0) {
+      this.pulso.color.copy(arc.cor);
+      this.pulso.intensity = k * 70;
+    }
+    // O clarão nasce onde os dados estão e cresce enquanto apaga.
+    const clarao = this.arc.clarao;
+    clarao.material.opacity = k * 0.95;
+    clarao.visible = k > 0;
+    if (k > 0 && this.dados.length) {
+      let x = 0, y = 0, z = 0;
+      for (const d of this.dados) { x += d.grupo.position.x; y += d.grupo.position.y; z += d.grupo.position.z; }
+      const n = this.dados.length;
+      clarao.position.set(x / n, y / n + 0.5, z / n);
+      clarao.scale.setScalar(4 + 7 * Math.min(1, t / CLARAO));
+    }
+    if (arc.rastro) {
+      arc.rastro.visible = !parado;
+      if (!parado) {
+        const pos = arc.rastro.geometry.attributes.position;
+        const i0 = Math.floor(f);
+        this.dados.forEach((d, di) => {
+          for (let j = 0; j < arc.N; j++) {
+            const o = Math.max(0, i0 - j * 3) * 7;
+            pos.setXYZ(di * arc.N + j, d.quadros[o], d.quadros[o + 1], d.quadros[o + 2]);
+          }
+        });
+        pos.needsUpdate = true;
+      }
+    }
+  }
+
+  _limparArcano() {
+    if (!this.arc) return;
+    for (const d of this.dados) d.mesh.clear();
+    if (this.arc.clarao) this.scene.remove(this.arc.clarao);
+    const r = this.scene.children.filter((c) => c.isPoints);
+    for (const p of r) {
+      this.scene.remove(p);
+      p.geometry.dispose();
+      p.material.dispose();
+    }
   }
 
   definirRitmo(r) {
@@ -439,6 +569,14 @@ export class Mesa3D {
     this.raf = 0;
     this.observador?.disconnect();
     this._limpar();
+    if (this.arc) {
+      for (const g of this.arc.arestas.values()) g.dispose();
+      this.arc.matAresta.dispose();
+      this.arc.matHalo.dispose();
+      this.arc.brilho?.dispose();
+      this.arc.clarao?.material.dispose();
+      this.arc = null;
+    }
     for (const { geo } of this.geos.values()) geo.dispose();
     this._liberarMateriais();
     this.geos.clear();

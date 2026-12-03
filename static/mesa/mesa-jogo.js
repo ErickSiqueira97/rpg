@@ -41,9 +41,11 @@ export function rotuloDeOutro(rotulo, nome) {
   return rotulo;
 }
 
-// Junta os grupos em etapas: o d20 do jogador é uma etapa com clique; grupos automáticos
-// seguidos do mesmo lado rolam juntos, para não alongar a cena.
-// A iniciativa nunca junta: cada lado rola o seu dado sozinho, com o seu rótulo e a sua cor.
+// Junta os grupos em etapas (passos). O d20 do jogador é um passo com clique; a iniciativa
+// nunca junta (cada lado rola o seu dado sozinho, com o seu rótulo e a sua cor).
+// Com o campo "acao" do servidor, só juntam o ataque e o dano do MESMO golpe (um passo por
+// inimigo e por ação). Sem ele (servidor antigo), grupos automáticos seguidos do mesmo lado
+// rolam juntos, exceto os do inimigo, que ficam um por passo.
 export function etapas(grupos) {
   const saida = [];
   for (const g of grupos || []) {
@@ -51,7 +53,10 @@ export function etapas(grupos) {
     const iniciativa = g.quem === "iniciativa";
     const dados = g.dados.map((d) => (g.lado ? { ...d, lado: g.lado } : d));
     const ultima = saida[saida.length - 1];
-    if (!clicar && !iniciativa && ultima && !ultima.clicar && ultima.quem === g.quem && ultima.dados.length + g.dados.length <= MAX_POR_LANCE) {
+    const cabe = ultima && !ultima.clicar && !ultima.iniciativa && ultima.quem === g.quem && ultima.dados.length + g.dados.length <= MAX_POR_LANCE;
+    const mesmaAcao = g.acao != null && ultima && ultima.grupos.every((x) => x.acao === g.acao);
+    const junta = g.acao != null ? mesmaAcao : g.quem !== "inimigo";
+    if (!clicar && !iniciativa && cabe && junta) {
       ultima.grupos.push(g);
       ultima.dados.push(...dados);
       continue;
@@ -124,16 +129,21 @@ export function explicaResumo(etapa, resumo) {
   return valores.length === resumo.dados.length && valores.every((v, i) => v === resumo.dados[i]);
 }
 
-// ---------------------------------------------------------------- sequência
-// A rolagem é contada como uma sequência de passos, sempre na mesma ordem que o servidor mandou
-// (iniciativa sua, iniciativa do inimigo, quem começa, a ação e o que vier depois). Cada passo
-// ganha uma faixa curta na mesa: "Passo 2 de 4 · Seu ataque · d20 + 5" e, ao parar, o valor.
 
-// Ritmo (salvo no perfil): Normal é devagar e pede o clique no seu d20; Rápido rola sozinho,
-// com pausas curtas. "Pular" vale só para a rolagem da vez. Nenhum dos dois muda número algum.
+// ---------------------------------------------------------------- sequência
+// A rolagem é contada como uma sequência de passos, na ordem que o servidor mandou (iniciativa
+// sua, iniciativa de cada inimigo, quem começa, a sua ação e a de cada inimigo). Cada passo
+// ganha uma faixa de altura fixa acima da mesa:
+//   PASSO 6 DE 9 · Ataque de Goblin
+//   d20 + 3 → 9 + 3 = 12 contra CA 14 · Erro
+//   d6 + 2 → 5 de dano · PV 14 → 7
+// Todos os números vêm do servidor; aqui só se escreve a conta que ele já fechou.
+
+// Ritmo (salvo no perfil): Normal pede o clique no seu d20; Rápido rola sozinho. "Pular" vale
+// só para a rolagem da vez. passo/veredito/destaque: quanto o valor final fica à vista (ms).
 export const RITMOS = {
-  normal: { nome: "Normal", passo: 900, veredito: 1600, destaque: 1800, clicar: true },
-  rapido: { nome: "Rápido", passo: 250, veredito: 600, destaque: 700, clicar: false },
+  normal: { nome: "Normal", passo: 800, veredito: 900, destaque: 1200, clicar: true },
+  rapido: { nome: "Rápido", passo: 400, veredito: 500, destaque: 700, clicar: false },
 };
 export function ritmoValido(r) {
   return r === "rapido" ? "rapido" : "normal";
@@ -141,19 +151,23 @@ export function ritmoValido(r) {
 
 const somaMods = (r) => (r.modificadores || []).reduce((t, m) => t + (Number(m.valor) || 0), 0);
 const comEspaco = (v) => (v >= 0 ? `+ ${v}` : `− ${Math.abs(v)}`);
+const comMod = (base, mod) => (mod ? `${base} ${comEspaco(mod)}` : base);
 
-// Fórmula curta do passo, antes de rolar: "d20 + 5" (o modificador vem do resumo do motor),
+// "2d6 + d8": os dados do grupo, contados por tipo.
+function formulaDosDados(dados) {
+  const contagem = new Map();
+  for (const d of dados) contagem.set(d.tipo, (contagem.get(d.tipo) || 0) + 1);
+  return [...contagem].map(([tipo, n]) => (n > 1 ? `${n}${tipo}` : tipo)).join(" + ");
+}
+
+// Fórmula curta do passo, antes de rolar: "d20 + 5" (modificador do resumo do motor),
 // "2d20 (vantagem) + 5", "2d6", "d8 + d6".
 export function formulaDaEtapa(etapa, resumo) {
   if (resumo && explicaResumo(etapa, resumo) && !resumo.efeito) {
     const n = (resumo.dados || []).length;
-    const base = n > 1 ? `${n}d20 (${resumo.modo})` : "d20";
-    const mod = somaMods(resumo);
-    return mod ? `${base} ${comEspaco(mod)}` : base;
+    return comMod(n > 1 ? `${n}d20 (${resumo.modo})` : "d20", somaMods(resumo));
   }
-  const contagem = new Map();
-  for (const d of etapa.dados) contagem.set(d.tipo, (contagem.get(d.tipo) || 0) + 1);
-  return [...contagem].map(([tipo, n]) => (n > 1 ? `${n}${tipo}` : tipo)).join(" + ");
+  return formulaDosDados(etapa.dados);
 }
 
 // Soma visível do resultado: "17 + 5 = 22". Só quando a conta do motor fecha com o d20 e os
@@ -167,9 +181,134 @@ export function somaDoResumo(r) {
   return natural + mod === r.total ? `${natural} ${comEspaco(mod)} = ${r.total}` : "";
 }
 
-// Valor de um grupo para a faixa: a conta do servidor, ou os dados como vieram.
+// Valor de um grupo: a conta do servidor, ou os dados como vieram.
 export function valorDoGrupo(g) {
   return g.conta || g.dados.map((d) => String(d.valor)).join(", ");
+}
+
+// Ataque do inimigo, com a conta que o motor fechou (grupo.ataque): placar igual ao seu.
+export function placarDoInimigo(g) {
+  const a = g && g.ataque;
+  if (!a || a.total == null) return null;
+  const mod = Number(a.mod) || 0;
+  let veredito = "Erro";
+  let tom = "falha";
+  if (a.resultado === "critico") { veredito = "Crítico"; tom = "critico"; }
+  else if (a.resultado === "acerto") { veredito = "Acerto"; tom = "sucesso"; }
+  else if (a.usado === 1) veredito = "Erro (1 natural)";
+  const fecha = a.usado != null && a.usado + mod === a.total;
+  return {
+    numero: a.total,
+    soma: fecha ? (mod ? `${a.usado} ${comEspaco(mod)} = ${a.total}` : `${a.total}`) : "",
+    contra: a.ca != null ? `contra CA ${a.ca}` : "",
+    veredito, tom, lado: "inimigo",
+  };
+}
+
+// Dano de um golpe: fórmula "d6 + 2" e resultado "5 de dano · PV 14 → 7" (servidor: danoConta e pv).
+export function partesDoDano(g) {
+  const base = formulaDosDados(g.dados);
+  const d = g.danoConta;
+  let formula = base;
+  let resultado;
+  if (d && d.final != null) {
+    formula = comMod(base, Number(d.mod) || 0);
+    resultado = `${d.final} de dano`;
+    if (d.bruto != null && d.bruto !== d.final) resultado += ` (${d.bruto} antes da resistência)`;
+  } else {
+    resultado = g.dados.map((x) => x.valor).join(" + ");
+  }
+  if (g.pv && g.pv.antes != null && g.pv.depois != null) resultado += ` · PV ${g.pv.antes} → ${g.pv.depois}`;
+  return { formula, resultado };
+}
+export function linhaDoDano(g) {
+  const { formula, resultado } = partesDoDano(g);
+  return `${formula} → ${resultado}`;
+}
+
+// Iniciativa: "d20 + 3 (Agilidade)" antes; "17 + 3 = 20" depois (grupo.iniciativaConta).
+export function contaDaIniciativa(g) {
+  const c = g.iniciativaConta;
+  const valor = g.dados[0] ? g.dados[0].valor : null;
+  if (!c || c.total == null) return { formula: "d20", valor: valor != null ? String(valor) : "" };
+  const mod = Number(c.mod) || 0;
+  const formula = comMod("d20", mod) + (mod && c.atributo ? ` (${c.atributo})` : "");
+  const fecha = valor != null && valor + mod === c.total;
+  return { formula, valor: mod && fecha ? `${valor} ${comEspaco(mod)} = ${c.total}` : String(c.total) };
+}
+
+// Texto do passo, antes e depois do lance: rótulo de uma linha e até duas linhas de conta.
+export function textoDoPasso(etapa, resumo, explica) {
+  const [g0] = etapa.grupos;
+  const rotulo = g0.rotulo;
+  if (etapa.iniciativa) {
+    const c = contaDaIniciativa(g0);
+    return { rotulo, antes: [c.formula], depois: [`${c.formula} → ${c.valor}`] };
+  }
+  if (explica) {
+    // Na faixa vai só o total ("d20 + 5 → 19 contra CA 15 · Acerto"): a soma fica no destaque.
+    const formula = formulaDaEtapa(etapa, resumo);
+    const p = placarDoResumo(resumo);
+    let fim = p ? String(p.numero) : "";
+    if (p && p.contra) fim += ` ${p.contra}`;
+    if (p && p.veredito) fim += ` · ${p.veredito}`;
+    return { rotulo, antes: [formula], depois: [`${formula} → ${fim}`] };
+  }
+  const ataque = etapa.grupos.find((g) => g.ataque);
+  if (ataque) {
+    const p = placarDoInimigo(ataque);
+    const formula = comMod("d20", Number(ataque.ataque.mod) || 0);
+    const linha1 = `${formula} → ${p.numero}${p.contra ? " " + p.contra : ""} · ${p.veredito}`;
+    const dano = etapa.grupos.filter((g) => g !== ataque);
+    return {
+      rotulo,
+      antes: [formula, ...dano.map((g) => formulaDosDados(g.dados))],
+      depois: [linha1, ...dano.map(linhaDoDano)],
+    };
+  }
+  if (etapa.grupos.length === 1) {
+    const g = etapa.grupos[0];
+    const formula = formulaDosDados(g.dados);
+    return { rotulo, antes: [formula], depois: [g.danoConta || g.pv ? linhaDoDano(g) : `${formula} → ${valorDoGrupo(g)}`] };
+  }
+  // Vários grupos automáticos do mesmo lado (poções, perigos): uma linha por grupo.
+  return {
+    rotulo: etapa.grupos.map((g) => g.rotulo).join(" + "),
+    antes: [formulaDosDados(etapa.dados)],
+    depois: [etapa.grupos.map((g) => `${g.rotulo}: ${valorDoGrupo(g)}`).join(" · ")],
+  };
+}
+
+// Texto longo (veredito da iniciativa) em até duas linhas da faixa, quebrado em ": " ou ". ".
+export function quebrarEmDuas(texto, max = 34) {
+  if (!texto || texto.length <= max) return [texto || "", ""];
+  for (const sep of [": ", ". ", ", "]) {
+    const i = texto.indexOf(sep);
+    if (i > 0 && i < texto.length - 2) {
+      const a = texto.slice(0, i + 1);
+      const b = texto.slice(i + 2);
+      return [a, b.charAt(0).toUpperCase() + b.slice(1)];
+    }
+  }
+  return [texto, ""];
+}
+
+// Placar (número grande, soma, contra, selo e dano) no formato do cartão e do destaque.
+function placarNo(placar, soma, extra) {
+  const topo = no("span", "mesa-placar");
+  if (placar.lado) topo.dataset.lado = placar.lado;
+  topo.append(no("span", "mesa-placar-numero", String(placar.numero)));
+  if (soma && soma !== String(placar.numero)) topo.append(no("span", "mesa-placar-soma", soma));
+  if (placar.contra) topo.append(no("span", "mesa-placar-contra", placar.contra));
+  if (placar.veredito) {
+    const selo = no("span", "mesa-placar-selo", placar.veredito);
+    selo.dataset.tom = placar.tom;
+    if (placar.lado) selo.dataset.lado = placar.lado;
+    topo.append(selo);
+  }
+  if (placar.dano) topo.append(no("span", "mesa-placar-dano", placar.dano));
+  if (extra) topo.append(no("span", "mesa-placar-dano", extra));
+  return topo;
 }
 
 let mesasCriadas = 0;
@@ -194,26 +333,11 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
   const primeiro = pedido.grupos[0];
   caixa.setAttribute("aria-label", "Mesa de dados: " + (opcoes.titulo || primeiro.rotulo));
   const titulo = no("p", "mesa-jogo-titulo", opcoes.titulo || primeiro.rotulo);
-  const area = no("div", "mesa-dados");
-  // Faixa do passo, logo acima da mesa (sem cobrir os dados): o que rola agora e quanto deu.
-  const faixa = no("div", "mesa-faixa");
-  faixa.setAttribute("role", "status");
-  const faixaPasso = no("span", "mesa-faixa-passo");
-  const faixaRotulo = no("span", "mesa-faixa-rotulo");
-  const faixaFormula = no("span", "mesa-faixa-formula");
-  const faixaValor = no("span", "mesa-faixa-valor");
-  faixa.append(faixaPasso, faixaRotulo, faixaFormula, faixaValor);
-  faixa.hidden = true;
-  const controles = no("div", "mesa-jogo-controles");
-  const lancar = no("button", "mesa-jogo-lancar", "Lançar o d20");
-  lancar.type = "button";
-  lancar.hidden = true;
-  lancar.setAttribute("aria-describedby", idDica);
-  // "Pular" sempre à vista: encerra a animação desta rolagem e mostra o resultado na hora.
+  // Barra de cima: Pular e Ritmo, sempre inteiros e antes da mesa (nunca empurrados pela faixa).
+  const barra = no("div", "mesa-jogo-barra");
   const pular = no("button", "mesa-jogo-pular", "Pular");
   pular.type = "button";
   pular.title = "Mostra o resultado agora. Os números são os mesmos.";
-  // Ritmo: dois botões (Normal / Rápido); a escolha fica salva no perfil.
   const ritmoCaixa = no("div", "mesa-jogo-ritmo");
   ritmoCaixa.setAttribute("role", "group");
   ritmoCaixa.setAttribute("aria-label", "Ritmo da rolagem");
@@ -223,16 +347,33 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     b.dataset.ritmo = id;
     return b;
   });
-  ritmoCaixa.append(no("span", "mesa-jogo-ritmo-rotulo", "Ritmo"), ...botoesRitmo);
+  ritmoCaixa.append(...botoesRitmo);
+  barra.append(pular, ritmoCaixa);
+  // Faixa do passo, de altura fixa, acima da mesa (não cobre os dados).
+  const faixa = no("div", "mesa-faixa");
+  faixa.setAttribute("role", "status");
+  const faixaPasso = no("span", "mesa-faixa-passo");
+  const faixaRotulo = no("span", "mesa-faixa-rotulo");
+  const faixaLinha1 = no("span", "mesa-faixa-linha");
+  const faixaLinha2 = no("span", "mesa-faixa-linha");
+  faixa.append(faixaPasso, faixaRotulo, faixaLinha1, faixaLinha2);
+  faixa.dataset.vazia = "true";
+  const area = no("div", "mesa-dados");
+  const controles = no("div", "mesa-jogo-controles");
+  const lancar = no("button", "mesa-jogo-lancar", "Lançar o d20");
+  lancar.type = "button";
+  lancar.hidden = true;
+  lancar.setAttribute("aria-describedby", idDica);
   const dica = no("p", "mesa-jogo-dica", "Enter lança o dado. O teste não pode ser cancelado.");
   dica.id = idDica;
   dica.hidden = true;
-  controles.append(lancar, pular, ritmoCaixa, dica);
+  controles.append(lancar, dica);
   const lista = no("ul", "mesa-jogo-lista");
+  // O resumo do motor (o seu número) entra na lista na hora em que aconteceu.
   const resumo = no("p", "mesa-jogo-resumo");
   resumo.hidden = true;
   resumo.setAttribute("role", "status");
-  caixa.append(titulo, faixa, area, controles, lista, resumo);
+  caixa.append(titulo, barra, faixa, area, controles, lista);
   host.append(caixa);
   caixa.scrollIntoView({ block: "nearest" });
 
@@ -287,64 +428,77 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     }
   });
 
-  const mostrarFaixa = ({ passo, rotulo, formula, valor, tom } = {}) => {
-    faixa.hidden = false;
+  const mostrarFaixa = ({ passo, rotulo, linhas, quem, tom } = {}) => {
+    delete faixa.dataset.vazia;
     if (passo != null) faixaPasso.textContent = passo;
-    if (rotulo != null) faixaRotulo.textContent = rotulo;
-    if (formula != null) faixaFormula.textContent = formula;
-    if (valor !== undefined) {
-      faixaValor.textContent = valor || "";
-      faixaValor.hidden = !valor;
+    if (rotulo != null) { faixaRotulo.textContent = rotulo; faixaRotulo.title = rotulo; }
+    if (linhas) {
+      faixaLinha1.textContent = linhas[0] || "";
+      faixaLinha2.textContent = linhas[1] || "";
+      faixaLinha1.title = linhas[0] || "";
+      faixaLinha2.title = linhas[1] || "";
     }
+    if (quem) faixa.dataset.quem = quem;
     if (tom) faixa.dataset.tom = tom;
-    else delete faixa.dataset.tom;
+    else if (tom === null) delete faixa.dataset.tom;
   };
 
   // Destaque do resultado por cima da mesa: número grande, a soma, contra o quê e o veredito.
   let destaque = null;
-  const mostrarDestaque = (placar, soma) => {
+  const mostrarDestaque = (placar, soma, extra) => {
+    tirarDestaque();
     destaque = no("div", "mesa-destaque");
     destaque.dataset.tom = placar.tom || "neutro";
-    destaque.setAttribute("aria-hidden", "true"); // o mesmo texto sai no resumo (role=status)
+    if (placar.lado) destaque.dataset.lado = placar.lado;
+    destaque.setAttribute("aria-hidden", "true"); // o mesmo texto fica na lista do cartão
     destaque.append(no("span", "mesa-destaque-numero", String(placar.numero)));
     if (soma && soma !== String(placar.numero)) destaque.append(no("span", "mesa-destaque-soma", soma));
     if (placar.contra) destaque.append(no("span", "mesa-destaque-contra", placar.contra));
     if (placar.veredito) destaque.append(no("span", "mesa-destaque-selo", placar.veredito));
     if (placar.dano) destaque.append(no("span", "mesa-destaque-dano", placar.dano));
+    if (extra) destaque.append(no("span", "mesa-destaque-dano", extra));
     area.append(destaque);
   };
-  const tirarDestaque = () => {
+  function tirarDestaque() {
     if (destaque) destaque.remove();
     destaque = null;
-  };
+  }
 
-  const mostrarResumo = () => {
+  // O seu número (resumo do motor), na lista, no lugar em que aconteceu.
+  const mostrarResumo = (rotulo) => {
     const linhas = linhasDoResumo(pedido.resumo);
     if (!linhas.length || !resumo.hidden) return null;
     resumo.dataset.resultado = pedido.resumo.critico ? "critico" : pedido.resumo.resultado || "";
     const placar = placarDoResumo(pedido.resumo);
     const soma = somaDoResumo(pedido.resumo);
-    if (placar) {
-      // Número grande + soma + veredito em selo; a conta inteira fica embaixo, menor.
-      const topo = no("span", "mesa-placar");
-      topo.append(no("span", "mesa-placar-numero", String(placar.numero)));
-      if (soma && soma !== String(placar.numero)) topo.append(no("span", "mesa-placar-soma", soma));
-      if (placar.contra) topo.append(no("span", "mesa-placar-contra", placar.contra));
-      if (placar.veredito) {
-        const selo = no("span", "mesa-placar-selo", placar.veredito);
-        selo.dataset.tom = placar.tom;
-        topo.append(selo);
-      }
-      if (placar.dano) topo.append(no("span", "mesa-placar-dano", placar.dano));
-      resumo.replaceChildren(topo, no("span", "mesa-placar-conta", linhas.join(" · ")));
-    } else {
-      resumo.textContent = linhas.join(" · ");
-    }
+    if (placar) resumo.replaceChildren(placarNo(placar, soma), no("span", "mesa-placar-conta", linhas.join(" · ")));
+    else resumo.textContent = linhas.join(" · ");
     resumo.hidden = false;
-    // O número grande do resultado não pode ficar embaixo do HUD preso no alto (celular):
-    // a mesa inteira volta para a vista, com o scroll-margin-top da altura do HUD.
+    const item = no("li", "mesa-jogo-placar-item");
+    item.dataset.quem = "jogador";
+    if (rotulo) item.append(no("span", "mesa-placar-quem", rotulo));
+    item.append(resumo);
+    lista.append(item);
+    // O número grande não pode ficar embaixo do HUD preso no alto (celular).
     if (caixa.scrollIntoView) caixa.scrollIntoView({ block: "nearest" });
     return placar ? { placar, soma } : null;
+  };
+
+  // Ataque inimigo no cartão: o mesmo layout do seu (número, soma, CA, selo) e o dano.
+  const itemDoInimigo = (etapa) => {
+    const ataque = etapa.grupos.find((g) => g.ataque);
+    const placar = placarDoInimigo(ataque);
+    const danos = etapa.grupos.filter((g) => g !== ataque).map(partesDoDano);
+    const p = no("p", "mesa-jogo-resumo");
+    p.dataset.resultado = placar.tom === "critico" ? "critico" : placar.tom === "sucesso" ? "sucesso" : "falha";
+    p.dataset.lado = "inimigo";
+    p.append(no("span", "mesa-placar-quem", ataque.rotulo), placarNo(placar, placar.soma));
+    for (const d of danos) p.append(no("span", "mesa-placar-conta", `Dano: ${d.formula} → ${d.resultado}`));
+    const item = no("li", "mesa-jogo-placar-item");
+    item.dataset.quem = "inimigo";
+    item.append(p);
+    lista.append(item);
+    return { placar, danos };
   };
 
   // Veredito da iniciativa ("Você começa." / "Guardião começa."), com a explicação nas primeiras lutas.
@@ -363,6 +517,15 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     return true;
   };
 
+  const itemDoGrupo = (g) => {
+    const item = no("li", "mesa-jogo-item");
+    item.dataset.quem = g.quem;
+    if (g.quem === "iniciativa") item.textContent = `${g.rotulo}: ${contaDaIniciativa(g).valor}`;
+    else if (g.danoConta || g.pv) item.textContent = `${g.rotulo}: ${linhaDoDano(g)}`;
+    else item.textContent = textoDoGrupo(g);
+    lista.append(item);
+  };
+
   try {
     mesa = await (opcoes.abrirMesa || abrirMesa)(area, {
       tabuleiro: opcoes.tabuleiro, aparencia: opcoes.aparencia, animacao: opcoes.animacao, efeito: opcoes.efeito, qualidade: "auto", ritmo,
@@ -377,21 +540,22 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     let indiceEtapa = 0;
     for (const etapa of todasEtapas) {
       numeroPasso += 1;
-      const rotuloEtapa = etapa.grupos.map((g) => g.rotulo).join(" + ");
       const explica = etapa.clicar && !resumoMostrado && explicaResumo(etapa, pedido.resumo);
+      const texto = textoDoPasso(etapa, pedido.resumo, explica);
+      const inimigo = !explica && etapa.grupos.some((g) => g.ataque) ? etapa : null;
+      tirarDestaque();
       mostrarFaixa({
         passo: totalPassos > 1 ? `Passo ${numeroPasso} de ${totalPassos}` : "",
-        rotulo: rotuloEtapa,
-        formula: formulaDaEtapa(etapa, explica ? pedido.resumo : null),
-        valor: "",
+        rotulo: texto.rotulo,
+        linhas: texto.antes,
+        quem: etapa.iniciativa ? (etapa.dados[0]?.lado || "jogador") : etapa.quem,
+        tom: null,
       });
-      faixa.dataset.quem = etapa.iniciativa ? (etapa.dados[0]?.lado || "jogador") : etapa.quem;
       if (etapa.clicar && !pulando && RITMOS[ritmo].clicar && !opcoes.semClique) {
         opcoes.aoEsperar && opcoes.aoEsperar(true);
         lancar.textContent = etapa.dados.length > 1 ? `Lançar os ${etapa.dados.length} d20` : "Lançar o d20";
         caixa.dataset.esperando = "true";
         dica.hidden = false;
-        if (caixa.scrollIntoView) caixa.scrollIntoView({ block: "nearest" });
         await esperarClique(lancar);
         delete caixa.dataset.esperando;
         dica.hidden = true;
@@ -404,71 +568,70 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
       const lance = mesa.lancar(pedidos);
       if (pulando) mesa.pular();
       await lance;
-      // O resumo do motor explica um d20 do jogador (no ataque múltiplo, o último golpe).
-      // Esse grupo não ganha linha própria: o resumo já mostra o dado com a conta.
-      for (const g of etapa.grupos) {
-        if (explica && linhasDoResumo(pedido.resumo).length) continue;
-        const item = no("li", "mesa-jogo-item");
-        item.dataset.quem = g.quem;
-        item.textContent = textoDoGrupo(g);
-        lista.append(item);
-      }
+      // O valor final do passo fica na faixa por pelo menos "passo" ms (0,8 s; 0,4 s no Rápido).
+      mostrarFaixa({ linhas: texto.depois });
       const proxima = todasEtapas[indiceEtapa + 1];
       if (explica) {
         resumoMostrado = true;
-        const r = pedido.resumo;
-        const natural = r && (r.natural ?? (r.dados || [])[0]);
-        mostrarFaixa({ valor: natural != null ? `d20 deu ${natural}` : "" });
-        const visto = mostrarResumo();
+        const visto = mostrarResumo(etapa.grupos[0].rotulo);
         if (visto) {
           mostrarFaixa({ tom: visto.placar.tom });
           mostrarDestaque(visto.placar, visto.soma);
-          await esperar(pausa("destaque"));
-          if (proxima) tirarDestaque();
+          await esperar(Math.max(pausa("destaque"), pausa("passo")));
+        } else {
+          await esperar(pausa("passo"));
         }
+      } else if (inimigo) {
+        const { placar, danos } = itemDoInimigo(inimigo);
+        mostrarFaixa({ tom: placar.tom });
+        mostrarDestaque(placar, placar.soma, danos.map((d) => d.resultado).join(" · "));
+        await esperar(Math.max(pausa("destaque"), pausa("passo")));
       } else {
-        mostrarFaixa({
-          valor: etapa.grupos.length > 1
-            ? etapa.grupos.map((g) => `${g.rotulo}: ${valorDoGrupo(g)}`).join(" · ")
-            : valorDoGrupo(etapa.grupos[0]),
-        });
-        if (proxima) await esperar(pausa("passo"));
+        for (const g of etapa.grupos) itemDoGrupo(g);
+        await esperar(pausa("passo"));
       }
       if (etapa.iniciativa && !(proxima && proxima.iniciativa)) {
         // Fim da iniciativa: diz quem começa e, se houver mais dados, limpa a mesa antes da ação.
         if (mostrarVeredito()) {
           numeroPasso += 1;
-          mostrarFaixa({ passo: `Passo ${numeroPasso} de ${totalPassos}`, rotulo: "Quem começa", formula: "", valor: pedido.iniciativa.veredito });
-          faixa.dataset.quem = "veredito";
-        }
-        if (proxima) {
+          mostrarFaixa({ passo: `Passo ${numeroPasso} de ${totalPassos}`, rotulo: "Quem começa", linhas: quebrarEmDuas(pedido.iniciativa.veredito), quem: "veredito", tom: null });
           await esperar(opcoes.pausaVeredito ?? pausa("veredito"));
-          if (mesa.limpar) mesa.limpar();
         }
+        if (proxima && mesa.limpar) mesa.limpar();
       }
       indiceEtapa += 1;
     }
+    // Sem d20 explicado na mesa (ex.: o resumo não bate com nenhum passo): o número fica no fim.
     const final = mostrarResumo();
-    if (final && !destaque) {
+    if (final) {
       mostrarDestaque(final.placar, final.soma);
       await esperar(pausa("destaque"));
     }
   } catch (erro) {
-    // Sem mesa (módulo não carregou, WebGL caiu): os números continuam na tela em texto.
+    // Sem mesa (módulo não carregou, WebGL caiu): os números continuam na tela em texto, em ordem.
     console.warn("Mesa de dados indisponível:", erro);
-    for (const g of pedido.grupos) {
-      lista.append(no("li", "mesa-jogo-item", textoDoGrupo(g)));
-      if (g.quem === "iniciativa" && !pedido.grupos.slice(pedido.grupos.indexOf(g) + 1).some((x) => x.quem === "iniciativa")) mostrarVeredito();
+    let resumoNaLista = false;
+    for (const etapa of etapas(pedido.grupos)) {
+      if (!resumoNaLista && etapa.clicar && explicaResumo(etapa, pedido.resumo) && linhasDoResumo(pedido.resumo).length) {
+        resumoNaLista = true;
+        mostrarResumo(etapa.grupos[0].rotulo);
+      } else if (etapa.grupos.some((g) => g.ataque)) {
+        itemDoInimigo(etapa);
+      } else {
+        for (const g of etapa.grupos) itemDoGrupo(g);
+      }
+      if (etapa.iniciativa && !etapas(pedido.grupos).slice(etapas(pedido.grupos).indexOf(etapa) + 1).some((x) => x.iniciativa)) mostrarVeredito();
     }
     mostrarResumo();
   } finally {
     opcoes.aoEsperar && opcoes.aoEsperar(false);
     if (opcoes.sinal) opcoes.sinal.removeEventListener?.("abort", pularTudo);
     if (mesa) mesa.fechar();
-    faixa.remove();
     // O cartão fica com o título da ação de quem rolou primeiro ("Seu ataque"), não com o da
     // última etapa (o ataque do inimigo que veio depois); cada dado segue rotulado na lista.
     titulo.textContent = opcoes.titulo || pedido.grupos[0].rotulo;
+    barra.remove();
+    faixa.remove();
     area.remove();
     controles.remove();
     caixa.classList.add("mesa-jogo-fim");
@@ -483,6 +646,8 @@ function esperarClique(botao) {
     // Destaque (pulso dourado no CSS) enquanto o teste espera o lance.
     botao.dataset.pendente = "true";
     botao.focus({ preventScroll: true });
+    // A crônica rola só o bastante para o botão aparecer inteiro (a barra de cima continua à vista).
+    if (botao.scrollIntoView) botao.scrollIntoView({ block: "nearest" });
     botao.addEventListener("click", () => {
       botao.hidden = true;
       delete botao.dataset.pendente;
