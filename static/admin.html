@@ -13,8 +13,8 @@
   <link rel="stylesheet" href="/static/gravura.css?v=96">
   <script src="/static/tema.js?v=6"></script>
   <style>
-    body.admin { margin: 0; padding: 0 16px 2rem; overflow-x: hidden; }
-    .admin main, .admin .topo { max-width: 60rem; margin: 0 auto; }
+    body.admin { margin: 0 auto; max-width: 74rem; padding: 0 16px 2rem; overflow-x: hidden; box-sizing: border-box; }
+    .admin main, .admin .topo { max-width: 72rem; margin: 0 auto; }
     .admin .topo { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1rem; padding-top: 1rem; }
     .admin .topo p { margin: 0; }
     .admin .abas { display: flex; gap: 0.5rem; margin: 1rem 0 0.75rem; border-bottom: 1px solid var(--filete); }
@@ -37,6 +37,42 @@
     .admin .acoes button[aria-pressed="true"] { background: var(--carmim); border-color: var(--carmim); color: var(--carmim-tinta); }
     .admin button:disabled { opacity: 0.5; }
     .admin .paginacao { display: flex; gap: 0.5rem; align-items: center; justify-content: center; margin-top: 1rem; }
+    .admin .aviso { margin: 0.75rem 0 0; padding: 0.5rem 0.75rem; border-left: 3px solid var(--carmim); color: var(--sepia); font-style: italic; }
+    .admin .contadores { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; margin: 0 0 1rem; padding: 0; list-style: none; }
+    .admin .contadores li { border: 1px solid var(--filete); padding: 0.5rem 0.6rem; text-align: center; }
+    .admin .contadores strong { display: block; font: 400 1.7rem/1.1 var(--titulo); color: var(--tinta); }
+    .admin .contadores span { font: italic 0.9rem/1.2 var(--titulo-italico); color: var(--sepia); }
+    .admin .filtros input[type="search"] { font: 400 1rem/1.3 var(--texto); color: var(--tinta); background: var(--papel); border: 0; border-bottom: 1px solid var(--tinta); padding: 0.2rem 0; min-width: 12rem; }
+    .admin table.contas { width: 100%; border-collapse: collapse; font-size: 1rem; }
+    .admin table.contas th { font: 400 0.95rem/1.2 var(--titulo); color: var(--sepia); text-align: left; border-bottom: 1px solid var(--tinta); padding: 0.4rem 0.5rem; white-space: nowrap; }
+    .admin table.contas th button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline dotted; }
+    .admin table.contas th[aria-sort="ascending"] button::after { content: " ▲"; }
+    .admin table.contas th[aria-sort="descending"] button::after { content: " ▼"; }
+    .admin table.contas td { border-bottom: 1px solid var(--filete); padding: 0.45rem 0.5rem; vertical-align: top; overflow-wrap: anywhere; }
+    .admin td.num, .admin table.contas th.num { text-align: right; }
+    .admin .nome { font-weight: 600; color: var(--tinta); }
+    .admin .status { white-space: nowrap; color: var(--sepia); }
+    .admin .status.on { color: var(--tinta); font-weight: 600; }
+    .admin span.status::before { content: ""; display: inline-block; width: 0.55rem; height: 0.55rem; border-radius: 50%; margin-right: 0.35rem; border: 1px solid var(--filete); vertical-align: 0.05em; }
+    .admin span.status.on::before { background: #3f7d3a; border-color: #3f7d3a; }
+    .admin .filtros .so-celular { display: none; }
+    @media (max-width: 40rem) {
+      .admin .contadores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .admin .contadores strong { font-size: 1.5rem; }
+      .admin .abas { gap: 0.3rem; }
+      .admin .abas button { font-size: 1rem; padding: 0.35rem 0.55rem; }
+      .admin .filtros .so-celular { display: flex; }
+      .admin table.contas thead { display: none; }
+      .admin table.contas, .admin table.contas tbody, .admin table.contas tr, .admin table.contas td { display: block; width: 100%; box-sizing: border-box; }
+      .admin table.contas tr { border: 1px solid var(--filete); padding: 0.4rem 0.6rem; margin-bottom: 0.6rem; }
+      .admin table.contas td { border: 0; padding: 0.15rem 0; display: flex; justify-content: space-between; gap: 1rem; text-align: right; }
+      .admin table.contas td::before { content: attr(data-rotulo); font-style: italic; color: var(--sepia); text-align: left; }
+      .admin table.contas td.nome-celula { font-size: 1.15rem; text-align: left; border-bottom: 1px solid var(--filete); margin-bottom: 0.2rem; }
+      .admin table.contas td.nome-celula::before { content: none; }
+      .admin td.num { text-align: right; }
+      .admin .filtros input[type="search"] { min-width: 0; width: 100%; }
+      .admin .filtros label { flex: 1 1 100%; }
+    }
     .admin .restrito { text-align: center; padding: 3rem 0; }
     .admin .restrito h2 { font: 400 clamp(1.8rem, 7vw, 2.4rem)/1.1 var(--titulo); margin: 0 0 0.5rem; }
   </style>
@@ -53,10 +89,69 @@
       <p><a href="/">Voltar ao jogo</a></p>
     </section>
     <div id="painel" hidden>
+      <p class="aviso">Esta página mostra dados de contas de jogadores e é só para o admin. Não tire prints com dados reais nem repasse o que vê aqui.</p>
       <nav class="abas" role="tablist">
-        <button type="button" role="tab" id="aba-relatos" aria-selected="true" aria-controls="relatos-painel">Relatos</button>
+        <button type="button" role="tab" id="aba-contas" aria-selected="true" aria-controls="contas-painel" data-painel="contas-painel">Contas</button>
+        <button type="button" role="tab" id="aba-online" aria-selected="false" aria-controls="online-painel" data-painel="online-painel">Jogando agora <span id="online-qtd"></span></button>
+        <button type="button" role="tab" id="aba-relatos" aria-selected="false" aria-controls="relatos-painel" data-painel="relatos-painel">Relatos</button>
       </nav>
-      <section id="relatos-painel" role="tabpanel" aria-labelledby="aba-relatos">
+      <ul class="contadores" id="contadores" aria-label="Resumo das contas">
+        <li><strong id="c-total">–</strong><span>contas</span></li>
+        <li><strong id="c-hoje">–</strong><span>criadas hoje</span></li>
+        <li><strong id="c-semana">–</strong><span>últimos 7 dias</span></li>
+        <li><strong id="c-online">–</strong><span>online agora</span></li>
+      </ul>
+      <section id="contas-painel" role="tabpanel" aria-labelledby="aba-contas">
+        <form class="filtros" id="contas-filtros" role="search">
+          <label>Buscar por nome
+            <input type="search" id="busca" maxlength="24" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="so-celular">Ordem
+            <select id="ordem-celular">
+              <option value="criacao:desc">Criadas mais novas</option>
+              <option value="criacao:asc">Criadas mais antigas</option>
+              <option value="acesso:desc">Último acesso mais recente</option>
+              <option value="acesso:asc">Último acesso mais antigo</option>
+              <option value="usuario:asc">Nome (A–Z)</option>
+            </select>
+          </label>
+        </form>
+        <p id="contas-resumo" class="resumo" role="status"></p>
+        <table class="contas">
+          <thead>
+            <tr>
+              <th scope="col" data-ordem="usuario"><button type="button">Usuário</button></th>
+              <th scope="col" data-ordem="criacao" aria-sort="descending"><button type="button">Criada em</button></th>
+              <th scope="col" data-ordem="acesso"><button type="button">Último acesso</button></th>
+              <th scope="col">Status</th>
+              <th scope="col">Personagem principal</th>
+              <th scope="col" class="num">Personagens</th>
+              <th scope="col">Admin</th>
+            </tr>
+          </thead>
+          <tbody id="contas"></tbody>
+        </table>
+        <nav class="paginacao" id="contas-paginacao" hidden>
+          <button type="button" id="contas-anterior">Anterior</button>
+          <span id="contas-pagina"></span>
+          <button type="button" id="contas-proxima">Próxima</button>
+        </nav>
+      </section>
+      <section id="online-painel" role="tabpanel" aria-labelledby="aba-online" hidden>
+        <p id="online-resumo" class="resumo" role="status"></p>
+        <table class="contas">
+          <thead>
+            <tr>
+              <th scope="col">Usuário</th>
+              <th scope="col">Onde está</th>
+              <th scope="col">Na sessão há</th>
+              <th scope="col">Último sinal</th>
+            </tr>
+          </thead>
+          <tbody id="online"></tbody>
+        </table>
+      </section>
+      <section id="relatos-painel" role="tabpanel" aria-labelledby="aba-relatos" hidden>
         <form class="filtros" id="filtros">
           <label>Tipo
             <select id="filtro-tipo">
@@ -85,6 +180,6 @@
       </section>
     </div>
   </main>
-  <script src="/static/admin.js?v=2"></script>
+  <script src="/static/admin.js?v=5"></script>
 </body>
 </html>
