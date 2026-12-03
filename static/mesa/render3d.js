@@ -2,6 +2,7 @@
 // Não renderiza nada quando está parado: o laço só roda durante a animação.
 
 import * as THREE from "../vendor/three-0.170.0.module.min.js";
+import { RoomEnvironment } from "../vendor/three-r170-addons/RoomEnvironment.js";
 import { modelo, dot, sub, cross, unit } from "./geometria.js";
 import { RAIO, limitesDaMesa, PASSO } from "./fisica.js";
 import { APARENCIAS, ANIMACOES, EFEITOS, escolher } from "./temas.js";
@@ -166,8 +167,19 @@ export class Mesa3D {
     this.renderer = renderer;
 
     const scene = new THREE.Scene();
-    scene.add(new THREE.HemisphereLight(0xd8ccff, 0x1a1420, 1.25));
-    const sol = new THREE.DirectionalLight(0xfff1dc, 2.1);
+    // Reflexo: uma sala de estúdio gerada no próprio navegador (RoomEnvironment, zero download),
+    // filtrada uma vez pelo PMREM ao abrir a mesa. É o que faz verniz, vidro e obsidiana brilharem.
+    try {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const sala = new RoomEnvironment();
+      this.ambiente = pmrem.fromScene(sala, 0.04).texture;
+      sala.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
+      pmrem.dispose();
+      scene.environment = this.ambiente;
+      scene.environmentIntensity = 0.25;
+    } catch { this.ambiente = null; /* sem reflexo: as luzes abaixo bastam */ }
+    scene.add(new THREE.HemisphereLight(0xd8ccff, 0x1a1420, this.ambiente ? 0.8 : 1.25));
+    const sol = new THREE.DirectionalLight(0xfff1dc, this.ambiente ? 1.8 : 2.1);
     sol.position.set(-6, 18, 8);
     sol.castShadow = !baixa;
     sol.shadow.mapSize.set(1024, 1024);
@@ -582,6 +594,8 @@ export class Mesa3D {
     this.geos.clear();
     this.chao.geometry.dispose();
     this.chao.material.dispose();
+    this.ambiente?.dispose();
+    this.scene.environment = null;
     this.renderer.dispose();
     this.renderer.forceContextLoss();
     this.renderer.domElement.remove();
