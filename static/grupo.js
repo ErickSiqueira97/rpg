@@ -299,7 +299,7 @@
     if (!novas.length) return;
     animando = true;
     try {
-      mesaModulo = mesaModulo || await import("/static/mesa/mesa-jogo.js?v=13");
+      mesaModulo = mesaModulo || await import("/static/mesa/mesa-jogo.js?v=14");
       const host = $("#grupo-dados");
       host.replaceChildren();
       for (const r of novas.sort((a, b) => a.ordem - b.ordem)) {
