@@ -409,8 +409,13 @@ def create_app(
             if not isinstance(body.get("pularAnimacao"), bool):
                 return _erro(400, "pularAnimacao", "pularAnimacao deve ser true ou false.")
             mudancas["pularAnimacao"] = body["pularAnimacao"]
+        if "ritmoMesa" in body:
+            # Ritmo da rolagem (Normal ou Rápido). Só visual, como o pularAnimacao antigo.
+            if body.get("ritmoMesa") not in RITMOS_MESA:
+                return _erro(400, "ritmoMesa", "ritmoMesa deve ser " + " ou ".join(RITMOS_MESA) + ".")
+            mudancas["ritmoMesa"] = body["ritmoMesa"]
         if not mudancas:
-            return _erro(400, "preferencias", "Envie tinta ou pularAnimacao.")
+            return _erro(400, "preferencias", "Envie tinta, ritmoMesa ou pularAnimacao.")
         return _public_prefs(store.update_user_prefs(user.id, mudancas))
 
     @app.post("/api/personagens/detalhamento")
@@ -1572,9 +1577,17 @@ def _public_user(store: Store, settings: Settings, user, moment: int) -> dict:
 TINTAS = ("sepia", "carmim", "violeta", "rosa_antigo")
 
 
+# Ritmo da mesa de dados. Quem tinha "Pular animação" ligado (antes desta opção) entra no Rápido.
+RITMOS_MESA = ("normal", "rapido")
+
+
 def _public_prefs(prefs: dict) -> dict:
     tinta = prefs.get("tinta")
-    return {"tinta": tinta if tinta in TINTAS else "sepia", "pularAnimacao": prefs.get("pularAnimacao") is True}
+    pular = prefs.get("pularAnimacao") is True
+    ritmo = prefs.get("ritmoMesa")
+    if ritmo not in RITMOS_MESA:
+        ritmo = "rapido" if pular else "normal"
+    return {"tinta": tinta if tinta in TINTAS else "sepia", "pularAnimacao": pular, "ritmoMesa": ritmo}
 
 
 async def _treino(request: Request, store: Store, clock, settings: Settings, *, kind: str):
