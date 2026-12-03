@@ -149,6 +149,17 @@ def recompensa_do_guardiao(world: dict) -> dict | None:
     return {"xp": XP_GUARDIAO, "item": item, "linha": f"Você ganhou {XP_GUARDIAO} XP e encontrou {item}."}
 
 
+def entregar_na_mochila(satchel: dict, chave: str, item: str) -> dict:
+    """Põe um item ganho na mochila persistente, uma vez por chave, e marca como novo (selo "Novo")."""
+    recebidas = list(satchel.get("recompensasRecebidas") or [])
+    if chave in recebidas:
+        return {"ok": True, "repetida": True}
+    satchel["recompensasRecebidas"] = [*recebidas, chave][-200:]
+    satchel["inventario"] = [*(satchel.get("inventario") or []), item]
+    satchel["novos"] = [*(satchel.get("novos") or []), item][-20:]
+    return {"ok": True}
+
+
 def conceder(sheet: dict, pid: str) -> bool:
     """Grava um poder concedido na ficha. False se já tinha ou não existe."""
     tipo = tipo_de(pid)

@@ -922,6 +922,16 @@ def mundo_publico(world: dict | None) -> dict | None:
         from app.mapas import mapa_da_missao
 
         publico["mapa"] = mapa_da_missao(str(world["roteiroId"]), world)
+    if isinstance(world.get("marcosConclusao"), list):
+        # Cada marco leva o objetivo (como aparece antes de cumprido), também em missões salvas antes.
+        from app.mapas import objetivo_do_marco
+
+        roteiro = str(world.get("roteiroId") or "")
+        publico["marcosConclusao"] = [
+            {**m, "objetivo": m.get("objetivo") or objetivo_do_marco(roteiro, str(m.get("id") or ""), str(m.get("rotulo") or ""))}
+            if isinstance(m, dict) else m
+            for m in world["marcosConclusao"]
+        ]
     # Com o que o herói ataca (arma equipada ou punhos): o atalho "Atacar" usa este texto.
     from app.engine.equipment import golpe_do_heroi
 
