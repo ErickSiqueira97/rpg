@@ -5,7 +5,7 @@
 // não chama o servidor e não consome nada.
 
 // Mesma URL (com a versão) que app.js, duelos.js e grupo.js usam: um só módulo, sem cache velho.
-import { jogarPedido } from "./mesa-jogo.js?v=16";
+import { jogarPedido } from "./mesa-jogo.js?v=17";
 import { APARENCIAS } from "./temas.js";
 
 
@@ -101,7 +101,7 @@ export function pedidoDeExemplo(encaixeId, natural = encaixeId === "efeito" ? 20
 // Peso extra que cada visual baixa na primeira vez que entra numa mesa (KB, já comprimido).
 // Só o que a mesa de verdade usa: a miniatura da loja não baixa textura.
 export const PESO_EXTRA_KB = {
-  tabuleiro: { padrao: 39, taverna: 24, conves: 24, observatorio: 15, obsidiana: 39, carta: 0 },
+  tabuleiro: { padrao: 39, taverna: 15, conves: 24, observatorio: 15, obsidiana: 39, carta: 0 },
   aparencia: { padrao: 11 },
 };
 export function pesoExtra(encaixeId, visual) {
@@ -111,7 +111,7 @@ export function pesoExtra(encaixeId, visual) {
 const EXEMPLOS = [14, 20, 1];
 let testes = 0;
 
-async function previa(host, visual, encaixeId, ritmo, natural) {
+async function previa(host, visual, encaixeId, ritmo, natural, som = {}) {
   fecharPrevia();
   const controle = new AbortController();
   previaAberta = controle;
@@ -122,6 +122,8 @@ async function previa(host, visual, encaixeId, ritmo, natural) {
   try {
     await jogarPedido(host, pedidoDeExemplo(encaixeId, natural), {
       ...visual, ritmo, titulo: "Exemplo de combate", semClique: true, sinal: controle.signal,
+      // Som do perfil (volume e mudo); o botão de som da prévia salva no perfil, como no jogo.
+      som: som.atual, aoMudarSom: som.aoMudar,
       // A explicação da iniciativa é do jogo de verdade: a prévia não gasta as vezes dela.
       armazem: { getItem: () => "99", setItem: () => {} },
     });
@@ -198,7 +200,7 @@ function cartao(op, encaixe, dados, ctx) {
     // Cada toque mostra outro exemplo: comum, crítico e falha crítica (o Efeito começa no crítico).
     const inicio = encaixe.id === "efeito" ? 1 : 0;
     const natural = EXEMPLOS[(inicio + testes++) % EXEMPLOS.length];
-    previa(caixaPrevia, visual, encaixe.id, ctx.ritmo && ctx.ritmo(), natural).catch((e) => avisar(e.message));
+    previa(caixaPrevia, visual, encaixe.id, ctx.ritmo && ctx.ritmo(), natural, { atual: ctx.som && ctx.som(), aoMudar: ctx.aoMudarSom }).catch((e) => avisar(e.message));
   });
   botoes.append(ver);
   if (op.emUso) {
@@ -247,7 +249,8 @@ function cartao(op, encaixe, dados, ctx) {
 
 // raiz: a janela da Loja. api: a função api() do app. aoMudar(emUso): avisa o app do visual em uso.
 // ritmo(): ritmo da rolagem do perfil ("normal" | "rapido"), para a prévia tocar igual ao jogo.
-export async function montarColecao(raiz, { api, aoMudar, avisar, ritmo }) {
+// som(): { volume, mudo } do perfil; aoMudarSom(mudança): salva no perfil.
+export async function montarColecao(raiz, { api, aoMudar, avisar, ritmo, som, aoMudarSom }) {
   const saldo = raiz.querySelector("#loja-saldo");
   const filtros = raiz.querySelector("#mesa-filtros");
   const grade = raiz.querySelector("#mesa-encaixes");
@@ -268,7 +271,7 @@ export async function montarColecao(raiz, { api, aoMudar, avisar, ritmo }) {
       });
       return botao;
     }));
-    const ctx = { api, avisar, desenhar, caixaPrevia, ritmo };
+    const ctx = { api, avisar, desenhar, caixaPrevia, ritmo, som, aoMudarSom };
     if (encaixeAberto === "conjuntos") {
       grade.replaceChildren(...dados.conjuntos.map((c) => cartaoConjunto(c, dados, ctx)));
       return;

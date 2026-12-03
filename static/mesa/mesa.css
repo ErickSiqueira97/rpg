@@ -50,6 +50,8 @@
 .mesa-2d-dado.rolando { animation: mesa-2d-giro 0.18s linear infinite; opacity: 0.85; }
 .mesa-2d-dado.inimigo { background: linear-gradient(160deg, #7a3a36, #47201e); }
 .mesa-2d-dado.destaque { color: #fff3c4; text-shadow: 0 0 10px #e9c97b; }
+/* 1 natural: sóbrio, sem o dourado do 20 (cinza claro com sombra vermelho-escura). */
+.mesa-2d-dado.destaque.falha { color: #d6d0e4; text-shadow: 0 0 8px #7a1c1c, 0 1px 2px #000; }
 /* Lance Arcano no 2D: sem clarão nem movimento; a cor violeta e o rótulo dizem que é ele. */
 .mesa-2d[data-animacao="arcano"] .mesa-2d-dado { background: linear-gradient(160deg, #6b4fc4, #2b1f5c); color: #f1e9ff; text-shadow: 0 0 6px #a98bff; }
 .mesa-2d[data-animacao="arcano"] .mesa-2d-dado.inimigo { background: linear-gradient(160deg, #8a3a8a, #47204e); }
@@ -269,9 +271,9 @@ dialog.loja .loja-abas [role=tab] { margin: 0 0 -1px; min-height: 2.75rem; white
   --mesa-borda: #6b4423;
   background:
     radial-gradient(circle at 30% 70%, rgba(40, 20, 0, 0.18) 0 7%, transparent 7.5% 9%, rgba(40, 20, 0, 0.12) 9.3% 9.8%, transparent 10%),
-    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.12) 0 2px, transparent 2px 38px),
-    radial-gradient(ellipse at 50% 40%, #6b4527 0%, #4a2e18 60%, #24150a 100%);
-  box-shadow: inset 0 0 0 6px #3b2412, inset 0 0 0 9px #8a5d30, inset 0 0 60px rgba(0, 0, 0, 0.6);
+    radial-gradient(ellipse at 50% 45%, #3f6b3a 0%, #2b4c28 60%, #15270f 100%);
+  /* Feltro verde com moldura de madeira (filetes escuro e claro). */
+  box-shadow: inset 0 0 0 6px #5b3a1c, inset 0 0 0 9px #8a5d30, inset 0 0 60px rgba(0, 0, 0, 0.6);
 }
 .mesa-dados[data-tabuleiro="conves"] {
   --mesa-borda: #c9a46a;
@@ -311,7 +313,7 @@ dialog.loja .loja-abas [role=tab] { margin: 0 0 -1px; min-height: 2.75rem; white
 .mesa-destaque[data-momento="critico"] { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 42px rgba(255, 205, 100, 0.7); }
 /* Falha crítica: sóbria, sem deboche. Cinza-azulado, sem brilho. */
 .mesa-destaque[data-momento="falha"] { --tom: #b9b3c9; border-style: solid; background: rgba(14, 12, 20, 0.92); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); }
-.mesa-destaque[data-momento="falha"] .mesa-destaque-momento { color: #d6d0e4; font-size: 1.1rem; }
+.mesa-destaque[data-momento="falha"] .mesa-destaque-selo { border-color: #8e2a2a; background: #3a0d0f; color: #efe6e6; }
 .mesa-dados::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; border-radius: inherit; }
 .mesa-dados[data-momento="critico"]::after { background: radial-gradient(ellipse at 50% 55%, rgba(255, 214, 120, 0.32), transparent 65%); }
 .mesa-dados[data-momento="falha"]::after { background: radial-gradient(ellipse at 50% 55%, rgba(0, 0, 0, 0.15), rgba(0, 0, 0, 0.6) 80%); opacity: 1; }
@@ -342,7 +344,6 @@ dialog.loja .loja-abas [role=tab] { margin: 0 0 -1px; min-height: 2.75rem; white
 .mesa-destaque[data-momento="critico"] .mesa-destaque-selo { display: none; }
 @media (max-width: 420px) {
   .mesa-destaque-momento { font-size: 1rem; letter-spacing: 0.1em; }
-  .mesa-destaque[data-momento="falha"] .mesa-destaque-momento { font-size: 0.9rem; }
   .mesa-destaque[data-momento] { gap: 0.05rem; padding-top: 0.4rem; padding-bottom: 0.45rem; }
   .mesa-destaque[data-momento] .mesa-destaque-numero { font-size: 2.5rem; }
   .mesa-destaque[data-momento] .mesa-destaque-selo { padding: 0.1rem 0.7rem; }
@@ -363,7 +364,7 @@ dialog.loja .loja-abas [role=tab] { margin: 0 0 -1px; min-height: 2.75rem; white
 
 /* Etapa 4: mesas com textura CC0 (ambientCG, 512 px), luz e vinheta. As texturas só entram com
    data-textura, que a mesa de verdade (jogo e prévia) liga: miniatura da loja não baixa nada.
-   Peso por mesa: Pedra Rúnica e Obsidiana 39 KB (pedra), Taverna e Convés 24 KB (madeira),
+   Peso por mesa: Pedra Rúnica e Obsidiana 39 KB (pedra), Convés 24 KB (madeira), Taverna e
    Observatório 15 KB (tecido), Carta 0 KB (o mapa já existia). */
 .mesa-dados[data-textura] { --mesa-luz: rgba(255, 228, 176, 0.16); }
 .mesa-dados[data-textura]::before {
@@ -381,20 +382,23 @@ dialog.loja .loja-abas [role=tab] { margin: 0 0 -1px; min-height: 2.75rem; white
   background-blend-mode: normal, multiply, normal;
 }
 .mesa-dados[data-textura][data-tabuleiro="taverna"] {
-  --mesa-luz: rgba(255, 196, 120, 0.22);
+  /* Feltro: o tecido CC0 bem miúdo e suave sobre o verde de mesa de jogo, luz baixa de vela. */
+  --mesa-luz: rgba(255, 210, 140, 0.16);
   background:
-    linear-gradient(rgba(90, 50, 15, 0.18), rgba(90, 50, 15, 0.18)),
-    url("/static/mesa/recursos/texturas/madeira-512.jpg?v=1") center / 360px repeat,
-    #5a3a20;
-  background-blend-mode: normal, normal, normal;
+    radial-gradient(circle at 30% 70%, rgba(40, 20, 0, 0.18) 0 7%, transparent 7.5% 9%, rgba(40, 20, 0, 0.12) 9.3% 9.8%, transparent 10%),
+    url("/static/mesa/recursos/texturas/tecido-512.jpg?v=1") center / 44px repeat,
+    radial-gradient(ellipse at 50% 45%, #4a7d43 0%, #30582b 60%, #162a10 100%);
+  background-blend-mode: normal, multiply, normal;
 }
 .mesa-dados[data-textura][data-tabuleiro="conves"] {
-  --mesa-luz: rgba(255, 240, 210, 0.2);
+  /* Convés: madeira de navio clara, tábuas com juntas escuras e os veios bem à vista. */
+  --mesa-luz: rgba(255, 244, 220, 0.22);
   background:
-    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.38) 0 2px, transparent 2px 56px),
+    repeating-linear-gradient(0deg, rgba(40, 22, 8, 0.55) 0 2px, transparent 2px 54px),
+    linear-gradient(rgba(226, 168, 104, 0.45), rgba(226, 168, 104, 0.45)),
     url("/static/mesa/recursos/texturas/madeira-512.jpg?v=1") center / 300px repeat,
-    #c4a27c;
-  background-blend-mode: normal, luminosity, normal;
+    #ffd9a8;
+  background-blend-mode: normal, screen, multiply, normal;
 }
 .mesa-dados[data-textura][data-tabuleiro="observatorio"] {
   --mesa-luz: rgba(190, 200, 255, 0.14);
@@ -422,3 +426,6 @@ dialog.loja .loja-abas [role=tab] { margin: 0 0 -1px; min-height: 2.75rem; white
   .mesa-dados[data-textura][data-tabuleiro="taverna"]:not([data-qualidade="baixa"])::before { animation: mesa-vela 3.2s ease-in-out infinite alternate; }
 }
 @keyframes mesa-vela { 0% { opacity: 1; } 45% { opacity: 0.86; } 70% { opacity: 0.95; } 100% { opacity: 0.9; } }
+
+/* Opções: qual qualidade da mesa está valendo agora. */
+.aparencia-painel .opcoes-nota { margin: 0; font-size: 0.8rem; font-style: italic; color: var(--tinta-suave, #a6a39a); }

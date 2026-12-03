@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="/static/styles.css?v=11">
   <link rel="stylesheet" href="/static/gravura.css?v=83">
   <link rel="stylesheet" href="/static/mapa.css?v=19">
-  <link rel="stylesheet" href="/static/mesa/mesa.css?v=19">
+  <link rel="stylesheet" href="/static/mesa/mesa.css?v=21">
   <script src="/static/tema.js?v=6"></script>
 </head>
 <body>
@@ -34,10 +34,12 @@
         <label for="mesa-qualidade">Dados neste aparelho</label>
         <select id="mesa-qualidade">
           <option value="auto">Automático (ajusta sozinho)</option>
-          <option value="alta">Alta (sombras e brilho)</option>
-          <option value="baixa">Leve (sem sombras)</option>
+          <option value="alta">Alta (sombras, vidro e estúdio)</option>
+          <option value="media">Média (celular: reflexo e faíscas)</option>
+          <option value="baixa">Leve (aparelho fraco)</option>
           <option value="2d">Sem 3D (cartões 2D)</option>
         </select>
+        <p id="mesa-qualidade-ativa" class="opcoes-nota" aria-live="polite"></p>
         <label for="mesa-volume">Som dos dados</label>
         <input type="range" id="mesa-volume" min="0" max="100" step="10" value="60" aria-valuetext="volume">
       </div>
@@ -875,8 +877,8 @@
   <script src="/static/banner.js?v=4"></script>
   <script src="/static/historias.js?v=3"></script>
   <script src="/static/acao.js?v=3"></script>
-  <script src="/static/app.js?v=72"></script>
-  <script src="/static/duelos.js?v=23"></script>
-  <script src="/static/grupo.js?v=15"></script>
+  <script src="/static/app.js?v=75"></script>
+  <script src="/static/duelos.js?v=24"></script>
+  <script src="/static/grupo.js?v=16"></script>
 </body>
 </html>
