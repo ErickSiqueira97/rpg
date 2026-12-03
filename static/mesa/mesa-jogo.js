@@ -373,8 +373,10 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
   ouvirPrimeiroToque();
   const som = no("button", "mesa-jogo-som");
   som.type = "button";
+  // Silencioso = mudo ou volume 0 no perfil: o ícone mostra o que de fato sai (nada).
+  const silencioso = () => somAtual().mudo || somAtual().volume <= 0;
   const marcarSom = () => {
-    const mudo = somAtual().mudo;
+    const mudo = silencioso();
     som.textContent = mudo ? "🔇" : "🔊";
     som.setAttribute("aria-label", mudo ? "Som desligado. Ligar o som dos dados" : "Som ligado. Desligar o som dos dados");
     som.setAttribute("aria-pressed", String(!mudo));
@@ -382,10 +384,16 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
   };
   marcarSom();
   som.addEventListener("click", () => {
-    const mudo = !somAtual().mudo;
-    configurarSom({ mudo });
+    let mudanca;
+    if (silencioso()) {
+      // Ligar: se o volume estava em 0, volta para o padrão (60), senão o botão não faria nada.
+      mudanca = { mudo: false, ...(somAtual().volume <= 0 ? { volume: 60 } : {}) };
+    } else {
+      mudanca = { mudo: true };
+    }
+    configurarSom(mudanca);
     marcarSom();
-    if (opcoes.aoMudarSom) opcoes.aoMudarSom({ mudo });
+    if (opcoes.aoMudarSom) opcoes.aoMudarSom(mudanca);
   });
   const esquerda = no("div", "mesa-jogo-barra-esquerda");
   esquerda.append(pular, som);

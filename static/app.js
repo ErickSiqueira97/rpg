@@ -858,6 +858,7 @@ function mostrarJogador(jogador) {
   const prefsSom = jogador.preferencias || {};
   somMesa = { volume: Number.isInteger(prefsSom.volumeMesa) ? prefsSom.volumeMesa : 60, mudo: prefsSom.somMudo === true };
   mostrarVolumeMesa();
+  import("/static/mesa/som.js").then((m) => m.configurarSom(somMesa)).catch(() => {});
   window.rpgMolduraEmUso = visualMesa.moldura || "padrao";
   document.querySelector("#abrir-loja").hidden = false;
   document.querySelector("#abrir-feedback").hidden = false;
@@ -1056,7 +1057,7 @@ async function abrirLoja(aba) {
   if (escolhida) escolhida.scrollIntoView({ block: "nearest", inline: "nearest" });
   atualizarSombrasAbasLoja();
   try {
-    colecaoModulo = colecaoModulo || await import("/static/mesa/colecao.js?v=13");
+    colecaoModulo = colecaoModulo || await import("/static/mesa/colecao.js?v=14");
     await colecaoModulo.montarColecao(lojaDialog, {
       api,
       aoMudar: (emUso) => {
@@ -1069,6 +1070,9 @@ async function abrirLoja(aba) {
       },
       avisar: say,
       ritmo: () => ritmoMesa || "normal",
+      // A prévia respeita o som do perfil, e o botão de som dela salva no perfil.
+      som: () => somMesa || { volume: 60, mudo: false },
+      aoMudarSom: salvarSomMesa,
     });
   } catch (error) {
     say(error.message);
@@ -1100,7 +1104,7 @@ async function atualizarColecaoLoja() {
           window.rpgMolduraEmUso = visualMesa.moldura || "padrao";
           carregarFichas().catch(() => {});
         }
-      }, avisar: say });
+      }, avisar: say, ritmo: () => ritmoMesa || "normal", som: () => somMesa || { volume: 60, mudo: false }, aoMudarSom: salvarSomMesa });
   } catch (error) {
     say(error.message);
   }
@@ -4131,7 +4135,7 @@ async function mostrarMesaDoTurno(pedido, atual, contexto) {
   atual.before(host);
   const textoAntes = atual.textContent;
   try {
-    mesaJogoModulo = mesaJogoModulo || await import("/static/mesa/mesa-jogo.js?v=16");
+    mesaJogoModulo = mesaJogoModulo || await import("/static/mesa/mesa-jogo.js?v=17");
     await mesaJogoModulo.jogarPedido(host, pedido, {
       ...visualDaMesa(),
       aoEsperar: (esperando) => {
