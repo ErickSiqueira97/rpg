@@ -110,7 +110,9 @@ function preparar(pedidos) {
   const fisicos = [];
   pedidos.forEach((p, i) => {
     for (const d of expandirPedido(p)) {
-      fisicos.push({ tipo: d.tipo, face: d.face, papel: d.papel, pedido: i, destaque: !!p.destaque, lado: p.lado === "inimigo" ? "inimigo" : "" });
+      // 1 natural em destaque: brilho sóbrio (vermelho-escuro), nunca o dourado do 20.
+      const falha = !!p.destaque && p.tipo === "d20" && Number(p.valor) === 1;
+      fisicos.push({ tipo: d.tipo, face: d.face, papel: d.papel, pedido: i, destaque: !!p.destaque, falha, lado: p.lado === "inimigo" ? "inimigo" : "" });
     }
   });
   return fisicos;
@@ -164,7 +166,7 @@ class Mesa2D {
     }
     const nos = dados.map((d) => {
       const no = document.createElement("div");
-      no.className = "mesa-2d-dado" + (d.destaque ? " destaque" : "") + (d.lado === "inimigo" ? " inimigo" : "");
+      no.className = "mesa-2d-dado" + (d.destaque ? (d.falha ? " destaque falha" : " destaque") : "") + (d.lado === "inimigo" ? " inimigo" : "");
       no.style.clipPath = FORMA_2D[d.tipo];
       no.dataset.tipo = d.tipo;
       this.raiz.appendChild(no);

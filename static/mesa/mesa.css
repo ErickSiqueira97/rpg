@@ -50,6 +50,8 @@
 .mesa-2d-dado.rolando { animation: mesa-2d-giro 0.18s linear infinite; opacity: 0.85; }
 .mesa-2d-dado.inimigo { background: linear-gradient(160deg, #7a3a36, #47201e); }
 .mesa-2d-dado.destaque { color: #fff3c4; text-shadow: 0 0 10px #e9c97b; }
+/* 1 natural: sóbrio, sem o dourado do 20 (cinza claro com sombra vermelho-escura). */
+.mesa-2d-dado.destaque.falha { color: #d6d0e4; text-shadow: 0 0 8px #7a1c1c, 0 1px 2px #000; }
 /* Lance Arcano no 2D: sem clarão nem movimento; a cor violeta e o rótulo dizem que é ele. */
 .mesa-2d[data-animacao="arcano"] .mesa-2d-dado { background: linear-gradient(160deg, #6b4fc4, #2b1f5c); color: #f1e9ff; text-shadow: 0 0 6px #a98bff; }
 .mesa-2d[data-animacao="arcano"] .mesa-2d-dado.inimigo { background: linear-gradient(160deg, #8a3a8a, #47204e); }
@@ -311,7 +313,7 @@ dialog.loja .loja-abas [role=tab] { margin: 0 0 -1px; min-height: 2.75rem; white
 .mesa-destaque[data-momento="critico"] { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 42px rgba(255, 205, 100, 0.7); }
 /* Falha crítica: sóbria, sem deboche. Cinza-azulado, sem brilho. */
 .mesa-destaque[data-momento="falha"] { --tom: #b9b3c9; border-style: solid; background: rgba(14, 12, 20, 0.92); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); }
-.mesa-destaque[data-momento="falha"] .mesa-destaque-momento { color: #d6d0e4; font-size: 1.1rem; }
+.mesa-destaque[data-momento="falha"] .mesa-destaque-selo { border-color: #8e2a2a; background: #3a0d0f; color: #efe6e6; }
 .mesa-dados::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; border-radius: inherit; }
 .mesa-dados[data-momento="critico"]::after { background: radial-gradient(ellipse at 50% 55%, rgba(255, 214, 120, 0.32), transparent 65%); }
 .mesa-dados[data-momento="falha"]::after { background: radial-gradient(ellipse at 50% 55%, rgba(0, 0, 0, 0.15), rgba(0, 0, 0, 0.6) 80%); opacity: 1; }
@@ -342,7 +344,6 @@ dialog.loja .loja-abas [role=tab] { margin: 0 0 -1px; min-height: 2.75rem; white
 .mesa-destaque[data-momento="critico"] .mesa-destaque-selo { display: none; }
 @media (max-width: 420px) {
   .mesa-destaque-momento { font-size: 1rem; letter-spacing: 0.1em; }
-  .mesa-destaque[data-momento="falha"] .mesa-destaque-momento { font-size: 0.9rem; }
   .mesa-destaque[data-momento] { gap: 0.05rem; padding-top: 0.4rem; padding-bottom: 0.45rem; }
   .mesa-destaque[data-momento] .mesa-destaque-numero { font-size: 2.5rem; }
   .mesa-destaque[data-momento] .mesa-destaque-selo { padding: 0.1rem 0.7rem; }
