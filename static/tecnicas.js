@@ -29,6 +29,38 @@
     mais: "M12 5 V19 M5 12 H19",
   };
 
+  // Glifos provisórios das técnicas sem gravura própria (TODO arte, docs/arte/TODO-arte-tecnicas.md):
+  // traço 24×24 no mesmo desenho dos ícones do inventário, um por técnica (static/img/tecnicas/manifesto.json),
+  // para duas técnicas diferentes nunca terem o mesmo ícone. Não são arte final.
+  const GLIFOS = {
+    vento: "M3 7 Q11 3 17 6 Q21 8 19 11 Q17 13 15 11 M3 12 Q11 9 21 13 M3 17 Q10 14 16 17 Q19 19 17 21",
+    selo_fogo: "M12 3 A9 9 0 1 0 12.01 3 Z M12 7 Q16 11 15 14 Q14 17 12 17 Q9 17 9 14 Q9 12 11 10 Q11 13 12.5 13 Q13 10 12 7 Z",
+    respiro: "M12 3 L12 10 M12 10 Q8 7 6 9 Q3 12 4 17 Q5 21 9 20 Q11 19 11 15 L11 11 Z M12 10 Q16 7 18 9 Q21 12 20 17 Q19 21 15 20 Q13 19 13 15 L13 11 Z",
+    punho: "M6 11 L6 8 Q6 6 8 6 L16 6 Q18 6 18 8 L18 15 Q18 20 13 20 L10 20 Q6 20 6 16 Z M9 6 L9 11 M12 6 L12 11 M15 6 L15 11 M6 11 L12 11 Q13 13 11 14 L8 14",
+    impacto: "M12 2 L14 8 L20 5 L16 10 L22 12 L16 14 L20 19 L14 16 L12 22 L10 16 L4 19 L8 14 L2 12 L8 10 L4 5 L10 8 Z M12 9 A3 3 0 1 0 12.01 9 Z",
+    bigorna: "M3 7 L17 7 Q21 7 21 10 L15 11 L15 15 L18 18 L6 18 L9 15 L9 11 Q4 11 3 7 Z M5 21 L19 21",
+    gotas: "M8 3 Q12 9 12 12 Q12 15 8 15 Q4 15 4 12 Q4 9 8 3 Z M16 9 Q20 14 20 16.5 Q20 19.5 16.5 19.5 Q13 19.5 13 16.5 Q13 14 16 9 Z M9 18 Q10.5 20.5 9 21.5 Q7.5 20.5 9 18 Z",
+    estaca: "M12 2 L16 17 L8 17 Z M12 2 L12 17 M3 21 L7 17 L17 17 L21 21 Z M9.5 11 L14.5 11",
+    agulha: "M19 3 L6 16 L5 19 L8 18 L21 5 Z M17.5 4.5 L19.5 6.5 M5 19 Q2 17 4 14 Q7 11 10 14 Q13 17 16 14 Q19 11 21 13",
+    mao_rancor: "M7 21 L7 12 L5 9 Q4 7 6 7 L8 9 L8 4 Q8 3 9 3 Q10 3 10 4 L10 9 L10 3 Q10 2 11.5 2 Q13 2 13 3 L13 9 L13 4 Q13 3 14.5 3 Q16 3 16 4 L16 10 L16 6 Q16 5 17.5 5 Q19 5 19 6 L19 14 Q19 21 13 21 Z M10 14 Q12 12 14 14 Q12 17 10 14 Z",
+    grito: "M3 9 Q3 5 7 5 Q11 5 11 9 L11 13 Q11 17 7 17 Q3 17 3 13 Z M5 11 Q7 9 9 11 Q7 14 5 11 Z M14 8 Q16 11 14 14 M17 6 Q20 11 17 16 M20 4 Q24 11 20 18",
+    casca: "M12 3 Q20 5 20 13 Q20 20 12 21 Q4 20 4 13 Q4 5 12 3 Z M12 3 L12 21 M8 5 Q6 12 8 20 M16 5 Q18 12 16 20 M4.5 11 L19.5 11",
+    chama: "M12 2 Q18 8 17.5 14 Q17 20 12 21 Q7 20 6.5 15 Q6 11 9 8 Q9 12 11 13 Q10 7 12 2 Z M12 21 Q9.5 19 10.5 16 Q11.5 14 12 12 Q14.5 15 14 18 Q13.5 20 12 21 Z",
+    sol: "M12 7 A5 5 0 1 0 12.01 7 Z M12 1 L12 4 M12 20 L12 23 M1 12 L4 12 M20 12 L23 12 M4.2 4.2 L6.3 6.3 M17.7 17.7 L19.8 19.8 M4.2 19.8 L6.3 17.7 M17.7 6.3 L19.8 4.2",
+    cruz: "M9.5 3 L14.5 3 L14.5 9.5 L21 9.5 L21 14.5 L14.5 14.5 L14.5 21 L9.5 21 L9.5 14.5 L3 14.5 L3 9.5 L9.5 9.5 Z",
+    bala: "M4 9 L13 9 Q20 9 21 12 Q20 15 13 15 L4 15 Z M7 9 L7 15 M10 9 L10 15 M1 10 L3 10 M1 14 L3 14 M0.5 12 L3 12",
+    bomba: "M11 8 A7 7 0 1 0 11.01 8 Z M14.5 9 L17 6.5 M17 6.5 Q18 3 21 4 M19.5 2 L20.5 1 M22 5.5 L23 5 M8 12 Q9 10.5 11 10.5",
+    placa: "M4 5 L20 5 L20 19 L4 19 Z M7 8 A1 1 0 1 0 7.01 8 Z M17 8 A1 1 0 1 0 17.01 8 Z M7 16 A1 1 0 1 0 7.01 16 Z M17 16 A1 1 0 1 0 17.01 16 Z M9 12 L15 12",
+    garras: "M5 3 Q11 10 8 21 Q10 12 6 3 Z M10 2 Q17 10 13 21 Q15 11 11 2 Z M15 3 Q22 10 18 20 Q20 11 16 3 Z",
+    dreno: "M9 4 Q14 11 14 14 Q14 18 9 18 Q4 18 4 14 Q4 11 9 4 Z M14 12 L21 12 M18 9 L21 12 L18 15 M16 19 Q19 21 21 18",
+    coracao: "M12 20 Q3 14 3 9 Q3 4 7.5 4 Q10.5 4 12 7 Q13.5 4 16.5 4 Q21 4 21 9 Q21 14 12 20 Z M7 11 L10 11 L11 9 L13 14 L14 11 L17 11",
+    pimenta: "M14 6 Q20 7 19 13 Q18 19 8 21 Q4 21 6 19 Q11 17 12 12 Q12.5 7 14 6 Z M14 6 Q14 3 17 2 M13 6 Q15 4.5 17 6",
+    tigela: "M3 11 L21 11 Q21 18 14 20 L10 20 Q3 18 3 11 Z M9 20 L8 22 L16 22 L15 20 M9 8 Q8 6 9 4 M12 8 Q11 6 12 4 M15 8 Q14 6 15 4",
+    prato: "M13 6 A7 7 0 1 0 13.01 6 Z M13 9 A4 4 0 1 0 13.01 9 Z M3 3 L3 9 Q3 11 4.5 11 L4.5 21 M1.5 3 L1.5 8 M6 3 L6 8 Q6 10 4.5 11",
+    raio: "M14 2 L5 13 L11 13 L9 22 L19 9 L13 9 Z",
+    explosao: "M12 9 A3 3 0 1 0 12.01 9 Z M12 5.5 A6.5 6.5 0 0 1 18.5 12 M12 18.5 A6.5 6.5 0 0 1 5.5 12 M3 3 L7 5.5 L5 6.5 Z M21 21 L17 18.5 L19 17.5 Z M21 3 L18.5 7 L17.5 5 Z M3 21 L5.5 17 L6.5 19 Z",
+  };
+
   // ------------------------------------------------------------------ utilidades
   function html(tag, classe, texto) {
     const no = document.createElement(tag);
@@ -114,8 +146,16 @@
 
   // ------------------------------------------------------------------ peças visuais
   // Gravura da técnica (manifesto). Falhou ou não tem: ícone provisório do naipe, sem ícone quebrado.
+  // Mesmo desenho do inventário (tom, hachura a 45°, traço); fora dos glifos, o ícone do inventário.
+  function glifo(nome) {
+    if (!GLIFOS[nome]) return P().icone(nome);
+    const d = GLIFOS[nome];
+    const s = svg("svg", { class: "inv-icone tec-glifo", viewBox: "0 0 24 24", "aria-hidden": "true", focusable: "false", "data-glifo": nome });
+    s.append(svg("path", { d, class: "ico-tom" }), svg("path", { d, class: "ico-hachura", fill: "url(#inv-ico-hachura)" }), svg("path", { d, class: "ico-traco" }));
+    return s;
+  }
   function figura(t, lado, agora) {
-    const provisorio = () => P().icone((t.arte && t.arte.provisorio) || "runa");
+    const provisorio = () => glifo((t.arte && t.arte.provisorio) || "runa");
     const url = t.arte && t.arte.url;
     if (!url) return provisorio();
     const img = document.createElement("img");
@@ -917,6 +957,6 @@
 
   window.rpgTecnicas = {
     renderizar,
-    pecas: { carta, resumo, quadroRegra, detalhe, medalha, figura, rotuloAria, textoBusca, destacar },
+    pecas: { glifo, GLIFOS, carta, resumo, quadroRegra, detalhe, medalha, figura, rotuloAria, textoBusca, destacar },
   };
 })();
