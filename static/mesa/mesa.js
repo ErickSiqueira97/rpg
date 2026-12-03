@@ -17,8 +17,8 @@ function reduzirMovimento() {
 }
 
 // Qualidade por aparelho (localStorage; nunca vai para o servidor):
-// - "mesaQualidade": escolha do jogador ("auto", "alta", "baixa", "2d");
-// - "mesaQualidadeMedida": rebaixamento automático depois de medir lances lentos.
+// - "mesaQualidade": escolha do jogador ("auto", "alta", "media", "baixa", "2d");
+// - "mesaQualidadeMedida": nível escolhido pela medição dos lances (desce se lento, sobe se folgado).
 const CHAVE_ESCOLHA = "mesaQualidade";
 const CHAVE_MEDIDA = "mesaQualidadeMedida";
 function ler(chave) {
@@ -34,29 +34,75 @@ function gravar(chave, valor) {
   } catch { /* sem armazenamento: mede de novo na próxima mesa */ }
 }
 
+// Níveis, do mais leve ao mais caro. "media" é o celular comum: reflexo de estúdio gerado,
+// faíscas com poucas partículas, cristal sem transmissão e sombra leve.
+export const QUALIDADES = ["2d", "baixa", "media", "alta"];
+export const NOMES_QUALIDADE = { alta: "Alta", media: "Média", baixa: "Leve", "2d": "Sem 3D" };
+// FPS médio abaixo do qual a próxima mesa abre um nível abaixo; acima de SOBE por 3 lances, sobe.
+const LIMITE_FPS = { alta: 40, media: 30, baixa: 20 };
+const SOBE_FPS = 55;
+const CHAVE_BONS = "mesaQualidadeBons";
+const CHAVE_FALHOU = "mesaQualidadeFalhou"; // níveis que já rodaram devagar: não sobe de volta
+
+// Palpite antes de medir: memória e núcleos quando o navegador informa; senão, pelo tamanho da
+// tela (celular começa em média). A medição dos primeiros lances corrige para cima ou para baixo.
+export function palpiteDoHardware() {
+  const nucleos = navigator.hardwareConcurrency;
+  const memoria = navigator.deviceMemory;
+  if ((memoria && memoria <= 2) || (nucleos && nucleos <= 2)) return "baixa";
+  const pequena = typeof screen !== "undefined" && Math.min(screen.width, screen.height) < 500;
+  if (pequena) return "media";
+  if ((nucleos && nucleos <= 4) || (memoria && memoria <= 4)) return "media";
+  return "alta";
+}
+
 export function qualidadeAutomatica() {
   const medida = ler(CHAVE_MEDIDA);
-  if (medida === "baixa" || medida === "2d") return medida;
-  const nucleos = navigator.hardwareConcurrency || 4;
-  const memoria = navigator.deviceMemory || 4;
-  const pequena = Math.min(screen.width, screen.height) < 500;
-  return nucleos <= 4 || memoria <= 2 || pequena ? "baixa" : "alta";
+  if (QUALIDADES.includes(medida)) return medida;
+  return palpiteDoHardware();
 }
 
 // "auto" respeita a escolha do aparelho; depois a medição; depois o palpite pelo hardware.
 export function qualidadeDoAparelho(pedida = "auto") {
   if (pedida && pedida !== "auto") return pedida;
   const escolha = ler(CHAVE_ESCOLHA);
-  if (["alta", "baixa", "2d"].includes(escolha)) return escolha;
+  if (QUALIDADES.includes(escolha)) return escolha;
   return qualidadeAutomatica();
 }
 
-// Depois de um lance 3D: se rodou devagar, a próxima mesa abre mais leve (só no modo automático).
+// Qual qualidade está valendo e por quê (para mostrar nas opções).
+export function qualidadeAtiva() {
+  const escolha = ler(CHAVE_ESCOLHA);
+  const qualidade = qualidadeDoAparelho();
+  return { qualidade, nome: NOMES_QUALIDADE[qualidade], automatica: !QUALIDADES.includes(escolha) };
+}
+
+// Depois de um lance 3D (só no automático): devagar, a próxima mesa abre um nível abaixo; folgado
+// em 3 lances seguidos, sobe um nível (nunca para um nível que já rodou devagar neste aparelho).
 export function avaliarDesempenho(qualidade, est) {
   if (ler(CHAVE_ESCOLHA) && ler(CHAVE_ESCOLHA) !== "auto") return;
   if (!est || !est.fpsMedio || (est.quadros || 0) < 30) return;
-  if (qualidade === "alta" && est.fpsMedio < 40) gravar(CHAVE_MEDIDA, "baixa");
-  else if (qualidade === "baixa" && est.fpsMedio < 20) gravar(CHAVE_MEDIDA, "2d");
+  const i = QUALIDADES.indexOf(qualidade);
+  if (i < 1) return;
+  const falhou = ler(CHAVE_FALHOU).split(",").filter(Boolean);
+  if (LIMITE_FPS[qualidade] && est.fpsMedio < LIMITE_FPS[qualidade]) {
+    gravar(CHAVE_MEDIDA, QUALIDADES[i - 1]);
+    gravar(CHAVE_FALHOU, [...new Set([...falhou, qualidade])].join(","));
+    gravar(CHAVE_BONS, "0");
+    return;
+  }
+  const acima = QUALIDADES[i + 1];
+  if (!acima || falhou.includes(acima) || est.fpsMedio < SOBE_FPS) {
+    gravar(CHAVE_BONS, "0");
+    return;
+  }
+  const bons = (Number(ler(CHAVE_BONS)) || 0) + 1;
+  if (bons >= 3) {
+    gravar(CHAVE_MEDIDA, acima);
+    gravar(CHAVE_BONS, "0");
+  } else {
+    gravar(CHAVE_BONS, String(bons));
+  }
 }
 
 // Converte pedidos do jogo em dados físicos, preservando a que pedido cada um pertence.
@@ -64,7 +110,9 @@ function preparar(pedidos) {
   const fisicos = [];
   pedidos.forEach((p, i) => {
     for (const d of expandirPedido(p)) {
-      fisicos.push({ tipo: d.tipo, face: d.face, papel: d.papel, pedido: i, destaque: !!p.destaque, lado: p.lado === "inimigo" ? "inimigo" : "" });
+      // 1 natural em destaque: brilho sóbrio (vermelho-escuro), nunca o dourado do 20.
+      const falha = !!p.destaque && p.tipo === "d20" && Number(p.valor) === 1;
+      fisicos.push({ tipo: d.tipo, face: d.face, papel: d.papel, pedido: i, destaque: !!p.destaque, falha, lado: p.lado === "inimigo" ? "inimigo" : "" });
     }
   });
   return fisicos;
@@ -118,7 +166,7 @@ class Mesa2D {
     }
     const nos = dados.map((d) => {
       const no = document.createElement("div");
-      no.className = "mesa-2d-dado" + (d.destaque ? " destaque" : "") + (d.lado === "inimigo" ? " inimigo" : "");
+      no.className = "mesa-2d-dado" + (d.destaque ? (d.falha ? " destaque falha" : " destaque") : "") + (d.lado === "inimigo" ? " inimigo" : "");
       no.style.clipPath = FORMA_2D[d.tipo];
       no.dataset.tipo = d.tipo;
       this.raiz.appendChild(no);

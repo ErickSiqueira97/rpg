@@ -11,6 +11,14 @@ const CELULA = 128;
 
 const COR_INIMIGO = "#ff8a7a";
 
+// O que cada qualidade liga. "baixa" segue o caminho de aparelho fraco (pixel ratio 1, sem
+// antialias, low-power, sem sombra nem reflexo). "media" é o celular comum.
+export const NIVEIS = {
+  alta: { pixel: 2, antialias: true, sombra: 1024, sombraSuave: true, reflexo: true, estudio: true, vidro: true, faiscas: 48, rastro: true, anisotropia: 4 },
+  media: { pixel: 1.5, antialias: false, sombra: 512, sombraSuave: false, reflexo: true, estudio: false, vidro: false, faiscas: 20, rastro: true, anisotropia: 2 },
+  baixa: { pixel: 1, antialias: false, sombra: 0, sombraSuave: false, reflexo: false, estudio: false, vidro: false, faiscas: 0, rastro: false, anisotropia: 1 },
+};
+
 export function suportaWebGL() {
   try {
     const c = document.createElement("canvas");
@@ -166,6 +174,11 @@ function geometria(m, lay) {
   return geo;
 }
 
+// 1 natural (falha crítica): cor sóbria no pulso do dado, nunca o dourado do crítico.
+export const COR_FALHA = "#7a1c1c";
+// Quanto os dados podem crescer na tela larga (desktop), sem cortar a mesa nas bordas.
+export const ZOOM_DESKTOP = 1.15;
+
 export class Mesa3D {
   constructor(container, opcoes = {}) {
     this.container = container;
@@ -184,12 +197,13 @@ export class Mesa3D {
   }
 
   _montar() {
+    const nivel = (this.nivel = NIVEIS[this.qualidade] || NIVEIS.baixa);
     const baixa = this.qualidade === "baixa";
-    const renderer = new THREE.WebGLRenderer({ antialias: !baixa, alpha: true, powerPreference: baixa ? "low-power" : "default" });
-    renderer.setPixelRatio(baixa ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+    const renderer = new THREE.WebGLRenderer({ antialias: nivel.antialias, alpha: true, powerPreference: baixa ? "low-power" : "default" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, nivel.pixel));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.shadowMap.enabled = !baixa;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.enabled = nivel.sombra > 0;
+    renderer.shadowMap.type = nivel.sombraSuave ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
     renderer.domElement.className = "mesa-canvas";
     this.container.appendChild(renderer.domElement);
     this.renderer = renderer;
@@ -197,7 +211,8 @@ export class Mesa3D {
     const scene = new THREE.Scene();
     // Reflexo: uma sala de estúdio gerada no próprio navegador (RoomEnvironment, zero download),
     // filtrada uma vez pelo PMREM ao abrir a mesa. É o que faz verniz, vidro e obsidiana brilharem.
-    try {
+    this.ambiente = null;
+    if (nivel.reflexo) try {
       const pmrem = new THREE.PMREMGenerator(renderer);
       const sala = new RoomEnvironment();
       this.ambiente = pmrem.fromScene(sala, 0.04).texture;
@@ -206,12 +221,12 @@ export class Mesa3D {
       scene.environment = this.ambiente;
       scene.environmentIntensity = 0.25;
     } catch { this.ambiente = null; /* sem reflexo: as luzes abaixo bastam */ }
-    if (this.ambiente && this.qualidade === "alta") this._carregarEstudio();
+    if (this.ambiente && nivel.estudio) this._carregarEstudio();
     scene.add(new THREE.HemisphereLight(0xd8ccff, 0x1a1420, this.ambiente ? 0.8 : 1.25));
     const sol = new THREE.DirectionalLight(0xfff1dc, this.ambiente ? 1.8 : 2.1);
     sol.position.set(-6, 18, 8);
-    sol.castShadow = !baixa;
-    sol.shadow.mapSize.set(1024, 1024);
+    sol.castShadow = nivel.sombra > 0;
+    sol.shadow.mapSize.set(nivel.sombra || 512, nivel.sombra || 512);
     Object.assign(sol.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 40 });
     sol.shadow.bias = -0.0015;
     scene.add(sol);
@@ -262,7 +277,7 @@ export class Mesa3D {
     const temp = ["d4", "d6", "d8", "d10", "d12", "d20"].map((tipo) => {
       const { geo, mat } = this._recursos(tipo, "simples");
       const mesh = new THREE.Mesh(geo, mat);
-      mesh.castShadow = this.qualidade !== "baixa";
+      mesh.castShadow = this.nivel.sombra > 0;
       // Desenhado de verdade (fora do descarte por câmera) e minúsculo: força o driver a terminar
       // o shader e subir a textura agora, não no primeiro quadro do lance.
       mesh.frustumCulled = false;
@@ -295,10 +310,33 @@ export class Mesa3D {
     // Enquadra a área da mesa inteira, em qualquer proporção de tela.
     const lim = limitesDaMesa(qtd);
     const meiaAltura = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
-    const dist = Math.max((lim.x + 1.2) / (meiaAltura * this.camera.aspect), (lim.z + 1.6) / meiaAltura) * 1.02;
-    this.camera.position.set(0, dist * 0.94, dist * 0.34);
-    this.camera.lookAt(0, 0, 0.3);
-    this.camera.updateProjectionMatrix();
+    const d0 = Math.max((lim.x + 1.2) / (meiaAltura * this.camera.aspect), (lim.z + 1.6) / meiaAltura) * 1.02;
+    let dist = d0, alvo = 0.3;
+    const por = () => {
+      this.camera.position.set(0, dist * 0.94, dist * 0.34 + alvo - 0.3);
+      this.camera.lookAt(0, 0, alvo);
+      this.camera.updateProjectionMatrix();
+      this.camera.updateMatrixWorld();
+    };
+    // Tela larga (desktop): a mesa sobrava em cima e embaixo e os dados ficavam pequenos. Centra
+    // os cantos da mesa (com a altura de um dado) na tela e aproxima até ~94% dela (os dados ficam cerca de 20% maiores).
+    // Celular em pé fica como estava.
+    if (this.camera.aspect >= 1.25) {
+      const v = new THREE.Vector3();
+      for (let i = 0; i < 4; i++) {
+        por();
+        let mx = 0, ymin = Infinity, ymax = -Infinity;
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (const y of [0, 2.4]) {
+          v.set(sx * lim.x, y, sz * lim.z).project(this.camera);
+          mx = Math.max(mx, Math.abs(v.x));
+          ymin = Math.min(ymin, v.y);
+          ymax = Math.max(ymax, v.y);
+        }
+        alvo -= ((ymin + ymax) / 2) * dist * meiaAltura;
+        dist = Math.min(d0, Math.max(d0 / ZOOM_DESKTOP, dist * Math.max((ymax - ymin) / 2, mx) / 0.94));
+      }
+    }
+    por();
   }
 
   _recursos(tipo, papel, destaque = false, lado = "") {
@@ -316,7 +354,7 @@ export class Mesa3D {
         const lay = this.geos.get(tipo).lay;
         const t = new THREE.CanvasTexture(desenharAtlas(m, lay, ap, papel));
         t.colorSpace = THREE.SRGBColorSpace;
-        t.anisotropy = this.qualidade === "baixa" ? 1 : 4;
+        t.anisotropy = this.nivel.anisotropia;
         this.texs.set(chaveTex, t);
         const url = ap.textura && TEXTURAS_DOS_DADOS[ap.textura];
         if (url) {
@@ -347,20 +385,28 @@ export class Mesa3D {
       if (fis) {
         // Material físico só onde muda o visual: verniz (clearcoat), vidro (transmissão, IOR).
         // A transmissão pede um passe extra de render: só na qualidade alta.
-        const vidro = fis.transmissao && this.qualidade === "alta";
+        const vidro = fis.transmissao && this.nivel.vidro;
         mat = new THREE.MeshPhysicalMaterial({
           ...base,
           clearcoat: fis.verniz || 0,
           clearcoatRoughness: fis.vernizRugosidade ?? 0.1,
           ior: fis.ior ?? 1.5,
           envMapIntensity: fis.reflexo ?? 1,
-          // Vidro: as faces de trás aparecem através das da frente, dando profundidade.
-          side: fis.transmissao ? THREE.DoubleSide : THREE.FrontSide,
+          // Vidro com transmissão (alta): as faces de trás aparecem através das da frente. Sem ela,
+          // só a frente, para o número de trás (espelhado) não competir com o de cima.
+          side: fis.transmissao && this.nivel.vidro ? THREE.DoubleSide : THREE.FrontSide,
         });
+        // Qualidade sem reflexo do ambiente: quem pede (Obsidiana) ganha um reflexo mínimo em canvas,
+        // só no próprio material (128×64, sem arquivo e sem RoomEnvironment).
+        if (!this.nivel.reflexo && ap.brilhoSemAmbiente) {
+          mat.envMap = this._reflexoMinimo();
+          mat.envMapIntensity = ap.brilhoSemAmbiente.reflexo;
+          mat.roughness = ap.brilhoSemAmbiente.rugosidade;
+        }
         if (vidro) {
           Object.assign(mat, { transmission: fis.transmissao, thickness: fis.espessura || 0.5, transparent: false, opacity: 1 });
           mat.attenuationColor.set(fis.atenuacao || "#ffffff");
-          mat.attenuationDistance = 2.5;
+          mat.attenuationDistance = 6;
         }
       } else {
         mat = new THREE.MeshStandardMaterial(base);
@@ -368,6 +414,54 @@ export class Mesa3D {
       this.mats.set(chave, mat);
     }
     return { geo: this.geos.get(tipo).geo, mat: this.mats.get(chave) };
+  }
+
+  // Reflexo barato para a qualidade baixa: um "estúdio" em gradiente (teto claro, uma faixa de
+  // janela, chão escuro), suficiente para as facetas de uma pedra escura e lisa brilharem.
+  _reflexoMinimo() {
+    if (!this._reflexoBaixa) {
+      const c = document.createElement("canvas");
+      c.width = 128;
+      c.height = 64;
+      const g = c.getContext("2d");
+      const grad = g.createLinearGradient(0, 0, 0, 64);
+      grad.addColorStop(0, "#15131b");
+      grad.addColorStop(0.42, "#0c0b10");
+      grad.addColorStop(0.5, "#120f16");
+      grad.addColorStop(1, "#050407");
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 128, 64);
+      // Janelas em degradê: a faceta que as reflete ganha um brilho que corre, não um cinza chapado.
+      for (const [x, y, w, h] of [[14, 4, 10, 18], [28, 4, 10, 18], [78, 8, 16, 8]]) {
+        const j = g.createLinearGradient(x, y, x + w, y + h);
+        j.addColorStop(0, "rgba(255,246,230,1)");
+        j.addColorStop(0.5, "rgba(255,246,230,0.25)");
+        j.addColorStop(1, "rgba(255,246,230,0)");
+        g.fillStyle = j;
+        g.fillRect(x, y, w, h);
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.mapping = THREE.EquirectangularReflectionMapping;
+      t.colorSpace = THREE.SRGBColorSpace;
+      this._reflexoBaixa = t;
+    }
+    return this._reflexoBaixa;
+  }
+
+  // Arestas acesas (aparências com "arestas", como o Cristal): linhas finas e claras, baratas.
+  _vestir(mesh, tipo) {
+    const ap = escolher(APARENCIAS, this.aparencia);
+    if (!ap.arestas) return;
+    if (!this._arestas) this._arestas = new Map();
+    if (!this._arestas.has(tipo)) this._arestas.set(tipo, new THREE.EdgesGeometry(mesh.geometry, 1));
+    if (!this._matArestas || this._matArestas.userData.cor !== ap.arestas) {
+      this._matArestas?.dispose();
+      this._matArestas = new THREE.LineBasicMaterial({ color: ap.arestas, transparent: true, opacity: 0.75 });
+      this._matArestas.userData.cor = ap.arestas;
+    }
+    const linhas = new THREE.LineSegments(this._arestas.get(tipo), this._matArestas);
+    linhas.scale.setScalar(1.004);
+    mesh.add(linhas);
   }
 
   // Troca de cosmético: libera só as texturas antigas; geometrias continuam no cache.
@@ -415,7 +509,8 @@ export class Mesa3D {
     this.dados = dados.map((d, i) => {
       const { geo, mat } = this._recursos(d.tipo, d.papel, d.destaque, d.lado);
       const mesh = new THREE.Mesh(geo, mat);
-      mesh.castShadow = this.qualidade !== "baixa";
+      mesh.castShadow = this.nivel.sombra > 0;
+      this._vestir(mesh, d.tipo);
       const [x, y, z, w] = sim.simetrias[i];
       mesh.quaternion.set(x, y, z, w);
       const grupo = new THREE.Group();
@@ -439,7 +534,7 @@ export class Mesa3D {
     const LENTO = 0.45, corte = totalSim * 0.8;
     const total = critico ? corte + (totalSim - corte) / LENTO : totalSim;
     const tempoSim = (t) => (critico && t > corte ? Math.min(totalSim, corte + (t - corte) * LENTO) : Math.min(t, totalSim));
-    const faiscas = critico && this.qualidade !== "baixa" ? this._prepararFaiscas() : null;
+    const faiscas = critico && this.nivel.faiscas ? this._prepararFaiscas(this.nivel.faiscas) : null;
     const DUR_FAISCAS = 1.0;
     const fimDaCena = Math.max(ef.duracao, faiscas ? DUR_FAISCAS : 0);
     let inicio = 0;
@@ -494,11 +589,14 @@ export class Mesa3D {
         if (pos > 0 && ef.duracao > 0 && pos < ef.duracao) {
           const k = Math.sin((pos / ef.duracao) * Math.PI);
           for (const d of this.dados) {
-            d.mesh.material.emissive.set(d.destaque ? ap.brilho : (ap.emissivo || "#000000"));
-            d.mesh.material.emissiveIntensity = d.destaque ? 0.25 + k * ef.intensidade : 1;
+            const cor = d.destaque ? (d.falha ? COR_FALHA : ap.brilho) : (ap.emissivo || "#000000");
+            d.mesh.material.emissive.set(cor);
+            d.mesh.material.emissiveIntensity = d.destaque ? 0.25 + k * ef.intensidade * (d.falha ? 0.5 : 1) : 1;
           }
-          this.pulso.color.set(ap.brilho);
-          this.pulso.intensity = k * ef.intensidade * 40;
+          // Só falhas em destaque: luz vermelho-escura e fraca; havendo um 20, o dourado vence.
+          const soFalha = this.dados.some((d) => d.destaque) && this.dados.every((d) => !d.destaque || d.falha);
+          this.pulso.color.set(soFalha ? COR_FALHA : ap.brilho);
+          this.pulso.intensity = k * ef.intensidade * (soFalha ? 14 : 40);
         } else {
           this.pulso.intensity = 0;
         }
@@ -554,8 +652,7 @@ export class Mesa3D {
     return this._brilho;
   }
 
-  _prepararFaiscas() {
-    const N = 48;
+  _prepararFaiscas(N = 48) {
     const alvo = this.dados.find((d) => d.destaque) || this.dados[0];
     if (!alvo) return null;
     const geo = new THREE.BufferGeometry();
@@ -657,7 +754,7 @@ export class Mesa3D {
     // Rastro: poucos pontos por dado, seguindo a trajetória já simulada (sai na qualidade baixa).
     const N = 6;
     let rastro = null;
-    if (this.qualidade !== "baixa") {
+    if (this.nivel.rastro) {
       const n = this.dados.length * N;
       const geo = new THREE.BufferGeometry();
       geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3));
@@ -763,6 +860,10 @@ export class Mesa3D {
     }
     for (const { geo } of this.geos.values()) geo.dispose();
     this._brilho?.dispose();
+    this._reflexoBaixa?.dispose();
+    this._reflexoBaixa = null;
+    if (this._arestas) for (const g of this._arestas.values()) g.dispose();
+    this._matArestas?.dispose();
     this._liberarMateriais();
     this.geos.clear();
     this.chao.geometry.dispose();

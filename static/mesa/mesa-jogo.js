@@ -373,8 +373,10 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
   ouvirPrimeiroToque();
   const som = no("button", "mesa-jogo-som");
   som.type = "button";
+  // Silencioso = mudo ou volume 0 no perfil: o ícone mostra o que de fato sai (nada).
+  const silencioso = () => somAtual().mudo || somAtual().volume <= 0;
   const marcarSom = () => {
-    const mudo = somAtual().mudo;
+    const mudo = silencioso();
     som.textContent = mudo ? "🔇" : "🔊";
     som.setAttribute("aria-label", mudo ? "Som desligado. Ligar o som dos dados" : "Som ligado. Desligar o som dos dados");
     som.setAttribute("aria-pressed", String(!mudo));
@@ -382,10 +384,16 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
   };
   marcarSom();
   som.addEventListener("click", () => {
-    const mudo = !somAtual().mudo;
-    configurarSom({ mudo });
+    let mudanca;
+    if (silencioso()) {
+      // Ligar: se o volume estava em 0, volta para o padrão (60), senão o botão não faria nada.
+      mudanca = { mudo: false, ...(somAtual().volume <= 0 ? { volume: 60 } : {}) };
+    } else {
+      mudanca = { mudo: true };
+    }
+    configurarSom(mudanca);
     marcarSom();
-    if (opcoes.aoMudarSom) opcoes.aoMudarSom({ mudo });
+    if (opcoes.aoMudarSom) opcoes.aoMudarSom(mudanca);
   });
   const esquerda = no("div", "mesa-jogo-barra-esquerda");
   esquerda.append(pular, som);
@@ -416,6 +424,7 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
   resumo.setAttribute("role", "status");
   caixa.append(titulo, barra, faixa, area, controles, lista);
   host.append(caixa);
+  margemDoHud(caixa);
   caixa.scrollIntoView({ block: "nearest" });
 
   let ritmo = ritmoValido(opcoes.ritmo || (opcoes.pularAnimacao ? "rapido" : "normal"));
@@ -492,15 +501,15 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     destaque.dataset.tom = placar.tom || "neutro";
     if (placar.lado) destaque.dataset.lado = placar.lado;
     destaque.setAttribute("aria-hidden", "true"); // o mesmo texto fica na lista do cartão
-    if (momento) {
-      // Crítico / falha crítica: um título por cima do número (sem movimento, também é texto e cor).
-      destaque.dataset.momento = momento;
-      destaque.append(no("span", "mesa-destaque-momento", TEXTO_DO_MOMENTO[momento]));
-    }
+    if (momento) destaque.dataset.momento = momento;
+    // Crítico: um título por cima do número (sem movimento, também é texto e cor). A falha
+    // crítica é sóbria: sem título que grite, o selo dela diz "FALHA CRÍTICA" no lugar do "Erro".
+    if (momento === "critico") destaque.append(no("span", "mesa-destaque-momento", TEXTO_DO_MOMENTO[momento]));
     destaque.append(no("span", "mesa-destaque-numero", String(placar.numero)));
     if (soma && soma !== String(placar.numero)) destaque.append(no("span", "mesa-destaque-soma", soma));
     if (placar.contra) destaque.append(no("span", "mesa-destaque-contra", placar.contra));
-    if (placar.veredito) destaque.append(no("span", "mesa-destaque-selo", placar.veredito));
+    const selo = momento === "falha" ? TEXTO_DO_MOMENTO.falha : placar.veredito;
+    if (selo) destaque.append(no("span", "mesa-destaque-selo", selo));
     if (placar.dano) destaque.append(no("span", "mesa-destaque-dano", placar.dano));
     if (extra) destaque.append(no("span", "mesa-destaque-dano", extra));
     area.append(destaque);
@@ -540,7 +549,9 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     item.append(resumo);
     lista.append(item);
     // O número grande não pode ficar embaixo do HUD preso no alto (celular).
+    margemDoHud(caixa);
     if (caixa.scrollIntoView) caixa.scrollIntoView({ block: "nearest" });
+    vigiarFolga(barra, lancar, 600);
     return placar ? { placar, soma } : null;
   };
 
@@ -617,6 +628,8 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
         caixa.dataset.esperando = "true";
         dica.hidden = false;
         await esperarClique(lancar, () => folgaDoHud(barra, lancar));
+        // Ao sumir o Lançar a crônica e o HUD se reacomodam por cerca de 1 s: segura a folga.
+        vigiarFolga(barra, lancar);
         delete caixa.dataset.esperando;
         dica.hidden = true;
         opcoes.aoEsperar && opcoes.aoEsperar(false);
@@ -717,8 +730,11 @@ function rolador(el) {
   }
   return null;
 }
-export function folgaDoHud(barra, lancar, hud = typeof document !== "undefined" && document.querySelector && document.querySelector("#cena-estado")) {
-  if (!hud || !barra.getBoundingClientRect || typeof window === "undefined") return 0;
+const hudDaCena = () => (typeof document !== "undefined" && document.querySelector ? document.querySelector("#cena-estado") : null);
+export function folgaDoHud(barra, lancarOuNada, hud = hudDaCena()) {
+  if (!hud || !barra || !barra.getBoundingClientRect || typeof window === "undefined") return 0;
+  // Com o Lançar escondido (logo depois do clique), quem precisa continuar à vista é a própria barra.
+  const lancar = lancarOuNada && !lancarOuNada.hidden ? lancarOuNada : barra;
   const falta = () => hud.getBoundingClientRect().bottom + FOLGA_HUD - barra.getBoundingClientRect().top;
   const cronica = rolador(barra);
   // Mede de novo a cada passo: rolar a página também pode mover o HUD (sticky).
@@ -737,6 +753,34 @@ export function folgaDoHud(barra, lancar, hud = typeof document !== "undefined" 
     else break;
   }
   return Math.max(0, falta());
+}
+
+// O scrollIntoView da caixa respeita o HUD: para FOLGA_HUD px abaixo dele, não atrás.
+export function margemDoHud(caixa, hud = hudDaCena()) {
+  if (!hud || !caixa || !caixa.style || !hud.getBoundingClientRect) return;
+  caixa.style.scrollMarginTop = `${Math.ceil(hud.getBoundingClientRect().height) + FOLGA_HUD}px`;
+}
+
+// Por `ms` depois do clique, cada quadro confere a folga e devolve a rolagem se a barra encostar
+// no HUD. Se a pessoa rolar por conta própria (dedo, roda, teclado), a vigia para na hora.
+export function vigiarFolga(barra, lancar, ms = 1500, hud = hudDaCena()) {
+  if (!hud || typeof window === "undefined" || typeof requestAnimationFrame !== "function") return () => {};
+  const fim = performance.now() + ms;
+  let parado = false;
+  const parar = () => {
+    parado = true;
+    for (const t of ["wheel", "touchstart", "keydown"]) window.removeEventListener(t, parar, true);
+  };
+  for (const t of ["wheel", "touchstart", "keydown"]) window.addEventListener(t, parar, { capture: true, passive: true });
+  const quadro = () => {
+    if (parado) return;
+    if (!barra.isConnected || performance.now() > fim) { parar(); return; }
+    folgaDoHud(barra, lancar, hud);
+    requestAnimationFrame(quadro);
+  };
+  folgaDoHud(barra, lancar, hud);
+  requestAnimationFrame(quadro);
+  return parar;
 }
 
 function esperarClique(botao, depoisDeRolar) {

@@ -858,6 +858,7 @@ function mostrarJogador(jogador) {
   const prefsSom = jogador.preferencias || {};
   somMesa = { volume: Number.isInteger(prefsSom.volumeMesa) ? prefsSom.volumeMesa : 60, mudo: prefsSom.somMudo === true };
   mostrarVolumeMesa();
+  import("/static/mesa/som.js").then((m) => m.configurarSom(somMesa)).catch(() => {});
   window.rpgMolduraEmUso = visualMesa.moldura || "padrao";
   document.querySelector("#abrir-loja").hidden = false;
   document.querySelector("#abrir-feedback").hidden = false;
@@ -908,6 +909,15 @@ function salvarRitmoMesa(ritmo) {
 // Desempenho da mesa: escolha deste aparelho (não vai para a conta: cada aparelho é diferente).
 (function () {
   const seletor = document.querySelector("#mesa-qualidade");
+  const ativa = document.querySelector("#mesa-qualidade-ativa");
+  // Mostra a qualidade que está valendo agora (no automático, a que a medição escolheu).
+  const mostrarAtiva = () => {
+    if (!ativa) return;
+    import("/static/mesa/mesa.js").then((m) => {
+      const a = m.qualidadeAtiva();
+      ativa.textContent = "Em uso agora: " + a.nome + (a.automatica ? " (automático)" : "");
+    }).catch(() => {});
+  };
   try {
     seletor.value = localStorage.getItem("mesaQualidade") || "auto";
   } catch (error) { /* sem armazenamento: fica no automático */ }
@@ -915,9 +925,15 @@ function salvarRitmoMesa(ritmo) {
     try {
       localStorage.setItem("mesaQualidade", seletor.value);
       // Voltar ao automático recomeça a medição do zero.
-      if (seletor.value === "auto") localStorage.removeItem("mesaQualidadeMedida");
+      if (seletor.value === "auto") {
+        for (const chave of ["mesaQualidadeMedida", "mesaQualidadeBons", "mesaQualidadeFalhou"]) localStorage.removeItem(chave);
+      }
     } catch (error) { /* ignora */ }
+    mostrarAtiva();
   });
+  const painel = seletor.closest("details");
+  if (painel) painel.addEventListener("toggle", () => { if (painel.open) mostrarAtiva(); });
+  mostrarAtiva();
 })();
 // Loja: uma janela só para tudo que se compra. Dados (visuais da mesa) com Diamantes; as abas
 // Equipamentos, Poções, Pergaminhos e Serviços com as Runas do personagem escolhido.
@@ -1041,7 +1057,7 @@ async function abrirLoja(aba) {
   if (escolhida) escolhida.scrollIntoView({ block: "nearest", inline: "nearest" });
   atualizarSombrasAbasLoja();
   try {
-    colecaoModulo = colecaoModulo || await import("/static/mesa/colecao.js?v=13");
+    colecaoModulo = colecaoModulo || await import("/static/mesa/colecao.js?v=15");
     await colecaoModulo.montarColecao(lojaDialog, {
       api,
       aoMudar: (emUso) => {
@@ -1054,6 +1070,9 @@ async function abrirLoja(aba) {
       },
       avisar: say,
       ritmo: () => ritmoMesa || "normal",
+      // A prévia respeita o som do perfil, e o botão de som dela salva no perfil.
+      som: () => somMesa || { volume: 60, mudo: false },
+      aoMudarSom: salvarSomMesa,
     });
   } catch (error) {
     say(error.message);
@@ -1085,7 +1104,7 @@ async function atualizarColecaoLoja() {
           window.rpgMolduraEmUso = visualMesa.moldura || "padrao";
           carregarFichas().catch(() => {});
         }
-      }, avisar: say });
+      }, avisar: say, ritmo: () => ritmoMesa || "normal", som: () => somMesa || { volume: 60, mudo: false }, aoMudarSom: salvarSomMesa });
   } catch (error) {
     say(error.message);
   }
@@ -4116,7 +4135,7 @@ async function mostrarMesaDoTurno(pedido, atual, contexto) {
   atual.before(host);
   const textoAntes = atual.textContent;
   try {
-    mesaJogoModulo = mesaJogoModulo || await import("/static/mesa/mesa-jogo.js?v=16");
+    mesaJogoModulo = mesaJogoModulo || await import("/static/mesa/mesa-jogo.js?v=17");
     await mesaJogoModulo.jogarPedido(host, pedido, {
       ...visualDaMesa(),
       aoEsperar: (esperando) => {
