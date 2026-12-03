@@ -22,11 +22,13 @@
     });
   }
 
-  function restrito(motivo) {
+  // Sem acesso: a mesma tela neutra para sem login e para conta comum, sem dizer o que a página é.
+  function restrito() {
     $("carregando").hidden = true;
+    $("topo").hidden = true;
     $("painel").hidden = true;
     $("restrito").hidden = false;
-    if (motivo) $("restrito-motivo").textContent = motivo;
+    document.title = "RPG Multiverso";
   }
 
   function el(tag, classe, texto) {
@@ -88,7 +90,7 @@
     botoes.forEach(function (b) { b.disabled = true; });
     api("/api/admin/relatos/" + encodeURIComponent(r.id) + "/status", { method: "POST", body: { status: status } })
       .then(function (res) {
-        if (res.status === 401 || res.status === 403) return restrito(res.dados.mensagem);
+        if (res.status === 401 || res.status === 403) return restrito();
         if (res.status !== 200) { $("resumo").textContent = res.dados.mensagem || "Não deu para mudar o status."; return; }
         r.status = status;
         var filtro = $("filtro-status").value;
@@ -105,13 +107,13 @@
     if ($("filtro-status").value) q.set("status", $("filtro-status").value);
     q.set("pagina", String(estado.pagina));
     return api("/api/admin/relatos?" + q.toString()).then(function (res) {
-      if (res.status === 401) return restrito("Entre no jogo com uma conta de administração e volte aqui.");
-      if (res.status === 403) return restrito();
+      if (res.status === 401 || res.status === 403) return restrito();
       if (res.status !== 200) { $("resumo").textContent = res.dados.mensagem || "Erro ao carregar."; return; }
       var d = res.dados;
       $("carregando").hidden = true;
       $("restrito").hidden = true;
       $("painel").hidden = false;
+      $("topo").hidden = false;
       $("quem").textContent = "Admin: " + d.admin + " ·";
       estado.pagina = d.pagina;
       var lista = $("relatos");
@@ -132,6 +134,6 @@
   $("anterior").addEventListener("click", function () { estado.pagina -= 1; carregar(); window.scrollTo(0, 0); });
   $("proxima").addEventListener("click", function () { estado.pagina += 1; carregar(); window.scrollTo(0, 0); });
 
-  if (!token) restrito("Entre no jogo com uma conta de administração e volte aqui.");
+  if (!token) restrito();
   else carregar();
 })();

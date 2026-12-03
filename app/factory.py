@@ -25,7 +25,7 @@ from app.portraits import gallery_portrait, is_gallery_id, portraits_dir, remove
 
 from app.anilist import AniListError, search_characters
 from app.billing import ACTIVATED, CANCELED, WEBHOOK_CONTRACT, apply_billing_event
-from app.admin import instalar_rotas_admin
+from app.admin import eh_admin, instalar_rotas_admin
 from app.config import Settings, load_settings
 from app.db import CharacterLimitError, Store
 from app.gate import Gate
@@ -390,7 +390,11 @@ def create_app(
         user = _user(request, store)
         if isinstance(user, JSONResponse):
             return user
-        return _public_user(store, settings, user, clock())
+        dados = _public_user(store, settings, user, clock())
+        # Só a conta admin recebe a chave (mostra o link "Painel ADM"); para as outras ela nem aparece.
+        if eh_admin(settings, user.username):
+            dados["admin"] = True
+        return dados
 
     @app.post("/api/eu/preferencias")
     async def preferencias(request: Request):
@@ -1620,8 +1624,9 @@ def create_app(
 
     @app.get("/admin")
     async def pagina_admin():
-        # A página é só a casca; os dados vêm de /api/admin/*, que confere o papel de admin.
-        return FileResponse(f"{STATIC}/admin.html", headers={"Cache-Control": "no-cache", "X-Robots-Tag": "noindex"})
+        # A página é só uma casca neutra, sem dados nem menção a admin: o login fica no navegador
+        # (token no localStorage), então quem confere o papel é /api/admin/*, que dá 401/403.
+        return FileResponse(f"{STATIC}/admin.html", headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
 
     @app.get("/favicon.ico", include_in_schema=False)
     async def favicon():
