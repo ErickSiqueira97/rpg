@@ -77,7 +77,7 @@ PROTECTED_WORLD = (
     "dominioFalhou", "falhasDominio", "zona", "forjadoAcumulo", "membroTravado",
     "oniResistenciaUsada", "dividaFeraUsada", "impetoUsado", "tecnicaUsadaNoTurno",
     "ultimaResolucao", "julgamentoUsado", "custoJulgamento",
-    "segredos", "furtivo", "ambiente",
+    "segredos", "furtivo", "ambiente", "perigosAvisados",
 )
 
 JA_COMECOU = {"codigo": "ja_comecou", "mensagem": "A cena já foi aberta. Escreva o que você faz."}
