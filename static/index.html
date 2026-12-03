@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap">
   <link rel="stylesheet" href="/static/styles.css?v=11">
-  <link rel="stylesheet" href="/static/gravura.css?v=78">
+  <link rel="stylesheet" href="/static/gravura.css?v=79">
   <link rel="stylesheet" href="/static/mapa.css?v=19">
   <link rel="stylesheet" href="/static/mesa/mesa.css?v=12">
   <script src="/static/tema.js?v=5"></script>
@@ -132,12 +132,8 @@
         <p id="cidade-sem-casa" class="muted" hidden>Sem casa, sem baú: a Casa está à venda na loja (100 Runas) e guarda itens que não vão para a missão.</p>
       </div>
       <div role="tabpanel" id="hub-painel-tecnicas" aria-labelledby="hub-tab-tecnicas" hidden>
-        <p class="muted tecnicas-ajuda">Técnicas da trilha da Via chegam com o nível. Pergaminhos revelam outras (descobrir não é aprender: é preciso cumprir os requisitos). Só as técnicas do deck podem ser usadas em missões e duelos.</p>
-        <section id="tecnicas-fontes" class="tecnicas-fontes" aria-label="Fontes de poder"></section>
-        <p id="tecnicas-deck-resumo" class="tecnicas-deck-resumo" aria-live="polite"></p>
-        <ul id="tecnicas-lista" class="tecnicas-lista"></ul>
-        <p id="tecnicas-vazio" class="muted" hidden></p>
-        <button type="button" id="tecnicas-salvar" class="botao-selo" hidden>Salvar deck</button>
+        <p class="muted tecnicas-ajuda">A Via dá técnicas pelo nível; pergaminhos revelam outras. Só as técnicas da sua mão (o deck) entram em missões e duelos.</p>
+        <section id="tecnicas-hub" class="tecnicas-hub" aria-label="Técnicas, trilha e mestres"></section>
       </div>
       <div role="tabpanel" id="hub-painel-missao" aria-labelledby="hub-tab-missao" hidden>
         <h3>Preparar missão</h3>
@@ -860,7 +856,7 @@
     </section>
   </dialog>
   <footer>
-    <p class="credito-srd">Regras traduzidas e adaptadas. This work includes material from the System Reference Document 5.2 (“SRD 5.2”) by Wizards of the Coast LLC, available at <a href="https://www.dndbeyond.com/srd" rel="noopener noreferrer" target="_blank">dndbeyond.com/srd</a>. The SRD 5.2 is licensed under the <a href="https://creativecommons.org/licenses/by/4.0/legalcode" rel="noopener noreferrer" target="_blank">Creative Commons Attribution 4.0 International License</a>.</p>
+    <p class="credito-srd" id="credito-srd">Regras traduzidas e adaptadas. This work includes material from the System Reference Document 5.2 (“SRD 5.2”) by Wizards of the Coast LLC, available at <a href="https://www.dndbeyond.com/srd" rel="noopener noreferrer" target="_blank">dndbeyond.com/srd</a>. The SRD 5.2 is licensed under the <a href="https://creativecommons.org/licenses/by/4.0/legalcode" rel="noopener noreferrer" target="_blank">Creative Commons Attribution 4.0 International License</a>.</p>
   </footer>
   <script src="/static/confirmar.js?v=3"></script>
   <script src="/static/celebrar.js?v=2"></script>
@@ -869,14 +865,15 @@
   <script src="/static/cosmeticos.js?v=2"></script>
   <script src="/static/retrato.js?v=9"></script>
   <script src="/static/aviso.js?v=1"></script>
-  <script src="/static/inventario.js?v=23"></script>
+  <script src="/static/inventario.js?v=24"></script>
+  <script src="/static/tecnicas.js?v=1"></script>
   <script src="/static/loja.js?v=10"></script>
   <script src="/static/diamantes.js?v=7"></script>
   <script src="/static/mapa.js?v=19"></script>
   <script src="/static/banner.js?v=4"></script>
   <script src="/static/historias.js?v=3"></script>
   <script src="/static/acao.js?v=3"></script>
-  <script src="/static/app.js?v=64"></script>
+  <script src="/static/app.js?v=65"></script>
   <script src="/static/duelos.js?v=18"></script>
   <script src="/static/grupo.js?v=10"></script>
 </body>

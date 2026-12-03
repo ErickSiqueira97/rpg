@@ -1,0 +1,885 @@
+// Hub de Técnicas (Heróis › Técnicas), mobile primeiro: mão (deck) no topo, trilha em constelação,
+// técnicas como cartas, detalhe em folha inferior (celular) ou painel fixo (desktop) e mestres com retrato.
+// Plano e decisões: docs/ux/hub-tecnicas.md. A moldura é a mesma do inventário (P.medalha, ART-BIBLE).
+// Nada aqui decide regra: números, estados e limites vêm prontos de estado_tecnicas (app/techniques.py).
+(function () {
+  const NS = "http://www.w3.org/2000/svg";
+  const P = () => window.rpgInventario.pecas;
+
+  // ------------------------------------------------------------------ textos fixos
+  const SELO_ESTADO = {
+    preparada: "No deck", aprendida: "Aprendida", descoberta: "Descoberta",
+    bloqueada: "Bloqueada", sem_pergaminho: "Sem pergaminho",
+  };
+  const FILTROS = [["todas", "Todas"], ["espadas", "Ataque"], ["paus", "Defesa"], ["ouros", "Magia"], ["copas", "Suporte"]];
+  const ORDEM_ESTADO = { preparada: 0, aprendida: 1, descoberta: 2, bloqueada: 3, sem_pergaminho: 4 };
+  const ABREV = { forca: "For", agilidade: "Agi", vigor: "Vig", percepcao: "Per", intelecto: "Int", essencia: "Ess" };
+  const DANO = {
+    fogo: "fogo", frio: "frio", eletrico: "elétrico", acido: "ácido", trovao: "trovão", necrotico: "necrótico",
+    psiquico: "psíquico", radiante: "radiante", energia: "energia", cortante: "cortante", perfurante: "perfurante",
+    contundente: "contundente", veneno: "veneno",
+  };
+  const ICONES = {
+    acao: "M13 2 L4 14 L10 14 L9 22 L18 10 L12 10 Z",
+    reacao: "M12 3 A9 9 0 1 0 21 12 L18 12 A6 6 0 1 1 12 6 L12 9 L17 4.5 L12 0 Z",
+    alcance: "M12 2 A10 10 0 1 0 12.01 2 Z M12 5 A7 7 0 1 1 11.99 5 Z M12 8.5 A3.5 3.5 0 1 0 12.01 8.5 Z",
+    cadeado: "M7 10 V7 A5 5 0 0 1 17 7 V10 H18.5 V21 H5.5 V10 Z M9.2 10 H14.8 V7 A2.8 2.8 0 0 0 9.2 7 Z",
+    check: "M5 12.5 L9.5 17 L19 7.5",
+    busca: "M10.5 4 A6.5 6.5 0 1 0 10.51 4 Z M15.5 15.5 L21 21",
+    mais: "M12 5 V19 M5 12 H19",
+  };
+
+  // ------------------------------------------------------------------ utilidades
+  function html(tag, classe, texto) {
+    const no = document.createElement(tag);
+    if (classe) no.className = classe;
+    if (texto != null) no.textContent = texto;
+    return no;
+  }
+  function svg(tag, attrs, filhos) {
+    const no = document.createElementNS(NS, tag);
+    Object.entries(attrs || {}).forEach(([k, v]) => no.setAttribute(k, String(v)));
+    (filhos || []).forEach((f) => no.append(f));
+    return no;
+  }
+  function icone(nome, classe) {
+    const s = svg("svg", { class: "tec-ico" + (classe ? " " + classe : ""), viewBox: "0 0 24 24", "aria-hidden": "true", focusable: "false" });
+    s.append(svg("path", { d: ICONES[nome], "fill-rule": "evenodd" }));
+    return s;
+  }
+  function botao(texto, classe, acao) {
+    const b = html("button", classe, texto);
+    b.type = "button";
+    if (acao) b.addEventListener("click", acao);
+    return b;
+  }
+  const sinal = (n) => (n >= 0 ? "+" : "−") + Math.abs(n);
+  const abrev = (atributo) => ABREV[atributo] || atributo;
+  const nomeDano = (d) => DANO[d] || d || "";
+  const minusc = (s) => String(s || "").toLocaleLowerCase("pt-BR");
+  // Texto com trechos em negrito: [["texto"], ["4d6 + Int", true], …] vira nós (sem innerHTML).
+  function rico(classe, partes) {
+    const p = html("p", classe);
+    partes.forEach(([t, forte]) => { if (t) p.append(forte ? html("b", null, t) : document.createTextNode(t)); });
+    return p;
+  }
+  // Destaca dados e números de uma descrição solta do catálogo ("+5 na CA", "2d6 + Essência").
+  function destacar(texto) {
+    const partes = [];
+    const re = /(\d+d\d+(?:\s*\+\s*(?:mod|\d+|[A-ZÁ-Ú][a-zà-ú]+))?|[+-]\d+ na CA)/g;
+    let ultimo = 0;
+    let m;
+    while ((m = re.exec(texto))) {
+      partes.push([texto.slice(ultimo, m.index)], [m[0], true]);
+      ultimo = m.index + m[0].length;
+    }
+    partes.push([texto.slice(ultimo)]);
+    return partes;
+  }
+
+  // ------------------------------------------------------------------ dados derivados (sem regra nova)
+  function todas(dados) {
+    return [...(dados.tecnicas || []), ...(dados.semPergaminho || [])];
+  }
+  function porId(dados, id) {
+    return todas(dados).find((t) => t.id === id) || null;
+  }
+  function noDeck(dados, id) {
+    return (dados.deck || []).includes(id);
+  }
+  function podeIrAoDeck(t) {
+    return t.estado === "aprendida" || t.estado === "preparada";
+  }
+  // Resumo de uma linha para a carta, com o número em negrito (montado dos números do motor).
+  function resumo(t) {
+    const r = t.regra || {};
+    const mod = r.somaMod ? " + " + abrev(r.atributo) : "";
+    const dados = r.dados ? r.dados.qtd + "d" + r.dados.lados : "";
+    if (t.modo === "ataque") return [["Ataque: "], [dados + mod, true], [" de " + nomeDano(r.dano) + "."]];
+    if (t.modo === "area") return [[dados + mod, true], [" de " + nomeDano(r.dano) + " em até " + r.alvos + " alvos; " + r.salvarNome + " para metade."]];
+    if (t.modo === "cura") return [["Cura "], [dados + mod, true], ["."]];
+    if (t.modo === "vigor") return [["Ganha "], [dados + " + " + r.fixo, true], [" PV temporários."]];
+    return destacar(String(t.efeito || ""));
+  }
+  function textoBusca(t) {
+    const r = t.regra || {};
+    return minusc([t.nome, t.efeito, t.tipo, t.modoNome, nomeDano(t.dano), t.viaNome, r.dados ? r.dados.qtd + "d" + r.dados.lados : "",
+      resumo(t).map((p) => p[0]).join("")].join(" ")).normalize("NFD").replace(/[̀-ͯ]/g, "");
+  }
+  function rotuloAria(t, dados) {
+    const custo = t.custoPe ? "custo " + t.custoPe + " PE" : "truque, sem custo";
+    const estado = noDeck(dados, t.id) ? "no deck" : minusc(SELO_ESTADO[t.estado] || t.estado);
+    return [t.nome, minusc(t.tipo), custo, estado].join(", ");
+  }
+
+  // ------------------------------------------------------------------ peças visuais
+  // Gravura da técnica (manifesto). Falhou ou não tem: ícone provisório do naipe, sem ícone quebrado.
+  function figura(t, lado, agora) {
+    const provisorio = () => P().icone((t.arte && t.arte.provisorio) || "runa");
+    const url = t.arte && t.arte.url;
+    if (!url) return provisorio();
+    const img = document.createElement("img");
+    img.className = "arte-ia" + (url.includes("/img/tecnicas/") ? " tec-gravura" : "");
+    const caminho = (l) => window.rpgArte.urlArte(url + "-" + l + ".webp");
+    const cobre = (px) => [64, 128, 256].find((s) => s >= px) || 256;
+    const srcset = [1, 2, 3].map((d) => caminho(cobre(lado * d)) + " " + d + "x").join(", ");
+    img.width = lado;
+    img.height = lado;
+    img.alt = "";
+    img.decoding = "async";
+    img.addEventListener("error", () => img.replaceWith(provisorio()), { once: true });
+    if (agora) {
+      // Folha do celular e painel do detalhe: carrega na hora (o observador não dispara em painel fixo).
+      img.loading = "eager";
+      img.srcset = srcset;
+      img.src = caminho(cobre(lado));
+    } else {
+      img.loading = "lazy";
+      window.rpgArte.adiarImg(img, caminho(cobre(lado)), srcset);
+    }
+    return img;
+  }
+  function medalha(t, lado, agora) {
+    const m = P().medalha({ id: t.id, nome: t.nome }, t.raridade, { figura: figura(t, lado, agora), naipe: t.naipe });
+    m.classList.add("tec-medalha");
+    if (t.arte && !t.arte.url) m.dataset.provisorio = "true";
+    if (t.situacao === "bloqueado" || t.situacao === "sem_pergaminho") {
+      m.dataset.bloqueada = "true";
+      const cadeado = html("span", "tec-cadeado");
+      cadeado.append(icone("cadeado"));
+      m.append(cadeado);
+    }
+    return m;
+  }
+  function cera(t) {
+    const selo = html("span", "tec-cera");
+    selo.dataset.gratis = t.custoPe ? "false" : "true";
+    selo.setAttribute("aria-hidden", "true");
+    selo.append(document.createTextNode(String(t.custoPe || 0)), html("small", null, "PE"));
+    return selo;
+  }
+  function seloEstado(t, dados) {
+    const estado = noDeck(dados, t.id) ? "preparada" : t.estado;
+    let texto = SELO_ESTADO[estado] || estado;
+    if (estado === "bloqueada" && t.nivelLiberado) texto = "Nível " + t.nivelLiberado;
+    if (estado === "descoberta" && t.situacao === "pronto") texto = "Pronta";
+    const selo = html("span", "tec-estado", texto);
+    selo.dataset.estado = estado;
+    return selo;
+  }
+  function chips(t) {
+    const linha = html("span", "tec-chips");
+    const tempo = html("span", "tec-chip");
+    tempo.append(icone(t.tempo === "Reação" ? "reacao" : "acao"), document.createTextNode(t.tempo));
+    linha.append(tempo);
+    if (t.alcance) {
+      // Só aparece quando o catálogo tiver alcance (hoje vem nulo).
+      const alcance = html("span", "tec-chip");
+      alcance.append(icone("alcance"), document.createTextNode(t.alcance));
+      linha.append(alcance);
+    }
+    const tipo = html("span", "tec-chip tec-chip-tipo", t.tipo);
+    linha.append(tipo);
+    return linha;
+  }
+
+  // Carta da grade.
+  function carta(t, dados, estado, aoAbrir) {
+    const b = botao("", "tec-carta", () => aoAbrir(t.id, b));
+    b.dataset.raridade = t.raridade;
+    b.dataset.id = t.id;
+    b.dataset.situacao = t.situacao;
+    if (estado.sel === t.id) b.setAttribute("aria-current", "true");
+    b.setAttribute("aria-label", rotuloAria(t, dados));
+    if (podeIrAoDeck(t)) {
+      b.draggable = true;
+      b.addEventListener("dragstart", (e) => {
+        if (e.dataTransfer) { e.dataTransfer.setData("text/plain", t.id); e.dataTransfer.effectAllowed = "move"; }
+      });
+    }
+    const topo = html("span", "tec-carta-topo");
+    const lado = html("span", "tec-carta-selos");
+    lado.append(cera(t), seloEstado(t, dados));
+    topo.append(medalha(t, 48), lado);
+    const nome = html("span", "tec-carta-nome", t.nome);
+    const texto = rico("tec-carta-resumo", resumo(t));
+    const fora = html("span", "tec-carta-corpo");
+    fora.append(nome, chips(t), texto);
+    b.append(topo, fora);
+    return b;
+  }
+
+  // ------------------------------------------------------------------ mão (deck)
+  function mao(dados, estado, ctx) {
+    const sec = html("section", "tec-mao");
+    sec.dataset.naAba = "tecnicas";
+    const cab = html("div", "tec-cab");
+    const titulo = html("h4", "tec-rotulo", "Sua mão · deck " + dados.deck.length + "/" + dados.limiteDeck);
+    titulo.id = "tec-mao-titulo";
+    const salvo = html("span", "tec-salvo", ctx.salvo.texto);
+    salvo.dataset.estado = ctx.salvo.estado;
+    salvo.setAttribute("aria-live", "polite");
+    cab.append(titulo, salvo);
+    sec.setAttribute("aria-labelledby", titulo.id);
+    const fila = html("ul", "tec-mao-fila");
+    const vagas = Math.max(dados.limiteDeck, dados.deck.length);
+    for (let i = 0; i < vagas; i += 1) {
+      const li = html("li", "tec-vaga");
+      const id = dados.deck[i];
+      const t = id && porId(dados, id);
+      if (t) {
+        const c = botao("", "tec-mao-carta", () => ctx.abrir(t.id, c));
+        c.dataset.raridade = t.raridade;
+        c.dataset.id = t.id;
+        c.setAttribute("aria-label", rotuloAria(t, dados));
+        c.draggable = true;
+        c.addEventListener("dragstart", (e) => { if (e.dataTransfer) e.dataTransfer.setData("text/plain", t.id); });
+        c.append(cera(t), medalha(t, 56), html("span", "tec-mao-nome", t.nome), html("span", "tec-mao-tipo", t.tipo + " · " + t.tempo));
+        li.append(c);
+      } else {
+        const vazia = botao("", "tec-vaga-livre", () => ctx.vagaLivre());
+        vazia.setAttribute("aria-label", "Vaga livre no deck: escolha uma técnica aprendida");
+        const mais = html("span", "tec-vaga-mais");
+        mais.append(icone("mais"));
+        vazia.append(mais, html("span", null, "Vaga livre"));
+        li.append(vazia);
+      }
+      // Arrastar (desktop): solta numa vaga livre para pôr, numa carta para trocar.
+      li.addEventListener("dragover", (e) => { e.preventDefault(); li.dataset.alvo = "true"; });
+      li.addEventListener("dragleave", () => { delete li.dataset.alvo; });
+      li.addEventListener("drop", (e) => {
+        e.preventDefault();
+        delete li.dataset.alvo;
+        const solto = e.dataTransfer && e.dataTransfer.getData("text/plain");
+        if (solto) ctx.soltarNaVaga(solto, i);
+      });
+      fila.append(li);
+    }
+    sec.append(cab, fila);
+    if (!dados.deck.length) {
+      sec.append(html("p", "tec-aviso", "Seu deck está vazio. Só técnicas do deck entram em missões e duelos: toque numa técnica aprendida e em “Pôr no deck”."));
+    } else {
+      sec.append(html("p", "tec-dica", "Só as técnicas da mão entram em missões e duelos. Arraste uma carta até uma vaga ou toque nela para pôr ou tirar."));
+    }
+    return sec;
+  }
+
+  // ------------------------------------------------------------------ trilha em constelação
+  function trilha(dados, ctx) {
+    const sec = html("section", "tec-trilha-sec");
+    sec.dataset.naAba = "tecnicas trilha";
+    const t = dados.trilha;
+    const cab = html("div", "tec-cab");
+    const titulo = html("h4", "tec-rotulo", t ? "Trilha · " + t.viaNome : "Trilha");
+    titulo.id = "tec-trilha-titulo";
+    cab.append(titulo);
+    if (t) cab.append(html("span", "tec-cab-nota", "nível " + t.nivel + " · círculo " + t.circuloMax));
+    sec.setAttribute("aria-labelledby", titulo.id);
+    sec.append(cab);
+    if (!t || !t.nos.length) {
+      sec.append(html("p", "tec-aviso", "Este herói não tem Via, então não há trilha: as técnicas vêm da reserva de energia da classe. "
+        + "A Via é escolhida na criação do herói (classes com energia) e traz técnicas que se abrem com o nível."));
+      return sec;
+    }
+    const passo = 96;
+    const largura = t.nos.length * passo + 24;
+    const altura = 150;
+    const pontos = t.nos.map((_, i) => [36 + i * passo, i % 2 ? 92 : 54]);
+    const caminho = (pts) => pts.map((p, i) => (i ? "S " + ((pts[i - 1][0] + p[0]) / 2) + " " + p[1] + " " + p[0] + " " + p[1] : "M " + p[0] + " " + p[1])).join(" ");
+    let ate = 0;
+    t.nos.forEach((no, i) => { if (no.situacao === "feito" || no.situacao === "pronto") ate = i; });
+    const rolo = html("div", "tec-trilha");
+    rolo.tabIndex = 0;
+    rolo.setAttribute("role", "group");
+    rolo.setAttribute("aria-label", "Trilha da Via, role para o lado");
+    const palco = html("div", "tec-trilha-palco");
+    palco.style.width = largura + "px";
+    palco.style.height = altura + "px";
+    if (t.arte) {
+      const marca = document.createElement("img");
+      marca.className = "tec-trilha-marca";
+      marca.alt = "";
+      marca.width = 160;
+      marca.height = 160;
+      marca.loading = "lazy";
+      marca.src = window.rpgArte.urlArte(t.arte + "-256.webp");
+      marca.addEventListener("error", () => marca.remove(), { once: true });
+      palco.append(marca);
+    }
+    const desenho = svg("svg", { class: "tec-trilha-linhas", viewBox: "0 0 " + largura + " " + altura, width: largura, height: altura, "aria-hidden": "true", focusable: "false" });
+    desenho.append(
+      svg("path", { d: caminho(pontos), class: "tec-trilha-depois" }),
+      svg("path", { d: caminho(pontos.slice(0, ate + 1)), class: "tec-trilha-feito" }),
+    );
+    palco.append(desenho);
+    const lista = html("ol", "tec-trilha-nos");
+    t.nos.forEach((no, i) => {
+      const li = html("li", "tec-no");
+      li.dataset.situacao = no.situacao;
+      li.style.left = pontos[i][0] + "px";
+      li.style.top = pontos[i][1] + "px";
+      const base = no.id ? porId(dados, no.id) : null;
+      const alvo = base || { id: "", nome: no.nome, raridade: no.raridade, naipe: no.naipe, arte: null, situacao: no.situacao };
+      const nivel = no.situacao === "pronto" ? "nível " + (no.nivel || 1) + " · pronta"
+        : no.situacao === "sem_pergaminho" ? "pergaminho" : "nível " + (no.nivel || 1);
+      const estadoFalado = { feito: "feita", pronto: "pronta para aprender", bloqueado: "bloqueada até o nível " + (no.nivel || 1), sem_pergaminho: "sem pergaminho" }[no.situacao];
+      const dentro = html(base ? "button" : "span", "tec-no-alvo");
+      if (base) {
+        dentro.type = "button";
+        dentro.addEventListener("click", () => ctx.abrir(base.id, dentro));
+      }
+      dentro.setAttribute(base ? "aria-label" : "title", no.nome + ", " + estadoFalado);
+      const medal = html("span", "tec-no-medalha");
+      medal.append(medalha(alvo, 38));
+      if (no.situacao === "feito") {
+        const ok = html("span", "tec-no-ok");
+        ok.append(icone("check"));
+        medal.append(ok);
+      }
+      dentro.append(medal, html("span", "tec-no-nome", no.nome), html("span", "tec-no-nivel", nivel));
+      li.append(dentro);
+      lista.append(li);
+    });
+    palco.append(lista);
+    rolo.append(palco);
+    sec.append(rolo);
+    return sec;
+  }
+
+  function trilhaArquetipo(dados, ctx) {
+    if (!dados.kit && !dados.kitPendente) return null;
+    const sec = html("section", "tec-arquetipo");
+    sec.dataset.naAba = "trilha mestres";
+    if (dados.kit) {
+      sec.append(html("h4", "tec-rotulo", "Trilha do arquétipo · " + dados.kit.arquetipo));
+      const ul = html("ul", "tec-arquetipo-lista");
+      dados.kit.trilha.forEach((passo) => {
+        const li = html("li", null, passo.nome);
+        li.dataset.feito = passo.liberado ? "true" : "false";
+        const nota = html("span", "tec-cab-nota", passo.liberado ? "liberado" : "nível " + passo.nivel);
+        if (passo.liberado) li.prepend(icone("check"));
+        else li.prepend(icone("cadeado"));
+        li.append(nota);
+        ul.append(li);
+      });
+      sec.append(ul);
+      if (dados.kit.itensSugeridos && dados.kit.itensSugeridos.length) {
+        sec.append(html("p", "tec-dica", "Itens que combinam com você: " + dados.kit.itensSugeridos.join(", ") + "."));
+      }
+    } else {
+      sec.append(html("h4", "tec-rotulo", "Poderes do arquétipo"));
+      sec.append(botao("Receber poderes do arquétipo", "tec-botao", () => ctx.acoes.kit()));
+    }
+    return sec;
+  }
+
+  // ------------------------------------------------------------------ filtros e grade
+  function grade(dados, estado, ctx) {
+    const sec = html("section", "tec-grade-sec");
+    sec.dataset.naAba = "tecnicas";
+    sec.setAttribute("aria-label", "Técnicas");
+    const busca = html("label", "tec-busca");
+    busca.append(icone("busca"));
+    const campo = document.createElement("input");
+    campo.type = "search";
+    campo.className = "tec-busca-campo";
+    campo.placeholder = "Buscar técnica, efeito ou dado…";
+    campo.setAttribute("aria-label", "Buscar técnica, efeito ou dado");
+    campo.value = estado.busca;
+    campo.addEventListener("input", () => { estado.busca = campo.value; ctx.atualizarGrade(); });
+    busca.append(campo);
+    const filtros = html("div", "tec-filtros");
+    filtros.setAttribute("role", "group");
+    filtros.setAttribute("aria-label", "Filtrar por tipo");
+    const lista = todas(dados);
+    FILTROS.forEach(([id, nome]) => {
+      const n = id === "todas" ? lista.length : lista.filter((t) => t.naipe === id).length;
+      const f = botao("", "tec-filtro", () => { estado.filtro = id; ctx.render(); });
+      f.setAttribute("aria-pressed", estado.filtro === id ? "true" : "false");
+      if (id !== "todas") f.append(P().marcaNaipe(id));
+      f.append(document.createTextNode(nome), html("span", "tec-filtro-n", String(n)));
+      f.setAttribute("aria-label", nome + ", " + n + (n === 1 ? " técnica" : " técnicas"));
+      filtros.append(f);
+    });
+    const corpo = html("div", "tec-grade");
+    corpo.setAttribute("role", "list");
+    sec.append(busca, filtros, corpo);
+    ctx.preencherGrade = () => {
+      const termo = minusc(estado.busca).normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
+      const vistas = lista
+        .filter((t) => estado.filtro === "todas" || t.naipe === estado.filtro)
+        .filter((t) => !termo || textoBusca(t).includes(termo))
+        .sort((a, b) => (ORDEM_ESTADO[noDeck(dados, a.id) ? "preparada" : a.estado] - ORDEM_ESTADO[noDeck(dados, b.id) ? "preparada" : b.estado])
+          || (a.situacao === "pronto" ? -1 : 0) - (b.situacao === "pronto" ? -1 : 0) || a.circulo - b.circulo || a.nome.localeCompare(b.nome, "pt-BR"));
+      corpo.replaceChildren();
+      if (!lista.length) {
+        corpo.append(html("p", "tec-aviso", "Nenhuma técnica ainda. As da trilha da Via chegam com o nível; pergaminhos achados no mundo revelam outras."));
+        return;
+      }
+      if (!vistas.length) {
+        corpo.append(html("p", "tec-aviso", "Nada com esse filtro ou busca."));
+        return;
+      }
+      vistas.forEach((t) => {
+        const item = html("div", "tec-grade-item");
+        item.setAttribute("role", "listitem");
+        item.append(carta(t, dados, estado, ctx.abrir));
+        corpo.append(item);
+      });
+    };
+    ctx.preencherGrade();
+    return sec;
+  }
+
+  // ------------------------------------------------------------------ detalhe
+  function dadoDesenhado(lados, texto) {
+    const d = html("span", "tec-dado");
+    d.dataset.lados = String(lados);
+    d.setAttribute("aria-hidden", "true");
+    const forma = svg("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", focusable: "false" });
+    if (lados === 20) {
+      forma.append(svg("polygon", { points: "12,1.5 21.5,7 21.5,17 12,22.5 2.5,17 2.5,7", class: "tec-dado-face" }),
+        svg("polygon", { points: "12,5.5 18,15.5 6,15.5", class: "tec-dado-aresta" }));
+    } else if (lados === 4) {
+      forma.append(svg("polygon", { points: "12,2 22,20 2,20", class: "tec-dado-face" }));
+    } else {
+      forma.append(svg("rect", { x: 3, y: 3, width: 18, height: 18, rx: 3.5, class: "tec-dado-face" }));
+    }
+    d.append(forma, html("b", null, texto));
+    return d;
+  }
+  function quadroRegra(t) {
+    const r = t.regra || {};
+    const box = html("div", "tec-regra");
+    box.append(html("p", "tec-rotulo", "Regra · SRD 5.2"));
+    const mod = sinal(r.mod);
+    const dados = r.dados ? r.dados.qtd + "d" + r.dados.lados : "";
+    const linhas = [];
+    if (r.rolagem === "ataque") {
+      linhas.push([["Ataque: "], ["d20 " + sinal(r.bonusAtaque), true], [" (" + r.atributoNome + " " + mod + ", proficiência +" + r.prof + ") contra a CA."]]);
+      linhas.push([["Acerto: "], [dados + " " + mod, true], [" de dano " + nomeDano(r.dano) + ". Crítico (20 natural) dobra os dados."]]);
+    } else if (t.modo === "area") {
+      linhas.push([["Até " + r.alvos + " alvos fazem salvaguarda de "], [r.salvarNome, true], [" contra "], ["CD " + r.cd, true], ["."]]);
+      linhas.push([["Falhou: "], [dados + " " + mod, true], [" de " + nomeDano(r.dano) + ". Passou: metade."]]);
+    } else if (r.rolagem === "salvaguarda") {
+      linhas.push([["O alvo faz salvaguarda de "], [r.salvarNome, true], [" contra "], ["CD " + r.cd, true], ["."]]);
+      if (dados) linhas.push([["Falhou: também leva "], [dados, true], [" de " + nomeDano(r.dano) + "."]]);
+    } else if (t.modo === "cura") {
+      linhas.push([["Cura "], [dados + " " + mod, true], [" (" + r.atributoNome + ")."]]);
+    } else if (t.modo === "vigor") {
+      linhas.push([["Ganha "], [dados + " + " + r.fixo, true], [" PV temporários. PV temporários não somam: fica o maior."]]);
+    }
+    linhas.forEach((l) => box.append(rico("tec-regra-linha", l)));
+    if (!linhas.length) box.append(html("p", "tec-regra-linha", "Sem rolagem: o efeito descrito acima acontece."));
+    if (r.dados) {
+      const fila = html("div", "tec-regra-dados");
+      if (r.rolagem === "ataque") fila.append(dadoDesenhado(20, "20"), html("span", "tec-regra-op", sinal(r.bonusAtaque) + " vs CA"));
+      for (let i = 0; i < Math.min(r.dados.qtd, 8); i += 1) fila.append(dadoDesenhado(r.dados.lados, String(r.dados.lados)));
+      const fixo = r.somaMod ? r.mod : r.fixo;
+      if (fixo) fila.append(html("span", "tec-regra-op", sinal(fixo)));
+      if (r.media != null) fila.append(html("span", "tec-regra-media", "média " + r.media));
+      fila.setAttribute("aria-label", "Média " + r.media);
+      box.append(fila);
+    }
+    if (t.usos) box.append(html("p", "tec-regra-linha", "Limite: " + t.usos.limite + " por " + String(t.usos.periodo).replace(/_/g, " ") + "."));
+    return box;
+  }
+  function requisitos(t, dados) {
+    const ul = html("ul", "tec-requisitos");
+    const item = (ok, texto) => {
+      const li = html("li", null);
+      li.dataset.ok = ok ? "true" : "false";
+      li.append(icone(ok ? "check" : "cadeado"), document.createTextNode(texto));
+      ul.append(li);
+    };
+    const daVia = t.via === "*" || t.via === "" || t.via === dados.viaId;
+    item(daVia || t.estado === "aprendida" || t.estado === "preparada", t.via === "*" ? "Qualquer Via" : t.via ? "Via " + (t.viaNome === "Grimório" ? "do Grimório" : t.viaNome) : "Energia da classe");
+    if (t.circulo > 0) {
+      const ok = t.circulo <= (dados.circuloMax || 0);
+      item(ok, "Círculo " + t.circulo + (t.nivelLiberado ? " · liberado no nível " + t.nivelLiberado : ok ? " · liberado" : ""));
+    }
+    if (t.fonte === "pergaminho") {
+      const estudado = t.estado !== "sem_pergaminho";
+      item(estudado, estudado ? "Pergaminho estudado" : "Pergaminho ainda não achado");
+    }
+    return ul;
+  }
+  function detalhe(t, dados, ctx, emFolha) {
+    const caixa = html("div", "tec-detalhe");
+    caixa.dataset.raridade = t.raridade;
+    const topo = html("div", "tec-det-topo");
+    const textos = html("div", "tec-det-textos");
+    const titulo = html("h3", "tec-det-nome", t.nome);
+    titulo.id = emFolha ? "tec-folha-titulo" : "tec-painel-titulo";
+    const selos = html("div", "tec-det-selos");
+    const rar = P().seloRaridade({ raridade: t.raridade, raridadeNome: t.raridadeNome }, t.circulo ? "círculo " + t.circulo : "truque");
+    selos.append(rar, seloEstado(t, dados));
+    textos.append(titulo, selos);
+    topo.append(medalha(t, 72, true), textos);
+    if (ctx.fecharDetalhe) topo.append(P().botaoFecharDetalhe(ctx.fecharDetalhe));
+    caixa.append(topo);
+    const fatos = html("dl", "tec-fatos");
+    [["Custo", t.custoPe ? t.custoPe + " PE" : "Grátis"], ["Tempo", t.tempo], ["Tipo", t.tipo]].concat(t.alcance ? [["Alcance", t.alcance]] : [])
+      .forEach(([k, v]) => { const d = html("div"); d.append(html("dt", null, k), html("dd", null, v)); fatos.append(d); });
+    caixa.append(fatos);
+    // Descrição só quando o catálogo tem uma (as magias); nas outras, o quadro de regra já diz tudo.
+    if (t.descricao) caixa.append(rico("tec-det-descricao", destacar(String(t.descricao))));
+    caixa.append(quadroRegra(t));
+    caixa.append(html("h4", "tec-rotulo", "Requisitos"), requisitos(t, dados));
+    if (t.requisito && !podeIrAoDeck(t) && t.estado !== "sem_pergaminho") caixa.append(html("p", "tec-aviso", t.requisito));
+    if (t.dano) {
+      caixa.append(html("h4", "tec-rotulo", "Tipo de dano"));
+      caixa.append(html("p", "tec-det-texto", nomeDano(t.dano).replace(/^./, (c) => c.toUpperCase()) + ": conta contra resistências e vulnerabilidades do alvo."));
+    }
+    caixa.append(html("h4", "tec-rotulo", "Fonte"));
+    caixa.append(html("p", "tec-det-texto", t.fonte === "pergaminho"
+      ? "Pergaminho: " + t.nome + (t.estado === "sem_pergaminho" ? " (ache e estude na mochila)" : " · já estudado")
+      : "Trilha da Via" + (t.viaNome ? " · " + t.viaNome : "")));
+    const voto = ctx.controleVoto ? ctx.controleVoto(t) : null;
+    if (voto) caixa.append(voto);
+    // Ações ao alcance do polegar (presas embaixo na folha).
+    const acoes = html("div", "tec-det-acoes");
+    const naMao = noDeck(dados, t.id);
+    const aprender = botao("Aprender", "tec-botao tec-botao-primario", () => ctx.aprender(t.id));
+    aprender.disabled = !(t.estado === "descoberta" && t.situacao === "pronto");
+    if (t.estado === "aprendida" || t.estado === "preparada") aprender.hidden = true;
+    const deck = botao(naMao ? "Tirar do deck" : "Pôr no deck", "tec-botao", () => (naMao ? ctx.tirar(t.id) : ctx.por(t.id)));
+    const cheio = !naMao && dados.deck.length >= dados.limiteDeck;
+    deck.disabled = !podeIrAoDeck(t) || cheio;
+    acoes.append(aprender, deck);
+    caixa.append(acoes);
+    let dica = "";
+    if (t.estado === "descoberta" && t.situacao === "pronto") dica = "Aprender é grátis. Depois, toque em “Pôr no deck”.";
+    else if (cheio && podeIrAoDeck(t)) dica = "Deck cheio (" + dados.deck.length + "/" + dados.limiteDeck + "): tire uma carta antes.";
+    else if (!podeIrAoDeck(t)) dica = "Só técnica aprendida entra no deck.";
+    else if (!naMao) dica = (dados.limiteDeck - dados.deck.length) + " vaga" + (dados.limiteDeck - dados.deck.length === 1 ? "" : "s") + " livre" + (dados.limiteDeck - dados.deck.length === 1 ? "" : "s") + " no deck.";
+    if (dica) caixa.append(html("p", "tec-det-dica", dica));
+    return caixa;
+  }
+
+  // ------------------------------------------------------------------ mestres e poderes
+  function retrato(id, nome) {
+    const moldura = html("span", "tec-retrato");
+    if (!id) return moldura;
+    const img = document.createElement("img");
+    img.alt = "Retrato de " + nome;
+    img.width = 64;
+    img.height = 64;
+    img.decoding = "async";
+    img.loading = "lazy";
+    const url = (l) => window.rpgArte.urlArte("/static/img/retratos/racas/" + id + "-" + l + ".webp");
+    img.srcset = url(96) + " 1x, " + url(192) + " 2x, " + url(384) + " 3x";
+    img.src = url(96);
+    img.addEventListener("error", () => img.remove(), { once: true });
+    moldura.append(img);
+    return moldura;
+  }
+  function mestres(dados, ctx) {
+    const sec = html("section", "tec-mestres");
+    sec.dataset.naAba = "mestres";
+    const cab = html("div", "tec-cab");
+    const titulo = html("h4", "tec-rotulo", "Mestres");
+    titulo.id = "tec-mestres-titulo";
+    cab.append(titulo);
+    if (typeof ctx.acoes.runas === "number") cab.append(html("span", "tec-cab-nota", "você tem " + ctx.acoes.runas + " Runas"));
+    sec.setAttribute("aria-labelledby", titulo.id);
+    sec.append(cab);
+    const lista = html("ul", "tec-mestres-lista");
+    (dados.instrutores || []).forEach((m) => {
+      const li = html("li", "tec-mestre");
+      const topo = html("div", "tec-mestre-topo");
+      const textos = html("div", "tec-mestre-textos");
+      const nome = m.nome.split(",")[0];
+      textos.append(html("p", "tec-mestre-nome", m.nome), html("p", "tec-mestre-local", m.local), html("p", "tec-mestre-fala", "“" + m.fala + "”"));
+      topo.append(retrato(m.retrato, nome), textos);
+      li.append(topo);
+      const aulas = html("ul", "tec-aulas");
+      m.ensina.forEach((aula) => {
+        const a = html("li", "tec-aula");
+        const txt = html("div", "tec-aula-textos");
+        txt.append(html("p", "tec-aula-nome", aula.nome));
+        if (aula.regra) txt.append(html("p", "tec-aula-regra", aula.regra));
+        const b = botao(aula.jaTem ? "Já sabe" : "Treinar · " + aula.preco, "tec-botao tec-treinar", () => ctx.acoes.treinar(m.id, aula, nome));
+        b.disabled = !!aula.jaTem;
+        b.setAttribute("aria-label", aula.jaTem ? aula.nome + ": já aprendido" : "Treinar " + aula.nome + " com " + nome + " por " + aula.preco + " Runas");
+        a.append(txt, b);
+        aulas.append(a);
+      });
+      li.append(aulas);
+      lista.append(li);
+    });
+    if (!lista.childElementCount) sec.append(html("p", "tec-aviso", "Nenhum mestre por perto."));
+    else sec.append(lista);
+    return sec;
+  }
+  // Fontes de Poder, Chamado do Poço e Habilidades: saem da lista de técnicas e moram aqui, sem perder texto.
+  function poderes(dados) {
+    const sec = html("section", "tec-poderes");
+    sec.dataset.naAba = "mestres";
+    const fontes = dados.fontes || [];
+    const habilidades = dados.habilidades || [];
+    if (!fontes.length && !habilidades.length) return null;
+    sec.append(html("h4", "tec-rotulo", "Seus poderes"));
+    const bloco = (titulo, itens, extra) => {
+      if (!itens.length) return;
+      const d = document.createElement("details");
+      d.className = "tec-poder-grupo";
+      d.open = true;
+      d.append(html("summary", null, titulo + " · " + itens.length));
+      const ul = html("ul", "tec-poder-lista");
+      itens.forEach((p) => {
+        const li = html("li", "tec-poder");
+        li.append(html("p", "tec-poder-nome", p.nome), html("p", "tec-poder-regra", p.regra));
+        if (p.comoUsar) li.append(html("p", "tec-poder-como", p.comoUsar));
+        if (extra) extra(p, li);
+        ul.append(li);
+      });
+      d.append(ul);
+      sec.append(d);
+    };
+    bloco("Fontes de poder", fontes, (fonte, li) => {
+      if (fonte.id !== "missoes_diarias" || !dados.chamado) return;
+      const ul = html("ul", "tec-chamado");
+      dados.chamado.objetivos.forEach((o) => {
+        const item = html("li", null, o.titulo + (o.feito ? " · cumprido" : " · +" + dados.chamado.xpPorObjetivo + " XP"));
+        item.dataset.feito = o.feito ? "true" : "false";
+        ul.append(item);
+      });
+      li.append(ul);
+    });
+    bloco("Habilidades", habilidades);
+    return sec;
+  }
+
+  // ------------------------------------------------------------------ folha inferior (celular)
+  function folhaDe(host) {
+    let folha = host.querySelector("dialog.tec-folha");
+    if (folha) return folha;
+    folha = document.createElement("dialog");
+    folha.className = "tec-folha gravura";
+    folha.setAttribute("aria-labelledby", "tec-folha-titulo");
+    const alca = html("div", "tec-folha-alca");
+    alca.setAttribute("aria-hidden", "true");
+    const corpo = html("div", "tec-folha-corpo");
+    folha.append(alca, corpo);
+    // Toque fora (no fundo) fecha; arrastar a alça para baixo também.
+    folha.addEventListener("click", (e) => { if (e.target === folha) folha.close(); });
+    let y0 = null;
+    alca.addEventListener("pointerdown", (e) => { y0 = e.clientY; if (alca.setPointerCapture) alca.setPointerCapture(e.pointerId); });
+    alca.addEventListener("pointermove", (e) => {
+      if (y0 == null) return;
+      const dy = Math.max(0, e.clientY - y0);
+      folha.style.transform = dy ? "translateY(" + dy + "px)" : "";
+    });
+    const soltar = (e) => {
+      if (y0 == null) return;
+      const dy = e.clientY - y0;
+      y0 = null;
+      folha.style.transform = "";
+      if (dy > 80) folha.close();
+    };
+    alca.addEventListener("pointerup", soltar);
+    alca.addEventListener("pointercancel", soltar);
+    host.append(folha);
+    return folha;
+  }
+
+  // ------------------------------------------------------------------ estado da tela
+  const estados = new WeakMap();
+  function estadoDe(host) {
+    if (!estados.has(host)) estados.set(host, { aba: "tecnicas", filtro: "todas", busca: "", sel: null, salvo: { estado: "ok", texto: "salvo sozinho" }, origem: null });
+    return estados.get(host);
+  }
+  const desktop = () => typeof window.matchMedia === "function" && window.matchMedia("(min-width: 75rem)").matches;
+
+  // acoes: { deck(ids) → Promise, aprender(id) → Promise, treinar(instrutorId, aula, nome), kit(), voto(id, restricao),
+  //          avisar(texto, tipo), runas }
+  function renderizar(host, dados, acoes) {
+    if (!host) return;
+    const estado = estadoDe(host);
+    host._dadosTecnicas = dados;
+    host._acoesTecnicas = acoes || {};
+    const folhaAberta = host.querySelector("dialog.tec-folha[open]");
+    if (!dados) {
+      host.replaceChildren(html("p", "tec-aviso", "Escolha um personagem."));
+      return;
+    }
+    const ctx = { acoes: acoes || {}, salvo: estado.salvo };
+    ctx.render = () => renderizar(host, host._dadosTecnicas, host._acoesTecnicas);
+    ctx.atualizarGrade = () => ctx.preencherGrade && ctx.preencherGrade();
+    ctx.abrir = (id, origem) => {
+      estado.sel = id;
+      estado.origem = origem && origem.dataset ? origem.dataset.id || id : id;
+      if (desktop()) { ctx.render(); return; }
+      mostrarFolha(host, dados, ctx, id);
+    };
+    ctx.vagaLivre = () => {
+      estado.filtro = "todas";
+      estado.aba = "tecnicas";
+      ctx.render();
+      const alvo = host.querySelector(".tec-carta[data-situacao=\"feito\"]");
+      if (alvo && alvo.scrollIntoView) alvo.scrollIntoView({ block: "center", behavior: "smooth" });
+      if (alvo) alvo.focus();
+      if (ctx.acoes.avisar) ctx.acoes.avisar("Escolha uma técnica aprendida e toque em “Pôr no deck”.");
+    };
+    // Deck: muda na hora, salva sozinho e volta ao que era se a rede falhar.
+    const salvarDeck = (novo) => {
+      const antes = [...dados.deck];
+      dados.deck = novo;
+      estado.salvo = { estado: "salvando", texto: "salvando…" };
+      ctx.render();
+      const fim = Promise.resolve(ctx.acoes.deck ? ctx.acoes.deck(novo) : null);
+      return fim.then(() => {
+        estado.salvo = { estado: "ok", texto: "salvo sozinho" };
+        const atual = host._dadosTecnicas || dados;
+        renderizar(host, atual, host._acoesTecnicas);
+      }).catch((erro) => {
+        dados.deck = antes;
+        estado.salvo = { estado: "erro", texto: "não salvou" };
+        renderizar(host, dados, host._acoesTecnicas);
+        if (ctx.acoes.avisar) ctx.acoes.avisar("Não deu para salvar o deck (" + ((erro && erro.message) || "sem conexão") + "). Ele voltou ao que era.", "erro");
+      });
+    };
+    ctx.por = (id) => {
+      if (noDeck(dados, id)) return null;
+      if (dados.deck.length >= dados.limiteDeck) {
+        if (ctx.acoes.avisar) ctx.acoes.avisar("Deck cheio (" + dados.deck.length + "/" + dados.limiteDeck + "): tire uma carta antes.", "erro");
+        return null;
+      }
+      return salvarDeck([...dados.deck, id]);
+    };
+    ctx.tirar = (id) => salvarDeck(dados.deck.filter((x) => x !== id));
+    ctx.soltarNaVaga = (id, i) => {
+      const t = porId(dados, id);
+      if (!t || !podeIrAoDeck(t)) {
+        if (ctx.acoes.avisar) ctx.acoes.avisar("Só técnica aprendida entra no deck.", "erro");
+        return null;
+      }
+      const novo = dados.deck.filter((x) => x !== id);
+      if (i < novo.length) novo.splice(i, 1, id);
+      else if (novo.length < dados.limiteDeck) novo.push(id);
+      else return null;
+      return salvarDeck(novo);
+    };
+    ctx.aprender = (id) => Promise.resolve(ctx.acoes.aprender ? ctx.acoes.aprender(id) : null);
+    ctx.controleVoto = acoes && acoes.controleVoto ? (t) => acoes.controleVoto(t) : null;
+
+    const raiz = html("div", "tec-hub");
+    raiz.dataset.aba = estado.aba;
+    if (!dados.usaTecnicas) raiz.dataset.semTecnicas = "true";
+
+    // Resumo do topo.
+    const resumoTopo = html("div", "tec-resumo");
+    if (dados.usaTecnicas) {
+      [["Deck", dados.deck.length + "/" + dados.limiteDeck], ["Círculo", String(dados.circuloMax || 0)], ["Nível", String(dados.nivel || 1)]]
+        .forEach(([k, v]) => { const s = html("span", "tec-conta"); s.append(document.createTextNode(k + " "), html("b", null, v)); resumoTopo.append(s); });
+    }
+    // Abas internas (celular e tablet). No desktop, as três colunas aparecem juntas.
+    const n = todas(dados).length;
+    const abas = html("div", "tec-abas");
+    abas.setAttribute("role", "tablist");
+    abas.setAttribute("aria-label", "Seções das técnicas");
+    const ABAS = [["tecnicas", "Técnicas", n], ["trilha", "Trilha", null], ["mestres", "Mestres", (dados.instrutores || []).length]];
+    const botoesAba = ABAS.map(([id, nome, conta]) => {
+      const b = botao("", "tec-aba", () => { estado.aba = id; ctx.render(); const f = host.querySelector(".tec-aba[aria-selected=\"true\"]"); if (f) f.focus(); });
+      b.setAttribute("role", "tab");
+      b.id = "tec-aba-" + id;
+      b.setAttribute("aria-selected", estado.aba === id ? "true" : "false");
+      b.setAttribute("aria-controls", "tec-colunas");
+      b.tabIndex = estado.aba === id ? 0 : -1;
+      b.append(document.createTextNode(nome));
+      if (conta != null) b.append(html("span", "tec-aba-n", String(conta)));
+      return b;
+    });
+    abas.addEventListener("keydown", (e) => {
+      const i = ABAS.findIndex(([id]) => id === estado.aba);
+      const passo = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (!passo) return;
+      e.preventDefault();
+      estado.aba = ABAS[(i + passo + ABAS.length) % ABAS.length][0];
+      ctx.render();
+      const f = host.querySelector(".tec-aba[aria-selected=\"true\"]");
+      if (f) f.focus();
+    });
+    abas.append(...botoesAba);
+
+    const colunas = html("div", "tec-colunas");
+    colunas.id = "tec-colunas";
+    colunas.setAttribute("role", "tabpanel");
+    colunas.setAttribute("aria-labelledby", "tec-aba-" + estado.aba);
+    const esquerda = html("div", "tec-col tec-col-mao");
+    const centro = html("div", "tec-col tec-col-centro");
+    const direita = html("aside", "tec-col tec-col-detalhe");
+    direita.setAttribute("aria-label", "Detalhe da técnica");
+
+    if (dados.usaTecnicas) {
+      esquerda.append(mao(dados, estado, ctx));
+      centro.append(trilha(dados, ctx));
+      const arq = trilhaArquetipo(dados, ctx);
+      if (arq) centro.append(arq);
+      centro.append(grade(dados, estado, ctx));
+    } else {
+      const aviso = html("section", "tec-sem");
+      aviso.dataset.naAba = "tecnicas trilha";
+      aviso.append(html("p", "tec-aviso", "Esta ficha não usa técnicas (sem Via nem reserva de energia, ou traço Nulo). Os mestres ainda ensinam habilidades."));
+      centro.append(aviso);
+      const arq = trilhaArquetipo(dados, ctx);
+      if (arq) centro.append(arq);
+    }
+    esquerda.append(mestres(dados, ctx));
+    const pod = poderes(dados);
+    if (pod) esquerda.append(pod);
+
+    // Painel do detalhe (desktop): a selecionada, ou a primeira da mão, ou a primeira da grade.
+    const lista = todas(dados);
+    const escolhida = porId(dados, estado.sel) || porId(dados, dados.deck[0]) || lista[0];
+    if (dados.usaTecnicas && escolhida) {
+      direita.append(html("p", "tec-rotulo tec-det-cab", "Detalhe da técnica"));
+      direita.append(detalhe(escolhida, dados, ctx, false));
+    } else {
+      direita.append(html("p", "tec-aviso", dados.usaTecnicas ? "Escolha uma técnica para ver o detalhe." : ""));
+    }
+    colunas.append(esquerda, centro, direita);
+
+    const srd = html("p", "tec-srd");
+    srd.append(document.createTextNode("Regras: SRD 5.2 · CC BY 4.0 · "));
+    const link = html("a", null, "créditos");
+    link.href = "#credito-srd";
+    srd.append(link);
+
+    raiz.append(resumoTopo, abas, colunas, srd);
+    const folha = host.querySelector("dialog.tec-folha");
+    host.replaceChildren(raiz);
+    if (folha) host.append(folha);
+    host.classList.add("tecnicas-hub");
+    // Folha aberta continua aberta com os dados novos (depois de aprender ou pôr no deck).
+    if (folhaAberta && estado.sel && !desktop()) mostrarFolha(host, dados, ctx, estado.sel);
+  }
+
+  function mostrarFolha(host, dados, ctx, id) {
+    const t = porId(dados, id);
+    if (!t) return;
+    const folha = folhaDe(host);
+    const corpo = folha.querySelector(".tec-folha-corpo");
+    ctx.fecharDetalhe = () => folha.close();
+    corpo.replaceChildren(detalhe(t, dados, ctx, true));
+    ctx.fecharDetalhe = null;
+    if (!folha.open) {
+      const estado = estadoDe(host);
+      folha.onclose = () => {
+        // Foco volta para a carta que abriu.
+        const volta = host.querySelector(".tec-carta[data-id=\"" + estado.origem + "\"], .tec-mao-carta[data-id=\"" + estado.origem + "\"]");
+        if (volta && volta.focus) volta.focus();
+      };
+      if (folha.showModal) folha.showModal();
+      else folha.open = true;
+    }
+    const primeiro = corpo.querySelector(".fechar-detalhe");
+    if (primeiro && primeiro.focus) primeiro.focus();
+  }
+
+  window.rpgTecnicas = {
+    renderizar,
+    pecas: { carta, resumo, quadroRegra, detalhe, medalha, figura, rotuloAria, textoBusca, destacar },
+  };
+})();

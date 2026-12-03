@@ -36,6 +36,8 @@ O numeral e o título comunicam informação real (nível e classe), por isso po
 | Ouros | joias e acessórios |
 | Copas | poções e consumíveis |
 
+**Técnica = arcano menor também**, com a mesma moldura do item (ver §14).
+
 ## 2. Paleta fixa
 
 A arte é igual no tema claro e no escuro. No escuro muda só a superfície em volta.
@@ -188,3 +190,37 @@ Os mesmos paths não podem existir em versões diferentes: o runtime lê o desen
 - **Elmo padrão:** barbuta italiana, com abertura em T.
 - **Tela:** a figura fica numa prancha de pergaminho dentro de uma vitrine escura, como num RPG sério. Os espaços são quadros escuros com fio de latão.
 - **Ícones:** a gravura de IA do item dentro do medalhão; sem arte, o ícone SVG gravado em três camadas (tom da silhueta, hachura a 45° e contorno).
+
+## 14. Técnicas como cartas (hub de Técnicas, 02/12/2026)
+
+A técnica usa **a mesma moldura do inventário, sem mudança**: o medalhão de `P.medalha` (`static/inventario.js`), com o aro da raridade (§8), de 1 a 6 losangos e o naipe no canto, e o selo `.selo-raridade` com o nome escrito. Nada de moldura nova.
+
+**Raridade = peso da técnica** (`raridade()` em `app/techniques.py`):
+
+| Técnica | Raridade |
+| --- | --- |
+| Truque (círculo 0) | Comum |
+| Círculo 1 da trilha da Via | Incomum |
+| Círculo 1 de pergaminho | Raro |
+| Círculo 2 | Épico |
+| Círculo 3 ou mais | Lendário |
+
+**Naipe = tipo, e também o filtro da tela** (`naipe()` em `app/techniques.py`):
+
+| Naipe | Tipo | Modos do motor |
+| --- | --- | --- |
+| Espadas | Ataque | ataque, área |
+| Paus | Defesa | reação |
+| Ouros | Magia | condição, utilidade |
+| Copas | Suporte | cura, PV temporários |
+
+**Carta:**
+- **Custo** num selo de cera: carmim = PE, ouro = grátis (truque).
+- **Ação ou reação** em ícone; **alcance** só quando existir no catálogo (hoje não existe e não aparece).
+- **Resumo** de uma linha com o número em negrito (ex.: **3d6 + Int** de frio), montado dos números do motor.
+- **Selo de estado:** No deck, Aprendida, Descoberta (Pronta), Nível N (bloqueada) ou Sem pergaminho. Bloqueada e sem pergaminho: gravura em cinza com cadeado por cima.
+
+**Arte da técnica** (`static/img/tecnicas/manifesto.json`, gerado por `scripts/arte/manifesto_tecnicas.py`): gravura própria quando há (WebP 64/128/256, tinta sobre alfa, sem fundo, como os ícones de item); técnica de pergaminho usa o pergaminho do site; o resto usa o ícone SVG do naipe (espada, escudo, runa, poção) e fica marcado `TODO arte`. Sem imagem, o medalhão continua com aro, losangos e naipe: nunca um ícone quebrado.
+
+**Trilha:** constelação gravada sobre a gravura da Via em marca d'água (13% de opacidade). Nó feito = medalhão com ✓; pronto para aprender = brilho de latão; bloqueado = cinza com cadeado e o nível. Traço de pena sólido até o nível atual e pontilhado depois.
+
