@@ -676,6 +676,15 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin):
             self._db.execute("UPDATE users SET prefs_json = ? WHERE id = ?", (json.dumps(prefs), user_id))
         return prefs
 
+    def first_mission_id(self, user_id: str) -> str | None:
+        """A primeira missão da conta (a mais antiga, arquivada ou não); treinos não contam."""
+        with self._lock:
+            row = self._db.execute(
+                "SELECT id FROM sagas WHERE user_id = ? AND kind = 'missao' ORDER BY created_at, rowid LIMIT 1",
+                (user_id,),
+            ).fetchone()
+        return row["id"] if row else None
+
     def user_by_token(self, token: str, *, now: int | None = None, ttl: int | None = None) -> User | None:
         """Sessão válida. Com ``now`` e ``ttl``, a sessão expira ``ttl`` segundos depois de criada."""
         sql = "SELECT users.* FROM tokens JOIN users ON users.id = tokens.user_id WHERE tokens.token_hash = ?"

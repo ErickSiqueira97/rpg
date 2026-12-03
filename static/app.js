@@ -2164,6 +2164,7 @@ document.querySelector("#abrir-ficha").addEventListener("click", async () => {
     document.querySelector("#ficha-referencia-selecionada").hidden = true;
     retratoEscolha = null;
     atualizarRetratoCriacao();
+    atualizarContadoresHistoria();
     document.querySelector("#resumo-detalhes").open = window.matchMedia("(min-width: 60rem)").matches;
     fichaDialog.showModal();
     irPara(1, false);
@@ -2215,6 +2216,23 @@ function atualizarRetratoCriacao() {
 }
 document.querySelector("#raca").addEventListener("change", atualizarRetratoCriacao);
 document.querySelector("#classe").addEventListener("change", atualizarRetratoCriacao);
+// História e personalidade: contador "usados/limite" embaixo de cada campo com limite.
+document.querySelectorAll("[data-conta-letras]").forEach((campo) => {
+  const contador = document.createElement("small");
+  contador.className = "conta-letras";
+  contador.id = campo.id + "-conta";
+  campo.setAttribute("aria-describedby", contador.id);
+  campo.after(contador);
+  const atualizar = () => { contador.textContent = campo.value.length + "/" + campo.maxLength + " caracteres"; };
+  campo.addEventListener("input", atualizar);
+  campo.form && campo.form.addEventListener("reset", () => setTimeout(atualizar));
+  campo.contarLetras = atualizar;
+  atualizar();
+});
+function atualizarContadoresHistoria() {
+  document.querySelectorAll("[data-conta-letras]").forEach((campo) => campo.contarLetras && campo.contarLetras());
+}
+
 // O corpo escolhido decide se a gravura da raça serve ou se a carta usa o estudo neutro.
 document.querySelectorAll('#ficha-corpo input[name="corpo"]').forEach((radio) => radio.addEventListener("change", atualizarRetratoCriacao));
 
@@ -2986,6 +3004,13 @@ function paragrafo(className, text) {
   return el;
 }
 
+document.querySelector("#dicas-primeiro-turno-ok").addEventListener("click", () => {
+  const caixa = document.querySelector("#dicas-primeiro-turno");
+  caixa.hidden = true;
+  document.querySelector("#texto").focus({ preventScroll: true });
+  api("/api/eu/preferencias", { method: "POST", body: JSON.stringify({ dicasPrimeiroTurnoVistas: true }) }).catch(() => {});
+});
+
 async function abrirSaga(id) {
   const saga = await api("/api/sagas/" + id);
   sagaId = saga.id;
@@ -3003,6 +3028,8 @@ async function abrirSaga(id) {
   document.querySelector("#mundo").textContent = resumoMundo(saga.mundo);
   preencherPainel(saga.mundo, saga.resumo, fichaAtual);
   document.querySelector("#comecar").hidden = saga.mensagens.length > 0 || missaoEncerrada(saga.mundo);
+  // Primeira missão da conta: três dicas curtas até o jogador tocar em "Entendi" (fica salvo no perfil).
+  document.querySelector("#dicas-primeiro-turno").hidden = !saga.dicasPrimeiroTurno;
   say("");
   // Ao voltar para a missão, a página abre no último lance (continuidade), não no começo.
   const ultimo = logEl.lastElementChild;
