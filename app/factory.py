@@ -106,7 +106,7 @@ from app.items import ITEMS, catalogo_publico, descrever, raridade
 from app.inventory import BAU_CAPACIDADE, MOCHILA_CAPACIDADE, agrupar, descartar, mover_bau, usar
 from app.inventory import painel as painel_inventario
 from app.shop import COMERCIANTE_PADRAO, COMERCIANTES, comprar as comprar_oferta, vitrine
-from app.techniques import aprender as aprender_tecnica, deck as deck_da_ficha, estado_tecnicas, estudar, preparar_deck, TECNICAS
+from app.techniques import aprender as aprender_tecnica, deck as deck_da_ficha, estado_tecnicas, estudar, preparar_deck, resumo_deck, TECNICAS
 from app.items import cosmeticos_da_mesa
 from app.mesa_cosmeticos import CosmeticoErro, equipada as mesa_equipada, escolher as escolher_mesa, vitrine as vitrine_mesa
 from app.wallet import WalletError, chave_unica, gastar_diamantes
@@ -523,6 +523,10 @@ def create_app(
 
         aplicar_kit(sheet, satchel, arquetipo_para(str(sheet.get("classeId") or ""), str(sheet.get("subclasse") or ""),
                                                    str(body.get("arquetipoId") or "")))
+        # Herói novo não nasce "mudo": o deck sai montado com as técnicas iniciais (dá para trocar no hub).
+        from app.techniques import montar_deck_inicial
+
+        deck_montado = montar_deck_inicial(sheet, attributes)
         try:
             character = store.create_character(
                 user.id, name, origin, archetype, concept, attributes, clock(), sheet, satchel=satchel,
@@ -535,7 +539,9 @@ def create_app(
                 "vagas": _vagas_publicas(exc.slots),
                 "assinaturaUrl": settings.billing_checkout_url or None,
             })
-        return _public_character(character, store)
+        publico = _public_character(character, store)
+        publico["deckInicial"] = deck_montado
+        return publico
 
     @app.post("/api/personagens/{character_id}/retrato")
     async def retrato(character_id: str, request: Request):
@@ -2136,6 +2142,7 @@ def _public_character(character, store: Store | None = None) -> dict:
         "estagio": sheet.get("estagio") or 0,
         "pendente": bool(sheet.get("pendente")),
         "corpo": corpo_do_boneco(sheet),
+        "tecnicasDeck": resumo_deck(sheet, character.attributes),
         "ficha": sheet,
         "runas": store.wallet_balance("personagem", character.id, "runas") if store is not None else 0,
         "detalhamento": _character_detail(

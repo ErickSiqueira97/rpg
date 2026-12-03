@@ -2449,6 +2449,7 @@ dialog.loja .loja-saldo::before {
 
 /* Confirmação das ações sem volta (static/confirmar.js). */
 dialog.confirmar { width: min(28rem, calc(100vw - 1rem)); }
+#jogar-aviso-deck h2 { margin: 0 0 0.5rem; }
 dialog.confirmar h2 { margin: 0 0 0.5rem; font: 400 1.5rem/1.2 var(--titulo); }
 dialog.confirmar p { margin: 0 0 1.1rem; line-height: 1.5; }
 dialog.confirmar .confirmar-acoes { display: flex; flex-wrap: wrap; gap: 0.6rem; }

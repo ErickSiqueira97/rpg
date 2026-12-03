@@ -1352,8 +1352,7 @@ async function carregarFichas() {
       jogar.setAttribute("aria-label", "Jogar com " + (ficha.rotulo || ficha.nome));
       jogar.addEventListener("click", (event) => {
         event.stopPropagation();
-        selecionarPersonagem(ficha.id, "hub-tab-missao");
-        document.querySelector("#hub").scrollIntoView({ block: "start", behavior: "smooth" });
+        jogarCom(ficha).catch((error) => say(error.message));
       });
       card.addEventListener("click", () => {
         selecionarPersonagem(ficha.id);
@@ -1366,6 +1365,67 @@ async function carregarFichas() {
   destacarSelecionado();
   renderizarHub();
   return fichas;
+}
+
+// ---------------------------------------------------------------- Jogar
+// "Jogar" leva direto à preparação da missão com o herói escolhido. Se o deck estiver vazio, avisa antes.
+const deckAvisado = new Set();
+
+function deckVazio(fichaId) {
+  if (tecnicasData && fichaId === cidadePersonagemId && typeof tecnicasData.usaTecnicas === "boolean") {
+    return tecnicasData.usaTecnicas && !(tecnicasData.deck || []).length;
+  }
+  const ficha = fichasAtuais.find((item) => item.id === fichaId);
+  const resumo = ficha && ficha.tecnicasDeck;
+  return Boolean(resumo && resumo.usaTecnicas && !resumo.deck);
+}
+
+// Devolve "montar", "jogar" ou "" (fechou sem escolher).
+function perguntarDeckVazio() {
+  const dialogo = document.querySelector("#jogar-aviso-deck");
+  const quemAbriu = document.activeElement;
+  return new Promise((resolver) => {
+    let resposta = "";
+    const montar = dialogo.querySelector("[data-montar-deck]");
+    const jogar = dialogo.querySelector("[data-jogar-assim]");
+    montar.onclick = () => { resposta = "montar"; dialogo.close(); };
+    jogar.onclick = () => { resposta = "jogar"; dialogo.close(); };
+    dialogo.addEventListener("close", () => {
+      montar.onclick = null;
+      jogar.onclick = null;
+      if (!resposta && quemAbriu && quemAbriu.focus) quemAbriu.focus();
+      resolver(resposta);
+    }, { once: true });
+    dialogo.showModal();
+    montar.focus();
+  });
+}
+
+// true = pode seguir para a missão.
+async function conferirDeck(fichaId) {
+  if (!deckVazio(fichaId) || deckAvisado.has(fichaId)) return true;
+  const resposta = await perguntarDeckVazio();
+  if (resposta === "montar") {
+    const aba = document.querySelector("#hub-tab-tecnicas");
+    if (aba) aba.click();
+    return false;
+  }
+  if (resposta === "jogar") deckAvisado.add(fichaId);
+  return resposta === "jogar";
+}
+
+function irParaPreparacao() {
+  ativarAba("hub-tab-missao");
+  const painel = document.querySelector("#hub-painel-missao");
+  if (painel && painel.scrollIntoView) painel.scrollIntoView({ block: "start" });
+  const titulo = document.querySelector("#prep-titulo");
+  if (titulo) titulo.focus({ preventScroll: true });
+}
+
+async function jogarCom(ficha) {
+  selecionarPersonagem(ficha.id, "hub-tab-missao");
+  if (!(await conferirDeck(ficha.id))) return;
+  irParaPreparacao();
 }
 
 // Celular: o hub fica abaixo da lista de heróis. Ao escolher (ou criar) um herói, a rolagem traz o
@@ -2017,8 +2077,9 @@ async function alterarEquipamentoCidade(action, item) {
 }
 
 document.querySelector("#prep-missao").addEventListener("change", renderizarPreparacao);
-document.querySelector("#prep-iniciar").addEventListener("click", () => {
+document.querySelector("#prep-iniciar").addEventListener("click", async () => {
   const roteiroId = document.querySelector("#prep-missao").value;
+  if (!(await conferirDeck(cidadePersonagemId))) return;
   criarMissao(cidadePersonagemId, roteiroId).catch((error) => say(error.message));
 });
 
@@ -2203,6 +2264,8 @@ document.querySelector("#ficha").addEventListener("submit", async (event) => {
     }
     fichaDialog.close();
     say(criado.nome + " entrou no registro de heróis.");
+    // Aviso que fica à vista mesmo com a rolagem levando ao hub.
+    if (criado.deckInicial) avisarItem("Montei seu deck inicial. Você pode trocar em Técnicas.", "ok");
     await carregarFichas();
     // Com o primeiro herói, carregarFichas() já o escolhe sozinho; aí selecionarPersonagem
     // não vê troca e a Mochila ficava vazia até recarregar. Carrega a cidade nesse caso.
