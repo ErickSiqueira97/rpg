@@ -176,6 +176,8 @@ function geometria(m, lay) {
 
 // 1 natural (falha crítica): cor sóbria no pulso do dado, nunca o dourado do crítico.
 export const COR_FALHA = "#7a1c1c";
+// Quanto os dados podem crescer na tela larga (desktop), sem cortar a mesa nas bordas.
+export const ZOOM_DESKTOP = 1.15;
 
 export class Mesa3D {
   constructor(container, opcoes = {}) {
@@ -308,10 +310,33 @@ export class Mesa3D {
     // Enquadra a área da mesa inteira, em qualquer proporção de tela.
     const lim = limitesDaMesa(qtd);
     const meiaAltura = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
-    const dist = Math.max((lim.x + 1.2) / (meiaAltura * this.camera.aspect), (lim.z + 1.6) / meiaAltura) * 1.02;
-    this.camera.position.set(0, dist * 0.94, dist * 0.34);
-    this.camera.lookAt(0, 0, 0.3);
-    this.camera.updateProjectionMatrix();
+    const d0 = Math.max((lim.x + 1.2) / (meiaAltura * this.camera.aspect), (lim.z + 1.6) / meiaAltura) * 1.02;
+    let dist = d0, alvo = 0.3;
+    const por = () => {
+      this.camera.position.set(0, dist * 0.94, dist * 0.34 + alvo - 0.3);
+      this.camera.lookAt(0, 0, alvo);
+      this.camera.updateProjectionMatrix();
+      this.camera.updateMatrixWorld();
+    };
+    // Tela larga (desktop): a mesa sobrava em cima e embaixo e os dados ficavam pequenos. Centra
+    // os cantos da mesa (com a altura de um dado) na tela e aproxima até ~94% dela (os dados ficam cerca de 20% maiores).
+    // Celular em pé fica como estava.
+    if (this.camera.aspect >= 1.25) {
+      const v = new THREE.Vector3();
+      for (let i = 0; i < 4; i++) {
+        por();
+        let mx = 0, ymin = Infinity, ymax = -Infinity;
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (const y of [0, 2.4]) {
+          v.set(sx * lim.x, y, sz * lim.z).project(this.camera);
+          mx = Math.max(mx, Math.abs(v.x));
+          ymin = Math.min(ymin, v.y);
+          ymax = Math.max(ymax, v.y);
+        }
+        alvo -= ((ymin + ymax) / 2) * dist * meiaAltura;
+        dist = Math.min(d0, Math.max(d0 / ZOOM_DESKTOP, dist * Math.max((ymax - ymin) / 2, mx) / 0.94));
+      }
+    }
+    por();
   }
 
   _recursos(tipo, papel, destaque = false, lado = "") {
