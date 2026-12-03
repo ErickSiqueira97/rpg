@@ -37,3 +37,6 @@ Dockerfile
 .dockerignore
 *.md
 !README.md
+
+# Skills e instruções do Claude (não vão para a imagem)
+.claude
