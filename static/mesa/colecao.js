@@ -78,34 +78,49 @@ let previaAberta = null; // AbortController da prévia em andamento
 
 // Exemplo da prévia: no formato que o servidor manda ao jogo (app/engine/dados.py), com números
 // fixos. Ao ver um Efeito, o exemplo é um 20 natural, para o efeito do crítico aparecer.
-export function pedidoDeExemplo(encaixeId) {
-  const natural = encaixeId === "efeito" ? 20 : 14;
+// natural: o d20 de exemplo (o "Rolar para testar" alterna 14, 20 e 1 para mostrar o crítico e a
+// falha crítica). Números fixos e locais: nada vai ao servidor.
+export function pedidoDeExemplo(encaixeId, natural = encaixeId === "efeito" ? 20 : 14) {
   return {
     grupos: [
       { rotulo: "Sua iniciativa", quem: "iniciativa", lado: "jogador", dados: [{ tipo: "d20", valor: 15 }] },
       { rotulo: "Iniciativa do Boneco de Treino", quem: "iniciativa", lado: "inimigo", dados: [{ tipo: "d20", valor: 9 }] },
       { rotulo: "Seu ataque", quem: "jogador", lado: "jogador", dados: [{ tipo: "d20", valor: natural }] },
-      { rotulo: "Seu dano", quem: "jogador", lado: "jogador", dados: [{ tipo: "d8", valor: 6 }], conta: "D8 6 + modificador 3 = 9 cortante" },
+      // Errou (1 natural): sem dano, como no jogo.
+      ...(natural === 1 ? [] : [{ rotulo: "Seu dano", quem: "jogador", lado: "jogador", dados: [{ tipo: "d8", valor: 6 }], conta: "D8 6 + modificador 3 = 9 cortante" }]),
     ],
     iniciativa: { veredito: "Você começa.", explicacao: "", abriu: true },
     resumo: {
       tipo: "ataque", rotulo: "", dados: [natural], modo: "normal", natural, total: natural + 5, cd: 15, alvo: "CA",
-      resultado: "sucesso", critico: natural === 20, dano: 9,
+      resultado: natural === 1 ? "falha" : "sucesso", critico: natural === 20, ...(natural === 1 ? {} : { dano: 9 }),
       modificadores: [{ rotulo: "Força", valor: 3 }, { rotulo: "Proficiência", valor: 2 }],
     },
   };
 }
 
-async function previa(host, visual, encaixeId, ritmo) {
+// Peso extra que cada visual baixa na primeira vez que entra numa mesa (KB, já comprimido).
+// Só o que a mesa de verdade usa: a miniatura da loja não baixa textura.
+export const PESO_EXTRA_KB = {
+  tabuleiro: { padrao: 39, taverna: 24, conves: 24, observatorio: 15, obsidiana: 39, carta: 0 },
+  aparencia: { padrao: 11 },
+};
+export function pesoExtra(encaixeId, visual) {
+  return (PESO_EXTRA_KB[encaixeId] && PESO_EXTRA_KB[encaixeId][visual]) || 0;
+}
+
+const EXEMPLOS = [14, 20, 1];
+let testes = 0;
+
+async function previa(host, visual, encaixeId, ritmo, natural) {
   fecharPrevia();
   const controle = new AbortController();
   previaAberta = controle;
   host.replaceChildren();
   host.hidden = false;
-  host.append(no("p", "loja-nota", "Prévia só visual: um exemplo com números fixos, igual à sequência do jogo. Não é uma rolagem e não consome nada."));
+  host.append(no("p", "loja-nota", "Só visual: um exemplo com números fixos, igual à sequência do jogo. Não é uma rolagem de verdade e não consome nada."));
   host.scrollIntoView({ block: "nearest" });
   try {
-    await jogarPedido(host, pedidoDeExemplo(encaixeId), {
+    await jogarPedido(host, pedidoDeExemplo(encaixeId, natural), {
       ...visual, ritmo, titulo: "Exemplo de combate", semClique: true, sinal: controle.signal,
       // A explicação da iniciativa é do jogo de verdade: a prévia não gasta as vezes dela.
       armazem: { getItem: () => "99", setItem: () => {} },
@@ -164,9 +179,13 @@ function cartao(op, encaixe, dados, ctx) {
   item.append(miniatura(encaixe.id, op.visual));
   item.append(no("h3", "loja-cartao-nome", op.nome));
   item.append(no("p", "loja-cartao-desc", op.descricao));
+  // Cosmético: diz que é só visual e quanto baixa ao usar (a textura vem só na mesa de verdade).
+  const kb = pesoExtra(encaixe.id, op.visual);
+  item.append(no("p", "loja-cartao-peso", "Só visual" + (encaixe.id === "tabuleiro" || kb ? ` · ${kb ? "+" + kb + " KB ao usar" : "sem download extra"}` : "")));
   const botoes = no("div", "loja-cartao-botoes");
   const visual = { ...dados.emUso, [encaixe.id]: op.visual };
-  const ver = no("button", null, "Prévia");
+  const comDados = !SEM_DADOS.includes(encaixe.id);
+  const ver = no("button", null, comDados ? "Rolar para testar" : "Prévia");
   ver.type = "button";
   ver.addEventListener("click", () => {
     if (SEM_DADOS.includes(encaixe.id) && window.rpgCosmeticos) {
@@ -176,7 +195,10 @@ function cartao(op, encaixe, dados, ctx) {
       caixaPrevia.scrollIntoView({ block: "nearest" });
       return;
     }
-    previa(caixaPrevia, visual, encaixe.id, ctx.ritmo && ctx.ritmo()).catch((e) => avisar(e.message));
+    // Cada toque mostra outro exemplo: comum, crítico e falha crítica (o Efeito começa no crítico).
+    const inicio = encaixe.id === "efeito" ? 1 : 0;
+    const natural = EXEMPLOS[(inicio + testes++) % EXEMPLOS.length];
+    previa(caixaPrevia, visual, encaixe.id, ctx.ritmo && ctx.ritmo(), natural).catch((e) => avisar(e.message));
   });
   botoes.append(ver);
   if (op.emUso) {
