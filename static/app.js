@@ -1346,6 +1346,7 @@ async function carregarFichas() {
         nivel: ficha.nivel || 1,
         racaId: ficha.racaId,
         racaNome: identidade.raca || "",
+        corpo: ficha.corpo || "",
         classeId: ficha.classeId,
         classeNome: identidade.classe || ficha.arquetipo,
       });
@@ -1917,7 +1918,7 @@ function renderizarTecnicas(data) {
       peMax: ficha.peMax || 0,
       retrato: window.rpgRetrato ? (figura) => rpgRetrato.mostrar(figura, (ficha.ficha || {}).retrato || null, {
         nome: ficha.rotulo || ficha.nome, nivel: ficha.nivel || 1, racaId: ficha.racaId, racaNome: identidade.raca || "",
-        classeId: ficha.classeId, classeNome: identidade.classe || ficha.arquetipo,
+        corpo: ficha.corpo || "", classeId: ficha.classeId, classeNome: identidade.classe || ficha.arquetipo,
       }) : null,
     } : null,
     voltar: () => {
@@ -2183,6 +2184,7 @@ function contextoRetratoCriacao() {
     nome: document.querySelector("#nome").value,
     racaId: raca.value,
     racaNome: raca.selectedOptions[0] ? raca.selectedOptions[0].textContent : "",
+    corpo: (document.querySelector('#ficha-corpo input[name="corpo"]:checked') || {}).value || "masculino",
     classeId: classe.value,
     classeNome: classe.selectedOptions[0] ? classe.selectedOptions[0].textContent : "",
   };
@@ -2213,6 +2215,8 @@ function atualizarRetratoCriacao() {
 }
 document.querySelector("#raca").addEventListener("change", atualizarRetratoCriacao);
 document.querySelector("#classe").addEventListener("change", atualizarRetratoCriacao);
+// O corpo escolhido decide se a gravura da raça serve ou se a carta usa o estudo neutro.
+document.querySelectorAll('#ficha-corpo input[name="corpo"]').forEach((radio) => radio.addEventListener("change", atualizarRetratoCriacao));
 
 async function enviarRetrato(personagemId, escolha) {
   if (escolha.arquivo) {
@@ -3241,6 +3245,7 @@ function preencherFichaAventura(ficha, mundo) {
       nivel: level,
       racaId: ficha.racaId,
       racaNome: identity.raca || "",
+      corpo: ficha.corpo || "",
       classeId: ficha.classeId,
       classeNome: identity.classe || "",
     };
