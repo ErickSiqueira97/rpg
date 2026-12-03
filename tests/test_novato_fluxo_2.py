@@ -142,4 +142,4 @@ def test_preparacao_e_mundo_mostram_objetivos():
     assert mundo_publico(antigo)["marcosConclusao"][0]["objetivo"] == "Investigar o farol"
 
     js = (STATIC / "app.js").read_text(encoding="utf-8")
-    assert 'titulo: o.objetivo || "A cumprir: " + o.titulo, caixa: "vazia"' in js
+    assert '(o.objetivo || "A cumprir: " + o.titulo), caixa: feito ? "feita" : "vazia"' in js  # rodada 3: feita quando cumprida
