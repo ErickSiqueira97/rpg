@@ -3689,6 +3689,10 @@ body:has(#jogo:not([hidden])) > .barra-superior #abrir-feedback { display: none;
 /* Rodada 2, item 3: etapas antes de cumprir como objetivos com caixa vazia; cumpridas, com a marca. */
 .hist-ato-caixa { display: inline-block; width: 0.85em; height: 0.85em; margin-right: 0.15rem; border: 1.5px solid currentColor; border-radius: 2px; vertical-align: -0.08em; color: var(--sepia, #5a3f27); }
 .hist-ato-caixa[data-caixa="feita"] { background: var(--ouro, #a8822a); border-color: var(--ouro, #a8822a); }
+/* Rodada 3, item 3: etapa cumprida com ✓ na caixa, texto no passado e riscado leve, em cor sóbria. */
+.hist-ato-caixa[data-caixa="feita"] { position: relative; }
+.hist-ato-caixa[data-caixa="feita"]::after { content: "✓"; position: absolute; inset: 0; display: grid; place-items: center; color: #fff8ea; font: 700 var(--fs-min)/1 var(--texto); }
+.hist-ato[data-feito] .hist-ato-cabeca strong { font-weight: 600; color: var(--sepia-claro, #765a3d); text-decoration: line-through; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }
 #jogo .marcos li[data-feito="false"]::before { content: ""; display: inline-block; width: 0.7em; height: 0.7em; margin: 0 0.4em 0 0.1em; border: 1.5px solid currentColor; border-radius: 2px; vertical-align: -0.05em; }
 
 /* =====================================================================

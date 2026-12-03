@@ -250,15 +250,16 @@ def _ponto_do_local(local: object, nos: list[dict]) -> dict | None:
     return (iguais or [n for n in candidatos if n["id"] != "entrada"] or candidatos or [None])[0]
 
 
-def mapa_da_missao(roteiro_id: str, world: dict | None = None) -> dict | None:
-    """Mapa de uma missão. Sem world: a prévia (tudo pendente). Com world: progresso, onde você está,
+def mapa_da_missao(roteiro_id: str, world: dict | None = None, progresso: dict | None = None) -> dict | None:
+    """Mapa de uma missão. Sem world: a prévia (tudo pendente, ou os marcos de `progresso` já cumpridos,
+    para a preparação de uma aventura em andamento). Com world: progresso, onde você está,
     lugares já visitados e quem (NPCs) e o que (objetos largados) está em cada ponto."""
     dados = _dados(f"missao-{roteiro_id}")
     script = _roteiro(roteiro_id)
     if not dados or not script:
         return None
     world = world or {}
-    progresso = world.get("progressoConclusao") or {}
+    progresso = world.get("progressoConclusao") or progresso or {}
     rotulos = dict(_marcos(roteiro_id))
     local_atual = str(world.get("local") or "")
     entrada = dados["entrada"]
