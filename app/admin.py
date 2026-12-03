@@ -1,10 +1,14 @@
-"""Painel de administração (/admin). Primeira aba: relatos dos jogadores.
+"""Painel de administração (/admin). Abas: contas, jogando agora e relatos dos jogadores.
 
 Só entra quem está em ``ADMIN_USUARIOS`` (docs/admin.md). Sem a variável, ninguém é admin.
 Toda rota ``/api/admin/*`` responde 401 sem login e 403 para quem não é admin.
+As abas de contas e de presença são só leitura e nunca devolvem senha, hash, token ou e-mail.
 """
 
 from __future__ import annotations
+
+import time
+from typing import Callable
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
@@ -12,16 +16,25 @@ from fastapi.responses import JSONResponse
 from app.config import Settings
 from app.db import Store
 from app.memory_store import FEEDBACK_STATUS, FEEDBACK_TIPOS
+from app.plans import next_reset_at
+from app.presenca import Presenca
 
 POR_PAGINA = 30
+CONTAS_POR_PAGINA = 50
+BUSCA_MAX = 24  # o mesmo tamanho máximo do nome de usuário
 
 
 def eh_admin(settings: Settings, username: str) -> bool:
     return bool(settings.admin_usuarios) and str(username or "").casefold() in settings.admin_usuarios
 
 
-def instalar_rotas_admin(app: FastAPI, store: Store, settings: Settings) -> None:
+def instalar_rotas_admin(app: FastAPI, store: Store, settings: Settings,
+                         clock: Callable[[], int] | None = None, presenca: Presenca | None = None) -> None:
     from app.factory import _body, _erro, _user
+
+    clock = clock or (lambda: int(time.time()))
+    presenca = presenca if presenca is not None else Presenca()
+    app.state.presenca = presenca
 
     def admin(request: Request):
         user = _user(request, store)
@@ -66,3 +79,35 @@ def instalar_rotas_admin(app: FastAPI, store: Store, settings: Settings) -> None
         if not store.feedback_set_status(relato_id, status):
             return _erro(404, "nao_encontrado", "Relato não encontrado.")
         return {"ok": True, "id": relato_id, "status": status}
+
+    @app.get("/api/admin/contas")
+    async def admin_contas(request: Request):
+        user = admin(request)
+        if isinstance(user, JSONResponse):
+            return user
+        q = request.query_params
+        busca = (q.get("busca") or "").strip()[:BUSCA_MAX]
+        ordem = q.get("ordem") or "criacao"
+        direcao = q.get("direcao") or "desc"
+        if ordem not in ("criacao", "acesso", "usuario"):
+            return _erro(400, "ordem", "Ordem: criacao, acesso ou usuario.")
+        if direcao not in ("asc", "desc"):
+            return _erro(400, "direcao", "Direção: asc ou desc.")
+        try:
+            pagina = max(1, int(q.get("pagina") or 1))
+        except ValueError:
+            return _erro(400, "pagina", "Página inválida.")
+        agora = clock()
+        online = presenca.online_ids(agora)
+        contas, total = store.admin_contas(busca, ordem, direcao, CONTAS_POR_PAGINA, (pagina - 1) * CONTAS_POR_PAGINA)
+        for conta in contas:
+            conta["online"] = conta.pop("_id") in online
+            conta["admin"] = eh_admin(settings, conta["usuario"])
+        inicio_hoje = next_reset_at(agora, settings.day_offset_hours) - 86400
+        contadores = {**store.admin_contadores(inicio_hoje, agora - 7 * 86400), "online": len(online)}
+        return JSONResponse(
+            {"contas": contas, "total": total, "pagina": pagina, "porPagina": CONTAS_POR_PAGINA,
+             "paginas": max(1, -(-total // CONTAS_POR_PAGINA)), "contadores": contadores, "agora": agora,
+             "admin": user.username},
+            headers={"Cache-Control": "no-store"},
+        )
