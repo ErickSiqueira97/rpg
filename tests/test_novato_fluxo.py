@@ -269,3 +269,21 @@ def test_criacao_avisa_atributo_da_classe_e_resultado_acompanha_os_cliques():
     assert '"Essa classe usa " + nome + " para atacar; seu " + nome + " está em "' in js
     assert "renderizarResultadoLocal();" in js
     assert '"Um combate começa!"' in js and '"Último golpe"' in js
+
+
+# ------------------------------------------------------------------ item 6: textos e botões
+
+
+def test_textos_e_botoes_do_novato():
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    css = (STATIC / "gravura.css").read_text(encoding="utf-8")
+    assert ">Relatar<" not in html and 'aria-label="Enviar feedback"' in html and 'id="abrir-feedback-menu"' in html
+    assert "Enter envia · Shift+Enter quebra a linha." in html and "Enter age" not in html
+    assert "#jogo .acao-dica-teclas { display: none; }" in css
+    assert "body:has(#jogo:not([hidden])) > .barra-superior #abrir-feedback { display: none; }" in css
+    assert "Técnicas que você leva para a missão" in html and "registro, não valida disponibilidade" not in js
+    assert '"turnos ilimitados hoje"' in js and "sem teto" not in js
+    # Tocar de novo em "Heróis" sai da tela cheia de Técnicas; chevron com 3rem (48 px).
+    assert '#tela-tab-herois").addEventListener("click"' in js
+    assert ".tec-voltar { width: 3rem; height: 3rem;" in css

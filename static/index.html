@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap">
   <link rel="stylesheet" href="/static/styles.css?v=11">
-  <link rel="stylesheet" href="/static/gravura.css?v=88">
+  <link rel="stylesheet" href="/static/gravura.css?v=89">
   <link rel="stylesheet" href="/static/mapa.css?v=19">
   <link rel="stylesheet" href="/static/mesa/mesa.css?v=21">
   <script src="/static/tema.js?v=6"></script>
@@ -18,7 +18,7 @@
 <body>
   <div class="barra-superior">
     <p id="status" role="status"></p>
-    <button type="button" id="abrir-feedback" class="botao-loja botao-feedback" hidden>Relatar</button>
+    <button type="button" id="abrir-feedback" class="botao-loja botao-feedback" aria-label="Enviar feedback" hidden>Feedback</button>
     <button type="button" id="abrir-loja" class="botao-loja" hidden>Loja</button>
     <details class="aparencia">
       <summary>Aparência</summary>
@@ -42,6 +42,7 @@
         <p id="mesa-qualidade-ativa" class="opcoes-nota" aria-live="polite"></p>
         <label for="mesa-volume">Som dos dados</label>
         <input type="range" id="mesa-volume" min="0" max="100" step="10" value="60" aria-valuetext="volume">
+        <button type="button" id="abrir-feedback-menu" class="link aparencia-feedback">Enviar feedback</button>
       </div>
     </details>
   </div>
@@ -558,7 +559,7 @@
           <p id="acao-dado" class="acao-dado" role="status" aria-live="polite" hidden></p>
           <label for="texto">Sua ação</label>
           <textarea id="texto" name="texto" maxlength="1500" placeholder="Descreva o que seu personagem faz, diz ou tenta." aria-describedby="acao-dica"></textarea>
-          <p id="acao-dica" class="acao-dica">Enter age · Shift+Enter quebra a linha. O motor decide se há teste e rola os dados; o narrador conta o que aconteceu.</p>
+          <p id="acao-dica" class="acao-dica"><span class="acao-dica-teclas">Enter envia · Shift+Enter quebra a linha. </span>O motor decide se há teste e rola os dados; o narrador conta o que aconteceu.</p>
           <p id="acao-aviso" class="acao-aviso" role="status" aria-live="polite" hidden></p>
           <div class="acao-botoes">
             <button type="submit">Agir</button>
@@ -698,7 +699,7 @@
 
   <dialog id="feedback-dialog" class="gravura perfil feedback" aria-labelledby="feedback-titulo">
     <form id="feedback-form" method="dialog">
-      <h2 id="feedback-titulo">Relatar ao time</h2>
+      <h2 id="feedback-titulo">Enviar feedback</h2>
       <p class="muted">Achou um bug, tem uma melhoria ou uma ideia? Se você estiver numa aventura, ela vai junto para a gente entender o contexto.</p>
       <label for="feedback-tipo">Tipo</label>
       <select id="feedback-tipo">
@@ -710,7 +711,7 @@
       <textarea id="feedback-texto" required minlength="5" maxlength="2000" rows="6"></textarea>
       <div class="feedback-botoes">
         <button type="button" id="feedback-cancelar">Cancelar</button>
-        <button type="submit" id="feedback-enviar">Enviar relato</button>
+        <button type="submit" id="feedback-enviar">Enviar feedback</button>
       </div>
     </form>
   </dialog>
@@ -836,7 +837,7 @@
       <h4>Técnicas</h4>
       <ul id="ficha-aventura-tecnicas"></ul>
       <p id="ficha-aventura-tecnicas-vazio" class="muted dica-vazia" hidden>Você ganha técnicas em sagas e baús. As que tiver aparecem na aba <strong>Técnicas</strong> do herói (botão Início).</p>
-      <h4>Deck de técnicas</h4>
+      <h4>Técnicas que você leva para a missão</h4>
       <ul id="ficha-aventura-deck"></ul>
       <p id="ficha-aventura-deck-vazio" class="muted dica-vazia" hidden>Quando tiver técnicas, monte o deck na aba <strong>Técnicas</strong> do herói.</p>
       <h4>Transformações</h4>
@@ -892,8 +893,8 @@
   <script src="/static/mapa.js?v=19"></script>
   <script src="/static/banner.js?v=4"></script>
   <script src="/static/historias.js?v=3"></script>
-  <script src="/static/acao.js?v=3"></script>
-  <script src="/static/app.js?v=80"></script>
+  <script src="/static/acao.js?v=4"></script>
+  <script src="/static/app.js?v=81"></script>
   <script src="/static/duelos.js?v=24"></script>
   <script src="/static/grupo.js?v=16"></script>
 </body>

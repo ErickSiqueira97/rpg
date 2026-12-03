@@ -944,21 +944,23 @@ document.querySelector("#sair").addEventListener("click", () => {
 
 // Nome do plano para o jogador. O Pro comprado tem validade; a 3 dias do fim, o topo lembra de renovar.
 let proAteAtual = 0;
-function textoPlano(plano, usados, limiteMax) {
-  const limite = limiteMax == null ? "sem teto" : usados + "/" + limiteMax;
+function textoPlano(plano, usados, limiteMax, diasDeTeste) {
+  const limite = limiteMax == null ? null : usados + "/" + limiteMax;
+  const turnos = limite == null ? "turnos ilimitados hoje" : "turnos hoje " + limite;
   if (plano === "paid" && proAteAtual) {
     const dias = Math.ceil((proAteAtual * 1000 - Date.now()) / 86400000);
     const ate = new Date(proAteAtual * 1000).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
-    return "Pro até " + ate + (dias <= 3 ? " (renove na Loja)" : "") + " · turnos hoje " + limite;
+    return "Pro até " + ate + (dias <= 3 ? " (renove na Loja)" : "") + " · " + turnos;
   }
-  return "Plano " + ({ paid: "Pro", trial: "teste", free: "grátis" }[plano] || plano) + " · turnos hoje " + limite;
+  // "Plano teste · 7 dias · turnos ilimitados hoje": quanto falta do teste vem logo depois do nome.
+  const dias = plano === "trial" && diasDeTeste != null ? " · " + diasDeTeste + (Number(diasDeTeste) === 1 ? " dia" : " dias") : "";
+  return "Plano " + ({ paid: "Pro", trial: "teste", free: "grátis" }[plano] || plano) + dias + " · " + turnos;
 }
 
 function mostrarJogador(jogador) {
   jogadorId = jogador.id;
   proAteAtual = jogador.proAte || 0;
-  const teste = jogador.plano === "trial" ? " · " + jogador.diasDeTeste + " dia(s) de teste" : "";
-  const texto = textoPlano(jogador.plano, jogador.turnosUsados, jogador.turnosLimite) + teste;
+  const texto = textoPlano(jogador.plano, jogador.turnosUsados, jogador.turnosLimite, jogador.diasDeTeste);
   document.querySelector("#meta").textContent = texto;
   document.querySelector("#meta-jogo").textContent = texto;
   // A tinta salva na conta vale em qualquer aparelho.
@@ -1231,9 +1233,16 @@ document.querySelector("#loja-tab-diamantes").addEventListener("click", () => {
 
 // Relatos dos jogadores (bugs, melhorias, ideias): a aventura aberta vai junto como contexto.
 const feedbackDialog = document.querySelector("#feedback-dialog");
-document.querySelector("#abrir-feedback").addEventListener("click", () => {
+function abrirFeedback() {
   document.querySelector("#feedback-texto").value = "";
   feedbackDialog.showModal();
+}
+document.querySelector("#abrir-feedback").addEventListener("click", abrirFeedback);
+// Mesmo feedback, pelo menu (Aparência): durante a missão o botão do topo sai do caminho do polegar.
+document.querySelector("#abrir-feedback-menu").addEventListener("click", () => {
+  const menu = document.querySelector(".aparencia");
+  if (menu) menu.open = false;
+  abrirFeedback();
 });
 document.querySelector("#feedback-cancelar").addEventListener("click", () => feedbackDialog.close());
 document.querySelector("#feedback-form").addEventListener("submit", async (event) => {
@@ -3343,7 +3352,7 @@ function preencherFichaAventura(ficha, mundo) {
     nome: (technique.nome || "Técnica") + (technique.disponivel ? " · disponível" : " · registrado; uso não validado pelo motor"),
   }));
   preencherLista("#ficha-aventura-tecnicas", "#ficha-aventura-tecnicas-vazio", techniques);
-  // Custo igual ao da carta e ao que o motor cobra (custoPe da API de técnicas).
+  // "Técnicas que você leva para a missão", com o custo igual ao da carta e ao que o motor cobra.
   const custos = {};
   ((tecnicasData && tecnicasData.tecnicas) || []).forEach((t) => { custos[t.nome] = t.custoPe; });
   const deck = (powers.deck && powers.deck.itens || []).map((entry) => {
@@ -3526,6 +3535,15 @@ document.querySelectorAll("#hub [role=tab]").forEach((tab) => {
 });
 
 // Telas do lobby (Heróis, Saga, Aventuras, Duelos): uma visível por vez, como num jogo.
+// Celular: na tela cheia de Técnicas, tocar de novo em "Heróis" na barra de baixo sai dela.
+document.querySelector("#tela-tab-herois").addEventListener("click", () => {
+  const tecnicas = document.querySelector("#hub-tab-tecnicas");
+  if (!tecnicas || tecnicas.getAttribute("aria-selected") !== "true") return;
+  if (!window.matchMedia || !window.matchMedia("(max-width: 40rem)").matches) return;
+  const volta = document.querySelector("#tecnicas-hub .tec-voltar");
+  if (volta) volta.click();
+});
+
 function irParaTela(nome) {
   const aba = document.getElementById("tela-tab-" + nome);
   if (!aba) return;
@@ -4196,7 +4214,7 @@ async function enviarTurno(payload) {
   logEl.append(lance);
   atual.scrollIntoView({ block: "nearest" });
   const mundoAntes = mundoAtual ? JSON.parse(JSON.stringify(mundoAtual)) : null;
-  say("O narrador está pensando…");
+  say("O narrador está escrevendo…");
   try {
     const response = await api("/api/sagas/" + sagaId + "/turnos", {
       method: "POST",
@@ -4290,7 +4308,7 @@ async function lerEventos(response, atual, acao, contexto = {}) {
           fichaRefreshError = error.message;
         }
         if (data.cota) {
-          const texto = textoPlano(data.cota.plano, data.cota.usados, data.cota.limite);
+          const texto = textoPlano(data.cota.plano, data.cota.usados, data.cota.limite, data.cota.diasDeTeste);
           document.querySelector("#meta").textContent = texto;
           document.querySelector("#meta-jogo").textContent = texto;
         }
