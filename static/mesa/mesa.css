@@ -127,26 +127,39 @@
 .mesa-jogo-resumo[data-resultado="falha"] { color: var(--vida, #e05252); }
 .mesa-jogo-fim { padding-bottom: 0.5rem; }
 
-/* Faixa do passo, por cima da mesa: "Passo 2 de 4 · Seu ataque · d20 + 5" e, ao parar, o valor. */
+/* Faixa do passo, acima da mesa, com ALTURA FIXA (4 linhas reservadas): nada abaixo dela se
+   mexe quando o texto muda. Cada linha é uma só, cortada com reticências se precisar.
+     PASSO 6 DE 9
+     Ataque de Goblin
+     d20 + 3 → 9 + 3 = 12 contra CA 14 · Erro
+     d6 + 2 → 5 de dano · PV 14 → 7                                                     */
 .mesa-faixa {
-  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.15rem 0.6rem;
-  margin: 0.4rem 0 0; min-height: 3.1rem; align-content: center;
-  padding: 0.35rem 0.7rem; border-radius: 8px;
+  --linha: 1.3em;
+  display: grid; grid-template-rows: 1.05em var(--linha) var(--linha) var(--linha); align-content: center;
+  box-sizing: border-box; height: calc(1.05em + 3 * var(--linha) + 0.8rem); overflow: hidden;
+  margin: 0.4rem 0 0; padding: 0.4rem 0.7rem; border-radius: 8px;
   background: #1b1622; color: #f4ead2;
   border-left: 4px solid #e9c97b;
-  font: 400 1rem/1.25 var(--texto, Georgia, serif);
+  font: 400 1rem/1.3 var(--texto, Georgia, serif);
+  font-variant-numeric: lining-nums;
   pointer-events: none;
 }
-.mesa-faixa[hidden] { display: none; }
+.mesa-faixa > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .mesa-faixa[data-quem="inimigo"], .mesa-faixa[data-quem="perigo"] { border-left-color: #ff8a7a; }
 .mesa-faixa[data-quem="veredito"] { border-left-color: #b9c3ff; }
-.mesa-faixa-passo { flex-basis: 100%; font: 600 0.72rem/1.2 var(--texto, serif); text-transform: uppercase; letter-spacing: 0.12em; color: #cbbf9f; }
-.mesa-faixa-passo:empty { display: none; }
+.mesa-faixa[data-vazia="true"] > span { visibility: hidden; }
+.mesa-faixa-passo { font: 600 0.72rem/1.05em var(--texto, serif); text-transform: uppercase; letter-spacing: 0.12em; color: #cbbf9f; }
 .mesa-faixa-rotulo { font-weight: 700; }
-.mesa-faixa-formula { font-variant-numeric: lining-nums; color: #e9c97b; }
-.mesa-faixa-valor { font-weight: 700; font-variant-numeric: lining-nums; }
-.mesa-faixa-valor::before { content: "→ "; color: #cbbf9f; font-weight: 400; }
-.mesa-faixa-valor[hidden] { display: none; }
+.mesa-faixa-linha { color: #e9c97b; }
+.mesa-faixa-linha + .mesa-faixa-linha { color: #ffb3a6; }
+.mesa-faixa[data-tom="sucesso"] .mesa-faixa-linha:first-of-type { color: #8fd694; }
+.mesa-faixa[data-tom="falha"] .mesa-faixa-linha:first-of-type { color: #ff8a7a; }
+.mesa-faixa[data-tom="critico"] .mesa-faixa-linha:first-of-type { color: #ffd36b; }
+
+/* Cartão final: cada ataque (o seu e o de cada inimigo) com o mesmo placar, em ordem. */
+.mesa-jogo-placar-item { padding: 0.2rem 0; }
+.mesa-jogo-placar-item + .mesa-jogo-placar-item { border-top: 1px dotted var(--filete, #5c5a53); }
+.mesa-placar-quem { display: block; font: 600 0.8rem/1.2 var(--texto, serif); text-transform: uppercase; letter-spacing: 0.08em; color: var(--sepia, #a6a39a); }
 
 /* Destaque do resultado, no centro da mesa: número grande, a soma, contra o quê e o veredito. */
 .mesa-destaque {
