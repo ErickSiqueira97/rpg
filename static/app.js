@@ -25,8 +25,8 @@ function say(text) {
 
 // Resultado de ação com item (equipar, desequipar, descartar, comprar, usar, baú): aviso rápido
 // visível em qualquer ponto da tela, em vez da linha de status do topo (2c).
-function avisarItem(texto, tipo) {
-  if (window.rpgAviso) rpgAviso.mostrar(texto, tipo);
+function avisarItem(texto, tipo, acao) {
+  if (window.rpgAviso) rpgAviso.mostrar(texto, tipo, acao);
   else say(texto);
 }
 
@@ -2188,7 +2188,11 @@ async function acaoCidade(caminho, corpo) {
     renderizarCidade();
     avisarItem((data.linhas || []).join(" "), data.ok === false ? "erro" : "ok");
   } catch (error) {
-    avisarItem(error.message, "erro");
+    // Em missão: a poção se usa lá; o aviso leva de volta para a aventura em andamento.
+    const sagaId = error.data && error.data.codigo === "em_missao" && error.data.sagaId;
+    avisarItem(error.message, "erro", sagaId
+      ? { texto: "Voltar à missão", aoClicar: () => abrirSaga(sagaId).catch((e) => say(e.message)) }
+      : undefined);
   }
 }
 

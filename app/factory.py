@@ -1238,7 +1238,13 @@ def create_app(
             return _erro(404, "nao_encontrado", "Ficha não encontrada.")
         body = await _body(request)
         chave = str(body.get("chave") or "")[:80]
-        # Fora da missão o herói está com a vida cheia da ficha (a vida só muda dentro de uma missão).
+        # Em missão, a vida que a tela mostra é a da missão: a poção se usa lá, não na cidade.
+        ativa = _missao_ativa(store, user.id, character_id)
+        if ativa is not None:
+            return JSONResponse(status_code=409, content={
+                "codigo": "em_missao", "mensagem": "Você está em missão: use a poção dentro da missão.", "sagaId": ativa["id"]})
+        # Fora da missão a vida é a cheia da ficha (toda missão começa com a vida no máximo),
+        # a mesma que o cartão do herói mostra.
         vida_max = int((character.sheet or {}).get("vidaMax") or 0) or max(1, 8 + int(character.attributes["vigor"]))
         semente = f"cidade-usar:{character_id}:{chave or chave_unica('usar')}"
         result, _satchel_novo = store.mutate_satchel(user.id, character_id, lambda satchel: usar_na_cidade(
@@ -2273,9 +2279,11 @@ def _character_cards(store: Store, user_id: str) -> list[dict]:
     dormant = set(store.character_slots(user_id)["adormecidos"])
     for card in cards:
         card["adormecido"] = card["id"] in dormant
+    # Vida no cartão: a da missão em andamento. Missão encerrada não conta, porque a vida volta ao
+    # máximo quando ela termina (antes o cartão mostrava, por exemplo, 0/7 de uma missão já acabada).
     by_character: dict[str, dict] = {}
     for saga in store.list_sagas(user_id):
-        if saga["vazia"] or saga["personagemId"] in by_character:
+        if not _saga_em_andamento(saga) or saga["personagemId"] in by_character:
             continue
         by_character[saga["personagemId"]] = saga
     for card in cards:
@@ -2284,6 +2292,15 @@ def _character_cards(store: Store, user_id: str) -> list[dict]:
             card["vida"] = latest["vida"]
             card["vidaMax"] = latest.get("vidaMax") or card["vidaMax"]
     return cards
+
+
+def _saga_em_andamento(saga: dict) -> bool:
+    return not saga.get("vazia") and (saga.get("objetivoStatus") or "ativa") == "ativa"
+
+
+def _missao_ativa(store: Store, user_id: str, character_id: str) -> dict | None:
+    """A aventura em andamento do herói (a mais recente), ou None."""
+    return next((s for s in store.list_sagas(user_id) if s.get("personagemId") == character_id and _saga_em_andamento(s)), None)
 
 
 def _token(request: Request) -> str | None:
