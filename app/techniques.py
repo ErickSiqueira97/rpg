@@ -261,6 +261,36 @@ def deck(sheet: dict) -> list[str]:
     return [tid for tid in _ids_validos(sheet.get("deck")) if tid in validas]
 
 
+def deck_inicial(sheet: dict, attributes: dict) -> list[str]:
+    """Deck do herói recém-criado: as técnicas iniciais da classe/Via, até o limite.
+    Ordem: truques de ataque, ataques do círculo 1, depois cura e vigor (a primeira luta precisa de golpe)."""
+    if via_da_ficha(sheet) is None:
+        return []
+    ordem = {"ataque": 0, "area": 0, "cura": 1, "vigor": 2}
+    candidatas = sorted(
+        aprendidas(sheet),
+        key=lambda tid: (ordem.get(TECNICAS[tid]["modo"], 3), int(TECNICAS[tid]["circulo"])),
+    )
+    return candidatas[: limite_deck(sheet, attributes)]
+
+
+def montar_deck_inicial(sheet: dict, attributes: dict) -> int:
+    """Preenche o deck só se ele estiver vazio. Devolve quantas técnicas entraram."""
+    if deck(sheet):
+        return 0
+    ids = deck_inicial(sheet, attributes)
+    if ids:
+        sheet["deck"] = ids
+    return len(ids)
+
+
+def resumo_deck(sheet: dict, attributes: dict) -> dict:
+    """Para o cartão do herói: o deck está vazio? (só importa para quem usa técnicas)."""
+    if via_da_ficha(sheet) is None:
+        return {"usaTecnicas": False, "deck": 0, "limiteDeck": 0}
+    return {"usaTecnicas": True, "deck": len(deck(sheet)), "limiteDeck": limite_deck(sheet, attributes)}
+
+
 def estado_tecnicas(sheet: dict, attributes: dict) -> dict:
     via = via_da_ficha(sheet)
     preparadas = deck(sheet)

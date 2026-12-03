@@ -132,3 +132,57 @@ def test_apagar_personagem_fica_no_fim_do_hub():
     assert "hub-apagar" not in cabecalho
     rodape = html.index('<footer class="hub-rodape">')
     assert html.index('id="hub-apagar"') > rodape > html.index('id="hub-painel-treino"')
+
+
+# ------------------------------------------------------------------ item 3: deck inicial e Jogar
+
+
+def test_deck_inicial_respeita_o_limite_e_poe_ataque_primeiro():
+    from app.techniques import TECNICAS, deck_inicial, limite_deck, montar_deck_inicial
+
+    sheet = {"viaId": "rancor", "reserva": "pacto", "nivel": 1, "classeId": "exorcista"}
+    attributes = {"forca": 8, "agilidade": 10, "vigor": 12, "percepcao": 13, "intelecto": 10, "essencia": 15}
+    ids = deck_inicial(sheet, attributes)
+    assert ids and len(ids) <= limite_deck(sheet, attributes)
+    assert TECNICAS[ids[0]]["modo"] == "ataque"
+    assert montar_deck_inicial(sheet, attributes) == len(ids)
+    assert sheet["deck"] == ids
+    assert montar_deck_inicial(sheet, attributes) == 0  # não mexe em deck já montado
+
+
+def test_ficha_sem_tecnicas_nao_ganha_deck():
+    from app.techniques import deck_inicial
+
+    assert deck_inicial({"reserva": "nenhuma", "nivel": 1}, {"intelecto": 10}) == []
+
+
+@pytest.mark.asyncio
+async def test_criar_heroi_monta_deck_e_cartao_informa(tmp_path):
+    import httpx
+
+    from app.config import Settings
+    from app.factory import create_app
+
+    app = create_app(Settings(database_path=str(tmp_path / "rpg.sqlite"), fake=True, moderation="off"))
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as http:
+        token = (await http.post("/api/cadastro", json={"usuario": "novato", "senha": "segredo"})).json()["token"]
+        headers = {"Authorization": f"Bearer {token}"}
+        body = {"nome": "Mor", "origem": "Estudante de Exorcismo", "origemId": "estudante_de_exorcismo",
+                "arquetipo": "Exorcista", "classe": "exorcista", "raca": "humano", "via": "rancor",
+                "atributos": {"forca": 8, "agilidade": 12, "vigor": 13, "percepcao": 10, "intelecto": 14, "essencia": 15},
+                "bonusOrigem": {"essencia": 2, "intelecto": 1}}
+        criado = await http.post("/api/personagens", headers=headers, json=body)
+        assert criado.status_code == 200, criado.text
+        assert criado.json()["deckInicial"] >= 1
+        lista = (await http.get("/api/personagens", headers=headers)).json()
+        fichas = lista.get("personagens", lista) if isinstance(lista, dict) else lista
+        resumo = fichas[0]["tecnicasDeck"]
+        assert resumo["usaTecnicas"] is True and resumo["deck"] == criado.json()["deckInicial"]
+
+
+def test_jogar_leva_a_preparacao_e_avisa_deck_vazio():
+    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    assert "jogarCom(ficha)" in js and "function irParaPreparacao()" in js
+    assert '"Montei seu deck inicial. Você pode trocar em Técnicas."' in js
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    assert 'id="jogar-aviso-deck"' in html and "Montar deck" in html and "Jogar assim mesmo" in html
