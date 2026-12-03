@@ -26,6 +26,7 @@ from app.portraits import gallery_portrait, is_gallery_id, portraits_dir, remove
 from app.anilist import AniListError, search_characters
 from app.billing import ACTIVATED, CANCELED, WEBHOOK_CONTRACT, apply_billing_event
 from app.admin import eh_admin, instalar_rotas_admin
+from app.presenca import Presenca
 from app.config import Settings, load_settings
 from app.db import CharacterLimitError, Store
 from app.gate import Gate
@@ -176,6 +177,7 @@ def create_app(
     store.session_clock = clock
     store.characters_settings = settings
     tentativas = TentativasLogin()
+    presenca = Presenca()  # quem está jogando agora (memória; ver app/presenca.py)
     # Pagamentos: desligado até haver gateway configurado. "falso" só para testes e desenvolvimento.
     gateway_pagamento = pagamento_gateway if pagamento_gateway is not None else _gateway_pagamento(settings)
     gateway = gateway or build_gateway(settings)
@@ -1620,7 +1622,7 @@ def create_app(
         # A página sempre confere a versão nova; CSS/JS têm ?v= e podem ficar em cache.
         return FileResponse(f"{STATIC}/index.html", headers={"Cache-Control": "no-cache"})
 
-    instalar_rotas_admin(app, store, settings)
+    instalar_rotas_admin(app, store, settings, clock, presenca)
 
     @app.get("/admin")
     async def pagina_admin():

@@ -1,0 +1,65 @@
+"""Quem está jogando agora: presença por heartbeat, só em memória.
+
+O cliente manda um sinal leve a cada ~30 s enquanto a aba está aberta e visível. Aqui fica o último sinal
+de cada conta (o servidor roda num processo só: ``python -m app.main``). O banco só recebe o "último acesso"
+da conta de tempos em tempos (``PERSISTIR_SEGUNDOS``), nunca a cada sinal, para o SQLite não travar.
+
+Online = sinal nos últimos ``ONLINE_SEGUNDOS``. Fechar a aba para os sinais; em até 2 min a conta sai.
+Sair (logout) tira a conta na hora.
+"""
+
+from __future__ import annotations
+
+import threading
+from dataclasses import dataclass, field
+
+ONLINE_SEGUNDOS = 120
+PERSISTIR_SEGUNDOS = 300
+ESQUECER_SEGUNDOS = 3600  # entradas paradas há mais de 1 h saem da memória
+
+
+@dataclass
+class Sinal:
+    user_id: str
+    inicio: int  # começo da sessão atual (primeiro sinal depois de uma pausa > ONLINE_SEGUNDOS)
+    ultimo: int
+    onde: dict = field(default_factory=dict)
+    persistido: int = 0
+
+
+class Presenca:
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._sinais: dict[str, Sinal] = {}
+
+    def sinal(self, user_id: str, now: int, onde: dict | None = None) -> bool:
+        """Registra o sinal. Devolve True quando é hora de gravar o último acesso no banco."""
+        now = int(now)
+        with self._lock:
+            atual = self._sinais.get(user_id)
+            if atual is None or now - atual.ultimo > ONLINE_SEGUNDOS:
+                atual = Sinal(user_id=user_id, inicio=now, ultimo=now,
+                              persistido=atual.persistido if atual else 0)
+                self._sinais[user_id] = atual
+            atual.ultimo = now
+            atual.onde = dict(onde or {})
+            if now - atual.persistido >= PERSISTIR_SEGUNDOS:
+                atual.persistido = now
+                return True
+            return False
+
+    def sair(self, user_id: str) -> None:
+        with self._lock:
+            self._sinais.pop(user_id, None)
+
+    def online(self, now: int) -> list[Sinal]:
+        """Contas com sinal nos últimos 2 min, o sinal mais recente primeiro. Limpa as muito antigas."""
+        now = int(now)
+        with self._lock:
+            for uid in [u for u, s in self._sinais.items() if now - s.ultimo > ESQUECER_SEGUNDOS]:
+                del self._sinais[uid]
+            vivos = [Sinal(**vars(s)) for s in self._sinais.values() if now - s.ultimo <= ONLINE_SEGUNDOS]
+        return sorted(vivos, key=lambda s: s.ultimo, reverse=True)
+
+    def online_ids(self, now: int) -> set[str]:
+        return {s.user_id for s in self.online(now)}
