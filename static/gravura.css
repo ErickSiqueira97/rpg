@@ -3424,6 +3424,7 @@ dialog.tec-folha::backdrop { background: rgb(27 20 13 / 55%); }
 .gravura .tec-aula-nome { font: 400 1rem/1.2 var(--titulo); color: var(--tinta); }
 .gravura .tec-aula-regra { font-size: 0.88rem; line-height: 1.3; color: var(--tinta-suave); }
 .gravura .tec-hub .tec-treinar { flex: none; min-height: 2.75rem; padding: 0.3rem 0.7rem; border-color: var(--ouro); color: var(--ouro-texto); background: color-mix(in srgb, var(--ouro) 10%, transparent); box-shadow: none; font: 500 0.92rem/1 var(--texto); letter-spacing: 0.02em; white-space: nowrap; }
+.gravura .tec-hub .tec-treinar[aria-disabled="true"] { border-color: var(--filete); color: var(--tinta-suave); background: transparent; cursor: not-allowed; }
 .gravura .tec-poder-grupo { border-top: 1px solid var(--filete); }
 .gravura .tec-poder-grupo > summary { min-height: 2.75rem; display: flex; align-items: center; cursor: pointer; font: 400 1.05rem/1.2 var(--titulo); color: var(--tinta); }
 .gravura .tec-poder { padding: 0.45rem 0; border-top: 1px dotted var(--filete); }
