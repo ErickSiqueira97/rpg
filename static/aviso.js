@@ -6,6 +6,7 @@
   const DURACAO = 4000;
   let caixa = null;
   let texto = null;
+  let botaoAcao = null;
   let relogio = 0;
 
   function montar() {
@@ -33,7 +34,11 @@
     icone.append(traco);
     fechar.append(icone);
     fechar.addEventListener("click", esconder);
-    caixa.append(texto, fechar);
+    botaoAcao = document.createElement("button");
+    botaoAcao.type = "button";
+    botaoAcao.className = "aviso-rapido-acao";
+    botaoAcao.hidden = true;
+    caixa.append(texto, botaoAcao, fechar);
     caixa.hidden = true;
     document.body.append(caixa);
     // Esc fecha o aviso primeiro (antes de qualquer janela aberta).
@@ -49,9 +54,9 @@
     caixa.addEventListener("focusin", () => clearTimeout(relogio));
   }
 
-  function agendar() {
+  function agendar(duracao) {
     clearTimeout(relogio);
-    relogio = setTimeout(esconder, DURACAO);
+    relogio = setTimeout(esconder, duracao || DURACAO);
   }
 
   function esconder() {
@@ -61,13 +66,17 @@
     if (caixa.hasAttribute("popover") && caixa.matches(":popover-open")) caixa.hidePopover();
   }
 
-  // tipo: "ok" (padrão) ou "erro".
-  function mostrar(mensagem, tipo) {
+  // tipo: "ok" (padrão) ou "erro". acao (opcional): {texto, aoClicar}, um botão no aviso
+  // (ex.: "Voltar à missão"); com ele, o aviso fica o dobro do tempo.
+  function mostrar(mensagem, tipo, acao) {
     const linha = String(mensagem || "").trim();
     if (!linha) return;
     if (!caixa) montar();
     caixa.dataset.tipo = tipo === "erro" ? "erro" : "ok";
     texto.textContent = linha;
+    botaoAcao.hidden = !acao;
+    botaoAcao.textContent = acao ? acao.texto : "";
+    botaoAcao.onclick = acao ? () => { esconder(); acao.aoClicar(); } : null;
     caixa.hidden = false;
     if (caixa.hasAttribute("popover")) {
       // Reabrir põe o aviso acima da janela modal mais nova.
@@ -78,7 +87,7 @@
     caixa.classList.remove("aviso-rapido-entra");
     void caixa.offsetWidth;
     caixa.classList.add("aviso-rapido-entra");
-    agendar();
+    agendar(acao ? DURACAO * 2 : DURACAO);
   }
 
   window.rpgAviso = { mostrar, esconder, DURACAO };
