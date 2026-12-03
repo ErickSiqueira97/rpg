@@ -939,6 +939,7 @@ document.querySelector("#sair").addEventListener("click", () => {
   authEl.hidden = false;
   document.querySelector("#abrir-loja").hidden = true;
   document.querySelector("#abrir-feedback").hidden = true;
+  document.querySelector("#link-admin").hidden = true;
   say("Você saiu.");
 });
 
@@ -975,6 +976,8 @@ function mostrarJogador(jogador) {
   window.rpgMolduraEmUso = visualMesa.moldura || "padrao";
   document.querySelector("#abrir-loja").hidden = false;
   document.querySelector("#abrir-feedback").hidden = false;
+  // Link do painel: só a conta admin recebe "admin" no /api/eu (o servidor confere de novo no /api/admin/*).
+  document.querySelector("#link-admin").hidden = jogador.admin !== true;
 }
 
 // Mesa de dados: visual em uso; a coleção fica na janela "Loja" (carregada só ao abrir).

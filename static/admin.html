@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>Administração — RPG Multiverso</title>
+  <title>RPG Multiverso</title>
   <link rel="icon" href="/static/art/moeda-runa.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -42,15 +42,15 @@
   </style>
 </head>
 <body class="admin">
-  <header class="topo gravura">
-    <h1>Administração</h1>
+  <header class="topo gravura" id="topo" hidden>
+    <h1>Painel ADM</h1>
     <p><span id="quem"></span> <a href="/">Voltar ao jogo</a></p>
   </header>
   <main class="gravura">
-    <p id="carregando" class="resumo">Conferindo acesso…</p>
+    <p id="carregando" class="resumo">Carregando…</p>
     <section id="restrito" class="restrito" hidden>
       <h2>Acesso restrito</h2>
-      <p id="restrito-motivo">Esta página é só para a administração do jogo.</p>
+      <p><a href="/">Voltar ao jogo</a></p>
     </section>
     <div id="painel" hidden>
       <nav class="abas" role="tablist">
@@ -85,6 +85,6 @@
       </section>
     </div>
   </main>
-  <script src="/static/admin.js?v=1"></script>
+  <script src="/static/admin.js?v=2"></script>
 </body>
 </html>
