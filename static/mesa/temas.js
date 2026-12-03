@@ -53,6 +53,8 @@ export const APARENCIAS = {
     metal: 0.08,
     opacidade: 1,
     brilho: "#ffd27a",
+    // Esmalte: uma camada de verniz por cima do marfim.
+    fisico: { verniz: 0.6, vernizRugosidade: 0.25 },
   },
   cristal_arcano: {
     nome: "Cristal Arcano",
@@ -63,9 +65,11 @@ export const APARENCIAS = {
     contorno: "rgba(20,30,90,.6)",
     rugosidade: 0.08,
     metal: 0,
-    opacidade: 0.86,
+    opacidade: 0.74,
     emissivo: "#1b2c66",
     brilho: "#bcd2ff",
+    // Vidro: transmissão e refração na qualidade alta; nas outras, translúcido com verniz e reflexo.
+    fisico: { transmissao: 0.7, ior: 1.5, espessura: 1.1, atenuacao: "#4a6fd0", verniz: 1, vernizRugosidade: 0.04 },
   },
   chamas_eternas: {
     nome: "Chamas Eternas",
@@ -79,6 +83,7 @@ export const APARENCIAS = {
     opacidade: 1,
     emissivo: "#2a0700",
     brilho: "#ff8a3d",
+    fisico: { verniz: 0.3, vernizRugosidade: 0.3 },
   },
   obsidiana_real: {
     nome: "Obsidiana Real",
@@ -87,10 +92,12 @@ export const APARENCIAS = {
     faceBorda: "#3a3140",
     numero: "#f0cf7a",
     contorno: "rgba(0,0,0,.7)",
-    rugosidade: 0.18,
-    metal: 0.55,
+    rugosidade: 0.32,
+    metal: 0.1,
     opacidade: 1,
     brilho: "#ffd98a",
+    // Vidro vulcânico: escuro, verniz espelhado e reflexo do ambiente (não metal fosco).
+    fisico: { verniz: 1, vernizRugosidade: 0.05, ior: 1.55, reflexo: 0.5 },
   },
 };
 

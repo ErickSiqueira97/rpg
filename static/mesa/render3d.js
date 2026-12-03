@@ -272,7 +272,8 @@ export class Mesa3D {
         this.texs.set(chaveTex, t);
       }
       const tex = this.texs.get(chaveTex);
-      const mat = new THREE.MeshStandardMaterial({
+      const fis = ap.fisico;
+      const base = {
         map: tex,
         roughness: ap.rugosidade,
         metalness: ap.metal,
@@ -282,7 +283,29 @@ export class Mesa3D {
         // Dado do inimigo: a mesma aparência tingida de vermelho, para não confundir com o seu.
         color: new THREE.Color(lado === "inimigo" ? COR_INIMIGO : "#ffffff"),
         flatShading: true,
-      });
+      };
+      let mat;
+      if (fis) {
+        // Material físico só onde muda o visual: verniz (clearcoat), vidro (transmissão, IOR).
+        // A transmissão pede um passe extra de render: só na qualidade alta.
+        const vidro = fis.transmissao && this.qualidade === "alta";
+        mat = new THREE.MeshPhysicalMaterial({
+          ...base,
+          clearcoat: fis.verniz || 0,
+          clearcoatRoughness: fis.vernizRugosidade ?? 0.1,
+          ior: fis.ior ?? 1.5,
+          envMapIntensity: fis.reflexo ?? 1,
+          // Vidro: as faces de trás aparecem através das da frente, dando profundidade.
+          side: fis.transmissao ? THREE.DoubleSide : THREE.FrontSide,
+        });
+        if (vidro) {
+          Object.assign(mat, { transmission: fis.transmissao, thickness: fis.espessura || 0.5, transparent: false, opacity: 1 });
+          mat.attenuationColor.set(fis.atenuacao || "#ffffff");
+          mat.attenuationDistance = 2.5;
+        }
+      } else {
+        mat = new THREE.MeshStandardMaterial(base);
+      }
       this.mats.set(chave, mat);
     }
     return { geo: this.geos.get(tipo).geo, mat: this.mats.get(chave) };
