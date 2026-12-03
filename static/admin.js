@@ -110,11 +110,6 @@
       if (res.status === 401 || res.status === 403) return restrito();
       if (res.status !== 200) { $("resumo").textContent = res.dados.mensagem || "Erro ao carregar."; return; }
       var d = res.dados;
-      $("carregando").hidden = true;
-      $("restrito").hidden = true;
-      $("painel").hidden = false;
-      $("topo").hidden = false;
-      $("quem").textContent = "Admin: " + d.admin + " ·";
       estado.pagina = d.pagina;
       var lista = $("relatos");
       lista.replaceChildren();
@@ -134,6 +129,179 @@
   $("anterior").addEventListener("click", function () { estado.pagina -= 1; carregar(); window.scrollTo(0, 0); });
   $("proxima").addEventListener("click", function () { estado.pagina += 1; carregar(); window.scrollTo(0, 0); });
 
+  // ---------------------------------------------------------------- Contas (só leitura)
+  var contas = { pagina: 1, ordem: "criacao", direcao: "desc", busca: "" };
+  var onlineAgora = {}; // usuário -> true, da última atualização de "Jogando agora"
+
+  function haQuanto(segundos, agora) {
+    var s = Math.max(0, agora - segundos);
+    if (s < 60) return "agora";
+    if (s < 3600) return "há " + Math.floor(s / 60) + " min";
+    if (s < 86400) return "há " + Math.floor(s / 3600) + " h";
+    var d = Math.floor(s / 86400);
+    return "há " + d + (d === 1 ? " dia" : " dias");
+  }
+
+  function duracao(segundos) {
+    var m = Math.max(0, Math.floor(segundos / 60));
+    if (m < 1) return "menos de 1 min";
+    if (m < 60) return m + " min";
+    return Math.floor(m / 60) + " h " + (m % 60) + " min";
+  }
+
+  function celula(rotulo, texto, classe) {
+    var td = el("td", classe || null, texto);
+    td.dataset.rotulo = rotulo;
+    return td;
+  }
+
+  function statusCelula(online) {
+    var td = celula("Status");
+    td.appendChild(el("span", "status" + (online ? " on" : ""), online ? "Online" : "Offline"));
+    return td;
+  }
+
+  function desenharConta(c, agora) {
+    var tr = el("tr");
+    tr.dataset.usuario = c.usuario;
+    var nome = celula("Usuário", null, "nome-celula");
+    nome.appendChild(el("span", "nome", c.usuario));
+    tr.appendChild(nome);
+    tr.appendChild(celula("Criada em", data(c.criadaEm)));
+    var acesso = celula("Último acesso", haQuanto(c.ultimoAcesso, agora));
+    acesso.title = data(c.ultimoAcesso);
+    tr.appendChild(acesso);
+    tr.appendChild(statusCelula(c.online));
+    var p = c.principal;
+    tr.appendChild(celula("Personagem principal", p ? p.nome + (p.nivel ? " · nível " + p.nivel : "") : "—"));
+    tr.appendChild(celula("Personagens", String(c.personagens), "num"));
+    tr.appendChild(celula("Admin", c.admin ? "Sim" : "Não"));
+    return tr;
+  }
+
+  function marcarOrdem() {
+    document.querySelectorAll("#contas-painel th[data-ordem]").forEach(function (th) {
+      if (th.dataset.ordem === contas.ordem) th.setAttribute("aria-sort", contas.direcao === "asc" ? "ascending" : "descending");
+      else th.removeAttribute("aria-sort");
+    });
+    var valor = contas.ordem + ":" + contas.direcao;
+    var sel = $("ordem-celular");
+    if ([].some.call(sel.options, function (o) { return o.value === valor; })) sel.value = valor;
+  }
+
+  function mostrarPainel(admin) {
+    $("carregando").hidden = true;
+    $("restrito").hidden = true;
+    $("painel").hidden = false;
+    $("topo").hidden = false;
+    $("quem").textContent = "Admin: " + admin + " ·";
+    document.title = "Painel ADM — RPG Multiverso";
+  }
+
+  function carregarContas() {
+    var q = new URLSearchParams({ pagina: String(contas.pagina), ordem: contas.ordem, direcao: contas.direcao });
+    if (contas.busca) q.set("busca", contas.busca);
+    return api("/api/admin/contas?" + q.toString()).then(function (res) {
+      if (res.status === 401 || res.status === 403) return restrito();
+      if (res.status !== 200) { $("contas-resumo").textContent = res.dados.mensagem || "Erro ao carregar."; return; }
+      var d = res.dados;
+      mostrarPainel(d.admin);
+      contas.pagina = d.pagina;
+      $("c-total").textContent = d.contadores.total;
+      $("c-hoje").textContent = d.contadores.hoje;
+      $("c-semana").textContent = d.contadores.semana;
+      $("c-online").textContent = d.contadores.online;
+      var corpo = $("contas");
+      corpo.replaceChildren();
+      d.contas.forEach(function (c) { corpo.appendChild(desenharConta(c, d.agora)); });
+      $("contas-resumo").textContent = d.total === 0 ? "Nenhuma conta com esse nome."
+        : d.total + (d.total === 1 ? " conta" : " contas") + (contas.busca ? " com “" + contas.busca + "”" : "") + ".";
+      $("contas-paginacao").hidden = d.paginas <= 1;
+      $("contas-pagina").textContent = d.pagina + " de " + d.paginas;
+      $("contas-anterior").disabled = d.pagina <= 1;
+      $("contas-proxima").disabled = d.pagina >= d.paginas;
+      marcarOrdem();
+      if (!iniciado) { iniciado = true; atualizarOnline(); setInterval(atualizarOnline, 10000); }
+    }).catch(function () { $("contas-resumo").textContent = "Sem conexão com o servidor."; });
+  }
+
+  var buscaTimer = 0;
+  $("contas-filtros").addEventListener("submit", function (e) { e.preventDefault(); });
+  $("busca").addEventListener("input", function () {
+    clearTimeout(buscaTimer);
+    buscaTimer = setTimeout(function () {
+      contas.busca = $("busca").value.trim();
+      contas.pagina = 1;
+      carregarContas();
+    }, 300);
+  });
+  document.querySelectorAll("#contas-painel th[data-ordem] button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var ordem = b.parentNode.dataset.ordem;
+      if (contas.ordem === ordem) contas.direcao = contas.direcao === "asc" ? "desc" : "asc";
+      else { contas.ordem = ordem; contas.direcao = ordem === "usuario" ? "asc" : "desc"; }
+      contas.pagina = 1;
+      carregarContas();
+    });
+  });
+  $("ordem-celular").addEventListener("change", function () {
+    var partes = $("ordem-celular").value.split(":");
+    contas.ordem = partes[0]; contas.direcao = partes[1]; contas.pagina = 1;
+    carregarContas();
+  });
+  $("contas-anterior").addEventListener("click", function () { contas.pagina -= 1; carregarContas(); window.scrollTo(0, 0); });
+  $("contas-proxima").addEventListener("click", function () { contas.pagina += 1; carregarContas(); window.scrollTo(0, 0); });
+
+  // ---------------------------------------------------------------- Jogando agora (atualiza a cada 10 s)
+  var iniciado = false;
+
+  function atualizarOnline() {
+    if (document.visibilityState === "hidden") return;
+    api("/api/admin/online").then(function (res) {
+      if (res.status === 401 || res.status === 403) return restrito();
+      if (res.status !== 200) return;
+      var d = res.dados;
+      onlineAgora = {};
+      var corpo = $("online");
+      corpo.replaceChildren();
+      d.jogando.forEach(function (j) {
+        onlineAgora[j.usuario] = true;
+        var tr = el("tr");
+        var nome = celula("Usuário", null, "nome-celula");
+        nome.appendChild(el("span", "nome status on", j.usuario));
+        tr.appendChild(nome);
+        tr.appendChild(celula("Onde está", j.onde));
+        tr.appendChild(celula("Na sessão há", duracao(d.agora - j.sessaoDesde)));
+        tr.appendChild(celula("Último sinal", haQuanto(j.ultimoSinal, d.agora)));
+        corpo.appendChild(tr);
+      });
+      var n = d.jogando.length;
+      $("c-online").textContent = n;
+      $("online-qtd").textContent = "(" + n + ")";
+      $("online-resumo").textContent = (n === 0 ? "Ninguém jogando agora."
+        : n + (n === 1 ? " pessoa jogando agora." : " pessoas jogando agora."))
+        + " Atualiza sozinho a cada 10 s; sai da lista quem fica 2 min sem sinal.";
+      document.querySelectorAll("#contas tr[data-usuario]").forEach(function (tr) {
+        tr.replaceChild(statusCelula(onlineAgora[tr.dataset.usuario] === true), tr.children[3]);
+      });
+    }).catch(function () { /* tenta de novo em 10 s */ });
+  }
+  document.addEventListener("visibilitychange", function () { if (iniciado) atualizarOnline(); });
+
+  // ---------------------------------------------------------------- Abas
+  var relatosCarregados = false;
+  document.querySelectorAll(".abas [role=tab]").forEach(function (aba) {
+    aba.addEventListener("click", function () {
+      document.querySelectorAll(".abas [role=tab]").forEach(function (outra) {
+        var ativa = outra === aba;
+        outra.setAttribute("aria-selected", String(ativa));
+        $(outra.dataset.painel).hidden = !ativa;
+      });
+      if (aba.id === "aba-relatos" && !relatosCarregados) { relatosCarregados = true; carregar(); }
+      if (aba.id === "aba-online") atualizarOnline();
+    });
+  });
+
   if (!token) restrito();
-  else carregar();
+  else carregarContas();
 })();
