@@ -142,3 +142,90 @@ def test_personagem_principal_e_quantidade(tmp_path):
     assert contas[0]["personagens"] == 2
     assert contas[0]["principal"] == {"nome": "Atual", "nivel": 5}
     store.close()
+
+
+@pytest.mark.asyncio
+async def test_heartbeat_marca_online_e_expira_em_2_minutos(tmp_path):
+    relogio = {"t": 1_800_000_000}
+    settings = Settings(database_path=str(tmp_path / "rpg.sqlite"), fake=True, admin_usuarios=("erick",))
+    app = create_app(settings, now=lambda: relogio["t"])
+    client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
+    store = app.state.store
+    async with client:
+        erick, _ = await _entrar(client, "erick")
+        lia, token_lia = await _entrar(client, "lia")
+        assert (await client.post("/api/presenca", json={"tela": "loja"})).status_code == 401
+        assert (await client.get("/api/admin/online", headers=lia)).status_code == 403
+
+        r = await client.post("/api/presenca", headers=lia, json={"tela": "loja", "extra": "<script>"})
+        assert r.status_code == 204
+        relogio["t"] += 30
+        await client.post("/api/presenca", headers=lia, json={"tela": "cidade"})
+        online = (await client.get("/api/admin/online", headers=erick)).json()
+        assert online["jogando"] == [{"usuario": "lia", "onde": "Cidade (heróis)",
+                                      "sessaoDesde": 1_800_000_000, "ultimoSinal": 1_800_000_030}]
+        _sem_segredo((await client.get("/api/admin/online", headers=erick)).text, [token_lia])
+        contas = (await client.get("/api/admin/contas?busca=lia", headers=erick)).json()
+        assert contas["contas"][0]["online"] is True and contas["contadores"]["online"] == 1
+
+        # Aba fechada: sem sinal por mais de 2 min, sai de online.
+        relogio["t"] += 120
+        assert len((await client.get("/api/admin/online", headers=erick)).json()["jogando"]) == 1
+        relogio["t"] += 1
+        assert (await client.get("/api/admin/online", headers=erick)).json()["jogando"] == []
+        contas = (await client.get("/api/admin/contas?busca=lia", headers=erick)).json()
+        assert contas["contas"][0]["online"] is False and contas["contadores"]["online"] == 0
+
+        # Nova sessão: a contagem do tempo recomeça.
+        await client.post("/api/presenca", headers=lia, json={"tela": "duelo"})
+        assert (await client.get("/api/admin/online", headers=erick)).json()["jogando"][0]["sessaoDesde"] == relogio["t"]
+        # Logout tira na hora.
+        await client.post("/api/sair", headers=lia)
+        assert (await client.get("/api/admin/online", headers=erick)).json()["jogando"] == []
+    store.close()
+
+
+@pytest.mark.asyncio
+async def test_heartbeat_nao_grava_no_banco_a_cada_sinal(tmp_path):
+    relogio = {"t": 1_800_000_000}
+    settings = Settings(database_path=str(tmp_path / "rpg.sqlite"), fake=True, admin_usuarios=("erick",))
+    app = create_app(settings, now=lambda: relogio["t"])
+    client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
+    store = app.state.store
+    gravacoes = []
+    original = store.tocar_ultimo_acesso
+    store.tocar_ultimo_acesso = lambda uid, now: (gravacoes.append(now), original(uid, now))
+    async with client:
+        lia, _ = await _entrar(client, "lia")
+        for _ in range(20):  # 10 minutos de sinais a cada 30 s
+            await client.post("/api/presenca", headers=lia, json={"tela": "cidade"})
+            relogio["t"] += 30
+        assert len(gravacoes) == 2  # no primeiro sinal e 5 min depois
+        with store._lock:
+            ultimo = store._db.execute("SELECT ultimo_acesso FROM users WHERE username = 'lia'").fetchone()[0]
+        assert ultimo == gravacoes[-1]
+    store.close()
+
+
+@pytest.mark.asyncio
+async def test_onde_mostra_aventura_so_da_propria_conta(tmp_path):
+    app, client = _app(tmp_path)
+    store = app.state.store
+    async with client:
+        erick, _ = await _entrar(client, "erick")
+        lia, _ = await _entrar(client, "lia")
+        bia, _ = await _entrar(client, "bia")
+        lia_id = store.user_by_username("lia").id
+        with store.transaction() as db:
+            db.execute(
+                "INSERT INTO characters (id, user_id, name, origin, archetype, concept, attributes_json, created_at)"
+                " VALUES ('c1', ?, 'Heroína', '', '', '', '{}', 1)", (lia_id,))
+            db.execute(
+                "INSERT INTO sagas (id, user_id, character_id, title, world_json, summary, kind, created_at, updated_at)"
+                " VALUES ('s1', ?, 'c1', 'A Cicatriz', '{}', '', 'missao', 1, 1)", (lia_id,))
+        await client.post("/api/presenca", headers=lia, json={"tela": "aventura", "sagaId": "s1"})
+        await client.post("/api/presenca", headers=bia, json={"tela": "aventura", "sagaId": "s1"})
+        await client.post("/api/presenca", headers=erick, json={"tela": "inventada"})
+        onde = {j["usuario"]: j["onde"] for j in (await client.get("/api/admin/online", headers=erick)).json()["jogando"]}
+        assert onde == {"lia": "Missão: A Cicatriz", "bia": "Aventura", "erick": "No jogo"}
+    store.close()
