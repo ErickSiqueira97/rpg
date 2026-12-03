@@ -8,6 +8,7 @@
 // three.js e a física só são baixados quando a mesa 3D é aberta pela primeira vez.
 
 import { expandirPedido, valorDeJogo } from "./geometria.js";
+import { ANIMACOES, escolher } from "./temas.js";
 
 const MAX_VISIVEIS = 12;
 
@@ -90,6 +91,7 @@ class Mesa2D {
   constructor(container, opcoes = {}) {
     this.container = container;
     this.ritmo = opcoes.ritmo || "normal";
+    this.animacao = opcoes.animacao || "padrao";
     this.raiz = document.createElement("div");
     this.raiz.className = "mesa-2d";
     container.appendChild(this.raiz);
@@ -105,6 +107,15 @@ class Mesa2D {
   }
   reproduzir(dados) {
     this.raiz.innerHTML = "";
+    // Lance Arcano no 2D (movimento reduzido, sem WebGL): sem clarão; cor violeta e o rótulo.
+    const arcano = escolher(ANIMACOES, this.animacao).arcano;
+    this.raiz.dataset.animacao = arcano ? "arcano" : "";
+    if (arcano) {
+      const selo = document.createElement("span");
+      selo.className = "mesa-2d-selo";
+      selo.textContent = "Lance Arcano";
+      this.raiz.appendChild(selo);
+    }
     const nos = dados.map((d) => {
       const no = document.createElement("div");
       no.className = "mesa-2d-dado" + (d.destaque ? " destaque" : "") + (d.lado === "inimigo" ? " inimigo" : "");
@@ -114,8 +125,8 @@ class Mesa2D {
       return no;
     });
     const parado = reduzirMovimento();
-    // Normal: o número gira por quase 1 s, legível; Rápido: um relance.
-    const duracao = parado ? 0 : this.ritmo === "rapido" ? 350 : 900;
+    // Normal: o número gira por 0,7 s, legível; Rápido: um relance.
+    const duracao = parado ? 0 : this.ritmo === "rapido" ? 350 : 700;
     const inicio = performance.now();
     return new Promise((resolve) => {
       const passo = () => {
@@ -138,7 +149,7 @@ class Mesa2D {
   }
   pular() { this.pulou = true; }
   limpar() { this.raiz.innerHTML = ""; }
-  definirVisual() {}
+  definirVisual({ animacao } = {}) { if (animacao) this.animacao = animacao; }
   definirRitmo(r) { this.ritmo = r; }
   estatisticas() { return { modo: "2d" }; }
   zerarMedidas() {}

@@ -98,8 +98,9 @@ export const APARENCIAS = {
 export const ANIMACOES = {
   padrao: { nome: "Lance", gratis: true, velocidade: 1.15 },
   rapida: { nome: "Lance rápido", gratis: true, velocidade: 1.8 },
-  // Premium: os dados surgem de um lampejo. A duração máxima é a mesma de todos (teto de 2,2 s).
-  arcano: { nome: "Lance Arcano", gratis: false, velocidade: 1.15, entrada: "surgir" },
+  // Premium: um clarão arcano único (~0,25 s) no arremesso, os dados surgem dele com as arestas
+  // acesas e um rastro curto (o rastro sai na qualidade "baixa"). Um pouco mais longo que o comum.
+  arcano: { nome: "Lance Arcano", gratis: false, velocidade: 1.0, entrada: "surgir", arcano: true, cor: "#a98bff", tetoExtra: 0.35 },
 };
 
 // Efeito ao parar. O básico (um pulso de luz e destaque no 20/1 natural) é grátis.
