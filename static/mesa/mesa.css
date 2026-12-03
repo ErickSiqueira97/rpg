@@ -50,6 +50,10 @@
 .mesa-2d-dado.rolando { animation: mesa-2d-giro 0.18s linear infinite; opacity: 0.85; }
 .mesa-2d-dado.inimigo { background: linear-gradient(160deg, #7a3a36, #47201e); }
 .mesa-2d-dado.destaque { color: #fff3c4; text-shadow: 0 0 10px #e9c97b; }
+/* Lance Arcano no 2D: sem clarão nem movimento; a cor violeta e o rótulo dizem que é ele. */
+.mesa-2d[data-animacao="arcano"] .mesa-2d-dado { background: linear-gradient(160deg, #6b4fc4, #2b1f5c); color: #f1e9ff; text-shadow: 0 0 6px #a98bff; }
+.mesa-2d[data-animacao="arcano"] .mesa-2d-dado.inimigo { background: linear-gradient(160deg, #8a3a8a, #47204e); }
+.mesa-2d-selo { position: absolute; right: 0.6rem; bottom: 0.5rem; padding: 0.15rem 0.5rem; border: 1px solid #a98bff; border-radius: 4px; background: rgba(20, 12, 40, 0.8); color: #d9ccff; font: 600 0.75rem/1.2 Georgia, serif; letter-spacing: 0.08em; text-transform: uppercase; }
 @keyframes mesa-2d-giro {
   from { transform: rotate(-8deg) scale(0.94); }
   to { transform: rotate(8deg) scale(1); }
