@@ -258,7 +258,7 @@ async def test_pular_animacao_fica_no_perfil_e_nao_mexe_na_tinta(tmp_path):
         saved = await client.post("/api/eu/preferencias", headers=headers, json={"pularAnimacao": True})
         assert saved.status_code == 200
         # Quem tinha "Pular animação" (opção antiga) entra no ritmo Rápido.
-        assert saved.json() == {"tinta": "violeta", "pularAnimacao": True, "ritmoMesa": "rapido"}
+        assert saved.json() == {"tinta": "violeta", "pularAnimacao": True, "ritmoMesa": "rapido", "volumeMesa": 60, "somMudo": False}
         login = await client.post("/api/entrar", json={"usuario": "lia", "senha": "segredo"})
         assert login.json()["jogador"]["preferencias"]["pularAnimacao"] is True
         assert (await client.post("/api/eu/preferencias", headers=headers, json={"pularAnimacao": "sim"})).status_code == 400
@@ -281,4 +281,21 @@ async def test_ritmo_da_mesa_fica_no_perfil(tmp_path):
         volta = await client.post("/api/eu/preferencias", headers=headers, json={"ritmoMesa": "normal"})
         assert volta.json()["ritmoMesa"] == "normal"
         assert (await client.post("/api/eu/preferencias", headers=headers, json={"ritmoMesa": "turbo"})).status_code == 400
+    app.state.store.close()
+
+
+@pytest.mark.asyncio
+async def test_som_da_mesa_fica_no_perfil(tmp_path):
+    app, client = await _cliente(tmp_path)
+    async with client:
+        headers = await _entrar(client)
+        prefs = (await client.get("/api/eu", headers=headers)).json()["preferencias"]
+        assert prefs["volumeMesa"] == 60 and prefs["somMudo"] is False
+        saved = await client.post("/api/eu/preferencias", headers=headers, json={"volumeMesa": 30, "somMudo": True})
+        assert saved.status_code == 200
+        assert saved.json()["volumeMesa"] == 30 and saved.json()["somMudo"] is True
+        login = await client.post("/api/entrar", json={"usuario": "lia", "senha": "segredo"})
+        assert login.json()["jogador"]["preferencias"]["volumeMesa"] == 30
+        for ruim in ({"volumeMesa": 101}, {"volumeMesa": -1}, {"volumeMesa": "alto"}, {"volumeMesa": True}, {"somMudo": "sim"}):
+            assert (await client.post("/api/eu/preferencias", headers=headers, json=ruim)).status_code == 400, ruim
     app.state.store.close()

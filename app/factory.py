@@ -414,8 +414,18 @@ def create_app(
             if body.get("ritmoMesa") not in RITMOS_MESA:
                 return _erro(400, "ritmoMesa", "ritmoMesa deve ser " + " ou ".join(RITMOS_MESA) + ".")
             mudancas["ritmoMesa"] = body["ritmoMesa"]
+        if "volumeMesa" in body:
+            # Som dos dados (0 a 100). Só cosmético; nada toca antes do primeiro toque na página.
+            volume = body.get("volumeMesa")
+            if isinstance(volume, bool) or not isinstance(volume, int) or not 0 <= volume <= 100:
+                return _erro(400, "volumeMesa", "volumeMesa deve ser um inteiro de 0 a 100.")
+            mudancas["volumeMesa"] = volume
+        if "somMudo" in body:
+            if not isinstance(body.get("somMudo"), bool):
+                return _erro(400, "somMudo", "somMudo deve ser true ou false.")
+            mudancas["somMudo"] = body["somMudo"]
         if not mudancas:
-            return _erro(400, "preferencias", "Envie tinta, ritmoMesa ou pularAnimacao.")
+            return _erro(400, "preferencias", "Envie tinta, ritmoMesa, volumeMesa, somMudo ou pularAnimacao.")
         return _public_prefs(store.update_user_prefs(user.id, mudancas))
 
     @app.post("/api/personagens/detalhamento")
@@ -1579,6 +1589,7 @@ TINTAS = ("sepia", "carmim", "violeta", "rosa_antigo")
 
 # Ritmo da mesa de dados. Quem tinha "Pular animação" ligado (antes desta opção) entra no Rápido.
 RITMOS_MESA = ("normal", "rapido")
+VOLUME_MESA_PADRAO = 60
 
 
 def _public_prefs(prefs: dict) -> dict:
@@ -1587,7 +1598,11 @@ def _public_prefs(prefs: dict) -> dict:
     ritmo = prefs.get("ritmoMesa")
     if ritmo not in RITMOS_MESA:
         ritmo = "rapido" if pular else "normal"
-    return {"tinta": tinta if tinta in TINTAS else "sepia", "pularAnimacao": pular, "ritmoMesa": ritmo}
+    volume = prefs.get("volumeMesa")
+    if isinstance(volume, bool) or not isinstance(volume, int) or not 0 <= volume <= 100:
+        volume = VOLUME_MESA_PADRAO
+    return {"tinta": tinta if tinta in TINTAS else "sepia", "pularAnimacao": pular, "ritmoMesa": ritmo,
+            "volumeMesa": volume, "somMudo": prefs.get("somMudo") is True}
 
 
 async def _treino(request: Request, store: Store, clock, settings: Settings, *, kind: str):

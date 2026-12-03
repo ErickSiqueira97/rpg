@@ -271,3 +271,48 @@ test("a explicação da iniciativa some depois das primeiras lutas", async () =>
   assert.equal(deveExplicarIniciativa({ getItem: (k) => memoria.get(k) ?? null }), false);
   assert.equal(deveExplicarIniciativa({ getItem: () => null }), true);
 });
+
+test("20 natural: a mesa recebe o momento crítico e o destaque ganha o título CRÍTICO!", async () => {
+  const { momentoDoResumo, TEXTO_DO_MOMENTO } = await import("../../static/mesa/mesa-jogo.js");
+  assert.equal(momentoDoResumo({ natural: 20 }), "critico");
+  assert.equal(momentoDoResumo({ natural: 1 }), "falha");
+  assert.equal(momentoDoResumo({ natural: 12, critico: true }), "critico");
+  assert.equal(momentoDoResumo({ natural: 12 }), null);
+  assert.equal(momentoDoResumo(null), null);
+  for (const [natural, momento] of [[20, "critico"], [1, "falha"]]) {
+    const host = new No("div");
+    const pedidos = [];
+    // A área da mesa sai do cartão no fim: guardamos a referência para conferir o destaque.
+    let area = null;
+    const abrirMesa = async (a) => {
+      area = a;
+      return { modo: "falsa", lancar: async (_dados, opcoes) => { pedidos.push(opcoes); }, pular: () => {}, fechar: () => {} };
+    };
+    const p = {
+      grupos: [{ rotulo: "Ataque", quem: "jogador", dados: [{ tipo: "d20", valor: natural }] }],
+      resumo: { natural, dados: [natural], total: natural + 3, cd: 13, alvo: "CA", resultado: natural === 20 ? "sucesso" : "falha", critico: natural === 20 },
+    };
+    await jogarPedido(host, p, { abrirMesa, semClique: true, pausas: { passo: 0, veredito: 0, destaque: 0 } });
+    assert.equal(pedidos[0].momento, momento);
+    assert.equal(area.achar("mesa-destaque").dataset.momento, momento);
+    assert.equal(area.achar("mesa-destaque-momento").textContent, TEXTO_DO_MOMENTO[momento]);
+    assert.equal(area.dataset.momento, momento);
+  }
+});
+
+test("Pular: o crítico ainda mostra o título, mas sem tremor nem pausa no impacto", async () => {
+  const host = new No("div");
+  const ctrl = new AbortController();
+  ctrl.abort();
+  let area = null;
+  const abrirMesa = async (a) => { area = a; return { modo: "falsa", lancar: async () => {}, pular: () => {}, fechar: () => {} }; };
+  const p = {
+    grupos: [{ rotulo: "Ataque", quem: "jogador", dados: [{ tipo: "d20", valor: 20 }] }],
+    resumo: { natural: 20, dados: [20], total: 23, cd: 13, alvo: "CA", resultado: "sucesso", critico: true },
+  };
+  const t0 = Date.now();
+  await jogarPedido(host, p, { abrirMesa, sinal: ctrl.signal });
+  assert.ok(Date.now() - t0 < 200);
+  assert.equal(area.dataset.momento, undefined);
+  assert.equal(area.achar("mesa-destaque").dataset.momento, "critico");
+});

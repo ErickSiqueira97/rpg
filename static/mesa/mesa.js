@@ -163,11 +163,14 @@ class Mesa2D {
 export async function abrirMesa(container, opcoes = {}) {
   // Tabuleiro (cosmético): só a superfície em CSS; os dados e o resultado são os mesmos.
   container.dataset.tabuleiro = opcoes.tabuleiro || "padrao";
+  // A textura CC0 do tabuleiro só baixa numa mesa de verdade (jogo ou prévia), não na miniatura.
+  container.dataset.textura = "";
   let modo = "2d";
   let mesa;
   let simular = null;
   const qualidade = qualidadeDoAparelho(opcoes.qualidade);
   const quer3d = !opcoes.forcar2d && qualidade !== "2d" && !reduzirMovimento();
+  container.dataset.qualidade = quer3d ? qualidade : "2d";
   if (quer3d) {
     try {
       const r3d = await import("./render3d.js");
@@ -188,7 +191,8 @@ export async function abrirMesa(container, opcoes = {}) {
   return {
     modo,
     // pedidos: [{ tipo: "d20", valor: 17, destaque? }]. Os valores são do servidor.
-    async lancar(pedidos, { semente } = {}) {
+    // momento: "critico" | "falha" | null, só para o efeito visual (o número não muda).
+    async lancar(pedidos, { semente, momento } = {}) {
       if (ocupada) throw new Error("a mesa já está rolando");
       ocupada = true;
       try {
@@ -200,7 +204,7 @@ export async function abrirMesa(container, opcoes = {}) {
           const sim = simular(visiveisNaMesa, { semente });
           if (!sim.confere) throw new Error("conferência visual falhou");
           mesa.zerarMedidas();
-          ({ ms } = await mesa.reproduzir(visiveisNaMesa, sim));
+          ({ ms } = await mesa.reproduzir(visiveisNaMesa, sim, { momento }));
           avaliarDesempenho(qualidade, mesa.estatisticas());
           visiveis = [...sim.visiveis, ...fisicos.slice(MAX_VISIVEIS).map((d) => d.face)];
         } else {

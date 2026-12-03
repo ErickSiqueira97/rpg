@@ -5,6 +5,7 @@
 // Nada aqui calcula resultado. Ao terminar, libera a mesa 3D e deixa só o resumo em texto.
 
 import { abrirMesa } from "./mesa.js";
+import { tocar, configurarSom, somAtual, ouvirPrimeiroToque } from "./som.js";
 
 const MAX_POR_LANCE = 12;
 
@@ -317,6 +318,25 @@ let mesasCriadas = 0;
 // opcoes.titulo: nome da ação (opcional); opcoes.aoEsperar(bool): avisa quando espera o clique.
 // opcoes.ritmo: "normal" | "rapido" (preferência do perfil); opcoes.aoMudarRitmo(r): o jogador
 // trocou o ritmo no painel, para salvar no perfil. opcoes.pularAnimacao (antigo) vale como "rapido".
+// Momento especial do seu d20: 20 natural (ou crítico do servidor) e 1 natural. Só o visual muda.
+export function momentoDoResumo(r) {
+  if (!r) return null;
+  const natural = r.natural ?? (r.dados || [])[0];
+  if (r.critico || natural === 20) return "critico";
+  if (natural === 1) return "falha";
+  return null;
+}
+
+export const TEXTO_DO_MOMENTO = { critico: "CRÍTICO!", falha: "FALHA CRÍTICA" };
+// Pausa no impacto antes do número aparecer (ms). O Rápido corta pela metade; o Pular zera.
+export const PAUSA_DO_IMPACTO = { critico: 260, falha: 200 };
+// Padrão de vibração do crítico (o celular decide se vibra; sem suporte, nada acontece).
+export const VIBRACAO_CRITICO = [40, 30, 80];
+
+function movimentoReduzido() {
+  return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
 // opcoes.pausas: { passo, veredito, destaque } em ms (testes); opcoes.sinal: AbortSignal que
 // encerra a cena na hora (fechar a loja), com os números já na tela.
 // Teclado: o painel recebe o foco; Enter lança o d20 pendente; Esc não cancela o teste.
@@ -348,7 +368,28 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     return b;
   });
   ritmoCaixa.append(...botoesRitmo);
-  barra.append(pular, ritmoCaixa);
+  // Som: liga/desliga na própria mesa (fica no perfil). O volume fica nas opções do jogo.
+  if (opcoes.som) configurarSom(opcoes.som);
+  ouvirPrimeiroToque();
+  const som = no("button", "mesa-jogo-som");
+  som.type = "button";
+  const marcarSom = () => {
+    const mudo = somAtual().mudo;
+    som.textContent = mudo ? "🔇" : "🔊";
+    som.setAttribute("aria-label", mudo ? "Som desligado. Ligar o som dos dados" : "Som ligado. Desligar o som dos dados");
+    som.setAttribute("aria-pressed", String(!mudo));
+    som.title = mudo ? "Ligar o som" : "Desligar o som";
+  };
+  marcarSom();
+  som.addEventListener("click", () => {
+    const mudo = !somAtual().mudo;
+    configurarSom({ mudo });
+    marcarSom();
+    if (opcoes.aoMudarSom) opcoes.aoMudarSom({ mudo });
+  });
+  const esquerda = no("div", "mesa-jogo-barra-esquerda");
+  esquerda.append(pular, som);
+  barra.append(esquerda, ritmoCaixa);
   // Faixa do passo, de altura fixa, acima da mesa (não cobre os dados).
   const faixa = no("div", "mesa-faixa");
   faixa.setAttribute("role", "status");
@@ -422,7 +463,7 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
       event.stopPropagation();
       return;
     }
-    if (event.key === "Enter" && !lancar.hidden && event.target !== pular && !botoesRitmo.includes(event.target)) {
+    if (event.key === "Enter" && !lancar.hidden && event.target !== pular && event.target !== som && !botoesRitmo.includes(event.target)) {
       event.preventDefault();
       lancar.click();
     }
@@ -445,12 +486,17 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
 
   // Destaque do resultado por cima da mesa: número grande, a soma, contra o quê e o veredito.
   let destaque = null;
-  const mostrarDestaque = (placar, soma, extra) => {
-    tirarDestaque();
+  const mostrarDestaque = (placar, soma, extra, momento) => {
+    if (destaque) destaque.remove(); // o momento (tremor, escurecer) continua na mesa
     destaque = no("div", "mesa-destaque");
     destaque.dataset.tom = placar.tom || "neutro";
     if (placar.lado) destaque.dataset.lado = placar.lado;
     destaque.setAttribute("aria-hidden", "true"); // o mesmo texto fica na lista do cartão
+    if (momento) {
+      // Crítico / falha crítica: um título por cima do número (sem movimento, também é texto e cor).
+      destaque.dataset.momento = momento;
+      destaque.append(no("span", "mesa-destaque-momento", TEXTO_DO_MOMENTO[momento]));
+    }
     destaque.append(no("span", "mesa-destaque-numero", String(placar.numero)));
     if (soma && soma !== String(placar.numero)) destaque.append(no("span", "mesa-destaque-soma", soma));
     if (placar.contra) destaque.append(no("span", "mesa-destaque-contra", placar.contra));
@@ -462,7 +508,21 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
   function tirarDestaque() {
     if (destaque) destaque.remove();
     destaque = null;
+    delete area.dataset.momento;
   }
+
+  // Efeitos de tela do momento: tremor (crítico) ou escurecer e tremor curto (falha), em CSS,
+  // valem na mesa 3D e na 2D. Com movimento reduzido o CSS não anima: fica só texto e cor.
+  const marcarMomento = (momento) => {
+    if (!momento || pulando) return;
+    delete area.dataset.momento;
+    void area.offsetWidth; // reinicia a animação se o mesmo momento vier duas vezes seguidas
+    area.dataset.momento = momento;
+    tocar(momento);
+    if (momento === "critico" && !movimentoReduzido() && typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+      try { navigator.vibrate(VIBRACAO_CRITICO); } catch { /* sem vibração: segue */ }
+    }
+  };
 
   // O seu número (resumo do motor), na lista, no lugar em que aconteceu.
   const mostrarResumo = (rotulo) => {
@@ -565,9 +625,16 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
         tipo: d.tipo, valor: d.valor, lado: d.lado || "",
         destaque: d.tipo === "d20" && etapa.quem === "jogador" && (d.valor === 20 || d.valor === 1),
       }));
-      const lance = mesa.lancar(pedidos);
+      const momento = explica ? momentoDoResumo(pedido.resumo) : null;
+      if (!pulando) tocar(pedidos.length > 1 ? "rolarVarios" : "rolarUm");
+      const lance = mesa.lancar(pedidos, { momento });
       if (pulando) mesa.pular();
       await lance;
+      if (momento && !pulando) {
+        // Pausa no impacto: o dado parou, a mesa "segura" um instante antes do número.
+        marcarMomento(momento);
+        await esperar(PAUSA_DO_IMPACTO[momento] * (ritmo === "rapido" ? 0.5 : 1));
+      }
       // O valor final do passo fica na faixa por pelo menos "passo" ms (0,8 s; 0,4 s no Rápido).
       mostrarFaixa({ linhas: texto.depois });
       const proxima = todasEtapas[indiceEtapa + 1];
@@ -576,7 +643,7 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
         const visto = mostrarResumo(etapa.grupos[0].rotulo);
         if (visto) {
           mostrarFaixa({ tom: visto.placar.tom });
-          mostrarDestaque(visto.placar, visto.soma);
+          mostrarDestaque(visto.placar, visto.soma, "", momento);
           await esperar(Math.max(pausa("destaque"), pausa("passo")));
         } else {
           await esperar(pausa("passo"));
