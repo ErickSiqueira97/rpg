@@ -4,7 +4,8 @@
 // começa, o seu ataque com a soma e o dano. Os números são de exemplo: não é rolagem do jogo,
 // não chama o servidor e não consome nada.
 
-import { jogarPedido } from "./mesa-jogo.js";
+// Mesma URL (com a versão) que app.js, duelos.js e grupo.js usam: um só módulo, sem cache velho.
+import { jogarPedido } from "./mesa-jogo.js?v=13";
 import { APARENCIAS } from "./temas.js";
 
 
