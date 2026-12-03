@@ -25,8 +25,8 @@ function say(text) {
 
 // Resultado de ação com item (equipar, desequipar, descartar, comprar, usar, baú): aviso rápido
 // visível em qualquer ponto da tela, em vez da linha de status do topo (2c).
-function avisarItem(texto, tipo) {
-  if (window.rpgAviso) rpgAviso.mostrar(texto, tipo);
+function avisarItem(texto, tipo, acao) {
+  if (window.rpgAviso) rpgAviso.mostrar(texto, tipo, acao);
   else say(texto);
 }
 
@@ -2188,7 +2188,11 @@ async function acaoCidade(caminho, corpo) {
     renderizarCidade();
     avisarItem((data.linhas || []).join(" "), data.ok === false ? "erro" : "ok");
   } catch (error) {
-    avisarItem(error.message, "erro");
+    // Em missão: a poção se usa lá; o aviso leva de volta para a aventura em andamento.
+    const sagaId = error.data && error.data.codigo === "em_missao" && error.data.sagaId;
+    avisarItem(error.message, "erro", sagaId
+      ? { texto: "Voltar à missão", aoClicar: () => abrirSaga(sagaId).catch((e) => say(e.message)) }
+      : undefined);
   }
 }
 
@@ -3198,15 +3202,18 @@ function preencherPainel(mundo, resumo, ficha) {
   preencherVitais(mundo);
   // Inventário: desenha o estado oficial; equipar, usar e descartar passam pelas rotas do motor.
   const inventario = ficha && ficha.detalhamento && ficha.detalhamento.inventario;
+  const caido = Boolean(mundo) && mundo.vida != null && !missaoEncerrada(mundo) && Number(mundo.vida) <= 0;
   if (window.rpgInventario && inventario) {
     rpgInventario.renderizar(document.querySelector("#inventario-missao"), {
       inventario,
       bloqueado: missaoEncerrada(mundo),
+      // Caído a 0 PV (SRD 5.2): não bebe a poção sozinho; no lugar do "Usar", o motivo e o caminho.
+      avisoUsar: caido ? "Você está caído e não consegue usar itens sozinho. Com 3 sucessos contra a morte fica estável e se levanta com 1 PV quando a luta acabar." : "",
       titulo: ficha.nome ? ficha.nome + (ficha.arquetipo ? " · " + ficha.arquetipo : "") : "",
       acoes: {
         equipar: (nome) => alterarEquipamento("equipar", { nome }),
         desequipar: (slot) => alterarEquipamento("desequipar", { slot }),
-        usar: (nome) => acaoMissao("/usar", { item: nome }),
+        usar: caido ? null : (nome) => acaoMissao("/usar", { item: nome }),
         descartar: (nome) => acaoMissao("/descartar", { item: nome }),
       },
     });

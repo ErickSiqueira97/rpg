@@ -937,6 +937,9 @@
           const usar = botao("Usar", "botao-selo", () => acoes.usar(linha.nome));
           usar.setAttribute("aria-label", "Usar " + rotulo(linha.nome));
           botoes.append(usar);
+        } else if (dados.avisoUsar && linha.usavel) {
+          // Sem "Usar" de mentira: diz por que não dá agora (ex.: herói caído a 0 PV).
+          botoes.append(html("p", "inv-aviso-usar", dados.avisoUsar));
         }
         if (acoes.estudar && linha.categoria === "livro") botoes.append(botao("Estudar", "botao-secundario", () => acoes.estudar(linha.nome)));
         if (acoes.guardar) {

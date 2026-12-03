@@ -360,6 +360,10 @@ def _resolve_action(
         lines = [*form_lines, "⏸️ Você perde esta ação (sem ação)."]
         lines.extend(_enemy_turn(character, world, sheet, seed + "|inimigos", mode, profile))
         return {"linhas": lines, "rolagem": None, "mundo": world, "sheet": sheet}
+    # SRD 5.2 (decisão da Sasa, rodada 4): estável e sem luta, o herói se levanta com 1 PV e age.
+    levantou = levantar_se_estavel(world)
+    if levantou:
+        form_lines = [*form_lines, levantou]
     if int(world.get("vida") or 0) <= 0 and not world.get("morto") and not (world.get("morte") or {}).get("estavel"):
         res = _death_save(character, world, sheet, seed, mode, profile)
         if form_lines:
@@ -2475,10 +2479,29 @@ def _death_save(character, world, sheet, seed, mode, profile) -> dict:
         world["impetoAtivo"] = True
         world["vidaTemp"] = max(int(world.get("vidaTemp") or 0), level)
         linha += f" · Ímpeto do Sobrevivente (+{level} PV temp)"
+    linhas = [linha]
+    # A luta já acabou: ficou estável agora, levanta já; senão, diz o que falta (a ficha não "congela").
+    levantou = levantar_se_estavel(world)
+    if levantou:
+        linhas.append(levantou)
+    elif int(world.get("vida") or 0) <= 0 and not world.get("morto") and not world.get("derrota") and not _active_enemies(world):
+        linhas.append("A luta acabou, mas você segue caído: com 3 sucessos contra a morte fica estável e se levanta com 1 PV.")
     roll = {"dados": dice, "modo": modo, "usado": rolled, "total": rolled, "cd": 10, "resultado": "sucesso" if rolled >= 10 else "falha"}
     world["ultimaRolagem"] = roll
-    world["ultimaLinhas"] = [linha]
-    return {"linhas": [linha], "rolagem": roll, "mundo": world, "sheet": sheet}
+    world["ultimaLinhas"] = list(linhas)
+    return {"linhas": linhas, "rolagem": roll, "mundo": world, "sheet": sheet}
+
+
+def levantar_se_estavel(world: dict) -> str:
+    """SRD 5.2: quem está estável a 0 PV recupera 1 PV depois de um tempo. Aqui, quando não há
+    luta (nenhum inimigo ativo): volta com 1 PV, sem Inconsciente e Caído, testes zerados."""
+    if (int(world.get("vida") or 0) > 0 or world.get("morto") or world.get("derrota")
+            or not (world.get("morte") or {}).get("estavel") or _active_enemies(world)):
+        return ""
+    world["vida"] = 1
+    world["condicoes"] = [name for name in world.get("condicoes") or [] if name not in {"inconsciente", "caido"}]
+    world["morte"] = {"sucessos": 0, "falhas": 0, "estavel": False}
+    return "🩹 Estável e fora de perigo: você se levanta com 1 PV (sem Inconsciente e Caído)."
 
 
 def _short_rest(character, world, sheet, mode) -> dict:
