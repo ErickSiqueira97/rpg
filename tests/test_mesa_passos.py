@@ -86,3 +86,11 @@ def test_cores_do_ataque_inimigo_sao_do_ponto_de_vista_de_quem_joga():
     assert re.search(r'\.mesa-destaque\[data-lado="inimigo"\]\[data-tom="falha"\] \{ --tom: #8fd694; border-style: dashed', css)
     assert '.mesa-placar-selo[data-tom="sucesso"][data-lado="inimigo"] { color: #9a2a22' in gravura
     assert '.mesa-placar-selo[data-tom="falha"][data-lado="inimigo"] { color: #2e6b3a; border-style: dashed' in gravura
+
+
+def test_loja_diz_a_verdade_sobre_a_duracao_do_lance_arcano():
+    from app.items import ITEMS
+
+    arcano = next(item for item in ITEMS.values() if item.get("nome") == "Lance Arcano")
+    assert "mesma duração" not in arcano["descricao"]
+    assert "mais longo que o Lance comum" in arcano["descricao"]
