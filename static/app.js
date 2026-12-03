@@ -662,8 +662,9 @@ function mostrarOpcoesArquetipo(opcoes) {
 }
 
 function preencherFichaSugerida(data) {
-  document.querySelector("#nome").value = data.nome;
-  document.querySelector("#conceito").value = data.conceito || "";
+  // O nome que o jogador digitou fica. A sugestão nunca escreve o nome do arquétipo no campo Nome.
+  const campoNome = document.querySelector("#nome");
+  if (!document.querySelector("#conceito").value.trim()) document.querySelector("#conceito").value = data.conceito || "";
   document.querySelector("#raca").value = data.raca;
   document.querySelector("#raca").dispatchEvent(new Event("change", { bubbles: true }));
   if (data.variante) document.querySelector("#variante").value = data.variante;
@@ -694,18 +695,76 @@ function preencherFichaSugerida(data) {
   atualizarDicaVia(data);
   document.querySelector("#arquetipo-opcoes").hidden = true;
   document.querySelector("#nao-e-isso").hidden = !data.podeCorrigir;
-  const stages = {
-    apelido: "Arquétipo reconhecido pelo apelido.",
-    aprendido: "Sugestão baseada na sua escolha anterior.",
-    llm: "Arquétipo sugerido para o conceito.",
-    botoes: "Arquétipo escolhido.",
-  };
-  document.querySelector("#quero-resultado").textContent =
-    "Sugestão: " + data.nome + ". " + (stages[data.fonte] || "") + " O nome pedido não entra na ficha."
-    + " Origem, Vocação e Atributos já foram preenchidos; confira cada etapa.";
+  mostrarResumoSugestao(data);
+  const aviso = document.querySelector("#nome-protegido");
+  if (aviso) {
+    aviso.hidden = !data.nomeProtegido;
+    aviso.textContent = data.nomeProtegido
+      ? "“" + data.nomeProtegido + "” é um personagem de outra obra: o nome dele não pode entrar na ficha (direitos do autor). "
+        + "Usei só o estilo. Dê ao seu herói um nome seu."
+      : "";
+  }
+  if (!campoNome.value.trim()) campoNome.placeholder = "Dê um nome ao seu herói";
   atualizarAvisosRegras();
   invalidarRevisao();
   atualizarPontos();
+}
+
+// Resumo da sugestão em linguagem clara, com "Trocar" em cada escolha: leva à etapa e abre o
+// seletor visível (os cartões do catálogo), sem depender do <select>.
+const TROCAS_SUGESTAO = [
+  { rotulo: "Classe", campo: "classe", etapa: 3 },
+  { rotulo: "Origem", campo: "origem-id", etapa: 2 },
+  { rotulo: "Raça", campo: "raca", etapa: 2 },
+  { rotulo: "Via", campo: "via", etapa: 3 },
+];
+
+function nomeEscolhido(campo) {
+  const select = document.getElementById(campo);
+  const opcao = select && select.selectedOptions[0];
+  return opcao ? opcao.textContent : "";
+}
+
+function abrirTroca(campo, etapa) {
+  irPara(etapa, false);
+  const picker = document.querySelector(`[data-picker-for="${campo}"]`);
+  if (!picker) return;
+  picker.open = true;
+  const resumo = picker.querySelector("summary");
+  picker.scrollIntoView({ block: "start" });
+  if (resumo) resumo.focus({ preventScroll: true });
+}
+
+function mostrarResumoSugestao(data) {
+  const caixa = document.querySelector("#quero-resultado");
+  caixa.replaceChildren();
+  const frase = document.createElement("p");
+  frase.className = "sugestao-frase";
+  frase.textContent = data.resumo || ("Sugeri: " + nomeEscolhido("classe") + ".");
+  const lista = document.createElement("dl");
+  lista.className = "sugestao-escolhas";
+  TROCAS_SUGESTAO.forEach((troca) => {
+    const valor = nomeEscolhido(troca.campo) || "Nenhuma";
+    const linha = document.createElement("div");
+    const dt = document.createElement("dt");
+    dt.textContent = troca.rotulo;
+    const dd = document.createElement("dd");
+    const nome = document.createElement("span");
+    nome.textContent = valor;
+    const botao = document.createElement("button");
+    botao.type = "button";
+    botao.className = "link sugestao-trocar";
+    botao.textContent = "Trocar";
+    botao.setAttribute("aria-label", "Trocar " + troca.rotulo.toLowerCase() + " (" + valor + ")");
+    botao.addEventListener("click", () => abrirTroca(troca.campo, troca.etapa));
+    dd.append(nome, botao);
+    linha.append(dt, dd);
+    lista.append(linha);
+  });
+  const nota = document.createElement("p");
+  nota.className = "sugestao-nota";
+  nota.textContent = "Os atributos já vêm distribuídos para essa classe; dá para mexer na etapa IV.";
+  caixa.append(frase, lista, nota);
 }
 
 async function resolverQuero(extra = {}) {
@@ -721,7 +780,7 @@ async function resolverQuero(extra = {}) {
     mostrarOpcoesArquetipo(data.opcoes || []);
     document.querySelector("#nao-e-isso").hidden = true;
     document.querySelector("#quero-resultado").textContent =
-      "Não encontramos uma correspondência confiável. Escolha um arquétipo; nenhum atributo será gerado pela IA.";
+      "Não reconheci uma classe nesse texto. Escolha um arquétipo abaixo, ou cite o estilo (por exemplo: grimório, guerreiro, ladino, curandeira).";
     return;
   }
   preencherFichaSugerida(data);

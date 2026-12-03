@@ -207,6 +207,15 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
   font-style: italic;
   color: var(--tinta-suave);
 }
+/* Resumo da sugestão: frase clara e cada escolha com "Trocar" (leva ao seletor visível da etapa). */
+.gravura #quero-resultado .sugestao-frase { margin: 0 0 0.4rem; font-style: normal; color: var(--tinta); font-size: 1.05rem; }
+.gravura #quero-resultado .sugestao-escolhas { display: grid; gap: 0.15rem; margin: 0; font-style: normal; }
+.gravura #quero-resultado .sugestao-escolhas > div { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); align-items: center; gap: 0.5rem; border-bottom: 1px dotted var(--filete); }
+.gravura #quero-resultado .sugestao-escolhas dt { font: 400 0.8rem/1.2 var(--titulo); letter-spacing: 0.08em; text-transform: uppercase; color: var(--tinta-suave); }
+.gravura #quero-resultado .sugestao-escolhas dd { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin: 0; color: var(--tinta); }
+.gravura #quero-resultado .sugestao-trocar { min-height: 2.75rem; padding: 0 0.25rem; }
+.gravura #quero-resultado .sugestao-nota { margin: 0.4rem 0 0; font-size: 0.9rem; }
+.gravura #nome-protegido:not([hidden]) { margin-top: 0.35rem; }
 
 /* Nome: a linha de assinatura é o centro da folha. */
 .gravura .folio-nome > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

@@ -812,7 +812,7 @@ def create_app(
             return build
         learned_id = store.learned_archetype(user.id, normalized)
         build = await resolve_quero(text, request.app.state.gateway, learned_id)
-        if build and build.get("fonte") == "llm":
+        if build and build.get("fonte") == "llm" and build.get("arquetipo_id"):
             store.learn_archetype(user.id, normalized, build["arquetipo_id"], clock())
         return build
 

@@ -11,7 +11,7 @@ from pathlib import Path
 log = logging.getLogger("uvicorn.error")
 
 from app.engine.math import ATTR_NAMES, POINT_BUDGET, POINT_COST, SKILL_NAMES
-from app.engine.sheet import CLASSES as CLASS_STATS, apply_origin_bonus
+from app.engine.sheet import CLASSES as CLASS_STATS, NOMES_CLASSES as NOMES_CLASSES_PUBLICOS, apply_origin_bonus
 
 RACES = [
     {"id": "humano", "nome": "Humano", "papel": "Qualquer", "texto": "Inspiração Heroica a cada descanso longo, +1 perícia e um talento de origem.", "fraqueza": "Sem visão no escuro."},
@@ -517,6 +517,18 @@ def _build_archetype(archetype_id: str, source: str, reason: str = "") -> dict:
     }
 
 
+def _matching_alias(normalized: str) -> tuple[str, str] | None:
+    matches = [
+        (alias, archetype_id)
+        for alias, archetype_id in ARCHETYPE_ALIASES.items()
+        if re.search(rf"(?<![a-z0-9]){re.escape(alias)}(?![a-z0-9])", normalized)
+    ]
+    if not matches:
+        return None
+    matches.sort(key=lambda item: len(item[0]), reverse=True)
+    return matches[0]
+
+
 def _matching_archetype(normalized: str) -> str | None:
     matches = [
         (alias, archetype_id)
@@ -561,29 +573,243 @@ def choose_archetype(archetype_id: str) -> dict | None:
     if archetype_id not in ARCHETYPES_BY_ID:
         return None
     log.info("quero etapa=botoes arquetipo=%s", archetype_id)
-    return _build_archetype(archetype_id, "botoes")
+    build = _build_archetype(archetype_id, "botoes")
+    build["resumo"] = explain_build(build)
+    return build
 
 
-def _classifier_messages(normalized: str) -> list[dict[str, str]]:
-    ids = ", ".join(ARCHETYPES_BY_ID)
+# ---------------------------------------------------------------- conceito -> classe
+# Palavras do conceito que apontam uma classe. Peso 3: o nome da classe ou o objeto que a define
+# (grimório); 2: o papel clássico (mago, guerreiro); 1: pista fraca. O conceito escrito pelo
+# jogador manda: a IA escolhe dentro da lista, mas não passa por cima de uma pista explícita.
+CLASS_KEYWORDS: dict[str, dict[str, int]] = {
+    "grimorista": {"grimorista": 3, "grimorio": 3, "grimorios": 3, "livro de feiticos": 3, "livro de magia": 3,
+                   "mago": 2, "maga": 2, "feiticeiro": 2, "feiticeira": 2, "wizard": 2, "magia": 1, "arcano": 1, "arcana": 1},
+    "espadachim": {"espadachim": 3, "guerreiro": 2, "guerreira": 2, "espada": 2, "samurai": 2, "cavaleiro": 1, "soldado": 1, "soldada": 1},
+    "furioso": {"furioso": 3, "furiosa": 3, "berserker": 3, "barbaro": 3, "barbara": 2, "furia": 1},
+    "punho_de_aura": {"punho de aura": 3, "lutador": 2, "lutadora": 2, "artista marcial": 2, "monge": 2, "monja": 2, "punhos": 1},
+    "sombra": {"ladino": 3, "ladina": 3, "ladrao": 3, "ladra": 3, "assassino": 2, "assassina": 2, "ninja": 2, "furtivo": 1, "furtiva": 1},
+    "cacador": {"cacador": 2, "cacadora": 2, "arqueiro": 2, "arqueira": 2, "cacador de monstros": 3, "cacadora de monstros": 3,
+                "rastreador": 1, "rastreadora": 1, "arco": 1},
+    "sentinela": {"sentinela": 3, "defensor": 2, "defensora": 2, "tanque": 2, "guardiao": 1, "guardia": 1, "escudo": 1},
+    "exorcista": {"exorcista": 3, "exorcismo": 2, "maldicao": 1, "maldicoes": 1, "pacto": 1},
+    "alquimista": {"alquimista": 3, "alquimia": 3, "pocao": 1, "pocoes": 1},
+    "desperto": {"desperto": 3, "desperta": 3, "mutante": 2, "poder despertado": 2},
+    "invocador": {"invocador": 3, "invocadora": 3, "necromante": 2, "druida": 2, "domador": 2, "domadora": 2, "invocacao": 2},
+    "devoto": {"devoto": 3, "devota": 3, "curandeiro": 3, "curandeira": 3, "clerigo": 2, "cleriga": 2, "sacerdote": 2,
+               "sacerdotisa": 2, "paladino": 2, "paladina": 2, "cura": 1, "curar": 1},
+    "idolo": {"idolo": 3, "bardo": 3, "barda": 3, "cantor": 2, "cantora": 2, "musico": 2, "musica": 1},
+    "cozinheiro_de_batalha": {"cozinheiro": 3, "cozinheira": 3, "chef": 2},
+    "artifice": {"artifice": 3, "inventor": 2, "inventora": 2, "engenheiro": 2, "engenheira": 2, "pistoleiro": 2, "pistoleira": 2},
+}
+
+# Via que cada classe costuma usar quando o catálogo não tem arquétipo dela.
+CLASS_DEFAULT_VIA = {"desperto": "sangue", "idolo": ""}
+
+
+def _word_in(term: str, normalized: str) -> bool:
+    return re.search(rf"(?<![a-z0-9]){re.escape(term)}(?![a-z0-9])", normalized) is not None
+
+
+def concept_class_hits(normalized: str) -> dict[str, dict]:
+    """Classes que o texto do jogador cita, com o peso e as palavras que casaram."""
+    hits: dict[str, dict] = {}
+    for class_id, terms in CLASS_KEYWORDS.items():
+        found = [(term, weight) for term, weight in terms.items() if _word_in(term, normalized)]
+        if not found:
+            continue
+        # "caçador de monstros" vale pelo termo longo, sem somar o "caçador" de dentro.
+        found.sort(key=lambda item: (-len(item[0]), -item[1]))
+        kept: list[tuple[str, int]] = []
+        for term, weight in found:
+            if any(term in longer for longer, _w in kept):
+                continue
+            kept.append((term, weight))
+        hits[class_id] = {"peso": max(w for _t, w in kept), "total": sum(w for _t, w in kept), "termos": [t for t, _w in kept]}
+    return hits
+
+
+def _top_concept_class(hits: dict[str, dict]) -> str | None:
+    if not hits:
+        return None
+    ranked = sorted(hits.items(), key=lambda item: (item[1]["peso"], item[1]["total"]), reverse=True)
+    return ranked[0][0]
+
+
+def _archetype_overlap(row: dict, normalized: str) -> int:
+    words = set(normalized.split())
+    text = _normalize_name(" ".join([row["nome"], row["descricao"], row["subclasse"], *row.get("aliases", [])]))
+    return len(words & set(text.split()))
+
+
+def _best_archetype_for_class(class_id: str, normalized: str, preferred: str | None = None) -> str | None:
+    if preferred in ARCHETYPES_BY_ID and ARCHETYPES_BY_ID[preferred]["classe"] == class_id:
+        return preferred
+    rows = [row for row in ARCHETYPES if row["classe"] == class_id]
+    if not rows:
+        return None
+    rows.sort(key=lambda row: _archetype_overlap(row, normalized), reverse=True)
+    return rows[0]["id"]
+
+
+def _rank_attributes(class_id: str) -> list[str]:
+    stats = CLASS_STATS[class_id]
+    order = [stats["atributo"], *stats["salv"]]
+    order += [name for name in ("vigor", "agilidade", "percepcao", "intelecto", "forca", "essencia") if name not in order]
+    return list(dict.fromkeys(order))
+
+
+def _origin_bonus_for(attributes: dict[str, int], origin: dict, class_id: str) -> dict[str, int]:
+    """+2 e +1 nos atributos da origem que mais servem à classe."""
+    rank = _rank_attributes(class_id)
+    allowed = sorted(origin["atributos"], key=lambda name: (rank.index(name), -attributes[name]))
+    bonus = {allowed[0]: 2, allowed[1]: 1}
+    for name, amount in list(bonus.items()):
+        if attributes[name] + amount > 20:
+            raise ValueError("bonus passa de 20")
+    return bonus
+
+
+def _best_origin_for(class_id: str) -> dict:
+    rank = _rank_attributes(class_id)
+    return min(ORIGINS, key=lambda origin: sorted(rank.index(name) for name in origin["atributos"])[:2])
+
+
+def _class_template(class_id: str) -> dict:
+    """Ficha base para classe sem arquétipo no catálogo: compra de pontos padrão pela prioridade da classe."""
+    rank = _rank_attributes(class_id)
+    attributes = dict(zip(rank, (15, 14, 13, 12, 10, 8)))
+    origin = _best_origin_for(class_id)
+    return {
+        "id": "",
+        "nome": NOMES_CLASSES_PUBLICOS.get(class_id, class_id),
+        "descricao": "",
+        "raca": "humano",
+        "variante": "",
+        "classe": class_id,
+        "subclasse": SUBCLASSES[class_id][0],
+        "via": CLASS_DEFAULT_VIA.get(class_id, ""),
+        "origemId": origin["id"],
+        "traco": "",
+        "atributos": attributes,
+        "bonusOrigem": _origin_bonus_for(attributes, origin, class_id),
+    }
+
+
+def _race_by_id(race_id: str) -> dict | None:
+    return next((item for item in RACES if item["id"] == race_id), None)
+
+
+def _concept_build(class_id: str, normalized: str, source: str, reason: str, archetype_id: str | None = None,
+                   race_id: str = "", origin_id: str = "") -> dict:
+    """Ficha da classe pedida: parte do arquétipo mais próximo e troca raça/origem se a IA indicou outras válidas."""
+    best = _best_archetype_for_class(class_id, normalized, archetype_id)
+    build = _build_archetype(best, source, reason) if best else _build_from_row(_class_template(class_id), source, reason)
+    race = _race_by_id(race_id) if race_id else None
+    if race and race["id"] != build["raca"]:
+        build["raca"] = race["id"]
+        build["variante"] = (race.get("variantes") or [""])[0]
+    origin = origin_by_id(origin_id) if origin_id else None
+    if origin and origin["id"] != build["origemId"]:
+        try:
+            build["bonusOrigem"] = _origin_bonus_for(build["atributos"], origin, class_id)
+            build["origemId"] = origin["id"]
+        except ValueError:
+            pass
+    return build
+
+
+def _build_from_row(row: dict, source: str, reason: str) -> dict:
+    return {
+        "nome": row["nome"], "conceito": row["descricao"], "raca": row["raca"], "variante": row["variante"],
+        "classe": row["classe"], "subclasse": row["subclasse"], "via": row["via"], "origemId": row["origemId"],
+        "traco": row["traco"], "atributos": dict(row["atributos"]), "bonusOrigem": dict(row["bonusOrigem"]),
+        "viaSugerida": row["via"], "build": row["nome"], "buildId": row["id"], "arquetipo_id": row["id"],
+        "fonte": source, "motivo": reason, "podeCorrigir": True,
+    }
+
+
+def _original_words(term: str, text: str) -> str:
+    """Devolve o trecho do texto do jogador (com acentos) que casou com o termo dobrado."""
+    words = re.findall(r"[\w']+", text or "")
+    size = len(term.split())
+    for start in range(len(words) - size + 1):
+        chunk = words[start:start + size]
+        if _normalize_name(" ".join(chunk)) == term:
+            return " ".join(chunk).lower()
+    return term
+
+
+def explain_build(build: dict, hits: dict[str, dict] | None = None, text: str = "") -> str:
+    """Resumo em linguagem clara: o que foi sugerido e por quê."""
+    from app.engine.sheet import NOMES_CLASSES
+
+    classe = NOMES_CLASSES.get(build["classe"], build["classe"])
+    origem = (origin_by_id(build.get("origemId") or "") or {}).get("nome", "")
+    raca = (_race_by_id(build.get("raca") or "") or {}).get("nome", "")
+    partes = [classe]
+    if origem:
+        partes.append("origem " + origem)
+    if raca:
+        partes.append("raça " + raca)
+    texto = "Sugeri: " + ", ".join(partes)
+    termos = (hits or {}).get(build["classe"], {}).get("termos") or []
+    if termos:
+        citados = ", ".join("“" + _original_words(t, text) + "”" for t in termos[:3])
+        texto += f", porque você citou {citados}."
+    elif build.get("motivo"):
+        texto += ", porque " + str(build["motivo"]).strip().rstrip(".")[:160] + "."
+    elif build.get("build") and build.get("buildId"):
+        texto += ", pelo arquétipo “" + build["build"] + "”."
+    else:
+        texto += "."
+    return texto
+
+
+def _catalog_for_prompt() -> str:
+    from app.engine.sheet import NOMES_CLASSES
+
+    linhas = ["CLASSES (id: nome; atributo principal; subclasses):"]
+    for class_id, stats in CLASS_STATS.items():
+        linhas.append(f"- {class_id}: {NOMES_CLASSES[class_id]}; {stats['atributo']}; {', '.join(SUBCLASSES[class_id])}")
+    linhas.append("RAÇAS (id: nome; papel):")
+    linhas += [f"- {item['id']}: {item['nome']}; {item['papel']}" for item in RACES]
+    linhas.append("ORIGENS (id: nome):")
+    linhas += [f"- {item['id']}: {item['nome']}" for item in ORIGINS]
+    linhas.append("ARQUÉTIPOS PRONTOS (id: nome; classe; raça; origem; descrição):")
+    linhas += [
+        f"- {row['id']}: {row['nome']}; {row['classe']}; {row['raca']}; {row['origemId']}; {row['descricao']}"
+        for row in ARCHETYPES
+    ]
+    return "\n".join(linhas)
+
+
+def _classifier_messages(normalized: str, hits: dict[str, dict] | None = None) -> list[dict[str, str]]:
+    pistas = ""
+    if hits:
+        pistas = " Pistas do texto do jogador: " + "; ".join(
+            f"{class_id} ({', '.join(info['termos'])})" for class_id, info in hits.items()
+        ) + ". Uma pista explícita de classe (como grimório, grimorista, mago) vale mais que o resto da frase."
     return [
         {
             "role": "system",
             "content": (
-                "Classifique o conceito do jogador em um arquétipo existente. "
-                "Não crie ficha nem números. Responda somente JSON válido com as chaves "
-                '"arquetipo_id", "confianca" (0 a 1) e "motivo". '
-                f"O id deve ser um destes: {ids}. Se não houver boa correspondência, use id vazio e confiança 0."
+                "Monte a ficha do conceito escrito pelo jogador usando SÓ itens do catálogo abaixo. "
+                "Priorize o que o jogador escreveu: arquétipo, tema e classe citados mapeiam para a classe, a raça "
+                "e a origem mais próximas. Não invente ids, nomes nem números. Responda somente JSON válido com as chaves "
+                '"classe", "raca", "origemId", "arquetipo_id" (um arquétipo pronto da mesma classe, ou vazio), '
+                '"confianca" (0 a 1) e "motivo" (uma frase curta em português, para o jogador). '
+                "Se não houver boa correspondência, use classe vazia e confiança 0." + pistas + "\n\n" + _catalog_for_prompt()
             ),
         },
         {"role": "user", "content": normalized},
     ]
 
 
-async def _classify_archetype(gateway, normalized: str, route: str) -> tuple[str, float, str] | None:
+async def _classify_archetype(gateway, normalized: str, route: str, hits: dict[str, dict] | None = None) -> dict | None:
     pieces = []
     async for piece in gateway.stream(
-        route, _classifier_messages(normalized), expect="json", temperature=0
+        route, _classifier_messages(normalized, hits), expect="json", temperature=0
     ):
         pieces.append(piece)
     text = "".join(getattr(piece, "text", "") for piece in pieces).strip()
@@ -593,55 +819,106 @@ async def _classify_archetype(gateway, normalized: str, route: str) -> tuple[str
         return None
     if not isinstance(result, dict):
         return None
-    archetype_id = result.get("arquetipo_id")
+    archetype_id = result.get("arquetipo_id") or ""
+    class_id = result.get("classe") or ""
     confidence = result.get("confianca")
     reason = result.get("motivo")
+    if not isinstance(archetype_id, str) or not isinstance(class_id, str):
+        return None
+    if archetype_id and archetype_id not in ARCHETYPES_BY_ID:
+        archetype_id = ""
+    if class_id and class_id not in CLASS_STATS:
+        class_id = ""
+    if not class_id and archetype_id:
+        class_id = ARCHETYPES_BY_ID[archetype_id]["classe"]
     if (
-        not isinstance(archetype_id, str)
-        or archetype_id not in ARCHETYPES_BY_ID
+        not class_id
         or isinstance(confidence, bool)
         or not isinstance(confidence, (int, float))
         or not 0 <= confidence <= 1
         or not isinstance(reason, str)
     ):
         return None
-    return archetype_id, float(confidence), reason
+    race_id = result.get("raca") if isinstance(result.get("raca"), str) and _race_by_id(result.get("raca")) else ""
+    origin_id = result.get("origemId") if isinstance(result.get("origemId"), str) and origin_by_id(result.get("origemId")) else ""
+    return {"classe": class_id, "arquetipo_id": archetype_id, "raca": race_id, "origemId": origin_id,
+            "confianca": float(confidence), "motivo": reason}
+
+
+def _with_summary(build: dict, hits: dict[str, dict] | None, text: str = "", protected: str = "") -> dict:
+    build["resumo"] = explain_build(build, hits, text)
+    if protected:
+        # Nome de personagem de outra obra: casou o arquétipo, mas não vai para a ficha.
+        build["nomeProtegido"] = _original_words(protected, text).title()
+    return build
+
+
+def _protected_alias(alias: str) -> bool:
+    """Apelido que é nome de personagem/obra (e não um papel genérico, como "ladino")."""
+    if any(alias in terms for terms in CLASS_KEYWORDS.values()):
+        return False
+    generic = {_normalize_name(row["nome"]) for row in ARCHETYPES}
+    return alias not in generic and alias not in {
+        "assassino", "natureza", "domador", "tanque", "defensor", "sentinela", "monge", "arqueiro", "atirador",
+        "atirador de arco", "duas espadas", "duas laminas", "dual wield", "swordsman", "healer", "medico", "cleric",
+        "thief", "rogue", "druid", "summoner", "chef", "gourmet", "alchemist", "sorcerer", "necromancer", "vampire",
+        "vampiro", "bruxa", "samurai", "furioso", "maldicao", "transmutador", "elementalista", "shinobi",
+    }
 
 
 async def resolve_quero(text: str, gateway=None, learned_id: str | None = None) -> dict | None:
     normalized = normalize_quero(text)
     if not normalized:
         return None
+    hits = concept_class_hits(normalized)
+    top_class = _top_concept_class(hits)
 
-    matched_id = _matching_archetype(normalized)
-    if matched_id:
-        log.info("quero etapa=apelido arquetipo=%s", matched_id)
-        return _build_archetype(matched_id, "apelido")
+    matched = _matching_alias(normalized)
+    if matched:
+        alias, matched_id = matched
+        matched_class = ARCHETYPES_BY_ID[matched_id]["classe"]
+        # O apelido vale, salvo quando o texto cita outra classe com todas as letras e não cita a dele.
+        if not (top_class and hits[top_class]["peso"] >= 3 and matched_class not in hits):
+            log.info("quero etapa=apelido arquetipo=%s", matched_id)
+            protected = alias if _protected_alias(alias) else ""
+            return _with_summary(_build_archetype(matched_id, "apelido"), hits, text, protected)
 
     if learned_id in ARCHETYPES_BY_ID:
         log.info("quero etapa=aprendido arquetipo=%s", learned_id)
-        return _build_archetype(learned_id, "aprendido")
+        return _with_summary(_build_archetype(learned_id, "aprendido"), hits, text)
     if learned_id:
         log.warning("quero aprendizado_invalido arquetipo=%s", learned_id)
+
+    # Pista única e explícita: não precisa da IA.
+    strong = [c for c, info in hits.items() if info["peso"] >= 2]
+    if top_class and len(strong) == 1 and hits[top_class]["peso"] >= 2:
+        log.info("quero etapa=conceito classe=%s", top_class)
+        return _with_summary(_concept_build(top_class, normalized, "conceito", ""), hits, text)
 
     if gateway is not None:
         for attempt, route in ((1, "free"), (2, "fallback")):
             try:
-                classified = await _classify_archetype(gateway, normalized, route)
+                classified = await _classify_archetype(gateway, normalized, route, hits)
             except Exception:
                 log.exception("quero classificador falhou tentativa=%d", attempt)
                 classified = None
-            if classified and classified[1] >= 0.6:
-                archetype_id, confidence, _reason = classified
+            if classified and classified["confianca"] >= 0.6:
+                class_id = classified["classe"]
+                if top_class and class_id not in hits:
+                    log.info("quero etapa=llm classe_ignorada=%s conceito=%s", class_id, top_class)
+                    return _with_summary(_concept_build(top_class, normalized, "conceito", ""), hits, text)
                 log.info(
-                    "quero etapa=llm tentativa=%d arquetipo=%s confianca=%.2f",
-                    attempt,
-                    archetype_id,
-                    confidence,
+                    "quero etapa=llm tentativa=%d classe=%s arquetipo=%s confianca=%.2f",
+                    attempt, class_id, classified["arquetipo_id"], classified["confianca"],
                 )
-                return _build_archetype(archetype_id, "llm")
+                build = _concept_build(class_id, normalized, "llm", classified["motivo"], classified["arquetipo_id"],
+                                       classified["raca"], classified["origemId"])
+                return _with_summary(build, hits, text)
             log.warning("quero classificador inconclusivo tentativa=%d", attempt)
 
+    if top_class:
+        log.info("quero etapa=conceito classe=%s (sem IA)", top_class)
+        return _with_summary(_concept_build(top_class, normalized, "conceito", ""), hits, text)
     return archetype_choices()
 
 def transformation_offer(race_id: str, class_id: str, level: int, stage: int, subclass: str = "") -> list[dict]:
