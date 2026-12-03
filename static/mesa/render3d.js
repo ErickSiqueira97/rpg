@@ -5,7 +5,7 @@ import * as THREE from "../vendor/three-0.170.0.module.min.js";
 import { RoomEnvironment } from "../vendor/three-r170-addons/RoomEnvironment.js";
 import { modelo, dot, sub, cross, unit } from "./geometria.js";
 import { RAIO, limitesDaMesa, PASSO } from "./fisica.js";
-import { APARENCIAS, ANIMACOES, EFEITOS, escolher, luminancia } from "./temas.js";
+import { APARENCIAS, ANIMACOES, EFEITOS, escolher, luminancia, TEXTURAS_DOS_DADOS, AMBIENTE_ALTA } from "./temas.js";
 
 const CELULA = 128;
 
@@ -59,7 +59,22 @@ function rotuloFace(tipo, papel, valor) {
   return String(valor);
 }
 
-function desenharAtlas(m, lay, ap, papel) {
+// Imagens de textura (uma requisição por URL na página inteira).
+const imagens = new Map();
+function carregarImagem(url) {
+  if (!imagens.has(url)) {
+    imagens.set(url, new Promise((ok, falha) => {
+      const img = new Image();
+      img.decoding = "async";
+      img.onload = () => ok(img);
+      img.onerror = () => { imagens.delete(url); falha(new Error("textura não carregou: " + url)); };
+      img.src = url;
+    }));
+  }
+  return imagens.get(url);
+}
+
+function desenharAtlas(m, lay, ap, papel, detalhe = null) {
   const canvas = document.createElement("canvas");
   canvas.width = lay.cols * CELULA;
   canvas.height = lay.rows * CELULA;
@@ -79,6 +94,15 @@ function desenharAtlas(m, lay, ap, papel) {
     grad.addColorStop(1, ap.faceBorda);
     g.fillStyle = grad;
     g.fill();
+    if (detalhe) {
+      // Veio da pedra por cima do gradiente (luz suave: não muda a cor média da face).
+      g.save();
+      g.clip();
+      g.globalAlpha = 0.55;
+      g.globalCompositeOperation = "overlay";
+      g.drawImage(detalhe, (i * 37) % 128, (i * 59) % 128, CELULA, CELULA, f.col * CELULA, f.row * CELULA, CELULA, CELULA);
+      g.restore();
+    }
     g.lineWidth = 3;
     g.strokeStyle = ap.faceBorda;
     g.stroke();
@@ -182,6 +206,7 @@ export class Mesa3D {
       scene.environment = this.ambiente;
       scene.environmentIntensity = 0.25;
     } catch { this.ambiente = null; /* sem reflexo: as luzes abaixo bastam */ }
+    if (this.ambiente && this.qualidade === "alta") this._carregarEstudio();
     scene.add(new THREE.HemisphereLight(0xd8ccff, 0x1a1420, this.ambiente ? 0.8 : 1.25));
     const sol = new THREE.DirectionalLight(0xfff1dc, this.ambiente ? 1.8 : 2.1);
     sol.position.set(-6, 18, 8);
@@ -211,6 +236,24 @@ export class Mesa3D {
     // Pré-aquece shaders e texturas fora da animação: evita o tranco no primeiro lance.
     const ocioso = window.requestIdleCallback || ((fn) => setTimeout(fn, 50));
     ocioso(() => this.aquecer());
+  }
+
+  // Qualidade alta: troca a sala gerada pelo estúdio fotografado (HDRI CC0 em JPG 1k, ~46 KB).
+  _carregarEstudio() {
+    new THREE.TextureLoader().load(AMBIENTE_ALTA, (tex) => {
+      if (!this.renderer) { tex.dispose(); return; }
+      tex.mapping = THREE.EquirectangularReflectionMapping;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      const pmrem = new THREE.PMREMGenerator(this.renderer);
+      const novo = pmrem.fromEquirectangular(tex).texture;
+      pmrem.dispose();
+      tex.dispose();
+      this.ambiente?.dispose();
+      this.ambiente = novo;
+      this.scene.environment = novo;
+      this.scene.environmentIntensity = 0.5;
+      this._desenhar();
+    }, undefined, () => { /* sem o estúdio: fica a sala gerada */ });
   }
 
   aquecer() {
@@ -270,10 +313,22 @@ export class Mesa3D {
       const ap = escolher(APARENCIAS, this.aparencia);
       const chaveTex = `${tipo}|${papel}|${this.aparencia}`;
       if (!this.texs.has(chaveTex)) {
-        const t = new THREE.CanvasTexture(desenharAtlas(m, this.geos.get(tipo).lay, ap, papel));
+        const lay = this.geos.get(tipo).lay;
+        const t = new THREE.CanvasTexture(desenharAtlas(m, lay, ap, papel));
         t.colorSpace = THREE.SRGBColorSpace;
         t.anisotropy = this.qualidade === "baixa" ? 1 : 4;
         this.texs.set(chaveTex, t);
+        const url = ap.textura && TEXTURAS_DOS_DADOS[ap.textura];
+        if (url) {
+          // A face lisa aparece já; a textura entra quando chega (e fica no cache do navegador).
+          const aparencia = this.aparencia;
+          carregarImagem(url).then((img) => {
+            if (!this.renderer || this.aparencia !== aparencia || this.texs.get(chaveTex) !== t) return;
+            t.image = desenharAtlas(m, lay, ap, papel, img);
+            t.needsUpdate = true;
+            this._desenhar();
+          }, () => { /* sem textura: segue com a face lisa */ });
+        }
       }
       const tex = this.texs.get(chaveTex);
       const fis = ap.fisico;
