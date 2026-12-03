@@ -141,3 +141,67 @@ def test_missao_esconde_usar_quando_caido_e_explica():
     inv = (STATIC / "inventario.js").read_text(encoding="utf-8")
     assert 'html("p", "inv-aviso-usar", dados.avisoUsar)' in inv
 
+
+# ------------------------------------------------------------------ item 4: depois da vitória
+
+
+def _hero():
+    from app.engine.sheet import blank_sheet
+    from app.story import Character
+
+    attrs = {"forca": 12, "agilidade": 12, "vigor": 12, "percepcao": 10, "intelecto": 10, "essencia": 10}
+    return Character("c", "u", "Jin", "Porto", "espadachim", "", attrs, blank_sheet("espadachim", attrs))
+
+
+def _caido_depois_da_vitoria(**morte):
+    return {"vida": 0, "vidaMax": 7, "condicoes": ["inconsciente", "caido"], "inventario": [],
+            "morte": {"sucessos": 0, "falhas": 0, "estavel": False, **morte},
+            "inimigos": [{"nome": "Guardião", "vida": 0, "vidaMax": 11, "final": True}],
+            "progressoConclusao": {"guardiaoDerrotado": True}, "objetivoStatus": "ativa"}
+
+
+def _agir(world, seed="v"):
+    from app.engine.resolve import resolve_action
+
+    return resolve_action(character=_hero(), world=world, action="olho em volta", intent={"tipo": "nenhum", "intencao": "nenhum"},
+                          seed=seed, mode="missao", profile="normal", abertura=False, now=0)
+
+
+def test_estavel_sem_luta_se_levanta_com_1_pv_e_sai_de_caido():
+    res = _agir(_caido_depois_da_vitoria(sucessos=3, estavel=True))
+    mundo = res["mundo"]
+    assert mundo["vida"] == 1
+    assert "inconsciente" not in mundo["condicoes"] and "caido" not in mundo["condicoes"]
+    assert mundo["morte"] == {"sucessos": 0, "falhas": 0, "estavel": False}
+    assert any("se levanta com 1 PV" in linha for linha in res["linhas"])
+    # Com 1 PV, a poção já funciona (a ficha não ficou presa).
+    from app.inventory import usar
+
+    mundo["inventario"] = ["Poção de Cura"]
+    assert usar(mundo, "Poção de Cura", "p", "k")["ok"]
+
+
+def test_caido_sem_luta_rola_contra_a_morte_e_diz_o_que_falta():
+    # Sem estar estável: cada ação é um teste contra a morte (SRD 5.2), com uma linha clara do caminho.
+    vistos = set()
+    for i in range(40):
+        res = _agir(_caido_depois_da_vitoria(sucessos=2), seed=f"m{i}")
+        mundo = res["mundo"]
+        assert res["linhas"][0].startswith("💀 Contra a morte")
+        if mundo["vida"] == 1:  # 20 natural, ou o 3º sucesso: estável e sem luta, levanta na hora
+            assert "caido" not in mundo["condicoes"]
+            vistos.add("levantou")
+        elif mundo.get("derrota"):
+            vistos.add("derrota")
+        else:
+            assert "A luta acabou, mas você segue caído" in res["linhas"][-1]
+            vistos.add("caido")
+    assert "levantou" in vistos and "caido" in vistos
+
+
+def test_estavel_com_inimigo_em_pe_nao_levanta_sozinho():
+    from app.engine.resolve import levantar_se_estavel
+
+    world = _caido_depois_da_vitoria(sucessos=3, estavel=True)
+    world["inimigos"] = [{"nome": "Guardião", "vida": 5, "vidaMax": 11, "ativo": True}]
+    assert levantar_se_estavel(world) == "" and world["vida"] == 0
