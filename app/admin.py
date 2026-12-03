@@ -17,7 +17,7 @@ from app.config import Settings
 from app.db import Store
 from app.memory_store import FEEDBACK_STATUS, FEEDBACK_TIPOS
 from app.plans import next_reset_at
-from app.presenca import Presenca
+from app.presenca import TELAS, TIPOS_SAGA, Presenca
 
 POR_PAGINA = 30
 CONTAS_POR_PAGINA = 50
@@ -111,3 +111,23 @@ def instalar_rotas_admin(app: FastAPI, store: Store, settings: Settings,
              "admin": user.username},
             headers={"Cache-Control": "no-store"},
         )
+
+    @app.get("/api/admin/online")
+    async def admin_online(request: Request):
+        user = admin(request)
+        if isinstance(user, JSONResponse):
+            return user
+        agora = clock()
+        sinais = presenca.online(agora)
+        nomes = store.admin_nomes_por_id([s.user_id for s in sinais])
+        aventuras = store.admin_aventuras([(s.user_id, s.onde["sagaId"]) for s in sinais if s.onde.get("sagaId")])
+        jogando = []
+        for s in sinais:
+            if s.user_id not in nomes:
+                continue
+            onde = TELAS.get(s.onde.get("tela") or "", "No jogo")
+            aventura = aventuras.get((s.user_id, s.onde.get("sagaId") or ""))
+            if aventura:
+                onde = f"{TIPOS_SAGA.get(aventura['tipo'], 'Aventura')}: {aventura['titulo']}"
+            jogando.append({"usuario": nomes[s.user_id], "onde": onde, "sessaoDesde": s.inicio, "ultimoSinal": s.ultimo})
+        return JSONResponse({"jogando": jogando, "agora": agora}, headers={"Cache-Control": "no-store"})

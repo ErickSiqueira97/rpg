@@ -13,7 +13,7 @@ from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.datastructures import MutableHeaders
 from starlette.middleware.gzip import GZipMiddleware
@@ -26,7 +26,7 @@ from app.portraits import gallery_portrait, is_gallery_id, portraits_dir, remove
 from app.anilist import AniListError, search_characters
 from app.billing import ACTIVATED, CANCELED, WEBHOOK_CONTRACT, apply_billing_event
 from app.admin import eh_admin, instalar_rotas_admin
-from app.presenca import Presenca
+from app.presenca import Presenca, onde_do_cliente
 from app.config import Settings, load_settings
 from app.db import CharacterLimitError, Store
 from app.gate import Gate
@@ -287,8 +287,23 @@ def create_app(
     async def sair(request: Request):
         token = _token(request)
         if token:
+            quem = store.user_by_token(token)
+            if quem is not None:
+                presenca.sair(quem.id)  # sai de "jogando agora" na hora
             store.revoke_token(token)
         return {"ok": True}
+
+    @app.post("/api/presenca")
+    async def sinal_presenca(request: Request):
+        # Heartbeat leve (~30 s com a aba visível): só memória; o banco recebe o último acesso
+        # no máximo a cada 5 min por conta (app/presenca.py).
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        agora = clock()
+        if presenca.sinal(user.id, agora, onde_do_cliente(await _body(request))):
+            store.tocar_ultimo_acesso(user.id, agora)
+        return Response(status_code=204)
 
     @app.post("/api/sair-de-todas")
     async def sair_de_todas(request: Request):

@@ -17,6 +17,30 @@ ONLINE_SEGUNDOS = 120
 PERSISTIR_SEGUNDOS = 300
 ESQUECER_SEGUNDOS = 3600  # entradas paradas há mais de 1 h saem da memória
 
+# Onde a pessoa está: o cliente manda só uma destas chaves (mais o id da aventura, se estiver numa).
+TELAS = {
+    "cidade": "Cidade (heróis)",
+    "lobby-saga": "Lobby: Saga",
+    "lobby-aventuras": "Lobby: Aventuras",
+    "lobby-duelos": "Lobby: Duelos",
+    "lobby-grupo": "Lobby: Grupo",
+    "loja": "Loja",
+    "aventura": "Aventura",
+    "duelo": "Mesa de duelo",
+    "grupo": "Campanha em grupo",
+}
+TIPOS_SAGA = {"missao": "Missão", "saga": "Saga"}
+
+
+def onde_do_cliente(corpo: dict) -> dict:
+    """Só o que é esperado: a tela (chave conhecida) e o id da aventura. O resto é descartado."""
+    tela = str(corpo.get("tela") or "")
+    onde: dict = {"tela": tela if tela in TELAS else ""}
+    saga = str(corpo.get("sagaId") or "")
+    if tela == "aventura" and 0 < len(saga) <= 64:
+        onde["sagaId"] = saga
+    return onde
+
 
 @dataclass
 class Sinal:

@@ -117,3 +117,15 @@ class AdminStoreMixin:
         with self._lock:
             rows = self._db.execute(f"SELECT id, username FROM users WHERE id IN ({marcas})", user_ids).fetchall()
         return {row["id"]: row["username"] for row in rows}
+
+    def admin_aventuras(self, pares: list[tuple[str, str]]) -> dict[tuple[str, str], dict]:
+        """Título e tipo de cada aventura (saga_id), só se ela for mesmo da conta que mandou o sinal."""
+        info: dict[tuple[str, str], dict] = {}
+        with self._lock:
+            for user_id, saga_id in pares:
+                row = self._db.execute(
+                    "SELECT title, kind FROM sagas WHERE id = ? AND user_id = ?", (saga_id, user_id)
+                ).fetchone()
+                if row:
+                    info[(user_id, saga_id)] = {"titulo": row["title"], "tipo": row["kind"]}
+        return info
