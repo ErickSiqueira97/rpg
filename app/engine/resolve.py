@@ -23,6 +23,7 @@ from app.engine import condicoes as cond
 from app.engine import fontes
 from app.engine import habilidades as habs
 from app.engine import usos
+from app.engine import testes
 from app.engine.dados import montar_pedido
 from app.engine.rng import anotar, registrar_dados, roll_d20, roll_die, roller
 from app.engine.sheet import extra_attacks, hp_at_level_one, proficiency_bonus
@@ -98,10 +99,12 @@ def parse_intent(raw: str) -> dict:
     }
 
 
-def _force_risky(action: str, intent: dict) -> dict:
-    if intent.get("tipo") not in {"nenhum", "", None}:
-        return intent
+def _force_risky(action: str, intent: dict, world: dict | None = None) -> dict:
     text = _fold(action)
+    # Ação comum (subir escada, abrir porta, andar, conversar) só é narrada (app/engine/testes.py).
+    intent = testes.dispensar_trivial(intent, text, world)
+    if intent.get("tipo") not in {"nenhum", "", None} or intent.get("dispensado"):
+        return intent
     forced = dict(intent)
     if re.search(r"\b(ataco|ataque|atacar|golpe|corto|soco|espada|flecha|disparo)\b", text):
         forced.update({"tipo": "ataque", "intencao": "atacar", "atributo": "forca", "forcado": True})
@@ -111,7 +114,8 @@ def _force_risky(action: str, intent: dict) -> dict:
         forced.update({"tipo": "pericia", "pericia": "furtividade", "atributo": "agilidade", "dificuldade": "medio", "intencao": "esconder", "forcado": True})
     elif re.search(r"\b(conven|persuad|minto|engan|intimid|suborn)\b", text):
         forced.update({"tipo": "pericia", "pericia": "persuasao", "atributo": "essencia", "dificuldade": "medio", "intencao": "influenciar", "forcado": True})
-    elif re.search(r"\b(salt|escal|arromb|forc)\b", text):
+    elif re.search(r"\b(salt|escal|arromb|forc)", text) and testes.ha_perigo(text):
+        # Escalar uma escada comum não é arriscado: só força teste quando o texto indica perigo.
         forced.update({"tipo": "pericia", "pericia": "atletismo", "atributo": "forca", "dificuldade": "medio", "intencao": "teste", "forcado": True})
     return forced
 
@@ -281,7 +285,7 @@ def _npc_hook(res: dict, *, character, action: str, intent: dict, seed: str) -> 
         return
     contexto = world.pop("_ctxNpc", None)
     folded = _fold(action)
-    checked = _sanity_intent(_force_risky(action, intent), folded, character.sheet or {})
+    checked = _sanity_intent(_force_risky(action, intent, world), folded, character.sheet or {})
     roll = res.get("rolagem") if isinstance(res.get("rolagem"), dict) else None
     extra = npcs.depois_da_acao(
         world, intent=checked, folded=folded, roll=roll, contexto=contexto,
@@ -370,7 +374,7 @@ def _resolve_action(
             res["linhas"] = [*form_lines, *res["linhas"]]
         return res
 
-    intent = _force_risky(action, intent)
+    intent = _force_risky(action, intent, world)
     folded = _fold(action)
     intent = _sanity_intent(intent, folded, sheet)
     if (world.get("contrato") or {}).get("travado") and (world.get("contrato") or {}).get("fuga") is False:
