@@ -14,3 +14,9 @@ registrado aqui com a origem exata, a licença e o peso que acrescenta.
 | `static/mesa/recursos/sons/rolar-varios.mp3` | Kenney Casino Audio, `dice-throw-1.ogg`, MP3 mono 64 kbps | CC0 | 5.686 B | Vários dados rolando. |
 | `static/mesa/recursos/sons/critico.mp3` | Kenney [Interface Sounds](https://kenney.nl/assets/interface-sounds), `confirmation_001.ogg` (sobe de tom), MP3 mono 64 kbps | CC0 (`License.txt` do pacote) | 2.969 B | Crítico. |
 | `static/mesa/recursos/sons/falha.mp3` | Kenney Interface Sounds, `minimize_006.ogg` (desce de tom, suave), MP3 mono 64 kbps | CC0 | 3.596 B | Falha crítica. |
+| `static/mesa/recursos/texturas/pedra-512.jpg` | ambientCG Marble012, 1K-JPG, Color reduzido para 512 px em tons de cinza | CC0 | 39.558 B | Mesas Pedra Rúnica (pedra escura) e Obsidiana (mármore negro, por diferença). Etapa 4. |
+| `static/mesa/recursos/texturas/madeira-512.jpg` | ambientCG [Wood051](https://ambientcg.com/view?id=Wood051), 1K-JPG, Color reduzido para 512 px | CC0 | 24.342 B | Mesas Taverna e Convés. |
+| `static/mesa/recursos/texturas/tecido-512.jpg` | ambientCG [Fabric048](https://ambientcg.com/view?id=Fabric048), 1K-JPG, Color reduzido para 512 px em tons de cinza | CC0 | 15.530 B | Veludo azul da mesa Observatório. |
+
+Não entraram no repositório: os zips originais, os mapas Normal/Roughness/Displacement/AO, os
+arquivos .blend/.usdc/.mtlx, o `.hdr` original e `Metal032` (nenhum dado ou mesa do jogo é de metal).
