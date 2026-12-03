@@ -275,11 +275,11 @@ test("a explicação da iniciativa some depois das primeiras lutas", async () =>
 test("20 natural: a mesa recebe o momento crítico e o destaque ganha o título CRÍTICO!", async () => {
   const { momentoDoResumo, TEXTO_DO_MOMENTO } = await import("../../static/mesa/mesa-jogo.js");
   assert.equal(momentoDoResumo({ natural: 20 }), "critico");
-  assert.equal(momentoDoResumo({ natural: 1 }), null);
+  assert.equal(momentoDoResumo({ natural: 1 }), "falha");
   assert.equal(momentoDoResumo({ natural: 12, critico: true }), "critico");
   assert.equal(momentoDoResumo({ natural: 12 }), null);
   assert.equal(momentoDoResumo(null), null);
-  for (const [natural, momento] of [[20, "critico"]]) {
+  for (const [natural, momento] of [[20, "critico"], [1, "falha"]]) {
     const host = new No("div");
     const pedidos = [];
     // A área da mesa sai do cartão no fim: guardamos a referência para conferir o destaque.

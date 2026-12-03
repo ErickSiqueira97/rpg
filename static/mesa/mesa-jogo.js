@@ -317,17 +317,18 @@ let mesasCriadas = 0;
 // opcoes.titulo: nome da ação (opcional); opcoes.aoEsperar(bool): avisa quando espera o clique.
 // opcoes.ritmo: "normal" | "rapido" (preferência do perfil); opcoes.aoMudarRitmo(r): o jogador
 // trocou o ritmo no painel, para salvar no perfil. opcoes.pularAnimacao (antigo) vale como "rapido".
-// Momento especial do seu d20: 20 natural (ou crítico do servidor). Só o visual muda.
+// Momento especial do seu d20: 20 natural (ou crítico do servidor) e 1 natural. Só o visual muda.
 export function momentoDoResumo(r) {
   if (!r) return null;
   const natural = r.natural ?? (r.dados || [])[0];
   if (r.critico || natural === 20) return "critico";
+  if (natural === 1) return "falha";
   return null;
 }
 
-export const TEXTO_DO_MOMENTO = { critico: "CRÍTICO!" };
+export const TEXTO_DO_MOMENTO = { critico: "CRÍTICO!", falha: "FALHA CRÍTICA" };
 // Pausa no impacto antes do número aparecer (ms). O Rápido corta pela metade; o Pular zera.
-export const PAUSA_DO_IMPACTO = { critico: 260 };
+export const PAUSA_DO_IMPACTO = { critico: 260, falha: 200 };
 // Padrão de vibração do crítico (o celular decide se vibra; sem suporte, nada acontece).
 export const VIBRACAO_CRITICO = [40, 30, 80];
 
@@ -470,7 +471,7 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     if (placar.lado) destaque.dataset.lado = placar.lado;
     destaque.setAttribute("aria-hidden", "true"); // o mesmo texto fica na lista do cartão
     if (momento) {
-      // Crítico: um título por cima do número (sem movimento, também é texto e cor).
+      // Crítico / falha crítica: um título por cima do número (sem movimento, também é texto e cor).
       destaque.dataset.momento = momento;
       destaque.append(no("span", "mesa-destaque-momento", TEXTO_DO_MOMENTO[momento]));
     }
@@ -488,7 +489,7 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     delete area.dataset.momento;
   }
 
-  // Efeitos de tela do momento: tremor e clarão (crítico), em CSS,
+  // Efeitos de tela do momento: tremor (crítico) ou escurecer e tremor curto (falha), em CSS,
   // valem na mesa 3D e na 2D. Com movimento reduzido o CSS não anima: fica só texto e cor.
   const marcarMomento = (momento) => {
     if (!momento || pulando) return;
