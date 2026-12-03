@@ -22,8 +22,8 @@ export const APARENCIAS = {
     gratis: false,
     face: "#e9897a",
     faceBorda: "#f6c3b4",
-    numero: "#fff8ef",
-    contorno: "rgba(110,30,30,.6)",
+    numero: "#4a1410",
+    contorno: "rgba(255,236,226,.6)",
     rugosidade: 0.5,
     metal: 0.05,
     opacidade: 1,
@@ -47,7 +47,7 @@ export const APARENCIAS = {
     gratis: false,
     face: "#efe2c0",
     faceBorda: "#c79a45",
-    numero: "#b3302a",
+    numero: "#8e1f1a",
     contorno: "rgba(46,32,20,.75)",
     rugosidade: 0.42,
     metal: 0.08,
@@ -59,8 +59,8 @@ export const APARENCIAS = {
   cristal_arcano: {
     nome: "Cristal Arcano",
     gratis: false,
-    face: "#5d7fd6",
-    faceBorda: "#a8c1ff",
+    face: "#4466c4",
+    faceBorda: "#8eaaf2",
     numero: "#ffffff",
     contorno: "rgba(20,30,90,.6)",
     rugosidade: 0.08,
@@ -116,6 +116,19 @@ export const EFEITOS = {
   nenhum: { nome: "Sem efeito", gratis: true, intensidade: 0, duracao: 0 },
   aurea: { nome: "Aura", gratis: false, intensidade: 1.1, duracao: 0.9 },
 };
+
+// Luminância relativa (WCAG) de uma cor "#rrggbb".
+export function luminancia(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return [n >> 16, (n >> 8) & 255, n & 255]
+    .map((c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; })
+    .reduce((a, c, i) => a + c * [0.2126, 0.7152, 0.0722][i], 0);
+}
+
+export function contraste(a, b) {
+  const x = luminancia(a), y = luminancia(b);
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
 
 export function escolher(tabela, id) {
   return tabela[id] || tabela.padrao;

@@ -5,7 +5,7 @@ import * as THREE from "../vendor/three-0.170.0.module.min.js";
 import { RoomEnvironment } from "../vendor/three-r170-addons/RoomEnvironment.js";
 import { modelo, dot, sub, cross, unit } from "./geometria.js";
 import { RAIO, limitesDaMesa, PASSO } from "./fisica.js";
-import { APARENCIAS, ANIMACOES, EFEITOS, escolher } from "./temas.js";
+import { APARENCIAS, ANIMACOES, EFEITOS, escolher, luminancia } from "./temas.js";
 
 const CELULA = 128;
 
@@ -67,6 +67,7 @@ function desenharAtlas(m, lay, ap, papel) {
   g.fillStyle = ap.face;
   g.fillRect(0, 0, canvas.width, canvas.height);
   const sublinhar = m.lados >= 8;
+  const numeroEscuro = luminancia(ap.numero) < luminancia(ap.face);
   lay.faces.forEach((f, i) => {
     // Borda interna clara dá a sensação de chanfro sem custo de geometria.
     g.beginPath();
@@ -89,7 +90,10 @@ function desenharAtlas(m, lay, ap, papel) {
       g.font = `700 ${tam}px Georgia, "Times New Roman", serif`;
       g.textAlign = "center";
       g.textBaseline = "middle";
-      g.lineWidth = Math.max(2, tam / 9);
+      // Número claro: contorno escuro e grosso (lê melhor na tela pequena). Número escuro: contorno
+      // fino, senão o claro do contorno "lava" o número quando a textura reduz no celular.
+      g.lineWidth = numeroEscuro ? Math.max(1.5, tam / 16) : Math.max(2.5, tam / 7);
+      g.lineJoin = "round";
       g.strokeStyle = ap.contorno;
       g.strokeText(texto, 0, 0);
       g.fillStyle = ap.numero;
