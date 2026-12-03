@@ -82,7 +82,7 @@
   function travarFundoComPainel() {
     if (!window.MutationObserver) return;
     function atualizar() {
-      var aberta = document.querySelector("dialog.sheet-drawer[open]");
+      var aberta = document.querySelector("dialog.sheet-drawer[open], dialog.tec-folha[open]");
       raiz.classList.toggle("rolagem-travada", Boolean(aberta));
     }
     new MutationObserver(atualizar).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["open"] });

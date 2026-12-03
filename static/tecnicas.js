@@ -541,9 +541,11 @@
     const acoes = html("div", "tec-det-acoes");
     const naMao = noDeck(dados, t.id);
     const aprender = botao("Aprender", "tec-botao tec-botao-primario", () => ctx.aprender(t.id));
+    aprender.dataset.foco = "aprender";
     aprender.disabled = !(t.estado === "descoberta" && t.situacao === "pronto");
     if (t.estado === "aprendida" || t.estado === "preparada") aprender.hidden = true;
     const deck = botao(naMao ? "Tirar do deck" : "Pôr no deck", "tec-botao", () => (naMao ? ctx.tirar(t.id) : ctx.por(t.id)));
+    deck.dataset.foco = "deck";
     const cheio = !naMao && dados.deck.length >= dados.limiteDeck;
     deck.disabled = !podeIrAoDeck(t) || cheio;
     acoes.append(aprender, deck);
@@ -848,34 +850,46 @@
     srd.append(link);
 
     raiz.append(resumoTopo, abas, colunas, srd);
+    // A folha (<dialog>) nunca sai do lugar: um <dialog> modal tirado do DOM perde o fundo escuro, o foco
+    // preso e a camada de cima, e volta como um bloco solto embaixo da barra. Só o resto é trocado.
     const folha = host.querySelector("dialog.tec-folha");
-    host.replaceChildren(raiz);
-    if (folha) host.append(folha);
+    Array.from(host.children).forEach((no) => { if (no !== folha) no.remove(); });
+    host.prepend(raiz);
     host.classList.add("tecnicas-hub");
     // Folha aberta continua aberta com os dados novos (depois de aprender ou pôr no deck).
     if (folhaAberta && estado.sel && !desktop()) mostrarFolha(host, dados, ctx, estado.sel);
   }
 
+  const dentroDe = (pai, no) => { for (let n = no; n; n = n.parentNode) if (n === pai) return true; return false; };
   function mostrarFolha(host, dados, ctx, id) {
     const t = porId(dados, id);
     if (!t) return;
     const folha = folhaDe(host);
     const corpo = folha.querySelector(".tec-folha-corpo");
+    // Re-renderizar com a folha aberta (pôr ou tirar do deck, aprender) troca só o conteúdo:
+    // a folha continua modal, na mesma rolagem e com o foco no mesmo botão.
+    const jaAberta = folha.open;
+    const rolagem = corpo.scrollTop || 0;
+    const ativo = document.activeElement;
+    const chave = jaAberta && ativo && dentroDe(folha, ativo) && ativo.dataset ? ativo.dataset.foco : null;
     ctx.fecharDetalhe = () => folha.close();
     corpo.replaceChildren(detalhe(t, dados, ctx, true));
     ctx.fecharDetalhe = null;
-    if (!folha.open) {
-      const estado = estadoDe(host);
-      folha.onclose = () => {
-        // Foco volta para a carta que abriu.
-        const volta = host.querySelector(".tec-carta[data-id=\"" + estado.origem + "\"], .tec-mao-carta[data-id=\"" + estado.origem + "\"]");
-        if (volta && volta.focus) volta.focus();
-      };
-      if (folha.showModal) folha.showModal();
-      else folha.open = true;
-    }
-    const primeiro = corpo.querySelector(".fechar-detalhe");
-    if (primeiro && primeiro.focus) primeiro.focus();
+    if (!jaAberta) abrirFolha(host, folha);
+    corpo.scrollTop = jaAberta ? rolagem : 0;
+    const alvo = (chave && corpo.querySelector("[data-foco=\"" + chave + "\"]")) || corpo.querySelector(".fechar-detalhe");
+    if (alvo && alvo.focus) alvo.focus({ preventScroll: true });
+  }
+  function abrirFolha(host, folha) {
+    const estado = estadoDe(host);
+    folha.onclose = () => {
+      // Foco volta para a carta que abriu.
+      const sel = "[data-id=\"" + estado.origem + "\"]";
+      const volta = host.querySelector(".tec-carta" + sel) || host.querySelector(".tec-mao-carta" + sel);
+      if (volta && volta.focus) volta.focus();
+    };
+    if (folha.showModal) folha.showModal();
+    else folha.open = true;
   }
 
   window.rpgTecnicas = {
