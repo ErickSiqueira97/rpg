@@ -13,7 +13,7 @@ from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.datastructures import MutableHeaders
 from starlette.middleware.gzip import GZipMiddleware
@@ -25,7 +25,8 @@ from app.portraits import gallery_portrait, is_gallery_id, portraits_dir, remove
 
 from app.anilist import AniListError, search_characters
 from app.billing import ACTIVATED, CANCELED, WEBHOOK_CONTRACT, apply_billing_event
-from app.admin import instalar_rotas_admin
+from app.admin import eh_admin, instalar_rotas_admin
+from app.presenca import Presenca, onde_do_cliente
 from app.config import Settings, load_settings
 from app.db import CharacterLimitError, Store
 from app.gate import Gate
@@ -176,6 +177,7 @@ def create_app(
     store.session_clock = clock
     store.characters_settings = settings
     tentativas = TentativasLogin()
+    presenca = Presenca()  # quem está jogando agora (memória; ver app/presenca.py)
     # Pagamentos: desligado até haver gateway configurado. "falso" só para testes e desenvolvimento.
     gateway_pagamento = pagamento_gateway if pagamento_gateway is not None else _gateway_pagamento(settings)
     gateway = gateway or build_gateway(settings)
@@ -285,8 +287,23 @@ def create_app(
     async def sair(request: Request):
         token = _token(request)
         if token:
+            quem = store.user_by_token(token)
+            if quem is not None:
+                presenca.sair(quem.id)  # sai de "jogando agora" na hora
             store.revoke_token(token)
         return {"ok": True}
+
+    @app.post("/api/presenca")
+    async def sinal_presenca(request: Request):
+        # Heartbeat leve (~30 s com a aba visível): só memória; o banco recebe o último acesso
+        # no máximo a cada 5 min por conta (app/presenca.py).
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        agora = clock()
+        if presenca.sinal(user.id, agora, onde_do_cliente(await _body(request))):
+            store.tocar_ultimo_acesso(user.id, agora)
+        return Response(status_code=204)
 
     @app.post("/api/sair-de-todas")
     async def sair_de_todas(request: Request):
@@ -390,7 +407,11 @@ def create_app(
         user = _user(request, store)
         if isinstance(user, JSONResponse):
             return user
-        return _public_user(store, settings, user, clock())
+        dados = _public_user(store, settings, user, clock())
+        # Só a conta admin recebe a chave (mostra o link "Painel ADM"); para as outras ela nem aparece.
+        if eh_admin(settings, user.username):
+            dados["admin"] = True
+        return dados
 
     @app.post("/api/eu/preferencias")
     async def preferencias(request: Request):
@@ -1616,12 +1637,13 @@ def create_app(
         # A página sempre confere a versão nova; CSS/JS têm ?v= e podem ficar em cache.
         return FileResponse(f"{STATIC}/index.html", headers={"Cache-Control": "no-cache"})
 
-    instalar_rotas_admin(app, store, settings)
+    instalar_rotas_admin(app, store, settings, clock, presenca)
 
     @app.get("/admin")
     async def pagina_admin():
-        # A página é só a casca; os dados vêm de /api/admin/*, que confere o papel de admin.
-        return FileResponse(f"{STATIC}/admin.html", headers={"Cache-Control": "no-cache", "X-Robots-Tag": "noindex"})
+        # A página é só uma casca neutra, sem dados nem menção a admin: o login fica no navegador
+        # (token no localStorage), então quem confere o papel é /api/admin/*, que dá 401/403.
+        return FileResponse(f"{STATIC}/admin.html", headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
 
     @app.get("/favicon.ico", include_in_schema=False)
     async def favicon():
