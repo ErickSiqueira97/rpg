@@ -145,6 +145,10 @@ def merge_satchel(current: dict | None, world: dict) -> dict:
 
     merged = dict(base)
     merged.pop("runas", None)
+    # O que a missão trouxe ganha o selo "Novo" na mochila até a pessoa abrir a aba.
+    ganhos = [name for key, amount in added.items() for name in [n for n in final_items if _item_key(n) == key][:amount]]
+    if ganhos:
+        merged["novos"] = [*(base.get("novos") or []), *ganhos][-20:]
     merged.update({
         "inventario": inventory,
         "equipados": equipped,

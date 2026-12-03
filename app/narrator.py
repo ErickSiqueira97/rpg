@@ -488,7 +488,22 @@ class Narrator:
                     sheet = grant_xp(sheet, premio_guardiao["xp"], character.attributes["vigor"])
                     sheet = recompute_pe(sheet, character.attributes)
                     world["vidaMax"] = sheet.get("vidaMax") or world.get("vidaMax")
+                    # O item entra já na mochila do herói (a da cidade), uma vez por missão (chave
+                    # idempotente), e também na da missão para poder ser usado agora. A foto do
+                    # início da missão ganha o item junto: no fim, a diferença não o soma de novo.
+                    from app.poderes_mundo import entregar_na_mochila
+
+                    _res, mochila = self.store.mutate_satchel(
+                        user.id, character.id,
+                        lambda satchel: entregar_na_mochila(satchel, f"guardiao:{saga_id}", premio_guardiao["item"]),
+                    )
+                    if mochila is not None:
+                        character.satchel = mochila
                     world["inventario"] = [*(world.get("inventario") or []), premio_guardiao["item"]]
+                    if isinstance(world.get("mochilaInicial"), dict):
+                        inicial = dict(world["mochilaInicial"])
+                        inicial["inventario"] = [*(inicial.get("inventario") or []), premio_guardiao["item"]]
+                        world["mochilaInicial"] = inicial
                     world["recompensaGuardiaoPaga"] = True
                     world["eventos"] = [*(world.get("eventos") or []), {"estado": "registrado", "tipo": "recompensa",
                                                                          "titulo": premio_guardiao["linha"],

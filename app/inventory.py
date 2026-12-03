@@ -73,6 +73,11 @@ def painel(world: dict, equipamento: dict) -> dict:
         for slot, nome in SLOT_NAMES.items()
     ]
     mochila = agrupar(list(world.get("inventario") or []), equipamento.get("paraEquipar"))
+    # Selo "Novo": o que entrou na mochila (recompensa ou fim de missão) até a pessoa abrir a aba.
+    novos = {chave_item(nome) for nome in (world.get("novos") or [])}
+    for linha in mochila:
+        if linha["chave"] in novos:
+            linha["novo"] = True
     presentes = {linha["grupo"] for linha in mochila}
     return {
         "espacos": espacos,

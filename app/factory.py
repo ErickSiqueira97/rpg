@@ -34,7 +34,7 @@ from app.missions import CATALOG as MISSIONS_CATALOG
 from app.missions import STARTER, mission_by_id
 from app.sagas import SAGAS, aplicar_entrada, contexto_campanha, memoria_inicial, pode_jogar
 from app.sagas import publica as publica_saga
-from app.mapas import POS_NO_MUNDO, mapa_da_missao, mapa_da_saga
+from app.mapas import POS_NO_MUNDO, mapa_da_missao, mapa_da_saga, objetivo_do_marco
 from app.banners import banner as banner_da_historia
 from app.moderation import Moderator
 from app.narrator import GameEvent, Narrator, new_saga_world
@@ -1056,7 +1056,9 @@ def create_app(
                     # Campos novos (opcionais): o mapa da missão em prévia e o lugar no mundo.
                     "mapaId": "missao-" + script.id,
                     "pos": POS_NO_MUNDO.get(script.id),
-                    "objetivos": [{"id": m[0], "titulo": m[1]} for m in script.markers],
+                    # "titulo" é o marco cumprido; "objetivo", o que fazer antes de cumprir (prévia).
+                    "objetivos": [{"id": m[0], "titulo": m[1], "objetivo": objetivo_do_marco(script.id, m[0], m[1])}
+                                  for m in script.markers],
                     "mapa": mapa_da_missao(script.id),
                     "banner": banner_da_historia(script.id, script.title, script.place, script.objective),
                 }
@@ -1120,6 +1122,24 @@ def create_app(
         if character is None:
             return _erro(404, "nao_encontrado", "Ficha não encontrada.")
         return _cidade_payload(character)
+
+    @app.post("/api/personagens/{character_id}/mochila/vista")
+    async def mochila_vista(character_id: str, request: Request):
+        """A pessoa abriu a mochila: os itens deixam de ter o selo "Novo"."""
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+
+        def limpar(satchel: dict) -> dict:
+            if not satchel.get("novos"):
+                return {"ok": True, "repetida": True}
+            satchel.pop("novos", None)
+            return {"ok": True}
+
+        resultado, mochila = store.mutate_satchel(user.id, character_id, limpar)
+        if mochila is None:
+            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
+        return {"ok": True}
 
     @app.post("/api/personagens/{character_id}/loja")
     async def comprar_na_cidade(character_id: str, request: Request):

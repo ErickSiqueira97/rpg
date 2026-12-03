@@ -3663,3 +3663,30 @@ body:has(#jogo:not([hidden])) > .barra-superior #abrir-feedback { display: none;
 /* Item 8: recompensa do inimigo final, logo depois da narração do turno. */
 #log .recompensa-linha { margin: 0.5rem 0 0.75rem; padding: 0.4rem 0.7rem; border-left: 3px solid var(--ouro); font: 600 1rem/1.4 var(--texto); color: var(--tinta); }
 @media (prefers-reduced-motion: no-preference) { #log .recompensa-linha { animation: tela-entra 260ms ease-out; } }
+
+/* =====================================================================
+   Novato, rodada 2, item 1: no celular, com o hub no topo (depois de criar, de tocar em Jogar ou
+   no herói), o boneco inteiro e os 9 espaços cabem acima da barra de baixo sem rolar. O boneco
+   escala pela altura livre: 100dvh menos a barra (com a área segura) e o que fica em volta dele
+   (cabeçalho do hub numa linha, abas, botão Ampliar e as duas fileiras de espaços).
+   ===================================================================== */
+@media (max-width: 40rem) {
+  #lobby .hub-cabecalho { align-items: center; }
+  #lobby .hub-cabecalho > div:first-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.6rem; min-width: 0; }
+  #lobby .hub-cabecalho h2 { font-size: 1.5rem; line-height: 1.1; }
+  #lobby #hub-nome::after { display: none; }
+  #lobby .hub-cabecalho #hub-classe { margin: 0; }
+  #lobby #hub > [role="tablist"] { margin-top: 0.25rem; }
+  :root { --boneco-em-volta: 23.5rem; }
+  .gravura .inv-figura { max-height: none; }
+  .gravura .inv-vitrine { max-width: clamp(7rem, calc((100dvh - var(--barra-baixo) - var(--boneco-em-volta)) * 0.69), 18rem); }
+}
+
+/* Rodada 2, item 2: selo "Novo" no item que acabou de entrar na mochila. */
+.gravura .inventario .inv-celula { position: relative; }
+.gravura .inventario .inv-novo { position: absolute; top: 0.15rem; right: 0.15rem; padding: 0.05rem 0.35rem; border-radius: 0.6rem; background: var(--carmim); color: #fff8ea; font: 600 var(--fs-min)/1.2 var(--texto); letter-spacing: 0.04em; pointer-events: none; }
+
+/* Rodada 2, item 3: etapas antes de cumprir como objetivos com caixa vazia; cumpridas, com a marca. */
+.hist-ato-caixa { display: inline-block; width: 0.85em; height: 0.85em; margin-right: 0.15rem; border: 1.5px solid currentColor; border-radius: 2px; vertical-align: -0.08em; color: var(--sepia, #5a3f27); }
+.hist-ato-caixa[data-caixa="feita"] { background: var(--ouro, #a8822a); border-color: var(--ouro, #a8822a); }
+#jogo .marcos li[data-feito="false"]::before { content: ""; display: inline-block; width: 0.7em; height: 0.7em; margin: 0 0.4em 0 0.1em; border: 1.5px solid currentColor; border-radius: 2px; vertical-align: -0.05em; }
