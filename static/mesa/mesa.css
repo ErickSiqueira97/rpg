@@ -138,6 +138,8 @@
 .mesa-jogo-resumo[data-resultado="sucesso"] { color: var(--ouro-texto, var(--ouro, #d4b06a)); }
 .mesa-jogo-resumo[data-resultado="critico"] { color: var(--ouro, #d4b06a); text-shadow: 0 0 8px rgba(212, 176, 106, 0.45); }
 .mesa-jogo-resumo[data-resultado="falha"] { color: var(--vida, #e05252); }
+.mesa-jogo-resumo[data-lado="inimigo"][data-resultado="sucesso"] { color: var(--vida, #e05252); }
+.mesa-jogo-resumo[data-lado="inimigo"][data-resultado="falha"] { color: #2e6b3a; }
 .mesa-jogo-fim { padding-bottom: 0.5rem; }
 
 /* Faixa do passo, acima da mesa, com ALTURA FIXA (4 linhas reservadas): nada abaixo dela se
@@ -168,6 +170,9 @@
 .mesa-faixa[data-tom="sucesso"] .mesa-faixa-linha:first-of-type { color: #8fd694; }
 .mesa-faixa[data-tom="falha"] .mesa-faixa-linha:first-of-type { color: #ff8a7a; }
 .mesa-faixa[data-tom="critico"] .mesa-faixa-linha:first-of-type { color: #ffd36b; }
+.mesa-faixa[data-quem="inimigo"][data-tom="sucesso"] .mesa-faixa-linha:first-of-type { color: #ff8a7a; }
+.mesa-faixa[data-quem="inimigo"][data-tom="falha"] .mesa-faixa-linha:first-of-type { color: #8fd694; }
+.mesa-faixa[data-quem="inimigo"][data-tom="critico"] .mesa-faixa-linha:first-of-type { color: #e0a84a; }
 
 /* Cartão final: cada ataque (o seu e o de cada inimigo) com o mesmo placar, em ordem. */
 .mesa-jogo-placar-item { padding: 0.2rem 0; }
@@ -192,6 +197,10 @@
 .mesa-destaque-contra { font: italic 1rem/1.2 Georgia, serif; color: #d8ccb0; }
 .mesa-destaque-selo { margin-top: 0.15rem; padding: 0.2rem 0.9rem; border: 2px solid var(--tom, #e9c97b); color: var(--tom, #e9c97b); font: 700 1.15rem/1.2 Georgia, serif; text-transform: uppercase; letter-spacing: 0.1em; }
 .mesa-destaque[data-tom="critico"] .mesa-destaque-selo { background: var(--tom); color: #2a1a05; }
+/* Ataque do inimigo, do ponto de vista de quem joga: acerto dele é ruim (vermelho),
+   erro dele é bom (verde, tracejado). O selo continua dizendo Acerto/Erro/Crítico. */
+.mesa-destaque[data-lado="inimigo"][data-tom="sucesso"] { --tom: #ff7a6b; border-style: solid; }
+.mesa-destaque[data-lado="inimigo"][data-tom="falha"] { --tom: #8fd694; border-style: dashed; }
 /* Crítico do inimigo: vermelho escuro com ouro velho, para não parecer o seu. */
 .mesa-destaque[data-lado="inimigo"][data-tom="critico"] { --tom: #c9902a; background: rgba(60, 8, 10, 0.92); }
 .mesa-destaque[data-lado="inimigo"][data-tom="critico"] .mesa-destaque-selo { background: #7a1418; color: #f0c66b; border-color: #c9902a; }

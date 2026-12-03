@@ -556,7 +556,7 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
         lancar.textContent = etapa.dados.length > 1 ? `Lançar os ${etapa.dados.length} d20` : "Lançar o d20";
         caixa.dataset.esperando = "true";
         dica.hidden = false;
-        await esperarClique(lancar);
+        await esperarClique(lancar, () => folgaDoHud(barra, lancar));
         delete caixa.dataset.esperando;
         dica.hidden = true;
         opcoes.aoEsperar && opcoes.aoEsperar(false);
@@ -639,7 +639,40 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
   return caixa;
 }
 
-function esperarClique(botao) {
+// HUD preso no alto (Vida/PE/XP da missão). Depois de rolar até o "Lançar o d20", a barra com o
+// Pular pode parar colada embaixo dele: devolve a rolagem para deixar FOLGA_HUD px de folga,
+// desde que o Lançar continue inteiro na tela (e dentro da crônica, se ela rola por conta própria).
+export const FOLGA_HUD = 12;
+function rolador(el) {
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    const o = getComputedStyle(p).overflowY;
+    if ((o === "auto" || o === "scroll") && p.scrollHeight > p.clientHeight) return p;
+  }
+  return null;
+}
+export function folgaDoHud(barra, lancar, hud = typeof document !== "undefined" && document.querySelector && document.querySelector("#cena-estado")) {
+  if (!hud || !barra.getBoundingClientRect || typeof window === "undefined") return 0;
+  const falta = () => hud.getBoundingClientRect().bottom + FOLGA_HUD - barra.getBoundingClientRect().top;
+  const cronica = rolador(barra);
+  // Mede de novo a cada passo: rolar a página também pode mover o HUD (sticky).
+  for (let i = 0; i < 4 && falta() > 0.5; i++) {
+    const f = Math.ceil(falta());
+    // 1) a crônica sobe de volta, se o Lançar ainda couber nela;
+    if (cronica && cronica.scrollTop > 0) {
+      const sobra = cronica.getBoundingClientRect().bottom - 8 - lancar.getBoundingClientRect().bottom;
+      const passo = Math.min(f, Math.floor(sobra), cronica.scrollTop);
+      if (passo > 0) { cronica.scrollTop -= passo; continue; }
+    }
+    // 2) senão, a página, se o Lançar ainda couber na janela.
+    const sobraJanela = window.innerHeight - 8 - lancar.getBoundingClientRect().bottom;
+    const passo = Math.min(f, Math.floor(sobraJanela), window.scrollY);
+    if (passo > 0) window.scrollBy(0, -passo);
+    else break;
+  }
+  return Math.max(0, falta());
+}
+
+function esperarClique(botao, depoisDeRolar) {
   return new Promise((resolve) => {
     botao.hidden = false;
     botao.disabled = false;
@@ -648,6 +681,7 @@ function esperarClique(botao) {
     botao.focus({ preventScroll: true });
     // A crônica rola só o bastante para o botão aparecer inteiro (a barra de cima continua à vista).
     if (botao.scrollIntoView) botao.scrollIntoView({ block: "nearest" });
+    if (depoisDeRolar) depoisDeRolar();
     botao.addEventListener("click", () => {
       botao.hidden = true;
       delete botao.dataset.pendente;

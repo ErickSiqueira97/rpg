@@ -114,7 +114,7 @@ _EXTRAS = {
     },
     "mesa_lance_arcano": {
         "nome": "Lance Arcano", "categoria": "cosmetico", "raridade": "raro", "empilhavel": False,
-        "descricao": "Animação da mesa: os dados surgem de um lampejo antes de cair. Só visual; mesma duração máxima.",
+        "descricao": "Animação da mesa: um clarão arcano no arremesso, arestas acesas e um rastro curto. Só visual; um pouco mais longo que o Lance comum.",
         "origem": ["diamantes"], "mecanica": {}, "preco": {"diamantes": 80},
         "cosmetico": {"encaixe": "animacao", "visual": "arcano"},
     },
