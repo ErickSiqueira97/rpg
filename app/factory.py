@@ -1121,6 +1121,24 @@ def create_app(
             return _erro(404, "nao_encontrado", "Ficha não encontrada.")
         return _cidade_payload(character)
 
+    @app.post("/api/personagens/{character_id}/mochila/vista")
+    async def mochila_vista(character_id: str, request: Request):
+        """A pessoa abriu a mochila: os itens deixam de ter o selo "Novo"."""
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+
+        def limpar(satchel: dict) -> dict:
+            if not satchel.get("novos"):
+                return {"ok": True, "repetida": True}
+            satchel.pop("novos", None)
+            return {"ok": True}
+
+        resultado, mochila = store.mutate_satchel(user.id, character_id, limpar)
+        if mochila is None:
+            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
+        return {"ok": True}
+
     @app.post("/api/personagens/{character_id}/loja")
     async def comprar_na_cidade(character_id: str, request: Request):
         user = _user(request, store)

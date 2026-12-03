@@ -1044,6 +1044,11 @@
         b.setAttribute("aria-label", b.getAttribute("aria-label") + ", melhora o equipamento atual");
       }
       b.append(moldura, html("span", "inv-celula-nome", rotulo(l.nome)));
+      // Selo "Novo": entrou na mochila (recompensa ou fim de missão) e a pessoa ainda não abriu a aba.
+      if (l.novo) {
+        b.append(html("span", "inv-novo", "Novo"));
+        b.setAttribute("aria-label", b.getAttribute("aria-label") + ", novo");
+      }
       // 3c: o que muda se vestir (setas + palavra), quando a classe usa o item.
       const resumo = l.equipar && l.equipar.permitido !== false ? resumoDaTroca(l.equipar.comparacao) : null;
       if (resumo) {
