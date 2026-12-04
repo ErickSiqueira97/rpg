@@ -387,3 +387,114 @@ def test_lobby_tem_boas_vindas_com_fechar_e_versoes_novas():
     assert "/static/app.js?v=98" in html and "/static/gravura.css?v=102" in html
     js = (raiz / "app.js").read_text(encoding="utf-8")
     assert "boasVindasFechadas: true" in js and "esconderBoasVindasSeJogou(sagas)" in js
+
+
+# ------------------------------------------------------------------ 7) heróis presos em 0 PV (missões antigas)
+
+# Estados que ficaram gravados antes das correções (PR #28 e item 1 desta branch).
+ESTADOS_ANTIGOS = {
+    # caso do Marcos: 3 sucessos (estável) com o Guardião de pé; antes, nada mais acontecia
+    "estavel_com_guardiao": {"morte": {"sucessos": 0, "falhas": 0, "estavel": True}},
+    # contadores pela metade e a última ação (que falhou) repetida: o bug 1 pulava o teste
+    "acao_repetida": {"morte": {"sucessos": 1, "falhas": 1, "estavel": False}, "ultimaAcao": "ataco o guardião",
+                      "ultimaRolagem": {"tipo": "ataque", "resultado": "falha"}},
+    # ficha de morte velha, sem a chave "estavel"
+    "ficha_sem_estavel": {"morte": {"sucessos": 2, "falhas": 0}},
+    # Implacável estável: o inimigo ataca o caído e a próxima ação volta a ser teste
+    "implacavel": {"dificuldade": "implacavel", "morte": {"sucessos": 0, "falhas": 0, "estavel": True}},
+}
+
+
+@pytest.mark.parametrize("nome", sorted(ESTADOS_ANTIGOS))
+def test_preso_antigo_volta_sozinho_com_as_regras_novas(nome):
+    from app.destravar import diagnosticar
+
+    diag = diagnosticar(_caido(**ESTADOS_ANTIGOS[nome]))
+    assert diag["voltaSozinho"], diag
+
+
+def test_preso_que_nao_volta_sozinho_e_detectado():
+    from app.destravar import diagnosticar
+
+    # Estável numa rodada de grupo que ficou gravada numa missão solo: os inimigos não recuam nem atacam.
+    diag = diagnosticar(_caido(rodadaGrupo=3, morte={"sucessos": 0, "falhas": 0, "estavel": True}))
+    assert not diag["voltaSozinho"], diag
+
+
+async def _presos_no_banco(http, store):
+    """Três contas: uma presa que volta sozinha, uma que não volta e uma de pé (não entra)."""
+    contas = {}
+    for usuario, extra in (("volta", ESTADOS_ANTIGOS["acao_repetida"]),
+                           ("trava", {"rodadaGrupo": 3, "morte": {"sucessos": 0, "falhas": 0, "estavel": True}}),
+                           ("depe", None)):
+        headers = await _conta(http, usuario)
+        heroi = (await http.post("/api/personagens", headers=headers, json=FICHA)).json()["id"]
+        saga_id = (await http.post("/api/sagas", headers=headers, json={"personagemId": heroi})).json()["id"]
+        user_id = store.user_by_token(headers["Authorization"][7:]).id
+        world = store.saga_memory(user_id, saga_id)["mundo"]
+        if extra is not None:
+            world.update(vida=0, condicoes=["inconsciente", "caido"], caiuA0=True,
+                         inimigos=[_guardiao(vida=5)], **extra)
+            world["inventario"] = [*world.get("inventario", []), "Corda"]  # achou na missão
+            store.save_world(user_id, saga_id, world)
+        contas[usuario] = {"headers": headers, "heroi": heroi, "saga": saga_id, "user": user_id}
+    return contas
+
+
+@pytest.mark.asyncio
+async def test_listar_presos_so_le_e_diz_quem_precisa_destravar(tmp_path):
+    import hashlib
+
+    import httpx
+
+    from app.destravar import abrir_so_leitura, listar_presos
+
+    app = _app(tmp_path)
+    store = app.state.store
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as http:
+        await _presos_no_banco(http, store)
+    banco = tmp_path / "rpg.sqlite"
+    store.close()
+    antes = hashlib.sha256(banco.read_bytes()).hexdigest()
+    conexao = abrir_so_leitura(str(banco))
+    presos = {p["usuario"]: p for p in listar_presos(conexao)}
+    with pytest.raises(Exception):
+        conexao.execute("UPDATE sagas SET title = 'x'")  # só leitura de verdade
+    conexao.close()
+    assert set(presos) == {"volta", "trava"}
+    assert presos["volta"]["voltaSozinho"] is True
+    assert presos["trava"]["voltaSozinho"] is False
+    assert hashlib.sha256(banco.read_bytes()).hexdigest() == antes  # nada gravado
+
+
+@pytest.mark.asyncio
+async def test_destravar_encerra_so_a_missao_presa_sem_recompensa_e_com_vida_cheia(tmp_path):
+    import httpx
+
+    from app.destravar import destravar
+
+    app = _app(tmp_path)
+    store = app.state.store
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as http:
+        contas = await _presos_no_banco(http, store)
+        trava = contas["trava"]
+        ficha_antes = store.get_character(trava["user"], trava["heroi"]).sheet
+        runas_antes = store.wallet_balance("personagem", trava["heroi"], "runas")
+        outras = {k: store.saga_memory(v["user"], v["saga"])["mundo"] for k, v in contas.items() if k != "trava"}
+        feitos = destravar(store, [trava["saga"]], admin="teste", now=1)
+        assert [f["usuario"] for f in feitos] == ["trava"]
+        mundo = store.saga_memory(trava["user"], trava["saga"])["mundo"]
+        assert mundo["objetivoStatus"] == "abandonada" and mundo["vida"] == mundo["vidaMax"]
+        assert "caido" not in mundo["condicoes"] and mundo["morte"] == {"sucessos": 0, "falhas": 0, "estavel": False}
+        # Sem recompensa e nada mais da conta muda: ficha (XP) e Runas iguais; a mochila da missão volta.
+        assert store.get_character(trava["user"], trava["heroi"]).sheet == ficha_antes
+        assert store.wallet_balance("personagem", trava["heroi"], "runas") == runas_antes
+        cidade = (await http.get(f"/api/personagens/{trava['heroi']}/cidade", headers=trava["headers"])).json()
+        assert "Corda" in cidade["inventario"]
+        # As outras missões não foram tocadas; repetir não faz nada.
+        for k, v in contas.items():
+            if k != "trava":
+                assert store.saga_memory(v["user"], v["saga"])["mundo"] == outras[k]
+        assert destravar(store, [trava["saga"]], admin="teste", now=2) == []
+        assert any(l["acao"] == "destravar_preso_0pv" for l in store.admin_log())
+    store.close()
