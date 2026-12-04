@@ -25,6 +25,7 @@ from app.narrador_unico import acao_sem_risco, como_bloco, ler_resposta_unica, m
 from app.missions import format_script, mission_by_id, opening_command
 from app.sagas import ajustar_reputacao, formatar_campanha, nomes_do_elenco, registrar_conclusao
 from app.moderation import Moderator
+from app.limite_ia import limite_do_jogador, mensagem_limite
 from app.plans import daily_limit, day_key, effective_plan, llm_route, next_reset_at
 from app.wallet import pagar_recompensa
 from app import echo as eco
@@ -314,6 +315,16 @@ class Narrator:
         CHAMADAS_DO_TURNO.set([])
         USO_DO_TURNO.set([])
         try:
+            # Limite diário de turnos com IA por jogador (NARRADOR_TURNOS_IA_DIA). Ação repetida não usa IA.
+            limite_ia = None if reserva else limite_do_jogador(self.store, self.settings, user)
+            if (limite_ia is not None and self.store.turnos_ia_do_dia(user.id, day) >= limite_ia
+                    and not (player_text and self.store.get_roll(saga_id, key) is None
+                             and acao_repetida(memory["mundo"], player_text))):
+                texto_limite, reset = mensagem_limite(limite_ia, now, self.settings.day_offset_hours)
+                relogio.registrar(saga_id, "limite_ia")
+                yield GameEvent("cota", {"codigo": "limite_ia", "mensagem": texto_limite, "limite": limite_ia,
+                                         "usados": limite_ia, "resetEm": reset}, 429)
+                return
             if cobrar:
                 allowed, used = self.store.consume_turn(user.id, day, limit)
                 if not allowed:
@@ -796,6 +807,8 @@ class Narrator:
                 yield GameEvent("erro", JA_COMECOU, 400)
                 return
             saved = True
+            if any(e.get("motivo") == "ok" for e in (USO_DO_TURNO.get() or [])):
+                self.store.contar_turno_ia(user.id, day)
             self.store.clear_pending_rolls(saga_id)
             if mission_terminal(world):
                 self._sync_satchel(user, character, saga_id)

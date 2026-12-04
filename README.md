@@ -132,6 +132,7 @@ O app lê o ambiente na subida (e um arquivo `.env` na pasta do projeto, sem sob
 | `NARRADOR_PESOS` | Capacidade diária estimada de cada provedor (turnos/dia), usada como peso do rodízio: `gemini:250,groq:100`. Padrão: gemini 250, groq 100, huggingface 10, openrouter 50, cloudflare 300; provedor fora da lista vale 100 |
 | `NARRADOR_TPM` | Limite de tokens por minuto por provedor (`groq:8000`, o padrão). Antes de mandar, entrada estimada + `max_tokens`; não cabendo no minuto, vai direto ao próximo |
 | `NARRADOR_PREFERENCIA` | Folga do 1º provedor da fila (o Gemini) no rodízio, de 0 a 1 (padrão 0.25): ele vai primeiro enquanto gastou até 25 pontos percentuais a mais da capacidade do dia que os outros |
+| `NARRADOR_TURNOS_IA_DIA` | Turnos com IA por jogador por dia (padrão 40; `0` = sem limite). Contas de teste e admins ficam fora. Ao atingir, o jogador vê quando renova (meia-noite do jogo). Ação repetida e turno que falhou não contam. Sem cobrança nem tela de compra |
 | `NARRADOR_MAX_TOKENS_UNICA`, `NARRADOR_MAX_TOKENS_CURTA` | `max_tokens` da resposta única (1100) e da narração de ação sem risco (400) |
 | `LLM_PAID_API_KEY`, `LLM_PAID_MODEL`, `LLM_PAID_API_BASE` | Rota dos jogadores `paid`. `API_BASE` só se o provedor exigir URL própria |
 
