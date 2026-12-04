@@ -220,3 +220,89 @@ def test_cliente_mostra_o_psiquico_e_a_versao_do_modulo_mudou():
     assert js.count("placar.psiquico") >= 2  # cartão e destaque por cima da mesa
     for nome in ("app.js", "grupo.js", "duelos.js"):
         assert "mesa-jogo.js?v=18" in (raiz / nome).read_text(encoding="utf-8")
+
+
+# ------------------------------------------------------------------ item 3: proteções de vida
+
+
+def forcar_d6_do_recuo(monkeypatch, valor):
+    original = R.roll_die
+
+    def falso(rng, lados):
+        if str(getattr(rng, "origem", "")).endswith("|recuo"):
+            random.Random.randint(rng, 1, lados)
+            registro = rng_mod._REGISTRO.get()
+            if registro is not None:
+                registro.append({"origem": rng.origem, "lados": lados, "valor": valor})
+            return valor
+        return original(rng, lados)
+
+    monkeypatch.setattr(R, "roll_die", falso)
+
+
+def test_fora_de_combate_o_recuo_nunca_baixa_de_1_pv(monkeypatch):
+    forcar_d20(monkeypatch)
+    forcar_d6_do_recuo(monkeypatch, 6)
+    res = turno("uso Voz de Bronze no vigia", ficha(deck=["magia_ordem_mental"]), mundo(vida=3, inimigos=False))
+    assert res["mundo"]["vida"] == 1 and not res["mundo"].get("caiuA0")
+    assert recuo(res) == 2  # 6 no dado, 2 aplicados: fica com 1 PV
+    assert any("fica com 1 PV" in l for l in res["linhas"])
+    assert res["rolagem"]["psiquico"] == 2 and res["rolagem"]["psiquicoD6"] == 6 and res["rolagem"]["psiquicoPoupado"]
+    assert res["mesa"]["resumo"]["psiquicoPoupado"] is True
+    grupo = next(g for g in res["mesa"]["grupos"] if g["rotulo"] == "Recuo de Rancor")
+    assert grupo["dados"] == [{"tipo": "d6", "valor": 6}] and grupo["pv"] == {"antes": 3, "depois": 1}
+
+
+def test_fora_de_combate_com_1_pv_o_recuo_nao_tira_nada(monkeypatch):
+    forcar_d20(monkeypatch)
+    forcar_d6_do_recuo(monkeypatch, 4)
+    res = turno("uso Folhear o Amanhã", ficha(deck=["magia_adivinhacao"]), mundo(vida=1, inimigos=False))
+    assert res["mundo"]["vida"] == 1
+    linha = next(l for l in res["linhas"] if "Recuo de Rancor" in l)
+    assert "d6 = 4" in linha and "sem dano" in linha
+    assert res["rolagem"]["psiquico"] == 0 and res["rolagem"]["psiquicoD6"] == 4
+
+
+def test_tecnica_que_derruba_o_ultimo_inimigo_nao_deixa_o_heroi_preso_em_0_pv(monkeypatch):
+    """Sem inimigo de pé depois da técnica, não há luta para resolver o caído: o recuo para em 1 PV."""
+    forcar_d20(monkeypatch)
+    forcar_d6_do_recuo(monkeypatch, 6)
+    world = mundo(vida=2)
+    world["inimigos"][0]["vida"] = 10
+    res = turno("uso Lacre do Avesso no guarda", ficha(deck=["magia_selamento"]), world)
+    assert res["mundo"]["inimigos"][0].get("selado") and res["mundo"]["vida"] == 1
+    assert not res["mundo"].get("caiuA0") and "inconsciente" not in (res["mundo"].get("condicoes") or [])
+
+
+def test_em_combate_o_recuo_pode_derrubar_e_valem_os_testes_contra_a_morte(monkeypatch):
+    forcar_d20(monkeypatch)
+    forcar_d6_do_recuo(monkeypatch, 6)
+    res = turno("uso Toque do Rancor no guarda", ficha(deck=["rancor_toque"]), mundo(vida=3))
+    m = res["mundo"]
+    assert m["vida"] == 0 and m.get("caiuA0") and not m.get("morto")
+    assert any("0 PV" in l and "contra a morte" in l for l in res["linhas"])
+    assert m["morte"]["falhas"] <= 2  # o recuo em si não conta falha; golpes no caído seguem a regra
+    from app.engine.resolve import aviso_caido
+
+    assert aviso_caido(m) or m.get("derrota")
+    if not m.get("derrota") and not (m.get("morte") or {}).get("estavel"):
+        proximo = turno("ataco o guarda", ficha(deck=["rancor_toque"]), m, intent={"tipo": "ataque", "intencao": "atacar"}, seed="s2")
+        assert any("Contra a morte" in l for l in proximo["linhas"])  # a próxima ação é o teste contra a morte
+
+
+def test_recuo_nao_e_dano_massivo_na_saga_brutal(monkeypatch):
+    forcar_d20(monkeypatch)
+    forcar_d6_do_recuo(monkeypatch, 6)
+    world = mundo(vida=1, vidaMax=4)
+    res = turno("uso Toque do Rancor no guarda", ficha(deck=["rancor_toque"]), world, mode="saga", profile="brutal")
+    assert res["mundo"]["vida"] == 0 and not res["mundo"].get("morto")
+    assert res["mundo"].get("causaMorte") != "dano_massivo"
+
+
+def test_pv_temporario_absorve_o_recuo_primeiro(monkeypatch):
+    forcar_d20(monkeypatch)
+    forcar_d6_do_recuo(monkeypatch, 5)
+    sem_golpe = mundo(vida=10, vidaTemp=8)
+    sem_golpe["inimigos"][0]["ataque"] = -50  # o guarda erra: só o recuo conta
+    res = turno("uso Toque do Rancor no guarda", ficha(deck=["rancor_toque"]), sem_golpe)
+    assert res["mundo"]["vida"] == 10 and res["mundo"]["vidaTemp"] == 3

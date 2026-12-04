@@ -4,6 +4,7 @@ Estas escolhas valem até o Erick mudar o desenho. Os números continuam os de `
 
 - Níveis vão de 1 a 20. O teto 10 do plano antigo de missões não entra no motor.
 - 20 natural e 1 natural só decidem jogada de ataque. Teste e salvaguarda usam o total contra a CD. Salvaguarda contra a morte mantém o 1 (duas falhas) e o 20 (volta com 1 PV).
+- 1 natural com 1d6 psíquico é só a fraqueza da Via Rancor (decisão da Sasa, 2026-12-04): vale no d20 de toda técnica de Rancor (ataque, utilidade, vigor, cura), soma ao resto do dano do turno e não vale em teste, salvaguarda, ataque com arma nem técnica de outra Via. Fora de combate o recuo nunca leva abaixo de 1 PV; em combate segue o dano comum (0 PV, testes contra a morte), sem contar como dano massivo.
 - Ficha antiga: atributo + 4, depois +2 em Vigor e +1 em Força, teto 20. PV recalculados pela classe mapeada (Errante vira Sombra, Ocultista vira Exorcista).
 - A IA pode propor `objetivoStatus: concluida`. O XP (300 na missão, 900 na saga) é escrito uma vez pelo motor. A IA não envia número de XP.
 - Itens, PV, PE, condições e morte deixam de ser aceitos no JSON de estado da narração. Item só entra por saque do roteiro ou pela loja, nas fases seguintes.
