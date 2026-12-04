@@ -377,6 +377,7 @@ def _resolve_action(
         # Botões de sugestão (a tela mostra no lugar das ideias de sempre); somem no próximo turno.
         world["opcoesRepeticao"] = opcoes_de_repeticao(world, sheet)
         return previous
+    world.pop("ultimaSemTeste", None)  # vale só para a ação seguinte (acao_repetida)
 
     _tick_conditions(world)
     usos.zerar(world, "rodada")
@@ -503,6 +504,10 @@ def _resolve_action(
         res["vezDoInimigo"] = True  # conversar, observar, hesitar, defender-se: o inimigo age
         if world.get("defesa"):
             res["linhas"] = ["🛡️ Postura defensiva (+2 CA e Desvantagem nos ataques contra você)."]
+        elif not (form_lines or move_lines or crime_lines) and not _in_combat(world):
+            # Ação só narrada (sem teste): repetir o mesmo texto depois não muda nada (v99, acao_repetida).
+            res["mundo"]["ultimaAcao"] = action
+            res["mundo"]["ultimaSemTeste"] = action
     prefix = [*form_lines, *move_lines, *crime_lines]
     if prefix:
         res["linhas"] = [*prefix, *(res.get("linhas") or [])]

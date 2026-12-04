@@ -600,7 +600,8 @@ curta resolve: aí o jogador vê a mensagem de "muitas mesas" e o log mostra `mo
 
 - `acao_repetida` compara o texto normalizado (acentos, pontuação, "de novo", ordem, uma palavra a mais,
   erro de digitação) e vale para ação que **falhou** e para ação **sem teste** (marcada em `ultimaSemTeste`
-  no caminho comum do motor, protegida contra o patch da IA). Sucesso, seguir adiante, combate, 0 PV e
+  quando o árbitro diz "nenhum" e o motor só narra; antes esse caminho nem gravava `ultimaAcao`. Protegida
+  contra o patch da IA). Sucesso, seguir adiante, combate, 0 PV e
   itens/técnicas seguem como antes.
 - Na repetição, o árbitro (IA) nem é chamado: resposta curta, sem gastar turno, com 2–3 sugestões da cena
   em botões (os da v98, que a tela já mostrava). Texto livre continua livre.
@@ -624,8 +625,8 @@ curta resolve: aí o jogador vê a mensagem de "muitas mesas" e o log mostra `mo
 
 ## Testes
 
-- Suíte antes: 1153 passando. Depois: **1183 passando**, nenhuma falhando.
-- Novo `tests/test_narrador_v99.py` (30 testes): 429 → espera e tenta no reserva, com log de motivo/status e
+- Suíte antes: 1153 passando. Depois: **1184 passando**, nenhuma falhando.
+- Novo `tests/test_narrador_v99.py` (31 testes): 429 → espera e tenta no reserva, com log de motivo/status e
   sem a chave; 429 até o fim → mensagem amigável; 503; chave inválida não repete; timeout repete 1 vez;
   JSON em bloco de código; JSON ilegível → sem streaming; stream cortado → sem streaming e, sem outra
   resposta, o pedaço; meta de < 5% com 20% de erros; **timeout do narrador depois dos dados → reserva, dano
@@ -649,3 +650,11 @@ curta resolve: aí o jogador vê a mensagem de "muitas mesas" e o log mostra `mo
   os padrões novos. Conferir antes de subir.
 - Nada mudou no `static/` (as sugestões da repetição já tinham botões na v98), então não houve troca de `?v=`.
   three.js, vendor, `.env` e `data/rpg.sqlite` intocados.
+
+### Atualização antes do merge
+
+- **CI**: a `opentelemetry-api` 1.46, publicada hoje, muda `get_logger` e quebra o FastAPI 0.165 em toda
+  requisição (a `main` também quebraria num build novo, inclusive o Docker do deploy). `requirements.txt`
+  agora fixa `opentelemetry-api<1.46`.
+- **Item 2**: um teste instável mostrou que a ação "sem teste" do motor (árbitro "nenhum") não gravava
+  `ultimaAcao`; a repetição só pegava por acaso. Corrigido no ramo sem teste do motor, com teste direto.

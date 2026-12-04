@@ -366,6 +366,8 @@ async def test_repeticao_pela_rota_sse_do_front_responde_curto_com_sugestoes(tmp
     from app.plans import day_key
 
     gateway = _Ao_vivo()
+    # O árbitro falso olha o prompt inteiro (o mundo varia): fixa "sem teste", como o real faz para admirar.
+    gateway.intencao = INTENCAO
     async with _mesa(tmp_path, gateway) as (app, client, headers, sid):
         sse = {**headers, "Accept": "text/event-stream"}
         await client.post(f"/api/sagas/{sid}/turnos", headers=sse, json={"abertura": True})
@@ -624,3 +626,15 @@ async def test_requisicao_lenta_vai_para_o_log(caplog):
     await RequisicaoLenta(lenta, limite=0.01)({"type": "http", "method": "POST", "path": "/api/sagas/x/turnos"}, None, None)
     linhas = [r.getMessage() for r in caplog.records if "requisição lenta" in r.getMessage()]
     assert len(linhas) == 1 and "/api/eu" in linhas[0]
+
+
+def test_acao_sem_teste_pelo_motor_marca_e_a_repeticao_pega():
+    """Sem montar o mundo à mão: o caminho comum do motor (árbitro disse "nenhum") grava a ação."""
+    _, world = _heroi_e_mundo(ultimaAcao="", ultimaSemTeste="")
+    primeira = _agir(world, "Admiro a névoa sobre o cais.")
+    assert not primeira.get("repetida")
+    assert primeira["mundo"]["ultimaSemTeste"] == "Admiro a névoa sobre o cais."
+    segunda = _agir(primeira["mundo"], "admiro a nevoa sobre o cais de novo")
+    assert segunda.get("repetida") is True
+    outra = _agir(primeira["mundo"], "Pergunto ao barqueiro sobre o farol.")
+    assert not outra.get("repetida")
