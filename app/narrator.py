@@ -21,7 +21,7 @@ from app import echo as eco
 from app import memory as memoria
 from app.engine.npcs import mundo_publico, ocultar, ocultar_no_patch, termos_secretos, vazamentos
 from app.engine.npcs import ocultar as npc_ocultar
-from app.engine.resolve import contradicts, ensure_defeated, format_locked, parse_intent, resolve_action
+from app.engine.resolve import acao_repetida, contradicts, ensure_defeated, format_locked, parse_intent, resolve_action
 from app.engine.world import merge_satchel, mission_terminal
 from app.engine.rng import state_seed, turn_key
 from app.engine.sheet import grant_xp, recompute_pe
@@ -73,7 +73,7 @@ PROTECTED_WORLD = (
     "vida", "vidaMax", "vidaTemp", "pe", "peMax", "energia", "energiaMax", "inventario", "equipados",
     "condicoes", "condicaoRodadas", "condicaoSalvar", "condicaoFonte", "usos", "reacaoUsada", "utilidadesUsadas", "exaustao",
     "peleEmprestada", "bonusProximoTeste", "disfarce", "portaAberta", "lugarRevelado", "golpeCarregado", "corrente", "ordemDeMarcha", "heroiChave", "ilusaoCriada", "ordemAceita", "perguntasAoEco", "leituraDoAmanha", "lacreFeito", "morte", "morto", "derrota", "causaMorte",
-    "inimigos", "iniciativa", "dadosVida", "ultimaRolagem", "ultimaLinhas", "ultimaAcao", "julgamentoDisponivel",
+    "inimigos", "iniciativa", "dadosVida", "ultimaRolagem", "ultimaLinhas", "ultimaAcao", "ultimaSemTeste", "julgamentoDisponivel",
     "roteiroId", "recompensaElegivel", "recompensaGuardiaoPaga", "progressoConclusao", "marcosConclusaoRequeridos", "marcosConclusao",
     "formas", "procurado", "pista", "atitudeMercadores", "ultimoCrime", "influenciarBloqueado",
     "lacos", "contrato", "runas", "casa", "seguro", "maiorUsada", "descansoCurto",
@@ -310,11 +310,18 @@ class Narrator:
                     {"role": "user", "content": format_sheet(character) + "\n\n" + format_world(memory["mundo"]) + "\n\nAÇÃO\n" + action},
                 ]
                 relogio.marcar("tokensArbitro", sum(estimate_tokens(m["content"]) for m in arbiter))
+                # Ação repetida fora de combate (v99): o motor responde curto sem precisar do árbitro;
+                # poupa uma chamada de IA (e a cota do minuto) num turno que não muda nada.
+                pular_arbitro = not abertura and acao_repetida(memory["mundo"], player_text or "")
                 try:
-                    with relogio.etapa("arbitro"):
-                        intent_raw, model, provider_prompt, provider_completion = await self._gather(
-                            route, arbiter, expect="json", temperature=0.2
-                        )
+                    if pular_arbitro:
+                        relogio.marcar("arbitro", "repetida")
+                        intent_raw = "{}"
+                    else:
+                        with relogio.etapa("arbitro"):
+                            intent_raw, model, provider_prompt, provider_completion = await self._gather(
+                                route, arbiter, expect="json", temperature=0.2
+                            )
                 except NarratorUnavailable as exc:
                     log_narrator_failure(exc, self.settings.secrets)
                     motivos = tuple(getattr(exc, "motivos", ()) or ())
