@@ -1026,6 +1026,13 @@ class LiteLLMGateway:
         failure.segundos = round(time.monotonic() - inicio, 1)
         raise failure from last_exc
 
+    def provedores_livres(self, route: str = "free") -> int:
+        """Quantos modelos da fila podem ser chamados agora (sem pausa e com folga no minuto)."""
+        attempts = attempts_for(self.settings, route)
+        if not attempts:
+            return -1  # nada configurado: quem chama segue o caminho de sempre (erro de configuração)
+        return len(self.fila.ordenar(attempts, self.settings.max_output_tokens)[0])
+
     def _ordenar(self, attempts: list[Attempt], tokens: int) -> list[Attempt]:
         """Fila desta chamada: sem provedor em pausa nem acima do limite do minuto, pelo rodízio."""
         fila, pulados = self.fila.ordenar(attempts, tokens)
