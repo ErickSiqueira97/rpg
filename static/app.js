@@ -4454,6 +4454,20 @@ function atualizarFimMissao(mundo) {
   fim.dataset.status = mundo.morto || mundo.derrota || status === "falhou" ? "ruim" : status === "concluida" ? "bom" : "neutro";
 }
 
+// Busca o mundo gravado e mostra a tela de fim (Derrota: Recomeçar / Voltar à cidade).
+async function mostrarFimDoServidor() {
+  if (!sagaId) return;
+  try {
+    const saga = await api("/api/sagas/" + sagaId);
+    if (saga && saga.mundo) {
+      mundoAtual = saga.mundo;
+      preencherPainel(saga.mundo, saga.resumo, fichaAtual);
+    }
+  } catch (error) {
+    console.warn("Não foi possível carregar o fim da missão:", error);
+  }
+}
+
 document.querySelector("#fim-voltar").addEventListener("click", () => document.querySelector("#inicio").click());
 document.querySelector("#fim-recomecar").addEventListener("click", async (evento) => {
   const botao = evento.currentTarget;
@@ -4642,6 +4656,9 @@ async function lerEventos(response, atual, acao, contexto = {}) {
         mostrarErro(atual, data.mensagem || "Não foi possível narrar.");
         // Os dados já rolaram para outra frase: devolve a ação travada ao campo.
         if (data.codigo === "rolagem_pendente" && data.acao) document.querySelector("#texto").value = data.acao;
+        // O servidor diz que a missão já acabou (Derrota, morte ou fim): mostra a tela de fim com
+        // Recomeçar / Voltar à cidade em vez de deixar o jogador preso num erro.
+        if (data.codigo === "derrotado" || data.codigo === "missao_encerrada") await mostrarFimDoServidor();
         settled = true;
         resultado = { ok: false, mensagem: data.mensagem || "Não foi possível narrar.", codigo: data.codigo || "", emAndamento: Boolean(data.emAndamento) };
       }
