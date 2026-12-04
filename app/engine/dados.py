@@ -211,7 +211,9 @@ def resumo_mecanico(rolagem: dict | None) -> dict | None:
         "natural": rolagem.get("usado"),
         "total": total,
         "cd": rolagem.get("cd"),
-        "alvo": "CA" if rolagem.get("tipo") in {"ataque", "tecnica"} else "CD",
+        # Ataque (arma ou técnica de ataque) vai contra a CA; teste e salvaguarda (inclusive a de técnica
+        # de condição ou área, que tem "efeito") vão contra a CD.
+        "alvo": "CA" if rolagem.get("tipo") == "ataque" or (rolagem.get("tipo") == "tecnica" and not rolagem.get("efeito")) else "CD",
         "resultado": rolagem.get("resultado"),
         "critico": bool(rolagem.get("critico")),
         "modificadores": [],

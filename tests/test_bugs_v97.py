@@ -235,3 +235,53 @@ def test_tutorial_js_versao_nova_no_index():
 
     html = (Path(__file__).resolve().parent.parent / "static" / "index.html").read_text(encoding="utf-8")
     assert "/static/tutorial.js?v=2" in html
+
+
+# ------------------------------------------------------------------ 4) "contra CA" no ataque de técnica
+
+
+def _modo(tecnica_id):
+    from app.techniques import TECNICAS
+
+    return TECNICAS[tecnica_id].get("modo")
+
+
+def _tecnicas_com_rolagem():
+    from app.techniques import TECNICAS
+
+    return sorted(t for t, d in TECNICAS.items() if d.get("via") and d.get("modo") in ("ataque", "condicao", "area"))
+
+
+@pytest.mark.parametrize("tecnica_id", _tecnicas_com_rolagem())
+def test_linha_da_tecnica_mostra_ca_no_ataque_e_cd_so_na_salvaguarda(monkeypatch, tecnica_id):
+    from test_um_natural_psiquico import TECNICA, ficha, forcar_d20, mundo, turno
+    from app.techniques import TECNICAS
+
+    forcar_d20(monkeypatch, valor=12)
+    via = TECNICAS[tecnica_id]["via"]
+    world = mundo(vida=20)
+    if (TECNICAS[tecnica_id].get("efeito") or {}).get("lacre"):
+        world["inimigos"][0]["vida"] = 10
+    intent = {**TECNICA, "circulo": int(TECNICAS[tecnica_id].get("circulo") or 0)}
+    res = turno(f"uso {TECNICAS[tecnica_id]['nome']} no guarda", ficha(via=via, deck=[tecnica_id], nivel=5), world, intent=intent)
+    linha = next(l for l in res["linhas"] if l.startswith("✨ Técnica"))
+    if _modo(tecnica_id) == "ataque":
+        assert "contra CA " in linha and "CD" not in linha, linha
+        assert res["mesa"]["resumo"]["alvo"] == "CA"
+    else:
+        assert "CD " in linha and "CA" not in linha, linha
+        assert res["mesa"]["resumo"]["alvo"] == "CD"
+
+
+def test_rancor_ataque_mostra_contra_ca_do_inimigo(monkeypatch):
+    from test_um_natural_psiquico import TECNICA, ficha, forcar_d20, mundo, turno
+    from app.techniques import TECNICAS
+
+    ataque = next(t for t, d in sorted(TECNICAS.items()) if d.get("via") == "rancor" and d.get("modo") == "ataque")
+    forcar_d20(monkeypatch, valor=12)
+    world = mundo(vida=20)
+    world["inimigos"][0]["ca"] = 12
+    res = turno(f"uso {TECNICAS[ataque]['nome']} no guarda", ficha(deck=[ataque], nivel=1), world,
+                intent={**TECNICA, "circulo": int(TECNICAS[ataque].get("circulo") or 0)})
+    linha = next(l for l in res["linhas"] if l.startswith("✨ Técnica"))
+    assert "contra CA 12" in linha and "CD 10" not in linha, linha
