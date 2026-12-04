@@ -100,8 +100,9 @@ class NarradorQueInventaPlateia(FakeGateway):
 
 @pytest.mark.asyncio
 async def test_narracao_com_npc_ausente_e_refeita(tmp_path):
+    # Modo de duas chamadas (NARRADOR_CHAMADA_UNICA=0): a reescrita da prosa do narrador.
     settings = Settings(database_path=str(tmp_path / "rpg.sqlite"), fake=True, moderation="off",
-                        trial_turns_per_day=20, free_turns_per_day=20)
+                        trial_turns_per_day=20, free_turns_per_day=20, narrador_chamada_unica=False)
     app = create_app(settings)
     gateway = NarradorQueInventaPlateia()
     app.state.gateway = gateway
