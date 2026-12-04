@@ -84,16 +84,19 @@ function contarExplicacao(armazem = globalThis.localStorage) {
 }
 
 // Texto do resultado mecânico, só com números do motor.
-// 1 natural de Rancor: o recuo psíquico que o servidor aplicou (resumo.psiquico).
+// 1 natural de Rancor: o recuo psíquico que o servidor aplicou (resumo.psiquico; psiquicoD6 é o
+// dado). Fora de combate o recuo não derruba (psiquicoPoupado): o texto diz que fica com 1 PV.
 export function textoDoPsiquico(r) {
-  return r && r.psiquico ? `1 natural! -${r.psiquico} de dano psíquico` : "";
+  if (!r || !(r.psiquicoD6 || r.psiquico)) return "";
+  if (!r.psiquico) return "1 natural! Sem dano psíquico: fora de combate o recuo não derruba";
+  return `1 natural! -${r.psiquico} de dano psíquico` + (r.psiquicoPoupado ? " (fica com 1 PV)" : "");
 }
 
 export function linhasDoResumo(r) {
   // Técnica de cura/vigor/utilidade: o d20 não decide nada, então não há conta a mostrar;
   // só o recuo de Rancor, se o 1 natural veio.
   if (!r) return [];
-  if (r.efeito) return r.psiquico ? [`D20: ${r.natural}`, textoDoPsiquico(r)] : [];
+  if (r.efeito) return textoDoPsiquico(r) ? [`D20: ${r.natural}`, textoDoPsiquico(r)] : [];
   const linhas = [];
   const dados = r.dados || [];
   if (dados.length > 1) linhas.push(`D20: ${dados.join(" e ")} (${r.modo}) → ${r.natural}`);
@@ -107,7 +110,7 @@ export function linhasDoResumo(r) {
     linhas.push(`Resultado: ${res}`);
   }
   if (r.dano) linhas.push(`Dano: ${r.dano}`);
-  if (r.psiquico) linhas.push(textoDoPsiquico(r));
+  if (textoDoPsiquico(r)) linhas.push(textoDoPsiquico(r));
   return linhas;
 }
 
@@ -130,7 +133,7 @@ export function placarDoResumo(r) {
   const dano = r.dano ? `Dano ${r.dano}` : "";
   const d20 = (r.dados || []).length > 1 ? `d20 ${r.dados.join(" e ")} (${r.modo}) → ${natural}` : `d20 ${natural}`;
   const placar = { numero, contra, veredito, tom, dano, d20 };
-  if (r.psiquico) placar.psiquico = textoDoPsiquico(r);
+  if (textoDoPsiquico(r)) placar.psiquico = textoDoPsiquico(r);
   return placar;
 }
 

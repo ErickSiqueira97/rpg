@@ -164,3 +164,10 @@ test("1 natural de Rancor: o resumo e o placar mostram o dano psíquico do servi
   const recuo = { rotulo: "Recuo de Rancor", dados: [{ tipo: "d6", valor: 4 }], danoConta: { mod: 0, bruto: 4, final: 4, tipo: "psíquico" }, pv: { antes: 20, depois: 16 } };
   assert.equal(linhaDoDano(recuo), "d6 → 4 de dano · PV 20 → 16");
 });
+
+test("recuo de Rancor fora de combate: o texto diz que o herói fica com 1 PV", () => {
+  const base = { tipo: "tecnica", dados: [1], modo: "normal", natural: 1, efeito: "utilidade" };
+  assert.equal(textoDoPsiquico({ ...base, psiquico: 2, psiquicoD6: 6, psiquicoPoupado: true }), "1 natural! -2 de dano psíquico (fica com 1 PV)");
+  assert.equal(textoDoPsiquico({ ...base, psiquico: 0, psiquicoD6: 4, psiquicoPoupado: true }), "1 natural! Sem dano psíquico: fora de combate o recuo não derruba");
+  assert.deepEqual(linhasDoResumo({ ...base, psiquico: 0, psiquicoD6: 4, psiquicoPoupado: true }).length, 2);
+});
