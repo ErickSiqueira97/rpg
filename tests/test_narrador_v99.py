@@ -127,14 +127,14 @@ async def _ler(gw, expect="prose"):
 
 
 @pytest.mark.asyncio
-async def test_erro_rapido_429_espera_e_tenta_de_novo_no_modelo_reserva(caplog):
+async def test_erro_rapido_429_passa_na_hora_para_o_modelo_reserva(caplog):
+    # Ajustes de cota: 429 passa para o próximo da fila sem esperar (antes esperava 2-6 s de backoff).
     caplog.set_level(logging.INFO, logger="uvicorn.error")
     provedor, pausas = Provedor(["429", "ok"]), Pausas()
     texto = await _ler(_gateway(provedor, pausas))
     assert texto == PROSA
     assert len(provedor.chamadas) == 2
-    # Antes da v99 a 2ª tentativa saía colada na 1ª e levava o mesmo 429.
-    assert len(pausas.esperas) == 1 and 2.0 <= pausas.esperas[0] <= 6.5
+    assert pausas.esperas == []
     assert provedor.chamadas[0]["modelo"] != provedor.chamadas[1]["modelo"]  # a cota é por modelo
     linhas = [r.getMessage() for r in caplog.records]
     falha = next(m for m in linhas if "ao vivo falhou" in m)
@@ -144,21 +144,22 @@ async def test_erro_rapido_429_espera_e_tenta_de_novo_no_modelo_reserva(caplog):
 
 @pytest.mark.asyncio
 async def test_429_ate_o_fim_vira_mensagem_amigavel_de_ocupado():
-    provedor, pausas = Provedor(["429", "429", "429", "429"]), Pausas()
+    # Os 3 modelos do Gemini com 429 e mais 1 retentativa curta (no máximo 1): mensagem de ocupado.
+    provedor, pausas = Provedor(["429", "429", "429", "429", "429"]), Pausas()
     with pytest.raises(NarratorUnavailable) as erro:
         await _ler(_gateway(provedor, pausas))
-    assert len(provedor.chamadas) == 3
+    assert len(provedor.chamadas) == 4
     assert erro.value.public and erro.value.message == NARRADOR_OCUPADO
     assert "tente de novo" in erro.value.message and "não foram gastos" in erro.value.message
-    assert erro.value.motivos == ("cota", "cota", "cota")
-    assert pausas.esperas[1] > pausas.esperas[0]  # backoff cresce
+    assert erro.value.motivos == ("cota", "cota", "cota", "cota")
+    assert len(pausas.esperas) == 1 and pausas.esperas[0] <= 4
 
 
 @pytest.mark.asyncio
-async def test_503_espera_curta_e_segue():
+async def test_503_passa_na_hora_e_segue():
     provedor, pausas = Provedor(["503", "ok"]), Pausas()
     assert await _ler(_gateway(provedor, pausas)) == PROSA
-    assert len(pausas.esperas) == 1 and pausas.esperas[0] < 2.5
+    assert pausas.esperas == []
 
 
 @pytest.mark.asyncio
@@ -167,7 +168,7 @@ async def test_chave_invalida_nao_repete_e_nao_vai_para_o_log(caplog):
     provedor = Provedor(["401", "ok"])
     with pytest.raises(NarratorUnavailable):
         await _ler(_gateway(provedor))
-    assert len(provedor.chamadas) == 1
+    assert len(provedor.chamadas) == 1  # os outros modelos usam a mesma chave recusada
     assert CHAVE not in "\n".join(r.getMessage() for r in caplog.records)
 
 
@@ -317,7 +318,7 @@ async def test_429_no_arbitro_pela_rota_sse_mostra_mensagem_amigavel_e_nao_gasta
         store = app.state.store
         user = store.user_by_username("lia")
         antes = store.saga_memory(user.id, sid)
-        provedor.roteiro = ["429", "429", "429"]
+        provedor.roteiro = ["429", "429", "429", "429"]  # 3 modelos + 1 retentativa curta
         resp = await client.post(f"/api/sagas/{sid}/turnos", headers={**headers, "Accept": "text/event-stream"},
                                  json={"texto": "Olho o céu."})
         eventos = [linha.split(": ", 1)[1] for linha in resp.text.splitlines() if linha.startswith("event: ")]
