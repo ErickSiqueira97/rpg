@@ -90,3 +90,30 @@ def test_aba_do_narrador_tem_as_colunas_e_o_botao():
         assert f">{coluna}</th>" in html
     assert 'id="testar-provedores"' in html and "Testar provedores" in html
     assert "/api/admin/narrador/testar" in js and "Em pausa até" in js
+
+
+@pytest.mark.asyncio
+async def test_nenhuma_chave_no_log_da_fila_nem_no_estado(caplog):
+    from test_fila_provedores import _ler
+
+    from app.llm import log_startup
+
+    class Vazando(Roteiro):
+        async def __call__(self, **kw):
+            if kw["model"].startswith("gemini/"):
+                self.chamadas.append(kw["model"])
+                raise ErroHTTP(429, f"RateLimitError: quota per day exceeded for key {GEMINI}")
+            return await super().__call__(**kw)
+
+    caplog.set_level(logging.DEBUG)
+    gw = _gateway(Vazando(), narrador_preferencia=5)
+    log_startup(gw.settings)
+    for _ in range(2):
+        await _ler(gw)
+    from app.llm import cadeia_do_narrador
+
+    estado = json.dumps(gw.fila.estado(cadeia_do_narrador(gw.settings)), ensure_ascii=False)
+    texto = "\n".join(rec.getMessage() for rec in caplog.records) + estado
+    assert "pula provedor=Gemini" in texto  # a pausa aparece no log...
+    for chave in (GEMINI, GROQ, OR):
+        assert chave not in texto  # ...sem chave nenhuma

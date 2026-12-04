@@ -398,3 +398,87 @@ Tomadas sem a Sasa, como pedido: a opção mais simples e mais justa para o joga
 - **Por quê**: o projeto não tem build (o Dockerfile só copia `static/`); o hash do arquivo muda sozinho a
   cada deploy que muda o arquivo e não muda quando o arquivo é o mesmo (o cache de um ano continua valendo).
   O commit mudaria a URL de tudo a cada deploy, mesmo sem mudança.
+
+# Fila de provedores do narrador
+
+Tomadas sem a Sasa, como pedido: a opção mais simples e mais justa para o jogador.
+
+## 1. Onde guardar a pausa de cada provedor
+
+- **Escolhi**: em memória, no processo (`app/fila_provedores.py`). O uso do dia (peso do rodízio) vem do
+  banco (`narrador_uso`), então sobrevive a um reinício.
+- **Por quê**: o jogo roda num processo só; reiniciar esquece a pausa, e o primeiro pedido a um provedor
+  ainda esgotado volta a pausá-lo, ao custo de 1 chamada. Guardar no SQLite pediria tabela e limpeza para
+  ganhar essa chamada.
+- **Alternativa**: SQLite (sobrevive a reinício; mais código e uma escrita por falha).
+
+## 2. Até quando pausar
+
+- **Escolhi**: `Retry-After` (cabeçalho ou "retry in Ns" no corpo do Gemini) quando vem; limite diário até o
+  reset informado pela Sasa (Gemini 05:00, OpenRouter e Cloudflare 21:00 de Brasília); Groq pelo tempo que
+  ele escreve na mensagem ("try again in 7m54s", a janela dele é móvel; sem tempo, 1 h); Hugging Face até o
+  dia 1º do mês seguinte (os créditos grátis são mensais); 429 sem pista nenhuma: 60 s. Chave recusada ou
+  modelo inexistente: 15 min. Timeout e 503 não pausam (costumam passar sozinhos).
+- **Como sei que é diário**: palavras do erro de cada provedor ("PerDay" no Gemini, "free-models-per-day" no
+  OpenRouter, "daily free allocation"/4006 no Cloudflare, "tokens per day (TPD)" no Groq). Se a mensagem
+  mudar, o pior caso é pausar 60 s e tentar de novo.
+- **Pausa por modelo**: o Gemini tem cota separada por modelo, então o Flash-Lite esgotado não tira as
+  reservas do Gemini da fila. Os outros provedores usam um modelo só, então dá no mesmo.
+
+## 3. Rodízio
+
+- **Escolhi**: cada pedido vai primeiro ao provedor que gastou a **menor fração da capacidade do dia**
+  (chamadas de hoje ÷ peso em `NARRADOR_PESOS`); o 1º da fila (Gemini) ganha uma folga de 0,25
+  (`NARRADOR_PREFERENCIA`): vai primeiro até gastar 25 pontos percentuais a mais que os outros. Os demais
+  provedores da fila continuam como reserva na mesma chamada, nessa ordem.
+- **Por quê**: todos acabam perto da mesma hora em vez de um esgotar e o resto ficar parado, e o Gemini (o
+  melhor narrador) continua sendo o mais usado enquanto tem folga. Sem estado novo além do contador do dia.
+- **Pesos padrão (turnos/dia, estimados)**: Gemini 250, Groq 100 (200 mil tokens/dia ÷ ~1.800 por turno),
+  Hugging Face 10 (créditos mensais pequenos), OpenRouter 50 (50 pedidos/dia nos modelos `:free` sem
+  crédito), Cloudflare 300 (10 mil neurônios/dia; o Llama 8B gasta ~17 por turno, mas é o mais fraco, então
+  ficou abaixo do teto). Ajuste em `NARRADOR_PESOS` olhando o painel.
+- **Alternativas**: sorteio ponderado (menos previsível nos testes e no painel); round-robin puro (gasta o
+  Hugging Face, que tem pouquíssimo, no mesmo ritmo do Gemini).
+
+## 4. Tokens por minuto
+
+- **Escolhi**: estimar entrada (4 caracteres por token) **mais o `max_tokens` do pedido** e somar numa janela
+  de 60 s por provedor. Groq 8.000 por padrão (`NARRADOR_TPM`).
+- **Por quê**: a documentação do Groq não diz se o `max_tokens` conta; contar é o lado seguro (evita um 429
+  que custaria tempo ao jogador). Na prática o Groq aguenta ~2 turnos por minuto na chamada única.
+
+## 5. "Muitas mesas"
+
+- **Causa**: o aviso vinha do gateway quando o último provedor da fila respondia 429. Com só o Gemini
+  configurado e a cota diária dele esgotada, **todo** turno batia nos 3 modelos, levava 429 e mostrava o
+  aviso, com uma mesa só e por horas (até o reset das 05:00), embora dissesse "uns segundos". Uma ação
+  repetida depois de um erro também chamava a IA, porque o turno que falhou não foi gravado e a frase não
+  contava como repetida.
+- **Escolhi**: (a) a ação repetida e o turno sem nenhum provedor livre passam **antes** do limitador (não
+  pedem vaga nem esperam); (b) o aviso só sai quando todos os provedores estão em pausa ou no limite do
+  minuto, e diz o tempo real até o primeiro voltar ("tente de novo em ~X min"); (c) com dado a rolar (ataque,
+  técnica, esconder...), sai a narração de reserva com o resultado do motor em vez do aviso (decisão 3 da
+  cota, mantida); (d) o limitador de vagas (`LLM_MAX_CONCURRENCY`, 20 narrações ao mesmo tempo) continua
+  como proteção do servidor e, se lotar, dá o mesmo aviso com o tempo estimado.
+
+## 6. Mesma qualidade em todos
+
+- **Escolhi**: o gateway recebe o validador do formato (o mesmo da chamada única, `ler_resposta_unica`, ou
+  "tem `teste`" no árbitro). A correção leve é a de sempre (`extrair_json`: tira o bloco \`\`\`json, o texto em
+  volta e a vírgula sobrando). Se ainda não servir, vai ao próximo provedor (antes ficava no mesmo e caía no
+  caminho seguro, gastando outra chamada). Todos recebem exatamente as mesmas mensagens.
+- **Prompt enxuto**: histórico de 900 → 600 tokens e 6 → 4 mensagens recentes, resumo e memória de 450 → 300.
+  **Não cortei as regras do narrador**: a parte fixa (regras + árbitro + formato) tem ~2.350 tokens
+  estimados, então ~1.500 de entrada não cabe sem reescrever as regras do jogo, o que muda a qualidade da
+  narração e pede revisão da Sasa. A medição com 12 turnos dá ~3.800 tokens por chamada única (2.350 fixos +
+  ~1.450 de ficha, mundo, roteiro e histórico).
+
+## 7. Limite diário por jogador
+
+- **Escolhi**: conta só o turno que **usou a IA e foi gravado** (abertura inclusive). Ação repetida,
+  narração de reserva e turno que falhou não contam, e a ação repetida continua funcionando depois do limite.
+  O dia é o do jogo (meia-noite de Brasília). Vale para missões e sagas solo; duelos e campanha em grupo
+  ficam de fora (já contam na cota do plano, e lá o turno é por rodada de vários jogadores).
+- **Mensagem**: "Você usou os 40 turnos com narrador de hoje. Eles renovam à meia-noite (horário de
+  Brasília), daqui a cerca de N h. Sua ação, seu turno e sua vida não foram gastos." Sem botão de compra.
+- **Fora do limite**: contas marcadas como teste no painel e quem está em `ADMIN_USUARIOS`.
