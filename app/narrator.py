@@ -21,7 +21,7 @@ from app import echo as eco
 from app import memory as memoria
 from app.engine.npcs import mundo_publico, ocultar, ocultar_no_patch, termos_secretos, vazamentos
 from app.engine.npcs import ocultar as npc_ocultar
-from app.engine.resolve import contradicts, ensure_defeated, format_locked, parse_intent, resolve_action
+from app.engine.resolve import acao_repetida, contradicts, ensure_defeated, format_locked, parse_intent, resolve_action
 from app.engine.world import merge_satchel, mission_terminal
 from app.engine.rng import state_seed, turn_key
 from app.engine.sheet import grant_xp, recompute_pe
@@ -73,7 +73,7 @@ PROTECTED_WORLD = (
     "vida", "vidaMax", "vidaTemp", "pe", "peMax", "energia", "energiaMax", "inventario", "equipados",
     "condicoes", "condicaoRodadas", "condicaoSalvar", "condicaoFonte", "usos", "reacaoUsada", "utilidadesUsadas", "exaustao",
     "peleEmprestada", "bonusProximoTeste", "disfarce", "portaAberta", "lugarRevelado", "golpeCarregado", "corrente", "ordemDeMarcha", "heroiChave", "ilusaoCriada", "ordemAceita", "perguntasAoEco", "leituraDoAmanha", "lacreFeito", "morte", "morto", "derrota", "causaMorte",
-    "inimigos", "iniciativa", "dadosVida", "ultimaRolagem", "ultimaLinhas", "ultimaAcao", "julgamentoDisponivel",
+    "inimigos", "iniciativa", "dadosVida", "ultimaRolagem", "ultimaLinhas", "ultimaAcao", "ultimaSemTeste", "julgamentoDisponivel",
     "roteiroId", "recompensaElegivel", "recompensaGuardiaoPaga", "progressoConclusao", "marcosConclusaoRequeridos", "marcosConclusao",
     "formas", "procurado", "pista", "atitudeMercadores", "ultimoCrime", "influenciarBloqueado",
     "lacos", "contrato", "runas", "casa", "seguro", "maiorUsada", "descansoCurto",
@@ -310,20 +310,35 @@ class Narrator:
                     {"role": "user", "content": format_sheet(character) + "\n\n" + format_world(memory["mundo"]) + "\n\nAÇÃO\n" + action},
                 ]
                 relogio.marcar("tokensArbitro", sum(estimate_tokens(m["content"]) for m in arbiter))
+                # Ação repetida fora de combate (v99): o motor responde curto sem precisar do árbitro;
+                # poupa uma chamada de IA (e a cota do minuto) num turno que não muda nada.
+                pular_arbitro = not abertura and acao_repetida(memory["mundo"], player_text or "")
                 try:
-                    with relogio.etapa("arbitro"):
-                        intent_raw, model, provider_prompt, provider_completion = await self._gather(
-                            route, arbiter, expect="json", temperature=0.2
-                        )
+                    if pular_arbitro:
+                        relogio.marcar("arbitro", "repetida")
+                        intent_raw = "{}"
+                    else:
+                        with relogio.etapa("arbitro"):
+                            intent_raw, model, provider_prompt, provider_completion = await self._gather(
+                                route, arbiter, expect="json", temperature=0.2
+                            )
                 except NarratorUnavailable as exc:
                     log_narrator_failure(exc, self.settings.secrets)
-                    relogio.registrar(saga_id, "erro_arbitro")
-                    yield GameEvent(
-                        "erro",
-                        {"codigo": "narrador", "mensagem": player_failure_text(exc, self.settings)},
-                        503,
-                    )
-                    return
+                    motivos = tuple(getattr(exc, "motivos", ()) or ())
+                    if motivos and set(motivos) <= {"json_invalido", "sem_texto", "stream_cortado"}:
+                        # O provedor respondeu, mas o JSON do árbitro não deu para ler: o turno segue com
+                        # a intenção tirada do próprio texto (regras simples, ver DECISOES.md, v99).
+                        relogio.marcar("arbitroReserva", ",".join(motivos))
+                        intent_raw = intencao_de_reserva("" if abertura else (player_text or ""))
+                    else:
+                        relogio.marcar("motivo", ",".join(motivos) or "?")
+                        relogio.registrar(saga_id, "erro_arbitro")
+                        yield GameEvent(
+                            "erro",
+                            {"codigo": "narrador", "mensagem": player_failure_text(exc, self.settings)},
+                            503,
+                        )
+                        return
                 relogio.inicio("motor")
                 resolved = resolve_action(
                     character=character,
@@ -411,6 +426,7 @@ class Narrator:
                                 yield GameEvent("token", {"texto": prose})
                 except NarratorUnavailable as exc:
                     log_narrator_failure(exc, self.settings.secrets)
+                    relogio.marcar("motivo", ",".join(getattr(exc, "motivos", ()) or ()) or "?")
                     if not dados_rolados:
                         relogio.registrar(saga_id, "erro_narrador")
                         yield GameEvent(
@@ -772,6 +788,38 @@ class Narrator:
             },
             402,
         )
+
+
+def intencao_de_reserva(texto: str) -> str:
+    """Intenção do árbitro tirada só do texto do jogador, quando o JSON da IA veio ilegível.
+
+    Regras simples e a favor do jogador: atacar vira ataque; técnica/magia vira técnica; esconder,
+    convencer, procurar e escalar viram o teste de perícia de sempre, em dificuldade média; o resto é
+    narrado sem teste. Nunca inventa dano nem condição na falha."""
+    import json
+    import re
+
+    from app.engine.resolve import _fold
+
+    t = _fold(texto or "")
+
+    def teste(tipo: str, atributo: str = "", pericia: str = "") -> dict:
+        return {"tipo": tipo, "atributo": atributo, "pericia": pericia, "dificuldade": "medio", "vantagem": "nenhuma"}
+
+    if re.search(r"\b(ataco|atacar|ataque|golpeio|golpe|corto|acerto|disparo|atiro|apunhalo|soco|chuto)\b", t):
+        intencao, alvo = "atacar", teste("ataque", "forca")
+    elif re.search(r"\b(tecnica|magia|conjuro|lanco a|uso a tecnica)\b", t):
+        intencao, alvo = "tecnica", {**teste("tecnica"), "circulo": 1}
+    elif re.search(r"\b(escond\w*|furtiv\w*|esgueir\w*)\b", t):
+        intencao, alvo = "esconder", teste("pericia", "agilidade", "furtividade")
+    elif re.search(r"\b(convenc\w*|persuad\w*|negoci\w*)\b", t):
+        intencao, alvo = "influenciar", teste("pericia", "essencia", "persuasao")
+    elif re.search(r"\b(escal\w*|pulo|salto|nado)\b", t):
+        intencao, alvo = "mover", teste("pericia", "forca", "atletismo")
+    else:
+        intencao, alvo = "nenhum", teste("nenhum")
+    return json.dumps({"intencao": intencao, "teste": alvo, "riscos": {"falha": "nenhum", "condicao_na_falha": None},
+                       "ganchos": {"sucesso": "a cena avança", "falha": "a cena complica"}}, ensure_ascii=False)
 
 
 def new_saga_world(character: Character, mission: object | None = None) -> dict:

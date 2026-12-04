@@ -30,7 +30,7 @@ from app.presenca import Presenca, onde_do_cliente
 from app.config import Settings, load_settings
 from app.db import CharacterLimitError, Store
 from app.gate import Gate
-from app.llm import build_gateway, build_spec, log_startup
+from app.llm import LiteLLMGateway, build_gateway, build_spec, carregar_litellm, log_startup
 from app.missions import CATALOG as MISSIONS_CATALOG
 from app.missions import STARTER, mission_by_id
 from app.sagas import SAGAS, aplicar_entrada, contexto_campanha, memoria_inicial, pode_jogar
@@ -191,10 +191,26 @@ def create_app(
     async def lifespan(app: FastAPI):
         log_startup(settings)
         tarefa = asyncio.create_task(_reconciliar_sempre()) if gateway_pagamento is not None else None
+        # v99, item 4: o LiteLLM carrega numa thread logo no início, não no 1º turno dentro do laço.
+        if isinstance(gateway, LiteLLMGateway):
+            asyncio.create_task(asyncio.to_thread(carregar_litellm))
+        vigia = asyncio.create_task(vigiar_laco()) if settings.vigia_laco_segundos > 0 else None
         yield
         if tarefa is not None:
             tarefa.cancel()
+        if vigia is not None:
+            vigia.cancel()
         store.close()
+
+    async def vigiar_laco():
+        """Log quando o laço do servidor fica parado (nenhuma requisição é atendida nesse tempo)."""
+        passo = 0.5
+        while True:
+            antes = time.monotonic()
+            await asyncio.sleep(passo)
+            atraso = time.monotonic() - antes - passo
+            if atraso >= settings.vigia_laco_segundos:
+                logging.getLogger("uvicorn.error").warning("laço do servidor parado por %.1fs", atraso)
 
     async def _reconciliar_sempre():
         """Revisa pedidos abertos a cada 3 minutos: cobre aviso perdido e jogador que fechou o navegador."""
@@ -212,6 +228,7 @@ def create_app(
     app.add_middleware(GZipMiddleware, minimum_size=1024)
 
     app.add_middleware(CacheDosEstaticos)
+    app.add_middleware(RequisicaoLenta)
 
     @app.middleware("http")
     async def personagem_adormecido(request: Request, call_next):
@@ -2399,6 +2416,28 @@ async def _json_turn(events: AsyncIterator[GameEvent]) -> JSONResponse:
     finally:
         await events.aclose()
     return response
+
+
+class RequisicaoLenta:
+    """Log de requisição comum que leva 3 s ou mais (v99, item 4). O turno fica de fora: ele espera a IA
+    de propósito. ASGI puro, sem tocar no corpo da resposta."""
+
+    def __init__(self, app, limite: float = 3.0):
+        self.app = app
+        self.limite = limite
+
+    async def __call__(self, scope, receive, send):
+        if scope.get("type") != "http" or str(scope.get("path", "")).endswith("/turnos"):
+            await self.app(scope, receive, send)
+            return
+        inicio = time.monotonic()
+        try:
+            await self.app(scope, receive, send)
+        finally:
+            gasto = time.monotonic() - inicio
+            if gasto >= self.limite:
+                logging.getLogger("uvicorn.error").warning(
+                    "requisição lenta %s %s %.1fs", scope.get("method"), scope.get("path"), gasto)
 
 
 async def _sse(events: AsyncIterator[GameEvent], ping_seconds: float = 0):

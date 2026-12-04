@@ -455,6 +455,41 @@ FERIMENTO = re.compile(
 )
 
 
+ESTABILIZA = re.compile(r"\b(estabiliz\w*|estavel|estaveis|fora de perigo)\b")
+DESPERTA = re.compile(
+    r"\b(desperta\w*|acorda\w*|(recobra|recupera)\w* (a |os )?(consciencia|sentidos)|volta a si|"
+    r"abre os olhos|(voce|ele|ela) se levanta\w*|levanta-se|fica de pe|poe-se de pe|de pe outra vez|"
+    r"volta a ficar de pe|esta consciente)\b"
+)
+_NEGA = re.compile(r"\b(nao|nem|sem|ainda nao|quase|longe de)\s+(\w+\s+){0,2}$")
+
+
+def _afirma(regex: re.Pattern, texto: str) -> bool:
+    """A frase afirma (não nega) o termo: "não está estável" e "sem despertar" não contam."""
+    for match in regex.finditer(texto):
+        antes = texto[max(0, match.start() - 30) : match.start()]
+        if not _NEGA.search(antes):
+            return True
+    return False
+
+
+def contradiz_contra_a_morte(narrativa: str, world: dict) -> list[str]:
+    """A prosa diz que o herói caído estabilizou ou despertou sem o motor ter decidido isso."""
+    if int(world.get("vida") or 0) > 0 or world.get("morto") or world.get("derrota"):
+        return []
+    morte = world.get("morte") if isinstance(world.get("morte"), dict) else {}
+    texto = _fold(narrativa)
+    sucessos, falhas = int(morte.get("sucessos") or 0), int(morte.get("falhas") or 0)
+    if not morte.get("estavel") and _afirma(ESTABILIZA, texto):
+        return [f"MORTE: o herói NÃO está estável ({sucessos} de 3 sucessos, {falhas} falhas contra a morte). "
+                "Só 3 sucessos estabilizam. Narre que ele segue caído e inconsciente, por um fio."]
+    if _afirma(DESPERTA, texto):
+        estado = "estável, mas inconsciente" if morte.get("estavel") else f"caído ({sucessos} de 3 sucessos)"
+        return [f"MORTE: o herói está a 0 PV, {estado}. Ele não desperta, não se levanta e não volta a si "
+                "neste turno: isso só acontece com 1 PV (3 sucessos com a luta acabada, ou 20 natural)."]
+    return []
+
+
 def narra_ferimento(narrativa: str) -> bool:
     return FERIMENTO.search(_fold(narrativa)) is not None
 
@@ -465,6 +500,10 @@ def validar(narrativa: str, *, world: dict, resolved: dict, conhecimento: dict |
     problemas: list[str] = []
     texto = _fold(narrativa)
     roll = resolved.get("rolagem") or {}
+
+    # MORTE (v99): caído a 0 PV só "estabiliza" com 3 sucessos e só desperta/levanta com 1 PV (3 sucessos
+    # e luta acabada, ou 20 natural). O motor decide; a prosa não adianta.
+    problemas.extend(contradiz_contra_a_morte(narrativa, world))
 
     # VIDA: ferimento narrado precisa de PV perdido; sem dano do motor, o texto não diz que feriu.
     if vida_antes is not None and narra_ferimento(narrativa):
@@ -574,6 +613,12 @@ def narrativa_segura(resolved: dict, world: dict) -> str:
     """Quando o narrador insiste em contradizer: uma cena curta e fiel ao resultado do motor."""
     roll = resolved.get("rolagem") or {}
     local = world.get("local") or world.get("lugar") or "o lugar"
+    if int(world.get("vida") or 0) <= 0 and not world.get("morto") and not world.get("derrota"):
+        morte = world.get("morte") if isinstance(world.get("morte"), dict) else {}
+        if morte.get("estavel"):
+            return "Você está estável, mas segue caído e inconsciente. O mundo continua à sua volta, sem você."
+        return (f"Você segue caído, entre a consciência e o escuro ({int(morte.get('sucessos') or 0)} de 3 sucessos "
+                "contra a morte). Ainda não está estável.")
     if roll.get("resultado") == "sucesso":
         nucleo = "A tentativa dá certo, do jeito que os dados mostraram."
     elif roll.get("resultado") == "falha":
