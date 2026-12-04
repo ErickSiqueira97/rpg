@@ -180,3 +180,12 @@ jogador.
   "teto CD" do ataque (o teto da CD não muda nada num ataque). Na mesa de dados, técnica de condição ou
   área conta como "CD", não "CA".
 - **Por quê**: SRD 5.2: ataque de magia rola contra a CA; a CD de magia é só para a salvaguarda do alvo.
+
+## 5. Vida depois da Derrota
+
+- **Escolhi**: a Derrota (3 falhas contra a morte na missão) grava **vida cheia** no mundo da missão, sem
+  Caído, Inconsciente nem ficha de morte, como já fazia Abandonar. A missão continua "falhou", sem
+  recompensa. Missões derrotadas salvas antes (com 1 PV ou 0) se corrigem na próxima vez que o servidor
+  as toca (`ensure_defeated`). A linha do teste ganha "Derrota: … volta à cidade com a vida cheia".
+  Morte de verdade (saga Brutal, `morto`) continua a 0 PV.
+- **Por quê**: o jogador vê a vida cheia ao voltar à cidade; a API precisa dizer o mesmo.
