@@ -895,8 +895,14 @@ def assemble_context(
     summary_max_tokens: int,
     message_max_tokens: int,
     memory_block: str = "",
+    history_max_tokens: int | None = None,
 ) -> Package:
-    """Pacote estável: o mesmo texto segue para o Gemini, o OpenRouter ou o Cloudflare."""
+    """Pacote estável: o mesmo texto segue para o Gemini, o OpenRouter ou o Cloudflare.
+
+    Com ``history_max_tokens``, o histórico (resumo das cenas antigas + últimas mensagens) tem um
+    orçamento só dele: a parte fixa (regras, ficha, mundo, roteiro) não come mais o histórico. Antes,
+    a parte fixa sozinha passava do teto de 2.800 tokens e o narrador ficava sem nenhuma mensagem recente.
+    """
     summary = update_summary(summary, "", summary_max_tokens)
     window = list(recent[-max_recent:])
 
@@ -926,6 +932,18 @@ def assemble_context(
         return messages
 
     memory = summary
+    if history_max_tokens is not None:
+        def historico(chosen: list[StoryMessage], mem: str) -> int:
+            return estimate_tokens(mem) + sum(estimate_tokens(_clip_message(m.content, message_max_tokens)) for m in chosen)
+
+        # As mensagens mais antigas saem primeiro (o resumo já guarda o que aconteceu nelas);
+        # a última troca (ação + narração) fica sempre.
+        while len(window) > 2 and historico(window, memory) > history_max_tokens:
+            window.pop(0)
+        while historico(window, memory) > history_max_tokens and "\n" in memory.strip():
+            memory = "\n".join(memory.split("\n")[1:])
+        messages = build(window, memory)
+        return Package(messages=messages, estimated_tokens=estimate_messages(messages))
     while True:
         messages = build(window, memory)
         tokens = estimate_messages(messages)

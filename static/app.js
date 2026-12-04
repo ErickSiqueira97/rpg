@@ -4371,7 +4371,9 @@ async function enviarTurno(payload) {
     playerNode = paragrafoJogador(payload.texto);
     lance.append(playerNode);
   }
-  const atual = paragrafo("narrando", "O motor resolve a jogada e o narrador escreve…");
+  // Indicador de espera: o servidor manda "pensando" (árbitro) e depois "escrevendo" (narrador).
+  const atual = paragrafo("narrando", "O narrador está pensando");
+  atual.setAttribute("role", "status");
   lance.append(atual);
   logEl.append(lance);
   atual.scrollIntoView({ block: "nearest" });
@@ -4381,7 +4383,8 @@ async function enviarTurno(payload) {
     const response = await api("/api/sagas/" + sagaId + "/turnos", {
       method: "POST",
       headers: { Accept: "text/event-stream" },
-      signal: AbortSignal.timeout(70000),
+      // O servidor tem prazo próprio (20 s por chamada de IA + 1 nova tentativa); isto é só a rede caída.
+      signal: AbortSignal.timeout(95000),
       body: JSON.stringify(payload),
     });
     const resultado = await lerEventos(response, atual, payload.texto, { lance, playerNode, mundoAntes });
@@ -4439,6 +4442,9 @@ async function lerEventos(response, atual, acao, contexto = {}) {
         const resumo = data.mesa && data.mesa.resumo;
         contexto.placarDoTeste = Boolean(resumo && resumo.tipo === "teste" && (resumo.dados || []).length);
         await mostrarMesaDoTurno(data.mesa, atual, contexto);
+      } else if (event === "pensando") {
+        // Ainda sem texto: troca "pensando" por "escrevendo" (o "…" animado vem do CSS de .narrando).
+        if (atual.className === "narrando") atual.textContent = String(data.texto || "O narrador está pensando").replace(/[.…]+$/, "");
       } else if (event === "token") {
         if (atual.className !== "narrador") {
           atual.className = "narrador";
@@ -4489,6 +4495,10 @@ async function lerEventos(response, atual, acao, contexto = {}) {
         settled = true;
         resultado = { ok: true };
         await carregarSagas();
+      } else if (event === "troca" && data.rascunho) {
+        // A tentativa que já escrevia falhou e o servidor tenta de novo: o rascunho some da tela.
+        atual.className = "narrando";
+        atual.textContent = "O narrador perdeu o fio e recomeça";
       } else if (event === "troca") {
         atual.textContent = semEmoji(data.texto || "");
       } else if (event === "erro" || event === "cota") {

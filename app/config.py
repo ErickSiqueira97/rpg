@@ -74,6 +74,12 @@ class Settings:
     gemini_fallback_model: str = DEFAULT_GEMINI_FALLBACK
     first_token_seconds: float = 15
     turn_budget_seconds: float = 45
+    # Turno ao vivo (o narrador do jogo): cada chamada de IA tem este prazo e ganha 1 nova tentativa.
+    llm_call_seconds: float = 20
+    # Ao vivo: sem o primeiro pedaço de texto neste prazo, a chamada é dada como travada e vai à nova tentativa.
+    llm_first_token_live_seconds: float = 8
+    # Depois deste tempo de turno, a reescrita de uma cena com problema é pulada (vale a correção do motor).
+    rewrite_until_seconds: float = 25
     openrouter_api_key: str = ""
     openrouter_model: str = "google/gemma-4-26b-a4b-it:free"
     cloudflare_api_key: str = ""
@@ -94,8 +100,10 @@ class Settings:
     max_concurrent: int = 20
     max_waiting: int = 80
     queue_wait_seconds: float = 8
-    max_recent: int = 8
+    max_recent: int = 6
     max_context_tokens: int = 2800
+    # Histórico que vai ao narrador: resumo das cenas antigas + últimas mensagens (fora a parte fixa).
+    history_max_tokens: int = 900
     summary_max_tokens: int = 450
     memory_max_tokens: int = 450
     message_max_tokens: int = 180
@@ -169,6 +177,9 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         or DEFAULT_GEMINI_FALLBACK,
         first_token_seconds=float(get("LLM_FIRST_TOKEN_SECONDS", "15") or "15"),
         turn_budget_seconds=float(get("LLM_TURN_BUDGET_SECONDS", "45") or "45"),
+        llm_call_seconds=float(get("LLM_CALL_SECONDS", "20") or "20"),
+        llm_first_token_live_seconds=float(get("LLM_FIRST_TOKEN_LIVE_SECONDS", "8") or "8"),
+        rewrite_until_seconds=float(get("LLM_REWRITE_UNTIL_SECONDS", "25") or "25"),
         openrouter_api_key=one_secret("OPENROUTER_API_KEY", get("OPENROUTER_API_KEY")),
         openrouter_model=get("LLM_OPENROUTER_MODEL", "google/gemma-4-26b-a4b-it:free").strip()
         or "google/gemma-4-26b-a4b-it:free",
@@ -190,7 +201,8 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         max_concurrent=_int("LLM_MAX_CONCURRENCY", get("LLM_MAX_CONCURRENCY"), 20),
         max_waiting=_int("LLM_MAX_WAITING", get("LLM_MAX_WAITING"), 80),
         queue_wait_seconds=float(get("LLM_QUEUE_WAIT_SECONDS", "8") or "8"),
-        max_recent=_int("NARRATOR_MAX_RECENT", get("NARRATOR_MAX_RECENT"), 8),
+        max_recent=_int("NARRATOR_MAX_RECENT", get("NARRATOR_MAX_RECENT"), 6),
+        history_max_tokens=_int("NARRATOR_HISTORY_TOKENS", get("NARRATOR_HISTORY_TOKENS"), 900),
         max_context_tokens=_int("NARRATOR_MAX_TOKENS", get("NARRATOR_MAX_TOKENS"), 2800),
         summary_max_tokens=_int("SUMMARY_MAX_TOKENS", get("SUMMARY_MAX_TOKENS"), 450),
         memory_max_tokens=_int("MEMORY_MAX_TOKENS", get("MEMORY_MAX_TOKENS"), 450),
