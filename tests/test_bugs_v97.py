@@ -105,7 +105,7 @@ def test_acao_repetida_fora_de_perigo_sugere_alternativas():
     res = _agir(world, acao="arrombo o baú")
     assert any("não mudou" in l for l in res["linhas"])
     dica = next(l for l in res["linhas"] if l.startswith("Tente algo diferente"))
-    assert dica.count(";") >= 1 and "Atletismo" in dica
+    assert dica.count(";") >= 1 and "Atletismo" not in dica  # sem rótulo interno (ajustes de cota, item 2)
 
 
 # ------------------------------------------------------------------ 2) marco só com progresso real
