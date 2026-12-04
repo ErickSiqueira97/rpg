@@ -1650,7 +1650,7 @@ def create_app(
         if "application/json" in accept and "text/event-stream" not in accept:
             return await _json_turn(events)
         return StreamingResponse(
-            _sse(events),
+            _sse(events, settings.sse_ping_seconds),
             media_type="text/event-stream",
             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
         )
@@ -2401,11 +2401,35 @@ async def _json_turn(events: AsyncIterator[GameEvent]) -> JSONResponse:
     return response
 
 
-async def _sse(events: AsyncIterator[GameEvent]):
+async def _sse(events: AsyncIterator[GameEvent], ping_seconds: float = 0):
+    """Eventos do turno em SSE. Com ping_seconds, manda ": ping" enquanto espera o próximo evento
+    (a IA pode levar dezenas de segundos sem mandar nada): sem bytes, o proxy ou a rede do celular
+    derrubam o stream por ociosidade. O comentário é ignorado pelo leitor do cliente."""
+    proximo = None
     try:
-        async for event in events:
+        while True:
+            if proximo is None:
+                proximo = asyncio.ensure_future(events.__anext__())
+            if ping_seconds > 0:
+                pronto, _ = await asyncio.wait({proximo}, timeout=ping_seconds)
+                if not pronto:
+                    yield ": ping\n\n"
+                    continue
+            try:
+                event = await proximo
+            except StopAsyncIteration:
+                break
+            finally:
+                if proximo.done():
+                    proximo = None
             yield f"event: {event.type}\ndata: {json.dumps(event.data, ensure_ascii=False)}\n\n"
     finally:
+        if proximo is not None and not proximo.done():
+            proximo.cancel()
+            try:
+                await proximo
+            except (asyncio.CancelledError, StopAsyncIteration, Exception):
+                pass
         await events.aclose()
 
 

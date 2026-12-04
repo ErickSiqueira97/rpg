@@ -311,3 +311,58 @@ def test_quadro_da_tecnica_diz_contra_a_ca():
     js = (raiz / "tecnicas.js").read_text(encoding="utf-8")
     assert '" contra a CA"' in js and '" vs CA"' not in js
     assert "/static/tecnicas.js?v=3" in (raiz / "index.html").read_text(encoding="utf-8")
+
+
+# ------------------------------------------------------------------ 5) estabilidade
+
+
+@pytest.mark.asyncio
+async def test_sse_manda_ping_enquanto_a_ia_demora_e_entrega_tudo_em_ordem():
+    import asyncio
+
+    from app.factory import _sse
+    from app.narrator import GameEvent
+
+    async def lento():
+        yield GameEvent("pensando", {"texto": "a"})
+        await asyncio.sleep(0.12)
+        yield GameEvent("done", {"narrativa": "b"})
+
+    partes = [p async for p in _sse(lento(), ping_seconds=0.05)]
+    assert partes[0].startswith("event: pensando")
+    assert partes[-1].startswith("event: done")
+    assert ": ping\n\n" in partes[1:-1]
+
+
+@pytest.mark.asyncio
+async def test_sse_fechado_no_meio_fecha_o_turno_sem_erro():
+    import asyncio
+
+    from app.factory import _sse
+    from app.narrator import GameEvent
+
+    fechou = []
+
+    async def preso():
+        try:
+            yield GameEvent("pensando", {})
+            await asyncio.sleep(10)
+            yield GameEvent("done", {})
+        finally:
+            fechou.append(True)
+
+    stream = _sse(preso(), ping_seconds=0.02)
+    assert (await stream.__anext__()).startswith("event: pensando")
+    assert await stream.__anext__() == ": ping\n\n"
+    await stream.aclose()  # o cliente foi embora
+    assert fechou == [True]
+
+
+def test_keep_alive_e_ping_tem_padrao_seguro_e_vem_do_ambiente():
+    from app.config import Settings, load_settings
+
+    assert Settings().keep_alive_seconds > 60 and Settings().sse_ping_seconds == 15
+    main = (Path(__file__).resolve().parent.parent / "app" / "main.py").read_text(encoding="utf-8")
+    assert "timeout_keep_alive=settings.keep_alive_seconds" in main
+    lido = load_settings({"KEEP_ALIVE_SECONDS": "120", "SSE_PING_SECONDS": "0"})
+    assert lido.keep_alive_seconds == 120 and lido.sse_ping_seconds == 0
