@@ -132,12 +132,12 @@ def test_sem_rotulo_usa_12_e_avisa_no_log(caplog):
     assert any("padrão 12" in rec.getMessage() for rec in caplog.records)
 
 
-def test_personagem_fraco_naquilo_nao_enfrenta_cd_media():
-    # Percepção 10 e sem proficiência em Investigação/Intelecto 10: bônus +0.
+def test_personagem_fraco_naquilo_enfrenta_a_cd_do_rotulo():
+    # Ajuste de CD (dez/2026): medio é 13 também para quem tem bônus +0; antes virava 10 e a CD
+    # saía quase sempre 10 no nível 1.
     rolagem = _cd("examino as marcas no muro", "medio", pericia="investigacao")
     assert rolagem["mod"] <= 1
-    assert rolagem["cd"] == 10
-    # Rótulo explícito de difícil continua difícil: a calibragem só suaviza o médio.
+    assert rolagem["cd"] == 13
     assert _cd("examino as marcas no muro", "dificil", pericia="investigacao")["cd"] == 15
 
 
@@ -148,7 +148,7 @@ def test_esconder_e_influenciar_nao_tem_mais_15_fixo():
     assert res["rolagem"]["cd"] == 10
     influenciar = parse_intent('{"intencao":"influenciar","teste":{"tipo":"pericia","pericia":"persuasao","dificuldade":"medio","alvo":"guarda"}}')
     res = _play("convenço o guarda a me deixar passar", influenciar, hero=hero)
-    assert res["rolagem"]["cd"] in {10, 13}  # 13, ou 10 se o bônus de Persuasão for +1 ou menos
+    assert res["rolagem"]["cd"] == 13
     assert res["rolagem"]["cd"] != 15
 
 

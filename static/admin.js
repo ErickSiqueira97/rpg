@@ -187,8 +187,32 @@
     qtd.appendChild(qtdCaixa);
     tr.appendChild(qtd);
     tr.appendChild(celula("Admin", c.admin ? "Sim" : "Não"));
+    tr.appendChild(testeCelula(c));
     tr.appendChild(vidaCelula(c));
+    if (c.teste) tr.classList.add("conta-teste");
     return tr;
+  }
+
+  // Conta de teste: só marca/desmarca (não apaga, não bane, não edita). Fica fora dos totais.
+  function testeCelula(c) {
+    var td = celula("Teste", null);
+    var b = el("button", "marcar-teste", c.teste ? "Desmarcar teste" : "Marcar como teste");
+    b.type = "button";
+    b.setAttribute("aria-pressed", String(Boolean(c.teste)));
+    b.setAttribute("aria-label", (c.teste ? "Desmarcar " : "Marcar ") + c.usuario + " como conta de teste");
+    b.addEventListener("click", function () {
+      b.disabled = true;
+      api("/api/admin/contas/" + encodeURIComponent(c.usuario) + "/teste", { method: "POST", body: { teste: !c.teste } })
+        .then(function (res) {
+          if (res.status === 401 || res.status === 403) return restrito();
+          if (res.status !== 200) { $("contas-resumo").textContent = res.dados.mensagem || "Não deu para mudar."; return; }
+          return carregarContas();
+        })
+        .catch(function () { $("contas-resumo").textContent = "Sem conexão com o servidor."; })
+        .finally(function () { b.disabled = false; });
+    });
+    td.appendChild(b);
+    return td;
   }
 
   // ---------------------------------------------------------------- Resetar vida (única escrita do painel)
@@ -356,7 +380,8 @@
   }
 
   function carregarContas() {
-    var q = new URLSearchParams({ pagina: String(contas.pagina), ordem: contas.ordem, direcao: contas.direcao });
+    var q = new URLSearchParams({ pagina: String(contas.pagina), ordem: contas.ordem, direcao: contas.direcao,
+      ocultarTeste: $("ocultar-teste").checked ? "1" : "0" });
     if (contas.busca) q.set("busca", contas.busca);
     return api("/api/admin/contas?" + q.toString()).then(function (res) {
       if (res.status === 401 || res.status === 403) return restrito();
@@ -368,6 +393,7 @@
       $("c-hoje").textContent = d.contadores.hoje;
       $("c-semana").textContent = d.contadores.semana;
       $("c-online").textContent = d.contadores.online;
+      $("c-teste").textContent = d.contadores.teste || 0;
       $("c-presos").textContent = d.contadores.presos || 0;
       var corpo = $("contas");
       corpo.replaceChildren();
@@ -385,6 +411,7 @@
 
   var buscaTimer = 0;
   $("contas-filtros").addEventListener("submit", function (e) { e.preventDefault(); });
+  $("ocultar-teste").addEventListener("change", function () { contas.pagina = 1; carregarContas(); if (iniciado) atualizarOnline(); });
   $("busca").addEventListener("input", function () {
     clearTimeout(buscaTimer);
     buscaTimer = setTimeout(function () {
@@ -415,7 +442,7 @@
 
   function atualizarOnline() {
     if (document.visibilityState === "hidden") return;
-    api("/api/admin/online").then(function (res) {
+    api("/api/admin/online?ocultarTeste=" + ($("ocultar-teste").checked ? "1" : "0")).then(function (res) {
       if (res.status === 401 || res.status === 403) return restrito();
       if (res.status !== 200) return;
       var d = res.dados;
@@ -434,10 +461,11 @@
         corpo.appendChild(tr);
       });
       var n = d.jogando.length;
-      $("c-online").textContent = n;
+      if (d.ocultarTeste) $("c-online").textContent = n;  // o total só conta jogadores reais
       $("online-qtd").textContent = "(" + n + ")";
       $("online-resumo").textContent = (n === 0 ? "Ninguém jogando agora."
         : n + (n === 1 ? " pessoa jogando agora." : " pessoas jogando agora."))
+        + (d.teste ? " " + d.teste + (d.teste === 1 ? " conta de teste " : " contas de teste ") + (d.ocultarTeste ? "oculta" + (d.teste === 1 ? "" : "s") + "." : "na lista.") : "")
         + " Atualiza sozinho a cada 10 s; sai da lista quem fica 2 min sem sinal.";
       document.querySelectorAll("#contas tr[data-usuario]").forEach(function (tr) {
         tr.replaceChild(statusCelula(onlineAgora[tr.dataset.usuario] === true), tr.children[3]);

@@ -66,6 +66,23 @@
     if (caixa.hasAttribute("popover") && caixa.matches(":popover-open")) caixa.hidePopover();
   }
 
+  // O aviso nunca cobre os botões de ação do item (ex.: "Usar" do inventário): se ficar por cima
+  // de um deles, vai para o lado oposto da tela (em cima no celular, embaixo no computador).
+  const EVITAR = [".inv-det-acoes button", "[data-evitar-aviso]"];
+
+  function cruza(a, b) {
+    return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+  }
+
+  function evitarBotoes() {
+    delete caixa.dataset.lado;
+    const area = caixa.getBoundingClientRect();
+    if (!area || !area.width) return;
+    const alvos = EVITAR.flatMap((sel) => Array.from(document.querySelectorAll(sel)))
+      .filter((el) => !el.hidden && el.getClientRects().length);
+    if (alvos.some((el) => cruza(area, el.getBoundingClientRect()))) caixa.dataset.lado = "oposto";
+  }
+
   // tipo: "ok" (padrão) ou "erro". acao (opcional): {texto, aoClicar}, um botão no aviso
   // (ex.: "Voltar à missão"); com ele, o aviso fica o dobro do tempo.
   function mostrar(mensagem, tipo, acao) {
@@ -83,6 +100,7 @@
       if (caixa.matches(":popover-open")) caixa.hidePopover();
       caixa.showPopover();
     }
+    evitarBotoes();
     // Reinicia a animação de entrada.
     caixa.classList.remove("aviso-rapido-entra");
     void caixa.offsetWidth;
@@ -90,5 +108,5 @@
     agendar(acao ? DURACAO * 2 : DURACAO);
   }
 
-  window.rpgAviso = { mostrar, esconder, DURACAO };
+  window.rpgAviso = { mostrar, esconder, DURACAO, evitarBotoes: () => caixa && evitarBotoes() };
 })();

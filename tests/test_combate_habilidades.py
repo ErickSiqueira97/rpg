@@ -1,5 +1,7 @@
 """Combate: habilidade de classe não vira teste de perícia, e o dano só vem de ataques."""
 
+import re
+
 from app.catalog import ensure_level_one_marks
 from app.engine.resolve import resolve_action
 from app.engine.sheet import blank_sheet
@@ -99,7 +101,11 @@ def test_falha_de_pericia_em_combate_nao_tira_vida():
     for seed in "abcdefghijklmnop":
         res = _resolve(hero, _world(), "procuro rastros no chão", _skill_intent(), seed=seed)
         failures += res["rolagem"]["resultado"] == "falha"
-        assert res["mundo"]["vida"] == 40
+        # A falha do teste não tira PV. Desde os ajustes gerais (item 2), o inimigo usa a vez dele
+        # quando o herói não ataca: só o golpe do inimigo pode tirar vida.
+        golpes = sum(int(m.group(1)) for line in res["linhas"] if "ataca" in line
+                     for m in [re.search(r"· (\d+) ", line)] if m)
+        assert res["mundo"]["vida"] == 40 - golpes
         assert not any(line.startswith("Dano ") for line in res["linhas"])
     assert failures > 0
 

@@ -625,10 +625,12 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin, AdminStoreMi
                 self._db.execute(
                     """
                     INSERT INTO users (id, username, password_hash, plan, trial_started_at, trial_ends_at, created_at,
-                                       ultimo_acesso)
-                    VALUES (?, ?, ?, 'trial', ?, ?, ?, ?)
+                                       ultimo_acesso, is_teste)
+                    VALUES (?, ?, ?, 'trial', ?, ?, ?, ?, ?)
                     """,
-                    (user_id, username, hash_password(password), now, trial_ends(now, trial_days), now, now),
+                    # Contas novato_* são de teste (painel ADM): já nascem fora dos totais.
+                    (user_id, username, hash_password(password), now, trial_ends(now, trial_days), now, now,
+                     1 if str(username).casefold().startswith("novato_") else 0),
                 )
                 self._db.execute(
                     "INSERT INTO tokens (token_hash, user_id, created_at) VALUES (?, ?, ?)",

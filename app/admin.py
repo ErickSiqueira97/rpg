@@ -157,21 +157,28 @@ def instalar_rotas_admin(app: FastAPI, store: Store, settings: Settings,
             pagina = max(1, int(q.get("pagina") or 1))
         except ValueError:
             return _erro(400, "pagina", "Página inválida.")
+        # Contas de teste (novato_* e as marcadas à mão) ficam escondidas por padrão.
+        ocultar_teste = q.get("ocultarTeste", "1") != "0"
         agora = clock()
-        online = presenca.online_ids(agora)
-        contas, total = store.admin_contas(busca, ordem, direcao, CONTAS_POR_PAGINA, (pagina - 1) * CONTAS_POR_PAGINA)
+        teste_ids = store.admin_ids_teste()
+        online_todos = presenca.online_ids(agora)
+        online = {i for i in online_todos if i not in teste_ids}
+        contas, total = store.admin_contas(busca, ordem, direcao, CONTAS_POR_PAGINA, (pagina - 1) * CONTAS_POR_PAGINA,
+                                           ocultar_teste=ocultar_teste)
         # Vida dos heróis em missão (a de fora da missão é sempre a cheia): mostra quem está preso.
         missoes = store.admin_missoes_em_andamento([conta["_id"] for conta in contas])
         for conta in contas:
             conta["emMissao"] = [{"personagem": m["personagem"], "vida": m["vida"], "vidaMax": m["vidaMax"]}
                                  for m in missoes if m["userId"] == conta["_id"]]
-            conta["online"] = conta.pop("_id") in online
+            conta["online"] = conta.pop("_id") in online_todos
             conta["admin"] = eh_admin(settings, conta["usuario"])
         inicio_hoje = next_reset_at(agora, settings.day_offset_hours) - 86400
         presos = sum(1 for m in store.admin_missoes_em_andamento() if m["vida"] <= 0)
-        contadores = {**store.admin_contadores(inicio_hoje, agora - 7 * 86400), "online": len(online), "presos": presos}
+        # Totais (contas, hoje, semana, online) só de jogadores reais; os de teste vêm à parte.
+        contadores = {**store.admin_contadores(inicio_hoje, agora - 7 * 86400), "online": len(online),
+                      "onlineTeste": len(online_todos) - len(online), "presos": presos}
         return JSONResponse(
-            {"contas": contas, "total": total, "pagina": pagina, "porPagina": CONTAS_POR_PAGINA,
+            {"contas": contas, "total": total, "pagina": pagina, "porPagina": CONTAS_POR_PAGINA, "ocultarTeste": ocultar_teste,
              "paginas": max(1, -(-total // CONTAS_POR_PAGINA)), "contadores": contadores, "agora": agora,
              "admin": user.username},
             headers={"Cache-Control": "no-store"},
@@ -210,6 +217,23 @@ def instalar_rotas_admin(app: FastAPI, store: Store, settings: Settings,
         resultados = store.admin_resetar_vida(missoes, user.username, clock())
         return _resposta_reset(user, resultados, "Nenhum herói preso em 0 PV.")
 
+    @app.post("/api/admin/contas/{usuario}/teste")
+    async def admin_marcar_teste(usuario: str, request: Request):
+        """Marca ou desmarca a conta como de teste. Não apaga, não bane e não edita mais nada."""
+        user = admin(request)
+        if isinstance(user, JSONResponse):
+            return user
+        alvo = store.user_by_username(usuario[:BUSCA_MAX])
+        if alvo is None:
+            return _erro(404, "nao_encontrado", "Conta não encontrada.")
+        body = await _body(request)
+        if not isinstance(body.get("teste"), bool):
+            return _erro(400, "teste", "Envie teste: true ou false.")
+        mudou = store.admin_marcar_teste(alvo.id, alvo.username, body["teste"], user.username, clock())
+        if mudou:
+            log.info("Conta de teste: admin=%s conta=%s teste=%s", user.username, alvo.username, body["teste"])
+        return {"ok": True, "usuario": alvo.username, "teste": body["teste"], "mudou": mudou}
+
     @app.get("/api/admin/contas/{usuario}/fichas")
     async def admin_fichas(usuario: str, request: Request):
         """Fichas dos heróis da conta (não apagados), só para ler. Nada muda e nada secreto sai."""
@@ -233,6 +257,11 @@ def instalar_rotas_admin(app: FastAPI, store: Store, settings: Settings,
             return user
         agora = clock()
         sinais = presenca.online(agora)
+        ocultar_teste = request.query_params.get("ocultarTeste", "1") != "0"
+        teste_ids = store.admin_ids_teste()
+        ocultos = sum(1 for s in sinais if s.user_id in teste_ids)
+        if ocultar_teste:
+            sinais = [s for s in sinais if s.user_id not in teste_ids]
         nomes = store.admin_nomes_por_id([s.user_id for s in sinais])
         aventuras = store.admin_aventuras([(s.user_id, s.onde["sagaId"]) for s in sinais if s.onde.get("sagaId")])
         jogando = []
@@ -244,4 +273,5 @@ def instalar_rotas_admin(app: FastAPI, store: Store, settings: Settings,
             if aventura:
                 onde = f"{TIPOS_SAGA.get(aventura['tipo'], 'Aventura')}: {aventura['titulo']}"
             jogando.append({"usuario": nomes[s.user_id], "onde": onde, "sessaoDesde": s.inicio, "ultimoSinal": s.ultimo})
-        return JSONResponse({"jogando": jogando, "agora": agora}, headers={"Cache-Control": "no-store"})
+        return JSONResponse({"jogando": jogando, "agora": agora, "teste": ocultos, "ocultarTeste": ocultar_teste},
+                            headers={"Cache-Control": "no-store"})

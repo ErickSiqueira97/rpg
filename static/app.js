@@ -613,10 +613,12 @@ function sincronizarClasse() {
   renderCatalogPicker("subclasse", subclasses);
 }
 
+// Trocar de origem tira o bônus da origem anterior e aplica o padrão da nova (+2 e +1).
+// manterBonus só vale como true explícito: o listener de "change" passa o evento como 1º argumento.
 function sincronizarOrigem(manterBonus) {
   const origem = catalogo.origens.find((item) => item.id === document.querySelector("#origem-id").value);
   document.querySelector("#origem").value = origem.nome;
-  if (!manterBonus) {
+  if (manterBonus !== true) {
     bonusOrigem = {};
     bonusOrigem[origem.atributos[0]] = 2;
     bonusOrigem[origem.atributos[1]] = 1;
@@ -655,7 +657,7 @@ function sincronizarRaca() {
 }
 
 document.querySelector("#classe").addEventListener("change", sincronizarClasse);
-document.querySelector("#origem-id").addEventListener("change", sincronizarOrigem);
+document.querySelector("#origem-id").addEventListener("change", () => sincronizarOrigem());
 document.querySelector("#raca").addEventListener("change", sincronizarRaca);
 document.querySelector("#via").addEventListener("change", () => atualizarDicaVia(sugestaoAtual));
 document.querySelectorAll("select.catalog-choice").forEach((select) => {
@@ -1312,7 +1314,7 @@ async function abrirJogo(jogador) {
   const escolhida = escolherSaga(sagas, localStorage.getItem("sagaId"));
   const salva = localStorage.getItem("sagaId");
   if (salva && escolhida && escolhida.id === salva) {
-    await abrirSaga(escolhida.id);
+    await abrirSaga(escolhida.id, { retomando: true });
     return;
   }
   mostrarLobby();
@@ -1624,7 +1626,7 @@ function cartaoAventura(saga, arquivar) {
     abrir.type = "button";
     abrir.dataset.id = saga.id;
     abrir.textContent = "Continuar";
-    abrir.addEventListener("click", () => abrirSaga(saga.id).catch((error) => say(error.message)));
+    abrir.addEventListener("click", () => abrirSaga(saga.id, { retomando: true }).catch((error) => say(error.message)));
     card.append(abrir);
   } else {
     const guardar = document.createElement("button");
@@ -1694,7 +1696,7 @@ document.querySelector("#missao-mapa-tela").addEventListener("click", abrirMapaM
 function jogarAto(roteiroId) {
   const emAndamento = (sagasLista || []).find((s) => s.roteiroId === roteiroId && s.personagemId === cidadePersonagemId
     && (s.objetivoStatus || "ativa") !== "concluida" && !s.vazia);
-  const acao = emAndamento ? abrirSaga(emAndamento.id) : criarMissao(cidadePersonagemId, roteiroId);
+  const acao = emAndamento ? abrirSaga(emAndamento.id, { retomando: true }) : criarMissao(cidadePersonagemId, roteiroId);
   acao.catch((error) => say(error.message));
 }
 
@@ -1774,7 +1776,7 @@ function cartaoSaga(saga, ficha) {
       botao.type = "button";
       if (ato.nivelSugerido) item.append(no("p", "muted", "Nível sugerido: " + ato.nivelSugerido));
       botao.addEventListener("click", () => {
-        const acao = emAndamento ? abrirSaga(emAndamento.id) : criarMissao(cidadePersonagemId, ato.roteiroId);
+        const acao = emAndamento ? abrirSaga(emAndamento.id, { retomando: true }) : criarMissao(cidadePersonagemId, ato.roteiroId);
         acao.catch((error) => say(error.message));
       });
       item.append(botao);
@@ -3101,8 +3103,74 @@ document.querySelector("#dicas-primeiro-turno-ok").addEventListener("click", () 
   api("/api/eu/preferencias", { method: "POST", body: JSON.stringify({ dicasPrimeiroTurnoVistas: true }) }).catch(() => {});
 });
 
-async function abrirSaga(id) {
+// Tutorial da primeira missão (static/tutorial.js + app/tutorial.py): uma dica curta por vez, na hora
+// em que o assunto acontece (dado e CD, PV, técnica, poção, contra a morte, sair). Não volta depois de vista.
+let tutorialAtual = null;
+let turnosNestaMissao = 0;
+let dicaNaTela = "";
+function atualizarTutorial(contexto = {}) {
+  const caixa = document.querySelector("#tutorial-dica");
+  // Uma caixa por vez: as dicas do primeiro turno vêm antes.
+  const dica = window.rpgTutorial && document.querySelector("#dicas-primeiro-turno").hidden
+    ? rpgTutorial.proximaDica(tutorialAtual, mundoAtual, { turnosFeitos: turnosNestaMissao, ...contexto })
+    : null;
+  dicaNaTela = dica ? dica.id : "";
+  caixa.hidden = !dica;
+  if (!dica) return;
+  document.querySelector("#tutorial-dica-titulo").textContent = dica.titulo;
+  document.querySelector("#tutorial-dica-texto").textContent = dica.texto;
+}
+document.querySelector("#tutorial-dica-ok").addEventListener("click", () => {
+  const id = dicaNaTela;
+  document.querySelector("#tutorial-dica").hidden = true;
+  if (!id) return;
+  tutorialAtual = rpgTutorial.marcarVista(tutorialAtual, id);
+  api("/api/eu/preferencias", { method: "POST", body: JSON.stringify({ dicaVista: id }) }).catch(() => {});
+});
+document.querySelector("#tutorial-dica-pular").addEventListener("click", () => {
+  document.querySelector("#tutorial-dica").hidden = true;
+  document.querySelector("#dicas-primeiro-turno").hidden = true;
+  tutorialAtual = rpgTutorial.pular(tutorialAtual);
+  api("/api/eu/preferencias", { method: "POST", body: JSON.stringify({ dicasPuladas: true }) }).catch(() => {});
+});
+
+// Voltar a uma missão salva (fechou o jogo ou foi ao Início sem Abandonar): mostra o estado do herói e
+// pergunta Continuar ou Abandonar. Esc ou fechar = Continuar (nada se perde). Abandonar ainda pede a
+// confirmação de sempre: encerra sem recompensa e devolve a vida cheia na cidade.
+function perguntarRetomar(retomar) {
+  const dialogo = document.querySelector("#retomar-dialog");
+  if (!retomar || !dialogo || typeof dialogo.showModal !== "function") return Promise.resolve("continuar");
+  document.querySelector("#retomar-titulo").textContent = retomar.caido ? "Seu herói está caído" : "Missão salva";
+  document.querySelector("#retomar-objetivo").textContent = retomar.objetivo ? "Objetivo: " + retomar.objetivo : "";
+  const lista = document.querySelector("#retomar-estado");
+  lista.replaceChildren(...(retomar.linhas || []).map((linha) => {
+    const li = document.createElement("li");
+    li.textContent = semEmoji(linha);
+    return li;
+  }));
+  return new Promise((resolver) => {
+    let escolha = "continuar";
+    dialogo.querySelectorAll("[data-retomar]").forEach((botao) => {
+      botao.onclick = () => { escolha = botao.dataset.retomar; dialogo.close(); };
+    });
+    dialogo.addEventListener("close", () => resolver(escolha), { once: true });
+    dialogo.showModal();
+    dialogo.querySelector('[data-retomar="continuar"]').focus();
+  });
+}
+
+async function abrirSaga(id, opcoes = {}) {
   const saga = await api("/api/sagas/" + id);
+  if (opcoes.retomando && saga.retomar && saga.retomar.turnos > 0) {
+    const escolha = await perguntarRetomar(saga.retomar);
+    if (escolha === "abandonar") {
+      const anterior = sagaId;
+      sagaId = saga.id;
+      document.querySelector("#saga-titulo").textContent = saga.titulo || "";
+      if (await abandonarMissao()) return;
+      sagaId = anterior;  // desistiu de abandonar: segue para a mesa normalmente
+    }
+  }
   sagaId = saga.id;
   localStorage.setItem("sagaId", saga.id);
   fichaAtual = (await api("/api/personagens")).find((item) => item.id === saga.personagemId) || null;
@@ -3120,6 +3188,13 @@ async function abrirSaga(id) {
   document.querySelector("#comecar").hidden = saga.mensagens.length > 0 || missaoEncerrada(saga.mundo);
   // Primeira missão da conta: três dicas curtas até o jogador tocar em "Entendi" (fica salvo no perfil).
   document.querySelector("#dicas-primeiro-turno").hidden = !saga.dicasPrimeiroTurno;
+  // Os dados já rolaram para a última ação (o jogo fechou no meio): ela volta ao campo, pronta para enviar.
+  if (saga.retomar && saga.retomar.acaoPendente && !document.querySelector("#texto").value) {
+    document.querySelector("#texto").value = saga.retomar.acaoPendente;
+  }
+  tutorialAtual = saga.tutorial || null;
+  turnosNestaMissao = (saga.mensagens || []).filter((m) => (m.papel || m.role) === "player").length;
+  atualizarTutorial();
   say("");
   // Ao voltar para a missão, a página abre no último lance (continuidade), não no começo.
   const ultimo = logEl.lastElementChild;
@@ -4105,11 +4180,15 @@ function atualizarCena(mundo, resumo) {
   // Fica preso no alto da coluna ao rolar (gravura.css, "HUD da missão").
   const estado = document.querySelector("#cena-estado");
   estado.replaceChildren();
-  const vida = Number(mundo.vida || 0);
+  // Missão encerrada (derrota, vitória, abandono): o herói sai com a vida cheia (servidor,
+  // restaurar_vida). O cabeçalho mostra essa vida, não o PV do último golpe ("1/17 Ferido").
+  const encerrada = missaoEncerrada(mundo);
   const vidaMax = Math.max(1, Number(mundo.vidaMax || 1));
-  const critico = vida <= Math.ceil(vidaMax / 4);
+  const vida = encerrada ? vidaMax : Number(mundo.vida || 0);
+  const critico = !encerrada && vida <= Math.ceil(vidaMax / 4);
   estado.dataset.critico = critico ? "true" : "false";
-  const vidaHud = medidorHud("vida", "Vida", vida, vidaMax, mundo.vidaTemp ? "+" + mundo.vidaTemp + " temp." : "");
+  const extraVida = encerrada ? "vida cheia ao sair" : (mundo.vidaTemp ? "+" + mundo.vidaTemp + " temp." : "");
+  const vidaHud = medidorHud("vida", "Vida", vida, vidaMax, extraVida);
   if (critico) vidaHud.append(etiquetaHud("ferido", "Ferido"));
   estado.append(vidaHud);
   if (mundo.peMax) {
@@ -4273,7 +4352,19 @@ function atualizarAtalhos(mundo) {
   const nulo = String(identidade.traco || "") === "Nulo";
   const pe = Number(mundo.pe ?? mundo.energia ?? 0);
   const ideias = [];
-  if (inimigos.length) {
+  if (inimigos.length && Array.isArray(mundo.opcoesCombate) && mundo.opcoesCombate.length) {
+    // Combate: o servidor sugere 2 a 3 saídas (atacar, técnica ou poção, fugir ou negociar). Fugir e
+    // negociar são testes de verdade, com CD; o jogador sempre pode escrever outra coisa.
+    const NOTAS = { atacar: "rolagem de ataque", tecnica: "custa PE · rolagem", pocao: "abre o inventário",
+      fugir: "teste com CD · a luta pode acabar", negociar: "teste com CD · o inimigo pode aceitar" };
+    mundo.opcoesCombate.forEach((opcao) => {
+      const golpe = mundo.golpe && mundo.golpe.texto ? mundo.golpe.texto : (arma ? "com " + arma.nome : "com os punhos");
+      const texto = opcao.id === "atacar" ? "Ataco " + inimigos[0].nome + " " + golpe + "." : opcao.texto;
+      const rotulo = opcao.id === "tecnica" && via ? "Técnica de " + via : opcao.rotulo;
+      if (opcao.id === "tecnica" && nulo) return;
+      ideias.push({ rotulo, nota: NOTAS[opcao.id] || "o motor decide se há teste", texto, abrirInventario: opcao.id === "pocao" });
+    });
+  } else if (inimigos.length) {
     const alvo = inimigos[0].nome;
     // O servidor diz com o que o herói ataca (arma equipada ou punhos); o texto segue isso.
     const golpe = mundo.golpe && mundo.golpe.texto ? mundo.golpe.texto : (arma ? "com " + arma.nome : "com os punhos");
@@ -4305,6 +4396,10 @@ function atualizarAtalhos(mundo) {
     botao.title = ideia.rotulo + " (" + ideia.nota + ")";
     botao.append(rotulo, nota);
     botao.addEventListener("click", () => {
+      if (ideia.abrirInventario) {
+        document.querySelector("#tab-inventario").click();
+        return;
+      }
       const campo = document.querySelector("#texto");
       campo.value = ideia.texto;
       campo.focus();
@@ -4365,7 +4460,9 @@ async function enviarTurno(payload) {
     playerNode = paragrafoJogador(payload.texto);
     lance.append(playerNode);
   }
-  const atual = paragrafo("narrando", "O motor resolve a jogada e o narrador escreve…");
+  // Indicador de espera: o servidor manda "pensando" (árbitro) e depois "escrevendo" (narrador).
+  const atual = paragrafo("narrando", "O narrador está pensando");
+  atual.setAttribute("role", "status");
   lance.append(atual);
   logEl.append(lance);
   atual.scrollIntoView({ block: "nearest" });
@@ -4375,7 +4472,8 @@ async function enviarTurno(payload) {
     const response = await api("/api/sagas/" + sagaId + "/turnos", {
       method: "POST",
       headers: { Accept: "text/event-stream" },
-      signal: AbortSignal.timeout(70000),
+      // O servidor tem prazo próprio (20 s por chamada de IA + 1 nova tentativa); isto é só a rede caída.
+      signal: AbortSignal.timeout(95000),
       body: JSON.stringify(payload),
     });
     const resultado = await lerEventos(response, atual, payload.texto, { lance, playerNode, mundoAntes });
@@ -4433,6 +4531,9 @@ async function lerEventos(response, atual, acao, contexto = {}) {
         const resumo = data.mesa && data.mesa.resumo;
         contexto.placarDoTeste = Boolean(resumo && resumo.tipo === "teste" && (resumo.dados || []).length);
         await mostrarMesaDoTurno(data.mesa, atual, contexto);
+      } else if (event === "pensando") {
+        // Ainda sem texto: troca "pensando" por "escrevendo" (o "…" animado vem do CSS de .narrando).
+        if (atual.className === "narrando") atual.textContent = String(data.texto || "O narrador está pensando").replace(/[.…]+$/, "");
       } else if (event === "token") {
         if (atual.className !== "narrador") {
           atual.className = "narrador";
@@ -4482,7 +4583,13 @@ async function lerEventos(response, atual, acao, contexto = {}) {
           : "");
         settled = true;
         resultado = { ok: true };
+        if (acao) turnosNestaMissao += 1;
+        atualizarTutorial({ teveDado: Boolean(contexto.placarDoTeste) });
         await carregarSagas();
+      } else if (event === "troca" && data.rascunho) {
+        // A tentativa que já escrevia falhou e o servidor tenta de novo: o rascunho some da tela.
+        atual.className = "narrando";
+        atual.textContent = "O narrador perdeu o fio e recomeça";
       } else if (event === "troca") {
         atual.textContent = semEmoji(data.texto || "");
       } else if (event === "erro" || event === "cota") {
@@ -4574,8 +4681,11 @@ document.querySelector("#aviso-caido-abandonar").addEventListener("click", () =>
   document.querySelector("#abandonar").click();
 });
 
-document.querySelector("#abandonar").addEventListener("click", async () => {
-  if (!sagaId) return;
+document.querySelector("#abandonar").addEventListener("click", () => abandonarMissao());
+
+// Abandonar com confirmação. Devolve true se a missão foi abandonada.
+async function abandonarMissao() {
+  if (!sagaId) return false;
   const titulo = document.querySelector("#saga-titulo").textContent.trim();
   const ok = await rpgConfirmar({
     titulo: "Abandonar " + (titulo || "esta missão") + "?",
@@ -4583,7 +4693,7 @@ document.querySelector("#abandonar").addEventListener("click", async () => {
     confirmar: "Abandonar missão",
     cancelar: "Continuar jogando",
   });
-  if (!ok) return;
+  if (!ok) return false;
   try {
     const data = await api("/api/sagas/" + sagaId + "/abandonar", { method: "POST", body: "{}" });
     sagaId = "";
@@ -4593,10 +4703,12 @@ document.querySelector("#abandonar").addEventListener("click", async () => {
     await carregarSagas();
     await carregarFichas();
     await carregarCidade().catch(() => {});
+    return true;
   } catch (error) {
     say(error.message);
+    return false;
   }
-});
+}
 
 if (token) {
   abrirJogo().catch(() => {

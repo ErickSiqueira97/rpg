@@ -38,6 +38,12 @@ class AdminStoreMixin:
                 """
             )
         colunas = {row[1] for row in self._db.execute("PRAGMA table_info(users)")}
+        if "is_teste" not in colunas:
+            # Conta de teste (ajustes gerais, item 5): fica fora dos totais do painel. Na criação da
+            # coluna, as contas novato_* (novato_solo01 a 06 e as outras) já nascem marcadas.
+            with self._db:
+                self._db.execute("ALTER TABLE users ADD COLUMN is_teste INTEGER NOT NULL DEFAULT 0")
+                self._db.execute("UPDATE users SET is_teste = 1 WHERE username LIKE 'novato\\_%' ESCAPE '\\'")
         if "ultimo_acesso" in colunas:
             return
         with self._db:
@@ -57,31 +63,57 @@ class AdminStoreMixin:
             )
 
     def admin_contadores(self, inicio_hoje: int, desde_7_dias: int) -> dict:
+        """Totais só de jogadores reais; as contas de teste vêm à parte em ``teste``."""
         with self._lock:
             row = self._db.execute(
                 """
-                SELECT COUNT(*) AS total,
-                       COALESCE(SUM(created_at >= ?), 0) AS hoje,
-                       COALESCE(SUM(created_at >= ?), 0) AS semana
+                SELECT COALESCE(SUM(is_teste = 0), 0) AS total,
+                       COALESCE(SUM(is_teste = 0 AND created_at >= ?), 0) AS hoje,
+                       COALESCE(SUM(is_teste = 0 AND created_at >= ?), 0) AS semana,
+                       COALESCE(SUM(is_teste = 1), 0) AS teste
                 FROM users
                 """,
                 (int(inicio_hoje), int(desde_7_dias)),
             ).fetchone()
-        return {"total": row["total"], "hoje": row["hoje"], "semana": row["semana"]}
+        return {"total": row["total"], "hoje": row["hoje"], "semana": row["semana"], "teste": row["teste"]}
+
+    def admin_ids_teste(self) -> set[str]:
+        with self._lock:
+            rows = self._db.execute("SELECT id FROM users WHERE is_teste = 1").fetchall()
+        return {row["id"] for row in rows}
+
+    def admin_marcar_teste(self, user_id: str, username: str, teste: bool, admin: str, now: int) -> bool:
+        """A única mudança de conta que o admin pode fazer além do Resetar vida: marcar/desmarcar teste.
+        Nada é apagado nem editado; fica registrado em ``admin_log``. Devolve se mudou."""
+        with self._lock, self._db:
+            antes = self._db.execute("SELECT is_teste FROM users WHERE id = ?", (user_id,)).fetchone()
+            if antes is None or bool(antes["is_teste"]) == bool(teste):
+                return False
+            self._db.execute("UPDATE users SET is_teste = ? WHERE id = ?", (1 if teste else 0, user_id))
+            self._db.execute(
+                "INSERT INTO admin_log (admin, acao, usuario, personagem, detalhe, quando) VALUES (?, ?, ?, ?, ?, ?)",
+                (admin, "marcar_teste" if teste else "desmarcar_teste", username, "",
+                 json.dumps({"antes": bool(antes["is_teste"]), "depois": bool(teste)}), int(now)),
+            )
+        return True
 
     def admin_contas(self, busca: str = "", ordem: str = "criacao", direcao: str = "desc",
-                     limite: int = 50, offset: int = 0) -> tuple[list[dict], int]:
+                     limite: int = 50, offset: int = 0, ocultar_teste: bool = False) -> tuple[list[dict], int]:
         """Uma página de contas e o total do filtro. Cada conta traz o personagem principal (o ativo)."""
         expr = ORDENS.get(ordem, ORDENS["criacao"])
         sentido = "ASC" if direcao == "asc" else "DESC"
-        onde, params = "", []
+        filtros, params = [], []
         if busca:
-            onde, params = "WHERE u.username LIKE ? ESCAPE '\\'", [_like(busca)]
+            filtros.append("u.username LIKE ? ESCAPE '\\'")
+            params.append(_like(busca))
+        if ocultar_teste:
+            filtros.append("u.is_teste = 0")
+        onde = ("WHERE " + " AND ".join(filtros)) if filtros else ""
         with self._lock:
             total = self._db.execute(f"SELECT COUNT(*) FROM users u {onde}", params).fetchone()[0]
             rows = self._db.execute(
                 f"""
-                SELECT u.id, u.username, u.created_at, COALESCE(u.ultimo_acesso, u.created_at) AS ultimo_acesso,
+                SELECT u.id, u.username, u.created_at, COALESCE(u.ultimo_acesso, u.created_at) AS ultimo_acesso, u.is_teste,
                        (SELECT COUNT(*) FROM characters c WHERE c.user_id = u.id AND c.apagado_em IS NULL) AS personagens
                 FROM users u {onde}
                 ORDER BY {expr} {sentido}, u.rowid {sentido}
@@ -98,6 +130,7 @@ class AdminStoreMixin:
                 "ultimoAcesso": row["ultimo_acesso"],
                 "personagens": row["personagens"],
                 "principal": principais.get(row["id"]),
+                "teste": bool(row["is_teste"]),
             }
             for row in rows
         ]

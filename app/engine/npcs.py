@@ -917,6 +917,10 @@ def mundo_publico(world: dict | None) -> dict | None:
 
         publico["npcs"] = [{**npc, "presente": npc_na_cena(npc, world)} if isinstance(npc, dict) and npc.get("nome") else npc
                            for npc in world["npcs"]]
+    # Combate: 2 a 3 sugestões curtas para o próximo turno (atacar, técnica/poção, fugir/negociar).
+    from app.engine.combate_vivo import opcoes_de_combate
+
+    publico["opcoesCombate"] = opcoes_de_combate(world)
     if world.get("roteiroId") and "mapa" not in publico:
         # Mapa da missão em andamento (campo novo, opcional): onde você está e onde ficam os objetivos.
         from app.mapas import mapa_da_missao

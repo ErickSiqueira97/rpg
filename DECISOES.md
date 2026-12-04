@@ -1,0 +1,125 @@
+# Decisões de regra (ajustes gerais de mecânicas)
+
+Tomadas sem a Sasa, como pedido: a opção mais simples e mais justa para o jogador. Cada uma diz o que
+escolhi, por quê e as alternativas. Tudo pode ser revertido na revisão.
+
+## Base da branch
+
+- **Atualização**: a pedido da Sasa, a branch foi rebaseada sobre `ajustes-origem-admin-cd-marcos`
+  (309d82a) quando ela chegou ao GitHub. O texto abaixo é a escolha original.
+- **Escolhi**: partir da `main` e mesclar `um-natural-psiquico`.
+- **Por quê**: `ajustes-origem-admin-cd-marcos` ainda não existia no GitHub; outra conversa está criando
+  essa branch agora. O Rancor (1d6 psíquico) ainda não estava na `main` e o item 6 pede testes dele.
+- **Alternativas**: esperar a outra branch (parado); partir só da `main` (os testes do Rancor não teriam
+  o que testar).
+
+## 1. Narrador: árbitro e narrador continuam em duas chamadas
+
+- **Escolhi**: manter o árbitro (JSON) e o narrador (prosa) separados, sem rodar em paralelo.
+- **Por quê**: o narrador precisa do RESULTADO_TRAVADO (dados, CD, dano) que o motor só calcula depois
+  do árbitro. Juntar os dois deixaria a IA narrar antes do dado, quebrando a regra "número do dado só do
+  servidor" e as regras de teste/CD. O que dava para ganhar foi feito: texto ao vivo (o jogador lê a
+  partir de ~4 s), prazo de 20 s por chamada com 1 nova tentativa, uma reescrita só no lugar de até 5, e
+  a reescrita é pulada depois de 25 s de turno (vale a correção automática do motor).
+- **Alternativas**: uma chamada só com a IA "pedindo" o dado no meio (exigiria duas idas de qualquer
+  jeito); rodar o narrador em paralelo e descartar se o resultado mudar (gasta cota em dobro).
+
+## 1. Narrador: espera pelo primeiro texto
+
+- **Escolhi**: 8 s sem nenhum pedaço de texto = chamada travada, vai para a nova tentativa (no modelo
+  reserva, se existir). Limite total de 20 s por chamada.
+- **Por quê**: a meta é texto em até ~5 s. Esperar os 15 s antigos pelo primeiro token deixava o jogador
+  parado; com 8 s, um provedor travado ainda cabe em 2 tentativas antes de 20 s.
+- **Alternativas**: 5 s (cortaria respostas boas e lentas do Gemini em horário cheio); 15 s (o antigo).
+
+## 1. Narrador: histórico enviado
+
+- **Escolhi**: o histórico tem orçamento próprio (900 tokens): resumo das cenas antigas + as últimas
+  6 mensagens (antes eram 8), cortando as mais antigas primeiro.
+- **Por quê**: a parte fixa do prompt (regras, ficha, mundo, roteiro) já passava do teto de 2.800 tokens,
+  e o código cortava o histórico inteiro para caber: o narrador escrevia **sem nenhuma mensagem recente**
+  (achado do Passo 0). Agora o histórico antigo vai resumido e o recente vai sempre.
+- **Alternativas**: aumentar o teto geral (manda tudo e fica mais lento); encurtar as regras do narrador
+  (mexe no comportamento já calibrado).
+
+## 2. Combate: quando o inimigo age
+
+- **Escolhi**: o inimigo age na vez dele quando o herói **não ataca nem usa técnica/habilidade**:
+  conversar, observar, hesitar, fazer teste de perícia, defender-se, fugir ou negociar (falhando). Se o
+  herói está longe, o inimigo avança (longe → perto); se o herói acabou de recuar, o inimigo só ameaça e
+  avança na próxima. Ação recusada pelo motor (técnica já usada, sem PE, cura bloqueada) **não** gasta a
+  vez do herói.
+- **Por quê**: resolve a luta parada sem punir o jogador por um pedido inválido; atacar e usar técnica já
+  davam a vez ao inimigo (cada inimigo age no máximo uma vez por rodada, como antes). Repetir o mesmo
+  texto depois de uma falha e usar dado de bônus continuam sem abrir rodada nova.
+- **Alternativas**: inimigo age em todo turno, inclusive em ação recusada (mais "5e", mais punitivo);
+  inimigo só "ameaça" sem atacar (a luta andaria sem risco).
+
+## 2. Fugir e negociar no meio da luta
+
+- **Escolhi**: são testes com a CD do árbitro (rótulo → número no motor; padrão "médio" = 13; desde a base
+  `ajustes-origem-admin-cd-marcos` a CD não desce mais por causa da ficha, e a fuga segue essa regra). Fuga usa a **melhor** entre Atletismo e Acrobacia do
+  herói; negociar usa Persuasão (ou Intimidação, a melhor) — ou a perícia social que o árbitro escolheu.
+  Inimigo a metade da vida ou menos: vantagem para negociar. Pés de Corredor: vantagem para fugir.
+  - Fuga com sucesso: a luta acaba (inimigos recuam, o herói fica longe), **o inimigo continua vivo** e o
+    marco "inimigo superado" não conta. Atacar de novo traz o inimigo de volta.
+  - Negociação com sucesso: o inimigo deixa de ser obstáculo (superado, sem cair) e, se for o inimigo
+    final, o marco conta — é a "solução narrativa aceita pelo árbitro".
+  - Falha em qualquer um: o inimigo usa a vez dele. Em combate a falha de negociação **não** bloqueia o
+    alvo por 24 h (fora da luta a regra antiga continua).
+- **Por quê**: é o mais simples e dá resultado real; escolher a melhor perícia é o mais justo.
+- **Alternativas**: fuga sempre com Acrobacia; negociar só com o inimigo ferido; fuga com sucesso
+  contando como "inimigo superado" (seria vitória fácil demais).
+- A regra do **narrador** sobre inimigo derrotado com 0 de dano (validação do patch) é o item 5 da branch
+  `ajustes-origem-admin-cd-marcos`; aqui não mexi nela para não duplicar. O motor desta branch só derruba
+  inimigo por dano ou pelos testes acima.
+
+## 2. Sugestões no combate
+
+- **Escolhi**: 3 botões que preenchem o campo, calculados pelo motor a cada turno de luta: Atacar;
+  depois Poção (se a vida está na metade ou menos e há poção — abre o inventário) ou Técnica (se há PE);
+  depois Fugir (vida na metade ou menos) ou Negociar (vida acima da metade). Texto livre continua valendo.
+- **Por quê**: pediu 2–3 opções; mostrar as 5 (atacar, técnica, poção, fugir, negociar) ocuparia a tela
+  do celular. Sugestões do motor são instantâneas e sempre batem com o que o motor sabe resolver; pedir
+  à IA custaria tempo de turno.
+- **Alternativas**: sugestões escritas pelo narrador no fim da prosa (mais lentas e podem sugerir algo
+  que o motor não resolve); mostrar as 5 sempre.
+
+## 3. Primeira sessão: tutorial dentro da primeira missão
+
+- **Escolhi**: tutorial dentro da primeira missão da conta (O sinal do farol), sem missão nova. Seis
+  dicas curtas aparecem **na hora em que o assunto acontece**, uma por vez: o dado e a CD (primeiro
+  teste), PV (primeira vez que perde vida), técnicas e a Via (primeira luta, citando fugir e negociar),
+  Poção de Cura (vida na metade), testes contra a morte (0 PV) e sair/Abandonar (depois do primeiro
+  turno). Cada uma tem "Entendi" (não volta mais) e "Pular as dicas" (desliga todas, inclusive as três do
+  primeiro turno). O que foi visto fica salvo na conta, não no navegador.
+- **Por quê**: ensina na prática, no momento em que o jogador precisa, sem criar e balancear outra missão.
+  A missão do farol já tem teste, luta, perigo e a poção na mochila inicial.
+- **Quem já tem personagem**: o tutorial só liga na **primeira missão da conta**. Quem já jogou uma
+  missão antes não vê nada; e qualquer um pode pular.
+- **Alternativas**: missão-tutorial separada e roteirizada (mais trabalho, mais um conteúdo para manter);
+  todas as dicas de uma vez no começo (o jogador esquece antes de precisar).
+
+## 4. Voltar a uma missão salva
+
+- **Escolhi**: ao voltar a uma missão que já tem turnos (recarregar a página, "Continuar" no lobby,
+  "Jogar" numa missão em andamento), aparece a janela "Missão salva" (ou "Seu herói está caído") com
+  vida, PE, luta em andamento, os testes contra a morte e, se for o caso, a ação cujos dados já rolaram.
+  Botões: **Continuar** (padrão; Esc também continua) e **Abandonar missão** (que ainda pede a
+  confirmação de sempre). A ação com dados já rolados volta sozinha para o campo.
+- **Por quê**: fechar sem querer não pode virar abandono; e quem volta caído vê o caminho (continuar
+  rolando contra a morte ou abandonar com vida cheia). Abandonar continua sem recompensa e a missão
+  abandonada não aceita mais turnos, então não serve de cura grátis.
+- **Alternativas**: perguntar também ao abrir uma missão nova (não há o que retomar); abandonar sem a
+  segunda confirmação (um toque errado perderia a missão).
+
+## 5. Contas de teste no painel ADM
+
+- **Escolhi**: coluna `is_teste` na conta; o prefixo `novato_` marca na criação e na migração. Com o
+  filtro ligado (padrão), a lista esconde as contas de teste; os contadores de contas e de online contam
+  só jogadores reais **sempre** (mesmo com o filtro desligado), e as contas de teste têm contador próprio.
+  O admin só marca/desmarca, e cada mudança vai para o log do ADM.
+- **Por quê**: o número que importa no painel é o de jogadores de verdade; deixar o total mudar com o
+  filtro confundiria a leitura. Marcar/desmarcar é reversível e não apaga nada.
+- **Alternativas**: detectar teste só pelo nome, sem coluna (não deixaria marcar outras contas); total
+  que acompanha o filtro (mais um número para interpretar).

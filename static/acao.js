@@ -3,7 +3,7 @@
 // com o d20 da mesa esperando o lance, nenhuma ação nova sai; em falha, o texto fica e
 // aparece um aviso com "Tentar de novo".
 (function (raiz) {
-  const PENSANDO = "O narrador está escrevendo… costuma levar até 30 s.";
+  const PENSANDO = "O narrador está pensando… o texto começa a aparecer em poucos segundos.";
   const DADO_PENDENTE = "Role o dado para continuar.";
   const VAZIO = "Escreva o que você faz.";
 
