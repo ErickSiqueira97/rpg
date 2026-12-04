@@ -4322,15 +4322,30 @@ function atualizarFimMissao(mundo) {
   const status = String(mundo.objetivoStatus || "").toLowerCase();
   let texto = "Missão encerrada.";
   if (mundo.morto) texto = "Seu herói caiu. A crônica desta missão termina aqui.";
-  else if (mundo.derrota) texto = "Derrota. A missão terminou sem que o objetivo fosse cumprido.";
+  else if (mundo.derrota) texto = "Derrota. A missão terminou sem que o objetivo fosse cumprido. Você pode recomeçá-la do início, com a vida cheia.";
   else if (status === "concluida") texto = "Missão concluída. Volte à cidade para ver a ficha atualizada.";
   else if (status === "falhou") texto = "A missão falhou. Volte à cidade para preparar a próxima.";
   else if (status === "abandonada") texto = "Missão abandonada.";
   document.querySelector("#fim-missao-texto").textContent = texto;
+  // Derrota (inclusive por 3 falhas contra a morte), falha ou abandono: a mesma missão recomeça do
+  // zero, numa aventura nova com a vida cheia. Herói morto (perfil brutal) não recomeça.
+  document.querySelector("#fim-recomecar").hidden = Boolean(mundo.morto) || status === "concluida";
   fim.dataset.status = mundo.morto || mundo.derrota || status === "falhou" ? "ruim" : status === "concluida" ? "bom" : "neutro";
 }
 
 document.querySelector("#fim-voltar").addEventListener("click", () => document.querySelector("#inicio").click());
+document.querySelector("#fim-recomecar").addEventListener("click", async (evento) => {
+  const botao = evento.currentTarget;
+  if (!fichaAtual || !mundoAtual) return;
+  botao.disabled = true;
+  try {
+    await criarMissao(fichaAtual.id, String(mundoAtual.roteiroId || ""));
+  } catch (error) {
+    say(error.message);
+  } finally {
+    botao.disabled = false;
+  }
+});
 
 // Faz um turno e devolve { ok: true } quando o servidor confirmou ("done"), ou
 // { ok: false, mensagem } em qualquer falha. Quem trava o botão e limpa o campo é o envioDeAcao.
