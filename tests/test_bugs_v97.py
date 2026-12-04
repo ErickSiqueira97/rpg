@@ -191,3 +191,47 @@ def test_mecanismo_com_faiscas_rola_dado_no_motor():
     res = _agir(world, acao="desligo o mecanismo da lanterna")
     assert res["rolagem"] and res["rolagem"]["tipo"] == "teste"
     assert res["mesa"] is not None
+
+
+# ------------------------------------------------------------------ 3) poção inicial
+
+
+def _app(tmp_path):
+    from app.config import Settings
+    from app.factory import create_app
+
+    return create_app(Settings(database_path=str(tmp_path / "rpg.sqlite"), fake=True, moderation="off"))
+
+
+FICHA = {"nome": "Jin", "origem": "Porto", "arquetipo": "Errante", "conceito": "",
+         "atributos": {name: 6 for name in ("forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia")}}
+
+
+async def _conta(http, usuario):
+    token = (await http.post("/api/cadastro", json={"usuario": usuario, "senha": "segredo"})).json()["token"]
+    return {"Authorization": f"Bearer {token}", "Accept": "application/json"}
+
+
+@pytest.mark.asyncio
+async def test_heroi_novo_nasce_com_uma_pocao_de_cura(tmp_path):
+    import httpx
+
+    app = _app(tmp_path)
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as http:
+        headers = await _conta(http, "pocao_ini")
+        previa = (await http.post("/api/personagens/detalhamento", headers=headers, json=FICHA)).json()
+        assert previa["kitInicial"]["mochila"].count("Poção de Cura") == 1
+        heroi = (await http.post("/api/personagens", headers=headers, json=FICHA)).json()["id"]
+        cidade = (await http.get(f"/api/personagens/{heroi}/cidade", headers=headers)).json()
+        assert cidade["inventario"].count("Poção de Cura") == 1
+        saga = (await http.post("/api/sagas", headers=headers, json={"personagemId": heroi})).json()
+        mundo = (await http.get(f"/api/sagas/{saga['id']}", headers=headers)).json()["mundo"]
+        assert mundo["inventario"].count("Poção de Cura") == 1  # o tutorial do farol tem o que ensinar
+    app.state.store.close()
+
+
+def test_tutorial_js_versao_nova_no_index():
+    from pathlib import Path
+
+    html = (Path(__file__).resolve().parent.parent / "static" / "index.html").read_text(encoding="utf-8")
+    assert "/static/tutorial.js?v=2" in html

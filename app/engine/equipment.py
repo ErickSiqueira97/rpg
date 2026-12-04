@@ -405,6 +405,15 @@ def starting_kit(class_id: str, attributes: dict | None = None) -> list[dict]:
     return [EQUIPMENT[key] for key in keys]
 
 
+# Todo herói novo nasce com 1 Poção de Cura (bugs v97, item 3): o tutorial da primeira missão ensina a
+# beber a poção, e a dica só aparece com ela na mochila. Fichas antigas não recebem de novo.
+POCAO_INICIAL = "Poção de Cura"
+
+
+def entregar_pocao_inicial(satchel: dict) -> None:
+    satchel["inventario"] = [*(satchel.get("inventario") or []), POCAO_INICIAL]
+
+
 def grant_starting_kit(world: dict, class_id: str, attributes: dict | None = None) -> list[str]:
     """Entrega o kit uma única vez (marcado em `kitInicial`), sem duplicar o que já existe."""
     if world.get("kitInicial"):
