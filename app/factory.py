@@ -1717,7 +1717,7 @@ def create_app(
         # A página sempre confere a versão nova; CSS/JS têm ?v= e podem ficar em cache.
         return _pagina("index.html", {"Cache-Control": "no-cache"})
 
-    instalar_rotas_admin(app, store, settings, clock, presenca)
+    instalar_rotas_admin(app, store, settings, clock, presenca, gateway)
 
     @app.get("/admin")
     @app.get("/admin/", include_in_schema=False)
