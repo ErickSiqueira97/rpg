@@ -1,0 +1,262 @@
+"""Combate que não empaca (ajustes gerais, item 2).
+
+- Se o herói não ataca (conversa, observa, hesita, faz um teste), o inimigo usa a vez dele: ataca quem
+  está ao alcance ou avança sobre quem se afastou. A luta nunca fica parada.
+- Fugir e negociar no meio da luta são testes de verdade, com a CD do árbitro (rótulo → número no
+  motor). Sucesso muda o mundo (a luta acaba ou o inimigo aceita o acordo); falha dá a vez ao inimigo.
+- Inimigo só sai da luta com dano real ou por um desses testes: o narrador não derruba ninguém sozinho.
+
+As funções usam os auxiliares de ``app.engine.resolve`` (importados na hora, para não haver ciclo).
+"""
+
+from __future__ import annotations
+
+import re
+
+FUGA_RE = (
+    r"\b(fujo|fugir|fuja|fuga|escapo|escapar|bato em retirada|saio correndo|corro para longe|"
+    r"corro dali|dou no pe|me mando)\b"
+)
+NEGOCIO_RE = (
+    r"\b(negoci\w*|tregua|rendo|rende\w*|renda-se|acordo|proponho|proposta|poupe|poupar|"
+    r"baixe a arma|abaixe a arma|baixa a arma|parlament\w*|convenc\w*|persuad\w*|intimid\w*|"
+    r"deixa eu passar|me deixe passar|me deixa passar|desista|desistir da luta)\b"
+)
+SOCIAIS = ("persuasao", "enganacao", "intimidacao", "atuacao")
+
+
+def _sem_rodada_de_luta(world: dict) -> bool:
+    """Duelo e campanha em grupo têm turnos próprios; o herói caído já rola contra a morte."""
+    return bool(world.get("pvp") or world.get("heroiChave") or world.get("rodadaGrupo") is not None)
+
+
+def quer_fugir(intent: dict, folded: str) -> bool:
+    return intent.get("intencao") in {"fugir", "fuga", "escapar"} or re.search(FUGA_RE, folded) is not None
+
+
+def quer_negociar(intent: dict, folded: str) -> bool:
+    if intent.get("tipo") in {"ataque", "tecnica"}:
+        return False
+    if intent.get("intencao") in {"negociar", "render", "parlamentar", "influenciar", "intimidar"}:
+        return True
+    if intent.get("pericia") in SOCIAIS:
+        return True
+    return re.search(NEGOCIO_RE, folded) is not None
+
+
+def _cd(intent: dict, bonus: int, mode: str, profile: str) -> int:
+    from app.engine import testes
+    from app.engine.math import dc_from_label
+
+    rotulo = str(intent.get("dificuldade") or "") or "medio"
+    cd = testes.calibrar_cd(dc_from_label(rotulo, mode=mode, profile=profile), rotulo, bonus)
+    return max(5, min(cd, 20 if mode != "saga" else {"facil": 20, "normal": 25, "brutal": 30}.get(profile, 25)))
+
+
+def _melhor_pericia(character, sheet: dict, world: dict, opcoes: tuple[tuple[str, str], ...]):
+    """A perícia que mais ajuda o herói entre as opções (a escolha mais justa para o jogador)."""
+    from app.engine.resolve import _bonus_and_sides
+
+    melhor = None
+    for pericia, atributo in opcoes:
+        proficiente = pericia in set(sheet.get("pericias") or [])
+        flat, adv, dis, notas = _bonus_and_sides(character, sheet, world, kind="pericia", ability=atributo,
+                                                 proficient=proficiente, skill=pericia)
+        if melhor is None or flat > melhor[2]:
+            melhor = (pericia, atributo, flat, adv, dis, notas, proficiente)
+    return melhor
+
+
+def _rolar(character, sheet: dict, world: dict, seed: str, rotulo: str, pericia_escolhida, cd: int,
+           vantagem: bool, intent: dict) -> dict:
+    from app.engine.resolve import SKILL_NAMES, _merge_advantage, _roll_d20_for
+    from app.engine.rng import roller
+    from app.engine.math import modifier
+    from app.engine.sheet import proficiency_bonus
+
+    pericia, atributo, flat, adv, dis, notas, proficiente = pericia_escolhida
+    adv = adv or vantagem
+    adv, dis = _merge_advantage(intent.get("vantagem") or "nenhuma", adv, dis)
+    dados, usado, modo = _roll_d20_for(sheet, roller(seed + "|" + rotulo), adv, dis)
+    total = usado + flat
+    sucesso = total >= cd
+    nome = SKILL_NAMES.get(pericia, pericia)
+    modo_txt = f", {modo} [{', '.join(str(n) for n in dados)}]" if modo != "normal" else ""
+    linha = f"🎲 {rotulo} — {nome}{modo_txt}: {usado} + {flat} = {total} vs CD {cd} — {'sucesso' if sucesso else 'falha'}"
+    if notas:
+        linha += " · " + ", ".join(notas)
+    rolagem = {
+        "dados": dados, "modo": modo, "usado": usado, "mod": flat,
+        "prof": proficiency_bonus(sheet) if proficiente else 0, "total": total, "cd": cd,
+        "resultado": "sucesso" if sucesso else "falha", "margem": total - cd, "tipo": "teste", "rotulo": nome,
+        "atributo": atributo, "modAtributo": modifier(character.attributes.get(atributo, 10)),
+    }
+    if intent.get("motivoCd"):
+        rolagem["motivoCd"] = intent["motivoCd"]
+    return {"linha": linha, "rolagem": rolagem, "sucesso": sucesso}
+
+
+def fuga_ou_negociacao(character, world: dict, sheet: dict, intent: dict, folded: str, action: str,
+                       seed: str, mode: str, profile: str, prefixo: list[str]) -> dict | None:
+    """Fugir ou negociar no meio da luta. None = não é nenhum dos dois (ou não há luta)."""
+    from app.engine.resolve import _active_enemies, _finish, _pick_target
+
+    if _sem_rodada_de_luta(world) or int(world.get("vida") or 0) <= 0:
+        return None
+    vivos = _active_enemies(world)
+    if not vivos:
+        return None
+    res = None
+    if quer_fugir(intent, folded):
+        res = _fugir(character, world, sheet, intent, folded, action, seed, mode, profile, prefixo, vivos)
+    elif quer_negociar(intent, folded):
+        alvo = _pick_target(world, intent, folded)
+        if alvo is not None:
+            res = _negociar(character, world, sheet, intent, action, seed, mode, profile, prefixo, alvo)
+    if res is not None:
+        # Falhou (ou sobrou outro inimigo de pé): quem está na luta usa a vez dele.
+        res["vezDoInimigo"] = True
+    return res
+
+
+def _fugir(character, world, sheet, intent, folded, action, seed, mode, profile, prefixo, vivos) -> dict:
+    from app.engine import habilidades as habs
+    from app.engine.resolve import _finish
+
+    escolha = _melhor_pericia(character, sheet, world, (("atletismo", "forca"), ("acrobacia", "agilidade")))
+    cd = _cd(intent, escolha[2], mode, profile)
+    linhas = list(prefixo)
+    vantagem = habs.tem(sheet, "fuga")
+    if vantagem:
+        linhas.append("Pés de Corredor: vantagem para fugir.")
+    teste = _rolar(character, sheet, world, seed, "Fuga", escolha, cd, vantagem, intent)
+    linhas.append(teste["linha"])
+    nomes = ", ".join(str(e.get("nome") or "Opositor") for e in vivos)
+    if teste["sucesso"]:
+        # A luta acaba: o inimigo continua vivo (nada de marco de "superado"), só perdeu o herói de vista.
+        for inimigo in vivos:
+            inimigo["recuou"] = True
+            inimigo["heroiFugiu"] = True
+        world["zona"] = "longe"
+        if (world.get("iniciativa") or {}).get("ativa"):
+            world["iniciativa"] = {**world["iniciativa"], "ativa": False}
+        linhas.append(f"🏃 Você escapa da luta. {nomes} perde você de vista; ainda está de pé, e a missão segue.")
+        world["fugaDoCombate"] = True
+    else:
+        linhas.append(f"🏃 A fuga falha: {nomes} fecha o caminho.")
+    intencao = {**intent, "tipo": "pericia", "intencao": "fugir", "falha": "nenhum", "condicao": ""}
+    return _finish(character, world, sheet, action, linhas, teste["rolagem"], intencao, success=teste["sucesso"],
+                   seed=seed, mode=mode, profile=profile)
+
+
+def _negociar(character, world, sheet, intent, action, seed, mode, profile, prefixo, alvo) -> dict:
+    from app.engine.resolve import _finish
+    from app.story import mission_markers
+
+    pedida = intent.get("pericia") if intent.get("pericia") in SOCIAIS else ""
+    atributo_social = "essencia"
+    opcoes = ((pedida, atributo_social),) if pedida else (("persuasao", atributo_social), ("intimidacao", atributo_social))
+    escolha = _melhor_pericia(character, sheet, world, opcoes)
+    cd = _cd(intent, escolha[2], mode, profile)
+    linhas = list(prefixo)
+    ferido = int(alvo.get("vida") or 0) <= int(alvo.get("vidaMax") or alvo.get("vida") or 1) // 2
+    if ferido:
+        linhas.append(f"{alvo.get('nome') or 'O inimigo'} está muito ferido: vantagem para negociar.")
+    teste = _rolar(character, sheet, world, seed, "Negociação", escolha, cd, ferido, intent)
+    linhas.append(teste["linha"])
+    nome = str(alvo.get("nome") or "O inimigo")
+    if teste["sucesso"]:
+        # Solução narrativa aceita pelo motor: o inimigo deixa de ser obstáculo, sem cair.
+        alvo.update({"ativo": False, "superado": True, "negociado": True})
+        linhas.append(f"🤝 {nome} baixa a guarda e aceita o acordo: deixa de ser obstáculo.")
+        progresso = world.get("progressoConclusao")
+        if alvo.get("final") and isinstance(progresso, dict):
+            for marco in mission_markers(world):
+                if marco.get("tipo") == "inimigo":
+                    progresso[marco["id"]] = True
+        if (world.get("iniciativa") or {}).get("ativa") and not [e for e in world.get("inimigos") or []
+                                                                  if e is not alvo and _segue_lutando(e)]:
+            world["iniciativa"] = {**world["iniciativa"], "ativa": False}
+    else:
+        linhas.append(f"🤝 {nome} não aceita a conversa e segue na luta.")
+    intencao = {**intent, "tipo": "pericia", "intencao": "negociar", "falha": "nenhum", "condicao": ""}
+    return _finish(character, world, sheet, action, linhas, teste["rolagem"], intencao, success=teste["sucesso"],
+                   seed=seed, mode=mode, profile=profile)
+
+
+def _segue_lutando(inimigo: dict) -> bool:
+    from app.engine.resolve import _active_enemy
+
+    return isinstance(inimigo, dict) and _active_enemy(inimigo)
+
+
+def pressao_do_inimigo(character, res: dict, seed: str, mode: str, profile: str, *, zona_antes: str = "corpo") -> None:
+    """Depois da ação do herói: quem ainda não agiu nesta rodada age agora (ataca ou avança)."""
+    from app.engine.resolve import _active_enemies, _active_enemy, _enemy_key, _enemy_turn
+
+    world = res.get("mundo")
+    if not isinstance(world, dict) or res.get("semRodada"):
+        return
+    if _sem_rodada_de_luta(world) or world.get("morto") or world.get("derrota") or int(world.get("vida") or 0) <= 0:
+        return
+    if not _active_enemies(world):
+        return
+    ja_agiram = {str(item) for item in world.get("inimigosAgiram") or []}
+    pendentes = [(f"{pos}:{_enemy_key(e)}", e) for pos, e in enumerate(world.get("inimigos") or []) if _active_enemy(e)][:3]
+    pendentes = [(slot, e) for slot, e in pendentes if slot not in ja_agiram]
+    if not pendentes:
+        return
+    sheet = res.get("sheet") or character.sheet or {}
+    linhas: list[str] = []
+    if str(world.get("zona") or "corpo") == "longe" and zona_antes != "longe":
+        # O herói acabou de recuar: o inimigo não alcança ainda, mas ameaça e se prepara (vem na próxima).
+        world["inimigosAgiram"] = [*ja_agiram, *(slot for slot, _e in pendentes)]
+        nomes = ", ".join(str(e.get("nome") or "Opositor") for _slot, e in pendentes)
+        linhas.append(f"🛡️ {nomes} ameaça você de longe e se prepara para avançar.")
+    elif str(world.get("zona") or "corpo") == "longe":
+        # Longe demais para golpear: o inimigo avança (a luta não para porque o herói se afastou).
+        world["zona"] = "perto"
+        world["inimigosAgiram"] = [*ja_agiram, *(slot for slot, _e in pendentes)]
+        nomes = ", ".join(str(e.get("nome") or "Opositor") for _slot, e in pendentes)
+        linhas.append(f"🛡️ {nomes} avança na sua direção (zona: longe → perto).")
+    else:
+        linhas = _enemy_turn(character, world, sheet, seed + "|pressao", mode, profile)
+    if not linhas:
+        return
+    res["linhas"] = [*(res.get("linhas") or []), *linhas]
+    world["ultimaLinhas"] = list(res["linhas"])
+    world["vida"] = max(0, int(world.get("vida") or 0))
+
+
+def opcoes_de_combate(world: dict) -> list[dict]:
+    """2 a 3 sugestões curtas para o próximo turno de luta. O jogador pode escrever outra coisa."""
+    from app.engine.resolve import _active_enemies
+
+    if _sem_rodada_de_luta(world) or int(world.get("vida") or 0) <= 0:
+        return []
+    vivos = _active_enemies(world)
+    if not vivos:
+        return []
+    alvo = str(vivos[0].get("nome") or "o inimigo")
+    vida, vida_max = int(world.get("vida") or 0), int(world.get("vidaMax") or 1)
+    machucado = vida * 2 <= vida_max
+    tem_pocao = any("pocao" in _dobrar(str(i)) or "poção" in str(i).lower() for i in world.get("inventario") or [])
+    pe = int(world.get("pe") if world.get("pe") is not None else world.get("energia") or 0)
+    golpe = str((world.get("golpe") or {}).get("texto") or "") if isinstance(world.get("golpe"), dict) else ""
+    opcoes = [{"id": "atacar", "rotulo": f"Atacar {alvo}", "texto": f"Ataco {alvo}" + (f" {golpe}" if golpe else "") + "."}]
+    if machucado and tem_pocao:
+        opcoes.append({"id": "pocao", "rotulo": "Beber a Poção de Cura", "texto": ""})
+    elif pe > 0 and int(world.get("peMax") or world.get("energiaMax") or 0) > 0:
+        opcoes.append({"id": "tecnica", "rotulo": "Usar técnica", "texto": f"Uso uma técnica contra {alvo}."})
+    if machucado:
+        opcoes.append({"id": "fugir", "rotulo": "Fugir", "texto": "Fujo da luta, correndo para longe."})
+    else:
+        opcoes.append({"id": "negociar", "rotulo": f"Negociar com {alvo}",
+                       "texto": f"Baixo a arma e proponho um acordo a {alvo}."})
+    return opcoes[:3]
+
+
+def _dobrar(texto: str) -> str:
+    import unicodedata
+
+    return "".join(c for c in unicodedata.normalize("NFD", texto.lower()) if unicodedata.category(c) != "Mn")

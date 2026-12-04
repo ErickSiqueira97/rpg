@@ -4279,7 +4279,19 @@ function atualizarAtalhos(mundo) {
   const nulo = String(identidade.traco || "") === "Nulo";
   const pe = Number(mundo.pe ?? mundo.energia ?? 0);
   const ideias = [];
-  if (inimigos.length) {
+  if (inimigos.length && Array.isArray(mundo.opcoesCombate) && mundo.opcoesCombate.length) {
+    // Combate: o servidor sugere 2 a 3 saídas (atacar, técnica ou poção, fugir ou negociar). Fugir e
+    // negociar são testes de verdade, com CD; o jogador sempre pode escrever outra coisa.
+    const NOTAS = { atacar: "rolagem de ataque", tecnica: "custa PE · rolagem", pocao: "abre o inventário",
+      fugir: "teste com CD · a luta pode acabar", negociar: "teste com CD · o inimigo pode aceitar" };
+    mundo.opcoesCombate.forEach((opcao) => {
+      const golpe = mundo.golpe && mundo.golpe.texto ? mundo.golpe.texto : (arma ? "com " + arma.nome : "com os punhos");
+      const texto = opcao.id === "atacar" ? "Ataco " + inimigos[0].nome + " " + golpe + "." : opcao.texto;
+      const rotulo = opcao.id === "tecnica" && via ? "Técnica de " + via : opcao.rotulo;
+      if (opcao.id === "tecnica" && nulo) return;
+      ideias.push({ rotulo, nota: NOTAS[opcao.id] || "o motor decide se há teste", texto, abrirInventario: opcao.id === "pocao" });
+    });
+  } else if (inimigos.length) {
     const alvo = inimigos[0].nome;
     // O servidor diz com o que o herói ataca (arma equipada ou punhos); o texto segue isso.
     const golpe = mundo.golpe && mundo.golpe.texto ? mundo.golpe.texto : (arma ? "com " + arma.nome : "com os punhos");
@@ -4311,6 +4323,10 @@ function atualizarAtalhos(mundo) {
     botao.title = ideia.rotulo + " (" + ideia.nota + ")";
     botao.append(rotulo, nota);
     botao.addEventListener("click", () => {
+      if (ideia.abrirInventario) {
+        document.querySelector("#tab-inventario").click();
+        return;
+      }
       const campo = document.querySelector("#texto");
       campo.value = ideia.texto;
       campo.focus();

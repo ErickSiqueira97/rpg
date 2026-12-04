@@ -39,3 +39,46 @@ escolhi, por quê e as alternativas. Tudo pode ser revertido na revisão.
   (achado do Passo 0). Agora o histórico antigo vai resumido e o recente vai sempre.
 - **Alternativas**: aumentar o teto geral (manda tudo e fica mais lento); encurtar as regras do narrador
   (mexe no comportamento já calibrado).
+
+## 2. Combate: quando o inimigo age
+
+- **Escolhi**: o inimigo age na vez dele quando o herói **não ataca nem usa técnica/habilidade**:
+  conversar, observar, hesitar, fazer teste de perícia, defender-se, fugir ou negociar (falhando). Se o
+  herói está longe, o inimigo avança (longe → perto); se o herói acabou de recuar, o inimigo só ameaça e
+  avança na próxima. Ação recusada pelo motor (técnica já usada, sem PE, cura bloqueada) **não** gasta a
+  vez do herói.
+- **Por quê**: resolve a luta parada sem punir o jogador por um pedido inválido; atacar e usar técnica já
+  davam a vez ao inimigo (cada inimigo age no máximo uma vez por rodada, como antes). Repetir o mesmo
+  texto depois de uma falha e usar dado de bônus continuam sem abrir rodada nova.
+- **Alternativas**: inimigo age em todo turno, inclusive em ação recusada (mais "5e", mais punitivo);
+  inimigo só "ameaça" sem atacar (a luta andaria sem risco).
+
+## 2. Fugir e negociar no meio da luta
+
+- **Escolhi**: são testes com a CD do árbitro (rótulo → número no motor; padrão "médio" = 13, ou 10
+  para quem é fraco naquilo, como já é a regra). Fuga usa a **melhor** entre Atletismo e Acrobacia do
+  herói; negociar usa Persuasão (ou Intimidação, a melhor) — ou a perícia social que o árbitro escolheu.
+  Inimigo a metade da vida ou menos: vantagem para negociar. Pés de Corredor: vantagem para fugir.
+  - Fuga com sucesso: a luta acaba (inimigos recuam, o herói fica longe), **o inimigo continua vivo** e o
+    marco "inimigo superado" não conta. Atacar de novo traz o inimigo de volta.
+  - Negociação com sucesso: o inimigo deixa de ser obstáculo (superado, sem cair) e, se for o inimigo
+    final, o marco conta — é a "solução narrativa aceita pelo árbitro".
+  - Falha em qualquer um: o inimigo usa a vez dele. Em combate a falha de negociação **não** bloqueia o
+    alvo por 24 h (fora da luta a regra antiga continua).
+- **Por quê**: é o mais simples e dá resultado real; escolher a melhor perícia é o mais justo.
+- **Alternativas**: fuga sempre com Acrobacia; negociar só com o inimigo ferido; fuga com sucesso
+  contando como "inimigo superado" (seria vitória fácil demais).
+- A regra do **narrador** sobre inimigo derrotado com 0 de dano (validação do patch) é o item 5 da branch
+  `ajustes-origem-admin-cd-marcos`; aqui não mexi nela para não duplicar. O motor desta branch só derruba
+  inimigo por dano ou pelos testes acima.
+
+## 2. Sugestões no combate
+
+- **Escolhi**: 3 botões que preenchem o campo, calculados pelo motor a cada turno de luta: Atacar;
+  depois Poção (se a vida está na metade ou menos e há poção — abre o inventário) ou Técnica (se há PE);
+  depois Fugir (vida na metade ou menos) ou Negociar (vida acima da metade). Texto livre continua valendo.
+- **Por quê**: pediu 2–3 opções; mostrar as 5 (atacar, técnica, poção, fugir, negociar) ocuparia a tela
+  do celular. Sugestões do motor são instantâneas e sempre batem com o que o motor sabe resolver; pedir
+  à IA custaria tempo de turno.
+- **Alternativas**: sugestões escritas pelo narrador no fim da prosa (mais lentas e podem sugerir algo
+  que o motor não resolve); mostrar as 5 sempre.
