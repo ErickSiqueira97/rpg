@@ -192,7 +192,7 @@ jogador.
 
 ## 6. Boas-vindas no lobby
 
-- **Escolhi**: um quadro curto no topo do lobby ("Bem-vindo ao RPG Multiverso": o que é o jogo e
+- **Escolhi**: um quadro curto no topo do lobby ("Boas-vindas ao RPG Multiverso": o que é o jogo e
   "Comece pela primeira missão") para contas **sem nenhuma missão encerrada** (vitória, derrota, morte ou
   abandono). Some quando a primeira missão termina ou ao tocar em Fechar; o "fechado" fica salvo na conta
   (`boasVindasFechadas`), não no navegador.
