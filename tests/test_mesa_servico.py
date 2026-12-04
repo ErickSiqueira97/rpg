@@ -238,25 +238,36 @@ async def test_reescrever_a_acao_nao_rerrola(mesa):
     client, headers, saga_id, gateway, app = mesa
     acao = "Tento persuadir o guarda a me deixar passar."
     gateway.cair = True
-    eventos = await _turno_sse(client, headers, saga_id, acao)
-    pedido = next(d for n, d in eventos if n == "dados")["mesa"]  # o jogador já viu o dado
-    assert any(n == "erro" for n, _ in eventos)  # e o narrador caiu: nada foi gravado
-
-    # Outra frase no mesmo ponto da saga não ganha outra rolagem.
-    outra = await client.post(f"/api/sagas/{saga_id}/turnos", headers=headers, json={"texto": "Tento convencer o guarda, com jeitinho."})
-    assert outra.status_code == 409
-    assert outra.json()["codigo"] == "rolagem_pendente"
-    assert outra.json()["acao"] == acao
-
-    # A mesma ação continua com os mesmos dados, mesmo com o narrador de volta.
+    gateway.intencao = json.dumps({"intencao": "nenhum", "teste": {"tipo": "nenhum"}, "riscos": {"falha": "nenhum"}})
+    sem_dado = await client.post(f"/api/sagas/{saga_id}/turnos", headers=headers, json={"texto": "Olho a praça."})
+    assert sem_dado.status_code == 503  # sem dado rolado, nada foi decidido: pode tentar de novo
+    gateway.intencao = None
+    # Com dados rolados, o narrador caído não trava mais (v98: narração de reserva). A trava antiga
+    # ainda nasce quando a conexão cai depois dos dados e antes de gravar: corta o turno ali.
     gateway.cair = False
-    mesma = await client.post(f"/api/sagas/{saga_id}/turnos", headers=headers, json={"texto": acao})
-    assert mesma.status_code == 200, mesma.text
-    assert mesma.json()["mesa"] == pedido
-
-    # Turno gravado: a trava some e a próxima ação é livre.
-    seguinte = await client.post(f"/api/sagas/{saga_id}/turnos", headers=headers, json={"texto": "Sigo pela rua principal."})
-    assert seguinte.status_code == 200, seguinte.text
+    user = app.state.store.user_by_username("lia")
+    turno = app.state.narrator.play(user, saga_id, texto=acao, abertura=False)
+    pedido = None
+    async for evento in turno:
+        if evento.type == "dados":
+            pedido = evento.data["mesa"]
+            break
+    await turno.aclose()
+    assert pedido is not None
+    n = len(app.state.store.saga_memory(user.id, saga_id)["mensagens"])
+    assert app.state.store.pending_roll(saga_id, n)["action"] == acao
+    # Outra frase no mesmo ponto da saga: o turno pendente fecha antes (sem rolagem nova) e a nova segue.
+    outra = await _turno_sse(client, headers, saga_id, "Tento convencer o guarda, com jeitinho.")
+    nomes = [nome for nome, _ in outra]
+    assert "fechado" in nomes and "done" in nomes and nomes.index("fechado") < nomes.index("done")
+    fechado = next(d for nome, d in outra if nome == "fechado")
+    assert fechado["acao"] == acao
+    mensagens = app.state.store.saga_memory(user.id, saga_id)["mensagens"]
+    assert [m["content"] for m in mensagens if m["role"] == "player"][-2:] == [acao, "Tento convencer o guarda, com jeitinho."]
+    assert app.state.store.pending_roll(saga_id, len(mensagens)) is None
+    # O turno fechado usou os dados que o jogador já tinha visto: nada rerrolou.
+    from app.engine.rng import turn_key as _tk
+    assert app.state.store.get_roll(saga_id, _tk(saga_id, n, acao))["mesa"] == pedido
 
 
 def test_mesma_situacao_mesmos_dados_com_outra_frase():

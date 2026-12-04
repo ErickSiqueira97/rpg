@@ -583,6 +583,67 @@ def narrativa_segura(resolved: dict, world: dict) -> str:
     return f"{nucleo} Em {local}, a cena continua à sua volta, à espera do seu próximo passo."
 
 
+def _alvo_ferido(antes: dict, depois: dict) -> tuple[str, int, bool]:
+    """Inimigo que perdeu PV neste turno: (nome, PV perdidos, caiu)."""
+    vida_antes = {str(e.get("nome")): int(e.get("vida") or 0)
+                  for e in (antes.get("inimigos") or []) if isinstance(e, dict) and e.get("nome")}
+    for inimigo in depois.get("inimigos") or []:
+        if not isinstance(inimigo, dict) or not inimigo.get("nome"):
+            continue
+        nome = str(inimigo["nome"])
+        perdeu = vida_antes.get(nome, 0) - int(inimigo.get("vida") or 0)
+        if perdeu > 0:
+            return nome, perdeu, int(inimigo.get("vida") or 0) <= 0
+    return "", 0, False
+
+
+def _alvo_provavel(antes: dict) -> str:
+    vivos = [str(e.get("nome")) for e in (antes.get("inimigos") or [])
+             if isinstance(e, dict) and e.get("nome") and int(e.get("vida") or 0) > 0
+             and not e.get("superado") and not e.get("recuou")]
+    return vivos[0] if len(vivos) == 1 else ""
+
+
+def narrativa_de_reserva(resolved: dict, antes: dict) -> str:
+    """Narração curta quando o narrador (IA) falha depois que os dados já rolaram.
+
+    Só conta o que o motor já decidiu (acerto, dano, teste), para o turno seguir sem perder nem
+    repetir o resultado. Ex.: "Seu golpe acerta o Guardião: 5 de dano."
+    """
+    roll = resolved.get("rolagem") or {}
+    depois = resolved.get("mundo") or antes
+    tipo = str(roll.get("tipo") or "")
+    resultado = str(roll.get("resultado") or "")
+    rotulo = str(roll.get("rotulo") or "").strip()
+    nome, dano, caiu = _alvo_ferido(antes, depois)
+    alvo = nome or _alvo_provavel(antes)
+    frases: list[str] = []
+    if tipo in {"ataque", "tecnica"}:
+        golpe = "Sua técnica" if tipo == "tecnica" else "Seu golpe"
+        if resultado == "sucesso":
+            dano = dano or int(roll.get("dano") or 0)
+            if alvo and dano:
+                frases.append(f"{golpe} acerta: {alvo} sofre {dano} de dano.")
+            else:
+                frases.append(f"{golpe} acerta.")
+            if caiu:
+                frases.append(f"{alvo} cai.")
+        else:
+            frases.append(f"{golpe} erra; {alvo} segue de pé." if alvo else f"{golpe} erra desta vez.")
+    elif resultado == "sucesso":
+        frases.append(f"Você consegue ({rotulo})." if rotulo else "A tentativa dá certo.")
+    elif resultado == "falha":
+        frases.append(f"Não dá certo desta vez ({rotulo})." if rotulo else "A tentativa não dá certo desta vez.")
+    else:
+        frases.append("Você age, e o mundo responde.")
+    vida_antes = int(antes.get("vida") or 0)
+    vida_depois = int(depois.get("vida") or 0)
+    if vida_depois < vida_antes:
+        frases.append(f"Você perde {vida_antes - vida_depois} PV.")
+    frases.append("O que você faz agora?")
+    return " ".join(frases)
+
+
 def transmissoes(store, saga_id: str, world: dict, patch: dict, turno: int) -> list[dict]:
     """NPC A conta a B: só vale se os dois estão na cena e A sabe do assunto. A origem fica gravada."""
     presentes = {_fold(n): n for n in testemunhas(world)}

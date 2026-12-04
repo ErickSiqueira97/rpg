@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import time
 from collections.abc import AsyncIterator, Callable
+from contextlib import aclosing
 from dataclasses import dataclass, replace
 
 from app.config import Settings
@@ -113,7 +114,8 @@ class Narrator:
         self.now = now or (lambda: int(time.time()))
         self._busy: set[str] = set()
 
-    async def play(self, user, saga_id: str, *, texto: str | None, abertura: bool) -> AsyncIterator[GameEvent]:
+    async def play(self, user, saga_id: str, *, texto: str | None, abertura: bool,
+                   id_turno: str | None = None) -> AsyncIterator[GameEvent]:
         relogio = _Relogio()
         if user.id in self._busy:
             yield GameEvent(
@@ -183,121 +185,208 @@ class Narrator:
         message_count = len(memory["mensagens"])
         key = turn_key(saga_id, message_count, player_text or action)
         pending = None if abertura else self.store.pending_roll(saga_id, message_count)
-        if pending and pending["turn_key"] != key:
-            # Os dados já rolaram neste ponto da saga: outra frase não ganha outra rolagem.
-            yield GameEvent(
-                "erro",
-                {
-                    "codigo": "rolagem_pendente",
-                    "mensagem": "Os dados já rolaram para a sua ação anterior. Envie a mesma ação para ver o desfecho.",
-                    "acao": pending["action"],
-                },
-                409,
-            )
+        # Os dados já rolaram para outra frase neste ponto da saga: antes o turno travava (409) até o
+        # jogador reenviar a frase antiga. Agora o turno pendente fecha sozinho (narração curta do
+        # resultado que já saiu, sem nova rolagem) e só depois a ação nova é processada.
+        fechar_pendente = bool(pending and pending["turn_key"] != key)
+        id_turno = str(id_turno or "")[:80]
+        if id_turno and not abertura and memory["mundo"].get("ultimoIdTurno") == id_turno:
+            # O mesmo envio chegou de novo (rede caiu depois de gravar, clique duplo, reenvio):
+            # devolve o turno já gravado, sem rolar nem aplicar dano outra vez.
+            yield self._repeticao(memory)
             return
 
+        self._busy.add(user.id)
+        try:
+            async with self.gate:
+                if fechar_pendente:
+                    fechou = None
+                    fechar = self._turno(
+                        user, saga_id, memory, character, script_text=script_text,
+                        action=f"<acao_do_jogador>\n{pending['action']}\n</acao_do_jogador>",
+                        player_text=pending["action"], abertura=False, relogio=_Relogio(),
+                        reserva=True, cobrar=False,
+                    )
+                    async with aclosing(fechar):
+                        async for evento in fechar:
+                            if evento.type == "done":
+                                fechou = evento.data
+                            elif evento.type in {"erro", "cota"}:
+                                yield evento
+                                return
+                    if fechou is None:
+                        yield GameEvent("erro", {"codigo": "narrador",
+                                                 "mensagem": "Não foi possível fechar o turno anterior. Tente de novo."}, 503)
+                        return
+                    yield GameEvent("fechado", {"acao": pending["action"], "narrativa": fechou["narrativa"],
+                                                "mundo": fechou["mundo"]})
+                    memory = self.store.saga_memory(user.id, saga_id)
+                    memory["mundo"]["runas"] = self.store.wallet_balance("personagem", character.id, "runas")
+                    character = self.store.get_character(user.id, memory["personagemId"]) or character
+                    if mission_terminal(memory["mundo"]) or memory["mundo"].get("derrota") or memory["mundo"].get("morto"):
+                        yield GameEvent("erro", {"codigo": "missao_encerrada",
+                                                 "mensagem": "O turno anterior encerrou a missão. Volte à cidade para começar outra."}, 409)
+                        return
+                # aclosing: se a conexão cair no meio, o turno interno fecha já (devolve o turno do dia
+                # na hora), não quando o coletor de lixo passar.
+                turno = self._turno(
+                    user, saga_id, memory, character, script_text=script_text, action=action,
+                    player_text=player_text, abertura=abertura, relogio=relogio, id_turno=id_turno,
+                )
+                async with aclosing(turno):
+                    async for evento in turno:
+                        yield evento
+        except GateFull:
+            yield GameEvent(
+                "erro",
+                {"codigo": "ocupado", "mensagem": "O narrador está com muitas mesas agora. Tente de novo em instantes."},
+                429,
+            )
+        except GateTimeout:
+            yield GameEvent(
+                "erro",
+                {"codigo": "ocupado", "mensagem": "A espera pela mesa esgotou. Sua ação não foi gasta. Tente de novo."},
+                429,
+            )
+        finally:
+            self._busy.discard(user.id)
+
+    def _repeticao(self, memory: dict) -> GameEvent:
+        """O mesmo envio de novo: o turno já gravado, sem mexer em nada."""
+        world = memory["mundo"]
+        narrativa = next((m["content"] for m in reversed(memory["mensagens"]) if m.get("role") == "narrator"), "")
+        return GameEvent("done", {
+            "narrativa": narrativa,
+            "mesa": None,
+            "mundo": mundo_publico(world),
+            "resumo": memory["resumo"],
+            "titulo": memory["titulo"],
+            "objetivo": world.get("objetivo"),
+            "objetivoStatus": world.get("objetivoStatus") or "ativa",
+            "objetivoOriginal": world.get("objetivoOriginal"),
+            "recompensa": None,
+            "repetido": True,
+        })
+
+    async def _turno(self, user, saga_id: str, memory: dict, character, *, script_text: str, action: str,
+                     player_text: str | None, abertura: bool, relogio: "_Relogio", reserva: bool = False,
+                     cobrar: bool = True, id_turno: str = "") -> AsyncIterator[GameEvent]:
+        """Um turno inteiro. reserva=True fecha um turno cujos dados já rolaram sem chamar o narrador
+        (narração curta do resultado) e sem gastar turno do dia (cobrar=False)."""
+        message_count = len(memory["mensagens"])
+        key = turn_key(saga_id, message_count, player_text or action)
         now = self.now()
         plan = effective_plan(user.plan, user.trial_ends_at, now, user.pro_ate)
         route = llm_route(plan)
-        self._busy.add(user.id)
         consumed = False
         saved = False
         premio_guardiao = None
         day = day_key(now, self.settings.day_offset_hours)
+        limit = daily_limit(plan, self.settings)
         try:
-            async with self.gate:
-                limit = daily_limit(plan, self.settings)
+            if cobrar:
                 allowed, used = self.store.consume_turn(user.id, day, limit)
                 if not allowed:
                     yield self._quota(plan, used, limit, now)
                     return
                 consumed = True
-                resolved = self.store.get_roll(saga_id, key)
-                model = ""
-                provider_prompt = None
-                provider_completion = None
-                # Campanha anterior à Memory Engine: registra o que existe como "não verificado".
-                memoria.semear_campanha_antiga(self.store, saga_id, memory["mundo"], memory["resumo"])
-                memory["mundo"]["turnoAtual"] = message_count
-                yield GameEvent("pensando", {"etapa": "arbitro", "texto": "O narrador está pensando…"})
-                if resolved is None:
-                    arbiter_prompt = ARBITER_PROMPT
-                    if memory.get("tipo") == "saga":
-                        arbiter_prompt += (
-                            "\nNesta saga, a classificação de risco, a perícia, o atributo, a CD e o dano "
-                            "são decididos pelo código; nunca sugira dano como consequência automática de falha."
-                        )
-                    arbiter = [
-                        {"role": "system", "content": arbiter_prompt},
-                        {"role": "user", "content": format_sheet(character) + "\n\n" + format_world(memory["mundo"]) + "\n\nAÇÃO\n" + action},
-                    ]
-                    relogio.marcar("tokensArbitro", sum(estimate_tokens(m["content"]) for m in arbiter))
-                    try:
-                        with relogio.etapa("arbitro"):
-                            intent_raw, model, provider_prompt, provider_completion = await self._gather(
-                                route, arbiter, expect="json", temperature=0.2
-                            )
-                    except NarratorUnavailable as exc:
-                        log_narrator_failure(exc, self.settings.secrets)
-                        relogio.registrar(saga_id, "erro_arbitro")
-                        yield GameEvent(
-                            "erro",
-                            {"codigo": "narrador", "mensagem": player_failure_text(exc, self.settings)},
-                            503,
-                        )
-                        return
-                    relogio.inicio("motor")
-                    resolved = resolve_action(
-                        character=character,
-                        world=memory["mundo"],
-                        action="" if abertura else (player_text or ""),
-                        intent=parse_intent(intent_raw),
-                        # A semente é do ponto da saga, não do texto: reescrever não rerrola.
-                        seed=state_seed(saga_id, message_count),
-                        mode=memory.get("tipo") or "missao",
-                        profile=str(memory["mundo"].get("perfil") or "normal"),
-                        abertura=abertura,
-                        now=now,
+            resolved = self.store.get_roll(saga_id, key)
+            model = ""
+            provider_prompt = None
+            provider_completion = None
+            # Campanha anterior à Memory Engine: registra o que existe como "não verificado".
+            memoria.semear_campanha_antiga(self.store, saga_id, memory["mundo"], memory["resumo"])
+            memory["mundo"]["turnoAtual"] = message_count
+            yield GameEvent("pensando", {"etapa": "arbitro", "texto": "O narrador está pensando…"})
+            if resolved is None:
+                arbiter_prompt = ARBITER_PROMPT
+                if memory.get("tipo") == "saga":
+                    arbiter_prompt += (
+                        "\nNesta saga, a classificação de risco, a perícia, o atributo, a CD e o dano "
+                        "são decididos pelo código; nunca sugira dano como consequência automática de falha."
                     )
-                    relogio.fim("motor")
-                    with relogio.etapa("banco"):
-                        self.store.save_roll(saga_id, key, resolved)
-                if resolved.get("mesa") and not abertura:
-                    self.store.lock_roll(saga_id, message_count, key, player_text or "", now)
-                if resolved.get("mesa"):
-                    # Antes da prosa: a mesa anima enquanto o narrador escreve.
-                    yield GameEvent("dados", {"mesa": resolved["mesa"]})
-                character.sheet = resolved.get("sheet") or character.sheet
-                if int((character.sheet or {}).get("xpChamadoPendente") or 0) > 0:
-                    # Chamado do Poço: XP dos objetivos do dia cumpridos neste turno.
-                    pendente = int(character.sheet.pop("xpChamadoPendente"))
-                    character.sheet = recompute_pe(grant_xp(character.sheet, pendente, character.attributes["vigor"]), character.attributes)
-                locked_world = resolved.get("mundo") or memory["mundo"]
-                relogio.inicio("prompt")
-                eco_contexto = eco.contexto(self.store, character_id=character.id, personagem=character.name,
-                                            saga_id=saga_id, world=locked_world)
-                recuperado = memoria.recuperar(
-                    self.store, saga_id, world=locked_world, action=player_text or "",
-                    orcamento=self.settings.memory_max_tokens, echo_secoes=eco_contexto["secoes"],
-                )
-                package = assemble_context(
+                arbiter = [
+                    {"role": "system", "content": arbiter_prompt},
+                    {"role": "user", "content": format_sheet(character) + "\n\n" + format_world(memory["mundo"]) + "\n\nAÇÃO\n" + action},
+                ]
+                relogio.marcar("tokensArbitro", sum(estimate_tokens(m["content"]) for m in arbiter))
+                try:
+                    with relogio.etapa("arbitro"):
+                        intent_raw, model, provider_prompt, provider_completion = await self._gather(
+                            route, arbiter, expect="json", temperature=0.2
+                        )
+                except NarratorUnavailable as exc:
+                    log_narrator_failure(exc, self.settings.secrets)
+                    relogio.registrar(saga_id, "erro_arbitro")
+                    yield GameEvent(
+                        "erro",
+                        {"codigo": "narrador", "mensagem": player_failure_text(exc, self.settings)},
+                        503,
+                    )
+                    return
+                relogio.inicio("motor")
+                resolved = resolve_action(
                     character=character,
-                    world=locked_world,
-                    summary=memory["resumo"],
-                    recent=[StoryMessage(item["role"], item["content"]) for item in memory["mensagens"]],
-                    action=action + "\n\n" + format_locked(resolved),
-                    script=script_text,
-                    max_recent=self.settings.max_recent,
-                    max_context_tokens=self.settings.max_context_tokens,
-                    history_max_tokens=self.settings.history_max_tokens,
-                    summary_max_tokens=self.settings.summary_max_tokens,
-                    message_max_tokens=self.settings.message_max_tokens,
-                    memory_block=recuperado["texto"],
+                    world=memory["mundo"],
+                    action="" if abertura else (player_text or ""),
+                    intent=parse_intent(intent_raw),
+                    # A semente é do ponto da saga, não do texto: reescrever não rerrola.
+                    seed=state_seed(saga_id, message_count),
+                    mode=memory.get("tipo") or "missao",
+                    profile=str(memory["mundo"].get("perfil") or "normal"),
+                    abertura=abertura,
+                    now=now,
                 )
-                relogio.fim("prompt")
-                relogio.marcar("tokensNarrador", package.estimated_tokens)
+                relogio.fim("motor")
+                with relogio.etapa("banco"):
+                    self.store.save_roll(saga_id, key, resolved)
+            if resolved.get("mesa") and not abertura:
+                self.store.lock_roll(saga_id, message_count, key, player_text or "", now)
+            if resolved.get("mesa"):
+                # Antes da prosa: a mesa anima enquanto o narrador escreve.
+                yield GameEvent("dados", {"mesa": resolved["mesa"]})
+            character.sheet = resolved.get("sheet") or character.sheet
+            if int((character.sheet or {}).get("xpChamadoPendente") or 0) > 0:
+                # Chamado do Poço: XP dos objetivos do dia cumpridos neste turno.
+                pendente = int(character.sheet.pop("xpChamadoPendente"))
+                character.sheet = recompute_pe(grant_xp(character.sheet, pendente, character.attributes["vigor"]), character.attributes)
+            locked_world = resolved.get("mundo") or memory["mundo"]
+            relogio.inicio("prompt")
+            eco_contexto = eco.contexto(self.store, character_id=character.id, personagem=character.name,
+                                        saga_id=saga_id, world=locked_world)
+            recuperado = memoria.recuperar(
+                self.store, saga_id, world=locked_world, action=player_text or "",
+                orcamento=self.settings.memory_max_tokens, echo_secoes=eco_contexto["secoes"],
+            )
+            package = assemble_context(
+                character=character,
+                world=locked_world,
+                summary=memory["resumo"],
+                recent=[StoryMessage(item["role"], item["content"]) for item in memory["mensagens"]],
+                action=action + "\n\n" + format_locked(resolved),
+                script=script_text,
+                max_recent=self.settings.max_recent,
+                max_context_tokens=self.settings.max_context_tokens,
+                history_max_tokens=self.settings.history_max_tokens,
+                summary_max_tokens=self.settings.summary_max_tokens,
+                message_max_tokens=self.settings.message_max_tokens,
+                memory_block=recuperado["texto"],
+            )
+            relogio.fim("prompt")
+            relogio.marcar("tokensNarrador", package.estimated_tokens)
+            raw: list[str] = []
+            # Com os dados já rolados (mesa no cartão), a mecânica está travada: se o narrador falhar,
+            # o turno fecha com uma narração curta do próprio resultado em vez de "O narrador se perdeu".
+            dados_rolados = bool(resolved.get("mesa")) and not abertura
+            narracao_de_reserva = reserva
+            # Ação repetida fora de combate (o motor não rolou nada): resposta curta, sem IA e sem
+            # gastar turno do dia; as sugestões concretas vêm nas linhas e nos botões (opcoesRepeticao).
+            repetida = bool(resolved.get("repetida")) and not abertura
+            if repetida and consumed:
+                self.store.refund_turn(user.id, day)
+                consumed = False
+            if not reserva and not repetida:
                 yield GameEvent("pensando", {"etapa": "narrador", "texto": "O narrador está escrevendo…"})
-                raw: list[str] = []
                 extractor = NarrativeExtractor()
                 relogio.inicio("narrador")
                 try:
@@ -322,309 +411,313 @@ class Narrator:
                                 yield GameEvent("token", {"texto": prose})
                 except NarratorUnavailable as exc:
                     log_narrator_failure(exc, self.settings.secrets)
-                    relogio.registrar(saga_id, "erro_narrador")
-                    yield GameEvent(
-                        "erro",
-                        {"codigo": "narrador", "mensagem": player_failure_text(exc, self.settings)},
-                        503,
-                    )
-                    return
+                    if not dados_rolados:
+                        relogio.registrar(saga_id, "erro_narrador")
+                        yield GameEvent(
+                            "erro",
+                            {"codigo": "narrador", "mensagem": player_failure_text(exc, self.settings)},
+                            503,
+                        )
+                        return
+                    relogio.marcar("narracaoReserva", "falha")
+                    narracao_de_reserva = True
                 relogio.fim("narrador")
-                parsed = parse_narration("".join(raw))
-                if not parsed.narrative.strip():
+            parsed = parse_narration("".join(raw))
+            if not narracao_de_reserva and not repetida and not parsed.narrative.strip():
+                if not dados_rolados:
                     yield GameEvent(
                         "erro",
                         {"codigo": "narrador", "mensagem": "O narrador não devolveu uma cena. Nada foi gravado."},
                         503,
                     )
                     return
-                # Validadores da cena (motor, segredos, abertura, memória, sermão). Antes era uma
-                # reescrita separada para cada um (até 5 chamadas de IA em série); agora é uma só,
-                # com todas as correções juntas, e só se ainda houver tempo no turno.
-                abertura_gravada = next((m["content"] for m in memory["mensagens"] if m.get("role") == "narrator"), "")
-                texto_jogador = "" if abertura else (player_text or "")
-                # Marcos só avançam com progresso real confirmado pelo motor neste turno.
-                progresso_turno = progresso_do_turno(resolved, memory["mundo"])
-                # PV antes do turno (com temporários): ferimento narrado sem PV perdido é contradição.
-                vida_antes = int(memory["mundo"].get("vida") or 0) + int(memory["mundo"].get("vidaTemp") or 0)
+                relogio.marcar("narracaoReserva", "vazia")
+                narracao_de_reserva = True
+            if repetida and not narracao_de_reserva:
+                curta = "Insistir do mesmo jeito não muda nada. Escolha outro caminho ou escreva o seu."
+                parsed = replace(parsed, narrative=curta, beat="Insistiu na mesma ação, sem mudança.", patch={})
+                narracao_de_reserva = True
+            elif narracao_de_reserva:
+                reserva_texto = memoria.narrativa_de_reserva(resolved, memory["mundo"])
+                parsed = replace(parsed, narrative=reserva_texto, beat=reserva_texto, patch={})
+            # Validadores da cena (motor, segredos, abertura, memória, sermão). Antes era uma
+            # reescrita separada para cada um (até 5 chamadas de IA em série); agora é uma só,
+            # com todas as correções juntas, e só se ainda houver tempo no turno.
+            abertura_gravada = next((m["content"] for m in memory["mensagens"] if m.get("role") == "narrator"), "")
+            texto_jogador = "" if abertura else (player_text or "")
+            # Marcos só avançam com progresso real confirmado pelo motor neste turno.
+            progresso_turno = progresso_do_turno(resolved, memory["mundo"])
+            # PV antes do turno (com temporários): ferimento narrado sem PV perdido é contradição.
+            vida_antes = int(memory["mundo"].get("vida") or 0) + int(memory["mundo"].get("vidaTemp") or 0)
 
-                def _problemas_da(cena) -> dict:
-                    achados: dict = {}
-                    if contradicts(cena.narrative, resolved):
-                        achados["contradiz"] = True
-                    if vazamentos(cena.narrative, locked_world):
-                        achados["segredo"] = True
-                    if not abertura and repete_abertura(cena.narrative, abertura_gravada):
-                        achados["abertura"] = True
-                    memoria_problemas = memoria.validar(
-                        cena.narrative, world=locked_world, resolved=resolved, conhecimento=recuperado["conhecimento"],
-                        missao_encerra=memoria.conclusao_aceita(locked_world, cena.patch, texto_jogador, abertura, progresso_turno),
-                        certezas=eco_contexto["certezas"], vida_antes=None if abertura else vida_antes,
-                    )
-                    if memoria_problemas:
-                        achados["memoria"] = memoria_problemas
-                    if moralizes(cena.narrative):
-                        achados["sermao"] = True
-                    return achados
-
-                problemas_cena = _problemas_da(parsed)
-                narracao_valida = True
-                diagnosticos = [memoria.diagnostico("recuperacao", message_count, recuperado["metricas"])]
-                reescrita_ok = False
-                if problemas_cena and relogio.decorrido() < self.settings.rewrite_until_seconds:
-                    retry = list(package.messages) + [
-                        {"role": "assistant", "content": "".join(raw)},
-                        {"role": "user", "content": _pedido_de_reescrita(problemas_cena)},
-                    ]
-                    relogio.marcar("reescritaMotivos", ",".join(sorted(problemas_cena)))
-                    try:
-                        with relogio.etapa("reescrita"):
-                            retried, model, provider_prompt, provider_completion = await self._gather(
-                                route, retry, expect="prose"
-                            )
-                        again = parse_narration(retried)
-                        if again.narrative.strip():
-                            sobrou = _problemas_da(again)
-                            sobrou.pop("segredo", None)  # o segredo é ocultado à mão logo abaixo
-                            if not sobrou:
-                                parsed = again
-                                reescrita_ok = True
-                    except NarratorUnavailable:
-                        pass
-                elif problemas_cena:
-                    relogio.marcar("reescritaPulada", ",".join(sorted(problemas_cena)))
-                if problemas_cena and not reescrita_ok:
-                    # Sem reescrita boa: as correções do próprio motor, como antes.
-                    if problemas_cena.get("abertura") or problemas_cena.get("memoria"):
-                        # Não aceita a contradição nem muda o mundo com base nela.
-                        parsed = replace(parsed, narrative=memoria.narrativa_segura(resolved, locked_world), beat="", patch={})
-                        if problemas_cena.get("memoria"):
-                            narracao_valida = False
-                    if moralizes(parsed.narrative):
-                        cleaned = strip_moralizing(parsed.narrative)
-                        parsed = replace(parsed, narrative=cleaned or "A cena segue; quem ouviu reage do seu jeito.")
-                if problemas_cena.get("memoria"):
-                    diagnosticos.append(memoria.diagnostico(
-                        "validacao", message_count, {"problemas": problemas_cena["memoria"], "reescrita": reescrita_ok}))
-                if vazamentos(parsed.narrative, locked_world) or termos_secretos(locked_world):
-                    parsed = replace(
-                        parsed,
-                        narrative=ocultar(parsed.narrative, locked_world),
-                        beat=ocultar(parsed.beat, locked_world),
-                        patch=ocultar_no_patch(parsed.patch, locked_world),
-                    )
-                rewritten = bool(problemas_cena.keys() - {"contradiz", "segredo"}) or (
-                    reescrita_ok and bool(problemas_cena))
-                relogio.inicio("banco")
-                output_refusal = await self.moderator.check(parsed.narrative, "output")
-                narrative = parsed.narrative if output_refusal is None else (
-                    "A cena se fecha antes de mostrar isso. Tente outra ação."
+            def _problemas_da(cena) -> dict:
+                achados: dict = {}
+                if contradicts(cena.narrative, resolved):
+                    achados["contradiz"] = True
+                if vazamentos(cena.narrative, locked_world):
+                    achados["segredo"] = True
+                if not abertura and repete_abertura(cena.narrative, abertura_gravada):
+                    achados["abertura"] = True
+                memoria_problemas = memoria.validar(
+                    cena.narrative, world=locked_world, resolved=resolved, conhecimento=recuperado["conhecimento"],
+                    missao_encerra=memoria.conclusao_aceita(locked_world, cena.patch, texto_jogador, abertura, progresso_turno),
+                    certezas=eco_contexto["certezas"], vida_antes=None if abertura else vida_antes,
                 )
-                narrative = use_character_name(narrative, character.name, user.username)
-                linhas = [line for line in (resolved.get("linhas") or []) if line]
-                if linhas:
-                    narrative = "\n".join([*linhas, "", narrative])
-                if output_refusal is not None or linhas or rewritten:
-                    yield GameEvent("troca", {"texto": narrative})
-                patch, engine_updates = validate_narrator_patch(
-                    locked_world,
-                    parsed.patch if output_refusal is None else {},
-                    "" if abertura else (player_text or ""),
-                    abertura=abertura,
-                    progresso=progresso_turno,
-                )
-                world = apply_patch(locked_world, patch)
-                for field in PROTECTED_WORLD:
-                    if field in locked_world:
-                        world[field] = locked_world[field]
-                apply_engine_updates(world, engine_updates)
-                memoria.sincronizar_presenca(world, str(locked_world.get("local") or locked_world.get("lugar") or ""),
-                                             patch, "" if abertura else (player_text or ""))
-                if locked_world.get("roteiroId"):
-                    world["lugar"] = locked_world.get("lugar")
-                    world["missoes"] = locked_world.get("missoes") or []
-                if locked_world.get("derrota"):
-                    world["objetivoStatus"] = "falhou"
-                    world["missoes"] = locked_world.get("missoes") or []
-                    world["historicoDerrotas"] = locked_world.get("historicoDerrotas") or []
-                    events = list(world.get("eventos") or [])
-                    latest_defeat = (world.get("historicoDerrotas") or [{}])[-1]
-                    reason = latest_defeat.get("motivo") or "Missão perdida."
-                    if not any(item.get("tipo") == "derrota" and item.get("descricao") == reason
-                               for item in events if isinstance(item, dict)):
-                        events.append(
-                            {
-                                "estado": "registrado",
-                                "tipo": "derrota",
-                                "titulo": "Personagem derrotado",
-                                "descricao": reason,
-                                "local": world.get("lugar") or "",
-                                "quando": world.get("quando") or "",
-                            }
-                        )
-                    world["eventos"] = events[-40:]
-                sheet = character.sheet or {}
-                # Inimigo final caído ou superado: XP e um item pequeno na hora, com uma linha de resumo.
-                from app.poderes_mundo import recompensa_do_guardiao
+                if memoria_problemas:
+                    achados["memoria"] = memoria_problemas
+                if moralizes(cena.narrative):
+                    achados["sermao"] = True
+                return achados
 
-                premio_guardiao = recompensa_do_guardiao(world)
-                if premio_guardiao:
-                    sheet = grant_xp(sheet, premio_guardiao["xp"], character.attributes["vigor"])
-                    sheet = recompute_pe(sheet, character.attributes)
-                    world["vidaMax"] = sheet.get("vidaMax") or world.get("vidaMax")
-                    # O item entra já na mochila do herói (a da cidade), uma vez por missão (chave
-                    # idempotente), e também na da missão para poder ser usado agora. A foto do
-                    # início da missão ganha o item junto: no fim, a diferença não o soma de novo.
-                    from app.poderes_mundo import entregar_na_mochila
-
-                    _res, mochila = self.store.mutate_satchel(
-                        user.id, character.id,
-                        lambda satchel: entregar_na_mochila(satchel, f"guardiao:{saga_id}", premio_guardiao["item"]),
-                    )
-                    if mochila is not None:
-                        character.satchel = mochila
-                    world["inventario"] = [*(world.get("inventario") or []), premio_guardiao["item"]]
-                    if isinstance(world.get("mochilaInicial"), dict):
-                        inicial = dict(world["mochilaInicial"])
-                        inicial["inventario"] = [*(inicial.get("inventario") or []), premio_guardiao["item"]]
-                        world["mochilaInicial"] = inicial
-                    world["recompensaGuardiaoPaga"] = True
-                    world["eventos"] = [*(world.get("eventos") or []), {"estado": "registrado", "tipo": "recompensa",
-                                                                         "titulo": premio_guardiao["linha"],
-                                                                         "descricao": premio_guardiao["linha"]}][-40:]
-                    character.sheet = sheet
-                if (
-                    world.get("objetivoStatus") == "concluida"
-                    and world.get("recompensaElegivel")
-                    and not world.get("xpPago")
-                ):
-                    from app.engine.resolve import xp_da_missao
-
-                    xp_base = 900 if (memory.get("tipo") == "saga") else 300
-                    sheet = grant_xp(sheet, xp_da_missao(world, xp_base), character.attributes["vigor"])
-                    sheet = recompute_pe(sheet, character.attributes)
-                    world["xpPago"] = True
-                    # Ato de saga concluído: revelação, decisão e evento global vão para a ficha.
-                    lembrancas = {nome: self.store.npc_knowledge(saga_id, nome) for nome in nomes_do_elenco(world)}
-                    sheet = registrar_conclusao(sheet, world, lembrancas)
-                    # Poderes e itens que a história declara (plano de poderes, Etapa 5).
-                    from app.poderes_mundo import conceder_recompensas
-
-                    for linha in conceder_recompensas(sheet, world, str(world.get("roteiroId") or "")):
-                        world["eventos"] = [*(world.get("eventos") or []), {"estado": "registrado", "tipo": "recompensa",
-                                                                             "titulo": linha, "descricao": linha}][-40:]
-                    world["vidaMax"] = sheet.get("vidaMax") or world.get("vidaMax")
-                    stage = int(sheet.get("estagio") or 0)
-                    if stage < 3 and int(sheet.get("nivel") or 1) >= (5, 11, 17)[stage]:
-                        sheet["ritoPronto"] = True
-                    # Recompensa paga na carteira, uma única vez por missão (chaves idempotentes):
-                    # Runas para o personagem e alguns Diamantes para a conta.
-                    reward = pagar_recompensa(self.store, character_id=character.id, user_id=user.id,
-                                              tipo=memory.get("tipo") or "missao", missao_id=saga_id, now=now)
-                    world["runas"] = reward["runas"]
-                    if (memory.get("tipo") or "missao") != "saga":
-                        world["exaustao"] = 0
-                        world["formas"] = []
-                        world["vidaTemp"] = 0
-                    character.sheet = sheet
-                character.sheet = sheet
-                # Só a ficha: a mochila volta pela diferença quando a missão termina.
-                self.store.update_character_sheet(character)
-                beat = parsed.beat if output_refusal is None else "A cena foi interrompida."
-                beat = use_character_name(beat, character.name, user.username)
-                summary = update_summary(memory["resumo"], beat, self.settings.summary_max_tokens)
-                registro = memoria.extrair(
-                    antes=memory["mundo"], depois=world, resolved=resolved, player_text="" if abertura else (player_text or ""),
-                    beat=beat if narracao_valida else "", patch=patch, narracao_valida=narracao_valida,
-                    turno=message_count, personagem=character.name,
-                )
-                registro["conhecimentos"] += memoria.transmissoes(self.store, saga_id, world, patch, message_count)
-                registro["diagnosticos"] = diagnosticos
-                if not abertura:
-                    # ECHO: escolhas, percepção, relações, rumores e consequências deste turno.
-                    registro["echo"] = eco.processar_turno(
-                        self.store, user_id=user.id, character=character, saga_id=saga_id, antes=memory["mundo"],
-                        depois=world, resolved=resolved, player_text=player_text or "",
-                        beat=beat if narracao_valida else "", narracao_valida=narracao_valida, turno=message_count,
-                    )
-                    saga_campanha = (world.get("campanha") or {}).get("id") if isinstance(world.get("campanha"), dict) else None
-                    if registro["echo"].get("reputacao") and saga_campanha:
-                        # Facção da saga soube de algo: a reputação da campanha muda já, com origem no rumor.
-                        character.sheet = ajustar_reputacao(character.sheet or {}, saga_campanha, registro["echo"]["reputacao"])
-                        self.store.update_character_sheet(character)
-                title = memory["titulo"]
-                saga_name = world.get("saga")
-                if saga_name and saga_name != "a revelar":
-                    title = str(saga_name)[:80]
+            problemas_cena = {} if narracao_de_reserva else _problemas_da(parsed)
+            narracao_valida = True
+            diagnosticos = [memoria.diagnostico("recuperacao", message_count, recuperado["metricas"])]
+            reescrita_ok = False
+            if problemas_cena and relogio.decorrido() < self.settings.rewrite_until_seconds:
+                retry = list(package.messages) + [
+                    {"role": "assistant", "content": "".join(raw)},
+                    {"role": "user", "content": _pedido_de_reescrita(problemas_cena)},
+                ]
+                relogio.marcar("reescritaMotivos", ",".join(sorted(problemas_cena)))
                 try:
-                    self.store.save_turn(
-                        user_id=user.id,
-                        saga_id=saga_id,
-                        player_text=player_text,
-                        narrative=narrative,
-                        world=world,
-                        summary=summary,
-                        title=title,
-                        route=route,
-                        model=model or route,
-                        estimated_prompt_tokens=package.estimated_tokens,
-                        estimated_completion_tokens=estimate_tokens(narrative),
-                        provider_prompt_tokens=provider_prompt,
-                        provider_completion_tokens=provider_completion,
-                        now=now,
-                        memoria=registro,
-                        abertura=abertura,
-                    )
-                except AberturaJaGravada:
-                    # Outra requisição (refresh, reconexão, outra aba) já gravou a abertura desta cena:
-                    # esta não regrava nem reexibe; o cliente recarrega o histórico.
-                    yield GameEvent("erro", JA_COMECOU, 400)
-                    return
-                saved = True
-                self.store.clear_pending_rolls(saga_id)
-                if mission_terminal(world):
-                    self._sync_satchel(user, character, saga_id)
-                fresh_user_turns = self.store.daily_turns(user.id, day)
-                relogio.fim("banco")
-                tempos = relogio.registrar(saga_id, "ok")
-                yield GameEvent(
-                    "done",
-                    {
-                        "narrativa": narrative,
-                        "mesa": resolved.get("mesa"),
-                        "mundo": mundo_publico(world),
-                        "resumo": summary,
-                        "titulo": title,
-                        "objetivo": world.get("objetivo"),
-                        "objetivoStatus": world.get("objetivoStatus") or "ativa",
-                        "objetivoOriginal": world.get("objetivoOriginal"),
-                        "recompensa": premio_guardiao["linha"] if premio_guardiao else None,
-                        "modelo": model or route,
-                        "rota": route,
-                        "tokensEstimados": package.estimated_tokens,
-                        "tokensResposta": estimate_tokens(narrative),
-                        "tempos": tempos,
-                        "cota": {
-                            "usados": fresh_user_turns,
-                            "limite": limit,
-                            "plano": plan,
-                        },
-                    },
+                    with relogio.etapa("reescrita"):
+                        retried, model, provider_prompt, provider_completion = await self._gather(
+                            route, retry, expect="prose"
+                        )
+                    again = parse_narration(retried)
+                    if again.narrative.strip():
+                        sobrou = _problemas_da(again)
+                        sobrou.pop("segredo", None)  # o segredo é ocultado à mão logo abaixo
+                        if not sobrou:
+                            parsed = again
+                            reescrita_ok = True
+                except NarratorUnavailable:
+                    pass
+            elif problemas_cena:
+                relogio.marcar("reescritaPulada", ",".join(sorted(problemas_cena)))
+            if problemas_cena and not reescrita_ok:
+                # Sem reescrita boa: as correções do próprio motor, como antes.
+                if problemas_cena.get("abertura") or problemas_cena.get("memoria"):
+                    # Não aceita a contradição nem muda o mundo com base nela.
+                    parsed = replace(parsed, narrative=memoria.narrativa_segura(resolved, locked_world), beat="", patch={})
+                    if problemas_cena.get("memoria"):
+                        narracao_valida = False
+                if moralizes(parsed.narrative):
+                    cleaned = strip_moralizing(parsed.narrative)
+                    parsed = replace(parsed, narrative=cleaned or "A cena segue; quem ouviu reage do seu jeito.")
+            if problemas_cena.get("memoria"):
+                diagnosticos.append(memoria.diagnostico(
+                    "validacao", message_count, {"problemas": problemas_cena["memoria"], "reescrita": reescrita_ok}))
+            if vazamentos(parsed.narrative, locked_world) or termos_secretos(locked_world):
+                parsed = replace(
+                    parsed,
+                    narrative=ocultar(parsed.narrative, locked_world),
+                    beat=ocultar(parsed.beat, locked_world),
+                    patch=ocultar_no_patch(parsed.patch, locked_world),
                 )
-        except GateFull:
-            yield GameEvent(
-                "erro",
-                {"codigo": "ocupado", "mensagem": "O narrador está com muitas mesas agora. Tente de novo em instantes."},
-                429,
+            rewritten = bool(problemas_cena.keys() - {"contradiz", "segredo"}) or (
+                reescrita_ok and bool(problemas_cena))
+            relogio.inicio("banco")
+            output_refusal = await self.moderator.check(parsed.narrative, "output")
+            narrative = parsed.narrative if output_refusal is None else (
+                "A cena se fecha antes de mostrar isso. Tente outra ação."
             )
-        except GateTimeout:
+            narrative = use_character_name(narrative, character.name, user.username)
+            linhas = [line for line in (resolved.get("linhas") or []) if line]
+            if linhas:
+                narrative = "\n".join([*linhas, "", narrative])
+            if output_refusal is not None or linhas or rewritten:
+                yield GameEvent("troca", {"texto": narrative})
+            patch, engine_updates = validate_narrator_patch(
+                locked_world,
+                parsed.patch if output_refusal is None else {},
+                "" if abertura else (player_text or ""),
+                abertura=abertura,
+                progresso=progresso_turno,
+            )
+            world = apply_patch(locked_world, patch)
+            for field in PROTECTED_WORLD:
+                if field in locked_world:
+                    world[field] = locked_world[field]
+            apply_engine_updates(world, engine_updates)
+            memoria.sincronizar_presenca(world, str(locked_world.get("local") or locked_world.get("lugar") or ""),
+                                         patch, "" if abertura else (player_text or ""))
+            if locked_world.get("roteiroId"):
+                world["lugar"] = locked_world.get("lugar")
+                world["missoes"] = locked_world.get("missoes") or []
+            if locked_world.get("derrota"):
+                world["objetivoStatus"] = "falhou"
+                world["missoes"] = locked_world.get("missoes") or []
+                world["historicoDerrotas"] = locked_world.get("historicoDerrotas") or []
+                events = list(world.get("eventos") or [])
+                latest_defeat = (world.get("historicoDerrotas") or [{}])[-1]
+                reason = latest_defeat.get("motivo") or "Missão perdida."
+                if not any(item.get("tipo") == "derrota" and item.get("descricao") == reason
+                           for item in events if isinstance(item, dict)):
+                    events.append(
+                        {
+                            "estado": "registrado",
+                            "tipo": "derrota",
+                            "titulo": "Personagem derrotado",
+                            "descricao": reason,
+                            "local": world.get("lugar") or "",
+                            "quando": world.get("quando") or "",
+                        }
+                    )
+                world["eventos"] = events[-40:]
+            sheet = character.sheet or {}
+            # Inimigo final caído ou superado: XP e um item pequeno na hora, com uma linha de resumo.
+            from app.poderes_mundo import recompensa_do_guardiao
+
+            premio_guardiao = recompensa_do_guardiao(world)
+            if premio_guardiao:
+                sheet = grant_xp(sheet, premio_guardiao["xp"], character.attributes["vigor"])
+                sheet = recompute_pe(sheet, character.attributes)
+                world["vidaMax"] = sheet.get("vidaMax") or world.get("vidaMax")
+                # O item entra já na mochila do herói (a da cidade), uma vez por missão (chave
+                # idempotente), e também na da missão para poder ser usado agora. A foto do
+                # início da missão ganha o item junto: no fim, a diferença não o soma de novo.
+                from app.poderes_mundo import entregar_na_mochila
+
+                _res, mochila = self.store.mutate_satchel(
+                    user.id, character.id,
+                    lambda satchel: entregar_na_mochila(satchel, f"guardiao:{saga_id}", premio_guardiao["item"]),
+                )
+                if mochila is not None:
+                    character.satchel = mochila
+                world["inventario"] = [*(world.get("inventario") or []), premio_guardiao["item"]]
+                if isinstance(world.get("mochilaInicial"), dict):
+                    inicial = dict(world["mochilaInicial"])
+                    inicial["inventario"] = [*(inicial.get("inventario") or []), premio_guardiao["item"]]
+                    world["mochilaInicial"] = inicial
+                world["recompensaGuardiaoPaga"] = True
+                world["eventos"] = [*(world.get("eventos") or []), {"estado": "registrado", "tipo": "recompensa",
+                                                                     "titulo": premio_guardiao["linha"],
+                                                                     "descricao": premio_guardiao["linha"]}][-40:]
+                character.sheet = sheet
+            if (
+                world.get("objetivoStatus") == "concluida"
+                and world.get("recompensaElegivel")
+                and not world.get("xpPago")
+            ):
+                from app.engine.resolve import xp_da_missao
+
+                xp_base = 900 if (memory.get("tipo") == "saga") else 300
+                sheet = grant_xp(sheet, xp_da_missao(world, xp_base), character.attributes["vigor"])
+                sheet = recompute_pe(sheet, character.attributes)
+                world["xpPago"] = True
+                # Ato de saga concluído: revelação, decisão e evento global vão para a ficha.
+                lembrancas = {nome: self.store.npc_knowledge(saga_id, nome) for nome in nomes_do_elenco(world)}
+                sheet = registrar_conclusao(sheet, world, lembrancas)
+                # Poderes e itens que a história declara (plano de poderes, Etapa 5).
+                from app.poderes_mundo import conceder_recompensas
+
+                for linha in conceder_recompensas(sheet, world, str(world.get("roteiroId") or "")):
+                    world["eventos"] = [*(world.get("eventos") or []), {"estado": "registrado", "tipo": "recompensa",
+                                                                         "titulo": linha, "descricao": linha}][-40:]
+                world["vidaMax"] = sheet.get("vidaMax") or world.get("vidaMax")
+                stage = int(sheet.get("estagio") or 0)
+                if stage < 3 and int(sheet.get("nivel") or 1) >= (5, 11, 17)[stage]:
+                    sheet["ritoPronto"] = True
+                # Recompensa paga na carteira, uma única vez por missão (chaves idempotentes):
+                # Runas para o personagem e alguns Diamantes para a conta.
+                reward = pagar_recompensa(self.store, character_id=character.id, user_id=user.id,
+                                          tipo=memory.get("tipo") or "missao", missao_id=saga_id, now=now)
+                world["runas"] = reward["runas"]
+                if (memory.get("tipo") or "missao") != "saga":
+                    world["exaustao"] = 0
+                    world["formas"] = []
+                    world["vidaTemp"] = 0
+                character.sheet = sheet
+            character.sheet = sheet
+            # Só a ficha: a mochila volta pela diferença quando a missão termina.
+            self.store.update_character_sheet(character)
+            beat = parsed.beat if output_refusal is None else "A cena foi interrompida."
+            beat = use_character_name(beat, character.name, user.username)
+            summary = update_summary(memory["resumo"], beat, self.settings.summary_max_tokens)
+            registro = memoria.extrair(
+                antes=memory["mundo"], depois=world, resolved=resolved, player_text="" if abertura else (player_text or ""),
+                beat=beat if narracao_valida else "", patch=patch, narracao_valida=narracao_valida,
+                turno=message_count, personagem=character.name,
+            )
+            registro["conhecimentos"] += memoria.transmissoes(self.store, saga_id, world, patch, message_count)
+            registro["diagnosticos"] = diagnosticos
+            if not abertura:
+                # ECHO: escolhas, percepção, relações, rumores e consequências deste turno.
+                registro["echo"] = eco.processar_turno(
+                    self.store, user_id=user.id, character=character, saga_id=saga_id, antes=memory["mundo"],
+                    depois=world, resolved=resolved, player_text=player_text or "",
+                    beat=beat if narracao_valida else "", narracao_valida=narracao_valida, turno=message_count,
+                )
+                saga_campanha = (world.get("campanha") or {}).get("id") if isinstance(world.get("campanha"), dict) else None
+                if registro["echo"].get("reputacao") and saga_campanha:
+                    # Facção da saga soube de algo: a reputação da campanha muda já, com origem no rumor.
+                    character.sheet = ajustar_reputacao(character.sheet or {}, saga_campanha, registro["echo"]["reputacao"])
+                    self.store.update_character_sheet(character)
+            title = memory["titulo"]
+            saga_name = world.get("saga")
+            if saga_name and saga_name != "a revelar":
+                title = str(saga_name)[:80]
+            if id_turno and not abertura:
+                # Reenviar o mesmo envio devolve este turno em vez de jogar outro (ver play()).
+                world["ultimoIdTurno"] = id_turno
+            try:
+                self.store.save_turn(
+                    user_id=user.id,
+                    saga_id=saga_id,
+                    player_text=player_text,
+                    narrative=narrative,
+                    world=world,
+                    summary=summary,
+                    title=title,
+                    route=route,
+                    model=model or route,
+                    estimated_prompt_tokens=package.estimated_tokens,
+                    estimated_completion_tokens=estimate_tokens(narrative),
+                    provider_prompt_tokens=provider_prompt,
+                    provider_completion_tokens=provider_completion,
+                    now=now,
+                    memoria=registro,
+                    abertura=abertura,
+                )
+            except AberturaJaGravada:
+                # Outra requisição (refresh, reconexão, outra aba) já gravou a abertura desta cena:
+                # esta não regrava nem reexibe; o cliente recarrega o histórico.
+                yield GameEvent("erro", JA_COMECOU, 400)
+                return
+            saved = True
+            self.store.clear_pending_rolls(saga_id)
+            if mission_terminal(world):
+                self._sync_satchel(user, character, saga_id)
+            fresh_user_turns = self.store.daily_turns(user.id, day)
+            relogio.fim("banco")
+            tempos = relogio.registrar(saga_id, "ok")
             yield GameEvent(
-                "erro",
-                {"codigo": "ocupado", "mensagem": "A espera pela mesa esgotou. Sua ação não foi gasta. Tente de novo."},
-                429,
+                "done",
+                {
+                    "narrativa": narrative,
+                    "mesa": resolved.get("mesa"),
+                    "mundo": mundo_publico(world),
+                    "resumo": summary,
+                    "titulo": title,
+                    "objetivo": world.get("objetivo"),
+                    "objetivoStatus": world.get("objetivoStatus") or "ativa",
+                    "objetivoOriginal": world.get("objetivoOriginal"),
+                    "recompensa": premio_guardiao["linha"] if premio_guardiao else None,
+                    "modelo": model or route,
+                    "rota": route,
+                    "tokensEstimados": package.estimated_tokens,
+                    "tokensResposta": estimate_tokens(narrative),
+                    "tempos": tempos,
+                    "narracaoReserva": narracao_de_reserva and not repetida,
+                    "cota": {
+                        "usados": fresh_user_turns,
+                        "limite": limit,
+                        "plano": plan,
+                    },
+                },
             )
         finally:
-            self._busy.discard(user.id)
             if consumed and not saved:
                 self.store.refund_turn(user.id, day)
 
