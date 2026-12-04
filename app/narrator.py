@@ -379,7 +379,13 @@ class Narrator:
             # o turno fecha com uma narração curta do próprio resultado em vez de "O narrador se perdeu".
             dados_rolados = bool(resolved.get("mesa")) and not abertura
             narracao_de_reserva = reserva
-            if not reserva:
+            # Ação repetida fora de combate (o motor não rolou nada): resposta curta, sem IA e sem
+            # gastar turno do dia; as sugestões concretas vêm nas linhas e nos botões (opcoesRepeticao).
+            repetida = bool(resolved.get("repetida")) and not abertura
+            if repetida and consumed:
+                self.store.refund_turn(user.id, day)
+                consumed = False
+            if not reserva and not repetida:
                 yield GameEvent("pensando", {"etapa": "narrador", "texto": "O narrador está escrevendo…"})
                 extractor = NarrativeExtractor()
                 relogio.inicio("narrador")
@@ -417,7 +423,7 @@ class Narrator:
                     narracao_de_reserva = True
                 relogio.fim("narrador")
             parsed = parse_narration("".join(raw))
-            if not narracao_de_reserva and not parsed.narrative.strip():
+            if not narracao_de_reserva and not repetida and not parsed.narrative.strip():
                 if not dados_rolados:
                     yield GameEvent(
                         "erro",
@@ -427,7 +433,11 @@ class Narrator:
                     return
                 relogio.marcar("narracaoReserva", "vazia")
                 narracao_de_reserva = True
-            if narracao_de_reserva:
+            if repetida and not narracao_de_reserva:
+                curta = "Insistir do mesmo jeito não muda nada. Escolha outro caminho ou escreva o seu."
+                parsed = replace(parsed, narrative=curta, beat="Insistiu na mesma ação, sem mudança.", patch={})
+                narracao_de_reserva = True
+            elif narracao_de_reserva:
                 reserva_texto = memoria.narrativa_de_reserva(resolved, memory["mundo"])
                 parsed = replace(parsed, narrative=reserva_texto, beat=reserva_texto, patch={})
             # Validadores da cena (motor, segredos, abertura, memória, sermão). Antes era uma
@@ -699,7 +709,7 @@ class Narrator:
                     "tokensEstimados": package.estimated_tokens,
                     "tokensResposta": estimate_tokens(narrative),
                     "tempos": tempos,
-                    "narracaoReserva": narracao_de_reserva,
+                    "narracaoReserva": narracao_de_reserva and not repetida,
                     "cota": {
                         "usados": fresh_user_turns,
                         "limite": limit,
