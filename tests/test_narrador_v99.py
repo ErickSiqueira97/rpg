@@ -442,3 +442,109 @@ def test_repetir_sucesso_seguir_adiante_e_combate_nao_contam():
     assert not acao_repetida(world, "Sigo pela trilha do farol.")
     _, world = _heroi_e_mundo(inimigos=[{"nome": "Guardião", "vida": 5, "ativo": True}])
     assert not acao_repetida(world, "Procuro pistas no chão do cais.")
+
+
+# ------------------------------------------------------------------ item 3: "estabilizado" com 1 sucesso
+
+
+def _caido(sucessos=0, falhas=0, estavel=False, **extra):
+    world = {"vida": 0, "vidaMax": 12, "inventario": [], "objetivoStatus": "ativa", "local": "o cais",
+             "condicoes": ["inconsciente", "caido"], "caiuA0": True,
+             "morte": {"sucessos": sucessos, "falhas": falhas, "estavel": estavel},
+             "inimigos": [{"nome": "Guardião", "vida": 9, "vidaMax": 9, "ativo": True, "id": "g"}]}
+    world.update(extra)
+    return world
+
+
+def _salvaguarda(world, d20, monkeypatch):
+    from test_bugs_v97 import _hero
+
+    from app.engine import resolve
+
+    monkeypatch.setattr(resolve, "_roll_d20_for", lambda sheet, rng, adv, dis: ([d20], d20, "normal"))
+    return resolve.resolve_action(character=_hero(), world=world, action="Tento resistir.", intent={"tipo": "nenhum"},
+                                  seed="v99-morte", mode="missao", profile="normal", abertura=False, now=0)
+
+
+def test_um_sucesso_vai_ao_narrador_como_nao_estavel(monkeypatch):
+    from app.engine.resolve import format_locked
+
+    res = _salvaguarda(_caido(), 14, monkeypatch)
+    assert res["rolagem"]["resultado"] == "sucesso" and res["rolagem"]["contraMorte"] is True
+    assert res["mundo"]["vida"] == 0
+    travado = json.loads(format_locked(res).split("\n", 1)[1])
+    morte = travado["contraAMorte"]
+    assert morte == {**morte, "sucessos": 1, "falhas": 0, "estavel": False, "consciente": False}
+    assert "NÃO está estável" in morte["regra"] and "1 de 3 sucessos" in morte["regra"]
+
+
+def test_tres_sucessos_estavel_e_20_natural_volta_com_1_pv(monkeypatch):
+    from app.engine.resolve import estado_contra_a_morte
+
+    # 3º sucesso: estável; pela regra da casa (SRD 5.2, decisão da Sasa) o inimigo recua e o herói
+    # levanta com 1 PV. Aí, sim, a prosa pode dizer que ele desperta.
+    res = _salvaguarda(_caido(sucessos=2), 12, monkeypatch)
+    assert "estável" in res["linhas"][0] and res["mundo"]["vida"] == 1
+    assert estado_contra_a_morte(res["mundo"]) is None
+    # Implacável: estável, mas o inimigo segue ali e o herói fica caído e inconsciente.
+    duro = _salvaguarda(_caido(sucessos=2, dificuldade="implacavel"), 12, monkeypatch)
+    if duro["mundo"]["vida"] == 0 and (duro["mundo"].get("morte") or {}).get("estavel"):
+        assert "Não desperta" in estado_contra_a_morte(duro["mundo"])["regra"]
+    vinte = _salvaguarda(_caido(), 20, monkeypatch)
+    assert vinte["mundo"]["vida"] == 1 and estado_contra_a_morte(vinte["mundo"]) is None
+
+
+@pytest.mark.parametrize("prosa", [
+    "Lia desperta, estabilizada, e respira fundo.",
+    "O sangue estanca: Lia está estável agora.",
+    "Lia abre os olhos e se põe de pé, cambaleante.",
+])
+def test_narracao_que_estabiliza_com_1_sucesso_e_recusada(prosa):
+    from app.memory import validar
+
+    problemas = validar(prosa, world=_caido(sucessos=1), resolved={"rolagem": {"resultado": "sucesso", "contraMorte": True}})
+    assert any(p.startswith("MORTE:") for p in problemas), problemas
+
+
+def test_narracao_fiel_ao_caido_passa():
+    from app.memory import validar
+
+    prosa = "Lia não está estável; segue caída, sem despertar, agarrada a um fio de vida enquanto o Guardião ronda."
+    assert not [p for p in validar(prosa, world=_caido(sucessos=1), resolved={}) if p.startswith("MORTE:")]
+    estavel = "Lia, estável, respira devagar, ainda inconsciente."
+    assert not [p for p in validar(estavel, world=_caido(estavel=True), resolved={}) if p.startswith("MORTE:")]
+    # Com 1 PV (20 natural), despertar é o certo.
+    assert not [p for p in validar("Lia desperta.", world=_caido(vida=1, morte={}), resolved={}) if p.startswith("MORTE:")]
+
+
+@pytest.mark.asyncio
+async def test_turno_com_1_sucesso_nao_narra_estabilizado_nem_se_o_narrador_insistir(tmp_path, monkeypatch):
+    from test_ajustes_narrador import _Ao_vivo
+
+    from app.engine import resolve
+
+    errada = "<narrativa>\nLia desperta, estabilizada, e se levanta devagar.\n</narrativa>\n<estado>\n{}\n</estado>"
+    gateway = _Ao_vivo()
+    async with _mesa(tmp_path, gateway) as (app, client, headers, sid):
+        await client.post(f"/api/sagas/{sid}/turnos", headers=headers, json={"abertura": True})
+        store = app.state.store
+        user = store.user_by_username("lia")
+        mundo = store.saga_memory(user.id, sid)["mundo"]
+        for inimigo in mundo.get("inimigos") or []:
+            if inimigo.get("id") == "guardiao_farol":
+                inimigo.update({"ativo": True, "vida": 30, "vidaMax": 30})
+        mundo.update({"vida": 0, "condicoes": ["inconsciente", "caido"], "caiuA0": True,
+                      "morte": {"sucessos": 0, "falhas": 0, "estavel": False}})
+        store.save_world(user.id, sid, mundo)
+        gateway.narracoes = [errada, errada, errada]  # narra errado e insiste na reescrita
+        monkeypatch.setattr(resolve, "_roll_d20_for", lambda sheet, rng, adv, dis: ([13], 13, "normal"))
+        r = await client.post(f"/api/sagas/{sid}/turnos", headers=headers, json={"texto": "Tento resistir."})
+        assert r.status_code == 200, r.text
+        corpo = r.json()
+        assert corpo["mundo"]["morte"]["sucessos"] == 1 and corpo["mundo"]["vida"] == 0
+        prosa = corpo["narrativa"].lower()
+        assert "estabiliz" not in prosa and "desperta" not in prosa
+        assert "ainda não está estável" in prosa
+        # O narrador recebeu o estado exato.
+        pedido = [c for c in gateway.calls if c["expect"] == "prose"][-2]["messages"][-1]["content"]
+        assert '"contraAMorte"' in pedido and '"sucessos": 1' in pedido

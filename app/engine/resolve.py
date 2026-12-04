@@ -2747,7 +2747,8 @@ def _death_save(character, world, sheet, seed, mode, profile) -> dict:
         linhas.append("A luta acabou, mas você segue caído: com 3 sucessos contra a morte fica estável e se levanta com 1 PV.")
     elif caido:
         linhas.append("Você segue caído: com 3 sucessos contra a morte fica estável, os inimigos recuam e você se levanta com 1 PV.")
-    roll = {"dados": dice, "modo": modo, "usado": rolled, "total": rolled, "cd": 10, "resultado": "sucesso" if rolled >= 10 else "falha"}
+    roll = {"dados": dice, "modo": modo, "usado": rolled, "total": rolled, "cd": 10, "resultado": "sucesso" if rolled >= 10 else "falha",
+            "contraMorte": True}
     world["ultimaRolagem"] = roll
     world["ultimaLinhas"] = list(linhas)
     return {"linhas": linhas, "rolagem": roll, "mundo": world, "sheet": sheet}
@@ -3067,6 +3068,23 @@ def ensure_defeated(world: dict) -> bool:
     return True
 
 
+def estado_contra_a_morte(world: dict) -> dict | None:
+    """Estado exato do herói caído para o narrador (v99): sucessos, falhas, estável e o que pode narrar.
+    Um "sucesso" na salvaguarda contra a morte não é estabilizar: só 3 sucessos estabilizam, e só 1 PV
+    (3 sucessos com a luta acabada, ou 20 natural) acorda o herói."""
+    if int(world.get("vida") or 0) > 0 or world.get("morto") or world.get("derrota"):
+        return None
+    morte = world.get("morte") if isinstance(world.get("morte"), dict) else {}
+    sucessos, falhas = int(morte.get("sucessos") or 0), int(morte.get("falhas") or 0)
+    estavel = bool(morte.get("estavel"))
+    if estavel:
+        regra = "Estável, mas a 0 PV: inconsciente. Não desperta nem se levanta neste turno."
+    else:
+        regra = (f"NÃO está estável: {sucessos} de 3 sucessos e {falhas} de 3 falhas. Segue caído e inconsciente; "
+                 "não descreva estabilizar, despertar, levantar nem voltar a si.")
+    return {"pv": 0, "sucessos": sucessos, "falhas": falhas, "estavel": estavel, "consciente": False, "regra": regra}
+
+
 def format_locked(resolved: dict) -> str:
     payload = {
         "linhas": resolved.get("linhas") or [],
@@ -3078,6 +3096,9 @@ def format_locked(resolved: dict) -> str:
     }
     if resolved.get("npc"):
         payload["npcs"] = resolved["npc"]
+    estado_morte = estado_contra_a_morte(resolved.get("mundo") or {})
+    if estado_morte:
+        payload["contraAMorte"] = estado_morte
     if (resolved.get("rolagem") or {}).get("tipo") == "ataque":
         # O narrador descreve o golpe com a arma real (ou os punhos), sem inventar outra.
         from app.engine.equipment import golpe_do_heroi
