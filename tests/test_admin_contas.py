@@ -94,7 +94,7 @@ async def test_admin_ve_contas_sem_nada_secreto_e_contadores_batem(tmp_path):
         nomes = [c["usuario"] for c in dados["contas"]]
         assert nomes == ["erick", "bruno", "ana_velha"]  # mais novas primeiro
         conta = dados["contas"][0]
-        assert set(conta) == {"usuario", "criadaEm", "ultimoAcesso", "personagens", "principal", "online", "admin", "emMissao"}
+        assert set(conta) == {"usuario", "criadaEm", "ultimoAcesso", "personagens", "principal", "online", "admin", "emMissao", "teste"}
         assert conta["admin"] is True and dados["contas"][1]["admin"] is False
         # Ordem por último acesso, crescente; busca por nome.
         r = await client.get("/api/admin/contas?ordem=acesso&direcao=asc", headers=erick)

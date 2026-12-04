@@ -55,10 +55,19 @@ recomeça vazia e se enche de novo em até 30 s.
 Isso conta com o servidor em **um processo só** (`python -m app.main`, como hoje). Se um dia houver
 várias réplicas ou workers, a presença precisa ir para um lugar compartilhado.
 
+## Contas de teste
+
+Cada conta tem a marca `is_teste`. Contas com o prefixo `novato_` (como `novato_solo01` a `novato_solo06`)
+nascem marcadas, e a migração marca as que já existiam. O filtro **Ocultar contas de teste** vem ligado:
+os totais (contas, hoje, semana) e o "online" contam só jogadores reais, e o total de contas de teste
+aparece separado. O admin só pode **marcar ou desmarcar** uma conta como teste (fica no log); não há
+apagar, banir nem editar.
+
 ## Rotas
 
-- `GET /api/admin/contas?busca=&ordem=criacao|acesso|usuario&direcao=asc|desc&pagina=1` — 50 por página.
-- `GET /api/admin/online` — quem está jogando agora.
+- `GET /api/admin/contas?busca=&ordem=criacao|acesso|usuario&direcao=asc|desc&pagina=1&ocultarTeste=1` — 50 por página.
+- `GET /api/admin/online?ocultarTeste=1` — quem está jogando agora.
+- `POST /api/admin/contas/{usuario}/teste` com `{"teste": true}` ou `false` — marca ou desmarca conta de teste.
 - `GET /api/admin/contas/{usuario}/fichas` — fichas da conta, só leitura (404 se a conta não existe).
 - `GET /api/admin/relatos?tipo=bug|melhoria|ideia&status=novo|visto|resolvido&pagina=1` — 30 por
   página, mais novos primeiro.

@@ -104,7 +104,10 @@
     .admin .ficha-lista li { margin: 0.1rem 0; overflow-wrap: anywhere; }
     .admin .restrito { text-align: center; padding: 3rem 0; }
     .admin .restrito h2 { font: 400 clamp(1.8rem, 7vw, 2.4rem)/1.1 var(--titulo); margin: 0 0 0.5rem; }
-  </style>
+      .caixa-teste { display: flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; }
+    tr.conta-teste td { opacity: 0.7; }
+    .marcar-teste { min-height: 2.75rem; }
+</style>
 </head>
 <body class="admin">
   <header class="topo gravura" id="topo" hidden>
@@ -129,12 +132,14 @@
         <li><strong id="c-hoje">–</strong><span>criadas hoje</span></li>
         <li><strong id="c-semana">–</strong><span>últimos 7 dias</span></li>
         <li><strong id="c-online">–</strong><span>online agora</span></li>
+        <li class="contador-teste"><strong id="c-teste">–</strong><span>contas de teste (fora dos totais)</span></li>
       </ul>
       <section id="contas-painel" role="tabpanel" aria-labelledby="aba-contas">
         <form class="filtros" id="contas-filtros" role="search">
           <label>Buscar por nome
             <input type="search" id="busca" maxlength="24" autocomplete="off" spellcheck="false">
           </label>
+          <label class="caixa-teste"><input type="checkbox" id="ocultar-teste" checked> Ocultar contas de teste</label>
           <label class="so-celular">Ordem
             <select id="ordem-celular">
               <option value="criacao:desc">Criadas mais novas</option>
@@ -160,6 +165,7 @@
               <th scope="col">Personagem principal</th>
               <th scope="col" class="num">Personagens</th>
               <th scope="col">Admin</th>
+              <th scope="col">Teste</th>
               <th scope="col">Vida em missão</th>
             </tr>
           </thead>
@@ -230,6 +236,6 @@
     <p class="muted">Só para ver: nada aqui muda a conta.</p>
     <div id="fichas-corpo"></div>
   </dialog>
-  <script src="/static/admin.js?v=7"></script>
+  <script src="/static/admin.js?v=8"></script>
 </body>
 </html>
