@@ -473,3 +473,87 @@ da versão 98".
   (o turno virou `_turno` para poder fechar o pendente e usar a reserva).
 - **Histórico antigo** com "CD … vs CA" no texto do ataque (antes da v97) não foi reescrito.
 - Sem deploy, sem PR e sem merge. Não mexi em three.js, `.env` nem `data/rpg.sqlite`.
+
+---
+
+# Ajustes do narrador da versão 99
+
+Branch `ajustes-narrador-v99`, criada da `main` em `81cc858` (PR #33 já mesclado). Suíte antes de mexer:
+**1153 testes passando**. Decisões de regra em [DECISOES.md](DECISOES.md), seção "Ajustes do narrador da
+versão 99".
+
+## Passo 0 — onde nasce cada item (antes de mexer)
+
+Não tenho acesso aos logs de produção. Para achar o tipo exato de cada erro, montei uma reprodução com as
+peças de verdade: o app inteiro (uvicorn + `create_app`), o `LiteLLMGateway` e o **LiteLLM 1.111 de verdade**,
+falando com um **Gemini falso local** (servidor aiohttp que responde no formato do
+`streamGenerateContent`), com os turnos enviados pelo **SSE**, como o navegador faz. O Gemini falso sabe
+responder normal, com 429 (cota), 503 (sobrecarga), JSON dentro de bloco ```` ```json ````, stream cortado no
+meio e primeiro token lento.
+
+### 1. "O narrador se perdeu" em ~metade dos turnos
+
+- **Onde nasce:** `app/llm.py`, `LiteLLMGateway._stream_live` (modo ao vivo da PR #30). O turno chama a IA
+  duas vezes por esse caminho: o **árbitro** (`expect="json"`, `narrator.py` → `_gather`) e o **narrador**
+  (`expect="prose"`). Cada um tem 2 tentativas; se as duas falham, sai `NARRADOR_PERDIDO`
+  ("O narrador se perdeu…"). O árbitro falhando também mostra essa mesma frase.
+- **O que a reprodução mostrou (tipo exato de cada caso):**
+
+  | caso do provedor | o que acontecia | tempo até o erro |
+  |---|---|---|
+  | **429 (cota/RPM do Gemini grátis)** | 2 tentativas **coladas, sem nenhuma espera**: a 2ª bate na mesma cota e também leva 429 | **0,6 s** local (2–4 s com a rede real) |
+  | 503 (sobrecarga) | igual ao 429 | 0,6 s local |
+  | **1º token depois de 8 s** (`LLM_FIRST_TOKEN_LIVE_SECONDS=8`) | a 1ª tentativa é derrubada aos 8 s; a 2ª, no modelo reserva, costuma levar 429/sobrecarga na hora | **8–10 s** |
+  | JSON do árbitro em bloco ```` ```json ```` ou com texto em volta | `_usable` exigia `json.loads` do texto inteiro e jogava fora uma resposta que `parse_intent` sabia ler | 2–4 s |
+  | stream cortado no meio | aceito calado: a prosa saía truncada, sem `<estado>`, e nada ia para o log | — |
+  | SSE com `: ping` (PR #33) e id do envio | **sem efeito**: 5 turnos seguidos com ping a cada 0,5 s e geração lenta, todos certos | — |
+
+- **Causa (as duas faixas de tempo que a Sasa viu):**
+  - **2–4 s:** erro imediato do provedor, **429 de cota** (ou 503), repetido na hora sem espera. O Gemini do
+    pool grátis tem limite de pedidos por minuto **por chave**, e todas as contas do jogo usam a mesma chave:
+    cada turno faz 2 chamadas (árbitro + narrador), cada falha vira mais 1 chamada imediata, e o jogador que
+    reenvia na hora faz mais 2. Por isso o erro aparecia em rajadas ("5 vezes seguidas") e em todas as contas.
+  - **8–10 s:** o prazo de **8 s para o primeiro token** no modo ao vivo é curto para o Gemini 3.x
+    Flash-Lite com prompt grande (o turno normal leva 11–24 s; o "pensamento" do modelo não conta como
+    texto). A 2ª tentativa vai para o modelo reserva e, com a cota já apertada, cai rápido.
+  - **Agravante:** o prazo de **20 s por chamada** cortava a narração no meio quando ela passava de 20 s
+    contando do pedido (o stream simplesmente parava, sem erro).
+  - **Por que piorou da v98 para a v99:** no código, a PR #33 não mudou nada no caminho da IA (comparei
+    `app/llm.py`, `narrator.py` e `factory.py` entre `c6e877e` e `81cc858`; o ping e o id do envio foram
+    testados acima e não quebram o turno). O que muda é a **carga**: com mais jogadores na mesma chave, o
+    caminho sem espera transforma qualquer 429 em falha certa. Sem os logs de produção não consigo
+    confirmar a proporção exata entre 429 e timeout; por isso o log novo grava o motivo de cada tentativa.
+- **Log antes:** `narrador ao vivo falhou tentativa=1 modelo=… tipo=VertexAIError`: sem status HTTP, sem
+  tempo e sem dizer se era cota, timeout ou formato.
+
+### 2. Ação repetida fora de combate sem alternativas
+
+- **Onde nasce:** `app/engine/resolve.py`, `_resolve_action` → `_repeat_failure`.
+- **Causa:** a detecção da PR #33 só dispara quando (a) o texto é **idêntico** depois de minúsculas e acentos
+  (um ponto final, uma vírgula ou um "de novo" a mais já não batem) **e** (b) a ação anterior foi um **teste
+  que falhou**. No uso real, o que se repete fora de combate é ação **sem teste** ("olho em volta", "procuro
+  pistas", "pergunto ao velho"), que o árbitro classifica como `nenhum`: `ultimaRolagem` fica vazia e a
+  repetição nunca é reconhecida. Os testes da PR #33 montavam o mundo à mão com uma falha já gravada, por
+  isso passavam. Além disso, o árbitro (IA) era chamado antes de o motor ver a repetição.
+
+### 3. "Estabilizado" com só 1 sucesso
+
+- **Onde nasce:** `app/engine/resolve.py`, `_death_save` e `format_locked`.
+- **Causa:** a salvaguarda contra a morte com 10+ grava `rolagem.resultado = "sucesso"`, e o
+  `RESULTADO_TRAVADO` que vai para o narrador leva só "sucesso", a linha do dado e `vida: 0`. Não leva o
+  estado (sucessos/falhas/estável) nem diz que o herói **continua caído**. O narrador lê "sucesso" e
+  escreve "desperta, estabilizado". Nenhum validador (`contradicts`, `memoria.validar`) olhava a morte.
+
+### 4. Carregamento da página com 60 s
+
+- **Onde:** os endpoints do carregamento (`/api/eu`, `/api/personagens`, `/api/sagas`, `/api/sagas/{id}`,
+  `/api/personagens/{id}/cidade`) só leem o SQLite; nenhum chama a IA nem espera o `Gate` dos turnos.
+  Medi com a reprodução: 5 GETs seguidos a cada 0,2 s **enquanto um turno espera a IA** → mediana 35 ms.
+  Recarregar a página no meio de um turno (conexão cortada) também não deixou nada preso.
+- **Causa encontrada:** no **primeiro turno depois de cada deploy/reinício**, `import litellm` acontece
+  dentro da chamada (`_litellm_complete`), **no laço do servidor**: 2,6 s parado aqui (medido com
+  `-X importtime`) e bem mais numa VPS pequena. Nesse intervalo, **nenhuma** requisição de ninguém é
+  atendida (o pior GET da reprodução foi 2,5 s, sempre no 1º turno). Não reproduzi 60 s inteiros: o mais
+  provável é esse congelamento somado a um reinício (deploy) com o proxy segurando a requisição até o
+  tempo-limite dele (60 s). Não há lock longo no SQLite (cada operação pega o `RLock` e solta na hora, e
+  o Mercado Pago roda em thread fora dele).
