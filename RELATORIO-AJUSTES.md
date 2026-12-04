@@ -348,3 +348,128 @@ recompensa, vida cheia e mochila da missão devolvida; nada mais da conta muda. 
   quando o narrador o levar a citar. Preferi errar para o lado de não dar marco de graça.
 - **Mesa em grupo e duelo**: a ação repetida em grupo segue o fluxo próprio da mesa (não mexi).
 - Sem deploy, sem PR e sem merge. Não mexi em three.js, `.env` nem `data/rpg.sqlite`.
+
+---
+
+# Ajustes de turno da versão 98
+
+Branch `ajustes-turno-v98`, criada da `main` em `3d55fb8` (PRs #29, #30 e #31 já mesclados). Suíte antes
+de mexer: **1129 testes passando**. Decisões de regra em [DECISOES.md](DECISOES.md), seção "Ajustes de turno
+da versão 98".
+
+## Passo 0 — onde nasce cada item (antes de mexer)
+
+### 1. "O narrador se perdeu" depois de ataque já resolvido
+
+- **Onde:** `app/narrator.py`, `Narrator.play`: o motor (`resolve_action`) roda, a rolagem é gravada
+  (`save_roll`) e travada (`lock_roll`), o evento `dados` vai para a tela (o cartão mostra acerto e dano) e
+  **só depois** a IA escreve a prosa. Se `self._stream(...)` levanta `NarratorUnavailable` (o prazo/tentativas
+  da PR #30 em `app/llm.py`, mensagem `NARRADOR_PERDIDO`), o turno devolve 503 e **nada é gravado** (mundo,
+  PV, mensagens); o turno do dia é devolvido. O mesmo para cena vazia ("O narrador não devolveu uma cena").
+- **Causa:** a mecânica já estava decidida e exibida, mas o turno inteiro dependia da prosa da IA. O dano
+  não duplicava (reenviar a mesma frase reusava a rolagem gravada), mas o jogador via o acerto e depois "se
+  perdeu", e precisava reenviar a mesma frase exata para o resultado valer.
+
+### 2. Dados já rolados travam o turno
+
+- **Onde:** `app/narrator.py`, `Narrator.play`, bloco `if pending and pending["turn_key"] != key` →
+  erro 409 `rolagem_pendente`; a tela (`static/app.js`, `lerEventos`) devolvia a frase antiga ao campo.
+- **Causa:** a trava (`pending_rolls`) nasce quando os dados rolam e só sai quando o turno é gravado. Se o
+  turno não grava (item 1, ou a conexão cai entre os dados e a prosa), **qualquer** outra frase recebe 409
+  até o jogador reenviar exatamente a anterior. Não havia caminho para fechar o turno pendente.
+- **Achado extra:** quando a conexão caía no meio, o turno do dia só era devolvido quando o coletor de lixo
+  fechasse o gerador (o `finally` do turno não rodava na hora).
+
+### 3. Ação repetida fora de combate
+
+- **Onde:** `app/engine/resolve.py`, `_resolve_action` → `_repeat_failure` e `alternativas_para_repeticao`.
+- **Situação após a PR #31:** a repetição de uma falha fora de combate já não travava e já mostrava uma
+  linha "Tente algo diferente", mas (a) as alternativas eram genéricas ("outra perícia", "algo da mochila"),
+  sem nada da cena; (b) não havia botões; (c) a IA ainda era chamada e escrevia uma cena longa para "nada
+  mudou", gastando turno e tempo.
+
+### 4. Texto da técnica do Rancor
+
+- **Onde:** `app/engine/resolve.py`, `_technique`; `app/engine/dados.py`, `resumo_mecanico`;
+  `app/techniques.py`, `regra`; `static/tecnicas.js`, `quadroRegra`.
+- **Situação após a PR #31:** já correto. Ataque de técnica (incluindo Toque do Rancor) mostra "ataque X + Y
+  = Z contra CA N"; só condição/área (salvaguarda) mostram "CD N"; a mesa marca `alvo: "CA"`. Única sobra:
+  o quadro da técnica no hub dizia "+5 vs CA" (agora "contra a CA"). Mensagens antigas já gravadas no log
+  de missões (antes da v97) continuam com o texto velho; não reescrevi histórico.
+
+### 5. Estabilidade
+
+- **Logs do servidor:** não tenho acesso ao Easypanel nem aos logs de produção daqui; não vi as quedas reais.
+  Inspecionei o código:
+  - **Timeouts de IA:** ok. Cada chamada tem prazo (`LLM_CALL_SECONDS` 20 s, 1º token 15 s, orçamento
+    `LLM_TURN_BUDGET_SECONDS` 45 s), a moderação por webhook tem 2 s, e o Mercado Pago roda em
+    `asyncio.to_thread` com 10 s. Nenhuma chamada de rede síncrona dentro do loop do servidor.
+  - **Keep-alive (causa provável no app):** `app/main.py` chamava `uvicorn.run` sem `timeout_keep_alive`:
+    o padrão do uvicorn é **5 s**. O proxy do Easypanel (Traefik) mantém conexões ociosas com o app por mais
+    tempo e as reaproveita; quando o app já fechou a dele, a requisição cai com 502 / "connection reset"
+    (no navegador aparece como queda de conexão).
+  - **Stream sem bytes:** o turno é um SSE; entre o "pensando" e o primeiro texto a IA pode ficar 15–45 s
+    sem mandar nada. Proxies e redes móveis cortam conexões ociosas assim.
+  - **Um processo só:** o app roda 1 worker uvicorn com SQLite síncrono no loop (60–100 ms por turno, medido
+    na v97). Não trava, mas um pico de muitos turnos ao mesmo tempo enfileira. Não mudei (SQLite com vários
+    workers pede outro cuidado).
+
+## O que mudou, item por item
+
+1. **Narração de reserva** (`narrator.py`, `memory.py`): IA falhou ou devolveu vazio **com dados rolados** →
+   o turno grava com uma frase curta do resultado do motor (`memoria.narrativa_de_reserva`: acerto e dano no
+   inimigo, queda, erro, teste, PV perdidos) mais as linhas de mecânica; `done` traz `narracaoReserva: true`.
+   Sem dados rolados, o erro de antes continua. **Não duplica**: a tela manda `idTurno` por envio
+   (`app.js`, `idDoEnvio`); o mesmo id volta igual em reenvios da mesma frase depois de falha, e o servidor
+   devolve o turno já gravado (`repetido: true`) sem rolar nada (`world.ultimoIdTurno`).
+2. **Turno pendente fecha sozinho** (`narrator.py`): o corpo do turno virou `Narrator._turno`. Com dados
+   pendentes e outra frase, `play` primeiro roda `_turno(reserva=True, cobrar=False)` para a ação antiga
+   (mesma rolagem gravada, sem IA, sem gastar turno), manda o evento `fechado` e depois roda a ação nova.
+   A tela põe o turno fechado no log antes do atual. Os turnos internos rodam com `aclosing`: conexão caída
+   devolve o turno do dia na hora. `app.js?v=99`.
+3. **Ação repetida** (`resolve.py`, `narrator.py`, `app.js`): `opcoes_de_repeticao` monta 2–3 opções da cena
+   (NPC presente, objeto no lugar ou na mão, última pista; completa com "Tentar de outro jeito (não X)" e
+   "Observar melhor"), gravadas em `mundo.opcoesRepeticao` só naquele turno. A resposta é curta e fixa, sem IA
+   e sem gastar turno; as opções viram os botões de ideias da aventura (só preenchem o campo).
+4. **Técnicas** (`tecnicas.js?v=3`): quadro "contra a CA". Testes novos travam o Toque do Rancor em acerto e
+   erro e a regra de todas as técnicas (ataque sem CD, salvaguarda com CD).
+5. **Estabilidade** (`main.py`, `config.py`, `factory.py`): `timeout_keep_alive` 75 s (`KEEP_ALIVE_SECONDS`) e
+   ": ping" no SSE a cada 15 s enquanto o próximo evento não chega (`SSE_PING_SECONDS`, 0 desliga). O leitor
+   da tela já ignora blocos sem `event:`.
+
+### Item 5: o que conferir no Easypanel
+
+- **Logs do serviço** (Easypanel → app → Logs) perto dos horários das quedas: procurar `narrador falhou`
+  (vem com `provedor`, `modelo`, `causa`), `turno saga=… total=` acima de 45 s, `Traceback`, e linhas do
+  uvicorn como `Invalid HTTP request` ou reinícios do container (OOM). Se aparecer `SSL`/`UNEXPECTED_EOF`
+  nas linhas `narrador falhou`, a queda é na chamada à IA (provedor), não no jogador; o item 1 já cobre.
+- **Proxy (Traefik):** confirmar que não há timeout de resposta curto para o domínio (precisa aguentar um
+  turno de até ~60 s com o stream aberto) e que o buffering está desligado para `text/event-stream` (o app já
+  manda `X-Accel-Buffering: no`). Se o Easypanel deixar ajustar, idle timeout do upstream **acima de 75 s**
+  não é necessário: o app agora segura a conexão mais tempo que o proxy.
+- **Certificado:** se as quedas "SSL" forem no navegador (ERR_SSL_PROTOCOL_ERROR / ERR_CONNECTION_CLOSED),
+  conferir a renovação do Let's Encrypt no Easypanel (Domains) e se o domínio aponta só para este serviço.
+- **Recursos:** memória/CPU do container no momento das quedas; um reinício derruba todos os streams abertos.
+- **Deploy:** cada deploy reinicia o app e corta turnos em andamento; com esta branch, o turno cortado depois
+  dos dados fecha sozinho na próxima ação (item 2).
+
+## Testes
+
+- Suíte Python inteira: **1151 passando** (eram 1129; +22 em `tests/test_ajustes_turno_v98.py`).
+- Testes de JS (`node --test tests/js/*.test.mjs`): **137 passando** (sem mudança).
+- Pedidos explícitos: narração falha após dano → dano aplicado uma vez só, e reenviar não aplica de novo
+  (`test_narracao_falha_apos_dano_aplica_o_dano_uma_vez_so`); dado rolado + nova ação → turno não trava
+  (`test_dado_rolado_e_nova_acao_o_turno_nao_trava`).
+- Testes antigos ajustados ao comportamento novo: `test_narrador_perdido_*` (agora um sem dados → 503 e um com
+  dados → reserva), `test_reescrever_a_acao_nao_rerrola` (outra frase fecha o pendente com os mesmos dados em
+  vez de 409) e a checagem de versão do `app.js` em `test_bugs_v97.py` (aceita v98 ou mais nova).
+- Rodei os testes novos de combate 25 vezes seguidas (o id da saga muda a semente): estáveis.
+
+## O que ficou de fora
+
+- **Logs reais do servidor**: sem acesso daqui; o item 5 corrige o que é do app e lista o que conferir.
+- **Mesa em grupo e duelo**: seguem o fluxo próprio (`grupo.py`, `pvp.py`); não mexi.
+- **Commits dos itens 1 e 2** saíram juntos no servidor: os dois mudam o mesmo trecho de `Narrator.play`
+  (o turno virou `_turno` para poder fechar o pendente e usar a reserva).
+- **Histórico antigo** com "CD … vs CA" no texto do ataque (antes da v97) não foi reescrito.
+- Sem deploy, sem PR e sem merge. Não mexi em three.js, `.env` nem `data/rpg.sqlite`.
