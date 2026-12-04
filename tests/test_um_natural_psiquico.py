@@ -9,9 +9,12 @@ O d20 é forçado pela origem do gerador ("|tecnica", "|teste", "|ataque"), sem 
 em que o motor rola os outros dados.
 """
 
+import random
+
 import pytest
 
 import app.engine.resolve as R
+import app.engine.rng as rng_mod
 from app.engine.resolve import resolve_action
 from app.story import Character
 from conftest import em_combate  # noqa: E402
@@ -26,7 +29,11 @@ def forcar_d20(monkeypatch, valor=1, origens=("tecnica",)):
     def falso(rng, vantagem, desvantagem):
         origem = str(getattr(rng, "origem", ""))
         if any(origem.endswith("|" + o) for o in origens):
-            rng.randint(1, 20)  # consome o dado, como o original, para o resto da sequência não mudar
+            # Consome o dado (a sequência do resto não muda) e anota o valor forçado para a mesa.
+            random.Random.randint(rng, 1, 20)
+            registro = rng_mod._REGISTRO.get()
+            if registro is not None:
+                registro.append({"origem": origem, "lados": 20, "valor": valor})
             return [valor], valor, "normal"
         return original(rng, vantagem, desvantagem)
 
@@ -56,10 +63,10 @@ def turno(acao, sheet, world, *, intent=TECNICA, seed="s", mode="missao", profil
 
 
 def recuo(res) -> int:
-    linha = next((l for l in res["linhas"] if "psíquico em si" in l), "")
+    linha = next((l for l in res["linhas"] if "de dano psíquico" in l), "")
     if not linha:
         return 0
-    return int(linha.split("Recuo de Rancor:")[1].split()[0].lstrip("-"))
+    return int(linha.split("1 natural! -")[1].split()[0])
 
 
 def sem_recuo(monkeypatch):
@@ -108,7 +115,7 @@ def test_recuo_cai_no_mesmo_turno_do_ataque_com_golpe_inimigo_somado(monkeypatch
     res = turno("uso Toque do Rancor no guarda", ficha(deck=["rancor_toque"]), mundo(vida=20))
     linhas = res["linhas"]
     i_tec = next(i for i, l in enumerate(linhas) if "Toque do Rancor" in l)
-    i_rec = next(i for i, l in enumerate(linhas) if "psíquico em si" in l)
+    i_rec = next(i for i, l in enumerate(linhas) if "de dano psíquico" in l)
     assert i_tec < i_rec  # o recuo vem logo depois do resultado da técnica
     golpe = sum(int(l.split("·")[1].split()[0]) for l in linhas if l.startswith("🛡️ Guarda ataca") and "acerto" in l)
     assert res["mundo"]["vida"] == 20 - recuo(res) - golpe
@@ -170,3 +177,46 @@ def test_duelo_e_treino_nao_tem_tecnicas_nem_psiquico():
     b = make_profile("espadachim", ATTRS, 3, nome="B")
     for n in range(30):
         assert not any("psíquico" in l for l in fight(dict(a), dict(b), f"d{n}")["linhas"])
+
+
+# ------------------------------------------------------------------ item 2: o jogador vê o psíquico
+
+
+@pytest.mark.parametrize("nome,acao,deck,combate", CASOS_RANCOR, ids=[c[0] for c in CASOS_RANCOR])
+def test_log_resumo_e_mesa_mostram_o_recuo(monkeypatch, nome, acao, deck, combate):
+    forcar_d20(monkeypatch)
+    intent = {**TECNICA, "cura": True} if "cura" in nome else TECNICA
+    res = turno(acao, ficha(deck=deck), mundo(vida=20, inimigos=combate), intent=intent)
+    valor = recuo(res)
+    linha = next(l for l in res["linhas"] if "de dano psíquico" in l)
+    # Mensagem curta, o número do d6 e a vida logo depois do recuo.
+    assert linha.startswith(f"💥 1 natural! -{valor} de dano psíquico") and f"d6 = {valor}" in linha and "Vida " in linha
+    assert res["rolagem"]["psiquico"] == valor
+    assert res["mundo"]["ultimaRolagem"]["psiquico"] == valor and "_recuoRancor" not in res["mundo"]
+    mesa = res["mesa"]
+    assert mesa["resumo"]["psiquico"] == valor
+    grupo = next(g for g in mesa["grupos"] if g["rotulo"] == "Recuo de Rancor")
+    assert grupo["dados"] == [{"tipo": "d6", "valor": valor}] and grupo["quem"] == "jogador"
+    assert grupo["danoConta"]["final"] == valor and grupo["danoConta"]["tipo"] == "psíquico"
+    assert grupo["pv"]["antes"] - grupo["pv"]["depois"] <= valor
+    # O 1 que causou o recuo aparece na mesa, também em cura e vigor (onde o d20 normalmente some).
+    # (Na utilidade, o d20 de resistência do alvo sai do mesmo gerador e entra no mesmo cartão.)
+    assert any(g["dados"][0] == {"tipo": "d20", "valor": 1} for g in mesa["grupos"])
+
+
+def test_sem_recuo_o_resumo_nao_ganha_campo_psiquico(monkeypatch):
+    forcar_d20(monkeypatch, 15)
+    res = turno("uso Toque do Rancor no guarda", ficha(deck=["rancor_toque"]), mundo())
+    assert "psiquico" not in res["rolagem"] and "psiquico" not in res["mesa"]["resumo"]
+    assert not any(g["rotulo"] == "Recuo de Rancor" for g in res["mesa"]["grupos"])
+
+
+def test_cliente_mostra_o_psiquico_e_a_versao_do_modulo_mudou():
+    from pathlib import Path
+
+    raiz = Path(__file__).resolve().parent.parent / "static"
+    js = (raiz / "mesa" / "mesa-jogo.js").read_text(encoding="utf-8")
+    assert "1 natural! -${r.psiquico} de dano psíquico" in js
+    assert js.count("placar.psiquico") >= 2  # cartão e destaque por cima da mesa
+    for nome in ("app.js", "grupo.js", "duelos.js"):
+        assert "mesa-jogo.js?v=18" in (raiz / nome).read_text(encoding="utf-8")
