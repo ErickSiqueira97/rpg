@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap">
   <link rel="stylesheet" href="/static/styles.css?v=11">
-  <link rel="stylesheet" href="/static/gravura.css?v=98">
+  <link rel="stylesheet" href="/static/gravura.css?v=99">
   <script src="/static/tema.js?v=6"></script>
   <style>
     body.admin { margin: 0 auto; max-width: 74rem; padding: 0 16px 2rem; overflow-x: hidden; box-sizing: border-box; }
@@ -73,6 +73,17 @@
       .admin .filtros input[type="search"] { min-width: 0; width: 100%; }
       .admin .filtros label { flex: 1 1 100%; }
     }
+    .admin .vida-missao { display: flex; flex-direction: column; gap: 0.3rem; align-items: flex-end; }
+    .admin .vida-linha { display: flex; flex-wrap: wrap; gap: 0.3rem 0.6rem; align-items: center; justify-content: flex-end; }
+    .admin .vida-linha.presa .vida-num { color: var(--carmim); font-weight: 600; }
+    .admin .vida-missao button, .admin .reset-todos button, .admin dialog.confirmar-reset button { font: 400 0.95rem/1.2 var(--texto); background: transparent; color: var(--tinta); border: 1px solid var(--tinta); border-radius: 0; padding: 0.3rem 0.7rem; min-height: 2.75rem; }
+    .admin .reset-todos { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0 0 0.75rem; }
+    .admin .resultado-reset { margin: 0 0 0.75rem; padding: 0.5rem 0.75rem; border-left: 3px solid #3f7d3a; white-space: pre-line; }
+    .admin dialog.confirmar-reset { max-width: min(26rem, calc(100vw - 2rem)); border: 1px solid var(--tinta); background: var(--papel); color: var(--tinta); padding: 1rem 1.1rem; }
+    .admin dialog.confirmar-reset h2 { font: 400 1.4rem/1.2 var(--titulo); margin: 0 0 0.5rem; }
+    .admin dialog.confirmar-reset .acoes-dialogo { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; }
+    .admin dialog.confirmar-reset [data-confirmar] { background: var(--carmim); border-color: var(--carmim); color: var(--carmim-tinta); }
+    @media (max-width: 40rem) { .admin .vida-missao { align-items: flex-end; } .admin .reset-todos button { width: 100%; } }
     .admin .restrito { text-align: center; padding: 3rem 0; }
     .admin .restrito h2 { font: 400 clamp(1.8rem, 7vw, 2.4rem)/1.1 var(--titulo); margin: 0 0 0.5rem; }
   </style>
@@ -116,6 +127,10 @@
             </select>
           </label>
         </form>
+        <div class="reset-todos">
+          <button type="button" id="resetar-presos">Resetar vida de todos os presos em 0 PV (<span id="c-presos">0</span>)</button>
+        </div>
+        <p id="reset-resultado" class="resultado-reset" role="status" hidden></p>
         <p id="contas-resumo" class="resumo" role="status"></p>
         <table class="contas">
           <thead>
@@ -127,6 +142,7 @@
               <th scope="col">Personagem principal</th>
               <th scope="col" class="num">Personagens</th>
               <th scope="col">Admin</th>
+              <th scope="col">Vida em missão</th>
             </tr>
           </thead>
           <tbody id="contas"></tbody>
@@ -180,6 +196,14 @@
       </section>
     </div>
   </main>
-  <script src="/static/admin.js?v=5"></script>
+  <dialog id="confirmar-reset" class="confirmar-reset" aria-labelledby="confirmar-reset-titulo" aria-describedby="confirmar-reset-texto">
+    <h2 id="confirmar-reset-titulo">Resetar vida?</h2>
+    <p id="confirmar-reset-texto"></p>
+    <div class="acoes-dialogo">
+      <button type="button" data-cancelar>Cancelar</button>
+      <button type="button" data-confirmar>Resetar vida</button>
+    </div>
+  </dialog>
+  <script src="/static/admin.js?v=6"></script>
 </body>
 </html>

@@ -2,11 +2,14 @@
 
 Só entra quem está em ``ADMIN_USUARIOS`` (docs/admin.md). Sem a variável, ninguém é admin.
 Toda rota ``/api/admin/*`` responde 401 sem login e 403 para quem não é admin.
-As abas de contas e de presença são só leitura e nunca devolvem senha, hash, token ou e-mail.
+As abas de contas e de presença nunca devolvem senha, hash, token ou e-mail. A única escrita é o
+"Resetar vida" (de uma conta ou de todos os presos em 0 PV): mexe só na vida da missão em andamento e
+fica registrada em ``admin_log`` e no log do servidor.
 """
 
 from __future__ import annotations
 
+import logging
 import time
 from typing import Callable
 
@@ -22,6 +25,12 @@ from app.presenca import TELAS, TIPOS_SAGA, Presenca
 POR_PAGINA = 30
 CONTAS_POR_PAGINA = 50
 BUSCA_MAX = 24  # o mesmo tamanho máximo do nome de usuário
+
+log = logging.getLogger("rpg.admin")
+
+
+def _linha_reset(r: dict) -> str:
+    return f"{r['personagem']}: {r['antes']}/{r['vidaMax']} -> {r['depois']}/{r['vidaMax']}"
 
 
 def eh_admin(settings: Settings, username: str) -> bool:
@@ -100,17 +109,55 @@ def instalar_rotas_admin(app: FastAPI, store: Store, settings: Settings,
         agora = clock()
         online = presenca.online_ids(agora)
         contas, total = store.admin_contas(busca, ordem, direcao, CONTAS_POR_PAGINA, (pagina - 1) * CONTAS_POR_PAGINA)
+        # Vida dos heróis em missão (a de fora da missão é sempre a cheia): mostra quem está preso.
+        missoes = store.admin_missoes_em_andamento([conta["_id"] for conta in contas])
         for conta in contas:
+            conta["emMissao"] = [{"personagem": m["personagem"], "vida": m["vida"], "vidaMax": m["vidaMax"]}
+                                 for m in missoes if m["userId"] == conta["_id"]]
             conta["online"] = conta.pop("_id") in online
             conta["admin"] = eh_admin(settings, conta["usuario"])
         inicio_hoje = next_reset_at(agora, settings.day_offset_hours) - 86400
-        contadores = {**store.admin_contadores(inicio_hoje, agora - 7 * 86400), "online": len(online)}
+        presos = sum(1 for m in store.admin_missoes_em_andamento() if m["vida"] <= 0)
+        contadores = {**store.admin_contadores(inicio_hoje, agora - 7 * 86400), "online": len(online), "presos": presos}
         return JSONResponse(
             {"contas": contas, "total": total, "pagina": pagina, "porPagina": CONTAS_POR_PAGINA,
              "paginas": max(1, -(-total // CONTAS_POR_PAGINA)), "contadores": contadores, "agora": agora,
              "admin": user.username},
             headers={"Cache-Control": "no-store"},
         )
+
+    def _resposta_reset(admin_user, resultados: list[dict], vazio: str) -> dict:
+        linhas = [_linha_reset(r) for r in resultados] or [vazio]
+        for r in resultados:
+            log.info("Resetar vida: admin=%s conta=%s personagem=%s %s/%s -> %s/%s",
+                     admin_user.username, r["usuario"], r["personagem"], r["antes"], r["vidaMax"], r["depois"], r["vidaMax"])
+        return {"ok": True, "resultados": resultados, "linhas": linhas}
+
+    @app.post("/api/admin/contas/{usuario}/resetar-vida")
+    async def admin_resetar_vida_conta(usuario: str, request: Request):
+        """Vida cheia nas missões em andamento da conta (todas, ou só de um personagem pelo nome)."""
+        user = admin(request)
+        if isinstance(user, JSONResponse):
+            return user
+        alvo = store.user_by_username(usuario[:BUSCA_MAX])
+        if alvo is None:
+            return _erro(404, "nao_encontrado", "Conta não encontrada.")
+        body = await _body(request)
+        personagem = str(body.get("personagem") or "").strip()
+        missoes = [m for m in store.admin_missoes_em_andamento([alvo.id])
+                   if not personagem or m["personagem"] == personagem]
+        resultados = store.admin_resetar_vida(missoes, user.username, clock())
+        return _resposta_reset(user, resultados, f"{alvo.username}: nenhum herói em missão. Fora da missão a vida já é a cheia.")
+
+    @app.post("/api/admin/resetar-vida-presos")
+    async def admin_resetar_vida_presos(request: Request):
+        """Vida cheia em todo herói preso em 0 PV numa missão em andamento."""
+        user = admin(request)
+        if isinstance(user, JSONResponse):
+            return user
+        missoes = [m for m in store.admin_missoes_em_andamento() if m["vida"] <= 0]
+        resultados = store.admin_resetar_vida(missoes, user.username, clock())
+        return _resposta_reset(user, resultados, "Nenhum herói preso em 0 PV.")
 
     @app.get("/api/admin/online")
     async def admin_online(request: Request):

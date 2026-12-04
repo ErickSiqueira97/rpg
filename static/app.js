@@ -1801,9 +1801,10 @@ function cartaoSaga(saga, ficha) {
   return card;
 }
 
-async function criarMissao(personagemId, roteiroId) {
+async function criarMissao(personagemId, roteiroId, dificuldade) {
   const body = { personagemId: personagemId };
   if (roteiroId) body.roteiroId = roteiroId;
+  if (dificuldade) body.dificuldade = dificuldade;
   const saga = await api("/api/sagas", {
     method: "POST",
     body: JSON.stringify(body),
@@ -2230,7 +2231,8 @@ document.querySelector("#prep-missao").addEventListener("change", renderizarPrep
 document.querySelector("#prep-iniciar").addEventListener("click", async () => {
   const roteiroId = document.querySelector("#prep-missao").value;
   if (!(await conferirDeck(cidadePersonagemId))) return;
-  criarMissao(cidadePersonagemId, roteiroId).catch((error) => say(error.message));
+  const dificuldade = (document.querySelector("input[name=prep-dificuldade]:checked") || {}).value || "normal";
+  criarMissao(cidadePersonagemId, roteiroId, dificuldade).catch((error) => say(error.message));
 });
 
 async function arquivarSaga(id) {
@@ -3109,7 +3111,7 @@ async function abrirSaga(id) {
   lobbyEl.hidden = true;
   document.querySelector("#duelo").hidden = true;
   jogoEl.hidden = false;
-  document.querySelector("#saga-titulo").textContent = saga.titulo;
+  document.querySelector("#saga-titulo").textContent = saga.titulo + (saga.mundo && saga.mundo.dificuldade === "implacavel" ? " · Implacável" : "");
   mundoAtual = saga.mundo;
   renderizarHistorico(saga.mensagens);
   document.querySelector("#objetivo").textContent = textoObjetivo(saga);
@@ -3174,6 +3176,12 @@ function atualizarEstadoMissao(mundo) {
   enviar.disabled = encerrada;
   if (encerrada) document.querySelector("#comecar").hidden = true;
   document.querySelector("#abandonar").hidden = encerrada || jogoEl.hidden;
+  // Caído a 0 PV: o motor diz a próxima ação possível (teste contra a morte, levantar ou abandonar),
+  // logo acima do campo de ação, com o atalho para abandonar a missão.
+  const avisoCaido = document.querySelector("#aviso-caido");
+  const textoCaido = !encerrada && mundo && mundo.avisoCaido ? String(mundo.avisoCaido) : "";
+  avisoCaido.hidden = !textoCaido;
+  avisoCaido.querySelector(".aviso-caido-texto").textContent = textoCaido;
   if (encerrada && !jogoEl.hidden) {
     say("Missão encerrada — volte à cidade para continuar.");
   }
@@ -3208,7 +3216,7 @@ function preencherPainel(mundo, resumo, ficha) {
       inventario,
       bloqueado: missaoEncerrada(mundo),
       // Caído a 0 PV (SRD 5.2): não bebe a poção sozinho; no lugar do "Usar", o motivo e o caminho.
-      avisoUsar: caido ? "Você está caído e não consegue usar itens sozinho. Com 3 sucessos contra a morte fica estável e se levanta com 1 PV quando a luta acabar." : "",
+      avisoUsar: caido ? "Você está caído e não consegue usar itens sozinho. Com 3 sucessos contra a morte fica estável e se levanta com 1 PV." : "",
       titulo: ficha.nome ? ficha.nome + (ficha.arquetipo ? " · " + ficha.arquetipo : "") : "",
       acoes: {
         equipar: (nome) => alterarEquipamento("equipar", { nome }),
@@ -4316,15 +4324,30 @@ function atualizarFimMissao(mundo) {
   const status = String(mundo.objetivoStatus || "").toLowerCase();
   let texto = "Missão encerrada.";
   if (mundo.morto) texto = "Seu herói caiu. A crônica desta missão termina aqui.";
-  else if (mundo.derrota) texto = "Derrota. A missão terminou sem que o objetivo fosse cumprido.";
+  else if (mundo.derrota) texto = "Derrota. A missão terminou sem que o objetivo fosse cumprido. Você pode recomeçá-la do início, com a vida cheia.";
   else if (status === "concluida") texto = "Missão concluída. Volte à cidade para ver a ficha atualizada.";
   else if (status === "falhou") texto = "A missão falhou. Volte à cidade para preparar a próxima.";
   else if (status === "abandonada") texto = "Missão abandonada.";
   document.querySelector("#fim-missao-texto").textContent = texto;
+  // Derrota (inclusive por 3 falhas contra a morte), falha ou abandono: a mesma missão recomeça do
+  // zero, numa aventura nova com a vida cheia. Herói morto (perfil brutal) não recomeça.
+  document.querySelector("#fim-recomecar").hidden = Boolean(mundo.morto) || status === "concluida";
   fim.dataset.status = mundo.morto || mundo.derrota || status === "falhou" ? "ruim" : status === "concluida" ? "bom" : "neutro";
 }
 
 document.querySelector("#fim-voltar").addEventListener("click", () => document.querySelector("#inicio").click());
+document.querySelector("#fim-recomecar").addEventListener("click", async (evento) => {
+  const botao = evento.currentTarget;
+  if (!fichaAtual || !mundoAtual) return;
+  botao.disabled = true;
+  try {
+    await criarMissao(fichaAtual.id, String(mundoAtual.roteiroId || ""), String(mundoAtual.dificuldade || "normal"));
+  } catch (error) {
+    say(error.message);
+  } finally {
+    botao.disabled = false;
+  }
+});
 
 // Faz um turno e devolve { ok: true } quando o servidor confirmou ("done"), ou
 // { ok: false, mensagem } em qualquer falha. Quem trava o botão e limpa o campo é o envioDeAcao.
@@ -4547,12 +4570,16 @@ document.querySelector("#comecar").addEventListener("click", () => {
   envioDeAcao.enviar({ abertura: true });
 });
 
+document.querySelector("#aviso-caido-abandonar").addEventListener("click", () => {
+  document.querySelector("#abandonar").click();
+});
+
 document.querySelector("#abandonar").addEventListener("click", async () => {
   if (!sagaId) return;
   const titulo = document.querySelector("#saga-titulo").textContent.trim();
   const ok = await rpgConfirmar({
     titulo: "Abandonar " + (titulo || "esta missão") + "?",
-    texto: "A missão termina aqui e o progresso dela não volta. A ficha, o nível e os itens do herói continuam.",
+    texto: "A missão termina aqui, sem recompensa, e o progresso dela não volta. O herói volta à cidade com a vida cheia; a ficha, o nível e os itens continuam.",
     confirmar: "Abandonar missão",
     cancelar: "Continuar jogando",
   });

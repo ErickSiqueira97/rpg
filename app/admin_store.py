@@ -1,4 +1,8 @@
-"""Consultas do painel ADM (só leitura). Nunca selecionam senha, hash ou token: só colunas listadas aqui."""
+"""Consultas do painel ADM. Nunca selecionam senha, hash ou token: só colunas listadas aqui.
+
+A única escrita é o "Resetar vida": mexe só na vida, nas condições de caído e na ficha de morte
+da missão em andamento, e fica registrada em ``admin_log`` (quem, quando, em quem, antes e depois).
+"""
 
 from __future__ import annotations
 
@@ -19,6 +23,20 @@ def _like(texto: str) -> str:
 class AdminStoreMixin:
     def _migrate_admin(self) -> None:
         """Último acesso da conta. Na primeira vez, parte do login mais recente (tabela tokens)."""
+        with self._db:
+            self._db.execute(
+                """
+                CREATE TABLE IF NOT EXISTS admin_log (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    admin TEXT NOT NULL,
+                    acao TEXT NOT NULL,
+                    usuario TEXT NOT NULL,
+                    personagem TEXT NOT NULL,
+                    detalhe TEXT NOT NULL,
+                    quando INTEGER NOT NULL
+                )
+                """
+            )
         colunas = {row[1] for row in self._db.execute("PRAGMA table_info(users)")}
         if "ultimo_acesso" in colunas:
             return
@@ -129,3 +147,80 @@ class AdminStoreMixin:
                 if row:
                     info[(user_id, saga_id)] = {"titulo": row["title"], "tipo": row["kind"]}
         return info
+
+    # ------------------------------------------------------------------ Resetar vida (única escrita)
+
+    def admin_missoes_em_andamento(self, user_ids: list[str] | None = None) -> list[dict]:
+        """Missões solo em andamento (não arquivadas, herói não apagado), com a vida da missão.
+
+        ``user_ids`` None = todas as contas. Missão encerrada não entra: fora dela a vida já é a cheia.
+        """
+        from app.engine.world import mission_terminal
+
+        filtro, params = "", []
+        if user_ids is not None:
+            if not user_ids:
+                return []
+            filtro = f"AND s.user_id IN ({','.join('?' * len(user_ids))})"
+            params = list(user_ids)
+        with self._lock:
+            rows = self._db.execute(
+                f"""
+                SELECT s.id, s.user_id, s.character_id, s.world_json, c.name, u.username
+                FROM sagas s
+                JOIN characters c ON c.id = s.character_id
+                JOIN users u ON u.id = s.user_id
+                WHERE COALESCE(s.archived, 0) = 0 AND c.apagado_em IS NULL {filtro}
+                ORDER BY u.username COLLATE NOCASE, c.name, s.updated_at DESC
+                """,
+                params,
+            ).fetchall()
+        missoes = []
+        for row in rows:
+            try:
+                world = json.loads(row["world_json"] or "{}") or {}
+            except (ValueError, TypeError):
+                continue
+            if not isinstance(world, dict) or mission_terminal(world):
+                continue
+            missoes.append({
+                "sagaId": row["id"], "userId": row["user_id"], "usuario": row["username"],
+                "personagemId": row["character_id"], "personagem": row["name"],
+                "vida": int(world.get("vida") or 0), "vidaMax": int(world.get("vidaMax") or 0), "mundo": world,
+            })
+        return missoes
+
+    def admin_resetar_vida(self, missoes: list[dict], admin: str, now: int) -> list[dict]:
+        """Vida cheia, sem Caído/Inconsciente/Morto e testes contra a morte zerados, em cada missão.
+
+        Lê o mundo de novo dentro da trava (não sobrescreve um turno gravado no meio) e só troca os
+        campos de vida. Cada reset vira uma linha em ``admin_log``.
+        """
+        from app.engine.resolve import restaurar_vida
+
+        resultados = []
+        with self._lock, self._db:
+            for missao in missoes:
+                row = self._db.execute("SELECT world_json FROM sagas WHERE id = ?", (missao["sagaId"],)).fetchone()
+                if row is None:
+                    continue
+                world = json.loads(row["world_json"] or "{}") or {}
+                antes, maximo = restaurar_vida(world)
+                self._db.execute("UPDATE sagas SET world_json = ? WHERE id = ?",
+                                 (json.dumps(world, ensure_ascii=False), missao["sagaId"]))
+                detalhe = f"{antes}/{maximo} -> {maximo}/{maximo} (missão {missao['sagaId']})"
+                self._db.execute(
+                    "INSERT INTO admin_log (admin, acao, usuario, personagem, detalhe, quando) VALUES (?, ?, ?, ?, ?, ?)",
+                    (admin, "resetar_vida", missao["usuario"], missao["personagem"], detalhe, int(now)),
+                )
+                resultados.append({"usuario": missao["usuario"], "personagem": missao["personagem"],
+                                   "antes": antes, "depois": maximo, "vidaMax": maximo})
+        return resultados
+
+    def admin_log(self, limite: int = 50) -> list[dict]:
+        with self._lock:
+            rows = self._db.execute(
+                "SELECT admin, acao, usuario, personagem, detalhe, quando FROM admin_log ORDER BY id DESC LIMIT ?",
+                (int(limite),),
+            ).fetchall()
+        return [dict(row) for row in rows]

@@ -242,7 +242,7 @@ def _final_enemy(world: dict) -> dict | None:
 
 def enemy_engaged(enemy: dict | None) -> bool:
     """De pé e em combate: marcado como ativo ou já ferido (esteve na luta)."""
-    if not enemy or enemy.get("superado"):
+    if not enemy or enemy.get("superado") or enemy.get("recuou"):
         return False
     hp = int(enemy.get("vida") or 0)
     if hp <= 0:
@@ -382,6 +382,7 @@ def apply_engine_updates(world: dict, updates: dict) -> None:
                 continue  # quem decide se esse NPC luta é o comportamento dele, não o narrador
             if names & wanted and int(enemy.get("vida") or 0) > 0:
                 enemy["ativo"] = True
+                enemy.pop("recuou", None)
                 enemy["zona"] = enemy.get("zona") or world.get("zona") or "corpo"
                 enemy["local"] = world.get("local") or enemy.get("local") or ""
         world["inimigos"] = enemies
