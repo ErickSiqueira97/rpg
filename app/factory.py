@@ -65,7 +65,7 @@ from app.catalog import (
 from app.engine.dados import montar_pedido
 from app.engine.rng import registrar_dados
 from app.engine.duel import archetype_profile, fight, profile_from_character
-from app.engine.equipment import equipment_details, equip_item, grant_starting_kit, unequip_item
+from app.engine.equipment import entregar_pocao_inicial, equipment_details, equip_item, grant_starting_kit, unequip_item
 from app.engine.sheet import (
     CLASSES,
     armor_class_breakdown,
@@ -462,6 +462,11 @@ def create_app(
             if body.get("dicasPuladas") is not True:
                 return _erro(400, "dicasPuladas", "dicasPuladas só aceita true.")
             mudancas["dicasPuladas"] = True
+        if "boasVindasFechadas" in body:
+            # Boas-vindas do lobby fechadas pelo jogador: não voltam mais nesta conta.
+            if body.get("boasVindasFechadas") is not True:
+                return _erro(400, "boasVindasFechadas", "boasVindasFechadas só aceita true.")
+            mudancas["boasVindasFechadas"] = True
         if not mudancas:
             return _erro(400, "preferencias", "Envie tinta, ritmoMesa, volumeMesa, somMudo ou pularAnimacao.")
         return _public_prefs(store.update_user_prefs(user.id, mudancas))
@@ -481,6 +486,7 @@ def create_app(
         # Prévia do kit inicial: o mesmo cálculo da criação, só que sem salvar nada.
         kit = {"inventario": list(sheet.get("equipamento") or ["um pertence pessoal"]), "equipados": {}}
         grant_starting_kit(kit, str(sheet.get("classeId") or ""), attributes)
+        entregar_pocao_inicial(kit)
         detail = _character_detail(
             attributes,
             sheet,
@@ -556,6 +562,7 @@ def create_app(
             "casa": False,
         }
         grant_starting_kit(satchel, str(sheet.get("classeId") or ""), attributes)
+        entregar_pocao_inicial(satchel)
         # Kit de poderes do arquétipo (plano de poderes, Etapa 6): a referência só escolhe o tipo.
         from app.poderes_mundo import aplicar_kit, arquetipo_para
 
@@ -1718,6 +1725,8 @@ def _public_user(store: Store, settings: Settings, user, moment: int) -> dict:
             **_public_prefs(store.user_prefs(user.id)),
             "mesa": mesa_equipada(store.user_prefs(user.id), store.owned_cosmetics(user.id)),
         },
+        # Boas-vindas no lobby para quem acabou de chegar: some ao fechar ou depois da 1ª missão encerrada.
+        "boasVindas": not store.user_prefs(user.id).get("boasVindasFechadas") and not store.terminou_alguma_missao(user.id),
     }
 
 

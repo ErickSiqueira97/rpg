@@ -221,9 +221,8 @@ def test_teste_social_vencido_supera_o_guardiao_sem_luta():
 
 
 def test_repetir_o_texto_depois_da_falha_nao_repete_o_dano():
-    from conftest import em_combate
-
-    world = em_combate(_guardiao_em_luta())
+    # Fora de combate (bugs v97, item 1: em combate a ação repetida rola de novo e o inimigo age).
+    world = initial_world(_hero(), STARTER)
     antigas = ["🎲 Atletismo: 4 + 2 = 6 vs CD 13 — falha", "⚔️ Guardião do Farol te acerta: 5 de dano (perfurante)"]
     world.update({
         "vida": 7, "ultimaAcao": "escalo o muro", "ultimaRolagem": {"resultado": "falha", "tipo": "teste"},

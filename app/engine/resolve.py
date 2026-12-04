@@ -119,6 +119,10 @@ def _force_risky(action: str, intent: dict, world: dict | None = None) -> dict:
     elif re.search(r"\b(salt|escal|arromb|forc)", text) and testes.ha_perigo(text):
         # Escalar uma escada comum não é arriscado: só força teste quando o texto indica perigo.
         forced.update({"tipo": "pericia", "pericia": "atletismo", "atributo": "forca", "dificuldade": "medio", "intencao": "teste", "forcado": True})
+    elif testes.acao_perigosa(text, world, intent):
+        # Mecanismo soltando faíscas, fio, lâmina, veneno: mãos firmes (Prestidigitação, Agilidade).
+        forced.update({"tipo": "pericia", "pericia": "prestidigitacao", "atributo": "agilidade", "dificuldade": "medio",
+                       "intencao": "teste", "forcado": True, "perigo": True})
     return forced
 
 
@@ -348,7 +352,9 @@ def _resolve_action(
     if bonus is not None:
         bonus["semRodada"] = True  # dado de bônus não é ação nova: inimigo nenhum age
         return bonus
-    if _repeat_failure(world, action):
+    # Repetir o texto de uma falha só vira "nada mudou" fora de perigo: a 0 PV a ação é sempre um teste
+    # contra a morte, e em combate a rodada corre (o inimigo age) mesmo com a ação repetida.
+    if _repeat_failure(world, action) and int(world.get("vida") or 0) > 0 and not _in_combat(world):
         previous = world.get("ultimaResolucao") or empty_resolution(world, sheet)
         previous = json.loads(json.dumps(previous))
         previous["mundo"] = world
@@ -358,6 +364,7 @@ def _resolve_action(
         previous["linhas"] = [
             "A situação não mudou: a falha anterior permanece, sem nova rolagem.",
             "Nada novo acontece neste turno: sem dano e sem mudança de PV.",
+            *alternativas_para_repeticao(world, sheet),
         ]
         previous.pop("mesa", None)
         if isinstance(previous.get("rolagem"), dict):
@@ -928,6 +935,21 @@ def _maybe_crime(character, sheet: dict, world: dict, action: str, seed: str) ->
     if noticed:
         return [f"👁️ Furtividade no crime: {used} + {flat} = {stealth_total} — visto (procurado {stars}★)."]
     return [f"👁️ Furtividade no crime: {used} + {flat} = {stealth_total} — sem testemunhas (pista deixada)."]
+
+
+def alternativas_para_repeticao(world: dict, sheet: dict) -> list[str]:
+    """2 a 3 caminhos diferentes depois de repetir uma ação que falhou (a mensagem nunca é um beco)."""
+    last = world.get("ultimaRolagem") or {}
+    rotulo = str(last.get("rotulo") or "").strip()
+    opcoes = [
+        f"tentar de outro jeito, com outra perícia{f' (não {rotulo})' if rotulo else ''}",
+        "usar algo da mochila ou do lugar (uma ferramenta, uma corda, uma distração)",
+    ]
+    if world.get("pistas"):
+        opcoes.append("usar uma pista que você já descobriu")
+    else:
+        opcoes.append("observar melhor ou procurar outro caminho antes de insistir")
+    return ["Tente algo diferente: " + "; ".join(opcoes[:3]) + "."]
 
 
 def _repeat_failure(world: dict, action: str) -> bool:
@@ -1963,15 +1985,14 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
         damage = apply_resistance(damage, dmg_type, enemy)
         side_notes.extend(filter(None, [resistance_note(dmg_type, enemy)]))
         enemy["vida"] = max(0, int(enemy.get("vida") or 0) - damage)
+        # Técnica de ataque rola contra a CA do alvo; a CD da técnica só vale para salvaguardas.
         linhas.append(
-            f"✨ Técnica ({rotulo}, {_preco_pe(cost)}, CD {dc}): {used} + {atk_bonus} = {total} vs CA {ac} — {'crítico' if crit else 'acerto'} · {damage} {dmg_type}"
+            f"✨ Técnica ({rotulo}, {_preco_pe(cost)}): ataque {used} + {atk_bonus} = {total} contra CA {ac} — {'crítico' if crit else 'acerto'} · {damage} {dmg_type}"
         )
     else:
         linhas.append(
-            f"✨ Técnica ({rotulo}, {_preco_pe(cost)}, CD {dc}): {'1 natural' if fumble else f'{used} + {atk_bonus} = {total} vs CA {ac}'} — erro"
+            f"✨ Técnica ({rotulo}, {_preco_pe(cost)}): ataque {'1 natural' if fumble else f'{used} + {atk_bonus} = {total}'} contra CA {ac} — erro"
         )
-    if cut:
-        linhas[-1] += f" · teto CD {dc}"
     if side_notes:
         linhas[-1] += " · " + ", ".join(side_notes)
     if cond.ao_atacar(world):
@@ -2580,8 +2601,9 @@ def _resolve_collapse(world: dict, mode: str, profile: str) -> None:
         if world["morto"]:
             world["causaMorte"] = "salvaguardas"
         return
-    world["vida"] = 1
-    _sair_do_chao(world)
+    # Derrota na missão (3 falhas): a missão falha sem recompensa e o herói volta à cidade com a vida
+    # cheia. O mundo salvo já guarda a vida cheia, para a API e a tela mostrarem o mesmo número.
+    restaurar_vida(world)
     world["derrota"] = True
     world["objetivoStatus"] = "falhou"
 
@@ -2627,6 +2649,8 @@ def _death_save(character, world, sheet, seed, mode, profile) -> dict:
         world["vidaTemp"] = max(int(world.get("vidaTemp") or 0), level)
         linha += f" · Ímpeto do Sobrevivente (+{level} PV temp)"
     linhas = [linha]
+    if world.get("derrota"):
+        linhas.append("Derrota: a missão falhou, sem recompensa. O herói volta à cidade com a vida cheia.")
     # A luta já acabou: ficou estável agora, levanta já; senão, diz o que falta (a ficha não "congela").
     levantou = levantar_se_estavel(world)
     caido = int(world.get("vida") or 0) <= 0 and not world.get("morto") and not world.get("derrota")
@@ -2934,7 +2958,12 @@ def ensure_defeated(world: dict) -> bool:
     if not world.get("morto") and not world.get("derrota"):
         return False
     was_defeated = bool(world.get("derrota"))
-    world["vida"] = 0
+    if world.get("morto"):
+        world["vida"] = 0
+    else:
+        # Derrota sem morte: o herói voltou à cidade com a vida cheia (inclusive missões salvas antes,
+        # que ficaram com 1 PV). API e tela mostram o mesmo número.
+        restaurar_vida(world)
     world["derrota"] = True
     world["objetivoStatus"] = "falhou"
     missions = world.get("missoes")
