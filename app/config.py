@@ -102,6 +102,17 @@ class Settings:
     # max_tokens da resposta única (decisão + narração de sucesso e de falha) e da narração curta.
     narrador_max_tokens_unica: int = 1100
     narrador_max_tokens_curta: int = 400
+    # --- Fila inteligente (RELATORIO-AJUSTES.md, "Fila de provedores") ---
+    # Capacidade diária estimada de cada provedor (turnos/dia), usada como peso do rodízio:
+    # "gemini:250,groq:100". Provedor fora da lista usa 100. Vazio = os padrões de app/fila_provedores.py.
+    narrador_pesos: str = ""
+    # Limite de tokens por minuto por provedor ("groq:8000"). Passando do limite, vai direto ao próximo.
+    narrador_tpm: str = ""
+    # Vantagem do 1º provedor da fila (Gemini) no rodízio: vai primeiro enquanto a fração gasta do dia
+    # dele for até esta folga acima da dos outros (0 = rodízio puro; 1 = gasta o Gemini quase todo antes).
+    narrador_preferencia: float = 0.25
+    # Turnos com IA por jogador por dia (0 = sem limite). Contas de teste e admin ficam fora.
+    narrador_turnos_ia_dia: int = 40
     groq_api_key: str = ""
     groq_model: str = "openai/gpt-oss-120b"
     hf_token: str = ""
@@ -225,6 +236,10 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         narrador_reserva_segundos=float(get("NARRADOR_RESERVA_SEGUNDOS", "6") or "6"),
         narrador_max_tokens_unica=_int("NARRADOR_MAX_TOKENS_UNICA", get("NARRADOR_MAX_TOKENS_UNICA"), 1100),
         narrador_max_tokens_curta=_int("NARRADOR_MAX_TOKENS_CURTA", get("NARRADOR_MAX_TOKENS_CURTA"), 400),
+        narrador_pesos=get("NARRADOR_PESOS").strip(),
+        narrador_tpm=get("NARRADOR_TPM").strip(),
+        narrador_preferencia=float(get("NARRADOR_PREFERENCIA", "0.25") or "0.25"),
+        narrador_turnos_ia_dia=_int("NARRADOR_TURNOS_IA_DIA", get("NARRADOR_TURNOS_IA_DIA"), 40),
         groq_api_key=one_secret("GROQ_API_KEY", get("GROQ_API_KEY")),
         groq_model=get("LLM_GROQ_MODEL", "openai/gpt-oss-120b").strip() or "openai/gpt-oss-120b",
         hf_token=one_secret("HF_TOKEN", get("HF_TOKEN")),
