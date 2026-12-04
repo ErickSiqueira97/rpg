@@ -548,3 +548,79 @@ async def test_turno_com_1_sucesso_nao_narra_estabilizado_nem_se_o_narrador_insi
         # O narrador recebeu o estado exato.
         pedido = [c for c in gateway.calls if c["expect"] == "prose"][-2]["messages"][-1]["content"]
         assert '"contraAMorte"' in pedido and '"sucessos": 1' in pedido
+
+
+# ------------------------------------------------------------------ item 4: carregamento sem depender da IA
+
+
+class _IaTravada:
+    """Gateway cujo árbitro nunca responde (provedor pendurado)."""
+
+    suporta_ao_vivo = True
+
+    def __init__(self):
+        self.entrou = asyncio.Event()
+        self.solta = asyncio.Event()
+
+    async def stream(self, route, messages, *, expect="prose", temperature=None, live=False):
+        self.entrou.set()
+        await self.solta.wait()
+        raise NarratorUnavailable(NARRADOR_PERDIDO, public=True)
+        yield  # pragma: no cover
+
+
+@pytest.mark.asyncio
+async def test_carregamento_responde_enquanto_um_turno_espera_a_ia(tmp_path):
+    import time as _time
+
+    gateway = _IaTravada()
+    async with _mesa(tmp_path, gateway) as (app, client, headers, sid):
+        pid = app.state.store.saga_memory(app.state.store.user_by_username("lia").id, sid)["personagemId"]
+        turno = asyncio.create_task(client.post(f"/api/sagas/{sid}/turnos", headers=headers, json={"abertura": True}))
+        await asyncio.wait_for(gateway.entrou.wait(), 5)  # o turno está pendurado na IA
+        for caminho in ("/api/eu", "/api/personagens", "/api/sagas", f"/api/sagas/{sid}",
+                        f"/api/personagens/{pid}/cidade", "/api/missoes", "/api/saude"):
+            inicio = _time.perf_counter()
+            r = await asyncio.wait_for(client.get(caminho, headers=headers), 2)
+            assert r.status_code == 200, (caminho, r.text[:200])
+            assert _time.perf_counter() - inicio < 1.0, caminho
+        assert not turno.done()
+        gateway.solta.set()
+        await turno
+
+
+@pytest.mark.asyncio
+async def test_litellm_carrega_fora_do_laco(monkeypatch):
+    from app import llm
+
+    usadas = []
+    original = asyncio.to_thread
+
+    async def to_thread(func, *a, **kw):
+        usadas.append(func.__name__)
+        return await original(func, *a, **kw)
+
+    class Falso:
+        async def acompletion(self, **kw):
+            return "ok"
+
+    monkeypatch.setattr(llm, "_LITELLM", None)
+    monkeypatch.setattr(llm, "carregar_litellm", lambda: Falso())
+    monkeypatch.setattr(asyncio, "to_thread", to_thread)
+    assert await llm._litellm_complete(model="x") == "ok"
+    assert usadas == ["<lambda>"]  # o import foi para uma thread, não para o laço do servidor
+
+
+@pytest.mark.asyncio
+async def test_requisicao_lenta_vai_para_o_log(caplog):
+    from app.factory import RequisicaoLenta
+
+    caplog.set_level(logging.WARNING, logger="uvicorn.error")
+
+    async def lenta(scope, receive, send):
+        await asyncio.sleep(0.05)
+
+    await RequisicaoLenta(lenta, limite=0.01)({"type": "http", "method": "GET", "path": "/api/eu"}, None, None)
+    await RequisicaoLenta(lenta, limite=0.01)({"type": "http", "method": "POST", "path": "/api/sagas/x/turnos"}, None, None)
+    linhas = [r.getMessage() for r in caplog.records if "requisição lenta" in r.getMessage()]
+    assert len(linhas) == 1 and "/api/eu" in linhas[0]

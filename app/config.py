@@ -131,6 +131,8 @@ class Settings:
     # Comentário SSE ": ping" a cada N s enquanto o turno espera a IA: proxy e rede móvel não cortam o
     # stream por ociosidade. 0 desliga.
     sse_ping_seconds: float = 15
+    # Log "laço do servidor parado" quando nenhuma requisição pôde ser atendida por N s. 0 desliga.
+    vigia_laco_segundos: float = 1.0
     # Contas e pagamentos (docs/pagamentos.md).
     session_ttl_days: int = 30
     pagamentos_gateway: str = "desligado"  # desligado | falso (testes/dev) | mercadopago
@@ -235,6 +237,7 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         port=_int("PORT", get("PORT"), 8000),
         keep_alive_seconds=_int("KEEP_ALIVE_SECONDS", get("KEEP_ALIVE_SECONDS"), 75),
         sse_ping_seconds=float(get("SSE_PING_SECONDS", "15") or "15"),
+        vigia_laco_segundos=float(get("VIGIA_LACO_SEGUNDOS", "1") or "1"),
         session_ttl_days=_int("SESSION_TTL_DAYS", get("SESSION_TTL_DAYS"), 30),
         pagamentos_gateway=(get("PAGAMENTOS_GATEWAY", "desligado").strip().lower() or "desligado"),
         mp_access_token=one_secret("MP_ACCESS_TOKEN", get("MP_ACCESS_TOKEN")),

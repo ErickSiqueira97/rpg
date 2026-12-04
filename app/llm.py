@@ -1267,14 +1267,26 @@ async def _default_pause(remaining: float) -> None:
     await asyncio.sleep(min(remaining, random.uniform(1.5, 3.0)))
 
 
+_LITELLM = None
+
+
+def carregar_litellm():
+    """Importa e configura o LiteLLM uma vez. O import leva segundos (2,6 s medidos; mais numa VPS
+    pequena): feito no laço do servidor, congelava todas as requisições no 1º turno depois de cada
+    deploy (v99, item 4). Por isso roda numa thread: no início do app e, se ainda não rodou, aqui."""
+    global _LITELLM
+    if _LITELLM is None:
+        os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
+        import litellm
+
+        litellm.telemetry = False
+        litellm.drop_params = True
+        _LITELLM = litellm
+    return _LITELLM
+
+
 async def _litellm_complete(**kwargs):
-    import os
-
-    os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
-    import litellm
-
-    litellm.telemetry = False
-    litellm.drop_params = True
+    litellm = _LITELLM or await asyncio.to_thread(carregar_litellm)
     return await litellm.acompletion(**kwargs)
 
 
