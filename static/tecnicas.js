@@ -528,7 +528,7 @@
     if (!linhas.length) box.append(html("p", "tec-regra-linha", "Sem rolagem: o efeito descrito acima acontece."));
     if (r.dados) {
       const fila = html("div", "tec-regra-dados");
-      if (r.rolagem === "ataque") fila.append(dadoDesenhado(20, "20"), html("span", "tec-regra-op", sinal(r.bonusAtaque) + " vs CA"));
+      if (r.rolagem === "ataque") fila.append(dadoDesenhado(20, "20"), html("span", "tec-regra-op", sinal(r.bonusAtaque) + " contra a CA"));
       for (let i = 0; i < Math.min(r.dados.qtd, 8); i += 1) fila.append(dadoDesenhado(r.dados.lados, String(r.dados.lados)));
       const fixo = r.somaMod ? r.mod : r.fixo;
       if (fixo) fila.append(html("span", "tec-regra-op", sinal(fixo)));

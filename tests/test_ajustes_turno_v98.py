@@ -271,3 +271,43 @@ async def test_repetir_responde_curto_sem_ia_e_sem_gastar_turno_e_texto_livre_se
 def test_tela_mostra_as_sugestoes_da_repeticao_como_botoes():
     js = (Path(__file__).resolve().parent.parent / "static" / "app.js").read_text(encoding="utf-8")
     assert "mundo.opcoesRepeticao.forEach" in js
+
+
+# ------------------------------------------------------------------ 4) técnica de ataque: "contra CA X"
+
+
+@pytest.mark.parametrize("valor", [2, 12, 19])
+def test_toque_do_rancor_mostra_contra_ca_em_acerto_e_erro(monkeypatch, valor):
+    from test_um_natural_psiquico import TECNICA, ficha, forcar_d20, mundo, turno
+
+    forcar_d20(monkeypatch, valor=valor)
+    world = mundo(vida=20)
+    world["inimigos"][0]["ca"] = 13
+    res = turno("uso Toque do Rancor no guarda", ficha(via="rancor", deck=["rancor_toque"], nivel=1), world,
+                intent={**TECNICA, "circulo": 0})
+    linha = next(l for l in res["linhas"] if l.startswith("✨ Técnica"))
+    assert "contra CA 13" in linha and "CD" not in linha, linha
+    assert res["mesa"]["resumo"]["alvo"] == "CA" and res["mesa"]["resumo"]["cd"] == 13
+
+
+def test_regra_do_toque_do_rancor_e_de_ataque_sem_cd():
+    from test_bugs_v97 import _hero
+
+    from app.techniques import TECNICAS, regra
+
+    heroi = _hero()
+    r = regra(TECNICAS["rancor_toque"], {**heroi.sheet, "via": "rancor"}, heroi.attributes)
+    assert r["rolagem"] == "ataque" and r["cd"] is None and r["bonusAtaque"] is not None
+    for tid, t in TECNICAS.items():
+        rr = regra(t, {**heroi.sheet, "via": t.get("via") or "rancor"}, heroi.attributes)
+        if rr["rolagem"] == "ataque":
+            assert rr["cd"] is None, tid  # ataque nunca mostra CD
+        elif rr["rolagem"] == "salvaguarda":
+            assert rr["cd"] is not None and rr["bonusAtaque"] is None, tid
+
+
+def test_quadro_da_tecnica_diz_contra_a_ca():
+    raiz = Path(__file__).resolve().parent.parent / "static"
+    js = (raiz / "tecnicas.js").read_text(encoding="utf-8")
+    assert '" contra a CA"' in js and '" vs CA"' not in js
+    assert "/static/tecnicas.js?v=3" in (raiz / "index.html").read_text(encoding="utf-8")
