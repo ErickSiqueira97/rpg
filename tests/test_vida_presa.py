@@ -121,3 +121,96 @@ def test_aviso_do_caido_fica_acima_do_campo_de_acao():
     assert 'id="aviso-caido-abandonar"' in html
     js = (static / "app.js").read_text(encoding="utf-8")
     assert "mundo.avisoCaido" in js
+
+
+# ------------------------------------------------------------------ item 1: vida cheia em toda saída
+
+
+def _app(tmp_path, **extra):
+    from app.config import Settings
+    from app.factory import create_app
+
+    return create_app(Settings(database_path=str(tmp_path / "rpg.sqlite"), fake=True, moderation="off", **extra))
+
+
+async def _conta(http, store, usuario, nome="Leonardo Kennedy"):
+    token = (await http.post("/api/cadastro", json={"usuario": usuario, "senha": "segredo"})).json()["token"]
+    headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
+    ficha = {"nome": nome, "origem": "Porto", "arquetipo": "Errante", "conceito": "",
+             "atributos": {n: 6 for n in ("forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia")}}
+    heroi = (await http.post("/api/personagens", headers=headers, json=ficha)).json()["id"]
+    return headers, heroi, store.user_by_token(token).id
+
+
+def _gravar(store, user_id, saga_id, world):
+    store.save_turn(user_id=user_id, saga_id=saga_id, player_text="Sigo.", narrative="Feito.", world=world, summary="",
+                    title="Aventura", route="fake", model="fake", estimated_prompt_tokens=0, estimated_completion_tokens=0,
+                    provider_prompt_tokens=None, provider_completion_tokens=None, now=2_000_000_000)
+
+
+async def _preso(http, store, headers, heroi, user_id):
+    """Missão em andamento com o herói como o Marcos: 0 PV, estável, Guardião de pé."""
+    saga_id = (await http.post("/api/sagas", headers=headers, json={"personagemId": heroi})).json()["id"]
+    world = store.saga_memory(user_id, saga_id)["mundo"]
+    world.update(vida=0, condicoes=["inconsciente", "caido"], morte={"sucessos": 0, "falhas": 0, "estavel": True},
+                 inimigos=[{"nome": "Guardião", "vida": 5, "vidaMax": 11, "ativo": True}])
+    _gravar(store, user_id, saga_id, world)
+    return saga_id, int(world["vidaMax"])
+
+
+async def _cartao(http, headers, heroi):
+    return next(c for c in (await http.get("/api/personagens", headers=headers)).json() if c["id"] == heroi)
+
+
+@pytest.mark.asyncio
+async def test_abandonar_a_0_pv_volta_com_vida_cheia(tmp_path):
+    import httpx
+
+    app = _app(tmp_path)
+    store = app.state.store
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as http:
+        headers, heroi, user_id = await _conta(http, store, "marcos")
+        saga_id, vida_max = await _preso(http, store, headers, heroi, user_id)
+        assert (await _cartao(http, headers, heroi))["vida"] == 0  # pausada: o cartão mostra a missão
+        r = await http.post(f"/api/sagas/{saga_id}/abandonar", headers=headers, json={})
+        assert r.status_code == 200
+        mundo = r.json()["mundo"]
+        assert mundo["vida"] == vida_max and mundo["objetivoStatus"] == "abandonada"
+        assert "caido" not in mundo["condicoes"] and "inconsciente" not in mundo["condicoes"]
+        assert mundo["morte"] == {"sucessos": 0, "falhas": 0, "estavel": False}
+        assert "sem recompensa" in r.json()["linhas"][0]
+        card = await _cartao(http, headers, heroi)
+        assert card["vida"] == card["vidaMax"] == vida_max
+        salvo = store.saga_memory(user_id, saga_id)["mundo"]
+        assert salvo["vida"] == vida_max and not salvo.get("xpPago")
+    store.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("fim", [{"objetivoStatus": "falhou", "derrota": True},
+                                 {"objetivoStatus": "concluida"},
+                                 {"objetivoStatus": "falhou", "morto": True}])
+async def test_toda_missao_encerrada_devolve_a_vida_cheia_na_cidade(tmp_path, fim):
+    import httpx
+
+    app = _app(tmp_path)
+    store = app.state.store
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as http:
+        headers, heroi, user_id = await _conta(http, store, "fim")
+        saga_id, vida_max = await _preso(http, store, headers, heroi, user_id)
+        world = store.saga_memory(user_id, saga_id)["mundo"]
+        world.update(fim)
+        _gravar(store, user_id, saga_id, world)
+        card = await _cartao(http, headers, heroi)
+        assert card["vida"] == card["vidaMax"] == vida_max
+        # A próxima missão começa cheia, sem Caído nem ficha de morte.
+        nova = (await http.post("/api/sagas", headers=headers, json={"personagemId": heroi})).json()["id"]
+        mundo = store.saga_memory(user_id, nova)["mundo"]
+        assert mundo["vida"] == vida_max and mundo["condicoes"] == [] and mundo["morte"]["estavel"] is False
+    store.close()
+
+
+def test_personagem_ja_preso_destrava_na_proxima_acao():
+    # Conta presa antes desta correção: a próxima ação na missão levanta o herói (o Guardião recua).
+    res = _agir(_caido(morte={"sucessos": 3, "falhas": 0, "estavel": True}))
+    assert res["mundo"]["vida"] == 1 and res["mundo"]["morte"] == {"sucessos": 0, "falhas": 0, "estavel": False}
