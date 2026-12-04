@@ -293,3 +293,58 @@ mexer: **1069 testes passando**. Decisões de regra em [DECISOES.md](DECISOES.md
   (não são "presos" do painel solo).
 - **Não vi os dados reais.** O banco de produção (e o `data/rpg.sqlite` local) não está acessível daqui,
   e não pedi acesso. A lista de contas sai do script de leitura descrito no item 7 abaixo.
+
+## O que mudou, item por item
+
+1. **Ação repetida** (`resolve.py`): "A situação não mudou" só fora de combate e com o herói de pé, agora
+   com a linha "Tente algo diferente" (três caminhos). A 0 PV, qualquer ação rola o teste contra a morte;
+   em combate a ação repetida rola de novo e o inimigo age. Dois testes antigos que garantiam o
+   comportamento velho foram ajustados (um passou a valer fora de combate).
+2. **Marco** (`story.py`, `testes.py`): o marco final só avança com teste vencido, inimigo caído/superado
+   ou decisão explícita do jogador citando o objeto ("entrego a caixa"). Mexer num mecanismo com faíscas,
+   choque, veneno etc. (no texto ou avisado pelo narrador) vira teste de Prestidigitação.
+3. **Poção** (`tutorial.js`, `equipment.py`, `factory.py`): dica só com Poção de Cura na mochila; nenhuma
+   dica depois da Derrota/Vitória/abandono; herói novo nasce com 1 Poção de Cura (`tutorial.js?v=2`).
+4. **Técnicas** (`resolve.py`, `dados.py`): ataque de técnica mostra "ataque X + Y = Z contra CA N"; CD só
+   nas técnicas de salvaguarda (condição e área). Conferido em todas as técnicas com rolagem do catálogo.
+5. **Derrota** (`resolve.py`): grava vida cheia; derrotas antigas com 1 PV se corrigem quando o servidor as
+   toca. `GET /api/sagas`, `GET /api/sagas/{id}` e o cartão do herói mostram o mesmo número.
+6. **Boas-vindas** (`index.html`, `app.js?v=98`, `gravura.css?v=102`, `factory.py`, `db.py`): quadro no
+   topo do lobby para conta sem missão encerrada; some ao fechar (salvo na conta) ou quando a 1ª missão
+   termina. Prints em `bugs-v97/boas-vindas-lobby-390.png` e `-1280.png` (pasta do projeto).
+7. **Presos em 0 PV** (`app/destravar.py`, `scripts/destravar_presos.py`): diagnóstico só-leitura e
+   migração segura, **não aplicada**. Detalhes abaixo.
+
+### Item 7: quem seria afetado
+
+Não consegui ver os dados reais: o banco de produção não está neste ambiente e não pedi acesso ao
+`data/rpg.sqlite` da sua máquina. Para listar as contas (sem gravar nada, o banco abre só para leitura):
+
+```
+python scripts/destravar_presos.py data/rpg.sqlite
+```
+
+Cada linha sai como `conta / herói / missão (id): 0/12 PV, em luta -> volta sozinho` ou
+`-> PRECISA DESTRAVAR`. Pela simulação dos estados antigos conhecidos, os 5 do painel devem aparecer como
+"volta sozinho" com esta branch no ar (entrar na missão → "Seu herói está caído" → Continuar). Se algum
+aparecer como "PRECISA DESTRAVAR", `--aplicar` destrava só esse(s): missão encerrada como abandonada, sem
+recompensa, vida cheia e mochila da missão devolvida; nada mais da conta muda. Faça backup antes.
+
+## Testes
+
+- Suíte Python inteira: **1129 passando** (eram 1069; +60 em `tests/test_bugs_v97.py`).
+- Testes de JS (`node --test tests/js/*.test.mjs`): **137 passando** (+2 do tutorial).
+- Pedidos explícitos cobertos: 3 sucessos contra a morte → volta com 1 PV
+  (`test_tres_sucessos_contra_a_morte_voltam_com_1_pv`); ação repetida a 0 PV ainda rola teste contra a
+  morte (`test_acao_repetida_a_0_pv_ainda_rola_teste_contra_a_morte`); ação repetida em combate → inimigo
+  age (`test_acao_repetida_em_combate_inimigo_age` e a versão com teste de perícia).
+- Conferi que os testes do item 1 falham no código antigo (5 de 6 falhavam antes da correção).
+
+## O que ficou de fora
+
+- **Rodar o item 7 em dados reais**: não rodei nada contra o banco de verdade, como pedido.
+- **Decisão explícita por palavras**: o marco final reconhece o objeto pelo rótulo do marco. Um jogador que
+  decide sem citar o objeto ("entrego para ela") não completa o marco por decisão; completa com o teste ou
+  quando o narrador o levar a citar. Preferi errar para o lado de não dar marco de graça.
+- **Mesa em grupo e duelo**: a ação repetida em grupo segue o fluxo próprio da mesa (não mexi).
+- Sem deploy, sem PR e sem merge. Não mexi em three.js, `.env` nem `data/rpg.sqlite`.
