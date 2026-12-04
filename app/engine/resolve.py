@@ -2601,8 +2601,9 @@ def _resolve_collapse(world: dict, mode: str, profile: str) -> None:
         if world["morto"]:
             world["causaMorte"] = "salvaguardas"
         return
-    world["vida"] = 1
-    _sair_do_chao(world)
+    # Derrota na missão (3 falhas): a missão falha sem recompensa e o herói volta à cidade com a vida
+    # cheia. O mundo salvo já guarda a vida cheia, para a API e a tela mostrarem o mesmo número.
+    restaurar_vida(world)
     world["derrota"] = True
     world["objetivoStatus"] = "falhou"
 
@@ -2648,6 +2649,8 @@ def _death_save(character, world, sheet, seed, mode, profile) -> dict:
         world["vidaTemp"] = max(int(world.get("vidaTemp") or 0), level)
         linha += f" · Ímpeto do Sobrevivente (+{level} PV temp)"
     linhas = [linha]
+    if world.get("derrota"):
+        linhas.append("Derrota: a missão falhou, sem recompensa. O herói volta à cidade com a vida cheia.")
     # A luta já acabou: ficou estável agora, levanta já; senão, diz o que falta (a ficha não "congela").
     levantou = levantar_se_estavel(world)
     caido = int(world.get("vida") or 0) <= 0 and not world.get("morto") and not world.get("derrota")
@@ -2955,7 +2958,12 @@ def ensure_defeated(world: dict) -> bool:
     if not world.get("morto") and not world.get("derrota"):
         return False
     was_defeated = bool(world.get("derrota"))
-    world["vida"] = 0
+    if world.get("morto"):
+        world["vida"] = 0
+    else:
+        # Derrota sem morte: o herói voltou à cidade com a vida cheia (inclusive missões salvas antes,
+        # que ficaram com 1 PV). API e tela mostram o mesmo número.
+        restaurar_vida(world)
     world["derrota"] = True
     world["objetivoStatus"] = "falhou"
     missions = world.get("missoes")

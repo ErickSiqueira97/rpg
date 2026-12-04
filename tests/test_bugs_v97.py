@@ -285,3 +285,57 @@ def test_rancor_ataque_mostra_contra_ca_do_inimigo(monkeypatch):
                 intent={**TECNICA, "circulo": int(TECNICAS[ataque].get("circulo") or 0)})
     linha = next(l for l in res["linhas"] if l.startswith("✨ Técnica"))
     assert "contra CA 12" in linha and "CD 10" not in linha, linha
+
+
+# ------------------------------------------------------------------ 5) vida cheia depois da Derrota
+
+
+def test_derrota_grava_vida_cheia_e_tira_caido():
+    from app.engine.resolve import apply_death_roll
+
+    world = _caido(morte={"sucessos": 0, "falhas": 2, "estavel": False})
+    apply_death_roll(world, 5, "missao", "normal")
+    assert world["derrota"] is True and world["objetivoStatus"] == "falhou"
+    assert world["vida"] == world["vidaMax"] == 12
+    assert "caido" not in world["condicoes"] and "inconsciente" not in world["condicoes"]
+
+
+def test_ensure_defeated_corrige_derrota_antiga_com_1_pv_mas_morte_fica_a_zero():
+    from app.engine.resolve import ensure_defeated
+
+    antiga = {"vida": 1, "vidaMax": 12, "derrota": True, "objetivoStatus": "falhou"}
+    assert ensure_defeated(antiga) and antiga["vida"] == 12
+    morto = {"vida": 0, "vidaMax": 12, "morto": True}
+    assert ensure_defeated(morto) and morto["vida"] == 0 and morto["morto"] is True
+
+
+@pytest.mark.asyncio
+async def test_depois_da_derrota_api_e_tela_mostram_vida_cheia(tmp_path):
+    import httpx
+
+    from app.engine.resolve import apply_death_roll
+
+    app = _app(tmp_path)
+    store = app.state.store
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as http:
+        headers = await _conta(http, "derrota_v97")
+        heroi = (await http.post("/api/personagens", headers=headers, json=FICHA)).json()["id"]
+        saga_id = (await http.post("/api/sagas", headers=headers, json={"personagemId": heroi})).json()["id"]
+        user_id = store.user_by_token(headers["Authorization"][7:]).id
+        world = store.saga_memory(user_id, saga_id)["mundo"]
+        world.update(vida=0, condicoes=["inconsciente", "caido"], morte={"sucessos": 0, "falhas": 2, "estavel": False})
+        apply_death_roll(world, 3, "missao", "normal")  # terceira falha: Derrota
+        store.save_turn(user_id=user_id, saga_id=saga_id, player_text="Resisto.", narrative="Tudo escurece.", world=world,
+                        summary="", title="Aventura", route="fake", model="fake", estimated_prompt_tokens=0,
+                        estimated_completion_tokens=0, provider_prompt_tokens=None, provider_completion_tokens=None,
+                        now=2_000_000_000)
+        cheia = world["vidaMax"]
+        api_saga = (await http.get(f"/api/sagas/{saga_id}", headers=headers)).json()["mundo"]
+        lista = next(s for s in (await http.get("/api/sagas", headers=headers)).json() if s["id"] == saga_id)
+        card = next(c for c in (await http.get("/api/personagens", headers=headers)).json() if c["id"] == heroi)
+        assert api_saga["vida"] == lista["vida"] == card["vida"] == cheia
+        # Mandar outra ação na missão encerrada (ou voltar à cidade) não volta a vida para 0 ou 1.
+        r = await http.post(f"/api/sagas/{saga_id}/turnos", headers=headers, json={"texto": "olho em volta"})
+        assert r.status_code == 409
+        assert store.saga_memory(user_id, saga_id)["mundo"]["vida"] == cheia
+    store.close()

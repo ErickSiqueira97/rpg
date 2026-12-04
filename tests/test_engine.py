@@ -113,7 +113,7 @@ def test_salvaguarda_da_morte_missao_e_derrota():
     line = apply_death_roll(world, 8, "missao", "normal")
     assert "falha" in line
     assert world["derrota"] is True
-    assert world["vida"] == 1
+    assert world["vida"] == 12  # bugs v97, item 5: a derrota devolve a vida cheia (antes ficava 1)
     assert not world.get("morto")
 
 
