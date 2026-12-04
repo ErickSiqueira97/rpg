@@ -192,6 +192,12 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin, AdminStoreMi
                 turns INTEGER NOT NULL,
                 PRIMARY KEY (user_id, day)
             );
+            CREATE TABLE IF NOT EXISTS turnos_ia (
+                user_id TEXT NOT NULL,
+                day TEXT NOT NULL,
+                turnos INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY (user_id, day)
+            );
             CREATE TABLE IF NOT EXISTS narrador_uso (
                 day TEXT NOT NULL,
                 provedor TEXT NOT NULL,
@@ -260,6 +266,10 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin, AdminStoreMi
             self._db.execute("ALTER TABLE characters ADD COLUMN sheet_json TEXT")
         if "satchel_json" not in character_columns:
             self._db.execute("ALTER TABLE characters ADD COLUMN satchel_json TEXT")
+        uso_columns = {row[1] for row in self._db.execute("PRAGMA table_info(narrador_uso)")}
+        for coluna in ("sucessos", "falhas_formato", "tokens"):
+            if coluna not in uso_columns:
+                self._db.execute(f"ALTER TABLE narrador_uso ADD COLUMN {coluna} INTEGER NOT NULL DEFAULT 0")
         user_columns = {row[1] for row in self._db.execute("PRAGMA table_info(users)")}
         if "prefs_json" not in user_columns:
             self._db.execute("ALTER TABLE users ADD COLUMN prefs_json TEXT")
@@ -1583,28 +1593,55 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin, AdminStoreMi
                 raise
         return criados
 
-    def contar_narrador(self, day: str, provedor: str, evento: str) -> None:
-        """Contador do dia do painel ADM: chamadas à IA por provedor, falhas por cota e por timeout."""
-        coluna = {"chamada": "chamadas", "cota": "falhas_cota", "timeout": "falhas_timeout"}.get(evento)
+    def contar_narrador(self, day: str, provedor: str, evento: str, quantidade: int = 1) -> None:
+        """Contador do dia do painel ADM por provedor: chamadas, sucessos, falhas por cota, timeout e
+        formato (JSON/texto inválido) e tokens (reais quando o provedor informa, senão estimados)."""
+        coluna = {"chamada": "chamadas", "cota": "falhas_cota", "timeout": "falhas_timeout", "ok": "sucessos",
+                  "formato": "falhas_formato", "tokens": "tokens"}.get(evento)
         if coluna is None:
             return
         with self._lock:
             self._db.execute(
-                f"INSERT INTO narrador_uso (day, provedor, {coluna}) VALUES (?, ?, 1) "
-                f"ON CONFLICT(day, provedor) DO UPDATE SET {coluna} = {coluna} + 1",
-                (day, (provedor or "?")[:40]),
+                f"INSERT INTO narrador_uso (day, provedor, {coluna}) VALUES (?, ?, ?) "
+                f"ON CONFLICT(day, provedor) DO UPDATE SET {coluna} = {coluna} + excluded.{coluna}",
+                (day, (provedor or "?")[:40], max(0, int(quantidade))),
             )
             self._db.commit()
 
     def narrador_uso_do_dia(self, day: str) -> list[dict]:
         with self._lock:
             rows = self._db.execute(
-                "SELECT provedor, chamadas, falhas_cota, falhas_timeout FROM narrador_uso WHERE day = ? "
-                "ORDER BY chamadas DESC, provedor",
+                "SELECT provedor, chamadas, sucessos, falhas_cota, falhas_timeout, falhas_formato, tokens "
+                "FROM narrador_uso WHERE day = ? ORDER BY chamadas DESC, provedor",
                 (day,),
             ).fetchall()
-        return [{"provedor": r["provedor"], "chamadas": int(r["chamadas"]), "falhasCota": int(r["falhas_cota"]),
-                 "falhasTimeout": int(r["falhas_timeout"])} for r in rows]
+        return [{"provedor": r["provedor"], "chamadas": int(r["chamadas"]), "sucessos": int(r["sucessos"]),
+                 "falhasCota": int(r["falhas_cota"]), "falhasTimeout": int(r["falhas_timeout"]),
+                 "falhasFormato": int(r["falhas_formato"]), "tokens": int(r["tokens"])} for r in rows]
+
+    def turnos_ia_do_dia(self, user_id: str, day: str) -> int:
+        """Turnos do jogador hoje que usaram a IA (limite diário por jogador, NARRADOR_TURNOS_IA_DIA)."""
+        with self._lock:
+            row = self._db.execute("SELECT turnos FROM turnos_ia WHERE user_id = ? AND day = ?",
+                                   (user_id, day)).fetchone()
+        return int(row["turnos"]) if row else 0
+
+    def contar_turno_ia(self, user_id: str, day: str) -> None:
+        with self._lock:
+            self._db.execute(
+                "INSERT INTO turnos_ia (user_id, day, turnos) VALUES (?, ?, 1) "
+                "ON CONFLICT(user_id, day) DO UPDATE SET turnos = turnos + 1",
+                (user_id, day),
+            )
+            self._db.commit()
+
+    def eh_conta_teste(self, user_id: str) -> bool:
+        with self._lock:
+            try:
+                row = self._db.execute("SELECT is_teste FROM users WHERE id = ?", (user_id,)).fetchone()
+            except Exception:  # banco antigo sem a coluna
+                return False
+        return bool(row and row["is_teste"])
 
     def daily_turns(self, user_id: str, day: str) -> int:
         with self._lock:

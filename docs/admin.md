@@ -15,6 +15,12 @@ editar conta):
 - **Jogando agora**: quem teve sinal do jogo nos últimos 2 minutos, onde está (cidade, lobby, loja,
   missão/saga com o título, duelo, campanha em grupo), há quanto tempo está na sessão e o último sinal.
   Atualiza sozinha a cada 10 s.
+- **Narrador hoje**: por provedor grátis (Gemini, Groq, Hugging Face, OpenRouter, Cloudflare), se está
+  configurado (sim/não; a chave nunca aparece), chamadas do dia, sucessos, falhas por cota, timeout e
+  formato (JSON ou texto inválido), tokens (os que o provedor informa, senão estimados) e se está em
+  pausa e até que horas. O botão **Testar provedores** faz 1 chamada mínima a cada provedor configurado e
+  mostra ok/erro com o motivo (chave recusada, cota, modelo inexistente...), sem expor a chave: use depois
+  de cada deploy para confirmar as chaves. Cada teste gasta 1 pedido da cota daquele provedor.
 - **Relatos**: os bugs, melhorias e ideias que os jogadores mandam pelo botão "Relatar", com data,
   jogador, tipo, texto, página/aventura de contexto e status (`novo`, `visto`, `resolvido`).
 
@@ -72,5 +78,7 @@ apagar, banir nem editar.
 - `GET /api/admin/relatos?tipo=bug|melhoria|ideia&status=novo|visto|resolvido&pagina=1` — 30 por
   página, mais novos primeiro.
 - `POST /api/admin/relatos/{id}/status` com `{"status": "visto"}`.
+- `GET /api/admin/narrador` — uso do dia por provedor e pausas da fila (sem chave).
+- `POST /api/admin/narrador/testar` — 1 chamada mínima a cada provedor configurado; não grava nada.
 
 O script de linha de comando `python -m app.feedback_admin` continua funcionando no Console.

@@ -868,3 +868,123 @@ vivo fica, além delas, limitado aos 20 s do orçamento novo.
 - `scripts/medir_turno.py` não foi adaptado ao formato da chamada única (no modo único ele mede o caminho
   seguro). A medição acima usou um script separado com o mesmo gateway.
 - Sem teste em navegador de verdade da tela de Derrota e da aba do painel (só testes do código e do HTML/JS).
+
+# Fila de provedores do narrador
+
+Branch `ajustes-fila-provedores`, a partir da `main` (060d05c, merge da PR #35). Sem merge e sem deploy.
+`.env`, `data/rpg.sqlite`, three.js e `static/vendor/` intocados; nenhuma chave no código, nos testes, nos
+logs, no painel ou neste relatório. Decisões em [DECISOES.md](DECISOES.md), seção "Fila de provedores do
+narrador". Só provedores grátis, uma conta por provedor.
+
+## Passo 0 — a causa do "Muitas mesas"
+
+- O aviso "Muitas mesas pedindo ao narrador agora. Espere uns segundos" (`NARRADOR_OCUPADO`) saía do gateway
+  sempre que o **último** provedor tentado respondia 429. Com só o Gemini configurado e a cota diária dele
+  esgotada, todo turno tentava os 3 modelos do Gemini, levava 429 em todos e mostrava o aviso, mesmo com
+  uma mesa só, até o reset das 05:00. A fila não guardava que o provedor estava esgotado.
+- Repetir a frase depois desse erro chamava a IA de novo: o turno que falhou não é gravado, então a frase não
+  conta como "ação repetida" para o motor. A ação repetida de verdade (motor responde curto) não chamava a
+  IA, mas ainda pedia vaga no limitador (`Gate`).
+
+## O que mudou, item por item
+
+### 1. Fila inteligente (`app/fila_provedores.py`, `app/llm.py`)
+
+- **Pausa por provedor**: cota (429/402) põe o modelo em pausa até a próxima janela: `Retry-After`; limite
+  diário até o reset (Gemini 05:00, OpenRouter e Cloudflare 21:00 de Brasília, Groq pelo tempo da
+  mensagem, Hugging Face no dia 1º); sem pista, 60 s. Chave recusada e modelo inexistente: 15 min. O
+  modelo em pausa sai da fila de cada pedido (log `narrador pula provedor=... motivo=pausa`).
+- **Rodízio ponderado**: a ordem de cada pedido vem da fração da capacidade diária já gasta
+  (`NARRADOR_PESOS`); o Gemini tem folga de 0,25 (`NARRADOR_PREFERENCIA`). O uso do dia vem do banco.
+- **Tokens por minuto**: entrada estimada + `max_tokens` numa janela de 60 s; Groq 8.000 (`NARRADOR_TPM`).
+  Se não couber, o pedido vai direto ao próximo (log `motivo=tpm`).
+- **Todos fora**: nenhuma chamada; `NarratorUnavailable` com "tente de novo em ~X min" (tempo real até o
+  primeiro voltar) e `motivos=("pausa",)`. Vale também para a geração da ficha (`complete_json`).
+
+### 2. Mesma qualidade em todos (`app/narrator.py`, `app/llm.py`)
+
+- O narrador passa ao gateway o validador do formato (chamada única: `ler_resposta_unica`; árbitro: JSON com
+  `teste`). Depois da correção leve de sempre (`extrair_json`), resposta fora do formato vai ao próximo
+  provedor, com as mesmas mensagens. A mecânica continua toda no servidor.
+- Prompt enxuto: `max_recent` 6 → 4, `history_max_tokens` 900 → 600, `summary_max_tokens` e
+  `memory_max_tokens` 450 → 300 (e o `.env.example` deixou de mandar 8 mensagens e 450 de resumo).
+
+### 3. "Muitas mesas" (`app/narrator.py`, `app/llm.py`)
+
+- Ação repetida e turno sem provedor livre passam antes do limitador (não pedem vaga).
+- O aviso só sai com todos os provedores em pausa ou no limite do minuto, com o tempo real; com dado a rolar
+  sai a narração de reserva. O limitador de vagas lotado dá o mesmo aviso com o tempo estimado (antes:
+  "muitas mesas... em instantes").
+
+### 4. Painel e teste de chaves (`app/admin.py`, `static/admin.*`, `app/db.py`)
+
+- Aba "Narrador hoje", por provedor: configurado sim/não (nunca a chave), chamadas, sucessos, falhas por
+  cota, timeout e formato, tokens (os do provedor; sem eles, os estimados) e "Em pausa até HH:MM (motivo)"
+  ou "Livre · N/8000 tokens no minuto". A tabela `narrador_uso` ganhou `sucessos`, `falhas_formato` e
+  `tokens` (migração automática).
+- Botão **Testar provedores** (`POST /api/admin/narrador/testar`, só admin): 1 chamada mínima ao 1º modelo
+  de cada provedor configurado, mostra ok/erro, motivo, HTTP e tempo, sem a chave. Chave recusada ou cota no
+  teste já pausam o provedor. Cada teste gasta 1 pedido de cada cota.
+
+### 5. Limite diário por jogador (`app/limite_ia.py`, `app/narrator.py`, `app/db.py`)
+
+- Tabela `turnos_ia` (jogador, dia, turnos). Conta o turno gravado que usou a IA. Ao atingir
+  `NARRADOR_TURNOS_IA_DIA` (padrão 40; 0 = sem limite): evento `cota` com `codigo=limite_ia`, HTTP 429,
+  mensagem dizendo que renova à meia-noite de Brasília e daqui a quanto tempo, e `resetEm`. Contas de teste e
+  admins ficam fora; ação repetida segue funcionando. Sem cobrança nem tela de compra.
+
+## Variáveis novas (Easypanel)
+
+Nenhuma é obrigatória: vazias, valem os padrões abaixo. As chaves de Groq, Hugging Face, OpenRouter e
+Cloudflare já configuradas continuam como estão.
+
+- `NARRADOR_PESOS` — capacidade diária por provedor, peso do rodízio. Padrão
+  `gemini:250,groq:100,huggingface:10,openrouter:50,cloudflare:300`.
+- `NARRADOR_TPM` — tokens por minuto por provedor. Padrão `groq:8000`.
+- `NARRADOR_PREFERENCIA` — folga do Gemini no rodízio (0 a 1). Padrão `0.25`.
+- `NARRADOR_TURNOS_IA_DIA` — turnos com IA por jogador por dia. Padrão `40`; `0` desliga.
+
+Atenção: se o Easypanel tiver `NARRATOR_MAX_RECENT=8` ou `SUMMARY_MAX_TOKENS=450` copiados do `.env.example`
+antigo, eles continuam valendo sobre o prompt enxuto. Para o enxuto, apague essas duas ou use 4 e 300.
+
+## Testes
+
+- Suíte antes: 1221 passando. Depois: **1254 passando**, nenhuma falhando.
+- `tests/test_fila_provedores.py` (18): **provedor com cota diária fica em pausa e é pulado** nos próximos
+  turnos; reset por provedor (Gemini 08:00 UTC, OpenRouter/Cloudflare 00:00 UTC, Groq pelo texto, Hugging
+  Face no mês seguinte); Retry-After, 429 sem pista, chave, timeout; pausa expira; **rodízio distribui pela
+  capacidade** (20/10/10 em 40 pedidos); Gemini preferido enquanto tem folga; rodízio começa do uso do banco;
+  rodízio no gateway alterna; **limite de tokens/minuto do Groq desvia** para o próximo; janela de 60 s;
+  todos em pausa → nenhuma chamada e "~7 min"; todos com 429 → a menor espera; variáveis do ambiente;
+  **JSON inválido de um provedor vai ao próximo** com o mesmo prompt (3 formas de inválido); cerca e vírgula
+  corrigidas sem trocar de provedor; inválido em todos conta como falha de formato.
+- `tests/test_muitas_mesas.py` (3): **ação repetida não passa pelo limitador** (limitador lotado e a
+  repetição responde; ação nova recebe o aviso com tempo); um provedor esgotado e outro livre não dão aviso;
+  **limitador só barra com todos esgotados**, diz "~12 min", não gasta nada, e ação com teste sai com a
+  narração de reserva sem chamar a IA.
+- `tests/test_painel_provedores.py` (5): painel por provedor (configurado, cota, pausa, sucessos, tokens,
+  limite do minuto); botão de teste com ok/erro e pausa por chave recusada; só admin; colunas e botão no
+  HTML/JS; **nenhuma chave no log, no painel nem no estado da fila**, mesmo quando o erro do provedor traz a
+  chave.
+- `tests/test_limite_ia_jogador.py` (7): padrão 40 e variável; mensagem com a hora do reset; **limite barra
+  depois de N turnos com IA** sem chamar a IA e a repetição segue; turno que falhou não conta; sem limite para
+  admin, conta de teste e 0.
+- Ajustados: `test_padroes_do_narrador_mais_curto` (prompt enxuto) e a lista de rotas de escrita do admin
+  (`/narrador/testar` não grava nada).
+
+## O que ficou de fora
+
+- **Prompt de ~1.500 tokens**: as regras fixas do narrador já têm ~2.350 tokens estimados. Cortei o
+  histórico, o resumo e a memória; cortar as regras muda a narração e pede revisão. Hoje a chamada única fica
+  em ~3.800 tokens de entrada (medição com 12 turnos e narrador falso). Com isso e o `max_tokens` de 1.100, o
+  Groq aguenta ~1 turno por minuto na conta segura; reduzir `NARRADOR_MAX_TOKENS_UNICA` (ex.: 700) dobra isso,
+  mas pode cortar o JSON de modelos que "pensam" (gpt-oss).
+- **Provedores de verdade**: os testes usam provedor simulado. As palavras que identificam "limite diário"
+  foram tiradas das mensagens públicas de cada provedor; se mudarem, o pior caso é pausar 60 s e tentar de
+  novo. Depois do deploy, use o botão **Testar provedores** no painel.
+- **Pausas sobrevivem a reinício?** Não (em memória). O primeiro pedido depois do reinício a um provedor
+  esgotado gasta 1 chamada e volta a pausá-lo.
+- **Duelos e campanha em grupo** não entram no limite diário por jogador (continuam na cota do plano).
+- **Pesos padrão** são estimativas das cotas grátis de dez/2026 (Groq 200 mil tokens/dia no gpt-oss-120b,
+  Cloudflare 10 mil neurônios/dia, OpenRouter 50 pedidos/dia sem crédito). Ajuste olhando o painel.
+- Sem teste em navegador de verdade da aba do painel e do botão (só testes do código e do HTML/JS).
