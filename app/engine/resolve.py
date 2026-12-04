@@ -380,7 +380,10 @@ def _resolve_action(
         # Estável a 0 PV na dificuldade Implacável, com inimigo de pé: o herói não age; os inimigos
         # atacam o caído e ele perde a estabilidade (a próxima ação volta a ser teste contra a morte).
         linhas = [*form_lines, "Você está estável, mas caído e inconsciente: não consegue agir."]
-        linhas.extend(_inimigos_no_caido(world, sheet, mode, profile))
+        if implacavel(world):
+            linhas.extend(_inimigos_no_caido(world, sheet, mode, profile))
+        else:
+            linhas.append("Você se levanta com 1 PV quando a luta acabar.")
         world["ultimaLinhas"] = list(linhas)
         return {"linhas": linhas, "rolagem": None, "mundo": world, "sheet": sheet}
 
@@ -2570,6 +2573,19 @@ def _sair_do_chao(world: dict) -> None:
     world.pop("caiuA0", None)
 
 
+def restaurar_vida(world: dict) -> tuple[int, int]:
+    """Vida cheia fora da luta: PV no máximo, sem PV temporário, sem Inconsciente/Caído, sem
+    marca de morto/derrota de vida e testes contra a morte zerados. Devolve (antes, máximo)."""
+    antes = max(0, int(world.get("vida") or 0))
+    maximo = max(1, int(world.get("vidaMax") or antes or 1))
+    world["vida"] = maximo
+    world["vidaTemp"] = 0
+    _sair_do_chao(world)
+    world.pop("morto", None)
+    world.pop("julgamentoDisponivel", None)
+    return antes, maximo
+
+
 def normalizar_vida(world: dict) -> None:
     """Herói com PV de novo (cura de técnica, Retomar Fôlego, poção de aliado) não guarda a ficha
     de morte da queda anterior, nem o Inconsciente/Caído que a queda pôs."""
@@ -2619,6 +2635,8 @@ def aviso_caido(world: dict) -> str:
         if implacavel(world) and _active_enemies(world):
             return ("Caído a 0 PV, estável. Implacável: os inimigos seguem atacando e cada golpe conta falha contra a morte. "
                     "Escreva qualquer ação para seguir a cena." + sair)
+        if _active_enemies(world) and (world.get("pvp") or world.get("rodadaGrupo") is not None):
+            return "Caído a 0 PV, estável. Você se levanta com 1 PV quando a luta acabar." + sair
         return "Caído a 0 PV, estável. Na sua próxima ação você se levanta com 1 PV." + sair
     return (f"Caído a 0 PV · contra a morte: sucessos {int(morte.get('sucessos') or 0)}/3 · falhas {int(morte.get('falhas') or 0)}/3. "
             "Sua próxima ação é um teste contra a morte (escreva qualquer ação). Com 3 sucessos você fica estável e se levanta "
@@ -2634,7 +2652,9 @@ def levantar_se_estavel(world: dict) -> str:
             or not (world.get("morte") or {}).get("estavel")):
         return ""
     ativos = _active_enemies(world)
-    if ativos and (implacavel(world) or world.get("pvp")):
+    # Mesa em grupo: os outros heróis seguem na luta, então os inimigos não recuam por um só caído
+    # (a mesa já tem fluxo próprio: todos caídos = derrota). Duelo entre jogadores também não.
+    if ativos and (implacavel(world) or world.get("pvp") or world.get("rodadaGrupo") is not None):
         return ""
     for enemy in ativos:
         enemy["ativo"] = False
