@@ -199,3 +199,21 @@ jogador.
 - **Por quê**: "depois da 1ª missão" = quando ela acaba, não quando começa: quem abre a missão e volta ao
   lobby no meio ainda está aprendendo. Contas antigas que já jogaram não veem nada.
 - **Alternativas**: guardar no navegador (voltaria em outro aparelho); sumir ao criar o herói (cedo demais).
+
+## 7. Heróis presos em 0 PV em missões antigas
+
+- **Verificação**: com as regras atuais (PR #28 em diante) **mais o item 1 desta branch**, os estados
+  antigos que conheço voltam sozinhos pela janela "Seu herói está caído" → Continuar: estável com o
+  Guardião de pé (o inimigo recua e o herói levanta), testes pela metade, ficha de morte sem "estável",
+  Implacável, e o caso que ainda travava: caído com a última ação repetida (o bug 1 pulava o teste).
+  Abandonar continua devolvendo a vida cheia.
+- **Escolhi**: escrever a migração, mas **não rodar**. `scripts/destravar_presos.py BANCO` abre o banco
+  **só para leitura**, lista cada herói a 0 PV em missão em andamento e simula no motor (numa cópia) até
+  40 ações iguais: "volta sozinho" ou "PRECISA DESTRAVAR". Com `--aplicar`, destrava **só** quem não volta
+  sozinho (`--todos` inclui os outros): a missão antiga vira "abandonada" sem recompensa, vida cheia sem
+  Caído/Inconsciente/ficha de morte, e a mochila da missão volta para a ficha, igual ao botão Abandonar
+  (senão os itens levados para a missão sumiriam). Nada mais da conta muda (XP, Runas, outras missões).
+  Cada destrave vira uma linha `destravar_preso_0pv` no `admin_log`. Rodar de novo não faz nada.
+- **Por quê**: destravar à força quem já consegue voltar tiraria do jogador a chance de continuar a missão.
+- **Contas afetadas**: não tenho acesso ao banco de produção nem ao `data/rpg.sqlite` daqui; a lista sai
+  do script em modo leitura (ver RELATORIO-AJUSTES.md).
