@@ -384,7 +384,7 @@ def test_lobby_tem_boas_vindas_com_fechar_e_versoes_novas():
     html = (raiz / "index.html").read_text(encoding="utf-8")
     assert 'id="boas-vindas"' in html and 'id="boas-vindas-fechar"' in html
     assert "Comece pela primeira missão" in html
-    assert "/static/app.js?v=98" in html and "/static/gravura.css?v=102" in html
+    assert "/static/app.js?v=98" in html and "/static/gravura.css?v=103" in html
     js = (raiz / "app.js").read_text(encoding="utf-8")
     assert "boasVindasFechadas: true" in js and "esconderBoasVindasSeJogou(sagas)" in js
 
