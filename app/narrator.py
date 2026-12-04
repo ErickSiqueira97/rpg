@@ -346,6 +346,7 @@ class Narrator:
                                 bruto, model, provider_prompt, provider_completion = await self._gather(
                                     route, mensagens, expect="json", temperature=0.5, prazo=prazo,
                                     max_tokens=self.settings.narrador_max_tokens_unica,
+                                    validar=_unica_valida,
                                 )
                                 unica = ler_resposta_unica(bruto)
                                 if unica is not None:
@@ -372,7 +373,8 @@ class Narrator:
                                 ]
                                 relogio.marcar("tokensArbitro", sum(estimate_tokens(m["content"]) for m in arbiter))
                                 intent_raw, model, provider_prompt, provider_completion = await self._gather(
-                                    route, arbiter, expect="json", temperature=0.2, prazo=prazo
+                                    route, arbiter, expect="json", temperature=0.2, prazo=prazo,
+                                    validar=_intencao_valida,
                                 )
                     except NarratorUnavailable as exc:
                         log_narrator_failure(exc, self.settings.secrets)
@@ -817,7 +819,8 @@ class Narrator:
             character.satchel = merged
 
     def _stream(self, route: str, messages, *, expect: str, temperature: float | None = None,
-                sem_temperatura: bool = False, prazo: float | None = None, max_tokens: int | None = None):
+                sem_temperatura: bool = False, prazo: float | None = None, max_tokens: int | None = None,
+                validar=None):
         """Chamada de IA do turno. No gateway de verdade vai ao vivo, dentro do prazo do turno (~20 s),
         passando de um provedor grátis para o próximo na hora (NARRADOR_PROVEDORES)."""
         kw: dict = {} if sem_temperatura else {"temperature": temperature}
@@ -826,6 +829,9 @@ class Narrator:
         if getattr(self.gateway, "suporta_prazo", False):
             kw["prazo"] = prazo
             kw["max_tokens"] = max_tokens
+        if validar is not None and getattr(self.gateway, "suporta_validar", False):
+            # Mesma validação para qualquer provedor: JSON fora do formato vai ao próximo da fila.
+            kw["validar"] = validar
         chamadas = CHAMADAS_DO_TURNO.get()
         if chamadas is not None:
             chamadas.append(expect)
@@ -853,13 +859,13 @@ class Narrator:
         return mensagens_unicas(package.messages, saga=saga)
 
     async def _gather(self, route: str, messages, *, expect: str, temperature: float | None = None,
-                      prazo: float | None = None, max_tokens: int | None = None):
+                      prazo: float | None = None, max_tokens: int | None = None, validar=None):
         raw: list[str] = []
         model = ""
         prompt = None
         completion = None
         async for piece in self._stream(route, messages, expect=expect, temperature=temperature, prazo=prazo,
-                                        max_tokens=max_tokens):
+                                        max_tokens=max_tokens, validar=validar):
             if getattr(piece, "reset", False):
                 raw.clear()
                 continue
@@ -891,6 +897,16 @@ class Narrator:
             },
             402,
         )
+
+
+def _unica_valida(texto: str) -> bool:
+    """Resposta única no formato (decisão + narrações): senão o gateway tenta o próximo provedor."""
+    return ler_resposta_unica(texto) is not None
+
+
+def _intencao_valida(texto: str) -> bool:
+    dados = extrair_json(texto)
+    return isinstance(dados, dict) and isinstance(dados.get("teste"), dict)
 
 
 def intencao_de_reserva(texto: str) -> str:

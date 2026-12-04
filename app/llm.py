@@ -799,6 +799,8 @@ class LiteLLMGateway:
 
     # O narrador passa o prazo do turno (monotonic) e o max_tokens de cada chamada.
     suporta_prazo = True
+    # E um validador do formato: resposta fora dele vai ao próximo provedor da fila.
+    suporta_validar = True
 
     async def stream(self, route: str, messages: list[dict[str, str]], *, expect: str = "prose",
                      temperature: float | None = None, live: bool = False, prazo: float | None = None,

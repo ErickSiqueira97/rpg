@@ -7,7 +7,7 @@
 - todos em pausa: nenhuma chamada e a mensagem diz o tempo real.
 """
 
-import asyncio
+import json
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -21,6 +21,8 @@ from test_narrador_v99 import PROSA, ErroHTTP, Pausas, _chunk, _inteira  # noqa:
 from app.config import Settings, load_settings  # noqa: E402
 from app.fila_provedores import FilaProvedores, espera_no_texto  # noqa: E402
 from app.llm import LiteLLMGateway, NarratorUnavailable, build_spec, cadeia_do_narrador  # noqa: E402
+from app.narrador_unico import ler_resposta_unica  # noqa: E402
+from app.narrator import _unica_valida  # noqa: E402
 
 GEMINI = "AIzaCHAVEFILA1234567"
 GROQ = "gsk_CHAVEFILA1234567"
@@ -38,9 +40,11 @@ class Roteiro:
         self.acoes = {k: list(v) for k, v in (acoes or {}).items()}
         self.json_texto = json_texto
         self.chamadas = []
+        self.mensagens = []
 
     async def __call__(self, **kw):
         modelo = kw["model"]
+        self.mensagens.append(kw["messages"])
         fila = next((v for k, v in self.acoes.items() if modelo.startswith(k)), [])
         acao = fila.pop(0) if fila else "ok"
         self.chamadas.append(modelo)
@@ -259,3 +263,44 @@ def test_variaveis_da_fila_sao_lidas_do_ambiente():
     fila = FilaProvedores(s)
     assert fila.pesos["gemini"] == 300 and fila.pesos["groq"] == 80 and fila.pesos["cloudflare"] == 300
     assert fila.tpm["groq"] == 6000 and fila.preferencia == 0.5
+
+
+# ------------------------------------------------------------------ mesma qualidade em todos
+
+UNICA = json.dumps({"intencao": "nenhum", "teste": {"tipo": "nenhum"}, "riscos": {"falha": "nenhum"},
+                    "narrativa": {"cena": "O vento sopra no cais.", "sucesso": "", "falha": ""},
+                    "estado": {"beat": "Lia olhou o cais."}}, ensure_ascii=False)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("ruim", ['{"intencao":"nenhum"}', "não sei responder em JSON", '{"narrativa": "texto"}'])
+async def test_json_invalido_de_um_provedor_vai_ao_proximo_com_o_mesmo_prompt(ruim):
+    roteiro = Roteiro({"gemini/": [ruim]}, json_texto=UNICA)
+    gw = _gateway(roteiro, narrador_preferencia=5)
+    mensagens = [{"role": "system", "content": "PROMPT ÚNICO"}, {"role": "user", "content": "Olho o cais."}]
+    texto = await _ler(gw, mensagens, expect="json", validar=_unica_valida, max_tokens=700)
+    assert ler_resposta_unica(texto) is not None
+    assert [m.split("/", 1)[0] for m in roteiro.chamadas] == ["gemini", "groq"]
+    assert roteiro.mensagens[0] == roteiro.mensagens[1] == mensagens  # mesmo prompt e formato para todos
+
+
+@pytest.mark.asyncio
+async def test_json_com_cerca_ou_virgula_sobrando_e_corrigido_sem_trocar_de_provedor():
+    quase = "```json\n" + UNICA[:-1] + ",}\n```"
+    roteiro = Roteiro({"gemini/": [quase]}, json_texto=UNICA)
+    gw = _gateway(roteiro, narrador_preferencia=5)
+    texto = await _ler(gw, expect="json", validar=_unica_valida)
+    assert ler_resposta_unica(texto) is not None  # 1 correção leve (extrair_json)
+    assert roteiro.chamadas == ["gemini/gemini-3.5-flash-lite"]
+
+
+@pytest.mark.asyncio
+async def test_json_invalido_em_todos_da_falha_de_formato_e_conta_no_painel():
+    eventos = []
+    roteiro = Roteiro({"gemini/": ["lixo"] * 3, "groq/": ["lixo"] * 3, "openrouter/": ["lixo"] * 3})
+    gw = _gateway(roteiro)
+    gw.contador = lambda prov, ev, qtd=1: eventos.append((prov, ev))
+    with pytest.raises(NarratorUnavailable) as erro:
+        await _ler(gw, expect="json", validar=_unica_valida)
+    assert set(erro.value.motivos) == {"json_invalido"}
+    assert sum(1 for _, ev in eventos if ev == "formato") == 3
