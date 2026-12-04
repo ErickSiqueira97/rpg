@@ -85,3 +85,110 @@ tem herói cai no mesmo fluxo.
   depois de um erro.
 - **Abandonar** encerra sem recompensa e devolve o herói com a vida cheia; a missão abandonada não aceita
   mais turnos (não vira cura grátis no meio da missão). A cidade, fora da missão, já mostra a vida cheia.
+
+---
+
+## O que mudou, item por item
+
+### 1. Narrador mais rápido
+
+- O texto chega **ao vivo**: o gateway entrega cada pedaço da resposta assim que chega (antes juntava
+  tudo). Enquanto o árbitro decide, a tela mostra "O narrador está pensando…"; quando a prosa começa,
+  "O narrador está escrevendo…".
+- **20 s por chamada de IA** (`LLM_CALL_SECONDS`), com **1 nova tentativa** (no modelo seguinte, se
+  houver). Se as duas falham, o jogador vê "O narrador se perdeu. Tente de novo: sua ação, seu turno e
+  sua vida não foram gastos." — nada é salvo, a cota volta e o mesmo pedido reaproveita os mesmos dados.
+  Se o texto já tinha começado a aparecer e a chamada cai, a tela limpa o rascunho antes da nova tentativa.
+- **Uma reescrita só**, com todos os problemas juntos, no lugar de até 5 chamadas em série; e só se o
+  turno ainda estiver abaixo de 25 s (`LLM_REWRITE_UNTIL_SECONDS`). Depois disso valem as correções do
+  próprio motor.
+- **Histórico resumido com teto próprio** (900 tokens, últimas 6 mensagens). Achado: a parte fixa do
+  prompt já passava do teto antigo de 2.800 tokens, então o narrador recebia **zero** mensagens recentes.
+  Agora recebe as últimas mensagens que cabem, e as mais antigas ficam no resumo.
+- **Log de tempos** a cada turno (`turno saga=… arbitro=… narrador=… reescrita=… motor=… banco=…`) e
+  os tempos vão no evento `done` (`tempos`).
+- O navegador espera até 95 s (antes 70 s), acima do pior caso do servidor, para não cortar um turno que
+  ainda vai dar certo.
+
+**Antes e depois** (`scripts/medir_turno.py`, mesmo provedor simulado):
+
+| cenário | antes | depois |
+|---|---|---|
+| normal: texto começa a aparecer | só no fim (8,4–15 s) | **3,6–3,7 s** |
+| normal: fim do turno | média 9,8 s, máx 15,0 s | média 9,8 s, máx 15,0 s (com reescrita) |
+| lento: fim do turno | média 19 s, máx 46,6 s; erro aos 45 s | média 10,8 s, máx 22,7 s; erro aos **16 s**, com "tente de novo" |
+
+O fim do turno no cenário normal não mudou (árbitro + narrador continuam em série, ver DECISOES.md), mas
+o jogador lê desde os ~4 s. Os 22,7 s do cenário lento são o único caso acima de 15 s: árbitro travado
+na 1ª tentativa **e** cena que pediu reescrita. Baixar o prazo da reescrita deixaria passar narração que
+contradiz o dado; preferi a regra a 7 s a menos.
+
+### 2. Combate que não trava
+
+- Se o jogador faz qualquer coisa que não é ataque (olhar, falar, teste de perícia, mexer em algo), o
+  inimigo de pé **age** no mesmo turno: ataca se está perto; se está longe, avança; se o herói acabou de
+  recuar, ameaça.
+- **Fugir** e **negociar** viraram testes reais com CD (Atletismo/Acrobacia para fugir; Persuasão ou
+  Intimidação para negociar, com vantagem se o inimigo está abaixo da metade da vida). Fugir com sucesso
+  tira o herói da luta; falhar dá a vez ao inimigo. Negociar com sucesso encerra a luta como superada
+  (conta para o objetivo); falhar não bloqueia por 24 h.
+- O inimigo só sai da luta por dano real, por fuga/negociação que passou no teste, ou por solução que o
+  árbitro aceitou.
+- Depois de cada turno de luta aparecem 2–3 botões curtos: Atacar; Poção (se ferido e com poção) ou
+  Técnica; Fugir (se ferido) ou Negociar.
+
+### 3. Primeira sessão guiada
+
+Na primeira missão, uma dica por vez, no momento em que ela importa: o dado e a CD (no primeiro teste), PV
+(ao perder vida), técnica/Via e PE, poção, testes contra a morte (ao cair) e Abandonar. Cada dica tem
+"Entendi" e "Pular as dicas"; dica vista ou pulada não volta (fica no perfil). Quem já jogou antes não vê
+nada.
+
+### 4. Sair da missão sem Abandonar
+
+Voltar a uma missão salva (recarregar, "Continuar" no lobby, "Jogar" numa missão em andamento) mostra o
+estado (vida, PE, luta, testes contra a morte, ação já rolada) com **Continuar** e **Abandonar missão**.
+Caído a 0 PV, o caminho fica claro: continuar rolando contra a morte ou abandonar. Abandonar continua
+sem recompensa e devolve a vida cheia; a missão abandonada não aceita mais turnos (não é cura grátis).
+
+### 5. Painel ADM: contas de teste
+
+Coluna `is_teste` na conta. `novato_solo01`–`06` e qualquer `novato_…` ficam marcadas (na criação e na
+migração). Filtro "Ocultar contas de teste" ligado por padrão; os totais (contas, hoje, semana, online)
+contam só jogadores reais e as contas de teste têm contador separado. O admin só marca ou desmarca (vai
+para o log); não há rota de apagar, banir ou editar.
+
+### 6. Testes automáticos
+
+- **Rancor**: d20 forçado em 1 em **todas** as técnicas de Rancor do catálogo (1d6 psíquico em cada),
+  nenhuma das que não atacam leva abaixo de 1 PV fora de combate, e **nenhuma** técnica das outras Vias
+  causa o recuo. Os testes antigos de `test_um_natural_psiquico.py` continuam.
+- **Mesa, etapas 2 a 4** (PR #19 e #20): li os commits e listei o que cada um promete. Já tinham teste:
+  contraste dos números, cristal e obsidiana com material físico, texturas e sons versionados e leves,
+  qualidade automática, ritmo Normal/Rápido, Pular, crítico, folga do HUD, mudo e volume, peso das
+  mesas, Rolar para testar. **Ganharam teste agora**: caminho Leve (pixel 1, sem antialias, low-power,
+  sem sombra nem reflexo), números da qualidade Média, RoomEnvironment da r170 importando o núcleo
+  0.170, reflexo mínimo da Obsidiana na Leve, falha crítica sóbria (vermelho-escuro, pausa menor, sem
+  vibrar), crítico só no d20 do jogador, Rápido mais curto que o Normal, Taverna de feltro verde e
+  Convés de madeira, zoom do desktop limitado a 1,15×. **Nada quebrado** encontrado: todos passaram
+  sem mudar código.
+- **Vida**: 3º sucesso contra a morte levanta com 1 PV (fora e dentro de combate, pela rota de turno);
+  3ª falha é Derrota sem XP, Runas nem Diamantes, sem novos turnos e com vida cheia na cidade; abandonar
+  ferido e missão concluída voltam com vida cheia.
+
+## Testes
+
+- Python: **1049 passando** (`python -m pytest -q`), 104 deles novos nesta branch
+  (`tests/test_ajustes_*.py`).
+- JavaScript: **130 passando** (`node --test tests/js/*.test.mjs`), 13 novos
+  (`tutorial.test.mjs`, `mesa-etapas-2-4.test.mjs`).
+
+## O que ficou de fora e por quê
+
+- **Juntar árbitro e narrador numa chamada só**: quebraria a regra de o número do dado vir do servidor
+  (o narrador precisa do resultado travado). Detalhe em DECISOES.md.
+- **Regra do lado do narrador sobre quando um inimigo é derrotado** e ajustes de CD/árbitro: estão na
+  outra branch (`ajustes-origem-admin-cd-marcos`); aqui só o motor (fuga/negociação com teste).
+- **Medição com o provedor de verdade**: os tempos são do provedor simulado; vale conferir os logs
+  `turno saga=…` em produção depois de subir.
+- Arte/visual, compras/diamantes/pagamentos e apagar contas: fora do pedido.
