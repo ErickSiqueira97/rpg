@@ -323,3 +323,78 @@ Tomadas sem a Sasa, como pedido: a opção mais simples e mais justa para o joga
   registrar no log "laço do servidor parado por N s" (`VIGIA_LACO_SEGUNDOS`, padrão 1 s; 0 desliga) e
   "requisição lenta" acima de 3 s. **Não mudei** para vários workers: SQLite com vários processos pede outro
   cuidado, e os endpoints do carregamento já não dependem da IA.
+
+# Ajustes de cota do narrador
+
+Tomadas sem a Sasa, como pedido: a opção mais simples e mais justa para o jogador.
+
+## 1. Formato da chamada única
+
+- **Escolhi**: a IA devolve a classificação da ação e **duas narrações** (sucesso e falha) quando há teste,
+  ou uma (`cena`) quando não há. O servidor rola e escolhe.
+- **Por quê**: a IA continua sem saber o resultado (não decide nada de mecânica) e o turno precisa de uma
+  chamada só. A decisão anterior (v98, "árbitro e narrador continuam em duas chamadas") partia de que a IA
+  precisaria narrar antes do dado; com as duas versões isso não acontece.
+- **Alternativas**: o servidor classificar sozinho por regras (pior que a IA para a CD); pedir uma narração
+  "neutra" (fica vaga); IA pedir o dado no meio (duas idas de qualquer jeito).
+
+## 2. Quando a narração pronta não serve
+
+- **Escolhi**: se o motor resolveu algo que a IA não previu (teste forçado, teste contra a morte, herói a 0
+  PV, Derrota) ou a resposta veio inválida, a decisão que deu para ler segue para o motor e a narração vem
+  do narrador com o resultado travado (2ª chamada) **só se sobrarem tempo de orçamento**; senão, a
+  narração de reserva.
+- **Por quê**: queda e Derrota precisam da prosa fiel ao resultado; é raro (1 em 11 turnos na medição).
+
+## 3. Nenhum provedor respondeu a tempo
+
+- **Escolhi**: se o texto do jogador indica um teste claro (atacar, técnica, esconder, convencer, escalar),
+  o motor resolve pela intenção tirada do texto (as mesmas regras simples da v99) e o turno fecha com a
+  narração de reserva baseada no resultado, dentro dos 20 s. Sem teste claro (olhar, conversar), aparece o
+  aviso de "tente de novo" e nada é gasto.
+- **Por quê**: o pedido é ver a reserva em até ~20 s; numa ação sem dado não há resultado para narrar, e
+  gastar o turno do dia sem cena seria injusto. Com dado rolado o turno conta, como a reserva da v98.
+- **Alternativas**: sempre erro (o jogador espera e tenta de novo, que era o problema); sempre reserva
+  (gastaria o turno numa ação sem efeito).
+
+## 4. Quando não chamar a decisão
+
+- **Escolhi**: sem árbitro na abertura (o motor ignora a intenção), na ação repetida (v99), com o herói a 0
+  PV (o motor só faz o teste contra a morte) e na ação sem risco (escada, porta, andar, conversar,
+  perguntar), fora de combate e sem perigo no texto nem avisado. A ação sem risco tem só a narração, curta.
+- **Cuidado**: verbos de violência, fuga, roubo, ameaça ou arma na frase ("vou até o guarda e o esfaqueio")
+  tiram a ação dessa lista e ela vai à IA como sempre.
+
+## 5. Fila de provedores
+
+- **Escolhi**: ordem padrão Gemini principal → reservas do Gemini (mesma chave, Flash-Lite primeiro) → Groq
+  `openai/gpt-oss-120b` → Hugging Face → OpenRouter `:free` → Cloudflare (se já configurado). 429, 402, 503,
+  modelo inexistente e resposta ruim passam **na hora**; chave recusada pula também os outros modelos da
+  mesma chave (antes parava o turno). Todos com 429: 1 retentativa curta, só se o `Retry-After` for de até 4
+  s (sem cabeçalho, 1 s) e couber no prazo.
+- **Hugging Face**: pela API compatível com OpenAI (`router.huggingface.co/v1`) com
+  `deepseek-ai/DeepSeek-V4.1-Flash:fastest`, o exemplo atual da documentação; configurável em `LLM_HF_MODEL`.
+- **Sem serviço pago**: só planos grátis; o OpenRouter continua exigindo id `:free`.
+
+## 6. Orçamento do turno
+
+- **Escolhi**: 20 s para todas as chamadas do turno somadas (`NARRADOR_ORCAMENTO_SEGUNDOS`). O provedor que
+  não manda o 1º texto tem o prazo do 1º token menos 6 s guardados para o próximo; dois provedores lentos
+  encerram. A reescrita da cena só roda se sobrarem 5 s.
+- **Compatível**: as variáveis antigas de prazo continuam valendo; o orçamento novo só corta o que passaria
+  de 20 s.
+
+## 7. Herói a 1 PV
+
+- **Escolhi**: dano de cenário sem aviso só para em 1 PV quando o herói tem folga (2 PV ou mais). A 1 PV o
+  dano vale, ele cai, os testes contra a morte recomeçam do zero e a Derrota vale. O recuo do Rancor fora de
+  combate mantém o piso de 1 PV (a técnica do próprio herói nunca o derruba sozinha).
+- **Inconsciente**: só existe a 0 PV. O árbitro não pode mais pedir essa condição numa falha.
+
+## 8. Versão dos estáticos
+
+- **Escolhi**: o hash do conteúdo, calculado pelo servidor ao servir HTML/JS/CSS (e refeito quando o
+  arquivo muda), em vez de um passo de build.
+- **Por quê**: o projeto não tem build (o Dockerfile só copia `static/`); o hash do arquivo muda sozinho a
+  cada deploy que muda o arquivo e não muda quando o arquivo é o mesmo (o cache de um ano continua valendo).
+  O commit mudaria a URL de tudo a cada deploy, mesmo sem mudança.
