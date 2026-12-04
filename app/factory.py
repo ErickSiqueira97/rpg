@@ -193,8 +193,13 @@ def create_app(
     gateway = gateway or build_gateway(settings)
     if hasattr(gateway, "suporta_prazo") and getattr(gateway, "contador", None) is None:
         # Painel ADM: chamadas à IA do dia por provedor, falhas por cota e por timeout.
-        gateway.contador = lambda provedor, evento: store.contar_narrador(
-            day_key(clock(), settings.day_offset_hours), provedor, evento)
+        gateway.contador = lambda provedor, evento, quantidade=1: store.contar_narrador(
+            day_key(clock(), settings.day_offset_hours), provedor, evento, quantidade)
+    fila = getattr(gateway, "fila", None)
+    if fila is not None and hasattr(fila, "carregar_uso"):
+        # Rodízio: o dia do jogo e o uso do dia guardado no banco (sobrevive a reinício).
+        fila.dia = lambda: day_key(clock(), settings.day_offset_hours)
+        fila.carregar_uso = lambda dia: {p["provedor"]: p["chamadas"] for p in store.narrador_uso_do_dia(dia)}
     moderator = Moderator(settings.moderation, settings.moderation_terms, settings.moderation_webhook)
     gate = Gate(settings.max_concurrent, settings.max_waiting, settings.queue_wait_seconds)
     narrator = Narrator(store, gateway, gate, moderator, settings, clock)
