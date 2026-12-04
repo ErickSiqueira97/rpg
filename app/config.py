@@ -87,6 +87,25 @@ class Settings:
     llm_live_tries: int = 3
     # Depois deste tempo de turno, a reescrita de uma cena com problema é pulada (vale a correção do motor).
     rewrite_until_seconds: float = 25
+    # --- Cota do narrador (RELATORIO-AJUSTES.md, "Ajustes de cota do narrador") ---
+    # 1 = árbitro e narrador numa chamada só por turno (JSON com a decisão + a narração); 0 = duas chamadas.
+    narrador_chamada_unica: bool = True
+    # Ordem dos provedores grátis, separados por vírgula. Vazio = Gemini (principal e reservas) → Groq →
+    # Hugging Face → OpenRouter → Cloudflare. Cada item é um provedor ("groq") ou provedor/modelo.
+    narrador_provedores: str = ""
+    # Tempo máximo do turno esperando a IA (todas as chamadas e provedores somados). Esgotou: reserva.
+    narrador_orcamento_segundos: float = 20
+    # 429 com Retry-After até este valor: 1 retentativa curta no fim da fila. Maior que isso: não espera.
+    narrador_retry_max_segundos: float = 4
+    # Tempo guardado para o próximo provedor quando o atual demora a mandar o 1º texto.
+    narrador_reserva_segundos: float = 6
+    # max_tokens da resposta única (decisão + narração de sucesso e de falha) e da narração curta.
+    narrador_max_tokens_unica: int = 1100
+    narrador_max_tokens_curta: int = 400
+    groq_api_key: str = ""
+    groq_model: str = "openai/gpt-oss-120b"
+    hf_token: str = ""
+    hf_model: str = "deepseek-ai/DeepSeek-V4.1-Flash:fastest"
     openrouter_api_key: str = ""
     openrouter_model: str = "google/gemma-4-26b-a4b-it:free"
     cloudflare_api_key: str = ""
@@ -157,6 +176,8 @@ class Settings:
             for secret in (
                 self.gemini_api_key,
                 self.openrouter_api_key,
+                self.groq_api_key,
+                self.hf_token,
                 self.cloudflare_api_key,
                 self.cloudflare_account_id,
                 self.paid_api_key,
@@ -197,6 +218,18 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         llm_live_budget_seconds=float(get("LLM_LIVE_BUDGET_SECONDS", "42") or "42"),
         llm_live_tries=_int("LLM_LIVE_TRIES", get("LLM_LIVE_TRIES"), 3),
         rewrite_until_seconds=float(get("LLM_REWRITE_UNTIL_SECONDS", "25") or "25"),
+        narrador_chamada_unica=_bool(get("NARRADOR_CHAMADA_UNICA", "1") or "1"),
+        narrador_provedores=get("NARRADOR_PROVEDORES").strip(),
+        narrador_orcamento_segundos=float(get("NARRADOR_ORCAMENTO_SEGUNDOS", "20") or "20"),
+        narrador_retry_max_segundos=float(get("NARRADOR_RETRY_MAX_SEGUNDOS", "4") or "4"),
+        narrador_reserva_segundos=float(get("NARRADOR_RESERVA_SEGUNDOS", "6") or "6"),
+        narrador_max_tokens_unica=_int("NARRADOR_MAX_TOKENS_UNICA", get("NARRADOR_MAX_TOKENS_UNICA"), 1100),
+        narrador_max_tokens_curta=_int("NARRADOR_MAX_TOKENS_CURTA", get("NARRADOR_MAX_TOKENS_CURTA"), 400),
+        groq_api_key=one_secret("GROQ_API_KEY", get("GROQ_API_KEY")),
+        groq_model=get("LLM_GROQ_MODEL", "openai/gpt-oss-120b").strip() or "openai/gpt-oss-120b",
+        hf_token=one_secret("HF_TOKEN", get("HF_TOKEN")),
+        hf_model=get("LLM_HF_MODEL", "deepseek-ai/DeepSeek-V4.1-Flash:fastest").strip()
+        or "deepseek-ai/DeepSeek-V4.1-Flash:fastest",
         openrouter_api_key=one_secret("OPENROUTER_API_KEY", get("OPENROUTER_API_KEY")),
         openrouter_model=get("LLM_OPENROUTER_MODEL", "google/gemma-4-26b-a4b-it:free").strip()
         or "google/gemma-4-26b-a4b-it:free",

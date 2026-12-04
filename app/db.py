@@ -192,6 +192,14 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin, AdminStoreMi
                 turns INTEGER NOT NULL,
                 PRIMARY KEY (user_id, day)
             );
+            CREATE TABLE IF NOT EXISTS narrador_uso (
+                day TEXT NOT NULL,
+                provedor TEXT NOT NULL,
+                chamadas INTEGER NOT NULL DEFAULT 0,
+                falhas_cota INTEGER NOT NULL DEFAULT 0,
+                falhas_timeout INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY (day, provedor)
+            );
             CREATE TABLE IF NOT EXISTS external_references (
                 provider TEXT NOT NULL,
                 external_id TEXT NOT NULL,
@@ -1574,6 +1582,29 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin, AdminStoreMi
                 self._db.execute("ROLLBACK")
                 raise
         return criados
+
+    def contar_narrador(self, day: str, provedor: str, evento: str) -> None:
+        """Contador do dia do painel ADM: chamadas à IA por provedor, falhas por cota e por timeout."""
+        coluna = {"chamada": "chamadas", "cota": "falhas_cota", "timeout": "falhas_timeout"}.get(evento)
+        if coluna is None:
+            return
+        with self._lock:
+            self._db.execute(
+                f"INSERT INTO narrador_uso (day, provedor, {coluna}) VALUES (?, ?, 1) "
+                f"ON CONFLICT(day, provedor) DO UPDATE SET {coluna} = {coluna} + 1",
+                (day, (provedor or "?")[:40]),
+            )
+            self._db.commit()
+
+    def narrador_uso_do_dia(self, day: str) -> list[dict]:
+        with self._lock:
+            rows = self._db.execute(
+                "SELECT provedor, chamadas, falhas_cota, falhas_timeout FROM narrador_uso WHERE day = ? "
+                "ORDER BY chamadas DESC, provedor",
+                (day,),
+            ).fetchall()
+        return [{"provedor": r["provedor"], "chamadas": int(r["chamadas"]), "falhasCota": int(r["falhas_cota"]),
+                 "falhasTimeout": int(r["falhas_timeout"])} for r in rows]
 
     def daily_turns(self, user_id: str, day: str) -> int:
         with self._lock:

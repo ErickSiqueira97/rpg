@@ -474,6 +474,30 @@
   }
   document.addEventListener("visibilitychange", function () { if (iniciado) atualizarOnline(); });
 
+  // ---------------------------------------------------------------- Narrador hoje
+  // Contador do dia (fuso do jogo): chamadas à IA por provedor, falhas por cota (429) e por timeout.
+  function atualizarNarrador() {
+    api("/api/admin/narrador").then(function (res) {
+      if (res.status === 401 || res.status === 403) return restrito();
+      if (res.status !== 200) return;
+      var d = res.dados;
+      var corpo = $("narrador");
+      corpo.replaceChildren();
+      d.provedores.forEach(function (p) {
+        var tr = el("tr");
+        tr.appendChild(celula("Provedor", p.provedor));
+        tr.appendChild(celula("Chamadas", String(p.chamadas), "num"));
+        tr.appendChild(celula("Falhas por cota", String(p.falhasCota), "num"));
+        tr.appendChild(celula("Falhas por timeout", String(p.falhasTimeout), "num"));
+        corpo.appendChild(tr);
+      });
+      var t = d.total;
+      $("narrador-resumo").textContent = (t.chamadas === 0 ? "Nenhuma chamada à IA hoje (" + d.dia + ")."
+        : "Hoje (" + d.dia + "): " + t.chamadas + " chamadas à IA, " + t.falhasCota + " falhas por cota e "
+          + t.falhasTimeout + " por timeout.") + (d.chamadaUnica ? " Modo: chamada única por turno." : " Modo: duas chamadas por turno.");
+    }).catch(function () { /* tenta de novo ao abrir a aba */ });
+  }
+
   // ---------------------------------------------------------------- Abas
   var relatosCarregados = false;
   document.querySelectorAll(".abas [role=tab]").forEach(function (aba) {
@@ -485,6 +509,7 @@
       });
       if (aba.id === "aba-relatos" && !relatosCarregados) { relatosCarregados = true; carregar(); }
       if (aba.id === "aba-online") atualizarOnline();
+      if (aba.id === "aba-narrador") atualizarNarrador();
     });
   });
 

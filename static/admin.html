@@ -126,6 +126,7 @@
         <button type="button" role="tab" id="aba-contas" aria-selected="true" aria-controls="contas-painel" data-painel="contas-painel">Contas</button>
         <button type="button" role="tab" id="aba-online" aria-selected="false" aria-controls="online-painel" data-painel="online-painel">Jogando agora <span id="online-qtd"></span></button>
         <button type="button" role="tab" id="aba-relatos" aria-selected="false" aria-controls="relatos-painel" data-painel="relatos-painel">Relatos</button>
+        <button type="button" role="tab" id="aba-narrador" aria-selected="false" aria-controls="narrador-painel" data-painel="narrador-painel">Narrador hoje</button>
       </nav>
       <ul class="contadores" id="contadores" aria-label="Resumo das contas">
         <li><strong id="c-total">–</strong><span>contas</span></li>
@@ -189,6 +190,20 @@
             </tr>
           </thead>
           <tbody id="online"></tbody>
+        </table>
+      </section>
+      <section id="narrador-painel" role="tabpanel" aria-labelledby="aba-narrador" hidden>
+        <p id="narrador-resumo" class="resumo" role="status"></p>
+        <table class="contas">
+          <thead>
+            <tr>
+              <th scope="col">Provedor</th>
+              <th scope="col" class="num">Chamadas</th>
+              <th scope="col" class="num">Falhas por cota</th>
+              <th scope="col" class="num">Falhas por timeout</th>
+            </tr>
+          </thead>
+          <tbody id="narrador"></tbody>
         </table>
       </section>
       <section id="relatos-painel" role="tabpanel" aria-labelledby="aba-relatos" hidden>

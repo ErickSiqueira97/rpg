@@ -68,7 +68,9 @@ def parse_intent(raw: str) -> dict:
     if atributo not in ATTR_NAMES:
         atributo = SKILLS.get(pericia, "")
     condicao = str(riscos.get("condicao_na_falha") or "")
-    if condicao not in CONDITIONS or condicao == "exaustao":
+    # Inconsciente só existe a 0 PV (o motor põe e tira). Vindo do árbitro, numa falha de herói de pé,
+    # virava "Inconsciente (3r)" sem sentido, alternando a cada rodada (ajustes de cota, item 3).
+    if condicao not in CONDITIONS or condicao in {"exaustao", "inconsciente"}:
         condicao = ""
     falha = str(riscos.get("falha") or "nenhum")
     if falha not in RISK_DICE and falha != "nenhum":
@@ -953,8 +955,6 @@ def opcoes_de_repeticao(world: dict, sheet: dict) -> list[dict]:
     há no lugar, uma pista já achada. Viram botões de sugestão; o jogador pode escrever outra coisa."""
     from app.engine.objetos import cena_atual, mesmo_local, npcs_presentes, objetos
 
-    last = world.get("ultimaRolagem") or {}
-    rotulo = str(last.get("rotulo") or "").strip()
     opcoes: list[dict] = []
     npcs = npcs_presentes(world)
     if npcs:
@@ -976,7 +976,8 @@ def opcoes_de_repeticao(world: dict, sheet: dict) -> list[dict]:
         curta = pista if len(pista) <= 60 else pista[:57].rstrip() + "…"
         opcoes.append({"id": "pista", "rotulo": "Seguir a última pista", "texto": f"Sigo a pista: {curta}"})
     if len(opcoes) < 3:
-        opcoes.append({"id": "outro", "rotulo": "Tentar de outro jeito" + (f" (não {rotulo})" if rotulo else ""),
+        # Texto natural e curto: sem o nome da técnica, da perícia ou outro rótulo interno da rolagem.
+        opcoes.append({"id": "outro", "rotulo": "Tentar de outro jeito",
                        "texto": "Tento de outro jeito: "})
     if len(opcoes) < 3:
         opcoes.append({"id": "observar", "rotulo": "Observar melhor",
@@ -1796,7 +1797,7 @@ def _recuo_rancor(world: dict, sheet: dict, via_id: str, used: int, seed: str, m
     antes = int(world.get("vida") or 0)
     amount, poupado = rolled, False
     if not _in_combat(world):
-        amount, poupado = testes.limitar_dano_sem_aviso(world, rolled, avisado=False)
+        amount, poupado = testes.limitar_dano_sem_aviso(world, rolled, avisado=False, sempre=True)
     else:
         total = antes + int(world.get("vidaTemp") or 0)
         amount = min(amount, max(0, total + int(world.get("vidaMax") or 1) - 1))
@@ -2792,6 +2793,13 @@ def normalizar_vida(world: dict) -> None:
         _sair_do_chao(world)
     elif world.get("morte") and world["morte"] != _morte_zerada():
         world["morte"] = _morte_zerada()
+    if "inconsciente" in (world.get("condicoes") or []):
+        # De pé com PV, o herói está consciente: some o Inconsciente que sobrou (de missões salvas antes,
+        # quando o árbitro podia pôr "Inconsciente (3r)" numa falha comum).
+        world["condicoes"] = [c for c in world.get("condicoes") or [] if c != "inconsciente"]
+        for campo in ("condicaoRodadas", "condicaoSalvar", "condicaoFonte"):
+            if isinstance(world.get(campo), dict) and "inconsciente" in world[campo]:
+                world[campo] = {k: v for k, v in world[campo].items() if k != "inconsciente"}
 
 
 DIFICULDADES = ("normal", "implacavel")
