@@ -794,7 +794,7 @@ missão do farol (abertura + 10 ações, incluindo 2 ataques). Tokens de entrada
 | cenário | chamadas por turno | tokens de entrada por turno | turnos com erro |
 |---|---|---|---|
 | **antes** (`main`), provedor saudável | **2,0** | ~5.100 | 0 de 11 |
-| **agora**, chamada única, provedor saudável | **1,0** (2 só num turno em que o herói caiu) | ~3.600 | 0 de 11 |
+| **agora**, chamada única, provedor saudável | **1,0–1,1** (às vezes 1 turno tem 2: reescrita da cena ou queda do herói) | ~3.600 | 0 de 11 |
 | agora, `NARRADOR_CHAMADA_UNICA=0` | 1,6 | ~4.500 | 0 de 11 |
 | **antes**, 30% das chamadas com 429 | 3,0 | ~6.900 | 1 de 11 |
 | **agora**, 30% com 429 (só Gemini configurado) | 1,7 | ~6.300 | 0 de 11 |
