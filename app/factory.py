@@ -96,6 +96,7 @@ from app.engine.world import (
 )
 from app.story import clean_line, validate_attributes
 from app.engine.npcs import mundo_publico
+from app.engine.resolve import DIFICULDADES, restaurar_vida
 from app.gateway_pagamento import GatewayFalso
 from app.grupo import GrupoService
 from app.grupo import instalar_rotas as instalar_rotas_grupo
@@ -980,6 +981,9 @@ def create_app(
             if motivo:
                 return _erro(409, "ato_travado", motivo)
         world = new_saga_world(character, script)
+        # Dificuldade escolhida antes de começar: Implacável = inimigos atacam o herói caído, +50% de XP.
+        dificuldade = str(body.get("dificuldade") or "normal")
+        world["dificuldade"] = dificuldade if dificuldade in DIFICULDADES else "normal"
         if script.kind == "saga":
             # Fio da Campanha: o que os atos anteriores decidiram muda o começo deste.
             world["campanha"] = contexto_campanha(character.sheet or {}, script.id)
@@ -1398,6 +1402,9 @@ def create_app(
         if mission_terminal(world):
             return _erro(400, "missao", "A missão já está encerrada.")
         world["objetivoStatus"] = "abandonada"
+        # Abandonar (inclusive caído a 0 PV) encerra sem recompensa e devolve o herói com a vida cheia:
+        # nada de Caído, Inconsciente ou ficha de morte sobra fora da missão.
+        restaurar_vida(world)
         events = list(world.get("eventos") or [])
         events.append(
             {
@@ -1413,7 +1420,8 @@ def create_app(
         world["eventos"] = events[-40:]
         store.save_world(user.id, saga_id, world)
         store.return_satchel(user.id, saga_id, merge_satchel)
-        return {"ok": True, "linhas": ["Missão abandonada. O que ficou na mochila voltou para a ficha."], "mundo": mundo_publico(world)}
+        return {"ok": True, "linhas": ["Missão abandonada, sem recompensa. O herói volta à cidade com a vida cheia e o que ficou na mochila voltou para a ficha."],
+                "mundo": mundo_publico(world)}
 
     @app.post("/api/sagas/{saga_id}/loja")
     async def loja(saga_id: str, request: Request):

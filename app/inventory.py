@@ -184,7 +184,7 @@ def usar_na_cidade(satchel: dict, item: str, vida: int, vida_max: int, seed: str
 
 
 CAIDO_SEM_ITENS = ("Você está caído e não consegue beber a poção sozinho. Siga com os testes contra a morte: "
-                   "com 3 sucessos fica estável e se levanta com 1 PV quando a luta acabar. Aí a poção funciona.")
+                   "com 3 sucessos fica estável e se levanta com 1 PV. Aí a poção funciona.")
 
 
 def usar(world: dict, item: str, seed: str, chave: str = "") -> dict:

@@ -3782,3 +3782,29 @@ body:has(#jogo:not([hidden])) > .barra-superior #abrir-feedback { display: none;
     position: absolute; top: 0.2rem; right: 0.2rem; width: 2.75rem; height: 2.75rem; min-height: 0; margin: 0; padding: 0; font-size: 0; }
   #cidade-inventario .inv-palco[data-boneco="pe"]:not([data-ampliado="true"]) .inv-ampliar::before { content: "⤢"; font-size: 1.2rem; line-height: 1; }
 }
+
+/* Caído a 0 PV: a próxima ação possível fica acima do campo de ação, com o atalho para abandonar. */
+#jogo .aviso-caido {
+  margin: 0 0 0.6rem; padding: 0.55rem 0.7rem;
+  border-left: 3px solid var(--carmim); background: color-mix(in srgb, var(--carmim) 8%, transparent);
+}
+#jogo .aviso-caido[hidden] { display: none; }
+#jogo .aviso-caido-texto { margin: 0 0 0.45rem; line-height: 1.45; color: var(--tinta); }
+#jogo .aviso-caido button { min-height: 2.75rem; }
+#jogo .fim-missao-acoes { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+#jogo .fim-missao-acoes > button[hidden] { display: none; }
+
+/* Preparar missão: dificuldade escolhida antes de começar. */
+.prep-dificuldade { margin: 0.8rem 0; padding: 0.5rem 0.75rem 0.7rem; border: 1px solid var(--filete); }
+.prep-dificuldade legend { padding: 0 0.3rem; font: 400 1rem/1.2 var(--titulo); color: var(--tinta); }
+.prep-dificuldade label {
+  display: grid; grid-template-columns: 1.6rem 1fr; column-gap: 0.4rem; align-items: start;
+  min-height: 2.75rem; padding: 0.4rem 0; margin: 0; cursor: pointer;
+  font: 400 1rem/1.4 var(--texto); text-transform: none; letter-spacing: 0; color: var(--tinta);
+}
+.prep-dificuldade input[type="radio"] {
+  grid-row: 1 / 3; width: 1.2rem; height: 1.2rem; min-height: 0; margin: 0.15rem 0 0; padding: 0;
+  accent-color: var(--carmim); display: inline-block;
+}
+.prep-dificuldade label strong { font: 600 1rem/1.3 var(--texto); text-transform: none; letter-spacing: 0; }
+.prep-dificuldade label .muted { grid-column: 2; display: block; font: italic 0.95rem/1.4 var(--texto); text-transform: none; letter-spacing: 0; }
