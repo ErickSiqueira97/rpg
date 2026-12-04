@@ -110,3 +110,14 @@ escolhi, por quê e as alternativas. Tudo pode ser revertido na revisão.
   abandonada não aceita mais turnos, então não serve de cura grátis.
 - **Alternativas**: perguntar também ao abrir uma missão nova (não há o que retomar); abandonar sem a
   segunda confirmação (um toque errado perderia a missão).
+
+## 5. Contas de teste no painel ADM
+
+- **Escolhi**: coluna `is_teste` na conta; o prefixo `novato_` marca na criação e na migração. Com o
+  filtro ligado (padrão), a lista esconde as contas de teste; os contadores de contas e de online contam
+  só jogadores reais **sempre** (mesmo com o filtro desligado), e as contas de teste têm contador próprio.
+  O admin só marca/desmarca, e cada mudança vai para o log do ADM.
+- **Por quê**: o número que importa no painel é o de jogadores de verdade; deixar o total mudar com o
+  filtro confundiria a leitura. Marcar/desmarcar é reversível e não apaga nada.
+- **Alternativas**: detectar teste só pelo nome, sem coluna (não deixaria marcar outras contas); total
+  que acompanha o filtro (mais um número para interpretar).
