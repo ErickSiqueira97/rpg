@@ -161,3 +161,14 @@ jogador.
   realmente decide; a decisão do jogador não precisa de dado, como no SRD (escolha não é teste).
 - **Alternativas**: exigir teste até para a decisão final (puniria quem só escolhe); perguntar à IA se foi
   decisão (a IA foi justamente quem errou).
+
+## 3. Dica da poção e Poção de Cura inicial
+
+- **Escolhi**: **todo herói novo nasce com 1 Poção de Cura** na mochila (criação e prévia do kit). Fichas
+  já criadas não recebem de novo (nada muda em contas antigas). A dica "Poção de Cura" só aparece com
+  Poção de Cura (ou Maior) na mochila da missão, e nenhuma dica aparece depois da tela de Derrota,
+  Vitória, morte ou abandono.
+- **Por quê**: o tutorial da primeira missão ensina a beber a poção; sem ela a dica não faz sentido.
+  Uma poção (2d4+2, 50 Runas) não desequilibra o nível 1 e ainda sobra a do Guardião como recompensa.
+- **Alternativas**: só esconder a dica sem dar poção (o jogador novo nunca vê a mecânica); dar a poção só
+  na primeira missão (mais uma regra escondida).

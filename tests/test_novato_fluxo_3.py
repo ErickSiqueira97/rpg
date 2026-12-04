@@ -37,7 +37,8 @@ async def _heroi_com_pocao(http, store, usuario):
              "atributos": {name: 6 for name in ("forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia")}}
     heroi = (await http.post("/api/personagens", headers=headers, json=sheet)).json()["id"]
     user_id = store.user_by_token(token).id
-    store.mutate_satchel(user_id, heroi, lambda s: (s.update(inventario=[*(s.get("inventario") or []), "Poção de Cura"]) or {"ok": True}))
+    # Herói novo já nasce com 1 Poção de Cura (bugs v97, item 3): garante exatamente uma.
+    store.mutate_satchel(user_id, heroi, lambda s: (s.update(inventario=[*(i for i in s.get("inventario") or [] if i != "Poção de Cura"), "Poção de Cura"]) or {"ok": True}))
     return headers, heroi, user_id
 
 
