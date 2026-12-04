@@ -475,7 +475,22 @@
   document.addEventListener("visibilitychange", function () { if (iniciado) atualizarOnline(); });
 
   // ---------------------------------------------------------------- Narrador hoje
-  // Contador do dia (fuso do jogo): chamadas à IA por provedor, falhas por cota (429) e por timeout.
+  // Por provedor, no dia do jogo: configurado (nunca a chave), chamadas, sucessos, falhas por cota (429),
+  // timeout e formato, tokens e a pausa da fila (provedor esgotado fica fora até a hora mostrada).
+  function hora(segundos) {
+    return new Date(segundos * 1000).toLocaleString("pt-BR", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" });
+  }
+  var MOTIVO_PAUSA = { cota_diaria: "cota do dia", cota_minuto: "limite por minuto", cota_mensal: "créditos do mês",
+                       chave: "chave recusada", modelo: "modelo inexistente" };
+  function textoPausa(p) {
+    if (p.pausaAte) return "Em pausa até " + hora(p.pausaAte) + " (" + (MOTIVO_PAUSA[p.pausaMotivo] || p.pausaMotivo) + ")";
+    if (p.modelosEmPausa && p.modelosEmPausa.length) {
+      return p.modelosEmPausa.length + " de " + p.modelos.length + " modelos em pausa (até " + hora(p.modelosEmPausa[0].pausaAte) + ")";
+    }
+    if (p.configurado === false) return "–";
+    var minuto = p.limiteMinuto ? " · " + p.tokensMinuto + "/" + p.limiteMinuto + " tokens no minuto" : "";
+    return "Livre" + minuto;
+  }
   function atualizarNarrador() {
     api("/api/admin/narrador").then(function (res) {
       if (res.status === 401 || res.status === 403) return restrito();
@@ -485,18 +500,53 @@
       corpo.replaceChildren();
       d.provedores.forEach(function (p) {
         var tr = el("tr");
-        tr.appendChild(celula("Provedor", p.provedor));
+        tr.appendChild(celula("Provedor", p.rotulo || p.provedor));
+        tr.appendChild(celula("Configurado", p.configurado === null ? "–" : (p.configurado ? "Sim" : "Não")));
         tr.appendChild(celula("Chamadas", String(p.chamadas), "num"));
+        tr.appendChild(celula("Sucessos", String(p.sucessos), "num"));
         tr.appendChild(celula("Falhas por cota", String(p.falhasCota), "num"));
         tr.appendChild(celula("Falhas por timeout", String(p.falhasTimeout), "num"));
+        tr.appendChild(celula("Falhas de formato", String(p.falhasFormato), "num"));
+        tr.appendChild(celula("Tokens", String(p.tokens), "num"));
+        tr.appendChild(celula("Pausa", textoPausa(p)));
         corpo.appendChild(tr);
       });
       var t = d.total;
       $("narrador-resumo").textContent = (t.chamadas === 0 ? "Nenhuma chamada à IA hoje (" + d.dia + ")."
-        : "Hoje (" + d.dia + "): " + t.chamadas + " chamadas à IA, " + t.falhasCota + " falhas por cota e "
-          + t.falhasTimeout + " por timeout.") + (d.chamadaUnica ? " Modo: chamada única por turno." : " Modo: duas chamadas por turno.");
+        : "Hoje (" + d.dia + "): " + t.chamadas + " chamadas à IA, " + t.sucessos + " sucessos, " + t.falhasCota
+          + " falhas por cota, " + t.falhasTimeout + " por timeout e " + t.falhasFormato + " de formato.")
+        + (d.chamadaUnica ? " Modo: chamada única por turno." : " Modo: duas chamadas por turno.")
+        + (d.turnosIaPorJogador > 0 ? " Limite por jogador: " + d.turnosIaPorJogador + " turnos com IA por dia." : " Sem limite diário por jogador.");
     }).catch(function () { /* tenta de novo ao abrir a aba */ });
   }
+
+  $("testar-provedores").addEventListener("click", function () {
+    var botao = $("testar-provedores");
+    botao.disabled = true;
+    $("teste-provedores-aviso").textContent = "Testando…";
+    api("/api/admin/narrador/testar", { method: "POST", body: {} }).then(function (res) {
+      if (res.status === 401 || res.status === 403) return restrito();
+      var corpo = $("teste-provedores");
+      corpo.replaceChildren();
+      var resultados = (res.dados && res.dados.resultados) || [];
+      resultados.forEach(function (r) {
+        var tr = el("tr");
+        tr.appendChild(celula("Provedor", r.provedor));
+        tr.appendChild(celula("Modelo", r.modelo));
+        tr.appendChild(celula("Resultado", r.ok ? "OK: " + r.mensagem : "Erro: " + (r.mensagem || r.motivo)
+          + (r.status ? " (HTTP " + r.status + ")" : "")));
+        tr.appendChild(celula("Tempo", r.segundos.toFixed(1) + " s", "num"));
+        corpo.appendChild(tr);
+      });
+      $("teste-provedores-tabela").hidden = resultados.length === 0;
+      var oks = resultados.filter(function (r) { return r.ok; }).length;
+      $("teste-provedores-aviso").textContent = (res.dados && res.dados.aviso)
+        || (oks + " de " + resultados.length + " provedores responderam.");
+      atualizarNarrador();
+    }).catch(function () {
+      $("teste-provedores-aviso").textContent = "Não foi possível testar agora.";
+    }).then(function () { botao.disabled = false; });
+  });
 
   // ---------------------------------------------------------------- Abas
   var relatosCarregados = false;

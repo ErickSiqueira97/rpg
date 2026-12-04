@@ -720,6 +720,19 @@ def _attempts_da_entrada(settings: Settings, entrada: str) -> list[Attempt]:
                       "openrouter ou cloudflare).")
 
 
+def provedores_do_painel(settings: Settings) -> list[dict]:
+    """Os 5 provedores grátis, configurados ou não, com os modelos da fila. Sem chave."""
+    saida = []
+    for nome in ORDEM_PADRAO:
+        try:
+            tentativas = _attempts_da_entrada(settings, nome)
+        except ConfigError:
+            tentativas = []
+        saida.append({"provedor": nome, "rotulo": PROVIDER_LABELS.get(nome, nome),
+                      "configurado": bool(tentativas), "modelos": [t.model for t in tentativas]})
+    return saida
+
+
 def cadeia_do_narrador(settings: Settings) -> list[Attempt]:
     """Ordem de tentativa do pool grátis, lida de NARRADOR_PROVEDORES (ou a ordem padrão).
     Mesmo prompt e mesmo formato para todos; quem chama valida a resposta do mesmo jeito."""
@@ -1025,6 +1038,40 @@ class LiteLLMGateway:
         failure.motivos = tuple(historico) or ("prazo",)
         failure.segundos = round(time.monotonic() - inicio, 1)
         raise failure from last_exc
+
+    async def testar_provedores(self) -> list[dict]:
+        """Painel ADM, "Testar provedores": 1 chamada mínima ao 1º modelo de cada provedor configurado.
+        Devolve ok/erro, motivo, status e tempo. Nunca devolve a chave (o erro passa por redact)."""
+        primeiros: dict[str, Attempt] = {}
+        for tentativa in cadeia_do_narrador(self.settings):
+            primeiros.setdefault(tentativa.provedor, tentativa)
+
+        async def um(tentativa: Attempt) -> dict:
+            t0 = time.monotonic()
+            item = {"provedor": tentativa.provedor, "modelo": tentativa.model, "ok": False, "motivo": "",
+                    "status": None, "segundos": 0.0, "mensagem": ""}
+            try:
+                resposta = await asyncio.wait_for(
+                    self._call(tentativa, [{"role": "user", "content": "Responda apenas: ok"}], stream=False,
+                               max_tokens=32, timeout_override=15),
+                    16,
+                )
+                item["ok"] = True
+                item["mensagem"] = "respondeu" if message_text(resposta).strip() else "respondeu (sem texto)"
+            except Exception as exc:  # noqa: BLE001 - o painel mostra o motivo, sem chave
+                motivo, status = motivo_da_falha(exc)
+                item.update(motivo=motivo, status=status,
+                            mensagem=redact(classify_provider_error(exc, tentativa.label), self.spec.secrets)[:160])
+                if motivo in {"cota", "chave", "modelo"}:
+                    self.fila.registrar_falha(tentativa.provedor, tentativa.model, motivo,
+                                              redact(_error_text(exc), self.spec.secrets), _retry_after(exc))
+            item["segundos"] = round(time.monotonic() - t0, 2)
+            log.info("teste de provedor provedor=%s modelo=%s ok=%s motivo=%s status=%s tempo=%.1fs",
+                     tentativa.provedor, tentativa.model, item["ok"], item["motivo"] or "-", item["status"] or "-",
+                     item["segundos"])
+            return item
+
+        return list(await asyncio.gather(*(um(t) for t in primeiros.values())))
 
     def provedores_livres(self, route: str = "free") -> int:
         """Quantos modelos da fila podem ser chamados agora (sem pausa e com folga no minuto)."""
