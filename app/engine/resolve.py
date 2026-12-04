@@ -1205,6 +1205,9 @@ def _challenge_pass_with_cost(world: dict, sheet: dict, action: str, key: str, c
     entry.update({"resolvido": True, "ultimo": "sucesso", "comCusto": True})
     challenges[key] = entry
     world["desafios"] = challenges
+    recoil = world.pop("_recuoRancor", None)
+    if recoil and roll is not None:
+        roll["psiquico"] = int(recoil)
     world["ultimaAcao"] = action
     world["ultimaRolagem"] = roll
     world["ultimaLinhas"] = [line]
@@ -1642,9 +1645,15 @@ def _recuo_rancor(world: dict, sheet: dict, via_id: str, used: int, seed: str, m
     os outros dados da técnica e para a mesa mostrar o dado com o nome certo."""
     if via_id != "rancor" or used != 1:
         return []
-    recoil = roll_die(roller(seed + "|recuo"), 6)
+    origem = seed + "|recuo"
+    recoil = roll_die(roller(origem), 6)
+    antes = int(world.get("vida") or 0)
     _apply_damage(world, recoil, mode=mode, profile=profile, crit=False, sheet=sheet)
-    return [f"Recuo de Rancor: {recoil} psíquico em si."]
+    depois = max(0, int(world.get("vida") or 0))
+    # A mesa mostra o d6 como "Recuo de Rancor" com a conta e os PV; o resumo leva o valor.
+    anotar(origem, dano={"mod": 0, "bruto": recoil, "final": recoil, "tipo": "psíquico"}, pv={"antes": antes, "depois": depois})
+    world["_recuoRancor"] = recoil
+    return [f"💥 1 natural! -{recoil} de dano psíquico (Recuo de Rancor, d6 = {recoil}). Vida {depois}/{world.get('vidaMax')}."]
 
 
 def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mode: str, profile: str, action: str) -> dict:
@@ -2396,6 +2405,9 @@ def _finish(character, world, sheet, action, linhas, roll, intent, *, success, s
         sheet["inspiracaoGanha"] = True
         linhas.append("✨ Inspiração Heroica disponível.")
     linhas.extend(_daily_call(world, sheet, roll, intent, success))
+    recoil = world.pop("_recuoRancor", None)
+    if recoil and roll is not None:
+        roll["psiquico"] = int(recoil)
     world["ultimaAcao"] = action
     world["ultimaRolagem"] = roll
     world["ultimaLinhas"] = list(linhas)
