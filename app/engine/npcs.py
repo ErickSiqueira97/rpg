@@ -936,6 +936,10 @@ def mundo_publico(world: dict | None) -> dict | None:
     from app.engine.equipment import golpe_do_heroi
 
     publico["golpe"] = golpe_do_heroi(world)
+    # Caído a 0 PV: a próxima ação possível, escrita pelo motor (teste, levantar ou abandonar).
+    from app.engine.resolve import aviso_caido
+
+    publico["avisoCaido"] = aviso_caido(world)
     ultima = publico.get("ultimaResolucao")
     if isinstance(ultima, dict) and isinstance(ultima.get("mundo"), dict):
         publico["ultimaResolucao"] = {**ultima, "mundo": mundo_publico(ultima["mundo"])}
