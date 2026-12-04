@@ -285,4 +285,8 @@ def test_aviso_rapido_tem_lado_oposto_no_css_e_versoes_novas():
     css = (RAIZ / "static" / "gravura.css").read_text(encoding="utf-8")
     assert '.aviso-rapido[data-lado="oposto"]' in css
     html = (RAIZ / "static" / "index.html").read_text(encoding="utf-8")
-    assert "/static/aviso.js?v=3" in html and "/static/app.js?v=95" in html and "gravura.css?v=100" in html
+    import re
+
+    versao = lambda arquivo: int(re.search(re.escape(arquivo) + r"\?v=(\d+)", html).group(1))  # noqa: E731
+    # Versões novas ou mais novas (outra branch por cima pode subir de novo).
+    assert versao("/static/aviso.js") >= 3 and versao("/static/app.js") >= 95 and versao("gravura.css") >= 100

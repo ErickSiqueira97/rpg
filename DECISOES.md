@@ -5,6 +5,8 @@ escolhi, por quê e as alternativas. Tudo pode ser revertido na revisão.
 
 ## Base da branch
 
+- **Atualização**: a pedido da Sasa, a branch foi rebaseada sobre `ajustes-origem-admin-cd-marcos`
+  (309d82a) quando ela chegou ao GitHub. O texto abaixo é a escolha original.
 - **Escolhi**: partir da `main` e mesclar `um-natural-psiquico`.
 - **Por quê**: `ajustes-origem-admin-cd-marcos` ainda não existia no GitHub; outra conversa está criando
   essa branch agora. O Rancor (1d6 psíquico) ainda não estava na `main` e o item 6 pede testes dele.
@@ -55,8 +57,8 @@ escolhi, por quê e as alternativas. Tudo pode ser revertido na revisão.
 
 ## 2. Fugir e negociar no meio da luta
 
-- **Escolhi**: são testes com a CD do árbitro (rótulo → número no motor; padrão "médio" = 13, ou 10
-  para quem é fraco naquilo, como já é a regra). Fuga usa a **melhor** entre Atletismo e Acrobacia do
+- **Escolhi**: são testes com a CD do árbitro (rótulo → número no motor; padrão "médio" = 13; desde a base
+  `ajustes-origem-admin-cd-marcos` a CD não desce mais por causa da ficha, e a fuga segue essa regra). Fuga usa a **melhor** entre Atletismo e Acrobacia do
   herói; negociar usa Persuasão (ou Intimidação, a melhor) — ou a perícia social que o árbitro escolheu.
   Inimigo a metade da vida ou menos: vantagem para negociar. Pés de Corredor: vantagem para fugir.
   - Fuga com sucesso: a luta acaba (inimigos recuam, o herói fica longe), **o inimigo continua vivo** e o

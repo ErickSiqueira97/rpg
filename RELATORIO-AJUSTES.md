@@ -1,6 +1,7 @@
 # Relatório dos ajustes gerais de mecânicas
 
-Branch `ajustes-gerais-mecanicas`. Base: `main` (PR #28) **com a branch `um-natural-psiquico` mesclada**
+Branch `ajustes-gerais-mecanicas`. **Base atual: `ajustes-origem-admin-cd-marcos` (309d82a)**, rebaseada
+quando ela chegou ao GitHub (ver "Rebase" no fim). Base original: `main` (PR #28) **com a branch `um-natural-psiquico` mesclada**
 (o Rancor ainda não tinha ido para a main e o item 6 pede os testes dele). A branch
 `ajustes-origem-admin-cd-marcos`, do prompt anterior, ainda não existia no GitHub quando este trabalho
 começou; por isso a base é a `main`. As decisões de regra estão em [DECISOES.md](DECISOES.md).
@@ -178,17 +179,32 @@ para o log); não há rota de apagar, banir ou editar.
 
 ## Testes
 
-- Python: **1049 passando** (`python -m pytest -q`), 104 deles novos nesta branch
+- Python: **1069 passando** depois do rebase (1049 antes) (`python -m pytest -q`), 104 deles novos nesta branch
   (`tests/test_ajustes_*.py`).
-- JavaScript: **130 passando** (`node --test tests/js/*.test.mjs`), 13 novos
+- JavaScript: **135 passando** depois do rebase (130 antes) (`node --test tests/js/*.test.mjs`), 13 novos
   (`tutorial.test.mjs`, `mesa-etapas-2-4.test.mjs`).
 
 ## O que ficou de fora e por quê
 
 - **Juntar árbitro e narrador numa chamada só**: quebraria a regra de o número do dado vir do servidor
   (o narrador precisa do resultado travado). Detalhe em DECISOES.md.
-- **Regra do lado do narrador sobre quando um inimigo é derrotado** e ajustes de CD/árbitro: estão na
-  outra branch (`ajustes-origem-admin-cd-marcos`); aqui só o motor (fuga/negociação com teste).
+- **Regra do lado do narrador sobre quando um inimigo é derrotado** e ajustes de CD/árbitro: vêm da
+  branch base (`ajustes-origem-admin-cd-marcos`); aqui só o motor (fuga/negociação com teste).
 - **Medição com o provedor de verdade**: os tempos são do provedor simulado; vale conferir os logs
   `turno saga=…` em produção depois de subir.
 - Arte/visual, compras/diamantes/pagamentos e apagar contas: fora do pedido.
+
+## Rebase sobre `ajustes-origem-admin-cd-marcos`
+
+Conflitos resolvidos juntando as duas mudanças:
+
+- `app/narrator.py`: ficaram as regras novas de CD no prompt do árbitro (a CD mede a situação, não a
+  ficha; escala com exemplos), o progresso real do turno para os marcos e o "ferimento sem PV perdido"
+  da base, agora dentro do validador único da reescrita deste trabalho.
+- `app/engine/resolve.py` (falha repetida): ficou o texto da base ("Nada novo acontece neste turno: sem
+  dano e sem mudança de PV", sem a mesa) com a marca `semRodada` daqui, para o inimigo não agir num
+  turno que só repete a falha.
+- Fugir e negociar usam a CD nova da base: "médio" é 13 para todos, sem descer para 10.
+- Versões dos estáticos acima das duas branches: `app.js?v=97`, `gravura.css?v=101` (todas as
+  páginas), `aviso.js?v=3`. O teste da base que fixava `app.js?v=95` e `gravura.css?v=100` passou a
+  aceitar versões iguais ou maiores.
