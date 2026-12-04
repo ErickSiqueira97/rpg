@@ -2,7 +2,8 @@
 
 Só entra quem está em ``ADMIN_USUARIOS`` (docs/admin.md). Sem a variável, ninguém é admin.
 Toda rota ``/api/admin/*`` responde 401 sem login e 403 para quem não é admin.
-As abas de contas e de presença nunca devolvem senha, hash, token ou e-mail. A única escrita é o
+"Ver fichas" mostra, só para ler, a ficha de cada herói de uma conta (a mesma do jogo, com a mochila da
+cidade e a vida da missão em andamento). As abas de contas e de presença nunca devolvem senha, hash, token ou e-mail. A única escrita é o
 "Resetar vida" (de uma conta ou de todos os presos em 0 PV): mexe só na vida da missão em andamento e
 fica registrada em ``admin_log`` e no log do servidor.
 """
@@ -31,6 +32,56 @@ log = logging.getLogger("rpg.admin")
 
 def _linha_reset(r: dict) -> str:
     return f"{r['personagem']}: {r['antes']}/{r['vidaMax']} -> {r['depois']}/{r['vidaMax']}"
+
+
+def _nomes(secao) -> list[dict]:
+    """Itens de uma seção de poderes: só nome e descrição."""
+    itens = (secao or {}).get("itens") if isinstance(secao, dict) else None
+    return [{"nome": str(i.get("nome") or ""), "descricao": str(i.get("descricao") or "")}
+            for i in (itens or []) if isinstance(i, dict) and i.get("nome")]
+
+
+def ficha_admin(store: Store, character, adormecido: bool, missao: dict | None) -> dict:
+    """Ficha só para ler: o mesmo detalhamento da tela do jogo (com a mochila da cidade), resumido."""
+    from app.factory import _character_detail
+
+    satchel = dict(character.satchel) if isinstance(character.satchel, dict) else {}
+    satchel.pop("runas", None)
+    satchel.setdefault("inventario", [])
+    satchel.setdefault("equipados", {})
+    sheet = character.sheet or {}
+    d = _character_detail(character.attributes, sheet, character.archetype, name=character.name,
+                          origin=character.origin, concept=character.concept, world=satchel)
+    ident, prog, poderes = d.get("identidade") or {}, d.get("progresso") or {}, d.get("poderes") or {}
+    vida_max = int(sheet.get("vidaMax") or 0) or max(1, 8 + int(character.attributes.get("vigor") or 0))
+    return {
+        "nome": character.name,
+        "raca": ident.get("raca") or "",
+        "classe": ident.get("classe") or "",
+        "subclasse": ident.get("subclasse") or "",
+        "origem": ident.get("origem") or "",
+        "adormecido": adormecido,
+        "nivel": int(sheet.get("nivel") or 1),
+        "xp": int(prog.get("xp") or 0),
+        "xpProximoNivel": prog.get("xpProximoNivel"),
+        "vida": missao["vida"] if missao else vida_max,
+        "vidaMax": missao["vidaMax"] if missao and missao["vidaMax"] else vida_max,
+        "emMissao": missao is not None,
+        "peMax": int((d.get("recursos") or {}).get("peMax") or 0),
+        "runas": store.wallet_balance("personagem", character.id, "runas"),
+        "atributos": [{"nome": a["nome"], "total": a["total"], "modificador": a["modificador"]}
+                      for a in d.get("atributos") or []],
+        "estatisticas": [{"nome": e["nome"], "valor": e["valor"]} for e in d.get("estatisticas") or []],
+        "pericias": [p["nome"] for p in d.get("pericias") or []],
+        "habilidades": _nomes(poderes.get("habilidadesNivel1")),
+        "tecnicas": _nomes(poderes.get("tecnicas")) or _nomes(poderes.get("deck")),
+        "equipados": [{"espaco": e.get("slotNome") or "", "nome": e.get("nome") or ""}
+                      for e in (d.get("equipamento") or {}).get("equipados") or []],
+        "mochila": [{"nome": m.get("nome") or "", "quantidade": int(m.get("quantidade") or 1),
+                     "raridade": m.get("raridadeNome") or ""}
+                    for m in (d.get("inventario") or {}).get("mochila") or []],
+        "bau": len(satchel.get("bau") or []),
+    }
 
 
 def eh_admin(settings: Settings, username: str) -> bool:
@@ -158,6 +209,22 @@ def instalar_rotas_admin(app: FastAPI, store: Store, settings: Settings,
         missoes = [m for m in store.admin_missoes_em_andamento() if m["vida"] <= 0]
         resultados = store.admin_resetar_vida(missoes, user.username, clock())
         return _resposta_reset(user, resultados, "Nenhum herói preso em 0 PV.")
+
+    @app.get("/api/admin/contas/{usuario}/fichas")
+    async def admin_fichas(usuario: str, request: Request):
+        """Fichas dos heróis da conta (não apagados), só para ler. Nada muda e nada secreto sai."""
+        user = admin(request)
+        if isinstance(user, JSONResponse):
+            return user
+        alvo = store.user_by_username(usuario[:BUSCA_MAX])
+        if alvo is None:
+            return _erro(404, "nao_encontrado", "Conta não encontrada.")
+        adormecidos = set(store.character_slots(alvo.id, clock())["adormecidos"])
+        missoes: dict[str, dict] = {}
+        for m in store.admin_missoes_em_andamento([alvo.id]):
+            missoes.setdefault(m["personagemId"], m)  # a mais recente de cada herói
+        fichas = [ficha_admin(store, c, c.id in adormecidos, missoes.get(c.id)) for c in store.list_characters(alvo.id)]
+        return JSONResponse({"usuario": alvo.username, "fichas": fichas}, headers={"Cache-Control": "no-store"})
 
     @app.get("/api/admin/online")
     async def admin_online(request: Request):

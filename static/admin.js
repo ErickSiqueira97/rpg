@@ -174,7 +174,18 @@
     tr.appendChild(statusCelula(c.online));
     var p = c.principal;
     tr.appendChild(celula("Personagem principal", p ? p.nome + (p.nivel ? " · nível " + p.nivel : "") : "—"));
-    tr.appendChild(celula("Personagens", String(c.personagens), "num"));
+    var qtd = celula("Personagens", null, "num");
+    var qtdCaixa = el("div", "qtd-fichas");
+    qtdCaixa.appendChild(el("span", null, String(c.personagens)));
+    if (c.personagens > 0) {
+      var ver = el("button", "ver-ficha", c.personagens === 1 ? "Ver ficha" : "Ver fichas");
+      ver.type = "button";
+      ver.setAttribute("aria-label", "Ver fichas de " + c.usuario);
+      ver.addEventListener("click", function () { abrirFichas(c.usuario, ver); });
+      qtdCaixa.appendChild(ver);
+    }
+    qtd.appendChild(qtdCaixa);
+    tr.appendChild(qtd);
     tr.appendChild(celula("Admin", c.admin ? "Sim" : "Não"));
     tr.appendChild(vidaCelula(c));
     return tr;
@@ -207,6 +218,82 @@
     td.appendChild(caixa);
     return td;
   }
+
+  // ---------------------------------------------------------------- Ver fichas (só leitura)
+  function secaoFicha(titulo, filhos) {
+    var sec = el("section", "ficha-secao");
+    sec.appendChild(el("h4", null, titulo));
+    filhos.forEach(function (f) { sec.appendChild(f); });
+    return sec;
+  }
+
+  function listaSimples(itens, vazio) {
+    if (!itens.length) return el("p", "muted", vazio);
+    var ul = el("ul", "ficha-lista");
+    itens.forEach(function (t) { ul.appendChild(el("li", null, t)); });
+    return ul;
+  }
+
+  function sinal(n) { return (n >= 0 ? "+" : "") + n; }
+
+  function desenharFicha(f) {
+    var art = el("article", "ficha-adm");
+    var topo = el("header");
+    topo.appendChild(el("h3", null, f.nome));
+    var linha = [f.raca, f.classe + (f.subclasse ? " (" + f.subclasse + ")" : ""), "nível " + f.nivel].filter(Boolean).join(" · ");
+    topo.appendChild(el("p", "ficha-sub", linha + (f.adormecido ? " · adormecido" : "")));
+    if (f.origem) topo.appendChild(el("p", "muted", "Origem: " + f.origem));
+    art.appendChild(topo);
+
+    var nums = el("dl", "ficha-nums");
+    [["Vida", f.vida + "/" + f.vidaMax + (f.emMissao ? " (missão)" : ""), f.emMissao && f.vida <= 0],
+     ["XP", f.xp + (f.xpProximoNivel ? " / " + f.xpProximoNivel : ""), false],
+     ["PE", String(f.peMax), false],
+     ["Runas", String(f.runas), false]].concat(
+      f.estatisticas.filter(function (e) { return e.nome !== "PV"; }).map(function (e) { return [e.nome, String(e.valor), false]; })
+    ).forEach(function (par) {
+      var caixa = el("div", par[2] ? "presa" : null);
+      caixa.appendChild(el("dt", null, par[0]));
+      caixa.appendChild(el("dd", null, par[1]));
+      nums.appendChild(caixa);
+    });
+    art.appendChild(nums);
+
+    var attrs = el("dl", "ficha-attrs");
+    f.atributos.forEach(function (a) {
+      var caixa = el("div");
+      caixa.appendChild(el("dt", null, a.nome));
+      caixa.appendChild(el("dd", null, a.total + " (" + sinal(a.modificador) + ")"));
+      attrs.appendChild(caixa);
+    });
+    art.appendChild(secaoFicha("Atributos", [attrs]));
+    art.appendChild(secaoFicha("Equipado", [listaSimples(f.equipados.map(function (e) { return e.espaco + ": " + e.nome; }), "Nada equipado.")]));
+    art.appendChild(secaoFicha("Mochila", [listaSimples(f.mochila.map(function (m) {
+      return m.nome + (m.quantidade > 1 ? " ×" + m.quantidade : "") + (m.raridade && m.raridade !== "Comum" ? " · " + m.raridade : "");
+    }), "Mochila vazia.")].concat(f.bau ? [el("p", "muted", f.bau + (f.bau === 1 ? " item no baú." : " itens no baú."))] : [])));
+    art.appendChild(secaoFicha("Perícias", [listaSimples(f.pericias, "Nenhuma.")]));
+    art.appendChild(secaoFicha("Habilidades", [listaSimples(f.habilidades.map(function (h) { return h.nome + (h.descricao ? ": " + h.descricao : ""); }), "Nenhuma.")]));
+    if (f.tecnicas.length) art.appendChild(secaoFicha("Técnicas", [listaSimples(f.tecnicas.map(function (t) { return t.nome; }), "")]));
+    return art;
+  }
+
+  function abrirFichas(usuario, botao) {
+    var d = $("fichas-dialog");
+    var corpo = $("fichas-corpo");
+    $("fichas-titulo").textContent = "Fichas de " + usuario;
+    corpo.replaceChildren(el("p", "resumo", "Carregando…"));
+    if (!d.open) d.showModal();
+    api("/api/admin/contas/" + encodeURIComponent(usuario) + "/fichas").then(function (res) {
+      if (res.status === 401 || res.status === 403) { d.close(); return restrito(); }
+      if (res.status !== 200) { corpo.replaceChildren(el("p", "resumo", res.dados.mensagem || "Erro ao carregar.")); return; }
+      corpo.replaceChildren();
+      if (!res.dados.fichas.length) corpo.appendChild(el("p", "resumo", "Nenhum herói nesta conta."));
+      res.dados.fichas.forEach(function (f) { corpo.appendChild(desenharFicha(f)); });
+    }).catch(function () { corpo.replaceChildren(el("p", "resumo", "Sem conexão com o servidor.")); });
+    d.addEventListener("close", function volta() { d.removeEventListener("close", volta); if (botao && botao.isConnected) botao.focus(); });
+  }
+  $("fichas-fechar").addEventListener("click", function () { $("fichas-dialog").close(); });
+  $("fichas-dialog").addEventListener("click", function (e) { if (e.target === $("fichas-dialog")) $("fichas-dialog").close(); });
 
   function confirmarReset(texto) {
     var d = $("confirmar-reset");
