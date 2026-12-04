@@ -8,6 +8,7 @@ import logging
 import os
 import re
 import time
+from contextvars import ContextVar
 from dataclasses import dataclass
 
 from app.config import ConfigError, Settings, expose_provider_errors
@@ -19,6 +20,7 @@ PROVIDER_LABELS = {
     "openrouter": "OpenRouter",
     "cloudflare": "Cloudflare",
     "groq": "Groq",
+    "huggingface": "HuggingFace",
     "deepseek": "DeepSeek",
     "fake": "Falso",
 }
@@ -115,7 +117,10 @@ def motivo_da_falha(exc: BaseException) -> tuple[str, int | None]:
         if "cortado" in text:
             return "stream_cortado", status
         return "sem_texto", status
-    if status == 429 or any(t in text for t in ("ratelimit", "rate limit", "resource_exhausted", "resource has been exhausted", "quota")):
+    if status in (402, 429) or any(t in text for t in ("ratelimit", "rate limit", "resource_exhausted",
+                                                       "resource has been exhausted", "quota",
+                                                       "exceeded your monthly included credits",
+                                                       "insufficient credits", "payment required")):
         return "cota", status or 429
     if status in (401, 403) or any(t in text for t in ("api key", "api_key", "invalid key", "unauthenticated", "permission denied")):
         return "chave", status
@@ -163,6 +168,11 @@ def _retry_after(exc: BaseException | None) -> float | None:
                 pass
         inner = getattr(current, "original_exception", None)
         current = inner if isinstance(inner, BaseException) else current.__cause__
+    if exc is not None:
+        # Gemini manda a espera no corpo: "Please retry in 23.4s" ou "retryDelay": "23s".
+        achado = re.search(r"(?:retry in|retrydelay\W{0,4})\s*([0-9]+(?:\.[0-9]+)?)\s*s", _error_text(exc))
+        if achado:
+            return float(achado.group(1))
     return None
 
 
@@ -291,6 +301,17 @@ def log_startup(settings: Settings) -> None:
             configured.append(name)
         else:
             log.info("Provedor sem chave: %s (modelo previsto %s)", name, model)
+    for name, ready, model in (("Groq", bool(settings.groq_api_key), settings.groq_model),
+                               ("HuggingFace", bool(settings.hf_token), settings.hf_model)):
+        log.info("Provedor %s: %s (modelo %s)", "configurado" if ready else "sem chave", name, model)
+        if ready:
+            configured.append(name)
+    cadeia = cadeia_do_narrador(settings)
+    log.info("Narrador: fila de provedores %s; chamada única=%s; orçamento do turno %.0fs",
+             " > ".join(f"{a.label}:{a.model}" for a in cadeia) or "(vazia)",
+             "sim" if settings.narrador_chamada_unica else "não", settings.narrador_orcamento_segundos)
+    if cadeia and cadeia[0].provedor != "gemini" and settings.gemini_api_key:
+        log.warning("NARRADOR_PROVEDORES não começa pelo Gemini: o principal deveria ser o Gemini.")
     if settings.paid_api_key:
         log.info("Rota paga configurada: modelo %s", settings.paid_model)
     else:
@@ -437,6 +458,9 @@ def build_spec(settings: Settings) -> RouterSpec:
     if paid_params is not None:
         model_list.append({"model_name": PAID_ENTRY, "litellm_params": paid_params})
         paid_entry = PAID_ENTRY
+    for tentativa in cadeia_do_narrador(settings):
+        if tentativa.provedor and tentativa.provedor not in providers:
+            providers.append(tentativa.provedor)
     return RouterSpec(
         model_list=model_list,
         fallbacks=fallbacks,
@@ -541,6 +565,10 @@ class FakeGateway:
                     model=f"fake-{route}",
                 )
                 return
+            if '"narrativa":{"cena"' in (messages[0].get("content") or ""):
+                # Chamada única (NARRADOR_CHAMADA_UNICA=1): a decisão e as narrações no mesmo JSON.
+                yield Piece(text=fake_unica(messages), model=f"fake-{route}")
+                return
             yield Piece(text=fake_intent(messages), model=f"fake-{route}")
             return
         # Só no preview: RPG_LLM_FAKE_ATRASO=segundos imita a demora do narrador de verdade.
@@ -552,6 +580,19 @@ class FakeGateway:
             '<estado>\n{"beat":"A névoa se moveu.","quando":"depois"}\n</estado>'
         )
         yield Piece(text=text, model=f"fake-{route}")
+
+
+FAKE_CENA = "A névoa se move e a cena espera a sua próxima ação."
+
+
+def fake_unica(messages: list[dict[str, str]]) -> str:
+    """Resposta única falsa: a intenção de fake_intent mais a mesma cena para qualquer resultado."""
+    decisao = json.loads(fake_intent(messages[-1:]))
+    com_teste = decisao["teste"]["tipo"] != "nenhum"
+    decisao["narrativa"] = {"cena": "" if com_teste else FAKE_CENA,
+                            "sucesso": FAKE_CENA if com_teste else "", "falha": FAKE_CENA if com_teste else ""}
+    decisao["estado"] = {"beat": "A névoa se moveu.", "quando": "depois"}
+    return json.dumps(decisao, ensure_ascii=False)
 
 
 def fake_intent(messages: list[dict[str, str]]) -> str:
@@ -591,7 +632,7 @@ class UnconfiguredGateway:
             )
         raise NarratorUnavailable(
             "Nenhum provedor do pool grátis está configurado. "
-            "Defina a chave do Gemini, do OpenRouter ou do Cloudflare.",
+            "Defina a chave do Gemini, do Groq, do Hugging Face, do OpenRouter ou do Cloudflare.",
             public=True,
         )
 
@@ -611,10 +652,76 @@ class Attempt:
     model: str
     api_key: str
     api_base: str = ""
+    # Chave curta do provedor (gemini, groq, huggingface, openrouter, cloudflare): log e contador do ADM.
+    provedor: str = ""
+
+
+HF_BASE = "https://router.huggingface.co/v1"
+# Ordem padrão do pool grátis quando NARRADOR_PROVEDORES está vazio. O Gemini é sempre o principal.
+ORDEM_PADRAO = ("gemini", "groq", "huggingface", "openrouter", "cloudflare")
+_APELIDOS = {"hf": "huggingface", "hugging_face": "huggingface", "google": "gemini", "cf": "cloudflare"}
+
+
+def _entradas(settings: Settings) -> list[str]:
+    return [p.strip() for p in (settings.narrador_provedores or "").split(",") if p.strip()] or list(ORDEM_PADRAO)
+
+
+def _attempts_da_entrada(settings: Settings, entrada: str) -> list[Attempt]:
+    """Um item de NARRADOR_PROVEDORES ("groq" ou "groq/openai/gpt-oss-120b") vira as tentativas dele.
+    Provedor sem chave: nenhuma (é pulado sem quebrar)."""
+    nome, _, modelo = entrada.partition("/")
+    nome = _APELIDOS.get(nome.strip().lower(), nome.strip().lower())
+    modelo = modelo.strip()
+    if nome == "gemini":
+        if not settings.gemini_api_key:
+            return []
+        modelos = [normalize_gemini(modelo)] if modelo else gemini_model_chain(settings)
+        return [Attempt("Gemini", m, settings.gemini_api_key, provedor="gemini") for m in modelos]
+    if nome == "groq":
+        if not settings.groq_api_key:
+            return []
+        return [Attempt("Groq", "groq/" + (modelo or settings.groq_model), settings.groq_api_key, provedor="groq")]
+    if nome == "huggingface":
+        if not settings.hf_token:
+            return []
+        # Hugging Face Inference Providers pela API compatível com OpenAI (router.huggingface.co/v1).
+        return [Attempt("HuggingFace", "openai/" + (modelo or settings.hf_model), settings.hf_token, HF_BASE,
+                        provedor="huggingface")]
+    if nome == "openrouter":
+        if not settings.openrouter_api_key:
+            return []
+        return [Attempt("OpenRouter", normalize_openrouter(modelo or settings.openrouter_model),
+                        settings.openrouter_api_key, provedor="openrouter")]
+    if nome == "cloudflare":
+        if not (settings.cloudflare_api_key and settings.cloudflare_account_id):
+            return []
+        base = f"https://api.cloudflare.com/client/v4/accounts/{settings.cloudflare_account_id}/ai/v1"
+        return [Attempt("Cloudflare", normalize_cloudflare(modelo or settings.cloudflare_model),
+                        settings.cloudflare_api_key, base, provedor="cloudflare")]
+    raise ConfigError(f"NARRADOR_PROVEDORES: provedor desconhecido \"{nome}\" (use gemini, groq, huggingface, "
+                      "openrouter ou cloudflare).")
+
+
+def cadeia_do_narrador(settings: Settings) -> list[Attempt]:
+    """Ordem de tentativa do pool grátis, lida de NARRADOR_PROVEDORES (ou a ordem padrão).
+    Mesmo prompt e mesmo formato para todos; quem chama valida a resposta do mesmo jeito."""
+    cadeia: list[Attempt] = []
+    vistos: set[str] = set()
+    for entrada in _entradas(settings):
+        try:
+            tentativas = _attempts_da_entrada(settings, entrada)
+        except ConfigError as exc:
+            log.warning("narrador: item ignorado em NARRADOR_PROVEDORES (%s): %s", entrada, exc)
+            continue
+        for tentativa in tentativas:
+            if tentativa.model not in vistos:
+                vistos.add(tentativa.model)
+                cadeia.append(tentativa)
+    return cadeia
 
 
 def attempts_for(settings: Settings, route: str) -> list[Attempt]:
-    """Ordem de tentativa. Os dois ids do Gemini usam a mesma chave."""
+    """Ordem de tentativa. Os ids do Gemini usam a mesma chave."""
     if route == "fallback":
         return attempts_for(settings, "free")[1:]
     if route == "paid":
@@ -626,20 +733,14 @@ def attempts_for(settings: Settings, route: str) -> list[Attempt]:
                 settings.paid_model,
                 settings.paid_api_key,
                 settings.paid_api_base,
+                provedor=provider_of(settings.paid_model),
             )
         ]
-    attempts: list[Attempt] = []
-    for model in gemini_model_chain(settings):
-        attempts.append(Attempt("Gemini", model, settings.gemini_api_key))
-    if settings.openrouter_api_key:
-        attempts.append(
-            Attempt("OpenRouter", normalize_openrouter(settings.openrouter_model), settings.openrouter_api_key)
-        )
-    if settings.cloudflare_api_key and settings.cloudflare_account_id:
-        model = normalize_cloudflare(settings.cloudflare_model)
-        base = f"https://api.cloudflare.com/client/v4/accounts/{settings.cloudflare_account_id}/ai/v1"
-        attempts.append(Attempt("Cloudflare", model, settings.cloudflare_api_key, base))
-    return attempts
+    return cadeia_do_narrador(settings)
+
+
+# Uso de IA do turno em andamento (o narrador abre a lista no começo do turno e lê no fim, para o log).
+USO_DO_TURNO: ContextVar[list | None] = ContextVar("uso_do_turno", default=None)
 
 
 def message_text(response: object) -> str:
@@ -667,6 +768,8 @@ class LiteLLMGateway:
     suporta_ao_vivo = True
 
     def __init__(self, spec: RouterSpec, settings: Settings, complete=None, pause=None):
+        # contador(provedor, evento) com evento chamada | cota | timeout (o app liga no banco, painel ADM).
+        self.contador = None
         self.spec = spec
         self.settings = settings
         self.complete = complete or _litellm_complete
@@ -674,11 +777,23 @@ class LiteLLMGateway:
         # Espera do backoff ao vivo: a pausa injetada (testes) ou a espera exata.
         self.esperar = pause or asyncio.sleep
 
+    # O narrador passa o prazo do turno (monotonic) e o max_tokens de cada chamada.
+    suporta_prazo = True
+
     async def stream(self, route: str, messages: list[dict[str, str]], *, expect: str = "prose",
-                     temperature: float | None = None, live: bool = False):
+                     temperature: float | None = None, live: bool = False, prazo: float | None = None,
+                     max_tokens: int | None = None):
         attempts = attempts_for(self.settings, route)
         if live and attempts:
-            async for piece in self._stream_live(attempts, messages, expect=expect, temperature=temperature):
+            if prazo is not None and prazo - time.monotonic() < 1.0:
+                # O turno já gastou o orçamento: nem chama (o narrador fecha com a reserva).
+                failure = NarratorUnavailable(NARRADOR_PERDIDO, public=True, reason=NARRADOR_PERDIDO)
+                failure.transient = True
+                failure.motivos = ("prazo",)
+                failure.segundos = 0.0
+                raise failure
+            async for piece in self._stream_live(attempts, messages, expect=expect, temperature=temperature,
+                                                 prazo=prazo, max_tokens=max_tokens):
                 yield piece
             return
         if not attempts:
@@ -689,7 +804,7 @@ class LiteLLMGateway:
                 )
             raise NarratorUnavailable(
                 "Nenhum provedor do pool grátis está configurado. "
-                "Defina a chave do Gemini, do OpenRouter ou do Cloudflare.",
+                "Defina a chave do Gemini, do Groq, do Hugging Face, do OpenRouter ou do Cloudflare.",
                 public=True,
             )
         deadline = time.monotonic() + self.settings.turn_budget_seconds
@@ -699,9 +814,12 @@ class LiteLLMGateway:
             if time.monotonic() >= deadline:
                 break
             log.info("Narrando rota=%s provedor=%s modelo=%s", route, attempt.label, attempt.model)
+            entrada = self._entrada(attempt)
+            t0 = time.monotonic()
             try:
                 pieces = await self._one(attempt, messages, deadline, expect=expect, temperature=temperature)
             except Exception as exc:
+                self._fechar(entrada, motivo_da_falha(exc)[0], t0)
                 last_exc = exc
                 last_attempt = attempt
                 if not is_transient(exc):
@@ -712,6 +830,7 @@ class LiteLLMGateway:
                     type(unwrap_provider_error(exc)).__name__,
                 )
                 continue
+            self._fechar(entrada, "ok", t0, pieces)
             for piece in pieces:
                 yield piece
             return
@@ -729,64 +848,74 @@ class LiteLLMGateway:
             failure.transient = True
         raise failure from last_exc
 
-    async def _stream_live(self, attempts: list[Attempt], messages, *, expect: str, temperature: float | None):
+    async def _stream_live(self, attempts: list[Attempt], messages, *, expect: str, temperature: float | None,
+                           prazo: float | None = None, max_tokens: int | None = None):
         """Turno ao vivo: cada pedaço sai na hora em que chega (o jogador lê enquanto o narrador escreve).
 
-        v99 (RELATORIO-AJUSTES.md, "Ajustes do narrador da versão 99"):
-        - 1º token em ``llm_first_token_live_seconds`` (20 s) e chamada inteira em ``llm_call_seconds`` (40 s);
-        - até ``llm_live_tries`` tentativas dentro de ``llm_live_budget_seconds`` (42 s) por etapa;
-        - 429/503: espera curta antes da próxima (backoff) e passa ao modelo reserva (cota é por modelo);
-        - timeout: repete 1 vez só; chave inválida: não repete; modelo inexistente: pula para o próximo;
-        - resposta mal formada ou stream cortado: a próxima tentativa vai **sem streaming**;
-        - cada falha vai para o log com motivo, status HTTP e tempo (sem chave nem texto do jogador).
+        Ajustes de cota (RELATORIO-AJUSTES.md, "Ajustes de cota do narrador"):
+        - um orçamento só para o turno (``prazo``, ~20 s), dividido entre os provedores da fila;
+        - 429/cota, 503, modelo inexistente, chave inválida ou resposta ruim: **passa na hora** para o
+          próximo provedor da fila (NARRADOR_PROVEDORES), sem esperar; provedor sem chave nem entra na fila;
+        - 1º texto lento: o provedor tem o prazo de 1º token menos uma reserva para o próximo; 2 timeouts
+          encerram (o turno vai para a narração de reserva em vez de esperar 40 s);
+        - todos com 429: no máximo 1 retentativa curta, respeitando o Retry-After (até
+          NARRADOR_RETRY_MAX_SEGUNDOS), se ainda couber no prazo;
+        - cada tentativa vai para o log (provedor, modelo, motivo, status, tempo) e para o contador do dia.
         Se a tentativa que já mandou texto falhar, sai um ``Piece(reset=True)`` para quem lê descartar o
         rascunho. Sem nenhuma resposta boa: ``NarratorUnavailable`` com a mensagem amigável.
         """
         inicio = time.monotonic()
         orcamento = inicio + max(1.0, self.settings.llm_live_budget_seconds)
-        maximo = max(1, int(self.settings.llm_live_tries))
-        modelos = list(attempts)
-        indice = 0
+        if prazo is not None:
+            orcamento = min(orcamento, prazo)
+        fila = list(attempts)
         timeouts = 0
         sem_stream = False
         parcial: list[Piece] = []
         last_exc: BaseException | None = None
-        last_attempt = modelos[0]
-        motivo = "outro"
+        last_attempt = fila[0]
         historico: list[str] = []
-        for number in range(1, maximo + 1):
-            restante = orcamento - time.monotonic()
-            if number > 1 and restante < 1.0:
-                break
-            attempt = modelos[min(indice, len(modelos) - 1)]
+        cotas: list[tuple[Attempt, float | None]] = []
+        estado = {"parcial": parcial}
+
+        async def tentar(attempt: Attempt, numero: int, ultimo: bool):
+            nonlocal last_exc, last_attempt, sem_stream, timeouts
             last_attempt = attempt
-            deadline = time.monotonic() + min(self.settings.llm_call_seconds, max(1.0, restante))
-            log.info("Narrando ao vivo tentativa=%d provedor=%s modelo=%s stream=%s", number, attempt.label,
+            restante = orcamento - time.monotonic()
+            reserva = 0.0 if ultimo else min(self.settings.narrador_reserva_segundos, restante / 2)
+            deadline = time.monotonic() + min(self.settings.llm_call_seconds, max(0.5, restante))
+            primeiro = min(self.settings.llm_first_token_live_seconds, max(0.5, restante - reserva))
+            log.info("Narrando ao vivo tentativa=%d provedor=%s modelo=%s stream=%s", numero, attempt.label,
                      attempt.model, "nao" if sem_stream else "sim")
+            entrada = self._entrada(attempt)
             t0 = time.monotonic()
             pieces: list[Piece] = []
             sent_text = False
             try:
                 if sem_stream:
                     piece = await self._live_sem_stream(attempt, messages, deadline, expect=expect,
-                                                        temperature=temperature)
+                                                        temperature=temperature, max_tokens=max_tokens)
                     pieces.append(piece)
                     sent_text = bool(piece.text)
                     yield piece
                 else:
                     async for piece in self._stream_attempt(attempt, messages, deadline, expect=expect,
-                                                            temperature=temperature, hard_deadline=True):
+                                                            temperature=temperature, hard_deadline=True,
+                                                            first_limit=primeiro, max_tokens=max_tokens):
                         pieces.append(piece)
                         sent_text = sent_text or bool(piece.text)
                         yield piece
                 if _usable(pieces, expect):
                     if expect != "prose" or not _prosa_cortada(pieces):
-                        if number > 1:
-                            log.info("narrador ao vivo respondeu tentativa=%d modelo=%s tempo=%.1fs total=%.1fs",
-                                     number, attempt.model, time.monotonic() - t0, time.monotonic() - inicio)
+                        self._fechar(entrada, "ok", t0, pieces)
+                        if numero > 1:
+                            log.info("narrador ao vivo respondeu tentativa=%d provedor=%s modelo=%s tempo=%.1fs "
+                                     "total=%.1fs", numero, attempt.label, attempt.model, time.monotonic() - t0,
+                                     time.monotonic() - inicio)
+                        estado["ok"] = True
                         return
                     # Texto bom, mas cortado no meio: guarda como reserva e tenta inteiro, sem stream.
-                    parcial = list(pieces)
+                    estado["parcial"] = list(pieces)
                     raise RespostaRuim("stream cortado")
                 _log_empty_prose(attempt, pieces)
                 raise RespostaRuim("json inválido" if expect == "json" and _texto(pieces).strip() else "sem prosa")
@@ -794,38 +923,58 @@ class LiteLLMGateway:
                 last_exc = exc
                 motivo, status = motivo_da_falha(exc)
                 historico.append(motivo)
+                self._fechar(entrada, motivo, t0, pieces)
                 log.warning(
                     "narrador ao vivo falhou tentativa=%d provedor=%s modelo=%s motivo=%s status=%s tempo=%.1fs "
                     "finish=%s erro=%s",
-                    number, attempt.label, attempt.model, motivo, status or "-", time.monotonic() - t0,
+                    numero, attempt.label, attempt.model, motivo, status or "-", time.monotonic() - t0,
                     next((p.finish_reason for p in reversed(pieces) if p.finish_reason), "-"),
                     redact(type(unwrap_provider_error(exc)).__name__ + ": " + str(unwrap_provider_error(exc))[:160],
                            self.spec.secrets),
                 )
-                if motivo == "chave":
-                    if sent_text:
-                        yield Piece(reset=True)
-                    raise self._failure(exc, attempt.label, attempt.model) from exc
-                if motivo == "modelo" and indice + 1 >= len(modelos):
-                    if sent_text:
-                        yield Piece(reset=True)
-                    raise self._failure(exc, attempt.label, attempt.model) from exc
-            if sent_text:
-                yield Piece(reset=True)
-            # Próxima tentativa: como e onde.
-            if motivo in {"timeout_1o_token", "timeout"}:
-                timeouts += 1
-                if timeouts >= 2:
-                    break  # o provedor está lento: uma 2ª espera longa já é o limite
-            if motivo in {"sem_texto", "json_invalido", "stream_cortado"}:
-                sem_stream = True
-            if motivo in {"cota", "servidor", "modelo", "timeout_1o_token", "timeout"} and len(modelos) > 1:
-                indice = (indice + 1) % len(modelos)
-            if number < maximo and motivo in {"cota", "servidor"}:
-                espera = _backoff(motivo, number, last_exc)
-                if time.monotonic() + espera + 1.0 < orcamento:
-                    log.info("narrador espera %.1fs antes da tentativa %d (motivo=%s)", espera, number + 1, motivo)
+                if sent_text:
+                    yield Piece(reset=True)
+                if motivo == "cota":
+                    cotas.append((attempt, _retry_after(exc)))
+                if motivo in {"timeout_1o_token", "timeout"}:
+                    timeouts += 1
+                if motivo in {"sem_texto", "json_invalido", "stream_cortado"}:
+                    sem_stream = True
+
+        numero = 0
+        chaves_ruins: set[str] = set()
+        for indice, attempt in enumerate(fila):
+            if numero and orcamento - time.monotonic() < 1.0:
+                break
+            if timeouts >= 2:
+                break  # dois provedores lentos: o resto do prazo não dá para um terceiro
+            if attempt.api_key in chaves_ruins:
+                continue  # chave recusada: os outros modelos da mesma chave também seriam
+            if numero and historico and historico[-1] == "chave":
+                chaves_ruins.add(last_attempt.api_key)
+                if attempt.api_key in chaves_ruins:
+                    continue
+            numero += 1
+            async for piece in tentar(attempt, numero, indice == len(fila) - 1):
+                yield piece
+            if estado.get("ok"):
+                return
+        # Todos responderam 429: uma retentativa curta, respeitando o Retry-After, se couber no prazo.
+        if historico and historico[-1] == "cota" and cotas and set(historico) <= {"cota", "servidor", "chave", "modelo"}:
+            limite = self.settings.narrador_retry_max_segundos
+            escolha = next(((a, ra) for a, ra in cotas if ra is None or ra <= limite), None)
+            if escolha is not None:
+                attempt, ra = escolha
+                espera = 1.0 if ra is None else ra
+                if time.monotonic() + espera + 2.0 < orcamento:
+                    log.info("narrador espera %.1fs (Retry-After) e tenta 1 vez %s", espera, attempt.model)
                     await self.esperar(espera)
+                    numero += 1
+                    async for piece in tentar(attempt, numero, True):
+                        yield piece
+                    if estado.get("ok"):
+                        return
+        parcial = estado.get("parcial") or []
         if parcial and _usable(parcial, expect):
             # Nenhuma tentativa inteira: fica a narração que chegou cortada (melhor que "se perdeu").
             log.warning("narrador ao vivo usa a resposta cortada modelo=%s tentativas=%s", last_attempt.model,
@@ -833,21 +982,55 @@ class LiteLLMGateway:
             for piece in parcial:
                 yield piece
             return
+        if historico and set(historico) <= {"chave"}:
+            raise self._failure(last_exc, last_attempt.label, last_attempt.model) from last_exc
         mensagem = NARRADOR_OCUPADO if historico and historico[-1] == "cota" else NARRADOR_PERDIDO
         failure = NarratorUnavailable(mensagem, public=True, provider=last_attempt.label,
                                       model=last_attempt.model, reason=mensagem)
         failure.transient = True
-        failure.motivos = tuple(historico)
+        failure.motivos = tuple(historico) or ("prazo",)
         failure.segundos = round(time.monotonic() - inicio, 1)
         raise failure from last_exc
 
+    def _entrada(self, attempt: Attempt) -> dict:
+        """Uma chamada à IA: entra no uso do turno (log) e no contador do dia (painel ADM)."""
+        entrada = {"provedor": attempt.provedor or provider_of(attempt.model), "modelo": attempt.model,
+                   "motivo": "pendente", "segundos": 0.0}
+        uso = USO_DO_TURNO.get()
+        if uso is not None:
+            uso.append(entrada)
+        self._contar(entrada["provedor"], "chamada")
+        return entrada
+
+    def _fechar(self, entrada: dict, motivo: str, t0: float, pieces: list[Piece] | None = None) -> None:
+        entrada["motivo"] = motivo
+        entrada["segundos"] = round(time.monotonic() - t0, 2)
+        for piece in pieces or ():
+            if piece.prompt_tokens is not None:
+                entrada["tokensEntrada"] = piece.prompt_tokens
+            if piece.completion_tokens is not None:
+                entrada["tokensSaida"] = piece.completion_tokens
+        if motivo == "cota":
+            self._contar(entrada["provedor"], "cota")
+        elif motivo in {"timeout", "timeout_1o_token"}:
+            self._contar(entrada["provedor"], "timeout")
+
+    def _contar(self, provedor: str, evento: str) -> None:
+        contador = getattr(self, "contador", None)
+        if contador is None:
+            return
+        try:
+            contador(provedor, evento)
+        except Exception:  # o contador nunca derruba um turno
+            log.exception("contador do narrador falhou")
+
     async def _live_sem_stream(self, attempt: Attempt, messages, deadline: float, *, expect: str,
-                               temperature: float | None) -> Piece:
+                               temperature: float | None, max_tokens: int | None = None) -> Piece:
         """Nova tentativa sem streaming (depois de stream cortado ou resposta mal formada)."""
         restante = max(0.5, deadline - time.monotonic())
         response = await asyncio.wait_for(
             self._call(attempt, messages, stream=False, deadline=deadline, temperature=temperature,
-                       expect=expect, timeout_override=restante),
+                       expect=expect, timeout_override=restante, max_tokens=max_tokens),
             restante,
         )
         prompt, completion = chunk_usage(response)
@@ -871,7 +1054,7 @@ class LiteLLMGateway:
                 )
             raise NarratorUnavailable(
                 "Nenhum provedor do pool grátis está configurado. "
-                "Defina a chave do Gemini, do OpenRouter ou do Cloudflare.",
+                "Defina a chave do Gemini, do Groq, do Hugging Face, do OpenRouter ou do Cloudflare.",
                 public=True,
             )
 
@@ -880,6 +1063,8 @@ class LiteLLMGateway:
         for attempt in attempts:
             last_attempt = attempt
             log.info("Gerando build JSON provedor=%s modelo=%s", attempt.label, attempt.model)
+            entrada = self._entrada(attempt)
+            t0 = time.monotonic()
             try:
                 response = await asyncio.wait_for(
                     self._call(
@@ -894,6 +1079,7 @@ class LiteLLMGateway:
                     timeout=timeout,
                 )
             except Exception as exc:
+                self._fechar(entrada, motivo_da_falha(exc)[0], t0)
                 last_exc = exc
                 if not is_transient(exc):
                     raise self._failure(exc, attempt.label, attempt.model) from exc
@@ -905,6 +1091,7 @@ class LiteLLMGateway:
                 continue
 
             text = message_text(response)
+            self._fechar(entrada, "ok" if text.strip() else "sem_texto", t0)
             if text.strip():
                 try:
                     decoded = json.loads(text)
@@ -992,25 +1179,33 @@ class LiteLLMGateway:
         expect: str = "prose",
         temperature: float | None = None,
         hard_deadline: bool = False,
+        first_limit: float | None = None,
+        max_tokens: int | None = None,
     ):
+        inicio_chamada = time.monotonic()
+        if first_limit is None:
+            first_limit = self.settings.llm_first_token_live_seconds if hard_deadline else self.settings.first_token_seconds
         if hard_deadline:
             # Ao vivo: o prazo do primeiro pedaço vale mesmo se o provedor segurar a conexão sem responder.
-            first = min(self.settings.llm_first_token_live_seconds, max(0.05, deadline - time.monotonic()))
+            first = min(first_limit, max(0.05, deadline - time.monotonic()))
             try:
                 response = await asyncio.wait_for(
                     self._call(attempt, messages, stream=True, deadline=time.monotonic() + first,
-                               temperature=temperature, expect=expect),
+                               temperature=temperature, expect=expect, max_tokens=max_tokens),
                     first,
                 )
             except (TimeoutError, asyncio.TimeoutError) as exc:
                 raise TimeoutError("primeiro token") from exc
         else:
             response = await self._call(
-                attempt, messages, stream=True, deadline=deadline, temperature=temperature, expect=expect
+                attempt, messages, stream=True, deadline=deadline, temperature=temperature, expect=expect,
+                max_tokens=max_tokens,
             )
         iterator = response.__aiter__()
-        first_limit = self.settings.llm_first_token_live_seconds if hard_deadline else self.settings.first_token_seconds
-        first_wait = min(first_limit, max(0.05, deadline - time.monotonic()))
+        # O prazo do 1º texto conta desde o pedido (não recomeça quando a conexão abre).
+        first_wait = min(first_limit - (time.monotonic() - inicio_chamada) if hard_deadline else first_limit,
+                         max(0.05, deadline - time.monotonic()))
+        first_wait = max(0.05, first_wait)
         deadline_first = time.monotonic() + first_wait
         got_text = False
         try:
@@ -1093,6 +1288,8 @@ class LiteLLMGateway:
             kwargs["response_format"] = response_format
         if attempt.model.startswith("gemini/"):
             kwargs["reasoning_effort"] = "minimal"
+        elif "gpt-oss" in attempt.model:
+            kwargs["reasoning_effort"] = "low"  # gpt-oss (Groq/Hugging Face): pensa pouco, responde rápido
         if attempt.api_base:
             kwargs["api_base"] = attempt.api_base
         return await self.complete(**kwargs)
@@ -1294,6 +1491,6 @@ def build_gateway(settings: Settings):
     if settings.fake:
         return FakeGateway()
     spec = build_spec(settings)
-    if not spec.model_list:
+    if not spec.model_list and not cadeia_do_narrador(settings) and not spec.paid_entry:
         return UnconfiguredGateway()
     return LiteLLMGateway(spec, settings)
