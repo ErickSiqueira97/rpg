@@ -84,6 +84,24 @@
     .admin dialog.confirmar-reset .acoes-dialogo { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; }
     .admin dialog.confirmar-reset [data-confirmar] { background: var(--carmim); border-color: var(--carmim); color: var(--carmim-tinta); }
     @media (max-width: 40rem) { .admin .vida-missao { align-items: flex-end; } .admin .reset-todos button { width: 100%; } }
+    .admin .qtd-fichas { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; }
+    .admin button.ver-ficha, .admin .fichas-topo button { font: 400 0.95rem/1.2 var(--texto); background: transparent; color: var(--tinta); border: 1px solid var(--tinta); border-radius: 0; padding: 0.3rem 0.7rem; min-height: 2.75rem; white-space: nowrap; }
+    .admin dialog.fichas-dialog { width: min(46rem, calc(100vw - 1.5rem)); max-height: calc(100vh - 2rem); box-sizing: border-box; border: 1px solid var(--tinta); background: var(--papel); color: var(--tinta); padding: 0.9rem 1.1rem 1.1rem; overflow-y: auto; }
+    .admin dialog.fichas-dialog::backdrop { background: rgb(20 12 6 / 0.55); }
+    .admin .fichas-topo { display: flex; justify-content: space-between; align-items: center; gap: 1rem; position: sticky; top: -0.9rem; background: var(--papel); padding: 0.2rem 0; border-bottom: 1px solid var(--filete); }
+    .admin .fichas-topo h2 { font: 400 1.5rem/1.2 var(--titulo); margin: 0; overflow-wrap: anywhere; }
+    .admin .ficha-adm { border: 1px solid var(--filete); padding: 0.7rem 0.85rem; margin-top: 0.8rem; }
+    .admin .ficha-adm h3 { font: 400 1.4rem/1.2 var(--titulo); margin: 0; }
+    .admin .ficha-adm h4 { font: 400 1rem/1.2 var(--titulo); color: var(--sepia); margin: 0.75rem 0 0.25rem; border-bottom: 1px solid var(--filete); }
+    .admin .ficha-adm p { margin: 0.15rem 0; }
+    .admin .ficha-sub { font-style: italic; }
+    .admin .ficha-nums, .admin .ficha-attrs { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: 0.4rem; margin: 0.6rem 0 0; }
+    .admin .ficha-nums div, .admin .ficha-attrs div { border: 1px solid var(--filete); padding: 0.3rem 0.4rem; text-align: center; }
+    .admin .ficha-nums dt, .admin .ficha-attrs dt { font: italic 0.85rem/1.2 var(--titulo-italico); color: var(--sepia); }
+    .admin .ficha-nums dd, .admin .ficha-attrs dd { margin: 0; font: 400 1.15rem/1.3 var(--texto); }
+    .admin .ficha-nums .presa dd { color: var(--carmim); font-weight: 600; }
+    .admin .ficha-lista { margin: 0; padding-left: 1.1rem; }
+    .admin .ficha-lista li { margin: 0.1rem 0; overflow-wrap: anywhere; }
     .admin .restrito { text-align: center; padding: 3rem 0; }
     .admin .restrito h2 { font: 400 clamp(1.8rem, 7vw, 2.4rem)/1.1 var(--titulo); margin: 0 0 0.5rem; }
   </style>
@@ -204,6 +222,14 @@
       <button type="button" data-confirmar>Resetar vida</button>
     </div>
   </dialog>
-  <script src="/static/admin.js?v=6"></script>
+  <dialog id="fichas-dialog" class="fichas-dialog" aria-labelledby="fichas-titulo">
+    <header class="fichas-topo">
+      <h2 id="fichas-titulo">Fichas</h2>
+      <button type="button" id="fichas-fechar">Fechar</button>
+    </header>
+    <p class="muted">Só para ver: nada aqui muda a conta.</p>
+    <div id="fichas-corpo"></div>
+  </dialog>
+  <script src="/static/admin.js?v=7"></script>
 </body>
 </html>

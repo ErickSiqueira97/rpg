@@ -8,6 +8,10 @@ editar conta):
   (online agora / offline), personagem principal (nome e nível), quantidade de personagens e se é admin.
   Busca por nome e ordem por criação, último acesso ou nome. No topo: total de contas, criadas hoje (fuso
   do jogo, `PLAYER_UTC_OFFSET_HOURS`), criadas nos últimos 7 dias e online agora.
+  O botão **Ver ficha** (ao lado da quantidade de personagens) abre, só para ler, a ficha de cada herói
+  da conta que não foi apagado: raça, classe, nível, XP, vida (a da missão em andamento, se houver), PE,
+  Runas, CA, atributos, equipamento, mochila, itens no baú, perícias, habilidades e técnicas. A ficha
+  não muda nada na conta.
 - **Jogando agora**: quem teve sinal do jogo nos últimos 2 minutos, onde está (cidade, lobby, loja,
   missão/saga com o título, duelo, campanha em grupo), há quanto tempo está na sessão e o último sinal.
   Atualiza sozinha a cada 10 s.
@@ -55,6 +59,7 @@ várias réplicas ou workers, a presença precisa ir para um lugar compartilhado
 
 - `GET /api/admin/contas?busca=&ordem=criacao|acesso|usuario&direcao=asc|desc&pagina=1` — 50 por página.
 - `GET /api/admin/online` — quem está jogando agora.
+- `GET /api/admin/contas/{usuario}/fichas` — fichas da conta, só leitura (404 se a conta não existe).
 - `GET /api/admin/relatos?tipo=bug|melhoria|ideia&status=novo|visto|resolvido&pagina=1` — 30 por
   página, mais novos primeiro.
 - `POST /api/admin/relatos/{id}/status` com `{"status": "visto"}`.
