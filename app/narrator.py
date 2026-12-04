@@ -7,13 +7,20 @@ import logging
 import time
 from contextvars import ContextVar
 from collections.abc import AsyncIterator, Callable
-from contextlib import aclosing
+from contextlib import aclosing, nullcontext
 from dataclasses import dataclass, replace
 
 from app.config import Settings
 from app.db import AberturaJaGravada, Store
 from app.gate import Gate, GateFull, GateTimeout
-from app.llm import USO_DO_TURNO, NarratorUnavailable, extrair_json, log_narrator_failure, player_failure_text
+from app.llm import (
+    USO_DO_TURNO,
+    NarratorUnavailable,
+    extrair_json,
+    log_narrator_failure,
+    mensagem_ocupado,
+    player_failure_text,
+)
 from app.narrador_unico import acao_sem_risco, como_bloco, ler_resposta_unica, mensagens_unicas, narracao_escolhida
 from app.missions import format_script, mission_by_id, opening_command
 from app.sagas import ajustar_reputacao, formatar_campanha, nomes_do_elenco, registrar_conclusao
@@ -204,9 +211,16 @@ class Narrator:
             yield self._repeticao(memory)
             return
 
+        # O limitador (Gate) só segura turnos que vão chamar a IA. Ação repetida (resposta curta do motor,
+        # sem IA) e turnos com todos os provedores em pausa (nenhuma chamada: sai o aviso com o tempo real
+        # ou a narração de reserva) passam direto, sem esperar vaga nem receber "muitas mesas".
+        pula_limitador = not fechar_pendente and not abertura and (
+            (self.store.get_roll(saga_id, key) is None and acao_repetida(memory["mundo"], player_text or ""))
+            or self._sem_provedor_livre()
+        )
         self._busy.add(user.id)
         try:
-            async with self.gate:
+            async with (nullcontext() if pula_limitador else self.gate):
                 if fechar_pendente:
                     fechou = None
                     fechar = self._turno(
@@ -244,20 +258,25 @@ class Narrator:
                 async with aclosing(turno):
                     async for evento in turno:
                         yield evento
-        except GateFull:
+        except (GateFull, GateTimeout):
+            # Todas as vagas de narração ocupadas (LLM_MAX_CONCURRENCY) e a fila de espera cheia ou esgotada.
             yield GameEvent(
                 "erro",
-                {"codigo": "ocupado", "mensagem": "O narrador está com muitas mesas agora. Tente de novo em instantes."},
-                429,
-            )
-        except GateTimeout:
-            yield GameEvent(
-                "erro",
-                {"codigo": "ocupado", "mensagem": "A espera pela mesa esgotou. Sua ação não foi gasta. Tente de novo."},
+                {"codigo": "ocupado", "mensagem": mensagem_ocupado(self.settings.queue_wait_seconds)},
                 429,
             )
         finally:
             self._busy.discard(user.id)
+
+    def _sem_provedor_livre(self) -> bool:
+        """Todos os provedores grátis em pausa (cota) ou no limite do minuto: o turno não chamará a IA."""
+        livres = getattr(self.gateway, "provedores_livres", None)
+        if not callable(livres):
+            return False
+        try:
+            return livres("free") == 0
+        except Exception:
+            return False
 
     def _repeticao(self, memory: dict) -> GameEvent:
         """O mesmo envio de novo: o turno já gravado, sem mexer em nada."""
