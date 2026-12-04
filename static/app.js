@@ -4395,6 +4395,12 @@ function atualizarAtalhos(mundo) {
       });
     }
     ideias.push({ rotulo: "Esconder-me", nota: "teste de Furtividade", texto: "Tento me esconder de " + alvo + "." });
+  } else if (Array.isArray(mundo.opcoesRepeticao) && mundo.opcoesRepeticao.length) {
+    // A mesma ação falhou de novo fora de combate: 2 a 3 caminhos concretos da cena, vindos do
+    // servidor (quem está ali, o que há no lugar, a última pista). O campo continua livre.
+    mundo.opcoesRepeticao.forEach((opcao) => {
+      ideias.push({ rotulo: opcao.rotulo, nota: "outro caminho", texto: opcao.texto });
+    });
   } else {
     const npc = (mundo.npcs || [])[0];
     if (npc && npc.nome) ideias.push({ rotulo: "Falar com " + npc.nome, nota: "o motor decide se há teste", texto: "Falo com " + npc.nome + ": " });

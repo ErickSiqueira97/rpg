@@ -189,3 +189,85 @@ def test_cliente_manda_id_do_envio_e_mostra_o_turno_fechado():
     assert 'event === "fechado"' in js
     assert "if (resultado.ok) envioSemConfirmacao = null;" in js
     assert "/static/app.js?v=99" in (raiz / "index.html").read_text(encoding="utf-8")
+
+
+# ------------------------------------------------------------------ 3) ação repetida fora de combate
+
+
+def _agir(world, acao, seed="v98"):
+    from test_bugs_v97 import _hero
+
+    from app.engine.resolve import resolve_action
+
+    return resolve_action(character=_hero(), world=world, action=acao, intent={"tipo": "nenhum", "intencao": "nenhum"},
+                          seed=seed, mode="missao", profile="normal", abertura=False, now=0)
+
+
+def _repetindo(**extra):
+    world = {"vida": 10, "vidaMax": 10, "inventario": [], "objetivoStatus": "ativa", "local": "o cais",
+             "ultimaAcao": "forço a porta do armazém", "ultimaRolagem": {"tipo": "teste", "resultado": "falha", "rotulo": "Atletismo"}}
+    world.update(extra)
+    return world
+
+
+def test_repetir_fora_de_combate_sugere_caminhos_concretos_da_cena():
+    world = _repetindo(npcs=[{"nome": "Maíra"}], pistas=["Rastros frescos seguem pela viela do cais."],
+                       objetos=[{"id": "corda", "nome": "a corda do cais", "local": "o cais"}])
+    res = _agir(world, "forço a porta do armazém")
+    opcoes = res["mundo"]["opcoesRepeticao"]
+    assert 2 <= len(opcoes) <= 3
+    assert [o["id"] for o in opcoes] == ["ajuda", "objeto", "pista"]
+    assert opcoes[0]["rotulo"] == "Pedir ajuda a Maíra"
+    assert "corda do cais" in opcoes[1]["texto"] and "viela" in opcoes[2]["texto"]
+    assert any(l.startswith("Tente algo diferente: pedir ajuda a Maíra") for l in res["linhas"])
+    assert "mesa" not in res or not res.get("mesa")  # nada rolou
+
+
+def test_repetir_sem_nada_na_cena_ainda_da_duas_saidas():
+    res = _agir(_repetindo(), "forço a porta do armazém")
+    opcoes = res["mundo"]["opcoesRepeticao"]
+    assert len(opcoes) == 2 and opcoes[0]["rotulo"] == "Tentar de outro jeito (não Atletismo)"
+
+
+def test_sugestoes_da_repeticao_somem_no_turno_seguinte():
+    res = _agir(_repetindo(), "forço a porta do armazém")
+    seguinte = _agir(res["mundo"], "olho em volta")
+    assert "opcoesRepeticao" not in seguinte["mundo"]
+
+
+@pytest.mark.asyncio
+async def test_repetir_responde_curto_sem_ia_e_sem_gastar_turno_e_texto_livre_segue(tmp_path):
+    import time
+
+    from app.plans import day_key
+
+    gateway = _Ao_vivo()
+    async with _mesa(tmp_path, gateway) as (app, client, headers, sid):
+        await client.post(f"/api/sagas/{sid}/turnos", headers=headers, json={"abertura": True})
+        store = app.state.store
+        user = store.user_by_username("lia")
+        mundo = store.saga_memory(user.id, sid)["mundo"]
+        mundo.update({"ultimaAcao": "Forço a porta do armazém.",
+                      "ultimaRolagem": {"tipo": "teste", "resultado": "falha", "rotulo": "Atletismo"}})
+        store.save_world(user.id, sid, mundo)
+        dia = day_key(int(time.time()), store.characters_settings.day_offset_hours)
+        usados = store.daily_turns(user.id, dia)
+        prosas = len([c for c in gateway.calls if c["expect"] == "prose"])
+        r = await client.post(f"/api/sagas/{sid}/turnos", headers=headers, json={"texto": "Forço a porta do armazém."})
+        assert r.status_code == 200, r.text
+        corpo = r.json()
+        assert "Insistir do mesmo jeito não muda nada" in corpo["narrativa"]
+        assert "Tente algo diferente" in corpo["narrativa"]
+        assert 2 <= len(corpo["mundo"]["opcoesRepeticao"]) <= 3
+        assert len([c for c in gateway.calls if c["expect"] == "prose"]) == prosas  # o narrador nem foi chamado
+        assert store.daily_turns(user.id, dia) == usados
+        # Texto livre continua valendo logo depois.
+        livre = await client.post(f"/api/sagas/{sid}/turnos", headers=headers, json={"texto": "Procuro outra entrada pelos fundos."})
+        assert livre.status_code == 200
+        assert "Insistir" not in livre.json()["narrativa"]
+        assert "opcoesRepeticao" not in livre.json()["mundo"]
+
+
+def test_tela_mostra_as_sugestoes_da_repeticao_como_botoes():
+    js = (Path(__file__).resolve().parent.parent / "static" / "app.js").read_text(encoding="utf-8")
+    assert "mundo.opcoesRepeticao.forEach" in js
