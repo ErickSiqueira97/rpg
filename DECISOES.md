@@ -189,3 +189,13 @@ jogador.
   as toca (`ensure_defeated`). A linha do teste ganha "Derrota: … volta à cidade com a vida cheia".
   Morte de verdade (saga Brutal, `morto`) continua a 0 PV.
 - **Por quê**: o jogador vê a vida cheia ao voltar à cidade; a API precisa dizer o mesmo.
+
+## 6. Boas-vindas no lobby
+
+- **Escolhi**: um quadro curto no topo do lobby ("Bem-vindo ao RPG Multiverso": o que é o jogo e
+  "Comece pela primeira missão") para contas **sem nenhuma missão encerrada** (vitória, derrota, morte ou
+  abandono). Some quando a primeira missão termina ou ao tocar em Fechar; o "fechado" fica salvo na conta
+  (`boasVindasFechadas`), não no navegador.
+- **Por quê**: "depois da 1ª missão" = quando ela acaba, não quando começa: quem abre a missão e volta ao
+  lobby no meio ainda está aprendendo. Contas antigas que já jogaram não veem nada.
+- **Alternativas**: guardar no navegador (voltaria em outro aparelho); sumir ao criar o herói (cedo demais).

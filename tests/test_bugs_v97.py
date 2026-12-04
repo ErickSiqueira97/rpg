@@ -339,3 +339,51 @@ async def test_depois_da_derrota_api_e_tela_mostram_vida_cheia(tmp_path):
         assert r.status_code == 409
         assert store.saga_memory(user_id, saga_id)["mundo"]["vida"] == cheia
     store.close()
+
+
+# ------------------------------------------------------------------ 6) boas-vindas no lobby
+
+
+@pytest.mark.asyncio
+async def test_boas_vindas_aparece_para_conta_nova_e_some_ao_fechar(tmp_path):
+    import httpx
+
+    app = _app(tmp_path)
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as http:
+        headers = await _conta(http, "novata_v97")
+        assert (await http.get("/api/eu", headers=headers)).json()["boasVindas"] is True
+        r = await http.post("/api/eu/preferencias", headers=headers, json={"boasVindasFechadas": True})
+        assert r.status_code == 200
+        assert (await http.get("/api/eu", headers=headers)).json()["boasVindas"] is False
+        ruim = await http.post("/api/eu/preferencias", headers=headers, json={"boasVindasFechadas": False})
+        assert ruim.status_code == 400
+    app.state.store.close()
+
+
+@pytest.mark.asyncio
+async def test_boas_vindas_some_depois_da_primeira_missao(tmp_path):
+    import httpx
+
+    app = _app(tmp_path)
+    store = app.state.store
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as http:
+        headers = await _conta(http, "jogou_v97")
+        heroi = (await http.post("/api/personagens", headers=headers, json=FICHA)).json()["id"]
+        saga_id = (await http.post("/api/sagas", headers=headers, json={"personagemId": heroi})).json()["id"]
+        # Missão em andamento ainda não é "depois da 1ª missão".
+        assert (await http.get("/api/eu", headers=headers)).json()["boasVindas"] is True
+        assert (await http.post(f"/api/sagas/{saga_id}/abandonar", headers=headers)).status_code == 200
+        assert (await http.get("/api/eu", headers=headers)).json()["boasVindas"] is False
+    store.close()
+
+
+def test_lobby_tem_boas_vindas_com_fechar_e_versoes_novas():
+    from pathlib import Path
+
+    raiz = Path(__file__).resolve().parent.parent / "static"
+    html = (raiz / "index.html").read_text(encoding="utf-8")
+    assert 'id="boas-vindas"' in html and 'id="boas-vindas-fechar"' in html
+    assert "Comece pela primeira missão" in html
+    assert "/static/app.js?v=98" in html and "/static/gravura.css?v=102" in html
+    js = (raiz / "app.js").read_text(encoding="utf-8")
+    assert "boasVindasFechadas: true" in js and "esconderBoasVindasSeJogou(sagas)" in js

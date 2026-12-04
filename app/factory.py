@@ -462,6 +462,11 @@ def create_app(
             if body.get("dicasPuladas") is not True:
                 return _erro(400, "dicasPuladas", "dicasPuladas só aceita true.")
             mudancas["dicasPuladas"] = True
+        if "boasVindasFechadas" in body:
+            # Boas-vindas do lobby fechadas pelo jogador: não voltam mais nesta conta.
+            if body.get("boasVindasFechadas") is not True:
+                return _erro(400, "boasVindasFechadas", "boasVindasFechadas só aceita true.")
+            mudancas["boasVindasFechadas"] = True
         if not mudancas:
             return _erro(400, "preferencias", "Envie tinta, ritmoMesa, volumeMesa, somMudo ou pularAnimacao.")
         return _public_prefs(store.update_user_prefs(user.id, mudancas))
@@ -1720,6 +1725,8 @@ def _public_user(store: Store, settings: Settings, user, moment: int) -> dict:
             **_public_prefs(store.user_prefs(user.id)),
             "mesa": mesa_equipada(store.user_prefs(user.id), store.owned_cosmetics(user.id)),
         },
+        # Boas-vindas no lobby para quem acabou de chegar: some ao fechar ou depois da 1ª missão encerrada.
+        "boasVindas": not store.user_prefs(user.id).get("boasVindasFechadas") and not store.terminou_alguma_missao(user.id),
     }
 
 

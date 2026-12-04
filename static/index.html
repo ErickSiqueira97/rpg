@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap">
   <link rel="stylesheet" href="/static/styles.css?v=11">
-  <link rel="stylesheet" href="/static/gravura.css?v=101">
+  <link rel="stylesheet" href="/static/gravura.css?v=102">
   <link rel="stylesheet" href="/static/mapa.css?v=20">
   <link rel="stylesheet" href="/static/mesa/mesa.css?v=21">
   <script src="/static/tema.js?v=6"></script>
@@ -97,6 +97,12 @@
       <button type="button" role="tab" id="tela-tab-grupo" aria-controls="tela-grupo" aria-selected="false" data-tela="grupo"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 8 a2.5 2.5 0 1 0 0.01 0 M16 8 a2.5 2.5 0 1 0 0.01 0 M12 10 a2.5 2.5 0 1 0 0.01 0 M3 19 Q3 14 8 14 Q10 14 11 15 M21 19 Q21 14 16 14 Q14 14 13 15 M7 21 Q7 16 12 16 Q17 16 17 21"/></svg><span class="lobby-aba-rotulo">Campanha</span> <span class="contador" data-contador="grupo" hidden></span></button>
     </div>
     </nav>
+    <section id="boas-vindas" class="boas-vindas" aria-labelledby="boas-vindas-titulo" hidden>
+      <h2 id="boas-vindas-titulo">Bem-vindo ao RPG Multiverso</h2>
+      <p>Aqui você cria um herói e vive missões narradas: escreva o que ele faz, os dados decidem e a história responde.</p>
+      <p><strong>Comece pela primeira missão:</strong> crie ou escolha seu herói e toque em Jogar.</p>
+      <button type="button" id="boas-vindas-fechar" class="link">Fechar</button>
+    </section>
     <section id="pendencias" class="pendencias" aria-labelledby="pendencias-titulo" aria-live="polite" hidden>
       <h2 id="pendencias-titulo" class="visually-hidden">Ações pendentes</h2>
       <ul id="pendencias-lista"></ul>
@@ -936,7 +942,7 @@
   <script src="/static/historias.js?v=5"></script>
   <script src="/static/acao.js?v=5"></script>
   <script src="/static/tutorial.js?v=2"></script>
-  <script src="/static/app.js?v=97"></script>
+  <script src="/static/app.js?v=98"></script>
   <script src="/static/duelos.js?v=25"></script>
   <script src="/static/grupo.js?v=18"></script>
 </body>

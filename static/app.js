@@ -980,7 +980,24 @@ function mostrarJogador(jogador) {
   document.querySelector("#abrir-feedback").hidden = false;
   // Link do painel: só a conta admin recebe "admin" no /api/eu (o servidor confere de novo no /api/admin/*).
   document.querySelector("#link-admin").hidden = jogador.admin !== true;
+  // Boas-vindas no lobby: o servidor diz se a conta é nova (sem missão encerrada e sem ter fechado).
+  boasVindasAtiva = jogador.boasVindas === true && !boasVindasFechadaAgora;
+  document.querySelector("#boas-vindas").hidden = !boasVindasAtiva;
 }
+
+// Boas-vindas: some ao fechar (salvo na conta) ou quando a primeira missão termina.
+var boasVindasAtiva = false; // var: mostrarJogador pode rodar antes desta linha
+var boasVindasFechadaAgora = false;
+function esconderBoasVindasSeJogou(sagas) {
+  const fim = new Set(["concluida", "falhou", "abandonada"]);
+  const jogou = (sagas || []).some((s) => (s.tipo || "missao") === "missao" && fim.has(String(s.objetivoStatus || "").toLowerCase()));
+  if (jogou) document.querySelector("#boas-vindas").hidden = true;
+}
+document.querySelector("#boas-vindas-fechar").addEventListener("click", () => {
+  boasVindasFechadaAgora = true;
+  document.querySelector("#boas-vindas").hidden = true;
+  api("/api/eu/preferencias", { method: "POST", body: JSON.stringify({ boasVindasFechadas: true }) }).catch(() => {});
+});
 
 // Mesa de dados: visual em uso; a coleção fica na janela "Loja" (carregada só ao abrir).
 var visualMesa = {}; // var: mostrarJogador pode rodar antes desta linha
@@ -1654,6 +1671,7 @@ async function carregarSagas() {
   document.querySelector("#vazias").hidden = vazias.childElementCount === 0;
   if (window.rpgDuelos) rpgDuelos.aventuras(sagas);
   sagasLista = sagas;
+  esconderBoasVindasSeJogou(sagas);
   carregarCampanhas().catch((error) => say(error.message));
   return sagas;
 }
