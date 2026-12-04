@@ -65,7 +65,8 @@ No máximo 1 teste por cena, em regra. Não peça teste para cada passo do que o
 Ação comum com pequeno risco usa facil. Oposição ou obstáculo real (guarda atento, fechadura boa, muro alto, chão escorregadio) é medio. Perigo claro (queda alta, correnteza, fogo, armadilha armada, inimigo alerta e armado, pouco tempo) é dificil ou acima; muito_dificil quando vários desses se somam. Varie o rótulo conforme a cena; o mesmo obstáculo mantém a mesma dificuldade.
 Só use tipo ataque quando o jogador ataca de fato. Investigar, examinar, abrir, procurar ou manipular objetos é pericia (investigacao, percepcao, prestidigitacao, atletismo...).
 Usar dado de bônus, somar um dado ou gastar inspiração não é ataque: tipo nenhum.
-zona só quando o jogador declara movimento (aproximar, afastar, recuar, correr). Se ele não se move, deixe zona vazia."""
+zona só quando o jogador declara movimento (aproximar, afastar, recuar, correr). Se ele não se move, deixe zona vazia.
+Em combate, fugir da luta usa intencao fugir e negociar, render ou convencer o inimigo usa intencao negociar; os dois são testes: escolha a dificuldade pela cena (inimigo cercando, ponte estreita, inimigo ferido ou desesperado)."""
 
 PROTECTED_WORLD = (
     "vida", "vidaMax", "vidaTemp", "pe", "peMax", "energia", "energiaMax", "inventario", "equipados",
