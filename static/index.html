@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap">
   <link rel="stylesheet" href="/static/styles.css?v=11">
-  <link rel="stylesheet" href="/static/gravura.css?v=99">
+  <link rel="stylesheet" href="/static/gravura.css?v=101">
   <link rel="stylesheet" href="/static/mapa.css?v=20">
   <link rel="stylesheet" href="/static/mesa/mesa.css?v=21">
   <script src="/static/tema.js?v=6"></script>
@@ -301,6 +301,16 @@
     </div>
   </section>
 
+  <dialog id="retomar-dialog" class="gravura perfil confirmar" aria-labelledby="retomar-titulo" aria-describedby="retomar-estado">
+    <h2 id="retomar-titulo">Missão salva</h2>
+    <p id="retomar-objetivo"></p>
+    <ul id="retomar-estado" class="retomar-estado"></ul>
+    <div class="confirmar-acoes">
+      <button type="button" class="botao-selo" data-retomar="continuar">Continuar</button>
+      <button type="button" class="botao-secundario" data-retomar="abandonar">Abandonar missão</button>
+    </div>
+  </dialog>
+
   <dialog id="jogar-aviso-deck" class="gravura perfil confirmar" aria-labelledby="jogar-aviso-titulo" aria-describedby="jogar-aviso-texto">
     <h2 id="jogar-aviso-titulo">Seu deck está vazio</h2>
     <p id="jogar-aviso-texto">Sem técnicas no deck, o herói só ataca com a arma. Quer escolher as técnicas antes da missão?</p>
@@ -569,6 +579,14 @@
             <li>O resultado muda a história.</li>
           </ol>
           <button type="button" id="dicas-primeiro-turno-ok" class="botao-selo">Entendi</button>
+        </aside>
+        <aside id="tutorial-dica" class="dicas-primeiro-turno tutorial-dica" aria-labelledby="tutorial-dica-titulo" aria-live="polite" hidden>
+          <h3 id="tutorial-dica-titulo"></h3>
+          <p id="tutorial-dica-texto"></p>
+          <div class="tutorial-dica-botoes">
+            <button type="button" id="tutorial-dica-ok" class="botao-selo">Entendi</button>
+            <button type="button" id="tutorial-dica-pular" class="link">Pular as dicas</button>
+          </div>
         </aside>
         <form id="acao">
           <div id="atalhos" class="atalhos" hidden>
@@ -908,7 +926,7 @@
   <script src="/static/arte.js?v=6"></script>
   <script src="/static/cosmeticos.js?v=2"></script>
   <script src="/static/retrato.js?v=10"></script>
-  <script src="/static/aviso.js?v=2"></script>
+  <script src="/static/aviso.js?v=3"></script>
   <script src="/static/inventario.js?v=27"></script>
   <script src="/static/tecnicas.js?v=2"></script>
   <script src="/static/loja.js?v=10"></script>
@@ -916,8 +934,9 @@
   <script src="/static/mapa.js?v=20"></script>
   <script src="/static/banner.js?v=4"></script>
   <script src="/static/historias.js?v=5"></script>
-  <script src="/static/acao.js?v=4"></script>
-  <script src="/static/app.js?v=95"></script>
+  <script src="/static/acao.js?v=5"></script>
+  <script src="/static/tutorial.js?v=1"></script>
+  <script src="/static/app.js?v=97"></script>
   <script src="/static/duelos.js?v=25"></script>
   <script src="/static/grupo.js?v=18"></script>
 </body>

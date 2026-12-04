@@ -246,6 +246,7 @@ def resolve_action(
 
         world = json.loads(json.dumps(world))
         pre_lines = [*objetos.processar(world, action, int(world.get("turnoAtual") or 0)), *objetos.alcance_dialogo(world, action)]
+    zona_antes = str(world.get("zona") or "corpo")
     with registrar_dados() as registro:
         init_lines: list[str] = []
         if not abertura:
@@ -256,6 +257,12 @@ def resolve_action(
             character=character, world=world, action=action, intent=intent, seed=seed,
             mode=mode, profile=profile, abertura=abertura, now=now,
         )
+        if not abertura and res.get("vezDoInimigo"):
+            # O herói não atacou (conversou, observou, hesitou, fez um teste): o inimigo age na vez
+            # dele. A luta nunca fica parada (app/engine/combate_vivo.py).
+            from app.engine import combate_vivo
+
+            combate_vivo.pressao_do_inimigo(character, res, seed, mode, profile, zona_antes=zona_antes)
         if not abertura and isinstance(res.get("mundo"), dict):
             # Combate que começou nesta ação (o herói atacou primeiro): rola a ordem para as próximas
             # rodadas; combate que acabou: limpa a ordem.
@@ -339,16 +346,23 @@ def _resolve_action(
         return empty_resolution(world, sheet)
     bonus = _maybe_bonus_die(world, sheet, action, seed)
     if bonus is not None:
+        bonus["semRodada"] = True  # dado de bônus não é ação nova: inimigo nenhum age
         return bonus
     if _repeat_failure(world, action):
         previous = world.get("ultimaResolucao") or empty_resolution(world, sheet)
         previous = json.loads(json.dumps(previous))
         previous["mundo"] = world
         previous["sheet"] = sheet
-        previous["linhas"] = list(world.get("ultimaLinhas") or previous.get("linhas") or [])
-        note = "A situação não mudou: a falha anterior permanece, sem nova rolagem."
-        if note not in previous["linhas"]:
-            previous["linhas"] = [note, *previous["linhas"]]
+        # Só a nota: repetir as linhas do turno anterior (ataque inimigo, dano) fazia o narrador
+        # contar um ferimento novo sem o PV mudar. Nada foi rolado nem aplicado agora.
+        previous["linhas"] = [
+            "A situação não mudou: a falha anterior permanece, sem nova rolagem.",
+            "Nada novo acontece neste turno: sem dano e sem mudança de PV.",
+        ]
+        previous.pop("mesa", None)
+        if isinstance(previous.get("rolagem"), dict):
+            previous["rolagem"] = {**previous["rolagem"], "repetida": True}
+        previous["semRodada"] = True  # repetir o texto não abre outra rodada
         return previous
 
     _tick_conditions(world)
@@ -382,8 +396,10 @@ def _resolve_action(
         linhas = [*form_lines, "Você está estável, mas caído e inconsciente: não consegue agir."]
         if implacavel(world):
             linhas.extend(_inimigos_no_caido(world, sheet, mode, profile))
-        else:
+        elif _active_enemies(world):
             linhas.append("Você se levanta com 1 PV quando a luta acabar.")
+        else:
+            linhas.append("Sem luta por perto, você se levanta com 1 PV na próxima ação.")
         world["ultimaLinhas"] = list(linhas)
         return {"linhas": linhas, "rolagem": None, "mundo": world, "sheet": sheet}
 
@@ -401,6 +417,13 @@ def _resolve_action(
         world["formas"] = []
         world["vidaTemp"] = 0
         return {"linhas": [*form_lines, *ended], "rolagem": None, "mundo": world, "sheet": sheet}
+
+    # Fugir e negociar no meio da luta: teste com a CD do árbitro e resultado real no mundo.
+    from app.engine import combate_vivo
+
+    saida = combate_vivo.fuga_ou_negociacao(character, world, sheet, intent, folded, action, seed, mode, profile, form_lines)
+    if saida is not None:
+        return saida
 
     source_lines = _source_action(character, world, sheet, folded, action, seed, mode, profile)
     if source_lines is not None:
@@ -460,8 +483,11 @@ def _resolve_action(
         res = _attack(character, world, sheet, intent, seed, mode, profile, action)
     elif intent.get("tipo") in {"pericia", "atributo", "salvaguarda"}:
         res = _check(character, world, sheet, intent, seed, mode, profile, action, now)
+        # Teste de perícia não é ataque: na luta, o inimigo usa a vez dele (combate_vivo).
+        res["vezDoInimigo"] = True
     else:
         res = empty_resolution(world, sheet)
+        res["vezDoInimigo"] = True  # conversar, observar, hesitar, defender-se: o inimigo age
         if world.get("defesa"):
             res["linhas"] = ["🛡️ Postura defensiva (+2 CA e Desvantagem nos ataques contra você)."]
     prefix = [*form_lines, *move_lines, *crime_lines]
@@ -1407,7 +1433,7 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
     roll = {
         "dados": dice, "modo": modo, "usado": used, "mod": flat, "prof": proficiency_bonus(sheet) if proficient else 0,
         "total": total, "cd": dc, "resultado": "sucesso" if success else "falha", "margem": total - dc,
-        "tipo": "teste", "rotulo": label,
+        "tipo": "teste", "rotulo": label, "pericia": intent.get("pericia") or "",
         "atributo": ability, "modAtributo": modifier(character.attributes.get(ability, 10)),
     }
     if intent.get("motivoCd"):
@@ -2706,7 +2732,14 @@ def aviso_caido(world: dict) -> str:
         return "Caído a 0 PV, estável. Na sua próxima ação você se levanta com 1 PV." + sair
     return (f"Caído a 0 PV · contra a morte: sucessos {int(morte.get('sucessos') or 0)}/3 · falhas {int(morte.get('falhas') or 0)}/3. "
             "Sua próxima ação é um teste contra a morte (escreva qualquer ação). Com 3 sucessos você fica estável e se levanta "
-            "com 1 PV" + (" quando a luta acabar." if implacavel(world) else "; os inimigos de pé recuam.") + sair)
+            "com 1 PV" + _fim_da_queda(world) + sair)
+
+
+def _fim_da_queda(world: dict) -> str:
+    """Como termina a queda depois de estabilizar. Sem inimigo de pé, não fala em "luta"."""
+    if not _active_enemies(world):
+        return "."
+    return " quando a luta acabar." if implacavel(world) else "; os inimigos de pé recuam."
 
 
 def levantar_se_estavel(world: dict) -> str:

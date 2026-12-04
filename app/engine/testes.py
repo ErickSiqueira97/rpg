@@ -3,8 +3,8 @@
 Regras do narrador (feedback de jogadores: "tudo pede teste, todo teste é CD 15"):
 - Ação trivial (subir uma escada, abrir uma porta, andar, conversar, pegar um item à vista)
   não pede teste; só vira teste quando o texto do jogador indica perigo.
-- A CD segue a escala graduada de app/engine/math.py; personagem fraco naquilo
-  não enfrenta CD média.
+- A CD segue o rótulo do árbitro na escala graduada de app/engine/math.py (facil 10,
+  medio 13, dificil 15...), sem rebaixar por causa da ficha.
 - Depois de 2 falhas no mesmo obstáculo a ação passa com um custo, sem nova rolagem.
 - Dano de cenário (queda, armadilha, ambiente) só derruba a 0 PV quando o perigo foi
   avisado antes na narração; sem aviso, o personagem fica com 1 PV.
@@ -23,6 +23,7 @@ PERIGO_WORDS = (
     r"sob ataque|sob fogo|em chamas|pegando fogo|fogo|tempestade|ventania|gelo|congelad\w*|lama|"
     r"no escuro|as cegas|de olhos fechados|carregando|ferid[ao]|machucad[ao]|pulo|pular|salto|saltar|"
     r"me jogo|vao|telhado|muralha|muro|parede|arvore alta|mastro|corda bamba|"
+    r"correnteza|corredeira|enchente|afog\w*|revolt\w*|"
     r"armadilha|trancad\w*|emperrad\w*|arromb\w*|forc\w+ a porta|a forca|na forca|com toda a forca)\b"
 )
 
@@ -98,11 +99,10 @@ def grupo_pericia(skill: str) -> str:
 
 
 def calibrar_cd(dc: int, label: str, bonus: int) -> int:
-    """Personagem fraco naquilo (+1 ou menos) não enfrenta CD média: desce um degrau (13 → 10)."""
-    if str(label or "") == "medio" and bonus <= 1:
-        from app.engine.math import DC_LABELS
+    """A CD segue o rótulo do árbitro (facil 10, medio 13, dificil 15...), sem rebaixar.
 
-        return min(dc, DC_LABELS["facil"])
+    Antes, medio virava 10 para quem tinha bônus +1 ou menos: no nível 1 isso é quase todo
+    mundo, e a CD saía quase sempre 10. A ficha já entra no bônus da rolagem."""
     return dc
 
 

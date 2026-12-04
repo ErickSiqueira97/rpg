@@ -29,8 +29,17 @@ def _hero(classe="cacador"):
     return Character("c", "u", "Rizzo", "Porto", classe, "", ATTRS, ensure_level_one_marks(blank_sheet(classe, ATTRS)))
 
 
-def _concluir(world, patch, texto="entrego a caixa a Maíra"):
-    clean, updates = validate_narrator_patch(world, patch, texto)
+# Progresso real que o motor confirmou no turno (story.progresso_do_turno).
+SEM_PROGRESSO = {"testes": [], "inimigoCaiu": False}
+CAIU_NO_TURNO = {"testes": [], "inimigoCaiu": True}
+
+
+def _teste_vencido(pericia="persuasao"):
+    return {"testes": [{"tipo": "teste", "resultado": "sucesso", "pericia": pericia}], "inimigoCaiu": False}
+
+
+def _concluir(world, patch, texto="entrego a caixa a Maíra", progresso=None):
+    clean, updates = validate_narrator_patch(world, patch, texto, progresso=progresso)
     new = apply_patch(world, clean)
     for key in ("progressoConclusao", "inimigos", "recompensaElegivel", "marcosConclusao", "marcosConclusaoRequeridos", "roteiroId"):
         if key in world:
@@ -43,7 +52,9 @@ def test_conclusao_sem_campo_marcos_fecha_quando_o_inimigo_caiu():
     world = initial_world(_hero(), STARTER)
     world["inimigos"][0]["vida"] = 0
     world["progressoConclusao"]["guardiaoDerrotado"] = True  # o motor marcou na luta
-    done, updates = _concluir(world, {"objetivoStatus": "concluida", "beat": "Rizzo entregou a caixa a Maíra"})
+    # Combate vencido neste turno é progresso real: o desfecho fecha o marco narrativo.
+    done, updates = _concluir(world, {"objetivoStatus": "concluida", "beat": "Rizzo entregou a caixa a Maíra"},
+                              progresso=CAIU_NO_TURNO)
     assert done["objetivoStatus"] == "concluida"
     assert done["recompensaElegivel"] is True
     assert done["progressoConclusao"]["causaDescoberta"] is True
@@ -61,7 +72,8 @@ def test_conclusao_recusada_com_o_inimigo_final_de_pe_e_fora_de_combate():
 def test_rendicao_em_combate_conta_como_inimigo_vencido():
     world = initial_world(_hero(), STARTER)
     world["inimigos"][0]["ativo"] = True
-    done, _updates = _concluir(world, {"marcos": {"guardiaoDerrotado": True}}, "mando o guardião se render")
+    done, _updates = _concluir(world, {"marcos": {"guardiaoDerrotado": True}}, "mando o guardião se render",
+                               progresso=_teste_vencido("intimidacao"))
     assert done["progressoConclusao"]["guardiaoDerrotado"] is True
     assert done["inimigos"][0]["vida"] == 0 and done["inimigos"][0]["rendido"] is True
 
@@ -72,7 +84,8 @@ def test_missao_antiga_sem_marcos_novos_ainda_conclui():
     world["marcosConclusaoRequeridos"] = ["causa_descoberta", "guardiao_derrotado", "escolha_final", "caixa_fechada"]
     world["progressoConclusao"] = {"causaDescoberta": False, "guardiaoDerrotado": True, "escolhaFinal": "", "caixaAberta": False}
     assert [item["id"] for item in mission_markers(world)] == ["causaDescoberta", "guardiaoDerrotado", "escolhaFinal"]
-    done, _updates = _concluir(world, {"objetivoStatus": "concluida", "beat": "Rizzo escondeu a caixa"})
+    done, _updates = _concluir(world, {"objetivoStatus": "concluida", "beat": "Rizzo escondeu a caixa"},
+                               progresso=_teste_vencido("investigacao"))
     assert done["objetivoStatus"] == "concluida" and markers_satisfied(done)
 
 
@@ -149,7 +162,9 @@ def test_missao_do_rizzo_guardiao_ferido_e_inativo_conclui_no_desfecho():
     world["inimigos"][0].update({"vida": 1, "ativo": False})
     # Ferido = esteve em combate: a IA o vê na luta, e o ataque dele ainda conta.
     assert "em combate" in format_world(world)
-    done, updates = _concluir(world, {"objetivoStatus": "concluida", "beat": "Rizzo entregou a caixa a Maíra"})
+    # Regra nova: render o Guardião ferido pede um teste vencido contra ele no turno.
+    done, updates = _concluir(world, {"objetivoStatus": "concluida", "beat": "Rizzo entregou a caixa a Maíra"},
+                              "intimido o guardião a se render", progresso=_teste_vencido("intimidacao"))
     assert done["objetivoStatus"] == "concluida"
     assert done["recompensaElegivel"] is True
     assert done["progressoConclusao"]["guardiaoDerrotado"] is True
@@ -167,7 +182,8 @@ def test_inimigo_intacto_e_inativo_continua_barrando_o_fim():
 
 def test_guardiao_superado_sem_luta_ao_mostrar_a_caixa():
     world = initial_world(_hero(), STARTER)
-    done, updates = _concluir(world, {"marcos": {"guardiaoDerrotado": True}}, "mostro a caixa ao guardião e peço passagem")
+    done, updates = _concluir(world, {"marcos": {"guardiaoDerrotado": True}}, "mostro a caixa ao guardião e peço passagem",
+                              progresso=_teste_vencido("persuasao"))
     assert done["progressoConclusao"]["guardiaoDerrotado"] is True
     guardiao = done["inimigos"][0]
     assert guardiao["superado"] is True and guardiao["vida"] == guardiao["vidaMax"]  # vivo, só não bloqueia
@@ -197,7 +213,7 @@ def test_desfecho_pacifico_conclui_no_mesmo_turno():
     world["progressoConclusao"]["causaDescoberta"] = True
     done, _updates = _concluir(
         world, {"objetivoStatus": "concluida", "beat": "O Guardião reconheceu o símbolo e Rizzo entregou a caixa"},
-        "mostro o símbolo da caixa ao guardião e sigo para entregá-la",
+        "mostro o símbolo da caixa ao guardião e sigo para entregá-la", progresso=_teste_vencido("persuasao"),
     )
     assert done["objetivoStatus"] == "concluida" and done["recompensaElegivel"] is True
     assert done["inimigos"][0]["superado"] is True
@@ -205,5 +221,6 @@ def test_desfecho_pacifico_conclui_no_mesmo_turno():
 
 def test_contrabandista_convencido_conta_como_superado():
     world = initial_world(_hero(), SAL)
-    done, _updates = _concluir(world, {"marcos": {"suspeitoVencido": True}}, "ofereço metade do livro se ele sumir do porto")
+    done, _updates = _concluir(world, {"marcos": {"suspeitoVencido": True}}, "ofereço metade do livro se ele sumir do porto",
+                               progresso=_teste_vencido("persuasao"))
     assert done["progressoConclusao"]["suspeitoVencido"] is True

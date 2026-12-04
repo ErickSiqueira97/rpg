@@ -3002,8 +3002,11 @@ dialog.loja .loja-abas[data-continua-esq="true"][data-continua-dir="true"] {
 .aviso-rapido-acao:focus-visible { outline: 3px solid #c2a15a; outline-offset: 0; }
 .aviso-rapido-entra { animation: aviso-entra 200ms ease-out; }
 @keyframes aviso-entra { from { opacity: 0; transform: translateY(-0.5rem); } to { opacity: 1; transform: none; } }
+/* Por cima de um botão de ação (ex.: "Usar"): o aviso vai para o lado oposto (aviso.js, evitarBotoes). */
+.aviso-rapido[data-lado="oposto"] { inset: auto 1rem 1rem auto; }
 @media (max-width: 47.99rem) {
   .aviso-rapido { inset: auto auto calc(4.75rem + env(safe-area-inset-bottom, 0px)) 50%; transform: translateX(-50%); width: max-content; }
+  .aviso-rapido[data-lado="oposto"] { inset: calc(1rem + env(safe-area-inset-top, 0px)) auto auto 50%; }
   .aviso-rapido-entra { animation-name: aviso-entra-baixo; }
   @keyframes aviso-entra-baixo { from { opacity: 0; transform: translate(-50%, 0.5rem); } to { opacity: 1; transform: translateX(-50%); } }
 }
@@ -3668,6 +3671,10 @@ body:has(#jogo:not([hidden])) > .barra-superior #abrir-feedback { display: none;
 #jogo .dicas-primeiro-turno h3 { margin: 0 0 0.3rem; font: 400 1.05rem/1.2 var(--titulo); font-variant: small-caps; letter-spacing: 0.05em; }
 #jogo .dicas-primeiro-turno ol { margin: 0 0 0.5rem; padding-left: 1.3rem; line-height: 1.45; }
 #jogo .dicas-primeiro-turno .botao-selo { min-height: 2.75rem; }
+.retomar-estado { margin: 0 0 0.8rem; padding-left: 1.2rem; line-height: 1.45; }
+#jogo .tutorial-dica p { margin: 0 0 0.5rem; line-height: 1.45; }
+#jogo .tutorial-dica-botoes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; }
+#jogo .tutorial-dica-botoes .link { min-height: 2.75rem; }
 
 /* Item 8: recompensa do inimigo final, logo depois da narração do turno. */
 #log .recompensa-linha { margin: 0.5rem 0 0.75rem; padding: 0.4rem 0.7rem; border-left: 3px solid var(--ouro); font: 600 1rem/1.4 var(--texto); color: var(--tinta); }
