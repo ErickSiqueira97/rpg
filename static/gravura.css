@@ -1170,6 +1170,12 @@ body > .barra-superior { margin: 0 0 0.25rem; }
 }
 .contador[data-urgente="true"] { background: var(--carmim); border-color: var(--carmim); color: var(--carmim-tinta); }
 
+/* Boas-vindas para quem acabou de chegar (some ao fechar ou depois da primeira missão). */
+#lobby .boas-vindas { margin: 1rem 0 0; padding: 0.8rem 1rem; border: 1px solid var(--filete); border-left: 3px solid var(--ouro); }
+#lobby .boas-vindas h2 { margin: 0 0 0.3rem; font: 1.25rem/1.2 var(--titulo); color: var(--tinta); }
+#lobby .boas-vindas p { margin: 0 0 0.4rem; font: 1.05rem/1.4 var(--texto); color: var(--tinta); }
+#lobby .boas-vindas button { min-height: 44px; }
+
 #lobby .pendencias { margin: 1rem 0 0; }
 #lobby .pendencias ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.6rem; }
 #lobby .pendencia {
