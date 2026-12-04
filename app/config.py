@@ -74,10 +74,17 @@ class Settings:
     gemini_fallback_model: str = DEFAULT_GEMINI_FALLBACK
     first_token_seconds: float = 15
     turn_budget_seconds: float = 45
-    # Turno ao vivo (o narrador do jogo): cada chamada de IA tem este prazo e ganha 1 nova tentativa.
-    llm_call_seconds: float = 20
-    # Ao vivo: sem o primeiro pedaço de texto neste prazo, a chamada é dada como travada e vai à nova tentativa.
-    llm_first_token_live_seconds: float = 8
+    # Turno ao vivo (o narrador do jogo): prazo de cada chamada de IA, do pedido ao último pedaço.
+    # v99: 20 s cortava narração que ainda vinha (o turno normal leva 11-24 s); agora 40 s.
+    llm_call_seconds: float = 40
+    # Ao vivo: sem o primeiro pedaço de texto neste prazo, a chamada é dada como travada e vai à nova
+    # tentativa. v99: 8 s derrubava o Gemini 3.x com prompt grande (o "pensamento" não conta como texto).
+    llm_first_token_live_seconds: float = 20
+    # Ao vivo: teto de cada etapa (árbitro ou narrador) somando tentativas e esperas. Árbitro + narrador
+    # no pior caso (2 x 42 s) ficam abaixo dos 95 s que o navegador espera.
+    llm_live_budget_seconds: float = 42
+    # Ao vivo: no máximo estas tentativas por etapa. Timeout só repete 1 vez; 429/503 repetem com espera.
+    llm_live_tries: int = 3
     # Depois deste tempo de turno, a reescrita de uma cena com problema é pulada (vale a correção do motor).
     rewrite_until_seconds: float = 25
     openrouter_api_key: str = ""
@@ -183,8 +190,10 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         or DEFAULT_GEMINI_FALLBACK,
         first_token_seconds=float(get("LLM_FIRST_TOKEN_SECONDS", "15") or "15"),
         turn_budget_seconds=float(get("LLM_TURN_BUDGET_SECONDS", "45") or "45"),
-        llm_call_seconds=float(get("LLM_CALL_SECONDS", "20") or "20"),
-        llm_first_token_live_seconds=float(get("LLM_FIRST_TOKEN_LIVE_SECONDS", "8") or "8"),
+        llm_call_seconds=float(get("LLM_CALL_SECONDS", "40") or "40"),
+        llm_first_token_live_seconds=float(get("LLM_FIRST_TOKEN_LIVE_SECONDS", "20") or "20"),
+        llm_live_budget_seconds=float(get("LLM_LIVE_BUDGET_SECONDS", "42") or "42"),
+        llm_live_tries=_int("LLM_LIVE_TRIES", get("LLM_LIVE_TRIES"), 3),
         rewrite_until_seconds=float(get("LLM_REWRITE_UNTIL_SECONDS", "25") or "25"),
         openrouter_api_key=one_secret("OPENROUTER_API_KEY", get("OPENROUTER_API_KEY")),
         openrouter_model=get("LLM_OPENROUTER_MODEL", "google/gemma-4-26b-a4b-it:free").strip()

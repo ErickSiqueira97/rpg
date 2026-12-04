@@ -317,13 +317,21 @@ class Narrator:
                         )
                 except NarratorUnavailable as exc:
                     log_narrator_failure(exc, self.settings.secrets)
-                    relogio.registrar(saga_id, "erro_arbitro")
-                    yield GameEvent(
-                        "erro",
-                        {"codigo": "narrador", "mensagem": player_failure_text(exc, self.settings)},
-                        503,
-                    )
-                    return
+                    motivos = tuple(getattr(exc, "motivos", ()) or ())
+                    if motivos and set(motivos) <= {"json_invalido", "sem_texto", "stream_cortado"}:
+                        # O provedor respondeu, mas o JSON do árbitro não deu para ler: o turno segue com
+                        # a intenção tirada do próprio texto (regras simples, ver DECISOES.md, v99).
+                        relogio.marcar("arbitroReserva", ",".join(motivos))
+                        intent_raw = intencao_de_reserva("" if abertura else (player_text or ""))
+                    else:
+                        relogio.marcar("motivo", ",".join(motivos) or "?")
+                        relogio.registrar(saga_id, "erro_arbitro")
+                        yield GameEvent(
+                            "erro",
+                            {"codigo": "narrador", "mensagem": player_failure_text(exc, self.settings)},
+                            503,
+                        )
+                        return
                 relogio.inicio("motor")
                 resolved = resolve_action(
                     character=character,
@@ -411,6 +419,7 @@ class Narrator:
                                 yield GameEvent("token", {"texto": prose})
                 except NarratorUnavailable as exc:
                     log_narrator_failure(exc, self.settings.secrets)
+                    relogio.marcar("motivo", ",".join(getattr(exc, "motivos", ()) or ()) or "?")
                     if not dados_rolados:
                         relogio.registrar(saga_id, "erro_narrador")
                         yield GameEvent(
@@ -772,6 +781,38 @@ class Narrator:
             },
             402,
         )
+
+
+def intencao_de_reserva(texto: str) -> str:
+    """Intenção do árbitro tirada só do texto do jogador, quando o JSON da IA veio ilegível.
+
+    Regras simples e a favor do jogador: atacar vira ataque; técnica/magia vira técnica; esconder,
+    convencer, procurar e escalar viram o teste de perícia de sempre, em dificuldade média; o resto é
+    narrado sem teste. Nunca inventa dano nem condição na falha."""
+    import json
+    import re
+
+    from app.engine.resolve import _fold
+
+    t = _fold(texto or "")
+
+    def teste(tipo: str, atributo: str = "", pericia: str = "") -> dict:
+        return {"tipo": tipo, "atributo": atributo, "pericia": pericia, "dificuldade": "medio", "vantagem": "nenhuma"}
+
+    if re.search(r"\b(ataco|atacar|ataque|golpeio|golpe|corto|acerto|disparo|atiro|apunhalo|soco|chuto)\b", t):
+        intencao, alvo = "atacar", teste("ataque", "forca")
+    elif re.search(r"\b(tecnica|magia|conjuro|lanco a|uso a tecnica)\b", t):
+        intencao, alvo = "tecnica", {**teste("tecnica"), "circulo": 1}
+    elif re.search(r"\b(escond\w*|furtiv\w*|esgueir\w*)\b", t):
+        intencao, alvo = "esconder", teste("pericia", "agilidade", "furtividade")
+    elif re.search(r"\b(convenc\w*|persuad\w*|negoci\w*)\b", t):
+        intencao, alvo = "influenciar", teste("pericia", "essencia", "persuasao")
+    elif re.search(r"\b(escal\w*|pulo|salto|nado)\b", t):
+        intencao, alvo = "mover", teste("pericia", "forca", "atletismo")
+    else:
+        intencao, alvo = "nenhum", teste("nenhum")
+    return json.dumps({"intencao": intencao, "teste": alvo, "riscos": {"falha": "nenhum", "condicao_na_falha": None},
+                       "ganchos": {"sucesso": "a cena avança", "falha": "a cena complica"}}, ensure_ascii=False)
 
 
 def new_saga_world(character: Character, mission: object | None = None) -> dict:
