@@ -684,6 +684,23 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin, AdminStoreMi
             self._db.execute("UPDATE users SET prefs_json = ? WHERE id = ?", (json.dumps(prefs), user_id))
         return prefs
 
+    def terminou_alguma_missao(self, user_id: str) -> bool:
+        """A conta já encerrou uma missão (vitória, derrota, morte ou abandono), arquivada ou não."""
+        from app.engine.world import mission_terminal
+
+        with self._lock:
+            rows = self._db.execute(
+                "SELECT world_json FROM sagas WHERE user_id = ? AND kind = 'missao'", (user_id,)
+            ).fetchall()
+        for row in rows:
+            try:
+                world = json.loads(row["world_json"] or "{}")
+            except (TypeError, ValueError):
+                continue
+            if isinstance(world, dict) and mission_terminal(world):
+                return True
+        return False
+
     def first_mission_id(self, user_id: str) -> str | None:
         """A primeira missão da conta (a mais antiga, arquivada ou não); treinos não contam."""
         with self._lock:

@@ -123,3 +123,97 @@ escolhi, por quê e as alternativas. Tudo pode ser revertido na revisão.
   filtro confundiria a leitura. Marcar/desmarcar é reversível e não apaga nada.
 - **Alternativas**: detectar teste só pelo nome, sem coluna (não deixaria marcar outras contas); total
   que acompanha o filtro (mais um número para interpretar).
+
+---
+
+# Bugs da versão 97
+
+Branch `ajustes-bugs-v97`. Onde precisei escolher uma regra, fiquei com a opção mais simples e justa para o
+jogador.
+
+## 1. Ação repetida
+
+- **Escolhi**: a mensagem "A situação não mudou" só vale **fora de combate e com o herói de pé**. A 0 PV,
+  qualquer texto (repetido ou não) é teste contra a morte. Em combate, a ação repetida **rola de novo**
+  (cada rodada é uma situação nova, como já era para os obstáculos dentro da luta) e o inimigo age na vez
+  dele. Fora de perigo, a mensagem ganha uma linha "Tente algo diferente" com três caminhos (outra
+  perícia, citando a que falhou; um item da mochila ou do lugar; uma pista já descoberta ou observar
+  melhor).
+- **Substitui** a regra da PR #30 "repetir a mesma falha não abre rodada nova" (teste
+  `test_repetir_a_mesma_falha_nao_abre_rodada_nova`, agora `..._em_combate_abre_rodada_nova`). O motivo
+  dela (o narrador contava um golpe novo sem o PV mudar) deixa de existir: agora o golpe é real.
+- **Alternativas**: em combate, manter "nada mudou" mas fazer só o inimigo agir (o jogador perderia a
+  vez por repetir o texto, o que pune sem explicar).
+
+## 2. Marco só com progresso real
+
+- **Escolhi**: o marco **final** (a decisão do objetivo, ex.: "Destino da caixa decidido") agora segue a
+  mesma regra dos outros: só avança com teste vencido no turno, inimigo caído/superado no turno, ou uma
+  **decisão explícita do jogador**: um verbo de decisão (entregar, devolver, esconder, abrir, destruir,
+  queimar, guardar, ficar com, confiar, prometer...) junto com o objeto do marco, tirado do rótulo
+  ("caixa", "livro", "caderno", "Cinzário"...). Vale tanto quando a IA manda o marco quanto quando ela
+  encerra a história.
+- **Ação perigosa pede teste**: mexer com as mãos (desligar, desmontar, girar, puxar, consertar...) em algo
+  perigoso vira teste de **Prestidigitação (Agilidade), CD média**, quando o perigo está no texto
+  (faíscas, elétrico, choque, explosão, veneno, brasa...) ou quando o narrador já avisou daquele perigo
+  (`perigosAvisados`). Sem perigo, desligar um mecanismo continua sendo só narração.
+- **Por quê**: é o caso relatado (desligar o mecanismo completou o marco da caixa) sem travar quem
+  realmente decide; a decisão do jogador não precisa de dado, como no SRD (escolha não é teste).
+- **Alternativas**: exigir teste até para a decisão final (puniria quem só escolhe); perguntar à IA se foi
+  decisão (a IA foi justamente quem errou).
+
+## 3. Dica da poção e Poção de Cura inicial
+
+- **Escolhi**: **todo herói novo nasce com 1 Poção de Cura** na mochila (criação e prévia do kit). Fichas
+  já criadas não recebem de novo (nada muda em contas antigas). A dica "Poção de Cura" só aparece com
+  Poção de Cura (ou Maior) na mochila da missão, e nenhuma dica aparece depois da tela de Derrota,
+  Vitória, morte ou abandono.
+- **Por quê**: o tutorial da primeira missão ensina a beber a poção; sem ela a dica não faz sentido.
+  Uma poção (2d4+2, 50 Runas) não desequilibra o nível 1 e ainda sobra a do Guardião como recompensa.
+- **Alternativas**: só esconder a dica sem dar poção (o jogador novo nunca vê a mecânica); dar a poção só
+  na primeira missão (mais uma regra escondida).
+
+## 4. Texto das técnicas: CA no ataque, CD na salvaguarda
+
+- **Escolhi**: a linha da técnica de ataque fica "✨ Técnica (Rancor, 1 PE): ataque 12 + 4 = 16 contra CA 12
+  — acerto". A CD só aparece nas técnicas em que o alvo faz salvaguarda (condição e área). Sai também o
+  "teto CD" do ataque (o teto da CD não muda nada num ataque). Na mesa de dados, técnica de condição ou
+  área conta como "CD", não "CA".
+- **Por quê**: SRD 5.2: ataque de magia rola contra a CA; a CD de magia é só para a salvaguarda do alvo.
+
+## 5. Vida depois da Derrota
+
+- **Escolhi**: a Derrota (3 falhas contra a morte na missão) grava **vida cheia** no mundo da missão, sem
+  Caído, Inconsciente nem ficha de morte, como já fazia Abandonar. A missão continua "falhou", sem
+  recompensa. Missões derrotadas salvas antes (com 1 PV ou 0) se corrigem na próxima vez que o servidor
+  as toca (`ensure_defeated`). A linha do teste ganha "Derrota: … volta à cidade com a vida cheia".
+  Morte de verdade (saga Brutal, `morto`) continua a 0 PV.
+- **Por quê**: o jogador vê a vida cheia ao voltar à cidade; a API precisa dizer o mesmo.
+
+## 6. Boas-vindas no lobby
+
+- **Escolhi**: um quadro curto no topo do lobby ("Boas-vindas ao RPG Multiverso": o que é o jogo e
+  "Comece pela primeira missão") para contas **sem nenhuma missão encerrada** (vitória, derrota, morte ou
+  abandono). Some quando a primeira missão termina ou ao tocar em Fechar; o "fechado" fica salvo na conta
+  (`boasVindasFechadas`), não no navegador.
+- **Por quê**: "depois da 1ª missão" = quando ela acaba, não quando começa: quem abre a missão e volta ao
+  lobby no meio ainda está aprendendo. Contas antigas que já jogaram não veem nada.
+- **Alternativas**: guardar no navegador (voltaria em outro aparelho); sumir ao criar o herói (cedo demais).
+
+## 7. Heróis presos em 0 PV em missões antigas
+
+- **Verificação**: com as regras atuais (PR #28 em diante) **mais o item 1 desta branch**, os estados
+  antigos que conheço voltam sozinhos pela janela "Seu herói está caído" → Continuar: estável com o
+  Guardião de pé (o inimigo recua e o herói levanta), testes pela metade, ficha de morte sem "estável",
+  Implacável, e o caso que ainda travava: caído com a última ação repetida (o bug 1 pulava o teste).
+  Abandonar continua devolvendo a vida cheia.
+- **Escolhi**: escrever a migração, mas **não rodar**. `scripts/destravar_presos.py BANCO` abre o banco
+  **só para leitura**, lista cada herói a 0 PV em missão em andamento e simula no motor (numa cópia) até
+  40 ações iguais: "volta sozinho" ou "PRECISA DESTRAVAR". Com `--aplicar`, destrava **só** quem não volta
+  sozinho (`--todos` inclui os outros): a missão antiga vira "abandonada" sem recompensa, vida cheia sem
+  Caído/Inconsciente/ficha de morte, e a mochila da missão volta para a ficha, igual ao botão Abandonar
+  (senão os itens levados para a missão sumiriam). Nada mais da conta muda (XP, Runas, outras missões).
+  Cada destrave vira uma linha `destravar_preso_0pv` no `admin_log`. Rodar de novo não faz nada.
+- **Por quê**: destravar à força quem já consegue voltar tiraria do jogador a chance de continuar a missão.
+- **Contas afetadas**: não tenho acesso ao banco de produção nem ao `data/rpg.sqlite` daqui; a lista sai
+  do script em modo leitura (ver RELATORIO-AJUSTES.md).

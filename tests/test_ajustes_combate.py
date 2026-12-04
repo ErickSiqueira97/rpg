@@ -79,14 +79,16 @@ def test_recuar_agora_o_inimigo_ameaca_sem_ferir():
     assert any("ameaça você de longe" in linha for linha in res["linhas"])
 
 
-def test_repetir_a_mesma_falha_nao_abre_rodada_nova():
+def test_repetir_a_mesma_falha_em_combate_abre_rodada_nova():
+    # Bugs v97, item 1 (substitui a regra antiga "repetir não abre rodada"): em combate a luta nunca
+    # empaca. A ação repetida rola de novo e o inimigo age na vez dele.
     world = _mundo()
     intent = {"tipo": "pericia", "pericia": "percepcao", "atributo": "percepcao", "dificuldade": "quase_impossivel"}
     primeira = _agir(world, "Procuro um ponto fraco na armadura", intent, seed="f1")
     assert primeira["rolagem"]["resultado"] == "falha"
     segunda = _agir(primeira["mundo"], "Procuro um ponto fraco na armadura", intent, seed="f2")
-    # Repetir o texto só repete o resultado anterior: o inimigo não ganha um golpe novo.
-    assert segunda["mundo"]["vida"] == primeira["mundo"]["vida"]
+    assert not any("não mudou" in linha for linha in segunda["linhas"])
+    assert _ataques_do_inimigo(segunda)
 
 
 def test_fora_de_combate_nada_muda():
