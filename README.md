@@ -119,11 +119,22 @@ O app lê o ambiente na subida (e um arquivo `.env` na pasta do projeto, sem sob
 | Variável | Função |
 | --- | --- |
 | `GEMINI_API_KEY`, `LLM_GEMINI_MODEL` | Principal do pool grátis |
-| `OPENROUTER_API_KEY`, `LLM_OPENROUTER_MODEL` | Segundo. O id tem de terminar em `:free` |
+| `LLM_GEMINI_FALLBACK_MODEL` | Reservas do Gemini com a mesma chave (o Flash-Lite vem primeiro) |
+| `GROQ_API_KEY`, `LLM_GROQ_MODEL` | Plano grátis do Groq. Padrão `openai/gpt-oss-120b` |
+| `HF_TOKEN`, `LLM_HF_MODEL` | Hugging Face Inference Providers (créditos grátis do mês), pela API compatível com OpenAI em `router.huggingface.co/v1`. Padrão `deepseek-ai/DeepSeek-V4.1-Flash:fastest` |
+| `OPENROUTER_API_KEY`, `LLM_OPENROUTER_MODEL` | OpenRouter. O id tem de terminar em `:free` |
 | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `LLM_CLOUDFLARE_MODEL` | Transbordo. Os dois segredos precisam existir juntos |
+| `NARRADOR_PROVEDORES` | Ordem da fila grátis, separada por vírgula. Vazio = `gemini,groq,huggingface,openrouter,cloudflare`. Cada item é um provedor (`groq`) ou provedor/modelo (`groq/openai/gpt-oss-120b`, `huggingface/Qwen/Qwen3-32B`, `gemini/gemini-3.5-flash-lite`). `gemini` sozinho = principal + reservas |
+| `NARRADOR_CHAMADA_UNICA` | `1` (padrão): árbitro e narrador numa chamada só por turno. `0`: volta às duas chamadas, sem novo deploy de código |
+| `NARRADOR_ORCAMENTO_SEGUNDOS` | Tempo máximo do turno esperando a IA, todas as chamadas somadas (padrão 20). Esgotou: narração de reserva |
+| `NARRADOR_RETRY_MAX_SEGUNDOS` | 429 com Retry-After até este valor: 1 retentativa curta no fim da fila (padrão 4) |
+| `NARRADOR_RESERVA_SEGUNDOS` | Tempo guardado para o próximo provedor quando o atual demora a mandar o 1º texto (padrão 6) |
+| `NARRADOR_MAX_TOKENS_UNICA`, `NARRADOR_MAX_TOKENS_CURTA` | `max_tokens` da resposta única (1100) e da narração de ação sem risco (400) |
 | `LLM_PAID_API_KEY`, `LLM_PAID_MODEL`, `LLM_PAID_API_BASE` | Rota dos jogadores `paid`. `API_BASE` só se o provedor exigir URL própria |
 
-Provedor sem chave fica de fora. Se o Gemini não estiver configurado, o OpenRouter vira o primeiro e o Cloudflare o fallback, e assim por diante. Reinicie o processo depois de editar o `.env`.
+Provedor sem chave fica de fora da fila, sem erro. Ao receber 429 (cota), 503, timeout ou resposta ruim de um provedor, o turno passa na hora para o próximo da fila, sem esperar; se todos derem 429, há no máximo 1 retentativa curta, respeitando o `Retry-After`. Todos recebem o mesmo prompt e o mesmo formato JSON, e a resposta de qualquer um é validada do mesmo jeito. Reinicie o processo depois de editar o `.env`. As variáveis antigas (`LLM_FIRST_TOKEN_SECONDS`, `LLM_TIMEOUT_SECONDS`, `LLM_TURN_BUDGET_SECONDS`, `LLM_GEMINI_FALLBACK_MODEL`...) continuam valendo; o turno ao vivo fica, além disso, limitado a `NARRADOR_ORCAMENTO_SEGUNDOS`.
+
+O painel `/admin` tem a aba **Narrador hoje**: chamadas à IA do dia por provedor, falhas por cota e por timeout. O log do servidor tem uma linha `turno ...` por turno com `chamadasIA`, `tentativasIA`, `provedores` (provedor:motivo de cada tentativa), `respondeu` (modelo), tokens informados pela API (`tokensApiEntrada`/`tokensApiSaida`), `motivo` da falha e o tempo de cada etapa.
 
 A rota paga é outro modelo, fixo, de outro provedor. Exemplo com DeepSeek em vez de Groq:
 
@@ -167,7 +178,7 @@ python -m app.check_llm
 
 O comando manda um «ok» para cada modelo configurado (o Flash-Lite, a reserva da mesma chave do Gemini, e os outros provedores que tiverem chave) e imprime a latência ou o erro. A chave não aparece.
 
-Se o Gemini devolver 503, estourar o tempo ou cair no meio do stream, o turno tenta o mesmo modelo de novo (pausa de 1,5 a 3 segundos), depois sem streaming, e então cada id de `LLM_GEMINI_FALLBACK_MODEL` com a mesma chave. O padrão dessa lista, em novembro de 2026, é `gemini/gemini-3.1-flash-lite,gemini/gemini-3.8-flash` (os dois no plano grátis). `gemini-3.6-flash` ficou de fora porque a resposta passava de 30 segundos. O turno inteiro para por volta de `LLM_TURN_BUDGET_SECONDS` (45). O modelo principal continua `gemini/gemini-3.5-flash-lite`. `python -m app.check_llm` testa o principal e cada reserva.
+Se o Gemini devolver 429, 503, estourar o tempo ou cair no meio do stream, o turno passa para o próximo da fila (`NARRADOR_PROVEDORES`): cada id de `LLM_GEMINI_FALLBACK_MODEL` com a mesma chave, depois Groq, Hugging Face e OpenRouter. O padrão da lista do Gemini, em novembro de 2026, é `gemini/gemini-3.1-flash-lite,gemini/gemini-3.8-flash` (os dois no plano grátis). `gemini-3.6-flash` ficou de fora porque a resposta passava de 30 segundos. O turno ao vivo para em `NARRADOR_ORCAMENTO_SEGUNDOS` (20): se nenhum provedor respondeu, o turno fecha com a narração de reserva baseada no resultado dos dados (ou, se nada foi rolado, com o aviso de "tente de novo", sem gastar o turno). O modelo principal continua `gemini/gemini-3.5-flash-lite`. `python -m app.check_llm` testa cada modelo da fila.
 
 ## Limitações
 

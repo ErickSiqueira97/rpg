@@ -20,7 +20,7 @@ from fastapi.responses import JSONResponse
 from app.config import Settings
 from app.db import Store
 from app.memory_store import FEEDBACK_STATUS, FEEDBACK_TIPOS
-from app.plans import next_reset_at
+from app.plans import day_key, next_reset_at
 from app.presenca import TELAS, TIPOS_SAGA, Presenca
 
 POR_PAGINA = 30
@@ -249,6 +249,21 @@ def instalar_rotas_admin(app: FastAPI, store: Store, settings: Settings,
             missoes.setdefault(m["personagemId"], m)  # a mais recente de cada herói
         fichas = [ficha_admin(store, c, c.id in adormecidos, missoes.get(c.id)) for c in store.list_characters(alvo.id)]
         return JSONResponse({"usuario": alvo.username, "fichas": fichas}, headers={"Cache-Control": "no-store"})
+
+    @app.get("/api/admin/narrador")
+    async def admin_narrador(request: Request):
+        """Contador simples do dia: chamadas à IA por provedor, falhas por cota e por timeout."""
+        user = admin(request)
+        if isinstance(user, JSONResponse):
+            return user
+        dia = day_key(clock(), settings.day_offset_hours)
+        provedores = store.narrador_uso_do_dia(dia)
+        total = {"chamadas": sum(p["chamadas"] for p in provedores),
+                 "falhasCota": sum(p["falhasCota"] for p in provedores),
+                 "falhasTimeout": sum(p["falhasTimeout"] for p in provedores)}
+        return JSONResponse({"dia": dia, "provedores": provedores, "total": total,
+                             "chamadaUnica": settings.narrador_chamada_unica},
+                            headers={"Cache-Control": "no-store"})
 
     @app.get("/api/admin/online")
     async def admin_online(request: Request):

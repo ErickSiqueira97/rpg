@@ -191,6 +191,10 @@ def create_app(
     # Pagamentos: desligado até haver gateway configurado. "falso" só para testes e desenvolvimento.
     gateway_pagamento = pagamento_gateway if pagamento_gateway is not None else _gateway_pagamento(settings)
     gateway = gateway or build_gateway(settings)
+    if hasattr(gateway, "suporta_prazo") and getattr(gateway, "contador", None) is None:
+        # Painel ADM: chamadas à IA do dia por provedor, falhas por cota e por timeout.
+        gateway.contador = lambda provedor, evento: store.contar_narrador(
+            day_key(clock(), settings.day_offset_hours), provedor, evento)
     moderator = Moderator(settings.moderation, settings.moderation_terms, settings.moderation_webhook)
     gate = Gate(settings.max_concurrent, settings.max_waiting, settings.queue_wait_seconds)
     narrator = Narrator(store, gateway, gate, moderator, settings, clock)
