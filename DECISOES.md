@@ -97,3 +97,16 @@ escolhi, por quê e as alternativas. Tudo pode ser revertido na revisão.
   missão antes não vê nada; e qualquer um pode pular.
 - **Alternativas**: missão-tutorial separada e roteirizada (mais trabalho, mais um conteúdo para manter);
   todas as dicas de uma vez no começo (o jogador esquece antes de precisar).
+
+## 4. Voltar a uma missão salva
+
+- **Escolhi**: ao voltar a uma missão que já tem turnos (recarregar a página, "Continuar" no lobby,
+  "Jogar" numa missão em andamento), aparece a janela "Missão salva" (ou "Seu herói está caído") com
+  vida, PE, luta em andamento, os testes contra a morte e, se for o caso, a ação cujos dados já rolaram.
+  Botões: **Continuar** (padrão; Esc também continua) e **Abandonar missão** (que ainda pede a
+  confirmação de sempre). A ação com dados já rolados volta sozinha para o campo.
+- **Por quê**: fechar sem querer não pode virar abandono; e quem volta caído vê o caminho (continuar
+  rolando contra a morte ou abandonar com vida cheia). Abandonar continua sem recompensa e a missão
+  abandonada não aceita mais turnos, então não serve de cura grátis.
+- **Alternativas**: perguntar também ao abrir uma missão nova (não há o que retomar); abandonar sem a
+  segunda confirmação (um toque errado perderia a missão).

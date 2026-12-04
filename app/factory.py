@@ -1611,6 +1611,12 @@ def create_app(
                 concept=character.concept,
                 world=saga["mundo"],
             )
+        # Voltar a uma missão salva: estado do herói para a tela "Continuar ou Abandonar" (app/retomar.py).
+        from app import retomar
+
+        pendente = store.pending_roll(saga_id, len(saga.get("mensagens") or []))
+        saga["retomar"] = retomar.resumo(saga["mundo"], len(saga.get("mensagens") or []),
+                                         pendente["action"] if pendente else None)
         saga["mundo"] = mundo_publico(saga["mundo"])
         # Três dicas do primeiro turno: só na primeira missão da conta e até o jogador dispensar.
         prefs = store.user_prefs(user.id)

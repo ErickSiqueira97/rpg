@@ -1314,7 +1314,7 @@ async function abrirJogo(jogador) {
   const escolhida = escolherSaga(sagas, localStorage.getItem("sagaId"));
   const salva = localStorage.getItem("sagaId");
   if (salva && escolhida && escolhida.id === salva) {
-    await abrirSaga(escolhida.id);
+    await abrirSaga(escolhida.id, { retomando: true });
     return;
   }
   mostrarLobby();
@@ -1626,7 +1626,7 @@ function cartaoAventura(saga, arquivar) {
     abrir.type = "button";
     abrir.dataset.id = saga.id;
     abrir.textContent = "Continuar";
-    abrir.addEventListener("click", () => abrirSaga(saga.id).catch((error) => say(error.message)));
+    abrir.addEventListener("click", () => abrirSaga(saga.id, { retomando: true }).catch((error) => say(error.message)));
     card.append(abrir);
   } else {
     const guardar = document.createElement("button");
@@ -1696,7 +1696,7 @@ document.querySelector("#missao-mapa-tela").addEventListener("click", abrirMapaM
 function jogarAto(roteiroId) {
   const emAndamento = (sagasLista || []).find((s) => s.roteiroId === roteiroId && s.personagemId === cidadePersonagemId
     && (s.objetivoStatus || "ativa") !== "concluida" && !s.vazia);
-  const acao = emAndamento ? abrirSaga(emAndamento.id) : criarMissao(cidadePersonagemId, roteiroId);
+  const acao = emAndamento ? abrirSaga(emAndamento.id, { retomando: true }) : criarMissao(cidadePersonagemId, roteiroId);
   acao.catch((error) => say(error.message));
 }
 
@@ -1776,7 +1776,7 @@ function cartaoSaga(saga, ficha) {
       botao.type = "button";
       if (ato.nivelSugerido) item.append(no("p", "muted", "Nível sugerido: " + ato.nivelSugerido));
       botao.addEventListener("click", () => {
-        const acao = emAndamento ? abrirSaga(emAndamento.id) : criarMissao(cidadePersonagemId, ato.roteiroId);
+        const acao = emAndamento ? abrirSaga(emAndamento.id, { retomando: true }) : criarMissao(cidadePersonagemId, ato.roteiroId);
         acao.catch((error) => say(error.message));
       });
       item.append(botao);
@@ -3134,8 +3134,43 @@ document.querySelector("#tutorial-dica-pular").addEventListener("click", () => {
   api("/api/eu/preferencias", { method: "POST", body: JSON.stringify({ dicasPuladas: true }) }).catch(() => {});
 });
 
-async function abrirSaga(id) {
+// Voltar a uma missão salva (fechou o jogo ou foi ao Início sem Abandonar): mostra o estado do herói e
+// pergunta Continuar ou Abandonar. Esc ou fechar = Continuar (nada se perde). Abandonar ainda pede a
+// confirmação de sempre: encerra sem recompensa e devolve a vida cheia na cidade.
+function perguntarRetomar(retomar) {
+  const dialogo = document.querySelector("#retomar-dialog");
+  if (!retomar || !dialogo || typeof dialogo.showModal !== "function") return Promise.resolve("continuar");
+  document.querySelector("#retomar-titulo").textContent = retomar.caido ? "Seu herói está caído" : "Missão salva";
+  document.querySelector("#retomar-objetivo").textContent = retomar.objetivo ? "Objetivo: " + retomar.objetivo : "";
+  const lista = document.querySelector("#retomar-estado");
+  lista.replaceChildren(...(retomar.linhas || []).map((linha) => {
+    const li = document.createElement("li");
+    li.textContent = semEmoji(linha);
+    return li;
+  }));
+  return new Promise((resolver) => {
+    let escolha = "continuar";
+    dialogo.querySelectorAll("[data-retomar]").forEach((botao) => {
+      botao.onclick = () => { escolha = botao.dataset.retomar; dialogo.close(); };
+    });
+    dialogo.addEventListener("close", () => resolver(escolha), { once: true });
+    dialogo.showModal();
+    dialogo.querySelector('[data-retomar="continuar"]').focus();
+  });
+}
+
+async function abrirSaga(id, opcoes = {}) {
   const saga = await api("/api/sagas/" + id);
+  if (opcoes.retomando && saga.retomar && saga.retomar.turnos > 0) {
+    const escolha = await perguntarRetomar(saga.retomar);
+    if (escolha === "abandonar") {
+      const anterior = sagaId;
+      sagaId = saga.id;
+      document.querySelector("#saga-titulo").textContent = saga.titulo || "";
+      if (await abandonarMissao()) return;
+      sagaId = anterior;  // desistiu de abandonar: segue para a mesa normalmente
+    }
+  }
   sagaId = saga.id;
   localStorage.setItem("sagaId", saga.id);
   fichaAtual = (await api("/api/personagens")).find((item) => item.id === saga.personagemId) || null;
@@ -3153,6 +3188,10 @@ async function abrirSaga(id) {
   document.querySelector("#comecar").hidden = saga.mensagens.length > 0 || missaoEncerrada(saga.mundo);
   // Primeira missão da conta: três dicas curtas até o jogador tocar em "Entendi" (fica salvo no perfil).
   document.querySelector("#dicas-primeiro-turno").hidden = !saga.dicasPrimeiroTurno;
+  // Os dados já rolaram para a última ação (o jogo fechou no meio): ela volta ao campo, pronta para enviar.
+  if (saga.retomar && saga.retomar.acaoPendente && !document.querySelector("#texto").value) {
+    document.querySelector("#texto").value = saga.retomar.acaoPendente;
+  }
   tutorialAtual = saga.tutorial || null;
   turnosNestaMissao = (saga.mensagens || []).filter((m) => (m.papel || m.role) === "player").length;
   atualizarTutorial();
@@ -4642,8 +4681,11 @@ document.querySelector("#aviso-caido-abandonar").addEventListener("click", () =>
   document.querySelector("#abandonar").click();
 });
 
-document.querySelector("#abandonar").addEventListener("click", async () => {
-  if (!sagaId) return;
+document.querySelector("#abandonar").addEventListener("click", () => abandonarMissao());
+
+// Abandonar com confirmação. Devolve true se a missão foi abandonada.
+async function abandonarMissao() {
+  if (!sagaId) return false;
   const titulo = document.querySelector("#saga-titulo").textContent.trim();
   const ok = await rpgConfirmar({
     titulo: "Abandonar " + (titulo || "esta missão") + "?",
@@ -4651,7 +4693,7 @@ document.querySelector("#abandonar").addEventListener("click", async () => {
     confirmar: "Abandonar missão",
     cancelar: "Continuar jogando",
   });
-  if (!ok) return;
+  if (!ok) return false;
   try {
     const data = await api("/api/sagas/" + sagaId + "/abandonar", { method: "POST", body: "{}" });
     sagaId = "";
@@ -4661,10 +4703,12 @@ document.querySelector("#abandonar").addEventListener("click", async () => {
     await carregarSagas();
     await carregarFichas();
     await carregarCidade().catch(() => {});
+    return true;
   } catch (error) {
     say(error.message);
+    return false;
   }
-});
+}
 
 if (token) {
   abrirJogo().catch(() => {
