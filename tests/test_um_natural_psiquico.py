@@ -1,0 +1,172 @@
+"""1 natural com 1d6 psíquico: a fraqueza da Via Rancor (decisão da Sasa, opção A).
+
+Regra: "1 natural numa técnica de Rancor: 1d6 psíquico em si". Vale em toda técnica de Rancor
+(ataque, utilidade, vigor, cura), na missão e na saga, no mesmo turno, somando a qualquer outro
+dano. Não vale em teste de perícia, salvaguarda, ataque com arma nem em técnica de outra Via
+(1 natural só decide jogada de ataque: docs/decisoes.md). Duelo e treino não têm técnicas.
+
+O d20 é forçado pela origem do gerador ("|tecnica", "|teste", "|ataque"), sem depender da ordem
+em que o motor rola os outros dados.
+"""
+
+import pytest
+
+import app.engine.resolve as R
+from app.engine.resolve import resolve_action
+from app.story import Character
+from conftest import em_combate  # noqa: E402
+
+ATTRS = {"forca": 14, "agilidade": 14, "vigor": 12, "percepcao": 14, "intelecto": 16, "essencia": 14}
+TECNICA = {"tipo": "tecnica", "intencao": "tecnica", "circulo": 1}
+
+
+def forcar_d20(monkeypatch, valor=1, origens=("tecnica",)):
+    original = R.roll_d20
+
+    def falso(rng, vantagem, desvantagem):
+        origem = str(getattr(rng, "origem", ""))
+        if any(origem.endswith("|" + o) for o in origens):
+            rng.randint(1, 20)  # consome o dado, como o original, para o resto da sequência não mudar
+            return [valor], valor, "normal"
+        return original(rng, vantagem, desvantagem)
+
+    monkeypatch.setattr(R, "roll_d20", falso)
+
+
+def ficha(via="rancor", deck=(), **extra):
+    base = {"classeId": "exorcista", "nivel": 3, "reserva": "plena", "viaId": via, "peMax": 14,
+            "salvaguardas": ["percepcao", "essencia"], "pericias": [], "tecnicasConcedidas": list(deck), "deck": list(deck)}
+    base.update(extra)
+    return base
+
+
+def mundo(vida=20, inimigos=True, **extra):
+    base = {"vida": vida, "vidaMax": 20, "pe": 14, "peMax": 14, "energia": 14, "zona": "corpo", "inimigos": []}
+    if inimigos:
+        base["inimigos"] = [{"id": "guarda", "nome": "Guarda", "vida": 60, "vidaMax": 60, "ca": 12, "ativo": True,
+                             "zona": "corpo", "ataque": 4, "dado": 6, "danoMod": 2, "salvaguarda": -20}]
+    base.update(extra)
+    return base
+
+
+def turno(acao, sheet, world, *, intent=TECNICA, seed="s", mode="missao", profile="normal"):
+    heroi = Character("c", "u", "Lia", "Porto", "Exorcista", "", dict(ATTRS), sheet)
+    return resolve_action(character=heroi, world=em_combate(world), action=acao, intent=intent, seed=seed,
+                          mode=mode, profile=profile, abertura=False, now=0)
+
+
+def recuo(res) -> int:
+    linha = next((l for l in res["linhas"] if "psíquico em si" in l), "")
+    if not linha:
+        return 0
+    return int(linha.split("Recuo de Rancor:")[1].split()[0].lstrip("-"))
+
+
+def sem_recuo(monkeypatch):
+    monkeypatch.setattr(R, "_recuo_rancor", lambda *a, **k: [])
+
+
+CASOS_RANCOR = [
+    ("ataque", "uso Toque do Rancor no guarda", ["rancor_toque"], True),
+    ("vigor", "uso Casca de Ressentimento", ["rancor_casca"], True),
+    ("utilidade em combate", "uso Voz de Bronze no guarda", ["magia_ordem_mental"], True),
+    ("utilidade da Via *", "uso Folhear o Amanhã", ["magia_adivinhacao"], True),
+    ("cura sem deck", "uso uma técnica de cura em mim", [], True),
+]
+
+
+# ------------------------------------------------------------------ item 1: a regra em toda técnica de Rancor
+
+
+@pytest.mark.parametrize("mode", ["missao", "saga"])
+@pytest.mark.parametrize("nome,acao,deck,combate", CASOS_RANCOR, ids=[c[0] for c in CASOS_RANCOR])
+def test_1_natural_em_tecnica_de_rancor_aplica_1d6_psiquico(monkeypatch, mode, nome, acao, deck, combate):
+    forcar_d20(monkeypatch)
+    intent = {**TECNICA, "cura": True} if "cura" in nome else TECNICA
+    res = turno(acao, ficha(deck=deck), mundo(vida=20, inimigos=combate), intent=intent, mode=mode)
+    valor = recuo(res)
+    assert 1 <= valor <= 6, res["linhas"]
+    assert res["rolagem"]["usado"] == 1
+
+
+@pytest.mark.parametrize("nome,acao,deck,combate", CASOS_RANCOR, ids=[c[0] for c in CASOS_RANCOR])
+def test_psiquico_soma_ao_resto_do_turno_e_nao_substitui(monkeypatch, nome, acao, deck, combate):
+    """Mesmo turno, mesma semente: a única diferença na vida é o d6 do recuo."""
+    forcar_d20(monkeypatch)
+    intent = {**TECNICA, "cura": True} if "cura" in nome else TECNICA
+    vida = 12 if "cura" in nome else 20  # a cura precisa de espaço para não esconder o recuo no teto
+    com = turno(acao, ficha(deck=deck), mundo(vida=vida, inimigos=combate), intent=intent)
+    sem_recuo(monkeypatch)
+    sem = turno(acao, ficha(deck=deck), mundo(vida=vida, inimigos=combate), intent=intent)
+    valor = recuo(com)
+    pv = lambda r: int(r["mundo"]["vida"]) + int(r["mundo"].get("vidaTemp") or 0)  # noqa: E731
+    assert valor and pv(sem) - pv(com) == valor, (com["linhas"], sem["linhas"])
+
+
+def test_recuo_cai_no_mesmo_turno_do_ataque_com_golpe_inimigo_somado(monkeypatch):
+    forcar_d20(monkeypatch)
+    res = turno("uso Toque do Rancor no guarda", ficha(deck=["rancor_toque"]), mundo(vida=20))
+    linhas = res["linhas"]
+    i_tec = next(i for i, l in enumerate(linhas) if "Toque do Rancor" in l)
+    i_rec = next(i for i, l in enumerate(linhas) if "psíquico em si" in l)
+    assert i_tec < i_rec  # o recuo vem logo depois do resultado da técnica
+    golpe = sum(int(l.split("·")[1].split()[0]) for l in linhas if l.startswith("🛡️ Guarda ataca") and "acerto" in l)
+    assert res["mundo"]["vida"] == 20 - recuo(res) - golpe
+
+
+def test_valores_do_recuo_ficam_entre_1_e_6_e_cobrem_o_dado(monkeypatch):
+    forcar_d20(monkeypatch)
+    vistos = set()
+    for n in range(80):
+        res = turno("uso Voz de Bronze no vigia", ficha(deck=["magia_ordem_mental"]), mundo(inimigos=False), seed=f"s{n}")
+        valor = recuo(res)
+        assert 1 <= valor <= 6
+        vistos.add(valor)
+    assert vistos == {1, 2, 3, 4, 5, 6}
+
+
+@pytest.mark.parametrize("valor", [2, 10, 20])
+def test_sem_1_natural_nao_ha_recuo(monkeypatch, valor):
+    forcar_d20(monkeypatch, valor)
+    res = turno("uso Toque do Rancor no guarda", ficha(deck=["rancor_toque"]), mundo())
+    assert recuo(res) == 0
+
+
+def test_tecnica_de_outra_via_com_1_natural_nao_causa_psiquico(monkeypatch):
+    forcar_d20(monkeypatch)
+    res = turno("lanço Raio de Gelo no guarda", ficha(via="grimorio", deck=["grimorio_raio_gelo"]), mundo())
+    assert recuo(res) == 0 and res["rolagem"]["usado"] == 1
+    # Heroi de Rancor usando técnica de outra Via (Grimório): a fraqueza é da técnica de Rancor.
+    res = turno("uso Grilhão de Geada no guarda", ficha(deck=["magia_prender"]), mundo())
+    assert recuo(res) == 0
+
+
+def test_teste_de_pericia_com_1_natural_e_queda_so_tem_o_dano_da_queda(monkeypatch):
+    """O caso da escada: falha com dano de queda. 1 natural não decide teste (decisões), sem psíquico."""
+    forcar_d20(monkeypatch, origens=("teste",))
+    intent = {"tipo": "pericia", "pericia": "atletismo", "intencao": "agir", "dificuldade": "media", "vantagem": "nenhuma",
+              "falha": "dano_medio", "condicao": "", "alvo": "escada"}
+    res = turno("desço a escada podre correndo", ficha(), mundo(inimigos=False), intent=intent)
+    assert res["rolagem"]["usado"] == 1 and res["rolagem"]["resultado"] == "falha"
+    assert recuo(res) == 0 and not any("psíquico" in l for l in res["linhas"])
+    assert any(l.startswith("Dano ") for l in res["linhas"])
+
+
+def test_salvaguarda_e_ataque_com_arma_com_1_natural_nao_causam_psiquico(monkeypatch):
+    forcar_d20(monkeypatch, origens=("teste", "ataque"))
+    salva = {"tipo": "salvaguarda", "atributo": "agilidade", "intencao": "agir", "dificuldade": "media",
+             "vantagem": "nenhuma", "falha": "dano_leve", "condicao": "", "alvo": "armadilha"}
+    res = turno("salto da armadilha", ficha(), mundo(inimigos=False), intent=salva)
+    assert res["rolagem"]["usado"] == 1 and recuo(res) == 0
+    ataque = {"tipo": "ataque", "intencao": "atacar", "alvo": "guarda", "vantagem": "nenhuma"}
+    res = turno("ataco o guarda com a adaga", ficha(), mundo(), intent=ataque)
+    assert res["rolagem"]["usado"] == 1 and recuo(res) == 0
+
+
+def test_duelo_e_treino_nao_tem_tecnicas_nem_psiquico():
+    from app.engine.duel import fight, make_profile
+
+    a = make_profile("exorcista", ATTRS, 3, nome="A")
+    b = make_profile("espadachim", ATTRS, 3, nome="B")
+    for n in range(30):
+        assert not any("psíquico" in l for l in fight(dict(a), dict(b), f"d{n}")["linhas"])
