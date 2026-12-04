@@ -96,7 +96,7 @@ from app.engine.world import (
 )
 from app.story import clean_line, validate_attributes
 from app.engine.npcs import mundo_publico
-from app.engine.resolve import restaurar_vida
+from app.engine.resolve import DIFICULDADES, restaurar_vida
 from app.gateway_pagamento import GatewayFalso
 from app.grupo import GrupoService
 from app.grupo import instalar_rotas as instalar_rotas_grupo
@@ -981,6 +981,9 @@ def create_app(
             if motivo:
                 return _erro(409, "ato_travado", motivo)
         world = new_saga_world(character, script)
+        # Dificuldade escolhida antes de começar: Implacável = inimigos atacam o herói caído, +50% de XP.
+        dificuldade = str(body.get("dificuldade") or "normal")
+        world["dificuldade"] = dificuldade if dificuldade in DIFICULDADES else "normal"
         if script.kind == "saga":
             # Fio da Campanha: o que os atos anteriores decidiram muda o começo deste.
             world["campanha"] = contexto_campanha(character.sheet or {}, script.id)

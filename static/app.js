@@ -1801,9 +1801,10 @@ function cartaoSaga(saga, ficha) {
   return card;
 }
 
-async function criarMissao(personagemId, roteiroId) {
+async function criarMissao(personagemId, roteiroId, dificuldade) {
   const body = { personagemId: personagemId };
   if (roteiroId) body.roteiroId = roteiroId;
+  if (dificuldade) body.dificuldade = dificuldade;
   const saga = await api("/api/sagas", {
     method: "POST",
     body: JSON.stringify(body),
@@ -2230,7 +2231,8 @@ document.querySelector("#prep-missao").addEventListener("change", renderizarPrep
 document.querySelector("#prep-iniciar").addEventListener("click", async () => {
   const roteiroId = document.querySelector("#prep-missao").value;
   if (!(await conferirDeck(cidadePersonagemId))) return;
-  criarMissao(cidadePersonagemId, roteiroId).catch((error) => say(error.message));
+  const dificuldade = (document.querySelector("input[name=prep-dificuldade]:checked") || {}).value || "normal";
+  criarMissao(cidadePersonagemId, roteiroId, dificuldade).catch((error) => say(error.message));
 });
 
 async function arquivarSaga(id) {
@@ -3109,7 +3111,7 @@ async function abrirSaga(id) {
   lobbyEl.hidden = true;
   document.querySelector("#duelo").hidden = true;
   jogoEl.hidden = false;
-  document.querySelector("#saga-titulo").textContent = saga.titulo;
+  document.querySelector("#saga-titulo").textContent = saga.titulo + (saga.mundo && saga.mundo.dificuldade === "implacavel" ? " · Implacável" : "");
   mundoAtual = saga.mundo;
   renderizarHistorico(saga.mensagens);
   document.querySelector("#objetivo").textContent = textoObjetivo(saga);
@@ -4339,7 +4341,7 @@ document.querySelector("#fim-recomecar").addEventListener("click", async (evento
   if (!fichaAtual || !mundoAtual) return;
   botao.disabled = true;
   try {
-    await criarMissao(fichaAtual.id, String(mundoAtual.roteiroId || ""));
+    await criarMissao(fichaAtual.id, String(mundoAtual.roteiroId || ""), String(mundoAtual.dificuldade || "normal"));
   } catch (error) {
     say(error.message);
   } finally {

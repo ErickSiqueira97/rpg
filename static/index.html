@@ -152,6 +152,11 @@
           <p hidden><label for="prep-missao">Missão</label> <select id="prep-missao"></select></p>
           <p id="prep-objetivo" class="muted"></p>
         <div id="prep-mapa" class="prep-mapa" aria-label="Prévia do mapa da missão"></div>
+          <fieldset id="prep-dificuldade" class="prep-dificuldade">
+            <legend>Dificuldade</legend>
+            <label><input type="radio" name="prep-dificuldade" value="normal" checked> <strong>Normal</strong> <span class="muted">Caído e estável, os inimigos recuam e você se levanta com 1 PV.</span></label>
+            <label><input type="radio" name="prep-dificuldade" value="implacavel"> <strong>Implacável · +50% de XP</strong> <span class="muted">Os inimigos seguem atacando quem está caído (regra do SRD): cair costuma virar derrota.</span></label>
+          </fieldset>
           <button type="button" id="prep-iniciar" class="botao-selo">Preparar e iniciar</button>
         </div>
       </div>

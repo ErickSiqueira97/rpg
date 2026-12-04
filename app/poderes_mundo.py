@@ -146,7 +146,11 @@ def recompensa_do_guardiao(world: dict) -> dict | None:
     marcos = [m["id"] for m in mission_markers(world) if m.get("tipo") == "inimigo"]
     if not marcos or not all(progresso.get(m) for m in marcos):
         return None
-    return {"xp": XP_GUARDIAO, "item": item, "linha": f"Você ganhou {XP_GUARDIAO} XP e encontrou {item}."}
+    from app.engine.resolve import xp_da_missao
+
+    xp = xp_da_missao(world, XP_GUARDIAO)
+    extra = " (Implacável: +50%)" if xp != XP_GUARDIAO else ""
+    return {"xp": xp, "item": item, "linha": f"Você ganhou {xp} XP{extra} e encontrou {item}."}
 
 
 def entregar_na_mochila(satchel: dict, chave: str, item: str) -> dict:
