@@ -348,7 +348,9 @@ def _resolve_action(
     if bonus is not None:
         bonus["semRodada"] = True  # dado de bônus não é ação nova: inimigo nenhum age
         return bonus
-    if _repeat_failure(world, action):
+    # Repetir o texto de uma falha só vira "nada mudou" fora de perigo: a 0 PV a ação é sempre um teste
+    # contra a morte, e em combate a rodada corre (o inimigo age) mesmo com a ação repetida.
+    if _repeat_failure(world, action) and int(world.get("vida") or 0) > 0 and not _in_combat(world):
         previous = world.get("ultimaResolucao") or empty_resolution(world, sheet)
         previous = json.loads(json.dumps(previous))
         previous["mundo"] = world
@@ -358,6 +360,7 @@ def _resolve_action(
         previous["linhas"] = [
             "A situação não mudou: a falha anterior permanece, sem nova rolagem.",
             "Nada novo acontece neste turno: sem dano e sem mudança de PV.",
+            *alternativas_para_repeticao(world, sheet),
         ]
         previous.pop("mesa", None)
         if isinstance(previous.get("rolagem"), dict):
@@ -928,6 +931,21 @@ def _maybe_crime(character, sheet: dict, world: dict, action: str, seed: str) ->
     if noticed:
         return [f"👁️ Furtividade no crime: {used} + {flat} = {stealth_total} — visto (procurado {stars}★)."]
     return [f"👁️ Furtividade no crime: {used} + {flat} = {stealth_total} — sem testemunhas (pista deixada)."]
+
+
+def alternativas_para_repeticao(world: dict, sheet: dict) -> list[str]:
+    """2 a 3 caminhos diferentes depois de repetir uma ação que falhou (a mensagem nunca é um beco)."""
+    last = world.get("ultimaRolagem") or {}
+    rotulo = str(last.get("rotulo") or "").strip()
+    opcoes = [
+        f"tentar de outro jeito, com outra perícia{f' (não {rotulo})' if rotulo else ''}",
+        "usar algo da mochila ou do lugar (uma ferramenta, uma corda, uma distração)",
+    ]
+    if world.get("pistas"):
+        opcoes.append("usar uma pista que você já descobriu")
+    else:
+        opcoes.append("observar melhor ou procurar outro caminho antes de insistir")
+    return ["Tente algo diferente: " + "; ".join(opcoes[:3]) + "."]
 
 
 def _repeat_failure(world: dict, action: str) -> bool:
