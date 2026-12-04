@@ -568,6 +568,10 @@
             <div class="atalhos-lista" role="group" aria-labelledby="atalhos-rotulo"></div>
           </div>
           <p id="acao-dado" class="acao-dado" role="status" aria-live="polite" hidden></p>
+          <div id="aviso-caido" class="aviso-caido" role="status" aria-live="polite" hidden>
+            <p class="aviso-caido-texto"></p>
+            <button type="button" id="aviso-caido-abandonar" class="botao-secundario">Abandonar missão</button>
+          </div>
           <label for="texto">Sua ação</label>
           <textarea id="texto" name="texto" maxlength="1500" placeholder="Descreva o que seu personagem faz, diz ou tenta." aria-describedby="acao-dica"></textarea>
           <p id="acao-dica" class="acao-dica"><span class="acao-dica-teclas">Enter envia · Shift+Enter quebra a linha. </span>O motor decide se há teste e rola os dados; o narrador conta o que aconteceu.</p>

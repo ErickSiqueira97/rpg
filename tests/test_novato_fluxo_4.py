@@ -199,9 +199,11 @@ def test_caido_sem_luta_rola_contra_a_morte_e_diz_o_que_falta():
     assert "levantou" in vistos and "caido" in vistos
 
 
-def test_estavel_com_inimigo_em_pe_nao_levanta_sozinho():
+def test_estavel_com_inimigo_em_pe_o_inimigo_recua_e_o_heroi_levanta():
+    # Decisão da Sasa (vida presa, opção A): antes o herói ficava preso; agora o inimigo recua.
     from app.engine.resolve import levantar_se_estavel
 
     world = _caido_depois_da_vitoria(sucessos=3, estavel=True)
     world["inimigos"] = [{"nome": "Guardião", "vida": 5, "vidaMax": 11, "ativo": True}]
-    assert levantar_se_estavel(world) == "" and world["vida"] == 0
+    assert "recua" in levantar_se_estavel(world) and world["vida"] == 1
+    assert world["inimigos"][0]["recuou"] is True

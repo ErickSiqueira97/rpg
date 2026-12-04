@@ -3174,6 +3174,12 @@ function atualizarEstadoMissao(mundo) {
   enviar.disabled = encerrada;
   if (encerrada) document.querySelector("#comecar").hidden = true;
   document.querySelector("#abandonar").hidden = encerrada || jogoEl.hidden;
+  // Caído a 0 PV: o motor diz a próxima ação possível (teste contra a morte, levantar ou abandonar),
+  // logo acima do campo de ação, com o atalho para abandonar a missão.
+  const avisoCaido = document.querySelector("#aviso-caido");
+  const textoCaido = !encerrada && mundo && mundo.avisoCaido ? String(mundo.avisoCaido) : "";
+  avisoCaido.hidden = !textoCaido;
+  avisoCaido.querySelector(".aviso-caido-texto").textContent = textoCaido;
   if (encerrada && !jogoEl.hidden) {
     say("Missão encerrada — volte à cidade para continuar.");
   }
@@ -3208,7 +3214,7 @@ function preencherPainel(mundo, resumo, ficha) {
       inventario,
       bloqueado: missaoEncerrada(mundo),
       // Caído a 0 PV (SRD 5.2): não bebe a poção sozinho; no lugar do "Usar", o motivo e o caminho.
-      avisoUsar: caido ? "Você está caído e não consegue usar itens sozinho. Com 3 sucessos contra a morte fica estável e se levanta com 1 PV quando a luta acabar." : "",
+      avisoUsar: caido ? "Você está caído e não consegue usar itens sozinho. Com 3 sucessos contra a morte fica estável e se levanta com 1 PV." : "",
       titulo: ficha.nome ? ficha.nome + (ficha.arquetipo ? " · " + ficha.arquetipo : "") : "",
       acoes: {
         equipar: (nome) => alterarEquipamento("equipar", { nome }),
@@ -4545,6 +4551,10 @@ const envioDeAcao = rpgCriarEnvioDeAcao({
 
 document.querySelector("#comecar").addEventListener("click", () => {
   envioDeAcao.enviar({ abertura: true });
+});
+
+document.querySelector("#aviso-caido-abandonar").addEventListener("click", () => {
+  document.querySelector("#abandonar").click();
 });
 
 document.querySelector("#abandonar").addEventListener("click", async () => {
