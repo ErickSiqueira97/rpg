@@ -3821,3 +3821,19 @@ body:has(#jogo:not([hidden])) > .barra-superior #abrir-feedback { display: none;
 }
 .prep-dificuldade label strong { font: 600 1rem/1.3 var(--texto); text-transform: none; letter-spacing: 0; }
 .prep-dificuldade label .muted { grid-column: 2; display: block; font: italic 0.95rem/1.4 var(--texto); text-transform: none; letter-spacing: 0; }
+
+/* Login: botão flutuante do grupo VIP no WhatsApp, no canto inferior direito.
+   Fica dentro de #auth, então some junto com a tela de login. */
+#auth .auth-grupo-flutuante {
+  position: fixed; right: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom)); z-index: 40;
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  box-sizing: border-box; min-height: 3rem; padding: 0.45rem 1.1rem 0.45rem 0.85rem; border-radius: 999px;
+  background: #13743c; color: #fff; border: 1px solid #13743c;
+  box-shadow: inset 0 0 0 2px #13743c, inset 0 0 0 3px rgba(255,255,255,0.55), 0 4px 14px rgba(0,0,0,0.35);
+  font: 400 1.05rem/1 var(--titulo); letter-spacing: 0.06em; text-decoration: none;
+}
+#auth .auth-grupo-flutuante:hover { background: #0f6233; }
+#auth .auth-grupo-flutuante:focus-visible { outline: 3px solid var(--foco); outline-offset: 3px; }
+#auth .auth-grupo-icone { flex: none; width: 1.6rem; height: 1.6rem; }
+/* O rodapé do SRD ganha espaço embaixo para o botão nunca cobrir o texto. */
+body:has(#auth:not([hidden])) > footer { padding-bottom: 4.5rem; }
