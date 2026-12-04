@@ -355,7 +355,8 @@ def _resolve_action(
         return bonus
     # Repetir o texto de uma falha só vira "nada mudou" fora de perigo: a 0 PV a ação é sempre um teste
     # contra a morte, e em combate a rodada corre (o inimigo age) mesmo com a ação repetida.
-    if _repeat_failure(world, action) and int(world.get("vida") or 0) > 0 and not _in_combat(world):
+    if _repeat_failure(world, action):
+        falhou = (world.get("ultimaRolagem") or {}).get("resultado") == "falha"
         previous = world.get("ultimaResolucao") or empty_resolution(world, sheet)
         previous = json.loads(json.dumps(previous))
         previous["mundo"] = world
@@ -363,7 +364,8 @@ def _resolve_action(
         # Só a nota: repetir as linhas do turno anterior (ataque inimigo, dano) fazia o narrador
         # contar um ferimento novo sem o PV mudar. Nada foi rolado nem aplicado agora.
         previous["linhas"] = [
-            "A situação não mudou: a falha anterior permanece, sem nova rolagem.",
+            "A situação não mudou: a falha anterior permanece, sem nova rolagem." if falhou
+            else "Você já fez isso e nada mudou desde então.",
             "Nada novo acontece neste turno: sem dano e sem mudança de PV.",
             *alternativas_para_repeticao(world, sheet),
         ]
@@ -983,12 +985,61 @@ def alternativas_para_repeticao(world: dict, sheet: dict) -> list[str]:
     return ["Tente algo diferente: " + "; ".join(rotulos) + "."]
 
 
-def _repeat_failure(world: dict, action: str) -> bool:
-    last = world.get("ultimaAcao") or ""
-    if not last or _fold(last) != _fold(action):
+# Palavras que não mudam a ação: "de novo", "outra vez", "eu", artigos... ("Procuro pistas no chão." ==
+# "procuro pistas no chão de novo").
+_SEM_PESO = frozenset(
+    "de novo novamente outra vez mais uma vez eu entao e ai ja so agora tento tentar mesmo a o as os um uma"
+    " no na nos nas do da dos das".split()
+)
+
+
+def normalizar_acao(texto: str) -> list[str]:
+    """Palavras que contam numa ação: minúsculas, sem acento, sem pontuação e sem enchimento."""
+    palavras = re.findall(r"[a-z0-9]+", _fold(texto or ""))
+    return [p for p in palavras if p not in _SEM_PESO]
+
+
+def mesma_acao(anterior: str, atual: str) -> bool:
+    """Mesma ação ou quase igual: mesmas palavras que contam (ordem livre), uma palavra a mais numa ação
+    de 4+ palavras, ou as mesmas palavras com erro de digitação. Trocar o alvo ("farol" -> "navio") não conta."""
+    from difflib import SequenceMatcher
+
+    a, b = normalizar_acao(anterior), normalizar_acao(atual)
+    if not a or not b:
         return False
-    roll = world.get("ultimaRolagem") or {}
-    return roll.get("resultado") == "falha"
+    if a == b or set(a) == set(b):
+        return True
+    menor, maior = sorted((set(a), set(b)), key=len)
+    if len(maior) >= 4 and menor <= maior and len(maior - menor) <= 1:
+        return True  # uma palavra a mais ("procuro pistas no chão com cuidado" ainda é procurar pistas)
+    # Erro de digitação ("procuro pitsas"): mesmas palavras na mesma ordem, cada uma quase igual.
+    return len(a) == len(b) and all(SequenceMatcher(None, x, y).ratio() >= 0.8 for x, y in zip(a, b))
+
+
+# Ações de seguir adiante ou de esperar mudam a cena mesmo repetidas ("sigo pela trilha", "espero").
+_AVANCA = re.compile(r"\b(sigo|siga|seguir|continuo|continuar|avanco|avancar|prossigo|ando|caminho|vou|"
+                     r"espero|aguardo|descanso|durmo)\b")
+
+
+def acao_repetida(world: dict, action: str) -> bool:
+    """Repetição fora de combate que não muda nada (v99): o mesmo texto, ou quase, de uma ação que
+    **falhou** ou que **não pediu teste**. Sucesso de teste repetido segue normal (procurar de novo,
+    atacar de novo). A 0 PV e em combate nunca: lá a ação sempre vale (teste contra a morte, rodada)."""
+    if not action or int(world.get("vida") or 0) <= 0 or _in_combat(world):
+        return False
+    if _AVANCA.search(_fold(action)):
+        return False
+    last = str(world.get("ultimaAcao") or "")
+    if not last or not mesma_acao(last, action):
+        return False
+    if world.get("ultimaSemTeste") and world.get("ultimaSemTeste") == last:
+        return True  # ação sem teste (só narrada) repetida: nada novo a narrar
+    roll = world.get("ultimaRolagem")
+    return isinstance(roll, dict) and roll.get("resultado") == "falha"
+
+
+def _repeat_failure(world: dict, action: str) -> bool:
+    return acao_repetida(world, action)
 
 
 def _tick_conditions(world: dict) -> None:
@@ -2517,6 +2568,9 @@ def _finish(character, world, sheet, action, linhas, roll, intent, *, success, s
             roll["psiquicoPoupado"] = True
     world["ultimaAcao"] = action
     world["ultimaRolagem"] = roll
+    # Ação comum sem teste (só narrada): repetir o mesmo texto depois não muda nada (acao_repetida).
+    # Itens, técnicas e habilidades têm o próprio "já usou" e não passam por aqui.
+    world["ultimaSemTeste"] = action if roll is None and not linhas else ""
     world["ultimaLinhas"] = list(linhas)
     world["vida"] = max(0, int(world.get("vida") or 0))
     return {"linhas": linhas, "rolagem": roll, "mundo": world, "sheet": sheet}

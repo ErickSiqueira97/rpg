@@ -341,3 +341,104 @@ async def test_arbitro_ilegivel_duas_vezes_segue_com_a_intencao_do_texto(tmp_pat
         assert r.status_code == 200, r.text
         assert r.json()["mesa"]["resumo"]["tipo"] == "ataque"  # a intenção veio do texto
     assert any("arbitroReserva=" in r.getMessage() for r in caplog.records if r.getMessage().startswith("turno saga="))
+
+
+# ------------------------------------------------------------------ item 2: ação repetida fora de combate
+
+
+def _sse(resp):
+    eventos = {}
+    for bloco in resp.text.split("\n\n"):
+        linhas = dict(l.split(": ", 1) for l in bloco.splitlines() if ": " in l and not l.startswith(":"))
+        if "event" in linhas:
+            eventos.setdefault(linhas["event"], []).append(json.loads(linhas.get("data") or "null"))
+    return eventos
+
+
+@pytest.mark.asyncio
+async def test_repeticao_pela_rota_sse_do_front_responde_curto_com_sugestoes(tmp_path):
+    """O caminho do jogo de verdade: SSE, árbitro classificando a ação como sem teste, e a frase
+    repetida com pontuação e um "de novo" diferentes. Antes da v99 virava narração normal nova."""
+    import time as _time
+
+    from test_ajustes_narrador import _Ao_vivo
+
+    from app.plans import day_key
+
+    gateway = _Ao_vivo()
+    async with _mesa(tmp_path, gateway) as (app, client, headers, sid):
+        sse = {**headers, "Accept": "text/event-stream"}
+        await client.post(f"/api/sagas/{sid}/turnos", headers=sse, json={"abertura": True})
+        store = app.state.store
+        user = store.user_by_username("lia")
+        dia = day_key(int(_time.time()), store.characters_settings.day_offset_hours)
+
+        primeira = _sse(await client.post(f"/api/sagas/{sid}/turnos", headers=sse,
+                                          json={"texto": "Admiro a névoa sobre o cais.", "idTurno": "a"}))
+        assert "Insistir" not in primeira["done"][0]["narrativa"]
+        usados = store.daily_turns(user.id, dia)
+        chamadas = len(gateway.calls)
+
+        repetida = _sse(await client.post(f"/api/sagas/{sid}/turnos", headers=sse,
+                                          json={"texto": "admiro a nevoa sobre o cais de novo", "idTurno": "b"}))
+        done = repetida["done"][0]
+        assert "Insistir do mesmo jeito não muda nada" in done["narrativa"]
+        assert "Tente algo diferente" in done["narrativa"]
+        opcoes = done["mundo"]["opcoesRepeticao"]
+        assert 2 <= len(opcoes) <= 3 and all(o["texto"] and o["rotulo"] for o in opcoes)
+        assert len(gateway.calls) == chamadas  # nem árbitro nem narrador: nenhuma chamada de IA
+        assert store.daily_turns(user.id, dia) == usados  # e não gasta turno do dia
+
+        # Texto livre continua valendo.
+        livre = _sse(await client.post(f"/api/sagas/{sid}/turnos", headers=sse,
+                                       json={"texto": "Pergunto a Maíra sobre o farol.", "idTurno": "c"}))
+        assert "Insistir" not in livre["done"][0]["narrativa"]
+        assert "opcoesRepeticao" not in livre["done"][0]["mundo"]
+
+
+def test_mesma_acao_normaliza_texto():
+    from app.engine.resolve import mesma_acao
+
+    assert mesma_acao("Procuro pistas no chão do cais.", "procuro pistas no chao do cais")
+    assert mesma_acao("Procuro pistas no chão do cais.", "Eu procuro pistas no chão do cais de novo!")
+    assert mesma_acao("Examino a estátua", "examino a estatua outra vez")
+    assert not mesma_acao("Examino a estátua", "Empurro a estátua")
+    assert not mesma_acao("Pergunto a Maíra sobre o farol", "Pergunto a Maíra sobre o navio")
+    assert mesma_acao("Procuro pistas no chão do cais", "Procuro pitsas no chão do cais")
+
+
+def _heroi_e_mundo(**extra):
+    from test_bugs_v97 import _hero
+
+    world = {"vida": 10, "vidaMax": 10, "inventario": [], "objetivoStatus": "ativa", "local": "o cais",
+             "ultimaAcao": "Procuro pistas no chão do cais.", "ultimaRolagem": None,
+             "ultimaSemTeste": "Procuro pistas no chão do cais."}
+    world.update(extra)
+    return _hero(), world
+
+
+def _agir(world, acao):
+    from app.engine.resolve import resolve_action
+
+    heroi, _ = _heroi_e_mundo()
+    return resolve_action(character=heroi, world=world, action=acao, intent={"tipo": "nenhum", "intencao": "nenhum"},
+                          seed="v99", mode="missao", profile="normal", abertura=False, now=0)
+
+
+def test_repetir_acao_sem_teste_tambem_conta():
+    _, world = _heroi_e_mundo()
+    res = _agir(world, "procuro pistas no chão do cais")
+    assert res.get("repetida") is True
+    assert res["linhas"][0] == "Você já fez isso e nada mudou desde então."
+    assert 2 <= len(res["mundo"]["opcoesRepeticao"]) <= 3
+
+
+def test_repetir_sucesso_seguir_adiante_e_combate_nao_contam():
+    from app.engine.resolve import acao_repetida
+
+    _, world = _heroi_e_mundo(ultimaRolagem={"tipo": "teste", "resultado": "sucesso"}, ultimaSemTeste="")
+    assert not acao_repetida(world, "Procuro pistas no chão do cais.")
+    _, world = _heroi_e_mundo(ultimaAcao="Sigo pela trilha do farol.", ultimaSemTeste="Sigo pela trilha do farol.")
+    assert not acao_repetida(world, "Sigo pela trilha do farol.")
+    _, world = _heroi_e_mundo(inimigos=[{"nome": "Guardião", "vida": 5, "ativo": True}])
+    assert not acao_repetida(world, "Procuro pistas no chão do cais.")
