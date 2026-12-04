@@ -144,7 +144,7 @@ class _Ao_vivo:
     async def stream(self, route, messages, *, expect="prose", temperature=None, live=False):
         self.calls.append({"expect": expect, "live": live, "messages": messages})
         if expect == "json":
-            yield Piece(text=fake_intent(messages), model="fake")
+            yield Piece(text=getattr(self, "intencao", None) or fake_intent(messages), model="fake")
             return
         if self.falhar_narrador:
             raise NarratorUnavailable(NARRADOR_PERDIDO, public=True)
@@ -169,7 +169,7 @@ async def _mesa(tmp_path, gateway, **extra):
             app.state.store.close()
 
 @pytest.mark.asyncio
-async def test_narrador_perdido_nao_gasta_turno_nem_vida_e_a_mesma_acao_volta_igual(tmp_path):
+async def test_narrador_perdido_sem_dados_nao_gasta_turno_nem_vida(tmp_path):
     gateway = _Ao_vivo()
     async with _mesa(tmp_path, gateway) as (app, client, headers, sid):
         store = app.state.store
@@ -178,20 +178,37 @@ async def test_narrador_perdido_nao_gasta_turno_nem_vida_e_a_mesma_acao_volta_ig
         from app.plans import day_key
         dia = day_key(int(time.time()), app.state.store.characters_settings.day_offset_hours)
         usados = store.daily_turns(user.id, dia)
-        antes = store.saga_memory(user.id, sid)["mundo"]
+        antes = store.saga_memory(user.id, sid)
+        gateway.falhar_narrador = True
+        gateway.intencao = json.dumps({"intencao": "nenhum", "teste": {"tipo": "nenhum"}, "riscos": {"falha": "nenhum"}})
+        # Sem dado rolado (olhar em volta), nada foi decidido: "O narrador se perdeu" e nada muda.
+        r = await client.post(f"/api/sagas/{sid}/turnos", headers=headers, json={"texto": "Olho o céu."})
+        assert r.status_code == 503, r.text[:1500]
+        assert r.json()["mensagem"] == NARRADOR_PERDIDO
+        depois = store.saga_memory(user.id, sid)
+        assert depois["mundo"]["vida"] == antes["mundo"]["vida"]
+        assert len(depois["mensagens"]) == len(antes["mensagens"])
+        assert store.daily_turns(user.id, dia) == usados  # o turno foi devolvido
+
+
+@pytest.mark.asyncio
+async def test_narrador_perdido_com_dados_fecha_o_turno_com_narracao_de_reserva(tmp_path):
+    gateway = _Ao_vivo()
+    async with _mesa(tmp_path, gateway) as (app, client, headers, sid):
+        store = app.state.store
+        await client.post(f"/api/sagas/{sid}/turnos", headers=headers, json={"abertura": True})
+        user = store.user_by_username("lia")
+        antes = store.saga_memory(user.id, sid)
         gateway.falhar_narrador = True
         r = await client.post(f"/api/sagas/{sid}/turnos", headers=headers,
                               json={"texto": "Tento me esconder atrás das caixas, furtivo."})
-        assert r.status_code == 503
-        assert r.json()["mensagem"] == NARRADOR_PERDIDO
-        depois = store.saga_memory(user.id, sid)["mundo"]
-        assert depois["vida"] == antes["vida"]
-        assert store.daily_turns(user.id, dia) == usados  # o turno foi devolvido
-        # Tenta de novo a mesma ação: o resultado dos dados é o mesmo (não rerrola nem perde PV duas vezes).
-        gateway.falhar_narrador = False
-        ok = await client.post(f"/api/sagas/{sid}/turnos", headers=headers,
-                               json={"texto": "Tento me esconder atrás das caixas, furtivo."})
-        assert ok.status_code == 200
+        assert r.status_code == 200, r.text
+        corpo = r.json()
+        assert corpo["mesa"] and corpo["narracaoReserva"] is True
+        assert "se perdeu" not in corpo["narrativa"]
+        depois = store.saga_memory(user.id, sid)
+        assert len(depois["mensagens"]) == len(antes["mensagens"]) + 2  # o turno andou
+        assert store.pending_roll(sid, len(depois["mensagens"])) is None
 
 
 @pytest.mark.asyncio

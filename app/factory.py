@@ -1643,7 +1643,9 @@ def create_app(
         body = await _body(request)
         abertura = bool(body.get("abertura"))
         texto = body.get("texto")
-        events = narrator.play(user, saga_id, texto=texto if isinstance(texto, str) else None, abertura=abertura)
+        id_turno = body.get("idTurno")
+        events = narrator.play(user, saga_id, texto=texto if isinstance(texto, str) else None, abertura=abertura,
+                               id_turno=id_turno if isinstance(id_turno, str) else None)
         accept = request.headers.get("accept", "")
         if "application/json" in accept and "text/event-stream" not in accept:
             return await _json_turn(events)
