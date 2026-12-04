@@ -1654,7 +1654,10 @@ def create_app(
     instalar_rotas_admin(app, store, settings, clock, presenca)
 
     @app.get("/admin")
+    @app.get("/admin/", include_in_schema=False)
     async def pagina_admin():
+        # "/admin/" serve a mesma página, sem redirect: o redirect automático do Starlette monta a
+        # URL com o esquema que o uvicorn vê (http atrás do proxy com TLS) e quebrava em produção.
         # A página é só uma casca neutra, sem dados nem menção a admin: o login fica no navegador
         # (token no localStorage), então quem confere o papel é /api/admin/*, que dá 401/403.
         return FileResponse(f"{STATIC}/admin.html", headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})

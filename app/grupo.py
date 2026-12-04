@@ -38,7 +38,7 @@ from app.llm import NarratorUnavailable, log_narrator_failure, player_failure_te
 from app.mesa_cosmeticos import equipada as mesa_equipada
 from app.plans import daily_limit, day_key, effective_plan, llm_route
 from app.story import (apply_engine_updates, apply_patch, format_sheet, format_world, moralizes, parse_narration,
-                       strip_moralizing, validate_narrator_patch)
+                       strip_moralizing, validate_narrator_patch, progresso_do_turno)
 from app.wallet import pagar_recompensa
 
 MIN_JOGADORES, MAX_JOGADORES = 2, 6
@@ -578,6 +578,8 @@ class GrupoService:
                 if dono:
                     rota = llm_route(effective_plan(dono.plan, dono.trial_ends_at, now, dono.pro_ate))
             rolagens, travados = [], []
+            mundo_antes = json.loads(json.dumps(mundo))
+            resolvidos_rodada: list[dict] = []
             async with self.narrator.gate:
                 for i, acao in enumerate(por_assento):
                     uid = acao["user_id"]
@@ -597,6 +599,7 @@ class GrupoService:
                     resolvido = resolve_action(character=ficha, world=visao, action=acao["texto"], intent=parse_intent(bruto),
                                                seed=f"{grupo_id}|{rodada}|{uid}", mode="missao", profile="normal",
                                                abertura=False, now=now)
+                    resolvidos_rodada.append(resolvido)
                     _devolver(mundo, uid, resolvido["mundo"], frente)
                     onde = f" (na frente: {nomes_frente.get(frente, frente)})" if ato.frentes else ""
                     travados.append((ficha.name + onde, acao["texto"], format_locked(resolvido)))
@@ -652,7 +655,8 @@ class GrupoService:
             self._registrar_ecos(patch.pop("ecos", None), mundo, dados)
             patch.pop("local", None)
             acoes_txt = " ".join(a["texto"] for a in por_assento)
-            patch, updates = validate_narrator_patch(mundo, patch, acoes_txt, abertura=abertura)
+            patch, updates = validate_narrator_patch(mundo, patch, acoes_txt, abertura=abertura,
+                                                     progresso=progresso_do_turno(resolvidos_rodada, mundo_antes))
             protegido = {k: mundo[k] for k in ("inimigos", "progressoConclusao", "marcosConclusao", "marcosConclusaoRequeridos",
                                                 "roteiroId", "recompensaElegivel", "grupo") if k in mundo}
             mundo = apply_patch(mundo, patch)

@@ -426,11 +426,12 @@ def _paragrafos(narrativa: str) -> list[str]:
     return [p for p in re.split(r"\n\s*\n|\n", narrativa) if p.strip()]
 
 
-def conclusao_aceita(world: dict, patch: dict, player_text: str, abertura: bool = False) -> bool:
+def conclusao_aceita(world: dict, patch: dict, player_text: str, abertura: bool = False,
+                     progresso: dict | None = None) -> bool:
     """O motor aceitaria encerrar a missão com este <estado>? (mesma regra de validate_narrator_patch)."""
     from app.story import validate_narrator_patch
 
-    limpo, updates = validate_narrator_patch(world, dict(patch or {}), player_text, abertura=abertura)
+    limpo, updates = validate_narrator_patch(world, dict(patch or {}), player_text, abertura=abertura, progresso=progresso)
     pedido = str(limpo.get("objetivoStatus") or limpo.get("objetivo_status") or "").lower()
     return pedido.startswith("conclu") and not updates.get("encerramentoRecusado")
 
@@ -441,12 +442,38 @@ ACUSACOES = {
 }
 
 
+# Ferimento no protagonista (2ª pessoa). Só vale se o PV de fato caiu neste turno.
+FERIMENTO = re.compile(
+    r"\b(?:"
+    r"voce\s+(?:e|foi|esta|fica|acaba)\s+(?:\w+\s+)?(?:ferid[oa]|atingid[oa]|cortad[oa]|machucad[oa]|perfurad[oa]|mordid[oa]|queimad[oa])"
+    r"|voce\s+(?:sangra|se\s+fere|se\s+machuca|se\s+corta|leva\s+(?:um|o)\s+golpe|sente\s+(?:a|uma)\s+(?:dor|lamina|pontada))"
+    r"|(?:te|lhe)\s+(?:fere|feriu|acerta|acertou|atinge|atingiu|corta|cortou|morde|mordeu|rasga|rasgou|perfura|queima|machuca)"
+    r"|(?:seu|sua|teu|tua)\s+(?:braco|ombro|perna|costela|costas|rosto|mao|flanco|peito|testa|lado)\s+(?:sangra|arde|lateja|se\s+abre)"
+    r"|(?:corte|ferida|ferimento|talho)\s+(?:fundo\s+|novo\s+)?(?:no|na|em)\s+(?:seu|sua|teu|tua)\b"
+    r"|sangue\s+(?:escorre|brota)\s+d[oa]\s+(?:seu|sua)"
+    r")"
+)
+
+
+def narra_ferimento(narrativa: str) -> bool:
+    return FERIMENTO.search(_fold(narrativa)) is not None
+
+
 def validar(narrativa: str, *, world: dict, resolved: dict, conhecimento: dict | None = None,
-            missao_encerra: bool = False, certezas: dict | None = None) -> list[str]:
+            missao_encerra: bool = False, certezas: dict | None = None, vida_antes: int | None = None) -> list[str]:
     """Contradições objetivas entre a prosa e o que o motor/memória confirmam."""
     problemas: list[str] = []
     texto = _fold(narrativa)
     roll = resolved.get("rolagem") or {}
+
+    # VIDA: ferimento narrado precisa de PV perdido; sem dano do motor, o texto não diz que feriu.
+    if vida_antes is not None and narra_ferimento(narrativa):
+        vida_agora = int(world.get("vida") or 0) + int(world.get("vidaTemp") or 0)
+        if vida_agora >= int(vida_antes):
+            problemas.append(
+                "VIDA: a narração diz que você foi ferido, mas o motor não tirou PV neste turno. "
+                "Descreva o golpe passando de raspão, bloqueado ou evitado, sem ferimento."
+            )
 
     # MECÂNICA: número do dado diferente do rolado; missão concluída sem estar.
     for match in re.finditer(r"\b(tirou|tira|rolou|rola|o dado (?:deu|mostra|marca)|resultado de)\s+(?:um |uma )?(\d{1,2})\b", texto):

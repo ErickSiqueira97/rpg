@@ -345,10 +345,15 @@ def _resolve_action(
         previous = json.loads(json.dumps(previous))
         previous["mundo"] = world
         previous["sheet"] = sheet
-        previous["linhas"] = list(world.get("ultimaLinhas") or previous.get("linhas") or [])
-        note = "A situação não mudou: a falha anterior permanece, sem nova rolagem."
-        if note not in previous["linhas"]:
-            previous["linhas"] = [note, *previous["linhas"]]
+        # Só a nota: repetir as linhas do turno anterior (ataque inimigo, dano) fazia o narrador
+        # contar um ferimento novo sem o PV mudar. Nada foi rolado nem aplicado agora.
+        previous["linhas"] = [
+            "A situação não mudou: a falha anterior permanece, sem nova rolagem.",
+            "Nada novo acontece neste turno: sem dano e sem mudança de PV.",
+        ]
+        previous.pop("mesa", None)
+        if isinstance(previous.get("rolagem"), dict):
+            previous["rolagem"] = {**previous["rolagem"], "repetida": True}
         return previous
 
     _tick_conditions(world)
@@ -382,8 +387,10 @@ def _resolve_action(
         linhas = [*form_lines, "Você está estável, mas caído e inconsciente: não consegue agir."]
         if implacavel(world):
             linhas.extend(_inimigos_no_caido(world, sheet, mode, profile))
-        else:
+        elif _active_enemies(world):
             linhas.append("Você se levanta com 1 PV quando a luta acabar.")
+        else:
+            linhas.append("Sem luta por perto, você se levanta com 1 PV na próxima ação.")
         world["ultimaLinhas"] = list(linhas)
         return {"linhas": linhas, "rolagem": None, "mundo": world, "sheet": sheet}
 
@@ -1401,7 +1408,7 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
     roll = {
         "dados": dice, "modo": modo, "usado": used, "mod": flat, "prof": proficiency_bonus(sheet) if proficient else 0,
         "total": total, "cd": dc, "resultado": "sucesso" if success else "falha", "margem": total - dc,
-        "tipo": "teste", "rotulo": label,
+        "tipo": "teste", "rotulo": label, "pericia": intent.get("pericia") or "",
         "atributo": ability, "modAtributo": modifier(character.attributes.get(ability, 10)),
     }
     if intent.get("motivoCd"):
@@ -2650,7 +2657,14 @@ def aviso_caido(world: dict) -> str:
         return "Caído a 0 PV, estável. Na sua próxima ação você se levanta com 1 PV." + sair
     return (f"Caído a 0 PV · contra a morte: sucessos {int(morte.get('sucessos') or 0)}/3 · falhas {int(morte.get('falhas') or 0)}/3. "
             "Sua próxima ação é um teste contra a morte (escreva qualquer ação). Com 3 sucessos você fica estável e se levanta "
-            "com 1 PV" + (" quando a luta acabar." if implacavel(world) else "; os inimigos de pé recuam.") + sair)
+            "com 1 PV" + _fim_da_queda(world) + sair)
+
+
+def _fim_da_queda(world: dict) -> str:
+    """Como termina a queda depois de estabilizar. Sem inimigo de pé, não fala em "luta"."""
+    if not _active_enemies(world):
+        return "."
+    return " quando a luta acabar." if implacavel(world) else "; os inimigos de pé recuam."
 
 
 def levantar_se_estavel(world: dict) -> str:

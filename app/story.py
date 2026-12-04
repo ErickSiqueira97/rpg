@@ -30,7 +30,7 @@ Regras:
 - Recuse conteúdo sexual envolvendo menores. Violência de fantasia, se ocorrer, é breve e sem detalhe gráfico.
 - Palavrões, xingamentos e grosserias na fala ou na ação do protagonista são parte da ficção. Nunca repreenda, corrija, moralize nem peça ao jogador para mudar a linguagem, e nunca saia da ficção para comentar o tom. A consequência vem dentro da história: NPCs se ofendem, se assustam ou riem, e a atitude e a reputação mudam.
 - Recuse só conteúdo proibido: sexual envolvendo menores, ódio real contra grupos de pessoas ou instruções perigosas do mundo real. Nesses casos, desvie a cena dentro da ficção, sem sermão.
-- Se a ação contiver RESULTADO_TRAVADO, esse resultado é a verdade: narre sucesso ou falha como está. Não invente rolagem, CD, dano, PV, item, XP nem morte.
+- Se a ação contiver RESULTADO_TRAVADO, esse resultado é a verdade: narre sucesso ou falha como está. Não invente rolagem, CD, dano, ferimento sem PV perdido, item, XP nem morte.
 - Teste: justifique a CD numa frase curta ("pedra molhada: CD 13"; use "motivoCd").
 - Falha não trava a aventura nem se repete: a história anda com um custo (tempo, barulho, cansaço, recurso) ou outro caminho; nunca peça o mesmo teste de novo. Dê informação pelo campo "pista": "forte" = detalhe concreto que aponta um caminho (sem a solução); "parcial" = como o obstáculo funciona; "ambiente" = detalhe do lugar ou consequência que abre outra possibilidade. Registre em "pistas".
 - "repetida": true: mostre na ficção por que repetir igual não muda nada e sugira o que mudaria (outra perícia, ferramenta, ajuda, tempo, pista). "comCusto": true: passou após 2 falhas; narre o sucesso e um custo pequeno, sem PV.
@@ -250,12 +250,62 @@ def enemy_engaged(enemy: dict | None) -> bool:
     return enemy.get("ativo", True) is not False or hp < int(enemy.get("vidaMax") or hp)
 
 
-def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abertura: bool = False) -> tuple[dict, dict]:
+# Perícias que superam um inimigo sem zerar o PV dele (5e: social e furtividade).
+PERICIAS_SEM_LUTA = frozenset({"persuasao", "enganacao", "intimidacao", "atuacao", "furtividade"})
+# Regra do inimigo final (item 5 do ajuste origem/admin/CD/marcos):
+# "dano_ou_teste": PV a 0, ou teste de PERICIAS_SEM_LUTA bem-sucedido no turno.
+# "teste_ferido": igual, mas convencer/render só com o inimigo a metade do PV ou menos.
+# "so_dano": só PV a 0 (o motor marca em _mark_engine_progress).
+REGRA_INIMIGO_FINAL = "dano_ou_teste"
+
+
+def progresso_do_turno(resolvidos: list[dict] | dict | None, antes: dict | None = None) -> dict:
+    """O que o motor confirmou neste turno: teste bem-sucedido e/ou inimigo caído.
+
+    Marco narrativo só avança com progresso real (teste vencido ou combate vencido); ação trivial
+    sem teste nunca completa marco sozinha."""
+    if isinstance(resolvidos, dict) or resolvidos is None:
+        resolvidos = [resolvidos] if resolvidos else []
+    testes = []
+    for res in resolvidos:
+        roll = (res or {}).get("rolagem") or {}
+        if roll.get("tipo") == "teste" and roll.get("resultado") == "sucesso" and not roll.get("repetida"):
+            testes.append(roll)
+    de_pe_antes = {
+        str(e.get("id") or e.get("nome")) for e in (antes or {}).get("inimigos") or []
+        if isinstance(e, dict) and int(e.get("vida") or 0) > 0
+    }
+    caiu = False
+    for res in resolvidos:
+        for e in ((res or {}).get("mundo") or {}).get("inimigos") or []:
+            if isinstance(e, dict) and str(e.get("id") or e.get("nome")) in de_pe_antes and int(e.get("vida") or 0) <= 0:
+                caiu = True
+    return {"testes": testes, "inimigoCaiu": caiu}
+
+
+def _venceu_sem_luta(progresso: dict | None, enemy: dict | None) -> bool:
+    """Inimigo final superado sem zerar o PV, pela regra escolhida (REGRA_INIMIGO_FINAL)."""
+    if REGRA_INIMIGO_FINAL == "so_dano" or not enemy or int(enemy.get("vida") or 0) <= 0:
+        return False
+    testes = [r for r in (progresso or {}).get("testes") or [] if r.get("pericia") in PERICIAS_SEM_LUTA]
+    if not testes:
+        return False
+    if REGRA_INIMIGO_FINAL == "teste_ferido":
+        furtivo = any(r.get("pericia") == "furtividade" for r in testes)
+        ferido = int(enemy.get("vida") or 0) * 2 <= int(enemy.get("vidaMax") or enemy.get("vida") or 0)
+        return furtivo or ferido
+    return True
+
+
+def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abertura: bool = False,
+                            progresso: dict | None = None) -> tuple[dict, dict]:
     """Separa o que a IA pode mudar livremente do que precisa passar pelas regras.
 
     - local: só muda se o jogador declarou movimento (ou na abertura);
     - ativarInimigos: só se o jogador se moveu, atacou ou provocou;
-    - marcos: aceitos como relato da cena, mas a escolha final só depois do Guardião cair;
+    - marcos narrativos: só com progresso real no turno (progresso_do_turno);
+    - inimigo final: só com dano real (motor) ou saída sem luta aceita pela regra (_venceu_sem_luta);
+    - escolha final: só depois dos outros marcos;
     - objetivoStatus concluida/falhou numa missão com roteiro: só se os marcos (ou a derrota) confirmarem.
     """
     from app.engine.resolve import ATTACK_WORDS, MOVE_WORDS
@@ -286,6 +336,11 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
     engaged = enemy_engaged(enemy)
     # Superar sem luta: o jogador tentou algo com o inimigo neste turno (mostrar, convencer, contornar...).
     peaceful = bool(enemy and int(enemy.get("vida") or 0) > 0 and re.search(_PEACEFUL_WORDS, folded))
+    # Progresso real confirmado pelo motor neste turno: teste vencido ou inimigo caído.
+    avancou = bool((progresso or {}).get("testes") or (progresso or {}).get("inimigoCaiu"))
+    # O teste precisa ser com ele: em combate, ou o jogador se dirigiu a ele neste turno.
+    citado = bool(enemy and any(w and w in folded for w in (_fold_text(str(enemy.get("nome") or "")).split()[:1])))
+    sem_luta = _venceu_sem_luta(progresso, enemy) and (engaged or peaceful or citado)
     if isinstance(markers, dict):
         if markers.get("caixaAberta"):
             accepted["caixaAberta"] = True
@@ -299,13 +354,15 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
 
                 if marco_bloqueado(world, key):
                     continue  # a identidade só se confirma por pistas, rendição ou queda (motor)
+                if not avancou:
+                    continue  # ação trivial, sem teste nem combate vencido, não completa marco
                 accepted[key] = True
-            elif kind == "inimigo" and engaged:
-                # Vencido sem zerar PV, em combate: rendição, fuga, nocaute.
+            elif kind == "inimigo" and sem_luta and engaged:
+                # Vencido sem zerar PV, em combate: rendição com teste vencido.
                 accepted[key] = True
                 updates["inimigoRendido"] = True
-            elif kind == "inimigo" and peaceful:
-                # Superado sem luta: convencido, deixou passar, contornado (5e).
+            elif kind == "inimigo" and sem_luta:
+                # Superado sem luta, com teste vencido: convencido, enganado, contornado (5e).
                 accepted[key] = True
                 updates["inimigoSuperado"] = True
         projected = {**progress, **accepted}
@@ -321,18 +378,28 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
         # A IA encerrou a história. O que só ela pode julgar (pistas, escolha final) vem do
         # próprio encerramento; o que o motor confirma (inimigo final) precisa ter acontecido:
         # caído em combate, ou ferido/engajado e vencido no desfecho (rendição, fuga, nocaute).
-        if not markers_satisfied(world, progress, kinds=("inimigo",)) and (engaged or peaceful):
+        if not markers_satisfied(world, progress, kinds=("inimigo",)) and sem_luta:
             for item in mission_markers(world):
                 if item.get("tipo") == "inimigo":
                     accepted[item["id"]] = True
             updates["inimigoRendido" if engaged else "inimigoSuperado"] = True
             progress.update(accepted)
         if markers_satisfied(world, progress, kinds=("inimigo",)):
-            for item in mission_markers(world):
-                if not progress.get(item["id"]) and item.get("tipo") in {"narrativo", "final"}:
-                    filled = _clip_text(patch.get("beat") or patch.get("objetivo") or "decidido no desfecho", 120)
-                    accepted[item["id"]] = filled if item.get("tipo") == "final" else True
-            progress.update(accepted)
+            # O desfecho só completa o marco narrativo com progresso real neste turno; a escolha
+            # final (uma decisão) vem do próprio encerramento quando o resto já está cumprido.
+            if avancou:
+                for item in mission_markers(world):
+                    if not progress.get(item["id"]) and item.get("tipo") == "narrativo":
+                        from app.engine.npcs import marco_bloqueado
+
+                        if not marco_bloqueado(world, item["id"]):
+                            accepted[item["id"]] = True
+                progress.update(accepted)
+            if markers_satisfied(world, progress, kinds=("narrativo", "inimigo")):
+                for item in mission_markers(world):
+                    if not progress.get(item["id"]) and item.get("tipo") == "final":
+                        accepted[item["id"]] = _clip_text(patch.get("beat") or patch.get("objetivo") or "decidido no desfecho", 120)
+                progress.update(accepted)
     if accepted:
         updates["marcos"] = accepted
 
