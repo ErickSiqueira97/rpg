@@ -125,7 +125,7 @@ test("envio duplo é bloqueado e o botão mostra que o narrador está pensando",
   assert.equal(t.botao.atributos["aria-busy"], "true");
   assert.equal(t.aviso.texto, PENSANDO);
   // "Abrir a cena"/"Agir" travados: o aviso diz que o narrador está escrevendo, com pontos animados e a estimativa.
-  assert.match(PENSANDO, /O narrador está escrevendo… costuma levar até 30 s/);
+  assert.match(PENSANDO, /O narrador está pensando… o texto começa a aparecer em poucos segundos/);
   assert.ok(t.aviso.children.some((c) => c.className === "escrevendo-pontos"));
   t.clicarAgir();
   t.apertarEnter();

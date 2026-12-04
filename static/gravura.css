@@ -3671,6 +3671,9 @@ body:has(#jogo:not([hidden])) > .barra-superior #abrir-feedback { display: none;
 #jogo .dicas-primeiro-turno h3 { margin: 0 0 0.3rem; font: 400 1.05rem/1.2 var(--titulo); font-variant: small-caps; letter-spacing: 0.05em; }
 #jogo .dicas-primeiro-turno ol { margin: 0 0 0.5rem; padding-left: 1.3rem; line-height: 1.45; }
 #jogo .dicas-primeiro-turno .botao-selo { min-height: 2.75rem; }
+#jogo .tutorial-dica p { margin: 0 0 0.5rem; line-height: 1.45; }
+#jogo .tutorial-dica-botoes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; }
+#jogo .tutorial-dica-botoes .link { min-height: 2.75rem; }
 
 /* Item 8: recompensa do inimigo final, logo depois da narração do turno. */
 #log .recompensa-linha { margin: 0.5rem 0 0.75rem; padding: 0.4rem 0.7rem; border-left: 3px solid var(--ouro); font: 600 1rem/1.4 var(--texto); color: var(--tinta); }

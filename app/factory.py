@@ -451,6 +451,17 @@ def create_app(
             if body.get("dicasPrimeiroTurnoVistas") is not True:
                 return _erro(400, "dicasPrimeiroTurnoVistas", "dicasPrimeiroTurnoVistas só aceita true.")
             mudancas["dicasPrimeiroTurnoVistas"] = True
+        if "dicaVista" in body:
+            # Tutorial da primeira missão: cada dica vista não volta (app/tutorial.py).
+            from app import tutorial
+
+            if body.get("dicaVista") not in tutorial.IDS:
+                return _erro(400, "dicaVista", "Dica desconhecida.")
+            mudancas["dicasVistas"] = tutorial.marcar_vista(store.user_prefs(user.id), body["dicaVista"])
+        if "dicasPuladas" in body:
+            if body.get("dicasPuladas") is not True:
+                return _erro(400, "dicasPuladas", "dicasPuladas só aceita true.")
+            mudancas["dicasPuladas"] = True
         if not mudancas:
             return _erro(400, "preferencias", "Envie tinta, ritmoMesa, volumeMesa, somMudo ou pularAnimacao.")
         return _public_prefs(store.update_user_prefs(user.id, mudancas))
@@ -1602,10 +1613,13 @@ def create_app(
             )
         saga["mundo"] = mundo_publico(saga["mundo"])
         # Três dicas do primeiro turno: só na primeira missão da conta e até o jogador dispensar.
-        saga["dicasPrimeiroTurno"] = (
-            not store.user_prefs(user.id).get("dicasPrimeiroTurnoVistas")
-            and store.first_mission_id(user.id) == saga_id
-        )
+        prefs = store.user_prefs(user.id)
+        primeira = store.first_mission_id(user.id) == saga_id
+        saga["dicasPrimeiroTurno"] = not prefs.get("dicasPrimeiroTurnoVistas") and primeira and not prefs.get("dicasPuladas")
+        # Tutorial da primeira missão: dicas na hora certa, puláveis, que não voltam (app/tutorial.py).
+        from app import tutorial
+
+        saga["tutorial"] = tutorial.estado(prefs, primeira)
         return saga
 
     @app.post("/api/sagas/{saga_id}/turnos")
