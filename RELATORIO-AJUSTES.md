@@ -557,3 +557,95 @@ meio e primeiro token lento.
   provável é esse congelamento somado a um reinício (deploy) com o proxy segurando a requisição até o
   tempo-limite dele (60 s). Não há lock longo no SQLite (cada operação pega o `RLock` e solta na hora, e
   o Mercado Pago roda em thread fora dele).
+
+## O que mudou, item por item
+
+### Item 1: falhas do narrador (`app/llm.py`, `app/narrator.py`, `app/config.py`)
+
+- **Causa encontrada**: 429 de cota repetido sem espera (erros de 2–4 s) e 1º token limitado a 8 s
+  (erros de 8–10 s); os dois somados ao corte da chamada aos 20 s e ao JSON do árbitro recusado por formato.
+- **Prazos realistas**: 1º token 20 s, chamada 40 s, teto de 42 s por etapa (árbitro e narrador). O
+  "pensando…" e o ping do SSE continuam.
+- **429/503**: espera curta antes de tentar de novo (2 s, 4 s ou o Retry-After até 6 s no 429; 1,5 s no 503),
+  passando ao modelo reserva; até 3 tentativas. 429 até o fim mostra a mensagem amigável de "muitas mesas".
+  Timeout repete 1 vez só; chave inválida não repete; modelo inexistente pula para o próximo.
+- **Formato**: o JSON do árbitro é lido com tolerância (bloco de código, texto em volta, vírgula sobrando).
+  Resposta ilegível ou stream cortado: a nova tentativa vai **sem streaming**. Árbitro ilegível até o fim:
+  o turno segue com a intenção tirada do texto do jogador (DECISOES.md). Narração cortada sem outra
+  resposta: fica o pedaço que chegou.
+- **Log**: cada tentativa que falha grava
+  `narrador ao vivo falhou tentativa=1 provedor=Gemini modelo=… motivo=cota status=429 tempo=0.3s finish=-`;
+  a espera grava `narrador espera 2.3s antes da tentativa 2 (motivo=cota)`; a falha final grava
+  `motivo`, `status`, a lista de `tentativas` e o tempo total; a linha `turno saga=… fim=erro_…` ganhou
+  `motivo=`. Motivos: `cota`, `servidor`, `timeout_1o_token`, `timeout`, `chave`, `modelo`, `json_invalido`,
+  `sem_texto`, `stream_cortado`, `outro`. A chave é apagada do texto do erro (`redact`).
+- **Streaming**: mantido. A reprodução mostrou que ele não quebra a resposta; quando um stream vem cortado
+  ou ilegível, a tentativa seguinte já vai sem streaming.
+
+**Antes e depois** (38 turnos + abertura pelo SSE, app e LiteLLM de verdade, Gemini falso com **20% de 429 e
+15% de respostas com 1º token em 9,5 s**, mesma semente; `main` em `81cc858` × esta branch):
+
+| | antes (v99 em produção) | depois |
+|---|---|---|
+| "O narrador se perdeu" | **11 de 39 (28%)** | **0 de 39** |
+| tempo dos erros | 0,6–2 s (429), 8,3–9,8 s (1º token), 16 s | — |
+| tempo do turno (mediana / máx.) | 4,0 s / 16 s | 6,4 s / 23 s |
+
+Os tempos dos erros "antes" batem com o que a Sasa viu (2–4 s e 8–10 s). Com 20% de erro aleatório por
+chamada, o teste `test_com_20_por_cento_de_erros_do_provedor_menos_de_5_por_cento_dos_turnos_falham` fica
+abaixo de 5% (meta). Se a cota do Gemini estiver estourada por vários minutos seguidos, nenhuma espera
+curta resolve: aí o jogador vê a mensagem de "muitas mesas" e o log mostra `motivo=cota`.
+
+### Item 2: ação repetida (`app/engine/resolve.py`, `app/narrator.py`)
+
+- `acao_repetida` compara o texto normalizado (acentos, pontuação, "de novo", ordem, uma palavra a mais,
+  erro de digitação) e vale para ação que **falhou** e para ação **sem teste** (marcada em `ultimaSemTeste`
+  no caminho comum do motor, protegida contra o patch da IA). Sucesso, seguir adiante, combate, 0 PV e
+  itens/técnicas seguem como antes.
+- Na repetição, o árbitro (IA) nem é chamado: resposta curta, sem gastar turno, com 2–3 sugestões da cena
+  em botões (os da v98, que a tela já mostrava). Texto livre continua livre.
+
+### Item 3: salvaguarda contra a morte (`app/engine/resolve.py`, `app/memory.py`)
+
+- O `RESULTADO_TRAVADO` leva `contraAMorte` com sucessos, falhas, estável, consciente e a regra do turno
+  ("NÃO está estável: 1 de 3 sucessos…"). A rolagem ganha `contraMorte: true`.
+- Validador `MORTE` em `memoria.validar`: herói a 0 PV não "estabiliza" com menos de 3 sucessos nem
+  "desperta/abre os olhos/se levanta"; negações passam. Contradição → uma reescrita; se insistir, a cena
+  segura diz que ele segue caído e quantos sucessos tem.
+
+### Item 4: carregamento (`app/llm.py`, `app/factory.py`)
+
+- O LiteLLM é importado numa **thread** no início do app (e no 1º turno, se ainda não foi). Medido: pior GET
+  durante o 1º turno caiu de **2,5 s para 0,3 s** na reprodução.
+- Logs novos para a próxima vez: `laço do servidor parado por N s` (vigia a cada 0,5 s) e
+  `requisição lenta GET /api/… N s` (acima de 3 s, fora o turno).
+- Teste: lobby, herói, sagas, missão salva, cidade, missões e saúde respondem em menos de 1 s com um turno
+  pendurado na IA.
+
+## Testes
+
+- Suíte antes: 1153 passando. Depois: **1183 passando**, nenhuma falhando.
+- Novo `tests/test_narrador_v99.py` (30 testes): 429 → espera e tenta no reserva, com log de motivo/status e
+  sem a chave; 429 até o fim → mensagem amigável; 503; chave inválida não repete; timeout repete 1 vez;
+  JSON em bloco de código; JSON ilegível → sem streaming; stream cortado → sem streaming e, sem outra
+  resposta, o pedaço; meta de < 5% com 20% de erros; **timeout do narrador depois dos dados → reserva, dano
+  uma vez só, reenvio não dói de novo**; 429 no árbitro pela rota SSE → mensagem amigável e nada gasto;
+  árbitro ilegível → intenção do texto; **repetição pela rota SSE do front**; normalização do texto;
+  **1 sucesso → narrador recebe "não estável" e a prosa "desperta, estabilizada" é trocada**; 3 sucessos e
+  20 natural; carregamento com a IA pendurada; LiteLLM fora do laço; log de requisição lenta.
+- Ajustado: `test_padroes_do_narrador_mais_curto` fixava os prazos antigos (8 s/20 s), que eram a causa do
+  item 1.
+
+## O que ficou de fora
+
+- **Logs de produção**: não tive acesso. A proporção real entre 429 e timeout na v99 vem da reprodução, não
+  dos logs; depois do deploy, `grep "ao vivo falhou"` mostra o motivo de cada falha.
+- **Cota do Gemini**: se a chave grátis estiver no limite por minutos seguidos, o jogo vai mostrar "muitas
+  mesas". A saída de verdade é outra chave/provedor no pool (OpenRouter/Cloudflare já são suportados) ou a
+  rota paga; não mexi no `.env`.
+- **60 s inteiros**: não reproduzi. Achei e tirei o congelamento do 1º turno depois do deploy; os logs novos
+  mostram se houver outro.
+- **`.env` do Easypanel**: se tiver `LLM_FIRST_TOKEN_LIVE_SECONDS=8` ou `LLM_CALL_SECONDS=20`, eles vencem
+  os padrões novos. Conferir antes de subir.
+- Nada mudou no `static/` (as sugestões da repetição já tinham botões na v98), então não houve troca de `?v=`.
+  three.js, vendor, `.env` e `data/rpg.sqlite` intocados.

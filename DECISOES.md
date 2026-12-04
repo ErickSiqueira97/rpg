@@ -263,3 +263,63 @@ Branch `ajustes-turno-v98`. Relatório em RELATORIO-AJUSTES.md, seção "Ajustes
 
 - **Escolhi**: keep-alive do servidor em 75 s e um comentário ": ping" no stream a cada 15 s enquanto a IA
   pensa. Ambos configuráveis (`KEEP_ALIVE_SECONDS`, `SSE_PING_SECONDS`). Não mexi em proxy/Easypanel.
+
+---
+
+# Ajustes do narrador da versão 99
+
+Tomadas sem a Sasa, como pedido: a opção mais simples e mais justa para o jogador.
+
+## 1. Falhas do narrador
+
+- **Prazos**: 1º token em até **20 s** (era 8 s) e chamada inteira em até **40 s** (era 20 s), com teto de
+  **42 s por etapa** (árbitro ou narrador) somando tentativas e esperas. Árbitro + narrador no pior caso
+  ficam abaixo dos 95 s que o navegador espera. **Por quê**: o turno normal leva 11–24 s; 8 s derrubava
+  turnos bons e 20 s cortava narração que ainda vinha. "Pensando…" e o ping do SSE continuam.
+- **429/503**: até **3 tentativas**, com espera de 2 s e depois 4 s (ou o Retry-After do provedor, até 6 s)
+  no 429 e 1,5 s no 503, passando ao modelo reserva do Gemini (a cota é por modelo). **Timeout repete 1 vez
+  só** (uma 3ª espera longa passaria do prazo do navegador). Chave inválida não repete.
+- **Mensagem**: 429 até o fim mostra "Muitas mesas pedindo ao narrador agora. Espere uns segundos e tente de
+  novo: sua ação, seu turno e sua vida não foram gastos."; o resto continua "O narrador se perdeu…".
+  Nada é gravado e o turno do dia volta, como antes.
+- **JSON do árbitro ilegível** (o provedor respondeu, mas não deu para ler nem com o parser tolerante, nem
+  na tentativa sem streaming): o turno **segue com a intenção tirada do texto do jogador** (atacar → ataque,
+  esconder → Furtividade, convencer → Persuasão, escalar/saltar → Atletismo, técnica → técnica, resto sem
+  teste), sempre em dificuldade média e **sem dano nem condição na falha**. **Por quê**: o jogador não paga
+  pelo formato da IA; a intenção simples nunca é mais dura que a do árbitro. **Alternativa**: "se perdeu"
+  (o que acontecia).
+- **Stream cortado**: a nova tentativa vai **sem streaming**. Se nenhuma vier inteira, fica o pedaço que
+  chegou (melhor um parágrafo curto que "se perdeu").
+- **Configuração**: tudo por variável (`LLM_FIRST_TOKEN_LIVE_SECONDS`, `LLM_CALL_SECONDS`,
+  `LLM_LIVE_BUDGET_SECONDS`, `LLM_LIVE_TRIES`). Se o `.env` do Easypanel tiver os valores antigos (8/20),
+  eles vencem o padrão novo: confira antes do deploy.
+
+## 2. Ação repetida fora de combate
+
+- **Escolhi**: "repetida" é o mesmo texto ou quase (sem acento, pontuação, "de novo", "outra vez", artigos;
+  palavras em outra ordem; uma palavra a mais numa ação de 4+ palavras; erro de digitação) de uma ação que
+  **falhou** ou que **não pediu teste**. Trocar o alvo ("perguntar sobre o farol" → "sobre o navio") é ação
+  nova.
+- **Não conta como repetida**: repetir um **sucesso** (procurar de novo, atacar de novo: decisão da v98),
+  verbos de seguir adiante ou esperar ("sigo", "continuo", "avanço", "espero", "descanso"), qualquer coisa
+  em combate ou a 0 PV, e itens/técnicas/habilidades (têm o próprio "já usou").
+- **Resposta**: curta, sem IA (nem árbitro), sem gastar turno do dia, com 2–3 sugestões da cena em botões
+  (as da v98). Texto livre nunca é bloqueado.
+
+## 3. Salvaguarda contra a morte
+
+- Sem mudança de regra: 3 sucessos estabilizam (e, sem a Implacável, o inimigo recua e o herói levanta com
+  1 PV, decisão da Sasa na rodada 4); 20 natural volta com 1 PV; 1 natural são 2 falhas.
+- **Escolhi**: o narrador recebe o estado exato (`contraAMorte`: sucessos, falhas, estável, consciente e a
+  frase da regra). Prosa que diga "estável/estabilizado" com menos de 3 sucessos, ou "desperta/abre os
+  olhos/se levanta" a 0 PV, é recusada: uma reescrita e, se insistir, a cena segura "Você segue caído… (N de
+  3 sucessos). Ainda não está estável." Negação ("não está estável", "sem despertar") passa.
+- A regra vai **só** no turno do herói caído, não no prompt fixo: o prompt fixo já está no teto de tokens
+  (o teste de 2.800 tokens quebrava com uma linha a mais).
+
+## 4. Carregamento
+
+- **Escolhi**: carregar o LiteLLM numa thread no início do app (e no 1º turno, se ainda não carregou), e
+  registrar no log "laço do servidor parado por N s" (`VIGIA_LACO_SEGUNDOS`, padrão 1 s; 0 desliga) e
+  "requisição lenta" acima de 3 s. **Não mudei** para vários workers: SQLite com vários processos pede outro
+  cuidado, e os endpoints do carregamento já não dependem da IA.
