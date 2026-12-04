@@ -445,7 +445,7 @@ Tomadas sem a Sasa, como pedido: a opção mais simples e mais justa para o joga
 - **Escolhi**: estimar entrada (4 caracteres por token) **mais o `max_tokens` do pedido** e somar numa janela
   de 60 s por provedor. Groq 8.000 por padrão (`NARRADOR_TPM`).
 - **Por quê**: a documentação do Groq não diz se o `max_tokens` conta; contar é o lado seguro (evita um 429
-  que custaria tempo ao jogador). Na prática o Groq aguenta ~2 turnos por minuto na chamada única.
+  que custaria tempo ao jogador). Na prática o Groq aguenta ~1 turno por minuto na chamada única (~3.800 de entrada + 1.100 de teto).
 
 ## 5. "Muitas mesas"
 
