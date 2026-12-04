@@ -29,6 +29,7 @@ from app.admin import eh_admin, instalar_rotas_admin
 from app.presenca import Presenca, onde_do_cliente
 from app.config import Settings, load_settings
 from app.db import CharacterLimitError, Store
+from app.estaticos import EstaticosVersionados, Versoes
 from app.gate import Gate
 from app.llm import LiteLLMGateway, build_gateway, build_spec, carregar_litellm, log_startup
 from app.missions import CATALOG as MISSIONS_CATALOG
@@ -165,6 +166,14 @@ class CacheDosEstaticos:
         await self.app(scope, receive, enviar)
 
 
+_VERSOES = Versoes(STATIC)
+
+
+def _pagina(nome: str, headers: dict) -> Response:
+    """Página HTML com cada ?v= trocado pelo hash do arquivo (app/estaticos.py): deploy novo = URL nova."""
+    return Response(_VERSOES.html(nome), media_type="text/html", headers=headers)
+
+
 def create_app(
     settings: Settings | None = None,
     now: Callable[[], int] | None = None,
@@ -182,6 +191,10 @@ def create_app(
     # Pagamentos: desligado até haver gateway configurado. "falso" só para testes e desenvolvimento.
     gateway_pagamento = pagamento_gateway if pagamento_gateway is not None else _gateway_pagamento(settings)
     gateway = gateway or build_gateway(settings)
+    if hasattr(gateway, "suporta_prazo") and getattr(gateway, "contador", None) is None:
+        # Painel ADM: chamadas à IA do dia por provedor, falhas por cota e por timeout.
+        gateway.contador = lambda provedor, evento: store.contar_narrador(
+            day_key(clock(), settings.day_offset_hours), provedor, evento)
     moderator = Moderator(settings.moderation, settings.moderation_terms, settings.moderation_webhook)
     gate = Gate(settings.max_concurrent, settings.max_waiting, settings.queue_wait_seconds)
     narrator = Narrator(store, gateway, gate, moderator, settings, clock)
@@ -225,6 +238,8 @@ def create_app(
     app.state.gateway_pagamento = gateway_pagamento
     # Compressão (a mesa 3D tem ~1 MB de JS). O Starlette não comprime text/event-stream,
     # então a narração continua chegando aos pedaços.
+    # Mais interno que o GZip: o HTML/JS/CSS com as versões trocadas também sai comprimido.
+    app.add_middleware(EstaticosVersionados, raiz=STATIC)
     app.add_middleware(GZipMiddleware, minimum_size=1024)
 
     app.add_middleware(CacheDosEstaticos)
@@ -1695,7 +1710,7 @@ def create_app(
     @app.get("/")
     async def index():
         # A página sempre confere a versão nova; CSS/JS têm ?v= e podem ficar em cache.
-        return FileResponse(f"{STATIC}/index.html", headers={"Cache-Control": "no-cache"})
+        return _pagina("index.html", {"Cache-Control": "no-cache"})
 
     instalar_rotas_admin(app, store, settings, clock, presenca)
 
@@ -1706,7 +1721,7 @@ def create_app(
         # URL com o esquema que o uvicorn vê (http atrás do proxy com TLS) e quebrava em produção.
         # A página é só uma casca neutra, sem dados nem menção a admin: o login fica no navegador
         # (token no localStorage), então quem confere o papel é /api/admin/*, que dá 401/403.
-        return FileResponse(f"{STATIC}/admin.html", headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
+        return _pagina("admin.html", {"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
 
     @app.get("/favicon.ico", include_in_schema=False)
     async def favicon():
@@ -1718,7 +1733,7 @@ def create_app(
     @app.get("/changelog")
     async def changelog():
         # A página sempre confere a versão nova; CSS/JS têm ?v= e podem ficar em cache.
-        return FileResponse(f"{STATIC}/changelog.html", headers={"Cache-Control": "no-cache"})
+        return _pagina("changelog.html", {"Cache-Control": "no-cache"})
 
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     return app

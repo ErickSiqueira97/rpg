@@ -146,11 +146,19 @@ def perigo_avisado(world: dict, intent: dict, action: str) -> bool:
     return any(_palavras(item) & alvo for item in avisados)
 
 
-def limitar_dano_sem_aviso(world: dict, amount: int, avisado: bool) -> tuple[int, bool]:
-    """Sem aviso prévio, dano de cenário nunca leva abaixo de 1 PV. Devolve (dano, limitado?)."""
+def limitar_dano_sem_aviso(world: dict, amount: int, avisado: bool, *, sempre: bool = False) -> tuple[int, bool]:
+    """Sem aviso prévio, dano de cenário não derruba de uma vez quem ainda tem folga: leva no máximo a
+    1 PV. Devolve (dano, limitado?).
+
+    Com 1 PV (por exemplo, logo depois de voltar com 3 sucessos contra a morte) não há o que poupar: o
+    dano vale normal e o herói cai a 0 PV de novo, com os testes contra a morte recomeçando. Antes o
+    limite virava "dano 0" para sempre e o herói a 1 PV ficava imune a qualquer perigo.
+
+    ``sempre=True`` mantém o piso de 1 PV mesmo a 1 PV: é a regra do recuo do Rancor fora de combate
+    (a técnica do próprio herói nunca o derruba sozinha; DECISOES.md)."""
     if avisado:
         return amount, False
     hp = int(world.get("vida") or 0) + int(world.get("vidaTemp") or 0)
-    if hp <= 0 or amount < hp:
+    if hp <= 0 or amount < hp or (hp <= 1 and not sempre):
         return amount, False
     return max(0, hp - 1), True

@@ -267,7 +267,9 @@ def test_armadilha_sem_aviso_tambem_nao_derruba():
     hero = _fraco()
     intent = _intent(tipo="salvaguarda", pericia="", dificuldade="dificil", alvo="armadilha", falha="dano_grave")
     intent["atributo"] = "agilidade"
-    res = _falha("atravesso o corredor da armadilha", intent, world=_world(vida=1, vidaMax=8), hero=hero)
+    # Com folga de PV, a armadilha sem aviso para em 1 PV. A 1 PV não há o que poupar: o dano vale
+    # (ajustes de cota do narrador, item 3; tests/test_cota_um_pv.py).
+    res = _falha("atravesso o corredor da armadilha", intent, world=_world(vida=3, vidaMax=8), hero=hero)
     assert res["mundo"]["vida"] == 1
 
 

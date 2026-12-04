@@ -658,3 +658,213 @@ curta resolve: aí o jogador vê a mensagem de "muitas mesas" e o log mostra `mo
   agora fixa `opentelemetry-api<1.46`.
 - **Item 2**: um teste instável mostrou que a ação "sem teste" do motor (árbitro "nenhum") não gravava
   `ultimaAcao`; a repetição só pegava por acaso. Corrigido no ramo sem teste do motor, com teste direto.
+
+---
+
+# Ajustes de cota do narrador
+
+Branch `ajustes-cota-narrador`, a partir da `main` (52d465b, merge da PR #34). Sem merge e sem deploy. `.env`,
+`data/rpg.sqlite`, three.js e `static/vendor/` intocados. Decisões de regra em [DECISOES.md](DECISOES.md),
+seção "Ajustes de cota do narrador".
+
+## Passo 0 — onde nasce cada item e a causa (antes de mexer)
+
+### 1. Cota do provedor derrubando turnos
+
+- **Onde nasce**: `app/narrator.py` (`_turno`) e `app/llm.py` (`LiteLLMGateway._stream_live`).
+- **Duas chamadas por turno, sempre**: o árbitro (JSON, `expect="json"`) e depois o narrador (prosa). O
+  árbitro era chamado **até na abertura**, em que o motor ignora a intenção (`resolve_action` devolve
+  `empty_resolution`), e a 0 PV, em que o motor faz o teste contra a morte sem olhar a intenção. Ação comum
+  (escada, porta, conversar) também passava pelo árbitro só para ouvir "tipo nenhum". Quando um validador
+  reclamava da cena, uma 3ª chamada (reescrita).
+- **Prompt repetido**: o árbitro recebia a ficha e o mundo inteiros, que o narrador recebia de novo logo em
+  seguida (~5.100 tokens de entrada por turno no total, medido abaixo).
+- **Retentativas que gastam mais cota e tempo**: cada etapa tinha o próprio prazo de 42 s
+  (`LLM_LIVE_BUDGET_SECONDS`) e até 3 tentativas. 429 esperava 2–6 s de backoff e tentava **o próximo
+  modelo do Gemini, com a mesma chave**; o 1º token tinha 20 s (`LLM_FIRST_TOKEN_LIVE_SECONDS`) e o timeout
+  repetia 1 vez. Sequência típica do "motivo" relatado: 429 → espera 2–6 s → reserva do Gemini lenta → 20 s
+  sem texto → mais 20 s → fim da etapa. Só o árbitro já chegava a 42 s; árbitro + narrador, ~84 s no pior
+  caso. É daí que vêm os 11–44 s até o erro ou a reserva.
+- **Sem outro provedor na prática**: no `.env` atual só o Gemini tem chave (OpenRouter e Cloudflare vazios),
+  então todas as reservas dividiam a mesma conta. O Groq e o Hugging Face não existiam no código.
+- **Por que 17–35% falham**: cada turno pede 2–3 requisições (e cada retentativa mais uma) à mesma conta do
+  plano grátis; com várias mesas no mesmo minuto o limite por minuto estoura, e a retentativa ainda soma
+  pedidos. Não tive acesso aos logs de produção: a proporção vem do relato, a causa vem do código.
+
+### 2. Chip que vaza a técnica
+
+- **Onde nasce**: `app/engine/resolve.py`, `opcoes_de_repeticao`: o botão "outro" era montado como
+  `"Tentar de outro jeito" + f" (não {rotulo})"`, com `rotulo` vindo de `ultimaRolagem.rotulo`, que é o rótulo
+  interno da rolagem (ex.: "Toque do Rancor · Rancor"). A mesma lista vira a linha "Tente algo diferente: …".
+
+### 3. Herói com 1 PV e "Inconsciente (Nr)"
+
+- **Sem dano a 1 PV**: `app/engine/testes.py`, `limitar_dano_sem_aviso`. Dano de cenário sem aviso prévio
+  era limitado a `vida - 1`. Com 1 PV isso dá **0 de dano, sempre**: o herói que voltou com 3 sucessos ficava
+  imune a qualquer perigo não avisado ("Dano 0" + "você fica com 1 PV").
+- **"Inconsciente (Nr)" alternando**: `parse_intent` aceitava `riscos.condicao_na_falha = "inconsciente"` do
+  árbitro, e `_finish` aplica a condição de falha por 3 rodadas. Num herói de pé isso mostrava
+  "Inconsciente (3r)", que caía a cada rodada e voltava na falha seguinte. Inconsciente só deveria existir a
+  0 PV (o motor põe na queda e tira ao levantar).
+- **Tela de Derrota**: o fluxo normal já mostra a tela pelo `done` (`mundo.derrota`). Mas quando o servidor
+  responde que a missão já acabou (`409` com `derrotado` ou `missao_encerrada`, por exemplo depois de
+  recarregar no meio), `static/app.js` só mostrava o texto do erro e o jogador ficava sem os botões
+  Recomeçar / Voltar à cidade.
+
+### 4. Cache do front
+
+- **Onde nasce**: os `?v=` são escritos à mão em `static/index.html` (`app.js?v=99`), `admin.html`,
+  `changelog.html` e dentro dos próprios JS/CSS (`app.js` importa `/static/mesa/mesa-jogo.js?v=18`,
+  `colecao.js` importa `./mesa-jogo.js?v=18`). `CacheDosEstaticos` (`app/factory.py`) dá cache de **um ano,
+  imutável** a qualquer URL com `?v=`. Deploy que muda o `app.js` sem subir o número → mesma URL → o
+  navegador segue com o JS antigo.
+
+## O que mudou, item por item
+
+### 1. Cota do narrador
+
+- **Chamada única** (`NARRADOR_CHAMADA_UNICA=1`, padrão; `app/narrador_unico.py`): a IA recebe o mesmo
+  contexto do narrador e devolve um JSON com a classificação da ação (o que o árbitro devolvia) **e** a
+  narração para cada resultado: `cena` (sem teste) ou `sucesso` e `falha`. O servidor valida a classificação
+  (`parse_intent`), rola os dados e aplica dano/PV/CD/CA no motor, como antes; só então escolhe a narração
+  que combina com o resultado. A IA nunca decide sucesso, número, dano, PV, item, XP nem morte.
+- **Fallback seguro**: resposta única inválida (JSON ruim, faltando uma das narrações) ou resultado que
+  nenhuma narração cobre (teste forçado pelo motor, teste contra a morte, queda a 0 PV, Derrota) → a
+  decisão que deu para ler segue para o motor e a narração vem do narrador com o resultado travado, se ainda
+  houver tempo no turno; senão, a narração de reserva.
+- **Com `NARRADOR_CHAMADA_UNICA=0`**: volta às duas chamadas (árbitro + narrador), sem deploy de código.
+- **Sem chamada de decisão**: abertura, ação repetida (já era v99), herói a 0 PV e ação sem risco (escada,
+  porta, andar, conversar, perguntar, fora de combate e sem perigo no texto nem avisado). A ação sem risco
+  vai direto à narração, com `max_tokens` curto (`NARRADOR_MAX_TOKENS_CURTA`, 400).
+- **Menos tokens**: o prompt do árbitro (ficha + mundo repetidos) sumiu no modo único; `max_tokens` da
+  resposta única 1100 e da narração curta 400. O histórico já é resumido (`NARRADOR_HISTORY_TOKENS`, 900).
+- **Fila de provedores grátis** (`NARRADOR_PROVEDORES`; vazio = `gemini,groq,huggingface,openrouter,cloudflare`):
+  Gemini principal (`LLM_GEMINI_MODEL`, hoje `gemini-3.5-flash-lite`) → reservas do Gemini com a mesma chave
+  (`LLM_GEMINI_FALLBACK_MODEL`, o Flash-Lite 3.1 primeiro) → Groq (`openai/gpt-oss-120b`, `GROQ_API_KEY`) →
+  Hugging Face Inference Providers (`HF_TOKEN`, `deepseek-ai/DeepSeek-V4.1-Flash:fastest`, pela API
+  compatível com OpenAI em `router.huggingface.co/v1`) → OpenRouter `:free` (`OPENROUTER_API_KEY`) →
+  Cloudflare (se configurado). Provedor sem chave fica fora da fila, sem erro. Mesmo prompt e mesmo formato
+  para todos; a resposta de qualquer um passa pela mesma validação. Tudo pelo LiteLLM.
+- **429 sem fazer o jogador esperar**: 429 (e 402 de crédito, 503, modelo inexistente, chave recusada,
+  resposta ruim) passa **na hora** para o próximo da fila. Se todos derem 429, **no máximo 1** retentativa
+  curta, respeitando o `Retry-After` (cabeçalho ou "retry in Ns" do Gemini) até
+  `NARRADOR_RETRY_MAX_SEGUNDOS` (4 s); maior que isso, não espera.
+- **Orçamento do turno** (`NARRADOR_ORCAMENTO_SEGUNDOS`, 20 s): um prazo só para todas as chamadas do turno.
+  O provedor que demora a mandar o 1º texto tem o prazo do 1º token menos uma reserva
+  (`NARRADOR_RESERVA_SEGUNDOS`, 6 s) para o próximo da fila; 2 provedores lentos encerram.
+- **Tudo falhou**: se a ação tem teste reconhecível pelo texto (atacar, técnica, esconder, convencer,
+  escalar), o motor resolve e o turno fecha com a **narração de reserva baseada no resultado** dentro do
+  orçamento (~20 s, não 40). Sem teste (olhar, conversar), o jogador vê "Muitas mesas pedindo ao narrador
+  agora…" e nada é gasto (turno, ação e vida).
+- **Log por turno** (linha `turno saga=…`): `modo` (unica/duas), `chamadasIA` (pedidos do narrador),
+  `tentativasIA`, `provedores` (provedor:motivo de cada tentativa), `respondeu` (modelo), `falhasIA`,
+  `tokensApiEntrada`/`tokensApiSaida` (quando a API informa), `tokensUnica` (estimado), `motivo`, `tempoIA`
+  e o tempo de cada etapa.
+- **Painel ADM**: aba **Narrador hoje** com chamadas do dia por provedor, falhas por cota e por timeout
+  (tabela `narrador_uso` no SQLite, por dia no fuso do jogo; `GET /api/admin/narrador`).
+
+### 2. Chip
+
+- O botão é só "Tentar de outro jeito", sem rótulo da rolagem.
+
+### 3. 1 PV e Derrota
+
+- Dano de cenário sem aviso só é limitado a 1 PV quando o herói **tem folga** (2 PV ou mais). Com 1 PV o
+  dano vale normal: o herói cai a 0 PV de novo, os testes contra a morte recomeçam do zero e as regras de
+  Derrota valem (3 falhas na missão = Derrota). O recuo do Rancor fora de combate mantém o piso de 1 PV
+  (regra anterior, a técnica do próprio herói não o derruba).
+- O árbitro (e a chamada única) não pode mais pôr "inconsciente" como condição de falha; herói com PV perde
+  o Inconsciente que tenha sobrado (missões salvas antes).
+- A resposta `derrotado`/`missao_encerrada` do servidor agora recarrega o mundo e abre a tela de fim com
+  Recomeçar / Voltar à cidade.
+
+### 4. Versão dos estáticos
+
+- `app/estaticos.py`: ao servir HTML, JS e CSS, cada referência `arquivo?v=…` (absoluta ou relativa) é
+  trocada pelo hash do conteúdo do arquivo, que inclui as versões do que ele importa (se só o
+  `mesa-jogo.js` mudar, a URL do `app.js` também muda). Calculado na hora, em memória, e refeito quando o
+  arquivo muda: cada deploy gera as versões sozinho, sem número para lembrar. O número escrito nos
+  arquivos virou só marca. ETag = versão (304 barato).
+
+## Chamadas à IA por turno: antes e agora
+
+Medido com um provedor simulado (mesmo `LiteLLMGateway` do jogo, rede trocada por uma função), 11 turnos da
+missão do farol (abertura + 10 ações, incluindo 2 ataques). Tokens de entrada estimados (caracteres/4).
+
+| cenário | chamadas por turno | tokens de entrada por turno | turnos com erro |
+|---|---|---|---|
+| **antes** (`main`), provedor saudável | **2,0** | ~5.100 | 0 de 11 |
+| **agora**, chamada única, provedor saudável | **1,0–1,1** (às vezes 1 turno tem 2: reescrita da cena ou queda do herói) | ~3.600 | 0 de 11 |
+| agora, `NARRADOR_CHAMADA_UNICA=0` | 1,6 | ~4.500 | 0 de 11 |
+| **antes**, 30% das chamadas com 429 | 3,0 | ~6.900 | 1 de 11 |
+| **agora**, 30% com 429 (só Gemini configurado) | 1,7 | ~6.300 | 0 de 11 |
+
+Tempo até a reserva com todos os provedores fora: antes até ~44 s (relato) e até ~84 s no pior caso pelo
+código; agora o turno para em `NARRADOR_ORCAMENTO_SEGUNDOS` (20 s). Teste com o orçamento reduzido a 1,5 s:
+reserva em < 2,3 s.
+
+## Variáveis para configurar no Easypanel
+
+Obrigatórias para ganhar a fila nova (crie as contas grátis e cole as chaves só no Easypanel):
+
+- `GROQ_API_KEY` — chave do plano grátis do Groq (console.groq.com/keys).
+- `HF_TOKEN` — token *fine-grained* do Hugging Face com a permissão "Make calls to Inference Providers".
+- `OPENROUTER_API_KEY` — opcional, já existia (vazio hoje).
+
+Já têm padrão bom (só defina se quiser mudar):
+
+- `NARRADOR_CHAMADA_UNICA=1` (0 volta às duas chamadas, sem deploy de código).
+- `NARRADOR_PROVEDORES=` (vazio = `gemini,groq,huggingface,openrouter,cloudflare`).
+- `NARRADOR_ORCAMENTO_SEGUNDOS=20`, `NARRADOR_RETRY_MAX_SEGUNDOS=4`, `NARRADOR_RESERVA_SEGUNDOS=6`.
+- `NARRADOR_MAX_TOKENS_UNICA=1100`, `NARRADOR_MAX_TOKENS_CURTA=400`.
+- `LLM_GROQ_MODEL=openai/gpt-oss-120b`, `LLM_HF_MODEL=deepseek-ai/DeepSeek-V4.1-Flash:fastest`,
+  `LLM_OPENROUTER_MODEL=google/gemma-4-26b-a4b-it:free`.
+
+Continuam como estão: `GEMINI_API_KEY`, `LLM_GEMINI_MODEL`, `LLM_GEMINI_FALLBACK_MODEL`,
+`LLM_FIRST_TOKEN_SECONDS`, `LLM_TIMEOUT_SECONDS`, `LLM_TURN_BUDGET_SECONDS` e as do turno ao vivo. O turno ao
+vivo fica, além delas, limitado aos 20 s do orçamento novo.
+
+## Testes
+
+- Suíte antes: 1184 passando. Depois: **1221 passando**, nenhuma falhando.
+- `tests/test_cota_narrador.py` (25): ordem padrão (Gemini → Flash-Lite → Groq → Hugging Face →
+  OpenRouter); **provedor sem chave é pulado** (na fila e na chamada); `NARRADOR_PROVEDORES` define ordem e
+  modelos e ignora item inválido; variáveis lidas do ambiente e as antigas continuam valendo; **429 no
+  principal → próximo provedor na hora**, sem espera; Retry-After curto = 1 retentativa, longo = nenhuma;
+  todos com 429 → ocupado, cada provedor 1 vez; o prazo do turno corta a fila; resposta única válida e
+  inválida; escolha da narração pelo resultado do motor; **chamada única válida aplica o dano uma vez**
+  (e o reenvio não chama a IA nem dói de novo); **`NARRADOR_CHAMADA_UNICA=0` volta às duas chamadas**;
+  resposta única inválida → caminho seguro sem duplicar dano; ação sem risco sem árbitro e com narração
+  curta; abertura sem árbitro; **todos com 429 → narração de reserva dentro do prazo**; todos travados →
+  reserva dentro do orçamento; sem dado e sem IA → aviso rápido e nada gasto; log do turno e contador do
+  painel; painel só para admin; aba no admin; README/.env.example sem valores reais; gesto de risco numa
+  frase comum vai ao árbitro.
+- `tests/test_cota_chip.py` (2): **chip sem nome de técnica** nem rótulo interno.
+- `tests/test_cota_um_pv.py` (6): volta com 3 sucessos consciente; **1 PV sofre dano e cai de novo** com
+  testes zerados e Derrota em 3 falhas; com folga o perigo sem aviso ainda para em 1 PV; árbitro não põe
+  Inconsciente; Inconsciente que sobrou some; tela de Derrota pela resposta do servidor.
+- `tests/test_cota_estaticos.py` (4): **versão muda quando o arquivo muda** (e só então); módulo importado
+  que muda muda a versão de quem importa; o `index.html` do jogo sai com o hash do `app.js`; o servidor
+  entrega as versões automáticas com cache de um ano e 304.
+- Ajustados para as regras novas: 4 testes da v99 (429/503 agora passam na hora, sem backoff; 1
+  retentativa curta), `test_armadilha_sem_aviso_tambem_nao_derruba` (agora com 3 PV), o teste do chip da
+  v98/v97 e `test_api` (o pacote da última chamada é o da chamada única). `test_narracao_com_npc_ausente`
+  roda no modo de duas chamadas.
+
+## O que ficou de fora
+
+- **Provedores de verdade**: os testes usam provedor simulado; não tenho as chaves. Depois de configurar,
+  `python -m app.check_llm` manda um "ok" para cada modelo da fila (inclusive Groq e Hugging Face).
+- **Modelo do Hugging Face**: `deepseek-ai/DeepSeek-V4.1-Flash:fastest` é o exemplo atual da documentação
+  do Inference Providers (dez/2026), mas não foi chamado de verdade. Os créditos grátis do Hugging Face são
+  pequenos: quando acabam, o 402 conta como cota e a fila segue. Se o modelo sumir, troque `LLM_HF_MODEL`.
+- **Groq**: o plano grátis do `gpt-oss-120b` tem 8 mil tokens por minuto; a chamada única tem ~3.600 tokens
+  de entrada, então o Groq aguenta poucos turnos por minuto sozinho. Ele é reserva, não principal.
+- **Prosa ao vivo no modo único**: a narração chega inteira (o JSON precisa estar completo para o motor
+  escolher a versão certa). O jogador espera menos no total, mas não vê o texto "escrevendo". Com
+  `NARRADOR_CHAMADA_UNICA=0` volta o texto ao vivo.
+- **Reescrita da cena**: continua existindo (uma só, quando um validador reclama), mas só se sobrarem 5 s do
+  orçamento; senão vale a correção do próprio motor.
+- `scripts/medir_turno.py` não foi adaptado ao formato da chamada única (no modo único ele mede o caminho
+  seguro). A medição acima usou um script separado com o mesmo gateway.
+- Sem teste em navegador de verdade da tela de Derrota e da aba do painel (só testes do código e do HTML/JS).
