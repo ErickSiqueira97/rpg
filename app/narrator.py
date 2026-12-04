@@ -7,17 +7,25 @@ import logging
 import time
 from contextvars import ContextVar
 from collections.abc import AsyncIterator, Callable
-from contextlib import aclosing
+from contextlib import aclosing, nullcontext
 from dataclasses import dataclass, replace
 
 from app.config import Settings
 from app.db import AberturaJaGravada, Store
 from app.gate import Gate, GateFull, GateTimeout
-from app.llm import USO_DO_TURNO, NarratorUnavailable, extrair_json, log_narrator_failure, player_failure_text
+from app.llm import (
+    USO_DO_TURNO,
+    NarratorUnavailable,
+    extrair_json,
+    log_narrator_failure,
+    mensagem_ocupado,
+    player_failure_text,
+)
 from app.narrador_unico import acao_sem_risco, como_bloco, ler_resposta_unica, mensagens_unicas, narracao_escolhida
 from app.missions import format_script, mission_by_id, opening_command
 from app.sagas import ajustar_reputacao, formatar_campanha, nomes_do_elenco, registrar_conclusao
 from app.moderation import Moderator
+from app.limite_ia import limite_do_jogador, mensagem_limite
 from app.plans import daily_limit, day_key, effective_plan, llm_route, next_reset_at
 from app.wallet import pagar_recompensa
 from app import echo as eco
@@ -204,9 +212,16 @@ class Narrator:
             yield self._repeticao(memory)
             return
 
+        # O limitador (Gate) só segura turnos que vão chamar a IA. Ação repetida (resposta curta do motor,
+        # sem IA) e turnos com todos os provedores em pausa (nenhuma chamada: sai o aviso com o tempo real
+        # ou a narração de reserva) passam direto, sem esperar vaga nem receber "muitas mesas".
+        pula_limitador = not fechar_pendente and not abertura and (
+            (self.store.get_roll(saga_id, key) is None and acao_repetida(memory["mundo"], player_text or ""))
+            or self._sem_provedor_livre()
+        )
         self._busy.add(user.id)
         try:
-            async with self.gate:
+            async with (nullcontext() if pula_limitador else self.gate):
                 if fechar_pendente:
                     fechou = None
                     fechar = self._turno(
@@ -244,20 +259,25 @@ class Narrator:
                 async with aclosing(turno):
                     async for evento in turno:
                         yield evento
-        except GateFull:
+        except (GateFull, GateTimeout):
+            # Todas as vagas de narração ocupadas (LLM_MAX_CONCURRENCY) e a fila de espera cheia ou esgotada.
             yield GameEvent(
                 "erro",
-                {"codigo": "ocupado", "mensagem": "O narrador está com muitas mesas agora. Tente de novo em instantes."},
-                429,
-            )
-        except GateTimeout:
-            yield GameEvent(
-                "erro",
-                {"codigo": "ocupado", "mensagem": "A espera pela mesa esgotou. Sua ação não foi gasta. Tente de novo."},
+                {"codigo": "ocupado", "mensagem": mensagem_ocupado(self.settings.queue_wait_seconds)},
                 429,
             )
         finally:
             self._busy.discard(user.id)
+
+    def _sem_provedor_livre(self) -> bool:
+        """Todos os provedores grátis em pausa (cota) ou no limite do minuto: o turno não chamará a IA."""
+        livres = getattr(self.gateway, "provedores_livres", None)
+        if not callable(livres):
+            return False
+        try:
+            return livres("free") == 0
+        except Exception:
+            return False
 
     def _repeticao(self, memory: dict) -> GameEvent:
         """O mesmo envio de novo: o turno já gravado, sem mexer em nada."""
@@ -295,6 +315,16 @@ class Narrator:
         CHAMADAS_DO_TURNO.set([])
         USO_DO_TURNO.set([])
         try:
+            # Limite diário de turnos com IA por jogador (NARRADOR_TURNOS_IA_DIA). Ação repetida não usa IA.
+            limite_ia = None if reserva else limite_do_jogador(self.store, self.settings, user)
+            if (limite_ia is not None and self.store.turnos_ia_do_dia(user.id, day) >= limite_ia
+                    and not (player_text and self.store.get_roll(saga_id, key) is None
+                             and acao_repetida(memory["mundo"], player_text))):
+                texto_limite, reset = mensagem_limite(limite_ia, now, self.settings.day_offset_hours)
+                relogio.registrar(saga_id, "limite_ia")
+                yield GameEvent("cota", {"codigo": "limite_ia", "mensagem": texto_limite, "limite": limite_ia,
+                                         "usados": limite_ia, "resetEm": reset}, 429)
+                return
             if cobrar:
                 allowed, used = self.store.consume_turn(user.id, day, limit)
                 if not allowed:
@@ -346,6 +376,7 @@ class Narrator:
                                 bruto, model, provider_prompt, provider_completion = await self._gather(
                                     route, mensagens, expect="json", temperature=0.5, prazo=prazo,
                                     max_tokens=self.settings.narrador_max_tokens_unica,
+                                    validar=_unica_valida,
                                 )
                                 unica = ler_resposta_unica(bruto)
                                 if unica is not None:
@@ -372,7 +403,8 @@ class Narrator:
                                 ]
                                 relogio.marcar("tokensArbitro", sum(estimate_tokens(m["content"]) for m in arbiter))
                                 intent_raw, model, provider_prompt, provider_completion = await self._gather(
-                                    route, arbiter, expect="json", temperature=0.2, prazo=prazo
+                                    route, arbiter, expect="json", temperature=0.2, prazo=prazo,
+                                    validar=_intencao_valida,
                                 )
                     except NarratorUnavailable as exc:
                         log_narrator_failure(exc, self.settings.secrets)
@@ -775,6 +807,8 @@ class Narrator:
                 yield GameEvent("erro", JA_COMECOU, 400)
                 return
             saved = True
+            if any(e.get("motivo") == "ok" for e in (USO_DO_TURNO.get() or [])):
+                self.store.contar_turno_ia(user.id, day)
             self.store.clear_pending_rolls(saga_id)
             if mission_terminal(world):
                 self._sync_satchel(user, character, saga_id)
@@ -817,7 +851,8 @@ class Narrator:
             character.satchel = merged
 
     def _stream(self, route: str, messages, *, expect: str, temperature: float | None = None,
-                sem_temperatura: bool = False, prazo: float | None = None, max_tokens: int | None = None):
+                sem_temperatura: bool = False, prazo: float | None = None, max_tokens: int | None = None,
+                validar=None):
         """Chamada de IA do turno. No gateway de verdade vai ao vivo, dentro do prazo do turno (~20 s),
         passando de um provedor grátis para o próximo na hora (NARRADOR_PROVEDORES)."""
         kw: dict = {} if sem_temperatura else {"temperature": temperature}
@@ -826,6 +861,9 @@ class Narrator:
         if getattr(self.gateway, "suporta_prazo", False):
             kw["prazo"] = prazo
             kw["max_tokens"] = max_tokens
+        if validar is not None and getattr(self.gateway, "suporta_validar", False):
+            # Mesma validação para qualquer provedor: JSON fora do formato vai ao próximo da fila.
+            kw["validar"] = validar
         chamadas = CHAMADAS_DO_TURNO.get()
         if chamadas is not None:
             chamadas.append(expect)
@@ -853,13 +891,13 @@ class Narrator:
         return mensagens_unicas(package.messages, saga=saga)
 
     async def _gather(self, route: str, messages, *, expect: str, temperature: float | None = None,
-                      prazo: float | None = None, max_tokens: int | None = None):
+                      prazo: float | None = None, max_tokens: int | None = None, validar=None):
         raw: list[str] = []
         model = ""
         prompt = None
         completion = None
         async for piece in self._stream(route, messages, expect=expect, temperature=temperature, prazo=prazo,
-                                        max_tokens=max_tokens):
+                                        max_tokens=max_tokens, validar=validar):
             if getattr(piece, "reset", False):
                 raw.clear()
                 continue
@@ -891,6 +929,16 @@ class Narrator:
             },
             402,
         )
+
+
+def _unica_valida(texto: str) -> bool:
+    """Resposta única no formato (decisão + narrações): senão o gateway tenta o próximo provedor."""
+    return ler_resposta_unica(texto) is not None
+
+
+def _intencao_valida(texto: str) -> bool:
+    dados = extrair_json(texto)
+    return isinstance(dados, dict) and isinstance(dados.get("teste"), dict)
 
 
 def intencao_de_reserva(texto: str) -> str:

@@ -12,6 +12,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 
 from app.config import ConfigError, Settings, expose_provider_errors
+from app.fila_provedores import FilaProvedores
 
 log = logging.getLogger("uvicorn.error")
 
@@ -81,10 +82,27 @@ EMPTY_SCENE = "O narrador não devolveu uma cena. Nada foi gravado."
 # Turno ao vivo: as duas tentativas falharam. O turno não é gasto e a vida não muda (nada é gravado).
 NARRADOR_PERDIDO = "O narrador se perdeu. Tente de novo: sua ação, seu turno e sua vida não foram gastos."
 # Turno ao vivo: o provedor respondeu 429 (cota/limite por minuto) até a última tentativa.
-NARRADOR_OCUPADO = (
-    "Muitas mesas pedindo ao narrador agora. Espere uns segundos e tente de novo: "
-    "sua ação, seu turno e sua vida não foram gastos."
-)
+def tempo_estimado(segundos: float) -> str:
+    """"~1 min", "~7 min", "~3 h": o tempo real até um provedor voltar, arredondado para cima."""
+    import math
+
+    segundos = max(0.0, float(segundos or 0))
+    if segundos <= 60:
+        return "~1 min"
+    if segundos < 90 * 60:
+        return f"~{math.ceil(segundos / 60)} min"
+    return f"~{math.ceil(segundos / 3600)} h"
+
+
+def mensagem_ocupado(segundos: float) -> str:
+    """Todos os provedores esgotados ou no limite do minuto: diz o tempo real estimado (fila_provedores)."""
+    return (f"Todos os narradores estão no limite agora; tente de novo em {tempo_estimado(segundos)}. "
+            "Sua ação, seu turno e sua vida não foram gastos.")
+
+
+# Turno ao vivo: todos os provedores com cota/limite. A mensagem de verdade traz o tempo estimado
+# (mensagem_ocupado); esta é a de 1 minuto, a espera sem pista nenhuma (429 sem Retry-After).
+NARRADOR_OCUPADO = mensagem_ocupado(60)
 
 
 class RespostaRuim(Exception):
@@ -702,6 +720,19 @@ def _attempts_da_entrada(settings: Settings, entrada: str) -> list[Attempt]:
                       "openrouter ou cloudflare).")
 
 
+def provedores_do_painel(settings: Settings) -> list[dict]:
+    """Os 5 provedores grátis, configurados ou não, com os modelos da fila. Sem chave."""
+    saida = []
+    for nome in ORDEM_PADRAO:
+        try:
+            tentativas = _attempts_da_entrada(settings, nome)
+        except ConfigError:
+            tentativas = []
+        saida.append({"provedor": nome, "rotulo": PROVIDER_LABELS.get(nome, nome),
+                      "configurado": bool(tentativas), "modelos": [t.model for t in tentativas]})
+    return saida
+
+
 def cadeia_do_narrador(settings: Settings) -> list[Attempt]:
     """Ordem de tentativa do pool grátis, lida de NARRADOR_PROVEDORES (ou a ordem padrão).
     Mesmo prompt e mesmo formato para todos; quem chama valida a resposta do mesmo jeito."""
@@ -772,6 +803,8 @@ class LiteLLMGateway:
         self.contador = None
         self.spec = spec
         self.settings = settings
+        # Pausa por provedor, rodízio ponderado e tokens por minuto (app/fila_provedores.py).
+        self.fila = FilaProvedores(settings)
         self.complete = complete or _litellm_complete
         self.pause = pause or _default_pause
         # Espera do backoff ao vivo: a pausa injetada (testes) ou a espera exata.
@@ -779,11 +812,19 @@ class LiteLLMGateway:
 
     # O narrador passa o prazo do turno (monotonic) e o max_tokens de cada chamada.
     suporta_prazo = True
+    # E um validador do formato: resposta fora dele vai ao próximo provedor da fila.
+    suporta_validar = True
 
     async def stream(self, route: str, messages: list[dict[str, str]], *, expect: str = "prose",
                      temperature: float | None = None, live: bool = False, prazo: float | None = None,
-                     max_tokens: int | None = None):
+                     max_tokens: int | None = None, validar=None):
         attempts = attempts_for(self.settings, route)
+        tokens = estimar_tokens(messages, max_tokens or self.settings.max_output_tokens)
+        if attempts and route != "paid":
+            todos = attempts
+            attempts = self._ordenar(attempts, tokens)
+            if not attempts:
+                raise self._esgotado(todos, tokens)
         if live and attempts:
             if prazo is not None and prazo - time.monotonic() < 1.0:
                 # O turno já gastou o orçamento: nem chama (o narrador fecha com a reserva).
@@ -793,7 +834,8 @@ class LiteLLMGateway:
                 failure.segundos = 0.0
                 raise failure
             async for piece in self._stream_live(attempts, messages, expect=expect, temperature=temperature,
-                                                 prazo=prazo, max_tokens=max_tokens):
+                                                 prazo=prazo, max_tokens=max_tokens, validar=validar,
+                                                 tokens=tokens):
                 yield piece
             return
         if not attempts:
@@ -814,12 +856,12 @@ class LiteLLMGateway:
             if time.monotonic() >= deadline:
                 break
             log.info("Narrando rota=%s provedor=%s modelo=%s", route, attempt.label, attempt.model)
-            entrada = self._entrada(attempt)
+            entrada = self._entrada(attempt, tokens)
             t0 = time.monotonic()
             try:
                 pieces = await self._one(attempt, messages, deadline, expect=expect, temperature=temperature)
             except Exception as exc:
-                self._fechar(entrada, motivo_da_falha(exc)[0], t0)
+                self._fechar(entrada, motivo_da_falha(exc)[0], t0, exc=exc)
                 last_exc = exc
                 last_attempt = attempt
                 if not is_transient(exc):
@@ -849,7 +891,8 @@ class LiteLLMGateway:
         raise failure from last_exc
 
     async def _stream_live(self, attempts: list[Attempt], messages, *, expect: str, temperature: float | None,
-                           prazo: float | None = None, max_tokens: int | None = None):
+                           prazo: float | None = None, max_tokens: int | None = None, validar=None,
+                           tokens: int = 0):
         """Turno ao vivo: cada pedaço sai na hora em que chega (o jogador lê enquanto o narrador escreve).
 
         Ajustes de cota (RELATORIO-AJUSTES.md, "Ajustes de cota do narrador"):
@@ -887,7 +930,7 @@ class LiteLLMGateway:
             primeiro = min(self.settings.llm_first_token_live_seconds, max(0.5, restante - reserva))
             log.info("Narrando ao vivo tentativa=%d provedor=%s modelo=%s stream=%s", numero, attempt.label,
                      attempt.model, "nao" if sem_stream else "sim")
-            entrada = self._entrada(attempt)
+            entrada = self._entrada(attempt, tokens)
             t0 = time.monotonic()
             pieces: list[Piece] = []
             sent_text = False
@@ -905,7 +948,7 @@ class LiteLLMGateway:
                         pieces.append(piece)
                         sent_text = sent_text or bool(piece.text)
                         yield piece
-                if _usable(pieces, expect):
+                if _usable(pieces, expect) and (validar is None or _valida(validar, _texto(pieces))):
                     if expect != "prose" or not _prosa_cortada(pieces):
                         self._fechar(entrada, "ok", t0, pieces)
                         if numero > 1:
@@ -923,7 +966,7 @@ class LiteLLMGateway:
                 last_exc = exc
                 motivo, status = motivo_da_falha(exc)
                 historico.append(motivo)
-                self._fechar(entrada, motivo, t0, pieces)
+                self._fechar(entrada, motivo, t0, pieces, exc=exc)
                 log.warning(
                     "narrador ao vivo falhou tentativa=%d provedor=%s modelo=%s motivo=%s status=%s tempo=%.1fs "
                     "finish=%s erro=%s",
@@ -984,7 +1027,11 @@ class LiteLLMGateway:
             return
         if historico and set(historico) <= {"chave"}:
             raise self._failure(last_exc, last_attempt.label, last_attempt.model) from last_exc
-        mensagem = NARRADOR_OCUPADO if historico and historico[-1] == "cota" else NARRADOR_PERDIDO
+        if historico and historico[-1] == "cota":
+            espera = self.fila.espera_estimada(attempts, tokens)
+            mensagem = mensagem_ocupado(espera if espera is not None else 60)
+        else:
+            mensagem = NARRADOR_PERDIDO
         failure = NarratorUnavailable(mensagem, public=True, provider=last_attempt.label,
                                       model=last_attempt.model, reason=mensagem)
         failure.transient = True
@@ -992,17 +1039,81 @@ class LiteLLMGateway:
         failure.segundos = round(time.monotonic() - inicio, 1)
         raise failure from last_exc
 
-    def _entrada(self, attempt: Attempt) -> dict:
-        """Uma chamada à IA: entra no uso do turno (log) e no contador do dia (painel ADM)."""
+    async def testar_provedores(self) -> list[dict]:
+        """Painel ADM, "Testar provedores": 1 chamada mínima ao 1º modelo de cada provedor configurado.
+        Devolve ok/erro, motivo, status e tempo. Nunca devolve a chave (o erro passa por redact)."""
+        primeiros: dict[str, Attempt] = {}
+        for tentativa in cadeia_do_narrador(self.settings):
+            primeiros.setdefault(tentativa.provedor, tentativa)
+
+        async def um(tentativa: Attempt) -> dict:
+            t0 = time.monotonic()
+            item = {"provedor": tentativa.provedor, "modelo": tentativa.model, "ok": False, "motivo": "",
+                    "status": None, "segundos": 0.0, "mensagem": ""}
+            try:
+                resposta = await asyncio.wait_for(
+                    self._call(tentativa, [{"role": "user", "content": "Responda apenas: ok"}], stream=False,
+                               max_tokens=32, timeout_override=15),
+                    16,
+                )
+                item["ok"] = True
+                item["mensagem"] = "respondeu" if message_text(resposta).strip() else "respondeu (sem texto)"
+            except Exception as exc:  # noqa: BLE001 - o painel mostra o motivo, sem chave
+                motivo, status = motivo_da_falha(exc)
+                item.update(motivo=motivo, status=status,
+                            mensagem=redact(classify_provider_error(exc, tentativa.label), self.spec.secrets)[:160])
+                if motivo in {"cota", "chave", "modelo"}:
+                    self.fila.registrar_falha(tentativa.provedor, tentativa.model, motivo,
+                                              redact(_error_text(exc), self.spec.secrets), _retry_after(exc))
+            item["segundos"] = round(time.monotonic() - t0, 2)
+            log.info("teste de provedor provedor=%s modelo=%s ok=%s motivo=%s status=%s tempo=%.1fs",
+                     tentativa.provedor, tentativa.model, item["ok"], item["motivo"] or "-", item["status"] or "-",
+                     item["segundos"])
+            return item
+
+        return list(await asyncio.gather(*(um(t) for t in primeiros.values())))
+
+    def provedores_livres(self, route: str = "free") -> int:
+        """Quantos modelos da fila podem ser chamados agora (sem pausa e com folga no minuto)."""
+        attempts = attempts_for(self.settings, route)
+        if not attempts:
+            return -1  # nada configurado: quem chama segue o caminho de sempre (erro de configuração)
+        return len(self.fila.ordenar(attempts, self.settings.max_output_tokens)[0])
+
+    def _ordenar(self, attempts: list[Attempt], tokens: int) -> list[Attempt]:
+        """Fila desta chamada: sem provedor em pausa nem acima do limite do minuto, pelo rodízio."""
+        fila, pulados = self.fila.ordenar(attempts, tokens)
+        for tentativa, motivo in pulados:
+            log.info("narrador pula provedor=%s modelo=%s motivo=%s", tentativa.label, tentativa.model, motivo)
+        return fila
+
+    def _esgotado(self, attempts: list[Attempt], tokens: int) -> NarratorUnavailable:
+        """Todos os provedores em pausa ou no limite do minuto: nenhuma chamada, mensagem com o tempo real."""
+        espera = self.fila.espera_estimada(attempts, tokens)
+        mensagem = mensagem_ocupado(espera if espera is not None else 60)
+        failure = NarratorUnavailable(mensagem, public=True, reason=mensagem)
+        failure.transient = True
+        failure.motivos = ("pausa",)
+        failure.segundos = 0.0
+        failure.espera = espera
+        log.warning("narrador sem provedor livre: todos em pausa ou no limite do minuto; volta em %ss",
+                    round(espera or 0))
+        return failure
+
+    def _entrada(self, attempt: Attempt, tokens: int = 0) -> dict:
+        """Uma chamada à IA: entra no uso do turno (log), no contador do dia (painel ADM) e na fila
+        (rodízio e janela de tokens por minuto)."""
         entrada = {"provedor": attempt.provedor or provider_of(attempt.model), "modelo": attempt.model,
-                   "motivo": "pendente", "segundos": 0.0}
+                   "motivo": "pendente", "segundos": 0.0, "tokensEstimados": int(tokens)}
         uso = USO_DO_TURNO.get()
         if uso is not None:
             uso.append(entrada)
         self._contar(entrada["provedor"], "chamada")
+        self.fila.registrar_envio(entrada["provedor"], tokens)
         return entrada
 
-    def _fechar(self, entrada: dict, motivo: str, t0: float, pieces: list[Piece] | None = None) -> None:
+    def _fechar(self, entrada: dict, motivo: str, t0: float, pieces: list[Piece] | None = None,
+                exc: BaseException | None = None) -> None:
         entrada["motivo"] = motivo
         entrada["segundos"] = round(time.monotonic() - t0, 2)
         for piece in pieces or ():
@@ -1010,17 +1121,30 @@ class LiteLLMGateway:
                 entrada["tokensEntrada"] = piece.prompt_tokens
             if piece.completion_tokens is not None:
                 entrada["tokensSaida"] = piece.completion_tokens
-        if motivo == "cota":
-            self._contar(entrada["provedor"], "cota")
+        provedor = entrada["provedor"]
+        if motivo == "ok":
+            self._contar(provedor, "ok")
+            reais = int(entrada.get("tokensEntrada") or 0) + int(entrada.get("tokensSaida") or 0)
+            self._contar(provedor, "tokens", reais or int(entrada.get("tokensEstimados") or 0))
+        elif motivo == "cota":
+            self._contar(provedor, "cota")
         elif motivo in {"timeout", "timeout_1o_token"}:
-            self._contar(entrada["provedor"], "timeout")
+            self._contar(provedor, "timeout")
+        elif motivo in {"json_invalido", "sem_texto", "stream_cortado"}:
+            self._contar(provedor, "formato")
+        if exc is not None and motivo in {"cota", "chave", "modelo"}:
+            self.fila.registrar_falha(provedor, entrada["modelo"], motivo,
+                                      redact(_error_text(exc), self.spec.secrets), _retry_after(exc))
 
-    def _contar(self, provedor: str, evento: str) -> None:
+    def _contar(self, provedor: str, evento: str, quantidade: int = 1) -> None:
         contador = getattr(self, "contador", None)
         if contador is None:
             return
         try:
-            contador(provedor, evento)
+            if quantidade == 1:
+                contador(provedor, evento)
+            else:
+                contador(provedor, evento, quantidade)
         except Exception:  # o contador nunca derruba um turno
             log.exception("contador do narrador falhou")
 
@@ -1058,12 +1182,18 @@ class LiteLLMGateway:
                 public=True,
             )
 
+        tokens = estimar_tokens(messages, max_tokens)
+        if route != "paid":
+            todos = attempts
+            attempts = self._ordenar(attempts, tokens)
+            if not attempts:
+                raise self._esgotado(todos, tokens)
         last_exc: BaseException | None = None
         last_attempt = attempts[0]
         for attempt in attempts:
             last_attempt = attempt
             log.info("Gerando build JSON provedor=%s modelo=%s", attempt.label, attempt.model)
-            entrada = self._entrada(attempt)
+            entrada = self._entrada(attempt, tokens)
             t0 = time.monotonic()
             try:
                 response = await asyncio.wait_for(
@@ -1079,7 +1209,7 @@ class LiteLLMGateway:
                     timeout=timeout,
                 )
             except Exception as exc:
-                self._fechar(entrada, motivo_da_falha(exc)[0], t0)
+                self._fechar(entrada, motivo_da_falha(exc)[0], t0, exc=exc)
                 last_exc = exc
                 if not is_transient(exc):
                     raise self._failure(exc, attempt.label, attempt.model) from exc
@@ -1091,12 +1221,15 @@ class LiteLLMGateway:
                 continue
 
             text = message_text(response)
-            self._fechar(entrada, "ok" if text.strip() else "sem_texto", t0)
+            decoded = None
             if text.strip():
                 try:
                     decoded = json.loads(text)
                 except json.JSONDecodeError:
                     decoded = None
+            self._fechar(entrada, "ok" if isinstance(decoded, dict) else ("json_invalido" if text.strip()
+                                                                         else "sem_texto"), t0)
+            if text.strip():
                 if isinstance(decoded, dict):
                     return text
                 log.warning(
@@ -1420,6 +1553,19 @@ def extrair_json(text: str) -> dict | None:
         if isinstance(valor, dict):
             return valor
     return None
+
+
+def estimar_tokens(messages: list[dict], max_tokens: int | None) -> int:
+    """Tokens que o pedido pode gastar: entrada estimada (4 caracteres por token) + o teto da resposta."""
+    entrada = sum(len(str(m.get("content") or "")) for m in messages or ()) // 4
+    return entrada + int(max_tokens or 0)
+
+
+def _valida(validar, texto: str) -> bool:
+    try:
+        return bool(validar(texto))
+    except Exception:
+        return False
 
 
 def _usable(pieces: list[Piece], expect: str) -> bool:

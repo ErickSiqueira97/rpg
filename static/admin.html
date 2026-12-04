@@ -198,13 +198,34 @@
           <thead>
             <tr>
               <th scope="col">Provedor</th>
+              <th scope="col">Configurado</th>
               <th scope="col" class="num">Chamadas</th>
+              <th scope="col" class="num">Sucessos</th>
               <th scope="col" class="num">Falhas por cota</th>
               <th scope="col" class="num">Falhas por timeout</th>
+              <th scope="col" class="num">Falhas de formato</th>
+              <th scope="col" class="num">Tokens</th>
+              <th scope="col">Pausa</th>
             </tr>
           </thead>
           <tbody id="narrador"></tbody>
         </table>
+        <div class="reset-todos">
+          <button type="button" id="testar-provedores">Testar provedores</button>
+        </div>
+        <p class="resumo">Faz 1 chamada mínima a cada provedor configurado (gasta 1 pedido da cota de cada um). A chave nunca aparece aqui.</p>
+        <table class="contas" id="teste-provedores-tabela" hidden>
+          <thead>
+            <tr>
+              <th scope="col">Provedor</th>
+              <th scope="col">Modelo</th>
+              <th scope="col">Resultado</th>
+              <th scope="col" class="num">Tempo</th>
+            </tr>
+          </thead>
+          <tbody id="teste-provedores"></tbody>
+        </table>
+        <p id="teste-provedores-aviso" class="resumo" role="status"></p>
       </section>
       <section id="relatos-painel" role="tabpanel" aria-labelledby="aba-relatos" hidden>
         <form class="filtros" id="filtros">

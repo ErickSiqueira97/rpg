@@ -89,7 +89,8 @@ def eh_admin(settings: Settings, username: str) -> bool:
 
 
 def instalar_rotas_admin(app: FastAPI, store: Store, settings: Settings,
-                         clock: Callable[[], int] | None = None, presenca: Presenca | None = None) -> None:
+                         clock: Callable[[], int] | None = None, presenca: Presenca | None = None,
+                         gateway: object | None = None) -> None:
     from app.factory import _body, _erro, _user
 
     clock = clock or (lambda: int(time.time()))
@@ -252,17 +253,55 @@ def instalar_rotas_admin(app: FastAPI, store: Store, settings: Settings,
 
     @app.get("/api/admin/narrador")
     async def admin_narrador(request: Request):
-        """Contador simples do dia: chamadas à IA por provedor, falhas por cota e por timeout."""
+        """Narrador hoje, por provedor: configurado (nunca a chave), chamadas, sucessos, falhas por cota,
+        timeout e formato, tokens (reais quando o provedor informa, senão estimados) e pausa até quando."""
         user = admin(request)
         if isinstance(user, JSONResponse):
             return user
+        from app.llm import cadeia_do_narrador, provedores_do_painel
+
         dia = day_key(clock(), settings.day_offset_hours)
-        provedores = store.narrador_uso_do_dia(dia)
-        total = {"chamadas": sum(p["chamadas"] for p in provedores),
-                 "falhasCota": sum(p["falhasCota"] for p in provedores),
-                 "falhasTimeout": sum(p["falhasTimeout"] for p in provedores)}
-        return JSONResponse({"dia": dia, "provedores": provedores, "total": total,
-                             "chamadaUnica": settings.narrador_chamada_unica},
+        contagem = {p["provedor"]: p for p in store.narrador_uso_do_dia(dia)}
+        fila = getattr(gateway, "fila", None)
+        # As chaves que valem são as do narrador de verdade (o gateway); o falso não tem nenhuma.
+        config = getattr(gateway, "settings", None) if fila is not None else None
+        config = config if isinstance(config, Settings) else settings
+        estado = fila.estado(cadeia_do_narrador(config)) if fila is not None else {}
+        zeros = {"chamadas": 0, "sucessos": 0, "falhasCota": 0, "falhasTimeout": 0, "falhasFormato": 0, "tokens": 0}
+        provedores = []
+        for base in provedores_do_painel(config):
+            nome = base["provedor"]
+            info = estado.get(nome, {})
+            provedores.append({**base, **zeros, **{k: v for k, v in contagem.pop(nome, {}).items() if k in zeros},
+                               "pausaAte": info.get("pausaAte"), "pausaMotivo": info.get("pausaMotivo", ""),
+                               "modelosEmPausa": [m for m in info.get("modelos", []) if m.get("pausaAte")],
+                               "tokensMinuto": info.get("tokensMinuto", 0), "limiteMinuto": info.get("limiteMinuto"),
+                               "peso": info.get("peso")})
+        for nome, resto in contagem.items():  # rota paga, falso ou provedor antigo que ainda aparece no dia
+            provedores.append({"provedor": nome, "rotulo": nome, "configurado": None, "modelos": [], **zeros,
+                               **{k: v for k, v in resto.items() if k in zeros}, "pausaAte": None, "pausaMotivo": "",
+                               "modelosEmPausa": [], "tokensMinuto": 0, "limiteMinuto": None, "peso": None})
+        total = {k: sum(p[k] for p in provedores) for k in zeros}
+        return JSONResponse({"dia": dia, "agora": clock(), "provedores": provedores, "total": total,
+                             "chamadaUnica": settings.narrador_chamada_unica, "falso": fila is None,
+                             "turnosIaPorJogador": settings.narrador_turnos_ia_dia},
+                            headers={"Cache-Control": "no-store"})
+
+    @app.post("/api/admin/narrador/testar")
+    async def admin_testar_provedores(request: Request):
+        """Botão "Testar provedores": 1 chamada mínima a cada provedor configurado, ok/erro sem a chave."""
+        user = admin(request)
+        if isinstance(user, JSONResponse):
+            return user
+        testar = getattr(gateway, "testar_provedores", None)
+        if not callable(testar):
+            return JSONResponse({"resultados": [], "aviso": "Narrador falso (RPG_LLM_FAKE=1): nada a testar."},
+                                headers={"Cache-Control": "no-store"})
+        resultados = await testar()
+        log.info("admin %s testou os provedores: %s", user.username,
+                 ", ".join(f"{r['provedor']}={'ok' if r['ok'] else r['motivo']}" for r in resultados) or "nenhum")
+        return JSONResponse({"resultados": resultados,
+                             "aviso": "" if resultados else "Nenhum provedor configurado."},
                             headers={"Cache-Control": "no-store"})
 
     @app.get("/api/admin/online")
