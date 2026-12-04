@@ -208,3 +208,88 @@ Conflitos resolvidos juntando as duas mudanças:
 - Versões dos estáticos acima das duas branches: `app.js?v=97`, `gravura.css?v=101` (todas as
   páginas), `aviso.js?v=3`. O teste da base que fixava `app.js?v=95` e `gravura.css?v=100` passou a
   aceitar versões iguais ou maiores.
+
+---
+
+# Ajustes de bugs da versão 97
+
+Branch `ajustes-bugs-v97`, criada da `main` em `3dc3a22` (PRs #29 e #30 já mesclados). Suíte antes de
+mexer: **1069 testes passando**. Decisões de regra em [DECISOES.md](DECISOES.md), seção "Bugs da versão 97".
+
+## Passo 0 — onde nasce cada bug (antes de mexer)
+
+### 1. Ação repetida trava
+
+- **Onde:** `app/engine/resolve.py`, `_resolve_action`, logo no começo: `if _repeat_failure(world, action)`.
+  `_repeat_failure` só compara o texto com `ultimaAcao` e vê se `ultimaRolagem.resultado == "falha"`.
+- **Causa:** o atalho roda **antes** de tudo: antes do teste contra a morte e antes da rodada dos inimigos.
+  Devolve a resolução anterior com `semRodada = True`, e `combate_vivo.pressao_do_inimigo` não faz o
+  inimigo agir quando vê `semRodada`. Resultado:
+  - **a 0 PV**: `_death_save` grava `ultimaRolagem` (falha quando o d20 < 10) mas **não** troca
+    `ultimaAcao`. Se o herói caiu depois de uma ação que falhou e o jogador repete o texto, ou se o teste
+    contra a morte falhou e ele repete "continuo lutando", sai "A situação não mudou…" e o teste contra a
+    morte nunca é rolado. O herói fica a 0 PV para sempre;
+  - **em combate**: errar um ataque e repetir "ataco o guardião" não abre rodada; o inimigo não age e a
+    luta empaca.
+
+### 2. Marco sem teste
+
+- **Onde:** `app/story.py`, `validate_narrator_patch`, no laço do marco do tipo `final` e no bloco do
+  `objetivoStatus = concluida`.
+- **Causa:** o marco narrativo já exigia progresso real (`avancou`), mas o marco **final** ("Destino da
+  caixa decidido") só exigia que os outros marcos estivessem cumpridos. Se a IA mandasse
+  `marcos.escolhaFinal` (ou encerrasse a história), qualquer ação depois do Guardião completava o marco,
+  inclusive "desligo o mecanismo da lanterna", que nem fala da caixa.
+- **Ação perigosa sem teste:** `_force_risky` (`resolve.py`) só força teste quando o árbitro devolve
+  `tipo: nenhum` **e** o texto tem verbo de ataque/técnica/furtividade/influência ou "saltar/escalar/
+  arrombar/forçar" com perigo. Mexer num mecanismo que solta faíscas não entra em nenhum desses, e
+  `testes.PERIGO_WORDS` não conhece "faísca", "elétrico", "choque" nem "explosão".
+
+### 3. Dica da poção
+
+- **Onde:** `static/tutorial.js`, `GATILHOS.pocao` e `proximaDica`.
+- **Causa:** o gatilho só olha a vida (`vida * 2 <= vidaMax`), nunca a mochila; e `proximaDica` não sabe
+  se a missão acabou, então depois da Derrota/Vitória a dica ainda pode aparecer (o mundo final continua
+  com vida baixa ou 1 PV).
+- **Poção inicial:** a criação (`app/factory.py`, `criar_personagem`) monta a mochila só com o pertence,
+  o kit da classe e o item do arquétipo. Nenhum herói novo nasce com Poção de Cura; a do farol só vem
+  ao superar o Guardião (`RECOMPENSA_GUARDIAO`). O tutorial ensina a beber uma poção que o herói não tem.
+
+### 4. Texto da técnica do Rancor
+
+- **Onde:** `app/engine/resolve.py`, `_technique`, linhas do ataque de técnica:
+  `"✨ Técnica ({rotulo}, {pe}, CD {dc}): {used} + {bonus} = {total} vs CA {ac}"` e o sufixo
+  `" · teto CD {dc}"`.
+- **Causa:** a CD de técnica (`technique_dc`) só vale para salvaguarda do alvo, mas a linha do **ataque**
+  também a imprime. Com Rancor (ataque psíquico) a linha diz "CD 10" e logo depois "vs CA 12": parece que
+  a técnica rola contra a CD. As técnicas de salvaguarda (condição, área) estão certas. Na mesa de dados,
+  `dados.resumo_mecanico` marca `alvo: "CA"` para todo `tipo: tecnica`; só não aparece errado porque o
+  resumo de técnica de condição tem `efeito` e esconde a conta.
+
+### 5. Vida na API após a Derrota
+
+- **Onde:** `app/engine/resolve.py`, `_resolve_collapse` (3 falhas contra a morte em missão) põe
+  `world["vida"] = 1` e marca `derrota`; `ensure_defeated` (chamado no próximo POST de turno) põe
+  `vida = 0`. Nenhum dos dois devolve a vida cheia.
+- **Causa:** a tela (cartão da cidade, `_character_cards`) ignora missão encerrada e mostra a vida
+  máxima da ficha, mas o mundo salvo da missão fica com 1 PV (ou 0). `GET /api/sagas` e
+  `GET /api/sagas/{id}` devolvem esse 1. Abandonar já usa `restaurar_vida`; a derrota não.
+
+### 6. Boas-vindas no lobby
+
+- **Onde:** não existe. O lobby (`static/index.html`, `#lobby`) só tem o vazio "Nenhum herói no
+  registro"; as dicas existentes são dentro da missão (`app/tutorial.py`).
+
+### 7. Heróis presos em 0 PV no painel
+
+- **Onde o painel conta:** `app/admin_store.py`, `admin_missoes_em_andamento` (missão não encerrada,
+  `vida <= 0` aparece em vermelho).
+- **Se eles voltam sozinhos com as regras novas:** simulei os estados antigos possíveis em
+  `tests/test_bugs_v97.py` (estável com o Guardião de pé; não estável com testes pela metade; Implacável;
+  caído com a última ação repetida). Com as regras da PR #28 em diante, todos voltam pela janela "Seu
+  herói está caído" (Continuar → teste contra a morte ou levantar; Abandonar → cidade com vida cheia),
+  **exceto** o caso do bug 1: caído com a mesma ação que falhou antes; aí a ação repetida nunca rolava o
+  teste. Com o item 1 corrigido esse caso também destrava. Mesa em grupo e duelo seguem o fluxo próprio
+  (não são "presos" do painel solo).
+- **Não vi os dados reais.** O banco de produção (e o `data/rpg.sqlite` local) não está acessível daqui,
+  e não pedi acesso. A lista de contas sai do script de leitura descrito no item 7 abaixo.
