@@ -297,6 +297,33 @@ def _venceu_sem_luta(progresso: dict | None, enemy: dict | None) -> bool:
     return True
 
 
+# Decisão final explícita: o jogador diz o que faz com o objeto do objetivo (entregar, abrir, queimar...).
+_DECISAO_WORDS = (
+    r"\b(decid\w*|escolh\w*|entreg\w*|devolv\w*|escond\w*|abr[eoi]\w*|destru\w*|queim\w*|guard\w*|"
+    r"fico com|levo|levar|jog\w*|quebr\w*|confront\w*|us[oa]r?|prometo|prometer|aceit\w*|recus\w*|"
+    r"confi[oa]r?|confiar|libert\w*|lacr\w*|sel[oa]r?|dou|dar|vend\w*|rasg\w*|enterr\w*|afund\w*)\b"
+)
+_PALAVRAS_GENERICAS_MARCO = {"destino", "decidido", "decidida", "decidir", "escolhido", "escolhida", "quem"}
+
+
+def decisao_final_explicita(world: dict, player_text: str, marco: dict | None = None) -> bool:
+    """O jogador tomou a decisão final do objetivo com as próprias palavras, citando o objeto dela.
+
+    "Entrego a caixa a Maíra" decide "Destino da caixa decidido"; "desligo o mecanismo da lanterna" não.
+    O objeto sai do rótulo do marco final (palavras de 4+ letras, comparadas pelo começo)."""
+    folded = _fold_text(player_text or "")
+    if not folded or re.search(_DECISAO_WORDS, folded) is None:
+        return False
+    if marco is None:
+        marco = next((m for m in mission_markers(world) if m.get("tipo") == "final"), None)
+    if not marco:
+        return False
+    alvo = [w for w in re.findall(r"\w+", _fold_text(str(marco.get("rotulo") or ""))) if len(w) >= 4]
+    alvo = [w for w in alvo if w not in _PALAVRAS_GENERICAS_MARCO]
+    palavras = [w for w in re.findall(r"\w+", folded) if len(w) >= 4]
+    return any(p[:5] == a[:5] for a in alvo for p in palavras)
+
+
 def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abertura: bool = False,
                             progresso: dict | None = None) -> tuple[dict, dict]:
     """Separa o que a IA pode mudar livremente do que precisa passar pelas regras.
@@ -368,6 +395,10 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
         projected = {**progress, **accepted}
         for item in mission_markers(world):
             if item.get("tipo") == "final" and markers.get(item["id"]) and not progress.get(item["id"]):
+                # A escolha final também precisa de progresso real: teste vencido, inimigo caído ou a
+                # decisão dita pelo jogador ("entrego a caixa"). Ação qualquer depois do Guardião não decide.
+                if not (avancou or decisao_final_explicita(world, player_text, item)):
+                    continue
                 if markers_satisfied(world, projected, kinds=("narrativo", "inimigo")):
                     value = markers[item["id"]]
                     accepted[item["id"]] = _clip_text(value, 120) if isinstance(value, str) else True
@@ -398,6 +429,8 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
             if markers_satisfied(world, progress, kinds=("narrativo", "inimigo")):
                 for item in mission_markers(world):
                     if not progress.get(item["id"]) and item.get("tipo") == "final":
+                        if not (avancou or decisao_final_explicita(world, player_text, item)):
+                            continue
                         accepted[item["id"]] = _clip_text(patch.get("beat") or patch.get("objetivo") or "decidido no desfecho", 120)
                 progress.update(accepted)
     if accepted:

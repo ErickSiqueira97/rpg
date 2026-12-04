@@ -106,3 +106,88 @@ def test_acao_repetida_fora_de_perigo_sugere_alternativas():
     assert any("não mudou" in l for l in res["linhas"])
     dica = next(l for l in res["linhas"] if l.startswith("Tente algo diferente"))
     assert dica.count(";") >= 1 and "Atletismo" in dica
+
+
+# ------------------------------------------------------------------ 2) marco só com progresso real
+
+
+def _mundo_farol(**extra):
+    world = {
+        "roteiroId": "farol-de-vespera", "objetivoStatus": "ativa", "vida": 12, "vidaMax": 12, "inventario": [],
+        "marcosConclusao": [
+            {"id": "causaDescoberta", "rotulo": "Causa do farol descoberta", "tipo": "narrativo"},
+            {"id": "guardiaoDerrotado", "rotulo": "Guardião superado", "tipo": "inimigo"},
+            {"id": "escolhaFinal", "rotulo": "Destino da caixa decidido", "tipo": "final"},
+        ],
+        "progressoConclusao": {"causaDescoberta": True, "guardiaoDerrotado": True, "escolhaFinal": False},
+        "inimigos": [_guardiao(vida=0, ativo=False)],
+    }
+    world.update(extra)
+    return world
+
+
+def test_marco_final_nao_completa_com_acao_qualquer_sem_teste():
+    from app.story import validate_narrator_patch
+
+    _patch, updates = validate_narrator_patch(
+        _mundo_farol(), {"marcos": {"escolhaFinal": "a caixa fica com Maíra"}}, "desligo o mecanismo da lanterna",
+        progresso={"testes": [], "inimigoCaiu": False})
+    assert "escolhaFinal" not in (updates.get("marcos") or {})
+
+
+def test_marco_final_nao_completa_no_encerramento_da_ia_sem_progresso():
+    from app.story import validate_narrator_patch
+
+    patch, updates = validate_narrator_patch(
+        _mundo_farol(), {"objetivoStatus": "concluida", "beat": "a luz se apaga"}, "desligo o mecanismo da lanterna",
+        progresso={"testes": [], "inimigoCaiu": False})
+    assert "escolhaFinal" not in (updates.get("marcos") or {})
+    assert updates.get("encerramentoRecusado") == "concluida"
+
+
+def test_marco_final_completa_com_decisao_explicita():
+    from app.story import validate_narrator_patch
+
+    _patch, updates = validate_narrator_patch(
+        _mundo_farol(), {"marcos": {"escolhaFinal": "entregue a Maíra"}}, "Entrego a caixa lacrada para Maíra",
+        progresso={"testes": [], "inimigoCaiu": False})
+    assert updates["marcos"]["escolhaFinal"]
+
+
+def test_marco_final_completa_com_teste_vencido():
+    from app.story import validate_narrator_patch
+
+    _patch, updates = validate_narrator_patch(
+        _mundo_farol(), {"marcos": {"escolhaFinal": True}}, "estudo o símbolo com cuidado",
+        progresso={"testes": [{"tipo": "teste", "resultado": "sucesso", "pericia": "arcanismo"}], "inimigoCaiu": False})
+    assert updates["marcos"]["escolhaFinal"]
+
+
+def test_decisao_final_explicita_pelo_rotulo_do_marco():
+    from app.story import decisao_final_explicita
+
+    livro = {"marcosConclusao": [{"id": "destinoDoLivro", "rotulo": "Destino do livro decidido", "tipo": "final"}]}
+    assert decisao_final_explicita(livro, "Queimo o livro-caixa na lareira")
+    assert not decisao_final_explicita(livro, "Queimo a carta")
+    assert not decisao_final_explicita(livro, "olho o livro")  # sem verbo de decisão
+
+
+def test_mexer_em_mecanismo_com_faiscas_pede_teste():
+    from app.engine.resolve import _force_risky
+
+    nada = {"tipo": "nenhum", "intencao": "nenhum"}
+    forced = _force_risky("Desligo o mecanismo da lanterna, que solta faíscas", nada, {})
+    assert forced["tipo"] == "pericia" and forced["forcado"]
+    # Perigo avisado antes pelo narrador também conta, mesmo sem a palavra no texto do jogador.
+    avisado = _force_risky("Desligo o mecanismo da lanterna", nada, {"perigosAvisados": ["faíscas no mecanismo da lanterna"]})
+    assert avisado["tipo"] == "pericia"
+    # Sem perigo nenhum, continua só narração.
+    assert _force_risky("Desligo o mecanismo da lanterna", nada, {})["tipo"] == "nenhum"
+
+
+def test_mecanismo_com_faiscas_rola_dado_no_motor():
+    world = {"vida": 12, "vidaMax": 12, "inventario": [], "objetivoStatus": "ativa", "inimigos": [],
+             "perigosAvisados": ["faíscas saltam do mecanismo da lanterna"]}
+    res = _agir(world, acao="desligo o mecanismo da lanterna")
+    assert res["rolagem"] and res["rolagem"]["tipo"] == "teste"
+    assert res["mesa"] is not None

@@ -119,6 +119,10 @@ def _force_risky(action: str, intent: dict, world: dict | None = None) -> dict:
     elif re.search(r"\b(salt|escal|arromb|forc)", text) and testes.ha_perigo(text):
         # Escalar uma escada comum não é arriscado: só força teste quando o texto indica perigo.
         forced.update({"tipo": "pericia", "pericia": "atletismo", "atributo": "forca", "dificuldade": "medio", "intencao": "teste", "forcado": True})
+    elif testes.acao_perigosa(text, world, intent):
+        # Mecanismo soltando faíscas, fio, lâmina, veneno: mãos firmes (Prestidigitação, Agilidade).
+        forced.update({"tipo": "pericia", "pericia": "prestidigitacao", "atributo": "agilidade", "dificuldade": "medio",
+                       "intencao": "teste", "forcado": True, "perigo": True})
     return forced
 
 
