@@ -226,7 +226,7 @@ def test_repetir_fora_de_combate_sugere_caminhos_concretos_da_cena():
 def test_repetir_sem_nada_na_cena_ainda_da_duas_saidas():
     res = _agir(_repetindo(), "forço a porta do armazém")
     opcoes = res["mundo"]["opcoesRepeticao"]
-    assert len(opcoes) == 2 and opcoes[0]["rotulo"] == "Tentar de outro jeito (não Atletismo)"
+    assert len(opcoes) == 2 and opcoes[0]["rotulo"] == "Tentar de outro jeito"
 
 
 def test_sugestoes_da_repeticao_somem_no_turno_seguinte():

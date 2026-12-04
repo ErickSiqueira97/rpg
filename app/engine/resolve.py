@@ -953,8 +953,6 @@ def opcoes_de_repeticao(world: dict, sheet: dict) -> list[dict]:
     há no lugar, uma pista já achada. Viram botões de sugestão; o jogador pode escrever outra coisa."""
     from app.engine.objetos import cena_atual, mesmo_local, npcs_presentes, objetos
 
-    last = world.get("ultimaRolagem") or {}
-    rotulo = str(last.get("rotulo") or "").strip()
     opcoes: list[dict] = []
     npcs = npcs_presentes(world)
     if npcs:
@@ -976,7 +974,8 @@ def opcoes_de_repeticao(world: dict, sheet: dict) -> list[dict]:
         curta = pista if len(pista) <= 60 else pista[:57].rstrip() + "…"
         opcoes.append({"id": "pista", "rotulo": "Seguir a última pista", "texto": f"Sigo a pista: {curta}"})
     if len(opcoes) < 3:
-        opcoes.append({"id": "outro", "rotulo": "Tentar de outro jeito" + (f" (não {rotulo})" if rotulo else ""),
+        # Texto natural e curto: sem o nome da técnica, da perícia ou outro rótulo interno da rolagem.
+        opcoes.append({"id": "outro", "rotulo": "Tentar de outro jeito",
                        "texto": "Tento de outro jeito: "})
     if len(opcoes) < 3:
         opcoes.append({"id": "observar", "rotulo": "Observar melhor",
