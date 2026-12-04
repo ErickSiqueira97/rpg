@@ -137,12 +137,13 @@ class Settings:
     max_concurrent: int = 20
     max_waiting: int = 80
     queue_wait_seconds: float = 8
-    max_recent: int = 6
+    # Prompt enxuto (fila de provedores, dez/2026): histórico resumido menor, igual para todos os provedores.
+    max_recent: int = 4
     max_context_tokens: int = 2800
     # Histórico que vai ao narrador: resumo das cenas antigas + últimas mensagens (fora a parte fixa).
-    history_max_tokens: int = 900
-    summary_max_tokens: int = 450
-    memory_max_tokens: int = 450
+    history_max_tokens: int = 600
+    summary_max_tokens: int = 300
+    memory_max_tokens: int = 300
     message_max_tokens: int = 180
     temperature: float = 0.8
     max_output_tokens: int = 700
@@ -266,11 +267,11 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         max_concurrent=_int("LLM_MAX_CONCURRENCY", get("LLM_MAX_CONCURRENCY"), 20),
         max_waiting=_int("LLM_MAX_WAITING", get("LLM_MAX_WAITING"), 80),
         queue_wait_seconds=float(get("LLM_QUEUE_WAIT_SECONDS", "8") or "8"),
-        max_recent=_int("NARRATOR_MAX_RECENT", get("NARRATOR_MAX_RECENT"), 6),
-        history_max_tokens=_int("NARRATOR_HISTORY_TOKENS", get("NARRATOR_HISTORY_TOKENS"), 900),
+        max_recent=_int("NARRATOR_MAX_RECENT", get("NARRATOR_MAX_RECENT"), 4),
+        history_max_tokens=_int("NARRATOR_HISTORY_TOKENS", get("NARRATOR_HISTORY_TOKENS"), 600),
         max_context_tokens=_int("NARRATOR_MAX_TOKENS", get("NARRATOR_MAX_TOKENS"), 2800),
-        summary_max_tokens=_int("SUMMARY_MAX_TOKENS", get("SUMMARY_MAX_TOKENS"), 450),
-        memory_max_tokens=_int("MEMORY_MAX_TOKENS", get("MEMORY_MAX_TOKENS"), 450),
+        summary_max_tokens=_int("SUMMARY_MAX_TOKENS", get("SUMMARY_MAX_TOKENS"), 300),
+        memory_max_tokens=_int("MEMORY_MAX_TOKENS", get("MEMORY_MAX_TOKENS"), 300),
         message_max_tokens=_int("MESSAGE_MAX_TOKENS", get("MESSAGE_MAX_TOKENS"), 180),
         temperature=float(get("NARRATOR_TEMPERATURE", "0.8") or "0.8"),
         max_output_tokens=_int("NARRATOR_MAX_OUTPUT_TOKENS", get("NARRATOR_MAX_OUTPUT_TOKENS"), 700),
