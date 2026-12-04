@@ -123,3 +123,24 @@ escolhi, por quê e as alternativas. Tudo pode ser revertido na revisão.
   filtro confundiria a leitura. Marcar/desmarcar é reversível e não apaga nada.
 - **Alternativas**: detectar teste só pelo nome, sem coluna (não deixaria marcar outras contas); total
   que acompanha o filtro (mais um número para interpretar).
+
+---
+
+# Bugs da versão 97
+
+Branch `ajustes-bugs-v97`. Onde precisei escolher uma regra, fiquei com a opção mais simples e justa para o
+jogador.
+
+## 1. Ação repetida
+
+- **Escolhi**: a mensagem "A situação não mudou" só vale **fora de combate e com o herói de pé**. A 0 PV,
+  qualquer texto (repetido ou não) é teste contra a morte. Em combate, a ação repetida **rola de novo**
+  (cada rodada é uma situação nova, como já era para os obstáculos dentro da luta) e o inimigo age na vez
+  dele. Fora de perigo, a mensagem ganha uma linha "Tente algo diferente" com três caminhos (outra
+  perícia, citando a que falhou; um item da mochila ou do lugar; uma pista já descoberta ou observar
+  melhor).
+- **Substitui** a regra da PR #30 "repetir a mesma falha não abre rodada nova" (teste
+  `test_repetir_a_mesma_falha_nao_abre_rodada_nova`, agora `..._em_combate_abre_rodada_nova`). O motivo
+  dela (o narrador contava um golpe novo sem o PV mudar) deixa de existir: agora o golpe é real.
+- **Alternativas**: em combate, manter "nada mudou" mas fazer só o inimigo agir (o jogador perderia a
+  vez por repetir o texto, o que pune sem explicar).
