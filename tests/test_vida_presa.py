@@ -279,3 +279,96 @@ async def test_recomecar_depois_da_derrota_abre_a_mesma_missao_cheia(tmp_path):
         assert nova.get("roteiroId") == world.get("roteiroId")
         assert nova["vida"] == vida_max and nova["objetivoStatus"] == "ativa"
     store.close()
+
+
+# ------------------------------------------------------------------ item 4: Resetar vida no painel ADM
+
+
+@pytest.mark.asyncio
+async def test_jogador_comum_e_sem_login_nao_resetam_vida(tmp_path):
+    import httpx
+
+    app = _app(tmp_path, admin_usuarios=("erick",))
+    store = app.state.store
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as http:
+        headers, heroi, user_id = await _conta(http, store, "marcos")
+        saga_id, _vida_max = await _preso(http, store, headers, heroi, user_id)
+        for caminho in ("/api/admin/contas/marcos/resetar-vida", "/api/admin/resetar-vida-presos"):
+            assert (await http.post(caminho, json={})).status_code == 401
+            assert (await http.post(caminho, headers=headers, json={})).status_code == 403
+        assert store.saga_memory(user_id, saga_id)["mundo"]["vida"] == 0  # nada mudou
+        assert store.admin_log() == []
+    store.close()
+
+
+@pytest.mark.asyncio
+async def test_admin_reseta_a_vida_e_so_a_vida(tmp_path):
+    import httpx
+
+    app = _app(tmp_path, admin_usuarios=("erick",))
+    store = app.state.store
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as http:
+        headers, heroi, user_id = await _conta(http, store, "marcos")
+        admin_headers, _h, _u = await _conta(http, store, "erick", nome="Erick")
+        saga_id, vida_max = await _preso(http, store, headers, heroi, user_id)
+        antes = store.saga_memory(user_id, saga_id)["mundo"]
+        ficha_antes = store.get_character(user_id, heroi)
+        contas = (await http.get("/api/admin/contas", headers=admin_headers)).json()
+        marcos = next(c for c in contas["contas"] if c["usuario"] == "marcos")
+        assert marcos["emMissao"] == [{"personagem": "Leonardo Kennedy", "vida": 0, "vidaMax": vida_max}]
+        assert contas["contadores"]["presos"] == 1
+
+        r = await http.post("/api/admin/contas/marcos/resetar-vida", headers=admin_headers, json={"personagem": "Leonardo Kennedy"})
+        assert r.status_code == 200
+        assert r.json()["linhas"] == [f"Leonardo Kennedy: 0/{vida_max} -> {vida_max}/{vida_max}"]
+        depois = store.saga_memory(user_id, saga_id)["mundo"]
+        assert depois["vida"] == vida_max
+        assert "caido" not in depois["condicoes"] and "inconsciente" not in depois["condicoes"]
+        assert depois["morte"] == {"sucessos": 0, "falhas": 0, "estavel": False}
+        # Nada mais muda: missão, inimigos, itens, runas, ficha (nível, XP) e senha.
+        for chave in ("objetivoStatus", "inimigos", "inventario", "runas", "equipados", "progressoConclusao"):
+            assert depois.get(chave) == antes.get(chave), chave
+        ficha = store.get_character(user_id, heroi)
+        assert ficha.sheet == ficha_antes.sheet and ficha.satchel == ficha_antes.satchel
+        assert (await http.post("/api/entrar", json={"usuario": "marcos", "senha": "segredo"})).status_code == 200
+        # Registrado: quem, quando, em quem.
+        registro = store.admin_log()
+        assert len(registro) == 1 and registro[0]["admin"] == "erick" and registro[0]["usuario"] == "marcos"
+        assert registro[0]["personagem"] == "Leonardo Kennedy" and registro[0]["quando"] > 0
+        assert (await _cartao(http, headers, heroi))["vida"] == vida_max
+    store.close()
+
+
+@pytest.mark.asyncio
+async def test_resetar_todos_so_pega_quem_esta_preso_em_0_pv(tmp_path):
+    import httpx
+
+    app = _app(tmp_path, admin_usuarios=("erick",))
+    store = app.state.store
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as http:
+        admin_headers, _h, _u = await _conta(http, store, "erick", nome="Erick")
+        h1, p1, u1 = await _conta(http, store, "marcos")
+        s1, vida1 = await _preso(http, store, h1, p1, u1)
+        h2, p2, u2 = await _conta(http, store, "ferido", nome="Ana")
+        s2 = (await http.post("/api/sagas", headers=h2, json={"personagemId": p2})).json()["id"]
+        w2 = store.saga_memory(u2, s2)["mundo"]
+        w2["vida"] = 2  # ferido, mas de pé: não é preso
+        _gravar(store, u2, s2, w2)
+        r = await http.post("/api/admin/resetar-vida-presos", headers=admin_headers, json={})
+        assert r.status_code == 200 and r.json()["linhas"] == [f"Leonardo Kennedy: 0/{vida1} -> {vida1}/{vida1}"]
+        assert store.saga_memory(u1, s1)["mundo"]["vida"] == vida1
+        assert store.saga_memory(u2, s2)["mundo"]["vida"] == 2
+        r = await http.post("/api/admin/resetar-vida-presos", headers=admin_headers, json={})
+        assert r.json()["linhas"] == ["Nenhum herói preso em 0 PV."]
+    store.close()
+
+
+def test_painel_tem_botoes_com_confirmacao():
+    from pathlib import Path
+
+    static = Path(__file__).resolve().parent.parent / "static"
+    html = (static / "admin.html").read_text(encoding="utf-8")
+    assert 'id="resetar-presos"' in html and 'id="confirmar-reset"' in html
+    js = (static / "admin.js").read_text(encoding="utf-8")
+    assert js.count("confirmarReset(") >= 3  # definição + conta + todos
+    assert "/resetar-vida" in js and "/api/admin/resetar-vida-presos" in js

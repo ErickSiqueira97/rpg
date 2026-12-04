@@ -176,8 +176,78 @@
     tr.appendChild(celula("Personagem principal", p ? p.nome + (p.nivel ? " · nível " + p.nivel : "") : "—"));
     tr.appendChild(celula("Personagens", String(c.personagens), "num"));
     tr.appendChild(celula("Admin", c.admin ? "Sim" : "Não"));
+    tr.appendChild(vidaCelula(c));
     return tr;
   }
+
+  // ---------------------------------------------------------------- Resetar vida (única escrita do painel)
+  function vidaCelula(c) {
+    var td = celula("Vida em missão", null);
+    var caixa = el("div", "vida-missao");
+    var lista = c.emMissao || [];
+    if (!lista.length) caixa.appendChild(el("span", "muted", "Cheia (fora de missão)"));
+    lista.forEach(function (m) {
+      var linha = el("div", "vida-linha" + (m.vida <= 0 ? " presa" : ""));
+      linha.appendChild(el("span", null, m.personagem));
+      linha.appendChild(el("span", "vida-num", m.vida + "/" + m.vidaMax));
+      var b = el("button", null, "Resetar vida");
+      b.type = "button";
+      b.setAttribute("aria-label", "Resetar vida de " + m.personagem + " (" + c.usuario + ")");
+      b.addEventListener("click", function () {
+        confirmarReset(m.personagem + " (" + c.usuario + ") está com " + m.vida + "/" + m.vidaMax + " na missão em andamento. "
+          + "A vida volta a " + m.vidaMax + "/" + m.vidaMax + ", sai de Caído/Inconsciente e os testes contra a morte zeram. Nada mais da conta muda.")
+          .then(function (ok) {
+            if (!ok) return;
+            resetar("/api/admin/contas/" + encodeURIComponent(c.usuario) + "/resetar-vida", { personagem: m.personagem }, b);
+          });
+      });
+      linha.appendChild(b);
+      caixa.appendChild(linha);
+    });
+    td.appendChild(caixa);
+    return td;
+  }
+
+  function confirmarReset(texto) {
+    var d = $("confirmar-reset");
+    $("confirmar-reset-texto").textContent = texto;
+    return new Promise(function (resolve) {
+      function fim(ok) {
+        d.querySelector("[data-confirmar]").removeEventListener("click", sim);
+        d.querySelector("[data-cancelar]").removeEventListener("click", nao);
+        d.removeEventListener("cancel", nao);
+        if (d.open) d.close();
+        resolve(ok);
+      }
+      function sim() { fim(true); }
+      function nao(e) { if (e) e.preventDefault(); fim(false); }
+      d.querySelector("[data-confirmar]").addEventListener("click", sim);
+      d.querySelector("[data-cancelar]").addEventListener("click", nao);
+      d.addEventListener("cancel", nao);
+      d.showModal();
+      d.querySelector("[data-cancelar]").focus();
+    });
+  }
+
+  function resetar(caminho, corpo, botao) {
+    if (botao) botao.disabled = true;
+    return api(caminho, { method: "POST", body: corpo || {} }).then(function (res) {
+      if (res.status === 401 || res.status === 403) return restrito();
+      var saida = $("reset-resultado");
+      saida.hidden = false;
+      saida.textContent = res.status === 200 ? (res.dados.linhas || []).join("\n") : (res.dados.mensagem || "Não deu para resetar a vida.");
+      return carregarContas();
+    }).catch(function () { $("contas-resumo").textContent = "Sem conexão com o servidor."; })
+      .finally(function () { if (botao) botao.disabled = false; });
+  }
+
+  $("resetar-presos").addEventListener("click", function () {
+    var n = Number($("c-presos").textContent) || 0;
+    confirmarReset(n === 0 ? "Nenhum herói aparece preso em 0 PV agora. Conferir e resetar mesmo assim?"
+      : "Resetar a vida de " + n + (n === 1 ? " herói preso" : " heróis presos") + " em 0 PV, em todas as contas? "
+        + "Cada um volta com a vida cheia, sem Caído/Inconsciente e com os testes contra a morte zerados.")
+      .then(function (ok) { if (ok) resetar("/api/admin/resetar-vida-presos", {}, $("resetar-presos")); });
+  });
 
   function marcarOrdem() {
     document.querySelectorAll("#contas-painel th[data-ordem]").forEach(function (th) {
@@ -211,6 +281,7 @@
       $("c-hoje").textContent = d.contadores.hoje;
       $("c-semana").textContent = d.contadores.semana;
       $("c-online").textContent = d.contadores.online;
+      $("c-presos").textContent = d.contadores.presos || 0;
       var corpo = $("contas");
       corpo.replaceChildren();
       d.contas.forEach(function (c) { corpo.appendChild(desenharConta(c, d.agora)); });
