@@ -291,5 +291,7 @@ def test_historico_recente_nao_some_mesmo_com_a_parte_fixa_grande():
 
 def test_padroes_do_narrador_mais_curto():
     s = Settings()
-    assert s.llm_call_seconds == 20 and s.llm_first_token_live_seconds <= 8
+    # v99: 8 s de 1º token e 20 s por chamada derrubavam turnos normais (11-24 s); ver test_narrador_v99.py.
+    assert s.llm_call_seconds == 40 and s.llm_first_token_live_seconds == 20
+    assert 2 * s.llm_live_budget_seconds < 95  # árbitro + narrador cabem no prazo do navegador
     assert s.max_recent == 6 and s.history_max_tokens == 900
