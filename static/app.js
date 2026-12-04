@@ -4462,6 +4462,17 @@ document.querySelector("#fim-recomecar").addEventListener("click", async (evento
   }
 });
 
+// Id do envio: reenviar a mesma frase depois de uma falha usa o mesmo id, e o servidor devolve o
+// turno já gravado em vez de jogar outro (o dano nunca vale duas vezes). Depois do "done", id novo.
+let envioSemConfirmacao = null;
+function idDoEnvio(texto) {
+  if (!envioSemConfirmacao || envioSemConfirmacao.texto !== texto || envioSemConfirmacao.saga !== sagaId) {
+    const id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
+    envioSemConfirmacao = { texto, saga: sagaId, id };
+  }
+  return envioSemConfirmacao.id;
+}
+
 // Faz um turno e devolve { ok: true } quando o servidor confirmou ("done"), ou
 // { ok: false, mensagem } em qualquer falha. Quem trava o botão e limpa o campo é o envioDeAcao.
 async function enviarTurno(payload) {
@@ -4469,6 +4480,7 @@ async function enviarTurno(payload) {
     say("Abra ou crie uma saga.");
     return { ok: false, mensagem: "Abra ou crie uma saga." };
   }
+  if (payload.texto && !payload.abertura) payload = { ...payload, idTurno: idDoEnvio(payload.texto) };
   logEl.querySelectorAll(".erro-chat").forEach((node) => node.remove());
   logEl.querySelectorAll(".lance:empty").forEach((node) => node.remove());
   const lance = novoLance();
@@ -4495,6 +4507,7 @@ async function enviarTurno(payload) {
       body: JSON.stringify(payload),
     });
     const resultado = await lerEventos(response, atual, payload.texto, { lance, playerNode, mundoAntes });
+    if (resultado.ok) envioSemConfirmacao = null;
     if (payload.abertura && !resultado.ok && (resultado.codigo === "ja_comecou" || resultado.emAndamento)) {
       // A abertura é gravada uma vez por cena: se outra aba, um refresh ou a reconexão já a pediu,
       // nada é regerado; o log mostra a abertura gravada (sem repetir) assim que ela existir.
@@ -4604,6 +4617,14 @@ async function lerEventos(response, atual, acao, contexto = {}) {
         if (acao) turnosNestaMissao += 1;
         atualizarTutorial({ teveDado: Boolean(contexto.placarDoTeste) });
         await carregarSagas();
+      } else if (event === "fechado") {
+        // Os dados da ação anterior já tinham rolado: o servidor fechou aquele turno com o resultado
+        // e só então segue com a ação nova. O turno fechado entra no log antes do atual.
+        const anterior = novoLance();
+        anterior.append(paragrafoJogador(data.acao || ""), renderizarNarracao(data.narrativa || ""));
+        if (contexto.lance) contexto.lance.before(anterior);
+        mundoAtual = data.mundo || mundoAtual;
+        contexto.mundoAntes = data.mundo ? JSON.parse(JSON.stringify(data.mundo)) : contexto.mundoAntes;
       } else if (event === "troca" && data.rascunho) {
         // A tentativa que já escrevia falhou e o servidor tenta de novo: o rascunho some da tela.
         atual.className = "narrando";
