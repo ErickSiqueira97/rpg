@@ -4562,7 +4562,7 @@ document.querySelector("#abandonar").addEventListener("click", async () => {
   const titulo = document.querySelector("#saga-titulo").textContent.trim();
   const ok = await rpgConfirmar({
     titulo: "Abandonar " + (titulo || "esta missão") + "?",
-    texto: "A missão termina aqui e o progresso dela não volta. A ficha, o nível e os itens do herói continuam.",
+    texto: "A missão termina aqui, sem recompensa, e o progresso dela não volta. O herói volta à cidade com a vida cheia; a ficha, o nível e os itens continuam.",
     confirmar: "Abandonar missão",
     cancelar: "Continuar jogando",
   });

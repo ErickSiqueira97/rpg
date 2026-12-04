@@ -214,3 +214,33 @@ def test_personagem_ja_preso_destrava_na_proxima_acao():
     # Conta presa antes desta correção: a próxima ação na missão levanta o herói (o Guardião recua).
     res = _agir(_caido(morte={"sucessos": 3, "falhas": 0, "estavel": True}))
     assert res["mundo"]["vida"] == 1 and res["mundo"]["morte"] == {"sucessos": 0, "falhas": 0, "estavel": False}
+
+
+# ------------------------------------------------------------------ item 3: Abandonar missão
+
+
+def test_abandonar_visivel_a_0_pv_e_pede_confirmacao():
+    from pathlib import Path
+
+    js = (Path(__file__).resolve().parent.parent / "static" / "app.js").read_text(encoding="utf-8")
+    # Só some com a missão encerrada (ou fora da tela de jogo): caído a 0 PV, continua à mão.
+    assert 'document.querySelector("#abandonar").hidden = encerrada || jogoEl.hidden;' in js
+    bloco = js[js.index('document.querySelector("#abandonar").addEventListener'):]
+    assert bloco.index("rpgConfirmar") < bloco.index("/abandonar")
+    assert "sem recompensa" in bloco and "vida cheia" in bloco
+    # O atalho do aviso de caído aciona o mesmo botão (mesma confirmação).
+    assert 'document.querySelector("#aviso-caido-abandonar").addEventListener("click", () => {\n  document.querySelector("#abandonar").click();' in js
+
+
+@pytest.mark.asyncio
+async def test_abandonar_missao_ja_encerrada_recusa(tmp_path):
+    import httpx
+
+    app = _app(tmp_path)
+    store = app.state.store
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as http:
+        headers, heroi, user_id = await _conta(http, store, "duasvezes")
+        saga_id, _vida_max = await _preso(http, store, headers, heroi, user_id)
+        assert (await http.post(f"/api/sagas/{saga_id}/abandonar", headers=headers, json={})).status_code == 200
+        assert (await http.post(f"/api/sagas/{saga_id}/abandonar", headers=headers, json={})).status_code == 400
+    store.close()
