@@ -6,6 +6,7 @@ import asyncio
 import json
 import logging
 import os
+import re
 import time
 from dataclasses import dataclass
 
@@ -77,6 +78,92 @@ OVERLOAD_MESSAGE = (
 EMPTY_SCENE = "O narrador não devolveu uma cena. Nada foi gravado."
 # Turno ao vivo: as duas tentativas falharam. O turno não é gasto e a vida não muda (nada é gravado).
 NARRADOR_PERDIDO = "O narrador se perdeu. Tente de novo: sua ação, seu turno e sua vida não foram gastos."
+# Turno ao vivo: o provedor respondeu 429 (cota/limite por minuto) até a última tentativa.
+NARRADOR_OCUPADO = (
+    "Muitas mesas pedindo ao narrador agora. Espere uns segundos e tente de novo: "
+    "sua ação, seu turno e sua vida não foram gastos."
+)
+
+
+class RespostaRuim(Exception):
+    """O provedor respondeu, mas a resposta não serve (vazia, JSON inválido, cortada no meio)."""
+
+
+def status_http(exc: BaseException) -> int | None:
+    """Status HTTP mais interno da cadeia de exceções (o LiteLLM embrulha o erro do provedor)."""
+    found: int | None = None
+    current: BaseException | None = exc
+    seen: set[int] = set()
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        status = getattr(current, "status_code", None)
+        if isinstance(status, int) and 100 <= status <= 599:
+            found = status
+        inner = getattr(current, "original_exception", None)
+        current = inner if isinstance(inner, BaseException) else current.__cause__
+    return found
+
+
+def motivo_da_falha(exc: BaseException) -> tuple[str, int | None]:
+    """(motivo, status HTTP) de uma tentativa que falhou. Motivos: cota, servidor, timeout_1o_token,
+    timeout, chave, modelo, json_invalido, sem_texto, stream_cortado, outro."""
+    status = status_http(exc)
+    text = _error_text(exc)
+    if isinstance(exc, RespostaRuim):
+        if "json" in text:
+            return "json_invalido", status
+        if "cortado" in text:
+            return "stream_cortado", status
+        return "sem_texto", status
+    if status == 429 or any(t in text for t in ("ratelimit", "rate limit", "resource_exhausted", "resource has been exhausted", "quota")):
+        return "cota", status or 429
+    if status in (401, 403) or any(t in text for t in ("api key", "api_key", "invalid key", "unauthenticated", "permission denied")):
+        return "chave", status
+    if status == 404 or any(t in text for t in ("model_not_found", "unknown model", "is not found", "not found for api version")):
+        return "modelo", status
+    if "primeiro token" in text:
+        return "timeout_1o_token", status
+    if isinstance(exc, (TimeoutError, asyncio.TimeoutError)) or "timeout" in text or "timed out" in text:
+        return "timeout", status
+    if "stream vazio" in text or "sem prosa" in text:
+        return "sem_texto", status
+    if (status and status >= 500) or any(t in text for t in ("unavailable", "overloaded", "internalserver", "apiconnectionerror", "high demand")):
+        return "servidor", status
+    if is_transient(exc):
+        return "servidor", status
+    return "outro", status
+
+
+def _backoff(motivo: str, numero: int, exc: BaseException | None) -> float:
+    """Espera antes da próxima tentativa: 429 respeita o Retry-After curto (até 6 s); senão 2 s, 4 s.
+    503 espera 1,5 s. Um pouco de sorteio para as mesas não voltarem todas juntas."""
+    import random
+
+    if motivo == "cota":
+        depois = _retry_after(exc)
+        base = min(6.0, depois) if depois else min(6.0, 2.0 * (2 ** (numero - 1)))
+    else:
+        base = 1.5
+    return round(base + random.uniform(0, 0.5), 2)
+
+
+def _retry_after(exc: BaseException | None) -> float | None:
+    current = exc
+    seen: set[int] = set()
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        response = getattr(current, "response", None)
+        headers = getattr(response, "headers", None)
+        if headers is not None:
+            try:
+                valor = headers.get("retry-after")
+                if valor:
+                    return max(0.0, float(valor))
+            except (TypeError, ValueError, AttributeError):
+                pass
+        inner = getattr(current, "original_exception", None)
+        current = inner if isinstance(inner, BaseException) else current.__cause__
+    return None
 
 
 def unwrap_provider_error(exc: BaseException) -> BaseException:
@@ -165,13 +252,18 @@ def log_narrator_failure(exc: NarratorUnavailable, secrets: tuple[str, ...]) -> 
     cause = exc.__cause__ or exc
     root = unwrap_provider_error(cause)
     detail = redact(str(cause), secrets)
+    motivo, status = motivo_da_falha(cause) if cause is not exc else ("outro", None)
     log.error(
-        "narrador falhou provedor=%s modelo=%s tipo=%s causa=%s detalhe=%s",
+        "narrador falhou provedor=%s modelo=%s motivo=%s status=%s tentativas=%s tempo=%ss tipo=%s causa=%s detalhe=%s",
         exc.provider or "?",
         exc.model or "?",
+        motivo,
+        status or "-",
+        ",".join(getattr(exc, "motivos", ()) or ()) or "-",
+        getattr(exc, "segundos", "-"),
         type(cause).__name__,
         type(root).__name__,
-        detail,
+        detail[:300],
     )
 
 
@@ -579,6 +671,8 @@ class LiteLLMGateway:
         self.settings = settings
         self.complete = complete or _litellm_complete
         self.pause = pause or _default_pause
+        # Espera do backoff ao vivo: a pausa injetada (testes) ou a espera exata.
+        self.esperar = pause or asyncio.sleep
 
     async def stream(self, route: str, messages: list[dict[str, str]], *, expect: str = "prose",
                      temperature: float | None = None, live: bool = False):
@@ -638,41 +732,127 @@ class LiteLLMGateway:
     async def _stream_live(self, attempts: list[Attempt], messages, *, expect: str, temperature: float | None):
         """Turno ao vivo: cada pedaço sai na hora em que chega (o jogador lê enquanto o narrador escreve).
 
-        Cada chamada tem ``llm_call_seconds`` (20 s) e ganha **uma** nova tentativa (no modelo reserva,
-        se houver). Se a tentativa que já mandou texto falhar, sai um ``Piece(reset=True)`` para quem lê
-        descartar o rascunho. Duas falhas: ``NarratorUnavailable`` com a mensagem amigável.
+        v99 (RELATORIO-AJUSTES.md, "Ajustes do narrador da versão 99"):
+        - 1º token em ``llm_first_token_live_seconds`` (20 s) e chamada inteira em ``llm_call_seconds`` (40 s);
+        - até ``llm_live_tries`` tentativas dentro de ``llm_live_budget_seconds`` (42 s) por etapa;
+        - 429/503: espera curta antes da próxima (backoff) e passa ao modelo reserva (cota é por modelo);
+        - timeout: repete 1 vez só; chave inválida: não repete; modelo inexistente: pula para o próximo;
+        - resposta mal formada ou stream cortado: a próxima tentativa vai **sem streaming**;
+        - cada falha vai para o log com motivo, status HTTP e tempo (sem chave nem texto do jogador).
+        Se a tentativa que já mandou texto falhar, sai um ``Piece(reset=True)`` para quem lê descartar o
+        rascunho. Sem nenhuma resposta boa: ``NarratorUnavailable`` com a mensagem amigável.
         """
-        tries = [attempts[0], attempts[1] if len(attempts) > 1 else attempts[0]]
+        inicio = time.monotonic()
+        orcamento = inicio + max(1.0, self.settings.llm_live_budget_seconds)
+        maximo = max(1, int(self.settings.llm_live_tries))
+        modelos = list(attempts)
+        indice = 0
+        timeouts = 0
+        sem_stream = False
+        parcial: list[Piece] = []
         last_exc: BaseException | None = None
-        last_attempt = tries[0]
-        for number, attempt in enumerate(tries, start=1):
-            deadline = time.monotonic() + self.settings.llm_call_seconds
-            log.info("Narrando ao vivo tentativa=%d provedor=%s modelo=%s", number, attempt.label, attempt.model)
+        last_attempt = modelos[0]
+        motivo = "outro"
+        historico: list[str] = []
+        for number in range(1, maximo + 1):
+            restante = orcamento - time.monotonic()
+            if number > 1 and restante < 1.0:
+                break
+            attempt = modelos[min(indice, len(modelos) - 1)]
+            last_attempt = attempt
+            deadline = time.monotonic() + min(self.settings.llm_call_seconds, max(1.0, restante))
+            log.info("Narrando ao vivo tentativa=%d provedor=%s modelo=%s stream=%s", number, attempt.label,
+                     attempt.model, "nao" if sem_stream else "sim")
+            t0 = time.monotonic()
             pieces: list[Piece] = []
             sent_text = False
             try:
-                async for piece in self._stream_attempt(attempt, messages, deadline, expect=expect,
-                                                        temperature=temperature, hard_deadline=True):
+                if sem_stream:
+                    piece = await self._live_sem_stream(attempt, messages, deadline, expect=expect,
+                                                        temperature=temperature)
                     pieces.append(piece)
-                    sent_text = sent_text or bool(piece.text)
+                    sent_text = bool(piece.text)
                     yield piece
+                else:
+                    async for piece in self._stream_attempt(attempt, messages, deadline, expect=expect,
+                                                            temperature=temperature, hard_deadline=True):
+                        pieces.append(piece)
+                        sent_text = sent_text or bool(piece.text)
+                        yield piece
                 if _usable(pieces, expect):
-                    return
+                    if expect != "prose" or not _prosa_cortada(pieces):
+                        if number > 1:
+                            log.info("narrador ao vivo respondeu tentativa=%d modelo=%s tempo=%.1fs total=%.1fs",
+                                     number, attempt.model, time.monotonic() - t0, time.monotonic() - inicio)
+                        return
+                    # Texto bom, mas cortado no meio: guarda como reserva e tenta inteiro, sem stream.
+                    parcial = list(pieces)
+                    raise RespostaRuim("stream cortado")
                 _log_empty_prose(attempt, pieces)
-                last_exc = TimeoutError("sem prosa")
+                raise RespostaRuim("json inválido" if expect == "json" and _texto(pieces).strip() else "sem prosa")
             except Exception as exc:
                 last_exc = exc
-                if not is_transient(exc) and not isinstance(exc, (TimeoutError, asyncio.TimeoutError)):
+                motivo, status = motivo_da_falha(exc)
+                historico.append(motivo)
+                log.warning(
+                    "narrador ao vivo falhou tentativa=%d provedor=%s modelo=%s motivo=%s status=%s tempo=%.1fs "
+                    "finish=%s erro=%s",
+                    number, attempt.label, attempt.model, motivo, status or "-", time.monotonic() - t0,
+                    next((p.finish_reason for p in reversed(pieces) if p.finish_reason), "-"),
+                    redact(type(unwrap_provider_error(exc)).__name__ + ": " + str(unwrap_provider_error(exc))[:160],
+                           self.spec.secrets),
+                )
+                if motivo == "chave":
+                    if sent_text:
+                        yield Piece(reset=True)
                     raise self._failure(exc, attempt.label, attempt.model) from exc
-            last_attempt = attempt
-            log.warning("narrador ao vivo falhou tentativa=%d modelo=%s tipo=%s", number, attempt.model,
-                        type(unwrap_provider_error(last_exc)).__name__ if last_exc else "?")
+                if motivo == "modelo" and indice + 1 >= len(modelos):
+                    if sent_text:
+                        yield Piece(reset=True)
+                    raise self._failure(exc, attempt.label, attempt.model) from exc
             if sent_text:
                 yield Piece(reset=True)
-        failure = NarratorUnavailable(NARRADOR_PERDIDO, public=True, provider=last_attempt.label,
-                                      model=last_attempt.model, reason=NARRADOR_PERDIDO)
+            # Próxima tentativa: como e onde.
+            if motivo in {"timeout_1o_token", "timeout"}:
+                timeouts += 1
+                if timeouts >= 2:
+                    break  # o provedor está lento: uma 2ª espera longa já é o limite
+            if motivo in {"sem_texto", "json_invalido", "stream_cortado"}:
+                sem_stream = True
+            if motivo in {"cota", "servidor", "modelo", "timeout_1o_token", "timeout"} and len(modelos) > 1:
+                indice = (indice + 1) % len(modelos)
+            if number < maximo and motivo in {"cota", "servidor"}:
+                espera = _backoff(motivo, number, last_exc)
+                if time.monotonic() + espera + 1.0 < orcamento:
+                    log.info("narrador espera %.1fs antes da tentativa %d (motivo=%s)", espera, number + 1, motivo)
+                    await self.esperar(espera)
+        if parcial and _usable(parcial, expect):
+            # Nenhuma tentativa inteira: fica a narração que chegou cortada (melhor que "se perdeu").
+            log.warning("narrador ao vivo usa a resposta cortada modelo=%s tentativas=%s", last_attempt.model,
+                        ",".join(historico))
+            for piece in parcial:
+                yield piece
+            return
+        mensagem = NARRADOR_OCUPADO if historico and historico[-1] == "cota" else NARRADOR_PERDIDO
+        failure = NarratorUnavailable(mensagem, public=True, provider=last_attempt.label,
+                                      model=last_attempt.model, reason=mensagem)
         failure.transient = True
+        failure.motivos = tuple(historico)
+        failure.segundos = round(time.monotonic() - inicio, 1)
         raise failure from last_exc
+
+    async def _live_sem_stream(self, attempt: Attempt, messages, deadline: float, *, expect: str,
+                               temperature: float | None) -> Piece:
+        """Nova tentativa sem streaming (depois de stream cortado ou resposta mal formada)."""
+        restante = max(0.5, deadline - time.monotonic())
+        response = await asyncio.wait_for(
+            self._call(attempt, messages, stream=False, deadline=deadline, temperature=temperature,
+                       expect=expect, timeout_override=restante),
+            restante,
+        )
+        prompt, completion = chunk_usage(response)
+        return Piece(text=message_text(response), model=attempt.model or chunk_model(response),
+                     prompt_tokens=prompt, completion_tokens=completion, finish_reason=chunk_finish(response))
 
     async def complete_json(
         self,
@@ -816,11 +996,14 @@ class LiteLLMGateway:
         if hard_deadline:
             # Ao vivo: o prazo do primeiro pedaço vale mesmo se o provedor segurar a conexão sem responder.
             first = min(self.settings.llm_first_token_live_seconds, max(0.05, deadline - time.monotonic()))
-            response = await asyncio.wait_for(
-                self._call(attempt, messages, stream=True, deadline=time.monotonic() + first,
-                           temperature=temperature, expect=expect),
-                first,
-            )
+            try:
+                response = await asyncio.wait_for(
+                    self._call(attempt, messages, stream=True, deadline=time.monotonic() + first,
+                               temperature=temperature, expect=expect),
+                    first,
+                )
+            except (TimeoutError, asyncio.TimeoutError) as exc:
+                raise TimeoutError("primeiro token") from exc
         else:
             response = await self._call(
                 attempt, messages, stream=True, deadline=deadline, temperature=temperature, expect=expect
@@ -851,6 +1034,9 @@ class LiteLLMGateway:
             while True:
                 remaining = end - time.monotonic()
                 if remaining <= 0:
+                    if hard_deadline:
+                        # Ao vivo: o prazo acabou com a narração ainda chegando. Quem lê decide (stream cortado).
+                        yield Piece(finish_reason="prazo")
                     return
                 try:
                     chunk = await asyncio.wait_for(iterator.__anext__(), remaining)
@@ -1010,14 +1196,48 @@ def _log_empty_json_response(attempt: Attempt, response: object) -> None:
     )
 
 
-def _usable(pieces: list[Piece], expect: str) -> bool:
-    text = "".join(piece.text for piece in pieces)
-    if expect == "json":
+def _texto(pieces: list[Piece]) -> str:
+    return "".join(piece.text for piece in pieces)
+
+
+def extrair_json(text: str) -> dict | None:
+    """O objeto JSON de uma resposta, tolerante: bloco ```json```, texto antes/depois, vírgula sobrando
+    no fim. Devolve None se não houver um objeto legível."""
+    if not text:
+        return None
+    bruto = text.strip()
+    if bruto.startswith("```"):
+        bruto = bruto.split("\n", 1)[1] if "\n" in bruto else bruto[3:]
+        if bruto.rstrip().endswith("```"):
+            bruto = bruto.rstrip()[:-3]
+    inicio = bruto.find("{")
+    fim = bruto.rfind("}")
+    if inicio < 0 or fim <= inicio:
+        return None
+    trecho = bruto[inicio : fim + 1]
+    for candidato in (trecho, re.sub(r",\s*([}\]])", r"\1", trecho)):
         try:
-            return isinstance(json.loads(text), dict)
+            valor = json.loads(candidato)
         except (json.JSONDecodeError, TypeError):
-            return False
+            continue
+        if isinstance(valor, dict):
+            return valor
+    return None
+
+
+def _usable(pieces: list[Piece], expect: str) -> bool:
+    if expect == "json":
+        return extrair_json(_texto(pieces)) is not None
     return _usable_prose(pieces)
+
+
+def _prosa_cortada(pieces: list[Piece]) -> bool:
+    """Narração que parou no meio: abriu <narrativa> e não fechou, bateu no limite de tokens ou no prazo."""
+    text = _texto(pieces).lower()
+    finais = {piece.finish_reason.lower() for piece in pieces if piece.finish_reason}
+    if finais & {"length", "max_tokens", "prazo"}:
+        return True
+    return "<narrativa>" in text and "</narrativa>" not in text
 
 
 def _usable_prose(pieces: list[Piece]) -> bool:
@@ -1047,14 +1267,26 @@ async def _default_pause(remaining: float) -> None:
     await asyncio.sleep(min(remaining, random.uniform(1.5, 3.0)))
 
 
+_LITELLM = None
+
+
+def carregar_litellm():
+    """Importa e configura o LiteLLM uma vez. O import leva segundos (2,6 s medidos; mais numa VPS
+    pequena): feito no laço do servidor, congelava todas as requisições no 1º turno depois de cada
+    deploy (v99, item 4). Por isso roda numa thread: no início do app e, se ainda não rodou, aqui."""
+    global _LITELLM
+    if _LITELLM is None:
+        os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
+        import litellm
+
+        litellm.telemetry = False
+        litellm.drop_params = True
+        _LITELLM = litellm
+    return _LITELLM
+
+
 async def _litellm_complete(**kwargs):
-    import os
-
-    os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
-    import litellm
-
-    litellm.telemetry = False
-    litellm.drop_params = True
+    litellm = _LITELLM or await asyncio.to_thread(carregar_litellm)
     return await litellm.acompletion(**kwargs)
 
 

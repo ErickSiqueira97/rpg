@@ -355,7 +355,8 @@ def _resolve_action(
         return bonus
     # Repetir o texto de uma falha só vira "nada mudou" fora de perigo: a 0 PV a ação é sempre um teste
     # contra a morte, e em combate a rodada corre (o inimigo age) mesmo com a ação repetida.
-    if _repeat_failure(world, action) and int(world.get("vida") or 0) > 0 and not _in_combat(world):
+    if _repeat_failure(world, action):
+        falhou = (world.get("ultimaRolagem") or {}).get("resultado") == "falha"
         previous = world.get("ultimaResolucao") or empty_resolution(world, sheet)
         previous = json.loads(json.dumps(previous))
         previous["mundo"] = world
@@ -363,7 +364,8 @@ def _resolve_action(
         # Só a nota: repetir as linhas do turno anterior (ataque inimigo, dano) fazia o narrador
         # contar um ferimento novo sem o PV mudar. Nada foi rolado nem aplicado agora.
         previous["linhas"] = [
-            "A situação não mudou: a falha anterior permanece, sem nova rolagem.",
+            "A situação não mudou: a falha anterior permanece, sem nova rolagem." if falhou
+            else "Você já fez isso e nada mudou desde então.",
             "Nada novo acontece neste turno: sem dano e sem mudança de PV.",
             *alternativas_para_repeticao(world, sheet),
         ]
@@ -375,6 +377,7 @@ def _resolve_action(
         # Botões de sugestão (a tela mostra no lugar das ideias de sempre); somem no próximo turno.
         world["opcoesRepeticao"] = opcoes_de_repeticao(world, sheet)
         return previous
+    world.pop("ultimaSemTeste", None)  # vale só para a ação seguinte (acao_repetida)
 
     _tick_conditions(world)
     usos.zerar(world, "rodada")
@@ -501,6 +504,10 @@ def _resolve_action(
         res["vezDoInimigo"] = True  # conversar, observar, hesitar, defender-se: o inimigo age
         if world.get("defesa"):
             res["linhas"] = ["🛡️ Postura defensiva (+2 CA e Desvantagem nos ataques contra você)."]
+        elif not (form_lines or move_lines or crime_lines) and not _in_combat(world):
+            # Ação só narrada (sem teste): repetir o mesmo texto depois não muda nada (v99, acao_repetida).
+            res["mundo"]["ultimaAcao"] = action
+            res["mundo"]["ultimaSemTeste"] = action
     prefix = [*form_lines, *move_lines, *crime_lines]
     if prefix:
         res["linhas"] = [*prefix, *(res.get("linhas") or [])]
@@ -983,12 +990,61 @@ def alternativas_para_repeticao(world: dict, sheet: dict) -> list[str]:
     return ["Tente algo diferente: " + "; ".join(rotulos) + "."]
 
 
-def _repeat_failure(world: dict, action: str) -> bool:
-    last = world.get("ultimaAcao") or ""
-    if not last or _fold(last) != _fold(action):
+# Palavras que não mudam a ação: "de novo", "outra vez", "eu", artigos... ("Procuro pistas no chão." ==
+# "procuro pistas no chão de novo").
+_SEM_PESO = frozenset(
+    "de novo novamente outra vez mais uma vez eu entao e ai ja so agora tento tentar mesmo a o as os um uma"
+    " no na nos nas do da dos das".split()
+)
+
+
+def normalizar_acao(texto: str) -> list[str]:
+    """Palavras que contam numa ação: minúsculas, sem acento, sem pontuação e sem enchimento."""
+    palavras = re.findall(r"[a-z0-9]+", _fold(texto or ""))
+    return [p for p in palavras if p not in _SEM_PESO]
+
+
+def mesma_acao(anterior: str, atual: str) -> bool:
+    """Mesma ação ou quase igual: mesmas palavras que contam (ordem livre), uma palavra a mais numa ação
+    de 4+ palavras, ou as mesmas palavras com erro de digitação. Trocar o alvo ("farol" -> "navio") não conta."""
+    from difflib import SequenceMatcher
+
+    a, b = normalizar_acao(anterior), normalizar_acao(atual)
+    if not a or not b:
         return False
-    roll = world.get("ultimaRolagem") or {}
-    return roll.get("resultado") == "falha"
+    if a == b or set(a) == set(b):
+        return True
+    menor, maior = sorted((set(a), set(b)), key=len)
+    if len(maior) >= 4 and menor <= maior and len(maior - menor) <= 1:
+        return True  # uma palavra a mais ("procuro pistas no chão com cuidado" ainda é procurar pistas)
+    # Erro de digitação ("procuro pitsas"): mesmas palavras na mesma ordem, cada uma quase igual.
+    return len(a) == len(b) and all(SequenceMatcher(None, x, y).ratio() >= 0.8 for x, y in zip(a, b))
+
+
+# Ações de seguir adiante ou de esperar mudam a cena mesmo repetidas ("sigo pela trilha", "espero").
+_AVANCA = re.compile(r"\b(sigo|siga|seguir|continuo|continuar|avanco|avancar|prossigo|ando|caminho|vou|"
+                     r"espero|aguardo|descanso|durmo)\b")
+
+
+def acao_repetida(world: dict, action: str) -> bool:
+    """Repetição fora de combate que não muda nada (v99): o mesmo texto, ou quase, de uma ação que
+    **falhou** ou que **não pediu teste**. Sucesso de teste repetido segue normal (procurar de novo,
+    atacar de novo). A 0 PV e em combate nunca: lá a ação sempre vale (teste contra a morte, rodada)."""
+    if not action or int(world.get("vida") or 0) <= 0 or _in_combat(world):
+        return False
+    if _AVANCA.search(_fold(action)):
+        return False
+    last = str(world.get("ultimaAcao") or "")
+    if not last or not mesma_acao(last, action):
+        return False
+    if world.get("ultimaSemTeste") and world.get("ultimaSemTeste") == last:
+        return True  # ação sem teste (só narrada) repetida: nada novo a narrar
+    roll = world.get("ultimaRolagem")
+    return isinstance(roll, dict) and roll.get("resultado") == "falha"
+
+
+def _repeat_failure(world: dict, action: str) -> bool:
+    return acao_repetida(world, action)
 
 
 def _tick_conditions(world: dict) -> None:
@@ -2517,6 +2573,9 @@ def _finish(character, world, sheet, action, linhas, roll, intent, *, success, s
             roll["psiquicoPoupado"] = True
     world["ultimaAcao"] = action
     world["ultimaRolagem"] = roll
+    # Ação comum sem teste (só narrada): repetir o mesmo texto depois não muda nada (acao_repetida).
+    # Itens, técnicas e habilidades têm o próprio "já usou" e não passam por aqui.
+    world["ultimaSemTeste"] = action if roll is None and not linhas else ""
     world["ultimaLinhas"] = list(linhas)
     world["vida"] = max(0, int(world.get("vida") or 0))
     return {"linhas": linhas, "rolagem": roll, "mundo": world, "sheet": sheet}
@@ -2693,7 +2752,8 @@ def _death_save(character, world, sheet, seed, mode, profile) -> dict:
         linhas.append("A luta acabou, mas você segue caído: com 3 sucessos contra a morte fica estável e se levanta com 1 PV.")
     elif caido:
         linhas.append("Você segue caído: com 3 sucessos contra a morte fica estável, os inimigos recuam e você se levanta com 1 PV.")
-    roll = {"dados": dice, "modo": modo, "usado": rolled, "total": rolled, "cd": 10, "resultado": "sucesso" if rolled >= 10 else "falha"}
+    roll = {"dados": dice, "modo": modo, "usado": rolled, "total": rolled, "cd": 10, "resultado": "sucesso" if rolled >= 10 else "falha",
+            "contraMorte": True}
     world["ultimaRolagem"] = roll
     world["ultimaLinhas"] = list(linhas)
     return {"linhas": linhas, "rolagem": roll, "mundo": world, "sheet": sheet}
@@ -3013,6 +3073,23 @@ def ensure_defeated(world: dict) -> bool:
     return True
 
 
+def estado_contra_a_morte(world: dict) -> dict | None:
+    """Estado exato do herói caído para o narrador (v99): sucessos, falhas, estável e o que pode narrar.
+    Um "sucesso" na salvaguarda contra a morte não é estabilizar: só 3 sucessos estabilizam, e só 1 PV
+    (3 sucessos com a luta acabada, ou 20 natural) acorda o herói."""
+    if int(world.get("vida") or 0) > 0 or world.get("morto") or world.get("derrota"):
+        return None
+    morte = world.get("morte") if isinstance(world.get("morte"), dict) else {}
+    sucessos, falhas = int(morte.get("sucessos") or 0), int(morte.get("falhas") or 0)
+    estavel = bool(morte.get("estavel"))
+    if estavel:
+        regra = "Estável, mas a 0 PV: inconsciente. Não desperta nem se levanta neste turno."
+    else:
+        regra = (f"NÃO está estável: {sucessos} de 3 sucessos e {falhas} de 3 falhas. Segue caído e inconsciente; "
+                 "não descreva estabilizar, despertar, levantar nem voltar a si.")
+    return {"pv": 0, "sucessos": sucessos, "falhas": falhas, "estavel": estavel, "consciente": False, "regra": regra}
+
+
 def format_locked(resolved: dict) -> str:
     payload = {
         "linhas": resolved.get("linhas") or [],
@@ -3024,6 +3101,9 @@ def format_locked(resolved: dict) -> str:
     }
     if resolved.get("npc"):
         payload["npcs"] = resolved["npc"]
+    estado_morte = estado_contra_a_morte(resolved.get("mundo") or {})
+    if estado_morte:
+        payload["contraAMorte"] = estado_morte
     if (resolved.get("rolagem") or {}).get("tipo") == "ataque":
         # O narrador descreve o golpe com a arma real (ou os punhos), sem inventar outra.
         from app.engine.equipment import golpe_do_heroi
