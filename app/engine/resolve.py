@@ -2630,7 +2630,8 @@ def aviso_caido(world: dict) -> str:
     if str(world.get("objetivoStatus") or "ativa") != "ativa":
         return ""
     morte = world.get("morte") or {}
-    sair = " Se preferir, use Abandonar no topo: a missão acaba sem recompensa e o herói volta à cidade com a vida cheia."
+    sair = (" Se preferir, use Abandonar no topo: a missão acaba sem recompensa e o herói volta à cidade com a vida cheia."
+            " Início só pausa: a missão espera do mesmo jeito.")
     if morte.get("estavel"):
         if implacavel(world) and _active_enemies(world):
             return ("Caído a 0 PV, estável. Implacável: os inimigos seguem atacando e cada golpe conta falha contra a morte. "

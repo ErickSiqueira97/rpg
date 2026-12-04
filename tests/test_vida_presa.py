@@ -244,3 +244,38 @@ async def test_abandonar_missao_ja_encerrada_recusa(tmp_path):
         assert (await http.post(f"/api/sagas/{saga_id}/abandonar", headers=headers, json={})).status_code == 200
         assert (await http.post(f"/api/sagas/{saga_id}/abandonar", headers=headers, json={})).status_code == 400
     store.close()
+
+
+def test_tres_falhas_na_missao_viram_derrota_e_a_tela_oferece_recomecar():
+    from pathlib import Path
+
+    from app.engine.resolve import apply_death_roll
+
+    world = _caido(morte={"sucessos": 2, "falhas": 2, "estavel": False})
+    apply_death_roll(world, 5, "missao", "normal")
+    assert world["derrota"] is True and world["objetivoStatus"] == "falhou"
+    static = Path(__file__).resolve().parent.parent / "static"
+    assert 'id="fim-recomecar"' in (static / "index.html").read_text(encoding="utf-8")
+    js = (static / "app.js").read_text(encoding="utf-8")
+    assert 'document.querySelector("#fim-recomecar").hidden = Boolean(mundo.morto) || status === "concluida";' in js
+    assert "criarMissao(fichaAtual.id, String(mundoAtual.roteiroId" in js
+
+
+@pytest.mark.asyncio
+async def test_recomecar_depois_da_derrota_abre_a_mesma_missao_cheia(tmp_path):
+    import httpx
+
+    app = _app(tmp_path)
+    store = app.state.store
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as http:
+        headers, heroi, user_id = await _conta(http, store, "recomeca")
+        saga_id, vida_max = await _preso(http, store, headers, heroi, user_id)
+        world = store.saga_memory(user_id, saga_id)["mundo"]
+        world.update(objetivoStatus="falhou", derrota=True)
+        _gravar(store, user_id, saga_id, world)
+        r = await http.post("/api/sagas", headers=headers, json={"personagemId": heroi, "roteiroId": world.get("roteiroId") or ""})
+        assert r.status_code == 200
+        nova = store.saga_memory(user_id, r.json()["id"])["mundo"]
+        assert nova.get("roteiroId") == world.get("roteiroId")
+        assert nova["vida"] == vida_max and nova["objetivoStatus"] == "ativa"
+    store.close()
