@@ -521,7 +521,10 @@ class Narrator:
                     and world.get("recompensaElegivel")
                     and not world.get("xpPago")
                 ):
-                    sheet = grant_xp(sheet, 900 if (memory.get("tipo") == "saga") else 300, character.attributes["vigor"])
+                    from app.engine.resolve import xp_da_missao
+
+                    xp_base = 900 if (memory.get("tipo") == "saga") else 300
+                    sheet = grant_xp(sheet, xp_da_missao(world, xp_base), character.attributes["vigor"])
                     sheet = recompute_pe(sheet, character.attributes)
                     world["xpPago"] = True
                     # Ato de saga concluído: revelação, decisão e evento global vão para a ficha.

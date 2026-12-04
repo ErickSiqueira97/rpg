@@ -2597,6 +2597,15 @@ def normalizar_vida(world: dict) -> None:
         world["morte"] = _morte_zerada()
 
 
+DIFICULDADES = ("normal", "implacavel")
+XP_IMPLACAVEL = 1.5  # +50% de XP na dificuldade Implacável (ajustável pela Sasa)
+
+
+def xp_da_missao(world: dict, base: int) -> int:
+    """XP de uma recompensa da missão, com o bônus da dificuldade escolhida antes de começar."""
+    return int(round(base * XP_IMPLACAVEL)) if implacavel(world) else int(base)
+
+
 def implacavel(world: dict) -> bool:
     """Dificuldade Implacável (escolhida antes da missão): inimigos seguem atacando o herói caído."""
     return world.get("dificuldade") == "implacavel" and not world.get("pvp")

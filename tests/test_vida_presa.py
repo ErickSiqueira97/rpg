@@ -372,3 +372,62 @@ def test_painel_tem_botoes_com_confirmacao():
     js = (static / "admin.js").read_text(encoding="utf-8")
     assert js.count("confirmarReset(") >= 3  # definição + conta + todos
     assert "/resetar-vida" in js and "/api/admin/resetar-vida-presos" in js
+
+
+# ------------------------------------------------------------------ extra: dificuldade Implacável
+
+
+def test_implacavel_inimigos_atacam_o_caido_e_nao_recuam():
+    world = _caido(morte={"sucessos": 0, "falhas": 0, "estavel": True}, dificuldade="implacavel")
+    res = _agir(world)
+    mundo = res["mundo"]
+    assert "recuou" not in mundo["inimigos"][0]
+    assert any("Implacável: Guardião ataca você caído" in linha for linha in res["linhas"])
+    # Perdeu a estabilidade com 2 falhas (crítico de perto); a próxima ação volta a ser teste.
+    assert mundo["morte"] == {"sucessos": 0, "falhas": 2, "estavel": False}
+
+
+def test_implacavel_cair_costuma_virar_derrota():
+    world = _caido(dificuldade="implacavel")
+    for i in range(6):
+        res = _agir(world, seed=f"i{i}")
+        world = res["mundo"]
+        if world.get("derrota") or world["vida"] > 0:
+            break
+    assert world.get("derrota") or world["vida"] > 0  # nunca fica preso: derrota ou 20 natural
+
+
+def test_xp_da_missao_implacavel_ganha_50_por_cento():
+    from app.engine.resolve import xp_da_missao
+
+    assert xp_da_missao({"dificuldade": "implacavel"}, 300) == 450
+    assert xp_da_missao({"dificuldade": "normal"}, 300) == 300
+    assert xp_da_missao({}, 900) == 900
+
+
+@pytest.mark.asyncio
+async def test_missao_nasce_com_a_dificuldade_escolhida(tmp_path):
+    import httpx
+
+    app = _app(tmp_path)
+    store = app.state.store
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as http:
+        headers, heroi, user_id = await _conta(http, store, "dif")
+        for pedida, gravada in (("implacavel", "implacavel"), ("normal", "normal"), ("inventada", "normal"), (None, "normal")):
+            corpo = {"personagemId": heroi, **({"dificuldade": pedida} if pedida else {})}
+            saga_id = (await http.post("/api/sagas", headers=headers, json=corpo)).json()["id"]
+            assert store.saga_memory(user_id, saga_id)["mundo"]["dificuldade"] == gravada
+            await http.post(f"/api/sagas/{saga_id}/abandonar", headers=headers, json={})
+    store.close()
+
+
+def test_preparar_missao_escolhe_a_dificuldade():
+    from pathlib import Path
+
+    static = Path(__file__).resolve().parent.parent / "static"
+    html = (static / "index.html").read_text(encoding="utf-8")
+    assert html.index('id="prep-dificuldade"') < html.index('id="prep-iniciar"')
+    assert 'value="implacavel"' in html and "+50% de XP" in html
+    js = (static / "app.js").read_text(encoding="utf-8")
+    assert "criarMissao(cidadePersonagemId, roteiroId, dificuldade)" in js
+    assert "if (dificuldade) body.dificuldade = dificuldade;" in js

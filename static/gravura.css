@@ -3793,3 +3793,9 @@ body:has(#jogo:not([hidden])) > .barra-superior #abrir-feedback { display: none;
 #jogo .aviso-caido button { min-height: 2.75rem; }
 #jogo .fim-missao-acoes { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 #jogo .fim-missao-acoes > button[hidden] { display: none; }
+
+/* Preparar missão: dificuldade escolhida antes de começar. */
+.prep-dificuldade { margin: 0.8rem 0; padding: 0.5rem 0.75rem 0.7rem; border: 1px solid var(--filete); }
+.prep-dificuldade legend { padding: 0 0.3rem; font: 400 1rem/1.2 var(--titulo); color: var(--tinta); }
+.prep-dificuldade label { display: block; min-height: 2.75rem; padding: 0.35rem 0; line-height: 1.4; cursor: pointer; }
+.prep-dificuldade label .muted { display: block; padding-left: 1.6rem; font-size: 0.95rem; }
