@@ -82,3 +82,18 @@ escolhi, por quê e as alternativas. Tudo pode ser revertido na revisão.
   à IA custaria tempo de turno.
 - **Alternativas**: sugestões escritas pelo narrador no fim da prosa (mais lentas e podem sugerir algo
   que o motor não resolve); mostrar as 5 sempre.
+
+## 3. Primeira sessão: tutorial dentro da primeira missão
+
+- **Escolhi**: tutorial dentro da primeira missão da conta (O sinal do farol), sem missão nova. Seis
+  dicas curtas aparecem **na hora em que o assunto acontece**, uma por vez: o dado e a CD (primeiro
+  teste), PV (primeira vez que perde vida), técnicas e a Via (primeira luta, citando fugir e negociar),
+  Poção de Cura (vida na metade), testes contra a morte (0 PV) e sair/Abandonar (depois do primeiro
+  turno). Cada uma tem "Entendi" (não volta mais) e "Pular as dicas" (desliga todas, inclusive as três do
+  primeiro turno). O que foi visto fica salvo na conta, não no navegador.
+- **Por quê**: ensina na prática, no momento em que o jogador precisa, sem criar e balancear outra missão.
+  A missão do farol já tem teste, luta, perigo e a poção na mochila inicial.
+- **Quem já tem personagem**: o tutorial só liga na **primeira missão da conta**. Quem já jogou uma
+  missão antes não vê nada; e qualquer um pode pular.
+- **Alternativas**: missão-tutorial separada e roteirizada (mais trabalho, mais um conteúdo para manter);
+  todas as dicas de uma vez no começo (o jogador esquece antes de precisar).

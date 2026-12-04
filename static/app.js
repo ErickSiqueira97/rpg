@@ -3103,6 +3103,37 @@ document.querySelector("#dicas-primeiro-turno-ok").addEventListener("click", () 
   api("/api/eu/preferencias", { method: "POST", body: JSON.stringify({ dicasPrimeiroTurnoVistas: true }) }).catch(() => {});
 });
 
+// Tutorial da primeira missão (static/tutorial.js + app/tutorial.py): uma dica curta por vez, na hora
+// em que o assunto acontece (dado e CD, PV, técnica, poção, contra a morte, sair). Não volta depois de vista.
+let tutorialAtual = null;
+let turnosNestaMissao = 0;
+let dicaNaTela = "";
+function atualizarTutorial(contexto = {}) {
+  const caixa = document.querySelector("#tutorial-dica");
+  // Uma caixa por vez: as dicas do primeiro turno vêm antes.
+  const dica = window.rpgTutorial && document.querySelector("#dicas-primeiro-turno").hidden
+    ? rpgTutorial.proximaDica(tutorialAtual, mundoAtual, { turnosFeitos: turnosNestaMissao, ...contexto })
+    : null;
+  dicaNaTela = dica ? dica.id : "";
+  caixa.hidden = !dica;
+  if (!dica) return;
+  document.querySelector("#tutorial-dica-titulo").textContent = dica.titulo;
+  document.querySelector("#tutorial-dica-texto").textContent = dica.texto;
+}
+document.querySelector("#tutorial-dica-ok").addEventListener("click", () => {
+  const id = dicaNaTela;
+  document.querySelector("#tutorial-dica").hidden = true;
+  if (!id) return;
+  tutorialAtual = rpgTutorial.marcarVista(tutorialAtual, id);
+  api("/api/eu/preferencias", { method: "POST", body: JSON.stringify({ dicaVista: id }) }).catch(() => {});
+});
+document.querySelector("#tutorial-dica-pular").addEventListener("click", () => {
+  document.querySelector("#tutorial-dica").hidden = true;
+  document.querySelector("#dicas-primeiro-turno").hidden = true;
+  tutorialAtual = rpgTutorial.pular(tutorialAtual);
+  api("/api/eu/preferencias", { method: "POST", body: JSON.stringify({ dicasPuladas: true }) }).catch(() => {});
+});
+
 async function abrirSaga(id) {
   const saga = await api("/api/sagas/" + id);
   sagaId = saga.id;
@@ -3122,6 +3153,9 @@ async function abrirSaga(id) {
   document.querySelector("#comecar").hidden = saga.mensagens.length > 0 || missaoEncerrada(saga.mundo);
   // Primeira missão da conta: três dicas curtas até o jogador tocar em "Entendi" (fica salvo no perfil).
   document.querySelector("#dicas-primeiro-turno").hidden = !saga.dicasPrimeiroTurno;
+  tutorialAtual = saga.tutorial || null;
+  turnosNestaMissao = (saga.mensagens || []).filter((m) => (m.papel || m.role) === "player").length;
+  atualizarTutorial();
   say("");
   // Ao voltar para a missão, a página abre no último lance (continuidade), não no começo.
   const ultimo = logEl.lastElementChild;
@@ -4510,6 +4544,8 @@ async function lerEventos(response, atual, acao, contexto = {}) {
           : "");
         settled = true;
         resultado = { ok: true };
+        if (acao) turnosNestaMissao += 1;
+        atualizarTutorial({ teveDado: Boolean(contexto.placarDoTeste) });
         await carregarSagas();
       } else if (event === "troca" && data.rascunho) {
         // A tentativa que já escrevia falhou e o servidor tenta de novo: o rascunho some da tela.
