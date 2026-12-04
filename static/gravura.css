@@ -3002,8 +3002,11 @@ dialog.loja .loja-abas[data-continua-esq="true"][data-continua-dir="true"] {
 .aviso-rapido-acao:focus-visible { outline: 3px solid #c2a15a; outline-offset: 0; }
 .aviso-rapido-entra { animation: aviso-entra 200ms ease-out; }
 @keyframes aviso-entra { from { opacity: 0; transform: translateY(-0.5rem); } to { opacity: 1; transform: none; } }
+/* Por cima de um botão de ação (ex.: "Usar"): o aviso vai para o lado oposto (aviso.js, evitarBotoes). */
+.aviso-rapido[data-lado="oposto"] { inset: auto 1rem 1rem auto; }
 @media (max-width: 47.99rem) {
   .aviso-rapido { inset: auto auto calc(4.75rem + env(safe-area-inset-bottom, 0px)) 50%; transform: translateX(-50%); width: max-content; }
+  .aviso-rapido[data-lado="oposto"] { inset: calc(1rem + env(safe-area-inset-top, 0px)) auto auto 50%; }
   .aviso-rapido-entra { animation-name: aviso-entra-baixo; }
   @keyframes aviso-entra-baixo { from { opacity: 0; transform: translate(-50%, 0.5rem); } to { opacity: 1; transform: translateX(-50%); } }
 }

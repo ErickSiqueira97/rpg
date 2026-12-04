@@ -49,7 +49,7 @@ STARTER = MissionScript(
         "Diante do farol, a luz azul pulsa e o Guardião do Farol de Véspera bloqueia a passagem. Ele guarda a torre, não é um monstro: pode ser enfrentado, convencido (por exemplo, reconhecendo o símbolo da caixa) ou contornado com astúcia.",
         "Depois de superar o Guardião (lutando ou não), o desfecho cabe em poucos gestos: entregar a caixa a quem a espera, escondê-la, abri-la ou confrontar quem reacendeu o farol. Abrir a caixa é uma escolha válida e tem consequências na história.",
     ),
-    span="cerca de 8 turnos",
+    span="cerca de 12 a 15 turnos",
     recommended_level=1,
     final_enemy=("guardiao_farol", "Guardião do Farol de Véspera", 8, 12),
     completion_markers=("causa_descoberta", "guardiao_derrotado", "escolha_final"),
@@ -76,7 +76,7 @@ SAL = MissionScript(
         "No armazém alagado do cais trabalha um homem de capa encerada entre sacos e caixas. Quem ele é fica a cargo do motor: o protagonista descobre por pistas, observação, conversa ou seguindo-o. Pode ser enfrentado, convencido, enganado ou subornado; em desvantagem, prefere negociar ou fugir.",
         "Com o contrabandista superado (vencido, rendido ou convencido), o livro revela dívidas de gente importante do porto: devolver à guilda, entregar à guarda, queimar ou usar os segredos.",
     ),
-    span="cerca de 8 a 10 turnos",
+    span="cerca de 12 a 15 turnos",
     recommended_level=1,
     final_enemy=("suspeito_sal", "Contrabandista de Sal", 11, 12),
     markers=(
@@ -155,9 +155,10 @@ def format_script(mission: MissionScript) -> str:
         lines.append(
             "Contrato de conclusão validado pelo motor: " + wanted + ". "
             "Quando cada um acontecer na história, mande em \"marcos\" a chave com true "
-            "(o marco final pode levar uma frase com a escolha). O inimigo final conta como superado "
-            "se cair em combate, se render, ou se o jogador o convencer, enganar ou contornar; "
-            "lutar não é obrigatório."
+            "(o marco final pode levar uma frase com a escolha). O motor só aceita um marco com progresso "
+            "real no turno (teste vencido ou combate vencido): não entregue a resposta numa ação sem risco. "
+            "O inimigo final conta como superado se cair em combate, ou se o jogador vencer um teste para "
+            "convencê-lo, enganá-lo, intimidá-lo ou contorná-lo; lutar não é obrigatório."
         )
     return "\n".join(lines)
 

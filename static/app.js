@@ -613,10 +613,12 @@ function sincronizarClasse() {
   renderCatalogPicker("subclasse", subclasses);
 }
 
+// Trocar de origem tira o bônus da origem anterior e aplica o padrão da nova (+2 e +1).
+// manterBonus só vale como true explícito: o listener de "change" passa o evento como 1º argumento.
 function sincronizarOrigem(manterBonus) {
   const origem = catalogo.origens.find((item) => item.id === document.querySelector("#origem-id").value);
   document.querySelector("#origem").value = origem.nome;
-  if (!manterBonus) {
+  if (manterBonus !== true) {
     bonusOrigem = {};
     bonusOrigem[origem.atributos[0]] = 2;
     bonusOrigem[origem.atributos[1]] = 1;
@@ -655,7 +657,7 @@ function sincronizarRaca() {
 }
 
 document.querySelector("#classe").addEventListener("change", sincronizarClasse);
-document.querySelector("#origem-id").addEventListener("change", sincronizarOrigem);
+document.querySelector("#origem-id").addEventListener("change", () => sincronizarOrigem());
 document.querySelector("#raca").addEventListener("change", sincronizarRaca);
 document.querySelector("#via").addEventListener("change", () => atualizarDicaVia(sugestaoAtual));
 document.querySelectorAll("select.catalog-choice").forEach((select) => {
@@ -4105,11 +4107,15 @@ function atualizarCena(mundo, resumo) {
   // Fica preso no alto da coluna ao rolar (gravura.css, "HUD da missão").
   const estado = document.querySelector("#cena-estado");
   estado.replaceChildren();
-  const vida = Number(mundo.vida || 0);
+  // Missão encerrada (derrota, vitória, abandono): o herói sai com a vida cheia (servidor,
+  // restaurar_vida). O cabeçalho mostra essa vida, não o PV do último golpe ("1/17 Ferido").
+  const encerrada = missaoEncerrada(mundo);
   const vidaMax = Math.max(1, Number(mundo.vidaMax || 1));
-  const critico = vida <= Math.ceil(vidaMax / 4);
+  const vida = encerrada ? vidaMax : Number(mundo.vida || 0);
+  const critico = !encerrada && vida <= Math.ceil(vidaMax / 4);
   estado.dataset.critico = critico ? "true" : "false";
-  const vidaHud = medidorHud("vida", "Vida", vida, vidaMax, mundo.vidaTemp ? "+" + mundo.vidaTemp + " temp." : "");
+  const extraVida = encerrada ? "vida cheia ao sair" : (mundo.vidaTemp ? "+" + mundo.vidaTemp + " temp." : "");
+  const vidaHud = medidorHud("vida", "Vida", vida, vidaMax, extraVida);
   if (critico) vidaHud.append(etiquetaHud("ferido", "Ferido"));
   estado.append(vidaHud);
   if (mundo.peMax) {
