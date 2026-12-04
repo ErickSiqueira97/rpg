@@ -144,3 +144,20 @@ jogador.
   dela (o narrador contava um golpe novo sem o PV mudar) deixa de existir: agora o golpe é real.
 - **Alternativas**: em combate, manter "nada mudou" mas fazer só o inimigo agir (o jogador perderia a
   vez por repetir o texto, o que pune sem explicar).
+
+## 2. Marco só com progresso real
+
+- **Escolhi**: o marco **final** (a decisão do objetivo, ex.: "Destino da caixa decidido") agora segue a
+  mesma regra dos outros: só avança com teste vencido no turno, inimigo caído/superado no turno, ou uma
+  **decisão explícita do jogador**: um verbo de decisão (entregar, devolver, esconder, abrir, destruir,
+  queimar, guardar, ficar com, confiar, prometer...) junto com o objeto do marco, tirado do rótulo
+  ("caixa", "livro", "caderno", "Cinzário"...). Vale tanto quando a IA manda o marco quanto quando ela
+  encerra a história.
+- **Ação perigosa pede teste**: mexer com as mãos (desligar, desmontar, girar, puxar, consertar...) em algo
+  perigoso vira teste de **Prestidigitação (Agilidade), CD média**, quando o perigo está no texto
+  (faíscas, elétrico, choque, explosão, veneno, brasa...) ou quando o narrador já avisou daquele perigo
+  (`perigosAvisados`). Sem perigo, desligar um mecanismo continua sendo só narração.
+- **Por quê**: é o caso relatado (desligar o mecanismo completou o marco da caixa) sem travar quem
+  realmente decide; a decisão do jogador não precisa de dado, como no SRD (escolha não é teste).
+- **Alternativas**: exigir teste até para a decisão final (puniria quem só escolhe); perguntar à IA se foi
+  decisão (a IA foi justamente quem errou).

@@ -24,8 +24,25 @@ PERIGO_WORDS = (
     r"no escuro|as cegas|de olhos fechados|carregando|ferid[ao]|machucad[ao]|pulo|pular|salto|saltar|"
     r"me jogo|vao|telhado|muralha|muro|parede|arvore alta|mastro|corda bamba|"
     r"correnteza|corredeira|enchente|afog\w*|revolt\w*|"
-    r"armadilha|trancad\w*|emperrad\w*|arromb\w*|forc\w+ a porta|a forca|na forca|com toda a forca)\b"
+    r"armadilha|trancad\w*|emperrad\w*|arromb\w*|forc\w+ a porta|a forca|na forca|com toda a forca|"
+    r"faisc\w*|centelha\w*|eletric\w*|choque\w*|explos\w*|explod\w*|veneno\w*|venenos[ao]s?|acido|"
+    r"brasa\w*|incandescent\w*|fervend\w*|vapor escaldante|lamina\w* girando|engrenage\w* girando)\b"
 )
+
+# Mexer com as mãos num mecanismo, fio, lâmina ou fonte de energia: com perigo à vista, pede teste.
+MANIPULAR_WORDS = (
+    r"\b(deslig\w*|desativ\w*|desmont\w*|desarm\w*|religo|ligo|ligar|mexo|mexer|toco|tocar|giro|girar|"
+    r"puxo|puxar|empurro a alavanca|consert\w*|ajust\w*|repar\w*|arranc\w*|corto o fio|cortar o fio|"
+    r"enfio a mao|seguro|segurar|apago|apagar|travo|travar|destravo|destravar)\b"
+)
+
+
+def acao_perigosa(folded: str, world: dict | None = None, intent: dict | None = None) -> bool:
+    """Mexer em algo perigoso: perigo no próprio texto ("desligo o mecanismo que solta faíscas") ou
+    perigo que o narrador já avisou naquilo ("perigos": faíscas no mecanismo da lanterna)."""
+    if re.search(MANIPULAR_WORDS, folded) is None:
+        return False
+    return ha_perigo(folded) or bool(world and perigo_avisado(world, intent or {}, folded))
 
 # Verbos e objetos de ações comuns, que só são narradas.
 TRIVIAL_PATTERNS = (
