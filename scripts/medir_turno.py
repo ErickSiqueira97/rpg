@@ -150,7 +150,8 @@ async def rodar(escala: float, cenario: str, turnos: int) -> list[dict]:
         first_token_seconds=15 * s, turn_budget_seconds=45 * s, llm_timeout=30 * s,
     )
     if hasattr(settings, "llm_call_seconds"):
-        settings = Settings(**{**settings.__dict__, "llm_call_seconds": 20 * s})
+        settings = Settings(**{**settings.__dict__, "llm_call_seconds": 20 * s,
+                               "llm_first_token_live_seconds": 8 * s, "rewrite_until_seconds": 25 * s})
     provedor = ProvedorSimulado(escala, cenario)
 
     async def pausa(restante):
@@ -203,7 +204,7 @@ async def rodar(escala: float, cenario: str, turnos: int) -> list[dict]:
             corpo = {"abertura": True} if abertura else {"texto": ACOES[(indice - 1) % len(ACOES)]}
             if cenario == "lento" and indice in (3, 7):
                 # O provedor trava nas primeiras chamadas deste turno (árbitro e narrador).
-                provedor.travar_proxima = 2 if indice == 3 else 4
+                provedor.travar_proxima = 1 if indice == 3 else 2
             cron.atual = {}
             cron.inicio_turno = time.perf_counter()
             t0 = time.perf_counter()
@@ -211,11 +212,18 @@ async def rodar(escala: float, cenario: str, turnos: int) -> list[dict]:
             fim = None
             async with client.stream("POST", f"/api/sagas/{saga['id']}/turnos", headers={**headers, "Accept": "text/event-stream"},
                                      json=corpo) as resposta:
+                evento = ""
                 async for linha in resposta.aiter_lines():
-                    if linha.startswith("event: token") and primeiro_evento is None:
-                        primeiro_evento = (time.perf_counter() - t0) / escala
-                    if linha.startswith("event: done") or linha.startswith("event: erro"):
-                        fim = linha.split(": ", 1)[1]
+                    if linha.startswith("event: "):
+                        evento = linha.split(": ", 1)[1]
+                        if evento in ("done", "erro"):
+                            fim = evento
+                    elif linha.startswith("data: ") and evento == "done":
+                        # O ASGITransport do httpx entrega a resposta inteira de uma vez; o momento em que
+                        # o 1º texto saiu do servidor vem do próprio turno (tempos.primeiroTexto).
+                        tempos = json.loads(linha[6:]).get("tempos") or {}
+                        if tempos.get("primeiroTexto") is not None:
+                            primeiro_evento = tempos["primeiroTexto"] / escala
             total = (time.perf_counter() - t0) / escala
             linha = {"turno": "abertura" if abertura else indice, "total": total, "texto_no_cliente": primeiro_evento,
                      "fim": fim, **{k: round(v, 3) for k, v in cron.atual.items()}}
@@ -230,7 +238,12 @@ def main() -> None:
     p.add_argument("--cenario", choices=("normal", "lento"), default="normal")
     p.add_argument("--turnos", type=int, default=10)
     p.add_argument("--json", action="store_true")
+    p.add_argument("--log", action="store_true", help="mostra as linhas de log do servidor (inclusive 'turno ...')")
     a = p.parse_args()
+    if a.log:
+        import logging
+
+        logging.basicConfig(level=logging.INFO, format="%(message)s")
     res = asyncio.run(rodar(a.escala, a.cenario, a.turnos))
     if a.json:
         print(json.dumps(res, ensure_ascii=False, indent=1))

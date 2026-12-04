@@ -43,6 +43,8 @@ class Piece:
     prompt_tokens: int | None = None
     completion_tokens: int | None = None
     finish_reason: str = ""
+    # Ao vivo: a tentativa que já mandou texto falhou; quem lê descarta o que recebeu e recomeça.
+    reset: bool = False
 
 
 class NarratorUnavailable(Exception):
@@ -73,6 +75,8 @@ OVERLOAD_MESSAGE = (
     "O servidor do Google está sobrecarregado. Tente de novo daqui a um minuto. Sua história está salva."
 )
 EMPTY_SCENE = "O narrador não devolveu uma cena. Nada foi gravado."
+# Turno ao vivo: as duas tentativas falharam. O turno não é gasto e a vida não muda (nada é gravado).
+NARRADOR_PERDIDO = "O narrador se perdeu. Tente de novo: sua ação, seu turno e sua vida não foram gastos."
 
 
 def unwrap_provider_error(exc: BaseException) -> BaseException:
@@ -567,14 +571,22 @@ def message_text(response: object) -> str:
 
 
 class LiteLLMGateway:
+    # O narrador do turno usa o modo ao vivo (stream(..., live=True)).
+    suporta_ao_vivo = True
+
     def __init__(self, spec: RouterSpec, settings: Settings, complete=None, pause=None):
         self.spec = spec
         self.settings = settings
         self.complete = complete or _litellm_complete
         self.pause = pause or _default_pause
 
-    async def stream(self, route: str, messages: list[dict[str, str]], *, expect: str = "prose", temperature: float | None = None):
+    async def stream(self, route: str, messages: list[dict[str, str]], *, expect: str = "prose",
+                     temperature: float | None = None, live: bool = False):
         attempts = attempts_for(self.settings, route)
+        if live and attempts:
+            async for piece in self._stream_live(attempts, messages, expect=expect, temperature=temperature):
+                yield piece
+            return
         if not attempts:
             if route == "paid":
                 raise NarratorUnavailable(
@@ -621,6 +633,45 @@ class LiteLLMGateway:
                 reason=message,
             )
             failure.transient = True
+        raise failure from last_exc
+
+    async def _stream_live(self, attempts: list[Attempt], messages, *, expect: str, temperature: float | None):
+        """Turno ao vivo: cada pedaço sai na hora em que chega (o jogador lê enquanto o narrador escreve).
+
+        Cada chamada tem ``llm_call_seconds`` (20 s) e ganha **uma** nova tentativa (no modelo reserva,
+        se houver). Se a tentativa que já mandou texto falhar, sai um ``Piece(reset=True)`` para quem lê
+        descartar o rascunho. Duas falhas: ``NarratorUnavailable`` com a mensagem amigável.
+        """
+        tries = [attempts[0], attempts[1] if len(attempts) > 1 else attempts[0]]
+        last_exc: BaseException | None = None
+        last_attempt = tries[0]
+        for number, attempt in enumerate(tries, start=1):
+            deadline = time.monotonic() + self.settings.llm_call_seconds
+            log.info("Narrando ao vivo tentativa=%d provedor=%s modelo=%s", number, attempt.label, attempt.model)
+            pieces: list[Piece] = []
+            sent_text = False
+            try:
+                async for piece in self._stream_attempt(attempt, messages, deadline, expect=expect,
+                                                        temperature=temperature, hard_deadline=True):
+                    pieces.append(piece)
+                    sent_text = sent_text or bool(piece.text)
+                    yield piece
+                if _usable(pieces, expect):
+                    return
+                _log_empty_prose(attempt, pieces)
+                last_exc = TimeoutError("sem prosa")
+            except Exception as exc:
+                last_exc = exc
+                if not is_transient(exc) and not isinstance(exc, (TimeoutError, asyncio.TimeoutError)):
+                    raise self._failure(exc, attempt.label, attempt.model) from exc
+            last_attempt = attempt
+            log.warning("narrador ao vivo falhou tentativa=%d modelo=%s tipo=%s", number, attempt.model,
+                        type(unwrap_provider_error(last_exc)).__name__ if last_exc else "?")
+            if sent_text:
+                yield Piece(reset=True)
+        failure = NarratorUnavailable(NARRADOR_PERDIDO, public=True, provider=last_attempt.label,
+                                      model=last_attempt.model, reason=NARRADOR_PERDIDO)
+        failure.transient = True
         raise failure from last_exc
 
     async def complete_json(
@@ -760,12 +811,23 @@ class LiteLLMGateway:
         *,
         expect: str = "prose",
         temperature: float | None = None,
+        hard_deadline: bool = False,
     ):
-        response = await self._call(
-            attempt, messages, stream=True, deadline=deadline, temperature=temperature, expect=expect
-        )
+        if hard_deadline:
+            # Ao vivo: o prazo do primeiro pedaço vale mesmo se o provedor segurar a conexão sem responder.
+            first = min(self.settings.llm_first_token_live_seconds, max(0.05, deadline - time.monotonic()))
+            response = await asyncio.wait_for(
+                self._call(attempt, messages, stream=True, deadline=time.monotonic() + first,
+                           temperature=temperature, expect=expect),
+                first,
+            )
+        else:
+            response = await self._call(
+                attempt, messages, stream=True, deadline=deadline, temperature=temperature, expect=expect
+            )
         iterator = response.__aiter__()
-        first_wait = min(self.settings.first_token_seconds, max(0.05, deadline - time.monotonic()))
+        first_limit = self.settings.llm_first_token_live_seconds if hard_deadline else self.settings.first_token_seconds
+        first_wait = min(first_limit, max(0.05, deadline - time.monotonic()))
         deadline_first = time.monotonic() + first_wait
         got_text = False
         try:
