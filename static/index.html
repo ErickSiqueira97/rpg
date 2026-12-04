@@ -301,6 +301,16 @@
     </div>
   </section>
 
+  <dialog id="retomar-dialog" class="gravura perfil confirmar" aria-labelledby="retomar-titulo" aria-describedby="retomar-estado">
+    <h2 id="retomar-titulo">Missão salva</h2>
+    <p id="retomar-objetivo"></p>
+    <ul id="retomar-estado" class="retomar-estado"></ul>
+    <div class="confirmar-acoes">
+      <button type="button" class="botao-selo" data-retomar="continuar">Continuar</button>
+      <button type="button" class="botao-secundario" data-retomar="abandonar">Abandonar missão</button>
+    </div>
+  </dialog>
+
   <dialog id="jogar-aviso-deck" class="gravura perfil confirmar" aria-labelledby="jogar-aviso-titulo" aria-describedby="jogar-aviso-texto">
     <h2 id="jogar-aviso-titulo">Seu deck está vazio</h2>
     <p id="jogar-aviso-texto">Sem técnicas no deck, o herói só ataca com a arma. Quer escolher as técnicas antes da missão?</p>
