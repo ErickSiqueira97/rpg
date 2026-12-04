@@ -1985,15 +1985,14 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
         damage = apply_resistance(damage, dmg_type, enemy)
         side_notes.extend(filter(None, [resistance_note(dmg_type, enemy)]))
         enemy["vida"] = max(0, int(enemy.get("vida") or 0) - damage)
+        # Técnica de ataque rola contra a CA do alvo; a CD da técnica só vale para salvaguardas.
         linhas.append(
-            f"✨ Técnica ({rotulo}, {_preco_pe(cost)}, CD {dc}): {used} + {atk_bonus} = {total} vs CA {ac} — {'crítico' if crit else 'acerto'} · {damage} {dmg_type}"
+            f"✨ Técnica ({rotulo}, {_preco_pe(cost)}): ataque {used} + {atk_bonus} = {total} contra CA {ac} — {'crítico' if crit else 'acerto'} · {damage} {dmg_type}"
         )
     else:
         linhas.append(
-            f"✨ Técnica ({rotulo}, {_preco_pe(cost)}, CD {dc}): {'1 natural' if fumble else f'{used} + {atk_bonus} = {total} vs CA {ac}'} — erro"
+            f"✨ Técnica ({rotulo}, {_preco_pe(cost)}): ataque {'1 natural' if fumble else f'{used} + {atk_bonus} = {total}'} contra CA {ac} — erro"
         )
-    if cut:
-        linhas[-1] += f" · teto CD {dc}"
     if side_notes:
         linhas[-1] += " · " + ", ".join(side_notes)
     if cond.ao_atacar(world):

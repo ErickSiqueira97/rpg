@@ -172,3 +172,11 @@ jogador.
   Uma poção (2d4+2, 50 Runas) não desequilibra o nível 1 e ainda sobra a do Guardião como recompensa.
 - **Alternativas**: só esconder a dica sem dar poção (o jogador novo nunca vê a mecânica); dar a poção só
   na primeira missão (mais uma regra escondida).
+
+## 4. Texto das técnicas: CA no ataque, CD na salvaguarda
+
+- **Escolhi**: a linha da técnica de ataque fica "✨ Técnica (Rancor, 1 PE): ataque 12 + 4 = 16 contra CA 12
+  — acerto". A CD só aparece nas técnicas em que o alvo faz salvaguarda (condição e área). Sai também o
+  "teto CD" do ataque (o teto da CD não muda nada num ataque). Na mesa de dados, técnica de condição ou
+  área conta como "CD", não "CA".
+- **Por quê**: SRD 5.2: ataque de magia rola contra a CA; a CD de magia é só para a salvaguarda do alvo.
