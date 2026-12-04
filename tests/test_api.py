@@ -7,6 +7,7 @@ import logging
 from app.config import Settings
 from app.factory import create_app
 from app.llm import NarratorUnavailable
+from app.narrador_unico import PROMPT_UNICO
 from app.story import SYSTEM_PROMPT
 
 SHEET = {
@@ -126,7 +127,10 @@ async def test_cadastro_ficha_saga_e_continuacao(client, app):
     assert "névoa" in saved.json()["resumo"]
 
     package = app.state.gateway.calls[-1][1]
-    assert package[0]["content"] == SYSTEM_PROMPT
+    # NARRADOR_CHAMADA_UNICA=1 (padrão): a ação foi decidida e narrada numa chamada só, com o prompt da
+    # chamada única (as regras do narrador + a classificação + o formato JSON).
+    assert package[0]["content"] == PROMPT_UNICO
+    assert package[0]["content"].startswith(SYSTEM_PROMPT.partition("- Responda só neste formato")[0].rstrip())
     assert "névoa" in package[1]["content"]
     assert any("cais" in item["content"] for item in package)
 
