@@ -118,6 +118,12 @@ class Settings:
     feature_oficina: bool = False
     host: str = "127.0.0.1"
     port: int = 8000
+    # Keep-alive do uvicorn (s). O padrão dele é 5 s, menor que o tempo ocioso do proxy (Traefik do
+    # Easypanel: 90 s+); o proxy reusava uma conexão que o app acabara de fechar -> 502/conexão caída.
+    keep_alive_seconds: int = 75
+    # Comentário SSE ": ping" a cada N s enquanto o turno espera a IA: proxy e rede móvel não cortam o
+    # stream por ociosidade. 0 desliga.
+    sse_ping_seconds: float = 15
     # Contas e pagamentos (docs/pagamentos.md).
     session_ttl_days: int = 30
     pagamentos_gateway: str = "desligado"  # desligado | falso (testes/dev) | mercadopago
@@ -218,6 +224,8 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         feature_oficina=_bool(get("FEATURE_OFICINA")),
         host=get("HOST", "127.0.0.1").strip() or "127.0.0.1",
         port=_int("PORT", get("PORT"), 8000),
+        keep_alive_seconds=_int("KEEP_ALIVE_SECONDS", get("KEEP_ALIVE_SECONDS"), 75),
+        sse_ping_seconds=float(get("SSE_PING_SECONDS", "15") or "15"),
         session_ttl_days=_int("SESSION_TTL_DAYS", get("SESSION_TTL_DAYS"), 30),
         pagamentos_gateway=(get("PAGAMENTOS_GATEWAY", "desligado").strip().lower() or "desligado"),
         mp_access_token=one_secret("MP_ACCESS_TOKEN", get("MP_ACCESS_TOKEN")),

@@ -217,3 +217,49 @@ jogador.
 - **Por quê**: destravar à força quem já consegue voltar tiraria do jogador a chance de continuar a missão.
 - **Contas afetadas**: não tenho acesso ao banco de produção nem ao `data/rpg.sqlite` daqui; a lista sai
   do script em modo leitura (ver RELATORIO-AJUSTES.md).
+
+# Ajustes de turno da versão 98
+
+Branch `ajustes-turno-v98`. Relatório em RELATORIO-AJUSTES.md, seção "Ajustes de turno da versão 98".
+
+## 1. Narrador falha depois que os dados rolaram
+
+- **Escolhi**: se a IA falha (ou devolve cena vazia) **depois** que o motor rolou dados, o turno grava
+  com uma narração curta feita do resultado ("Seu golpe acerta: Guardião sofre 5 de dano. O que você faz
+  agora?"), mais as linhas de mecânica de sempre. O turno conta como turno do dia (é um turno de verdade).
+  Sem dado rolado (conversa, olhar em volta) continua "O narrador se perdeu", nada gravado e o turno devolvido.
+- **Por quê**: o jogador já viu o dado e o dano no cartão; apagar isso e pedir para repetir confunde. Sem dado
+  não houve resultado, então repetir é justo e mais rico que um texto genérico.
+- **Nomes sem artigo**: "Guardião sofre 5 de dano" em vez de "acerta o Guardião", para não errar o gênero
+  ("a Sentinela") em nomes de inimigos.
+- **Reenvio**: a tela manda um `idTurno` por envio; reenviar a mesma frase depois de uma falha usa o mesmo id
+  e o servidor devolve o turno já gravado, sem rolar nem aplicar dano de novo. Uma frase igual digitada
+  **depois** de um turno confirmado é uma ação nova (atacar de novo é legítimo).
+
+## 2. Dado rolado e outra ação
+
+- **Escolhi**: com dados já rolados e outra frase enviada, o servidor **fecha o turno pendente primeiro**
+  (narração curta do resultado, com os mesmos dados, sem IA e **sem gastar turno do dia**) e depois processa
+  a ação nova normalmente. Se o turno fechado encerrar a missão, a ação nova não roda.
+- **Por quê**: o jogador nunca fica travado e o resultado já visto vale exatamente uma vez. Não cobrar o
+  fechamento porque o jogador não pediu esse turno e ele não gastou IA.
+
+## 3. Ação repetida fora de combate
+
+- **Escolhi**: repetir o texto de uma ação que **falhou**, fora de combate e de pé, responde curto ("Insistir
+  do mesmo jeito não muda nada…"), **sem chamar a IA e sem gastar turno**, com 2 a 3 sugestões concretas da
+  cena: pedir ajuda a quem está ali, examinar/usar um objeto do lugar ou da mão, seguir a última pista;
+  completa com "Tentar de outro jeito (não Perícia)" e "Observar melhor". As sugestões viram botões que só
+  preenchem o campo; texto livre continua valendo.
+- **Repetir um sucesso** não é bloqueado (procurar de novo, atacar de novo são ações válidas).
+- **Por quê**: SRD: sem mudar algo, a tentativa repetida dá o mesmo resultado; o jogador precisa de saídas,
+  não de um beco.
+
+## 4. Técnicas: "contra CA X"
+
+- Sem mudança de regra (a v97 já resolvia). Só o quadro da técnica no hub passou de "vs CA" para "contra a CA".
+
+## 5. Estabilidade
+
+- **Escolhi**: keep-alive do servidor em 75 s e um comentário ": ping" no stream a cada 15 s enquanto a IA
+  pensa. Ambos configuráveis (`KEEP_ALIVE_SECONDS`, `SSE_PING_SECONDS`). Não mexi em proxy/Easypanel.

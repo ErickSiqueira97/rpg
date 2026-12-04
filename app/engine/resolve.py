@@ -346,6 +346,7 @@ def _resolve_action(
     world = json.loads(json.dumps(world))
     sheet = json.loads(json.dumps(character.sheet or {}))
     normalizar_vida(world)
+    world.pop("opcoesRepeticao", None)  # sugestões da repetição valem só para o turno em que saíram
     if abertura:
         return empty_resolution(world, sheet)
     bonus = _maybe_bonus_die(world, sheet, action, seed)
@@ -370,6 +371,9 @@ def _resolve_action(
         if isinstance(previous.get("rolagem"), dict):
             previous["rolagem"] = {**previous["rolagem"], "repetida": True}
         previous["semRodada"] = True  # repetir o texto não abre outra rodada
+        previous["repetida"] = True  # o narrador responde curto, sem IA (narrator.py)
+        # Botões de sugestão (a tela mostra no lugar das ideias de sempre); somem no próximo turno.
+        world["opcoesRepeticao"] = opcoes_de_repeticao(world, sheet)
         return previous
 
     _tick_conditions(world)
@@ -937,19 +941,46 @@ def _maybe_crime(character, sheet: dict, world: dict, action: str, seed: str) ->
     return [f"👁️ Furtividade no crime: {used} + {flat} = {stealth_total} — sem testemunhas (pista deixada)."]
 
 
-def alternativas_para_repeticao(world: dict, sheet: dict) -> list[str]:
-    """2 a 3 caminhos diferentes depois de repetir uma ação que falhou (a mensagem nunca é um beco)."""
+def opcoes_de_repeticao(world: dict, sheet: dict) -> list[dict]:
+    """2 a 3 caminhos concretos da cena depois de repetir uma ação que falhou: quem está ali, o que
+    há no lugar, uma pista já achada. Viram botões de sugestão; o jogador pode escrever outra coisa."""
+    from app.engine.objetos import cena_atual, mesmo_local, npcs_presentes, objetos
+
     last = world.get("ultimaRolagem") or {}
     rotulo = str(last.get("rotulo") or "").strip()
-    opcoes = [
-        f"tentar de outro jeito, com outra perícia{f' (não {rotulo})' if rotulo else ''}",
-        "usar algo da mochila ou do lugar (uma ferramenta, uma corda, uma distração)",
-    ]
-    if world.get("pistas"):
-        opcoes.append("usar uma pista que você já descobriu")
-    else:
-        opcoes.append("observar melhor ou procurar outro caminho antes de insistir")
-    return ["Tente algo diferente: " + "; ".join(opcoes[:3]) + "."]
+    opcoes: list[dict] = []
+    npcs = npcs_presentes(world)
+    if npcs:
+        opcoes.append({"id": "ajuda", "rotulo": f"Pedir ajuda a {npcs[0]}",
+                       "texto": f"Peço ajuda a {npcs[0]} com isso."})
+    cena = cena_atual(world)
+    no_lugar = [o for o in objetos(world)
+                if not o.get("portador") and o.get("nome") and (not o.get("local") or mesmo_local(o.get("local"), cena))]
+    carregado = [o for o in objetos(world) if o.get("portador") == "protagonista" and o.get("nome")]
+    if no_lugar:
+        nome = str(no_lugar[0]["nome"])
+        opcoes.append({"id": "objeto", "rotulo": f"Examinar {nome}", "texto": f"Examino {nome} de perto."})
+    elif carregado:
+        nome = str(carregado[0]["nome"])
+        opcoes.append({"id": "objeto", "rotulo": f"Usar {nome}", "texto": f"Uso {nome} para tentar de outro jeito."})
+    pistas = [str(p) for p in world.get("pistas") or [] if p]
+    if pistas:
+        pista = pistas[-1]
+        curta = pista if len(pista) <= 60 else pista[:57].rstrip() + "…"
+        opcoes.append({"id": "pista", "rotulo": "Seguir a última pista", "texto": f"Sigo a pista: {curta}"})
+    if len(opcoes) < 3:
+        opcoes.append({"id": "outro", "rotulo": "Tentar de outro jeito" + (f" (não {rotulo})" if rotulo else ""),
+                       "texto": "Tento de outro jeito: "})
+    if len(opcoes) < 3:
+        opcoes.append({"id": "observar", "rotulo": "Observar melhor",
+                       "texto": "Observo o lugar com atenção, procurando outro caminho."})
+    return opcoes[:3]
+
+
+def alternativas_para_repeticao(world: dict, sheet: dict) -> list[str]:
+    """A mesma lista de opcoes_de_repeticao em uma linha (a mensagem nunca é um beco)."""
+    rotulos = [o["rotulo"][0].lower() + o["rotulo"][1:] for o in opcoes_de_repeticao(world, sheet)]
+    return ["Tente algo diferente: " + "; ".join(rotulos) + "."]
 
 
 def _repeat_failure(world: dict, action: str) -> bool:

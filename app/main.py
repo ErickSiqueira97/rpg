@@ -9,7 +9,9 @@ def main() -> None:
     import uvicorn
 
     settings = app.state.settings
-    uvicorn.run("app.main:app", host=settings.host, port=settings.port, reload=False)
+    # timeout_keep_alive acima do tempo ocioso do proxy: ver Settings.keep_alive_seconds.
+    uvicorn.run("app.main:app", host=settings.host, port=settings.port, reload=False,
+                timeout_keep_alive=settings.keep_alive_seconds)
 
 
 if __name__ == "__main__":
