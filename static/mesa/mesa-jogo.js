@@ -84,9 +84,19 @@ function contarExplicacao(armazem = globalThis.localStorage) {
 }
 
 // Texto do resultado mecânico, só com números do motor.
+// 1 natural de Rancor: o recuo psíquico que o servidor aplicou (resumo.psiquico; psiquicoD6 é o
+// dado). Fora de combate o recuo não derruba (psiquicoPoupado): o texto diz que fica com 1 PV.
+export function textoDoPsiquico(r) {
+  if (!r || !(r.psiquicoD6 || r.psiquico)) return "";
+  if (!r.psiquico) return "1 natural! Sem dano psíquico: fora de combate o recuo não derruba";
+  return `1 natural! -${r.psiquico} de dano psíquico` + (r.psiquicoPoupado ? " (fica com 1 PV)" : "");
+}
+
 export function linhasDoResumo(r) {
-  // Técnica de cura/vigor: o d20 não decide nada, então não há conta a mostrar.
-  if (!r || r.efeito) return [];
+  // Técnica de cura/vigor/utilidade: o d20 não decide nada, então não há conta a mostrar;
+  // só o recuo de Rancor, se o 1 natural veio.
+  if (!r) return [];
+  if (r.efeito) return textoDoPsiquico(r) ? [`D20: ${r.natural}`, textoDoPsiquico(r)] : [];
   const linhas = [];
   const dados = r.dados || [];
   if (dados.length > 1) linhas.push(`D20: ${dados.join(" e ")} (${r.modo}) → ${r.natural}`);
@@ -100,6 +110,7 @@ export function linhasDoResumo(r) {
     linhas.push(`Resultado: ${res}`);
   }
   if (r.dano) linhas.push(`Dano: ${r.dano}`);
+  if (textoDoPsiquico(r)) linhas.push(textoDoPsiquico(r));
   return linhas;
 }
 
@@ -121,7 +132,9 @@ export function placarDoResumo(r) {
   const contra = r.cd != null ? `contra ${r.alvo || "CD"} ${r.cd}` : "";
   const dano = r.dano ? `Dano ${r.dano}` : "";
   const d20 = (r.dados || []).length > 1 ? `d20 ${r.dados.join(" e ")} (${r.modo}) → ${natural}` : `d20 ${natural}`;
-  return { numero, contra, veredito, tom, dano, d20 };
+  const placar = { numero, contra, veredito, tom, dano, d20 };
+  if (textoDoPsiquico(r)) placar.psiquico = textoDoPsiquico(r);
+  return placar;
 }
 
 export function explicaResumo(etapa, resumo) {
@@ -308,6 +321,7 @@ function placarNo(placar, soma, extra) {
     topo.append(selo);
   }
   if (placar.dano) topo.append(no("span", "mesa-placar-dano", placar.dano));
+  if (placar.psiquico) topo.append(no("span", "mesa-placar-dano mesa-psiquico", placar.psiquico));
   if (extra) topo.append(no("span", "mesa-placar-dano", extra));
   return topo;
 }
@@ -511,6 +525,7 @@ export async function jogarPedido(host, pedido, opcoes = {}) {
     const selo = momento === "falha" ? TEXTO_DO_MOMENTO.falha : placar.veredito;
     if (selo) destaque.append(no("span", "mesa-destaque-selo", selo));
     if (placar.dano) destaque.append(no("span", "mesa-destaque-dano", placar.dano));
+    if (placar.psiquico) destaque.append(no("span", "mesa-destaque-dano mesa-psiquico", placar.psiquico));
     if (extra) destaque.append(no("span", "mesa-destaque-dano", extra));
     area.append(destaque);
   };

@@ -15,6 +15,7 @@ ORIGENS = {
     "teste": ("Teste", "jogador"),
     "ataque": ("Seu ataque", "jogador"),
     "tecnica": ("Sua técnica", "jogador"),
+    "recuo": ("Recuo de Rancor", "jogador"),
     "inimigos": ("Ataque inimigo", "inimigo"),
     "oportunidade": ("Ataque de oportunidade", "inimigo"),
     "risco": ("Perigo", "perigo"),
@@ -154,7 +155,7 @@ def montar_pedido(registro: list[dict], base: str, rolagem: dict | None = None) 
             # Ataque inimigo: a conta fechada pelo motor (d20 usado + mod contra a CA) e os PV do herói.
             if quem == "inimigo" and fase == "d20" and isinstance(nota.get("ataque"), dict):
                 atual["ataque"] = dict(nota["ataque"])
-            if quem == "inimigo" and fase == "efeito" and isinstance(nota.get("pv"), dict):
+            if (quem == "inimigo" or origem == "recuo") and fase == "efeito" and isinstance(nota.get("pv"), dict):
                 atual["pv"] = dict(nota["pv"])
             # Iniciativa: d20 + modificador = total, como o motor ordenou.
             if origem == "iniciativa" and nota.get("total") is not None:
@@ -166,7 +167,8 @@ def montar_pedido(registro: list[dict], base: str, rolagem: dict | None = None) 
         atual["dados"].append({"tipo": f"d{lados}", "valor": int(item["valor"])})
 
     # Técnica de cura ou de vigor rola um d20 que não decide nada: não pede esse dado ao jogador.
-    if rolagem.get("tipo") == "tecnica" and rolagem.get("efeito") in {"cura", "vigor"}:
+    # Exceção: o 1 natural de Rancor, que custa PV; o jogador precisa ver o 1 que causou o recuo.
+    if rolagem.get("tipo") == "tecnica" and rolagem.get("efeito") in {"cura", "vigor"} and not rolagem.get("psiquicoD6"):
         grupos = [g for g in grupos if not (g["chave"].endswith("|d20") and _origem(g["chave"].rsplit("|", 1)[0], base) == "tecnica")]
 
     if not grupos:
@@ -218,6 +220,11 @@ def resumo_mecanico(rolagem: dict | None) -> dict | None:
         resumo["efeito"] = rolagem["efeito"]
     if rolagem.get("dano"):
         resumo["dano"] = rolagem["dano"]
+    if rolagem.get("psiquicoD6"):
+        resumo["psiquico"] = int(rolagem.get("psiquico") or 0)
+        resumo["psiquicoD6"] = int(rolagem["psiquicoD6"])
+        if rolagem.get("psiquicoPoupado"):
+            resumo["psiquicoPoupado"] = True
     if mod is None:
         return resumo
     atributo = rolagem.get("atributo")
