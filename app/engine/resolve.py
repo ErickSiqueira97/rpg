@@ -1207,7 +1207,10 @@ def _challenge_pass_with_cost(world: dict, sheet: dict, action: str, key: str, c
     world["desafios"] = challenges
     recoil = world.pop("_recuoRancor", None)
     if recoil and roll is not None:
-        roll["psiquico"] = int(recoil)
+        roll["psiquico"] = int(recoil["psiquico"])
+        roll["psiquicoD6"] = int(recoil["d6"])
+        if recoil["poupado"]:
+            roll["psiquicoPoupado"] = True
     world["ultimaAcao"] = action
     world["ultimaRolagem"] = roll
     world["ultimaLinhas"] = [line]
@@ -1642,18 +1645,41 @@ def _recuo_rancor(world: dict, sheet: dict, via_id: str, used: int, seed: str, m
 
     Vale em todo modo de técnica (ataque, condição, área, utilidade, cura, vigor), no mesmo turno,
     e soma a qualquer outro dano do turno. O d6 sai de um gerador próprio ("|recuo") para não mudar
-    os outros dados da técnica e para a mesa mostrar o dado com o nome certo."""
+    os outros dados da técnica e para a mesa mostrar o dado com o nome certo.
+
+    Proteções de vida (as mesmas do resto do motor):
+    - Fora de combate (nenhum inimigo de pé depois da técnica, inclusive quando ela derrubou o
+      último), o recuo nunca leva abaixo de 1 PV, como o dano de cenário sem aviso: ninguém cai
+      a 0 PV sozinho, sem luta para resolver as salvaguardas contra a morte.
+    - Em combate, segue o dano comum: pode levar a 0 PV, e aí valem caído, salvaguardas contra a
+      morte e o levantar com 1 PV. O recuo nunca é dano massivo (não mata direto na saga Brutal).
+    """
     if via_id != "rancor" or used != 1:
         return []
     origem = seed + "|recuo"
-    recoil = roll_die(roller(origem), 6)
+    rolled = roll_die(roller(origem), 6)
     antes = int(world.get("vida") or 0)
-    _apply_damage(world, recoil, mode=mode, profile=profile, crit=False, sheet=sheet)
+    amount, poupado = rolled, False
+    if not _in_combat(world):
+        amount, poupado = testes.limitar_dano_sem_aviso(world, rolled, avisado=False)
+    else:
+        total = antes + int(world.get("vidaTemp") or 0)
+        amount = min(amount, max(0, total + int(world.get("vidaMax") or 1) - 1))
+    _apply_damage(world, amount, mode=mode, profile=profile, crit=False, sheet=sheet)
     depois = max(0, int(world.get("vida") or 0))
-    # A mesa mostra o d6 como "Recuo de Rancor" com a conta e os PV; o resumo leva o valor.
-    anotar(origem, dano={"mod": 0, "bruto": recoil, "final": recoil, "tipo": "psíquico"}, pv={"antes": antes, "depois": depois})
-    world["_recuoRancor"] = recoil
-    return [f"💥 1 natural! -{recoil} de dano psíquico (Recuo de Rancor, d6 = {recoil}). Vida {depois}/{world.get('vidaMax')}."]
+    # A mesa mostra o d6 como "Recuo de Rancor" com a conta e os PV; o resumo leva o valor aplicado.
+    anotar(origem, dano={"mod": 0, "bruto": amount, "final": amount, "tipo": "psíquico"}, pv={"antes": antes, "depois": depois})
+    world["_recuoRancor"] = {"psiquico": amount, "d6": rolled, "poupado": poupado}
+    vida = f"Vida {depois}/{world.get('vidaMax')}."
+    if amount:
+        linhas = [f"💥 1 natural! -{amount} de dano psíquico (Recuo de Rancor, d6 = {rolled}). {vida}"]
+    else:
+        linhas = [f"💥 1 natural! Recuo de Rancor, d6 = {rolled}, sem dano: fora de combate ele não derruba. {vida}"]
+    if poupado and amount:
+        linhas.append("Fora de combate o recuo não derruba: você fica com 1 PV, ferido mas consciente.")
+    if depois <= 0 and not world.get("morto"):
+        linhas.append("O recuo derruba você a 0 PV: caído, os testes contra a morte começam na próxima ação.")
+    return linhas
 
 
 def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mode: str, profile: str, action: str) -> dict:
@@ -2407,7 +2433,10 @@ def _finish(character, world, sheet, action, linhas, roll, intent, *, success, s
     linhas.extend(_daily_call(world, sheet, roll, intent, success))
     recoil = world.pop("_recuoRancor", None)
     if recoil and roll is not None:
-        roll["psiquico"] = int(recoil)
+        roll["psiquico"] = int(recoil["psiquico"])
+        roll["psiquicoD6"] = int(recoil["d6"])
+        if recoil["poupado"]:
+            roll["psiquicoPoupado"] = True
     world["ultimaAcao"] = action
     world["ultimaRolagem"] = roll
     world["ultimaLinhas"] = list(linhas)
