@@ -1,7 +1,7 @@
 // Mesa no jogo: quais lances pedem clique e o que o resumo mostra.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { etapas, linhasDoResumo, explicaResumo, placarDoResumo, formulaDaEtapa, somaDoResumo, valorDoGrupo, ritmoValido } from "../../static/mesa/mesa-jogo.js";
+import { etapas, linhasDoResumo, explicaResumo, placarDoResumo, formulaDaEtapa, somaDoResumo, valorDoGrupo, ritmoValido, textoDoPsiquico, linhaDoDano } from "../../static/mesa/mesa-jogo.js";
 
 const ataque = [
   { rotulo: "Ataque", quem: "jogador", dados: [{ tipo: "d20", valor: 17 }] },
@@ -147,4 +147,27 @@ test("prévia da loja: exemplo fixo no formato do servidor, tocado pela mesma se
   const efeito = pedidoDeExemplo("efeito");
   assert.equal(efeito.resumo.natural, 20);
   assert.equal(placarDoResumo(efeito.resumo).veredito, "Crítico");
+});
+
+test("1 natural de Rancor: o resumo e o placar mostram o dano psíquico do servidor", () => {
+  const ataque = { tipo: "tecnica", dados: [1], modo: "normal", natural: 1, total: 5, cd: 12, alvo: "CA", resultado: "falha", critico: false, psiquico: 4 };
+  assert.equal(textoDoPsiquico(ataque), "1 natural! -4 de dano psíquico");
+  assert.equal(linhasDoResumo(ataque).at(-1), "1 natural! -4 de dano psíquico");
+  assert.equal(placarDoResumo(ataque).psiquico, "1 natural! -4 de dano psíquico");
+  // Utilidade, cura e vigor não têm conta de d20, mas o recuo aparece.
+  const utilidade = { tipo: "tecnica", dados: [1], modo: "normal", natural: 1, efeito: "utilidade", psiquico: 6 };
+  assert.deepEqual(linhasDoResumo(utilidade), ["D20: 1", "1 natural! -6 de dano psíquico"]);
+  // Sem recuo, nada muda.
+  assert.equal(textoDoPsiquico({ natural: 1 }), "");
+  assert.equal("psiquico" in placarDoResumo({ ...ataque, psiquico: undefined }), false);
+  // O dado do recuo na mesa: conta do servidor e os PV.
+  const recuo = { rotulo: "Recuo de Rancor", dados: [{ tipo: "d6", valor: 4 }], danoConta: { mod: 0, bruto: 4, final: 4, tipo: "psíquico" }, pv: { antes: 20, depois: 16 } };
+  assert.equal(linhaDoDano(recuo), "d6 → 4 de dano · PV 20 → 16");
+});
+
+test("recuo de Rancor fora de combate: o texto diz que o herói fica com 1 PV", () => {
+  const base = { tipo: "tecnica", dados: [1], modo: "normal", natural: 1, efeito: "utilidade" };
+  assert.equal(textoDoPsiquico({ ...base, psiquico: 2, psiquicoD6: 6, psiquicoPoupado: true }), "1 natural! -2 de dano psíquico (fica com 1 PV)");
+  assert.equal(textoDoPsiquico({ ...base, psiquico: 0, psiquicoD6: 4, psiquicoPoupado: true }), "1 natural! Sem dano psíquico: fora de combate o recuo não derruba");
+  assert.deepEqual(linhasDoResumo({ ...base, psiquico: 0, psiquicoD6: 4, psiquicoPoupado: true }).length, 2);
 });

@@ -1205,6 +1205,12 @@ def _challenge_pass_with_cost(world: dict, sheet: dict, action: str, key: str, c
     entry.update({"resolvido": True, "ultimo": "sucesso", "comCusto": True})
     challenges[key] = entry
     world["desafios"] = challenges
+    recoil = world.pop("_recuoRancor", None)
+    if recoil and roll is not None:
+        roll["psiquico"] = int(recoil["psiquico"])
+        roll["psiquicoD6"] = int(recoil["d6"])
+        if recoil["poupado"]:
+            roll["psiquicoPoupado"] = True
     world["ultimaAcao"] = action
     world["ultimaRolagem"] = roll
     world["ultimaLinhas"] = [line]
@@ -1634,6 +1640,48 @@ def _preco_pe(cost: int) -> str:
     return f"-{cost} PE" if cost else "grátis"
 
 
+def _recuo_rancor(world: dict, sheet: dict, via_id: str, used: int, seed: str, mode: str, profile: str) -> list[str]:
+    """Fraqueza da Via Rancor: 1 natural no d20 de qualquer técnica de Rancor causa 1d6 psíquico em si.
+
+    Vale em todo modo de técnica (ataque, condição, área, utilidade, cura, vigor), no mesmo turno,
+    e soma a qualquer outro dano do turno. O d6 sai de um gerador próprio ("|recuo") para não mudar
+    os outros dados da técnica e para a mesa mostrar o dado com o nome certo.
+
+    Proteções de vida (as mesmas do resto do motor):
+    - Fora de combate (nenhum inimigo de pé depois da técnica, inclusive quando ela derrubou o
+      último), o recuo nunca leva abaixo de 1 PV, como o dano de cenário sem aviso: ninguém cai
+      a 0 PV sozinho, sem luta para resolver as salvaguardas contra a morte.
+    - Em combate, segue o dano comum: pode levar a 0 PV, e aí valem caído, salvaguardas contra a
+      morte e o levantar com 1 PV. O recuo nunca é dano massivo (não mata direto na saga Brutal).
+    """
+    if via_id != "rancor" or used != 1:
+        return []
+    origem = seed + "|recuo"
+    rolled = roll_die(roller(origem), 6)
+    antes = int(world.get("vida") or 0)
+    amount, poupado = rolled, False
+    if not _in_combat(world):
+        amount, poupado = testes.limitar_dano_sem_aviso(world, rolled, avisado=False)
+    else:
+        total = antes + int(world.get("vidaTemp") or 0)
+        amount = min(amount, max(0, total + int(world.get("vidaMax") or 1) - 1))
+    _apply_damage(world, amount, mode=mode, profile=profile, crit=False, sheet=sheet)
+    depois = max(0, int(world.get("vida") or 0))
+    # A mesa mostra o d6 como "Recuo de Rancor" com a conta e os PV; o resumo leva o valor aplicado.
+    anotar(origem, dano={"mod": 0, "bruto": amount, "final": amount, "tipo": "psíquico"}, pv={"antes": antes, "depois": depois})
+    world["_recuoRancor"] = {"psiquico": amount, "d6": rolled, "poupado": poupado}
+    vida = f"Vida {depois}/{world.get('vidaMax')}."
+    if amount:
+        linhas = [f"💥 1 natural! -{amount} de dano psíquico (Recuo de Rancor, d6 = {rolled}). {vida}"]
+    else:
+        linhas = [f"💥 1 natural! Recuo de Rancor, d6 = {rolled}, sem dano: fora de combate ele não derruba. {vida}"]
+    if poupado and amount:
+        linhas.append("Fora de combate o recuo não derruba: você fica com 1 PV, ferido mas consciente.")
+    if depois <= 0 and not world.get("morto"):
+        linhas.append("O recuo derruba você a 0 PV: caído, os testes contra a morte começam na próxima ação.")
+    return linhas
+
+
 def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mode: str, profile: str, action: str) -> dict:
     from app.catalog import PE_COST, VIAS
     from app.engine.combat import apply_resistance, resistance_note
@@ -1783,6 +1831,7 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
         temp = sum(roll_die(rng, 4) for _ in range(2)) + 4 + 5 * max(0, circle - 1)
         world["vidaTemp"] = max(int(world.get("vidaTemp") or 0), temp)
         linhas.append(f"✨ Técnica ({rotulo}, {_preco_pe(cost)}): {temp} PV temporários (fica {world['vidaTemp']}).")
+        linhas.extend(_recuo_rancor(world, sheet, via_id, used, seed, mode, profile))
         roll = {"dados": dice, "modo": modo, "usado": used, "total": used + atk_bonus, "cd": dc, "resultado": "sucesso", "margem": 0, "custoPe": cost,
                 "tipo": "tecnica", "rotulo": rotulo, "efeito": "vigor"}
         return _finish(character, world, sheet, "", linhas, roll, intent, success=True, seed=seed, mode=mode, profile=profile, damage_already=True)
@@ -1794,6 +1843,7 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
             healed = max(1, healed // 2)
         world["vida"] = min(int(world.get("vidaMax") or healed), int(world.get("vida") or 0) + healed)
         linhas.append(f"✨ Técnica ({rotulo}, {_preco_pe(cost)}): cura {healed} PV. Vida {world['vida']}/{world['vidaMax']}.")
+        linhas.extend(_recuo_rancor(world, sheet, via_id, used, seed, mode, profile))
         roll = {"dados": dice, "modo": modo, "usado": used, "total": used + atk_bonus, "cd": dc, "resultado": "sucesso", "margem": 0, "custoPe": cost,
                 "tipo": "tecnica", "rotulo": rotulo, "efeito": "cura"}
         return _finish(character, world, sheet, "", linhas, roll, intent, success=True, seed=seed, mode=mode, profile=profile, damage_already=True)
@@ -1805,6 +1855,7 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
         world["utilidadesUsadas"] = [*(world.get("utilidadesUsadas") or []), tecnica["id"]][-20:]
         linhas.append(f"✨ Técnica ({rotulo}, {_preco_pe(cost)}): {desc}.")
         linhas.extend(_utility_effect(world, sheet, efeito, intent, action, rng, dc))
+        linhas.extend(_recuo_rancor(world, sheet, via_id, used, seed, mode, profile))
         if _in_combat(world):
             linhas.extend(_enemy_turn(character, world, sheet, seed + "|inimigos", mode, profile))
         roll = {**base_roll, "total": used, "resultado": "sucesso", "margem": 0, "efeito": "utilidade"}
@@ -1832,6 +1883,7 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
                 hurt = apply_resistance(max(1, sum(roll_die(rng, 6) for _ in range(int(efeito["dano"])))), dmg_type, enemy)
                 enemy["vida"] = max(0, int(enemy.get("vida") or 0) - hurt)
                 linhas.append(f"  {hurt} {dmg_type}.")
+        linhas.extend(_recuo_rancor(world, sheet, via_id, used, seed, mode, profile))
         linhas.extend(_enemy_turn(character, world, sheet, seed + "|inimigos", mode, profile))
         roll = {**base_roll, "total": save_total, "cd": dc, "resultado": "falha" if resisted else "sucesso", "margem": dc - save_total, "efeito": "condicao"}
         return _finish(character, world, sheet, "", linhas, roll, intent, success=not resisted, seed=seed, mode=mode, profile=profile, damage_already=True)
@@ -1864,6 +1916,7 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
                 extra.append(cond.nome(efeito["condicao"]).lower())
             note = " · " + ", ".join(filter(None, extra)) if any(extra) else ""
             linhas.append(f"  {target.get('nome') or 'Alvo'}: {save_used} + {bonus} = {save_used + bonus} — {'metade' if saved else 'cheio'} · {amount} {dmg_type}{note}")
+        linhas.extend(_recuo_rancor(world, sheet, via_id, used, seed, mode, profile))
         linhas.extend(_enemy_turn(character, world, sheet, seed + "|inimigos", mode, profile))
         roll = {**base_roll, "total": full, "resultado": "sucesso", "margem": 0, "dano": total_damage, "efeito": "area"}
         return _finish(character, world, sheet, "", linhas, roll, intent, success=True, seed=seed, mode=mode, profile=profile, damage_already=True)
@@ -1897,11 +1950,8 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
         linhas[-1] += " · " + ", ".join(side_notes)
     if cond.ao_atacar(world):
         linhas.append("Você atacou: deixa de estar escondido.")
-    if fumble and via_id == "rancor":
-        recoil = roll_die(rng, 6)
-        _apply_damage(world, recoil, mode=mode, profile=profile, crit=False, sheet=sheet)
-        linhas.append(f"Recuo de Rancor: {recoil} psíquico em si.")
-    elif fumble and via_id == "engenho":
+    linhas.extend(_recuo_rancor(world, sheet, via_id, used, seed, mode, profile))
+    if fumble and via_id == "engenho":
         world["engenhoTravado"] = True
         linhas.append("Engenho travou no 1 natural.")
 
@@ -2381,6 +2431,12 @@ def _finish(character, world, sheet, action, linhas, roll, intent, *, success, s
         sheet["inspiracaoGanha"] = True
         linhas.append("✨ Inspiração Heroica disponível.")
     linhas.extend(_daily_call(world, sheet, roll, intent, success))
+    recoil = world.pop("_recuoRancor", None)
+    if recoil and roll is not None:
+        roll["psiquico"] = int(recoil["psiquico"])
+        roll["psiquicoD6"] = int(recoil["d6"])
+        if recoil["poupado"]:
+            roll["psiquicoPoupado"] = True
     world["ultimaAcao"] = action
     world["ultimaRolagem"] = roll
     world["ultimaLinhas"] = list(linhas)
