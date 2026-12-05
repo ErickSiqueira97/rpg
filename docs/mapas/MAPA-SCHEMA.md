@@ -17,7 +17,8 @@ Os dois mapas usam **o mesmo formato** e **o mesmo renderizador** (`static/mapa.
     estado: "concluido" | "disponivel" | "atual" | "pendente" | "bloqueado" | "em_breve",
     icone, progresso: { atual, total } | null,
     objetivos: [{ id, titulo, estado: "pendente" | "em_andamento" | "concluido" | "bloqueado" }],
-    acao: { tipo: "abrirAto" | "abrirMissao" | "focar" | "detalhe", id } | null,
+    acao: { tipo: "abrirAto" | "abrirMissao" | "focar" | "detalhe" | "irPara", id, texto? } | null,
+                             // irPara: ponto da missão já visitado; texto = a ação "Volto para ..." que o botão envia
     rotuloEstado,            // o estado em texto no cartão: "Disponível", "Em andamento", "Concluído", "Bloqueado"...
     requisito,               // o que falta para abrir ("Conclua o Ato I"), ou ""
     visitado,                // missão: a partida, onde um objetivo foi cumprido e onde o herói está
@@ -47,7 +48,11 @@ Os dois mapas usam **o mesmo formato** e **o mesmo renderizador** (`static/mapa.
   - Os letreiros da gravura só nomeiam o que o jogador já conhece (título, mar, região, escala).
 - **Dados:** as posições ficam em `data/mapas/`:
   - `saga-1.json`: atos e os 8 lugares, em teia de costura;
-  - `missao-<roteiroId>.json`: a entrada e cada marco no seu lugar.
+  - `missao-<roteiroId>.json`: a entrada e cada marco no seu lugar. Campo opcional `apelidos` em cada
+    ponto: palavras que também levam até ele ("cais", "doca"). O nome do lugar da entrada é o `titulo`;
+    o dos objetivos, o `subtitulo` (app/mapas.py, `pontos_da_missao`).
+  - No mundo, `locaisVisitados` guarda os pontos onde o herói já esteve; voltar a um deles troca a cena
+    no motor (`mover_por_texto`).
 
   `validar_mapas()` garante que todo ato e todo marco de missão tem posição.
 

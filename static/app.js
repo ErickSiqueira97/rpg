@@ -904,6 +904,7 @@ function modoAcesso(modo) {
   document.querySelector("#auth-confirmar").hidden = !criar;
   document.querySelector("#senha2").required = criar;
   document.querySelector("#auth-ajuda").hidden = !criar;
+  conferirUsuario();
   document.querySelector("#senha").autocomplete = criar ? "new-password" : "current-password";
   document.querySelector("#auth-enviar").textContent = criar ? "Criar conta e entrar" : "Entrar";
   // Rótulos diferentes para a senha de quem entra e a de quem cria a conta.
@@ -911,11 +912,34 @@ function modoAcesso(modo) {
   document.querySelector("#auth-erro").textContent = "";
 }
 document.querySelectorAll(".auth-modos [role=tab]").forEach((aba) => aba.addEventListener("click", () => modoAcesso(aba.dataset.modo)));
+// Mesma regra do servidor (app/factory.py, USERNAME): avisa no campo, antes do envio (Fase 0, item 12).
+const USUARIO_VALIDO = /^[A-Za-z0-9_\u00C0-\u024f]{3,24}$/;
+const USUARIO_AVISO = "Use de 3 a 24 letras, números ou _ (sem espaço, hífen ou ponto).";
+function conferirUsuario() {
+  const campo = document.querySelector("#usuario");
+  const valor = campo.value.trim();
+  const ruim = authForm.dataset.modo === "criar" && valor && !USUARIO_VALIDO.test(valor);
+  const proibido = valor.match(/[^A-Za-z0-9_\u00C0-\u024f]/);
+  campo.setCustomValidity(ruim ? USUARIO_AVISO : "");
+  campo.setAttribute("aria-invalid", ruim ? "true" : "false");
+  const ajuda = document.querySelector("#auth-ajuda");
+  ajuda.textContent = ruim && proibido
+    ? "O caractere “" + proibido[0] + "” não é aceito. " + USUARIO_AVISO
+    : "De 3 a 24 letras, números ou _. É o nome que os outros jogadores veem nos duelos.";
+  ajuda.dataset.erro = ruim ? "true" : "false";
+  return !ruim;
+}
+document.querySelector("#usuario").addEventListener("input", conferirUsuario);
 authForm.addEventListener("submit", (event) => {
   event.preventDefault();
   const erro = document.querySelector("#auth-erro");
   erro.textContent = "";
   const criar = authForm.dataset.modo === "criar";
+  if (criar && !conferirUsuario()) {
+    erro.textContent = USUARIO_AVISO;
+    document.querySelector("#usuario").focus();
+    return;
+  }
   if (criar && document.querySelector("#senha").value !== document.querySelector("#senha2").value) {
     erro.textContent = "As duas senhas não são iguais.";
     document.querySelector("#senha2").focus();
@@ -2263,11 +2287,26 @@ async function alterarEquipamentoCidade(action, item) {
 }
 
 document.querySelector("#prep-missao").addEventListener("change", renderizarPreparacao);
-document.querySelector("#prep-iniciar").addEventListener("click", async () => {
+document.querySelector("#prep-iniciar").addEventListener("click", async (evento) => {
+  // Um clique basta (Fase 0, item 14): o botão mostra que está preparando e não aceita um segundo clique.
+  const botao = evento.currentTarget;
+  if (botao.dataset.ocupado === "true") return;
   const roteiroId = document.querySelector("#prep-missao").value;
   if (!(await conferirDeck(cidadePersonagemId))) return;
   const dificuldade = (document.querySelector("input[name=prep-dificuldade]:checked") || {}).value || "normal";
-  criarMissao(cidadePersonagemId, roteiroId, dificuldade).catch((error) => say(error.message));
+  const rotulo = botao.textContent;
+  botao.dataset.ocupado = "true";
+  botao.setAttribute("aria-busy", "true");
+  botao.textContent = "Preparando a missão…";
+  try {
+    await criarMissao(cidadePersonagemId, roteiroId, dificuldade);
+  } catch (error) {
+    say(error.message);
+  } finally {
+    botao.dataset.ocupado = "false";
+    botao.removeAttribute("aria-busy");
+    botao.textContent = rotulo;
+  }
 });
 
 async function arquivarSaga(id) {
@@ -3140,6 +3179,14 @@ document.querySelector("#dicas-primeiro-turno-ok").addEventListener("click", () 
 // em que o assunto acontece (dado e CD, PV, técnica, poção, contra a morte, sair). Não volta depois de vista.
 let tutorialAtual = null;
 let turnosNestaMissao = 0;
+const CHAVE_DICAS_VISTAS = "rpg.dicasVistas";
+// Dica dispensada não volta (Fase 0, item 11): junta as vistas do servidor com as deste aparelho.
+function tutorialComVistasLocais(tutorial) {
+  if (!tutorial || !window.rpgTutorial) return tutorial;
+  let locais = [];
+  try { locais = JSON.parse(localStorage.getItem(CHAVE_DICAS_VISTAS) || "[]"); } catch (_e) { locais = []; }
+  return locais.reduce((t, id) => (t.vistas || []).includes(id) ? t : rpgTutorial.marcarVista(t, id), tutorial);
+}
 let dicaNaTela = "";
 function atualizarTutorial(contexto = {}) {
   const caixa = document.querySelector("#tutorial-dica");
@@ -3158,6 +3205,11 @@ document.querySelector("#tutorial-dica-ok").addEventListener("click", () => {
   document.querySelector("#tutorial-dica").hidden = true;
   if (!id) return;
   tutorialAtual = rpgTutorial.marcarVista(tutorialAtual, id);
+  // Também neste aparelho: se a página recarregar antes de o servidor gravar, a dica não volta.
+  try {
+    const locais = JSON.parse(localStorage.getItem(CHAVE_DICAS_VISTAS) || "[]");
+    localStorage.setItem(CHAVE_DICAS_VISTAS, JSON.stringify([...new Set([...locais, id])]));
+  } catch (_e) { /* sem armazenamento local: fica só a do servidor */ }
   api("/api/eu/preferencias", { method: "POST", body: JSON.stringify({ dicaVista: id }) }).catch(() => {});
 });
 document.querySelector("#tutorial-dica-pular").addEventListener("click", () => {
@@ -3225,7 +3277,7 @@ async function abrirSaga(id, opcoes = {}) {
   if (saga.retomar && saga.retomar.acaoPendente && !document.querySelector("#texto").value) {
     document.querySelector("#texto").value = saga.retomar.acaoPendente;
   }
-  tutorialAtual = saga.tutorial || null;
+  tutorialAtual = tutorialComVistasLocais(saga.tutorial || null);
   turnosNestaMissao = (saga.mensagens || []).filter((m) => (m.papel || m.role) === "player").length;
   atualizarTutorial();
   say("");
@@ -3593,7 +3645,8 @@ function preencherFichaAventura(ficha, mundo) {
     textoLista(powers.especializacao, "Especializações");
   const abilities = (powers.habilidadesNivel1 && powers.habilidadesNivel1.itens || []).map((ability) => ({
     nome: ability.nome
-      + (ability.pendente ? " · escolha pendente" + (ability.escolha ? ": " + ability.escolha : "") : "")
+      // A escolha ainda não existe no jogo (sem efeito no motor): não é um passo que falta (Fase 0, item 13).
+      + (ability.pendente ? " · chega numa próxima atualização" : "")
       + (ability.descricao ? " — " + ability.descricao : ""),
   }));
   preencherLista("#ficha-aventura-habilidades", "#ficha-aventura-habilidades-vazio", abilities);
@@ -3653,9 +3706,7 @@ function preencherFichaAventura(ficha, mundo) {
     (entry.marcos || []).forEach((milestone) => {
       const description = document.createElement("small");
       description.textContent = milestone.nome + ": " + milestone.descricao
-        + (milestone.pendente
-          ? " — escolha pendente" + (milestone.escolha ? ": " + milestone.escolha : "")
-          : "");
+        + (milestone.pendente ? " — chega numa próxima atualização" : "");
       item.append(description);
     });
     track.append(item);

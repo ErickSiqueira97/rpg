@@ -56,6 +56,7 @@ from app.story import (
     update_summary,
     use_character_name,
     validate_narrator_patch,
+    separar_nomes_colados,
 )
 
 ARBITER_PROMPT = """Você é o árbitro de um RPG de texto. Não narre. Responda só um JSON com a intenção da ação.
@@ -559,7 +560,7 @@ class Narrator:
                 parsed = replace(parsed, narrative=curta, beat="Insistiu na mesma ação, sem mudança.", patch={})
                 narracao_de_reserva = True
             elif narracao_de_reserva:
-                reserva_texto = memoria.narrativa_de_reserva(resolved, memory["mundo"])
+                reserva_texto = memoria.narrativa_de_reserva(resolved, memory["mundo"], "" if abertura else (player_text or ""))
                 parsed = replace(parsed, narrative=reserva_texto, beat=reserva_texto, patch={})
             # Validadores da cena (motor, segredos, abertura, memória, sermão). Antes era uma
             # reescrita separada para cada um (até 5 chamadas de IA em série); agora é uma só,
@@ -621,7 +622,7 @@ class Narrator:
                 # Sem reescrita boa: as correções do próprio motor, como antes.
                 if problemas_cena.get("abertura") or problemas_cena.get("memoria"):
                     # Não aceita a contradição nem muda o mundo com base nela.
-                    parsed = replace(parsed, narrative=memoria.narrativa_segura(resolved, locked_world), beat="", patch={})
+                    parsed = replace(parsed, narrative=memoria.narrativa_segura(resolved, locked_world, texto_jogador), beat="", patch={})
                     if problemas_cena.get("memoria"):
                         narracao_valida = False
                 if moralizes(parsed.narrative):
@@ -645,10 +646,14 @@ class Narrator:
                 "A cena se fecha antes de mostrar isso. Tente outra ação."
             )
             narrative = use_character_name(narrative, character.name, user.username)
+            separado = separar_nomes_colados(narrative, [character.name, *[
+                n.get("nome") for n in locked_world.get("npcs") or [] if isinstance(n, dict)]])
+            espacos_corrigidos = separado != narrative
+            narrative = separado
             linhas = [line for line in (resolved.get("linhas") or []) if line]
             if linhas:
                 narrative = "\n".join([*linhas, "", narrative])
-            if output_refusal is not None or linhas or rewritten:
+            if output_refusal is not None or linhas or rewritten or espacos_corrigidos:
                 yield GameEvent("troca", {"texto": narrative})
             patch, engine_updates = validate_narrator_patch(
                 locked_world,
