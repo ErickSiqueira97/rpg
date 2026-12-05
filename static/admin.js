@@ -479,13 +479,13 @@
   document.addEventListener("visibilitychange", function () { if (iniciado) atualizarOnline(); });
 
   // ---------------------------------------------------------------- Narrador hoje
-  // Por provedor, no dia do jogo: configurado (nunca a chave), chamadas, sucessos, falhas por cota (429),
-  // timeout e formato, tokens e a pausa da fila (provedor esgotado fica fora até a hora mostrada).
+  // Por provedor e por slot (provedor:modelo), no dia do jogo: configurado (nunca a chave), chamadas,
+  // sucessos, falhas por cota (429), timeout e formato, tokens, ocupado agora e a pausa de cada slot.
   function hora(segundos) {
     return new Date(segundos * 1000).toLocaleString("pt-BR", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" });
   }
   var MOTIVO_PAUSA = { cota_diaria: "cota do dia", cota_minuto: "limite por minuto", cota_mensal: "créditos do mês",
-                       chave: "chave recusada", modelo: "modelo inexistente" };
+                       chave: "chave recusada", modelo: "modelo inexistente", formato: "falha de formato" };
   function textoPausa(p) {
     if (p.pausaAte) return "Em pausa até " + hora(p.pausaAte) + " (" + (MOTIVO_PAUSA[p.pausaMotivo] || p.pausaMotivo) + ")";
     if (p.modelosEmPausa && p.modelosEmPausa.length) {
@@ -515,6 +515,29 @@
         tr.appendChild(celula("Pausa", textoPausa(p)));
         corpo.appendChild(tr);
       });
+      var corpoSlots = $("narrador-slots");
+      corpoSlots.replaceChildren();
+      (d.slots || []).forEach(function (s) {
+        var tr = el("tr");
+        tr.appendChild(celula("Slot", s.slot));
+        tr.appendChild(celula("Configurado", s.configurado === null ? "–" : (s.configurado ? "Sim" : "Sem chave (ignorado)")));
+        tr.appendChild(celula("Chamadas", String(s.chamadas), "num"));
+        tr.appendChild(celula("Sucessos", String(s.sucessos), "num"));
+        tr.appendChild(celula("Cota", String(s.falhasCota), "num"));
+        tr.appendChild(celula("Timeout", String(s.falhasTimeout), "num"));
+        tr.appendChild(celula("Formato", String(s.falhasFormato), "num"));
+        tr.appendChild(celula("Tokens hoje", String(s.tokens), "num"));
+        var limites = [];
+        if (s.limiteMinuto) limites.push(s.tokensMinuto + "/" + s.limiteMinuto + " tokens/min");
+        if (s.limiteRpm) limites.push(s.pedidosMinuto + "/" + s.limiteRpm + " pedidos/min");
+        if (s.limiteRpd) limites.push(s.pedidosHoje + "/" + s.limiteRpd + " pedidos/dia");
+        tr.appendChild(celula("Minuto / dia", limites.join(" · ") || "–"));
+        tr.appendChild(celula("Ocupado agora", s.concorrencia ? s.ocupadoAgora + " de " + s.concorrencia
+          : (s.ocupadoAgora ? String(s.ocupadoAgora) : "–")));
+        tr.appendChild(celula("Pausado até", s.pausaAte ? "Em pausa até " + hora(s.pausaAte) + " ("
+          + (MOTIVO_PAUSA[s.pausaMotivo] || s.pausaMotivo) + ")" : (s.configurado === false ? "–" : "Livre")));
+        corpoSlots.appendChild(tr);
+      });
       var t = d.total;
       $("narrador-resumo").textContent = (t.chamadas === 0 ? "Nenhuma chamada à IA hoje (" + d.dia + ")."
         : "Hoje (" + d.dia + "): " + t.chamadas + " chamadas à IA, " + t.sucessos + " sucessos, " + t.falhasCota
@@ -535,17 +558,18 @@
       var resultados = (res.dados && res.dados.resultados) || [];
       resultados.forEach(function (r) {
         var tr = el("tr");
-        tr.appendChild(celula("Provedor", r.provedor));
+        tr.appendChild(celula("Slot", r.slot || r.provedor));
         tr.appendChild(celula("Modelo", r.modelo));
         tr.appendChild(celula("Resultado", r.ok ? "OK: " + r.mensagem : "Erro: " + (r.mensagem || r.motivo)
           + (r.status ? " (HTTP " + r.status + ")" : "")));
+        tr.appendChild(celula("JSON", r.ok ? (r.jsonValido ? "Válido" : "Inválido") : "–"));
         tr.appendChild(celula("Tempo", r.segundos.toFixed(1) + " s", "num"));
         corpo.appendChild(tr);
       });
       $("teste-provedores-tabela").hidden = resultados.length === 0;
       var oks = resultados.filter(function (r) { return r.ok; }).length;
       $("teste-provedores-aviso").textContent = (res.dados && res.dados.aviso)
-        || (oks + " de " + resultados.length + " provedores responderam.");
+        || (oks + " de " + resultados.length + " slots responderam.");
       atualizarNarrador();
     }).catch(function () {
       $("teste-provedores-aviso").textContent = "Não foi possível testar agora.";
