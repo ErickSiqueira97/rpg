@@ -23,6 +23,7 @@ herói, na ordem dos assentos, com as rolagens de cada um, e o mestre narra a ro
 from __future__ import annotations
 
 import json
+import secrets
 import uuid
 
 from fastapi import Request
@@ -47,6 +48,15 @@ MAX_MESAS_ABERTAS = 3  # mesas em lobby que uma conta pode ter abertas ao mesmo 
 # Mesma resposta para nome inexistente e para quem não pode ser convidado: não revela se a conta existe.
 CONVITE_NEUTRO = "Não deu para convidar {nome}. Confira o nome exato do jogador."
 MAX_INVOCADOS = 5
+# Saguão (a mesa em lobby): sala parada fecha sozinha; código de convite para mandar no WhatsApp; chat curto.
+SALA_INATIVA_SEGUNDOS = 30 * 60
+SALA_TOQUE_SEGUNDOS = 60  # quem está olhando a sala mantém ela aberta (no máximo 1 gravação por minuto)
+CODIGO_SEGUNDOS = 24 * 3600
+CODIGO_LETRAS = "ABCDEFGHJKLMNPQRSTUVWXYZ"  # sem I e O, que confundem com 1 e 0
+CODIGO_TAMANHO = 6
+CODIGO_TENTATIVAS, CODIGO_JANELA = 10, 600  # erros de código por conta a cada 10 min
+CODIGO_NEUTRO = "Código inválido ou expirado. Peça um novo para quem abriu a sala."
+CHAT_MAX, CHAT_POR_MINUTO, CHAT_GUARDAR = 300, 5, 50
 # Números de cada herói: ficam fora do mundo comum ("local" é a frente onde ele está).
 VITAIS = ("vida", "vidaMax", "vidaTemp", "dadosVida", "pe", "peMax", "energia", "energiaMax", "exaustao", "condicoes",
           "condicaoRodadas", "condicaoSalvar", "condicaoFonte", "usos", "reacaoUsada", "morte", "morto", "causaMorte", "inventario", "equipados", "formas", "zona", "runas",
@@ -101,6 +111,14 @@ CREATE TABLE IF NOT EXISTS grupo_mensagens (
     content TEXT NOT NULL,
     created_at INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS grupo_chat (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    grupo_id TEXT NOT NULL REFERENCES grupos(id),
+    user_id TEXT,
+    texto TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS grupo_chat_grupo ON grupo_chat(grupo_id, id);
 CREATE INDEX IF NOT EXISTS grupo_membros_user ON grupo_membros(user_id, state);
 CREATE INDEX IF NOT EXISTS grupo_mensagens_grupo ON grupo_mensagens(grupo_id, id);
 """
@@ -174,6 +192,8 @@ class GrupoService:
         self.store, self.narrator, self.settings, self.now = store, narrator, settings, now
         self.db = store._db
         self._ocupado: set[str] = set()
+        self.amigos = None  # AmigosService (app/amigos.py) liga isto: bloqueio no convite e "Adicionar amigo"
+        self._erros_codigo: dict[str, list[int]] = {}
         with store._lock:
             self.db.executescript(SCHEMA)
             colunas = {r[1] for r in self.db.execute("PRAGMA table_info(grupos)").fetchall()}
@@ -181,6 +201,9 @@ class GrupoService:
                 self.db.execute("ALTER TABLE grupos ADD COLUMN ato INTEGER NOT NULL DEFAULT 0")
             if "dados_json" not in colunas:
                 self.db.execute("ALTER TABLE grupos ADD COLUMN dados_json TEXT NOT NULL DEFAULT '{}'")
+            if "codigo" not in colunas:
+                self.db.execute("ALTER TABLE grupos ADD COLUMN codigo TEXT NOT NULL DEFAULT ''")
+                self.db.execute("ALTER TABLE grupos ADD COLUMN codigo_expira INTEGER NOT NULL DEFAULT 0")
             self.db.commit()
 
     # ------------------------------------------------------------------ leitura
@@ -247,10 +270,10 @@ class GrupoService:
             nome = " ".join(str(nome or "").split())
             if nome and nome.casefold() not in {n.casefold() for n in nomes} and nome.casefold() != user.username.casefold():
                 nomes.append(nome)
-        if not nomes:
-            raise GrupoErro(400, "sem_convidado", "Convide pelo menos um jogador para abrir a mesa.")
+        # Sem convidado vale: a sala abre e o anfitrião chama amigos com 1 clique ou manda o código.
         if len(nomes) > MAX_JOGADORES - 1:
             raise GrupoErro(400, "lotada", f"Uma mesa tem até {MAX_JOGADORES} jogadores.")
+        self._fechar_paradas()
         abertas = self.db.execute(
             "SELECT COUNT(*) FROM grupos WHERE host_user_id = ? AND state = 'lobby'", (user.id,)
         ).fetchone()[0]
@@ -260,7 +283,7 @@ class GrupoService:
         alvos = []
         for nome in nomes:
             alvo = self.store.user_by_username(nome)
-            if alvo is None:
+            if alvo is None or self._bloqueia(user.id, alvo.id):
                 raise GrupoErro(400, "convite", CONVITE_NEUTRO.format(nome=nome))
             alvos.append(alvo)
         now = self.now()
@@ -283,22 +306,29 @@ class GrupoService:
             raise GrupoErro(409, "estado", "A campanha já começou.")
         nome = " ".join(str(nome or "").split())
         alvo = self.store.user_by_username(nome)
-        if alvo is None:
+        if alvo is None or self._bloqueia(user.id, alvo.id):
             raise GrupoErro(400, "convite", CONVITE_NEUTRO.format(nome=nome))
+        self._sentar(grupo_id, alvo.id)
+        self._des_remover(grupo, alvo.id)  # convite do anfitrião desfaz uma remoção anterior
+        return self.ver(user, grupo_id)
+
+    def _sentar(self, grupo_id: str, alvo_id: str) -> None:
+        """Põe a conta como convidada no primeiro assento livre (convite por nome, por amigo ou por código)."""
         membros = self._membros(grupo_id)
         ativos = [m for m in membros if m["state"] in {"convidado", "aceito"}]
-        if any(m["user_id"] == alvo.id for m in ativos):
+        if any(m["user_id"] == alvo_id for m in ativos):
             raise GrupoErro(409, "ja_na_mesa", "Esse jogador já está na mesa.")
         if len(ativos) >= MAX_JOGADORES:
             raise GrupoErro(400, "lotada", f"Uma mesa tem até {MAX_JOGADORES} jogadores.")
         livres = sorted(set(range(MAX_JOGADORES)) - {m["seat"] for m in ativos})
+        now = self.now()
         with self.store._lock, self.db:
-            self.db.execute("DELETE FROM grupo_membros WHERE grupo_id = ? AND user_id = ?", (grupo_id, alvo.id))
+            self.db.execute("DELETE FROM grupo_membros WHERE grupo_id = ? AND user_id = ?", (grupo_id, alvo_id))
             self.db.execute("DELETE FROM grupo_membros WHERE grupo_id = ? AND seat = ? AND state IN ('recusado', 'saiu')",
                             (grupo_id, livres[0]))
             self.db.execute("INSERT INTO grupo_membros (grupo_id, user_id, seat, state, invited_at) VALUES (?,?,?,?,?)",
-                            (grupo_id, alvo.id, livres[0], "convidado", self.now()))
-        return self.ver(user, grupo_id)
+                            (grupo_id, alvo_id, livres[0], "convidado", now))
+            self.db.execute("UPDATE grupos SET updated_at = ? WHERE id = ? AND state = 'lobby'", (now, grupo_id))
 
     def aceitar(self, user, grupo_id: str, character_id: str) -> dict:
         self._expirar(grupo_id)
@@ -312,6 +342,7 @@ class GrupoService:
         with self.store._lock, self.db:
             self.db.execute("UPDATE grupo_membros SET state = 'aceito', character_id = ? WHERE grupo_id = ? AND user_id = ?",
                             (str(character_id), grupo_id, user.id))
+            self.db.execute("UPDATE grupos SET updated_at = ? WHERE id = ?", (self.now(), grupo_id))
         return self.ver(user, grupo_id)
 
     def sair(self, user, grupo_id: str) -> dict:
@@ -782,6 +813,7 @@ class GrupoService:
 
     # ------------------------------------------------------------------ o que a tela vê
     def listar(self, user) -> dict:
+        self._fechar_paradas()
         rows = self._rows(
             """SELECT g.* FROM grupos g JOIN grupo_membros m ON m.grupo_id = g.id
                WHERE m.user_id = ? AND m.state IN ('convidado', 'aceito') AND g.state IN ('lobby', 'ativo', 'encerrado')
@@ -812,9 +844,12 @@ class GrupoService:
         }
 
     def ver(self, user, grupo_id: str) -> dict:
+        self._fechar_paradas()
         self._expirar(grupo_id)
         grupo = self._grupo(grupo_id)
-        self._membro(grupo_id, user.id)
+        eu_membro = self._membro(grupo_id, user.id)
+        if grupo["state"] == "lobby" and eu_membro["state"] == "aceito" and self.now() - int(grupo["updated_at"]) >= SALA_TOQUE_SEGUNDOS:
+            self._tocar(grupo_id)  # alguém está na sala: ela não fecha por inatividade
         mundo = json.loads(grupo["world_json"] or "{}")
         dados = json.loads(grupo["dados_json"] or "{}")
         herois = (mundo.get("grupo") or {}).get("herois") or {}
@@ -838,6 +873,8 @@ class GrupoService:
                 "frente": h.get("local") if frentes else None, "frenteNome": nome_frente.get(h.get("local") or "", ""),
                 "pronto": bool(acoes.get(m["user_id"]) and acoes[m["user_id"]]["pronto"]),
                 "anfitriao": m["user_id"] == grupo["host_user_id"],
+                # "Adicionar amigo" (fim da campanha e saguão): amigo, enviado, recebido, bloqueado ou vazio.
+                "relacao": self.amigos.relacao(user.id, m["user_id"]) if self.amigos is not None else "",
                 # Selo de pronto de cada um: os outros veem o lacre que a pessoa escolheu.
                 "selo": mesa_equipada(self.store.user_prefs(m["user_id"]), self.store.owned_cosmetics(m["user_id"])).get("selo", "padrao"),
             })
@@ -870,7 +907,241 @@ class GrupoService:
             "mensagens": mensagens,
             "rolagens": json.loads(grupo["rolagens_json"] or "[]"),
             "discordUrl": self.settings.discord_url or None,
+            **self._saguao(user, grupo),
         }
+
+    # ------------------------------------------------------------------ saguão (sala de espera)
+    def _saguao(self, user, grupo) -> dict:
+        campanha = historia_por_id(grupo["script_id"])
+        codigo = ""
+        if grupo["state"] == "lobby" and grupo["host_user_id"] == user.id and int(grupo["codigo_expira"] or 0) > self.now():
+            codigo = grupo["codigo"]
+        nomes = {}
+        chat = []
+        for r in self._rows("SELECT * FROM grupo_chat WHERE grupo_id = ? ORDER BY id DESC LIMIT ?", (grupo["id"], CHAT_GUARDAR))[::-1]:
+            if r["user_id"] and r["user_id"] not in nomes:
+                u = self._usuario(r["user_id"])
+                nomes[r["user_id"]] = u.username if u else ""
+            chat.append({"id": r["id"], "usuario": nomes.get(r["user_id"] or "", ""), "texto": r["texto"],
+                         "sistema": not r["user_id"], "voce": r["user_id"] == user.id})
+        return {
+            "maxJogadores": MAX_JOGADORES,
+            "minimo": max(MIN_JOGADORES, campanha.minimo if campanha else MIN_JOGADORES),
+            "codigo": codigo,
+            "codigoExpira": int(grupo["codigo_expira"] or 0) if codigo else 0,
+            "chat": chat,
+            "fechaEm": int(grupo["updated_at"]) + SALA_INATIVA_SEGUNDOS if grupo["state"] == "lobby" else 0,
+        }
+
+    def _tocar(self, grupo_id: str) -> None:
+        with self.store._lock, self.db:
+            self.db.execute("UPDATE grupos SET updated_at = ? WHERE id = ? AND state = 'lobby'", (self.now(), grupo_id))
+
+    def _fechar_paradas(self) -> None:
+        """Sala (mesa em lobby) sem atividade por 30 min fecha sozinha; o código e os convites vencem junto."""
+        with self.store._lock, self.db:
+            self.db.execute("UPDATE grupos SET state = 'cancelado', codigo = '' WHERE state = 'lobby' AND updated_at < ?",
+                            (self.now() - SALA_INATIVA_SEGUNDOS,))
+
+    def _bloqueia(self, a: str, b: str) -> bool:
+        return bool(self.amigos is not None and self.amigos.bloqueado(a, b))
+
+    def _anfitriao_em_lobby(self, user, grupo_id: str, acao: str):
+        grupo = self._grupo(grupo_id)
+        if grupo["host_user_id"] != user.id:
+            raise GrupoErro(403, "anfitriao", f"Só o anfitrião pode {acao}.")
+        if grupo["state"] != "lobby":
+            raise GrupoErro(409, "estado", "A sala já não está esperando jogadores.")
+        return grupo
+
+    def _alvo_na_mesa(self, grupo_id: str, nome: str, estados: set[str]):
+        alvo = self.store.user_by_username(" ".join(str(nome or "").split()))
+        membro = next((m for m in self._membros(grupo_id) if alvo and m["user_id"] == alvo.id and m["state"] in estados), None)
+        if membro is None:
+            raise GrupoErro(404, "nao_na_mesa", "Esse jogador não está na sala.")
+        return alvo, membro
+
+    def _chat_sistema(self, grupo_id: str, texto: str) -> None:
+        with self.store._lock, self.db:
+            self.db.execute("INSERT INTO grupo_chat (grupo_id, user_id, texto, created_at) VALUES (?, NULL, ?, ?)",
+                            (grupo_id, texto, self.now()))
+        self._podar_chat(grupo_id)
+
+    def _podar_chat(self, grupo_id: str) -> None:
+        with self.store._lock, self.db:
+            self.db.execute("""DELETE FROM grupo_chat WHERE grupo_id = ? AND id NOT IN (
+                                   SELECT id FROM grupo_chat WHERE grupo_id = ? ORDER BY id DESC LIMIT ?)""",
+                            (grupo_id, grupo_id, CHAT_GUARDAR))
+
+    def _dados(self, grupo) -> dict:
+        return json.loads(grupo["dados_json"] or "{}")
+
+    def _des_remover(self, grupo, user_id: str) -> None:
+        dados = self._dados(grupo)
+        if user_id in (dados.get("removidos") or []):
+            dados["removidos"] = [u for u in dados["removidos"] if u != user_id]
+            with self.store._lock, self.db:
+                self.db.execute("UPDATE grupos SET dados_json = ? WHERE id = ?", (json.dumps(dados), grupo["id"]))
+
+    def remover(self, user, grupo_id: str, nome: str) -> dict:
+        grupo = self._anfitriao_em_lobby(user, grupo_id, "remover alguém da sala")
+        alvo, _membro = self._alvo_na_mesa(grupo_id, nome, {"convidado", "aceito"})
+        if alvo.id == user.id:
+            raise GrupoErro(400, "anfitriao", "Para sair, feche a sala ou passe o papel de anfitrião antes.")
+        dados = self._dados(grupo)
+        dados["removidos"] = sorted(set(dados.get("removidos") or []) | {alvo.id})  # o mesmo código não serve mais
+        with self.store._lock, self.db:
+            self.db.execute("UPDATE grupo_membros SET state = 'saiu' WHERE grupo_id = ? AND user_id = ?", (grupo_id, alvo.id))
+            self.db.execute("UPDATE grupos SET dados_json = ?, updated_at = ? WHERE id = ?", (json.dumps(dados), self.now(), grupo_id))
+        self._chat_sistema(grupo_id, f"{alvo.username} foi removido da sala.")
+        return self.ver(user, grupo_id)
+
+    def passar_anfitriao(self, user, grupo_id: str, nome: str) -> dict:
+        grupo = self._grupo(grupo_id)
+        if grupo["host_user_id"] != user.id:
+            raise GrupoErro(403, "anfitriao", "Só o anfitrião pode passar o papel.")
+        if grupo["state"] not in {"lobby", "ativo"}:
+            raise GrupoErro(409, "estado", "Esta mesa já terminou.")
+        alvo, _membro = self._alvo_na_mesa(grupo_id, nome, {"aceito"})
+        if alvo.id == user.id:
+            return self.ver(user, grupo_id)
+        now = self.now()
+        with self.store._lock, self.db:
+            self.db.execute("UPDATE grupos SET host_user_id = ?, codigo = '', codigo_expira = 0, updated_at = ? WHERE id = ?",
+                            (alvo.id, now, grupo_id))
+        self._chat_sistema(grupo_id, f"{alvo.username} agora é o anfitrião.")
+        return self.ver(user, grupo_id)
+
+    def trocar_heroi(self, user, grupo_id: str, character_id: str) -> dict:
+        grupo = self._grupo(grupo_id)
+        membro = self._membro(grupo_id, user.id)
+        if grupo["state"] != "lobby" or membro["state"] != "aceito":
+            raise GrupoErro(409, "estado", "Só dá para trocar o herói na sala, antes de começar.")
+        self._personagem(user.id, character_id)
+        with self.store._lock, self.db:
+            self.db.execute("UPDATE grupo_membros SET character_id = ? WHERE grupo_id = ? AND user_id = ?",
+                            (str(character_id), grupo_id, user.id))
+            self.db.execute("UPDATE grupos SET updated_at = ? WHERE id = ?", (self.now(), grupo_id))
+        return self.ver(user, grupo_id)
+
+    def gerar_codigo(self, user, grupo_id: str) -> dict:
+        """Código de 6 letras (24 h) para mandar no WhatsApp. Gera de novo só se o atual venceu ou se pedirem novo."""
+        grupo = self._anfitriao_em_lobby(user, grupo_id, "gerar o código da sala")
+        now = self.now()
+        if grupo["codigo"] and int(grupo["codigo_expira"] or 0) > now:
+            return self.ver(user, grupo_id)
+        for _ in range(20):
+            codigo = "".join(secrets.choice(CODIGO_LETRAS) for _ in range(CODIGO_TAMANHO))
+            if not self._rows("SELECT 1 FROM grupos WHERE codigo = ? AND codigo_expira > ?", (codigo, now)):
+                break
+        with self.store._lock, self.db:
+            self.db.execute("UPDATE grupos SET codigo = ?, codigo_expira = ?, updated_at = ? WHERE id = ?",
+                            (codigo, now + CODIGO_SEGUNDOS, now, grupo_id))
+        return self.ver(user, grupo_id)
+
+    def _erro_codigo(self, user_id: str) -> None:
+        now = self.now()
+        lista = [t for t in self._erros_codigo.get(user_id, []) if now - t < CODIGO_JANELA] + [now]
+        self._erros_codigo[user_id] = lista
+
+    def entrar_codigo(self, user, codigo: str) -> dict:
+        """Entra na sala pelo código (precisa estar logado). Depois escolhe o herói com /aceitar."""
+        now = self.now()
+        erros = [t for t in self._erros_codigo.get(user.id, []) if now - t < CODIGO_JANELA]
+        if len(erros) >= CODIGO_TENTATIVAS:
+            raise GrupoErro(429, "codigo_tentativas", "Muitas tentativas de código. Espere alguns minutos.")
+        codigo = "".join(ch for ch in str(codigo or "").upper() if ch.isalnum())
+        self._fechar_paradas()
+        rows = self._rows("SELECT * FROM grupos WHERE codigo = ? AND codigo_expira > ? AND state = 'lobby'", (codigo, now)) \
+            if len(codigo) == CODIGO_TAMANHO else []
+        grupo = rows[0] if rows else None
+        if grupo is None or self._bloqueia(user.id, grupo["host_user_id"]) or user.id in (self._dados(grupo).get("removidos") or []):
+            self._erro_codigo(user.id)
+            raise GrupoErro(404, "codigo", CODIGO_NEUTRO)
+        membro = next((m for m in self._membros(grupo["id"]) if m["user_id"] == user.id), None)
+        if membro is not None and membro["state"] in {"convidado", "aceito"}:
+            return self.ver(user, grupo["id"])
+        ativos = [m for m in self._membros(grupo["id"]) if m["state"] in {"convidado", "aceito"}]
+        if len(ativos) >= MAX_JOGADORES:
+            raise GrupoErro(409, "lotada", "Essa sala já está cheia.")
+        self._sentar(grupo["id"], user.id)
+        u = self._usuario(user.id)
+        self._chat_sistema(grupo["id"], f"{u.username if u else 'Alguém'} entrou pelo código.")
+        return self.ver(user, grupo["id"])
+
+    async def chat(self, user, grupo_id: str, texto: str) -> dict:
+        grupo = self._grupo(grupo_id)
+        self._membro(grupo_id, user.id)
+        if grupo["state"] not in {"lobby", "ativo"}:
+            raise GrupoErro(409, "estado", "Esta sala já fechou.")
+        texto = " ".join(str(texto or "").split())
+        if not texto:
+            raise GrupoErro(400, "chat_vazio", "Escreva alguma coisa.")
+        if len(texto) > CHAT_MAX:
+            raise GrupoErro(400, "chat_longo", f"A mensagem pode ter até {CHAT_MAX} caracteres.")
+        now = self.now()
+        recentes = self._rows("SELECT COUNT(*) FROM grupo_chat WHERE grupo_id = ? AND user_id = ? AND created_at > ?",
+                              (grupo_id, user.id, now - 60))[0][0]
+        if recentes >= CHAT_POR_MINUTO:
+            raise GrupoErro(429, "chat_rapido", f"Calma: até {CHAT_POR_MINUTO} mensagens por minuto.")
+        if await self.narrator.moderator.check(texto, "input"):  # a mesma moderação das ações
+            raise GrupoErro(400, "moderacao", "Essa mensagem não pode ser enviada no chat.")
+        with self.store._lock, self.db:
+            self.db.execute("INSERT INTO grupo_chat (grupo_id, user_id, texto, created_at) VALUES (?,?,?,?)",
+                            (grupo_id, user.id, texto, now))
+            self.db.execute("UPDATE grupos SET updated_at = ? WHERE id = ? AND state = 'lobby'", (now, grupo_id))
+        self._podar_chat(grupo_id)
+        return self.ver(user, grupo_id)
+
+    # ------------------------------------------------------------------ consultas para amigos, avisos e ADM
+    def ids_em_campanha(self, ids) -> set[str]:
+        ids = list(ids)
+        if not ids:
+            return set()
+        return {r[0] for r in self._rows(
+            f"""SELECT m.user_id FROM grupo_membros m JOIN grupos g ON g.id = m.grupo_id
+                WHERE g.state = 'ativo' AND m.state = 'aceito' AND m.user_id IN ({','.join('?' * len(ids))})""", ids)}
+
+    def companheiros(self, user_id: str, desde: int) -> list[tuple[str, str]]:
+        """Quem jogou uma campanha em grupo comigo (começada), mais recente primeiro."""
+        rows = self._rows(
+            """SELECT o.user_id, u.username FROM grupo_membros eu
+               JOIN grupos g ON g.id = eu.grupo_id
+               JOIN grupo_membros o ON o.grupo_id = g.id AND o.user_id != eu.user_id
+               JOIN users u ON u.id = o.user_id
+               WHERE eu.user_id = ? AND eu.state IN ('aceito', 'saiu') AND o.state IN ('aceito', 'saiu')
+                 AND o.character_id IS NOT NULL AND eu.character_id IS NOT NULL
+                 AND g.state IN ('ativo', 'encerrado') AND g.updated_at >= ?
+               ORDER BY g.updated_at DESC""", (user_id, desde))
+        vistos, saida = set(), []
+        for r in rows:
+            if r["user_id"] not in vistos:
+                vistos.add(r["user_id"])
+                saida.append((r["user_id"], r["username"]))
+        return saida
+
+    def convites_pendentes(self, user_id: str) -> int:
+        self._fechar_paradas()
+        return int(self._rows(
+            """SELECT COUNT(*) FROM grupo_membros m JOIN grupos g ON g.id = m.grupo_id
+               WHERE m.user_id = ? AND m.state = 'convidado' AND g.state = 'lobby' AND m.invited_at >= ?""",
+            (user_id, self.now() - CONVITE_SEGUNDOS))[0][0])
+
+    def em_andamento(self, user_id: str) -> dict | None:
+        """A campanha em grupo rodando desta conta (para o "Voltar" de quem caiu da internet)."""
+        rows = self._rows(
+            """SELECT g.* FROM grupos g JOIN grupo_membros m ON m.grupo_id = g.id
+               WHERE m.user_id = ? AND m.state = 'aceito' AND g.state = 'ativo' ORDER BY g.updated_at DESC LIMIT 1""", (user_id,))
+        if not rows:
+            return None
+        campanha = historia_por_id(rows[0]["script_id"])
+        return {"id": rows[0]["id"], "titulo": campanha.title if campanha else rows[0]["script_id"]}
+
+    def contadores_admin(self) -> dict:
+        self._fechar_paradas()
+        contagem = {r["state"]: r["n"] for r in self._rows(
+            "SELECT state, COUNT(*) AS n FROM grupos WHERE state IN ('lobby', 'ativo') GROUP BY state")}
+        return {"salasAbertas": int(contagem.get("lobby", 0)), "campanhasGrupo": int(contagem.get("ativo", 0))}
 
 
 def _prompt_arbitro() -> str:
@@ -950,6 +1221,52 @@ def instalar_rotas(app, servico: GrupoService, *, authenticate, error, read_body
 
         async def fn(user):
             return await servico.acao(user, grupo_id, str(body.get("texto") or ""), bool(body.get("pronto")), str(body.get("frente") or ""))
+        return await run(request, fn)
+
+    @app.post("/api/grupos/entrar-codigo")
+    async def grupos_entrar_codigo(request: Request):
+        body = await read_body(request)
+
+        async def fn(user):
+            return servico.entrar_codigo(user, str(body.get("codigo") or ""))
+        return await run(request, fn)
+
+    @app.post("/api/grupos/{grupo_id}/remover")
+    async def grupos_remover(grupo_id: str, request: Request):
+        body = await read_body(request)
+
+        async def fn(user):
+            return servico.remover(user, grupo_id, str(body.get("usuario") or ""))
+        return await run(request, fn)
+
+    @app.post("/api/grupos/{grupo_id}/anfitriao")
+    async def grupos_anfitriao(grupo_id: str, request: Request):
+        body = await read_body(request)
+
+        async def fn(user):
+            return servico.passar_anfitriao(user, grupo_id, str(body.get("usuario") or ""))
+        return await run(request, fn)
+
+    @app.post("/api/grupos/{grupo_id}/heroi")
+    async def grupos_heroi(grupo_id: str, request: Request):
+        body = await read_body(request)
+
+        async def fn(user):
+            return servico.trocar_heroi(user, grupo_id, str(body.get("personagemId") or ""))
+        return await run(request, fn)
+
+    @app.post("/api/grupos/{grupo_id}/codigo")
+    async def grupos_codigo(grupo_id: str, request: Request):
+        async def fn(user):
+            return servico.gerar_codigo(user, grupo_id)
+        return await run(request, fn)
+
+    @app.post("/api/grupos/{grupo_id}/chat")
+    async def grupos_chat(grupo_id: str, request: Request):
+        body = await read_body(request)
+
+        async def fn(user):
+            return await servico.chat(user, grupo_id, str(body.get("texto") or ""))
         return await run(request, fn)
 
     @app.post("/api/grupos/{grupo_id}/narrar")
