@@ -3918,3 +3918,58 @@ body:has(#auth:not([hidden])) > footer { padding-bottom: 4.5rem; }
   /* 6 abas (com Amigos): letra no piso de 12 px e sem espaçamento para "Aventuras" e "Campanha" caberem em 360 px. */
   #lobby .lobby-abas [role="tab"] { letter-spacing: 0; padding-left: 0; padding-right: 0; font-size: 0.75rem; }
 }
+
+/* =====================================================================
+   Responsividade: texto longo nunca estoura a página (360/390/768 px).
+   A causa era texto sem espaço (título da aventura, resumo, missão, narração, nomes) dentro de
+   filhos de flex/grid com min-width automático: o cartão crescia até a largura da palavra e
+   arrastava a página toda para o lado. Aqui o texto quebra onde precisar e os filhos podem encolher.
+   ===================================================================== */
+/* Proteção (a causa real é corrigida abaixo; o clip não cria rolagem e não quebra o sticky). */
+html, body { max-width: 100%; overflow-x: hidden; }
+@supports (overflow-x: clip) { html, body { overflow-x: clip; } }
+img, video, canvas, iframe, table, pre { max-width: 100%; }
+pre, code, kbd, samp { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
+/* Todo texto de conteúdo pode quebrar no meio de uma palavra enorme (só quando não cabe). */
+main :is(p, li, h1, h2, h3, h4, h5, h6, dd, dt, td, th, blockquote, figcaption, summary, legend, label, a, strong, em, span, small, output),
+.modal-conteudo :is(p, li, h2, h3, h4, strong, span), dialog :is(p, li, h2, h3, h4, strong, span) {
+  overflow-wrap: anywhere; word-break: break-word;
+}
+/* Cartões e textos de aventura, missão, narração, log da mesa, chat do grupo, heróis e amigos. */
+#lobby .pendencia p, #lobby .pendencia, #lobby #aventuras .card, #lobby #aventuras-vazias .card,
+#lobby #aventuras .card > *, #lobby #aventuras-vazias .card > *, #lobby #hub-nome, #lobby .hub-cabecalho > *,
+#jogo #saga-titulo, #jogo #objetivo, #jogo #mundo, #jogo #log, #jogo #log *, #jogo .cena-estado > *,
+#grupo-mesa #grupo-titulo, #grupo-mesa #grupo-meta, #grupo-mesa #grupo-log, #grupo-mesa .grupo-msg, #grupo-mesa .grupo-msg *,
+#grupo-mesa .grupo-heroi, #grupo-mesa .grupo-heroi > *, #grupo-mesa .grupo-objetivo, #grupo-mesa #grupo-marcos li, #grupo-mesa #grupo-status,
+#grupo-mesa .saguao-assento, #grupo-mesa .saguao-assento > *, #grupo-mesa .saguao-quem, #grupo-mesa [class*="chat"] li, #grupo-mesa [class*="chat"] p,
+.grupo-cartao, .grupo-cartao > *, .grupo-jogadores, .duelo-cartao > *,
+#amigos .amigo-cartao, #amigos .amigo-cartao > *, #amigos li, #amigos li > *,
+.card > *, .reference-card > * {
+  overflow-wrap: anywhere; word-break: break-word; min-width: 0; max-width: 100%; white-space: normal;
+}
+/* Containers flex/grid desses cartões: os filhos encolhem em vez de empurrar a página. */
+#lobby .pendencias ul { grid-template-columns: minmax(0, 1fr); }
+.cards { grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr)); max-width: 100%; }
+#lobby .pendencia > *, #lobby .hub-cabecalho > *, #grupo-mesa > *, #grupo-mesa .grupo-jogadores > *, #amigos > *, #lobby .lobby-tela > * { min-width: 0; max-width: 100%; }
+#lobby, #jogo, #grupo-mesa, #duelo, #lobby .lobby-tela, #lobby #hub, main#principal { max-width: 100%; min-width: 0; }
+/* "Aventura em andamento" no celular: quebra em até 3 linhas (sem nowrap), o texto completo fica no title. */
+#lobby .pendencias .pendencia p {
+  white-space: normal; text-overflow: clip; overflow-wrap: anywhere; word-break: break-word;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
+}
+
+/* Avisos (toast) sem cobrir a navegação: no celular, acima da barra fixa de abas e da safe area;
+   quando vão para cima, abaixo da barra do topo (Feedback · Loja · Aparência). aviso.js mede as
+   barras e preenche --aviso-baixo e --aviso-topo. */
+.aviso-rapido[data-lado="oposto"] { inset: auto 1rem calc(var(--aviso-baixo, 1rem) + env(safe-area-inset-bottom, 0px)) auto; }
+.aviso-rapido { box-sizing: border-box; top: max(var(--aviso-topo, 1rem), calc(1rem + env(safe-area-inset-top, 0px))); }
+@media (max-width: 47.99rem) {
+  .aviso-rapido { top: auto; bottom: max(var(--aviso-baixo, 4.75rem), calc(1rem + env(safe-area-inset-bottom, 0px))); }
+  .aviso-rapido[data-lado="oposto"] { top: max(var(--aviso-topo, 1rem), calc(1rem + env(safe-area-inset-top, 0px))); bottom: auto; }
+}
+/* Recado do topo ("Missão abandonada…") no lobby: quebra a linha em vez de empurrar "Aparência" para fora. */
+body:has(#lobby:not([hidden])) > .barra-superior:has(#status:not(:empty)) { flex-wrap: wrap; }
+/* Sobrou 1 jogador na campanha em grupo: encerrar ou continuar sozinho. */
+.grupo-sozinho:not([hidden]) { margin: 0.5rem 0 0.75rem; padding: 0.6rem 0.8rem; border: 1px solid var(--ouro, #c2a15a); border-left-width: 3px; }
+.grupo-sozinho p { margin: 0 0 0.5rem; overflow-wrap: anywhere; }
+.grupo-sozinho .acao-botoes { display: flex; flex-wrap: wrap; gap: 0.5rem; }

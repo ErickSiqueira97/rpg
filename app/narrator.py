@@ -15,6 +15,7 @@ from app.db import AberturaJaGravada, Store
 from app.gate import Gate, GateFull, GateTimeout
 from app.llm import (
     USO_DO_TURNO,
+    resumo_da_ia,
     NarratorUnavailable,
     extrair_json,
     log_narrator_failure,
@@ -827,7 +828,8 @@ class Narrator:
                     "objetivoStatus": world.get("objetivoStatus") or "ativa",
                     "objetivoOriginal": world.get("objetivoOriginal"),
                     "recompensa": premio_guardiao["linha"] if premio_guardiao else None,
-                    "modelo": model or route,
+                    # Quem narrou (igual à mesa em grupo): provedor, modelo e o motivo quando houve fallback.
+                    **resumo_da_ia(USO_DO_TURNO.get(), model, route, reserva=narracao_de_reserva and not repetida),
                     "rota": route,
                     "tokensEstimados": package.estimated_tokens,
                     "tokensResposta": estimate_tokens(narrative),

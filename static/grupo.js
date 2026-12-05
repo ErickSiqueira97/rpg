@@ -15,6 +15,14 @@
   let ultimaMensagem = 0;
   // Ids já desenhados na crônica: refresh, reconexão ou duas respostas cruzadas não repetem texto.
   const mensagensVistas = new Set();
+  // Texto do mestre já desenhado: a mesma narração (abertura) nunca aparece duas vezes no log, nem se
+  // chegar com outro id numa resposta cruzada do polling.
+  const narracoesVistas = new Set();
+  // "Taro (novato_solo11)": heróis de nome igual ficam distinguíveis pelo nome de usuário.
+  function quem(nome, usuario) {
+    if (!nome) return usuario || "";
+    return usuario && usuario !== nome ? nome + " (" + usuario + ")" : nome;
+  }
 
   function el(tag, props, filhos) {
     const n = document.createElement(tag);
@@ -165,6 +173,7 @@
     amigosPedidoEm = 0;
     ultimaMensagem = 0;
     mensagensVistas.clear();
+    narracoesVistas.clear();
     $("#lobby").hidden = true;
     $("#jogo").hidden = true;
     $("#duelo").hidden = true;
@@ -252,11 +261,16 @@
     const novas = d.mensagens.filter((m) => m.id > ultimaMensagem && !mensagensVistas.has(m.id));
     novas.forEach((m) => {
       mensagensVistas.add(m.id);
+      ultimaMensagem = Math.max(ultimaMensagem, m.id);
+      if (m.papel === "narrador") {
+        const chave = String(m.texto || "").trim();
+        if (narracoesVistas.has(chave)) return;
+        narracoesVistas.add(chave);
+      }
       const p = el("div", { className: "grupo-msg grupo-" + m.papel });
-      if (m.papel === "jogador") p.append(el("strong", { textContent: m.nome + ": " }));
+      if (m.papel === "jogador") p.append(el("strong", { textContent: quem(m.nome, m.usuario) + ": " }));
       p.append(el("span", { textContent: m.texto }));
       log.append(p);
-      ultimaMensagem = Math.max(ultimaMensagem, m.id);
     });
     if (novas.length) log.scrollTop = log.scrollHeight;
     encenar(d);
@@ -270,8 +284,12 @@
     $("#grupo-sair").textContent = d.estado === "lobby" ? (d.anfitriao ? "Fechar a sala" : "Sair da sala") : "Sair da mesa";
     $("#grupo-sair").hidden = d.estado === "encerrado" || d.estado === "cancelado";
     if (d.estado === "encerrado") {
-      $("#grupo-fim-texto").textContent = d.resultado === "vitoria" ? "Campanha concluída! Cada herói recebeu XP e Runas." : "A campanha terminou.";
+      const fins = { vitoria: "Campanha concluída! Cada herói recebeu XP e Runas.", abandonada: "Todos deixaram a mesa. A campanha foi encerrada.",
+        inativa: "A campanha foi encerrada depois de 30 minutos sem nenhuma ação.", encerrada: "A campanha foi encerrada." };
+      $("#grupo-fim-texto").textContent = fins[d.resultado] || "A campanha terminou.";
     }
+    // Sobrou só você: encerrar ou continuar sozinho (a mesa não trava esperando quem saiu).
+    $("#grupo-sozinho").hidden = !(d.estado === "ativo" && d.sozinho && !d.sozinhoDecidido);
     if (d.estado === "cancelado") $("#grupo-fim-texto").textContent = "Esta sala fechou (o anfitrião fechou ou ficou 30 minutos parada).";
     fimAmigos(d);
     if (d.estado === "lobby") saguao(d);
@@ -282,7 +300,7 @@
       texto.disabled = pronto || d.narrando;
       $("#grupo-pronto").textContent = pronto ? "Desmarcar pronto" : "Marcar pronto";
       $("#grupo-pronto").classList.toggle("botao-secundario", pronto);
-      const faltam = d.jogadores.filter((j) => j.estado === "aceito" && !j.pronto && (j.vida == null || j.vida > 0)).map((j) => j.nome || j.usuario);
+      const faltam = d.jogadores.filter((j) => j.estado === "aceito" && !j.pronto && (j.vida == null || j.vida > 0)).map((j) => quem(j.nome, j.usuario));
       $("#grupo-status").textContent = d.narrando ? "O mestre está narrando a rodada…"
         : (faltam.length ? "Faltam: " + faltam.join(", ") + "." : "Todos prontos.");
       $("#grupo-narrar").hidden = !d.anfitriao || d.narrando || !d.jogadores.some((j) => j.pronto);
@@ -535,6 +553,16 @@
     const d = await api("/api/grupos/" + mesaAtual.id + "/narrar", { method: "POST", body: "{}" });
     mesaAtual = d;
     renderizar(d);
+  }));
+  $("#grupo-sozinho-continuar").addEventListener("click", () => acao(async () => aplicar(await post("/sozinho", { escolha: "continuar" }))));
+  $("#grupo-sozinho-encerrar").addEventListener("click", () => acao(async () => {
+    const ok = await rpgConfirmar({
+      titulo: "Encerrar a campanha?",
+      texto: "A campanha termina aqui, sem recompensa desta noite. Seu herói, a ficha e os itens continuam.",
+      confirmar: "Encerrar",
+      cancelar: "Continuar jogando",
+    });
+    if (ok) aplicar(await post("/sozinho", { escolha: "encerrar" }));
   }));
   $("#grupo-iniciar").addEventListener("click", () => acao(async () => {
     $("#grupo-iniciar").disabled = true;

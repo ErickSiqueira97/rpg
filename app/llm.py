@@ -774,6 +774,36 @@ def attempts_for(settings: Settings, route: str) -> list[Attempt]:
 USO_DO_TURNO: ContextVar[list | None] = ContextVar("uso_do_turno", default=None)
 
 
+def resumo_da_ia(uso: list | None, modelo: str = "", rota: str = "", reserva: bool = False) -> dict:
+    """Quem narrou, para a resposta do turno (solo e grupo): provedor, modelo e o motivo do fallback.
+
+    - provedor/modelo: o último que respondeu "ok" no uso do turno; sem uso registrado (gateway falso
+      ou antigo), o prefixo do modelo devolvido ("gemini/..." -> "gemini").
+    - motivo: vazio quando o primeiro da fila respondeu; com fallback, as falhas antes dele
+      ("gemini: cota; groq: timeout"). Narração de reserva (sem IA) vira provedor "motor".
+    Nenhuma chave nem texto do provedor entra aqui: só nomes e o motivo curto."""
+    uso = [u for u in (uso or []) if isinstance(u, dict)]
+    certas = [u for u in uso if u.get("motivo") == "ok"]
+    falhas: list[str] = []
+    for u in uso:
+        motivo = str(u.get("motivo") or "")
+        if motivo in {"ok", "pendente", ""}:
+            continue
+        item = f"{u.get('provedor') or provider_of(str(u.get('modelo') or ''))}: {motivo}"
+        if item not in falhas:
+            falhas.append(item)
+    if certas:
+        provedor = str(certas[-1].get("provedor") or provider_of(str(certas[-1].get("modelo") or "")))
+        modelo = str(certas[-1].get("modelo") or modelo or rota)
+    else:
+        modelo = modelo or rota
+        provedor = provider_of(modelo) if modelo and modelo != rota else ""
+    if reserva and not certas:
+        provedor = "motor"
+        falhas = falhas or ["sem resposta da IA: narração de reserva"]
+    return {"provedor": provedor or (provider_of(rota) if rota else ""), "modelo": modelo, "motivo": "; ".join(falhas)}
+
+
 def message_text(response: object) -> str:
     choices = response.get("choices") if isinstance(response, dict) else getattr(response, "choices", None)
     if not choices:

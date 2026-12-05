@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap">
   <link rel="stylesheet" href="/static/styles.css?v=11">
-  <link rel="stylesheet" href="/static/gravura.css?v=103">
+  <link rel="stylesheet" href="/static/gravura.css?v=104">
   <link rel="stylesheet" href="/static/mapa.css?v=20">
   <link rel="stylesheet" href="/static/mesa/mesa.css?v=21">
   <script src="/static/tema.js?v=6"></script>
@@ -755,6 +755,13 @@
             </form>
           </section>
         </div>
+        <div id="grupo-sozinho" class="grupo-sozinho" role="status" hidden>
+          <p>Os outros jogadores saíram. Você pode encerrar a campanha aqui ou continuar sozinho: a mesa segue a cada ação sua.</p>
+          <div class="acao-botoes">
+            <button type="button" id="grupo-sozinho-continuar">Continuar sozinho</button>
+            <button type="button" id="grupo-sozinho-encerrar" class="botao-secundario">Encerrar a campanha</button>
+          </div>
+        </div>
         <form id="grupo-acao" hidden>
           <div id="grupo-frente-caixa" class="grupo-frente-caixa" hidden>
             <label for="grupo-frente">Sua frente</label>
@@ -1011,7 +1018,7 @@
   <script src="/static/arte.js?v=6"></script>
   <script src="/static/cosmeticos.js?v=2"></script>
   <script src="/static/retrato.js?v=10"></script>
-  <script src="/static/aviso.js?v=3"></script>
+  <script src="/static/aviso.js?v=4"></script>
   <script src="/static/inventario.js?v=27"></script>
   <script src="/static/tecnicas.js?v=3"></script>
   <script src="/static/loja.js?v=10"></script>
@@ -1023,7 +1030,7 @@
   <script src="/static/tutorial.js?v=2"></script>
   <script src="/static/app.js?v=99"></script>
   <script src="/static/duelos.js?v=25"></script>
-  <script src="/static/grupo.js?v=18"></script>
+  <script src="/static/grupo.js?v=19"></script>
   <script src="/static/amigos.js?v=1"></script>
 </body>
 </html>
