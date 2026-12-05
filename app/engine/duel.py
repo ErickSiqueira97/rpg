@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from app.engine.combat import weapon_profile
-from app.engine.math import armor_class_cap, attack_bonus_cap, clamp, modifier, proficiency
+from app.engine.math import armor_class_cap, attack_bonus_cap, bonus_de_iniciativa, clamp, modifier, proficiency
 from app.engine.rng import roller
 from app.engine.sheet import CLASSES, armor_class, extra_attacks, hp_at_level_one, hp_per_level
 
@@ -64,7 +64,7 @@ def make_profile(
         "vidaMax": hp,
         "ca": ac,
         "ataque": bonus,
-        "iniciativa": modifier(attrs.get("agilidade", 10)),
+        "iniciativa": bonus_de_iniciativa(attrs),
         "dado": sides,
         "mod": modifier(ability),
         "ataques": extra_attacks(class_id, level),

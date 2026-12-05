@@ -11,7 +11,12 @@
     "subtitulo": "Porto de Véspera",
     "x": 140,
     "y": 560,
-    "titulo": "Cais de Véspera"
+    "titulo": "Cais de Véspera",
+    "apelidos": [
+      "cais",
+      "doca",
+      "píer"
+    ]
   },
   "objetivos": [
     {
@@ -19,21 +24,30 @@
       "subtitulo": "Escadaria do farol",
       "x": 420,
       "y": 400,
-      "pendente": "Investigar o farol"
+      "pendente": "Investigar o farol",
+      "apelidos": [
+        "escada"
+      ]
     },
     {
       "marco": "guardiaoDerrotado",
       "subtitulo": "Galeria da lanterna",
       "x": 640,
       "y": 230,
-      "pendente": "Passar pelo Guardião"
+      "pendente": "Passar pelo Guardião",
+      "apelidos": [
+        "lanterna"
+      ]
     },
     {
       "marco": "escolhaFinal",
       "subtitulo": "Topo do farol",
       "x": 840,
       "y": 120,
-      "pendente": "Decidir o destino da caixa"
+      "pendente": "Decidir o destino da caixa",
+      "apelidos": [
+        "torre"
+      ]
     }
   ]
 }
