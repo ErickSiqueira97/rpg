@@ -59,10 +59,9 @@ ROTEIRO = {
 
 def _da_vez(messages):
     texto = (messages[-1].get("content") or "").lower()
-    if "ação do jogador" in texto or "acao" in texto or True:
-        for chave, passo in ROTEIRO.items():
-            if chave and chave in texto:
-                return passo
+    for chave, passo in ROTEIRO.items():
+        if chave and chave in texto:
+            return passo
     return ROTEIRO[""]
 
 
@@ -117,7 +116,6 @@ async def test_missao_do_farol_de_ponta_a_ponta(tmp_path, dados_no_maximo):
         async def agir(texto):
             r = await client.post(url, headers=h, json={"texto": texto})
             assert r.status_code == 200, r.text
-            print("DBG", texto, "\n", r.json()["narrativa"])
             return r.json()
 
         abertura = (await client.post(url, headers=h, json={"abertura": True})).json()
@@ -314,3 +312,84 @@ def test_acordo_recusado_vira_combate(monkeypatch):
     res = _negociar(_guardiao_alerta())
     assert "Iniciativa" in "\n".join(res.get("linhas") or [])
     assert (res["mundo"].get("iniciativa") or {}).get("ativa")
+
+
+# --------------------------------------------------------------------------- itens 3 e 4: teste e iniciativa
+
+
+def _intencao(**extra):
+    return {**INTENCAO_ACORDO, "intencao": "teste", **extra}
+
+
+def test_andar_sem_ser_notado_e_furtividade_mesmo_que_o_arbitro_escolha_outra():
+    from app.engine.dados import resumo_mecanico
+    from app.engine.resolve import resolve_action
+
+    world = initial_world(_heroi(), STARTER)
+    res = resolve_action(character=_heroi(), world=world, action="Avanço com cuidado, tentando não ser notado.",
+                         intent=_intencao(pericia="sobrevivencia", atributo="percepcao"), seed="furtivo",
+                         mode="missao", profile="normal", abertura=False, now=0)
+    rolagem = res["rolagem"]
+    assert rolagem["rotulo"] == "Furtividade"
+    assert rolagem["atributo"] == "agilidade"
+    assert resumo_mecanico(rolagem)["modificadores"][0]["rotulo"] == "Agilidade"
+    titulo = next(g["rotulo"] for g in res["mesa"]["grupos"] if g["rotulo"].startswith("Teste"))
+    assert titulo == "Teste de Furtividade"
+
+
+def test_rastros_escondidos_nao_viram_furtividade():
+    from app.engine.resolve import resolve_action
+
+    res = resolve_action(character=_heroi(), world=initial_world(_heroi(), STARTER),
+                         action="Procuro rastros escondidos na trilha.",
+                         intent=_intencao(pericia="sobrevivencia", atributo="percepcao"), seed="rastro",
+                         mode="missao", profile="normal", abertura=False, now=0)
+    assert res["rolagem"]["rotulo"] == "Sobrevivência"
+
+
+def test_iniciativa_igual_na_ficha_na_mesa_e_no_texto():
+    from app.engine.math import bonus_de_iniciativa
+    from app.engine.resolve import resolve_action
+    from app.factory import _character_detail
+
+    heroi = _heroi()
+    ficha = _character_detail(heroi.attributes, heroi.sheet, "Errante")
+    stat = next(s for s in ficha["estatisticas"] if s["id"] == "iniciativa")
+    res = resolve_action(character=heroi, world=_guardiao_alerta(), action="Observo o guardião com atenção.",
+                         intent=_intencao(pericia="percepcao", atributo="percepcao"), seed="ini",
+                         mode="missao", profile="normal", abertura=False, now=0)
+    conta = next(g["iniciativaConta"] for g in res["mesa"]["grupos"] if g["rotulo"] == "Sua iniciativa")
+    heroi_na_ordem = next(i for i in res["mundo"]["iniciativa"]["ordem"] if i["heroi"])
+    bonus = bonus_de_iniciativa(heroi.attributes)
+    assert stat["valor"] == conta["mod"] == heroi_na_ordem["mod"] == bonus == 3
+    assert stat["formula"] == "Iniciativa = d20 + Agilidade +3"
+    assert f"(d20 {heroi_na_ordem['d20']} + 3)" in res["linhas"][0]
+
+
+# --------------------------------------------------------------------------- itens 6 e 9: sugestões
+
+def _app_js():
+    from pathlib import Path
+
+    return (Path(__file__).resolve().parent.parent / "static" / "app.js").read_text(encoding="utf-8")
+
+
+def test_sugestao_de_conversa_so_com_quem_esta_na_cena():
+    assert 'const npc = (mundo.npcs || []).find((n) => n && n.nome && n.presente !== false);' in _app_js()
+
+
+def test_mundo_publico_marca_quem_nao_esta_na_cena():
+    from app.engine.npcs import mundo_publico
+
+    world = initial_world(_heroi(), STARTER)
+    world["local"] = "Topo do farol"
+    world["npcs"] = [{"nome": "Maíra", "local": "Cais de Véspera"}]
+    assert mundo_publico(world)["npcs"][0]["presente"] is False
+
+
+def test_negociar_com_o_guardiao_tem_artigo():
+    from app.engine.combate_vivo import opcoes_de_combate
+
+    opcoes = {o["id"]: o for o in opcoes_de_combate(_guardiao_alerta())}
+    assert opcoes["negociar"]["texto"] == "Baixo a arma e proponho um acordo ao Guardião do Farol de Véspera."
+    assert opcoes["atacar"]["texto"].startswith("Ataco o Guardião")

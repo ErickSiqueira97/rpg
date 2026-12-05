@@ -74,7 +74,7 @@
       }
       if (resultado && resultado.ok) {
         // Só limpa se o campo ainda tem o que foi enviado: o que o jogador digitou depois fica.
-        if (payload.texto && campo.value.trim() === payload.texto) campo.value = "";
+        if (payload.texto && campo.value.replace(/[ \t]{2,}/g, " ").trim() === payload.texto) campo.value = "";
         mostrar("");
         return true;
       }
@@ -85,7 +85,8 @@
 
     // A única porta de entrada para a ação escrita: clique em "Agir" e Enter chamam esta função.
     function enviarDoCampo() {
-      const texto = campo.value.trim();
+      // Sugestão + texto digitado não deixa espaço duplo ("Falo com Maíra:  e pergunto").
+      const texto = campo.value.replace(/[ \t]{2,}/g, " ").trim();
       if (!texto) {
         mostrar(VAZIO, "erro");
         campo.focus();

@@ -293,8 +293,9 @@
       no.itens.forEach((item) => ul.append(h("li", null, item)));
       p.append(ul);
     }
-    if (no.acao && ["abrirAto", "abrirMissao"].includes(no.acao.tipo) && inst.onAcao) {
-      const b = h("button", "botao-contorno", "Ir para a aventura");
+    if (no.acao && ["abrirAto", "abrirMissao", "irPara"].includes(no.acao.tipo) && inst.onAcao) {
+      // irPara: ponto da missão já visitado; o clique manda a ação de voltar para lá (o motor troca a cena).
+      const b = h("button", "botao-contorno", no.acao.tipo === "irPara" ? "Ir para cá" : "Ir para a aventura");
       b.type = "button";
       b.addEventListener("click", () => inst.onAcao(no.acao, no));
       p.append(b);
