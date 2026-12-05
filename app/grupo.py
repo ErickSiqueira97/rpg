@@ -875,6 +875,7 @@ class GrupoService:
                 "anfitriao": m["user_id"] == grupo["host_user_id"],
                 # "Adicionar amigo" (fim da campanha e saguão): amigo, enviado, recebido, bloqueado ou vazio.
                 "relacao": self.amigos.relacao(user.id, m["user_id"]) if self.amigos is not None else "",
+                "personagemId": m["character_id"] if m["user_id"] == user.id else None,
                 # Selo de pronto de cada um: os outros veem o lacre que a pessoa escolheu.
                 "selo": mesa_equipada(self.store.user_prefs(m["user_id"]), self.store.owned_cosmetics(m["user_id"])).get("selo", "padrao"),
             })

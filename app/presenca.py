@@ -24,6 +24,7 @@ TELAS = {
     "lobby-aventuras": "Lobby: Aventuras",
     "lobby-duelos": "Lobby: Duelos",
     "lobby-grupo": "Lobby: Grupo",
+    "lobby-amigos": "Lobby: Amigos",
     "loja": "Loja",
     "aventura": "Aventura",
     "duelo": "Mesa de duelo",
