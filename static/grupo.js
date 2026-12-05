@@ -136,7 +136,17 @@
         $("#grupo-historia").dispatchEvent(new Event("change"));
         catalogo();
       } },
+      // A história escolhida tem "Abrir esta sala" à vista, e o banner dela abre o mesmo "Abrir esta sala?".
+      acao: escolhida === x.id ? { texto: "Abrir esta sala", aoClicar: pedirSala } : null,
+      aoClicarBanner: escolhida === x.id ? pedirSala : null,
     })));
+  }
+
+  // Mesmo caminho do botão "Criar sala": valida o formulário (herói escolhido) e abre o diálogo.
+  function pedirSala() {
+    const form = $("#grupo-form");
+    if (form.requestSubmit) form.requestSubmit();
+    else form.dispatchEvent(new Event("submit", { cancelable: true }));
   }
 
   $("#grupo-historia").addEventListener("change", () => {
@@ -373,6 +383,11 @@
     iniciar.hidden = !d.anfitriao;
     iniciar.disabled = aceitos.length < (d.minimo || 2);
     iniciar.title = iniciar.disabled ? "Precisa de pelo menos " + (d.minimo || 2) + " prontos" : "";
+    // O title não aparece no toque: o motivo fica escrito na tela.
+    const aviso = $("#grupo-iniciar-aviso");
+    aviso.hidden = iniciar.hidden || !iniciar.disabled;
+    aviso.textContent = aviso.hidden ? "" : "Precisa de pelo menos " + (d.minimo || 2) + " prontos para começar (agora: " + aceitos.length + ").";
+    $("#saguao-codigo").hidden = !d.anfitriao;
     // Chamar o grupo (só o anfitrião): amigos com 1 clique, nome e código.
     $("#saguao-convidar").hidden = !d.anfitriao;
     if (d.anfitriao) {
@@ -407,8 +422,14 @@
   function linkConvite(cod) {
     return location.origin + "/?sala=" + encodeURIComponent(cod);
   }
+  // Sala que ficou sem código (passaram o anfitrião para você ou o código venceu): gera sozinho uma vez.
+  let codigoPedidoPara = "";
   function codigo(d) {
     const tem = Boolean(d.codigo);
+    if (!tem && codigoPedidoPara !== d.id) {
+      codigoPedidoPara = d.id;
+      post("/codigo").then((r) => { if (r && mesaAtual && mesaAtual.id === r.id) aplicar(r); }).catch(() => {});
+    }
     $("#saguao-gerar-codigo").hidden = tem;
     $("#saguao-codigo-caixa").hidden = !tem;
     $("#saguao-codigo-acoes").hidden = !tem;

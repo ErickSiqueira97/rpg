@@ -3995,3 +3995,24 @@ body:has(#lobby:not([hidden])) > .barra-superior:has(#status:not(:empty)) { flex
 .grupo-sozinho:not([hidden]) { margin: 0.5rem 0 0.75rem; padding: 0.6rem 0.8rem; border: 1px solid var(--ouro, #c2a15a); border-left-width: 3px; }
 .grupo-sozinho p { margin: 0 0 0.5rem; overflow-wrap: anywhere; }
 .grupo-sozinho .acao-botoes { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+/* Abrir sala de grupo: "Abrir esta sala" à vista no cartão da história escolhida, "Criar sala" sempre ao
+   alcance enquanto o formulário está na tela (no celular, acima da barra de abas), código no topo do saguão. */
+.hist-acao { padding: 0.6rem 0.9rem 0; }
+.hist-acao button { width: 100%; min-height: 2.75rem; margin: 0; }
+#grupo-form button[type="submit"] {
+  position: sticky; bottom: 0.5rem; z-index: 5; width: 100%; min-height: 2.75rem;
+  background-color: var(--papel); background-image: var(--grao);
+  box-shadow: 0 -0.3rem 1rem rgb(0 0 0 / 18%);
+}
+@media (max-width: 40rem) {
+  /* Celular: barra fixa logo acima das abas (o "sticky" não sobe acima do formulário quando há aviso em cima). */
+  #grupo-form button[type="submit"] {
+    position: fixed; left: 0.75rem; right: 0.75rem; width: auto; z-index: 39;
+    bottom: calc(4.6rem + 0.4rem + env(safe-area-inset-bottom));
+  }
+  #tela-grupo { padding-bottom: 3.8rem; }
+}
+.saguao-codigo-topo { padding: 0.6rem 0.75rem; border: 2px solid var(--ouro); background: color-mix(in srgb, var(--ouro) 8%, transparent); }
+.saguao-codigo-topo[hidden] { display: none; }
+.saguao-aviso { margin: 0; font-weight: 600; color: var(--carmim); }
