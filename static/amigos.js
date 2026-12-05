@@ -1,0 +1,222 @@
+// Amigos (aba Amigos do lobby), aviso discreto de pedidos/convites e "Sua campanha em grupo está rolando".
+// Usa api(), say() e rpgConfirmar() do app.js e rpgGrupo do grupo.js. Sem notificação push: o contador
+// é consultado a cada 45 s enquanto o lobby está aberto e visível.
+(function () {
+  const $ = (sel) => document.querySelector(sel);
+  const INTERVALO = 45000;
+  const STATUS_CLASSE = { em_campanha: "campanha", em_missao: "missao", online: "online", offline: "offline" };
+  let ultimo = null;
+  let carregando = null;
+
+  function el(tag, props, filhos) {
+    const n = document.createElement(tag);
+    Object.assign(n, props || {});
+    (filhos || []).forEach((f) => f && n.append(f));
+    return n;
+  }
+  function botao(texto, aoClicar, classe) {
+    const b = el("button", { type: "button", textContent: texto, className: classe || "" });
+    b.addEventListener("click", async () => {
+      b.disabled = true;
+      try { await aoClicar(); } catch (erro) { say(erro.message); } finally { b.disabled = false; }
+    });
+    return b;
+  }
+  const post = (caminho, corpo) => api(caminho, { method: "POST", body: JSON.stringify(corpo || {}) });
+
+  // ------------------------------------------------------------------ lista
+  function linhaHeroi(h) {
+    if (!h) return "Ainda sem herói";
+    const tipo = [h.raca, h.arquetipo].filter(Boolean).join(" ");
+    return h.nome + (tipo ? " · " + tipo : "") + " · nível " + h.nivel;
+  }
+
+  function selo(a) {
+    const s = el("span", { className: "amigo-status amigo-" + (STATUS_CLASSE[a.status] || "offline"), textContent: a.statusRotulo });
+    return s;
+  }
+
+  function cartaoAmigo(a) {
+    const li = el("li", { className: "amigo-cartao" + (a.online ? " amigo-online" : "") });
+    const info = el("div", { className: "amigo-info" }, [
+      el("p", { className: "amigo-nome" }, [el("strong", { textContent: a.usuario }), document.createTextNode(" "), selo(a)]),
+      el("p", { className: "muted amigo-heroi", textContent: linhaHeroi(a.heroi) }),
+    ]);
+    const mais = el("details", { className: "amigo-mais" });
+    mais.append(el("summary", { textContent: "Mais", title: "Mais opções" }),
+      botao("Desfazer amizade", async () => {
+        const ok = await rpgConfirmar({ titulo: "Desfazer amizade?", texto: "Você e " + a.usuario + " deixam de ser amigos. Dá para mandar outro pedido depois.",
+          confirmar: "Desfazer", cancelar: "Voltar" });
+        if (!ok) return;
+        say((await post("/api/amigos/desfazer", { usuario: a.usuario })).mensagem);
+        await carregar();
+      }, "botao-secundario"),
+      botaoBloquear(a.usuario));
+    li.append(info, mais);
+    return li;
+  }
+
+  function botaoBloquear(usuario) {
+    return botao("Bloquear", async () => {
+      const ok = await rpgConfirmar({ titulo: "Bloquear " + usuario + "?",
+        texto: "A amizade e os pedidos somem, e essa pessoa não consegue mais te mandar pedido nem convite de campanha.",
+        confirmar: "Bloquear", cancelar: "Voltar" });
+      if (!ok) return;
+      say((await post("/api/amigos/bloquear", { usuario })).mensagem);
+      await carregar();
+    }, "botao-secundario");
+  }
+
+  function linhaSimples(texto, botoes, sub) {
+    return el("li", { className: "amigo-cartao" }, [
+      el("div", { className: "amigo-info" }, [el("p", { className: "amigo-nome" }, [el("strong", { textContent: texto })]),
+        sub ? el("p", { className: "muted", textContent: sub }) : null]),
+      el("div", { className: "amigo-botoes" }, botoes),
+    ]);
+  }
+
+  function desenhar(d) {
+    ultimo = d;
+    $("#amigos-qtd").textContent = d.amigos.length ? "(" + d.amigos.length + " de " + d.limites.amigos + ")" : "";
+    $("#amigos-lista").replaceChildren(...d.amigos.map(cartaoAmigo));
+    $("#amigos-vazio").hidden = d.amigos.length > 0;
+    $("#amigos-recebidos-caixa").hidden = !d.recebidos.length;
+    $("#amigos-recebidos").replaceChildren(...d.recebidos.map((p) => linhaSimples(p.usuario, [
+      botao("Aceitar", async () => { say((await post("/api/amigos/pedidos/" + p.id + "/aceitar")).mensagem); await atualizarTudo(); }),
+      botao("Recusar", async () => { await post("/api/amigos/pedidos/" + p.id + "/recusar"); await atualizarTudo(); }, "botao-secundario"),
+      botaoBloquear(p.usuario),
+    ], "quer ser seu amigo")));
+    $("#amigos-enviados-caixa").hidden = !d.enviados.length;
+    $("#amigos-enviados").replaceChildren(...d.enviados.map((p) => linhaSimples(p.usuario, [
+      botao("Cancelar", async () => { await post("/api/amigos/pedidos/" + p.id + "/cancelar"); await carregar(); }, "botao-secundario"),
+    ], "esperando resposta")));
+    $("#amigos-junto-caixa").hidden = !d.jogaramJunto.length;
+    $("#amigos-junto").replaceChildren(...d.jogaramJunto.map((j) => linhaSimples(j.usuario, [botaoAdicionar(j.usuario, j.relacao, carregar)])));
+    $("#amigos-bloqueados-caixa").hidden = !d.bloqueados.length;
+    $("#amigos-bloqueados").replaceChildren(...d.bloqueados.map((u) => linhaSimples(u, [
+      botao("Desbloquear", async () => { await post("/api/amigos/desbloquear", { usuario: u }); await carregar(); }, "botao-secundario"),
+    ])));
+  }
+
+  // "Adicionar amigo" (fim da campanha, saguão e "Jogaram com você").
+  function botaoAdicionar(usuario, relacao, depois) {
+    if (relacao === "enviado") return el("span", { className: "muted", textContent: "Pedido enviado" });
+    if (relacao === "amigo") return el("span", { className: "muted", textContent: "Amigos" });
+    return botao(relacao === "recebido" ? "Aceitar amizade" : "Adicionar amigo", async () => {
+      say((await post("/api/amigos/pedidos", { usuario })).mensagem);
+      if (depois) await depois();
+      avisos();
+    });
+  }
+
+  async function carregar() {
+    if (carregando) return carregando;
+    carregando = api("/api/amigos").then((d) => { desenhar(d); return d; }).finally(() => { carregando = null; });
+    return carregando;
+  }
+
+  async function atualizarTudo() {
+    await carregar();
+    await avisos();
+  }
+
+  // Amigos para o convite de 1 clique no saguão (online primeiro, como a lista já vem).
+  let cache = { em: 0, amigos: [] };
+  async function paraConvite() {
+    if (Date.now() - cache.em < 20000) return cache.amigos;
+    const d = await api("/api/amigos");
+    cache = { em: Date.now(), amigos: d.amigos };
+    return d.amigos;
+  }
+
+  // ------------------------------------------------------------------ aviso do lobby e reconexão
+  async function avisos() {
+    if ($("#lobby").hidden) return null;
+    let d;
+    try { d = await api("/api/amigos/avisos"); } catch (e) { return null; }
+    const cont = document.querySelector('[data-contador="amigos"]');
+    if (cont) {
+      cont.textContent = String(d.total);
+      cont.hidden = !d.total;
+      cont.setAttribute("aria-label", d.pedidos + " pedido(s) de amizade e " + d.convites + " convite(s) de campanha");
+    }
+    const conv = $("#amigos-convites");
+    conv.hidden = !d.convites;
+    $("#amigos-convites-texto").textContent = d.convites === 1 ? "Você tem 1 convite de campanha." : "Você tem " + d.convites + " convites de campanha.";
+    const rolando = $("#campanha-rolando");
+    rolando.hidden = !d.campanha;
+    if (d.campanha) {
+      $("#campanha-rolando-titulo").textContent = "“" + d.campanha.titulo + "”";
+      rolando.dataset.id = d.campanha.id;
+    }
+    return d;
+  }
+
+  $("#campanha-rolando-voltar").addEventListener("click", () => {
+    const id = $("#campanha-rolando").dataset.id;
+    if (id && window.rpgGrupo) rpgGrupo.abrir(id).catch((erro) => say(erro.message));
+  });
+  $("#amigos-ver-convites").addEventListener("click", () => {
+    if (window.irParaTela) irParaTela("grupo");
+    if (window.rpgGrupo) rpgGrupo.carregar().catch(() => {});
+  });
+
+  // ------------------------------------------------------------------ formulários
+  $("#amigos-form").addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+    const nome = $("#amigos-nome").value.trim();
+    if (!nome) return;
+    try {
+      say((await post("/api/amigos/pedidos", { usuario: nome })).mensagem);
+      $("#amigos-nome").value = "";
+      await carregar();
+    } catch (erro) { say(erro.message); }
+  });
+
+  async function entrarComCodigo(codigo) {
+    const d = await post("/api/grupos/entrar-codigo", { codigo });
+    if (window.rpgGrupo) await rpgGrupo.abrir(d.id);
+    say("Você entrou na sala. Escolha o herói que vai levar.");
+  }
+  $("#amigos-codigo-form").addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+    const codigo = $("#amigos-codigo").value.trim();
+    if (!codigo) return;
+    try {
+      await entrarComCodigo(codigo);
+      $("#amigos-codigo").value = "";
+    } catch (erro) { say(erro.message); }
+  });
+
+  // Link do WhatsApp: /?sala=CODIGO. Quem não está logado entra primeiro; o código espera na URL.
+  function codigoDaUrl() {
+    try { return (new URLSearchParams(location.search).get("sala") || "").replace(/[^A-Za-z]/g, "").slice(0, 6); } catch (e) { return ""; }
+  }
+  function limparUrl() {
+    try {
+      const url = new URL(location.href);
+      url.searchParams.delete("sala");
+      history.replaceState(null, "", url.pathname + (url.search || "") + url.hash);
+    } catch (e) { /* sem history: fica na URL */ }
+  }
+  let codigoPendente = codigoDaUrl();
+
+  function aoAbrirLobby() {
+    if ($("#lobby").hidden) return;
+    avisos();
+    if (document.querySelector("#tela-tab-amigos[aria-selected=true]")) carregar().catch(() => {});
+    if (codigoPendente) {
+      const codigo = codigoPendente;
+      codigoPendente = "";
+      limparUrl();
+      entrarComCodigo(codigo).catch((erro) => say(erro.message));
+    }
+  }
+  new MutationObserver(aoAbrirLobby).observe($("#lobby"), { attributes: true, attributeFilter: ["hidden"] });
+  setInterval(() => { if (document.visibilityState === "visible") avisos(); }, INTERVALO);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") avisos(); });
+  $("#tela-tab-amigos").addEventListener("click", () => atualizarTudo().catch((erro) => say(erro.message)));
+  aoAbrirLobby();
+
+  window.rpgAmigos = { carregar, avisos, paraConvite, botaoAdicionar, entrarComCodigo, ultimo: () => ultimo };
+})();

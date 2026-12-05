@@ -255,3 +255,24 @@ async def test_quem_esta_na_sala_mantem_ela_aberta(sala):
     for _ in range(4):
         clock.t += 20 * 60
         assert (await client.get(f"/api/grupos/{d['id']}", headers=p["rizzo"]["h"])).json()["estado"] == "lobby"
+
+
+def test_tela_tem_aba_amigos_saguao_e_aviso_de_campanha():
+    from pathlib import Path
+
+    html = Path("static/index.html").read_text(encoding="utf-8")
+    amigos = Path("static/amigos.js").read_text(encoding="utf-8")
+    grupo = Path("static/grupo.js").read_text(encoding="utf-8")
+    css = Path("static/gravura.css").read_text(encoding="utf-8")
+    assert 'data-tela="amigos"' in html and 'data-contador="amigos"' in html and 'src="/static/amigos.js' in html
+    assert "Você ainda não tem amigos. Convide alguém pelo nome ou pelo código." in html
+    assert 'id="campanha-rolando"' in html and "Sua campanha em grupo está rolando" in html
+    assert 'id="saguao-assentos"' in html and 'id="saguao-chat-texto" maxlength="300"' in html
+    assert "Começar campanha" in html and 'id="grupo-fim-amigos"' in html
+    # Só texto: nada de innerHTML (link no chat não vira clicável) e nenhuma notificação push.
+    for js in (amigos, grupo):
+        assert "innerHTML" not in js and "Notification" not in js and "serviceWorker" not in js
+    assert "/api/amigos/avisos" in amigos and "/api/grupos/entrar-codigo" in amigos and "?sala=" in grupo
+    assert "/iniciar" in grupo  # começa pela rota que já existia
+    # Barra de baixo do celular com as 6 abas.
+    assert "repeat(6, minmax(0, 1fr))" in css

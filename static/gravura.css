@@ -2060,7 +2060,8 @@ body:has(#lobby:not([hidden])) { max-width: 80rem; }
     background-color: var(--papel); background-image: var(--grao);
     border-top: 1px solid var(--ouro); border-bottom: 0; box-shadow: 0 -0.4rem 1.2rem rgb(0 0 0 / 22%);
   }
-  #lobby .lobby-abas { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; }
+  #lobby .lobby-abas { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; }
+  #lobby .lobby-abas .lobby-aba-rotulo { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   #lobby .lobby-abas [role="tab"] {
     flex-direction: column; justify-content: center; gap: 0.2rem; min-height: 3.6rem; padding: 0.3rem 0.1rem;
     border-bottom: 0; border-top: 3px solid transparent; font-size: var(--fs-min);
@@ -3837,3 +3838,83 @@ body:has(#jogo:not([hidden])) > .barra-superior #abrir-feedback { display: none;
 #auth .auth-grupo-icone { flex: none; width: 1.6rem; height: 1.6rem; }
 /* O rodapé do SRD ganha espaço embaixo para o botão nunca cobrir o texto. */
 body:has(#auth:not([hidden])) > footer { padding-bottom: 4.5rem; }
+
+
+/* =====================================================================
+   Amigos (aba do lobby) e saguão do grupo (sala de espera antes da campanha).
+   Celular primeiro (390 px): uma coluna, botões com área de toque de 2,75rem.
+   ===================================================================== */
+.campanha-rolando {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem;
+  margin: 0.75rem 0; padding: 0.7rem 0.9rem; border: 1px solid var(--ouro);
+  background: color-mix(in srgb, var(--ouro) 10%, transparent);
+}
+.campanha-rolando p { margin: 0; }
+.campanha-rolando .botao-selo { margin: 0; min-height: 2.75rem; }
+#lobby .amigos-convites { margin: 0.25rem 0 0.75rem; padding: 0.5rem 0.75rem; border-left: 3px solid var(--ouro); }
+#lobby .amigos-convites .link { min-height: 2.75rem; }
+.amigos-lista { margin: 0 0 1rem; padding: 0; list-style: none; display: grid; gap: 0.5rem; }
+.amigo-cartao {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 0.75rem;
+  padding: 0.6rem 0.75rem; border: 1px solid var(--filete);
+}
+.amigo-cartao.amigo-online { border-color: color-mix(in srgb, var(--ouro) 70%, var(--filete)); }
+.amigo-info { min-width: 0; flex: 1 1 12rem; }
+.amigo-info p { margin: 0; overflow-wrap: anywhere; }
+.amigo-nome { font-size: 1.08rem; }
+.amigo-botoes { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.amigo-botoes button, .amigo-mais button { min-height: 2.75rem; margin: 0; }
+.amigo-status { display: inline-flex; align-items: center; gap: 0.3rem; font: italic var(--fs-min)/1.2 var(--titulo-italico); color: var(--tinta-suave); white-space: nowrap; }
+.amigo-status::before { content: ""; width: 0.55rem; height: 0.55rem; border-radius: 50%; border: 1px solid var(--filete); background: transparent; }
+.amigo-status.amigo-online::before { background: var(--ouro); border-color: var(--ouro); }
+.amigo-status.amigo-missao::before { background: var(--sepia-claro, #765a3d); border-color: var(--sepia-claro, #765a3d); }
+.amigo-status.amigo-campanha { color: var(--carmim); }
+.amigo-status.amigo-campanha::before { background: var(--carmim); border-color: var(--carmim); }
+.amigo-mais { position: relative; }
+.amigo-mais > summary { cursor: pointer; min-height: 2.75rem; display: inline-flex; align-items: center; padding: 0 0.6rem; color: var(--tinta-suave); font: 400 1rem/1 var(--titulo); list-style: none; border: 1px solid var(--filete); }
+.amigo-mais > summary::-webkit-details-marker { display: none; }
+.amigo-mais[open] { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 0.4rem; justify-content: flex-end; }
+.amigo-mais[open] > summary { order: 9; }
+#lobby .amigos-vazio { padding: 0.9rem 1rem; border: 1px dashed var(--filete); text-align: center; font-style: italic; }
+#lobby .amigos-bloco > summary { cursor: pointer; min-height: 2.75rem; display: flex; align-items: center; font: 400 1.1rem/1.2 var(--titulo); color: var(--tinta-suave); }
+
+.grupo-preparo { justify-items: stretch; }
+.saguao-titulo { margin: 0; font-size: 1.35rem; }
+.saguao-assentos { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 0.5rem; }
+.saguao-assento { padding: 0.55rem 0.7rem; border: 1px solid var(--filete); display: grid; gap: 0.15rem; }
+.saguao-assento p { margin: 0; overflow-wrap: anywhere; }
+.saguao-assento.vazio { border-style: dashed; font-style: italic; }
+.saguao-assento.voce { border-width: 2px; border-color: var(--ouro); }
+.saguao-estado { font: 400 0.95rem/1.2 var(--titulo); letter-spacing: 0.04em; color: var(--tinta-suave); }
+.saguao-assento.pronto .saguao-estado { color: var(--carmim); }
+.saguao-assento.pronto .saguao-estado::before { content: "✓ "; }
+.saguao-botoes { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.3rem; }
+.saguao-botoes button { min-height: 2.75rem; margin: 0; }
+.saguao-meu { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5rem; }
+.saguao-meu label { flex-basis: 100%; margin: 0; }
+.saguao-meu select { flex: 1 1 12rem; min-height: 2.75rem; }
+.saguao-meu button { min-height: 2.75rem; margin: 0; }
+#grupo-iniciar { min-height: 3rem; justify-self: start; }
+#grupo-iniciar:disabled { opacity: 0.55; cursor: not-allowed; }
+.saguao-convidar, .saguao-chat { border-top: 1px solid var(--filete); padding-top: 0.6rem; display: grid; gap: 0.5rem; }
+.saguao-convidar h3, .saguao-chat h3 { margin: 0; }
+.saguao-linha { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin: 0; }
+.saguao-linha input { flex: 1 1 10rem; min-width: 0; min-height: 2.75rem; margin: 0; }
+.saguao-linha button, .saguao-linha .botao-whatsapp { min-height: 2.75rem; margin: 0; }
+.saguao-codigo { display: grid; gap: 0.4rem; justify-items: start; }
+.saguao-codigo p { margin: 0; }
+.saguao-codigo-valor { font: 400 1.9rem/1 var(--titulo); letter-spacing: 0.22em; color: var(--carmim); user-select: all; }
+.botao-whatsapp {
+  display: inline-flex; align-items: center; padding: 0 0.9rem; border: 1px solid var(--tinta); color: var(--tinta);
+  text-decoration: none; font: 400 1.02rem/1 var(--titulo);
+}
+.botao-whatsapp:hover { color: var(--carmim); border-color: var(--carmim); }
+.saguao-chat-lista { margin: 0; padding: 0.5rem 0.6rem; list-style: none; max-height: 14rem; overflow-y: auto; border: 1px solid var(--filete); display: grid; gap: 0.3rem; align-content: start; }
+.saguao-msg { overflow-wrap: anywhere; white-space: pre-wrap; }
+.saguao-msg.sistema { color: var(--tinta-suave); font-size: 0.95rem; }
+.saguao-msg.voce strong { color: var(--carmim); }
+.grupo-fim-amigos { margin: 0.75rem 0; text-align: left; }
+@media (max-width: 40rem) {
+  /* 6 abas (com Amigos): letra um pouco menor e sem espaçamento para "Aventuras" e "Campanha" caberem em 360 px. */
+  #lobby .lobby-abas [role="tab"] { letter-spacing: 0; padding-left: 0; padding-right: 0; font-size: clamp(0.66rem, 3.05vw, var(--fs-min)); }
+}
