@@ -31,7 +31,8 @@ from app.config import Settings, load_settings
 from app.db import CharacterLimitError, Store
 from app.estaticos import EstaticosVersionados, Versoes
 from app.gate import Gate
-from app.llm import LiteLLMGateway, build_gateway, build_spec, carregar_litellm, log_startup
+from app.fila_provedores import chave_de_uso, repartir_uso
+from app.llm import LiteLLMGateway, build_gateway, build_spec, carregar_litellm, log_startup, slots_do_painel
 from app.missions import CATALOG as MISSIONS_CATALOG
 from app.missions import STARTER, mission_by_id
 from app.sagas import SAGAS, aplicar_entrada, contexto_campanha, memoria_inicial, pode_jogar
@@ -194,14 +195,22 @@ def create_app(
     gateway_pagamento = pagamento_gateway if pagamento_gateway is not None else _gateway_pagamento(settings)
     gateway = gateway or build_gateway(settings)
     if hasattr(gateway, "suporta_prazo") and getattr(gateway, "contador", None) is None:
-        # Painel ADM: chamadas à IA do dia por provedor, falhas por cota e por timeout.
+        # Painel ADM: cada chamada cai no slot (provedor:modelo), não só no provedor.
         gateway.contador = lambda provedor, evento, quantidade=1: store.contar_narrador(
-            day_key(clock(), settings.day_offset_hours), provedor, evento, quantidade)
+            day_key(clock(), settings.day_offset_hours), chave_de_uso(provedor), evento, quantidade)
     fila = getattr(gateway, "fila", None)
     if fila is not None and hasattr(fila, "carregar_uso"):
         # Rodízio: o dia do jogo e o uso do dia guardado no banco (sobrevive a reinício).
+        # A mesma regra do painel: "groq/modelo" e "Groq:Modelo" contam no slot; linha antiga
+        # só com o provedor soma no único slot dele.
+        def _uso_guardado(dia: str) -> dict[str, int]:
+            config = getattr(gateway, "settings", None)
+            config = config if isinstance(config, Settings) else settings
+            por = repartir_uso(store.narrador_uso_do_dia(dia), slots_do_painel(config))
+            return {chave: int(uso.get("chamadas") or 0) for chave, uso in por.items()}
+
         fila.dia = lambda: day_key(clock(), settings.day_offset_hours)
-        fila.carregar_uso = lambda dia: {p["provedor"]: p["chamadas"] for p in store.narrador_uso_do_dia(dia)}
+        fila.carregar_uso = _uso_guardado
     moderator = Moderator(settings.moderation, settings.moderation_terms, settings.moderation_webhook)
     gate = Gate(settings.max_concurrent, settings.max_waiting, settings.queue_wait_seconds)
     narrator = Narrator(store, gateway, gate, moderator, settings, clock)

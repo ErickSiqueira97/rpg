@@ -263,7 +263,7 @@ def instalar_rotas_admin(app: FastAPI, store: Store, settings: Settings,
         user = admin(request)
         if isinstance(user, JSONResponse):
             return user
-        from app.fila_provedores import provedor_da_chave
+        from app.fila_provedores import CAMPOS_USO, provedor_da_chave, repartir_uso
         from app.llm import cadeia_do_narrador, provedores_do_painel, slots_do_painel
 
         dia = day_key(clock(), settings.day_offset_hours)
@@ -273,22 +273,20 @@ def instalar_rotas_admin(app: FastAPI, store: Store, settings: Settings,
         config = getattr(gateway, "settings", None) if fila is not None else None
         config = config if isinstance(config, Settings) else settings
         estado = fila.estado(cadeia_do_narrador(config)) if fila is not None else {}
-        zeros = {"chamadas": 0, "sucessos": 0, "falhasCota": 0, "falhasTimeout": 0, "falhasFormato": 0, "tokens": 0}
-
-        def somar(destino: dict, origem: dict) -> None:
-            for k in zeros:
-                destino[k] = destino.get(k, 0) + int(origem.get(k) or 0)
-
-        # Contagem do dia: linhas por slot ("groq:openai/gpt-oss-120b") e, de antes, por provedor ("groq").
-        por_slot: dict[str, dict] = {}
+        zeros = {k: 0 for k in CAMPOS_USO}
+        bases = slots_do_painel(config)
+        # Slot exato, id do LiteLLM ("groq/modelo") e maiúsculas caem na mesma linha. Linha antiga
+        # só com o provedor soma no único slot dele; com vários slots, vira uma linha própria.
+        # Provedor que recebeu chamada e não está na fila (openrouter, z.ai) também aparece.
+        por_slot = repartir_uso(linhas, bases)
         por_provedor: dict[str, dict] = {}
-        for linha in linhas:
-            chave = linha["provedor"]
-            somar(por_slot.setdefault(chave, {}), linha)
-            somar(por_provedor.setdefault(provedor_da_chave(chave), {}), linha)
+        for chave, uso in por_slot.items():
+            destino = por_provedor.setdefault(provedor_da_chave(chave), dict(zeros))
+            for k in zeros:
+                destino[k] += int(uso.get(k) or 0)
 
         slots = []
-        for base in slots_do_painel(config):
+        for base in bases:
             info = fila.estado_slot(base["slot"]) if fila is not None else {}
             slots.append({**base, "rotulo": base["slot"], **zeros, **por_slot.pop(base["slot"], {}),
                           "pausaAte": info.get("pausaAte"), "pausaMotivo": info.get("pausaMotivo", ""),
@@ -298,13 +296,11 @@ def instalar_rotas_admin(app: FastAPI, store: Store, settings: Settings,
                           "pedidosHoje": info.get("pedidosHoje", 0), "limiteRpd": info.get("limiteRpd"),
                           "peso": info.get("peso"), "formatoRuim": info.get("formatoRuim", 0)})
         for chave, resto in por_slot.items():
-            if ":" not in chave:
-                continue  # linha antiga só com o provedor: entra no resumo por provedor
             slots.append({"slot": chave, "rotulo": chave, "provedor": provedor_da_chave(chave),
-                          "modelo": chave.split(":", 1)[1], "configurado": None, **zeros, **resto,
-                          "pausaAte": None, "pausaMotivo": "", "ocupadoAgora": 0, "concorrencia": None,
-                          "tokensMinuto": 0, "limiteMinuto": None, "pedidosMinuto": 0, "limiteRpm": None,
-                          "pedidosHoje": 0, "limiteRpd": None, "peso": None, "formatoRuim": 0})
+                          "modelo": chave.split(":", 1)[1] if ":" in chave else "", "configurado": None,
+                          **zeros, **resto, "pausaAte": None, "pausaMotivo": "", "ocupadoAgora": 0,
+                          "concorrencia": None, "tokensMinuto": 0, "limiteMinuto": None, "pedidosMinuto": 0,
+                          "limiteRpm": None, "pedidosHoje": 0, "limiteRpd": None, "peso": None, "formatoRuim": 0})
 
         provedores = []
         for base in provedores_do_painel(config):
