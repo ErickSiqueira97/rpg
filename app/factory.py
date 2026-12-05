@@ -101,6 +101,8 @@ from app.engine.resolve import DIFICULDADES, restaurar_vida
 from app.gateway_pagamento import GatewayFalso
 from app.grupo import GrupoService
 from app.grupo import instalar_rotas as instalar_rotas_grupo
+from app.amigos import AmigosService
+from app.amigos import instalar_rotas as instalar_rotas_amigos
 from app.gateway_mercadopago import GatewayMercadoPago, assinatura_valida
 from app.pagamentos import ABERTOS, METODOS, PagamentoErro, criar_pedido, pacotes_publicos, processar_aviso, reconciliar, sincronizar
 from app.seguranca import TentativasLogin
@@ -278,6 +280,9 @@ def create_app(
     # Campanha em grupo (app/grupo.py): mesa de 2 a 6 heróis, rodada com todos prontos.
     app.state.grupos = GrupoService(store, narrator, settings, clock)
     instalar_rotas_grupo(app, app.state.grupos, authenticate=_user, error=_erro, read_body=_body)
+    # Amigos (app/amigos.py): pedidos, bloqueio e status pela presença; o saguão é a mesa em lobby do grupo.
+    app.state.amigos = AmigosService(store, presenca, app.state.grupos, clock)
+    instalar_rotas_amigos(app, app.state.amigos, authenticate=_user, error=_erro, read_body=_body)
     app.state.now = clock
     app.state.providers = providers
 

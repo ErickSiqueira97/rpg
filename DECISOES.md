@@ -1,3 +1,58 @@
+# Decisões: amigos e saguão do grupo (branch `lobby-amigos`)
+
+Tomadas sem a Sasa, como pedido: a opção mais simples e mais justa para o jogador. Tudo pode ser
+revertido na revisão. As decisões das entregas anteriores continuam abaixo.
+
+1. **O saguão é a mesa em `lobby` que já existe**, não uma tabela nova. "Começar campanha" chama o
+   `POST /api/grupos/{id}/iniciar` de sempre. Alternativa: tabela de salas separada (duplicaria convite,
+   assentos e herói).
+2. **"Pronto" no saguão = aceitou e escolheu o herói** (`aceito`); "Escolhendo" = convidado que ainda não
+   escolheu. Assim "2+ prontos" é a mesma regra que o `iniciar` já tinha (2+ aceitos). Alternativa: um
+   segundo botão "pronto" depois de aceitar (mais um clique sem ganho).
+3. **A sala abre sem convidado.** Antes a mesa exigia 1 nome; agora o anfitrião abre e chama amigos com
+   1 clique ou manda o código. O teste antigo `test_mesa_exige_convidado` virou
+   `test_sala_abre_sem_convidado_e_ignora_convite_a_si_mesmo`.
+4. **Sala parada fecha em 30 min, e "atividade" inclui alguém com a sala aberta.** Convite, aceite, chat,
+   código, troca de herói e a própria tela da sala aberta por alguém pronto (no máximo 1 gravação por
+   minuto) contam. Sem isso, um grupo esperando na call teria a sala fechada no meio da conversa. Isso
+   substitui, na prática, os 48 h de convite para salas em espera.
+5. **Código de 6 letras sem I e O** (não confunde com 1 e 0), vale 24 h, gerado só pelo anfitrião. Só o
+   anfitrião vê o código. Quem entra pelo código vira "convidado" e escolhe o herói, como quem foi
+   convidado por nome. O link é `/?sala=CODIGO`; quem não está logado entra primeiro e o código espera.
+6. **Código errado: mensagem neutra e limite de 10 erros a cada 10 min** por conta (em memória). Removido
+   pelo anfitrião não volta pelo mesmo código; o anfitrião pode chamar de novo pelo nome.
+7. **Passar anfitrião só para quem já está pronto**, e vale também com a campanha rodando (quem narra
+   "agora" é o anfitrião; se ele cair, o grupo não trava). Passar o papel apaga o código atual.
+8. **Remover só na sala** (antes de começar). Durante a campanha, a regra de quem sai continua a mesma.
+9. **Amigos sem varredura de nomes**: nome inexistente, a própria conta e quem te bloqueou recebem a
+   mesma mensagem ("Não deu para mandar o pedido. Confira o nome exato do jogador."), e toda tentativa,
+   com ou sem sucesso, conta no limite de **10 por hora**. Bloquear um nome que não existe responde igual a
+   bloquear alguém de verdade (e também conta no limite).
+10. **Limites**: 100 amigos (vale para os dois lados ao aceitar), 20 pedidos pendentes enviados, 10
+    tentativas por hora.
+11. **Pedido cruzado vira amizade na hora** (se a outra pessoa já tinha te pedido, pedir de volta aceita).
+12. **Bloqueio vale para os dois lados**: desfaz a amizade, apaga pedidos, e nenhum dos dois convida o
+    outro para o grupo (nome, amigo ou código). Usa a mesma mensagem neutra do convite que já existia.
+13. **Herói principal = o de nível mais alto** (empate: o mais novo). Mostra nome, raça + arquétipo e nível.
+14. **Status**: Offline sem sinal nos últimos 2 min. Com sinal: **Em campanha** se está na tela da mesa
+    em grupo ou tem campanha em grupo rodando; **Em missão** se está numa aventura; senão **Online**.
+    Duelo aparece como Online (o pedido não lista um status de duelo).
+15. **Aviso do lobby**: contador na aba Amigos = pedidos recebidos + convites de campanha pendentes,
+    consultado a cada 45 s com o lobby visível. Sem push. A aba Campanha mantém o contador dela.
+16. **Reconexão**: o mesmo aviso traz a campanha em grupo rodando; o lobby mostra "Sua campanha em grupo
+    está rolando" com "Voltar para a mesa". Quem saiu da mesa não recebe o aviso.
+17. **"Adicionar amigo" depois de sair**: no fim da campanha, a tela final lista quem jogou junto. Para quem
+    sai no meio, a aba Amigos tem "Jogaram com você" (últimos 30 dias, só quem chegou a jogar e ainda não
+    é amigo), e a tela vai para lá ao sair.
+18. **Chat da sala**: só texto (desenhado com `textContent`, link não vira clicável), até 300 caracteres,
+    5 mensagens por minuto por pessoa, a moderação do jogo (`Moderator.check`, a mesma das ações) e só as
+    últimas 50 mensagens ficam no banco. Funciona na sala e durante a campanha; a tela mostra na sala.
+19. **Contas de teste** aparecem normalmente em amigos e salas (o filtro de teste continua só no painel).
+20. **Narração do grupo intocada**: 1 narração por rodada. Observação: o árbitro (chamada curta em JSON)
+    já era 1 por ação antes desta entrega; não mudei isso (o pedido foi não mexer nas regras de rodada).
+
+---
+
 # Decisões de regra (ajustes gerais de mecânicas)
 
 Tomadas sem a Sasa, como pedido: a opção mais simples e mais justa para o jogador. Cada uma diz o que

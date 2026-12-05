@@ -67,12 +67,14 @@ async def _criar(client, p, convidados):
 
 
 @pytest.mark.asyncio
-async def test_mesa_exige_convidado(site):
+async def test_sala_abre_sem_convidado_e_ignora_convite_a_si_mesmo(site):
+    # Antes a mesa exigia um convidado. Com o saguão (lobby-amigos), a sala abre vazia e o anfitrião
+    # chama amigos com 1 clique ou manda o código; convidar a si mesmo continua não contando.
     client, p = site
-    for vazio in ([], ["  "], ["rizzo"]):  # convidar só a si mesmo também não conta
+    for vazio in ([], ["  "], ["rizzo"]):
         r = await _criar(client, p, vazio)
-        assert r.status_code == 400 and "pelo menos um jogador" in r.json()["mensagem"]
-    assert (await client.get("/api/grupos", headers=p["rizzo"]["h"])).json()["mesas"] == []
+        assert r.status_code == 200 and [j["usuario"] for j in r.json()["jogadores"]] == ["rizzo"]
+        await client.post(f"/api/grupos/{r.json()['id']}/sair", headers=p["rizzo"]["h"])
 
 
 @pytest.mark.asyncio

@@ -178,6 +178,10 @@ def instalar_rotas_admin(app: FastAPI, store: Store, settings: Settings,
         # Totais (contas, hoje, semana, online) só de jogadores reais; os de teste vêm à parte.
         contadores = {**store.admin_contadores(inicio_hoje, agora - 7 * 86400), "online": len(online),
                       "onlineTeste": len(online_todos) - len(online), "presos": presos}
+        # Amigos e grupo (app/amigos.py): amizades, pedidos pendentes, salas abertas e campanhas rodando.
+        amigos = getattr(app.state, "amigos", None)
+        contadores.update(amigos.contadores_admin() if amigos is not None else
+                          {"amizades": 0, "pedidosPendentes": 0, "salasAbertas": 0, "campanhasGrupo": 0})
         return JSONResponse(
             {"contas": contas, "total": total, "pagina": pagina, "porPagina": CONTAS_POR_PAGINA, "ocultarTeste": ocultar_teste,
              "paginas": max(1, -(-total // CONTAS_POR_PAGINA)), "contadores": contadores, "agora": agora,
