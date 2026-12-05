@@ -3904,6 +3904,18 @@ body:has(#auth:not([hidden])) > footer { padding-bottom: 4.5rem; }
 .saguao-meu label { flex-basis: 100%; margin: 0; }
 .saguao-meu select { flex: 1 1 12rem; min-height: 2.75rem; }
 .saguao-meu button { min-height: 2.75rem; margin: 0; }
+/* Saguão: botão da call do Discord, visível para todos os assentos antes de começar. */
+.saguao-call { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.75rem; }
+.saguao-call .muted { font-style: italic; }
+.saguao-discord {
+  display: inline-flex; align-items: center; gap: 0.5rem; box-sizing: border-box; min-height: 2.75rem;
+  padding: 0.4rem 1rem 0.4rem 0.8rem; border-radius: 999px; background: #4752c4; color: #fff; border: 1px solid #4752c4;
+  box-shadow: inset 0 0 0 2px #4752c4, inset 0 0 0 3px rgba(255,255,255,0.55);
+  font: 400 1rem/1 var(--titulo); letter-spacing: 0.05em; text-decoration: none;
+}
+.saguao-discord:hover { background: #3c45a5; color: #fff; }
+.saguao-discord:focus-visible { outline: 3px solid var(--foco); outline-offset: 3px; }
+.saguao-discord-icone { flex: none; width: 1.4rem; height: 1.4rem; }
 #grupo-iniciar { min-height: 3rem; justify-self: start; }
 #grupo-iniciar:disabled { opacity: 0.55; cursor: not-allowed; }
 .saguao-convidar, .saguao-chat { border-top: 1px solid var(--filete); padding-top: 0.6rem; display: grid; gap: 0.5rem; }
