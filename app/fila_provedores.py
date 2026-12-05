@@ -136,9 +136,64 @@ def provedor_da_chave(chave: str) -> str:
     return chave.split("/", 1)[0].lower()
 
 
+# Campos do contador do dia (painel ADM). O nome é o da API; no banco a coluna usa underscore.
+CAMPOS_USO = ("chamadas", "sucessos", "falhasCota", "falhasTimeout", "falhasFormato", "tokens")
+
+
+def chave_de_uso(bruta: str) -> str:
+    """Chave gravada no contador do dia -> slot "provedor:modelo", quando o modelo está na chave.
+
+    "Gemini:Gemma-4-31B-it" e o id do LiteLLM "groq/openai/gpt-oss-120b" viram o mesmo slot que a fila
+    usa. "gemini" (contagem antiga, só o provedor) continua "gemini": o modelo não foi gravado.
+    """
+    chave = (bruta or "").strip().lower()
+    if not chave:
+        return "?"
+    provedor = provedor_da_chave(chave)
+    if chave.startswith(provedor + ":"):
+        return chave
+    if chave.startswith(provedor + "/"):
+        return f"{provedor}:{chave[len(provedor) + 1:]}"
+    return chave
+
+
+def _somar_uso(destino: dict, origem: dict) -> None:
+    for campo in CAMPOS_USO:
+        destino[campo] = int(destino.get(campo) or 0) + int(origem.get(campo) or 0)
+
+
+def repartir_uso(linhas: list[dict], slots: list[dict]) -> dict[str, dict]:
+    """Uso do dia por chave de painel.
+
+    A linha antiga só com o provedor ("huggingface") soma no único slot desse provedor. Com vários
+    slots ("gemini"), fica na chave do provedor: não dá para saber qual modelo atendeu. Uma chave
+    que não está na lista (openrouter, ou um modelo que saiu da fila) continua no resultado, para
+    o painel mostrar a linha em vez de deixar a tabela em zero.
+    """
+    por: dict[str, dict] = {}
+    for linha in linhas:
+        _somar_uso(por.setdefault(chave_de_uso(str(linha.get("provedor") or "")), {}), linha)
+    unicos: dict[str, str] = {}
+    varios: set[str] = set()
+    for slot in slots:
+        nome = slot.get("provedor") or ""
+        if nome in varios:
+            continue
+        if nome in unicos:
+            varios.add(nome)
+            unicos.pop(nome, None)
+        else:
+            unicos[nome] = slot["slot"]
+    for provedor, slot in list(unicos.items()):
+        if provedor in por and slot != provedor:
+            _somar_uso(por.setdefault(slot, {}), por.pop(provedor))
+    return por
+
+
 def chave_da_tentativa(tentativa) -> str:
     """O slot de uma tentativa (provedor:modelo). Tentativas antigas sem slot usam o modelo."""
-    return getattr(tentativa, "slot", "") or tentativa.model
+    bruta = getattr(tentativa, "slot", "") or getattr(tentativa, "model", "")
+    return chave_de_uso(bruta)
 
 
 class FilaProvedores:
