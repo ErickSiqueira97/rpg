@@ -1,0 +1,143 @@
+"""UX-1: fundação (largura fluida) e tela de jogo como app.
+
+O comportamento no navegador (ação visível sem rolar em 360×640 e 412×892, folha de baixo, mapa em
+tela cheia) é conferido por scripts/ux/checar-jogo.mjs; aqui ficam as regras que dá para provar sem
+navegador. As viagens pelo mapa no card, na lista e na tela cheia estão em tests/js/mapa-ir-para.test.mjs
+e o rascunho da ação em tests/js/acao-rascunho.test.mjs.
+"""
+
+from pathlib import Path
+
+from app.catalog import ensure_level_one_marks
+from app.engine.sheet import blank_sheet
+from app.mapas import mapa_da_missao, mover_por_texto
+from app.missions import STARTER
+from app.story import Character, initial_world
+
+STATIC = Path(__file__).resolve().parent.parent / "static"
+ATTRS = {"forca": 14, "agilidade": 16, "vigor": 14, "percepcao": 12, "intelecto": 10, "essencia": 10}
+
+
+def _heroi():
+    return Character("c", "u", "Caju Valente", "Porto", "cacador", "", ATTRS,
+                     ensure_level_one_marks(blank_sheet("cacador", ATTRS)))
+
+
+def _html():
+    return (STATIC / "index.html").read_text(encoding="utf-8")
+
+
+def _ux():
+    return (STATIC / "ux.css").read_text(encoding="utf-8")
+
+
+def _app():
+    return (STATIC / "app.js").read_text(encoding="utf-8")
+
+
+# ------------------------------------------------------------------ mapa: viajar em 1 toque
+
+
+def test_proximo_objetivo_ganha_seguir_para_ca_sem_mudar_a_regra_da_fase0():
+    world = initial_world(_heroi(), STARTER)
+    mapa = mapa_da_missao("farol-de-vespera", world)
+    nos = {n["id"]: n for n in mapa["nos"]}
+    assert nos["obj-causaDescoberta"]["acao"] == {"tipo": "seguir", "id": "obj-causaDescoberta", "texto": "Sigo para Escadaria do farol."}
+    # Onde o herói está não tem viagem; objetivo ainda pendente (depois do próximo) também não.
+    assert (nos["entrada"].get("acao") or {}).get("tipo") not in {"irPara", "seguir"}
+    assert nos["obj-guardiaoDerrotado"]["acao"]["tipo"] == "detalhe"
+    # A ação manda o texto pelo turno normal; o motor não teleporta para lugar não visitado (Fase 0).
+    assert mover_por_texto(world, nos["obj-causaDescoberta"]["acao"]["texto"]) == []
+    assert world["local"] == "Cais de Véspera"
+
+
+def test_ponto_visitado_continua_com_ir_para_ca():
+    world = initial_world(_heroi(), STARTER)
+    world["locaisVisitados"] = ["entrada", "obj-causaDescoberta"]
+    world["local"] = "Escadaria do farol"
+    nos = {n["id"]: n for n in mapa_da_missao("farol-de-vespera", world)["nos"]}
+    assert nos["entrada"]["acao"]["tipo"] == "irPara"
+    # O próximo objetivo é este mesmo (ainda não cumprido) e o herói já está nele: nada a seguir.
+    assert (nos["obj-causaDescoberta"].get("acao") or {}).get("tipo") not in {"irPara", "seguir"}
+    assert nos["obj-guardiaoDerrotado"]["acao"]["tipo"] == "detalhe"
+
+
+def test_cliente_envia_seguir_e_ir_para_e_mostra_chips_de_viagem():
+    js = _app()
+    assert 'if (!acao || !["irPara", "seguir"].includes(acao.tipo) || !acao.texto) return;' in js
+    assert "function atualizarViagens(mundo, emCombate)" in js
+    mapa = (STATIC / "mapa.js").read_text(encoding="utf-8")
+    assert 'seguir: "Seguir para cá"' in mapa and 'irPara: "Ir para cá"' in mapa
+    assert 'botaoDaAcao(inst, n, "botao-contorno mp-ir mp-lista-ir")' in mapa  # cada linha da lista
+
+
+# ------------------------------------------------------------------ fundação: largura fluida
+
+
+def test_ux_css_vem_por_ultimo_e_tira_o_limite_do_body():
+    html = _html()
+    assert html.index("/static/ux.css") > html.index("/static/mesa/mesa.css") > html.index("/static/gravura.css")
+    ux = _ux()
+    assert "body, body:has(#lobby:not([hidden])) { max-width: none;" in ux
+    # Telas ainda não refatoradas guardam o limite no próprio contêiner (até a fase delas).
+    assert "#lobby { max-width: 80rem; margin-inline: auto; }" in ux
+
+
+# ------------------------------------------------------------------ tela de jogo
+
+
+def test_tela_de_jogo_em_100dvh_e_so_a_narracao_rola():
+    ux = _ux()
+    assert "height: 100vh; height: 100dvh; overflow: hidden;" in ux
+    assert "#jogo .log-moldura > #log { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto;" in ux
+
+
+def test_agir_dentro_do_campo_e_regra_vira_interrogacao():
+    html = _html()
+    form = html.split('<form id="acao">', 1)[1].split("</form>", 1)[0]
+    campo = form.split('<div class="acao-campo">', 1)[1].split("</div>", 1)[0]
+    assert 'id="texto"' in campo and '<button type="submit">Agir</button>' in campo
+    assert '<details class="acao-ajuda">' in campo and 'id="acao-dica"' in campo
+    # Os cartões de dica ficam fora do formulário e flutuam (nunca entre a narração e a ação).
+    assert 'id="dicas-primeiro-turno"' not in form and 'id="tutorial-dica"' not in form
+    assert "#jogo .coluna-log > .dicas-primeiro-turno:not([hidden]) {\n  position: absolute;" in _ux()
+
+
+def test_abandonar_no_menu_mais_e_navegacao_igual_ao_saguao():
+    html = _html()
+    topo = html.split('<section id="jogo"', 1)[1].split("</header>", 1)[0]
+    menu = topo.split('<details class="menu-mais jogo-menu">', 1)[1]
+    assert 'id="abandonar"' in menu
+    assert "body:has(#jogo:not([hidden])) > .barra-superior #abrir-feedback:not([hidden]) { display: inline-flex; }" in _ux()
+
+
+def test_missao_salva_tem_x_e_nao_reaparece_ao_voltar_pelo_inicio():
+    html = _html()
+    dialogo = html.split('<dialog id="retomar-dialog"', 1)[1].split("</dialog>", 1)[0]
+    assert 'data-retomar="fechar"' in dialogo
+    js = _app()
+    assert "!retomarJaPerguntado(saga.id)" in js
+    assert 'if (escolha === "fechar") {' in js
+
+
+def test_celular_tem_folha_de_baixo_para_mapa_missao_mochila_e_diario():
+    html = _html()
+    folhas = html.split('<nav class="jogo-folhas"', 1)[1].split("</nav>", 1)[0]
+    for alvo in ['id="jogo-abrir-mapa"', 'data-folha-aba="tab-missao"', 'data-folha-aba="tab-inventario"', 'data-folha-aba="tab-diario"']:
+        assert alvo in folhas
+    assert 'class="folha-fechar" data-folha-fechar' in html
+    assert '#jogo[data-folha="aberta"] .coluna-painel { transform: none; visibility: visible;' in _ux()
+
+
+def test_diario_e_linha_do_tempo_sem_repetir_a_narracao():
+    html = _html()
+    assert '<ol id="diario" class="diario-linha"></ol>' in html
+    js = _app()
+    assert "function linhasDoDiario(resumo, pistas)" in js
+    assert 'narrado.some((texto) => texto.includes(linha))' in js
+
+
+def test_npcs_em_chips_e_falar_so_para_quem_esta_na_cena():
+    js = _app()
+    assert 'item.className = "npc-chip";' in js
+    assert "if (!fora) {" in js and 'falar.textContent = "Falar";' in js

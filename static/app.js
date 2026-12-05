@@ -1740,11 +1740,15 @@ function abrirMapaMissao() {
   rpgMapa.abrir({ dados: mapaMissaoAtual, onAcao: irParaNoMapa, reduzirMovimento: window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches });
 }
 document.querySelector("#missao-bussola").addEventListener("click", abrirMapaMissao);
+document.querySelector("#jogo-abrir-mapa").addEventListener("click", abrirMapaMissao);
 document.querySelector("#missao-mapa-tela").addEventListener("click", abrirMapaMissao);
 
 // Mapa da missão: "Ir para cá" num ponto já visitado vira a ação "Volto para ..." (o motor troca a cena).
+// "Seguir para cá" no próximo objetivo manda "Sigo para ..." pelo caminho normal: o narrador conta a
+// chegada (lugar ainda não visitado fica com a narração, regra da Fase 0). Os dois são um toque só.
 function irParaNoMapa(acao) {
-  if (!acao || acao.tipo !== "irPara" || !acao.texto) return;
+  if (!acao || !["irPara", "seguir"].includes(acao.tipo) || !acao.texto) return;
+  fecharFolha();
   if (window.rpgMapa) rpgMapa.fechar();
   envioDeAcao.enviar({ texto: acao.texto });
 }
@@ -3235,6 +3239,8 @@ function perguntarRetomar(retomar) {
   }));
   return new Promise((resolver) => {
     let escolha = "continuar";
+    // Esc fecha como o "×": não abandona.
+    dialogo.addEventListener("cancel", () => { escolha = "fechar"; }, { once: true });
     dialogo.querySelectorAll("[data-retomar]").forEach((botao) => {
       botao.onclick = () => { escolha = botao.dataset.retomar; dialogo.close(); };
     });
@@ -3244,10 +3250,24 @@ function perguntarRetomar(retomar) {
   });
 }
 
+// "Missão salva" aparece uma vez por missão nesta aba do navegador: sair pelo Início e voltar não pergunta de novo.
+function retomarJaPerguntado(id) {
+  try { return sessionStorage.getItem("retomarVisto:" + id) === "1"; } catch (_e) { return false; }
+}
+function marcarRetomarPerguntado(id) {
+  try { sessionStorage.setItem("retomarVisto:" + id, "1"); } catch (_e) { /* sem sessionStorage: pergunta de novo */ }
+}
+
 async function abrirSaga(id, opcoes = {}) {
   const saga = await api("/api/sagas/" + id);
-  if (opcoes.retomando && saga.retomar && saga.retomar.turnos > 0) {
+  if (opcoes.retomando && saga.retomar && saga.retomar.turnos > 0 && !retomarJaPerguntado(saga.id)) {
     const escolha = await perguntarRetomar(saga.retomar);
+    marcarRetomarPerguntado(saga.id);
+    if (escolha === "fechar") {
+      // "×": não abandona nem entra; fica (ou volta) no saguão.
+      if (!jogoEl.hidden || lobbyEl.hidden) mostrarLobby();
+      return;
+    }
     if (escolha === "abandonar") {
       const anterior = sagaId;
       sagaId = saga.id;
@@ -3256,6 +3276,7 @@ async function abrirSaga(id, opcoes = {}) {
       sagaId = anterior;  // desistiu de abandonar: segue para a mesa normalmente
     }
   }
+  if (sagaId !== saga.id) Object.keys(hudAnterior).forEach((chave) => delete hudAnterior[chave]);
   sagaId = saga.id;
   localStorage.setItem("sagaId", saga.id);
   fichaAtual = (await api("/api/personagens")).find((item) => item.id === saga.personagemId) || null;
@@ -3273,10 +3294,10 @@ async function abrirSaga(id, opcoes = {}) {
   document.querySelector("#comecar").hidden = saga.mensagens.length > 0 || missaoEncerrada(saga.mundo);
   // Primeira missão da conta: três dicas curtas até o jogador tocar em "Entendi" (fica salvo no perfil).
   document.querySelector("#dicas-primeiro-turno").hidden = !saga.dicasPrimeiroTurno;
-  // Os dados já rolaram para a última ação (o jogo fechou no meio): ela volta ao campo, pronta para enviar.
-  if (saga.retomar && saga.retomar.acaoPendente && !document.querySelector("#texto").value) {
-    document.querySelector("#texto").value = saga.retomar.acaoPendente;
-  }
+  // O campo volta com o rascunho desta missão. Sem rascunho, e com dados já rolados para a última ação
+  // (o jogo fechou no meio), ela volta ao campo, pronta para enviar.
+  envioDeAcao.restaurarRascunho(saga.retomar && saga.retomar.acaoPendente);
+  fecharFolha();
   tutorialAtual = tutorialComVistasLocais(saga.tutorial || null);
   turnosNestaMissao = (saga.mensagens || []).filter((m) => (m.papel || m.role) === "player").length;
   atualizarTutorial();
@@ -3347,6 +3368,55 @@ function atualizarEstadoMissao(mundo) {
   }
 }
 
+// Diário: linha do tempo curta. Cada linha do resumo vira um passo de até ~140 caracteres (a primeira
+// frase), sem repetir a narração do log palavra por palavra nem as pistas, que têm a seção própria.
+function linhasDoDiario(resumo, pistas) {
+  const narrado = [...document.querySelectorAll("#log .narrador")].map((p) => p.textContent.replace(/\s+/g, " ").trim());
+  const jaPistas = new Set((pistas || []).map((p) => String(p).trim()));
+  const vistos = new Set();
+  return String(resumo || "").split("\n").map((linha) => linha.replace(/^\s*-\s*/, "").replace(/\s+/g, " ").trim()).filter(Boolean)
+    .map((linha) => {
+      if (jaPistas.has(linha)) return "";
+      let curta = linha;
+      // Linha que repete a narração: fica só a primeira frase dela, como marco do que aconteceu.
+      if (linha.length > 140 || narrado.some((texto) => texto.includes(linha))) {
+        const frase = linha.match(/^.{20,140}?[.!?…](\s|$)/);
+        curta = frase ? frase[0].trim() : linha.slice(0, 137).replace(/\s+\S*$/, "") + "…";
+      }
+      if (vistos.has(curta)) return "";
+      vistos.add(curta);
+      return curta;
+    }).filter(Boolean);
+}
+
+// Folha de baixo (celular): Mapa, Mochila e Diário abrem o painel da missão por cima da narração.
+// No computador o painel é a coluna ao lado e a folha não existe (a mesma marcação, outro CSS).
+function abrirFolha(abaId) {
+  if (abaId) ativarAba(abaId);
+  jogoEl.dataset.folha = "aberta";
+  document.querySelector("#jogo .folha-fundo").hidden = false;
+  const fechar = document.querySelector("#coluna-painel .folha-fechar");
+  if (fechar && fechar.offsetParent !== null) fechar.focus({ preventScroll: true });
+}
+function fecharFolha() {
+  if (!jogoEl || jogoEl.dataset.folha !== "aberta") return;
+  delete jogoEl.dataset.folha;
+  document.querySelector("#jogo .folha-fundo").hidden = true;
+}
+document.querySelectorAll("#jogo [data-folha-aba]").forEach((botao) => {
+  botao.addEventListener("click", () => abrirFolha(botao.dataset.folhaAba));
+});
+document.querySelectorAll("#jogo [data-folha-fechar]").forEach((botao) => botao.addEventListener("click", fecharFolha));
+// Altura da barra de ação: o cartão de dicas flutua logo acima dela, sem empurrar o "Agir".
+if (window.ResizeObserver) {
+  new ResizeObserver(([entrada]) => {
+    document.querySelector("#jogo .coluna-log").style.setProperty("--acao-altura", Math.round(entrada.target.offsetHeight) + "px");
+  }).observe(document.querySelector("#acao"));
+}
+document.addEventListener("keydown", (evento) => {
+  if (evento.key === "Escape" && jogoEl && jogoEl.dataset.folha === "aberta" && !document.querySelector("dialog[open]")) fecharFolha();
+});
+
 function preencherPainel(mundo, resumo, ficha) {
   mundoAtual = mundo;
   resumoSagaAtual = resumo || "";
@@ -3356,10 +3426,37 @@ function preencherPainel(mundo, resumo, ficha) {
   const npcs = document.querySelector("#npcs");
   npcs.replaceChildren();
   (mundo.npcs || []).forEach((npc) => {
+    if (!npc || !npc.nome) return;
+    // Chip com a inicial (avatar), o nome e "Falar". A marca "presente" vem do motor (a mesma lista de
+    // presentes que o narrador recebe): quem está fora de cena aparece apagado e sem "Falar".
     const item = document.createElement("li");
-    // A marca "presente" vem do motor (a mesma lista de presentes que o narrador recebe).
-    const fora = npc.presente === false ? " (fora de cena)" : "";
-    item.textContent = npc.nome + fora + (npc.notas ? " — " + npc.notas : "");
+    item.className = "npc-chip";
+    const fora = npc.presente === false;
+    item.dataset.presente = fora ? "false" : "true";
+    const avatar = document.createElement("span");
+    avatar.className = "npc-avatar";
+    avatar.setAttribute("aria-hidden", "true");
+    avatar.textContent = npc.nome.trim().charAt(0).toUpperCase();
+    const nome = document.createElement("span");
+    nome.className = "npc-nome";
+    nome.textContent = npc.nome + (fora ? " (fora de cena)" : "");
+    if (npc.notas) nome.title = npc.notas;
+    item.append(avatar, nome);
+    if (!fora) {
+      const falar = document.createElement("button");
+      falar.type = "button";
+      falar.className = "npc-falar";
+      falar.textContent = "Falar";
+      falar.setAttribute("aria-label", "Falar com " + npc.nome);
+      falar.addEventListener("click", () => {
+        fecharFolha();
+        const campo = document.querySelector("#texto");
+        envioDeAcao.preencher("Falo com " + npc.nome + ": ");
+        campo.focus();
+        campo.setSelectionRange(campo.value.length, campo.value.length);
+      });
+      item.append(falar);
+    }
     npcs.append(item);
   });
   if (!npcs.childElementCount) {
@@ -3396,8 +3493,9 @@ function preencherPainel(mundo, resumo, ficha) {
   document.querySelector("#painel-pistas-vazio").hidden = pistas.childElementCount > 0;
   const diario = document.querySelector("#diario");
   diario.replaceChildren();
-  String(resumo || "").split("\n").map((linha) => linha.replace(/^\s*-\s*/, "").trim()).filter(Boolean).forEach((linha) => {
+  linhasDoDiario(resumo, mundo.pistas || []).forEach((linha, indice) => {
     const item = document.createElement("li");
+    item.dataset.passo = String(indice + 1);
     item.textContent = linha;
     diario.append(item);
   });
@@ -3449,6 +3547,7 @@ function preencherVitais(mundo) {
     const objetivos = mundo.mapa.nos.filter((n) => n.tipo === "objetivo");
     const feitos = objetivos.filter((n) => n.estado === "concluido").length;
     bussola.querySelector(".mp-bussola-contador").textContent = feitos + "/" + objetivos.length;
+    document.querySelectorAll("#jogo [data-contador-mapa]").forEach((el) => { el.textContent = feitos + "/" + objetivos.length; });
     bussola.setAttribute("aria-label", "Abrir o mapa da missão: " + feitos + " de " + objetivos.length + " objetivos");
     bussola.hidden = false;
     rpgMapa.atualizarTelaCheia(mundo.mapa);
@@ -3754,10 +3853,12 @@ document.querySelector("#ficha-abrir-inventario").addEventListener("click", () =
   // A ficha é um diálogo: fecha e leva o jogador à aba Inventário da mesa.
   const ficha = document.querySelector("#ficha-aventura");
   if (ficha.open) ficha.close();
-  const aba = document.querySelector("#tab-inventario");
-  aba.click();
-  aba.focus();
-  document.querySelector("#painel-inventario").scrollIntoView({ block: "start" });
+  abrirFolha("tab-inventario");
+  if (jogoEl.dataset.folha !== "aberta" || getComputedStyle(document.querySelector("#coluna-painel")).position !== "fixed") {
+    const aba = document.querySelector("#tab-inventario");
+    aba.focus();
+    document.querySelector("#painel-inventario").scrollIntoView({ block: "start" });
+  }
 });
 
 async function acaoMissao(caminho, corpo) {
@@ -4224,9 +4325,15 @@ function medidorHud(tipo, rotulo, valor, maximo, extra) {
   max.className = "hud-max";
   max.textContent = "/" + maximo + (extra ? " · " + extra : "");
   topo.append(nome, numero, max);
-  caixa.append(topo, barraPequena(valor, maximo, rotulo + " " + valor + " de " + maximo));
+  // O número fica dentro da barra (gravura/ux.css); a barra ocupa a largura do bloco.
+  caixa.append(barraPequena(valor, maximo, rotulo + " " + valor + " de " + maximo), topo);
+  // Mudou desde o último turno: a barra pisca uma vez (subiu ou desceu), sem parágrafo explicando.
+  const anterior = hudAnterior[tipo];
+  if (anterior != null && anterior !== valor) caixa.dataset.mudou = valor > anterior ? "sobe" : "desce";
+  hudAnterior[tipo] = valor;
   return caixa;
 }
+const hudAnterior = {};
 
 function etiquetaHud(tipo, texto) {
   const tag = document.createElement("span");
@@ -4488,17 +4595,49 @@ function atualizarAtalhos(mundo) {
     botao.append(rotulo, nota);
     botao.addEventListener("click", () => {
       if (ideia.abrirInventario) {
-        document.querySelector("#tab-inventario").click();
+        abrirFolha("tab-inventario");
         return;
       }
       const campo = document.querySelector("#texto");
       campo.value = ideia.texto;
+      envioDeAcao.preencher(campo.value);
       campo.focus();
       campo.setSelectionRange(campo.value.length, campo.value.length);
     });
     lista.append(botao);
   });
-  caixa.hidden = !ideias.length;
+  const viagens = atualizarViagens(mundo, inimigos.length > 0);
+  caixa.hidden = !ideias.length && !viagens;
+}
+
+// Chips de viagem, na mesma faixa das ideias: os pontos do mapa com "Ir para cá" (já visitados) e
+// "Seguir para cá" (o próximo objetivo). Um toque viaja, como no card do mapa. Em combate, nenhum.
+function atualizarViagens(mundo, emCombate) {
+  const caixa = document.querySelector("#atalhos");
+  let grupo = caixa.querySelector(".atalhos-viagens");
+  if (!grupo) {
+    grupo = document.createElement("div");
+    grupo.className = "atalhos-viagens";
+    grupo.setAttribute("role", "group");
+    grupo.setAttribute("aria-label", "Viajar pelo mapa");
+    caixa.append(grupo);
+  }
+  grupo.replaceChildren();
+  const nos = (!emCombate && mundo && mundo.mapa && mundo.mapa.nos) || [];
+  nos.filter((n) => n.acao && ["irPara", "seguir"].includes(n.acao.tipo)).forEach((n) => {
+    const botao = document.createElement("button");
+    botao.type = "button";
+    botao.className = "atalho atalho-viagem";
+    botao.dataset.tipo = n.acao.tipo;
+    const rotulo = document.createElement("span");
+    rotulo.textContent = (n.acao.tipo === "seguir" ? "Seguir: " : "Ir: ") + n.titulo;
+    botao.append(rotulo);
+    botao.setAttribute("aria-label", (n.acao.tipo === "seguir" ? "Seguir para " : "Ir para ") + n.titulo);
+    botao.addEventListener("click", () => irParaNoMapa(n.acao));
+    grupo.append(botao);
+  });
+  grupo.hidden = !grupo.childElementCount;
+  return grupo.childElementCount;
 }
 
 function atualizarFimMissao(mundo) {
@@ -4800,6 +4939,9 @@ const envioDeAcao = rpgCriarEnvioDeAcao({
   outros: [document.querySelector("#comecar")],
   enviarTurno,
   mesaPendente: () => mesaEsperandoLance,
+  // Rascunho do campo por missão: sobrevive a sair pelo Início, voltar e recarregar a página.
+  chaveRascunho: () => (sagaId ? "rascunhoAcao:" + sagaId : ""),
+  armazenamento: localStorage,
 });
 
 document.querySelector("#comecar").addEventListener("click", () => {
@@ -4810,7 +4952,11 @@ document.querySelector("#aviso-caido-abandonar").addEventListener("click", () =>
   document.querySelector("#abandonar").click();
 });
 
-document.querySelector("#abandonar").addEventListener("click", () => abandonarMissao());
+document.querySelector("#abandonar").addEventListener("click", () => {
+  const menu = document.querySelector("#jogo .jogo-menu");
+  if (menu) menu.open = false;
+  abandonarMissao();
+});
 
 // Abandonar com confirmação. Devolve true se a missão foi abandonada.
 async function abandonarMissao() {
