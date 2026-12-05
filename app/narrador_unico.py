@@ -44,9 +44,20 @@ SAGA_EXTRA = ("\n- Nesta saga, a classificação de risco, a perícia, o atribut
 
 
 def mensagens_unicas(package_messages: list[dict], *, saga: bool) -> list[dict]:
-    """O mesmo pacote de contexto do narrador, com o prompt de sistema da chamada única."""
-    sistema = PROMPT_UNICO + (SAGA_EXTRA if saga else "")
-    return [{"role": "system", "content": sistema}, *package_messages[1:]]
+    """O mesmo pacote de contexto do narrador, com o prompt de sistema da chamada única.
+
+    Economia de tokens: o prompt de sistema (regras, formato, estilo) é FIXO e idêntico em todo turno,
+    de todo jogador, saga ou missão, e vem primeiro; o que muda (ficha, mundo, histórico, ação) vem
+    depois. Assim o cache de prefixo do Groq reaproveita o começo (tokens em cache não contam no limite).
+    A regra extra de saga vai no começo da parte que muda, não no prompt fixo."""
+    resto = [dict(m) for m in package_messages[1:]]
+    if saga:
+        nota = SAGA_EXTRA.strip().lstrip("- ").strip()
+        if resto and resto[0].get("role") == "user":
+            resto[0]["content"] = f"REGRA DESTA SAGA: {nota}\n\n{resto[0].get('content') or ''}"
+        else:
+            resto.insert(0, {"role": "user", "content": f"REGRA DESTA SAGA: {nota}"})
+    return [{"role": "system", "content": PROMPT_UNICO}, *resto]
 
 
 def _texto(valor) -> str:

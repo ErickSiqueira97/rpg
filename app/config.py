@@ -113,6 +113,15 @@ class Settings:
     narrador_preferencia: float = 0.25
     # Turnos com IA por jogador por dia (0 = sem limite). Contas de teste e admin ficam fora.
     narrador_turnos_ia_dia: int = 40
+    # --- Fila multimodelo (slots provedor:modelo) ---
+    # Pedidos por minuto e por dia de cada slot ("groq:30" vale para todos os slots do Groq;
+    # "gemini:gemma-4-31b-it:30" só para aquele). Estourou: pula para o próximo slot sem esperar.
+    narrador_rpm: str = ""
+    narrador_rpd: str = ""
+    # Chamadas simultâneas por slot ("zai:1", o padrão; os outros sem limite). Ocupado: vai na hora ao próximo.
+    narrador_concorrencia: str = ""
+    # Teto de tokens de saída de cada narração (a resposta única leva 2 narrações + o estado).
+    narrador_max_saida: int = 400
     groq_api_key: str = ""
     groq_model: str = "openai/gpt-oss-120b"
     hf_token: str = ""
@@ -122,6 +131,9 @@ class Settings:
     cloudflare_api_key: str = ""
     cloudflare_account_id: str = ""
     cloudflare_model: str = "@cf/meta/llama-3.1-8b-instruct-fast"
+    # Z.ai (GLM grátis), API compatível com OpenAI.
+    zai_api_key: str = ""
+    zai_model: str = "glm-4.7-flash"
     paid_api_key: str = ""
     paid_model: str = "groq/openai/gpt-oss-20b"
     paid_api_base: str = ""
@@ -192,6 +204,7 @@ class Settings:
                 self.hf_token,
                 self.cloudflare_api_key,
                 self.cloudflare_account_id,
+                self.zai_api_key,
                 self.paid_api_key,
                 self.mp_access_token,
                 self.mp_webhook_secret,
@@ -241,6 +254,10 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         narrador_tpm=get("NARRADOR_TPM").strip(),
         narrador_preferencia=float(get("NARRADOR_PREFERENCIA", "0.25") or "0.25"),
         narrador_turnos_ia_dia=_int("NARRADOR_TURNOS_IA_DIA", get("NARRADOR_TURNOS_IA_DIA"), 40),
+        narrador_rpm=get("NARRADOR_RPM").strip(),
+        narrador_rpd=get("NARRADOR_RPD").strip(),
+        narrador_concorrencia=get("NARRADOR_CONCORRENCIA").strip(),
+        narrador_max_saida=_int("NARRADOR_MAX_SAIDA", get("NARRADOR_MAX_SAIDA"), 400),
         groq_api_key=one_secret("GROQ_API_KEY", get("GROQ_API_KEY")),
         groq_model=get("LLM_GROQ_MODEL", "openai/gpt-oss-120b").strip() or "openai/gpt-oss-120b",
         hf_token=one_secret("HF_TOKEN", get("HF_TOKEN")),
@@ -253,6 +270,8 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         cloudflare_account_id=one_secret("CLOUDFLARE_ACCOUNT_ID", get("CLOUDFLARE_ACCOUNT_ID")),
         cloudflare_model=get("LLM_CLOUDFLARE_MODEL", "@cf/meta/llama-3.1-8b-instruct-fast").strip()
         or "@cf/meta/llama-3.1-8b-instruct-fast",
+        zai_api_key=one_secret("ZAI_API_KEY", get("ZAI_API_KEY")),
+        zai_model=get("LLM_ZAI_MODEL", "glm-4.7-flash").strip() or "glm-4.7-flash",
         paid_api_key=one_secret("LLM_PAID_API_KEY", get("LLM_PAID_API_KEY")),
         paid_model=get("LLM_PAID_MODEL", "groq/openai/gpt-oss-20b").strip() or "groq/openai/gpt-oss-20b",
         paid_api_base=get("LLM_PAID_API_BASE").strip(),
