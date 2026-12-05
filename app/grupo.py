@@ -35,11 +35,11 @@ from app.engine.sheet import grant_xp, recompute_pe
 from app.engine.world import apply_satchel
 from app.grupo_historias import CampanhaGrupo, historia_por_id, historias_publicas
 from app.items import item_por_id
-from app.llm import NarratorUnavailable, log_narrator_failure, player_failure_text
+from app.llm import USO_DO_TURNO, NarratorUnavailable, log_narrator_failure, player_failure_text, resumo_da_ia
 from app.mesa_cosmeticos import equipada as mesa_equipada
 from app.plans import daily_limit, day_key, effective_plan, llm_route
 from app.story import (apply_engine_updates, apply_patch, format_sheet, format_world, moralizes, parse_narration,
-                       strip_moralizing, validate_narrator_patch, progresso_do_turno)
+                       repete_abertura, strip_moralizing, validate_narrator_patch, progresso_do_turno)
 from app.wallet import pagar_recompensa
 
 MIN_JOGADORES, MAX_JOGADORES = 2, 6
@@ -50,6 +50,7 @@ CONVITE_NEUTRO = "Não deu para convidar {nome}. Confira o nome exato do jogador
 MAX_INVOCADOS = 5
 # Saguão (a mesa em lobby): sala parada fecha sozinha; código de convite para mandar no WhatsApp; chat curto.
 SALA_INATIVA_SEGUNDOS = 30 * 60
+CAMPANHA_INATIVA_SEGUNDOS = 30 * 60  # campanha em jogo sem nenhuma ação por 30 min é encerrada (não fica "zumbi")
 SALA_TOQUE_SEGUNDOS = 60  # quem está olhando a sala mantém ela aberta (no máximo 1 gravação por minuto)
 CODIGO_SEGUNDOS = 24 * 3600
 CODIGO_LETRAS = "ABCDEFGHJKLMNPQRSTUVWXYZ"  # sem I e O, que confundem com 1 e 0
@@ -349,6 +350,7 @@ class GrupoService:
         grupo = self._grupo(grupo_id)
         membro = self._membro(grupo_id, user.id)
         now = self.now()
+        encerrou = False
         with self.store._lock, self.db:
             if grupo["host_user_id"] == user.id and grupo["state"] == "lobby":
                 self.db.execute("UPDATE grupos SET state = 'cancelado', updated_at = ? WHERE id = ?", (now, grupo_id))
@@ -357,10 +359,79 @@ class GrupoService:
                 self.db.execute("UPDATE grupo_membros SET state = ? WHERE grupo_id = ? AND user_id = ?", (novo, grupo_id, user.id))
                 if grupo["state"] == "ativo":
                     self._mensagem(grupo_id, grupo["round"], "sistema", None, f"{user.username} deixou a mesa.", now)
+                    restantes = self.db.execute(
+                        "SELECT user_id FROM grupo_membros WHERE grupo_id = ? AND state = 'aceito' ORDER BY seat", (grupo_id,)
+                    ).fetchall()
+                    if not restantes:
+                        # O último saiu: a campanha termina e sai do contador do painel (não fica "zumbi").
+                        self._encerrar_sem_lock(grupo_id, grupo["round"], "abandonada",
+                                                "Todos deixaram a mesa. A campanha foi encerrada.", now)
+                        encerrou = True
+                    else:
+                        if grupo["host_user_id"] == user.id:  # o anfitrião saiu: o próximo assento assume
+                            self.db.execute("UPDATE grupos SET host_user_id = ? WHERE id = ?", (restantes[0]["user_id"], grupo_id))
+                            novo_host = self._usuario(restantes[0]["user_id"])
+                            if novo_host:
+                                self._mensagem(grupo_id, grupo["round"], "sistema", None, f"{novo_host.username} agora é o anfitrião.", now)
+                        self.db.execute("UPDATE grupos SET updated_at = ? WHERE id = ?", (now, grupo_id))
         for acao in self._rows("SELECT * FROM grupo_acoes WHERE grupo_id = ? AND round = ? AND user_id = ? AND pronto = 1",
                                (grupo_id, grupo["round"], user.id)):
             self.store.refund_turn(user.id, acao["turno_dia"])
+        with self.store._lock, self.db:  # a ação de quem saiu não entra mais na rodada
+            self.db.execute("UPDATE grupo_acoes SET pronto = 0, turno_dia = '' WHERE grupo_id = ? AND round = ? AND user_id = ?",
+                            (grupo_id, grupo["round"], user.id))
+        if encerrou:
+            self._devolver_prontos(grupo_id, int(grupo["round"]))
         return {"ok": True}
+
+    async def depois_de_sair(self, grupo_id: str) -> None:
+        """Quem saiu era o único que faltava: a rodada segue com quem ficou (a mesa não trava)."""
+        grupo = self._grupo(grupo_id)
+        if grupo["state"] != "ativo" or grupo_id in self._ocupado:
+            return
+        rodada = int(grupo["round"])
+        if self._todos_prontos(grupo_id, rodada):
+            try:
+                await self._rodada_completa(grupo_id)
+            except GrupoErro:
+                pass  # a ação continua pronta; o anfitrião pode mandar narrar de novo
+
+    def sozinho(self, user, grupo_id: str, escolha: str) -> dict:
+        """Sobrou 1 jogador na campanha: ele encerra ou continua sozinho (a mesa segue sem travar)."""
+        grupo = self._grupo(grupo_id)
+        membro = self._membro(grupo_id, user.id)
+        if grupo["state"] != "ativo" or membro["state"] != "aceito":
+            raise GrupoErro(409, "estado", "Esta mesa não está em jogo.")
+        if len(self._jogando(grupo_id)) != 1:
+            raise GrupoErro(409, "nao_sozinho", "Ainda há outros jogadores na mesa.")
+        now = self.now()
+        if escolha == "encerrar":
+            with self.store._lock, self.db:
+                self._encerrar_sem_lock(grupo_id, grupo["round"], "encerrada", f"{user.username} encerrou a campanha.", now)
+            self._devolver_prontos(grupo_id, int(grupo["round"]))
+            return self.ver(user, grupo_id)
+        if escolha != "continuar":
+            raise GrupoErro(400, "escolha", "Escolha encerrar ou continuar.")
+        dados = self._dados(grupo)
+        dados["sozinho"] = user.id
+        with self.store._lock, self.db:
+            self.db.execute("UPDATE grupos SET dados_json = ?, host_user_id = ?, updated_at = ? WHERE id = ?",
+                            (json.dumps(dados, ensure_ascii=False), user.id, now, grupo_id))
+            self._mensagem(grupo_id, grupo["round"], "sistema", None, f"{user.username} segue sozinho na campanha.", now)
+        return self.ver(user, grupo_id)
+
+    def _encerrar_sem_lock(self, grupo_id: str, rodada: int, resultado: str, texto: str, now: int) -> None:
+        """Encerra a campanha (status finalizada). Chame com store._lock e a transação abertos."""
+        self.db.execute("UPDATE grupos SET state = 'encerrado', resultado = ?, updated_at = ? WHERE id = ? AND state = 'ativo'",
+                        (resultado, now, grupo_id))
+        self._mensagem(grupo_id, rodada, "sistema", None, texto, now)
+
+    def _devolver_prontos(self, grupo_id: str, rodada: int) -> None:
+        """Campanha encerrada sem narrar a rodada: a cota de quem já tinha marcado pronto volta."""
+        for acao in self._rows("SELECT * FROM grupo_acoes WHERE grupo_id = ? AND round = ? AND pronto = 1", (grupo_id, rodada)):
+            self.store.refund_turn(acao["user_id"], acao["turno_dia"])
+        with self.store._lock, self.db:
+            self.db.execute("UPDATE grupo_acoes SET pronto = 0, turno_dia = '' WHERE grupo_id = ? AND round = ?", (grupo_id, rodada))
 
     # ------------------------------------------------------------------ Ecos (memória ECHO)
     def _ecos_de(self, ficha) -> list[tuple[str, str, int]]:
@@ -518,6 +589,7 @@ class GrupoService:
                    ON CONFLICT(grupo_id, round, user_id) DO UPDATE SET texto = excluded.texto, pronto = excluded.pronto,
                    turno_dia = excluded.turno_dia, updated_at = excluded.updated_at""",
                 (grupo_id, rodada, user.id, texto, 1 if pronto else 0, dia, now))
+            self.db.execute("UPDATE grupos SET updated_at = ? WHERE id = ?", (now, grupo_id))  # houve ação: não está parada
         if pronto and self._todos_prontos(grupo_id, rodada):
             await self._rodada_completa(grupo_id)
         return self.ver(user, grupo_id)
@@ -672,11 +744,23 @@ class GrupoService:
                                                  f"\n\nMUNDO\n{format_world({k: v for k, v in mundo.items() if k != 'grupo'})}"
                                                  f"\n\nÚltimos acontecimentos:\n{recente or '(início)'}\n\nRODADA {rodada}\n{pedido}")},
                 ]
-                bruto, *_ = await self.narrator._gather(rota, narracao, expect="prose")
+                # Uma chamada de narração por rodada; o uso dela diz quem narrou (provedor, modelo, fallback).
+                uso_token = USO_DO_TURNO.set([])
+                try:
+                    bruto, modelo_ia, *_ = await self.narrator._gather(rota, narracao, expect="prose")
+                    dados["ia"] = {**resumo_da_ia(USO_DO_TURNO.get(), modelo_ia, rota), "rodada": rodada}
+                finally:
+                    USO_DO_TURNO.reset(uso_token)
             parsed = parse_narration(bruto)
             texto = parsed.narrative.strip()
             if moralizes(texto):
                 texto = strip_moralizing(texto)
+            if not abertura:
+                # A narração da rodada não reconta a abertura (nem repete a última cena): o log mostra cada
+                # parágrafo uma vez só. Sem reescrita (continua 1 chamada por rodada): tira os parágrafos repetidos.
+                texto = _sem_repeticao(texto, self._narracoes_do_ato(grupo_id, int(dados.get("rodadaInicioAto") or 1)))
+                if not texto:
+                    texto = _cena_de_reserva(travados)
             if not texto:
                 raise GrupoErro(503, "narrador", "O mestre não devolveu a cena. Nada foi gravado; tentem de novo.")
             recusa = await self.narrator.moderator.check(texto, "output")
@@ -704,6 +788,11 @@ class GrupoService:
                     raise GrupoErro(409, "rodada", "A mesa mudou enquanto a rodada era narrada.")
                 if abertura and indice in (json.loads(atual["dados_json"] or "{}").get("aberturas") or []):
                     salvo = True  # outra chamada gravou a abertura deste ato primeiro: nada é regravado
+                    return ""
+                ultima = self.db.execute("SELECT content FROM grupo_mensagens WHERE grupo_id = ? AND role = 'narrador' ORDER BY id DESC LIMIT 1",
+                                         (grupo_id,)).fetchone()
+                if abertura and ultima is not None and ultima["content"].strip() == texto.strip():
+                    salvo = True  # o mesmo texto já está no log: não grava duas vezes
                     return ""
                 for acao in por_assento:
                     self._mensagem(grupo_id, rodada, "jogador", acao["user_id"], acao["texto"], now)
@@ -746,6 +835,12 @@ class GrupoService:
                 with self.store._lock, self.db:
                     self.db.execute("UPDATE grupo_acoes SET pronto = 0, turno_dia = '' WHERE grupo_id = ? AND round = ?", (grupo_id, rodada))
         return resultado
+
+    def _narracoes_do_ato(self, grupo_id: str, rodada_inicio: int) -> list[str]:
+        """Textos do mestre já gravados neste ato (a abertura primeiro), para não repetir parágrafos."""
+        return [r["content"] for r in self._rows(
+            "SELECT content FROM grupo_mensagens WHERE grupo_id = ? AND role = 'narrador' AND round >= ? ORDER BY id DESC LIMIT 6",
+            (grupo_id, rodada_inicio))][::-1]
 
     def _invocar(self, mundo: dict, ato, dados: dict) -> list[str]:
         """O invocador (o sino) chama um Eco por rodada até cair. Cada Eco perdoado segura uma chamada."""
@@ -857,10 +952,12 @@ class GrupoService:
         nome_frente = {f["id"]: f["nome"] for f in frentes}
         rodada = int(grupo["round"])
         acoes = {a["user_id"]: a for a in self._rows("SELECT * FROM grupo_acoes WHERE grupo_id = ? AND round = ?", (grupo_id, rodada))}
-        jogadores, nomes = [], {}
+        jogadores, nomes, usuarios = [], {}, {}
         for m in self._membros(grupo_id):
             ficha = self.store.get_character(m["user_id"], m["character_id"]) if m["character_id"] else None
             nomes[m["user_id"]] = ficha.name if ficha else ""
+            dono = self._usuario(m["user_id"])
+            usuarios[m["user_id"]] = dono.username if dono else ""
             if m["state"] not in {"convidado", "aceito"}:
                 continue
             u = self._usuario(m["user_id"])
@@ -880,7 +977,7 @@ class GrupoService:
                 "selo": mesa_equipada(self.store.user_prefs(m["user_id"]), self.store.owned_cosmetics(m["user_id"])).get("selo", "padrao"),
             })
         mensagens = [{"id": r["id"], "rodada": r["round"], "papel": r["role"], "nome": nomes.get(r["user_id"] or "", ""),
-                      "texto": r["content"]}
+                      "usuario": usuarios.get(r["user_id"] or "", ""), "texto": r["content"]}
                      for r in self._rows("SELECT * FROM grupo_mensagens WHERE grupo_id = ? ORDER BY id DESC LIMIT 60", (grupo_id,))][::-1]
         minha = acoes.get(user.id)
         progresso = mundo.get("progressoConclusao") or {}
@@ -892,6 +989,8 @@ class GrupoService:
                   for m in mundo.get("marcosConclusao") or []]
         meus_ecos = [{"nome": e["nome"], "como": e["como"], "estado": e.get("estado", "")}
                      for e in (dados.get("ecos") or {}).get(user.id) or []]
+        ia = dados.get("ia") or {}
+        aceitos = [j for j in jogadores if j["estado"] == "aceito"]
         return {
             **self._resumo(user, grupo),
             "lugar": mundo.get("local") or mundo.get("lugar") or "",
@@ -908,6 +1007,12 @@ class GrupoService:
             "mensagens": mensagens,
             "rolagens": json.loads(grupo["rolagens_json"] or "[]"),
             "discordUrl": self.settings.discord_url or None,
+            # Quem narrou a última rodada (igual ao turno solo): provedor, modelo e o motivo do fallback.
+            "provedor": ia.get("provedor", ""), "modelo": ia.get("modelo", ""), "motivo": ia.get("motivo", ""),
+            "rodadaNarrada": ia.get("rodada"),
+            # Sobrou só você na campanha: a tela oferece encerrar ou continuar sozinho (a mesa não trava).
+            "sozinho": grupo["state"] == "ativo" and len(aceitos) == 1 and aceitos[0]["voce"],
+            "sozinhoDecidido": dados.get("sozinho") == user.id,
             **self._saguao(user, grupo),
         }
 
@@ -939,10 +1044,32 @@ class GrupoService:
             self.db.execute("UPDATE grupos SET updated_at = ? WHERE id = ? AND state = 'lobby'", (self.now(), grupo_id))
 
     def _fechar_paradas(self) -> None:
-        """Sala (mesa em lobby) sem atividade por 30 min fecha sozinha; o código e os convites vencem junto."""
+        """Sala (mesa em lobby) sem atividade por 30 min fecha sozinha; o código e os convites vencem junto.
+        Campanha em jogo sem ninguém na mesa, ou sem nenhuma ação por 30 min, é encerrada (sai do painel)."""
+        now = self.now()
         with self.store._lock, self.db:
             self.db.execute("UPDATE grupos SET state = 'cancelado', codigo = '' WHERE state = 'lobby' AND updated_at < ?",
-                            (self.now() - SALA_INATIVA_SEGUNDOS,))
+                            (now - SALA_INATIVA_SEGUNDOS,))
+            paradas = self.db.execute(
+                """SELECT g.id, g.round, g.updated_at,
+                          (SELECT COUNT(*) FROM grupo_membros m WHERE m.grupo_id = g.id AND m.state = 'aceito') AS jogando,
+                          (SELECT MAX(a.updated_at) FROM grupo_acoes a WHERE a.grupo_id = g.id) AS ultima_acao
+                   FROM grupos g WHERE g.state = 'ativo'""").fetchall()
+            encerradas = []
+            for g in paradas:
+                if g["id"] in self._ocupado:
+                    continue  # o mestre está narrando agora
+                ultima = max(int(g["updated_at"] or 0), int(g["ultima_acao"] or 0))
+                if int(g["jogando"] or 0) == 0:
+                    self._encerrar_sem_lock(g["id"], g["round"], "abandonada", "Todos deixaram a mesa. A campanha foi encerrada.", now)
+                elif now - ultima >= CAMPANHA_INATIVA_SEGUNDOS:
+                    self._encerrar_sem_lock(g["id"], g["round"], "inativa",
+                                            "A campanha foi encerrada: 30 minutos sem nenhuma ação na mesa.", now)
+                else:
+                    continue
+                encerradas.append((g["id"], int(g["round"])))
+        for gid, rodada in encerradas:
+            self._devolver_prontos(gid, rodada)
 
     def _bloqueia(self, a: str, b: str) -> bool:
         return bool(self.amigos is not None and self.amigos.bloqueado(a, b))
@@ -1066,8 +1193,18 @@ class GrupoService:
         if len(ativos) >= MAX_JOGADORES:
             raise GrupoErro(409, "lotada", "Essa sala já está cheia.")
         self._sentar(grupo["id"], user.id)
-        u = self._usuario(user.id)
-        self._chat_sistema(grupo["id"], f"{u.username if u else 'Alguém'} entrou pelo código.")
+        # "Entrou pelo código" aparece uma vez por pessoa nesta sala: entrar de novo (duas abas, link
+        # aberto duas vezes, voltar depois de sair) não repete o recado no chat.
+        with self.store._lock, self.db:
+            atual = self.db.execute("SELECT dados_json FROM grupos WHERE id = ?", (grupo["id"],)).fetchone()
+            dados = json.loads(atual["dados_json"] or "{}")
+            ja_avisado = user.id in (dados.get("entrouCodigo") or [])
+            if not ja_avisado:
+                dados["entrouCodigo"] = [*(dados.get("entrouCodigo") or []), user.id][-MAX_JOGADORES * 4:]
+                self.db.execute("UPDATE grupos SET dados_json = ? WHERE id = ?", (json.dumps(dados, ensure_ascii=False), grupo["id"]))
+        if not ja_avisado:
+            u = self._usuario(user.id)
+            self._chat_sistema(grupo["id"], f"{u.username if u else 'Alguém'} entrou pelo código.")
         return self.ver(user, grupo["id"])
 
     async def chat(self, user, grupo_id: str, texto: str) -> dict:
@@ -1090,7 +1227,7 @@ class GrupoService:
         with self.store._lock, self.db:
             self.db.execute("INSERT INTO grupo_chat (grupo_id, user_id, texto, created_at) VALUES (?,?,?,?)",
                             (grupo_id, user.id, texto, now))
-            self.db.execute("UPDATE grupos SET updated_at = ? WHERE id = ? AND state = 'lobby'", (now, grupo_id))
+            self.db.execute("UPDATE grupos SET updated_at = ? WHERE id = ? AND state IN ('lobby', 'ativo')", (now, grupo_id))
         self._podar_chat(grupo_id)
         return self.ver(user, grupo_id)
 
@@ -1143,6 +1280,46 @@ class GrupoService:
         contagem = {r["state"]: r["n"] for r in self._rows(
             "SELECT state, COUNT(*) AS n FROM grupos WHERE state IN ('lobby', 'ativo') GROUP BY state")}
         return {"salasAbertas": int(contagem.get("lobby", 0)), "campanhasGrupo": int(contagem.get("ativo", 0))}
+
+
+def _paragrafos(texto: str) -> list[str]:
+    return [p.strip() for p in str(texto or "").split("\n") if p.strip()]
+
+
+def _sem_repeticao(texto: str, anteriores: list[str]) -> str:
+    """Tira da narração nova os parágrafos que repetem a abertura ou uma cena anterior do ato (o mesmo
+    texto ou o mesmo com pequenas variações). O resto da cena fica como veio."""
+    if not anteriores:
+        return texto
+    antigos = [p for t in anteriores for p in _paragrafos(t)]
+    if any(repete_abertura(texto, t) for t in anteriores):
+        # A cena inteira reconta a abertura (mesmo texto com variações): compara parágrafo a parágrafo
+        # abaixo e fica só o que for novo de verdade.
+        antigos += [" ".join(_paragrafos(t)) for t in anteriores]
+    import difflib
+
+    from app.story import _fold_text
+
+    def igual(a: str, b: str) -> bool:
+        fa, fb = " ".join(_fold_text(a).split()), " ".join(_fold_text(b).split())
+        if not fa or not fb:
+            return False
+        if fa == fb:
+            return True
+        if min(len(fa), len(fb)) < 60:
+            return False
+        return difflib.SequenceMatcher(None, fa, fb, autojunk=False).ratio() >= 0.75
+
+    novos = [p for p in _paragrafos(texto) if not any(igual(p, a) for a in antigos)]
+    return "\n".join(novos).strip()
+
+
+def _cena_de_reserva(travados: list[tuple[str, str, str]]) -> str:
+    """Quando a narração só recontou a abertura: uma cena curta com o que o motor resolveu, sem nova chamada."""
+    if not travados:
+        return "A cena segue. O que o grupo faz agora?"
+    nomes = ", ".join(nome.split(" (na frente")[0] for nome, _t, _r in travados)
+    return f"{nomes} {'age' if len(travados) == 1 else 'agem'}, e a cena responde. O que o grupo faz agora?"
 
 
 def _prompt_arbitro() -> str:
@@ -1207,7 +1384,17 @@ def instalar_rotas(app, servico: GrupoService, *, authenticate, error, read_body
     @app.post("/api/grupos/{grupo_id}/sair")
     async def grupos_sair(grupo_id: str, request: Request):
         async def fn(user):
-            return servico.sair(user, grupo_id)
+            resposta = servico.sair(user, grupo_id)
+            await servico.depois_de_sair(grupo_id)  # quem ficou não espera por quem saiu
+            return resposta
+        return await run(request, fn)
+
+    @app.post("/api/grupos/{grupo_id}/sozinho")
+    async def grupos_sozinho(grupo_id: str, request: Request):
+        body = await read_body(request)
+
+        async def fn(user):
+            return servico.sozinho(user, grupo_id, str(body.get("escolha") or ""))
         return await run(request, fn)
 
     @app.post("/api/grupos/{grupo_id}/iniciar")
