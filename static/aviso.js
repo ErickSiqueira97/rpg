@@ -68,13 +68,46 @@
 
   // O aviso nunca cobre os botões de ação do item (ex.: "Usar" do inventário): se ficar por cima
   // de um deles, vai para o lado oposto da tela (em cima no celular, embaixo no computador).
-  const EVITAR = [".inv-det-acoes button", "[data-evitar-aviso]"];
+  const EVITAR = [".inv-det-acoes button", "[data-evitar-aviso]", "body > .barra-superior summary", "body > .barra-superior button:not([hidden])"];
 
   function cruza(a, b) {
     return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
   }
 
+  // Barras de navegação: o aviso nunca fica por cima delas. Embaixo, sobe acima da barra fixa de abas
+  // (com a safe area); em cima, desce abaixo da barra do topo (Feedback · Loja · Aparência) quando
+  // ela está na tela.
+  const BARRAS_BAIXO = ["#lobby:not([hidden]) .lobby-nav", "[data-barra-fixa-baixo]"];
+  const BARRA_TOPO = "body > .barra-superior";
+  const FOLGA = 8;
+
+  function visivel(el) {
+    if (!el || el.hidden || !el.getClientRects || !el.getClientRects().length) return false;
+    return typeof getComputedStyle !== "function" || getComputedStyle(el).visibility !== "hidden";
+  }
+
+  function posicionar() {
+    try { medirBarras(); } catch (e) { /* sem layout (DOM mínimo): fica no lugar padrão do CSS */ }
+  }
+
+  function medirBarras() {
+    const alto = window.innerHeight || (document.documentElement && document.documentElement.clientHeight) || 0;
+    let base = 0;
+    BARRAS_BAIXO.forEach((sel) => document.querySelectorAll(sel).forEach((el) => {
+      if (!visivel(el) || getComputedStyle(el).position !== "fixed") return;
+      const r = el.getBoundingClientRect();
+      if (r.bottom >= alto - 2 && r.top < alto) base = Math.max(base, alto - r.top);
+    }));
+    if (base) caixa.style.setProperty("--aviso-baixo", Math.ceil(base + FOLGA) + "px");
+    else caixa.style.removeProperty("--aviso-baixo");
+    const topo = document.querySelector(BARRA_TOPO);
+    const r = visivel(topo) ? topo.getBoundingClientRect() : null;
+    if (r && r.bottom > 0) caixa.style.setProperty("--aviso-topo", Math.ceil(r.bottom + FOLGA) + "px");
+    else caixa.style.removeProperty("--aviso-topo");
+  }
+
   function evitarBotoes() {
+    posicionar();
     delete caixa.dataset.lado;
     const area = caixa.getBoundingClientRect();
     if (!area || !area.width) return;
