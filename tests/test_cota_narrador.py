@@ -414,7 +414,7 @@ async def test_log_do_turno_e_contador_do_dia_no_painel_adm(tmp_path, caplog):
     linha = next(m for m in (r.getMessage() for r in caplog.records)
                  if m.startswith("turno saga=") and "fim=ok" in m and "modo=unica" in m)
     assert "chamadasIA=1" in linha and "tentativasIA=2" in linha
-    assert "provedores=gemini:cota,groq:ok" in linha and "respondeu=groq/openai/gpt-oss-120b" in linha
+    assert "provedores=gemini:cota,groq:ok" in linha and "respondeu=groq:openai/gpt-oss-120b" in linha
     assert "falhasIA=cota" in linha and "total=" in linha
     assert CHAVE not in "\n".join(r.getMessage() for r in caplog.records)
 

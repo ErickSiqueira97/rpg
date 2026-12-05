@@ -1594,7 +1594,7 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin, AdminStoreMi
         return criados
 
     def contar_narrador(self, day: str, provedor: str, evento: str, quantidade: int = 1) -> None:
-        """Contador do dia do painel ADM por provedor: chamadas, sucessos, falhas por cota, timeout e
+        """Contador do dia do painel ADM por slot (provedor:modelo; linhas antigas: só o provedor): chamadas, sucessos, falhas por cota, timeout e
         formato (JSON/texto inválido) e tokens (reais quando o provedor informa, senão estimados)."""
         coluna = {"chamada": "chamadas", "cota": "falhas_cota", "timeout": "falhas_timeout", "ok": "sucessos",
                   "formato": "falhas_formato", "tokens": "tokens"}.get(evento)
@@ -1604,7 +1604,7 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin, AdminStoreMi
             self._db.execute(
                 f"INSERT INTO narrador_uso (day, provedor, {coluna}) VALUES (?, ?, ?) "
                 f"ON CONFLICT(day, provedor) DO UPDATE SET {coluna} = {coluna} + excluded.{coluna}",
-                (day, (provedor or "?")[:40], max(0, int(quantidade))),
+                (day, (provedor or "?")[:120], max(0, int(quantidade))),
             )
             self._db.commit()
 
