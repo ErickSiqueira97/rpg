@@ -1,3 +1,59 @@
+# Amigos e saguão do grupo (branch `lobby-amigos`)
+
+Branch `lobby-amigos`, a partir da `main` (2c49284, com o PR 36). As decisões tomadas sem a Sasa estão no
+topo do [DECISOES.md](DECISOES.md). O relatório dos ajustes anteriores continua abaixo desta seção.
+
+## Passo 0 — como o grupo funciona hoje (antes de mexer)
+
+**Arquivos**: `app/grupo.py` (serviço e rotas), `app/grupo_historias.py` (histórias exclusivas do modo),
+`static/grupo.js` (aba Campanha e mesa ao vivo), `tests/test_grupo.py`.
+
+**Tabelas** (criadas pelo próprio `GrupoService`):
+- `grupos`: `id`, `host_user_id`, `script_id`, `state` (`lobby` → `ativo` → `encerrado`, ou `cancelado`),
+  `round`, `ato`, `world_json`, `dados_json`, `rolagens_json`, `resultado`, `created_at`, `updated_at`.
+- `grupo_membros`: um assento (0 a 5) por conta, `character_id` e `state` (`convidado`, `aceito`,
+  `recusado`, `saiu`).
+- `grupo_acoes`: a ação de cada um na rodada, `pronto` e o `turno_dia` gasto da cota.
+- `grupo_mensagens`: a crônica da mesa (jogador, narrador, sistema).
+
+**Fluxo**:
+1. `POST /api/grupos` cria a mesa em `lobby` com o anfitrião no assento 0 e **exige pelo menos um
+   convidado por nome**. Máximo de 3 mesas em lobby por conta. Nome inexistente devolve a mensagem neutra
+   `CONVITE_NEUTRO` (não revela se a conta existe).
+2. `POST /api/grupos/{id}/convidar` (só anfitrião, só em lobby) põe a pessoa no primeiro assento livre.
+3. `POST /api/grupos/{id}/aceitar` com `personagemId`: o convidado escolhe o herói. Convite vence em 48 h.
+4. `POST /api/grupos/{id}/iniciar` (só anfitrião): precisa de 2+ `aceito`; quem ainda era `convidado`
+   vira `recusado`; monta o mundo do ato 1 e pede a abertura ao narrador.
+5. Rodada: `POST /acao` com `pronto` gasta 1 turno da cota de quem marcou (devolvido ao desmarcar ou se a
+   rodada falhar). Quando todos os vivos estão prontos (ou o anfitrião usa `/narrar`), `_narrar` resolve
+   cada ação no motor e faz **uma** narração da rodada inteira (árbitro + narrador uma vez por rodada,
+   não por jogador).
+6. `POST /sair`: anfitrião em lobby cancela a mesa; os outros saem (`saiu`/`recusado`) e o turno pronto
+   volta.
+7. A tela (`grupo.js`) consulta `GET /api/grupos/{id}` a cada 3 s. Na aba Campanha, `GET /api/grupos`
+   lista as mesas e o contador da aba só atualiza quando a aba é aberta.
+
+**Presença** (`app/presenca.py`): só em memória, sinal a cada ~30 s com a tela atual (`cidade`,
+`aventura`, `grupo`...). Online = sinal nos últimos 120 s. Usada só pelo painel ADM ("Jogando agora").
+
+**O que não existe hoje**: amizade, bloqueio, código de convite, chat de sala, remover alguém, passar o
+anfitrião, fechar sala parada, aviso de campanha rolando ao abrir o jogo.
+
+## Onde os amigos e o saguão se encaixam
+
+- **Amigos** num módulo novo, `app/amigos.py` (tabelas próprias: pedidos, amizades, bloqueios e um registro
+  de envios para o limite por hora). Usa a presença que já existe para o status, e o `GrupoService` para
+  saber quem está em campanha e quem jogou junto.
+- **Saguão = a mesa em `lobby` que já existe.** Não há tabela nova de "sala": a sala é o grupo antes de
+  começar. Entra o que falta em cima das rotas `/api/grupos`: criar sem convidado, remover, passar o
+  anfitrião, trocar o herói, código de 6 letras, chat (tabela `grupo_chat`, últimas 50), fechar por 30 min
+  sem atividade. "Começar campanha" continua sendo `POST /api/grupos/{id}/iniciar`.
+- **Bloqueio** entra no convite do grupo: o `convidar` e o `criar` consultam os amigos antes de convidar
+  (mesma mensagem neutra de hoje).
+- **Rodada, cota e narração não mudam**: nada novo toca `acao`, `_narrar`, `_rodada_completa` ou a cota.
+
+---
+
 # Relatório dos ajustes gerais de mecânicas
 
 Branch `ajustes-gerais-mecanicas`. **Base atual: `ajustes-origem-admin-cd-marcos` (309d82a)**, rebaseada
