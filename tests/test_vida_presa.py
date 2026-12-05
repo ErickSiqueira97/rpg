@@ -117,7 +117,7 @@ def test_aviso_do_caido_fica_acima_do_campo_de_acao():
 
     static = Path(__file__).resolve().parent.parent / "static"
     html = (static / "index.html").read_text(encoding="utf-8")
-    assert html.index('id="aviso-caido"') < html.index('<label for="texto">Sua ação</label>')
+    assert html.index('id="aviso-caido"') < html.index('<label for="texto" class="visually-hidden">Sua ação</label>')
     assert 'id="aviso-caido-abandonar"' in html
     js = (static / "app.js").read_text(encoding="utf-8")
     assert "mundo.avisoCaido" in js

@@ -3653,9 +3653,8 @@ html:has(dialog:modal), html:has(dialog:modal) body { overflow: hidden; }
 .cena-inimigo .cena-inimigo-ultimo { margin: 0.2rem 0 0; font: 600 var(--fs-min)/1.2 var(--texto); letter-spacing: 0.08em; text-transform: uppercase; color: var(--carmim); }
 @media (prefers-reduced-motion: no-preference) { #log .combate-comeca { animation: tela-entra 260ms ease-out; } }
 
-/* Item 6: Feedback fora do caminho do polegar na missão (fica no menu); dica de teclado só com teclado;
-   chevron de voltar das Técnicas maior; "narrador escrevendo" com pontos animados. */
-body:has(#jogo:not([hidden])) > .barra-superior #abrir-feedback { display: none; }
+/* Item 6: dica de teclado só com teclado; chevron de voltar das Técnicas maior; "narrador escrevendo"
+   com pontos animados. (O Feedback volta ao topo da missão na UX-1: navegação igual à do saguão.) */
 @media (max-width: 40rem), (pointer: coarse) { #jogo .acao-dica-teclas { display: none; } }
 @media (max-width: 40rem) {
   .gravura .tec-voltar { width: 3rem; height: 3rem; min-height: 3rem; margin-left: -0.6rem; }

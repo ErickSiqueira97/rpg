@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="/static/gravura.css?v=106">
   <link rel="stylesheet" href="/static/mapa.css?v=20">
   <link rel="stylesheet" href="/static/mesa/mesa.css?v=21">
+  <link rel="stylesheet" href="/static/ux.css?v=1">
   <script src="/static/tema.js?v=6"></script>
 </head>
 <body>
@@ -364,6 +365,7 @@
   </section>
 
   <dialog id="retomar-dialog" class="gravura perfil confirmar" aria-labelledby="retomar-titulo" aria-describedby="retomar-estado">
+    <button type="button" class="fechar-dialogo" data-retomar="fechar" aria-label="Fechar sem abrir a missão">×</button>
     <h2 id="retomar-titulo">Missão salva</h2>
     <p id="retomar-objetivo"></p>
     <ul id="retomar-estado" class="retomar-estado"></ul>
@@ -604,7 +606,13 @@
       <button type="button" id="inicio">Início</button>
       <h1 id="saga-titulo">Crônica</h1>
       <button type="button" id="abrir-ficha-aventura" aria-haspopup="dialog">Ficha</button>
-      <button type="button" id="abandonar" hidden>Abandonar</button>
+      <!-- Ação destrutiva fora do caminho: no menu "⋯", e o abandonar pede confirmação. -->
+      <details class="menu-mais jogo-menu">
+        <summary aria-label="Mais opções da missão">⋯</summary>
+        <div class="menu-mais-lista">
+          <button type="button" id="abandonar" hidden>Abandonar missão</button>
+        </div>
+      </details>
       <p id="meta-jogo"></p>
     </header>
     <div class="mesa">
@@ -623,6 +631,13 @@
         </section>
         <!-- HUD fora da #cena: assim o "sticky" vale pela coluna inteira, não só pelo cabeçalho da cena. -->
         <div id="cena-estado" class="cena-estado" aria-live="polite"></div>
+        <!-- Celular: Mapa, Mochila e Diário abrem a folha de baixo (no computador ficam na coluna ao lado). -->
+        <nav class="jogo-folhas" aria-label="Painéis da missão">
+          <button type="button" class="jogo-folha-botao" id="jogo-abrir-mapa" aria-haspopup="dialog">Mapa <span class="jogo-folha-contador" data-contador-mapa></span></button>
+          <button type="button" class="jogo-folha-botao" data-folha-aba="tab-missao" aria-controls="painel-missao">Missão</button>
+          <button type="button" class="jogo-folha-botao" data-folha-aba="tab-inventario" aria-controls="painel-inventario">Mochila</button>
+          <button type="button" class="jogo-folha-botao" data-folha-aba="tab-diario" aria-controls="painel-diario">Diário</button>
+        </nav>
         <div id="cena-combate" class="cena-combate" aria-live="polite" hidden></div>
         <h2 class="visually-hidden">Narração</h2>
         <div class="log-moldura"><div id="log" tabindex="-1" aria-live="polite" aria-relevant="additions"></div></div>
@@ -652,7 +667,7 @@
         </aside>
         <form id="acao">
           <div id="atalhos" class="atalhos" hidden>
-            <p class="atalhos-rotulo" id="atalhos-rotulo">Ideias para esta cena <span>(preenchem o campo; você pode editar antes de enviar)</span></p>
+            <p class="atalhos-rotulo visually-hidden" id="atalhos-rotulo">Ideias para esta cena (preenchem o campo; você pode editar antes de enviar)</p>
             <div class="atalhos-lista" role="group" aria-labelledby="atalhos-rotulo"></div>
           </div>
           <p id="acao-dado" class="acao-dado" role="status" aria-live="polite" hidden></p>
@@ -660,17 +675,25 @@
             <p class="aviso-caido-texto"></p>
             <button type="button" id="aviso-caido-abandonar" class="botao-secundario">Abandonar missão</button>
           </div>
-          <label for="texto">Sua ação</label>
-          <textarea id="texto" name="texto" maxlength="1500" placeholder="Descreva o que seu personagem faz, diz ou tenta." aria-describedby="acao-dica"></textarea>
-          <p id="acao-dica" class="acao-dica"><span class="acao-dica-teclas">Enter envia · Shift+Enter quebra a linha. </span>O motor decide se há teste e rola os dados; o narrador conta o que aconteceu.</p>
           <p id="acao-aviso" class="acao-aviso" role="status" aria-live="polite" hidden></p>
-          <div class="acao-botoes">
+          <!-- Campo como chat: o "Agir" fica dentro do campo, sempre à vista; a regra do motor vira um "?". -->
+          <div class="acao-campo">
+            <label for="texto" class="visually-hidden">Sua ação</label>
+            <textarea id="texto" name="texto" rows="1" maxlength="1500" placeholder="O que você faz?" aria-describedby="acao-dica"></textarea>
+            <details class="acao-ajuda">
+              <summary aria-label="Como a ação funciona">?</summary>
+              <p id="acao-dica" class="acao-dica"><span class="acao-dica-teclas">Enter envia · Shift+Enter quebra a linha. </span>Escreva como numa conversa (ex.: “Pergunto à Maíra sobre a caixa”). O motor decide se há teste e rola os dados; o narrador conta o que aconteceu.</p>
+            </details>
             <button type="submit">Agir</button>
+          </div>
+          <div class="acao-botoes">
             <button type="button" id="comecar">Abrir a cena</button>
           </div>
         </form>
       </div>
-      <div class="coluna-painel">
+      <div class="folha-fundo" data-folha-fechar hidden></div>
+      <div class="coluna-painel" id="coluna-painel">
+        <button type="button" class="folha-fechar" data-folha-fechar aria-label="Fechar o painel">×</button>
         <div role="tablist" aria-label="Informações da mesa">
           <button type="button" role="tab" id="tab-missao" aria-controls="painel-missao" aria-selected="true">Missão</button>
           <button type="button" role="tab" id="tab-inventario" aria-controls="painel-inventario" aria-selected="false">Inventário</button>
@@ -706,8 +729,8 @@
           <h3>Pistas descobertas</h3>
           <ul id="painel-pistas"></ul>
           <p id="painel-pistas-vazio" class="muted">Nenhuma pista ainda.</p>
-          <h3>Crônica</h3>
-          <ul id="diario"></ul>
+          <h3>Linha do tempo</h3>
+          <ol id="diario" class="diario-linha"></ol>
           <p id="diario-vazio">O diário ainda está em branco.</p>
         </div>
       </div>

@@ -293,13 +293,22 @@
       no.itens.forEach((item) => ul.append(h("li", null, item)));
       p.append(ul);
     }
-    if (no.acao && ["abrirAto", "abrirMissao", "irPara"].includes(no.acao.tipo) && inst.onAcao) {
-      // irPara: ponto da missão já visitado; o clique manda a ação de voltar para lá (o motor troca a cena).
-      const b = h("button", "botao-contorno", no.acao.tipo === "irPara" ? "Ir para cá" : "Ir para a aventura");
-      b.type = "button";
-      b.addEventListener("click", () => inst.onAcao(no.acao, no));
-      p.append(b);
-    }
+    const b = botaoDaAcao(inst, no, "botao-contorno mp-ir");
+    if (b) p.append(b);
+  }
+
+  // O botão de viagem de um ponto, igual no card, na lista e na tela cheia.
+  // irPara: ponto da missão já visitado; o clique manda a ação de voltar para lá (o motor troca a cena).
+  // seguir: o próximo objetivo; o clique manda "Sigo para ..." (o narrador conta a chegada).
+  const ROTULO_ACAO = { irPara: "Ir para cá", seguir: "Seguir para cá", abrirAto: "Ir para a aventura", abrirMissao: "Ir para a aventura" };
+  function botaoDaAcao(inst, no, classe) {
+    if (!no.acao || !ROTULO_ACAO[no.acao.tipo] || !inst.onAcao) return null;
+    const b = h("button", classe, ROTULO_ACAO[no.acao.tipo]);
+    b.type = "button";
+    b.dataset.acao = no.acao.tipo;
+    b.setAttribute("aria-label", ROTULO_ACAO[no.acao.tipo] + ": " + no.titulo);
+    b.addEventListener("click", () => inst.onAcao(no.acao, no));
+    return b;
   }
 
   function lista(inst) {
@@ -311,8 +320,12 @@
     nos.filter((n) => !nevoa.includes(n)).forEach((n) => {
       const estado = n.rotuloEstado || ROTULO_ESTADO[n.estado] || n.estado;
       const lugar = n.subtitulo && n.subtitulo !== n.titulo ? " — " + n.subtitulo : "";
-      const li = h("li", null, n.titulo + lugar + " (" + estado + (n.progresso ? ", " + n.progresso.atual + "/" + n.progresso.total : "") + ")"
-        + (n.requisito ? ". " + n.requisito + "." : ""));
+      const li = h("li", null);
+      li.append(h("span", "mp-lista-texto", n.titulo + lugar + " (" + estado + (n.progresso ? ", " + n.progresso.atual + "/" + n.progresso.total : "") + ")"
+        + (n.requisito ? ". " + n.requisito + "." : "")));
+      // Cada linha tem a mesma ação do card do ponto.
+      const b = botaoDaAcao(inst, n, "botao-contorno mp-ir mp-lista-ir");
+      if (b) li.append(b);
       ol.append(li);
     });
     // Os pontos sob a névoa viram um item só, em vez de "Terra incógnita" repetida.
