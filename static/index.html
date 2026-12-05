@@ -303,7 +303,7 @@
       <p class="muted">De 2 a 6 heróis na mesma história, ao vivo: cada um escreve a ação e marca pronto; quando todos estão prontos, o mestre rola os dados de cada um e narra a rodada.</p>
       <div id="grupo-discord" class="grupo-discord" hidden></div>
       <div class="duelos-acoes">
-        <form id="grupo-form" class="duelo-cartao">
+        <form id="grupo-form" class="duelo-cartao" novalidate>
           <h3>Abrir uma sala</h3>
           <div id="grupo-catalogo" class="hist-grade" role="group" aria-label="Histórias de campanha"></div>
           <div hidden><label for="grupo-historia">História</label> <select id="grupo-historia" required></select></div>
@@ -313,6 +313,7 @@
           <label for="grupo-convidados">Convidar já (opcional: nomes separados por vírgula)</label>
           <input id="grupo-convidados" maxlength="200" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="ex.: sasa, teemo">
           <p class="muted">Na sala você chama amigos com 1 clique ou manda um código pelo WhatsApp.</p>
+          <div id="grupo-form-erro" class="grupo-form-erro" role="alert" hidden></div>
           <button type="submit">Criar sala</button>
         </form>
       </div>

@@ -10,6 +10,7 @@
   let espera = null;
   let fichas = [];
   let historias = [];
+  let mesasListadas = [];
   let mesaModulo = null;
   let animando = false;
   let ultimaMensagem = 0;
@@ -68,7 +69,8 @@
     fichas = lista || [];
     const sel = $("#grupo-personagem");
     if (!sel) return;
-    sel.replaceChildren(...fichas.map((f) => el("option", { value: f.id, textContent: f.nome + " · nível " + (f.nivel || 1) })));
+    // Herói adormecido não entra em mesa (o servidor recusa): fica de fora da escolha, como no saguão.
+    sel.replaceChildren(...fichas.filter((f) => !f.adormecido).map((f) => el("option", { value: f.id, textContent: f.nome + " · nível " + (f.nivel || 1) })));
   }
 
   async function carregar() {
@@ -88,6 +90,7 @@
     const b = botaoDiscord(dados.discordUrl);
     if (b) discord.append(el("p", { className: "muted", textContent: "Joguem juntos na call: o mestre narra aqui e vocês conversam lá." }), b);
     discord.hidden = !b;
+    mesasListadas = dados.mesas || [];
     const lista = $("#grupo-lista");
     lista.replaceChildren(...dados.mesas.map(cartao));
     $("#grupo-vazio").hidden = dados.mesas.length > 0;
@@ -153,9 +156,38 @@
     const h = historias.find((x) => x.id === $("#grupo-historia").value);
     $("#grupo-historia-info").textContent = h ? h.objetivo + " (" + h.duracao + ")" : "";
   });
+  // Erro ao abrir a sala: aparece junto do botão, não só na linha de status do topo,
+  // que fica fora da tela quando a pessoa rolou até a história. Antes parecia que "nada acontecia".
+  function erroSala(texto, atalho) {
+    const caixa = $("#grupo-form-erro");
+    caixa.replaceChildren(el("p", { textContent: texto }));
+    if (atalho) caixa.append(botao(atalho.texto, atalho.aoClicar, "botao-secundario"));
+    caixa.hidden = !texto;
+    if (!texto) return;
+    say(texto);
+    // No meio da tela: no celular o "Criar sala" fixo e as abas cobrem a parte de baixo.
+    caixa.scrollIntoView({ block: "center" });
+  }
+
+  // Sala que eu abri e ainda está esperando jogadores (a mais recente primeiro): o atalho do limite de mesas.
+  function minhaSalaAberta() {
+    return mesasListadas.find((m) => m.estado === "lobby" && m.anfitriao) || null;
+  }
+
   $("#grupo-form").addEventListener("submit", (evento) => {
     evento.preventDefault();
-    acao(async () => {
+    erroSala("");
+    if (!$("#grupo-historia").value) {
+      erroSala("As histórias de campanha ainda não carregaram. Toque na aba Campanha de novo.");
+      carregar().catch(() => {});
+      return;
+    }
+    if (!$("#grupo-personagem").value) {
+      erroSala(fichas.length ? "Seus heróis estão adormecidos. Acorde um na aba Heróis para abrir uma sala."
+        : "Crie um herói na aba Heróis para abrir uma sala.");
+      return;
+    }
+    (async () => {
       const convidados = $("#grupo-convidados").value.split(/[,;\n]/).map((s) => s.trim()).filter(Boolean);
       const historia = historias.find((x) => x.id === $("#grupo-historia").value);
       const ok = await rpgConfirmar({
@@ -166,12 +198,26 @@
         cancelar: "Voltar",
       });
       if (!ok) return;
-      const d = await api("/api/grupos", { method: "POST", body: JSON.stringify({
-        historiaId: $("#grupo-historia").value, personagemId: $("#grupo-personagem").value, convidados }) });
+      let d;
+      try {
+        d = await api("/api/grupos", { method: "POST", body: JSON.stringify({
+          historiaId: $("#grupo-historia").value, personagemId: $("#grupo-personagem").value, convidados }) });
+      } catch (erro) {
+        const codigo = erro.data && erro.data.codigo;
+        if (codigo === "mesas_abertas") {
+          // Limite de salas esperando: em vez de travar, leva para a sala que já está aberta.
+          await carregar().catch(() => {});
+          const aberta = minhaSalaAberta();
+          erroSala(erro.message, aberta ? { texto: "Ir para minha sala aberta", aoClicar: () => acao(() => abrir(aberta.id)) } : null);
+        } else {
+          erroSala(erro.message || "Não deu para abrir a sala. Tente de novo.");
+        }
+        return;
+      }
       $("#grupo-convidados").value = "";
       say(convidados.length ? "Sala aberta. Os convidados veem o convite na aba Campanha." : "Sala aberta. Chame o grupo.");
-      await abrir(d.id);
-    });
+      await acao(() => abrir(d.id));
+    })().catch((erro) => erroSala(erro.message || "Não deu para abrir a sala. Tente de novo."));
   });
 
   // ------------------------------------------------------------------ a mesa
