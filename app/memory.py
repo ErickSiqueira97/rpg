@@ -609,7 +609,7 @@ def validar(narrativa: str, *, world: dict, resolved: dict, conhecimento: dict |
     return list(dict.fromkeys(problemas))
 
 
-def narrativa_segura(resolved: dict, world: dict) -> str:
+def narrativa_segura(resolved: dict, world: dict, acao: str = "") -> str:
     """Quando o narrador insiste em contradizer: uma cena curta e fiel ao resultado do motor."""
     roll = resolved.get("rolagem") or {}
     local = world.get("local") or world.get("lugar") or "o lugar"
@@ -623,6 +623,8 @@ def narrativa_segura(resolved: dict, world: dict) -> str:
         nucleo = "A tentativa dá certo, do jeito que os dados mostraram."
     elif roll.get("resultado") == "falha":
         nucleo = "A tentativa não sai como você queria, do jeito que os dados mostraram."
+    elif _acao_curta(acao):
+        nucleo = f"Você faz o que disse: “{_acao_curta(acao)}”."
     else:
         nucleo = "Você age, e o mundo responde sem pressa."
     return f"{nucleo} Em {local}, a cena continua à sua volta, à espera do seu próximo passo."
@@ -649,7 +651,27 @@ def _alvo_provavel(antes: dict) -> str:
     return vivos[0] if len(vivos) == 1 else ""
 
 
-def narrativa_de_reserva(resolved: dict, antes: dict) -> str:
+def _contexto_da_cena(depois: dict, acao: str) -> list[str]:
+    """Uma frase de cena para a narração de reserva: onde o herói está e quem acompanha. Nada mecânico."""
+    from app.engine.objetos import npcs_presentes
+
+    local = str(depois.get("local") or depois.get("lugar") or "").strip()
+    nomes = npcs_presentes(depois)[:3]
+    if not local and not nomes:
+        return []
+    frase = f"Em {local}, a cena segue à sua volta" if local else "A cena segue à sua volta"
+    if nomes:
+        quem = nomes[0] if len(nomes) == 1 else ", ".join(nomes[:-1]) + " e " + nomes[-1]
+        frase += f"; {quem} {'acompanha' if len(nomes) == 1 else 'acompanham'} o que você faz"
+    return [frase + "."]
+
+
+def _acao_curta(acao: str) -> str:
+    texto = re.sub(r"\s+", " ", str(acao or "")).strip().rstrip(".!;,")
+    return texto if len(texto) <= 90 else texto[:87].rstrip() + "…"
+
+
+def narrativa_de_reserva(resolved: dict, antes: dict, acao: str = "") -> str:
     """Narração curta quando o narrador (IA) falha depois que os dados já rolaram.
 
     Só conta o que o motor já decidiu (acerto, dano, teste), para o turno seguir sem perder nem
@@ -675,12 +697,18 @@ def narrativa_de_reserva(resolved: dict, antes: dict) -> str:
                 frases.append(f"{alvo} cai.")
         else:
             frases.append(f"{golpe} erra; {alvo} segue de pé." if alvo else f"{golpe} erra desta vez.")
-    elif resultado == "sucesso":
-        frases.append(f"Você consegue ({rotulo})." if rotulo else "A tentativa dá certo.")
-    elif resultado == "falha":
-        frases.append(f"Não dá certo desta vez ({rotulo})." if rotulo else "A tentativa não dá certo desta vez.")
     else:
-        frases.append("Você age, e o mundo responde.")
+        # Teste ou ação sem rolagem: o resultado do motor, a ação dita pelo jogador e a cena (Fase 0, item 10).
+        citada = _acao_curta(acao)
+        if resultado == "sucesso":
+            frases.append((f"Você consegue ({rotulo})" if rotulo else "A tentativa dá certo")
+                          + (f": “{citada}”." if citada else "."))
+        elif resultado == "falha":
+            frases.append((f"Não dá certo desta vez ({rotulo})" if rotulo else "A tentativa não dá certo desta vez")
+                          + (f": “{citada}”." if citada else "."))
+        else:
+            frases.append(f"Você faz o que disse: “{citada}”." if citada else "Você age, e o mundo responde.")
+        frases.extend(_contexto_da_cena(depois, acao))
     vida_antes = int(antes.get("vida") or 0)
     vida_depois = int(depois.get("vida") or 0)
     if vida_depois < vida_antes:

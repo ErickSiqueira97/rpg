@@ -66,7 +66,7 @@
     </div>
     <form id="auth-form" role="tabpanel" aria-labelledby="auth-tab-entrar" data-modo="entrar">
       <label for="usuario">Usuário</label>
-      <input id="usuario" name="usuario" required minlength="3" maxlength="24" autocomplete="username" autocapitalize="none" spellcheck="false">
+      <input id="usuario" name="usuario" required minlength="3" maxlength="24" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="auth-ajuda">
       <p id="auth-ajuda" class="auth-ajuda" hidden>De 3 a 24 letras, números ou _. É o nome que os outros jogadores veem nos duelos.</p>
       <label for="senha" id="senha-rotulo">Sua senha</label>
       <input id="senha" name="senha" type="password" required minlength="6" maxlength="72" autocomplete="current-password">
@@ -636,7 +636,7 @@
           <h3 id="dicas-primeiro-turno-titulo">Como jogar um turno</h3>
           <ol>
             <li>Escreva o que você faz ou toque numa sugestão.</li>
-            <li>Quando o jogo pedir, role o d20.</li>
+            <li>Se houver risco, o motor decide o teste e rola o d20; na mesa, você só toca para ver o dado cair.</li>
             <li>O resultado muda a história.</li>
           </ol>
           <button type="button" id="dicas-primeiro-turno-ok" class="botao-selo">Entendi</button>

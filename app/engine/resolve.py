@@ -2590,7 +2590,8 @@ def _finish(character, world, sheet, action, linhas, roll, intent, *, success, s
     if success and roll and int(roll.get("margem") or 0) >= 5 and not sheet.get("inspiracaoGanha"):
         sheet["inspiracao"] = True
         sheet["inspiracaoGanha"] = True
-        linhas.append("✨ Inspiração Heroica disponível.")
+        linhas.append("✨ Inspiração Heroica disponível: num teste que falhar, escreva “uso minha inspiração” "
+                      "para rolar o d20 de novo (uma vez).")
     linhas.extend(_daily_call(world, sheet, roll, intent, success))
     recoil = world.pop("_recuoRancor", None)
     if recoil and roll is not None:

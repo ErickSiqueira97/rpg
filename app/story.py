@@ -891,6 +891,16 @@ def use_character_name(text: str, character_name: str, account_name: str) -> str
     return re.sub(rf"\b{re.escape(account_name)}\b", character_name, text, flags=re.IGNORECASE)
 
 
+def separar_nomes_colados(text: str, nomes: list[str]) -> str:
+    """"Caju Valenteexamina" → "Caju Valente examina": nome conhecido grudado na palavra seguinte
+    (o narrador às vezes perde o espaço depois do nome em destaque). Só nomes de 4+ letras."""
+    if not text:
+        return text
+    for nome in sorted({str(n).strip() for n in nomes if n and len(str(n).strip()) >= 4}, key=len, reverse=True):
+        text = re.sub(rf"(?<!\w)({re.escape(nome)})(?=[a-zà-öø-ÿ])", r"\1 ", text)
+    return text
+
+
 def _significant_words(text: str) -> list[str]:
     normalized = unicodedata.normalize("NFKD", text.lower())
     plain = "".join(char for char in normalized if not unicodedata.combining(char))

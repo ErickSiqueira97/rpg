@@ -2091,6 +2091,7 @@ body:has(#lobby:not([hidden])) { max-width: 80rem; }
 }
 #auth .auth-modos [role="tab"][aria-selected="true"] { color: var(--carmim); border-bottom-color: var(--ouro); }
 #auth .auth-ajuda { margin: 0.25rem 0 0; font: italic 0.95rem/1.35 var(--titulo-italico); color: var(--tinta-suave); }
+#auth .auth-ajuda[data-erro="true"] { color: var(--carmim); font-style: normal; }
 #auth .auth-erro:empty { display: none; }
 #auth .auth-erro { margin: 0.6rem 0 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--carmim); color: var(--carmim); }
 #auth #auth-enviar { margin-top: 0.9rem; }

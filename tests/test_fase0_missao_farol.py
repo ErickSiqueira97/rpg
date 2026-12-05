@@ -393,3 +393,78 @@ def test_negociar_com_o_guardiao_tem_artigo():
     opcoes = {o["id"]: o for o in opcoes_de_combate(_guardiao_alerta())}
     assert opcoes["negociar"]["texto"] == "Baixo a arma e proponho um acordo ao Guardião do Farol de Véspera."
     assert opcoes["atacar"]["texto"].startswith("Ataco o Guardião")
+
+
+# --------------------------------------------------------------------------- itens 8 a 14
+
+
+def test_nome_de_maira_tem_uma_fonte_so():
+    textos = [STARTER.objective, *STARTER.beats, STARTER.abertura]
+    assert "Maíra" in STARTER.objective
+    assert not any("Mafra" in t for t in textos)
+
+
+def test_narracao_de_reserva_mantem_a_acao_e_a_cena():
+    from app.memory import narrativa_de_reserva
+
+    antes = initial_world(_heroi(), STARTER)
+    antes["npcs"] = [{"nome": "Maíra", "local": "Cais de Véspera"}]
+    res = {"rolagem": {"tipo": "teste", "resultado": "sucesso", "rotulo": "Força"}, "mundo": antes}
+    texto = narrativa_de_reserva(res, antes, "Empurro a porta emperrada do farol.")
+    assert texto.startswith("Você consegue (Força): “Empurro a porta emperrada do farol”.")
+    assert "Em Cais de Véspera" in texto and "Maíra acompanha" in texto
+    assert texto.endswith("O que você faz agora?")
+
+
+def test_nome_grudado_na_palavra_seguinte_ganha_espaco():
+    from app.story import separar_nomes_colados
+
+    texto = "Caju Valenteexamina a porta. Maíraobserva. Maíra, calma, espera."
+    assert separar_nomes_colados(texto, ["Caju Valente", "Maíra"]) == (
+        "Caju Valente examina a porta. Maíra observa. Maíra, calma, espera.")
+
+
+def test_inspiracao_heroica_explica_como_usar():
+    from app.engine.resolve import resolve_action
+
+    res = resolve_action(character=_heroi(), world=initial_world(_heroi(), STARTER),
+                         action="Examino o símbolo riscado no poste.",
+                         intent=_intencao(pericia="investigacao", atributo="intelecto", dificuldade="facil"),
+                         seed="insp", mode="missao", profile="normal", abertura=False, now=0)
+    linha = next((l for l in res["linhas"] if "Inspiração Heroica disponível" in l), None)
+    if linha:  # só aparece num sucesso com folga
+        assert "uso minha inspiração" in linha
+
+
+def test_usuario_validado_no_campo_antes_do_envio():
+    js = _app_js()
+    assert r"const USUARIO_VALIDO = /^[A-Za-z0-9_\u00C0-\u024f]{3,24}$/;" in js
+    assert 'document.querySelector("#usuario").addEventListener("input", conferirUsuario);' in js
+    from app.factory import USERNAME
+
+    assert USERNAME.match("caju_teste") and not USERNAME.match("caju-teste")  # mesma regra do campo
+
+
+def test_ficha_nao_mostra_escolha_inexistente_como_passo_faltando():
+    js = _app_js()
+    assert "escolha pendente" not in js
+    assert "chega numa próxima atualização" in js
+
+
+def test_tutorial_diz_que_quem_rola_e_o_motor():
+    from pathlib import Path
+
+    html = (Path(__file__).resolve().parent.parent / "static" / "index.html").read_text(encoding="utf-8")
+    assert "Quando o jogo pedir, role o d20." not in html
+    assert "o motor decide o teste e rola o d20" in html
+
+
+def test_preparar_e_iniciar_com_um_clique():
+    js = _app_js()
+    assert 'botao.textContent = "Preparando a missão…";' in js
+    assert 'if (botao.dataset.ocupado === "true") return;' in js
+
+
+def test_dica_dispensada_fica_salva_no_aparelho():
+    js = _app_js()
+    assert "tutorialAtual = tutorialComVistasLocais(saga.tutorial || null);" in js

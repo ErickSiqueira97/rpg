@@ -252,6 +252,25 @@ PV no nível 1 = valor máximo do dado de vida + modificador de Vigor (mínimo 1
 | XP | Valor fixo do roteiro ao concluir | Por marco de roteiro, igual para o grupo |
 | Grupo | Solo; NPC aliado pode Ajudar | Iniciativa, turno por jogador, Ajudar, teste em grupo, estabilizar aliado |
 
+### Cena atual, viagem e decisão final (missão com mapa)
+
+- **Onde você está** é um estado só do motor: o cabeçalho ("Você está em"), o "Você está aqui" do mapa e
+  quem está presente saem do mesmo lugar. A missão começa na entrada do mapa (no farol, o Cais de Véspera).
+  Se a narração leva o herói a um trecho que não é ponto do mapa, o mapa fica no último ponto visitado.
+- **Voltar a um lugar já visitado** troca a cena pelo motor, sem depender do narrador: escreva "volto ao
+  cais", "desço até a escadaria", "volto para falar com Maíra" (vai até onde ela está) ou toque em
+  **Ir para cá** no ponto do mapa. Quem você leva junto ("com Tom") vai com você. No meio de uma luta, sair
+  é fuga (teste), não viagem. Um lugar novo ainda é aberto pela narração.
+- **A decisão final** (o destino da caixa, do livro...) vale quando você a diz com as próprias palavras,
+  citando o objeto ("deixo a caixa lacrada com o Guardião", "entrego a caixa a Maíra", "abro a caixa"),
+  depois dos outros objetivos. O motor marca o objetivo, paga o XP e conclui a missão. Pergunta ("devo
+  entregar a caixa?") não decide.
+- **Negociar não é lutar**: propor um acordo a um inimigo que ainda não atacou é um teste social, sem
+  iniciativa. Só se o acordo falhar o inimigo age e a luta começa (aí, sim, com iniciativa).
+- **Furtividade**: "sem ser notado", "sem ser visto", "me escondo" pedem Furtividade (Agilidade), seja qual
+  for a perícia que o árbitro sugerir. **Iniciativa** é d20 + Agilidade, a mesma conta na ficha, na mesa e
+  no texto do motor.
+
 ## Sistemas de mundo e consequência
 
 Tudo nesta seção é proposta nossa, reescrita do zero. O motor resolve; a IA só narra.
