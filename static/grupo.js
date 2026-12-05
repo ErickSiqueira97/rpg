@@ -92,7 +92,7 @@
   function cartao(m) {
     const li = el("li", { className: "duelo-cartao grupo-cartao" });
     const noite = m.ato && m.ato.total > 1 ? "Noite " + m.ato.numero + " de " + m.ato.total + " · " : "";
-    const estados = { lobby: "Reunindo o grupo", ativo: "Em jogo · " + noite + "rodada " + m.rodada, encerrado: m.resultado === "vitoria" ? "Concluída" : "Encerrada" };
+    const estados = { cancelado: "Sala fechada", lobby: "Na sala de espera", ativo: "Em jogo · " + noite + "rodada " + m.rodada, encerrado: m.resultado === "vitoria" ? "Concluída" : "Encerrada" };
     li.append(el("h4", { textContent: m.titulo }), el("p", { className: "muted", textContent: estados[m.estado] + " · anfitrião: " + m.anfitriaoNome }),
       el("p", { className: "grupo-jogadores", textContent: m.jogadores.map((j) => j.usuario + (j.estado === "convidado" ? " (convidado)" : "")).join(", ") }));
     if (m.meuEstado === "convidado") {
@@ -139,24 +139,19 @@
     evento.preventDefault();
     acao(async () => {
       const convidados = $("#grupo-convidados").value.split(/[,;\n]/).map((s) => s.trim()).filter(Boolean);
-      if (!convidados.length) {
-        say("Convide pelo menos um jogador para abrir a mesa.");
-        $("#grupo-convidados").focus();
-        return;
-      }
       const historia = historias.find((x) => x.id === $("#grupo-historia").value);
       const ok = await rpgConfirmar({
-        titulo: "Abrir esta mesa?",
-        texto: (historia ? "“" + historia.titulo + "” com " : "Mesa com ") + convidados.join(", ")
-          + ". Os convidados recebem o convite na aba Campanha e têm 48 horas para aceitar.",
-        confirmar: "Abrir a mesa",
+        titulo: "Abrir esta sala?",
+        texto: (historia ? "“" + historia.titulo + "”" : "A sala") + (convidados.length ? " com " + convidados.join(", ") + "." : ".")
+          + " Na sala você chama amigos com 1 clique ou manda um código. Sala sem ninguém por 30 minutos fecha sozinha.",
+        confirmar: "Abrir a sala",
         cancelar: "Voltar",
       });
       if (!ok) return;
       const d = await api("/api/grupos", { method: "POST", body: JSON.stringify({
         historiaId: $("#grupo-historia").value, personagemId: $("#grupo-personagem").value, convidados }) });
       $("#grupo-convidados").value = "";
-      say("Mesa criada. Os convidados veem o convite na aba Campanha.");
+      say(convidados.length ? "Sala aberta. Os convidados veem o convite na aba Campanha." : "Sala aberta. Chame o grupo.");
       await abrir(d.id);
     });
   });
@@ -166,6 +161,8 @@
     clearTimeout(espera);
     const d = await api("/api/grupos/" + id);
     mesaAtual = d;
+    ultimoChat = -1;
+    amigosPedidoEm = 0;
     ultimaMensagem = 0;
     mensagensVistas.clear();
     $("#lobby").hidden = true;
@@ -263,21 +260,21 @@
     });
     if (novas.length) log.scrollTop = log.scrollHeight;
     encenar(d);
-    // Lobby da mesa x rodada
+    // Saguão (sala de espera) x rodada x fim
     const lobby = $("#grupo-preparo");
     const form = $("#grupo-acao");
     lobby.hidden = d.estado !== "lobby";
     form.hidden = d.estado !== "ativo";
-    $("#grupo-fim").hidden = d.estado !== "encerrado";
-    if (d.estado === "encerrado") $("#grupo-fim-texto").textContent = d.resultado === "vitoria" ? "Campanha concluída! Cada herói recebeu XP e Runas." : "A campanha terminou.";
-    if (d.estado === "lobby") {
-      const prontos = d.jogadores.filter((j) => j.estado === "aceito").length;
-      $("#grupo-preparo-texto").textContent = d.anfitriao
-        ? prontos + " jogador(es) na mesa. Comece quando o grupo estiver na call (mínimo 2)."
-        : "Esperando o anfitrião começar a campanha.";
-      $("#grupo-iniciar").hidden = !d.anfitriao;
-      $("#grupo-convidar").hidden = !d.anfitriao;
+    $("#grupo-jogadores").hidden = d.estado === "lobby";
+    $("#grupo-fim").hidden = d.estado !== "encerrado" && d.estado !== "cancelado";
+    $("#grupo-sair").textContent = d.estado === "lobby" ? (d.anfitriao ? "Fechar a sala" : "Sair da sala") : "Sair da mesa";
+    $("#grupo-sair").hidden = d.estado === "encerrado" || d.estado === "cancelado";
+    if (d.estado === "encerrado") {
+      $("#grupo-fim-texto").textContent = d.resultado === "vitoria" ? "Campanha concluída! Cada herói recebeu XP e Runas." : "A campanha terminou.";
     }
+    if (d.estado === "cancelado") $("#grupo-fim-texto").textContent = "Esta sala fechou (o anfitrião fechou ou ficou 30 minutos parada).";
+    fimAmigos(d);
+    if (d.estado === "lobby") saguao(d);
     if (d.estado === "ativo") {
       const texto = $("#grupo-texto");
       const pronto = d.minhaAcao.pronto;
@@ -291,6 +288,187 @@
       $("#grupo-narrar").hidden = !d.anfitriao || d.narrando || !d.jogadores.some((j) => j.pronto);
     }
   }
+
+  // ------------------------------------------------------------------ saguão (sala de espera)
+  let amigosConvite = [];
+  let amigosPedidoEm = 0;
+  let ultimoChat = 0;
+
+  function saguao(d) {
+    const aceitos = d.jogadores.filter((j) => j.estado === "aceito");
+    const eu = d.jogadores.find((j) => j.voce);
+    $("#grupo-preparo-texto").textContent = d.anfitriao
+      ? aceitos.length + " de " + d.jogadores.length + " prontos. Comece quando o grupo estiver na call (mínimo " + d.minimo + " prontos)."
+      : (eu && eu.estado === "convidado" ? "Escolha o herói que vai levar para entrar na mesa." : "Esperando o anfitrião começar a campanha.");
+    // Assentos: 2 a 6, cada um com o herói e "Pronto" ou "Escolhendo".
+    const porAssento = new Map(d.jogadores.map((j) => [j.assento, j]));
+    const assentos = [];
+    for (let i = 0; i < (d.maxJogadores || 6); i++) {
+      const j = porAssento.get(i);
+      if (!j) {
+        assentos.push(el("li", { className: "saguao-assento vazio" }, [el("p", { className: "muted", textContent: "Assento livre" })]));
+        continue;
+      }
+      const li = el("li", { className: "saguao-assento" + (j.estado === "aceito" ? " pronto" : "") + (j.voce ? " voce" : "") });
+      li.append(
+        el("p", { className: "saguao-quem" }, [el("strong", { textContent: j.usuario }), document.createTextNode(j.anfitriao ? " · anfitrião" : (j.voce ? " · você" : ""))]),
+        el("p", { className: "muted", textContent: j.estado === "aceito" ? (j.nome + (j.classe ? " · " + j.classe : "")) : "Escolhendo herói…" }),
+        el("p", { className: "saguao-estado", textContent: j.estado === "aceito" ? "Pronto" : "Escolhendo" }));
+      const botoes = el("div", { className: "saguao-botoes" });
+      if (d.anfitriao && !j.voce) {
+        if (j.estado === "aceito") botoes.append(botao("Passar anfitrião", () => acao(async () => {
+          const ok = await rpgConfirmar({ titulo: "Passar o papel de anfitrião?", texto: j.usuario + " passa a começar a campanha, convidar e remover.",
+            confirmar: "Passar", cancelar: "Voltar" });
+          if (ok) aplicar(await post("/anfitriao", { usuario: j.usuario }));
+        }), "botao-secundario"));
+        botoes.append(botao("Remover", () => acao(async () => {
+          const ok = await rpgConfirmar({ titulo: "Remover " + j.usuario + " da sala?", texto: "A pessoa sai da sala e não entra de novo pelo mesmo código.",
+            confirmar: "Remover", cancelar: "Voltar" });
+          if (ok) aplicar(await post("/remover", { usuario: j.usuario }));
+        }), "botao-secundario"));
+      }
+      if (!j.voce && window.rpgAmigos && j.relacao !== "amigo" && j.relacao !== "bloqueado") {
+        botoes.append(rpgAmigos.botaoAdicionar(j.usuario, j.relacao, recarregar));
+      }
+      if (botoes.childNodes.length) li.append(botoes);
+      assentos.push(li);
+    }
+    $("#saguao-assentos").replaceChildren(...assentos);
+    // Meu herói: o convidado aceita escolhendo; quem já está pronto pode trocar.
+    const meu = $("#saguao-meu");
+    if (eu && document.activeElement && document.activeElement.tagName === "SELECT" && meu.contains(document.activeElement)) { /* não redesenha com o seletor aberto */ }
+    else if (eu) {
+      const sel = el("select", { id: "saguao-heroi" });
+      sel.append(...fichas.filter((f) => !f.adormecido).map((f) => el("option", { value: f.id, textContent: f.nome + " · nível " + (f.nivel || 1) })));
+      const rotulo = el("label", { htmlFor: "saguao-heroi", textContent: eu.estado === "aceito" ? "Seu herói" : "Qual herói você leva?" });
+      if (eu.estado === "aceito") {
+        const atual = fichas.find((f) => f.id === eu.personagemId);
+        if (atual) sel.value = atual.id;
+        sel.addEventListener("change", () => acao(async () => aplicar(await post("/heroi", { personagemId: sel.value }))));
+        meu.replaceChildren(rotulo, sel);
+      } else {
+        meu.replaceChildren(rotulo, sel, botao("Entrar com este herói", () => acao(async () => aplicar(await post("/aceitar", { personagemId: sel.value })))),
+          botao("Recusar", () => acao(async () => { await post("/sair", {}); $("#grupo-voltar").click(); }), "botao-secundario"));
+      }
+    }
+    const iniciar = $("#grupo-iniciar");
+    iniciar.hidden = !d.anfitriao;
+    iniciar.disabled = aceitos.length < (d.minimo || 2);
+    iniciar.title = iniciar.disabled ? "Precisa de pelo menos " + (d.minimo || 2) + " prontos" : "";
+    // Chamar o grupo (só o anfitrião): amigos com 1 clique, nome e código.
+    $("#saguao-convidar").hidden = !d.anfitriao;
+    if (d.anfitriao) {
+      desenharAmigosConvite(d);
+      if (window.rpgAmigos && Date.now() - amigosPedidoEm > 20000) {
+        amigosPedidoEm = Date.now();
+        rpgAmigos.paraConvite().then((lista) => { amigosConvite = lista; if (mesaAtual && mesaAtual.estado === "lobby") desenharAmigosConvite(mesaAtual); }).catch(() => {});
+      }
+      codigo(d);
+    }
+    chat(d);
+  }
+
+  function desenharAmigosConvite(d) {
+    const naSala = new Set(d.jogadores.map((j) => j.usuario.toLowerCase()));
+    const cheia = d.jogadores.length >= (d.maxJogadores || 6);
+    $("#saguao-amigos").replaceChildren(...amigosConvite.map((a) => {
+      const ja = naSala.has(a.usuario.toLowerCase());
+      const b = ja ? el("span", { className: "muted", textContent: "Na sala" })
+        : botao("Convidar", () => acao(async () => aplicar(await post("/convidar", { usuario: a.usuario }))));
+      if (!ja && cheia) b.disabled = true;
+      return el("li", { className: "amigo-cartao" + (a.online ? " amigo-online" : "") }, [
+        el("div", { className: "amigo-info" }, [el("p", { className: "amigo-nome" }, [el("strong", { textContent: a.usuario }), document.createTextNode(" "),
+          el("span", { className: "amigo-status amigo-" + ({ em_campanha: "campanha", em_missao: "missao" }[a.status] || a.status), textContent: a.statusRotulo })]),
+        a.heroi ? el("p", { className: "muted", textContent: a.heroi.nome + " · nível " + a.heroi.nivel }) : null]),
+        el("div", { className: "amigo-botoes" }, [b]),
+      ]);
+    }));
+    $("#saguao-amigos-vazio").hidden = amigosConvite.length > 0;
+  }
+
+  function linkConvite(cod) {
+    return location.origin + "/?sala=" + encodeURIComponent(cod);
+  }
+  function codigo(d) {
+    const tem = Boolean(d.codigo);
+    $("#saguao-gerar-codigo").hidden = tem;
+    $("#saguao-codigo-caixa").hidden = !tem;
+    $("#saguao-codigo-acoes").hidden = !tem;
+    if (!tem) return;
+    $("#saguao-codigo-valor").textContent = d.codigo;
+    const horas = Math.max(1, Math.round((d.codigoExpira - Date.now() / 1000) / 3600));
+    $("#saguao-codigo-validade").textContent = "vale por " + horas + " h, até a sala começar ou fechar";
+    const texto = "Bora jogar comigo no RPG Multiverso? Entre na minha sala com o código " + d.codigo + ": " + linkConvite(d.codigo);
+    $("#saguao-whatsapp").href = "https://wa.me/?text=" + encodeURIComponent(texto);
+    $("#saguao-copiar").dataset.texto = texto;
+  }
+
+  function chat(d) {
+    const lista = $("#saguao-chat-lista");
+    const ultima = (d.chat || []).length ? d.chat[d.chat.length - 1].id : 0;
+    if (ultima === ultimoChat && lista.childNodes.length) return;
+    ultimoChat = ultima;
+    const noFim = lista.scrollTop + lista.clientHeight >= lista.scrollHeight - 8;
+    // Só texto (textContent): link não vira clicável.
+    lista.replaceChildren(...(d.chat || []).map((m) => el("li", { className: "saguao-msg" + (m.sistema ? " sistema" : "") + (m.voce ? " voce" : "") },
+      m.sistema ? [el("em", { textContent: m.texto })] : [el("strong", { textContent: m.usuario + ": " }), el("span", { textContent: m.texto })])));
+    if (!(d.chat || []).length) lista.append(el("li", { className: "muted saguao-msg", textContent: "Ninguém falou ainda. Diga oi para o grupo." }));
+    if (noFim || ultima) lista.scrollTop = lista.scrollHeight;
+  }
+
+  // Fim da campanha: "Adicionar amigo" para quem jogou junto e ainda não é amigo.
+  function fimAmigos(d) {
+    const caixa = $("#grupo-fim-amigos");
+    const outros = d.estado === "encerrado" && window.rpgAmigos
+      ? d.jogadores.filter((j) => !j.voce && j.estado === "aceito" && j.relacao !== "amigo" && j.relacao !== "bloqueado") : [];
+    caixa.hidden = !outros.length;
+    if (!outros.length) return;
+    caixa.replaceChildren(el("p", { className: "inv-bloco-titulo", textContent: "Jogaram com você" }),
+      el("ul", { className: "amigos-lista" }, outros.map((j) => el("li", { className: "amigo-cartao" }, [
+        el("div", { className: "amigo-info" }, [el("p", { className: "amigo-nome" }, [el("strong", { textContent: j.usuario })]),
+          el("p", { className: "muted", textContent: j.nome || "" })]),
+        el("div", { className: "amigo-botoes" }, [rpgAmigos.botaoAdicionar(j.usuario, j.relacao, recarregar)]),
+      ]))));
+  }
+
+  function post(sufixo, corpo) {
+    return api("/api/grupos/" + mesaAtual.id + sufixo, { method: "POST", body: JSON.stringify(corpo || {}) });
+  }
+  function aplicar(d) {
+    if (!d) return;
+    mesaAtual = d;
+    renderizar(d);
+  }
+  async function recarregar() {
+    if (mesaAtual) aplicar(await api("/api/grupos/" + mesaAtual.id));
+  }
+
+  $("#saguao-nome-form").addEventListener("submit", (evento) => {
+    evento.preventDefault();
+    const nome = $("#saguao-nome").value.trim();
+    if (!nome || !mesaAtual) return;
+    acao(async () => {
+      aplicar(await post("/convidar", { usuario: nome }));
+      $("#saguao-nome").value = "";
+      say("Convite enviado para " + nome + ".");
+    });
+  });
+  $("#saguao-gerar-codigo").addEventListener("click", () => acao(async () => aplicar(await post("/codigo"))));
+  $("#saguao-copiar").addEventListener("click", () => acao(async () => {
+    const texto = $("#saguao-copiar").dataset.texto || "";
+    try { await navigator.clipboard.writeText(texto); say("Convite copiado. Cole no WhatsApp do grupo."); }
+    catch (e) { say("Não deu para copiar. O código é " + $("#saguao-codigo-valor").textContent + "."); }
+  }));
+  $("#saguao-chat-form").addEventListener("submit", (evento) => {
+    evento.preventDefault();
+    const campo = $("#saguao-chat-texto");
+    const texto = campo.value.trim();
+    if (!texto || !mesaAtual) return;
+    acao(async () => {
+      aplicar(await post("/chat", { texto }));
+      campo.value = "";
+    });
+  });
 
   // Dados da rodada: cada rolagem com a mesa de quem rolou, uma depois da outra, uma vez por navegador.
   async function encenar(d) {
@@ -368,26 +546,33 @@
       $("#grupo-iniciar").disabled = false;
     }
   }));
-  $("#grupo-convidar").addEventListener("click", () => acao(async () => {
-    const nome = window.prompt("Nome do jogador para convidar:");
-    if (!nome) return;
-    const d = await api("/api/grupos/" + mesaAtual.id + "/convidar", { method: "POST", body: JSON.stringify({ usuario: nome }) });
-    mesaAtual = d;
-    renderizar(d);
-  }));
   $("#grupo-sair").addEventListener("click", () => acao(async () => {
-    const ok = await rpgConfirmar({
+    const fechar = mesaAtual.estado === "lobby" && mesaAtual.anfitriao;
+    const ok = await rpgConfirmar(fechar ? {
+      titulo: "Fechar a sala?",
+      texto: "Os convites e o código param de valer. Para sair sem fechar, passe o papel de anfitrião antes.",
+      confirmar: "Fechar a sala",
+      cancelar: "Ficar na sala",
+    } : {
       titulo: "Sair desta mesa?",
       texto: "Você não volta para esta campanha depois de sair.",
       confirmar: "Sair da mesa",
       cancelar: "Ficar na mesa",
     });
     if (!ok) return;
+    const jogou = mesaAtual.estado === "ativo";
+    const novos = mesaAtual.jogadores.some((j) => !j.voce && j.estado === "aceito" && j.relacao !== "amigo" && j.relacao !== "bloqueado");
     await api("/api/grupos/" + mesaAtual.id + "/sair", { method: "POST", body: "{}" });
     $("#grupo-voltar").click();
+    // Ao sair no meio da campanha: a aba Amigos mostra "Jogaram com você" com "Adicionar amigo".
+    if (jogou && novos && window.irParaTela) {
+      irParaTela("amigos");
+      if (window.rpgAmigos) rpgAmigos.carregar().catch(() => {});
+    }
   }));
   $("#grupo-voltar").addEventListener("click", () => {
     clearTimeout(espera);
+    if (window.rpgAmigos) setTimeout(() => rpgAmigos.avisos(), 0);
     document.title = "RPG Multiverso";
     $("#grupo-mesa").hidden = true;
     mostrarLobby();
