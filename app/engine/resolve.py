@@ -577,7 +577,19 @@ def _sanity_intent(intent: dict, folded: str, sheet: dict | None = None) -> dict
         checked["corrigido"] = "tecnica_sem_pedido"
     if checked.get("zona") and not re.search(MOVE_WORDS, folded):
         checked["zona"] = ""
+    # Passar sem ser notado é Furtividade (Agilidade), seja qual for a perícia que o árbitro escolheu:
+    # o rótulo da mesa, a perícia e o atributo da conta saem desta intenção (Fase 0, item 3).
+    if (checked.get("tipo") in {"pericia", "atributo"} and checked.get("pericia") != "furtividade"
+            and re.search(STEALTH_WORDS, folded)):
+        checked.update({"tipo": "pericia", "pericia": "furtividade", "atributo": "agilidade", "corrigido": "furtividade"})
     return checked
+
+
+# Ação furtiva dita pelo jogador ("tentando não ser notado", "me escondo"). "Rastros escondidos" não conta.
+STEALTH_WORDS = (
+    r"\b(me escond\w*|escondo-me|esconder-me|escondendo-me|furtiv\w*|sorrateir\w*|"
+    r"sem (ser|que me) (vist|notad|percebid|ouvid)\w*|nao ser (vist|notad|percebid|ouvid)\w*|sem fazer barulho)\b"
+)
 
 
 def _owned_abilities(sheet: dict) -> list[dict]:
@@ -2300,7 +2312,9 @@ def _rolar_iniciativa(character, world: dict, seed: str, abriu: bool = False) ->
 
     5.2: quem é surpreendido (herói escondido ao começar a luta) rola com Desvantagem. Empate: o herói antes.
     `abriu`: o herói começou a luta nesta ação (já golpeou); a ordem vale da próxima rodada."""
-    hero_mod = modifier(int((character.attributes or {}).get("agilidade", 10)))
+    from app.engine.math import bonus_de_iniciativa
+
+    hero_mod = bonus_de_iniciativa(character.attributes)
     hero_rng = roller(seed + "|iniciativa|heroi")
     _d, hero_d20, _m = roll_d20(hero_rng, False, False)
     nome_heroi = str(getattr(character, "name", "") or "Você")

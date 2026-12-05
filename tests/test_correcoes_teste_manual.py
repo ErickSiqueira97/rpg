@@ -47,6 +47,7 @@ def test_narrador_recebe_a_arma_real_e_nao_inventa_outra():
 def test_atalho_de_ataque_monta_o_texto_pelo_golpe_do_servidor():
     assert "mundo.golpe && mundo.golpe.texto" in APP_JS
     assert '"Ataco " + alvo + " " + golpe + "."' in APP_JS
+    assert "const alvo = comArtigo(inimigos[0]);" in APP_JS  # "Ataco o Guardião" (Fase 0, item 9)
 
 
 # ------------------------------------------------------------------ 2) NPCs ausentes no combate
