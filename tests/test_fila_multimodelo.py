@@ -13,6 +13,7 @@ import asyncio
 import json
 import logging
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -23,7 +24,14 @@ from test_fila_provedores import _ler  # noqa: E402
 from test_narrador_v99 import PROSA, ErroHTTP, Pausas, _chunk, _inteira  # noqa: E402
 
 from app.config import Settings, load_settings  # noqa: E402
-from app.fila_provedores import PAUSA_FORMATO, FilaProvedores, ler_mapa, provedor_da_chave  # noqa: E402
+from app.fila_provedores import (  # noqa: E402
+    PAUSA_FORMATO,
+    FilaProvedores,
+    chave_de_uso,
+    ler_mapa,
+    provedor_da_chave,
+    repartir_uso,
+)
 from app.llm import (  # noqa: E402
     ZAI_BASE,
     LiteLLMGateway,
@@ -424,6 +432,91 @@ def test_aba_do_narrador_tem_a_tabela_por_slot():
     assert "d.slots" in js and "jsonValido" in js
 
 
+# A fila que o painel mostrou: 9 slots. OpenRouter e Z.ai têm chave, mas não entram na fila.
+FILA_DO_JOGO = ("groq:openai/gpt-oss-120b,gemini:gemini-3.5-flash-lite,gemini:gemma-4-31b-it,"
+                "groq:qwen/qwen3.8-27b,huggingface,gemini:gemini-3.1-flash-lite,gemini:gemma-4-26b-a4b-it,"
+                "groq:openai/gpt-oss-20b,cloudflare")
+
+
+@pytest.mark.asyncio
+async def test_chamada_do_jogo_grava_no_slot_e_nao_so_no_provedor(tmp_path):
+    """O turno ao vivo (o mesmo caminho da mesa) conta no slot provedor:modelo. O resumo do provedor soma isso."""
+    fake = Fake()
+    gw = _gateway(fake, _todas_as_chaves(narrador_provedores=FILA_DO_JOGO))
+    async with _mesa(tmp_path, gw, admin_usuarios=("lia",)) as (app, client, headers, _sid):
+        await _ler(gw)
+        painel = (await client.get("/api/admin/narrador", headers=headers)).json()
+        from app.plans import day_key
+        dia = day_key(int(time.time()), app.state.store.characters_settings.day_offset_hours)
+        chaves = {linha["provedor"] for linha in app.state.store.narrador_uso_do_dia(dia)}
+    assert "groq:openai/gpt-oss-120b" in chaves and "groq" not in chaves
+    slots = {s["slot"]: s for s in painel["slots"]}
+    groq = slots["groq:openai/gpt-oss-120b"]
+    assert groq["chamadas"] >= 1 and groq["sucessos"] >= 1 and groq["tokens"] > 0
+    assert slots["gemini:gemini-3.5-flash-lite"]["chamadas"] == 0
+    assert slots["gemini:gemma-4-31b-it"]["chamadas"] == 0
+    resumo = next(p for p in painel["provedores"] if p["provedor"] == "groq")
+    assert resumo["chamadas"] == groq["chamadas"] and resumo["sucessos"] == groq["sucessos"]
+    assert fake.chamadas[0] == "groq/openai/gpt-oss-120b"
+
+
+@pytest.mark.asyncio
+async def test_contagem_antiga_por_provedor_aparece_no_slot_ou_numa_linha(tmp_path):
+    """O que o painel mostrou: 10 chamadas no resumo e zero em todo slot, porque o banco só tinha o provedor.
+
+    Hugging Face e Cloudflare têm um slot só: a linha antiga soma nele. Gemini e Groq têm vários:
+    a linha fica visível, sem escolher um modelo. OpenRouter não está na fila e mesmo assim aparece.
+    """
+    gw = _gateway(Fake(), _todas_as_chaves(narrador_provedores=FILA_DO_JOGO))
+    async with _mesa(tmp_path, gw, admin_usuarios=("lia",)) as (app, client, headers, _sid):
+        from app.plans import day_key
+        dia = day_key(int(time.time()), app.state.store.characters_settings.day_offset_hours)
+        store = app.state.store
+
+        def conta(provedor, evento, qtd=1):
+            store.contar_narrador(dia, provedor, evento, qtd)
+
+        conta("gemini", "chamada", 5)
+        conta("gemini", "cota", 3)
+        conta("groq", "chamada")
+        conta("groq", "ok")
+        conta("groq", "tokens", 5469)
+        conta("huggingface", "chamada")
+        conta("huggingface", "formato")
+        conta("openrouter", "chamada")
+        conta("openrouter", "cota")
+        conta("cloudflare", "chamada", 2)
+        conta("cloudflare", "ok")
+        conta("cloudflare", "formato")
+        conta("cloudflare", "tokens", 4284)
+        # Maiúscula e id do LiteLLM não podem criar uma segunda linha zerada.
+        conta("huggingface:deepseek-ai/DeepSeek-V4.1-Flash:fastest", "chamada")
+        conta("groq/openai/gpt-oss-20b", "chamada")
+        painel = (await client.get("/api/admin/narrador", headers=headers)).json()
+    slots = {s["slot"]: s for s in painel["slots"]}
+    hf = slots["huggingface:deepseek-ai/deepseek-v4.1-flash:fastest"]
+    assert hf["chamadas"] == 2 and hf["falhasFormato"] == 1
+    assert "huggingface" not in slots
+    cf = slots["cloudflare:@cf/meta/llama-3.1-8b-instruct-fast"]
+    assert cf["chamadas"] == 2 and cf["sucessos"] == 1 and cf["falhasFormato"] == 1 and cf["tokens"] == 4284
+    for modelo in ("gemini:gemini-3.5-flash-lite", "gemini:gemma-4-31b-it", "gemini:gemini-3.1-flash-lite",
+                   "gemini:gemma-4-26b-a4b-it", "groq:openai/gpt-oss-120b", "groq:qwen/qwen3.8-27b"):
+        assert slots[modelo]["chamadas"] == 0 and slots[modelo]["tokens"] == 0
+    assert slots["gemini"]["chamadas"] == 5 and slots["gemini"]["falhasCota"] == 3 and slots["gemini"]["sucessos"] == 0
+    assert slots["groq"]["chamadas"] == 1 and slots["groq"]["sucessos"] == 1 and slots["groq"]["tokens"] == 5469
+    assert slots["groq:openai/gpt-oss-20b"]["chamadas"] == 1  # o id groq/openai/... caiu neste slot
+    assert slots["openrouter"]["chamadas"] == 1 and slots["openrouter"]["falhasCota"] == 1
+    assert "zai" not in slots and "zai:glm-4.7-flash" not in slots
+    por = {p["provedor"]: p for p in painel["provedores"]}
+    assert por["openrouter"]["configurado"] is True and por["zai"]["configurado"] is True
+    assert por["zai"]["chamadas"] == 0
+    total = painel["total"]
+    # 10 do relato + a chamada no id do LiteLLM do Groq 20B + a chamada na chave com maiúscula do Hugging Face.
+    assert (total["chamadas"], total["sucessos"], total["falhasCota"], total["falhasTimeout"],
+            total["falhasFormato"]) == (12, 2, 4, 0, 2)
+    assert total["tokens"] == 5469 + 4284
+
+
 # ------------------------------------------------------------------ economia de tokens
 
 
@@ -450,6 +543,52 @@ def test_provedor_da_chave():
     assert provedor_da_chave("cloudflare:@cf/qwen/qwen3-30b-a3b-fp8") == "cloudflare"
     assert provedor_da_chave("groq/openai/gpt-oss-120b") == "groq"
     assert provedor_da_chave("zai") == "zai"
+
+
+def test_chave_de_uso_unifica_maiuscula_e_id_do_litellm():
+    assert chave_de_uso("Gemini:Gemma-4-31B-it") == "gemini:gemma-4-31b-it"
+    assert chave_de_uso("groq/openai/gpt-oss-120b") == "groq:openai/gpt-oss-120b"
+    assert chave_de_uso("cloudflare/@cf/meta/llama-3.1-8b-instruct-fast") == (
+        "cloudflare:@cf/meta/llama-3.1-8b-instruct-fast")
+    assert chave_de_uso("huggingface:deepseek-ai/DeepSeek-V4.1-Flash:fastest") == (
+        "huggingface:deepseek-ai/deepseek-v4.1-flash:fastest")
+    assert chave_de_uso("openrouter/google/gemma-4-26b-a4b-it:free") == (
+        "openrouter:google/gemma-4-26b-a4b-it:free")
+    assert chave_de_uso("gemini") == "gemini"  # contagem antiga: o modelo não foi gravado
+    assert chave_de_uso("  ") == "?"
+
+
+def _uso(provedor, **campos):
+    base = {"provedor": provedor, "chamadas": 0, "sucessos": 0, "falhasCota": 0, "falhasTimeout": 0,
+            "falhasFormato": 0, "tokens": 0}
+    base.update(campos)
+    return base
+
+
+def test_repartir_uso_poe_a_linha_antiga_no_unico_slot_e_nao_inventa_modelo():
+    slots = [
+        {"slot": "huggingface:deepseek-ai/deepseek-v4.1-flash:fastest", "provedor": "huggingface"},
+        {"slot": "cloudflare:@cf/meta/llama-3.1-8b-instruct-fast", "provedor": "cloudflare"},
+        {"slot": "gemini:gemini-3.5-flash-lite", "provedor": "gemini"},
+        {"slot": "gemini:gemma-4-31b-it", "provedor": "gemini"},
+        {"slot": "groq:openai/gpt-oss-120b", "provedor": "groq"},
+        {"slot": "groq:openai/gpt-oss-20b", "provedor": "groq"},
+    ]
+    por = repartir_uso([
+        _uso("huggingface", chamadas=1, falhasFormato=1),
+        _uso("cloudflare/@cf/meta/llama-3.1-8b-instruct-fast", chamadas=2, sucessos=1, falhasFormato=1, tokens=4284),
+        _uso("groq/openai/gpt-oss-120b", chamadas=1, sucessos=1, tokens=100),
+        _uso("Gemini", chamadas=5, falhasCota=3),
+        _uso("openrouter", chamadas=1, falhasCota=1),
+    ], slots)
+    hf = "huggingface:deepseek-ai/deepseek-v4.1-flash:fastest"
+    assert por[hf]["chamadas"] == 1 and por[hf]["falhasFormato"] == 1 and "huggingface" not in por
+    cf = "cloudflare:@cf/meta/llama-3.1-8b-instruct-fast"
+    assert por[cf]["tokens"] == 4284 and por[cf]["sucessos"] == 1
+    assert por["groq:openai/gpt-oss-120b"]["tokens"] == 100
+    assert por["gemini"]["chamadas"] == 5 and por["gemini"]["falhasCota"] == 3
+    assert "gemini:gemini-3.5-flash-lite" not in por and "gemini:gemma-4-31b-it" not in por
+    assert por["openrouter"]["falhasCota"] == 1
 
 
 def test_documentacao_lista_as_variaveis_novas_sem_valor_real():
