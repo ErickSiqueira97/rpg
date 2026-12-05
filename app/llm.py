@@ -12,7 +12,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 
 from app.config import ConfigError, Settings, expose_provider_errors
-from app.fila_provedores import FilaProvedores
+from app.fila_provedores import FilaProvedores, chave_da_tentativa
 
 log = logging.getLogger("uvicorn.error")
 
@@ -22,6 +22,7 @@ PROVIDER_LABELS = {
     "cloudflare": "Cloudflare",
     "groq": "Groq",
     "huggingface": "HuggingFace",
+    "zai": "Z.ai",
     "deepseek": "DeepSeek",
     "fake": "Falso",
 }
@@ -320,16 +321,15 @@ def log_startup(settings: Settings) -> None:
         else:
             log.info("Provedor sem chave: %s (modelo previsto %s)", name, model)
     for name, ready, model in (("Groq", bool(settings.groq_api_key), settings.groq_model),
-                               ("HuggingFace", bool(settings.hf_token), settings.hf_model)):
+                               ("HuggingFace", bool(settings.hf_token), settings.hf_model),
+                               ("Z.ai", bool(settings.zai_api_key), settings.zai_model)):
         log.info("Provedor %s: %s (modelo %s)", "configurado" if ready else "sem chave", name, model)
         if ready:
             configured.append(name)
     cadeia = cadeia_do_narrador(settings)
     log.info("Narrador: fila de provedores %s; chamada única=%s; orçamento do turno %.0fs",
-             " > ".join(f"{a.label}:{a.model}" for a in cadeia) or "(vazia)",
+             " > ".join(a.slot for a in cadeia) or "(vazia)",
              "sim" if settings.narrador_chamada_unica else "não", settings.narrador_orcamento_segundos)
-    if cadeia and cadeia[0].provedor != "gemini" and settings.gemini_api_key:
-        log.warning("NARRADOR_PROVEDORES não começa pelo Gemini: o principal deveria ser o Gemini.")
     if settings.paid_api_key:
         log.info("Rota paga configurada: modelo %s", settings.paid_model)
     else:
@@ -670,66 +670,142 @@ class Attempt:
     model: str
     api_key: str
     api_base: str = ""
-    # Chave curta do provedor (gemini, groq, huggingface, openrouter, cloudflare): log e contador do ADM.
+    # Chave curta do provedor (gemini, groq, huggingface, openrouter, cloudflare, zai): log e contador do ADM.
     provedor: str = ""
+    # Id do modelo como o provedor chama ("gemma-4-31b-it", "openai/gpt-oss-120b", "@cf/qwen/...").
+    modelo_id: str = ""
+
+    @property
+    def slot(self) -> str:
+        """Slot da fila: "provedor:modelo". Cada slot tem estado próprio (pausa, minuto, dia, ocupação)."""
+        if not self.provedor:
+            return ""
+        return f"{self.provedor}:{self.modelo_id or self.model.split('/', 1)[-1]}".lower()
 
 
 HF_BASE = "https://router.huggingface.co/v1"
+ZAI_BASE = "https://api.z.ai/api/paas/v4"
 # Ordem padrão do pool grátis quando NARRADOR_PROVEDORES está vazio. O Gemini é sempre o principal.
 ORDEM_PADRAO = ("gemini", "groq", "huggingface", "openrouter", "cloudflare")
-_APELIDOS = {"hf": "huggingface", "hugging_face": "huggingface", "google": "gemini", "cf": "cloudflare"}
+# Provedores que o painel lista mesmo sem chave (o Z.ai entra quando aparece em NARRADOR_PROVEDORES ou tem chave).
+PROVEDORES_CONHECIDOS = ("gemini", "groq", "huggingface", "openrouter", "cloudflare", "zai")
+_APELIDOS = {"hf": "huggingface", "hugging_face": "huggingface", "google": "gemini", "cf": "cloudflare",
+             "z.ai": "zai", "glm": "zai", "zhipu": "zai"}
 
 
 def _entradas(settings: Settings) -> list[str]:
     return [p.strip() for p in (settings.narrador_provedores or "").split(",") if p.strip()] or list(ORDEM_PADRAO)
 
 
+def separar_entrada(entrada: str) -> tuple[str, str]:
+    """Um item de NARRADOR_PROVEDORES -> (provedor, modelo). Aceita "provedor:modelo" (o modelo pode ter
+    "/", "@" e ":", ex. "cloudflare:@cf/qwen/qwen3-30b-a3b-fp8"), o formato antigo "provedor/modelo" e
+    só o provedor ("huggingface": modelo vazio = o da env antiga, LLM_HF_MODEL etc.)."""
+    entrada = (entrada or "").strip()
+    dois, barra = entrada.find(":"), entrada.find("/")
+    if dois >= 0 and (barra < 0 or dois < barra):
+        nome, modelo = entrada[:dois], entrada[dois + 1 :]
+    else:
+        nome, _, modelo = entrada.partition("/")
+    nome = nome.strip().lower()
+    return _APELIDOS.get(nome, nome), modelo.strip()
+
+
+def _sem_prefixo(modelo: str, prefixo: str) -> str:
+    return modelo[len(prefixo):] if modelo.startswith(prefixo) else modelo
+
+
 def _attempts_da_entrada(settings: Settings, entrada: str) -> list[Attempt]:
-    """Um item de NARRADOR_PROVEDORES ("groq" ou "groq/openai/gpt-oss-120b") vira as tentativas dele.
-    Provedor sem chave: nenhuma (é pulado sem quebrar)."""
-    nome, _, modelo = entrada.partition("/")
-    nome = _APELIDOS.get(nome.strip().lower(), nome.strip().lower())
-    modelo = modelo.strip()
+    """Um item de NARRADOR_PROVEDORES ("groq", "groq:openai/gpt-oss-120b" ou o antigo "groq/openai/...")
+    vira os slots dele. Provedor sem chave: nenhum (é pulado sem quebrar)."""
+    nome, modelo = separar_entrada(entrada)
     if nome == "gemini":
         if not settings.gemini_api_key:
             return []
         modelos = [normalize_gemini(modelo)] if modelo else gemini_model_chain(settings)
-        return [Attempt("Gemini", m, settings.gemini_api_key, provedor="gemini") for m in modelos]
+        return [Attempt("Gemini", m, settings.gemini_api_key, provedor="gemini",
+                        modelo_id=_sem_prefixo(m, "gemini/")) for m in modelos]
     if nome == "groq":
         if not settings.groq_api_key:
             return []
-        return [Attempt("Groq", "groq/" + (modelo or settings.groq_model), settings.groq_api_key, provedor="groq")]
+        bare = _sem_prefixo(modelo or settings.groq_model, "groq/")
+        return [Attempt("Groq", "groq/" + bare, settings.groq_api_key, provedor="groq", modelo_id=bare)]
     if nome == "huggingface":
         if not settings.hf_token:
             return []
+        bare = modelo or settings.hf_model
         # Hugging Face Inference Providers pela API compatível com OpenAI (router.huggingface.co/v1).
-        return [Attempt("HuggingFace", "openai/" + (modelo or settings.hf_model), settings.hf_token, HF_BASE,
-                        provedor="huggingface")]
+        return [Attempt("HuggingFace", "openai/" + bare, settings.hf_token, HF_BASE, provedor="huggingface",
+                        modelo_id=bare)]
     if nome == "openrouter":
         if not settings.openrouter_api_key:
             return []
-        return [Attempt("OpenRouter", normalize_openrouter(modelo or settings.openrouter_model),
-                        settings.openrouter_api_key, provedor="openrouter")]
+        completo = normalize_openrouter(modelo or settings.openrouter_model)
+        return [Attempt("OpenRouter", completo, settings.openrouter_api_key, provedor="openrouter",
+                        modelo_id=_sem_prefixo(completo, "openrouter/"))]
     if nome == "cloudflare":
         if not (settings.cloudflare_api_key and settings.cloudflare_account_id):
             return []
         base = f"https://api.cloudflare.com/client/v4/accounts/{settings.cloudflare_account_id}/ai/v1"
-        return [Attempt("Cloudflare", normalize_cloudflare(modelo or settings.cloudflare_model),
-                        settings.cloudflare_api_key, base, provedor="cloudflare")]
+        completo = normalize_cloudflare(modelo or settings.cloudflare_model)
+        return [Attempt("Cloudflare", completo, settings.cloudflare_api_key, base, provedor="cloudflare",
+                        modelo_id=_sem_prefixo(completo, "cloudflare/"))]
+    if nome == "zai":
+        if not settings.zai_api_key:
+            return []
+        bare = _sem_prefixo(modelo or settings.zai_model, "openai/")
+        # Z.ai (GLM): API compatível com OpenAI; via LiteLLM "openai/" com api_base.
+        return [Attempt("Z.ai", "openai/" + bare, settings.zai_api_key, ZAI_BASE, provedor="zai", modelo_id=bare)]
     raise ConfigError(f"NARRADOR_PROVEDORES: provedor desconhecido \"{nome}\" (use gemini, groq, huggingface, "
-                      "openrouter ou cloudflare).")
+                      "openrouter, cloudflare ou zai).")
+
+
+def slots_do_painel(settings: Settings) -> list[dict]:
+    """Cada item de NARRADOR_PROVEDORES (ou da ordem padrão) como slot provedor:modelo, com ou sem chave.
+    Slot sem chave aparece como "sem chave" (é ignorado pela fila). Nunca devolve a chave."""
+    saida: list[dict] = []
+    vistos: set[str] = set()
+    for entrada in _entradas(settings):
+        nome, modelo = separar_entrada(entrada)
+        try:
+            tentativas = _attempts_da_entrada(settings, entrada)
+        except ConfigError:
+            continue
+        if tentativas:
+            for t in tentativas:
+                if t.slot in vistos:
+                    continue
+                vistos.add(t.slot)
+                saida.append({"slot": t.slot, "provedor": t.provedor, "modelo": t.modelo_id, "configurado": True})
+        else:
+            previsto = modelo or {"groq": settings.groq_model, "huggingface": settings.hf_model,
+                                  "openrouter": settings.openrouter_model, "cloudflare": settings.cloudflare_model,
+                                  "zai": settings.zai_model, "gemini": settings.gemini_model}.get(nome, "")
+            previsto = previsto.split("/", 1)[1] if nome == "gemini" and previsto.startswith("gemini/") else previsto
+            slot = f"{nome}:{previsto}".lower()
+            if slot in vistos:
+                continue
+            vistos.add(slot)
+            saida.append({"slot": slot, "provedor": nome, "modelo": previsto, "configurado": False})
+    return saida
 
 
 def provedores_do_painel(settings: Settings) -> list[dict]:
-    """Os 5 provedores grátis, configurados ou não, com os modelos da fila. Sem chave."""
+    """Os provedores grátis, configurados ou não, com os modelos da fila. Sem chave. O Z.ai entra quando tem
+    chave ou aparece em NARRADOR_PROVEDORES."""
     saida = []
-    for nome in ORDEM_PADRAO:
+    nomes = [n for n in PROVEDORES_CONHECIDOS if n != "zai"]
+    if settings.zai_api_key or any(separar_entrada(e)[0] == "zai" for e in _entradas(settings)):
+        nomes.append("zai")
+    cadeia = cadeia_do_narrador(settings)
+    for nome in nomes:
         try:
             tentativas = _attempts_da_entrada(settings, nome)
         except ConfigError:
             tentativas = []
+        da_fila = [t.model for t in cadeia if t.provedor == nome]
         saida.append({"provedor": nome, "rotulo": PROVIDER_LABELS.get(nome, nome),
-                      "configurado": bool(tentativas), "modelos": [t.model for t in tentativas]})
+                      "configurado": bool(tentativas), "modelos": da_fila or [t.model for t in tentativas]})
     return saida
 
 
@@ -745,8 +821,8 @@ def cadeia_do_narrador(settings: Settings) -> list[Attempt]:
             log.warning("narrador: item ignorado em NARRADOR_PROVEDORES (%s): %s", entrada, exc)
             continue
         for tentativa in tentativas:
-            if tentativa.model not in vistos:
-                vistos.add(tentativa.model)
+            if tentativa.slot not in vistos:
+                vistos.add(tentativa.slot)
                 cadeia.append(tentativa)
     return cadeia
 
@@ -777,8 +853,9 @@ USO_DO_TURNO: ContextVar[list | None] = ContextVar("uso_do_turno", default=None)
 def resumo_da_ia(uso: list | None, modelo: str = "", rota: str = "", reserva: bool = False) -> dict:
     """Quem narrou, para a resposta do turno (solo e grupo): provedor, modelo e o motivo do fallback.
 
-    - provedor/modelo: o último que respondeu "ok" no uso do turno; sem uso registrado (gateway falso
-      ou antigo), o prefixo do modelo devolvido ("gemini/..." -> "gemini").
+    - provedor/modelo: o slot que respondeu "ok" no uso do turno (provedor padronizado: groq, gemini,
+      cloudflare, huggingface, openrouter, zai; modelo como o provedor chama); sem uso registrado (gateway
+      falso ou antigo), o prefixo do modelo devolvido ("gemini/..." -> "gemini").
     - motivo: vazio quando o primeiro da fila respondeu; com fallback, as falhas antes dele
       ("gemini: cota; groq: timeout"). Narração de reserva (sem IA) vira provedor "motor".
     Nenhuma chave nem texto do provedor entra aqui: só nomes e o motivo curto."""
@@ -789,7 +866,8 @@ def resumo_da_ia(uso: list | None, modelo: str = "", rota: str = "", reserva: bo
         motivo = str(u.get("motivo") or "")
         if motivo in {"ok", "pendente", ""}:
             continue
-        item = f"{u.get('provedor') or provider_of(str(u.get('modelo') or ''))}: {motivo}"
+        # Com slot (provedor:modelo), o motivo diz qual modelo falhou: "gemini:gemma-4-31b-it: cota".
+        item = f"{u.get('slot') or u.get('provedor') or provider_of(str(u.get('modelo') or ''))}: {motivo}"
         if item not in falhas:
             falhas.append(item)
     if certas:
@@ -885,12 +963,17 @@ class LiteLLMGateway:
         for attempt in attempts:
             if time.monotonic() >= deadline:
                 break
+            chave = chave_da_tentativa(attempt)
+            if not self.fila.ocupar(chave):
+                log.info("narrador pula slot=%s motivo=ocupado", chave)
+                continue
             log.info("Narrando rota=%s provedor=%s modelo=%s", route, attempt.label, attempt.model)
             entrada = self._entrada(attempt, tokens)
             t0 = time.monotonic()
             try:
                 pieces = await self._one(attempt, messages, deadline, expect=expect, temperature=temperature)
             except Exception as exc:
+                self.fila.liberar(chave)
                 self._fechar(entrada, motivo_da_falha(exc)[0], t0, exc=exc)
                 last_exc = exc
                 last_attempt = attempt
@@ -902,6 +985,7 @@ class LiteLLMGateway:
                     type(unwrap_provider_error(exc)).__name__,
                 )
                 continue
+            self.fila.liberar(chave)
             self._fechar(entrada, "ok", t0, pieces)
             for piece in pieces:
                 yield piece
@@ -1027,11 +1111,22 @@ class LiteLLMGateway:
                 chaves_ruins.add(last_attempt.api_key)
                 if attempt.api_key in chaves_ruins:
                     continue
+            chave = chave_da_tentativa(attempt)
+            if not self.fila.ocupar(chave):
+                # Concorrência máxima do slot (Z.ai grátis: 1 por vez): vai na hora ao próximo, sem esperar.
+                log.info("narrador pula slot=%s motivo=ocupado", chave)
+                continue
             numero += 1
-            async for piece in tentar(attempt, numero, indice == len(fila) - 1):
-                yield piece
+            try:
+                async for piece in tentar(attempt, numero, indice == len(fila) - 1):
+                    yield piece
+            finally:
+                self.fila.liberar(chave)
             if estado.get("ok"):
                 return
+        if numero == 0:
+            # Todos os slots livres ficaram ocupados entre a ordem e a chamada: nenhuma chamada feita.
+            raise self._esgotado(attempts, tokens)
         # Todos responderam 429: uma retentativa curta, respeitando o Retry-After, se couber no prazo.
         if historico and historico[-1] == "cota" and cotas and set(historico) <= {"cota", "servidor", "chave", "modelo"}:
             limite = self.settings.narrador_retry_max_segundos
@@ -1042,11 +1137,16 @@ class LiteLLMGateway:
                 if time.monotonic() + espera + 2.0 < orcamento:
                     log.info("narrador espera %.1fs (Retry-After) e tenta 1 vez %s", espera, attempt.model)
                     await self.esperar(espera)
-                    numero += 1
-                    async for piece in tentar(attempt, numero, True):
-                        yield piece
-                    if estado.get("ok"):
-                        return
+                    chave = chave_da_tentativa(attempt)
+                    if self.fila.ocupar(chave):
+                        numero += 1
+                        try:
+                            async for piece in tentar(attempt, numero, True):
+                                yield piece
+                        finally:
+                            self.fila.liberar(chave)
+                        if estado.get("ok"):
+                            return
         parcial = estado.get("parcial") or []
         if parcial and _usable(parcial, expect):
             # Nenhuma tentativa inteira: fica a narração que chegou cortada (melhor que "se perdeu").
@@ -1070,38 +1170,45 @@ class LiteLLMGateway:
         raise failure from last_exc
 
     async def testar_provedores(self) -> list[dict]:
-        """Painel ADM, "Testar provedores": 1 chamada mínima ao 1º modelo de cada provedor configurado.
-        Devolve ok/erro, motivo, status e tempo. Nunca devolve a chave (o erro passa por redact)."""
-        primeiros: dict[str, Attempt] = {}
-        for tentativa in cadeia_do_narrador(self.settings):
-            primeiros.setdefault(tentativa.provedor, tentativa)
+        """Painel ADM, "Testar provedores": 1 chamada mínima a CADA slot (provedor:modelo) configurado, sem
+        repetir. Pede um JSON curtíssimo e devolve ok/erro, modelo, tempo, se o JSON veio válido, motivo e
+        status. Nunca devolve a chave (o erro passa por redact). Slot ocupado (concorrência) não é chamado."""
+        cadeia = cadeia_do_narrador(self.settings)
+        pedido = [{"role": "user", "content": 'Responda só este JSON: {"ok":true}'}]
 
         async def um(tentativa: Attempt) -> dict:
+            chave = chave_da_tentativa(tentativa)
             t0 = time.monotonic()
-            item = {"provedor": tentativa.provedor, "modelo": tentativa.model, "ok": False, "motivo": "",
-                    "status": None, "segundos": 0.0, "mensagem": ""}
+            item = {"slot": chave, "provedor": tentativa.provedor, "modelo": tentativa.modelo_id or tentativa.model,
+                    "ok": False, "jsonValido": False, "motivo": "", "status": None, "segundos": 0.0, "mensagem": ""}
+            if not self.fila.ocupar(chave):
+                item.update(motivo="ocupado", mensagem="ocupado agora (concorrência do slot); não foi testado")
+                return item
             try:
                 resposta = await asyncio.wait_for(
-                    self._call(tentativa, [{"role": "user", "content": "Responda apenas: ok"}], stream=False,
-                               max_tokens=32, timeout_override=15),
+                    self._call(tentativa, pedido, stream=False, max_tokens=128, timeout_override=15, expect="json"),
                     16,
                 )
+                texto = message_text(resposta)
                 item["ok"] = True
-                item["mensagem"] = "respondeu" if message_text(resposta).strip() else "respondeu (sem texto)"
+                item["jsonValido"] = extrair_json(texto) is not None
+                item["mensagem"] = ("JSON válido" if item["jsonValido"] else
+                                    "respondeu, mas o JSON veio inválido" if texto.strip() else "respondeu (sem texto)")
             except Exception as exc:  # noqa: BLE001 - o painel mostra o motivo, sem chave
                 motivo, status = motivo_da_falha(exc)
                 item.update(motivo=motivo, status=status,
                             mensagem=redact(classify_provider_error(exc, tentativa.label), self.spec.secrets)[:160])
                 if motivo in {"cota", "chave", "modelo"}:
-                    self.fila.registrar_falha(tentativa.provedor, tentativa.model, motivo,
+                    self.fila.registrar_falha(tentativa.provedor, chave, motivo,
                                               redact(_error_text(exc), self.spec.secrets), _retry_after(exc))
+            finally:
+                self.fila.liberar(chave)
             item["segundos"] = round(time.monotonic() - t0, 2)
-            log.info("teste de provedor provedor=%s modelo=%s ok=%s motivo=%s status=%s tempo=%.1fs",
-                     tentativa.provedor, tentativa.model, item["ok"], item["motivo"] or "-", item["status"] or "-",
-                     item["segundos"])
+            log.info("teste de slot slot=%s ok=%s json=%s motivo=%s status=%s tempo=%.1fs", chave, item["ok"],
+                     item["jsonValido"], item["motivo"] or "-", item["status"] or "-", item["segundos"])
             return item
 
-        return list(await asyncio.gather(*(um(t) for t in primeiros.values())))
+        return list(await asyncio.gather(*(um(t) for t in cadeia)))
 
     def provedores_livres(self, route: str = "free") -> int:
         """Quantos modelos da fila podem ser chamados agora (sem pausa e com folga no minuto)."""
@@ -1133,13 +1240,16 @@ class LiteLLMGateway:
     def _entrada(self, attempt: Attempt, tokens: int = 0) -> dict:
         """Uma chamada à IA: entra no uso do turno (log), no contador do dia (painel ADM) e na fila
         (rodízio e janela de tokens por minuto)."""
-        entrada = {"provedor": attempt.provedor or provider_of(attempt.model), "modelo": attempt.model,
+        chave = chave_da_tentativa(attempt)
+        entrada = {"provedor": attempt.provedor or provider_of(attempt.model),
+                   "modelo": attempt.modelo_id or attempt.model, "slot": chave,
                    "motivo": "pendente", "segundos": 0.0, "tokensEstimados": int(tokens)}
         uso = USO_DO_TURNO.get()
         if uso is not None:
             uso.append(entrada)
-        self._contar(entrada["provedor"], "chamada")
-        self.fila.registrar_envio(entrada["provedor"], tokens)
+        # Contador do dia e fila por slot (provedor:modelo): cada modelo tem a própria cota.
+        self._contar(chave, "chamada")
+        self.fila.registrar_envio(chave, tokens)
         return entrada
 
     def _fechar(self, entrada: dict, motivo: str, t0: float, pieces: list[Piece] | None = None,
@@ -1152,18 +1262,24 @@ class LiteLLMGateway:
             if piece.completion_tokens is not None:
                 entrada["tokensSaida"] = piece.completion_tokens
         provedor = entrada["provedor"]
+        chave = entrada.get("slot") or provedor
         if motivo == "ok":
-            self._contar(provedor, "ok")
+            self._contar(chave, "ok")
             reais = int(entrada.get("tokensEntrada") or 0) + int(entrada.get("tokensSaida") or 0)
-            self._contar(provedor, "tokens", reais or int(entrada.get("tokensEstimados") or 0))
+            self._contar(chave, "tokens", reais or int(entrada.get("tokensEstimados") or 0))
         elif motivo == "cota":
-            self._contar(provedor, "cota")
+            self._contar(chave, "cota")
         elif motivo in {"timeout", "timeout_1o_token"}:
-            self._contar(provedor, "timeout")
+            self._contar(chave, "timeout")
         elif motivo in {"json_invalido", "sem_texto", "stream_cortado"}:
-            self._contar(provedor, "formato")
+            self._contar(chave, "formato")
+        # Formato por slot: 3 respostas fora do formato nas 5 últimas pausam o slot por 30 min.
+        # (Resposta cortada pelo limite de tokens não conta: o problema é o tamanho, não o modelo.)
+        if motivo == "ok" or motivo in {"json_invalido", "sem_texto"}:
+            if self.fila.registrar_formato(chave, motivo == "ok"):
+                log.warning("narrador pausa slot=%s por 30 min: falha de formato (3 de 5 respostas)", chave)
         if exc is not None and motivo in {"cota", "chave", "modelo"}:
-            self.fila.registrar_falha(provedor, entrada["modelo"], motivo,
+            self.fila.registrar_falha(provedor, chave, motivo,
                                       redact(_error_text(exc), self.spec.secrets), _retry_after(exc))
 
     def _contar(self, provedor: str, evento: str, quantidade: int = 1) -> None:
@@ -1221,6 +1337,10 @@ class LiteLLMGateway:
         last_exc: BaseException | None = None
         last_attempt = attempts[0]
         for attempt in attempts:
+            chave = chave_da_tentativa(attempt)
+            if not self.fila.ocupar(chave):
+                log.info("build JSON pula slot=%s motivo=ocupado", chave)
+                continue
             last_attempt = attempt
             log.info("Gerando build JSON provedor=%s modelo=%s", attempt.label, attempt.model)
             entrada = self._entrada(attempt, tokens)
@@ -1239,6 +1359,7 @@ class LiteLLMGateway:
                     timeout=timeout,
                 )
             except Exception as exc:
+                self.fila.liberar(chave)
                 self._fechar(entrada, motivo_da_falha(exc)[0], t0, exc=exc)
                 last_exc = exc
                 if not is_transient(exc):
@@ -1250,6 +1371,7 @@ class LiteLLMGateway:
                 )
                 continue
 
+            self.fila.liberar(chave)
             text = message_text(response)
             decoded = None
             if text.strip():
@@ -1449,10 +1571,22 @@ class LiteLLMGateway:
             kwargs["response_format"] = {"type": "json_object"}
         if response_format is not None:
             kwargs["response_format"] = response_format
-        if attempt.model.startswith("gemini/"):
+        modelo = attempt.model.lower()
+        if modelo.startswith("gemini/gemma-"):
+            # Gemma 4: o modo JSON não é documentado. O prompt pede JSON e o código valida a resposta.
+            kwargs.pop("response_format", None)
+            # Thinking desligado: "minimal" (doc do Gemma na API do Gemini). Vai direto em generationConfig.
+            kwargs["thinkingConfig"] = {"thinkingLevel": "minimal"}
+        elif modelo.startswith("gemini/"):
+            # Flash/Flash-Lite: JSON via response_mime_type (response_format) e thinking no mínimo.
             kwargs["reasoning_effort"] = "minimal"
-        elif "gpt-oss" in attempt.model:
+        elif "gpt-oss" in modelo:
             kwargs["reasoning_effort"] = "low"  # gpt-oss (Groq/Hugging Face): pensa pouco, responde rápido
+        elif attempt.provedor == "groq" and "qwen" in modelo:
+            kwargs["reasoning_effort"] = "none"  # Qwen no Groq: sem raciocínio, cabe nos 20 s
+        if attempt.provedor == "zai":
+            # GLM: sem thinking para responder em menos de 20 s (o LiteLLM descarta "thinking" no openai/).
+            kwargs["extra_body"] = {"thinking": {"type": "disabled"}}
         if attempt.api_base:
             kwargs["api_base"] = attempt.api_base
         return await self.complete(**kwargs)

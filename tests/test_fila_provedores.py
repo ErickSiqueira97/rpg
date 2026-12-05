@@ -101,7 +101,7 @@ async def test_provedor_com_cota_diaria_fica_em_pausa_e_e_pulado_nos_proximos_tu
     gw = _gateway(roteiro, narrador_preferencia=5)  # Gemini sempre o 1º quando livre
     assert await _ler(gw) == PROSA
     assert roteiro.chamadas == ["gemini/gemini-3.5-flash-lite", "groq/openai/gpt-oss-120b"]
-    pausa = gw.fila.pausa("gemini/gemini-3.5-flash-lite")
+    pausa = gw.fila.pausa("gemini:gemini-3.5-flash-lite")  # a pausa é do slot (provedor:modelo)
     assert pausa is not None and pausa.motivo == "cota_diaria"
     # Até as 05:00 de Brasília (08:00 UTC): o horário exato do próximo reset do Gemini.
     assert datetime.fromtimestamp(pausa.ate, timezone.utc).hour == 8
@@ -166,7 +166,7 @@ def test_rodizio_distribui_pela_capacidade():
         ordem, _ = fila.ordenar(cadeia, 100)
         escolhido = ordem[0].provedor
         contagem[escolhido] = contagem.get(escolhido, 0) + 1
-        fila.registrar_envio(escolhido, 100)
+        fila.registrar_envio(ordem[0].slot, 100)  # o uso do dia é por slot (provedor:modelo)
     assert contagem == {"gemini": 20, "groq": 10, "openrouter": 10}
 
 
@@ -178,7 +178,7 @@ def test_gemini_preferido_enquanto_tem_folga():
     for _ in range(40):
         ordem, _ = fila.ordenar(cadeia, 100)
         primeiros.append(ordem[0].provedor)
-        fila.registrar_envio(ordem[0].provedor, 100)
+        fila.registrar_envio(ordem[0].slot, 100)
     assert primeiros[:25] == ["gemini"] * 25  # 25% da capacidade de folga
     assert {"groq", "openrouter"} <= set(primeiros[25:])  # depois alterna
 
@@ -186,7 +186,8 @@ def test_gemini_preferido_enquanto_tem_folga():
 def test_rodizio_comeca_do_uso_guardado_no_banco():
     s = _settings(narrador_pesos="gemini:10,groq:10,openrouter:10", narrador_preferencia=0)
     fila = FilaProvedores(s, dia=lambda: "2026-12-04")
-    fila.carregar_uso = lambda dia: {"gemini": 9, "groq": 9} if dia == "2026-12-04" else {}
+    fila.carregar_uso = lambda dia: ({"gemini:gemini-3.5-flash-lite": 9, "groq:openai/gpt-oss-120b": 9}
+                                     if dia == "2026-12-04" else {})
     ordem, _ = fila.ordenar(cadeia_do_narrador(s), 100)
     assert ordem[0].provedor == "openrouter"
 
@@ -211,7 +212,7 @@ async def test_limite_de_tokens_por_minuto_do_groq_desvia_para_o_proximo():
     grande = [{"role": "user", "content": "x" * 4 * 3000}]  # ~3.000 tokens de entrada + 1.100 de saída
     assert await _ler(gw, grande, max_tokens=1100) == PROSA
     assert roteiro.chamadas == ["groq/openai/gpt-oss-120b"]
-    assert gw.fila.tokens_no_minuto("groq") == 4100
+    assert gw.fila.tokens_no_minuto("groq:openai/gpt-oss-120b") == 4100  # janela do slot
     # 4.100 + 4.100 passa dos 8.000 do minuto: o pedido nem é mandado ao Groq.
     assert await _ler(gw, grande, max_tokens=1100) == PROSA
     assert roteiro.chamadas[1:] == ["openrouter/google/gemma-4-26b-a4b-it:free"]
@@ -224,7 +225,7 @@ def test_tpm_configuravel_e_janela_de_60s():
     agora = [100.0]
     s = Settings(narrador_tpm="groq:5000,openrouter:1000")
     fila = FilaProvedores(s, monotonic=lambda: agora[0])
-    assert fila.tpm == {"groq": 5000, "openrouter": 1000}
+    assert fila.tpm["groq"] == 5000 and fila.tpm["openrouter"] == 1000
     fila.registrar_envio("groq", 4000)
     assert not fila.cabe_no_minuto("groq", 1500)
     assert fila.espera_minuto("groq", 1500) == pytest.approx(60)
@@ -240,7 +241,7 @@ async def test_todos_em_pausa_nenhuma_chamada_e_mensagem_com_tempo_real():
     roteiro = Roteiro()
     gw = _gateway(roteiro)
     for tentativa in cadeia_do_narrador(gw.settings):
-        gw.fila.pausar(tentativa.model, 7 * 60, "cota_minuto")
+        gw.fila.pausar(tentativa.slot, 7 * 60, "cota_minuto")
     with pytest.raises(NarratorUnavailable) as erro:
         await _ler(gw)
     assert roteiro.chamadas == []
@@ -261,7 +262,7 @@ def test_variaveis_da_fila_sao_lidas_do_ambiente():
     s = load_settings({"NARRADOR_PESOS": "gemini:300,groq:80", "NARRADOR_TPM": "groq:6000",
                        "NARRADOR_PREFERENCIA": "0.5"})
     fila = FilaProvedores(s)
-    assert fila.pesos["gemini"] == 300 and fila.pesos["groq"] == 80 and fila.pesos["cloudflare"] == 300
+    assert fila.pesos["gemini"] == 300 and fila.pesos["groq"] == 80 and fila.pesos["cloudflare"] == 220
     assert fila.tpm["groq"] == 6000 and fila.preferencia == 0.5
 
 

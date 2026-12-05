@@ -24,6 +24,7 @@
     .admin .filtros label { display: flex; flex-direction: column; font: italic 0.9rem/1.2 var(--titulo-italico); color: var(--sepia); gap: 0.2rem; }
     .admin .filtros select { font: 400 1rem/1.3 var(--texto); color: var(--tinta); background: var(--papel); border: 0; border-bottom: 1px solid var(--tinta); padding: 0.2rem 0; min-width: 8rem; }
     .admin .resumo { margin: 0 0 0.5rem; color: var(--sepia); font-style: italic; }
+    .admin .subtitulo-painel { margin: 1.25rem 0 0.25rem; font-family: "IM Fell English SC", serif; font-size: 1.1rem; }
     .admin ol.relatos { list-style: none; margin: 0; padding: 0; }
     .admin .relato { border-top: 1px solid var(--filete); padding: 0.75rem 0; overflow-wrap: anywhere; }
     .admin .relato header { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; align-items: baseline; font-size: 0.95rem; color: var(--sepia); }
@@ -216,16 +217,37 @@
           </thead>
           <tbody id="narrador"></tbody>
         </table>
+        <h3 class="subtitulo-painel">Por slot (provedor:modelo)</h3>
+        <p class="resumo">Cada modelo tem cota própria com a mesma chave: a pausa de um slot não pausa os outros.</p>
+        <table class="contas" id="narrador-slots-tabela">
+          <thead>
+            <tr>
+              <th scope="col">Slot</th>
+              <th scope="col">Configurado</th>
+              <th scope="col" class="num">Chamadas</th>
+              <th scope="col" class="num">Sucessos</th>
+              <th scope="col" class="num">Cota</th>
+              <th scope="col" class="num">Timeout</th>
+              <th scope="col" class="num">Formato</th>
+              <th scope="col" class="num">Tokens hoje</th>
+              <th scope="col">Minuto / dia</th>
+              <th scope="col">Ocupado agora</th>
+              <th scope="col">Pausado até</th>
+            </tr>
+          </thead>
+          <tbody id="narrador-slots"></tbody>
+        </table>
         <div class="reset-todos">
           <button type="button" id="testar-provedores">Testar provedores</button>
         </div>
-        <p class="resumo">Faz 1 chamada mínima a cada provedor configurado (gasta 1 pedido da cota de cada um). A chave nunca aparece aqui.</p>
+        <p class="resumo">Faz 1 chamada mínima (um JSON curtíssimo) a cada slot configurado, uma vez por clique (gasta 1 pedido da cota de cada modelo). A chave nunca aparece aqui.</p>
         <table class="contas" id="teste-provedores-tabela" hidden>
           <thead>
             <tr>
-              <th scope="col">Provedor</th>
+              <th scope="col">Slot</th>
               <th scope="col">Modelo</th>
               <th scope="col">Resultado</th>
+              <th scope="col">JSON</th>
               <th scope="col" class="num">Tempo</th>
             </tr>
           </thead>

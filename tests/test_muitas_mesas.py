@@ -81,7 +81,7 @@ async def test_limitador_so_barra_com_todos_esgotados_e_diz_o_tempo_real(tmp_pat
         user = store.user_by_username("lia")
         antes = store.saga_memory(user.id, sid)
         for tentativa in cadeia_do_narrador(gw.settings):
-            gw.fila.pausar(tentativa.model, 12 * 60, "cota_minuto")
+            gw.fila.pausar(tentativa.slot, 12 * 60, "cota_minuto")
         # O limitador lotado não importa: sem provedor livre, o turno nem pede vaga.
         cheio = Gate(1, 0, 0.1)
         await cheio.__aenter__()

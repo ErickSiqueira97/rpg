@@ -376,7 +376,7 @@ class Narrator:
                                 relogio.marcar("tokensUnica", sum(estimate_tokens(m["content"]) for m in mensagens))
                                 bruto, model, provider_prompt, provider_completion = await self._gather(
                                     route, mensagens, expect="json", temperature=0.5, prazo=prazo,
-                                    max_tokens=self.settings.narrador_max_tokens_unica,
+                                    max_tokens=teto_unica(self.settings),
                                     validar=_unica_valida,
                                 )
                                 unica = ler_resposta_unica(bruto)
@@ -508,7 +508,7 @@ class Narrator:
                 relogio.inicio("narrador")
                 try:
                     stream = self._stream(route, package.messages, expect="prose", sem_temperatura=True, prazo=prazo,
-                                          max_tokens=self.settings.narrador_max_tokens_curta if curta else None)
+                                          max_tokens=teto_narracao(self.settings, curta))
                     async for piece in stream:
                         if getattr(piece, "reset", False):
                             # A tentativa que já escrevia falhou: o rascunho sai da tela e a nova recomeça.
@@ -933,6 +933,19 @@ class Narrator:
         )
 
 
+def teto_narracao(settings: Settings, curta: bool = False) -> int:
+    """max_tokens de uma narração em prosa: NARRADOR_MAX_SAIDA (padrão 400). Rende mais turnos na cota
+    (o pedido conta menos no limite de tokens por minuto) sem mudar a regra de 1 chamada por turno."""
+    teto = max(64, int(getattr(settings, "narrador_max_saida", 400) or 400))
+    return min(teto, settings.narrador_max_tokens_curta) if curta else teto
+
+
+def teto_unica(settings: Settings) -> int:
+    """max_tokens da resposta única: ela traz até 2 narrações (sucesso e falha) de NARRADOR_MAX_SAIDA cada,
+    mais a decisão e o estado (~200). Nunca acima de NARRADOR_MAX_TOKENS_UNICA."""
+    return min(settings.narrador_max_tokens_unica, 2 * teto_narracao(settings) + 200)
+
+
 def _unica_valida(texto: str) -> bool:
     """Resposta única no formato (decisão + narrações): senão o gateway tenta o próximo provedor."""
     return ler_resposta_unica(texto) is not None
@@ -1054,7 +1067,7 @@ class _Relogio:
         self.extras["provedores"] = ",".join(f"{u['provedor']}:{u['motivo']}" for u in uso)
         certas = [u for u in uso if u["motivo"] == "ok"]
         if certas:
-            self.extras["respondeu"] = certas[-1]["modelo"]
+            self.extras["respondeu"] = certas[-1].get("slot") or certas[-1]["modelo"]
         falhas = [u["motivo"] for u in uso if u["motivo"] not in {"ok", "pendente"}]
         if falhas:
             self.extras["falhasIA"] = ",".join(falhas)
