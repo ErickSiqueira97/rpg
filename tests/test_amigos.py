@@ -298,3 +298,24 @@ async def test_regras_de_rodada_e_cota_do_grupo_nao_mudaram(jogo):
     # Como antes desta entrega: 1 narração para a rodada inteira e o árbitro (JSON curto) de cada ação.
     assert chamadas.count("prose") == 1 and chamadas.count("json") == 2
     assert store.daily_turns(ids["sasa"], dia) == antes["sasa"] + 1
+
+
+@pytest.mark.asyncio
+async def test_painel_adm_conta_amizades_pedidos_salas_e_campanhas(tmp_path):
+    app = create_app(Settings(database_path=str(tmp_path / "rpg.sqlite"), fake=True, moderation="off",
+                              admin_usuarios=("rizzo",)))
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+        p = {}
+        for name in ("rizzo", "sasa", "teemo", "lia"):
+            token = (await client.post("/api/cadastro", json={"usuario": name, "senha": "segredo"})).json()["token"]
+            h = {"Authorization": f"Bearer {token}"}
+            ficha = (await client.post("/api/personagens", headers=h, json={**SHEET, "nome": name.title()})).json()
+            p[name] = {"h": h, "c": ficha["id"]}
+        await _amigos(client, p, "rizzo", "sasa")
+        await _post(client, p, "teemo", "/api/amigos/pedidos", {"usuario": "lia"})
+        await _post(client, p, "lia", "/api/grupos", {"historiaId": HISTORIA, "personagemId": p["lia"]["c"]})  # sala aberta
+        await _campanha(client, p)  # campanha rodando
+        c = (await client.get("/api/admin/contas", headers=p["rizzo"]["h"])).json()["contadores"]
+        assert (c["amizades"], c["pedidosPendentes"], c["salasAbertas"], c["campanhasGrupo"]) == (1, 1, 1, 1)
+        assert (await client.get("/api/admin/contas", headers=p["sasa"]["h"])).status_code == 403
+    app.state.store.close()
