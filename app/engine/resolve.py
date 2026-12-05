@@ -250,15 +250,20 @@ def resolve_action(
         # Estado mecânico de objetos e alcance de diálogo vem antes da rolagem (app/engine/objetos.py).
         from app.engine import objetos
 
+        from app.mapas import mover_por_texto
+
         world = json.loads(json.dumps(world))
-        pre_lines = [*objetos.processar(world, action, int(world.get("turnoAtual") or 0)), *objetos.alcance_dialogo(world, action)]
+        # Ir a um ponto do mapa já visitado troca a cena antes de tudo: quem está lá passa a ouvir.
+        pre_lines = [*mover_por_texto(world, action),
+                     *objetos.processar(world, action, int(world.get("turnoAtual") or 0)), *objetos.alcance_dialogo(world, action)]
     zona_antes = str(world.get("zona") or "corpo")
     with registrar_dados() as registro:
         init_lines: list[str] = []
         if not abertura:
             # Iniciativa (5e): com o combate já em andamento e sem ordem rolada, rola agora;
             # quem passar o herói age antes da primeira ação dele.
-            world, init_lines = _iniciativa_antes_da_acao(character, world, seed, mode, profile)
+            world, init_lines = _iniciativa_antes_da_acao(character, world, seed, mode, profile,
+                                                          action=action, intent=intent)
         res = _resolve_action(
             character=character, world=world, action=action, intent=intent, seed=seed,
             mode=mode, profile=profile, abertura=abertura, now=now,
@@ -2320,10 +2325,17 @@ def _rolar_iniciativa(character, world: dict, seed: str, abriu: bool = False) ->
     return ["🎲 Iniciativa rolada: " + ", ".join(partes) + ". " + veredito + (" (Inimigos surpresos: Desvantagem.)" if surpresos else "")]
 
 
-def _iniciativa_antes_da_acao(character, world: dict, seed: str, mode: str, profile: str) -> tuple[dict, list[str]]:
+def _iniciativa_antes_da_acao(character, world: dict, seed: str, mode: str, profile: str, *,
+                              action: str = "", intent: dict | None = None) -> tuple[dict, list[str]]:
     if not _iniciativa_suportada(world) or not _active_enemies(world) or (world.get("iniciativa") or {}).get("ativa"):
         return world, []
     if int(world.get("vida") or 0) <= 0:
+        return world, []
+    from app.engine.combate_vivo import quer_negociar
+
+    if action and quer_negociar(intent or {}, _fold(action)):
+        # Ninguém atacou ainda e o herói abre com um acordo: não é combate (Fase 0, item 7). Se a
+        # negociação falhar, o inimigo usa a vez dele e a iniciativa rola depois da ação.
         return world, []
     world = json.loads(json.dumps(world))
     sheet = json.loads(json.dumps(character.sheet or {}))

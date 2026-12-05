@@ -313,11 +313,13 @@ def test_regressao_falar_com_severina_na_abertura_do_ato_1():
     world = initial_world(_heroi(), ATO_1)
     world["campanha"] = contexto_campanha({}, ATO_1.id)
     aplicar_entrada(world, world["campanha"], ATO_1.id)
-    assert {n["nome"]: n["local"] for n in world["npcs"]} == {"Severina Prumo": "", "Tácito Rubrica": ""}
+    # A missão começa na entrada do mapa (Fase 0, item 5): quem está na abertura fica nela.
+    assert {n["nome"]: n["local"] for n in world["npcs"]} == {"Severina Prumo": "Sede da Ordem do Limiar",
+                                                             "Tácito Rubrica": "Sede da Ordem do Limiar"}
     # Abertura: o narrador define a cena e mostra os dois.
     world["local"] = "sede da Ordem do Limiar"
     memoria.sincronizar_presenca(world, "", {"npcs": [{"nome": "Severina Prumo"}, {"nome": "Tácito Rubrica"}]}, "")
-    assert all(n["presente"] and n["local"] == "sede da Ordem do Limiar" for n in world["npcs"])
+    assert all(n["presente"] and n["local"].casefold() == "sede da ordem do limiar" for n in world["npcs"])
     assert alcance_dialogo(world, "Falo com Severina Prumo: qual a missão?") == []
     assert "Severina Prumo" in memoria.testemunhas(world)
 

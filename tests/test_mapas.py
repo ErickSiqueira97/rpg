@@ -145,10 +145,10 @@ def test_2b_voce_esta_aqui_exatamente_sobre_o_no_atual():
     jogador = next(n for n in mapa["nos"] if n["tipo"] == "jogador")
     no = next(n for n in mapa["nos"] if n["id"] == "obj-relatosConfrontados")
     assert (jogador["x"], jogador["y"]) == (no["x"], no["y"])
-    # Sem local conhecido: o objetivo da vez, também centralizado.
+    # Sem local conhecido: a entrada (onde a missão começa), não o próximo objetivo (Fase 0, item 5).
     mapa = mapa_da_missao("cicatriz-ato-1", {"progressoConclusao": {}})
     jogador = next(n for n in mapa["nos"] if n["tipo"] == "jogador")
-    alvo = next(n for n in mapa["nos"] if n["id"] == "obj-registrosExaminados")
+    alvo = next(n for n in mapa["nos"] if n["id"] == "entrada")
     assert (jogador["x"], jogador["y"]) == (alvo["x"], alvo["y"])
 
 

@@ -143,6 +143,13 @@ def initial_world(character: Character, mission: object | None = None) -> dict:
     if mission is not None:
         world["roteiroId"] = getattr(mission, "id", "")
         world["recompensaElegivel"] = False
+        from app.mapas import pontos_da_missao
+
+        pontos = pontos_da_missao(world["roteiroId"])
+        if pontos:
+            # A missão começa na entrada do mapa: cabeçalho, mapa e NPCs partem do mesmo lugar.
+            world["local"] = pontos[0]["nome"]
+            world["locaisVisitados"] = [pontos[0]["id"]]
         enemy_spec = getattr(mission, "final_enemy", None)
         if enemy_spec:
             enemy_id, enemy_name, enemy_hp, enemy_ac = enemy_spec
@@ -314,6 +321,8 @@ def decisao_final_explicita(world: dict, player_text: str, marco: dict | None = 
     folded = _fold_text(player_text or "")
     if not folded or re.search(_DECISAO_WORDS, folded) is None:
         return False
+    if folded.rstrip().endswith("?"):
+        return False  # "devo entregar a caixa?" é pergunta, não decisão
     if marco is None:
         marco = next((m for m in mission_markers(world) if m.get("tipo") == "final"), None)
     if not marco:
@@ -344,7 +353,10 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
     updates: dict = {}
 
     local = patch.pop("local", None)
-    if local and moved:
+    regiao = bool(world.get("roteiroId")) and _fold_text(str(local or "")) == _fold_text(str(world.get("lugar") or ""))
+    # O motor já trocou a cena neste turno (app.mapas.mover_por_texto): a narração não a muda de novo.
+    # A região inteira ("Porto de Véspera") não é um lugar da cena: não substitui o ponto atual.
+    if local and moved and not world.get("_movidoPeloMotor") and not regiao:
         updates["local"] = _clip_text(local, 80)
     clues = patch.pop("pistas", None)
     if isinstance(clues, list):
@@ -403,6 +415,25 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
                     value = markers[item["id"]]
                     accepted[item["id"]] = _clip_text(value, 120) if isinstance(value, str) else True
     progress.update(accepted)
+
+    # Decisão final dita pelo jogador ("deixo a caixa lacrada com o Guardião"): o motor a reconhece
+    # sozinho, sem depender de o narrador marcar o campo (Fase 0, item 1). Só depois dos outros marcos;
+    # vale para qualquer destino que cite o objeto do objetivo. Conclui a missão (marco, XP e tela).
+    # Os outros marcos já cumpridos ANTES deste turno: a ação que supera o Guardião ("mostro o símbolo
+    # da caixa") não decide, no mesmo gesto, o destino da caixa. O nome do inimigo ("Guardião") não
+    # conta como verbo de decisão ("guardo").
+    antes = dict(world.get("progressoConclusao") or {})
+    sem_nome = re.sub(r"\b(" + "|".join(re.escape(w) for w in _fold_text(str((enemy or {}).get("nome") or "")).split()
+                                         if len(w) >= 4) + r")\b", " ", folded) if enemy else folded
+    if world.get("roteiroId") and not abertura and markers_satisfied(world, antes, kinds=("narrativo", "inimigo")):
+        for item in mission_markers(world):
+            if item.get("tipo") == "final" and not progress.get(item["id"]) and decisao_final_explicita(world, sem_nome, item):
+                accepted[item["id"]] = _clip_text(player_text, 120)
+                updates["decisaoFinalDoMotor"] = True
+        progress.update(accepted)
+        if updates.get("decisaoFinalDoMotor") and markers_satisfied(world, progress):
+            patch["objetivoStatus"] = "concluida"
+            patch.pop("objetivo_status", None)
 
     status = str(patch.get("objetivoStatus") or patch.get("objetivo_status") or "").strip().lower()
     if world.get("roteiroId") and status.startswith("conclu") and mission_markers(world):
@@ -502,7 +533,10 @@ def apply_engine_updates(world: dict, updates: dict) -> None:
                 enemy.update({"ativo": False, "superado": True})
         world["inimigos"] = enemies
     from app.engine.npcs import sincronizar
+    from app.mapas import registrar_visita
 
+    world.pop("_movidoPeloMotor", None)
+    registrar_visita(world)
     sincronizar(world)
     if world.get("roteiroId") and world.get("objetivoStatus") == "concluida" and markers_satisfied(world):
         world["recompensaElegivel"] = True
