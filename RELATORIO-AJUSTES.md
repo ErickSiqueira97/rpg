@@ -52,6 +52,48 @@ anfitrião, fechar sala parada, aviso de campanha rolando ao abrir o jogo.
   (mesma mensagem neutra de hoje).
 - **Rodada, cota e narração não mudam**: nada novo toca `acao`, `_narrar`, `_rodada_completa` ou a cota.
 
+## O que mudou
+
+**Servidor**
+- `app/amigos.py` (novo): pedidos (`/api/amigos/pedidos`, `/aceitar`, `/recusar`, `/cancelar`), `desfazer`,
+  `bloquear`, `desbloquear`, lista (`GET /api/amigos`, com herói principal, status, pedidos, bloqueados e
+  "jogaram com você") e aviso (`GET /api/amigos/avisos`: pedidos, convites e campanha rodando).
+  Tabelas: `amizade_pedidos`, `amizades`, `amizade_bloqueios`, `amizade_envios`.
+- `app/grupo.py`: sala abre sem convidado; bloqueio barra convite; novas rotas `/remover`, `/anfitriao`,
+  `/heroi`, `/codigo`, `/chat` e `POST /api/grupos/entrar-codigo`; tabela `grupo_chat` (últimas 50);
+  colunas `codigo` e `codigo_expira`; sala parada fecha em 30 min; `ver` traz assentos, `relacao` de cada
+  jogador, código (só para o anfitrião) e chat. **`acao`, `_narrar`, `_rodada_completa` e a cota não
+  mudaram.**
+- `app/admin.py`: `contadores` ganha `amizades`, `pedidosPendentes`, `salasAbertas`, `campanhasGrupo`.
+- `app/presenca.py`: tela `lobby-amigos`.
+
+**Tela**
+- Aba **Amigos** no lobby (6ª aba; no celular a barra de baixo virou 6 colunas, rótulos no piso de 12 px):
+  adicionar por nome, entrar numa sala pelo código, pedidos recebidos/enviados, lista com status e herói,
+  "Jogaram com você", bloqueados, estado vazio amigável. Contador discreto na aba.
+- **Sala de espera** dentro da mesa em lobby: 6 assentos com herói e Pronto/Escolhendo, escolha/troca de
+  herói, remover e passar anfitrião, "Começar campanha" (só anfitrião, liberado com 2+ prontos), convidar
+  amigos com 1 clique (online primeiro) ou pelo nome, código com "Copiar convite" e "Mandar no WhatsApp",
+  chat da sala, "Fechar a sala".
+- Lobby: faixa "Sua campanha em grupo está rolando" com "Voltar para a mesa".
+- Fim da campanha: "Adicionar amigo" para quem jogou junto.
+- Painel ADM: 4 contadores novos.
+- Capturas em `lobby-amigos/` nos arquivos do projeto (390, 360 e 1280 px).
+
+**Testes**: `tests/test_amigos.py` (13) e `tests/test_saguao.py` (12) novos; 2 testes antigos atualizados
+(a sala agora abre sem convidado; a lista de abas tem Amigos). Suíte completa: **1279 passaram** (antes: 1254).
+O teste de regras do grupo confere que a rodada continua com 1 narração e o árbitro de cada ação, e que a
+cota gasta 1 turno por ação pronta.
+
+## O que ficou de fora
+
+- Notificação push (pedido explícito: só contador).
+- Chat com links clicáveis, emojis especiais ou imagens.
+- Status "Em duelo" separado (aparece como Online).
+- Convite de amigo para campanha já começada (a regra do grupo continua: só entra na sala).
+- Teste no celular de verdade: as telas foram conferidas no Chrome sem interface em 360, 390 e 1280 px.
+- Merge e deploy: esperando o "pode subir".
+
 ---
 
 # Relatório dos ajustes gerais de mecânicas
