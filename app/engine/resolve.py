@@ -250,15 +250,20 @@ def resolve_action(
         # Estado mecânico de objetos e alcance de diálogo vem antes da rolagem (app/engine/objetos.py).
         from app.engine import objetos
 
+        from app.mapas import mover_por_texto
+
         world = json.loads(json.dumps(world))
-        pre_lines = [*objetos.processar(world, action, int(world.get("turnoAtual") or 0)), *objetos.alcance_dialogo(world, action)]
+        # Ir a um ponto do mapa já visitado troca a cena antes de tudo: quem está lá passa a ouvir.
+        pre_lines = [*mover_por_texto(world, action),
+                     *objetos.processar(world, action, int(world.get("turnoAtual") or 0)), *objetos.alcance_dialogo(world, action)]
     zona_antes = str(world.get("zona") or "corpo")
     with registrar_dados() as registro:
         init_lines: list[str] = []
         if not abertura:
             # Iniciativa (5e): com o combate já em andamento e sem ordem rolada, rola agora;
             # quem passar o herói age antes da primeira ação dele.
-            world, init_lines = _iniciativa_antes_da_acao(character, world, seed, mode, profile)
+            world, init_lines = _iniciativa_antes_da_acao(character, world, seed, mode, profile,
+                                                          action=action, intent=intent)
         res = _resolve_action(
             character=character, world=world, action=action, intent=intent, seed=seed,
             mode=mode, profile=profile, abertura=abertura, now=now,
@@ -572,7 +577,19 @@ def _sanity_intent(intent: dict, folded: str, sheet: dict | None = None) -> dict
         checked["corrigido"] = "tecnica_sem_pedido"
     if checked.get("zona") and not re.search(MOVE_WORDS, folded):
         checked["zona"] = ""
+    # Passar sem ser notado é Furtividade (Agilidade), seja qual for a perícia que o árbitro escolheu:
+    # o rótulo da mesa, a perícia e o atributo da conta saem desta intenção (Fase 0, item 3).
+    if (checked.get("tipo") in {"pericia", "atributo"} and checked.get("pericia") != "furtividade"
+            and re.search(STEALTH_WORDS, folded)):
+        checked.update({"tipo": "pericia", "pericia": "furtividade", "atributo": "agilidade", "corrigido": "furtividade"})
     return checked
+
+
+# Ação furtiva dita pelo jogador ("tentando não ser notado", "me escondo"). "Rastros escondidos" não conta.
+STEALTH_WORDS = (
+    r"\b(me escond\w*|escondo-me|esconder-me|escondendo-me|furtiv\w*|sorrateir\w*|"
+    r"sem (ser|que me) (vist|notad|percebid|ouvid)\w*|nao ser (vist|notad|percebid|ouvid)\w*|sem fazer barulho)\b"
+)
 
 
 def _owned_abilities(sheet: dict) -> list[dict]:
@@ -2295,7 +2312,9 @@ def _rolar_iniciativa(character, world: dict, seed: str, abriu: bool = False) ->
 
     5.2: quem é surpreendido (herói escondido ao começar a luta) rola com Desvantagem. Empate: o herói antes.
     `abriu`: o herói começou a luta nesta ação (já golpeou); a ordem vale da próxima rodada."""
-    hero_mod = modifier(int((character.attributes or {}).get("agilidade", 10)))
+    from app.engine.math import bonus_de_iniciativa
+
+    hero_mod = bonus_de_iniciativa(character.attributes)
     hero_rng = roller(seed + "|iniciativa|heroi")
     _d, hero_d20, _m = roll_d20(hero_rng, False, False)
     nome_heroi = str(getattr(character, "name", "") or "Você")
@@ -2320,10 +2339,17 @@ def _rolar_iniciativa(character, world: dict, seed: str, abriu: bool = False) ->
     return ["🎲 Iniciativa rolada: " + ", ".join(partes) + ". " + veredito + (" (Inimigos surpresos: Desvantagem.)" if surpresos else "")]
 
 
-def _iniciativa_antes_da_acao(character, world: dict, seed: str, mode: str, profile: str) -> tuple[dict, list[str]]:
+def _iniciativa_antes_da_acao(character, world: dict, seed: str, mode: str, profile: str, *,
+                              action: str = "", intent: dict | None = None) -> tuple[dict, list[str]]:
     if not _iniciativa_suportada(world) or not _active_enemies(world) or (world.get("iniciativa") or {}).get("ativa"):
         return world, []
     if int(world.get("vida") or 0) <= 0:
+        return world, []
+    from app.engine.combate_vivo import quer_negociar
+
+    if action and quer_negociar(intent or {}, _fold(action)):
+        # Ninguém atacou ainda e o herói abre com um acordo: não é combate (Fase 0, item 7). Se a
+        # negociação falhar, o inimigo usa a vez dele e a iniciativa rola depois da ação.
         return world, []
     world = json.loads(json.dumps(world))
     sheet = json.loads(json.dumps(character.sheet or {}))
@@ -2564,7 +2590,8 @@ def _finish(character, world, sheet, action, linhas, roll, intent, *, success, s
     if success and roll and int(roll.get("margem") or 0) >= 5 and not sheet.get("inspiracaoGanha"):
         sheet["inspiracao"] = True
         sheet["inspiracaoGanha"] = True
-        linhas.append("✨ Inspiração Heroica disponível.")
+        linhas.append("✨ Inspiração Heroica disponível: num teste que falhar, escreva “uso minha inspiração” "
+                      "para rolar o d20 de novo (uma vez).")
     linhas.extend(_daily_call(world, sheet, roll, intent, success))
     recoil = world.pop("_recuoRancor", None)
     if recoil and roll is not None:

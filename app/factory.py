@@ -2061,7 +2061,9 @@ def _character_detail(
     )
     if level > 1:
         hp_formula += f" + progressão de níveis {_signed_detail(hp_growth)}"
-    agility_mod = modifier(int(attributes.get("agilidade") or 10))
+    from app.engine.math import bonus_de_iniciativa
+
+    agility_mod = bonus_de_iniciativa(attributes)
     prof = proficiency_bonus(sheet)
     equipment = equipment_details(world or {"inventario": [], "equipados": {}}, class_id, attributes, {**sheet, "classeId": class_id})
     # Mesma conta do combate e do duelo (fonte única: armor_class_breakdown).

@@ -237,7 +237,7 @@ def opcoes_de_combate(world: dict) -> list[dict]:
     vivos = _active_enemies(world)
     if not vivos:
         return []
-    alvo = str(vivos[0].get("nome") or "o inimigo")
+    alvo = com_artigo(vivos[0])
     vida, vida_max = int(world.get("vida") or 0), int(world.get("vidaMax") or 1)
     machucado = vida * 2 <= vida_max
     tem_pocao = any("pocao" in _dobrar(str(i)) or "poção" in str(i).lower() for i in world.get("inventario") or [])
@@ -252,8 +252,23 @@ def opcoes_de_combate(world: dict) -> list[dict]:
         opcoes.append({"id": "fugir", "rotulo": "Fugir", "texto": "Fujo da luta, correndo para longe."})
     else:
         opcoes.append({"id": "negociar", "rotulo": f"Negociar com {alvo}",
-                       "texto": f"Baixo a arma e proponho um acordo a {alvo}."})
+                       "texto": f"Baixo a arma e proponho um acordo {com_artigo(vivos[0], 'a')}."})
     return opcoes[:3]
+
+
+def com_artigo(inimigo: dict, prep: str = "") -> str:
+    """Nome do inimigo com artigo para as sugestões: "o Guardião", "ao Guardião", "à Sentinela".
+    Masculino por padrão; "genero": "f" no inimigo usa o feminino. Nome que já vem com artigo
+    ("o contrabandista") só ganha a contração."""
+    nome = str(inimigo.get("nome") or "inimigo").strip()
+    primeira, _, resto = nome.partition(" ")
+    if primeira.casefold() in {"o", "a"} and resto:
+        artigo, nome = primeira.casefold(), resto
+    else:
+        artigo = "a" if str(inimigo.get("genero") or "").casefold().startswith("f") else "o"
+    if prep == "a":
+        artigo = "à" if artigo == "a" else "ao"
+    return f"{artigo} {nome}"
 
 
 def _dobrar(texto: str) -> str:

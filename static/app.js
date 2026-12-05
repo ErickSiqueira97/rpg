@@ -904,6 +904,7 @@ function modoAcesso(modo) {
   document.querySelector("#auth-confirmar").hidden = !criar;
   document.querySelector("#senha2").required = criar;
   document.querySelector("#auth-ajuda").hidden = !criar;
+  conferirUsuario();
   document.querySelector("#senha").autocomplete = criar ? "new-password" : "current-password";
   document.querySelector("#auth-enviar").textContent = criar ? "Criar conta e entrar" : "Entrar";
   // Rótulos diferentes para a senha de quem entra e a de quem cria a conta.
@@ -911,11 +912,34 @@ function modoAcesso(modo) {
   document.querySelector("#auth-erro").textContent = "";
 }
 document.querySelectorAll(".auth-modos [role=tab]").forEach((aba) => aba.addEventListener("click", () => modoAcesso(aba.dataset.modo)));
+// Mesma regra do servidor (app/factory.py, USERNAME): avisa no campo, antes do envio (Fase 0, item 12).
+const USUARIO_VALIDO = /^[A-Za-z0-9_\u00C0-\u024f]{3,24}$/;
+const USUARIO_AVISO = "Use de 3 a 24 letras, números ou _ (sem espaço, hífen ou ponto).";
+function conferirUsuario() {
+  const campo = document.querySelector("#usuario");
+  const valor = campo.value.trim();
+  const ruim = authForm.dataset.modo === "criar" && valor && !USUARIO_VALIDO.test(valor);
+  const proibido = valor.match(/[^A-Za-z0-9_\u00C0-\u024f]/);
+  campo.setCustomValidity(ruim ? USUARIO_AVISO : "");
+  campo.setAttribute("aria-invalid", ruim ? "true" : "false");
+  const ajuda = document.querySelector("#auth-ajuda");
+  ajuda.textContent = ruim && proibido
+    ? "O caractere “" + proibido[0] + "” não é aceito. " + USUARIO_AVISO
+    : "De 3 a 24 letras, números ou _. É o nome que os outros jogadores veem nos duelos.";
+  ajuda.dataset.erro = ruim ? "true" : "false";
+  return !ruim;
+}
+document.querySelector("#usuario").addEventListener("input", conferirUsuario);
 authForm.addEventListener("submit", (event) => {
   event.preventDefault();
   const erro = document.querySelector("#auth-erro");
   erro.textContent = "";
   const criar = authForm.dataset.modo === "criar";
+  if (criar && !conferirUsuario()) {
+    erro.textContent = USUARIO_AVISO;
+    document.querySelector("#usuario").focus();
+    return;
+  }
   if (criar && document.querySelector("#senha").value !== document.querySelector("#senha2").value) {
     erro.textContent = "As duas senhas não são iguais.";
     document.querySelector("#senha2").focus();
@@ -1693,6 +1717,14 @@ async function carregarCampanhas() {
   lista.replaceChildren(...(data.sagas || []).map((saga) => cartaoSaga(saga, ficha)));
 }
 
+// Nome do inimigo com artigo ("o Guardião"), como app/engine/combate_vivo.com_artigo.
+function comArtigo(inimigo) {
+  const nome = String((inimigo && inimigo.nome) || "inimigo").trim();
+  const partes = nome.split(" ");
+  if (partes.length > 1 && ["o", "a"].includes(partes[0].toLowerCase())) return partes[0].toLowerCase() + " " + partes.slice(1).join(" ");
+  return (String((inimigo && inimigo.genero) || "").toLowerCase().startsWith("f") ? "a " : "o ") + nome;
+}
+
 function no(tag, classe, texto) {
   const el = document.createElement(tag);
   if (classe) el.className = classe;
@@ -1705,10 +1737,17 @@ var mapaMissaoAtual = null;
 function abrirMapaMissao() {
   if (!mapaMissaoAtual || !window.rpgMapa) return;
   // Abre enquadrado (a carta inteira); o anel dourado mostra onde você está.
-  rpgMapa.abrir({ dados: mapaMissaoAtual, reduzirMovimento: window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches });
+  rpgMapa.abrir({ dados: mapaMissaoAtual, onAcao: irParaNoMapa, reduzirMovimento: window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches });
 }
 document.querySelector("#missao-bussola").addEventListener("click", abrirMapaMissao);
 document.querySelector("#missao-mapa-tela").addEventListener("click", abrirMapaMissao);
+
+// Mapa da missão: "Ir para cá" num ponto já visitado vira a ação "Volto para ..." (o motor troca a cena).
+function irParaNoMapa(acao) {
+  if (!acao || acao.tipo !== "irPara" || !acao.texto) return;
+  if (window.rpgMapa) rpgMapa.fechar();
+  envioDeAcao.enviar({ texto: acao.texto });
+}
 
 // Jogar (ou continuar) um ato pelo roteiro: a mesma regra da lista de atos.
 function jogarAto(roteiroId) {
@@ -2248,11 +2287,26 @@ async function alterarEquipamentoCidade(action, item) {
 }
 
 document.querySelector("#prep-missao").addEventListener("change", renderizarPreparacao);
-document.querySelector("#prep-iniciar").addEventListener("click", async () => {
+document.querySelector("#prep-iniciar").addEventListener("click", async (evento) => {
+  // Um clique basta (Fase 0, item 14): o botão mostra que está preparando e não aceita um segundo clique.
+  const botao = evento.currentTarget;
+  if (botao.dataset.ocupado === "true") return;
   const roteiroId = document.querySelector("#prep-missao").value;
   if (!(await conferirDeck(cidadePersonagemId))) return;
   const dificuldade = (document.querySelector("input[name=prep-dificuldade]:checked") || {}).value || "normal";
-  criarMissao(cidadePersonagemId, roteiroId, dificuldade).catch((error) => say(error.message));
+  const rotulo = botao.textContent;
+  botao.dataset.ocupado = "true";
+  botao.setAttribute("aria-busy", "true");
+  botao.textContent = "Preparando a missão…";
+  try {
+    await criarMissao(cidadePersonagemId, roteiroId, dificuldade);
+  } catch (error) {
+    say(error.message);
+  } finally {
+    botao.dataset.ocupado = "false";
+    botao.removeAttribute("aria-busy");
+    botao.textContent = rotulo;
+  }
 });
 
 async function arquivarSaga(id) {
@@ -3125,6 +3179,14 @@ document.querySelector("#dicas-primeiro-turno-ok").addEventListener("click", () 
 // em que o assunto acontece (dado e CD, PV, técnica, poção, contra a morte, sair). Não volta depois de vista.
 let tutorialAtual = null;
 let turnosNestaMissao = 0;
+const CHAVE_DICAS_VISTAS = "rpg.dicasVistas";
+// Dica dispensada não volta (Fase 0, item 11): junta as vistas do servidor com as deste aparelho.
+function tutorialComVistasLocais(tutorial) {
+  if (!tutorial || !window.rpgTutorial) return tutorial;
+  let locais = [];
+  try { locais = JSON.parse(localStorage.getItem(CHAVE_DICAS_VISTAS) || "[]"); } catch (_e) { locais = []; }
+  return locais.reduce((t, id) => (t.vistas || []).includes(id) ? t : rpgTutorial.marcarVista(t, id), tutorial);
+}
 let dicaNaTela = "";
 function atualizarTutorial(contexto = {}) {
   const caixa = document.querySelector("#tutorial-dica");
@@ -3143,6 +3205,11 @@ document.querySelector("#tutorial-dica-ok").addEventListener("click", () => {
   document.querySelector("#tutorial-dica").hidden = true;
   if (!id) return;
   tutorialAtual = rpgTutorial.marcarVista(tutorialAtual, id);
+  // Também neste aparelho: se a página recarregar antes de o servidor gravar, a dica não volta.
+  try {
+    const locais = JSON.parse(localStorage.getItem(CHAVE_DICAS_VISTAS) || "[]");
+    localStorage.setItem(CHAVE_DICAS_VISTAS, JSON.stringify([...new Set([...locais, id])]));
+  } catch (_e) { /* sem armazenamento local: fica só a do servidor */ }
   api("/api/eu/preferencias", { method: "POST", body: JSON.stringify({ dicaVista: id }) }).catch(() => {});
 });
 document.querySelector("#tutorial-dica-pular").addEventListener("click", () => {
@@ -3210,7 +3277,7 @@ async function abrirSaga(id, opcoes = {}) {
   if (saga.retomar && saga.retomar.acaoPendente && !document.querySelector("#texto").value) {
     document.querySelector("#texto").value = saga.retomar.acaoPendente;
   }
-  tutorialAtual = saga.tutorial || null;
+  tutorialAtual = tutorialComVistasLocais(saga.tutorial || null);
   turnosNestaMissao = (saga.mensagens || []).filter((m) => (m.papel || m.role) === "player").length;
   atualizarTutorial();
   say("");
@@ -3391,7 +3458,7 @@ function preencherVitais(mundo) {
     document.querySelector("#missao-mapa-tela").textContent = celular ? "Abrir mapa" : "Ver em tela cheia";
     const modo = celular ? "leitura" : "interativo";
     if (alvoMapa.dataset.modo !== modo || !rpgMapa.atualizar(alvoMapa, mundo.mapa)) {
-      rpgMapa.montar({ alvo: alvoMapa, dados: mundo.mapa, somenteLeitura: celular, reduzirMovimento: window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches });
+      rpgMapa.montar({ alvo: alvoMapa, dados: mundo.mapa, somenteLeitura: celular, onAcao: irParaNoMapa, reduzirMovimento: window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches });
       alvoMapa.dataset.modo = modo;
     }
     marcos.hidden = true;
@@ -3578,7 +3645,8 @@ function preencherFichaAventura(ficha, mundo) {
     textoLista(powers.especializacao, "Especializações");
   const abilities = (powers.habilidadesNivel1 && powers.habilidadesNivel1.itens || []).map((ability) => ({
     nome: ability.nome
-      + (ability.pendente ? " · escolha pendente" + (ability.escolha ? ": " + ability.escolha : "") : "")
+      // A escolha ainda não existe no jogo (sem efeito no motor): não é um passo que falta (Fase 0, item 13).
+      + (ability.pendente ? " · chega numa próxima atualização" : "")
       + (ability.descricao ? " — " + ability.descricao : ""),
   }));
   preencherLista("#ficha-aventura-habilidades", "#ficha-aventura-habilidades-vazio", abilities);
@@ -3638,9 +3706,7 @@ function preencherFichaAventura(ficha, mundo) {
     (entry.marcos || []).forEach((milestone) => {
       const description = document.createElement("small");
       description.textContent = milestone.nome + ": " + milestone.descricao
-        + (milestone.pendente
-          ? " — escolha pendente" + (milestone.escolha ? ": " + milestone.escolha : "")
-          : "");
+        + (milestone.pendente ? " — chega numa próxima atualização" : "");
       item.append(description);
     });
     track.append(item);
@@ -4377,13 +4443,13 @@ function atualizarAtalhos(mundo) {
       fugir: "teste com CD · a luta pode acabar", negociar: "teste com CD · o inimigo pode aceitar" };
     mundo.opcoesCombate.forEach((opcao) => {
       const golpe = mundo.golpe && mundo.golpe.texto ? mundo.golpe.texto : (arma ? "com " + arma.nome : "com os punhos");
-      const texto = opcao.id === "atacar" ? "Ataco " + inimigos[0].nome + " " + golpe + "." : opcao.texto;
+      const texto = opcao.id === "atacar" ? "Ataco " + comArtigo(inimigos[0]) + " " + golpe + "." : opcao.texto;
       const rotulo = opcao.id === "tecnica" && via ? "Técnica de " + via : opcao.rotulo;
       if (opcao.id === "tecnica" && nulo) return;
       ideias.push({ rotulo, nota: NOTAS[opcao.id] || "o motor decide se há teste", texto, abrirInventario: opcao.id === "pocao" });
     });
   } else if (inimigos.length) {
-    const alvo = inimigos[0].nome;
+    const alvo = comArtigo(inimigos[0]);
     // O servidor diz com o que o herói ataca (arma equipada ou punhos); o texto segue isso.
     const golpe = mundo.golpe && mundo.golpe.texto ? mundo.golpe.texto : (arma ? "com " + arma.nome : "com os punhos");
     ideias.push({ rotulo: "Atacar " + alvo, nota: "rolagem de ataque", texto: "Ataco " + alvo + " " + golpe + "." });
@@ -4394,7 +4460,7 @@ function atualizarAtalhos(mundo) {
         texto: "Uso uma técnica" + (via ? " de " + via : "") + " contra " + alvo + ".",
       });
     }
-    ideias.push({ rotulo: "Esconder-me", nota: "teste de Furtividade", texto: "Tento me esconder de " + alvo + "." });
+    ideias.push({ rotulo: "Esconder-me", nota: "teste de Furtividade", texto: "Tento me esconder " + alvo.replace(/^o /, "do ").replace(/^a /, "da ") + "." });
   } else if (Array.isArray(mundo.opcoesRepeticao) && mundo.opcoesRepeticao.length) {
     // A mesma ação falhou de novo fora de combate: 2 a 3 caminhos concretos da cena, vindos do
     // servidor (quem está ali, o que há no lugar, a última pista). O campo continua livre.
@@ -4402,7 +4468,8 @@ function atualizarAtalhos(mundo) {
       ideias.push({ rotulo: opcao.rotulo, nota: "outro caminho", texto: opcao.texto });
     });
   } else {
-    const npc = (mundo.npcs || [])[0];
+    // Só quem está na cena agora (marca "presente", calculada pelo motor): ninguém ausente vira sugestão.
+    const npc = (mundo.npcs || []).find((n) => n && n.nome && n.presente !== false);
     if (npc && npc.nome) ideias.push({ rotulo: "Falar com " + npc.nome, nota: "o motor decide se há teste", texto: "Falo com " + npc.nome + ": " });
     ideias.push({ rotulo: "Observar a cena", nota: "o motor decide se há teste", texto: "Observo o lugar com atenção, procurando o que pode me ajudar." });
     ideias.push({ rotulo: "Andar sem ser visto", nota: "teste de Furtividade", texto: "Avanço com cuidado, tentando não ser notado." });

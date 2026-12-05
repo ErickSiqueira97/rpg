@@ -97,6 +97,12 @@ def modifier(value: int) -> int:
     return (int(value) - 10) // 2
 
 
+def bonus_de_iniciativa(attributes: dict | None) -> int:
+    """Iniciativa = d20 + modificador de Agilidade (SRD 5.2: Destreza). Fonte única: a rolagem do
+    motor, a mesa de dados, o duelo e a ficha usam esta conta (Fase 0, item 4)."""
+    return modifier(int((attributes or {}).get("agilidade") or 10))
+
+
 def proficiency(level: int) -> int:
     level = max(1, min(20, int(level)))
     return 2 + (level - 1) // 4

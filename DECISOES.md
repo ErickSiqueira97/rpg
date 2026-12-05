@@ -537,3 +537,51 @@ Tomadas sem a Sasa, como pedido: a opção mais simples e mais justa para o joga
 - **Mensagem**: "Você usou os 40 turnos com narrador de hoje. Eles renovam à meia-noite (horário de
   Brasília), daqui a cerca de N h. Sua ação, seu turno e sua vida não foram gastos." Sem botão de compra.
 - **Fora do limite**: contas marcadas como teste no painel e quem está em `ADMIN_USUARIOS`.
+
+
+# Fase 0: a primeira missão de ponta a ponta (branch `fase-0-missao-farol`)
+
+Playtest de 05/12/2026 (conta `caju_teste`, "O sinal do farol"): a missão travou em 2/3. Teste de ponta a
+ponta em `tests/test_fase0_missao_farol.py`, com o narrador roteirizado que de propósito não marca o fim.
+
+## 1. Decisão final reconhecida pelo motor
+
+- **Escolhi**: com os marcos narrativo e de inimigo já cumpridos **antes** do turno, a frase do jogador que
+  decide o destino citando o objeto do objetivo (`decisao_final_explicita`) marca o objetivo final e conclui
+  a missão, mesmo que o narrador não mande `marcos` nem `objetivoStatus`. Pergunta (termina em "?") não
+  decide; o nome do inimigo ("Guardião") não conta como o verbo "guardar".
+- **Por quê**: o narrador falha ou esquece o campo; a escolha é do jogador e o texto dele é a prova.
+- **Alternativas**: botão de escolha com destinos fixos (tira a liberdade do texto); aceitar no mesmo turno
+  em que o Guardião foi superado (abria a missão no gesto de "mostrar a caixa").
+
+## 2 e 5. Cena atual e viagem
+
+- **Escolhi**: o mapa da missão é a fonte dos lugares. `world.local` começa na entrada; `locaisVisitados`
+  (campo novo, padrão seguro: só a entrada) guarda os pontos onde o herói esteve. Ir a um ponto visitado
+  (por nome, apelido do mapa, NPC que está lá, ou "Ir para cá" no mapa) troca a cena no motor antes da
+  rolagem e do alcance de diálogo; nesse turno a narração não muda o lugar. A região inteira ("Porto de
+  Véspera") não substitui o ponto atual. Sem ponto conhecido, o mapa fica no último visitado (antes ia para o
+  próximo objetivo, o que causava "cabeçalho no cais, mapa no farol").
+- **Fora daqui**: ir a um lugar ainda não visitado continua com a narração (a regra antiga).
+
+## 7. Acordo com inimigo alerta
+
+- **Escolhi**: inimigo ativo sem iniciativa rolada e o herói abre com negociação: sem iniciativa antes da
+  ação. Acordo aceito: o inimigo é superado e não há combate. Acordo recusado: o inimigo usa a vez e a
+  iniciativa rola depois, como numa luta que o outro lado começou.
+
+## 3 e 4. Furtividade e iniciativa
+
+- "Sem ser notado/visto", "me escondo", "furtivo" viram Furtividade (Agilidade) no motor, sobrescrevendo a
+  perícia do árbitro (rótulo da mesa, perícia e atributo saem dessa intenção). "Rastros escondidos" não.
+- `bonus_de_iniciativa` (app/engine/math.py) é a conta única: rolagem, mesa, ficha e duelo. Não reproduzi o
+  "d20+1" do relato; as três telas agora vêm da mesma função e há teste comparando-as.
+
+## 8 a 14. Pequenos
+
+- "Mafra" não existe no código nem nos dados: o objetivo vem só de `app/missions.py` (teste de fonte única).
+- Narração de reserva cita a ação do jogador e a cena (lugar e quem acompanha), sem inventar resultado.
+- Nome conhecido grudado na palavra seguinte ganha espaço no servidor; o campo de ação junta espaços duplos.
+- Habilidades com escolha que o motor ainda não aplica (Estilo de Luta, Maestria de Arma) aparecem como
+  "chega numa próxima atualização", não como passo pendente. A escolha de verdade é da Fase 2 (maestria).
+- Retrato da ficha diferente do boneco do inventário: exige rever o sistema de retratos; ficou para depois.

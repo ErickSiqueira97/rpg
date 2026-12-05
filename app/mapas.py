@@ -236,17 +236,27 @@ def _fold(texto: object) -> str:
     return "".join(c for c in normal if not unicodedata.combining(c)).strip()
 
 
+def _nomes_do_no(no: dict) -> list[str]:
+    """Os nomes de lugar de um ponto. A entrada também atende pelo título ("Cais de Véspera"): o
+    subtítulo dela é a região inteira ("Porto de Véspera"). Nos objetivos, o título é a tarefa
+    ("Investigar o farol"), não o lugar, e fica de fora."""
+    nomes = [no.get("subtitulo")]
+    if no.get("id") == "entrada":
+        nomes.insert(0, no.get("titulo"))
+    return [str(n) for n in nomes if n]
+
+
 def _casa(local: object, no: dict) -> bool:
-    """O lugar citado (do mundo) é este ponto do mapa? Mesmo critério de antes: um contém o outro."""
-    a, b = _fold(local), _fold(no["subtitulo"])
-    return bool(a and b and (a in b or b in a))
+    """O lugar citado (do mundo) é este ponto do mapa? Um nome contém o outro."""
+    a = _fold(local)
+    return bool(a) and any(b and (a in b or b in a) for b in map(_fold, _nomes_do_no(no)))
 
 
 def _ponto_do_local(local: object, nos: list[dict]) -> dict | None:
     """O ponto que melhor casa com o lugar: igual primeiro; depois um objetivo; a entrada (que costuma
     citar a região inteira, ex. "Porto de Véspera e as Salinas do Relento") só por último."""
     candidatos = [n for n in nos if _casa(local, n)]
-    iguais = [n for n in candidatos if _fold(n["subtitulo"]) == _fold(local)]
+    iguais = [n for n in candidatos if any(_fold(nome) == _fold(local) for nome in _nomes_do_no(n))]
     return (iguais or [n for n in candidatos if n["id"] != "entrada"] or candidatos or [None])[0]
 
 
@@ -282,12 +292,16 @@ def mapa_da_missao(roteiro_id: str, world: dict | None = None, progresso: dict |
         arestas.append({"de": anterior, "para": "obj-" + obj["marco"], "tipo": "progresso", "estado": "aberta" if feito or estado == "disponivel" else "fechada"})
         anterior = "obj-" + obj["marco"]
     if world:
-        # Onde você está: o lugar que a narração informou, se bater com um ponto; senão, o objetivo da vez.
-        alvo = _ponto_do_local(local_atual, nos)
-        alvo = alvo or next((n for n in nos if n["id"] == primeiro_pendente), nos[0])
-        # Visitados: a partida, onde um objetivo já foi cumprido e onde o herói está agora.
+        # Onde você está: o mesmo ponto de ponto_atual (cabeçalho, mapa e NPCs saem do mesmo estado).
+        id_atual = (ponto_atual(roteiro_id, world) or {}).get("id") or "entrada"
+        alvo = next((n for n in nos if n["id"] == id_atual), nos[0])
+        # Visitados: a partida, onde um objetivo já foi cumprido, onde o herói já esteve e onde está agora.
+        ja_esteve = set(world.get("locaisVisitados") or [])
         for n in nos:
-            n["visitado"] = n["id"] == "entrada" or n["estado"] == "concluido" or n is alvo
+            n["visitado"] = n["id"] == "entrada" or n["estado"] == "concluido" or n is alvo or n["id"] in ja_esteve
+            if n["visitado"] and n is not alvo:
+                # Ponto já visitado: dá para voltar a ele pelo mapa (vira a ação "Volto para ...").
+                n["acao"] = {"tipo": "irPara", "id": n["id"], "texto": f"Volto para {_nome_do_ponto(n)}."}
         # Quem está em cada ponto: NPC com local conhecido fica no ponto do local; sem local, acompanha a cena.
         from app.engine.objetos import local_do_npc
 
@@ -305,15 +319,166 @@ def mapa_da_missao(roteiro_id: str, world: dict | None = None, progresso: dict |
                 if ponto is not None:
                     ponto["itens"].append(str(objeto["nome"]))
         # "Você está aqui" exatamente sobre o ponto do local atual (antes ficava 34 unidades acima).
-        nos.append(_no("jogador", "jogador", "Você está aqui", alvo["subtitulo"], alvo["x"], alvo["y"], "atual", "jogador",
+        nos.append(_no("jogador", "jogador", "Você está aqui", _nome_do_ponto(alvo), alvo["x"], alvo["y"], "atual", "jogador",
                        rotulo_estado="Você está aqui"))
     mapa = {"id": dados["id"], "titulo": script.title, "tipo": "missao", "lugar": dados["lugar"], "coord": dados["coord"],
             "fundo": dados.get("fundo") or "/static/art/mapa-local.svg?v=3", "letreiros": dados.get("letreiros", []), "nos": nos, "arestas": arestas,
             "leyenda": LEGENDA if world else [l for l in LEGENDA if l["estado"] != "atual"]}
     objetivos_feitos = sum(1 for n in nos if n["tipo"] == "objetivo" and n["estado"] == "concluido")
     total = sum(1 for n in nos if n["tipo"] == "objetivo")
-    mapa["resumo"] = f"{objetivos_feitos} de {total} objetivos concluídos" + (f"; você está em {alvo['subtitulo']}" if world else "")
+    mapa["resumo"] = f"{objetivos_feitos} de {total} objetivos concluídos" + (f"; você está em {_nome_do_ponto(alvo)}" if world else "")
     return _filtrar_segredos(mapa)
+
+
+# --------------------------------------------------------------------------- cena atual e movimento
+
+
+def _nome_do_ponto(no: dict) -> str:
+    return _nomes_do_no(no)[0]
+
+
+def pontos_da_missao(roteiro_id: str) -> list[dict]:
+    """Os lugares da missão, na ordem do mapa: [{id, nome, nomes, apelidos}]. Vazio sem mapa."""
+    dados = _dados(f"missao-{roteiro_id}") if roteiro_id else None
+    if not dados:
+        return []
+    entrada = {**dados["entrada"], "id": "entrada"}
+    brutos = [entrada, *({**o, "id": "obj-" + o["marco"]} for o in dados["objetivos"])]
+    return [{"id": b["id"], "nome": _nome_do_ponto(b), "nomes": _nomes_do_no(b),
+             "apelidos": [str(a) for a in b.get("apelidos") or []]} for b in brutos]
+
+
+def ponto_do_local(roteiro_id: str, local: object) -> dict | None:
+    """O ponto do mapa que corresponde a um lugar dito (mesma regra do mapa). A região inteira não é ponto."""
+    pontos = pontos_da_missao(roteiro_id)
+    if not pontos or not _fold(local):
+        return None
+    dados = _dados(f"missao-{roteiro_id}") or {}
+    if _fold(local) == _fold(dados.get("lugar")):
+        return next(p for p in pontos if p["id"] == "entrada")
+    nos = [{"id": p["id"], "titulo": p["nomes"][0], "subtitulo": p["nomes"][-1]} for p in pontos]
+    achado = _ponto_do_local(local, nos)
+    return next((p for p in pontos if achado and p["id"] == achado["id"]), None)
+
+
+def ponto_atual(roteiro_id: str, world: dict) -> dict | None:
+    """Onde o herói está no mapa: o ponto do local atual; se o local não for um ponto do mapa (um trecho
+    entre dois pontos), o último ponto onde ele esteve; no começo, a entrada. Nunca o próximo objetivo."""
+    pontos = pontos_da_missao(roteiro_id)
+    if not pontos:
+        return None
+    achado = ponto_do_local(roteiro_id, world.get("local"))
+    if achado:
+        return achado
+    visitados = [v for v in world.get("locaisVisitados") or [] if any(p["id"] == v for p in pontos)]
+    ultimo = visitados[-1] if visitados else "entrada"
+    return next(p for p in pontos if p["id"] == ultimo)
+
+
+def registrar_visita(world: dict) -> None:
+    """Guarda o ponto do mapa onde o herói está (lista de visitados, o último por último)."""
+    ponto = ponto_do_local(str(world.get("roteiroId") or ""), world.get("local"))
+    if not ponto:
+        return
+    visitados = [v for v in world.get("locaisVisitados") or [] if v != ponto["id"]]
+    world["locaisVisitados"] = [*visitados, ponto["id"]][-12:]
+
+
+# Verbos de deslocamento para outro lugar (não "fico perto", "me afasto"): ir, voltar, subir, descer...
+_VERBOS_DE_IR = (
+    r"\b(vou|ir|volto|voltar|voltamos|retorno|retornar|regresso|regressar|desco|descer|descemos|subo|subir|"
+    r"subimos|sigo|seguir|caminho|caminhar|ando|andar|corro|correr|atravesso|atravessar|levo|levar|vamos)\b"
+)
+# Palavras que nunca identificam um ponto sozinhas.
+_PALAVRAS_VAZIAS = {"para", "pela", "pelo", "ate", "ao", "aos", "com", "sem", "entre", "sobre"}
+
+
+def _palavras(texto: object) -> list[str]:
+    import re
+
+    return [w for w in re.findall(r"\w+", _fold(texto)) if len(w) >= 4 and w not in _PALAVRAS_VAZIAS]
+
+
+def _chaves_dos_pontos(roteiro_id: str) -> dict[str, set[str]]:
+    """Palavras que identificam cada ponto: as dos nomes que só aquele ponto tem (fora a região), mais os
+    apelidos do mapa (campo opcional "apelidos" em data/mapas). "farol" está em dois pontos: não decide."""
+    pontos = pontos_da_missao(roteiro_id)
+    dados = _dados(f"missao-{roteiro_id}") or {}
+    regiao = set(_palavras(dados.get("lugar")))
+    por_ponto = {p["id"]: set(w for nome in p["nomes"] for w in _palavras(nome)) - regiao for p in pontos}
+    contagem: dict[str, int] = {}
+    for palavras in por_ponto.values():
+        for w in palavras:
+            contagem[w] = contagem.get(w, 0) + 1
+    chaves = {pid: {w for w in palavras if contagem[w] == 1} for pid, palavras in por_ponto.items()}
+    for p in pontos:
+        chaves[p["id"]] |= {w for a in p["apelidos"] for w in _palavras(a)}
+    return chaves
+
+
+def destino_declarado(world: dict, texto: str) -> dict | None:
+    """O jogador disse que vai a um ponto do mapa? ("volto ao cais", "desço até a escadaria",
+    "volto para falar com Maíra" quando Maíra está num ponto conhecido). Devolve o ponto ou None."""
+    import re
+
+    roteiro_id = str(world.get("roteiroId") or "")
+    folded = _fold(texto)
+    if not roteiro_id or not folded or re.search(_VERBOS_DE_IR, folded) is None:
+        return None
+    pontos = {p["id"]: p for p in pontos_da_missao(roteiro_id)}
+    if not pontos:
+        return None
+    palavras = _palavras(folded)
+    achados = [pid for pid, chaves in _chaves_dos_pontos(roteiro_id).items()
+               if any(p == c or (len(c) >= 5 and p[:5] == c[:5]) for c in chaves for p in palavras)]
+    if len(achados) == 1:
+        return pontos[achados[0]]
+    if achados:
+        return None  # dois lugares citados: a narração decide
+    # Sem lugar citado: ir até um NPC que está num ponto conhecido ("volto até Maíra").
+    from app.engine.objetos import local_do_npc
+
+    for npc in world.get("npcs") or []:
+        if not isinstance(npc, dict) or not npc.get("nome"):
+            continue
+        primeiro = _fold(npc["nome"]).split()[0]
+        if len(primeiro) >= 3 and re.search(r"\b" + re.escape(primeiro) + r"\b", folded):
+            onde = local_do_npc(npc, world)
+            ponto = ponto_do_local(roteiro_id, onde) if onde else None
+            if ponto:
+                return ponto
+    return None
+
+
+def mover_por_texto(world: dict, texto: str) -> list[str]:
+    """Movimento decidido pelo motor: ir a um ponto do mapa já visitado troca a cena atual (local), leva
+    junto quem acompanha e atualiza quem está presente. Fora de combate. Devolve a linha do motor."""
+    roteiro_id = str(world.get("roteiroId") or "")
+    if not roteiro_id:
+        return []
+    em_luta = any(isinstance(e, dict) and e.get("ativo") and int(e.get("vida") or 0) > 0
+                  and not e.get("superado") and not e.get("recuou") for e in world.get("inimigos") or [])
+    if em_luta:
+        return []  # no meio da luta, sair é fuga (regra do combate), não viagem
+    destino = destino_declarado(world, texto)
+    if not destino:
+        return []
+    atual = ponto_atual(roteiro_id, world)
+    if atual and atual["id"] == destino["id"]:
+        return []
+    visitados = {"entrada", *(world.get("locaisVisitados") or [])}
+    feitos = world.get("progressoConclusao") or {}
+    visitados |= {"obj-" + k for k, v in feitos.items() if v}
+    if destino["id"] not in visitados:
+        return []  # lugar novo: quem abre a cena é a narração, como antes
+    from app.memory import sincronizar_presenca
+
+    local_antes = str(world.get("local") or world.get("lugar") or "")
+    world["local"] = destino["nome"]
+    world["_movidoPeloMotor"] = destino["nome"]
+    registrar_visita(world)
+    sincronizar_presenca(world, local_antes, {}, texto)
+    return [f"🧭 Você volta para {destino['nome']}."]
 
 
 def validar_mapas() -> list[str]:
