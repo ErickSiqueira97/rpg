@@ -3915,6 +3915,6 @@ body:has(#auth:not([hidden])) > footer { padding-bottom: 4.5rem; }
 .saguao-msg.voce strong { color: var(--carmim); }
 .grupo-fim-amigos { margin: 0.75rem 0; text-align: left; }
 @media (max-width: 40rem) {
-  /* 6 abas (com Amigos): letra um pouco menor e sem espaçamento para "Aventuras" e "Campanha" caberem em 360 px. */
-  #lobby .lobby-abas [role="tab"] { letter-spacing: 0; padding-left: 0; padding-right: 0; font-size: clamp(0.66rem, 3.05vw, var(--fs-min)); }
+  /* 6 abas (com Amigos): letra no piso de 12 px e sem espaçamento para "Aventuras" e "Campanha" caberem em 360 px. */
+  #lobby .lobby-abas [role="tab"] { letter-spacing: 0; padding-left: 0; padding-right: 0; font-size: 0.75rem; }
 }
