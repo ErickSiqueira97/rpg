@@ -395,6 +395,10 @@
       $("c-online").textContent = d.contadores.online;
       $("c-teste").textContent = d.contadores.teste || 0;
       $("c-presos").textContent = d.contadores.presos || 0;
+      $("c-amizades").textContent = d.contadores.amizades || 0;
+      $("c-pedidos").textContent = d.contadores.pedidosPendentes || 0;
+      $("c-salas").textContent = d.contadores.salasAbertas || 0;
+      $("c-campanhas").textContent = d.contadores.campanhasGrupo || 0;
       var corpo = $("contas");
       corpo.replaceChildren();
       d.contas.forEach(function (c) { corpo.appendChild(desenharConta(c, d.agora)); });
