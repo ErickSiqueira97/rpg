@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap">
   <link rel="stylesheet" href="/static/styles.css?v=11">
-  <link rel="stylesheet" href="/static/gravura.css?v=103">
+  <link rel="stylesheet" href="/static/gravura.css?v=104">
   <script src="/static/tema.js?v=6"></script>
   <style>
     body.admin { margin: 0 auto; max-width: 74rem; padding: 0 16px 2rem; overflow-x: hidden; box-sizing: border-box; }
@@ -56,7 +56,9 @@
     .admin span.status::before { content: ""; display: inline-block; width: 0.55rem; height: 0.55rem; border-radius: 50%; margin-right: 0.35rem; border: 1px solid var(--filete); vertical-align: 0.05em; }
     .admin span.status.on::before { background: #3f7d3a; border-color: #3f7d3a; }
     .admin .filtros .so-celular { display: none; }
-    @media (max-width: 40rem) {
+    /* Até 768 px a tabela vira cartões: com todas as colunas ela passava da tela (rolagem horizontal). */
+    .admin #contas-painel { max-width: 100%; overflow-x: auto; }
+    @media (max-width: 48.99rem) {
       .admin .contadores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .admin .contadores strong { font-size: 1.5rem; }
       .admin .abas { gap: 0.3rem; }
