@@ -310,3 +310,32 @@ def test_tela_tem_aba_amigos_saguao_e_aviso_de_campanha():
     assert "/iniciar" in grupo  # começa pela rota que já existia
     # Barra de baixo do celular com as 6 abas.
     assert "repeat(6, minmax(0, 1fr))" in css
+
+
+def test_abrir_sala_mostra_erro_junto_do_botao_e_leva_para_a_sala_aberta():
+    """Erro ao abrir a sala (limite de mesas, herói adormecido) aparecia só na linha de status do topo,
+    fora da tela: parecia que "nada acontecia". Agora aparece junto do botão, com atalho para a sala aberta."""
+    from pathlib import Path
+
+    html = Path("static/index.html").read_text(encoding="utf-8")
+    grupo = Path("static/grupo.js").read_text(encoding="utf-8")
+    form = html[html.index('<form id="grupo-form"'):html.index("</form>", html.index('<form id="grupo-form"'))]
+    # Validação feita no JS (o select de história é oculto: validação nativa falharia calada).
+    assert "novalidate" in form.split(">")[0]
+    assert form.index('id="grupo-form-erro"') < form.index('<button type="submit">Criar sala</button>')
+    assert 'role="alert"' in form
+    assert '"mesas_abertas"' in grupo and "Ir para minha sala aberta" in grupo
+    assert "!f.adormecido" in grupo.split("function personagens")[1].split("}")[0]
+
+
+@pytest.mark.asyncio
+async def test_limite_de_salas_devolve_codigo_mesas_abertas(sala):
+    client, p, _clock, _app = sala
+    for _ in range(3):
+        await _abrir(client, p)
+    r = await client.post("/api/grupos", headers=p["rizzo"]["h"],
+                          json={"historiaId": HISTORIA, "personagemId": p["rizzo"]["c"], "convidados": []})
+    assert r.status_code == 409 and r.json()["codigo"] == "mesas_abertas"
+    # A lista traz as salas que ele abriu, para a tela oferecer "Ir para minha sala aberta".
+    mesas = (await client.get("/api/grupos", headers=p["rizzo"]["h"])).json()["mesas"]
+    assert any(m["estado"] == "lobby" and m["anfitriao"] for m in mesas)
