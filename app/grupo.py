@@ -297,7 +297,8 @@ class GrupoService:
             for i, alvo in enumerate(alvos, start=1):
                 self.db.execute("INSERT INTO grupo_membros (grupo_id, user_id, seat, state, invited_at) VALUES (?,?,?,?,?)",
                                 (gid, alvo.id, i, "convidado", now))
-        return self.ver(user, gid)
+        # O código de 6 letras já nasce com a sala: o anfitrião entra no saguão com ele no topo, sem clique extra.
+        return self.gerar_codigo(user, gid)
 
     def convidar(self, user, grupo_id: str, nome: str) -> dict:
         grupo = self._grupo(grupo_id)

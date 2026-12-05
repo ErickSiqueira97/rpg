@@ -729,6 +729,15 @@
         <div id="grupo-dados" class="grupo-dados" aria-live="polite"></div>
         <div id="grupo-preparo" class="grupo-preparo" hidden>
           <h2 class="saguao-titulo">Sala de espera</h2>
+          <!-- O código já nasce com a sala: fica no topo, sem clique extra, só para o anfitrião. -->
+          <div id="saguao-codigo" class="saguao-codigo saguao-codigo-topo" hidden>
+            <button type="button" id="saguao-gerar-codigo" class="botao-secundario" hidden>Gerar código da sala</button>
+            <p id="saguao-codigo-caixa" hidden><span class="muted">Código da sala:</span> <strong id="saguao-codigo-valor" class="saguao-codigo-valor"></strong> <span id="saguao-codigo-validade" class="muted"></span></p>
+            <p id="saguao-codigo-acoes" class="saguao-linha" hidden>
+              <button type="button" id="saguao-copiar" class="botao-secundario">Copiar convite</button>
+              <a id="saguao-whatsapp" class="botao-whatsapp" target="_blank" rel="noopener noreferrer">Mandar no WhatsApp</a>
+            </p>
+          </div>
           <p id="grupo-preparo-texto"></p>
           <ol id="saguao-assentos" class="saguao-assentos" aria-label="Assentos da sala"></ol>
           <div id="saguao-meu" class="saguao-meu"></div>
@@ -739,7 +748,8 @@
             </a>
             <span class="muted">Combine a jogada por voz antes de começar.</span>
           </p>
-          <button type="button" id="grupo-iniciar">Começar campanha</button>
+          <button type="button" id="grupo-iniciar" aria-describedby="grupo-iniciar-aviso">Começar campanha</button>
+          <p id="grupo-iniciar-aviso" class="saguao-aviso" hidden></p>
           <section id="saguao-convidar" class="saguao-convidar" aria-labelledby="saguao-convidar-titulo" hidden>
             <h3 id="saguao-convidar-titulo">Chamar o grupo</h3>
             <ul id="saguao-amigos" class="amigos-lista"></ul>
@@ -749,14 +759,6 @@
               <input id="saguao-nome" maxlength="24" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Convidar pelo nome">
               <button type="submit" id="grupo-convidar" class="botao-secundario">Convidar</button>
             </form>
-            <div id="saguao-codigo" class="saguao-codigo">
-              <button type="button" id="saguao-gerar-codigo" class="botao-secundario">Código para o WhatsApp</button>
-              <p id="saguao-codigo-caixa" hidden><span class="muted">Código da sala:</span> <strong id="saguao-codigo-valor" class="saguao-codigo-valor"></strong> <span id="saguao-codigo-validade" class="muted"></span></p>
-              <p id="saguao-codigo-acoes" class="saguao-linha" hidden>
-                <button type="button" id="saguao-copiar" class="botao-secundario">Copiar convite</button>
-                <a id="saguao-whatsapp" class="botao-whatsapp" target="_blank" rel="noopener noreferrer">Mandar no WhatsApp</a>
-              </p>
-            </div>
           </section>
           <section class="saguao-chat" aria-labelledby="saguao-chat-titulo">
             <h3 id="saguao-chat-titulo">Conversa da sala</h3>

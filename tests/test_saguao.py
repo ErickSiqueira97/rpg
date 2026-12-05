@@ -129,6 +129,40 @@ async def test_trocar_heroi_na_sala(sala):
 
 
 @pytest.mark.asyncio
+async def test_criar_ja_devolve_codigo_de_6_letras(sala):
+    """Sala aberta sozinho (sem convite) já nasce com o código: o anfitrião não precisa clicar para gerar."""
+    client, p, _clock, _app = sala
+    d = await _abrir(client, p)
+    codigo = d["codigo"]
+    assert len(codigo) == 6 and codigo.isalpha() and codigo.isupper()
+    assert d["codigoExpira"] > 0
+    # É o mesmo que o saguão mostra e o mesmo que /codigo devolve (reusa gerar_codigo).
+    assert (await client.get(f"/api/grupos/{d['id']}", headers=p["rizzo"]["h"])).json()["codigo"] == codigo
+    assert (await _post(client, p, "rizzo", f"/api/grupos/{d['id']}/codigo")).json()["codigo"] == codigo
+    # Com convidados também, e o código já funciona para entrar.
+    d2 = await _abrir(client, p, ["sasa"])
+    assert len(d2["codigo"]) == 6 and d2["codigo"] != codigo
+    r = await _post(client, p, "teemo", "/api/grupos/entrar-codigo", {"codigo": codigo})
+    assert r.status_code == 200 and r.json()["id"] == d["id"] and r.json()["codigo"] == ""
+
+
+def test_saguao_mostra_codigo_no_topo_e_motivo_do_comecar_desativado():
+    from pathlib import Path
+
+    html = Path("static/index.html").read_text(encoding="utf-8")
+    grupo = Path("static/grupo.js").read_text(encoding="utf-8")
+    # Código logo abaixo de "Sala de espera", antes dos assentos e do "Começar campanha".
+    i_titulo = html.index('class="saguao-titulo">Sala de espera')
+    i_codigo = html.index('id="saguao-codigo"')
+    assert i_titulo < i_codigo < html.index('id="saguao-assentos"') < html.index('id="grupo-iniciar"')
+    assert html.index('id="saguao-whatsapp"') < html.index('id="saguao-assentos"')
+    # O motivo do botão desativado aparece na tela (o title não aparece no toque).
+    assert 'id="grupo-iniciar-aviso"' in html and "Precisa de pelo menos" in grupo
+    # A história escolhida abre a sala pelo cartão e pelo banner.
+    assert '"Abrir esta sala"' in grupo and "aoClicarBanner" in grupo
+
+
+@pytest.mark.asyncio
 async def test_codigo_da_sala_entra_e_expira(sala):
     client, p, clock, _app = sala
     d = await _abrir(client, p)

@@ -1,6 +1,8 @@
 // Cartão de história com banner: clicar no banner expande para os atos (ou as etapas, numa missão curta).
 // Usado na Saga, na escolha de missão do herói e nas campanhas em grupo.
-// API: window.rpgHistorias.cartao({ titulo, subtitulo, banner, detalhes, atos, botao, escolhido, aberto }) -> <article>
+// API: window.rpgHistorias.cartao({ titulo, subtitulo, banner, detalhes, atos, botao, escolhido, aberto, acao, aoClicarBanner }) -> <article>
+//   acao: { texto, aoClicar } botão sempre visível logo abaixo do banner (não some com o corpo fechado).
+//   aoClicarBanner: chamado depois de abrir o corpo ao clicar no banner (o banner então não fecha o corpo).
 //   atos: [{ rotulo, titulo, estado, resumo, banner, botao: { texto, aoClicar } }]
 (function () {
   var ESTADOS = { concluido: "Concluído", disponivel: "Disponível", travado: "Sob a névoa", em_breve: "Em breve", atual: "Em andamento" };
@@ -92,12 +94,25 @@
     }
     if (o.botao) corpo.append(botao(o.botao.texto, o.botao.aoClicar, o.escolhido ? "botao-secundario" : ""));
     topo.addEventListener("click", function () {
+      if (o.aoClicarBanner) {
+        corpo.hidden = false;
+        topo.setAttribute("aria-expanded", "true");
+        topo.querySelector(".hist-seta").textContent = "▴";
+        o.aoClicarBanner();
+        return;
+      }
       var abrir = corpo.hidden;
       corpo.hidden = !abrir;
       topo.setAttribute("aria-expanded", abrir ? "true" : "false");
       topo.querySelector(".hist-seta").textContent = abrir ? "▴" : "▾";
     });
-    art.append(topo, corpo);
+    art.append(topo);
+    if (o.acao) {
+      var faixaAcao = h("div", "hist-acao");
+      faixaAcao.append(botao(o.acao.texto, o.acao.aoClicar));
+      art.append(faixaAcao);
+    }
+    art.append(corpo);
     return art;
   }
 
