@@ -126,12 +126,15 @@ def test_conteudo_do_lobby_reserva_a_altura_da_barra_e_a_area_segura():
     assert ".tec-srd { position: static" in bloco
 
 
-def test_apagar_personagem_fica_no_fim_do_hub():
+def test_apagar_personagem_fica_escondido_no_menu_do_hub():
+    # UX-3: "Apagar personagem" saiu do rodapé do hub e foi para o menu "⋯" do cabeçalho: continua
+    # fora da vista e longe do "Jogar", mas não obriga a rolar a mochila inteira para achar.
     html = (STATIC / "index.html").read_text(encoding="utf-8")
     cabecalho = html[html.index('<header class="hub-cabecalho">'):html.index("</header>", html.index('<header class="hub-cabecalho">'))]
-    assert "hub-apagar" not in cabecalho
-    rodape = html.index('<footer class="hub-rodape">')
-    assert html.index('id="hub-apagar"') > rodape > html.index('id="hub-painel-treino"')
+    menu = cabecalho[cabecalho.index('<details class="menu-mais hub-menu">'):cabecalho.index("</details>")]
+    assert 'id="hub-apagar"' in menu
+    assert cabecalho.count('id="hub-apagar"') == 1
+    assert 'class="hub-rodape"' not in html
 
 
 # ------------------------------------------------------------------ item 3: deck inicial e Jogar
