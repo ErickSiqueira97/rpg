@@ -354,7 +354,7 @@ dialog.mp-tela-cheia { width: 100vw; max-width: none; }
   text-align: left; text-transform: none; letter-spacing: 0; cursor: pointer;
 }
 .gravura .arquetipo-cartao strong, .gravura .classe-cartao strong { font: 400 1.08rem/1.2 var(--titulo); color: var(--tinta); }
-.gravura .arquetipo-cartao small { font: 600 var(--fs-min)/1.2 var(--texto); text-transform: uppercase; letter-spacing: 0.1em; color: var(--carmim); }
+.gravura .arquetipo-cartao small { font: 600 var(--fs-min)/1.2 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--carmim); }
 .gravura .arquetipo-cartao span, .gravura .classe-cartao span:not(.classe-emblema):not(.opcao-monograma) {
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
   font: 400 0.92rem/1.35 var(--texto); color: var(--tinta-suave);
@@ -480,7 +480,7 @@ dialog.mp-tela-cheia { width: 100vw; max-width: none; }
 .gravura .resultado-vivo { border: 1px solid var(--filete); border-left: 2px solid var(--ouro); padding: 0.75rem 0.9rem; }
 .gravura .resultado-vivo .resultado-combate { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; margin: 0.4rem 0 0; padding: 0; list-style: none; }
 .gravura .resultado-combate li { display: grid; justify-items: center; padding: 0.45rem 0.2rem; border: 1px solid var(--filete); }
-.gravura .resultado-combate li span { font: 600 var(--fs-min)/1.2 var(--texto); text-transform: uppercase; letter-spacing: 0.1em; color: var(--tinta-suave); }
+.gravura .resultado-combate li span { font: 600 var(--fs-min)/1.2 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
 .gravura .resultado-combate li strong { font: 400 1.6rem/1.1 var(--titulo); color: var(--tinta); font-variant-numeric: lining-nums; }
 .gravura .resultado-vivo .resultado-nota { margin: 0.35rem 0 0; font-size: var(--fs-min); }
 .gravura .resultado-vivo p.muted { margin: 0.5rem 0 0; font-size: 0.92rem; }
@@ -494,11 +494,11 @@ dialog.mp-tela-cheia { width: 100vw; max-width: none; }
   #ficha .etapa[data-etapa="4"] > .livro-razao { grid-column: 1; grid-row: 2; }
 }
 @media (max-width: 24rem) {
-  .gravura #ficha .atributo { grid-template-columns: minmax(0, 1fr) auto auto auto auto 2.6rem; gap: 0.15rem; }
+  .gravura #ficha .atributo { grid-template-columns: minmax(0, 1fr) auto auto auto auto 2.2rem; gap: 0.15rem; }
   .gravura #ficha .atributo span { font-size: 1rem; }
   .gravura #ficha .atributo span::after { content: none; }
   .gravura #ficha .atributo input[type="number"] { width: 2rem; }
-  .gravura #ficha .atributo button[data-bonus] { min-width: 2.3rem; margin-left: 0; }
+  .gravura #ficha .atributo button[data-bonus] { min-width: var(--toque); padding: 0; margin-left: 0; }
 }
 
 /* Etapa V: um cartão de herói só; "Editar" por bloco; "Ver contas" fechado. */
@@ -533,7 +533,7 @@ dialog.mp-tela-cheia { width: 100vw; max-width: none; }
 .gravura #criar-rapido { font: 400 1.15rem/1.2 var(--titulo); letter-spacing: 0.06em; padding: 0.65rem 1.5rem; min-width: 9rem; }
 #ficha-dialog.gravura[data-etapa="1"] #confirmar-ficha {
   background: transparent; color: var(--tinta-suave); border-color: var(--filete); box-shadow: none;
-  font: 600 var(--fs-min)/1 var(--texto); text-transform: uppercase; letter-spacing: 0.12em; min-width: 0; padding: 0 1rem;
+  font: 600 var(--fs-min)/1 var(--texto); text-transform: none; letter-spacing: 0.01em; min-width: 0; padding: 0 1rem;
 }
 #ficha-dialog.gravura[data-etapa="1"] #confirmar-ficha:hover { background: color-mix(in srgb, var(--carmim) 7%, transparent); color: var(--carmim); }
 .gravura .rotulo-opcional { margin-left: 0.35rem; }
@@ -589,7 +589,7 @@ dialog.mp-tela-cheia { width: 100vw; max-width: none; }
   background: color-mix(in srgb, var(--ouro) 8%, transparent);
 }
 #lobby .pendencia-continuar .continuar-texto { flex: 1; min-width: 0; display: grid; gap: 0.2rem; }
-#lobby .pendencia-continuar .continuar-rotulo { font: 600 var(--fs-min)/1.2 var(--texto); text-transform: uppercase; letter-spacing: 0.12em; color: var(--carmim); }
+#lobby .pendencia-continuar .continuar-rotulo { font: 600 var(--fs-min)/1.2 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--carmim); }
 #lobby .pendencias .pendencia-continuar p { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #lobby .pendencia-continuar .continuar-titulo { font: 400 1.35rem/1.25 var(--titulo); color: var(--tinta); }
 #lobby .pendencia-continuar .continuar-heroi { color: var(--tinta-suave); }
@@ -704,7 +704,7 @@ dialog.mp-tela-cheia { width: 100vw; max-width: none; }
 /* Treino: três grupos de chips em vez de três selects empilhados. */
 #lobby .treino-escolhas { display: grid; gap: 0.4rem 1.5rem; }
 @media (min-width: 60rem) { #lobby .treino-escolhas { grid-template-columns: auto auto minmax(0, 1fr); } }
-#lobby .treino-campo > label { display: block; font: 600 var(--fs-min)/1.3 var(--texto); text-transform: uppercase; letter-spacing: 0.12em; color: var(--tinta-suave); }
+#lobby .treino-campo > label { display: block; font: 600 var(--fs-min)/1.3 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
 
 /* Campanha: criar à esquerda; código e "Suas mesas" à direita. */
 #lobby .grupo-coluna { min-width: 0; }
@@ -895,3 +895,60 @@ body:has(.changelog-corpo) > header.topo { width: min(72rem, 100%); margin: 0 au
 .gravura .loja-filtros-runas > .loja-linha:has(> .loja-mais-filtros:not([open])) { flex-wrap: nowrap; }
 .gravura .loja-filtros-runas > .loja-linha > .inv-busca { flex: 1 1 8rem; }
 .gravura .loja-mais-filtros[open] { flex-basis: 100%; }
+
+/* =====================================================================
+   UX-5: celular de verdade (360×640 e 412×892), todas as telas
+   ===================================================================== */
+/* Boas-vindas e "Aventura em andamento" só na Home (Heróis): não se repetem no topo das outras abas. */
+#lobby:has(#tela-herois[hidden]) #boas-vindas, #lobby:has(#tela-herois[hidden]) .pendencias:has(.pendencia-continuar) { display: none; }
+/* Modais no celular: janelas de conteúdo em tela cheia; confirmações sobem de baixo (bottom sheet). */
+@media (max-width: 40rem) {
+  dialog.perfil:not(.confirmar):not(.loja)[open] {
+    position: fixed; inset: 0; width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0;
+    border: 0; box-shadow: none; overflow-y: auto; padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));
+  }
+  dialog.confirmar[open] {
+    position: fixed; inset: auto 0 0 0; width: 100vw; max-width: none; max-height: 90dvh; margin: 0; overflow-y: auto;
+    border-width: 1px 0 0; border-radius: 0.9rem 0.9rem 0 0; padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));
+    animation: ux-folha-sobe 180ms ease-out;
+  }
+}
+@keyframes ux-folha-sobe { from { transform: translateY(1.5rem); opacity: 0.6; } to { transform: none; opacity: 1; } }
+/* Alvos de toque ≥ 44 px (48 px no zoom do mapa). */
+@media (max-width: 40rem) {
+  .gravura details > summary, #jogo details > summary, dialog details > summary { min-height: var(--toque); display: flex; align-items: center; }
+  .gravura .chip-escolha, .aparencia-painel .chip-escolha { min-width: var(--toque); justify-content: center; }
+  .gravura .tec-srd a, body:has(.changelog-corpo) header.topo a { display: inline-flex; align-items: center; min-height: var(--toque); min-width: var(--toque); }
+  .mp-tela-corpo .mp .mp-zoom-botao, .mp-tela-corpo .mp-zoom-botao, .mp .mp-zoom-fora .mp-zoom-botao { width: 3rem; height: 3rem; }
+  .mp-tela-corpo .mp .mp-enquadrar, .mp .mp-zoom-fora .mp-enquadrar { width: auto; }
+  .mp-tela-corpo .mp-faixa { flex-wrap: wrap; }
+  .mp-tela-corpo .mp-zoom.mp-zoom-fora { flex-wrap: wrap; justify-content: flex-end; max-width: 100%; }
+}
+/* Polegar do volume grande o bastante para o dedo. */
+input[type="range"] { -webkit-appearance: none; appearance: none; min-height: var(--toque); background: transparent; accent-color: var(--carmim); }
+input[type="range"]::-webkit-slider-runnable-track { height: 0.35rem; border-radius: 999px; background: color-mix(in srgb, var(--tinta) 25%, transparent); }
+input[type="range"]::-moz-range-track { height: 0.35rem; border-radius: 999px; background: color-mix(in srgb, var(--tinta) 25%, transparent); }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 1.75rem; height: 1.75rem; margin-top: -0.7rem; border-radius: 50%; border: 2px solid var(--papel); background: var(--carmim); box-shadow: 0 0 0 1px var(--carmim); }
+input[type="range"]::-moz-range-thumb { width: 1.75rem; height: 1.75rem; border-radius: 50%; border: 2px solid var(--papel); background: var(--carmim); }
+input[type="range"]:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+/* HUD: vida, PE e XP deslizam quando mudam (e não se mexem para quem pediu menos movimento). */
+.barra-vida > span, .barra-xp > span, #jogo .hud-medidor .barra-pequena > span, .barra-pequena > span { transition: width 450ms cubic-bezier(.2,.7,.2,1); }
+@media (prefers-reduced-motion: reduce) {
+  .barra-vida > span, .barra-xp > span, .barra-pequena > span { transition: none; }
+  dialog.confirmar[open] { animation: none; }
+}
+/* Aviso de status ("O narrador está escrevendo…") ganha linha própria no topo, em vez de cair por cima
+   de Feedback, Loja e Aparência. */
+body:has(#jogo:not([hidden])) > .barra-superior:has(#status:not(:empty)) { flex-wrap: wrap; }
+body:has(#jogo:not([hidden])) > .barra-superior #status:not(:empty) { flex: 1 0 100%; order: 3; margin: 0.15rem 0 0.25rem; min-width: 0; }
+@media (max-width: 40rem) {
+  /* Criação: os cinco passos do topo e o bônus de origem com alvo de dedo. */
+  #ficha-dialog .etapas-progresso button { min-width: var(--toque); min-height: var(--toque); }
+  #ficha-dialog .atributo button[data-bonus] { min-width: var(--toque); }
+  /* Sala do grupo: Início e Atualizar com 44 px. */
+  #grupo-mesa #grupo-voltar, #grupo-mesa #grupo-atualizar { min-height: var(--toque); }
+}
+/* Mesa de dados: o botão de som também com 44 px de largura. "#jogo #log *" (gravura.css, contra texto
+   cortado) zerava o min-width; aqui a regra precisa de dois ids para vencer. */
+:is(#jogo, #grupo-mesa, #duelo) :is(#log, #grupo-log, #duelo-log) .mesa-jogo .mesa-jogo-som,
+:is(main, dialog) .mesa-jogo .mesa-jogo-som { min-width: var(--toque); min-height: var(--toque); }

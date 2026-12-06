@@ -54,7 +54,7 @@
 /* painel do ponto escolhido (no celular, folha que sobe de baixo) */
 .mp-painel { position: relative; padding: 0.8rem 0.9rem; border: 1px solid var(--filete, #8a6c4c); background: var(--papel, #eee2c6); }
 .mp-painel[data-vazio="true"] { border-style: dashed; }
-.mp .mp-fechar { position: absolute; top: 0.3rem; right: 0.3rem; margin: 0; min-height: 2.75rem; padding: 0 0.6rem; border: 0; background: transparent; color: var(--sepia, #5a3f27); font: 600 0.75rem/1 "EB Garamond", serif; text-transform: uppercase; letter-spacing: 0.08em; }
+.mp .mp-fechar { position: absolute; top: 0.3rem; right: 0.3rem; margin: 0; min-height: 2.75rem; padding: 0 0.6rem; border: 0; background: transparent; color: var(--sepia, #5a3f27); font: 600 0.75rem/1 "EB Garamond", serif; text-transform: none; letter-spacing: 0.01em; }
 .mp-titulo { margin: 0; padding-right: 4rem; font: 400 1.2rem/1.2 "IM Fell English SC", Georgia, serif; }
 .mp-lugar { margin: 0.15rem 0 0; font: italic 0.95rem/1.35 "EB Garamond", serif; color: var(--sepia, #5a3f27); }
 .mp-estado { margin: 0.3rem 0 0; font: 600 0.8rem/1.2 "EB Garamond", serif; }
@@ -216,7 +216,7 @@
 .mp-nota { margin: 0.35rem 0 0; font: italic 0.92rem/1.35 "EB Garamond", serif; }
 .mp-requisito { margin: 0.35rem 0 0; font: 600 0.95rem/1.35 "EB Garamond", serif; }
 .mp-requisito::before { content: "🔒 "; }
-.mp-subtitulo { margin: 0.6rem 0 0; font: 600 0.75rem/1.2 "EB Garamond", serif; text-transform: uppercase; letter-spacing: 0.08em; color: var(--sepia, #5a3f27); }
+.mp-subtitulo { margin: 0.6rem 0 0; font: 600 0.75rem/1.2 "EB Garamond", serif; text-transform: none; letter-spacing: 0.01em; color: var(--sepia, #5a3f27); }
 .mp-objetivos { margin-top: 0.3rem; }
 #jogo .mp .mp-painel .mp-objetivos li, .mp .mp-painel .mp-objetivos li { padding-left: 1.3rem; } /* o círculo não encosta no texto (#jogo [role=tabpanel] li zerava o recuo) */
 .mp .mp-painel .mp-objetivos li::before { top: 0.45em; }

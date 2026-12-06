@@ -154,8 +154,8 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
   display: block;
   margin: 1rem 0 0.15rem;
   font: 600 var(--fs-min)/1.3 var(--texto);
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
+  text-transform: none;
+  letter-spacing: 0.01em;
   color: var(--tinta-suave);
 }
 
@@ -211,7 +211,7 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
 .gravura #quero-resultado .sugestao-frase { margin: 0 0 0.4rem; font-style: normal; color: var(--tinta); font-size: 1.05rem; }
 .gravura #quero-resultado .sugestao-escolhas { display: grid; gap: 0.15rem; margin: 0; font-style: normal; }
 .gravura #quero-resultado .sugestao-escolhas > div { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); align-items: center; gap: 0.5rem; border-bottom: 1px dotted var(--filete); }
-.gravura #quero-resultado .sugestao-escolhas dt { font: 400 0.8rem/1.2 var(--titulo); letter-spacing: 0.08em; text-transform: uppercase; color: var(--tinta-suave); }
+.gravura #quero-resultado .sugestao-escolhas dt { font: 400 0.8rem/1.2 var(--titulo); letter-spacing: 0.01em; text-transform: none; color: var(--tinta-suave); }
 .gravura #quero-resultado .sugestao-escolhas dd { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin: 0; color: var(--tinta); }
 .gravura #quero-resultado .sugestao-trocar { min-height: 2.75rem; padding: 0 0.25rem; }
 .gravura #quero-resultado .sugestao-nota { margin: 0.4rem 0 0; font-size: 0.9rem; }
@@ -473,8 +473,8 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
   border-color: var(--filete);
   color: var(--tinta-suave);
   font: 600 var(--fs-min)/1 var(--texto);
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
+  text-transform: none;
+  letter-spacing: 0.01em;
 }
 #jogo .topo > #abrir-ficha-aventura { border-color: var(--carmim); color: var(--carmim); }
 
@@ -610,7 +610,7 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
   font: italic 1rem/1 var(--titulo-italico);
   color: var(--carmim);
 }
-#ficha-aventura h4 { margin: 0.9rem 0 0.2rem; font: 600 var(--fs-min)/1.3 var(--texto); text-transform: uppercase; letter-spacing: 0.12em; color: var(--tinta-suave); }
+#ficha-aventura h4 { margin: 0.9rem 0 0.2rem; font: 600 var(--fs-min)/1.3 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
 #ficha-aventura .muted { color: var(--tinta-suave); font-size: 0.98rem; }
 #ficha-aventura ul:not(.detalhamento) { margin: 0; padding-left: 1.1rem; }
 #ficha-aventura ul:not(.detalhamento) li::marker { content: "· "; color: var(--ouro); }
@@ -774,8 +774,8 @@ body a { color: var(--carmim); text-underline-offset: 0.18em; text-decoration-th
   border-color: var(--filete);
   color: var(--tinta-suave);
   font: 600 var(--fs-min)/1 var(--texto);
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
+  text-transform: none;
+  letter-spacing: 0.01em;
 }
 
 /* Hub do personagem: capítulo com abas de livro. */
@@ -784,7 +784,7 @@ body a { color: var(--carmim); text-underline-offset: 0.18em; text-decoration-th
 #lobby #hub-classe { margin: 0.1rem 0 0.75rem; font: italic 1rem/1.35 var(--titulo-italico); }
 #lobby [role="tabpanel"] { padding-top: 0.5rem; }
 #lobby [role="tabpanel"] h3 { margin: 0.9rem 0 0.35rem; font: 400 1.25rem/1.2 var(--titulo); }
-#lobby [role="tabpanel"] h4 { margin: 1rem 0 0.2rem; font: 600 var(--fs-min)/1.3 var(--texto); text-transform: uppercase; letter-spacing: 0.12em; color: var(--tinta-suave); }
+#lobby [role="tabpanel"] h4 { margin: 1rem 0 0.2rem; font: 600 var(--fs-min)/1.3 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
 #lobby #cidade-bau { margin: 0; padding: 0; list-style: none; }
 #lobby #cidade-bau li {
   display: flex;
@@ -895,7 +895,7 @@ article.gravura h2::before { content: ""; display: inline-block; width: 0.5em; h
 :root[data-tinta="rosa_antigo"][data-theme="dark"] body, :root[data-tinta="rosa_antigo"][data-theme="dark"] .gravura { --tinta: #f2d6dd; --carmim: #e59ab0; --foco: #e59ab0; }
 
 /* Seletor de tinta no topo: rótulo em versalete, linha de escrita. */
-.aparencia-painel label { font: 600 var(--fs-min)/1 var(--texto); text-transform: uppercase; letter-spacing: 0.12em; color: var(--tinta-suave); }
+.aparencia-painel label { font: 600 var(--fs-min)/1 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
 .aparencia-painel select {
   appearance: none;
   padding: 0 1.5rem 0 0.25rem;
@@ -930,7 +930,7 @@ article.gravura h2::before { content: ""; display: inline-block; width: 0.5em; h
   align-items: start;
   margin-top: 1rem;
 }
-.gravura .retrato-rotulo { margin: 0 0 0.3rem; font: 600 var(--fs-min)/1.3 var(--texto); text-transform: uppercase; letter-spacing: 0.12em; color: var(--tinta-suave); }
+.gravura .retrato-rotulo { margin: 0 0 0.3rem; font: 600 var(--fs-min)/1.3 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
 .gravura .retrato-galeria { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .gravura .retrato-opcao {
   width: 3.4rem;
@@ -992,7 +992,7 @@ article.gravura h2::before { content: ""; display: inline-block; width: 0.5em; h
 #lobby .duelos-acoes { display: grid; gap: 1.25rem; }
 #lobby .duelo-cartao { padding: 1rem 1.1rem 1.2rem; border: 1px solid var(--filete); }
 #lobby .duelo-cartao h3 { margin: 0 0 0.3rem; font: 400 1.3rem/1.2 var(--titulo); }
-#lobby .duelo-cartao h4 { margin: 1rem 0 0.25rem; font: 600 var(--fs-min)/1.3 var(--texto); text-transform: uppercase; letter-spacing: 0.12em; color: var(--tinta-suave); }
+#lobby .duelo-cartao h4 { margin: 1rem 0 0.25rem; font: 600 var(--fs-min)/1.3 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
 #lobby #desafio-form button[type="submit"], #lobby #ranqueada-entrar {
   border-color: var(--carmim); color: var(--carmim);
   box-shadow: inset 0 0 0 2px var(--papel), inset 0 0 0 3px var(--carmim);
@@ -1020,7 +1020,7 @@ article.gravura h2::before { content: ""; display: inline-block; width: 0.5em; h
 #duelo.gravura { color: var(--tinta); font: 400 1.0625rem/1.6 var(--texto); }
 #duelo .topo { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.25rem 0.5rem; padding-bottom: 0.6rem; border-bottom: 3px double var(--filete); }
 #duelo .topo h1 { grid-column: 2; grid-row: 1; margin: 0; text-align: center; font: 400 clamp(1.4rem, 6vw, 2.2rem)/1.1 var(--titulo); overflow-wrap: anywhere; }
-#duelo .topo > button { grid-row: 1; margin: 0; padding: 0.3rem 0.6rem; border-color: var(--filete); color: var(--tinta-suave); font: 600 var(--fs-min)/1 var(--texto); text-transform: uppercase; letter-spacing: 0.12em; }
+#duelo .topo > button { grid-row: 1; margin: 0; padding: 0.3rem 0.6rem; border-color: var(--filete); color: var(--tinta-suave); font: 600 var(--fs-min)/1 var(--texto); text-transform: none; letter-spacing: 0.01em; }
 #duelo #duelo-voltar { grid-column: 1; }
 #duelo #duelo-atualizar { grid-column: 3; }
 #duelo #duelo-meta { grid-column: 1 / -1; margin: 0; text-align: center; font: italic 0.95rem/1.35 var(--titulo-italico); color: var(--tinta-suave); }
@@ -1074,13 +1074,13 @@ dialog.perfil[data-moldura="carmim"] { border-color: var(--carmim); box-shadow: 
 .perfil section { padding: 0.75rem 0; border-bottom: 1px solid var(--filete); }
 .perfil section > h3 { margin: 0.2rem 0 0.4rem; font: 400 1.3rem/1.2 var(--titulo); }
 .perfil .perfil-numeros { display: grid; grid-template-columns: auto 1fr; gap: 0.2rem 1rem; margin: 0; }
-.perfil .perfil-numeros dt { color: var(--tinta-suave); font: 600 var(--fs-min)/1.6 var(--texto); text-transform: uppercase; letter-spacing: 0.1em; }
+.perfil .perfil-numeros dt { color: var(--tinta-suave); font: 600 var(--fs-min)/1.6 var(--texto); text-transform: none; letter-spacing: 0.01em; }
 .perfil .perfil-numeros dd { margin: 0; font-variant-numeric: lining-nums; }
 .perfil .conquistas { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.4rem; }
 .perfil .conquista { display: grid; grid-template-columns: 1fr auto; column-gap: 0.75rem; padding: 0.45rem 0 0.45rem 0.7rem; border-left: 1px solid var(--filete); }
 .perfil .conquista strong { font: 400 1.1rem/1.25 var(--titulo); }
 .perfil .conquista small { grid-column: 1 / -1; color: var(--tinta-suave); font-style: italic; }
-.perfil .conquista-raridade { font: 600 var(--fs-min)/1.6 var(--texto); text-transform: uppercase; letter-spacing: 0.12em; color: var(--tinta-suave); }
+.perfil .conquista-raridade { font: 600 var(--fs-min)/1.6 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
 .perfil .conquista[data-raridade="RARA"] { border-left-color: var(--sepia); }
 .perfil .conquista[data-raridade="EPICA"] { border-left-color: var(--carmim); }
 .perfil .conquista[data-raridade="LENDARIA"] { border-left-color: var(--ouro); }
@@ -1118,7 +1118,7 @@ dialog.perfil[data-moldura="carmim"] { border-color: var(--carmim); box-shadow: 
 .gravura .botao-secundario {
   margin: 0; min-height: 2.75rem; padding: 0 0.8rem;
   background: transparent; color: var(--tinta-suave); border: 1px solid var(--filete);
-  font: 600 var(--fs-min)/1 var(--texto); text-transform: uppercase; letter-spacing: 0.12em;
+  font: 600 var(--fs-min)/1 var(--texto); text-transform: none; letter-spacing: 0.01em;
 }
 .gravura .link { min-height: 2.75rem; }
 .gravura .botao-selo:hover { background: color-mix(in srgb, var(--carmim) 88%, var(--tinta)); }
@@ -1133,7 +1133,7 @@ dialog.perfil[data-moldura="carmim"] { border-color: var(--carmim); box-shadow: 
 body > .barra-superior { margin: 0 0 0.25rem; }
 .aparencia > summary {
   gap: 0.35rem; color: var(--tinta-suave);
-  font: 600 var(--fs-min)/1 var(--texto); text-transform: uppercase; letter-spacing: 0.12em;
+  font: 600 var(--fs-min)/1 var(--texto); text-transform: none; letter-spacing: 0.01em;
   border-bottom: 1px solid transparent;
 }
 .aparencia > summary::before { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin: 0 0.4em 0 0.1em; vertical-align: 0.1em; background: currentColor; -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat; color: var(--ouro); font-size: 1rem; text-transform: none; }
@@ -1320,7 +1320,7 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
 .resumo-corpo .retrato { width: 4.5rem; margin: 0.25rem auto 0; }
 .resumo-nome { margin: 0.35rem 0 0.5rem; text-align: center; font: 400 1.35rem/1.15 var(--titulo); color: var(--tinta); overflow-wrap: anywhere; }
 #resumo-escolhas { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 0.6rem; margin: 0; }
-#resumo-escolhas dt { align-self: center; font: 600 var(--fs-min)/1.2 var(--texto); text-transform: uppercase; letter-spacing: 0.1em; color: var(--tinta-suave); }
+#resumo-escolhas dt { align-self: center; font: 600 var(--fs-min)/1.2 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
 #resumo-escolhas dd { margin: 0; border-bottom: 1px dotted var(--filete); }
 .gravura #resumo-escolhas .link {
   display: block; width: 100%; min-height: 2.75rem; margin: 0; padding: 0.2rem 0; text-align: left;
@@ -1331,7 +1331,7 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
 
 /* Cabeçalho da etapa: onde estou e por que esta etapa importa. */
 .etapa-cabecalho { margin: 1.5rem 0 0; padding-bottom: 0.75rem; border-bottom: 1px solid var(--filete); }
-.etapa-contador { margin: 0; font: 600 var(--fs-min)/1.3 var(--texto); text-transform: uppercase; letter-spacing: 0.14em; color: var(--tinta-suave); }
+.etapa-contador { margin: 0; font: 600 var(--fs-min)/1.3 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
 .gravura .etapa-cabecalho h3 { margin: 0.15rem 0 0.35rem; font: 400 clamp(1.7rem, 6vw, 2.2rem)/1.1 var(--titulo); color: var(--tinta); }
 .gravura .etapa-cabecalho h3:focus { outline: none; }
 .gravura .etapa-cabecalho h3:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
@@ -1346,7 +1346,7 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
 
 /* Verbete da escolha: o que dá, o que custa, o que exige. */
 .gravura .verbete { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.3rem 0.9rem; margin: 0.6rem 0 0; }
-.gravura .verbete dt { font: 600 var(--fs-min)/1.5 var(--texto); text-transform: uppercase; letter-spacing: 0.1em; color: var(--tinta-suave); padding-top: 0.15rem; }
+.gravura .verbete dt { font: 600 var(--fs-min)/1.5 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); padding-top: 0.15rem; }
 .gravura .verbete dd { margin: 0; color: var(--tinta); font-size: 1rem; line-height: 1.45; }
 @media (max-width: 32rem) {
   .gravura .verbete { grid-template-columns: 1fr; gap: 0; }
@@ -1373,7 +1373,7 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
 /* Resultado dos atributos: tabela de livro-razão. */
 .gravura .tabela-atributos { width: 100%; border-collapse: collapse; margin-top: 0.4rem; font-variant-numeric: lining-nums tabular-nums; }
 .gravura .tabela-atributos th, .gravura .tabela-atributos td { padding: 0.45rem 0.3rem; border-bottom: 1px dotted var(--filete); text-align: center; }
-.gravura .tabela-atributos thead th { font: 600 var(--fs-min)/1.2 var(--texto); text-transform: uppercase; letter-spacing: 0.1em; color: var(--tinta-suave); border-bottom: 1px solid var(--filete); }
+.gravura .tabela-atributos thead th { font: 600 var(--fs-min)/1.2 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); border-bottom: 1px solid var(--filete); }
 .gravura .tabela-atributos tbody th { text-align: left; font: 400 1.05rem/1.2 var(--titulo); color: var(--tinta); }
 .gravura .tabela-atributos td:nth-child(3) { color: var(--tinta-suave); font-size: 0.92rem; }
 .gravura .tabela-atributos td:nth-child(4) { font-weight: 600; color: var(--tinta); }
@@ -1398,14 +1398,14 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
 .gravura .grade-atributos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; margin: 0.6rem 0 0; padding: 0; list-style: none; }
 @media (min-width: 40rem) { .gravura .grade-atributos { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 .gravura .grade-atributos li { display: grid; justify-items: center; padding: 0.45rem 0.2rem; border: 1px solid var(--filete); text-align: center; }
-.gravura .grade-atributos span { font: 600 var(--fs-min)/1.2 var(--texto); text-transform: uppercase; letter-spacing: 0.08em; color: var(--tinta-suave); }
+.gravura .grade-atributos span { font: 600 var(--fs-min)/1.2 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
 .gravura .grade-atributos strong { font: 400 1.7rem/1.1 var(--titulo); color: var(--tinta); font-variant-numeric: lining-nums; }
 .gravura .grade-atributos small { color: var(--carmim); font-variant-numeric: lining-nums; }
 .gravura .revisao-pendencias { margin: 1rem 0 0; padding: 0.6rem 0.9rem; border: 1px solid var(--carmim); border-left: 1px solid var(--carmim); }
 .gravura .revisao-pendencias .pendencias-titulo { margin: 0; font: italic 1.05rem/1.3 var(--titulo-italico); color: var(--carmim); }
 .gravura .revisao-pendencias ul { margin: 0.3rem 0 0; padding-left: 1.1rem; }
 .gravura .revisao-pendencias .link { min-height: 2.75rem; margin: 0; padding: 0 0.25rem; border: 0; background: transparent; }
-.gravura #quero-revisao h5 { margin: 0.9rem 0 0.2rem; font: 600 var(--fs-min)/1.3 var(--texto); text-transform: uppercase; letter-spacing: 0.12em; color: var(--tinta-suave); }
+.gravura #quero-revisao h5 { margin: 0.9rem 0 0.2rem; font: 600 var(--fs-min)/1.3 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
 .gravura #quero-revisao > h4 { margin: 0; font: 400 1.35rem/1.2 var(--titulo); color: var(--tinta); }
 .gravura #quero-revisao ul { margin: 0; padding-left: 1.1rem; }
 .gravura #quero-revisao li { margin: 0.25rem 0; }
@@ -1430,7 +1430,7 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
 /* A cena: onde estou, o que busco, como estou. Uma faixa, não um painel. */
 #jogo .cena { margin: 0 0 0.75rem; padding: 0 0 0.6rem; border-bottom: 1px solid var(--filete); }
 #jogo .cena p { margin: 0; }
-#jogo .cena-local { font: 600 var(--fs-min)/1.4 var(--texto); text-transform: uppercase; letter-spacing: 0.12em; color: var(--tinta-suave); }
+#jogo .cena-local { font: 600 var(--fs-min)/1.4 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
 #jogo .cena-local::before { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin: 0 0.4em 0 0.1em; vertical-align: 0.1em; background: currentColor; -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat; color: var(--ouro); }
 #jogo .cena-objetivo:not(:empty) { margin-top: 0.2rem; font: italic 1.08rem/1.4 var(--titulo-italico); color: var(--tinta); }
 #jogo .cena-estado { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.75rem; margin-top: 0.45rem; font-variant-numeric: lining-nums; }
@@ -1442,7 +1442,7 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
 #jogo .barra-pequena { display: inline-block; width: 7rem; height: 0.45rem; margin: 0; vertical-align: middle; border: 1px solid var(--filete); }
 #jogo .barra-pequena > span { display: block; height: 100%; background: var(--carmim); }
 #jogo .cena-combate { margin-top: 0.55rem; padding: 0.45rem 0.7rem; border: 1px solid var(--carmim); border-left: 1px solid var(--carmim); }
-#jogo .cena-combate-titulo { font: 600 var(--fs-min)/1.3 var(--texto) !important; text-transform: uppercase; letter-spacing: 0.14em; color: var(--carmim); }
+#jogo .cena-combate-titulo { font: 600 var(--fs-min)/1.3 var(--texto) !important; text-transform: none; letter-spacing: 0.01em; color: var(--carmim); }
 #jogo .cena-inimigo { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.5rem; margin-top: 0.15rem !important; font-variant-numeric: lining-nums; }
 #jogo .cena-inimigo strong { font: 400 1.05rem/1.2 var(--titulo); color: var(--tinta); }
 #jogo .cena-inimigo span:not(.barra-pequena) { color: var(--tinta-suave); }
@@ -1458,7 +1458,7 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
 #jogo #log .lance + .lance::before { content: ""; display: block; height: 0.75rem; margin: 0.3rem auto 0.9rem; max-width: 9rem; background: var(--ouro); -webkit-mask: var(--frisao) center / contain no-repeat; mask: var(--frisao) center / contain no-repeat; opacity: 0.8}
 #jogo #log .lance[data-estado="pendente"] .jogador { border-left-style: dashed; }
 #jogo #log .jogador { white-space: pre-wrap; }
-#jogo #log .jogador-rotulo { display: block; margin-bottom: 0.1rem; font: 600 var(--fs-min)/1.2 var(--texto); font-style: normal; text-transform: uppercase; letter-spacing: 0.14em; color: var(--carmim); }
+#jogo #log .jogador-rotulo { display: block; margin-bottom: 0.1rem; font: 600 var(--fs-min)/1.2 var(--texto); font-style: normal; text-transform: none; letter-spacing: 0.01em; color: var(--carmim); }
 #jogo #log .prosa { margin: 0; }
 #jogo #log .prosa .narrador { margin: 0 0 0.85rem; white-space: pre-wrap; }
 #jogo #log .prosa .narrador.fala { padding-left: 1.1rem; font-style: italic; }
@@ -1472,7 +1472,7 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
 #jogo #log .mecanica { margin: 0 0 0.85rem; padding: 0.4rem 0 0.4rem 0.75rem; list-style: none; border-left: 1px solid var(--filete); font: 400 0.98rem/1.45 var(--texto); font-variant-numeric: lining-nums tabular-nums; color: var(--tinta-suave); }
 #jogo #log .mecanica li { display: grid; grid-template-columns: 1.3rem minmax(0, 1fr); gap: 0.35rem; padding: 0.12rem 0; white-space: normal; }
 #jogo #log .mecanica .glifo { color: var(--ouro-texto); text-align: center; }
-#jogo #log .mecanica .desfecho { font-weight: 600; text-transform: uppercase; font-size: 0.82em; letter-spacing: 0.08em; }
+#jogo #log .mecanica .desfecho { font-weight: 600; text-transform: none; font-size: 0.82em; letter-spacing: 0.01em; }
 #jogo #log .mecanica li[data-efeito="bom"] .desfecho { color: var(--tinta); }
 #jogo #log .mecanica li[data-efeito="bom"] .desfecho::before { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin: 0 0.4em 0 0.1em; vertical-align: 0.1em; background: currentColor; -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat; color: var(--ouro); }
 #jogo #log .mecanica li[data-efeito="ruim"] .desfecho { color: var(--carmim); }
@@ -1494,7 +1494,7 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
 
 /* Sua jogada: ideias que preenchem o campo, dica de teclado, botões grandes. */
 #jogo .atalhos { margin: 0.25rem 0 0.2rem; }
-#jogo .atalhos-rotulo { margin: 0 0 0.35rem; font: 600 var(--fs-min)/1.3 var(--texto); text-transform: uppercase; letter-spacing: 0.12em; color: var(--tinta-suave); }
+#jogo .atalhos-rotulo { margin: 0 0 0.35rem; font: 600 var(--fs-min)/1.3 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
 #jogo .atalhos-rotulo span { text-transform: none; letter-spacing: 0; font: italic 0.9rem/1.3 var(--titulo-italico); }
 #jogo .atalhos-lista { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 #jogo .atalho {
@@ -1531,14 +1531,14 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
 #duelo .placar-lado { padding: 0.55rem 0.7rem; border: 1px solid var(--filete); min-width: 0; font-variant-numeric: lining-nums; }
 #duelo .placar-lado[data-vez="true"] { border: 1px solid var(--carmim); box-shadow: inset 0 0 0 2px var(--papel), inset 0 0 0 3px var(--carmim); }
 #duelo .placar-lado p { margin: 0; }
-#duelo .placar-quem { font: 600 var(--fs-min)/1.3 var(--texto); text-transform: uppercase; letter-spacing: 0.12em; color: var(--tinta-suave); overflow-wrap: anywhere; }
+#duelo .placar-quem { font: 600 var(--fs-min)/1.3 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); overflow-wrap: anywhere; }
 #duelo .placar-nome { font: 400 1.2rem/1.15 var(--titulo); color: var(--tinta); overflow-wrap: anywhere; }
 #duelo .placar-pv { margin-top: 0.2rem !important; font: 400 1rem/1.2 var(--texto); color: var(--tinta-suave); }
 #duelo .placar-pv strong { font: 400 1.6rem/1 var(--titulo); color: var(--tinta); margin-right: 0.05rem; }
 #duelo .placar-lado[data-critico="true"] .placar-pv strong { color: var(--carmim); }
 #duelo .placar-lado .barra-vida { margin: 0.3rem 0; }
 #duelo .placar-extra { font-size: 0.9rem; color: var(--tinta-suave); }
-#duelo .placar-vez { margin-top: 0.3rem !important; font: 600 var(--fs-min)/1.3 var(--texto); text-transform: uppercase; letter-spacing: 0.14em; color: var(--carmim); }
+#duelo .placar-vez { margin-top: 0.3rem !important; font: 600 var(--fs-min)/1.3 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--carmim); }
 #duelo .placar-vez::before { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin: 0 0.4em 0 0.1em; vertical-align: 0.1em; background: currentColor; -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat; color: var(--ouro); }
 #duelo .placar-centro { display: grid; place-items: center; align-content: center; gap: 0.1rem; }
 #duelo .placar-x { font: 400 1.9rem/1 var(--titulo); color: var(--ouro); }
@@ -1555,7 +1555,7 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
 #duelo #duelo-log .lance + .lance::before { content: ""; display: block; height: 0.75rem; margin: 0.3rem auto 0.9rem; max-width: 9rem; background: var(--ouro); -webkit-mask: var(--frisao) center / contain no-repeat; mask: var(--frisao) center / contain no-repeat; opacity: 0.8}
 #duelo #duelo-log .lance[data-autor="oponente"] .jogador { border-left-color: var(--sepia); }
 #duelo #duelo-log .lance[data-estado="pendente"] .jogador { border-left-style: dashed; }
-#duelo #duelo-log .jogador-rotulo { display: block; margin-bottom: 0.1rem; font: 600 var(--fs-min)/1.2 var(--texto); font-style: normal; text-transform: uppercase; letter-spacing: 0.14em; color: var(--carmim); }
+#duelo #duelo-log .jogador-rotulo { display: block; margin-bottom: 0.1rem; font: 600 var(--fs-min)/1.2 var(--texto); font-style: normal; text-transform: none; letter-spacing: 0.01em; color: var(--carmim); }
 #duelo #duelo-log .lance[data-autor="oponente"] .jogador-rotulo { color: var(--tinta-suave); }
 #duelo #duelo-log .prosa .narrador { margin: 0 0 0.85rem; }
 #duelo #duelo-log .prosa .narrador.fala { padding-left: 1.1rem; font-style: italic; }
@@ -1564,7 +1564,7 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
 #duelo #duelo-log .mecanica li { display: grid; grid-template-columns: 1.3rem minmax(0, 1fr); gap: 0.35rem; padding: 0.12rem 0; white-space: normal; }
 #duelo #duelo-log .mecanica li p { margin: 0; }
 #duelo #duelo-log .mecanica .glifo { color: var(--ouro-texto); text-align: center; }
-#duelo #duelo-log .mecanica .desfecho { font-weight: 600; text-transform: uppercase; font-size: 0.82em; letter-spacing: 0.08em; }
+#duelo #duelo-log .mecanica .desfecho { font-weight: 600; text-transform: none; font-size: 0.82em; letter-spacing: 0.01em; }
 #duelo #duelo-log .mecanica li[data-efeito="bom"] .desfecho { color: var(--tinta); }
 #duelo #duelo-log .mecanica li[data-efeito="bom"] .desfecho::before { content: ""; display: inline-block; width: 0.5em; height: 0.5em; margin: 0 0.4em 0 0.1em; vertical-align: 0.1em; background: currentColor; -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat; color: var(--ouro); }
 #duelo #duelo-log .mecanica li[data-efeito="ruim"] .desfecho { color: var(--carmim); }
@@ -1579,7 +1579,7 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
 
 /* Ações, fim e regras. */
 #duelo .atalhos { margin: 0.6rem 0 0.2rem; }
-#duelo .atalhos-rotulo { margin: 0 0 0.35rem; font: 600 var(--fs-min)/1.3 var(--texto); text-transform: uppercase; letter-spacing: 0.12em; color: var(--tinta-suave); }
+#duelo .atalhos-rotulo { margin: 0 0 0.35rem; font: 600 var(--fs-min)/1.3 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
 #duelo .atalhos-rotulo span { text-transform: none; letter-spacing: 0; font: italic 0.9rem/1.3 var(--titulo-italico); }
 #duelo .atalhos-lista { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 #duelo .atalho {
@@ -1619,7 +1619,7 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
    ===================================================================== */
 .selo-raridade {
   display: inline-block; padding: 0 0.45rem; border: 1px solid var(--filete);
-  font: 600 var(--fs-min)/1.6 var(--texto); text-transform: uppercase; letter-spacing: 0.1em; color: var(--tinta-suave);
+  font: 600 var(--fs-min)/1.6 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave);
   vertical-align: middle; white-space: nowrap; justify-self: start; align-self: start; width: max-content; max-width: 100%;
 }
 .selo-raridade[data-raridade="incomum"] { border-color: var(--sepia); color: var(--tinta); }
@@ -1681,16 +1681,16 @@ dialog.perfil { box-sizing: border-box; width: min(40rem, calc(100vw - 1rem)); o
    Saga: campanha em atos, separada das missões.
    ===================================================================== */
 #lobby .saga-cartao { border: 1px solid var(--filete); padding: 1rem 1.1rem 1.1rem; margin: 0.5rem 0 1.5rem; }
-#lobby .saga-genero { margin: 0; font: 600 var(--fs-min)/1.3 var(--texto); text-transform: uppercase; letter-spacing: 0.12em; color: var(--ouro-texto); }
+#lobby .saga-genero { margin: 0; font: 600 var(--fs-min)/1.3 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--ouro-texto); }
 #lobby .saga-titulo { margin: 0.2rem 0 0.4rem; font: 400 clamp(1.5rem, 5vw, 2rem)/1.1 var(--titulo); }
 #lobby .saga-premissa { margin: 0 0 0.6rem; font: italic 1.02rem/1.5 var(--titulo-italico); color: var(--tinta); max-width: 46rem; }
 #lobby .saga-atos { list-style: none; margin: 0.8rem 0 0; padding: 0; display: grid; gap: 0.6rem; }
 #lobby .saga-ato { border-top: 1px solid var(--filete); padding: 0.6rem 0 0.2rem; }
 #lobby .saga-ato[data-estado="em_breve"], #lobby .saga-ato[data-estado="travado"] { opacity: 0.6; }
 #lobby .saga-ato-cabeca { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 0.7rem; }
-#lobby .saga-ato-numero { font: 600 var(--fs-min)/1 var(--texto); text-transform: uppercase; letter-spacing: 0.12em; color: var(--tinta-suave); }
+#lobby .saga-ato-numero { font: 600 var(--fs-min)/1 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
 #lobby .saga-ato-titulo { font: 400 1.15rem/1.3 var(--titulo); }
-#lobby .saga-ato-selo { margin-left: auto; font: 600 var(--fs-min)/1 var(--texto); text-transform: uppercase; letter-spacing: 0.1em; color: var(--ouro-texto); }
+#lobby .saga-ato-selo { margin-left: auto; font: 600 var(--fs-min)/1 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--ouro-texto); }
 #lobby .saga-ato[data-estado="concluido"] .saga-ato-selo { color: var(--carmim); }
 #lobby .saga-ato-resumo { margin: 0.25rem 0; }
 #lobby .saga-jogar { margin-top: 0.3rem; }
@@ -1777,7 +1777,7 @@ dialog.feedback .feedback-botoes { display: flex; gap: 0.5rem; justify-content: 
 .gravura .inv-palco[data-ampliado="true"] .inv-figura { max-width: 26rem; max-height: 70vh; }
 .gravura .inventario .inv-ampliar {
   margin-top: 0.3rem; min-height: 2.75rem; padding: 0 0.7rem; border: 1px solid var(--filete); background: transparent;
-  color: var(--tinta-suave); font: 600 var(--fs-min)/1 var(--texto); text-transform: uppercase; letter-spacing: 0.1em;
+  color: var(--tinta-suave); font: 600 var(--fs-min)/1 var(--texto); text-transform: none; letter-spacing: 0.01em;
 }
 .gravura .inv-previa-aviso { margin: 0.2rem 0 0; font: italic var(--fs-min)/1.3 var(--titulo-italico); color: var(--tinta-suave); text-align: center; }
 
@@ -1792,7 +1792,7 @@ dialog.feedback .feedback-botoes { display: flex; gap: 0.5rem; justify-content: 
 .gravura .inventario .inv-espaco:hover { box-shadow: 0 0 0 2px color-mix(in srgb, var(--ouro) 45%, transparent); background: var(--papel); }
 .gravura .inventario .inv-espaco[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--ouro), inset 0 -3px 0 var(--carmim); transform: translateY(-1px); }
 .gravura .inventario .inv-espaco[data-alvo="true"] { animation: inv-pulsa 1.6s ease-in-out infinite; }
-.gravura .inv-espaco-rotulo { font: 600 var(--fs-min)/1.1 var(--texto); text-transform: uppercase; letter-spacing: 0.05em; text-align: center; color: var(--tinta-suave); }
+.gravura .inv-espaco-rotulo { font: 600 var(--fs-min)/1.1 var(--texto); text-transform: none; letter-spacing: 0.01em; text-align: center; color: var(--tinta-suave); }
 
 /* Figura: corpo neutro e peças com a cor da raridade. */
 .gravura .inv-corpo > * { fill: color-mix(in srgb, var(--tinta) 12%, var(--papel)); stroke: color-mix(in srgb, var(--ouro) 30%, var(--sepia-claro)); stroke-width: 1; }
@@ -1804,7 +1804,7 @@ dialog.feedback .feedback-botoes { display: flex; gap: 0.5rem; justify-content: 
 .gravura .inv-peca .inv-anel { stroke-width: 2; }
 .gravura .inv-peca .inv-oco { fill: color-mix(in srgb, var(--tinta) 70%, var(--papel)); stroke: none; }
 .gravura .inv-det-conjunto { margin: 0; font: italic 0.95rem/1.35 var(--titulo-italico); }
-.conjuntos .conjunto-para { margin: 0.1rem 0 0; font: 600 var(--fs-min)/1.3 var(--texto); text-transform: uppercase; letter-spacing: 0.08em; color: var(--tinta-suave); }
+.conjuntos .conjunto-para { margin: 0.1rem 0 0; font: 600 var(--fs-min)/1.3 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
 .gravura .inv-peca .inv-arco { stroke-width: 3.2; }
 .gravura .inv-peca .inv-corda { fill: none; stroke-width: 0.7; }
 .gravura .inv-peca .inv-armadura-leve { fill: color-mix(in srgb, var(--cor-raridade) 34%, var(--papel)); }
@@ -1820,7 +1820,7 @@ dialog.feedback .feedback-botoes { display: flex; gap: 0.5rem; justify-content: 
 .gravura .inv-dica { margin: 0; font: italic 0.95rem/1.4 var(--titulo-italico); color: var(--tinta-suave); }
 .gravura .inventario .inv-fechar {
   position: absolute; top: 0.3rem; right: 0.3rem; min-height: 2.75rem; padding: 0 0.6rem; border: 0; background: transparent;
-  color: var(--tinta-suave); font: 600 var(--fs-min)/1 var(--texto); text-transform: uppercase; letter-spacing: 0.1em;
+  color: var(--tinta-suave); font: 600 var(--fs-min)/1 var(--texto); text-transform: none; letter-spacing: 0.01em;
 }
 .gravura .inv-det-topo { display: flex; gap: 0.7rem; align-items: center; padding-right: 4.2rem; }
 .gravura .inv-moldura {
@@ -1831,16 +1831,16 @@ dialog.feedback .feedback-botoes { display: flex; gap: 0.5rem; justify-content: 
 .gravura .inv-moldura[data-raridade="lendario"], .gravura .inv-moldura[data-raridade="mitico"] { border: 1px solid var(--cor-raridade); }
 .gravura .inv-moldura[data-vazio="true"] { border-style: dashed; color: var(--tinta-suave); }
 .gravura .inv-det-topo .inv-icone { width: 2rem; height: 2rem; }
-.gravura .inv-det-espaco { margin: 0; font: 600 var(--fs-min)/1.3 var(--texto); text-transform: uppercase; letter-spacing: 0.1em; color: var(--ouro-texto); }
+.gravura .inv-det-espaco { margin: 0; font: 600 var(--fs-min)/1.3 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--ouro-texto); }
 .gravura .inv-det-nome { margin: 0.05rem 0 0.25rem; font: 400 1.15rem/1.2 var(--titulo); }
 .gravura .inv-det-descricao { margin: 0.6rem 0 0; font-size: 0.95rem; color: var(--tinta-suave); }
 .gravura .inv-atributos { display: grid; grid-template-columns: auto 1fr; gap: 0.2rem 0.8rem; margin: 0.6rem 0 0; }
-.gravura .inv-atributos dt, .gravura .inv-comp-linhas dt { font: 600 var(--fs-min)/1.6 var(--texto); text-transform: uppercase; letter-spacing: 0.08em; color: var(--tinta-suave); }
+.gravura .inv-atributos dt, .gravura .inv-comp-linhas dt { font: 600 var(--fs-min)/1.6 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
 .gravura .inv-atributos dd, .gravura .inv-comp-linhas dd { margin: 0; }
 .gravura .inv-props { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.5rem 0 0; }
-.gravura .inv-prop { padding: 0.05rem 0.45rem; border: 1px solid var(--filete); font: 600 var(--fs-min)/1.6 var(--texto); text-transform: uppercase; letter-spacing: 0.06em; color: var(--tinta-suave); }
+.gravura .inv-prop { padding: 0.05rem 0.45rem; border: 1px solid var(--filete); font: 600 var(--fs-min)/1.6 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
 .gravura .inv-bloco { margin: 0.65rem 0 0; }
-.gravura .inv-bloco-titulo { margin: 0 0 0.2rem; font: 600 var(--fs-min)/1.3 var(--texto); text-transform: uppercase; letter-spacing: 0.1em; color: var(--ouro-texto); }
+.gravura .inv-bloco-titulo { margin: 0 0 0.2rem; font: 600 var(--fs-min)/1.3 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--ouro-texto); }
 .gravura .inv-lista li { font-size: 0.95rem; }
 .gravura .inv-lista li::before { content: "◆ "; color: var(--filete); font-size: 0.7em; }
 .gravura .inv-ganha li::before { content: "+ "; color: var(--ouro-texto); font-size: 1em; font-weight: 700; }
@@ -1878,7 +1878,7 @@ dialog.feedback .feedback-botoes { display: flex; gap: 0.5rem; justify-content: 
 .gravura .inv-filtros { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .gravura .inventario .inv-filtro {
   flex: none; min-height: 2.5rem; padding: 0 0.7rem; border: 1px solid var(--filete); background: transparent; color: var(--tinta-suave);
-  font: 600 var(--fs-min)/1 var(--texto); text-transform: uppercase; letter-spacing: 0.08em; white-space: nowrap;
+  font: 600 var(--fs-min)/1 var(--texto); text-transform: none; letter-spacing: 0.01em; white-space: nowrap;
 }
 .gravura .inventario .inv-filtro[aria-pressed="true"] { border-color: var(--ouro); color: var(--tinta); box-shadow: inset 0 -2px 0 var(--ouro); }
 .gravura .inv-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.4rem, 1fr)); gap: 0.45rem; }
@@ -1960,7 +1960,7 @@ dialog.feedback .feedback-botoes { display: flex; gap: 0.5rem; justify-content: 
 .gravura .loja-runas .inv-filtros { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .gravura .loja-runas .inv-filtro {
   flex: none; min-height: 2.5rem; padding: 0 0.7rem; border: 1px solid var(--filete); background: transparent; color: var(--tinta-suave);
-  font: 600 var(--fs-min)/1 var(--texto); text-transform: uppercase; letter-spacing: 0.08em; white-space: nowrap;
+  font: 600 var(--fs-min)/1 var(--texto); text-transform: none; letter-spacing: 0.01em; white-space: nowrap;
 }
 .gravura .loja-runas .inv-filtro[aria-pressed="true"] { border-color: var(--ouro); color: var(--tinta); box-shadow: inset 0 -2px 0 var(--ouro); }
 .gravura .loja-runas .inv-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.2rem, 1fr)); gap: 0.45rem; }
@@ -2002,7 +2002,7 @@ dialog.feedback .feedback-botoes { display: flex; gap: 0.5rem; justify-content: 
 .gravura .loja-runas .inv-filtro { min-height: 2.3rem; padding: 0 0.55rem; font-size: var(--fs-min); }
 .gravura .loja-runas .inv-fechar {
   position: absolute; top: 0.3rem; right: 0.3rem; min-height: 2.75rem; padding: 0 0.6rem; border: 0; background: transparent;
-  color: var(--tinta-suave); font: 600 var(--fs-min)/1 var(--texto); text-transform: uppercase; letter-spacing: 0.1em;
+  color: var(--tinta-suave); font: 600 var(--fs-min)/1 var(--texto); text-transform: none; letter-spacing: 0.01em;
 }
 .gravura .loja-runas .inv-detalhes { position: relative; padding: 0.75rem 0.85rem; border: 1px solid var(--filete); background: var(--papel); }
 .gravura .loja-runas .inv-detalhes[data-vazio="true"] { border-style: dashed; }
@@ -2096,7 +2096,7 @@ body:has(#lobby:not([hidden])) { max-width: 80rem; }
 #auth .auth-erro { margin: 0.6rem 0 0; padding: 0.4rem 0.6rem; border-left: 3px solid var(--carmim); color: var(--carmim); }
 #auth #auth-enviar { margin-top: 0.9rem; }
 #lobby .saga-progresso { display: grid; gap: 0.3rem; margin: 0.4rem 0 0.2rem; }
-#lobby .saga-progresso-texto { font: 600 var(--fs-min)/1.2 var(--texto); text-transform: uppercase; letter-spacing: 0.08em; color: var(--tinta-suave); }
+#lobby .saga-progresso-texto { font: 600 var(--fs-min)/1.2 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
 #lobby .saga-barra { max-width: 16rem; }
 #lobby .saga-barra > span { background: linear-gradient(90deg, color-mix(in srgb, var(--ouro) 80%, var(--tinta)), var(--ouro)); }
 #lobby .saga-regra { margin: 0.2rem 0 0.4rem; font-size: 0.92rem; }
@@ -2309,7 +2309,7 @@ dialog.loja .loja-saldo::before {
 .gravura .dia-copiado:empty { display: none; }
 /* Escolha do meio de pagamento (Pix ou cartão) e o formulário do Mercado Pago. */
 .gravura .dia-metodos { display: grid; gap: 0.4rem; margin: 0; padding: 0.6rem 0.8rem 0.7rem; border: 1px solid var(--filete, #8a6c4c); min-width: 0; }
-.gravura .dia-metodos legend { padding: 0 0.3rem; font: 600 var(--fs-min)/1.3 var(--texto); text-transform: uppercase; letter-spacing: 0.12em; color: var(--tinta-suave); }
+.gravura .dia-metodos legend { padding: 0 0.3rem; font: 600 var(--fs-min)/1.3 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
 .gravura .dia-metodo { display: flex; gap: 0.6rem; align-items: center; margin: 0; min-height: 2.75rem;
   text-transform: none; letter-spacing: 0; font: 400 1.05rem/1.3 var(--texto); color: var(--tinta); cursor: pointer; }
 .gravura .dia-metodo input[type="radio"] { appearance: auto; flex: none; width: 1.25rem; height: 1.25rem; min-height: 0;
@@ -2332,7 +2332,7 @@ dialog.loja .loja-saldo::before {
 .gravura .dia-destaque { display: grid; gap: 0.35rem; align-content: start; padding: 0.9rem 1rem; border: 2px solid var(--ouro, #a8822a); }
 .gravura .dia-destaque p { margin: 0; }
 .gravura .dia-pro { box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--ouro, #a8822a) 25%, transparent); }
-.gravura .dia-selo { font: 600 var(--fs-min)/1.3 "EB Garamond", serif; letter-spacing: 0.14em; text-transform: uppercase; color: var(--carmim, #8c1c22); }
+.gravura .dia-selo { font: 600 var(--fs-min)/1.3 "EB Garamond", serif; letter-spacing: 0.01em; text-transform: none; color: var(--carmim, #8c1c22); }
 .gravura .dia-titulo { font-family: "IM Fell English SC", Georgia, serif; font-size: 1.25rem; }
 .gravura .dia-beneficios { margin: 0.2rem 0 0.4rem; padding-left: 1.1rem; }
 .gravura .dia-ativo { font-style: italic; color: var(--ouro, #a8822a); }
@@ -2435,7 +2435,7 @@ dialog.loja .loja-saldo::before {
 .hist-selo-icone { width: 2.2rem; height: auto; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
 .hist-selo-nevoa-linha { opacity: 0.55; }
 .hist-selo-corpo { fill: currentColor; stroke: none; }
-.hist-selo-titulo { font: 600 0.8rem/1.1 "EB Garamond", Georgia, serif; letter-spacing: 0.06em; text-transform: uppercase; }
+.hist-selo-titulo { font: 600 0.8rem/1.1 "EB Garamond", Georgia, serif; letter-spacing: 0.01em; text-transform: none; }
 .hist-selo-legenda { font: italic 0.8rem/1.15 "EB Garamond", Georgia, serif; color: var(--sepia, #5a3f27); overflow-wrap: anywhere; }
 .hist-ato-cabeca { margin: 0; display: flex; flex-wrap: wrap; gap: 0.2rem 0.5rem; align-items: baseline; }
 .hist-ato-rotulo { font-variant: small-caps; color: var(--sepia, #5a3f27); }
@@ -2519,7 +2519,7 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
 }
 #jogo .hud-medidor { min-width: 0; }
 #jogo .hud-topo { display: flex; align-items: baseline; gap: 0.35rem; margin: 0 0 0.2rem; font-variant-numeric: lining-nums tabular-nums; }
-#jogo .hud-rotulo { font: 600 var(--fs-min)/1 var(--texto); text-transform: uppercase; letter-spacing: 0.12em; color: var(--tinta-suave); }
+#jogo .hud-rotulo { font: 600 var(--fs-min)/1 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
 #jogo .hud-valor { font: 600 1.45rem/1 var(--texto); color: var(--tinta); font-variant-numeric: lining-nums tabular-nums; }
 #jogo .hud-max { font-size: 0.9rem; color: var(--tinta-suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #jogo .hud-medidor .barra-pequena { display: block; width: 100%; height: 0.6rem; }
@@ -2596,7 +2596,7 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
   display: grid; grid-template-columns: auto auto; justify-content: start; align-items: baseline; gap: 0 0.45rem;
   padding: 0.5rem 0.6rem !important; border: 1px solid var(--filete) !important;
 }
-.gravura .atributo-nome { grid-column: 1 / -1; font: 600 var(--fs-min)/1.2 var(--texto); text-transform: uppercase; letter-spacing: 0.1em; color: var(--tinta-suave); }
+.gravura .atributo-nome { grid-column: 1 / -1; font: 600 var(--fs-min)/1.2 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
 .gravura .atributo-valor { font: 600 1.9rem/1 var(--texto); color: var(--tinta); font-variant-numeric: lining-nums; }
 .gravura .atributo-mod { padding: 0.05rem 0.4rem; border: 1px solid var(--carmim); color: var(--carmim); font: 600 0.9rem/1.2 var(--texto); font-variant-numeric: lining-nums; }
 .gravura .atributo-celula small { grid-column: 1 / -1; margin-top: 0.2rem; font-size: var(--fs-min); line-height: 1.3; color: var(--tinta-suave); }
@@ -2692,7 +2692,7 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
 .gravura .catalog-option-classe > .classe-emblema { grid-row: span 4; margin-top: 0.15rem; }
 .gravura .catalog-option-classe > :not(.classe-emblema) { grid-column: 2; }
 .gravura .classe-emblema .inv-icone { width: 1.8rem; height: 1.8rem; }
-.gravura .classe-dado { margin-left: 0.3rem; font: 600 var(--fs-min)/1 var(--texto); text-transform: uppercase; letter-spacing: 0.1em; color: var(--tinta-suave); vertical-align: 0.15em; }
+.gravura .classe-dado { margin-left: 0.3rem; font: 600 var(--fs-min)/1 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); vertical-align: 0.15em; }
 
 /* Login: a gravura pintada abre o livro, com a promessa do jogo em uma linha. */
 #auth .auth-gravura { margin: 0.8rem 0 0.2rem; }
@@ -2847,7 +2847,7 @@ html.rolagem-travada body { overflow: hidden; }
 
 /* 1d — ordem de iniciativa no painel de combate: nome, valor e de quem é a vez. */
 #jogo .cena-iniciativa { margin-top: 0.5rem; }
-#jogo .cena-iniciativa-titulo { margin: 0; font: 600 var(--fs-min)/1.4 var(--texto); text-transform: uppercase; letter-spacing: 0.12em; color: var(--tinta-suave); }
+#jogo .cena-iniciativa-titulo { margin: 0; font: 600 var(--fs-min)/1.4 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
 #jogo .cena-iniciativa-ordem { display: flex; flex-wrap: wrap; gap: 0.25rem 0.5rem; margin: 0.2rem 0 0; padding: 0; list-style: none; counter-reset: ini; }
 #jogo .cena-iniciativa-ordem li { counter-increment: ini; padding: 0.1rem 0.5rem; border: 1px solid var(--filete); font-variant-numeric: lining-nums; }
 #jogo .cena-iniciativa-ordem li::before { content: counter(ini) ". "; color: var(--tinta-suave); }
@@ -2878,7 +2878,7 @@ html.rolagem-travada body { overflow: hidden; }
 dialog.loja .loja-cabecalho > .fechar-loja {
   display: inline-flex; align-items: center; gap: 0.4rem; flex: none; margin: 0; min-height: 2.75rem; padding: 0 0.8rem;
   border: 1px solid var(--filete); background: var(--papel); color: var(--tinta); text-decoration: none;
-  font: 600 var(--fs-min)/1 var(--texto); text-transform: uppercase; letter-spacing: 0.08em;
+  font: 600 var(--fs-min)/1 var(--texto); text-transform: none; letter-spacing: 0.01em;
 }
 dialog.loja .loja-cabecalho > .fechar-loja:hover { border-color: var(--tinta); }
 dialog.loja .fechar-loja svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
@@ -2926,7 +2926,7 @@ dialog.loja .loja-abas [role=tab][hidden] { display: none; }
 .gravura .loja-runas .loja-ajuda[open] { padding-bottom: 0.6rem; }
 .gravura .loja-ajuda-resumo {
   display: flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; cursor: pointer; list-style: none;
-  font: 600 var(--fs-min)/1.2 var(--texto); text-transform: uppercase; letter-spacing: 0.08em; color: var(--ouro-texto);
+  font: 600 var(--fs-min)/1.2 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--ouro-texto);
 }
 .gravura .loja-ajuda-resumo::-webkit-details-marker { display: none; }
 .gravura .loja-ajuda-resumo::before { content: "▸"; display: inline-block; transition: transform 150ms ease-out; }
@@ -3032,7 +3032,7 @@ dialog.loja .loja-abas[data-continua-esq="true"][data-continua-dir="true"] {
 .gravura .inv-det-perigo { display: grid; gap: 0.35rem; justify-items: start; margin-top: 1.1rem; padding-top: 0.7rem; border-top: 1px dashed color-mix(in srgb, var(--carmim) 45%, var(--filete)); }
 .gravura .botao-perigo {
   min-height: 2.75rem; margin: 0; padding: 0.4rem 1rem; border: 1px solid var(--carmim); background: transparent; color: var(--carmim);
-  font: 600 0.95rem/1 var(--texto); text-transform: uppercase; letter-spacing: 0.08em;
+  font: 600 0.95rem/1 var(--texto); text-transform: none; letter-spacing: 0.01em;
 }
 .gravura .botao-perigo:hover:not(:disabled) { background: var(--carmim); color: var(--carmim-tinta); }
 .gravura .botao-perigo:disabled { border-style: dashed; border-color: var(--filete); color: var(--tinta-suave); cursor: not-allowed; }
@@ -3239,7 +3239,7 @@ img.arte-ia { overflow: hidden; }
 .gravura .tec-hub { --tec-cor: var(--filete); display: grid; gap: 0.75rem; }
 .gravura .tec-hub p, .gravura .tec-folha p { margin: 0; }
 .gravura .tec-ico { width: 1em; height: 1em; fill: currentColor; flex: none; }
-.gravura .tec-rotulo { margin: 0; font: 600 var(--fs-min)/1.2 var(--texto); letter-spacing: 0.14em; text-transform: uppercase; color: var(--tinta-suave); }
+.gravura .tec-rotulo { margin: 0; font: 600 var(--fs-min)/1.2 var(--texto); letter-spacing: 0.01em; text-transform: none; color: var(--tinta-suave); }
 .gravura .tec-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.45rem; }
 .gravura .tec-cab-nota, .gravura .tec-salvo { font: italic 0.9rem/1.2 var(--titulo-italico); color: var(--tinta-suave); white-space: nowrap; }
 .gravura .tec-salvo[data-estado="ok"]::before { content: "\2713\00a0"; font-style: normal; }
@@ -3250,7 +3250,7 @@ img.arte-ia { overflow: hidden; }
 /* Resumo e abas internas. */
 .gravura .tec-resumo { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; }
 .gravura .tec-resumo:empty { display: none; }
-.gravura .tec-conta { font: 600 var(--fs-min)/1.3 var(--texto); letter-spacing: 0.12em; text-transform: uppercase; color: var(--tinta-suave); }
+.gravura .tec-conta { font: 600 var(--fs-min)/1.3 var(--texto); letter-spacing: 0.01em; text-transform: none; color: var(--tinta-suave); }
 .gravura .tec-conta b { margin-left: 0.2rem; font: 400 1.15rem/1 var(--titulo); letter-spacing: 0; text-transform: none; color: var(--tinta); }
 .gravura .tec-abas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--tinta); }
 .gravura .tec-abas .tec-aba {
@@ -3282,7 +3282,7 @@ img.arte-ia { overflow: hidden; }
 .gravura .tec-cera[data-gratis="true"] { background: radial-gradient(circle at 38% 32%, #c9a24e 0, #a8822a 55%, #6e5418 100%); }
 
 /* Selo de estado da carta. */
-.gravura .tec-estado { display: inline-block; padding: 0.22rem 0.4rem; border: 1px solid var(--sepia); border-radius: 2px; font: 600 0.75rem/1 var(--texto); letter-spacing: 0.1em; text-transform: uppercase; color: var(--sepia); white-space: nowrap; }
+.gravura .tec-estado { display: inline-block; padding: 0.22rem 0.4rem; border: 1px solid var(--sepia); border-radius: 2px; font: 600 0.75rem/1 var(--texto); letter-spacing: 0.01em; text-transform: none; color: var(--sepia); white-space: nowrap; }
 .gravura .tec-estado[data-estado="preparada"] { background: var(--tinta); border-color: var(--tinta); color: var(--papel); }
 .gravura .tec-estado[data-estado="descoberta"] { background: color-mix(in srgb, var(--ouro) 22%, transparent); border-color: var(--ouro); color: var(--ouro-texto); }
 .gravura .tec-estado[data-estado="bloqueada"], .gravura .tec-estado[data-estado="sem_pergaminho"] { border-style: dashed; border-color: var(--filete); color: var(--tinta-suave); }
@@ -3347,7 +3347,7 @@ img.arte-ia { overflow: hidden; }
 .gravura .tec-hub .tec-vaga-livre {
   border: 1.5px dashed color-mix(in srgb, var(--filete) 75%, transparent); color: var(--tinta-suave);
   background: repeating-linear-gradient(135deg, transparent 0 6px, rgb(138 108 76 / 8%) 6px 7px);
-  font: 600 0.75rem/1.2 var(--texto); letter-spacing: 0.1em; text-transform: uppercase;
+  font: 600 0.75rem/1.2 var(--texto); letter-spacing: 0.01em; text-transform: none;
 }
 .gravura .tec-vaga-mais { display: grid; place-items: center; width: 1.7rem; height: 1.7rem; border: 1px solid var(--filete); border-radius: 50%; }
 .gravura .tec-vaga-mais .tec-ico { fill: none; stroke: currentColor; stroke-width: 1.6; }
@@ -3403,7 +3403,7 @@ img.arte-ia { overflow: hidden; }
 .gravura .tec-fatos { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr)); margin: 0; border: 1px solid var(--tinta); }
 .gravura .tec-fatos > div { padding: 0.4rem 0.5rem; border-left: 1px solid var(--tinta); text-align: center; }
 .gravura .tec-fatos > div:first-child { border-left: 0; }
-.gravura .tec-fatos dt { font: 600 0.75rem/1.2 var(--texto); letter-spacing: 0.14em; text-transform: uppercase; color: var(--tinta-suave); }
+.gravura .tec-fatos dt { font: 600 0.75rem/1.2 var(--texto); letter-spacing: 0.01em; text-transform: none; color: var(--tinta-suave); }
 .gravura .tec-fatos dd { margin: 0.1rem 0 0; font: 400 1.05rem/1.15 var(--titulo); color: var(--tinta); }
 .gravura .tec-det-descricao { font: italic 1rem/1.4 var(--titulo-italico); color: var(--tinta); }
 .gravura .tec-det-texto { font-size: 0.95rem; line-height: 1.4; color: var(--tinta-suave); }
@@ -3460,7 +3460,7 @@ dialog.tec-folha::backdrop { background: rgb(27 20 13 / 55%); }
 .gravura .tec-retrato img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; }
 .gravura .tec-mestre-textos { display: grid; gap: 0.15rem; min-width: 0; }
 .gravura .tec-mestre-nome { font: 400 1.1rem/1.15 var(--titulo); color: var(--tinta); }
-.gravura .tec-mestre-local { font: 600 0.75rem/1.2 var(--texto); letter-spacing: 0.12em; text-transform: uppercase; color: var(--tinta-suave); }
+.gravura .tec-mestre-local { font: 600 0.75rem/1.2 var(--texto); letter-spacing: 0.01em; text-transform: none; color: var(--tinta-suave); }
 .gravura .tec-mestre-fala { font: italic 0.92rem/1.3 var(--titulo-italico); color: var(--tinta-suave); }
 .gravura .tec-aula { display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 0; border-top: 1px dotted var(--filete); }
 .gravura .tec-aulas { margin-top: 0.5rem; }
@@ -3556,7 +3556,7 @@ dialog.tec-folha::backdrop { background: rgb(27 20 13 / 55%); }
   .gravura .tec-topo-nome { font: 600 1.15rem/1.1 var(--titulo); font-variant: small-caps; letter-spacing: 0.02em; overflow-wrap: anywhere; }
   .gravura .tec-topo-linha { font: italic 400 0.85rem/1.25 var(--texto); color: var(--tinta-suave); }
   .gravura .tec-topo-pe { font: 400 0.85rem/1.2 var(--texto); color: var(--carmim, #8c1d18); }
-  .gravura .tec-topo-contas { display: grid; justify-items: end; gap: 0.2rem; font: 400 0.78rem/1.1 var(--titulo); letter-spacing: 0.08em; text-transform: uppercase; }
+  .gravura .tec-topo-contas { display: grid; justify-items: end; gap: 0.2rem; font: 400 0.78rem/1.1 var(--titulo); letter-spacing: 0.01em; text-transform: none; }
   .gravura .tec-topo-conta b { font-size: 1rem; letter-spacing: 0; }
 }
 .gravura .tec-hub .tec-cab .tec-tentar { min-height: 2.75rem; padding: 0.3rem 0.7rem; font-size: 0.9rem; }
@@ -3650,7 +3650,7 @@ html:has(dialog:modal), html:has(dialog:modal) body { overflow: hidden; }
 /* Item 5: aviso suave de atributo, início de combate e último golpe. */
 .gravura .aviso-suave:not([hidden]) { margin: 0.5rem 0 0; padding: 0.35rem 0.6rem; border-left: 2px solid var(--ouro); font: italic 0.95rem/1.4 var(--titulo-italico); color: var(--tinta-suave); }
 #log .combate-comeca { margin: 0.75rem 0 0.25rem; font: 400 1.05rem/1.2 var(--titulo); font-variant: small-caps; letter-spacing: 0.06em; color: var(--carmim); }
-.cena-inimigo .cena-inimigo-ultimo { margin: 0.2rem 0 0; font: 600 var(--fs-min)/1.2 var(--texto); letter-spacing: 0.08em; text-transform: uppercase; color: var(--carmim); }
+.cena-inimigo .cena-inimigo-ultimo { margin: 0.2rem 0 0; font: 600 var(--fs-min)/1.2 var(--texto); letter-spacing: 0.01em; text-transform: none; color: var(--carmim); }
 @media (prefers-reduced-motion: no-preference) { #log .combate-comeca { animation: tela-entra 260ms ease-out; } }
 
 /* Item 6: dica de teclado só com teclado; chevron de voltar das Técnicas maior; "narrador escrevendo"
