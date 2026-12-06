@@ -410,29 +410,50 @@
             <header class="etapa-cabecalho">
               <p class="etapa-contador">Etapa I de V</p>
               <h3 id="etapa-1-titulo" tabindex="-1">Identidade</h3>
-              <p class="etapa-intro">Quem é o protagonista desta história. Descreva o herói que você imagina e deixe o registro sugerir a ficha, ou escreva tudo à mão.</p>
+              <p class="etapa-intro">Três decisões e você já joga: nome, arquétipo e classe. O resto dá para personalizar agora, nas etapas, ou depois, na ficha.</p>
             </header>
+            <section class="folio folio-nome cartao-heroi" aria-labelledby="folio-nome">
+              <h4 id="folio-nome" class="visually-hidden">Nome e retrato</h4>
+              <figure id="ficha-retrato" class="retrato" aria-live="polite"></figure>
+              <div class="cartao-heroi-campos">
+                <label for="nome"><span class="decisao-numero" aria-hidden="true">1</span> Nome</label>
+                <div class="nome-linha">
+                  <input id="nome" name="nome" required maxlength="40" autocomplete="off" placeholder="Nome do herói" aria-describedby="nome-erro">
+                  <button type="button" id="gerar-nome" class="botao-contorno" aria-label="Gerar um nome">Gerar</button>
+                </div>
+                <p id="nome-erro" class="campo-erro" hidden>Dê um nome ao seu herói para continuar.</p>
+                <p id="nome-protegido" class="aviso-regra" role="status" hidden></p>
+                <label for="conceito">Conceito <span class="rotulo-opcional">(opcional)</span></label>
+                <textarea id="conceito" name="conceito" maxlength="400" rows="2" placeholder="Em uma ou duas frases, quem é e o que busca"></textarea>
+              </div>
+            </section>
             <section class="folio folio-invocacao" aria-labelledby="folio-invocacao">
-              <h4 id="folio-invocacao">Invocação</h4>
-              <label for="quero-texto">Quero ser tal personagem</label>
-              <input id="quero-texto" maxlength="120" autocomplete="off" placeholder="Descreva o herói, sem precisar do nome">
-              <button type="button" id="quero" class="botao-contorno">Sugerir ficha</button>
+              <h4 id="folio-invocacao"><span class="decisao-numero" aria-hidden="true">2</span> Arquétipo</h4>
+              <p class="folio-dica">Escolha um estilo e a ficha vem pronta: raça, origem, classe e atributos.</p>
+              <div id="arquetipos-rapidos" class="arquetipos-rapidos" role="group" aria-label="Arquétipos sugeridos"></div>
+              <button type="button" id="arquetipos-mais" class="link" aria-expanded="false">Ver todos os arquétipos</button>
+              <div class="quero-linha">
+                <label for="quero-texto">Ou descreva o herói que você imagina</label>
+                <div class="nome-linha">
+                  <input id="quero-texto" maxlength="120" autocomplete="off" placeholder="Ex.: caçador que achou um grimório">
+                  <button type="button" id="quero" class="botao-contorno">Sugerir</button>
+                </div>
+              </div>
               <p id="quero-resultado" aria-live="polite"></p>
               <div id="arquetipo-opcoes" class="arquetipo-opcoes" hidden></div>
               <button type="button" id="nao-e-isso" class="link" hidden>Não é isso</button>
             </section>
-            <section class="folio folio-nome" aria-labelledby="folio-nome">
-              <h4 id="folio-nome">Nome e retrato</h4>
-              <label for="nome">Nome</label>
-              <input id="nome" name="nome" required maxlength="40" autocomplete="off" placeholder="Como o mundo vai chamá-lo" aria-describedby="nome-erro">
-              <p id="nome-erro" class="campo-erro" hidden>Dê um nome ao seu herói para continuar.</p>
-              <p id="nome-protegido" class="aviso-regra" role="status" hidden></p>
+            <section class="folio folio-classe-rapida" aria-labelledby="folio-classe-rapida">
+              <h4 id="folio-classe-rapida"><span class="decisao-numero" aria-hidden="true">3</span> Classe</h4>
+              <p class="folio-dica">O arquétipo já escolhe uma; troque se quiser.</p>
+              <div id="classe-rapida" class="classe-rapida" role="group" aria-label="Classe"></div>
+            </section>
+            <p id="criacao-rapida-erro" class="campo-erro" role="alert" hidden></p>
+            <details class="folio personalizar">
+              <summary>Personalizar <span class="personalizar-texto">Retrato, corpo, referência e história. Opcional; dá para mudar depois.</span></summary>
               <div class="retrato-bloco">
-                <figure id="ficha-retrato" class="retrato" aria-live="polite"></figure>
-                <div>
-                  <p class="retrato-rotulo">Retrato</p>
-                  <div id="ficha-retrato-seletor"></div>
-                </div>
+                <p class="retrato-rotulo">Retrato</p>
+                <div id="ficha-retrato-seletor"></div>
               </div>
               <fieldset class="corpo-escolha" id="ficha-corpo">
                 <legend>Corpo do boneco no inventário</legend>
@@ -447,13 +468,8 @@
                 <div id="ficha-referencia-resultados" class="reference-results" aria-live="polite"></div>
                 <p id="ficha-referencia-selecionada" class="muted" hidden></p>
               </details>
-            </section>
-            <section class="folio" aria-labelledby="folio-cronica">
-              <h4 id="folio-cronica">Conceito</h4>
-              <label for="conceito">Em uma ou duas frases, quem é e o que busca</label>
-              <textarea id="conceito" name="conceito" maxlength="400"></textarea>
-              <details class="historia-convite">
-                <summary>História e personalidade <span class="historia-convite-texto">Opcional, mas deixa o narrador mais fiel ao seu herói.</span></summary>
+              <div class="historia-convite">
+                <p class="historia-convite-titulo">História e personalidade <span class="historia-convite-texto">Opcional, mas deixa o narrador mais fiel ao seu herói.</span></p>
                 <label for="procedencia">Procedência</label>
                 <input id="procedencia" name="procedencia" maxlength="120" data-conta-letras>
                 <label for="passado">Passado</label>
@@ -466,8 +482,8 @@
                 <textarea id="tracos-personalidade" name="tracosPersonalidade"></textarea>
                 <label for="comportamento">Características comportamentais</label>
                 <textarea id="comportamento" name="caracteristicasComportamentais" maxlength="200" data-conta-letras></textarea>
-              </details>
-            </section>
+              </div>
+            </details>
           </section>
 
           <section class="etapa" data-etapa="2" aria-labelledby="etapa-2-titulo" hidden>
@@ -480,8 +496,8 @@
               <h4 id="folio-raca">Raça</h4>
               <label for="raca">Raça</label>
               <select id="raca" name="raca" class="catalog-choice"></select>
+              <details class="catalog-picker" data-picker-for="raca" open><summary>Ver opções de raça</summary><div class="catalog-options"></div></details>
               <div class="catalog-selected-summary" data-selected-summary-for="raca" aria-live="polite"></div>
-              <details class="catalog-picker" data-picker-for="raca"><summary>Ver opções de raça</summary><div class="catalog-options"></div><ul class="catalog-preview" aria-live="polite"></ul></details>
               <label for="variante">Variante</label>
               <select id="variante" name="variante"></select>
             </section>
@@ -489,16 +505,16 @@
               <h4 id="folio-origem">Origem</h4>
               <label for="origem-id">Origem</label>
               <select id="origem-id" name="origemId" class="catalog-choice"></select>
+              <details class="catalog-picker" data-picker-for="origem-id" open><summary>Ver opções de origem</summary><div class="catalog-options"></div></details>
               <div class="catalog-selected-summary" data-selected-summary-for="origem-id" aria-live="polite"></div>
-              <details class="catalog-picker" data-picker-for="origem-id"><summary>Ver opções de origem</summary><div class="catalog-options"></div><ul class="catalog-preview" aria-live="polite"></ul></details>
               <input id="origem" name="origem" required maxlength="80" value="Mercenário" class="visually-hidden" tabindex="-1" aria-hidden="true">
             </section>
             <section class="folio" aria-labelledby="folio-traco">
               <h4 id="folio-traco">Traço de Destino</h4>
               <label for="traco">Traço de Destino</label>
               <select id="traco" name="traco" class="catalog-choice"></select>
+              <details class="catalog-picker" data-picker-for="traco" open><summary>Ver opções de Traço</summary><div class="catalog-options"></div></details>
               <div class="catalog-selected-summary" data-selected-summary-for="traco" aria-live="polite"></div>
-              <details class="catalog-picker" data-picker-for="traco"><summary>Ver opções de Traço</summary><div class="catalog-options"></div><ul class="catalog-preview" aria-live="polite"></ul></details>
               <p id="traco-aviso" class="aviso-regra" hidden></p>
             </section>
           </section>
@@ -513,19 +529,19 @@
               <h4 id="folio-classe">Classe</h4>
               <label for="classe">Classe</label>
               <select id="classe" name="classe" class="catalog-choice"></select>
+              <details class="catalog-picker" data-picker-for="classe" open><summary>Ver opções de classe</summary><div class="catalog-options"></div></details>
               <div class="catalog-selected-summary" data-selected-summary-for="classe" aria-live="polite"></div>
-              <details class="catalog-picker" data-picker-for="classe" open><summary>Ver opções de classe</summary><div class="catalog-options"></div><ul class="catalog-preview" aria-live="polite"></ul></details>
               <label for="subclasse">Subclasse</label>
               <select id="subclasse" name="subclasse" class="catalog-choice"></select>
+              <details class="catalog-picker" data-picker-for="subclasse" open><summary>Ver opções de subclasse</summary><div class="catalog-options"></div></details>
               <div class="catalog-selected-summary" data-selected-summary-for="subclasse" aria-live="polite"></div>
-              <details class="catalog-picker" data-picker-for="subclasse"><summary>Ver opções de subclasse</summary><div class="catalog-options"></div><ul class="catalog-preview" aria-live="polite"></ul></details>
             </section>
             <section class="folio" aria-labelledby="folio-via">
               <h4 id="folio-via">Via</h4>
               <label for="via">Via</label>
               <select id="via" name="via" class="catalog-choice"></select>
+              <details class="catalog-picker" data-picker-for="via" open><summary>Ver opções de Via</summary><div class="catalog-options"></div></details>
               <div class="catalog-selected-summary" data-selected-summary-for="via" aria-live="polite"></div>
-              <details class="catalog-picker" data-picker-for="via"><summary>Ver opções de Via</summary><div class="catalog-options"></div><ul class="catalog-preview" aria-live="polite"></ul></details>
               <p id="via-dica" class="muted" hidden></p>
               <p id="via-aviso" class="aviso-regra" hidden></p>
             </section>
@@ -544,18 +560,19 @@
             <fieldset class="folio livro-razao">
               <legend>Compra de pontos</legend>
               <p id="pontos">Pontos restantes: 27</p>
+              <p id="pontos-dica" class="aviso-suave" hidden>Todos os pontos estão distribuídos: para subir um atributo, diminua outro.</p>
               <p id="bonus-origem">Bônus da origem: +2 e +1</p>
-              <div class="atributo"><span id="rotulo-forca">Força</span><button type="button" data-step="forca" data-dir="-1" aria-label="Diminuir Força">−</button><input id="forca" data-attr type="number" min="8" max="15" value="15" aria-labelledby="rotulo-forca"><button type="button" data-step="forca" data-dir="1" aria-label="Aumentar Força">+</button><button type="button" data-bonus="forca" aria-label="Bônus da origem em Força">+2</button></div>
-              <div class="atributo"><span id="rotulo-agilidade">Agilidade</span><button type="button" data-step="agilidade" data-dir="-1" aria-label="Diminuir Agilidade">−</button><input id="agilidade" data-attr type="number" min="8" max="15" value="14" aria-labelledby="rotulo-agilidade"><button type="button" data-step="agilidade" data-dir="1" aria-label="Aumentar Agilidade">+</button><button type="button" data-bonus="agilidade" aria-label="Bônus da origem em Agilidade">+1</button></div>
-              <div class="atributo"><span id="rotulo-vigor">Vigor</span><button type="button" data-step="vigor" data-dir="-1" aria-label="Diminuir Vigor">−</button><input id="vigor" data-attr type="number" min="8" max="15" value="13" aria-labelledby="rotulo-vigor"><button type="button" data-step="vigor" data-dir="1" aria-label="Aumentar Vigor">+</button><button type="button" data-bonus="vigor" aria-label="Bônus da origem em Vigor">+0</button></div>
-              <div class="atributo"><span id="rotulo-percepcao">Percepção</span><button type="button" data-step="percepcao" data-dir="-1" aria-label="Diminuir Percepção">−</button><input id="percepcao" data-attr type="number" min="8" max="15" value="12" aria-labelledby="rotulo-percepcao"><button type="button" data-step="percepcao" data-dir="1" aria-label="Aumentar Percepção">+</button><button type="button" data-bonus="percepcao" aria-label="Bônus da origem em Percepção">+0</button></div>
-              <div class="atributo"><span id="rotulo-intelecto">Intelecto</span><button type="button" data-step="intelecto" data-dir="-1" aria-label="Diminuir Intelecto">−</button><input id="intelecto" data-attr type="number" min="8" max="15" value="10" aria-labelledby="rotulo-intelecto"><button type="button" data-step="intelecto" data-dir="1" aria-label="Aumentar Intelecto">+</button><button type="button" data-bonus="intelecto" aria-label="Bônus da origem em Intelecto">+0</button></div>
-              <div class="atributo"><span id="rotulo-essencia">Essência</span><button type="button" data-step="essencia" data-dir="-1" aria-label="Diminuir Essência">−</button><input id="essencia" data-attr type="number" min="8" max="15" value="8" aria-labelledby="rotulo-essencia"><button type="button" data-step="essencia" data-dir="1" aria-label="Aumentar Essência">+</button><button type="button" data-bonus="essencia" aria-label="Bônus da origem em Essência">+0</button></div>
+              <div class="atributo"><span id="rotulo-forca">Força</span><button type="button" data-step="forca" data-dir="-1" aria-label="Diminuir Força">−</button><input id="forca" data-attr type="number" min="8" max="15" value="15" aria-labelledby="rotulo-forca"><button type="button" data-step="forca" data-dir="1" aria-label="Aumentar Força">+</button><button type="button" data-bonus="forca" aria-label="Bônus da origem em Força">+2</button><output class="atributo-total" data-total-for="forca" aria-label="Total de Força"></output></div>
+              <div class="atributo"><span id="rotulo-agilidade">Agilidade</span><button type="button" data-step="agilidade" data-dir="-1" aria-label="Diminuir Agilidade">−</button><input id="agilidade" data-attr type="number" min="8" max="15" value="14" aria-labelledby="rotulo-agilidade"><button type="button" data-step="agilidade" data-dir="1" aria-label="Aumentar Agilidade">+</button><button type="button" data-bonus="agilidade" aria-label="Bônus da origem em Agilidade">+1</button><output class="atributo-total" data-total-for="agilidade" aria-label="Total de Agilidade"></output></div>
+              <div class="atributo"><span id="rotulo-vigor">Vigor</span><button type="button" data-step="vigor" data-dir="-1" aria-label="Diminuir Vigor">−</button><input id="vigor" data-attr type="number" min="8" max="15" value="13" aria-labelledby="rotulo-vigor"><button type="button" data-step="vigor" data-dir="1" aria-label="Aumentar Vigor">+</button><button type="button" data-bonus="vigor" aria-label="Bônus da origem em Vigor">+0</button><output class="atributo-total" data-total-for="vigor" aria-label="Total de Vigor"></output></div>
+              <div class="atributo"><span id="rotulo-percepcao">Percepção</span><button type="button" data-step="percepcao" data-dir="-1" aria-label="Diminuir Percepção">−</button><input id="percepcao" data-attr type="number" min="8" max="15" value="12" aria-labelledby="rotulo-percepcao"><button type="button" data-step="percepcao" data-dir="1" aria-label="Aumentar Percepção">+</button><button type="button" data-bonus="percepcao" aria-label="Bônus da origem em Percepção">+0</button><output class="atributo-total" data-total-for="percepcao" aria-label="Total de Percepção"></output></div>
+              <div class="atributo"><span id="rotulo-intelecto">Intelecto</span><button type="button" data-step="intelecto" data-dir="-1" aria-label="Diminuir Intelecto">−</button><input id="intelecto" data-attr type="number" min="8" max="15" value="10" aria-labelledby="rotulo-intelecto"><button type="button" data-step="intelecto" data-dir="1" aria-label="Aumentar Intelecto">+</button><button type="button" data-bonus="intelecto" aria-label="Bônus da origem em Intelecto">+0</button><output class="atributo-total" data-total-for="intelecto" aria-label="Total de Intelecto"></output></div>
+              <div class="atributo"><span id="rotulo-essencia">Essência</span><button type="button" data-step="essencia" data-dir="-1" aria-label="Diminuir Essência">−</button><input id="essencia" data-attr type="number" min="8" max="15" value="8" aria-labelledby="rotulo-essencia"><button type="button" data-step="essencia" data-dir="1" aria-label="Aumentar Essência">+</button><button type="button" data-bonus="essencia" aria-label="Bônus da origem em Essência">+0</button><output class="atributo-total" data-total-for="essencia" aria-label="Total de Essência"></output></div>
               <p id="atributos-aviso" class="aviso-regra" hidden></p>
               <p id="atributos-classe-aviso" class="aviso-suave" role="status" hidden></p>
             </fieldset>
-            <section class="folio" aria-labelledby="folio-resultado">
-              <h4 id="folio-resultado">Resultado</h4>
+            <section class="folio resultado-vivo" aria-labelledby="folio-resultado">
+              <h4 id="folio-resultado">Em combate</h4>
               <div id="atributos-resultado" aria-live="polite"></div>
             </section>
           </section>
@@ -568,8 +585,8 @@
             </header>
             <div id="revisao-pendencias" class="revisao-pendencias" role="alert" hidden></div>
             <div id="revisao-ficha" aria-live="polite"></div>
-            <section id="quero-revisao" class="detalhamento folio" aria-labelledby="quero-revisao-titulo">
-              <h4 id="quero-revisao-titulo">Números e suas fontes</h4>
+            <details id="quero-revisao" class="detalhamento folio ver-contas">
+              <summary id="quero-revisao-titulo">Ver contas <span class="ver-contas-texto">Números e suas fontes</span></summary>
               <p id="quero-origem-build" class="muted"></p>
               <h5>Atributos</h5>
               <ul id="quero-atributos" data-detalhamento-atributos></ul>
@@ -577,13 +594,13 @@
               <ul id="quero-estatisticas" data-detalhamento-estatisticas></ul>
               <h5>Perícias proficientes</h5>
               <ul id="quero-pericias" data-detalhamento-pericias></ul>
-            </section>
+            </details>
           </section>
         </div>
 
         <aside class="criacao-resumo" aria-label="Resumo das escolhas">
           <details id="resumo-detalhes">
-            <summary>Seu herói até aqui</summary>
+            <summary>Seu herói até aqui <span id="resumo-linha" class="resumo-linha"></span></summary>
             <div class="resumo-corpo">
               <figure id="resumo-retrato" class="retrato" aria-hidden="true"></figure>
               <p id="resumo-nome" class="resumo-nome">Sem nome</p>
@@ -596,6 +613,7 @@
       <footer class="colofao">
         <button type="button" id="etapa-voltar" class="botao-secundario">Voltar</button>
         <button type="submit" id="confirmar-ficha" class="botao-selo">Continuar</button>
+        <button type="button" id="criar-rapido" class="botao-selo">Criar herói</button>
         <button type="button" id="fechar-ficha" class="link">Cancelar</button>
       </footer>
     </form>
