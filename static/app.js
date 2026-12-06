@@ -4691,7 +4691,14 @@ function medidorHud(tipo, rotulo, valor, maximo, extra) {
   caixa.append(barraPequena(valor, maximo, rotulo + " " + valor + " de " + maximo), topo);
   // Mudou desde o último turno: a barra pisca uma vez (subiu ou desceu), sem parágrafo explicando.
   const anterior = hudAnterior[tipo];
-  if (anterior != null && anterior !== valor) caixa.dataset.mudou = valor > anterior ? "sobe" : "desce";
+  if (anterior != null && anterior !== valor) {
+    caixa.dataset.mudou = valor > anterior ? "sobe" : "desce";
+    // A barra parte do valor anterior e desliza até o novo (UX-5: animação do HUD; o CSS faz a transição).
+    const cheio = caixa.querySelector(".barra-pequena > span");
+    const destino = cheio.style.width;
+    cheio.style.width = Math.max(0, Math.min(100, (anterior / Math.max(1, maximo)) * 100)) + "%";
+    requestAnimationFrame(() => requestAnimationFrame(() => { cheio.style.width = destino; }));
+  }
   hudAnterior[tipo] = valor;
   return caixa;
 }
