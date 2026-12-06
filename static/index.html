@@ -114,16 +114,19 @@
       <button type="button" id="campanha-rolando-voltar" class="botao-selo">Voltar para a mesa</button>
     </section>
     <section id="boas-vindas" class="boas-vindas" aria-labelledby="boas-vindas-titulo" hidden>
-      <h2 id="boas-vindas-titulo">Boas-vindas ao RPG Multiverso</h2>
-      <p>Aqui você cria um herói e vive missões narradas: escreva o que ele faz, os dados decidem e a história responde.</p>
-      <p><strong>Comece pela primeira missão:</strong> crie ou escolha seu herói e toque em Jogar.</p>
-      <button type="button" id="boas-vindas-fechar" class="link">Fechar</button>
+      <p><strong id="boas-vindas-titulo">Boas-vindas ao RPG Multiverso!</strong> <span>Comece pela primeira missão: crie ou escolha seu herói e toque em Jogar.</span></p>
+      <button type="button" id="boas-vindas-fechar" class="fechar-dialogo" aria-label="Fechar boas-vindas">×</button>
     </section>
     <section id="pendencias" class="pendencias" aria-labelledby="pendencias-titulo" aria-live="polite" hidden>
       <h2 id="pendencias-titulo" class="visually-hidden">Ações pendentes</h2>
       <ul id="pendencias-lista"></ul>
     </section>
     <div role="tabpanel" id="tela-herois" class="lobby-tela" aria-labelledby="tela-tab-herois">
+    <nav class="atalhos-home" aria-label="Outros modos de jogo">
+      <button type="button" data-ir-tela="saga"><strong>Saga</strong><span>A campanha longa, em atos</span></button>
+      <button type="button" data-ir-tela="duelos"><strong>Duelos</strong><span>Desafie outros jogadores</span></button>
+      <button type="button" data-ir-tela="grupo"><strong>Campanha em grupo</strong><span>Jogue com amigos na mesma mesa</span></button>
+    </nav>
     <div class="herois-fila">
       <h2 id="sec-personagens">Seus heróis</h2>
       <div id="personagens" class="cards"></div>
@@ -144,6 +147,12 @@
         </div>
         <div class="hub-cabecalho-acoes">
           <button type="button" id="hub-perfil" class="link" aria-label="Perfil do herói">Perfil</button>
+          <details class="menu-mais hub-menu">
+            <summary aria-label="Mais ações do herói">⋯</summary>
+            <div class="menu-mais-lista">
+              <button type="button" id="hub-apagar" class="link hub-apagar">Apagar personagem</button>
+            </div>
+          </details>
         </div>
       </header>
       <div role="tablist" aria-label="Hub do personagem">
@@ -176,45 +185,53 @@
         <div id="prep-mapa" class="prep-mapa" aria-label="Prévia do mapa da missão"></div>
           <fieldset id="prep-dificuldade" class="prep-dificuldade">
             <legend>Dificuldade</legend>
-            <label><input type="radio" name="prep-dificuldade" value="normal" checked> <strong>Normal</strong> <span class="muted">Caído e estável, os inimigos recuam e você se levanta com 1 PV.</span></label>
-            <label><input type="radio" name="prep-dificuldade" value="implacavel"> <strong>Implacável · +50% de XP</strong> <span class="muted">Os inimigos seguem atacando quem está caído (regra do SRD): cair costuma virar derrota.</span></label>
+            <div class="chips-escolha">
+              <label class="chip-escolha"><input type="radio" name="prep-dificuldade" value="normal" checked> <strong>Normal</strong></label>
+              <label class="chip-escolha"><input type="radio" name="prep-dificuldade" value="implacavel"> <strong>Implacável · +50% de XP</strong></label>
+            </div>
+            <p class="muted prep-dif-regra" data-dif="normal">Caído e estável, os inimigos recuam e você se levanta com 1 PV.</p>
+            <p class="muted prep-dif-regra" data-dif="implacavel">Os inimigos seguem atacando quem está caído (regra do SRD): cair costuma virar derrota.</p>
           </fieldset>
-          <button type="button" id="prep-iniciar" class="botao-selo">Preparar e iniciar</button>
+          <div class="acao-fixa prep-acao"><button type="button" id="prep-iniciar" class="botao-selo">Preparar e iniciar</button></div>
         </div>
       </div>
       <div role="tabpanel" id="hub-painel-treino" aria-labelledby="hub-tab-treino" hidden>
         <h3>Treino e arena</h3>
-        <p>
-          <label for="treino-nivel">Nível</label>
-          <select id="treino-nivel">
-            <option value="5">5</option>
-            <option value="11">11</option>
-            <option value="17">17</option>
-          </select>
-          <label for="treino-dif">Dificuldade</label>
-          <select id="treino-dif">
-            <option value="aprendiz">Aprendiz</option>
-            <option value="padrao" selected>Padrão</option>
-            <option value="mestre">Mestre</option>
-          </select>
-          <label for="treino-tipo">Oponente</label>
-          <select id="treino-tipo">
-            <option value="espelho">Espelho</option>
-            <option value="tanque">Tanque</option>
-            <option value="dano">Dano</option>
-            <option value="controle">Controle</option>
-            <option value="conjurador">Conjurador</option>
-            <option value="transformador">Transformador</option>
-          </select>
-          <button type="button" id="treinar">Treinar</button>
-          <button type="button" id="arena">Arena</button>
-        </p>
+        <div class="treino-escolhas">
+          <div class="treino-campo">
+            <label for="treino-nivel">Nível</label>
+            <select id="treino-nivel" class="select-chips">
+              <option value="5">5</option>
+              <option value="11">11</option>
+              <option value="17">17</option>
+            </select>
+          </div>
+          <div class="treino-campo">
+            <label for="treino-dif">Dificuldade</label>
+            <select id="treino-dif" class="select-chips">
+              <option value="aprendiz">Aprendiz</option>
+              <option value="padrao" selected>Padrão</option>
+              <option value="mestre">Mestre</option>
+            </select>
+          </div>
+          <div class="treino-campo">
+            <label for="treino-tipo">Oponente</label>
+            <select id="treino-tipo" class="select-chips">
+              <option value="espelho">Espelho</option>
+              <option value="tanque">Tanque</option>
+              <option value="dano">Dano</option>
+              <option value="controle">Controle</option>
+              <option value="conjurador">Conjurador</option>
+              <option value="transformador">Transformador</option>
+            </select>
+          </div>
+        </div>
+        <div class="treino-acoes acao-fixa">
+          <button type="button" id="treinar" class="botao-selo">Treinar</button>
+          <button type="button" id="arena" class="botao-contorno">Arena</button>
+        </div>
         <pre id="treino-log" aria-live="polite"></pre>
       </div>
-      <!-- Ação destrutiva no fim do hub, longe da barra de baixo e do polegar (pede confirmação). -->
-      <footer class="hub-rodape">
-        <button type="button" id="hub-apagar" class="link hub-apagar">Apagar personagem</button>
-      </footer>
     </section>
     </div>
     <div role="tabpanel" id="tela-saga" class="lobby-tela" aria-labelledby="tela-tab-saga" hidden>
@@ -267,22 +284,29 @@
       <div class="duelos-acoes">
         <form id="desafio-form" class="duelo-cartao">
           <h3>Desafiar um jogador</h3>
-          <p class="muted">Por turnos: cada um joga quando puder (prazo de 24 h por jogada). Até 5 amistosos abertos.</p>
+          <details class="regra-curta">
+            <summary>Por turnos, 24 h por jogada <span class="regra-curta-icone" aria-hidden="true">?</span><span class="visually-hidden">: ver regras</span></summary>
+            <p>Cada um joga quando puder (prazo de 24 h por jogada). Até 5 amistosos abertos. O convite fica 24 h esperando a resposta. Use o nome de usuário de quem quer desafiar (o que aparece no perfil, não o do herói).</p>
+          </details>
           <label for="desafio-nome">Nome do jogador</label>
-          <input id="desafio-nome" maxlength="24" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+          <input id="desafio-nome" maxlength="24" autocomplete="off" autocapitalize="none" spellcheck="false" required list="desafio-sugestoes" placeholder="Nome de usuário">
+          <datalist id="desafio-sugestoes"></datalist>
           <label for="desafio-personagem">Seu personagem</label>
           <select id="desafio-personagem" required></select>
           <button type="submit">Enviar desafio</button>
           <div class="desafio-recentes" aria-labelledby="desafio-recentes-titulo">
             <h4 id="desafio-recentes-titulo">Adversários recentes</h4>
             <ul id="desafio-recentes-lista" class="desafio-recentes-lista"></ul>
-            <p id="desafio-recentes-vazio" class="muted">Ainda não há adversários. Escreva o nome de usuário de quem quer desafiar (o nome que aparece no perfil, não o do herói). O convite fica 24 h esperando a resposta.</p>
+            <p id="desafio-recentes-vazio" class="muted">Ainda não há adversários recentes.</p>
           </div>
         </form>
         <section id="ranqueada" class="duelo-cartao" aria-labelledby="ranqueada-titulo">
           <h3 id="ranqueada-titulo">Ranqueada</h3>
           <div id="ranqueada-resumo" class="placa-ranqueada" aria-live="polite"></div>
-          <p class="muted">Um duelo ranqueado por vez. A ficha entra na faixa de nível 5, 11 ou 17. Vitória vale 1 gema; 5 gemas sobem a divisão.</p>
+          <details class="regra-curta">
+            <summary>Vitória vale 1 gema; 5 gemas sobem a divisão <span class="regra-curta-icone" aria-hidden="true">?</span><span class="visually-hidden">: ver regras</span></summary>
+            <p>Um duelo ranqueado por vez. A ficha entra na faixa de nível 5, 11 ou 17. Vitória vale 1 gema; 5 gemas sobem a divisão.</p>
+          </details>
           <div id="ranqueada-entrada">
             <label for="ranqueada-personagem">Personagem</label>
             <select id="ranqueada-personagem"></select>
@@ -301,7 +325,10 @@
     <div role="tabpanel" id="tela-grupo" class="lobby-tela" aria-labelledby="tela-tab-grupo" hidden>
     <h2 id="sec-grupo">Campanha em grupo</h2>
     <section id="grupo" aria-label="Campanhas em grupo">
-      <p class="muted">De 2 a 6 heróis na mesma história, ao vivo: cada um escreve a ação e marca pronto; quando todos estão prontos, o mestre rola os dados de cada um e narra a rodada.</p>
+      <details class="regra-curta">
+        <summary>De 2 a 6 heróis na mesma história, ao vivo <span class="regra-curta-icone" aria-hidden="true">?</span><span class="visually-hidden">: como funciona</span></summary>
+        <p>Cada um escreve a ação e marca pronto; quando todos estão prontos, o mestre rola os dados de cada um e narra a rodada.</p>
+      </details>
       <div id="grupo-discord" class="grupo-discord" hidden></div>
       <div class="duelos-acoes">
         <form id="grupo-form" class="duelo-cartao" novalidate>
@@ -311,16 +338,25 @@
           <p id="grupo-historia-info" class="muted"></p>
           <label for="grupo-personagem">Seu personagem</label>
           <select id="grupo-personagem" required></select>
-          <label for="grupo-convidados">Convidar já (opcional: nomes separados por vírgula)</label>
-          <input id="grupo-convidados" maxlength="200" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="ex.: sasa, teemo">
+          <label for="grupo-convidados">Convidar já (opcional)</label>
+          <input id="grupo-convidados" maxlength="200" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Nomes de usuário, separados por vírgula">
+          <div id="grupo-convite-chips" class="convite-chips" role="group" aria-label="Seus amigos: toque para convidar" hidden></div>
           <p class="muted">Na sala você chama amigos com 1 clique ou manda um código pelo WhatsApp.</p>
           <div id="grupo-form-erro" class="grupo-form-erro" role="alert" hidden></div>
           <button type="submit">Criar sala</button>
         </form>
+        <div class="grupo-coluna">
+          <form id="amigos-codigo-form" class="duelo-cartao">
+            <h3>Entrar numa sala</h3>
+            <label for="amigos-codigo">Código de convite (6 letras)</label>
+            <input id="amigos-codigo" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ex.: KRTWMA" required>
+            <button type="submit">Entrar na sala</button>
+          </form>
+          <h3>Suas mesas</h3>
+          <ul id="grupo-lista" class="duelos-lista"></ul>
+          <p id="grupo-vazio" class="muted">Nenhuma mesa ainda. Abra uma e chame o grupo.</p>
+        </div>
       </div>
-      <h3>Suas mesas</h3>
-      <ul id="grupo-lista" class="duelos-lista"></ul>
-      <p id="grupo-vazio" class="muted">Nenhuma mesa ainda. Abra uma e chame o grupo.</p>
     </section>
     </div>
     <div role="tabpanel" id="tela-amigos" class="lobby-tela" aria-labelledby="tela-tab-amigos" hidden>
@@ -330,15 +366,12 @@
       <div class="duelos-acoes amigos-acoes">
         <form id="amigos-form" class="duelo-cartao">
           <h3>Adicionar amigo</h3>
-          <label for="amigos-nome">Nome do jogador</label>
-          <input id="amigos-nome" maxlength="24" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="ex.: sasa" required>
-          <button type="submit">Mandar pedido</button>
-        </form>
-        <form id="amigos-codigo-form" class="duelo-cartao">
-          <h3>Entrar numa sala</h3>
-          <label for="amigos-codigo">Código de convite (6 letras)</label>
-          <input id="amigos-codigo" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ex.: KRTWMA" required>
-          <button type="submit">Entrar na sala</button>
+          <label for="amigos-nome">Nome de usuário</label>
+          <div class="busca-linha">
+            <input id="amigos-nome" type="search" maxlength="24" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Quem você quer adicionar?" required>
+            <button type="submit">Adicionar</button>
+          </div>
+          <p class="muted">Tem um código de sala? Use em Campanha.</p>
         </form>
       </div>
       <section id="amigos-recebidos-caixa" class="amigos-bloco" hidden>
