@@ -286,3 +286,288 @@ dialog.mp-tela-cheia { width: 100vw; max-width: none; }
 }
 /* Zoom do mapa com alvo de 48 px. */
 .mp .mp-zoom-botao, .mp .mp-zoom-fora .mp-zoom-botao, .mp-tela-corpo .mp .mp-zoom-botao { width: var(--toque-fino); height: var(--toque-fino); min-height: var(--toque-fino); }
+
+/* =====================================================================
+   UX-2 — Criação de personagem: caminho rápido primeiro.
+   Etapa I é um cartão de herói com três decisões (nome, arquétipo, classe) e "Criar herói";
+   as outras etapas viram cartões de toque; Atributos mostram o resultado na própria linha;
+   a Revisão é um cartão só, com "Ver contas" fechado.
+   ===================================================================== */
+
+/* Folha mais larga no computador (antes ≈ 1020 px). */
+@media (min-width: 60rem) {
+  #ficha-dialog { width: min(76rem, calc(100% - 4rem)); }
+}
+/* O resumo lateral não repete o cartão de herói (etapa I) nem a revisão (etapa V). */
+#ficha-dialog:is([data-etapa="1"], [data-etapa="5"]) .criacao-resumo { display: none; }
+@media (min-width: 60rem) {
+  #ficha-dialog:is([data-etapa="1"], [data-etapa="5"]) .criacao-corpo { grid-template-columns: minmax(0, 1fr); }
+}
+/* No celular o resumo é uma barra: nome e classe na própria linha fechada. */
+.criacao-resumo summary { gap: 0.5rem; }
+.criacao-resumo .resumo-linha { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 0.95rem/1.2 var(--texto); font-style: normal; color: var(--tinta-suave); }
+.criacao-resumo details[open] .resumo-linha { display: none; }
+@media (max-width: 40rem) {
+  .criacao-resumo details { margin-top: 0.5rem; }
+  .criacao-resumo summary { min-height: var(--toque); font-size: 0.98rem; }
+}
+
+/* Número de cada decisão do caminho rápido. */
+.gravura .decisao-numero {
+  display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; margin-right: 0.35rem;
+  border-radius: 50%; background: var(--carmim); color: var(--carmim-tinta);
+  font: italic 0.85rem/1 var(--titulo-italico); letter-spacing: 0; vertical-align: 0.1em;
+}
+.gravura .folio-dica { margin: 0.1rem 0 0.5rem; color: var(--tinta-suave); font-size: 0.95rem; }
+.gravura .rotulo-opcional { text-transform: none; letter-spacing: 0; font-weight: 400; font-style: italic; }
+.gravura #ficha .folio > h4 { display: flex; align-items: center; margin: 0 0 0.2rem; }
+
+/* Cartão de herói: retrato + nome (com "Gerar") + conceito. */
+.gravura .cartao-heroi {
+  display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 0.75rem 1.25rem; align-items: start;
+  margin-top: 1rem; padding: 1rem; border: 1px solid var(--filete); border-left: 2px solid var(--ouro);
+}
+.gravura .cartao-heroi .retrato { width: 6.5rem; margin: 0; }
+.gravura .cartao-heroi-campos { min-width: 0; }
+.gravura .cartao-heroi-campos label { display: flex; align-items: center; }
+.gravura .nome-linha { display: flex; align-items: flex-end; gap: 0.5rem; }
+.gravura .nome-linha > input { flex: 1 1 auto; min-width: 0; }
+.gravura .nome-linha > button { flex: none; min-height: var(--toque-fino); }
+.gravura .folio-nome .cartao-heroi-campos #nome { margin-top: 0.25rem; font-size: 1.5rem; text-align: left; }
+.gravura .cartao-heroi #conceito { min-height: 3.2rem; }
+@media (max-width: 30rem) {
+  .gravura .cartao-heroi { grid-template-columns: 4.25rem minmax(0, 1fr); gap: 0.5rem 0.75rem; padding: 0.75rem; }
+  .gravura .cartao-heroi .retrato { width: 4.25rem; }
+  .gravura .folio-nome .cartao-heroi-campos #nome { font-size: 1.25rem; }
+}
+
+/* Arquétipos e classes do caminho rápido: cartões de toque. No celular, duas fileiras que
+   rolam de lado (o cartão escolhido fica à vista); em telas maiores, grade. */
+.gravura .arquetipos-rapidos, .gravura .classe-rapida {
+  display: grid; gap: 0.5rem; margin: 0.25rem 0 0;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+}
+.gravura .arquetipo-cartao, .gravura .classe-cartao {
+  display: grid; align-content: start; gap: 0.1rem; margin: 0; padding: 0.6rem 0.75rem;
+  min-height: var(--toque-fino); min-width: 0;
+  border: 1px solid var(--filete); background: transparent; color: var(--tinta);
+  text-align: left; text-transform: none; letter-spacing: 0; cursor: pointer;
+}
+.gravura .arquetipo-cartao strong, .gravura .classe-cartao strong { font: 400 1.08rem/1.2 var(--titulo); color: var(--tinta); }
+.gravura .arquetipo-cartao small { font: 600 var(--fs-min)/1.2 var(--texto); text-transform: uppercase; letter-spacing: 0.1em; color: var(--carmim); }
+.gravura .arquetipo-cartao span, .gravura .classe-cartao span:not(.classe-emblema):not(.opcao-monograma) {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  font: 400 0.92rem/1.35 var(--texto); color: var(--tinta-suave);
+}
+.gravura .classe-cartao { grid-template-columns: auto minmax(0, 1fr); column-gap: 0.65rem; }
+.gravura .classe-cartao > .classe-emblema { grid-row: 1 / span 2; align-self: center; width: 2.6rem; height: 2.6rem; }
+.gravura .classe-cartao > strong, .gravura .classe-cartao > span:not(.classe-emblema) { grid-column: 2; }
+.gravura .arquetipo-cartao:hover, .gravura .classe-cartao:hover { border-color: var(--carmim); background: color-mix(in srgb, var(--carmim) 5%, transparent); }
+.gravura .arquetipo-cartao[aria-pressed="true"], .gravura .classe-cartao[aria-pressed="true"] {
+  border-color: var(--carmim); box-shadow: inset 0 0 0 1px var(--carmim);
+  background: color-mix(in srgb, var(--carmim) 8%, transparent);
+}
+.gravura .arquetipo-cartao:focus-visible, .gravura .classe-cartao:focus-visible { outline: 2px solid var(--foco); outline-offset: 2px; }
+.gravura #arquetipos-mais { margin: 0.25rem 0 0; padding: 0 0.25rem; }
+.gravura .quero-linha { margin-top: 0.75rem; }
+.gravura .folio-invocacao #quero-texto { font-size: 1.05rem; }
+.gravura .folio-invocacao #quero { margin-top: 0; }
+@media (max-width: 40rem) {
+  .gravura .arquetipos-rapidos, .gravura .classe-rapida {
+    grid-template-columns: none; grid-template-rows: repeat(2, auto); grid-auto-flow: column;
+    grid-auto-columns: minmax(11.5rem, 72%);
+    overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: thin;
+    margin-right: -1rem; padding: 0.15rem 1rem 0.4rem 0.15rem;
+  }
+  .gravura .arquetipo-cartao, .gravura .classe-cartao { scroll-snap-align: start; }
+}
+
+/* "Personalizar": retrato, corpo, referência e história; fechado por padrão. */
+.gravura details.personalizar > summary { display: flex; flex-wrap: wrap; align-items: center; row-gap: 0; min-height: var(--toque-fino); font: 400 1.2rem/1.2 var(--titulo); cursor: pointer; }
+.gravura details.personalizar > summary::after { content: "▾"; margin-left: 0.4rem; font-size: 0.9em; color: var(--carmim); }
+.gravura details.personalizar[open] > summary::after { content: "▴"; }
+.gravura details.personalizar > summary .personalizar-texto { flex-basis: 100%; padding-left: 1.4rem; font: italic 0.92rem/1.35 var(--titulo-italico); color: var(--tinta-suave); }
+.gravura .personalizar .retrato-bloco { display: block; margin-top: 0.5rem; }
+.gravura .personalizar .historia-convite { margin-top: 0.75rem; }
+.gravura .historia-convite-titulo { margin: 0; font: 400 1.1rem/1.25 var(--titulo); color: var(--tinta); }
+.gravura .historia-convite-titulo .historia-convite-texto { display: block; font: italic 0.92rem/1.35 var(--titulo-italico); color: var(--tinta-suave); }
+.gravura #criacao-rapida-erro:not([hidden]) { margin: 0.75rem 0 0; }
+
+/* Rodapé: na etapa I, "Criar herói" é o principal e "Detalhar" segue pelas etapas. */
+#ficha .colofao #criar-rapido { order: 2; }
+#ficha .colofao #confirmar-ficha { order: 1; }
+#ficha .colofao #fechar-ficha { order: 3; margin-left: auto; }
+#ficha .colofao #etapa-voltar { order: 0; }
+#ficha-dialog[data-etapa="1"] .colofao #confirmar-ficha { order: 1; }
+
+/* Etapas II e III: fileiras de cartões de toque; o select fica no formulário, escondido. */
+.gravura #ficha select.catalog-choice,
+.gravura #ficha label:is([for="raca"], [for="origem-id"], [for="traco"], [for="subclasse"]) {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.gravura #ficha .catalog-picker { display: block; }
+.gravura #ficha .catalog-picker > summary { display: none; }
+.gravura #ficha .catalog-options {
+  display: grid; gap: 0.5rem; margin-top: 0.4rem;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+}
+.gravura #ficha [data-picker-for="classe"] .catalog-options,
+.gravura #ficha [data-picker-for="via"] .catalog-options,
+.gravura #ficha [data-picker-for="subclasse"] .catalog-options { grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.5rem; }
+.gravura #ficha .catalog-option {
+  position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; column-gap: 0.6rem;
+  padding: 0.55rem 0.7rem; border: 1px solid var(--filete); background: transparent; min-height: var(--toque-fino);
+}
+.gravura #ficha .catalog-option:first-child { border-top: 1px solid var(--filete); }
+.gravura #ficha .catalog-option::before { content: none; }
+.gravura #ficha .catalog-option > .classe-emblema,
+.gravura #ficha .catalog-option > .opcao-monograma { grid-column: 1; grid-row: 1 / span 2; align-self: center; }
+.gravura #ficha .catalog-option > h4, .gravura #ficha .catalog-option > p { grid-column: 2; }
+.gravura #ficha .catalog-option h4 { font-size: 1.05rem; }
+.gravura #ficha .catalog-option[aria-current="true"] h4::after { content: none; }
+.gravura #ficha .catalog-option p {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  margin: 0.1rem 0 0; font-size: 0.9rem; line-height: 1.35;
+}
+.gravura .opcao-monograma {
+  display: inline-grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: 50%;
+  border: 1px solid var(--filete); box-shadow: inset 0 0 0 2px var(--papel), inset 0 0 0 3px var(--filete);
+  font: italic 1.05rem/1 var(--titulo-italico); color: var(--tinta-suave);
+}
+.gravura #ficha .catalog-option > .classe-emblema { width: 2.4rem; height: 2.4rem; }
+/* O botão cobre o cartão inteiro: tocar em qualquer lugar escolhe. */
+.gravura #ficha .catalog-option > .opcao-escolher {
+  position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0;
+  border: 0; background: transparent; box-shadow: none; color: transparent; font-size: 0; cursor: pointer;
+  text-decoration: none; z-index: 1;
+  grid-column: auto; grid-row: auto; /* com área de grade, o absoluto ficaria preso à coluna 2 */
+}
+.gravura #ficha .catalog-option > .opcao-escolher.opcao-selecionada { background: transparent; border: 0; cursor: default; }
+.gravura #ficha .catalog-option:hover { border-color: var(--carmim); background: color-mix(in srgb, var(--carmim) 5%, transparent); }
+.gravura #ficha .catalog-option:focus-within { outline: 2px solid var(--foco); outline-offset: 2px; }
+.gravura #ficha .catalog-option.catalog-option-atual {
+  border-color: var(--carmim); box-shadow: inset 0 0 0 1px var(--carmim);
+  background: color-mix(in srgb, var(--carmim) 8%, transparent);
+}
+.gravura #ficha .catalog-option.catalog-option-atual .opcao-monograma { border-color: var(--carmim); color: var(--carmim); box-shadow: inset 0 0 0 2px var(--papel), inset 0 0 0 3px var(--carmim); }
+/* Detalhe só do escolhido, logo abaixo da fileira. */
+.gravura #ficha .catalog-selected-summary:not(:empty) {
+  margin: 0.6rem 0 0; padding: 0.55rem 0.8rem; border-left: 2px solid var(--ouro);
+  background: color-mix(in srgb, var(--ouro) 7%, transparent);
+}
+.gravura .verbete-titulo { margin: 0 0 0.2rem; font: 400 1.1rem/1.2 var(--titulo); color: var(--tinta); }
+@media (max-width: 40rem) {
+  .gravura #ficha .catalog-options,
+  .gravura #ficha [data-picker-for="classe"] .catalog-options,
+  .gravura #ficha [data-picker-for="via"] .catalog-options,
+  .gravura #ficha [data-picker-for="subclasse"] .catalog-options { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .gravura #ficha .catalog-option { grid-template-columns: minmax(0, 1fr); padding: 0.5rem 0.6rem; }
+  .gravura #ficha .catalog-option > .classe-emblema,
+  .gravura #ficha .catalog-option > .opcao-monograma { display: none; }
+  .gravura #ficha .catalog-option > h4, .gravura #ficha .catalog-option > p { grid-column: 1; }
+  .gravura #ficha [data-picker-for="classe"] .catalog-option > .classe-emblema { display: inline-grid; grid-row: auto; width: 2rem; height: 2rem; margin-bottom: 0.2rem; }
+}
+
+/* Etapa IV: stepper de 48 px, total e modificador na própria linha, combate ao vivo ao lado. */
+.gravura #ficha .atributo { grid-template-columns: minmax(0, 1fr) auto auto auto auto 3.6rem; gap: 0.3rem; }
+.gravura #ficha .atributo button[data-step] { width: var(--toque-fino); min-width: var(--toque-fino); height: var(--toque-fino); min-height: var(--toque-fino); font-size: 1.35rem; }
+.gravura #ficha .atributo button[data-bonus] { min-height: var(--toque-fino); }
+.gravura #ficha .atributo input[type="number"] { width: 2.6rem; min-height: var(--toque-fino); }
+.gravura .atributo-total { display: grid; justify-items: center; line-height: 1; font-variant-numeric: lining-nums tabular-nums; }
+.gravura .atributo-total strong { font: 600 1.35rem/1 var(--texto); color: var(--tinta); }
+.gravura .atributo-total small { margin-top: 0.15rem; font: 600 0.9rem/1 var(--texto); color: var(--carmim); }
+.gravura #pontos-dica:not([hidden]) { margin: 0.4rem 0 0; }
+.gravura .resultado-vivo { border: 1px solid var(--filete); border-left: 2px solid var(--ouro); padding: 0.75rem 0.9rem; }
+.gravura .resultado-vivo .resultado-combate { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; margin: 0.4rem 0 0; padding: 0; list-style: none; }
+.gravura .resultado-combate li { display: grid; justify-items: center; padding: 0.45rem 0.2rem; border: 1px solid var(--filete); }
+.gravura .resultado-combate li span { font: 600 var(--fs-min)/1.2 var(--texto); text-transform: uppercase; letter-spacing: 0.1em; color: var(--tinta-suave); }
+.gravura .resultado-combate li strong { font: 400 1.6rem/1.1 var(--titulo); color: var(--tinta); font-variant-numeric: lining-nums; }
+.gravura .resultado-vivo .resultado-nota { margin: 0.35rem 0 0; font-size: var(--fs-min); }
+.gravura .resultado-vivo p.muted { margin: 0.5rem 0 0; font-size: 0.92rem; }
+#ficha .etapa[data-etapa="4"]:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); }
+#ficha .etapa[data-etapa="4"] > .resultado-vivo { order: -1; margin-top: 1rem; }
+#ficha .etapa[data-etapa="4"] > .etapa-cabecalho { order: -2; }
+@media (min-width: 48rem) {
+  #ficha .etapa[data-etapa="4"]:not([hidden]) { grid-template-columns: minmax(0, 1fr) 18rem; column-gap: 1.5rem; align-items: start; }
+  #ficha .etapa[data-etapa="4"] > .etapa-cabecalho { grid-column: 1 / -1; }
+  #ficha .etapa[data-etapa="4"] > .resultado-vivo { order: 0; grid-column: 2; grid-row: 2; position: sticky; top: 0.5rem; margin-top: 1.5rem; }
+  #ficha .etapa[data-etapa="4"] > .livro-razao { grid-column: 1; grid-row: 2; }
+}
+@media (max-width: 24rem) {
+  .gravura #ficha .atributo { grid-template-columns: minmax(0, 1fr) auto auto auto auto 2.6rem; gap: 0.15rem; }
+  .gravura #ficha .atributo span { font-size: 1rem; }
+  .gravura #ficha .atributo span::after { content: none; }
+  .gravura #ficha .atributo input[type="number"] { width: 2rem; }
+  .gravura #ficha .atributo button[data-bonus] { min-width: 2.3rem; margin-left: 0; }
+}
+
+/* Etapa V: um cartão de herói só; "Editar" por bloco; "Ver contas" fechado. */
+.gravura #revisao-ficha:not(:empty) { margin-top: 1rem; padding: 0 1rem 0.25rem; border: 1px solid var(--filete); border-left: 2px solid var(--ouro); }
+.gravura #revisao-ficha .revisao-bloco:last-child { border-bottom: 0; }
+.gravura .revisao-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.45rem 0 0; padding: 0; list-style: none; }
+.gravura .revisao-chips button {
+  min-height: var(--toque); margin: 0; padding: 0.2rem 0.7rem; border: 1px solid var(--filete); border-radius: 999px;
+  background: transparent; color: var(--tinta); font: 400 0.95rem/1.2 var(--texto); text-transform: none; letter-spacing: 0;
+}
+.gravura .revisao-chips li:first-child button { border-color: var(--carmim); color: var(--carmim); }
+.gravura .revisao-chips button:hover { background: color-mix(in srgb, var(--carmim) 6%, transparent); }
+.gravura details.ver-contas { margin-top: 1rem; }
+.gravura details.ver-contas > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.6rem; min-height: var(--toque-fino); font: 400 1.15rem/1.2 var(--titulo); color: var(--tinta); cursor: pointer; }
+.gravura details.ver-contas > summary::after { content: "▾"; color: var(--carmim); }
+.gravura details.ver-contas[open] > summary::after { content: "▴"; }
+.gravura details.ver-contas .ver-contas-texto { font: italic 0.92rem/1.35 var(--titulo-italico); color: var(--tinta-suave); }
+@media (max-width: 30rem) {
+  .gravura #revisao-ficha:not(:empty) { padding: 0 0.7rem 0.25rem; }
+  .gravura #revisao-ficha .revisao-identidade { grid-template-columns: 4.5rem minmax(0, 1fr); gap: 0.75rem; }
+  .gravura #revisao-ficha .revisao-identidade .retrato { width: 4.5rem; }
+}
+
+/* Indicador de progresso enxuto: no celular, só os numerais e o nome da etapa atual. */
+@media (max-width: 47.99rem) {
+  #ficha-dialog .etapas-progresso { margin: 0.4rem 0 0; }
+  #ficha-dialog.gravura .etapas-progresso .numeral { width: 1.75rem; height: 1.75rem; }
+}
+.gravura details.personalizar > summary::before, .gravura details.ver-contas > summary::before { content: none; }
+.gravura details.personalizar > summary .personalizar-texto { padding-left: 0; }
+/* "Criar herói" do caminho rápido com o mesmo selo do principal; "Detalhar" vira ação de apoio. */
+.gravura #criar-rapido { font: 400 1.15rem/1.2 var(--titulo); letter-spacing: 0.06em; padding: 0.65rem 1.5rem; min-width: 9rem; }
+#ficha-dialog.gravura[data-etapa="1"] #confirmar-ficha {
+  background: transparent; color: var(--tinta-suave); border-color: var(--filete); box-shadow: none;
+  font: 600 var(--fs-min)/1 var(--texto); text-transform: uppercase; letter-spacing: 0.12em; min-width: 0; padding: 0 1rem;
+}
+#ficha-dialog.gravura[data-etapa="1"] #confirmar-ficha:hover { background: color-mix(in srgb, var(--carmim) 7%, transparent); color: var(--carmim); }
+.gravura .rotulo-opcional { margin-left: 0.35rem; }
+/* Cabeçalho da folha mais baixo: o progresso e a etapa sobem. */
+@media (min-width: 40.01rem) {
+  #ficha-dialog .frontispicio { padding-top: 0.25rem; }
+  #ficha-dialog .frontispicio .vinheta { display: none; }
+  #ficha-dialog .frontispicio h2 { margin: 0.1rem 0 0; font-size: 1.9rem; }
+  #ficha-dialog form { padding-top: 1.25rem; }
+  #ficha-dialog .etapas-progresso { margin-top: 0.5rem; }
+}
+@media (max-width: 32rem) {
+  #ficha .colofao #criar-rapido { min-width: 0; flex: 1 1 auto; padding: 0.5rem 0.8rem; }
+  #ficha-dialog[data-etapa="1"] #confirmar-ficha { flex: 0 0 auto; padding: 0 0.7rem; }
+}
+.gravura details.personalizar > summary::after { order: 1; }
+.gravura details.personalizar > summary .personalizar-texto { order: 2; }
+.gravura #ficha .classe-dado { white-space: nowrap; }
+/* Celular: raça, origem e traço em fileiras de duas linhas que rolam de lado (antes, 3 mil px de lista). */
+@media (max-width: 40rem) {
+  .gravura #ficha :is([data-picker-for="raca"], [data-picker-for="origem-id"], [data-picker-for="traco"]) .catalog-options {
+    grid-template-columns: none; grid-template-rows: repeat(2, auto); grid-auto-flow: column;
+    grid-auto-columns: minmax(10.5rem, 46%);
+    overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: thin;
+    margin-right: -1rem; padding: 0.15rem 1rem 0.4rem 0.15rem;
+  }
+  .gravura #ficha :is([data-picker-for="raca"], [data-picker-for="origem-id"], [data-picker-for="traco"]) .catalog-option { scroll-snap-align: start; }
+}
+/* "Iniciativa" cabe numa linha mesmo em 360 px. */
+.gravura .resultado-combate li span { letter-spacing: 0.04em; white-space: nowrap; }
+@media (max-width: 24rem) { .gravura .resultado-combate li span { font-size: 0.72rem; letter-spacing: 0.02em; } }
+/* No toque, o hover não fica grudado num cartão que não foi escolhido. */
+@media (hover: none) {
+  .gravura #ficha .catalog-option:not(.catalog-option-atual):hover,
+  .gravura .arquetipo-cartao:not([aria-pressed="true"]):hover,
+  .gravura .classe-cartao:not([aria-pressed="true"]):hover { border-color: var(--filete); background: transparent; }
+}
