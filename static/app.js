@@ -194,6 +194,7 @@ function renderizarDetalhamento(detalhamento, raiz) {
     }
     const fontes = document.createElement("small");
     fontes.textContent = atributo.resumo;
+    item.title = atributo.resumo || "";
     item.append(fontes);
     atributosLista.append(item);
   });
@@ -1057,7 +1058,8 @@ function modoAcesso(modo) {
   ativarAba(criar ? "auth-tab-criar" : "auth-tab-entrar");
   document.querySelector("#auth-confirmar").hidden = !criar;
   document.querySelector("#senha2").required = criar;
-  document.querySelector("#auth-ajuda").hidden = !criar;
+  document.querySelector("#auth-ajuda-linha").hidden = !criar;
+  document.querySelector("#auth-esqueci").hidden = criar;
   conferirUsuario();
   document.querySelector("#senha").autocomplete = criar ? "new-password" : "current-password";
   document.querySelector("#auth-enviar").textContent = criar ? "Criar conta e entrar" : "Entrar";
@@ -1079,8 +1081,12 @@ function conferirUsuario() {
   const ajuda = document.querySelector("#auth-ajuda");
   ajuda.textContent = ruim && proibido
     ? "O caractere “" + proibido[0] + "” não é aceito. " + USUARIO_AVISO
-    : "De 3 a 24 letras, números ou _. É o nome que os outros jogadores veem nos duelos.";
+    : "3–24 caracteres: letras, números ou _";
   ajuda.dataset.erro = ruim ? "true" : "false";
+  // Contador no lugar da regra em duas linhas (UX-4): o limite fica à vista enquanto digita.
+  const contador = document.querySelector("#usuario-contador");
+  contador.textContent = valor.length + "/24";
+  contador.dataset.erro = valor.length > 24 || (valor.length > 0 && valor.length < 3) ? "true" : "false";
   return !ruim;
 }
 document.querySelector("#usuario").addEventListener("input", conferirUsuario);
@@ -3362,7 +3368,17 @@ function chipsDoSelect(select) {
     chip.type = "button";
     chip.className = "chip-escolha";
     chip.dataset.valor = opcao.value;
-    chip.textContent = opcao.textContent;
+    chip.textContent = opcao.dataset.curto || opcao.textContent;
+    if (opcao.dataset.curto) chip.title = opcao.textContent;
+    // Tinta (Aparência): amostra de cor clicável, com o nome ao lado (UX-4).
+    if (select.classList.contains("select-amostras")) {
+      chip.classList.add("amostra-cor");
+      chip.dataset.tinta = opcao.value;
+      const bolinha = document.createElement("span");
+      bolinha.className = "amostra-bolinha";
+      bolinha.setAttribute("aria-hidden", "true");
+      chip.prepend(bolinha);
+    }
     chip.addEventListener("click", () => {
       select.value = opcao.value;
       select.dispatchEvent(new Event("change", { bubbles: true }));
@@ -3371,6 +3387,8 @@ function chipsDoSelect(select) {
     grupo.append(chip);
   });
   select.addEventListener("change", marcar);
+  // Quem muda o select por fora (tema.js lê a tinta salva) também acende o chip certo.
+  grupo.marcar = marcar;
   select.classList.add("visually-hidden");
   select.tabIndex = -1;
   select.setAttribute("aria-hidden", "true");
@@ -3378,6 +3396,16 @@ function chipsDoSelect(select) {
   marcar();
 }
 document.querySelectorAll("select.select-chips").forEach(chipsDoSelect);
+// A Aparência abre empurrando a página para baixo, em vez de cobrir "Perfil" e "Sair" (UX-4).
+document.querySelectorAll("details.aparencia").forEach((caixa) => {
+  const painel = caixa.querySelector(".aparencia-painel");
+  const medir = () => {
+    document.body.style.setProperty("--aparencia-altura", caixa.open && painel ? painel.offsetHeight + "px" : "0px");
+    caixa.querySelectorAll(".chips-escolha").forEach((g) => g.marcar && g.marcar());
+  };
+  caixa.addEventListener("toggle", medir);
+  window.addEventListener("resize", () => { if (caixa.open) medir(); });
+});
 
 document.querySelector("#treinar").addEventListener("click", () => {
   lutar("/api/professor").catch((error) => say(error.message));
@@ -4103,10 +4131,14 @@ function preencherFichaAventura(ficha, mundo) {
 
   const track = document.querySelector("#ficha-aventura-trilha");
   track.replaceChildren();
-  (detail.trilhaNiveis || []).forEach((entry) => {
+  // Só o nível atual e o próximo (UX-4): antes a trilha listava os 20, quase todos "bloqueado".
+  const trilha = detail.trilhaNiveis || [];
+  const atual = trilha.filter((entry) => entry.desbloqueado).reduce((maior, entry) => Math.max(maior, entry.nivel), trilha.length ? trilha[0].nivel : 1);
+  trilha.filter((entry) => entry.nivel === atual || entry.nivel === atual + 1).forEach((entry) => {
     const item = document.createElement("li");
     item.dataset.unlocked = entry.desbloqueado ? "true" : "false";
-    item.textContent = "Nível " + entry.nivel + (entry.desbloqueado ? " · desbloqueado" : " · bloqueado");
+    item.dataset.posicao = entry.nivel === atual ? "atual" : "proximo";
+    item.textContent = (entry.nivel === atual ? "Agora · nível " : "Próximo · nível ") + entry.nivel;
     (entry.marcos || []).forEach((milestone) => {
       const description = document.createElement("small");
       description.textContent = milestone.nome + ": " + milestone.descricao
@@ -5374,3 +5406,10 @@ if (token) {
     .observe(lobbyEl, { attributes: true, attributeFilter: ["hidden"] });
   enviar();
 })();
+
+// "créditos" (Técnicas) e qualquer link para #credito-srd abrem a dobra "Licença SRD" do rodapé (UX-4).
+document.addEventListener("click", (event) => {
+  const link = event.target.closest && event.target.closest('a[href="#credito-srd"]');
+  const dobra = document.querySelector(".credito-srd-dobra");
+  if (link && dobra) dobra.open = true;
+});

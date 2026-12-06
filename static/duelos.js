@@ -756,7 +756,7 @@
       dialog.dataset.moldura = p.moldura || "simples";
       $("#perfil-nome").textContent = p.usuario;
       $("#perfil-titulo").textContent = p.titulo || "Sem título";
-      $("#perfil-bio").textContent = p.bio || (p.voce ? "Escreva uma bio no fim desta página." : "");
+      $("#perfil-bio").textContent = p.bio || (p.voce ? "Escreva uma bio em Editar perfil." : "");
       const primeiro = (p.personagens || [])[0];
       const fig = $("#perfil-retrato");
       if (window.rpgRetrato && primeiro) rpgRetrato.mostrar(fig, primeiro.retrato || null, { nome: primeiro.nome, racaId: primeiro.racaId, classeId: primeiro.classeId });
@@ -770,15 +770,35 @@
         ["Dias seguidos", e.diasSeguidos + " (melhor: " + e.melhorSequencia + ")"],
       ]);
       const conquistas = $("#perfil-conquistas");
-      conquistas.replaceChildren(...p.conquistas.map((a) => {
-        const li = el("li", { className: "conquista" });
+      // Medalhas (UX-4): selo com a inicial, raridade na cor da borda e barra de progresso nas que faltam.
+      const ganhas = p.conquistas.filter((a) => a.desbloqueada).length;
+      $("#perfil-conquistas-conta").textContent = ganhas + " de " + p.conquistas.length;
+      const ordenadas = p.conquistas.slice().sort((a, b) => Number(b.desbloqueada) - Number(a.desbloqueada)
+        || (b.progresso || 0) / Math.max(1, b.alvo || 1) - (a.progresso || 0) / Math.max(1, a.alvo || 1));
+      conquistas.replaceChildren(...ordenadas.map((a) => {
+        const li = el("li", { className: "conquista medalha" });
         li.dataset.raridade = a.raridade;
         li.dataset.desbloqueada = a.desbloqueada ? "true" : "false";
-        li.append(
+        const selo = el("span", { className: "medalha-selo", textContent: a.desbloqueada ? (a.titulo || "?").charAt(0) : "" });
+        selo.setAttribute("aria-hidden", "true");
+        const corpo = el("div", { className: "medalha-corpo" });
+        corpo.append(
           el("strong", { textContent: a.titulo }),
           el("span", { className: "conquista-raridade", textContent: RARIDADES[a.raridade] || a.raridade }),
-          el("small", { textContent: a.descricao + (a.desbloqueada ? " · " + quando(a.em) : " · " + a.progresso + "/" + a.alvo) }),
+          el("small", { textContent: a.descricao + (a.desbloqueada ? " · " + quando(a.em) : "") }),
         );
+        if (!a.desbloqueada) {
+          const alvo = Math.max(1, a.alvo || 1);
+          const feito = Math.min(alvo, a.progresso || 0);
+          const barra = el("span", { className: "barra-vida medalha-barra" });
+          barra.setAttribute("role", "img");
+          barra.setAttribute("aria-label", feito + " de " + alvo);
+          const cheio = el("span");
+          cheio.style.width = Math.round((100 * feito) / alvo) + "%";
+          barra.append(cheio);
+          corpo.append(barra, el("small", { className: "medalha-conta", textContent: feito + "/" + alvo }));
+        }
+        li.append(selo, corpo);
         return li;
       }));
       const lista = $("#perfil-personagens");
@@ -788,7 +808,9 @@
         return el("li", {}, [botao]);
       }));
       const form = $("#perfil-editar");
-      form.hidden = !p.voce;
+      // Editar perfil em aba própria (UX-4): só aparece no seu perfil; abre sempre na aba Perfil.
+      $("#perfil-abas").hidden = !p.voce;
+      if (!dialog.open || !p.voce) abaPerfil("ver");
       if (p.voce && p.opcoes) {
         $("#perfil-campo-titulo").replaceChildren(el("option", { value: "", textContent: "Sem título" }), ...p.opcoes.titulos.map((t) => el("option", { value: t.id, textContent: t.titulo })));
         $("#perfil-campo-titulo").value = p.tituloId || "";
@@ -824,6 +846,16 @@
       say(error.message);
     }
   }
+
+  function abaPerfil(qual) {
+    const editar = qual === "editar";
+    $("#perfil-tab-ver").setAttribute("aria-selected", editar ? "false" : "true");
+    $("#perfil-tab-editar").setAttribute("aria-selected", editar ? "true" : "false");
+    $("#perfil-painel-ver").hidden = editar;
+    $("#perfil-editar").hidden = !editar;
+  }
+  $("#perfil-tab-ver").addEventListener("click", () => abaPerfil("ver"));
+  $("#perfil-tab-editar").addEventListener("click", () => abaPerfil("editar"));
 
   $("#perfil-editar").addEventListener("submit", async (event) => {
     event.preventDefault();

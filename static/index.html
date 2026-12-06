@@ -25,7 +25,7 @@
       <summary>Aparência</summary>
       <div class="aparencia-painel">
         <label for="tinta">Tinta</label>
-        <select id="tinta">
+        <select id="tinta" class="select-chips select-amostras">
           <option value="sepia">Sépia</option>
           <option value="carmim">Carmim</option>
           <option value="violeta">Violeta</option>
@@ -33,12 +33,12 @@
         </select>
         <button type="button" id="alternar-tema">Modo escuro</button>
         <label for="mesa-qualidade">Dados neste aparelho</label>
-        <select id="mesa-qualidade">
-          <option value="auto">Automático (ajusta sozinho)</option>
-          <option value="alta">Alta (sombras, vidro e estúdio)</option>
-          <option value="media">Média (celular: reflexo e faíscas)</option>
-          <option value="baixa">Leve (aparelho fraco)</option>
-          <option value="2d">Sem 3D (cartões 2D)</option>
+        <select id="mesa-qualidade" class="select-chips">
+          <option value="auto" data-curto="Automático">Automático (ajusta sozinho)</option>
+          <option value="alta" data-curto="Alta">Alta (sombras, vidro e estúdio)</option>
+          <option value="media" data-curto="Média">Média (celular: reflexo e faíscas)</option>
+          <option value="baixa" data-curto="Leve">Leve (aparelho fraco)</option>
+          <option value="2d" data-curto="Sem 3D">Sem 3D (cartões 2D)</option>
         </select>
         <p id="mesa-qualidade-ativa" class="opcoes-nota" aria-live="polite"></p>
         <label for="mesa-volume">Som dos dados</label>
@@ -68,15 +68,19 @@
     <form id="auth-form" role="tabpanel" aria-labelledby="auth-tab-entrar" data-modo="entrar">
       <label for="usuario">Usuário</label>
       <input id="usuario" name="usuario" required minlength="3" maxlength="24" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="auth-ajuda">
-      <p id="auth-ajuda" class="auth-ajuda" hidden>De 3 a 24 letras, números ou _. É o nome que os outros jogadores veem nos duelos.</p>
+      <p id="auth-ajuda-linha" class="auth-ajuda-linha" hidden><span id="auth-ajuda" class="auth-ajuda">3–24 caracteres: letras, números ou _</span> <output id="usuario-contador" class="usuario-contador" for="usuario" aria-live="off">0/24</output></p>
       <label for="senha" id="senha-rotulo">Sua senha</label>
       <input id="senha" name="senha" type="password" required minlength="6" maxlength="72" autocomplete="current-password">
       <div id="auth-confirmar" hidden>
         <label for="senha2">Repita a nova senha</label>
         <input id="senha2" name="senha2" type="password" minlength="6" maxlength="72" autocomplete="new-password">
       </div>
+      <details id="auth-esqueci" class="auth-esqueci">
+        <summary>Esqueci a senha</summary>
+        <p>O jogo não guarda e-mail, então não dá para mandar um link de recuperação. Chame a equipe no <a href="https://discord.gg/CQ2ncYJWU" target="_blank" rel="noopener noreferrer">Discord</a> com o seu nome de usuário que a gente ajuda a recuperar a conta.</p>
+      </details>
       <p id="auth-erro" class="auth-erro" role="alert"></p>
-      <button type="submit" id="auth-enviar" class="botao-selo">Entrar</button>
+      <button type="submit" id="auth-enviar" class="botao-selo auth-enviar-cheio">Entrar</button>
     </form>
     <div class="auth-comunidade">
       <a class="auth-grupo-flutuante auth-grupo-discord" href="https://discord.gg/CQ2ncYJWU" target="_blank" rel="noopener noreferrer" aria-label="Entrar no servidor do Discord (abre em nova aba)">
@@ -925,10 +929,10 @@
       <h2 id="feedback-titulo">Enviar feedback</h2>
       <p class="muted">Achou um bug, tem uma melhoria ou uma ideia? Se você estiver numa aventura, ela vai junto para a gente entender o contexto.</p>
       <label for="feedback-tipo">Tipo</label>
-      <select id="feedback-tipo">
-        <option value="bug">Bug (algo deu errado)</option>
-        <option value="melhoria">Melhoria (algo pode ficar melhor)</option>
-        <option value="ideia">Ideia (algo novo)</option>
+      <select id="feedback-tipo" class="select-chips">
+        <option value="bug" data-curto="Bug">Bug (algo deu errado)</option>
+        <option value="melhoria" data-curto="Melhoria">Melhoria (algo pode ficar melhor)</option>
+        <option value="ideia" data-curto="Ideia">Ideia (algo novo)</option>
       </select>
       <label for="feedback-texto">O que aconteceu ou o que você sugere</label>
       <textarea id="feedback-texto" required minlength="5" maxlength="2000" rows="6"></textarea>
@@ -981,12 +985,18 @@
         <h2 id="perfil-nome">Perfil</h2>
         <p id="perfil-bio" class="muted"></p>
       </div>
-      <button type="button" id="perfil-fechar">Fechar</button>
+      <button type="button" id="perfil-fechar" class="fechar-dialogo" aria-label="Fechar perfil">×</button>
     </header>
+    <div role="tablist" id="perfil-abas" class="perfil-abas" aria-label="Perfil">
+      <button type="button" role="tab" id="perfil-tab-ver" aria-controls="perfil-painel-ver" aria-selected="true">Perfil</button>
+      <button type="button" role="tab" id="perfil-tab-editar" aria-controls="perfil-editar" aria-selected="false">Editar perfil</button>
+    </div>
+    <div role="tabpanel" id="perfil-painel-ver" aria-labelledby="perfil-tab-ver">
     <section><h3>Registro</h3><dl id="perfil-estatisticas" class="perfil-numeros"></dl></section>
-    <section><h3>Conquistas</h3><ul id="perfil-conquistas" class="conquistas"></ul></section>
+    <section><h3>Conquistas <small id="perfil-conquistas-conta" class="perfil-conquistas-conta"></small></h3><ul id="perfil-conquistas" class="conquistas medalhas"></ul></section>
     <section><h3>Personagens</h3><ul id="perfil-personagens" class="perfil-personagens"></ul></section>
-    <form id="perfil-editar" hidden>
+    </div>
+    <form id="perfil-editar" role="tabpanel" aria-labelledby="perfil-tab-editar" hidden>
       <h3>Editar perfil</h3>
       <label for="perfil-campo-titulo">Título</label>
       <select id="perfil-campo-titulo"></select>
@@ -1099,7 +1109,10 @@
     </section>
   </dialog>
   <footer>
+    <details class="credito-srd-dobra">
+    <summary>Licença SRD</summary>
     <p class="credito-srd" id="credito-srd">Regras traduzidas e adaptadas. This work includes material from the System Reference Document 5.2 (“SRD 5.2”) by Wizards of the Coast LLC, available at <a href="https://www.dndbeyond.com/srd" rel="noopener noreferrer" target="_blank">dndbeyond.com/srd</a>. The SRD 5.2 is licensed under the <a href="https://creativecommons.org/licenses/by/4.0/legalcode" rel="noopener noreferrer" target="_blank">Creative Commons Attribution 4.0 International License</a>.</p>
+    </details>
   </footer>
   <script src="/static/foco-modal.js?v=1"></script>
   <script src="/static/confirmar.js?v=3"></script>
