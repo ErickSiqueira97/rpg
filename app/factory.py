@@ -900,12 +900,18 @@ def create_app(
         body = await _body(request)
         text = str(body.get("texto") or "")
         normalized = normalize_quero(text)
+        selected_id = str(body.get("arquetipo_id") or "")
+        # Cartão de arquétipo do caminho rápido: escolhe sem texto (e sem aprender apelido).
+        if selected_id and not normalized and not body.get("nao_e_isso"):
+            build = choose_archetype(selected_id)
+            if build is None:
+                return _erro(400, "arquetipo", "Esse arquétipo não existe.")
+            return build
         if not normalized:
             return _erro(400, "quero", "Diga o que você quer ser, em uma frase.")
         if body.get("nao_e_isso"):
             store.forget_learned_archetype(user.id, normalized)
             return archetype_choices()
-        selected_id = str(body.get("arquetipo_id") or "")
         if selected_id:
             build = choose_archetype(selected_id)
             if build is None:

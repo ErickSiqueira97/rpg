@@ -286,6 +286,8 @@ function atualizarPontos() {
   document.querySelectorAll("[data-bonus]").forEach((button) => {
     button.dataset.permitido = button.disabled ? "false" : "true";
   });
+  const dicaPontos = document.querySelector("#pontos-dica");
+  if (dicaPontos) dicaPontos.hidden = !(validAttributes && budget - cost === 0);
   avisarAtributoDaClasse();
   // Resultado da etapa IV acompanha cada + e − na hora; o motor confirma quando a compra fecha.
   if (typeof etapaAtual !== "undefined" && etapaAtual === 4) {
@@ -442,7 +444,10 @@ function atualizarResumoSelecionado(type, selected, element) {
     dd.textContent = valor;
     lista.append(dt, dd);
   });
-  element.append(lista);
+  const titulo = document.createElement("p");
+  titulo.className = "verbete-titulo";
+  titulo.textContent = typeof selected === "string" ? selected : selected.nome;
+  element.append(titulo, lista);
 }
 
 // Emblema de cada classe nos cartões da criação: a arma ou o objeto que define o ofício,
@@ -453,6 +458,79 @@ const EMBLEMA_CLASSE = {
   invocador: "anel", devoto: "mitra", idolo: "plumas", cozinheiro_de_batalha: "frigideira",
 };
 
+// Uma linha de descrição por classe, dentro do próprio cartão (UX-2). Só texto de exibição:
+// as regras da classe continuam vindo do catálogo.
+const DESCRICAO_CLASSE = {
+  espadachim: "Duelista de lâmina que vence pela técnica e pelo controle da distância.",
+  furioso: "Força bruta na linha de frente: muita vida e golpes pesados.",
+  punho_de_aura: "Artista marcial ágil que luta de mãos nuas e libera aura nos golpes.",
+  sombra: "Furtivo e veloz: ataca de surpresa e some antes da resposta.",
+  cacador: "Rastreador que estuda a presa e acerta de longe.",
+  sentinela: "Protetor de escudo que segura a linha e cuida de quem está atrás.",
+  exorcista: "Ocultista que canaliza pactos e forças sombrias contra o inimigo.",
+  grimorista: "Mago estudioso que molda os elementos em feitiços de área e controle.",
+  alquimista: "Inventor de compostos: bombas, remédios e misturas que viram a luta.",
+  desperto: "Poder inato que desperta no sangue: sopros, dons e mutações.",
+  invocador: "Chama criaturas, sombras e feras para lutar ao seu lado.",
+  devoto: "Fé que cura os aliados e queima os inimigos com energia radiante.",
+  idolo: "Presença de palco que inspira os aliados e distrai os inimigos.",
+  cozinheiro_de_batalha: "Suporte que transforma ingredientes em refeições de vigor e vantagem.",
+  artifice: "Engenhoso com armaduras, armas de fogo e autômatos.",
+};
+
+// O que cabe no cartão: uma linha curta. O verbete completo aparece só para o escolhido.
+function linhaCurta(type, item) {
+  if (!item || typeof item !== "object") return "";
+  if (type === "classe") return DESCRICAO_CLASSE[item.id] || "";
+  if (type === "raca" && item.papel) return item.papel;
+  if (type === "origem-id" && item.talento) return "Talento: " + item.talento;
+  if (type === "traco" && item.beneficio) {
+    return item.id === "dom_singular" && efeitoDomSingular ? efeitoDomSingular.beneficio : item.beneficio;
+  }
+  if (type === "via" && item.atributo) return nomeAtributo(item.atributo) + " · " + item.dano;
+  if (type === "subclasse" && item.foco) return item.resumo || item.foco;
+  return item.resumo || "";
+}
+
+function emblemaDaOpcao(type, item) {
+  const tipoArte = { classe: "classes", via: "vias" }[type];
+  const P = window.rpgInventario && rpgInventario.pecas;
+  const baseArte = P && tipoArte && typeof item === "object" ? P.arteDe(tipoArte, item.id) : null;
+  // Classe e Via com emblema: a gravura aprovada (static/arte-ia.js) ou, na falta dela, o ícone SVG.
+  if (P && typeof item === "object" && (type === "classe" || baseArte)) {
+    P.garantirIcones();
+    const emblema = document.createElement("span");
+    emblema.className = "inv-moldura inv-medalha classe-emblema";
+    emblema.dataset.raridade = "raro";
+    const svgEmblema = () => P.icone(EMBLEMA_CLASSE[item.id] || "espada");
+    if (baseArte) {
+      emblema.dataset.arte = "ia";
+      emblema.append(P.imagemArte(baseArte, 64, "", svgEmblema));
+    } else {
+      emblema.append(svgEmblema());
+    }
+    return emblema;
+  }
+  // Sem gravura: monograma no mesmo medalhão de papel (inicial do nome).
+  const nome = typeof item === "string" ? item : item.nome || "";
+  const mono = document.createElement("span");
+  mono.className = "opcao-monograma";
+  mono.setAttribute("aria-hidden", "true");
+  mono.textContent = nome.replace(/^(Sem|Nenhum)\b.*/, "—").charAt(0).toUpperCase();
+  return mono;
+}
+
+// Trilho que rola de lado (celular): o cartão escolhido fica à vista, sem mexer na rolagem vertical.
+function rolarParaEscolhido(trilho, cartao) {
+  if (!trilho || !cartao || trilho.scrollWidth <= trilho.clientWidth + 1) return;
+  const inicio = cartao.offsetLeft - trilho.offsetLeft;
+  if (inicio < trilho.scrollLeft || inicio + cartao.offsetWidth > trilho.scrollLeft + trilho.clientWidth) {
+    trilho.scrollLeft = Math.max(0, inicio - 16);
+  }
+}
+
+// Cartão inteiro escolhe (o botão "Escolher" cobre o cartão); o escolhido fica marcado e o
+// verbete dele aparece logo abaixo da fileira.
 function renderCatalogPicker(type, items) {
   const picker = document.querySelector(`[data-picker-for="${type}"]`);
   const select = document.getElementById(type);
@@ -464,68 +542,45 @@ function renderCatalogPicker(type, items) {
     const card = document.createElement("article");
     card.className = "catalog-option";
     card.dataset.value = value;
-    card.setAttribute("aria-current", select.value === value ? "true" : "false");
+    const jaSelecionada = select.value === value;
+    card.setAttribute("aria-current", jaSelecionada ? "true" : "false");
+    card.append(emblemaDaOpcao(type, item));
+    if (type === "classe" || type === "via") card.classList.add("catalog-option-classe");
     const title = document.createElement("h4");
     title.textContent = name;
-    // Classe e Via com emblema: a gravura aprovada (static/arte-ia.js) ou, na falta dela, o ícone SVG.
-    const tipoArte = { classe: "classes", via: "vias" }[type];
-    const P = window.rpgInventario && rpgInventario.pecas;
-    const baseArte = P && tipoArte && typeof item === "object" ? P.arteDe(tipoArte, item.id) : null;
-    if (P && typeof item === "object" && (type === "classe" || baseArte)) {
-      P.garantirIcones();
-      const emblema = document.createElement("span");
-      emblema.className = "inv-moldura inv-medalha classe-emblema";
-      emblema.dataset.raridade = "raro";
-      const svgEmblema = () => P.icone(EMBLEMA_CLASSE[item.id] || "espada");
-      if (baseArte) {
-        emblema.dataset.arte = "ia";
-        emblema.append(P.imagemArte(baseArte, 64, "", svgEmblema));
-      } else {
-        emblema.append(svgEmblema());
-      }
-      card.classList.add("catalog-option-classe");
-      card.append(emblema);
-    }
-    if (type === "classe" && typeof item === "object") {
-      if (item.dado) {
-        const dado = document.createElement("span");
-        dado.className = "classe-dado";
-        dado.textContent = "Vida " + item.dado;
-        title.append(" ", dado);
-      }
+    if (type === "classe" && typeof item === "object" && item.dado) {
+      const dado = document.createElement("span");
+      dado.className = "classe-dado";
+      dado.textContent = "Vida " + item.dado;
+      title.append(" ", dado);
     }
     card.append(title);
-    const summaryText = resumoOpcao(type, item);
-    if (summaryText) {
+    const curta = linhaCurta(type, item);
+    if (curta) {
       const summary = document.createElement("p");
-      summary.textContent = summaryText;
+      summary.textContent = curta;
       card.append(summary);
     }
-    const preview = document.createElement("ul");
-    preview.className = "catalog-preview";
-    preview.setAttribute("aria-live", "polite");
-    card.addEventListener("click", () => previewCatalogChoice(type, item, preview));
     const choose = document.createElement("button");
     choose.type = "button";
-    const jaSelecionada = select.value === value;
+    choose.className = "opcao-escolher";
     choose.textContent = jaSelecionada ? "Selecionada" : "Escolher";
+    choose.setAttribute("aria-label", (jaSelecionada ? "Selecionada: " : "Escolher ") + name);
+    choose.setAttribute("aria-pressed", jaSelecionada ? "true" : "false");
     if (jaSelecionada) {
-      // A opção atual não se escolhe de novo: o botão vira selo, desabilitado e destacado.
-      choose.disabled = true;
       choose.classList.add("opcao-selecionada");
-      choose.setAttribute("aria-pressed", "true");
       card.classList.add("catalog-option-atual");
     }
-    choose.addEventListener("focus", () => previewCatalogChoice(type, item, preview));
     choose.addEventListener("click", (event) => {
       event.stopPropagation();
+      if (select.value === value) return;
       select.value = value;
       select.dispatchEvent(new Event("change", { bubbles: true }));
-      picker.querySelector("summary").textContent = "Selecionado: " + name;
-      picker.open = false;
       renderCatalogPicker(type, items);
+      const novo = options.querySelector(`[data-value="${CSS.escape(value)}"] .opcao-escolher`);
+      if (novo) novo.focus({ preventScroll: true });
     });
-    card.append(preview, choose);
+    card.append(choose);
     options.append(card);
   });
   const selected = items.find((item) =>
@@ -535,55 +590,11 @@ function renderCatalogPicker(type, items) {
   if (selectedSummary) {
     atualizarResumoSelecionado(type, selected, selectedSummary);
   }
+  picker.open = true;
+  rolarParaEscolhido(options, options.querySelector(".catalog-option-atual"));
   picker.querySelector("summary").textContent = selected
     ? "Selecionado: " + (typeof selected === "string" ? selected : selected.nome)
     : "Ver opções";
-}
-
-async function previewCatalogChoice(type, item, previewElement) {
-  const body = dadosPersonagem();
-  const value = typeof item === "string" ? item : item.id;
-  const name = typeof item === "string" ? item : item.nome;
-  if (type === "origem-id") {
-    body.origemId = value;
-    body.origem = name;
-    body.bonusOrigem = null;
-  } else if (type === "classe") {
-    body.classe = value;
-    body.arquetipo = name;
-    body.subclasse = item.subclasses[0];
-  } else if (type === "subclasse") {
-    body.subclasse = value;
-  } else if (type === "raca") {
-    body.raca = value;
-  } else if (type === "via") {
-    body.via = value;
-  } else if (type === "traco") {
-    body.traco = value;
-  }
-  try {
-    const result = await api("/api/personagens/detalhamento", {
-      method: "POST",
-      body: JSON.stringify(body),
-    });
-    previewElement.replaceChildren();
-    const changed = (result.previsaoAtributos || []).filter(
-      (attribute) => attribute.antes !== attribute.depois
-    );
-    if (!changed.length) {
-      const itemLine = document.createElement("li");
-      itemLine.textContent = "Atributos sem alteração para esta opção.";
-      previewElement.append(itemLine);
-      return;
-    }
-    changed.forEach((attribute) => {
-      const itemLine = document.createElement("li");
-      itemLine.textContent = `${attribute.nome} ${attribute.antes} → ${attribute.depois}`;
-      previewElement.append(itemLine);
-    });
-  } catch (error) {
-    previewElement.textContent = error.message;
-  }
 }
 
 async function prepararCatalogo(signal) {
@@ -762,6 +773,8 @@ function preencherFichaSugerida(data) {
   atualizarAvisosRegras();
   invalidarRevisao();
   atualizarPontos();
+  renderizarArquetiposRapidos();
+  renderizarClasseRapida();
 }
 
 // Resumo da sugestão em linguagem clara, com "Trocar" em cada escolha: leva à etapa e abre o
@@ -784,9 +797,9 @@ function abrirTroca(campo, etapa) {
   const picker = document.querySelector(`[data-picker-for="${campo}"]`);
   if (!picker) return;
   picker.open = true;
-  const resumo = picker.querySelector("summary");
+  const atual = picker.querySelector(".catalog-option-atual .opcao-escolher") || picker.querySelector(".opcao-escolher");
   picker.scrollIntoView({ block: "start" });
-  if (resumo) resumo.focus({ preventScroll: true });
+  if (atual) atual.focus({ preventScroll: true });
 }
 
 function mostrarResumoSugestao(data) {
@@ -863,6 +876,146 @@ document.querySelector("#nao-e-isso").addEventListener("click", async () => {
   }
 });
 
+// ---------- Caminho rápido (UX-2): nome, arquétipo e classe. O resto fica para depois. ----------
+const ARQUETIPOS_DESTAQUE = ["ninja_sombrio", "mago_elemental", "paladino", "arqueiro", "berserker", "curandeiro", "invocador", "alquimista"];
+let arquetiposTodos = false;
+// Enquanto o jogador não mexe nos atributos à mão, trocar de classe leva o maior valor para o
+// atributo da classe (só troca dois valores de lugar: o custo da compra não muda).
+let atributosMexidos = false;
+
+// Nomes inventados para o "Gerar" (nenhum é de personagem de outra obra).
+const NOMES_GERADOS = {
+  masculino: ["Aurélio Vante", "Bento Corvalho", "Caio Brasamar", "Davi Ferrolho", "Elias Montargo", "Fausto Lúmen",
+    "Gael Ventura", "Heitor Cinzal", "Ícaro Valdren", "Joaquim Sereno", "Lauro Pedrafria", "Mateus Rubrel",
+    "Nuno Ardente", "Otávio Selmar", "Rael Tormenta", "Silas Gavião", "Teo Marbrisa", "Vicente Ocaso"],
+  feminino: ["Alba Corvina", "Bia Lunar", "Celeste Ardósia", "Dalila Ventamar", "Elora Brasa", "Flora Cinzel",
+    "Graça Montelua", "Helena Vésper", "Íris Pedrafria", "Joana Rubra", "Lara Tempesta", "Maya Selene",
+    "Nina Orvalho", "Olívia Ferro", "Rena Aurora", "Sara Valquíria", "Talia Névoa", "Vera Ocaso"],
+};
+
+function gerarNome() {
+  const corpo = (document.querySelector('#ficha-corpo input[name="corpo"]:checked') || {}).value || "masculino";
+  const lista = NOMES_GERADOS[corpo] || NOMES_GERADOS.masculino;
+  const campo = document.querySelector("#nome");
+  const atual = campo.value.trim();
+  let nome = atual;
+  for (let tentativa = 0; tentativa < 8 && nome === atual; tentativa += 1) {
+    nome = lista[Math.floor(Math.random() * lista.length)];
+  }
+  campo.value = nome;
+  campo.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+function renderizarArquetiposRapidos() {
+  const caixa = document.querySelector("#arquetipos-rapidos");
+  if (!caixa || !catalogo) return;
+  const todos = catalogo.arquetipos || [];
+  const escolhido = sugestaoAtual && sugestaoAtual.buildId ? sugestaoAtual.buildId : "";
+  let lista = arquetiposTodos ? todos.slice() : ARQUETIPOS_DESTAQUE.map((id) => todos.find((a) => a.id === id)).filter(Boolean);
+  if (escolhido && !lista.some((a) => a.id === escolhido)) {
+    const atual = todos.find((a) => a.id === escolhido);
+    if (atual) lista = [atual, ...lista];
+  }
+  caixa.replaceChildren();
+  lista.forEach((arq) => {
+    const botao = document.createElement("button");
+    botao.type = "button";
+    botao.className = "arquetipo-cartao";
+    botao.dataset.arquetipo = arq.id;
+    botao.setAttribute("aria-pressed", arq.id === escolhido ? "true" : "false");
+    const nome = document.createElement("strong");
+    nome.textContent = arq.nome;
+    const classe = catalogo.classes.find((c) => c.id === arq.classe);
+    const tipo = document.createElement("small");
+    tipo.textContent = classe ? classe.nome : "";
+    const descricao = document.createElement("span");
+    descricao.textContent = arq.descricao;
+    botao.append(nome, tipo, descricao);
+    botao.addEventListener("click", () => escolherArquetipoRapido(arq.id, botao));
+    caixa.append(botao);
+  });
+  requestAnimationFrame(() => rolarParaEscolhido(caixa, caixa.querySelector('[aria-pressed="true"]')));
+  const mais = document.querySelector("#arquetipos-mais");
+  mais.hidden = todos.length <= ARQUETIPOS_DESTAQUE.length;
+  mais.textContent = arquetiposTodos ? "Mostrar só os sugeridos" : "Ver todos os " + todos.length + " arquétipos";
+  mais.setAttribute("aria-expanded", String(arquetiposTodos));
+}
+
+async function escolherArquetipoRapido(id, botao) {
+  if (botao) botao.disabled = true;
+  try {
+    const data = await api("/api/quero", { method: "POST", body: JSON.stringify({ texto: "", arquetipo_id: id }) });
+    atributosMexidos = false;
+    preencherFichaSugerida(data);
+    // Escolha por cartão não aprende apelido: não há o que desfazer com "Não é isso".
+    document.querySelector("#nao-e-isso").hidden = true;
+    const novo = document.querySelector(`#arquetipos-rapidos [data-arquetipo="${CSS.escape(id)}"]`);
+    if (novo) novo.focus({ preventScroll: true });
+  } catch (error) {
+    document.querySelector("#quero-resultado").textContent = error.message;
+    if (botao) botao.disabled = false;
+  }
+}
+
+function renderizarClasseRapida() {
+  const caixa = document.querySelector("#classe-rapida");
+  if (!caixa || !catalogo) return;
+  const atual = document.querySelector("#classe").value;
+  caixa.replaceChildren();
+  catalogo.classes.forEach((classe) => {
+    const botao = document.createElement("button");
+    botao.type = "button";
+    botao.className = "classe-cartao";
+    botao.dataset.classe = classe.id;
+    botao.setAttribute("aria-pressed", classe.id === atual ? "true" : "false");
+    const nome = document.createElement("strong");
+    nome.textContent = classe.nome;
+    const descricao = document.createElement("span");
+    descricao.textContent = DESCRICAO_CLASSE[classe.id] || "";
+    botao.append(emblemaDaOpcao("classe", classe), nome, descricao);
+    botao.addEventListener("click", () => escolherClasseRapida(classe.id));
+    caixa.append(botao);
+  });
+  requestAnimationFrame(() => rolarParaEscolhido(caixa, caixa.querySelector('[aria-pressed="true"]')));
+}
+
+function puxarAtributoDaClasse(id) {
+  const classe = catalogo.classes.find((item) => item.id === id);
+  if (!classe || !classe.atributo) return;
+  const valores = atributos();
+  const maior = Object.keys(valores).reduce((a, b) => (valores[b] > valores[a] ? b : a));
+  if (valores[maior] === valores[classe.atributo]) return;
+  document.getElementById(maior).value = String(valores[classe.atributo]);
+  document.getElementById(classe.atributo).value = String(valores[maior]);
+}
+
+function escolherClasseRapida(id) {
+  const select = document.querySelector("#classe");
+  if (select.value === id) return;
+  select.value = id;
+  if (!atributosMexidos) puxarAtributoDaClasse(id);
+  select.dispatchEvent(new Event("change", { bubbles: true }));
+  atualizarPontos();
+  const novo = document.querySelector(`#classe-rapida [data-classe="${CSS.escape(id)}"]`);
+  if (novo) novo.focus({ preventScroll: true });
+}
+
+document.querySelector("#classe").addEventListener("change", () => renderizarClasseRapida());
+// O resumo da sugestão acompanha as trocas (antes ficava mostrando a escolha antiga).
+["#classe", "#origem-id", "#raca", "#via"].forEach((seletor) => {
+  document.querySelector(seletor).addEventListener("change", () => {
+    if (sugestaoAtual && document.querySelector("#quero-resultado .sugestao-escolhas")) mostrarResumoSugestao(sugestaoAtual);
+  });
+});
+document.querySelector("#gerar-nome").addEventListener("click", gerarNome);
+document.querySelector("#arquetipos-mais").addEventListener("click", () => {
+  arquetiposTodos = !arquetiposTodos;
+  renderizarArquetiposRapidos();
+});
+document.querySelectorAll("[data-attr]").forEach((input) => {
+  input.addEventListener("input", () => { atributosMexidos = true; });
+});
+
 document.querySelector("#ficha").addEventListener("input", () => {
   invalidarRevisao();
 });
@@ -876,6 +1029,7 @@ document.querySelectorAll("[data-step]").forEach((button) => {
     const next = Number(input.value) + Number(button.dataset.dir);
     if (next < 8 || next > 15) return;
     input.value = String(next);
+    atributosMexidos = true;
     invalidarRevisao();
     atualizarPontos();
   });
@@ -2333,10 +2487,14 @@ document.querySelector("#abrir-ficha").addEventListener("click", async () => {
     retratoEscolha = null;
     atualizarRetratoCriacao();
     atualizarContadoresHistoria();
+    renderizarArquetiposRapidos();
+    renderizarClasseRapida();
+    document.querySelector("#criacao-rapida-erro").hidden = true;
     document.querySelector("#resumo-detalhes").open = window.matchMedia("(min-width: 60rem)").matches;
     fichaDialog.showModal();
     irPara(1, false);
-    document.querySelector("#quero-texto").focus();
+    // No celular, não abre o teclado sozinho por cima do cartão de herói.
+    if (window.matchMedia("(min-width: 48rem)").matches) document.querySelector("#nome").focus();
   }).catch((error) => say(error.message));
 });
 document.querySelector("#fechar-ficha").addEventListener("click", () => fichaDialog.close());
@@ -2492,15 +2650,23 @@ document.querySelector("#biblioteca-form").addEventListener("submit", async (eve
 
 document.querySelector("#ficha").addEventListener("submit", async (event) => {
   event.preventDefault();
-  // Enter num campo, ou "Continuar": avança. Só a etapa de revisão cria a ficha.
-  if (etapaAtual < TOTAL_ETAPAS) {
+  // Enter num campo, ou "Continuar": avança. Cria a ficha a revisão ou, na etapa I, o "Criar herói"
+  // do caminho rápido (nome, arquétipo e classe; o resto fica com os valores já escolhidos).
+  const rapida = criacaoRapida;
+  criacaoRapida = false;
+  if (rapida) {
+    if (!exigirNome()) return;
+  } else if (etapaAtual < TOTAL_ETAPAS) {
     avancar();
     return;
   }
-  const button = document.querySelector("#confirmar-ficha");
+  const button = document.querySelector(rapida ? "#criar-rapido" : "#confirmar-ficha");
+  const erroRapido = document.querySelector("#criacao-rapida-erro");
+  erroRapido.hidden = true;
   const problemas = problemasDaFicha();
-  if (problemas.length || !revisaoOk) {
-    renderizarRevisao();
+  if (problemas.length || (!rapida && !revisaoOk)) {
+    if (rapida) irPara(TOTAL_ETAPAS);
+    else renderizarRevisao();
     return;
   }
   button.disabled = true;
@@ -2528,10 +2694,26 @@ document.querySelector("#ficha").addEventListener("submit", async (event) => {
     }
     mostrarHubNoCelular();
   } catch (error) {
-    renderizarPendencias([], error.message);
+    if (rapida) {
+      erroRapido.textContent = error.message;
+      erroRapido.hidden = false;
+      erroRapido.scrollIntoView({ block: "center" });
+    } else {
+      renderizarPendencias([], error.message);
+    }
   } finally {
+    const rapido = document.querySelector("#criar-rapido");
+    rapido.disabled = false;
+    rapido.textContent = "Criar herói";
     atualizarBotaoConfirmar();
   }
+});
+
+// Caminho rápido: "Criar herói" na etapa I envia o mesmo formulário (o handler acima decide).
+let criacaoRapida = false;
+document.querySelector("#criar-rapido").addEventListener("click", () => {
+  criacaoRapida = true;
+  document.querySelector("#ficha").requestSubmit();
 });
 
 // =====================================================================
@@ -2618,10 +2800,15 @@ function atualizarBotaoConfirmar() {
     botao.textContent = "Criar herói";
     botao.disabled = !revisaoOk || problemasDaFicha().length > 0;
   } else {
-    botao.textContent = "Continuar";
+    // Na etapa I o principal é o "Criar herói" do caminho rápido; "Detalhar" segue pelas etapas.
+    botao.textContent = etapaAtual === 1 ? "Detalhar" : "Continuar";
     botao.disabled = false;
   }
+  botao.classList.toggle("botao-selo", etapaAtual !== 1);
+  botao.classList.toggle("botao-secundario", etapaAtual === 1);
+  document.querySelector("#criar-rapido").hidden = etapaAtual !== 1;
   document.querySelector("#etapa-voltar").hidden = etapaAtual === 1;
+  fichaDialog.dataset.etapa = String(etapaAtual);
 }
 
 function irPara(numero, foco = true) {
@@ -2642,15 +2829,19 @@ function irPara(numero, foco = true) {
   if (etapaAtual === 5) renderizarRevisao();
 }
 
+function exigirNome() {
+  const nome = document.querySelector("#nome");
+  if (nome.value.trim()) return true;
+  if (etapaAtual !== 1) irPara(1, false);
+  document.querySelector("#nome-erro").hidden = false;
+  nome.setAttribute("aria-invalid", "true");
+  document.querySelector("#nome-erro").scrollIntoView({ block: "center" });
+  nome.focus({ preventScroll: true });
+  return false;
+}
+
 function avancar() {
-  if (etapaAtual === 1 && !document.querySelector("#nome").value.trim()) {
-    const nome = document.querySelector("#nome");
-    document.querySelector("#nome-erro").hidden = false;
-    nome.setAttribute("aria-invalid", "true");
-    document.querySelector("#nome-erro").scrollIntoView({ block: "center" });
-    nome.focus({ preventScroll: true });
-    return;
-  }
+  if (etapaAtual === 1 && !exigirNome()) return;
   if (etapaAtual === 4) {
     const problemas = problemasDaEtapa(4);
     if (problemas.length) {
@@ -2749,6 +2940,8 @@ function renderizarHabilidades(data, erro) {
   alvo.append(intro, ul);
 }
 
+// Etapa IV: o total e o modificador de cada atributo aparecem na própria linha (sem tabela
+// repetindo os seis números); ao lado, PV, CA e iniciativa ao vivo.
 function renderizarResultadoAtributos(data, erro) {
   const alvo = document.querySelector("#atributos-resultado");
   alvo.replaceChildren();
@@ -2761,40 +2954,46 @@ function renderizarResultadoAtributos(data, erro) {
   }
   const detalhamento = data.detalhamento;
   if (!data.local) ultimaPreviaAtributos = detalhamento;
-  const tabela = document.createElement("table");
-  tabela.className = "tabela-atributos";
-  const cabeca = document.createElement("thead");
-  cabeca.innerHTML = "<tr><th scope=\"col\">Atributo</th><th scope=\"col\">Base</th><th scope=\"col\">Bônus</th><th scope=\"col\">Total</th><th scope=\"col\">Mod</th></tr>";
-  const corpo = document.createElement("tbody");
   (detalhamento.atributos || []).forEach((attr) => {
-    const tr = document.createElement("tr");
+    const saida = document.querySelector(`.atributo-total[data-total-for="${attr.id}"]`);
+    if (!saida) return;
     const partes = [];
     if (attr.origem) partes.push(sinal(attr.origem) + " origem");
     if (attr.raca) partes.push(sinal(attr.raca) + " raça");
     if (attr.classe) partes.push(sinal(attr.classe) + " classe");
     if (attr.outros) partes.push(sinal(attr.outros) + " outros");
-    const celulas = [attr.nome, String(attr.base), partes.join(", ") || "—", String(attr.total), sinal(attr.modificador)];
-    celulas.forEach((texto, indice) => {
-      const td = document.createElement(indice === 0 ? "th" : "td");
-      if (indice === 0) td.scope = "row";
-      td.textContent = texto;
-      if (indice === 4) td.className = "mod";
-      tr.append(td);
-    });
-    corpo.append(tr);
+    saida.replaceChildren();
+    const total = document.createElement("strong");
+    total.textContent = String(attr.total);
+    const mod = document.createElement("small");
+    mod.textContent = sinal(attr.modificador);
+    saida.append(total, mod);
+    saida.title = partes.length ? "Base " + attr.base + ", " + partes.join(", ") : "Sem bônus";
+    saida.setAttribute("aria-label", attr.nome + ": total " + attr.total + ", modificador " + sinal(attr.modificador)
+      + (partes.length ? " (" + partes.join(", ") + ")" : ""));
   });
-  tabela.append(cabeca, corpo);
-  alvo.append(tabela);
   const stats = detalhamento.estatisticas || [];
   const pegar = (id) => stats.find((item) => item.id === id);
-  const linha = document.createElement("p");
-  linha.className = "resultado-combate";
-  const pv = pegar("pv");
-  const ca = pegar("ca");
-  const ini = pegar("iniciativa");
-  linha.textContent = [pv && "PV " + pv.valor, ca && "CA " + ca.valor, ini && "Iniciativa " + sinal(ini.valor)].filter(Boolean).join(" · ");
-  if (data.local && linha.textContent) linha.textContent += " (recalcula quando os pontos fecharem)";
-  alvo.append(linha);
+  const grade = document.createElement("ul");
+  grade.className = "resultado-combate";
+  [["pv", "PV", (v) => String(v)], ["ca", "CA", (v) => String(v)], ["iniciativa", "Iniciativa", sinal]].forEach(([id, rotulo, fmt]) => {
+    const item = pegar(id);
+    if (!item) return;
+    const li = document.createElement("li");
+    const nome = document.createElement("span");
+    nome.textContent = rotulo;
+    const valor = document.createElement("strong");
+    valor.textContent = fmt(item.valor);
+    li.append(nome, valor);
+    grade.append(li);
+  });
+  if (grade.children.length) alvo.append(grade);
+  if (data.local && grade.children.length) {
+    const nota = document.createElement("p");
+    nota.className = "muted resultado-nota";
+    nota.textContent = "Recalcula quando os pontos fecharem.";
+    alvo.append(nota);
+  }
   const classe = catalogo.classes.find((item) => item.id === document.querySelector("#classe").value);
   const via = catalogo.vias.find((item) => item.id === document.querySelector("#via").value);
   const dicas = [];
@@ -2899,13 +3098,26 @@ async function renderizarRevisao() {
   const nome = document.createElement("p");
   nome.className = "revisao-nome";
   nome.textContent = ident.nome || document.querySelector("#nome").value.trim() || "Sem nome";
-  const vocacao = document.createElement("p");
-  vocacao.className = "revisao-vocacao";
-  vocacao.textContent = [ident.classe, ident.subclasse].filter(Boolean).join(" · ") + " · nível " + (ident.nivel || 1);
-  const linhagem = document.createElement("p");
   const variante = textoSelecionado("variante");
-  linhagem.textContent = (ident.raca || "") + (variante && variante !== "—" ? " (" + variante + ")" : "") + " · " + (ident.origem || "");
-  texto.append(nome, vocacao, linhagem);
+  // Três chips: classe, raça e origem (o resto está nos blocos abaixo, cada um com "Editar").
+  const chips = document.createElement("ul");
+  chips.className = "revisao-chips";
+  [
+    [ident.classe ? ident.classe + " · nível " + (ident.nivel || 1) : "", 3],
+    [(ident.raca || "") + (variante && variante !== "—" ? " (" + variante + ")" : ""), 2],
+    [ident.origem || "", 2],
+  ].forEach(([rotulo, etapa]) => {
+    if (!rotulo) return;
+    const li = document.createElement("li");
+    const botao = document.createElement("button");
+    botao.type = "button";
+    botao.textContent = rotulo;
+    botao.setAttribute("aria-label", rotulo + ". Editar em " + NOMES_ETAPA[etapa - 1]);
+    botao.addEventListener("click", () => irPara(etapa));
+    li.append(botao);
+    chips.append(li);
+  });
+  texto.append(nome, chips);
   const conceito = document.querySelector("#conceito").value.trim();
   if (conceito) {
     const frase = document.createElement("p");
@@ -2917,7 +3129,7 @@ async function renderizarRevisao() {
 
   const dl = (pares) => {
     const lista = document.createElement("dl");
-    lista.className = "verbete";
+    lista.className = "verbete verbete-curto";
     pares.filter(([, valor]) => valor).forEach(([termo, valor]) => {
       const dt = document.createElement("dt");
       dt.textContent = termo;
@@ -2960,7 +3172,6 @@ async function renderizarRevisao() {
   const listaCombate = dl(stats.map((item) => [
     item.nome, item.id === "iniciativa" || item.id === "proficiencia" ? sinal(item.valor) : String(item.valor),
   ]));
-  listaCombate.classList.add("verbete-curto");
   const blocoCombate = blocoRevisao("Em combate", 0, [listaCombate]);
 
   const kit = data.kitInicial || { equipados: [], mochila: [] };
@@ -2972,7 +3183,8 @@ async function renderizarRevisao() {
   ])]);
 
   const poderes = data.poderesIniciais;
-  const blocos = [cabeca, blocoOrigem, blocoVocacao, blocoAtributos, blocoCombate, blocoKit];
+  // Cartão único: identidade e atributos primeiro; os blocos de detalhe vêm depois, cada um com "Editar".
+  const blocos = [cabeca, blocoAtributos, blocoCombate, blocoOrigem, blocoVocacao, blocoKit];
   if (poderes) {
     blocos.push(blocoRevisao("Seus poderes iniciais", 3, [dl([
       ...(poderes.arquetipoEscolhido ? [["Do arquétipo", poderes.arquetipo]] : []),
@@ -2983,6 +3195,7 @@ async function renderizarRevisao() {
   }
   alvo.replaceChildren(...blocos);
   renderizarDetalhamento(d, numeros);
+  numeros.open = false;
   document.querySelector("#quero-origem-build").textContent = sugestaoAtual && sugestaoAtual.build
     ? "Arquétipo sugerido: " + sugestaoAtual.build
     : "";
@@ -2996,6 +3209,9 @@ function atualizarResumoVivo() {
   document.querySelector("#resumo-nome").textContent = nome || "Sem nome";
   const lista = document.querySelector("#resumo-escolhas");
   if (!lista || !catalogo) return;
+  // No celular o resumo é uma barra: o nome e a classe cabem na própria linha fechada.
+  const linha = document.querySelector("#resumo-linha");
+  if (linha) linha.textContent = [nome, textoSelecionado("classe")].filter(Boolean).join(" · ");
   lista.replaceChildren();
   const variante = textoSelecionado("variante");
   const orcamento = catalogo.orcamentoAtributos;
