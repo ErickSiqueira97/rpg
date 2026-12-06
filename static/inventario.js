@@ -1139,8 +1139,17 @@
     });
   }
 
+  // Busca, ordem e filtros só aparecem com mais de 8 itens (UX-3): com 3 itens eram 9 controles.
+  const MINIMO_FILTROS = 9;
   function barraMochila(dados, mochila, estado, atualizarGrade) {
     const barra = html("div", "inv-barra");
+    const unidades = mochila.reduce((soma, l) => soma + (l.quantidade || 1), 0);
+    if (unidades < MINIMO_FILTROS) {
+      estado.busca = "";
+      estado.grupo = "";
+      barra.hidden = true;
+      return barra;
+    }
     const busca = html("input", "inv-busca");
     busca.type = "search";
     busca.placeholder = "Buscar na mochila";

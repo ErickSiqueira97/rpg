@@ -1583,6 +1583,20 @@ async function carregarFichas() {
     barra.append(cheio);
     vida.append(document.createTextNode("Vida " + ficha.vida + "/" + ficha.vidaMax), barra);
     info.append(titulo, arq, vida);
+    // XP em barra cheia, como a vida (UX-3): quanto falta para o próximo nível, sem abrir a ficha.
+    const progresso = (ficha.detalhamento && ficha.detalhamento.progresso) || {};
+    if (progresso.xpProximoNivel != null) {
+      const xp = document.createElement("p");
+      xp.className = "ficha-xp";
+      const barraXp = document.createElement("span");
+      barraXp.className = "barra-vida barra-xp";
+      barraXp.setAttribute("aria-hidden", "true");
+      const cheioXp = document.createElement("span");
+      cheioXp.style.width = Math.max(0, Math.min(100, Math.round(100 * (progresso.xp || 0) / Math.max(1, progresso.xpProximoNivel)))) + "%";
+      barraXp.append(cheioXp);
+      xp.append(document.createTextNode("XP " + (progresso.xp || 0) + "/" + progresso.xpProximoNivel), barraXp);
+      info.append(xp);
+    }
     const sourceReference = ficha.ficha && ficha.ficha.referenciaAnilist;
     if (sourceReference && sourceReference.url) {
       const source = document.createElement("a");
@@ -1717,6 +1731,7 @@ async function manterAtivo(ficha) {
 }
 
 document.querySelector("#hub-apagar").addEventListener("click", () => {
+  document.querySelector(".hub-menu").open = false;
   const ficha = fichasAtuais.find((item) => item.id === cidadePersonagemId);
   if (ficha) apagarPersonagem(ficha).catch((error) => say(error.message));
 });
@@ -1805,31 +1820,67 @@ function escolherSaga(sagas, salvaId) {
   return unicas.find((saga) => saga.id === salvaId) || unicas[0];
 }
 
+// Aventuras (UX-3): um cartão horizontal por aventura, com estado, progresso e um botão só:
+// "Continuar" (em andamento), "Recomeçar" (abandonada) ou "Rever" (concluída).
+const ESTADO_AVENTURA = {
+  ativa: "Em andamento", desviada: "Em andamento", abandonada: "Abandonada", concluida: "Concluída",
+};
 function cartaoAventura(saga, arquivar) {
   const card = document.createElement("article");
-  card.className = "card";
+  card.className = "card cartao-aventura";
+  const status = saga.objetivoStatus || "ativa";
+  card.dataset.estado = status;
+  const marca = document.createElement("span");
+  marca.className = "aventura-marca";
+  marca.setAttribute("aria-hidden", "true");
+  marca.textContent = (saga.titulo || "?").replace(/^(O|A|Os|As)\s+/, "").charAt(0).toUpperCase();
+  const corpo = document.createElement("div");
+  corpo.className = "aventura-corpo";
   const titulo = document.createElement("h3");
   titulo.textContent = saga.titulo;
   const quem = document.createElement("p");
-  quem.textContent = saga.personagemNome || "Personagem";
-  const quando = document.createElement("p");
-  const data = saga.atualizadaEm ? new Date(saga.atualizadaEm * 1000).toLocaleString("pt-BR") : "";
-  quando.textContent = (saga.objetivoStatus || "ativa") + (data ? " · " + data : "");
-  card.append(titulo, quem, quando);
-  if (!arquivar) {
-    const abrir = document.createElement("button");
-    abrir.type = "button";
-    abrir.dataset.id = saga.id;
-    abrir.textContent = "Continuar";
-    abrir.addEventListener("click", () => abrirSaga(saga.id, { retomando: true }).catch((error) => say(error.message)));
-    card.append(abrir);
-  } else {
-    const guardar = document.createElement("button");
-    guardar.type = "button";
-    guardar.textContent = "Arquivar";
-    guardar.addEventListener("click", () => arquivarSaga(saga.id).catch((error) => say(error.message)));
-    card.append(guardar);
+  quem.className = "aventura-quem";
+  const data = saga.atualizadaEm ? new Date(saga.atualizadaEm * 1000).toLocaleDateString("pt-BR") : "";
+  const selo = document.createElement("span");
+  selo.className = "aventura-estado";
+  selo.textContent = arquivar ? "Sem turnos" : ESTADO_AVENTURA[status] || status;
+  quem.append(selo, document.createTextNode(" " + (saga.personagemNome || "Personagem") + (data ? " · " + data : "")));
+  corpo.append(titulo, quem);
+  const marcos = Object.values(saga.marcos || {});
+  if (marcos.length && !arquivar) {
+    const feitos = marcos.filter(Boolean).length;
+    const barra = document.createElement("span");
+    barra.className = "barra-vida aventura-barra";
+    barra.setAttribute("role", "img");
+    barra.setAttribute("aria-label", feitos + " de " + marcos.length + " marcos");
+    const cheio = document.createElement("span");
+    cheio.style.width = Math.round((100 * feitos) / marcos.length) + "%";
+    barra.append(cheio);
+    corpo.append(barra);
   }
+  card.append(marca, corpo);
+  const botao = document.createElement("button");
+  botao.type = "button";
+  botao.dataset.id = saga.id;
+  if (arquivar) {
+    botao.className = "botao-secundario";
+    botao.textContent = "Arquivar";
+    botao.addEventListener("click", () => arquivarSaga(saga.id).catch((error) => say(error.message)));
+  } else if (status === "abandonada" && saga.roteiroId && saga.personagemId) {
+    botao.className = "botao-contorno";
+    botao.textContent = "Recomeçar";
+    botao.addEventListener("click", () => criarMissao(saga.personagemId, saga.roteiroId).catch((error) => say(error.message)));
+  } else if (status === "concluida") {
+    botao.className = "botao-secundario";
+    botao.textContent = "Rever";
+    botao.addEventListener("click", () => abrirSaga(saga.id).catch((error) => say(error.message)));
+  } else {
+    botao.className = "botao-selo";
+    botao.textContent = "Continuar";
+    botao.addEventListener("click", () => abrirSaga(saga.id, { retomando: true }).catch((error) => say(error.message)));
+  }
+  botao.setAttribute("aria-label", botao.textContent + " " + saga.titulo);
+  card.append(botao);
   return card;
 }
 
@@ -1938,6 +1989,8 @@ function cartaoSaga(saga, ficha) {
     card.append(no("h3", "saga-titulo", saga.titulo));
     card.append(no("p", "saga-premissa", saga.premissa));
   }
+  // Banner compacto: a arte preenche a faixa baixa (corta em vez de encolher).
+  card.querySelectorAll(".banner-svg").forEach((arte) => arte.setAttribute("preserveAspectRatio", "xMidYMid slice"));
   if (ficha) card.append(no("p", "muted", "Jogando com " + (ficha.rotulo || ficha.nome) + "."));
   // Progresso da campanha e a regra de liberação uma vez só (antes repetia em cada ato travado).
   const feitos = saga.atos.filter((a) => a.estado === "concluido").length;
@@ -1966,8 +2019,9 @@ function cartaoSaga(saga, ficha) {
     }));
     card.append(abrir);
   }
-  const atos = no("ol", "saga-atos");
-  atos.hidden = Boolean(saga.mapa && window.rpgMapa); // sem mapa (cliente antigo ou falha), a lista de sempre
+  // Objetivos da saga como checklist (UX-3): um ato por linha, sempre à vista, mesmo com o mapa.
+  const atos = no("ol", "saga-atos saga-checklist");
+  atos.setAttribute("aria-label", "Atos da saga");
   saga.atos.forEach((ato) => {
     const item = no("li", "saga-ato");
     item.dataset.estado = ato.estado;
@@ -1998,7 +2052,8 @@ function cartaoSaga(saga, ficha) {
     }
     atos.append(item);
   });
-  card.append(atos);
+  // Antes do mapa: o que fazer agora aparece primeiro.
+  (card.querySelector(".saga-regra") || progresso).after(atos);
   if ((saga.relacoes || []).length || (saga.reputacao || []).length) {
     const vinculos = no("div", "saga-vinculos");
     (saga.relacoes || []).forEach((r) => vinculos.append(no("p", "saga-vinculo", r.nome + " · " + r.relacao)));
@@ -3290,6 +3345,40 @@ async function lutar(path) {
   say(data.vencedor === "jogador" ? "Vitória." : "Derrota.");
 }
 
+// Treino (UX-3): nível, dificuldade e oponente como chips de toque. O select continua no DOM
+// (é dele que o treino lê o valor) e fica escondido; o rótulo dá nome ao grupo de chips.
+function chipsDoSelect(select) {
+  const grupo = document.createElement("div");
+  grupo.className = "chips-escolha";
+  grupo.setAttribute("role", "group");
+  const rotulo = document.querySelector(`label[for="${select.id}"]`);
+  if (rotulo) {
+    rotulo.id = rotulo.id || select.id + "-rotulo";
+    grupo.setAttribute("aria-labelledby", rotulo.id);
+  }
+  const marcar = () => grupo.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.valor === select.value ? "true" : "false"));
+  [...select.options].forEach((opcao) => {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "chip-escolha";
+    chip.dataset.valor = opcao.value;
+    chip.textContent = opcao.textContent;
+    chip.addEventListener("click", () => {
+      select.value = opcao.value;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+      marcar();
+    });
+    grupo.append(chip);
+  });
+  select.addEventListener("change", marcar);
+  select.classList.add("visually-hidden");
+  select.tabIndex = -1;
+  select.setAttribute("aria-hidden", "true");
+  select.after(grupo);
+  marcar();
+}
+document.querySelectorAll("select.select-chips").forEach(chipsDoSelect);
+
 document.querySelector("#treinar").addEventListener("click", () => {
   lutar("/api/professor").catch((error) => say(error.message));
 });
@@ -4170,6 +4259,31 @@ function irParaTela(nome) {
   if (lobby.getBoundingClientRect().top < 0) lobby.scrollIntoView({ block: "start" });
 }
 window.irParaTela = irParaTela;
+// Select de herói com uma opção só (UX-3): some, e no lugar fica a frase "Com <herói>".
+// Com duas ou mais opções, volta ao normal. Vale para Duelos (amistoso e ranqueada) e Campanha.
+function selecaoUnica(select) {
+  if (!select) return;
+  const rotulo = select.id ? document.querySelector(`label[for="${select.id}"]`) : null;
+  let frase = select.nextElementSibling && select.nextElementSibling.classList.contains("selecao-unica")
+    ? select.nextElementSibling : null;
+  const unica = select.options.length === 1;
+  if (unica && !frase) {
+    frase = document.createElement("p");
+    frase.className = "selecao-unica";
+    select.after(frase);
+  }
+  select.hidden = unica;
+  if (rotulo) rotulo.hidden = unica;
+  if (frase) {
+    frase.hidden = !unica;
+    frase.textContent = unica ? "Com " + select.options[0].textContent : "";
+  }
+}
+window.rpgSelecaoUnica = selecaoUnica;
+// Atalhos da Home para os outros modos (no celular a barra de baixo já faz isso).
+document.querySelectorAll(".atalhos-home [data-ir-tela]").forEach((botao) => {
+  botao.addEventListener("click", () => irParaTela(botao.dataset.irTela));
+});
 document.querySelectorAll("#lobby .lobby-abas [role=tab]").forEach((aba) => {
   aba.addEventListener("click", () => irParaTela(aba.dataset.tela));
 });

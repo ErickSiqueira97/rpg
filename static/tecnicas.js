@@ -641,6 +641,20 @@
     if (typeof ctx.acoes.runas === "number") cab.append(html("span", "tec-cab-nota", "você tem " + ctx.acoes.runas + " Runas"));
     sec.setAttribute("aria-labelledby", titulo.id);
     sec.append(cab);
+    // Um aviso só quando nenhuma aula cabe nas Runas (UX-3): antes eram 11 botões repetindo "Faltam N Runas".
+    const saldoRunas = ctx.acoes.runas;
+    const aulasAbertas = (dados.instrutores || []).flatMap((m) => m.ensina || []).filter((a) => !a.jaTem);
+    const semRunas = typeof saldoRunas === "number" && aulasAbertas.length > 0 && aulasAbertas.every((a) => saldoRunas < a.preco);
+    if (semRunas) {
+      const menor = Math.min(...aulasAbertas.map((a) => a.preco));
+      const aviso = html("p", "tec-aviso-runas");
+      aviso.append(html("span", null, "Faltam " + (menor - saldoRunas) + " Runas para a aula mais barata (" + menor + "). Runas vêm das missões e da Loja. "));
+      if (typeof window.abrirLoja === "function") {
+        const loja = botao("Ver Loja", "link tec-ver-loja", () => window.abrirLoja());
+        aviso.append(loja);
+      }
+      sec.append(aviso);
+    }
     const lista = html("ul", "tec-mestres-lista");
     (dados.instrutores || []).forEach((m) => {
       const li = html("li", "tec-mestre");
@@ -659,7 +673,7 @@
         // Sem Runas para a aula: o botão diz quanto falta e não treina (aria-disabled: continua no Tab para ser lido).
         const saldo = ctx.acoes.runas;
         const falta = !aula.jaTem && typeof saldo === "number" && saldo < aula.preco ? aula.preco - saldo : 0;
-        const rotulo = aula.jaTem ? "Já sabe" : falta ? "Faltam " + falta + " Runas" : "Treinar · " + aula.preco;
+        const rotulo = aula.jaTem ? "Já sabe" : falta ? (semRunas ? aula.preco + " Runas" : "Faltam " + falta + " Runas") : "Treinar · " + aula.preco;
         const b = botao(rotulo, "tec-botao tec-treinar", () => { if (!falta && !aula.jaTem && ctx.acoes.treinar) ctx.acoes.treinar(m.id, aula, nome); });
         b.disabled = !!aula.jaTem;
         if (falta) {

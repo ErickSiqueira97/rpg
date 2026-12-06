@@ -71,9 +71,33 @@
     if (!sel) return;
     // Herói adormecido não entra em mesa (o servidor recusa): fica de fora da escolha, como no saguão.
     sel.replaceChildren(...fichas.filter((f) => !f.adormecido).map((f) => el("option", { value: f.id, textContent: f.nome + " · nível " + (f.nivel || 1) })));
+    if (window.rpgSelecaoUnica) window.rpgSelecaoUnica(sel);
+  }
+
+  // Convite com chips dos amigos (online primeiro): tocar põe o nome no campo, sem digitar.
+  async function chipsConvite() {
+    const caixa = $("#grupo-convite-chips");
+    if (!caixa || !window.rpgAmigos || !rpgAmigos.paraConvite) return;
+    let amigos = [];
+    try { amigos = await rpgAmigos.paraConvite(); } catch (e) { amigos = []; }
+    const campo = $("#grupo-convidados");
+    const nomes = () => campo.value.split(/[,;\n]/).map((n) => n.trim()).filter(Boolean);
+    caixa.replaceChildren(...amigos.slice(0, 12).map((a) => {
+      const b = el("button", { type: "button", className: "convite-chip", textContent: a.usuario });
+      b.setAttribute("aria-pressed", nomes().includes(a.usuario) ? "true" : "false");
+      b.addEventListener("click", () => {
+        const atuais = nomes();
+        const novos = atuais.includes(a.usuario) ? atuais.filter((n) => n !== a.usuario) : [...atuais, a.usuario];
+        campo.value = novos.join(", ");
+        b.setAttribute("aria-pressed", novos.includes(a.usuario) ? "true" : "false");
+      });
+      return b;
+    }));
+    caixa.hidden = !amigos.length;
   }
 
   async function carregar() {
+    chipsConvite();
     const dados = await api("/api/grupos");
     historias = dados.historias || [];
     $("#grupo-historia").replaceChildren(...historias.map((h) => el("option", { value: h.id, textContent: h.titulo + " · " + h.lugar })));
