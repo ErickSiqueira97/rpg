@@ -12,7 +12,7 @@ import fs from "node:fs";
 const seed = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
 const shots = process.argv[3] || "";
 const BASE = "http://127.0.0.1:8765";
-const LARGURAS = [360, 390, 768];
+const LARGURAS = [360, 390, 412, 768];
 
 const telas = {
   inicio: async (p) => { await p.evaluate(() => window.irParaTela && irParaTela("herois")); },
@@ -35,6 +35,11 @@ const medir = () => {
     if (!fora(el)) continue;
     if (el.closest("svg") && el.tagName.toLowerCase() !== "svg") continue;
     if (getComputedStyle(el).position === "fixed" || el.closest("[hidden]")) continue;
+    // Dentro de uma faixa que rola na horizontal de propósito (chips de ideias e de viagem, abas da
+    // loja): o elemento passa da borda da faixa, mas a página não rola. Conta só se a faixa estourar.
+    let rolavel = el.parentElement;
+    while (rolavel && rolavel !== document.body && !["auto", "scroll"].includes(getComputedStyle(rolavel).overflowX)) rolavel = rolavel.parentElement;
+    if (rolavel && rolavel !== document.body && !fora(rolavel)) continue;
     // folha: nenhum filho também estoura
     if (Array.from(el.children).some(fora)) continue;
     const r = el.getBoundingClientRect();

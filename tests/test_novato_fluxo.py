@@ -281,7 +281,10 @@ def test_textos_e_botoes_do_novato():
     assert ">Relatar<" not in html and 'aria-label="Enviar feedback"' in html and 'id="abrir-feedback-menu"' in html
     assert "Enter envia · Shift+Enter quebra a linha." in html and "Enter age" not in html
     assert "#jogo .acao-dica-teclas { display: none; }" in css
-    assert "body:has(#jogo:not([hidden])) > .barra-superior #abrir-feedback { display: none; }" in css
+    # UX-1: navegação igual no saguão e na missão; o Feedback volta ao topo da missão (antes ficava só no menu).
+    assert "body:has(#jogo:not([hidden])) > .barra-superior #abrir-feedback { display: none; }" not in css
+    ux = (STATIC / "ux.css").read_text(encoding="utf-8")
+    assert "body:has(#jogo:not([hidden])) > .barra-superior #abrir-feedback:not([hidden]) { display: inline-flex; }" in ux
     assert "Técnicas que você leva para a missão" in html and "registro, não valida disponibilidade" not in js
     assert '"turnos ilimitados hoje"' in js and "sem teto" not in js
     # Tocar de novo em "Heróis" sai da tela cheia de Técnicas; chevron com 3rem (48 px).

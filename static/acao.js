@@ -13,11 +13,46 @@
   // opcoes.enviarTurno(payload): faz o turno e devolve { ok: true } ou { ok: false, mensagem }.
   // opcoes.mesaPendente(): true enquanto o painel do d20 espera o lance do jogador.
   // opcoes.avisoDado: aviso acima do campo, mostrado enquanto o d20 espera o lance.
+  // opcoes.chaveRascunho(): chave do rascunho da missão aberta (ou "" sem missão); opcoes.armazenamento:
+  // onde o rascunho fica (localStorage no navegador). O rascunho sobrevive a sair e voltar e a recarregar.
   function criarEnvioDeAcao(opcoes) {
     const { form, campo, botao, aviso } = opcoes;
     const outros = opcoes.outros || [];
     const mesaPendente = opcoes.mesaPendente || (() => false);
+    const chaveRascunho = opcoes.chaveRascunho || (() => "");
+    const armazenamento = opcoes.armazenamento || null;
     let ocupado = false;
+
+    function guardarRascunho() {
+      const chave = chaveRascunho();
+      if (!chave || !armazenamento) return;
+      try {
+        if (campo.value.trim()) armazenamento.setItem(chave, campo.value);
+        else armazenamento.removeItem(chave);
+      } catch (_e) { /* armazenamento cheio ou bloqueado: o campo continua funcionando */ }
+    }
+
+    // Ao abrir uma missão: o campo mostra o rascunho DESTA missão (ou fica vazio), nunca o de outra.
+    // "reserva" é a ação que já tinha dados rolados (retomar.acaoPendente): vale quando não há rascunho.
+    function restaurarRascunho(reserva) {
+      const chave = chaveRascunho();
+      let salvo = "";
+      try { salvo = (chave && armazenamento && armazenamento.getItem(chave)) || ""; } catch (_e) { salvo = ""; }
+      campo.value = salvo || reserva || "";
+      ajustarAltura();
+      return campo.value;
+    }
+
+    // O campo cresce com o texto até 3 linhas; dali em diante rola por dentro.
+    function ajustarAltura() {
+      if (!campo.style) return;
+      campo.style.height = "auto";
+      const estilo = typeof getComputedStyle === "function" ? getComputedStyle(campo) : null;
+      const linha = estilo ? parseFloat(estilo.lineHeight) || 24 : 24;
+      const extra = estilo ? (parseFloat(estilo.paddingTop) || 0) + (parseFloat(estilo.paddingBottom) || 0) + (parseFloat(estilo.borderTopWidth) || 0) + (parseFloat(estilo.borderBottomWidth) || 0) : 0;
+      const alvo = Math.min(campo.scrollHeight || 0, linha * 3 + extra);
+      if (alvo > 0) campo.style.height = alvo + "px";
+    }
 
     function mostrar(texto, tipo, tentar) {
       aviso.replaceChildren();
@@ -74,7 +109,11 @@
       }
       if (resultado && resultado.ok) {
         // Só limpa se o campo ainda tem o que foi enviado: o que o jogador digitou depois fica.
-        if (payload.texto && campo.value.replace(/[ \t]{2,}/g, " ").trim() === payload.texto) campo.value = "";
+        if (payload.texto && campo.value.replace(/[ \t]{2,}/g, " ").trim() === payload.texto) {
+          campo.value = "";
+          ajustarAltura();
+        }
+        guardarRascunho();
         mostrar("");
         return true;
       }
@@ -99,6 +138,10 @@
       event.preventDefault();
       enviarDoCampo();
     });
+    campo.addEventListener("input", () => {
+      guardarRascunho();
+      ajustarAltura();
+    });
     campo.addEventListener("keydown", (event) => {
       if (event.key !== "Enter" || event.shiftKey) return;
       event.preventDefault();
@@ -118,7 +161,14 @@
       else if (aviso.dataset.tipo === "dado") mostrar("");
     }
 
-    return { enviar, enviarDoCampo, ocupado: () => ocupado, mostrar, dadoPendente };
+    // Sugestões e chips preenchem o campo por código: o rascunho e a altura acompanham.
+    function preencher(texto) {
+      campo.value = texto;
+      guardarRascunho();
+      ajustarAltura();
+    }
+
+    return { enviar, enviarDoCampo, ocupado: () => ocupado, mostrar, dadoPendente, restaurarRascunho, preencher, guardarRascunho };
   }
 
   raiz.rpgCriarEnvioDeAcao = criarEnvioDeAcao;
