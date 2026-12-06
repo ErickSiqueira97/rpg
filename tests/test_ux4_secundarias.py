@@ -1,0 +1,159 @@
+"""UX-4: telas secundárias (Login, Loja, Perfil, Feedback, Aparência, Ficha e Changelog).
+
+O comportamento no navegador (nada rola de lado nas 4 larguras, painel de Aparência sem cobrir Perfil e
+Sair, Discord/VIP sem cobrir a senha no celular, abas e filtros da Loja numa linha) é conferido num Chrome
+de verdade por scripts/ux/checar-secundarias.mjs; aqui ficam as regras que dá para provar lendo a
+marcação, o CSS e o JS. Nada disto mexe em pagamento: colecao.js e loja.js só desenham.
+"""
+
+import re
+from pathlib import Path
+
+STATIC = Path(__file__).resolve().parent.parent / "static"
+
+
+def _ler(nome):
+    return (STATIC / nome).read_text(encoding="utf-8")
+
+
+def _bloco(html, inicio, fim):
+    i = html.index(inicio)
+    return html[i:html.index(fim, i)]
+
+
+# ------------------------------------------------------------------ Login
+
+
+def test_login_tem_botao_cheio_contador_e_esqueci_a_senha():
+    html = _ler("index.html")
+    form = _bloco(html, '<form id="auth-form"', "</form>")
+    assert 'id="auth-enviar" class="botao-selo auth-enviar-cheio"' in form
+    assert '<output id="usuario-contador"' in form and ">0/24<" in form
+    assert "3–24 caracteres" in form
+    esqueci = _bloco(form, '<details id="auth-esqueci"', "</details>")
+    assert "<summary>Esqueci a senha</summary>" in esqueci
+    assert "discord.gg" in esqueci and "nome de usuário" in esqueci
+    css = _ler("ux.css")
+    assert re.search(r"#auth #auth-form \.auth-enviar-cheio \{[^}]*width: 100%", css)
+
+
+def test_modo_criar_mostra_contador_e_esconde_esqueci():
+    js = _ler("app.js")
+    modo = js[js.index("function modoAcesso(modo)"):js.index("function conferirUsuario()")]
+    assert 'querySelector("#auth-ajuda-linha").hidden = !criar' in modo
+    assert 'querySelector("#auth-esqueci").hidden = criar' in modo
+    conferir = js[js.index("function conferirUsuario()"):js.index('document.querySelector("#usuario").addEventListener("input", conferirUsuario);')]
+    assert 'contador.textContent = valor.length + "/24"' in conferir
+
+
+def test_botoes_da_comunidade_vao_para_o_fluxo_no_celular():
+    css = _ler("ux.css")
+    assert re.search(r"@media \(max-width: 40rem\) \{\s*#auth \.auth-comunidade \{ position: static;", css)
+
+
+def test_rodape_srd_vira_link_licenca_srd_sem_perder_o_credito():
+    for pagina in ("index.html", "changelog.html"):
+        html = _ler(pagina)
+        rodape = _bloco(html, "<footer>\n    <details", "</footer>")
+        assert "<summary>Licença SRD</summary>" in rodape
+        assert "System Reference Document 5.2" in rodape and "Creative Commons Attribution 4.0" in rodape
+    assert 'a[href="#credito-srd"]' in _ler("app.js"), "o link 'créditos' de Técnicas abre a dobra"
+
+
+# ------------------------------------------------------------------ Aparência e Feedback
+
+
+def test_aparencia_em_amostras_e_chips_que_empurram_a_pagina():
+    html = _ler("index.html")
+    painel = _bloco(html, '<div class="aparencia-painel">', "</details>")
+    assert '<select id="tinta" class="select-chips select-amostras">' in painel
+    assert '<select id="mesa-qualidade" class="select-chips">' in painel
+    assert painel.count("data-curto=") == 5
+    js = _ler("app.js")
+    chips = js[js.index("function chipsDoSelect(select)"):js.index('document.querySelectorAll("select.select-chips").forEach(chipsDoSelect);')]
+    assert '"amostra-cor"' in chips and "chip.dataset.tinta = opcao.value" in chips
+    assert '"--aparencia-altura"' in js
+    css = _ler("ux.css")
+    assert ".barra-superior .aparencia[open]) > .barra-superior { margin-bottom: calc(var(--aparencia-altura" in css
+    for tinta in ("sepia", "carmim", "violeta", "rosa_antigo"):
+        assert f'.amostra-cor[data-tinta="{tinta}"] .amostra-bolinha' in css
+
+
+def test_feedback_tipo_em_tres_chips_com_os_valores_do_servidor():
+    html = _ler("index.html")
+    dialogo = _bloco(html, '<dialog id="feedback-dialog"', "</dialog>")
+    assert '<select id="feedback-tipo" class="select-chips">' in dialogo
+    assert re.findall(r'<option value="(\w+)" data-curto="(\w+)"', dialogo) == [("bug", "Bug"), ("melhoria", "Melhoria"), ("ideia", "Ideia")]
+    factory = (STATIC.parent / "app" / "factory.py").read_text(encoding="utf-8")
+    assert 'tipo not in {"bug", "melhoria", "ideia"}' in factory
+
+
+# ------------------------------------------------------------------ Loja
+
+
+def test_visuais_tem_um_comprar_e_o_quanto_falta_ao_lado():
+    colecao = _ler("mesa/colecao.js")
+    funcao = colecao[colecao.index("function botaoFaltam(preco, saldo)"):colecao.index("// Confirmação no estilo")]
+    assert 'no("button", "loja-cartao-comprar loja-faltam", "Comprar")' in funcao
+    assert '"loja-cartao-falta"' in funcao and "#loja-tab-diamantes" in funcao
+    assert "Faltam ${preco - saldo} Diamantes`)" not in colecao
+    assert colecao.count("botoes.append(...botaoFaltam(") == 2
+    assert '"Só visual" + (' not in colecao, "o aviso 'Só visual' fica no topo da aba, não em todo cartão"
+
+
+def test_runas_tem_um_comprar_com_saldo_ao_lado_e_mais_filtros():
+    loja = _ler("loja.js")
+    assert '"Comprar por " + oferta.preco + " Runas"' in loja and '"Faltam " + falta + " Runas" :' not in loja
+    assert '"loja-saldo-ao-lado"' in loja
+    assert '"details", "loja-mais-filtros"' in loja and "extras.append(ordem, conjunto, rotulo)" in loja
+
+
+def test_abas_e_filtros_da_loja_numa_linha_que_rola():
+    css = _ler("ux.css")
+    assert re.search(r'dialog\.loja\[open\] \.loja-abas,[^{]*\{\s*display: flex; flex-wrap: nowrap; overflow-x: auto', css)
+    assert re.search(r"dialog\.loja #mesa-filtros \{ display: flex; flex-wrap: nowrap;[^}]*overflow-x: auto", css)
+    assert "dialog.loja .loja-cartao .loja-miniatura { height: 8.5rem; }" in css
+
+
+# ------------------------------------------------------------------ Perfil
+
+
+def test_perfil_tem_aba_editar_e_medalhas_com_progresso():
+    html = _ler("index.html")
+    dialogo = _bloco(html, '<dialog id="perfil-dialog"', "</dialog>")
+    assert 'id="perfil-tab-ver"' in dialogo and 'id="perfil-tab-editar"' in dialogo
+    assert '<form id="perfil-editar" role="tabpanel" aria-labelledby="perfil-tab-editar" hidden>' in dialogo
+    assert dialogo.index('id="perfil-painel-ver"') < dialogo.index('id="perfil-conquistas"') < dialogo.index('id="perfil-editar"')
+    duelos = _ler("duelos.js")
+    assert '"conquista medalha"' in duelos and '"medalha-selo"' in duelos and '"barra-vida medalha-barra"' in duelos
+    assert "function abaPerfil(qual)" in duelos and '$("#perfil-abas").hidden = !p.voce' in duelos
+    assert "fim desta página" not in duelos
+
+
+# ------------------------------------------------------------------ Ficha da aventura
+
+
+def test_ficha_mostra_so_o_nivel_atual_e_o_proximo():
+    js = _ler("app.js")
+    trilha = js[js.index('const track = document.querySelector("#ficha-aventura-trilha");'):]
+    trilha = trilha[:trilha.index("\n}\n")]
+    assert "entry.nivel === atual || entry.nivel === atual + 1" in trilha
+    assert 'item.dataset.posicao = entry.nivel === atual ? "atual" : "proximo"' in trilha
+    css = _ler("ux.css")
+    assert "#ficha-aventura .atributo-celula > small { display: none; }" in css
+    assert re.search(r"#ficha-aventura\.sheet-drawer\[open\] \{[^}]*grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\)", css)
+
+
+# ------------------------------------------------------------------ Changelog
+
+
+def test_changelog_em_linha_do_tempo_com_sumario_e_nada_perdido():
+    html = _ler("changelog.html")
+    versoes = re.findall(r'<li class="changelog-versao" id="(v[\d-]+)">', html)
+    assert len(versoes) >= 10
+    sumario = _bloco(html, '<nav class="changelog-sumario"', "</nav>")
+    assert re.findall(r'href="#(v[\d-]+)"', sumario) == versoes
+    assert html.count('<article class="gravura versao-cartao">') == len(versoes)
+    assert re.findall(r'<time datetime="(\d{4}-\d{2}-\d{2})">', html)[0] == "2026-12-04"
+    assert html.count("<p>") >= 39, "nenhuma novidade some na troca de layout"
+    assert "/static/ux.css" in html
