@@ -754,3 +754,144 @@ dialog.mp-tela-cheia { width: 100vw; max-width: none; }
 /* Uma aventura por linha, em qualquer largura. */
 #lobby #tela-aventuras #aventuras, #lobby #tela-aventuras #aventuras-vazias { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 52rem; }
 #lobby #treinar.botao-selo { color: var(--carmim-tinta); box-shadow: inset 0 0 0 2px var(--carmim), inset 0 0 0 3px var(--carmim-tinta); }
+
+/* =====================================================================
+   UX-4: telas secundárias (Login, Loja, Perfil, Feedback, Aparência, Ficha, Changelog)
+   ===================================================================== */
+/* Login: botão cheio, contador do usuário no lugar da regra em 2 linhas, "Esqueci a senha". */
+#auth #auth-form .auth-enviar-cheio { display: block; width: 100%; min-height: var(--toque-fino, 3rem); margin-top: 0.6rem; }
+#auth .auth-ajuda-linha:not([hidden]) { display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem; margin: 0.25rem 0 0; }
+#auth .auth-ajuda-linha .auth-ajuda { margin: 0; }
+#auth .usuario-contador { flex: none; font: 400 var(--fs-min)/1 var(--texto); color: var(--tinta-suave); font-variant-numeric: tabular-nums; }
+#auth .usuario-contador[data-erro="true"] { color: var(--carmim); }
+#auth .auth-esqueci { margin: 0.4rem 0 0; }
+#auth .auth-esqueci > summary { display: inline-flex; align-items: center; min-height: var(--toque); cursor: pointer; list-style: none; color: var(--carmim); font: italic 0.95rem/1.2 var(--titulo-italico, var(--texto)); text-decoration: underline; text-underline-offset: 0.2em; }
+#auth .auth-esqueci > summary::-webkit-details-marker { display: none; }
+.gravura#auth .auth-esqueci > summary::before { content: none; display: none; }
+#auth .auth-esqueci > p { margin: 0.2rem 0 0.4rem; font-size: 0.95rem; color: var(--tinta-suave); }
+/* No celular os botões da comunidade vão para o fluxo, abaixo do formulário: fixos, cobriam o campo de senha. */
+@media (max-width: 40rem) {
+  #auth .auth-comunidade { position: static; display: flex; justify-content: center; gap: 0.6rem; margin: 1.2rem 0 0.4rem; }
+  body:has(#auth:not([hidden])) > footer { padding-bottom: 1rem; }
+}
+/* Rodapé SRD: um link "Licença SRD" que abre o crédito completo, em vez de 3 linhas em toda tela. */
+footer .credito-srd-dobra { margin: 1rem 0 0.4rem; }
+footer .credito-srd-dobra > summary { display: inline-flex; align-items: center; min-height: var(--toque); cursor: pointer; list-style: none; color: var(--tinta-suave); font-size: var(--fs-min); text-decoration: underline; text-underline-offset: 0.2em; }
+footer .credito-srd-dobra > summary::-webkit-details-marker { display: none; }
+footer .credito-srd-dobra > summary::before { content: none !important; display: none !important; }
+footer .credito-srd-dobra .credito-srd { margin-top: 0.3rem; }
+/* Aparência: tinta em amostras, dados em chips; o painel abre empurrando a página (nunca cobre "Sair"). */
+body:has(.barra-superior .aparencia[open]) > .barra-superior { margin-bottom: calc(var(--aparencia-altura, 0px) + 0.6rem); }
+body:has(#principal):has(.barra-superior .aparencia[open]) > .barra-superior { margin-bottom: calc(var(--aparencia-altura, 0px) + 0.6rem); }
+.aparencia-painel { width: min(24rem, calc(100vw - 1rem)); gap: 0.5rem; }
+.aparencia-painel .chips-escolha { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.aparencia-painel .chip-escolha {
+  display: inline-flex; align-items: center; gap: 0.4rem; min-height: var(--toque); margin: 0; padding: 0.2rem 0.8rem;
+  border: 1px solid var(--filete); border-radius: 999px; background: transparent; color: var(--tinta);
+  font: 400 0.95rem/1.2 var(--texto); text-transform: none; letter-spacing: 0; cursor: pointer;
+}
+.aparencia-painel .chip-escolha[aria-pressed="true"] { border-color: var(--carmim); color: var(--carmim); box-shadow: inset 0 0 0 1px var(--carmim); background: color-mix(in srgb, var(--carmim) 10%, transparent); }
+.aparencia-painel .amostra-bolinha { width: 1.25rem; height: 1.25rem; flex: none; border-radius: 50%; border: 1px solid var(--filete); }
+.amostra-cor[data-tinta="sepia"] .amostra-bolinha { background: linear-gradient(135deg, #2b1d12 50%, #8c1c22 50%); }
+.amostra-cor[data-tinta="carmim"] .amostra-bolinha { background: linear-gradient(135deg, #4a1016 50%, #9b1b2a 50%); }
+.amostra-cor[data-tinta="violeta"] .amostra-bolinha { background: linear-gradient(135deg, #2a1a45 50%, #5e2d8c 50%); }
+.amostra-cor[data-tinta="rosa_antigo"] .amostra-bolinha { background: linear-gradient(135deg, #46222e 50%, #8e3a56 50%); }
+.aparencia-painel input[type="range"] { min-height: var(--toque); }
+/* Loja: abas e filtros numa linha que rola de lado, imagem maior, preço em chip, um "Comprar". */
+dialog.loja[open] .loja-abas, dialog.loja[open] .loja-abas[data-continua-dir="true"], dialog.loja[open] .loja-abas[data-continua-esq="true"] {
+  display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+}
+dialog.loja[open] .loja-abas [role=tab] { flex: none; white-space: nowrap; min-height: var(--toque); padding: 0 0.8rem; }
+dialog.loja #mesa-filtros { display: flex; flex-wrap: nowrap; gap: 0.4rem; overflow-x: auto; scrollbar-width: none; padding-bottom: 0.2rem;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent); }
+dialog.loja #mesa-filtros::-webkit-scrollbar { display: none; }
+dialog.loja #mesa-filtros > .loja-filtro { flex: none; min-height: var(--toque); border-radius: 999px; padding: 0 0.9rem; white-space: nowrap; }
+dialog.loja .loja-cartao { position: relative; }
+dialog.loja .loja-cartao .loja-miniatura { height: 8.5rem; }
+dialog.loja .loja-cartao .loja-d20 { width: 5.6rem; height: 5.6rem; }
+dialog.loja .loja-cartao .loja-miniatura-mesa .loja-d20 { width: 4rem; height: 4rem; }
+dialog.loja .loja-cartao-selo {
+  position: absolute; z-index: 1; top: 1.2rem; right: 1.2rem; padding: 0.15rem 0.6rem; border-radius: 999px;
+  background: var(--papel); border: 1px solid var(--ouro); color: var(--tinta); text-transform: none; letter-spacing: 0; font: 600 0.85rem/1.3 var(--texto);
+}
+dialog.loja .loja-cartao[data-em-uso="true"] .loja-cartao-selo { border-color: var(--carmim); color: var(--carmim); }
+dialog.loja .loja-cartao-botoes { align-items: center; flex-wrap: wrap; }
+dialog.loja .loja-cartao-botoes button { min-height: var(--toque); }
+dialog.loja .loja-cartao-botoes .loja-cartao-comprar { background: var(--carmim); color: var(--carmim-tinta); }
+dialog.loja .loja-cartao-falta { flex-basis: 100%; text-align: right; color: var(--tinta-suave); font-size: var(--fs-min); }
+dialog.loja .loja-conjunto .loja-cartao-selo { position: static; align-self: flex-start; }
+/* Runas: busca, ordem e "Mais filtros" na mesma linha; tipos numa linha que rola. */
+.gravura .loja-mais-filtros { position: relative; }
+.gravura .loja-mais-filtros > summary { display: inline-flex; align-items: center; min-height: var(--toque); padding: 0 0.8rem; border: 1px solid var(--filete); cursor: pointer; list-style: none; white-space: nowrap; }
+.gravura .loja-mais-filtros > summary::-webkit-details-marker { display: none; }
+.gravura .loja-mais-filtros > summary::before { content: none !important; display: none !important; }
+.gravura .loja-mais-filtros[open] > .loja-linha { margin-top: 0.4rem; }
+.gravura .loja-linha:has(> .loja-mais-filtros[open]) { flex-wrap: wrap; }
+.gravura .loja-runas .inv-filtros { flex-wrap: nowrap; overflow-x: auto; }
+.gravura .loja-runas .inv-det-acoes { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem; }
+.gravura .loja-saldo-ao-lado { color: var(--tinta-suave); font-size: 0.95rem; }
+/* Perfil: abas Perfil | Editar perfil e conquistas como grade de medalhas com progresso. */
+#perfil-dialog .perfil-abas { display: flex; gap: 0.2rem; margin: 0.6rem 0 0.8rem; border-bottom: 1px solid var(--filete); }
+#perfil-dialog .perfil-abas[hidden] { display: none; }
+#perfil-dialog .perfil-abas [role=tab] { min-height: var(--toque); margin: 0 0 -1px; padding: 0 0.9rem; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--tinta-suave); font: 400 1rem/1 var(--texto); }
+#perfil-dialog .perfil-abas [role=tab][aria-selected="true"] { color: var(--tinta); border-bottom-color: var(--carmim); }
+#perfil-dialog .perfil-cabecalho { padding-right: 2.75rem; }
+#perfil-dialog .perfil-conquistas-conta { font: italic 0.9rem/1 var(--texto); color: var(--tinta-suave); }
+.perfil .conquistas.medalhas { grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0.6rem; }
+.perfil .conquista.medalha { display: grid; grid-template-columns: 3rem minmax(0, 1fr); align-items: start; gap: 0.6rem; padding: 0.6rem; border: 1px solid var(--filete); border-left-width: 1px; }
+.perfil .conquista.medalha[data-desbloqueada="false"] { opacity: 1; }
+.perfil .conquista.medalha[data-desbloqueada="false"] .medalha-corpo > strong { color: var(--tinta-suave); }
+.perfil .medalha-selo {
+  display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%;
+  border: 2px solid var(--filete); color: var(--papel); font: 400 1.4rem/1 var(--titulo); background: var(--sepia);
+  box-shadow: inset 0 0 0 3px var(--papel);
+}
+.perfil .medalha[data-raridade="RARA"] .medalha-selo { border-color: var(--sepia); }
+.perfil .medalha[data-raridade="EPICA"] .medalha-selo { border-color: var(--carmim); background: var(--carmim); }
+.perfil .medalha[data-raridade="LENDARIA"] .medalha-selo { border-color: var(--ouro); background: var(--ouro); }
+.perfil .medalha[data-desbloqueada="false"] .medalha-selo { background: transparent; border-style: dashed; box-shadow: none; }
+.perfil .medalha-corpo { display: grid; gap: 0.15rem; min-width: 0; }
+.perfil .medalha-corpo small { grid-column: auto; }
+.perfil .medalha-barra { display: block; height: 0.4rem; margin-top: 0.25rem; max-width: none; }
+.perfil .medalha-barra > span { display: block; height: 100%; background: var(--ouro); }
+.perfil .medalha-conta { font-style: normal; font-variant-numeric: tabular-nums; }
+.perfil .conquista.medalha[data-desbloqueada="true"] strong::after { content: none; }
+/* Ficha da aventura: duas colunas compactas no desktop, sem a conta repetida em cada atributo,
+   trilha só com o nível atual e o próximo. */
+#ficha-aventura .atributo-celula > small { display: none; }
+#ficha-aventura .milestone-track { list-style: none; padding: 0; display: grid; gap: 0.5rem; }
+#ficha-aventura .milestone-track > li { display: grid; gap: 0.2rem; padding: 0.5rem 0.7rem; border: 1px solid var(--filete); }
+#ficha-aventura .milestone-track > li[data-posicao="atual"] { border-color: var(--ouro); }
+#ficha-aventura .milestone-track > li[data-posicao="proximo"] { border-style: dashed; color: var(--tinta-suave); }
+@media (min-width: 64rem) {
+  #ficha-aventura.sheet-drawer[open] {
+    width: min(58rem, 96vw); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 1.5rem; align-content: start;
+  }
+  #ficha-aventura.sheet-drawer[open] > .sheet-drawer-header, #ficha-aventura.sheet-drawer[open] > details.retrato-trocar { grid-column: 1 / -1; }
+}
+/* Changelog: linha do tempo com uma versão por cartão e sumário ao lado (no celular, uma faixa que rola). */
+.changelog-corpo { display: grid; gap: 1rem; width: min(72rem, 100%); margin: 0 auto; padding: 0 var(--respiro, 1rem); box-sizing: border-box; }
+.changelog-sumario ol { display: flex; gap: 0.4rem; margin: 0; padding: 0 0 0.3rem; list-style: none; overflow-x: auto; scrollbar-width: none; }
+.changelog-sumario li { flex: none; }
+.changelog-sumario a { display: inline-flex; align-items: center; min-height: var(--toque); padding: 0 0.8rem; border: 1px solid var(--filete); border-radius: 999px; color: var(--tinta); text-decoration: none; font-variant-numeric: tabular-nums; }
+.changelog-sumario span { display: none; }
+.changelog-linha { position: relative; margin: 0; padding: 0 0 0 1.4rem; list-style: none; display: grid; gap: 1rem; }
+.changelog-linha::before { content: ""; position: absolute; left: 0.35rem; top: 0.6rem; bottom: 0.6rem; width: 1px; background: var(--filete); }
+.changelog-versao { position: relative; scroll-margin-top: 1rem; }
+.changelog-versao::before { content: ""; position: absolute; left: -1.4rem; top: 1.1rem; width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--papel); border: 2px solid var(--ouro); }
+.changelog-versao:first-child::before { background: var(--ouro); }
+.changelog-linha article.gravura.versao-cartao { max-width: none; margin: 0; padding: 0.8rem 1rem; border: 1px solid var(--filete); }
+.versao-cartao h2 { margin: 0 0 0.4rem; font-size: 1.35rem; }
+.versao-cartao p { margin: 0.4rem 0 0; }
+@media (min-width: 64rem) {
+  .changelog-corpo { grid-template-columns: 13rem minmax(0, 1fr); gap: 2rem; align-items: start; }
+  .changelog-sumario { position: sticky; top: 1rem; }
+  .changelog-sumario ol { flex-direction: column; overflow: visible; }
+  .changelog-sumario a { width: 100%; justify-content: space-between; border-radius: 0; border-width: 0 0 0 2px; }
+  .changelog-sumario span { display: inline; margin-left: 0.5rem; color: var(--tinta-suave); font-size: var(--fs-min); }
+  .changelog-sumario li { display: flex; flex-direction: column; }
+}
+body:has(.changelog-corpo) > header.topo { width: min(72rem, 100%); margin: 0 auto; padding: 0 var(--respiro, 1rem); box-sizing: border-box; }
+.gravura .loja-filtros-runas > .loja-linha:has(> .loja-mais-filtros:not([open])) { flex-wrap: nowrap; }
+.gravura .loja-filtros-runas > .loja-linha > .inv-busca { flex: 1 1 8rem; }
+.gravura .loja-mais-filtros[open] { flex-basis: 100%; }
