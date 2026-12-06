@@ -114,6 +114,7 @@
     const atual = select.value;
     select.replaceChildren(...fichasDuelo.map((f) => el("option", { value: f.id, textContent: (f.rotulo || f.nome) + " · nível " + (f.nivel || 1) })));
     if (fichasDuelo.some((f) => f.id === atual)) select.value = atual;
+    if (window.rpgSelecaoUnica) window.rpgSelecaoUnica(select);
   }
 
   function personagens(fichas) {
@@ -158,6 +159,19 @@
       ul.append(li);
     });
     $("#desafio-recentes-vazio").hidden = vistos.size > 0;
+    sugerirRivais([...vistos]);
+  }
+
+  // Rival como busca com sugestões: adversários recentes e amigos no datalist do campo.
+  async function sugerirRivais(recentes) {
+    const lista = $("#desafio-sugestoes");
+    if (!lista) return;
+    let amigos = [];
+    if (window.rpgAmigos && rpgAmigos.paraConvite) {
+      try { amigos = (await rpgAmigos.paraConvite()).map((a) => a.usuario).filter(Boolean); } catch (e) { amigos = []; }
+    }
+    const nomes = [...new Set([...(recentes || []), ...amigos])];
+    lista.replaceChildren(...nomes.map((nome) => el("option", { value: nome })));
   }
 
   // ------------------------------------------------------------ pendências
@@ -173,6 +187,33 @@
     const botao = el("button", { type: "button", className: destaque ? "botao-selo" : "botao-contorno", textContent: rotulo });
     botao.addEventListener("click", acaoFn);
     li.append(p, botao);
+    return li;
+  }
+
+  // Home (UX-3): a aventura em andamento vira o cartão grande de "Continuar": herói, missão e progresso.
+  function itemContinuar(saga) {
+    const li = el("li", { className: "pendencia pendencia-continuar" });
+    const texto = el("div", { className: "continuar-texto" });
+    texto.append(el("span", { className: "continuar-rotulo", textContent: "Aventura em andamento" }));
+    const titulo = "Aventura em andamento: " + saga.titulo + (saga.personagemNome ? " · " + saga.personagemNome : "");
+    const p = el("p", { title: titulo });
+    p.append(el("strong", { className: "continuar-titulo", textContent: saga.titulo }));
+    if (saga.personagemNome) p.append(el("span", { className: "continuar-heroi", textContent: " · " + saga.personagemNome }));
+    texto.append(p);
+    const marcos = Object.values(saga.marcos || {});
+    if (marcos.length) {
+      const feitos = marcos.filter(Boolean).length;
+      const barra = el("span", { className: "barra-vida continuar-barra" });
+      barra.setAttribute("aria-hidden", "true");
+      const cheio = el("span");
+      cheio.style.width = Math.round((100 * feitos) / marcos.length) + "%";
+      barra.append(cheio);
+      texto.append(el("span", { className: "continuar-progresso", textContent: feitos + " de " + marcos.length + " marcos" }), barra);
+    }
+    const botao = el("button", { type: "button", className: "botao-selo", textContent: "Continuar" });
+    botao.setAttribute("aria-label", "Continuar " + saga.titulo);
+    botao.addEventListener("click", () => abrirSaga(saga.id).catch((e) => say(e.message)));
+    li.append(texto, botao);
     return li;
   }
 
@@ -196,12 +237,7 @@
       ));
     });
     const recente = sagasLobby[0];
-    if (recente) {
-      lista.append(itemPendencia(
-        "Aventura em andamento: " + recente.titulo + (recente.personagemNome ? " · " + recente.personagemNome : ""),
-        "Continuar", () => abrirSaga(recente.id).catch((e) => say(e.message)), false,
-      ));
-    }
+    if (recente) lista.append(itemContinuar(recente));
     $("#pendencias").hidden = lista.childElementCount === 0;
     const urgentes = vez.length + convites.length;
     contador("duelos", urgentes, urgentes === 1 ? "1 duelo esperando você" : urgentes + " duelos esperando você");

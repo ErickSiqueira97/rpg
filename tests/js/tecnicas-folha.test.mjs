@@ -127,23 +127,27 @@ function comMestre(runas) {
   const treinos = [];
   const host = montar(d, { runas, treinar: (...a) => treinos.push(a) });
   host.querySelector("button.tec-aba[id=\"tec-aba-mestres\"]").click();
-  return { host, treinos, botao: host.querySelector("button.tec-treinar") };
+  return { host, treinos, botao: host.querySelector("button.tec-treinar"), aviso: host.querySelector(".tec-aviso-runas") };
 }
 
-test("Treinar com Runas a menos: botão desabilitado, diz quanto falta e não treina", () => {
-  const { botao, treinos } = comMestre(0);
+// UX-3: quando nenhuma aula cabe nas Runas, um aviso só diz quanto falta; cada botão mostra só o preço.
+test("Treinar com Runas a menos: botão desabilitado, um aviso só diz quanto falta e não treina", () => {
+  const { botao, treinos, aviso } = comMestre(0);
   assert.equal(botao.getAttribute("aria-disabled"), "true");
   assert.equal(botao.disabled, false, "continua no Tab para o leitor de tela dizer o motivo");
-  assert.match(botao.textContent, /Faltam 250 Runas/);
+  assert.equal(botao.textContent, "250 Runas");
+  assert.ok(aviso, "aviso global de Runas");
+  assert.match(aviso.textContent, /Faltam 250 Runas/);
   assert.match(botao.getAttribute("aria-label"), /faltam 250 Runas/);
   botao.click();
   assert.equal(treinos.length, 0);
   const parcial = comMestre(100);
-  assert.match(parcial.botao.textContent, /Faltam 150 Runas/);
+  assert.match(parcial.aviso.textContent, /Faltam 150 Runas/);
 });
 
 test("Treinar com Runas suficientes continua igual", () => {
-  const { botao, treinos } = comMestre(300);
+  const { botao, treinos, aviso } = comMestre(300);
+  assert.equal(aviso, null, "com Runas, sem aviso");
   assert.equal(botao.disabled, false);
   assert.equal(botao.getAttribute("aria-disabled"), null);
   assert.equal(botao.textContent, "Treinar · 250");
