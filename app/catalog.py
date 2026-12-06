@@ -386,6 +386,11 @@ def public_catalog() -> dict:
         # Só para exibição (a criação de ficha mostra nomes, não ids).
         "nomesPericias": dict(SKILL_NAMES),
         "nomesAtributos": dict(ATTR_NAMES),
+        # Cartões de arquétipo do caminho rápido da criação (só leitura; a escolha passa por /api/quero).
+        "arquetipos": [
+            {"id": row["id"], "nome": row["nome"], "descricao": row["descricao"], "classe": row.get("classe", "")}
+            for row in ARCHETYPES
+        ],
     }
 
 
