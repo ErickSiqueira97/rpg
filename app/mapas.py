@@ -302,6 +302,10 @@ def mapa_da_missao(roteiro_id: str, world: dict | None = None, progresso: dict |
             if n["visitado"] and n is not alvo:
                 # Ponto já visitado: dá para voltar a ele pelo mapa (vira a ação "Volto para ...").
                 n["acao"] = {"tipo": "irPara", "id": n["id"], "texto": f"Volto para {_nome_do_ponto(n)}."}
+            elif not n["visitado"] and n["estado"] == "disponivel" and n["tipo"] == "objetivo":
+                # Próximo objetivo, ainda não visitado: "Seguir para cá" manda "Sigo para ..." pelo caminho
+                # normal do turno. A cena só muda se o narrador contar a chegada (regra da Fase 0).
+                n["acao"] = {"tipo": "seguir", "id": n["id"], "texto": f"Sigo para {_nome_do_ponto(n)}."}
         # Quem está em cada ponto: NPC com local conhecido fica no ponto do local; sem local, acompanha a cena.
         from app.engine.objetos import local_do_npc
 
