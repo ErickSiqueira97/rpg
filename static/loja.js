@@ -98,9 +98,12 @@
     });
     ordem.addEventListener("change", () => { estado.ordem = ordem.value; estado.limite = POR_PAGINA; redesenhar("grade"); });
     const linha = P.html("div", "loja-linha");
-    linha.append(busca, ordem);
+    linha.append(busca);
     barra.append(linha);
-    if (aba !== "equipamentos") return barra;
+    if (aba !== "equipamentos") {
+      linha.append(ordem);
+      return barra;
+    }
 
     const extras = P.html("div", "loja-linha");
     const conjunto = P.html("select", "loja-conjunto");
@@ -119,8 +122,13 @@
     marca.checked = estado.minhaClasse;
     marca.addEventListener("change", () => { estado.minhaClasse = marca.checked; estado.limite = POR_PAGINA; redesenhar(); });
     rotulo.append(marca, document.createTextNode(" Só o que minha classe usa"));
-    extras.append(conjunto, rotulo);
-    barra.append(extras);
+    extras.append(ordem, conjunto, rotulo);
+    // Conjunto e "minha classe" ficam atrás de "Mais filtros": a busca e os tipos cabem numa linha (UX-4).
+    const mais = P.html("details", "loja-mais-filtros");
+    if (estado.conjunto || !estado.minhaClasse) mais.open = true;
+    const resumo = P.html("summary", null, "Mais filtros" + (estado.conjunto ? " (1)" : ""));
+    mais.append(resumo, extras);
+    linha.append(mais);
 
     // Gêneros: só os que têm algo com os filtros atuais (contagem ao lado).
     const generos = P.html("div", "inv-filtros");
@@ -228,12 +236,14 @@
     const falta = oferta.preco - dados.runas;
     const jaTem = oferta.servicoId === "casa" && dados.casa;
     const nome = P.rotulo(oferta.nome);
-    const comprar = P.botao(jaTem ? "Já é sua" : falta > 0 ? "Faltam " + falta + " Runas" : "Comprar por " + oferta.preco + " Runas", "botao-selo",
+    // Um CTA só, sempre "Comprar"; sem saldo ele fica apagado e o quanto falta vai ao lado (UX-4).
+    const comprar = P.botao(jaTem ? "Já é sua" : "Comprar por " + oferta.preco + " Runas", "botao-selo",
       () => dados.aoComprar(oferta));
     comprar.setAttribute("aria-label", jaTem ? nome + ": já é sua" : falta > 0 ? "Comprar " + nome + ": faltam " + falta + " Runas"
       : "Comprar " + nome + " por " + oferta.preco + " Runas");
     comprar.disabled = jaTem || falta > 0;
     acoes.append(comprar);
+    if (!jaTem) acoes.append(P.html("span", "loja-saldo-ao-lado", falta > 0 ? "Você tem " + dados.runas + " · faltam " + falta : "Você tem " + dados.runas + " Runas"));
     painel.append(cabecalho, corpo, acoes);
     painel.classList.add("inv-surge");
     return painel;

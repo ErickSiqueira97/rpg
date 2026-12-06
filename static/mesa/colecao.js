@@ -9,12 +9,15 @@ import { jogarPedido } from "./mesa-jogo.js?v=18";
 import { APARENCIAS } from "./temas.js";
 
 
-// Sem saldo: o botão diz quanto falta e leva para a aba Diamantes (em vez de "Comprar" apagado).
+// Sem saldo: o botão continua sendo "Comprar" (UX-4: antes parecia um aviso), o quanto falta fica ao
+// lado e o toque leva para a aba Diamantes (em vez de "Comprar" apagado).
 function botaoFaltam(preco, saldo) {
-  const b = no("button", "loja-cartao-comprar loja-faltam", `Faltam ${preco - saldo} Diamantes`);
+  const falta = preco - saldo;
+  const b = no("button", "loja-cartao-comprar loja-faltam", "Comprar");
   b.type = "button";
+  b.setAttribute("aria-label", `Comprar: faltam ${falta} Diamantes, abre a aba Diamantes`);
   b.addEventListener("click", () => document.querySelector("#loja-tab-diamantes")?.click());
-  return b;
+  return [b, no("small", "loja-cartao-falta", `faltam ${falta}`)];
 }
 
 // Confirmação no estilo da gravura (static/confirmar.js); cai no confirm do navegador se faltar.
@@ -148,7 +151,7 @@ function cartaoConjunto(c, dados, ctx) {
   const botoes = no("div", "loja-cartao-botoes");
   if (!c.completo) {
     if (dados.diamantes < c.preco) {
-      botoes.append(botaoFaltam(c.preco, dados.diamantes));
+      botoes.append(...botaoFaltam(c.preco, dados.diamantes));
       item.append(botoes);
       return item;
     }
@@ -183,7 +186,8 @@ function cartao(op, encaixe, dados, ctx) {
   item.append(no("p", "loja-cartao-desc", op.descricao));
   // Cosmético: diz que é só visual e quanto baixa ao usar (a textura vem só na mesa de verdade).
   const kb = pesoExtra(encaixe.id, op.visual);
-  item.append(no("p", "loja-cartao-peso", "Só visual" + (encaixe.id === "tabuleiro" || kb ? ` · ${kb ? "+" + kb + " KB ao usar" : "sem download extra"}` : "")));
+  // "Só visual" já está no topo da aba: no cartão fica só o peso, quando há download extra.
+  if (kb) item.append(no("p", "loja-cartao-peso", `+${kb} KB ao usar`));
   const botoes = no("div", "loja-cartao-botoes");
   const visual = { ...dados.emUso, [encaixe.id]: op.visual };
   const comDados = !SEM_DADOS.includes(encaixe.id);
@@ -223,7 +227,7 @@ function cartao(op, encaixe, dados, ctx) {
     botoes.append(usar);
   } else {
     if (dados.diamantes < op.preco) {
-      botoes.append(botaoFaltam(op.preco, dados.diamantes));
+      botoes.append(...botaoFaltam(op.preco, dados.diamantes));
       item.append(botoes);
       return item;
     }
