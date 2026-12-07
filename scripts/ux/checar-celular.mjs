@@ -136,6 +136,7 @@ const ESTADOS = {
 async function passos(p, n) {
   await p.evaluate(() => document.querySelector("#abrir-ficha").click()); await p.waitForTimeout(1200);
   await p.fill("#nome", "Teste");
+  await p.fill("#idade", "19");
   for (let i = 0; i < n; i++) { await p.evaluate(() => document.querySelector("#confirmar-ficha").click()); await p.waitForTimeout(700); }
 }
 for (const tam of tamArg.split(",")) {

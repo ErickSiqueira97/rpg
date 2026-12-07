@@ -318,6 +318,8 @@ def _fold(text: str) -> str:
 
 
 def public_catalog() -> dict:
+    from app.poderes_mundo import opcoes_kit
+
     classes = []
     for class_id, stats in CLASS_STATS.items():
         classes.append(
@@ -391,6 +393,8 @@ def public_catalog() -> dict:
             {"id": row["id"], "nome": row["nome"], "descricao": row["descricao"], "classe": row.get("classe", "")}
             for row in ARCHETYPES
         ],
+        # Criação livre: o que cabe em cada peça do kit de poderes (fonte, habilidade, técnica de círculo 1).
+        "opcoesKit": opcoes_kit(),
     }
 
 
@@ -870,6 +874,17 @@ def _protected_alias(alias: str) -> bool:
         "thief", "rogue", "druid", "summoner", "chef", "gourmet", "alchemist", "sorcerer", "necromancer", "vampire",
         "vampiro", "bruxa", "samurai", "furioso", "maldicao", "transmutador", "elementalista", "shinobi",
     }
+
+
+def nome_protegido_em(nome: str) -> str:
+    """Nome de personagem de outra obra contido no nome do herói ("Goku", "Satoru Gojo"), ou ""."""
+    normalized = _normalize_name(nome)
+    if not normalized:
+        return ""
+    achados = [alias for alias in ARCHETYPE_ALIASES if _protected_alias(alias) and _word_in(alias, normalized)]
+    if not achados:
+        return ""
+    return _original_words(max(achados, key=len), nome).title()
 
 
 async def resolve_quero(text: str, gateway=None, learned_id: str | None = None) -> dict | None:

@@ -952,3 +952,13 @@ body:has(#jogo:not([hidden])) > .barra-superior #status:not(:empty) { flex: 1 0 
    cortado) zerava o min-width; aqui a regra precisa de dois ids para vencer. */
 :is(#jogo, #grupo-mesa, #duelo) :is(#log, #grupo-log, #duelo-log) .mesa-jogo .mesa-jogo-som,
 :is(main, dialog) .mesa-jogo .mesa-jogo-som { min-width: var(--toque); min-height: var(--toque); }
+
+/* Criação livre (Fase 1): idade, sugestão do "Gerar" e peças do kit de poderes na revisão. */
+.gravura .folio-nome #idade { max-width: 8rem; -moz-appearance: textfield; }
+.gravura .folio-nome #idade::-webkit-inner-spin-button, .gravura .folio-nome #idade::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.gravura .nome-sugestao:not([hidden]) { margin: 0.25rem 0 0; }
+.gravura .nome-sugestao .link { min-height: var(--toque-fino); }
+.gravura .kit-pecas { display: grid; gap: 0.35rem; margin-top: 0.75rem; }
+.gravura .kit-pecas select { width: 100%; min-width: 0; min-height: var(--toque-fino); }
+.gravura .kit-pecas .kit-peca-regra { margin-bottom: 0.4rem; opacity: 0.8; }
+.gravura .kit-pecas > .link { justify-self: start; min-height: var(--toque-fino); }

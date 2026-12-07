@@ -459,7 +459,11 @@
                   <button type="button" id="gerar-nome" class="botao-contorno" aria-label="Gerar um nome">Gerar</button>
                 </div>
                 <p id="nome-erro" class="campo-erro" hidden>Dê um nome ao seu herói para continuar.</p>
+                <p id="nome-sugestao" class="nome-sugestao" hidden>Sugestão: <button type="button" id="nome-sugestao-usar" class="link"></button></p>
                 <p id="nome-protegido" class="aviso-regra" role="status" hidden></p>
+                <label for="idade">Idade</label>
+                <input id="idade" name="idade" type="number" inputmode="numeric" min="1" max="999" step="1" required autocomplete="off" placeholder="Anos" aria-describedby="idade-erro">
+                <p id="idade-erro" class="campo-erro" hidden>Diga a idade do herói, de 1 a 999 anos.</p>
                 <label for="conceito">Conceito <span class="rotulo-opcional">(opcional)</span></label>
                 <textarea id="conceito" name="conceito" maxlength="400" rows="2" placeholder="Em uma ou duas frases, quem é e o que busca"></textarea>
               </div>
