@@ -61,6 +61,10 @@ _DISCO = Path(__file__).resolve().parent.parent / "static" / "art" / "banners"
 _PREVISTAS: dict[str, str] = {
     "cicatriz-do-multiverso": "cicatriz-do-multiverso.webp",
     **{f"cicatriz-do-multiverso:{n}": f"cicatriz-do-multiverso-{n}.webp" for n in range(1, 7)},
+    "colmeia-de-bronze": "colmeia-de-bronze.webp",
+    **{f"colmeia-de-bronze:{n}": f"colmeia-de-bronze-{n}.webp" for n in range(1, 7)},
+    "cidade-sem-retrato": "cidade-sem-retrato.webp",
+    **{f"cidade-sem-retrato:{n}": f"cidade-sem-retrato-{n}.webp" for n in range(1, 7)},
     "farol-de-vespera": "farol-de-vespera.webp",
     "livro-do-sal": "livro-do-sal.webp",
     "grupo-corvo-marinho": "grupo-corvo-marinho.webp",
