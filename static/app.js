@@ -15,6 +15,8 @@ let sugestaoAtual = null;
 // Criação livre: peças do kit de poderes que o jogador trocou na revisão (fonte, habilidade, técnica).
 // Vazio = o kit do arquétipo, como sempre foi. O motor confere tudo ao criar.
 let kitTrocas = {};
+// Criação livre (Fase 2): arma inicial escolhida na revisão; vazio = a sugestão da classe/arquétipo.
+let itemInicialEscolha = "";
 let referenciaFicha = null;
 let referenciaConteudo = null;
 let cidadePersonagemId = "";
@@ -169,6 +171,7 @@ function dadosPersonagem() {
     arquetipoId: sugestaoAtual && sugestaoAtual.buildId ? sugestaoAtual.buildId : "",
     idade: document.querySelector("#idade").value.trim(),
     kitPersonalizado: Object.assign({}, kitTrocas),
+    itemInicial: itemInicialEscolha,
   };
 }
 
@@ -764,6 +767,7 @@ function preencherFichaSugerida(data) {
   }
   sugestaoAtual = data;
   kitTrocas = {};
+  itemInicialEscolha = "";
   atualizarDicaVia(data);
   document.querySelector("#arquetipo-opcoes").hidden = true;
   document.querySelector("#nao-e-isso").hidden = !data.podeCorrigir;
@@ -1030,7 +1034,11 @@ function escolherClasseRapida(id) {
   if (novo) novo.focus({ preventScroll: true });
 }
 
-document.querySelector("#classe").addEventListener("change", () => renderizarClasseRapida());
+document.querySelector("#classe").addEventListener("change", () => {
+  // Cada classe tem as próprias opções de arma: trocar de classe volta à sugestão.
+  itemInicialEscolha = "";
+  renderizarClasseRapida();
+});
 // O resumo da sugestão acompanha as trocas (antes ficava mostrando a escolha antiga).
 ["#classe", "#origem-id", "#raca", "#via"].forEach((seletor) => {
   document.querySelector(seletor).addEventListener("change", () => {
@@ -2577,6 +2585,7 @@ document.querySelector("#abrir-ficha").addEventListener("click", async () => {
     document.querySelector("#ficha-referencia-selecionada").hidden = true;
     retratoEscolha = null;
     kitTrocas = {};
+    itemInicialEscolha = "";
     nomeGerado = "";
     document.querySelector("#nome-sugestao").hidden = true;
     atualizarRetratoCriacao();
@@ -3287,8 +3296,8 @@ async function renderizarRevisao() {
 
   const kit = data.kitInicial || { equipados: [], mochila: [] };
   const pericias = (d.pericias || []).map((item) => item.nome).join(", ");
-  const blocoKit = blocoRevisao("Kit e perícias", 0, [dl([
-    ["Empunhado", kit.equipados.join(", ")],
+  const blocoKit = blocoRevisao("Kit e perícias", 0, [seletorArmaInicial(kit), dl([
+    ["Empunhado", kit.equipados.join(", ") || "Nada: luta de mãos livres"],
     ["Na mochila", kit.mochila.join(", ")],
     ["Perícias", pericias || "Nenhuma perícia proficiente."],
   ])]);
@@ -3318,6 +3327,43 @@ async function renderizarRevisao() {
   // Peça do kit que o motor recusa (ex.: traço Nulo com técnica): o aviso fica no bloco e o Criar espera a troca.
   revisaoOk = !kitComErro;
   atualizarBotaoConfirmar();
+}
+
+// Criação livre (Fase 2): a arma inicial é sugestão da classe (ou do arquétipo); o jogador escolhe
+// entre as opções da classe, todas equipáveis por ela. O motor confere ao criar.
+function seletorArmaInicial(kit) {
+  const opcoes = kit.opcoes || [];
+  if (!opcoes.length) return null;
+  const caixa = document.createElement("div");
+  caixa.className = "kit-pecas arma-inicial";
+  const label = document.createElement("label");
+  label.htmlFor = "arma-inicial";
+  label.textContent = "Arma inicial";
+  const select = document.createElement("select");
+  select.id = "arma-inicial";
+  opcoes.forEach((op) => select.append(new Option(op.nome + (op.sugerida ? " (sugerida)" : ""), op.id)));
+  select.value = kit.escolha || "";
+  select.addEventListener("change", () => {
+    itemInicialEscolha = select.value;
+    renderizarRevisao();
+  });
+  caixa.append(label, select);
+  const atual = opcoes.find((op) => op.id === select.value);
+  if (atual && !atual.equipa) {
+    const nota = document.createElement("small");
+    nota.className = "kit-peca-regra";
+    nota.textContent = "Vai para a mochila: o golpe principal da classe é a técnica.";
+    caixa.append(nota);
+  }
+  if (kit.erro) {
+    itemInicialEscolha = "";
+    const aviso = document.createElement("p");
+    aviso.className = "aviso-regra";
+    aviso.setAttribute("role", "status");
+    aviso.textContent = kit.erro + " Voltei à sugestão.";
+    caixa.append(aviso);
+  }
+  return caixa;
 }
 
 // Criação livre: cada peça do kit (fonte, habilidade, técnica) vira um seletor na revisão. A sugestão
