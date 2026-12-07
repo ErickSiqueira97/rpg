@@ -585,3 +585,41 @@ ponta em `tests/test_fase0_missao_farol.py`, com o narrador roteirizado que de p
 - Habilidades com escolha que o motor ainda não aplica (Estilo de Luta, Maestria de Arma) aparecem como
   "chega numa próxima atualização", não como passo pendente. A escolha de verdade é da Fase 2 (maestria).
 - Retrato da ficha diferente do boneco do inventário: exige rever o sistema de retratos; ficou para depois.
+
+
+# Fase 1: polir o combate (branch `fase-1-combate`)
+
+Teste do critério de aceite em `tests/test_fase1_combate.py`, só com chamadas do motor: um turno com ação +
+ação bônus + reação, um ataque contra alvo em cobertura e uma concentração quebrada por dano.
+
+## Economia de ação
+
+- Escolha da Sasa: tudo numa mensagem. Ação e ação bônus no mesmo texto; a reação continua automática.
+- `world["turno"]` é a fonte; `acaoBonusUsada` e `reacaoUsada` seguem sincronizados (saves antigos que só
+  têm esses campos contam como gastos). Recusa não gasta a ação.
+- Divergência do SRD 5.2: o movimento não é um recurso separado (o jogo usa zonas, não metros). Mudar de
+  zona é livre, exceto em terreno difícil, onde custa a ação (no SRD, custa o dobro de deslocamento).
+- Divergência: uma segunda ação principal no mesmo texto não é jogada; o motor avisa. Só a técnica citada
+  pelo nome é detectada numa mensagem que virou ataque.
+
+## Cobertura, luz e terreno
+
+- Cobertura do herói fora do teto do bônus temporário de CA: é posição, tem preço (longe do corpo a corpo,
+  some ao mover) e não vem de item nem de raridade.
+- "Me escondo atrás de…" continua sendo Furtividade; cobertura só com "busco cobertura" ou "me abrigo/protejo atrás".
+- Lanterna sem item no inventário: a luz é da cena, e o preço (ser visto) vale para todos.
+- No escuro, só os ataques à distância do herói têm Desvantagem. Os inimigos ainda não têm ataque à
+  distância no motor; quando tiverem, a mesma regra vale para eles.
+
+## Concentração
+
+- Ponteiro Parado ficou de fora: dura 1 rodada, a concentração não mudaria nada.
+- Dano que o herói sofre fora do ataque inimigo (perigo, preço de técnica) também pede a salvaguarda, no fim do turno.
+
+## Inspiração Heroica
+
+- Antes, o gatilho do sucesso com margem valia uma vez na vida do herói. Agora volta a valer a cada
+  descanso longo (o SRD deixa a concessão com o mestre; uma vez por descanso evita farmar).
+- Rerrolar depois do resultado vale só para teste e salvaguarda. Ataque e técnica rerrolam se a
+  inspiração for pedida no mesmo texto da ação (rerrolar depois mudaria dano já aplicado).
+

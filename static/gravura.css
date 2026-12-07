@@ -2530,6 +2530,11 @@ dialog.confirmar .confirmar-acoes > button { flex: 1 1 10rem; }
 #jogo .hud-etiqueta { margin-left: 0.4rem; padding: 0 0.35rem; border: 1px solid var(--carmim); color: var(--carmim); font: italic var(--fs-min)/1.4 var(--titulo-italico); }
 #jogo .hud-condicoes { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0; padding: 0; list-style: none; }
 #jogo .hud-condicoes .cena-condicao { margin: 0; }
+/* Fase 1: recursos do turno (ação, bônus, reação), concentração e posição, no cartão de combate. */
+#jogo .turno-recursos { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0 0 0.5rem; padding: 0; list-style: none; }
+#jogo .turno-recursos .cena-condicao { margin: 0; border-color: var(--sepia); color: var(--sepia); font-style: normal; }
+#jogo .turno-recursos .turno-recurso[data-usada="true"] { border-color: var(--ouro); color: var(--tinta, inherit); }
+#jogo .turno-recursos .turno-concentracao { border-color: var(--ouro); }
 @media (prefers-reduced-motion: no-preference) {
   #jogo .cena-estado[data-critico="true"] .hud-medidor[data-tipo="vida"] .barra-pequena { animation: hud-pulso 1.6s ease-in-out infinite; }
 }

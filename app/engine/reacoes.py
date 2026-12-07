@@ -83,9 +83,9 @@ def conhecidas(sheet: dict) -> list[tuple[str, dict]]:
 
 def disponivel(world: dict, sheet: dict, evento: str, *, now: int | None = None) -> tuple[str, dict] | None:
     """Primeira reação do evento que pode ser paga agora (PE e usos), ou None."""
-    from app.engine import usos
+    from app.engine import turno, usos
 
-    if world.get("reacaoUsada"):
+    if turno.usado(world, "reacao"):
         return None
     pe = int(world.get("pe") if world.get("pe") is not None else world.get("energia") or 0)
     for chave, definicao in conhecidas(sheet):
@@ -102,9 +102,9 @@ def disponivel(world: dict, sheet: dict, evento: str, *, now: int | None = None)
 
 def pagar(world: dict, sheet: dict, chave: str, definicao: dict, *, now: int | None = None) -> int:
     """Marca a reação da rodada, gasta usos e devolve o custo em PE (quem chama desconta o PE)."""
-    from app.engine import usos
+    from app.engine import turno, usos
 
-    world["reacaoUsada"] = True
+    turno.gastar(world, "reacao", definicao.get("nome") or chave)
     limite = definicao.get("usos")
     if limite:
         usos.gastar(world, sheet, "reacao:" + chave, limite["limite"], limite["periodo"], now=now)
