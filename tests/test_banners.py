@@ -59,3 +59,16 @@ def test_ilustracao_pintada_entra_so_quando_existe_e_nunca_em_ato_fechado():
     assert "imagem" not in banner("grupo-grande-contencao", "x", fechado=True)
     assert "imagem" not in banner("historia-sem-pintura", "O sinal do farol")
     assert "b.imagem" in Path("static/banner.js").read_text(encoding="utf-8")
+
+
+def test_toda_saga_tem_ilustracao_pintada_na_capa_e_em_cada_ato():
+    """As sagas seguem o padrão da primeira: capa e todos os atos pintados, com a versão leve de 768 px."""
+    from app.banners import IMAGENS
+    from app.sagas import SAGAS
+
+    for saga in SAGAS.values():
+        chaves = [saga.id] + [f"{saga.id}:{ato.numero}" for ato in saga.atos]
+        for chave in chaves:
+            assert chave in IMAGENS, chave
+            arq = Path("static/art/banners", IMAGENS[chave])
+            assert arq.is_file() and arq.with_name(arq.stem + "-768.webp").is_file(), chave
