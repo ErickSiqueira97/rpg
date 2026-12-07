@@ -13,3 +13,7 @@
 
 - `threejs-particles`, `threejs-audio`, `threejs-physics`, `threejs-accessibility`, `threejs-testing` e `threejs-debugging` vêm de [cesartevisual/threejs-skills](https://github.com/cesartevisual/threejs-skills), commit `84f9bcb`, licença MIT (`.claude/skills/LICENSE-threejs-skills-cesartevisual.txt`). Copiadas sem alteração. As outras 18 desse repositório ficaram de fora por repetir as do CloudAI-X ou não servirem ao jogo (WebGPU, XR, React, mapas, visualizador de produto).
 - As demais `threejs-*` vêm de [CloudAI-X/threejs-skills](https://github.com/CloudAI-X/threejs-skills), commit `0e18186`, licença MIT (`.claude/skills/LICENSE-threejs-skills-cloudai-x.txt`). Foram copiadas sem alteração, exceto `threejs-react-three-fiber`, que ficou de fora porque o jogo não usa React.
+
+## Mapa do que falta
+
+- No início de cada fase nova, antes de propor conteúdo, leia `docs/mapa-do-que-falta.md`. Ao entregar um item, marque `[x]` lá no mesmo PR e cite o número do PR.
