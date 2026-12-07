@@ -253,7 +253,19 @@ def opcoes_de_combate(world: dict) -> list[dict]:
     else:
         opcoes.append({"id": "negociar", "rotulo": f"Negociar com {alvo}",
                        "texto": f"Baixo a arma e proponho um acordo {com_artigo(vivos[0], 'a')}."})
-    return opcoes[:3]
+    return [*opcoes[:3], *_opcao_tatica(world)][:4]
+
+
+def _opcao_tatica(world: dict) -> list[dict]:
+    """Fase 1: uma saída de posição quando o lugar oferece (cobertura ou luz). Não gasta a ação."""
+    from app.engine import tatica
+
+    if tatica.escuro(world) and not world.get("lanternaAcesa"):
+        return [{"id": "luz", "rotulo": "Acender a lanterna", "texto": "Acendo a lanterna."}]
+    if (str(world.get("zona") or "corpo") != "corpo" and tatica.cobertura_do_lugar(world)
+            and not tatica.cobertura_do_heroi(world)):
+        return [{"id": "cobertura", "rotulo": "Buscar cobertura", "texto": "Busco cobertura."}]
+    return []
 
 
 def com_artigo(inimigo: dict, prep: str = "") -> str:
