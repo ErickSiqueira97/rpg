@@ -1,0 +1,137 @@
+{
+  "id": "saga-colmeia-de-bronze",
+  "sagaId": "colmeia-de-bronze",
+  "lugar": "O Metrônomo",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "fundo": "/static/art/mapa-local.svg?v=3",
+  "letreiros": [
+    {
+      "texto": "Carta de",
+      "x": 576,
+      "y": 52,
+      "estilo": "subtitulo"
+    },
+    {
+      "texto": "O Metrônomo",
+      "x": 576,
+      "y": 74,
+      "estilo": "titulo"
+    },
+    {
+      "texto": "Fundo das Engrenagens",
+      "x": 292,
+      "y": 448,
+      "estilo": "terra",
+      "rot": -3
+    },
+    {
+      "texto": "Léguas",
+      "x": 476,
+      "y": 663,
+      "estilo": "escala"
+    }
+  ],
+  "locais": [
+    {
+      "id": "oficina",
+      "titulo": "Oficina do Escapo",
+      "x": 470,
+      "y": 430,
+      "revelaNoAto": null,
+      "icone": "cidade"
+    },
+    {
+      "id": "fundo",
+      "titulo": "Fundo das Engrenagens",
+      "x": 300,
+      "y": 560,
+      "revelaNoAto": 2,
+      "icone": "poco"
+    },
+    {
+      "id": "fundicoes",
+      "titulo": "Rua das Fundições",
+      "x": 680,
+      "y": 520,
+      "revelaNoAto": 3,
+      "icone": "cidade"
+    },
+    {
+      "id": "favo",
+      "titulo": "O Favo de Bronze",
+      "x": 180,
+      "y": 620,
+      "revelaNoAto": 4,
+      "icone": "poco"
+    },
+    {
+      "id": "casa",
+      "titulo": "Casa das Horas",
+      "x": 560,
+      "y": 180,
+      "revelaNoAto": 5,
+      "icone": "cidade"
+    },
+    {
+      "id": "selo",
+      "titulo": "O Selo do Compasso",
+      "x": 860,
+      "y": 640,
+      "revelaNoAto": 6,
+      "icone": "no"
+    }
+  ],
+  "atos": [
+    {
+      "numero": 1,
+      "x": 560,
+      "y": 470,
+      "locais": [
+        "oficina"
+      ]
+    },
+    {
+      "numero": 2,
+      "x": 360,
+      "y": 600,
+      "locais": [
+        "fundo"
+      ]
+    },
+    {
+      "numero": 3,
+      "x": 720,
+      "y": 470,
+      "locais": [
+        "fundicoes"
+      ]
+    },
+    {
+      "numero": 4,
+      "x": 230,
+      "y": 560,
+      "locais": [
+        "favo"
+      ]
+    },
+    {
+      "numero": 5,
+      "x": 600,
+      "y": 240,
+      "locais": [
+        "casa"
+      ]
+    },
+    {
+      "numero": 6,
+      "x": 820,
+      "y": 590,
+      "locais": [
+        "selo"
+      ]
+    }
+  ]
+}

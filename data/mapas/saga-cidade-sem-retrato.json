@@ -1,0 +1,138 @@
+{
+  "id": "saga-cidade-sem-retrato",
+  "sagaId": "cidade-sem-retrato",
+  "lugar": "A Aquarela",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "fundo": "/static/art/mapa-local.svg?v=3",
+  "letreiros": [
+    {
+      "texto": "Carta de",
+      "x": 576,
+      "y": 52,
+      "estilo": "subtitulo"
+    },
+    {
+      "texto": "A Aquarela",
+      "x": 576,
+      "y": 74,
+      "estilo": "titulo"
+    },
+    {
+      "texto": "A Borra",
+      "x": 292,
+      "y": 448,
+      "estilo": "terra",
+      "rot": -3
+    },
+    {
+      "texto": "Léguas",
+      "x": 476,
+      "y": 663,
+      "estilo": "escala"
+    }
+  ],
+  "locais": [
+    {
+      "id": "borra",
+      "titulo": "A Borra",
+      "x": 470,
+      "y": 560,
+      "revelaNoAto": null,
+      "icone": "cidade"
+    },
+    {
+      "id": "elevador",
+      "titulo": "O elevador de tinta",
+      "x": 600,
+      "y": 420,
+      "revelaNoAto": 2,
+      "icone": "mundo"
+    },
+    {
+      "id": "vitralia",
+      "titulo": "Vitrália",
+      "x": 520,
+      "y": 240,
+      "revelaNoAto": 3,
+      "icone": "cidade"
+    },
+    {
+      "id": "ponte",
+      "titulo": "A ponte de vidro",
+      "x": 300,
+      "y": 400,
+      "revelaNoAto": 4,
+      "icone": "mundo"
+    },
+    {
+      "id": "atelie",
+      "titulo": "O Ateliê do Ouvinte",
+      "x": 760,
+      "y": 200,
+      "revelaNoAto": 5,
+      "icone": "cidade"
+    },
+    {
+      "id": "moldura",
+      "titulo": "A Moldura do Céu",
+      "x": 880,
+      "y": 100,
+      "revelaNoAto": 6,
+      "icone": "no"
+    }
+  ],
+  "atos": [
+    {
+      "numero": 1,
+      "x": 420,
+      "y": 610,
+      "locais": [
+        "borra"
+      ]
+    },
+    {
+      "numero": 2,
+      "x": 650,
+      "y": 470,
+      "locais": [
+        "elevador"
+      ]
+    },
+    {
+      "numero": 3,
+      "x": 470,
+      "y": 290,
+      "locais": [
+        "vitralia"
+      ]
+    },
+    {
+      "numero": 4,
+      "x": 340,
+      "y": 460,
+      "locais": [
+        "borra",
+        "ponte"
+      ]
+    },
+    {
+      "numero": 5,
+      "x": 800,
+      "y": 260,
+      "locais": [
+        "atelie"
+      ]
+    },
+    {
+      "numero": 6,
+      "x": 840,
+      "y": 150,
+      "locais": [
+        "moldura"
+      ]
+    }
+  ]
+}
