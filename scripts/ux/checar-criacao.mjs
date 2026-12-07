@@ -94,6 +94,9 @@ for (const [w, h] of TAMANHOS) {
       ok(!r.aberto, `${tam} "Ver contas" (Números e suas fontes) fechado na revisão`);
       ok(r.chips === 3 && r.grade === 6, `${tam} revisão em um cartão: 3 chips e 6 atributos`);
       ok(r.lateral === "none", `${tam} resumo lateral não repete a revisão`);
+      const k = await p.evaluate(() => [...document.querySelectorAll("#revisao-ficha .kit-pecas select")]
+        .map((el) => el.getBoundingClientRect().height));
+      ok(k.length === 3 && Math.min(...k) >= 44, `${tam} revisão com fonte, habilidade e técnica editáveis (≥ 44 px)`);
     }
     await p.screenshot({ path: `${out}/etapa${etapa}-${tam}.png` });
   }
@@ -102,8 +105,18 @@ for (const [w, h] of TAMANHOS) {
   await p.evaluate(() => irPara(1, false)); await p.waitForTimeout(300);
   await p.click("#criar-rapido"); await p.waitForTimeout(300);
   ok(await p.isVisible("#nome-erro"), `${tam} "Criar herói" sem nome mostra o aviso e não cria`);
+  // "Gerar" nunca apaga nome digitado: mostra a sugestão ao lado e só troca no toque.
+  await p.fill("#nome", "Mateus");
   await p.click("#gerar-nome"); await p.waitForTimeout(150);
+  ok(await p.inputValue("#nome") === "Mateus" && await p.isVisible("#nome-sugestao"), `${tam} "Gerar" não troca nome digitado`);
+  await p.click("#nome-sugestao-usar"); await p.waitForTimeout(150);
   const nome = await p.inputValue("#nome");
+  ok(nome !== "Mateus" && !(await p.isVisible("#nome-sugestao")), `${tam} tocar na sugestão troca o nome`);
+  // Idade obrigatória antes de criar.
+  await p.fill("#idade", "");
+  await p.click("#criar-rapido"); await p.waitForTimeout(300);
+  ok(await p.isVisible("#idade-erro"), `${tam} "Criar herói" sem idade mostra o aviso e não cria`);
+  await p.fill("#idade", "19");
   await p.click('#arquetipos-rapidos [data-arquetipo="arqueiro"]'); await p.waitForTimeout(1200);
   ok(await p.inputValue("#classe") === "cacador", `${tam} o cartão "Arqueiro" escolhe a classe Caçador`);
   await p.click('#classe-rapida [data-classe="sombra"]'); await p.waitForTimeout(400);

@@ -248,9 +248,101 @@ def arquetipo_para(classe: str, subclasse: str = "", preferido: str = "") -> str
     return mesmo[0]["id"] if mesmo else ""
 
 
-def poderes_do_kit(arquetipo_id: str, nivel: int) -> tuple[list[str], list[dict]]:
-    """(poderes ativos do kit, trilha com o nível de cada passo)."""
+# ---------------------------------------------------------------- criação livre: kit editável
+
+PECAS_KIT = ("fonte", "habilidade", "tecnica")
+# Fontes que só funcionam com técnicas ou com reserva de PE: o traço Nulo não tem nenhuma das duas.
+FONTES_QUE_PEDEM_TECNICA = frozenset({"folego", "voto", "pacto", "afinidade", "invocacao"})
+
+
+def tecnicas_de_kit() -> list[str]:
+    """Técnicas que cabem no kit inicial: os pergaminhos de círculo 1 (as mesmas que os 25 arquétipos usam)."""
+    from app.techniques import TECNICAS
+
+    return [tid for tid, t in TECNICAS.items()
+            if tid.startswith("magia_") and t.get("fonte") == "pergaminho" and t["circulo"] == 1]
+
+
+def opcoes_kit() -> dict:
+    """O que o jogador pode pôr em cada peça do kit na criação (só leitura, para a tela)."""
+    from app.engine.fontes import FONTES
+    from app.engine.habilidades import HABILIDADES
+
+    def item(pid: str) -> dict:
+        return {"id": pid, "nome": nome_de(pid), "regra": regra_de(pid), "pedeTecnica": pid in FONTES_QUE_PEDEM_TECNICA}
+
+    return {
+        "fonte": [item(pid) for pid in FONTES],
+        "habilidade": [item(pid) for pid in HABILIDADES],
+        "tecnica": [item(pid) for pid in tecnicas_de_kit()],
+    }
+
+
+def conflitos_com_nulo(kit: dict) -> list[str]:
+    """Peças do kit que o traço Nulo não consegue usar (dependem de técnica ou de PE)."""
+    saida = []
+    if kit.get("fonte") in FONTES_QUE_PEDEM_TECNICA:
+        saida.append(nome_de(kit["fonte"]))
+    if kit.get("tecnica"):
+        saida.append(nome_de(kit["tecnica"]))
+    return saida
+
+
+def validar_kit_personalizado(pedido, arquetipo_id: str, traco: str = "") -> dict:
+    """Confere a troca de peças pedida na criação e devolve só o que difere do kit do arquétipo.
+
+    Recusa (ValueError) o que quebraria o jogo: poder que não existe, peça no lugar errado, técnica
+    acima do círculo 1 e, com o traço Nulo, fonte ou técnica que dependem de técnica.
+    """
+    base = kit_do_arquetipo(arquetipo_id) or {}
+    if pedido in (None, ""):
+        pedido = {}
+    if not isinstance(pedido, dict):
+        raise ValueError("Poderes iniciais inválidos.")
+    extras = set(pedido) - set(PECAS_KIT)
+    if extras:
+        raise ValueError("Poderes iniciais: só dá para trocar fonte, habilidade e técnica.")
+    tecnicas = set(tecnicas_de_kit())
+    trocas: dict[str, str] = {}
+    for peca in PECAS_KIT:
+        if peca not in pedido:
+            continue
+        valor = pedido[peca]
+        if valor is None:
+            valor = ""
+        if not isinstance(valor, str):
+            raise ValueError("Poderes iniciais inválidos.")
+        if peca == "tecnica":
+            if valor and valor not in tecnicas:
+                raise ValueError("Essa técnica não existe ou não cabe no começo (só círculo 1).")
+        elif not valor:
+            raise ValueError(f"Escolha uma {'fonte de poder' if peca == 'fonte' else 'habilidade'}.")
+        elif tipo_de(valor) != peca:
+            raise ValueError("Esse poder não existe no jogo.")
+        if valor != (base.get(peca) or ""):
+            trocas[peca] = valor
+    final = {peca: trocas.get(peca, base.get(peca) or "") for peca in PECAS_KIT}
+    if traco == "nulo":
+        conflitos = conflitos_com_nulo(final)
+        if conflitos:
+            raise ValueError("Com o traço Nulo o herói não usa técnicas nem Pontos de Energia: troque "
+                             + " e ".join(conflitos) + ".")
+    return trocas
+
+
+def _kit_com_trocas(arquetipo_id: str, personalizado: dict | None = None) -> dict | None:
     kit = kit_do_arquetipo(arquetipo_id)
+    if not kit:
+        return None
+    for peca, valor in (personalizado or {}).items():
+        if peca in PECAS_KIT and isinstance(valor, str) and (not valor and peca == "tecnica" or tipo_de(valor) == peca):
+            kit[peca] = valor
+    return kit
+
+
+def poderes_do_kit(arquetipo_id: str, nivel: int, personalizado: dict | None = None) -> tuple[list[str], list[dict]]:
+    """(poderes ativos do kit, trilha com o nível de cada passo). `personalizado` = peças trocadas na criação."""
+    kit = _kit_com_trocas(arquetipo_id, personalizado)
     if not kit:
         return [], []
     base = [pid for pid in (kit.get("fonte"), kit.get("habilidade"), kit.get("tecnica")) if pid]
@@ -268,7 +360,7 @@ def poderes_da_ficha(sheet: dict | None) -> dict:
     if nivel >= NIVEL_SUBCLASSE and sheet.get("subclasse") in SUBCLASSE_PODERES:
         derivados.append(SUBCLASSE_PODERES[sheet["subclasse"]])
     if sheet.get("arquetipoKit"):
-        derivados.extend(poderes_do_kit(sheet["arquetipoKit"], nivel)[0])
+        derivados.extend(poderes_do_kit(sheet["arquetipoKit"], nivel, sheet.get("kitPersonalizado"))[0])
     saida = {"fonte": list(sheet.get("fontes") or []), "habilidade": list(sheet.get("habilidades") or []),
              "tecnica": list(sheet.get("tecnicasConcedidas") or [])}
     for pid in derivados:
@@ -281,29 +373,37 @@ def poderes_da_ficha(sheet: dict | None) -> dict:
 
 def kit_publico(sheet: dict) -> dict | None:
     aid = sheet.get("arquetipoKit") or ""
-    kit = kit_do_arquetipo(aid)
+    trocas = sheet.get("kitPersonalizado") or {}
+    kit = _kit_com_trocas(aid, trocas)
     if not kit:
         return None
     from app.catalog import ARCHETYPES_BY_ID
 
-    _ativos, trilha = poderes_do_kit(aid, int(sheet.get("nivel") or 1))
+    _ativos, trilha = poderes_do_kit(aid, int(sheet.get("nivel") or 1), trocas)
     nivel = int(sheet.get("nivel") or 1)
     return {
         "arquetipo": ARCHETYPES_BY_ID[aid]["nome"],
         "iniciais": [{"id": pid, "nome": nome_de(pid), "tipo": tipo_de(pid)}
                      for pid in (kit.get("fonte"), kit.get("habilidade"), kit.get("tecnica")) if pid],
+        "pecas": {peca: kit.get(peca) or "" for peca in PECAS_KIT},
+        "personalizado": bool(trocas),
         "item": nome_de(kit["item"]) if kit.get("item") else "",
         "trilha": [{**passo, "liberado": nivel >= passo["nivel"]} for passo in trilha],
         "itensSugeridos": [nome_de(i) for i in kit.get("itensSugeridos") or []],
     }
 
 
-def aplicar_kit(sheet: dict, satchel: dict | None, arquetipo_id: str) -> list[str]:
-    """Na criação (ou no botão das fichas antigas, uma vez só): grava o arquétipo do kit e entrega o item."""
+def aplicar_kit(sheet: dict, satchel: dict | None, arquetipo_id: str, trocas: dict | None = None) -> list[str]:
+    """Na criação (ou no botão das fichas antigas, uma vez só): grava o arquétipo do kit e entrega o item.
+
+    `trocas` (já validadas por validar_kit_personalizado) ficam em `kitPersonalizado`; sem trocas, nada é
+    gravado além do arquétipo, e a ficha segue derivada da tabela como antes."""
     kit = kit_do_arquetipo(arquetipo_id)
     if not kit or sheet.get("kitPoderesRecebido"):
         return []
     sheet["arquetipoKit"] = arquetipo_id
+    if trocas:
+        sheet["kitPersonalizado"] = dict(trocas)
     sheet["kitPoderesRecebido"] = True
     linhas = ["Seus poderes iniciais: " + ", ".join(p["nome"] for p in kit_publico(sheet)["iniciais"]) + "."]
     if kit.get("item") and satchel is not None:
@@ -334,6 +434,9 @@ def validar() -> list[str]:
 
             if tipo_de(kit["tecnica"]) != "tecnica" or TECNICAS[kit["tecnica"]]["circulo"] > 1:
                 erros.append(f"{a['id']}: técnica inválida (precisa ser de círculo baixo)")
+        if a.get("traco") == "nulo" and (conflitos_com_nulo(kit) or any(
+                pid in FONTES_QUE_PEDEM_TECNICA or tipo_de(pid) == "tecnica" for pid in kit.get("trilha") or [])):
+            erros.append(f"{a['id']}: traço Nulo com poder que depende de técnica")
         for pid in kit.get("trilha") or []:
             if not tipo_de(pid):
                 erros.append(f"{a['id']}: trilha com id desconhecido {pid}")

@@ -268,7 +268,7 @@
     "traco": "nulo",
     "atributos": {"forca": 15, "agilidade": 12, "vigor": 14, "percepcao": 13, "intelecto": 10, "essencia": 8},
     "bonusOrigem": {"forca": 2, "vigor": 1},
-    "kit": {"fonte": "voto", "habilidade": "contra_ataque", "tecnica": "", "item": "", "trilha": ["magia_selamento", "arma_de_nome"], "itensSugeridos": []},
+    "kit": {"fonte": "arma_de_nome", "habilidade": "contra_ataque", "tecnica": "", "item": "", "trilha": ["golpe_carregado", "combo", "despertar"], "itensSugeridos": []},
     "aliases": ["guerreiro sagrado", "asta", "antidom", "anti magia", "ichigo", "bleach", "guardiao de almas"]
   },
   {

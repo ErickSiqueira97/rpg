@@ -202,12 +202,12 @@ Tudo em `app/poderes_mundo.py`, validado por `validar()` e por `tests/test_poder
 | Poder | Kit do arquétipo (início ou trilha) | Subclasse (nível 3) | Instrutor | Pergaminho | História |
 | --- | --- | --- | --- | --- | --- |
 | Fôlego | todos com PE | | | | |
-| Voto | Paladino, Guardião de Ferro, Guerreiro Sagrado; trilha de 4 | Caçada Noturna, Chama Interior | Irmã Cendra | | |
+| Voto | Paladino, Guardião de Ferro; trilha de 4 | Caçada Noturna, Chama Interior | Irmã Cendra | | |
 | Forja do Preço | Alquimista, Pistoleiro, Cozinheiro | Alq. de Combate, Construtor de Autômatos | | | |
 | Pacto do Avesso | Vampiro, Bruxa; trilha do Berserker | Pacto Abissal, Alq. Proibido | | | |
 | Despertar | Guerreiro do Despertar, Berserker, Cavaleiro Gigante; trilhas | Fera Interior, Ascensão | | | |
 | Marca de Linhagem | Arqueiro | Caçador da Noite, Técnica Herdada, Dom Singular | | | |
-| Arma de Nome | Lâmina Dupla, Duelista; trilha do Guerreiro Sagrado | Corpo-Arma | | | |
+| Arma de Nome | Lâmina Dupla, Duelista, Guerreiro Sagrado | Corpo-Arma | | | |
 | Eco Invocado | Invocador, Domador | Hospedeiro, Pastor de Sombras | | | |
 | Afinidade | Mago Elemental, Druida, Caçador de Monstros | Cadências, Afinidade Elemental, Sangue Dracônico | | | |
 | Território | Mago de Barreiras; trilhas | Círculo da Terra | Cartógrafo | | Cicatriz III |
@@ -225,6 +225,8 @@ Cada um dos 25 arquétipos de `data/arquetipos.json` tem `kit`: 1 fonte, 1 habil
 - A revisão mostra "Seus poderes iniciais"; a aba Técnicas mostra a trilha e os itens sugeridos.
 - Fichas antigas: botão "Receber poderes do arquétipo" na aba Técnicas, uma vez só.
 - O kit é guardado como `arquetipoKit` na ficha; os poderes são calculados dele, então ajustar a tabela não exige migração.
+- **Criação livre (Fase 1, branch `criacao-livre-1-editavel`):** na revisão, fonte, habilidade e técnica do kit viram seletores. A sugestão do arquétipo vem marcada; o que o jogador troca vai para `kitPersonalizado` na ficha (só as peças trocadas) e vale no lugar da peça do arquétipo. A trilha continua sendo a do arquétipo. O motor (`validar_kit_personalizado`) recusa poder que não existe, peça no lugar errado, técnica fora dos pergaminhos de círculo 1 e, com o traço Nulo, técnica ou fonte que depende de técnica/PE (Fôlego, Voto, Pacto do Avesso, Afinidade, Eco Invocado). Ficha sem `kitPersonalizado` segue igual.
+- Guerreiro Sagrado (traço Nulo): a fonte passou de Voto para Arma de Nome, e a trilha de Lacre do Avesso + Arma de Nome para Golpe Pleno, Corrente de Golpes e Despertar. O Nulo não usa técnicas, então Voto e Lacre nunca funcionavam para ele. `validar()` agora recusa arquétipo Nulo com poder que depende de técnica.
 
 ### Catálogo atual do jogo
 

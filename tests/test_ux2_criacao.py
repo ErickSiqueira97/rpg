@@ -68,7 +68,7 @@ def test_criar_heroi_da_etapa_um_usa_o_mesmo_envio_e_exige_so_o_nome():
     js = _js()
     envio = js.split('document.querySelector("#ficha").addEventListener("submit"', 1)[1].split("\n});", 1)[0]
     assert "const rapida = criacaoRapida;" in envio
-    assert "if (!exigirNome()) return;" in envio
+    assert "if (!exigirIdentidade()) return;" in envio
     # Pendência de outra etapa (ex.: pontos) leva à revisão em vez de criar.
     assert "if (rapida) irPara(TOTAL_ETAPAS);" in envio
     assert 'criacaoRapida = true;\n  document.querySelector("#ficha").requestSubmit();' in js

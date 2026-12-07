@@ -531,7 +531,8 @@ def create_app(
         try:
             origin = clean_line(body.get("origem"), 80, "Origem")
             archetype = clean_line(body.get("arquetipo"), 40, "Arquétipo")
-            attributes, sheet, archetype = _build_sheet(body, origin, archetype)
+            # A idade é conferida só ao criar: a prévia roda enquanto o jogador ainda digita.
+            attributes, sheet, archetype = _build_sheet({**body, "idade": None}, origin, archetype)
         except ValueError as exc:
             return _erro(400, "ficha", str(exc))
         # Prévia do kit inicial: o mesmo cálculo da criação, só que sem salvar nada.
@@ -549,14 +550,21 @@ def create_app(
         )
         sources = sheet.get("fontesAtributos") or {}
         base = sources.get("base") or attributes
-        from app.poderes_mundo import arquetipo_para, kit_publico
+        from app.poderes_mundo import kit_publico
 
-        kit_id = arquetipo_para(str(sheet.get("classeId") or ""), str(sheet.get("subclasse") or ""), str(body.get("arquetipoId") or ""))
-        poderes_iniciais = kit_publico({"arquetipoKit": kit_id, "nivel": 1})
+        try:
+            kit_id, trocas = _kit_da_criacao(body, sheet)
+            erro_kit = ""
+        except ValueError as exc:
+            # A prévia não trava: mostra o kit do arquétipo e o motivo, para o jogador trocar a peça.
+            kit_id, trocas = _kit_da_criacao({**body, "kitPersonalizado": None}, {**sheet, "traco": ""})
+            erro_kit = str(exc)
+        poderes_iniciais = kit_publico({"arquetipoKit": kit_id, "nivel": 1, "kitPersonalizado": trocas})
         if poderes_iniciais:
             # "Do arquétipo" só aparece quando o jogador escolheu esse arquétipo (referência "Quero ser").
             # Sem escolha, o kit vem da classe e da subclasse e o arquétipo não é citado.
             poderes_iniciais["arquetipoEscolhido"] = bool(body.get("arquetipoId")) and kit_id == str(body.get("arquetipoId"))
+            poderes_iniciais["erro"] = erro_kit
         return {
             "poderesIniciais": poderes_iniciais,
             "detalhamento": detail,
@@ -583,12 +591,13 @@ def create_app(
             return user
         body = await _body(request)
         try:
-            name = clean_line(body.get("nome"), 40, "Nome")
+            name = _nome_do_heroi(body)
             origin = clean_line(body.get("origem"), 80, "Origem")
             archetype = clean_line(body.get("arquetipo"), 40, "Arquétipo")
             concept_raw = body.get("conceito") or ""
             concept = clean_line(concept_raw, 400, "Conceito") if str(concept_raw).strip() else ""
             attributes, sheet, archetype = _build_sheet(body, origin, archetype)
+            kit_id, trocas_kit = _kit_da_criacao(body, sheet)
         except ValueError as exc:
             return _erro(400, "ficha", str(exc))
         reference_id = str(body.get("referenciaAnilistId") or "").strip()
@@ -615,10 +624,9 @@ def create_app(
         grant_starting_kit(satchel, str(sheet.get("classeId") or ""), attributes)
         entregar_pocao_inicial(satchel)
         # Kit de poderes do arquétipo (plano de poderes, Etapa 6): a referência só escolhe o tipo.
-        from app.poderes_mundo import aplicar_kit, arquetipo_para
+        from app.poderes_mundo import aplicar_kit
 
-        aplicar_kit(sheet, satchel, arquetipo_para(str(sheet.get("classeId") or ""), str(sheet.get("subclasse") or ""),
-                                                   str(body.get("arquetipoId") or "")))
+        aplicar_kit(sheet, satchel, kit_id, trocas_kit)
         # Herói novo não nasce "mudo": o deck sai montado com as técnicas iniciais (dá para trocar no hub).
         from app.techniques import montar_deck_inicial
 
@@ -1868,6 +1876,50 @@ async def _treino(request: Request, store: Store, clock, settings: Settings, *, 
     }
 
 
+IDADE_MINIMA, IDADE_MAXIMA = 1, 999
+
+
+def _idade_da_ficha(valor) -> int | None:
+    """Idade do herói: inteiro de 1 a 999 (Longevo e Noturno vivem séculos). Ausente = ficha sem idade."""
+    if valor is None or (isinstance(valor, str) and not valor.strip()):
+        return None
+    if isinstance(valor, bool):
+        raise ValueError("Idade inválida.")
+    try:
+        idade = int(str(valor).strip()) if not isinstance(valor, int) else valor
+    except ValueError as exc:
+        raise ValueError("Idade precisa ser um número inteiro.") from exc
+    if isinstance(valor, float) and valor != idade:
+        raise ValueError("Idade precisa ser um número inteiro.")
+    if not IDADE_MINIMA <= idade <= IDADE_MAXIMA:
+        raise ValueError(f"Idade vai de {IDADE_MINIMA} a {IDADE_MAXIMA} anos.")
+    return idade
+
+
+def _nome_do_heroi(body: dict) -> str:
+    """Nome livre, mas sem termo protegido nem nome de personagem de outra obra (o motor trava, a tela avisa)."""
+    from app.catalog import nome_protegido_em
+    from app.termos import termos_proibidos
+
+    name = clean_line(body.get("nome"), 40, "Nome")
+    if termos_proibidos(name):
+        raise ValueError("Esse nome usa um termo protegido de outra obra. Dê ao herói um nome seu.")
+    protegido = nome_protegido_em(name)
+    if protegido:
+        raise ValueError(f"“{protegido}” é nome de personagem de outra obra e não pode entrar na ficha. Dê ao herói um nome seu.")
+    return name
+
+
+def _kit_da_criacao(body: dict, sheet: dict) -> tuple[str, dict]:
+    """Arquétipo do kit e peças trocadas na criação, já conferidas pelo motor."""
+    from app.poderes_mundo import arquetipo_para, validar_kit_personalizado
+
+    kit_id = arquetipo_para(str(sheet.get("classeId") or ""), str(sheet.get("subclasse") or ""),
+                            str(body.get("arquetipoId") or ""))
+    trocas = validar_kit_personalizado(body.get("kitPersonalizado"), kit_id, str(sheet.get("traco") or ""))
+    return kit_id, trocas
+
+
 def _build_sheet(
     body: dict,
     origin: str,
@@ -1922,6 +1974,9 @@ def _build_sheet(
         sheet["viaId"] = ""
     if origin_row:
         sheet["origemId"] = origin_row["id"]
+    idade = _idade_da_ficha(body.get("idade"))
+    if idade is not None:
+        sheet["idade"] = idade
     sheet["fontesAtributos"] = {
         "base": base,
         "origem": origin_bonus,
@@ -2213,6 +2268,8 @@ def _character_detail(
             "via": via_name or "Nenhuma",
             "traco": trait_name or "Nenhum",
             "nivel": level,
+            # Fichas antigas não têm idade: o campo fica vazio, sem migração.
+            "idade": int(sheet["idade"]) if isinstance(sheet.get("idade"), int) else None,
         },
         "progresso": {
             "xp": xp,
