@@ -214,6 +214,7 @@ def vitrine(comerciante_id: str = COMERCIANTE_PADRAO, personagem: dict | None = 
         if itens:
             secoes.append({"id": secao_id, "nome": nomes[secao_id], "ofertas": itens})
     from app.items import GENEROS
+    from app.progressao import tabela_publica
     from app.wallet import RECOMPENSAS
 
     presentes = {item["genero"] for item in ofertas}
@@ -222,7 +223,7 @@ def vitrine(comerciante_id: str = COMERCIANTE_PADRAO, personagem: dict | None = 
         "abas": [{"id": aid, "nome": nome} for aid, nome in ABAS_RUNAS if any(o["aba"] == aid for o in ofertas)],
         "generos": [{"id": gid, "nome": nome} for gid, nome in GENEROS if gid in presentes],
         "conjuntos": [{"id": cid, "nome": c["nome"]} for cid, c in CONJUNTOS.items()],
-        "recompensas": RECOMPENSAS,
+        "recompensas": {**RECOMPENSAS, "porRank": tabela_publica()},
     }
 
 
