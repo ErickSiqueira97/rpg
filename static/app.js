@@ -1833,6 +1833,12 @@ function renderizarHub() {
   document.querySelector("#hub-nome").textContent = ficha.rotulo || ficha.nome;
   const identidade = cidadeData && cidadeData.detalhamento && cidadeData.detalhamento.identidade;
   document.querySelector("#hub-classe").textContent = (identidade && identidade.classe) || ficha.arquetipo || "";
+  // Selo da Guilda: "Rank da Guilda: E" ou "Sem rank" (vem do motor, em /cidade).
+  const selo = document.querySelector("#hub-rank");
+  const guilda = cidadeData && cidadeData.guilda;
+  selo.textContent = guilda ? guilda.rotulo : "";
+  selo.hidden = !guilda;
+  selo.dataset.rank = (guilda && guilda.rank) || "";
   document.querySelector("#treinar").disabled = !cidadePersonagemId;
   document.querySelector("#arena").disabled = !cidadePersonagemId;
 }
