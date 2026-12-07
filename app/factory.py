@@ -536,9 +536,17 @@ def create_app(
         except ValueError as exc:
             return _erro(400, "ficha", str(exc))
         # Prévia do kit inicial: o mesmo cálculo da criação, só que sem salvar nada.
+        from app.engine.equipment import opcoes_item_inicial
+        from app.poderes_mundo import arquetipo_para, kit_do_arquetipo
+
+        kit_arquetipo = arquetipo_para(str(sheet.get("classeId") or ""), str(sheet.get("subclasse") or ""),
+                                       str(body.get("arquetipoId") or ""))
+        arma_escolhida, erro_arma = _arma_da_criacao(body, sheet, attributes, kit_arquetipo, tolerante=True)
         kit = {"inventario": list(sheet.get("equipamento") or ["um pertence pessoal"]), "equipados": {}}
-        grant_starting_kit(kit, str(sheet.get("classeId") or ""), attributes)
+        grant_starting_kit(kit, str(sheet.get("classeId") or ""), attributes, arma_escolhida)
         entregar_pocao_inicial(kit)
+        opcoes_arma = opcoes_item_inicial(str(sheet.get("classeId") or ""), attributes,
+                                          str((kit_do_arquetipo(kit_arquetipo) or {}).get("arma") or ""))
         detail = _character_detail(
             attributes,
             sheet,
@@ -571,6 +579,10 @@ def create_app(
             "kitInicial": {
                 "equipados": [entry["nome"] for entry in kit["equipados"].values()],
                 "mochila": list(kit["inventario"]),
+                # Criação livre (Fase 2): a arma inicial é sugestão; estas são as opções da classe.
+                "opcoes": opcoes_arma,
+                "escolha": arma_escolhida or next((op["id"] for op in opcoes_arma if op["sugerida"]), ""),
+                "erro": erro_arma,
             },
             "previsaoAtributos": [
                 {
@@ -598,6 +610,7 @@ def create_app(
             concept = clean_line(concept_raw, 400, "Conceito") if str(concept_raw).strip() else ""
             attributes, sheet, archetype = _build_sheet(body, origin, archetype)
             kit_id, trocas_kit = _kit_da_criacao(body, sheet)
+            arma_escolhida, _sem_erro = _arma_da_criacao(body, sheet, attributes, kit_id)
         except ValueError as exc:
             return _erro(400, "ficha", str(exc))
         reference_id = str(body.get("referenciaAnilistId") or "").strip()
@@ -621,7 +634,7 @@ def create_app(
             "equipados": {},
             "casa": False,
         }
-        grant_starting_kit(satchel, str(sheet.get("classeId") or ""), attributes)
+        grant_starting_kit(satchel, str(sheet.get("classeId") or ""), attributes, arma_escolhida)
         entregar_pocao_inicial(satchel)
         # Kit de poderes do arquétipo (plano de poderes, Etapa 6): a referência só escolhe o tipo.
         from app.poderes_mundo import aplicar_kit
@@ -1908,6 +1921,29 @@ def _nome_do_heroi(body: dict) -> str:
     if protegido:
         raise ValueError(f"“{protegido}” é nome de personagem de outra obra e não pode entrar na ficha. Dê ao herói um nome seu.")
     return name
+
+
+def _arma_da_criacao(body: dict, sheet: dict, attributes: dict, kit_id: str, tolerante: bool = False) -> tuple[str, str]:
+    """(opção de arma inicial, erro). Vale a escolha do jogador; sem escolha, a arma do arquétipo
+    (`kit.arma`, se for opção da classe); senão, a sugestão da classe. Na prévia (tolerante) uma
+    escolha que não serve mais (trocou de classe) volta à sugestão e devolve o motivo."""
+    from app.engine.equipment import opcoes_item_inicial, validar_item_inicial
+    from app.poderes_mundo import kit_do_arquetipo
+
+    class_id = str(sheet.get("classeId") or "")
+    try:
+        escolha = validar_item_inicial(class_id, body.get("itemInicial"), attributes)
+    except ValueError as exc:
+        if not tolerante:
+            raise
+        escolha, erro = "", str(exc)
+    else:
+        erro = ""
+    if not escolha:
+        arma = str((kit_do_arquetipo(kit_id) or {}).get("arma") or "")
+        if arma and any(op["id"] == arma for op in opcoes_item_inicial(class_id, attributes)):
+            escolha = arma
+    return escolha, erro
 
 
 def _kit_da_criacao(body: dict, sheet: dict) -> tuple[str, dict]:
