@@ -245,7 +245,14 @@ def test_toda_classe_comeca_com_opcao_ofensiva_sem_duplicar(classe):
     grant_starting_kit(world, classe, ATTRS)  # segunda vez não entrega de novo
     owned = [item_id(name) for name in world["inventario"]] + [entry["id"] for entry in world["equipados"].values()]
     weapons = [key for key in owned if key and EQUIPMENT[key]["slot"] in {"arma", "distancia"}]
-    assert weapons, classe
+    if classe == "punho_de_aura":
+        # Criação livre, Fase 2: o Punho de Aura começa de mãos livres; a opção ofensiva é o golpe
+        # desarmado com o dado de Artes Marciais, que o motor usa com ou sem arma.
+        from app.engine.combat import weapon_profile
+
+        assert not weapons and weapon_profile(classe, {"nivel": 1}, ATTRS, "corpo", world)[0] == 6
+    else:
+        assert weapons, classe
     ids = [key for key in owned if key]
     assert len(ids) == len(set(ids)), owned
 

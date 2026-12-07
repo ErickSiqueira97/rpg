@@ -406,7 +406,9 @@ STARTING_KITS = {
     "artifice": ["besta_pesada"],
     "sombra": ["espada_curta", "adaga"],
     "cozinheiro_de_batalha": ["frigideira"],
-    "punho_de_aura": ["adaga"],  # arma de monge: usa o dado de Artes Marciais
+    # Punho de Aura luta de mãos livres: o golpe já usa o dado de Artes Marciais com ou sem arma
+    # (combat.weapon_profile), e a adaga equipada só fazia o "Atacar" dizer "com uma adaga".
+    "punho_de_aura": [],
 }
 # Conjuradores: o ataque principal é a técnica; o bordão vai para a mochila sem equipar,
 # para o golpe padrão da classe continuar igual (ninguém perde nem ganha dano).
@@ -426,11 +428,70 @@ def item_id(name: object) -> str:
 _item_id = item_id
 
 
-def starting_kit(class_id: str, attributes: dict | None = None) -> list[dict]:
+# Criação livre (Fase 2): o kit da classe é só a sugestão. Na revisão o jogador escolhe entre estas
+# opções, todas equipáveis pela proficiência da classe. Id da opção = ids dos itens unidos por "+";
+# "maos_livres" = nenhuma arma. Sem escolha, vale a sugestão (STARTING_KITS e a regra da rapieira).
+MAOS_LIVRES = "maos_livres"
+ITEM_INICIAL_OPCOES = {
+    "espadachim": [["espada_longa"], ["rapieira"], ["espada_curta"]],
+    "furioso": [["machado_grande"], ["espada_longa"], ["maca"]],
+    "sentinela": [["espada_longa"], ["maca"]],
+    "cacador": [["rapieira", "arco_longo"], ["espada_curta", "arco_curto"]],
+    "artifice": [["besta_pesada"], ["besta_leve"]],
+    "sombra": [["espada_curta", "adaga"], ["rapieira"], ["adaga"]],
+    "cozinheiro_de_batalha": [["frigideira"], ["adaga"]],
+    "punho_de_aura": [[], ["bordao"], ["espada_curta"]],
+}
+OPCOES_CONJURADOR = [["bordao"], ["adaga"], ["maca"]]
+
+
+def id_opcao_item(keys: list[str]) -> str:
+    return "+".join(keys) if keys else MAOS_LIVRES
+
+
+def _chaves_sugeridas(class_id: str, attributes: dict | None = None) -> list[str]:
     keys = list(STARTING_KITS.get(class_id, DEFAULT_KIT))
     attrs = attributes or {}
     if class_id == "espadachim" and int(attrs.get("agilidade", 10)) > int(attrs.get("forca", 10)):
         keys = ["rapieira"]  # 5e: lâmina de acuidade para quem luta com Agilidade
+    return keys
+
+
+def opcoes_item_inicial(class_id: str, attributes: dict | None = None, arma_arquetipo: str = "") -> list[dict]:
+    """Opções de arma inicial da classe para a revisão; a sugerida vem marcada (`sugerida`)."""
+    listas = [list(op) for op in ITEM_INICIAL_OPCOES.get(class_id, OPCOES_CONJURADOR)]
+    sugerida = _chaves_sugeridas(class_id, attributes)
+    if arma_arquetipo and any(id_opcao_item(op) == arma_arquetipo for op in listas):
+        sugerida = next(op for op in listas if id_opcao_item(op) == arma_arquetipo)
+    if sugerida not in listas:
+        listas.insert(0, sugerida)
+    equipa = class_id in STARTING_KITS
+    saida = []
+    for keys in listas:
+        nomes = [EQUIPMENT[k]["nome"] for k in keys]
+        saida.append({
+            "id": id_opcao_item(keys),
+            "nome": " e ".join(nomes) if nomes else "Mãos livres (Artes Marciais)" if class_id == "punho_de_aura" else "Mãos livres",
+            "itens": nomes,
+            "equipa": equipa,
+            "sugerida": keys == sugerida,
+        })
+    return saida
+
+
+def validar_item_inicial(class_id: str, escolha: object, attributes: dict | None = None) -> str:
+    """Id da opção pedida, se for uma das opções da classe; vazio = sugestão. ValueError se não for."""
+    if escolha in (None, ""):
+        return ""
+    if not isinstance(escolha, str) or escolha not in {op["id"] for op in opcoes_item_inicial(class_id, attributes)}:
+        raise ValueError("Essa arma inicial não está entre as opções da classe.")
+    return escolha
+
+
+def starting_kit(class_id: str, attributes: dict | None = None, escolha: str = "") -> list[dict]:
+    keys = _chaves_sugeridas(class_id, attributes)
+    if escolha:
+        keys = [] if escolha == MAOS_LIVRES else [k for k in escolha.split("+") if k in EQUIPMENT]
     return [EQUIPMENT[key] for key in keys]
 
 
@@ -443,8 +504,10 @@ def entregar_pocao_inicial(satchel: dict) -> None:
     satchel["inventario"] = [*(satchel.get("inventario") or []), POCAO_INICIAL]
 
 
-def grant_starting_kit(world: dict, class_id: str, attributes: dict | None = None) -> list[str]:
-    """Entrega o kit uma única vez (marcado em `kitInicial`), sem duplicar o que já existe."""
+def grant_starting_kit(world: dict, class_id: str, attributes: dict | None = None, escolha: str = "") -> list[str]:
+    """Entrega o kit uma única vez (marcado em `kitInicial`), sem duplicar o que já existe.
+
+    `escolha` = opção de arma inicial já validada (validar_item_inicial); vazio = a sugestão da classe."""
     if world.get("kitInicial"):
         return []
     inventory = list(world.get("inventario") or [])
@@ -453,7 +516,7 @@ def grant_starting_kit(world: dict, class_id: str, attributes: dict | None = Non
     owned |= {item_id(entry.get("id") if isinstance(entry, dict) else entry) for entry in equipped.values()}
     lines = []
     auto_equip = class_id in STARTING_KITS
-    for item in starting_kit(class_id, attributes):
+    for item in starting_kit(class_id, attributes, escolha):
         if item["id"] in owned:
             continue
         if auto_equip and item["slot"] not in equipped:

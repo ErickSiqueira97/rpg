@@ -437,6 +437,11 @@ def validar() -> list[str]:
         if a.get("traco") == "nulo" and (conflitos_com_nulo(kit) or any(
                 pid in FONTES_QUE_PEDEM_TECNICA or tipo_de(pid) == "tecnica" for pid in kit.get("trilha") or [])):
             erros.append(f"{a['id']}: traço Nulo com poder que depende de técnica")
+        if kit.get("arma"):
+            from app.engine.equipment import opcoes_item_inicial
+
+            if kit["arma"] not in {op["id"] for op in opcoes_item_inicial(a["classe"])}:
+                erros.append(f"{a['id']}: arma {kit['arma']} não é opção de arma inicial da classe")
         for pid in kit.get("trilha") or []:
             if not tipo_de(pid):
                 erros.append(f"{a['id']}: trilha com id desconhecido {pid}")
