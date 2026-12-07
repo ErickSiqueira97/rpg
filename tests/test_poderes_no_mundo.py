@@ -17,7 +17,7 @@ from app.termos import termos_proibidos
 
 def test_tabelas_validas_e_todo_arquetipo_tem_kit():
     assert validar() == []
-    assert len(ARCHETYPES) == 25 and all(a.get("kit") for a in ARCHETYPES)
+    assert len(ARCHETYPES) == 27 and all(a.get("kit") for a in ARCHETYPES)
     assert len(SUBCLASSE_PODERES) == 45
 
 

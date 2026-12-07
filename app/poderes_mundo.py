@@ -278,6 +278,11 @@ def opcoes_kit() -> dict:
     }
 
 
+def bloqueado_pelo_nulo(pid: str) -> bool:
+    """Peça que o traço Nulo não usa: técnica ou fonte que pede técnica."""
+    return pid in FONTES_QUE_PEDEM_TECNICA or tipo_de(pid) == "tecnica"
+
+
 def conflitos_com_nulo(kit: dict) -> list[str]:
     """Peças do kit que o traço Nulo não consegue usar (dependem de técnica ou de PE)."""
     saida = []
@@ -361,6 +366,9 @@ def poderes_da_ficha(sheet: dict | None) -> dict:
         derivados.append(SUBCLASSE_PODERES[sheet["subclasse"]])
     if sheet.get("arquetipoKit"):
         derivados.extend(poderes_do_kit(sheet["arquetipoKit"], nivel, sheet.get("kitPersonalizado"))[0])
+    if sheet.get("traco") == "nulo":
+        # Anti-magia (criação livre, Fase 3): passo da trilha que pede técnica não chega ao Nulo.
+        derivados = [pid for pid in derivados if not bloqueado_pelo_nulo(pid)]
     saida = {"fonte": list(sheet.get("fontes") or []), "habilidade": list(sheet.get("habilidades") or []),
              "tecnica": list(sheet.get("tecnicasConcedidas") or [])}
     for pid in derivados:
@@ -381,6 +389,7 @@ def kit_publico(sheet: dict) -> dict | None:
 
     _ativos, trilha = poderes_do_kit(aid, int(sheet.get("nivel") or 1), trocas)
     nivel = int(sheet.get("nivel") or 1)
+    nulo = sheet.get("traco") == "nulo"
     return {
         "arquetipo": ARCHETYPES_BY_ID[aid]["nome"],
         "iniciais": [{"id": pid, "nome": nome_de(pid), "tipo": tipo_de(pid)}
@@ -388,7 +397,8 @@ def kit_publico(sheet: dict) -> dict | None:
         "pecas": {peca: kit.get(peca) or "" for peca in PECAS_KIT},
         "personalizado": bool(trocas),
         "item": nome_de(kit["item"]) if kit.get("item") else "",
-        "trilha": [{**passo, "liberado": nivel >= passo["nivel"]} for passo in trilha],
+        "trilha": [{**passo, "liberado": nivel >= passo["nivel"] and not (nulo and bloqueado_pelo_nulo(passo["id"])),
+                    **({"bloqueado": "Nulo"} if nulo and bloqueado_pelo_nulo(passo["id"]) else {})} for passo in trilha],
         "itensSugeridos": [nome_de(i) for i in kit.get("itensSugeridos") or []],
     }
 

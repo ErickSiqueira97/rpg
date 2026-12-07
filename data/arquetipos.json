@@ -13,7 +13,7 @@
     "atributos": {"forca": 12, "agilidade": 15, "vigor": 13, "percepcao": 10, "intelecto": 14, "essencia": 8},
     "bonusOrigem": {"agilidade": 2, "intelecto": 1},
     "kit": {"fonte": "folego", "habilidade": "ataque_furtivo", "tecnica": "magia_teleporte_curto", "item": "", "trilha": ["magia_invisibilidade", "despertar", "fuga"], "itensSugeridos": []},
-    "aliases": ["ninja", "madara", "itachi", "shinobi", "assassino", "killua", "zoldyck", "naruto", "uzumaki", "batman"]
+    "aliases": ["ninja", "madara", "itachi", "shinobi", "assassino", "killua", "zoldyck", "naruto", "uzumaki", "batman", "sasuke", "uchiha"]
   },
   {
     "id": "ninja_anfibio",
@@ -61,7 +61,7 @@
     "atributos": {"forca": 15, "agilidade": 12, "vigor": 14, "percepcao": 13, "intelecto": 10, "essencia": 8},
     "bonusOrigem": {"forca": 2, "vigor": 1},
     "kit": {"fonte": "despertar", "habilidade": "golpe_carregado", "tecnica": "magia_gravidade", "item": "", "trilha": ["combo", "voto", "magia_area_fogo"], "itensSugeridos": []},
-    "aliases": ["goku", "kakaroto", "kakarotto", "saiyajin", "saiyan", "lutador de ki", "artista marcial do despertar", "dragon ball", "deku", "midoriya", "gon freecss"]
+    "aliases": ["goku", "kakaroto", "kakarotto", "saiyajin", "saiyan", "lutador de ki", "artista marcial do despertar", "dragon ball", "deku", "midoriya", "gon freecss", "gon", "vegeta"]
   },
   {
     "id": "mago_elemental",
@@ -269,7 +269,7 @@
     "atributos": {"forca": 15, "agilidade": 12, "vigor": 14, "percepcao": 13, "intelecto": 10, "essencia": 8},
     "bonusOrigem": {"forca": 2, "vigor": 1},
     "kit": {"fonte": "arma_de_nome", "habilidade": "contra_ataque", "tecnica": "", "item": "", "trilha": ["golpe_carregado", "combo", "despertar"], "itensSugeridos": []},
-    "aliases": ["guerreiro sagrado", "asta", "antidom", "anti magia", "ichigo", "bleach", "guardiao de almas"]
+    "aliases": ["guerreiro sagrado", "guardiao de almas"]
   },
   {
     "id": "monge_relampago",
@@ -317,7 +317,7 @@
     "atributos": {"forca": 8, "agilidade": 10, "vigor": 12, "percepcao": 13, "intelecto": 15, "essencia": 14},
     "bonusOrigem": {"intelecto": 2, "essencia": 1},
     "kit": {"fonte": "territorio", "habilidade": "ler_adversario", "tecnica": "magia_barreira", "item": "", "trilha": ["magia_parar_tempo", "magia_selamento"], "itensSugeridos": []},
-    "aliases": ["mago de barreiras", "gojo", "satoru", "olhar infinito", "seis olhos", "barreira infinita"]
+    "aliases": ["mago de barreiras"]
   },
   {
     "id": "pistoleiro",
@@ -349,7 +349,7 @@
     "atributos": {"forca": 15, "agilidade": 14, "vigor": 13, "percepcao": 12, "intelecto": 10, "essencia": 8},
     "bonusOrigem": {"forca": 2, "agilidade": 1},
     "kit": {"fonte": "arma_de_nome", "habilidade": "contra_ataque", "tecnica": "", "item": "", "trilha": ["golpe_carregado", "voto"], "itensSugeridos": []},
-    "aliases": ["duelista", "samurai", "espadachim", "tanjiro", "kamado", "lamina da mare", "cadencia da agua"]
+    "aliases": ["duelista", "samurai", "espadachim", "tanjiro", "kamado", "lamina da mare", "cadencia da agua", "ichigo", "kurosaki", "bleach"]
   },
   {
     "id": "cacador_monstros",
@@ -398,5 +398,37 @@
     "bonusOrigem": {"percepcao": 2, "vigor": 1},
     "kit": {"fonte": "troca_equivalente", "habilidade": "labia", "tecnica": "magia_cura_basica", "item": "agua_relento", "trilha": ["comando"], "itensSugeridos": []},
     "aliases": ["cozinheiro", "chef", "gourmet", "toriko", "soma"]
+    },
+  {
+    "id": "olhos_limiar",
+    "nome": "Olhos do Limiar",
+    "descricao": "Vê através das ilusões e pisa entre as zonas; luta de perto, guardado por barreiras.",
+    "raca": "estelar",
+    "variante": "",
+    "classe": "punho_de_aura",
+    "subclasse": "Palma Aberta",
+    "via": "aura",
+    "origemId": "nobre_decadente",
+    "traco": "olhos_raros",
+    "atributos": {"forca": 12, "agilidade": 15, "vigor": 13, "percepcao": 14, "intelecto": 8, "essencia": 10},
+    "bonusOrigem": {"percepcao": 2, "essencia": 1},
+    "kit": {"fonte": "territorio", "habilidade": "ler_adversario", "tecnica": "magia_barreira", "item": "", "arma": "maos_livres", "trilha": ["magia_teleporte_curto", "linhagem", "magia_parar_tempo"], "itensSugeridos": []},
+    "aliases": ["olhos do limiar", "gojo", "satoru", "seis olhos", "barreira infinita", "olhar infinito"]
+  },
+  {
+    "id": "quebra_encanto",
+    "nome": "Quebra-Encanto",
+    "descricao": "Não tem magia nenhuma e corta a dos outros: força bruta e uma lâmina que desfaz técnicas.",
+    "raca": "humano",
+    "variante": "",
+    "classe": "espadachim",
+    "subclasse": "Lâmina Campeã",
+    "via": "",
+    "origemId": "aspirante_a_heroi",
+    "traco": "nulo",
+    "atributos": {"forca": 15, "agilidade": 13, "vigor": 14, "percepcao": 12, "intelecto": 10, "essencia": 8},
+    "bonusOrigem": {"forca": 2, "vigor": 1},
+    "kit": {"fonte": "arma_de_nome", "habilidade": "desfazer", "tecnica": "", "item": "", "arma": "espada_longa", "trilha": ["golpe_carregado", "despertar", "contra_ataque"], "itensSugeridos": []},
+    "aliases": ["quebra encanto", "asta", "antidom", "anti magia", "antimagia", "sem magia"]
   }
 ]

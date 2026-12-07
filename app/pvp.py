@@ -16,6 +16,7 @@ import json
 import re
 import uuid
 
+from app.engine import antimagia
 from app.engine.combat import weapon_profile
 from app.engine.duel import _hp, profile_from_character
 from app.engine.math import modifier
@@ -213,8 +214,21 @@ def _proxy(other: dict, hp: int | None = None) -> dict:
         "tipoDano": other["tipoDano"],
         "ativo": True,
         "zona": "corpo",
+        # Anti-magia (criação livre, Fase 3): o Nulo resiste a técnica; quem tem Via ou reserva usa técnicas.
+        "resisteTecnica": antimagia.ficha_nula(other["sheet"]),
+        "usaTecnicas": _usa_tecnicas(other["sheet"]),
         **resist,
     }
+
+
+def _usa_tecnicas(sheet: dict) -> bool:
+    if antimagia.ficha_nula(sheet):
+        return False
+    if sheet.get("viaId") or sheet.get("deck") or sheet.get("tecnicasConcedidas"):
+        return True
+    from app.poderes_mundo import poderes_da_ficha
+
+    return bool(poderes_da_ficha(sheet)["tecnica"])
 
 
 def seat_world(me: dict, other: dict) -> dict:
