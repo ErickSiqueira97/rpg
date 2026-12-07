@@ -1,0 +1,46 @@
+{
+  "id": "missao-colmeia-ato-3",
+  "roteiroId": "colmeia-ato-3",
+  "lugar": "Rua das Fundições",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Rua das Fundições",
+    "x": 500,
+    "y": 80,
+    "titulo": "Entrada da rua"
+  },
+  "objetivos": [
+    {
+      "marco": "ataquesInvestigados",
+      "subtitulo": "Fundições atacadas",
+      "x": 300,
+      "y": 240,
+      "pendente": "Investigar os ataques às fundições"
+    },
+    {
+      "marco": "fundidorIdentificado",
+      "subtitulo": "Forno dos fundos",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir quem alimenta o enxame"
+    },
+    {
+      "marco": "soldadoSuperado",
+      "subtitulo": "Pátio de moldes",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pelo Soldado de Mil Ofícios"
+    },
+    {
+      "marco": "destinoDaFundicao",
+      "subtitulo": "Fundição principal",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino da fundição"
+    }
+  ]
+}

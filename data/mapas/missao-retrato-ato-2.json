@@ -1,0 +1,46 @@
+{
+  "id": "missao-retrato-ato-2",
+  "roteiroId": "retrato-ato-2",
+  "lugar": "O elevador de tinta",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "O elevador de tinta",
+    "x": 500,
+    "y": 80,
+    "titulo": "Base do elevador"
+  },
+  "objetivos": [
+    {
+      "marco": "subidaIniciada",
+      "subtitulo": "Gaiola de vidro",
+      "x": 300,
+      "y": 240,
+      "pendente": "Subir pelo elevador de tinta"
+    },
+    {
+      "marco": "grevistaIdentificado",
+      "subtitulo": "Metade da subida",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir quem é o guarda do elevador"
+    },
+    {
+      "marco": "guardiaoSuperado",
+      "subtitulo": "Portão de Vitrália",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pelo Guardião de Vitral"
+    },
+    {
+      "marco": "destinoDoGrevista",
+      "subtitulo": "Casa de máquinas",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino do grevista disfarçado"
+    }
+  ]
+}

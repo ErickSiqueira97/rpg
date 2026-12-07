@@ -16,6 +16,8 @@ Etapa 0 do plano de poderes:
 - maldicao          {"tipo": "maldicao", "custo_pv": int}               -> não sai do espaço; -PV por rodada de combate
 - espaco_mochila    {"tipo": "espaco_mochila", "bonus": int}            -> capacidade_mochila
 - revelar_mapa      {"tipo": "revelar_mapa", "usos": int}               -> usar_efeito_item (por roteiro/ato)
+Fase 1 do plano de conteúdo:
+- iniciativa        {"tipo": "iniciativa", "bonus": int}                 -> _rolar_iniciativa (resolve.py)
 
 Bônus numéricos são limitados (EFEITO_MAX) para nenhum item inflar o personagem.
 """
@@ -28,10 +30,10 @@ TIPOS_DANO = {
     "acido", "contundente", "frio", "fogo", "energia", "eletrico", "necrotico",
     "perfurante", "veneno", "psiquico", "radiante", "cortante", "trovao",
 }
-EFEITO_MAX = {"ca": 2, "salvaguarda": 2, "pericia": 5, "bonus_ataque": 3, "espaco_mochila": 10, "custo_pv": 3, "usos": 3}
+EFEITO_MAX = {"iniciativa": 2, "ca": 2, "salvaguarda": 2, "pericia": 5, "bonus_ataque": 3, "espaco_mochila": 10, "custo_pv": 3, "usos": 3}
 TIPOS_EFEITO = {
     "ca", "salvaguarda", "pericia", "vantagem_pericia", "desvantagem_pericia", "resistencia",
-    "bonus_ataque", "dano_extra", "uso_por_missao", "maldicao", "espaco_mochila", "revelar_mapa",
+    "bonus_ataque", "dano_extra", "uso_por_missao", "maldicao", "espaco_mochila", "revelar_mapa", "iniciativa",
 }
 
 
@@ -40,7 +42,7 @@ def validar_efeito(efeito: object) -> list[str]:
         return ["efeito não é um objeto"]
     tipo = efeito.get("tipo")
     erros = []
-    if tipo in {"ca", "salvaguarda", "pericia", "bonus_ataque", "espaco_mochila"}:
+    if tipo in {"ca", "salvaguarda", "pericia", "bonus_ataque", "espaco_mochila", "iniciativa"}:
         bonus = efeito.get("bonus")
         if not isinstance(bonus, int) or bonus <= 0 or bonus > EFEITO_MAX[tipo]:
             erros.append(f"{tipo}: bônus fora do limite (1 a {EFEITO_MAX[tipo]})")
@@ -81,6 +83,8 @@ def descrever_efeito(efeito: dict) -> str:
         return f"resistência a dano {efeito['dano']}"
     if tipo == "bonus_ataque":
         return f"+{efeito['bonus']} nos ataques"
+    if tipo == "iniciativa":
+        return f"+{efeito['bonus']} na iniciativa"
     if tipo == "dano_extra":
         return f"+1d{efeito['dado']} de dano"
     if tipo == "uso_por_missao":
@@ -164,6 +168,16 @@ def custo_maldicao(world: dict | None) -> tuple[int, list[str]]:
 
 def item_maldito(item: dict | None) -> bool:
     return any((efeito or {}).get("tipo") == "maldicao" for efeito in (item or {}).get("efeitos") or [])
+
+
+def bonus_iniciativa(world: dict | None) -> tuple[int, list[str]]:
+    """Soma dos efeitos de iniciativa equipados (com teto: nenhum item passa de +2 no total)."""
+    total, notas = 0, []
+    for nome, efeito in efeitos_equipados(world):
+        if efeito["tipo"] == "iniciativa":
+            total += int(efeito["bonus"])
+            notas.append(f"{nome} +{efeito['bonus']}")
+    return min(total, EFEITO_MAX["iniciativa"]), notas
 
 
 def espaco_extra(world: dict | None) -> int:

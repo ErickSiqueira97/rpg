@@ -64,7 +64,7 @@ CAMPOS_MECANICOS = {
     "armadura": {"slot", "tipoArmadura", "caBase", "agiMax", "forcaMin", "efeitos", "conjunto"},
     "acessorio": {"slot", "efeitos", "conjunto"},
     "consumivel": {"cura", "colateral"},
-    "livro": {"ensina"},
+    "livro": {"ensina", "uso"},
     "especial": {"uso"},
     "reliquia": {"reliquia"},
     "cosmetico": set(),
@@ -299,6 +299,20 @@ _EXTRAS = {
         "descricao": "As contas de alguém que devia demais. Uma vez por missão, revela o segredo de uma pessoa da cena.",
         "origem": ["historia"], "mecanica": {"uso": "livro"},
     },
+    # Fase 1 do plano de conteúdo: livros de lore com regra, recompensas das Sagas 2 e 3.
+    "diario_relojoeiro": {
+        "nome": "Diário do Relojoeiro Mudo", "categoria": "livro", "raridade": "raro", "empilhavel": False,
+        "descricao": "Ambrósio Escapo não fala, mas escreveu tudo: como cada engrenagem falha e onde cada inseto de bronze "
+                     "é fraco. Uma vez por missão, ler o diário revela as resistências, fraquezas e o próximo golpe de um "
+                     "adversário, sem teste.",
+        "origem": ["historia"], "mecanica": {"uso": "diario"},
+    },
+    "manual_moldura": {
+        "nome": "Manual da Moldura", "categoria": "livro", "raridade": "raro", "empilhavel": False,
+        "descricao": "Caderno de aprendiz da Borra, com o que os pintores de Vitrália não ensinam: onde a pintura acaba e "
+                     "a parede começa. Uma vez por missão, estudar o manual dá vantagem no próximo teste.",
+        "origem": ["historia"], "mecanica": {"uso": "manual"},
+    },
     "pertence_pessoal": {
         "nome": "um pertence pessoal", "categoria": "especial", "raridade": "comum", "empilhavel": False,
         "descricao": "Lembrança que acompanha o personagem desde a criação. Sem efeito mecânico.", "origem": ["criacao"],
@@ -323,6 +337,14 @@ _DESCRICOES_EXTRAS = {
 # Itens lendários e de história: nunca na loja nem no kit inicial (só vêm da história).
 _LENDARIOS = {"lamina_primeiro_rasgo": ("lendario", "Forjada quando a primeira fenda se abriu. Só aceita quem cumpriu um feito "
                                                     "e cresce com o dono: d8, d10 no nível 5, d12 no nível 11.")}
+# Equipamento que só vem da história das sagas: raridade e descrição próprias, nunca na loja nem no kit.
+_HISTORIA_SAGAS = {
+    "gibao_borrao": ("raro", "Gibão costurado na Borra com linha embebida em tinta: o contorno de quem o veste borra no "
+                             "escuro. Vantagem em Furtividade; ninguém leva a sério um vulto borrado (desvantagem em Intimidação)."),
+    "moldura_prende": ("raro", "Moldura de bolso do Ateliê do Ouvinte, presa a uma corrente. Quem a usa no pescoço mente "
+                               "com a cara de um retrato (vantagem em Enganação), mas ela não solta mais e, a cada rodada "
+                               "de combate, bebe um pouco da sua cor."),
+}
 _CAMPOS_MOTOR = ("slot", "categoria", "dado", "dadoVersatil", "tipoDano", "propriedades", "bonusCA",
                  "tipoArmadura", "caBase", "agiMax", "forcaMin", "efeitos", "conjunto", "escala", "feito")
 
@@ -336,6 +358,9 @@ def _from_equipment(entry: dict) -> dict:
     if entry["id"] in _LENDARIOS:
         categoria = "arma"
         rar, descricao = _LENDARIOS[entry["id"]]
+    elif entry["id"] in _HISTORIA_SAGAS:
+        categoria = "acessorio" if slot == "acessorio" else "armadura"
+        rar, descricao = _HISTORIA_SAGAS[entry["id"]]
     elif slot in {"arma", "distancia"}:
         categoria, descricao, rar = "arma", _DESCRICOES_ARMAS[slot], "comum"
     elif slot == "escudo":
@@ -356,13 +381,14 @@ def _from_equipment(entry: dict) -> dict:
         conjunto = CONJUNTOS[entry["conjunto"]]
         rar = conjunto["raridade"]
         descricao = entry.get("descricao") or f"Peça do conjunto {conjunto['nome']}."
+    so_historia = entry["id"] in _HISTORIA_SAGAS or (entry.get("conjunto") and CONJUNTOS[entry["conjunto"]].get("soHistoria"))
     return {
         "nome": entry["nome"],
         "categoria": categoria,
         "raridade": rar,
         "empilhavel": False,
         "descricao": descricao,
-        "origem": ["kit", "loja"],
+        "origem": ["historia"] if so_historia else ["kit", "loja"],
         "mecanica": mecanica,
         "forma": entry.get("forma", ""),
     }

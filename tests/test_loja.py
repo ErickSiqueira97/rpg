@@ -21,7 +21,7 @@ def test_ofertas_validas_e_produtos_antigos_preservados():
     from app.engine.equipment import CONJUNTOS
 
     # Só seções com algo à venda; cada conjunto tem a sua, depois do arsenal e das armaduras.
-    assert secoes == ["arsenal", "armaduras", *("conjunto:" + c for c in CONJUNTOS), "alquimia", "conhecimento", "especiais"]
+    assert secoes == ["arsenal", "armaduras", *("conjunto:" + c for c in CONJUNTOS if not CONJUNTOS[c].get("soHistoria")), "alquimia", "conhecimento", "especiais"]
 
 
 def test_preco_das_armas_segue_o_srd():

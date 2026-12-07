@@ -1,0 +1,46 @@
+{
+  "id": "missao-colmeia-ato-4",
+  "roteiroId": "colmeia-ato-4",
+  "lugar": "O Favo de Bronze",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "O Favo de Bronze",
+    "x": 500,
+    "y": 80,
+    "titulo": "Boca da colônia"
+  },
+  "objetivos": [
+    {
+      "marco": "favoAlcancado",
+      "subtitulo": "Corredores de favo",
+      "x": 300,
+      "y": 240,
+      "pendente": "Alcançar o Favo de Bronze"
+    },
+    {
+      "marco": "herdeiraIdentificada",
+      "subtitulo": "Câmara da rainha",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir quem guia o enxame"
+    },
+    {
+      "marco": "guardaSuperado",
+      "subtitulo": "Portão do favo",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pelo Guarda do Favo"
+    },
+    {
+      "marco": "destinoDoEncontro",
+      "subtitulo": "Coração do favo",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino do encontro com a herdeira"
+    }
+  ]
+}

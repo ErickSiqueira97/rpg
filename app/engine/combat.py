@@ -21,6 +21,11 @@ def cover_bonus(kind: str) -> int | None:
 
 
 def apply_resistance(amount: int, damage_type: str, profile: dict) -> int:
+    if profile.get("enxame"):
+        # A Colmeia de Bronze: o enxame aprende o tipo de dano que sofre (vale no próximo ato).
+        from app.engine.sagas_motor import aprender_dano
+
+        aprender_dano(profile, damage_type)
     immunities = set(profile.get("imunidades") or [])
     resistances = set(profile.get("resistencias") or [])
     vulnerabilities = set(profile.get("vulnerabilidades") or [])

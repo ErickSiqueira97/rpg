@@ -18,7 +18,6 @@ from __future__ import annotations
 import json
 import re
 import unicodedata
-from dataclasses import dataclass, field
 
 from app.missions import MissionScript
 
@@ -45,31 +44,7 @@ MITOLOGIA = f"""BÍBLIA DO MESTRE — SEGREDO. Use para dar coerência; NUNCA re
 """
 
 
-@dataclass(frozen=True)
-class Ato:
-    numero: int
-    titulo: str
-    funcao: str
-    resumo: str  # o que o jogador vê antes de jogar
-    revelacao: str  # o que o jogador passa a saber ao concluir
-    evento_global: str  # o que muda no mundo principal ao concluir
-    script: MissionScript | None = None  # None = ainda não jogável
-    # Fio da Campanha: o que o servidor lê no fim do ato e aplica no começo do próximo.
-    marcas: tuple[dict, ...] = ()  # decisões detectadas pelo estado (e, na falta, pelo desfecho)
-    entrada: tuple[dict, ...] = ()  # regras "se X aconteceu antes, então Y" ao abrir o ato
-    elenco: tuple[str, ...] = ()  # personagens recorrentes presentes ao abrir o ato
-
-
-@dataclass(frozen=True)
-class Saga:
-    id: str
-    titulo: str
-    genero: str
-    premissa: str
-    lore: str
-    atos: tuple[Ato, ...] = field(default_factory=tuple)
-    elenco: tuple[tuple[str, dict], ...] = ()  # (id, {nome, papel, grupo})
-    grupos: tuple[tuple[str, str], ...] = ()  # (id, nome) com reputação
+from app.saga_base import Ato, Saga  # noqa: E402,F401 (reexportados: quem importa de app.sagas continua valendo)
 
 
 # --------------------------------------------------------------------------- elenco recorrente e grupos
@@ -708,7 +683,12 @@ CICATRIZ = Saga(
     grupos=GRUPOS,
 )
 
-SAGAS: dict[str, Saga] = {CICATRIZ.id: CICATRIZ}
+# Sagas 2 e 3 (Fase 1 do plano de conteúdo), cada uma no seu arquivo. Importadas aqui, depois de
+# Saga e Ato existirem, para o registro continuar num lugar só.
+from app.saga_colmeia import COLMEIA  # noqa: E402
+from app.saga_retrato import RETRATO  # noqa: E402
+
+SAGAS: dict[str, Saga] = {CICATRIZ.id: CICATRIZ, COLMEIA.id: COLMEIA, RETRATO.id: RETRATO}
 ATOS: dict[str, MissionScript] = {ato.script.id: ato.script for saga in SAGAS.values() for ato in saga.atos if ato.script}
 
 
@@ -754,6 +734,8 @@ def progresso(sheet: dict, saga_id: str) -> dict:
         "revelacoes": list(atual.get("revelacoes") or []),
         "eventosGlobais": list(atual.get("eventosGlobais") or []),
         "marcas": list(atual.get("marcas") or []),
+        # Contadores de motor que atravessam a saga (enxameAprendeu, tintaNaPele, planosOuvidos...).
+        "contadores": dict(atual.get("contadores") or {}),
         "reputacao": reputacao,
         "elenco": elenco,
     }
@@ -866,7 +848,23 @@ def condicao_vale(cond: dict, campanha: dict) -> bool:
     if "relacao" in cond:
         eid, operador, alvo = cond["relacao"]
         return _compara(int(((campanha.get("elenco") or {}).get(eid) or {}).get("relacao", 0)), operador, int(alvo))
+    if "contador" in cond:
+        nome, operador, alvo = cond["contador"]
+        return _compara(valor_contador(campanha, nome), operador, int(alvo))
+    if "todas" in cond:
+        return all(condicao_vale(c, campanha) for c in cond["todas"])
     return False
+
+
+def valor_contador(campanha: dict | None, nome: str) -> int:
+    """Contador da saga como número: listas contam itens (tipos de dano que o enxame aprendeu)."""
+    valor = ((campanha or {}).get("contadores") or {}).get(nome)
+    if isinstance(valor, list):
+        return len(valor)
+    try:
+        return int(valor or 0)
+    except (TypeError, ValueError):
+        return 0
 
 
 def _npc_do_elenco(dados: dict, local: str, nota: str = "") -> dict:
@@ -920,6 +918,17 @@ def aplicar_entrada(world: dict, campanha: dict | None, script_id: str) -> list[
                     preparar_atores(world, (efeito["ator"],))
             elif tipo == "nota":
                 notas.append(efeito["texto"])
+            elif tipo == "escalar":
+                alvo = next((i for i in world.get("inimigos") or [] if i.get("id") == efeito["inimigo"]), None)
+                if alvo is not None:
+                    from app.engine.sagas_motor import escalar_inimigo
+
+                    escalar_inimigo(alvo, int(efeito.get("vida") or 0), int(efeito.get("ataque") or 0))
+                if efeito.get("nota"):
+                    notas.append(efeito["nota"])
+    from app.engine.sagas_motor import preparar_ato
+
+    notas.extend(preparar_ato(world, campanha, dict(ato.mundo)))
     world["npcs"] = npcs[:6]
     if notas:
         world["campanha"] = {**campanha, "notasDeEntrada": notas}
@@ -958,8 +967,10 @@ def formatar_campanha(campanha: dict | None) -> str:
     if relacoes:
         linhas.append("Personagens recorrentes e a relação com o protagonista: " + "; ".join(relacoes)
                       + ". Eles lembram só do que viveram com ele (ver MEMÓRIA ESTRUTURADA).")
+    saga = _saga(str(campanha.get("id") or ""))
+    grupos = saga.grupos if saga else GRUPOS
     reputacao = [f"{nome}: {rotulo_reputacao(int((campanha.get('reputacao') or {}).get(gid, 0)))}"
-                 for gid, nome in GRUPOS if (campanha.get("reputacao") or {}).get(gid)]
+                 for gid, nome in grupos if (campanha.get("reputacao") or {}).get(gid)]
     if reputacao:
         linhas.append("Reputação com os grupos: " + "; ".join(reputacao) + ".")
     for nota in campanha.get("notasDeEntrada") or []:
@@ -977,7 +988,12 @@ def _objeto(world: dict, oid: str) -> dict | None:
     return next((o for o in world.get("objetos") or [] if isinstance(o, dict) and o.get("id") == oid), None)
 
 
-def _marca_vale(marca: dict, world: dict, desfecho: str) -> bool:
+def _marca_vale(marca: dict, world: dict, desfecho: str, saga: Saga | None = None, campanha: dict | None = None) -> bool:
+    if marca.get("bloqueadaSe") and campanha is not None and condicao_vale(marca["bloqueadaSe"], campanha):
+        return False  # a escolha não está mais ao alcance (ex.: tinta demais na pele)
+    if marca.get("mundo"):
+        chave, esperado = marca["mundo"]
+        return world.get(chave) == esperado
     if marca.get("atorRevelado"):
         segredos = (world.get("segredos") or {}).get("atores") or []
         return any(a.get("id") == marca["atorRevelado"] and a.get("revelado") for a in segredos)
@@ -988,7 +1004,7 @@ def _marca_vale(marca: dict, world: dict, desfecho: str) -> bool:
         alvo = next((i for i in world.get("inimigos") or [] if i.get("id") == marca["inimigoCaido"]), None)
         return bool(alvo and int(alvo.get("vida") or 0) <= 0 and not alvo.get("superado"))
     if marca.get("elencoAcompanha"):
-        nome = dict(ELENCO).get(marca["elencoAcompanha"], {}).get("nome", "")
+        nome = dict(saga.elenco if saga else ELENCO).get(marca["elencoAcompanha"], {}).get("nome", "")
         from app.engine.objetos import npcs_presentes
 
         return any(_fold(presente) == _fold(nome) for presente in npcs_presentes(world))
@@ -1031,13 +1047,17 @@ def registrar_conclusao(sheet: dict, world: dict, conhecimentos: dict | None = N
     desfecho = escolha if isinstance(escolha, str) else ""
     if desfecho.strip():
         prog["decisoes"].append(f"Ato {ato.numero}: {desfecho.strip()[:160]}")
+    from app.engine.sagas_motor import atualizar_contadores
+
+    prog["contadores"] = atualizar_contadores(prog["contadores"], world)
+    campanha = {**campanha, "contadores": prog["contadores"]}
 
     grupos_usados: set[str] = set()
     for marca in ato.marcas:
         exclusivo = marca.get("grupoExclusivo")
         if exclusivo and exclusivo in grupos_usados:
             continue
-        if not _marca_vale(marca, world, desfecho):
+        if not _marca_vale(marca, world, desfecho, saga, campanha):
             continue
         if exclusivo:
             grupos_usados.add(exclusivo)
