@@ -570,4 +570,5 @@ RETRATO = Saga(
     ),
     elenco=ELENCO,
     grupos=GRUPOS,
+    rank_minimo="E",
 )

@@ -96,6 +96,8 @@ def estado(sheet: dict | None) -> dict:
         "ultimaAvaliacao": bruto.get("ultimaAvaliacao"),
         "motivo": str(bruto.get("motivo") or ""),
         "feitos": [f for f in bruto.get("feitos") or [] if isinstance(f, dict) and f.get("tipo") in TIPOS_FEITO],
+        # Herói criado já com a Guilda (Fase 3 em diante). Sem a marca = herói antigo: não perde acesso.
+        "criadoNaGuilda": bool(bruto.get("criadoNaGuilda")),
     }
 
 
@@ -407,3 +409,72 @@ def publico(sheet: dict | None, attributes: dict | None, aventuras: list[dict] |
         "reavaliacaoDisponivel": bool(atual["rank"]) and indice(avaliacao["rankAlcancado"]) > indice(atual["rank"]),
         "feitos": feitos[-30:],
     }
+
+
+# --------------------------------------------------------------------------- acesso às missões (Fase 2)
+
+# A Prova da Guilda entra na Fase 3. Até lá nenhum herói novo é marcado como "criado na Guilda", então a
+# trava de rank não alcança ninguém nas missões de hoje (sem a Prova, um herói novo nunca teria rank).
+PROVA_DISPONIVEL = False
+
+
+def marcar_heroi_novo(sheet: dict | None) -> dict:
+    """Ficha recém-criada: marca como herói da Guilda (sujeito à trava de rank), se a Prova já existe."""
+    novo = dict(sheet or {})
+    if not PROVA_DISPONIVEL:
+        return novo
+    bruto = dict(novo.get("guilda") or {}) if isinstance(novo.get("guilda"), dict) else {}
+    bruto["criadoNaGuilda"] = True
+    novo["guilda"] = bruto
+    return novo
+
+
+def heroi_antigo(sheet: dict | None) -> bool:
+    return not estado(sheet)["criadoNaGuilda"]
+
+
+def acesso(sheet: dict | None, rank_minimo: str | None, *, contrato: bool = False, comecada: bool = False,
+           avaliacao: dict | None = None, attributes: dict | None = None) -> dict:
+    """Se o herói pode aceitar uma missão pelo rank. Não olha a ordem dos atos (isso é de app/sagas.py).
+
+    - rank_minimo None: livre.
+    - comecada: saga já começada (ato 2 em diante) nunca trava no meio.
+    - herói antigo: aceita tudo o que já existia; só os contratos da Guilda pedem rank.
+    `faltam` diz o que fazer, em frases curtas; `motivo` é a frase inteira do erro."""
+    base = {"rankMinimo": rank_minimo if rank_minimo in RANKS else None, "liberada": True, "faltam": [], "motivo": ""}
+    if base["rankMinimo"] is None or comecada or (heroi_antigo(sheet) and not contrato):
+        return base
+    atual = estado(sheet)["rank"]
+    if indice(atual) >= indice(rank_minimo):
+        return base
+    if atual is None:
+        faltam = ["fazer a Prova da Guilda"]
+    else:
+        av = avaliacao or avaliar(sheet, attributes)
+        faltam = [f"chegar ao rank {rank_minimo}"]
+        faltam += faltas(rank_minimo, nivel=av["nivel"], pontos=av["pontos"]["total"], feitos=av["feitos"])
+        if len(faltam) == 1:
+            faltam.append("pedir uma reavaliação na Guilda")
+    seu = f"seu rank é {atual}" if atual else "você ainda não tem rank"
+    motivo_txt = f"Esta missão pede rank {rank_minimo} da {GUILDA}, e {seu}. Falta: {_juntar(faltam)}."
+    return {**base, "liberada": False, "faltam": faltam, "motivo": motivo_txt}
+
+
+def rank_de_roteiro(script) -> str:
+    """Rank que a missão (ou o ato) vale em feitos: pelo nível sugerido."""
+    return rank_por_nivel(getattr(script, "recommended_level", None))
+
+
+def rank_minimo_de_roteiro(script_id: str) -> tuple[str | None, bool, int]:
+    """(rank mínimo, é contrato, número do ato) de uma missão ou ato de saga. Ato fora de saga = 1."""
+    from app.missions import CATALOG
+    from app.sagas import saga_do_ato
+
+    achado = saga_do_ato(script_id)
+    if achado is not None:
+        saga, ato = achado
+        return saga.rank_minimo, False, ato.numero
+    script = CATALOG.get(script_id)
+    if script is None:
+        return None, False, 1
+    return script.rank_minimo, bool(script.contrato), 1
