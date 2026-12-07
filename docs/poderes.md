@@ -67,6 +67,7 @@ Mundos e fontes: **Véspera/Relento** (porto, maré, sal), **Avesso** (inversão
 | `fuga` | Pés de Gaivota | **Pés de Corredor** | Rasgo | Quem escapa dos corredores das dungeons. Alternativa: Passo Leve. |
 | `labia` | Língua de Mercador | **Língua de Mercador** (fica) | Véspera | Mercado é do porto, e não tem palavra de mar. |
 | `deducao` | Fio da Meada | **Fio da Meada** (fica) | neutro | |
+| `desfazer` | (novo, criação livre Fase 3) | **Corte que Desfaz** | neutro: arma | Habilidade do Quebra-Encanto; sem mar. |
 
 ### Itens (12)
 
@@ -227,6 +228,27 @@ Cada um dos 25 arquétipos de `data/arquetipos.json` tem `kit`: 1 fonte, 1 habil
 - O kit é guardado como `arquetipoKit` na ficha; os poderes são calculados dele, então ajustar a tabela não exige migração.
 - **Criação livre (Fase 1, branch `criacao-livre-1-editavel`):** na revisão, fonte, habilidade e técnica do kit viram seletores. A sugestão do arquétipo vem marcada; o que o jogador troca vai para `kitPersonalizado` na ficha (só as peças trocadas) e vale no lugar da peça do arquétipo. A trilha continua sendo a do arquétipo. O motor (`validar_kit_personalizado`) recusa poder que não existe, peça no lugar errado, técnica fora dos pergaminhos de círculo 1 e, com o traço Nulo, técnica ou fonte que depende de técnica/PE (Fôlego, Voto, Pacto do Avesso, Afinidade, Eco Invocado). Ficha sem `kitPersonalizado` segue igual.
 - Guerreiro Sagrado (traço Nulo): a fonte passou de Voto para Arma de Nome, e a trilha de Lacre do Avesso + Arma de Nome para Golpe Pleno, Corrente de Golpes e Despertar. O Nulo não usa técnicas, então Voto e Lacre nunca funcionavam para ele. `validar()` agora recusa arquétipo Nulo com poder que depende de técnica.
+- **Criação livre (Fase 3, branch `criacao-livre-3-arquetipos`):** dois arquétipos novos (27 no total) e a anti-magia no motor. Ver a seção "Anti-magia" abaixo.
+
+### Fase 3: arquétipos novos e anti-magia
+
+| Arquétipo | Montagem | Kit | Trilha (3, 5, 7) |
+| --- | --- | --- | --- |
+| Olhos do Limiar | Estelar · Punho de Aura (Palma Aberta) · Via da Aura · Nobre Decadente · Olhos Raros | Território · Olho de Mestre · Escudo de Tinta · mãos livres | Passo do Rasgo, Marca de Linhagem, Ponteiro Parado |
+| Quebra-Encanto | Humano · Espadachim (Lâmina Campeã) · Aspirante a Herói · Nulo | Arma de Nome · Corte que Desfaz · sem técnica · espada longa | Golpe Pleno, Despertar, Resposta de Aço |
+
+Apelidos que mudaram de dono: os pedidos de "barreira infinita" e "seis olhos" vão para o Olhos do Limiar (o Mago de Barreiras fica só com o próprio nome); os de "anti magia" e "sem magia" vão para o Quebra-Encanto. Duelista ganhou apelidos de espadachim de alma, Ninja Sombrio os de ninja de clã e Lutador de Aura os de lutador de aura que cresce. O nome protegido nunca é gravado na ficha.
+
+A arma de duas mãos (Montante) do mapeamento fica de fora até combinar com a frente de itens; o Quebra-Encanto começa com a espada longa.
+
+#### Anti-magia (`app/engine/antimagia.py`)
+
+- **Condição de técnica.** `cond.aplicar(..., magica=True)` marca a condição em `condicaoMagica`; técnica de condição e de área marcam o que aplicam. `cond.remover` limpa a marca.
+- **Traço Nulo.** Vantagem na salvaguarda para sair de condição de técnica (o que a tabela do traço já prometia). Passo da trilha que pede técnica (técnica ou fonte de Fôlego, Voto, Pacto, Afinidade, Invocação) não chega ao Nulo: sai de `poderes_da_ficha` e aparece como `bloqueado: "Nulo"` na trilha pública.
+- **Inimigo que resiste.** Inimigo com `resisteTecnica` faz com vantagem a salvaguarda contra técnica de condição, de área e de lacre, e a de sair de condição de técnica.
+- **Corte que Desfaz** (`desfazer`, habilidade neutra, sem PE). +1d6 de dano contra quem usa técnicas: inimigo com `usaTecnicas`, eco e, no duelo, o herói com Via ou técnica. Conta no limite de 2 fontes de dano extra. No começo da vez, teste de Força contra a CD de cada condição de técnica (12 se ela não tiver CD); no sucesso, ela sai.
+- **Duelo.** O oponente leva `resisteTecnica` se é Nulo e `usaTecnicas` se tem Via ou técnica e não é Nulo.
+- No PvE os inimigos ainda não lançam técnicas: por enquanto o Corte que Desfaz pega ecos, inimigos marcados no roteiro e o duelo.
 
 ### Catálogo atual do jogo
 
@@ -239,7 +261,7 @@ Cada um dos 25 arquétipos de `data/arquetipos.json` tem `kit`: 1 fonte, 1 habil
 | `app/shop.py` | Loja do Porto (Porto de Véspera) | **fica** | É de Véspera. |
 | `data/arquetipos.json` | Rã-Sombra da Correnteza | **fica** | Correnteza é rio, não está na lista de mar. |
 
-Os nomes das técnicas das Vias, dos conjuntos de equipamento e dos 25 arquétipos da criação não têm vocabulário de mar fora do lugar.
+Os nomes das técnicas das Vias, dos conjuntos de equipamento e dos 27 arquétipos da criação não têm vocabulário de mar fora do lugar.
 
 ## Fase 1: itens e habilidades das sagas novas (branch `fase-1-sagas-novas`)
 

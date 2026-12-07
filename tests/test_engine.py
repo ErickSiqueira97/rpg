@@ -262,7 +262,7 @@ def test_nome_inventado_oferece_opcoes_em_vez_de_ficha_generica():
     build = asyncio.run(resolve_quero("xyzabc", gateway))
     assert build["precisaEscolha"] is True
     assert build["fonte"] == "botoes"
-    assert len(build["opcoes"]) == 25
+    assert len(build["opcoes"]) == 27
     assert len(gateway.calls) == 2
 
 
