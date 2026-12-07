@@ -383,7 +383,15 @@ def armor_class_breakdown(attributes: dict[str, int], sheet: dict | None = None,
     if temp:
         parts.append(f"bônus temporário +{temp}")
     total = min(permanent_cap + 2, capped + temp)
-    return {"total": total, "base": capped, "escudo": shield, "temporario": temp, "formula": f"CA {total} = " + " + ".join(parts)}
+    # Cobertura (Fase 1, SRD 5.2): posição, não poder. Fica fora do teto do bônus temporário.
+    from app.engine.tatica import NOME_COBERTURA, bonus_cobertura, cobertura_do_heroi
+
+    cover = bonus_cobertura(world)
+    if cover:
+        total += cover
+        parts.append(f"{NOME_COBERTURA[cobertura_do_heroi(world)]} +{cover}")
+    return {"total": total, "base": capped, "escudo": shield, "temporario": temp, "cobertura": cover,
+            "formula": f"CA {total} = " + " + ".join(parts)}
 
 
 def armor_class(attributes: dict[str, int], sheet: dict | None = None, world: dict | None = None) -> int:

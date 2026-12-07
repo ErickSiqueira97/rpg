@@ -1,0 +1,151 @@
+"""Concentração (Fase 1, SRD 5.2).
+
+Algumas técnicas duram enquanto o herói se concentra. Regras:
+
+- Só um efeito de concentração por vez: lançar outro encerra o anterior.
+- Ao sofrer dano, salvaguarda de Vigor com CD = máx(10, metade do dano, arredondada para baixo),
+  teto 30. Falhou: o efeito acaba na hora.
+- Cair a 0 PV (inconsciente) encerra a concentração.
+- Quando o efeito termina sozinho (rodadas acabam, o alvo se solta), a concentração some.
+
+Estado em ``world["concentracao"]``: {"tecnica", "nome", "alvo"} ou ausente.
+O dano sofrido fica em ``world["_danoConcentracao"]`` (lista) até o motor rolar a salvaguarda.
+"""
+
+from __future__ import annotations
+
+from app.engine import condicoes as cond
+
+# Técnicas que pedem concentração e como desfazer o efeito de cada uma.
+TECNICAS = {
+    "magia_prender": "condicao_no_alvo",    # Grilhão de Geada: Impedido no alvo
+    "magia_invisibilidade": "escondido",    # Manto da Penumbra: herói escondido
+    "magia_metamorfose": "pele",            # Pele Emprestada
+    "magia_ilusao": "ilusao",               # Aquarela Falsa
+}
+CONDICAO_DO_ALVO = {"magia_prender": "impedido"}
+
+
+def pede(tecnica_id: str) -> bool:
+    return tecnica_id in TECNICAS
+
+
+def atual(world: dict) -> dict | None:
+    dados = world.get("concentracao")
+    return dados if isinstance(dados, dict) and dados.get("tecnica") else None
+
+
+def _alvo(world: dict, chave: str) -> dict | None:
+    from app.engine.resolve import _enemy_key
+
+    for inimigo in world.get("inimigos") or []:
+        if isinstance(inimigo, dict) and _enemy_key(inimigo) == chave:
+            return inimigo
+    return None
+
+
+def _efeito_vivo(world: dict, dados: dict) -> bool:
+    tipo = TECNICAS.get(str(dados.get("tecnica")), "")
+    if tipo == "condicao_no_alvo":
+        alvo = _alvo(world, str(dados.get("alvo") or ""))
+        return bool(alvo) and int(alvo.get("vida") or 0) > 0 and cond.tem(alvo, CONDICAO_DO_ALVO[dados["tecnica"]])
+    if tipo == "escondido":
+        return cond.tem(world, "escondido")
+    if tipo == "pele":
+        return int(world.get("peleEmprestada") or 0) > 0
+    if tipo == "ilusao":
+        return bool(world.get("ilusaoCriada"))
+    return False
+
+
+def _desfazer(world: dict, dados: dict) -> None:
+    tipo = TECNICAS.get(str(dados.get("tecnica")), "")
+    if tipo == "condicao_no_alvo":
+        alvo = _alvo(world, str(dados.get("alvo") or ""))
+        if alvo:
+            cond.remover(alvo, CONDICAO_DO_ALVO[dados["tecnica"]])
+    elif tipo == "escondido":
+        cond.remover(world, "escondido")
+        furtivo = world.get("furtivo")
+        if isinstance(furtivo, dict):
+            world["furtivo"] = {**furtivo, "escondido": False}
+    elif tipo == "pele":
+        world["peleEmprestada"] = 0
+    elif tipo == "ilusao":
+        world["ilusaoCriada"] = False
+
+
+def encerrar(world: dict, motivo: str = "") -> list[str]:
+    dados = atual(world)
+    world.pop("concentracao", None)
+    world.pop("_danoConcentracao", None)
+    if not dados:
+        return []
+    _desfazer(world, dados)
+    return [f"🧠 Concentração em {dados.get('nome') or 'técnica'} se desfaz" + (f": {motivo}." if motivo else ".")]
+
+
+def iniciar(world: dict, tecnica: dict, alvo: str = "") -> list[str]:
+    """Começa a concentração. Se já havia outra, ela acaba antes (só uma por vez)."""
+    linhas: list[str] = []
+    anterior = atual(world)
+    if anterior:
+        linhas = encerrar(world, f"você passou a se concentrar em {tecnica['nome']}")
+    world["concentracao"] = {"tecnica": tecnica["id"], "nome": tecnica["nome"], "alvo": alvo}
+    if _efeito_vivo(world, world["concentracao"]):
+        linhas.append(f"🧠 Concentração: {tecnica['nome']} dura enquanto você se concentra. "
+                      "Dano pede salvaguarda de Vigor; outra técnica de concentração encerra esta.")
+    else:
+        world.pop("concentracao", None)  # a técnica não pegou: nada a sustentar
+    return linhas
+
+
+def registrar_dano(world: dict, dano: int) -> None:
+    if dano > 0 and atual(world):
+        world["_danoConcentracao"] = [*(world.get("_danoConcentracao") or []), int(dano)]
+
+
+def cd_do_dano(dano: int) -> int:
+    return min(30, max(10, int(dano) // 2))
+
+
+def conferir(world: dict, rolar_vigor) -> list[str]:
+    """Rola as salvaguardas pendentes. ``rolar_vigor(cd, indice)`` devolve (d20, bônus, total)."""
+    dados = atual(world)
+    danos = list(world.pop("_danoConcentracao", None) or [])
+    if not dados:
+        return []
+    if int(world.get("vida") or 0) <= 0:
+        return encerrar(world, "você caiu")
+    if not _efeito_vivo(world, dados):
+        world.pop("concentracao", None)
+        return []
+    linhas: list[str] = []
+    for indice, dano in enumerate(danos):
+        cd = cd_do_dano(dano)
+        d20, bonus, total = rolar_vigor(cd, indice)
+        sinal = "+" if bonus >= 0 else "−"
+        conta = f"{d20} {sinal} {abs(bonus)} = {total} vs CD {cd}"
+        if total >= cd:
+            linhas.append(f"🧠 Concentração em {dados['nome']} (Vigor, {dano} de dano): {conta} — mantém.")
+            continue
+        linhas.append(f"🧠 Concentração em {dados['nome']} (Vigor, {dano} de dano): {conta} — falha.")
+        linhas.extend(encerrar(world, "o golpe quebrou o foco"))
+        break
+    return linhas
+
+
+def passar_rodada(world: dict) -> list[str]:
+    """Começo da rodada: efeito que acabou sozinho libera a concentração."""
+    dados = atual(world)
+    if dados and not _efeito_vivo(world, dados):
+        world.pop("concentracao", None)
+        return [f"{dados.get('nome') or 'A técnica'} terminou: você não precisa mais se concentrar."]
+    return []
+
+
+def publico(world: dict) -> dict | None:
+    dados = atual(world)
+    if not dados:
+        return None
+    return {"tecnica": dados["tecnica"], "nome": dados.get("nome") or "", "alvo": dados.get("alvo") or ""}

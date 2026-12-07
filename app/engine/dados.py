@@ -31,6 +31,7 @@ ORIGENS = {
     "iniciativa": ("Iniciativa", "jogador"),
     "mascara": ("Teste de Enganação", "jogador"),
     "olho": ("Teste de Percepção", "jogador"),
+    "concentracao": ("Concentração (Vigor)", "jogador"),
 }
 
 # Rolagens que nascem dentro de outra (reação do herói no turno do inimigo, eco aliado,
