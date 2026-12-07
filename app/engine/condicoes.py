@@ -8,6 +8,7 @@ Guardado no próprio alvo (o `world` do herói ou o dicionário do inimigo):
 - condicaoRodadas:  {id: rodadas restantes}; sem entrada = até ser removida
 - condicaoSalvar:   {id: {"atributo": id, "cd": int}}; salvaguarda no fim da vez para sair
 - condicaoFonte:    {id: chave de quem aplicou} (provocado mira essa fonte)
+- condicaoMagica:   ids que vieram de técnica (anti-magia: app/engine/antimagia.py)
 
 Campos de efeito de cada condição:
 - ataque:        "vantagem" | "desvantagem" nos ataques de quem está com ela
@@ -95,10 +96,15 @@ def nome(cid: str) -> str:
     return CONDICOES.get(cid, {}).get("nome", cid)
 
 
-def aplicar(alvo: dict, cid: str, rodadas: int = 0, *, cd: int = 0, salvar: str = "", fonte: str = "") -> bool:
-    """Aplica (ou renova) a condição. Rodadas 0 = até ser removida. Devolve False se não existe."""
+def aplicar(alvo: dict, cid: str, rodadas: int = 0, *, cd: int = 0, salvar: str = "", fonte: str = "",
+            magica: bool = False) -> bool:
+    """Aplica (ou renova) a condição. Rodadas 0 = até ser removida. Devolve False se não existe.
+
+    `magica`: veio de técnica (o Nulo resiste melhor e o Corte que Desfaz consegue cortar)."""
     if cid not in CONDICOES:
         return False
+    if magica and cid not in (alvo.get("condicaoMagica") or []):
+        alvo["condicaoMagica"] = [*(alvo.get("condicaoMagica") or []), cid]
     atuais = ativas(alvo)
     if cid not in atuais:
         atuais.append(cid)
@@ -125,6 +131,14 @@ def remover(alvo: dict, cid: str) -> None:
             dados = dict(alvo[chave])
             dados.pop(cid, None)
             alvo[chave] = dados
+    if cid in (alvo.get("condicaoMagica") or []):
+        alvo["condicaoMagica"] = [c for c in alvo["condicaoMagica"] if c != cid]
+
+
+def magicas(alvo: dict | None) -> list[str]:
+    """Condições ativas que vieram de técnica."""
+    marcadas = set((alvo or {}).get("condicaoMagica") or [])
+    return [cid for cid in ativas(alvo) if cid in marcadas]
 
 
 def passar_rodada(alvo: dict) -> list[str]:
@@ -143,8 +157,10 @@ def passar_rodada(alvo: dict) -> list[str]:
     return acabaram
 
 
-def tentar_sair(alvo: dict, rng, bonus_de: "callable", rotulo: str) -> list[str]:
-    """Salvaguarda para sair de cada condição que a permite. bonus_de(atributo) -> (bônus, vant, desv)."""
+def tentar_sair(alvo: dict, rng, bonus_de: "callable", rotulo: str, *, resiste_magia: bool = False) -> list[str]:
+    """Salvaguarda para sair de cada condição que a permite. bonus_de(atributo) -> (bônus, vant, desv).
+
+    `resiste_magia` (traço Nulo): vantagem para sair de condição que veio de técnica."""
     from app.engine.rng import roll_d20
 
     linhas = []
@@ -153,6 +169,7 @@ def tentar_sair(alvo: dict, rng, bonus_de: "callable", rotulo: str) -> list[str]
             continue
         atributo, cd = regra["atributo"], int(regra["cd"])
         bonus, vant, desv = bonus_de(atributo)
+        vant = vant or (resiste_magia and cid in magicas(alvo))
         _dados, usado, _modo = roll_d20(rng, vant, desv)
         total = usado + bonus
         if total >= cd:

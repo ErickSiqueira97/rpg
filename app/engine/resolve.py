@@ -19,6 +19,7 @@ from app.engine.math import (
     pe_per_turn_cap,
     technique_dc_cap,
 )
+from app.engine import antimagia
 from app.engine import condicoes as cond
 from app.engine import fontes
 from app.engine import habilidades as habs
@@ -1200,8 +1201,17 @@ def _round_start(character, world: dict, sheet: dict, seed: str, mode: str, prof
         world["peleEmprestada"] = int(world["peleEmprestada"]) - 1
         if world["peleEmprestada"] == 0:
             lines.append("A Pele Emprestada se desfaz: você volta à sua forma.")
+    if habs.tem(sheet, "desfazer") and cond.magicas(world):
+        def rolar_forca(indice: int) -> tuple[int, int]:
+            flat, adv, dis, _notes = _bonus_and_sides(character, sheet, world, kind="pericia", ability="forca", proficient=False)
+            anotar(f"{seed}|desfazer|{indice}", nome="Corte que Desfaz")
+            _dice, used, _modo = roll_d20(roller(f"{seed}|desfazer|{indice}"), adv, dis)
+            return used, flat
+
+        lines.extend(antimagia.cortar_condicoes(world, rolar_forca))
     if world.get("condicaoSalvar"):
-        lines.extend(cond.tentar_sair(world, roller(seed + "|sair"), lambda a: _save_bonus(character, sheet, world, a), "Você"))
+        lines.extend(cond.tentar_sair(world, roller(seed + "|sair"), lambda a: _save_bonus(character, sheet, world, a), "Você",
+                                      resiste_magia=antimagia.ficha_nula(sheet)))
     if _in_combat(world) and int(world.get("vida") or 0) > 0:
         from app.engine.effects import custo_maldicao
 
@@ -1727,6 +1737,9 @@ def _extra_damage(character, world: dict, sheet: dict, rng, *, advantage: bool, 
     for sides, label in dano_extra_itens(world):
         sources.append((roll_die(rng, sides), label))
 
+    if target is not None and habs.tem(sheet, "desfazer") and antimagia.usa_tecnicas(target):
+        sources.append((roll_die(rng, 6), "corte que desfaz 1d6"))
+
     chosen = sources[:2]
     return sum(amount for amount, _label in chosen), [label for _amount, label in chosen]
 
@@ -2145,16 +2158,18 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
         linhas.extend(technique_start)
         save_attr = efeito["salvar"]
         save_bonus = enemy_save_bonus(enemy, save_attr)
-        _sd, save_used, _sm = roll_d20(rng, False, False)
+        anti = antimagia.resiste_tecnica(enemy)
+        _sd, save_used, _sm = roll_d20(rng, anti, False)
         save_total = save_used + save_bonus
         resisted = save_total >= dc
         nome_alvo = enemy.get("nome") or "O alvo"
-        head = f"✨ Técnica ({rotulo}, {_preco_pe(cost)}, CD {dc}): {nome_alvo} faz salvaguarda de {ATTR_NAMES[save_attr]} {save_used} + {save_bonus} = {save_total}"
+        head = f"✨ Técnica ({rotulo}, {_preco_pe(cost)}, CD {dc}): {nome_alvo} faz salvaguarda de {ATTR_NAMES[save_attr]}{' com vantagem (anti-magia)' if anti else ''} {save_used} + {save_bonus} = {save_total}"
         if resisted:
             linhas.append(head + " — resiste.")
         else:
             rounds = int(efeito.get("rodadas") or 1)
-            cond.aplicar(enemy, efeito["condicao"], rounds, cd=dc if efeito.get("sair") else 0, salvar=str(efeito.get("sair") or ""), fonte="heroi")
+            cond.aplicar(enemy, efeito["condicao"], rounds, cd=dc if efeito.get("sair") else 0, salvar=str(efeito.get("sair") or ""), fonte="heroi",
+                         magica=True)
             linhas.append(head + f" — falha: fica {cond.nome(efeito['condicao']).lower()} ({rounds} rodada{'s' if rounds > 1 else ''}).")
             if tecnica and concentracao.pede(tecnica["id"]):
                 linhas.extend(concentracao.iniciar(world, tecnica, _enemy_key(enemy)))
@@ -2183,7 +2198,7 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
             bonus = enemy_save_bonus(target, save_attr)
             wet = dmg_type in sum((cond.CONDICOES.get(c, {}).get("vantagemContra") or [] for c in cond.ativas(target)), [])
             anotar(f"{seed}|area|{index}", nome=str(target.get("nome") or "o inimigo"))
-            _sd, save_used, _sm = roll_d20(roller(f"{seed}|area|{index}"), False, wet)
+            _sd, save_used, _sm = roll_d20(roller(f"{seed}|area|{index}"), antimagia.resiste_tecnica(target), wet)
             saved = save_used + bonus >= dc
             amount = full // 2 if saved else full
             amount = apply_resistance(amount, dmg_type, target)
@@ -2191,7 +2206,7 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
             total_damage += amount
             extra = [resistance_note(dmg_type, target)]
             if not saved and efeito.get("condicao"):
-                cond.aplicar(target, efeito["condicao"], int(efeito.get("rodadas") or 1), fonte="heroi")
+                cond.aplicar(target, efeito["condicao"], int(efeito.get("rodadas") or 1), fonte="heroi", magica=True)
                 extra.append(cond.nome(efeito["condicao"]).lower())
             note = " · " + ", ".join(filter(None, extra)) if any(extra) else ""
             linhas.append(f"  {target.get('nome') or 'Alvo'}: {save_used} + {bonus} = {save_used + bonus} — {'metade' if saved else 'cheio'} · {amount} {dmg_type}{note}")
@@ -2292,7 +2307,7 @@ def _utility_effect(world: dict, sheet: dict, efeito: dict, intent: dict, action
 
             enemy = weak[0]
             bonus = enemy_save_bonus(enemy, str(efeito.get("salvar") or "essencia"))
-            _dice, used, _modo = roll_d20(rng, False, False)
+            _dice, used, _modo = roll_d20(rng, antimagia.resiste_tecnica(enemy), False)
             if used + bonus >= dc:
                 lines.append(f"{enemy.get('nome') or 'O alvo'} resiste ao lacre: {used} + {bonus} = {used + bonus} vs CD {dc}.")
             else:
@@ -2563,7 +2578,8 @@ def _enemy_escape(enemy: dict, seed: str) -> list[str]:
     from app.engine.combat import enemy_save_bonus
 
     anotar(seed, nome=str(enemy.get("nome") or "o inimigo"))
-    return cond.tentar_sair(enemy, roller(seed), lambda a: (enemy_save_bonus(enemy, a), False, False), enemy.get("nome") or "O inimigo")
+    return cond.tentar_sair(enemy, roller(seed), lambda a: (enemy_save_bonus(enemy, a), False, False), enemy.get("nome") or "O inimigo",
+                            resiste_magia=antimagia.resiste_tecnica(enemy))
 
 
 def _react_on_hit(world: dict, sheet: dict, total: int, player_ac: int) -> tuple[list[str], bool]:
