@@ -250,12 +250,14 @@ def resolve_action(
         # Estado mecânico de objetos e alcance de diálogo vem antes da rolagem (app/engine/objetos.py).
         from app.engine import objetos
 
+        from app.engine.sagas_motor import ouvidos
         from app.mapas import mover_por_texto
 
         world = json.loads(json.dumps(world))
         # Ir a um ponto do mapa já visitado troca a cena antes de tudo: quem está lá passa a ouvir.
         pre_lines = [*mover_por_texto(world, action),
-                     *objetos.processar(world, action, int(world.get("turnoAtual") or 0)), *objetos.alcance_dialogo(world, action)]
+                     *objetos.processar(world, action, int(world.get("turnoAtual") or 0)), *objetos.alcance_dialogo(world, action),
+                     *ouvidos(world, action)]
     zona_antes = str(world.get("zona") or "corpo")
     with registrar_dados() as registro:
         init_lines: list[str] = []
@@ -678,6 +680,11 @@ def _source_action(character, world: dict, sheet: dict, folded: str, action: str
     item_lines = _item_action(character, world, sheet, folded, seed)
     if item_lines is not None:
         return item_lines
+    from app.engine import sagas_motor
+
+    saga_lines = sagas_motor.acao(world, folded)
+    if saga_lines is not None:
+        return saga_lines
     if world.get("peleEmprestada") and re.search(r"\bvolto\b.*\bforma\b", folded):
         world["peleEmprestada"] = 0
         return ["Você volta à sua forma."]
@@ -770,6 +777,18 @@ def _item_action(character, world: dict, sheet: dict, folded: str, seed: str) ->
                 npcs._liberar_pista(world, actor, hidden[0]["id"], lines)
                 return lines
         return ["📒 O Livro-Caixa não tem nada sobre ninguém desta cena."]
+    if re.search(r"\bdiario do relojoeiro\b|\b(leio|abro|consulto|uso) o diario\b", folded) and _has_item(world, "diario_relojoeiro"):
+        living = _active_enemies(world) or [e for e in world.get("inimigos") or [] if int(e.get("vida") or 0) > 0]
+        if not living:
+            return ["📓 O Diário do Relojoeiro Mudo não tem nada sobre o que está à sua frente agora."]
+        if not usos.gastar(world, sheet, "item:diario", 1, "missao"):
+            return ["📓 O Diário do Relojoeiro Mudo já mostrou o que sabia nesta missão."]
+        return ["📓 Diário do Relojoeiro Mudo: " + _traits_text(living[0])]
+    if re.search(r"\bmanual da moldura\b|\b(leio|estudo|abro|consulto) o manual\b", folded) and _has_item(world, "manual_moldura"):
+        if not usos.gastar(world, sheet, "item:manual", 1, "missao"):
+            return ["📘 O Manual da Moldura já ensinou o que podia nesta missão."]
+        world["vantagemProximoTeste"] = "Manual da Moldura"
+        return ["📘 Manual da Moldura: você vê onde a pintura acaba. Vantagem no próximo teste."]
     return None
 
 
@@ -818,12 +837,17 @@ def _read_opponent(character, world: dict, sheet: dict, seed: str) -> list[str]:
     enemy["lido"] = True
     if total < dc:
         return [head + " — o adversário não se entrega."]
+    return [head + " — " + _traits_text(enemy)]
+
+
+def _traits_text(enemy: dict) -> str:
+    """Resistências, fraquezas e o próximo golpe de um inimigo (Olho de Mestre, Diário do Relojoeiro)."""
     traits = []
     for key, label in (("resistencias", "resiste a"), ("vulnerabilidades", "vulnerável a"), ("imunidades", "imune a")):
         if enemy.get(key):
             traits.append(f"{label} {', '.join(enemy[key])}")
     nxt = f"próximo golpe: {enemy.get('tipoDano') or 'contundente'}, +{int(enemy.get('ataque') or 4)} para acertar"
-    return [head + " — " + "; ".join([*(traits or ["sem resistência nem fraqueza"]), nxt]) + "."]
+    return f"{enemy.get('nome') or 'o adversário'}: " + "; ".join([*(traits or ["sem resistência nem fraqueza"]), nxt]) + "."
 
 
 def _connect_clues(world: dict, sheet: dict) -> list[str]:
@@ -2314,7 +2338,9 @@ def _rolar_iniciativa(character, world: dict, seed: str, abriu: bool = False) ->
     `abriu`: o herói começou a luta nesta ação (já golpeou); a ordem vale da próxima rodada."""
     from app.engine.math import bonus_de_iniciativa
 
-    hero_mod = bonus_de_iniciativa(character.attributes)
+    from app.engine.effects import bonus_iniciativa
+
+    hero_mod = bonus_de_iniciativa(character.attributes) + bonus_iniciativa(world)[0]
     hero_rng = roller(seed + "|iniciativa|heroi")
     _d, hero_d20, _m = roll_d20(hero_rng, False, False)
     nome_heroi = str(getattr(character, "name", "") or "Você")

@@ -123,6 +123,16 @@ RECOMPENSAS_PODER = {
     "cicatriz-ato-5": {"poderes": [], "itens": ["Quarta Porta", "Carta que Respira"]},
     "cicatriz-ato-6": {"poderes": [], "itens": ["Quinta Porta", "Bússola que Mente", "a Lâmina do Primeiro Rasgo"],
                        "feitos": ["primeiro_rasgo"]},
+    # Saga 2: A Colmeia de Bronze (as Vestes do Compasso, peça a peça, só por história)
+    "colmeia-ato-3": {"poderes": [], "itens": ["o chapéu do compasso"]},
+    "colmeia-ato-4": {"poderes": [], "itens": ["Diário do Relojoeiro Mudo", "as luvas do compasso"]},
+    "colmeia-ato-5": {"poderes": [], "itens": ["as botas do compasso"]},
+    "colmeia-ato-6": {"poderes": [], "itens": ["o casaco do compasso"]},
+    # Saga 3: A Cidade Sem Retrato (a Moldura que Prende é amaldiçoada: só pesa em quem a veste)
+    "retrato-ato-2": {"poderes": [], "itens": ["o Gibão de Borrão"]},
+    "retrato-ato-4": {"poderes": [], "itens": ["Manual da Moldura"]},
+    "retrato-ato-5": {"poderes": [], "itens": ["a Moldura que Prende"]},
+    "retrato-ato-6": {"poderes": [], "itens": ["Sexta Porta"]},
 }
 
 

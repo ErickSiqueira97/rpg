@@ -1,0 +1,46 @@
+{
+  "id": "missao-retrato-ato-5",
+  "roteiroId": "retrato-ato-5",
+  "lugar": "O Ateliê do Ouvinte",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "O Ateliê do Ouvinte",
+    "x": 500,
+    "y": 80,
+    "titulo": "Porta do ateliê"
+  },
+  "objetivos": [
+    {
+      "marco": "atelieInvadido",
+      "subtitulo": "Galeria de retratos",
+      "x": 300,
+      "y": 240,
+      "pendente": "Alcançar o Ateliê do Ouvinte"
+    },
+    {
+      "marco": "ouvinteDesmascarado",
+      "subtitulo": "Sala do chá",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir quem é o Ouvinte"
+    },
+    {
+      "marco": "retratoSuperado",
+      "subtitulo": "Fundo da galeria",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pelo Retrato Vivo"
+    },
+    {
+      "marco": "destinoDeTancredo",
+      "subtitulo": "Oficina de restauro",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino de Tancredo"
+    }
+  ]
+}

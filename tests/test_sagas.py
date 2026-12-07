@@ -203,7 +203,9 @@ from app.sagas import ATOS, ELENCO, GRUPOS  # noqa: E402
 
 def test_seis_atos_jogaveis_e_referencias_consistentes():
     assert [a.script is not None for a in CICATRIZ.atos] == [True] * 6
-    assert len(ATOS) == 6
+    # ATOS junta os atos de todas as sagas (Cicatriz, Colmeia e Retrato: 6 cada).
+    assert len([rid for rid in ATOS if rid.startswith("cicatriz-")]) == 6
+    assert len(ATOS) == 18
     marcas_anteriores: set[str] = set()
     for ato in CICATRIZ.atos:
         for regra in ato.entrada:

@@ -189,6 +189,30 @@ _CONJUNTO_LIMIAR = [
 ]
 EQUIPMENT.update({peca["id"]: peca for peca in _CONJUNTO_LIMIAR})
 
+# Fase 1 do plano de conteúdo: recompensas das Sagas 2 e 3. Só vêm da história (nunca da loja).
+# Vestes do Compasso (A Colmeia de Bronze): uma peça por ato, do III ao VI.
+_CONJUNTO_COMPASSO = [
+    _pc("chapeu_compasso", "o chapéu do compasso", "cabeca", "vestes_compasso",
+        "Aba de feltro com um ponteiro costurado: quem usa conta os segundos sem querer.", "chapeu", [_per("investigacao")]),
+    _pc("luvas_compasso", "as luvas do compasso", "maos", "vestes_compasso",
+        "Luvas de relojoeiro, finas nas pontas, gastas de tanto dar corda.", "", [_per("prestidigitacao")]),
+    _pc("botas_compasso", "as botas do compasso", "pes", "vestes_compasso",
+        "Solas de bronze que batem no chão no ritmo de um metrônomo.", "", [_per("acrobacia")]),
+    _pc("casaco_compasso", "o casaco do compasso", "manto", "vestes_compasso",
+        "Casaco da Casa das Horas, forrado com mostradores parados.", "", [_salv("agilidade")]),
+]
+EQUIPMENT.update({peca["id"]: peca for peca in _CONJUNTO_COMPASSO})
+EQUIPMENT.update({
+    # A Cidade Sem Retrato, Ato II: armadura leve que borra o contorno de quem a veste.
+    "gibao_borrao": {"id": "gibao_borrao", "nome": "o Gibão de Borrão", "slot": "armadura", "tipoArmadura": "leve",
+                     "caBase": 11, "agiMax": None, "forcaMin": 0,
+                     "efeitos": [{"tipo": "vantagem_pericia", "pericia": "furtividade"},
+                                 {"tipo": "desvantagem_pericia", "pericia": "intimidacao"}]},
+    # A Cidade Sem Retrato, Ato V: o item amaldiçoado com preço. Só pesa em quem o veste.
+    "moldura_prende": {"id": "moldura_prende", "nome": "a Moldura que Prende", "slot": "acessorio",
+                       "efeitos": [{"tipo": "vantagem_pericia", "pericia": "enganacao"}, {"tipo": "maldicao", "custo_pv": 1}]},
+})
+
 # Conjuntos: bônus cumulativos por quantidade de peças vestidas (2, 4, 6...). Misturar
 # peças de conjuntos diferentes é permitido; só conta o que está equipado.
 CONJUNTOS = {
@@ -233,6 +257,11 @@ CONJUNTOS = {
     "brigada_fogao": {"id": "brigada_fogao", "pensadoPara": ["cozinheiro_de_batalha"], "nome": "Brigada do Fogão", "raridade": "incomum",
                       "descricao": "Uniforme de cozinha de campanha: brasa, faca e panela no fogo.",
                       "bonus": {2: [_per("sobrevivencia")], 4: [_resist("fogo")], 5: [_salv("vigor")]}},
+    "vestes_compasso": {"id": "vestes_compasso", "pensadoPara": ["artifice", "sombra"], "nome": "Vestes do Compasso", "raridade": "raro",
+                        "soHistoria": True,
+                        "descricao": "Roupas de quem marca o tempo do grupo: ninguém começa a luta antes de você.",
+                        "bonus": {2: [{"tipo": "iniciativa", "bonus": 1}],
+                                  4: [{"tipo": "iniciativa", "bonus": 1}, _vant("investigacao")]}},
     "engenho_latao": {"id": "engenho_latao", "pensadoPara": ["artifice", "alquimista"], "nome": "Engenho de Latão", "raridade": "incomum",
                       "descricao": "Traje de oficina: cada bolso guarda uma ferramenta e uma ideia.",
                       "bonus": {2: [_per("investigacao")], 4: [_resist("acido")], 5: [_salv("intelecto")]}},

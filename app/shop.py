@@ -79,7 +79,9 @@ def _preco_peca(peca: dict) -> int:
 def _conjuntos() -> list[dict]:
     from app.engine.equipment import CONJUNTOS, pecas_do_conjunto
 
-    return [_oferta(peca["id"], _preco_peca(peca)) for conjunto_id in CONJUNTOS for peca in pecas_do_conjunto(conjunto_id)]
+    # Conjuntos que só vêm da história (soHistoria) ficam fora da loja.
+    return [_oferta(peca["id"], _preco_peca(peca)) for conjunto_id, conjunto in CONJUNTOS.items()
+            if not conjunto.get("soHistoria") for peca in pecas_do_conjunto(conjunto_id)]
 def _conhecimento() -> list[dict]:
     # Preço na faixa dos pergaminhos de magia do SRD: círculo 1 = 100, círculo 2 = 250.
     from app.techniques import TECNICAS

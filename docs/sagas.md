@@ -5,7 +5,7 @@ Sagas são campanhas longas em atos e ficam **separadas das missões**:
 - os atos não entram em `/api/missoes`;
 - cada ato é jogado como uma aventura do tipo `saga`.
 
-O código está em `app/sagas.py`.
+O código está em `app/sagas.py` (a Cicatriz e o motor da campanha), `app/saga_colmeia.py`, `app/saga_retrato.py` e `app/engine/sagas_motor.py` (regras de motor das sagas 2 e 3).
 
 ## Saga 1 — A Cicatriz do Multiverso
 
@@ -152,6 +152,66 @@ O servidor carrega a saga de um ato para o outro. A IA não decide nada aqui: el
 **Fim do Ato VI**
 
 O destino do Nó (estabilizado, destruído, alterado ou entregue) e o destino da Desfiadora ficam gravados para a Saga 2.
+
+### Peças novas do motor (Fase 1)
+
+Genéricas: qualquer saga pode usar, e campos ausentes valem o padrão (nada muda na Cicatriz).
+
+| Peça | O que é |
+| --- | --- |
+| **Contadores** | `campanhas[saga].contadores`: números (ou listas) que o motor soma no fim de cada ato (`app/engine/sagas_motor.atualizar_contadores`). Hoje: `enxameAprendeu`, `tintaNaPele`, `lembrancasApagadas`, `planosOuvidos`, `ouvidosCobertos`. |
+| **Condições novas** | Na entrada: `{"contador": (nome, op, alvo)}` e `{"todas": (...)}`. Nas marcas: `{"mundo": (chave, valor)}` (estado do mundo no fim do ato) e `bloqueadaSe` (a marca não vale se a condição for verdadeira). |
+| **Efeito `escalar`** | Na entrada do ato: soma vida e ataque a um inimigo, com teto de +30 de vida e +4 de ataque somados. |
+| **`Ato.mundo`** | Estado de motor que o ato liga ao abrir: `enxame` (quais inimigos aprendem), `zonaOuvida`, `tintaDisponivel`. |
+| **Grupos por saga** | `Saga.grupos`: cada saga tem os próprios grupos de reputação. |
+
+## Saga 2 — A Colmeia de Bronze
+
+Mistério e ficção de engrenagens no Metrônomo (`app/saga_colmeia.py`). Fontes misturadas (só esqueleto): a colônia de insetos que aprende com a presa, a herdeira que comanda o enxame e uma cidade de relógios que decide parar tudo. A rainha é uma pessoa, não um monstro: dá para negociar.
+
+**Regra própria: o enxame aprende.** Todo inimigo do enxame guarda o tipo de dano que sofreu. No ato seguinte, o enxame inteiro resiste a esses tipos (até quatro). Quem vence sem lutar não ensina nada. A Pêndula Desperta, no Ato VI, escala por marca violenta e por enxame treinado (3 tipos ou mais).
+
+| Ato | Nível | Lugar | Segredo (NPC com pistas) | Inimigo final | Decisão final |
+| --- | --- | --- | --- | --- | --- |
+| I — As ferramentas que somem | 1 | Oficina do Escapo | Tobias entrega peças ao enxame | — | Destino do aprendiz |
+| II — O Fundo das Engrenagens | 2 | Fundo das Engrenagens | A batedora dos limadores | Zangão Afinador | Destino do mapa do ninho |
+| III — O enxame aprende | 3 | Rua das Fundições | O fundidor que alimenta o enxame | Soldado de Mil Ofícios | Destino da fundição |
+| IV — O Favo de Bronze | 4 | O Favo de Bronze | Pêndula, a herdeira | Guarda do Favo | Destino do encontro com a herdeira |
+| V — A Ordem de Parar | 4 | Casa das Horas | O escrivão da Casa | Carrilhão de Guerra | Destino da Ordem de Parar |
+| VI — O Selo do Compasso | 5 | O Selo do Compasso | — | Pêndula Desperta | Destino do Mecanismo-Mãe |
+
+- **Elenco:** Ambrósio Escapo (relojoeiro mudo), Pêndula (a herdeira do enxame), Aurélio Corda (intendente da Casa das Horas), Brígida Lima (chefe dos Limadores).
+- **Grupos:** Casa das Horas, Limadores, Colmeia.
+- **Recompensas:** as Vestes do Compasso peça a peça (III chapéu, IV luvas e o Diário do Relojoeiro Mudo, V botas, VI casaco).
+- **Escolhas que pesam no fim:** zangão, guarda ou herdeira destruídos e a Ordem cumprida deixam a Pêndula mais forte; herdeira ouvida com o enxame pouco treinado abre a negociação no Ato VI.
+
+## Saga 3 — A Cidade Sem Retrato
+
+Mistério e fantasia de cores na Aquarela (`app/saga_retrato.py`). Fontes misturadas (só esqueleto): a utopia em que o poder apaga quem você era, as ilhas suspensas com um falso deus que ouve tudo e a cidade de cima e de baixo com duas irmãs em lados opostos. A tinta tira memória, não sanidade.
+
+**Regras próprias:**
+- **Tinta na pele.** Nos atos II a V, "bebo a tinta" dá vantagem no próximo teste e apaga uma lembrança (fato travado, o narrador não devolve). Uma dose por ato, até 3. Com 3 doses, quebrar os potes no fim deixa de ser possível.
+- **Ouvidos pintados.** Nos atos III e V, dizer um plano em voz alta perto das paredes conta para o Ouvinte. Cobrir os ouvidos pintados cala as paredes naquele ato.
+- O Ouvinte, no Ato VI, escala por tinta na pele, por plano ouvido e se Tancredo foi exposto. Com as duas irmãs Vernis do lado do protagonista (relação 1 ou mais), ele pode ser convencido.
+
+| Ato | Nível | Lugar | Segredo (NPC com pistas) | Inimigo final | Decisão final |
+| --- | --- | --- | --- | --- | --- |
+| I — A moedora sem nome | 1 | A Borra | Dona Guache vende pigmento adulterado | — | Destino do pigmento adulterado |
+| II — O elevador de tinta | 2 | O elevador de tinta | O guarda é um grevista disfarçado | Guardião de Vitral | Destino do grevista disfarçado |
+| III — As paredes ouvem | 3 | Vitrália | Íris pinta os ouvidos sem saber | Borrão Faminto | Destino dos ouvidos pintados |
+| IV — A greve | 4 | A Borra e a ponte de vidro | Sépia planeja derrubar a ponte | — (sem chefe: negociar, sabotar ou fugir) | Destino da ponte de vidro |
+| V — O ateliê do Ouvinte | 4 | O Ateliê do Ouvinte | Tancredo é o Ouvinte | Retrato Vivo | Destino de Tancredo |
+| VI — A moldura do céu | 5 | A Moldura do Céu | — | o Ouvinte | Destino dos potes de tinta |
+
+- **Elenco:** Íris Vernis (pintora do Ateliê), Sépia Vernis (líder da greve), Dona Guache (vendedora da Borra), Tancredo Gesso (restaurador do Ateliê).
+- **Grupos:** Galeria Alta, Greve da Borra, Ateliê do Ouvinte.
+- **Recompensas:** II Gibão de Borrão, IV Manual da Moldura, V a Moldura que Prende (amaldiçoada), VI Sexta Porta.
+
+### Mapas e validador
+
+- Cada saga tem o próprio mapa (`MAPA_DA_SAGA` em `app/mapas.py`: `saga-1`, `saga-colmeia-de-bronze`, `saga-cidade-sem-retrato`) e cada ato tem `data/mapas/missao-<roteiro>.json`.
+- `app/validar_historias.py` confere todo roteiro antes de publicar: campos obrigatórios, um marco final que cita o objeto da decisão, inimigo final na faixa do nível (vida de 4×nível a 10×nível+2; CA de 10 a 12+nível), marcas apontando para elenco e grupos que existem, mapa completo e nenhum termo protegido de `docs/referencias/README.md` (via `app/termos.py`).
+- Ensaio automático: `tests/test_fase1_sagas_api.py` joga as duas sagas inteiras pela API, ato por ato, com o narrador falso. `tests/test_fase1_regras.py` cobre as regras novas.
 
 ## Relatos dos jogadores
 

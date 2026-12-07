@@ -1,0 +1,39 @@
+{
+  "id": "missao-colmeia-ato-6",
+  "roteiroId": "colmeia-ato-6",
+  "lugar": "O Selo do Compasso",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "O Selo do Compasso",
+    "x": 500,
+    "y": 80,
+    "titulo": "Descida ao selo"
+  },
+  "objetivos": [
+    {
+      "marco": "seloAlcancado",
+      "subtitulo": "Antecâmara do selo",
+      "x": 300,
+      "y": 260,
+      "pendente": "Alcançar o Selo do Compasso"
+    },
+    {
+      "marco": "herdeiraSuperada",
+      "subtitulo": "Câmara do Mecanismo-Mãe",
+      "x": 660,
+      "y": 420,
+      "pendente": "Enfrentar ou convencer a Pêndula Desperta"
+    },
+    {
+      "marco": "destinoDoMecanismo",
+      "subtitulo": "Coração do Mecanismo-Mãe",
+      "x": 480,
+      "y": 620,
+      "pendente": "Decidir o destino do Mecanismo-Mãe"
+    }
+  ]
+}
