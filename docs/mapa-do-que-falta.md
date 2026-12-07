@@ -1,0 +1,73 @@
+# Mapa do que ainda falta no universo — para o Claude usar como direcionamento
+
+O Claude deve ler este arquivo no início de cada fase nova, antes de propor conteúdo, e atualizá-lo no mesmo PR em que entregar algo — marcando o item como feito e apontando o PR.
+
+Última atualização: 2026-12-07, com base no `main` até o PR #58.
+
+## O que já existe (não recriar, não duplicar)
+
+- **278 obras** em `docs/referencias/obras.json` (122 animes, 78 filmes, 71 jogos, 7 séries de livros).
+- **75 arcos** em `docs/referencias/arcos-*.json` (38 de anime, 19 de livros/filmes, 18 de jogos). **Só 6 viraram conteúdo.**
+- **49 arquétipos implementados** no motor: 12 sistemas de poder, 15 magias, 10 habilidades, 12 itens (`docs/poderes.md`, Etapas 0–6).
+- **3 sagas jogáveis:** Saga 1 "A Cicatriz do Multiverso" (6 atos), "A Colmeia de Bronze" (6 atos, PR #51) e "A Cidade Sem Retrato" (6 atos, PR #51), com ilustrações pintadas (PR #57).
+- **1 campanha em grupo jogável:** "O naufrágio do Corvo-Marinho".
+- **2 missões solo jogáveis:** "O sinal do farol" e a missão do Mercado de Sal (Livro-Caixa / Livro do Sal).
+- **Criação livre completa** (PRs #52–#55): poderes editáveis, arma inicial por classe, arquétipos Olhos do Limiar e Quebra-Encanto, anti-magia no motor, tela de celular corrigida.
+- **Combate polido** (PR #50): ação, bônus, reação, cobertura, concentração e Inspiração Heroica.
+- **Magias:** só existem os círculos 1 e 2 (15 magias). **Não existem círculos 3 a 9.**
+- **Marcos de classe:** o kit do arquétipo destrava nos níveis 3, 5 e 7. **Não existe marco depois do nível 7.**
+- **Motor do rank da Guilda do Arremate** (PR #58): `app/guilda.py`, escala E a S, Pontos de Aferição, travas por nível (D 3, C 5, B 8, A 11, S 17) e por feitos, teto inicial B, registro de feitos na ficha (`sheet.guilda.feitos`) e `GET /api/personagens/{id}/guilda`. Nenhuma tela ainda.
+
+## O que ainda falta — lista fechada
+
+### 1. Conteúdo para chegar ao nível 20 e ao rank S (plano de progressão aprovado)
+- [ ] 5 sagas novas, puxando os fios que a Saga 1 deixou (até o "A." do plano).
+- [ ] 3 campanhas em grupo novas.
+- [ ] 14 contratos novos da Guilda, além dos contratos de rotina.
+- [ ] Contratos de rotina (repetíveis, com freio de XP: repetir paga 50%, depois 10%).
+- [ ] Técnicas dos círculos 3 ao 9.
+- [ ] Marcos de classe depois do nível 7.
+
+### 2. Fases do prompt de Referências que ainda não viraram código
+- [ ] Fase 2: 3 missões solo novas e 2 campanhas em grupo novas (podem se sobrepor ao item 1 — o inventário da Fase 0 decide o que conta duas vezes e o que é item distinto).
+- [ ] Fase 3: itens para preencher armadura, acessório, material e livro, mais 6 habilidades e 6 poderes/spells novos.
+- [ ] Fase 4: dados, tabuleiros e animações do motor (maestrias de arma, dados de vida, terreno, cobertura e luz como regras).
+
+### 3. Pendências mapeadas nas fichas por obra
+- [ ] **Dom da Forma** (One Piece).
+- [ ] **Marca de Ambição** (One Piece).
+- [ ] **Navio/viagem como sistema** (O Corvo-Marinho como navio: tempo de viagem, encontros no caminho, tripulação como NPCs). Hoje o navio só existe dentro da campanha em grupo.
+- [x] **Anti-magia** — FEITO no PR #54 (`app/engine/antimagia.py`, Quebra-Encanto, Corte que Desfaz). Não recriar.
+- [ ] **Montante (arma de duas mãos)** — ficou para depois de combinar com a frente de itens (aviso do PR #54).
+
+### 4. Guilda do Arremate e rank (Fase 0 aprovada, motor do rank no `main` pelo PR #58)
+- [x] Fase 0: inventário, nome da Guilda, cronologia e tabela de rank aprovados.
+- [x] Fase 1: motor do rank (E, D, C, B, A, S; teto inicial B; A só após missões B; S só após missões A e chefe A) — PR #58.
+- [ ] Fase 2: quadro de missões por rank (`rank_minimo` em toda missão).
+- [ ] Fase 3: a Prova da Guilda como primeira missão.
+- [ ] Fase 4: subir e cair de rank.
+- [ ] Fase 5: balanceamento e playtest de E até A.
+- [x] Amarrar rank a faixa de nível: travas D 3, C 5, B 8, A 11, S 17 (faixas do SRD 5.2) — PR #58.
+
+### 5. Carrossel de missões, campanhas e sagas (plano pronto, código ainda não existe)
+- [ ] Fase 0: inventário de onde vivem as 3 listas e desenho do cartão aprovado (em andamento, ainda sem aprovação).
+- [ ] Fase 1: carrossel de sagas.
+- [ ] Fase 2: carrossel de missões e contratos.
+- [ ] Fase 3: carrossel de campanhas em grupo.
+- [ ] Fase 4: polimento e playtest em 360×640 e 412×892.
+
+### 6. Arcos das Referências ainda não usados (69 de 75)
+Usados até agora: A Grande Contenção, A Colmeia de Sal, O Resgate no Cinzário, As Doze Torres do Metrônomo, Os Cacos do Primeiro Farol, As Sete Portas.
+Ainda não viraram nada jogável: Exame da Bússola, Baralho do Metrônomo, Leilão das Coisas Sem Mundo, Cidadela do Juízo, Barco dos Sonhos, Torneio dos Ecos, Travessia do Rasgo e os demais 62 arcos. Cada arco novo precisa misturar pelo menos duas fontes e passar no "teste do disfarce" (`docs/referencias/README.md`).
+
+### 7. Obras com ficha estudada (8 de 278) — o resto segue sem ficha
+Com ficha: Black Clover, Jujutsu Kaisen, Hellsing, Naruto, One Piece, Dragon Ball, Bleach, Hunter x Hunter.
+Sem ficha: as outras 270 obras. Ficha nova só vira arquétipo novo onde falta de verdade no motor — o resto é composição do que já existe.
+
+## Regras para o Claude ao usar este arquivo
+
+1. Ler este arquivo antes de propor qualquer conteúdo novo.
+2. Nunca propor algo que já está na seção "O que já existe".
+3. Ao entregar um item, marcar `[x]` aqui no mesmo PR e citar o número do PR.
+4. Se um item ficar desatualizado (ex.: um arco virou saga), atualizar a lista no mesmo PR.
+5. Regras invioláveis do projeto continuam valendo: servidor é o juiz, IA só narra, SRD 5.2, raridade não multiplica poder, Diamantes só cosmético, nomes originais (máximo 1 em 5 com vocabulário de mar/litoral), um PR por fase, plano aprovado antes de codar, nunca mergear sem o Erick dizer "pode subir".
