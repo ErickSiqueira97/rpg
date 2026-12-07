@@ -13,7 +13,7 @@ Tudo é do servidor: o narrador só recebe o número final para contar a cena.
 
 from __future__ import annotations
 
-from app.guilda import RANKS, rank_por_nivel
+from app.guilda import RANKS, rank_de_roteiro, rank_por_nivel
 
 # XP de um contrato (missão curta) concluído, por rank da missão.
 XP_POR_RANK = {"E": 300, "D": 800, "C": 1800, "B": 3400, "A": 4700, "S": 7200}
@@ -69,8 +69,8 @@ def recompensa_de_conclusao(rank: str | None, tipo: str | None, nivel_heroi: int
 
 
 def rank_do_roteiro(roteiro) -> str:
-    """Rank de um roteiro (missão, ato de saga ou ato de grupo) pelo nível sugerido; sem nível, E."""
-    return rank_por_nivel(getattr(roteiro, "recommended_level", None) or 1)
+    """Rank de um roteiro (missão, ato de saga ou ato de grupo), o mesmo que a Guilda usa; sem roteiro, E."""
+    return rank_de_roteiro(roteiro) if roteiro is not None else "E"
 
 
 def vezes_concluido(sheet: dict | None, roteiro_id: str, *, ja_concluido: bool = False) -> int:
