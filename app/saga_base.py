@@ -39,3 +39,5 @@ class Saga:
     atos: tuple[Ato, ...] = field(default_factory=tuple)
     elenco: tuple[tuple[str, dict], ...] = ()  # (id, {nome, papel, grupo})
     grupos: tuple[tuple[str, str], ...] = ()  # (id, nome) com reputação
+    # Guilda: rank mínimo para começar o Ato 1 (None = livre). Saga começada nunca trava no meio.
+    rank_minimo: str | None = None

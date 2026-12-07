@@ -681,6 +681,7 @@ CICATRIZ = Saga(
     ),
     elenco=ELENCO,
     grupos=GRUPOS,
+    rank_minimo=None,  # Arquivo da Cicatriz: o caso que fez a Guilda nascer fica livre para todo herói
 )
 
 # Sagas 2 e 3 (Fase 1 do plano de conteúdo), cada uma no seu arquivo. Importadas aqui, depois de
