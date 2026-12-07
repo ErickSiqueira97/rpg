@@ -12,6 +12,9 @@ let resumoSagaAtual = "";
 let jogadorId = "";
 let ultimoTextoQuero = "";
 let sugestaoAtual = null;
+// Criação livre: peças do kit de poderes que o jogador trocou na revisão (fonte, habilidade, técnica).
+// Vazio = o kit do arquétipo, como sempre foi. O motor confere tudo ao criar.
+let kitTrocas = {};
 let referenciaFicha = null;
 let referenciaConteudo = null;
 let cidadePersonagemId = "";
@@ -164,6 +167,8 @@ function dadosPersonagem() {
     corpo: (document.querySelector('#ficha-corpo input[name="corpo"]:checked') || {}).value || "masculino",
     // A referência só escolhe o tipo: o servidor usa o arquétipo se bater com a classe; senão, a classe e a subclasse.
     arquetipoId: sugestaoAtual && sugestaoAtual.buildId ? sugestaoAtual.buildId : "",
+    idade: document.querySelector("#idade").value.trim(),
+    kitPersonalizado: Object.assign({}, kitTrocas),
   };
 }
 
@@ -758,6 +763,7 @@ function preencherFichaSugerida(data) {
     sincronizarOrigem(true);
   }
   sugestaoAtual = data;
+  kitTrocas = {};
   atualizarDicaVia(data);
   document.querySelector("#arquetipo-opcoes").hidden = true;
   document.querySelector("#nao-e-isso").hidden = !data.podeCorrigir;
@@ -894,17 +900,40 @@ const NOMES_GERADOS = {
     "Nina Orvalho", "Olívia Ferro", "Rena Aurora", "Sara Valquíria", "Talia Névoa", "Vera Ocaso"],
 };
 
-function gerarNome() {
+// Último nome que o "Gerar" pôs no campo. Nome digitado pelo jogador nunca é trocado sozinho:
+// o "Gerar" só mostra a sugestão ao lado, e ela entra no campo se o jogador tocar nela.
+let nomeGerado = "";
+
+function sortearNome(evitar) {
   const corpo = (document.querySelector('#ficha-corpo input[name="corpo"]:checked') || {}).value || "masculino";
   const lista = NOMES_GERADOS[corpo] || NOMES_GERADOS.masculino;
-  const campo = document.querySelector("#nome");
-  const atual = campo.value.trim();
-  let nome = atual;
-  for (let tentativa = 0; tentativa < 8 && nome === atual; tentativa += 1) {
+  let nome = evitar;
+  for (let tentativa = 0; tentativa < 8 && nome === evitar; tentativa += 1) {
     nome = lista[Math.floor(Math.random() * lista.length)];
   }
+  return nome;
+}
+
+function usarNome(nome) {
+  const campo = document.querySelector("#nome");
   campo.value = nome;
+  nomeGerado = nome;
+  document.querySelector("#nome-sugestao").hidden = true;
   campo.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+function gerarNome() {
+  const atual = document.querySelector("#nome").value.trim();
+  const sugestao = document.querySelector("#nome-sugestao");
+  const botao = document.querySelector("#nome-sugestao-usar");
+  const nome = sortearNome(atual === nomeGerado ? atual : botao.textContent);
+  if (!atual || atual === nomeGerado) {
+    usarNome(nome);
+    return;
+  }
+  botao.textContent = nome;
+  botao.setAttribute("aria-label", "Usar o nome " + nome + " no lugar de " + atual);
+  sugestao.hidden = false;
 }
 
 function renderizarArquetiposRapidos() {
@@ -1009,6 +1038,7 @@ document.querySelector("#classe").addEventListener("change", () => renderizarCla
   });
 });
 document.querySelector("#gerar-nome").addEventListener("click", gerarNome);
+document.querySelector("#nome-sugestao-usar").addEventListener("click", (event) => usarNome(event.currentTarget.textContent));
 document.querySelector("#arquetipos-mais").addEventListener("click", () => {
   arquetiposTodos = !arquetiposTodos;
   renderizarArquetiposRapidos();
@@ -2546,6 +2576,9 @@ document.querySelector("#abrir-ficha").addEventListener("click", async () => {
     document.querySelector("#ficha-referencia-resultados").replaceChildren();
     document.querySelector("#ficha-referencia-selecionada").hidden = true;
     retratoEscolha = null;
+    kitTrocas = {};
+    nomeGerado = "";
+    document.querySelector("#nome-sugestao").hidden = true;
     atualizarRetratoCriacao();
     atualizarContadoresHistoria();
     renderizarArquetiposRapidos();
@@ -2716,7 +2749,7 @@ document.querySelector("#ficha").addEventListener("submit", async (event) => {
   const rapida = criacaoRapida;
   criacaoRapida = false;
   if (rapida) {
-    if (!exigirNome()) return;
+    if (!exigirIdentidade()) return;
   } else if (etapaAtual < TOTAL_ETAPAS) {
     avancar();
     return;
@@ -2825,6 +2858,9 @@ function problemasDaFicha() {
   if (!document.querySelector("#nome").value.trim()) {
     lista.push({ etapa: 1, texto: "Falta o nome do herói." });
   }
+  if (!idadeValida()) {
+    lista.push({ etapa: 1, texto: "Falta a idade do herói (de 1 a 999 anos)." });
+  }
   const orcamento = catalogo ? catalogo.orcamentoAtributos : 0;
   const custo = custoCompra();
   if (!Number.isFinite(custo) || custo > orcamento) {
@@ -2890,19 +2926,32 @@ function irPara(numero, foco = true) {
   if (etapaAtual === 5) renderizarRevisao();
 }
 
-function exigirNome() {
-  const nome = document.querySelector("#nome");
-  if (nome.value.trim()) return true;
+function idadeValida() {
+  const valor = document.querySelector("#idade").value.trim();
+  if (!/^\d{1,3}$/.test(valor)) return false;
+  const idade = Number(valor);
+  return idade >= 1 && idade <= 999;
+}
+
+function marcarCampoFaltando(campo, erro) {
   if (etapaAtual !== 1) irPara(1, false);
-  document.querySelector("#nome-erro").hidden = false;
-  nome.setAttribute("aria-invalid", "true");
-  document.querySelector("#nome-erro").scrollIntoView({ block: "center" });
-  nome.focus({ preventScroll: true });
+  erro.hidden = false;
+  campo.setAttribute("aria-invalid", "true");
+  erro.scrollIntoView({ block: "center" });
+  campo.focus({ preventScroll: true });
   return false;
 }
 
+// Nome e idade são obrigatórios antes de criar, pelo caminho rápido ou pela revisão.
+function exigirIdentidade() {
+  const nome = document.querySelector("#nome");
+  if (!nome.value.trim()) return marcarCampoFaltando(nome, document.querySelector("#nome-erro"));
+  if (!idadeValida()) return marcarCampoFaltando(document.querySelector("#idade"), document.querySelector("#idade-erro"));
+  return true;
+}
+
 function avancar() {
-  if (etapaAtual === 1 && !exigirNome()) return;
+  if (etapaAtual === 1 && !exigirIdentidade()) return;
   if (etapaAtual === 4) {
     const problemas = problemasDaEtapa(4);
     if (problemas.length) {
@@ -3159,6 +3208,7 @@ async function renderizarRevisao() {
   const nome = document.createElement("p");
   nome.className = "revisao-nome";
   nome.textContent = ident.nome || document.querySelector("#nome").value.trim() || "Sem nome";
+  if (idadeValida()) nome.textContent += ", " + Number(document.querySelector("#idade").value) + " anos";
   const variante = textoSelecionado("variante");
   // Três chips: classe, raça e origem (o resto está nos blocos abaixo, cada um com "Editar").
   const chips = document.createElement("ul");
@@ -3246,13 +3296,17 @@ async function renderizarRevisao() {
   const poderes = data.poderesIniciais;
   // Cartão único: identidade e atributos primeiro; os blocos de detalhe vêm depois, cada um com "Editar".
   const blocos = [cabeca, blocoAtributos, blocoCombate, blocoOrigem, blocoVocacao, blocoKit];
+  let kitComErro = false;
   if (poderes) {
-    blocos.push(blocoRevisao("Seus poderes iniciais", 3, [dl([
-      ...(poderes.arquetipoEscolhido ? [["Do arquétipo", poderes.arquetipo]] : []),
-      ["Começa com", poderes.iniciais.map((p) => p.nome).join(", ")],
-      ...(poderes.item ? [["Item", poderes.item]] : []),
-      ["Ao subir de nível", poderes.trilha.map((p) => p.nome + " (nível " + p.nivel + ")").join(", ") || "—"],
-    ])]));
+    kitComErro = Boolean(poderes.erro);
+    blocos.push(blocoRevisao("Seus poderes iniciais", 0, [
+      dl([
+        ...(poderes.arquetipoEscolhido ? [["Do arquétipo", poderes.arquetipo]] : []),
+        ...(poderes.item ? [["Item", poderes.item]] : []),
+        ["Ao subir de nível", poderes.trilha.map((p) => p.nome + " (nível " + p.nivel + ")").join(", ") || "—"],
+      ]),
+      seletoresDoKit(poderes),
+    ]));
   }
   alvo.replaceChildren(...blocos);
   renderizarDetalhamento(d, numeros);
@@ -3261,8 +3315,71 @@ async function renderizarRevisao() {
     ? "Arquétipo sugerido: " + sugestaoAtual.build
     : "";
   numeros.hidden = false;
-  revisaoOk = true;
+  // Peça do kit que o motor recusa (ex.: traço Nulo com técnica): o aviso fica no bloco e o Criar espera a troca.
+  revisaoOk = !kitComErro;
   atualizarBotaoConfirmar();
+}
+
+// Criação livre: cada peça do kit (fonte, habilidade, técnica) vira um seletor na revisão. A sugestão
+// do arquétipo vem marcada; trocar não recomeça nada, só pede uma nova prévia ao motor.
+const PECAS_DO_KIT = [
+  { peca: "fonte", rotulo: "Fonte de poder" },
+  { peca: "habilidade", rotulo: "Habilidade" },
+  { peca: "tecnica", rotulo: "Técnica" },
+];
+
+function seletoresDoKit(poderes) {
+  const caixa = document.createElement("div");
+  caixa.className = "kit-pecas";
+  const opcoes = (catalogo && catalogo.opcoesKit) || {};
+  const nulo = document.querySelector("#traco").value === "nulo";
+  const atuais = poderes.pecas || {};
+  PECAS_DO_KIT.forEach(({ peca, rotulo }) => {
+    const id = "kit-" + peca;
+    const label = document.createElement("label");
+    label.htmlFor = id;
+    label.textContent = rotulo;
+    const select = document.createElement("select");
+    select.id = id;
+    select.dataset.peca = peca;
+    if (peca === "tecnica") select.append(new Option(nulo ? "Nenhuma (o traço Nulo não usa técnicas)" : "Nenhuma", ""));
+    (opcoes[peca] || []).forEach((item) => {
+      const option = new Option(item.nome, item.id);
+      option.title = item.regra || "";
+      // Com o traço Nulo, o que depende de técnica ou de PE fica visível, mas não dá para escolher.
+      if (nulo && (peca === "tecnica" || item.pedeTecnica)) option.disabled = true;
+      select.append(option);
+    });
+    select.value = atuais[peca] || "";
+    const regra = document.createElement("small");
+    regra.className = "kit-peca-regra";
+    const escolhida = (opcoes[peca] || []).find((item) => item.id === select.value);
+    regra.textContent = escolhida ? escolhida.regra : "";
+    select.addEventListener("change", () => {
+      kitTrocas = Object.assign({}, kitTrocas, { [peca]: select.value });
+      renderizarRevisao();
+    });
+    caixa.append(label, select, regra);
+  });
+  if (poderes.personalizado || Object.keys(kitTrocas).length) {
+    const voltar = document.createElement("button");
+    voltar.type = "button";
+    voltar.className = "link";
+    voltar.textContent = "Voltar à sugestão do arquétipo";
+    voltar.addEventListener("click", () => {
+      kitTrocas = {};
+      renderizarRevisao();
+    });
+    caixa.append(voltar);
+  }
+  if (poderes.erro) {
+    const aviso = document.createElement("p");
+    aviso.className = "aviso-regra";
+    aviso.setAttribute("role", "alert");
+    aviso.textContent = poderes.erro;
+    caixa.append(aviso);
+  }
+  return caixa;
 }
 
 function atualizarResumoVivo() {
@@ -3323,6 +3440,11 @@ document.querySelector("#etapa-voltar").addEventListener("click", () => irPara(e
 document.querySelector("#nome").addEventListener("input", () => {
   document.querySelector("#nome-erro").hidden = true;
   document.querySelector("#nome").removeAttribute("aria-invalid");
+});
+document.querySelector("#idade").addEventListener("input", () => {
+  document.querySelector("#idade-erro").hidden = true;
+  document.querySelector("#idade").removeAttribute("aria-invalid");
+  invalidarRevisao();
 });
 document.querySelector("#traco").addEventListener("change", atualizarAvisosRegras);
 document.querySelector("#via").addEventListener("change", atualizarAvisosRegras);
