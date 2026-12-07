@@ -36,7 +36,8 @@ def turno(acao, sheet, world=None, intent=NADA, seed="s", nome="Lia"):
 def test_dez_habilidades_com_nomes_aprovados():
     assert [h["nome"] for h in HABILIDADES.values()] == [
         "Resposta de Aço", "Golpe Pleno", "Lâmina na Sombra", "Brado de Ferro", "Ordem de Marcha",
-        "Corrente de Golpes", "Olho de Mestre", "Pés de Corredor", "Língua de Mercador", "Fio da Meada"]
+        "Corrente de Golpes", "Olho de Mestre", "Pés de Corredor", "Língua de Mercador", "Fio da Meada",
+        "Corte que Desfaz"]
     sheet = {}
     assert conceder(sheet, "combo") and not conceder(sheet, "combo") and publicas(sheet)[0]["nome"] == "Corrente de Golpes"
 

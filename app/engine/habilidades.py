@@ -58,6 +58,13 @@ HABILIDADES: dict[str, dict] = {
         "regra": "Com duas pistas de alguém já achadas, revela uma terceira. Uma vez por pessoa na missão.",
         "comoUsar": "Escreva \"fio da meada\" ou \"junto as pistas\".",
     },
+    # Criação livre, Fase 3 (anti-magia): a habilidade do Quebra-Encanto. Não gasta PE, então serve ao Nulo.
+    "desfazer": {
+        "nome": "Corte que Desfaz", "origem": "neutro",
+        "regra": "+1d6 de dano contra quem usa técnicas (conjuradores, ecos, herói com Via no duelo). "
+                 "No começo da sua vez, corta cada condição que veio de técnica: teste de Força contra a CD dela; no sucesso, ela sai.",
+        "comoUsar": "Automática nos ataques e no começo da sua vez.",
+    },
 }
 
 

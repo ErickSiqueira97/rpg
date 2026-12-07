@@ -148,7 +148,7 @@ async def test_quero_oferece_botoes_aprende_escolha_e_remove_aprendizado(client,
     unknown = await client.post("/api/quero", headers=headers, json={"texto": "quero ser zorblax"})
     assert unknown.status_code == 200
     assert unknown.json()["precisaEscolha"] is True
-    assert len(unknown.json()["opcoes"]) == 25
+    assert len(unknown.json()["opcoes"]) == 27
 
     selected = await client.post(
         "/api/quero",
