@@ -94,9 +94,12 @@ for (const [w, h] of TAMANHOS) {
       ok(!r.aberto, `${tam} "Ver contas" (Números e suas fontes) fechado na revisão`);
       ok(r.chips === 3 && r.grade === 6, `${tam} revisão em um cartão: 3 chips e 6 atributos`);
       ok(r.lateral === "none", `${tam} resumo lateral não repete a revisão`);
-      const k = await p.evaluate(() => [...document.querySelectorAll("#revisao-ficha .kit-pecas select")]
+      const k = await p.evaluate(() => [...document.querySelectorAll("#revisao-ficha .kit-pecas:not(.arma-inicial) select")]
         .map((el) => el.getBoundingClientRect().height));
       ok(k.length === 3 && Math.min(...k) >= 44, `${tam} revisão com fonte, habilidade e técnica editáveis (≥ 44 px)`);
+      const arma = await p.evaluate(() => { const el = document.querySelector("#arma-inicial");
+        return el ? { h: el.getBoundingClientRect().height, n: el.options.length } : null; });
+      ok(arma && arma.h >= 44 && arma.n >= 2, `${tam} revisão com a arma inicial escolhível (≥ 44 px)`);
     }
     await p.screenshot({ path: `${out}/etapa${etapa}-${tam}.png` });
   }

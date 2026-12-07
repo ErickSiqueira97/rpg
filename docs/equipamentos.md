@@ -22,6 +22,26 @@ Arma corpo a corpo, arma à distância, escudo, armadura (peitoral), cabeça, m�
 
 Sem proficiência, o servidor não deixa equipar e a tela mostra o motivo. Armadura pesada também exige a Força mínima do SRD. Os kits iniciais de todas as classes continuam equipáveis. Peças mágicas (manto, botas, luvas, anel) não exigem proficiência.
 
+## Arma inicial (criação livre, Fase 2)
+
+A arma inicial é sugestão da classe, não sentença. Na revisão da criação o jogador escolhe entre as opções da classe (`ITEM_INICIAL_OPCOES` em `app/engine/equipment.py`), todas equipáveis pela proficiência dela; o servidor recusa qualquer outra (`validar_item_inicial`).
+
+| Classe | Sugerida | Outras opções |
+| --- | --- | --- |
+| Espadachim | espada longa (rapieira com Agilidade > Força) | rapieira, espada curta |
+| Furioso | machado grande | espada longa, maça |
+| Sentinela | espada longa | maça |
+| Caçador | rapieira e arco longo | espada curta e arco curto |
+| Artífice | besta pesada | besta leve |
+| Sombra | espada curta e adaga | rapieira, adaga |
+| Cozinheiro de Batalha | frigideira | adaga |
+| Punho de Aura | **mãos livres** (Artes Marciais) | bordão, espada curta |
+| Conjuradores (as demais) | bordão, na mochila | adaga, maça |
+
+- O Punho de Aura não recebe mais adaga: o golpe já usa o dado de Artes Marciais com ou sem arma, e a adaga só fazia o "Atacar" dizer "com uma adaga".
+- Um arquétipo pode sugerir outra opção da classe com `kit.arma` (id da opção); `validar()` acusa se não for opção da classe.
+- O kit continua sendo entregue uma vez só (`kitInicial`): fichas antigas ficam com o que já têm.
+
 ## CA
 
 Uma conta só (`armor_class_breakdown`) para a ficha, o combate e o duelo:
