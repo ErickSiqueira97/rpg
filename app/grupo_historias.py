@@ -39,6 +39,8 @@ class CampanhaGrupo:
     minimo: int = 2
     maximo: int = 6
     resumo_atos: tuple[str, ...] = field(default=())
+    # Guilda: rank mínimo de cada membro para entrar na mesa (None = livre).
+    rank_minimo: str | None = None
 
 
 # --------------------------------------------------------------------------- O naufrágio do Corvo-Marinho
@@ -200,6 +202,7 @@ CONTENCAO = CampanhaGrupo(
     objective="Por três noites, uma maré de cinza traz os mortos de volta. Segurem a cidade e calem o chamado.",
     span="3 noites (uma sessão cada), 10 a 12 rodadas por noite",
     recommended_level=3,
+    rank_minimo="D",
     minimo=2,
     recompensa_item="sino_de_bolso",
     resumo_atos=("A Primeira Maré", "Os Nossos Mortos", "O Sino do Relento"),
@@ -218,7 +221,7 @@ CONTENCAO = CampanhaGrupo(
 
 CORVO = CampanhaGrupo(
     id=CORVO_MARINHO.id, title=CORVO_MARINHO.title, place=CORVO_MARINHO.place, objective=CORVO_MARINHO.objective,
-    span=CORVO_MARINHO.span, recommended_level=1, atos=(AtoGrupo(CORVO_MARINHO),),
+    span=CORVO_MARINHO.span, recommended_level=1, atos=(AtoGrupo(CORVO_MARINHO),), rank_minimo="E",
 )
 
 HISTORIAS: dict[str, CampanhaGrupo] = {c.id: c for c in (CORVO, CONTENCAO)}
@@ -230,10 +233,11 @@ def historia_por_id(historia_id: str) -> CampanhaGrupo | None:
 
 def historias_publicas() -> list[dict]:
     from app.banners import banner
+    from app.guilda import rank_por_nivel
 
     return [
         {"id": h.id, "titulo": h.title, "lugar": h.place, "objetivo": h.objective, "duracao": h.span,
-         "nivel": h.recommended_level, "atos": len(h.atos), "nomesAtos": list(h.resumo_atos),
+         "nivel": h.recommended_level, "rank": rank_por_nivel(h.recommended_level), "rankMinimo": h.rank_minimo, "atos": len(h.atos), "nomesAtos": list(h.resumo_atos),
          "banner": banner(h.id, h.title, h.place, h.objective),
          "listaAtos": [{"titulo": (h.resumo_atos[i] if i < len(h.resumo_atos) else a.script.title), "resumo": a.script.objective,
                         "banner": banner(a.script.id, a.script.title, a.script.place, a.script.objective)}

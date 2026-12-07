@@ -237,7 +237,7 @@ class GrupoService:
         rows = self._rows("SELECT * FROM users WHERE id = ?", (user_id,))
         return self.store._user_from(rows[0]) if rows else None
 
-    def _personagem(self, user_id: str, character_id: str):
+    def _personagem(self, user_id: str, character_id: str, historia_id: str | None = None):
         ficha = self.store.get_character(user_id, str(character_id or ""))
         if ficha is None:
             raise GrupoErro(404, "personagem", "Escolha um dos seus personagens.")
@@ -245,6 +245,14 @@ class GrupoService:
             from app.plans import dormant_message
 
             raise GrupoErro(403, "personagem_adormecido", dormant_message())
+        campanha = historia_por_id(historia_id) if historia_id else None
+        if campanha is not None:
+            # Guilda: cada membro precisa do rank mínimo da campanha (herói antigo não perde acesso).
+            from app.guilda import acesso
+
+            ac = acesso(ficha.sheet or {}, campanha.rank_minimo, attributes=ficha.attributes)
+            if not ac["liberada"]:
+                raise GrupoErro(409, "rank_insuficiente", ac["motivo"])
         return ficha
 
     def _mensagem(self, grupo_id: str, rodada: int, role: str, user_id: str | None, texto: str, now: int) -> None:
@@ -265,7 +273,7 @@ class GrupoService:
         campanha = historia_por_id(historia_id)
         if campanha is None:
             raise GrupoErro(404, "historia", "História de campanha desconhecida.")
-        self._personagem(user.id, character_id)
+        self._personagem(user.id, character_id, historia_id)
         nomes = []
         for nome in convidados or []:
             nome = " ".join(str(nome or "").split())
@@ -340,7 +348,7 @@ class GrupoService:
             raise GrupoErro(409, "estado", "A campanha já começou.")
         if membro["state"] != "convidado":
             raise GrupoErro(409, "estado", "Você já está nesta mesa.")
-        self._personagem(user.id, character_id)
+        self._personagem(user.id, character_id, grupo["script_id"])
         with self.store._lock, self.db:
             self.db.execute("UPDATE grupo_membros SET state = 'aceito', character_id = ? WHERE grupo_id = ? AND user_id = ?",
                             (str(character_id), grupo_id, user.id))
@@ -1154,7 +1162,7 @@ class GrupoService:
         membro = self._membro(grupo_id, user.id)
         if grupo["state"] != "lobby" or membro["state"] != "aceito":
             raise GrupoErro(409, "estado", "Só dá para trocar o herói na sala, antes de começar.")
-        self._personagem(user.id, character_id)
+        self._personagem(user.id, character_id, grupo["script_id"])
         with self.store._lock, self.db:
             self.db.execute("UPDATE grupo_membros SET character_id = ? WHERE grupo_id = ? AND user_id = ?",
                             (str(character_id), grupo_id, user.id))

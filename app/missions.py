@@ -30,6 +30,10 @@ class MissionScript:
     abertura: str = ""
     # Bíblia do mestre: só vai para o narrador (sagas).
     lore: str = ""
+    # Guilda: rank mínimo para aceitar (None = livre). Atos de saga usam o da saga (app/saga_base.py).
+    rank_minimo: str | None = None
+    # Contrato da Guilda (Fase 2b): a trava de rank vale também para herói antigo.
+    contrato: bool = False
 
 
 STARTER = MissionScript(
@@ -78,6 +82,7 @@ SAL = MissionScript(
     ),
     span="cerca de 12 a 15 turnos",
     recommended_level=1,
+    rank_minimo="E",
     final_enemy=("suspeito_sal", "Contrabandista de Sal", 11, 12),
     markers=(
         ("ladraoIdentificado", "Ladrão identificado", "narrativo"),

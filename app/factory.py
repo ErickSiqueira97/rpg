@@ -629,6 +629,8 @@ def create_app(
         if corpo not in CORPOS_BONECO:
             return _erro(400, "corpo", "Corpo inválido: escolha masculino ou feminino.")
         sheet["corpo"] = corpo
+        # Guilda: herói novo fica sujeito à trava de rank (só depois que a Prova existir).
+        sheet = guilda.marcar_heroi_novo(sheet)
         # Kit inicial (5e): toda ficha nasce com uma forma válida de atacar, coerente com a classe.
         satchel = {
             "inventario": list(sheet.get("equipamento") or ["um pertence pessoal"]),
@@ -1077,6 +1079,13 @@ def create_app(
             motivo = pode_jogar(character.sheet or {}, script.id)
             if motivo:
                 return _erro(409, "ato_travado", motivo)
+        # Guilda: rank mínimo (saga só no Ato 1; herói antigo só nos contratos).
+        rank_minimo, contrato, numero_ato = guilda.rank_minimo_de_roteiro(script.id)
+        acesso_rank = guilda.acesso(character.sheet or {}, rank_minimo, contrato=contrato, comecada=numero_ato > 1,
+                                    attributes=character.attributes)
+        if not acesso_rank["liberada"]:
+            return JSONResponse(status_code=409, content={"codigo": "rank_insuficiente", "mensagem": acesso_rank["motivo"],
+                                                          "rankMinimo": acesso_rank["rankMinimo"], "faltam": acesso_rank["faltam"]})
         world = new_saga_world(character, script)
         # Dificuldade escolhida antes de começar: Implacável = inimigos atacam o herói caído, +50% de XP.
         dificuldade = str(body.get("dificuldade") or "normal")
@@ -1161,13 +1170,57 @@ def create_app(
             if character and s.get("personagemId") == character.id and not s.get("vazia")
             and (s.get("objetivoStatus") or "ativa") != "concluida" and s.get("roteiroId")
         }
-        return {"sagas": [{**publica_saga(saga, sheet), "mapa": mapa_da_saga(saga.id, sheet, em_andamento)} for saga in SAGAS.values()]}
+        return {"sagas": [_com_rank_da_saga({**publica_saga(saga, sheet), "mapa": mapa_da_saga(saga.id, sheet, em_andamento)},
+                                            saga, character) for saga in SAGAS.values()]}
+
+    def _campos_rank(rank: str, rank_minimo: str | None, character, *, contrato: bool = False, comecada: bool = False,
+                     avaliacao: dict | None = None) -> dict:
+        """Campos da Guilda num cartão de missão. Sem herói: só rank e rankMinimo (sem trava calculada)."""
+        campos = {"rank": rank, "rankMinimo": rank_minimo}
+        if character is not None:
+            ac = guilda.acesso(character.sheet or {}, rank_minimo, contrato=contrato, comecada=comecada,
+                               avaliacao=avaliacao, attributes=character.attributes)
+            campos.update(liberada=ac["liberada"], faltam=ac["faltam"])
+        return campos
+
+    def _avaliacao_do(character) -> dict | None:
+        return guilda.avaliar(character.sheet or {}, character.attributes) if character is not None else None
+
+    def _com_rank_da_saga(publica: dict, saga, character) -> dict:
+        """Saga e cada ato com rank (do nível sugerido) e rankMinimo (o da saga vale só no Ato 1).
+        `liberada` olha só o rank; a ordem dos atos continua em `estado`."""
+        av = _avaliacao_do(character)
+        scripts = {ato.numero: ato.script for ato in saga.atos}
+        primeiro = scripts.get(1)
+        saida = {**publica, **_campos_rank(guilda.rank_de_roteiro(primeiro) if primeiro else "E", saga.rank_minimo,
+                                           character, avaliacao=av)}
+        saida["atos"] = [
+            {**ato, **_campos_rank(guilda.rank_de_roteiro(scripts.get(ato["numero"])) if scripts.get(ato["numero"]) else
+                                   guilda.rank_por_nivel(ato.get("nivelSugerido")),
+                                   saga.rank_minimo if ato["numero"] == 1 else None, character, avaliacao=av,
+                                   comecada=ato["numero"] > 1)}
+            for ato in publica["atos"]
+        ]
+        return saida
 
     @app.get("/api/missoes")
-    async def missoes_disponiveis():
+    async def missoes_disponiveis(request: Request):
+        # ?personagemId= (opcional, com login): cada missão diz se o herói pode aceitar pelo rank e o que falta.
+        character = None
+        character_id = str(request.query_params.get("personagemId") or "")
+        if character_id:
+            user = _user(request, store)
+            if isinstance(user, JSONResponse):
+                return user
+            character = store.get_character(user.id, character_id)
+            if character is None:
+                return _erro(404, "nao_encontrado", "Ficha não encontrada.")
+        av = _avaliacao_do(character)
         return {
             "missoes": [
                 {
+                    **_campos_rank(guilda.rank_de_roteiro(script), script.rank_minimo, character,
+                                   contrato=script.contrato, avaliacao=av),
                     "id": script.id,
                     "titulo": script.title,
                     "tipo": script.kind,
@@ -1240,7 +1293,11 @@ def create_app(
         )
         # Uma conta só: o equipamento e a mochila vêm do mesmo detalhamento que a tela usa.
         equipamento = detalhamento["equipamento"]
+        rank_guilda = guilda.estado(character.sheet or {})["rank"]
         return {
+            # Selo do hub: "Rank da Guilda: E" ou "Sem rank".
+            "guilda": {"rank": rank_guilda, "semRank": rank_guilda is None,
+                       "rotulo": f"Rank da Guilda: {rank_guilda}" if rank_guilda else "Sem rank"},
             "runas": store.wallet_balance("personagem", character.id, "runas", clock()),
             "mochila": detalhamento["inventario"]["mochila"],
             "vitrine": vitrine(COMERCIANTE_PADRAO, {
