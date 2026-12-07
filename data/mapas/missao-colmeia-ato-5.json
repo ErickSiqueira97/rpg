@@ -1,0 +1,46 @@
+{
+  "id": "missao-colmeia-ato-5",
+  "roteiroId": "colmeia-ato-5",
+  "lugar": "Casa das Horas",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Casa das Horas",
+    "x": 500,
+    "y": 80,
+    "titulo": "Escadaria da Casa"
+  },
+  "objetivos": [
+    {
+      "marco": "casaInvestigada",
+      "subtitulo": "Salão dos relógios",
+      "x": 300,
+      "y": 240,
+      "pendente": "Investigar a Casa das Horas"
+    },
+    {
+      "marco": "ordemDescoberta",
+      "subtitulo": "Arquivo da Casa",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir o que a Ordem de Parar faz"
+    },
+    {
+      "marco": "carrilhaoSuperado",
+      "subtitulo": "Torre do carrilhão",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pelo Carrilhão de Guerra"
+    },
+    {
+      "marco": "destinoDaOrdem",
+      "subtitulo": "Sala do conselho",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino da Ordem de Parar"
+    }
+  ]
+}

@@ -14,7 +14,9 @@ from app.shop import COMERCIANTES, vitrine
 
 ATTRS = {"forca": 15, "agilidade": 14, "vigor": 13, "percepcao": 12, "intelecto": 10, "essencia": 8}
 # Vigia da Névoa e Vigília do Limiar (plano de poderes) são conjuntos temáticos, não os básicos por classe.
-BASICOS = [c for c in CONJUNTOS if c not in {"vigia_nevoa", "vigilia_limiar"}]
+# Conjuntos "soHistoria" (Vestes do Compasso, Fase 1) só saem de saga e nunca vão para a loja.
+VENDIDOS = [c for c in CONJUNTOS if not CONJUNTOS[c].get("soHistoria")]
+BASICOS = [c for c in VENDIDOS if c not in {"vigia_nevoa", "vigilia_limiar"}]
 JS = Path("static/inventario.js").read_text(encoding="utf-8")
 
 
@@ -78,7 +80,7 @@ def test_toda_peca_vende_uma_vez_numa_secao_do_seu_conjunto():
     ofertas = COMERCIANTES["porto_vespera"]["ofertas"]
     ids = [o["itemId"] for o in ofertas if o.get("itemId")]
     secoes = {s["id"]: s for s in vitrine()["secoes"]}
-    for conjunto_id in CONJUNTOS:
+    for conjunto_id in VENDIDOS:
         secao = secoes["conjunto:" + conjunto_id]
         assert CONJUNTOS[conjunto_id]["nome"] in secao["nome"]
         for peca in pecas_do_conjunto(conjunto_id):

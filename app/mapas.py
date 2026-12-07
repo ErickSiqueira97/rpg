@@ -27,6 +27,12 @@ LEGENDA = [
 ]
 # Onde cada missão avulsa fica no mapa do mundo (mesmo espaço do mapa da saga).
 POS_NO_MUNDO = {"farol-de-vespera": {"mapaId": "saga-1", "x": 250, "y": 285}, "livro-do-sal": {"mapaId": "saga-1", "x": 410, "y": 540}}
+# Arquivo de mapa de cada saga (data/mapas/<arquivo>.json); o id do mapa é o mesmo nome.
+MAPA_DA_SAGA = {
+    "cicatriz-do-multiverso": "saga-1",
+    "colmeia-de-bronze": "saga-colmeia-de-bronze",
+    "cidade-sem-retrato": "saga-cidade-sem-retrato",
+}
 ROMANOS = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII"]
 _ESTADO_ATO = {"concluido": "concluido", "disponivel": "disponivel", "travado": "bloqueado", "em_breve": "em_breve"}
 
@@ -35,6 +41,11 @@ _ESTADO_ATO = {"concluido": "concluido", "disponivel": "disponivel", "travado": 
 def _dados(nome: str) -> dict | None:
     caminho = PASTA / f"{nome}.json"
     return json.loads(caminho.read_text(encoding="utf-8")) if caminho.exists() else None
+
+
+def _dados_da_saga(saga_id: str) -> dict | None:
+    nome = MAPA_DA_SAGA.get(saga_id)
+    return _dados(nome) if nome else None
 
 
 def _roteiro(roteiro_id: str):
@@ -115,7 +126,7 @@ def _requisito_do_ato(numero: int, estados: dict[int, str]) -> str:
 
 def revelar_local(sheet: dict, saga_id: str) -> str:
     """Efeito revelar_mapa (Etapa 0): revela o próximo lugar escondido da saga. Devolve o título ou ''."""
-    dados = _dados("saga-1") if saga_id == "cicatriz-do-multiverso" else None
+    dados = _dados_da_saga(saga_id)
     saga = SAGAS.get(saga_id)
     if not dados or not saga:
         return ""
@@ -137,7 +148,7 @@ def mapa_da_saga(saga_id: str, sheet: dict | None, em_andamento: set[str] | dict
 
     em_andamento: roteiros com aventura aberta do herói escolhido (o ato vira 'atual', o "Você está aqui").
     Pode ser um dict roteiroId -> progressoConclusao, para o cartão mostrar quantos objetivos já foram feitos."""
-    dados = _dados("saga-1") if saga_id == "cicatriz-do-multiverso" else None
+    dados = _dados_da_saga(saga_id)
     saga = SAGAS.get(saga_id)
     if not dados or not saga:
         return None
@@ -223,7 +234,7 @@ def mapa_da_saga(saga_id: str, sheet: dict | None, em_andamento: set[str] | dict
         resumo += f"; você está no {atual['titulo']}"
     # "Você está aqui" só aparece na legenda quando o herói escolhido tem uma aventura aberta na saga.
     legenda = [l for l in LEGENDA if l["estado"] != "atual" or atual]
-    mapa = {"id": "saga-1", "titulo": saga.titulo, "tipo": "saga", "lugar": dados["lugar"], "coord": dados["coord"],
+    mapa = {"id": dados["id"], "titulo": saga.titulo, "tipo": "saga", "lugar": dados["lugar"], "coord": dados["coord"],
             "fundo": dados.get("fundo"), "letreiros": dados.get("letreiros", []), "nos": nos, "arestas": arestas, "leyenda": legenda,
             "resumo": resumo}
     return _filtrar_segredos(mapa)
@@ -487,10 +498,21 @@ def mover_por_texto(world: dict, texto: str) -> list[str]:
 
 def validar_mapas() -> list[str]:
     erros = []
-    saga = _dados("saga-1")
-    numeros = {a.numero for a in SAGAS["cicatriz-do-multiverso"].atos}
-    if not saga or {a["numero"] for a in saga["atos"]} != numeros:
-        erros.append("saga-1: precisa de todos os atos")
+    for saga_id, saga_obj in SAGAS.items():
+        nome = MAPA_DA_SAGA.get(saga_id)
+        dados_saga = _dados(nome) if nome else None
+        numeros = {a.numero for a in saga_obj.atos}
+        if not dados_saga:
+            erros.append(f"saga {saga_id} sem mapa")
+            continue
+        if dados_saga.get("id") != nome or dados_saga.get("sagaId") != saga_id:
+            erros.append(f"{nome}: id ou sagaId errado")
+        if {a["numero"] for a in dados_saga["atos"]} != numeros:
+            erros.append(f"{nome}: precisa de todos os atos")
+        ids = {l["id"] for l in dados_saga["locais"]}
+        for pos in dados_saga["atos"]:
+            if not set(pos["locais"]) <= ids:
+                erros.append(f"{nome}: ato {pos['numero']} cita lugar inexistente")
     for rid in list(CATALOG) + list(ATOS):
         dados = _dados(f"missao-{rid}")
         if not dados:

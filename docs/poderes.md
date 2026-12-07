@@ -195,7 +195,7 @@ Tudo em `app/poderes_mundo.py`, validado por `validar()` e por `tests/test_poder
 
 - **Instrutores** (aba Técnicas, pagos em Runas): Tomé, o ferreiro das docas (Resposta de Aço, Golpe Pleno, Corrente de Golpes: 250); Ilda, do Relento (Pés de Corredor e Língua de Mercador: 200; Lâmina na Sombra: 300); Irmã Cendra, que veio do Cinzário (Rito do Sino e Voto: 400; Olho de Mestre: 250); o Cartógrafo do Rasgo (Fio da Meada e Ordem de Marcha: 250; Território: 500).
 - **Especialização por subclasse**: cada uma das 45 subclasses destrava 1 poder no nível 3 (tabela `SUBCLASSE_PODERES`). É calculado, não gravado: fichas antigas ganham sem migração.
-- **Recompensas de história** (`RECOMPENSAS_PODER`, pagas uma vez por roteiro ao concluir): Farol de Véspera (Água do Relento, pergaminho de Folhear o Amanhã); Livro do Sal (Fio da Meada, Livro-Caixa); Cicatriz, Ato I (Chave do Porteiro); II (Olho de Mestre, Primeira Porta); III (Território, Segunda Porta, Máscara de Cera); IV (Rito do Sino, Terceira Porta, Anel de Cinza Negra); V (Quarta Porta, Carta que Respira); VI (Quinta Porta, Bússola que Mente, feito `primeiro_rasgo` e a Lâmina do Primeiro Rasgo). A Sexta e a Sétima Porta ficam para as próximas sagas e campanhas.
+- **Recompensas de história** (`RECOMPENSAS_PODER`, pagas uma vez por roteiro ao concluir): Farol de Véspera (Água do Relento, pergaminho de Folhear o Amanhã); Livro do Sal (Fio da Meada, Livro-Caixa); Cicatriz, Ato I (Chave do Porteiro); II (Olho de Mestre, Primeira Porta); III (Território, Segunda Porta, Máscara de Cera); IV (Rito do Sino, Terceira Porta, Anel de Cinza Negra); V (Quarta Porta, Carta que Respira); VI (Quinta Porta, Bússola que Mente, feito `primeiro_rasgo` e a Lâmina do Primeiro Rasgo). A Sexta Porta sai no fim da Cidade Sem Retrato (Fase 1); a Sétima fica para as próximas campanhas. As recompensas das sagas 2 e 3 estão na seção da Fase 1, abaixo.
 
 ### Onde cada poder vem
 
@@ -238,3 +238,32 @@ Cada um dos 25 arquétipos de `data/arquetipos.json` tem `kit`: 1 fonte, 1 habil
 | `data/arquetipos.json` | Rã-Sombra da Correnteza | **fica** | Correnteza é rio, não está na lista de mar. |
 
 Os nomes das técnicas das Vias, dos conjuntos de equipamento e dos 25 arquétipos da criação não têm vocabulário de mar fora do lugar.
+
+## Fase 1: itens e habilidades das sagas novas (branch `fase-1-sagas-novas`)
+
+Tudo só por história: nada disso vende na loja nem sai por Diamantes, e nenhum item pago muda número.
+
+| Item | Onde sai | Regra no motor |
+| --- | --- | --- |
+| Vestes do Compasso (conjunto raro, 4 peças: chapéu, luvas, botas, casaco) | Colmeia III a VI | Chapéu +1 Investigação, luvas +1 Prestidigitação, botas +1 Acrobacia, casaco +1 salvaguarda de Agilidade. 2 peças: +1 iniciativa. 4 peças: +1 iniciativa a mais (teto +2) e vantagem em Investigação. `soHistoria`: a loja não mostra. |
+| Diário do Relojoeiro Mudo (livro) | Colmeia IV | "Leio o diário": mostra resistências, fraquezas e o próximo golpe do inimigo à frente. Uma vez por missão. |
+| Gibão de Borrão (armadura leve, CA 11) | Retrato II | Vantagem em Furtividade, desvantagem em Intimidação. |
+| Manual da Moldura (livro) | Retrato IV | "Leio o manual": vantagem no próximo teste. Uma vez por missão. |
+| a Moldura que Prende (acessório amaldiçoado) | Retrato V | Vantagem em Enganação; maldição: −1 PV por rodada de combate e, depois de vestida, não sai mais do espaço. Só pesa em quem escolhe vestir. |
+| Sexta Porta | Retrato VI | A relíquia da série das Portas, já existente no catálogo. |
+
+**Efeito novo:** `iniciativa` (`app/engine/effects.py`, teto +2 somando tudo), aplicado na rolagem de iniciativa.
+
+**Arte:** os 8 itens novos ainda não têm gravura própria. Para a tela não cair no SVG, `static/arte-ia.js` aponta cada um para uma gravura parecida que já existe (por exemplo, as luvas do compasso usam a gravura das luvas do engenho). A arte própria fica para depois.
+
+### Adaptações de regra (o plano pedia, o motor ainda não tinha o efeito)
+
+| Plano | Como ficou | Por quê |
+| --- | --- | --- |
+| Vestes do Compasso, 4 peças: trocar a iniciativa com um aliado | +1 iniciativa a mais e vantagem em Investigação | O jogo solo não tem aliado na ordem de iniciativa; trocar exigiria um efeito novo de combate. |
+| Gibão de Borrão: −1 de CA em luz forte | Desvantagem em Intimidação | Não há efeito de CA por luz; a desvantagem mantém o preço social do disfarce. |
+| Moldura que Prende: desvantagem em salvaguardas de Essência | −1 PV por rodada de combate (maldição `custo_pv`) | É a maldição que o motor já resolve; a de salvaguarda não existe. |
+| Manual da Moldura: ensinar uma técnica | Vantagem no próximo teste, uma vez por missão | O ensino de técnicas é pela aba Técnicas e por instrutor; o livro ficou como apoio. |
+| Chefe com fase extra por marca | Vida e ataque a mais por marca, com teto (+30 de vida, +4 de ataque) | O motor não tem fases de chefe; a escalada dá o mesmo peso às escolhas sem mudar o combate. |
+| Moldura entregue como escolha | Entregue no fim do Ato V; a maldição só vale se o herói vestir | A recompensa de história é automática; vestir é a escolha. |
+

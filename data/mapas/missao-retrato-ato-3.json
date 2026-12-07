@@ -1,0 +1,46 @@
+{
+  "id": "missao-retrato-ato-3",
+  "roteiroId": "retrato-ato-3",
+  "lugar": "Vitrália",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Vitrália",
+    "x": 500,
+    "y": 80,
+    "titulo": "Portão da cidade"
+  },
+  "objetivos": [
+    {
+      "marco": "vitraliaPercorrida",
+      "subtitulo": "Ruas de vidro",
+      "x": 300,
+      "y": 240,
+      "pendente": "Percorrer Vitrália"
+    },
+    {
+      "marco": "ouvidosDescobertos",
+      "subtitulo": "Ateliê de Íris",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir o que são os ouvidos pintados"
+    },
+    {
+      "marco": "borraoSuperado",
+      "subtitulo": "Canais de tinta",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pelo Borrão Faminto"
+    },
+    {
+      "marco": "destinoDosOuvidos",
+      "subtitulo": "Galeria de paredes",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino dos ouvidos pintados"
+    }
+  ]
+}

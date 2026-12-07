@@ -1,0 +1,39 @@
+{
+  "id": "missao-colmeia-ato-1",
+  "roteiroId": "colmeia-ato-1",
+  "lugar": "Oficina do Escapo",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Oficina do Escapo",
+    "x": 500,
+    "y": 80,
+    "titulo": "Porta da oficina"
+  },
+  "objetivos": [
+    {
+      "marco": "ferramentasRastreadas",
+      "subtitulo": "Bancada das ferramentas",
+      "x": 300,
+      "y": 260,
+      "pendente": "Seguir o rastro das ferramentas"
+    },
+    {
+      "marco": "aprendizIdentificado",
+      "subtitulo": "Depósito de peças",
+      "x": 660,
+      "y": 420,
+      "pendente": "Descobrir quem entrega as peças"
+    },
+    {
+      "marco": "destinoDoAprendiz",
+      "subtitulo": "Pátio da oficina",
+      "x": 480,
+      "y": 620,
+      "pendente": "Decidir o destino do aprendiz"
+    }
+  ]
+}

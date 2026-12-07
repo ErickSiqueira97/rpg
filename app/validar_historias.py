@@ -1,0 +1,134 @@
+"""Validador de histórias (missões avulsas e atos de saga): a segunda barreira antes de publicar.
+
+Confere o que o motor precisa para a história ser jogável e o que a docs/referencias/README.md proíbe:
+- campos obrigatórios (título, lugar, objetivo, cenas, nível) e exatamente um marco final;
+- o rótulo do marco final cita o objeto da decisão (senão o jogador não consegue decidir com palavras);
+- o inimigo final, se houver, tem vida e CA dentro da faixa do nível recomendado;
+- todo marco aparece no mapa da missão (validar_mapas);
+- nenhum termo protegido (app.termos) no texto do roteiro, da bíblia, da saga, das marcas e do elenco.
+
+Rodado pelo teste tests/test_validar_historias.py sobre todos os roteiros.
+"""
+
+from __future__ import annotations
+
+import re
+import unicodedata
+
+from app.termos import termos_proibidos
+
+NIVEL_MAX = 20
+
+
+def faixa_de_vida(nivel: int) -> tuple[int, int]:
+    """Vida aceitável do inimigo final para o nível (antes da escalada, que tem teto no motor)."""
+    return 4 * nivel, 10 * nivel + 2
+
+
+def faixa_de_ca(nivel: int) -> tuple[int, int]:
+    return 10, 12 + nivel
+
+
+def _fold(texto: str) -> str:
+    sem = unicodedata.normalize("NFKD", str(texto or "")).encode("ascii", "ignore").decode("ascii")
+    return sem.casefold()
+
+
+def _textos(valor) -> list[str]:
+    """Todo texto dentro de um valor (str, tupla, lista, dict), para a varredura de termos."""
+    if isinstance(valor, str):
+        return [valor]
+    if isinstance(valor, dict):
+        return [t for v in valor.values() for t in _textos(v)]
+    if isinstance(valor, (list, tuple)):
+        return [t for v in valor for t in _textos(v)]
+    return []
+
+
+def _termos(onde: str, *valores) -> list[str]:
+    achados = sorted({t for v in valores for texto in _textos(v) for t in termos_proibidos(texto)})
+    return [f"{onde}: termo protegido {t}" for t in achados]
+
+
+def validar_roteiro(script) -> list[str]:
+    from app.story import _PALAVRAS_GENERICAS_MARCO
+
+    rid = getattr(script, "id", "") or "?"
+    erros = []
+    for campo in ("id", "title", "place", "objective"):
+        if not str(getattr(script, campo, "") or "").strip():
+            erros.append(f"{rid}: sem {campo}")
+    if not getattr(script, "beats", ()):
+        erros.append(f"{rid}: sem cenas")
+    nivel = int(getattr(script, "recommended_level", 0) or 0)
+    if not 1 <= nivel <= NIVEL_MAX:
+        erros.append(f"{rid}: nível recomendado fora de 1 a {NIVEL_MAX}")
+    finais = [m for m in script.markers if m[2] == "final"]
+    if len(finais) != 1:
+        erros.append(f"{rid}: precisa de exatamente um marco final")
+    else:
+        palavras = [w for w in re.findall(r"\w+", _fold(finais[0][1])) if len(w) >= 4 and w not in _PALAVRAS_GENERICAS_MARCO]
+        if not palavras:
+            erros.append(f"{rid}: o marco final não cita o objeto da decisão")
+    chaves = [m[0] for m in script.markers]
+    if len(chaves) != len(set(chaves)):
+        erros.append(f"{rid}: marcos repetidos")
+    inimigo = getattr(script, "final_enemy", None)
+    if inimigo:
+        _, nome, vida, ca = inimigo
+        vmin, vmax = faixa_de_vida(max(nivel, 1))
+        cmin, cmax = faixa_de_ca(max(nivel, 1))
+        if not vmin <= int(vida) <= vmax:
+            erros.append(f"{rid}: {nome} com vida {vida} fora da faixa {vmin} a {vmax} do nível {nivel}")
+        if not cmin <= int(ca) <= cmax:
+            erros.append(f"{rid}: {nome} com CA {ca} fora da faixa {cmin} a {cmax} do nível {nivel}")
+        if not any(m[2] == "inimigo" for m in script.markers):
+            erros.append(f"{rid}: tem inimigo final mas nenhum marco de inimigo")
+    erros += _termos(rid, script.title, script.place, script.objective, script.beats, script.markers,
+                     list(script.atores or ()), list(script.objetos or ()), script.abertura, script.lore,
+                     inimigo[1] if inimigo else "")
+    return erros
+
+
+def validar_saga(saga) -> list[str]:
+    erros = []
+    numeros = [a.numero for a in saga.atos]
+    if numeros != list(range(1, len(numeros) + 1)):
+        erros.append(f"{saga.id}: atos fora de ordem")
+    elenco = {eid for eid, _ in saga.elenco}
+    grupos = {gid for gid, _ in (getattr(saga, "grupos", None) or ())}
+    for ato in saga.atos:
+        onde = f"{saga.id} ato {ato.numero}"
+        for eid in ato.elenco:
+            if eid not in elenco:
+                erros.append(f"{onde}: elenco desconhecido {eid}")
+        for marca in ato.marcas:
+            for g in (marca.get("reputacao") or {}):
+                if grupos and g not in grupos:
+                    erros.append(f"{onde}: marca {marca['id']} com grupo desconhecido {g}")
+            for eid in (marca.get("relacoes") or {}):
+                if eid not in elenco:
+                    erros.append(f"{onde}: marca {marca['id']} com elenco desconhecido {eid}")
+            if marca.get("texto"):
+                try:
+                    re.compile(marca["texto"])
+                except re.error:
+                    erros.append(f"{onde}: marca {marca['id']} com expressão inválida")
+        erros += _termos(onde, ato.titulo, ato.marcas, ato.entrada)
+    erros += _termos(saga.id, saga.titulo, saga.premissa, saga.lore, saga.elenco, getattr(saga, "grupos", ()) or ())
+    return erros
+
+
+def validar_historias() -> list[str]:
+    """Todos os roteiros, todas as sagas e os mapas. Lista vazia = pronto para publicar."""
+    from app.mapas import validar_mapas
+    from app.missions import CATALOG
+    from app.sagas import ATOS, SAGAS
+
+    erros = []
+    for script in [*CATALOG.values(), *ATOS.values()]:
+        erros += validar_roteiro(script)
+    for saga in SAGAS.values():
+        erros += validar_saga(saga)
+    erros += validar_mapas()
+    return erros
