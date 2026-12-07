@@ -4781,6 +4781,8 @@ function atualizarCena(mundo, resumo) {
     titulo.className = "cena-combate-titulo";
     titulo.textContent = "Em combate";
     combate.append(titulo);
+    const recursos = recursosDoTurno(mundo);
+    if (recursos) combate.append(recursos);
     // Cartão por inimigo: nome, estado em palavra (não só a barra), vida, CA e condições.
     const lista = document.createElement("div");
     lista.className = "cena-inimigos";
@@ -4876,6 +4878,52 @@ function blocoIniciativa(mundo) {
   return bloco;
 }
 
+// Fase 1: o que o herói gastou na última rodada (ação, ação bônus, reação), a concentração e a
+// posição (cobertura, luz). Tudo vem do motor (npcs.mundo_publico); a tela só mostra.
+function recursosDoTurno(mundo) {
+  const turno = mundo.turno || null;
+  const chips = [];
+  if (turno) {
+    ["acao", "bonus", "reacao"].forEach((id) => {
+      const recurso = turno[id];
+      if (!recurso) return;
+      const nomeCurto = id === "acao" ? "Ação" : id === "bonus" ? "Bônus" : "Reação";
+      const detalhe = recurso.usada ? "usada" + (recurso.em ? " em " + recurso.em : "") : "livre";
+      chips.push({ classe: "turno-recurso", usada: recurso.usada, texto: nomeCurto + " " + (recurso.usada ? "✓" : "○"),
+        titulo: recurso.nome + ": " + detalhe });
+    });
+  }
+  if (mundo.concentracao && mundo.concentracao.nome) {
+    chips.push({ classe: "turno-concentracao", texto: "🧠 " + mundo.concentracao.nome,
+      titulo: "Concentração: dano pede salvaguarda de Vigor" });
+  }
+  const tatica = mundo.tatica || {};
+  if (tatica.cobertura && tatica.cobertura.tipo) {
+    chips.push({ classe: "turno-cobertura", texto: "🧱 " + tatica.cobertura.nome + " +" + tatica.cobertura.bonus,
+      titulo: "Cobertura: soma na CA e nas salvaguardas de Agilidade" });
+  }
+  if (tatica.luz === "escuro") {
+    chips.push({ classe: "turno-luz", texto: "🌑 Escuro", titulo: "No escuro, ataques à distância têm Desvantagem" });
+  }
+  if (tatica.terreno === "dificil") {
+    chips.push({ classe: "turno-terreno", texto: "🪨 Terreno difícil", titulo: "Mudar de zona gasta a ação" });
+  }
+  if (!chips.length) return null;
+  const lista = document.createElement("ul");
+  lista.className = "turno-recursos";
+  lista.setAttribute("aria-label", "Recursos do turno na última rodada");
+  chips.forEach((chip) => {
+    const item = document.createElement("li");
+    item.className = "cena-condicao " + chip.classe;
+    if (chip.usada !== undefined) item.dataset.usada = chip.usada ? "true" : "false";
+    item.textContent = chip.texto;
+    item.title = chip.titulo;
+    item.setAttribute("aria-label", chip.titulo);
+    lista.append(item);
+  });
+  return lista;
+}
+
 // Nomes das condições do motor (app/engine/condicoes.py); id desconhecido aparece como veio.
 const NOMES_CONDICAO = {
   agarrado: "Agarrado", amedrontado: "Amedrontado", atordoado: "Atordoado", caido: "Caído", cego: "Cego",
@@ -4916,7 +4964,8 @@ function atualizarAtalhos(mundo) {
     // Combate: o servidor sugere 2 a 3 saídas (atacar, técnica ou poção, fugir ou negociar). Fugir e
     // negociar são testes de verdade, com CD; o jogador sempre pode escrever outra coisa.
     const NOTAS = { atacar: "rolagem de ataque", tecnica: "custa PE · rolagem", pocao: "abre o inventário",
-      fugir: "teste com CD · a luta pode acabar", negociar: "teste com CD · o inimigo pode aceitar" };
+      fugir: "teste com CD · a luta pode acabar", negociar: "teste com CD · o inimigo pode aceitar",
+      cobertura: "sem gastar a ação · +CA", luz: "sem gastar a ação · mira melhor, mas expõe" };
     mundo.opcoesCombate.forEach((opcao) => {
       const golpe = mundo.golpe && mundo.golpe.texto ? mundo.golpe.texto : (arma ? "com " + arma.nome : "com os punhos");
       const texto = opcao.id === "atacar" ? "Ataco " + comArtigo(inimigos[0]) + " " + golpe + "." : opcao.texto;
@@ -4949,6 +4998,12 @@ function atualizarAtalhos(mundo) {
     if (npc && npc.nome) ideias.push({ rotulo: "Falar com " + npc.nome, nota: "o motor decide se há teste", texto: "Falo com " + npc.nome + ": " });
     ideias.push({ rotulo: "Observar a cena", nota: "o motor decide se há teste", texto: "Observo o lugar com atenção, procurando o que pode me ajudar." });
     ideias.push({ rotulo: "Andar sem ser visto", nota: "teste de Furtividade", texto: "Avanço com cuidado, tentando não ser notado." });
+  }
+  // Fase 1: Inspiração Heroica guardada e um teste que acabou de falhar: um toque rerrola o d20.
+  const inspiracao = (fichaAtual && fichaAtual.detalhamento && fichaAtual.detalhamento.inspiracao) || null;
+  const ultima = mundo.ultimaRolagem || {};
+  if (inspiracao && inspiracao.disponivel && ultima.tipo === "teste" && ultima.resultado === "falha" && !ultima.bonusAplicado && !ultima.repetida) {
+    ideias.unshift({ rotulo: "Rerrolar com Inspiração", nota: "novo d20 · gasta a Inspiração Heroica", texto: "Uso minha inspiração." });
   }
   ideias.forEach((ideia) => {
     const botao = document.createElement("button");

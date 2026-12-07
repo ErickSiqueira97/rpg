@@ -383,10 +383,53 @@ Atributos param em 20. As CDs que a IA pode pedir continuam limitadas pelo modo 
 
 ### Economia de ações
 
+- Cada mensagem do jogador na luta é uma rodada com três recursos: **ação**, **ação bônus** e **reação**
+  (`app/engine/turno.py`, estado em `world["turno"]`, zerado no começo da rodada). A tela mostra
+  "Ação ✓ · Bônus ○ · Reação ○" no cartão de combate.
+- Gastam a **ação**: ataque, técnica, teste de perícia na luta, fugir, negociar, forma Suprema e mudar
+  de zona em terreno difícil. Recusa (sem alvo, sem PE) não gasta. Se a ação já foi usada, o motor recusa
+  a segunda com a frase "Sua ação desta rodada já foi usada (…)".
+- Gastam a **ação bônus**: Presa Marcada, Fúria, Retomar Fôlego e forma Menor ou Maior. Tudo numa
+  mensagem: "marco o lobo com Presa Marcada e ataco o lobo" usa bônus e ação na mesma rodada.
+- A **reação** dispara sozinha no turno do inimigo (Escudo de Tinta, Resposta de Aço, Marca de Linhagem):
+  uma por rodada.
+- Uma técnica do deck citada numa mensagem que já virou ataque não é lançada junto: o motor avisa que
+  ela fica para a próxima mensagem.
 - Ativar uma forma Menor ou Maior gasta a ação bônus, e uma Suprema gasta a ação. Só uma ativação por turno; encerrar a forma é grátis.
 - Nenhuma forma dá ação ou reação extra. Ataques adicionais só vêm da ação bônus ou do Ataque Extra.
 - No máximo 5 ataques por turno, somando ação e ação bônus. A exceção é o Surto de Ação do Espadachim, que continua valendo.
 - A duração é contada pelo motor em rodadas. Fora de combate, 1 minuto vale uma cena curta (10 rodadas).
+
+### Cobertura, luz e terreno (Fase 1)
+
+- **Cobertura do herói**: "busco cobertura" (ou "me abrigo atrás de…") usa o que o lugar oferece
+  (`ambiente.cobertura`). Parcial dá meia cobertura, +2; densa dá três quartos, +5. Soma na CA e nas
+  salvaguardas de Agilidade, fora do teto do bônus temporário (é posição, não poder). Não gasta a ação.
+  Preço: não vale no corpo a corpo e some ao mudar de zona. Lugar aberto (`nenhuma`) não oferece.
+- **Cobertura do alvo**: inimigo com `cobertura` meia (+2), três quartos (+5) ou total (não pode ser
+  atingido diretamente), como antes.
+- **Luz**: no escuro, ataques à distância do herói têm Desvantagem. "Acendo a lanterna" clareia um passo
+  (escuro → penumbra → claro) e "apago a lanterna" volta. Preço: com a luz acesa, os NPCs enxergam você
+  melhor (a furtividade usa a luz efetiva).
+- **Terreno difícil** (`ambiente.terreno: "dificil"`): mudar de zona na luta gasta a ação da rodada.
+- As sugestões de combate ganham "Buscar cobertura" ou "Acender a lanterna" quando fazem sentido.
+
+### Concentração (Fase 1)
+
+- Pedem concentração: Grilhão de Geada, Manto da Penumbra, Pele Emprestada e Aquarela Falsa
+  (`app/engine/concentracao.py`). Só uma por vez: lançar outra encerra a anterior e desfaz o efeito.
+- Ao sofrer dano: salvaguarda de Vigor, CD = máx(10, metade do dano), teto 30. Falhou, o efeito acaba
+  (o alvo se solta, você deixa de estar escondido, a forma animal ou a ilusão se desfaz). Cair a 0 PV
+  também encerra.
+- A tela mostra "🧠 nome da técnica" no cartão de combate, e a mesa de dados mostra a salvaguarda.
+
+### Inspiração Heroica (Fase 1)
+
+- Gatilhos: sucesso por 5 ou mais num teste (uma vez por descanso longo) e, para humanos, o descanso
+  longo. A ficha guarda a origem (`inspiracaoOrigem`).
+- Uso: no mesmo texto da ação ("ataco e uso minha inspiração") rerrola o d20 do ataque, teste ou
+  salvaguarda; depois de um teste que falhou, o botão "Rerrolar com Inspiração" (ou a frase) rerrola o d20
+  dele. Só uma guardada por vez.
 
 ### Missão, saga e PvP
 

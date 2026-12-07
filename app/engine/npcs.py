@@ -227,9 +227,14 @@ def em_cena(ator: dict, world: dict, folded_action: str = "") -> bool:
 
 
 def ambiente(world: dict) -> dict:
-    base = {"luz": "claro", "cobertura": "parcial", "ruido": "normal"}
+    base = {"luz": "claro", "cobertura": "parcial", "ruido": "normal", "terreno": "normal"}
     if isinstance(world.get("ambiente"), dict):
         base.update({k: v for k, v in world["ambiente"].items() if k in base})
+    if world.get("lanternaAcesa"):
+        # Luz do herói (Fase 1): clareia um passo; quem acende enxerga melhor e é mais visto.
+        from app.engine.tatica import luz_efetiva
+
+        base["luz"] = luz_efetiva(str(base["luz"]), True)
     return base
 
 
@@ -921,6 +926,12 @@ def mundo_publico(world: dict | None) -> dict | None:
     from app.engine.combate_vivo import opcoes_de_combate
 
     publico["opcoesCombate"] = opcoes_de_combate(world)
+    # Fase 1: recursos do turno, concentração e posição (cobertura, luz, terreno) para a interface.
+    from app.engine import concentracao, tatica, turno
+
+    publico["turno"] = turno.publico(world)
+    publico["concentracao"] = concentracao.publico(world)
+    publico["tatica"] = tatica.publico(world)
     if world.get("roteiroId") and "mapa" not in publico:
         # Mapa da missão em andamento (campo novo, opcional): onde você está e onde ficam os objetivos.
         from app.mapas import mapa_da_missao

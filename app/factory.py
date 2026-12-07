@@ -2231,6 +2231,11 @@ def _character_detail(
             "peMax": int(sheet.get("peMax") or 0),
             "reserva": str(sheet.get("reserva") or "nenhuma"),
         },
+        # Fase 1: Inspiração Heroica e de onde ela veio (o botão de rerrolar usa isto).
+        "inspiracao": {
+            "disponivel": bool(sheet.get("inspiracao")),
+            "origem": str(sheet.get("inspiracaoOrigem") or ("humano (Engenhoso)" if sheet.get("racaId") == "humano" else "")),
+        },
         "historia": {
             "procedencia": field(sheet.get("procedencia") or sheet.get("localNascimento")),
             "antecedente": field(origin_name),
