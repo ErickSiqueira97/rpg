@@ -889,6 +889,14 @@ class GrupoService:
         item = item_por_id(campanha.recompensa_item) if ultimo and campanha.recompensa_item else None
         for uid, ficha in fichas.items():
             sheet = recompute_pe(grant_xp(ficha.sheet or {}, 300, ficha.attributes["vigor"]), ficha.attributes)
+            # Guilda: o ato vencido em grupo conta como missão do rank dele (uma vez por herói e por ato).
+            if indice < len(campanha.atos):
+                from app.guilda import rank_por_nivel, registrar_feitos
+
+                roteiro = campanha.atos[indice].script
+                sheet = registrar_feitos(sheet, [{
+                    "tipo": "missao", "id": roteiro.id, "nome": roteiro.title,
+                    "rank": rank_por_nivel(roteiro.recommended_level or campanha.recommended_level)}], now)
             if ultimo and (dados.get("ecos") or {}).get(uid):
                 memorias = list(sheet.get("memoriasGrupo") or [])
                 for e in dados["ecos"][uid]:

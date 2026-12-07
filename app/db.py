@@ -585,6 +585,36 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin, AdminStoreMi
                            (json.dumps(sheet, ensure_ascii=False), json.dumps(satchel, ensure_ascii=False), character_id, user_id))
             return result, sheet, satchel
 
+    def registrar_feitos_guilda(self, user_id: str, character_id: str, feitos: list[dict]) -> None:
+        """Grava feitos da Guilda na ficha (app/guilda.py), sem tocar na mochila nem no rank."""
+        if not feitos:
+            return
+        from app.guilda import registrar_feitos
+
+        def mutate(sheet: dict, _satchel: dict) -> dict:
+            novo = registrar_feitos(sheet, feitos)
+            sheet.clear()
+            sheet.update(novo)
+            return {"ok": True}
+
+        self.mutate_character(user_id, character_id, mutate)
+
+    def aventuras_do_personagem(self, user_id: str, character_id: str) -> list[dict]:
+        """Todas as aventuras do herói, arquivadas inclusive: roteiro e mundo (feitos antigos da Guilda)."""
+        with self._lock:
+            rows = self._db.execute(
+                "SELECT id, script_id, kind, world_json FROM sagas WHERE user_id = ? AND character_id = ?",
+                (user_id, character_id),
+            ).fetchall()
+        saida = []
+        for row in rows:
+            try:
+                world = json.loads(row["world_json"]) or {}
+            except (TypeError, ValueError):
+                world = {}
+            saida.append({"id": row["id"], "roteiroId": row["script_id"], "tipo": row["kind"], "mundo": world})
+        return saida
+
     def mutate_saga_world(self, user_id: str, saga_id: str, mutate) -> tuple[dict, dict | None]:
         """Lê o mundo atual da missão, aplica `mutate` e grava na mesma transação (se ok)."""
         with self.transaction() as db:
