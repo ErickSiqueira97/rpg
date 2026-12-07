@@ -249,7 +249,7 @@ PV no nível 1 = valor máximo do dado de vida + modificador de Vigor (mínimo 1
 | Morte instantânea por dano massivo | Desligada | Só no perfil Brutal |
 | Descansos | No máximo 1 curto | Curtos entre cenas; longo só em local seguro |
 | Inspiração Heroica | Até 1, por objetivo secundário | 1 por arco, ao cumprir marco ou por cena marcante (máx. 1 guardada) |
-| XP | Valor fixo do roteiro ao concluir | Por marco de roteiro, igual para o grupo |
+| XP | Pelo rank da missão ao concluir (`app/progressao.py`) | Ato: 2× o rank do ato; noite em grupo: 2×, conforme o nível de cada herói |
 | Grupo | Solo; NPC aliado pode Ajudar | Iniciativa, turno por jogador, Ajudar, teste em grupo, estabilizar aliado |
 
 ### Cena atual, viagem e decisão final (missão com mapa)
@@ -613,3 +613,22 @@ O lançamento segue as fases pedidas no código, que cobrem o plano abaixo:
 Nos testes da saga, a CD usa somente a tabela fixa: muito fácil 5, fácil 10, média 15 e difícil 20. A escolha de dificuldade não recebe ajustes por perfil; se uma regra futura alterar a CD, o motivo deve ser registrado no log.
 
 Persuasão, Enganação, Atuação e Intuição usam Presença (Essência na ficha); Atletismo usa Força. Vigor fica reservado a testes de resistência física, como frio, veneno, cansaço e prender o fôlego. Essas regras do fluxo da saga não alteram o motor de duelo do treino.
+
+## Progressão por rank (XP ao concluir)
+
+A tabela de XP por nível é a do SRD 5.2 e não muda. O quanto cada conclusão paga sai de `app/progressao.py`, pelo rank da missão (o nível sugerido: 1–2 E, 3–4 D, 5–7 C, 8–10 B, 11–16 A, 17–20 S):
+
+| Rank | XP por contrato | Runas por contrato | Herói ganha XP cheio até o nível |
+| --- | --- | --- | --- |
+| E | 300 | 50 | 2 |
+| D | 800 | 80 | 4 |
+| C | 1.800 | 150 | 7 |
+| B | 3.400 | 250 | 10 |
+| A | 4.700 | 400 | 16 |
+| S | 7.200 | 600 | 20 |
+
+- Ato de saga e noite de campanha em grupo: 2× o XP e 1,5× as Runas. Contrato de rotina (futuro): 0,5×.
+- Herói acima do nível da faixa: 25% do XP (as Runas não mudam).
+- Repetir o mesmo roteiro: 50% na segunda vez, 10% da terceira em diante (XP e Runas). O contador fica na ficha em `conclusoesXp`; ato já concluído em ficha antiga conta como feito.
+- A Implacável (+50%) vale por cima. Guardião, Chamado do Poço e Professor não mudam.
+- Ritmo-alvo: cerca de 88 contratos do nível 1 ao 20, uns 5 por nível a partir do 5.

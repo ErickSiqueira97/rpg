@@ -62,9 +62,18 @@
     ajuda.addEventListener("toggle", () => { estado.ajuda = ajuda.open; });
     const resumo = P.html("summary", "loja-ajuda-resumo", "Como ganhar Runas");
     const ul = P.html("ul", "inv-lista");
+    const pr = (r.porRank || {}).runasPorRank;
+    const linhasMissao = pr
+      ? [
+        P.html("li", null, "Concluindo missões: de +" + pr.E + " Runas (rank E) a +" + pr.S + " (rank S). Quanto mais alto o rank da missão, mais Runas."),
+        P.html("li", null, "Atos de saga e noites em grupo pagam 1,5 vez o valor do rank. Repetir a mesma missão paga menos."),
+      ]
+      : [
+        P.html("li", null, "Concluindo missões: +" + ((r.missao || {}).runas || 0) + " Runas por missão."),
+        P.html("li", null, "Concluindo atos de saga: +" + ((r.saga || {}).runas || 0) + " Runas por ato."),
+      ];
     ul.append(
-      P.html("li", null, "Concluindo missões: +" + ((r.missao || {}).runas || 0) + " Runas por missão."),
-      P.html("li", null, "Concluindo atos de saga: +" + ((r.saga || {}).runas || 0) + " Runas por ato."),
+      ...linhasMissao,
       P.html("li", null, "As Runas são de cada personagem e só se ganham jogando: não se compram com Diamantes."),
     );
     const diamantes = P.html("ul", "inv-lista");

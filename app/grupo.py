@@ -895,8 +895,17 @@ class GrupoService:
         No fim da campanha, o item de recompensa vai para a mochila e as escolhas sobre os Ecos para a ficha."""
         sufixo = f":{indice}" if len(campanha.atos) > 1 else ""
         item = item_por_id(campanha.recompensa_item) if ultimo and campanha.recompensa_item else None
+        from app.progressao import marcar_conclusao, rank_por_nivel, recompensa_de_conclusao, vezes_concluido
+
+        roteiro_ato = campanha.atos[indice].script if indice < len(campanha.atos) else None
+        rank_ato = rank_por_nivel((roteiro_ato.recommended_level if roteiro_ato else None) or campanha.recommended_level)
+        chave_ato = roteiro_ato.id if roteiro_ato else f"{campanha.id}:{indice}"
         for uid, ficha in fichas.items():
-            sheet = recompute_pe(grant_xp(ficha.sheet or {}, 300, ficha.attributes["vigor"]), ficha.attributes)
+            # XP e Runas pelo rank da noite (plano de progressão, fase 2), conforme o nível de cada herói.
+            premio = recompensa_de_conclusao(rank_ato, "grupo", int((ficha.sheet or {}).get("nivel") or 1),
+                                             vezes_concluido(ficha.sheet or {}, chave_ato))
+            sheet = recompute_pe(grant_xp(ficha.sheet or {}, premio["xp"], ficha.attributes["vigor"]), ficha.attributes)
+            sheet = marcar_conclusao(sheet, chave_ato)
             # Guilda: o ato vencido em grupo conta como missão do rank dele (uma vez por herói e por ato).
             if indice < len(campanha.atos):
                 from app.guilda import rank_por_nivel, registrar_feitos
@@ -913,7 +922,8 @@ class GrupoService:
                 sheet["memoriasGrupo"] = memorias[-20:]
             ficha.sheet = sheet
             self.store.update_character_sheet(ficha)
-            pagar_recompensa(self.store, character_id=ficha.id, user_id=uid, tipo="missao", missao_id=f"grupo:{grupo_id}:{uid}{sufixo}", now=now)
+            pagar_recompensa(self.store, character_id=ficha.id, user_id=uid, tipo="missao", missao_id=f"grupo:{grupo_id}:{uid}{sufixo}", now=now,
+                             runas=premio["runas"])
             if item is not None:
                 def entregar(mochila, nome=item["nome"]):
                     inventario = list(mochila.get("inventario") or [])
