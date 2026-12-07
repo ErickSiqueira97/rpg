@@ -35,6 +35,7 @@ from app.fila_provedores import chave_de_uso, repartir_uso
 from app.llm import LiteLLMGateway, build_gateway, build_spec, carregar_litellm, log_startup, slots_do_painel
 from app.missions import CATALOG as MISSIONS_CATALOG
 from app.missions import STARTER, mission_by_id
+from app import guilda
 from app.sagas import SAGAS, aplicar_entrada, contexto_campanha, memoria_inicial, pode_jogar
 from app.sagas import publica as publica_saga
 from app.mapas import POS_NO_MUNDO, mapa_da_missao, mapa_da_saga, objetivo_do_marco
@@ -1004,7 +1005,7 @@ def create_app(
         for key in ("nivel", "xp", "estagio", "ritoPronto", "treinoDia", "treinoXp", "pendente",
                     # Plano de poderes: o que a história deu não some no respec.
                     "fontes", "marcas", "votos", "usosDia", "chamadoDia", "locaisRevelados", "reacoes", "favorPendente",
-                    "habilidades", "tecnicasConcedidas", "feitos", "bussolaDecisao",
+                    "habilidades", "tecnicasConcedidas", "feitos", "bussolaDecisao", "guilda",
                     "arquetipoKit", "kitPoderesRecebido", "recompensasPoder"):
             if key in old_sheet:
                 sheet[key] = old_sheet[key]
@@ -1266,6 +1267,18 @@ def create_app(
             return _erro(404, "nao_encontrado", "Ficha não encontrada.")
         return _cidade_payload(character)
 
+    @app.get("/api/personagens/{character_id}/guilda")
+    async def guilda_do_heroi(character_id: str, request: Request):
+        """Rank da Guilda do herói: o gravado (ou "sem rank"), a conta da Balança e o que falta. Só lê."""
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        character = store.get_character(user.id, character_id)
+        if character is None:
+            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
+        aventuras = store.aventuras_do_personagem(user.id, character_id)
+        return guilda.publico(character.sheet or {}, character.attributes, aventuras)
+
     @app.post("/api/personagens/{character_id}/mochila/vista")
     async def mochila_vista(character_id: str, request: Request):
         """A pessoa abriu a mochila: os itens deixam de ter o selo "Novo"."""
@@ -1516,6 +1529,12 @@ def create_app(
         world["eventos"] = events[-40:]
         store.save_world(user.id, saga_id, world)
         store.return_satchel(user.id, saga_id, merge_satchel)
+        # Guilda: abandono feito pelo jogador fica no registro (o destravar do ADM não passa por aqui).
+        roteiro_abandono = mission_by_id(str(memory.get("roteiroId") or world.get("roteiroId") or ""))
+        if roteiro_abandono is not None and memory.get("personagemId"):
+            store.registrar_feitos_guilda(user.id, memory["personagemId"], [
+                {"tipo": "abandono", "id": saga_id, "nome": roteiro_abandono.title,
+                 "rank": guilda.rank_por_nivel(roteiro_abandono.recommended_level)}])
         return {"ok": True, "linhas": ["Missão abandonada, sem recompensa. O herói volta à cidade com a vida cheia e o que ficou na mochila voltou para a ficha."],
                 "mundo": mundo_publico(world)}
 
