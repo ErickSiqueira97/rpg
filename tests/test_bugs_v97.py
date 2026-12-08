@@ -263,7 +263,11 @@ def test_linha_da_tecnica_mostra_ca_no_ataque_e_cd_so_na_salvaguarda(monkeypatch
     if (TECNICAS[tecnica_id].get("efeito") or {}).get("lacre"):
         world["inimigos"][0]["vida"] = 10
     intent = {**TECNICA, "circulo": int(TECNICAS[tecnica_id].get("circulo") or 0)}
-    res = turno(f"uso {TECNICAS[tecnica_id]['nome']} no guarda", ficha(via=via, deck=[tecnica_id], nivel=5), world, intent=intent)
+    from app.techniques import nivel_do_circulo
+
+    # Círculos 4 e 5 (plano de progressão) pedem nível mais alto que o 5.
+    nivel = max(5, nivel_do_circulo(ficha(via=via, deck=[tecnica_id], nivel=5), intent["circulo"]) or 5)
+    res = turno(f"uso {TECNICAS[tecnica_id]['nome']} no guarda", ficha(via=via, deck=[tecnica_id], nivel=nivel), world, intent=intent)
     linha = next(l for l in res["linhas"] if l.startswith("✨ Técnica"))
     if _modo(tecnica_id) == "ataque":
         assert "contra CA " in linha and "CD" not in linha, linha
