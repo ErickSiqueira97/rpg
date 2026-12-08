@@ -291,6 +291,186 @@
    "arte": "/static/img/itens/pergaminhos/pergaminho-magia-gravidade",
    "origem": "pergaminho do site (ideal: ícone do efeito)",
    "todo": false
+  },
+  "folego_selo_tempestade": {
+   "arte": null,
+   "provisorio": "tempestade",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "folego_lamina_vendaval": {
+   "arte": null,
+   "provisorio": "vendaval",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "folego_selo_sol": {
+   "arte": null,
+   "provisorio": "sol_nascente",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "aura_punho_partemuros": {
+   "arte": null,
+   "provisorio": "partemuros",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "aura_couraca": {
+   "arte": null,
+   "provisorio": "couraca",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "aura_onda_sismica": {
+   "arte": null,
+   "provisorio": "sismo",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "grimorio_bola_brasa": {
+   "arte": null,
+   "provisorio": "bola_brasa",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "grimorio_muralha_gelo": {
+   "arte": null,
+   "provisorio": "muralha",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "grimorio_cadeia_relampagos": {
+   "arte": null,
+   "provisorio": "cadeia",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "trans_pele_pedra": {
+   "arte": null,
+   "provisorio": "pedra",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "trans_chao_engole": {
+   "arte": null,
+   "provisorio": "fenda",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "trans_dissolucao": {
+   "arte": null,
+   "provisorio": "dissolucao",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "rancor_peso_culpa": {
+   "arte": null,
+   "provisorio": "culpa",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "rancor_coro_lamentos": {
+   "arte": null,
+   "provisorio": "coro",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "rancor_sentenca": {
+   "arte": null,
+   "provisorio": "sentenca",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "fe_bencao_restauradora": {
+   "arte": null,
+   "provisorio": "bencao",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "fe_coluna_luz": {
+   "arte": null,
+   "provisorio": "coluna",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "fe_milagre": {
+   "arte": null,
+   "provisorio": "milagre",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "engenho_torreta": {
+   "arte": null,
+   "provisorio": "torreta",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "engenho_escudo_bobinas": {
+   "arte": null,
+   "provisorio": "bobinas",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "engenho_bombarda": {
+   "arte": null,
+   "provisorio": "bombarda",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "sangue_sede_rubra": {
+   "arte": null,
+   "provisorio": "sede",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "sangue_coracao_incansavel": {
+   "arte": null,
+   "provisorio": "incansavel",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "sangue_furia_escarlate": {
+   "arte": null,
+   "provisorio": "furia",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "culinaria_banquete": {
+   "arte": null,
+   "provisorio": "banquete",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "culinaria_pimenta_dragao": {
+   "arte": null,
+   "provisorio": "pimenta_dragao",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "culinaria_prato_mestre": {
+   "arte": null,
+   "provisorio": "prato_mestre",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "energia_rajada": {
+   "arte": null,
+   "provisorio": "rajada",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "energia_barreira": {
+   "arte": null,
+   "provisorio": "barreira",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "energia_torrente": {
+   "arte": null,
+   "provisorio": "torrente",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
   }
  },
  "vias": {
