@@ -347,6 +347,10 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
     from app.engine.resolve import ATTACK_WORDS, MOVE_WORDS
 
     patch = dict(patch or {})
+    if isinstance(world.get("prova"), dict):
+        # Prova da Guilda: etapas, conclusão e decisão são só do motor (app/engine/prova.py).
+        for chave in ("marcos", "objetivoStatus", "objetivo_status"):
+            patch.pop(chave, None)
     folded = _fold_text(player_text or "")
     moved = abertura or re.search(MOVE_WORDS, folded) is not None
     aggressive = re.search(ATTACK_WORDS, folded) is not None or re.search(_PROVOKE_WORDS, folded) is not None

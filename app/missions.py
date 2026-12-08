@@ -133,6 +133,10 @@ def mission_by_id(script_id: str | None) -> MissionScript | None:
         return None
     if script_id in CATALOG:
         return CATALOG[script_id]
+    from app.engine.prova import PROVA
+
+    if script_id == PROVA.id:
+        return PROVA
     from app.sagas import ATOS
 
     return ATOS.get(script_id)

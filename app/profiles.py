@@ -260,12 +260,22 @@ class ProfileService:
             "classeId": sheet.get("classeId"),
             "subclasse": sheet.get("subclasse"),
             "retrato": sheet.get("retrato"),
+            # Guilda: rank e Crônica (as escolhas que a Guilda registrou) são públicos, como o resto do perfil.
+            "guilda": _guilda_do_perfil(sheet),
             "estatisticas": {
                 "missoesConcluidas": missions,
                 "semLuta": peaceful,
                 **stats,
             },
         }
+
+
+def _guilda_do_perfil(sheet: dict) -> dict:
+    from app.guilda import GUILDA, estado
+
+    atual = estado(sheet)
+    return {"guilda": GUILDA, "rank": atual["rank"], "motivo": atual["motivo"],
+            "cronica": [c.get("texto") for c in atual["cronica"][-10:] if c.get("texto")]}
 
 
 # ---------------------------------------------------------------------------
