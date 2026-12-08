@@ -247,6 +247,40 @@ def resolve_action(
     abertura: bool,
     now: int,
 ) -> dict:
+    """Resolve a ação do jogador. Na Prova da Guilda, as etapas sem luta são do motor da Prova
+    (app/engine/prova.py) e a luta contra o Boneco de Aferição é a de sempre, com o não letal depois."""
+    from app.engine import prova
+
+    if abertura or not prova.eh_prova(world) or not isinstance(world.get("prova"), dict):
+        return _resolve_action_padrao(character=character, world=world, action=action, intent=intent, seed=seed,
+                                      mode=mode, profile=profile, abertura=abertura, now=now)
+    copia = json.loads(json.dumps(world))
+    sheet = json.loads(json.dumps(character.sheet or {}))
+    with registrar_dados() as registro:
+        res = prova.antes(character, copia, sheet, action, seed)
+    if res is not None:
+        _mark_engine_progress(res.get("mundo") or {})
+        res["mesa"] = montar_pedido(registro, seed, res.get("rolagem"))
+        return res
+    res = _resolve_action_padrao(character=character, world=world, action=action, intent=intent, seed=seed,
+                                 mode=mode, profile=profile, abertura=abertura, now=now)
+    if isinstance(res.get("mundo"), dict):
+        prova.depois(res["mundo"], res)
+    return res
+
+
+def _resolve_action_padrao(
+    *,
+    character,
+    world: dict,
+    action: str,
+    intent: dict,
+    seed: str,
+    mode: str,
+    profile: str,
+    abertura: bool,
+    now: int,
+) -> dict:
     pre_lines: list[str] = []
     if not abertura and action:
         # Estado mecânico de objetos e alcance de diálogo vem antes da rolagem (app/engine/objetos.py).
