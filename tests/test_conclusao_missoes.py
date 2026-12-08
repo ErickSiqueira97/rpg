@@ -122,7 +122,8 @@ def test_ataque_com_alvo_acorda_o_unico_inimigo_mas_nao_um_npc():
 # ---------- Segunda missão ----------
 
 def test_segunda_missao_no_catalogo_com_marcos_proprios():
-    assert set(CATALOG) == {"farol-de-vespera", "livro-do-sal"}
+    # As duas missões curtas de sempre; o resto do catálogo são os contratos da Guilda (Fase 2b).
+    assert {k for k, v in CATALOG.items() if not v.contrato} == {"farol-de-vespera", "livro-do-sal"}
     world = initial_world(_hero(), SAL)
     assert world["roteiroId"] == "livro-do-sal"
     assert [item["id"] for item in world["marcosConclusao"]] == ["ladraoIdentificado", "suspeitoVencido", "destinoDoLivro"]
@@ -139,7 +140,7 @@ async def test_segunda_missao_pela_api(tmp_path):
     app = create_app(Settings(database_path=str(tmp_path / "rpg.sqlite"), fake=True, moderation="off"))
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
         missoes = (await client.get("/api/missoes")).json()["missoes"]
-        assert [item["id"] for item in missoes] == ["farol-de-vespera", "livro-do-sal"]
+        assert [item["id"] for item in missoes][:2] == ["farol-de-vespera", "livro-do-sal"]  # depois, os contratos
         token = (await client.post("/api/cadastro", json={"usuario": "rizzo", "senha": "segredo"})).json()["token"]
         headers = {"Authorization": f"Bearer {token}"}
         sheet = {"nome": "Rizzo", "origem": "Porto", "arquetipo": "Errante", "conceito": "",

@@ -1,0 +1,329 @@
+"""Contratos da Guilda do Arremate (Guilda, Fase 2b): 9 missões curtas, de E até A.
+
+Cada contrato é uma missão curta no formato das que já existem (roteiro, 3 marcos, inimigo final e mapa em
+data/mapas/missao-<id>.json). A diferença está nos campos da Guilda:
+- rank_minimo: o rank do contrato. A trava vale para todo herói, inclusive o antigo (contrato=True).
+- O XP não fica no roteiro: vem da tabela por rank do motor (app/progressao.py, quando existir), nunca
+  de um valor fixo aqui.
+- final_enemy_stats: a ficha do chefe à altura do rank (ataque, dados e tipo de dano). Vida e CA ficam
+  dentro da faixa do nível recomendado (app/validar_historias.py); o resto do perigo está no dano.
+
+Rank S não tem contrato nesta rodada (decisão da Fase 0).
+"""
+
+from __future__ import annotations
+
+from app.missions import CATALOG, MissionScript
+
+_ENTREGA = ("Quitéria Alinhavo entrega o contrato no balcão da Guilda do Arremate e diz o que a Balança de "
+            "Aferição vai conferir na volta.")
+
+
+def _abertura(texto: str) -> str:
+    return (f"Abra o contrato agora. {texto} Mostre o lugar e quem pediu ajuda. Não decida a ação do protagonista "
+            "e não comece o combate.")
+
+
+HORTO = MissionScript(
+    id="contrato-horto-borrado",
+    kind="missao",
+    title="Os coelhos-de-tinta do Horto Borrado",
+    place="Horto Borrado, Aquarela",
+    objective="Descobrir o que está fazendo os coelhos-de-tinta devorarem o Horto Borrado e decidir o destino do ninho.",
+    beats=(
+        _ENTREGA + " O pedido é de Dalva Gamboge, horticultora de Aquarela: os canteiros de cor estão sendo roídos.",
+        "No Horto Borrado, as flores perderam a cor em faixas. Coelhos feitos de tinta escorrida saltam entre os "
+        "canteiros e deixam pegadas que mancham a terra.",
+        "Seguindo as manchas, a causa aparece: uma bica de tinta crua vazou de um cano rachado e engordou a ninhada. "
+        "Achar a rachadura pede observação, conversa com Dalva ou seguir as pegadas.",
+        "A Lebre Borrão, a maior da ninhada, guarda a bica e ataca quem chega perto. Pode ser vencida, afugentada "
+        "com água limpa ou atraída para longe com cor fresca.",
+        "Com a Lebre superada, falta decidir o ninho: lacrar a bica e deixar a ninhada sumir, mudar o ninho para o "
+        "riacho de cor fora do horto ou entregar a ninhada aos aquarelistas para estudo.",
+    ),
+    span="cerca de 8 a 12 turnos",
+    recommended_level=2,
+    rank_minimo="E",
+    contrato=True,
+    final_enemy=("lebre_borrao", "Lebre Borrão", 18, 12),
+    final_enemy_stats=(("ataque", 3), ("dado", 6), ("danoMod", 1), ("tipoDano", "perfurante")),
+    markers=(
+        ("bicaAchada", "Bica de tinta crua achada", "narrativo"),
+        ("lebreSuperada", "Lebre Borrão superada", "inimigo"),
+        ("destinoDoNinho", "Destino do ninho decidido", "final"),
+    ),
+    ambiente=(("luz", "claro"), ("cobertura", "parcial")),
+    abertura=_abertura("O herói chega ao Horto Borrado com o contrato de Dalva Gamboge na mão."),
+)
+
+FEIRA = MissionScript(
+    id="contrato-feira-horas-vagas",
+    kind="missao",
+    title="Entrega na Feira das Horas Vagas",
+    place="Feira das Horas Vagas, Metrônomo",
+    objective="Levar o relógio de bolso lacrado de Teodoro Ponteiro até a Feira das Horas Vagas e decidir a quem entregá-lo.",
+    beats=(
+        _ENTREGA + " Teodoro Ponteiro, relojoeiro idoso, precisa que um relógio lacrado chegue à feira antes do "
+        "sino das seis.",
+        "O caminho passa pelo Viaduto das Engrenagens, onde o tempo anda mais devagar. Quem corre demais lá dentro "
+        "chega atrasado.",
+        "Na feira, duas pessoas dizem ser o destinatário: Lina Corda, neta de Teodoro, e um homem de luvas cinza que "
+        "conhece o lacre bem demais. Descobrir quem mente pede conversa, observação do lacre ou seguir um deles.",
+        "O Ladrão de Minutos, ladrão de feira com um apito que congela os relógios, tenta tomar a encomenda. Pode "
+        "ser vencido, desmascarado diante dos feirantes ou despistado no meio da multidão.",
+        "Com o ladrão superado, falta decidir o relógio: entregar a Lina, devolver a Teodoro com a história ou "
+        "abrir o lacre para ver o que vale tanto.",
+    ),
+    span="cerca de 8 a 12 turnos",
+    recommended_level=2,
+    rank_minimo="E",
+    contrato=True,
+    final_enemy=("ladrao_minutos", "Ladrão de Minutos", 16, 13),
+    final_enemy_stats=(("ataque", 3), ("dado", 6), ("danoMod", 1), ("tipoDano", "cortante")),
+    markers=(
+        ("destinatarioCerto", "Destinatário verdadeiro descoberto", "narrativo"),
+        ("ladraoSuperado", "Ladrão de Minutos superado", "inimigo"),
+        ("destinoDoRelogio", "Destino do relógio decidido", "final"),
+    ),
+    ambiente=(("luz", "claro"), ("cobertura", "parcial"), ("ruido", "alto")),
+    abertura=_abertura("O herói sai do balcão com o relógio lacrado de Teodoro Ponteiro."),
+)
+
+NINHO = MissionScript(
+    id="contrato-ninho-raso",
+    kind="missao",
+    title="O ninho raso do Avesso",
+    place="Ninho Raso, Salinas do Relento",
+    objective="Descer ao Ninho Raso, uma masmorra pequena que abriu nas Salinas do Relento, e decidir o que fazer com o núcleo dela.",
+    beats=(
+        _ENTREGA + " Uma masmorra rasa abriu ao lado do Poço do Avesso. Ninguém se feriu ainda, mas ela cresce "
+        "um palmo por noite.",
+        "Na entrada, os degraus descem e o corpo sente que sobe. Bichos de sal cristalizado guardam os corredores e "
+        "fogem da luz.",
+        "No meio do ninho, uma rachadura pulsa. Entender por que a masmorra cresce pede investigar os cristais, "
+        "ouvir o ritmo da rachadura ou seguir os bichos até a fonte.",
+        "A Matriarca de Sal Torto, uma criatura de cristal do tamanho de um cavalo, defende o núcleo. Pode ser "
+        "vencida, contornada pelo teto de cristal ou acalmada com o mesmo ritmo da rachadura.",
+        "Com a Matriarca superada, falta decidir o núcleo: quebrar e fechar a masmorra, lacrar para a Ordem do "
+        "Limiar estudar ou levar um fragmento para a Guilda.",
+    ),
+    span="cerca de 10 a 14 turnos",
+    recommended_level=3,
+    rank_minimo="D",
+    contrato=True,
+    final_enemy=("matriarca_sal_torto", "Matriarca de Sal Torto", 30, 13),
+    final_enemy_stats=(("ataque", 4), ("dado", 8), ("danoMod", 2), ("tipoDano", "perfurante")),
+    markers=(
+        ("causaDoNinho", "Causa do crescimento descoberta", "narrativo"),
+        ("matriarcaSuperada", "Matriarca de Sal Torto superada", "inimigo"),
+        ("destinoDoNucleo", "Destino do núcleo decidido", "final"),
+    ),
+    ambiente=(("luz", "penumbra"), ("cobertura", "parcial")),
+    abertura=_abertura("O herói chega à boca do Ninho Raso, nas Salinas do Relento."),
+)
+
+ESTRADA = MissionScript(
+    id="contrato-estrada-de-brasa",
+    kind="missao",
+    title="Os salteadores da Estrada de Brasa",
+    place="Estrada de Brasa, Cinzário",
+    objective="Acabar com os assaltos na Estrada de Brasa e decidir o destino do bando de salteadores.",
+    beats=(
+        _ENTREGA + " Vesta Rescaldo, bibliotecária de Cinzário, manda dizer que as caravanas de livros estão "
+        "sendo roubadas na Estrada de Brasa.",
+        "A estrada atravessa um campo de cinza quente. As carroças queimadas mostram que os salteadores só levam "
+        "livros e deixam o resto.",
+        "O esconderijo fica num arquivo desabado. Descobrir por que o bando quer livros pede interrogar um "
+        "carroceiro, examinar os volumes abandonados ou seguir as pegadas de cinza.",
+        "Brasão Varreira, chefe do bando, defende o arquivo com uma corrente em brasa. Pode ser vencido, convencido "
+        "(o bando rouba livros para trocar por comida) ou cercado com ajuda dos carroceiros.",
+        "Com Brasão superado, falta decidir o bando: entregar à guarda de Cinzário, deixar que troquem trabalho "
+        "por comida na biblioteca de Vesta ou expulsá-los da estrada.",
+    ),
+    span="cerca de 10 a 14 turnos",
+    recommended_level=4,
+    rank_minimo="D",
+    contrato=True,
+    final_enemy=("brasao_varreira", "Brasão Varreira", 38, 14),
+    final_enemy_stats=(("ataque", 5), ("dado", 8), ("danoMod", 3), ("tipoDano", "fogo")),
+    markers=(
+        ("motivoDoBando", "Motivo dos assaltos descoberto", "narrativo"),
+        ("brasaoSuperado", "Brasão Varreira superado", "inimigo"),
+        ("destinoDoBando", "Destino do bando decidido", "final"),
+    ),
+    ambiente=(("luz", "claro"), ("cobertura", "parcial")),
+    abertura=_abertura("O herói chega à primeira carroça queimada da Estrada de Brasa."),
+)
+
+CONTRAPESO = MissionScript(
+    id="contrato-masmorra-contrapeso",
+    kind="missao",
+    title="A masmorra do Contrapeso",
+    place="Masmorra do Contrapeso, Metrônomo",
+    objective="Atravessar a masmorra do Contrapeso, que está parando os relógios do bairro, e decidir o que fazer com o pêndulo mestre.",
+    beats=(
+        _ENTREGA + " No Metrônomo, um bairro inteiro perde uma hora por dia desde que a masmorra do Contrapeso "
+        "abriu debaixo da torre do sino.",
+        "Lá dentro, salas que giram como engrenagens e corredores que só ficam abertos enquanto o pêndulo vai. "
+        "Quem para no lugar errado é empurrado de volta à entrada.",
+        "Para chegar ao fundo é preciso entender o ritmo: medir o vai e vem, ler as marcas dos antigos relojoeiros "
+        "ou seguir o som do contrapeso.",
+        "O Autômato do Contrapeso, guardião de bronze, protege o pêndulo mestre. Pode ser vencido, travado com uma "
+        "peça na engrenagem certa ou enganado com o ritmo falso.",
+        "Com o Autômato superado, falta decidir o pêndulo mestre: parar de vez e fechar a masmorra, devolver ao "
+        "bairro a hora roubada ou entregar o pêndulo ao Cobrador de Horas, que oferece pagar bem.",
+    ),
+    span="cerca de 12 a 15 turnos",
+    recommended_level=6,
+    rank_minimo="C",
+    contrato=True,
+    final_enemy=("automato_contrapeso", "Autômato do Contrapeso", 55, 15),
+    final_enemy_stats=(("ataque", 6), ("dado", 10), ("danoMod", 3), ("tipoDano", "contundente"),
+                       ("resistencias", ("perfurante",))),
+    markers=(
+        ("ritmoEntendido", "Ritmo da masmorra entendido", "narrativo"),
+        ("automatoSuperado", "Autômato do Contrapeso superado", "inimigo"),
+        ("destinoDoPendulo", "Destino do pêndulo mestre decidido", "final"),
+    ),
+    ambiente=(("luz", "penumbra"), ("cobertura", "parcial"), ("ruido", "alto")),
+    abertura=_abertura("O herói desce a escada sob a torre do sino, até a porta da masmorra do Contrapeso."),
+)
+
+VALE = MissionScript(
+    id="contrato-vale-desbotado",
+    kind="missao",
+    title="A fera do Vale Desbotado",
+    place="Vale Desbotado, Aquarela",
+    objective="Caçar a fera que está desbotando o Vale de Aquarela e decidir o destino do que ela carrega.",
+    beats=(
+        _ENTREGA + " Os aquarelistas do Vale pedem ajuda: um rebanho inteiro ficou cinza numa noite, e as aldeias "
+        "estão perdendo a cor de casa em casa.",
+        "O Vale está pela metade: de um lado, cores vivas; do outro, tudo em cinza. Animais e plantas desbotados "
+        "ficam lentos e tristes.",
+        "As trilhas levam a uma gruta. Descobrir o que a fera quer pede ouvir os aquarelistas, examinar o que ficou "
+        "cinza ou seguir o rastro de cor que some.",
+        "A Corça Desbotada, enorme e silenciosa, carrega no peito a cor roubada. Pode ser vencida, acalmada com uma "
+        "cor que ela não tem ou encurralada no fundo da gruta.",
+        "Com a Corça superada, falta decidir a cor roubada: devolver às aldeias, deixar com a Corça para ela não "
+        "morrer de fome ou levar à Guilda como prova.",
+    ),
+    span="cerca de 12 a 15 turnos",
+    recommended_level=7,
+    rank_minimo="C",
+    contrato=True,
+    final_enemy=("corca_desbotada", "Corça Desbotada", 65, 15),
+    final_enemy_stats=(("ataque", 6), ("dado", 8), ("qtdDados", 2), ("danoMod", 3), ("tipoDano", "necrotico")),
+    markers=(
+        ("vontadeDaFera", "O que a fera quer descoberto", "narrativo"),
+        ("corcaSuperada", "Corça Desbotada superada", "inimigo"),
+        ("destinoDaCor", "Destino da cor roubada decidido", "final"),
+    ),
+    ambiente=(("luz", "claro"), ("cobertura", "parcial")),
+    abertura=_abertura("O herói chega à linha onde o Vale Desbotado perde a cor."),
+)
+
+POCO = MissionScript(
+    id="contrato-poco-segundo",
+    kind="missao",
+    title="O fundo do Poço Segundo",
+    place="Poço Segundo, Avesso",
+    objective="Descer ao fundo do Poço Segundo, a masmorra profunda que nasceu ao lado do Poço do Avesso, e decidir o que fazer com o coração dela.",
+    beats=(
+        _ENTREGA + " A Ordem do Limiar perdeu contato com uma equipe de três batedores no Poço Segundo. O contrato "
+        "é de rank B: o fundo já matou gente.",
+        "O Poço desce em espiral, com andares que se repetem com uma diferença de cada vez. Os batedores deixaram "
+        "marcas de giz que mudam de lugar.",
+        "Achar o caminho certo pede comparar os andares repetidos, ler as marcas de giz ou encontrar um dos "
+        "batedores, perdido e confuso, que lembra parte do caminho.",
+        "No fundo, o Guardião do Segundo Fundo, um eco gigante do primeiro explorador que morreu ali, defende o "
+        "coração da masmorra. Pode ser vencido, convencido de que já morreu ou contornado pela espiral invertida.",
+        "Com o Guardião superado, falta decidir o coração do Poço: quebrar e fechar a masmorra para sempre, lacrar "
+        "para a Ordem ou deixar aberto, porque ele está segurando o Poço do Avesso no lugar.",
+    ),
+    span="cerca de 12 a 16 turnos",
+    recommended_level=9,
+    rank_minimo="B",
+    contrato=True,
+    final_enemy=("guardiao_segundo_fundo", "Guardião do Segundo Fundo", 90, 16),
+    final_enemy_stats=(("ataque", 7), ("dado", 10), ("qtdDados", 2), ("danoMod", 4), ("tipoDano", "psiquico"),
+                       ("resistencias", ("necrotico",))),
+    markers=(
+        ("caminhoDoFundo", "Caminho do fundo encontrado", "narrativo"),
+        ("guardiaoFundoSuperado", "Guardião do Segundo Fundo superado", "inimigo"),
+        ("destinoDoCoracao", "Destino do coração do Poço decidido", "final"),
+    ),
+    ambiente=(("luz", "escuro"), ("cobertura", "parcial")),
+    abertura=_abertura("O herói está na borda do Poço Segundo, onde a corda dos batedores desce e some."),
+)
+
+TORRES = MissionScript(
+    id="contrato-torres-de-cinza",
+    kind="missao",
+    title="O cerco às Torres de Cinza",
+    place="Torres de Cinza, Cinzário",
+    objective="Quebrar o cerco às Torres de Cinza, a última cidade de pé em Cinzário, e decidir o destino de quem o comanda.",
+    beats=(
+        _ENTREGA + " As Torres de Cinza, onde vivem os sobreviventes de Cinzário, estão cercadas há nove dias. O "
+        "contrato é de rank B: a cidade inteira depende dele.",
+        "Os sitiantes são cinzentos que andam em fila, sem cansar. Eles não atacam os muros: esperam que a comida "
+        "acabe lá dentro.",
+        "Para quebrar o cerco é preciso descobrir quem os comanda: espiar o acampamento, interrogar um cinzento "
+        "que ainda lembra o próprio nome ou ler os registros da cidade sobre o primeiro cerco.",
+        "O Marechal de Fuligem, comandante dos cinzentos, um antigo defensor das Torres que nunca aceitou a queda, "
+        "comanda de uma torre de vigia. Pode ser vencido, convencido de que a guerra acabou ou isolado da tropa.",
+        "Com o Marechal superado, falta decidir o destino dele: entregar à justiça das Torres, deixar que lidere "
+        "os cinzentos na reconstrução ou deixá-lo descansar de vez.",
+    ),
+    span="cerca de 12 a 16 turnos",
+    recommended_level=10,
+    rank_minimo="B",
+    contrato=True,
+    final_enemy=("marechal_fuligem", "Marechal de Fuligem", 100, 17),
+    final_enemy_stats=(("ataque", 8), ("dado", 10), ("qtdDados", 2), ("danoMod", 5), ("tipoDano", "cortante")),
+    markers=(
+        ("comandoDescoberto", "Quem comanda o cerco descoberto", "narrativo"),
+        ("marechalSuperado", "Marechal de Fuligem superado", "inimigo"),
+        ("destinoDoMarechal", "Destino do Marechal decidido", "final"),
+    ),
+    ambiente=(("luz", "penumbra"), ("cobertura", "parcial")),
+    abertura=_abertura("O herói chega à colina de onde se vê o cerco às Torres de Cinza."),
+)
+
+FENDA = MissionScript(
+    id="contrato-fenda-rubra",
+    kind="missao",
+    title="A ninhada da Fenda Rubra",
+    place="Fenda Rubra, no Rasgo",
+    objective="Entrar na Fenda Rubra, onde um dragão jovem fez ninho num rasgo do Véu, e decidir o destino da ninhada.",
+    beats=(
+        _ENTREGA + " A Fenda Rubra é um rasgo do Véu que não fechou. Um dragão jovem fez ninho lá dentro, e as "
+        "aldeias perto da Fenda já perderam três celeiros para o fogo. Contrato de rank A.",
+        "O caminho até o ninho é de pedra quente e ar que treme. O chão guarda ossos de quem tentou antes e as "
+        "marcas do fogo mostram onde o dragão gosta de pousar.",
+        "Antes do ninho, é preciso entender o dragão: ler as marcas de fogo, ouvir os aldeões que o viram nascer "
+        "ou achar a casca do ovo, que mostra que ele veio de outro mundo pelo rasgo.",
+        "A Rubra, dragoa jovem de escamas cor de brasa, defende a ninhada com fogo e garras. Pode ser vencida, "
+        "convencida a voltar pelo rasgo com os filhotes ou atraída para longe do ninho.",
+        "Com a Rubra superada, falta decidir a ninhada: devolver os ovos pelo rasgo antes que ele feche, entregar "
+        "à Ordem do Limiar ou deixá-los onde estão, sob a guarda da Guilda.",
+    ),
+    span="cerca de 14 a 18 turnos",
+    recommended_level=13,
+    rank_minimo="A",
+    contrato=True,
+    final_enemy=("rubra", "Rubra, a dragoa jovem", 130, 18),
+    final_enemy_stats=(("ataque", 10), ("dado", 10), ("qtdDados", 3), ("danoMod", 6), ("tipoDano", "fogo"),
+                       ("resistencias", ("fogo",))),
+    markers=(
+        ("origemDoDragao", "Origem do dragão descoberta", "narrativo"),
+        ("rubraSuperada", "Rubra superada", "inimigo"),
+        ("destinoDaNinhada", "Destino da ninhada decidido", "final"),
+    ),
+    ambiente=(("luz", "claro"), ("cobertura", "parcial")),
+    abertura=_abertura("O herói chega à borda da Fenda Rubra, onde o ar treme de calor."),
+)
+
+CONTRATOS: tuple[MissionScript, ...] = (HORTO, FEIRA, NINHO, ESTRADA, CONTRAPESO, VALE, POCO, TORRES, FENDA)
+
+for _contrato in CONTRATOS:
+    CATALOG[_contrato.id] = _contrato
