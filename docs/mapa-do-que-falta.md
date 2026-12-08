@@ -47,7 +47,7 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 - [x] Fase 2: quadro de missões por rank (`rank_minimo` em toda missão) — PR #60.
 - [x] Fase 3: a Prova da Guilda como primeira missão — PR #63.
 - [x] Fase 2b: 9 contratos da Guilda (2 E, 2 D, 2 C, 2 B, 1 A; nenhum S ainda) — PR #65.
-- [ ] Fase 4: subir e cair de rank.
+- [x] Fase 4: subir e cair de rank (reavaliação no balcão, queda por derrotas, abandonos e inatividade, histórico) — PR #71.
 - [ ] Fase 5: balanceamento e playtest de E até A.
 - [x] Amarrar rank a faixa de nível: travas D 3, C 5, B 8, A 11, S 17 (faixas do SRD 5.2) — PR #58.
 
