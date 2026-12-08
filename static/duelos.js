@@ -839,7 +839,11 @@
         ["Missões concluídas", e.missoesConcluidas + (e.semLuta ? " (" + e.semLuta + " sem lutar)" : "")],
         ["Duelos", e.duelos + " (" + e.vitorias + " V · " + e.derrotas + " D)"],
         ["Vitórias ranqueadas", e.vitoriasRanqueadas],
+        ["Rank da Guilda", (c.guilda && c.guilda.rank) || "Sem rank"],
       ]);
+      const cronica = (c.guilda && c.guilda.cronica) || [];
+      $("#pp-cronica").replaceChildren(...cronica.map((texto) => el("li", { textContent: texto })));
+      $("#pp-cronica-secao").hidden = !cronica.length;
       const dialog = $("#personagem-perfil-dialog");
       if (!dialog.open) dialog.showModal();
     } catch (error) {

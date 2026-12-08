@@ -18,6 +18,7 @@ import time
 from app.engine.math import ATTRIBUTES, modifier
 
 GUILDA = "Guilda do Arremate"
+ID_PROVA = "prova-da-guilda"
 RANKS = ("E", "D", "C", "B", "A", "S")
 TETO_PROVA = "B"
 
@@ -98,6 +99,8 @@ def estado(sheet: dict | None) -> dict:
         "feitos": [f for f in bruto.get("feitos") or [] if isinstance(f, dict) and f.get("tipo") in TIPOS_FEITO],
         # Herói criado já com a Guilda (Fase 3 em diante). Sem a marca = herói antigo: não perde acesso.
         "criadoNaGuilda": bool(bruto.get("criadoNaGuilda")),
+        # Crônica: as escolhas que a Guilda registrou (Prova, reavaliações), em frases curtas.
+        "cronica": [c for c in bruto.get("cronica") or [] if isinstance(c, dict)],
     }
 
 
@@ -198,6 +201,8 @@ def feitos_antigos(sheet: dict | None, aventuras: list[dict] | None = None) -> l
         script = mission_by_id(roteiro)
         if script is None or str(world.get("objetivoStatus") or "") not in {"concluida", "concluída"}:
             continue
+        if roteiro == ID_PROVA:
+            continue  # a Prova conta pelo próprio feito ("prova"), não como missão
         world = {**world, "roteiroId": roteiro}
         saida += feitos_da_missao(world, rank=rank_por_nivel(script.recommended_level), nome=script.title,
                                   tipo_missao=script.kind)
@@ -408,14 +413,16 @@ def publico(sheet: dict | None, attributes: dict | None, aventuras: list[dict] |
         "explicacao": atual["motivo"] if atual["rank"] else motivo(avaliacao, previa=True),
         "reavaliacaoDisponivel": bool(atual["rank"]) and indice(avaliacao["rankAlcancado"]) > indice(atual["rank"]),
         "feitos": feitos[-30:],
+        "cronica": atual["cronica"][-20:],
+        "prova": {"id": ID_PROVA, "feita": prova_feita(sheet), "disponivel": not prova_feita(sheet) and atual["rank"] is None},
     }
 
 
 # --------------------------------------------------------------------------- acesso às missões (Fase 2)
 
-# A Prova da Guilda entra na Fase 3. Até lá nenhum herói novo é marcado como "criado na Guilda", então a
-# trava de rank não alcança ninguém nas missões de hoje (sem a Prova, um herói novo nunca teria rank).
-PROVA_DISPONIVEL = False
+# Com a Prova da Guilda no jogo (Fase 3), todo herói novo nasce "criado na Guilda" e passa pela trava de rank.
+# Desligar volta ao comportamento da Fase 2 (ninguém novo é marcado).
+PROVA_DISPONIVEL = True
 
 
 def marcar_heroi_novo(sheet: dict | None) -> dict:
@@ -478,3 +485,34 @@ def rank_minimo_de_roteiro(script_id: str) -> tuple[str | None, bool, int]:
     if script is None:
         return None, False, 1
     return script.rank_minimo, bool(script.contrato), 1
+
+
+# --------------------------------------------------------------------------- a Prova (Fase 3)
+
+
+def prova_feita(sheet: dict | None) -> bool:
+    atual = estado(sheet)
+    return any(f.get("tipo") == "prova" for f in atual["feitos"])
+
+
+def aplicar_prova(sheet: dict | None, attributes: dict | None, aventuras: list[dict] | None, *, pontos: int,
+                  cronica: str = "", agora: int | None = None) -> tuple[dict, list[str]]:
+    """Resultado da Prova: grava o feito, calcula o rank inicial (teto B) e o histórico. Idempotente.
+
+    Devolve a ficha nova e as linhas que o salão mostra (e que o narrador recebe como fato)."""
+    if prova_feita(sheet):
+        return dict(sheet or {}), []
+    quando = int(agora if agora is not None else time.time())
+    novo = registrar_feitos(sheet, [{"tipo": "prova", "id": ID_PROVA, "nome": "A Prova da Guilda", "pontos": pontos}], quando)
+    av = rank_inicial(novo, attributes, aventuras)
+    texto = motivo(av)
+    novo = aplicar_rank(novo, av, motivo_texto=texto, agora=quando)
+    bruto = dict(novo["guilda"])
+    entradas = list(bruto.get("cronica") or [])
+    if cronica:
+        entradas.append({"em": quando, "texto": f"Prova da Guilda: {cronica}"})
+    entradas.append({"em": quando, "texto": f"Recebeu o rank {av['rankAlcancado']} da {GUILDA}."})
+    bruto["cronica"] = entradas[-MAX_HISTORICO:]
+    novo["guilda"] = bruto
+    linhas = [f"Quitéria Alinhavo lê a Balança de Aferição: rank {av['rankAlcancado']}. Prova: {pontos} de 6 pontos.", texto]
+    return novo, linhas

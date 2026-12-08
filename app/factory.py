@@ -1086,7 +1086,13 @@ def create_app(
         if not acesso_rank["liberada"]:
             return JSONResponse(status_code=409, content={"codigo": "rank_insuficiente", "mensagem": acesso_rank["motivo"],
                                                           "rankMinimo": acesso_rank["rankMinimo"], "faltam": acesso_rank["faltam"]})
+        if script.id == guilda.ID_PROVA and (guilda.prova_feita(character.sheet) or guilda.estado(character.sheet)["rank"]):
+            return _erro(409, "prova_feita", "Este herói já fez a Prova da Guilda. O rank agora muda por reavaliação.")
         world = new_saga_world(character, script)
+        if script.id == guilda.ID_PROVA:
+            from app.engine.prova import preparar as preparar_prova
+
+            preparar_prova(world, character.sheet or {})
         # Dificuldade escolhida antes de começar: Implacável = inimigos atacam o herói caído, +50% de XP.
         dificuldade = str(body.get("dificuldade") or "normal")
         world["dificuldade"] = dificuldade if dificuldade in DIFICULDADES else "normal"
@@ -1216,6 +1222,12 @@ def create_app(
             if character is None:
                 return _erro(404, "nao_encontrado", "Ficha não encontrada.")
         av = _avaliacao_do(character)
+        # Herói sem rank que ainda não fez a Prova: a Prova vem primeiro, marcada como sugerida.
+        sugerir_prova = guilda.PROVA_DISPONIVEL and character is not None and guilda.estado(character.sheet)["rank"] is None \
+            and not guilda.prova_feita(character.sheet)
+        from app.engine.prova import PROVA
+
+        roteiros = [PROVA, *MISSIONS_CATALOG.values()] if sugerir_prova else list(MISSIONS_CATALOG.values())
         return {
             "missoes": [
                 {
@@ -1236,8 +1248,9 @@ def create_app(
                                   for m in script.markers],
                     "mapa": mapa_da_missao(script.id),
                     "banner": banner_da_historia(script.id, script.title, script.place, script.objective),
+                    "sugerida": script is PROVA,
                 }
-                for script in MISSIONS_CATALOG.values()
+                for script in roteiros
             ]
         }
 

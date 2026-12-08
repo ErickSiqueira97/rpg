@@ -84,8 +84,11 @@ def test_saga_comecada_nunca_trava_no_meio():
     assert guilda.acesso(_novo(), "E", comecada=True)["liberada"] is True
 
 
+@pytest.mark.guilda
 def test_marca_de_heroi_novo_so_com_a_prova(monkeypatch):
-    assert guilda.marcar_heroi_novo({"nivel": 1}) == {"nivel": 1}  # Fase 2: a Prova ainda não existe
+    assert guilda.PROVA_DISPONIVEL is True  # Fase 3: a Prova existe, a regra de produção está ligada
+    monkeypatch.setattr(guilda, "PROVA_DISPONIVEL", False)
+    assert guilda.marcar_heroi_novo({"nivel": 1}) == {"nivel": 1}  # desligada: ninguém novo é marcado
     monkeypatch.setattr(guilda, "PROVA_DISPONIVEL", True)
     assert guilda.marcar_heroi_novo({"nivel": 1})["guilda"] == {"criadoNaGuilda": True}
     # A marca sobrevive a feitos e ao rank gravado.
@@ -123,6 +126,7 @@ def _gravar_rank(app, usuario, pid, rank):
 
 @pytest.mark.asyncio
 async def test_api_sem_a_prova_nada_muda_para_quem_cria_heroi(tmp_path):
+    # Regra desligada (o conftest desliga para testes sem @pytest.mark.guilda): herói novo joga como antigo.
     app = _app(tmp_path)
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
         h = await _conta(client, "quadro_hoje")

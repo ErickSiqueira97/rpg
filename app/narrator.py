@@ -88,6 +88,7 @@ PROTECTED_WORLD = (
     "peleEmprestada", "bonusProximoTeste", "disfarce", "portaAberta", "lugarRevelado", "golpeCarregado", "corrente", "ordemDeMarcha", "heroiChave", "ilusaoCriada", "ordemAceita", "perguntasAoEco", "leituraDoAmanha", "lacreFeito", "morte", "morto", "derrota", "causaMorte",
     "inimigos", "iniciativa", "dadosVida", "ultimaRolagem", "ultimaLinhas", "ultimaAcao", "ultimaSemTeste", "julgamentoDisponivel",
     "roteiroId", "recompensaElegivel", "recompensaGuardiaoPaga", "progressoConclusao", "marcosConclusaoRequeridos", "marcosConclusao",
+    "prova", "provaRankAplicado",
     "formas", "procurado", "pista", "atitudeMercadores", "ultimoCrime", "influenciarBloqueado",
     "lacos", "contrato", "runas", "casa", "seguro", "maiorUsada", "descansoCurto",
     "recuperacaoArcana", "recuperacaoArcanaUsos", "ultimoDescansoLongo", "elixir",
@@ -457,6 +458,20 @@ class Narrator:
                 pendente = int(character.sheet.pop("xpChamadoPendente"))
                 character.sheet = recompute_pe(grant_xp(character.sheet, pendente, character.attributes["vigor"]), character.attributes)
             locked_world = resolved.get("mundo") or memory["mundo"]
+            if (isinstance(locked_world.get("prova"), dict) and locked_world["prova"].get("etapa") == "fim"
+                    and not locked_world.get("provaRankAplicado")):
+                # Prova da Guilda: o rank é calculado e gravado ANTES da narração; o narrador recebe o resultado como fato.
+                from app.engine.prova import pontos as pontos_da_prova
+                from app.guilda import aplicar_prova
+
+                character.sheet, linhas_rank = aplicar_prova(
+                    character.sheet or {}, character.attributes, self.store.aventuras_do_personagem(user.id, character.id),
+                    pontos=pontos_da_prova(locked_world), cronica=str(locked_world["prova"].get("cronica") or ""), agora=now)
+                self.store.update_character_sheet(character)
+                locked_world["provaRankAplicado"] = True
+                if linhas_rank:
+                    resolved["linhas"] = [*(resolved.get("linhas") or []), *linhas_rank]
+                    locked_world["ultimaLinhas"] = list(resolved["linhas"])
             relogio.inicio("prompt")
             eco_contexto = eco.contexto(self.store, character_id=character.id, personagem=character.name,
                                         saga_id=saga_id, world=locked_world)
@@ -752,7 +767,7 @@ class Narrator:
                 from app.missions import mission_by_id
 
                 roteiro_guilda = mission_by_id(str(world.get("roteiroId") or ""))
-                if roteiro_guilda is not None:
+                if roteiro_guilda is not None and not world.get("prova"):  # a Prova conta pelo feito "prova"
                     sheet = registrar_feitos(sheet, feitos_da_missao(
                         world, rank=rank_por_nivel(roteiro_guilda.recommended_level), nome=roteiro_guilda.title,
                         tipo_missao=memory.get("tipo") or "missao"), now)
