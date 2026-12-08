@@ -1950,6 +1950,7 @@ async function carregarSagas() {
   document.querySelector("#vazias").hidden = vazias.childElementCount === 0;
   if (window.rpgDuelos) rpgDuelos.aventuras(sagas);
   sagasLista = sagas;
+  renderizarCatalogoMissoes(); // status das missões (em andamento, concluída) vem das aventuras
   esconderBoasVindasSeJogou(sagas);
   carregarCampanhas().catch((error) => say(error.message));
   return sagas;
@@ -1960,7 +1961,7 @@ var sagasLista = []; // var: carregarSagas pode rodar antes desta linha
 const ROMANOS = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII"];
 // Aba Saga: as sagas num carrossel (static/carrossel.js), da mais fraca para a mais forte. O cartão mostra
 // capa, rank, nível, atos e o botão; "Detalhes" abre embaixo o que antes ficava no cartão (atos, mapa, vínculos).
-const sagaCarrosselPos = {}; // herói -> id da saga no centro, para voltar à aba no mesmo cartão
+var sagaCarrosselPos = {}; // herói -> id da saga no centro, para voltar à aba no mesmo cartão
 async function carregarCampanhas() {
   const lista = document.querySelector("#saga-lista");
   const vazio = document.querySelector("#saga-vazia");
@@ -2050,60 +2051,9 @@ function aventuraDoAto(ato) {
     && (s.objetivoStatus || "ativa") !== "concluida" && !s.vazia) || null;
 }
 
-// Cartão grande do carrossel (o mesmo formato vale para missões e campanhas nas próximas fases).
+// Cartão grande do carrossel: static/carrossel.js (rpgCarrossel.carta), o mesmo para sagas, missões e campanhas.
 function cartaCarrossel(o) {
-  const carta = no("article", "carta-carrossel");
-  carta.dataset.status = o.status;
-  const capa = no("div", "carta-capa");
-  if (window.rpgBanner && o.banner) {
-    const arte = rpgBanner.desenhar(o.banner, { titulo: o.titulo });
-    arte.setAttribute("preserveAspectRatio", "xMidYMid slice");
-    capa.append(arte);
-  }
-  if (o.rank) {
-    const selo = no("span", "carta-rank", o.rank);
-    selo.dataset.rank = o.rank;
-    selo.setAttribute("aria-label", "Rank " + o.rank);
-    capa.append(selo);
-  }
-  capa.append(no("span", "carta-status", rpgCarrossel.ROTULO_STATUS[o.status] || ""));
-  if (o.status === "bloqueada") capa.append(no("span", "carta-nevoa"));
-  carta.append(capa);
-  const corpo = no("div", "carta-corpo");
-  if (o.antes) corpo.append(no("p", "carta-antes", o.antes));
-  corpo.append(no("h3", "carta-titulo", o.titulo));
-  const numeros = no("p", "carta-numeros");
-  (o.numeros || []).filter(Boolean).forEach((n) => numeros.append(no("span", null, n)));
-  corpo.append(numeros);
-  if (o.linha) corpo.append(no("p", "carta-linha", o.linha));
-  if (o.status === "bloqueada") {
-    const trava = no("div", "carta-trava");
-    trava.append(no("p", "carta-trava-titulo", o.rankMinimo ? "Rank " + o.rankMinimo + " exigido" : "Ainda sob a névoa"));
-    if ((o.faltam || []).length) {
-      const ul = no("ul", "carta-faltam");
-      o.faltam.forEach((f) => ul.append(no("li", null, f)));
-      trava.append(ul);
-    }
-    corpo.append(trava);
-  }
-  const acoes = no("div", "carta-acoes");
-  if (o.acao) {
-    const botao = no("button", "carta-acao", o.acao.texto);
-    botao.type = "button";
-    botao.addEventListener("click", o.acao.aoClicar);
-    acoes.append(botao);
-  }
-  if (o.detalhes) {
-    const ver = no("button", "carta-detalhes" + (o.acao ? " link" : " carta-acao"), o.acao ? "Detalhes" : "Ver detalhes");
-    ver.type = "button";
-    ver.setAttribute("aria-controls", o.detalhesId || "");
-    ver.setAttribute("aria-expanded", "false");
-    ver.addEventListener("click", o.detalhes);
-    acoes.append(ver);
-  }
-  corpo.append(acoes);
-  carta.append(corpo);
-  return carta;
+  return rpgCarrossel.carta(o);
 }
 
 function cartaCarrosselSaga(item, abrirDetalhes) {
@@ -2300,11 +2250,19 @@ async function criarMissao(personagemId, roteiroId, dificuldade) {
   }
 }
 
+// Catálogo de missões do herói escolhido: com ?personagemId= o servidor diz rank, liberada e o que falta.
+var missoesHeroi = null;
+var missoesEscolhaPeloJogador = false; // o jogador tocou em "Jogar": a escolha dele vale até trocar de herói
 async function carregarMissoes() {
-  if (missoesCatalogo) return missoesCatalogo;
-  const data = await api("/api/missoes");
+  const heroi = cidadePersonagemId || "";
+  if (missoesCatalogo && missoesHeroi === heroi) return missoesCatalogo;
+  const data = await api("/api/missoes" + (heroi ? "?personagemId=" + encodeURIComponent(heroi) : ""));
+  if (heroi !== (cidadePersonagemId || "")) return missoesCatalogo; // trocou de herói no meio do caminho
+  if (missoesHeroi !== heroi) missoesEscolhaPeloJogador = false;
+  missoesHeroi = heroi;
   missoesCatalogo = data.missoes || [];
   const select = document.querySelector("#prep-missao");
+  const antes = select.value;
   select.replaceChildren();
   missoesCatalogo.forEach((missao) => {
     const option = document.createElement("option");
@@ -2312,44 +2270,194 @@ async function carregarMissoes() {
     option.textContent = missao.titulo + " · " + missao.lugar;
     select.append(option);
   });
+  if (missoesCatalogo.some((m) => m.id === antes)) select.value = antes;
   renderizarPreparacao();
   renderizarCatalogoMissoes();
   return missoesCatalogo;
 }
 
-// Missões como cartões com banner: clicar no banner mostra as etapas; "Escolher" prepara a missão.
+// Aventura do herói escolhido numa missão: a em andamento (para "Continuar") e se já concluiu alguma.
+function aventurasDaMissao(roteiroId) {
+  const minhas = (sagasLista || []).filter((s) => s.roteiroId === roteiroId && s.personagemId === cidadePersonagemId && !s.vazia);
+  return {
+    andamento: minhas.find((s) => (s.objetivoStatus || "ativa") !== "concluida") || null,
+    concluida: minhas.some((s) => s.objetivoStatus === "concluida"),
+  };
+}
+
+function resumoMissao(m) {
+  const { andamento, concluida } = aventurasDaMissao(m.id);
+  const progresso = missoesProgresso[m.id];
+  let status = "disponivel";
+  if (m.liberada === false) status = "bloqueada";
+  else if (andamento || progresso) status = "andamento";
+  else if (concluida) status = "concluida";
+  const etapas = (m.objetivos || []).length;
+  const feitas = (m.objetivos || []).filter((o) => etapaFeita(m.id, o.id)).length;
+  return { status, rank: m.rank || null, rankMinimo: m.rankMinimo || null, nivel: m.nivelSugerido || null,
+    etapas, feitas, sagaId: (andamento && andamento.id) || (progresso && progresso.sagaId) || null };
+}
+
+// "Jogar": escolhe a missão e leva até Dificuldade e "Preparar e iniciar", que ficam embaixo do carrossel.
+function escolherMissao(id, levar) {
+  const select = document.querySelector("#prep-missao");
+  missoesEscolhaPeloJogador = true;
+  if (select.value !== id) {
+    select.value = id;
+    select.dispatchEvent(new Event("change"));
+  }
+  renderizarCatalogoMissoes();
+  if (levar) {
+    const alvo = document.querySelector("#prep-dificuldade");
+    if (alvo) alvo.scrollIntoView({ block: "center", behavior: "smooth" });
+    const iniciar = document.querySelector("#prep-iniciar");
+    if (iniciar) iniciar.focus({ preventScroll: true });
+  }
+}
+
+// Recompensa base do cartão (primeira vez, antes dos freios de nível e repetição). Concluída: só os itens,
+// que são certos; o XP pago de verdade dependeu do herói.
+function textoRecompensa(m, soItens) {
+  const r = m.recompensa || {};
+  const itens = (r.itens || []).filter(Boolean);
+  const partes = soItens ? itens : [r.xp ? r.xp + " XP" : "", r.runas ? r.runas + " Runas" : "", ...itens].filter(Boolean);
+  return partes.join(" + ");
+}
+
+// Missões num carrossel (static/carrossel.js), da mais fraca para a mais forte; abre no primeiro
+// disponível do rank do herói (ou na Prova da Guilda, quando o servidor a sugere).
+var missaoCarrosselPos = {};
 function renderizarCatalogoMissoes() {
   const host = document.querySelector("#prep-catalogo");
   const select = document.querySelector("#prep-missao");
-  if (!host || !window.rpgHistorias || !missoesCatalogo) return;
-  host.replaceChildren(...missoesCatalogo.map((m) => {
-    const escolhida = select.value === m.id;
-    return rpgHistorias.cartao({
-      titulo: m.titulo,
-      subtitulo: m.lugar + (m.nivelSugerido ? " · nível " + m.nivelSugerido : ""),
-      banner: m.banner,
-      escolhido: escolhida,
-      detalhes: [m.objetivo, m.duracao ? "Duração: " + m.duracao + "." : ""],
-      // Etapa ainda não cumprida: o objetivo ("Investigar o farol"), caixa vazia. Cumprida na aventura
-      // em andamento do herói: ✓, estilo de feito e o marco no passado ("Guardião superado").
-      atos: (m.objetivos || []).map((o, i) => {
-        const feito = etapaFeita(m.id, o.id);
-        return { rotulo: "Etapa " + (i + 1), titulo: feito ? o.titulo : (o.objetivo || "A cumprir: " + o.titulo), caixa: feito ? "feita" : "vazia" };
-      }),
-      botao: {
-        texto: escolhida ? "Missão escolhida" : "Escolher esta missão",
-        aoClicar: () => {
-          select.value = m.id;
-          select.dispatchEvent(new Event("change"));
-          renderizarCatalogoMissoes();
-        },
-      },
+  if (!host || !missoesCatalogo) return;
+  if (!window.rpgCarrossel) return;
+  const heroi = cidadePersonagemId || "";
+  const itens = rpgCarrossel.ordenar(missoesCatalogo.map((m, ordem) => ({ m, ordem, ...resumoMissao(m) })));
+  const ficha = (fichasAtuais || []).find((f) => f.id === heroi);
+  const rankHeroi = ficha && ficha.ficha && ficha.ficha.guilda ? ficha.ficha.guilda.rank : null;
+  const sugerida = itens.findIndex((x) => x.m.sugerida && x.status === "disponivel");
+  const salvo = itens.findIndex((x) => x.m.id === missaoCarrosselPos[heroi]);
+  const inicio = salvo >= 0 ? salvo : sugerida >= 0 ? sugerida : rpgCarrossel.indiceInicial(itens, rankHeroi);
+  // Antes do jogador escolher, a preparação embaixo segue o cartão de abertura (e não a primeira da lista).
+  if (!missoesEscolhaPeloJogador && itens[inicio] && select.value !== itens[inicio].m.id) {
+    select.value = itens[inicio].m.id;
+    renderizarPreparacao();
+  }
+  let carrosselHost = host.querySelector(".missao-carrossel");
+  let detalhe = host.querySelector("#missao-detalhe");
+  if (!carrosselHost) {
+    carrosselHost = no("div", "missao-carrossel");
+    detalhe = no("div", "missao-detalhe");
+    detalhe.id = "missao-detalhe";
+    detalhe.hidden = true;
+    host.replaceChildren(carrosselHost, detalhe);
+  }
+  let aberto = null;
+  const mostrarDetalhe = (i) => {
+    aberto = i;
+    detalhe.hidden = i == null;
+    host.querySelectorAll(".carta-detalhes").forEach((b) => b.setAttribute("aria-expanded", "false"));
+    if (i == null) { detalhe.replaceChildren(); return; }
+    detalhe.replaceChildren(detalheMissao(itens[i]));
+    const botao = itens[i].elemento.querySelector(".carta-detalhes");
+    if (botao) botao.setAttribute("aria-expanded", "true");
+  };
+  itens.forEach((item, i) => {
+    item.titulo = item.m.titulo;
+    item.elemento = cartaCarrosselMissao(item, select.value === item.m.id, () => {
+      if (aberto === i) { mostrarDetalhe(null); return; }
+      mostrarDetalhe(i);
+      detalhe.scrollIntoView({ block: "start", behavior: "smooth" });
     });
-  }));
+  });
+  rpgCarrossel.montar(carrosselHost, {
+    rotulo: "Missões",
+    itens,
+    inicio,
+    aoMudar: (i) => {
+      missaoCarrosselPos[heroi] = itens[i].m.id;
+      if (aberto != null) mostrarDetalhe(i);
+    },
+  });
+  missaoCarrosselPos[heroi] = itens[inicio] ? itens[inicio].m.id : null;
+  detalhe.hidden = true;
+  detalhe.replaceChildren();
+}
+
+function cartaCarrosselMissao(item, escolhida, abrirDetalhes) {
+  const { m, status } = item;
+  const recompensa = textoRecompensa(m, status === "concluida");
+  let acao = null;
+  if (status === "andamento" && item.sagaId) {
+    acao = { texto: "Continuar", aoClicar: () => abrirSaga(item.sagaId, { retomando: true }).catch((error) => say(error.message)) };
+  } else if (status === "disponivel" || status === "concluida") {
+    acao = { texto: status === "concluida" ? "Jogar de novo" : "Jogar", aoClicar: () => escolherMissao(m.id, true) };
+  }
+  let linha = recompensa ? "Recompensa: " + recompensa : "";
+  if (status === "concluida" && recompensa) linha = "Você ganhou: " + recompensa;
+  const carta = cartaCarrossel({
+    titulo: m.titulo,
+    antes: [m.lugar, m.sugerida ? "sugerida pela Guilda" : "", m.contrato ? "contrato da Guilda" : "",
+      m.rotina ? "rotina do dia (" + (m.rotinaRestantesHoje != null ? m.rotinaRestantesHoje : 0) + " de 3 ainda pagam hoje)" : ""]
+      .filter(Boolean).join(" · "),
+    banner: m.banner,
+    status,
+    rank: item.rank,
+    rankMinimo: item.rankMinimo,
+    faltam: m.faltam,
+    numeros: [
+      item.nivel ? "Nível " + item.nivel : "",
+      item.etapas ? "Etapas " + item.feitas + "/" + item.etapas : "",
+    ],
+    linha,
+    acao,
+    detalhes: abrirDetalhes,
+    detalhesId: "missao-detalhe",
+  });
+  if (escolhida && status !== "bloqueada") {
+    carta.dataset.escolhida = "";
+    carta.querySelector(".carta-corpo").prepend(no("p", "carta-escolhida", "Escolhida para a preparação"));
+  }
+  return carta;
+}
+
+// Detalhes embaixo do carrossel: objetivo, duração e as etapas como checklist (a mesma lista de antes:
+// etapa a cumprir com caixa vazia e o objetivo; cumprida com ✓, riscada e o marco no passado).
+function detalheMissao(item) {
+  const { m } = item;
+  const card = no("article", "saga-cartao missao-detalhe-cartao");
+  card.append(no("h3", "saga-titulo", m.titulo));
+  if (m.objetivo) card.append(no("p", "saga-premissa", m.objetivo));
+  if (m.duracao) card.append(no("p", "muted", "Duração: " + m.duracao + "."));
+  const recompensa = textoRecompensa(m, false);
+  if (recompensa) card.append(no("p", "muted", "Recompensa da primeira vez: " + recompensa + "."));
+  const atos = (m.objetivos || []).map((o, i) => {
+    const feito = etapaFeita(m.id, o.id);
+    return { rotulo: "Etapa " + (i + 1), titulo: feito ? o.titulo : (o.objetivo || "A cumprir: " + o.titulo), caixa: feito ? "feita" : "vazia" };
+  });
+  const lista = no("ol", "hist-atos missao-etapas");
+  lista.setAttribute("aria-label", "Etapas da missão");
+  atos.forEach((a) => {
+    const li = no("li", "hist-ato saga-ato");
+    if (a.caixa === "feita") li.dataset.feito = "";
+    const texto = no("div", "hist-ato-texto");
+    const cabeca = no("p", "hist-ato-cabeca");
+    const caixa = no("span", "hist-ato-caixa");
+    caixa.dataset.caixa = a.caixa;
+    caixa.setAttribute("role", "img");
+    caixa.setAttribute("aria-label", a.caixa === "feita" ? "cumprida" : "a cumprir");
+    cabeca.append(caixa, no("span", "hist-ato-rotulo", a.rotulo + " "), no("strong", null, a.titulo));
+    texto.append(cabeca);
+    li.append(texto);
+    lista.append(li);
+  });
+  card.append(lista);
+  return card;
 }
 
 // Progresso das missões com aventura em andamento do herói escolhido (etapas feitas e mapa com contador).
-let missoesProgresso = {};
+var missoesProgresso = {}; // var: o carrossel de missões pode pedir antes desta linha
 function etapaFeita(roteiroId, marco) {
   const p = missoesProgresso[roteiroId];
   return Boolean(p && (p.feitos || []).includes(marco));
@@ -2360,7 +2468,8 @@ async function carregarProgressoMissoes() {
   if (heroi !== cidadePersonagemId) return; // trocou de herói no meio do caminho
   missoesProgresso = data.missoes || {};
   renderizarPreparacao();
-  renderizarCatalogoMissoes();
+  if (missoesCatalogo && missoesHeroi !== (cidadePersonagemId || "")) carregarMissoes().catch(() => {});
+  else renderizarCatalogoMissoes();
 }
 
 async function carregarCidade() {

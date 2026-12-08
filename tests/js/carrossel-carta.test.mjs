@@ -1,0 +1,62 @@
+// Cartão do carrossel (rpgCarrossel.carta): bloqueado fica sob a névoa, com o rank exigido e o que falta,
+// e nunca mostra o botão de jogar; concluído mostra o selo e a recompensa ganha; selo de rank só com rank.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { montarTela } from "./dom-minimo.mjs";
+
+const require = createRequire(import.meta.url);
+const carrossel = () => montarTela(require, ["../../static/carrossel.js"]).window.rpgCarrossel;
+const textos = (el, sel) => el.querySelectorAll(sel).map((n) => n.textContent);
+
+test("bloqueado: névoa, 'Rank C exigido', o que falta e só 'Ver detalhes'", () => {
+  let jogou = false;
+  let abriu = false;
+  const carta = carrossel().carta({
+    titulo: "O livro-caixa do Mercado de Sal", status: "bloqueada", rank: "C", rankMinimo: "C",
+    faltam: ["chegar ao nível 5", "fazer a Prova da Guilda"],
+    acao: { texto: "Jogar", aoClicar: () => { jogou = true; } }, detalhes: () => { abriu = true; }, detalhesId: "missao-detalhe",
+  });
+  assert.equal(carta.dataset.status, "bloqueada");
+  assert.ok(carta.querySelector("span.carta-nevoa"));
+  assert.deepEqual(textos(carta, "span.carta-status"), ["Bloqueada"]);
+  assert.deepEqual(textos(carta, "p.carta-trava-titulo"), ["Rank C exigido"]);
+  assert.deepEqual(textos(carta, "ul.carta-faltam li"), ["chegar ao nível 5", "fazer a Prova da Guilda"]);
+  const botoes = carta.querySelectorAll("button");
+  assert.deepEqual(botoes.map((b) => b.textContent), ["Ver detalhes"]);
+  botoes[0].click();
+  assert.ok(abriu && !jogou);
+  assert.equal(botoes[0].getAttribute("aria-controls"), "missao-detalhe");
+});
+
+test("concluído: selo 'Concluída', a recompensa ganha e sem névoa", () => {
+  const carta = carrossel().carta({
+    titulo: "O sinal do farol", status: "concluida", rank: "E", linha: "Você ganhou: Água do Relento + Poção de Cura",
+    acao: { texto: "Jogar de novo", aoClicar() {} }, detalhes() {},
+  });
+  assert.deepEqual(textos(carta, "span.carta-status"), ["Concluída"]);
+  assert.equal(carta.querySelector("span.carta-nevoa"), null);
+  assert.equal(carta.querySelector("div.carta-trava"), null);
+  assert.deepEqual(textos(carta, "p.carta-linha"), ["Você ganhou: Água do Relento + Poção de Cura"]);
+  assert.deepEqual(carta.querySelectorAll("button").map((b) => b.textContent), ["Jogar de novo", "Detalhes"]);
+});
+
+test("disponível: rank em destaque, números e o botão de ação primeiro", () => {
+  let jogou = false;
+  const carta = carrossel().carta({
+    titulo: "O sinal do farol", status: "disponivel", rank: "D", numeros: ["Nível 1", "", "Etapas 0/3"],
+    acao: { texto: "Jogar", aoClicar: () => { jogou = true; } },
+  });
+  const selo = carta.querySelector("span.carta-rank");
+  assert.equal(selo.textContent, "D");
+  assert.equal(selo.getAttribute("aria-label"), "Rank D");
+  assert.deepEqual(textos(carta, "p.carta-numeros span"), ["Nível 1", "Etapas 0/3"]);
+  carta.querySelector("button.carta-acao").click();
+  assert.ok(jogou);
+});
+
+test("sem rank no payload: nenhum selo de rank inventado", () => {
+  const carta = carrossel().carta({ titulo: "x", status: "andamento" });
+  assert.equal(carta.querySelector("span.carta-rank"), null);
+  assert.deepEqual(textos(carta, "span.carta-status"), ["Em andamento"]);
+});
