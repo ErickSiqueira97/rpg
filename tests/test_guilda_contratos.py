@@ -180,6 +180,7 @@ async def test_rank_e_aceita_contrato_e_mas_nao_d(tmp_path):
         assert por_id[HORTO.id]["liberada"] is True and por_id[HORTO.id]["rankMinimo"] == "E"
         assert por_id[NINHO.id]["liberada"] is False and por_id[NINHO.id]["faltam"]
         assert por_id[FENDA.id]["rank"] == "A"
+        assert all(m["contrato"] is m["id"].startswith("contrato-") for m in quadro)
         r = await client.post("/api/sagas", headers=h, json={"personagemId": pid, "roteiroId": HORTO.id})
         assert r.status_code == 200, r.text
         r = await client.post("/api/sagas", headers=h, json={"personagemId": pid, "roteiroId": NINHO.id})
