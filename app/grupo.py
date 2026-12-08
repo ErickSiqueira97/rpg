@@ -955,7 +955,8 @@ class GrupoService:
         dados = json.loads(grupo["dados_json"] or "{}")
         total = len(campanha.atos) if campanha else 1
         return {
-            "id": grupo["id"], "titulo": campanha.title if campanha else grupo["script_id"], "estado": grupo["state"],
+            "id": grupo["id"], "historiaId": grupo["script_id"],
+            "titulo": campanha.title if campanha else grupo["script_id"], "estado": grupo["state"],
             "rodada": max(1, int(grupo["round"]) - int(dados.get("rodadaInicioAto") or 1) + 1) if grupo["state"] != "lobby" else 0,
             "rodadaGeral": grupo["round"], "resultado": grupo["resultado"], "anfitriao": grupo["host_user_id"] == user.id,
             "anfitriaoNome": nomes.get(grupo["host_user_id"], ""), "meuEstado": eu["state"] if eu else "",

@@ -6,7 +6,7 @@ Troca as listas verticais por um carrossel horizontal (`static/carrossel.js`), e
 | --- | --- | --- |
 | 1 | Aba Saga (`#saga-lista`) | PR #61 |
 | 2 | Hub do herói, aba Missão (`#prep-catalogo`), com contratos e rotinas no mesmo carrossel | PR #66 |
-| 3 | Aba Campanha, histórias de grupo (`#grupo-catalogo`) | a fazer |
+| 3 | Aba Campanha, histórias de grupo (`#grupo-catalogo`) | PR da Fase 3 |
 | 4 | Polimento e playtest no staging | a fazer |
 
 ## Regras
@@ -34,10 +34,20 @@ Troca as listas verticais por um carrossel horizontal (`static/carrossel.js`), e
 - Arrastar só olha. "Jogar" escolhe a missão e leva a Dificuldade e "Preparar e iniciar", que ficam embaixo;
   o cartão escolhido mostra "Escolhida para a preparação". "Continuar" retoma a aventura aberta.
 
+## Campanhas em grupo (Fase 3)
+
+- As histórias de `/api/grupos` trazem, só de leitura, `jogadores` (mín. e máx.), `chefe` (inimigo final da
+  última noite) e `recompensa` (XP e Runas base somados das noites, como o grupo paga, e o item do fim).
+- Cada mesa da lista traz `historiaId`. Status do cartão: em andamento (sala aberta ou em jogo em que o jogador
+  entrou), concluída (mesa encerrada com vitória), bloqueada só se o servidor mandar `liberada: false`.
+- "Abrir esta sala" escolhe a história e abre o mesmo "Abrir esta sala?" do formulário, que continua embaixo
+  (herói e convidados). "Entrar na mesa" ou "Ir para a sala" quando já há mesa aberta.
+
 ## Testes
 
 - `tests/js/carrossel.test.mjs`: ordem, cartão de abertura, setas, bolinhas, teclado.
 - `tests/js/carrossel-carta.test.mjs`: cartão bloqueado sob névoa, concluído, rank e botões.
 - `tests/test_carrossel_missoes.py`: recompensa só de leitura em `/api/missoes`.
-- `scripts/ux/checar-carrossel.mjs` (abas Saga e Missão): Chrome em 360×640, 412×892 e 1280×800 (rolagem lateral, encaixe no centro,
+- `tests/test_carrossel_campanhas.py`: grupo, chefe e recompensa das histórias; `historiaId` nas mesas.
+- `scripts/ux/checar-carrossel.mjs` (abas Saga, Missão e Campanha): Chrome em 360×640, 412×892 e 1280×800 (rolagem lateral, encaixe no centro,
   arraste com o mouse, rolagem com o dedo, alvos de 44 px, Detalhes).

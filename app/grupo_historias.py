@@ -242,6 +242,31 @@ def historias_publicas() -> list[dict]:
          "listaAtos": [{"titulo": (h.resumo_atos[i] if i < len(h.resumo_atos) else a.script.title), "resumo": a.script.objective,
                         "banner": banner(a.script.id, a.script.title, a.script.place, a.script.objective)}
                        for i, a in enumerate(h.atos)],
-         "marcos": [rotulo for ato in h.atos for _chave, rotulo, _tipo in ato.script.markers]}
+         "marcos": [rotulo for ato in h.atos for _chave, rotulo, _tipo in ato.script.markers],
+         # Só leitura, para o cartão do carrossel: tamanho do grupo, chefe final e recompensa base.
+         "jogadores": {"min": h.minimo, "max": h.maximo},
+         "chefe": _chefe_final(h),
+         "recompensa": _recompensa_publica(h)}
         for h in HISTORIAS.values()
     ]
+
+
+def _chefe_final(h: CampanhaGrupo) -> str:
+    """Nome do inimigo final da última noite (o chefe da campanha)."""
+    final = h.atos[-1].script.final_enemy if h.atos else None
+    return str(final[1]) if final else ""
+
+
+def _recompensa_publica(h: CampanhaGrupo) -> dict:
+    """XP e Runas base somados das noites, como o grupo paga (uma vez por noite, pelo rank do nível dela; tipo
+    grupo, primeira vez, sem os freios que dependem do herói), e o item do fim da campanha."""
+    from app.guilda import rank_por_nivel
+    from app.items import ITEMS
+    from app.progressao import recompensa_de_conclusao
+
+    xp = runas = 0
+    for ato in h.atos or ():
+        base = recompensa_de_conclusao(rank_por_nivel(ato.script.recommended_level or h.recommended_level), "grupo", None, 0)
+        xp, runas = xp + base["xp"], runas + base["runas"]
+    item = (ITEMS.get(h.recompensa_item) or {}).get("nome") if h.recompensa_item else None
+    return {"xp": xp, "runas": runas, "itens": [item] if item else []}

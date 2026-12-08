@@ -1,10 +1,10 @@
-// Carrosséis da aba Saga e da aba Missão do hub num Chrome de verdade, em 360×640, 412×892 e 1280×800:
+// Carrosséis das abas Saga, Missão (hub) e Campanha num Chrome de verdade, em 360×640, 412×892 e 1280×800:
 // a página não rola para o lado, o cartão do centro aparece inteiro e encaixado, setas, bolinhas, teclado,
 // arraste com o mouse e rolagem com o dedo trocam de cartão, alvos de toque ≥ 44 px e "Detalhes" abre
 // embaixo. Tira uma captura de cada tamanho e alvo.
 //   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
 //   npm i playwright-core  (numa pasta fora do repositório)  e  CHROME=/caminho/do/chrome
-//   node scripts/ux/checar-carrossel.mjs [pasta-de-capturas] [360x640,412x892,1280x800] [saga,missao]
+//   node scripts/ux/checar-carrossel.mjs [pasta-de-capturas] [360x640,412x892,1280x800] [saga,missao,grupo]
 import { chromium } from "playwright-core";
 import fs from "node:fs";
 const out = process.argv[2] || "/tmp/ux-carrossel";
@@ -12,8 +12,9 @@ const tamanhos = (process.argv[3] || "360x640,412x892,1280x800").split(",").map(
 const ALVOS = {
   saga: { host: "#saga-lista", detalhe: "#saga-detalhe", abrir: ["#tela-tab-saga"] },
   missao: { host: "#prep-catalogo", detalhe: "#missao-detalhe", abrir: ["#tela-tab-herois", "#hub-tab-missao"] },
+  grupo: { host: "#grupo-catalogo", detalhe: "#grupo-detalhe", abrir: ["#tela-tab-grupo"] },
 };
-const alvos = (process.argv[4] || "saga,missao").split(",");
+const alvos = (process.argv[4] || "saga,missao,grupo").split(",");
 const BASE = "http://127.0.0.1:8765";
 async function api(caminho, corpo, token) {
   const r = await fetch(BASE + caminho, { method: "POST", body: JSON.stringify(corpo),
