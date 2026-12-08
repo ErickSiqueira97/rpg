@@ -24,8 +24,8 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 - [x] XP e Runas pelo rank da missão, com freio de nível (25%) e de repetição (50%, depois 10%), em `app/progressao.py` — PR #62.
 - [ ] 5 sagas novas, puxando os fios que a Saga 1 deixou (até o "A." do plano).
 - [ ] 3 campanhas em grupo novas.
-- [ ] 14 contratos novos da Guilda, além dos contratos de rotina.
-- [ ] Contratos de rotina (repetíveis, com freio de XP: repetir paga 50%, depois 10%).
+- [ ] 14 contratos novos da Guilda, além dos contratos de rotina. (9 já entraram no PR #65, de E até A; faltam 5, entre eles os de rank S.)
+- [x] Contratos de rotina: 120 contratos (4 modelos × 5 lugares × 6 ranks) em `app/rotina.py`, 3 por dia no quadro de cada herói, meio XP e meias Runas, só os 3 primeiros do dia pagam, sem contar para o rank — PR #64.
 - [x] Técnicas dos círculos altos: 3, 4 e 5 em cada Via e na Energia (30 técnicas; o teto do jogo é o círculo 5, não o 9) — PR #67.
 - [ ] Marcos de classe depois do nível 7.
 
@@ -46,6 +46,7 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 - [x] Fase 1: motor do rank (E, D, C, B, A, S; teto inicial B; A só após missões B; S só após missões A e chefe A) — PR #58.
 - [x] Fase 2: quadro de missões por rank (`rank_minimo` em toda missão) — PR #60.
 - [x] Fase 3: a Prova da Guilda como primeira missão — PR #63.
+- [x] Fase 2b: 9 contratos da Guilda (2 E, 2 D, 2 C, 2 B, 1 A; nenhum S ainda) — PR #65.
 - [ ] Fase 4: subir e cair de rank.
 - [ ] Fase 5: balanceamento e playtest de E até A.
 - [x] Amarrar rank a faixa de nível: travas D 3, C 5, B 8, A 11, S 17 (faixas do SRD 5.2) — PR #58.
