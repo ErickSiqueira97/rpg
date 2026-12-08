@@ -1098,3 +1098,9 @@ body:has(#jogo:not([hidden])) > .barra-superior #status:not(:empty) { flex: 1 0 
 #lobby .missao-detalhe .saga-cartao { margin-top: 0; }
 #lobby .missao-etapas { margin-top: 0.6rem; }
 #lobby .missao-etapas .hist-ato { grid-template-columns: 1fr; }
+
+/* Carrossel das campanhas em grupo (aba Campanha): o contêiner deixa de ser grade e o cartão cabe no formulário. */
+#lobby #grupo-catalogo { display: block; min-width: 0; }
+#lobby #grupo-form { min-width: 0; }
+#lobby .grupo-detalhe { margin-top: 0.25rem; }
+#lobby .grupo-detalhe .saga-cartao { margin-top: 0; }
