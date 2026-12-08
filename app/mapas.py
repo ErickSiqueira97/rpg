@@ -130,6 +130,44 @@ def _requisito_do_ato(numero: int, estados: dict[int, str]) -> str:
     return f"Conclua o {_ato(anteriores[-1])}" if anteriores and estados[anteriores[-1]] != "concluido" else ""
 
 
+def travar_atos_pelo_rank(mapa: dict | None, atos: list[dict]) -> dict | None:
+    """Ato aberto na ordem, mas que o rank da Guilda ainda não libera (`liberada` False): no mapa vira
+    'bloqueado', sem a ação de abrir, com o que falta; os lugares que abriam esse ato também. Um bloqueio
+    só na tela inteira (Fase D1): o mapa nunca oferece "Jogar" onde o servidor recusaria. Ato já em
+    andamento ('atual') continua."""
+    if not mapa:
+        return mapa
+    travas = {f"ato-{a['numero']}": a for a in atos if a.get("liberada") is False}
+    if not travas:
+        return mapa
+
+    def _texto(ato: dict) -> str:
+        faltam = ato.get("faltam") or []
+        rank = ato.get("rankMinimo")
+        return (f"Rank {rank} da Guilda" if rank else "Rank da Guilda") + (": falta " + ", ".join(faltam) if faltam else "")
+
+    travados: dict[str, str] = {}  # roteiroId -> o que falta
+    nos = []
+    for no in mapa.get("nos") or []:
+        ato = travas.get(no.get("id"))
+        if ato and no.get("estado") == "disponivel":
+            texto = _texto(ato)
+            if (no.get("acao") or {}).get("tipo") == "abrirAto":
+                travados[no["acao"]["id"]] = texto
+            no = {**no, "estado": "bloqueado", "rotuloEstado": ROTULO_ESTADO["bloqueado"],
+                  "acao": {"tipo": "detalhe", "id": no["id"]}, "requisito": texto}
+        nos.append(no)
+    # Lugar que abria um ato travado: fica no mapa, mas sem abrir nada.
+    nos = [
+        {**no, "rotuloEstado": ROTULO_ESTADO["bloqueado"], "acao": {"tipo": "focar", "id": no["id"]},
+         "requisito": travados[no["acao"]["id"]]}
+        if no.get("tipo") == "local" and (no.get("acao") or {}).get("tipo") == "abrirAto" and no["acao"].get("id") in travados
+        else no
+        for no in nos
+    ]
+    return {**mapa, "nos": nos}
+
+
 def revelar_local(sheet: dict, saga_id: str) -> str:
     """Efeito revelar_mapa (Etapa 0): revela o próximo lugar escondido da saga. Devolve o título ou ''."""
     dados = _dados_da_saga(saga_id)

@@ -209,7 +209,7 @@
   // Cartão grande: capa com selo de rank e status (névoa se bloqueado), nome, números, uma linha
   // (próximo passo ou recompensa), a trava com o rank exigido e o que falta, e o botão de ação.
   // o: { titulo, antes, banner, status, rank, rankMinimo, faltam, numeros, linha (ou linhas: [...]), acao: {texto, aoClicar},
-  //      detalhes: fn, detalhesId }
+  //      desbloquear: {texto, aoClicar} (só no bloqueado), detalhes: fn, detalhesId }
   function carta(o) {
     var art = h("article", "carta-carrossel");
     art.dataset.status = o.status;
@@ -246,16 +246,18 @@
       corpo.append(trava);
     }
     var acoes = h("div", "carta-acoes");
-    // Bloqueado nunca inicia: só "Ver detalhes".
-    var acao = o.status === "bloqueada" ? null : o.acao;
+    // Bloqueado nunca inicia (D1: um bloqueio só): no lugar de Jogar, só o caminho para destravar
+    // (ex.: "Fazer a Prova"), quando houver. O par é sempre ação primária + "Detalhes" secundário.
+    var acao = o.status === "bloqueada" ? (o.desbloquear || null) : o.acao;
     if (acao) {
       var botao = h("button", "carta-acao", acao.texto);
       botao.type = "button";
+      if (o.status === "bloqueada") botao.dataset.desbloquear = "";
       botao.addEventListener("click", acao.aoClicar);
       acoes.append(botao);
     }
     if (o.detalhes) {
-      var ver = h("button", "carta-detalhes" + (acao ? " link" : " carta-acao"), acao ? "Detalhes" : "Ver detalhes");
+      var ver = h("button", "carta-detalhes", "Detalhes");
       ver.type = "button";
       ver.setAttribute("aria-controls", o.detalhesId || "");
       ver.setAttribute("aria-expanded", "false");
