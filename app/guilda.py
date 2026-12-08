@@ -468,7 +468,9 @@ def acesso(sheet: dict | None, rank_minimo: str | None, *, contrato: bool = Fals
 
 
 def rank_de_roteiro(script) -> str:
-    """Rank que a missão (ou o ato) vale em feitos: pelo nível sugerido."""
+    """Rank que a missão (ou o ato) vale em feitos: o do contrato da Guilda, ou pelo nível sugerido."""
+    if getattr(script, "contrato", False) and getattr(script, "rank_minimo", None) in RANKS:
+        return script.rank_minimo
     return rank_por_nivel(getattr(script, "recommended_level", None))
 
 

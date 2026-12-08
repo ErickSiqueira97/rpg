@@ -132,6 +132,20 @@ def validate_attributes(raw: object) -> dict[str, int]:
     return values
 
 
+CAMPOS_FICHA_CHEFE = {"ataque": int, "dado": int, "qtdDados": int, "danoMod": int, "tipoDano": str,
+                      "resistencias": list}
+
+
+def ficha_do_chefe(stats) -> dict:
+    """Ficha do inimigo final escrita no roteiro (só os campos que o motor de combate conhece)."""
+    ficha = {}
+    for chave, valor in stats:
+        tipo = CAMPOS_FICHA_CHEFE.get(chave)
+        if tipo is not None:
+            ficha[chave] = list(valor) if tipo is list else tipo(valor)
+    return ficha
+
+
 def initial_world(character: Character, mission: object | None = None) -> dict:
     from app.engine.resolve import fresh_world
 
@@ -162,6 +176,7 @@ def initial_world(character: Character, mission: object | None = None) -> dict:
                     "ca": enemy_ac,
                     "ativo": False,
                     "final": True,
+                    **ficha_do_chefe(getattr(mission, "final_enemy_stats", ()) or ()),
                 }
             ]
             world["progressoConclusao"] = {

@@ -1,0 +1,39 @@
+{
+  "id": "missao-contrato-fenda-rubra",
+  "roteiroId": "contrato-fenda-rubra",
+  "lugar": "Fenda Rubra, no Rasgo",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Fenda Rubra, no Rasgo",
+    "x": 120,
+    "y": 580,
+    "titulo": "Borda da Fenda Rubra"
+  },
+  "objetivos": [
+    {
+      "marco": "origemDoDragao",
+      "subtitulo": "Pedras quentes",
+      "x": 400,
+      "y": 470,
+      "pendente": "Descobrir de onde veio o dragão"
+    },
+    {
+      "marco": "rubraSuperada",
+      "subtitulo": "Ninho da Rubra",
+      "x": 650,
+      "y": 300,
+      "pendente": "Encarar a Rubra"
+    },
+    {
+      "marco": "destinoDaNinhada",
+      "subtitulo": "Rasgo do Véu",
+      "x": 860,
+      "y": 160,
+      "pendente": "Decidir o destino da ninhada"
+    }
+  ]
+}
