@@ -1226,6 +1226,7 @@ def create_app(
         sugerir_prova = guilda.PROVA_DISPONIVEL and character is not None and guilda.estado(character.sheet)["rank"] is None \
             and not guilda.prova_feita(character.sheet)
         from app.engine.prova import PROVA
+        from app.poderes_mundo import recompensa_publica
 
         roteiros = [PROVA, *MISSIONS_CATALOG.values()] if sugerir_prova else list(MISSIONS_CATALOG.values())
         return {
@@ -1251,6 +1252,8 @@ def create_app(
                     "sugerida": script is PROVA,
                     # Contrato da Guilda do Arremate (Fase 2b): o cartão mostra "contrato da Guilda".
                     "contrato": bool(script.contrato),
+                    # Só leitura, para o cartão do carrossel: itens que a história dá (app/poderes_mundo.py).
+                    "recompensa": recompensa_publica(script.id, guilda.rank_de_roteiro(script)),
                 }
                 for script in roteiros
             ]
