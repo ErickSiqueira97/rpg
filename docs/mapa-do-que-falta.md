@@ -49,7 +49,7 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 - [x] Fase 3: a Prova da Guilda como primeira missão — PR #63.
 - [x] Fase 2b: 9 contratos da Guilda (2 E, 2 D, 2 C, 2 B, 1 A; nenhum S ainda) — PR #65.
 - [x] Fase 4: subir e cair de rank (reavaliação no balcão, queda por derrotas, abandonos e inatividade, histórico) — PR #71.
-- [x] Fase 5: balanceamento e playtest de E até A (jornada pela API, nenhum número mudou, bug da Prova corrigido; ver docs/guilda-balanceamento.md) — PR #NN.
+- [x] Fase 5: balanceamento e playtest de E até A (jornada pela API, nenhum número mudou, bug da Prova corrigido; ver docs/guilda-balanceamento.md) — PR #72.
 - [x] Amarrar rank a faixa de nível: travas D 3, C 5, B 8, A 11, S 17 (faixas do SRD 5.2) — PR #58.
 
 ### 5. Carrossel de missões, campanhas e sagas (Fases 1 a 3 nos PRs #61, #66 e #68; Fase 4 no #70)
