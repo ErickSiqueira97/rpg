@@ -145,6 +145,23 @@ RECOMPENSA_GUARDIAO = {
 }
 
 
+def recompensa_publica(roteiro_id: str, rank: str | None = None, tipo: str = "missao") -> dict:
+    """O que o cartão do carrossel mostra como recompensa de um roteiro: só leitura, tirado das tabelas
+    acima (itens da história e o item do guardião) e, com rank, do XP e das Runas base de app/progressao.py
+    (primeira vez, antes dos freios de nível e de repetição, que dependem do herói). Não muda o que o motor paga."""
+    itens = list((RECOMPENSAS_PODER.get(roteiro_id) or {}).get("itens") or [])
+    guardiao = RECOMPENSA_GUARDIAO.get(roteiro_id)
+    if guardiao and guardiao not in itens:
+        itens.append(guardiao)
+    saida: dict = {"itens": itens}
+    if rank:
+        from app.progressao import recompensa_de_conclusao
+
+        base = recompensa_de_conclusao(rank, tipo, None, 0)
+        saida.update(xp=base["xp"], runas=base["runas"])
+    return saida
+
+
 def recompensa_do_guardiao(world: dict) -> dict | None:
     """O que o herói ganha ao superar o inimigo final, se ainda não ganhou. Não muda nada."""
     from app.story import mission_markers
