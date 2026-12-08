@@ -4,8 +4,8 @@ Troca as listas verticais por um carrossel horizontal (`static/carrossel.js`), e
 
 | Fase | Onde | Estado |
 | --- | --- | --- |
-| 1 | Aba Saga (`#saga-lista`) | este PR |
-| 2 | Hub do herói, aba Missão (`#prep-catalogo`) | a fazer |
+| 1 | Aba Saga (`#saga-lista`) | PR #61 |
+| 2 | Hub do herói, aba Missão (`#prep-catalogo`), com contratos e rotinas no mesmo carrossel | PR da Fase 2 |
 | 3 | Aba Campanha, histórias de grupo (`#grupo-catalogo`) | a fazer |
 | 4 | Polimento e playtest no staging | a fazer |
 
@@ -24,8 +24,20 @@ Troca as listas verticais por um carrossel horizontal (`static/carrossel.js`), e
 - Só o trilho rola para o lado; a página não. "Detalhes" abre embaixo do carrossel o cartão completo de antes
   (atos, mapa, vínculos, o que se sabe), sem crescer o cartão.
 
+## Missões (Fase 2)
+
+- `/api/missoes?personagemId=` traz rank, `liberada`, `faltam` e `recompensa` (itens da história, e XP e Runas
+  base de `app/progressao.py`: primeira vez, antes dos freios de nível e repetição). Só leitura.
+- Status: bloqueada (`liberada: false`), em andamento (aventura aberta do herói), concluída (aventura concluída),
+  disponível. Concluída mostra "Você ganhou" só com os itens, que são certos.
+- Abre na Prova da Guilda quando o servidor a sugere; senão no primeiro disponível do rank do herói.
+- Arrastar só olha. "Jogar" escolhe a missão e leva a Dificuldade e "Preparar e iniciar", que ficam embaixo;
+  o cartão escolhido mostra "Escolhida para a preparação". "Continuar" retoma a aventura aberta.
+
 ## Testes
 
 - `tests/js/carrossel.test.mjs`: ordem, cartão de abertura, setas, bolinhas, teclado.
-- `scripts/ux/checar-carrossel.mjs`: Chrome em 360×640, 412×892 e 1280×800 (rolagem lateral, encaixe no centro,
+- `tests/js/carrossel-carta.test.mjs`: cartão bloqueado sob névoa, concluído, rank e botões.
+- `tests/test_carrossel_missoes.py`: recompensa só de leitura em `/api/missoes`.
+- `scripts/ux/checar-carrossel.mjs` (abas Saga e Missão): Chrome em 360×640, 412×892 e 1280×800 (rolagem lateral, encaixe no centro,
   arraste com o mouse, rolagem com o dedo, alvos de 44 px, Detalhes).
