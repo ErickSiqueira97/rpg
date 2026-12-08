@@ -599,6 +599,41 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin, AdminStoreMi
 
         self.mutate_character(user_id, character_id, mutate)
 
+    def guilda_conferir_queda(self, user_id: str, character_id: str, *, agora: int | None = None) -> list[str]:
+        """Fase 4: aplica a queda de rank se algum gatilho vale (derrotas, abandonos, inatividade).
+        Devolve as linhas para o salão (vazias se nada mudou)."""
+        from app.guilda import aplicar_queda
+
+        linhas: list[str] = []
+
+        def mutate(sheet: dict, _satchel: dict) -> dict:
+            novo, saida = aplicar_queda(sheet, agora=agora)
+            if not saida:
+                return {"ok": False}
+            linhas.extend(saida)
+            sheet.clear()
+            sheet.update(novo)
+            return {"ok": True}
+
+        self.mutate_character(user_id, character_id, mutate)
+        return linhas
+
+    def guilda_mudar(self, user_id: str, character_id: str, mudar) -> tuple[dict, dict | None]:
+        """Aplica `mudar(sheet) -> (ficha_nova, resultado)` na ficha e grava se a ficha mudou."""
+        resultado: dict = {}
+
+        def mutate(sheet: dict, _satchel: dict) -> dict:
+            novo, saida = mudar(sheet)
+            resultado.update(saida)
+            if novo == sheet:
+                return {"ok": False}
+            sheet.clear()
+            sheet.update(novo)
+            return {"ok": True}
+
+        _r, sheet, _s = self.mutate_character(user_id, character_id, mutate)
+        return resultado, sheet
+
     def aventuras_do_personagem(self, user_id: str, character_id: str) -> list[dict]:
         """Todas as aventuras do herói, arquivadas inclusive: roteiro e mundo (feitos antigos da Guilda)."""
         with self._lock:

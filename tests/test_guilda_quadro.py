@@ -206,7 +206,7 @@ async def test_api_quadro_de_missoes_e_sagas_com_rank(tmp_path, monkeypatch):
         assert "liberada" not in sem[COLMEIA.id] and sem[COLMEIA.id]["rankMinimo"] == "E"
 
         cidade = (await client.get(f"/api/personagens/{pid}/cidade", headers=h)).json()
-        assert cidade["guilda"] == {"rank": None, "semRank": True, "rotulo": "Sem rank"}
+        assert cidade["guilda"] == {"rank": None, "semRank": True, "rotulo": "Sem rank", "reavaliacaoDisponivel": False}
         _gravar_rank(app, "quadro_lista", pid, "D")
         cidade = (await client.get(f"/api/personagens/{pid}/cidade", headers=h)).json()
         assert cidade["guilda"]["rotulo"] == "Rank da Guilda: D"
