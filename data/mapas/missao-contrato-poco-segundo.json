@@ -1,0 +1,39 @@
+{
+  "id": "missao-contrato-poco-segundo",
+  "roteiroId": "contrato-poco-segundo",
+  "lugar": "Poço Segundo, Avesso",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Poço Segundo, Avesso",
+    "x": 120,
+    "y": 580,
+    "titulo": "Borda do Poço Segundo"
+  },
+  "objetivos": [
+    {
+      "marco": "caminhoDoFundo",
+      "subtitulo": "Andares repetidos",
+      "x": 400,
+      "y": 470,
+      "pendente": "Achar o caminho do fundo"
+    },
+    {
+      "marco": "guardiaoFundoSuperado",
+      "subtitulo": "Fundo da espiral",
+      "x": 650,
+      "y": 300,
+      "pendente": "Encarar o Guardião do Segundo Fundo"
+    },
+    {
+      "marco": "destinoDoCoracao",
+      "subtitulo": "Coração do Poço",
+      "x": 860,
+      "y": 160,
+      "pendente": "Decidir o destino do coração do Poço"
+    }
+  ]
+}
