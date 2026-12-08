@@ -9,7 +9,7 @@ const require = createRequire(import.meta.url);
 const carrossel = () => montarTela(require, ["../../static/carrossel.js"]).window.rpgCarrossel;
 const textos = (el, sel) => el.querySelectorAll(sel).map((n) => n.textContent);
 
-test("bloqueado: névoa, 'Rank C exigido', o que falta e só 'Ver detalhes'", () => {
+test("bloqueado: névoa, 'Rank C exigido', o que falta e só 'Detalhes' (nunca Jogar)", () => {
   let jogou = false;
   let abriu = false;
   const carta = carrossel().carta({
@@ -23,7 +23,7 @@ test("bloqueado: névoa, 'Rank C exigido', o que falta e só 'Ver detalhes'", ()
   assert.deepEqual(textos(carta, "p.carta-trava-titulo"), ["Rank C exigido"]);
   assert.deepEqual(textos(carta, "ul.carta-faltam li"), ["chegar ao nível 5", "fazer a Prova da Guilda"]);
   const botoes = carta.querySelectorAll("button");
-  assert.deepEqual(botoes.map((b) => b.textContent), ["Ver detalhes"]);
+  assert.deepEqual(botoes.map((b) => b.textContent), ["Detalhes"]);
   botoes[0].click();
   assert.ok(abriu && !jogou);
   assert.equal(botoes[0].getAttribute("aria-controls"), "missao-detalhe");
@@ -59,4 +59,29 @@ test("sem rank no payload: nenhum selo de rank inventado", () => {
   const carta = carrossel().carta({ titulo: "x", status: "andamento" });
   assert.equal(carta.querySelector("span.carta-rank"), null);
   assert.deepEqual(textos(carta, "span.carta-status"), ["Em andamento"]);
+});
+
+test("bloqueado pela Prova: 'Ir à Prova' (primário) + 'Detalhes' (secundário), sem Jogar (D1)", () => {
+  let jogou = false;
+  let foi = false;
+  const carta = carrossel().carta({
+    titulo: "A Colmeia de Bronze", status: "bloqueada", rank: "E", rankMinimo: "E", faltam: ["fazer a Prova da Guilda"],
+    acao: { texto: "Jogar o Ato I", aoClicar: () => { jogou = true; } },
+    desbloquear: { texto: "Ir à Prova", aoClicar: () => { foi = true; } }, detalhes() {}, detalhesId: "saga-detalhe",
+  });
+  const botoes = carta.querySelectorAll("button");
+  assert.deepEqual(botoes.map((b) => b.textContent), ["Ir à Prova", "Detalhes"]);
+  assert.deepEqual(botoes.map((b) => b.className), ["carta-acao", "carta-detalhes"]);
+  botoes[0].click();
+  assert.ok(foi && !jogou);
+});
+
+test("disponível: o par é sempre 'Jogar' + 'Detalhes' com as mesmas classes (D1, regras 1 e 2)", () => {
+  const carta = carrossel().carta({
+    titulo: "O sinal do farol", status: "disponivel", rank: "E",
+    acao: { texto: "Jogar", aoClicar() {} }, desbloquear: { texto: "Ir à Prova", aoClicar() {} }, detalhes() {},
+  });
+  const botoes = carta.querySelectorAll("button");
+  assert.deepEqual(botoes.map((b) => b.textContent), ["Jogar", "Detalhes"]);
+  assert.deepEqual(botoes.map((b) => b.className), ["carta-acao", "carta-detalhes"]);
 });

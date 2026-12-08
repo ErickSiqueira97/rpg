@@ -1104,3 +1104,96 @@ body:has(#jogo:not([hidden])) > .barra-superior #status:not(:empty) { flex: 1 0 
 #lobby #grupo-form { min-width: 0; }
 #lobby .grupo-detalhe { margin-top: 0.25rem; }
 #lobby .grupo-detalhe .saga-cartao { margin-top: 0; }
+
+/* =====================================================================
+   Fase D1 — sistema de design (as 9 regras de docs/ux/sistema-de-design.md).
+   Carregado por último: vale para todas as telas.
+   ===================================================================== */
+:root {
+  --botao-altura: var(--toque);   /* regra 1: a mesma altura em todo botão */
+  --botao-raio: 0;
+  --espaco: 0.75rem;              /* regra 3: uma grade só */
+  --espaco-grupo: 0.5rem;         /* vão entre elementos do mesmo grupo */
+}
+
+/* Regra 9: números sempre em algarismos modernos. A EB Garamond desenha o "1" antigo como um "I"
+   ("nível I"); com lining-nums o mesmo dado sai igual em todo lugar. */
+body, .gravura, #ficha-dialog { font-variant-numeric: lining-nums; }
+
+/* Regra 1: um primário (.botao-selo) e um secundário (.botao-contorno), mesma altura, raio e fonte. */
+.gravura .botao-selo, .gravura .botao-contorno, .pendencias .botao-selo {
+  min-height: var(--botao-altura); border-radius: var(--botao-raio);
+  font-family: var(--titulo); font-size: 1rem; line-height: 1.2; letter-spacing: 0.05em;
+}
+
+/* Regras 1, 2 e 4: o par do cartão do carrossel (Jogar/Continuar + Detalhes) é sempre primário + secundário,
+   na mesma linha de base e com a mesma altura; nunca botão + link sublinhado. */
+#lobby .carta-acoes { display: flex; flex-wrap: wrap; align-items: stretch; gap: var(--espaco-grupo); }
+#lobby .carta-acoes > button {
+  flex: 1 1 0; min-width: 0; min-height: var(--botao-altura); margin: 0; padding: 0.4rem 0.6rem; border-radius: var(--botao-raio);
+  display: inline-flex; align-items: center; justify-content: center; text-align: center; white-space: normal;
+  font: 400 1rem/1.15 var(--titulo); letter-spacing: 0.04em; text-decoration: none;
+}
+#lobby .carta-acoes > .carta-acao {
+  background: var(--carmim); color: var(--carmim-tinta); border: 1px solid var(--carmim);
+  box-shadow: inset 0 0 0 2px var(--carmim), inset 0 0 0 3px var(--carmim-tinta);
+}
+#lobby .carta-acoes > .carta-acao:hover { background: color-mix(in srgb, var(--carmim) 88%, var(--tinta)); }
+#lobby .carta-acoes > .carta-detalhes {
+  background: transparent; color: var(--carmim); border: 1px solid var(--carmim);
+  box-shadow: inset 0 0 0 2px var(--papel), inset 0 0 0 3px var(--carmim); font-style: normal;
+}
+#lobby .carta-acoes > .carta-detalhes:hover { background: color-mix(in srgb, var(--carmim) 7%, transparent); }
+/* Detalhes da saga: o Jogar do ato é o mesmo primário do cartão. */
+#lobby .saga-checklist .saga-jogar {
+  min-height: var(--botao-altura); padding: 0.4rem 1rem; border-radius: var(--botao-raio);
+  background: var(--carmim); color: var(--carmim-tinta); border: 1px solid var(--carmim);
+  box-shadow: inset 0 0 0 2px var(--carmim), inset 0 0 0 3px var(--carmim-tinta);
+  font: 400 1rem/1.15 var(--titulo); letter-spacing: 0.04em;
+}
+#lobby .saga-checklist .saga-ato[data-estado="bloqueado"] .saga-ato-selo { color: var(--tinta-suave); }
+#lobby .saga-ato-trava { margin: 0.2rem 0 0; }
+
+/* Faixa da Guilda do Arremate no hub (caminho visível até a Prova e os contratos). */
+#lobby .guilda-faixa {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espaco-grupo) var(--espaco);
+  margin: var(--espaco) 0; padding: var(--espaco); border: 1px solid var(--filete);
+  background: color-mix(in srgb, var(--ouro) 8%, transparent);
+}
+#lobby .guilda-faixa-texto { min-width: 0; }
+#lobby .guilda-faixa h3 { margin: 0; font: 400 1.15rem/1.2 var(--titulo); }
+#lobby .guilda-faixa .hub-rank { margin: 0.15rem 0 0; color: var(--tinta-suave); }
+#lobby .guilda-faixa-acoes { display: flex; flex-wrap: wrap; gap: var(--espaco-grupo); }
+#lobby .guilda-faixa-acoes > button { margin: 0; }
+#lobby .guilda-faixa-acoes > button[hidden] { display: none; }
+@media (max-width: 40rem) {
+  #lobby .guilda-faixa { flex-direction: column; align-items: stretch; }
+  #lobby .guilda-faixa-acoes > button { flex: 1 1 0; }
+}
+
+/* Regra 5 nas sugestões da cena: no celular, uma coluna de largura total, todas inteiras e da mesma
+   altura (antes a fileira estourava a tela e a 3ª sugestão ficava invisível). No computador, lado a
+   lado, quebrando linha quando falta espaço. */
+#jogo .atalhos:not([hidden]) {
+  flex-wrap: wrap; overflow: visible; padding-right: 0; -webkit-mask-image: none; mask-image: none;
+}
+@media (min-width: 40.01rem) {
+  /* Lado a lado numa fileira só que quebra linha: os grupos se desfazem para todas as sugestões
+     terem a mesma altura na mesma linha de base (regra 4). */
+  #jogo .atalhos:not([hidden]) { align-items: stretch; gap: var(--espaco-grupo); }
+  #jogo .atalhos-lista, #jogo .atalhos-viagens:not([hidden]) { display: contents; }
+}
+#jogo .atalho { max-width: 100%; white-space: normal; }
+@media (max-width: 40rem) {
+  #jogo .atalhos:not([hidden]) { flex-direction: column; gap: var(--espaco-grupo); }
+  #jogo .atalhos-lista, #jogo .atalhos-viagens { flex-direction: column; flex-wrap: nowrap; gap: var(--espaco-grupo); }
+  #jogo .atalho { width: 100%; min-height: var(--botao-altura); justify-content: center; text-align: center; }
+}
+
+/* Regra 8: nada escondido atrás do rodapé fixo (a barra de abas do celular). */
+@media (max-width: 47.99rem) {
+  #lobby { padding-bottom: var(--espaco); }
+}
+/* Regra 9: a IM Fell só tem algarismos antigos (o "1" sai como "I"). Onde há número no cartão do herói,
+   o texto vai na EB Garamond itálica, que tem algarismos modernos. */
+#lobby .card-personagem p.ficha-arquetipo { font-family: var(--texto); font-style: italic; font-variant-numeric: lining-nums; }

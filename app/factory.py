@@ -38,7 +38,7 @@ from app.missions import STARTER, mission_by_id
 from app import guilda
 from app.sagas import SAGAS, aplicar_entrada, contexto_campanha, memoria_inicial, pode_jogar
 from app.sagas import publica as publica_saga
-from app.mapas import POS_NO_MUNDO, mapa_da_missao, mapa_da_saga, objetivo_do_marco
+from app.mapas import POS_NO_MUNDO, mapa_da_missao, mapa_da_saga, objetivo_do_marco, travar_atos_pelo_rank
 from app.banners import banner as banner_da_historia
 from app.moderation import Moderator
 from app.narrator import GameEvent, Narrator, new_saga_world
@@ -1213,6 +1213,8 @@ def create_app(
                                    comecada=ato["numero"] > 1)}
             for ato in publica["atos"]
         ]
+        if "mapa" in saida:
+            saida["mapa"] = travar_atos_pelo_rank(saida["mapa"], saida["atos"])
         return saida
 
     @app.get("/api/missoes")
