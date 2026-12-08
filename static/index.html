@@ -148,8 +148,6 @@
         <div>
           <h2 id="hub-nome"></h2>
           <p id="hub-classe" class="muted"></p>
-          <p id="hub-rank" class="muted hub-rank" hidden></p>
-          <button id="hub-reavaliar" type="button" class="secundario" hidden>Pedir reavaliação</button>
         </div>
         <div class="hub-cabecalho-acoes">
           <button type="button" id="hub-perfil" class="link" aria-label="Perfil do herói">Perfil</button>
@@ -161,6 +159,16 @@
           </details>
         </div>
       </header>
+      <section id="guilda-faixa" class="guilda-faixa" aria-labelledby="guilda-faixa-titulo">
+        <div class="guilda-faixa-texto">
+          <h3 id="guilda-faixa-titulo">Guilda do Arremate</h3>
+          <p id="hub-rank" class="hub-rank" hidden></p>
+        </div>
+        <div class="guilda-faixa-acoes">
+          <button id="guilda-ir" type="button" class="botao-selo">Ir à Guilda</button>
+          <button id="hub-reavaliar" type="button" class="botao-contorno" hidden>Pedir reavaliação</button>
+        </div>
+      </section>
       <div role="tablist" aria-label="Hub do personagem">
         <button type="button" role="tab" id="hub-tab-mochila" aria-controls="hub-painel-mochila" aria-selected="true">Mochila</button>
         <button type="button" role="tab" id="hub-tab-tecnicas" aria-controls="hub-painel-tecnicas" aria-selected="false">Técnicas</button>

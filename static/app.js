@@ -1836,11 +1836,14 @@ function renderizarHub() {
   // Selo da Guilda: "Rank da Guilda: E" ou "Sem rank" (vem do motor, em /cidade).
   const selo = document.querySelector("#hub-rank");
   const guilda = cidadeData && cidadeData.guilda;
-  selo.textContent = guilda ? guilda.rotulo : "";
+  // Na faixa "Guilda do Arremate" o nome já está no título: o selo diz só o rank (sem repetir, regra 7).
+  selo.textContent = !guilda ? "" : guilda.rank ? "Rank " + guilda.rank : guilda.rotulo + " · a Prova abre os contratos";
   selo.hidden = !guilda;
   selo.dataset.rank = (guilda && guilda.rank) || "";
   // Reavaliação no balcão (Guilda, Fase 4): só aparece quando a Balança já permite subir.
   document.querySelector("#hub-reavaliar").hidden = !(guilda && guilda.reavaliacaoDisponivel);
+  // Faixa da Guilda (D1): sem rank, o botão leva à Prova; com rank, ao quadro de contratos.
+  document.querySelector("#guilda-ir").textContent = guilda && guilda.rank ? "Ir à Guilda" : "Fazer a Prova";
   document.querySelector("#treinar").disabled = !cidadePersonagemId;
   document.querySelector("#arena").disabled = !cidadePersonagemId;
 }
@@ -2053,6 +2056,46 @@ function aventuraDoAto(ato) {
     && (s.objetivoStatus || "ativa") !== "concluida" && !s.vazia) || null;
 }
 
+// Bloqueado pela Prova (D1): no lugar de Jogar, o caminho até a Prova. Outras travas (nível, rank) não
+// têm um botão que resolva na hora; ficam só com "Detalhes".
+const FALTA_PROVA = "fazer a Prova da Guilda";
+function caminhoParaDestravar(faltam) {
+  if (!(faltam || []).includes(FALTA_PROVA)) return null;
+  return { texto: "Ir à Prova", aoClicar: () => irAGuilda().catch((error) => say(error.message)) };
+}
+
+// Um ato só se joga se a ordem dos atos (estado) E o rank da Guilda (liberada) deixam. O servidor é o
+// juiz (recusa o resto); a tela nunca mostra Jogar ativo onde ele recusaria.
+function atoJogavel(saga, ato) {
+  return Boolean(ato && ato.estado === "disponivel" && ato.roteiroId && ato.liberada !== false
+    && !(ato.numero === 1 && saga && saga.liberada === false));
+}
+
+// Caminho até a Guilda (D1): 1 toque a partir do lobby. Abre Herói → Missão no cartão da Prova (sem rank)
+// ou no primeiro contrato liberado do rank do herói.
+function missaoDaGuilda(lista) {
+  const livres = (lista || []).filter((m) => m.liberada !== false);
+  return livres.find((m) => m.sugerida)
+    || livres.find((m) => m.contrato && resumoMissao(m).status === "disponivel")
+    || livres.find((m) => m.contrato)
+    || livres.find((m) => m.id === "prova-da-guilda")
+    || null;
+}
+async function irAGuilda() {
+  if (!cidadePersonagemId) return;
+  irParaTela("herois");
+  ativarAba("hub-tab-missao");
+  await carregarMissoes();
+  const alvo = missaoDaGuilda(missoesCatalogo);
+  if (alvo) missaoCarrosselPos[cidadePersonagemId] = alvo.id;
+  // Recomeça o carrossel no cartão da Guilda (montar de novo centraliza o cartão inicial).
+  const host = document.querySelector("#prep-catalogo");
+  if (host) host.replaceChildren();
+  renderizarCatalogoMissoes();
+  const catalogo = document.querySelector("#prep-catalogo");
+  if (catalogo && catalogo.scrollIntoView) catalogo.scrollIntoView({ block: "start" });
+}
+
 // Cartão grande do carrossel: static/carrossel.js (rpgCarrossel.carta), o mesmo para sagas, missões e campanhas.
 function cartaCarrossel(o) {
   return rpgCarrossel.carta(o);
@@ -2080,6 +2123,7 @@ function cartaCarrosselSaga(item, abrirDetalhes) {
     ],
     linha: status === "concluida" ? "Saga concluída." : (proximo ? "Próximo: Ato " + (ROMANOS[proximo.numero] || proximo.numero) + ", " + proximo.titulo : ""),
     acao,
+    desbloquear: caminhoParaDestravar(item.faltam),
     detalhes: abrirDetalhes,
     detalhesId: "saga-detalhe",
   });
@@ -2145,7 +2189,7 @@ function cartaoSaga(saga, ficha, opcoes = {}) {
         estado: ato.estado,
         resumo: ["disponivel", "concluido"].includes(ato.estado) ? ato.resumo : "",
         banner: ato.banner,
-        botao: ato.estado === "disponivel" && ato.roteiroId ? { texto: "Jogar o ato", aoClicar: () => jogarAto(ato.roteiroId) } : null,
+        botao: atoJogavel(saga, ato) ? { texto: "Jogar o ato", aoClicar: () => jogarAto(ato.roteiroId) } : null,
       })),
     }));
   } else {
@@ -2192,7 +2236,11 @@ function cartaoSaga(saga, ficha, opcoes = {}) {
     const cabeca = no("div", "saga-ato-cabeca");
     cabeca.append(no("span", "saga-ato-numero", "Ato " + (ROMANOS[ato.numero] || ato.numero)));
     cabeca.append(no("strong", "saga-ato-titulo", ato.titulo));
-    const selo = { concluido: "Concluído", disponivel: "Disponível", travado: "Travado", em_breve: "Em breve" }[ato.estado] || ato.estado;
+    // Disponível na ordem, mas travado pelo rank: "Bloqueado", como o cartão (nunca "Disponível" + trava).
+    const travadoPeloRank = ato.estado === "disponivel" && !atoJogavel(saga, ato) && !aventuraDoAto(ato);
+    if (travadoPeloRank) item.dataset.estado = "bloqueado";
+    const selo = travadoPeloRank ? "Bloqueado"
+      : ({ concluido: "Concluído", disponivel: "Disponível", travado: "Travado", em_breve: "Em breve" }[ato.estado] || ato.estado);
     cabeca.append(no("span", "saga-ato-selo", selo));
     item.append(cabeca);
     // Só o ato jogável mostra o resumo aberto; o concluído guarda num "Resumo"; travado e em breve, só o título.
@@ -2202,7 +2250,18 @@ function cartaoSaga(saga, ficha, opcoes = {}) {
       resumo.append(no("summary", null, "Resumo"), no("p", "saga-ato-resumo", ato.resumo));
       item.append(resumo);
     }
-    if (ato.estado === "disponivel" && ato.roteiroId) {
+    if (travadoPeloRank) {
+      const faltam = ato.faltam && ato.faltam.length ? ato.faltam : saga.faltam;
+      item.append(no("p", "muted saga-ato-trava", "Falta: " + ((faltam || []).join(", ") || "subir de rank na Guilda") + "."));
+      const destravar = caminhoParaDestravar(faltam);
+      if (destravar) {
+        const botao = no("button", "saga-jogar", destravar.texto);
+        botao.type = "button";
+        botao.dataset.desbloquear = "";
+        botao.addEventListener("click", destravar.aoClicar);
+        item.append(botao);
+      }
+    } else if (ato.estado === "disponivel" && ato.roteiroId) {
       const emAndamento = (sagasLista || []).find((s) => s.roteiroId === ato.roteiroId && s.personagemId === cidadePersonagemId
         && (s.objetivoStatus || "ativa") !== "concluida" && !s.vazia);
       const botao = no("button", "saga-jogar", emAndamento ? "Continuar o ato" : "Jogar o Ato " + (ROMANOS[ato.numero] || ato.numero));
@@ -2341,8 +2400,8 @@ function renderizarCatalogoMissoes() {
   const sugerida = itens.findIndex((x) => x.m.sugerida && x.status === "disponivel");
   const salvo = itens.findIndex((x) => x.m.id === missaoCarrosselPos[heroi]);
   const inicio = salvo >= 0 ? salvo : sugerida >= 0 ? sugerida : rpgCarrossel.indiceInicial(itens, rankHeroi);
-  // Antes do jogador escolher, a preparação embaixo segue o cartão de abertura (e não a primeira da lista).
-  if (!missoesEscolhaPeloJogador && itens[inicio] && select.value !== itens[inicio].m.id) {
+  // A preparação embaixo segue sempre o cartão à vista (D1): objetivo, lugar e mapa são os dele.
+  if (itens[inicio] && select.value !== itens[inicio].m.id) {
     select.value = itens[inicio].m.id;
     renderizarPreparacao();
   }
@@ -2379,6 +2438,10 @@ function renderizarCatalogoMissoes() {
     inicio,
     aoMudar: (i) => {
       missaoCarrosselPos[heroi] = itens[i].m.id;
+      if (select.value !== itens[i].m.id) {
+        select.value = itens[i].m.id;
+        renderizarPreparacao();
+      }
       if (aberto != null) mostrarDetalhe(i);
     },
   });
@@ -2414,13 +2477,12 @@ function cartaCarrosselMissao(item, escolhida, abrirDetalhes) {
     ],
     linha,
     acao,
+    desbloquear: caminhoParaDestravar(m.faltam),
     detalhes: abrirDetalhes,
     detalhesId: "missao-detalhe",
   });
-  if (escolhida && status !== "bloqueada") {
-    carta.dataset.escolhida = "";
-    carta.querySelector(".carta-corpo").prepend(no("p", "carta-escolhida", "Escolhida para a preparação"));
-  }
+  // A preparação segue o cartão à vista: o selo de "escolhida" repetia isso (D1, regra 7).
+  if (escolhida && status !== "bloqueada") carta.dataset.escolhida = "";
   return carta;
 }
 
@@ -2703,11 +2765,14 @@ function renderizarPreparacao() {
   const missao = missoesCatalogo && missoesCatalogo.find(
     (item) => item.id === document.querySelector("#prep-missao").value
   );
+  // Cada missão com o próprio objetivo (D1). Bloqueada: o motivo vem junto e "Preparar e iniciar" desliga.
+  const bloqueada = Boolean(missao && missao.liberada === false);
   document.querySelector("#prep-objetivo").textContent = missao
     ? "Objetivo: " + missao.objetivo + " · " + missao.lugar
       + (missao.nivelSugerido ? " · nível sugerido " + missao.nivelSugerido : "")
+      + (bloqueada ? ". Bloqueada: falta " + ((missao.faltam || []).join(", ") || "subir de rank na Guilda") + "." : "")
     : "";
-  document.querySelector("#prep-iniciar").disabled = !cidadePersonagemId;
+  document.querySelector("#prep-iniciar").disabled = !cidadePersonagemId || bloqueada;
   // Miniatura somente leitura: onde fica cada objetivo da missão escolhida.
   const prevMapa = document.querySelector("#prep-mapa");
   if (window.rpgMapa && prevMapa) {
@@ -3869,6 +3934,9 @@ document.querySelectorAll("details.aparencia").forEach((caixa) => {
   window.addEventListener("resize", () => { if (caixa.open) medir(); });
 });
 
+document.querySelector("#guilda-ir").addEventListener("click", () => {
+  irAGuilda().catch((error) => say(error.message));
+});
 document.querySelector("#hub-reavaliar").addEventListener("click", () => {
   pedirReavaliacao().catch(() => {});
 });

@@ -2,7 +2,7 @@
 
 O Claude deve ler este arquivo no início de cada fase nova, antes de propor conteúdo, e atualizá-lo no mesmo PR em que entregar algo — marcando o item como feito e apontando o PR.
 
-Última atualização: 2026-12-07, com base no `main` até o PR #58.
+Última atualização: 2026-12-08, com base no `main` até o PR #74.
 
 ## O que já existe (não recriar, não duplicar)
 
@@ -58,6 +58,12 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 - [x] Fase 2: carrossel de missões e contratos (PR #66).
 - [x] Fase 3: carrossel de campanhas em grupo (PR #68).
 - [x] Fase 4: polimento e playtest em 360×640 e 412×892 (playtest local no PR #70; staging aprovado em 08/12 nas duas telas: Jogar, Em andamento, Missão salva e Continuar).
+
+### 5b. Design: simetria no desktop e no celular (plano completo de 08/12, Parte A)
+- [x] Fase D1: sistema de design (9 regras em `docs/ux/sistema-de-design.md`), sugestões da cena inteiras no celular, cada missão com o próprio objetivo na preparação, bloqueio único (saga, ato ou missão bloqueada nunca mostra Jogar, nem no mapa) e a faixa "Guilda do Arremate" a 1 toque do lobby — PR #74.
+- [ ] Fase D2: simetria do lobby, hub, Mochila e criação livre.
+- [ ] Fase D3: simetria de Saga, Aventuras (vira carrossel), Campanha, missão, mapa, Duelos, Amigos e Perfil.
+- [ ] Fase D4: imagem própria para cada missão da Guilda (13 de 15 não batem; nenhuma imagem repetida).
 
 ### 6. Arcos das Referências ainda não usados (69 de 75)
 Usados até agora: A Grande Contenção, A Colmeia de Sal, O Resgate no Cinzário, As Doze Torres do Metrônomo, Os Cacos do Primeiro Farol, As Sete Portas.
