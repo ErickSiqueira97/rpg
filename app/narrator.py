@@ -753,11 +753,30 @@ class Narrator:
                 and not world.get("xpPago")
             ):
                 from app.engine.resolve import xp_da_missao
+                from app.missions import mission_by_id
+                from app.progressao import marcar_conclusao, rank_do_roteiro, recompensa_de_conclusao, vezes_concluido
+                from app.sagas import progresso, saga_do_ato
 
-                xp_base = 900 if (memory.get("tipo") == "saga") else 300
-                sheet = grant_xp(sheet, xp_da_missao(world, xp_base), character.attributes["vigor"])
+                # XP e Runas pelo rank da missão (plano de progressão, fase 2), com freio de nível e de repetição.
+                roteiro_id = str(world.get("roteiroId") or "")
+                tipo_conclusao = "saga" if memory.get("tipo") == "saga" else "missao"
+                ato_da_saga = saga_do_ato(roteiro_id) if tipo_conclusao == "saga" else None
+                ja_concluido = bool(ato_da_saga) and ato_da_saga[1].numero in progresso(sheet, ato_da_saga[0].id)["concluidos"]
+                chave_conclusao = roteiro_id or saga_id
+                premio = recompensa_de_conclusao(
+                    rank_do_roteiro(mission_by_id(roteiro_id)), tipo_conclusao, int(sheet.get("nivel") or 1),
+                    vezes_concluido(sheet, chave_conclusao, ja_concluido=ja_concluido))
+                xp_ganho = xp_da_missao(world, premio["xp"])
+                sheet = grant_xp(sheet, xp_ganho, character.attributes["vigor"])
                 sheet = recompute_pe(sheet, character.attributes)
+                sheet = marcar_conclusao(sheet, chave_conclusao, ja_concluido=ja_concluido)
                 world["xpPago"] = True
+                world["xpGanho"] = xp_ganho
+                linha_xp = f"+{xp_ganho} XP (missão de rank {premio['rank']})"
+                if premio["motivo"]:
+                    linha_xp += f": reduzido por {premio['motivo']}"
+                world["eventos"] = [*(world.get("eventos") or []), {"estado": "registrado", "tipo": "recompensa",
+                                                                     "titulo": linha_xp, "descricao": linha_xp}][-40:]
                 # Ato de saga concluído: revelação, decisão e evento global vão para a ficha.
                 lembrancas = {nome: self.store.npc_knowledge(saga_id, nome) for nome in nomes_do_elenco(world)}
                 sheet = registrar_conclusao(sheet, world, lembrancas)
@@ -784,7 +803,8 @@ class Narrator:
                 # Recompensa paga na carteira, uma única vez por missão (chaves idempotentes):
                 # Runas para o personagem e alguns Diamantes para a conta.
                 reward = pagar_recompensa(self.store, character_id=character.id, user_id=user.id,
-                                          tipo=memory.get("tipo") or "missao", missao_id=saga_id, now=now)
+                                          tipo=memory.get("tipo") or "missao", missao_id=saga_id, now=now,
+                                          runas=premio["runas"])
                 world["runas"] = reward["runas"]
                 if (memory.get("tipo") or "missao") != "saga":
                     world["exaustao"] = 0
