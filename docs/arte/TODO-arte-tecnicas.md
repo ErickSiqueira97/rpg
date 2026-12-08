@@ -9,7 +9,7 @@ Padrão do ícone: ART-BIBLE §14 (gravura em tinta sobre alfa, sem fundo, WebP 
 
 - **Gravura própria (3):** Centelha, Raio de Gelo, Vida Falsa.
 - **Pergaminho do site (24):** cada uma usa a gravura do seu pergaminho, com um selo de cera diferente. Servem, mas o ideal é um ícone do efeito.
-- **Sem arte (26):** usam um glifo provisório próprio (traço SVG em `static/tecnicas.js`, `GLIFOS`), um por técnica. Não é arte final.
+- **Sem arte (56):** usam um glifo provisório próprio (traço SVG em `static/tecnicas.js`, `GLIFOS`), um por técnica. Não é arte final.
 
 ## Precisam de ícone gravado
 
@@ -41,6 +41,36 @@ Padrão do ícone: ART-BIBLE §14 (gravura em tinta sobre alfa, sem fundo, WebP 
 | Prato Reforçado | `culinaria_prato_forte` | Culinária de Batalha | Suporte (copas) | `prato` | prato e garfo |
 | Golpe de Energia | `energia_golpe` | Qualquer Via | Ataque (espadas) | `raio` | raio |
 | Explosão de Energia | `energia_explosao` | Qualquer Via | Ataque (espadas) | `explosao` | esfera explodindo |
+| Selo da Tempestade | `folego_selo_tempestade` | Fôlego Interior | Ataque (espadas) | `tempestade` | nuvem com raio |
+| Lâmina do Vendaval | `folego_lamina_vendaval` | Fôlego Interior | Ataque (espadas) | `vendaval` | lâmina e redemoinho |
+| Selo do Sol Nascente | `folego_selo_sol` | Fôlego Interior | Ataque (espadas) | `sol_nascente` | sol nascendo no horizonte |
+| Punho Partemuros | `aura_punho_partemuros` | Aura | Ataque (espadas) | `partemuros` | punho quebrando tijolos |
+| Couraça de Aura | `aura_couraca` | Aura | Suporte (copas) | `couraca` | peitoral de armadura |
+| Onda Sísmica | `aura_onda_sismica` | Aura | Ataque (espadas) | `sismo` | chão rachado com ondas |
+| Bola de Brasa | `grimorio_bola_brasa` | Grimório | Ataque (espadas) | `bola_brasa` | esfera em chamas |
+| Muralha de Gelo | `grimorio_muralha_gelo` | Grimório | Magia (ouros) | `muralha` | muro de cristais de gelo |
+| Cadeia de Relâmpagos | `grimorio_cadeia_relampagos` | Grimório | Ataque (espadas) | `cadeia` | três elos com raio |
+| Pele de Pedra | `trans_pele_pedra` | Transmutação | Suporte (copas) | `pedra` | escudo de pedra rachada |
+| Chão que Engole | `trans_chao_engole` | Transmutação | Magia (ouros) | `fenda` | boca no chão |
+| Dissolução | `trans_dissolucao` | Transmutação | Ataque (espadas) | `dissolucao` | frasco derretendo |
+| Peso da Culpa | `rancor_peso_culpa` | Rancor | Magia (ouros) | `culpa` | corrente com peso |
+| Coro de Lamentos | `rancor_coro_lamentos` | Rancor | Ataque (espadas) | `coro` | três máscaras chorando |
+| Sentença do Rancor | `rancor_sentenca` | Rancor | Ataque (espadas) | `sentenca` | martelo de juiz com caveira |
+| Bênção Restauradora | `fe_bencao_restauradora` | Fé | Suporte (copas) | `bencao` | mãos em concha com brilho |
+| Coluna de Luz | `fe_coluna_luz` | Fé | Ataque (espadas) | `coluna` | feixe de luz vindo do alto |
+| Milagre da Soleira | `fe_milagre` | Fé | Suporte (copas) | `milagre` | porta aberta com luz |
+| Torreta Portátil | `engenho_torreta` | Engenho | Ataque (espadas) | `torreta` | canhão em tripé |
+| Escudo de Bobinas | `engenho_escudo_bobinas` | Engenho | Suporte (copas) | `bobinas` | bobina com faíscas |
+| Bombarda | `engenho_bombarda` | Engenho | Ataque (espadas) | `bombarda` | morteiro inclinado |
+| Sede Rubra | `sangue_sede_rubra` | Sangue | Ataque (espadas) | `sede` | presas pingando |
+| Coração Incansável | `sangue_coracao_incansavel` | Sangue | Suporte (copas) | `incansavel` | coração com laço |
+| Fúria Escarlate | `sangue_furia_escarlate` | Sangue | Ataque (espadas) | `furia` | olho em fúria com garras |
+| Banquete Restaurador | `culinaria_banquete` | Culinária de Batalha | Suporte (copas) | `banquete` | mesa posta |
+| Pimenta-Dragão | `culinaria_pimenta_dragao` | Culinária de Batalha | Ataque (espadas) | `pimenta_dragao` | pimenta soltando fogo |
+| Prato do Mestre | `culinaria_prato_mestre` | Culinária de Batalha | Suporte (copas) | `prato_mestre` | cloche de prato |
+| Rajada de Energia | `energia_rajada` | Qualquer Via | Ataque (espadas) | `rajada` | três setas de energia |
+| Barreira de Energia | `energia_barreira` | Qualquer Via | Suporte (copas) | `barreira` | domo hexagonal |
+| Torrente de Energia | `energia_torrente` | Qualquer Via | Ataque (espadas) | `torrente` | jato largo de energia |
 
 ## Pergaminhos que ganhariam um ícone do efeito
 
