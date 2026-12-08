@@ -1,7 +1,20 @@
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+
+@pytest.fixture(autouse=True)
+def _guilda_legado(request, monkeypatch):
+    """Testes de antes da Guilda criam heróis e jogam direto qualquer missão: para eles, o herói criado no teste
+    é um herói antigo (sem a trava de rank, sem a Prova sugerida). Os testes da Guilda marcam
+    @pytest.mark.guilda e jogam com a regra de produção (app.guilda.PROVA_DISPONIVEL = True)."""
+    if request.node.get_closest_marker("guilda") is None:
+        from app import guilda
+
+        monkeypatch.setattr(guilda, "PROVA_DISPONIVEL", False)
 
 
 def em_combate(world: dict | None) -> dict | None:
