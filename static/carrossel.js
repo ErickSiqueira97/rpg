@@ -6,7 +6,7 @@
 //   .montar(host, { rotulo, itens: [{ elemento, titulo }], inicio, aoMudar(i) }) -> { ir(i, suave), atual(), raiz }
 //   .ordenar(itens)                     itens { rank, status, nivel, ordem } do mais fraco ao mais forte
 //   .indiceInicial(itensOrdenados, rankHeroi)
-//   .carta({ titulo, status, rank, rankMinimo, faltam, numeros, linha, acao, detalhes, ... }) -> <article>
+//   .carta({ titulo, status, rank, rankMinimo, faltam, numeros, linha | linhas, acao, detalhes, ... }) -> <article>
 (function () {
   var RANKS = ["E", "D", "C", "B", "A", "S"];
   var STATUS = ["disponivel", "andamento", "concluida", "bloqueada"];
@@ -208,7 +208,7 @@
 
   // Cartão grande: capa com selo de rank e status (névoa se bloqueado), nome, números, uma linha
   // (próximo passo ou recompensa), a trava com o rank exigido e o que falta, e o botão de ação.
-  // o: { titulo, antes, banner, status, rank, rankMinimo, faltam, numeros, linha, acao: {texto, aoClicar},
+  // o: { titulo, antes, banner, status, rank, rankMinimo, faltam, numeros, linha (ou linhas: [...]), acao: {texto, aoClicar},
   //      detalhes: fn, detalhesId }
   function carta(o) {
     var art = h("article", "carta-carrossel");
@@ -234,7 +234,7 @@
     var numeros = h("p", "carta-numeros");
     (o.numeros || []).filter(Boolean).forEach(function (n) { numeros.append(h("span", null, n)); });
     corpo.append(numeros);
-    if (o.linha) corpo.append(h("p", "carta-linha", o.linha));
+    (o.linhas || [o.linha]).filter(Boolean).forEach(function (l) { corpo.append(h("p", "carta-linha", l)); });
     if (o.status === "bloqueada") {
       var trava = h("div", "carta-trava");
       trava.append(h("p", "carta-trava-titulo", o.rankMinimo ? "Rank " + o.rankMinimo + " exigido" : "Ainda sob a névoa"));
