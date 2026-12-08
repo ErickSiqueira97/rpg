@@ -279,6 +279,11 @@ def selection_milestones(*, class_id: str, subclass: str, via_id: str = "", trai
         milestones.append({"nivel": 5, "habilidade": VIA_MILESTONES[via_id][0], "descricao": VIA_MILESTONES[via_id][1]})
     if trait_id in TRAIT_MILESTONES:
         milestones.append({"nivel": 7, "habilidade": TRAIT_MILESTONES[trait_id][0], "descricao": TRAIT_MILESTONES[trait_id][1]})
+    from app.marcos_classe import marcos_da_classe
+
+    for marco in marcos_da_classe(class_id):
+        milestones.append({"nivel": marco["nivel"], "habilidade": marco["nome"], "descricao": marco["descricao"]})
+    milestones.sort(key=lambda item: item["nivel"])
     return milestones
 
 
