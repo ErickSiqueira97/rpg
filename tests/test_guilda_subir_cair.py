@@ -1,0 +1,230 @@
+"""Guilda, Fase 4: subir e cair de rank.
+
+Sobe só na reavaliação do balcão, uma letra por vez (S pede 30 dias sem queda). Cai uma letra com 3 derrotas
+seguidas em contratos do próprio rank, 3 abandonos entre os últimos 10 contratos ou 60 dias sem missão (S não
+cai por inatividade). Só contratos da Guilda pesam; nunca abaixo de E; nada é apagado.
+"""
+
+import httpx
+import pytest
+
+from app import guilda
+from app.config import Settings
+from app.contratos import HORTO
+from app.factory import create_app
+
+DIA = guilda.DIA
+T0 = 1_800_000_000
+FICHA = {"nome": "Trama Vidal", "origem": "Vale", "arquetipo": "Errante", "conceito": "andarilha",
+         "atributos": {n: 6 for n in ("forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia")}}
+
+
+def _com_rank(rank, nivel=1, quando=T0, feitos=()):
+    sheet = {"nivel": nivel, "guilda": {"rank": rank, "ultimaAvaliacao": quando, "historico": [], "criadoNaGuilda": True}}
+    return guilda.registrar_feitos(sheet, list(feitos), quando)
+
+
+def _contrato(tipo, i, rank, em, contrato=True):
+    return {"tipo": tipo, "id": f"aventura-{tipo}-{i}", "rank": rank, "nome": "Contrato", "em": em, "contrato": contrato}
+
+
+def _missoes(rank, n, chefes=0, em=T0 - 10):
+    return [{"tipo": "missao", "id": f"m-{rank}-{i}", "rank": rank, "em": em} for i in range(n)] + \
+           [{"tipo": "chefe", "id": f"c-{rank}-{i}", "rank": rank, "em": em} for i in range(chefes)]
+
+
+# --------------------------------------------------------------------------- subir
+
+
+def test_reavaliacao_sobe_uma_letra_por_vez():
+    sheet = _com_rank("E", nivel=12, feitos=_missoes("B", 3, chefes=2) + _missoes("C", 2, chefes=1))
+    assert guilda.avaliar(sheet, {})["rankAlcancado"] in {"B", "A"}
+    sheet, res = guilda.reavaliar(sheet, {}, agora=T0 + DIA)
+    assert res["mudou"] and (res["de"], res["rank"]) == ("E", "D")
+    assert guilda.estado(sheet)["rank"] == "D"
+    assert "outra reavaliação" in res["motivo"]
+    sheet, res = guilda.reavaliar(sheet, {}, agora=T0 + 2 * DIA)
+    assert guilda.estado(sheet)["rank"] == "C"
+    historico = guilda.estado(sheet)["historico"]
+    assert [(h["de"], h["para"]) for h in historico] == [("E", "D"), ("D", "C")]
+    assert historico[-1]["motivo"] and historico[-1]["feitos"]
+    assert any("Subiu do rank D para o rank C" in c["texto"] for c in guilda.estado(sheet)["cronica"])
+
+
+def test_reavaliacao_sem_cumprir_nao_muda_e_diz_o_que_falta():
+    sheet = _com_rank("E", nivel=1)
+    novo, res = guilda.reavaliar(sheet, {}, agora=T0 + DIA)
+    assert res["mudou"] is False and res["rank"] == "E" and res["faltam"]
+    assert novo == sheet
+    assert not guilda.publico(sheet, {})["reavaliacaoDisponivel"]
+
+
+def test_reavaliacao_nunca_desce():
+    sheet = _com_rank("B", nivel=1)
+    novo, res = guilda.reavaliar(sheet, {}, agora=T0 + DIA)
+    assert res["mudou"] is False and guilda.estado(novo)["rank"] == "B"
+
+
+def test_s_pede_30_dias_sem_queda():
+    feitos = _missoes("A", 3, chefes=2) + _missoes("B", 2, chefes=1) + _missoes("C", 2, chefes=1)
+    sheet = _com_rank("A", nivel=20, feitos=feitos)
+    queda = {"de": "S", "para": "A", "em": T0 - 10 * DIA, "motivo": "caiu"}
+    sheet["guilda"]["historico"] = [queda]
+    av = guilda.avaliar(sheet, {})
+    assert av["rankAlcancado"] == "S"
+    _novo, res = guilda.reavaliar(sheet, {}, agora=T0)
+    assert res["mudou"] is False and any("30 dias" in f for f in res["faltam"])
+    novo, res = guilda.reavaliar(sheet, {}, agora=T0 + 21 * DIA)
+    assert res["mudou"] and guilda.estado(novo)["rank"] == "S"
+
+
+# --------------------------------------------------------------------------- cair
+
+
+def test_tres_derrotas_seguidas_no_proprio_rank_derrubam_uma_letra():
+    feitos = [_contrato("derrota", i, "C", T0 + i + 1) for i in range(3)]
+    sheet = _com_rank("C", nivel=6, feitos=feitos)
+    novo, linhas = guilda.aplicar_queda(sheet, {}, agora=T0 + 10)
+    assert guilda.estado(novo)["rank"] == "D" and linhas
+    h = guilda.estado(novo)["historico"][-1]
+    assert (h["de"], h["para"]) == ("C", "D") and "derrotas seguidas" in h["motivo"] and len(h["feitos"]) == 3
+    assert novo["nivel"] == 6 and len(guilda.estado(novo)["feitos"]) == 3  # nada apagado
+    # A mesma sequência não derruba de novo.
+    novo2, linhas2 = guilda.aplicar_queda(novo, {}, agora=T0 + 20)
+    assert guilda.estado(novo2)["rank"] == "D" and not linhas2
+
+
+def test_vitoria_no_meio_zera_a_sequencia():
+    feitos = [_contrato("derrota", 0, "C", T0 + 1), _contrato("derrota", 1, "C", T0 + 2),
+              _contrato("vitoria", 2, "C", T0 + 3), _contrato("derrota", 3, "C", T0 + 4)]
+    sheet = _com_rank("C", feitos=feitos)
+    assert guilda.gatilho_de_queda(sheet, T0 + 10) is None
+
+
+def test_derrota_fora_de_contrato_ou_de_outro_rank_nao_conta():
+    feitos = [_contrato("derrota", 0, "C", T0 + 1, contrato=False), _contrato("derrota", 1, "D", T0 + 2),
+              _contrato("derrota", 2, "C", T0 + 3), _contrato("derrota", 3, "C", T0 + 4)]
+    sheet = _com_rank("C", feitos=feitos)
+    assert guilda.gatilho_de_queda(sheet, T0 + 10) is None
+
+
+def test_tres_abandonos_entre_os_ultimos_dez():
+    feitos = [_contrato("vitoria", i, "D", T0 + i + 1) for i in range(5)] + \
+             [_contrato("abandono", i, "E", T0 + 10 + i) for i in range(3)]
+    sheet = _com_rank("D", feitos=feitos)
+    novo, _ = guilda.aplicar_queda(sheet, {}, agora=T0 + 50)
+    assert guilda.estado(novo)["rank"] == "E"
+    # Abandonos antigos, fora da janela dos últimos 10, não contam.
+    velhos = [_contrato("abandono", i, "E", T0 + i + 1) for i in range(3)] + \
+             [_contrato("vitoria", i, "D", T0 + 10 + i) for i in range(8)]
+    assert guilda.gatilho_de_queda(_com_rank("D", feitos=velhos), T0 + 50) is None
+
+
+def test_inatividade_derruba_menos_o_s_e_nunca_abaixo_de_e():
+    sheet = _com_rank("B", feitos=_missoes("B", 1, em=T0))
+    assert guilda.gatilho_de_queda(sheet, T0 + 59 * DIA) is None
+    novo, _ = guilda.aplicar_queda(sheet, {}, agora=T0 + 60 * DIA)
+    assert guilda.estado(novo)["rank"] == "C"
+    # Depois da queda, o prazo recomeça.
+    assert guilda.gatilho_de_queda(novo, T0 + 61 * DIA) is None
+    assert guilda.gatilho_de_queda(_com_rank("S"), T0 + 400 * DIA) is None
+    feitos = [_contrato("derrota", i, "E", T0 + i + 1) for i in range(3)]
+    assert guilda.gatilho_de_queda(_com_rank("E", feitos=feitos), T0 + 400 * DIA) is None
+
+
+def test_queda_recente_aparece_no_publico_e_bloqueia_o_s():
+    sheet = _com_rank("A", nivel=20)
+    sheet["guilda"]["historico"] = [{"de": "S", "para": "A", "em": T0, "motivo": "caiu"}]
+    assert guilda.ultima_queda(sheet) == T0
+
+
+# --------------------------------------------------------------------------- pela API
+
+
+async def _cliente(tmp_path):
+    app = create_app(Settings(database_path=str(tmp_path / "rpg.sqlite"), fake=True, moderation="off"))
+    client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
+    token = (await client.post("/api/cadastro", json={"usuario": "trama_teste", "senha": "segredo"})).json()["token"]
+    h = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
+    pid = (await client.post("/api/personagens", headers=h, json=FICHA)).json()["id"]
+    return app, client, h, pid
+
+
+def _mudar(app, pid, fn):
+    with app.state.store.transaction() as db:
+        user_id = db.execute("SELECT user_id FROM characters WHERE id = ?", (pid,)).fetchone()["user_id"]
+
+    def mutate(sheet, _satchel):
+        fn(sheet)
+        return {"ok": True}
+
+    app.state.store.mutate_character(user_id, pid, mutate)
+
+
+@pytest.mark.asyncio
+async def test_reavaliar_pela_api(tmp_path):
+    app, client, h, pid = await _cliente(tmp_path)
+    try:
+        r = await client.post(f"/api/personagens/{pid}/guilda/reavaliar", headers=h)
+        assert r.status_code == 409 and r.json()["codigo"] == "sem_rank"
+
+        def preparar(sheet):
+            sheet["nivel"] = 3
+            sheet["guilda"] = {"rank": "E", "ultimaAvaliacao": T0, "historico": [],
+                               "feitos": [{"tipo": "missao", "id": f"m{i}", "rank": "E", "em": T0} for i in range(3)]}
+
+        _mudar(app, pid, preparar)
+        cidade = (await client.get(f"/api/personagens/{pid}/cidade", headers=h)).json()
+        assert cidade["guilda"]["reavaliacaoDisponivel"] is True
+        assert "Reavaliação disponível" in cidade["guilda"]["rotulo"]
+        r = (await client.post(f"/api/personagens/{pid}/guilda/reavaliar", headers=h)).json()
+        assert r["mudou"] is True and (r["de"], r["rank"]) == ("E", "D")
+        assert r["guilda"]["rank"] == "D" and r["guilda"]["historico"][-1]["para"] == "D"
+        assert any("Balança de Aferição" in linha for linha in r["linhas"])
+        cidade = (await client.get(f"/api/personagens/{pid}/cidade", headers=h)).json()
+        assert cidade["guilda"]["reavaliacaoDisponivel"] is False
+    finally:
+        await client.aclose()
+        app.state.store.close()
+
+
+@pytest.mark.asyncio
+async def test_abandonar_tres_contratos_derruba_pela_api(tmp_path):
+    app, client, h, pid = await _cliente(tmp_path)
+    try:
+        _mudar(app, pid, lambda s: s.update({"guilda": {"rank": "D", "ultimaAvaliacao": 1, "historico": []}}))
+        respostas = []
+        for _ in range(3):
+            saga = (await client.post("/api/sagas", headers=h, json={"personagemId": pid, "roteiroId": HORTO.id})).json()
+            r = await client.post(f"/api/sagas/{saga['id']}/abandonar", headers=h, json={})
+            assert r.status_code == 200, r.text
+            respostas.append(r.json())
+        assert any("caiu de D para E" in " ".join(x["linhas"]) for x in respostas)
+        g = (await client.get(f"/api/personagens/{pid}/guilda", headers=h)).json()
+        assert g["rank"] == "E" and g["historico"][-1]["de"] == "D"
+    finally:
+        await client.aclose()
+        app.state.store.close()
+
+
+@pytest.mark.asyncio
+async def test_missao_de_sempre_abandonada_nao_derruba(tmp_path):
+    app, client, h, pid = await _cliente(tmp_path)
+    try:
+        _mudar(app, pid, lambda s: s.update({"guilda": {"rank": "D", "ultimaAvaliacao": 1, "historico": []}}))
+        for _ in range(3):
+            saga = (await client.post("/api/sagas", headers=h, json={"personagemId": pid, "roteiroId": "livro-do-sal"})).json()
+            assert (await client.post(f"/api/sagas/{saga['id']}/abandonar", headers=h, json={})).status_code == 200
+        g = (await client.get(f"/api/personagens/{pid}/guilda", headers=h)).json()
+        assert g["rank"] == "D"
+    finally:
+        await client.aclose()
+        app.state.store.close()
+
+
+def test_feito_guarda_a_marca_de_contrato_e_a_vitoria_conta_por_aventura():
+    sheet = guilda.registrar_feitos({}, [_contrato("vitoria", 1, "E", T0), _contrato("vitoria", 1, "E", T0 + 5),
+                                         _contrato("vitoria", 2, "E", T0 + 6)], T0)
+    vitorias = [f for f in guilda.estado(sheet)["feitos"] if f["tipo"] == "vitoria"]
+    assert len(vitorias) == 2 and all(f["contrato"] for f in vitorias)
+    assert guilda.avaliar(sheet, {})["pontos"]["feitos"] == 0  # vitória só zera a sequência; não soma pontos
