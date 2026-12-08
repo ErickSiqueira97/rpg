@@ -1839,6 +1839,8 @@ function renderizarHub() {
   selo.textContent = guilda ? guilda.rotulo : "";
   selo.hidden = !guilda;
   selo.dataset.rank = (guilda && guilda.rank) || "";
+  // Reavaliação no balcão (Guilda, Fase 4): só aparece quando a Balança já permite subir.
+  document.querySelector("#hub-reavaliar").hidden = !(guilda && guilda.reavaliacaoDisponivel);
   document.querySelector("#treinar").disabled = !cidadePersonagemId;
   document.querySelector("#arena").disabled = !cidadePersonagemId;
 }
@@ -2787,6 +2789,21 @@ async function acaoCidade(caminho, corpo) {
     avisarItem(error.message, "erro", sagaId
       ? { texto: "Voltar à missão", aoClicar: () => abrirSaga(sagaId).catch((e) => say(e.message)) }
       : undefined);
+  }
+}
+
+async function pedirReavaliacao() {
+  if (!cidadePersonagemId) return;
+  const botao = document.querySelector("#hub-reavaliar");
+  botao.disabled = true;
+  try {
+    const data = await api("/api/personagens/" + cidadePersonagemId + "/guilda/reavaliar", { method: "POST", body: "{}" });
+    avisarItem((data.linhas || []).join(" "), data.mudou ? "ok" : "erro");
+    await carregarCidade();
+  } catch (erro) {
+    avisarItem(erro.message, "erro");
+  } finally {
+    botao.disabled = false;
   }
 }
 
@@ -3852,6 +3869,9 @@ document.querySelectorAll("details.aparencia").forEach((caixa) => {
   window.addEventListener("resize", () => { if (caixa.open) medir(); });
 });
 
+document.querySelector("#hub-reavaliar").addEventListener("click", () => {
+  pedirReavaliacao().catch(() => {});
+});
 document.querySelector("#treinar").addEventListener("click", () => {
   lutar("/api/professor").catch((error) => say(error.message));
 });
