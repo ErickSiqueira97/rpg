@@ -23,9 +23,13 @@ RECOMPENSAS = {
 }
 
 
-def pagar_recompensa(store, *, character_id: str, user_id: str, tipo: str, missao_id: str, now: int) -> dict:
-    """Runas (do personagem) e Diamantes (da conta) numa transação só, com chave por missão."""
-    valores = RECOMPENSAS["saga" if tipo == "saga" else "missao"]
+def pagar_recompensa(store, *, character_id: str, user_id: str, tipo: str, missao_id: str, now: int,
+                     runas: int | None = None) -> dict:
+    """Runas (do personagem) e Diamantes (da conta) numa transação só, com chave por missão.
+    `runas` vem da tabela por rank (app.progressao); sem ele, vale o valor fixo antigo."""
+    valores = dict(RECOMPENSAS["saga" if tipo == "saga" else "missao"])
+    if runas is not None:
+        valores["runas"] = max(1, int(runas))
     with store.transaction() as db:
         runas = store._wallet_apply(db, "personagem", character_id, "runas", valores["runas"],
                                     reason="Recompensa de missão concluída", source_type="missao", source_id=missao_id,

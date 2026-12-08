@@ -6,7 +6,7 @@ Este documento descreve **só o que está implementado**. O plano das próximas 
 
 | Moeda | Dono | Para que serve | Como se ganha hoje |
 | --- | --- | --- | --- |
-| Runas | Personagem | Itens e serviços com efeito no jogo (loja da cidade, loja da missão, casa) | Missão concluída: 50 Runas (saga: 80), uma vez por missão |
+| Runas | Personagem | Itens e serviços com efeito no jogo (loja da cidade, loja da missão, casa) | Missão concluída, pelo rank da missão: E 50, D 80, C 150, B 250, A 400, S 600 (ato de saga e noite em grupo: 1,5×; repetir o mesmo roteiro: metade, depois 10%), uma vez por missão. Tabela em `app/progressao.py` |
 | Diamantes | Conta | **Só cosméticos.** Nunca compram poder, atributos, vantagem de combate ou progresso | Concessão manual de administrador (`python -m app.carteira_admin conceder ...`). Não há pagamento |
 
 - O saldo mora na tabela `wallets` (nunca negativo, garantido por `CHECK`).
