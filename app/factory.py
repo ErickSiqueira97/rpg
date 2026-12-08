@@ -1250,6 +1250,8 @@ def create_app(
                     "mapa": mapa_da_missao(script.id),
                     "banner": banner_da_historia(script.id, script.title, script.place, script.objective),
                     "sugerida": script is PROVA,
+                    # Contrato da Guilda do Arremate (Fase 2b): o cartão mostra "contrato da Guilda".
+                    "contrato": bool(script.contrato),
                     # Só leitura, para o cartão do carrossel: itens que a história dá (app/poderes_mundo.py).
                     "recompensa": recompensa_publica(script.id, guilda.rank_de_roteiro(script)),
                 }
@@ -1607,7 +1609,7 @@ def create_app(
         if roteiro_abandono is not None and memory.get("personagemId"):
             store.registrar_feitos_guilda(user.id, memory["personagemId"], [
                 {"tipo": "abandono", "id": saga_id, "nome": roteiro_abandono.title,
-                 "rank": guilda.rank_por_nivel(roteiro_abandono.recommended_level)}])
+                 "rank": guilda.rank_de_roteiro(roteiro_abandono)}])
         return {"ok": True, "linhas": ["Missão abandonada, sem recompensa. O herói volta à cidade com a vida cheia e o que ficou na mochila voltou para a ficha."],
                 "mundo": mundo_publico(world)}
 

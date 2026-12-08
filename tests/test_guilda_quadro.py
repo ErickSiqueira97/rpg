@@ -27,7 +27,7 @@ def test_rank_minimo_das_missoes_que_ja_existiam():
     assert CICATRIZ.rank_minimo is None  # Arquivo da Cicatriz
     assert COLMEIA.rank_minimo == "E" and RETRATO.rank_minimo == "E"
     assert CORVO.rank_minimo == "E" and CONTENCAO.rank_minimo == "D"
-    assert not any(s.contrato for s in CATALOG.values())
+    assert not CATALOG["farol-de-vespera"].contrato and not CATALOG["livro-do-sal"].contrato
 
 
 def test_rank_dos_atos_e_dos_chefes_pelo_nivel():
