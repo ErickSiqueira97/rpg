@@ -7,7 +7,7 @@ Troca as listas verticais por um carrossel horizontal (`static/carrossel.js`), e
 | 1 | Aba Saga (`#saga-lista`) | PR #61 |
 | 2 | Hub do herói, aba Missão (`#prep-catalogo`), com contratos e rotinas no mesmo carrossel | PR #66 |
 | 3 | Aba Campanha, histórias de grupo (`#grupo-catalogo`) | PR #68 |
-| 4 | Polimento e playtest (local feito; staging a rodar depois do deploy) | PR da Fase 4 |
+| 4 | Polimento e playtest (local feito; staging a rodar depois do deploy) | PR #70 |
 
 ## Regras
 

@@ -50,12 +50,12 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 - [ ] Fase 5: balanceamento e playtest de E até A.
 - [x] Amarrar rank a faixa de nível: travas D 3, C 5, B 8, A 11, S 17 (faixas do SRD 5.2) — PR #58.
 
-### 5. Carrossel de missões, campanhas e sagas (Fases 1 a 3 nos PRs #61, #66 e #68)
+### 5. Carrossel de missões, campanhas e sagas (Fases 1 a 3 nos PRs #61, #66 e #68; Fase 4 no #70)
 - [x] Fase 0: inventário de onde vivem as 3 listas e desenho do cartão aprovado (plano aprovado em 07/12; regras em docs/ux/carrossel.md, PR #61).
 - [x] Fase 1: carrossel de sagas (PR #61).
 - [x] Fase 2: carrossel de missões e contratos (PR #66).
 - [x] Fase 3: carrossel de campanhas em grupo (PR #68).
-- [ ] Fase 4: polimento e playtest em 360×640 e 412×892.
+- [ ] Fase 4: polimento e playtest em 360×640 e 412×892 (playtest local no PR #70; falta rodar no staging).
 
 ### 6. Arcos das Referências ainda não usados (69 de 75)
 Usados até agora: A Grande Contenção, A Colmeia de Sal, O Resgate no Cinzário, As Doze Torres do Metrônomo, Os Cacos do Primeiro Farol, As Sete Portas.
