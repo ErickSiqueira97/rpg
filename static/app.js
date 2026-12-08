@@ -2300,10 +2300,14 @@ async function criarMissao(personagemId, roteiroId, dificuldade) {
   }
 }
 
+let missoesCatalogoHeroi = null;
 async function carregarMissoes() {
-  if (missoesCatalogo) return missoesCatalogo;
-  const data = await api("/api/missoes");
+  // Com herói, o quadro traz a trava de rank e os 3 contratos de rotina do dia dele: recarrega ao trocar de herói.
+  if (missoesCatalogo && missoesCatalogoHeroi === cidadePersonagemId) return missoesCatalogo;
+  const heroi = cidadePersonagemId;
+  const data = await api("/api/missoes" + (heroi ? "?personagemId=" + encodeURIComponent(heroi) : ""));
   missoesCatalogo = data.missoes || [];
+  missoesCatalogoHeroi = heroi;
   const select = document.querySelector("#prep-missao");
   select.replaceChildren();
   missoesCatalogo.forEach((missao) => {
@@ -2326,7 +2330,8 @@ function renderizarCatalogoMissoes() {
     const escolhida = select.value === m.id;
     return rpgHistorias.cartao({
       titulo: m.titulo,
-      subtitulo: m.lugar + (m.nivelSugerido ? " · nível " + m.nivelSugerido : ""),
+      subtitulo: m.lugar + (m.nivelSugerido ? " · nível " + m.nivelSugerido : "")
+        + (m.rotina ? " · rotina do dia (" + (m.rotinaRestantesHoje || 0) + " de 3 ainda pagam hoje)" : ""),
       banner: m.banner,
       escolhido: escolhida,
       detalhes: [m.objetivo, m.duracao ? "Duração: " + m.duracao + "." : ""],
