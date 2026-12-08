@@ -1249,6 +1249,8 @@ def create_app(
                     "mapa": mapa_da_missao(script.id),
                     "banner": banner_da_historia(script.id, script.title, script.place, script.objective),
                     "sugerida": script is PROVA,
+                    # Contrato da Guilda do Arremate (Fase 2b): o cartão mostra "contrato da Guilda".
+                    "contrato": bool(script.contrato),
                 }
                 for script in roteiros
             ]
