@@ -220,6 +220,12 @@ def depois(world: dict, res: dict) -> None:
     elif alvo is None or int(alvo.get("vida") or 0) <= 0:
         resultado, pontos = "venceu", 2
         linhas.append(f"O {BONECO_NOME} desaba em peças. Prova 2 vencida.")
+    elif alvo.get("superado") or alvo.get("rendido") or \
+            (world.get("progressoConclusao") or {}).get("provaCombate"):
+        # Superado sem derrubar (acordo, truque, contorno com teste vencido): o motor já aceitou como vitória
+        # sem luta, a mesma regra de qualquer inimigo final. Vale como vencer.
+        resultado, pontos = "superou", 2
+        linhas.append(f"O {BONECO_NOME} baixa os braços: você superou a prova sem derrubá-lo. Prova 2 vencida.")
     elif estado["rodadas"] >= RODADAS_BONECO:
         resultado, pontos = "resistiu", 1
         linhas.append(f"Depois de {RODADAS_BONECO} rodadas o {BONECO_NOME} trava e baixa os braços: você aguentou.")
