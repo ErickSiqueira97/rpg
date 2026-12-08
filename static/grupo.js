@@ -108,13 +108,13 @@
     $("#grupo-historia").replaceChildren(...historias.map((x) => el("option", { value: x.id,
       textContent: x.titulo + (x.atos > 1 ? " · " + x.atos + " noites" : "") + " · " + x.lugar })));
     if (antes && historias.some((x) => x.id === antes)) $("#grupo-historia").value = antes;
-    catalogo();
     const discord = $("#grupo-discord");
     discord.replaceChildren();
     const b = botaoDiscord(dados.discordUrl);
     if (b) discord.append(el("p", { className: "muted", textContent: "Joguem juntos na call: o mestre narra aqui e vocês conversam lá." }), b);
     discord.hidden = !b;
     mesasListadas = dados.mesas || [];
+    catalogo(); // depois das mesas: o status do cartão (em andamento, concluída) vem delas
     const lista = $("#grupo-lista");
     lista.replaceChildren(...dados.mesas.map(cartao));
     $("#grupo-vazio").hidden = dados.mesas.length > 0;
@@ -146,27 +146,123 @@
     return li;
   }
 
-  // Histórias de campanha como cartões com banner; clicar no banner mostra as noites.
+  // Histórias de campanha num carrossel (static/carrossel.js), da mais fraca para a mais forte. O cartão mostra
+  // rank, nível, noites, tamanho do grupo, chefe final e recompensa; "Abrir esta sala" escolhe a história e
+  // abre o mesmo "Abrir esta sala?" do formulário, que continua embaixo (herói e convidados).
+  const carrosselPos = {};
+  function resumoHistoria(x) {
+    const minhas = mesasListadas.filter((m) => m.historiaId === x.id && m.meuEstado === "aceito");
+    const aberta = minhas.find((m) => m.estado === "lobby" || m.estado === "ativo") || null;
+    const vencida = minhas.some((m) => m.estado === "encerrado" && m.resultado === "vitoria");
+    let status = "disponivel";
+    if (x.liberada === false) status = "bloqueada";
+    else if (aberta) status = "andamento";
+    else if (vencida) status = "concluida";
+    return { status, rank: x.rank || null, rankMinimo: x.rankMinimo || null, nivel: x.nivel || null, mesa: aberta };
+  }
+  function textoRecompensa(r, soItens) {
+    r = r || {};
+    const itens = (r.itens || []).filter(Boolean);
+    return (soItens ? itens : [r.xp ? r.xp + " XP" : "", r.runas ? r.runas + " Runas" : "", ...itens]).filter(Boolean).join(" + ");
+  }
   function catalogo() {
     const host = $("#grupo-catalogo");
-    if (!host || !window.rpgHistorias) return;
-    const escolhida = $("#grupo-historia").value;
-    host.replaceChildren(...historias.map((x) => rpgHistorias.cartao({
-      titulo: x.titulo,
-      subtitulo: x.lugar + " · nível " + x.nivel + (x.atos > 1 ? " · " + x.atos + " noites" : ""),
-      banner: x.banner,
-      escolhido: escolhida === x.id,
-      detalhes: [x.objetivo, x.duracao],
-      atos: x.atos > 1 ? (x.listaAtos || []).map((a, i) => ({ rotulo: "Noite " + (i + 1), titulo: a.titulo, resumo: a.resumo, banner: a.banner })) : [],
-      botao: { texto: escolhida === x.id ? "História escolhida" : "Escolher esta história", aoClicar: () => {
-        $("#grupo-historia").value = x.id;
-        $("#grupo-historia").dispatchEvent(new Event("change"));
-        catalogo();
-      } },
-      // A história escolhida tem "Abrir esta sala" à vista, e o banner dela abre o mesmo "Abrir esta sala?".
-      acao: escolhida === x.id ? { texto: "Abrir esta sala", aoClicar: pedirSala } : null,
-      aoClicarBanner: escolhida === x.id ? pedirSala : null,
-    })));
+    if (!host || !window.rpgCarrossel) return;
+    const itens = rpgCarrossel.ordenar(historias.map((x, ordem) => ({ x, ordem, ...resumoHistoria(x) })));
+    const heroi = $("#grupo-personagem").value;
+    const ficha = fichas.find((f) => f.id === heroi);
+    const rankHeroi = ficha && ficha.ficha && ficha.ficha.guilda ? ficha.ficha.guilda.rank : null;
+    const salvo = itens.findIndex((i) => i.x.id === carrosselPos.atual);
+    const inicio = salvo >= 0 ? salvo : rpgCarrossel.indiceInicial(itens, rankHeroi);
+    const caixa = el("div", { className: "grupo-carrossel" });
+    const detalhe = el("div", { className: "grupo-detalhe", id: "grupo-detalhe", hidden: true });
+    host.replaceChildren(caixa, detalhe);
+    let aberto = null;
+    const mostrarDetalhe = (i) => {
+      aberto = i;
+      detalhe.hidden = i == null;
+      host.querySelectorAll(".carta-detalhes").forEach((b) => b.setAttribute("aria-expanded", "false"));
+      if (i == null) { detalhe.replaceChildren(); return; }
+      detalhe.replaceChildren(detalheHistoria(itens[i].x));
+      const b = itens[i].elemento.querySelector(".carta-detalhes");
+      if (b) b.setAttribute("aria-expanded", "true");
+    };
+    itens.forEach((item, i) => {
+      const x = item.x;
+      const recompensa = textoRecompensa(x.recompensa, item.status === "concluida");
+      const jogadores = x.jogadores ? x.jogadores.min + " a " + x.jogadores.max + " jogadores" : "";
+      let acao = null;
+      if (item.status === "andamento") {
+        acao = { texto: item.mesa.estado === "ativo" ? "Entrar na mesa" : "Ir para a sala", aoClicar: () => acaoMesa(item.mesa.id) };
+      } else if (item.status !== "bloqueada") {
+        acao = { texto: item.status === "concluida" ? "Jogar de novo" : "Abrir esta sala", aoClicar: () => abrirSalaDa(x.id) };
+      }
+      item.titulo = x.titulo;
+      item.elemento = rpgCarrossel.carta({
+        titulo: x.titulo,
+        antes: x.lugar,
+        banner: x.banner,
+        status: item.status,
+        rank: item.rank,
+        rankMinimo: item.rankMinimo,
+        faltam: x.faltam,
+        numeros: [x.nivel ? "Nível " + x.nivel : "", x.atos > 1 ? x.atos + " noites" : "1 noite", jogadores],
+        linhas: [
+          x.chefe ? "Chefe final: " + x.chefe : "",
+          recompensa ? (item.status === "concluida" ? "Você ganhou: " : "Recompensa: ") + recompensa : "",
+        ],
+        acao,
+        detalhes: () => {
+          if (aberto === i) { mostrarDetalhe(null); return; }
+          mostrarDetalhe(i);
+          detalhe.scrollIntoView({ block: "start", behavior: "smooth" });
+        },
+        detalhesId: "grupo-detalhe",
+      });
+    });
+    rpgCarrossel.montar(caixa, {
+      rotulo: "Histórias de campanha",
+      itens,
+      inicio,
+      aoMudar: (i) => {
+        carrosselPos.atual = itens[i].x.id;
+        if (aberto != null) mostrarDetalhe(i);
+      },
+    });
+    carrosselPos.atual = itens[inicio] ? itens[inicio].x.id : null;
+  }
+  // A história do cartão vira a escolhida do formulário e abre o "Abrir esta sala?".
+  function abrirSalaDa(id) {
+    $("#grupo-historia").value = id;
+    $("#grupo-historia").dispatchEvent(new Event("change"));
+    pedirSala();
+  }
+  function acaoMesa(id) {
+    acao(() => abrir(id));
+  }
+  // Detalhes embaixo do carrossel: objetivo, duração e as noites.
+  function detalheHistoria(x) {
+    const card = el("article", { className: "saga-cartao grupo-detalhe-cartao" });
+    card.append(el("h3", { className: "saga-titulo", textContent: x.titulo }));
+    if (x.objetivo) card.append(el("p", { className: "saga-premissa", textContent: x.objetivo }));
+    if (x.duracao) card.append(el("p", { className: "muted", textContent: "Duração: " + x.duracao + "." }));
+    const recompensa = textoRecompensa(x.recompensa, false);
+    if (recompensa) card.append(el("p", { className: "muted", textContent: "Recompensa da primeira vez (somando as noites): " + recompensa + "." }));
+    const noites = el("ol", { className: "saga-atos saga-checklist" });
+    noites.setAttribute("aria-label", "Noites da campanha");
+    (x.listaAtos || []).forEach((a, i) => {
+      const li = el("li", { className: "saga-ato" });
+      li.dataset.estado = "disponivel";
+      const cabeca = el("div", { className: "saga-ato-cabeca" }, [
+        el("span", { className: "saga-ato-numero", textContent: "Noite " + (i + 1) }),
+        el("strong", { className: "saga-ato-titulo", textContent: a.titulo }),
+      ]);
+      li.append(cabeca);
+      if (a.resumo) li.append(el("p", { className: "saga-ato-resumo", textContent: a.resumo }));
+      noites.append(li);
+    });
+    card.append(noites);
+    return card;
   }
 
   // Mesmo caminho do botão "Criar sala": valida o formulário (herói escolhido) e abre o diálogo.
