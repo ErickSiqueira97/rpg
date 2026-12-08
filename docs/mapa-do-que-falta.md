@@ -27,7 +27,7 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 - [ ] 14 contratos novos da Guilda, além dos contratos de rotina.
 - [ ] Contratos de rotina (repetíveis, com freio de XP: repetir paga 50%, depois 10%).
 - [ ] Técnicas dos círculos 3 ao 9.
-- [x] Marcos de classe nos níveis 5 e 9 (30 marcos, efeito aplicado pelo motor) — PR #MPR.
+- [x] Marcos de classe nos níveis 5 e 9 (30 marcos, efeito aplicado pelo motor) — PR #69.
 - [ ] Marcos de classe nos níveis 11, 14 e 20.
 
 ### 2. Fases do prompt de Referências que ainda não viraram código
