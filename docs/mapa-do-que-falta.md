@@ -25,7 +25,7 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 - [ ] 5 sagas novas, puxando os fios que a Saga 1 deixou (até o "A." do plano).
 - [ ] 3 campanhas em grupo novas.
 - [ ] 14 contratos novos da Guilda, além dos contratos de rotina.
-- [ ] Contratos de rotina (repetíveis, com freio de XP: repetir paga 50%, depois 10%).
+- [x] Contratos de rotina: 120 contratos (4 modelos × 5 lugares × 6 ranks) em `app/rotina.py`, 3 por dia no quadro de cada herói, meio XP e meias Runas, só os 3 primeiros do dia pagam, sem contar para o rank — PR #RPR.
 - [ ] Técnicas dos círculos 3 ao 9.
 - [ ] Marcos de classe depois do nível 7.
 

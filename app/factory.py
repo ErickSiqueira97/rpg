@@ -1079,6 +1079,12 @@ def create_app(
             motivo = pode_jogar(character.sheet or {}, script.id)
             if motivo:
                 return _erro(409, "ato_travado", motivo)
+        from app import rotina
+
+        if rotina.eh_rotina(script.id):
+            hoje = day_key(clock(), settings.day_offset_hours)
+            if script.id not in {r.id for r in rotina.oferta_do_dia(character.id, character.sheet, hoje)}:
+                return _erro(409, "rotina_fora_do_quadro", "Esse contrato de rotina não está no quadro de hoje deste herói.")
         # Guilda: rank mínimo (saga só no Ato 1; herói antigo só nos contratos).
         rank_minimo, contrato, numero_ato = guilda.rank_minimo_de_roteiro(script.id)
         acesso_rank = guilda.acesso(character.sheet or {}, rank_minimo, contrato=contrato, comecada=numero_ato > 1,
@@ -1228,6 +1234,13 @@ def create_app(
         from app.engine.prova import PROVA
 
         roteiros = [PROVA, *MISSIONS_CATALOG.values()] if sugerir_prova else list(MISSIONS_CATALOG.values())
+        # Contratos de rotina do dia (plano de progressão, fase 3): só com herói, 3 por dia, no rank dele.
+        from app import rotina
+
+        hoje = day_key(clock(), settings.day_offset_hours)
+        rotinas_hoje = rotina.oferta_do_dia(character.id, character.sheet, hoje) if character is not None else []
+        roteiros += rotinas_hoje
+        restantes_rotina = rotina.restantes_hoje(character.sheet, hoje) if character is not None else 0
         return {
             "missoes": [
                 {
@@ -1249,6 +1262,9 @@ def create_app(
                     "mapa": mapa_da_missao(script.id),
                     "banner": banner_da_historia(script.id, script.title, script.place, script.objective),
                     "sugerida": script is PROVA,
+                    # Rotina: contrato curto do quadro de hoje; paga metade e só os 3 primeiros do dia pagam.
+                    "rotina": rotina.eh_rotina(script.id),
+                    **({"rotinaRestantesHoje": restantes_rotina} if rotina.eh_rotina(script.id) else {}),
                 }
                 for script in roteiros
             ]
@@ -1601,7 +1617,7 @@ def create_app(
         store.return_satchel(user.id, saga_id, merge_satchel)
         # Guilda: abandono feito pelo jogador fica no registro (o destravar do ADM não passa por aqui).
         roteiro_abandono = mission_by_id(str(memory.get("roteiroId") or world.get("roteiroId") or ""))
-        if roteiro_abandono is not None and memory.get("personagemId"):
+        if roteiro_abandono is not None and memory.get("personagemId") and not roteiro_abandono.id.startswith("rotina-"):
             store.registrar_feitos_guilda(user.id, memory["personagemId"], [
                 {"tipo": "abandono", "id": saga_id, "nome": roteiro_abandono.title,
                  "rank": guilda.rank_por_nivel(roteiro_abandono.recommended_level)}])
