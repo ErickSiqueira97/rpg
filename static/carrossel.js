@@ -6,6 +6,7 @@
 //   .montar(host, { rotulo, itens: [{ elemento, titulo }], inicio, aoMudar(i) }) -> { ir(i, suave), atual(), raiz }
 //   .ordenar(itens)                     itens { rank, status, nivel, ordem } do mais fraco ao mais forte
 //   .indiceInicial(itensOrdenados, rankHeroi)
+//   .carta({ titulo, status, rank, rankMinimo, faltam, numeros, linha | linhas, acao, detalhes, ... }) -> <article>
 (function () {
   var RANKS = ["E", "D", "C", "B", "A", "S"];
   var STATUS = ["disponivel", "andamento", "concluida", "bloqueada"];
@@ -205,5 +206,66 @@
     return { ir: ir, atual: function () { return atual; }, raiz: raiz };
   }
 
-  window.rpgCarrossel = { montar: montar, ordenar: ordenar, indiceInicial: indiceInicial, RANKS: RANKS, ROTULO_STATUS: ROTULO_STATUS };
+  // Cartão grande: capa com selo de rank e status (névoa se bloqueado), nome, números, uma linha
+  // (próximo passo ou recompensa), a trava com o rank exigido e o que falta, e o botão de ação.
+  // o: { titulo, antes, banner, status, rank, rankMinimo, faltam, numeros, linha (ou linhas: [...]), acao: {texto, aoClicar},
+  //      detalhes: fn, detalhesId }
+  function carta(o) {
+    var art = h("article", "carta-carrossel");
+    art.dataset.status = o.status;
+    var capa = h("div", "carta-capa");
+    if (window.rpgBanner && o.banner) {
+      var arte = window.rpgBanner.desenhar(o.banner, { titulo: o.titulo });
+      arte.setAttribute("preserveAspectRatio", "xMidYMid slice");
+      capa.append(arte);
+    }
+    if (o.rank) {
+      var selo = h("span", "carta-rank", o.rank);
+      selo.dataset.rank = o.rank;
+      selo.setAttribute("aria-label", "Rank " + o.rank);
+      capa.append(selo);
+    }
+    capa.append(h("span", "carta-status", ROTULO_STATUS[o.status] || ""));
+    if (o.status === "bloqueada") capa.append(h("span", "carta-nevoa"));
+    art.append(capa);
+    var corpo = h("div", "carta-corpo");
+    if (o.antes) corpo.append(h("p", "carta-antes", o.antes));
+    corpo.append(h("h3", "carta-titulo", o.titulo));
+    var numeros = h("p", "carta-numeros");
+    (o.numeros || []).filter(Boolean).forEach(function (n) { numeros.append(h("span", null, n)); });
+    corpo.append(numeros);
+    (o.linhas || [o.linha]).filter(Boolean).forEach(function (l) { corpo.append(h("p", "carta-linha", l)); });
+    if (o.status === "bloqueada") {
+      var trava = h("div", "carta-trava");
+      trava.append(h("p", "carta-trava-titulo", o.rankMinimo ? "Rank " + o.rankMinimo + " exigido" : "Ainda sob a névoa"));
+      if ((o.faltam || []).length) {
+        var ul = h("ul", "carta-faltam");
+        o.faltam.forEach(function (f) { ul.append(h("li", null, f)); });
+        trava.append(ul);
+      }
+      corpo.append(trava);
+    }
+    var acoes = h("div", "carta-acoes");
+    // Bloqueado nunca inicia: só "Ver detalhes".
+    var acao = o.status === "bloqueada" ? null : o.acao;
+    if (acao) {
+      var botao = h("button", "carta-acao", acao.texto);
+      botao.type = "button";
+      botao.addEventListener("click", acao.aoClicar);
+      acoes.append(botao);
+    }
+    if (o.detalhes) {
+      var ver = h("button", "carta-detalhes" + (acao ? " link" : " carta-acao"), acao ? "Detalhes" : "Ver detalhes");
+      ver.type = "button";
+      ver.setAttribute("aria-controls", o.detalhesId || "");
+      ver.setAttribute("aria-expanded", "false");
+      ver.addEventListener("click", o.detalhes);
+      acoes.append(ver);
+    }
+    corpo.append(acoes);
+    art.append(corpo);
+    return art;
+  }
+
+  window.rpgCarrossel = { montar: montar, carta: carta, ordenar: ordenar, indiceInicial: indiceInicial, RANKS: RANKS, ROTULO_STATUS: ROTULO_STATUS };
 })();

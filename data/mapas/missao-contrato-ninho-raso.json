@@ -1,0 +1,39 @@
+{
+  "id": "missao-contrato-ninho-raso",
+  "roteiroId": "contrato-ninho-raso",
+  "lugar": "Ninho Raso, Salinas do Relento",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Ninho Raso, Salinas do Relento",
+    "x": 120,
+    "y": 580,
+    "titulo": "Boca do ninho"
+  },
+  "objetivos": [
+    {
+      "marco": "causaDoNinho",
+      "subtitulo": "Rachadura que pulsa",
+      "x": 400,
+      "y": 470,
+      "pendente": "Descobrir por que o ninho cresce"
+    },
+    {
+      "marco": "matriarcaSuperada",
+      "subtitulo": "Câmara de cristal",
+      "x": 650,
+      "y": 300,
+      "pendente": "Encarar a Matriarca de Sal Torto"
+    },
+    {
+      "marco": "destinoDoNucleo",
+      "subtitulo": "Núcleo do ninho",
+      "x": 860,
+      "y": 160,
+      "pendente": "Decidir o destino do núcleo"
+    }
+  ]
+}

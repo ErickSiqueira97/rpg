@@ -627,11 +627,19 @@ A tabela de XP por nível é a do SRD 5.2 e não muda. O quanto cada conclusão 
 | A | 4.700 | 400 | 16 |
 | S | 7.200 | 600 | 20 |
 
-- Ato de saga e noite de campanha em grupo: 2× o XP e 1,5× as Runas. Contrato de rotina (futuro): 0,5×.
+- Ato de saga e noite de campanha em grupo: 2× o XP e 1,5× as Runas. Contrato de rotina: 0,5×, sem freio de repetição, e só os 3 primeiros do dia pagam.
 - Herói acima do nível da faixa: 25% do XP (as Runas não mudam).
 - Repetir o mesmo roteiro: 50% na segunda vez, 10% da terceira em diante (XP e Runas). O contador fica na ficha em `conclusoesXp`; ato já concluído em ficha antiga conta como feito.
 - A Implacável (+50%) vale por cima. Guardião, Chamado do Poço e Professor não mudam.
 - Ritmo-alvo: cerca de 88 contratos do nível 1 ao 20, uns 5 por nível a partir do 5.
+
+## Contratos de rotina
+
+`app/rotina.py` monta 120 contratos curtos (praga, escolta, relicário perdido, recado lacrado; em Véspera, Metrônomo, Aquarela, Cinzário e Avesso; nos ranks E a S). O inimigo final usa o meio das faixas do validador para o nível do rank (E 1, D 3, C 6, B 9, A 13, S 18), e o mapa é montado pelo servidor.
+
+- O quadro (`GET /api/missoes?personagemId=`) mostra 3 por dia, sorteados com semente fixa (herói + dia), no rank da Guilda do herói ou, sem rank, no rank que o nível dele alcança. Só esses 3 podem ser aceitos (`409 rotina_fora_do_quadro`).
+- Pagam metade do XP e das Runas do rank; só os 3 primeiros concluídos no dia pagam (`sheet.rotinaDia`).
+- Não viram feito da Guilda (nem missão, nem chefe, nem derrota ou abandono).
 
 ## Marcos de classe nos níveis 5 e 9
 

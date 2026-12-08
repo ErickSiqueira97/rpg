@@ -2463,9 +2463,9 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
             lines.extend(_enemy_escape(enemy, f"{seed}|sair|{index}"))
             continue
         sides = int(enemy.get("dado") or 6)
-        rolls = [roll_die(rng, sides)]
-        if crit:
-            rolls.append(roll_die(rng, sides))
+        # Chefe de rank alto rola mais de um dado (qtdDados, do roteiro); o crítico dobra os dados (SRD 5.2).
+        qtd = max(1, min(4, int(enemy.get("qtdDados") or 1)))
+        rolls = [roll_die(rng, sides) for _ in range(qtd * (2 if crit else 1))]
         raw = max(1, sum(rolls) + int(enemy.get("danoMod") or 2))
         damage = apply_resistance(raw, dmg_type, _character_resistances(sheet, world))
         # A mesa mostra a conta inteira do dano: dados + modificador = total (e a resistência, se houver).
