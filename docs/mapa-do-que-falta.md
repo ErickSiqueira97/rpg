@@ -26,7 +26,7 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 - [ ] 3 campanhas em grupo novas.
 - [ ] 14 contratos novos da Guilda, além dos contratos de rotina.
 - [ ] Contratos de rotina (repetíveis, com freio de XP: repetir paga 50%, depois 10%).
-- [x] Técnicas dos círculos altos: 3, 4 e 5 em cada Via e na Energia (30 técnicas; o teto do jogo é o círculo 5, não o 9) — PR #TPR.
+- [x] Técnicas dos círculos altos: 3, 4 e 5 em cada Via e na Energia (30 técnicas; o teto do jogo é o círculo 5, não o 9) — PR #67.
 - [ ] Marcos de classe depois do nível 7.
 
 ### 2. Fases do prompt de Referências que ainda não viraram código
