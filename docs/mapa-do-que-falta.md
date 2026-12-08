@@ -21,6 +21,7 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 ## O que ainda falta — lista fechada
 
 ### 1. Conteúdo para chegar ao nível 20 e ao rank S (plano de progressão aprovado)
+- [x] XP e Runas pelo rank da missão, com freio de nível (25%) e de repetição (50%, depois 10%), em `app/progressao.py` — PR #62.
 - [ ] 5 sagas novas, puxando os fios que a Saga 1 deixou (até o "A." do plano).
 - [ ] 3 campanhas em grupo novas.
 - [ ] 14 contratos novos da Guilda, além dos contratos de rotina.
