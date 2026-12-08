@@ -57,7 +57,7 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 - [x] Fase 1: carrossel de sagas (PR #61).
 - [x] Fase 2: carrossel de missões e contratos (PR #66).
 - [x] Fase 3: carrossel de campanhas em grupo (PR #68).
-- [ ] Fase 4: polimento e playtest em 360×640 e 412×892 (playtest local no PR #70; falta rodar no staging).
+- [x] Fase 4: polimento e playtest em 360×640 e 412×892 (playtest local no PR #70; staging aprovado em 08/12 nas duas telas: Jogar, Em andamento, Missão salva e Continuar).
 
 ### 6. Arcos das Referências ainda não usados (69 de 75)
 Usados até agora: A Grande Contenção, A Colmeia de Sal, O Resgate no Cinzário, As Doze Torres do Metrônomo, Os Cacos do Primeiro Farol, As Sete Portas.
