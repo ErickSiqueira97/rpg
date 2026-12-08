@@ -50,7 +50,7 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 - [x] Amarrar rank a faixa de nível: travas D 3, C 5, B 8, A 11, S 17 (faixas do SRD 5.2) — PR #58.
 
 ### 5. Carrossel de missões, campanhas e sagas (Fase 1 no PR #61)
-- [ ] Fase 0: inventário de onde vivem as 3 listas e desenho do cartão aprovado (em andamento, ainda sem aprovação).
+- [x] Fase 0: inventário de onde vivem as 3 listas e desenho do cartão aprovado (plano aprovado em 07/12; regras em docs/ux/carrossel.md, PR #61).
 - [x] Fase 1: carrossel de sagas (PR #61).
 - [ ] Fase 2: carrossel de missões e contratos.
 - [ ] Fase 3: carrossel de campanhas em grupo.
