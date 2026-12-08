@@ -83,7 +83,9 @@ def test_api_aditiva_nao_muda_a_lista_antiga():
     nomes = [n["nome"] for n in trilha["nos"]]
     assert nomes[:3] == ["Centelha", "Raio de Gelo", "Vida Falsa"] and "Relâmpago Acorrentado" in nomes
     assert not set(nomes) & {m["nome"] for m in MAGIAS}  # magias gerais ficam na grade, fora da trilha
-    assert [n["nome"] for n in trilha["nos"] if n["fonte"] == "marco"] == ["Círculo 3", "Círculo 4"]
+    # Com os círculos 3 a 5 preenchidos (plano de progressão), a trilha mostra as técnicas, não marcos vazios.
+    assert {"Bola de Brasa", "Muralha de Gelo", "Cadeia de Relâmpagos"} <= set(nomes)
+    assert [n["nome"] for n in trilha["nos"] if n["fonte"] == "marco"] == []
     assert estado_tecnicas({"classeId": "sentinela", "reserva": "marcial"}, ATTRS)["trilha"] is None  # sem Via
 
 

@@ -18,6 +18,13 @@ def _intent(tecnica_id):
             "cura": TECNICAS[tecnica_id].get("modo") == "cura"}
 
 
+def _nivel(tecnica_id):
+    """Nível 5, ou o que abre o círculo da técnica (círculos 4 e 5 do plano de progressão)."""
+    from app.techniques import nivel_do_circulo
+
+    return max(5, nivel_do_circulo(ficha(deck=[tecnica_id], nivel=5), int(TECNICAS[tecnica_id]["circulo"])) or 5)
+
+
 def test_o_catalogo_tem_tecnicas_de_rancor_e_de_outras_vias():
     assert len(RANCOR) >= 4 and len(OUTRAS) >= 10
 
@@ -29,7 +36,7 @@ def test_toda_tecnica_de_rancor_com_1_natural_causa_1d6_psiquico(monkeypatch, te
     world = mundo(vida=20)
     if (TECNICAS[tecnica_id].get("efeito") or {}).get("lacre"):
         world["inimigos"][0]["vida"] = 10  # o lacre só pega criatura abaixo de 25% da vida
-    res = turno(f"uso {nome} no guarda", ficha(deck=[tecnica_id], nivel=5), world, intent=_intent(tecnica_id))
+    res = turno(f"uso {nome} no guarda", ficha(deck=[tecnica_id], nivel=_nivel(tecnica_id)), world, intent=_intent(tecnica_id))
     assert res["rolagem"]["usado"] == 1, res["linhas"]
     assert 1 <= recuo(res) <= 6, res["linhas"]
 
@@ -45,7 +52,7 @@ def test_fora_de_combate_nenhuma_tecnica_de_rancor_baixa_de_1_pv(monkeypatch, te
     forcar_d6_do_recuo(monkeypatch, 6)
     nome = TECNICAS[tecnica_id]["nome"]
     for vida in (1, 2, 5):
-        res = turno(f"uso {nome}", ficha(deck=[tecnica_id], nivel=5), mundo(vida=vida, inimigos=False),
+        res = turno(f"uso {nome}", ficha(deck=[tecnica_id], nivel=_nivel(tecnica_id)), mundo(vida=vida, inimigos=False),
                     intent=_intent(tecnica_id))
         assert res["mundo"]["vida"] >= 1 and not res["mundo"].get("caiuA0"), (vida, res["linhas"])
 

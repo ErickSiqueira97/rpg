@@ -1,0 +1,39 @@
+{
+  "id": "missao-contrato-masmorra-contrapeso",
+  "roteiroId": "contrato-masmorra-contrapeso",
+  "lugar": "Masmorra do Contrapeso, Metrônomo",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Masmorra do Contrapeso, Metrônomo",
+    "x": 120,
+    "y": 580,
+    "titulo": "Escada sob a torre do sino"
+  },
+  "objetivos": [
+    {
+      "marco": "ritmoEntendido",
+      "subtitulo": "Salas que giram",
+      "x": 400,
+      "y": 470,
+      "pendente": "Entender o ritmo da masmorra"
+    },
+    {
+      "marco": "automatoSuperado",
+      "subtitulo": "Sala do Autômato",
+      "x": 650,
+      "y": 300,
+      "pendente": "Encarar o Autômato do Contrapeso"
+    },
+    {
+      "marco": "destinoDoPendulo",
+      "subtitulo": "Câmara do pêndulo mestre",
+      "x": 860,
+      "y": 160,
+      "pendente": "Decidir o destino do pêndulo mestre"
+    }
+  ]
+}
