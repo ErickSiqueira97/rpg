@@ -640,3 +640,25 @@ A tabela de XP por nível é a do SRD 5.2 e não muda. O quanto cada conclusão 
 - O quadro (`GET /api/missoes?personagemId=`) mostra 3 por dia, sorteados com semente fixa (herói + dia), no rank da Guilda do herói ou, sem rank, no rank que o nível dele alcança. Só esses 3 podem ser aceitos (`409 rotina_fora_do_quadro`).
 - Pagam metade do XP e das Runas do rank; só os 3 primeiros concluídos no dia pagam (`sheet.rotinaDia`).
 - Não viram feito da Guilda (nem missão, nem chefe, nem derrota ou abandono).
+
+## Marcos de classe nos níveis 5 e 9
+
+Pelo plano de progressão, cada classe ganha um marco no nível 5 e outro no 9 (`app/marcos_classe.py`). Cada marco é um efeito que o motor aplica, sem depender do narrador, e respeita os tetos de ataque, CA e CD do nível. Os marcos de 11, 14 e 20 ficam para a fase das faixas A e S.
+
+| Classe | Nível 5 | Nível 9 |
+|---|---|---|
+| Espadachim | **Postura de Duelo**: +1 nos ataques com arma. | **Corte Decisivo**: +2 no dano de cada acerto com arma. |
+| Furioso | **Couro Calejado**: +1 na CA. | **Golpe Brutal**: Crítico com arma no 19 ou 20. |
+| Punho de Aura | **Corpo Treinado**: +1 em todas as salvaguardas. | **Punho Certeiro**: +1 nos ataques com arma ou desarmado. |
+| Sombra | **Passos Leves**: +2 em Furtividade e Acrobacia. | **Lâmina Paciente**: Crítico com arma no 19 ou 20. |
+| Caçador | **Mira Firme**: +1 nos ataques com arma. | **Rastro Frio**: +2 em Sobrevivência e Percepção. |
+| Sentinela | **Escudo Firme**: +1 em todas as salvaguardas. | **Muralha Viva**: +1 na CA. |
+| Exorcista | **Selo Apertado**: +1 na CD das técnicas. | **Expulsão Dura**: +2 no dano das técnicas de ataque e de área. |
+| Grimorista | **Fórmula Densa**: +2 no dano das técnicas de ataque e de área. | **Assinatura Arcana**: +1 na CD das técnicas. |
+| Alquimista | **Reagente Puro**: +2 na cura das técnicas de cura. | **Catalisador Instável**: +2 no dano das técnicas de ataque e de área. |
+| Desperto | **Dom Estável**: +1 na CD das técnicas. | **Transbordar**: +2 no dano das técnicas de ataque e de área. |
+| Invocador | **Laço Firme**: +1 na CD das técnicas. | **Presença Guardiã**: +1 na CA. |
+| Devoto | **Mão Que Ampara**: +2 na cura das técnicas de cura. | **Convicção Inabalável**: +1 em todas as salvaguardas. |
+| Ídolo | **Voz Que Comanda**: +1 na CD das técnicas. | **Palco Aberto**: +2 em Persuasão, Atuação e Enganação. |
+| Cozinheiro de Batalha | **Tempero Certo**: +2 na cura das técnicas de cura. | **Panela Pesada**: +2 no dano de cada acerto com arma. |
+| Artífice | **Ferramenta Ajustada**: +1 nos ataques com arma. | **Blindagem de Oficina**: +1 na CA. |

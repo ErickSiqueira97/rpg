@@ -7,7 +7,7 @@ Troca as listas verticais por um carrossel horizontal (`static/carrossel.js`), e
 | 1 | Aba Saga (`#saga-lista`) | PR #61 |
 | 2 | Hub do herói, aba Missão (`#prep-catalogo`), com contratos e rotinas no mesmo carrossel | PR #66 |
 | 3 | Aba Campanha, histórias de grupo (`#grupo-catalogo`) | PR #68 |
-| 4 | Polimento e playtest no staging | a fazer |
+| 4 | Polimento e playtest (local feito; staging a rodar depois do deploy) | PR #70 |
 
 ## Regras
 
@@ -42,6 +42,15 @@ Troca as listas verticais por um carrossel horizontal (`static/carrossel.js`), e
   entrou), concluída (mesa encerrada com vitória), bloqueada só se o servidor mandar `liberada: false`.
 - "Abrir esta sala" escolhe a história e abre o mesmo "Abrir esta sala?" do formulário, que continua embaixo
   (herói e convidados). "Entrar na mesa" ou "Ir para a sala" quando já há mesa aberta.
+
+## Playtest (Fase 4)
+
+- `scripts/ux/playtest-carrossel.mjs` joga uma missão a partir do cartão em 360×640 e 412×892: "Jogar" escolhe
+  a missão, "Preparar e iniciar" abre o jogo; de volta pelo "Início", o cartão fica "Em andamento" com
+  "Continuar", que abre o "Missão salva" de sempre e retoma. Também mede a troca de cartão.
+- Resultado local (08/12, Chrome headless, servidor com narrador falso): troca a 60 quadros por segundo
+  (p95 de 17 ms por quadro), nenhuma tarefa longa, sem rolagem lateral em nenhuma etapa.
+- No staging: `BASE=https://<staging> node scripts/ux/playtest-carrossel.mjs`.
 
 ## Testes
 

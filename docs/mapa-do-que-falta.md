@@ -15,7 +15,7 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 - **Criação livre completa** (PRs #52–#55): poderes editáveis, arma inicial por classe, arquétipos Olhos do Limiar e Quebra-Encanto, anti-magia no motor, tela de celular corrigida.
 - **Combate polido** (PR #50): ação, bônus, reação, cobertura, concentração e Inspiração Heroica.
 - **Magias e técnicas:** círculos 1 e 2 (15 magias) e, pelo plano de progressão, os círculos 3, 4 e 5 em cada Via (30 técnicas). O teto do jogo é o círculo 5.
-- **Marcos de classe:** o kit do arquétipo destrava nos níveis 3, 5 e 7. **Não existe marco depois do nível 7.**
+- **Marcos de classe:** o kit do arquétipo destrava nos níveis 3, 5 e 7, e cada classe tem um marco mecânico no 5 e no 9 (`app/marcos_classe.py`). **Faltam os marcos de 11, 14 e 20.**
 - **Motor do rank da Guilda do Arremate** (PR #58): `app/guilda.py`, escala E a S, Pontos de Aferição, travas por nível (D 3, C 5, B 8, A 11, S 17) e por feitos, teto inicial B, registro de feitos na ficha (`sheet.guilda.feitos`) e `GET /api/personagens/{id}/guilda`. Nenhuma tela ainda.
 
 ## O que ainda falta — lista fechada
@@ -27,7 +27,8 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 - [ ] 14 contratos novos da Guilda, além dos contratos de rotina. (9 já entraram no PR #65, de E até A; faltam 5, entre eles os de rank S.)
 - [x] Contratos de rotina: 120 contratos (4 modelos × 5 lugares × 6 ranks) em `app/rotina.py`, 3 por dia no quadro de cada herói, meio XP e meias Runas, só os 3 primeiros do dia pagam, sem contar para o rank — PR #64.
 - [x] Técnicas dos círculos altos: 3, 4 e 5 em cada Via e na Energia (30 técnicas; o teto do jogo é o círculo 5, não o 9) — PR #67.
-- [ ] Marcos de classe depois do nível 7.
+- [x] Marcos de classe nos níveis 5 e 9 (30 marcos, efeito aplicado pelo motor) — PR #69.
+- [ ] Marcos de classe nos níveis 11, 14 e 20.
 
 ### 2. Fases do prompt de Referências que ainda não viraram código
 - [ ] Fase 2: 3 missões solo novas e 2 campanhas em grupo novas (podem se sobrepor ao item 1 — o inventário da Fase 0 decide o que conta duas vezes e o que é item distinto).
@@ -51,12 +52,12 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 - [x] Fase 5: balanceamento e playtest de E até A (jornada pela API, nenhum número mudou, bug da Prova corrigido; ver docs/guilda-balanceamento.md) — PR #NN.
 - [x] Amarrar rank a faixa de nível: travas D 3, C 5, B 8, A 11, S 17 (faixas do SRD 5.2) — PR #58.
 
-### 5. Carrossel de missões, campanhas e sagas (Fases 1 a 3 nos PRs #61, #66 e #68)
+### 5. Carrossel de missões, campanhas e sagas (Fases 1 a 3 nos PRs #61, #66 e #68; Fase 4 no #70)
 - [x] Fase 0: inventário de onde vivem as 3 listas e desenho do cartão aprovado (plano aprovado em 07/12; regras em docs/ux/carrossel.md, PR #61).
 - [x] Fase 1: carrossel de sagas (PR #61).
 - [x] Fase 2: carrossel de missões e contratos (PR #66).
 - [x] Fase 3: carrossel de campanhas em grupo (PR #68).
-- [ ] Fase 4: polimento e playtest em 360×640 e 412×892.
+- [ ] Fase 4: polimento e playtest em 360×640 e 412×892 (playtest local no PR #70; falta rodar no staging).
 
 ### 6. Arcos das Referências ainda não usados (69 de 75)
 Usados até agora: A Grande Contenção, A Colmeia de Sal, O Resgate no Cinzário, As Doze Torres do Metrônomo, Os Cacos do Primeiro Farol, As Sete Portas.
