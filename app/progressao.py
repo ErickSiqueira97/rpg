@@ -1,0 +1,105 @@
+"""Progressão do nível 1 ao 20: quanto XP e quantas Runas cada conclusão paga, pelo rank da missão.
+
+Plano aprovado pela Sasa em 07/12/2026 ("Plano de progressão: nível 1 a 20 e rank E a S").
+
+- A tabela de XP por nível continua a do SRD 5.2 (app/engine/math.py). Aqui só muda quanto cada conclusão paga.
+- O rank da missão vem do nível sugerido (app.guilda.rank_por_nivel): 1–2 E, 3–4 D, 5–7 C, 8–10 B, 11–16 A, 17–20 S.
+- Ritmo-alvo: cerca de 5 contratos por nível a partir do nível 5, uns 88 contratos do nível 1 ao 20.
+- Freios: herói acima do teto da faixa da missão ganha 25%; repetir o mesmo roteiro paga 50% e, da terceira vez
+  em diante, 10%. A Implacável (+50%) continua por cima, em app.engine.resolve.xp_da_missao.
+
+Tudo é do servidor: o narrador só recebe o número final para contar a cena.
+"""
+
+from __future__ import annotations
+
+from app.guilda import RANKS, rank_de_roteiro, rank_por_nivel
+
+# XP de um contrato (missão curta) concluído, por rank da missão.
+XP_POR_RANK = {"E": 300, "D": 800, "C": 1800, "B": 3400, "A": 4700, "S": 7200}
+# Runas de um contrato concluído, por rank da missão. Os Diamantes (da conta) ficam fixos em app.wallet.
+RUNAS_POR_RANK = {"E": 50, "D": 80, "C": 150, "B": 250, "A": 400, "S": 600}
+# Maior nível do herói que ainda ganha XP cheio em cada faixa. S não tem teto.
+TETO_DA_FAIXA = {"E": 2, "D": 4, "C": 7, "B": 10, "A": 16, "S": 20}
+
+# Quanto cada tipo de conclusão vale, em contratos.
+MULTIPLICADOR_XP = {"missao": 1.0, "saga": 2.0, "grupo": 2.0, "rotina": 0.5}
+MULTIPLICADOR_RUNAS = {"missao": 1.0, "saga": 1.5, "grupo": 1.5, "rotina": 0.5}
+
+ABAIXO_DO_NIVEL = 0.25
+REPETICAO = (1.0, 0.5, 0.1)  # 1ª vez, 2ª vez, 3ª vez em diante
+
+CAMPO_CONCLUSOES = "conclusoesXp"
+MAX_CONCLUSOES = 500
+
+
+def _rank(rank: str | None) -> str:
+    return rank if rank in RANKS else "E"
+
+
+def _tipo(tipo: str | None) -> str:
+    return tipo if tipo in MULTIPLICADOR_XP else "missao"
+
+
+def fator_repeticao(vezes_antes: int) -> float:
+    return REPETICAO[min(max(0, int(vezes_antes)), len(REPETICAO) - 1)]
+
+
+def abaixo_do_nivel(rank: str | None, nivel_heroi: int | None) -> bool:
+    return int(nivel_heroi or 1) > TETO_DA_FAIXA[_rank(rank)]
+
+
+def recompensa_de_conclusao(rank: str | None, tipo: str | None, nivel_heroi: int | None, vezes_antes: int = 0) -> dict:
+    """XP e Runas de uma conclusão, antes da Implacável. Devolve também os fatores e a frase do motivo."""
+    r, t = _rank(rank), _tipo(tipo)
+    fator = fator_repeticao(vezes_antes)
+    abaixo = abaixo_do_nivel(r, nivel_heroi)
+    if abaixo:
+        fator *= ABAIXO_DO_NIVEL
+    xp = int(round(XP_POR_RANK[r] * MULTIPLICADOR_XP[t] * fator))
+    # Runas não sofrem o freio de nível: dinheiro de missão fácil continua útil. A repetição vale para as duas.
+    runas = int(round(RUNAS_POR_RANK[r] * MULTIPLICADOR_RUNAS[t] * fator_repeticao(vezes_antes)))
+    motivos = []
+    if vezes_antes >= 1:
+        motivos.append("repetição" if vezes_antes == 1 else "repetida mais de uma vez")
+    if abaixo:
+        motivos.append(f"abaixo do seu nível (rank {r} vai até o nível {TETO_DA_FAIXA[r]})")
+    return {"rank": r, "tipo": t, "xp": xp, "runas": runas, "fator": fator, "abaixoDoNivel": abaixo,
+            "vezesAntes": int(vezes_antes), "motivo": "; ".join(motivos)}
+
+
+def rank_do_roteiro(roteiro) -> str:
+    """Rank de um roteiro (missão, ato de saga ou ato de grupo), o mesmo que a Guilda usa; sem roteiro, E."""
+    return rank_de_roteiro(roteiro) if roteiro is not None else "E"
+
+
+def vezes_concluido(sheet: dict | None, roteiro_id: str, *, ja_concluido: bool = False) -> int:
+    """Quantas vezes o herói já recebeu XP por este roteiro. Ficha antiga sem contador: 0, ou 1 se o motor
+    já sabe que o roteiro foi concluído (ato de saga em campanhas[saga].concluidos)."""
+    contagem = (sheet or {}).get(CAMPO_CONCLUSOES)
+    vezes = int(contagem.get(roteiro_id) or 0) if isinstance(contagem, dict) else 0
+    return max(vezes, 1) if ja_concluido else vezes
+
+
+def marcar_conclusao(sheet: dict, roteiro_id: str, *, ja_concluido: bool = False) -> dict:
+    """Soma uma conclusão paga ao contador da ficha. Chamar junto com o pagamento (já idempotente pelo xpPago)."""
+    atualizado = dict(sheet)
+    contagem = dict(atualizado.get(CAMPO_CONCLUSOES) or {}) if isinstance(atualizado.get(CAMPO_CONCLUSOES), dict) else {}
+    contagem[roteiro_id] = vezes_concluido(sheet, roteiro_id, ja_concluido=ja_concluido) + 1
+    if len(contagem) > MAX_CONCLUSOES:
+        contagem = dict(list(contagem.items())[-MAX_CONCLUSOES:])
+    atualizado[CAMPO_CONCLUSOES] = contagem
+    return atualizado
+
+
+def tabela_publica() -> dict:
+    """O que a tela "como ganhar" mostra: valores por rank e os freios."""
+    return {
+        "xpPorRank": dict(XP_POR_RANK),
+        "runasPorRank": dict(RUNAS_POR_RANK),
+        "multiplicadorXp": dict(MULTIPLICADOR_XP),
+        "multiplicadorRunas": dict(MULTIPLICADOR_RUNAS),
+        "tetoDaFaixa": dict(TETO_DA_FAIXA),
+        "abaixoDoNivel": ABAIXO_DO_NIVEL,
+        "repeticao": list(REPETICAO),
+    }
