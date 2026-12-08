@@ -1232,6 +1232,7 @@ def create_app(
         sugerir_prova = guilda.PROVA_DISPONIVEL and character is not None and guilda.estado(character.sheet)["rank"] is None \
             and not guilda.prova_feita(character.sheet)
         from app.engine.prova import PROVA
+        from app.poderes_mundo import recompensa_publica
 
         roteiros = [PROVA, *MISSIONS_CATALOG.values()] if sugerir_prova else list(MISSIONS_CATALOG.values())
         # Contratos de rotina do dia (plano de progressão, fase 3): só com herói, 3 por dia, no rank dele.
@@ -1265,6 +1266,9 @@ def create_app(
                     # Rotina: contrato curto do quadro de hoje; paga metade e só os 3 primeiros do dia pagam.
                     "rotina": rotina.eh_rotina(script.id),
                     **({"rotinaRestantesHoje": restantes_rotina} if rotina.eh_rotina(script.id) else {}),
+                    # Só leitura, para o cartão do carrossel: itens que a história dá (app/poderes_mundo.py).
+                    "recompensa": recompensa_publica(script.id, guilda.rank_de_roteiro(script),
+                                                    "rotina" if rotina.eh_rotina(script.id) else "missao"),
                 }
                 for script in roteiros
             ]
