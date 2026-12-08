@@ -14,7 +14,7 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 - **2 missões solo jogáveis:** "O sinal do farol" e a missão do Mercado de Sal (Livro-Caixa / Livro do Sal).
 - **Criação livre completa** (PRs #52–#55): poderes editáveis, arma inicial por classe, arquétipos Olhos do Limiar e Quebra-Encanto, anti-magia no motor, tela de celular corrigida.
 - **Combate polido** (PR #50): ação, bônus, reação, cobertura, concentração e Inspiração Heroica.
-- **Magias:** só existem os círculos 1 e 2 (15 magias). **Não existem círculos 3 a 9.**
+- **Magias e técnicas:** círculos 1 e 2 (15 magias) e, pelo plano de progressão, os círculos 3, 4 e 5 em cada Via (30 técnicas). O teto do jogo é o círculo 5.
 - **Marcos de classe:** o kit do arquétipo destrava nos níveis 3, 5 e 7. **Não existe marco depois do nível 7.**
 - **Motor do rank da Guilda do Arremate** (PR #58): `app/guilda.py`, escala E a S, Pontos de Aferição, travas por nível (D 3, C 5, B 8, A 11, S 17) e por feitos, teto inicial B, registro de feitos na ficha (`sheet.guilda.feitos`) e `GET /api/personagens/{id}/guilda`. Nenhuma tela ainda.
 
@@ -26,7 +26,7 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 - [ ] 3 campanhas em grupo novas.
 - [ ] 14 contratos novos da Guilda, além dos contratos de rotina.
 - [ ] Contratos de rotina (repetíveis, com freio de XP: repetir paga 50%, depois 10%).
-- [ ] Técnicas dos círculos 3 ao 9.
+- [x] Técnicas dos círculos altos: 3, 4 e 5 em cada Via e na Energia (30 técnicas; o teto do jogo é o círculo 5, não o 9) — PR #TPR.
 - [ ] Marcos de classe depois do nível 7.
 
 ### 2. Fases do prompt de Referências que ainda não viraram código
