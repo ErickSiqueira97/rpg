@@ -1,0 +1,209 @@
+// Carrossel horizontal de cartões (sagas, missões e campanhas em grupo): um cartão grande no centro,
+// os vizinhos cortados nas bordas, arrastar para o lado (dedo nativo; mouse com clique e arraste),
+// setas, bolinhas e teclado (setas, Home, End). Regras: docs/ux/carrossel.md.
+// O carrossel só mostra: ordem e estado vêm do que o servidor já decide (rank, liberada, atos).
+// API: window.rpgCarrossel
+//   .montar(host, { rotulo, itens: [{ elemento, titulo }], inicio, aoMudar(i) }) -> { ir(i, suave), atual(), raiz }
+//   .ordenar(itens)                     itens { rank, status, nivel, ordem } do mais fraco ao mais forte
+//   .indiceInicial(itensOrdenados, rankHeroi)
+(function () {
+  var RANKS = ["E", "D", "C", "B", "A", "S"];
+  var STATUS = ["disponivel", "andamento", "concluida", "bloqueada"];
+  var ROTULO_STATUS = { disponivel: "Disponível", andamento: "Em andamento", concluida: "Concluída", bloqueada: "Bloqueada" };
+
+  function posicaoRank(rank) {
+    var i = RANKS.indexOf(rank);
+    return i < 0 ? 0 : i; // sem rank no payload: entra como E (o selo não aparece)
+  }
+
+  // Rank E→S; dentro do rank: disponível, em andamento, concluída, bloqueada; depois nível e a ordem do catálogo.
+  function ordenar(itens) {
+    return itens.map(function (item, i) { return { item: item, i: i }; }).sort(function (a, b) {
+      var x = a.item, y = b.item;
+      return (posicaoRank(x.rank) - posicaoRank(y.rank))
+        || (STATUS.indexOf(x.status) - STATUS.indexOf(y.status))
+        || ((x.nivel || 0) - (y.nivel || 0))
+        || ((x.ordem != null ? x.ordem : a.i) - (y.ordem != null ? y.ordem : b.i));
+    }).map(function (par) { return par.item; });
+  }
+
+  // Abre no primeiro disponível do rank do herói; senão no primeiro disponível; senão no primeiro em andamento; senão 0.
+  function indiceInicial(itens, rankHeroi) {
+    function achar(teste) { for (var i = 0; i < itens.length; i++) if (teste(itens[i])) return i; return -1; }
+    var i = RANKS.indexOf(rankHeroi) >= 0 ? achar(function (x) { return x.status === "disponivel" && x.rank === rankHeroi; }) : -1;
+    if (i < 0) i = achar(function (x) { return x.status === "disponivel"; });
+    if (i < 0) i = achar(function (x) { return x.status === "andamento"; });
+    return i < 0 ? 0 : i;
+  }
+
+  function h(tag, classe, texto) {
+    var n = document.createElement(tag);
+    if (classe) n.className = classe;
+    if (texto != null) n.textContent = texto;
+    return n;
+  }
+
+  function reduzirMovimento() {
+    return Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
+
+  function montar(host, o) {
+    var itens = o.itens || [];
+    var total = itens.length;
+    var atual = Math.max(0, Math.min(total - 1, o.inicio || 0));
+    var raiz = h("section", "carrossel");
+    raiz.setAttribute("aria-roledescription", "carrossel");
+    raiz.setAttribute("aria-label", o.rotulo || "Cartões");
+    raiz.tabIndex = 0;
+    if (total < 2) raiz.dataset.unico = "";
+    var trilho = h("div", "carrossel-trilho");
+    var faixas = itens.map(function (item, i) {
+      var faixa = h("div", "carrossel-item");
+      faixa.setAttribute("role", "group");
+      faixa.setAttribute("aria-roledescription", "cartão");
+      faixa.setAttribute("aria-label", (i + 1) + " de " + total + (item.titulo ? ": " + item.titulo : ""));
+      faixa.dataset.indice = String(i);
+      faixa.append(item.elemento);
+      trilho.append(faixa);
+      return faixa;
+    });
+    var anterior = h("button", "carrossel-seta carrossel-anterior", "‹");
+    anterior.type = "button";
+    anterior.setAttribute("aria-label", "Cartão anterior");
+    var proxima = h("button", "carrossel-seta carrossel-proxima", "›");
+    proxima.type = "button";
+    proxima.setAttribute("aria-label", "Próximo cartão");
+    var bolinhas = h("div", "carrossel-bolinhas");
+    var pontos = itens.map(function (item, i) {
+      var b = h("button", "carrossel-bolinha");
+      b.type = "button";
+      b.setAttribute("aria-label", "Ir para o cartão " + (i + 1) + (item.titulo ? ": " + item.titulo : ""));
+      b.addEventListener("click", function () { ir(i, true); });
+      bolinhas.append(b);
+      return b;
+    });
+    var aviso = h("p", "visually-hidden");
+    aviso.setAttribute("aria-live", "polite");
+    var palco = h("div", "carrossel-palco");
+    palco.append(anterior, trilho, proxima);
+    raiz.append(palco, bolinhas, aviso);
+    host.replaceChildren(raiz);
+
+    function marcar(anunciar) {
+      faixas.forEach(function (f, i) {
+        if (i === atual) { f.dataset.atual = ""; f.removeAttribute("aria-hidden"); f.removeAttribute("inert"); }
+        else { delete f.dataset.atual; f.setAttribute("inert", ""); }
+      });
+      pontos.forEach(function (b, i) {
+        if (i === atual) b.setAttribute("aria-current", "true");
+        else b.removeAttribute("aria-current");
+      });
+      anterior.disabled = atual <= 0;
+      proxima.disabled = atual >= total - 1;
+      if (anunciar) aviso.textContent = "Cartão " + (atual + 1) + " de " + total + (itens[atual] && itens[atual].titulo ? ": " + itens[atual].titulo : "");
+    }
+
+    function rolarPara(i, suave) {
+      var f = faixas[i];
+      if (!f || typeof trilho.scrollTo !== "function") return;
+      var alvo = f.offsetLeft - (trilho.clientWidth - f.offsetWidth) / 2;
+      trilho.scrollTo({ left: Math.max(0, alvo), behavior: suave && !reduzirMovimento() ? "smooth" : "auto" });
+    }
+
+    function ir(i, suave) {
+      if (!total) return;
+      var novo = Math.max(0, Math.min(total - 1, i));
+      var mudou = novo !== atual;
+      atual = novo;
+      marcar(mudou);
+      rolarPara(atual, suave);
+      if (mudou && o.aoMudar) o.aoMudar(atual);
+    }
+
+    // Quem está mais perto do centro do trilho depois que a rolagem (dedo, roda, trackpad) para.
+    function maisPerto() {
+      var meio = trilho.scrollLeft + trilho.clientWidth / 2;
+      var melhor = atual, dist = Infinity;
+      faixas.forEach(function (f, i) {
+        var d = Math.abs(f.offsetLeft + f.offsetWidth / 2 - meio);
+        if (d < dist) { dist = d; melhor = i; }
+      });
+      return melhor;
+    }
+    var esperaRolagem = null;
+    trilho.addEventListener("scroll", function () {
+      if (arrasto) return;
+      clearTimeout(esperaRolagem);
+      esperaRolagem = setTimeout(function () {
+        var i = maisPerto();
+        if (i !== atual) {
+          atual = i;
+          marcar(true);
+          if (o.aoMudar) o.aoMudar(atual);
+        }
+      }, 90);
+    }, { passive: true });
+
+    // Mouse: clicar e arrastar o trilho. O dedo usa a rolagem nativa (com encaixe pelo CSS).
+    var arrasto = null;
+    trilho.addEventListener("pointerdown", function (e) {
+      if (e.pointerType !== "mouse" || e.button !== 0 || total < 2) return;
+      if (e.target.closest && e.target.closest("button, a, input, select, textarea, summary, label")) return;
+      arrasto = { x: e.clientX, inicio: trilho.scrollLeft, moveu: false };
+    });
+    var janela = window.addEventListener ? window : { addEventListener: function () {} };
+    janela.addEventListener("pointermove", function (e) {
+      if (!arrasto) return;
+      var dx = e.clientX - arrasto.x;
+      if (!arrasto.moveu && Math.abs(dx) < 6) return;
+      if (!arrasto.moveu) { arrasto.moveu = true; raiz.dataset.arrastando = ""; }
+      trilho.scrollLeft = arrasto.inicio - dx;
+    });
+    janela.addEventListener("pointerup", function (e) {
+      if (!arrasto) return;
+      var a = arrasto;
+      arrasto = null;
+      if (!a.moveu) return;
+      delete raiz.dataset.arrastando;
+      var dx = e.clientX - a.x;
+      // Um puxão curto já troca de cartão; um longo vai para o mais perto do centro.
+      var perto = maisPerto();
+      var alvo = perto !== atual ? perto : (Math.abs(dx) > 40 ? atual + (dx < 0 ? 1 : -1) : atual);
+      if (alvo === atual) rolarPara(atual, true);
+      else ir(alvo, true);
+      // O clique que encerra o arraste não aciona o botão de baixo.
+      engolirClique = true;
+      setTimeout(function () { engolirClique = false; }, 0);
+    });
+    var engolirClique = false;
+    trilho.addEventListener("click", function (e) {
+      if (engolirClique) { e.preventDefault(); e.stopPropagation(); engolirClique = false; return; }
+      // Os vizinhos são inertes (nem foco nem clique): o toque passa para o trilho e traz o vizinho ao centro.
+      if (e.target !== trilho || !trilho.getBoundingClientRect) return;
+      faixas.forEach(function (f, i) {
+        var r = f.getBoundingClientRect();
+        if (i !== atual && e.clientX >= r.left && e.clientX <= r.right) ir(i, true);
+      });
+    }, true);
+
+    anterior.addEventListener("click", function () { ir(atual - 1, true); });
+    proxima.addEventListener("click", function () { ir(atual + 1, true); });
+    raiz.addEventListener("keydown", function (e) {
+      var t = e.target;
+      if (t && t.closest && t.closest("input, select, textarea, [contenteditable]")) return;
+      var alvo = { ArrowLeft: atual - 1, ArrowRight: atual + 1, Home: 0, End: total - 1 }[e.key];
+      if (alvo === undefined) return;
+      e.preventDefault();
+      ir(alvo, true);
+    });
+
+    marcar(false);
+    // Depois do layout: centraliza o cartão inicial sem animação.
+    var quadro = window.requestAnimationFrame || function (fn) { return setTimeout(fn, 0); };
+    quadro(function () { rolarPara(atual, false); });
+
+    return { ir: ir, atual: function () { return atual; }, raiz: raiz };
+  }
+
+  window.rpgCarrossel = { montar: montar, ordenar: ordenar, indiceInicial: indiceInicial, RANKS: RANKS, ROTULO_STATUS: ROTULO_STATUS };
+})();
