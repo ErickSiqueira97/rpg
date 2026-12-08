@@ -87,7 +87,12 @@ for (const [w, h] of tamanhos) {
   await p.waitForTimeout(600);
   if (await p.evaluate(() => Boolean(document.querySelector("#jogar-aviso-deck[open]")))) await p.click("#jogar-aviso-deck [data-jogar-assim]");
   await p.waitForSelector("#jogo:not([hidden])", { timeout: 20000 }).catch(() => falha(onde, "a missão não abriu"));
-  await p.waitForTimeout(2500);
+  // Com narrador de verdade a abertura pode levar 20 s (ou recomeçar): só depois dela a aventura
+  // fica salva e o cartão passa a "Em andamento".
+  const t0 = Date.now();
+  await p.waitForFunction(() => !document.querySelector("#jogo .narrando") && !/narrador est/.test(document.querySelector("#jogo").innerText), null, { timeout: 120000 }).catch(() => falha(onde, "abertura não terminou em 120 s"));
+  console.log(onde, "abertura levou", Math.round((Date.now() - t0) / 1000), "s");
+  await p.waitForTimeout(1500);
   await p.screenshot({ path: `${out}/2-missao-${onde}.png` });
   // Volta ao lobby pelo "Início": o cartão mostra "Em andamento" e "Continuar".
   await abrirMissoes(false);
