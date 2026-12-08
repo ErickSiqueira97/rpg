@@ -34,6 +34,9 @@ class MissionScript:
     rank_minimo: str | None = None
     # Contrato da Guilda (Fase 2b): a trava de rank vale também para herói antigo.
     contrato: bool = False
+    # Ficha do inimigo final além de vida e CA: (chave, valor) com ataque, dado, qtdDados, danoMod,
+    # tipoDano e resistencias. Sem isso o motor usa +4 e 1d6+2 (o guarda do porto).
+    final_enemy_stats: tuple[tuple[str, object], ...] = ()
 
 
 STARTER = MissionScript(
@@ -125,6 +128,10 @@ SAL = MissionScript(
 )
 
 CATALOG: dict[str, MissionScript] = {STARTER.id: STARTER, SAL.id: SAL}
+
+# Os contratos da Guilda (app/contratos.py) entram neste mesmo catálogo: o módulo se registra ao carregar
+# (import simples, para funcionar em qualquer ordem de import).
+import app.contratos  # noqa: E402,F401
 
 
 def mission_by_id(script_id: str | None) -> MissionScript | None:

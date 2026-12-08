@@ -1,0 +1,39 @@
+{
+  "id": "missao-contrato-estrada-de-brasa",
+  "roteiroId": "contrato-estrada-de-brasa",
+  "lugar": "Estrada de Brasa, Cinzário",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Estrada de Brasa, Cinzário",
+    "x": 120,
+    "y": 580,
+    "titulo": "Primeira carroça queimada"
+  },
+  "objetivos": [
+    {
+      "marco": "motivoDoBando",
+      "subtitulo": "Campo de cinza quente",
+      "x": 400,
+      "y": 470,
+      "pendente": "Descobrir por que o bando rouba livros"
+    },
+    {
+      "marco": "brasaoSuperado",
+      "subtitulo": "Arquivo desabado",
+      "x": 650,
+      "y": 300,
+      "pendente": "Encarar Brasão Varreira"
+    },
+    {
+      "marco": "destinoDoBando",
+      "subtitulo": "Pátio do arquivo",
+      "x": 860,
+      "y": 160,
+      "pendente": "Decidir o destino do bando"
+    }
+  ]
+}

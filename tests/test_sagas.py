@@ -16,7 +16,7 @@ FICHA = {"nome": "Lia", "origem": "Porto", "arquetipo": "Errante", "conceito": "
 
 
 def test_atos_nao_entram_no_catalogo_de_missoes():
-    assert set(CATALOG) == {"farol-de-vespera", "livro-do-sal"}
+    assert {k for k, v in CATALOG.items() if not v.contrato} == {"farol-de-vespera", "livro-do-sal"}
     assert mission_by_id("cicatriz-ato-1") is ATO_1  # mas o motor encontra o roteiro
     assert ATO_1.kind == ATO_2.kind == "saga"
 
@@ -53,7 +53,8 @@ async def test_fluxo_pela_api(tmp_path):
         token = (await client.post("/api/cadastro", json={"usuario": "lia", "senha": "segredo"})).json()["token"]
         headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
         personagem = (await client.post("/api/personagens", headers=headers, json=FICHA)).json()
-        assert [m["id"] for m in (await client.get("/api/missoes")).json()["missoes"]] == ["farol-de-vespera", "livro-do-sal"]
+        missoes = (await client.get("/api/missoes")).json()["missoes"]
+        assert [m["id"] for m in missoes if not m["id"].startswith("contrato-")] == ["farol-de-vespera", "livro-do-sal"]
         sagas = (await client.get(f"/api/campanhas?personagemId={personagem['id']}", headers=headers)).json()["sagas"]
         assert sagas[0]["titulo"] == "A Cicatriz do Multiverso"
         cedo = await client.post("/api/sagas", headers=headers, json={"personagemId": personagem["id"], "roteiroId": ATO_2.id})
