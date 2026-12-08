@@ -144,6 +144,10 @@ def mission_by_id(script_id: str | None) -> MissionScript | None:
 
     if script_id == PROVA.id:
         return PROVA
+    from app.rotina import ROTINAS
+
+    if script_id in ROTINAS:
+        return ROTINAS[script_id]
     from app.sagas import ATOS
 
     return ATOS.get(script_id)
