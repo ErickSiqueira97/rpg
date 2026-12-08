@@ -43,8 +43,8 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 ### 4. Guilda do Arremate e rank (Fase 0 aprovada, motor do rank no `main` pelo PR #58)
 - [x] Fase 0: inventário, nome da Guilda, cronologia e tabela de rank aprovados.
 - [x] Fase 1: motor do rank (E, D, C, B, A, S; teto inicial B; A só após missões B; S só após missões A e chefe A) — PR #58.
-- [ ] Fase 2: quadro de missões por rank (`rank_minimo` em toda missão).
-- [ ] Fase 3: a Prova da Guilda como primeira missão.
+- [x] Fase 2: quadro de missões por rank (`rank_minimo` em toda missão) — PR #60.
+- [x] Fase 3: a Prova da Guilda como primeira missão — PR #63.
 - [ ] Fase 4: subir e cair de rank.
 - [ ] Fase 5: balanceamento e playtest de E até A.
 - [x] Amarrar rank a faixa de nível: travas D 3, C 5, B 8, A 11, S 17 (faixas do SRD 5.2) — PR #58.
