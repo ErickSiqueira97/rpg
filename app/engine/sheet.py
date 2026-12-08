@@ -354,6 +354,12 @@ def armor_class_breakdown(attributes: dict[str, int], sheet: dict | None = None,
     if sheet.get("racaId") == "automato":
         base += 1
         parts.append("Autômato +1")
+    from app.marcos_classe import bonus as bonus_marco
+
+    marco_ca, marco_notas = bonus_marco(sheet, "ca")
+    if marco_ca:
+        base += marco_ca
+        parts.extend(nota[0].upper() + nota[1:] for nota in marco_notas)
 
     shield = 0
     shield_item = equipped_item(world, "escudo")

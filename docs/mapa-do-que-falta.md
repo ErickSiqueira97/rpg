@@ -15,7 +15,7 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 - **Criação livre completa** (PRs #52–#55): poderes editáveis, arma inicial por classe, arquétipos Olhos do Limiar e Quebra-Encanto, anti-magia no motor, tela de celular corrigida.
 - **Combate polido** (PR #50): ação, bônus, reação, cobertura, concentração e Inspiração Heroica.
 - **Magias:** só existem os círculos 1 e 2 (15 magias). **Não existem círculos 3 a 9.**
-- **Marcos de classe:** o kit do arquétipo destrava nos níveis 3, 5 e 7. **Não existe marco depois do nível 7.**
+- **Marcos de classe:** o kit do arquétipo destrava nos níveis 3, 5 e 7, e cada classe tem um marco mecânico no 5 e no 9 (`app/marcos_classe.py`). **Faltam os marcos de 11, 14 e 20.**
 - **Motor do rank da Guilda do Arremate** (PR #58): `app/guilda.py`, escala E a S, Pontos de Aferição, travas por nível (D 3, C 5, B 8, A 11, S 17) e por feitos, teto inicial B, registro de feitos na ficha (`sheet.guilda.feitos`) e `GET /api/personagens/{id}/guilda`. Nenhuma tela ainda.
 
 ## O que ainda falta — lista fechada
@@ -27,7 +27,8 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 - [ ] 14 contratos novos da Guilda, além dos contratos de rotina.
 - [ ] Contratos de rotina (repetíveis, com freio de XP: repetir paga 50%, depois 10%).
 - [ ] Técnicas dos círculos 3 ao 9.
-- [ ] Marcos de classe depois do nível 7.
+- [x] Marcos de classe nos níveis 5 e 9 (30 marcos, efeito aplicado pelo motor) — PR #MPR.
+- [ ] Marcos de classe nos níveis 11, 14 e 20.
 
 ### 2. Fases do prompt de Referências que ainda não viraram código
 - [ ] Fase 2: 3 missões solo novas e 2 campanhas em grupo novas (podem se sobrepor ao item 1 — o inventário da Fase 0 decide o que conta duas vezes e o que é item distinto).

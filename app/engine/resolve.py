@@ -1287,6 +1287,15 @@ def _bonus_and_sides(character, sheet: dict, world: dict, *, kind: str, ability:
         flat += aura
         notes.append(f"aura +{aura}")
 
+    # Marcos de classe (níveis 5 e 9): app/marcos_classe.py.
+    if kind in {"ataque", "salvaguarda", "pericia"}:
+        from app import marcos_classe
+
+        marco, marco_notas = marcos_classe.bonus(sheet, kind, alvo=skill if kind == "pericia" else ability)
+        if marco:
+            flat += marco
+            notes.extend(marco_notas)
+
     if trait_id == "forjado_na_luta" and kind in {"ataque", "salvaguarda"}:
         stack = min(3, int(world.get("forjadoAcumulo") or 0))
         if stack:
@@ -1852,6 +1861,12 @@ def _attack(character, world, sheet, intent, seed, mode, profile, action: str = 
     crit_min = 19 if (class_id == "espadachim" and level >= 3 and sheet.get("subclasse") == "Lâmina Campeã") else 20
     if released and dmg_type == "perfurante":
         crit_min = min(crit_min, 19)
+    from app import marcos_classe
+
+    crit_min, crit_marco = marcos_classe.critico_minimo(sheet, crit_min)
+    if crit_marco:
+        notes.append(f"{crit_marco}: crítico no {crit_min}")
+    marco_dano, marco_dano_notas = marcos_classe.bonus(sheet, "dano_arma")
     linhas = list(start_lines)
     total_damage = 0
     last_roll = None
@@ -1891,7 +1906,9 @@ def _attack(character, world, sheet, intent, seed, mode, profile, action: str = 
             extra_dmg, extra_labels = _extra_damage(
                 character, world, sheet, rng, advantage=advantage, hit_index=swing, target=target
             )
-            damage = max(0, sum(rolls) + modifier(character.attributes.get(ability, 10)) + extra_dmg)
+            damage = max(0, sum(rolls) + modifier(character.attributes.get(ability, 10)) + extra_dmg + marco_dano)
+            if marco_dano:
+                extra_labels = [*extra_labels, *marco_dano_notas]
             if swing == 0 and habs.tem(sheet, "ataque_furtivo") and (cond.tem(world, "escondido") or "não visto" in notes):
                 shadow = roll_die(rng, 6) + roll_die(rng, 6)
                 damage += shadow
@@ -2109,6 +2126,13 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
     mod = modifier(character.attributes.get(ability, 10))
     prof = proficiency_bonus(sheet)
     dc, cut = technique_dc(level, mod, prof)
+    from app import marcos_classe
+
+    marco_cd, _ = marcos_classe.bonus(sheet, "cd_tecnica")
+    if marco_cd:
+        dc = min(dc + marco_cd, technique_dc_cap(level))
+    marco_dano_t, marco_dano_t_notas = marcos_classe.bonus(sheet, "dano_tecnica")
+    marco_cura, _ = marcos_classe.bonus(sheet, "cura_tecnica")
     atk_bonus, _ = clamp(mod + prof, attack_bonus_cap(level))
     rng = roller(seed + "|tecnica")
     dmg_type = via["dano"] if via else "energia"
@@ -2159,7 +2183,7 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
         return _finish(character, world, sheet, "", linhas, roll, intent, success=True, seed=seed, mode=mode, profile=profile, damage_already=True)
 
     if healing:
-        healed = sum(roll_die(rng, 6) for _ in range(max(1, circle + 1))) + mod
+        healed = sum(roll_die(rng, 6) for _ in range(max(1, circle + 1))) + mod + marco_cura
         healed = max(1, healed)
         if sheet.get("racaId") in {"espirito_amaldicoado", "morto_andante"}:
             healed = max(1, healed // 2)
@@ -2223,8 +2247,8 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
         save_attr = str(efeito.get("salvar") or "agilidade")
         targets = [technique_target, *[e for e in _active_enemies(world) if e is not technique_target]][: int(efeito.get("alvos") or 3)]
         rolls = [roll_die(rng, 6) for _ in range(dice_count)]
-        full = max(1, sum(rolls) + mod + affinity)
-        linhas.append(f"✨ Técnica ({rotulo}, {_preco_pe(cost)}, CD {dc}): área, {dice_count}d6 + {mod} = {full} {dmg_type}, salvaguarda de {ATTR_NAMES[save_attr]} para metade."
+        full = max(1, sum(rolls) + mod + affinity + marco_dano_t)
+        linhas.append(f"✨ Técnica ({rotulo}, {_preco_pe(cost)}, CD {dc}): área, {dice_count}d6 + {mod + marco_dano_t} = {full} {dmg_type}, salvaguarda de {ATTR_NAMES[save_attr]} para metade."
                       + (f" {efeito['nota'][0].upper()}{efeito['nota'][1:]}." if efeito.get("nota") else ""))
         total_damage = 0
         for index, target in enumerate(targets):
@@ -2259,9 +2283,10 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
     damage = 0
     if hit:
         rolls = [roll_die(rng, 6) for _ in range(dice_count * (2 if crit else 1))]
-        damage = max(1, sum(rolls) + mod + affinity)
+        damage = max(1, sum(rolls) + mod + affinity + marco_dano_t)
         if affinity:
             side_notes.append(f"afinidade +{affinity}")
+        side_notes.extend(marco_dano_t_notas)
         damage = apply_resistance(damage, dmg_type, enemy)
         side_notes.extend(filter(None, [resistance_note(dmg_type, enemy)]))
         enemy["vida"] = max(0, int(enemy.get("vida") or 0) - damage)
