@@ -39,6 +39,10 @@ _ESTADO_ATO = {"concluido": "concluido", "disponivel": "disponivel", "travado": 
 
 @lru_cache(maxsize=None)
 def _dados(nome: str) -> dict | None:
+    if nome.startswith("missao-rotina-"):  # contratos de rotina: o mapa é montado pelo servidor (app/rotina.py)
+        from app.rotina import mapa as mapa_da_rotina
+
+        return mapa_da_rotina(nome[len("missao-"):])
     caminho = PASTA / f"{nome}.json"
     return json.loads(caminho.read_text(encoding="utf-8")) if caminho.exists() else None
 
@@ -49,7 +53,9 @@ def _dados_da_saga(saga_id: str) -> dict | None:
 
 
 def _roteiro(roteiro_id: str):
-    return CATALOG.get(roteiro_id) or ATOS.get(roteiro_id)
+    from app.rotina import ROTINAS
+
+    return CATALOG.get(roteiro_id) or ATOS.get(roteiro_id) or ROTINAS.get(roteiro_id)
 
 
 def _marcos(roteiro_id: str) -> list[tuple[str, str]]:

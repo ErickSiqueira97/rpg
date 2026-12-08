@@ -1,0 +1,39 @@
+{
+  "id": "missao-contrato-torres-de-cinza",
+  "roteiroId": "contrato-torres-de-cinza",
+  "lugar": "Torres de Cinza, Cinzário",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Torres de Cinza, Cinzário",
+    "x": 120,
+    "y": 580,
+    "titulo": "Colina do cerco"
+  },
+  "objetivos": [
+    {
+      "marco": "comandoDescoberto",
+      "subtitulo": "Acampamento dos cinzentos",
+      "x": 400,
+      "y": 470,
+      "pendente": "Descobrir quem comanda o cerco"
+    },
+    {
+      "marco": "marechalSuperado",
+      "subtitulo": "Torre de vigia",
+      "x": 650,
+      "y": 300,
+      "pendente": "Encarar o Marechal de Fuligem"
+    },
+    {
+      "marco": "destinoDoMarechal",
+      "subtitulo": "Portão das Torres",
+      "x": 860,
+      "y": 160,
+      "pendente": "Decidir o destino do Marechal"
+    }
+  ]
+}
