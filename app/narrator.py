@@ -716,7 +716,16 @@ class Narrator:
                 roteiro_derrota = mission_by_id(str(locked_world.get("roteiroId") or ""))
                 if roteiro_derrota is not None:
                     sheet = registrar_feitos(sheet, [{"tipo": "derrota", "id": saga_id, "nome": roteiro_derrota.title,
-                                                      "rank": rank_de_roteiro(roteiro_derrota)}], now)
+                                                      "rank": rank_de_roteiro(roteiro_derrota),
+                                                      "contrato": roteiro_derrota.contrato}], now)
+                    if roteiro_derrota.contrato:
+                        # Fase 4: derrotas seguidas em contratos do próprio rank derrubam uma letra.
+                        from app.guilda import aplicar_queda
+
+                        sheet, linhas_queda = aplicar_queda(sheet, character.attributes, agora=now)
+                        if linhas_queda:
+                            narrative = "\n".join([narrative, "", *linhas_queda])
+                            yield GameEvent("troca", {"texto": narrative})
                     character.sheet = sheet
             # Inimigo final caído ou superado: XP e um item pequeno na hora, com uma linha de resumo.
             from app.poderes_mundo import recompensa_do_guardiao
@@ -787,9 +796,11 @@ class Narrator:
 
                 roteiro_guilda = mission_by_id(str(world.get("roteiroId") or ""))
                 if roteiro_guilda is not None and not world.get("prova"):  # a Prova conta pelo feito "prova"
-                    sheet = registrar_feitos(sheet, feitos_da_missao(
+                    vitoria = [{"tipo": "vitoria", "id": saga_id, "rank": rank_de_roteiro(roteiro_guilda),
+                                "nome": roteiro_guilda.title, "contrato": True}] if roteiro_guilda.contrato else []
+                    sheet = registrar_feitos(sheet, [*feitos_da_missao(
                         world, rank=rank_de_roteiro(roteiro_guilda), nome=roteiro_guilda.title,
-                        tipo_missao=memory.get("tipo") or "missao"), now)
+                        tipo_missao=memory.get("tipo") or "missao"), *vitoria], now)
                 # Poderes e itens que a história declara (plano de poderes, Etapa 5).
                 from app.poderes_mundo import conceder_recompensas
 

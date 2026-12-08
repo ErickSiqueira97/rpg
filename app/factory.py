@@ -1312,10 +1312,14 @@ def create_app(
         # Uma conta só: o equipamento e a mochila vêm do mesmo detalhamento que a tela usa.
         equipamento = detalhamento["equipamento"]
         rank_guilda = guilda.estado(character.sheet or {})["rank"]
+        reavaliar_ok = bool(rank_guilda) and guilda.reavaliacao_disponivel(
+            character.sheet or {}, guilda.avaliar(character.sheet or {}, character.attributes))
         return {
-            # Selo do hub: "Rank da Guilda: E" ou "Sem rank".
+            # Selo do hub: "Rank da Guilda: E" ou "Sem rank"; com "Reavaliação disponível" quando dá para subir.
             "guilda": {"rank": rank_guilda, "semRank": rank_guilda is None,
-                       "rotulo": f"Rank da Guilda: {rank_guilda}" if rank_guilda else "Sem rank"},
+                       "rotulo": (f"Rank da Guilda: {rank_guilda}" if rank_guilda else "Sem rank")
+                       + (" · Reavaliação disponível" if reavaliar_ok else ""),
+                       "reavaliacaoDisponivel": reavaliar_ok},
             "runas": store.wallet_balance("personagem", character.id, "runas", clock()),
             "mochila": detalhamento["inventario"]["mochila"],
             "vitrine": vitrine(COMERCIANTE_PADRAO, {
@@ -1340,6 +1344,9 @@ def create_app(
         character = store.get_character(user.id, character_id)
         if character is None:
             return _erro(404, "nao_encontrado", "Ficha não encontrada.")
+        # Fase 4: a inatividade é conferida quando o herói volta à cidade.
+        if store.guilda_conferir_queda(user.id, character_id):
+            character = store.get_character(user.id, character_id)
         return _cidade_payload(character)
 
     @app.get("/api/personagens/{character_id}/guilda")
@@ -1351,8 +1358,30 @@ def create_app(
         character = store.get_character(user.id, character_id)
         if character is None:
             return _erro(404, "nao_encontrado", "Ficha não encontrada.")
+        linhas = store.guilda_conferir_queda(user.id, character_id)  # inatividade (Fase 4)
+        if linhas:
+            character = store.get_character(user.id, character_id)
         aventuras = store.aventuras_do_personagem(user.id, character_id)
-        return guilda.publico(character.sheet or {}, character.attributes, aventuras)
+        return {**guilda.publico(character.sheet or {}, character.attributes, aventuras), "linhas": linhas}
+
+    @app.post("/api/personagens/{character_id}/guilda/reavaliar")
+    async def guilda_reavaliar(character_id: str, request: Request):
+        """Reavaliação no balcão (Fase 4): sobe no máximo uma letra. A Balança decide; o narrador não entra."""
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        character = store.get_character(user.id, character_id)
+        if character is None:
+            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
+        if guilda.estado(character.sheet or {})["rank"] is None:
+            return _erro(409, "sem_rank", "Você ainda não tem rank: a primeira avaliação é a Prova da Guilda.")
+        aventuras = store.aventuras_do_personagem(user.id, character_id)
+        resultado, sheet = store.guilda_mudar(
+            user.id, character_id, lambda ficha: guilda.reavaliar(ficha, character.attributes, aventuras))
+        linhas = [f"Quitéria Alinhavo lê a Balança de Aferição. {resultado['motivo']}"]
+        return {"ok": True, "mudou": resultado["mudou"], "de": resultado["de"], "rank": resultado["rank"],
+                "faltam": resultado["faltam"], "linhas": linhas,
+                "guilda": guilda.publico(sheet or character.sheet or {}, character.attributes, aventuras)}
 
     @app.post("/api/personagens/{character_id}/mochila/vista")
     async def mochila_vista(character_id: str, request: Request):
@@ -1609,8 +1638,13 @@ def create_app(
         if roteiro_abandono is not None and memory.get("personagemId"):
             store.registrar_feitos_guilda(user.id, memory["personagemId"], [
                 {"tipo": "abandono", "id": saga_id, "nome": roteiro_abandono.title,
-                 "rank": guilda.rank_de_roteiro(roteiro_abandono)}])
-        return {"ok": True, "linhas": ["Missão abandonada, sem recompensa. O herói volta à cidade com a vida cheia e o que ficou na mochila voltou para a ficha."],
+                 "rank": guilda.rank_de_roteiro(roteiro_abandono), "contrato": roteiro_abandono.contrato}])
+            # Fase 4: abandonos repetidos em contratos derrubam uma letra.
+            linhas_guilda = store.guilda_conferir_queda(user.id, memory["personagemId"]) if roteiro_abandono.contrato else []
+        else:
+            linhas_guilda = []
+        return {"ok": True, "linhas": ["Missão abandonada, sem recompensa. O herói volta à cidade com a vida cheia e o que ficou na mochila voltou para a ficha.",
+                                       *linhas_guilda],
                 "mundo": mundo_publico(world)}
 
     @app.post("/api/sagas/{saga_id}/loja")

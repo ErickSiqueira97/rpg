@@ -50,7 +50,14 @@ PONTOS_MISSAO = {"E": 1, "D": 2, "C": 3, "B": 5, "A": 7, "S": 9}
 PONTOS_CHEFE = {"E": 1, "D": 2, "C": 3, "B": 4, "A": 6, "S": 8}
 
 # Tipos de feito no registro. "derrota" e "abandono" não somam ponto: servem à reavaliação (Fase 4).
-TIPOS_FEITO = ("missao", "ato", "chefe", "semLuta", "prova", "derrota", "abandono")
+TIPOS_FEITO = ("missao", "ato", "chefe", "semLuta", "prova", "derrota", "abandono", "vitoria")
+# Subir e cair (Fase 4). Só contratos da Guilda pesam na queda; sagas, grupo e missões de sempre não.
+QUEDA_DERROTAS = 3  # derrotas seguidas em contratos do próprio rank, sem vitória entre elas
+QUEDA_ABANDONOS = 3  # abandonos entre os últimos contratos
+JANELA_ABANDONOS = 10
+INATIVIDADE_DIAS = 60  # sem nenhuma missão registrada (S não cai por isso)
+S_SEM_QUEDA_DIAS = 30  # para chegar ao S: nenhuma queda nesse prazo
+DIA = 86400
 MAX_FEITOS = 400
 MAX_HISTORICO = 50
 
@@ -130,6 +137,8 @@ def registrar_feitos(sheet: dict | None, novos: list[dict], agora: int | None = 
             continue
         item = {"tipo": tipo, "id": str(feito["id"]), "rank": feito.get("rank") if feito.get("rank") in RANKS else None,
                 "nome": str(feito.get("nome") or "")[:120], "em": int(feito.get("em") or quando)}
+        if feito.get("contrato"):
+            item["contrato"] = True
         if tipo == "prova":
             item["pontos"] = max(0, min(TETO_PROVA_PONTOS, int(feito.get("pontos") or 0)))
         if _unico(tipo):
@@ -345,8 +354,8 @@ def motivo(avaliacao: dict, *, de: str | None = None, previa: bool = False) -> s
     novo = avaliacao["rankAlcancado"]
     pts = avaliacao["pontos"]
     feitos = avaliacao["feitos"]
-    missoes = [f["nome"] or f["id"] for f in feitos if f.get("tipo") == "missao"][-2:]
-    chefes = [f["nome"] or f["id"] for f in feitos if f.get("tipo") == "chefe"][-2:]
+    missoes = [f.get("nome") or f.get("id") for f in feitos if f.get("tipo") == "missao"][-2:]
+    chefes = [f.get("nome") or f.get("id") for f in feitos if f.get("tipo") == "chefe"][-2:]
     if previa:
         abertura = f"Se você fizesse a Prova agora, a Balança de Aferição marcaria rank {novo}"
     elif de is None:
@@ -411,7 +420,7 @@ def publico(sheet: dict | None, attributes: dict | None, aventuras: list[dict] |
         "contagem": avaliacao["contagem"],
         # Sem rank: prévia da Prova. Com rank: o motivo gravado na última avaliação.
         "explicacao": atual["motivo"] if atual["rank"] else motivo(avaliacao, previa=True),
-        "reavaliacaoDisponivel": bool(atual["rank"]) and indice(avaliacao["rankAlcancado"]) > indice(atual["rank"]),
+        "reavaliacaoDisponivel": reavaliacao_disponivel(sheet, avaliacao),
         "feitos": feitos[-30:],
         "cronica": atual["cronica"][-20:],
         "prova": {"id": ID_PROVA, "feita": prova_feita(sheet), "disponivel": not prova_feita(sheet) and atual["rank"] is None},
@@ -518,3 +527,160 @@ def aplicar_prova(sheet: dict | None, attributes: dict | None, aventuras: list[d
     novo["guilda"] = bruto
     linhas = [f"Quitéria Alinhavo lê a Balança de Aferição: rank {av['rankAlcancado']}. Prova: {pontos} de 6 pontos.", texto]
     return novo, linhas
+
+
+# --------------------------------------------------------------------------- subir e cair (Fase 4)
+
+
+def _agora(agora: int | None) -> int:
+    return int(agora if agora is not None else time.time())
+
+
+def _proxima_letra(rank: str | None) -> str | None:
+    i = indice(rank)
+    return RANKS[i + 1] if rank in RANKS and i + 1 < len(RANKS) else None
+
+
+def _letra_abaixo(rank: str | None) -> str | None:
+    i = indice(rank)
+    return RANKS[i - 1] if rank in RANKS and i > 0 else None
+
+
+def ultima_queda(sheet: dict | None) -> int | None:
+    quedas = [int(h.get("em") or 0) for h in estado(sheet)["historico"]
+              if h.get("de") in RANKS and h.get("para") in RANKS and indice(h["para"]) < indice(h["de"])]
+    return max(quedas) if quedas else None
+
+
+def _bloqueio_do_s(sheet: dict | None, agora: int | None = None) -> str | None:
+    queda = ultima_queda(sheet)
+    if queda is not None and _agora(agora) - queda < S_SEM_QUEDA_DIAS * DIA:
+        dias = S_SEM_QUEDA_DIAS - (_agora(agora) - queda) // DIA
+        return f"ficar {S_SEM_QUEDA_DIAS} dias sem cair de rank (faltam {dias})"
+    return None
+
+
+def alvo_da_reavaliacao(sheet: dict | None, avaliacao: dict, agora: int | None = None) -> tuple[str | None, list[str]]:
+    """Até onde uma reavaliação leva agora: no máximo uma letra acima do rank gravado. (rank, o que falta)."""
+    atual = estado(sheet)["rank"]
+    proximo = _proxima_letra(atual)
+    if atual is None or proximo is None:
+        return None, []
+    if indice(avaliacao["rankAlcancado"]) < indice(proximo):
+        return None, faltas(proximo, nivel=avaliacao["nivel"], pontos=avaliacao["pontos"]["total"],
+                            feitos=avaliacao["feitos"])
+    if proximo == "S":
+        bloqueio = _bloqueio_do_s(sheet, agora)
+        if bloqueio:
+            return None, [bloqueio]
+    return proximo, []
+
+
+def reavaliacao_disponivel(sheet: dict | None, avaliacao: dict, agora: int | None = None) -> bool:
+    return alvo_da_reavaliacao(sheet, avaliacao, agora)[0] is not None
+
+
+def _pesaram(feitos: list[dict], n: int = 4) -> list[dict]:
+    return [{"tipo": f.get("tipo"), "id": f.get("id"), "rank": f.get("rank"), "nome": f.get("nome") or f.get("id")}
+            for f in feitos][-n:]
+
+
+def _gravar_mudanca(sheet: dict | None, *, de: str | None, para: str, motivo_texto: str, pontos: int,
+                    pesaram: list[dict], cronica: str, quando: int) -> dict:
+    novo = dict(sheet or {})
+    atual = estado(novo)
+    bruto = dict(novo.get("guilda") or {}) if isinstance(novo.get("guilda"), dict) else {}
+    historico = list(atual["historico"])
+    historico.append({"de": de, "para": para, "em": quando, "motivo": motivo_texto, "pontos": pontos,
+                      "feitos": pesaram})
+    entradas = list(atual["cronica"])
+    entradas.append({"em": quando, "texto": cronica})
+    bruto.update({"rank": para, "historico": historico[-MAX_HISTORICO:], "ultimaAvaliacao": quando,
+                  "motivo": motivo_texto, "feitos": atual["feitos"], "cronica": entradas[-MAX_HISTORICO:]})
+    novo["guilda"] = bruto
+    return novo
+
+
+def reavaliar(sheet: dict | None, attributes: dict | None, aventuras: list[dict] | None = None, *,
+              agora: int | None = None) -> tuple[dict, dict]:
+    """Reavaliação no balcão: sobe no máximo uma letra; nunca desce (a queda tem gatilhos próprios).
+
+    Devolve a ficha (igual, se nada mudou) e o resultado para o salão: {mudou, de, rank, motivo, faltam}."""
+    quando = _agora(agora)
+    atual = estado(sheet)["rank"]
+    av = avaliar(sheet, attributes, aventuras)
+    if atual is None:
+        return dict(sheet or {}), {"mudou": False, "de": None, "rank": None, "faltam": ["fazer a Prova da Guilda"],
+                                   "motivo": "Você ainda não tem rank: a primeira avaliação é a Prova da Guilda."}
+    alvo, faltam = alvo_da_reavaliacao(sheet, av, quando)
+    if alvo is None:
+        if _proxima_letra(atual) is None:
+            texto = f"Seu rank continua {atual}: é o mais alto da {GUILDA}."
+        else:
+            texto = f"Seu rank continua {atual} ({av['pontos']['total']} Pontos de Aferição). " \
+                    f"Para {_proxima_letra(atual)} falta: {_juntar(faltam)}."
+        return dict(sheet or {}), {"mudou": False, "de": atual, "rank": atual, "faltam": faltam, "motivo": texto}
+    depois = _proxima_letra(alvo)
+    falta_depois = faltas(depois, nivel=av["nivel"], pontos=av["pontos"]["total"], feitos=av["feitos"]) if depois else []
+    if depois and not falta_depois:
+        falta_depois = ["pedir outra reavaliação (o rank sobe uma letra por vez)"]
+    av_alvo = {**av, "rankAlcancado": alvo, "proximo": {"rank": depois, "faltam": falta_depois} if depois else None}
+    texto = motivo(av_alvo, de=atual)
+    pesaram = _pesaram([f for f in av["feitos"] if f.get("tipo") in {"missao", "chefe", "prova"}])
+    novo = _gravar_mudanca(sheet, de=atual, para=alvo, motivo_texto=texto, pontos=av["pontos"]["total"],
+                           pesaram=pesaram, cronica=f"Subiu do rank {atual} para o rank {alvo} da {GUILDA}.",
+                           quando=quando)
+    return novo, {"mudou": True, "de": atual, "rank": alvo, "faltam": [], "motivo": texto}
+
+
+def _eventos_de_contrato(sheet: dict | None, desde: int) -> list[dict]:
+    return sorted((f for f in estado(sheet)["feitos"]
+                   if f.get("contrato") and f.get("tipo") in {"vitoria", "derrota", "abandono"}
+                   and int(f.get("em") or 0) > desde), key=lambda f: int(f.get("em") or 0))
+
+
+def gatilho_de_queda(sheet: dict | None, agora: int | None = None) -> tuple[str, list[dict]] | None:
+    """O motivo da queda (e os feitos que pesaram), ou None. Só conta o que veio depois da última mudança de rank."""
+    atual = estado(sheet)
+    rank = atual["rank"]
+    if rank is None or _letra_abaixo(rank) is None:
+        return None  # sem rank, ou E: nunca cai abaixo de E
+    desde = int(atual["ultimaAvaliacao"] or 0)
+    eventos = _eventos_de_contrato(sheet, desde)
+    seguidas: list[dict] = []
+    for f in eventos:
+        if f.get("tipo") == "vitoria":
+            seguidas = []
+        elif f.get("tipo") == "derrota" and f.get("rank") == rank:
+            seguidas.append(f)
+    if len(seguidas) >= QUEDA_DERROTAS:
+        return (f"{QUEDA_DERROTAS} derrotas seguidas em contratos de rank {rank}, sem nenhuma vitória entre elas",
+                seguidas[-QUEDA_DERROTAS:])
+    abandonos = [f for f in eventos[-JANELA_ABANDONOS:] if f.get("tipo") == "abandono"]
+    if len(abandonos) >= QUEDA_ABANDONOS:
+        return (f"{len(abandonos)} contratos abandonados entre os últimos {JANELA_ABANDONOS}", abandonos)
+    if rank != "S":
+        ultima = max([int(f.get("em") or 0) for f in atual["feitos"]] + [desde])
+        # Sem nenhuma data (ficha gravada à mão ou muito antiga): não há como medir a inatividade.
+        if ultima > 0 and _agora(agora) - ultima >= INATIVIDADE_DIAS * DIA:
+            return (f"{INATIVIDADE_DIAS} dias sem nenhuma missão registrada", [])
+    return None
+
+
+def aplicar_queda(sheet: dict | None, attributes: dict | None = None, *, agora: int | None = None) -> tuple[dict, list[str]]:
+    """Se um gatilho de queda vale, o rank cai uma letra (nunca abaixo de E). Feitos, itens e nível ficam.
+
+    Devolve a ficha e as linhas para o salão (vazias se nada mudou)."""
+    gatilho = gatilho_de_queda(sheet, agora)
+    if gatilho is None:
+        return dict(sheet or {}), []
+    razao, pesaram = gatilho
+    de = estado(sheet)["rank"]
+    para = _letra_abaixo(de)
+    av = avaliar(sheet, attributes)
+    texto = (f"Seu rank caiu de {de} para {para} porque houve {razao}. Nada foi apagado: feitos, itens e nível "
+             f"continuam seus. Para voltar a {de}, peça uma reavaliação quando cumprir o rank de novo.")
+    novo = _gravar_mudanca(sheet, de=de, para=para, motivo_texto=texto, pontos=av["pontos"]["total"],
+                           pesaram=_pesaram(pesaram), cronica=f"Caiu do rank {de} para o rank {para}: {razao}.",
+                           quando=_agora(agora))
+    return novo, [f"Quitéria Alinhavo lê a Balança de Aferição: {texto}"]
