@@ -1958,6 +1958,9 @@ async function carregarSagas() {
 // Saga: campanha longa em atos, separada das missões. O servidor diz o que está liberado.
 var sagasLista = []; // var: carregarSagas pode rodar antes desta linha
 const ROMANOS = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII"];
+// Aba Saga: as sagas num carrossel (static/carrossel.js), da mais fraca para a mais forte. O cartão mostra
+// capa, rank, nível, atos e o botão; "Detalhes" abre embaixo o que antes ficava no cartão (atos, mapa, vínculos).
+const sagaCarrosselPos = {}; // herói -> id da saga no centro, para voltar à aba no mesmo cartão
 async function carregarCampanhas() {
   const lista = document.querySelector("#saga-lista");
   const vazio = document.querySelector("#saga-vazia");
@@ -1966,10 +1969,168 @@ async function carregarCampanhas() {
     vazio.hidden = false;
     return;
   }
-  const data = await api("/api/campanhas?personagemId=" + encodeURIComponent(cidadePersonagemId));
+  const heroi = cidadePersonagemId;
+  const data = await api("/api/campanhas?personagemId=" + encodeURIComponent(heroi));
+  if (heroi !== cidadePersonagemId) return; // trocou de herói no meio do caminho
   vazio.hidden = true;
-  const ficha = (fichasAtuais || []).find((f) => f.id === cidadePersonagemId);
-  lista.replaceChildren(...(data.sagas || []).map((saga) => cartaoSaga(saga, ficha)));
+  const ficha = (fichasAtuais || []).find((f) => f.id === heroi);
+  const sagas = data.sagas || [];
+  if (!window.rpgCarrossel) {
+    lista.replaceChildren(...sagas.map((saga) => cartaoSaga(saga, ficha)));
+    return;
+  }
+  const itens = rpgCarrossel.ordenar(sagas.map((saga, ordem) => ({ saga, ordem, ...resumoSaga(saga) })));
+  const salvo = itens.findIndex((x) => x.saga.id === sagaCarrosselPos[heroi]);
+  const rankHeroi = ((ficha && ficha.ficha) || {}).guilda ? ficha.ficha.guilda.rank : null;
+  const inicio = salvo >= 0 ? salvo : rpgCarrossel.indiceInicial(itens, rankHeroi);
+  const host = no("div", "saga-carrossel");
+  const detalhe = no("div", "saga-detalhe");
+  detalhe.id = "saga-detalhe";
+  detalhe.hidden = true;
+  lista.replaceChildren(host, detalhe);
+  let aberto = null; // índice da saga cujos detalhes estão abertos
+  const mostrarDetalhe = (i) => {
+    aberto = i;
+    detalhe.hidden = i == null;
+    lista.querySelectorAll(".carta-detalhes").forEach((b) => b.setAttribute("aria-expanded", "false"));
+    if (i == null) { detalhe.replaceChildren(); return; }
+    detalhe.replaceChildren(cartaoSaga(itens[i].saga, ficha, { semBanner: true }));
+    const botao = itens[i].elemento.querySelector(".carta-detalhes");
+    if (botao) botao.setAttribute("aria-expanded", "true");
+  };
+  itens.forEach((item, i) => {
+    item.titulo = item.saga.titulo;
+    item.elemento = cartaCarrosselSaga(item, () => {
+      if (aberto === i) { mostrarDetalhe(null); return; }
+      mostrarDetalhe(i);
+      detalhe.scrollIntoView({ block: "start", behavior: "smooth" });
+    });
+  });
+  rpgCarrossel.montar(host, {
+    rotulo: "Sagas",
+    itens,
+    inicio,
+    aoMudar: (i) => {
+      sagaCarrosselPos[heroi] = itens[i].saga.id;
+      if (aberto != null) mostrarDetalhe(i); // detalhes abertos acompanham o cartão do centro
+    },
+  });
+  sagaCarrosselPos[heroi] = itens[inicio] ? itens[inicio].saga.id : null;
+}
+
+// O que o cartão da saga mostra, tirado só do payload (o servidor decide atos, rank e liberação).
+function resumoSaga(saga) {
+  const atos = saga.atos || [];
+  const feitos = atos.filter((a) => a.estado === "concluido").length;
+  const andamento = atos.map((a) => ({ ato: a, aventura: aventuraDoAto(a) })).find((x) => x.aventura);
+  const proximo = (andamento && andamento.ato) || atos.find((a) => a.estado === "disponivel") || null;
+  let status = "disponivel";
+  const travaProximo = !andamento && proximo && proximo.liberada === false; // o ato a jogar pede rank maior
+  if (saga.liberada === false || travaProximo) status = "bloqueada";
+  else if (andamento) status = "andamento";
+  else if (atos.length && feitos === atos.length) status = "concluida";
+  const primeiro = atos[0] || {};
+  return {
+    status,
+    rank: saga.rank || primeiro.rank || null,
+    rankMinimo: (travaProximo && proximo.rankMinimo) || saga.rankMinimo || primeiro.rankMinimo || null,
+    faltam: travaProximo ? proximo.faltam : saga.faltam,
+    nivel: (proximo || atos[atos.length - 1] || {}).nivelSugerido || null,
+    feitos,
+    totalAtos: atos.length,
+    proximo,
+    aventura: andamento ? andamento.aventura : null,
+  };
+}
+
+// Aventura em andamento do herói escolhido num ato (a mesma regra da lista de atos).
+function aventuraDoAto(ato) {
+  if (!ato || !ato.roteiroId) return null;
+  return (sagasLista || []).find((s) => s.roteiroId === ato.roteiroId && s.personagemId === cidadePersonagemId
+    && (s.objetivoStatus || "ativa") !== "concluida" && !s.vazia) || null;
+}
+
+// Cartão grande do carrossel (o mesmo formato vale para missões e campanhas nas próximas fases).
+function cartaCarrossel(o) {
+  const carta = no("article", "carta-carrossel");
+  carta.dataset.status = o.status;
+  const capa = no("div", "carta-capa");
+  if (window.rpgBanner && o.banner) {
+    const arte = rpgBanner.desenhar(o.banner, { titulo: o.titulo });
+    arte.setAttribute("preserveAspectRatio", "xMidYMid slice");
+    capa.append(arte);
+  }
+  if (o.rank) {
+    const selo = no("span", "carta-rank", o.rank);
+    selo.dataset.rank = o.rank;
+    selo.setAttribute("aria-label", "Rank " + o.rank);
+    capa.append(selo);
+  }
+  capa.append(no("span", "carta-status", rpgCarrossel.ROTULO_STATUS[o.status] || ""));
+  if (o.status === "bloqueada") capa.append(no("span", "carta-nevoa"));
+  carta.append(capa);
+  const corpo = no("div", "carta-corpo");
+  if (o.antes) corpo.append(no("p", "carta-antes", o.antes));
+  corpo.append(no("h3", "carta-titulo", o.titulo));
+  const numeros = no("p", "carta-numeros");
+  (o.numeros || []).filter(Boolean).forEach((n) => numeros.append(no("span", null, n)));
+  corpo.append(numeros);
+  if (o.linha) corpo.append(no("p", "carta-linha", o.linha));
+  if (o.status === "bloqueada") {
+    const trava = no("div", "carta-trava");
+    trava.append(no("p", "carta-trava-titulo", o.rankMinimo ? "Rank " + o.rankMinimo + " exigido" : "Ainda sob a névoa"));
+    if ((o.faltam || []).length) {
+      const ul = no("ul", "carta-faltam");
+      o.faltam.forEach((f) => ul.append(no("li", null, f)));
+      trava.append(ul);
+    }
+    corpo.append(trava);
+  }
+  const acoes = no("div", "carta-acoes");
+  if (o.acao) {
+    const botao = no("button", "carta-acao", o.acao.texto);
+    botao.type = "button";
+    botao.addEventListener("click", o.acao.aoClicar);
+    acoes.append(botao);
+  }
+  if (o.detalhes) {
+    const ver = no("button", "carta-detalhes" + (o.acao ? " link" : " carta-acao"), o.acao ? "Detalhes" : "Ver detalhes");
+    ver.type = "button";
+    ver.setAttribute("aria-controls", o.detalhesId || "");
+    ver.setAttribute("aria-expanded", "false");
+    ver.addEventListener("click", o.detalhes);
+    acoes.append(ver);
+  }
+  corpo.append(acoes);
+  carta.append(corpo);
+  return carta;
+}
+
+function cartaCarrosselSaga(item, abrirDetalhes) {
+  const { saga, status, proximo, aventura } = item;
+  let acao = null;
+  if (status === "andamento" && aventura) {
+    acao = { texto: "Continuar", aoClicar: () => abrirSaga(aventura.id, { retomando: true }).catch((error) => say(error.message)) };
+  } else if (status === "disponivel" && proximo && proximo.roteiroId) {
+    acao = { texto: "Jogar o Ato " + (ROMANOS[proximo.numero] || proximo.numero), aoClicar: () => jogarAto(proximo.roteiroId) };
+  }
+  return cartaCarrossel({
+    titulo: saga.titulo,
+    antes: saga.genero,
+    banner: saga.banner,
+    status,
+    rank: item.rank,
+    rankMinimo: item.rankMinimo,
+    faltam: item.faltam,
+    numeros: [
+      item.nivel ? "Nível " + item.nivel : "",
+      "Atos " + item.feitos + "/" + item.totalAtos,
+    ],
+    linha: status === "concluida" ? "Saga concluída." : (proximo ? "Próximo: Ato " + (ROMANOS[proximo.numero] || proximo.numero) + ", " + proximo.titulo : ""),
+    acao,
+    detalhes: abrirDetalhes,
+    detalhesId: "saga-detalhe",
+  });
 }
 
 // Nome do inimigo com artigo ("o Guardião"), como app/engine/combate_vivo.com_artigo.
@@ -2016,9 +2177,10 @@ function jogarAto(roteiroId) {
   acao.catch((error) => say(error.message));
 }
 
-function cartaoSaga(saga, ficha) {
+function cartaoSaga(saga, ficha, opcoes = {}) {
   const card = no("article", "saga-cartao");
-  if (window.rpgHistorias && saga.banner) {
+  // semBanner: os detalhes embaixo do carrossel (a capa já está no cartão).
+  if (window.rpgHistorias && saga.banner && !opcoes.semBanner) {
     // Banner da saga: clicar expande para os atos (ato fechado fica sob a névoa).
     card.append(rpgHistorias.cartao({
       titulo: saga.titulo,

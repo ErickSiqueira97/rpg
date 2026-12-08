@@ -49,9 +49,9 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 - [ ] Fase 5: balanceamento e playtest de E até A.
 - [x] Amarrar rank a faixa de nível: travas D 3, C 5, B 8, A 11, S 17 (faixas do SRD 5.2) — PR #58.
 
-### 5. Carrossel de missões, campanhas e sagas (plano pronto, código ainda não existe)
-- [ ] Fase 0: inventário de onde vivem as 3 listas e desenho do cartão aprovado (em andamento, ainda sem aprovação).
-- [ ] Fase 1: carrossel de sagas.
+### 5. Carrossel de missões, campanhas e sagas (Fase 1 no PR #61)
+- [x] Fase 0: inventário de onde vivem as 3 listas e desenho do cartão aprovado (plano aprovado em 07/12; regras em docs/ux/carrossel.md, PR #61).
+- [x] Fase 1: carrossel de sagas (PR #61).
 - [ ] Fase 2: carrossel de missões e contratos.
 - [ ] Fase 3: carrossel de campanhas em grupo.
 - [ ] Fase 4: polimento e playtest em 360×640 e 412×892.
