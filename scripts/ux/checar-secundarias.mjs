@@ -69,16 +69,17 @@ for (const [w, h] of TAMANHOS) {
   // ---------------------------------------------------------------- Aparência, Feedback, Loja, Perfil
   {
     const { ctx, p } = await abrir(true);
-    await p.evaluate(() => { document.querySelector("details.aparencia > summary").click(); }); await p.waitForTimeout(400);
+    // UX5-02: a Aparência abre pelo menu da conta (avatar).
+    await p.evaluate(() => { document.querySelector("#menu-conta").open = true; document.querySelector("#menu-aparencia").click(); }); await p.waitForTimeout(400);
     await semRolagem(p, "aparência aberta");
     const a = await p.evaluate(() => {
       const r = (s) => { const el = document.querySelector(s); if (!el || !el.checkVisibility()) return null; const x = el.getBoundingClientRect(); return { left: x.left, right: x.right, top: x.top, bottom: x.bottom }; };
-      return { painel: r(".aparencia-painel"), sair: r("#sair"), perfil: r("#abrir-perfil"),
+      return { painel: r(".aparencia-painel"), avatar: r("#menu-conta > summary"), loja: r("#abrir-loja"),
         amostras: document.querySelectorAll(".aparencia-painel .amostra-cor").length,
         qualidade: document.querySelectorAll("#mesa-qualidade + .chips-escolha .chip-escolha").length };
     });
     ok(a.amostras === 4 && a.qualidade === 5, `${tam} aparência: ${a.amostras} amostras de tinta e ${a.qualidade} chips de dados`);
-    ok(a.sair && a.perfil && !cruza(a.painel, a.sair) && !cruza(a.painel, a.perfil), `${tam} aparência: o painel não cobre "Perfil" nem "Sair"`);
+    ok(a.painel && a.avatar && a.loja && !cruza(a.painel, a.avatar) && !cruza(a.painel, a.loja), `${tam} aparência: abre pelo menu da conta e não cobre o avatar nem a Loja`);
     const t = await p.evaluate(() => { document.querySelector('.amostra-cor[data-tinta="violeta"]').click(); const v = document.documentElement.dataset.tinta;
       document.querySelector('.amostra-cor[data-tinta="sepia"]').click(); return v; });
     ok(t === "violeta", `${tam} aparência: tocar a amostra troca a tinta (${t})`);

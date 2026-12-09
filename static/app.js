@@ -1549,6 +1549,13 @@ document.addEventListener("click", (evento) => {
   if (menuConta.open && !menuConta.contains(evento.target)) menuConta.open = false;
   const avisos = document.querySelector("#avisos");
   if (avisos.open && !avisos.contains(evento.target)) avisos.open = false;
+  // Sem o "Aparência" solto na barra, o painel fecha ao tocar fora dele (ou com Esc).
+  const aparencia = document.querySelector(".aparencia");
+  if (aparencia && aparencia.open && !menuConta.hidden && !aparencia.contains(evento.target) && !evento.target.closest("#menu-aparencia")) aparencia.open = false;
+});
+document.addEventListener("keydown", (evento) => {
+  if (evento.key !== "Escape") return;
+  [menuConta, document.querySelector("#avisos"), document.querySelector(".aparencia")].forEach((d) => { if (d && d.open) d.open = false; });
 });
 
 // O cartão do herói não mostra "Jogar" quando o card de retomada já leva à aventura dele (UX5-02, R6).
