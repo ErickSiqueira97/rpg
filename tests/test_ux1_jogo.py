@@ -125,7 +125,7 @@ def test_celular_tem_folha_de_baixo_para_mapa_missao_mochila_e_diario():
     folhas = html.split('<nav class="jogo-folhas"', 1)[1].split("</nav>", 1)[0]
     for alvo in ['id="jogo-abrir-mapa"', 'data-folha-aba="tab-missao"', 'data-folha-aba="tab-inventario"', 'data-folha-aba="tab-diario"']:
         assert alvo in folhas
-    assert 'class="folha-fechar" data-folha-fechar' in html
+    assert 'class="folha-fechar fechar-x" data-folha-fechar' in html
     assert '#jogo[data-folha="aberta"] .coluna-painel { transform: none; visibility: visible;' in _ux()
 
 

@@ -48,11 +48,12 @@ def test_loja_reaproveita_o_inventario_e_nao_decide_nada():
     assert "minhaClasse: true" in LOJA and "vitrine.generos" in LOJA and "vitrine.conjuntos" in LOJA
 
 
-def test_fechar_loja_e_fechar_detalhe_tem_rotulos_e_estilos_diferentes():
+def test_fechar_loja_e_fechar_detalhe_tem_rotulos_diferentes_e_o_mesmo_x():
+    # UX5-03 (I5): um só desenho de fechar (o × redondo de 44 px); o que muda é o aria-label.
     INVENTARIO = Path("static/inventario.js").read_text(encoding="utf-8")
     janela = HTML.split('<dialog id="loja-dialog"', 1)[1].split("</dialog>", 1)[0]
-    assert 'id="fechar-loja" class="fechar-loja" aria-label="Fechar loja"' in janela
-    assert 'setAttribute("aria-label", "Fechar detalhe")' in INVENTARIO and '"fechar-detalhe"' in INVENTARIO
+    assert 'id="fechar-loja" class="fechar-loja fechar-x" aria-label="Fechar loja"' in janela
+    assert 'setAttribute("aria-label", "Fechar detalhe")' in INVENTARIO and '"fechar-detalhe fechar-x"' in INVENTARIO
     assert "P.botaoFecharDetalhe(" in LOJA and '"Fechar detalhes"' not in LOJA + INVENTARIO
 
 

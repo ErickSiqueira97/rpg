@@ -21,7 +21,7 @@
     <p id="status" role="status"></p>
     <button type="button" id="abrir-loja" class="botao-loja" hidden>Loja</button>
     <details class="avisos" id="avisos" hidden>
-      <summary id="avisos-sino" aria-label="Avisos: nenhum"><svg class="avisos-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z M10 20.5a2 2 0 0 0 4 0"/></svg><span class="contador avisos-contador" id="avisos-contador" hidden></span></summary>
+      <summary id="avisos-sino" aria-label="Avisos: nenhum"><svg class="avisos-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z M10 20.5a2 2 0 0 0 4 0"/></svg><span class="contador avisos-contador" id="avisos-contador" data-urgente="true" hidden></span></summary>
       <div class="avisos-painel">
         <h2 class="avisos-titulo">Avisos</h2>
         <ul id="avisos-lista" class="avisos-lista"></ul>
@@ -118,12 +118,12 @@
     </header>
     <nav class="lobby-nav" aria-label="Telas do lobby">
     <div role="tablist" class="lobby-abas" aria-label="Telas do lobby">
-      <button type="button" role="tab" id="tela-tab-herois" aria-controls="tela-herois" aria-selected="true" data-tela="herois"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3 L15 6 L15 10 Q15 14 12 15 Q9 14 9 10 L9 6 Z M5 21 Q5 15 12 15 Q19 15 19 21"/></svg><span class="lobby-aba-rotulo">Heróis</span></button>
-      <button type="button" role="tab" id="tela-tab-saga" aria-controls="tela-saga" aria-selected="false" data-tela="saga"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 4 L17 4 Q19 4 19 6 L19 20 L7 20 Q5 20 5 18 Z M8 8 L16 8 M8 11 L16 11 M8 14 L13 14"/></svg><span class="lobby-aba-rotulo">Saga</span></button>
-      <button type="button" role="tab" id="tela-tab-aventuras" aria-controls="tela-aventuras" aria-selected="false" data-tela="aventuras"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3 L14.5 9.5 L21 10 L16 14.5 L17.5 21 L12 17.5 L6.5 21 L8 14.5 L3 10 L9.5 9.5 Z"/></svg><span class="lobby-aba-rotulo">Aventuras</span> <span class="contador" data-contador="aventuras" hidden></span></button>
-      <button type="button" role="tab" id="tela-tab-duelos" aria-controls="tela-duelos" aria-selected="false" data-tela="duelos"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4 L14 14 M14 14 L12 16 M14 14 L16 12 M20 4 L10 14 M10 14 L12 16 M10 14 L8 12 M15 17 L18 20 M9 17 L6 20"/></svg><span class="lobby-aba-rotulo">Duelos</span> <span class="contador" data-contador="duelos" hidden></span></button>
-      <button type="button" role="tab" id="tela-tab-grupo" aria-controls="tela-grupo" aria-selected="false" data-tela="grupo"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 8 a2.5 2.5 0 1 0 0.01 0 M16 8 a2.5 2.5 0 1 0 0.01 0 M12 10 a2.5 2.5 0 1 0 0.01 0 M3 19 Q3 14 8 14 Q10 14 11 15 M21 19 Q21 14 16 14 Q14 14 13 15 M7 21 Q7 16 12 16 Q17 16 17 21"/></svg><span class="lobby-aba-rotulo">Campanha</span> <span class="contador" data-contador="grupo" hidden></span></button>
-      <button type="button" role="tab" id="tela-tab-amigos" aria-controls="tela-amigos" aria-selected="false" data-tela="amigos"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 9 a3 3 0 1 0 0.01 0 M3 20 Q3 14 10 14 Q14 14 16 16 M19 12 L19 18 M16 15 L22 15"/></svg><span class="lobby-aba-rotulo">Amigos</span> <span class="contador" data-contador="amigos" hidden></span></button>
+      <button type="button" role="tab" id="tela-tab-herois" aria-controls="tela-herois" aria-selected="true" data-tela="herois"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="7.5" r="3.5"/><path d="M5 20.5v-.75a6.25 6.25 0 0 1 6.25-6.25h1.5A6.25 6.25 0 0 1 19 19.75v.75"/></svg><span class="lobby-aba-rotulo">Heróis</span></button>
+      <button type="button" role="tab" id="tela-tab-saga" aria-controls="tela-saga" aria-selected="false" data-tela="saga"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 6.5C9.5 4.75 6.25 4.5 3 5.25v13.5c3.25-.75 6.5-.5 9 1.25 2.5-1.75 5.75-2 9-1.25V5.25c-3.25-.75-6.5-.5-9 1.25Z"/><path d="M12 6.5V20"/></svg><span class="lobby-aba-rotulo">Saga</span></button>
+      <button type="button" role="tab" id="tela-tab-aventuras" aria-controls="tela-aventuras" aria-selected="false" data-tela="aventuras"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5Z"/></svg><span class="lobby-aba-rotulo">Aventuras</span> <span class="contador" data-contador="aventuras" hidden></span></button>
+      <button type="button" role="tab" id="tela-tab-duelos" aria-controls="tela-duelos" aria-selected="false" data-tela="duelos"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6M16 16l4 4M19 21l2-2"/><path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/><path d="m5 14 4 4M7 17l-3 3M3 19l2 2"/></svg><span class="lobby-aba-rotulo">Duelos</span> <span class="contador" data-contador="duelos" hidden></span></button>
+      <button type="button" role="tab" id="tela-tab-grupo" aria-controls="tela-grupo" aria-selected="false" data-tela="grupo"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="7.5" r="2.5"/><circle cx="5.5" cy="9.5" r="2.5"/><circle cx="18.5" cy="9.5" r="2.5"/><path d="M7.5 20v-.5a4.5 4.5 0 0 1 9 0v.5"/><path d="M2 18.5v-.25A3.25 3.25 0 0 1 5.25 15h.5c.8 0 1.53.29 2.1.77"/><path d="M22 18.5v-.25A3.25 3.25 0 0 0 18.75 15h-.5c-.8 0-1.53.29-2.1.77"/></svg><span class="lobby-aba-rotulo">Campanha</span> <span class="contador" data-contador="grupo" hidden></span></button>
+      <button type="button" role="tab" id="tela-tab-amigos" aria-controls="tela-amigos" aria-selected="false" data-tela="amigos"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9.5" cy="7.5" r="3.5"/><path d="M3 20.5v-.75a6.25 6.25 0 0 1 6.25-6.25h.5a6.25 6.25 0 0 1 6.25 6.25v.75"/><path d="M19 8v6M16 11h6"/></svg><span class="lobby-aba-rotulo">Amigos</span> <span class="contador" data-contador="amigos" hidden></span></button>
     </div>
     </nav>
     <section id="campanha-rolando" class="campanha-rolando" role="status" aria-live="polite" hidden>
@@ -132,7 +132,7 @@
     </section>
     <section id="boas-vindas" class="boas-vindas" aria-labelledby="boas-vindas-titulo" hidden>
       <p><strong id="boas-vindas-titulo">Boas-vindas ao RPG Multiverso!</strong> <span>Comece pela primeira missão: crie ou escolha seu herói e toque em Jogar.</span></p>
-      <button type="button" id="boas-vindas-fechar" class="fechar-dialogo" aria-label="Fechar boas-vindas">×</button>
+      <button type="button" id="boas-vindas-fechar" class="fechar-dialogo fechar-x" aria-label="Fechar boas-vindas">×</button>
     </section>
     <section id="pendencias" class="pendencias" aria-labelledby="pendencias-titulo" aria-live="polite" hidden>
       <h2 id="pendencias-titulo" class="visually-hidden">Ações pendentes</h2>
@@ -424,7 +424,7 @@
   </section>
 
   <dialog id="retomar-dialog" class="gravura perfil confirmar" aria-labelledby="retomar-titulo" aria-describedby="retomar-estado">
-    <button type="button" class="fechar-dialogo" data-retomar="fechar" aria-label="Fechar sem abrir a missão">×</button>
+    <button type="button" class="fechar-dialogo fechar-x" data-retomar="fechar" aria-label="Fechar sem abrir a missão">×</button>
     <h2 id="retomar-titulo">Missão salva</h2>
     <p id="retomar-objetivo"></p>
     <ul id="retomar-estado" class="retomar-estado"></ul>
@@ -435,6 +435,7 @@
   </dialog>
 
   <dialog id="jogar-aviso-deck" class="gravura perfil confirmar" aria-labelledby="jogar-aviso-titulo" aria-describedby="jogar-aviso-texto">
+    <button type="button" class="fechar-dialogo fechar-x" data-jogar-fechar aria-label="Fechar sem escolher">×</button>
     <h2 id="jogar-aviso-titulo">Seu deck está vazio</h2>
     <p id="jogar-aviso-texto">Sem técnicas no deck, o herói só ataca com a arma. Quer escolher as técnicas antes da missão?</p>
     <div class="confirmar-acoes">
@@ -448,7 +449,7 @@
       <header class="frontispicio">
         <p class="sobretitulo">Registro de Heróis · RPG Multiverso</p>
         <h2 id="ficha-titulo">Novo personagem</h2>
-        <button type="button" id="fechar-ficha-topo" class="fechar-modal" aria-label="Fechar criação de personagem"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6 L18 18 M18 6 L6 18"/></svg></button>
+        <button type="button" id="fechar-ficha-topo" class="fechar-modal fechar-x" aria-label="Fechar criação de personagem"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6 L18 18 M18 6 L6 18"/></svg></button>
         <p class="vinheta" aria-hidden="true"><span class="vinheta-frisao"></span></p>
       </header>
 
@@ -775,7 +776,7 @@
       </div>
       <div class="folha-fundo" data-folha-fechar hidden></div>
       <div class="coluna-painel" id="coluna-painel">
-        <button type="button" class="folha-fechar" data-folha-fechar aria-label="Fechar o painel">×</button>
+        <button type="button" class="folha-fechar fechar-x" data-folha-fechar aria-label="Fechar o painel">×</button>
         <div role="tablist" aria-label="Informações da mesa">
           <button type="button" role="tab" id="tab-missao" aria-controls="painel-missao" aria-selected="true">Missão</button>
           <button type="button" role="tab" id="tab-inventario" aria-controls="painel-inventario" aria-selected="false">Mochila</button>
@@ -949,6 +950,7 @@
 
   <dialog id="feedback-dialog" class="gravura perfil feedback" aria-labelledby="feedback-titulo">
     <form id="feedback-form" method="dialog">
+      <button type="button" class="fechar-dialogo fechar-x" data-feedback-fechar aria-label="Fechar feedback">×</button>
       <h2 id="feedback-titulo">Enviar feedback</h2>
       <p class="muted">Achou um bug, tem uma melhoria ou uma ideia? Se você estiver numa aventura, ela vai junto para a gente entender o contexto.</p>
       <label for="feedback-tipo">Tipo</label>
@@ -975,7 +977,7 @@
           <p class="loja-moeda-chip" data-moeda="runas"><span id="loja-saldo-runas" class="loja-saldo-runas">Runas</span> <button type="button" class="loja-moeda-ajuda" data-explica="runas" aria-expanded="false" aria-controls="loja-explica" aria-label="Como ganhar Runas">?</button></p>
         </div>
       </div>
-      <button type="button" id="fechar-loja" class="fechar-loja" aria-label="Fechar loja"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6 L18 18 M18 6 L6 18"/></svg><span>Fechar loja</span></button>
+      <button type="button" id="fechar-loja" class="fechar-loja fechar-x" aria-label="Fechar loja"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6 L18 18 M18 6 L6 18"/></svg></button>
     </header>
     <div id="loja-explica" class="loja-explica" role="note" hidden>
       <section data-explica="runas" hidden>
@@ -1021,7 +1023,7 @@
         <h2 id="perfil-nome">Perfil</h2>
         <p id="perfil-bio" class="muted"></p>
       </div>
-      <button type="button" id="perfil-fechar" class="fechar-dialogo" aria-label="Fechar perfil">×</button>
+      <button type="button" id="perfil-fechar" class="fechar-dialogo fechar-x" aria-label="Fechar perfil">×</button>
     </header>
     <div role="tablist" id="perfil-abas" class="perfil-abas" aria-label="Perfil">
       <button type="button" role="tab" id="perfil-tab-ver" aria-controls="perfil-painel-ver" aria-selected="true">Perfil</button>
@@ -1059,7 +1061,7 @@
         <p id="pp-conceito" class="muted"></p>
         <p><button type="button" id="pp-dono" class="link">—</button></p>
       </div>
-      <button type="button" id="pp-fechar">Fechar</button>
+      <button type="button" id="pp-fechar" class="fechar-x" aria-label="Fechar perfil do herói">×</button>
     </header>
     <section><h3>Registro</h3><dl id="pp-estatisticas" class="perfil-numeros"></dl></section>
     <section id="pp-cronica-secao" hidden><h3>Crônica da Guilda</h3><ul id="pp-cronica"></ul></section>
@@ -1074,7 +1076,7 @@
         <p id="ficha-aventura-xp" class="muted"></p>
         <div id="ficha-aventura-xp-trilha" class="xp-trilha" hidden></div>
       </div>
-      <button type="button" id="fechar-ficha-aventura" aria-label="Fechar ficha">Fechar</button>
+      <button type="button" id="fechar-ficha-aventura" class="fechar-x" aria-label="Fechar ficha">×</button>
     </header>
     <details class="retrato-trocar">
       <summary>Retrato e corpo</summary>

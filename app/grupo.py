@@ -1005,6 +1005,9 @@ class GrupoService:
                 "assento": m["seat"], "usuario": u.username if u else "", "voce": m["user_id"] == user.id, "estado": m["state"],
                 "nome": ficha.name if ficha else "", "classe": (ficha.sheet or {}).get("classe") if ficha else "",
                 "retrato": (ficha.sheet or {}).get("retrato") if ficha else None,
+                # Avatar redondo do assento (só tela): a gravura da raça quando não há retrato enviado.
+                "racaId": str((ficha.sheet or {}).get("racaId") or "") if ficha else "",
+                "corpo": str((ficha.sheet or {}).get("corpo") or "") if ficha else "",
                 "vida": h.get("vida"), "vidaMax": h.get("vidaMax"), "pe": h.get("pe"), "peMax": h.get("peMax"),
                 "frente": h.get("local") if frentes else None, "frenteNome": nome_frente.get(h.get("local") or "", ""),
                 "pronto": bool(acoes.get(m["user_id"]) and acoes[m["user_id"]]["pronto"]),
