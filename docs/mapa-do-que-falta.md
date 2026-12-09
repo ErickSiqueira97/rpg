@@ -48,7 +48,7 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 - [x] Fase 2: 3 missões solo novas e 2 campanhas em grupo novas, distintas das Fases C2, C4 e C5 — PR #89.
   - Missões solo: "A urna da velha companhia" (D), "A família de Rufino Arado" (C) e "A hora que se repete" (B), em `app/missoes_c6.py`.
   - Campanhas em grupo: "O Resgate da Ré" (D, 2 noites) e "A Escadaria das Doze Horas" (S, 2 noites), em `app/grupo_c6.py`.
-- [x] Fase 3: itens para preencher armadura, acessório, material e livro, mais 6 habilidades e 6 poderes/spells novos — PR #PRNUMC7.
+- [x] Fase 3: itens para preencher armadura, acessório, material e livro, mais 6 habilidades e 6 poderes/spells novos — PR #90.
   - Armaduras: acolchoada, brunea, cota de anéis e talas (SRD 5.2). Acessórios: 6, um efeito cada. Materiais: 6, pagam a Forja do Preço. Livros: os 6 pergaminhos das magias novas.
   - Habilidades: Esquiva por Instinto, Segundo Fôlego, Teimosia do Vivo, Faro de Rastro, Golpe no Fôlego, Mira Paciente.
   - Magias: Clarão do Lume, Badalada, Canção de Ninar, Sopro de Peste, Voz Doce, Sede do Avesso. Amedrontado, atordoado, cego, enfeitiçado e incapacitado ganham o efeito do SRD.
