@@ -133,19 +133,26 @@ def _montar() -> tuple[Criatura, ...]:
         for numero, ato in enumerate(saga.atos, 1):
             lista.append(_do_roteiro(ato.script, "sagas", f"{saga.titulo}, Ato {numero}",
                                      padrao_saga.get(saga.id, "Véspera")))
-    vistos: set[str] = set()
     for h in HISTORIAS.values():
+        # Inimigos de frente com o mesmo nome (um por frente, ou repetidos em outra noite) são uma criatura só.
+        extras: dict[str, list] = {}
+        for numero, ato in enumerate(h.atos, 1):
+            for extra in getattr(ato, "inimigos_frente", ()) or ():
+                extras.setdefault(extra["nome"], []).append((numero, extra))
+        mundo_h = mundo_do_lugar(h.place)
         for numero, ato in enumerate(h.atos, 1):
             onde = h.title if len(h.atos) == 1 else f"{h.title}, noite {numero}"
             lista.append(_do_roteiro(ato.script, "campanha", onde, rank=h.rank_minimo))
-            for extra in getattr(ato, "inimigos_frente", ()) or ():
-                base = re.sub(r"_(cais|salinas|farol|mercado|fundicao|ponte|torre)$", "", extra["id"])
-                if base in vistos:
+            for nome, ocorrencias in extras.items():
+                if ocorrencias[0][0] != numero or ocorrencias[0][1] not in ato.inimigos_frente:
                     continue
-                vistos.add(base)
-                ids = tuple(e["id"] for e in ato.inimigos_frente if e["id"].startswith(base))
-                lista.append(_da_ficha(base, extra["nome"], extra["vida"], extra["ca"], extra, grupo="campanha",
-                                       onde=onde, mundo="Véspera", nivel=h.recommended_level, rank=h.rank_minimo,
+                if any(e["nome"] == nome for e in ato.inimigos_frente[:ato.inimigos_frente.index(ocorrencias[0][1])]):
+                    continue
+                extra = ocorrencias[0][1]
+                base = re.sub(r"_" + re.escape(str(extra.get("frente") or "")) + r"$", "", extra["id"])
+                ids = tuple(e["id"] for _n, e in ocorrencias)
+                lista.append(_da_ficha(base, nome, extra["vida"], extra["ca"], extra, grupo="campanha",
+                                       onde=onde, mundo=mundo_h, nivel=h.recommended_level, rank=h.rank_minimo,
                                        ids=ids))
     for mid in ("farol-de-vespera", "livro-do-sal"):
         script = CATALOG.get(mid)

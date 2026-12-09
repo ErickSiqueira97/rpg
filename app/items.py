@@ -257,6 +257,13 @@ _EXTRAS = {
                      "o Eco dele responde a três perguntas sobre o que viu. Uma vez por aventura.",
         "origem": ["campanha_grupo"], "mecanica": {},
     },
+    # Recompensa da campanha em grupo O Leilão da Casa Ponteiro (só história: o narrador usa; sem efeito no motor).
+    "mascara_de_lance": {
+        "nome": "Máscara de Lance", "categoria": "especial", "raridade": "raro", "empilhavel": False,
+        "descricao": "Máscara de baile da Casa Ponteiro, com um mostrador pequeno no lugar da boca. Usada numa festa, num "
+                     "leilão ou num salão cheio, faz quem olha tomar você por um convidado esperado. Uma vez por aventura.",
+        "origem": ["campanha_grupo"], "mecanica": {},
+    },
     # Etapa 4 do plano de poderes. Poções por mundo (o Relento, a Aquarela e o Metrônomo).
     "agua_relento": {
         "nome": "Água do Relento", "categoria": "consumivel", "raridade": "incomum", "empilhavel": True,
