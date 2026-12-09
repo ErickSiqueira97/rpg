@@ -1,0 +1,39 @@
+{
+  "id": "missao-urdume-ato-1",
+  "roteiroId": "urdume-ato-1",
+  "lugar": "Anel de Dentro",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Anel de Dentro",
+    "x": 500,
+    "y": 80,
+    "titulo": "Rua da muralha"
+  },
+  "objetivos": [
+    {
+      "marco": "buracoExaminado",
+      "subtitulo": "Buraco da fileira",
+      "x": 300,
+      "y": 260,
+      "pendente": "Examinar o buraco da muralha"
+    },
+    {
+      "marco": "puxadorIdentificado",
+      "subtitulo": "Oficina das Tecelãs",
+      "x": 660,
+      "y": 420,
+      "pendente": "Descobrir quem puxou o fio"
+    },
+    {
+      "marco": "destinoDoAprendiz",
+      "subtitulo": "Pé da muralha",
+      "x": 420,
+      "y": 620,
+      "pendente": "Decidir o destino do aprendiz Bento"
+    }
+  ]
+}

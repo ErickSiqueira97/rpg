@@ -1,0 +1,46 @@
+{
+  "id": "missao-urdume-ato-5",
+  "roteiroId": "urdume-ato-5",
+  "lugar": "Anel do Meio",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Anel do Meio",
+    "x": 500,
+    "y": 80,
+    "titulo": "Escada da muralha"
+  },
+  "objetivos": [
+    {
+      "marco": "lacadaVista",
+      "subtitulo": "Alto da muralha",
+      "x": 300,
+      "y": 240,
+      "pendente": "Ver a Laçada Maior começar"
+    },
+    {
+      "marco": "capitaoIdentificado",
+      "subtitulo": "Quartel da Guarda",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir quem fechou os portões"
+    },
+    {
+      "marco": "tearSuperado",
+      "subtitulo": "Laço principal",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pelo Tear de Guerra"
+    },
+    {
+      "marco": "destinoDaLacada",
+      "subtitulo": "Nó do anel",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino da Laçada"
+    }
+  ]
+}

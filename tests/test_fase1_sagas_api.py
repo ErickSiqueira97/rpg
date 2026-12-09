@@ -86,8 +86,11 @@ def _roteiro_do_ato(script) -> dict:
     return roteiro
 
 
-async def _jogar_saga(tmp_path, saga_id, rota):
-    """rota: por ato, (ações extras antes da decisão, texto da decisão final). Devolve (campanha, respostas)."""
+async def _jogar_saga(tmp_path, saga_id, rota, rank=None, campanhas_antes=None):
+    """rota: por ato, (ações extras antes da decisão, texto da decisão final). Devolve (campanha, respostas).
+
+    rank: o rank da Guilda posto na ficha (sagas das Fases C4 em diante pedem C, B, A ou S).
+    campanhas_antes: campanhas já concluídas pelo personagem (os fios entre sagas)."""
     app = create_app(Settings(database_path=str(tmp_path / "rpg.sqlite"), fake=True, moderation="off"))
     narrador = NarradorRoteirizado()
     app.state.narrator.gateway = app.state.gateway = narrador
@@ -98,6 +101,16 @@ async def _jogar_saga(tmp_path, saga_id, rota):
         ficha = {"nome": "Lia Prumo", "origem": "Véspera", "arquetipo": "Errante", "conceito": "andarilha curiosa",
                  "atributos": {n: 6 for n in ("forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia")}}
         personagem = (await client.post("/api/personagens", headers=h, json=ficha)).json()
+        if rank or campanhas_antes:
+            store = app.state.store
+            salvo = store.get_character(store.user_by_username("ensaio_fase1").id, personagem["id"])
+            sheet = dict(salvo.sheet or {})
+            if rank:
+                sheet["guilda"] = {**(sheet.get("guilda") or {}), "rank": rank}
+            if campanhas_antes:
+                sheet["campanhas"] = {**(sheet.get("campanhas") or {}), **campanhas_antes}
+            salvo.sheet = sheet
+            store.update_character_sheet(salvo)
         for ato, (extras, decisao) in zip(SAGAS[saga_id].atos, rota):
             script = ato.script
             narrador.roteiro = _roteiro_do_ato(script)
