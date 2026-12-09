@@ -1,0 +1,46 @@
+{
+  "id": "missao-areal-ato-2",
+  "roteiroId": "areal-ato-2",
+  "lugar": "Muralhas de Vidraça",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Muralhas de Vidraça",
+    "x": 500,
+    "y": 80,
+    "titulo": "Escada da muralha"
+  },
+  "objetivos": [
+    {
+      "marco": "fugaComecada",
+      "subtitulo": "Muralha do leste",
+      "x": 300,
+      "y": 240,
+      "pendente": "Fugir pelas muralhas"
+    },
+    {
+      "marco": "guiaIdentificado",
+      "subtitulo": "Torre do guia",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir quem guia os atacantes"
+    },
+    {
+      "marco": "capitaoSuperado",
+      "subtitulo": "Portão da areia",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pelo Capitão-Lâmina"
+    },
+    {
+      "marco": "destinoDoHerdeiro",
+      "subtitulo": "Beira do deserto",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino do herdeiro"
+    }
+  ]
+}

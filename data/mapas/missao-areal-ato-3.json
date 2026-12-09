@@ -1,0 +1,46 @@
+{
+  "id": "missao-areal-ato-3",
+  "roteiroId": "areal-ato-3",
+  "lugar": "Acampamento dos Errantes",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Acampamento dos Errantes",
+    "x": 500,
+    "y": 80,
+    "titulo": "Duna da chegada"
+  },
+  "objetivos": [
+    {
+      "marco": "acampamentoAlcancado",
+      "subtitulo": "Fornos de pedra",
+      "x": 300,
+      "y": 240,
+      "pendente": "Chegar ao acampamento dos Errantes"
+    },
+    {
+      "marco": "profetisaIdentificada",
+      "subtitulo": "Tenda da profecia",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir quem escreveu a profecia"
+    },
+    {
+      "marco": "escaravelhoSuperado",
+      "subtitulo": "Beira das dunas",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pelo Escaravelho das Horas"
+    },
+    {
+      "marco": "destinoDaProfecia",
+      "subtitulo": "Fogueira do povo",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino da profecia"
+    }
+  ]
+}

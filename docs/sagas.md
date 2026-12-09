@@ -5,7 +5,7 @@ Sagas são campanhas longas em atos e ficam **separadas das missões**:
 - os atos não entram em `/api/missoes`;
 - cada ato é jogado como uma aventura do tipo `saga`.
 
-O código está em `app/sagas.py` (a Cicatriz e o motor da campanha), `app/saga_colmeia.py`, `app/saga_retrato.py`, `app/saga_urdume.py`, `app/saga_ferrugem.py` e `app/engine/sagas_motor.py` (regras de motor das sagas 2 e 3).
+O código está em `app/sagas.py` (a Cicatriz e o motor da campanha), `app/saga_colmeia.py`, `app/saga_retrato.py`, `app/saga_urdume.py`, `app/saga_ferrugem.py`, `app/saga_areal.py` e `app/engine/sagas_motor.py` (regras de motor das sagas 2 e 3).
 
 ## Saga 1 — A Cicatriz do Multiverso
 
@@ -254,6 +254,27 @@ Guerra e fantasia sombria no Gume (`app/saga_ferrugem.py`). Fontes misturadas (s
 - **Poupar muda o final:** com Pedralva poupada e o pacto conversado a sós, Isolda pode ser convencida a tirar a coroa. Saque, coroa com Isolda, pacto ajudado e Carrasco destruído a deixam mais forte.
 - **Recompensas:** o Arnês do Fio Rubro (raro, só de história), uma peça por ato do III ao VI: elmo, braçadeiras, grevas e capa.
 - **Rank:** o Ato 1 pede rank B da Guilda.
+
+### Saga 6 — O Herdeiro da Areia Lenta (rank A, níveis 11 a 14)
+
+Intriga e fantasia do deserto no Areal das Horas (`app/saga_areal.py`). Fontes misturadas (só esqueleto): a família que recebe uma terra valiosa como armadilha e o herdeiro que foge para o deserto e vira líder profético; e o príncipe exilado que ganha o poder de mandar, lidera uma rebelião de máscara e tem um plano final de sacrifício. A areia é tempo, a voz é uma palavra escrita na língua, e cada ordem apaga alguém da memória do herdeiro.
+
+**Fios das sagas anteriores:** "A quarta terá um herdeiro", dizia a moeda do Gume. Quem assina "A." escreve a Voz de Mando na língua de Ciro. Coroa quebrada ou Isolda salva no Gume mudam o Ato I; muralhas justas em Urdume dão uma pista no Ato III; Isolda rainha deixa Ciro mais forte no Ato VI; confiar em Dom Entrelinha no Nó traz uma revelação sobre quem é "A.".
+
+| Ato | Nível | Lugar | Segredo (NPC com pistas) | Inimigo final | Decisão final |
+| --- | --- | --- | --- | --- | --- |
+| I — O feudo envenenado | 11 | Palácio de Vidraça | Tadeu trai a casa para salvar a filha | — | Destino de Tadeu, o traidor |
+| II — A noite das areias | 12 | Muralhas de Vidraça | O guia serve aos dois lados | Capitão-Lâmina de Bragante | Destino do herdeiro |
+| III — Os Errantes do Vidro | 12 | Acampamento dos Errantes | Mãe Cascalho inventou a profecia | Escaravelho das Horas | Destino da profecia |
+| IV — O Sem-Rosto | 13 | Mina de Vidro Fundo | Ilda também usa a máscara | Comandante de Vidro | Destino da Voz de Mando |
+| V — O Conselho dos Ponteiros | 13 | Paço dos Ponteiros | Ilda sabe do plano final | Guarda-Mor dos Ponteiros | Destino do plano final de Ciro |
+| VI — A Grande Ampulheta | 14 | A Grande Ampulheta | — | Ciro, o Herdeiro Mandante | Destino da Grande Ampulheta |
+
+- **Elenco:** Ciro Alvarenga (o herdeiro e o Sem-Rosto), Ilda Gaveta (tutora), Mãe Cascalho (Errantes do Vidro), Tadeu Grão (Mestre Ampulheiro), Leocádia Bragante (matriarca rival).
+- **Grupos:** Casa Alvarenga, Casa Bragante, os Errantes do Vidro, o Conselho dos Ponteiros.
+- **Poupar muda o final:** quem impediu o sacrifício e não deixou a Voz com Ciro pode trazê-lo de volta pelo último nome que ele lembra. Profecia mantida, Voz mantida, plano ajudado e Comandante morto o deixam mais forte.
+- **Recompensas:** o Traje de Vidro Soprado (épico, só de história; a raridade marca a coleção, cada peça dá +1), uma peça por ato do III ao VI: lenço, luvas, sandálias e manto.
+- **Rank:** o Ato 1 pede rank A da Guilda.
 
 ### Mapas e validador
 
