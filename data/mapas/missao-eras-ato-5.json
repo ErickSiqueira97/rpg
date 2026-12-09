@@ -1,0 +1,46 @@
+{
+  "id": "missao-eras-ato-5",
+  "roteiroId": "eras-ato-5",
+  "lugar": "Véspera parada",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Véspera parada",
+    "x": 500,
+    "y": 80,
+    "titulo": "Rua parada"
+  },
+  "objetivos": [
+    {
+      "marco": "vesperaParada",
+      "subtitulo": "Praça dos parados",
+      "x": 300,
+      "y": 240,
+      "pendente": "Atravessar a Véspera parada"
+    },
+    {
+      "marco": "saidaDescoberta",
+      "subtitulo": "Banco de Brás",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir como desfazer a parada"
+    },
+    {
+      "marco": "ecoSuperado",
+      "subtitulo": "Praça do sino",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pelo Eco do Protagonista"
+    },
+    {
+      "marco": "destinoDoSacrificio",
+      "subtitulo": "Clepsidra Andante",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino do sacrifício"
+    }
+  ]
+}

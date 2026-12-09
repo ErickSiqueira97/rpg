@@ -1,0 +1,46 @@
+{
+  "id": "missao-eras-ato-3",
+  "roteiroId": "eras-ato-3",
+  "lugar": "Véspera que caiu",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Véspera que caiu",
+    "x": 500,
+    "y": 80,
+    "titulo": "Campo de vidro preto"
+  },
+  "objetivos": [
+    {
+      "marco": "cinzaAlcancada",
+      "subtitulo": "Ruas de cinza",
+      "x": 300,
+      "y": 240,
+      "pendente": "Entrar na Véspera que caiu"
+    },
+    {
+      "marco": "ninaIdentificada",
+      "subtitulo": "Abrigo da catadora",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir quem mandou chamar"
+    },
+    {
+      "marco": "coletorSuperado",
+      "subtitulo": "Escada da torre vazia",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pelo Coletor de Fios"
+    },
+    {
+      "marco": "destinoDeNina",
+      "subtitulo": "Alto da torre vazia",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino de Nina"
+    }
+  ]
+}

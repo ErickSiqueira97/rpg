@@ -1,0 +1,46 @@
+{
+  "id": "missao-eras-ato-2",
+  "roteiroId": "eras-ato-2",
+  "lugar": "Véspera da fundação",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Véspera da fundação",
+    "x": 500,
+    "y": 80,
+    "titulo": "Margem do rio"
+  },
+  "objetivos": [
+    {
+      "marco": "fundacaoAlcancada",
+      "subtitulo": "Cabanas de palha",
+      "x": 300,
+      "y": 240,
+      "pendente": "Chegar à fundação de Véspera"
+    },
+    {
+      "marco": "fundadoraIdentificada",
+      "subtitulo": "Cabana da fundadora",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir quem esconde o segundo fio"
+    },
+    {
+      "marco": "sentinelaSuperada",
+      "subtitulo": "Canteiro da pedra",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pela Sentinela do Primeiro Dia"
+    },
+    {
+      "marco": "destinoDaPedra",
+      "subtitulo": "Pedra fundamental",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino da pedra fundamental"
+    }
+  ]
+}

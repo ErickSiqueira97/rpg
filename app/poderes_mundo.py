@@ -138,6 +138,11 @@ RECOMPENSAS_PODER = {
     "urdume-ato-4": {"poderes": [], "itens": ["as luvas de urdume"]},
     "urdume-ato-5": {"poderes": [], "itens": ["as botas de urdume"]},
     "urdume-ato-6": {"poderes": [], "itens": ["o manto de urdume"]},
+    # Saga 7: As Seis Eras de Véspera (o Relicário das Eras, peça a peça)
+    "eras-ato-3": {"poderes": [], "itens": ["o diadema das eras"]},
+    "eras-ato-4": {"poderes": [], "itens": ["as luvas das eras"]},
+    "eras-ato-5": {"poderes": [], "itens": ["as botas das eras"]},
+    "eras-ato-6": {"poderes": [], "itens": ["o manto das eras"]},
     # Saga 6: O Herdeiro da Areia Lenta (o Traje de Vidro Soprado, peça a peça)
     "areal-ato-3": {"poderes": [], "itens": ["o lenço de vidro soprado"]},
     "areal-ato-4": {"poderes": [], "itens": ["as luvas de vidro soprado"]},

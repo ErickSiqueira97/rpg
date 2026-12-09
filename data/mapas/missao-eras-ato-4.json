@@ -1,0 +1,46 @@
+{
+  "id": "missao-eras-ato-4",
+  "roteiroId": "eras-ato-4",
+  "lugar": "Torre do Relógio Partido",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Torre do Relógio Partido",
+    "x": 500,
+    "y": 80,
+    "titulo": "Base da torre"
+  },
+  "objetivos": [
+    {
+      "marco": "torreAlcancada",
+      "subtitulo": "Andar da fundação",
+      "x": 300,
+      "y": 240,
+      "pendente": "Subir a Torre do Relógio Partido"
+    },
+    {
+      "marco": "precoDescoberto",
+      "subtitulo": "Andar da Clepsidra",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir o preço da última viagem"
+    },
+    {
+      "marco": "maoSuperada",
+      "subtitulo": "Último andar",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pela Mão de Anacronte"
+    },
+    {
+      "marco": "destinoDoUltimoFio",
+      "subtitulo": "Mostrador partido",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino do último Fio-Mestre"
+    }
+  ]
+}
