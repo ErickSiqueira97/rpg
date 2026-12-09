@@ -102,6 +102,18 @@ OBJETIVOS_SEM_MAPA = {
     ("grupo-bastiao-3", "amanhecerAlcancado"): "Segurar o forte até o amanhecer",
     ("grupo-bastiao-3", "alferesSuperado"): "Superar o Alferes Queimado",
     ("grupo-bastiao-3", "destinoDoEstandarte"): "Decidir o destino do estandarte da horda",
+    ("grupo-re-1", "incendioDescoberto"): "Descobrir quem pôs fogo no armazém",
+    ("grupo-re-1", "carcereiroSuperado"): "Superar o Carcereiro de Ferro",
+    ("grupo-re-1", "destinoDosLivros"): "Decidir o destino dos livros de contas",
+    ("grupo-re-2", "iolandaAlcancada"): "Alcançar Iolanda na ponte",
+    ("grupo-re-2", "juizSuperado"): "Superar o Juiz-Mor",
+    ("grupo-re-2", "destinoDoJuiz"): "Decidir o destino do Juiz-Mor",
+    ("grupo-horas-1", "guardioesNomeados"): "Descobrir quem são os guardiões",
+    ("grupo-horas-1", "sextaHoraSuperada"): "Superar o Guardião da Sexta Hora",
+    ("grupo-horas-1", "destinoDoGuardiao"): "Decidir o destino do guardião da sexta hora",
+    ("grupo-horas-2", "meiaNoiteAlcancada"): "Chegar ao último patamar antes da meia-noite",
+    ("grupo-horas-2", "senhoraSuperada"): "Superar a Senhora da Última Hora",
+    ("grupo-horas-2", "destinoDaEscadaria"): "Decidir o destino da escadaria",
 }
 
 

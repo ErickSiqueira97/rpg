@@ -9,14 +9,17 @@ from app.config import Settings
 from app.engine.npcs import mundo_publico
 from app.factory import create_app
 from app.missions import CATALOG, format_script, mission_by_id, opening_command
+from app.missoes_c6 import MISSOES_C6
 from app.sagas import ANACRONTE, ATO_1, ATO_2, CICATRIZ, contexto_campanha, formatar_campanha, publica, registrar_conclusao
 
 FICHA = {"nome": "Lia", "origem": "Porto", "arquetipo": "Errante", "conceito": "",
          "atributos": {n: 6 for n in ("forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia")}}
 
+MISSOES_C6_IDS = [m.id for m in MISSOES_C6]  # Fase C6: 3 missões solo
+
 
 def test_atos_nao_entram_no_catalogo_de_missoes():
-    assert {k for k, v in CATALOG.items() if not v.contrato} == {"farol-de-vespera", "livro-do-sal"}
+    assert {k for k, v in CATALOG.items() if not v.contrato} == {"farol-de-vespera", "livro-do-sal", *MISSOES_C6_IDS}
     assert mission_by_id("cicatriz-ato-1") is ATO_1  # mas o motor encontra o roteiro
     assert ATO_1.kind == ATO_2.kind == "saga"
 
@@ -54,7 +57,7 @@ async def test_fluxo_pela_api(tmp_path):
         headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
         personagem = (await client.post("/api/personagens", headers=headers, json=FICHA)).json()
         missoes = (await client.get("/api/missoes")).json()["missoes"]
-        assert [m["id"] for m in missoes if not m["id"].startswith("contrato-")] == ["farol-de-vespera", "livro-do-sal"]
+        assert [m["id"] for m in missoes if not m["id"].startswith("contrato-")] == ["farol-de-vespera", "livro-do-sal", *MISSOES_C6_IDS]
         sagas = (await client.get(f"/api/campanhas?personagemId={personagem['id']}", headers=headers)).json()["sagas"]
         assert sagas[0]["titulo"] == "A Cicatriz do Multiverso"
         cedo = await client.post("/api/sagas", headers=headers, json={"personagemId": personagem["id"], "roteiroId": ATO_2.id})

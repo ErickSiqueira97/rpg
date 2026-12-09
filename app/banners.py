@@ -82,6 +82,12 @@ _PREVISTAS: dict[str, str] = {
     **{f"grupo-cacada-{n}": f"grupo-cacada-{n}.webp" for n in range(1, 3)},
     "grupo-cerco-bastiao": "grupo-cerco-bastiao.webp",
     **{f"grupo-bastiao-{n}": f"grupo-bastiao-{n}.webp" for n in range(1, 4)},
+    # Fase C6: 3 missões solo e 2 campanhas em grupo das Referências.
+    **{m: f"{m}.webp" for m in ("missao-urna-da-companhia", "missao-familia-de-rufino", "missao-hora-que-se-repete")},
+    "grupo-resgate-da-re": "grupo-resgate-da-re.webp",
+    **{f"grupo-re-{n}": f"grupo-re-{n}.webp" for n in range(1, 3)},
+    "grupo-escadaria-doze-horas": "grupo-escadaria-doze-horas.webp",
+    **{f"grupo-horas-{n}": f"grupo-horas-{n}.webp" for n in range(1, 3)},
     # Fase D4: a Prova, os contratos e as rotinas da Guilda, cada um com a sua pintura.
     "prova-da-guilda": "prova-da-guilda.webp",
     **{c: f"{c}.webp" for c in (
