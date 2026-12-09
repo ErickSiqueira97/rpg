@@ -5,7 +5,7 @@ Sagas são campanhas longas em atos e ficam **separadas das missões**:
 - os atos não entram em `/api/missoes`;
 - cada ato é jogado como uma aventura do tipo `saga`.
 
-O código está em `app/sagas.py` (a Cicatriz e o motor da campanha), `app/saga_colmeia.py`, `app/saga_retrato.py`, `app/saga_urdume.py` e `app/engine/sagas_motor.py` (regras de motor das sagas 2 e 3).
+O código está em `app/sagas.py` (a Cicatriz e o motor da campanha), `app/saga_colmeia.py`, `app/saga_retrato.py`, `app/saga_urdume.py`, `app/saga_ferrugem.py` e `app/engine/sagas_motor.py` (regras de motor das sagas 2 e 3).
 
 ## Saga 1 — A Cicatriz do Multiverso
 
@@ -233,6 +233,27 @@ Mistério e fantasia de cerco em Urdume (`app/saga_urdume.py`). Fontes misturada
 - **Poupar muda o final:** com Teodoro acolhido e a Laçada sem se completar, a Urraca pode ser desamarrada sem luta. Novelo destruído, Teodoro entregue e Laçada completa deixam a Urraca mais forte.
 - **Recompensas:** a Malha de Urdume (rara, só de história), uma peça por ato do III ao VI: capuz, luvas, botas e manto, cada uma +1 numa perícia ou salvaguarda.
 - **Rank:** o Ato 1 pede rank C da Guilda.
+
+### Saga 5 — A Coroa de Ferrugem (rank B, níveis 8 a 11)
+
+Guerra e fantasia sombria no Gume (`app/saga_ferrugem.py`). Fontes misturadas (só esqueleto): o bando de mercenários com uma líder ambiciosa, a subida e a traição que sacrifica o bando; e as casas nobres disputando o trono enquanto uma ameaça antiga desce do norte. O trono é uma coroa que enferruja quem a usa, e a neve do norte é a cinza de um mundo que ainda vai acabar.
+
+**Fios das sagas anteriores:** "A terceira já tem coroa", dizia a carta de Urdume. Moedas riscadas com "A." pagam a Companhia e trazem o pacto. Muralhas de Urdume desfeitas ou Urraca desamarrada mudam o Ato I; Nó alterado na Cicatriz dá uma pista no Ato IV; muralhas deixadas com as Tecelãs deixam Isolda mais forte no Ato VI.
+
+| Ato | Nível | Lugar | Segredo (NPC com pistas) | Inimigo final | Decisão final |
+| --- | --- | --- | --- | --- | --- |
+| I — A Companhia do Fio Rubro | 8 | Acampamento da Companhia | O porta-estandarte espiona para a Casa Varanda | — | Destino do porta-estandarte |
+| II — O cerco de Pedralva | 9 | Castelo de Pedralva | O intendente é irmão bastardo do velho rei | Cavaleiro de Lingote | Destino da cidade de Pedralva |
+| III — A coroa que enferruja | 9 | Cratera do Rei | O ferreiro viu o último rei enferrujar | Vulto de Ferrugem | Destino da Coroa de Ferrugem |
+| IV — O Inverno sem Data | 10 | Passo da Geada | Brunilde sabe que a neve vem do futuro | Cavaleiro de Geada Futura | Destino da trégua com o Norte |
+| V — O banquete das casas | 10 | Salão das Bigornas | Cosme achou a carta do pacto | Carrasco da Ferrugem | Destino do pacto de Isolda |
+| VI — O eclipse rubro | 11 | Forja do Trono | — | Isolda Enferrujada | Destino final da coroa |
+
+- **Elenco:** Isolda Rubra (capitã), Cosme Arnela (sargento), Gaspar Morgado (duque), Leonor Varanda (rainha-viúva), Brunilde (vidente do Norte).
+- **Grupos:** Companhia do Fio Rubro, Casa Morgado, Casa Varanda, o Povo do Norte.
+- **Poupar muda o final:** com Pedralva poupada e o pacto conversado a sós, Isolda pode ser convencida a tirar a coroa. Saque, coroa com Isolda, pacto ajudado e Carrasco destruído a deixam mais forte.
+- **Recompensas:** o Arnês do Fio Rubro (raro, só de história), uma peça por ato do III ao VI: elmo, braçadeiras, grevas e capa.
+- **Rank:** o Ato 1 pede rank B da Guilda.
 
 ### Mapas e validador
 

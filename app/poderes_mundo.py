@@ -138,6 +138,11 @@ RECOMPENSAS_PODER = {
     "urdume-ato-4": {"poderes": [], "itens": ["as luvas de urdume"]},
     "urdume-ato-5": {"poderes": [], "itens": ["as botas de urdume"]},
     "urdume-ato-6": {"poderes": [], "itens": ["o manto de urdume"]},
+    # Saga 5: A Coroa de Ferrugem (o Arnês do Fio Rubro, peça a peça)
+    "ferrugem-ato-3": {"poderes": [], "itens": ["o elmo do fio rubro"]},
+    "ferrugem-ato-4": {"poderes": [], "itens": ["as braçadeiras do fio rubro"]},
+    "ferrugem-ato-5": {"poderes": [], "itens": ["as grevas do fio rubro"]},
+    "ferrugem-ato-6": {"poderes": [], "itens": ["a capa do fio rubro"]},
 }
 
 
