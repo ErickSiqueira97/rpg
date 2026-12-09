@@ -1207,15 +1207,15 @@ body, .gravura, #ficha-dialog { font-variant-numeric: lining-nums; }
    encostados na margem direita (nada cortado na borda). */
 body:has(#lobby:not([hidden])) > .barra-superior { display: flex; flex-wrap: nowrap; justify-content: flex-end; align-items: center; gap: 0 var(--espaco); }
 body:has(#lobby:not([hidden])) > .barra-superior > :is(.botao-loja, .aparencia) { margin: 0; }
-body:has(#lobby:not([hidden])) > .barra-superior .botao-loja,
-body:has(#lobby:not([hidden])) > .barra-superior .aparencia > summary {
+body > .barra-superior .botao-loja,
+body > .barra-superior .aparencia > summary {
   display: inline-flex; align-items: center; gap: 0.4rem; min-height: var(--botao-altura); margin: 0; padding: 0 0.15rem;
   border: 0; background: transparent; color: var(--tinta-suave); white-space: nowrap;
   font: 600 var(--fs-min)/1 var(--texto); letter-spacing: 0.02em; text-transform: none;
 }
-body:has(#lobby:not([hidden])) > .barra-superior .botao-loja[hidden] { display: none; }
-body:has(#lobby:not([hidden])) > .barra-superior .botao-loja::before,
-body:has(#lobby:not([hidden])) > .barra-superior .aparencia > summary::before {
+body > .barra-superior .botao-loja[hidden] { display: none; }
+body > .barra-superior .botao-loja::before,
+body > .barra-superior .aparencia > summary::before {
   content: ""; flex: none; display: block; width: 0.6rem; height: 0.6rem; margin: 0; font-size: 1rem;
   background: var(--ouro); -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat;
 }
@@ -1368,4 +1368,148 @@ body:has(#lobby:not([hidden])) > .barra-superior .aparencia > summary::before {
   #lobby #hub > [role="tablist"] { justify-content: flex-start; gap: 2.5rem; }
   #lobby #hub .hub-cabecalho-acoes { align-items: center; }
   #lobby #hub .hub-cabecalho-acoes > .hub-menu { margin: 0; display: flex; }
+}
+
+/* =====================================================================
+   Fase D3 — simetria de Saga, Aventuras, Campanha, missão, mapa, Duelos,
+   Amigos e Perfil (regras de docs/ux/sistema-de-design.md).
+   ===================================================================== */
+
+/* Carrossel (Saga, Aventuras, Missão, Campanha): as setas nunca cobrem o cartão. No celular ficam na
+   linha das bolinhas, uma em cada ponta; no computador, no vão ao lado do cartão, na altura do meio. */
+@media (max-width: 47.99rem) {
+  #lobby .carrossel-palco { position: static; }
+  #lobby .carrossel-seta { top: auto; bottom: 0; box-shadow: none; }
+  #lobby .carrossel-anterior { left: 0; }
+  #lobby .carrossel-proxima { right: 0; }
+  #lobby .carrossel-bolinhas { min-height: var(--toque); margin-top: 0.25rem; padding-inline: calc(var(--toque) + 0.25rem); }
+}
+@media (min-width: 48rem) {
+  #lobby .carrossel-seta { top: 50%; transform: translateY(-50%); }
+  #lobby .carrossel-anterior { left: max(0rem, calc(50% - min(17rem, 35%) - var(--toque) - 0.75rem)); }
+  #lobby .carrossel-proxima { right: max(0rem, calc(50% - min(17rem, 35%) - var(--toque) - 0.75rem)); }
+}
+/* Título do cartão: "Corvo-Marinho" não quebra no hífen. */
+#lobby :is(.carta-titulo, .carta-linha) .sem-quebra { white-space: nowrap; }
+#lobby .carta-titulo { overflow-wrap: normal; hyphens: manual; }
+
+/* Aventuras: o carrossel ocupa a coluna inteira, como na Saga. */
+#lobby #aventuras { display: block; min-width: 0; }
+#lobby .aventura-detalhe .aventura-barra { display: block; max-width: none; height: 0.5rem; margin-top: 0.25rem; }
+#lobby .aventura-detalhe .aventura-barra > span { display: block; height: 100%; background: var(--ouro); }
+
+/* Campanha: "Criar sala" volta ao fim do formulário (o cartão já tem "Abrir esta sala"); fixo, cobria o cartão. */
+#grupo-form button[type="submit"] {
+  position: static; left: auto; right: auto; bottom: auto; width: 100%; z-index: auto; box-shadow: none;
+}
+@media (max-width: 40rem) { #tela-grupo { padding-bottom: 0; } }
+
+/* Botões de envio dos cartões de Duelos e Campanha: largura inteira no celular, nada encostado num lado. */
+@media (max-width: 40rem) {
+  #lobby :is(#desafio-form, #grupo-form, #amigos-codigo-form) > button[type="submit"],
+  #lobby #ranqueada-entrar, #lobby #ranqueada-sair { display: block; width: 100%; margin-inline: 0; }
+}
+
+/* Ranqueada: cinco losangos iguais, com o mesmo vão; números na linha de base (EB Garamond). */
+#lobby .placa-ranqueada .gemas { display: flex; gap: 0.95rem; align-items: center; margin: 0.35rem 0 0.45rem 0.15rem; letter-spacing: 0; font-size: 0; }
+#lobby .placa-ranqueada .gema {
+  flex: none; width: 0.85rem; height: 0.85rem; transform: rotate(45deg);
+  border: 1.5px solid var(--ouro-texto, var(--ouro)); background: transparent;
+}
+#lobby .placa-ranqueada .gema[data-cheia] { background: var(--ouro-texto, var(--ouro)); }
+#lobby .placa-ranqueada p { font-family: var(--texto); font-variant-numeric: lining-nums; }
+
+/* Amigos: "Adicionar" com a mesma altura do campo. */
+#lobby .busca-linha { align-items: stretch; }
+#lobby .busca-linha > :is(input, button) { box-sizing: border-box; min-height: var(--botao-altura); height: var(--botao-altura); margin: 0; }
+
+/* Perfil: sublinhado da aba na largura do texto; barra de conquista na largura do cartão, com o "1/5" no eixo dela. */
+#perfil-dialog .perfil-abas { gap: 1.5rem; }
+#perfil-dialog .perfil-abas [role=tab] { padding: 0; }
+.perfil .medalha-progresso { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--espaco-grupo); }
+.perfil .medalha-progresso .medalha-barra { margin: 0; }
+.perfil .medalha-progresso .medalha-conta { line-height: 1; }
+
+/* Missão — cabeçalho: Início, Ficha e ⋯ no padrão secundário, mesma altura; o título inteiro (quebra, não corta). */
+#jogo .topo { align-items: center; }
+#jogo .topo h1, #jogo .topo #saga-titulo {
+  white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; hyphens: manual; line-height: 1.15;
+}
+#jogo .topo > :is(#inicio, #abrir-ficha-aventura), #jogo .topo .jogo-menu > summary {
+  display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
+  min-width: var(--toque); min-height: var(--botao-altura); height: var(--botao-altura); margin: 0; padding: 0 0.6rem;
+  border: 1px solid var(--carmim); border-radius: var(--botao-raio); background: transparent; color: var(--carmim);
+  box-shadow: inset 0 0 0 2px var(--papel), inset 0 0 0 3px var(--carmim);
+  font: 400 0.95rem/1 var(--titulo); letter-spacing: 0.04em;
+}
+#jogo .topo .jogo-menu > summary { padding: 0; font-size: 1.2rem; }
+/* Lugar e objetivo inteiros, sem reticências. */
+#jogo .cena-local { white-space: normal; overflow: visible; text-overflow: clip; }
+#jogo .cena-objetivo { display: block; -webkit-line-clamp: unset; overflow: visible; }
+@media (max-width: 30rem) { #jogo .cena-objetivo { display: block; -webkit-line-clamp: unset; } }
+@media (max-height: 40rem) and (max-width: 30rem) { #jogo .cena-objetivo { display: block; font-size: 0.92rem; } }
+
+/* HUD: Vida, PE e XP com a mesma altura. */
+@media (max-width: 32rem) {
+  #jogo .hud-medidor[data-tipo="xp"] .barra-pequena { height: 1.75rem; }
+}
+
+/* Mapa, Missão, Mochila e Diário: quatro colunas iguais; o selo fica no canto e não empurra o rótulo. */
+@media (max-width: 59.99rem) {
+  #jogo .jogo-folhas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--espaco-grupo); overflow: visible; padding-top: 0.35rem; }
+  #jogo .jogo-folha-botao { position: relative; min-width: 0; padding: 0.3rem 0.2rem; }
+  #jogo .jogo-folha-contador:not(:empty) {
+    position: absolute; top: -0.5rem; right: -0.3rem; z-index: 1; margin: 0; padding: 0 0.35rem; line-height: 1.35;
+    box-shadow: 0 0 0 2px var(--papel);
+  }
+}
+
+/* Narração: sem hífen no meio da sílaba; sombra em cima e embaixo quando há mais texto para rolar. */
+#jogo #log .narrador, #jogo #log .narrando { hyphens: manual; }
+#jogo .log-moldura > #log {
+  background:
+    linear-gradient(var(--papel) 30%, transparent) top / 100% 1.25rem no-repeat local,
+    linear-gradient(transparent, var(--papel) 70%) bottom / 100% 1.25rem no-repeat local,
+    radial-gradient(farthest-side at 50% 0, rgb(43 29 18 / 22%), transparent) top / 100% 0.7rem no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, rgb(43 29 18 / 22%), transparent) bottom / 100% 0.7rem no-repeat scroll;
+}
+
+/* Mesa de dados: enquanto espera o lance, a ação some (não dá para agir) e a mesa ganha a altura toda;
+   "Lançar o d20" no centro. */
+#jogo #acao:has(#acao-dado:not([hidden])) :is(.atalhos, .acao-campo, .acao-botoes),
+#jogo[data-mesa-rolando] #acao :is(.atalhos, .acao-campo, .acao-botoes) { display: none !important; }
+#jogo .mesa-jogo-controles { justify-content: center; text-align: center; }
+
+/* Campo de ação: o "?" com respiro dos dois lados; "Abrir a cena" com a letra do botão primário. */
+#jogo .acao-campo .acao-ajuda { margin-inline: 0.35rem; }
+#jogo #comecar { font: 400 1rem/1.2 var(--titulo); letter-spacing: 0.05em; }
+
+/* Mapa em tela cheia: legenda espaçada; "Enquadrar" inteiro. */
+.mp-tela-corpo .mp-legenda { gap: 0.45rem 1.25rem; padding: 0.5rem 0.25rem 0.25rem; }
+.mp .mp-zoom-fora .mp-enquadrar { width: auto; min-width: var(--toque); padding: 0 0.75rem; white-space: nowrap; }
+/* Celular baixo: enquanto o dado espera, o painel de combate e o objetivo saem da frente da mesa
+   (voltam logo depois do lance). */
+@media (max-height: 48rem) and (max-width: 59.99rem) {
+  #jogo:has(#acao-dado:not([hidden])) :is(.cena-combate, .cena-objetivo, .jogo-folhas),
+  #jogo[data-mesa-rolando] :is(.cena-combate, .cena-objetivo, .jogo-folhas) { display: none !important; }
+}
+@media (max-width: 30rem) {
+  #jogo .topo > :is(#inicio, #abrir-ficha-aventura) { padding: 0 0.45rem; font-size: 0.9rem; letter-spacing: 0.02em; }
+}
+/* Sugestões da cena no celular: duas colunas iguais em vez de uma (a narração ganha altura); todas
+   inteiras e com a mesma altura em cada linha. */
+@media (max-width: 40rem) {
+  #jogo .atalhos:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: var(--espaco-grupo); }
+  #jogo .atalhos-lista, #jogo .atalhos-viagens:not([hidden]) { display: contents; }
+  #jogo .atalho { height: 100%; padding: 0.3rem 0.4rem; font-size: 0.9rem; line-height: 1.15; letter-spacing: 0.02em; }
+}
+#jogo .topo .jogo-menu { align-self: center; margin: 0; }
+#jogo .topo > :is(#inicio, #abrir-ficha-aventura) { min-width: 3.6rem; }
+.perfil .medalha-progresso > * { grid-row: 1; }
+.perfil .medalha-progresso > .medalha-barra { grid-column: 1; }
+.perfil .medalha-progresso > .medalha-conta { grid-column: 2; }
+/* Carrossel com um cartão só (ex.: uma aventura): no computador, o mesmo cartão centrado dos outros. */
+#lobby #tela-aventuras #aventuras { display: block; max-width: none; width: 100%; }
+@media (min-width: 48rem) {
+  #lobby .carrossel[data-unico] .carrossel-trilho { padding-inline: calc(50% - min(17rem, 35%)); }
 }

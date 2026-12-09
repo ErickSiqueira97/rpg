@@ -33,7 +33,6 @@ MAPA_DA_SAGA = {
     "colmeia-de-bronze": "saga-colmeia-de-bronze",
     "cidade-sem-retrato": "saga-cidade-sem-retrato",
 }
-ROMANOS = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII"]
 _ESTADO_ATO = {"concluido": "concluido", "disponivel": "disponivel", "travado": "bloqueado", "em_breve": "em_breve"}
 
 
@@ -119,7 +118,7 @@ def _no(id_, tipo, titulo, subtitulo, x, y, estado, icone, objetivos=None, acao=
 
 
 def _ato(numero: int) -> str:
-    return f"Ato {ROMANOS[numero] if numero < len(ROMANOS) else numero}"
+    return f"Ato {numero}"  # D3: algarismos arábicos, como na tela
 
 
 def _requisito_do_ato(numero: int, estados: dict[int, str]) -> str:

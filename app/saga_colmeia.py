@@ -47,7 +47,7 @@ _TITULO = "A Colmeia de Bronze"
 ATO_1 = MissionScript(
     id="colmeia-ato-1",
     kind="saga",
-    title=f"{_TITULO} · Ato I: As ferramentas que somem",
+    title=f"{_TITULO} · Ato 1: As ferramentas que somem",
     place="Oficina do Escapo, no Fundo das Engrenagens",
     objective=(
         "Ferramentas somem da oficina de Ambrósio Escapo toda noite, e o relojoeiro não pode dizer o que viu. "
@@ -116,7 +116,7 @@ MARCAS_ATO_1 = (
 ATO_2 = MissionScript(
     id="colmeia-ato-2",
     kind="saga",
-    title=f"{_TITULO} · Ato II: O Fundo das Engrenagens",
+    title=f"{_TITULO} · Ato 2: O Fundo das Engrenagens",
     place="Fundo das Engrenagens, sob a cidade do Metrônomo",
     objective=(
         "Desça pela grade do beco até onde o enxame vive, descubra onde fica o ninho e decida o destino do mapa do ninho."
@@ -205,7 +205,7 @@ MARCAS_ATO_2 = (
 ATO_3 = MissionScript(
     id="colmeia-ato-3",
     kind="saga",
-    title=f"{_TITULO} · Ato III: O enxame aprende",
+    title=f"{_TITULO} · Ato 3: O enxame aprende",
     place="Rua das Fundições, no Fundo das Engrenagens",
     objective=(
         "O enxame passou a atacar as fundições, e cada ataque parece usar um ofício novo. Descubra quem alimenta os "
@@ -298,7 +298,7 @@ MARCAS_ATO_3 = (
 ATO_4 = MissionScript(
     id="colmeia-ato-4",
     kind="saga",
-    title=f"{_TITULO} · Ato IV: O Favo de Bronze",
+    title=f"{_TITULO} · Ato 4: O Favo de Bronze",
     place="O Favo de Bronze, dentro da colônia",
     objective=(
         "Entre no Favo de Bronze, descubra quem canta a melodia que guia o enxame e decida o destino do encontro com a herdeira."
@@ -388,7 +388,7 @@ MARCAS_ATO_4 = (
 ATO_5 = MissionScript(
     id="colmeia-ato-5",
     kind="saga",
-    title=f"{_TITULO} · Ato V: A Ordem de Parar",
+    title=f"{_TITULO} · Ato 5: A Ordem de Parar",
     place="Casa das Horas, na cidade de cima do Metrônomo",
     objective=(
         "A Casa das Horas prepara uma ordem que ninguém lê em voz alta. Descubra o que a Ordem de Parar faz e decida o destino da Ordem."
@@ -476,7 +476,7 @@ MARCAS_ATO_5 = (
 ATO_6 = MissionScript(
     id="colmeia-ato-6",
     kind="saga",
-    title=f"{_TITULO} · Ato VI: O Selo do Compasso",
+    title=f"{_TITULO} · Ato 6: O Selo do Compasso",
     place="O Selo do Compasso, sob a cidade do Metrônomo",
     objective=(
         "Desça ao Selo do Compasso, chegue ao Mecanismo-Mãe antes que ele pare ou dispare e decida o destino do Mecanismo-Mãe."
