@@ -298,6 +298,10 @@ PROMPTS: dict[str, str] = {
         "a narrow clockwork street before dawn, a small post office with a brass bell tower, shop signs half repainted",
         "A huge watchdog made of stamped brass and old wax seals stands over a torn mail sack full of letters, and in "
         "the back room an old iron mailbox engraved with a clock face glows warm.", "metronomo", "hand on hilt"),
+    "missao-exame-dos-cartografos": _p(
+        "a painted watercolor valley in the morning whose hills drip and shift like wet paint, a small striped exam tent",
+        "Six young candidates hold maps and brushes while a towering guardian made of fresh dripping paint rises from "
+        "the river, and a woman in a stained apron watches with a red notebook.", "aquarela", "sword lowered"),
     "grupo-resgate-da-re": _p(
         "a grim hilltop citadel of judgment above a harbor town at night, torches on the walls, a bell tower",
         "A woman blacksmith in chains is led across a chain bridge toward a great iron door, and a judge with a gavel "

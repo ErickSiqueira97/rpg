@@ -10,6 +10,11 @@ Fontes (só esqueleto e tropos, docs/referencias; o nome das obras fica só nest
   ser preciso desfazer tudo para salvar alguém; e o contrato de caçador em que o monstro raramente é o vilão.
   Teste do disfarce: não há micro-ondas, telefone, laboratório nem bruxo de olhos de gato. Quem muda o passado é um
   carteiro com saudade da filha, e o "monstro" do contrato é o cão que come as cartas para proteger o bairro.
+- O exame da Casa dos Cartógrafos: a prova de admissão em etapas com regras escondidas, em que o examinador é mais
+  perigoso que as provas; e a organização secreta de gente com dons, com o mais forte do grupo sendo o que menos
+  quer brigar.
+  Teste do disfarce: não há túnel, maratona, cartão de licença nem menino de cem por cento. O exame é de mapa, num
+  vale pintado que muda, e a liga recruta quem a examinadora reprova de propósito.
 """
 
 from __future__ import annotations
@@ -134,7 +139,66 @@ CORREIO = MissionScript(
     ),
 )
 
-MISSOES_C10: tuple[MissionScript, ...] = (ESTALAGEM, CORREIO)
+EXAME = MissionScript(
+    id="missao-exame-dos-cartografos",
+    kind="missao",
+    title="O exame dos cartógrafos",
+    place="Vale da Tinta Molhada, na Aquarela",
+    objective=(
+        "Passar no exame de admissão da Casa dos Cartógrafos no Vale da Tinta Molhada, descobrir por que tantos "
+        "candidatos bons são reprovados e decidir o que fazer com a examinadora."
+    ),
+    beats=(
+        "A Casa dos Cartógrafos da Aquarela aprova um candidato a cada estação. O protagonista se inscreve no exame: desenhar o mapa do Vale da Tinta Molhada, um vale pintado que muda de forma quando ninguém olha. Junto vão outros cinco candidatos, entre eles Caio Sépia, um rapaz calado que pinta coisas que ficam de verdade e se recusa a usar o dom.",
+        "As regras mudam a cada etapa sem aviso: na primeira, quem anda sozinho perde; na segunda, quem divide o mapa perde. A examinadora, Mestra Íngrid Carmim, sorri e anota tudo num caderno de capa vermelha.",
+        "Mestra Íngrid reprova de propósito os candidatos com dom e depois os recruta para a Liga do Pincel Seco, um bando de renegados da Aquarela que quer apagar os mapas da Casa (NPC com segredo). Caio é o alvo dela este ano.",
+        "Na última etapa, Íngrid solta a Sentinela de Tinta Fresca, um guardião de tinta que ela pintou para 'testar a coragem', e manda que ele derrube Caio. Pode ser enfrentado, apagado com água do rio do vale ou distraído enquanto Caio escolhe se usa o dom.",
+        "O protagonista decide o que fazer com a examinadora: entregá-la à Casa dos Cartógrafos com o caderno vermelho, fingir que aceita entrar na Liga para descobrir o resto do bando, deixar Caio escolher o destino dela ou passar no exame e ficar calado.",
+    ),
+    span="cerca de 12 turnos",
+    recommended_level=4,
+    rank_minimo="D",
+    final_enemy=("sentinela_tinta_fresca", "Sentinela de Tinta Fresca", 32, 13),
+    final_enemy_stats=(("ataque", 5), ("dado", 8), ("qtdDados", 1), ("danoMod", 3), ("tipoDano", "contundente"),
+                       ("resistencias", ("cortante",))),
+    markers=(
+        ("examinadoraDescoberta", "Por que os candidatos com dom são reprovados descoberto", "narrativo"),
+        ("sentinelaDeTintaSuperada", "Sentinela de Tinta Fresca superada", "inimigo"),
+        ("destinoDaExaminadora", "Destino da examinadora decidido", "final"),
+    ),
+    ambiente=(("luz", "claro"), ("cobertura", "parcial")),
+    atores=(
+        {
+            "id": "ingrid",
+            "perfil": "civil",
+            "nomePublico": "a examinadora de avental manchado",
+            "referencia": "examinadora",
+            "nomeReal": "Mestra Íngrid Carmim, que recruta para a Liga do Pincel Seco",
+            "identidade": "examinadora da Casa dos Cartógrafos; reprova de propósito os candidatos com dom e depois os recruta para a Liga do Pincel Seco, que quer apagar os mapas da Casa",
+            "segredo": "Íngrid foi reprovada pela Casa vinte anos atrás porque pintava coisas que ficavam de verdade, como Caio",
+            "termos": ["liga do pincel seco", "caderno vermelho", "reprova de proposito"],
+            "locais": ["tenda", "vale", "rio", "mirante"],
+            "pistasParaIdentificar": 3,
+            "marcoAoIdentificar": "examinadoraDescoberta",
+            "pistas": [
+                {"id": "caderno", "metodo": "investigar", "cd": 12, "peso": 2,
+                 "texto": "No caderno vermelho da examinadora, os nomes dos reprovados das últimas estações têm um pincel seco desenhado ao lado, e um endereço na Borra."},
+                {"id": "olhar", "metodo": "observar", "cd": 11, "peso": 1,
+                 "texto": "A examinadora quase não olha para os mapas: olha para as mãos de Caio toda vez que ele segura o pincel."},
+                {"id": "regras", "metodo": "conversar", "cd": 12, "peso": 1,
+                 "texto": "Perguntada sobre as regras, a examinadora diz 'a Casa nunca quis gente como vocês' e corrige para 'como os fracos'."},
+                {"id": "marcas", "metodo": "arredores", "cd": 11, "peso": 1,
+                 "texto": "Nas pedras do mirante, alguém pintou pincéis secos cruzados, e a tinta ainda escorre."},
+            ],
+        },
+    ),
+    abertura=(
+        "Abra a missão na beira do Vale da Tinta Molhada, de manhã, com seis candidatos diante da tenda da Casa dos "
+        "Cartógrafos e a examinadora lendo as regras da primeira etapa. Não decida a ação do protagonista."
+    ),
+)
+
+MISSOES_C10: tuple[MissionScript, ...] = (ESTALAGEM, CORREIO, EXAME)
 
 for _missao in MISSOES_C10:
     CATALOG[_missao.id] = _missao
