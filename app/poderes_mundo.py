@@ -138,6 +138,11 @@ RECOMPENSAS_PODER = {
     "urdume-ato-4": {"poderes": [], "itens": ["as luvas de urdume"]},
     "urdume-ato-5": {"poderes": [], "itens": ["as botas de urdume"]},
     "urdume-ato-6": {"poderes": [], "itens": ["o manto de urdume"]},
+    # Saga 8: O Avesso da Costura (o Arremate do Avesso, peça a peça)
+    "avesso-ato-3": {"poderes": [], "itens": ["as luvas do avesso"]},
+    "avesso-ato-4": {"poderes": [], "itens": ["o capuz do avesso"]},
+    "avesso-ato-5": {"poderes": [], "itens": ["as botas do avesso"]},
+    "avesso-ato-6": {"poderes": [], "itens": ["o manto do avesso"]},
     # Saga 7: As Seis Eras de Véspera (o Relicário das Eras, peça a peça)
     "eras-ato-3": {"poderes": [], "itens": ["o diadema das eras"]},
     "eras-ato-4": {"poderes": [], "itens": ["as luvas das eras"]},

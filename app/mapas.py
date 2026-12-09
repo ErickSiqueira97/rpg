@@ -33,6 +33,7 @@ MAPA_DA_SAGA = {
     "colmeia-de-bronze": "saga-colmeia-de-bronze",
     "cidade-sem-retrato": "saga-cidade-sem-retrato",
     "cerco-de-urdume": "saga-cerco-de-urdume",
+    "avesso-da-costura": "saga-avesso-da-costura",
     "seis-eras-de-vespera": "saga-seis-eras-de-vespera",
     "herdeiro-da-areia-lenta": "saga-herdeiro-da-areia-lenta",
     "coroa-de-ferrugem": "saga-coroa-de-ferrugem",

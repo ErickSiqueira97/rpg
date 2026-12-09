@@ -1,0 +1,137 @@
+{
+  "id": "saga-avesso-da-costura",
+  "sagaId": "avesso-da-costura",
+  "lugar": "Avesso",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "fundo": "/static/art/mapa-local.svg?v=3",
+  "letreiros": [
+    {
+      "texto": "Carta de",
+      "x": 576,
+      "y": 52,
+      "estilo": "subtitulo"
+    },
+    {
+      "texto": "O Avesso de Véspera",
+      "x": 576,
+      "y": 74,
+      "estilo": "titulo"
+    },
+    {
+      "texto": "Rio de linha partida",
+      "x": 260,
+      "y": 470,
+      "estilo": "terra",
+      "rot": -3
+    },
+    {
+      "texto": "Léguas",
+      "x": 476,
+      "y": 663,
+      "estilo": "escala"
+    }
+  ],
+  "locais": [
+    {
+      "id": "guilda",
+      "titulo": "Guilda do Arremate",
+      "x": 480,
+      "y": 430,
+      "revelaNoAto": null,
+      "icone": "cidade"
+    },
+    {
+      "id": "corte",
+      "titulo": "Corte das Entrelinhas",
+      "x": 220,
+      "y": 580,
+      "revelaNoAto": 2,
+      "icone": "cidade"
+    },
+    {
+      "id": "esquadro",
+      "titulo": "Cidade em Esquadro",
+      "x": 760,
+      "y": 560,
+      "revelaNoAto": 3,
+      "icone": "cidade"
+    },
+    {
+      "id": "banquete",
+      "titulo": "Banquete sem Fim",
+      "x": 600,
+      "y": 260,
+      "revelaNoAto": 4,
+      "icone": "poco"
+    },
+    {
+      "id": "cofre",
+      "titulo": "Cofre dos Fundadores",
+      "x": 340,
+      "y": 250,
+      "revelaNoAto": 5,
+      "icone": "poco"
+    },
+    {
+      "id": "no",
+      "titulo": "Nó Primordial",
+      "x": 820,
+      "y": 170,
+      "revelaNoAto": 6,
+      "icone": "no"
+    }
+  ],
+  "atos": [
+    {
+      "numero": 1,
+      "x": 520,
+      "y": 470,
+      "locais": [
+        "guilda"
+      ]
+    },
+    {
+      "numero": 2,
+      "x": 260,
+      "y": 540,
+      "locais": [
+        "corte"
+      ]
+    },
+    {
+      "numero": 3,
+      "x": 740,
+      "y": 510,
+      "locais": [
+        "esquadro"
+      ]
+    },
+    {
+      "numero": 4,
+      "x": 620,
+      "y": 300,
+      "locais": [
+        "banquete"
+      ]
+    },
+    {
+      "numero": 5,
+      "x": 380,
+      "y": 290,
+      "locais": [
+        "cofre"
+      ]
+    },
+    {
+      "numero": 6,
+      "x": 790,
+      "y": 220,
+      "locais": [
+        "no"
+      ]
+    }
+  ]
+}
