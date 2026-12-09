@@ -1,0 +1,46 @@
+{
+  "id": "missao-areal-ato-4",
+  "roteiroId": "areal-ato-4",
+  "lugar": "Mina de Vidro Fundo",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Mina de Vidro Fundo",
+    "x": 500,
+    "y": 80,
+    "titulo": "Boca da mina"
+  },
+  "objetivos": [
+    {
+      "marco": "minaTomada",
+      "subtitulo": "Galeria tomada",
+      "x": 300,
+      "y": 240,
+      "pendente": "Entrar na Mina de Vidro Fundo"
+    },
+    {
+      "marco": "mascaraIdentificada",
+      "subtitulo": "Tenda do Sem-Rosto",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir quem está sob a máscara"
+    },
+    {
+      "marco": "comandanteSuperado",
+      "subtitulo": "Última galeria",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pelo Comandante de Vidro"
+    },
+    {
+      "marco": "destinoDaVoz",
+      "subtitulo": "Poço da mina",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino da Voz de Mando"
+    }
+  ]
+}

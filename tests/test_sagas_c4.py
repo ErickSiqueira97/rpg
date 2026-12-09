@@ -24,6 +24,7 @@ from tests.test_fase1_sagas_api import _jogar_saga, dados_no_maximo  # noqa: F40
 NOVAS = {
     "cerco-de-urdume": ("C", 5, 8, "malha_urdume", "Urdume"),
     "coroa-de-ferrugem": ("B", 8, 11, "arnes_fio_rubro", "Gume"),
+    "herdeiro-da-areia-lenta": ("A", 11, 14, "traje_vidro_soprado", "Areal das Horas"),
 }
 
 _MAR = ("sal", "mare", "mar", "farol", "conves", "gaivota", "porto", "cais", "onda", "naufrago", "praia", "sereia",
@@ -189,3 +190,26 @@ async def test_coroa_de_ferrugem_de_ponta_a_ponta(tmp_path, dados_no_maximo):
     abertura = respostas[("ferrugem-ato-6", "abertura")]["mundo"]
     isolda = next(e for e in abertura["inimigos"] if e["id"] == "isolda_enferrujada")
     assert isolda["vida"] == 104
+
+
+@pytest.mark.asyncio
+async def test_herdeiro_da_areia_lenta_de_ponta_a_ponta(tmp_path, dados_no_maximo):
+    rota = [
+        ((), "Decido poupar Tadeu em troca do plano de Bragante."),
+        ((), "Decido fugir com o herdeiro para o deserto."),
+        ((), "Decido usar a profecia com regras: o menino só manda em quem pedir."),
+        ((), "Decido ensinar Ciro a usar a voz com limite."),
+        ((), "Decido impedir o sacrifício e salvar o menino."),
+        ((), "Decido virar a ampulheta para o Areal recomeçar."),
+    ]
+    ferrugem = {"coroa-de-ferrugem": {"concluidos": [1, 2, 3, 4, 5, 6], "marcas": ["coroa_quebrada", "isolda_salva"]}}
+    saga, respostas = await _jogar_saga(tmp_path, "herdeiro-da-areia-lenta", rota, rank="A", campanhas_antes=ferrugem)
+    marcas = set(saga["campanha"].get("marcas") or [])
+    assert {"tadeu_poupado_pelo_plano", "herdeiro_no_deserto", "capitao_cegado", "profecia_com_regras",
+            "escaravelho_guiado", "voz_com_limite", "comandante_rendido", "plano_impedido", "guarda_mor_parado",
+            "ampulheta_virada", "ciro_salvo"} <= marcas
+    assert not marcas & {"capitao_morto", "voz_mantida", "plano_ajudado"}
+    assert all(a["estado"] == "concluido" for a in saga["atos"])
+    abertura = respostas[("areal-ato-6", "abertura")]["mundo"]
+    ciro = next(e for e in abertura["inimigos"] if e["id"] == "herdeiro_mandante")
+    assert ciro["vida"] == 128

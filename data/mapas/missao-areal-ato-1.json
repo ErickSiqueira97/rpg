@@ -1,0 +1,39 @@
+{
+  "id": "missao-areal-ato-1",
+  "roteiroId": "areal-ato-1",
+  "lugar": "Palácio de Vidraça",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Palácio de Vidraça",
+    "x": 500,
+    "y": 80,
+    "titulo": "Portão do palácio"
+  },
+  "objetivos": [
+    {
+      "marco": "palacioConhecido",
+      "subtitulo": "Salão das chaves",
+      "x": 300,
+      "y": 260,
+      "pendente": "Conhecer o Palácio de Vidraça"
+    },
+    {
+      "marco": "traidorIdentificado",
+      "subtitulo": "Sala das ampulhetas",
+      "x": 660,
+      "y": 420,
+      "pendente": "Descobrir quem trai os Alvarenga"
+    },
+    {
+      "marco": "destinoDoTraidor",
+      "subtitulo": "Jardim de vidro",
+      "x": 420,
+      "y": 620,
+      "pendente": "Decidir o destino do traidor"
+    }
+  ]
+}

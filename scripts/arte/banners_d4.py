@@ -26,6 +26,7 @@ PALETA = {
     "metronomo": "palette of tarnished bronze, brass and smoky umber, ticking gears, warm furnace light, dust in the air",
     "rasgo": "palette of black, deep crimson and molten red, a glowing tear of light splitting the sky, sparks and smoke",
     "gume": "palette of rust red, cold iron grey and dirty snow white, smoke from forges, grey ash snow falling",
+    "areal": "palette of pale gold sand, deep indigo dusk and shards of glass catching light, sand flowing uphill, heat haze",
     "urdume": "palette of ash grey wool, dull ivory and dried-blood red thread, pale moonlight, loose fibers drifting in the wind",
 }
 
@@ -161,6 +162,35 @@ PROMPTS: dict[str, str] = {
         "a vast underground forge under a red eclipse seen through a shaft, a river of molten iron",
         "Soldiers in red cloaks walk toward a giant crucible pulled by their own armor, and in the middle a woman "
         "wearing the rusted crown, half turned to iron, raises her arms.", "gume", "sword lowered"),
+    # Fase C4, Saga 6: O Herdeiro da Areia Lenta.
+    "herdeiro-da-areia-lenta": _p(
+        "an endless desert where golden sand flows uphill toward a gigantic hourglass tower of glass as tall as a mountain",
+        "A city of glass glitters at the foot of the dunes, and on a ridge a slim masked boy in desert robes raises a hand "
+        "and the wind obeys him.", "areal"),
+    "herdeiro-da-areia-lenta-1": _p(
+        "a palace of glass in a desert city at sunset, rows of hourglasses on stone shelves, a garden of glass flowers",
+        "A tired noble duke receives large keys while a teenage heir and his stern tutor watch, and an old hourglass "
+        "keeper with trembling hands hides behind a pillar.", "areal", "hand on the sword"),
+    "herdeiro-da-areia-lenta-2": _p(
+        "a glass city at night bursting into a rain of shards and molten light, soldiers climbing the walls",
+        "A duelist in mirrored armor that reflects the fire blocks the sand gate, while a boy and a woman run along the "
+        "wall toward the dark dunes.", "areal", "sword drawn"),
+    "herdeiro-da-areia-lenta-3": _p(
+        "a nomad camp among moving dunes, stone kilns blowing glass, colorful glass charms hanging on poles",
+        "A beetle as big as a house eats the slow sand at the edge of the camp, and in the middle a boy reads a folded "
+        "letter while a word glows on his tongue.", "areal", "spear lowered"),
+    "herdeiro-da-areia-lenta-4": _p(
+        "a deep glass mine full of glowing crystal galleries, rebels with torches",
+        "A masked leader with a blank white mask raises a hand to stop the wind, and a general whose body is covered in "
+        "glass plates defends the last gallery.", "areal", "shield raised"),
+    "herdeiro-da-areia-lenta-5": _p(
+        "a palace of stopped clocks on the edge of the desert, an assembly hall with nobles in rich robes",
+        "A giant guardian made of clock hands blocks the judgment door, and a woman in a dark veil looks through a "
+        "window at the distant hourglass tower.", "areal", "hand on the hilt"),
+    "herdeiro-da-areia-lenta-6": _p(
+        "the inside of a mountain-sized hourglass of glass, rivers of golden sand rising and falling through the neck",
+        "At the narrow neck a boy with a glowing word on his lips commands the sand, cracks in the glass open onto other "
+        "worlds, and a single grain of sand floats still.", "areal", "sword lowered"),
 }
 
 MUNDOS = {

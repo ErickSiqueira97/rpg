@@ -1,0 +1,39 @@
+{
+  "id": "missao-areal-ato-6",
+  "roteiroId": "areal-ato-6",
+  "lugar": "A Grande Ampulheta",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "A Grande Ampulheta",
+    "x": 500,
+    "y": 80,
+    "titulo": "Base da torre"
+  },
+  "objetivos": [
+    {
+      "marco": "gargaloAlcancado",
+      "subtitulo": "Escada de vidro",
+      "x": 300,
+      "y": 260,
+      "pendente": "Subir ao gargalo da Ampulheta"
+    },
+    {
+      "marco": "herdeiroSuperado",
+      "subtitulo": "Gargalo",
+      "x": 660,
+      "y": 420,
+      "pendente": "Superar Ciro, o Herdeiro Mandante"
+    },
+    {
+      "marco": "destinoDaAmpulheta",
+      "subtitulo": "Coração da Ampulheta",
+      "x": 420,
+      "y": 620,
+      "pendente": "Decidir o destino da Grande Ampulheta"
+    }
+  ]
+}

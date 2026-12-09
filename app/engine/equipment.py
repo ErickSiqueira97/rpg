@@ -216,6 +216,18 @@ _CONJUNTO_URDUME = [
         "Retalho da muralha desfeita, costurado em manto: ainda está morno.", "", [_salv("vigor")]),
 ]
 EQUIPMENT.update({peca["id"]: peca for peca in _CONJUNTO_URDUME})
+# Traje de Vidro Soprado (O Herdeiro da Areia Lenta): uma peça por ato, do III ao VI.
+_CONJUNTO_TRAJE_VIDRO_SOPRADO = [
+    _pc("lenco_vidro_soprado", "o lenço de vidro soprado", "cabeca", "traje_vidro_soprado",
+        "Lenço de deserto com contas de vidro de tempo costuradas na barra: elas tilintam antes do vento mudar.", "", [_per("percepcao")]),
+    _pc("luvas_vidro_soprado", "as luvas de vidro soprado", "maos", "traje_vidro_soprado",
+        "Luvas de soprador de vidro, com a palma queimada e os dedos ágeis.", "", [_per("prestidigitacao")]),
+    _pc("sandalias_vidro_soprado", "as sandálias de vidro soprado", "pes", "traje_vidro_soprado",
+        "Sandálias dos Errantes: não afundam na areia lenta nem fazem barulho nela.", "", [_per("furtividade")]),
+    _pc("manto_vidro_soprado", "o manto de vidro soprado", "manto", "traje_vidro_soprado",
+        "Manto cor de duna, com um caco de ampulheta no fecho que nunca termina de escorrer.", "", [_salv("agilidade")]),
+]
+EQUIPMENT.update({peca["id"]: peca for peca in _CONJUNTO_TRAJE_VIDRO_SOPRADO})
 # Arnês do Fio Rubro (A Coroa de Ferrugem): uma peça por ato, do III ao VI.
 _CONJUNTO_ARNES_FIO_RUBRO = [
     _pc("elmo_fio_rubro", "o elmo do fio rubro", "cabeca", "arnes_fio_rubro",
@@ -296,6 +308,10 @@ CONJUNTOS = {
                      "soHistoria": True,
                      "descricao": "O arnês de quem marchou com a Companhia: pesa menos quando se luta ao lado de alguém.",
                      "bonus": {2: [_salv("forca")], 4: [_resist("frio"), _vant("atletismo")]}},
+    "traje_vidro_soprado": {"id": "traje_vidro_soprado", "pensadoPara": ["sombra", "desperto"], "nome": "Traje de Vidro Soprado", "raridade": "epico",
+                     "soHistoria": True,
+                     "descricao": "Roupas dos Errantes, com contas de vidro de tempo: quem as veste nunca chega atrasado.",
+                     "bonus": {2: [{"tipo": "iniciativa", "bonus": 1}], 4: [_resist("psiquico"), _vant("intuicao")]}},
     "engenho_latao": {"id": "engenho_latao", "pensadoPara": ["artifice", "alquimista"], "nome": "Engenho de Latão", "raridade": "incomum",
                       "descricao": "Traje de oficina: cada bolso guarda uma ferramenta e uma ideia.",
                       "bonus": {2: [_per("investigacao")], 4: [_resist("acido")], 5: [_salv("intelecto")]}},

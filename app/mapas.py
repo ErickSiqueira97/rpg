@@ -33,6 +33,7 @@ MAPA_DA_SAGA = {
     "colmeia-de-bronze": "saga-colmeia-de-bronze",
     "cidade-sem-retrato": "saga-cidade-sem-retrato",
     "cerco-de-urdume": "saga-cerco-de-urdume",
+    "herdeiro-da-areia-lenta": "saga-herdeiro-da-areia-lenta",
     "coroa-de-ferrugem": "saga-coroa-de-ferrugem",
 }
 _ESTADO_ATO = {"concluido": "concluido", "disponivel": "disponivel", "travado": "bloqueado", "em_breve": "em_breve"}
