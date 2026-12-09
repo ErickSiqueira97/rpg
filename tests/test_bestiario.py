@@ -59,7 +59,7 @@ def test_mundo_de_origem():
     assert POR_ID["matriarca_sal_torto"].mundo == "Avesso"
     assert POR_ID["guarda_favo"].mundo == "Metrônomo"
     assert POR_ID["ouvinte"].mundo == "Aquarela"
-    assert {c.mundo for c in bestiario.CRIATURAS} <= {"Véspera", "Aquarela", "Metrônomo", "Cinzário", "Avesso", "o Rasgo", "Urdume", "Gume"}
+    assert {c.mundo for c in bestiario.CRIATURAS} <= {"Véspera", "Aquarela", "Metrônomo", "Cinzário", "Avesso", "o Rasgo", "Urdume", "Gume", "Areal das Horas"}
 
 
 def test_so_o_motor_conta_o_encontro():

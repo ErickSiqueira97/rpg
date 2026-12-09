@@ -59,7 +59,7 @@ BANNERS_FIXOS: dict[str, dict] = {
 PASTA_IMAGENS = "/static/art/banners/"
 _DISCO = Path(__file__).resolve().parent.parent / "static" / "art" / "banners"
 # Fase C4: as sagas novas, cada uma com capa e 6 atos pintados.
-_SAGAS_C4 = ("cerco-de-urdume", "coroa-de-ferrugem")
+_SAGAS_C4 = ("cerco-de-urdume", "herdeiro-da-areia-lenta", "coroa-de-ferrugem")
 _PREVISTAS: dict[str, str] = {
     "cicatriz-do-multiverso": "cicatriz-do-multiverso.webp",
     **{f"cicatriz-do-multiverso:{n}": f"cicatriz-do-multiverso-{n}.webp" for n in range(1, 7)},
