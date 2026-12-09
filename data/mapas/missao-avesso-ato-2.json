@@ -1,0 +1,46 @@
+{
+  "id": "missao-avesso-ato-2",
+  "roteiroId": "avesso-ato-2",
+  "lugar": "Corte das Entrelinhas",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Corte das Entrelinhas",
+    "x": 500,
+    "y": 80,
+    "titulo": "Caminho do Arauto"
+  },
+  "objetivos": [
+    {
+      "marco": "corteAlcancada",
+      "subtitulo": "Ruas de cartas",
+      "x": 300,
+      "y": 240,
+      "pendente": "Chegar à Corte das Entrelinhas"
+    },
+    {
+      "marco": "copistaIdentificado",
+      "subtitulo": "Sala dos copistas",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir a mentira da Costura"
+    },
+    {
+      "marco": "arautoEntrelinhasSuperado",
+      "subtitulo": "Antessala do fragmento",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pelo Arauto das Entrelinhas"
+    },
+    {
+      "marco": "destinoDoPrimeiroFragmento",
+      "subtitulo": "Sala do fragmento",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino do primeiro fragmento"
+    }
+  ]
+}
