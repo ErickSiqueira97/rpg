@@ -70,7 +70,24 @@ _PREVISTAS: dict[str, str] = {
     "grupo-corvo-marinho": "grupo-corvo-marinho.webp",
     "grupo-grande-contencao": "grupo-grande-contencao.webp",
     **{f"grupo-contencao-{n}": f"grupo-contencao-{n}.webp" for n in range(1, 4)},
+    # Fase D4: a Prova, os contratos e as rotinas da Guilda, cada um com a sua pintura.
+    "prova-da-guilda": "prova-da-guilda.webp",
+    **{c: f"{c}.webp" for c in (
+        "contrato-horto-borrado", "contrato-feira-horas-vagas", "contrato-ninho-raso", "contrato-estrada-de-brasa",
+        "contrato-masmorra-contrapeso", "contrato-vale-desbotado", "contrato-poco-segundo", "contrato-torres-de-cinza",
+        "contrato-fenda-rubra",
+    )},
+    **{f"rotina-{tipo}-{mundo}": f"rotina-{tipo}-{mundo}.webp"
+       for tipo in ("praga", "escolta", "achado", "recado")
+       for mundo in ("vespera", "metronomo", "aquarela", "cinzario", "avesso")},
 }
+# Rotina: a pintura é do tipo e do mundo; o rank (sufixo "-e" ... "-s") não muda o lugar nem o serviço.
+_RANK_DA_ROTINA = re.compile(r"^(rotina-[a-z]+-[a-z]+)-[edcbas]$")
+
+
+def chave_da_imagem(chave: str) -> str:
+    m = _RANK_DA_ROTINA.match(chave)
+    return m.group(1) if m else chave
 # Só entra o que já existe no disco: história sem pintura fica com a gravura gerada.
 IMAGENS: dict[str, str] = {chave: arq for chave, arq in _PREVISTAS.items() if (_DISCO / arq).is_file()}
 
@@ -97,6 +114,7 @@ def banner(chave: str, *textos: str, fechado: bool = False) -> dict:
         cena = next((cid for cid, palavras in CENAS if _tem(fold, palavras)), "campo")
         paleta = next((pid for pid, palavras in PALETAS if _tem(fold, palavras)), "vespera")
         desc = {"cena": cena, "motivos": motivos or ["chave"], "paleta": paleta, "semente": semente}
-    if chave in IMAGENS:
-        desc["imagem"] = PASTA_IMAGENS + IMAGENS[chave]
+    imagem = IMAGENS.get(chave_da_imagem(chave))
+    if imagem:
+        desc["imagem"] = PASTA_IMAGENS + imagem
     return desc
