@@ -186,7 +186,7 @@ Na campanha, as condições dos inimigos contam uma vez por rodada do grupo (nã
 | Livro-Caixa | `livro_caixa` | épico | história | "leio o livro-caixa": 1 por missão, revela a próxima pista de alguém da cena |
 | Conjuntos | `vigilia_limiar` | raro | loja (peças) | Vigília do Limiar, 5 peças: +1 Investigação, vantagem em Percepção, +1 CA |
 
-**Fica para depois: O Corvo-Marinho como navio/montaria.** Precisa de um sistema de viagem entre lugares do mapa da saga (custo de tempo, encontros no caminho e tripulação como NPCs), que ainda não existe. O navio continua na campanha em grupo, como já está. Fazer junto com a próxima saga que tenha mar no mapa.
+**Feito na Fase C8 (ver o fim deste arquivo): o Corvo-Marinho como navio.** Texto original desta etapa: Precisa de um sistema de viagem entre lugares do mapa da saga (custo de tempo, encontros no caminho e tripulação como NPCs), que ainda não existe. O navio continua na campanha em grupo, como já está. Fazer junto com a próxima saga que tenha mar no mapa.
 
 Itens lendários e relíquias nunca entram na loja nem no kit inicial. Testes: `tests/test_itens_poderes.py`.
 
@@ -338,4 +338,40 @@ Tudo testado no motor em `tests/test_referencias_fase3.py`.
 | Livro | Os 6 pergaminhos das magias acima | Estudar revela a magia, como os outros pergaminhos. |
 
 **Arte:** os itens e pergaminhos novos usam, por enquanto, a gravura de um item parecido (mapa em `static/arte-ia.js`). A aba "Poções" da loja passou a se chamar "Alquimia", porque agora vende também os materiais.
+
+## Fase C8: pendências das fichas por obra
+
+Tudo testado em `tests/test_pendencias_c8.py` (as três travessias são jogadas de ponta a ponta pela API).
+
+### Fontes novas
+
+| Id | Nome | Regra | De onde vem |
+| --- | --- | --- | --- |
+| `dom_forma` | Dom da Forma | Uma forma, escolhida uma vez ("minha forma: elástica"): Elástica (resistência a contundente, vantagem em Atletismo), de Brasa (fogo, Intimidação) ou de Areia (perfurante, Furtividade). Molhado, o Dom dorme. Nadar ou mergulhar: Impedido e Molhado. | Travessia "O fruto que não apodrece" (rank C). |
+| `ambicao` | Marca de Ambição | Vontade = proficiência por descanso longo. Ver (1): o próximo ataque contra você tem desvantagem. Ferro (1): o próximo acerto soma 1d6 e ignora resistências. Coroa (2, nível 9+): cada inimigo ativo faz salvaguarda de Essência (CD 8 + proficiência + Essência) ou fica Amedrontado 2 rodadas; chefe salva com vantagem. | Travessia "O imediato partido" (rank B) e a Capitã Benedita, a bordo (800 Runas). |
+
+Mistura de fontes: o fruto que dá forma e tira o mar, o mito da comida do outro mundo que prende quem come e a regra
+antiga de que o encantado não atravessa água corrente; a vontade treinada que endurece o golpe, o olhar de soberano
+das epopeias de conquista e a disciplina de quem conta cada gota de força.
+
+### O navio como sistema (`app/engine/viagem.py`)
+
+- Rota com dias. "Seguimos viagem" passa um dia: o motor sorteia o encontro (tempestade, cabo partido, neblina,
+  destroços, calmaria ou saqueadores) com semente fixa e rola o teste.
+- Falha custa vida (nunca abaixo de 1) ou um dia a mais (no máximo 2). Destroços bem revistados dão uma Poção de Cura.
+- Saqueadores abordam: combate normal. Com luta a bordo, o navio não anda.
+- Tripulação do Corvo-Marinho (NPCs a bordo): Capitã Benedita Brisa (Sobrevivência), Tibério Cordame (Atletismo),
+  Iracema do Cesto (Percepção) e Mestre Anselmo Pena (Investigação). Cada um dá vantagem uma vez por viagem.
+- A chegada marca o marco `travessiaFeita`; o narrador não consegue marcá-lo antes.
+
+| Travessia | Rank | Rota | Dias | Chefe na chegada |
+| --- | --- | --- | --- | --- |
+| O livro de contas do Corvo-Marinho | E (2) | Véspera → Salinas do Relento | 2 | Vasco Ferrolho, o Contrabandista (22 / CA 12) |
+| O fruto que não apodrece | C (6) | Salinas do Relento → Margem de Cinzário | 3 | Ulisses Brasão, o Colecionador (48 / CA 15) |
+| O imediato partido | B (9) | Margem de Cinzário → Docas do Metrônomo | 4 | Bertoldo Quilha, o Imediato Partido (70 / CA 16) |
+
+### Montante
+
+Espada grande do SRD 5.2: 2d6 cortante, duas mãos, pesada, 50 Runas. Entra nas opções de arma inicial do Furioso e
+da Sentinela. O motor rola todos os dados da arma (`qtdDados`) e o crítico dobra todos eles.
 

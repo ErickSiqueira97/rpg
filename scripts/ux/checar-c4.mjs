@@ -2,7 +2,7 @@
 // se aparecer liberada para quem não tem o rank, se a página rolar para o lado ou se der erro de página.
 //   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
 //   node scripts/ux/checar-c4.mjs [pasta-de-capturas] [titulo,titulo...]
-// Fase C5/C6: ABA=grupo (aba Campanha) ou ABA=aventuras (missões) confere o carrossel das campanhas em grupo (aba Campanha) do mesmo jeito.
+// Fase C5/C6/C8: ABA=grupo (aba Campanha) confere o carrossel das campanhas em grupo; ABA=aventuras, o das missões solo (aba Heróis, painel Missão).
 import { chromium } from "playwright-core";
 import fs from "node:fs";
 const out = process.argv[2] || "/tmp/ux-c4";
@@ -33,8 +33,10 @@ for (const [w, h] of tamanhos) {
   p.on("pageerror", (e) => falha(onde, String(e)));
   await p.goto(BASE + "/"); await p.waitForTimeout(2500);
   if (await p.evaluate(() => !document.querySelector("#jogo").hidden)) { await p.click("#inicio"); await p.waitForTimeout(1200); }
-  await p.evaluate((a) => document.querySelector("#tela-tab-" + a).click(), ABA);
+  // As missões solo ficam no hub do herói (aba Heróis, painel Missão), não na aba Aventuras.
+  await p.evaluate((a) => document.querySelector("#tela-tab-" + (a === "aventuras" ? "herois" : a)).click(), ABA);
   await p.waitForTimeout(1500);
+  if (ABA === "aventuras") { await p.evaluate(() => document.querySelector("#hub-tab-missao").click()); await p.waitForTimeout(1500); }
   for (const titulo of titulos) {
     const i = await p.evaluate(([t, sel]) => [...document.querySelectorAll(sel)]
       .findIndex((it) => (it.querySelector(".carta-titulo") || {}).textContent?.trim() === t), [titulo, ITENS]);

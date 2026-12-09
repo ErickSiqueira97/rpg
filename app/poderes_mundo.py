@@ -83,7 +83,8 @@ SUBCLASSE_PODERES = {
 
 # Retrato provisório de cada instrutor (busto de raça já existente em static/img/retratos/racas/) até os
 # retratos próprios. Só exibição: não muda o que ensinam nem o preço.
-RETRATO_INSTRUTOR = {"tome_ferreiro": "humano", "ilda_relento": "feral", "irma_cendra": "noturno", "cartografo_rasgo": "automato"}
+RETRATO_INSTRUTOR = {"tome_ferreiro": "humano", "ilda_relento": "feral", "irma_cendra": "noturno", "cartografo_rasgo": "automato",
+                     "capita_benedita": "humano-feminino"}
 
 INSTRUTORES = {
     "tome_ferreiro": {
@@ -105,6 +106,12 @@ INSTRUTORES = {
         "nome": "O Cartógrafo do Rasgo", "local": "Ordem do Limiar",
         "fala": "Mapas mentem. Eu ensino a ler o que eles escondem.",
         "ensina": {"deducao": 250, "comando": 250, "territorio": 500, "mira_paciente": 250},
+    },
+    # Fase C8: a capitã do Corvo-Marinho ensina a Marca de Ambição na proa (também vem da travessia do imediato).
+    "capita_benedita": {
+        "nome": "Capitã Benedita Brisa, do Corvo-Marinho", "local": "a bordo do Corvo-Marinho",
+        "fala": "Vontade é músculo. Toda manhã, na proa, até o braço parar de tremer.",
+        "ensina": {"ambicao": 800},
     },
 }
 
@@ -133,6 +140,10 @@ RECOMPENSAS_PODER = {
     "retrato-ato-4": {"poderes": [], "itens": ["Manual da Moldura"]},
     "retrato-ato-5": {"poderes": [], "itens": ["a Moldura que Prende"]},
     "retrato-ato-6": {"poderes": [], "itens": ["Sexta Porta"]},
+    # Fase C8: travessias no Corvo-Marinho. O fruto dá o Dom da Forma; a capitã ensina a Ambição a quem chega.
+    "travessia-livro-de-contas": {"poderes": [], "itens": ["Lingote de Ferro Velho"]},
+    "travessia-fruto-que-nao-apodrece": {"poderes": ["dom_forma"], "itens": []},
+    "travessia-imediato-partido": {"poderes": ["ambicao"], "itens": []},
     # Saga 4: O Cerco de Urdume (a Malha de Urdume, peça a peça, só por história)
     "urdume-ato-3": {"poderes": [], "itens": ["o capuz de urdume"]},
     "urdume-ato-4": {"poderes": [], "itens": ["as luvas de urdume"]},

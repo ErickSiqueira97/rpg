@@ -207,6 +207,10 @@ def initial_world(character: Character, mission: object | None = None) -> dict:
             from app.engine.npcs import preparar_atores
 
             preparar_atores(world, atores)
+        if getattr(mission, "viagem", ""):
+            from app.engine import viagem
+
+            viagem.iniciar(world, mission.viagem)
     # Equipamento inicial agora vem do kit por classe (app.engine.equipment.grant_starting_kit).
     return world
 
@@ -412,6 +416,10 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
 
                 if marco_bloqueado(world, key):
                     continue  # a identidade só se confirma por pistas, rendição ou queda (motor)
+                from app.engine import viagem
+
+                if viagem.marco_bloqueado(world, key):
+                    continue  # a chegada do navio é do motor (app/engine/viagem.py)
                 if not avancou:
                     continue  # ação trivial, sem teste nem combate vencido, não completa marco
                 accepted[key] = True

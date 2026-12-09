@@ -55,11 +55,11 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 - [ ] Fase 4: dados, tabuleiros e animações do motor (maestrias de arma, dados de vida, terreno, cobertura e luz como regras).
 
 ### 3. Pendências mapeadas nas fichas por obra
-- [ ] **Dom da Forma** (One Piece).
-- [ ] **Marca de Ambição** (One Piece).
-- [ ] **Navio/viagem como sistema** (O Corvo-Marinho como navio: tempo de viagem, encontros no caminho, tripulação como NPCs). Hoje o navio só existe dentro da campanha em grupo.
+- [x] **Dom da Forma** (One Piece) — PR #PRNUMC8. Fonte `dom_forma`: forma elástica, de brasa ou de areia (resistência e vantagem numa perícia); molhado o Dom dorme e na água funda o herói afunda. Vem da travessia "O fruto que não apodrece".
+- [x] **Marca de Ambição** (One Piece) — PR #PRNUMC8. Fonte `ambicao`: Vontade = proficiência por descanso longo; Ambição de Ver, de Ferro e de Coroa (nível 9+). Vem da travessia "O imediato partido" e da Capitã Benedita (instrutora).
+- [x] **Navio/viagem como sistema** (O Corvo-Marinho como navio: tempo de viagem, encontros no caminho, tripulação como NPCs) — PR #PRNUMC8. `app/engine/viagem.py`: dias de rota, encontros sorteados pelo motor, tripulação de 4 NPCs que ajuda uma vez cada, chegada marcada só pelo motor. Fora da campanha: 3 travessias solo (E, C e B) em `app/travessias.py`.
 - [x] **Anti-magia** — FEITO no PR #54 (`app/engine/antimagia.py`, Quebra-Encanto, Corte que Desfaz). Não recriar.
-- [ ] **Montante (arma de duas mãos)** — ficou para depois de combinar com a frente de itens (aviso do PR #54).
+- [x] **Montante (arma de duas mãos)** — PR #PRNUMC8. Espada grande do SRD 5.2 (2d6 cortante, duas mãos, pesada), 50 Runas, opção de arma inicial do Furioso e da Sentinela. O motor passou a rolar mais de um dado por arma (`qtdDados`).
 
 ### 4. Guilda do Arremate e rank (Fase 0 aprovada, motor do rank no `main` pelo PR #58)
 - [x] Fase 0: inventário, nome da Guilda, cronologia e tabela de rank aprovados.

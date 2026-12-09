@@ -49,7 +49,7 @@ def _servico(servico_id: str, preco: int, moeda: str = "runas") -> dict:
 # Preços do SRD 5.2 (em po) para as armas e o escudo; poções e casa como já eram.
 _ARSENAL_PORTO = [
     _oferta("adaga", 2), _oferta("bordao", 1), _oferta("maca", 5), _oferta("espada_curta", 10),
-    _oferta("espada_longa", 15), _oferta("rapieira", 25), _oferta("machado_grande", 30),
+    _oferta("espada_longa", 15), _oferta("rapieira", 25), _oferta("machado_grande", 30), _oferta("montante", 50),
     _oferta("arco_curto", 25), _oferta("arco_longo", 50), _oferta("besta_leve", 25),
     _oferta("besta_pesada", 50), _oferta("broquel", 10),
 ]

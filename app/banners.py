@@ -84,6 +84,8 @@ _PREVISTAS: dict[str, str] = {
     **{f"grupo-bastiao-{n}": f"grupo-bastiao-{n}.webp" for n in range(1, 4)},
     # Fase C6: 3 missões solo e 2 campanhas em grupo das Referências.
     **{m: f"{m}.webp" for m in ("missao-urna-da-companhia", "missao-familia-de-rufino", "missao-hora-que-se-repete")},
+    # Fase C8: travessias no Corvo-Marinho.
+    **{m: f"{m}.webp" for m in ("travessia-livro-de-contas", "travessia-fruto-que-nao-apodrece", "travessia-imediato-partido")},
     "grupo-resgate-da-re": "grupo-resgate-da-re.webp",
     **{f"grupo-re-{n}": f"grupo-re-{n}.webp" for n in range(1, 3)},
     "grupo-escadaria-doze-horas": "grupo-escadaria-doze-horas.webp",

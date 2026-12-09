@@ -97,7 +97,40 @@ FONTES: dict[str, dict] = {
                  "(uma mensagem curta a alguém conhecido) ou abrir passagem (uma porta selada por magia).",
         "comoUsar": "Escreva \"faço o rito do sino de proteção\" (ou de comunicação, de passagem).",
     },
+    # Fase C8 (pendências das fichas por obra). Mistura: o fruto que dá ao corpo uma forma e tira o mar de quem o
+    # come; o mito de que quem come a comida do outro mundo fica preso a ele; e a velha regra de que o que é
+    # encantado não atravessa água corrente.
+    "dom_forma": {
+        "nome": "Dom da Forma", "origem": "Avesso: fruto",
+        "descricao": "Você comeu um fruto do Avesso, e o corpo aprendeu uma forma. O preço é antigo: a água funda não o aceita mais.",
+        "regra": "Escolha a forma uma vez: Elástica (resistência a contundente, vantagem em Atletismo), de Brasa (resistência "
+                 "a fogo, vantagem em Intimidação) ou de Areia (resistência a perfurante, vantagem em Furtividade). Molhado, o "
+                 "Dom dorme. Em água funda você afunda: fica Impedido e Molhado.",
+        "comoUsar": "Escreva \"minha forma: elástica\" (ou brasa, areia) uma vez. O resto é automático.",
+    },
+    # Fase C8. Mistura: a vontade treinada que endurece o golpe e lê o ataque antes dele vir; o olhar de soberano
+    # das epopeias de conquista, que faz o exército inimigo hesitar; e a disciplina de quem conta cada gota de força.
+    "ambicao": {
+        "nome": "Marca de Ambição", "origem": "neutro: vontade",
+        "descricao": "A vontade, treinada até doer, vira uma força que os outros sentem.",
+        "regra": "Vontade = bônus de proficiência por descanso longo. Ambição de Ver (1): o próximo ataque contra você tem "
+                 "desvantagem. Ambição de Ferro (1): o próximo acerto ignora resistências e soma 1d6. Ambição de Coroa (2, "
+                 "nível 9 ou mais): cada inimigo ativo faz salvaguarda de Essência ou fica Amedrontado por 2 rodadas.",
+        "comoUsar": "Escreva \"ambição de ver\" ou \"ambição de ferro\" (sozinhas ou junto do ataque) ou \"ambição de coroa\".",
+    },
 }
+
+# Dom da Forma: cada forma dá uma resistência e uma perícia com vantagem (nada além disso).
+FORMAS_DOM = {
+    "elastica": {"nome": "Forma Elástica", "resistencia": "contundente", "pericia": "atletismo"},
+    "brasa": {"nome": "Forma de Brasa", "resistencia": "fogo", "pericia": "intimidacao"},
+    "areia": {"nome": "Forma de Areia", "resistencia": "perfurante", "pericia": "furtividade"},
+}
+AGUA_FUNDA = r"\b(nad\w*|mergulh\w*|a nado|pulo n[oa] (agua|rio|lago|poco|correnteza)|caio n[oa] (agua|rio|lago))\b"
+CUSTO_VER = 1
+CUSTO_FERRO = 1
+CUSTO_COROA = 2
+NIVEL_COROA = 9
 
 RESTRICOES_VOTO = {
     "quem_me_feriu": "só contra quem me feriu",
@@ -279,6 +312,106 @@ def invocar_eco(world: dict, sheet: dict, nome_eco: str = "") -> tuple[list[str]
 
 
 # ---------------------------------------------------------------- Forja do Preço e Rito do Sino
+
+# ---------------------------------------------------------------- Dom da Forma (Fase C8)
+
+def forma_do_dom(sheet: dict | None) -> dict | None:
+    """A forma escolhida, se o herói tem o Dom (None antes da escolha)."""
+    if not tem(sheet, "dom_forma"):
+        return None
+    return FORMAS_DOM.get(str((sheet or {}).get("domForma") or ""))
+
+
+def dom_ativo(world: dict, sheet: dict | None) -> dict | None:
+    """A forma vale agora? Molhado, o Dom dorme."""
+    forma = forma_do_dom(sheet)
+    return forma if forma and not cond.tem(world, "molhado") else None
+
+
+def escolher_forma(sheet: dict, folded: str) -> list[str]:
+    if forma_do_dom(sheet):
+        return [f"O Dom já tem forma: {forma_do_dom(sheet)['nome']}. Um fruto, uma forma."]
+    for fid, forma in FORMAS_DOM.items():
+        if fid in folded:
+            sheet["domForma"] = fid
+            return [f"🍎 Dom da Forma: o corpo aprende a {forma['nome']}. Resistência a {forma['resistencia']}; "
+                    f"vantagem em {forma['pericia'].capitalize()}. A água funda não o aceita mais."]
+    return ["Escolha a forma do Dom: elástica, brasa ou areia."]
+
+
+def agua_funda(world: dict, sheet: dict | None, folded: str) -> list[str]:
+    """O preço do Dom: em água funda o herói afunda (Impedido) e fica Molhado (o Dom dorme)."""
+    if not tem(sheet, "dom_forma") or not re.search(AGUA_FUNDA, folded):
+        return []
+    cond.aplicar(world, "impedido", 1)
+    cond.aplicar(world, "molhado", 3)
+    return ["🌊 O Dom da Forma pesa: na água funda você afunda como pedra. Impedido nesta rodada e Molhado (o Dom dorme)."]
+
+
+# ---------------------------------------------------------------- Marca de Ambição (Fase C8)
+
+def vontade_maxima(sheet: dict | None) -> int:
+    from app.engine.sheet import proficiency_bonus
+
+    return proficiency_bonus(sheet or {})
+
+
+def vontade(world: dict, sheet: dict) -> int:
+    return usos.restantes(world, sheet, "fonte:ambicao", vontade_maxima(sheet), "descanso_longo")
+
+
+def _gastar_vontade(world: dict, sheet: dict, custo: int) -> bool:
+    if vontade(world, sheet) < custo:
+        return False
+    for _ in range(custo):
+        usos.gastar(world, sheet, "fonte:ambicao", vontade_maxima(sheet), "descanso_longo")
+    return True
+
+
+def ambicao(world: dict, sheet: dict, tipo: str) -> list[str] | None:
+    """Ver e Ferro: preparam o próximo golpe (o motor aplica). Devolve a linha, ou a recusa."""
+    if not tem(sheet, "ambicao"):
+        return ["Você não tem a Marca de Ambição."]
+    custo = {"ver": CUSTO_VER, "ferro": CUSTO_FERRO}[tipo]
+    if not _gastar_vontade(world, sheet, custo):
+        return [f"Sem Vontade para a Ambição (volta no descanso longo; {vontade(world, sheet)} de {vontade_maxima(sheet)})."]
+    resto = f"Vontade {vontade(world, sheet)}/{vontade_maxima(sheet)}"
+    if tipo == "ver":
+        world["ambicaoVer"] = True
+        return [f"👁️ Ambição de Ver: você lê o próximo golpe antes de ele vir; o ataque seguinte contra você tem desvantagem ({resto})."]
+    world["ambicaoFerro"] = True
+    return [f"⚫ Ambição de Ferro: a vontade endurece o golpe; o próximo acerto ignora resistências e soma 1d6 ({resto})."]
+
+
+def ambicao_coroa(character, world: dict, sheet: dict, seed: str, inimigos: list[dict]) -> list[str]:
+    """Cada inimigo ativo faz salvaguarda de Essência (CD 8 + proficiência + Essência) ou fica Amedrontado 2 rodadas."""
+    from app.engine.combat import enemy_save_bonus
+    from app.engine.math import modifier
+    from app.engine.rng import anotar, roll_d20, roller
+    from app.engine.sheet import proficiency_bonus
+
+    if not tem(sheet, "ambicao"):
+        return ["Você não tem a Marca de Ambição."]
+    if int(sheet.get("nivel") or 1) < NIVEL_COROA:
+        return [f"A Ambição de Coroa só desperta no nível {NIVEL_COROA}."]
+    if not inimigos:
+        return ["A Ambição de Coroa precisa de inimigos diante de você."]
+    if not _gastar_vontade(world, sheet, CUSTO_COROA):
+        return [f"Sem Vontade para a Ambição de Coroa (custa {CUSTO_COROA}; {vontade(world, sheet)} de {vontade_maxima(sheet)})."]
+    cd = 8 + proficiency_bonus(sheet) + modifier(character.attributes.get("essencia", 10))
+    linhas = [f"👑 Ambição de Coroa (CD {cd}): a sua vontade pesa sobre todos ({vontade(world, sheet)}/{vontade_maxima(sheet)} de Vontade)."]
+    for i, alvo in enumerate(inimigos):
+        anotar(f"{seed}|coroa|{i}", nome=str(alvo.get("nome") or "o inimigo"))
+        # Chefe (inimigo final) resiste melhor: vantagem na salvaguarda.
+        _d, usado, _m = roll_d20(roller(f"{seed}|coroa|{i}"), bool(alvo.get("final")), False)
+        total = usado + enemy_save_bonus(alvo, "essencia")
+        if total >= cd:
+            linhas.append(f"  {alvo.get('nome') or 'Alvo'}: {total} — resiste.")
+        else:
+            cond.aplicar(alvo, "amedrontado", 2)
+            linhas.append(f"  {alvo.get('nome') or 'Alvo'}: {total} — hesita: Amedrontado (2 rodadas).")
+    return linhas
+
 
 def _material_na_mochila(world: dict) -> str:
     """Nome do primeiro material de forja na mochila (como está escrito no inventário), ou vazio."""
