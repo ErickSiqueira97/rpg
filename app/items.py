@@ -278,6 +278,19 @@ _EXTRAS = {
                      "Erguida diante de gente com medo, faz quem já ia fugir ficar mais uma cena. Uma vez por aventura.",
         "origem": ["campanha_grupo"], "mecanica": {},
     },
+    # Recompensas das campanhas em grupo da Fase C6 (só história: o narrador usa; sem efeito no motor).
+    "martelo_absolvido": {
+        "nome": "Martelo Absolvido", "categoria": "especial", "raridade": "raro", "empilhavel": False,
+        "descricao": "O martelo do Juiz-Mor, com o cabo rachado no dia em que a ré saiu livre. Batido na mesa diante de "
+                     "uma acusação, faz todos na sala ouvirem a defesa até o fim. Uma vez por aventura.",
+        "origem": ["campanha_grupo"], "mecanica": {},
+    },
+    "ponteiro_da_meia_noite": {
+        "nome": "Ponteiro da Meia-Noite", "categoria": "especial", "raridade": "lendario", "empilhavel": False,
+        "descricao": "O último ponteiro da Escadaria das Doze Horas, frio como metal de poço. Segurado diante de alguém, "
+                     "mostra ao herói a hora em que essa pessoa mais teve medo. Uma vez por aventura.",
+        "origem": ["campanha_grupo"], "mecanica": {},
+    },
     # Etapa 4 do plano de poderes. Poções por mundo (o Relento, a Aquarela e o Metrônomo).
     "agua_relento": {
         "nome": "Água do Relento", "categoria": "consumivel", "raridade": "incomum", "empilhavel": True,

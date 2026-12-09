@@ -31,6 +31,8 @@ Mesa de **2 a 6 heróis** na mesma história, para jogar junto na call do Discor
 | O Leilão da Casa Ponteiro | C | 6 | 2 | Duplo do Barão Ponteiro (dá corda a um guarda por rodada) | Máscara de Lance |
 | A Caçada do Cervo de Vidro | B | 9 | 2 | Ossian Verniz, o Mercador Desbotado (chama um caçador de aluguel por rodada) | Apito de Vidro |
 | O Cerco do Bastião Cinzento | A | 13 | 3 | Alferes Queimado (levanta um soldado de cinza por rodada) | Flâmula do Bastião |
+| O Resgate da Ré | D | 4 | 2 | Juiz-Mor Salústio Pena (chama um meirinho por rodada) | Martelo Absolvido |
+| A Escadaria das Doze Horas | S | 17 | 2 | Senhora da Última Hora (chama um eco de guardião por rodada) | Ponteiro da Meia-Noite |
 
 ### O Leilão da Casa Ponteiro (Fase C5)
 
@@ -56,6 +58,23 @@ Defesa de um forte na borda do Cinzário (`app/grupo_bastiao.py`). Fontes mistur
 - **Noite II, A brecha (nível 13):** as mesmas frentes, com escaladores na muralha e na cisterna. Chefe: Aríete Vivo, no portão. Decisão: destino dos prisioneiros da horda.
 - **Noite III, Até o amanhecer (nível 14):** frentes Muralha, Portão, Aldeia e Pátio do Estandarte. O Alferes Queimado levanta um soldado de cinza por rodada até cair. Decisão: destino do estandarte da horda.
 - **Recompensa:** Flâmula do Bastião (épica, só de história).
+
+### O Resgate da Ré e A Escadaria das Doze Horas (Fase C6)
+
+As duas campanhas da Fase 2 das Referências (`app/grupo_c6.py`), distintas das da Fase C5.
+
+- **O Resgate da Ré (rank D, noites nos níveis 4 e 5):** a invasão do tribunal para salvar uma condenada cujo juiz tramou tudo, misturada com a companheira que se entregou para salvar o grupo. Noite I: frentes Muro dos Escrivães, Arquivo Selado, Pátio das Sentenças e Celas de Baixo; o escrivão copiou os livros de contas do Juiz-Mor (NPC com segredo); chefe, o Carcereiro de Ferro; decisão, destino dos livros de contas. Noite II: frentes Ponte das Correntes, Torre do Sino, Salão do Tribunal e Porta Sem Volta; o Juiz-Mor chama um meirinho por rodada; decisão, destino do Juiz-Mor.
+- **A Escadaria das Doze Horas (rank S, noites nos níveis 17 e 18):** as doze casas com um guardião cada até a meia-noite, misturadas com o chefe de raide que muda a cada terço da vida (aqui só na narração; as regras do motor não mudam). Noite I: os seis primeiros patamares; a zeladora sabe quem são os guardiões (NPC com segredo); chefe, o Guardião da Sexta Hora; decisão, destino do guardião. Noite II: os seis últimos; a Senhora da Última Hora chama um eco de guardião por rodada; decisão, destino da escadaria.
+
+## Missões solo da Fase C6
+
+Três missões curtas (`app/missoes_c6.py`), no catálogo junto do Farol e do Livro do Sal, com NPC de segredo, chefe que pode ser vencido sem luta e decisão final:
+
+| Missão | Rank | Nível | Fontes (só esqueleto) | Chefe | Decisão |
+| --- | --- | --- | --- | --- | --- |
+| A urna da velha companhia | D | 4 | A jornada depois do fim, refazendo a rota da vitória; e a viagem para espalhar cinzas com um menino desconfiado | Sentinela de Pedra do Relento | Destino das cinzas de Celeste |
+| A família de Rufino Arado | C | 7 | A busca pela filha que revela o que o pai fez; e o guerreiro que largou a espada e recusa a velha companhia | Gaudêncio Ferrete | Destino da família de Rufino |
+| A hora que se repete | B | 10 | O mundo que é sonho de uma máquina; e o herói preso na mesma hora, que lembra enquanto os outros esquecem | Ponteiro Desperto | Destino do relógio que sonha |
 
 ## Discord
 

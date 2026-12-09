@@ -132,6 +132,7 @@ CATALOG: dict[str, MissionScript] = {STARTER.id: STARTER, SAL.id: SAL}
 # Os contratos da Guilda (app/contratos.py) entram neste mesmo catálogo: o módulo se registra ao carregar
 # (import simples, para funcionar em qualquer ordem de import).
 import app.contratos  # noqa: E402,F401
+import app.missoes_c6  # noqa: E402,F401
 
 
 def mission_by_id(script_id: str | None) -> MissionScript | None:
