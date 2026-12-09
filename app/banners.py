@@ -58,6 +58,8 @@ BANNERS_FIXOS: dict[str, dict] = {
 # O navegador desenha o banner gerado por baixo; a pintura cobre e, se não carregar, a gravura aparece.
 PASTA_IMAGENS = "/static/art/banners/"
 _DISCO = Path(__file__).resolve().parent.parent / "static" / "art" / "banners"
+# Fase C4: as sagas novas, cada uma com capa e 6 atos pintados.
+_SAGAS_C4 = ("cerco-de-urdume", "coroa-de-ferrugem")
 _PREVISTAS: dict[str, str] = {
     "cicatriz-do-multiverso": "cicatriz-do-multiverso.webp",
     **{f"cicatriz-do-multiverso:{n}": f"cicatriz-do-multiverso-{n}.webp" for n in range(1, 7)},
@@ -66,8 +68,8 @@ _PREVISTAS: dict[str, str] = {
     "cidade-sem-retrato": "cidade-sem-retrato.webp",
     **{f"cidade-sem-retrato:{n}": f"cidade-sem-retrato-{n}.webp" for n in range(1, 7)},
     # Fase C4: as 5 sagas novas, capa e atos (scripts/arte/banners_d4.py).
-    **{s: f"{s}.webp" for s in ("cerco-de-urdume",)},
-    **{f"{s}:{n}": f"{s}-{n}.webp" for s in ("cerco-de-urdume",) for n in range(1, 7)},
+    **{s: f"{s}.webp" for s in _SAGAS_C4},
+    **{f"{s}:{n}": f"{s}-{n}.webp" for s in _SAGAS_C4 for n in range(1, 7)},
     "farol-de-vespera": "farol-de-vespera.webp",
     "livro-do-sal": "livro-do-sal.webp",
     "grupo-corvo-marinho": "grupo-corvo-marinho.webp",
