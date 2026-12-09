@@ -23,6 +23,7 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 ### 1. Conteúdo para chegar ao nível 20 e ao rank S (plano de progressão aprovado)
 - [x] XP e Runas pelo rank da missão, com freio de nível (25%) e de repetição (50%, depois 10%), em `app/progressao.py` — PR #62.
 - [ ] 5 sagas novas, puxando os fios que a Saga 1 deixou (até o "A." do plano).
+  - [x] Saga 4 "O Cerco de Urdume" (rank C, níveis 5 a 8) — PR #81.
 - [ ] 3 campanhas em grupo novas.
 - [x] 14 contratos novos da Guilda, além dos contratos de rotina: 9 no PR #65 (de E até A) e 5 no PR #79 (2 B, 2 A e 1 S). O rank S ficou alcançável.
 - [x] Contratos de rotina: 120 contratos (4 modelos × 5 lugares × 6 ranks) em `app/rotina.py`, 3 por dia no quadro de cada herói, meio XP e meias Runas, só os 3 primeiros do dia pagam, sem contar para o rank — PR #64.
