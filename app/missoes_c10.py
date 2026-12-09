@@ -15,6 +15,10 @@ Fontes (só esqueleto e tropos, docs/referencias; o nome das obras fica só nest
   quer brigar.
   Teste do disfarce: não há túnel, maratona, cartão de licença nem menino de cem por cento. O exame é de mapa, num
   vale pintado que muda, e a liga recruta quem a examinadora reprova de propósito.
+- O torneio da taça rachada: o torneio numa terra hostil, com plateia inimiga e um organizador que é o vilão de
+  verdade; e a batalha em que invocadores trazem campeões do passado até sobrar um, por um prêmio corrompido.
+  Teste do disfarce: não há equipes de cinco, ilha, mestre de arte marcial, cálice dourado nem servos com classes.
+  Os campeões são ecos que o Rasgo devolve, e o organizador alimenta a taça com quem perde.
 """
 
 from __future__ import annotations
@@ -198,7 +202,67 @@ EXAME = MissionScript(
     ),
 )
 
-MISSOES_C10: tuple[MissionScript, ...] = (ESTALAGEM, CORREIO, EXAME)
+TORNEIO = MissionScript(
+    id="missao-torneio-da-taca-rachada",
+    kind="missao",
+    title="O torneio da taça rachada",
+    place="Arena do Fundo Rasgado, no Rasgo",
+    objective=(
+        "Lutar no torneio da Arena do Fundo Rasgado, descobrir o que acontece com os ecos que perdem e decidir o "
+        "destino da taça rachada."
+    ),
+    beats=(
+        "Um convite lacrado chama o protagonista para o torneio da Arena do Fundo Rasgado, num pedaço de mundo que o Rasgo arrancou e deixou boiando. Cada lutador recebe um patrono e luta ao lado de um eco: um campeão de outro tempo que o Rasgo devolveu sem memória. O prêmio é a taça rachada, que realiza um desejo.",
+        "A plateia torce contra quem vem de fora e joga pedras na areia. O eco do protagonista é um guerreiro sem rosto que só lembra de uma canção de ninar. Os ecos que perdem não saem da arena: somem na areia.",
+        "O organizador, o Barão Lázaro Taipa, recebe os lutadores com banquete e promete o desejo a quem vencer (NPC com segredo). Ele alimenta a taça com os ecos derrotados para nunca envelhecer, e a rachadura vaza: todo desejo feito nela volta torto.",
+        "Na final, o Barão manda o Eco do Campeão Sem Rosto, o mais antigo da arena, contra o protagonista. Pode ser enfrentado, acalmado cantando a canção de ninar que ele lembra, ou evitado se alguém quebrar a corrente que o prende à taça.",
+        "O protagonista decide o destino da taça rachada: quebrá-la e libertar os ecos presos, usar o desejo sabendo que volta torto, entregá-la à Guilda para ser estudada ou devolvê-la ao Rasgo junto com o Barão.",
+    ),
+    span="cerca de 12 a 14 turnos",
+    recommended_level=10,
+    rank_minimo="B",
+    final_enemy=("eco_campeao_sem_rosto", "Eco do Campeão Sem Rosto", 70, 16),
+    final_enemy_stats=(("ataque", 7), ("dado", 10), ("qtdDados", 2), ("danoMod", 4), ("tipoDano", "cortante"),
+                       ("resistencias", ("necrotico",))),
+    markers=(
+        ("taipaDescoberto", "O que acontece com os ecos que perdem descoberto", "narrativo"),
+        ("ecoSuperado", "Eco do Campeão Sem Rosto superado", "inimigo"),
+        ("destinoDaTaca", "Destino da taça rachada decidido", "final"),
+    ),
+    ambiente=(("luz", "penumbra"), ("cobertura", "parcial"), ("ruido", "alto")),
+    atores=(
+        {
+            "id": "taipa",
+            "perfil": "comerciante",
+            "nomePublico": "o anfitrião de casaca bordada",
+            "referencia": "anfitrião",
+            "nomeReal": "o Barão Lázaro Taipa, que alimenta a taça com os ecos",
+            "identidade": "organizador do torneio da Arena do Fundo Rasgado; alimenta a taça rachada com os ecos derrotados para nunca envelhecer, e por isso todo desejo feito nela volta torto",
+            "segredo": "o Barão venceu o primeiro torneio há trezentos anos e pediu para viver para sempre; o desejo voltou torto e ele só vive enquanto a taça come ecos",
+            "termos": ["taca rachada", "ecos derrotados", "nunca envelhecer"],
+            "locais": ["camarote", "banquete", "areia", "porao"],
+            "pistasParaIdentificar": 3,
+            "marcoAoIdentificar": "taipaDescoberto",
+            "pistas": [
+                {"id": "retrato", "metodo": "observar", "cd": 15, "peso": 1,
+                 "texto": "No salão do banquete, o retrato do primeiro campeão do torneio, pintado há trezentos anos, tem o rosto do anfitrião, sem uma ruga a menos."},
+                {"id": "porao", "metodo": "investigar", "cd": 16, "peso": 2,
+                 "texto": "No porão da arena, a taça rachada fica sobre um ralo de areia, e a areia que escorre dela tem a forma de mãos."},
+                {"id": "desejo", "metodo": "conversar", "cd": 16, "peso": 1,
+                 "texto": "Perguntado sobre o desejo dele, o anfitrião ri e diz 'eu já fiz o meu, e ainda estou pagando'."},
+                {"id": "areia", "metodo": "arredores", "cd": 15, "peso": 1,
+                 "texto": "Na areia da arena, onde os ecos sumiram, há marcas de arrasto que levam todas para o camarote do anfitrião."},
+            ],
+        },
+    ),
+    abertura=(
+        "Abra a missão no túnel de entrada da Arena do Fundo Rasgado, à noite, com a plateia gritando lá em cima, o "
+        "eco sem rosto ao lado do protagonista e o anfitrião erguendo a taça rachada no camarote. Não decida a ação do "
+        "protagonista."
+    ),
+)
+
+MISSOES_C10: tuple[MissionScript, ...] = (ESTALAGEM, CORREIO, EXAME, TORNEIO)
 
 for _missao in MISSOES_C10:
     CATALOG[_missao.id] = _missao
