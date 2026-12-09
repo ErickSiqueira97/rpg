@@ -115,14 +115,14 @@ def test_1a_cartao_do_ponto_da_saga_traz_estado_progresso_objetivos_e_requisito(
     assert ato1["rotuloEstado"] == "Em andamento" and ato1["progresso"] == {"atual": 1, "total": 4}
     assert [o["estado"] for o in ato1["objetivos"]].count("concluido") == 1
     assert ato1["acao"] == {"tipo": "abrirAto", "id": "cicatriz-ato-1"}  # "Ir para a aventura"
-    assert nos["ato-2"]["rotuloEstado"] == "Bloqueado" and nos["ato-2"]["requisito"] == "Conclua o Ato I"
-    assert nos["ato-3"]["requisito"] == "Conclua o Ato II"
+    assert nos["ato-2"]["rotuloEstado"] == "Bloqueado" and nos["ato-2"]["requisito"] == "Conclua o Ato 1"
+    assert nos["ato-3"]["requisito"] == "Conclua o Ato 2"
     # Lugar visível ligado ao ato jogável: estado em texto (não "Pendente"), progresso e a mesma aventura.
     vespera = nos["local-vespera"]
     assert vespera["rotuloEstado"] == "Em andamento" and vespera["progresso"] == {"atual": 1, "total": 4}
-    assert vespera["acao"]["tipo"] == "abrirAto" and vespera["subtitulo"].startswith("Ato I")
+    assert vespera["acao"]["tipo"] == "abrirAto" and vespera["subtitulo"].startswith("Ato 1")
     assert nos["local-farol"]["rotuloEstado"] == "Bloqueado" and nos["local-farol"]["requisito"].startswith("Conclua o Ato")
-    assert nos["local-poco"]["requisito"] == "Conclua o Ato I"  # sob a névoa: diz o que abre o lugar
+    assert nos["local-poco"]["requisito"] == "Conclua o Ato 1"  # sob a névoa: diz o que abre o lugar
     assert "Pendente" not in {n["rotuloEstado"] for n in mapa["nos"]}
     assert mapa["resumo"].startswith("1 de 6 atos disponível")
 

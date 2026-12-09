@@ -48,6 +48,17 @@
     return Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }
 
+  // Título do cartão (D3): palavra com hífen ("Corvo-Marinho") não quebra no hífen; quebra entre palavras.
+  function tituloSemQuebra(texto, tag, classe) {
+    var t = h(tag || "h3", classe || "carta-titulo");
+    String(texto || "").split(/(\S+-\S+)/).forEach(function (parte) {
+      if (!parte) return;
+      if (/^\S+-\S+$/.test(parte)) t.append(h("span", "sem-quebra", parte));
+      else t.append(document.createTextNode(parte));
+    });
+    return t;
+  }
+
   function montar(host, o) {
     var itens = o.itens || [];
     var total = itens.length;
@@ -209,7 +220,7 @@
   // Cartão grande: capa com selo de rank e status (névoa se bloqueado), nome, números, uma linha
   // (próximo passo ou recompensa), a trava com o rank exigido e o que falta, e o botão de ação.
   // o: { titulo, antes, banner, status, rank, rankMinimo, faltam, numeros, linha (ou linhas: [...]), acao: {texto, aoClicar},
-  //      desbloquear: {texto, aoClicar} (só no bloqueado), detalhes: fn, detalhesId }
+  //      desbloquear: {texto, aoClicar} (só no bloqueado), detalhes: fn, detalhesId, rotuloStatus (troca o texto do selo) }
   function carta(o) {
     var art = h("article", "carta-carrossel");
     art.dataset.status = o.status;
@@ -225,16 +236,16 @@
       selo.setAttribute("aria-label", "Rank " + o.rank);
       capa.append(selo);
     }
-    capa.append(h("span", "carta-status", ROTULO_STATUS[o.status] || ""));
+    capa.append(h("span", "carta-status", o.rotuloStatus || ROTULO_STATUS[o.status] || ""));
     if (o.status === "bloqueada") capa.append(h("span", "carta-nevoa"));
     art.append(capa);
     var corpo = h("div", "carta-corpo");
     if (o.antes) corpo.append(h("p", "carta-antes", o.antes));
-    corpo.append(h("h3", "carta-titulo", o.titulo));
+    corpo.append(tituloSemQuebra(o.titulo));
     var numeros = h("p", "carta-numeros");
     (o.numeros || []).filter(Boolean).forEach(function (n) { numeros.append(h("span", null, n)); });
     corpo.append(numeros);
-    (o.linhas || [o.linha]).filter(Boolean).forEach(function (l) { corpo.append(h("p", "carta-linha", l)); });
+    (o.linhas || [o.linha]).filter(Boolean).forEach(function (l) { corpo.append(tituloSemQuebra(l, "p", "carta-linha")); });
     if (o.status === "bloqueada") {
       var trava = h("div", "carta-trava");
       trava.append(h("p", "carta-trava-titulo", o.rankMinimo ? "Rank " + o.rankMinimo + " exigido" : "Ainda sob a névoa"));

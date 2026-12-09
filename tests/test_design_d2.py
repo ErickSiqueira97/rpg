@@ -13,7 +13,8 @@ D2 = CSS.split("Fase D2 — simetria do lobby")[1]
 
 
 def test_barra_de_cima_com_o_mesmo_losango_e_a_mesma_altura():
-    assert "body:has(#lobby:not([hidden])) > .barra-superior .botao-loja::before,\nbody:has(#lobby:not([hidden])) > .barra-superior .aparencia > summary::before {" in D2
+    # D3: a mesma regra vale para a barra de cima em todas as telas (lobby e missão).
+    assert "body > .barra-superior .botao-loja::before,\nbody > .barra-superior .aparencia > summary::before {" in D2
     assert "width: 0.6rem; height: 0.6rem;" in D2
     assert "min-height: var(--botao-altura)" in D2.split(".barra-superior .aparencia > summary {")[1].split("}")[0]
 
