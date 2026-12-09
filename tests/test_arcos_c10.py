@@ -14,6 +14,8 @@ from tests.test_fase1_sagas_api import dados_no_maximo  # noqa: F401
 SOLO_C10 = {
     "missao-estalagem-nomes-riscados": (
         "C", 7, "Decido queimar o livro de hóspedes e devolver todos os nomes.", "Cinzário"),
+    "missao-correio-que-entrega-ontem": (
+        "A", 13, "Decido lacrar a caixa velha para sempre e deixar as cartas com o Mastim.", "Metrônomo"),
 }
 # Vocabulário de mar no título (no máximo 1 em 5 nomes) e títulos já usados nas fases anteriores.
 MAR = ("mar", "mare", "porto", "navio", "sal", "onda", "barco")
@@ -34,7 +36,7 @@ def test_titulos_novos_sem_repetir_e_sem_mar():
 
 
 def test_nome_de_obra_nao_aparece_no_jogo():
-    proibidos = ("caderno da morte", "shinigami", "kira", "chihiro", "yubaba", "death note")
+    proibidos = ("caderno da morte", "shinigami", "kira", "chihiro", "yubaba", "death note", "steins", "geralt", "micro-ondas", "laboratorio")
     for m in MISSOES_C10:
         texto = c5._fold(" ".join((m.title, m.place, m.objective, *m.beats, m.abertura, str(m.atores))))
         assert not any(p in texto for p in proibidos), m.id
