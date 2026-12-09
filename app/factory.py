@@ -755,6 +755,14 @@ def create_app(
             return _erro(404, "nao_encontrado", "Comerciante desconhecido.")
         return vitrine(comerciante_id)
 
+    @app.get("/api/bestiario")
+    async def bestiario(request: Request):
+        """Bestiário (C1): ficha das criaturas que o motor registrou como encontradas; as outras vêm como "?"."""
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        return store.bestiario(user.id)
+
     @app.get("/api/carteira")
     async def carteira(request: Request):
         """Saldo e histórico: Runas da ficha escolhida e Diamantes da conta."""

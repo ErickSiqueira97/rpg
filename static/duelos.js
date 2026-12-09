@@ -859,15 +859,17 @@
     }
   }
 
+  // Abas do seu perfil: Perfil, Bestiário (C1) e Editar perfil.
+  const ABAS_PERFIL = { ver: ["#perfil-tab-ver", "#perfil-painel-ver"], bestiario: ["#perfil-tab-bestiario", "#perfil-bestiario"],
+    editar: ["#perfil-tab-editar", "#perfil-editar"] };
   function abaPerfil(qual) {
-    const editar = qual === "editar";
-    $("#perfil-tab-ver").setAttribute("aria-selected", editar ? "false" : "true");
-    $("#perfil-tab-editar").setAttribute("aria-selected", editar ? "true" : "false");
-    $("#perfil-painel-ver").hidden = editar;
-    $("#perfil-editar").hidden = !editar;
+    Object.entries(ABAS_PERFIL).forEach(([nome, [aba, painel]]) => {
+      $(aba).setAttribute("aria-selected", nome === qual ? "true" : "false");
+      $(painel).hidden = nome !== qual;
+    });
+    if (qual === "bestiario" && window.rpgBestiario) rpgBestiario.carregar();
   }
-  $("#perfil-tab-ver").addEventListener("click", () => abaPerfil("ver"));
-  $("#perfil-tab-editar").addEventListener("click", () => abaPerfil("editar"));
+  Object.keys(ABAS_PERFIL).forEach((nome) => $(ABAS_PERFIL[nome][0]).addEventListener("click", () => abaPerfil(nome)));
 
   $("#perfil-editar").addEventListener("submit", async (event) => {
     event.preventDefault();
