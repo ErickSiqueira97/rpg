@@ -1,0 +1,46 @@
+{
+  "id": "missao-urdume-ato-3",
+  "roteiroId": "urdume-ato-3",
+  "lugar": "Portão de Fora",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Portão de Fora",
+    "x": 500,
+    "y": 80,
+    "titulo": "Rua da Cardadeira"
+  },
+  "objetivos": [
+    {
+      "marco": "teodoroOuvido",
+      "subtitulo": "Diante do portão",
+      "x": 300,
+      "y": 240,
+      "pendente": "Ouvir o Desfiado que diz o nome"
+    },
+    {
+      "marco": "escrivaIdentificada",
+      "subtitulo": "Mesa do Livro dos Anos",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir quem apaga os nomes do Livro dos Anos"
+    },
+    {
+      "marco": "sentinelaSuperada",
+      "subtitulo": "Pátio do portão",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pela Sentinela de Fio-Duro"
+    },
+    {
+      "marco": "destinoDeTeodoro",
+      "subtitulo": "Casa nove",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino de Teodoro"
+    }
+  ]
+}

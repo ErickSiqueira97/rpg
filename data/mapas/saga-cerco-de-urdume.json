@@ -1,0 +1,137 @@
+{
+  "id": "saga-cerco-de-urdume",
+  "sagaId": "cerco-de-urdume",
+  "lugar": "Urdume",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "fundo": "/static/art/mapa-local.svg?v=3",
+  "letreiros": [
+    {
+      "texto": "Carta de",
+      "x": 576,
+      "y": 52,
+      "estilo": "subtitulo"
+    },
+    {
+      "texto": "Urdume",
+      "x": 576,
+      "y": 74,
+      "estilo": "titulo"
+    },
+    {
+      "texto": "Planície Cardada",
+      "x": 250,
+      "y": 470,
+      "estilo": "terra",
+      "rot": -3
+    },
+    {
+      "texto": "Léguas",
+      "x": 476,
+      "y": 663,
+      "estilo": "escala"
+    }
+  ],
+  "locais": [
+    {
+      "id": "anel_dentro",
+      "titulo": "Anel de Dentro",
+      "x": 480,
+      "y": 420,
+      "revelaNoAto": null,
+      "icone": "cidade"
+    },
+    {
+      "id": "planicie",
+      "titulo": "Planície Cardada",
+      "x": 220,
+      "y": 600,
+      "revelaNoAto": 2,
+      "icone": "poco"
+    },
+    {
+      "id": "portao",
+      "titulo": "Portão de Fora",
+      "x": 700,
+      "y": 520,
+      "revelaNoAto": 3,
+      "icone": "cidade"
+    },
+    {
+      "id": "adega",
+      "titulo": "Adega do Novelo",
+      "x": 560,
+      "y": 300,
+      "revelaNoAto": 4,
+      "icone": "poco"
+    },
+    {
+      "id": "anel_meio",
+      "titulo": "Anel do Meio",
+      "x": 780,
+      "y": 250,
+      "revelaNoAto": 5,
+      "icone": "cidade"
+    },
+    {
+      "id": "praca",
+      "titulo": "Praça do Fuso",
+      "x": 470,
+      "y": 180,
+      "revelaNoAto": 6,
+      "icone": "no"
+    }
+  ],
+  "atos": [
+    {
+      "numero": 1,
+      "x": 520,
+      "y": 460,
+      "locais": [
+        "anel_dentro"
+      ]
+    },
+    {
+      "numero": 2,
+      "x": 270,
+      "y": 560,
+      "locais": [
+        "planicie"
+      ]
+    },
+    {
+      "numero": 3,
+      "x": 730,
+      "y": 470,
+      "locais": [
+        "portao"
+      ]
+    },
+    {
+      "numero": 4,
+      "x": 600,
+      "y": 330,
+      "locais": [
+        "adega"
+      ]
+    },
+    {
+      "numero": 5,
+      "x": 800,
+      "y": 300,
+      "locais": [
+        "anel_meio"
+      ]
+    },
+    {
+      "numero": 6,
+      "x": 500,
+      "y": 220,
+      "locais": [
+        "praca"
+      ]
+    }
+  ]
+}

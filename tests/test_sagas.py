@@ -199,14 +199,14 @@ async def test_ato_2_pela_api_herda_memoria_e_consequencias(tmp_path):
 # --------------------------------------------------------------------------- saga inteira jogável e interligada
 
 
-from app.sagas import ATOS, ELENCO, GRUPOS  # noqa: E402
+from app.sagas import ATOS, ELENCO, GRUPOS, SAGAS  # noqa: E402
 
 
 def test_seis_atos_jogaveis_e_referencias_consistentes():
     assert [a.script is not None for a in CICATRIZ.atos] == [True] * 6
-    # ATOS junta os atos de todas as sagas (Cicatriz, Colmeia e Retrato: 6 cada).
+    # ATOS junta os atos de todas as sagas (6 cada).
     assert len([rid for rid in ATOS if rid.startswith("cicatriz-")]) == 6
-    assert len(ATOS) == 18
+    assert len(ATOS) == 6 * len(SAGAS)
     marcas_anteriores: set[str] = set()
     for ato in CICATRIZ.atos:
         for regra in ato.entrada:

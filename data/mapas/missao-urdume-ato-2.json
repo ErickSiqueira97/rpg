@@ -1,0 +1,46 @@
+{
+  "id": "missao-urdume-ato-2",
+  "roteiroId": "urdume-ato-2",
+  "lugar": "Planície Cardada",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Planície Cardada",
+    "x": 500,
+    "y": 80,
+    "titulo": "Portão da patrulha"
+  },
+  "objetivos": [
+    {
+      "marco": "planicieCruzada",
+      "subtitulo": "Campo de lã",
+      "x": 300,
+      "y": 240,
+      "pendente": "Cruzar a Planície Cardada"
+    },
+    {
+      "marco": "sargentoIdentificado",
+      "subtitulo": "Pedra do pão",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir o que o sargento esconde"
+    },
+    {
+      "marco": "noveloSuperado",
+      "subtitulo": "Trilha do Novelo",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pelo Novelo Errante"
+    },
+    {
+      "marco": "destinoDoFio",
+      "subtitulo": "Clareira cinzenta",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino do fio de nome"
+    }
+  ]
+}

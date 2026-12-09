@@ -202,6 +202,20 @@ _CONJUNTO_COMPASSO = [
         "Casaco da Casa das Horas, forrado com mostradores parados.", "", [_salv("agilidade")]),
 ]
 EQUIPMENT.update({peca["id"]: peca for peca in _CONJUNTO_COMPASSO})
+# Fase C4: recompensas das 5 sagas novas. Só vêm da história (nunca da loja). A raridade marca a coleção,
+# não o número: cada peça dá +1 numa perícia ou salvaguarda, como os conjuntos das Sagas 2 e 3.
+# Malha de Urdume (O Cerco de Urdume): uma peça por ato, do III ao VI.
+_CONJUNTO_URDUME = [
+    _pc("capuz_urdume", "o capuz de urdume", "cabeca", "malha_urdume",
+        "Capuz tricotado com linha da muralha: abafa o barulho de quem anda por perto.", "capuz", [_per("percepcao")]),
+    _pc("luvas_urdume", "as luvas de urdume", "maos", "malha_urdume",
+        "Luvas de tecelã, com a ponta dos dedos gasta de puxar fio.", "", [_per("prestidigitacao")]),
+    _pc("botas_urdume", "as botas de urdume", "pes", "malha_urdume",
+        "Botas forradas de lã da Planície Cardada: não deixam rastro na lã.", "", [_per("sobrevivencia")]),
+    _pc("manto_urdume", "o manto de urdume", "manto", "malha_urdume",
+        "Retalho da muralha desfeita, costurado em manto: ainda está morno.", "", [_salv("vigor")]),
+]
+EQUIPMENT.update({peca["id"]: peca for peca in _CONJUNTO_URDUME})
 EQUIPMENT.update({
     # A Cidade Sem Retrato, Ato II: armadura leve que borra o contorno de quem a veste.
     "gibao_borrao": {"id": "gibao_borrao", "nome": "o Gibão de Borrão", "slot": "armadura", "tipoArmadura": "leve",
@@ -262,6 +276,10 @@ CONJUNTOS = {
                         "descricao": "Roupas de quem marca o tempo do grupo: ninguém começa a luta antes de você.",
                         "bonus": {2: [{"tipo": "iniciativa", "bonus": 1}],
                                   4: [{"tipo": "iniciativa", "bonus": 1}, _vant("investigacao")]}},
+    "malha_urdume": {"id": "malha_urdume", "pensadoPara": ["sentinela", "cacador"], "nome": "Malha de Urdume", "raridade": "raro",
+                     "soHistoria": True,
+                     "descricao": "Lã da muralha de Urdume: quem a veste aguenta o que desfia os outros.",
+                     "bonus": {2: [_salv("vigor")], 4: [_resist("necrotico"), _vant("sobrevivencia")]}},
     "engenho_latao": {"id": "engenho_latao", "pensadoPara": ["artifice", "alquimista"], "nome": "Engenho de Latão", "raridade": "incomum",
                       "descricao": "Traje de oficina: cada bolso guarda uma ferramenta e uma ideia.",
                       "bonus": {2: [_per("investigacao")], 4: [_resist("acido")], 5: [_salv("intelecto")]}},

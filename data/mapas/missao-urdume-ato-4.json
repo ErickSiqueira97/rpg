@@ -1,0 +1,46 @@
+{
+  "id": "missao-urdume-ato-4",
+  "roteiroId": "urdume-ato-4",
+  "lugar": "Adega do Novelo",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Adega do Novelo",
+    "x": 500,
+    "y": 80,
+    "titulo": "Porta da adega"
+  },
+  "objetivos": [
+    {
+      "marco": "adegaAlcancada",
+      "subtitulo": "Corredor dos carretéis",
+      "x": 300,
+      "y": 240,
+      "pendente": "Descer à Adega do Novelo"
+    },
+    {
+      "marco": "cartasIdentificadas",
+      "subtitulo": "Canto da fiandeira",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir de onde vêm as cartas"
+    },
+    {
+      "marco": "guardiaSuperada",
+      "subtitulo": "Fuso grande",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pela Guardiã do Livro"
+    },
+    {
+      "marco": "destinoDoRol",
+      "subtitulo": "Mesa do Livro dos Anos",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino do Livro dos Anos"
+    }
+  ]
+}

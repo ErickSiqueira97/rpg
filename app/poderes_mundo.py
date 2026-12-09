@@ -133,6 +133,11 @@ RECOMPENSAS_PODER = {
     "retrato-ato-4": {"poderes": [], "itens": ["Manual da Moldura"]},
     "retrato-ato-5": {"poderes": [], "itens": ["a Moldura que Prende"]},
     "retrato-ato-6": {"poderes": [], "itens": ["Sexta Porta"]},
+    # Saga 4: O Cerco de Urdume (a Malha de Urdume, peça a peça, só por história)
+    "urdume-ato-3": {"poderes": [], "itens": ["o capuz de urdume"]},
+    "urdume-ato-4": {"poderes": [], "itens": ["as luvas de urdume"]},
+    "urdume-ato-5": {"poderes": [], "itens": ["as botas de urdume"]},
+    "urdume-ato-6": {"poderes": [], "itens": ["o manto de urdume"]},
 }
 
 
