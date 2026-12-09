@@ -2,7 +2,7 @@
 
 O Claude deve ler este arquivo no início de cada fase nova, antes de propor conteúdo, e atualizá-lo no mesmo PR em que entregar algo — marcando o item como feito e apontando o PR.
 
-Última atualização: 2026-12-08, com base no `main` até o PR #74.
+Última atualização: 2026-12-08, com base no `main` até o PR #75.
 
 ## O que já existe (não recriar, não duplicar)
 
@@ -61,7 +61,11 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 
 ### 5b. Design: simetria no desktop e no celular (plano completo de 08/12, Parte A)
 - [x] Fase D1: sistema de design (9 regras em `docs/ux/sistema-de-design.md`), sugestões da cena inteiras no celular, cada missão com o próprio objetivo na preparação, bloqueio único (saga, ato ou missão bloqueada nunca mostra Jogar, nem no mapa) e a faixa "Guilda do Arremate" a 1 toque do lobby — PR #74.
-- [ ] Fase D2: simetria do lobby, hub, Mochila e criação livre.
+- [x] Fase D2: simetria do lobby, hub, Mochila e criação livre — PR #75:
+  - topo e barra de cima no padrão único, "Novo personagem" inteiro;
+  - Mochila com caixas iguais;
+  - criação com etapas 1–5, descrições inteiras e a raça e a classe do arquétipo à vista.
+  - Pendente: gravura de raça para o outro corpo. Sem ela, o retrato cai no estudo neutro; o plano é gerar essas gravuras junto com a D4.
 - [ ] Fase D3: simetria de Saga, Aventuras (vira carrossel), Campanha, missão, mapa, Duelos, Amigos e Perfil.
 - [ ] Fase D4: imagem própria para cada missão da Guilda (13 de 15 não batem; nenhuma imagem repetida).
 
