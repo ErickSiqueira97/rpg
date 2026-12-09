@@ -28,7 +28,7 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 - [x] Contratos de rotina: 120 contratos (4 modelos × 5 lugares × 6 ranks) em `app/rotina.py`, 3 por dia no quadro de cada herói, meio XP e meias Runas, só os 3 primeiros do dia pagam, sem contar para o rank — PR #64.
 - [x] Técnicas dos círculos altos: 3, 4 e 5 em cada Via e na Energia (30 técnicas; o teto do jogo é o círculo 5, não o 9) — PR #67.
 - [x] Marcos de classe nos níveis 5 e 9 (30 marcos, efeito aplicado pelo motor) — PR #69.
-- [ ] Marcos de classe nos níveis 11, 14 e 20.
+- [x] Marcos de classe nos níveis 11, 14 e 20 (45 marcos, efeito aplicado pelo motor) — PR #80.
 
 ### 2. Fases do prompt de Referências que ainda não viraram código
 - [ ] Fase 2: 3 missões solo novas e 2 campanhas em grupo novas (podem se sobrepor ao item 1 — o inventário da Fase 0 decide o que conta duas vezes e o que é item distinto).
@@ -86,6 +86,10 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 - [x] Fase C2: os 5 contratos que faltavam, com rank S — PR #79:
   - O lote sem mundo e O caderno de cinzas (B), Cartas ao ontem e A estalagem dos sem-nome (A), A caçada do Rasgo (S);
   - jornada de E até S pela API em `tests/test_guilda_jornada.py`; conta em `docs/guilda-balanceamento.md`.
+- [x] Fase C3: marcos de classe nos níveis 11, 14 e 20 — PR #80:
+  - 45 marcos em `app/marcos_classe.py`, com os mesmos tipos dos marcos de 5 e 9;
+  - os tetos do nível continuam valendo, e o crítico de marco nunca fica abaixo de 18;
+  - a ficha antiga recebe os marcos pelo nível, sem migração.
 
 ### 6. Arcos das Referências ainda não usados (69 de 75)
 Usados até agora: A Grande Contenção, A Colmeia de Sal, O Resgate no Cinzário, As Doze Torres do Metrônomo, Os Cacos do Primeiro Farol, As Sete Portas.
