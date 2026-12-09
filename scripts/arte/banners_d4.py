@@ -25,6 +25,7 @@ PALETA = {
     "aquarela": "washed-out watercolor tones of faded rose, pale teal and ochre, ink bleeding into mist, melancholic",
     "metronomo": "palette of tarnished bronze, brass and smoky umber, ticking gears, warm furnace light, dust in the air",
     "rasgo": "palette of black, deep crimson and molten red, a glowing tear of light splitting the sky, sparks and smoke",
+    "gume": "palette of rust red, cold iron grey and dirty snow white, smoke from forges, grey ash snow falling",
     "urdume": "palette of ash grey wool, dull ivory and dried-blood red thread, pale moonlight, loose fibers drifting in the wind",
 }
 
@@ -131,6 +132,35 @@ PROMPTS: dict[str, str] = {
         "a town square where three rings of woven walls have been pulled into a single knot as tall as a cathedral",
         "Through gaps in the pulsing knot other worlds flicker, a glass tower, a clock, a painted sky; a woman bound in "
         "the thread at its heart opens her arms, and a folded letter hangs from a strand.", "urdume", "sword lowered"),
+    # Fase C4, Saga 5: A Coroa de Ferrugem.
+    "coroa-de-ferrugem": _p(
+        "a kingdom of iron valleys under a red sky, two rival castles on opposite ridges and a mercenary camp between them",
+        "In the middle, a crater smokes where a crown of red rusted iron glows on a rock, and grey ash snow drifts down "
+        "from northern mountains.", "gume"),
+    "coroa-de-ferrugem-1": _p(
+        "a mercenary camp at dusk, campfires, tents and a tall red banner on a pole",
+        "A charismatic woman captain in red-scarfed armor raises a cup among her soldiers, while a young banner-bearer "
+        "slips into a map tent in the background.", "gume", "spear resting on the shoulder"),
+    "coroa-de-ferrugem-2": _p(
+        "a castle on a high iron valley under siege, a small town clinging to its walls",
+        "At the gate, an empty suit of armor filled with glowing molten iron, taller than a man, blocks the way while "
+        "a messenger with a white flag descends the road.", "gume", "shield raised"),
+    "coroa-de-ferrugem-3": _p(
+        "a smoking crater in a forest whose trees have bark of iron, the ground turned to rust",
+        "At the bottom a rusted iron crown glows on a rock, and a hollow figure of rust shaped like an old king rises "
+        "from the ground to guard it; banners of two houses on the horizon.", "gume", "sword drawn"),
+    "coroa-de-ferrugem-4": _p(
+        "a mountain pass in the north under falling warm grey ash snow, refugees with furs coming down",
+        "Pieces of calendars, small bells and toys fall with the snow, and a knight in cracked frost armor who does not "
+        "know what year it is stands in the mouth of the pass.", "gume", "torch raised"),
+    "coroa-de-ferrugem-5": _p(
+        "a great feast hall of anvils and iron pillars, a long table with two noble houses and mercenaries",
+        "A goblet falls, a guest collapses, the iron doors close by themselves, and an executioner in red armor walks in "
+        "with a heavy blade.", "gume", "hand on the hilt"),
+    "coroa-de-ferrugem-6": _p(
+        "a vast underground forge under a red eclipse seen through a shaft, a river of molten iron",
+        "Soldiers in red cloaks walk toward a giant crucible pulled by their own armor, and in the middle a woman "
+        "wearing the rusted crown, half turned to iron, raises her arms.", "gume", "sword lowered"),
 }
 
 MUNDOS = {

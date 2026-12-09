@@ -216,6 +216,18 @@ _CONJUNTO_URDUME = [
         "Retalho da muralha desfeita, costurado em manto: ainda está morno.", "", [_salv("vigor")]),
 ]
 EQUIPMENT.update({peca["id"]: peca for peca in _CONJUNTO_URDUME})
+# Arnês do Fio Rubro (A Coroa de Ferrugem): uma peça por ato, do III ao VI.
+_CONJUNTO_ARNES_FIO_RUBRO = [
+    _pc("elmo_fio_rubro", "o elmo do fio rubro", "cabeca", "arnes_fio_rubro",
+        "Elmo da Companhia com uma fita vermelha amarrada na viseira, uma por batalha vencida.", "", [_per("intimidacao")]),
+    _pc("bracadeiras_fio_rubro", "as braçadeiras do fio rubro", "maos", "arnes_fio_rubro",
+        "Braçadeiras de couro tingido, gastas onde a lança encosta.", "", [_per("atletismo")]),
+    _pc("grevas_fio_rubro", "as grevas do fio rubro", "pes", "arnes_fio_rubro",
+        "Grevas de marcha que já cruzaram todos os vales do Gume.", "", [_per("sobrevivencia")]),
+    _pc("capa_fio_rubro", "a capa do fio rubro", "manto", "arnes_fio_rubro",
+        "Capa vermelha da Companhia, remendada com fio de cada soldado que caiu.", "", [_salv("forca")]),
+]
+EQUIPMENT.update({peca["id"]: peca for peca in _CONJUNTO_ARNES_FIO_RUBRO})
 EQUIPMENT.update({
     # A Cidade Sem Retrato, Ato II: armadura leve que borra o contorno de quem a veste.
     "gibao_borrao": {"id": "gibao_borrao", "nome": "o Gibão de Borrão", "slot": "armadura", "tipoArmadura": "leve",
@@ -280,6 +292,10 @@ CONJUNTOS = {
                      "soHistoria": True,
                      "descricao": "Lã da muralha de Urdume: quem a veste aguenta o que desfia os outros.",
                      "bonus": {2: [_salv("vigor")], 4: [_resist("necrotico"), _vant("sobrevivencia")]}},
+    "arnes_fio_rubro": {"id": "arnes_fio_rubro", "pensadoPara": ["espadachim", "furioso"], "nome": "Arnês do Fio Rubro", "raridade": "raro",
+                     "soHistoria": True,
+                     "descricao": "O arnês de quem marchou com a Companhia: pesa menos quando se luta ao lado de alguém.",
+                     "bonus": {2: [_salv("forca")], 4: [_resist("frio"), _vant("atletismo")]}},
     "engenho_latao": {"id": "engenho_latao", "pensadoPara": ["artifice", "alquimista"], "nome": "Engenho de Latão", "raridade": "incomum",
                       "descricao": "Traje de oficina: cada bolso guarda uma ferramenta e uma ideia.",
                       "bonus": {2: [_per("investigacao")], 4: [_resist("acido")], 5: [_salv("intelecto")]}},

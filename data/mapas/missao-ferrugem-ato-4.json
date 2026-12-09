@@ -1,0 +1,46 @@
+{
+  "id": "missao-ferrugem-ato-4",
+  "roteiroId": "ferrugem-ato-4",
+  "lugar": "Passo da Geada",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Passo da Geada",
+    "x": 500,
+    "y": 80,
+    "titulo": "Estrada do norte"
+  },
+  "objetivos": [
+    {
+      "marco": "passoAlcancado",
+      "subtitulo": "Neve cinza",
+      "x": 300,
+      "y": 240,
+      "pendente": "Subir ao Passo da Geada"
+    },
+    {
+      "marco": "videnteIdentificada",
+      "subtitulo": "Fogueira do Norte",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir de onde vem a neve"
+    },
+    {
+      "marco": "geadaSuperada",
+      "subtitulo": "Boca do passo",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pelo Cavaleiro de Geada Futura"
+    },
+    {
+      "marco": "destinoDaTregua",
+      "subtitulo": "Acampamento do Norte",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino da trégua"
+    }
+  ]
+}

@@ -23,6 +23,7 @@ from tests.test_fase1_sagas_api import _jogar_saga, dados_no_maximo  # noqa: F40
 # saga -> (rank mínimo, nível do Ato 1, nível do Ato 6, conjunto de recompensa, mundo no bestiário)
 NOVAS = {
     "cerco-de-urdume": ("C", 5, 8, "malha_urdume", "Urdume"),
+    "coroa-de-ferrugem": ("B", 8, 11, "arnes_fio_rubro", "Gume"),
 }
 
 _MAR = ("sal", "mare", "mar", "farol", "conves", "gaivota", "porto", "cais", "onda", "naufrago", "praia", "sereia",
@@ -164,3 +165,27 @@ async def test_saga_nova_trava_para_rank_abaixo_do_pedido(tmp_path):
             assert r.status_code == 409, (sid, r.text)
             assert r.json()["codigo"] == "rank_insuficiente" and r.json()["rankMinimo"] == rank
     store.close()
+
+
+@pytest.mark.asyncio
+async def test_coroa_de_ferrugem_de_ponta_a_ponta(tmp_path, dados_no_maximo):
+    rota = [
+        ((), "Decido usar o porta-estandarte para mandar um plano falso."),
+        ((), "Decido poupar a cidade de Pedralva e tomar só o castelo."),
+        ((), "Decido esconder a coroa e enterrar onde ninguém ache."),
+        ((), "Decido fazer trégua com o Norte e abrigar os nortistas."),
+        ((), "Decido guardar o segredo do pacto e falar com ela a sós."),
+        ((), "Decido quebrar a coroa na bigorna."),
+    ]
+    urdume = {"cerco-de-urdume": {"concluidos": [1, 2, 3, 4, 5, 6], "marcas": ["muralhas_desfeitas", "urraca_desamarrada"]}}
+    saga, respostas = await _jogar_saga(tmp_path, "coroa-de-ferrugem", rota, rank="B", campanhas_antes=urdume)
+    marcas = set(saga["campanha"].get("marcas") or [])
+    assert {"estandarte_usado", "pedralva_poupada", "cavaleiro_esfriado", "coroa_escondida", "vulto_acalmado",
+            "tregua_com_norte", "geada_convencida", "pacto_conversado", "carrasco_desarmado", "coroa_quebrada",
+            "isolda_salva"} <= marcas
+    assert not marcas & {"pedralva_saqueada", "coroa_com_isolda", "pacto_ajudado"}
+    assert all(a["estado"] == "concluido" for a in saga["atos"])
+    # Sem violência e com o pacto conversado, Isolda não escala.
+    abertura = respostas[("ferrugem-ato-6", "abertura")]["mundo"]
+    isolda = next(e for e in abertura["inimigos"] if e["id"] == "isolda_enferrujada")
+    assert isolda["vida"] == 104
