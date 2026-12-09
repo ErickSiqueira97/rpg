@@ -534,6 +534,7 @@ window.rpgArteIA = {
   "sino_de_bolso": "especiais/sino-de-bolso",
   "mascara_de_lance": "especiais/mascara-cera",
   "apito_de_vidro": "especiais/sino-de-bolso",
+  "flamula_bastiao": "acessorios/lenco-brigada",
   "tabis_velados": "pes/tabis-velados",
   "tamancos_brigada": "pes/tamancos-brigada",
   "tonico": "consumiveis/tonico",

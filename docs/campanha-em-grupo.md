@@ -30,6 +30,7 @@ Mesa de **2 a 6 heróis** na mesma história, para jogar junto na call do Discor
 | A Grande Contenção | D | 3 | 3 | Belmiro, o Pastor de Cinzas (chama um Eco por rodada) | Sino de Bolso |
 | O Leilão da Casa Ponteiro | C | 6 | 2 | Duplo do Barão Ponteiro (dá corda a um guarda por rodada) | Máscara de Lance |
 | A Caçada do Cervo de Vidro | B | 9 | 2 | Ossian Verniz, o Mercador Desbotado (chama um caçador de aluguel por rodada) | Apito de Vidro |
+| O Cerco do Bastião Cinzento | A | 13 | 3 | Alferes Queimado (levanta um soldado de cinza por rodada) | Flâmula do Bastião |
 
 ### O Leilão da Casa Ponteiro (Fase C5)
 
@@ -46,6 +47,15 @@ Caçada nas colinas pintadas da Aquarela (`app/grupo_cacada.py`). Fontes mistura
 - **Noite I, O rastro de tinta (nível 9):** frentes Bosque Borrado, Rio de Tinta, Ruínas do Ateliê e Clareira Branca. A guia Benedita Carvão trabalha para o mercador de cores (NPC com segredo e pistas). Chefe: Loba de Aguada, na clareira. Decisão: destino do filhote de vidro.
 - **Noite II, O mercador desbotado (nível 10):** frentes Colina das Redes, Rio de Tinta, Ateliê em Ruínas e Vale do Cervo. Ossian Verniz, o Mercador Desbotado, chama um caçador de aluguel por rodada até cair. Decisão: destino do Cervo de Vidro.
 - **Recompensa:** Apito de Vidro (raro, só de história).
+
+### O Cerco do Bastião Cinzento (Fase C5)
+
+Defesa de um forte na borda do Cinzário (`app/grupo_bastiao.py`). Fontes misturadas (só esqueleto): a defesa de uma fortaleza em menor número até o socorro do amanhecer, com uma fraqueza no muro vendida por alguém de dentro; e o bando de defensores que uma aldeia pobre junta, cada um com um motivo para ficar.
+
+- **Noite I, Os que ficaram (nível 13):** frentes Muralha Norte, Portão do Bastião, Aldeia de Pedra Cinza e Cisterna Velha. O ferreiro vendeu o mapa da cisterna em troca da filha (NPC com segredo e pistas). Chefe: Batedor de Cinza, na cisterna. Decisão: destino do mapa da cisterna.
+- **Noite II, A brecha (nível 13):** as mesmas frentes, com escaladores na muralha e na cisterna. Chefe: Aríete Vivo, no portão. Decisão: destino dos prisioneiros da horda.
+- **Noite III, Até o amanhecer (nível 14):** frentes Muralha, Portão, Aldeia e Pátio do Estandarte. O Alferes Queimado levanta um soldado de cinza por rodada até cair. Decisão: destino do estandarte da horda.
+- **Recompensa:** Flâmula do Bastião (épica, só de história).
 
 ## Discord
 
