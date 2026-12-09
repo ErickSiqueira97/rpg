@@ -1004,6 +1004,7 @@
     </header>
     <div role="tablist" id="perfil-abas" class="perfil-abas" aria-label="Perfil">
       <button type="button" role="tab" id="perfil-tab-ver" aria-controls="perfil-painel-ver" aria-selected="true">Perfil</button>
+      <button type="button" role="tab" id="perfil-tab-bestiario" aria-controls="perfil-bestiario" aria-selected="false">Bestiário</button>
       <button type="button" role="tab" id="perfil-tab-editar" aria-controls="perfil-editar" aria-selected="false">Editar perfil</button>
     </div>
     <div role="tabpanel" id="perfil-painel-ver" aria-labelledby="perfil-tab-ver">
@@ -1011,6 +1012,12 @@
     <section><h3>Conquistas <small id="perfil-conquistas-conta" class="perfil-conquistas-conta"></small></h3><ul id="perfil-conquistas" class="conquistas medalhas"></ul></section>
     <section><h3>Personagens</h3><ul id="perfil-personagens" class="perfil-personagens"></ul></section>
     </div>
+    <section id="perfil-bestiario" role="tabpanel" aria-labelledby="perfil-tab-bestiario" class="bestiario" hidden>
+      <h3>Bestiário <small id="bestiario-conta" class="perfil-conquistas-conta"></small></h3>
+      <p class="muted">A criatura entra aqui quando o seu herói a enfrenta.</p>
+      <div id="bestiario-grupos"></div>
+      <div id="bestiario-ficha" class="bestiario-ficha-area" aria-live="polite" hidden></div>
+    </section>
     <form id="perfil-editar" role="tabpanel" aria-labelledby="perfil-tab-editar" hidden>
       <h3>Editar perfil</h3>
       <label for="perfil-campo-titulo">Título</label>
@@ -1136,7 +1143,7 @@
   <script src="/static/arte-ia.js?v=7"></script>
   <script src="/static/arte.js?v=6"></script>
   <script src="/static/cosmeticos.js?v=2"></script>
-  <script src="/static/retrato.js?v=10"></script>
+  <script src="/static/retrato.js?v=11"></script>
   <script src="/static/aviso.js?v=4"></script>
   <script src="/static/inventario.js?v=27"></script>
   <script src="/static/tecnicas.js?v=3"></script>
@@ -1149,8 +1156,9 @@
   <script src="/static/acao.js?v=5"></script>
   <script src="/static/tutorial.js?v=2"></script>
   <script src="/static/app.js?v=99"></script>
-  <script src="/static/duelos.js?v=25"></script>
+  <script src="/static/duelos.js?v=26"></script>
   <script src="/static/grupo.js?v=19"></script>
   <script src="/static/amigos.js?v=1"></script>
+  <script src="/static/bestiario.js?v=1"></script>
 </body>
 </html>

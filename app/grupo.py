@@ -830,6 +830,9 @@ class GrupoService:
                        updated_at = ? WHERE id = ?""",
                     (json.dumps(mundo, ensure_ascii=False), json.dumps(rolagens, ensure_ascii=False), json.dumps(dados, ensure_ascii=False),
                      rodada if abertura else rodada + 1, ato_novo, estado, final, now, grupo_id))
+                from app.bestiario import registrar
+
+                registrar(self.db, list(fichas), mundo, now)  # bestiário (C1): a mesa inteira viu a criatura
             salvo = True
             if terminou:
                 self._recompensar(grupo_id, fichas, now, indice, campanha, ultimo=proximo is None, dados=dados)

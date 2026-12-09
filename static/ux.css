@@ -1513,3 +1513,41 @@ body > .barra-superior .aparencia > summary::before {
 @media (min-width: 48rem) {
   #lobby .carrossel[data-unico] .carrossel-trilho { padding-inline: calc(50% - min(17rem, 35%)); }
 }
+
+/* ============================================================
+   Fase C1 — Bestiário (aba do Perfil)
+   Grade simétrica: cartões de pelo menos 9,5rem (2 colunas no celular, 3 no perfil do desktop), todos da mesma altura. O nome inteiro, sem
+   reticências; a ficha abre embaixo da grade e não repete o que o cartão mostra.
+   ============================================================ */
+#perfil-bestiario[hidden] { display: none; }
+#perfil-bestiario > h3 { margin-top: 0; }
+.perfil section.bestiario-grupo { margin: 0 0 1rem; padding: 0; border: 0; }
+.bestiario-grupo h4 { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 0.5rem; font: 400 1.05rem/1.2 var(--titulo); color: var(--tinta); }
+.bestiario-grupo h4 small { font: 400 0.9rem/1 var(--texto); color: var(--sepia); }
+.bestiario-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); grid-auto-rows: 1fr; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.bestiario-grade > li { display: flex; min-width: 0; margin: 0; padding: 0; border: 0; }
+.bestiario-carta { display: grid; grid-template-rows: auto auto 1fr; justify-items: center; align-content: start; gap: 0.25rem; box-sizing: border-box; width: 100%; min-height: 9.5rem;
+  margin: 0; padding: 0.7rem 0.5rem; border: 1px solid var(--filete); background: color-mix(in srgb, var(--papel) 88%, var(--papel-fundo)); color: var(--tinta);
+  font: 400 1rem/1.2 var(--texto); text-align: center; text-transform: none; letter-spacing: 0; box-shadow: none; cursor: pointer; }
+button.bestiario-carta:hover { border-color: var(--carmim); }
+button.bestiario-carta[aria-expanded="true"] { border-color: var(--carmim); box-shadow: inset 0 0 0 1px var(--carmim); }
+.bestiario-carta.oculta { cursor: default; color: var(--sepia); border-style: dashed; background: transparent; }
+.bestiario-sigilo { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border: 1px solid var(--filete); border-radius: 50%;
+  font: 400 1.35rem/1 var(--titulo); color: var(--sepia); }
+.bestiario-carta.vencida .bestiario-sigilo { border-color: var(--carmim); color: var(--carmim); }
+.bestiario-nome { max-width: 100%; font: 400 1rem/1.2 var(--titulo); overflow-wrap: break-word; hyphens: manual; }
+.bestiario-linha { color: var(--sepia); font-size: 0.85rem; line-height: 1.2; }
+.bestiario-ficha-area[hidden] { display: none; }
+.bestiario-ficha { margin: 0.4rem 0 1rem; padding: 0.8rem; border: 1px solid var(--carmim); }
+.bestiario-ficha-topo { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.6rem; }
+.bestiario-ficha-topo h4 { margin: 0; font: 400 1.2rem/1.2 var(--titulo); }
+.bestiario-selo { flex: none; padding: 0.15rem 0.5rem; border: 1px solid var(--filete); font-size: 0.85rem; color: var(--sepia); }
+.bestiario-selo.vencida { border-color: var(--carmim); color: var(--carmim); }
+.bestiario-numeros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem 0.8rem; margin: 0; }
+.bestiario-numeros > div { min-width: 0; }
+.bestiario-numeros dt { color: var(--sepia); font-size: 0.85rem; }
+.bestiario-numeros dd { margin: 0; overflow-wrap: anywhere; }
+.bestiario-ficha p { margin: 0.6rem 0 0; }
+@media (min-width: 800px) {
+  .bestiario-numeros { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

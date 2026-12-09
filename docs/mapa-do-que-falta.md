@@ -77,6 +77,13 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
   - as rotinas têm uma pintura por tipo e mundo (20), a mesma para todos os ranks;
   - `scripts/ux/checar-d4.mjs` confere 360×640, 412×892 e desktop.
 
+### 5c. Conteúdo: Parte B do plano completo de 08/12
+- [x] Fase C1: Bestiário — PR #78:
+  - catálogo das 32 criaturas que já existiam, com os mesmos números do combate, em `app/bestiario.py`. São os 9 chefes de contrato, os 14 chefes das 3 sagas, os 6 das campanhas em grupo, os 2 das missões iniciais e o Boneco de Aferição;
+  - o encontro é gravado pelo motor (combate começado, criatura ferida, superada ou em recuo), nunca pela IA;
+  - a aba Bestiário do Perfil mostra a ficha só da criatura encontrada; as outras aparecem como "?";
+  - os inimigos das rotinas ficaram de fora, porque são gerados por rank e lugar.
+
 ### 6. Arcos das Referências ainda não usados (69 de 75)
 Usados até agora: A Grande Contenção, A Colmeia de Sal, O Resgate no Cinzário, As Doze Torres do Metrônomo, Os Cacos do Primeiro Farol, As Sete Portas.
 Ainda não viraram nada jogável: Exame da Bússola, Baralho do Metrônomo, Leilão das Coisas Sem Mundo, Cidadela do Juízo, Barco dos Sonhos, Torneio dos Ecos, Travessia do Rasgo e os demais 62 arcos. Cada arco novo precisa misturar pelo menos duas fontes e passar no "teste do disfarce" (`docs/referencias/README.md`).
