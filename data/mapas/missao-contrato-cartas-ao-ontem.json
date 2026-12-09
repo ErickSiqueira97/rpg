@@ -1,0 +1,39 @@
+{
+  "id": "missao-contrato-cartas-ao-ontem",
+  "roteiroId": "contrato-cartas-ao-ontem",
+  "lugar": "Correio das Horas Tortas, Metrônomo",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Correio das Horas Tortas, Metrônomo",
+    "x": 120,
+    "y": 580,
+    "titulo": "Rua do Correio"
+  },
+  "objetivos": [
+    {
+      "marco": "remetenteDescoberto",
+      "subtitulo": "Balcão das cartas",
+      "x": 390,
+      "y": 470,
+      "pendente": "Descobrir quem manda cartas para ontem"
+    },
+    {
+      "marco": "postilhaoSuperado",
+      "subtitulo": "Sala das malas",
+      "x": 650,
+      "y": 300,
+      "pendente": "Encarar o Postilhão das Horas Tortas"
+    },
+    {
+      "marco": "destinoDaCarta",
+      "subtitulo": "Caixa da última carta",
+      "x": 860,
+      "y": 150,
+      "pendente": "Decidir o destino da última carta"
+    }
+  ]
+}

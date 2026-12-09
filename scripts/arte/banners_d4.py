@@ -75,6 +75,32 @@ PROMPTS: dict[str, str] = {
         "a deep red rift torn into the ground and the sky, cliffs of black rock",
         "In the middle of the scene a large young red dragon, clearly visible and lit from below, coils on a ledge "
         "around a nest of five big glowing eggs, wings half open, molten crimson light pouring up from the fissure.", "rasgo", "shield raised"),
+    # Fase C2: os 5 contratos novos (2 B, 2 A e 1 S).
+    "contrato-lote-sem-mundo": _p(
+        "a grand auction hall inside a clockwork city, galleries of masked bidders, giant brass clock faces on the walls",
+        "In the center, on a velvet pedestal under a hanging chandelier, a small ornate brass wind-up box glows with "
+        "foreign blue light, and a tall woman thief with a heavy auction gavel leaps onto the stage from a balcony.",
+        "metronomo"),
+    "contrato-caderno-de-cinzas": _p(
+        "a burned archive library of tall blackened shelves, drifting ash like snow, scorched books",
+        "In the center, at a high desk lit by one candle, a gaunt robed scribe with no shadow writes names with charcoal "
+        "in a huge open book whose pages crumble into ash, while faint grey silhouettes fade from the shelves.",
+        "cinzario"),
+    "contrato-cartas-ao-ontem": _p(
+        "a crooked night post office in a clockwork city, walls of brass pigeonholes stuffed with sealed letters",
+        "In the center, a tall bronze automaton courier with a long coat and a leather mail bag strides through a storm "
+        "of floating letters, each letter stamped with a glowing clock seal, the clocks on the walls running backwards.",
+        "metronomo"),
+    "contrato-estalagem-sem-nome": _p(
+        "a tall crooked roadside inn on a misty painted road, dozens of glowing windows, paint dripping from its walls",
+        "In the center, at the open doorway, a tall innkeeper woman holds up a giant ring of hundreds of keys, while "
+        "along the corridor behind her names are painted on every door in running ink.",
+        "aquarela"),
+    "contrato-cacada-do-rasgo": _p(
+        "a narrow stone bridge across a deep glowing tear in the world, black cliffs, mist rising from the abyss",
+        "In the middle of the bridge a pale spectral hunter knight in frost armor on a misty horse raises a horn, "
+        "riders of fog behind him, and in front of the hero a small child with a glowing seam of light on her chest "
+        "hides behind the hero's cloak.", "rasgo", "shield raised"),
 }
 
 MUNDOS = {

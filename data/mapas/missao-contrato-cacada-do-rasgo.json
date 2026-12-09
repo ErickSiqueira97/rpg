@@ -1,0 +1,39 @@
+{
+  "id": "missao-contrato-cacada-do-rasgo",
+  "roteiroId": "contrato-cacada-do-rasgo",
+  "lugar": "Trilha das Costuras, no Rasgo",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Trilha das Costuras, no Rasgo",
+    "x": 120,
+    "y": 580,
+    "titulo": "Entrada da Trilha das Costuras"
+  },
+  "objetivos": [
+    {
+      "marco": "confiancaDeIlka",
+      "subtitulo": "Passagem escondida",
+      "x": 380,
+      "y": 470,
+      "pendente": "Ganhar a confiança de Ilka"
+    },
+    {
+      "marco": "mestreSuperado",
+      "subtitulo": "Última ponte do Rasgo",
+      "x": 640,
+      "y": 300,
+      "pendente": "Encarar o Mestre da Caçada Pálida"
+    },
+    {
+      "marco": "destinoDeIlka",
+      "subtitulo": "Outro lado do Rasgo",
+      "x": 870,
+      "y": 150,
+      "pendente": "Decidir o destino de Ilka"
+    }
+  ]
+}
