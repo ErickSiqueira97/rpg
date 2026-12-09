@@ -5,7 +5,7 @@ Sagas são campanhas longas em atos e ficam **separadas das missões**:
 - os atos não entram em `/api/missoes`;
 - cada ato é jogado como uma aventura do tipo `saga`.
 
-O código está em `app/sagas.py` (a Cicatriz e o motor da campanha), `app/saga_colmeia.py`, `app/saga_retrato.py`, `app/saga_urdume.py`, `app/saga_ferrugem.py`, `app/saga_areal.py` e `app/engine/sagas_motor.py` (regras de motor das sagas 2 e 3).
+O código está em `app/sagas.py` (a Cicatriz e o motor da campanha), `app/saga_colmeia.py`, `app/saga_retrato.py`, `app/saga_urdume.py`, `app/saga_ferrugem.py`, `app/saga_areal.py`, `app/saga_eras.py` e `app/engine/sagas_motor.py` (regras de motor das sagas 2 e 3).
 
 ## Saga 1 — A Cicatriz do Multiverso
 
@@ -274,6 +274,29 @@ Intriga e fantasia do deserto no Areal das Horas (`app/saga_areal.py`). Fontes m
 - **Grupos:** Casa Alvarenga, Casa Bragante, os Errantes do Vidro, o Conselho dos Ponteiros.
 - **Poupar muda o final:** quem impediu o sacrifício e não deixou a Voz com Ciro pode trazê-lo de volta pelo último nome que ele lembra. Profecia mantida, Voz mantida, plano ajudado e Comandante morto o deixam mais forte.
 - **Recompensas:** o Traje de Vidro Soprado (épico, só de história; a raridade marca a coleção, cada peça dá +1), uma peça por ato do III ao VI: lenço, luvas, sandálias e manto.
+- **Rank:** o Ato 1 pede rank A da Guilda.
+
+### Saga 7 — As Seis Eras de Véspera (rank A, níveis 14 a 17)
+
+Mistério e fantasia do tempo em Véspera (`app/saga_eras.py`). Fontes misturadas (só esqueleto): o grupo que viaja entre eras para impedir o fim do mundo, com companheiros de outras épocas; e o vilão que junta seis peças para mudar tudo, os heróis que falham e a virada com volta no tempo e sacrifício. As peças são os seis Fios-Mestres do Véu, e o veículo é a Clepsidra Andante.
+
+**A revelação:** Anacronte é Tácito Rubrica de uma linha do tempo que acabou, o último arquivista da Ordem do Limiar. Ele voltou do fim, ao contrário, para desfazer a Costura, e Urdume, o Gume e o Areal eram ensaios. Ele não fez a Costura: "foi feita por três". A última página aponta para o Avesso (Saga 8).
+
+**Fios das sagas anteriores:** Bastidor reforçado na Cicatriz e Ampulheta virada no Areal mudam o Ato I; Desfiadora destruída aparece no Ato III; cada ensaio de Anacronte que deu certo (Laçada completa em Urdume, Isolda rainha no Gume, Ampulheta selada no Areal) soma +6 de vida a ele no Ato VI.
+
+| Ato | Nível | Lugar | Segredo (NPC com pistas) | Inimigo final | Decisão final |
+| --- | --- | --- | --- | --- | --- |
+| I — O arquivo que lembra amanhã | 14 | Arquivo da Ordem | O guarda recebe bilhetes do futuro | — | Destino da Clepsidra Andante |
+| II — A Véspera da fundação | 15 | Véspera da fundação | A fundadora esconde o Fio do Começo | Sentinela do Primeiro Dia | Destino da pedra fundamental |
+| III — A Véspera que caiu | 15 | Véspera que caiu | Nina foi mandada por Anacronte | Coletor de Fios | Destino de Nina Depois |
+| IV — A torre do relógio partido | 16 | Torre do Relógio Partido | Horácia sabe o preço da última viagem | Mão de Anacronte | Destino do último Fio-Mestre |
+| V — O dia em que tudo parou | 16 | Véspera parada | Brás pode se apagar para o tempo voltar | Eco do Protagonista | Destino do sacrifício |
+| VI — Anacronte | 17 | Arquivo do Último Dia | — | Anacronte, o Arquivista do Fim | Destino dos Fios-Mestres |
+
+- **Elenco:** Horácia Vau (guardiã da Clepsidra, da Saga 1), Brás Ontem (escudeiro da fundação), Nina Depois (catadora da Véspera que caiu), Anacronte, Prior Cândido Esteio (prior do Arquivo da Ordem).
+- **Grupos:** Ordem do Limiar, os viajantes das eras, os servos de Anacronte.
+- **Poupar muda o final:** com o Eco poupado e o último Fio inteiro, Anacronte pode ser convencido a soltar os Fios. Fio do Começo levado, Nina entregue, Eco e Mão destruídos o deixam mais forte.
+- **Recompensas:** o Relicário das Eras (épico, só de história), uma peça por ato do III ao VI: diadema, luvas, botas e manto.
 - **Rank:** o Ato 1 pede rank A da Guilda.
 
 ### Mapas e validador

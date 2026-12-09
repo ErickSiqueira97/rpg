@@ -1,0 +1,137 @@
+{
+  "id": "saga-seis-eras-de-vespera",
+  "sagaId": "seis-eras-de-vespera",
+  "lugar": "Véspera",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "fundo": "/static/art/mapa-local.svg?v=3",
+  "letreiros": [
+    {
+      "texto": "Carta de",
+      "x": 576,
+      "y": 52,
+      "estilo": "subtitulo"
+    },
+    {
+      "texto": "As Eras de Véspera",
+      "x": 576,
+      "y": 74,
+      "estilo": "titulo"
+    },
+    {
+      "texto": "Rio da Fundação",
+      "x": 260,
+      "y": 470,
+      "estilo": "terra",
+      "rot": -3
+    },
+    {
+      "texto": "Léguas",
+      "x": 476,
+      "y": 663,
+      "estilo": "escala"
+    }
+  ],
+  "locais": [
+    {
+      "id": "arquivo",
+      "titulo": "Arquivo da Ordem",
+      "x": 480,
+      "y": 430,
+      "revelaNoAto": null,
+      "icone": "cidade"
+    },
+    {
+      "id": "fundacao",
+      "titulo": "Véspera da fundação",
+      "x": 220,
+      "y": 580,
+      "revelaNoAto": 2,
+      "icone": "cidade"
+    },
+    {
+      "id": "caida",
+      "titulo": "Véspera que caiu",
+      "x": 760,
+      "y": 560,
+      "revelaNoAto": 3,
+      "icone": "poco"
+    },
+    {
+      "id": "torre",
+      "titulo": "Torre do Relógio Partido",
+      "x": 600,
+      "y": 260,
+      "revelaNoAto": 4,
+      "icone": "poco"
+    },
+    {
+      "id": "parada",
+      "titulo": "Véspera parada",
+      "x": 340,
+      "y": 250,
+      "revelaNoAto": 5,
+      "icone": "cidade"
+    },
+    {
+      "id": "fim",
+      "titulo": "Arquivo do Último Dia",
+      "x": 820,
+      "y": 170,
+      "revelaNoAto": 6,
+      "icone": "no"
+    }
+  ],
+  "atos": [
+    {
+      "numero": 1,
+      "x": 520,
+      "y": 470,
+      "locais": [
+        "arquivo"
+      ]
+    },
+    {
+      "numero": 2,
+      "x": 260,
+      "y": 540,
+      "locais": [
+        "fundacao"
+      ]
+    },
+    {
+      "numero": 3,
+      "x": 740,
+      "y": 510,
+      "locais": [
+        "caida"
+      ]
+    },
+    {
+      "numero": 4,
+      "x": 620,
+      "y": 300,
+      "locais": [
+        "torre"
+      ]
+    },
+    {
+      "numero": 5,
+      "x": 380,
+      "y": 290,
+      "locais": [
+        "parada"
+      ]
+    },
+    {
+      "numero": 6,
+      "x": 790,
+      "y": 220,
+      "locais": [
+        "fim"
+      ]
+    }
+  ]
+}

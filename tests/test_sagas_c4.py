@@ -25,6 +25,7 @@ NOVAS = {
     "cerco-de-urdume": ("C", 5, 8, "malha_urdume", "Urdume"),
     "coroa-de-ferrugem": ("B", 8, 11, "arnes_fio_rubro", "Gume"),
     "herdeiro-da-areia-lenta": ("A", 11, 14, "traje_vidro_soprado", "Areal das Horas"),
+    "seis-eras-de-vespera": ("A", 14, 17, "relicario_eras", "Véspera"),
 }
 
 _MAR = ("sal", "mare", "mar", "farol", "conves", "gaivota", "porto", "cais", "onda", "naufrago", "praia", "sereia",
@@ -213,3 +214,28 @@ async def test_herdeiro_da_areia_lenta_de_ponta_a_ponta(tmp_path, dados_no_maxim
     abertura = respostas[("areal-ato-6", "abertura")]["mundo"]
     ciro = next(e for e in abertura["inimigos"] if e["id"] == "herdeiro_mandante")
     assert ciro["vida"] == 128
+
+
+@pytest.mark.asyncio
+async def test_seis_eras_de_vespera_de_ponta_a_ponta(tmp_path, dados_no_maximo):
+    rota = [
+        ((), "Decido deixar a Clepsidra com Horácia."),
+        ((), "Decido trocar o fio da pedra por uma cópia falsa para enganar Anacronte."),
+        ((), "Decido levar Nina junto na Clepsidra."),
+        ((), "Decido carregar o último Fio-Mestre comigo."),
+        ((), "Decido recusar qualquer sacrifício e procurar outro jeito."),
+        ((), "Decido devolver os Fios-Mestres às eras."),
+    ]
+    anteriores = {"cicatriz-do-multiverso": {"concluidos": [1, 2, 3, 4, 5, 6], "marcas": ["no_estabilizado"]},
+                  "cerco-de-urdume": {"concluidos": [1, 2, 3, 4, 5, 6], "marcas": ["lacada_completa"]}}
+    saga, respostas = await _jogar_saga(tmp_path, "seis-eras-de-vespera", rota, rank="A", campanhas_antes=anteriores)
+    marcas = set(saga["campanha"].get("marcas") or [])
+    assert {"clepsidra_com_horacia", "fio_trocado", "sentinela_acalmada", "nina_junto", "coletor_enganado",
+            "ultimo_fio_carregado", "mao_enganada", "sem_sacrificio", "eco_convencido", "fios_devolvidos",
+            "anacronte_poupado"} <= marcas
+    assert not marcas & {"fio_do_comeco_levado", "nina_entregue", "eco_destruido"}
+    assert all(a["estado"] == "concluido" for a in saga["atos"])
+    # A Laçada completa em Urdume foi um ensaio que deu certo: Anacronte chega com +6.
+    abertura = respostas[("eras-ato-6", "abertura")]["mundo"]
+    anacronte = next(e for e in abertura["inimigos"] if e["id"] == "anacronte")
+    assert anacronte["vida"] == 160 + 6
