@@ -233,6 +233,19 @@ PROMPTS: dict[str, str] = {
         "the streets of a city of gears at night, huge brass gates closing slowly, gas lamps and steam",
         "On top of a clock tower a nobleman made of springs and porcelain winds up clockwork guards that march below.",
         "metronomo", "sword drawn"),
+    # Fase C5: A Caçada do Cervo de Vidro (campanha em grupo).
+    "grupo-cacada-cervo": _p(
+        "painted hills where the colors run like wet watercolor, a forest of smeared trees",
+        "A stag made of clear glass stands on a hilltop, and wherever it steps the colors of the grass turn bright again.",
+        "aquarela", "bow drawn"),
+    "grupo-cacada-1": _p(
+        "a white clearing in a smeared watercolor forest, fresh paint footprints on the ground, light rain",
+        "A pack of dogs made of runny ink wash circles a small glass fawn hidden in the grass, led by a large ink wolf.",
+        "aquarela", "bow drawn"),
+    "grupo-cacada-2": _p(
+        "painted hills at night, every color draining to grey where hired hunters with nets pass",
+        "A merchant in a bright patchwork coat, grey as ash underneath, raises a saw toward a cornered glass stag in "
+        "the valley while hunters close in with nets.", "aquarela", "sword drawn"),
     # Fase C4, Saga 8: O Avesso da Costura.
     "avesso-da-costura": _p(
         "a ruined kingdom on the underside of a woven sky, broken bridges of thread, cities hanging upside down",

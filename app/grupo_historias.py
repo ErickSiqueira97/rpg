@@ -196,9 +196,10 @@ CORVO = CampanhaGrupo(
     span=CORVO_MARINHO.span, recommended_level=1, atos=(AtoGrupo(CORVO_MARINHO),), rank_minimo="E",
 )
 
+from app.grupo_cacada import CACADA  # noqa: E402
 from app.grupo_leilao import LEILAO  # noqa: E402
 
-HISTORIAS: dict[str, CampanhaGrupo] = {c.id: c for c in (CORVO, CONTENCAO, LEILAO)}
+HISTORIAS: dict[str, CampanhaGrupo] = {c.id: c for c in (CORVO, CONTENCAO, LEILAO, CACADA)}
 
 
 def historia_por_id(historia_id: str) -> CampanhaGrupo | None:
