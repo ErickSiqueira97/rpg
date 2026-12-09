@@ -48,6 +48,10 @@ MAX_MESAS_ABERTAS = 3  # mesas em lobby que uma conta pode ter abertas ao mesmo 
 # Mesma resposta para nome inexistente e para quem não pode ser convidado: não revela se a conta existe.
 CONVITE_NEUTRO = "Não deu para convidar {nome}. Confira o nome exato do jogador."
 MAX_INVOCADOS = 5
+# O que o sino da Grande Contenção chama a cada rodada (modelo padrão de AtoGrupo.invocado).
+_INVOCADO_SINO = {"nome": "Eco chamado pelo sino", "vida": 8, "ca": 12, "ataque": 3, "dado": 6, "danoMod": 1,
+                  "tipoDano": "necrotico", "eco": True, "anuncio": "O sino toca: um Eco se levanta {onde}.",
+                  "chamada": "um Eco"}
 # Saguão (a mesa em lobby): sala parada fecha sozinha; código de convite para mandar no WhatsApp; chat curto.
 SALA_INATIVA_SEGUNDOS = 30 * 60
 CAMPANHA_INATIVA_SEGUNDOS = 30 * 60  # campanha em jogo sem nenhuma ação por 30 min é encerrada (não fica "zumbi")
@@ -733,7 +737,7 @@ class GrupoService:
                 if ato.frentes:
                     inimigos_txt = "\n\nINIMIGOS POR FRENTE\n" + "\n".join(
                         f"- {i.get('nome')} ({nomes_frente.get(i.get('frente'), 'todas')}): vida {i.get('vida')}/{i.get('vidaMax')}"
-                        + (" · chama um Eco por rodada" if i.get("invocador") else "")
+                        + (f" · chama {(ato.invocado or _INVOCADO_SINO).get('chamada', 'um reforço')} por rodada" if i.get("invocador") else "")
                         for i in mundo.get("inimigos") or [] if int(i.get("vida") or 0) > 0)
                 aliados = dados.get("aliadosRestantes")
                 if ato.ecos == "aliados" and aliados is not None:
@@ -866,10 +870,14 @@ class GrupoService:
         frentes = [f for f, _n in ato.frentes] or [""]
         frente = frentes[(dados["invocados"] - 1) % len(frentes)]
         nome_frente = dict(ato.frentes).get(frente, frente)
+        # Cada campanha diz o que o chefe chama (AtoGrupo.invocado); sem isso, o sino da Grande Contenção.
+        modelo = dict(ato.invocado or _INVOCADO_SINO)
+        anuncio = str(modelo.pop("anuncio", ""))
+        modelo.pop("chamada", None)
         mundo.setdefault("inimigos", []).append({
-            "id": f"invocado_{dados['invocados']}", "nome": "Eco chamado pelo sino", "vida": 8, "vidaMax": 8, "ca": 12,
-            "ataque": 3, "dado": 6, "danoMod": 1, "tipoDano": "necrotico", "ativo": True, "frente": frente, "eco": True})
-        return [f"O sino toca: um Eco se levanta {('na ' + nome_frente) if frente else 'perto do grupo'}."]
+            **modelo, "id": f"invocado_{dados['invocados']}", "vidaMax": modelo["vida"], "ativo": True, "frente": frente})
+        onde = ("na " + nome_frente) if frente else "perto do grupo"
+        return [anuncio.format(onde=onde)]
 
     def _registrar_ecos(self, relato, mundo: dict, dados: dict) -> None:
         """Perdoado, provocado ou destruído: o narrador relata, o jogo guarda só para Ecos que existem."""

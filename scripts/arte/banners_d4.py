@@ -220,6 +220,19 @@ PROMPTS: dict[str, str] = {
         "a library without walls at the end of time, shelves floating over darkness, each book a dying world",
         "At a single archivist desk an ancient hooded man holds six glowing threads between his fingers and lowers "
         "his hood.", "avesso", "sword lowered"),
+    # Fase C5: O Leilão da Casa Ponteiro (campanha em grupo).
+    "grupo-leilao-ponteiro": _p(
+        "a masked ball in a clockwork mansion high above a city of gears, chandeliers turning like cogs",
+        "A crowd of masked dancers waltzes around an auction stand where a large brass winding key glows on velvet.",
+        "metronomo", "hand on hilt"),
+    "grupo-leilao-1": _p(
+        "a vault full of turning gears behind a ballroom, velvet ropes and brass pipes",
+        "A tall brass automaton with an auctioneer's gavel for a hand guards a glowing winding key and a bound nobleman.",
+        "metronomo", "sword drawn"),
+    "grupo-leilao-2": _p(
+        "the streets of a city of gears at night, huge brass gates closing slowly, gas lamps and steam",
+        "On top of a clock tower a nobleman made of springs and porcelain winds up clockwork guards that march below.",
+        "metronomo", "sword drawn"),
     # Fase C4, Saga 8: O Avesso da Costura.
     "avesso-da-costura": _p(
         "a ruined kingdom on the underside of a woven sky, broken bridges of thread, cities hanging upside down",

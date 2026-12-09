@@ -16,11 +16,27 @@ Mesa de **2 a 6 heróis** na mesma história, para jogar junto na call do Discor
 
 ## Regras
 
-- **Histórias exclusivas** do modo: `app/grupo_historias.py` (a primeira é *O naufrágio do Corvo-Marinho*). Não aparecem nas aventuras solo nem na saga.
+- **Histórias exclusivas** do modo: `app/grupo_historias.py` registra todas (a primeira é *O naufrágio do Corvo-Marinho*); as da Fase C5 têm um módulo cada (`app/grupo_<nome>.py`). Não aparecem nas aventuras solo nem na saga.
 - **Cota:** cada ação pronta gasta 1 turno de quem a enviou. Desmarcar o pronto, sair da mesa ou uma rodada que falha devolvem o turno.
-- **Mundo:** o lugar, os NPCs, os inimigos e os marcos são do grupo; vida, energia, condições e mochila são de cada herói (`mundo.grupo.herois`). O inimigo final cresce com o tamanho do grupo.
+- **Mundo:** o lugar, os NPCs, os inimigos e os marcos são do grupo; vida, energia, condições e mochila são de cada herói (`mundo.grupo.herois`). O inimigo final cresce com o tamanho do grupo (vida × (heróis + 1) / 2). Um chefe invocador chama um reforço por rodada (`AtoGrupo.invocado` diz qual; sem isso, o Eco do sino).
 - **Narrador:** o mesmo de todos os planos, com o prompt do jogo e uma nota de mesa em grupo.
 - **Atualização:** a tela consulta a mesa a cada 3 s enquanto está aberta (sem SSE).
+
+## Histórias
+
+| Campanha | Rank | Nível | Noites | Chefe final | Recompensa |
+| --- | --- | --- | --- | --- | --- |
+| O naufrágio do Corvo-Marinho | E | 1 | 1 | Caranguejo-Rei | Runas e Diamantes |
+| A Grande Contenção | D | 3 | 3 | Belmiro, o Pastor de Cinzas (chama um Eco por rodada) | Sino de Bolso |
+| O Leilão da Casa Ponteiro | C | 6 | 2 | Duplo do Barão Ponteiro (dá corda a um guarda por rodada) | Máscara de Lance |
+
+### O Leilão da Casa Ponteiro (Fase C5)
+
+Golpe em grupo num baile de máscaras do Metrônomo (`app/grupo_leilao.py`). Fontes misturadas (só esqueleto): o golpe planejado em que cada um tem um papel e o plano dá errado no meio; e o baile de máscaras com um impostor no lugar do anfitrião.
+
+- **Noite I, O lance da meia-noite (nível 6):** frentes Salão dos Lances, Galeria das Máscaras, Cofre de Engrenagens e Telhado das Polias. O mordomo de luvas brancas montou um duplo de corda do barão (NPC com segredo e pistas). Chefe: Autômato dos Lances, no cofre. Decisão: destino da Corda-Mestra.
+- **Noite II, A décima terceira badalada (nível 7):** frentes Portão de Latão, Praça do Pêndulo, Galerias de Vapor e Torre do Relógio Mestre. O Duplo do Barão dá corda a um guarda por rodada até cair. Decisão: destino do duplo de corda.
+- **Recompensa:** Máscara de Lance (rara, só de história).
 
 ## Discord
 
