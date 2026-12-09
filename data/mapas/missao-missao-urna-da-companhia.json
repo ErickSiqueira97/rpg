@@ -1,0 +1,39 @@
+{
+  "id": "missao-missao-urna-da-companhia",
+  "roteiroId": "missao-urna-da-companhia",
+  "lugar": "Trilha dos Cinco Marcos",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Trilha dos Cinco Marcos",
+    "x": 500,
+    "y": 80,
+    "titulo": "Começo da trilha"
+  },
+  "objetivos": [
+    {
+      "marco": "joaquimConfia",
+      "subtitulo": "Abrigo dos cinco",
+      "x": 300,
+      "y": 260,
+      "pendente": "Descobrir o que a avó queria de verdade"
+    },
+    {
+      "marco": "sentinelaSuperada",
+      "subtitulo": "Caminho do Pico",
+      "x": 660,
+      "y": 420,
+      "pendente": "Passar pela Sentinela de Pedra"
+    },
+    {
+      "marco": "destinoDasCinzas",
+      "subtitulo": "Mirante do vale",
+      "x": 420,
+      "y": 620,
+      "pendente": "Decidir o destino das cinzas"
+    }
+  ]
+}

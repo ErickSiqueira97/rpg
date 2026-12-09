@@ -1,0 +1,39 @@
+{
+  "id": "missao-missao-hora-que-se-repete",
+  "roteiroId": "missao-hora-que-se-repete",
+  "lugar": "Bairro do Pêndulo Parado",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Bairro do Pêndulo Parado",
+    "x": 500,
+    "y": 80,
+    "titulo": "Rua das três horas"
+  },
+  "objetivos": [
+    {
+      "marco": "sonhoDescoberto",
+      "subtitulo": "Oficina da relojoeira",
+      "x": 300,
+      "y": 260,
+      "pendente": "Descobrir de onde vem o sonho"
+    },
+    {
+      "marco": "ponteiroSuperado",
+      "subtitulo": "Coração do bairro",
+      "x": 660,
+      "y": 420,
+      "pendente": "Passar pelo Ponteiro Desperto"
+    },
+    {
+      "marco": "destinoDoRelogio",
+      "subtitulo": "Grande relógio",
+      "x": 420,
+      "y": 620,
+      "pendente": "Decidir o destino do relógio que sonha"
+    }
+  ]
+}

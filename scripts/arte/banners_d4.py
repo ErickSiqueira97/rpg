@@ -263,6 +263,42 @@ PROMPTS: dict[str, str] = {
         "the courtyard of a grey fortress at the last hour before dawn, fire and ash everywhere",
         "A dead standard-bearer in melted armor plants a burnt cloth banner, and ash soldiers rise from the ground around it "
         "while the first light touches the horizon.", "cinzario", "sword drawn"),
+    # Fase C6: missões solo e campanhas em grupo das Referências.
+    "missao-urna-da-companhia": _p(
+        "a mountain trail of five stone cairns under a wide pale sky, a valley of wildflowers far below",
+        "A sullen boy walks three steps behind, holding a small clay urn against his chest, while an old stone sentinel "
+        "half-buried in the slope opens its eyes.", "vespera", "walking staff in hand"),
+    "missao-familia-de-rufino": _p(
+        "a tidy farmhouse on grey salt flats, a village road and an abandoned windmill in the distance",
+        "A huge farmer stands in a child's bedroom that is too neat, and on the road a band of mercenaries rides toward "
+        "the village.", "vespera", "hand on hilt"),
+    "missao-hora-que-se-repete": _p(
+        "a clockwork district frozen at three in the afternoon, a market street, a crack in the sky shaped like a clock face",
+        "Apples fall from a vendor's cart in the exact same arc for the hundredth time, and a giant clock hand stands "
+        "awake in the middle of the square.", "metronomo", "sword drawn"),
+    "grupo-resgate-da-re": _p(
+        "a grim hilltop citadel of judgment above a harbor town at night, torches on the walls, a bell tower",
+        "A woman blacksmith in chains is led across a chain bridge toward a great iron door, and a judge with a gavel "
+        "watches from a high window.", "vespera", "sword drawn"),
+    "grupo-re-1": _p(
+        "the dungeons beneath a citadel of judgment, cells, a sealed archive with an empty burnt shelf",
+        "A giant jailer with keys instead of fingers blocks the corridor to a single lit cell.", "vespera", "sword drawn"),
+    "grupo-re-2": _p(
+        "a tribunal hall and a chain bridge toward a great iron door at night, a bell counting the last hour",
+        "A judge in a black robe raises his gavel and bailiffs pour into the hall from every side.", "vespera",
+        "sword drawn"),
+    "grupo-escadaria-doze-horas": _p(
+        "an impossible staircase of twelve landings hanging upside down inside a bottomless well, a giant clock hand above",
+        "On each landing an ancient armored guardian waits, and at the top a lady holds the last clock hand.",
+        "avesso", "shield raised"),
+    "grupo-horas-1": _p(
+        "the first six landings of an upside-down staircase in a dark well, a giant clock hand marking the hour",
+        "An old cleaning woman sweeps the steps, leaving a dried flower on the sixth, where an ancient knight in "
+        "time-frozen armor waits with his sword lowered.", "avesso", "sword lowered"),
+    "grupo-horas-2": _p(
+        "the last landings of an upside-down staircase near midnight, twelve bells ringing",
+        "A tall lady in a gown of clock hands turns an hourglass, and echoes of armored guardians climb the stairs.",
+        "avesso", "sword drawn"),
     # Fase C4, Saga 8: O Avesso da Costura.
     "avesso-da-costura": _p(
         "a ruined kingdom on the underside of a woven sky, broken bridges of thread, cities hanging upside down",

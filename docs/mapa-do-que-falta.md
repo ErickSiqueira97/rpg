@@ -45,7 +45,9 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 - [x] Marcos de classe nos níveis 11, 14 e 20 (45 marcos, efeito aplicado pelo motor) — PR #80.
 
 ### 2. Fases do prompt de Referências que ainda não viraram código
-- [ ] Fase 2: 3 missões solo novas e 2 campanhas em grupo novas (podem se sobrepor ao item 1 — o inventário da Fase 0 decide o que conta duas vezes e o que é item distinto).
+- [x] Fase 2: 3 missões solo novas e 2 campanhas em grupo novas, distintas das Fases C2, C4 e C5 — PR #PRNUMC6.
+  - Missões solo: "A urna da velha companhia" (D), "A família de Rufino Arado" (C) e "A hora que se repete" (B), em `app/missoes_c6.py`.
+  - Campanhas em grupo: "O Resgate da Ré" (D, 2 noites) e "A Escadaria das Doze Horas" (S, 2 noites), em `app/grupo_c6.py`.
 - [ ] Fase 3: itens para preencher armadura, acessório, material e livro, mais 6 habilidades e 6 poderes/spells novos.
 - [ ] Fase 4: dados, tabuleiros e animações do motor (maestrias de arma, dados de vida, terreno, cobertura e luz como regras).
 

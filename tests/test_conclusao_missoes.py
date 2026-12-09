@@ -11,6 +11,7 @@ from app.engine.resolve import resolve_action
 from app.engine.sheet import blank_sheet
 from app.factory import create_app
 from app.missions import CATALOG, SAL, STARTER, format_script
+from app.missoes_c6 import MISSOES_C6
 from app.story import (
     Character,
     apply_engine_updates,
@@ -23,6 +24,8 @@ from app.story import (
 )
 
 ATTRS = {"forca": 14, "agilidade": 16, "vigor": 14, "percepcao": 12, "intelecto": 10, "essencia": 10}
+
+MISSOES_C6_IDS = [m.id for m in MISSOES_C6]  # Fase C6: 3 missões solo
 
 
 def _hero(classe="cacador"):
@@ -123,7 +126,7 @@ def test_ataque_com_alvo_acorda_o_unico_inimigo_mas_nao_um_npc():
 
 def test_segunda_missao_no_catalogo_com_marcos_proprios():
     # As duas missões curtas de sempre; o resto do catálogo são os contratos da Guilda (Fase 2b).
-    assert {k for k, v in CATALOG.items() if not v.contrato} == {"farol-de-vespera", "livro-do-sal"}
+    assert {k for k, v in CATALOG.items() if not v.contrato} == {"farol-de-vespera", "livro-do-sal", *MISSOES_C6_IDS}
     world = initial_world(_hero(), SAL)
     assert world["roteiroId"] == "livro-do-sal"
     assert [item["id"] for item in world["marcosConclusao"]] == ["ladraoIdentificado", "suspeitoVencido", "destinoDoLivro"]

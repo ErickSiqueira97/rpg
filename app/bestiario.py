@@ -39,7 +39,6 @@ _MUNDOS = (("Aquarela", ("aquarela", "vitralia", "borra")),
            ("Urdume", ("urdume", "planicie cardada", "casa do fuso", "adega do novelo")),
            ("Gume", ('gume', 'pedralva', 'cratera do rei', 'passo da geada', 'salao das bigornas', 'forja do trono')),
            ("Areal das Horas", ('areal', 'vidraca', 'paco dos ponteiros', 'grande ampulheta', 'vidro fundo', 'errantes do vidro')),
-           ("Avesso", ('avesso',)),
            ("Cinzário", ("cinzario",)),
            ("Avesso", ("avesso",)),
            ("o Rasgo", ("rasgo",)),
@@ -154,9 +153,9 @@ def _montar() -> tuple[Criatura, ...]:
                 lista.append(_da_ficha(base, nome, extra["vida"], extra["ca"], extra, grupo="campanha",
                                        onde=onde, mundo=mundo_h, nivel=h.recommended_level, rank=h.rank_minimo,
                                        ids=ids))
-    for mid in ("farol-de-vespera", "livro-do-sal"):
-        script = CATALOG.get(mid)
-        if script:
+    # Missões solo (fora dos contratos): o Farol, o Livro do Sal e as da Fase C6.
+    for script in CATALOG.values():
+        if not script.contrato and script.final_enemy:
             lista.append(_do_roteiro(script, "missoes", script.title))
     return tuple(c for c in lista if c)
 
