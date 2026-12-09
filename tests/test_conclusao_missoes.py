@@ -12,6 +12,7 @@ from app.engine.sheet import blank_sheet
 from app.factory import create_app
 from app.missions import CATALOG, SAL, STARTER, format_script
 from app.missoes_c6 import MISSOES_C6
+from app.missoes_c10 import MISSOES_C10
 from app.travessias import TRAVESSIAS
 from app.story import (
     Character,
@@ -26,7 +27,7 @@ from app.story import (
 
 ATTRS = {"forca": 14, "agilidade": 16, "vigor": 14, "percepcao": 12, "intelecto": 10, "essencia": 10}
 
-MISSOES_C6_IDS = [m.id for m in (*MISSOES_C6, *TRAVESSIAS)]  # Fases C6 e C8: missões solo e travessias
+MISSOES_C6_IDS = [m.id for m in (*MISSOES_C6, *TRAVESSIAS, *MISSOES_C10)]  # Fases C6, C8 e C10: missões solo e travessias
 
 
 def _hero(classe="cacador"):
