@@ -246,6 +246,23 @@ PROMPTS: dict[str, str] = {
         "painted hills at night, every color draining to grey where hired hunters with nets pass",
         "A merchant in a bright patchwork coat, grey as ash underneath, raises a saw toward a cornered glass stag in "
         "the valley while hunters close in with nets.", "aquarela", "sword drawn"),
+    # Fase C5: O Cerco do Bastião Cinzento (campanha em grupo).
+    "grupo-cerco-bastiao": _p(
+        "a grey stone fortress on a ridge at the edge of an ash-covered wasteland, a small stone village behind it",
+        "Down the slope a horde of ash soldiers marches behind a burnt cloth banner, under a sky full of falling ash.",
+        "cinzario", "shield raised"),
+    "grupo-bastiao-1": _p(
+        "a grey fortress at dusk, villagers carrying stones to the wall, a blacksmith's forge glowing",
+        "In an old cistern beneath the wall an ash scout on a horse of embers studies a sawn iron grate.",
+        "cinzario", "lantern raised"),
+    "grupo-bastiao-2": _p(
+        "a fortress gate under siege at night, burning oil on the walls, ladders of ash against the stone",
+        "A battering ram made of fused ash corpses slams the gate, and chained prisoners glow with ember chains behind it.",
+        "cinzario", "sword drawn"),
+    "grupo-bastiao-3": _p(
+        "the courtyard of a grey fortress at the last hour before dawn, fire and ash everywhere",
+        "A dead standard-bearer in melted armor plants a burnt cloth banner, and ash soldiers rise from the ground around it "
+        "while the first light touches the horizon.", "cinzario", "sword drawn"),
     # Fase C4, Saga 8: O Avesso da Costura.
     "avesso-da-costura": _p(
         "a ruined kingdom on the underside of a woven sky, broken bridges of thread, cities hanging upside down",
