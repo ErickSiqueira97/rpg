@@ -91,7 +91,7 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
   - `scripts/ux/checar-d4.mjs` confere 360×640, 412×892 e desktop.
 
 ### 5d. Auditoria de UX de 09/12 (UX5): seis PRs, nesta ordem
-- [x] UX5-01: bloqueio único na Campanha, status sem vazar entre telas, Saga e Aventuras vazias com caminho, Loja sem "Comprar" ativo sem saldo e o Pro sem "turnos sem teto" — PR #NN.
+- [x] UX5-01: bloqueio único na Campanha, status sem vazar entre telas, Saga e Aventuras vazias com caminho, Loja sem "Comprar" ativo sem saldo e o Pro sem "turnos sem teto" — PR #98.
 - [ ] UX5-02: redundâncias e navegação (atalhos, Treino, CTA único da missão, menu do avatar, card de retomada, folha do jogo, duelo, Loja, Campanha, títulos).
 - [ ] UX5-03: ícones, contadores redondos, aba ativa em pílula, avatares e um só botão de fechar.
 - [ ] UX5-04: listagens em grade, carrossel e seletor (Perfil, Bestiário, Técnicas, Duelos, Campanha, saguão, Loja, Ficha).
