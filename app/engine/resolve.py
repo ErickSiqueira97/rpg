@@ -492,6 +492,12 @@ def _resolve_action(
         _gastar_acao(saida, "fuga ou negociação")
         return saida
 
+    # Fase C8: o Dom da Forma afunda na água funda; a Ambição de Ver/Ferro pode vir junto do ataque.
+    form_lines = [*form_lines, *fontes.agua_funda(world, sheet, folded)]
+    found_amb = re.search(r"\bambicao de (ver|ferro)\b", folded)
+    if found_amb and fontes.tem(sheet, "ambicao") and (re.search(ATTACK_WORDS, folded) or re.search(TECHNIQUE_WORDS, folded)):
+        form_lines = [*form_lines, *fontes.ambicao(world, sheet, found_amb.group(1))]
+        folded = folded.replace(found_amb.group(0), " ")
     source_lines = _source_action(character, world, sheet, folded, action, seed, mode, profile)
     if source_lines is not None:
         res = {"linhas": [*form_lines, *source_lines], "rolagem": None, "mundo": world, "sheet": sheet}
@@ -767,6 +773,31 @@ def _pick_target(world: dict, intent: dict, folded: str) -> dict | None:
 
 def _source_action(character, world: dict, sheet: dict, folded: str, action: str, seed: str = "", mode: str = "missao", profile: str = "normal") -> list[str] | None:
     """Ações das fontes de poder (app/engine/fontes.py). None = a ação não é de fonte."""
+    from app.engine import viagem
+
+    if viagem.estado(world) and re.search(viagem.SEGUIR, folded):
+        if _in_combat(world):
+            return ["Com inimigos a bordo, o navio não segue: primeiro a luta."]
+
+        def bonus_de(pericia: str, atributo: str) -> tuple[int, bool, bool]:
+            flat, adv, dis, _notes = _bonus_and_sides(character, sheet, world, kind="pericia", ability=atributo,
+                                                      proficient=pericia in (sheet.get("pericias") or []), skill=pericia)
+            return flat, adv, dis
+
+        return viagem.avancar(world, seed, bonus_de)
+    if re.search(r"\b(minha forma|escolho a forma|forma do dom)\b", folded) and fontes.tem(sheet, "dom_forma"):
+        return fontes.escolher_forma(sheet, folded)
+    found_amb = re.search(r"\bambicao de (ver|ferro|coroa)\b", folded)
+    if found_amb and fontes.tem(sheet, "ambicao"):
+        if found_amb.group(1) == "coroa":
+            if not _in_combat(world):
+                return ["A Ambição de Coroa é para o meio da luta."]
+            lines = fontes.ambicao_coroa(character, world, sheet, seed, _active_enemies(world))
+        else:
+            lines = fontes.ambicao(world, sheet, found_amb.group(1))
+        if lines and lines[0][:1] in {"👑", "👁", "⚫"} and _in_combat(world):
+            lines.extend(_enemy_turn(character, world, sheet, seed + "|ambicao", mode, profile))
+        return lines
     if re.search(r"\b(desperto|despertar)\b", folded) and fontes.tem(sheet, "despertar"):
         motivo = fontes.pode_despertar(world, sheet)
         return fontes.despertar(world, sheet) if not motivo else [motivo]
@@ -822,6 +853,10 @@ def _skill_advantage(character, world: dict, sheet: dict, intent: dict, folded: 
     if habs.tem(sheet, "labia") and intent.get("pericia") in {"persuasao", "enganacao"} and re.search(MONEY_WORDS, folded):
         intent["vantagem"] = "vantagem"
         lines.append("Língua de Mercador: dinheiro na conversa, vantagem.")
+    forma = fontes.dom_ativo(world, sheet)
+    if forma and intent.get("pericia") == forma["pericia"]:
+        intent["vantagem"] = "vantagem"
+        lines.append(f"{forma['nome']}: vantagem.")
     if habs.tem(sheet, "faro") and intent.get("pericia") in {"sobrevivencia", "percepcao", "investigacao"} and re.search(TRACK_WORDS, folded):
         intent["vantagem"] = "vantagem"
         lines.append("Faro de Rastro: vantagem para seguir o rastro.")
@@ -1813,6 +1848,9 @@ def _attack(character, world, sheet, intent, seed, mode, profile, action: str = 
     class_id = sheet.get("classeId") or "espadachim"
     zone = str(world.get("zona") or "corpo")
     sides, dmg_type, ranged, ability = weapon_profile(class_id, sheet, character.attributes, zone, world)
+    from app.engine.combat import weapon_dice_count
+
+    weapon_dice = weapon_dice_count(world, zone)
     if sheet.get("traco") == "membro_de_aco":
         if not sides:
             sides = 6  # Membro de Aço: golpe desarmado 1d6 (app/catalog.py)
@@ -1923,9 +1961,8 @@ def _attack(character, world, sheet, intent, seed, mode, profile, action: str = 
         if hit:
             any_hit = True
             if sides:
-                rolls = [roll_die(rng, sides)]
-                if crit:
-                    rolls.append(roll_die(rng, sides))
+                # Crítico dobra os dados da arma (SRD 5.2): o Montante rola 2d6, ou 4d6 no crítico.
+                rolls = [roll_die(rng, sides) for _ in range(weapon_dice * (2 if crit else 1))]
             else:
                 # Ataque Desarmado (SRD 5.2): 1 + Força, sem dado; o crítico só dobra dados, então fica 1.
                 rolls = [UNARMED_DAMAGE]
@@ -1946,8 +1983,14 @@ def _attack(character, world, sheet, intent, seed, mode, profile, action: str = 
             if aimed and swing == 0:
                 damage += 2
                 swing_notes.append("mira paciente +2")
-            damage = apply_resistance(damage, dmg_type, target)
-            swing_notes.extend(filter(None, [resistance_note(dmg_type, target)]))
+            iron = bool(world.pop("ambicaoFerro", False))
+            if iron:
+                # Ambição de Ferro (Fase C8): +1d6 e o golpe passa por cima das resistências.
+                damage += roll_die(rng, 6)
+                swing_notes.append("ambição de ferro: +1d6, ignora resistências")
+            else:
+                damage = apply_resistance(damage, dmg_type, target)
+                swing_notes.extend(filter(None, [resistance_note(dmg_type, target)]))
             target["vida"] = max(0, int(target.get("vida") or 0) - damage)
             if damage > 0 and cond.quebra_encanto(target, str(world.get("heroiChave") or "heroi")):
                 swing_notes.append("o encanto quebra")
@@ -2499,7 +2542,10 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
         own_adv, own_dis, own_notes = cond.lados_proprios(enemy, "ataque")
         vs_adv, vs_dis, vs_notes = cond.lados_contra(world, dano=dmg_type, corpo=str(world.get("zona") or "corpo") == "corpo",
                                                      atacante=enemy, chave_defensor=str(world.get("heroiChave") or "heroi"))
-        _dice, used, _modo = roll_d20(rng, ambush or own_adv or vs_adv, disadv or hidden or own_dis or vs_dis)
+        read_ahead = bool(world.pop("ambicaoVer", False))
+        _dice, used, _modo = roll_d20(rng, ambush or own_adv or vs_adv, disadv or hidden or own_dis or vs_dis or read_ahead)
+        if read_ahead:
+            head += " (Ambição de Ver: desvantagem)"
         atk = int(enemy.get("ataque") or 4)
         total = used + atk
         crit = used == 20
@@ -2775,7 +2821,9 @@ def _react_on_miss(character, world: dict, sheet: dict, enemy: dict, seed: str) 
     head = f"↺ Reação: {reaction['nome']} contra {enemy.get('nome') or 'o inimigo'}{' (desvantagem)' if dis else ''}: {used} + {flat} = {total} vs CA {ac}"
     if not hit:
         return [head + " — erro."]
-    die = roll_die(rng, sides) if sides else UNARMED_DAMAGE
+    from app.engine.combat import weapon_dice_count
+
+    die = sum(roll_die(rng, sides) for _ in range(weapon_dice_count(world, zone))) if sides else UNARMED_DAMAGE
     damage = max(1, die + modifier(character.attributes.get(ability, 10)))
     damage = apply_resistance(damage, dmg_type, enemy)
     enemy["vida"] = max(0, int(enemy.get("vida") or 0) - damage)
@@ -2802,6 +2850,9 @@ def _character_resistances(sheet: dict, world: dict) -> dict:
     from app.engine.effects import resistencias as gear_resistances
 
     resist.update(gear_resistances(world))
+    forma = fontes.dom_ativo(world, sheet)
+    if forma:
+        resist.add(forma["resistencia"])  # Dom da Forma (Fase C8); molhado, dorme
     return {"resistencias": sorted(resist), "vulnerabilidades": sorted(vuln), "imunidades": []}
 
 
