@@ -23,6 +23,8 @@ EQUIPMENT = {
     "broquel": {"id": "broquel", "nome": "um broquel", "slot": "escudo", "bonusCA": 2},
     # Armas corpo a corpo (SRD 5.2). "categoria": simples ou marcial (proficiência por classe).
     "espada_longa": {"id": "espada_longa", "nome": "uma espada longa", "slot": "arma", "categoria": "marcial", "dado": 8, "dadoVersatil": 10, "tipoDano": "cortante", "propriedades": ["versatil"]},
+    # Fase C8: o Montante (espada grande do SRD 5.2), 2d6. Pendente desde o PR #54.
+    "montante": {"id": "montante", "nome": "um montante", "slot": "arma", "categoria": "marcial", "dado": 6, "qtdDados": 2, "tipoDano": "cortante", "propriedades": ["duas_maos", "pesada"]},
     "machado_grande": {"id": "machado_grande", "nome": "um machado grande", "slot": "arma", "categoria": "marcial", "dado": 12, "tipoDano": "cortante", "propriedades": ["duas_maos", "pesada"]},
     "rapieira": {"id": "rapieira", "nome": "uma rapieira", "slot": "arma", "categoria": "marcial", "dado": 8, "tipoDano": "perfurante", "propriedades": ["acuidade"]},
     "espada_curta": {"id": "espada_curta", "nome": "uma espada curta", "slot": "arma", "categoria": "marcial", "dado": 6, "tipoDano": "perfurante", "propriedades": ["acuidade", "leve"]},
@@ -538,8 +540,8 @@ _item_id = item_id
 MAOS_LIVRES = "maos_livres"
 ITEM_INICIAL_OPCOES = {
     "espadachim": [["espada_longa"], ["rapieira"], ["espada_curta"]],
-    "furioso": [["machado_grande"], ["espada_longa"], ["maca"]],
-    "sentinela": [["espada_longa"], ["maca"]],
+    "furioso": [["machado_grande"], ["montante"], ["espada_longa"], ["maca"]],
+    "sentinela": [["espada_longa"], ["montante"], ["maca"]],
     "cacador": [["rapieira", "arco_longo"], ["espada_curta", "arco_curto"]],
     "artifice": [["besta_pesada"], ["besta_leve"]],
     "sombra": [["espada_curta", "adaga"], ["rapieira"], ["adaga"]],
