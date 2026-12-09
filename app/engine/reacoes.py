@@ -11,6 +11,7 @@ Efeitos:
 - {"tipo": "bonus_ca", "valor": int}          +valor na CA contra esse ataque (só dispara se vira erro)
 - {"tipo": "contra_ataque", "desvantagem": bool}  ataque imediato com a arma
 - {"tipo": "erra", ...}                          o ataque erra (previsão de ataque)
+- {"tipo": "metade_dano"}                        o golpe entra com metade do dano (Esquiva por Instinto)
 
 De onde vêm: sheet["reacoes"] (habilidades, linhagem) e técnicas preparadas de modo "reacao".
 O conteúdo (Escudo de Tinta, Resposta de Aço, Marca de Linhagem) entra nas Etapas 1 a 3.
@@ -19,7 +20,7 @@ O conteúdo (Escudo de Tinta, Resposta de Aço, Marca de Linhagem) entra nas Eta
 from __future__ import annotations
 
 EVENTOS = ("ao_ser_atingido", "inimigo_errou")
-TIPOS = ("bonus_ca", "contra_ataque", "erra")
+TIPOS = ("bonus_ca", "contra_ataque", "erra", "metade_dano")
 
 # id -> {"nome", "evento", "efeito", "custoPe" (opcional), "usos" (opcional: {"limite", "periodo"})}
 REACOES: dict[str, dict] = {
@@ -30,6 +31,8 @@ REACOES: dict[str, dict] = {
     # Marca de Linhagem (fonte de poder): prevê um ataque por missão.
     "prever_ataque": {"nome": "Marca de Linhagem", "evento": "ao_ser_atingido", "efeito": {"tipo": "erra"},
                       "usos": {"limite": 1, "periodo": "missao"}},
+    # Esquiva por Instinto (habilidade, Fase C7): o golpe acerta, mas entra pela metade.
+    "esquiva_instinto": {"nome": "Esquiva por Instinto", "evento": "ao_ser_atingido", "efeito": {"tipo": "metade_dano"}},
 }
 
 
@@ -81,8 +84,11 @@ def conhecidas(sheet: dict) -> list[tuple[str, dict]]:
     return saida
 
 
-def disponivel(world: dict, sheet: dict, evento: str, *, now: int | None = None) -> tuple[str, dict] | None:
-    """Primeira reação do evento que pode ser paga agora (PE e usos), ou None."""
+def disponivel(world: dict, sheet: dict, evento: str, *, tipo: str | None = None,
+               now: int | None = None) -> tuple[str, dict] | None:
+    """Primeira reação do evento que pode ser paga agora (PE e usos), ou None.
+
+    `tipo`: só reações desse efeito. Sem tipo, metade_dano fica de fora: ela dispara depois do dano rolado."""
     from app.engine import turno, usos
 
     if turno.usado(world, "reacao"):
@@ -90,6 +96,9 @@ def disponivel(world: dict, sheet: dict, evento: str, *, now: int | None = None)
     pe = int(world.get("pe") if world.get("pe") is not None else world.get("energia") or 0)
     for chave, definicao in conhecidas(sheet):
         if definicao.get("evento") != evento:
+            continue
+        tipo_def = (definicao.get("efeito") or {}).get("tipo")
+        if (tipo and tipo_def != tipo) or (not tipo and tipo_def == "metade_dano"):
             continue
         if int(definicao.get("custoPe") or 0) > pe:
             continue

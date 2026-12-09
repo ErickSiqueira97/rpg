@@ -57,6 +57,8 @@ _ARSENAL_PORTO = [
 _ARMADURAS_PORTO = [
     _oferta("couro", 10), _oferta("couro_batido", 45), _oferta("gibao_peles", 10), _oferta("camisao_malha", 50),
     _oferta("peitoral_aco", 400), _oferta("meia_armadura", 750), _oferta("cota_malha", 75), _oferta("placas", 1500),
+    # Fase C7: as quatro armaduras do SRD que faltavam, pelo preço do SRD.
+    _oferta("acolchoada", 5), _oferta("brunea", 50), _oferta("cota_aneis", 30), _oferta("talas", 200),
     _oferta("manto_protecao", 400), _oferta("botas_elficas", 400), _oferta("luvas_ladrao", 400),
 ]
 # Conjunto Vigia da Névoa: peças raras pela identidade, com efeitos modestos (+1).
@@ -93,7 +95,12 @@ def _conhecimento() -> list[dict]:
 _ALQUIMIA = [_oferta("pocao_cura", 50), _oferta("pocao_maior", 200), _oferta("tonico", 50), _oferta("elixir_furia", 80),
              # Etapa 4 do plano de poderes: poções por mundo e dois itens de efeito comprados com Runas.
              _oferta("agua_relento", 90), _oferta("tonico_tinta", 150), _oferta("elixir_bronze", 150),
-             _oferta("saco_contador", 300), _oferta("mascara_cera", 400)]
+             _oferta("saco_contador", 300), _oferta("mascara_cera", 400),
+             # Fase C7: acessórios na faixa dos itens incomuns e raros do SRD, e os materiais da Forja do Preço
+             # (um pouco mais baratos que as Runas que a forja cobra sem material).
+             _oferta("anel_resistencia_frio", 600), _oferta("anel_resistencia_veneno", 600), _oferta("broche_anteparo", 400),
+             _oferta("pingente_batedor", 300), _oferta("lente_relojoeiro", 300), _oferta("fita_da_promessa", 400),
+             *(_oferta(m, 15) for m in ("ferro_velho", "fio_de_cobre", "po_de_vidro", "cinza_assentada", "resina_aquarela", "areia_ampulheta"))]
 
 COMERCIANTES = {
     "porto_vespera": {
@@ -166,9 +173,9 @@ def descrever_oferta(item: dict) -> dict:
 
 
 # Abas da loja em Runas (a aba de Diamantes, a mesa de dados, fica na janela da Loja).
-ABAS_RUNAS = (("equipamentos", "Equipamentos"), ("pocoes", "Poções"), ("pergaminhos", "Pergaminhos"), ("servicos", "Serviços"))
+ABAS_RUNAS = (("equipamentos", "Equipamentos"), ("pocoes", "Alquimia"), ("pergaminhos", "Pergaminhos"), ("servicos", "Serviços"))
 _ABA_POR_CATEGORIA = {"arma": "equipamentos", "escudo": "equipamentos", "armadura": "equipamentos", "acessorio": "equipamentos",
-                      "consumivel": "pocoes", "livro": "pergaminhos"}
+                      "consumivel": "pocoes", "material": "pocoes", "livro": "pergaminhos"}
 
 
 def _para_personagem(oferta: dict, personagem: dict | None) -> dict:

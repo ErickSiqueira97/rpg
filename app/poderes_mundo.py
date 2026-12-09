@@ -89,22 +89,22 @@ INSTRUTORES = {
     "tome_ferreiro": {
         "nome": "Tomé, o ferreiro das docas", "local": "Porto de Véspera",
         "fala": "Golpe bom é golpe repetido. Pague e eu repito com você até doer.",
-        "ensina": {"contra_ataque": 250, "golpe_carregado": 250, "combo": 250},
+        "ensina": {"contra_ataque": 250, "golpe_carregado": 250, "combo": 250, "segundo_folego": 250, "golpe_no_folego": 300},
     },
     "ilda_relento": {
         "nome": "Ilda, do Relento", "local": "Salinas do Relento",
         "fala": "No Relento quem não sabe correr nem barganhar não volta para casa.",
-        "ensina": {"fuga": 200, "labia": 200, "ataque_furtivo": 300},
+        "ensina": {"fuga": 200, "labia": 200, "ataque_furtivo": 300, "faro": 200, "esquiva_instinto": 300},
     },
     "irma_cendra": {
         "nome": "Irmã Cendra, que veio do Cinzário", "local": "Porto de Véspera",
         "fala": "Eu aprendi a ouvir os mortos. Ensino a quem promete não abusar.",
-        "ensina": {"ritual": 400, "ler_adversario": 250, "voto": 400},
+        "ensina": {"ritual": 400, "ler_adversario": 250, "voto": 400, "teimosia": 300},
     },
     "cartografo_rasgo": {
         "nome": "O Cartógrafo do Rasgo", "local": "Ordem do Limiar",
         "fala": "Mapas mentem. Eu ensino a ler o que eles escondem.",
-        "ensina": {"deducao": 250, "comando": 250, "territorio": 500},
+        "ensina": {"deducao": 250, "comando": 250, "territorio": 500, "mira_paciente": 250},
     },
 }
 
