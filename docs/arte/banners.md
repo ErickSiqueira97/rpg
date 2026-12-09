@@ -43,3 +43,10 @@ the lower-left area stays dark and calm.
 | **Metrônomo** (relógios, engrenagens) | bronze e latão | `palette of tarnished bronze, brass and smoky umber, ticking gears, warm furnace light, dust in the air` |
 
 Histórias que cruzam mundos (a saga A Cicatriz do Multiverso) misturam a paleta do lugar com um **rasgo de luz** no céu ou no chão.
+
+## Fase D4: missões da Guilda
+
+- Os prompts estão em `scripts/arte/banners_d4.py`: a Prova, os 9 contratos e as 20 rotinas (4 tipos × 5 mundos). Foram gerados no Space `mcp-tools/Qwen-Image` do Hugging Face, com `HF_TOKEN` no ambiente.
+- Uma rotina usa a pintura do tipo e do mundo, sem o rank: `rotina-praga-vespera-e` e `rotina-praga-vespera-s` mostram `rotina-praga-vespera.webp` (`chave_da_imagem` em `app/banners.py`).
+- O modelo às vezes devolve faixas escuras de letterbox. `recortar()` tira essas faixas antes do corte 3:1; `--so-recorte` refaz só o recorte a partir dos PNG brutos.
+- A gravura de raça para o outro corpo está em `scripts/arte/racas_d4.py`. O script edita a gravura aprovada no Space `Qwen/Qwen-Image-Edit-2511`. Só sobe a gravura que manteve os traços da raça, e ela entra em `OUTRO_CORPO_PRONTO` de `static/retrato.js`.
