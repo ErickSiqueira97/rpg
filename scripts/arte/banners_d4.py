@@ -289,6 +289,11 @@ PROMPTS: dict[str, str] = {
         "a clockwork district frozen at three in the afternoon, a market street, a crack in the sky shaped like a clock face",
         "Apples fall from a vendor's cart in the exact same arc for the hundredth time, and a giant clock hand stands "
         "awake in the middle of the square.", "metronomo", "sword drawn"),
+    "missao-estalagem-nomes-riscados": _p(
+        "a crooked wooden roadside inn on a road of grey ash at night, warm firelight in the windows, smoke curling low",
+        "Inside, a servant with a blank, smiling face carries soup past a woman who reaches for him, and a thin clerk "
+        "with ash-black fingers holds a great ledger bound in pressed ash while a shadow of soot rises from the hearth.",
+        "cinzario", "hand on hilt"),
     "grupo-resgate-da-re": _p(
         "a grim hilltop citadel of judgment above a harbor town at night, torches on the walls, a bell tower",
         "A woman blacksmith in chains is led across a chain bridge toward a great iron door, and a judge with a gavel "
