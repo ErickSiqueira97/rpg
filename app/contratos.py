@@ -8,7 +8,15 @@ data/mapas/missao-<id>.json). A diferença está nos campos da Guilda:
 - final_enemy_stats: a ficha do chefe à altura do rank (ataque, dados e tipo de dano). Vida e CA ficam
   dentro da faixa do nível recomendado (app/validar_historias.py); o resto do perigo está no dano.
 
-Rank S não tem contrato nesta rodada (decisão da Fase 0).
+Fase C2 (plano de 08/12): mais 5 contratos, 2 B, 2 A e 1 S, para o trecho do nível 8 ao 18 não depender só da
+rotina e para o rank S ser alcançável (ele pede 2 missões A diferentes e 1 chefe A). O contrato S só abre para
+quem já é S: é o fim de jogo, não o degrau. Cada um mistura duas fontes de docs/referencias e passa no teste do
+disfarce (o nome da fonte fica só neste comentário):
+- O lote sem mundo: leilão clandestino com trupe de ladrões + contrato de caçador com dilema.
+- O caderno de cinzas: livro que apaga quem é escrito nele, com o herói caçando o autor + o mesmo dilema.
+- Cartas ao ontem: correio que muda o passado + a noite que se repete.
+- A estalagem dos sem-nome: casa que toma o nome de quem entra + contrato com dilema.
+- A caçada do Rasgo: caçada espectral atrás de uma criança + escolta de quem não confia no herói.
 """
 
 from __future__ import annotations
@@ -323,7 +331,178 @@ FENDA = MissionScript(
     abertura=_abertura("O herói chega à borda da Fenda Rubra, onde o ar treme de calor."),
 )
 
-CONTRATOS: tuple[MissionScript, ...] = (HORTO, FEIRA, NINHO, ESTRADA, CONTRAPESO, VALE, POCO, TORRES, FENDA)
+LOTE = MissionScript(
+    id="contrato-lote-sem-mundo",
+    kind="missao",
+    title="O lote sem mundo",
+    place="Casa de Lances, Metrônomo",
+    objective="Proteger o lote principal do leilão da Casa de Lances, descobrir de que mundo ele veio e decidir com quem ele fica.",
+    beats=(
+        _ENTREGA + " A Casa de Lances do Metrônomo leiloa esta noite coisas que caíram de outros mundos. O lote "
+        "principal é uma caixa de corda que ninguém consegue abrir, e uma trupe de ladrões jurou levá-la. Contrato de rank B.",
+        "No salão de lances, os compradores chegam mascarados. Os relógios das paredes andam um pouco mais devagar "
+        "perto da caixa, e o leiloeiro evita tocar nela.",
+        "Antes do lance final, é preciso saber o que é a caixa: ouvir o tique dela de perto, achar o registro de "
+        "quem a trouxe ou arrancar de um ladrão infiltrado o que a trupe sabe.",
+        "Vesna Martelo-Frio, líder da trupe, invade o salão com o martelo de lances na mão. Pode ser vencida, "
+        "convencida de que a caixa não vale o preço ou enganada com um lote falso.",
+        "Com Vesna superada, falta decidir a caixa: devolvê-la ao mundo de onde veio, deixá-la com quem der o "
+        "maior lance ou entregá-la à Guilda para estudo.",
+    ),
+    span="cerca de 12 a 16 turnos",
+    recommended_level=8,
+    rank_minimo="B",
+    contrato=True,
+    final_enemy=("vesna_martelo_frio", "Vesna Martelo-Frio", 80, 16),
+    final_enemy_stats=(("ataque", 7), ("dado", 8), ("qtdDados", 2), ("danoMod", 4), ("tipoDano", "contundente")),
+    markers=(
+        ("origemDoLote", "Origem da caixa descoberta", "narrativo"),
+        ("vesnaSuperada", "Vesna Martelo-Frio superada", "inimigo"),
+        ("destinoDoLote", "Destino da caixa decidido", "final"),
+    ),
+    ambiente=(("luz", "claro"), ("cobertura", "parcial"), ("ruido", "alto")),
+    abertura=_abertura("O herói entra no salão da Casa de Lances, minutos antes do leilão começar."),
+)
+
+CADERNO = MissionScript(
+    id="contrato-caderno-de-cinzas",
+    kind="missao",
+    title="O caderno de cinzas",
+    place="Arquivo Queimado, Cinzário",
+    objective="Descobrir quem está apagando os moradores do Cinzário com um caderno de cinzas e decidir o destino do caderno.",
+    beats=(
+        _ENTREGA + " No Cinzário, gente some de um dia para o outro, e quem fica não lembra que ela existiu. Só a "
+        "Guilda guarda os nomes no livro de contratos. Contrato de rank B.",
+        "No Arquivo Queimado, as estantes estão cobertas de cinza fina. Em algumas páginas há nomes escritos com "
+        "carvão, e cada nome bate com alguém que sumiu.",
+        "Para achar o autor é preciso seguir a pista: comparar a letra dos nomes, descobrir quem ainda lembra dos "
+        "sumidos ou armar uma isca com um nome falso no livro da Guilda.",
+        "O Escriba Sem Sombra, um arquivista que perdeu a própria sombra para o caderno, escreve no alto do "
+        "Arquivo. Pode ser vencido, convencido a largar o carvão ou impedido de terminar o próximo nome.",
+        "Com o Escriba superado, falta decidir o caderno: queimá-lo de vez, guardá-lo trancado na Guilda ou usar "
+        "a última página para tentar trazer alguém de volta, sem saber o preço.",
+    ),
+    span="cerca de 12 a 16 turnos",
+    recommended_level=10,
+    rank_minimo="B",
+    contrato=True,
+    final_enemy=("escriba_sem_sombra", "Escriba Sem Sombra", 100, 17),
+    final_enemy_stats=(("ataque", 8), ("dado", 10), ("qtdDados", 2), ("danoMod", 5), ("tipoDano", "necrotico"),
+                       ("resistencias", ("necrotico",))),
+    markers=(
+        ("autorDescoberto", "Autor dos nomes descoberto", "narrativo"),
+        ("escribaSuperado", "Escriba Sem Sombra superado", "inimigo"),
+        ("destinoDoCaderno", "Destino do caderno decidido", "final"),
+    ),
+    ambiente=(("luz", "penumbra"), ("cobertura", "total")),
+    abertura=_abertura("O herói empurra a porta do Arquivo Queimado, e a cinza das estantes sobe no ar parado."),
+)
+
+CARTAS = MissionScript(
+    id="contrato-cartas-ao-ontem",
+    kind="missao",
+    title="Cartas ao ontem",
+    place="Correio das Horas Tortas, Metrônomo",
+    objective="Descobrir quem manda cartas para o dia anterior pelo Correio das Horas Tortas e decidir o que fazer com a última carta.",
+    beats=(
+        _ENTREGA + " No bairro do Correio das Horas Tortas, as coisas mudam de um dia para o outro: uma ponte que "
+        "nunca existiu, uma loja que sempre foi outra. Alguém manda cartas para ontem. Contrato de rank A.",
+        "O correio funciona à noite. Cada carta posta sai com o carimbo do dia anterior, e quem lê as cartas "
+        "antigas percebe que a mesma noite já se repetiu outras vezes.",
+        "Para achar quem escreve é preciso ler as mudanças: comparar o bairro com um mapa antigo, achar uma carta "
+        "que ainda não foi entregue ou passar a noite no correio e ver quem chega.",
+        "O Postilhão das Horas Tortas, carteiro de bronze que entrega as cartas, defende a mala com a pressa de "
+        "quem já viveu esta noite. Pode ser vencido, convencido de que a última carta não deve sair ou atrasado "
+        "até o correio fechar.",
+        "Com o Postilhão superado, falta decidir a última carta: entregá-la e aceitar o que ela muda, rasgá-la e "
+        "deixar o bairro como está ou escrever outra no lugar dela.",
+    ),
+    span="cerca de 14 a 18 turnos",
+    recommended_level=12,
+    rank_minimo="A",
+    contrato=True,
+    final_enemy=("postilhao_horas_tortas", "Postilhão das Horas Tortas", 120, 17),
+    final_enemy_stats=(("ataque", 9), ("dado", 10), ("qtdDados", 3), ("danoMod", 5), ("tipoDano", "contundente"),
+                       ("resistencias", ("perfurante",))),
+    markers=(
+        ("remetenteDescoberto", "Quem escreve as cartas descoberto", "narrativo"),
+        ("postilhaoSuperado", "Postilhão das Horas Tortas superado", "inimigo"),
+        ("destinoDaCarta", "Destino da última carta decidido", "final"),
+    ),
+    ambiente=(("luz", "penumbra"), ("cobertura", "parcial")),
+    abertura=_abertura("O herói chega à porta do Correio das Horas Tortas no fim da tarde, antes da primeira mala sair."),
+)
+
+ESTALAGEM = MissionScript(
+    id="contrato-estalagem-sem-nome",
+    kind="missao",
+    title="A estalagem dos sem-nome",
+    place="Estalagem das Mil Chaves, Aquarela",
+    objective="Recuperar os nomes de quem se perdeu na Estalagem das Mil Chaves e decidir o destino da estalagem.",
+    beats=(
+        _ENTREGA + " Viajantes entram na Estalagem das Mil Chaves, na estrada da Aquarela, e não saem. Os poucos "
+        "que voltam não sabem dizer como se chamam. Contrato de rank A.",
+        "Na estalagem, cada hóspede recebe uma chave e um serviço. Quem aceita a chave começa a esquecer o próprio "
+        "nome, e o nome aparece pintado numa porta do corredor.",
+        "Para recuperar os nomes é preciso entender a regra da casa: trabalhar sem aceitar a chave, achar a porta "
+        "com o nome de um hóspede ou fazer um hóspede lembrar de quem era.",
+        "A Estalajadeira de Mil Chaves, dona da casa, guarda o molho de chaves e cobra a dívida de quem entra. "
+        "Pode ser vencida, convencida a perdoar as dívidas ou enganada com uma chave que não é dela.",
+        "Com a Estalajadeira superada, falta decidir a estalagem: fechar as portas e devolver todos os nomes, "
+        "manter a casa aberta com regras justas ou ficar com o molho de chaves.",
+    ),
+    span="cerca de 14 a 18 turnos",
+    recommended_level=15,
+    rank_minimo="A",
+    contrato=True,
+    final_enemy=("estalajadeira_mil_chaves", "Estalajadeira de Mil Chaves", 150, 18),
+    final_enemy_stats=(("ataque", 11), ("dado", 12), ("qtdDados", 3), ("danoMod", 6), ("tipoDano", "psiquico"),
+                       ("resistencias", ("psiquico",))),
+    markers=(
+        ("regraDaCasa", "Regra da estalagem entendida", "narrativo"),
+        ("estalajadeiraSuperada", "Estalajadeira de Mil Chaves superada", "inimigo"),
+        ("destinoDaEstalagem", "Destino da estalagem decidido", "final"),
+    ),
+    ambiente=(("luz", "penumbra"), ("cobertura", "total")),
+    abertura=_abertura("O herói para diante da Estalagem das Mil Chaves, onde a tinta das paredes ainda escorre."),
+)
+
+CACADA = MissionScript(
+    id="contrato-cacada-do-rasgo",
+    kind="missao",
+    title="A caçada do Rasgo",
+    place="Trilha das Costuras, no Rasgo",
+    objective="Levar Ilka, a criança com uma costura aberta no peito, até o outro lado do Rasgo antes que a Caçada Pálida a alcance.",
+    beats=(
+        _ENTREGA + " A Caçada Pálida, cavaleiros de névoa que atravessam os mundos, voltou ao Rasgo. Eles caçam "
+        "Ilka, uma criança com uma costura aberta no peito por onde entra luz de outro mundo. É o único contrato de rank S.",
+        "Ilka não confia no herói e foge quando pode. Pelo caminho, a Trilha das Costuras muda de lugar a cada "
+        "travessia, e o som das trompas da Caçada chega mais perto.",
+        "Para seguir em frente é preciso ganhar a confiança de Ilka: descobrir por que ela foge, entender o que a "
+        "costura faz ou atravessar uma passagem que só ela enxerga.",
+        "O Mestre da Caçada Pálida, cavaleiro de armadura gelada, alcança os dois na última ponte do Rasgo. Pode "
+        "ser vencido, convencido a deixar Ilka escolher o caminho dela ou despistado por uma costura falsa.",
+        "Com o Mestre superado, falta decidir o destino de Ilka: fechar a costura e deixá-la viver no Multiverso, "
+        "levá-la ao mundo de onde a luz vem ou entregá-la à Guilda, que promete protegê-la.",
+    ),
+    span="cerca de 16 a 20 turnos",
+    recommended_level=18,
+    rank_minimo="S",
+    contrato=True,
+    final_enemy=("mestre_cacada_palida", "Mestre da Caçada Pálida", 180, 19),
+    final_enemy_stats=(("ataque", 12), ("dado", 10), ("qtdDados", 4), ("danoMod", 8), ("tipoDano", "frio"),
+                       ("resistencias", ("frio", "necrotico"))),
+    markers=(
+        ("confiancaDeIlka", "Confiança de Ilka conquistada", "narrativo"),
+        ("mestreSuperado", "Mestre da Caçada Pálida superado", "inimigo"),
+        ("destinoDeIlka", "Destino de Ilka decidido", "final"),
+    ),
+    ambiente=(("luz", "penumbra"), ("cobertura", "parcial"), ("ruido", "alto")),
+    abertura=_abertura("O herói encontra Ilka encolhida na entrada da Trilha das Costuras, enquanto trompas soam longe."),
+)
+
+CONTRATOS: tuple[MissionScript, ...] = (HORTO, FEIRA, NINHO, ESTRADA, CONTRAPESO, VALE, POCO, TORRES, FENDA,
+                                        LOTE, CADERNO, CARTAS, ESTALAGEM, CACADA)
 
 for _contrato in CONTRATOS:
     CATALOG[_contrato.id] = _contrato
