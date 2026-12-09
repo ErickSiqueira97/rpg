@@ -76,6 +76,9 @@ _PREVISTAS: dict[str, str] = {
         "contrato-horto-borrado", "contrato-feira-horas-vagas", "contrato-ninho-raso", "contrato-estrada-de-brasa",
         "contrato-masmorra-contrapeso", "contrato-vale-desbotado", "contrato-poco-segundo", "contrato-torres-de-cinza",
         "contrato-fenda-rubra",
+        # Fase C2
+        "contrato-lote-sem-mundo", "contrato-caderno-de-cinzas", "contrato-cartas-ao-ontem",
+        "contrato-estalagem-sem-nome", "contrato-cacada-do-rasgo",
     )},
     **{f"rotina-{tipo}-{mundo}": f"rotina-{tipo}-{mundo}.webp"
        for tipo in ("praga", "escolta", "achado", "recado")

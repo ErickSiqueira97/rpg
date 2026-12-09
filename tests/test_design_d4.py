@@ -21,7 +21,7 @@ def _imagem(script) -> str | None:
 
 
 def test_prova_contratos_e_rotinas_tem_pintura():
-    assert len(CONTRATOS) == 9
+    assert len(CONTRATOS) == 14
     for script in [PROVA, *(CATALOG[c] for c in CONTRATOS), *ROTINAS.values()]:
         imagem = _imagem(script)
         assert imagem and imagem.startswith(PASTA_IMAGENS), script.id
@@ -43,7 +43,7 @@ def test_nenhuma_pintura_se_repete_entre_missoes():
     chaves = ["farol-de-vespera", "livro-do-sal", "prova-da-guilda", *CONTRATOS,
               *sorted({chave_da_imagem(r) for r in ROTINAS})]
     arquivos = [IMAGENS[c] for c in chaves]
-    assert len(set(arquivos)) == len(arquivos) == 32
+    assert len(set(arquivos)) == len(arquivos) == 37
     conteudos = [hashlib.sha1((BANNERS / a).read_bytes()).hexdigest() for a in arquivos]
     assert len(set(conteudos)) == len(conteudos)  # nem o mesmo arquivo com outro nome
 

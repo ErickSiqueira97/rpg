@@ -1,0 +1,39 @@
+{
+  "id": "missao-contrato-estalagem-sem-nome",
+  "roteiroId": "contrato-estalagem-sem-nome",
+  "lugar": "Estalagem das Mil Chaves, Aquarela",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Estalagem das Mil Chaves, Aquarela",
+    "x": 120,
+    "y": 580,
+    "titulo": "Estrada da estalagem"
+  },
+  "objetivos": [
+    {
+      "marco": "regraDaCasa",
+      "subtitulo": "Corredor das portas",
+      "x": 390,
+      "y": 480,
+      "pendente": "Entender a regra da estalagem"
+    },
+    {
+      "marco": "estalajadeiraSuperada",
+      "subtitulo": "Balcão das chaves",
+      "x": 640,
+      "y": 310,
+      "pendente": "Encarar a Estalajadeira de Mil Chaves"
+    },
+    {
+      "marco": "destinoDaEstalagem",
+      "subtitulo": "Porta dos nomes",
+      "x": 860,
+      "y": 160,
+      "pendente": "Decidir o destino da estalagem"
+    }
+  ]
+}
