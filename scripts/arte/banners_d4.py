@@ -25,6 +25,7 @@ PALETA = {
     "aquarela": "washed-out watercolor tones of faded rose, pale teal and ochre, ink bleeding into mist, melancholic",
     "metronomo": "palette of tarnished bronze, brass and smoky umber, ticking gears, warm furnace light, dust in the air",
     "rasgo": "palette of black, deep crimson and molten red, a glowing tear of light splitting the sky, sparks and smoke",
+    "urdume": "palette of ash grey wool, dull ivory and dried-blood red thread, pale moonlight, loose fibers drifting in the wind",
 }
 
 
@@ -101,6 +102,35 @@ PROMPTS: dict[str, str] = {
         "In the middle of the bridge a pale spectral hunter knight in frost armor on a misty horse raises a horn, "
         "riders of fog behind him, and in front of the hero a small child with a glowing seam of light on her chest "
         "hides behind the hero's cloak.", "rasgo", "shield raised"),
+    # Fase C4, Saga 4: O Cerco de Urdume (capa e 6 atos; o arquivo é <saga>-<n>, a chave do jogo é <saga>:<n>).
+    "cerco-de-urdume": _p(
+        "a walled town in the middle of an endless plain of grey carded wool, three concentric rings of towering woven walls",
+        "The walls are made of tightly knitted thick red-and-ivory thread like giant tapestry, and outside on the plain "
+        "tall faceless figures made of loose unraveling thread walk slowly toward the town under a pale moon.", "urdume"),
+    "cerco-de-urdume-1": _p(
+        "the inner ring of a giant woven wall at dawn, a fresh hole where a whole row of knitting has unraveled",
+        "Loose threads hang from the hole like a pulled sweater, guards with lanterns and robed weavers stand below it, "
+        "and through the hole faceless thread figures watch from the grey plain.", "urdume", "hand on the loose thread"),
+    "cerco-de-urdume-2": _p(
+        "a patrol crossing an endless plain of grey wool that looks like carded fleece, low clouds",
+        "A huge rolling ball made of tangled thread figures, big as a cart, tumbles after the patrol, and a single "
+        "embroidered thread glows faintly inside it.", "urdume", "spear lowered"),
+    "cerco-de-urdume-3": _p(
+        "a great woven town gate at dusk, lanterns on the wall, townsfolk crowding behind the guards",
+        "A lone faceless figure of loose thread wearing an old hat stands at the gate with an open hand, and a towering "
+        "guardian construct of hard braided rope with blade arms marches out toward it.", "urdume", "sword half drawn"),
+    "cerco-de-urdume-4": _p(
+        "a vast vaulted cellar under a weavers' hall, rows of spools as big as barrels each with a name tag, warm glowing thread",
+        "An enormous spindle turns by itself in the middle, winding thread from the walls, beside a table with a huge open "
+        "ledger and folded letters sealed with a single letter A.", "urdume", "lantern raised"),
+    "cerco-de-urdume-5": _p(
+        "the middle ring of the woven walls under a huge long moon, robed weavers singing on top of the wall",
+        "The three rings of wall pull toward each other like the laces of a giant boot, and a war loom with spear arms "
+        "guards the main loop, sparks of thread flying.", "urdume", "blade raised against the loom"),
+    "cerco-de-urdume-6": _p(
+        "a town square where three rings of woven walls have been pulled into a single knot as tall as a cathedral",
+        "Through gaps in the pulsing knot other worlds flicker, a glass tower, a clock, a painted sky; a woman bound in "
+        "the thread at its heart opens her arms, and a folded letter hangs from a strand.", "urdume", "sword lowered"),
 }
 
 MUNDOS = {

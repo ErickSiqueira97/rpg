@@ -32,6 +32,7 @@ MAPA_DA_SAGA = {
     "cicatriz-do-multiverso": "saga-1",
     "colmeia-de-bronze": "saga-colmeia-de-bronze",
     "cidade-sem-retrato": "saga-cidade-sem-retrato",
+    "cerco-de-urdume": "saga-cerco-de-urdume",
 }
 _ESTADO_ATO = {"concluido": "concluido", "disponivel": "disponivel", "travado": "bloqueado", "em_breve": "em_breve"}
 

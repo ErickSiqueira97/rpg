@@ -61,7 +61,7 @@ def _contadores(sheet, saga):
 
 
 def test_tres_sagas_de_seis_atos_com_mapa():
-    assert set(SAGAS) == {"cicatriz-do-multiverso", "colmeia-de-bronze", "cidade-sem-retrato"}
+    assert {"cicatriz-do-multiverso", "colmeia-de-bronze", "cidade-sem-retrato"} <= set(SAGAS)  # e as da Fase C4
     for saga in (COLMEIA, RETRATO):
         assert [a.numero for a in saga.atos] == [1, 2, 3, 4, 5, 6]
         assert all(a.script is not None and a.script.lore for a in saga.atos)

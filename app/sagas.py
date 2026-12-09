@@ -688,8 +688,9 @@ CICATRIZ = Saga(
 # Saga e Ato existirem, para o registro continuar num lugar só.
 from app.saga_colmeia import COLMEIA  # noqa: E402
 from app.saga_retrato import RETRATO  # noqa: E402
+from app.saga_urdume import URDUME  # noqa: E402
 
-SAGAS: dict[str, Saga] = {CICATRIZ.id: CICATRIZ, COLMEIA.id: COLMEIA, RETRATO.id: RETRATO}
+SAGAS: dict[str, Saga] = {CICATRIZ.id: CICATRIZ, COLMEIA.id: COLMEIA, RETRATO.id: RETRATO, URDUME.id: URDUME}
 ATOS: dict[str, MissionScript] = {ato.script.id: ato.script for saga in SAGAS.values() for ato in saga.atos if ato.script}
 
 
@@ -830,7 +831,13 @@ def contexto_campanha(sheet: dict, script_id: str) -> dict | None:
         return None
     saga, ato = achado
     prog = progresso(sheet, saga.id)
-    return {"id": saga.id, "titulo": saga.titulo, "ato": ato.numero, "atoTitulo": ato.titulo, **prog}
+    # Fios entre sagas: as marcas que o mesmo personagem deixou nas outras sagas (o destino do Nó, da
+    # Desfiadora...). Só leitura: a entrada do ato pode reagir a elas com {"outraSaga": (saga, marca)}.
+    campanhas = sheet.get("campanhas") if isinstance(sheet.get("campanhas"), dict) else {}
+    outras = {sid: list(dados.get("marcas") or []) for sid, dados in campanhas.items()
+              if sid != saga.id and isinstance(dados, dict) and dados.get("marcas")}
+    return {"id": saga.id, "titulo": saga.titulo, "ato": ato.numero, "atoTitulo": ato.titulo, **prog,
+            "outrasSagas": outras}
 
 
 # --------------------------------------------------------------------------- entrada do ato: consequências
@@ -854,6 +861,11 @@ def condicao_vale(cond: dict, campanha: dict) -> bool:
         return _compara(valor_contador(campanha, nome), operador, int(alvo))
     if "todas" in cond:
         return all(condicao_vale(c, campanha) for c in cond["todas"])
+    if "outraSaga" in cond:
+        sid, marca = cond["outraSaga"]
+        return marca in ((campanha.get("outrasSagas") or {}).get(sid) or [])
+    if "nenhuma" in cond:
+        return not any(condicao_vale(c, campanha) for c in cond["nenhuma"])
     return False
 
 

@@ -65,6 +65,9 @@ _PREVISTAS: dict[str, str] = {
     **{f"colmeia-de-bronze:{n}": f"colmeia-de-bronze-{n}.webp" for n in range(1, 7)},
     "cidade-sem-retrato": "cidade-sem-retrato.webp",
     **{f"cidade-sem-retrato:{n}": f"cidade-sem-retrato-{n}.webp" for n in range(1, 7)},
+    # Fase C4: as 5 sagas novas, capa e atos (scripts/arte/banners_d4.py).
+    **{s: f"{s}.webp" for s in ("cerco-de-urdume",)},
+    **{f"{s}:{n}": f"{s}-{n}.webp" for s in ("cerco-de-urdume",) for n in range(1, 7)},
     "farol-de-vespera": "farol-de-vespera.webp",
     "livro-do-sal": "livro-do-sal.webp",
     "grupo-corvo-marinho": "grupo-corvo-marinho.webp",

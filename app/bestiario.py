@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS bestiario (
 # Mundo pelo nome do lugar; o primeiro que aparecer no texto vale.
 _MUNDOS = (("Aquarela", ("aquarela", "vitralia", "borra")),
            ("Metrônomo", ("metronomo", "engrenagens", "escapo", "casa das horas", "favo de bronze")),
+           ("Urdume", ("urdume", "planicie cardada", "casa do fuso", "adega do novelo")),
            ("Cinzário", ("cinzario",)),
            ("Avesso", ("avesso",)),
            ("o Rasgo", ("rasgo",)),
@@ -123,7 +124,8 @@ def _montar() -> tuple[Criatura, ...]:
     for mid, script in CATALOG.items():
         if script.contrato:
             lista.append(_do_roteiro(script, "guilda", f"Contrato rank {script.rank_minimo}: {script.title}"))
-    padrao_saga = {"cicatriz-do-multiverso": "Véspera", "colmeia-de-bronze": "Metrônomo", "cidade-sem-retrato": "Aquarela"}
+    padrao_saga = {"cicatriz-do-multiverso": "Véspera", "colmeia-de-bronze": "Metrônomo", "cidade-sem-retrato": "Aquarela",
+                   "cerco-de-urdume": "Urdume"}
     for saga in SAGAS.values():
         for numero, ato in enumerate(saga.atos, 1):
             lista.append(_do_roteiro(ato.script, "sagas", f"{saga.titulo}, Ato {numero}",

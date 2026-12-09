@@ -5,7 +5,7 @@ Sagas são campanhas longas em atos e ficam **separadas das missões**:
 - os atos não entram em `/api/missoes`;
 - cada ato é jogado como uma aventura do tipo `saga`.
 
-O código está em `app/sagas.py` (a Cicatriz e o motor da campanha), `app/saga_colmeia.py`, `app/saga_retrato.py` e `app/engine/sagas_motor.py` (regras de motor das sagas 2 e 3).
+O código está em `app/sagas.py` (a Cicatriz e o motor da campanha), `app/saga_colmeia.py`, `app/saga_retrato.py`, `app/saga_urdume.py` e `app/engine/sagas_motor.py` (regras de motor das sagas 2 e 3).
 
 ## Saga 1 — A Cicatriz do Multiverso
 
@@ -207,11 +207,38 @@ Mistério e fantasia de cores na Aquarela (`app/saga_retrato.py`). Fontes mistur
 - **Grupos:** Galeria Alta, Greve da Borra, Ateliê do Ouvinte.
 - **Recompensas:** II Gibão de Borrão, IV Manual da Moldura, V a Moldura que Prende (amaldiçoada), VI Sexta Porta.
 
+## Fase C4 — as 5 sagas do nível 5 ao 20
+
+As cinco sagas da Fase C4 continuam a Saga 1. O documento assinado "A." dizia que a próxima ruptura não precisaria de uma dungeon: cada saga é uma tentativa nova, maior que a anterior, até o rank S. Cada uma mistura pelo menos duas fontes de `docs/referencias` (só no comentário do módulo) e passa no teste do disfarce.
+
+**Fios entre sagas.** A entrada de um ato pode ler as marcas que o mesmo personagem deixou em outra saga: `{"outraSaga": (saga_id, marca)}`. `contexto_campanha` junta essas marcas em `outrasSagas`, só para leitura. Há também `{"nenhuma": (...)}`, o contrário de `todas`.
+
+### Saga 4 — O Cerco de Urdume (rank C, níveis 5 a 8)
+
+Mistério e fantasia de cerco em Urdume (`app/saga_urdume.py`). Fontes misturadas (só esqueleto): a cidade presa atrás de muralhas contra criaturas de fora, com a verdade guardada embaixo da terra e o inimigo que vira gente; e o ritual que usa uma cidade inteira, com dois irmãos tentando consertar um erro. As muralhas são tecidas com anos de vida, e os vultos da planície são moradores desfiados.
+
+**Fio da Saga 1:** cartas assinadas "A." ensinam a Tecelã-Mor a amarrar os três anéis de muralha num nó, fazendo de Urdume uma porta entre os mundos sem dungeon. Desfiadora contida ou destruída na Cicatriz muda a entrada do Ato I; Nó destruído deixa a Urraca mais forte no Ato VI (+6 de vida); Bastidor reforçado dá uma pista.
+
+| Ato | Nível | Lugar | Segredo (NPC com pistas) | Inimigo final | Decisão final |
+| --- | --- | --- | --- | --- | --- |
+| I — A fileira que desfiou | 5 | Anel de Dentro | Bento puxou a fileira para devolver os anos da irmã | — | Destino do aprendiz Bento |
+| II — A Planície Cardada | 6 | Planície Cardada | O sargento visita o pai desfiado | Novelo Errante | Destino do fio de nome |
+| III — Teodoro, que lembra | 6 | Portão de Fora | A escrivã apaga os nomes do Livro dos Anos | Sentinela de Fio-Duro | Destino de Teodoro |
+| IV — A Adega do Novelo | 7 | Adega do Novelo | A fiandeira recebe as cartas de A. | Guardiã do Livro | Destino do Livro dos Anos |
+| V — A noite da Laçada | 7 | Anel do Meio | O capitão Rufino foi pago em anos | Tear de Guerra | Destino da Laçada |
+| VI — O nó sem dungeon | 8 | Praça do Fuso | — | Urraca Enovelada | Destino das muralhas |
+
+- **Elenco:** Dália Cardoso (guarda da muralha), Bento Cardoso (aprendiz de tecelão), Urraca Fiandeira (Tecelã-Mor), Teodoro Linho (o Desfiado que lembra), Rufino Ameia (capitão da Guarda).
+- **Grupos:** Tecelãs do Fuso, Guarda da Muralha, os Desfiados.
+- **Poupar muda o final:** com Teodoro acolhido e a Laçada sem se completar, a Urraca pode ser desamarrada sem luta. Novelo destruído, Teodoro entregue e Laçada completa deixam a Urraca mais forte.
+- **Recompensas:** a Malha de Urdume (rara, só de história), uma peça por ato do III ao VI: capuz, luvas, botas e manto, cada uma +1 numa perícia ou salvaguarda.
+- **Rank:** o Ato 1 pede rank C da Guilda.
+
 ### Mapas e validador
 
-- Cada saga tem o próprio mapa (`MAPA_DA_SAGA` em `app/mapas.py`: `saga-1`, `saga-colmeia-de-bronze`, `saga-cidade-sem-retrato`) e cada ato tem `data/mapas/missao-<roteiro>.json`.
+- Cada saga tem o próprio mapa (`MAPA_DA_SAGA` em `app/mapas.py`: `saga-1`, `saga-colmeia-de-bronze`, `saga-cidade-sem-retrato` e um `saga-<id>` por saga da Fase C4) e cada ato tem `data/mapas/missao-<roteiro>.json`.
 - `app/validar_historias.py` confere todo roteiro antes de publicar: campos obrigatórios, um marco final que cita o objeto da decisão, inimigo final na faixa do nível (vida de 4×nível a 10×nível+2; CA de 10 a 12+nível), marcas apontando para elenco e grupos que existem, mapa completo e nenhum termo protegido de `docs/referencias/README.md` (via `app/termos.py`).
-- Ensaio automático: `tests/test_fase1_sagas_api.py` joga as duas sagas inteiras pela API, ato por ato, com o narrador falso. `tests/test_fase1_regras.py` cobre as regras novas.
+- Ensaio automático: `tests/test_fase1_sagas_api.py` joga as Sagas 2 e 3 inteiras pela API, ato por ato, com o narrador falso, e `tests/test_sagas_c4.py` faz o mesmo com as sagas da Fase C4. `tests/test_fase1_regras.py` cobre as regras novas.
 
 ## Relatos dos jogadores
 
