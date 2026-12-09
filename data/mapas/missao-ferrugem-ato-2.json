@@ -1,0 +1,46 @@
+{
+  "id": "missao-ferrugem-ato-2",
+  "roteiroId": "ferrugem-ato-2",
+  "lugar": "Castelo de Pedralva",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Castelo de Pedralva",
+    "x": 500,
+    "y": 80,
+    "titulo": "Linha do cerco"
+  },
+  "objetivos": [
+    {
+      "marco": "cercoArmado",
+      "subtitulo": "Vale do cerco",
+      "x": 300,
+      "y": 240,
+      "pendente": "Armar o cerco de Pedralva"
+    },
+    {
+      "marco": "intendenteIdentificado",
+      "subtitulo": "Tenda da bandeira branca",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir quem abre o portão"
+    },
+    {
+      "marco": "cavaleiroSuperado",
+      "subtitulo": "Portão de Pedralva",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pelo Cavaleiro de Lingote"
+    },
+    {
+      "marco": "destinoDePedralva",
+      "subtitulo": "Praça da cidade",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino de Pedralva"
+    }
+  ]
+}

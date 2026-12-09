@@ -1,0 +1,137 @@
+{
+  "id": "saga-coroa-de-ferrugem",
+  "sagaId": "coroa-de-ferrugem",
+  "lugar": "o Gume",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "fundo": "/static/art/mapa-local.svg?v=3",
+  "letreiros": [
+    {
+      "texto": "Carta de",
+      "x": 576,
+      "y": 52,
+      "estilo": "subtitulo"
+    },
+    {
+      "texto": "O Gume",
+      "x": 576,
+      "y": 74,
+      "estilo": "titulo"
+    },
+    {
+      "texto": "Vales de Ferro",
+      "x": 300,
+      "y": 470,
+      "estilo": "terra",
+      "rot": -3
+    },
+    {
+      "texto": "Léguas",
+      "x": 476,
+      "y": 663,
+      "estilo": "escala"
+    }
+  ],
+  "locais": [
+    {
+      "id": "acampamento",
+      "titulo": "Acampamento da Companhia",
+      "x": 460,
+      "y": 430,
+      "revelaNoAto": null,
+      "icone": "cidade"
+    },
+    {
+      "id": "pedralva",
+      "titulo": "Castelo de Pedralva",
+      "x": 230,
+      "y": 580,
+      "revelaNoAto": 2,
+      "icone": "cidade"
+    },
+    {
+      "id": "cratera",
+      "titulo": "Cratera do Rei",
+      "x": 620,
+      "y": 520,
+      "revelaNoAto": 3,
+      "icone": "poco"
+    },
+    {
+      "id": "passo",
+      "titulo": "Passo da Geada",
+      "x": 520,
+      "y": 170,
+      "revelaNoAto": 4,
+      "icone": "poco"
+    },
+    {
+      "id": "capital",
+      "titulo": "Salão das Bigornas",
+      "x": 780,
+      "y": 330,
+      "revelaNoAto": 5,
+      "icone": "cidade"
+    },
+    {
+      "id": "forja",
+      "titulo": "Forja do Trono",
+      "x": 820,
+      "y": 600,
+      "revelaNoAto": 6,
+      "icone": "no"
+    }
+  ],
+  "atos": [
+    {
+      "numero": 1,
+      "x": 500,
+      "y": 470,
+      "locais": [
+        "acampamento"
+      ]
+    },
+    {
+      "numero": 2,
+      "x": 280,
+      "y": 540,
+      "locais": [
+        "pedralva"
+      ]
+    },
+    {
+      "numero": 3,
+      "x": 660,
+      "y": 480,
+      "locais": [
+        "cratera"
+      ]
+    },
+    {
+      "numero": 4,
+      "x": 560,
+      "y": 210,
+      "locais": [
+        "passo"
+      ]
+    },
+    {
+      "numero": 5,
+      "x": 800,
+      "y": 380,
+      "locais": [
+        "capital"
+      ]
+    },
+    {
+      "numero": 6,
+      "x": 800,
+      "y": 560,
+      "locais": [
+        "forja"
+      ]
+    }
+  ]
+}

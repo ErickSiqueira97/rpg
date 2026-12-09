@@ -1,0 +1,46 @@
+{
+  "id": "missao-ferrugem-ato-3",
+  "roteiroId": "ferrugem-ato-3",
+  "lugar": "Cratera do Rei",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Cratera do Rei",
+    "x": 500,
+    "y": 80,
+    "titulo": "Beira da cratera"
+  },
+  "objetivos": [
+    {
+      "marco": "crateraAlcancada",
+      "subtitulo": "Bosque de ferro",
+      "x": 300,
+      "y": 240,
+      "pendente": "Chegar à Cratera do Rei"
+    },
+    {
+      "marco": "ferreiroIdentificado",
+      "subtitulo": "Forja do ferreiro",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir o que a coroa faz"
+    },
+    {
+      "marco": "vultoSuperado",
+      "subtitulo": "Fundo da cratera",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pelo Vulto de Ferrugem"
+    },
+    {
+      "marco": "destinoDaCoroa",
+      "subtitulo": "Pedra da coroa",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino da Coroa de Ferrugem"
+    }
+  ]
+}

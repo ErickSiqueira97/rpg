@@ -1,0 +1,39 @@
+{
+  "id": "missao-ferrugem-ato-6",
+  "roteiroId": "ferrugem-ato-6",
+  "lugar": "Forja do Trono",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Forja do Trono",
+    "x": 500,
+    "y": 80,
+    "titulo": "Escada da forja"
+  },
+  "objetivos": [
+    {
+      "marco": "forjaAlcancada",
+      "subtitulo": "Boca da forja",
+      "x": 300,
+      "y": 260,
+      "pendente": "Descer à Forja do Trono"
+    },
+    {
+      "marco": "isoldaSuperada",
+      "subtitulo": "Cadinho",
+      "x": 660,
+      "y": 420,
+      "pendente": "Superar Isolda Enferrujada"
+    },
+    {
+      "marco": "destinoFinalDaCoroa",
+      "subtitulo": "Bigorna do trono",
+      "x": 420,
+      "y": 620,
+      "pendente": "Decidir o destino da coroa"
+    }
+  ]
+}

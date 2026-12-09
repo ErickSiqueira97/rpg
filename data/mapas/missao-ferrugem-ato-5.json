@@ -1,0 +1,46 @@
+{
+  "id": "missao-ferrugem-ato-5",
+  "roteiroId": "ferrugem-ato-5",
+  "lugar": "Salão das Bigornas",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Salão das Bigornas",
+    "x": 500,
+    "y": 80,
+    "titulo": "Porta das Bigornas"
+  },
+  "objetivos": [
+    {
+      "marco": "banqueteAberto",
+      "subtitulo": "Mesa do banquete",
+      "x": 300,
+      "y": 240,
+      "pendente": "Sentar ao banquete das casas"
+    },
+    {
+      "marco": "pactoDescoberto",
+      "subtitulo": "Canto do sargento",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir o pacto de Isolda"
+    },
+    {
+      "marco": "carrascoSuperado",
+      "subtitulo": "Corredor das armaduras",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pelo Carrasco da Ferrugem"
+    },
+    {
+      "marco": "destinoDoPacto",
+      "subtitulo": "Cabeceira da mesa",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino do pacto"
+    }
+  ]
+}
