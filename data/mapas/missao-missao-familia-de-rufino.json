@@ -1,0 +1,39 @@
+{
+  "id": "missao-missao-familia-de-rufino",
+  "roteiroId": "missao-familia-de-rufino",
+  "lugar": "Sítio dos Arados",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Sítio dos Arados",
+    "x": 500,
+    "y": 80,
+    "titulo": "Porteira do sítio"
+  },
+  "objetivos": [
+    {
+      "marco": "verdadeDaCasa",
+      "subtitulo": "Casa da vizinha",
+      "x": 300,
+      "y": 260,
+      "pendente": "Descobrir o que acontecia naquela casa"
+    },
+    {
+      "marco": "gaudencioSuperado",
+      "subtitulo": "Praça da vila",
+      "x": 660,
+      "y": 420,
+      "pendente": "Enfrentar Gaudêncio Ferrete"
+    },
+    {
+      "marco": "destinoDaFamilia",
+      "subtitulo": "Moinho abandonado",
+      "x": 420,
+      "y": 620,
+      "pendente": "Decidir o destino da família"
+    }
+  ]
+}

@@ -22,7 +22,9 @@ POR_ID = {c.id: c for c in bestiario.CRIATURAS}
 # Criaturas das campanhas em grupo: o chefe de cada noite e um por nome de inimigo de frente.
 _DE_CAMPANHA = (sum(1 for h in HISTORIAS.values() for a in h.atos if a.script.final_enemy)
                 + len({(h.id, e["nome"]) for h in HISTORIAS.values() for a in h.atos for e in a.inimigos_frente}))
-_TOTAL = 31 + 5 * (len(SAGAS) - 3) + _DE_CAMPANHA
+# Missões solo fora dos contratos (o Farol, o Livro do Sal e as da Fase C6): um chefe cada.
+_DE_MISSAO = sum(1 for s in CATALOG.values() if not s.contrato and s.final_enemy)
+_TOTAL = 29 + 5 * (len(SAGAS) - 3) + _DE_CAMPANHA + _DE_MISSAO
 
 
 def test_catalogo_tem_as_criaturas_do_plano():
