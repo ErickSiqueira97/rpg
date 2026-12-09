@@ -271,6 +271,13 @@ _EXTRAS = {
                      "fresca que leva até o que o grupo procura, até a próxima chuva. Uma vez por aventura.",
         "origem": ["campanha_grupo"], "mecanica": {},
     },
+    # Recompensa da campanha em grupo O Cerco do Bastião Cinzento (só história: o narrador usa; sem efeito no motor).
+    "flamula_bastiao": {
+        "nome": "Flâmula do Bastião", "categoria": "especial", "raridade": "epico", "empilhavel": False,
+        "descricao": "Tira do estandarte do Bastião Cinzento, com a borda chamuscada do último amanhecer do cerco. "
+                     "Erguida diante de gente com medo, faz quem já ia fugir ficar mais uma cena. Uma vez por aventura.",
+        "origem": ["campanha_grupo"], "mecanica": {},
+    },
     # Etapa 4 do plano de poderes. Poções por mundo (o Relento, a Aquarela e o Metrônomo).
     "agua_relento": {
         "nome": "Água do Relento", "categoria": "consumivel", "raridade": "incomum", "empilhavel": True,
