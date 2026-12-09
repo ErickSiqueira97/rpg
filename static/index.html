@@ -442,11 +442,11 @@
 
       <nav class="etapas-progresso" aria-label="Etapas da criação">
         <ol>
-          <li><button type="button" data-ir-etapa="1"><span class="numeral">I</span><span class="etapa-nome">Identidade</span></button></li>
-          <li><button type="button" data-ir-etapa="2"><span class="numeral">II</span><span class="etapa-nome">Origem</span></button></li>
-          <li><button type="button" data-ir-etapa="3"><span class="numeral">III</span><span class="etapa-nome">Vocação</span></button></li>
-          <li><button type="button" data-ir-etapa="4"><span class="numeral">IV</span><span class="etapa-nome">Atributos</span></button></li>
-          <li><button type="button" data-ir-etapa="5"><span class="numeral">V</span><span class="etapa-nome">Revisão</span></button></li>
+          <li><button type="button" data-ir-etapa="1"><span class="numeral">1</span><span class="etapa-nome">Identidade</span></button></li>
+          <li><button type="button" data-ir-etapa="2"><span class="numeral">2</span><span class="etapa-nome">Origem</span></button></li>
+          <li><button type="button" data-ir-etapa="3"><span class="numeral">3</span><span class="etapa-nome">Vocação</span></button></li>
+          <li><button type="button" data-ir-etapa="4"><span class="numeral">4</span><span class="etapa-nome">Atributos</span></button></li>
+          <li><button type="button" data-ir-etapa="5"><span class="numeral">5</span><span class="etapa-nome">Revisão</span></button></li>
         </ol>
       </nav>
 
@@ -455,7 +455,7 @@
 
           <section class="etapa" data-etapa="1" aria-labelledby="etapa-1-titulo">
             <header class="etapa-cabecalho">
-              <p class="etapa-contador">Etapa I de V</p>
+              <p class="etapa-contador">Etapa 1 de 5</p>
               <h3 id="etapa-1-titulo" tabindex="-1">Identidade</h3>
               <p class="etapa-intro">Três decisões e você já joga: nome, arquétipo e classe. O resto dá para personalizar agora, nas etapas, ou depois, na ficha.</p>
             </header>
@@ -475,7 +475,7 @@
                 <input id="idade" name="idade" type="number" inputmode="numeric" min="1" max="999" step="1" required autocomplete="off" placeholder="Anos" aria-describedby="idade-erro">
                 <p id="idade-erro" class="campo-erro" hidden>Diga a idade do herói, de 1 a 999 anos.</p>
                 <label for="conceito">Conceito <span class="rotulo-opcional">(opcional)</span></label>
-                <textarea id="conceito" name="conceito" maxlength="400" rows="2" placeholder="Em uma ou duas frases, quem é e o que busca"></textarea>
+                <textarea id="conceito" name="conceito" maxlength="400" rows="3" placeholder="Em uma ou duas frases, quem é e o que busca"></textarea>
               </div>
             </section>
             <section class="folio folio-invocacao" aria-labelledby="folio-invocacao">
@@ -483,6 +483,7 @@
               <p class="folio-dica">Escolha um estilo e a ficha vem pronta: raça, origem, classe e atributos.</p>
               <div id="arquetipos-rapidos" class="arquetipos-rapidos" role="group" aria-label="Arquétipos sugeridos"></div>
               <button type="button" id="arquetipos-mais" class="link" aria-expanded="false">Ver todos os arquétipos</button>
+              <p id="arquetipo-traz" class="folio-dica arquetipo-traz" aria-live="polite" hidden></p>
               <div class="quero-linha">
                 <label for="quero-texto">Ou descreva o herói que você imagina</label>
                 <div class="nome-linha">
@@ -539,7 +540,7 @@
 
           <section class="etapa" data-etapa="2" aria-labelledby="etapa-2-titulo" hidden>
             <header class="etapa-cabecalho">
-              <p class="etapa-contador">Etapa II de V</p>
+              <p class="etapa-contador">Etapa 2 de 5</p>
               <h3 id="etapa-2-titulo" tabindex="-1">Origem</h3>
               <p class="etapa-intro">De onde o herói vem. A raça traz dons e uma fraqueza; a origem define perícias, um talento e onde caem os bônus de atributo; o traço é uma marca do destino, com benefício e custo.</p>
             </header>
@@ -572,7 +573,7 @@
 
           <section class="etapa" data-etapa="3" aria-labelledby="etapa-3-titulo" hidden>
             <header class="etapa-cabecalho">
-              <p class="etapa-contador">Etapa III de V</p>
+              <p class="etapa-contador">Etapa 3 de 5</p>
               <h3 id="etapa-3-titulo" tabindex="-1">Vocação</h3>
               <p class="etapa-intro">O ofício que o herói domina. A classe define vida, salvaguardas, perícias e as habilidades de nível 1; a subclasse dá o foco; a Via concede Pontos de Energia e técnicas.</p>
             </header>
@@ -604,7 +605,7 @@
 
           <section class="etapa" data-etapa="4" aria-labelledby="etapa-4-titulo" hidden>
             <header class="etapa-cabecalho">
-              <p class="etapa-contador">Etapa IV de V</p>
+              <p class="etapa-contador">Etapa 4 de 5</p>
               <h3 id="etapa-4-titulo" tabindex="-1">Atributos</h3>
               <p class="etapa-intro">Distribua os pontos (cada valor vai de 8 a 15; valores altos custam mais). Depois escolha onde a origem soma +2 e +1, ou +1 em três atributos.</p>
             </header>
@@ -630,7 +631,7 @@
 
           <section class="etapa" data-etapa="5" aria-labelledby="etapa-5-titulo" hidden>
             <header class="etapa-cabecalho">
-              <p class="etapa-contador">Etapa V de V</p>
+              <p class="etapa-contador">Etapa 5 de 5</p>
               <h3 id="etapa-5-titulo" tabindex="-1">Revisão</h3>
               <p class="etapa-intro">Confira o herói antes de inscrevê-lo no registro. Tudo aqui foi calculado pelo motor do jogo; use “Editar” para voltar a qualquer etapa.</p>
             </header>
