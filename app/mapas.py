@@ -81,6 +81,12 @@ OBJETIVOS_SEM_MAPA = {
     ("grupo-contencao-3", "ponteSegura"): "Garantir a ponte até a lua alta",
     ("grupo-contencao-3", "pastorSuperado"): "Superar o Pastor de Cinzas",
     ("grupo-contencao-3", "destinoDoSino"): "Decidir o destino do sino",
+    ("grupo-leilao-1", "duploIdentificado"): "Descobrir quem é o barão de verdade",
+    ("grupo-leilao-1", "automatoSuperado"): "Superar o Autômato dos Lances",
+    ("grupo-leilao-1", "destinoDaCorda"): "Decidir o destino da Corda-Mestra",
+    ("grupo-leilao-2", "portaoAberto"): "Abrir um portão para a fuga",
+    ("grupo-leilao-2", "duploSuperado"): "Superar o Duplo do Barão",
+    ("grupo-leilao-2", "destinoDoDuplo"): "Decidir o destino do duplo de corda",
 }
 
 
