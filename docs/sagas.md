@@ -299,6 +299,29 @@ Mistério e fantasia do tempo em Véspera (`app/saga_eras.py`). Fontes misturada
 - **Recompensas:** o Relicário das Eras (épico, só de história), uma peça por ato do III ao VI: diadema, luvas, botas e manto.
 - **Rank:** o Ato 1 pede rank A da Guilda.
 
+### Saga 8 — O Avesso da Costura (rank S, níveis 17 a 20)
+
+Fantasia cósmica e decisão final, no Avesso e em Véspera (`app/saga_avesso.py`). Fecha o arco do "A.". Fontes misturadas (só esqueleto): o reino em ruína depois que uma ordem quebrou, com senhores que guardam fragmentos, a história contada pelos itens e a escolha do fim; e as ameaças únicas que chegam uma de cada vez, com a organização que protege a cidade escondendo um plano próprio. Os fragmentos são do Fuso Sem-Fim, os senhores são os três emissários da Saga 1 e as ameaças são os Arautos do Avesso.
+
+**A revelação:** a Costura foi feita pelos Manipuladores, Arquitetos e Devoradores, e a mentira foi de Dom Entrelinha: disse aos outros dois que o ritual fecharia o Véu, e ele o abriu. A Guilda do Arremate foi fundada por um conselho secreto para dar o último ponto e fechar o Véu para sempre. No fim, o protagonista decide o destino do Véu: descosturar (os mundos se misturam), arrematar (cada mundo fica sozinho) ou recoser com folga (as travessias continuam, só com consentimento).
+
+**Fios das sagas anteriores:** Anacronte poupado ou os Fios com a Ordem mudam o Ato I; os favores dados aos emissários no Nó da Cicatriz mudam os Atos II a IV; as Muralhas desfeitas em Urdume aparecem no banquete; Ciro salvo no Areal ajuda nos Atos II e VI; a Coroa quebrada no Gume manda a Companhia do Fio Rubro; os Fios com Anacronte somam +6 de vida à Costura Viva.
+
+| Ato | Nível | Lugar | Segredo (NPC com pistas) | Inimigo final | Decisão final |
+| --- | --- | --- | --- | --- | --- |
+| I — O primeiro Arauto | 17 | Guilda do Arremate | O escrivão serve ao Conselho do Arremate | — | Destino da página de Anacronte |
+| II — A corte das Entrelinhas | 18 | Corte das Entrelinhas | O copista passou a limpo a mentira da Costura | Arauto das Entrelinhas | Destino do primeiro fragmento do Fuso |
+| III — A cidade em esquadro | 18 | Cidade em Esquadro | A aprendiz sabe o preço do recorte | Arauto do Esquadro | Destino do segundo fragmento do Fuso |
+| IV — O banquete sem fim | 19 | Banquete sem Fim | O convidado sabe por que Fastio tem fome | Arauto da Fome | Destino do terceiro fragmento do Fuso |
+| V — O plano do Arremate | 19 | Cofre dos Fundadores | Quitéria leu o livro do Conselho | Balança de Aferição Desperta | Destino do plano do Arremate |
+| VI — A Costura | 20 | Nó Primordial | — | A Costura Viva | Destino do Véu e do Fuso |
+
+- **Elenco:** Quitéria Alinhavo (atendente do balcão da Guilda), Dom Entrelinha, Dama Esquadria e Senhor Fastio (os emissários da Saga 1), Tácito Rubrica (o arquivista desta linha do tempo).
+- **Grupos:** Guilda do Arremate, os Manipuladores, os Arquitetos, os Devoradores.
+- **Poupar muda o final:** com os três Arautos poupados e sem apoio ao arremate, a Costura Viva aceita ser mexida sem luta. Cada Arauto destruído, o apoio ao arremate e os Fios com Anacronte a deixam mais forte.
+- **Recompensas:** o Arremate do Avesso (épico, só de história), uma peça por ato do III ao VI: luvas, capuz, botas e manto.
+- **Rank:** o Ato 1 pede rank S da Guilda. O Ato 6 leva o herói ao nível 20, o teto do jogo.
+
 ### Mapas e validador
 
 - Cada saga tem o próprio mapa (`MAPA_DA_SAGA` em `app/mapas.py`: `saga-1`, `saga-colmeia-de-bronze`, `saga-cidade-sem-retrato` e um `saga-<id>` por saga da Fase C4) e cada ato tem `data/mapas/missao-<roteiro>.json`.

@@ -39,6 +39,7 @@ _MUNDOS = (("Aquarela", ("aquarela", "vitralia", "borra")),
            ("Urdume", ("urdume", "planicie cardada", "casa do fuso", "adega do novelo")),
            ("Gume", ('gume', 'pedralva', 'cratera do rei', 'passo da geada', 'salao das bigornas', 'forja do trono')),
            ("Areal das Horas", ('areal', 'vidraca', 'paco dos ponteiros', 'grande ampulheta', 'vidro fundo', 'errantes do vidro')),
+           ("Avesso", ('avesso',)),
            ("Cinzário", ("cinzario",)),
            ("Avesso", ("avesso",)),
            ("o Rasgo", ("rasgo",)),
@@ -127,7 +128,7 @@ def _montar() -> tuple[Criatura, ...]:
         if script.contrato:
             lista.append(_do_roteiro(script, "guilda", f"Contrato rank {script.rank_minimo}: {script.title}"))
     padrao_saga = {"cicatriz-do-multiverso": "Véspera", "colmeia-de-bronze": "Metrônomo", "cidade-sem-retrato": "Aquarela",
-                   "cerco-de-urdume": "Urdume", "seis-eras-de-vespera": "Véspera", "herdeiro-da-areia-lenta": "Areal das Horas", "coroa-de-ferrugem": "Gume"}
+                   "cerco-de-urdume": "Urdume", "avesso-da-costura": "Avesso", "seis-eras-de-vespera": "Véspera", "herdeiro-da-areia-lenta": "Areal das Horas", "coroa-de-ferrugem": "Gume"}
     for saga in SAGAS.values():
         for numero, ato in enumerate(saga.atos, 1):
             lista.append(_do_roteiro(ato.script, "sagas", f"{saga.titulo}, Ato {numero}",
