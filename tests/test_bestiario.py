@@ -25,11 +25,11 @@ def test_catalogo_tem_as_criaturas_do_plano():
     contratos = [s for s in CATALOG.values() if s.contrato]
     chefes_de_saga = [a.script for s in SAGAS.values() for a in s.atos if a.script and a.script.final_enemy]
     chefes_de_campanha = [a.script for h in HISTORIAS.values() for a in h.atos if a.script.final_enemy]
-    assert len(contratos) == 9 and len(chefes_de_saga) == 14 and len(chefes_de_campanha) == 4
+    assert len(contratos) == 14 and len(chefes_de_saga) == 14 and len(chefes_de_campanha) == 4
     for script in [*contratos, *chefes_de_saga, *chefes_de_campanha, CATALOG["farol-de-vespera"], CATALOG["livro-do-sal"]]:
         assert script.final_enemy[0] in POR_ID, script.id
     assert {"boneco_afericao", "afogado", "onda_cinza"} <= set(POR_ID)
-    assert len(bestiario.CRIATURAS) == len(POR_ID) == 32  # nenhuma repetida
+    assert len(bestiario.CRIATURAS) == len(POR_ID) == 37  # nenhuma repetida
     assert {c.grupo for c in bestiario.CRIATURAS} == {g for g, _ in bestiario.GRUPOS}
 
 
@@ -91,7 +91,7 @@ async def test_bestiario_pela_api_sem_spoiler(tmp_path, dados_no_maximo):  # noq
 
         # Abriu a missão, mas ainda não enfrentou o Guardião: nada aparece, nem o nome.
         b = (await client.get("/api/bestiario", headers=h)).json()
-        assert (b["total"], b["encontradas"]) == (32, 0)
+        assert (b["total"], b["encontradas"]) == (37, 0)
         texto = json.dumps(b, ensure_ascii=False)
         for c in bestiario.CRIATURAS:
             assert c.nome not in texto

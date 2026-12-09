@@ -24,7 +24,7 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 - [x] XP e Runas pelo rank da missão, com freio de nível (25%) e de repetição (50%, depois 10%), em `app/progressao.py` — PR #62.
 - [ ] 5 sagas novas, puxando os fios que a Saga 1 deixou (até o "A." do plano).
 - [ ] 3 campanhas em grupo novas.
-- [ ] 14 contratos novos da Guilda, além dos contratos de rotina. (9 já entraram no PR #65, de E até A; faltam 5, entre eles os de rank S.)
+- [x] 14 contratos novos da Guilda, além dos contratos de rotina: 9 no PR #65 (de E até A) e 5 no PR #79 (2 B, 2 A e 1 S). O rank S ficou alcançável.
 - [x] Contratos de rotina: 120 contratos (4 modelos × 5 lugares × 6 ranks) em `app/rotina.py`, 3 por dia no quadro de cada herói, meio XP e meias Runas, só os 3 primeiros do dia pagam, sem contar para o rank — PR #64.
 - [x] Técnicas dos círculos altos: 3, 4 e 5 em cada Via e na Energia (30 técnicas; o teto do jogo é o círculo 5, não o 9) — PR #67.
 - [x] Marcos de classe nos níveis 5 e 9 (30 marcos, efeito aplicado pelo motor) — PR #69.
@@ -83,6 +83,9 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
   - o encontro é gravado pelo motor (combate começado, criatura ferida, superada ou em recuo), nunca pela IA;
   - a aba Bestiário do Perfil mostra a ficha só da criatura encontrada; as outras aparecem como "?";
   - os inimigos das rotinas ficaram de fora, porque são gerados por rank e lugar.
+- [x] Fase C2: os 5 contratos que faltavam, com rank S — PR #79:
+  - O lote sem mundo e O caderno de cinzas (B), Cartas ao ontem e A estalagem dos sem-nome (A), A caçada do Rasgo (S);
+  - jornada de E até S pela API em `tests/test_guilda_jornada.py`; conta em `docs/guilda-balanceamento.md`.
 
 ### 6. Arcos das Referências ainda não usados (69 de 75)
 Usados até agora: A Grande Contenção, A Colmeia de Sal, O Resgate no Cinzário, As Doze Torres do Metrônomo, Os Cacos do Primeiro Farol, As Sete Portas.

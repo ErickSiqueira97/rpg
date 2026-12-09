@@ -1,4 +1,4 @@
-"""Guilda, Fase 5: a jornada de um herói novo de E até A, pela API.
+"""Guilda, Fase 5 (e Fase C2): a jornada de um herói novo de E até S, pela API.
 
 O narrador é roteirizado (só conta a cena e pede um teste) e os dados saem no máximo: o resultado não
 depende da sorte. O motor decide tudo: marcos, conclusão, XP, feitos, trava de rank e reavaliação.
@@ -72,6 +72,7 @@ class Jornada:
         self.client = httpx.AsyncClient(transport=httpx.ASGITransport(app=self.app), base_url="http://test")
         self.h = {}
         self.diario = []
+        self.dias_de_cota = 0
 
     async def entrar(self, cadastro=False):
         rota = "/api/cadastro" if cadastro else "/api/entrar"
@@ -80,6 +81,12 @@ class Jornada:
 
     async def turno(self, url, **corpo):
         r = await self.client.post(url, headers=self.h, json=corpo)
+        if r.status_code == 402 and r.json().get("codigo") == "cota":
+            # Os turnos do dia acabaram: como um jogador de verdade, volta no dia seguinte e segue a mesma missão.
+            self.agora += DIA
+            self.dias_de_cota += 1
+            await self.entrar()
+            r = await self.client.post(url, headers=self.h, json=corpo)
         assert r.status_code == 200, r.text
         return r.json()
 
@@ -124,7 +131,7 @@ class Jornada:
 
 
 @pytest.mark.asyncio
-async def test_jornada_de_e_ate_a_pela_api(tmp_path, dados_no_maximo):  # noqa: F811
+async def test_jornada_de_e_ate_s_pela_api(tmp_path, dados_no_maximo):  # noqa: F811
     j = Jornada(tmp_path)
     await j.entrar(cadastro=True)
     pid = (await j.client.post("/api/personagens", headers=j.h, json=FICHA)).json()["id"]
@@ -133,10 +140,13 @@ async def test_jornada_de_e_ate_a_pela_api(tmp_path, dados_no_maximo):  # noqa: 
         g = (await j.client.get(f"/api/personagens/{pid}/guilda", headers=j.h)).json()
         assert g["rank"] == "E"
         feitos, dias, rotinas = set(), 0, 0
-        for _passo in range(300):
+        rotinas_ate, dias_ate = {}, {}
+        for _passo in range(1500):
             await j.reavaliar_se_der(pid)
             g = (await j.client.get(f"/api/personagens/{pid}/guilda", headers=j.h)).json()
-            if g["rank"] == "A":
+            if g["rank"] not in rotinas_ate:
+                rotinas_ate[g["rank"]], dias_ate[g["rank"]] = rotinas, dias + j.dias_de_cota
+            if g["rank"] == "S":
                 break
             quadro = (await j.client.get(f"/api/missoes?personagemId={pid}", headers=j.h)).json()["missoes"]
             # Só o conteúdo da Guilda: contratos e rotina (as sagas e missões de sempre têm testes próprios).
@@ -159,17 +169,22 @@ async def test_jornada_de_e_ate_a_pela_api(tmp_path, dados_no_maximo):  # noqa: 
         ficha = (await j.client.get(f"/api/personagens/{pid}/cidade", headers=j.h)).json()
         g = (await j.client.get(f"/api/personagens/{pid}/guilda", headers=j.h)).json()
         print("\n".join(j.diario[-40:]))
-        print(f"FIM: rank {g['rank']}, contratos {sorted(feitos)}, rotinas {rotinas}, dias {dias}")
-        assert g["rank"] == "A"
+        print(f"FIM: rank {g['rank']}, contratos {sorted(feitos)}, rotinas {rotinas}, "
+              f"dias {dias + j.dias_de_cota}, rotinas até cada rank {rotinas_ate}, dias até cada rank {dias_ate}")
+        assert g["rank"] == "S"
         # Subiu uma letra por vez, sempre pela reavaliação, e nunca caiu.
-        assert [(x["de"], x["para"]) for x in g["historico"]] == [(None, "E"), ("E", "D"), ("D", "C"), ("C", "B"), ("B", "A")]
-        # Para A: os dois contratos B e o chefe de um deles.
-        assert {"contrato-poco-segundo", "contrato-torres-de-cinza"} <= feitos
-        assert ficha["guilda"]["rank"] == "A"
-        # Balanceamento (Fase 5): só com contratos e rotina, o A chega em cerca de 3 semanas de rotina diária.
-        # Se isto mudar muito, a conta de docs/guilda-balanceamento.md precisa ser refeita.
-        assert 40 <= rotinas <= 80 and dias <= 25, (rotinas, dias)
-        assert "contrato-fenda-rubra" not in feitos  # o contrato A só abre depois do rank A
+        assert [(x["de"], x["para"]) for x in g["historico"]] == [
+            (None, "E"), ("E", "D"), ("D", "C"), ("C", "B"), ("B", "A"), ("A", "S")]
+        # Para A: os contratos B e o chefe de um deles. Para S: os contratos A e o chefe de um deles.
+        assert {"contrato-poco-segundo", "contrato-torres-de-cinza", "contrato-lote-sem-mundo",
+                "contrato-caderno-de-cinzas"} <= feitos
+        assert {"contrato-fenda-rubra", "contrato-cartas-ao-ontem", "contrato-estalagem-sem-nome"} <= feitos
+        assert ficha["guilda"]["rank"] == "S"
+        # O contrato S só abre depois do rank S: é o fim de jogo, não o degrau.
+        assert "contrato-cacada-do-rasgo" not in feitos
+        # Balanceamento (Fases 5 e C2): a conta de docs/guilda-balanceamento.md. Se mudar muito, refazer a conta.
+        assert 30 <= rotinas_ate["A"] <= 80, rotinas_ate
+        assert rotinas_ate["S"] - rotinas_ate["A"] <= 90, rotinas_ate
     finally:
         await j.client.aclose()
         j.app.state.store.close()

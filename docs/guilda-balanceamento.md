@@ -22,6 +22,20 @@ Feito em 08/12/2026, sobre o `main` com as Fases 1 a 4 da Guilda, os 9 contratos
 - **Sem rotina:** o herói para no nível 7, rank C. Falta conteúdo de nível 8 a 10 para chegar a B sem rotina.
 - **Do nível 8 ao 11 tudo vem da rotina.** Só existem 2 contratos B, e o XP entre os níveis 8 e 11 (51.000) é quase todo rotina B (1.700 cada).
 
+## Fase C2: 5 contratos novos e o rank S (09/12/2026)
+
+Entraram 2 contratos B (níveis 8 e 10), 2 A (12 e 15) e 1 S (18), em `app/contratos.py`. Nenhum número de XP, Runas, pontos ou trava mudou.
+
+| Rank | Nível mínimo | XP do nível | Contratos da Guilda no rank |
+|---|---|---|---|
+| B | 8 | 34.000 | 4: Lote sem mundo (8), Poço Segundo (9), Caderno de cinzas (10), Torres de Cinza (10) |
+| A | 11 | 85.000 | 3: Cartas ao ontem (12), Fenda Rubra (13), Estalagem dos sem-nome (15) |
+| S | 17 | 225.000 | 1: A caçada do Rasgo (18), que só abre para quem já é S |
+
+- **O rank S agora é alcançável.** Ele pede 2 missões A diferentes e 1 chefe A, e existem 3 contratos A. A jornada de `tests/test_guilda_jornada.py` vai de E até S pela API.
+- **Só contratos e rotina (o teste de jornada):** A com 59 contratos de rotina em 20 dias; S com 113 rotinas em 38 dias, ou seja, 18 dias do A ao S. Os dias contam também os dias em que a cota de turnos grátis acabou no meio de um contrato.
+- **Do nível 11 ao 17 a rotina ainda manda.** Faltam 140.000 XP, e os 3 contratos A dão cerca de 14.000. O resto vem da rotina A (2.350 cada, 3 por dia). Para encurtar, o caminho é mais conteúdo A (sagas e campanhas novas do mapa), não mexer no XP.
+
 ## Fichas reais na Balança
 
 - Ficha de nível 1 de qualquer arquétipo: 8 a 10 pontos (Espadachim e Furioso não têm técnica no nível 1, por isso ficam 2 abaixo).
@@ -30,6 +44,5 @@ Feito em 08/12/2026, sobre o `main` com as Fases 1 a 4 da Guilda, os 9 contratos
 
 ## O que fica para depois
 
-- **5 contratos que faltam** (o plano pede 14): de preferência 2 B, 2 A e 1 S, para o trecho do nível 8 ao 16 não depender só da rotina.
-- **Rank S é inalcançável hoje:** pede 2 contratos A diferentes e um chefe A, e só existe 1 contrato A.
+- ~~5 contratos que faltam~~ e ~~rank S inalcançável~~: resolvidos na Fase C2 (acima).
 - **Espadachim e Furioso** começam com 2 pontos de ficha a menos. Não muda nenhum rank hoje; vale olhar quando as técnicas marciais forem revistas.

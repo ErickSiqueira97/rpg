@@ -1,0 +1,39 @@
+{
+  "id": "missao-contrato-lote-sem-mundo",
+  "roteiroId": "contrato-lote-sem-mundo",
+  "lugar": "Casa de Lances, Metrônomo",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Casa de Lances, Metrônomo",
+    "x": 120,
+    "y": 580,
+    "titulo": "Porta da Casa de Lances"
+  },
+  "objetivos": [
+    {
+      "marco": "origemDoLote",
+      "subtitulo": "Sala dos lotes",
+      "x": 380,
+      "y": 480,
+      "pendente": "Descobrir de onde veio a caixa"
+    },
+    {
+      "marco": "vesnaSuperada",
+      "subtitulo": "Salão de lances",
+      "x": 640,
+      "y": 310,
+      "pendente": "Encarar Vesna Martelo-Frio"
+    },
+    {
+      "marco": "destinoDoLote",
+      "subtitulo": "Cofre do leiloeiro",
+      "x": 860,
+      "y": 150,
+      "pendente": "Decidir com quem a caixa fica"
+    }
+  ]
+}
