@@ -37,6 +37,8 @@ class MissionScript:
     # Ficha do inimigo final além de vida e CA: (chave, valor) com ataque, dado, qtdDados, danoMod,
     # tipoDano e resistencias. Sem isso o motor usa +4 e 1d6+2 (o guarda do porto).
     final_enemy_stats: tuple[tuple[str, object], ...] = ()
+    # Viagem de navio (Fase C8, app/engine/viagem.py): id da rota. O marco "travessiaFeita" só o motor marca.
+    viagem: str = ""
 
 
 STARTER = MissionScript(
@@ -133,6 +135,7 @@ CATALOG: dict[str, MissionScript] = {STARTER.id: STARTER, SAL.id: SAL}
 # (import simples, para funcionar em qualquer ordem de import).
 import app.contratos  # noqa: E402,F401
 import app.missoes_c6  # noqa: E402,F401
+import app.travessias  # noqa: E402,F401
 
 
 def mission_by_id(script_id: str | None) -> MissionScript | None:

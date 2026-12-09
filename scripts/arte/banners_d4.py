@@ -263,6 +263,19 @@ PROMPTS: dict[str, str] = {
         "the courtyard of a grey fortress at the last hour before dawn, fire and ash everywhere",
         "A dead standard-bearer in melted armor plants a burnt cloth banner, and ash soldiers rise from the ground around it "
         "while the first light touches the horizon.", "cinzario", "sword drawn"),
+    # Fase C8: travessias no Corvo-Marinho (o navio fora da campanha em grupo).
+    "travessia-livro-de-contas": _p(
+        "a freshly repainted two-masted ship leaving a misty harbor town at morning, gulls over grey water",
+        "A grey-haired ship scribe opens a crate in the hold and finds a ledger under bales of wool, while a lean "
+        "smuggler waits on a far wooden pier.", "vespera", "hand on hilt"),
+    "travessia-fruto-que-nao-apodrece": _p(
+        "a two-masted ship crossing a stormy dark sea toward a coast of grey ash and dead orchards",
+        "An open dark wooden box holds twelve strange glowing fruits, and on the ash shore a collector with a glass "
+        "blade waits beside a warehouse.", "cinzario", "sword drawn"),
+    "travessia-imediato-partido": _p(
+        "clockwork docks with brass cranes at dusk, a two-masted ship arriving after a long voyage",
+        "A broad-shouldered old first mate with a split oar stands on top of a brass crane, his raider crew behind "
+        "him, and a woman captain faces him from the ship's bow.", "metronomo", "sword drawn"),
     # Fase C6: missões solo e campanhas em grupo das Referências.
     "missao-urna-da-companhia": _p(
         "a mountain trail of five stone cairns under a wide pale sky, a valley of wildflowers far below",

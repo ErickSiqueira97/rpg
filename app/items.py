@@ -59,7 +59,7 @@ CATEGORIAS = {
 # Campos mecânicos aceitos por categoria. Qualquer outro campo é erro de catálogo:
 # descrição textual não vira efeito; só o que o motor já sabe aplicar.
 CAMPOS_MECANICOS = {
-    "arma": {"slot", "categoria", "dado", "dadoVersatil", "tipoDano", "propriedades", "escala", "feito"},
+    "arma": {"slot", "categoria", "dado", "qtdDados", "dadoVersatil", "tipoDano", "propriedades", "escala", "feito"},
     "escudo": {"slot", "bonusCA", "conjunto"},
     "armadura": {"slot", "tipoArmadura", "caBase", "agiMax", "forcaMin", "efeitos", "conjunto"},
     "acessorio": {"slot", "efeitos", "conjunto"},
@@ -399,7 +399,7 @@ _HISTORIA_SAGAS = {
                                "com a cara de um retrato (vantagem em Enganação), mas ela não solta mais e, a cada rodada "
                                "de combate, bebe um pouco da sua cor."),
 }
-_CAMPOS_MOTOR = ("slot", "categoria", "dado", "dadoVersatil", "tipoDano", "propriedades", "bonusCA",
+_CAMPOS_MOTOR = ("slot", "categoria", "dado", "qtdDados", "dadoVersatil", "tipoDano", "propriedades", "bonusCA",
                  "tipoArmadura", "caBase", "agiMax", "forcaMin", "efeitos", "conjunto", "escala", "feito")
 
 
@@ -695,7 +695,8 @@ def detalhar(nome: object) -> dict:
     slot = mec.get("slot") or ""
     atributos = []
     if mec.get("dado"):
-        texto = f"d{mec['dado']} {mec.get('tipoDano', '')}".strip()
+        qtd = int(mec.get("qtdDados") or 1)
+        texto = f"{qtd if qtd > 1 else ''}d{mec['dado']} {mec.get('tipoDano', '')}".strip()
         if mec.get("dadoVersatil"):
             texto += f" (d{mec['dadoVersatil']} com as duas mãos)"
         atributos.append({"rotulo": "Dano", "valor": texto})

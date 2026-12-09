@@ -38,9 +38,10 @@ def turno(acao, sheet, world=None, intent=NADA, seed="s"):
 
 def test_registro_tem_as_12_fontes_com_nomes_aprovados():
     nomes = {f["nome"] for f in fontes.FONTES.values()}
-    assert len(fontes.FONTES) == 12
+    assert len(fontes.FONTES) == 14  # 12 da Etapa 1 + Dom da Forma e Marca de Ambição (Fase C8)
     assert {"Fôlego", "Voto", "Forja do Preço", "Pacto do Avesso", "Despertar", "Marca de Linhagem", "Arma de Nome",
-            "Eco Invocado", "Afinidade", "Território", "Chamado do Poço", "Rito do Sino"} == nomes
+            "Eco Invocado", "Afinidade", "Território", "Chamado do Poço", "Rito do Sino",
+            "Dom da Forma", "Marca de Ambição"} == nomes
 
 
 def test_folego_e_chamado_vem_sozinhos():

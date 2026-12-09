@@ -476,6 +476,7 @@ window.rpgArteIA = {
   "luvas_vigia": "maos/luvas-vigia",
   "maca": "armas/maca",
   "machado_grande": "armas/machado-grande",
+  "montante": "armas/espada-longa",
   "manoplas_bastiao": "maos/manoplas-bastiao",
   "manto_giz": "mantos/manto-giz",
   "manto_limiar": "mantos/manto-limiar",
