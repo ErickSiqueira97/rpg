@@ -106,6 +106,9 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 
 ### 6. Arcos das Referências ainda não usados (69 de 75)
 Usados até agora: A Grande Contenção, A Colmeia de Sal, O Resgate no Cinzário, As Doze Torres do Metrônomo, Os Cacos do Primeiro Farol, As Sete Portas.
+Fase C10 (contínua, um arco por PR; cada um mistura pelo menos duas fontes):
+- [x] O Caderno de Cinzas + A Estalagem dos Sem-Nome → missão solo "A estalagem dos nomes riscados" (rank C, nível 7, Cinzário), em `app/missoes_c10.py` — PR #94.
+
 Ainda não viraram nada jogável: Exame da Bússola, Baralho do Metrônomo, Leilão das Coisas Sem Mundo, Cidadela do Juízo, Barco dos Sonhos, Torneio dos Ecos, Travessia do Rasgo e os demais 62 arcos. Cada arco novo precisa misturar pelo menos duas fontes e passar no "teste do disfarce" (`docs/referencias/README.md`).
 
 ### 7. Obras com ficha estudada (8 de 278) — o resto segue sem ficha

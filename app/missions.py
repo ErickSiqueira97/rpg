@@ -136,6 +136,7 @@ CATALOG: dict[str, MissionScript] = {STARTER.id: STARTER, SAL.id: SAL}
 import app.contratos  # noqa: E402,F401
 import app.missoes_c6  # noqa: E402,F401
 import app.travessias  # noqa: E402,F401
+import app.missoes_c10  # noqa: E402,F401
 
 
 def mission_by_id(script_id: str | None) -> MissionScript | None:

@@ -10,13 +10,14 @@ from app.engine.npcs import mundo_publico
 from app.factory import create_app
 from app.missions import CATALOG, format_script, mission_by_id, opening_command
 from app.missoes_c6 import MISSOES_C6
+from app.missoes_c10 import MISSOES_C10
 from app.travessias import TRAVESSIAS
 from app.sagas import ANACRONTE, ATO_1, ATO_2, CICATRIZ, contexto_campanha, formatar_campanha, publica, registrar_conclusao
 
 FICHA = {"nome": "Lia", "origem": "Porto", "arquetipo": "Errante", "conceito": "",
          "atributos": {n: 6 for n in ("forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia")}}
 
-MISSOES_C6_IDS = [m.id for m in (*MISSOES_C6, *TRAVESSIAS)]  # Fases C6 e C8: missões solo e travessias
+MISSOES_C6_IDS = [m.id for m in (*MISSOES_C6, *TRAVESSIAS, *MISSOES_C10)]  # Fases C6, C8 e C10: missões solo e travessias
 
 
 def test_atos_nao_entram_no_catalogo_de_missoes():
