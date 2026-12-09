@@ -138,6 +138,11 @@ RECOMPENSAS_PODER = {
     "urdume-ato-4": {"poderes": [], "itens": ["as luvas de urdume"]},
     "urdume-ato-5": {"poderes": [], "itens": ["as botas de urdume"]},
     "urdume-ato-6": {"poderes": [], "itens": ["o manto de urdume"]},
+    # Saga 6: O Herdeiro da Areia Lenta (o Traje de Vidro Soprado, peça a peça)
+    "areal-ato-3": {"poderes": [], "itens": ["o lenço de vidro soprado"]},
+    "areal-ato-4": {"poderes": [], "itens": ["as luvas de vidro soprado"]},
+    "areal-ato-5": {"poderes": [], "itens": ["as sandálias de vidro soprado"]},
+    "areal-ato-6": {"poderes": [], "itens": ["o manto de vidro soprado"]},
     # Saga 5: A Coroa de Ferrugem (o Arnês do Fio Rubro, peça a peça)
     "ferrugem-ato-3": {"poderes": [], "itens": ["o elmo do fio rubro"]},
     "ferrugem-ato-4": {"poderes": [], "itens": ["as braçadeiras do fio rubro"]},

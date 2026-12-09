@@ -1,0 +1,46 @@
+{
+  "id": "missao-areal-ato-5",
+  "roteiroId": "areal-ato-5",
+  "lugar": "Paço dos Ponteiros",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Paço dos Ponteiros",
+    "x": 500,
+    "y": 80,
+    "titulo": "Escadaria do Paço"
+  },
+  "objetivos": [
+    {
+      "marco": "pacoAlcancado",
+      "subtitulo": "Galeria dos relógios",
+      "x": 300,
+      "y": 240,
+      "pendente": "Entrar no Paço dos Ponteiros"
+    },
+    {
+      "marco": "planoDescoberto",
+      "subtitulo": "Janela da Ampulheta",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir o plano final de Ciro"
+    },
+    {
+      "marco": "guardaMorSuperado",
+      "subtitulo": "Porta do Conselho",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pelo Guarda-Mor dos Ponteiros"
+    },
+    {
+      "marco": "destinoDoPlano",
+      "subtitulo": "Sala do julgamento",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino do plano final"
+    }
+  ]
+}
