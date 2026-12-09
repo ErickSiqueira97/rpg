@@ -28,7 +28,7 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
   - [x] Saga 6 "O Herdeiro da Areia Lenta" (rank A, níveis 11 a 14) — PR #83.
   - [x] Saga 7 "As Seis Eras de Véspera" (rank A, níveis 14 a 17) — PR #84.
 - [x] 5 sagas novas, puxando os fios que a Saga 1 deixou (até o "A." do plano).
-  - [x] Saga 8 "O Avesso da Costura" (rank S, níveis 17 a 20; fecha o arco do "A.") — PR #PRNUM8.
+  - [x] Saga 8 "O Avesso da Costura" (rank S, níveis 17 a 20; fecha o arco do "A.") — PR #85.
 - [ ] 3 campanhas em grupo novas.
 - [x] 14 contratos novos da Guilda, além dos contratos de rotina: 9 no PR #65 (de E até A) e 5 no PR #79 (2 B, 2 A e 1 S). O rank S ficou alcançável.
 - [x] Contratos de rotina: 120 contratos (4 modelos × 5 lugares × 6 ranks) em `app/rotina.py`, 3 por dia no quadro de cada herói, meio XP e meias Runas, só os 3 primeiros do dia pagam, sem contar para o rank — PR #64.
