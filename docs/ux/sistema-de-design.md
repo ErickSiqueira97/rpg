@@ -31,3 +31,26 @@ A faixa "Guilda do Arremate" fica no hub do herói, logo abaixo do cabeçalho. E
 - **Com rank:** o botão é "Ir à Guilda" e abre Herói → Missão no primeiro contrato liberado.
 
 Do lobby até a Guilda é 1 toque. "Pedir reavaliação" fica na mesma faixa.
+
+## Fase D2: lobby, hub, Mochila e criação
+
+- **Barra de cima:** Feedback, Loja e Aparência têm o mesmo losango (0,6rem), a mesma altura (44 px) e vãos iguais, alinhados à margem direita.
+- **Topo do lobby:** o título aparece inteiro. Perfil, Sair e Changelog usam o secundário, com a mesma altura e, no celular, a mesma largura (três colunas).
+- **Seus heróis:** Perfil do herói e ⋯ usam o secundário e têm a mesma altura. "Novo personagem" aparece inteiro, em largura total, no fim da fila.
+- **Cartão do herói:** a barra de XP ocupa a largura do texto, o losango fica no meio da linha do nome e o nível sai como "nível 1".
+- **Ações pendentes:** o título quebra linha em vez de virar reticências, e a barra e o botão têm a mesma largura.
+- **Abas do hub:** os vãos entre os rótulos são iguais e o sublinhado tem a largura do texto. O selo da barra de baixo é redondo, com o número no meio.
+- **Mochila:**
+  - as caixas da grade e os espaços do boneco têm a mesma altura, com o ícone e o rótulo no meio;
+  - o rótulo quebra linha em vez de cortar;
+  - na grade 3×3 do celular só aparece o fio do espaço escolhido (os outros cruzavam as caixas);
+  - "Ampliar" fica abaixo do retrato, na largura dele.
+- **Criação:**
+  - o rodapé tem um secundário (Detalhar/Voltar) e um primário (Criar herói/Continuar), com a mesma largura. O "Cancelar" saiu, porque repetia o × do topo;
+  - as etapas são numeradas de 1 a 5;
+  - as descrições de arquétipo e classe aparecem inteiras, e o Conceito tem 3 linhas;
+  - depois de escolher o arquétipo, uma linha diz a raça, a classe e a origem que ele trouxe.
+- **Nomes:** quebram entre palavras, nunca no meio de uma.
+- **Lobby sem herói:** a carta "?" fica no meio do quadro.
+
+A conferência em 360×640 e 412×892 é feita por `scripts/ux/checar-d2.mjs`.

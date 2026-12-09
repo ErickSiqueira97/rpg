@@ -1197,3 +1197,175 @@ body, .gravura, #ficha-dialog { font-variant-numeric: lining-nums; }
 /* Regra 9: a IM Fell só tem algarismos antigos (o "1" sai como "I"). Onde há número no cartão do herói,
    o texto vai na EB Garamond itálica, que tem algarismos modernos. */
 #lobby .card-personagem p.ficha-arquetipo { font-family: var(--texto); font-style: italic; font-variant-numeric: lining-nums; }
+
+/* =====================================================================
+   Fase D2 — simetria do lobby, do hub, da Mochila e da criação (regras de
+   docs/ux/sistema-de-design.md). Sobrepõe os ajustes antigos de gravura.css.
+   ===================================================================== */
+
+/* Barra de cima: Feedback, Loja e Aparência com o mesmo losango, a mesma altura e vãos iguais,
+   encostados na margem direita (nada cortado na borda). */
+body:has(#lobby:not([hidden])) > .barra-superior { display: flex; flex-wrap: nowrap; justify-content: flex-end; align-items: center; gap: 0 var(--espaco); }
+body:has(#lobby:not([hidden])) > .barra-superior > :is(.botao-loja, .aparencia) { margin: 0; }
+body:has(#lobby:not([hidden])) > .barra-superior .botao-loja,
+body:has(#lobby:not([hidden])) > .barra-superior .aparencia > summary {
+  display: inline-flex; align-items: center; gap: 0.4rem; min-height: var(--botao-altura); margin: 0; padding: 0 0.15rem;
+  border: 0; background: transparent; color: var(--tinta-suave); white-space: nowrap;
+  font: 600 var(--fs-min)/1 var(--texto); letter-spacing: 0.02em; text-transform: none;
+}
+body:has(#lobby:not([hidden])) > .barra-superior .botao-loja[hidden] { display: none; }
+body:has(#lobby:not([hidden])) > .barra-superior .botao-loja::before,
+body:has(#lobby:not([hidden])) > .barra-superior .aparencia > summary::before {
+  content: ""; flex: none; display: block; width: 0.6rem; height: 0.6rem; margin: 0; font-size: 1rem;
+  background: var(--ouro); -webkit-mask: var(--marca) center / contain no-repeat; mask: var(--marca) center / contain no-repeat;
+}
+
+/* Topo do lobby: Perfil, Sair e Changelog no padrão secundário, mesma altura e largura; o título inteiro. */
+#lobby .topo > :is(#abrir-perfil, #sair, a[href="/changelog"]) {
+  display: inline-flex; align-items: center; justify-content: center; min-height: var(--botao-altura); margin: 0; padding: 0 0.8rem;
+  border: 1px solid var(--carmim); border-radius: var(--botao-raio); background: transparent; color: var(--carmim);
+  box-shadow: inset 0 0 0 2px var(--papel), inset 0 0 0 3px var(--carmim);
+  font: 400 0.95rem/1.1 var(--titulo); letter-spacing: 0.04em; text-decoration: none; white-space: nowrap;
+}
+#lobby .topo > :is(#abrir-perfil, #sair, a[href="/changelog"]):hover { background: color-mix(in srgb, var(--carmim) 7%, transparent); }
+@media (max-width: 40rem) {
+  #lobby .topo { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--espaco-grupo); align-items: center; padding-bottom: var(--espaco-grupo); }
+  #lobby .topo h1 { grid-column: 1 / -1; grid-row: 1; font-size: 1.35rem; white-space: normal; overflow: visible; text-overflow: clip; }
+  #lobby .topo #abrir-perfil { grid-column: 1; grid-row: 2; }
+  #lobby .topo #sair { grid-column: 2; grid-row: 2; }
+  #lobby .topo > a[href="/changelog"] { grid-column: 3; grid-row: 2; font-size: 0.95rem; }
+  #lobby .topo #meta { grid-column: 1 / -1; grid-row: 3; }
+  #lobby .topo > :is(#abrir-perfil, #sair, a[href="/changelog"]) { width: 100%; padding: 0 0.3rem; }
+}
+
+/* Ações pendentes: o título inteiro (quebra linha em vez de reticências); barra e botão na mesma largura. */
+#lobby .pendencias .pendencia-continuar p { white-space: normal; overflow: visible; text-overflow: clip; }
+#lobby .pendencia-continuar .continuar-barra { max-width: none; width: 100%; }
+@media (max-width: 40rem) {
+  #lobby .pendencias .pendencia-continuar { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espaco-grupo); padding: var(--espaco); }
+  #lobby .pendencias .pendencia-continuar .botao-selo { width: 100%; min-height: var(--botao-altura); }
+  #lobby .pendencias .pendencia:not(.pendencia-continuar) p { white-space: normal; overflow: visible; text-overflow: clip; }
+}
+
+/* Seus heróis: o título, e à direita Perfil e ⋯ na mesma altura; "Novo personagem" inteiro, no fim da fila. */
+#lobby .herois-fila #abrir-ficha .abrir-ficha-resto { display: inline; }
+#lobby #hub .hub-cabecalho-acoes > #hub-perfil, #lobby #hub .hub-cabecalho-acoes > .hub-menu > summary {
+  display: inline-flex; align-items: center; justify-content: center; height: var(--botao-altura); min-height: var(--botao-altura); margin: 0;
+  border: 1px solid var(--carmim); border-radius: var(--botao-raio); background: transparent; color: var(--carmim);
+  box-shadow: inset 0 0 0 2px var(--papel), inset 0 0 0 3px var(--carmim);
+  font: 400 0.95rem/1 var(--titulo); letter-spacing: 0.04em; text-decoration: none; font-style: normal;
+}
+#lobby #hub .hub-cabecalho-acoes > #hub-perfil { padding: 0 0.8rem; }
+#lobby #hub .hub-cabecalho-acoes { gap: var(--espaco-grupo); }
+#lobby #hub .hub-menu > summary { width: var(--botao-altura); padding: 0; font-size: 1.2rem; box-sizing: border-box; }
+#lobby #hub .hub-cabecalho-acoes > #hub-perfil { box-sizing: border-box; }
+@media (max-width: 40rem) {
+  #lobby .herois-fila { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: var(--botao-altura) auto; }
+  #lobby .herois-fila > h2 { grid-column: 1; grid-row: 1; white-space: normal; overflow: visible; text-overflow: clip; }
+  #lobby .herois-fila > p:has(#abrir-ficha) { grid-column: 1 / -1; grid-row: auto; margin: 0; }
+  #lobby .herois-fila #abrir-ficha { width: 100%; min-height: var(--botao-altura); font-size: 1rem; }
+  #lobby #hub .hub-cabecalho-acoes { gap: var(--espaco-grupo); }
+  #lobby #hub .hub-cabecalho #hub-perfil { padding: 0 0.8rem; }
+  #lobby #hub .hub-menu > summary { width: var(--botao-altura); }
+}
+
+/* Cartão do herói: a barra de XP ocupa a largura do texto, como a da vida; o losango no meio da linha do nome. */
+#lobby .card-personagem .ficha-xp { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--espaco-grupo); flex: 1 0 100%; width: 100%; }
+#lobby .card-personagem .ficha-xp .barra-xp { width: 100%; max-width: none; margin: 0; }
+#lobby .card-personagem.selecionado .ficha-nome { display: inline-flex; align-items: center; gap: 0.35rem; }
+#lobby .card-personagem.selecionado .ficha-nome::after { flex: none; display: block; width: 0.55rem; height: 0.55rem; margin: 0; font-size: 1rem; vertical-align: middle; }
+
+/* Abas do hub: vãos iguais entre os rótulos e o sublinhado só na largura do texto. */
+#lobby #hub > [role="tablist"] { display: flex; justify-content: space-between; gap: var(--espaco-grupo); }
+#lobby #hub > [role="tablist"] [role="tab"] { flex: none; margin: 0; padding-left: 0; padding-right: 0; border-bottom: 0; text-decoration: none; }
+#lobby #hub > [role="tablist"] [role="tab"][aria-selected="true"] {
+  border-bottom: 0; text-decoration: underline 2px var(--carmim); text-underline-offset: 0.45em;
+}
+
+/* Barra de baixo: o selo do contador centralizado no canto do ícone, com o número no meio. */
+@media (max-width: 47.99rem) {
+  #lobby .lobby-abas [role="tab"] { position: relative; }
+  #lobby .lobby-abas .contador {
+    position: absolute; top: 0.2rem; left: 50%; transform: translateX(0.3rem); display: grid; place-items: center;
+    min-width: 1.15rem; height: 1.15rem; padding: 0 0.2rem; border-radius: 999px; box-sizing: border-box;
+    font: 600 0.7rem/1 var(--texto); font-variant-numeric: lining-nums tabular-nums;
+  }
+}
+#lobby .topo > :is(#abrir-perfil, #sair, a[href="/changelog"]) { box-sizing: border-box; min-width: 0; }
+
+/* Mochila: todas as caixas da grade com a mesma altura (as linhas também), ícone e rótulo no meio. */
+#lobby .inventario .inv-grade { grid-auto-rows: 1fr; align-items: stretch; }
+#lobby .inventario .inv-grade > * { height: 100%; min-height: 7.25rem; box-sizing: border-box; }
+#lobby .inventario .inv-celula { align-content: center; }
+#lobby .inventario .inv-celula-nome { width: 100%; }
+/* Espaços do boneco: mesma altura, ícone e rótulo centralizados, rótulo inteiro (quebra, não corta). */
+#cidade-inventario .inv-palco .inv-espaco { display: grid; justify-items: center; align-content: center; gap: 0.2rem; box-sizing: border-box; }
+#cidade-inventario .inv-palco .inv-espaco-rotulo { max-width: 100%; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: normal; hyphens: none; line-height: 1.1; }
+@media (max-width: 40rem) {
+  #cidade-inventario .inv-palco[data-boneco="pe"] { grid-auto-rows: 1fr; }
+  #cidade-inventario .inv-palco[data-boneco="pe"] .inv-espaco { height: 100%; }
+  /* Grade 3x3 de um lado só: os fios cruzavam as caixas da frente. Só o fio do espaço escolhido aparece. */
+  #cidade-inventario .inv-palco[data-boneco="pe"]:not([data-ampliado="true"]) .inv-fio:not(.inv-fio-ativo):not(.inv-fio-foco) { display: none; }
+  /* "Ampliar" alinhado ao retrato: mesma largura da vitrine, logo abaixo dela. */
+  #cidade-inventario .inv-palco[data-boneco="pe"] .inv-centro { display: grid; align-content: start; gap: var(--espaco-grupo); }
+  #cidade-inventario .inv-palco[data-boneco="pe"] .inv-ampliar { width: 100%; margin: 0; box-sizing: border-box; }
+}
+@media (max-width: 40rem) and (max-height: 45rem) {
+  #cidade-inventario .inv-palco[data-boneco="pe"]:not([data-ampliado="true"]) .inv-ampliar {
+    position: static; width: 100%; height: var(--botao-altura); min-height: var(--botao-altura); font-size: 0; }
+}
+
+/* Criação: o rodapé com um secundário (Detalhar/Voltar) e um primário (Criar herói/Continuar), mesma
+   altura e largura. "Cancelar" repetia o × do topo (regra 7): fecha-se pelo ×. */
+#ficha .colofao { display: flex; flex-wrap: nowrap; align-items: stretch; gap: var(--espaco-grupo); }
+#ficha .colofao #fechar-ficha { display: none; }
+#ficha .colofao > :is(#criar-rapido, #confirmar-ficha, #etapa-voltar):not([hidden]) {
+  flex: 1 1 0; min-width: 0; min-height: var(--botao-altura); margin: 0; padding: 0.4rem 0.6rem; border-radius: var(--botao-raio);
+  display: inline-flex; align-items: center; justify-content: center; text-align: center;
+  font: 400 1rem/1.15 var(--titulo); letter-spacing: 0.04em; text-transform: none;
+}
+#ficha .colofao > button[hidden] { display: none; }
+#ficha .colofao > :is(#criar-rapido, #confirmar-ficha, #etapa-voltar).botao-secundario {
+  background: transparent; color: var(--carmim); border: 1px solid var(--carmim);
+  box-shadow: inset 0 0 0 2px var(--papel), inset 0 0 0 3px var(--carmim);
+}
+#ficha .colofao > :is(#criar-rapido, #confirmar-ficha, #etapa-voltar).botao-selo {
+  background: var(--carmim); color: var(--carmim-tinta); border: 1px solid var(--carmim);
+  box-shadow: inset 0 0 0 2px var(--carmim), inset 0 0 0 3px var(--carmim-tinta);
+}
+
+/* Criação: descrições de arquétipo e classe inteiras (sem reticências no meio da frase). No celular a
+   fileira continua rolando de lado, e a borda direita esmaece para mostrar que há mais. */
+.gravura .arquetipo-cartao span, .gravura .classe-cartao span:not(.classe-emblema):not(.opcao-monograma),
+.gravura #ficha .catalog-option p { display: block; -webkit-line-clamp: unset; line-clamp: none; overflow: visible; }
+@media (max-width: 40rem) {
+  .gravura .arquetipos-rapidos, .gravura .classe-rapida {
+    grid-auto-rows: 1fr;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent);
+  }
+}
+.gravura .arquetipo-traz { margin: var(--espaco-grupo) 0 0; }
+.gravura .arquetipo-traz[hidden] { display: none; }
+/* Conceito: três linhas à vista; o texto de exemplo não corta no meio. */
+.gravura #ficha #conceito { min-height: calc(3 * 1.45em + 1rem); }
+
+/* Nome de usuário e títulos com nome: quebram entre palavras, nunca no meio de uma. */
+.perfil .perfil-cabecalho h2, .resumo-nome, .gravura .revisao-nome,
+#lobby .pendencia p, #lobby .pendencias .pendencia p, #lobby .topo h1 { overflow-wrap: break-word; word-break: normal; hyphens: manual; }
+.perfil .perfil-cabecalho h2 { font-size: clamp(1.25rem, 6vw, 2rem); }
+
+/* Lobby sem herói: a carta "?" e o texto centralizados no quadro, sem sobra embaixo. */
+#lobby .herois-vazio { max-width: none; align-items: center; margin: var(--espaco-grupo) 0 var(--espaco); }
+#lobby .herois-vazio-carta { align-self: center; }
+#lobby #personagens:empty { display: none; }
+/* Computador: título e plano à esquerda; Perfil, Sair e Changelog juntos à direita, com o mesmo vão. */
+@media (min-width: 40.01rem) {
+  #lobby .topo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espaco-grupo) var(--espaco-grupo); }
+  #lobby .topo h1 { margin-right: var(--espaco); }
+  #lobby .topo #meta { flex: 1 1 auto; margin: 0; }
+  #lobby .topo > :is(#abrir-perfil, #sair, a[href="/changelog"]) { margin: 0; }
+  #lobby #hub > [role="tablist"] { justify-content: flex-start; gap: 2.5rem; }
+  #lobby #hub .hub-cabecalho-acoes { align-items: center; }
+  #lobby #hub .hub-cabecalho-acoes > .hub-menu { margin: 0; display: flex; }
+}
