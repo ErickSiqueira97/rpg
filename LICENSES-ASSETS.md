@@ -17,6 +17,7 @@ registrado aqui com a origem exata, a licença e o peso que acrescenta.
 | `static/mesa/recursos/texturas/pedra-512.jpg` | ambientCG Marble012, 1K-JPG, Color reduzido para 512 px em tons de cinza | CC0 | 39.558 B | Mesas Pedra Rúnica (pedra escura) e Obsidiana (mármore negro, por diferença). Etapa 4. |
 | `static/mesa/recursos/texturas/madeira-512.jpg` | ambientCG [Wood051](https://ambientcg.com/view?id=Wood051), 1K-JPG, Color reduzido para 512 px | CC0 | 24.342 B | Mesa Convés (madeira de navio clara). |
 | `static/mesa/recursos/texturas/tecido-512.jpg` | ambientCG [Fabric048](https://ambientcg.com/view?id=Fabric048), 1K-JPG, Color reduzido para 512 px em tons de cinza | CC0 | 15.530 B | Feltro verde da Taverna e veludo azul do Observatório. |
+| Ícones da barra de baixo e das abas do lobby (`static/index.html`, `#tela-tab-*`) | Desenho próprio na grade de 24 px (UX5-03). O de Duelos (espadas cruzadas) segue a geometria do ícone `swords` do [Lucide](https://lucide.dev/icons/swords) | Próprio; Lucide é ISC ([licença](https://lucide.dev/license)) | < 1 KB, embutido no HTML | Traço 1.75, pontas redondas, cabeças em `<circle>`. |
 
 Não entraram no repositório: os zips originais, os mapas Normal/Roughness/Displacement/AO, os
 arquivos .blend/.usdc/.mtlx, o `.hdr` original e `Metal032` (nenhum dado ou mesa do jogo é de metal).

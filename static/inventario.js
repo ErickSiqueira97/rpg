@@ -718,7 +718,7 @@
   // Um desenho só para o "x" dos painéis de detalhe (loja e mochila). Rótulo acessível "Fechar detalhe",
   // diferente do "Fechar loja" da janela; o estilo também é outro (redondo, sem moldura de botão).
   function botaoFecharDetalhe(acao) {
-    const b = botao("", "fechar-detalhe", acao);
+    const b = botao("", "fechar-detalhe fechar-x", acao);
     b.setAttribute("aria-label", "Fechar detalhe");
     b.title = "Fechar detalhe";
     const s = svg("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", focusable: "false" });
