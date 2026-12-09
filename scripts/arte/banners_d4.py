@@ -294,6 +294,10 @@ PROMPTS: dict[str, str] = {
         "Inside, a servant with a blank, smiling face carries soup past a woman who reaches for him, and a thin clerk "
         "with ash-black fingers holds a great ledger bound in pressed ash while a shadow of soot rises from the hearth.",
         "cinzario", "hand on hilt"),
+    "missao-correio-que-entrega-ontem": _p(
+        "a narrow clockwork street before dawn, a small post office with a brass bell tower, shop signs half repainted",
+        "A huge watchdog made of stamped brass and old wax seals stands over a torn mail sack full of letters, and in "
+        "the back room an old iron mailbox engraved with a clock face glows warm.", "metronomo", "hand on hilt"),
     "grupo-resgate-da-re": _p(
         "a grim hilltop citadel of judgment above a harbor town at night, torches on the walls, a bell tower",
         "A woman blacksmith in chains is led across a chain bridge toward a great iron door, and a judge with a gavel "
