@@ -30,6 +30,7 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 - [x] 5 sagas novas, puxando os fios que a Saga 1 deixou (até o "A." do plano).
   - [x] Saga 8 "O Avesso da Costura" (rank S, níveis 17 a 20; fecha o arco do "A.") — PR #85.
 - [ ] 3 campanhas em grupo novas.
+  - [x] "O Leilão da Casa Ponteiro" (rank C, nível 6, 2 noites) — PR #86.
 - [x] 14 contratos novos da Guilda, além dos contratos de rotina: 9 no PR #65 (de E até A) e 5 no PR #79 (2 B, 2 A e 1 S). O rank S ficou alcançável.
 - [x] Contratos de rotina: 120 contratos (4 modelos × 5 lugares × 6 ranks) em `app/rotina.py`, 3 por dia no quadro de cada herói, meio XP e meias Runas, só os 3 primeiros do dia pagam, sem contar para o rank — PR #64.
 - [x] Técnicas dos círculos altos: 3, 4 e 5 em cada Via e na Energia (30 técnicas; o teto do jogo é o círculo 5, não o 9) — PR #67.

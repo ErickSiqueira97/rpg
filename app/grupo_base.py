@@ -1,0 +1,37 @@
+"""Modelo das campanhas em grupo (AtoGrupo e CampanhaGrupo), separado para os módulos de cada campanha."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from app.missions import MissionScript
+
+
+@dataclass(frozen=True)
+class AtoGrupo:
+    script: MissionScript
+    frentes: tuple[tuple[str, str], ...] = ()  # (id, nome)
+    inimigos_frente: tuple[dict, ...] = ()
+    final_frente: str = ""
+    final_invocador: bool = False
+    ecos: str = ""  # "", "pessoais", "campeao", "aliados"
+    # O que o inimigo final chama por rodada quando é invocador ({nome, vida, ca, ataque, dado, danoMod, tipoDano,
+    # anuncio com "{onde}"}). Vazio: o Eco do sino da Grande Contenção.
+    invocado: dict = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class CampanhaGrupo:
+    id: str
+    title: str
+    place: str
+    objective: str
+    span: str
+    recommended_level: int
+    atos: tuple[AtoGrupo, ...]
+    recompensa_item: str = ""
+    minimo: int = 2
+    maximo: int = 6
+    resumo_atos: tuple[str, ...] = field(default=())
+    # Guilda: rank mínimo de cada membro para entrar na mesa (None = livre).
+    rank_minimo: str | None = None

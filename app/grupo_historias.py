@@ -11,36 +11,8 @@ as frentes: lugares onde os heróis podem estar AO MESMO TEMPO numa rodada. Extr
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-
+from app.grupo_base import AtoGrupo, CampanhaGrupo  # noqa: F401 (reexportados)
 from app.missions import MissionScript
-
-
-@dataclass(frozen=True)
-class AtoGrupo:
-    script: MissionScript
-    frentes: tuple[tuple[str, str], ...] = ()  # (id, nome)
-    inimigos_frente: tuple[dict, ...] = ()
-    final_frente: str = ""
-    final_invocador: bool = False
-    ecos: str = ""  # "", "pessoais", "campeao", "aliados"
-
-
-@dataclass(frozen=True)
-class CampanhaGrupo:
-    id: str
-    title: str
-    place: str
-    objective: str
-    span: str
-    recommended_level: int
-    atos: tuple[AtoGrupo, ...]
-    recompensa_item: str = ""
-    minimo: int = 2
-    maximo: int = 6
-    resumo_atos: tuple[str, ...] = field(default=())
-    # Guilda: rank mínimo de cada membro para entrar na mesa (None = livre).
-    rank_minimo: str | None = None
 
 
 # --------------------------------------------------------------------------- O naufrágio do Corvo-Marinho
@@ -224,7 +196,9 @@ CORVO = CampanhaGrupo(
     span=CORVO_MARINHO.span, recommended_level=1, atos=(AtoGrupo(CORVO_MARINHO),), rank_minimo="E",
 )
 
-HISTORIAS: dict[str, CampanhaGrupo] = {c.id: c for c in (CORVO, CONTENCAO)}
+from app.grupo_leilao import LEILAO  # noqa: E402
+
+HISTORIAS: dict[str, CampanhaGrupo] = {c.id: c for c in (CORVO, CONTENCAO, LEILAO)}
 
 
 def historia_por_id(historia_id: str) -> CampanhaGrupo | None:
