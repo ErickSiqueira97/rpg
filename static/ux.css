@@ -607,17 +607,6 @@ dialog.mp-tela-cheia { width: 100vw; max-width: none; }
 #lobby:has(#tela-grupo:not([hidden])) #campanha-rolando { display: none; }
 #lobby .pendencias:not(:has(.pendencia:not(.pendencia-continuar))):has(~ #tela-aventuras:not([hidden])) { display: none; }
 
-/* Atalhos da Home: cartões horizontais de Saga, Duelos e Campanha (no celular, a barra de baixo). */
-#lobby .atalhos-home { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; margin: 0.9rem 0 0.2rem; }
-#lobby .atalhos-home button {
-  display: grid; gap: 0.15rem; justify-items: start; margin: 0; padding: 0.6rem 0.85rem; min-height: var(--toque-fino);
-  border: 1px solid var(--filete); background: transparent; color: var(--tinta); text-align: left; text-transform: none; letter-spacing: 0;
-}
-#lobby .atalhos-home strong { font: 400 1.1rem/1.2 var(--titulo); }
-#lobby .atalhos-home span { font-size: 0.92rem; color: var(--tinta-suave); }
-#lobby .atalhos-home button:hover { border-color: var(--carmim); background: color-mix(in srgb, var(--carmim) 5%, transparent); }
-@media (max-width: 47.99rem) { #lobby .atalhos-home { display: none; } }
-
 /* Cartão do herói: XP em barra cheia, como a vida. */
 #lobby .card-personagem .ficha-xp { margin: 0.2rem 0 0; font-size: var(--fs-min); color: var(--tinta-suave); }
 #lobby .card-personagem .barra-xp > span { display: block; height: 100%; background: var(--ouro); }
@@ -724,7 +713,6 @@ dialog.mp-tela-cheia { width: 100vw; max-width: none; }
 .gravura .tec-aviso-runas .tec-ver-loja { min-height: var(--toque); padding: 0 0.25rem; }
 .gravura .chips-escolha label.chip-escolha { position: relative; }
 .gravura .chips-escolha label.chip-escolha input[type="radio"] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
-#lobby #tela-herois > .atalhos-home { grid-column: 1 / -1; }
 /* Celular: Perfil e o menu ⋯ dividem a coluna da direita na linha de "Seus heróis".
    A linha tem a altura de um toque (2,75rem) e o título não quebra: assim "Novo personagem", Perfil e ⋯
    ficam no mesmo eixo e o ⋯ não desce por cima da fileira de cartões. */
@@ -961,7 +949,7 @@ body:has(#jogo:not([hidden])) > .barra-superior #status:not(:empty) { flex: 1 0 
   #ficha-dialog .etapas-progresso button { min-width: var(--toque); min-height: var(--toque); }
   #ficha-dialog .atributo button[data-bonus] { min-width: var(--toque); }
   /* Sala do grupo: Início e Atualizar com 44 px. */
-  #grupo-mesa #grupo-voltar, #grupo-mesa #grupo-atualizar { min-height: var(--toque); }
+  #grupo-mesa #grupo-voltar { min-height: var(--toque); }
 }
 /* Mesa de dados: o botão de som também com 44 px de largura. "#jogo #log *" (gravura.css, contra texto
    cortado) zerava o min-width; aqui a regra precisa de dois ids para vencer. */
@@ -1566,3 +1554,93 @@ button.bestiario-carta[aria-expanded="true"] { border-color: var(--carmim); box-
 .carta-cadeado { flex: none; width: 1.1em; height: 1.1em; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 /* Sem saldo (B4): o botão fica desligado e diz quanto falta. */
 .loja .loja-cartao-comprar.loja-faltam:disabled { opacity: 0.6; cursor: not-allowed; font-style: normal; }
+
+/* =====================================================================
+   UX5-02 — zero redundância e navegação.
+   ===================================================================== */
+/* Aviso único do bloqueio pela Prova no topo da lista (missões e sagas). */
+#lobby .aviso-prova { display: flex; align-items: center; justify-content: space-between; gap: var(--espaco, 0.75rem); flex-wrap: wrap;
+  margin: 0 0 var(--espaco, 0.75rem); padding: 0.5rem 0.75rem; border: 1px solid var(--filete); border-left: 3px solid var(--carmim);
+  background: color-mix(in srgb, var(--papel) 90%, var(--papel-fundo)); }
+#lobby .aviso-prova-texto { flex: 1 1 12rem; margin: 0; }
+#lobby .aviso-prova-ir { flex: none; }
+/* O cartão do centro é o selecionado: borda dourada (o CTA fixo age sobre ele). */
+#lobby #prep-catalogo .carrossel-item[data-atual] .carta-carrossel { border-color: var(--ouro, #b08d3c); box-shadow: 0 0 0 2px var(--ouro, #b08d3c); }
+/* Menu da conta: avatar redondo no topo; Perfil, Aparência, Feedback, Novidades e Sair dentro dele. */
+body > .barra-superior .menu-conta { position: relative; margin: 0; flex: none; }
+body > .barra-superior .menu-conta[hidden] { display: none; }
+body > .barra-superior .menu-conta > summary { display: grid; place-items: center; width: var(--toque, 44px); height: var(--toque, 44px); padding: 0; cursor: pointer; list-style: none; }
+body > .barra-superior .menu-conta > summary::-webkit-details-marker { display: none; }
+.avatar-conta { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; border: 2px solid var(--ouro);
+  background: var(--carmim); color: var(--papel); font: 400 1.1rem/1 var(--titulo); box-shadow: 0 1px 3px rgb(0 0 0 / 0.25); }
+body > .barra-superior .menu-conta[open] .avatar-conta { box-shadow: 0 0 0 3px color-mix(in srgb, var(--ouro) 45%, transparent); }
+.menu-conta-lista { position: absolute; right: 0; top: calc(100% + 0.3rem); z-index: 30; display: grid; min-width: 12rem; padding: 0.35rem 0;
+  border: 1px solid var(--filete); background: var(--papel); box-shadow: 0 6px 18px rgb(0 0 0 / 0.18); }
+.menu-conta-nome { margin: 0; padding: 0.35rem 0.9rem 0.5rem; border-bottom: 1px solid var(--filete); font: 400 1rem/1.2 var(--titulo); color: var(--tinta); overflow-wrap: anywhere; }
+.menu-conta-lista > :is(button, a) { display: flex; align-items: center; min-height: var(--toque, 44px); margin: 0; padding: 0 0.9rem;
+  border: 0; border-radius: 0; background: transparent; box-shadow: none; color: var(--tinta); text-align: left; text-decoration: none;
+  font: 400 1rem/1.2 var(--texto); text-transform: none; letter-spacing: 0; }
+.menu-conta-lista > :is(button, a):hover, .menu-conta-lista > :is(button, a):focus-visible { background: color-mix(in srgb, var(--carmim) 8%, transparent); color: var(--carmim); }
+.menu-conta-lista > a[hidden] { display: none; }
+.menu-conta-lista > #sair { border-top: 1px solid var(--filete); color: var(--tinta-suave); }
+/* Logado, a Aparência abre pelo menu da conta: o "Aparência" solto da barra sai (era o 2º caminho). */
+body > .barra-superior:has(.menu-conta:not([hidden])) .aparencia > summary { display: none; }
+body > .barra-superior:has(.menu-conta:not([hidden])) .aparencia { order: 9; }
+/* No hub da Missão o aviso da Prova (no topo da lista) já leva à Prova: a faixa mostra só o rank. */
+#hub:has(#hub-tab-missao[aria-selected="true"]) #guilda-ir { display: none; }
+/* Sino de avisos no topo: sua vez e convites de duelo, grupo e amizade, numa lista só. */
+body > .barra-superior .avisos { position: relative; margin: 0; flex: none; }
+body > .barra-superior .avisos[hidden] { display: none; }
+body > .barra-superior .avisos > summary { position: relative; display: grid; place-items: center; width: var(--toque, 44px); height: var(--toque, 44px);
+  padding: 0; cursor: pointer; list-style: none; color: var(--tinta-suave); }
+body > .barra-superior .avisos > summary::-webkit-details-marker { display: none; }
+.avisos-icone { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.avisos-contador:not([hidden]) { position: absolute; top: 0.2rem; right: 0.1rem; display: grid; place-items: center; min-width: 1.15rem; height: 1.15rem;
+  padding: 0 0.25rem; border-radius: 999px; background: var(--carmim); color: var(--papel); font: 600 0.7rem/1 var(--texto); }
+.avisos-painel { position: absolute; right: 0; top: calc(100% + 0.3rem); z-index: 30; width: min(22rem, calc(100vw - 1rem)); padding: 0.6rem 0.75rem;
+  border: 1px solid var(--filete); background: var(--papel); box-shadow: 0 6px 18px rgb(0 0 0 / 0.18); }
+.avisos-titulo { margin: 0 0 0.4rem; font: 400 1.1rem/1.2 var(--titulo); }
+.avisos-lista { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.avisos-lista .pendencia { display: flex; align-items: center; gap: 0.6rem; margin: 0; padding: 0.4rem 0; border-top: 1px solid var(--filete); }
+.avisos-lista .pendencia p { flex: 1; min-width: 0; margin: 0; font-size: 0.95rem; }
+.avisos-lista .pendencia button { flex: none; }
+#avisos-vazio { margin: 0; }
+/* Card de retomada: a arte da missão atrás do texto, com um véu de papel para ler. */
+#lobby .pendencia-continuar[data-arte] { position: relative; overflow: hidden; isolation: isolate; }
+#lobby .pendencia-continuar .continuar-arte { position: absolute; inset: 0; z-index: -1; }
+#lobby .pendencia-continuar .continuar-arte svg { width: 100%; height: 100%; display: block; }
+#lobby .pendencia-continuar .continuar-arte::after { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--papel) 94%, transparent) 0%, color-mix(in srgb, var(--papel) 82%, transparent) 55%, color-mix(in srgb, var(--papel) 30%, transparent) 100%); }
+#personagens .ficha-jogar[hidden] { display: none; }
+/* Tela de jogo (UX5-02, R7): no celular, Mapa, Missão, Mochila e Diário já abrem a folha no painel certo;
+   as abas internas repetiam os mesmos botões. No desktop, a coluna mantém as abas, com os mesmos nomes. */
+@media (max-width: 59.99rem) {
+  #jogo .coluna-painel [role="tablist"] { display: none; }
+}
+/* Sem "Atualizar" (UX5-02, R13): o duelo e a sala se atualizam sozinhos; um selo discreto diz isso. */
+.ao-vivo { display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; color: var(--tinta-suave); font: 600 var(--fs-min)/1 var(--texto); letter-spacing: 0.04em; }
+.ao-vivo::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: #3f8f4f; box-shadow: 0 0 0 3px color-mix(in srgb, #3f8f4f 25%, transparent); }
+@media (prefers-reduced-motion: no-preference) { .ao-vivo::before { animation: ao-vivo-pulsa 2s ease-in-out infinite; } }
+@keyframes ao-vivo-pulsa { 50% { opacity: 0.4; } }
+/* Duelo: o placar em "VS" com retratos redondos é o único lugar dos lutadores (R8). */
+#duelo .mesa:not(:has(.coluna-painel)) { grid-template-columns: minmax(0, 1fr); }
+#duelo .placar-retrato { display: block; width: 3.5rem; height: 3.5rem; margin: 0 auto 0.3rem; padding: 0; border: 2px solid var(--ouro); border-radius: 50%;
+  overflow: hidden; background: var(--papel); box-shadow: none; cursor: pointer; }
+#duelo .placar-retrato .retrato { width: 100%; height: 100%; margin: 0; }
+#duelo .placar-retrato :is(img, svg) { width: 100%; height: 100%; object-fit: cover; display: block; }
+#duelo .placar-lado[data-vez="true"] .placar-retrato { box-shadow: 0 0 0 3px color-mix(in srgb, var(--carmim) 40%, transparent); }
+/* Loja: "?" redondo ao lado de cada saldo; a explicação abre uma vez só, sob o cabeçalho (R9). */
+dialog.loja .loja-moeda-chip { display: inline-flex; align-items: center; gap: 0.3rem; }
+dialog.loja .loja-moeda-ajuda { display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; min-height: 1.75rem; margin: 0; padding: 0;
+  border: 1px solid var(--filete); border-radius: 50%; background: var(--papel); box-shadow: none; color: var(--tinta-suave);
+  font: 600 0.95rem/1 var(--texto); position: relative; }
+dialog.loja .loja-moeda-ajuda::after { content: ""; position: absolute; inset: -0.5rem; } /* área de toque de 44 px */
+dialog.loja .loja-moeda-ajuda[aria-expanded="true"] { border-color: var(--carmim); color: var(--carmim); }
+dialog.loja .loja-explica { margin: 0 0 0.75rem; padding: 0.6rem 0.8rem; border: 1px solid var(--filete); border-left: 3px solid var(--ouro); }
+dialog.loja .loja-explica h3 { margin: 0 0 0.35rem; font: 400 1.1rem/1.2 var(--titulo); }
+dialog.loja .loja-explica ul { margin: 0; padding-left: 1.1rem; }
+/* Logado, a Aparência abre pelo menu da conta também na missão, na sala e no duelo. */
+body:is(:has(#jogo:not([hidden])), :has(#lobby:not([hidden])), :has(#duelo:not([hidden])), :has(#grupo-mesa:not([hidden]))) > .barra-superior:has(.menu-conta:not([hidden])) .aparencia > summary { display: none; }
+/* O painel do sino fica dentro da tela mesmo com o sino longe da borda direita. */
+.avisos-painel { position: fixed; top: 3.25rem; right: 0.5rem; }
+.avisos-painel, .menu-conta-lista { box-sizing: border-box; max-width: calc(100vw - 1rem); }

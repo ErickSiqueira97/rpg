@@ -115,9 +115,13 @@
     discord.hidden = !b;
     mesasListadas = dados.mesas || [];
     catalogo(); // depois das mesas: o status do cartão (em andamento, concluída) vem delas
+    // "Suas mesas" não repete a mesa que o cartão da história já leva ("Ir para a sala"/"Entrar na mesa"):
+    // ficam os convites e as mesas fora do catálogo (UX5-02, R10).
+    const noCartao = new Set(historias.map((x) => resumoHistoria(x).mesa).filter(Boolean).map((m) => m.id));
     const lista = $("#grupo-lista");
-    lista.replaceChildren(...dados.mesas.map(cartao));
-    $("#grupo-vazio").hidden = dados.mesas.length > 0;
+    const outras = dados.mesas.filter((m) => !noCartao.has(m.id));
+    lista.replaceChildren(...outras.map(cartao));
+    $("#grupo-vazio").hidden = outras.length > 0;
     const pendentes = dados.mesas.filter((m) => m.meuEstado === "convidado" || (m.estado === "ativo" && m.suaVez)).length;
     const cont = document.querySelector('[data-contador="grupo"]');
     if (cont) { cont.textContent = String(pendentes); cont.hidden = !pendentes; }
@@ -319,7 +323,9 @@
       return;
     }
     (async () => {
-      const convidados = $("#grupo-convidados").value.split(/[,;\n]/).map((s) => s.trim()).filter(Boolean);
+      // UX5-02 (R10): um verbo só, "Abrir sala" no cartão; o convite é feito dentro do saguão.
+      const campoConvite = $("#grupo-convidados");
+      const convidados = campoConvite ? campoConvite.value.split(/[,;\n]/).map((s) => s.trim()).filter(Boolean) : [];
       const historia = historias.find((x) => x.id === $("#grupo-historia").value);
       const ok = await rpgConfirmar({
         titulo: "Abrir esta sala?",
@@ -345,7 +351,7 @@
         }
         return;
       }
-      $("#grupo-convidados").value = "";
+      if (campoConvite) campoConvite.value = "";
       // Depois de abrir: a mensagem é do saguão (U2), e some ao voltar ao lobby.
       await acao(() => abrir(d.id));
       say(convidados.length ? "Sala aberta. Os convidados veem o convite na aba Campanha." : "Sala aberta. Chame o grupo.");
@@ -807,7 +813,6 @@
     carregar().catch((erro) => say(erro.message));
   });
   $("#grupo-fim-voltar").addEventListener("click", () => $("#grupo-voltar").click());
-  $("#grupo-atualizar").addEventListener("click", () => mesaAtual && abrir(mesaAtual.id).catch((erro) => say(erro.message)));
   $("#tela-tab-grupo").addEventListener("click", () => carregar().catch((erro) => say(erro.message)));
 
   window.rpgGrupo = { carregar, personagens, abrir };

@@ -831,7 +831,7 @@ body a { color: var(--carmim); text-underline-offset: 0.18em; text-decoration-th
 /* Preparar missão e treino. */
 #lobby #prep-resumo { font: italic 1.02rem/1.4 var(--titulo-italico); color: var(--tinta); }
 #lobby #prep-objetivo { padding-left: 0.75rem; border-left: 2px solid var(--ouro); }
-#lobby #hub-painel-treino select { max-width: 18rem; }
+#lobby #treino select { max-width: 18rem; }
 #lobby #treino-log:not(:empty) {
   margin-top: 0.75rem;
   padding: 0.75rem 0.9rem;
@@ -1022,7 +1022,7 @@ article.gravura h2::before { content: ""; display: inline-block; width: 0.5em; h
 #duelo .topo h1 { grid-column: 2; grid-row: 1; margin: 0; text-align: center; font: 400 clamp(1.4rem, 6vw, 2.2rem)/1.1 var(--titulo); overflow-wrap: anywhere; }
 #duelo .topo > button { grid-row: 1; margin: 0; padding: 0.3rem 0.6rem; border-color: var(--filete); color: var(--tinta-suave); font: 600 var(--fs-min)/1 var(--texto); text-transform: none; letter-spacing: 0.01em; }
 #duelo #duelo-voltar { grid-column: 1; }
-#duelo #duelo-atualizar { grid-column: 3; }
+#duelo .topo > .ao-vivo { grid-column: 3; grid-row: 1; }
 #duelo #duelo-meta { grid-column: 1 / -1; margin: 0; text-align: center; font: italic 0.95rem/1.35 var(--titulo-italico); color: var(--tinta-suave); }
 #duelo .mesa { margin-top: 1rem; gap: 1.5rem; }
 #duelo #duelo-log {

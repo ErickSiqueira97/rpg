@@ -349,7 +349,7 @@
   // ------------------------------------------------------------------ trilha em constelação
   function trilha(dados, ctx) {
     const sec = html("section", "tec-trilha-sec");
-    sec.dataset.naAba = "tecnicas trilha";
+    sec.dataset.naAba = "trilha"; // a Trilha só na aba Trilha (UX5-02, R11)
     const t = dados.trilha;
     const cab = html("div", "tec-cab");
     const titulo = html("h4", "tec-rotulo", t ? "Trilha · " + t.viaNome : "Trilha");
@@ -777,31 +777,9 @@
       ]));
       cab.append(volta);
     }
-    if (heroi.retrato) {
-      const fig = html("figure", "tec-topo-retrato retrato");
-      heroi.retrato(fig);
-      cab.append(fig);
-    }
-    const textos = html("div", "tec-topo-textos");
-    textos.append(html("p", "tec-topo-nome", heroi.nome));
-    const via = dados.viaId ? todas(dados).find((t) => t.via === dados.viaId && t.viaNome) : null;
-    const linha = [heroi.classe, "nível " + (dados.nivel || 1)].concat(via ? ["Via " + via.viaNome] : []).filter(Boolean).join(" · ");
-    textos.append(html("p", "tec-topo-linha", linha));
-    if (Number(heroi.peMax) > 0) {
-      const pe = html("p", "tec-topo-pe");
-      pe.append(document.createTextNode("PE máximo "), html("b", null, String(heroi.peMax)));
-      textos.append(pe);
-    }
-    cab.append(textos);
-    if (dados.usaTecnicas) {
-      const contas = html("div", "tec-topo-contas");
-      [["Deck", dados.deck.length + "/" + dados.limiteDeck], ["Círculo", String(dados.circuloMax || 0)]].forEach(([k, v]) => {
-        const c = html("p", "tec-topo-conta");
-        c.append(document.createTextNode(k + " "), html("b", null, v));
-        contas.append(c);
-      });
-      cab.append(contas);
-    }
+    // UX5-02 (R11): o hub já mostra o herói (retrato, nome, nível) e a mão já diz "deck N/M"; o topo das
+    // Técnicas fica só com o Voltar do celular.
+    if (!cab.childElementCount) return null;
     return cab;
   }
 
@@ -938,7 +916,7 @@
     // Resumo do topo.
     const resumoTopo = html("div", "tec-resumo");
     if (dados.usaTecnicas) {
-      [["Deck", dados.deck.length + "/" + dados.limiteDeck], ["Círculo", String(dados.circuloMax || 0)], ["Nível", String(dados.nivel || 1)]]
+      [["Círculo", String(dados.circuloMax || 0)], ["Nível", String(dados.nivel || 1)]]
         .forEach(([k, v]) => { const s = html("span", "tec-conta"); s.append(document.createTextNode(k + " "), html("b", null, v)); resumoTopo.append(s); });
     }
     // Abas internas (celular e tablet). No desktop, as três colunas aparecem juntas.

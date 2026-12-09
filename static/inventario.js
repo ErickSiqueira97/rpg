@@ -1338,7 +1338,8 @@
     secaoMochila.setAttribute("aria-label", "Mochila");
     const cab = html("div", "inv-mochila-cab");
     const unidades = mochila.reduce((soma, l) => soma + (l.quantidade || 1), 0);
-    cab.append(html("h3", null, "Mochila"), contagemMochila(unidades, inv.capacidade));
+    // O título "Mochila" repetia a aba logo acima (UX5-02, R12): fica só para o leitor de tela.
+    cab.append(html("h3", "visually-hidden", "Mochila"), contagemMochila(unidades, inv.capacidade));
     let gradeAtual = null;
     const nomesGrupo = {};
     (inv.grupos || []).forEach((g) => { nomesGrupo[g.id] = g.nome; });
