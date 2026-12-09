@@ -1,0 +1,39 @@
+{
+  "id": "missao-eras-ato-1",
+  "roteiroId": "eras-ato-1",
+  "lugar": "Arquivo da Ordem do Limiar",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Arquivo da Ordem do Limiar",
+    "x": 500,
+    "y": 80,
+    "titulo": "Porta do Arquivo"
+  },
+  "objetivos": [
+    {
+      "marco": "arquivoExaminado",
+      "subtitulo": "Cofre aberto",
+      "x": 300,
+      "y": 260,
+      "pendente": "Examinar o cofre do Arquivo"
+    },
+    {
+      "marco": "guardaIdentificado",
+      "subtitulo": "Guarita do Arquivo",
+      "x": 660,
+      "y": 420,
+      "pendente": "Descobrir quem abriu o cofre"
+    },
+    {
+      "marco": "destinoDaClepsidra",
+      "subtitulo": "Pátio da Clepsidra",
+      "x": 420,
+      "y": 620,
+      "pendente": "Decidir o destino da Clepsidra Andante"
+    }
+  ]
+}

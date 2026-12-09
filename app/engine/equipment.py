@@ -216,6 +216,18 @@ _CONJUNTO_URDUME = [
         "Retalho da muralha desfeita, costurado em manto: ainda está morno.", "", [_salv("vigor")]),
 ]
 EQUIPMENT.update({peca["id"]: peca for peca in _CONJUNTO_URDUME})
+# Relicário das Eras (As Seis Eras de Véspera): uma peça por ato, do III ao VI.
+_CONJUNTO_RELICARIO_ERAS = [
+    _pc("diadema_eras", "o diadema das eras", "cabeca", "relicario_eras",
+        "Diadema de palha trançada da fundação, com uma conta de cinza do fim presa no meio.", "", [_per("historia")]),
+    _pc("luvas_eras", "as luvas das eras", "maos", "relicario_eras",
+        "Luvas de arquivista que não deixam marca em papel de nenhuma época.", "", [_per("investigacao")]),
+    _pc("botas_eras", "as botas das eras", "pes", "relicario_eras",
+        "Botas com a sola gasta em três séculos de escada da Torre do Relógio Partido.", "", [_per("acrobacia")]),
+    _pc("manto_eras", "o manto das eras", "manto", "relicario_eras",
+        "Manto de arquivista do último dia, com o forro bordado de datas que ainda não chegaram.", "", [_salv("essencia")]),
+]
+EQUIPMENT.update({peca["id"]: peca for peca in _CONJUNTO_RELICARIO_ERAS})
 # Traje de Vidro Soprado (O Herdeiro da Areia Lenta): uma peça por ato, do III ao VI.
 _CONJUNTO_TRAJE_VIDRO_SOPRADO = [
     _pc("lenco_vidro_soprado", "o lenço de vidro soprado", "cabeca", "traje_vidro_soprado",
@@ -312,6 +324,10 @@ CONJUNTOS = {
                      "soHistoria": True,
                      "descricao": "Roupas dos Errantes, com contas de vidro de tempo: quem as veste nunca chega atrasado.",
                      "bonus": {2: [{"tipo": "iniciativa", "bonus": 1}], 4: [_resist("psiquico"), _vant("intuicao")]}},
+    "relicario_eras": {"id": "relicario_eras", "pensadoPara": ["grimorista", "exorcista"], "nome": "Relicário das Eras", "raridade": "epico",
+                     "soHistoria": True,
+                     "descricao": "Peças de quatro épocas de Véspera, que só combinam em quem viajou entre elas.",
+                     "bonus": {2: [_salv("intelecto")], 4: [_resist("necrotico"), _vant("historia")]}},
     "engenho_latao": {"id": "engenho_latao", "pensadoPara": ["artifice", "alquimista"], "nome": "Engenho de Latão", "raridade": "incomum",
                       "descricao": "Traje de oficina: cada bolso guarda uma ferramenta e uma ideia.",
                       "bonus": {2: [_per("investigacao")], 4: [_resist("acido")], 5: [_salv("intelecto")]}},

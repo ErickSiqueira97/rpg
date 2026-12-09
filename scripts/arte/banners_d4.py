@@ -191,6 +191,35 @@ PROMPTS: dict[str, str] = {
         "the inside of a mountain-sized hourglass of glass, rivers of golden sand rising and falling through the neck",
         "At the narrow neck a boy with a glowing word on his lips commands the sand, cracks in the glass open onto other "
         "worlds, and a single grain of sand floats still.", "areal", "sword lowered"),
+    # Fase C4, Saga 7: As Seis Eras de Véspera.
+    "seis-eras-de-vespera": _p(
+        "one harbor town painted as four eras side by side, straw huts, stone streets, a lantern-lit present and a city of ash",
+        "In the middle a walking water clock the size of a wagon drips backward, and six glowing threads float above the "
+        "rooftops toward a hooded archivist.", "vespera"),
+    "seis-eras-de-vespera-1": _p(
+        "a candle-lit archive of a guild of cartographers, tall shelves, an open iron vault",
+        "On the desk lies a fresh ledger page dated tomorrow, signed with a single letter A, and an old woman arrives "
+        "with a dripping water clock on wheels.", "vespera", "lantern raised"),
+    "seis-eras-de-vespera-2": _p(
+        "a riverside settlement of straw and stone on its founding day, builders raising a first foundation stone",
+        "A living stone guardian rises over the building site, and a thin thread of light glows inside the foundation "
+        "stone, watched by a young squire.", "vespera", "sword lowered"),
+    "seis-eras-de-vespera-3": _p(
+        "a fallen town in the future turned to ash and black glass, an empty guild tower standing alone",
+        "On the tower stairs a servant with needle-like fingers holds a glowing thread, and a scavenger girl with dark "
+        "glass goggles points the way.", "cinzario", "sword drawn"),
+    "seis-eras-de-vespera-4": _p(
+        "an impossible tower where every floor is a different era, straw, stone, lanterns, ash, a broken clock face on top",
+        "On the last floor a faceless knight made of the armor of every era guards a single glowing thread.",
+        "avesso", "shield raised"),
+    "seis-eras-de-vespera-5": _p(
+        "a town frozen in time at midday, people stopped mid-step, a bell's sound visible as rings in the air",
+        "In the square an older, tired version of the hero blocks the way to a water clock on wheels.", "vespera",
+        "sword half drawn"),
+    "seis-eras-de-vespera-6": _p(
+        "a library without walls at the end of time, shelves floating over darkness, each book a dying world",
+        "At a single archivist desk an ancient hooded man holds six glowing threads between his fingers and lowers "
+        "his hood.", "avesso", "sword lowered"),
 }
 
 MUNDOS = {
