@@ -780,12 +780,30 @@ function preencherFichaSugerida(data) {
         + "Usei só o estilo. Dê ao seu herói um nome seu."
       : "";
   }
-  if (!campoNome.value.trim()) campoNome.placeholder = "Dê um nome ao seu herói";
+  if (!campoNome.value.trim()) campoNome.placeholder = "Dê um nome"; // curto: cabe inteiro ao lado de "Gerar" em 360 px (D2, regra 5)
   atualizarAvisosRegras();
   invalidarRevisao();
   atualizarPontos();
   renderizarArquetiposRapidos();
   renderizarClasseRapida();
+  atualizarArquetipoTraz();
+}
+
+// Criação (D2): o arquétipo escolhe raça, classe e origem. A linha diz quais, para o jogador não achar
+// que a raça sumiu (ela só aparece como campo na etapa 2).
+function textoEscolhido(seletor) {
+  const campo = document.querySelector(seletor);
+  return campo && campo.selectedOptions && campo.selectedOptions[0] ? campo.selectedOptions[0].textContent.trim() : "";
+}
+function atualizarArquetipoTraz() {
+  const linha = document.querySelector("#arquetipo-traz");
+  if (!linha) return;
+  const raca = textoEscolhido("#raca");
+  const classe = textoEscolhido("#classe");
+  const origem = textoEscolhido("#origem-id");
+  linha.hidden = !(sugestaoAtual && raca && classe);
+  linha.textContent = linha.hidden ? "" : "Com este arquétipo: raça " + raca + ", classe " + classe
+    + (origem ? " e origem " + origem : "") + ". A raça e a origem se trocam na etapa 2; a classe, logo abaixo.";
 }
 
 // Resumo da sugestão em linguagem clara, com "Trocar" em cada escolha: leva à etapa e abre o
@@ -3004,6 +3022,7 @@ function atualizarRetratoCriacao() {
 }
 document.querySelector("#raca").addEventListener("change", atualizarRetratoCriacao);
 document.querySelector("#classe").addEventListener("change", atualizarRetratoCriacao);
+["#raca", "#classe", "#origem-id"].forEach((id) => document.querySelector(id).addEventListener("change", atualizarArquetipoTraz));
 // História e personalidade: contador "usados/limite" embaixo de cada campo com limite.
 document.querySelectorAll("[data-conta-letras]").forEach((campo) => {
   const contador = document.createElement("small");
