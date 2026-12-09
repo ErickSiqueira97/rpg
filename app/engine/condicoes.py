@@ -20,6 +20,7 @@ Campos de efeito de cada condição:
 - semMovimento:  não troca de zona
 - curaBloqueada: não recebe cura
 - terminaAoAtacar: sai ao atacar ou falar (escondido)
+- naoAtacaFonte: não ataca quem aplicou a condição (enfeitiçado); sai quando essa fonte o fere
 - nota:          texto curto na linha da rolagem
 """
 
@@ -30,17 +31,20 @@ from app.engine.math import ATTR_NAMES
 CONDICOES: dict[str, dict] = {
     # Condições do SRD que o motor já aplicava (mesmo comportamento de antes).
     "agarrado": {"nome": "Agarrado", "semMovimento": True},
-    "amedrontado": {"nome": "Amedrontado"},
-    "atordoado": {"nome": "Atordoado"},
+    # Fase C7: amedrontado, atordoado, cego, enfeitiçado e incapacitado ganham o efeito do SRD 5.2.
+    "amedrontado": {"nome": "Amedrontado", "ataque": "desvantagem", "testes": "desvantagem", "nota": "amedrontado"},
+    "atordoado": {"nome": "Atordoado", "perdeAcao": True, "atacado": "vantagem", "nota": "atordoado",
+                  "descricao": "Perde a próxima ação; quem o ataca tem vantagem."},
     "caido": {"nome": "Caído", "ataque": "desvantagem", "nota": "caído",
               "atacadoCorpo": "vantagem", "atacadoLonge": "desvantagem"},
-    "cego": {"nome": "Cego", "ataque": "desvantagem"},
+    "cego": {"nome": "Cego", "ataque": "desvantagem", "atacado": "vantagem", "nota": "cego"},
     "contido": {"nome": "Contido", "semMovimento": True},
-    "enfeiticado": {"nome": "Enfeitiçado"},
+    "enfeiticado": {"nome": "Enfeitiçado", "naoAtacaFonte": True,
+                    "descricao": "Não ataca quem o enfeitiçou; o encanto quebra se essa pessoa o ferir."},
     "envenenado": {"nome": "Envenenado", "ataque": "desvantagem", "testes": "desvantagem", "nota": "envenenado"},
     "exaustao": {"nome": "Exaustão"},
     "inconsciente": {"nome": "Inconsciente"},
-    "incapacitado": {"nome": "Incapacitado"},
+    "incapacitado": {"nome": "Incapacitado", "perdeAcao": True, "descricao": "Perde a próxima ação."},
     "invisivel": {"nome": "Invisível", "ataque": "vantagem"},
     "paralisado": {"nome": "Paralisado"},
     "petrificado": {"nome": "Petrificado"},
@@ -69,7 +73,7 @@ _LADOS = {"vantagem", "desvantagem"}
 def validar_registro() -> list[str]:
     erros = []
     campos = {"nome", "descricao", "ataque", "atacado", "atacadoCorpo", "atacadoLonge", "testes", "vantagemContra",
-              "perdeAcao", "semMovimento", "curaBloqueada", "terminaAoAtacar", "nota"}
+              "perdeAcao", "semMovimento", "curaBloqueada", "terminaAoAtacar", "nota", "naoAtacaFonte"}
     for cid, dados in CONDICOES.items():
         extras = set(dados) - campos
         if extras:
@@ -187,6 +191,23 @@ def consumir_acao(alvo: dict) -> bool:
             remover(alvo, cid)
             return True
     return False
+
+
+def nao_ataca(alvo: dict | None, chave: str) -> bool:
+    """Enfeitiçado e afins: o alvo não ataca quem aplicou a condição."""
+    fontes = (alvo or {}).get("condicaoFonte") or {}
+    return any(CONDICOES.get(cid, {}).get("naoAtacaFonte") and fontes.get(cid) == chave for cid in ativas(alvo))
+
+
+def quebra_encanto(alvo: dict | None, chave: str) -> bool:
+    """Quem enfeitiçou fere o enfeitiçado: o encanto acaba. Devolve True se algo saiu."""
+    if not alvo:
+        return False
+    fontes = alvo.get("condicaoFonte") or {}
+    saem = [cid for cid in ativas(alvo) if CONDICOES.get(cid, {}).get("naoAtacaFonte") and fontes.get(cid) == chave]
+    for cid in saem:
+        remover(alvo, cid)
+    return bool(saem)
 
 
 def ao_atacar(alvo: dict) -> list[str]:

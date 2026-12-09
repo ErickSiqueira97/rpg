@@ -65,6 +65,38 @@ HABILIDADES: dict[str, dict] = {
                  "No começo da sua vez, corta cada condição que veio de técnica: teste de Força contra a CD dela; no sucesso, ela sai.",
         "comoUsar": "Automática nos ataques e no começo da sua vez.",
     },
+    # Referências Fase 3 (Fase C7): seis habilidades sem custo de PE.
+    "esquiva_instinto": {
+        "nome": "Esquiva por Instinto", "origem": "neutro: corpo",
+        "regra": "Reação: quando um ataque inimigo acerta você, o dano cai pela metade.",
+        "comoUsar": "Dispara sozinha (uma reação por rodada).", "reacao": "esquiva_instinto",
+    },
+    "segundo_folego": {
+        "nome": "Segundo Fôlego", "origem": "neutro: corpo",
+        "regra": "Recupera 1d10 + nível de PV. Uma vez por descanso longo; em combate, gasta a sua vez.",
+        "comoUsar": "Escreva \"segundo fôlego\" ou \"recupero o fôlego\".",
+    },
+    "teimosia": {
+        "nome": "Teimosia do Vivo", "origem": "neutro",
+        "regra": "Quando cairia a 0 PV, fica com 1 PV. Uma vez por descanso longo.",
+        "comoUsar": "Automática.",
+    },
+    "faro": {
+        "nome": "Faro de Rastro", "origem": "neutro",
+        "regra": "Vantagem em Sobrevivência, Percepção e Investigação para seguir rastros, pegadas e trilhas.",
+        "comoUsar": "Fale do rastro ao procurar (\"sigo as pegadas\").",
+    },
+    "golpe_no_folego": {
+        "nome": "Golpe no Fôlego", "origem": "neutro: corpo",
+        "regra": "No primeiro acerto do ataque, o alvo faz salvaguarda de Vigor (CD 8 + proficiência + atributo do ataque) "
+                 "ou fica Atordoado: perde a próxima ação e quem o ataca tem vantagem. Uma vez por missão.",
+        "comoUsar": "Escreva \"golpe no fôlego\" ao atacar.",
+    },
+    "mira_paciente": {
+        "nome": "Mira Paciente", "origem": "neutro: arma",
+        "regra": "Gasta a rodada mirando; o próximo ataque à distância tem vantagem e +2 no dano.",
+        "comoUsar": "Escreva \"mira paciente\" e ataque à distância na rodada seguinte.",
+    },
 }
 
 

@@ -280,12 +280,30 @@ def invocar_eco(world: dict, sheet: dict, nome_eco: str = "") -> tuple[list[str]
 
 # ---------------------------------------------------------------- Forja do Preço e Rito do Sino
 
+def _material_na_mochila(world: dict) -> str:
+    """Nome do primeiro material de forja na mochila (como está escrito no inventário), ou vazio."""
+    from app.items import ITEMS, id_por_nome
+
+    for nome in world.get("inventario") or []:
+        item = ITEMS.get(id_por_nome(nome)) or {}
+        if (item.get("mecanica") or {}).get("forja"):
+            return nome
+    return ""
+
+
 def forjar(world: dict, sheet: dict, objeto: str) -> list[str]:
     if not tem(sheet, "troca_equivalente"):
         return ["Você não conhece a Forja do Preço."]
     objeto = objeto.strip()[:60] or "uma ferramenta"
     runas = int(world.get("runas") or 0)
-    if runas >= CUSTO_FORJA_RUNAS:
+    material = _material_na_mochila(world)
+    if material:
+        # Fase C7: um material da mochila paga a forja antes das Runas.
+        inventario = list(world.get("inventario") or [])
+        inventario.remove(material)
+        world["inventario"] = inventario
+        preco = f"gasta {material}"
+    elif runas >= CUSTO_FORJA_RUNAS:
         world["runas"] = runas - CUSTO_FORJA_RUNAS
         preco = f"-{CUSTO_FORJA_RUNAS} Runas"
     else:

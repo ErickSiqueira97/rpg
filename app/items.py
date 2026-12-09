@@ -65,6 +65,7 @@ CAMPOS_MECANICOS = {
     "acessorio": {"slot", "efeitos", "conjunto"},
     "consumivel": {"cura", "colateral"},
     "livro": {"ensina", "uso"},
+    "material": {"forja"},
     "especial": {"uso"},
     "reliquia": {"reliquia"},
     "cosmetico": set(),
@@ -72,6 +73,18 @@ CAMPOS_MECANICOS = {
 
 # Itens que não vêm do equipamento do motor.
 _EXTRAS = {
+    # Referências Fase 3 (Fase C7): materiais. Servem à Forja do Preço: um material paga a forja no lugar
+    # das Runas ou dos PV máximos. Todos valem o mesmo na regra; o nome só diz de onde vêm.
+    **{mid: {"nome": nome, "categoria": "material", "raridade": "comum", "empilhavel": True, "descricao": descricao,
+             "origem": ["loja", "recompensa"], "mecanica": {"forja": True}}
+       for mid, nome, descricao in (
+           ("ferro_velho", "Lingote de Ferro Velho", "Ferro de pregos e dobradiças, fundido de novo. Paga uma forja."),
+           ("fio_de_cobre", "Meada de Fio de Cobre", "Fio trançado dos engenhos do Metrônomo. Paga uma forja."),
+           ("po_de_vidro", "Pó de Vidro do Rasgo", "Vidro moído das bordas de uma fenda; ainda brilha no escuro. Paga uma forja."),
+           ("cinza_assentada", "Cinza Assentada", "Cinza do Cinzário que não voa mais: pesa como areia molhada. Paga uma forja."),
+           ("resina_aquarela", "Resina de Aquarela", "Resina que guarda a cor de quem a tocou por último. Paga uma forja."),
+           ("areia_ampulheta", "Areia de Ampulheta", "Areia que cai devagar demais, tirada de um relógio parado. Paga uma forja."),
+       )},
     "pocao_cura": {
         "nome": "Poção de Cura", "categoria": "consumivel", "raridade": "comum", "empilhavel": True,
         "descricao": "Restaura 2d4 + 2 de vida.", "origem": ["loja"],
@@ -367,6 +380,13 @@ _DESCRICOES_EXTRAS = {
     "anel_cinza_negra": ("raro", "Cinza de um luto que não terminou, presa num aro escuro. Dá força ao golpe e não sai mais do dedo: "
                                  "a cada rodada de combate cobra um pouco de vida."),
     "saco_contador": ("incomum", "Bolsa de um contador do Mercado: por dentro é maior do que por fora, e ele nunca contou direito."),
+    # Referências Fase 3 (Fase C7).
+    "anel_resistencia_frio": ("raro", "Anel do SRD 5.2 que protege do frio."),
+    "anel_resistencia_veneno": ("raro", "Anel do SRD 5.2 que protege do veneno."),
+    "broche_anteparo": ("incomum", "Broche de latão com um escudo minúsculo gravado: a força pura bate nele e perde o fio."),
+    "pingente_batedor": ("incomum", "Dente de fera preso num cordão de couro, usado pelos batedores do Cinzário para ler trilhas."),
+    "lente_relojoeiro": ("incomum", "Lente de aro de bronze que os relojoeiros do Metrônomo prendem no olho para ver o que não encaixa."),
+    "fita_da_promessa": ("incomum", "Fita de pano amarrada no pulso no dia de uma promessa. Enquanto não se desfaz, a vontade aguenta mais."),
 }
 # Itens lendários e de história: nunca na loja nem no kit inicial (só vêm da história).
 _LENDARIOS = {"lamina_primeiro_rasgo": ("lendario", "Forjada quando a primeira fenda se abriu. Só aceita quem cumpriu um feito "

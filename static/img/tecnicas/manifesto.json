@@ -292,6 +292,36 @@
    "origem": "pergaminho do site (ideal: ícone do efeito)",
    "todo": false
   },
+  "magia_clarao": {
+   "arte": "/static/img/itens/pergaminhos/pergaminho-magia-clarao",
+   "origem": "pergaminho do site (ideal: ícone do efeito)",
+   "todo": false
+  },
+  "magia_badalada": {
+   "arte": "/static/img/itens/pergaminhos/pergaminho-magia-badalada",
+   "origem": "pergaminho do site (ideal: ícone do efeito)",
+   "todo": false
+  },
+  "magia_cancao_ninar": {
+   "arte": "/static/img/itens/pergaminhos/pergaminho-magia-cancao-ninar",
+   "origem": "pergaminho do site (ideal: ícone do efeito)",
+   "todo": false
+  },
+  "magia_sopro_peste": {
+   "arte": "/static/img/itens/pergaminhos/pergaminho-magia-sopro-peste",
+   "origem": "pergaminho do site (ideal: ícone do efeito)",
+   "todo": false
+  },
+  "magia_voz_doce": {
+   "arte": "/static/img/itens/pergaminhos/pergaminho-magia-voz-doce",
+   "origem": "pergaminho do site (ideal: ícone do efeito)",
+   "todo": false
+  },
+  "magia_sede_avesso": {
+   "arte": "/static/img/itens/pergaminhos/pergaminho-magia-sede-avesso",
+   "origem": "pergaminho do site (ideal: ícone do efeito)",
+   "todo": false
+  },
   "folego_selo_tempestade": {
    "arte": null,
    "provisorio": "tempestade",

@@ -8,7 +8,7 @@ Padrão do ícone: ART-BIBLE §14 (gravura em tinta sobre alfa, sem fundo, WebP 
 ## O que já existe
 
 - **Gravura própria (3):** Centelha, Raio de Gelo, Vida Falsa.
-- **Pergaminho do site (24):** cada uma usa a gravura do seu pergaminho, com um selo de cera diferente. Servem, mas o ideal é um ícone do efeito.
+- **Pergaminho do site (30):** cada uma usa a gravura do seu pergaminho, com um selo de cera diferente. Servem, mas o ideal é um ícone do efeito.
 - **Sem arte (56):** usam um glifo provisório próprio (traço SVG em `static/tecnicas.js`, `GLIFOS`), um por técnica. Não é arte final.
 
 ## Precisam de ícone gravado
@@ -82,7 +82,10 @@ Padrão do ícone: ART-BIBLE §14 (gravura em tinta sobre alfa, sem fundo, WebP 
 - Relâmpago Acorrentado (`grimorio_relampago`)
 - Folhear o Amanhã (`magia_adivinhacao`)
 - Chuva de Brasa (`magia_area_fogo`)
+- Badalada (`magia_badalada`)
 - Escudo de Tinta (`magia_barreira`)
+- Canção de Ninar (`magia_cancao_ninar`)
+- Clarão do Lume (`magia_clarao`)
 - Ponto Firme (`magia_cura_basica`)
 - Pergunta ao Eco (`magia_eco_dos_mortos`)
 - Peso do Poço (`magia_gravidade`)
@@ -93,8 +96,11 @@ Padrão do ícone: ART-BIBLE §14 (gravura em tinta sobre alfa, sem fundo, WebP 
 - Ponteiro Parado (`magia_parar_tempo`)
 - Grilhão de Geada (`magia_prender`)
 - Faísca de Limiar (`magia_raio_linha`)
+- Sede do Avesso (`magia_sede_avesso`)
 - Lacre do Avesso (`magia_selamento`)
+- Sopro de Peste (`magia_sopro_peste`)
 - Passo do Rasgo (`magia_teleporte_curto`)
+- Voz Doce (`magia_voz_doce`)
 - Maldição Antiga (`rancor_maldicao`)
 - Frenesi Escarlate (`sangue_frenesi`)
 - Corrosão Profunda (`trans_corrosao`)
