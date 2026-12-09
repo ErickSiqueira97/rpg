@@ -65,13 +65,17 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
   - topo e barra de cima no padrão único, "Novo personagem" inteiro;
   - Mochila com caixas iguais;
   - criação com etapas 1–5, descrições inteiras e a raça e a classe do arquétipo à vista.
-  - Pendente: gravura de raça para o outro corpo. Sem ela, o retrato cai no estudo neutro; o plano é gerar essas gravuras junto com a D4.
+  - Gravura de raça para o outro corpo: 6 de 18 entraram na D4 (PR #77): Humano, Marcado Abissal, Meio-Gigante, Miúdo, Noturno e Sangue de Dragão. Sem a gravura, o retrato cai no estudo neutro.
+  - Pendente: as outras 12 (Estelar, Feral, Licantropo, Longevo, Oni, Pequenino, Receptáculo, Rochoso, Sangue de Colosso, Espírito Amaldiçoado, Iluminado e Morto Andante). Na primeira passada, a edição apagou os traços da raça; elas precisam ser refeitas.
 - [x] Fase D3: simetria de Saga, Aventuras, Campanha, missão, mapa, Duelos, Amigos e Perfil — PR #76:
   - Aventuras virou carrossel, e as setas saíram de cima dos cartões;
   - atos em algarismos arábicos;
   - na missão, o dado fica à vista do lance ao fim;
   - o mapa em pé ocupa a altura da tela.
-- [ ] Fase D4: imagem própria para cada missão da Guilda (13 de 15 não batem; nenhuma imagem repetida).
+- [x] Fase D4: imagem própria para cada missão da Guilda, sem repetir arquivo — PR #77:
+  - a Prova e os 9 contratos têm pintura própria;
+  - as rotinas têm uma pintura por tipo e mundo (20), a mesma para todos os ranks;
+  - `scripts/ux/checar-d4.mjs` confere 360×640, 412×892 e desktop.
 
 ### 6. Arcos das Referências ainda não usados (69 de 75)
 Usados até agora: A Grande Contenção, A Colmeia de Sal, O Resgate no Cinzário, As Doze Torres do Metrônomo, Os Cacos do Primeiro Farol, As Sete Portas.
