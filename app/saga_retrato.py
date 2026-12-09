@@ -49,7 +49,7 @@ _TITULO = "A Cidade Sem Retrato"
 ATO_1 = MissionScript(
     id="retrato-ato-1",
     kind="saga",
-    title=f"{_TITULO} · Ato I: A moedora sem nome",
+    title=f"{_TITULO} · Ato 1: A moedora sem nome",
     place="A Borra, sob Vitrália, na Aquarela",
     objective=(
         "Uma moedora de pigmento acordou sem lembrar o próprio nome. Descubra de onde veio o pigmento que ela usou "
@@ -124,7 +124,7 @@ MARCAS_ATO_1 = (
 ATO_2 = MissionScript(
     id="retrato-ato-2",
     kind="saga",
-    title=f"{_TITULO} · Ato II: O elevador de tinta",
+    title=f"{_TITULO} · Ato 2: O elevador de tinta",
     place="O elevador de tinta, entre a Borra e Vitrália",
     objective=(
         "Suba da Borra até Vitrália pelo elevador de tinta, descubra quem ajuda a greve lá dentro e decida o destino do grevista disfarçado."
@@ -202,7 +202,7 @@ MARCAS_ATO_2 = (
 ATO_3 = MissionScript(
     id="retrato-ato-3",
     kind="saga",
-    title=f"{_TITULO} · Ato III: As paredes ouvem",
+    title=f"{_TITULO} · Ato 3: As paredes ouvem",
     place="Vitrália, a cidade de vidro",
     objective=(
         "Em Vitrália, quem fala demais é visitado à noite. Descubra o que são os ouvidos pintados nas paredes e decida o destino dos ouvidos pintados."
@@ -285,7 +285,7 @@ MARCAS_ATO_3 = (
 ATO_4 = MissionScript(
     id="retrato-ato-4",
     kind="saga",
-    title=f"{_TITULO} · Ato IV: A greve",
+    title=f"{_TITULO} · Ato 4: A greve",
     place="A Borra e a ponte de vidro",
     objective=(
         "A greve da Borra chegou ao limite e a ponte de vidro é o alvo. Descubra o plano da greve e decida o destino da ponte de vidro."
@@ -370,7 +370,7 @@ MARCAS_ATO_4 = (
 ATO_5 = MissionScript(
     id="retrato-ato-5",
     kind="saga",
-    title=f"{_TITULO} · Ato V: O ateliê do Ouvinte",
+    title=f"{_TITULO} · Ato 5: O ateliê do Ouvinte",
     place="O Ateliê do Ouvinte, no alto de Vitrália",
     objective=(
         "Entre no Ateliê do Ouvinte, descubra quem é o deus que escuta tudo e decida o destino de Tancredo."
@@ -455,7 +455,7 @@ MARCAS_ATO_5 = (
 ATO_6 = MissionScript(
     id="retrato-ato-6",
     kind="saga",
-    title=f"{_TITULO} · Ato VI: A moldura do céu",
+    title=f"{_TITULO} · Ato 6: A moldura do céu",
     place="A Moldura do Céu, o anel de vidro que segura Vitrália",
     objective=(
         "Suba à Moldura do Céu, onde ficam os potes de tinta de poder, enfrente ou convença o Ouvinte e decida o destino dos potes de tinta."

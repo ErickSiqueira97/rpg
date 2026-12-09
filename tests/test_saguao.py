@@ -159,7 +159,7 @@ def test_saguao_mostra_codigo_no_topo_e_motivo_do_comecar_desativado():
     # O motivo do botão desativado aparece na tela (o title não aparece no toque).
     assert 'id="grupo-iniciar-aviso"' in html and "Precisa de pelo menos" in grupo
     # O cartão da história (carrossel, Fase 3) abre a sala direto: escolhe a história e chama o mesmo diálogo.
-    assert '"Abrir esta sala"' in grupo and "aoClicar: () => abrirSalaDa(x.id)" in grupo and "pedirSala();" in grupo
+    assert '"Abrir sala"' in grupo and "aoClicar: () => abrirSalaDa(x.id)" in grupo and "pedirSala();" in grupo
 
 
 @pytest.mark.asyncio

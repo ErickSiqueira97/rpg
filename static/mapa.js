@@ -387,9 +387,25 @@
   }
 
   function enquadrar(inst) {
+    inst.preenchido = false;
     inst.vista = vistaInteira(inst);
     inst.larguraBase = inst.vista.w;
     inst.enquadrado = true;
+    aplicarVista(inst);
+  }
+  // Tela cheia com a tela em pé (D3): a carta ocupa a altura toda, sem faixas escuras em cima e embaixo,
+  // centrada em "Você está aqui" (ou no ponto disponível); arrastar mostra os lados e "Enquadrar" mostra a carta inteira.
+  function preencherAltura(inst) {
+    const W = inst.dados.coord.largura, H = inst.dados.coord.altura;
+    const r = proporcaoTela(inst);
+    if (W * r <= H * 1.15) return;
+    const w = H / r;
+    const nos = inst.dados.nos || [];
+    const centro = nos.find((n) => n.tipo === "jogador") || nos.find((n) => n.estado === "atual") || nos.find((n) => n.estado === "disponivel");
+    const cx = centro ? centro.x : W / 2;
+    inst.vista = limitar(inst, { x: cx - w / 2, y: 0, w, h: H });
+    inst.enquadrado = false;
+    inst.preenchido = true;
     aplicarVista(inst);
   }
   function zoom(inst, fator, cx, cy) {
@@ -399,6 +415,7 @@
     const px = cx == null ? v.x + v.w / 2 : cx, py = cy == null ? v.y + v.h / 2 : cy;
     inst.vista = limitar(inst, { x: px - (px - v.x) * (w / v.w), y: py - (py - v.y) * (hh / v.h), w, h: hh });
     inst.enquadrado = w >= maxW;
+    inst.preenchido = false;
     aplicarVista(inst);
   }
   function mover(inst, fx, fy) {
@@ -546,9 +563,12 @@
     instancias.set(alvo, inst);
     desenhar(inst);
     enquadrar(inst);
+    if (inst.cobrir) preencherAltura(inst);
     if (window.ResizeObserver) {
       // Se a área mudar (girar o celular, abrir o painel), a carta enquadrada continua inteira.
-      const obs = new ResizeObserver(() => { if (inst.enquadrado) enquadrar(inst); else escalarNos(inst); });
+      const obs = new ResizeObserver(() => {
+        if (inst.preenchido) { enquadrar(inst); preencherAltura(inst); } else if (inst.enquadrado) enquadrar(inst); else escalarNos(inst);
+      });
       obs.observe(inst.svg);
       inst.limpar.push(() => obs.disconnect());
     }

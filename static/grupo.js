@@ -195,7 +195,7 @@
       if (item.status === "andamento") {
         acao = { texto: item.mesa.estado === "ativo" ? "Entrar na mesa" : "Ir para a sala", aoClicar: () => acaoMesa(item.mesa.id) };
       } else if (item.status !== "bloqueada") {
-        acao = { texto: item.status === "concluida" ? "Jogar de novo" : "Abrir esta sala", aoClicar: () => abrirSalaDa(x.id) };
+        acao = { texto: item.status === "concluida" ? "Jogar de novo" : "Abrir sala", aoClicar: () => abrirSalaDa(x.id) };
       }
       item.titulo = x.titulo;
       item.elemento = rpgCarrossel.carta({

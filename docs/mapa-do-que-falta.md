@@ -66,7 +66,11 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
   - Mochila com caixas iguais;
   - criação com etapas 1–5, descrições inteiras e a raça e a classe do arquétipo à vista.
   - Pendente: gravura de raça para o outro corpo. Sem ela, o retrato cai no estudo neutro; o plano é gerar essas gravuras junto com a D4.
-- [ ] Fase D3: simetria de Saga, Aventuras (vira carrossel), Campanha, missão, mapa, Duelos, Amigos e Perfil.
+- [x] Fase D3: simetria de Saga, Aventuras, Campanha, missão, mapa, Duelos, Amigos e Perfil — PR #76:
+  - Aventuras virou carrossel, e as setas saíram de cima dos cartões;
+  - atos em algarismos arábicos;
+  - na missão, o dado fica à vista do lance ao fim;
+  - o mapa em pé ocupa a altura da tela.
 - [ ] Fase D4: imagem própria para cada missão da Guilda (13 de 15 não batem; nenhuma imagem repetida).
 
 ### 6. Arcos das Referências ainda não usados (69 de 75)

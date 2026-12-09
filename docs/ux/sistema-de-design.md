@@ -54,3 +54,28 @@ Do lobby até a Guilda é 1 toque. "Pedir reavaliação" fica na mesma faixa.
 - **Lobby sem herói:** a carta "?" fica no meio do quadro.
 
 A conferência em 360×640 e 412×892 é feita por `scripts/ux/checar-d2.mjs`.
+
+## Fase D3: Saga, Aventuras, Campanha, missão, mapa, Duelos, Amigos e Perfil
+
+- **Carrossel (Saga, Aventuras, Missão, Campanha):**
+  - as setas nunca ficam por cima do cartão. No celular, ficam nas pontas da linha das bolinhas; no computador, no vão ao lado do cartão;
+  - o par de botões cabe numa linha: "Jogar" (a linha do cartão já diz qual ato é) e "Abrir sala";
+  - palavra com hífen ("Corvo-Marinho") não quebra no hífen.
+- **Atos:** sempre em algarismos arábicos ("Ato 1"), na tela, no mapa e nos títulos das sagas novas.
+- **Saga:** depois de criar o primeiro herói, a Saga, as missões e a Campanha já aparecem sem recarregar.
+- **Aventuras:** viram o mesmo carrossel. Cada cartão tem a capa da missão, o herói, a data, os marcos, a vida e o par "Continuar + Detalhes" ("Recomeçar" ou "Rever" quando for o caso). As missões vazias seguem na lista de baixo.
+- **Campanha:** "Criar sala" fica no fim do formulário, na largura dele. Antes, fixo, cobria o cartão.
+- **Missão:**
+  - Início, Ficha e ⋯ usam o secundário, com a mesma altura, e o título quebra linha em vez de cortar;
+  - lugar e objetivo aparecem inteiros;
+  - Mapa, Missão, Mochila e Diário têm a mesma largura, e o selo "0/3" fica no canto, sem empurrar o rótulo;
+  - Vida, PE e XP têm a mesma altura, e o XP diz "até o nível 2";
+  - as sugestões ficam em duas colunas no celular, e a narração ganha altura;
+  - a narração não hifeniza e mostra uma sombra quando há mais texto para rolar;
+  - do pedido do dado até o fim da animação, a ação sai da frente e o dado fica à vista, com "Lançar o d20" no centro. No celular baixo, o painel de combate e o objetivo também saem enquanto o dado rola.
+- **Mapa em tela cheia:** com a tela em pé, a carta ocupa a altura toda, centrada em "Você está aqui", e "Enquadrar" mostra a carta inteira. A legenda é espaçada e "Enquadrar" não é cortado.
+- **Duelos:** as cinco gemas são losangos iguais, com o mesmo vão, e os números ficam na linha de base. "Enviar desafio" e "Entrar na fila" ocupam a largura do cartão no celular.
+- **Amigos:** "Adicionar" tem a mesma altura do campo, e o exemplo do campo cabe inteiro.
+- **Perfil:** o sublinhado da aba tem a largura do texto. A barra de conquista ocupa a largura do cartão, com o "1/5" no eixo dela.
+
+A conferência em 360×640, 412×892 e 1280×800 é feita por `scripts/ux/checar-d3.mjs`.
