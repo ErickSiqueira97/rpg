@@ -98,7 +98,7 @@ def test_preparacao_segue_o_cartao_a_vista():
     assert "!missoesEscolhaPeloJogador && itens[inicio]" not in catalogo
     prep = js.split("function renderizarPreparacao()")[1].split("\n}\n")[0]
     assert 'missao.liberada === false' in prep
-    assert '#prep-iniciar").disabled = !cidadePersonagemId || bloqueada' in prep
+    assert "iniciar.disabled = !cidadePersonagemId || bloqueada;" in prep
     assert "Escolhida para a preparação" not in js  # regra 7: não repetir o que a preparação já mostra
 
 
@@ -109,8 +109,9 @@ def test_bloqueado_nunca_oferece_jogar_nos_detalhes_da_saga():
     assert "botao: atoJogavel(saga, ato) ?" in saga
     assert 'travadoPeloRank ? "Bloqueado"' in saga
     assert saga.index("if (travadoPeloRank)") < saga.index('"Jogar o Ato "')
-    assert "desbloquear: caminhoParaDestravar(item.faltam)" in js
-    assert "desbloquear: caminhoParaDestravar(m.faltam)" in js
+    # UX5-02 (R3): o cartão bloqueado não tem botão; o caminho até a Prova é um aviso único no topo da lista.
+    assert "desbloquear: caminhoParaDestravar(" not in js
+    assert js.count("avisoDaProva(") == 3 and '"Faça a Prova da Guilda para liberar "' in js
 
 
 def test_faixa_da_guilda_no_hub_a_um_toque():

@@ -53,7 +53,7 @@ def test_alvos_de_toque_no_celular():
     assert "details > summary" in css and "min-height: var(--toque)" in css
     assert re.search(r"#ficha-dialog \.etapas-progresso button \{ min-width: var\(--toque\); min-height: var\(--toque\); \}", css)
     assert re.search(r"#ficha-dialog \.atributo button\[data-bonus\] \{ min-width: var\(--toque\); \}", css)
-    assert "#grupo-mesa #grupo-voltar, #grupo-mesa #grupo-atualizar { min-height: var(--toque); }" in css
+    assert "#grupo-mesa #grupo-voltar { min-height: var(--toque); }" in css
     assert re.search(r"::-webkit-slider-thumb \{[^}]*width: 1\.75rem; height: 1\.75rem", css)
 
 

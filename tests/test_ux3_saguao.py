@@ -45,12 +45,10 @@ def test_home_tem_continuar_grande_com_missao_e_progresso():
     assert "#tela-aventuras:not([hidden])) .pendencia-continuar { display: none; }" in css, "não repetir Continuar em Aventuras"
 
 
-def test_atalhos_da_home_levam_aos_outros_modos_so_no_desktop():
-    html = _ler("index.html")
-    nav = html[html.index('<nav class="atalhos-home"'):html.index("</nav>", html.index('<nav class="atalhos-home"'))]
-    assert re.findall(r'data-ir-tela="(\w+)"', nav) == ["saga", "duelos", "grupo"]
-    assert "[data-ir-tela]" in _ler("app.js")
-    assert re.search(r"\.atalhos-home \{ display: none; \}", _ler("ux.css")), "no celular a barra de baixo já faz isso"
+def test_sem_atalhos_da_home_que_repetem_as_abas():
+    # UX5-02 (R1): Saga, Duelos e Campanha já são abas; os atalhos repetiam a mesma ação.
+    assert "atalhos-home" not in _ler("index.html") and "atalhos-home" not in _ler("ux.css")
+    assert "[data-ir-tela]" not in _ler("app.js")
 
 
 def test_cartao_do_heroi_mostra_barra_de_xp():
@@ -109,7 +107,7 @@ def test_desafio_sugere_rivais_e_convite_tem_chips_de_amigos():
     html = _ler("index.html")
     assert 'id="desafio-nome"' in html and 'list="desafio-sugestoes"' in html and '<datalist id="desafio-sugestoes">' in html
     assert "async function sugerirRivais(recentes)" in _ler("duelos.js")
-    assert 'id="grupo-convite-chips"' in html
+    assert 'id="grupo-convite-chips"' not in html, "UX5-02: o convite é feito dentro do saguão"
     grupo = _ler("grupo.js")
     assert "async function chipsConvite()" in grupo and "convite-chip" in grupo
 
@@ -156,11 +154,14 @@ def test_dificuldade_da_missao_em_chips_com_uma_regra_por_vez():
     assert ".chips-escolha label.chip-escolha input[type=\"radio\"]" in css, "radio invisível cobrindo o chip, sem estourar a largura"
 
 
-def test_treino_usa_chips_e_botoes_fixos():
+def test_treino_usa_chips_e_mora_em_duelos():
     html = _ler("index.html")
     for sel in ("treino-nivel", "treino-dif", "treino-tipo"):
         assert re.search(rf'<select id="{sel}"[^>]*class="select-chips"', html), sel
-    assert re.search(r'class="treino-acoes acao-fixa"', html)
+    # UX5-02 (R2): Treino e Arena saíram do hub do herói e viraram o modo "Treino contra bot" em Duelos.
+    duelos = html[html.index('id="tela-duelos"'):html.index('id="tela-grupo"')]
+    assert 'id="treino"' in duelos and "Treino contra bot" in duelos and 'class="treino-acoes"' in duelos
+    assert "hub-tab-treino" not in html and "hub-painel-treino" not in html
     js = _ler("app.js")
     assert 'document.querySelectorAll("select.select-chips").forEach(chipsDoSelect)' in js
     chips = _funcao(js, "function chipsDoSelect(select)")

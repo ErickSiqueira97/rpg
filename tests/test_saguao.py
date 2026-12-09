@@ -322,7 +322,8 @@ def test_abrir_sala_mostra_erro_junto_do_botao_e_leva_para_a_sala_aberta():
     form = html[html.index('<form id="grupo-form"'):html.index("</form>", html.index('<form id="grupo-form"'))]
     # Validação feita no JS (o select de história é oculto: validação nativa falharia calada).
     assert "novalidate" in form.split(">")[0]
-    assert form.index('id="grupo-form-erro"') < form.index('<button type="submit">Criar sala</button>')
+    # UX5-02 (R10): sem "Criar sala" no formulário; "Abrir sala" do cartão envia o mesmo formulário.
+    assert 'id="grupo-form-erro"' in form and "Criar sala" not in form
     assert 'role="alert"' in form
     assert '"mesas_abertas"' in grupo and "Ir para minha sala aberta" in grupo
     assert "!f.adormecido" in grupo.split("function personagens")[1].split("}")[0]
