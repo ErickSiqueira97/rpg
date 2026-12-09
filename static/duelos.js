@@ -329,7 +329,12 @@
     const gemas = el("span", { className: "gemas" });
     gemas.setAttribute("role", "img");
     gemas.setAttribute("aria-label", naDivisao + " de 5 gemas para a próxima divisão");
-    gemas.textContent = "◆".repeat(naDivisao) + "◇".repeat(5 - naDivisao);
+    // D3: cinco losangos desenhados em CSS (mesmo tamanho e vão); os glifos ◆/◇ tinham larguras diferentes.
+    gemas.replaceChildren(...Array.from({ length: 5 }, (_, i) => {
+      const g = el("span", { className: "gema" });
+      if (i < naDivisao) g.dataset.cheia = "";
+      return g;
+    }));
     const estado = el("p", { className: "ranq-estado" });
     if (r.duelo) {
       estado.textContent = "Duelo ranqueado em andamento. ";
@@ -787,6 +792,7 @@
           el("span", { className: "conquista-raridade", textContent: RARIDADES[a.raridade] || a.raridade }),
           el("small", { textContent: a.descricao + (a.desbloqueada ? " · " + quando(a.em) : "") }),
         );
+        let progresso = null;
         if (!a.desbloqueada) {
           const alvo = Math.max(1, a.alvo || 1);
           const feito = Math.min(alvo, a.progresso || 0);
@@ -796,9 +802,11 @@
           const cheio = el("span");
           cheio.style.width = Math.round((100 * feito) / alvo) + "%";
           barra.append(cheio);
-          corpo.append(barra, el("small", { className: "medalha-conta", textContent: feito + "/" + alvo }));
+          // D3: barra na largura do cartão e o "1/5" no mesmo eixo da barra.
+          progresso = el("div", { className: "medalha-progresso" }, [barra, el("small", { className: "medalha-conta", textContent: feito + "/" + alvo })]);
         }
         li.append(selo, corpo);
+        if (progresso) li.append(progresso);
         return li;
       }));
       const lista = $("#perfil-personagens");
