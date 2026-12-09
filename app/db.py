@@ -42,6 +42,13 @@ def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+def _registrar_bestiario(db, user_ids, world: dict | None, now: int | None = None) -> None:
+    """Bestiário (C1): o motor grava quem o herói encontrou, na mesma transação que grava o mundo."""
+    from app.bestiario import registrar
+
+    registrar(db, user_ids, world, int(now if now is not None else time.time()))
+
+
 class AberturaJaGravada(Exception):
     """A abertura da cena já está gravada: uma segunda não entra (uma abertura por cena)."""
 
@@ -91,6 +98,13 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin, AdminStoreMi
     def _migrate(self) -> None:
         self._db.executescript(
             """
+            CREATE TABLE IF NOT EXISTS bestiario (
+                user_id TEXT NOT NULL,
+                criatura TEXT NOT NULL,
+                encontrada_em INTEGER NOT NULL,
+                derrotada INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY (user_id, criatura)
+            );
             CREATE TABLE IF NOT EXISTS users (
                 id TEXT PRIMARY KEY,
                 username TEXT NOT NULL UNIQUE COLLATE NOCASE,
@@ -661,6 +675,7 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin, AdminStoreMi
             if result.get("ok") and not result.get("repetida"):
                 db.execute("UPDATE sagas SET world_json = ? WHERE id = ? AND user_id = ?",
                            (json.dumps(world, ensure_ascii=False), saga_id, user_id))
+                _registrar_bestiario(db, user_id, world)
             return result, world
 
     def spend_runas_in_saga(self, user_id: str, saga_id: str, key: str, now: int, mutate) -> tuple[dict, dict | None]:
@@ -1309,7 +1324,14 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin, AdminStoreMi
                 "UPDATE sagas SET world_json = ? WHERE id = ? AND user_id = ?",
                 (json.dumps(world, ensure_ascii=False), saga_id, user_id),
             )
+            _registrar_bestiario(self._db, user_id, world)
             self._db.commit()
+
+    def bestiario(self, user_id: str) -> dict:
+        from app.bestiario import visao
+
+        with self._lock:
+            return visao(self._db, user_id)
 
     def save_roll(self, saga_id: str, turn_key: str, payload: dict) -> None:
         with self._lock:
@@ -1647,6 +1669,7 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin, AdminStoreMi
                         now,
                     ),
                 )
+                _registrar_bestiario(self._db, user_id, world, now)
                 if memoria:
                     criados = self._memory_write(self._db, saga_id, memoria, now)
                     if memoria.get("echo"):
