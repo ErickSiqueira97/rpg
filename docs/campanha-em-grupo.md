@@ -29,6 +29,7 @@ Mesa de **2 a 6 heróis** na mesma história, para jogar junto na call do Discor
 | O naufrágio do Corvo-Marinho | E | 1 | 1 | Caranguejo-Rei | Runas e Diamantes |
 | A Grande Contenção | D | 3 | 3 | Belmiro, o Pastor de Cinzas (chama um Eco por rodada) | Sino de Bolso |
 | O Leilão da Casa Ponteiro | C | 6 | 2 | Duplo do Barão Ponteiro (dá corda a um guarda por rodada) | Máscara de Lance |
+| A Caçada do Cervo de Vidro | B | 9 | 2 | Ossian Verniz, o Mercador Desbotado (chama um caçador de aluguel por rodada) | Apito de Vidro |
 
 ### O Leilão da Casa Ponteiro (Fase C5)
 
@@ -37,6 +38,14 @@ Golpe em grupo num baile de máscaras do Metrônomo (`app/grupo_leilao.py`). Fon
 - **Noite I, O lance da meia-noite (nível 6):** frentes Salão dos Lances, Galeria das Máscaras, Cofre de Engrenagens e Telhado das Polias. O mordomo de luvas brancas montou um duplo de corda do barão (NPC com segredo e pistas). Chefe: Autômato dos Lances, no cofre. Decisão: destino da Corda-Mestra.
 - **Noite II, A décima terceira badalada (nível 7):** frentes Portão de Latão, Praça do Pêndulo, Galerias de Vapor e Torre do Relógio Mestre. O Duplo do Barão dá corda a um guarda por rodada até cair. Decisão: destino do duplo de corda.
 - **Recompensa:** Máscara de Lance (rara, só de história).
+
+### A Caçada do Cervo de Vidro (Fase C5)
+
+Caçada nas colinas pintadas da Aquarela (`app/grupo_cacada.py`). Fontes misturadas (só esqueleto): a caçada a um monstro grande, com rastreio e o grupo dividido pelo terreno; e a caçada ao espírito da floresta, cuja cabeça vale ouro para quem explora a terra e cuja morte espalha a ruína.
+
+- **Noite I, O rastro de tinta (nível 9):** frentes Bosque Borrado, Rio de Tinta, Ruínas do Ateliê e Clareira Branca. A guia Benedita Carvão trabalha para o mercador de cores (NPC com segredo e pistas). Chefe: Loba de Aguada, na clareira. Decisão: destino do filhote de vidro.
+- **Noite II, O mercador desbotado (nível 10):** frentes Colina das Redes, Rio de Tinta, Ateliê em Ruínas e Vale do Cervo. Ossian Verniz, o Mercador Desbotado, chama um caçador de aluguel por rodada até cair. Decisão: destino do Cervo de Vidro.
+- **Recompensa:** Apito de Vidro (raro, só de história).
 
 ## Discord
 
