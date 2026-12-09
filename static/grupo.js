@@ -150,15 +150,21 @@
   // rank, nível, noites, tamanho do grupo, chefe final e recompensa; "Abrir esta sala" escolhe a história e
   // abre o mesmo "Abrir esta sala?" do formulário, que continua embaixo (herói e convidados).
   const carrosselPos = {};
-  function resumoHistoria(x) {
+  // Bloqueio único (D1) também aqui: o rank vem do herói escolhido no formulário, com a mesma conta do
+  // servidor (rpgCarrossel.acessoRank). Uma sala já aberta (lobby ou em jogo) segue acessível.
+  function resumoHistoria(x, guilda) {
     const minhas = mesasListadas.filter((m) => m.historiaId === x.id && m.meuEstado === "aceito");
     const aberta = minhas.find((m) => m.estado === "lobby" || m.estado === "ativo") || null;
     const vencida = minhas.some((m) => m.estado === "encerrado" && m.resultado === "vitoria");
+    const acesso = window.rpgCarrossel && rpgCarrossel.acessoRank ? rpgCarrossel.acessoRank(guilda, x.rankMinimo)
+      : { liberada: true, faltam: [] };
     let status = "disponivel";
-    if (x.liberada === false) status = "bloqueada";
-    else if (aberta) status = "andamento";
+    let faltam = x.faltam || [];
+    if (aberta) status = "andamento";
+    else if (x.liberada === false) status = "bloqueada";
+    else if (!acesso.liberada) { status = "bloqueada"; faltam = acesso.faltam; }
     else if (vencida) status = "concluida";
-    return { status, rank: x.rank || null, rankMinimo: x.rankMinimo || null, nivel: x.nivel || null, mesa: aberta };
+    return { status, rank: x.rank || null, rankMinimo: x.rankMinimo || null, nivel: x.nivel || null, mesa: aberta, faltam };
   }
   function textoRecompensa(r, soItens) {
     r = r || {};
@@ -168,10 +174,11 @@
   function catalogo() {
     const host = $("#grupo-catalogo");
     if (!host || !window.rpgCarrossel) return;
-    const itens = rpgCarrossel.ordenar(historias.map((x, ordem) => ({ x, ordem, ...resumoHistoria(x) })));
     const heroi = $("#grupo-personagem").value;
     const ficha = fichas.find((f) => f.id === heroi);
-    const rankHeroi = ficha && ficha.ficha && ficha.ficha.guilda ? ficha.ficha.guilda.rank : null;
+    const guilda = ficha && ficha.ficha ? ficha.ficha.guilda : null;
+    const rankHeroi = guilda ? guilda.rank : null;
+    const itens = rpgCarrossel.ordenar(historias.map((x, ordem) => ({ x, ordem, ...resumoHistoria(x, guilda) })));
     const salvo = itens.findIndex((i) => i.x.id === carrosselPos.atual);
     const inicio = salvo >= 0 ? salvo : rpgCarrossel.indiceInicial(itens, rankHeroi);
     const caixa = el("div", { className: "grupo-carrossel" });
@@ -205,7 +212,9 @@
         status: item.status,
         rank: item.rank,
         rankMinimo: item.rankMinimo,
-        faltam: x.faltam,
+        faltam: item.faltam,
+        desbloquear: (item.faltam || []).includes("fazer a Prova da Guilda") && window.rpgIrAGuilda
+          ? { texto: "Ir à Prova", aoClicar: () => rpgIrAGuilda(heroi).catch((erro) => say(erro.message)) } : null,
         numeros: [x.nivel ? "Nível " + x.nivel : "", x.atos > 1 ? x.atos + " noites" : "1 noite", jogadores],
         linhas: [
           x.chefe ? "Chefe final: " + x.chefe : "",
@@ -276,6 +285,8 @@
     const h = historias.find((x) => x.id === $("#grupo-historia").value);
     $("#grupo-historia-info").textContent = h ? h.objetivo + " (" + h.duracao + ")" : "";
   });
+  // Trocar o herói refaz os cartões: o rank (e o bloqueio) é o dele.
+  $("#grupo-personagem").addEventListener("change", () => catalogo());
   // Erro ao abrir a sala: aparece junto do botão, não só na linha de status do topo,
   // que fica fora da tela quando a pessoa rolou até a história. Antes parecia que "nada acontecia".
   function erroSala(texto, atalho) {
@@ -335,8 +346,9 @@
         return;
       }
       $("#grupo-convidados").value = "";
-      say(convidados.length ? "Sala aberta. Os convidados veem o convite na aba Campanha." : "Sala aberta. Chame o grupo.");
+      // Depois de abrir: a mensagem é do saguão (U2), e some ao voltar ao lobby.
       await acao(() => abrir(d.id));
+      say(convidados.length ? "Sala aberta. Os convidados veem o convite na aba Campanha." : "Sala aberta. Chame o grupo.");
     })().catch((erro) => erroSala(erro.message || "Não deu para abrir a sala. Tente de novo."));
   });
 

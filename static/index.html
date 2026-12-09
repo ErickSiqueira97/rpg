@@ -251,12 +251,21 @@
     <div role="tabpanel" id="tela-saga" class="lobby-tela" aria-labelledby="tela-tab-saga" hidden>
     <h2 id="sec-saga">Saga</h2>
     <section id="saga-campanha" class="saga-campanha" aria-labelledby="sec-saga">
-      <p class="muted" id="saga-vazia">Escolha um personagem para ver a saga.</p>
+      <div class="vazio-cta" id="saga-vazia" hidden>
+        <img src="/static/art/banners/cicatriz-do-multiverso-768.webp" width="768" height="256" alt="" decoding="async" loading="lazy">
+        <p class="vazio-cta-texto">Crie seu herói para começar a Saga.</p>
+        <button type="button" class="botao-selo" data-vazio-acao="criar">Criar herói</button>
+      </div>
       <div id="saga-lista"></div>
     </section>
     </div>
     <div role="tabpanel" id="tela-aventuras" class="lobby-tela" aria-labelledby="tela-tab-aventuras" hidden>
     <h2 id="sec-aventuras">Suas aventuras</h2>
+    <div class="vazio-cta" id="aventuras-vazio" hidden>
+      <img src="/static/art/banners/farol-de-vespera-768.webp" width="768" height="256" alt="" decoding="async" loading="lazy">
+      <p class="vazio-cta-texto">Nenhuma aventura ainda.</p>
+      <button type="button" class="botao-selo" data-vazio-acao="missoes">Ver missões</button>
+    </div>
     <div id="aventuras" class="cards"></div>
     <details id="vazias">
       <summary>Missões vazias</summary>

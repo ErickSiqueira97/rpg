@@ -245,14 +245,14 @@
     const falta = oferta.preco - dados.runas;
     const jaTem = oferta.servicoId === "casa" && dados.casa;
     const nome = P.rotulo(oferta.nome);
-    // Um CTA só, sempre "Comprar"; sem saldo ele fica apagado e o quanto falta vai ao lado (UX-4).
-    const comprar = P.botao(jaTem ? "Já é sua" : "Comprar por " + oferta.preco + " Runas", "botao-selo",
-      () => dados.aoComprar(oferta));
+    // Um CTA só (UX5-01): com saldo, "Comprar por N Runas"; sem saldo, desligado e dizendo quanto falta.
+    const comprar = P.botao(jaTem ? "Já é sua" : falta > 0 ? "Faltam " + falta + " Runas" : "Comprar por " + oferta.preco + " Runas",
+      "botao-selo", () => dados.aoComprar(oferta));
     comprar.setAttribute("aria-label", jaTem ? nome + ": já é sua" : falta > 0 ? "Comprar " + nome + ": faltam " + falta + " Runas"
       : "Comprar " + nome + " por " + oferta.preco + " Runas");
     comprar.disabled = jaTem || falta > 0;
     acoes.append(comprar);
-    if (!jaTem) acoes.append(P.html("span", "loja-saldo-ao-lado", falta > 0 ? "Você tem " + dados.runas + " · faltam " + falta : "Você tem " + dados.runas + " Runas"));
+    if (!jaTem) acoes.append(P.html("span", "loja-saldo-ao-lado", "Você tem " + dados.runas + " Runas"));
     painel.append(cabecalho, corpo, acoes);
     painel.classList.add("inv-surge");
     return painel;

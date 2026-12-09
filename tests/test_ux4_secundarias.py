@@ -91,19 +91,20 @@ def test_feedback_tipo_em_tres_chips_com_os_valores_do_servidor():
 # ------------------------------------------------------------------ Loja
 
 
-def test_visuais_tem_um_comprar_e_o_quanto_falta_ao_lado():
+def test_visuais_sem_saldo_tem_botao_desligado_com_o_quanto_falta():
+    # UX5-01 (auditoria de 09/12): sem saldo, "Comprar" ativo parecia possível; agora fica desligado e diz quanto falta.
     colecao = _ler("mesa/colecao.js")
     funcao = colecao[colecao.index("function botaoFaltam(preco, saldo)"):colecao.index("// Confirmação no estilo")]
-    assert 'no("button", "loja-cartao-comprar loja-faltam", "Comprar")' in funcao
-    assert '"loja-cartao-falta"' in funcao and "#loja-tab-diamantes" in funcao
-    assert "Faltam ${preco - saldo} Diamantes`)" not in colecao
+    assert 'no("button", "loja-cartao-comprar loja-faltam", `Faltam ${falta} ◆`)' in funcao
+    assert "b.disabled = true;" in funcao
     assert colecao.count("botoes.append(...botaoFaltam(") == 2
     assert '"Só visual" + (' not in colecao, "o aviso 'Só visual' fica no topo da aba, não em todo cartão"
 
 
-def test_runas_tem_um_comprar_com_saldo_ao_lado_e_mais_filtros():
+def test_runas_sem_saldo_diz_quanto_falta_com_saldo_ao_lado_e_mais_filtros():
     loja = _ler("loja.js")
-    assert '"Comprar por " + oferta.preco + " Runas"' in loja and '"Faltam " + falta + " Runas" :' not in loja
+    assert '"Comprar por " + oferta.preco + " Runas"' in loja and 'falta > 0 ? "Faltam " + falta + " Runas" :' in loja
+    assert "comprar.disabled = jaTem || falta > 0;" in loja
     assert '"loja-saldo-ao-lado"' in loja
     assert '"details", "loja-mais-filtros"' in loja and "extras.append(ordem, conjunto, rotulo)" in loja
 
