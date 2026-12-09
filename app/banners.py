@@ -90,6 +90,8 @@ _PREVISTAS: dict[str, str] = {
     **{f"grupo-re-{n}": f"grupo-re-{n}.webp" for n in range(1, 3)},
     "grupo-escadaria-doze-horas": "grupo-escadaria-doze-horas.webp",
     **{f"grupo-horas-{n}": f"grupo-horas-{n}.webp" for n in range(1, 3)},
+    # Fase C10: arcos restantes das Referências, um por PR.
+    "missao-estalagem-nomes-riscados": "missao-estalagem-nomes-riscados.webp",
     # Fase D4: a Prova, os contratos e as rotinas da Guilda, cada um com a sua pintura.
     "prova-da-guilda": "prova-da-guilda.webp",
     **{c: f"{c}.webp" for c in (
