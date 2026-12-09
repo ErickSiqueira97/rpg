@@ -14,7 +14,7 @@ from pathlib import Path
 PASTA = Path(__file__).resolve().parents[2] / "static" / "art" / "banners"
 NEG = ("text, letters, watermark, logo, signature, cartoon, anime, cute, chibi, bright saturated colors, "
        "visible face, blurry, low resolution, frame, border")
-FIM = ("epic and somber mood, concept art for a dark fantasy film. Key elements sit in the middle horizontal band; "
+FIM = ("full-bleed image with no black bars or letterbox, epic and somber mood, concept art for a dark fantasy film. Key elements sit in the middle horizontal band; "
        "the lower-left area stays dark and calm.")
 HEROI = "In the right foreground a lone cloaked hero seen from behind, face hidden, {arma}, rim-lit by that light."
 
@@ -35,7 +35,7 @@ def _p(cena: str, foco: str, mundo: str, arma: str = "sword lowered") -> str:
 
 PROMPTS: dict[str, str] = {
     "prova-da-guilda": _p(
-        "the vast stone hall of an old adventurers' guild at night, arches, a long counter with ledgers and wax seals",
+        "a vast vaulted stone hall at night, bare walls, arches, a long counter with ledgers and wax seals",
         "In the middle stands a tall wooden-and-iron training dummy construct with a riveted chest plate and one glowing "
         "amber rune, under a hanging brass lantern casting god-rays through dust; three marked stations behind it: "
         "a chalk circle, a sparring ring and a dark corridor to a stone well with a fallen beam.", "vespera"),
@@ -52,29 +52,29 @@ PROMPTS: dict[str, str] = {
         "Inside the cave a monstrous crustacean matriarch with a twisted shell of jagged salt guards a pale pulsing "
         "core, lit from below by cold light; small salt crawlers swarm around it.", "avesso"),
     "contrato-estrada-de-brasa": _p(
-        "a cracked road through a burned land of ash dunes, smoldering embers along the path",
-        "An ambush of hooded highwaymen blocks the road beside an overturned cart, and their leader swings a glowing "
-        "red-hot chain, the only warm light in the scene.", "cinzario"),
+        "a rough medieval dirt-and-cobble track winding through a burned land of ash dunes, smoldering embers along the path",
+        "An ambush of ragged hooded highwaymen with clubs blocks the track beside an overturned wooden cart, and their "
+        "bearded leader in a scorched leather coat swings a glowing red-hot iron chain, the only warm light in the scene.", "cinzario"),
     "contrato-masmorra-contrapeso": _p(
         "a deep clockwork dungeon, a vertical shaft of interlocking bronze gears and stairs",
-        "A colossal pendulum swings through the shaft, and before it stands a hulking bronze automaton guardian with "
-        "a furnace glowing in its chest.", "metronomo"),
+        "A colossal brass pendulum, a heavy round bob on a long rigid rod, swings across the shaft above a chasm, and "
+        "before it stands a hulking bronze automaton guardian with a furnace glowing in its chest.", "metronomo"),
     "contrato-vale-desbotado": _p(
         "a wide valley where the colors are draining away, half the hills vivid and half faded to grey paper",
         "A tall pale deer with antlers like dripping brushstrokes walks through the mist, draining color from the "
         "grass behind it; something glows faintly in its antlers.", "aquarela", "bow in hand"),
     "contrato-poco-segundo": _p(
         "the bottom of an immense stone well turned into a dungeon, stairs spiraling down into darkness",
-        "At the very bottom a towering stone guardian with one cold lilac eye stands before a floating heart-shaped "
-        "crystal, debris hovering upside down around them.", "avesso"),
+        "At the very bottom, facing the hero, a towering humanoid stone golem guardian three times his height, with one "
+        "cold lilac eye, stands before a floating heart-shaped crystal, debris hovering upside down around them.", "avesso"),
     "contrato-torres-de-cinza": _p(
         "a ruined city of tall ash-grey towers under siege, siege fires on the plain",
-        "Ranks of soot-black soldiers surround the towers, and on a rise their commander in a sooty marshal's cloak "
-        "and helmet raises a burning standard, embers and ash raining down.", "cinzario"),
+        "Ranks of soot-black soldiers surround the towers, and on a rise their commander, a gaunt old general with a "
+        "bare grey head, long white beard and a sooty patched cloak, raises a burning standard, embers and ash raining down.", "cinzario"),
     "contrato-fenda-rubra": _p(
         "a deep red rift torn into the ground and the sky, cliffs of black rock",
-        "Inside the glowing crimson fissure a young red dragon coils around a nest of large eggs, wings half open, "
-        "molten light pouring up from the rift.", "rasgo", "shield raised"),
+        "In the middle of the scene a large young red dragon, clearly visible and lit from below, coils on a ledge "
+        "around a nest of five big glowing eggs, wings half open, molten crimson light pouring up from the fissure.", "rasgo", "shield raised"),
 }
 
 MUNDOS = {
@@ -85,11 +85,14 @@ MUNDOS = {
     "avesso": "underground galleries where the stone floor curves up into the ceiling, upside-down stairs",
 }
 SERVICO = {
-    "praga": "A swarm of small vermin {bicho} pours out of the cracks toward the hero, lit by a single lantern.",
-    "escolta": "The hero walks ahead of a hunched porter carrying a heavy pack and a lantern, guarding him along the path; "
-               "eyes watch from the dark.",
-    "achado": "On a broken pedestal a small ornate reliquary glows warm gold, and a silent spectral guardian stands over it.",
-    "recado": "A running messenger hands the hero a folded letter closed with a red wax seal, the seal catching the only light.",
+    "praga": "In the center of the image, large and clearly visible, a swarm of dozens of vermin {bicho} pours out of "
+             "the cracks toward the hero, lit by a single lantern.",
+    "escolta": "In the center of the image, large and clearly visible, a hunched old porter with a huge pack on his back "
+               "and a lantern walks just behind the hero along the path, eyes watching them from the dark.",
+    "achado": "In the center of the image, large and clearly visible on a broken stone pedestal, an ornate golden "
+              "reliquary box glows warm gold, and a tall silent spectral guardian in a hooded robe stands over it.",
+    "recado": "In the center of the image, large and clearly visible, a running messenger hands the hero a folded "
+              "letter closed with a red wax seal, the seal catching the only light.",
 }
 BICHOS = {
     "vespera": "of rats carrying tiny glowing lantern-lights on their backs",
@@ -107,12 +110,36 @@ def recortar(origem: Path, destino_id: str) -> None:
     """Faixa 3:1 do meio (um pouco acima do centro, onde fica o assunto), 1536×512 e 768×256."""
     from PIL import Image
 
+    from PIL import ImageOps
+
     im = Image.open(origem).convert("RGB")
-    w, h = im.size
-    alto = round(w / 3)
-    topo = max(0, min(h - alto, round(h * 0.42 - alto / 2)))
-    faixa = im.crop((0, topo, w, topo + alto))
-    faixa.resize((1536, 512), Image.LANCZOS).save(PASTA / f"{destino_id}.webp", "WEBP", quality=80)
+    # O modelo às vezes pinta faixas pretas (letterbox): corta as linhas e colunas de preto puro antes do recorte.
+    import numpy as np
+
+    cinza = np.asarray(im.convert("L"), dtype=float)
+    def faixa_util(medias, relativo):
+        # Média de 9 linhas vizinhas: a borda de 1 px que o modelo às vezes deixa não conta como conteúdo.
+        suave = np.convolve(medias, np.ones(9) / 9, mode="same")
+        # Faixas horizontais escuras (letterbox) às vezes vêm em cinza-azulado, não em preto puro:
+        # nas linhas, conta como faixa o que fica abaixo de 40% do brilho típico da imagem.
+        limite = max(4.0, 0.4 * float(np.median(suave))) if relativo else 4.0
+        boas = suave >= limite
+        # Maior trecho contínuo de conteúdo.
+        melhor, ini = (0, len(boas)), None
+        tamanho = 0
+        for i, b in enumerate(list(boas) + [False]):
+            if b and ini is None:
+                ini = i
+            elif not b and ini is not None:
+                if i - ini > tamanho:
+                    tamanho, melhor = i - ini, (ini, i)
+                ini = None
+        return melhor
+    x0, x1 = faixa_util(cinza.mean(0), False)
+    y0, y1 = faixa_util(cinza.mean(1), True)
+    im = im.crop((x0, y0, x1, y1))
+    faixa = ImageOps.fit(im, (1536, 512), Image.LANCZOS, centering=(0.5, 0.42))
+    faixa.save(PASTA / f"{destino_id}.webp", "WEBP", quality=80)
     faixa.resize((768, 256), Image.LANCZOS).save(PASTA / f"{destino_id}-768.webp", "WEBP", quality=80)
 
 
@@ -132,5 +159,9 @@ def gerar(ids: list[str]) -> None:
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["--so-recorte"]:
+        for png in sorted(Path("/tmp/banners-d4").glob("*.png")):
+            recortar(png, png.stem)
+        sys.exit(0)
     pedidos = sys.argv[1:] or [i for i in PROMPTS if not (PASTA / f"{i}.webp").exists()]
     gerar(pedidos)

@@ -127,9 +127,18 @@
     var arte = CORPO_DA_ARTE[id] || "masculino";
     return !corpo || arte === "neutro" || arte === corpo;
   }
+  // Fase D4: gravura do outro corpo, no mesmo traço e enquadramento (static/img/retratos/racas/<raca>-<corpo>-<largura>.webp).
+  // Só as raças listadas em OUTRO_CORPO_PRONTO têm a outra versão; as demais caem no retrato desenhado. O Autômato é neutro.
+  var OUTRO_CORPO = { masculino: "feminino", feminino: "masculino" };
+  var OUTRO_CORPO_PRONTO = { humano: 1, marcado_abissal: 1, meio_gigante: 1, miudo: 1, noturno: 1, sangue_de_dragao: 1 };
+  // Devolve o nome do arquivo da gravura ("humano" ou "humano-feminino"), ou "" se não houver.
   function racaComArte(id, corpo) {
     var a = window.rpgArteIA;
-    return id && a && a.racas && a.racas[id] && arteServe(id, corpo) ? id : "";
+    var base = String(id || "").replace(/-(masculino|feminino)$/, "");
+    if (!base || !a || !a.racas || !a.racas[base]) return "";
+    if (arteServe(base, corpo)) return base;
+    var arte = CORPO_DA_ARTE[base] || "masculino";
+    return OUTRO_CORPO_PRONTO[base] && OUTRO_CORPO[arte] === corpo ? base + "-" + corpo : "";
   }
   function racaDe(retrato, ctx) {
     var corpo = ctx && ctx.corpo;
@@ -138,7 +147,7 @@
   }
   function imagemRaca(id, compacto) {
     var largura = compacto ? 192 : 384;
-    var aj = AJUSTE_RACA[id] || {};
+    var aj = AJUSTE_RACA[String(id).replace(/-(masculino|feminino)$/, "")] || {};
     var z = aj.zoom || 1;
     var w = 240 * z, h = 340 * z;
     var x = 30 - (w - 240) * (aj.x == null ? 0.5 : aj.x), y = 60 - (h - 340) * (aj.y == null ? 0.5 : aj.y);
