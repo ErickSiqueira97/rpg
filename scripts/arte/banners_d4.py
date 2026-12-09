@@ -220,6 +220,35 @@ PROMPTS: dict[str, str] = {
         "a library without walls at the end of time, shelves floating over darkness, each book a dying world",
         "At a single archivist desk an ancient hooded man holds six glowing threads between his fingers and lowers "
         "his hood.", "avesso", "sword lowered"),
+    # Fase C4, Saga 8: O Avesso da Costura.
+    "avesso-da-costura": _p(
+        "a ruined kingdom on the underside of a woven sky, broken bridges of thread, cities hanging upside down",
+        "In the middle three shattered pieces of a great spindle glow apart, and far below a huge knot of black thread "
+        "pulses like a heart.", "avesso"),
+    "avesso-da-costura-1": _p(
+        "a candle-lit guild hall at night, a long counter with ledgers and a brass weighing scale shaking by itself",
+        "At the open door stands a silent figure made of black thread, waiting, and a clerk keeps writing in a book "
+        "with a knot drawn on its cover.", "vespera", "lantern raised"),
+    "avesso-da-costura-2": _p(
+        "a court whose walls are made of giant folded letters, bridges of thread over a dark void",
+        "Before a glowing spindle fragment stands a tall figure made of folded letters, speaking with a borrowed voice.",
+        "avesso", "sword half drawn"),
+    "avesso-da-costura-3": _p(
+        "a city where everything is at right angles, square trees, square clouds, rulers of light across the streets",
+        "A giant built of rulers and compasses guards a spindle fragment beside a huge model of square worlds.",
+        "avesso", "shield raised"),
+    "avesso-da-costura-4": _p(
+        "an endless banquet table crossing the horizon, gaunt guests eating without stopping",
+        "At the head of the table a mouth the size of a door with needle teeth guards the third spindle fragment.",
+        "avesso", "sword drawn"),
+    "avesso-da-costura-5": _p(
+        "a secret vault beneath a guild hall, portraits of founders, an embroidery frame as big as the room",
+        "A giant brass weighing scale come alive blocks the frame, and a young clerk sits on the stairs hugging a "
+        "leather book.", "vespera", "sword lowered"),
+    "avesso-da-costura-6": _p(
+        "the bottom of a bottomless well, a colossal knot of thread with a spindle turning inside it",
+        "A towering figure of living thread with three faces rises from the knot, and every world hangs from it on a "
+        "single thread.", "avesso", "sword lowered"),
 }
 
 MUNDOS = {

@@ -26,6 +26,7 @@ NOVAS = {
     "coroa-de-ferrugem": ("B", 8, 11, "arnes_fio_rubro", "Gume"),
     "herdeiro-da-areia-lenta": ("A", 11, 14, "traje_vidro_soprado", "Areal das Horas"),
     "seis-eras-de-vespera": ("A", 14, 17, "relicario_eras", "Véspera"),
+    "avesso-da-costura": ("S", 17, 20, "arremate_avesso", "Avesso"),
 }
 
 _MAR = ("sal", "mare", "mar", "farol", "conves", "gaivota", "porto", "cais", "onda", "naufrago", "praia", "sereia",
@@ -239,3 +240,28 @@ async def test_seis_eras_de_vespera_de_ponta_a_ponta(tmp_path, dados_no_maximo):
     abertura = respostas[("eras-ato-6", "abertura")]["mundo"]
     anacronte = next(e for e in abertura["inimigos"] if e["id"] == "anacronte")
     assert anacronte["vida"] == 160 + 6
+
+
+@pytest.mark.asyncio
+async def test_avesso_da_costura_de_ponta_a_ponta(tmp_path, dados_no_maximo):
+    rota = [
+        ((), "Decido mostrar a página de Anacronte a Tácito."),
+        ((), "Decido deixar o primeiro fragmento com Entrelinha em troca da verdade."),
+        ((), "Decido levar o segundo fragmento do Fuso comigo."),
+        ((), "Decido quebrar o terceiro fragmento do Fuso."),
+        ((), "Decido negociar um acordo com a Guilda sobre o plano do Arremate."),
+        ((), "Decido recoser o Véu com folga, com o Fuso no meio."),
+    ]
+    anteriores = {"cicatriz-do-multiverso": {"concluidos": [1, 2, 3, 4, 5, 6], "marcas": ["confia_fastio"]},
+                  "seis-eras-de-vespera": {"concluidos": [1, 2, 3, 4, 5, 6], "marcas": ["fios_com_anacronte"]}}
+    saga, respostas = await _jogar_saga(tmp_path, "avesso-da-costura", rota, rank="S", campanhas_antes=anteriores)
+    marcas = set(saga["campanha"].get("marcas") or [])
+    assert {"pagina_com_tacito", "primeiro_fragmento_trocado", "segundo_fragmento_levado", "terceiro_fragmento_quebrado",
+            "arremate_negociado", "veu_recosido_com_folga", "arauto_entrelinhas_desmentido",
+            "arauto_esquadro_desalinhado", "arauto_fome_saciado", "costura_convencida"} <= marcas
+    assert not marcas & {"veu_arrematado", "veu_descosturado", "arremate_apoiado", "costura_destruida"}
+    assert all(a["estado"] == "concluido" for a in saga["atos"])
+    # Anacronte com os Fios-Mestres reescreveu um pedaço da Costura: ela chega com +6.
+    abertura = respostas[("avesso-ato-6", "abertura")]["mundo"]
+    costura = next(e for e in abertura["inimigos"] if e["id"] == "costura_viva")
+    assert costura["vida"] == 190 + 6

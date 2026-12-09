@@ -1,0 +1,46 @@
+{
+  "id": "missao-avesso-ato-5",
+  "roteiroId": "avesso-ato-5",
+  "lugar": "Cofre dos Fundadores",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Cofre dos Fundadores",
+    "x": 500,
+    "y": 80,
+    "titulo": "Porão da Guilda"
+  },
+  "objetivos": [
+    {
+      "marco": "cofreAlcancado",
+      "subtitulo": "Escada do cofre",
+      "x": 300,
+      "y": 240,
+      "pendente": "Descer ao Cofre dos Fundadores"
+    },
+    {
+      "marco": "planoDoArremateDescoberto",
+      "subtitulo": "Retratos dos fundadores",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir o plano do Conselho"
+    },
+    {
+      "marco": "balancaSuperada",
+      "subtitulo": "Porta do bastidor",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pela Balança Desperta"
+    },
+    {
+      "marco": "destinoDoArremate",
+      "subtitulo": "Bastidor",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino do plano do Arremate"
+    }
+  ]
+}
