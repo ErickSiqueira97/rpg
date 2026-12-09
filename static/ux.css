@@ -1644,3 +1644,7 @@ body:is(:has(#jogo:not([hidden])), :has(#lobby:not([hidden])), :has(#duelo:not([
 /* O painel do sino fica dentro da tela mesmo com o sino longe da borda direita. */
 .avisos-painel { position: fixed; top: 3.25rem; right: 0.5rem; }
 .avisos-painel, .menu-conta-lista { box-sizing: border-box; max-width: calc(100vw - 1rem); }
+/* Aberta pelo menu da conta, a Aparência desce logo abaixo da barra de cima, sem cobrir o avatar. */
+body > .barra-superior:has(.menu-conta:not([hidden])) { position: relative; }
+body > .barra-superior:has(.menu-conta:not([hidden])) .aparencia { position: static; }
+body > .barra-superior:has(.menu-conta:not([hidden])) .aparencia-painel { top: calc(100% + 0.3rem); right: 0; }
