@@ -52,7 +52,7 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
   - Armaduras: acolchoada, brunea, cota de anéis e talas (SRD 5.2). Acessórios: 6, um efeito cada. Materiais: 6, pagam a Forja do Preço. Livros: os 6 pergaminhos das magias novas.
   - Habilidades: Esquiva por Instinto, Segundo Fôlego, Teimosia do Vivo, Faro de Rastro, Golpe no Fôlego, Mira Paciente.
   - Magias: Clarão do Lume, Badalada, Canção de Ninar, Sopro de Peste, Voz Doce, Sede do Avesso. Amedrontado, atordoado, cego, enfeitiçado e incapacitado ganham o efeito do SRD.
-- [x] Fase 4: dados, tabuleiros e animações do motor (maestrias de arma, dados de vida, terreno, cobertura e luz como regras) — PR #PRNUMC9.
+- [x] Fase 4: dados, tabuleiros e animações do motor (maestrias de arma, dados de vida, terreno, cobertura e luz como regras) — PR #92.
 
 ### 3. Pendências mapeadas nas fichas por obra
 - [x] **Dom da Forma** (One Piece) — PR #91. Fonte `dom_forma`: forma elástica, de brasa ou de areia (resistência e vantagem numa perícia); molhado o Dom dorme e na água funda o herói afunda. Vem da travessia "O fruto que não apodrece".
