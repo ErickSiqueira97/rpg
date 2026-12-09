@@ -145,16 +145,20 @@ def weapon_profile(class_id: str, sheet: dict, attributes: dict, zone: str = "co
     return 6, "contundente", False, finesse
 
 
-def weapon_dice_count(world: dict | None, zone: str = "corpo") -> int:
-    """Quantos dados a arma equipada rola (o Montante rola 2d6). Mãos nuas e golpe de classe: 1."""
+def equipped_weapon(world: dict | None, zone: str = "corpo") -> dict | None:
+    """A arma que o ataque usa nessa zona (a mesma escolha de _equipped_weapon_profile)."""
     from app.engine.equipment import equipped_item
 
     if not isinstance(world, dict):
-        return 1
+        return None
     melee = equipped_item(world, "arma")
     ranged = equipped_item(world, "distancia")
-    weapon = ranged if (zone != "corpo" and ranged) else (melee or ranged)
-    return max(1, min(4, int((weapon or {}).get("qtdDados") or 1)))
+    return ranged if (zone != "corpo" and ranged) else (melee or ranged)
+
+
+def weapon_dice_count(world: dict | None, zone: str = "corpo") -> int:
+    """Quantos dados a arma equipada rola (o Montante rola 2d6). Mãos nuas e golpe de classe: 1."""
+    return max(1, min(4, int((equipped_weapon(world, zone) or {}).get("qtdDados") or 1)))
 
 
 def _martial_arts_die(level: int) -> int:

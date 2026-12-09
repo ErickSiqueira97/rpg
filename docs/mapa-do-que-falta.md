@@ -22,14 +22,14 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 
 ### 1. Conteúdo para chegar ao nível 20 e ao rank S (plano de progressão aprovado)
 - [x] XP e Runas pelo rank da missão, com freio de nível (25%) e de repetição (50%, depois 10%), em `app/progressao.py` — PR #62.
-- [ ] 5 sagas novas, puxando os fios que a Saga 1 deixou (até o "A." do plano).
+- [x] 5 sagas novas, puxando os fios que a Saga 1 deixou (até o "A." do plano) — PRs #81 a #85.
   - [x] Saga 4 "O Cerco de Urdume" (rank C, níveis 5 a 8) — PR #81.
   - [x] Saga 5 "A Coroa de Ferrugem" (rank B, níveis 8 a 11) — PR #82.
   - [x] Saga 6 "O Herdeiro da Areia Lenta" (rank A, níveis 11 a 14) — PR #83.
   - [x] Saga 7 "As Seis Eras de Véspera" (rank A, níveis 14 a 17) — PR #84.
 - [x] 5 sagas novas, puxando os fios que a Saga 1 deixou (até o "A." do plano).
   - [x] Saga 8 "O Avesso da Costura" (rank S, níveis 17 a 20; fecha o arco do "A.") — PR #85.
-- [ ] 3 campanhas em grupo novas.
+- [x] 3 campanhas em grupo novas — PRs #86 a #88.
   - [x] "O Leilão da Casa Ponteiro" (rank C, nível 6, 2 noites) — PR #86.
   - [x] "A Caçada do Cervo de Vidro" (rank B, nível 9, 2 noites) — PR #87.
   - [x] Saga 4 "O Cerco de Urdume" (rank C, níveis 5 a 8) — PR #PRNUM.
@@ -52,7 +52,7 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
   - Armaduras: acolchoada, brunea, cota de anéis e talas (SRD 5.2). Acessórios: 6, um efeito cada. Materiais: 6, pagam a Forja do Preço. Livros: os 6 pergaminhos das magias novas.
   - Habilidades: Esquiva por Instinto, Segundo Fôlego, Teimosia do Vivo, Faro de Rastro, Golpe no Fôlego, Mira Paciente.
   - Magias: Clarão do Lume, Badalada, Canção de Ninar, Sopro de Peste, Voz Doce, Sede do Avesso. Amedrontado, atordoado, cego, enfeitiçado e incapacitado ganham o efeito do SRD.
-- [ ] Fase 4: dados, tabuleiros e animações do motor (maestrias de arma, dados de vida, terreno, cobertura e luz como regras).
+- [x] Fase 4: dados, tabuleiros e animações do motor (maestrias de arma, dados de vida, terreno, cobertura e luz como regras) — PR #92.
 
 ### 3. Pendências mapeadas nas fichas por obra
 - [x] **Dom da Forma** (One Piece) — PR #91. Fonte `dom_forma`: forma elástica, de brasa ou de areia (resistência e vantagem numa perícia); molhado o Dom dorme e na água funda o herói afunda. Vem da travessia "O fruto que não apodrece".

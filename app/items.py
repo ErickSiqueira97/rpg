@@ -59,7 +59,7 @@ CATEGORIAS = {
 # Campos mecânicos aceitos por categoria. Qualquer outro campo é erro de catálogo:
 # descrição textual não vira efeito; só o que o motor já sabe aplicar.
 CAMPOS_MECANICOS = {
-    "arma": {"slot", "categoria", "dado", "qtdDados", "dadoVersatil", "tipoDano", "propriedades", "escala", "feito"},
+    "arma": {"slot", "categoria", "dado", "qtdDados", "dadoVersatil", "tipoDano", "propriedades", "escala", "feito", "maestria"},
     "escudo": {"slot", "bonusCA", "conjunto"},
     "armadura": {"slot", "tipoArmadura", "caBase", "agiMax", "forcaMin", "efeitos", "conjunto"},
     "acessorio": {"slot", "efeitos", "conjunto"},
@@ -400,7 +400,7 @@ _HISTORIA_SAGAS = {
                                "de combate, bebe um pouco da sua cor."),
 }
 _CAMPOS_MOTOR = ("slot", "categoria", "dado", "qtdDados", "dadoVersatil", "tipoDano", "propriedades", "bonusCA",
-                 "tipoArmadura", "caBase", "agiMax", "forcaMin", "efeitos", "conjunto", "escala", "feito")
+                 "tipoArmadura", "caBase", "agiMax", "forcaMin", "efeitos", "conjunto", "escala", "feito", "maestria")
 
 
 _TIPO_ARMADURA = {"leve": "leve", "media": "média", "pesada": "pesada"}
@@ -700,6 +700,11 @@ def detalhar(nome: object) -> dict:
         if mec.get("dadoVersatil"):
             texto += f" (d{mec['dadoVersatil']} com as duas mãos)"
         atributos.append({"rotulo": "Dano", "valor": texto})
+    if mec.get("maestria"):
+        from app.engine.maestria import MAESTRIAS
+
+        maestria = MAESTRIAS[mec["maestria"]]
+        atributos.append({"rotulo": "Maestria", "valor": f"{maestria['nome']}: {maestria['regra']}"})
     if mec.get("caBase"):
         agi = "sem Agilidade" if mec.get("agiMax") == 0 else ("+ Agilidade" if mec.get("agiMax") is None else f"+ Agilidade (até +{mec['agiMax']})")
         atributos.append({"rotulo": "CA", "valor": f"{mec['caBase']} {agi}"})
