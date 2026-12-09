@@ -87,6 +87,12 @@ OBJETIVOS_SEM_MAPA = {
     ("grupo-leilao-2", "portaoAberto"): "Abrir um portão para a fuga",
     ("grupo-leilao-2", "duploSuperado"): "Superar o Duplo do Barão",
     ("grupo-leilao-2", "destinoDoDuplo"): "Decidir o destino do duplo de corda",
+    ("grupo-cacada-1", "guiaDescoberta"): "Descobrir para quem a guia trabalha",
+    ("grupo-cacada-1", "lobaSuperada"): "Superar a Loba de Aguada",
+    ("grupo-cacada-1", "destinoDoFilhote"): "Decidir o destino do filhote de vidro",
+    ("grupo-cacada-2", "redesCortadas"): "Cortar as redes dos caçadores numa frente",
+    ("grupo-cacada-2", "mercadorSuperado"): "Superar o Mercador Desbotado",
+    ("grupo-cacada-2", "destinoDoCervo"): "Decidir o destino do Cervo de Vidro",
 }
 
 

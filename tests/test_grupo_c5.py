@@ -18,6 +18,7 @@ from app.mapas import objetivo_do_marco
 # campanha -> (rank mínimo, nível, noites, item do fim, nome do chefe da noite I, vida base dele)
 NOVAS = {
     "grupo-leilao-ponteiro": ("C", 6, 2, "mascara_de_lance", "Autômato dos Lances", 40),
+    "grupo-cacada-cervo": ("B", 9, 2, "apito_de_vidro", "Loba de Aguada", 56),
 }
 MAR = ("mar", "mares", "mare", "porto", "navio", "naufragio", "pirata", "ancora", "cardume", "convés", "conves", "marujo")
 

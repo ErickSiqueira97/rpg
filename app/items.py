@@ -264,6 +264,13 @@ _EXTRAS = {
                      "leilão ou num salão cheio, faz quem olha tomar você por um convidado esperado. Uma vez por aventura.",
         "origem": ["campanha_grupo"], "mecanica": {},
     },
+    # Recompensa da campanha em grupo A Caçada do Cervo de Vidro (só história: o narrador usa; sem efeito no motor).
+    "apito_de_vidro": {
+        "nome": "Apito de Vidro", "categoria": "especial", "raridade": "raro", "empilhavel": False,
+        "descricao": "Apito feito de uma lasca do Cervo de Vidro. Soprado ao ar livre, deixa no chão um rastro de tinta "
+                     "fresca que leva até o que o grupo procura, até a próxima chuva. Uma vez por aventura.",
+        "origem": ["campanha_grupo"], "mecanica": {},
+    },
     # Etapa 4 do plano de poderes. Poções por mundo (o Relento, a Aquarela e o Metrônomo).
     "agua_relento": {
         "nome": "Água do Relento", "categoria": "consumivel", "raridade": "incomum", "empilhavel": True,

@@ -78,6 +78,8 @@ _PREVISTAS: dict[str, str] = {
     # Fase C5: as campanhas em grupo novas, capa e noites (scripts/arte/banners_d4.py).
     "grupo-leilao-ponteiro": "grupo-leilao-ponteiro.webp",
     **{f"grupo-leilao-{n}": f"grupo-leilao-{n}.webp" for n in range(1, 3)},
+    "grupo-cacada-cervo": "grupo-cacada-cervo.webp",
+    **{f"grupo-cacada-{n}": f"grupo-cacada-{n}.webp" for n in range(1, 3)},
     # Fase D4: a Prova, os contratos e as rotinas da Guilda, cada um com a sua pintura.
     "prova-da-guilda": "prova-da-guilda.webp",
     **{c: f"{c}.webp" for c in (

@@ -32,7 +32,8 @@ def test_catalogo_tem_as_criaturas_do_plano():
     assert len(contratos) == 14 and len(chefes_de_saga) == 14 + 5 * (len(SAGAS) - 3) and len(chefes_de_campanha) == sum(len(h.atos) for h in HISTORIAS.values())
     for script in [*contratos, *chefes_de_saga, *chefes_de_campanha, CATALOG["farol-de-vespera"], CATALOG["livro-do-sal"]]:
         assert script.final_enemy[0] in POR_ID, script.id
-    assert {"boneco_afericao", "afogado", "onda_cinza", "seguranca"} <= set(POR_ID)
+    assert {"boneco_afericao", "afogado", "onda_cinza", "seguranca", "cao_borrado"} <= set(POR_ID)
+    assert POR_ID["cao_borrado"].ids == ("cao_borrado_bosque", "cao_borrado_rio")
     assert POR_ID["automato_lances"].mundo == POR_ID["seguranca"].mundo == "Metrônomo"
     assert len(bestiario.CRIATURAS) == len(POR_ID) == _TOTAL  # nenhuma repetida
     assert {c.grupo for c in bestiario.CRIATURAS} == {g for g, _ in bestiario.GRUPOS}
