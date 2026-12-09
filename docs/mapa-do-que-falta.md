@@ -90,6 +90,14 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
   - as rotinas têm uma pintura por tipo e mundo (20), a mesma para todos os ranks;
   - `scripts/ux/checar-d4.mjs` confere 360×640, 412×892 e desktop.
 
+### 5d. Auditoria de UX de 09/12 (UX5): seis PRs, nesta ordem
+- [x] UX5-01: bloqueio único na Campanha, status sem vazar entre telas, Saga e Aventuras vazias com caminho, Loja sem "Comprar" ativo sem saldo e o Pro sem "turnos sem teto" — PR #NN.
+- [ ] UX5-02: redundâncias e navegação (atalhos, Treino, CTA único da missão, menu do avatar, card de retomada, folha do jogo, duelo, Loja, Campanha, títulos).
+- [ ] UX5-03: ícones, contadores redondos, aba ativa em pílula, avatares e um só botão de fechar.
+- [ ] UX5-04: listagens em grade, carrossel e seletor (Perfil, Bestiário, Técnicas, Duelos, Campanha, saguão, Loja, Ficha).
+- [ ] UX5-05: layout do desktop e espaços (HUD compacto, grade a partir de 1024 px, tela do Herói, login em 2 colunas).
+- [ ] UX5-06: botões e visual de jogo (botões do sistema, primário com relevo, cores de rank, abas em pílula, microanimação).
+
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
 - [x] Fase C1: Bestiário — PR #78:
   - catálogo das 32 criaturas que já existiam, com os mesmos números do combate, em `app/bestiario.py`. São os 9 chefes de contrato, os 14 chefes das 3 sagas, os 6 das campanhas em grupo, os 2 das missões iniciais e o Boneco de Aferição;
