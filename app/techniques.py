@@ -140,6 +140,33 @@ MAGIAS = [
      "efeito": {"condicao": "caido", "rodadas": 1, "salvar": "forca", "dano": 2},
      "descricao": "O alvo faz salvaguarda de Força; falhou, cai e leva 2d6 contundente (mais perto de parede ou queda)."},
 ]
+# Referências Fase 3 (Fase C7): seis magias novas que usam as condições do SRD 5.2 (cego, atordoado,
+# incapacitado, envenenado, enfeitiçado) e o dreno de vida. Também vêm em pergaminho e vendem na loja.
+MAGIAS_C7 = [
+    {"id": "magia_clarao", "nome": "Clarão do Lume", "via": "fe", "circulo": 1, "modo": "condicao", "dano": "radiante",
+     "efeito": {"condicao": "cego", "rodadas": 2, "salvar": "vigor", "sair": "vigor"},
+     "descricao": "O alvo faz salvaguarda de Vigor; falhou, fica Cego até vencer Vigor (no máximo 2 rodadas): "
+                  "ataca com desvantagem e quem o ataca tem vantagem."},
+    {"id": "magia_badalada", "nome": "Badalada", "via": "aura", "circulo": 2, "modo": "condicao", "dano": "trovao",
+     "efeito": {"condicao": "atordoado", "rodadas": 1, "salvar": "vigor", "dano": 2}, "usos": {"limite": 1, "periodo": "missao"},
+     "descricao": "Um sino bate dentro do alvo: salvaguarda de Vigor; falhou, leva 2d6 de trovão e fica Atordoado "
+                  "(perde a próxima ação e quem o ataca tem vantagem). Uma vez por missão."},
+    {"id": "magia_cancao_ninar", "nome": "Canção de Ninar", "via": "grimorio", "circulo": 2, "modo": "area", "dano": "",
+     "efeito": {"alvos": 3, "salvar": "essencia", "semDano": True, "condicao": "incapacitado", "rodadas": 1},
+     "descricao": "Até 3 alvos fazem salvaguarda de Essência; quem falha fica Incapacitado e perde a próxima ação. Sem dano."},
+    {"id": "magia_sopro_peste", "nome": "Sopro de Peste", "via": "sangue", "circulo": 1, "modo": "condicao", "dano": "veneno",
+     "efeito": {"condicao": "envenenado", "rodadas": 3, "salvar": "vigor", "sair": "vigor", "dano": 1},
+     "descricao": "O alvo faz salvaguarda de Vigor; falhou, leva 1d6 de veneno e fica Envenenado até vencer Vigor "
+                  "(no máximo 3 rodadas): desvantagem em ataques e testes."},
+    {"id": "magia_voz_doce", "nome": "Voz Doce", "via": "rancor", "circulo": 1, "modo": "condicao", "dano": "",
+     "efeito": {"condicao": "enfeiticado", "rodadas": 3, "salvar": "essencia", "sair": "essencia"},
+     "descricao": "O alvo faz salvaguarda de Essência; falhou, fica Enfeitiçado: não ataca você até vencer Essência "
+                  "(no máximo 3 rodadas). O encanto quebra se você o ferir."},
+    {"id": "magia_sede_avesso", "nome": "Sede do Avesso", "via": "sangue", "circulo": 2, "modo": "ataque", "dano": "necrotico",
+     "efeito": {"dreno": True},
+     "descricao": "Ataque de 3d6 + mod necrótico; você recupera metade do dano causado (nada, se estiver Amaldiçoado)."},
+]
+MAGIAS.extend(MAGIAS_C7)
 for _magia in MAGIAS:
     TECNICAS[_magia["id"]] = {"fonte": "pergaminho", **_magia}
 _IDS_MAGIAS = {m["id"] for m in MAGIAS}

@@ -15,7 +15,9 @@ ATTRS = {"forca": 14, "agilidade": 14, "vigor": 12, "percepcao": 14, "intelecto"
 TECNICA = {"tipo": "tecnica", "intencao": "tecnica", "circulo": 1}
 NOMES = ["Chuva de Brasa", "Escudo de Tinta", "Ponto Firme", "Passo do Rasgo", "Ponteiro Parado", "Aquarela Falsa",
          "Voz de Bronze", "Pergunta ao Eco", "Faísca de Limiar", "Grilhão de Geada", "Manto da Penumbra",
-         "Folhear o Amanhã", "Pele Emprestada", "Lacre do Avesso", "Peso do Poço"]
+         "Folhear o Amanhã", "Pele Emprestada", "Lacre do Avesso", "Peso do Poço",
+         # Fase C7
+         "Clarão do Lume", "Badalada", "Canção de Ninar", "Sopro de Peste", "Voz Doce", "Sede do Avesso"]
 
 
 def ficha(via="grimorio", deck=(), nivel=3, **extra):

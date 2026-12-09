@@ -292,3 +292,50 @@ Tudo só por história: nada disso vende na loja nem sai por Diamantes, e nenhum
 | Chefe com fase extra por marca | Vida e ataque a mais por marca, com teto (+30 de vida, +4 de ataque) | O motor não tem fases de chefe; a escalada dá o mesmo peso às escolhas sem mudar o combate. |
 | Moldura entregue como escolha | Entregue no fim do Ato V; a maldição só vale se o herói vestir | A recompensa de história é automática; vestir é a escolha. |
 
+## Fase C7: Referências Fase 3 (itens, habilidades e magias)
+
+Tudo testado no motor em `tests/test_referencias_fase3.py`.
+
+### Condições do SRD 5.2 que ganharam efeito
+
+| Condição | Efeito no motor |
+| --- | --- |
+| Amedrontado | Desvantagem em ataques e testes. |
+| Atordoado | Perde a próxima ação; quem o ataca tem vantagem. |
+| Cego | Ataca com desvantagem; quem o ataca tem vantagem. |
+| Enfeitiçado | Não ataca quem o enfeitiçou; o encanto quebra quando essa pessoa o fere. |
+| Incapacitado | Perde a próxima ação. |
+
+### Habilidades (6)
+
+| Id | Nome | Regra | Instrutor |
+| --- | --- | --- | --- |
+| `esquiva_instinto` | Esquiva por Instinto | Reação: um acerto inimigo entra com metade do dano. | Ilda (300) |
+| `segundo_folego` | Segundo Fôlego | Cura 1d10 + nível, uma vez por descanso longo. | Tomé (250) |
+| `teimosia` | Teimosia do Vivo | Cai a 1 PV em vez de 0, uma vez por descanso longo. | Irmã Cendra (300) |
+| `faro` | Faro de Rastro | Vantagem em Sobrevivência, Percepção e Investigação para seguir rastros. | Ilda (200) |
+| `golpe_no_folego` | Golpe no Fôlego | No acerto, salvaguarda de Vigor ou Atordoado. Uma vez por missão. | Tomé (300) |
+| `mira_paciente` | Mira Paciente | Gasta a rodada; o próximo tiro tem vantagem e +2 no dano. | Cartógrafo (250) |
+
+### Magias (6, em pergaminho na loja)
+
+| Id | Nome | Via | Círculo | Efeito |
+| --- | --- | --- | --- | --- |
+| `magia_clarao` | Clarão do Lume | Fé | 1 | Salvaguarda de Vigor ou Cego (até 2 rodadas). |
+| `magia_badalada` | Badalada | Aura | 2 | Salvaguarda de Vigor ou 2d6 de trovão e Atordoado. Uma vez por missão. |
+| `magia_cancao_ninar` | Canção de Ninar | Grimório | 2 | Até 3 alvos: salvaguarda de Essência ou Incapacitado. Sem dano. |
+| `magia_sopro_peste` | Sopro de Peste | Sangue | 1 | Salvaguarda de Vigor ou 1d6 de veneno e Envenenado (até 3 rodadas). |
+| `magia_voz_doce` | Voz Doce | Rancor | 1 | Salvaguarda de Essência ou Enfeitiçado (até 3 rodadas). |
+| `magia_sede_avesso` | Sede do Avesso | Sangue | 2 | Ataque necrótico; cura metade do dano (nada se Amaldiçoado). |
+
+### Itens
+
+| Tipo | Itens | Regra |
+| --- | --- | --- |
+| Armadura (SRD 5.2) | Acolchoada (leve 11), Brunea (média 14), Cota de anéis (pesada 14), Talas (pesada 17, Força 15) | Todas com desvantagem em Furtividade, como no SRD. Preço do SRD. |
+| Acessório | Anel de resistência ao frio, Anel de resistência ao veneno, Broche do Anteparo (resistência a energia), Pingente do Batedor (+2 Sobrevivência), Lente de Relojoeiro (+2 Investigação), Fita da Promessa (+1 salvaguarda de Essência) | Um efeito cada; a raridade não multiplica nada. |
+| Material | Lingote de Ferro Velho, Meada de Fio de Cobre, Pó de Vidro do Rasgo, Cinza Assentada, Resina de Aquarela, Areia de Ampulheta | Um material na mochila paga a Forja do Preço no lugar das Runas ou dos PV máximos. Todos valem o mesmo. 15 Runas na aba Alquimia. |
+| Livro | Os 6 pergaminhos das magias acima | Estudar revela a magia, como os outros pergaminhos. |
+
+**Arte:** os itens e pergaminhos novos usam, por enquanto, a gravura de um item parecido (mapa em `static/arte-ia.js`). A aba "Poções" da loja passou a se chamar "Alquimia", porque agora vende também os materiais.
+

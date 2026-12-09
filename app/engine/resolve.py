@@ -808,6 +808,7 @@ def _source_action(character, world: dict, sheet: dict, folded: str, action: str
     return None
 
 
+TRACK_WORDS = r"\b(rastr\w*|pegadas?|pistas? no chao|trilha|farej\w*|sigo (o|a|as|os)\b)"
 MONEY_WORDS = r"\b(runas?|dinheiro|pago|pagar|pagamento|suborn\w*|ouro|moedas?|preco|negocio|lucro|comissao|recompensa)\b"
 
 
@@ -821,6 +822,9 @@ def _skill_advantage(character, world: dict, sheet: dict, intent: dict, folded: 
     if habs.tem(sheet, "labia") and intent.get("pericia") in {"persuasao", "enganacao"} and re.search(MONEY_WORDS, folded):
         intent["vantagem"] = "vantagem"
         lines.append("Língua de Mercador: dinheiro na conversa, vantagem.")
+    if habs.tem(sheet, "faro") and intent.get("pericia") in {"sobrevivencia", "percepcao", "investigacao"} and re.search(TRACK_WORDS, folded):
+        intent["vantagem"] = "vantagem"
+        lines.append("Faro de Rastro: vantagem para seguir o rastro.")
     if habs.tem(sheet, "fuga") and (intent.get("intencao") == "fugir" or re.search(r"\b(fujo|fugir|escapo|escapar)\b", folded)):
         intent["vantagem"] = "vantagem"
         lines.append("Pés de Corredor: vantagem para fugir.")
@@ -914,6 +918,21 @@ def _skill_action(character, world: dict, sheet: dict, folded: str, action: str,
         world["golpeCarregado"] = True
         lines = ["💪 Golpe Pleno: você gasta a rodada carregando. O primeiro acerto da próxima rodada causa dano dobrado."]
         lines.extend(_enemy_turn(character, world, sheet, seed + "|carga", mode, profile))
+        return lines
+    if re.search(r"\bsegundo folego\b|\b(recupero|retomo|tomo) (o )?folego\b", folded) and habs.tem(sheet, "segundo_folego"):
+        if not usos.gastar(world, sheet, "hab:segundo_folego", 1, "descanso_longo"):
+            return ["Segundo Fôlego já foi usado. Volta no descanso longo."]
+        anotar(seed + "|segundo_folego", nome="Segundo Fôlego")
+        cura = roll_die(roller(seed + "|segundo_folego"), 10) + int(sheet.get("nivel") or 1)
+        world["vida"] = min(int(world.get("vidaMax") or cura), int(world.get("vida") or 0) + cura)
+        lines = [f"🌬️ Segundo Fôlego: 1d10 + nível = {cura} PV. Vida {world['vida']}/{world['vidaMax']}."]
+        if _in_combat(world):
+            lines.extend(_enemy_turn(character, world, sheet, seed + "|folego", mode, profile))
+        return lines
+    if re.search(r"\bmira paciente\b|\bmiro com calma\b", folded) and habs.tem(sheet, "mira_paciente"):
+        world["miraPaciente"] = True
+        lines = ["🎯 Mira Paciente: você gasta a rodada mirando. O próximo ataque à distância tem vantagem e +2 no dano."]
+        lines.extend(_enemy_turn(character, world, sheet, seed + "|mira", mode, profile))
         return lines
     if re.search(r"\bbrado de ferro\b|\bprovoco\b", folded) and habs.tem(sheet, "provocar"):
         if not campaign:
@@ -1826,6 +1845,13 @@ def _attack(character, world, sheet, intent, seed, mode, profile, action: str = 
         notes.append(f"teto {_signed(attack_bonus_cap(level))}")
         flat = capped
     advantage, disadvantage = _merge_advantage(intent.get("vantagem") or "nenhuma", advantage, disadvantage)
+    aimed = bool(world.pop("miraPaciente", False)) and ranged
+    if aimed:
+        advantage = True
+        notes.append("mira paciente")
+    # Golpe no Fôlego (habilidade, Fase C7): o jogador anuncia; uma vez por missão.
+    breath_blow = (habs.tem(sheet, "golpe_no_folego") and re.search(r"\bgolpe no folego\b|\bno folego (dele|dela|do)\b", _fold(action))
+                   and usos.restantes(world, sheet, "hab:golpe_no_folego", 1, "missao") > 0)
 
     enemy, start_lines = _combat_target(world, intent, _fold(action))
     if enemy is None:
@@ -1917,9 +1943,27 @@ def _attack(character, world, sheet, intent, seed, mode, profile, action: str = 
                 world["golpeCarregado"] = False
                 damage *= 2
                 swing_notes.append("golpe pleno: dano dobrado")
+            if aimed and swing == 0:
+                damage += 2
+                swing_notes.append("mira paciente +2")
             damage = apply_resistance(damage, dmg_type, target)
             swing_notes.extend(filter(None, [resistance_note(dmg_type, target)]))
             target["vida"] = max(0, int(target.get("vida") or 0) - damage)
+            if damage > 0 and cond.quebra_encanto(target, str(world.get("heroiChave") or "heroi")):
+                swing_notes.append("o encanto quebra")
+            if breath_blow and swing == 0 and target["vida"] > 0:
+                usos.gastar(world, sheet, "hab:golpe_no_folego", 1, "missao")
+                from app.engine.combat import enemy_save_bonus
+
+                dc_breath = 8 + proficiency_bonus(sheet) + modifier(character.attributes.get(ability, 10))
+                anotar(f"{swing_seed}|folego", nome=str(target.get("nome") or "o inimigo"))
+                _sd, save_used, _sm = roll_d20(roller(f"{swing_seed}|folego"), False, False)
+                save_total = save_used + enemy_save_bonus(target, "vigor")
+                if save_total >= dc_breath:
+                    swing_notes.append(f"golpe no fôlego: resiste ({save_total} vs CD {dc_breath})")
+                else:
+                    cond.aplicar(target, "atordoado", 1)
+                    swing_notes.append(f"golpe no fôlego: atordoado ({save_total} vs CD {dc_breath})")
             total_damage += damage
             if released and dmg_type == "contundente" and target["vida"] > 0 and not cond.tem(target, "caido"):
                 cond.aplicar(target, "caido", 1)
@@ -2226,7 +2270,7 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
             linhas.append(head + " — resiste.")
         else:
             rounds = int(efeito.get("rodadas") or 1)
-            cond.aplicar(enemy, efeito["condicao"], rounds, cd=dc if efeito.get("sair") else 0, salvar=str(efeito.get("sair") or ""), fonte="heroi",
+            cond.aplicar(enemy, efeito["condicao"], rounds, cd=dc if efeito.get("sair") else 0, salvar=str(efeito.get("sair") or ""), fonte=str(world.get("heroiChave") or "heroi"),
                          magica=True)
             linhas.append(head + f" — falha: fica {cond.nome(efeito['condicao']).lower()} ({rounds} rodada{'s' if rounds > 1 else ''}).")
             if tecnica and concentracao.pede(tecnica["id"]):
@@ -2246,10 +2290,18 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
         linhas.extend(technique_start)
         save_attr = str(efeito.get("salvar") or "agilidade")
         targets = [technique_target, *[e for e in _active_enemies(world) if e is not technique_target]][: int(efeito.get("alvos") or 3)]
-        rolls = [roll_die(rng, 6) for _ in range(dice_count)]
-        full = max(1, sum(rolls) + mod + affinity + marco_dano_t)
-        linhas.append(f"✨ Técnica ({rotulo}, {_preco_pe(cost)}, CD {dc}): área, {dice_count}d6 + {mod + marco_dano_t} = {full} {dmg_type}, salvaguarda de {ATTR_NAMES[save_attr]} para metade."
-                      + (f" {efeito['nota'][0].upper()}{efeito['nota'][1:]}." if efeito.get("nota") else ""))
+        no_damage = bool(efeito.get("semDano"))
+        if no_damage:
+            # Área sem dano (Canção de Ninar, Fase C7): só a condição em quem falha a salvaguarda.
+            full = 0
+            linhas.append(f"✨ Técnica ({rotulo}, {_preco_pe(cost)}, CD {dc}): área, salvaguarda de {ATTR_NAMES[save_attr]}; "
+                          f"quem falha fica {cond.nome(efeito['condicao']).lower()}."
+                          + (f" {efeito['nota'][0].upper()}{efeito['nota'][1:]}." if efeito.get("nota") else ""))
+        else:
+            rolls = [roll_die(rng, 6) for _ in range(dice_count)]
+            full = max(1, sum(rolls) + mod + affinity + marco_dano_t)
+            linhas.append(f"✨ Técnica ({rotulo}, {_preco_pe(cost)}, CD {dc}): área, {dice_count}d6 + {mod + marco_dano_t} = {full} {dmg_type}, salvaguarda de {ATTR_NAMES[save_attr]} para metade."
+                          + (f" {efeito['nota'][0].upper()}{efeito['nota'][1:]}." if efeito.get("nota") else ""))
         total_damage = 0
         for index, target in enumerate(targets):
             target["ativo"] = True
@@ -2264,9 +2316,12 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
             total_damage += amount
             extra = [resistance_note(dmg_type, target)]
             if not saved and efeito.get("condicao"):
-                cond.aplicar(target, efeito["condicao"], int(efeito.get("rodadas") or 1), fonte="heroi", magica=True)
+                cond.aplicar(target, efeito["condicao"], int(efeito.get("rodadas") or 1), fonte=str(world.get("heroiChave") or "heroi"), magica=True)
                 extra.append(cond.nome(efeito["condicao"]).lower())
             note = " · " + ", ".join(filter(None, extra)) if any(extra) else ""
+            if no_damage:
+                linhas.append(f"  {target.get('nome') or 'Alvo'}: {save_used} + {bonus} = {save_used + bonus} — {'resiste' if saved else 'falha'}{note}")
+                continue
             linhas.append(f"  {target.get('nome') or 'Alvo'}: {save_used} + {bonus} = {save_used + bonus} — {'metade' if saved else 'cheio'} · {amount} {dmg_type}{note}")
         linhas.extend(_recuo_rancor(world, sheet, via_id, used, seed, mode, profile))
         linhas.extend(_enemy_turn(character, world, sheet, seed + "|inimigos", mode, profile))
@@ -2290,6 +2345,12 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
         damage = apply_resistance(damage, dmg_type, enemy)
         side_notes.extend(filter(None, [resistance_note(dmg_type, enemy)]))
         enemy["vida"] = max(0, int(enemy.get("vida") or 0) - damage)
+        if efeito.get("dreno") and damage > 0:
+            # Sede do Avesso (Fase C7): cura metade do dano causado; quem não recebe cura não bebe.
+            bebe = damage // 2 if not cond.tem(world, "amaldicoado") else 0
+            if bebe:
+                world["vida"] = min(int(world.get("vidaMax") or bebe), int(world.get("vida") or 0) + bebe)
+                side_notes.append(f"dreno +{bebe} PV")
         # Técnica de ataque rola contra a CA do alvo; a CD da técnica só vale para salvaguardas.
         linhas.append(
             f"✨ Técnica ({rotulo}, {_preco_pe(cost)}): ataque {used} + {atk_bonus} = {total} contra CA {ac} — {'crítico' if crit else 'acerto'} · {damage} {dmg_type}"
@@ -2425,6 +2486,9 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
         if cond.consumir_acao(enemy):
             lines.append(f"⏸️ {name} perde a ação.")
             continue
+        if cond.nao_ataca(enemy, str(world.get("heroiChave") or "heroi")):
+            lines.append(f"💗 {name} está enfeitiçado e não ataca você.")
+            continue
         head = f"⚡ Ataque de oportunidade — {name}" if single_opportunity else f"🛡️ {name} ataca"
         # Só para a mesa de dados: quem rola este ataque (não muda nenhum número).
         anotar(f"{seed}|{index}", nome=str(name))
@@ -2468,6 +2532,7 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
         rolls = [roll_die(rng, sides) for _ in range(qtd * (2 if crit else 1))]
         raw = max(1, sum(rolls) + int(enemy.get("danoMod") or 2))
         damage = apply_resistance(raw, dmg_type, _character_resistances(sheet, world))
+        damage, halve_lines = _react_halve(world, sheet, damage)
         # A mesa mostra a conta inteira do dano: dados + modificador = total (e a resistência, se houver).
         anotar(f"{seed}|{index}", nome=str(name), dano={"mod": int(enemy.get("danoMod") or 2), "bruto": raw,
                                                         "final": damage, "tipo": dmg_type})
@@ -2479,6 +2544,9 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
             enemy["feriuHeroi"] = True
         tag = "crítico" if crit else "acerto"
         lines.append(f"{head}: {used} + {atk} = {total} vs CA {player_ac} — {tag} · {damage} {dmg_type}. Vida {world.get('vida')}/{world.get('vidaMax')}.")
+        lines.extend(halve_lines)
+        if world.pop("teimosiaAgora", False):
+            lines.append("🪨 Teimosia do Vivo: você fica de pé com 1 PV.")
         lines.extend(_conferir_concentracao(character, world, sheet, f"{seed}|concentracao|{index}"))
         lines.extend(_enemy_escape(enemy, f"{seed}|sair|{index}"))
     return lines
@@ -2661,6 +2729,21 @@ def _react_on_hit(world: dict, sheet: dict, total: int, player_ac: int) -> tuple
     price = f", -{cost} PE" if cost else ""
     what = f"+{effect['valor']} CA" if effect["tipo"] == "bonus_ca" else "previsto"
     return [f"↺ Reação: {reaction['nome']} ({what}{price}): o golpe não entra."], False
+
+
+def _react_halve(world: dict, sheet: dict, damage: int) -> tuple[int, list[str]]:
+    """Reação "ao_ser_atingido" do tipo metade_dano (Esquiva por Instinto): o golpe entra, com metade do dano."""
+    from app.engine import reacoes
+
+    if damage <= 1:
+        return damage, []
+    found = reacoes.disponivel(world, sheet, "ao_ser_atingido", tipo="metade_dano")
+    if not found:
+        return damage, []
+    key, reaction = found
+    reacoes.pagar(world, sheet, key, reaction)
+    metade = damage // 2
+    return metade, [f"↺ Reação: {reaction['nome']}: você gira o corpo e o golpe entra pela metade ({damage} → {metade})."]
 
 
 def _react_on_miss(character, world: dict, sheet: dict, enemy: dict, seed: str) -> list[str]:
@@ -2889,6 +2972,11 @@ def _apply_damage(world: dict, amount: int, *, mode: str, profile: str, crit: bo
         if sheet.get("traco") == "divida_com_fera" and not world.get("dividaFeraUsada"):
             world["dividaFeraUsada"] = True
             world["vida"] = 1
+            return
+        # Teimosia do Vivo (habilidade, Fase C7): uma vez por descanso longo, cai para 1 PV em vez de 0.
+        if habs.tem(sheet, "teimosia") and usos.gastar(world, sheet, "hab:teimosia", 1, "descanso_longo"):
+            world["vida"] = 1
+            world["teimosiaAgora"] = True
             return
     world["vida"] = 0
     # Cada queda abre uma rodada nova de testes contra a morte (antes um "estável" antigo sobrava
