@@ -104,6 +104,27 @@ def escuro(world: dict) -> bool:
     return ambiente(world).get("luz") == "escuro"
 
 
+def visao_no_escuro(sheet: dict | None) -> bool:
+    """Raças com Visão no escuro (texto da raça em app/catalog.py)."""
+    from app.catalog import RACES
+
+    raca = next((r for r in RACES if r["id"] == str((sheet or {}).get("racaId") or "")), None)
+    return bool(raca) and "visão no escuro" in str(raca.get("texto") or "").lower()
+
+
+def percepcao_pela_luz(world: dict, sheet: dict | None) -> str:
+    """Fase C9 (SRD 5.2, áreas obscurecidas): Percepção de quem depende da vista tem desvantagem na meia-luz,
+    na névoa e no escuro. Visão no escuro enxerga a meia-luz como claro e o escuro como meia-luz."""
+    from app.engine.npcs import ambiente
+
+    luz = str(ambiente(world).get("luz") or "claro")
+    if luz not in {"penumbra", "nevoa", "escuro"}:
+        return ""
+    if visao_no_escuro(sheet) and luz == "penumbra":
+        return ""
+    return {"penumbra": "meia-luz", "nevoa": "névoa", "escuro": "escuro"}[luz]
+
+
 def terreno_dificil(world: dict) -> bool:
     from app.engine.npcs import ambiente
 

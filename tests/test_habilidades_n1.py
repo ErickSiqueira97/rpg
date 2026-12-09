@@ -102,7 +102,7 @@ async def test_criacao_legada_tambem_recebe_marcos_nivel_1(client):
     sheet = response.json()["ficha"]
     assert sheet["classeId"] == "sombra"
     assert [m["habilidade"] for m in nivel1(sheet)] == [
-        "Especialização", "Golpe Oculto", "Selos",
+        "Especialização", "Golpe Oculto", "Selos", "Maestria de Arma",  # Maestria: automática desde a Fase C9
     ]
     pendente = {m["habilidade"]: m for m in nivel1(sheet)}["Especialização"]
     assert pendente["pendente"] is True
@@ -163,7 +163,7 @@ def test_migracao_completa_so_o_que_nao_depende_de_escolha(app):
     names = [m["habilidade"] for m in nivel1(carregado.sheet)]
     assert "Retomar Fôlego" in names
     assert "Estilo de Luta" not in names
-    assert "Maestria de Arma" not in names
+    assert "Maestria de Arma" in names  # Fase C9: a maestria vem da arma, não depende de escolha
     # Marcos de outros níveis preservados.
     assert any(m["nivel"] == 3 for m in carregado.sheet["marcosSaga"])
 

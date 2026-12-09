@@ -22,22 +22,22 @@ SLOT_NAMES = {
 EQUIPMENT = {
     "broquel": {"id": "broquel", "nome": "um broquel", "slot": "escudo", "bonusCA": 2},
     # Armas corpo a corpo (SRD 5.2). "categoria": simples ou marcial (proficiência por classe).
-    "espada_longa": {"id": "espada_longa", "nome": "uma espada longa", "slot": "arma", "categoria": "marcial", "dado": 8, "dadoVersatil": 10, "tipoDano": "cortante", "propriedades": ["versatil"]},
+    "espada_longa": {"id": "espada_longa", "nome": "uma espada longa", "slot": "arma", "categoria": "marcial", "dado": 8, "dadoVersatil": 10, "maestria": "enfraquecer", "tipoDano": "cortante", "propriedades": ["versatil"]},
     # Fase C8: o Montante (espada grande do SRD 5.2), 2d6. Pendente desde o PR #54.
-    "montante": {"id": "montante", "nome": "um montante", "slot": "arma", "categoria": "marcial", "dado": 6, "qtdDados": 2, "tipoDano": "cortante", "propriedades": ["duas_maos", "pesada"]},
-    "machado_grande": {"id": "machado_grande", "nome": "um machado grande", "slot": "arma", "categoria": "marcial", "dado": 12, "tipoDano": "cortante", "propriedades": ["duas_maos", "pesada"]},
-    "rapieira": {"id": "rapieira", "nome": "uma rapieira", "slot": "arma", "categoria": "marcial", "dado": 8, "tipoDano": "perfurante", "propriedades": ["acuidade"]},
-    "espada_curta": {"id": "espada_curta", "nome": "uma espada curta", "slot": "arma", "categoria": "marcial", "dado": 6, "tipoDano": "perfurante", "propriedades": ["acuidade", "leve"]},
-    "adaga": {"id": "adaga", "nome": "uma adaga", "slot": "arma", "categoria": "simples", "dado": 4, "tipoDano": "perfurante", "propriedades": ["acuidade", "leve", "arremesso"]},
-    "bordao": {"id": "bordao", "nome": "um bordão", "slot": "arma", "categoria": "simples", "dado": 6, "dadoVersatil": 8, "tipoDano": "contundente", "propriedades": ["versatil"]},
-    "maca": {"id": "maca", "nome": "uma maça", "slot": "arma", "categoria": "simples", "dado": 6, "tipoDano": "contundente", "propriedades": []},
+    "montante": {"id": "montante", "nome": "um montante", "slot": "arma", "categoria": "marcial", "dado": 6, "qtdDados": 2, "maestria": "raspao", "tipoDano": "cortante", "propriedades": ["duas_maos", "pesada"]},
+    "machado_grande": {"id": "machado_grande", "nome": "um machado grande", "slot": "arma", "categoria": "marcial", "dado": 12, "maestria": "trespassar", "tipoDano": "cortante", "propriedades": ["duas_maos", "pesada"]},
+    "rapieira": {"id": "rapieira", "nome": "uma rapieira", "slot": "arma", "categoria": "marcial", "dado": 8, "maestria": "acossar", "tipoDano": "perfurante", "propriedades": ["acuidade"]},
+    "espada_curta": {"id": "espada_curta", "nome": "uma espada curta", "slot": "arma", "categoria": "marcial", "dado": 6, "maestria": "acossar", "tipoDano": "perfurante", "propriedades": ["acuidade", "leve"]},
+    "adaga": {"id": "adaga", "nome": "uma adaga", "slot": "arma", "categoria": "simples", "dado": 4, "maestria": "corte_ligeiro", "tipoDano": "perfurante", "propriedades": ["acuidade", "leve", "arremesso"]},
+    "bordao": {"id": "bordao", "nome": "um bordão", "slot": "arma", "categoria": "simples", "dado": 6, "dadoVersatil": 8, "maestria": "derrubar", "tipoDano": "contundente", "propriedades": ["versatil"]},
+    "maca": {"id": "maca", "nome": "uma maça", "slot": "arma", "categoria": "simples", "dado": 6, "maestria": "enfraquecer", "tipoDano": "contundente", "propriedades": []},
     # Arma própria do Cozinheiro de Batalha (classe da casa): golpe de utensílio com acuidade.
-    "frigideira": {"id": "frigideira", "nome": "uma frigideira de ferro", "slot": "arma", "categoria": "simples", "dado": 6, "tipoDano": "contundente", "propriedades": ["acuidade"]},
+    "frigideira": {"id": "frigideira", "nome": "uma frigideira de ferro", "slot": "arma", "categoria": "simples", "dado": 6, "maestria": "enfraquecer", "tipoDano": "contundente", "propriedades": ["acuidade"]},
     # Armas à distância (SRD 5.2).
-    "arco_curto": {"id": "arco_curto", "nome": "um arco curto", "slot": "distancia", "categoria": "simples", "dado": 6, "tipoDano": "perfurante", "propriedades": ["duas_maos", "municao"]},
-    "arco_longo": {"id": "arco_longo", "nome": "um arco longo", "slot": "distancia", "categoria": "marcial", "dado": 8, "tipoDano": "perfurante", "propriedades": ["duas_maos", "municao", "pesada"]},
-    "besta_leve": {"id": "besta_leve", "nome": "uma besta leve", "slot": "distancia", "categoria": "simples", "dado": 8, "tipoDano": "perfurante", "propriedades": ["duas_maos", "municao"]},
-    "besta_pesada": {"id": "besta_pesada", "nome": "uma besta pesada", "slot": "distancia", "categoria": "marcial", "dado": 10, "tipoDano": "perfurante", "propriedades": ["duas_maos", "municao", "pesada"]},
+    "arco_curto": {"id": "arco_curto", "nome": "um arco curto", "slot": "distancia", "categoria": "simples", "dado": 6, "maestria": "acossar", "tipoDano": "perfurante", "propriedades": ["duas_maos", "municao"]},
+    "arco_longo": {"id": "arco_longo", "nome": "um arco longo", "slot": "distancia", "categoria": "marcial", "dado": 8, "maestria": "retardar", "tipoDano": "perfurante", "propriedades": ["duas_maos", "municao", "pesada"]},
+    "besta_leve": {"id": "besta_leve", "nome": "uma besta leve", "slot": "distancia", "categoria": "simples", "dado": 8, "maestria": "retardar", "tipoDano": "perfurante", "propriedades": ["duas_maos", "municao"]},
+    "besta_pesada": {"id": "besta_pesada", "nome": "uma besta pesada", "slot": "distancia", "categoria": "marcial", "dado": 10, "maestria": "empurrao", "tipoDano": "perfurante", "propriedades": ["duas_maos", "municao", "pesada"]},
     # Armaduras (SRD 5.2): CA base + Agilidade (leve: toda; média: até +2; pesada: nenhuma).
     # Furtividade com desvantagem e Força mínima como no SRD.
     "couro": {"id": "couro", "nome": "uma armadura de couro", "slot": "armadura", "tipoArmadura": "leve", "caBase": 11, "agiMax": None, "forcaMin": 0, "efeitos": []},
@@ -101,7 +101,7 @@ EQUIPMENT = {
     "fita_da_promessa": {"id": "fita_da_promessa", "nome": "a Fita da Promessa", "slot": "acessorio",
                          "efeitos": [{"tipo": "salvaguarda", "atributo": "essencia", "bonus": 1}]},
     "lamina_primeiro_rasgo": {"id": "lamina_primeiro_rasgo", "nome": "a Lâmina do Primeiro Rasgo", "slot": "arma",
-                              "categoria": "simples", "dado": 8, "tipoDano": "cortante", "propriedades": ["acuidade"],
+                              "categoria": "simples", "dado": 8, "maestria": "acossar", "tipoDano": "cortante", "propriedades": ["acuidade"],
                               "escala": True, "feito": "primeiro_rasgo"},
 }
 

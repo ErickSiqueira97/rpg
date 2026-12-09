@@ -32,6 +32,10 @@ ORIGENS = {
     "mascara": ("Teste de Enganação", "jogador"),
     "olho": ("Teste de Percepção", "jogador"),
     "concentracao": ("Concentração (Vigor)", "jogador"),
+    "trespassar": ("Trespassar", "jogador"),
+    "ligeiro": ("Corte Ligeiro", "jogador"),
+    "derrubar": ("Salvaguarda do inimigo", "inimigo"),
+    "viagem": ("Dia de viagem", "jogador"),
 }
 
 # Rolagens que nascem dentro de outra (reação do herói no turno do inimigo, eco aliado,
@@ -39,7 +43,7 @@ ORIGENS = {
 MARCADORES = ("aliados", "reacao", "sair", "area")
 
 # Ataques e técnicas rolam o d20 e depois o efeito no mesmo gerador: cada um vira um cartão.
-COM_FASES = {"ataque", "tecnica", "inimigos", "oportunidade", "reacao", "aliados"}
+COM_FASES = {"ataque", "tecnica", "inimigos", "oportunidade", "reacao", "aliados", "trespassar", "ligeiro"}
 
 NOMES_ATRIBUTO = {
     "forca": "Força", "agilidade": "Agilidade", "vigor": "Vigor",
@@ -94,6 +98,13 @@ def _rotular(origem: str, fase: str, nome: str, rolagem: dict) -> tuple[str, str
     if origem == "aliados":
         quem = nome or "aliado"
         return (f"Dano de {quem}" if efeito else f"Ataque de {quem}"), "aliado"
+    if origem in {"trespassar", "ligeiro"}:
+        golpe = ORIGENS[origem][0]
+        return (f"Dano extra ({golpe})" if efeito else golpe), "jogador"
+    if origem == "derrubar":
+        return (f"Salvaguarda de {nome}" if nome else "Salvaguarda do inimigo"), "inimigo"
+    if origem == "viagem":
+        return (f"Viagem: {nome}" if nome else "Dia de viagem"), "jogador"
     if origem in {"sair_inimigo", "area"}:
         return (f"Salvaguarda de {nome}" if nome else "Salvaguarda do inimigo"), "inimigo"
     if origem == "iniciativa":

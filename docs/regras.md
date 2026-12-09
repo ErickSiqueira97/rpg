@@ -662,3 +662,20 @@ Pelo plano de progressão, cada classe ganha um marco no nível 5 e outro no 9 (
 | Ídolo | **Voz Que Comanda**: +1 na CD das técnicas. | **Palco Aberto**: +2 em Persuasão, Atuação e Enganação. |
 | Cozinheiro de Batalha | **Tempero Certo**: +2 na cura das técnicas de cura. | **Panela Pesada**: +2 no dano de cada acerto com arma. |
 | Artífice | **Ferramenta Ajustada**: +1 nos ataques com arma. | **Blindagem de Oficina**: +1 na CA. |
+
+## Fase C9: Referências Fase 4 (maestrias, dados de vida e luz)
+
+- **Maestria de arma** (`app/engine/maestria.py`, SRD 5.2): espadachim, furioso, sentinela, caçador e sombra usam a maestria da arma equipada. Cada arma tem uma (campo `maestria` em `equipment.py`, mostrado no detalhe do item):
+  - Trespassar (machado grande): ao acertar, um golpe extra em outro inimigo ativo.
+  - Raspão (montante): ao errar, causa o modificador do atributo como dano.
+  - Corte Ligeiro (adaga): ao acertar, um golpe extra de 1 dado no mesmo alvo.
+  - Empurrão (besta pesada): ao acertar, o alvo recua e perde o ataque de oportunidade.
+  - Enfraquecer (espada longa, maça, frigideira): ao acertar, o alvo fica Enfraquecido (desvantagem no próximo ataque).
+  - Retardar (arcos e besta leve): ao acertar, o alvo fica Lento e não faz ataque de oportunidade.
+  - Derrubar (bordão): ao acertar, o alvo faz salvaguarda de Vigor (CD 8 + proficiência + modificador) ou fica Caído.
+  - Acossar (rapieira, espada curta, arco curto): ao acertar, o próximo ataque contra o mesmo alvo tem vantagem.
+  - A maestria só age no primeiro golpe da ação. As linhas dela aparecem com 🗡️ no resultado.
+- **Dados de vida no descanso curto**: "descanso curto gastando 2 dados" gasta até N dados (dX + Vigor cada). Sem número, o motor gasta só o necessário para encher a vida. A linha diz quantos restam.
+- **Luz e visão no escuro**: Percepção tem desvantagem em penumbra, névoa ou escuro. Quem tem visão no escuro (só o povo rochoso) ignora a penumbra. Cobertura e terreno difícil continuam como na Fase 1 (`tatica.py`).
+- **Mesa de dados**: os dados novos têm nome próprio no cartão: Trespassar, Corte Ligeiro e o "Dano extra", a "Salvaguarda de <inimigo>" do Derrubar (com a cor do inimigo) e "Viagem: <encontro>" nas travessias.
+- Testes: `tests/test_referencias_fase4.py`.
