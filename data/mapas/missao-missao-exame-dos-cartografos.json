@@ -1,0 +1,39 @@
+{
+  "id": "missao-missao-exame-dos-cartografos",
+  "roteiroId": "missao-exame-dos-cartografos",
+  "lugar": "Vale da Tinta Molhada",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Vale da Tinta Molhada",
+    "x": 500,
+    "y": 80,
+    "titulo": "Tenda do exame"
+  },
+  "objetivos": [
+    {
+      "marco": "examinadoraDescoberta",
+      "subtitulo": "Mirante do vale",
+      "x": 300,
+      "y": 260,
+      "pendente": "Descobrir por que os candidatos com dom são reprovados"
+    },
+    {
+      "marco": "sentinelaDeTintaSuperada",
+      "subtitulo": "Rio do vale",
+      "x": 660,
+      "y": 420,
+      "pendente": "Passar pela Sentinela de Tinta Fresca"
+    },
+    {
+      "marco": "destinoDaExaminadora",
+      "subtitulo": "Tenda da Casa",
+      "x": 420,
+      "y": 620,
+      "pendente": "Decidir o destino da examinadora"
+    }
+  ]
+}

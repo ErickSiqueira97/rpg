@@ -93,6 +93,7 @@ _PREVISTAS: dict[str, str] = {
     # Fase C10: arcos restantes das Referências, um por PR.
     "missao-estalagem-nomes-riscados": "missao-estalagem-nomes-riscados.webp",
     "missao-correio-que-entrega-ontem": "missao-correio-que-entrega-ontem.webp",
+    "missao-exame-dos-cartografos": "missao-exame-dos-cartografos.webp",
     # Fase D4: a Prova, os contratos e as rotinas da Guilda, cada um com a sua pintura.
     "prova-da-guilda": "prova-da-guilda.webp",
     **{c: f"{c}.webp" for c in (
