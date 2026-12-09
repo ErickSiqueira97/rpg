@@ -580,7 +580,7 @@ def _resolve_action(
         res["linhas"] = [turno.recusa(world, "acao")]
         res["vezDoInimigo"] = True
     elif intent.get("intencao") in {"descansar_curto", "descanso_curto"} or "descanso curto" in folded:
-        res = _short_rest(character, world, sheet, mode)
+        res = _short_rest(character, world, sheet, mode, folded)
     elif intent.get("intencao") in {"descansar_longo", "descanso_longo"} or "descanso longo" in folded:
         res = _long_rest(character, world, sheet, mode, now)
     elif intent.get("intencao") in {"ativar_transformacao", "transformar"} or re.search(
@@ -1127,7 +1127,8 @@ def _maybe_move(character, world: dict, sheet: dict, intent: dict, folded: str, 
     world["zona"] = target
     lines = [f"Zona: {before} → {target}.", *tatica.ao_mudar_de_zona(world)]
     disengage = "desengaj" in folded or intent.get("intencao") == "desengajar" or habs.tem(sheet, "fuga")
-    living = _active_enemies(world)
+    # Retardar (maestria, Fase C9): inimigo Lento não acompanha quem sai do corpo a corpo.
+    living = [e for e in _active_enemies(world) if not cond.tem(e, "lento")]
     if living and opportunity(before, target, disengage):
         lines.extend(_enemy_turn(character, world, sheet, seed + "|oportunidade", mode, profile, single_opportunity=True))
     return lines
@@ -1364,6 +1365,11 @@ def _bonus_and_sides(character, sheet: dict, world: dict, *, kind: str, ability:
     advantage = False
     disadvantage = False
     conditions = set(world.get("condicoes") or [])
+    if kind == "pericia" and skill == "percepcao":
+        pouca_luz = tatica.percepcao_pela_luz(world, sheet)
+        if pouca_luz:
+            disadvantage = True
+            notes.append(f"{pouca_luz}: desvantagem para ver")
     # Condições do herói: registro único em app/engine/condicoes.py.
     cond_adv, cond_dis, cond_notes = cond.lados_proprios(world, kind)
     advantage = advantage or cond_adv
@@ -1851,6 +1857,11 @@ def _attack(character, world, sheet, intent, seed, mode, profile, action: str = 
     from app.engine.combat import weapon_dice_count
 
     weapon_dice = weapon_dice_count(world, zone)
+    from app.engine import maestria
+    from app.engine.combat import equipped_weapon
+
+    # Maestria de arma (Fase C9, SRD 5.2): a propriedade da arma equipada, uma vez por ação.
+    mastery = maestria.ativa(sheet, equipped_weapon(world, zone)) if sides else ""
     if sheet.get("traco") == "membro_de_aco":
         if not sides:
             sides = 6  # Membro de Aço: golpe desarmado 1d6 (app/catalog.py)
@@ -1947,7 +1958,10 @@ def _attack(character, world, sheet, intent, seed, mode, profile, action: str = 
         # Condições do alvo (caído, impedido, molhado...) dão vantagem ou desvantagem a quem ataca.
         vs_adv, vs_dis, vs_notes = cond.lados_contra(target, dano=dmg_type, corpo=not ranged)
         swing_notes = [note for note in vs_notes if note not in notes]
-        dice, used, modo = _roll_d20_for(sheet, rng, advantage or vs_adv, disadvantage or vs_dis)
+        vexed = maestria.vantagem_acossar(world, _enemy_key(target))
+        if vexed:
+            swing_notes.append("acossar: vantagem")
+        dice, used, modo = _roll_d20_for(sheet, rng, advantage or vs_adv or vexed, disadvantage or vs_dis)
         insp_line = None
         if swing == 0 and _wants_inspiration(action, intent):
             used, insp_line = _spend_inspiration(sheet, seed, used, advantage, disadvantage)
@@ -2031,6 +2045,14 @@ def _attack(character, world, sheet, intent, seed, mode, profile, action: str = 
             linhas[-1] += " · " + ", ".join(swing_notes)
         if insp_line:
             linhas.append(insp_line)
+        if mastery and swing == 0:
+            ability_mod = modifier(character.attributes.get(ability, 10))
+            if hit:
+                linhas.extend(f"🗡️ {texto}" for texto in maestria.no_acerto(
+                    mastery, world=world, alvo=target, outros=_active_enemies(world), seed=swing_seed, ataque=flat,
+                    lados=sides, dados=weapon_dice, cd=8 + proficiency_bonus(sheet) + ability_mod, chave_alvo=_enemy_key(target)))
+            else:
+                linhas.extend(f"🗡️ {texto}" for texto in maestria.no_erro(mastery, target, ability_mod))
         if fumble and sheet.get("traco") == "membro_de_aco":
             world["membroTravado"] = True
             linhas.append("Prótese travou no 1 natural.")
@@ -2499,6 +2521,9 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
     if single_opportunity:
         # Reação: no máximo 1 ataque de oportunidade por rodada.
         if world.get("oportunidadeUsada"):
+            return []
+        living = [e for e in living if not cond.tem(e, "lento")]
+        if not living:
             return []
         world["oportunidadeUsada"] = True
         targets = living[:1]
@@ -3278,19 +3303,40 @@ def levantar_se_estavel(world: dict) -> str:
     return "🩹 Estável e fora de perigo: você se levanta com 1 PV (sem Inconsciente e Caído)."
 
 
-def _short_rest(character, world, sheet, mode) -> dict:
+_NUMEROS = {"um": 1, "uma": 1, "dois": 2, "duas": 2, "tres": 3, "quatro": 4, "cinco": 5, "seis": 6, "sete": 7,
+            "oito": 8, "nove": 9, "dez": 10, "todos": 20, "todas": 20}
+
+
+def _dados_pedidos(folded: str) -> int:
+    """Quantos dados de vida o jogador quer gastar ("gasto 3 dados de vida", "dois dados"). Sem número: 1."""
+    found = re.search(r"\b(\d{1,2}|" + "|".join(_NUMEROS) + r")\s+(os\s+)?dados?(\s+de\s+vida)?\b", folded)
+    if not found:
+        return 1
+    valor = found.group(1)
+    return max(1, int(valor) if valor.isdigit() else _NUMEROS[valor])
+
+
+def _short_rest(character, world, sheet, mode, folded: str = "") -> dict:
     if mode != "saga" and world.get("descansoCurto"):
         linha = "Descanso curto recusado: a missão já teve um."
         return {"linhas": [linha], "rolagem": None, "mundo": world, "sheet": sheet}
     world["descansoCurto"] = True
     dice = int(world.get("dadosVida") if world.get("dadosVida") is not None else sheet.get("dadosVidaMax") or 1)
     healed = 0
-    if dice > 0 and int(world.get("vida") or 0) < int(world.get("vidaMax") or 1):
-        sides = int(sheet.get("dado") or 8)
-        rng = roller(str(world.get("idRolagem") or "descanso") + "|curto")
-        healed = max(1, roll_die(rng, sides) + modifier(character.attributes.get("vigor", 10)))
-        world["vida"] = min(int(world["vidaMax"]), int(world["vida"]) + healed)
-        world["dadosVida"] = dice - 1
+    spent = 0
+    # Dados de vida (SRD 5.2, Fase C9): o jogador escolhe quantos gastar; cada um cura 1 dado da classe + Vigor
+    # (mínimo 1). Para de gastar quando a vida enche: dado que não cura nada não sai da reserva.
+    wanted = _dados_pedidos(folded)
+    sides = int(sheet.get("dado") or 8)
+    rest_seed = str(world.get("idRolagem") or "descanso") + "|curto"
+    rng = roller(rest_seed)
+    anotar(rest_seed, nome="Dados de vida")
+    while spent < min(wanted, dice) and int(world.get("vida") or 0) < int(world.get("vidaMax") or 1):
+        cura = max(1, roll_die(rng, sides) + modifier(character.attributes.get("vigor", 10)))
+        world["vida"] = min(int(world["vidaMax"]), int(world["vida"]) + cura)
+        healed += cura
+        spent += 1
+    world["dadosVida"] = dice - spent
     reserva = sheet.get("reserva")
     pe = int(world.get("pe") if world.get("pe") is not None else world.get("energia") or 0)
     pe_max = int(world.get("peMax") or sheet.get("peMax") or 0)
@@ -3308,7 +3354,8 @@ def _short_rest(character, world, sheet, mode) -> dict:
             _sync_pe(world, sheet, pe + regain)
             world["recuperacaoArcanaUsos"] = used + 1
             world["recuperacaoArcana"] = True
-    linha = f"Descanso curto. Recupera {healed} PV. Vida {world['vida']}/{world['vidaMax']}. PE {world.get('pe', 0)}/{pe_max}."
+    gasto = f" com {spent} dado{'s' if spent != 1 else ''} de vida (d{sides} + Vigor cada; restam {world['dadosVida']})" if spent else ""
+    linha = f"Descanso curto{gasto}. Recupera {healed} PV. Vida {world['vida']}/{world['vidaMax']}. PE {world.get('pe', 0)}/{pe_max}."
     return {"linhas": [linha], "rolagem": None, "mundo": world, "sheet": sheet}
 
 

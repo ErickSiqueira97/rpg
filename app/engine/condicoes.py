@@ -64,6 +64,11 @@ CONDICOES: dict[str, dict] = {
                 "descricao": "Ataques elétricos e de frio têm vantagem contra ele."},
     "provocado": {"nome": "Provocado", "descricao": "Desvantagem em ataques contra quem não for a fonte da provocação."},
     "sem_acao": {"nome": "Sem ação", "perdeAcao": True, "descricao": "Perde a próxima ação."},
+    # Fase C9: as maestrias de arma Enfraquecer (Sap) e Retardar (Slow) do SRD 5.2.
+    "enfraquecido": {"nome": "Enfraquecido", "ataque": "desvantagem", "nota": "enfraquecido",
+                     "descricao": "Desvantagem no próximo ataque."},
+    "lento": {"nome": "Lento", "semMovimento": True,
+              "descricao": "Não acompanha: quem sai do corpo a corpo dele não leva ataque de oportunidade."},
 }
 
 NOVAS = ("impedido", "desorientado", "escondido", "exausto", "amaldicoado", "molhado", "provocado", "sem_acao")

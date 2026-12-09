@@ -743,6 +743,8 @@ def format_sheet(character: Character) -> str:
             item
             for item in (sheet.get("marcosSaga") or [])
             if int(item.get("nivel") or 0) == 1 and isinstance(item, dict)
+            # A Maestria de Arma já tem mecânica no motor (Fase C9): não entra na lista "sem mecânica".
+            and item.get("habilidade") != "Maestria de Arma"
         ]
         if marks:
             lines.append(
