@@ -1,0 +1,39 @@
+{
+  "id": "missao-missao-correio-que-entrega-ontem",
+  "roteiroId": "missao-correio-que-entrega-ontem",
+  "lugar": "Rua do Sino Torto",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Rua do Sino Torto",
+    "x": 500,
+    "y": 80,
+    "titulo": "Balcão do correio"
+  },
+  "objetivos": [
+    {
+      "marco": "caixaDescoberta",
+      "subtitulo": "Fundos do correio",
+      "x": 300,
+      "y": 260,
+      "pendente": "Descobrir quem manda as cartas ao passado"
+    },
+    {
+      "marco": "mastimSuperado",
+      "subtitulo": "Sala da mala",
+      "x": 660,
+      "y": 420,
+      "pendente": "Passar pelo Mastim do Carimbo"
+    },
+    {
+      "marco": "destinoDasCartas",
+      "subtitulo": "Caixa velha",
+      "x": 420,
+      "y": 620,
+      "pendente": "Decidir o destino das cartas ao passado"
+    }
+  ]
+}
