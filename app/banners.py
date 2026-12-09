@@ -80,6 +80,8 @@ _PREVISTAS: dict[str, str] = {
     **{f"grupo-leilao-{n}": f"grupo-leilao-{n}.webp" for n in range(1, 3)},
     "grupo-cacada-cervo": "grupo-cacada-cervo.webp",
     **{f"grupo-cacada-{n}": f"grupo-cacada-{n}.webp" for n in range(1, 3)},
+    "grupo-cerco-bastiao": "grupo-cerco-bastiao.webp",
+    **{f"grupo-bastiao-{n}": f"grupo-bastiao-{n}.webp" for n in range(1, 4)},
     # Fase D4: a Prova, os contratos e as rotinas da Guilda, cada um com a sua pintura.
     "prova-da-guilda": "prova-da-guilda.webp",
     **{c: f"{c}.webp" for c in (

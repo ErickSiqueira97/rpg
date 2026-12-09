@@ -32,6 +32,12 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 - [ ] 3 campanhas em grupo novas.
   - [x] "O Leilão da Casa Ponteiro" (rank C, nível 6, 2 noites) — PR #86.
   - [x] "A Caçada do Cervo de Vidro" (rank B, nível 9, 2 noites) — PR #87.
+  - [x] Saga 4 "O Cerco de Urdume" (rank C, níveis 5 a 8) — PR #PRNUM.
+  - [x] Saga 5 "A Coroa de Ferrugem" (rank B, níveis 8 a 11) — PR #PRNUM5.
+  - [x] Saga 6 "O Herdeiro da Areia Lenta" (rank A, níveis 11 a 14) — PR #PRNUM6.
+  - [x] Saga 7 "As Seis Eras de Véspera" (rank A, níveis 14 a 17) — PR #PRNUM7.
+- [x] 3 campanhas em grupo novas.
+  - [x] "O Cerco do Bastião Cinzento" (rank A, nível 13, 3 noites) — PR #88.
 - [x] 14 contratos novos da Guilda, além dos contratos de rotina: 9 no PR #65 (de E até A) e 5 no PR #79 (2 B, 2 A e 1 S). O rank S ficou alcançável.
 - [x] Contratos de rotina: 120 contratos (4 modelos × 5 lugares × 6 ranks) em `app/rotina.py`, 3 por dia no quadro de cada herói, meio XP e meias Runas, só os 3 primeiros do dia pagam, sem contar para o rank — PR #64.
 - [x] Técnicas dos círculos altos: 3, 4 e 5 em cada Via e na Energia (30 técnicas; o teto do jogo é o círculo 5, não o 9) — PR #67.

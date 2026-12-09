@@ -19,6 +19,7 @@ from app.mapas import objetivo_do_marco
 NOVAS = {
     "grupo-leilao-ponteiro": ("C", 6, 2, "mascara_de_lance", "Autômato dos Lances", 40),
     "grupo-cacada-cervo": ("B", 9, 2, "apito_de_vidro", "Loba de Aguada", 56),
+    "grupo-cerco-bastiao": ("A", 13, 3, "flamula_bastiao", "Batedor de Cinza", 70),
 }
 MAR = ("mar", "mares", "mare", "porto", "navio", "naufragio", "pirata", "ancora", "cardume", "convés", "conves", "marujo")
 

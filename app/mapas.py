@@ -93,6 +93,15 @@ OBJETIVOS_SEM_MAPA = {
     ("grupo-cacada-2", "redesCortadas"): "Cortar as redes dos caçadores numa frente",
     ("grupo-cacada-2", "mercadorSuperado"): "Superar o Mercador Desbotado",
     ("grupo-cacada-2", "destinoDoCervo"): "Decidir o destino do Cervo de Vidro",
+    ("grupo-bastiao-1", "vendaDescoberta"): "Descobrir quem vendeu o forte",
+    ("grupo-bastiao-1", "batedorSuperado"): "Superar o Batedor de Cinza",
+    ("grupo-bastiao-1", "destinoDoMapa"): "Decidir o destino do mapa da cisterna",
+    ("grupo-bastiao-2", "muroFechado"): "Fechar a brecha no muro",
+    ("grupo-bastiao-2", "arieteSuperado"): "Superar o Aríete Vivo",
+    ("grupo-bastiao-2", "destinoDosPrisioneiros"): "Decidir o destino dos prisioneiros",
+    ("grupo-bastiao-3", "amanhecerAlcancado"): "Segurar o forte até o amanhecer",
+    ("grupo-bastiao-3", "alferesSuperado"): "Superar o Alferes Queimado",
+    ("grupo-bastiao-3", "destinoDoEstandarte"): "Decidir o destino do estandarte da horda",
 }
 
 
