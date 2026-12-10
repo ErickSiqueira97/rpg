@@ -107,6 +107,7 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 
 ### 5f. Reteste do ajuste de 10/12 (main 8ebd844)
 - [x] 01: Técnicas no computador com a coluna dos heróis ao lado (como Mochila e Missão), cartão do herói inteiro e menos de 2 telas com 15 técnicas; no celular, uma seta de voltar só — PR #115.
+- [x] 02: Prova da Guilda com um aviso só por tela (o "Fazer a Prova" da faixa da Guilda; a aba Missão só remete a ele e o "Próximo passo" sai no computador), "Detalhes" acima do CTA fixo no celular, "Continuar: …" em 1 linha e "Continuar missão" quando a mesma missão já começou (mesmo só com a abertura) — PR #116.
 
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
 - [x] Fase C1: Bestiário — PR #78:

@@ -1,7 +1,7 @@
 // Reteste de 10/12/2026, prompt 04: Missão no computador e as sobras.
 //   1. Hub → Missão em 1440×900: no máximo 2 telas; chips de rank; as bloqueadas num grupo só, recolhido; uma linha
 //      da grade + "Ver mais N". No celular, o carrossel com todos os cartões e sem filtro;
-//   2. Preparar missão sem repetir o herói, e um aviso só da Prova (a faixa da Guilda sai da aba Missão);
+//   2. Preparar missão sem repetir o herói, e um aviso só da Prova (o botão é o da faixa da Guilda);
 //   3. Treino contra bot: rótulos que dizem a diferença ("com XP" / "sem XP");
 //   4. Campanha no computador: seletor Abrir sala | Entrar com código | Minhas mesas, uma linha de cartões + "Ver todas";
 //   5. Saga no celular: nenhuma faixa vazia maior que 20% da tela (o "Enquanto isso" ocupa o espaço);
@@ -84,7 +84,8 @@ const tela = (p, t) => p.evaluate((x) => document.querySelector("#tela-tab-" + x
   ok(m.visBloqueadas === 0 && /^Ver \d+ bloqueadas?/.test(m.blq), `1440x900 bloqueadas recolhidas num grupo só ("${m.blq}")`);
   ok(m.vis >= 1 && m.vis <= 4, `1440x900 uma linha de cartões (${m.vis} à vista)${m.mais ? ' + "' + m.mais + '"' : ""}`);
   ok(!m.prepRepete, "1440x900 Preparar missão não repete nome, nível, classe, raça e XP do herói");
-  ok(!m.faixaGuilda && m.irAProva === 1, `1440x900 um aviso só da Prova (faixa da Guilda ${m.faixaGuilda ? "à vista" : "fora"}, ${m.irAProva} botão de Prova)`);
+  // Reteste do ajuste de 10/12: o aviso único é a faixa da Guilda (com o botão); a lista só remete a ela.
+  ok(m.faixaGuilda && m.irAProva === 1, `1440x900 um aviso só da Prova (faixa da Guilda ${m.faixaGuilda ? "à vista" : "fora"}, ${m.irAProva} botão de Prova)`);
   await p.screenshot({ path: `${out}/missao-1440.png`, fullPage: true });
   // Ver as bloqueadas e filtrar por "Todas".
   await p.evaluate(() => document.querySelector("#prep-catalogo .missao-ver-bloqueadas").click()); await p.waitForTimeout(300);

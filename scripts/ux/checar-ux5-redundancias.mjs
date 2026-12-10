@@ -112,9 +112,12 @@ for (const [w, h] of TAMANHOS) {
     botoesNoCartao: [...document.querySelectorAll("#prep-catalogo .carta-acao")].length,
     avisos: [...document.querySelectorAll(".aviso-prova")].filter((x) => x.checkVisibility()).length,
     guildaIr: document.querySelector("#guilda-ir").checkVisibility(),
+    avisoBotao: [...document.querySelectorAll(".aviso-prova")].filter((x) => x.checkVisibility()).some((x) => x.querySelector("button")),
     cta: document.querySelector("#prep-iniciar").textContent,
   }));
-  ok(missao.botoesNoCartao === 0 && missao.avisos === 1 && !missao.guildaIr, `${tam} Missão: cartão só seleciona, 1 aviso da Prova, 1 CTA ("${missao.cta}")`);
+  // Reteste do ajuste de 10/12: o botão da Prova é o da faixa da Guilda; o aviso da Missão só remete a ele.
+  ok(missao.botoesNoCartao === 0 && missao.avisos === 1 && !missao.avisoBotao && missao.guildaIr,
+    `${tam} Missão: cartão só seleciona, 1 aviso da Prova (sem botão; o botão é o da faixa da Guilda), 1 CTA ("${missao.cta}")`);
 
   await tela("saga", () => document.querySelector("#tela-tab-saga").click());
   const sg = await p.evaluate(() => ({

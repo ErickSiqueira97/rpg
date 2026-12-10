@@ -1586,8 +1586,9 @@ body > .barra-superior .menu-conta[open] .avatar-conta { box-shadow: 0 0 0 3px c
 /* Logado, a Aparência abre pelo menu da conta: o "Aparência" solto da barra sai (era o 2º caminho). */
 body > .barra-superior:has(.menu-conta:not([hidden])) .aparencia > summary { display: none; }
 body > .barra-superior:has(.menu-conta:not([hidden])) .aparencia { order: 9; }
-/* No hub da Missão o aviso da Prova (no topo da lista) já leva à Prova: a faixa mostra só o rank. */
-#hub:has(#hub-tab-missao[aria-selected="true"]) #guilda-ir { display: none; }
+/* No hub da Missão, com rank, a faixa mostra só o rank (os contratos já estão na aba). Sem rank, o "Fazer a Prova"
+   da faixa é o único botão da Prova na tela (reteste do ajuste de 10/12): o aviso da lista só remete a ele. */
+#hub:has(#hub-tab-missao[aria-selected="true"]) #guilda-ir:not([data-prova="true"]) { display: none; }
 /* Sino de avisos no topo: sua vez e convites de duelo, grupo e amizade, numa lista só. */
 body > .barra-superior .avisos { position: relative; margin: 0; flex: none; }
 body > .barra-superior .avisos[hidden] { display: none; }
@@ -2429,11 +2430,10 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
   .gravura .tecnicas-hub .tec-mao-fila > * { scroll-snap-align: start; }
 }
 /* 2. Preparar missão sem repetir o herói: nome, nível, classe, raça e XP já estão no cabeçalho do hub, e o título
-   repete a aba (regra 7: fica só para leitor de tela). Com o aviso "Faça a Prova … + Ir à Prova" à vista, a faixa
-   "Guilda do Arremate · Sem rank" sai da aba Missão: um aviso só, com um botão só. */
+   repete a aba (regra 7: fica só para leitor de tela). O aviso da Prova da aba Missão não tem botão: remete à faixa
+   da Guilda, que fica (reteste do ajuste de 10/12, bloco 02 no fim deste arquivo). */
 #lobby #hub-painel-missao :is(#prep-resumo, #prep-atributos, #prep-xp) { display: none !important; }
 #lobby #hub-painel-missao > #prep-titulo { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-#lobby :has(> #guilda-faixa):has(#hub-painel-missao:not([hidden]) .aviso-prova[data-de="prep-catalogo"]) > #guilda-faixa { display: none; }
 /* 3. Treino contra bot: a diferença entre os dois botões, numa linha. */
 #duelos .treino-diferenca { margin: 0.4rem 0 0; font-size: 0.9rem; }
 
@@ -2503,3 +2503,31 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
 @media (max-width: 40rem) {
   #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) #hub .hub-voltar { display: none; }
 }
+
+/* =====================================================================
+   Reteste do ajuste de 10/12 · 02 — Prova com um aviso só e o CTA fixo
+   ===================================================================== */
+/* 1. Um aviso da Prova por tela. Na tela do herói ele é a faixa "Guilda do Arremate · Fazer a Prova". A aba
+   Missão só remete a ela (sem botão), e no computador o "Próximo passo" da coluna dos heróis sai quando diz o
+   mesmo (a faixa do herói está ao lado). No celular a lista de heróis é outra tela e o "Próximo passo" continua. */
+@media (min-width: 64rem) {
+  #lobby #tela-herois:has(#hub:not([hidden]) #guilda-faixa) #proximo-passo[data-prova="true"] { display: none; }
+}
+.aviso-prova[data-sem-botao="true"] { display: block; }
+.aviso-prova[data-sem-botao="true"] .aviso-prova-texto { margin: 0; }
+/* Sem o segundo botão, a frase fica logo abaixo da faixa, sem o vão do título escondido da preparação. */
+#lobby #hub-painel-missao:has(.aviso-prova[data-sem-botao="true"]) { margin-top: 0.25rem; }
+#lobby #hub-painel-missao:has(.aviso-prova[data-sem-botao="true"]) > #cidade-preparacao { margin-top: 0; padding-top: 0; }
+/* 2. Celular: o "Detalhes" do cartão da missão sobe para a capa, porque o "Preparar e iniciar" fixo cobria o pé do
+   cartão no topo da página (360×740: Detalhes em y=663–707, o botão em 605–649). Cartões com ação principal
+   (Jogar, Fazer a Prova) mantêm o par embaixo. */
+@media (max-width: 63.99rem) {
+  #lobby #prep-catalogo .carta-carrossel { position: relative; }
+  #lobby #prep-catalogo .carta-carrossel:has(.carta-acoes:not(:has(.carta-acao))) .carta-status { top: 3.7rem; }
+  #lobby #prep-catalogo .carta-acoes:not(:has(.carta-acao)) { position: absolute; top: 0.5rem; right: 0.5rem; z-index: 2; margin: 0; padding: 0; border: 0; }
+  #lobby #prep-catalogo .carta-acoes:not(:has(.carta-acao)) .carta-detalhes { --botao-altura: 2.75rem; min-height: 2.75rem; padding: 0 0.8rem;
+    background: color-mix(in srgb, var(--papel) 88%, transparent); box-shadow: 0 0.1rem 0.4rem rgb(0 0 0 / 25%); }
+}
+/* 3. Saga no celular: "Continuar: <aventura>" numa linha só, com reticências. */
+#lobby #saga-mais-continuar { display: block; max-width: 100%; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#lobby #saga-mais-continuar[hidden] { display: none; }

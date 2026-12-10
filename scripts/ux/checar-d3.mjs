@@ -84,7 +84,11 @@ for (const [w, h] of tamanhos) {
   await tela("saga", "saga", "#tela-saga", { "par do cartão": ["#tela-saga .carrossel-item[data-atual] .carta-acoes > button"] });
   await tela("aventuras", "aventuras", "#tela-aventuras", { "par do cartão": ["#tela-aventuras .carrossel-item[data-atual] .carta-acoes > button"] });
   if (!(await p.evaluate(() => document.querySelector("#tela-aventuras .carrossel")))) falha(onde + " aventuras", "Aventuras não virou carrossel");
-  await tela("grupo", "campanha", "#tela-grupo", { "par do cartão": ["#tela-grupo .carrossel-item[data-atual] .carta-acoes > button"] });
+  // Campanha bloqueada pelo rank (PR #113): o cartão só tem "Detalhes", e o caminho é o aviso único da Prova. O par
+  // "Abrir sala + Detalhes" só vale para cartão liberado.
+  await p.evaluate(() => document.querySelector("#tela-tab-grupo").click()); await p.waitForTimeout(1400);
+  const campBloq = await p.evaluate(() => !!document.querySelector('#tela-grupo .carrossel-item[data-atual] .carta-carrossel[data-status="bloqueada"]'));
+  await tela("grupo", "campanha", "#tela-grupo", campBloq ? {} : { "par do cartão": ["#tela-grupo .carrossel-item[data-atual] .carta-acoes > button"] });
   const campanha = await p.evaluate(() => {
     const titulo = document.querySelector("#tela-grupo .carrossel-item[data-atual] .carta-titulo");
     const criar = document.querySelector("#grupo-form button[type=submit]");

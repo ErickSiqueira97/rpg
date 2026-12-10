@@ -24,7 +24,8 @@ def test_missao_no_computador_tem_chips_de_rank_e_bloqueadas_recolhidas():
 
 def test_preparar_missao_nao_repete_o_heroi_e_tem_um_aviso_so():
     assert "#lobby #hub-painel-missao :is(#prep-resumo, #prep-atributos, #prep-xp) { display: none !important; }" in BLOCO
-    assert '.aviso-prova[data-de="prep-catalogo"]) > #guilda-faixa { display: none; }' in BLOCO
+    # Reteste do ajuste de 10/12: o aviso único é a faixa da Guilda; a lista só remete a ela (test_prova_um_aviso.py).
+    assert "> #guilda-faixa { display: none; }" not in BLOCO
 
 
 def test_treinar_e_arena_dizem_a_diferenca():
