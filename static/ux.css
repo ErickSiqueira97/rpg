@@ -2438,6 +2438,73 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
 #duelos .treino-diferenca { margin: 0.4rem 0 0; font-size: 0.9rem; }
 
 /* =====================================================================
+   Reteste do ajuste de 10/12 · 01 — Técnicas no computador
+   ===================================================================== */
+/* Antes, a partir de 75rem, a aba Técnicas desfazia as duas colunas do lobby: "Seus heróis" virava uma faixa
+   no topo, o cartão do herói ficava espremido e a página empilhava em ~3,5 telas. Agora a coluna dos heróis
+   fica igual à das abas Mochila e Missão, e só a coluna do herói se arruma em grade: mão, trilha e arquétipo
+   em cima (os poderes, fechados, embaixo da mão), a grade de técnicas larga no meio com o detalhe preso à
+   direita, e os mestres numa faixa de 3 que rola para o lado, na largura toda. */
+@media (min-width: 75rem) {
+  #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) { grid-template-columns: minmax(17rem, 21rem) minmax(0, 1fr); gap: 1.5rem; }
+  #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) .herois-fila { position: sticky; display: block; }
+  #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) .herois-fila > h2 { margin: revert; font-size: revert; }
+  #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) #personagens { display: grid; grid-template-columns: 1fr; overflow: visible; flex: none; }
+  #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) #personagens > .card-personagem { flex: none; }
+  #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) .herois-fila > p { margin: revert; }
+  #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) #hub { padding-left: 1.5rem; border-left: 1px solid var(--filete); border-top: 0; padding-top: 0; }
+  .gravura .tecnicas-hub .tec-colunas {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(16rem, 19rem);
+    grid-template-areas: "mao trilha det" "poderes arq det" "grade grade det" "mestres mestres mestres";
+    grid-template-rows: auto auto 1fr auto; gap: 1rem 1.25rem;
+  }
+  .gravura .tecnicas-hub :is(.tec-col-mao, .tec-col-centro) { display: contents; }
+  .gravura .tecnicas-hub .tec-mao { grid-area: mao; }
+  .gravura .tecnicas-hub .tec-trilha-sec { grid-area: trilha; }
+  .gravura .tecnicas-hub .tec-arquetipo { grid-area: arq; }
+  .gravura .tecnicas-hub :is(.tec-grade-sec, .tec-sem) { grid-area: grade; }
+  .gravura .tecnicas-hub .tec-mestres { grid-area: mestres; }
+  .gravura .tecnicas-hub .tec-poderes { grid-area: poderes; }
+  .gravura .tecnicas-hub .tec-col-detalhe { grid-area: det; align-self: start; }
+  .gravura .tecnicas-hub .tec-mao-fila { grid-template-columns: repeat(auto-fit, minmax(4.5rem, 1fr)); gap: 0.4rem; }
+  /* Aulas dos mestres em linhas curtas: nome e regra (1 linha, o resto no title) à esquerda, botão à direita. */
+  .gravura .tecnicas-hub .tec-mestres .tec-aula { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.5rem; }
+  .gravura .tecnicas-hub .tec-mestres .tec-aula-textos { display: flex; align-items: baseline; gap: 0.4rem; min-width: 0; }
+  .gravura .tecnicas-hub .tec-mestres .tec-aula-nome { flex: none; max-width: 100%; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gravura .tecnicas-hub .tec-mestres .tec-aula-regra { flex: 1 1 0; min-width: 0; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gravura .tecnicas-hub .tec-mestres .tec-aula { padding-block: 0.2rem; }
+  .gravura .tecnicas-hub .tec-mestres .tec-aula > .tec-treinar.tec-treinar { --botao-altura: 2.25rem; width: auto; min-width: 6.5rem; min-height: 2.25rem; margin: 0; padding-inline: 0.6rem; }
+  .gravura .tecnicas-hub .tec-mestres .tec-mestre-topo { margin-bottom: 0.2rem; }
+  .gravura .tecnicas-hub .tec-mestres .tec-retrato { width: 2.6rem; height: 3rem; }
+  .gravura .tecnicas-hub .tec-aulas-mais > summary { display: flex; align-items: center; min-height: 2.25rem; padding-top: 0.2rem; border-top: 1px dotted var(--filete); color: var(--carmim); cursor: pointer; font-size: 0.92rem; }
+  .gravura .tecnicas-hub .tec-aulas-mais > .tec-aulas { margin-top: 0; }
+  .gravura .tecnicas-hub .tec-col-mao .tec-mestres-lista { grid-auto-columns: calc((100cqi - 1.2rem) / 3); }
+  .gravura .tecnicas-hub .tec-poderes { align-self: start; }
+  .gravura .tecnicas-hub .tec-grade { grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); }
+  /* Busca e filtros numa linha só, em cima da grade. */
+  .gravura .tecnicas-hub .tec-grade-sec { grid-template-columns: minmax(10rem, 1fr) auto; align-items: center; column-gap: 0.75rem; }
+  .gravura .tecnicas-hub .tec-grade-sec > :not(.tec-busca, .tec-filtros) { grid-column: 1 / -1; }
+  .gravura .tecnicas-hub .tec-grade-sec > :is(.tec-busca, .tec-filtros) { margin-block: 0; min-width: 0; }
+  /* Menos ar no topo: ajuda, círculo e nível numa faixa curta, e o aviso das Runas numa linha só. */
+  #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) .tecnicas-ajuda { margin: 0.3rem 0 0; }
+  .gravura .tecnicas-hub .tec-hub { gap: 0.5rem; }
+  .gravura .tecnicas-hub .tec-hub > .tec-resumo { margin: 0; }
+  .gravura .tecnicas-hub .tec-aviso-runas { margin: 0.2rem 0 0.4rem; padding: 0.15rem 0.6rem; }
+  .gravura .tecnicas-hub .tec-aviso-runas .tec-ver-loja { --botao-altura: 1.9rem; min-height: 1.9rem; margin: 0 0 0 0.3rem; }
+  /* Cabeçalho dos mestres e aviso das Runas na mesma linha. */
+  .gravura .tecnicas-hub .tec-mestres { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.4rem 1rem; }
+  .gravura .tecnicas-hub .tec-mestres > .tec-cab { gap: 1rem; margin: 0; }
+  .gravura .tecnicas-hub .tec-mestres > :not(.tec-cab, .tec-aviso-runas) { grid-column: 1 / -1; }
+  .gravura .tecnicas-hub .tec-mestres > .tec-aviso-runas { margin: 0; }
+  .gravura .tecnicas-hub .tec-mestres .tec-mestre { padding: 0.45rem 0.6rem; }
+  .gravura .tecnicas-hub .tec-mestres .tec-aulas { margin-top: 0.2rem; }
+}
+/* Celular: uma seta de voltar só. O topo das Técnicas já traz "‹ nome do herói"; o "‹ Heróis" sai. */
+@media (max-width: 40rem) {
+  #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) #hub .hub-voltar { display: none; }
+}
+
+/* =====================================================================
    Reteste do ajuste de 10/12 · 02 — Prova com um aviso só e o CTA fixo
    ===================================================================== */
 /* 1. Um aviso da Prova por tela. Na tela do herói ele é a faixa "Guilda do Arremate · Fazer a Prova". A aba
