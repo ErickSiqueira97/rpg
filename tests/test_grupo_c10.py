@@ -12,6 +12,7 @@ GRUPO_C10 = {
     "grupo-feira-virou-pedra": ("C", 7, 2, "sininho_do_sineiro", "Mascarado da Caixa", 40),
     "grupo-serpe-debaixo-da-prata": ("A", 13, 2, "segundo_livro_de_benedita", "Guarda de Prata Viva", 76),
     "grupo-viveiro-apagou-vale": ("D", 4, 2, "lume_do_viveiro", "Pavão de Tinta Escura", 26),
+    "grupo-seis-lentes-rasgo": ("S", 17, 2, "sexta_lente_rachada", "Arauto de Vidro", 118),
 }
 
 

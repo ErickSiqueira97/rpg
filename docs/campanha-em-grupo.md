@@ -37,6 +37,7 @@ Mesa de **2 a 6 heróis** na mesma história, para jogar junto na call do Discor
 | A Feira que Virou Pedra | C | 7 | 2 | Mão do Sino (faz uma estátua andar por rodada) | Sininho do Sineiro |
 | A Serpe Debaixo da Prata | A | 13 | 2 | Serpe de Cinza (solta uma cria de brasa por rodada) | Segundo Livro de Benedita |
 | O Viveiro que Apagou o Vale | D | 4 | 2 | Conde Vermelhão (solta uma folha andante por rodada) | Lume do Viveiro |
+| As Seis Lentes do Rasgo | S | 17 | 2 | Lapidador Clemente Lúzio (tira um reflexo do vidro por rodada) | Sexta Lente Rachada |
 
 ### O Leilão da Casa Ponteiro (Fase C5)
 
@@ -101,6 +102,14 @@ Quarta campanha em grupo da Fase C10 (`app/grupo_c10.py`). Fontes misturadas: as
 - **Noite I, As gaiolas abertas (nível 4):** frentes Viveiro de Vidro, Rua das Tintas, Moinho de Pigmento e Ateliê do Mestre. A aprendiz abriu o viveiro (NPC com segredo). Chefe: o Pavão de Tinta Escura. Decisão: destino das criaturas pintadas.
 - **Noite II, O outono que não cai (nível 5):** frentes Bosque Parado, Ponte das Folhas, Estrada do Solar e Salão do Quadro. O Conde Vermelhão solta uma folha andante por rodada. Decisão: destino do quadro do outono.
 - **Recompensa:** Lume do Viveiro (raro, só de história).
+
+### As Seis Lentes do Rasgo (Fase C10)
+
+Quinta campanha em grupo da Fase C10 (`app/grupo_c10.py`). Fontes misturadas: o conquistador que quase completa um conjunto de seis peças de poder, com a primeira noite terminando em derrota; e a magia que cobra em memória, com a cidade inteira pagando por um ritual.
+
+- **Noite I, A cidade que paga com lembranças (nível 17):** frentes Muralha de Vidro, Praça do Ritual, Forja da Lembrança e Mirante das Lentes. A conselheira negociou a sexta lente (NPC com segredo). Chefe: o Arauto de Vidro. A noite termina com o Lapidador levando a lente. Decisão: a lembrança que a cidade paga pela Redoma.
+- **Noite II, O astrolábio completo (nível 18):** frentes Ponte Partida, Escadaria de Vidro, Sala das Lembranças e Coração do Astrolábio. O Lapidador tira um reflexo do vidro por rodada. Decisão: destino das seis lentes.
+- **Recompensa:** Sexta Lente Rachada (raro, só de história).
 
 ## Missões solo da Fase C6
 
