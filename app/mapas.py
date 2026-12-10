@@ -126,6 +126,12 @@ OBJETIVOS_SEM_MAPA = {
     ("grupo-feira-2", "boticaAlcancada"): "Chegar à botica com Dorinha",
     ("grupo-feira-2", "maoSuperada"): "Superar a Mão do Sino",
     ("grupo-feira-2", "destinoDaCura"): "Decidir o destino da cura do bairro",
+    ("grupo-serpe-1", "livroDescoberto"): "Descobrir por que cavaram fundo demais",
+    ("grupo-serpe-1", "guardaDePrataSuperada"): "Superar a Guarda de Prata Viva",
+    ("grupo-serpe-1", "destinoDoLivro"): "Decidir o destino do segundo livro de contas",
+    ("grupo-serpe-2", "gargantaSegura"): "Fazer Candeia atravessar a Garganta do Carvoeiro",
+    ("grupo-serpe-2", "serpeSuperada"): "Superar a Serpe de Cinza",
+    ("grupo-serpe-2", "destinoDoVeio"): "Decidir o destino do Veio Cantante",
 }
 
 

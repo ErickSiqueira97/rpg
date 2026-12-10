@@ -334,6 +334,18 @@ PROMPTS: dict[str, str] = {
         "dark cobbled streets full of frozen stone people, fallen lanterns, a small apothecary lit at the far corner",
         "A woman in a bell-ringer's cloak rings a tiny bell and the statues start to walk, while the heroes escort a "
         "frightened girl across a lamplit bridge.", "vespera", "sword drawn"),
+    "grupo-serpe-debaixo-da-prata": _p(
+        "a mining village of ash-grey stone clinging to a dark mountain at night, a narrow gorge lit by three bonfires",
+        "From the mine mouth above, a huge serpent of grey ash and glowing embers coils out over veins of silver while "
+        "a line of wagons crosses the gorge.", "cinzario", "sword drawn"),
+    "grupo-serpe-1": _p(
+        "a deep mine gallery with warm silver veins glowing in the walls, oil lamps blown out, an old line scratched in the rock",
+        "A tall figure made of cooled silver, shaped like a miner, blocks the tunnel while a bookkeeper in ash-stained "
+        "spectacles hides a ledger behind her back.", "cinzario", "sword drawn"),
+    "grupo-serpe-2": _p(
+        "a narrow mountain gorge at night with three bonfires, a rope bridge and a line of fleeing wagons",
+        "Below, a colossal ash serpent with ember eyes rises from a silver nest as small ember creatures crawl up the "
+        "walls toward the bridge.", "cinzario", "sword drawn"),
     "grupo-resgate-da-re": _p(
         "a grim hilltop citadel of judgment above a harbor town at night, torches on the walls, a bell tower",
         "A woman blacksmith in chains is led across a chain bridge toward a great iron door, and a judge with a gavel "
