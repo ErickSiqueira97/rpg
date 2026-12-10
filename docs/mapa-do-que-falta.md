@@ -117,6 +117,7 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 
 ### 5h. Reteste do staging 14c5fb7 (10/12) · polimentos opcionais
 - [x] Saga no celular: o herói vem primeiro na linha pequena do "Continuar aventura" ("Taro · A Cicatriz do…"), e as reticências não o escondem mais; Duelos no computador com cada cartão na altura do próprio conteúdo ("Desafiar" tinha ~45% vazio); a confirmação de "Preparar e iniciar" diz quantos turnos restam hoje ("Restam 37 de 40 turnos hoje") — PR #122.
+- [x] Concordância da confirmação: "Resta 1 de 40 turno hoje." com 1, "Restam N de 40 turnos hoje." com 2+ e "Não restam turnos hoje (0 de 40)." com 0; sem limite, nada (reteste do staging 3ea285e) — PR #123.
 
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
 - [x] Fase C1: Bestiário — PR #78:

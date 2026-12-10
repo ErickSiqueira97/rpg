@@ -126,8 +126,10 @@ for (const [w, h] of [[360, 740], [390, 844], [1440, 900]]) {
   // Polimento (reteste 14c5fb7): com limite de turnos, a confirmação diz quantos restam hoje, como o HUD.
   const hud = await p.evaluate(() => document.querySelector("#hud-turnos-valor")?.textContent || "");
   const [usadosHud, limiteHud] = hud.split("/").map(Number);
-  const esperado = limiteHud ? `Restam ${limiteHud - usadosHud} de ${limiteHud} turno` : "";
-  ok(c1 && (esperado ? c1.texto.includes(esperado) : !/Restam/.test(c1.texto)), `1440x900 a confirmação diz quantos turnos restam (HUD ${hud}): "${c1 ? c1.texto : "?"}"`);
+  const resta = limiteHud ? limiteHud - usadosHud : null;
+  const esperado = !limiteHud ? "" : resta === 0 ? `Não restam turnos hoje (0 de ${limiteHud})`
+    : resta === 1 ? `Resta 1 de ${limiteHud} turno hoje` : `Restam ${resta} de ${limiteHud} turnos hoje`;
+  ok(c1 && (esperado ? c1.texto.includes(esperado) : !/Resta/.test(c1.texto)), `1440x900 a confirmação diz quantos turnos restam (HUD ${hud}): "${c1 ? c1.texto : "?"}"`);
   await p.evaluate(() => document.querySelector('dialog.confirmar[open] [data-resposta="nao"]')?.click()); await p.waitForTimeout(600);
   ok((await sagas(C.token)) === antes, `1440x900 "Agora não" não cria aventura`);
   await clicar(p);

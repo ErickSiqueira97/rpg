@@ -3446,11 +3446,14 @@ async function alterarEquipamentoCidade(action, item) {
 }
 
 document.querySelector("#prep-missao").addEventListener("change", renderizarPreparacao);
-// " Restam 37 de 40 turnos hoje." (só com limite; o plano sem limite não mostra número).
+// " Restam 37 de 40 turnos hoje." / " Resta 1 de 40 turno hoje." / " Não restam turnos hoje (0 de 40)." Só com limite;
+// o plano sem limite não mostra número. É só texto: quem decide se a missão começa é o servidor.
 function restamTurnosHoje() {
   if (!cotaTurnosHoje || cotaTurnosHoje.limite == null) return "";
   const restam = Math.max(0, cotaTurnosHoje.limite - cotaTurnosHoje.usados);
-  return " Restam " + restam + " de " + cotaTurnosHoje.limite + (restam === 1 ? " turno" : " turnos") + " hoje.";
+  if (restam === 0) return " Não restam turnos hoje (0 de " + cotaTurnosHoje.limite + ").";
+  if (restam === 1) return " Resta 1 de " + cotaTurnosHoje.limite + " turno hoje.";
+  return " Restam " + restam + " de " + cotaTurnosHoje.limite + " turnos hoje.";
 }
 
 document.querySelector("#prep-iniciar").addEventListener("click", async (evento) => {
