@@ -328,6 +328,20 @@ def _resolve_action_padrao(
                 em_combate = _in_combat(res["mundo"])
                 sombras.fim_de_combate(res["mundo"], em_combate)
                 res["mundo"]["sombras"] = sombras.painel(res["mundo"], ficha, em_combate)
+    if isinstance(res.get("mundo"), dict):
+        from app.engine import chamado
+
+        ficha_chamado = res.get("sheet") if isinstance(res.get("sheet"), dict) else None
+        em_luta = _in_combat(res["mundo"])
+        if not em_luta:
+            res["mundo"].pop("feridoNaLuta", None)
+        if ficha_chamado is not None and not abertura:
+            exaustao_lines = chamado.cobrar_exaustao_do_sistema(res["mundo"], ficha_chamado)
+            if exaustao_lines:
+                res["linhas"] = [*(res.get("linhas") or []), *exaustao_lines]
+                res["mundo"]["ultimaLinhas"] = list(res["linhas"])
+        if ficha_chamado is not None:
+            res["mundo"]["chamado"] = chamado.publico(res["mundo"], ficha_chamado, em_luta)
     if init_lines:
         # A iniciativa sempre vem primeiro no texto (como na mesa de dados), mesmo quando foi
         # rolada depois do golpe que abriu a luta: o veredito explica que ela vale da próxima rodada.
@@ -831,6 +845,14 @@ def _source_action(character, world: dict, sheet: dict, folded: str, action: str
         if not regra:
             return ["Escolha a regra do Território: luz, cobertura ou ruído."]
         return fontes.territorio(world, sheet, {"ruido": "ruído"}.get(regra, regra))
+    from app.engine import chamado
+
+    if re.search(chamado.RESTAURAR, folded):
+        lines, usou = chamado.restaurar(world, sheet)
+        if usou and _in_combat(world):
+            # Em combate, a restauração gasta a ação da rodada: os inimigos agem em seguida.
+            lines.extend(_enemy_turn(character, world, sheet, seed + "|poco", mode, profile))
+        return lines
     from app.engine import sombras
 
     if sombras.e_pastor(sheet):
@@ -3068,18 +3090,30 @@ def _finish(character, world, sheet, action, linhas, roll, intent, *, success, s
 
 def _daily_call(world: dict, sheet: dict, roll: dict | None, intent: dict, success: bool) -> list[str]:
     """Chamado do Poço: objetivos do dia cumpridos nesta ação (o XP o servidor aplica)."""
+    from app.engine import chamado
+
     if world.get("pvp") or world.get("treino"):
         return []
+    chamado.marcar_jogou(sheet)
     lines = []
     if roll and roll.get("tipo") == "tecnica":
         lines.extend(fontes.registrar_chamado(sheet, "tecnica"))
     if success and intent.get("tipo") == "pericia":
-        lines.extend(fontes.registrar_chamado(sheet, "teste"))
+        lines.extend(fontes.registrar_chamado(sheet, "teste"))  # só no Chamado antigo (dia em curso de ficha antiga)
+        pericia = str(intent.get("pericia") or "")
+        if intent.get("intencao") == "fugir" and world.get("fugaDoCombate"):
+            lines.extend(fontes.registrar_chamado(sheet, "fugir"))
+        elif pericia in chamado.PERICIAS_PERCEPCAO:
+            lines.extend(fontes.registrar_chamado(sheet, "percepcao"))
+        elif pericia in chamado.PERICIAS_SOCIAIS:
+            lines.extend(fontes.registrar_chamado(sheet, "social"))
     fallen = [e for e in world.get("inimigos") or [] if isinstance(e, dict) and int(e.get("vida") or 0) <= 0 and not e.get("chamadoContado")]
     if fallen:
         for enemy in fallen:
             enemy["chamadoContado"] = True
         lines.extend(fontes.registrar_chamado(sheet, "vencer"))
+        if not world.get("feridoNaLuta"):
+            lines.extend(fontes.registrar_chamado(sheet, "vencer_ileso"))
     return lines
 
 
@@ -3109,6 +3143,8 @@ def _risk_damage(seed: str, label: str, level: int) -> int:
 
 def _apply_damage(world: dict, amount: int, *, mode: str, profile: str, crit: bool, sheet: dict | None = None) -> None:
     amount = max(0, int(amount))
+    if amount > 0:
+        world["feridoNaLuta"] = True  # Chamado do Poço: "vencer sem perder PV" (zera quando a luta acaba)
     concentracao.registrar_dano(world, amount)
     temp = int(world.get("vidaTemp") or 0)
     if temp:
