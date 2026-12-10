@@ -21,6 +21,12 @@ voltar a dormir.
   sem machucar; e o nobre de terra estrangeira que prende um vale inteiro numa estação parada por causa de um luto.
 Teste do disfarce: não há maleta com bichos, cidade grande, castelo de vampiro nem caçadores de monstros. É um vale
 da Aquarela, os bichos foram pintados vivos por um mestre-pintor e o conde quer só um outono que não acabe.
+- As Seis Lentes do Rasgo: o conquistador que quase completa um conjunto de seis peças de poder, com uma primeira
+  noite que termina em derrota; e a magia que cobra em memória, com o conselho da cidade preparando um ritual em
+  que todos pagam.
+Teste do disfarce: não há manopla, estalar de dedos, titã roxo nem forja de anões. As peças são lentes de um
+astrolábio, o conquistador é um lapidador que esqueceu o próprio mundo e o preço do escudo da cidade é uma lembrança
+de cada morador.
 """
 
 from __future__ import annotations
@@ -507,4 +513,128 @@ VIVEIRO = CampanhaGrupo(
     ),
 )
 
-GRUPO_C10: tuple[CampanhaGrupo, ...] = (SONO, FEIRA, SERPE, VIVEIRO)
+_PREMISSA_LENTES = (
+    "Arco-Torto é a cidade de vidro que vive na borda do Rasgo. Lá se guarda a última das Seis Lentes do Rasgo; as "
+    "outras cinco foram tiradas, uma por uma, de cinco mundos pelo Lapidador Clemente Lúzio, que quer montá-las no "
+    "Astrolábio Partido e abrir ou fechar o Rasgo como quem gira uma chave. Para resistir, o Conselho dos Lapidários "
+    "prepara a Redoma, um escudo que só se acende se cada morador der uma lembrança à Forja da Lembrança. Segredo até "
+    "as pistas: a conselheira Isaura Vidrilho já trocou cartas com o Lapidador e prometeu entregar a sexta lente se "
+    "ele poupar a cidade, porque não confia que a Redoma aguente."
+)
+
+LENTES_1 = MissionScript(
+    id="grupo-lentes-1",
+    kind="missao",
+    title="As Seis Lentes do Rasgo · Noite I: A cidade que paga com lembranças",
+    place="Arco-Torto, na borda do Rasgo",
+    objective="Segurar Arco-Torto enquanto a Redoma se acende, descobrir quem negociou a sexta lente e decidir que lembrança a cidade paga.",
+    beats=(
+        _PREMISSA_LENTES + " O grupo chega quando a frota de vidro do Lapidador já aparece no céu vermelho do Rasgo.",
+        "As frentes acontecem ao mesmo tempo: a Muralha de Vidro, a Praça do Ritual, a Forja da Lembrança e o Mirante das Lentes, onde a sexta lente está guardada.",
+        "Toda magia lançada dentro da Redoma custa uma lembrança pequena de quem a lança: o nome de uma rua, o gosto de um doce. A cena diz qual.",
+        "A conselheira de luvas de vidro sabe mais do que diz sobre o Lapidador e evita o Mirante (NPC com segredo).",
+        "No Mirante das Lentes, o Arauto de Vidro, um gigante oco e transparente com cinco lentes acesas no peito, vem buscar a sexta. Pode ser enfrentado, enganado com uma lente falsa ou parado quebrando a lente que o guia.",
+        "A noite termina em derrota, qualquer que seja o desfecho: ao amanhecer, o Lapidador leva a sexta lente pelo Rasgo. O desfecho é uma decisão de grupo sobre a lembrança que a cidade paga para a Redoma: a lembrança mais feliz de cada um, o nome da cidade, a lembrança do próprio Lapidador que os velhos guardam ou nenhuma, deixando a Redoma apagada.",
+    ),
+    span="cerca de 12 a 14 rodadas",
+    recommended_level=17,
+    final_enemy=("arauto_vidro", "Arauto de Vidro", 118, 20),
+    final_enemy_stats=(("ataque", 11), ("dado", 10), ("qtdDados", 3), ("danoMod", 7), ("tipoDano", "cortante"),
+                       ("resistencias", ("perfurante",))),
+    markers=(
+        ("conselheiraDescoberta", "Quem negociou a sexta lente descoberto", "narrativo"),
+        ("arautoSuperado", "Arauto de Vidro superado", "inimigo"),
+        ("lembrancaPaga", "A lembrança que a cidade paga decidida", "final"),
+    ),
+    ambiente=(("luz", "penumbra"), ("cobertura", "parcial"), ("ruido", "alto")),
+    atores=(
+        {
+            "id": "conselheira",
+            "perfil": "civil",
+            "nomePublico": "a conselheira de luvas de vidro",
+            "referencia": "conselheira",
+            "nomeReal": "Isaura Vidrilho, que negociou a sexta lente",
+            "identidade": "conselheira dos Lapidários de Arco-Torto; trocou cartas com o Lapidador e prometeu a sexta lente em troca da cidade, porque não acredita que a Redoma aguente",
+            "segredo": "o Lapidador nasceu num mundo que o Rasgo engoliu e não lembra mais o nome dele",
+            "termos": ["cartas do lapidador", "sexta lente", "troca pela cidade"],
+            "locais": ["muralha", "ritual", "forja", "mirante"],
+            "pistasParaIdentificar": 3,
+            "marcoAoIdentificar": "conselheiraDescoberta",
+            "pistas": [
+                {"id": "cartas", "metodo": "investigar", "cd": 18, "peso": 2,
+                 "texto": "Na Forja da Lembrança, cinzas de cartas queimadas com o selo de cinco lentes ainda legível num canto."},
+                {"id": "luvas", "metodo": "observar", "cd": 17, "peso": 1,
+                 "texto": "A conselheira não entrega a própria lembrança à Forja; ela finge e guarda a mão fechada dentro da luva."},
+                {"id": "mirante", "metodo": "conversar", "cd": 18, "peso": 1,
+                 "texto": "Perguntada sobre o Mirante, a conselheira diz que a sexta lente 'já não é nossa para defender'."},
+                {"id": "guardas", "metodo": "arredores", "cd": 17, "peso": 1,
+                 "texto": "Os guardas do Mirante foram mandados para a Muralha por uma ordem assinada só por ela, uma hora antes do ataque."},
+            ],
+        },
+    ),
+    abertura=("Abra a primeira noite em Arco-Torto, com o céu do Rasgo vermelho, os moradores na fila da Forja da "
+              "Lembrança e a frota de vidro do Lapidador cortando as nuvens. Apresente cada herói pelo nome e peça "
+              "que escolham a frente de cada um."),
+)
+
+LENTES_2 = MissionScript(
+    id="grupo-lentes-2",
+    kind="missao",
+    title="As Seis Lentes do Rasgo · Noite II: O astrolábio completo",
+    place="Observatório Partido, dentro do Rasgo",
+    objective="Atravessar o Rasgo até o Observatório Partido, enfrentar o Lapidador antes que ele gire o astrolábio e decidir o destino das seis lentes.",
+    beats=(
+        _PREMISSA_LENTES + " Segunda noite: com as seis lentes no Astrolábio Partido, o Lapidador pode abrir o Rasgo sobre qualquer mundo. O grupo entra no Rasgo pelo buraco que a frota deixou.",
+        "As frentes acontecem ao mesmo tempo: a Ponte Partida, a Escadaria de Vidro, a Sala das Lembranças, onde estão as lembranças que a cidade pagou, e o Coração do Astrolábio.",
+        "A cada rodada o Lapidador gira uma lente e um reflexo dele sai do vidro para lutar. Quem segura a Escadaria de Vidro impede que os reflexos desçam até a Sala das Lembranças.",
+        "O Lapidador esqueceu o mundo de onde veio; uma das lembranças guardadas na Sala é dele. Pode ser enfrentado, lembrado do próprio mundo com essa lembrança, ou desarmado tirando uma lente do astrolábio.",
+        "O desfecho é uma decisão de grupo sobre o destino das seis lentes: espalhá-las de novo por seis mundos, quebrá-las e fechar o astrolábio para sempre, guardá-las na Guilda ou usá-las uma vez para devolver a Arco-Torto as lembranças pagas.",
+    ),
+    span="cerca de 12 a 14 rodadas",
+    recommended_level=18,
+    final_enemy=("lapidador", "Lapidador Clemente Lúzio", 112, 21),
+    final_enemy_stats=(("ataque", 12), ("dado", 12), ("qtdDados", 3), ("danoMod", 7), ("tipoDano", "energia"),
+                       ("resistencias", ("energia",))),
+    markers=(
+        ("coracaoAlcancado", "O Coração do Astrolábio alcançado", "narrativo"),
+        ("lapidadorSuperado", "Lapidador Clemente Lúzio superado", "inimigo"),
+        ("destinoDasLentes", "Destino das seis lentes decidido", "final"),
+    ),
+    ambiente=(("luz", "penumbra"), ("cobertura", "parcial")),
+    abertura=("Abra a segunda noite dentro do Rasgo, com pedaços de mundos flutuando em volta, a Ponte Partida sob os "
+              "pés dos heróis e o Observatório Partido girando devagar lá na frente. Apresente cada herói pelo nome e "
+              "peça que escolham a frente de cada um."),
+)
+
+_REFLEXO = {"nome": "Reflexo do Lapidador", "vida": 30, "ca": 18, "ataque": 10, "dado": 10, "danoMod": 5,
+            "tipoDano": "energia", "chamada": "um reflexo do Lapidador",
+            "anuncio": "O Lapidador gira uma lente: um reflexo do Lapidador sai do vidro {onde}."}
+_SOLDADO_VIDRO = {"nome": "Soldado de vidro", "vida": 40, "ca": 18, "ataque": 10, "dado": 10, "danoMod": 5,
+                  "tipoDano": "cortante"}
+
+LENTES = CampanhaGrupo(
+    id="grupo-seis-lentes-rasgo",
+    title="As Seis Lentes do Rasgo",
+    place="Rasgo",
+    objective="O Lapidador já tem cinco das seis lentes do Rasgo e vem buscar a última em Arco-Torto. Segurem a cidade que paga com lembranças e alcancem-no antes que ele gire o astrolábio.",
+    span="2 noites (uma sessão cada), 12 a 14 rodadas por noite",
+    recommended_level=17,
+    rank_minimo="S",
+    minimo=2,
+    recompensa_item="sexta_lente_rachada",
+    resumo_atos=("A cidade que paga com lembranças", "O astrolábio completo"),
+    atos=(
+        AtoGrupo(LENTES_1, frentes=(("muralha", "Muralha de Vidro"), ("ritual", "Praça do Ritual"),
+                                    ("forja", "Forja da Lembrança"), ("mirante", "Mirante das Lentes")),
+                 final_frente="mirante",
+                 inimigos_frente=tuple({**_SOLDADO_VIDRO, "frente": f, "id": f"soldado_vidro_{f}"}
+                                       for f in ("muralha", "ritual"))),
+        AtoGrupo(LENTES_2, frentes=(("ponte", "Ponte Partida"), ("escadaria", "Escadaria de Vidro"),
+                                    ("sala", "Sala das Lembranças"), ("coracao", "Coração do Astrolábio")),
+                 final_frente="coracao", final_invocador=True, invocado=_REFLEXO,
+                 inimigos_frente=tuple({**_SOLDADO_VIDRO, "frente": f, "id": f"soldado_vidro_{f}"}
+                                       for f in ("ponte", "sala"))),
+    ),
+)
+
+GRUPO_C10: tuple[CampanhaGrupo, ...] = (SONO, FEIRA, SERPE, VIVEIRO, LENTES)

@@ -138,6 +138,12 @@ OBJETIVOS_SEM_MAPA = {
     ("grupo-viveiro-2", "solarAlcancado"): "Chegar ao solar do alto do vale",
     ("grupo-viveiro-2", "condeSuperado"): "Superar o Conde Vermelhão",
     ("grupo-viveiro-2", "destinoDoQuadro"): "Decidir o destino do quadro do outono",
+    ("grupo-lentes-1", "conselheiraDescoberta"): "Descobrir quem negociou a sexta lente",
+    ("grupo-lentes-1", "arautoSuperado"): "Superar o Arauto de Vidro",
+    ("grupo-lentes-1", "lembrancaPaga"): "Decidir a lembrança que a cidade paga",
+    ("grupo-lentes-2", "coracaoAlcancado"): "Chegar ao Coração do Astrolábio",
+    ("grupo-lentes-2", "lapidadorSuperado"): "Superar o Lapidador Clemente Lúzio",
+    ("grupo-lentes-2", "destinoDasLentes"): "Decidir o destino das seis lentes",
 }
 
 
