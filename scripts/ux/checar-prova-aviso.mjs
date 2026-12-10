@@ -4,7 +4,9 @@
 //   2. celular: o "Detalhes" do cartão da missão fica inteiro acima do "Preparar e iniciar" fixo, sem rolar;
 //   3. Saga no celular: "Continuar: <nome longo>" numa linha só, com reticências;
 //   4. com uma aventura da mesma missão em andamento (mesmo só com a abertura), o CTA vira "Continuar missão";
-//      outra missão continua com "Preparar e iniciar".
+//      outra missão continua com "Preparar e iniciar";
+//   5. (reteste do staging e53992b · 04) na primeira vez, "Preparar e iniciar" confirma que gasta 1 turno com IA;
+//      "Continuar missão" não pergunta.
 //   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
 //   npm i playwright-core  (numa pasta fora do repositório)  e  CHROME=/caminho/do/chrome
 //   node scripts/ux/checar-prova-aviso.mjs [pasta-de-capturas]
@@ -93,6 +95,63 @@ for (const [w, h] of [[360, 740], [390, 844], [1440, 900]]) {
     return document.querySelector("#prep-iniciar").textContent;
   });
   ok(outra === "Preparar e iniciar", `${tam} outra missão, sem aventura: "${outra}"`);
+  await ctx.close();
+}
+
+// Reteste do staging e53992b · 04, item 3: na primeira vez, "Preparar e iniciar" confirma ("Começar agora? Isso gasta
+// 1 turno com IA"); "Agora não" não cria aventura; depois de confirmar uma vez não pergunta mais; "Continuar missão"
+// nunca pergunta.
+{
+  const C = await heroi("pvc");
+  const sagas = async (t) => { const l = await api("/api/sagas", null, t); return Array.isArray(l) ? l.length : (l.sagas || []).length; };
+  const confirmacao = (p) => p.evaluate(() => { const d = document.querySelector("#confirmar-titulo")?.closest("dialog[open]");
+    return d ? { titulo: d.querySelector("#confirmar-titulo").textContent, texto: d.querySelector("#confirmar-texto").textContent } : null; });
+  const jogarMesmoAssim = (p) => p.evaluate(() => { const d = document.querySelector("#jogar-aviso-deck[open]"); if (d) d.querySelector("[data-jogar-assim]").click(); });
+  const missaoLivre = (p) => p.evaluate(() => {
+    const sel = document.querySelector("#prep-missao");
+    const op = [...sel.options].find((o) => o.value && o.value !== "prova-da-guilda" && !o.disabled);
+    sel.value = op ? op.value : sel.value; sel.dispatchEvent(new Event("change"));
+    return document.querySelector("#prep-iniciar").textContent;
+  });
+  const clicar = async (p) => { await p.evaluate(() => document.querySelector("#prep-iniciar").click()); await p.waitForTimeout(500); await jogarMesmoAssim(p); await p.waitForTimeout(500); };
+  let { ctx, p } = await pagina(1440, 900, C.token);
+  await p.evaluate(() => document.querySelector("#hub-tab-missao").click()); await p.waitForTimeout(1500);
+  const rotulo = await missaoLivre(p);
+  const antes = await sagas(C.token);
+  await clicar(p);
+  const c1 = await confirmacao(p);
+  ok(rotulo === "Preparar e iniciar" && c1 && c1.titulo === "Começar agora?" && /1 turno com IA/.test(c1.texto),
+    `1440x900 primeira vez: "Preparar e iniciar" confirma ("${c1 ? c1.titulo + " " + c1.texto : "sem confirmação"}")`);
+  await p.evaluate(() => document.querySelector('dialog.confirmar[open] [data-resposta="nao"]')?.click()); await p.waitForTimeout(600);
+  ok((await sagas(C.token)) === antes, `1440x900 "Agora não" não cria aventura`);
+  await clicar(p);
+  await p.evaluate(() => document.querySelector('dialog.confirmar[open] [data-resposta="sim"]')?.click()); await p.waitForTimeout(2500);
+  ok((await sagas(C.token)) === antes + 1, `1440x900 "Começar a missão" cria a aventura`);
+  // Segunda vez (mesmo aparelho): não pergunta.
+  await p.goto(BASE + "/"); await p.waitForTimeout(1500);
+  // A volta oferece retomar a aventura recém-criada: fecha e fica no saguão.
+  await p.evaluate(() => { const d = document.querySelector("#retomar-dialog[open]"); if (d) d.close(); });
+  await p.evaluate(() => document.querySelector("#hub-tab-missao").click()); await p.waitForTimeout(1500);
+  const antes2 = await sagas(C.token);
+  const sel2 = await p.evaluate(() => [...document.querySelector("#prep-missao").options].filter((o) => o.value && !o.disabled).map((o) => o.value));
+  let semPergunta = null;
+  for (const v of sel2) {
+    const r = await p.evaluate((v) => { const sel = document.querySelector("#prep-missao"); sel.value = v; sel.dispatchEvent(new Event("change")); return document.querySelector("#prep-iniciar").textContent; }, v);
+    if (r !== "Preparar e iniciar") continue;
+    await clicar(p);
+    semPergunta = !(await confirmacao(p));
+    await p.waitForTimeout(2000);
+    semPergunta = semPergunta && (await sagas(C.token)) === antes2 + 1;
+    break;
+  }
+  ok(semPergunta === true, `1440x900 segunda vez: "Preparar e iniciar" não pergunta de novo e já cria a aventura`);
+  await ctx.close();
+  // "Continuar missão" (aparelho novo, nunca confirmou): não pergunta.
+  ({ ctx, p } = await pagina(1440, 900, A.token));
+  await p.evaluate(() => document.querySelector("#hub-tab-missao").click()); await p.waitForTimeout(1500);
+  const cont = await p.evaluate(() => { const sel = document.querySelector("#prep-missao"); sel.value = "prova-da-guilda"; sel.dispatchEvent(new Event("change")); return document.querySelector("#prep-iniciar").textContent; });
+  await p.evaluate(() => document.querySelector("#prep-iniciar").click()); await p.waitForTimeout(800);
+  ok(cont === "Continuar missão" && !(await confirmacao(p)), `1440x900 "${cont}" não pede confirmação`);
   await ctx.close();
 }
 
