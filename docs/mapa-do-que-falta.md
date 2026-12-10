@@ -89,7 +89,7 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
   - a Prova e os 9 contratos têm pintura própria;
   - as rotinas têm uma pintura por tipo e mundo (20), a mesma para todos os ranks;
   - `scripts/ux/checar-d4.mjs` confere 360×640, 412×892 e desktop.
-  - Pinturas das Fases C2 a C10 (contratos, sagas, campanhas em grupo, travessias e missões solo): 77 de 82 entraram no PR #PRNUMP1. Faltam os atos 2 a 6 de O Avesso da Costura, e 7 precisam ser refeitas (texto pintado, faixa preta ou quase sem imagem): cerco-de-urdume-1, contrato-estalagem-sem-nome, grupo-cacada-1, grupo-lentes-1, grupo-lentes-2, grupo-sono-2 e missao-correio-que-entrega-ontem. A cota do ZeroGPU volta a cada 24 h.
+  - Pinturas das Fases C2 a C10 (contratos, sagas, campanhas em grupo, travessias e missões solo): 77 de 82 entraram no PR #109. Faltam os atos 2 a 6 de O Avesso da Costura, e 7 precisam ser refeitas (texto pintado, faixa preta ou quase sem imagem): cerco-de-urdume-1, contrato-estalagem-sem-nome, grupo-cacada-1, grupo-lentes-1, grupo-lentes-2, grupo-sono-2 e missao-correio-que-entrega-ontem. A cota do ZeroGPU volta a cada 24 h.
 
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
 - [x] Fase C1: Bestiário — PR #78:
