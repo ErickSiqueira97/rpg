@@ -1969,3 +1969,180 @@ dialog.folha-loja .loja-cartao-botoes .loja-cartao-comprar { background: var(--c
 .gravura .tecnicas-hub .tec-col-mao .tec-mestres-lista { grid-auto-columns: 100%; }
 .gravura .tecnicas-hub .tec-aula-regra { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .gravura .tecnicas-hub .tec-mestres-conta { font: 600 0.8rem/1 var(--texto); color: var(--tinta-suave); }
+
+/* =====================================================================
+   UX5-05 — layout do desktop e espaços (auditoria de UX de 09/12/2026)
+   ===================================================================== */
+/* HUD (E2): uma barra de 56 px. Avatar (menu) à esquerda, herói ativo com nível e XP fina, e à direita os chips
+   de Diamantes, Runas e turnos do dia e o sino. Substitui "RPG Multiverso", a linha do plano e o botão "Loja". */
+body:has(#lobby:not([hidden])) > .barra-superior { justify-content: flex-start; gap: 0 0.4rem; min-height: 3.5rem; margin: 0 auto 0.25rem; padding: 0; }
+/* Um recado (#status) vai para uma linha só dele, embaixo do HUD, sem empurrar os chips. */
+body:has(#lobby:not([hidden])) > .barra-superior:has(#status:not(:empty)) { flex-wrap: wrap; }
+body:has(#lobby:not([hidden])) > .barra-superior #status:not(:empty) { order: 9; flex: 1 0 100%; margin: 0 0 0.25rem; }
+body:has(#lobby:not([hidden])) > .barra-superior #status:empty { display: none; }
+body > .barra-superior .menu-conta { order: 1; }
+body > .barra-superior .hud-heroi { order: 2; }
+body > .barra-superior .hud-moedas { order: 3; margin-left: auto; }
+body > .barra-superior .hud-turnos { order: 4; }
+body > .barra-superior .avisos { order: 5; }
+body > .barra-superior #status { order: 6; }
+body > .barra-superior .menu-conta .menu-conta-lista { left: 0; right: auto; }
+.menu-conta-plano { margin: 0; padding: 0.35rem 0.9rem 0.45rem; border-bottom: 1px solid var(--filete); font: 400 0.85rem/1.25 var(--texto); }
+.menu-conta-plano:empty { display: none; }
+body > .barra-superior .hud-heroi { display: grid; align-content: center; gap: 0.2rem; flex: 0 1 auto; min-width: 0; max-width: 14rem; min-height: var(--toque);
+  margin: 0; padding: 0 0.2rem; border: 0; background: none; box-shadow: none; color: var(--tinta); text-align: left; text-transform: none; letter-spacing: 0; cursor: pointer; }
+body > .barra-superior .hud-heroi[hidden] { display: none; }
+.hud-heroi-linha { display: flex; align-items: baseline; gap: 0.3rem; min-width: 0; white-space: nowrap; }
+.hud-heroi-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 400 1rem/1.1 var(--titulo); }
+.hud-heroi-nivel { flex: none; font: 600 0.75rem/1 var(--texto); color: var(--tinta-suave); font-variant-numeric: lining-nums; }
+.hud-xp { display: block; width: 100%; min-width: 4rem; height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--tinta) 15%, transparent); overflow: hidden; }
+.hud-xp > span { display: block; height: 100%; background: var(--ouro); }
+body > .barra-superior .hud-moedas { display: inline-flex; align-items: center; gap: 0.3rem; min-height: var(--toque); margin-block: 0; padding: 0; border: 0; background: none; box-shadow: none;
+  text-transform: none; letter-spacing: 0; cursor: pointer; }
+body > .barra-superior .hud-moedas[hidden] { display: none; }
+body > .barra-superior .hud-moedas::before { content: none; }
+.hud-chip { display: inline-flex; align-items: center; gap: 0.25rem; height: 1.75rem; margin: 0; padding: 0 0.5rem; border: 1px solid var(--filete); border-radius: 999px;
+  background: color-mix(in srgb, #fff 22%, var(--papel)); color: var(--tinta); font: 600 0.82rem/1 var(--texto); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+.hud-chip[hidden] { display: none; }
+.hud-icone { flex: none; width: 0.95rem; height: 0.95rem; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.hud-chip[data-moeda="diamantes"] .hud-icone { color: #6f4aa8; }
+.hud-chip[data-moeda="runas"] .hud-icone { color: var(--ouro-texto, #8a6a1f); }
+.hud-turnos .hud-icone { color: var(--tinta-suave); }
+body > .barra-superior .hud-moedas:hover .hud-chip, body > .barra-superior .hud-moedas:focus-visible .hud-chip { border-color: var(--carmim); }
+/* Fora do lobby (missão, duelo, mesa do grupo) o herói e os turnos já estão na própria tela. */
+body:not(:has(#lobby:not([hidden]))) > .barra-superior :is(#hud-heroi, #hud-turnos),
+body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { display: none; }
+@media (max-width: 30rem) {
+  body:has(#lobby:not([hidden])) > .barra-superior { gap: 0 0.25rem; }
+  .hud-chip { padding: 0 0.4rem; gap: 0.2rem; font-size: 0.78rem; }
+  body > .barra-superior .hud-heroi { max-width: 8.5rem; }
+  .hud-heroi-nome { font-size: 0.95rem; }
+}
+/* Computador (E1): o lobby vai até ~1600 px e, a partir de 1024 px, Saga, Missões, Aventuras e Campanha mostram os
+   cartões em grade de 3–4 por linha (carrossel.js põe data-grade); setas, bolinhas e contador ficam para o celular. */
+@media (min-width: 64rem) {
+  body:has(#lobby:not([hidden])) #lobby, body:has(#lobby:not([hidden])) > :is(.barra-superior, footer) { max-width: 100rem; }
+  #lobby #tela-grupo .carrossel[data-grade] .carrossel-trilho { padding: 0.25rem 0 0.5rem; clip-path: none; }
+  #lobby .carrossel[data-grade] .carrossel-trilho { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 1rem;
+    overflow: visible; scroll-snap-type: none; padding: 0.25rem 0 0.5rem; clip-path: none; }
+  #lobby .carrossel[data-grade] .carrossel-item { flex: none; transform: none; opacity: 1; cursor: default; }
+  #lobby .carrossel[data-grade] .carrossel-item > * { width: 100%; }
+  #lobby .carrossel[data-grade] :is(.carrossel-seta, .carrossel-bolinhas, .carrossel-contador) { display: none !important; }
+}
+@media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
+  #lobby .carrossel[data-grade] .carrossel-item > .carta-carrossel { transition: transform 160ms ease, box-shadow 160ms ease; }
+  #lobby .carrossel[data-grade] .carrossel-item > .carta-carrossel:hover { transform: translateY(-2px); }
+}
+/* Campanha no computador: as histórias em grade na largura toda; "Entrar numa sala" e "Suas mesas" lado a lado embaixo. */
+@media (min-width: 64rem) {
+  #lobby #grupo .duelos-acoes:has(> #grupo-form) { grid-template-columns: minmax(0, 1fr); }
+  #lobby #grupo .grupo-coluna { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espaco); align-items: start; }
+}
+/* Tela do Herói (E6): abaixo de 1024 px a aba Heróis tem duas vistas. "lista": os heróis, o próximo passo e os
+   amigos online. "heroi": a tela do herói, com "‹ Heróis", o nome e as abas Mochila/Técnicas/Missão presas no topo. */
+#lobby #hub .hub-voltar { display: none; }
+@media (max-width: 63.99rem) {
+  #lobby #tela-herois[data-vista="lista"] #hub { display: none; }
+  #lobby #tela-herois[data-vista="heroi"] .herois-fila { display: none; }
+  #lobby #tela-herois[data-vista="heroi"] #hub:not([hidden]) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--espaco-grupo); margin-top: 0; }
+  #lobby #tela-herois[data-vista="heroi"] #hub > :not(.hub-voltar, .hub-cabecalho) { grid-column: 1 / -1; }
+  #lobby #tela-herois[data-vista="heroi"] #hub .hub-voltar { display: inline-flex; align-items: center; gap: 0.3rem; align-self: flex-start; order: 0; min-height: var(--toque);
+    margin: 0; padding: 0 0.6rem 0 0.2rem; border: 0; background: none; box-shadow: none; color: var(--carmim); font: 400 1.05rem/1 var(--titulo); letter-spacing: 0; text-transform: none; }
+  #lobby #tela-herois[data-vista="heroi"] #hub .hub-voltar > span { font-size: 1.6rem; line-height: 1; }
+  #lobby #tela-herois[data-vista="heroi"] #hub .hub-cabecalho { position: static; order: 1; height: auto; margin: 0; display: flex; justify-content: flex-end; align-items: center; }
+  #lobby #tela-herois[data-vista="heroi"] #hub .hub-cabecalho > div:first-child { display: none; }
+  #lobby #tela-herois[data-vista="heroi"] #hub > [role="tablist"] { order: 2; position: sticky; top: 0; z-index: 6; margin: 0; padding-top: 0.25rem;
+    background: var(--papel); background-image: var(--grao); box-shadow: 0 6px 8px -8px rgb(0 0 0 / 0.35); }
+  #lobby #tela-herois[data-vista="heroi"] #hub > .guilda-faixa { order: 3; }
+  #lobby #tela-herois[data-vista="heroi"] #hub > [role="tabpanel"] { order: 4; }
+}
+/* Próximo passo e amigos online, embaixo da lista de heróis (celular) e na coluna dos heróis (computador). */
+#lobby .herois-fila > .proximo-passo, #lobby .herois-fila > .herois-amigos { grid-column: 1 / -1; margin: var(--espaco) 0 0; padding: 0.75rem 0.9rem;
+  border: 1px solid var(--filete); background: color-mix(in srgb, #fff 16%, var(--papel)); }
+#lobby .herois-fila > :is(.proximo-passo, .herois-amigos)[hidden] { display: none; }
+#lobby .proximo-passo h3, #lobby .herois-amigos h3 { margin: 0 0 0.35rem; font: 400 1.1rem/1.2 var(--titulo); }
+#lobby .proximo-passo p { margin: 0 0 0.6rem; }
+#lobby .proximo-passo .botao-selo { width: 100%; }
+#lobby .herois-amigos-lista { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+#lobby .herois-amigo { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 0.6rem; align-items: center; }
+#lobby .herois-amigo > .avatar { grid-row: 1 / 3; }
+#lobby .herois-amigo-nome { overflow-wrap: anywhere; }
+#lobby .herois-amigos p { margin: 0; }
+#lobby .herois-amigos .link { display: inline-flex; align-items: center; min-height: var(--toque); padding: 0 0.25rem; }
+/* Sugestões da cena (E7): no celular, a sugestão que sobra sozinha numa linha ocupa a largura toda; no
+   computador, as três numa linha só, com a mesma largura. */
+@media (max-width: 40rem) {
+  #jogo .atalhos .atalho.atalho-sobra { grid-column: 1 / -1; }
+}
+@media (min-width: 40.01rem) {
+  #jogo .atalhos:not([hidden]) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; }
+  #jogo .atalho { width: 100%; min-height: var(--botao-altura); justify-content: center; text-align: center; }
+}
+/* Vazio morto (E3): Saga e Aventuras vazias ficam no meio da área livre, não presas no topo com a tela vazia embaixo. */
+#lobby .lobby-tela:has(:is(#saga-vazia, #aventuras-vazio):not([hidden])) { display: flex; flex-direction: column; justify-content: center; min-height: calc(100dvh - 15rem); }
+#lobby :is(#saga-vazia, #aventuras-vazio):not([hidden]) { width: 100%; max-width: 34rem; margin-inline: auto; }
+@media (min-width: 48rem) { #lobby .lobby-tela:has(:is(#saga-vazia, #aventuras-vazio):not([hidden])) { min-height: calc(100dvh - 14rem); } }
+/* Uma aventura só, ou Amigos sem ninguém: o bloco fica no meio da área livre (regra 6), não preso no topo. */
+#lobby #tela-amigos:has(#amigos-vazio:not([hidden])) { display: flex; flex-direction: column; justify-content: center; min-height: calc(100dvh - 15rem); }
+@media (min-width: 48rem) {
+  #lobby #tela-amigos:has(#amigos-vazio:not([hidden])) { min-height: calc(100dvh - 14rem); }
+}
+#lobby #tela-amigos:has(#amigos-vazio:not([hidden])) #amigos { width: 100%; max-width: 40rem; margin-inline: auto; display: block; }
+#lobby #amigos .amigos-vazio > p.muted { margin: 0; padding: 0 1rem 1rem; text-align: center; }
+#lobby #tela-aventuras:has(#aventuras .carrossel[data-unico]) { display: flex; flex-direction: column; justify-content: center; min-height: calc(100dvh - 15rem); }
+@media (min-width: 48rem) { #lobby #tela-aventuras:has(#aventuras .carrossel[data-unico]) { min-height: calc(100dvh - 14rem); } }
+#lobby #tela-aventuras:has(#aventuras .carrossel[data-unico]) #aventuras { width: 100%; max-width: 34rem; margin-inline: auto; }
+/* Na tela do Herói, o cartão de retomada fica na lista (ele leva à aventura, não ao herói). */
+@media (max-width: 63.99rem) { #lobby:has(#tela-herois[data-vista="heroi"]:not([hidden])) #pendencias { display: none; } }
+/* Aventuras com poucos cartões: ficam no centro da largura, sem a coluna vazia à direita. */
+@media (min-width: 64rem) {
+  #lobby #aventuras:has(.carrossel[data-unico]) { max-width: 34rem; margin-inline: auto; }
+}
+/* Amigos no computador (E3): adicionar e pedidos à esquerda, a lista à direita; sem a metade vazia. */
+@media (min-width: 64rem) {
+  #lobby #amigos { display: grid; grid-template-columns: minmax(18rem, 26rem) minmax(0, 1fr); column-gap: calc(var(--espaco) * 2); align-items: start; }
+  #lobby #amigos > * { grid-column: 1; }
+  #lobby #amigos > :is(h3, #amigos-lista, #amigos-vazio) { grid-column: 2; }
+  #lobby #amigos > h3 { grid-row: 1; margin-top: 0; }
+  #lobby #amigos > #amigos-lista, #lobby #amigos > #amigos-vazio { grid-row: 2 / span 6; }
+  #lobby #amigos .amigos-acoes { max-width: none; }
+  #lobby #amigos-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); gap: var(--espaco-grupo); }
+}
+/* Saguão no computador (E3): a sala à esquerda e, na coluna da direita, "Chamar o grupo" e a conversa. */
+@media (min-width: 64rem) {
+  body:has(#grupo-mesa:not([hidden])) > :is(.barra-superior, footer), #grupo-mesa:has(#grupo-preparo:not([hidden])) { max-width: 90rem; }
+  #grupo-mesa:has(#grupo-preparo:not([hidden])) .mesa { grid-template-columns: minmax(0, 1fr); }
+  #grupo-mesa #grupo-preparo:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(20rem, 1fr); column-gap: calc(var(--espaco) * 2); align-items: start; }
+  #grupo-mesa #grupo-preparo > * { grid-column: 1; }
+  #grupo-mesa #grupo-preparo > .saguao-lado { grid-column: 2; grid-row: 1 / span 30; display: grid; gap: var(--espaco); align-content: start; }
+  #grupo-mesa #grupo-preparo #saguao-chat > summary { pointer-events: none; }
+  #grupo-mesa #grupo-preparo #saguao-chat > summary::after { display: none; }
+}
+/* Âncoras (E6): nada para embaixo da barra de baixo do celular nem atrás da barra de abas fixa do herói. */
+@media (max-width: 47.99rem) {
+  #lobby :is([id], section, [role="tabpanel"]) { scroll-margin-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px)); scroll-margin-top: 3.5rem; }
+}
+/* Login no computador (E7): duas colunas. À esquerda o título, a frase e a arte grande; à direita as abas,
+   o formulário e a comunidade (Discord e Grupo VIP no fluxo, sem flutuar por cima de nada). */
+@media (min-width: 64rem) {
+  .gravura#auth { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(22rem, 1fr); column-gap: 3rem; max-width: 72rem; margin: 3rem auto 2.5rem; align-items: center; }
+  #auth .auth-vitrine .auth-gravura { margin: 0.75rem 0 0; }
+  #auth .auth-vitrine .auth-gravura img { width: 100%; height: clamp(16rem, 44vh, 30rem); object-fit: cover; object-position: 30% 40%; }
+  #auth .auth-acesso .auth-comunidade { position: static; justify-content: flex-start; margin-top: 1rem; pointer-events: auto; }
+}
+/* Próxima aventura (E3): com 1 ou 2 aventuras, sugere a próxima embaixo dos cartões. */
+#lobby .aventuras-mais { display: grid; gap: 0.5rem; justify-items: center; margin: var(--espaco) auto 0; padding: 1.5rem 1rem; max-width: 34rem;
+  border: 1px dashed var(--filete); text-align: center; }
+#lobby .aventuras-mais[hidden] { display: none; }
+#lobby .aventuras-mais h3, #lobby .aventuras-mais p { margin: 0; }
+#lobby .aventuras-mais-acoes { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--espaco-grupo); }
+@media (min-width: 64rem) {
+  #lobby #tela-aventuras:has(#aventuras .carrossel[data-unico]):has(#aventuras-mais:not([hidden])) { display: grid; grid-template-columns: repeat(2, minmax(0, 30rem));
+    justify-content: center; align-content: center; align-items: center; column-gap: 2rem; }
+  #lobby #tela-aventuras:has(#aventuras .carrossel[data-unico]):has(#aventuras-mais:not([hidden])) > * { grid-column: 1 / -1; }
+  #lobby #tela-aventuras:has(#aventuras .carrossel[data-unico]):has(#aventuras-mais:not([hidden])) > #aventuras { grid-column: 1; grid-row: 1; }
+  #lobby #tela-aventuras:has(#aventuras .carrossel[data-unico]):has(#aventuras-mais:not([hidden])) > #aventuras-mais { grid-column: 2; grid-row: 1; margin: 0; }
+}
+#lobby #tela-aventuras #aventuras .carrossel[data-unico] .carrossel-trilho { padding-inline: 0; }
+@media (min-width: 64rem) { #lobby #tela-aventuras:has(#aventuras .carrossel[data-unico]):has(#aventuras-mais:not([hidden])) { grid-template-columns: repeat(2, minmax(0, 34rem)); } }
+@media (min-width: 64rem) { #lobby #tela-aventuras:has(#aventuras .carrossel[data-unico]) { min-height: min(calc(100dvh - 22rem), 40rem); } }

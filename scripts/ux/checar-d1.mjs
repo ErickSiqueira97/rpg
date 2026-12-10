@@ -36,8 +36,10 @@ for (const [w, h] of tamanhos) {
   if (await p.evaluate(() => !document.querySelector("#jogo").hidden)) { await p.click("#inicio"); await p.waitForTimeout(1000); }
 
   // 3a. Guilda a 1 toque: a faixa está no hub e "Fazer a Prova" abre o cartão da Prova.
-  if (!(await p.isVisible("#guilda-ir"))) falha(onde, "faixa da Guilda não aparece no lobby");
-  await p.click("#guilda-ir");
+  // UX5-05: no celular o hub mora na Tela do Herói; na lista o "Próximo passo" leva à Prova com 1 toque.
+  const guilda = (await p.isVisible("#guilda-ir")) ? "#guilda-ir" : "#proximo-passo-ir";
+  if (!(await p.isVisible(guilda))) falha(onde, "faixa da Guilda não aparece no lobby");
+  await p.click(guilda);
   await p.waitForSelector("#prep-catalogo .carrossel-item[data-atual]", { timeout: 8000 });
   await p.waitForTimeout(600);
   const naGuilda = await p.evaluate(() => document.querySelector("#prep-catalogo .carrossel-item[data-atual] .carta-titulo").textContent);

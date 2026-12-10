@@ -1250,6 +1250,8 @@ function mostrarJogador(jogador) {
   const texto = textoPlano(jogador.plano, jogador.turnosUsados, jogador.turnosLimite, jogador.diasDeTeste);
   document.querySelector("#meta").textContent = texto;
   document.querySelector("#meta-jogo").textContent = texto;
+  atualizarHudTurnos(texto, jogador.turnosUsados, jogador.turnosLimite);
+  carregarHudDiamantes();
   // A tinta salva na conta vale em qualquer aparelho.
   if (jogador.preferencias && window.rpgTema) window.rpgTema.aplicarTinta(jogador.preferencias.tinta);
   // Visual da mesa de dados em uso (validado pelo servidor: grátis ou da coleção da conta).
@@ -1793,6 +1795,7 @@ async function carregarFichas() {
   marcarJogarRepetido();
   // Boas-vindas só para quem ainda não tem herói (UX5-02, R6): com herói, o card de retomada guia.
   if (fichas.length) document.querySelector("#boas-vindas").hidden = true;
+  if (fichas.length) carregarAmigosOnline().catch(() => {});
   return fichas;
 }
 
@@ -1861,10 +1864,17 @@ async function jogarCom(ficha) {
 
 // Celular: o hub fica abaixo da lista de heróis. Ao escolher (ou criar) um herói, a rolagem traz o
 // hub para o topo, com boneco e espaços de equipamento acima da barra de baixo.
+// Tela do Herói (UX5-05, E6): abaixo de 1024 px, tocar no herói troca a lista pela tela dele, com Mochila,
+// Técnicas e Missão fixas no topo; "‹ Heróis" volta. No computador a lista e o hub ficam lado a lado.
+function abrirTelaHeroi(aberta) {
+  const tela = document.querySelector("#tela-herois");
+  if (!tela) return;
+  tela.dataset.vista = aberta && cidadePersonagemId ? "heroi" : "lista";
+  if (window.matchMedia && window.matchMedia("(max-width: 63.99rem)").matches) window.scrollTo({ top: 0, behavior: "auto" });
+}
+window.rpgAbrirTelaHeroi = abrirTelaHeroi;
 function mostrarHubNoCelular() {
-  if (!window.matchMedia || !window.matchMedia("(max-width: 40rem)").matches) return;
-  const hub = document.querySelector("#hub");
-  if (hub && !hub.hidden && hub.scrollIntoView) hub.scrollIntoView({ block: "start" });
+  abrirTelaHeroi(true);
 }
 
 // Limite de personagens por plano: escolher quem fica ativo e apagar para recriar.
@@ -1930,7 +1940,55 @@ function destacarSelecionado() {
     const nome = card.querySelector(".ficha-nome");
     if (nome) nome.setAttribute("aria-pressed", selecionado ? "true" : "false");
   });
+  atualizarHudHeroi();
 }
+
+// HUD (UX5-05): herói ativo, nível e XP numa linha; o toque abre a tela do Herói.
+function atualizarHudHeroi() {
+  const botao = document.querySelector("#hud-heroi");
+  if (!botao) return;
+  const ficha = (fichasAtuais || []).find((f) => f.id === cidadePersonagemId);
+  botao.hidden = !ficha;
+  if (!ficha) return;
+  const progresso = (ficha.detalhamento && ficha.detalhamento.progresso) || {};
+  document.querySelector("#hud-heroi-nome").textContent = ficha.nome;
+  document.querySelector("#hud-heroi-nivel").textContent = "nv " + (ficha.nivel || 1);
+  const pct = progresso.xpProximoNivel == null ? 100 : Math.max(0, Math.min(100, Math.round(100 * (progresso.xp || 0) / Math.max(1, progresso.xpProximoNivel))));
+  document.querySelector("#hud-xp-cheio").style.width = pct + "%";
+  botao.setAttribute("aria-label", ficha.nome + ", nível " + (ficha.nivel || 1)
+    + (progresso.xpProximoNivel == null ? ", nível máximo" : ", XP " + (progresso.xp || 0) + " de " + progresso.xpProximoNivel) + ": abrir o herói");
+}
+
+// HUD: turnos do dia num chip; o plano por extenso vai no menu do avatar e no rótulo do chip.
+function atualizarHudTurnos(texto, usados, limite) {
+  const chip = document.querySelector("#hud-turnos");
+  if (!chip) return;
+  chip.hidden = false;
+  document.querySelector("#hud-turnos-valor").textContent = limite == null ? "∞" : usados + "/" + limite;
+  chip.setAttribute("aria-label", texto);
+  chip.title = texto;
+  document.querySelector("#menu-conta-plano").textContent = texto;
+}
+
+// HUD: Diamantes da conta (o mesmo saldo da Loja) e Runas do herói ativo.
+function atualizarHudMoedas() {
+  const runas = cidadeData && typeof cidadeData.runas === "number" ? cidadeData.runas : null;
+  const chipRunas = document.querySelector("#hud-runas-chip");
+  if (chipRunas) {
+    chipRunas.hidden = runas == null;
+    if (runas != null) document.querySelector("#hud-runas").textContent = String(runas);
+  }
+  const diamantes = document.querySelector("#hud-diamantes").textContent;
+  document.querySelector("#abrir-loja").setAttribute("aria-label", "Loja: " + diamantes + " Diamantes" + (runas != null ? ", " + runas + " Runas" : ""));
+}
+async function carregarHudDiamantes() {
+  try {
+    const dados = await api("/api/mesa/cosmeticos");
+    if (dados && typeof dados.diamantes === "number") document.querySelector("#hud-diamantes").textContent = String(dados.diamantes);
+  } catch { /* o chip fica com o traço */ }
+  atualizarHudMoedas();
+}
+window.rpgHudDiamantes = (n) => { document.querySelector("#hud-diamantes").textContent = String(n); atualizarHudMoedas(); };
 
 function renderizarHub() {
   const hub = document.querySelector("#hub");
@@ -1951,6 +2009,15 @@ function renderizarHub() {
   document.querySelector("#hub-reavaliar").hidden = !(guilda && guilda.reavaliacaoDisponivel);
   // Faixa da Guilda (D1): sem rank, o botão leva à Prova; com rank, ao quadro de contratos.
   document.querySelector("#guilda-ir").textContent = guilda && guilda.rank ? "Ir à Guilda" : "Fazer a Prova";
+  // "Próximo passo" (UX5-05, E3): na lista de heróis, o que fazer agora, sem rolar até a faixa da Guilda.
+  const passo = document.querySelector("#proximo-passo");
+  if (passo) {
+    passo.hidden = !guilda;
+    document.querySelector("#proximo-passo-texto").textContent = guilda && guilda.rank
+      ? (ficha.rotulo || ficha.nome) + " tem rank " + guilda.rank + ": escolha um contrato no quadro da Guilda."
+      : "Faça a Prova da Guilda com " + (ficha.rotulo || ficha.nome) + " para abrir os contratos e as campanhas.";
+    document.querySelector("#proximo-passo-ir").textContent = guilda && guilda.rank ? "Ir à Guilda" : "Fazer a Prova";
+  }
   document.querySelector("#treinar").disabled = !cidadePersonagemId;
   document.querySelector("#arena").disabled = !cidadePersonagemId;
   // Treino contra bot (UX5-02): mora em Duelos, com o herói escolhido em Heróis.
@@ -1969,6 +2036,7 @@ function selecionarPersonagem(id, aba) {
   if (trocou) carregarCampanhas().catch((error) => say(error.message));
   if (aba) {
     irParaTela("herois");
+    abrirTelaHeroi(true);
     ativarAba(aba);
   }
 }
@@ -2154,8 +2222,13 @@ function atualizarAventurasVazio(vazio) {
   botao.textContent = semHeroi ? "Criar herói" : "Ver missões";
 }
 document.querySelectorAll("[data-vazio-acao]").forEach((botao) => botao.addEventListener("click", () => {
+  if (botao.dataset.vazioAcao === "sagas") {
+    irParaTela("saga");
+    return;
+  }
   if (botao.dataset.vazioAcao === "missoes" && cidadePersonagemId) {
     irParaTela("herois");
+    abrirTelaHeroi(true);
     ativarAba("hub-tab-missao");
     const painel = document.querySelector("#hub-painel-missao");
     if (painel && painel.scrollIntoView) painel.scrollIntoView({ block: "start" });
@@ -2168,6 +2241,9 @@ document.querySelectorAll("[data-vazio-acao]").forEach((botao) => botao.addEvent
 function renderizarAventuras(ativas) {
   const lista = document.querySelector("#aventuras");
   atualizarAventurasVazio(!ativas.length);
+  // UX5-05 (E3): com 1 ou 2 aventuras, o espaço de baixo sugere a próxima (missão ou saga) em vez de ficar vazio.
+  const mais = document.querySelector("#aventuras-mais");
+  if (mais) mais.hidden = !(ativas.length > 0 && ativas.length <= 2 && (fichasAtuais || []).length);
   if (!window.rpgCarrossel) {
     lista.replaceChildren(...ativas.map((saga) => cartaoAventura(saga, false)));
     return;
@@ -2344,6 +2420,7 @@ window.rpgIrAGuilda = async (heroiId) => {
 async function irAGuilda() {
   if (!cidadePersonagemId) return;
   irParaTela("herois");
+  abrirTelaHeroi(true);
   ativarAba("hub-tab-missao");
   await carregarMissoes();
   const alvo = missaoDaGuilda(missoesCatalogo);
@@ -2981,6 +3058,7 @@ document.querySelector("#cidade-inventario").addEventListener("click", (evento) 
 
 function renderizarCidade() {
   const data = cidadeData;
+  atualizarHudMoedas();
   if (lojaDialog.open) renderizarLojaRunas();
   // Inventário: o mesmo componente da missão, com as ações da cidade (rotas do motor).
   if (window.rpgInventario && data && data.detalhamento && data.detalhamento.inventario) {
@@ -4228,6 +4306,44 @@ document.querySelectorAll("details.aparencia").forEach((caixa) => {
 document.querySelector("#guilda-ir").addEventListener("click", () => {
   irAGuilda().catch((error) => say(error.message));
 });
+document.querySelector("#proximo-passo-ir").addEventListener("click", () => {
+  irAGuilda().catch((error) => say(error.message));
+});
+document.querySelector("#hub-voltar").addEventListener("click", () => {
+  abrirTelaHeroi(false);
+  const card = document.querySelector("#personagens .card-personagem.selecionado");
+  if (card) card.focus({ preventScroll: true });
+});
+document.querySelector("#hud-heroi").addEventListener("click", () => {
+  irParaTela("herois");
+  abrirTelaHeroi(true);
+});
+// Amigos online (UX5-05, E3): a coluna dos heróis no computador mostra quem está por aí para jogar junto.
+async function carregarAmigosOnline() {
+  const caixa = document.querySelector("#herois-amigos");
+  if (!caixa || !window.rpgAmigos) return;
+  let amigos = [];
+  try { amigos = await rpgAmigos.paraConvite(); } catch { return; }
+  const online = amigos.filter((a) => a.online).slice(0, 4);
+  const lista = document.querySelector("#herois-amigos-lista");
+  lista.replaceChildren(...online.map((a) => {
+    const li = document.createElement("li");
+    li.className = "herois-amigo";
+    if (window.rpgRetrato && rpgRetrato.avatar) li.append(rpgRetrato.avatar(a.heroi || null, a.status));
+    const nome = document.createElement("span");
+    nome.className = "herois-amigo-nome";
+    nome.textContent = a.usuario;
+    const estado = document.createElement("small");
+    estado.className = "muted";
+    estado.textContent = a.statusRotulo || "";
+    li.append(nome, estado);
+    return li;
+  }));
+  document.querySelector("#herois-amigos-vazio").hidden = online.length > 0;
+  caixa.hidden = false;
+}
+window.rpgCarregarAmigosOnline = carregarAmigosOnline;
+document.querySelector("#herois-amigos-ir").addEventListener("click", () => irParaTela("amigos"));
 document.querySelector("#hub-reavaliar").addEventListener("click", () => {
   pedirReavaliacao().catch(() => {});
 });
@@ -5853,6 +5969,9 @@ function atualizarAtalhos(mundo) {
   });
   const viagens = atualizarViagens(mundo, inimigos.length > 0);
   caixa.hidden = !ideias.length && !viagens;
+  // UX5-05 (E7): a sugestão que sobra sozinha na última linha (total ímpar) ocupa a largura toda no celular.
+  const todas = [...caixa.querySelectorAll(".atalho")];
+  todas.forEach((b, i) => b.classList.toggle("atalho-sobra", todas.length % 2 === 1 && i === todas.length - 1));
 }
 
 // Chips de viagem, na mesma faixa das ideias: os pontos do mapa com "Ir para cá" (já visitados) e
@@ -6077,6 +6196,7 @@ async function lerEventos(response, atual, acao, contexto = {}) {
           const texto = textoPlano(data.cota.plano, data.cota.usados, data.cota.limite, data.cota.diasDeTeste);
           document.querySelector("#meta").textContent = texto;
           document.querySelector("#meta-jogo").textContent = texto;
+          atualizarHudTurnos(texto, data.cota.usados, data.cota.limite);
         }
         document.querySelector("#comecar").hidden = true;
         // O campo não é limpo aqui: o envioDeAcao limpa só se ainda tiver o texto enviado.
