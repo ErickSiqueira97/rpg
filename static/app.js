@@ -1962,7 +1962,10 @@ function atualizarHudHeroi() {
 }
 
 // HUD: turnos do dia num chip; o plano por extenso vai no menu do avatar e no rótulo do chip.
+// Cota de turnos de hoje, como o HUD mostra (a confirmação de "Preparar e iniciar" diz quantos restam).
+let cotaTurnosHoje = null;
 function atualizarHudTurnos(texto, usados, limite) {
+  cotaTurnosHoje = { usados: Number(usados) || 0, limite: limite == null ? null : Number(limite) };
   const chip = document.querySelector("#hud-turnos");
   if (!chip) return;
   chip.hidden = false;
@@ -2287,7 +2290,8 @@ function atualizarSagaMais() {
     // ("A Cicatriz do Multiverso · Taro"). O nome inteiro fica no title e no aria-label.
     const nome = ativa.title || ativa.titulo || "aventura";
     const qual = nome + (ativa.personagemNome ? " · " + ativa.personagemNome : "");
-    continuar.querySelector("#saga-mais-qual").textContent = qual;
+    // Polimento: o herói vem primeiro na linha pequena ("Taro · A Cicatriz do…"), senão as reticências o comem.
+    continuar.querySelector("#saga-mais-qual").textContent = (ativa.personagemNome ? ativa.personagemNome + " · " : "") + nome;
     continuar.title = "Continuar: " + qual;
     continuar.setAttribute("aria-label", "Continuar aventura: " + qual);
   }
@@ -3442,6 +3446,13 @@ async function alterarEquipamentoCidade(action, item) {
 }
 
 document.querySelector("#prep-missao").addEventListener("change", renderizarPreparacao);
+// " Restam 37 de 40 turnos hoje." (só com limite; o plano sem limite não mostra número).
+function restamTurnosHoje() {
+  if (!cotaTurnosHoje || cotaTurnosHoje.limite == null) return "";
+  const restam = Math.max(0, cotaTurnosHoje.limite - cotaTurnosHoje.usados);
+  return " Restam " + restam + " de " + cotaTurnosHoje.limite + (restam === 1 ? " turno" : " turnos") + " hoje.";
+}
+
 document.querySelector("#prep-iniciar").addEventListener("click", async (evento) => {
   // Um clique basta (Fase 0, item 14): o botão mostra que está preparando e não aceita um segundo clique.
   const botao = evento.currentTarget;
@@ -3456,7 +3467,7 @@ document.querySelector("#prep-iniciar").addEventListener("click", async (evento)
   // narrar a abertura, que gasta 1 turno com IA. "Continuar missão" (acima) não pergunta.
   const ok = await rpgConfirmar({
     titulo: "Começar agora?",
-    texto: "Isso gasta 1 turno com IA: o mestre narra a abertura da missão.",
+    texto: "Isso gasta 1 turno com IA: o mestre narra a abertura da missão." + restamTurnosHoje(),
     confirmar: "Começar a missão",
     cancelar: "Agora não",
   });

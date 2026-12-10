@@ -123,6 +123,11 @@ for (const [w, h] of [[360, 740], [390, 844], [1440, 900]]) {
   const c1 = await confirmacao(p);
   ok(rotulo === "Preparar e iniciar" && c1 && c1.titulo === "Começar agora?" && /1 turno com IA/.test(c1.texto),
     `1440x900 "Preparar e iniciar" confirma ("${c1 ? c1.titulo + " " + c1.texto : "sem confirmação"}")`);
+  // Polimento (reteste 14c5fb7): com limite de turnos, a confirmação diz quantos restam hoje, como o HUD.
+  const hud = await p.evaluate(() => document.querySelector("#hud-turnos-valor")?.textContent || "");
+  const [usadosHud, limiteHud] = hud.split("/").map(Number);
+  const esperado = limiteHud ? `Restam ${limiteHud - usadosHud} de ${limiteHud} turno` : "";
+  ok(c1 && (esperado ? c1.texto.includes(esperado) : !/Restam/.test(c1.texto)), `1440x900 a confirmação diz quantos turnos restam (HUD ${hud}): "${c1 ? c1.texto : "?"}"`);
   await p.evaluate(() => document.querySelector('dialog.confirmar[open] [data-resposta="nao"]')?.click()); await p.waitForTimeout(600);
   ok((await sagas(C.token)) === antes, `1440x900 "Agora não" não cria aventura`);
   await clicar(p);
@@ -174,7 +179,8 @@ for (const [w, h] of [[360, 740], [390, 844], [1440, 900]]) {
       const bt = document.querySelector("#saga-mais-continuar");
       if (!bt || !bt.checkVisibility()) return null;
       // Na versão antiga (main até e53992b) o título ia no próprio botão: "Continuar: <título>".
-      if (bt.querySelector("#saga-mais-qual")) bt.querySelector("#saga-mais-qual").textContent = t + " · Taro";
+      const q0 = bt.querySelector("#saga-mais-qual");
+      if (q0) q0.textContent = q0.textContent.startsWith("Taro · ") ? "Taro · " + t : t + " · Taro";
       else bt.textContent = "Continuar: " + t;
       const bloco = document.querySelector("#saga-mais");
       const rb = bloco.getBoundingClientRect(), cs = getComputedStyle(bloco);
