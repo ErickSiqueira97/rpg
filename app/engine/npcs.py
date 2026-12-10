@@ -942,11 +942,24 @@ def mundo_publico(world: dict | None) -> dict | None:
         from app.mapas import objetivo_do_marco
 
         roteiro = str(world.get("roteiroId") or "")
+        from app.desfecho import extras_do_marco
+
         publico["marcosConclusao"] = [
-            {**m, "objetivo": m.get("objetivo") or objetivo_do_marco(roteiro, str(m.get("id") or ""), str(m.get("rotulo") or ""))}
+            {**m, "objetivo": m.get("objetivo") or objetivo_do_marco(roteiro, str(m.get("id") or ""), str(m.get("rotulo") or "")),
+             **({"como": extras_do_marco(world, str(m.get("id") or "")).get("como")}
+                if extras_do_marco(world, str(m.get("id") or "")).get("como") else {})}
             if isinstance(m, dict) else m
             for m in world["marcosConclusao"]
         ]
+    # Desfecho (só falta a decisão final): chips, aviso e botão de encerrar (app/desfecho.py).
+    from app.desfecho import publico as desfecho_publico
+
+    # Os campos internos do desfecho ficam no servidor; a tela recebe só "decisaoFinal" (quando há).
+    for interno in ("fase", "turnosDesfecho", "faltaParaEncerrar"):
+        publico.pop(interno, None)
+    decisao_final = desfecho_publico(world)
+    if decisao_final:
+        publico["decisaoFinal"] = decisao_final
     # Com o que o herói ataca (arma equipada ou punhos): o atalho "Atacar" usa este texto.
     from app.engine.equipment import golpe_do_heroi
 
