@@ -2323,6 +2323,70 @@ body, .gravura {
 }
 
 /* =====================================================================
+   Reteste de 10/12 — HUD sem chips sobrepostos
+   ===================================================================== */
+/* A regra antiga `body > .barra-superior > * { min-width: 0 }` (gravura.css) deixava o botão das moedas encolher
+   até menos que os chips dentro dele, e os chips de Runas e Turnos passavam um por cima do outro. Agora só o
+   nome do herói cede espaço (com reticências, até 35% da largura no celular); moedas, turnos, sino e avatar
+   ficam com a largura do conteúdo. */
+body > .barra-superior > :is(.menu-conta, .hud-moedas, .hud-turnos, .avisos) { flex: none; min-width: max-content; margin-inline: 0; }
+body > .barra-superior .hud-moedas { margin-left: auto; }
+body > .barra-superior .hud-moedas { gap: 0.3rem; }
+body > .barra-superior .hud-heroi { flex: 0 1 auto; min-width: 0; overflow: hidden; }
+.hud-heroi-linha { overflow: hidden; }
+@media (max-width: 30rem) {
+  body > .barra-superior .hud-heroi { max-width: 35%; }
+  body > .barra-superior .hud-moedas { gap: 0.2rem; }
+  .hud-chip { padding: 0 0.35rem; gap: 0.15rem; }
+  .hud-icone { width: 0.85rem; height: 0.85rem; }
+}
+/* Tela estreita (até 21rem, 336 px): os turnos do dia saem da barra e ficam só no menu do avatar
+   (#menu-conta-plano já diz "N de M turnos hoje"). Assim nada se sobrepõe nem com 9999 ◆ e 99999 Runas. */
+@media (max-width: 21rem) {
+  body > .barra-superior .hud-turnos { display: none; }
+}
+/* Um HUD só, alinhado, em toda tela de quem entrou (lobby, saguão da Campanha, aventura, duelo): avatar à
+   esquerda, herói (só no lobby) e, encostados à direita, moedas, turnos e sino. Um recado (#status) vai para
+   uma linha só dele, embaixo, sem empurrar os chips. */
+body:has(#menu-conta:not([hidden])) > .barra-superior { display: flex; flex-wrap: nowrap; justify-content: flex-start; align-items: center; gap: 0 0.4rem; min-height: 3.5rem; }
+body:has(#menu-conta:not([hidden])) > .barra-superior > :not(#status) { align-self: center; margin-block: 0; }
+body:has(#menu-conta:not([hidden])) > .barra-superior:has(#status:not(:empty)) { flex-wrap: wrap; }
+body:has(#menu-conta:not([hidden])) > .barra-superior #status:empty { display: none; }
+body:has(#menu-conta:not([hidden])) > .barra-superior #status:not(:empty) { order: 9; flex: 1 0 100%; margin: 0 0 0.25rem; }
+@media (max-width: 30rem) { body:has(#menu-conta:not([hidden])) > .barra-superior { gap: 0 0.25rem; } }
+/* O "Aparência" solto (sem largura quando logado) não divide a margem automática com as moedas. */
+body:has(#menu-conta:not([hidden])) > .barra-superior > .aparencia { margin-left: 0; }
+/* Na aventura a barra segue baixa (cada pixel de altura conta para o campo de texto no celular). */
+body:has(#jogo:not([hidden])) > .barra-superior { min-height: 2.5rem; }
+
+/* =====================================================================
+   Reteste de 10/12 · 02 — campo de ação sempre inteiro na tela (celular)
+   ===================================================================== */
+/* Contrato: #acao (sugestões, campo e "Agir") fica inteiro dentro da tela de 320×568 ao computador, em qualquer
+   estado: com e sem combate, com 2 linhas de sugestões e com o teclado aberto. Antes, em combate, a soma do
+   cabeçalho, do HUD, do painel de combate e da narração (mínimo de 7rem) passava da tela e, com o body sem
+   rolagem, o campo ficava cortado (360×740: campo em y=773–817).
+   1. A altura da aventura segue a parte visível da tela (--vv-altura, posta pelo app.js quando o teclado abre).
+   2. No celular, a coluna da cena rola como um todo quando falta altura, e a ação fica presa embaixo dela
+      (sticky). O app.js leva a coluna até o fim, então a última narração (mínimo de 7rem) fica logo acima
+      do campo.
+   3. Em combate no celular, o objetivo sai (continua em Missão) e o painel de combate fica mais baixo.
+   4. Com o teclado aberto, só ficam a narração e a ação. */
+body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
+@media (max-width: 59.99rem) {
+  #jogo .coluna-log { overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: none;
+    scroll-padding-bottom: calc(var(--acao-altura, 7.5rem) + 0.5rem); }
+  #jogo .coluna-log::-webkit-scrollbar { display: none; }
+  #jogo #acao { position: sticky; bottom: 0; z-index: 15; }
+  /* A coluna agora rola: o cartão de dicas fica preso à tela, logo acima da ação, e não rola com a cena. */
+  #jogo .coluna-log > .dicas-primeiro-turno:not([hidden]) { position: fixed; left: var(--respiro); right: var(--respiro); max-height: 55dvh; }
+  #jogo:has(#cena-combate:not([hidden])) .cena-objetivo { display: none; }
+  #jogo .cena-combate:not([hidden]) { max-height: 24dvh; }
+  body[data-teclado] #jogo :is(.cena, .cena-estado, .jogo-folhas, .atalhos, .cena-combate) { display: none !important; }
+  body[data-teclado] #jogo .topo #meta-jogo { display: none; }
+}
+
+/* =====================================================================
    Reteste de 10/12 · 04 — Missão no computador e sobras
    ===================================================================== */
 /* 1. Missão na grade (≥64rem): chips de rank filtram os cartões e as bloqueadas ficam num grupo só, recolhido.

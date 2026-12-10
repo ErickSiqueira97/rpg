@@ -1,0 +1,114 @@
+// Reteste de 10/12/2026: os chips do HUD (Diamantes, Runas, Turnos) se sobrepunham no celular (regressão do UX5-05).
+// Em 320, 360, 390 e 412 px de largura (e 1440 no computador), com um herói de nome de 40 letras e valores grandes
+// (9999 ◆, 99999 Runas, 40/40 turnos), no lobby, no saguão da Campanha e na aventura:
+//   - nenhum elemento da barra de cima (avatar, herói, chips, turnos, sino) se sobrepõe a outro;
+//   - tudo cabe na largura da tela e a página não rola de lado;
+//   - o nome do herói corta com reticências e ocupa no máximo 35% da largura no celular;
+//   - moedas, turnos e sino ficam encostados à direita, o avatar à esquerda, na mesma linha (centro a ±2 px);
+//   - abaixo de 336 px os turnos saem da barra e ficam no menu do avatar.
+//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+//   npm i playwright-core  (numa pasta fora do repositório)  e  CHROME=/caminho/do/chrome
+//   node scripts/ux/checar-hud.mjs [pasta-de-capturas]
+import { chromium } from "playwright-core";
+import fs from "node:fs";
+const BASE = process.env.BASE || "http://127.0.0.1:8765";
+const out = process.argv[2] || "/tmp/hud";
+const LARGURAS = [320, 360, 390, 412, 1440];
+const NOME = "Aurelianna Valquíria de Montenegro Silva"; // 40 letras, o máximo do formulário
+const VALORES = { "#hud-diamantes": "9999", "#hud-runas": "99999", "#hud-turnos-valor": "40/40" };
+fs.mkdirSync(out, { recursive: true });
+let falhas = 0;
+const ok = (c, m) => { if (!c) falhas++; console.log((c ? "OK   " : "FALHA") + " " + m); };
+async function api(caminho, corpo, token) {
+  const r = await fetch(BASE + caminho, { method: corpo ? "POST" : "GET", body: corpo ? JSON.stringify(corpo) : undefined,
+    headers: { "content-type": "application/json", ...(token ? { authorization: "Bearer " + token } : {}) } });
+  const texto = await r.text();
+  try { return JSON.parse(texto); } catch { return {}; }
+}
+
+// Conta com herói que já fez a Prova (rank E ou mais), para poder abrir a sala do Corvo-Marinho (rank E).
+const { token } = await api("/api/cadastro", { usuario: "hud" + Date.now().toString(36), senha: "senha-de-teste-123" });
+const ficha = await api("/api/personagens", { nome: NOME, origem: "Porto de Véspera", arquetipo: "Errante", conceito: "procura o farol",
+  atributos: Object.fromEntries(["forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia"].map((n) => [n, 6])) }, token);
+ok(!!ficha.id, `herói de ${NOME.length} letras criado${ficha.id ? "" : " (" + (ficha.mensagem || "") + ")"}`);
+const prova = await api("/api/sagas", { personagemId: ficha.id, roteiroId: "prova-da-guilda" }, token);
+const agir = (texto) => api(`/api/sagas/${prova.id}/turnos`, texto ? { texto } : { abertura: true }, token);
+await agir(null);
+await agir("Cumprimento Quitéria e olho o quadro de contratos.");
+await agir("Faço a tentativa com cuidado.");
+for (let i = 0; i < 6; i++) {
+  const r = await agir("Ataco o Boneco de Aferição com a espada.");
+  if (r.mundo && r.mundo.progressoConclusao && r.mundo.progressoConclusao.provaCombate) break;
+}
+await agir("Levanto a viga e protejo o recruta primeiro.");
+const { historias = [] } = await api("/api/grupos", null, token);
+const grupo = await api("/api/grupos", { historiaId: (historias.find((x) => x.rankMinimo === "E") || historias[0]).id, personagemId: ficha.id, convidados: [] }, token);
+ok(!!grupo.id, `sala aberta para o saguão (${grupo.id ? "ok" : grupo.mensagem})`);
+const saga = await api("/api/sagas", { personagemId: ficha.id }, token);
+await api(`/api/sagas/${saga.id}/turnos`, { abertura: true }, token);
+
+// ------------------------------------------------------------------ medida (roda na página)
+function medir(valores) {
+  for (const [sel, v] of Object.entries(valores)) { const el = document.querySelector(sel); if (el) { el.textContent = v; el.dataset.valor = v; } }
+  const runas = document.querySelector("#hud-runas-chip");
+  if (runas) runas.hidden = false;
+  const barra = document.querySelector("body > .barra-superior");
+  const pecas = ["#menu-conta > summary", "#hud-heroi", '#abrir-loja [data-moeda="diamantes"]', "#hud-runas-chip", "#hud-turnos", "#avisos > summary"]
+    .map((sel) => ({ sel, el: document.querySelector(sel) }))
+    .filter(({ el }) => el && el.checkVisibility() && el.getBoundingClientRect().width > 0)
+    .map(({ sel, el }) => { const r = el.getBoundingClientRect(); return { sel, l: r.left, r: r.right, t: r.top, b: r.bottom, meio: (r.top + r.bottom) / 2 }; });
+  const nome = document.querySelector("#hud-heroi-nome");
+  const heroi = document.querySelector("#hud-heroi");
+  return {
+    pecas, vw: innerWidth, sw: document.documentElement.scrollWidth,
+    barra: barra.getBoundingClientRect().right,
+    heroiLargura: heroi && heroi.checkVisibility() ? heroi.getBoundingClientRect().width : 0,
+    nomeCorta: nome ? getComputedStyle(nome).textOverflow === "ellipsis" && nome.scrollWidth > nome.clientWidth : null,
+    turnosNoMenu: (document.querySelector("#menu-conta-plano").textContent || "").length > 0,
+  };
+}
+
+const b = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
+for (const w of LARGURAS) {
+  const celular = w < 768;
+  for (const tela of ["lobby", "saguao", "jogo"]) {
+    const ctx = await b.newContext({ viewport: { width: w, height: celular ? 740 : 900 }, isMobile: celular, hasTouch: celular });
+    await ctx.route(/^(?!http:\/\/127\.0\.0\.1).*/, (r) => r.abort());
+    await ctx.addInitScript((t) => { localStorage.setItem("token", t); localStorage.setItem("mesaQualidade", "2d"); }, token);
+    const p = await ctx.newPage(); p.setDefaultTimeout(8000);
+    p.on("pageerror", (e) => { falhas++; console.log("FALHA pageerror", e.message); });
+    await p.goto(BASE + "/"); await p.waitForTimeout(1500);
+    if (tela === "saguao" && grupo.id) await p.evaluate((id) => window.rpgGrupo.abrir(id), grupo.id);
+    if (tela === "jogo") await p.evaluate((id) => abrirSaga(id), saga.id);
+    await p.waitForTimeout(1200);
+    const m = await p.evaluate(medir, VALORES);
+    const nome = `${w}px ${tela}:`;
+    const sobre = [];
+    for (let i = 0; i < m.pecas.length; i++) for (let j = i + 1; j < m.pecas.length; j++) {
+      const a = m.pecas[i], c = m.pecas[j];
+      if (Math.min(a.r, c.r) - Math.max(a.l, c.l) > 0.5 && Math.min(a.b, c.b) - Math.max(a.t, c.t) > 0.5) sobre.push(`${a.sel} × ${c.sel}`);
+    }
+    ok(sobre.length === 0, `${nome} nenhum elemento do HUD sobre outro${sobre.length ? " (" + sobre.join(", ") + ")" : ""}`);
+    ok(m.pecas.every((x) => x.l >= 0 && x.r <= m.vw) && m.sw <= m.vw, `${nome} tudo dentro da tela (${m.sw} ≤ ${m.vw})`);
+    const meios = m.pecas.map((x) => x.meio);
+    ok(Math.max(...meios) - Math.min(...meios) <= 2, `${nome} uma linha só (centros ${Math.round(Math.min(...meios))}–${Math.round(Math.max(...meios))})`);
+    const direita = m.pecas.filter((x) => x.sel !== "#menu-conta > summary" && x.sel !== "#hud-heroi");
+    const ultimo = Math.max(...direita.map((x) => x.r));
+    ok(m.barra - ultimo <= 8, `${nome} moedas e sino encostados à direita (${Math.round(m.barra - ultimo)} px da borda)`);
+    const avatar = m.pecas.find((x) => x.sel === "#menu-conta > summary");
+    ok(avatar && direita.every((x) => x.l > avatar.r), `${nome} avatar à esquerda`);
+    if (tela === "lobby") {
+      ok(m.heroiLargura > 0, `${nome} herói no HUD (${Math.round(m.heroiLargura)} px)`);
+      if (celular) ok(m.heroiLargura <= w * 0.35 + 1, `${nome} herói ≤ 35% da largura (${Math.round(m.heroiLargura / w * 100)}%)`);
+      ok(m.nomeCorta === true, `${nome} nome de 40 letras corta com reticências`);
+      const turnos = m.pecas.some((x) => x.sel === "#hud-turnos");
+      if (w < 336) ok(!turnos && m.turnosNoMenu, `${nome} turnos no menu do avatar, fora da barra`);
+      else ok(turnos, `${nome} turnos na barra`);
+    }
+    await p.screenshot({ path: `${out}/hud-${tela}-${w}.png`, clip: { x: 0, y: 0, width: w, height: 90 } });
+    await ctx.close();
+  }
+}
+await b.close();
+console.log(falhas ? `${falhas} falha(s)` : "tudo certo");
+process.exit(falhas ? 1 : 0);
