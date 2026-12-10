@@ -9742,5 +9742,399 @@
    "nota": "Citada nos arcos, mas fora do obras.json (entrou pela curadoria)."
   }
  ],
- "bestiario_hoje": 107
+ "bestiario_hoje": 107,
+ "arquetipos": [
+  {
+   "categoria": "sistemas_de_poder",
+   "arquetipo": "Energia vital canalizada",
+   "nome_referencia": "Fôlego",
+   "nome_no_jogo": "Fôlego",
+   "id_motor": "folego",
+   "status": "implementado"
+  },
+  {
+   "categoria": "sistemas_de_poder",
+   "arquetipo": "Condição que aumenta o poder",
+   "nome_referencia": "Voto",
+   "nome_no_jogo": "Voto",
+   "id_motor": "voto",
+   "status": "implementado"
+  },
+  {
+   "categoria": "sistemas_de_poder",
+   "arquetipo": "Troca equivalente",
+   "nome_referencia": "Forja do Preço",
+   "nome_no_jogo": "Forja do Preço",
+   "id_motor": "troca_equivalente",
+   "status": "implementado"
+  },
+  {
+   "categoria": "sistemas_de_poder",
+   "arquetipo": "Pacto com entidade",
+   "nome_referencia": "Pacto do Avesso",
+   "nome_no_jogo": "Pacto do Avesso",
+   "id_motor": "pacto",
+   "status": "implementado"
+  },
+  {
+   "categoria": "sistemas_de_poder",
+   "arquetipo": "Transformação por emoção ou limite",
+   "nome_referencia": "Despertar",
+   "nome_no_jogo": "Despertar",
+   "id_motor": "despertar",
+   "status": "implementado"
+  },
+  {
+   "categoria": "sistemas_de_poder",
+   "arquetipo": "Olhos ou linhagem especial",
+   "nome_referencia": "Marca de Linhagem",
+   "nome_no_jogo": "Marca de Linhagem",
+   "id_motor": "linhagem",
+   "status": "implementado"
+  },
+  {
+   "categoria": "sistemas_de_poder",
+   "arquetipo": "Espírito na arma",
+   "nome_referencia": "Arma de Nome",
+   "nome_no_jogo": "Arma de Nome",
+   "id_motor": "arma_de_nome",
+   "status": "implementado"
+  },
+  {
+   "categoria": "sistemas_de_poder",
+   "arquetipo": "Invocação de heróis ou criaturas",
+   "nome_referencia": "Eco Invocado",
+   "nome_no_jogo": "Eco Invocado",
+   "id_motor": "invocacao",
+   "status": "implementado"
+  },
+  {
+   "categoria": "sistemas_de_poder",
+   "arquetipo": "Elementos e afinidades",
+   "nome_referencia": "Afinidade",
+   "nome_no_jogo": "Afinidade",
+   "id_motor": "afinidade",
+   "status": "implementado"
+  },
+  {
+   "categoria": "sistemas_de_poder",
+   "arquetipo": "Domínio / território",
+   "nome_referencia": "Território",
+   "nome_no_jogo": "Território",
+   "id_motor": "territorio",
+   "status": "implementado"
+  },
+  {
+   "categoria": "sistemas_de_poder",
+   "arquetipo": "Sistema de jogo dentro do mundo",
+   "nome_referencia": "Chamado do Poço",
+   "nome_no_jogo": "Chamado do Poço",
+   "id_motor": "missoes_diarias",
+   "status": "implementado"
+  },
+  {
+   "categoria": "sistemas_de_poder",
+   "arquetipo": "Ritual e círculo",
+   "nome_referencia": "Círculo de Sal",
+   "nome_no_jogo": "Rito do Sino",
+   "id_motor": "ritual",
+   "status": "implementado"
+  },
+  {
+   "categoria": "magias",
+   "arquetipo": "Bola de fogo / explosão",
+   "nome_referencia": "Brasa do Relento",
+   "nome_no_jogo": "Chuva de Brasa",
+   "id_motor": "magia_area_fogo",
+   "status": "implementado"
+  },
+  {
+   "categoria": "magias",
+   "arquetipo": "Escudo / barreira",
+   "nome_referencia": "Muralha de Névoa",
+   "nome_no_jogo": "Escudo de Tinta",
+   "id_motor": "magia_barreira",
+   "status": "implementado"
+  },
+  {
+   "categoria": "magias",
+   "arquetipo": "Cura",
+   "nome_referencia": "Sutura de Sal",
+   "nome_no_jogo": "Ponto Firme",
+   "id_motor": "magia_cura_basica",
+   "status": "implementado"
+  },
+  {
+   "categoria": "magias",
+   "arquetipo": "Teleporte curto",
+   "nome_referencia": "Passo do Rasgo",
+   "nome_no_jogo": "Passo do Rasgo",
+   "id_motor": "magia_teleporte_curto",
+   "status": "implementado"
+  },
+  {
+   "categoria": "magias",
+   "arquetipo": "Parar o tempo / lentidão",
+   "nome_referencia": "Ponteiro Parado",
+   "nome_no_jogo": "Ponteiro Parado",
+   "id_motor": "magia_parar_tempo",
+   "status": "implementado"
+  },
+  {
+   "categoria": "magias",
+   "arquetipo": "Ilusão",
+   "nome_referencia": "Aquarela Falsa",
+   "nome_no_jogo": "Aquarela Falsa",
+   "id_motor": "magia_ilusao",
+   "status": "implementado"
+  },
+  {
+   "categoria": "magias",
+   "arquetipo": "Controle mental / ordem",
+   "nome_referencia": "Voz do Farol",
+   "nome_no_jogo": "Voz de Bronze",
+   "id_motor": "magia_ordem_mental",
+   "status": "implementado"
+  },
+  {
+   "categoria": "magias",
+   "arquetipo": "Necromancia / eco dos mortos",
+   "nome_referencia": "Pergunta ao Eco",
+   "nome_no_jogo": "Pergunta ao Eco",
+   "id_motor": "magia_eco_dos_mortos",
+   "status": "implementado"
+  },
+  {
+   "categoria": "magias",
+   "arquetipo": "Raio / relâmpago",
+   "nome_referencia": "Trovão de Maré",
+   "nome_no_jogo": "Faísca de Limiar",
+   "id_motor": "magia_raio_linha",
+   "status": "implementado"
+  },
+  {
+   "categoria": "magias",
+   "arquetipo": "Gelo / prender",
+   "nome_referencia": "Geada de Sal",
+   "nome_no_jogo": "Grilhão de Geada",
+   "id_motor": "magia_prender",
+   "status": "implementado"
+  },
+  {
+   "categoria": "magias",
+   "arquetipo": "Invisibilidade",
+   "nome_referencia": "Manto da Penumbra",
+   "nome_no_jogo": "Manto da Penumbra",
+   "id_motor": "magia_invisibilidade",
+   "status": "implementado"
+  },
+  {
+   "categoria": "magias",
+   "arquetipo": "Adivinhação",
+   "nome_referencia": "Leitura das Marés",
+   "nome_no_jogo": "Folhear o Amanhã",
+   "id_motor": "magia_adivinhacao",
+   "status": "implementado"
+  },
+  {
+   "categoria": "magias",
+   "arquetipo": "Transformação / metamorfose",
+   "nome_referencia": "Pele Emprestada",
+   "nome_no_jogo": "Pele Emprestada",
+   "id_motor": "magia_metamorfose",
+   "status": "implementado"
+  },
+  {
+   "categoria": "magias",
+   "arquetipo": "Selamento",
+   "nome_referencia": "Lacre do Avesso",
+   "nome_no_jogo": "Lacre do Avesso",
+   "id_motor": "magia_selamento",
+   "status": "implementado"
+  },
+  {
+   "categoria": "magias",
+   "arquetipo": "Gravidade / empurrar",
+   "nome_referencia": "Peso do Poço",
+   "nome_no_jogo": "Peso do Poço",
+   "id_motor": "magia_gravidade",
+   "status": "implementado"
+  },
+  {
+   "categoria": "habilidades",
+   "arquetipo": "Contra-ataque / parry",
+   "nome_referencia": "Resposta de Aço",
+   "nome_no_jogo": "Resposta de Aço",
+   "id_motor": "contra_ataque",
+   "status": "implementado"
+  },
+  {
+   "categoria": "habilidades",
+   "arquetipo": "Golpe carregado",
+   "nome_referencia": "Golpe Pleno",
+   "nome_no_jogo": "Golpe Pleno",
+   "id_motor": "golpe_carregado",
+   "status": "implementado"
+  },
+  {
+   "categoria": "habilidades",
+   "arquetipo": "Furtividade e ataque pelas costas",
+   "nome_referencia": "Lâmina na Sombra",
+   "nome_no_jogo": "Lâmina na Sombra",
+   "id_motor": "ataque_furtivo",
+   "status": "implementado"
+  },
+  {
+   "categoria": "habilidades",
+   "arquetipo": "Provocar / chamar a atenção",
+   "nome_referencia": "Grito do Convés",
+   "nome_no_jogo": "Brado de Ferro",
+   "id_motor": "provocar",
+   "status": "implementado"
+  },
+  {
+   "categoria": "habilidades",
+   "arquetipo": "Comando / tática de grupo",
+   "nome_referencia": "Ordem de Marcha",
+   "nome_no_jogo": "Ordem de Marcha",
+   "id_motor": "comando",
+   "status": "implementado"
+  },
+  {
+   "categoria": "habilidades",
+   "arquetipo": "Combo / sequência",
+   "nome_referencia": "Corrente de Golpes",
+   "nome_no_jogo": "Corrente de Golpes",
+   "id_motor": "combo",
+   "status": "implementado"
+  },
+  {
+   "categoria": "habilidades",
+   "arquetipo": "Leitura do adversário",
+   "nome_referencia": "Olho de Mestre",
+   "nome_no_jogo": "Olho de Mestre",
+   "id_motor": "ler_adversario",
+   "status": "implementado"
+  },
+  {
+   "categoria": "habilidades",
+   "arquetipo": "Fuga / mobilidade",
+   "nome_referencia": "Pés de Gaivota",
+   "nome_no_jogo": "Pés de Corredor",
+   "id_motor": "fuga",
+   "status": "implementado"
+  },
+  {
+   "categoria": "habilidades",
+   "arquetipo": "Negociação / labia",
+   "nome_referencia": "Língua de Mercador",
+   "nome_no_jogo": "Língua de Mercador",
+   "id_motor": "labia",
+   "status": "implementado"
+  },
+  {
+   "categoria": "habilidades",
+   "arquetipo": "Investigação / dedução",
+   "nome_referencia": "Fio da Meada",
+   "nome_no_jogo": "Fio da Meada",
+   "id_motor": "deducao",
+   "status": "implementado"
+  },
+  {
+   "categoria": "itens",
+   "arquetipo": "Artefato corruptor",
+   "nome_referencia": "Bússola que Mente",
+   "nome_no_jogo": "Bússola que Mente",
+   "id_motor": "bussola_mente",
+   "status": "implementado"
+  },
+  {
+   "categoria": "itens",
+   "arquetipo": "Relíquias que juntas concedem um desejo",
+   "nome_referencia": "As Sete Marés",
+   "nome_no_jogo": "As Sete Portas",
+   "id_motor": "porta_1",
+   "status": "implementado"
+  },
+  {
+   "categoria": "itens",
+   "arquetipo": "Arma lendária que escolhe o dono",
+   "nome_referencia": "Lâmina do Primeiro Farol",
+   "nome_no_jogo": "a Lâmina do Primeiro Rasgo",
+   "id_motor": "lamina_primeiro_rasgo",
+   "status": "implementado"
+  },
+  {
+   "categoria": "itens",
+   "arquetipo": "Bolsa sem fundo",
+   "nome_referencia": "Saco do Contador",
+   "nome_no_jogo": "o Saco do Contador",
+   "id_motor": "saco_contador",
+   "status": "implementado"
+  },
+  {
+   "categoria": "itens",
+   "arquetipo": "Poção de cura e elixires",
+   "nome_referencia": "Água do Relento",
+   "nome_no_jogo": "Água do Relento",
+   "id_motor": "agua_relento",
+   "status": "implementado"
+  },
+  {
+   "categoria": "itens",
+   "arquetipo": "Mapa vivo",
+   "nome_referencia": "Carta que Respira",
+   "nome_no_jogo": "Carta que Respira",
+   "id_motor": "carta_respira",
+   "status": "implementado"
+  },
+  {
+   "categoria": "itens",
+   "arquetipo": "Máscara / disfarce",
+   "nome_referencia": "Máscara de Cera",
+   "nome_no_jogo": "Máscara de Cera",
+   "id_motor": "mascara_cera",
+   "status": "implementado"
+  },
+  {
+   "categoria": "itens",
+   "arquetipo": "Chave de qualquer porta",
+   "nome_referencia": "Chave do Faroleiro",
+   "nome_no_jogo": "Chave do Porteiro",
+   "id_motor": "chave_porteiro",
+   "status": "implementado"
+  },
+  {
+   "categoria": "itens",
+   "arquetipo": "Item amaldiçoado com preço",
+   "nome_referencia": "Anel de Sal Negro",
+   "nome_no_jogo": "o Anel de Cinza Negra",
+   "id_motor": "anel_cinza_negra",
+   "status": "implementado"
+  },
+  {
+   "categoria": "itens",
+   "arquetipo": "Diário / livro com segredos",
+   "nome_referencia": "Livro-Caixa",
+   "nome_no_jogo": "Livro-Caixa",
+   "id_motor": "livro_caixa",
+   "status": "implementado"
+  },
+  {
+   "categoria": "itens",
+   "arquetipo": "Montaria / navio",
+   "nome_referencia": "O Corvo-Marinho",
+   "nome_no_jogo": "O Corvo-Marinho",
+   "id_motor": "app/engine/viagem.py",
+   "status": "implementado"
+  },
+  {
+   "categoria": "itens",
+   "arquetipo": "Conjunto de equipamento temático",
+   "nome_referencia": "Conjuntos",
+   "nome_no_jogo": "Conjuntos",
+   "id_motor": "app/engine/equipment.py",
+   "status": "implementado"
+  }
+ ]
 }

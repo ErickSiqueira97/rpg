@@ -251,3 +251,21 @@ def test_nomes_novos_sem_termo_proibido_nem_nome_de_obra():
     textos += [c["pergunta"] for c in MAPA["criaturas"]] + [i["efeito"] for i in ITENS]
     for t in textos:
         assert not termos_proibidos(t), t
+
+
+# --------------------------------------------------------------------------- poderes e itens das referências
+
+
+def test_os_49_arquetipos_das_referencias_estao_no_motor():
+    base = json.loads((RAIZ / "arquetipos.json").read_text(encoding="utf-8"))
+    assert [(a["categoria"], a["nome_referencia"]) for a in MAPA["arquetipos"]] == [
+        (cat, a["nome"]) for cat, lista in base.items() for a in lista]
+    assert len(MAPA["arquetipos"]) == 49
+    tabelas = {"sistemas_de_poder": FONTES, "magias": TECNICAS, "habilidades": HABILIDADES, "itens": ITEMS}
+    raiz = RAIZ.parents[1]
+    for a in MAPA["arquetipos"]:
+        assert a["status"] == "implementado", a["nome_referencia"]
+        if a["id_motor"].startswith("app/"):
+            assert (raiz / a["id_motor"]).is_file(), a["nome_referencia"]
+        else:
+            assert a["id_motor"] in tabelas[a["categoria"]], a["nome_referencia"]
