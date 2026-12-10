@@ -187,3 +187,12 @@ A conferência é feita por `scripts/ux/checar-ux5-visual.mjs` em 360×740, 390�
 - **Mão de técnicas:** as cartas da mão ficam numa linha só que rola para o lado no celular.
 
 A conferência é feita por `scripts/ux/checar-sobras.mjs` (360×740, 390×844 e 1440×900).
+
+## Reteste do ajuste de 10/12: Técnicas no computador
+
+- **Duas colunas sempre:** na aba Técnicas a coluna "Seus heróis" fica igual à das abas Mochila e Missão. Só a coluna do herói se arruma em grade (`.tec-colunas` com áreas): mão e trilha em cima, poderes (fechados) embaixo da mão e trilha do arquétipo ao lado, a grade de técnicas larga (busca e filtros numa linha, 6 por linha) com o detalhe preso à direita, e os mestres numa faixa de 3 que rola para o lado, na largura toda.
+- **Mestres no computador:** cada aula é uma linha (nome, regra cortada com o texto inteiro no `title`, botão à direita); cada mestre mostra 3 aulas e o resto fica em "Mais N aulas".
+- **Altura:** com 15 técnicas, menos de 2 telas em 1440×900. O cartão do herói nunca passa da borda, mesmo com nome de 40 letras.
+- **Celular:** uma seta de voltar só ("‹ nome do herói", do topo das Técnicas); o "‹ Heróis" sai enquanto a aba Técnicas está aberta.
+
+A conferência é feita por `scripts/ux/checar-sobras.mjs` (1440×900, 1920×1080, 390×844 e 360×740).
