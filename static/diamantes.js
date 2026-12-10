@@ -73,6 +73,15 @@
     return new Date(segundos * 1000).toLocaleDateString("pt-BR", { day: "2-digit", month: "long" });
   }
 
+  // Benefícios do Pro que dependem da configuração do servidor (UX5-01): nada de promessa que a regra
+  // não cumpre. O limite diário de turnos com narrador (NARRADOR_TURNOS_IA_DIA) vale igual para o Pro.
+  function beneficiosDaRegra(regras) {
+    const r = regras || {};
+    const saida = [];
+    if (r.personagensPro > 1) saida.push("Até " + r.personagensPro + " heróis ativos ao mesmo tempo");
+    return saida;
+  }
+
   // Ofertas especiais no topo: o Pro (30 dias, sem renovação automática) e o Pacote Inicial (uma vez).
   function destaques(host, est) {
     const v = est.vitrine;
@@ -83,9 +92,11 @@
       const card = h("section", "dia-destaque dia-pro");
       card.append(h("p", "dia-selo", "Plano Pro"), h("p", "dia-titulo", reais(pro.precoCents) + " por " + pro.proDias + " dias"));
       const lista = h("ul", "dia-beneficios");
-      [pro.diamantes + " Diamantes na hora", "Turnos sem teto por dia", "Selo Pro no topo", "Apoia o desenvolvimento do jogo"]
+      [pro.diamantes + " Diamantes na hora", ...beneficiosDaRegra(v.regras), "Selo Pro no topo", "Apoia o desenvolvimento do jogo"]
         .forEach((b) => lista.append(h("li", null, b)));
       card.append(lista);
+      const turnos = (v.regras || {}).turnosIaDia;
+      if (turnos > 0) card.append(h("p", "dia-letra", "O limite de " + turnos + " turnos com narrador por dia vale igual para todos os planos."));
       if (conta.proAte) card.append(h("p", "dia-ativo", "Seu Pro vale até " + dataCurta(conta.proAte) + ". Renovar soma mais " + pro.proDias + " dias."));
       card.append(h("p", "dia-letra", "Pix ou cartão à vista, sem renovação automática: nada é cobrado sem você pedir."));
       const b = botao(conta.proAte ? "Comprar mais " + pro.proDias + " dias de Pro" : "Comprar " + pro.proDias + " dias de Pro", "botao-contorno", () => escolher(host, est, pro));

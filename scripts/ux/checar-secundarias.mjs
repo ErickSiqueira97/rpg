@@ -99,12 +99,13 @@ for (const [w, h] of TAMANHOS) {
       const pagos = cartoes.filter((c) => c.dataset.emUso !== "true" && !/Grátis|Na coleção/.test(c.querySelector(".loja-cartao-selo").textContent));
       return { abas: topos("#loja-dialog .loja-abas [role=tab]"), filtros: topos("#mesa-filtros > .loja-filtro"),
         dw: Math.round(document.querySelector("#loja-dialog").getBoundingClientRect().width),
-        comprar: pagos.every((c) => c.querySelectorAll(".loja-cartao-comprar").length === 1 && c.querySelector(".loja-cartao-comprar").textContent.startsWith("Comprar")),
+        comprar: pagos.every((c) => { const bs = c.querySelectorAll(".loja-cartao-comprar"); const t = bs[0] && bs[0].textContent;
+          return bs.length === 1 && (t.startsWith("Comprar") || (/^Faltam \d+ ◆$/.test(t) && bs[0].disabled)); }),
         pagos: pagos.length, faltam: document.querySelectorAll("#mesa-encaixes .loja-faltam").length };
     });
     ok(lj.abas === 1 && lj.filtros === 1, `${tam} loja: abas e filtros numa linha só (${lj.abas}/${lj.filtros})`);
     ok(lj.dw <= w, `${tam} loja: janela cabe (${lj.dw} ≤ ${w})`);
-    ok(lj.pagos > 0 && lj.comprar, `${tam} loja: ${lj.pagos} cartões pagos, cada um com um "Comprar" (sem "Faltam" no botão)`);
+    ok(lj.pagos > 0 && lj.comprar, `${tam} loja: ${lj.pagos} cartões pagos, cada um com um "Comprar" (ou "Faltam N ◆" desligado, UX5-01)`);
     await p.evaluate(() => document.querySelector("#loja-tab-equipamentos").click()); await p.waitForTimeout(800);
     const eq = await p.evaluate(() => {
       const linha = document.querySelector(".loja-filtros-runas > .loja-linha");

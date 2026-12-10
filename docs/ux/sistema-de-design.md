@@ -22,6 +22,15 @@ Uma saga, um ato ou uma missão bloqueados pelo rank da Guilda **nunca** mostram
 - **Detalhes da saga:** o ato aparece como "Bloqueado", com o que falta.
 - **Mapa:** o servidor marca o ato como `bloqueado` e tira a ação de abrir (`app/mapas.travar_atos_pelo_rank`). Os lugares que abriam esse ato também perdem a ação.
 - **Preparação da missão:** mostra o objetivo da missão à vista e o motivo do bloqueio, e "Preparar e iniciar" fica desligado.
+- **Campanha em grupo (UX5-01):** o catálogo das campanhas não vem calculado por herói, então o cartão usa `rpgCarrossel.acessoRank`, a mesma conta de `app/guilda.acesso`, com o herói escolhido no formulário. Sem o rank, o cartão fica "Bloqueada", com o cadeado, "Rank E exigido" e "Ir à Prova", que abre a Prova daquele herói. Trocar o herói refaz os cartões.
+- **Cadeado:** toda trava de cartão (saga, missão e campanha) mostra o mesmo cadeado antes de "Rank X exigido".
+
+## Mensagens e vazios (UX5-01)
+
+- **A linha de status pertence à tela em que nasceu.** Ao trocar de tela (entrada, lobby, missão, mesa de grupo, duelo) ou de aba do lobby, a mensagem velha sai. Uma mensagem dada depois da troca fica.
+- **Vazio sempre com caminho:** arte, uma frase e um botão primário. Saga sem herói: "Crie seu herói para começar a Saga" + "Criar herói". Aventuras sem nada: "Nenhuma aventura ainda" + "Ver missões" (ou "Criar herói", sem herói).
+- **Sem saldo, o botão de compra fica desligado e diz quanto falta:** "Faltam 30 Runas" ou "Faltam 150 ◆". Nunca um "Comprar" ativo que vai falhar.
+- **Oferta só promete o que a regra cumpre.** O texto do Pro lê a configuração do servidor (`/api/diamantes/pacotes` → `regras`).
 
 ## Caminho até a Guilda
 

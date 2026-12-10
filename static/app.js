@@ -24,8 +24,29 @@ let cidadeData = null;
 let missoesCatalogo = null;
 let fichasAtuais = [];
 
+// A linha de status pertence à tela em que nasceu (U2): ao trocar de tela (entrada, lobby, missão,
+// mesa de grupo, duelo) ou de aba do lobby, a mensagem velha sai, para não aparecer fora de contexto.
+const TELAS_STATUS = ["auth", "lobby", "jogo", "grupo-mesa", "duelo"];
+function telaAtualDoStatus() {
+  const tela = TELAS_STATUS.find((id) => { const el = document.getElementById(id); return el && !el.hidden; }) || "";
+  if (tela !== "lobby") return tela;
+  const aba = document.querySelector('#lobby [id^="tela-tab-"][aria-selected="true"]');
+  return "lobby:" + (aba ? aba.id : "");
+}
 function say(text) {
   statusEl.textContent = text || "";
+  statusEl.dataset.tela = text ? telaAtualDoStatus() : "";
+}
+function limparStatusDeOutraTela() {
+  if (statusEl.textContent && statusEl.dataset.tela !== telaAtualDoStatus()) say("");
+}
+if (typeof MutationObserver === "function") {
+  const vigia = new MutationObserver(limparStatusDeOutraTela);
+  TELAS_STATUS.forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) vigia.observe(el, { attributes: true, attributeFilter: ["hidden"] });
+  });
+  document.querySelectorAll('#lobby [id^="tela-tab-"]').forEach((aba) => vigia.observe(aba, { attributes: true, attributeFilter: ["aria-selected"] }));
 }
 
 // Resultado de ação com item (equipar, desequipar, descartar, comprar, usar, baú): aviso rápido
@@ -1581,6 +1602,8 @@ async function abrirJogo(jogador) {
 async function carregarFichas() {
   const fichas = await api("/api/personagens");
   fichasAtuais = fichas;
+  const aventurasVazio = document.querySelector("#aventuras-vazio");
+  if (aventurasVazio && !aventurasVazio.hidden) atualizarAventurasVazio(true);
   if (window.rpgDuelos) rpgDuelos.personagens(fichas);
   if (window.rpgGrupo) rpgGrupo.personagens(fichas);
   const grade = document.querySelector("#personagens");
@@ -2050,8 +2073,32 @@ function detalheAventura(saga) {
   return card;
 }
 
+// Vazios com caminho (U3): Saga sem herói leva à criação; Aventuras vazia leva às missões do herói
+// (ou à criação, quando ainda não há herói).
+function atualizarAventurasVazio(vazio) {
+  const caixa = document.querySelector("#aventuras-vazio");
+  if (!caixa) return;
+  caixa.hidden = !vazio;
+  const botao = caixa.querySelector("[data-vazio-acao]");
+  const semHeroi = !(fichasAtuais || []).length;
+  botao.dataset.vazioAcao = semHeroi ? "criar" : "missoes";
+  botao.textContent = semHeroi ? "Criar herói" : "Ver missões";
+}
+document.querySelectorAll("[data-vazio-acao]").forEach((botao) => botao.addEventListener("click", () => {
+  if (botao.dataset.vazioAcao === "missoes" && cidadePersonagemId) {
+    irParaTela("herois");
+    ativarAba("hub-tab-missao");
+    const painel = document.querySelector("#hub-painel-missao");
+    if (painel && painel.scrollIntoView) painel.scrollIntoView({ block: "start" });
+    return;
+  }
+  irParaTela("herois");
+  document.querySelector("#abrir-ficha").click();
+}));
+
 function renderizarAventuras(ativas) {
   const lista = document.querySelector("#aventuras");
+  atualizarAventurasVazio(!ativas.length);
   if (!window.rpgCarrossel) {
     lista.replaceChildren(...ativas.map((saga) => cartaoAventura(saga, false)));
     return;
@@ -2218,6 +2265,11 @@ function missaoDaGuilda(lista) {
     || livres.find((m) => m.id === "prova-da-guilda")
     || null;
 }
+// "Ir à Prova" de fora do hub (cartão da Campanha): escolhe o herói daquele cartão e abre a Prova dele.
+window.rpgIrAGuilda = async (heroiId) => {
+  if (heroiId && heroiId !== cidadePersonagemId) selecionarPersonagem(heroiId);
+  await irAGuilda();
+};
 async function irAGuilda() {
   if (!cidadePersonagemId) return;
   irParaTela("herois");

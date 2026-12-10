@@ -1551,3 +1551,18 @@ button.bestiario-carta[aria-expanded="true"] { border-color: var(--carmim); box-
 @media (min-width: 800px) {
   .bestiario-numeros { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+/* =====================================================================
+   UX5-01 — bloqueio, status, vazios com caminho e Loja sem saldo.
+   ===================================================================== */
+/* Vazio com arte + frase + um botão (U3): Saga sem herói e Aventuras vazia. */
+#lobby .vazio-cta:not([hidden]) { display: grid; justify-items: center; gap: var(--espaco, 0.75rem); max-width: 34rem; margin: 0.5rem auto 1rem;
+  padding: 0 0 1rem; border: 1px solid var(--filete); background: color-mix(in srgb, var(--papel) 90%, var(--papel-fundo)); text-align: center; }
+#lobby .vazio-cta img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 1; object-fit: cover; border-bottom: 1px solid var(--filete); }
+#lobby .vazio-cta-texto { margin: 0; padding: 0 1rem; font: 400 1.15rem/1.3 var(--titulo); color: var(--tinta); }
+#lobby .vazio-cta .botao-selo { min-width: 12rem; }
+/* Cadeado da trava do cartão (saga, missão e campanha). */
+.carta-trava-titulo { display: flex; align-items: center; gap: 0.35rem; }
+.carta-cadeado { flex: none; width: 1.1em; height: 1.1em; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+/* Sem saldo (B4): o botão fica desligado e diz quanto falta. */
+.loja .loja-cartao-comprar.loja-faltam:disabled { opacity: 0.6; cursor: not-allowed; font-style: normal; }

@@ -7,6 +7,7 @@
 //   .ordenar(itens)                     itens { rank, status, nivel, ordem } do mais fraco ao mais forte
 //   .indiceInicial(itensOrdenados, rankHeroi)
 //   .carta({ titulo, status, rank, rankMinimo, faltam, numeros, linha | linhas, acao, detalhes, ... }) -> <article>
+//   .acessoRank(guildaDaFicha, rankMinimo)  { liberada, faltam }: a mesma conta de app/guilda.acesso
 (function () {
   var RANKS = ["E", "D", "C", "B", "A", "S"];
   var STATUS = ["disponivel", "andamento", "concluida", "bloqueada"];
@@ -35,6 +36,19 @@
     if (i < 0) i = achar(function (x) { return x.status === "disponivel"; });
     if (i < 0) i = achar(function (x) { return x.status === "andamento"; });
     return i < 0 ? 0 : i;
+  }
+
+  // Se o herói pode abrir uma história pelo rank, com a mesma regra do servidor (app/guilda.acesso):
+  // sem rank mínimo, livre; herói antigo (criado antes da Guilda), livre; senão compara o rank. Serve
+  // para listas que o servidor não calcula por herói (as campanhas em grupo). O servidor segue juiz.
+  function acessoRank(guilda, rankMinimo) {
+    var livre = { liberada: true, faltam: [] };
+    if (RANKS.indexOf(rankMinimo) < 0) return livre;
+    var g = guilda && typeof guilda === "object" ? guilda : {};
+    if (!g.criadoNaGuilda) return livre;
+    var atual = RANKS.indexOf(g.rank) >= 0 ? g.rank : null;
+    if (atual && RANKS.indexOf(atual) >= RANKS.indexOf(rankMinimo)) return livre;
+    return { liberada: false, faltam: [atual ? "chegar ao rank " + rankMinimo : "fazer a Prova da Guilda"] };
   }
 
   function h(tag, classe, texto) {
@@ -217,6 +231,22 @@
     return { ir: ir, atual: function () { return atual; }, raiz: raiz };
   }
 
+  // Cadeado da trava (bloqueio único, D1): o mesmo desenho em saga, missão e campanha.
+  function cadeado() {
+    var NS = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("class", "carta-cadeado");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    var arco = document.createElementNS(NS, "path");
+    arco.setAttribute("d", "M8 11V8a4 4 0 0 1 8 0v3");
+    var corpo = document.createElementNS(NS, "rect");
+    corpo.setAttribute("x", "5"); corpo.setAttribute("y", "11"); corpo.setAttribute("width", "14"); corpo.setAttribute("height", "10"); corpo.setAttribute("rx", "2");
+    svg.append(arco, corpo);
+    return svg;
+  }
+
   // Cartão grande: capa com selo de rank e status (névoa se bloqueado), nome, números, uma linha
   // (próximo passo ou recompensa), a trava com o rank exigido e o que falta, e o botão de ação.
   // o: { titulo, antes, banner, status, rank, rankMinimo, faltam, numeros, linha (ou linhas: [...]), acao: {texto, aoClicar},
@@ -248,7 +278,9 @@
     (o.linhas || [o.linha]).filter(Boolean).forEach(function (l) { corpo.append(tituloSemQuebra(l, "p", "carta-linha")); });
     if (o.status === "bloqueada") {
       var trava = h("div", "carta-trava");
-      trava.append(h("p", "carta-trava-titulo", o.rankMinimo ? "Rank " + o.rankMinimo + " exigido" : "Ainda sob a névoa"));
+      var tituloTrava = h("p", "carta-trava-titulo");
+      tituloTrava.append(cadeado(), document.createTextNode(o.rankMinimo ? "Rank " + o.rankMinimo + " exigido" : "Ainda sob a névoa"));
+      trava.append(tituloTrava);
       if ((o.faltam || []).length) {
         var ul = h("ul", "carta-faltam");
         o.faltam.forEach(function (f) { ul.append(h("li", null, f)); });
@@ -280,5 +312,5 @@
     return art;
   }
 
-  window.rpgCarrossel = { montar: montar, carta: carta, ordenar: ordenar, indiceInicial: indiceInicial, RANKS: RANKS, ROTULO_STATUS: ROTULO_STATUS };
+  window.rpgCarrossel = { montar: montar, carta: carta, ordenar: ordenar, indiceInicial: indiceInicial, acessoRank: acessoRank, RANKS: RANKS, ROTULO_STATUS: ROTULO_STATUS };
 })();
