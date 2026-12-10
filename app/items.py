@@ -331,6 +331,13 @@ _EXTRAS = {
                      "Uma vez por aventura.",
         "origem": ["campanha_grupo"], "mecanica": {},
     },
+    "sexta_lente_rachada": {
+        "nome": "Sexta Lente Rachada", "categoria": "especial", "raridade": "raro", "empilhavel": False,
+        "descricao": "Um caco da sexta lente do Rasgo, preso num aro de bronze, que ficou com os heróis depois da "
+                     "noite no Observatório Partido. Olhando por ele, quem a segura lembra uma coisa que tinha "
+                     "esquecido. Uma vez por aventura.",
+        "origem": ["campanha_grupo"], "mecanica": {},
+    },
     # Etapa 4 do plano de poderes. Poções por mundo (o Relento, a Aquarela e o Metrônomo).
     "agua_relento": {
         "nome": "Água do Relento", "categoria": "consumivel", "raridade": "incomum", "empilhavel": True,
