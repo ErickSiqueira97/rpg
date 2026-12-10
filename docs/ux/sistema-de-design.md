@@ -126,7 +126,7 @@ A conferência é feita por `scripts/ux/checar-ux5-icones.mjs` em 360×740, 390�
 - **Folha de baixo:** `rpgFolha.abrir({ titulo, subtitulo, corpo, classe, aoFechar })` (`static/folha.js`) abre o detalhe de um item. No celular é uma folha que sobe de baixo (até 85% da altura, com alça); no computador é um painel centrado de 30rem. Tem o × padrão, fecha tocando fora e devolve o foco a quem abriu. Usam a folha: medalha do Perfil, criatura do Bestiário, item da Loja → Visuais e assento do saguão. As Técnicas mantêm a folha própria (celular) e o painel ao lado (computador).
 - **Tiles de número:** estatísticas são tiles (`.stat-tiles > .stat-tile`) com ícone, rótulo curto e número grande, em 3 colunas no celular. Vale para o Perfil, o perfil do herói e os atributos derivados da Ficha (`.stat-ficha`, 2 a 4 por linha, com a fórmula escondida até o toque).
 - **Medalhas:** conquistas são uma grade de medalhas (`.medalhas-grade`, 3 por linha no celular) com um anel de progresso em volta da letra. O detalhe vai para a folha.
-- **Seletor segmentado:** `.segmentado` é uma pílula de uma linha só que rola para o lado, com o escolhido em carmim e um contador opcional (`.segmentado-conta`). No celular, Duelos (Amistoso, Ranqueada, Treino) e Campanha (Abrir sala, Entrar com código, Minhas mesas) mostram um modo por vez; a partir de 48rem o seletor some e tudo aparece. O Bestiário usa o mesmo seletor para os grupos, com "achadas/total".
+- **Seletor segmentado:** `.segmentado` é uma pílula de uma linha só que rola para o lado, com o escolhido em carmim e um contador opcional (`.segmentado-conta`). No celular, Duelos (Amistoso, Ranqueada, Treino) mostra um modo por vez; a partir de 48rem o seletor some e tudo aparece. A Campanha (Abrir sala, Entrar com código, Minhas mesas) usa o seletor em toda largura (reteste de 10/12). O Bestiário usa o mesmo seletor para os grupos, com "achadas/total".
 - **Grade densa:** o Bestiário tem 4 colunas no celular e 8 no computador, com silhueta para o que não foi encontrado. As Técnicas têm 3 colunas no celular (medalha, nome e estado; o resumo fica no detalhe), e os Mestres ficam num carrossel que rola para o lado. A Loja → Visuais tem 2 colunas no celular, com a prévia quadrada, o nome e o preço; testar e comprar ficam na folha.
 - **Faixa e tabela:** duelos que esperam você ficam numa faixa horizontal no topo de Duelos; o ranking é uma tabela Top 10.
 - **Carrossel:** com mais de 5 cartões, as bolinhas dão lugar a um contador "1/N". O cartão atual fica centralizado, e no computador as setas ficam fora do cartão.
@@ -172,3 +172,16 @@ Cara de jogo de estúdio sem perder a gravura. Os tokens ficam no `:root` do blo
 - **Não são botões de ação** (e ficam fora da regra das 3 classes): abas e seletor segmentado, chips de filtro, cartões e tiles clicáveis (herói, item, técnica, medalha, assento, retrato), o HUD, as setas e bolinhas do carrossel, itens de menu e o × padrão (`.fechar-x`, que já é o terciário de fechar).
 
 A conferência é feita por `scripts/ux/checar-ux5-visual.mjs` em 360×740, 390×844, 1440×900 e 1920×1080: ela lista os botões visíveis de cada tela e falha se algum estiver fora do sistema.
+
+## Reteste de 10/12: Missão no computador e sobras
+
+- **Missão no computador:** a grade mostra uma linha de contratos com "Ver mais N". Os bloqueados ficam recolhidos atrás de "Ver N bloqueadas", e chips de rank ("Todas", "Rank E", "Rank D"…, com a contagem) filtram a lista. O contrato escolhido nunca some. A aba cabe em até 2 telas em 1440×900.
+- **Preparar missão:** no hub, a preparação não repete o resumo do herói, os atributos nem o XP (o cabeçalho do herói já mostra), e há um aviso só da Prova: a faixa da Guilda some quando o aviso da lista já está na tela.
+- **Treinar e Arena:** os botões dizem "Treinar (com XP)" e "Arena (sem XP)", com uma linha embaixo que explica a diferença. As regras são as mesmas de antes.
+- **Campanha no computador:** seletor segmentado (um modo por vez) e uma linha de cartões com "Ver todas (N)" (`rpgCarrossel.umaLinha`). O cartão escolhido continua à vista.
+- **Saga e Aventuras no celular:** abaixo do carrossel, "Enquanto isso" oferece Continuar (a aventura em andamento), Ver missões e Campanha, para a tela não ficar vazia.
+- **Nome do herói:** tocar no nome na lista abre a tela do herói, como tocar no cartão.
+- **Técnicas:** o voltar diz "‹ Nome do herói", sem a seta solta.
+- **Mão de técnicas:** as cartas da mão ficam numa linha só que rola para o lado no celular.
+
+A conferência é feita por `scripts/ux/checar-sobras.mjs` (360×740, 390×844 e 1440×900).

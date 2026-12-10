@@ -1,0 +1,156 @@
+// Reteste de 10/12/2026, prompt 04: Missão no computador e as sobras.
+//   1. Hub → Missão em 1440×900: no máximo 2 telas; chips de rank; as bloqueadas num grupo só, recolhido; uma linha
+//      da grade + "Ver mais N". No celular, o carrossel com todos os cartões e sem filtro;
+//   2. Preparar missão sem repetir o herói, e um aviso só da Prova (a faixa da Guilda sai da aba Missão);
+//   3. Treino contra bot: rótulos que dizem a diferença ("com XP" / "sem XP");
+//   4. Campanha no computador: seletor Abrir sala | Entrar com código | Minhas mesas, uma linha de cartões + "Ver todas";
+//   5. Saga no celular: nenhuma faixa vazia maior que 20% da tela (o "Enquanto isso" ocupa o espaço);
+//   6. tocar no NOME do herói (celular) abre a tela do herói;
+//   7. Técnicas no celular: o voltar leva o nome do herói, sem seta solta;
+//   8. mão de técnicas no celular: uma linha só (rola para o lado).
+//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+//   npm i playwright-core  (numa pasta fora do repositório)  e  CHROME=/caminho/do/chrome
+//   node scripts/ux/checar-sobras.mjs [pasta-de-capturas]
+import { chromium } from "playwright-core";
+import fs from "node:fs";
+const BASE = process.env.BASE || "http://127.0.0.1:8765";
+const out = process.argv[2] || "/tmp/sobras";
+fs.mkdirSync(out, { recursive: true });
+let falhas = 0;
+const ok = (c, m) => { if (!c) falhas++; console.log((c ? "OK   " : "FALHA") + " " + m); };
+async function api(caminho, corpo, token) {
+  const r = await fetch(BASE + caminho, { method: corpo ? "POST" : "GET", body: corpo ? JSON.stringify(corpo) : undefined,
+    headers: { "content-type": "application/json", ...(token ? { authorization: "Bearer " + token } : {}) } });
+  const texto = await r.text();
+  try { return JSON.parse(texto); } catch { return {}; }
+}
+const { token } = await api("/api/cadastro", { usuario: "sob" + Date.now().toString(36), senha: "senha-de-teste-123" });
+const ficha = await api("/api/personagens", { nome: "Taro", origem: "Porto de Véspera", arquetipo: "Errante", conceito: "procura o farol",
+  atributos: Object.fromEntries(["forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia"].map((n) => [n, 6])) }, token);
+await api("/api/eu/preferencias", { dicasPuladas: true, dicasPrimeiroTurnoVistas: true }, token);
+
+// Maior faixa vertical vazia entre o topo e o fim do conteúdo (a mesma medida do checar-ux5-layout).
+function faixaVazia() {
+  scrollTo(0, 0);
+  const visivel = (el) => { const cs = getComputedStyle(el); return cs.visibility !== "hidden" && cs.display !== "none" && el.checkVisibility({ opacityProperty: true }); };
+  const folhas = [...document.body.querySelectorAll("img, svg, canvas, button, input, select, textarea, a, h1, h2, h3, h4, p, li, label, summary, dt, dd, span, strong, small, figure")]
+    .filter((el) => el.closest("dialog:not([open])") == null && visivel(el))
+    .map((el) => el.getBoundingClientRect()).filter((r) => r.width > 2 && r.height > 2)
+    .map((r) => [r.top + scrollY, r.bottom + scrollY]).sort((a, b) => a[0] - b[0]);
+  const doc = Math.max(document.documentElement.scrollHeight, innerHeight);
+  let fim = 0, maior = 0;
+  for (const [t, b] of folhas) { if (t - fim > maior) maior = t - fim; fim = Math.max(fim, b); }
+  // A barra de abas do celular é fixa embaixo: o fim útil da tela é o topo dela.
+  const abas = document.querySelector(".lobby-abas, [role=tablist].abas-lobby, #lobby > [role=tablist]");
+  const limite = abas && getComputedStyle(abas).position === "fixed" ? abas.getBoundingClientRect().top : innerHeight;
+  const ateOFim = Math.min(doc, limite) - fim;
+  if (ateOFim > maior) maior = ateOFim;
+  return maior / innerHeight;
+}
+
+const b = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
+async function pagina(w, h) {
+  const ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: w < 768, hasTouch: w < 768 });
+  await ctx.route(/^(?!http:\/\/127\.0\.0\.1).*/, (r) => r.abort());
+  await ctx.addInitScript((t) => { localStorage.setItem("token", t); localStorage.setItem("mesaQualidade", "2d"); }, token);
+  const p = await ctx.newPage(); p.setDefaultTimeout(8000);
+  p.on("pageerror", (e) => { falhas++; console.log("FALHA pageerror", e.message); });
+  await p.goto(BASE + "/"); await p.waitForTimeout(1500);
+  return { ctx, p };
+}
+const tela = (p, t) => p.evaluate((x) => document.querySelector("#tela-tab-" + x).click(), t).then(() => p.waitForTimeout(900));
+
+// ------------------------------------------------------------------ computador
+{
+  const { ctx, p } = await pagina(1440, 900);
+  await p.evaluate(() => document.querySelector("#hub-tab-missao").click()); await p.waitForTimeout(1500);
+  const m = await p.evaluate(() => {
+    const itens = [...document.querySelectorAll("#prep-catalogo .carrossel-item")];
+    const vis = itens.filter((f) => f.checkVisibility());
+    const chips = [...document.querySelectorAll("#prep-catalogo > .missao-filtro button")].filter((x) => x.checkVisibility()).map((x) => x.firstChild.textContent);
+    const blq = document.querySelector("#prep-catalogo .missao-ver-bloqueadas");
+    const mais = document.querySelector("#prep-catalogo .missao-mais");
+    return { total: itens.length, vis: vis.length, visBloqueadas: vis.filter((f) => f.dataset.bloqueada != null).length, chips,
+      blq: blq && blq.checkVisibility() ? blq.textContent : "", mais: mais && mais.checkVisibility() ? mais.textContent : "",
+      telas: document.documentElement.scrollHeight / innerHeight,
+      prepRepete: ["#prep-resumo", "#prep-atributos", "#prep-xp"].some((s) => { const e = document.querySelector(s); return e && e.checkVisibility() && e.textContent.trim(); }),
+      faixaGuilda: document.querySelector("#guilda-faixa").checkVisibility(),
+      irAProva: [...document.querySelectorAll("#tela-herois button")].filter((x) => x.checkVisibility() && /Prova/.test(x.textContent)).length };
+  });
+  ok(m.telas <= 2, `1440x900 Missão em ${m.telas.toFixed(2)} telas (meta ≤ 2; eram 7,1 com ${m.total} cartões)`);
+  ok(m.chips[0] === "Todas" && m.chips.includes("Rank E"), `1440x900 chips de rank: ${m.chips.join(", ")}`);
+  ok(m.visBloqueadas === 0 && /^Ver \d+ bloqueadas?/.test(m.blq), `1440x900 bloqueadas recolhidas num grupo só ("${m.blq}")`);
+  ok(m.vis >= 1 && m.vis <= 4, `1440x900 uma linha de cartões (${m.vis} à vista)${m.mais ? ' + "' + m.mais + '"' : ""}`);
+  ok(!m.prepRepete, "1440x900 Preparar missão não repete nome, nível, classe, raça e XP do herói");
+  ok(!m.faixaGuilda && m.irAProva === 1, `1440x900 um aviso só da Prova (faixa da Guilda ${m.faixaGuilda ? "à vista" : "fora"}, ${m.irAProva} botão de Prova)`);
+  await p.screenshot({ path: `${out}/missao-1440.png`, fullPage: true });
+  // Ver as bloqueadas e filtrar por "Todas".
+  await p.evaluate(() => document.querySelector("#prep-catalogo .missao-ver-bloqueadas").click()); await p.waitForTimeout(300);
+  await p.evaluate(() => document.querySelector("#prep-catalogo .missao-mais").click()); await p.waitForTimeout(300);
+  await p.evaluate(() => document.querySelector('#prep-catalogo > .missao-filtro button[data-rank=""]').click()); await p.waitForTimeout(300);
+  await p.evaluate(() => { const b = document.querySelector("#prep-catalogo .missao-mais"); if (b && !b.hidden && b.getAttribute("aria-expanded") !== "true") b.click(); }); await p.waitForTimeout(300);
+  const todas = await p.evaluate(() => [...document.querySelectorAll("#prep-catalogo .carrossel-item")].filter((f) => f.checkVisibility()).length);
+  ok(todas === m.total, `1440x900 "Todas" + "Ver mais" + bloqueadas mostram os ${todas}/${m.total} cartões`);
+
+  // 3. Treino.
+  await tela(p, "duelos");
+  const treino = await p.evaluate(() => [document.querySelector("#treinar").textContent, document.querySelector("#arena").textContent, document.querySelector("#treino-diferenca").textContent]);
+  ok(treino[0] === "Treinar (com XP)" && treino[1] === "Arena (sem XP)" && /XP/.test(treino[2]), `treino: "${treino[0]}" e "${treino[1]}"`);
+
+  // 4. Campanha.
+  await tela(p, "grupo");
+  await p.waitForSelector("#grupo-catalogo .carta-carrossel"); await p.waitForTimeout(500);
+  const c = await p.evaluate(() => {
+    const modos = document.querySelector("#grupo-modos");
+    const vis = [...document.querySelectorAll("#grupo-catalogo .carrossel-item")].filter((f) => f.checkVisibility());
+    const topos = new Set(vis.map((f) => Math.round(f.getBoundingClientRect().top)));
+    const ver = document.querySelector("#grupo-catalogo .carrossel-ver-todas");
+    return { modos: modos.checkVisibility(), linhas: topos.size, vis: vis.length, ver: ver && ver.checkVisibility() ? ver.textContent : "",
+      codigo: document.querySelector("#amigos-codigo-form").checkVisibility(), telas: document.documentElement.scrollHeight / innerHeight };
+  });
+  ok(c.modos && !c.codigo, "1440x900 Campanha com o seletor Abrir sala | Entrar com código | Minhas mesas, um modo por vez");
+  ok(c.linhas === 1 && /^Ver todas \(\d+\)$/.test(c.ver), `1440x900 Campanha: 1 linha (${c.vis} cartões) + "${c.ver}" · ${c.telas.toFixed(2)} telas`);
+  await p.screenshot({ path: `${out}/campanha-1440.png`, fullPage: true });
+  await p.evaluate(() => document.querySelector("#grupo-modo-codigo").click()); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => document.querySelector("#amigos-codigo-form").checkVisibility() && !document.querySelector("#grupo-form").checkVisibility()),
+    "1440x900 \"Entrar com código\" mostra só o código");
+  await ctx.close();
+}
+
+// ------------------------------------------------------------------ celular
+for (const [w, h] of [[360, 740], [390, 844]]) {
+  const tam = `${w}x${h}`;
+  const { ctx, p } = await pagina(w, h);
+  // 1. Missão no celular: carrossel com todos os cartões, sem filtro.
+  await p.evaluate(() => document.querySelector("#tela-herois .card-personagem .ficha-nome").click()); await p.waitForTimeout(700);
+  ok(await p.evaluate(() => document.querySelector("#tela-herois").dataset.vista === "heroi"), `${tam} tocar no nome do herói abre a tela dele`);
+  await p.evaluate(() => document.querySelector("#hub-tab-missao").click()); await p.waitForTimeout(1200);
+  const mm = await p.evaluate(() => ({ filtro: !!document.querySelector("#prep-catalogo > .missao-filtro") && document.querySelector("#prep-catalogo > .missao-filtro").checkVisibility(),
+    filtrados: document.querySelectorAll("#prep-catalogo .carrossel-item[data-filtrado]").length && !!document.querySelector("#prep-catalogo .carrossel[data-grade]") }));
+  ok(!mm.filtro && !mm.filtrados, `${tam} Missão no celular: carrossel sem filtro`);
+  // 7 e 8. Técnicas.
+  await p.evaluate(() => document.querySelector("#hub-tab-tecnicas").click()); await p.waitForTimeout(1200);
+  const t = await p.evaluate(() => {
+    // Mão cheia (4 cartas), como a de um herói com técnicas: completa com cópias da primeira para medir a linha.
+    const fila = document.querySelector(".tec-mao-fila");
+    if (fila && fila.children.length) while (fila.children.length < 4) fila.append(fila.children[0].cloneNode(true));
+    const v = document.querySelector(".tec-topo .tec-voltar");
+    const cartas = [...document.querySelectorAll(".tec-mao-fila > *")].filter((x) => x.checkVisibility());
+    return { voltar: v && v.checkVisibility() ? v.textContent.trim() : null, linhas: new Set(cartas.map((x) => Math.round(x.getBoundingClientRect().top))).size, cartas: cartas.length,
+      sw: document.documentElement.scrollWidth };
+  });
+  ok(t.voltar === null || t.voltar === "Taro", `${tam} Técnicas: voltar com o nome do herói ("${t.voltar}")`);
+  ok(t.cartas === 0 || t.linhas === 1, `${tam} mão de técnicas numa linha (${t.cartas} cartas, ${t.linhas} linha(s))`);
+  ok(t.sw <= w, `${tam} Técnicas sem rolagem horizontal da página`);
+  await p.screenshot({ path: `${out}/tecnicas-${tam}.png` });
+  // 5. Saga.
+  await tela(p, "saga"); await p.waitForTimeout(600);
+  const faixa = await p.evaluate(faixaVazia);
+  const mais = await p.evaluate(() => document.querySelector("#saga-mais").checkVisibility());
+  ok(mais && faixa <= 0.2, `${tam} Saga: "Enquanto isso" à vista, maior faixa vazia ${(faixa * 100).toFixed(0)}% (meta ≤ 20%)`);
+  await p.screenshot({ path: `${out}/saga-${tam}.png` });
+  await ctx.close();
+}
+await b.close();
+console.log(falhas ? `${falhas} falha(s)` : "tudo certo");
+process.exit(falhas ? 1 : 0);

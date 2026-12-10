@@ -251,6 +251,8 @@
       },
     });
     carrosselPos.atual = itens[inicio] ? itens[inicio].x.id : null;
+    // Computador (reteste de 10/12): uma linha da grade + "Ver todas (N)", em vez de 2,3 telas de cartões.
+    if (rpgCarrossel.umaLinha) rpgCarrossel.umaLinha(caixa);
   }
   // A história do cartão vira a escolhida do formulário e abre o "Abrir esta sala?".
   function abrirSalaDa(id) {

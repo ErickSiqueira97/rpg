@@ -783,6 +783,8 @@
       volta.append(svg("svg", { class: "tec-ico", viewBox: "0 0 24 24", "aria-hidden": "true", focusable: "false" }, [
         svg("path", { d: "M15 4 L7 12 L15 20", fill: "none", stroke: "currentColor", "stroke-width": 2.2, "stroke-linecap": "round", "stroke-linejoin": "round" }),
       ]));
+      // Reteste 10/12: a seta não fica solta; o nome do herói vai ao lado, como o "‹ Heróis" da tela do herói.
+      volta.append(html("span", "tec-voltar-nome", heroi.nome));
       cab.append(volta);
     }
     // UX5-02 (R11): o hub já mostra o herói (retrato, nome, nível) e a mão já diz "deck N/M"; o topo das

@@ -2321,3 +2321,54 @@ body, .gravura {
   :is(body, #_ #_ #_) #grupo-preparo #saguao-codigo-acoes.saguao-linha { flex-wrap: nowrap; }
   :is(body, #_ #_ #_) #grupo-preparo #saguao-codigo-acoes > :is(button, a) { flex: 1 1 0; min-width: 0; justify-content: center; padding: 0.2rem 0.5rem; font-size: 0.92rem; line-height: 1.1; white-space: normal; text-align: center; }
 }
+
+/* =====================================================================
+   Reteste de 10/12 · 04 — Missão no computador e sobras
+   ===================================================================== */
+/* 1. Missão na grade (≥64rem): chips de rank filtram os cartões e as bloqueadas ficam num grupo só, recolhido.
+   No celular (carrossel) a barra e o grupo não aparecem, e nenhum cartão é filtrado. */
+#lobby #prep-catalogo > .missao-filtro, #lobby #prep-catalogo > .missao-bloqueadas { display: none; }
+@media (min-width: 64rem) {
+  #lobby #prep-catalogo > .missao-filtro:has(+ .missao-carrossel .carrossel[data-grade]) { display: flex; width: max-content; max-width: 100%; }
+  #lobby #prep-catalogo > .missao-carrossel:has(.carrossel[data-grade]) + .missao-bloqueadas:not([hidden]) { display: flex; flex-wrap: wrap; gap: var(--espaco-grupo, 0.5rem); justify-content: center; margin: 0.25rem 0 0.75rem; }
+  #lobby #prep-catalogo > .missao-bloqueadas > button { flex: 1 1 14rem; margin: 0; }
+  #lobby #prep-catalogo > .missao-bloqueadas > button[hidden] { display: none; }
+  #lobby #prep-catalogo .carrossel[data-grade] .carrossel-item[data-filtrado] { display: none !important; }
+}
+/* Grade de uma linha (rpgCarrossel.umaLinha): o resto da grade fica atrás de "Ver todas (N)". */
+.carrossel[data-grade] .carrossel-item[data-alem] { display: none !important; }
+.carrossel-ver-todas { display: flex; width: 100%; justify-content: center; margin: 0.25rem 0 0.75rem; }
+.carrossel-ver-todas[hidden] { display: none; }
+/* 4. Campanha: o seletor Abrir sala | Entrar com código | Minhas mesas também no computador, um modo por vez. */
+#grupo[data-modo="abrir"] :is(#amigos-codigo-form, #grupo-mesas),
+#grupo[data-modo="codigo"] :is(#grupo-form, #grupo-mesas),
+#grupo[data-modo="mesas"] :is(#grupo-form, #amigos-codigo-form) { display: none; }
+@media (min-width: 48rem) {
+  #grupo #grupo-modos.segmentado.segmentado { display: flex; width: max-content; max-width: 100%; }
+  #lobby #grupo .duelos-acoes:has(> #grupo-form) { grid-template-columns: minmax(0, 1fr); }
+  #lobby #grupo[data-modo] .grupo-coluna { display: block; max-width: 40rem; }
+}
+/* 5. Saga no celular: o próximo passo embaixo do carrossel, no lugar do vazio. No computador a grade já ocupa a tela. */
+#lobby .saga-mais { margin-top: var(--espaco); }
+@media (min-width: 64rem) { #lobby #saga-mais { display: none; } }
+/* 7. Técnicas no celular: o voltar leva o nome do herói ao lado da seta ("‹ Taro"), nunca uma seta solta. */
+@media (max-width: 40rem) {
+  .gravura .tec-topo .tec-voltar { display: inline-flex; align-items: center; gap: 0.3rem; width: auto; margin: 0 0 0 -0.5rem; padding: 0 0.6rem 0 0.25rem; grid-column: 1 / -1; justify-self: start; }
+  .gravura .tec-voltar-nome { font: 400 1rem/1.1 var(--titulo); color: var(--tinta); text-align: left; overflow-wrap: break-word; }
+}
+.gravura .tec-voltar-nome:empty { display: none; }
+/* 8. Mão de técnicas no celular: uma linha só que rola para o lado (antes 4 cartas quebravam 3+1). */
+@media (max-width: 40rem) {
+  .gravura .tecnicas-hub .tec-mao-fila { display: grid; grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(5.6rem, 30%);
+    overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 0.5rem 0.25rem 0.4rem; }
+  .gravura .tecnicas-hub .tec-mao-fila::-webkit-scrollbar { display: none; }
+  .gravura .tecnicas-hub .tec-mao-fila > * { scroll-snap-align: start; }
+}
+/* 2. Preparar missão sem repetir o herói: nome, nível, classe, raça e XP já estão no cabeçalho do hub, e o título
+   repete a aba (regra 7: fica só para leitor de tela). Com o aviso "Faça a Prova … + Ir à Prova" à vista, a faixa
+   "Guilda do Arremate · Sem rank" sai da aba Missão: um aviso só, com um botão só. */
+#lobby #hub-painel-missao :is(#prep-resumo, #prep-atributos, #prep-xp) { display: none !important; }
+#lobby #hub-painel-missao > #prep-titulo { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+#lobby :has(> #guilda-faixa):has(#hub-painel-missao:not([hidden]) .aviso-prova[data-de="prep-catalogo"]) > #guilda-faixa { display: none; }
+/* 3. Treino contra bot: a diferença entre os dois botões, numa linha. */
+#duelos .treino-diferenca { margin: 0.4rem 0 0; font-size: 0.9rem; }
