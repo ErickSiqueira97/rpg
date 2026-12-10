@@ -96,6 +96,8 @@ _PREVISTAS: dict[str, str] = {
     "missao-exame-dos-cartografos": "missao-exame-dos-cartografos.webp",
     "missao-torneio-da-taca-rachada": "missao-torneio-da-taca-rachada.webp",
     "missao-muralha-de-brumal": "missao-muralha-de-brumal.webp",
+    "grupo-caravana-sono-lento": "grupo-caravana-sono-lento.webp",
+    **{f"grupo-sono-{n}": f"grupo-sono-{n}.webp" for n in range(1, 3)},
     # Fase D4: a Prova, os contratos e as rotinas da Guilda, cada um com a sua pintura.
     "prova-da-guilda": "prova-da-guilda.webp",
     **{c: f"{c}.webp" for c in (

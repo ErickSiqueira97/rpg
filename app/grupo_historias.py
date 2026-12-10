@@ -198,10 +198,11 @@ CORVO = CampanhaGrupo(
 
 from app.grupo_bastiao import BASTIAO  # noqa: E402
 from app.grupo_c6 import HORAS, RESGATE  # noqa: E402
+from app.grupo_c10 import SONO  # noqa: E402
 from app.grupo_cacada import CACADA  # noqa: E402
 from app.grupo_leilao import LEILAO  # noqa: E402
 
-HISTORIAS: dict[str, CampanhaGrupo] = {c.id: c for c in (CORVO, CONTENCAO, LEILAO, CACADA, BASTIAO, RESGATE, HORAS)}
+HISTORIAS: dict[str, CampanhaGrupo] = {c.id: c for c in (CORVO, CONTENCAO, LEILAO, CACADA, BASTIAO, RESGATE, HORAS, SONO)}
 
 
 def historia_por_id(historia_id: str) -> CampanhaGrupo | None:

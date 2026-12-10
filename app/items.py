@@ -304,6 +304,13 @@ _EXTRAS = {
                      "mostra ao herói a hora em que essa pessoa mais teve medo. Uma vez por aventura.",
         "origem": ["campanha_grupo"], "mecanica": {},
     },
+    # Recompensa da campanha em grupo da Fase C10 (só história: o narrador usa; sem efeito no motor).
+    "cobertor_do_despertar": {
+        "nome": "Cobertor do Despertar", "categoria": "especial", "raridade": "raro", "empilhavel": False,
+        "descricao": "O último cobertor da Caravana Lenta, com o fio cinza desfeito. Posto sobre alguém que dorme, "
+                     "enfeitiçado ou desacordado, faz a pessoa acordar lembrando do próprio nome. Uma vez por aventura.",
+        "origem": ["campanha_grupo"], "mecanica": {},
+    },
     # Etapa 4 do plano de poderes. Poções por mundo (o Relento, a Aquarela e o Metrônomo).
     "agua_relento": {
         "nome": "Água do Relento", "categoria": "consumivel", "raridade": "incomum", "empilhavel": True,
