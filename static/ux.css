@@ -2448,7 +2448,6 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
 @media (min-width: 75rem) {
   #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) { grid-template-columns: minmax(17rem, 21rem) minmax(0, 1fr); gap: 1.5rem; }
   #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) .herois-fila { position: sticky; display: block; }
-  #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) .herois-fila > h2 { margin: revert; font-size: revert; }
   #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) #personagens { display: grid; grid-template-columns: 1fr; overflow: visible; flex: none; }
   #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) #personagens > .card-personagem { flex: none; }
   #lobby #tela-herois:has(#hub-tab-tecnicas[aria-selected="true"]) .herois-fila > p { margin: revert; }
@@ -2569,4 +2568,14 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
 #lobby #duelos .treino-regra > p.treino-diferenca { margin: 0 0 0.4rem; font-size: 0.9rem; }
 @media (max-width: 29.99rem) {
   #lobby #duelos .treino-acoes > button { letter-spacing: 0.02em; font-size: 0.98rem; }
+}
+
+/* =====================================================================
+   Reteste do staging (e53992b) · 03 — "Seus heróis" do mesmo tamanho nas 3 abas do hub
+   ===================================================================== */
+/* No computador o título da coluna dos heróis tinha 46 px em Mochila e Missão (o h2 grande das telas) e 24 px em
+   Técnicas (o "revert" do bloco 01 do ajuste de 10/12 voltava ao h2 do navegador). Agora é o token de título de
+   seção nas três abas, na mesma altura (só com o hub aberto; a lista sozinha não muda). O :is() iguala a especificidade da regra antiga de Técnicas. */
+@media (min-width: 64rem) {
+  #lobby #tela-herois:has(#hub:not([hidden])):is(:has(#hub-tab-tecnicas[aria-selected="true"]), :not(#_)) .herois-fila > h2 { margin: 0.9rem 0 0; font-size: var(--fs-titulo-secao); line-height: 1.2; }
 }
