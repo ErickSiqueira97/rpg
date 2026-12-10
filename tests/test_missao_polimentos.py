@@ -41,3 +41,24 @@ def test_polimentos_reteste_14c5fb7():
     assert '(ativa.personagemNome ? ativa.personagemNome + " · " : "") + nome' in APP
     # Duelos no computador: cada cartão com a altura do próprio conteúdo.
     assert "#lobby #duelos .duelos-acoes { align-items: start; }" in UX
+
+
+def _restam(usados, limite):
+    """Roda restamTurnosHoje() do app.js no node com a cota dada e devolve o texto."""
+    import json
+    import subprocess
+
+    inicio = APP.index("function restamTurnosHoje()")
+    fim = APP.index("\n}\n", inicio) + 3
+    codigo = (f"let cotaTurnosHoje = {json.dumps({'usados': usados, 'limite': limite})};\n"
+              + APP[inicio:fim] + "\nprocess.stdout.write(restamTurnosHoje());")
+    return subprocess.run(["node", "-e", codigo], capture_output=True, text=True, check=True).stdout
+
+
+def test_restam_turnos_concorda_verbo_e_substantivo():
+    # Reteste do staging 3ea285e: com 1 turno saía "Restam 1 de 40 turno hoje.".
+    assert _restam(39, 40) == " Resta 1 de 40 turno hoje."
+    assert _restam(38, 40) == " Restam 2 de 40 turnos hoje."
+    assert _restam(40, 40) == " Não restam turnos hoje (0 de 40)."
+    assert _restam(45, 40) == " Não restam turnos hoje (0 de 40)."
+    assert _restam(3, None) == ""
