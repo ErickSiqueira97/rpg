@@ -321,6 +321,13 @@ def _resolve_action_padrao(
             # Combate que começou nesta ação (o herói atacou primeiro): rola a ordem para as próximas
             # rodadas; combate que acabou: limpa a ordem.
             init_lines += _iniciativa_depois_da_acao(character, res["mundo"], seed)
+            from app.engine import sombras
+
+            ficha = res.get("sheet") if isinstance(res.get("sheet"), dict) else (character.sheet or {})
+            if sombras.e_pastor(ficha):
+                em_combate = _in_combat(res["mundo"])
+                sombras.fim_de_combate(res["mundo"], em_combate)
+                res["mundo"]["sombras"] = sombras.painel(res["mundo"], ficha, em_combate)
     if init_lines:
         # A iniciativa sempre vem primeiro no texto (como na mesa de dados), mesmo quando foi
         # rolada depois do golpe que abriu a luta: o veredito explica que ela vale da próxima rodada.
@@ -502,6 +509,18 @@ def _resolve_action(
     if found_amb and fontes.tem(sheet, "ambicao") and (re.search(ATTACK_WORDS, folded) or re.search(TECHNIQUE_WORDS, folded)):
         form_lines = [*form_lines, *fontes.ambicao(world, sheet, found_amb.group(1))]
         folded = folded.replace(found_amb.group(0), " ")
+    from app.engine import sombras
+
+    ordem_lines, resto = sombras.ordem(world, sheet, folded)
+    if ordem_lines:
+        # Ordem às sombras é ação livre: sozinha, não gasta a rodada; junto de outra ação, segue com o resto.
+        form_lines = [*form_lines, *ordem_lines]
+        if len(re.sub(r"[^a-z]", "", resto)) < 3:
+            res = {"linhas": form_lines, "rolagem": None, "mundo": world, "sheet": sheet, "semRodada": True}
+            world["ultimaAcao"] = action
+            world["ultimaLinhas"] = list(res["linhas"])
+            return res
+        folded = resto
     source_lines = _source_action(character, world, sheet, folded, action, seed, mode, profile)
     if source_lines is not None:
         res = {"linhas": [*form_lines, *source_lines], "rolagem": None, "mundo": world, "sheet": sheet}
@@ -812,11 +831,39 @@ def _source_action(character, world: dict, sheet: dict, folded: str, action: str
         if not regra:
             return ["Escolha a regra do Território: luz, cobertura ou ruído."]
         return fontes.territorio(world, sheet, {"ruido": "ruído"}.get(regra, regra))
+    from app.engine import sombras
+
+    if sombras.e_pastor(sheet):
+        found_soltar = re.search(sombras.SOLTAR, folded)
+        if found_soltar:
+            return sombras.soltar(world, sheet, found_soltar.group("nome"))
+        erguer = re.search(sombras.ERGUER, folded)
+        if erguer or re.search(sombras.CHAMAR, folded):
+            em_combate = _in_combat(world)
+            if erguer:
+                lines, cost = sombras.erguer(world, sheet, character.attributes, folded, em_combate)
+            else:
+                lines, cost = sombras.chamar(world, sheet, character.attributes, em_combate)
+            if cost:
+                _sync_pe(world, sheet, sombras._pe(world) - cost)
+                if em_combate:
+                    # Erguer e chamar gastam a ação da rodada: os inimigos (e as sombras) agem em seguida.
+                    lines.extend(_enemy_turn(character, world, sheet, seed + "|sombras", mode, profile))
+            return lines
     if re.search(r"\binvoc\w*\s+(um\s+|o\s+|meu\s+)?eco\b", folded):
+        pastor = sombras.e_pastor(sheet)
+        if pastor:
+            recusa, pode = sombras.eco_como_sombra(world, sheet, character.attributes)
+            if not pode:
+                return recusa
         lines, cost = fontes.invocar_eco(world, sheet)
         if cost:
             current = int(world.get("pe") if world.get("pe") is not None else world.get("energia") or 0)
             _sync_pe(world, sheet, current - cost)
+            if pastor:
+                # O Eco do Pastor de Sombras é uma sombra: números da sombra e até o fim do combate.
+                world["aliados"] = [*(world.get("aliados") or [])[:-1], sombras.nova_sombra("", sheet, character.attributes)]
+                lines = [f"🌑 Uma sombra atende o chamado e luta ao seu lado até o fim do combate (-{cost} PE)."]
         return lines
     found = re.search(r"\b(forjo|transmuto|forjar|transmutar)\b\s*(.*)", folded)
     if found and fontes.tem(sheet, "troca_equivalente"):
@@ -2586,9 +2633,18 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
         cond_notes = [*own_notes, *(note.replace("alvo ", "você ") for note in vs_notes)]
         if cond_notes:
             head += f" ({', '.join(cond_notes)})"
+        world["ultimoAtacante"] = str(name)
         reaction_lines: list[str] = []
         if hit and not crit:
             reaction_lines, hit = _react_on_hit(world, sheet, total, player_ac)
+        if hit:
+            from app.engine import sombras
+
+            guarda = sombras.guarda_absorve(world)
+            if guarda:
+                lines.append(f"{head}: {used} + {atk} = {total} vs CA {player_ac} — acertaria, mas {guarda} entra na frente e absorve o golpe.")
+                lines.extend(_enemy_escape(enemy, f"{seed}|sair|{index}"))
+                continue
         # Só para a mesa de dados: a conta do ataque como o motor a fechou (não muda nenhum número).
         anotar(f"{seed}|{index}", ataque={"usado": used, "mod": atk, "total": total, "ca": player_ac,
                                           "resultado": "critico" if crit else ("acerto" if hit else "erro")})
@@ -2748,14 +2804,25 @@ def _iniciativa_depois_da_acao(character, world: dict, seed: str) -> list[str]:
 
 
 def _allies_act(world: dict, seed: str) -> list[str]:
-    """Ecos invocados atacam o primeiro inimigo ativo antes dos inimigos agirem."""
+    """Aliados agem antes dos inimigos. Ecos atacam o primeiro inimigo ativo; as sombras do Pastor
+    escolhem o alvo (app/engine/sombras.py), têm crítico e uma delas pode ficar de guarda."""
+    from app.engine import sombras
     from app.engine.combat import apply_resistance
 
     lines = []
+    world.pop("guardaUsada", None)
+    lider_usado = False
     for index, ally in enumerate(world.get("aliados") or []):
         living = _active_enemies(world)
         if not living:
             break
+        if ally.get("sombra"):
+            if ally.get("nome") == world.get("guardaSombra"):
+                continue
+            lider = not ally.get("menor") and not lider_usado
+            lider_usado = lider_usado or lider
+            lines.extend(_sombra_ataca(world, ally, sombras.escolher_alvo(world, living), lider, f"{seed}|{index}"))
+            continue
         target = living[0]
         anotar(f"{seed}|{index}", nome=str(ally.get("nome") or "Eco"))
         rng = roller(f"{seed}|{index}")
@@ -2771,6 +2838,26 @@ def _allies_act(world: dict, seed: str) -> list[str]:
         target["vida"] = max(0, int(target.get("vida") or 0) - damage)
         lines.append(head + f" — acerto · {damage} necrótico.")
     return lines
+
+
+def _sombra_ataca(world: dict, ally: dict, target: dict, lider: bool, seed: str) -> list[str]:
+    from app.engine import sombras
+    from app.engine.combat import apply_resistance
+
+    nome = str(ally.get("nome") or "Sombra")
+    anotar(seed, nome=nome)
+    rng = roller(seed)
+    _dice, used, _modo = roll_d20(rng, *cond.lados_contra(target)[:2])
+    atk = int(ally.get("ataque") or 4)
+    ac = int(target.get("ca") or 13)
+    crit = used == 20
+    hit = crit or (used != 1 and used + atk >= ac)
+    head = f"🌑 {nome} ataca {target.get('nome') or 'o inimigo'}: {used} + {atk} = {used + atk} vs CA {ac}"
+    if not hit:
+        return [head + " — erro."]
+    damage = apply_resistance(sombras.dano(ally, lider, crit, lambda lados: roll_die(rng, lados)), "necrotico", target)
+    target["vida"] = max(0, int(target.get("vida") or 0) - damage)
+    return [head + f" — {'crítico' if crit else 'acerto'} · {damage} necrótico."]
 
 
 def _enemy_escape(enemy: dict, seed: str) -> list[str]:

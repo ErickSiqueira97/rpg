@@ -1393,6 +1393,10 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin, AdminStoreMi
 
         if rename_subclass(sheet):
             changed = True
+        from app.engine.sombras import garantir_ficha
+
+        if garantir_ficha(sheet):
+            changed = True  # Pastor de Sombras salvo antes das sombras: ganha a lista vazia
         if changed:
             self._db.execute(
                 "UPDATE characters SET attributes_json = ?, sheet_json = ? WHERE id = ?",
