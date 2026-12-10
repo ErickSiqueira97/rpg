@@ -245,8 +245,10 @@
       p.append(h("p", "mp-dica", "Toque num ponto do mapa para ver onde fica e o que falta fazer."));
       return;
     }
-    const fechar = h("button", "mp-fechar", "Fechar");
+    // Fechar no padrão único (UX5-03, I5): × redondo de 44 px com aria-label.
+    const fechar = h("button", "mp-fechar fechar-x", "×");
     fechar.type = "button";
+    fechar.setAttribute("aria-label", "Fechar o detalhe do ponto");
     fechar.addEventListener("click", () => selecionar(inst, null));
     p.append(fechar, h("h3", "mp-titulo", no.titulo));
     if (no.subtitulo && no.subtitulo !== no.titulo) p.append(h("p", "mp-lugar", no.subtitulo));
@@ -615,8 +617,9 @@
     const topo = h("header", "mp-tela-topo");
     const textos = h("div");
     textos.append(h("p", "mp-tela-titulo", op.dados.titulo), h("p", "mp-tela-lugar", op.dados.lugar));
-    const fechar = h("button", "mp-tela-fechar", "Fechar mapa");
+    const fechar = h("button", "mp-tela-fechar fechar-x", "×");
     fechar.type = "button";
+    fechar.setAttribute("aria-label", "Fechar mapa");
     topo.append(textos, fechar);
     const corpo = h("div", "mp-tela-corpo");
     dialogo.append(topo, corpo);

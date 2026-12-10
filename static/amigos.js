@@ -38,6 +38,7 @@
 
   function cartaoAmigo(a) {
     const li = el("li", { className: "amigo-cartao" + (a.online ? " amigo-online" : "") });
+    if (window.rpgRetrato && rpgRetrato.avatar) li.append(rpgRetrato.avatar(a.heroi, a.status));
     const info = el("div", { className: "amigo-info" }, [
       el("p", { className: "amigo-nome" }, [el("strong", { textContent: a.usuario }), document.createTextNode(" "), selo(a)]),
       el("p", { className: "muted amigo-heroi", textContent: linhaHeroi(a.heroi) }),
@@ -138,6 +139,7 @@
     if (cont) {
       cont.textContent = String(d.total);
       cont.hidden = !d.total;
+      cont.dataset.urgente = "true"; // pedido e convite pedem resposta sua
       cont.setAttribute("aria-label", d.pedidos + " pedido(s) de amizade e " + d.convites + " convite(s) de campanha");
     }
     const conv = $("#amigos-convites");

@@ -92,6 +92,16 @@
     .admin dialog.fichas-dialog { width: min(46rem, calc(100vw - 1.5rem)); max-height: calc(100vh - 2rem); box-sizing: border-box; border: 1px solid var(--tinta); background: var(--papel); color: var(--tinta); padding: 0.9rem 1.1rem 1.1rem; overflow-y: auto; }
     .admin dialog.fichas-dialog::backdrop { background: rgb(20 12 6 / 0.55); }
     .admin .fichas-topo { display: flex; justify-content: space-between; align-items: center; gap: 1rem; position: sticky; top: -0.9rem; background: var(--papel); padding: 0.2rem 0; border-bottom: 1px solid var(--filete); }
+    /* Checkbox no tom do jogo (UX5-03, I6): caixa de papel com filete; marcada, carmim com o visto. */
+    .admin input[type="checkbox"] { appearance: none; -webkit-appearance: none; flex: none; display: inline-grid; place-items: center; width: 1.25rem; height: 1.25rem; margin: 0 0.4rem 0 0; vertical-align: -0.2rem;
+      border: 1.5px solid var(--tinta); border-radius: 0.3rem; background: var(--papel); cursor: pointer; transition: background-color 120ms ease, border-color 120ms ease; }
+    .admin input[type="checkbox"]::after { content: ""; width: 0.7rem; height: 0.7rem; background: var(--carmim-tinta); transform: scale(0); transition: transform 120ms ease;
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12.5 9.5 18 20 6'/%3E%3C/svg%3E") center / contain no-repeat;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12.5 9.5 18 20 6'/%3E%3C/svg%3E") center / contain no-repeat; }
+    .admin input[type="checkbox"]:checked { background: var(--carmim); border-color: var(--carmim); }
+    .admin input[type="checkbox"]:checked::after { transform: scale(1); }
+    .admin input[type="checkbox"]:focus-visible { outline: 2px solid var(--foco, var(--carmim)); outline-offset: 2px; }
+    .admin label:has(> input[type="checkbox"]) { display: inline-flex; align-items: center; min-height: 2.75rem; cursor: pointer; }
     .admin .fichas-topo h2 { font: 400 1.5rem/1.2 var(--titulo); margin: 0; overflow-wrap: anywhere; }
     .admin .ficha-adm { border: 1px solid var(--filete); padding: 0.7rem 0.85rem; margin-top: 0.8rem; }
     .admin .ficha-adm h3 { font: 400 1.4rem/1.2 var(--titulo); margin: 0; }
@@ -295,7 +305,7 @@
   <dialog id="fichas-dialog" class="fichas-dialog" aria-labelledby="fichas-titulo">
     <header class="fichas-topo">
       <h2 id="fichas-titulo">Fichas</h2>
-      <button type="button" id="fichas-fechar">Fechar</button>
+      <button type="button" id="fichas-fechar" class="fechar-x" aria-label="Fechar fichas">×</button>
     </header>
     <p class="muted">Só para ver: nada aqui muda a conta.</p>
     <div id="fichas-corpo"></div>

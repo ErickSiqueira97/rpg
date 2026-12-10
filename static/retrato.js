@@ -243,5 +243,27 @@
     alvo.append(galeria, envio);
   }
 
-  window.rpgRetrato = { desenhar: desenhar, mostrar: mostrar, montarSeletor: montarSeletor, romano: romano };
+  // Avatar redondo de 40 px (UX5-03, I4): o rosto do herói principal num círculo, com a bolinha de status
+  // no canto (verde online, âmbar em missão ou campanha, cinza offline). O texto do status fica ao lado,
+  // então o avatar é só imagem para o leitor de tela.
+  var STATUS_AVATAR = { online: "online", em_missao: "ocupado", em_campanha: "ocupado", missao: "ocupado", campanha: "ocupado", ocupado: "ocupado", offline: "offline" };
+  function avatar(heroi, status) {
+    var caixa = document.createElement("span");
+    caixa.className = "avatar";
+    caixa.setAttribute("aria-hidden", "true");
+    var fig = document.createElement("figure");
+    fig.className = "retrato retrato-pequeno avatar-rosto";
+    var h = heroi || {};
+    mostrar(fig, h.retrato || null, { nome: h.nome || "", racaId: h.racaId || "", corpo: h.corpo || "" });
+    caixa.appendChild(fig);
+    if (status) {
+      var ponto = document.createElement("span");
+      ponto.className = "avatar-status";
+      ponto.dataset.status = STATUS_AVATAR[status] || "offline";
+      caixa.appendChild(ponto);
+    }
+    return caixa;
+  }
+
+  window.rpgRetrato = { desenhar: desenhar, mostrar: mostrar, montarSeletor: montarSeletor, romano: romano, avatar: avatar };
 })();
