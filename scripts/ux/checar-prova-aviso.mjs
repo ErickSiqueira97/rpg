@@ -6,7 +6,7 @@
 //      letras e um maior), e o título numa linha pequena com reticências;
 //   4. com uma aventura da mesma missão em andamento (mesmo só com a abertura), o CTA vira "Continuar missão";
 //      outra missão continua com "Preparar e iniciar";
-//   5. (reteste do staging e53992b · 04) na primeira vez, "Preparar e iniciar" confirma que gasta 1 turno com IA;
+//   5. (reteste do staging e53992b · 04) sem aventura da missão, "Preparar e iniciar" confirma que gasta 1 turno com IA;
 //      "Continuar missão" não pergunta.
 //   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
 //   npm i playwright-core  (numa pasta fora do repositório)  e  CHROME=/caminho/do/chrome
@@ -99,9 +99,9 @@ for (const [w, h] of [[360, 740], [390, 844], [1440, 900]]) {
   await ctx.close();
 }
 
-// Reteste do staging e53992b · 04, item 3: na primeira vez, "Preparar e iniciar" confirma ("Começar agora? Isso gasta
-// 1 turno com IA"); "Agora não" não cria aventura; depois de confirmar uma vez não pergunta mais; "Continuar missão"
-// nunca pergunta.
+// Reteste do staging e53992b · 04, item 3: sem aventura da missão, "Preparar e iniciar" sempre confirma ("Começar agora?
+// Isso gasta 1 turno com IA"), também na segunda missão; "Agora não" não cria aventura; "Continuar missão" nunca
+// pergunta.
 {
   const C = await heroi("pvc");
   const sagas = async (t) => { const l = await api("/api/sagas", null, t); return Array.isArray(l) ? l.length : (l.sagas || []).length; };
@@ -122,30 +122,30 @@ for (const [w, h] of [[360, 740], [390, 844], [1440, 900]]) {
   await clicar(p);
   const c1 = await confirmacao(p);
   ok(rotulo === "Preparar e iniciar" && c1 && c1.titulo === "Começar agora?" && /1 turno com IA/.test(c1.texto),
-    `1440x900 primeira vez: "Preparar e iniciar" confirma ("${c1 ? c1.titulo + " " + c1.texto : "sem confirmação"}")`);
+    `1440x900 "Preparar e iniciar" confirma ("${c1 ? c1.titulo + " " + c1.texto : "sem confirmação"}")`);
   await p.evaluate(() => document.querySelector('dialog.confirmar[open] [data-resposta="nao"]')?.click()); await p.waitForTimeout(600);
   ok((await sagas(C.token)) === antes, `1440x900 "Agora não" não cria aventura`);
   await clicar(p);
   await p.evaluate(() => document.querySelector('dialog.confirmar[open] [data-resposta="sim"]')?.click()); await p.waitForTimeout(2500);
   ok((await sagas(C.token)) === antes + 1, `1440x900 "Começar a missão" cria a aventura`);
-  // Segunda vez (mesmo aparelho): não pergunta.
+  // Outra missão, no mesmo aparelho: pergunta de novo.
   await p.goto(BASE + "/"); await p.waitForTimeout(1500);
   // A volta oferece retomar a aventura recém-criada: fecha e fica no saguão.
   await p.evaluate(() => { const d = document.querySelector("#retomar-dialog[open]"); if (d) d.close(); });
   await p.evaluate(() => document.querySelector("#hub-tab-missao").click()); await p.waitForTimeout(1500);
   const antes2 = await sagas(C.token);
   const sel2 = await p.evaluate(() => [...document.querySelector("#prep-missao").options].filter((o) => o.value && !o.disabled).map((o) => o.value));
-  let semPergunta = null;
+  let pergunta = null;
   for (const v of sel2) {
     const r = await p.evaluate((v) => { const sel = document.querySelector("#prep-missao"); sel.value = v; sel.dispatchEvent(new Event("change")); return document.querySelector("#prep-iniciar").textContent; }, v);
     if (r !== "Preparar e iniciar") continue;
     await clicar(p);
-    semPergunta = !(await confirmacao(p));
-    await p.waitForTimeout(2000);
-    semPergunta = semPergunta && (await sagas(C.token)) === antes2 + 1;
+    pergunta = !!(await confirmacao(p));
+    await p.evaluate(() => document.querySelector('dialog.confirmar[open] [data-resposta="sim"]')?.click()); await p.waitForTimeout(2000);
+    pergunta = pergunta && (await sagas(C.token)) === antes2 + 1;
     break;
   }
-  ok(semPergunta === true, `1440x900 segunda vez: "Preparar e iniciar" não pergunta de novo e já cria a aventura`);
+  ok(pergunta === true, `1440x900 outra missão: "Preparar e iniciar" pergunta de novo e, confirmado, cria a aventura`);
   await ctx.close();
   // "Continuar missão" (aparelho novo, nunca confirmou): não pergunta.
   ({ ctx, p } = await pagina(1440, 900, A.token));
