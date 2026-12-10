@@ -1,7 +1,7 @@
 // UX-5: celular de verdade. Visita cada tela e estado do checklist em 360×640 e 412×892 num Chrome de
 // verdade e mede, em cada um: rolagem horizontal, modal mais largo que a tela, alvos de toque principais
 // abaixo de 44 px (48 px no zoom do mapa e nos steppers), texto cortado e rótulo em caixa alta; na tela
-// de jogo, "Agir" acima da dobra. Tira uma captura de cada estado. Sai com código 1 se algo falhar.
+// de jogo, "Agir" acima da dobra, também em combate (jogo-combate: a Prova da Guilda contra o Boneco). Tira uma captura de cada estado. Sai com código 1 se algo falhar.
 //   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
 //   npm i playwright-core  (numa pasta fora do repositório)  e  CHROME=/caminho/do/chrome
 //   node scripts/ux/checar-celular.mjs [pasta-de-capturas] [360x640,412x892] [estado,estado...]
@@ -40,13 +40,19 @@ const historias = (await api("/api/grupos", null, B.token, "GET")).historias || 
 const grupo = await api("/api/grupos", { historiaId: historias[0] && historias[0].id, personagemId: B.ficha, convidados: [A.usuario] }, B.token);
 const duelo = await api("/api/duelos", { adversario: A.usuario, personagemId: B.ficha }, B.token);
 await api(`/api/duelos/${duelo.id}/aceitar`, { personagemId: A.ficha }, A.token);
-const MESAS = { grupo: grupo.id, duelo: duelo.id };
+// Combate (reteste de 10/12): outra conta na Prova da Guilda, já na luta com o Boneco de Aferição.
+const C = await comHeroi("celd");
+await api("/api/eu/preferencias", { dicasPuladas: true, dicasPrimeiroTurnoVistas: true }, C.token);
+const prova = await api("/api/sagas", { personagemId: C.ficha, roteiroId: "prova-da-guilda" }, C.token);
+for (const corpo of [{ abertura: true }, { texto: "Cumprimento Quitéria e olho o quadro de contratos." }, { texto: "Faço a tentativa com cuidado." }])
+  await api(`/api/sagas/${prova.id}/turnos`, corpo, C.token);
+const MESAS = { grupo: grupo.id, duelo: duelo.id, combate: prova.id };
 let falhas = 0;
 const naoVerificados = [];
 const SO = soArg ? soArg.split(",") : null;
 const BASE = "http://127.0.0.1:8765";
 fs.mkdirSync(out, { recursive: true });
-const b = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
+const b = await chromium.launch({ executablePath: process.env.CHROME || "/usr/bin/google-chrome", args: ["--no-sandbox"] });
 const medir = () => {
   const vis = (el) => el.checkVisibility({ visibilityProperty: true, opacityProperty: true });
   const dlg = document.querySelector("dialog[open]");
@@ -132,6 +138,7 @@ const ESTADOS = {
     await p.click("#acao button[type=submit]"); await p.waitForTimeout(600);
   } },
   "jogo-menu": { jogo: true, f: async (p) => p.evaluate(() => document.querySelector("#jogo .jogo-menu > summary").click()) },
+  "jogo-combate": { tok: () => C.token, f: async (p) => { await p.evaluate((id) => abrirSaga(id), MESAS.combate); await p.waitForTimeout(1500); } },
 };
 async function passos(p, n) {
   await p.evaluate(() => document.querySelector("#abrir-ficha").click()); await p.waitForTimeout(1200);
@@ -159,6 +166,12 @@ for (const tam of tamArg.split(",")) {
       if (m.alvos.length) erros.push("alvos abaixo de 44/48 px: " + m.alvos.join(" | "));
       if (m.cortados.length) erros.push("texto cortado: " + m.cortados.join(" | "));
       if (m.caixaAlta.length) erros.push("caixa alta: " + m.caixaAlta.join(" | "));
+      if (nome === "jogo-combate") {
+        const c = await p.evaluate(() => { const q = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return { t: r.top, b: r.bottom }; };
+          return { combate: !!document.querySelector("#cena-combate:not([hidden])"), texto: q("#texto"), agir: q("#acao button[type=submit]"), acao: q("#acao"), ih: innerHeight }; });
+        if (!c.combate) erros.push("não entrou em combate (Prova da Guilda)");
+        for (const k of ["acao", "texto", "agir"]) if (c[k].t < 0 || c[k].b > c.ih + 0.5) erros.push(`${k} fora da tela em combate (${Math.round(c[k].t)}–${Math.round(c[k].b)} de ${c.ih})`);
+      }
       if (nome === "jogo") {
         const agir = await p.evaluate(() => { const r = document.querySelector("#acao button[type=submit]").getBoundingClientRect(); return { b: r.bottom, h: r.height }; });
         if (agir.b > h || agir.h < 44) erros.push(`"Agir" fora da dobra ou pequeno (${Math.round(agir.b)} > ${h}?)`);
