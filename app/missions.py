@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass(frozen=True)
@@ -39,6 +39,10 @@ class MissionScript:
     final_enemy_stats: tuple[tuple[str, object], ...] = ()
     # Viagem de navio (Fase C8, app/engine/viagem.py): id da rota. O marco "travessiaFeita" só o motor marca.
     viagem: str = ""
+    # Fim de missão sem palavra mágica (app/desfecho.py): (chave do marco, {"opcoes": [...], "como": "...",
+    # "pericia": "..."}). opcoes = saídas do marco final (chips no desfecho); como = o que fazer, no painel;
+    # pericia = teste de um marco narrativo citado numa ação "sem teste".
+    marcos_extras: tuple[tuple[str, dict], ...] = field(default=(), hash=False, compare=False)
 
 
 STARTER = MissionScript(
@@ -93,6 +97,13 @@ SAL = MissionScript(
         ("ladraoIdentificado", "Ladrão identificado", "narrativo"),
         ("suspeitoVencido", "Suspeito superado", "inimigo"),
         ("destinoDoLivro", "Destino do livro decidido", "final"),
+    ),
+    marcos_extras=(
+        ("destinoDoLivro", {
+            "opcoes": ("Devolver o livro à Guilda do Sal", "Entregar o livro à guarda",
+                       "Queimar o livro-caixa", "Usar os segredos do livro"),
+            "como": "diga o que o protagonista faz com o livro-caixa",
+        }),
     ),
     ambiente=(("luz", "penumbra"), ("cobertura", "parcial")),
     atores=(

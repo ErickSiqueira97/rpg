@@ -2607,3 +2607,9 @@ html:has(#lobby:not([hidden]) #hub:not([hidden]) #hub-tab-missao[aria-selected="
   /* Sem a altura igualada, o margin-top:auto dos "Adversários recentes" vira 0 e o filete colava no botão. */
   #lobby #duelos .desafio-recentes { margin-top: 1.25rem; }
 }
+
+/* Fim de missão sem palavra mágica (static/desfecho.js): aviso fixo acima do campo e chips do desfecho. */
+#jogo .aviso-desfecho { margin: 0 0 0.35rem; padding: 0.45rem 0.7rem; border-left: 3px solid var(--ouro); font-weight: 600; color: var(--ouro-texto); }
+#jogo .aviso-desfecho[hidden] { display: none; }
+#jogo .atalho.atalho-desfecho { border-color: var(--ouro); }
+#jogo .atalho.atalho-encerrar { border-style: dashed; }

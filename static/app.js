@@ -5090,9 +5090,11 @@ function preencherVitais(mundo) {
     item.dataset.feito = feito ? "true" : "false";
     // Cumprido: o resultado no passado (com a marca de feito). Antes: o objetivo, com a caixa vazia.
     const rotuloFeito = marco.rotulo || MARCOS_ROTULOS[chave] || chave;
+    // Desfecho ou recusa do motor: "Falta: <rótulo> — <como>" (static/desfecho.js).
+    const falta = !feito && window.rpgDesfecho ? rpgDesfecho.faltaDoMarco(mundo, marco) : "";
     item.textContent = feito
       ? rotuloFeito + (typeof progresso[chave] === "string" && progresso[chave] ? ": " + progresso[chave] : "")
-      : (marco.objetivo || MARCOS_OBJETIVOS[chave] || "A cumprir: " + rotuloFeito);
+      : (falta || marco.objetivo || MARCOS_OBJETIVOS[chave] || "A cumprir: " + rotuloFeito);
     marcos.append(item);
   });
 }
@@ -6119,6 +6121,15 @@ function rotuloCondicao(alvo, cond) {
   return nomeDaCondicao(cond) + (rodadas ? " (" + rodadas + "r)" : "");
 }
 
+// Aviso fixo acima do campo no desfecho: "Falta uma decisão para encerrar a missão."
+function atualizarAvisoDesfecho(mundo) {
+  const aviso = document.querySelector("#aviso-desfecho");
+  if (!aviso) return;
+  const texto = window.rpgDesfecho && mundo && !missaoEncerrada(mundo) ? rpgDesfecho.aviso(mundo) : "";
+  aviso.textContent = texto;
+  aviso.hidden = !texto;
+}
+
 // Atalhos só preenchem o campo com ações que o motor já sabe resolver (ataque, técnica, furtividade).
 function atualizarAtalhos(mundo) {
   const caixa = document.querySelector("#atalhos");
@@ -6126,6 +6137,7 @@ function atualizarAtalhos(mundo) {
   lista.replaceChildren();
   if (!mundo || missaoEncerrada(mundo)) {
     caixa.hidden = true;
+    atualizarAvisoDesfecho(mundo);
     return;
   }
   const inimigos = inimigosEmCombate(mundo);
@@ -6136,7 +6148,16 @@ function atualizarAtalhos(mundo) {
   const nulo = String(identidade.traco || "") === "Nulo";
   const pe = Number(mundo.pe ?? mundo.energia ?? 0);
   const ideias = [];
-  if (inimigos.length && Array.isArray(mundo.opcoesCombate) && mundo.opcoesCombate.length) {
+  const desfecho = window.rpgDesfecho;
+  atualizarAvisoDesfecho(mundo);
+  if (!inimigos.length && desfecho && desfecho.ideias(mundo).length) {
+    // Desfecho: só falta a decisão final. As saídas viram chips (um toque envia) e, depois de 3 turnos
+    // sem decisão, aparece "Encerrar a missão agora" (com confirmação). O campo livre continua valendo.
+    ideias.push(...desfecho.ideias(mundo));
+    if (desfecho.podeEncerrar(mundo)) {
+      ideias.push({ rotulo: "Encerrar a missão agora", nota: "sem gastar turno · sem XP extra", encerrar: true });
+    }
+  } else if (inimigos.length && Array.isArray(mundo.opcoesCombate) && mundo.opcoesCombate.length) {
     // Combate: o servidor sugere 2 a 3 saídas (atacar, técnica ou poção, fugir ou negociar). Fugir e
     // negociar são testes de verdade, com CD; o jogador sempre pode escrever outra coisa.
     const NOTAS = { atacar: "rolagem de ataque", tecnica: "custa PE · rolagem", pocao: "abre o inventário",
@@ -6193,9 +6214,20 @@ function atualizarAtalhos(mundo) {
     botao.setAttribute("aria-label", ideia.rotulo);
     botao.title = ideia.rotulo + " (" + ideia.nota + ")";
     botao.append(rotulo, nota);
-    botao.addEventListener("click", () => {
+    if (ideia.desfecho) botao.classList.add("atalho-desfecho");
+    if (ideia.encerrar) botao.classList.add("atalho-encerrar");
+    botao.addEventListener("click", async () => {
       if (ideia.abrirInventario) {
         abrirFolha("tab-inventario");
+        return;
+      }
+      if (ideia.encerrar) {
+        if (!(await rpgConfirmar(rpgDesfecho.CONFIRMAR))) return;
+        envioDeAcao.enviar({ texto: rpgDesfecho.TEXTO_ENCERRAR, encerrar: true });
+        return;
+      }
+      if (ideia.enviar) {
+        envioDeAcao.enviar({ texto: ideia.texto });
         return;
       }
       const campo = document.querySelector("#texto");

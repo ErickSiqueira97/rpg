@@ -119,6 +119,12 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 - [x] Saga no celular: o herói vem primeiro na linha pequena do "Continuar aventura" ("Taro · A Cicatriz do…"), e as reticências não o escondem mais; Duelos no computador com cada cartão na altura do próprio conteúdo ("Desafiar" tinha ~45% vazio); a confirmação de "Preparar e iniciar" diz quantos turnos restam hoje ("Restam 37 de 40 turnos hoje") — PR #122.
 - [x] Concordância da confirmação: "Resta 1 de 40 turno hoje." com 1, "Restam N de 40 turnos hoje." com 2+ e "Não restam turnos hoje (0 de 40)." com 0; sem limite, nada (reteste do staging 3ea285e) — PR #123.
 
+### 5i. Feedback do Gustavo (10/12): um PR por prompt, nesta ordem
+- [x] 02: fim de missão sem palavra mágica (Gustavo #3). Fase de desfecho no motor; qualquer verbo de decisão fecha quando só falta a decisão final; saídas em chips com aviso fixo; "Encerrar a missão agora" a partir do 3º turno parado (sem IA, sem turno do dia, XP normal); recusa do encerramento vira recado ao narrador; marco narrativo citado numa ação sem teste ganha o teste da perícia — PR #124.
+- [ ] 03: pontos de interesse e rumo (Gustavo #2).
+- [ ] 04: sombras do Ascendente Solitário, refeito para o Pastor de Sombras (Gustavo #4a).
+- [ ] 05: Chamado do Poço e traço Sistema (Gustavo #4b).
+
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
 - [x] Fase C1: Bestiário — PR #78:
   - catálogo das 32 criaturas que já existiam, com os mesmos números do combate, em `app/bestiario.py`. São os 9 chefes de contrato, os 14 chefes das 3 sagas, os 6 das campanhas em grupo, os 2 das missões iniciais e o Boneco de Aferição;
