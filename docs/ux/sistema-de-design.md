@@ -23,7 +23,7 @@ Uma saga, um ato ou uma missão bloqueados pelo rank da Guilda **nunca** mostram
 - **Detalhes da saga:** o ato aparece como "Bloqueado", com o que falta.
 - **Mapa:** o servidor marca o ato como `bloqueado` e tira a ação de abrir (`app/mapas.travar_atos_pelo_rank`). Os lugares que abriam esse ato também perdem a ação.
 - **Preparação da missão:** mostra o objetivo da missão à vista e o motivo do bloqueio, e "Preparar e iniciar" fica desligado.
-- **Campanha em grupo (UX5-01):** o catálogo das campanhas não vem calculado por herói, então o cartão usa `rpgCarrossel.acessoRank`, a mesma conta de `app/guilda.acesso`, com o herói escolhido no formulário. Sem o rank, o cartão fica "Bloqueada", com o cadeado, "Rank E exigido" e "Ir à Prova", que abre a Prova daquele herói. Trocar o herói refaz os cartões.
+- **Campanha em grupo (UX5-01, reteste de 10/12):** o catálogo das campanhas não vem calculado por herói, então o cartão usa `rpgCarrossel.acessoRank`, a mesma conta de `app/guilda.acesso`, com a Guilda resumida que o servidor manda em cada herói de `GET /api/personagens` (`guilda`: rank, semRank, criadoNaGuilda, heroiAntigo). A ficha antiga não traz o bloco `guilda`, e por isso o cartão não pode ler `ficha.ficha.guilda`. Sem o rank, o cartão fica "Bloqueada", com o cadeado e "Rank E exigido", sem botão, e um aviso único no topo diz "Faça a Prova da Guilda para liberar N campanhas" + "Ir à Prova", como na Missão. O herói antigo (criado antes de 08/12) não perde acesso (ver `docs/campanha-em-grupo.md`). Trocar o herói refaz os cartões.
 - **Cadeado:** toda trava de cartão (saga, missão e campanha) mostra o mesmo cadeado antes de "Rank X exigido".
 
 ## Mensagens e vazios (UX5-01)

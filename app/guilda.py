@@ -449,14 +449,23 @@ def heroi_antigo(sheet: dict | None) -> bool:
     return not estado(sheet)["criadoNaGuilda"]
 
 
+def resumo(sheet: dict | None) -> dict:
+    """O pouco que a tela precisa para travar cartões com a mesma conta de `acesso` (vai em cada herói de
+    GET /api/personagens). `heroiAntigo`: herói de antes da Prova (sem a marca criadoNaGuilda), que mantém o acesso
+    a sagas, missões e campanhas; só os contratos da Guilda pedem rank a ele."""
+    atual = estado(sheet)
+    return {"rank": atual["rank"], "semRank": atual["rank"] is None, "criadoNaGuilda": atual["criadoNaGuilda"],
+            "heroiAntigo": not atual["criadoNaGuilda"]}
+
+
 def acesso(sheet: dict | None, rank_minimo: str | None, *, contrato: bool = False, comecada: bool = False,
-           avaliacao: dict | None = None, attributes: dict | None = None) -> dict:
+           avaliacao: dict | None = None, attributes: dict | None = None, alvo: str = "missão") -> dict:
     """Se o herói pode aceitar uma missão pelo rank. Não olha a ordem dos atos (isso é de app/sagas.py).
 
     - rank_minimo None: livre.
     - comecada: saga já começada (ato 2 em diante) nunca trava no meio.
     - herói antigo: aceita tudo o que já existia; só os contratos da Guilda pedem rank.
-    `faltam` diz o que fazer, em frases curtas; `motivo` é a frase inteira do erro."""
+    `faltam` diz o que fazer, em frases curtas; `motivo` é a frase inteira do erro (`alvo`: "missão" ou "campanha")."""
     base = {"rankMinimo": rank_minimo if rank_minimo in RANKS else None, "liberada": True, "faltam": [], "motivo": ""}
     if base["rankMinimo"] is None or comecada or (heroi_antigo(sheet) and not contrato):
         return base
@@ -472,7 +481,7 @@ def acesso(sheet: dict | None, rank_minimo: str | None, *, contrato: bool = Fals
         if len(faltam) == 1:
             faltam.append("pedir uma reavaliação na Guilda")
     seu = f"seu rank é {atual}" if atual else "você ainda não tem rank"
-    motivo_txt = f"Esta missão pede rank {rank_minimo} da {GUILDA}, e {seu}. Falta: {_juntar(faltam)}."
+    motivo_txt = f"Esta {alvo} pede rank {rank_minimo} da {GUILDA}, e {seu}. Falta: {_juntar(faltam)}."
     return {**base, "liberada": False, "faltam": faltam, "motivo": motivo_txt}
 
 
