@@ -100,6 +100,8 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 - [x] UX5-06: botões e visual de jogo (botões do sistema, primário com relevo, cores de rank, abas em pílula, microanimação) — PR #110.
 
 ### 5e. Reteste de 10/12: pendências (um PR por prompt)
+- [x] 01: HUD sem chips sobrepostos no celular (só o nome do herói cede espaço; até 336 px os turnos vão para o menu do avatar; um HUD só no lobby, no saguão e na aventura) — PR #111.
+- [x] 02: campo de texto e Agir sempre inteiros na tela do celular, também em combate e com o teclado aberto (Gustavo #1) — PR #112.
 - [x] 03: trava de rank da Campanha pelo resumo da Guilda que o servidor manda em cada herói; aviso único "Faça a Prova"; herói antigo documentado — PR #113.
 
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
