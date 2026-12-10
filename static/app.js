@@ -6035,6 +6035,14 @@ function atualizarCena(mundo, resumo) {
       lista.append(cartao);
     });
     combate.append(lista);
+    // Pastor de Sombras: quem luta ao seu lado, numa linha só (static/sombras.js). O log já conta os golpes.
+    const linhaSombras = window.rpgSombras ? rpgSombras.linhaSombras(mundo) : "";
+    if (linhaSombras) {
+      const sombrasP = document.createElement("p");
+      sombrasP.className = "cena-sombras";
+      sombrasP.textContent = linhaSombras;
+      combate.append(sombrasP);
+    }
     const ordem = blocoIniciativa(mundo);
     if (ordem) combate.append(ordem);
   }
@@ -6239,6 +6247,9 @@ function atualizarAtalhos(mundo) {
     ideias.push({ rotulo: "Observar a cena", nota: "o motor decide se há teste", texto: "Observo o lugar com atenção, procurando o que pode me ajudar." });
     ideias.push({ rotulo: "Andar sem ser visto", nota: "teste de Furtividade", texto: "Avanço com cuidado, tentando não ser notado." });
   }
+  // Pastor de Sombras: "Chamar sombras" e "Erguer sombra" vão na frente (um toque envia; static/sombras.js).
+  // "Erguer sombra" também aparece logo depois da luta, para guardar a sombra do último inimigo.
+  if (window.rpgSombras) ideias.unshift(...rpgSombras.ideias(mundo));
   // Fase 1: Inspiração Heroica guardada e um teste que acabou de falhar: um toque rerrola o d20.
   const inspiracao = (fichaAtual && fichaAtual.detalhamento && fichaAtual.detalhamento.inspiracao) || null;
   const ultima = mundo.ultimaRolagem || {};

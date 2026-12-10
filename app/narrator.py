@@ -90,6 +90,7 @@ PROTECTED_WORLD = (
     "roteiroId", "recompensaElegivel", "recompensaGuardiaoPaga", "progressoConclusao", "marcosConclusaoRequeridos", "marcosConclusao",
     "prova", "provaRankAplicado", "viagem", "ambicaoVer", "ambicaoFerro", "miraPaciente",
     "formas", "procurado", "pista", "atitudeMercadores", "ultimoCrime", "influenciarBloqueado",
+    "aliados", "sombrasChamadas", "alvoSombras", "guardaSombra", "guardaUsada", "ultimoAtacante",
     "lacos", "contrato", "runas", "casa", "seguro", "maiorUsada", "descansoCurto",
     "recuperacaoArcana", "recuperacaoArcanaUsos", "ultimoDescansoLongo", "elixir",
     "dominioFalhou", "falhasDominio", "zona", "forjadoAcumulo", "membroTravado",
@@ -711,6 +712,16 @@ class Narrator:
             from app.pontos import atualizar as atualizar_pontos
 
             atualizar_pontos(world, memory["mundo"], "" if abertura else (player_text or ""))
+            # Pastor de Sombras: o painel (chips "Chamar sombras"/"Erguer sombra") vale também quando a luta
+            # começou pela narração, depois do motor (app/engine/sombras.py).
+            from app.engine import sombras as sombras_motor
+
+            if sombras_motor.e_pastor(character.sheet):
+                from app.engine.resolve import _in_combat
+
+                em_luta = _in_combat(world)
+                sombras_motor.fim_de_combate(world, em_luta)
+                world["sombras"] = sombras_motor.painel(world, character.sheet, em_luta)
             memoria.sincronizar_presenca(world, str(locked_world.get("local") or locked_world.get("lugar") or ""),
                                          patch, "" if abertura else (player_text or ""))
             if locked_world.get("roteiroId"):

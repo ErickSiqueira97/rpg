@@ -117,13 +117,55 @@ As 12 fontes ficam em `app/engine/fontes.py` (registro e regras) e na ficha em `
 | Despertar | "desperto" abaixo de 25% da vida | 1 por missão | 3 rodadas: vantagem nos ataques e +1d6 de dano; depois Exausto 2 rodadas |
 | Marca de Linhagem | reação automática | 1 por missão | o ataque que ia acertar erra; vantagem em Percepção e Investigação contra ilusão |
 | Arma de Nome | "libero a arma" | 1 por missão | 3 rodadas: dado da arma +2 passos; cortante +1d4, perfurante crítico 19, contundente derruba |
-| Eco Invocado | "invoco um eco" | 4 PE, 1 por missão | aliado por 3 rodadas: +4 no ataque, 1d8 + 2 necrótico |
+| Eco Invocado | "invoco um eco" | 4 PE, 1 por missão | aliado por 3 rodadas: +4 no ataque, 1d8 + 2 necrótico (no Pastor de Sombras, vira uma sombra: veja "Sombras do Pastor de Sombras") |
 | Afinidade | elemento da Via ou `elementoAfinidade` | sem custo | +2 de dano nas técnicas do elemento |
 | Território | "meu território: luz/cobertura/ruído" | 1 por descanso longo (ou por missão) | 2 rodadas com vantagem em ataques e testes |
 | Chamado do Poço | automático | 3 objetivos por dia | 25 XP por objetivo (vencer um inimigo, passar num teste de perícia, usar uma técnica) |
 | Rito do Sino | "faço o rito do sino de proteção/comunicação/passagem" fora de combate | sem custo | proteção: nível + 4 PV temporários; comunicação e passagem viram fato travado |
 
 Testes: `tests/test_fontes_de_poder.py` (semente fixa, mais a API da aba Técnicas).
+
+## Sombras do Pastor de Sombras (branch `sombras-pastor-de-sombras`, feedback do Gustavo #4a)
+
+Só para a subclasse **Pastor de Sombras** do Invocador (escolhida na criação ou no nível 3, ou com o kit do arquétipo dela). Invocador de outra subclasse, Hospedeiro e Domador seguem com o Eco Invocado acima, sem mudança. Motor em `app/engine/sombras.py`; testes em `tests/test_sombras_pastor.py`.
+
+| Ação | Como se usa | Custo | Efeito |
+| --- | --- | --- | --- |
+| Erguer sombra | "ergo a sombra (do lobo)" ou o chip "Erguer sombra" | 3 PE (gasta a ação em combate) | a sombra de um inimigo derrotado (0 PV, ainda não erguido) luta até o fim do combate; do nível 3 em diante fica guardada na ficha (`sheet["sombras"]`), se couber |
+| Chamar sombras | "chamo minhas sombras" ou o chip "Chamar sombras" | 2 PE, 1 vez por combate (gasta a ação) | as guardadas (até o limite na luta) e as sombras menores entram na luta |
+| Mirar | "sombra, ataque o X" | ação livre | as sombras atacam X até ele cair; junto de outra ação, a outra ação segue |
+| Guarda | "sombra, me proteja" | ação livre | uma sombra não ataca e absorve o primeiro golpe que acertaria o herói em cada rodada |
+| Soltar | "solto a sombra do X" | sem custo | tira a sombra da ficha, para abrir espaço |
+| Eco do Pastor | "invoco um eco" | 4 PE, 1 por missão (o Eco de sempre) | uma "Sombra" com os números abaixo, até o fim do combate; conta no limite da luta |
+
+**Números.** Ataque = proficiência + modificador de Percepção. Dano 1d6 necrótico por sombra; só a primeira sombra (a que lidera) soma o mod de Percepção. Sombra menor: 1 de dano fixo. Crítico no 20 dobra os dados (a menor causa 2). Resistência e imunidade a necrótico valem. Sem ordem, a sombra ataca o inimigo com menos PV; no empate, o último que atacou o herói. As sombras não contam rodadas: somem no fim do combate (as guardadas continuam na ficha).
+
+**Limites por nível** (os mesmos na campanha em grupo e no PvP):
+
+| Nível | Na luta | Guardadas | Sombras menores |
+| --- | --- | --- | --- |
+| 1-2 | 1 (só no combate, não guarda) | 0 | 0 |
+| 3-6 | 1 | 1 | 0 |
+| 7-10 | 2 | 2 | 0 |
+| 11-13 | 2 | 2 | 1 |
+| 14+ | 2 | 2 | 2 (teto) |
+
+**Equilíbrio** (teste automatizado, esperança analítica): combate de 3 rodadas (a duração do Eco), CA do alvo 12 + (nível + 1) / 3, Percepção +3 (nível 1-3), +4 (4-7) e +5 (8+), técnica = uma técnica de ataque do maior círculo da reserva plena, (círculo + 2)d6 + mod, crítico dobrando os dados dos dois lados. Tudo somado no limite do nível:
+
+| Nível | Sombras + menores | Sombras por combate | Uma técnica | Razão |
+| --- | --- | --- | --- | --- |
+| 1 | 1 | 14,2 | 10,0 | 1,42 |
+| 3 | 1 | 13,2 | 11,8 | 1,12 |
+| 5 | 1 | 16,3 | 15,9 | 1,02 |
+| 7 | 2 | 24,1 | 18,5 | 1,30 |
+| 9 | 2 | 28,0 | 23,3 | 1,20 |
+| 11 | 2 + 1 | 28,3 | 21,9 | 1,30 |
+| 13 | 2 + 1 | 30,3 | 23,3 | 1,30 |
+| 14+ | 2 + 2 | 30,5 | 21,9 | 1,39 |
+
+O que mudou em relação ao pedido: com 1d8 a 4d8 + mod em cada sombra, a razão ia de 1,65x a 6,07x (a técnica para de crescer no nível 9, círculo 5, e as sombras se multiplicam). Ficou 1d6, o mod só na primeira, menores com 1 fixo e teto de 2 menores (com 3, passava de 1,5x).
+
+**Tela e narrador.** O painel de combate mostra "Sombras: Sombra de Lobo · Sombra de Urso (guarda) → alvo"; a aba Técnicas troca o Eco por "Sombras do Pastor", com as guardadas e o limite. O narrador recebe a linha `SOMBRAS ATIVAS` no bloco do mundo (o prompt não cresceu). Fichas salvas de Pastor ganham `sombras = []` na primeira leitura; os usos da missão em andamento não são zerados.
 
 ## Etapa 2: magias (branch `feat/magias`)
 
