@@ -73,6 +73,7 @@
     return t;
   }
 
+  function quadroInicial(fn) { return (window.requestAnimationFrame || function (f) { return setTimeout(f, 0); })(fn); }
   function montar(host, o) {
     var itens = o.itens || [];
     var total = itens.length;
@@ -119,10 +120,15 @@
     raiz.append(palco, bolinhas, contador, aviso);
     host.replaceChildren(raiz);
 
+    // Computador (UX5-05, E1): a partir de 1024 px os cartões ficam todos em grade; o carrossel fica para baixo disso.
+    var largo = typeof window.matchMedia === "function" ? window.matchMedia("(min-width: 64rem)") : null;
+    var emGrade = function () { return !!(largo && largo.matches) && total > 1; };
     function marcar(anunciar) {
+      var grade = emGrade();
+      if (grade) raiz.dataset.grade = ""; else delete raiz.dataset.grade;
       faixas.forEach(function (f, i) {
         if (i === atual) { f.dataset.atual = ""; f.removeAttribute("aria-hidden"); f.removeAttribute("inert"); }
-        else { delete f.dataset.atual; f.setAttribute("inert", ""); }
+        else { delete f.dataset.atual; if (grade) f.removeAttribute("inert"); else f.setAttribute("inert", ""); }
       });
       pontos.forEach(function (b, i) {
         if (i === atual) b.setAttribute("aria-current", "true");
@@ -135,6 +141,7 @@
     }
 
     function rolarPara(i, suave) {
+      if (emGrade()) return;
       var f = faixas[i];
       if (!f || typeof trilho.scrollTo !== "function") return;
       // Posição do cartão dentro do trilho pela caixa na tela: offsetLeft depende de quem é o pai posicionado,
@@ -221,6 +228,14 @@
       });
     }, true);
 
+    // Na grade, tocar num cartão o escolhe (o CTA fixo da Missão age sobre o escolhido) sem engolir o botão.
+    faixas.forEach(function (f, i) {
+      f.addEventListener("click", function () { if (emGrade() && i !== atual) ir(i, false); });
+    });
+    if (largo) {
+      var trocou = function () { marcar(false); quadroInicial(function () { rolarPara(atual, false); }); };
+      if (largo.addEventListener) largo.addEventListener("change", trocou); else if (largo.addListener) largo.addListener(trocou);
+    }
     anterior.addEventListener("click", function () { ir(atual - 1, true); });
     proxima.addEventListener("click", function () { ir(atual + 1, true); });
     raiz.addEventListener("keydown", function (e) {
@@ -234,8 +249,7 @@
 
     marcar(false);
     // Depois do layout: centraliza o cartão inicial sem animação.
-    var quadro = window.requestAnimationFrame || function (fn) { return setTimeout(fn, 0); };
-    quadro(function () { rolarPara(atual, false); });
+    quadroInicial(function () { rolarPara(atual, false); });
 
     return { ir: ir, atual: function () { return atual; }, raiz: raiz };
   }

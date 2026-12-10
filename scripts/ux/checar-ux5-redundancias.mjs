@@ -107,7 +107,7 @@ for (const [w, h] of TAMANHOS) {
   await p.screenshot({ path: `${out}/sino-${tam}.png` });
   await p.evaluate(() => { document.querySelector("#avisos").open = false; });
 
-  await tela("hub-missao", () => { document.querySelector("#hub-tab-missao").click(); document.querySelector("#hub-painel-missao").scrollIntoView(); });
+  await tela("hub-missao", () => { window.rpgAbrirTelaHeroi && window.rpgAbrirTelaHeroi(true); document.querySelector("#hub-tab-missao").click(); document.querySelector("#hub-painel-missao").scrollIntoView(); });
   const missao = await p.evaluate(() => ({
     botoesNoCartao: [...document.querySelectorAll("#prep-catalogo .carta-acao")].length,
     avisos: [...document.querySelectorAll(".aviso-prova")].filter((x) => x.checkVisibility()).length,

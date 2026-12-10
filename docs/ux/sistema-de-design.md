@@ -9,7 +9,7 @@ As 9 regras valem para todas as telas, no celular (360×640 e 412×892) e no com
 3. **Uma grade de espaçamento.** `--espaco` (0.75rem) separa blocos e `--espaco-grupo` (0.5rem) separa elementos do mesmo grupo. As margens laterais são as mesmas dos dois lados (`--respiro`).
 4. **Uma linha de base comum.** Elementos do mesmo grupo ficam na mesma linha e com a mesma altura. O par do cartão (Jogar + Detalhes) divide a largura meio a meio, com `align-items: stretch`.
 5. **Nenhum texto cortado.** Nenhum rótulo some com reticências ou sai da tela por falta de largura. As sugestões da cena viram uma coluna de largura total no celular.
-6. **Nenhum vazio morto.** Nenhuma tela termina com um terço vazio: o conteúdo fica centralizado ou vai até o rodapé.
+6. **Nenhum vazio morto.** Nenhuma tela termina com um terço vazio: o conteúdo fica centralizado ou vai até o rodapé. No computador o lobby usa a largura (até 100rem) e as coleções viram grade; uma tela com um cartão só ou vazia centraliza o conteúdo e oferece a próxima ação.
 7. **Zero redundância.** Nenhuma informação ou ação aparece duas vezes com a mesma função. Por exemplo, o selo "Escolhida para a preparação" saiu, porque a preparação já segue o cartão à vista, e a faixa da Guilda diz só o rank, porque o título já diz "Guilda do Arremate".
 8. **Folga no fim da página.** Nada fica escondido atrás do rodapé fixo, que no celular é a barra de abas.
 9. **Números consistentes.** O nível é sempre em algarismo arábico, e o mesmo dado sai sempre no mesmo formato. A EB Garamond desenha por padrão o "1" antigo, parecido com um "I", então o corpo usa `font-variant-numeric: lining-nums`. A IM Fell só tem algarismos antigos, então onde há número dentro de texto IM Fell (como o "nível" no cartão do herói) o texto vai em EB Garamond.
@@ -135,3 +135,15 @@ A conferência é feita por `scripts/ux/checar-ux5-icones.mjs` em 360×740, 390�
 - **Altura:** em 390×844, Perfil, Bestiário, Técnicas, Duelos e Campanha cabem em até 1,5 tela.
 
 A conferência é feita por `scripts/ux/checar-ux5-listagens.mjs` em 360×740, 390×844, 1440×900 e 1920×1080.
+
+## Layout do computador e espaços (UX5-05)
+
+- **HUD de jogo:** a barra de cima tem uma linha só (44–60 px): avatar (menu da conta), herói escolhido (nome, nível e barra de XP; tocar abre a Tela do Herói), moedas em chips (diamantes e runas; tocar abre a Loja), turnos do dia com ampulheta e o sino. Não há "RPG Multiverso", linha de plano nem a palavra "Loja": o plano mora no menu da conta. Na aventura, no duelo e na mesa do grupo o herói e os turnos saem da barra, porque a própria tela já os mostra.
+- **Largura:** a partir de 1024 px (64rem) o lobby vai até 100rem. Saga, Missões, Aventuras e Campanha mostram os cartões em grade (`.carrossel[data-grade]`, cartão de no mínimo 19rem, 3–4 por linha); setas, bolinhas e contador ficam para o celular, e clicar no cartão escolhe. Campanha e Amigos usam 2 colunas, e o saguão põe convidar e conversa numa coluna ao lado (a conversa já vem aberta).
+- **Tela do Herói (celular):** abaixo de 64rem, Heróis mostra só a lista. Tocar no herói (ou no HUD, ou no "Próximo passo") abre a tela dele com "‹ Heróis", o cabeçalho e as abas fixas no topo ao rolar. No computador lista e herói ficam lado a lado.
+- **Próximo passo e amigos online:** embaixo da lista de heróis, um cartão diz o próximo passo (Prova ou Guilda, com 1 toque) e outro mostra até 4 amigos online, com atalho para Amigos quando não há ninguém.
+- **Vazios:** telas vazias ou com um cartão só centralizam o conteúdo; Aventuras com 1–2 cartões oferece Missões e Sagas ao lado; Amigos vazio tem ilustração e ação. A Mochila sem limite mostra um espaço livre só, e as sugestões não deixam linha pela metade (3 por linha no computador).
+- **Login:** a partir de 64rem, vitrine (arte e chamada) à esquerda e acesso (abas, formulário, comunidade) à direita, sem rolagem.
+- **Âncoras:** no celular `scroll-margin` deixa o alvo de uma rolagem acima da barra de abas e abaixo do HUD.
+
+A conferência é feita por `scripts/ux/checar-ux5-layout.mjs` em 360×740, 390×844, 1440×900 e 1920×1080.

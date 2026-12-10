@@ -112,7 +112,8 @@ for (const [w, h] of TAMANHOS) {
 
   // ---------------------------------------------------------------- Técnicas
   await aba("herois");
-  await p.evaluate(() => document.querySelector("#hub-tab-tecnicas")?.click()); await p.waitForTimeout(900);
+  // UX5-05: no celular o hub mora na Tela do Herói.
+  await p.evaluate(() => { window.rpgAbrirTelaHeroi && window.rpgAbrirTelaHeroi(true); document.querySelector("#hub-tab-tecnicas")?.click(); }); await p.waitForTimeout(900);
   const colTec = await p.evaluate(colunas, ".tecnicas-hub .tec-grade");
   ok(colTec >= 3, `${tam} Técnicas: grade com ${colTec} por linha`);
   if (w === 390) {
@@ -159,6 +160,8 @@ for (const [w, h] of TAMANHOS) {
     const vis = (s) => { const e = document.querySelector(s); return !!e && e.checkVisibility(); };
     const raiz = document.querySelector("#tela-grupo .carrossel");
     if (!raiz) return { modos: vis("#grupo-modos") };
+    // UX5-05: no computador (≥ 64rem) o carrossel vira grade, sem contador nem cartão "atual" a centrar.
+    if (raiz.hasAttribute("data-grade")) return { modos: vis("#grupo-modos"), grade: true, total: raiz.querySelectorAll(".carrossel-item").length };
     const atual = raiz.querySelector(".carrossel-item[data-atual]").getBoundingClientRect();
     const trilho = raiz.querySelector(".carrossel-trilho").getBoundingClientRect();
     const setas = [...raiz.querySelectorAll(".carrossel-seta")].filter((s) => s.checkVisibility()).map((s) => s.getBoundingClientRect());
@@ -168,9 +171,12 @@ for (const [w, h] of TAMANHOS) {
       bolinhas: vis("#tela-grupo .carrossel-bolinhas"), desvio: Math.abs((atual.left + atual.right) / 2 - (trilho.left + trilho.right) / 2), cobre };
   });
   ok(celular ? camp.modos : !camp.modos, `${tam} Campanha: ${celular ? "seletor de modos" : "sem seletor no computador"}`);
+  if (camp.grade) ok(!celular, `${tam} Campanha: ${camp.total} histórias em grade no computador`);
+  else {
   if (camp.total > 5) ok(camp.muitos && camp.contadorVisivel && !camp.bolinhas && /^\d+\/\d+$/.test(camp.contador), `${tam} Campanha: ${camp.total} histórias, contador "${camp.contador}" no lugar das bolinhas`);
   ok(camp.desvio !== undefined && camp.desvio <= 4, `${tam} Campanha: o cartão atual no centro (desvio ${camp.desvio && camp.desvio.toFixed(1)} px)`);
   ok(camp.cobre === false, `${tam} Campanha: as setas não cobrem o cartão`);
+  }
   if (w === 390) {
     const t = await p.evaluate(telas, "#tela-grupo");
     ok(t <= LIMITE_TELAS, `${tam} Campanha cabe em ${LIMITE_TELAS} tela (${t.toFixed(2)})`);

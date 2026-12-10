@@ -95,7 +95,7 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 - [x] UX5-02: redundâncias e navegação (atalhos, Treino, CTA único da missão, menu do avatar, sino, card de retomada, folha do jogo, duelo, Loja, Campanha, títulos) — PR #99.
 - [x] UX5-03: ícones, contadores redondos, aba ativa em pílula, avatares e um só botão de fechar — PR #100.
 - [x] UX5-04: listagens em grade, carrossel e seletor (Perfil, Bestiário, Técnicas, Duelos, Campanha, saguão, Loja, Ficha) — PR #102.
-- [ ] UX5-05: layout do desktop e espaços (HUD compacto, grade a partir de 1024 px, tela do Herói, login em 2 colunas).
+- [x] UX5-05: layout do desktop e espaços (HUD compacto, grade a partir de 1024 px, tela do Herói, login em 2 colunas) — PR #108.
 - [ ] UX5-06: botões e visual de jogo (botões do sistema, primário com relevo, cores de rank, abas em pílula, microanimação).
 
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
