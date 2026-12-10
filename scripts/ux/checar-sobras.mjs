@@ -8,6 +8,8 @@
 //   6. tocar no NOME do herói (celular) abre a tela do herói;
 //   7. Técnicas no celular: o voltar leva o nome do herói, sem seta solta;
 //   8. mão de técnicas no celular: uma linha só (rola para o lado).
+// Reteste do ajuste de 10/12 (prompt 01): Técnicas no computador com a coluna dos heróis ao lado, cartão inteiro,
+//   menos de 2 telas com 15 técnicas; no celular uma seta de voltar só. Nome de 40 letras.
 //   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
 //   npm i playwright-core  (numa pasta fora do repositório)  e  CHROME=/caminho/do/chrome
 //   node scripts/ux/checar-sobras.mjs [pasta-de-capturas]
@@ -151,6 +153,53 @@ for (const [w, h] of [[360, 740], [390, 844]]) {
   await p.screenshot({ path: `${out}/saga-${tam}.png` });
   await ctx.close();
 }
+// ------------------------------------------------------------------ Técnicas (reteste do ajuste de 10/12, prompt 01)
+// Herói com nome de 40 letras sem espaço e 15 técnicas na grade (a grade é completada com cópias para medir).
+{
+  const longo = "Aurelianomaximilianodasilvapereirasant";
+  const conta = await api("/api/cadastro", { usuario: "sobt" + Date.now().toString(36), senha: "senha-de-teste-123" });
+  await api("/api/personagens", { nome: longo + "os", origem: "Porto de Véspera", arquetipo: "Errante", conceito: "procura o farol",
+    atributos: Object.fromEntries(["forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia"].map((n) => [n, 6])) }, conta.token);
+  await api("/api/eu/preferencias", { dicasPuladas: true, dicasPrimeiroTurnoVistas: true }, conta.token);
+  for (const [w, h] of [[1440, 900], [1920, 1080], [390, 844], [360, 740]]) {
+    const tam = `${w}x${h}`;
+    const ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: w < 768, hasTouch: w < 768 });
+    await ctx.route(/^(?!http:\/\/127\.0\.0\.1).*/, (r) => r.abort());
+    await ctx.addInitScript((t) => { localStorage.setItem("token", t); localStorage.setItem("mesaQualidade", "2d"); }, conta.token);
+    const p = await ctx.newPage(); p.setDefaultTimeout(8000);
+    p.on("pageerror", (e) => { falhas++; console.log("FALHA pageerror", e.message); });
+    await p.goto(BASE + "/"); await p.waitForTimeout(1500);
+    if (w < 768) { await p.evaluate(() => document.querySelector("#tela-herois .card-personagem .ficha-nome").click()); await p.waitForTimeout(600); }
+    await p.evaluate(() => document.querySelector("#hub-tab-tecnicas").click()); await p.waitForTimeout(1500);
+    const t = await p.evaluate(() => {
+      const g = document.querySelector(".tec-grade");
+      if (g && g.children.length) while (g.children.length < 15) g.append(g.children[0].cloneNode(true));
+      const vis = (e) => !!e && e.checkVisibility();
+      const card = document.querySelector("#tela-herois .card-personagem");
+      const rc = card.getBoundingClientRect();
+      const dentro = vis(card) ? [...card.querySelectorAll("*")].filter((e) => e instanceof HTMLElement && vis(e)).map((e) => e.getBoundingClientRect())
+        .filter((r) => r.width > 0).every((r) => r.left >= rc.left - 0.5 && r.right <= rc.right + 0.5) : true;
+      const fora = vis(card) ? [...card.querySelectorAll("*")].filter((e) => e instanceof HTMLElement && vis(e)).filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.left < rc.left - 0.5 || r.right > rc.right + 0.5); })
+        .map((e) => (e.parentElement.getAttribute("class") || "") + ">" + e.tagName + "@" + Math.round(e.getBoundingClientRect().right - rc.right)).slice(0, 3).join(", ") : "";
+      const lista = document.querySelector("#tela-herois .herois-fila").getBoundingClientRect();
+      const hub = document.querySelector("#hub").getBoundingClientRect();
+      const voltas = [...document.querySelectorAll("#hub .hub-voltar, .tec-topo .tec-voltar")].filter(vis).length;
+      return { telas: document.documentElement.scrollHeight / innerHeight, sw: document.documentElement.scrollWidth,
+        card: vis(card) ? Math.round(rc.width) : 0, dentro, fora, lado: vis(card) && lista.right <= hub.left + 1, voltas };
+    });
+    if (w >= 1024) {
+      ok(t.lado && t.card >= 250, `${tam} Técnicas: a coluna dos heróis fica ao lado, como nas outras abas (cartão de ${t.card}px)`);
+      ok(t.dentro, `${tam} Técnicas: nada do cartão do herói passa da borda (nome de 40 letras, barra de Vida)${t.fora ? ": " + t.fora : ""}`);
+      ok(t.telas < 2, `${tam} Técnicas em ${t.telas.toFixed(2)} telas com 15 técnicas (meta < 2; eram ~3,3)`);
+    } else {
+      ok(t.voltas === 1, `${tam} Técnicas com uma seta de voltar só (${t.voltas})`);
+    }
+    ok(t.sw <= w, `${tam} Técnicas sem rolagem horizontal da página`);
+    await p.screenshot({ path: `${out}/tecnicas-longo-${tam}.png`, fullPage: w >= 1024 });
+    await ctx.close();
+  }
+}
+
 await b.close();
 console.log(falhas ? `${falhas} falha(s)` : "tudo certo");
 process.exit(falhas ? 1 : 0);
