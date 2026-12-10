@@ -90,7 +90,7 @@ PROTECTED_WORLD = (
     "roteiroId", "recompensaElegivel", "recompensaGuardiaoPaga", "progressoConclusao", "marcosConclusaoRequeridos", "marcosConclusao",
     "prova", "provaRankAplicado", "viagem", "ambicaoVer", "ambicaoFerro", "miraPaciente",
     "formas", "procurado", "pista", "atitudeMercadores", "ultimoCrime", "influenciarBloqueado",
-    "aliados", "sombrasChamadas", "alvoSombras", "guardaSombra", "guardaUsada", "ultimoAtacante",
+    "aliados", "chamado", "feridoNaLuta", "sombrasChamadas", "alvoSombras", "guardaSombra", "guardaUsada", "ultimoAtacante",
     "lacos", "contrato", "runas", "casa", "seguro", "maiorUsada", "descansoCurto",
     "recuperacaoArcana", "recuperacaoArcanaUsos", "ultimoDescansoLongo", "elixir",
     "dominioFalhou", "falhasDominio", "zona", "forjadoAcumulo", "membroTravado",
@@ -841,6 +841,16 @@ class Narrator:
                     linha_xp += f": reduzido por {premio['motivo']}"
                 world["eventos"] = [*(world.get("eventos") or []), {"estado": "registrado", "tipo": "recompensa",
                                                                      "titulo": linha_xp, "descricao": linha_xp}][-40:]
+                # Chamado do Poço: "Conclua uma missão" (fora de duelo e treino, como os outros objetivos).
+                if not world.get("pvp") and not world.get("treino"):
+                    from app.engine.chamado import registrar as registrar_chamado
+
+                    for linha in registrar_chamado(sheet, "concluir"):
+                        world["eventos"] = [*(world.get("eventos") or []), {"estado": "registrado", "tipo": "recompensa",
+                                                                             "titulo": linha, "descricao": linha}][-40:]
+                    if int(sheet.get("xpChamadoPendente") or 0) > 0:
+                        sheet = recompute_pe(grant_xp(sheet, int(sheet.pop("xpChamadoPendente")), character.attributes["vigor"]),
+                                             character.attributes)
                 # Ato de saga concluído: revelação, decisão e evento global vão para a ficha.
                 lembrancas = {nome: self.store.npc_knowledge(saga_id, nome) for nome in nomes_do_elenco(world)}
                 sheet = registrar_conclusao(sheet, world, lembrancas)

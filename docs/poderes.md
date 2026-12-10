@@ -120,7 +120,7 @@ As 12 fontes ficam em `app/engine/fontes.py` (registro e regras) e na ficha em `
 | Eco Invocado | "invoco um eco" | 4 PE, 1 por missão | aliado por 3 rodadas: +4 no ataque, 1d8 + 2 necrótico (no Pastor de Sombras, vira uma sombra: veja "Sombras do Pastor de Sombras") |
 | Afinidade | elemento da Via ou `elementoAfinidade` | sem custo | +2 de dano nas técnicas do elemento |
 | Território | "meu território: luz/cobertura/ruído" | 1 por descanso longo (ou por missão) | 2 rodadas com vantagem em ataques e testes |
-| Chamado do Poço | automático | 3 objetivos por dia | 25 XP por objetivo (vencer um inimigo, passar num teste de perícia, usar uma técnica) |
+| Chamado do Poço | automático; "uso a restauração do Poço" | 3 objetivos por dia, sorteados entre 8 | cada objetivo vale 10% do XP de um contrato do rank do herói (E 30, D 80, C 180, B 340, A 470, S 720); 3/3 carrega a Restauração do Poço (veja "Chamado do Poço e traço Sistema") |
 | Rito do Sino | "faço o rito do sino de proteção/comunicação/passagem" fora de combate | sem custo | proteção: nível + 4 PV temporários; comunicação e passagem viram fato travado |
 
 Testes: `tests/test_fontes_de_poder.py` (semente fixa, mais a API da aba Técnicas).
@@ -166,6 +166,27 @@ Só para a subclasse **Pastor de Sombras** do Invocador (escolhida na criação 
 O que mudou em relação ao pedido: com 1d8 a 4d8 + mod em cada sombra, a razão ia de 1,65x a 6,07x (a técnica para de crescer no nível 9, círculo 5, e as sombras se multiplicam). Ficou 1d6, o mod só na primeira, menores com 1 fixo e teto de 2 menores (com 3, passava de 1,5x).
 
 **Tela e narrador.** O painel de combate mostra "Sombras: Sombra de Lobo · Sombra de Urso (guarda) → alvo"; a aba Técnicas troca o Eco por "Sombras do Pastor", com as guardadas e o limite. O narrador recebe a linha `SOMBRAS ATIVAS` no bloco do mundo (o prompt não cresceu). Fichas salvas de Pastor ganham `sombras = []` na primeira leitura; os usos da missão em andamento não são zerados.
+
+## Chamado do Poço e traço Sistema (branch `chamado-do-poco-recompensa`, feedback do Gustavo #4b)
+
+Motor em `app/engine/chamado.py`; testes em `tests/test_chamado_do_poco.py`. Nada disto chama IA nem custa moeda.
+
+- **Objetivos:** 3 por dia, sorteados de 8 pela data + id do herói (`chamadoSemente`, gravada na primeira leitura da ficha): vencer um inimigo, vencer sem perder PV na luta, passar em Percepção ou Investigação, usar uma técnica, concluir uma missão, usar uma poção, passar num teste social (Persuasão, Enganação, Intimidação ou Atuação) e fugir de uma luta com sucesso. Duelo e treino não contam.
+- **XP:** 10% de um contrato do rank do herói (pelo nível dele). O freio de nível de `app/progressao.py` nunca dispara, porque o rank vem do nível do próprio herói.
+
+| Nível | Rank | Por objetivo | 3/3 no dia | 3/3 em % do próximo nível |
+| --- | --- | --- | --- | --- |
+| 1-2 | E | 30 | 90 | 30% (nível 1) |
+| 3-4 | D | 80 | 240 | 13% (nível 3) |
+| 5-7 | C | 180 | 540 | 7% (nível 5) |
+| 8-10 | B | 340 | 1.020 | 7% (nível 8) |
+| 11-16 | A | 470 | 1.410 | 9% (nível 11) |
+| 17-20 | S | 720 | 2.160 | 5% (nível 17) |
+
+- **Restauração do Poço:** 3/3 no dia dá 1 carga (no máximo 1 guardada; uma nova renova a validade de 7 dias). "Uso a restauração do Poço" (ou o chip "Restauração do Poço", em combate ou ferido) devolve PV e PE ao máximo e tira as condições ruins (fica o que ajuda, como Escondido e Invisível, e os níveis de Exaustão, que são do descanso longo). 1 por missão; em combate gasta a ação. Não vale em duelo/PvP, treino, Prova da Guilda, campanha em grupo nem a 0 PV.
+- **Traço Sistema:** 3/3 no dia também dá Inspiração Heroica. Quem jogou um turno de missão num dia e fechou o dia com 0/3 recebe 1 nível de Exaustão no primeiro turno do dia seguinte (no máximo 1 por dia; sai no descanso longo). Quem não entrou no jogo, ou fez 1 ou 2 objetivos, não é punido.
+- **Tela:** linha "Chamado do Poço 1/3" no HUD do jogo; card na aba Técnicas com os 3 objetivos, o XP de cada um, a carga e a nota do Sistema.
+- **Fichas antigas:** `chamadoDia` sem `objetivos` é do dia em curso antes do deploy: segue com os 3 objetivos antigos a 25 XP até virar o dia. `xpChamadoPendente` continua sendo aplicado pelo servidor.
 
 ## Etapa 2: magias (branch `feat/magias`)
 

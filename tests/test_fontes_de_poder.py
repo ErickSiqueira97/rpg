@@ -204,21 +204,31 @@ def test_rito_do_sino_fora_de_combate():
 
 # ---------------------------------------------------------------- Chamado do Poço
 
+def _com_objetivos(sheet, *ids):
+    """Ficha com os objetivos de hoje já sorteados (o sorteio tem testes próprios em test_chamado_do_poco.py)."""
+    from app.engine import chamado
+
+    sheet["chamadoDia"] = {"dia": chamado.hoje(), "feitos": [], "objetivos": list(ids)}
+    return sheet
+
+
 def test_chamado_do_poco_um_xp_por_objetivo_por_dia():
-    sheet = ficha(deck=["grimorio_raio_gelo"])
+    from app.engine import chamado
+
+    sheet = _com_objetivos(ficha(deck=["grimorio_raio_gelo"]), "vencer", "tecnica", "pocao")
     res = turno("lanço Raio de Gelo no guarda", sheet, intent=TECNICA)
-    assert res["sheet"]["xpChamadoPendente"] == fontes.XP_CHAMADO
+    assert res["sheet"]["xpChamadoPendente"] == chamado.xp_por_objetivo(sheet) == 30  # nível 1: rank E
     de_novo = turno("lanço Raio de Gelo no guarda", res["sheet"], world=res["mundo"], intent=TECNICA, seed="z")
-    assert de_novo["sheet"]["xpChamadoPendente"] == fontes.XP_CHAMADO  # mesmo objetivo, mesmo dia
+    assert de_novo["sheet"]["xpChamadoPendente"] == 30  # mesmo objetivo, mesmo dia
     painel = fontes.chamado_do_dia(de_novo["sheet"])
-    assert [o["feito"] for o in painel["objetivos"]] == [False, False, True]
+    assert [o["id"] for o in painel["objetivos"] if o["feito"]] == ["tecnica"]
 
 
 def test_chamado_conta_inimigo_vencido():
     world = mundo()
     world["inimigos"][0]["vida"] = 1
     for i in range(50):
-        res = turno("ataco o guarda", ficha(), world=world, intent=ATAQUE, seed=f"v{i}")
+        res = turno("ataco o guarda", _com_objetivos(ficha(), "vencer", "tecnica", "pocao"), world=world, intent=ATAQUE, seed=f"v{i}")
         if res["mundo"]["inimigos"][0]["vida"] == 0:
             assert any("Vença um inimigo" in l for l in res["linhas"])
             return
