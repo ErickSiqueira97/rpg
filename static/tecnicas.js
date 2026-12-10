@@ -773,6 +773,11 @@
       sec.append(d);
     };
     bloco("Fontes de poder", fontes, (fonte, li) => {
+      if (fonte.sombras && fonte.sombras.limite) {
+        // Pastor de Sombras: as sombras guardadas e o limite do nível (app/engine/sombras.py).
+        const g = fonte.sombras.guardadas || [];
+        li.append(html("p", "tec-poder-sombras", "Guardadas (" + g.length + " de " + fonte.sombras.limite + "): " + (g.length ? g.join(" · ") : "nenhuma ainda")));
+      }
       if (fonte.id !== "missoes_diarias" || !dados.chamado) return;
       const ul = html("ul", "tec-chamado");
       dados.chamado.objetivos.forEach((o) => {

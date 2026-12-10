@@ -221,6 +221,13 @@ def _linhas_desfecho(world: dict) -> list[str]:
     return linhas_narrador(world)
 
 
+def _linhas_sombras(world: dict) -> list[str]:
+    from app.engine.sombras import linha_narrador
+
+    linha = linha_narrador(world)
+    return [linha] if linha else []
+
+
 def _linhas_pontos(world: dict) -> list[str]:
     from app.pontos import linhas_narrador
 
@@ -883,6 +890,7 @@ def format_world(world: dict) -> str:
         ),
         *_linhas_desfecho(world),
         *_linhas_pontos(world),
+        *_linhas_sombras(world),
         "Inimigos presentes:",
         *(enemies or ["- nenhum"]),
         REGRA_INIMIGOS,
