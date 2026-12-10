@@ -298,6 +298,7 @@
     span.hidden = !valor;
     span.textContent = valor ? String(valor) : "";
     span.setAttribute("aria-label", rotulo);
+    // Cheio (carmim) quando é ação sua; "aventuras em andamento" é só informativo e vira um ponto.
     span.dataset.urgente = nome === "duelos" && valor ? "true" : "false";
   }
 
@@ -469,7 +470,7 @@
     // Retrato redondo (UX5-02, R8): o placar é o único lugar dos lutadores; o toque abre o perfil do jogador.
     const retrato = el("button", { type: "button", className: "placar-retrato" });
     retrato.setAttribute("aria-label", "Ver o perfil de " + (f.usuario || "jogador"));
-    const fig = el("figure", { className: "retrato" });
+    const fig = el("figure", { className: "retrato retrato-pequeno" });
     if (window.rpgRetrato && f.nome) rpgRetrato.mostrar(fig, f.retrato || null, { nome: f.nome, racaId: f.racaId, classeId: f.classeId });
     retrato.append(fig);
     if (f.usuario) retrato.addEventListener("click", () => perfil(f.usuario));

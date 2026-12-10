@@ -94,7 +94,7 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 ### 5d. Auditoria de UX de 09/12 (UX5): seis PRs, nesta ordem
 - [x] UX5-01: bloqueio único na Campanha, status sem vazar entre telas, Saga e Aventuras vazias com caminho, Loja sem "Comprar" ativo sem saldo e o Pro sem "turnos sem teto" — PR #98.
 - [x] UX5-02: redundâncias e navegação (atalhos, Treino, CTA único da missão, menu do avatar, sino, card de retomada, folha do jogo, duelo, Loja, Campanha, títulos) — PR #99.
-- [ ] UX5-03: ícones, contadores redondos, aba ativa em pílula, avatares e um só botão de fechar.
+- [x] UX5-03: ícones, contadores redondos, aba ativa em pílula, avatares e um só botão de fechar — PR #100.
 - [ ] UX5-04: listagens em grade, carrossel e seletor (Perfil, Bestiário, Técnicas, Duelos, Campanha, saguão, Loja, Ficha).
 - [ ] UX5-05: layout do desktop e espaços (HUD compacto, grade a partir de 1024 px, tela do Herói, login em 2 colunas).
 - [ ] UX5-06: botões e visual de jogo (botões do sistema, primário com relevo, cores de rank, abas em pílula, microanimação).

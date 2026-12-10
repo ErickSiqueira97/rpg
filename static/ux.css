@@ -275,7 +275,7 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
   #jogo .cena-objetivo { display: none; }
 }
 
-/* Mapa em tela cheia: 100% da largura, sem faixas mortas; no celular, "Fechar mapa" embaixo, ao alcance do polegar. */
+/* Mapa em tela cheia: 100% da largura, sem faixas mortas; no celular, o título fica embaixo, ao alcance do polegar. */
 dialog.mp-tela-cheia { width: 100vw; max-width: none; }
 @media (max-width: 40rem) {
   dialog.mp-tela-cheia[open] { display: flex; flex-direction: column-reverse; }
@@ -1648,3 +1648,103 @@ body:is(:has(#jogo:not([hidden])), :has(#lobby:not([hidden])), :has(#duelo:not([
 body > .barra-superior:has(.menu-conta:not([hidden])) { position: relative; }
 body > .barra-superior:has(.menu-conta:not([hidden])) .aparencia { position: static; }
 body > .barra-superior:has(.menu-conta:not([hidden])) .aparencia-painel { top: calc(100% + 0.3rem); right: 0; }
+
+/* =====================================================================
+   UX5-03: ícones e barra de baixo.
+   ===================================================================== */
+/* I1 — Contadores: sempre redondos, mesmo tamanho, número no meio. Cheio em carmim quando é ação sua
+   (data-urgente="true": sua vez, convite, pedido); um ponto pequeno quando é só informativo. */
+#lobby .contador, .contador {
+  display: inline-grid; place-items: center; box-sizing: border-box; min-width: 1.25rem; height: 1.25rem; padding: 0 0.3rem;
+  border: 0; border-radius: 999px; background: var(--carmim); color: var(--carmim-tinta);
+  font: 700 0.72rem/1 var(--texto); font-variant-numeric: lining-nums tabular-nums; letter-spacing: 0; vertical-align: 0.1em;
+}
+#lobby .contador:not([data-urgente="true"]), .contador:not([data-urgente="true"]) {
+  min-width: 0; width: 0.6rem; height: 0.6rem; padding: 0; background: var(--ouro); color: transparent; font-size: 0;
+  box-shadow: 0 0 0 2px var(--papel);
+}
+.contador[hidden], #lobby .contador[hidden] { display: none; }
+/* O selo de "duelo esperando" no Início das telas de jogo segue o mesmo desenho. */
+#jogo #inicio[data-pendente]:not([data-pendente=""])::after,
+#duelo #duelo-voltar[data-pendente]:not([data-pendente=""])::after {
+  box-sizing: border-box; min-width: 1.25rem; height: 1.25rem; padding: 0 0.3rem; border-radius: 999px;
+  font: 700 0.72rem/1 var(--texto); font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* I3 — Ícones: grade de 24 px, traço 1.75, pontas e juntas redondas; cheios (preenchimento leve) na aba ativa. */
+.lobby-aba-icone { stroke-width: 1.75; }
+#lobby .lobby-abas [role="tab"][aria-selected="true"] .lobby-aba-icone { fill: color-mix(in srgb, currentColor 22%, transparent); stroke-width: 2; }
+
+/* I2 — Barra de baixo (celular): a aba ativa ganha uma pílula de 56×32 (raio 16) atrás do ícone, ícone cheio e
+   rótulo em carmim. Sai o retângulo dourado com filete; a área de toque continua com 57 px de altura. */
+@media (max-width: 40rem) {
+  #lobby .lobby-abas [role="tab"],
+  #lobby .lobby-abas [role="tab"][aria-selected="true"] { border-top: 0; background: transparent; color: var(--tinta-suave); }
+  #lobby .lobby-abas [role="tab"]:hover { background: transparent; }
+  #lobby .lobby-abas [role="tab"][aria-selected="true"] { color: var(--carmim); }
+  #lobby .lobby-abas [role="tab"][aria-selected="true"] .lobby-aba-rotulo { font-weight: 600; }
+  #lobby .lobby-abas .lobby-aba-icone {
+    box-sizing: content-box; width: 1.5rem; height: 1.5rem; padding: 0.25rem 1rem; border-radius: 1rem;
+    transition: background-color 180ms ease;
+  }
+  #lobby .lobby-abas [role="tab"][aria-selected="true"] .lobby-aba-icone { background: color-mix(in srgb, var(--carmim) 14%, transparent); }
+  #lobby .lobby-abas [role="tab"] { gap: 0.15rem; padding: 0.3rem 0 0.35rem; }
+  #lobby .lobby-abas { border-bottom: 0; }
+  /* O selo fica no canto de cima da pílula; o ponto informativo, um pouco para dentro. */
+  #lobby .lobby-abas .contador { position: absolute; top: 0.2rem; left: 50%; transform: translateX(0.45rem); }
+  #lobby .lobby-abas .contador:not([data-urgente="true"]) { top: 0.45rem; transform: translateX(0.65rem); }
+}
+/* Computador: as abas de cima usam os mesmos ícones e o mesmo contador, ao lado do rótulo. */
+@media (min-width: 40.01rem) {
+  #lobby .lobby-abas .contador { position: static; transform: none; }
+}
+
+/* I4 — Avatar redondo de 40 px com a bolinha de status: verde online, âmbar em missão ou campanha, cinza offline. */
+.avatar { position: relative; display: inline-block; flex: none; width: 2.5rem; height: 2.5rem; }
+.avatar .avatar-rosto {
+  width: 100%; height: 100%; margin: 0; aspect-ratio: 1; overflow: hidden; border-radius: 50%;
+  border: 1.5px solid var(--ouro); background: color-mix(in srgb, var(--tinta) 8%, var(--papel)); box-sizing: border-box;
+}
+/* A carta do retrato tem proporção 242/339: aumentada e puxada para cima, o círculo mostra o rosto. */
+.avatar .avatar-rosto > svg { display: block; width: 170%; height: auto; max-width: none; margin: -12% 0 0 -35%; }
+.avatar .avatar-rosto .retrato-legenda { display: none; }
+.avatar-status {
+  position: absolute; right: -1px; bottom: -1px; width: 0.75rem; height: 0.75rem; box-sizing: border-box; border-radius: 50%;
+  border: 2px solid var(--papel); background: #8a8178;
+}
+.avatar-status[data-status="online"] { background: #3f8f4f; }
+.avatar-status[data-status="ocupado"] { background: #d39a2c; }
+.avatar-status[data-status="offline"] { background: #8a8178; }
+/* O texto do status continua ao lado do nome; a bolinha agora é a do avatar. */
+.amigo-cartao .amigo-status::before { display: none; }
+.amigo-cartao:has(> .avatar) { flex-wrap: nowrap; }
+.amigo-cartao:has(> .avatar) .amigo-info { flex: 1 1 auto; }
+@media (max-width: 30rem) { .amigo-cartao:has(> .avatar) { flex-wrap: wrap; } .amigo-cartao:has(> .avatar) .amigo-info { flex-basis: calc(100% - 3.5rem); } }
+.saguao-assento:has(> .avatar) { grid-template-columns: 2.5rem minmax(0, 1fr); column-gap: 0.65rem; align-items: center; }
+.saguao-assento > .avatar { grid-row: 1 / span 3; align-self: start; }
+.saguao-assento:has(> .avatar) > :not(.avatar) { grid-column: 2; }
+/* Placar do duelo: o mesmo círculo de 40 px, com o rosto. */
+#duelo .placar-retrato { width: 2.5rem; height: 2.5rem; min-width: 2.5rem; min-height: 2.5rem; border-width: 1.5px; }
+#duelo .placar-retrato .retrato { overflow: hidden; border-radius: 50%; }
+#duelo .placar-retrato .retrato > svg { width: 170%; height: auto; max-width: none; margin: -12% 0 0 -35%; }
+
+/* I5 — Onde fica o ×: no canto de cima à direita. */
+#ficha-dialog .fechar-modal.fechar-x { position: absolute; top: 0.5rem; right: 0.5rem; z-index: 4; }
+@media (max-width: 40rem) { #ficha-dialog .fechar-modal.fechar-x { position: static; } }
+@media (min-width: 60rem) { :is(body, #_ #_) #jogo .folha-fechar.fechar-x { display: none; } }
+dialog.feedback > form { position: relative; }
+dialog.feedback > form > .fechar-x { position: absolute; top: -0.4rem; right: -0.4rem; }
+dialog.feedback > form > .fechar-x + h2 { padding-right: 2.75rem; }
+.mp .mp-fechar.fechar-x { position: absolute; top: 0.3rem; right: 0.3rem; }
+/* Mapa em tela cheia no celular: o título fica embaixo (perto do polegar), mas o × sobe para o canto de cima. */
+@media (max-width: 40rem) {
+  dialog.mp-tela-cheia .mp-tela-fechar.fechar-x { position: fixed; z-index: 6; top: max(0.5rem, env(safe-area-inset-top)); right: 0.5rem; }
+}
+/* Toque de 44 px em volta dos círculos menores: o rosto do placar (40 px) e o "?" da Loja (28 px). */
+#duelo .placar-retrato.placar-retrato { box-sizing: border-box; width: 2.75rem; height: 2.75rem; min-width: 2.75rem; min-height: 2.75rem; padding: 0.125rem;
+  border: 0; border-radius: 50%; background: transparent; }
+#duelo .placar-retrato .retrato { box-sizing: border-box; width: 2.5rem; height: 2.5rem; border: 1.5px solid var(--ouro); background: var(--papel); }
+dialog.loja .loja-moeda-ajuda.loja-moeda-ajuda { width: 2.75rem; height: 2.75rem; min-height: 2.75rem; margin: -0.5rem; border: 0; background: transparent; }
+dialog.loja .loja-moeda-ajuda::after { inset: 0.5rem; border: 1px solid var(--filete); border-radius: 50%; background: var(--papel); z-index: -1; }
+dialog.loja .loja-moeda-ajuda { isolation: isolate; }
+dialog.loja .loja-moeda-ajuda[aria-expanded="true"]::after { border-color: var(--carmim); }

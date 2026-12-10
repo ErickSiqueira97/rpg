@@ -124,7 +124,7 @@
     $("#grupo-vazio").hidden = outras.length > 0;
     const pendentes = dados.mesas.filter((m) => m.meuEstado === "convidado" || (m.estado === "ativo" && m.suaVez)).length;
     const cont = document.querySelector('[data-contador="grupo"]');
-    if (cont) { cont.textContent = String(pendentes); cont.hidden = !pendentes; }
+    if (cont) { cont.textContent = String(pendentes); cont.hidden = !pendentes; cont.dataset.urgente = "true"; }
     return dados;
   }
 
@@ -522,6 +522,11 @@
         continue;
       }
       const li = el("li", { className: "saguao-assento" + (j.estado === "aceito" ? " pronto" : "") + (j.voce ? " voce" : "") });
+      // Avatar do assento: pronto é verde; quem ainda escolhe o herói fica em âmbar.
+      if (window.rpgRetrato && rpgRetrato.avatar) {
+        li.append(rpgRetrato.avatar(j.estado === "aceito" ? { nome: j.nome, retrato: j.retrato, racaId: j.racaId, corpo: j.corpo } : null,
+          j.estado === "aceito" ? "online" : "ocupado"));
+      }
       li.append(
         el("p", { className: "saguao-quem" }, [el("strong", { textContent: j.usuario }), document.createTextNode(j.anfitriao ? " · anfitrião" : (j.voce ? " · você" : ""))]),
         el("p", { className: "muted", textContent: j.estado === "aceito" ? (j.nome + (j.classe ? " · " + j.classe : "")) : "Escolhendo herói…" }),
@@ -594,6 +599,7 @@
         : botao("Convidar", () => acao(async () => aplicar(await post("/convidar", { usuario: a.usuario }))));
       if (!ja && cheia) b.disabled = true;
       return el("li", { className: "amigo-cartao" + (a.online ? " amigo-online" : "") }, [
+        window.rpgRetrato && rpgRetrato.avatar ? rpgRetrato.avatar(a.heroi, a.status) : null,
         el("div", { className: "amigo-info" }, [el("p", { className: "amigo-nome" }, [el("strong", { textContent: a.usuario }), document.createTextNode(" "),
           el("span", { className: "amigo-status amigo-" + ({ em_campanha: "campanha", em_missao: "missao" }[a.status] || a.status), textContent: a.statusRotulo })]),
         a.heroi ? el("p", { className: "muted", textContent: a.heroi.nome + " · nível " + a.heroi.nivel }) : null]),

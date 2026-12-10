@@ -4025,3 +4025,27 @@ body:has(#lobby:not([hidden])) > .barra-superior:has(#status:not(:empty)) { flex
 .grupo-form-erro[hidden] { display: none; }
 .grupo-form-erro p { margin: 0; color: var(--carmim); font-weight: 600; }
 .grupo-form-erro button { min-height: 2.75rem; margin: 0; }
+
+/* =====================================================================
+   UX5-03, I5: um só jeito de fechar. Todo diálogo, folha e detalhe usa o mesmo × redondo de 44 px
+   (.fechar-x), com aria-label; "Voltar" fica só nos fluxos de etapas. O × é desenhado por máscara,
+   então "×" em texto ou o <svg> antigo dentro do botão dão o mesmo resultado.
+   O :is(body, #_ #_) só sobe a especificidade acima das regras antigas de cada botão (#ficha-aventura
+   #fechar-ficha-aventura, dialog.loja .loja-cabecalho > .fechar-loja...), sem !important.
+   ===================================================================== */
+:is(body, #_ #_) .fechar-x.fechar-x {
+  /* Flex, não grid: o "×" em texto vira um item de tamanho zero e não empurra o desenho para cima. */
+  display: inline-flex; align-items: center; justify-content: center; flex: none; box-sizing: border-box;
+  width: 2.75rem; height: 2.75rem; min-width: 2.75rem; min-height: 2.75rem; margin: 0; padding: 0;
+  border: 1px solid var(--filete); border-radius: 50%; background: var(--papel); box-shadow: none;
+  color: var(--tinta); font-size: 0; line-height: 0; text-decoration: none; text-indent: 0; cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+:is(body, #_ #_) .fechar-x.fechar-x > * { display: none; }
+:is(body, #_ #_) .fechar-x.fechar-x::before {
+  content: ""; flex: none; width: 1.05rem; height: 1.05rem; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M5 5l14 14M19 5 5 19'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M5 5l14 14M19 5 5 19'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+:is(body, #_ #_) .fechar-x.fechar-x:hover { border-color: var(--tinta); background: color-mix(in srgb, var(--tinta) 6%, var(--papel)); color: var(--carmim); }
+:is(body, #_ #_) .fechar-x.fechar-x[hidden] { display: none; }

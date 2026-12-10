@@ -254,7 +254,7 @@ class AmigosService:
         raca = next((r["nome"] for r in RACES if r["id"] == str(sheet.get("racaId") or "")), "")
         classe = str(sheet.get("classe") or ficha.archetype or "")
         return {"nome": ficha.name, "raca": raca, "arquetipo": classe, "nivel": int(sheet.get("nivel") or 1),
-                "retrato": sheet.get("retrato")}
+                "retrato": sheet.get("retrato"), "racaId": str(sheet.get("racaId") or ""), "corpo": str(sheet.get("corpo") or "")}
 
     def _nomes(self, ids) -> dict[str, str]:
         ids = list(ids)

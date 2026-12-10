@@ -1566,6 +1566,7 @@ function marcarJogarRepetido() {
   });
 }
 document.querySelector("#feedback-cancelar").addEventListener("click", () => feedbackDialog.close());
+document.querySelector("[data-feedback-fechar]").addEventListener("click", () => feedbackDialog.close());
 document.querySelector("#feedback-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const enviar = document.querySelector("#feedback-enviar");
@@ -1796,6 +1797,8 @@ function perguntarDeckVazio() {
     const jogar = dialogo.querySelector("[data-jogar-assim]");
     montar.onclick = () => { resposta = "montar"; dialogo.close(); };
     jogar.onclick = () => { resposta = "jogar"; dialogo.close(); };
+    const fechar = dialogo.querySelector("[data-jogar-fechar]");
+    if (fechar) fechar.onclick = () => dialogo.close();
     dialogo.addEventListener("close", () => {
       montar.onclick = null;
       jogar.onclick = null;
