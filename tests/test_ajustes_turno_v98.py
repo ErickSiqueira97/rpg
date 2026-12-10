@@ -310,7 +310,7 @@ def test_quadro_da_tecnica_diz_contra_a_ca():
     raiz = Path(__file__).resolve().parent.parent / "static"
     js = (raiz / "tecnicas.js").read_text(encoding="utf-8")
     assert '" contra a CA"' in js and '" vs CA"' not in js
-    assert "/static/tecnicas.js?v=4" in (raiz / "index.html").read_text(encoding="utf-8")
+    assert "/static/tecnicas.js?v=5" in (raiz / "index.html").read_text(encoding="utf-8")
 
 
 # ------------------------------------------------------------------ 5) estabilidade

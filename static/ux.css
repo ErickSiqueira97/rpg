@@ -2625,3 +2625,8 @@ html:has(#lobby:not([hidden]) #hub:not([hidden]) #hub-tab-missao[aria-selected="
 /* Pastor de Sombras: a linha "Sombras: ..." no painel de combate e as guardadas na aba Técnicas. */
 #jogo .cena-sombras { margin: 0.5rem 0 0; font-size: 0.9rem; color: var(--tinta-suave); overflow-wrap: anywhere; }
 .tec-poder-sombras { margin: 0.25rem 0 0; font-size: 0.9rem; overflow-wrap: anywhere; }
+
+/* Chamado do Poço: linha discreta no HUD e o card da aba Técnicas (static/chamado.js). */
+#jogo .hud-chamado { grid-column: 1 / -1; margin: 0; font-size: 0.85rem; color: var(--tinta-suave); }
+.tec-chamado-titulo { margin: 0.25rem 0 0; font-weight: 600; }
+.tec-chamado-carga, .tec-chamado-extra { margin: 0.25rem 0 0; font-size: 0.9rem; overflow-wrap: anywhere; }

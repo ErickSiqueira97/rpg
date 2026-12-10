@@ -779,13 +779,18 @@
         li.append(html("p", "tec-poder-sombras", "Guardadas (" + g.length + " de " + fonte.sombras.limite + "): " + (g.length ? g.join(" · ") : "nenhuma ainda")));
       }
       if (fonte.id !== "missoes_diarias" || !dados.chamado) return;
+      // Chamado do Poço (static/chamado.js): objetivos do dia com o XP de cada um e a carga da restauração.
+      const c = window.rpgChamado ? window.rpgChamado.card(dados.chamado) : null;
+      if (!c) return;
+      li.append(html("p", "tec-chamado-titulo", c.titulo));
       const ul = html("ul", "tec-chamado");
-      dados.chamado.objetivos.forEach((o) => {
-        const item = html("li", null, o.titulo + (o.feito ? " · cumprido" : " · +" + dados.chamado.xpPorObjetivo + " XP"));
+      c.objetivos.forEach((o) => {
+        const item = html("li", null, o.texto);
         item.dataset.feito = o.feito ? "true" : "false";
         ul.append(item);
       });
-      li.append(ul);
+      li.append(ul, html("p", "tec-chamado-carga", c.carga));
+      if (c.extra) li.append(html("p", "tec-chamado-extra", c.extra));
     });
     bloco("Habilidades", habilidades);
     return sec;

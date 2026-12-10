@@ -17,6 +17,8 @@ Fluxo de aprendizado (híbrido):
 
 from __future__ import annotations
 
+import json
+
 import re
 import unicodedata
 
@@ -451,7 +453,7 @@ def estado_tecnicas(sheet: dict, attributes: dict) -> dict:
     ]
     from app.engine import fontes
 
-    copia = dict(sheet)  # o painel do dia não grava nada na ficha
+    copia = json.loads(json.dumps(sheet))  # o painel do dia não grava nada na ficha
     return {
         "usaTecnicas": via is not None,
         "limiteDeck": limite_deck(sheet, attributes) if via is not None else 0,

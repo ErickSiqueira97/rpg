@@ -86,8 +86,9 @@ FONTES: dict[str, dict] = {
     "missoes_diarias": {
         "nome": "Chamado do Poço", "origem": "Avesso",
         "descricao": "O Poço chama com tarefas curtas a cada dia.",
-        "regra": "Três objetivos por dia (vencer um inimigo, passar num teste, usar uma técnica). Cada um cumprido dá 25 XP.",
-        "comoUsar": "Os objetivos do dia aparecem na aba Técnicas; cumpra jogando.",
+        "regra": "Três objetivos por dia, sorteados entre oito. Cada um vale 10% do XP de um contrato do seu rank; "
+                 "os três no mesmo dia carregam a Restauração do Poço (PV e PE cheios, 1 por missão, vale 7 dias).",
+        "comoUsar": "Os objetivos do dia aparecem na aba Técnicas; cumpra jogando. Para restaurar, escreva \"uso a restauração do Poço\".",
         "todos": True,
     },
     "ritual": {
@@ -492,23 +493,14 @@ def _hoje(now: int | None) -> str:
 
 
 def chamado_do_dia(sheet: dict, now: int | None = None) -> dict:
-    dia = _hoje(now)
-    atual = sheet.get("chamadoDia") or {}
-    if atual.get("dia") != dia:
-        atual = {"dia": dia, "feitos": []}
-        sheet["chamadoDia"] = atual
-    return {"dia": dia, "objetivos": [{"id": oid, "titulo": titulo, "feito": oid in atual.get("feitos", [])}
-                                      for oid, titulo in OBJETIVOS_CHAMADO], "xpPorObjetivo": XP_CHAMADO}
+    """Painel do Chamado do Poço (app/engine/chamado.py)."""
+    from app.engine import chamado
+
+    return chamado.painel(sheet, now)
 
 
 def registrar_chamado(sheet: dict, feito: str, now: int | None = None) -> list[str]:
     """Marca um objetivo do dia; o XP fica em xpChamadoPendente (o servidor aplica)."""
-    if feito not in dict(OBJETIVOS_CHAMADO):
-        return []
-    chamado_do_dia(sheet, now)
-    atual = sheet["chamadoDia"]
-    if feito in atual["feitos"]:
-        return []
-    atual["feitos"] = [*atual["feitos"], feito]
-    sheet["xpChamadoPendente"] = int(sheet.get("xpChamadoPendente") or 0) + XP_CHAMADO
-    return [f"🕳️ O Poço chama: \"{dict(OBJETIVOS_CHAMADO)[feito]}\" cumprido (+{XP_CHAMADO} XP)."]
+    from app.engine import chamado
+
+    return chamado.registrar(sheet, feito, now)
