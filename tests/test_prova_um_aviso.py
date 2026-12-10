@@ -1,6 +1,6 @@
 """Reteste do ajuste de 10/12/2026, prompt 02: Prova da Guilda com um aviso só, CTA fixo e "Preparar e iniciar" sem
 duplicar aventura. Só tela: nenhuma regra, cota ou narração muda. A medida real (botões da Prova por tela, "Detalhes"
-acima do CTA, "Continuar missão" com a Prova só aberta, "Continuar: …" em 1 linha) é scripts/ux/checar-prova-aviso.mjs."""
+acima do CTA, "Continuar missão" com a Prova só aberta, "Continuar aventura" dentro do bloco) é scripts/ux/checar-prova-aviso.mjs."""
 
 from pathlib import Path
 
@@ -36,4 +36,7 @@ def test_aventura_so_com_a_abertura_vira_continuar():
 
 
 def test_continuar_da_saga_em_uma_linha():
-    assert "#lobby #saga-mais-continuar { display: block; max-width: 100%; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }" in BLOCO
+    # Reteste do staging (e53992b): o botão diz "Continuar aventura" e o título vai numa linha pequena embaixo.
+    assert "#lobby #saga-mais-continuar > span { display: block; max-width: 100%; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }" in BLOCO
+    assert "#lobby #saga-mais { grid-template-columns: minmax(0, 1fr);" in BLOCO
+    assert '<span class="saga-mais-rotulo">Continuar aventura</span><span id="saga-mais-qual" class="saga-mais-qual"></span>' in (STATIC / "index.html").read_text(encoding="utf-8")

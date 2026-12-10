@@ -2282,10 +2282,14 @@ function atualizarSagaMais() {
   const continuar = document.querySelector("#saga-mais-continuar");
   continuar.hidden = !ativa;
   if (ativa) {
-    // Uma linha só, com reticências (CSS); o nome inteiro fica no cartão da aventura e no title/aria-label.
+    // Reteste do staging (e53992b): "Continuar: <título>" vazava do bloco a partir de ~24 letras em 360 px. O botão
+    // diz sempre "Continuar aventura" (cabe em qualquer tela) e, embaixo, numa linha pequena com reticências, qual é
+    // ("A Cicatriz do Multiverso · Taro"). O nome inteiro fica no title e no aria-label.
     const nome = ativa.title || ativa.titulo || "aventura";
-    continuar.textContent = "Continuar: " + nome;
-    continuar.title = "Continuar: " + nome;
+    const qual = nome + (ativa.personagemNome ? " · " + ativa.personagemNome : "");
+    continuar.querySelector("#saga-mais-qual").textContent = qual;
+    continuar.title = "Continuar: " + qual;
+    continuar.setAttribute("aria-label", "Continuar aventura: " + qual);
   }
 }
 
