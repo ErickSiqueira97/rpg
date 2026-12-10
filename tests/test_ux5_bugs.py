@@ -19,7 +19,8 @@ def test_campanha_calcula_o_bloqueio_pelo_rank_do_heroi_escolhido():
     grupo = _ler("grupo.js")
     assert "rpgCarrossel.acessoRank(guilda, x.rankMinimo)" in grupo
     assert 'else if (!acesso.liberada) { status = "bloqueada"; faltam = acesso.faltam; }' in grupo
-    assert 'texto: "Ir à Prova", aoClicar: () => rpgIrAGuilda(heroi).catch((erro) => say(erro.message))' in grupo
+    # Reteste 10/12: o "Ir à Prova" saiu do cartão e virou o aviso único no topo (como na Missão).
+    assert 'rpgAvisoDaProva(host, itens.filter((i) => i.status === "bloqueada"' in grupo and '["campanha", "campanhas"]' in grupo
     assert '$("#grupo-personagem").addEventListener("change", () => catalogo());' in grupo
     assert "window.rpgIrAGuilda = async (heroiId)" in _ler("app.js")
 

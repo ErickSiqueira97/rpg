@@ -2601,6 +2601,9 @@ def _public_character(character, store: Store | None = None) -> dict:
         "corpo": corpo_do_boneco(sheet),
         "tecnicasDeck": resumo_deck(sheet, character.attributes),
         "ficha": sheet,
+        # Guilda resumida (rank e se é herói antigo), com a mesma conta do servidor: a Campanha trava os cartões
+        # por aqui (a ficha antiga não traz o bloco "guilda").
+        "guilda": guilda.resumo(sheet),
         "runas": store.wallet_balance("personagem", character.id, "runas") if store is not None else 0,
         "detalhamento": _character_detail(
             character.attributes,
