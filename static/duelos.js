@@ -129,10 +129,15 @@
     renderizarRanqueada(ranq);
     const ul = $("#duelos-lista");
     ul.replaceChildren();
-    // Quem espera por você vem primeiro.
-    const ordem = (d) => (d.suaVez || d.aguardandoAceite ? 0 : d.estado === "ativo" ? 1 : d.estado === "convite" ? 2 : 3);
-    [...lista.duelos].sort((a, b) => ordem(a) - ordem(b)).forEach((d) => ul.append(cartaoDuelo(d)));
-    $("#duelos-vazio").hidden = ul.childElementCount > 0;
+    // UX5-04 (L4): "Sua vez" e os convites para você ficam no topo, numa faixa que rola para o lado, com
+    // Aceitar e Recusar à vista sem rolar a página; o resto fica em "Seus duelos".
+    const esperando = (d) => d.suaVez || d.aguardandoAceite;
+    const agora = lista.duelos.filter(esperando);
+    $("#duelos-agora-lista").replaceChildren(...agora.map(cartaoDuelo));
+    $("#duelos-agora").hidden = !agora.length;
+    const ordem = (d) => (d.estado === "ativo" ? 1 : d.estado === "convite" ? 2 : 3);
+    [...lista.duelos].filter((d) => !esperando(d)).sort((a, b) => ordem(a) - ordem(b)).forEach((d) => ul.append(cartaoDuelo(d)));
+    $("#duelos-vazio").hidden = ul.childElementCount > 0 || agora.length > 0;
     duelosLobby = lista.duelos;
     renderizarRecentes(lista.duelos);
     renderizarPendencias();
@@ -397,10 +402,43 @@
     );
     $("#ranqueada-entrada").hidden = r.naFila || Boolean(r.duelo);
     $("#ranqueada-sair").hidden = !r.naFila;
-    const ol = $("#ranqueada-ranking");
-    ol.replaceChildren(...r.ranking.map((row) => el("li", { textContent: row.usuario + " — " + row.divisao + " · " + row.gemas + " gema(s)" })));
-    if (!r.ranking.length) ol.append(el("li", { className: "muted", textContent: "Ninguém pontuou ainda nesta temporada." }));
+    // Ranking da temporada (L4): tabela compacta, Top 10.
+    const corpo = $("#ranqueada-ranking tbody");
+    corpo.replaceChildren(...r.ranking.slice(0, 10).map((row, i) => {
+      const tr = el("tr");
+      if (row.voce) tr.dataset.voce = "true";
+      tr.append(el("td", { className: "ranking-pos", textContent: String(i + 1) }), el("td", { textContent: row.usuario }),
+        el("td", { textContent: row.divisao }), el("td", { className: "ranking-gemas", textContent: String(row.gemas) }));
+      return tr;
+    }));
+    if (!r.ranking.length) {
+      const vazio = el("td", { className: "muted", textContent: "Ninguém pontuou ainda nesta temporada." });
+      vazio.colSpan = 4;
+      corpo.append(el("tr", {}, [vazio]));
+    }
   }
+
+  // Seletor segmentado dos modos (L4): no celular mostra um modo por vez; no computador os três ficam lado a lado.
+  function seletorDeModos(tablist, host) {
+    const abas = [...tablist.querySelectorAll("[role=tab]")];
+    const escolher = (aba, focar) => {
+      abas.forEach((a) => { const sim = a === aba; a.setAttribute("aria-selected", sim ? "true" : "false"); a.tabIndex = sim ? 0 : -1; });
+      host.dataset.modo = aba.dataset.modo;
+      if (focar) aba.focus();
+    };
+    abas.forEach((aba, i) => {
+      aba.addEventListener("click", () => escolher(aba));
+      aba.addEventListener("keydown", (e) => {
+        const passo = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+        if (!passo) return;
+        e.preventDefault();
+        escolher(abas[(i + passo + abas.length) % abas.length], true);
+      });
+    });
+    return (modo) => { const aba = abas.find((a) => a.dataset.modo === modo); if (aba) escolher(aba); };
+  }
+  window.rpgSeletorDeModos = seletorDeModos;
+  seletorDeModos($("#duelos-modos"), $("#duelos"));
 
   $("#desafio-form").addEventListener("submit", (event) => {
     event.preventDefault();
@@ -772,9 +810,71 @@
   });
 
   // ----------------------------------------------------------------- perfis
-  function numeros(dl, pares) {
-    dl.replaceChildren();
-    pares.forEach(([rotulo, valor]) => dl.append(el("dt", { textContent: rotulo }), el("dd", { textContent: String(valor) })));
+  // Registro em "stat tiles" (UX5-04, L1): ícone, número grande e rótulo pequeno, numa grade 3×2.
+  // Cada tile é [ícone, rótulo, valor, nota opcional]; o <dl> segue com <dt>/<dd> dentro de um <div> por par.
+  const ICONES_STAT = {
+    calendario: "M5 6h14v14H5z M5 10h14 M9 4v4 M15 4v4",
+    missao: "M12 3a9 9 0 1 0 0.01 0 M15.5 8.5l-2 5-5 2 2-5z",
+    duelo: "M14.5 17.5 3 6V3h3l11.5 11.5 M13 19l6-6 M16 16l4 4 M14.5 6.5 18 3h3v3l-3.5 3.5 M5 14l4 4 M7 17l-3 3",
+    vitoria: "M8 4h8v5a4 4 0 0 1-8 0z M8 6H5a3 3 0 0 0 3 4 M16 6h3a3 3 0 0 1-3 4 M12 13v4 M8 20h8 M9.5 17h5v3h-5z",
+    ranque: "M12 3l7 4v5c0 4-3 7-7 9-4-2-7-5-7-9V7z M9 12l2 2 4-4",
+    chama: "M12 21c-4 0-6-3-6-6 0-4 4-6 4-10 3 2 4 4 4 6 1-1 2-2 2-3 2 2 2 4 2 7 0 3-2 6-6 6z",
+    guilda: "M4 20V9l8-5 8 5v11 M9 20v-6h6v6",
+  };
+  function iconeStat(nome) {
+    const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    s.setAttribute("viewBox", "0 0 24 24");
+    s.setAttribute("aria-hidden", "true");
+    s.setAttribute("class", "stat-icone");
+    const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    p.setAttribute("d", ICONES_STAT[nome] || ICONES_STAT.missao);
+    s.append(p);
+    return s;
+  }
+  function numeros(dl, tiles) {
+    dl.replaceChildren(...tiles.map(([icone, rotulo, valor, nota]) => {
+      const dd = el("dd", { className: "stat-valor" }, [el("span", { className: "stat-numero", textContent: String(valor) })]);
+      if (nota) dd.append(el("small", { className: "stat-nota", textContent: nota }));
+      return el("div", { className: "stat-tile" }, [iconeStat(icone), el("dt", { className: "stat-rotulo", textContent: rotulo }), dd]);
+    }));
+  }
+
+  // Anel de progresso da medalha (UX5-04, L1): o selo no meio e o anel com a fração feita.
+  function anelMedalha(feito, alvo, letra) {
+    const ns = "http://www.w3.org/2000/svg";
+    const s = document.createElementNS(ns, "svg");
+    s.setAttribute("viewBox", "0 0 48 48");
+    s.setAttribute("aria-hidden", "true");
+    s.setAttribute("class", "medalha-anel");
+    const fundo = document.createElementNS(ns, "circle");
+    [["cx", 24], ["cy", 24], ["r", 21], ["class", "medalha-anel-fundo"]].forEach(([k, v]) => fundo.setAttribute(k, v));
+    const arco = document.createElementNS(ns, "circle");
+    const comp = 2 * Math.PI * 21;
+    [["cx", 24], ["cy", 24], ["r", 21], ["class", "medalha-anel-cheio"], ["stroke-dasharray", comp.toFixed(2)],
+      ["stroke-dashoffset", (comp * (1 - Math.min(1, feito / Math.max(1, alvo)))).toFixed(2)], ["transform", "rotate(-90 24 24)"]].forEach(([k, v]) => arco.setAttribute(k, v));
+    const miolo = document.createElementNS(ns, "circle");
+    [["cx", 24], ["cy", 24], ["r", 15], ["class", "medalha-miolo"]].forEach(([k, v]) => miolo.setAttribute(k, v));
+    const txt = document.createElementNS(ns, "text");
+    [["x", 24], ["y", 29.5], ["text-anchor", "middle"], ["class", "medalha-letra"]].forEach(([k, v]) => txt.setAttribute(k, v));
+    txt.textContent = letra;
+    s.append(fundo, arco, miolo, txt);
+    return s;
+  }
+  function detalheConquista(a) {
+    const alvo = Math.max(1, a.alvo || 1);
+    const feito = Math.min(alvo, a.progresso || 0);
+    const corpo = [el("p", { className: "medalha-det-descricao", textContent: a.descricao })];
+    if (a.desbloqueada) corpo.push(el("p", { className: "muted", textContent: "Conquistada " + quando(a.em) + "." }));
+    else {
+      const barra = el("span", { className: "barra-vida medalha-barra" });
+      barra.setAttribute("role", "img");
+      barra.setAttribute("aria-label", feito + " de " + alvo);
+      const cheio = el("span");
+      cheio.style.width = Math.round((100 * feito) / alvo) + "%";
+      barra.append(cheio);
+      corpo.push(el("div", { className: "medalha-progresso" }, [barra, el("small", { className: "medalha-conta", textContent: feito + "/" + alvo })]));
+    }
+    if (window.rpgFolha) rpgFolha.abrir({ titulo: a.titulo, subtitulo: RARIDADES[a.raridade] || a.raridade, corpo, classe: "folha-medalha" });
   }
 
   async function perfil(usuario) {
@@ -791,11 +891,12 @@
       else fig.replaceChildren();
       const e = p.estatisticas;
       numeros($("#perfil-estatisticas"), [
-        ["Membro desde", new Date(p.membroDesde * 1000).toLocaleDateString("pt-BR")],
-        ["Missões concluídas", e.missoesConcluidas],
-        ["Duelos", e.duelos + " (" + e.vitorias + " V · " + e.derrotas + " D)"],
-        ["Ranqueada", p.ranqueada.temporada + " · " + p.ranqueada.divisao + " · " + p.ranqueada.gemas + " gema(s)"],
-        ["Dias seguidos", e.diasSeguidos + " (melhor: " + e.melhorSequencia + ")"],
+        ["missao", "Missões", e.missoesConcluidas],
+        ["duelo", "Duelos", e.duelos, e.derrotas + " derrota(s)"],
+        ["vitoria", "Vitórias", e.vitorias],
+        ["ranque", "Ranqueada", p.ranqueada.divisao, p.ranqueada.gemas + " gema(s) · " + p.ranqueada.temporada],
+        ["chama", "Dias seguidos", e.diasSeguidos, "melhor: " + e.melhorSequencia],
+        ["calendario", "Membro desde", new Date(p.membroDesde * 1000).toLocaleDateString("pt-BR", { month: "short", year: "numeric" }).replace(" de ", "/").replace(".", "")],
       ]);
       const conquistas = $("#perfil-conquistas");
       // Medalhas (UX-4): selo com a inicial, raridade na cor da borda e barra de progresso nas que faltam.
@@ -803,33 +904,19 @@
       $("#perfil-conquistas-conta").textContent = ganhas + " de " + p.conquistas.length;
       const ordenadas = p.conquistas.slice().sort((a, b) => Number(b.desbloqueada) - Number(a.desbloqueada)
         || (b.progresso || 0) / Math.max(1, b.alvo || 1) - (a.progresso || 0) / Math.max(1, a.alvo || 1));
+      // Grade de medalhas (UX5-04, L1): 3 por linha no celular, 5 ou 6 no computador; o detalhe abre na folha.
       conquistas.replaceChildren(...ordenadas.map((a) => {
-        const li = el("li", { className: "conquista medalha" });
+        const li = el("li", { className: "medalha-item" });
         li.dataset.raridade = a.raridade;
         li.dataset.desbloqueada = a.desbloqueada ? "true" : "false";
-        const selo = el("span", { className: "medalha-selo", textContent: a.desbloqueada ? (a.titulo || "?").charAt(0) : "" });
-        selo.setAttribute("aria-hidden", "true");
-        const corpo = el("div", { className: "medalha-corpo" });
-        corpo.append(
-          el("strong", { textContent: a.titulo }),
-          el("span", { className: "conquista-raridade", textContent: RARIDADES[a.raridade] || a.raridade }),
-          el("small", { textContent: a.descricao + (a.desbloqueada ? " · " + quando(a.em) : "") }),
-        );
-        let progresso = null;
-        if (!a.desbloqueada) {
-          const alvo = Math.max(1, a.alvo || 1);
-          const feito = Math.min(alvo, a.progresso || 0);
-          const barra = el("span", { className: "barra-vida medalha-barra" });
-          barra.setAttribute("role", "img");
-          barra.setAttribute("aria-label", feito + " de " + alvo);
-          const cheio = el("span");
-          cheio.style.width = Math.round((100 * feito) / alvo) + "%";
-          barra.append(cheio);
-          // D3: barra na largura do cartão e o "1/5" no mesmo eixo da barra.
-          progresso = el("div", { className: "medalha-progresso" }, [barra, el("small", { className: "medalha-conta", textContent: feito + "/" + alvo })]);
-        }
-        li.append(selo, corpo);
-        if (progresso) li.append(progresso);
+        const alvo = Math.max(1, a.alvo || 1);
+        const feito = a.desbloqueada ? alvo : Math.min(alvo, a.progresso || 0);
+        const b = el("button", { type: "button", className: "medalha-tile" });
+        b.setAttribute("aria-label", a.titulo + ", " + (RARIDADES[a.raridade] || a.raridade) + (a.desbloqueada ? ", conquistada" : ", " + feito + " de " + alvo));
+        b.append(anelMedalha(feito, alvo, a.desbloqueada ? (a.titulo || "?").charAt(0) : (a.progresso ? Math.round((100 * feito) / alvo) + "%" : "?")),
+          el("span", { className: "medalha-nome", textContent: a.titulo }));
+        b.addEventListener("click", () => detalheConquista(a));
+        li.append(b);
         return li;
       }));
       const lista = $("#perfil-personagens");
@@ -867,10 +954,10 @@
       if (window.rpgRetrato) rpgRetrato.mostrar($("#pp-retrato"), c.retrato || null, { nome: c.nome, racaId: c.racaId, classeId: c.classeId });
       const e = c.estatisticas;
       numeros($("#pp-estatisticas"), [
-        ["Missões concluídas", e.missoesConcluidas + (e.semLuta ? " (" + e.semLuta + " sem lutar)" : "")],
-        ["Duelos", e.duelos + " (" + e.vitorias + " V · " + e.derrotas + " D)"],
-        ["Vitórias ranqueadas", e.vitoriasRanqueadas],
-        ["Rank da Guilda", (c.guilda && c.guilda.rank) || "Sem rank"],
+        ["missao", "Missões", e.missoesConcluidas, e.semLuta ? e.semLuta + " sem lutar" : ""],
+        ["duelo", "Duelos", e.duelos, e.vitorias + " V · " + e.derrotas + " D"],
+        ["vitoria", "Ranqueadas", e.vitoriasRanqueadas, "vitórias"],
+        ["guilda", "Guilda", (c.guilda && c.guilda.rank) || "—", (c.guilda && c.guilda.rank) ? "rank" : "sem rank"],
       ]);
       const cronica = (c.guilda && c.guilda.cronica) || [];
       $("#pp-cronica").replaceChildren(...cronica.map((texto) => el("li", { textContent: texto })));

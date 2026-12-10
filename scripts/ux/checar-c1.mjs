@@ -1,5 +1,5 @@
 // Fase C1 (Bestiário): enfrenta o Guardião do Farol pela API, abre Perfil > Bestiário em 360×640, 412×892 e
-// 1280×800 e falha se a grade não tiver 2 colunas no celular e 3 no desktop, se os cartões tiverem alturas
+// 1280×800 e falha se a grade não tiver 4 colunas no celular e 8 no desktop (UX5-04: grade densa), se os cartões tiverem alturas
 // diferentes, se um "?" mostrar nome, se a ficha não abrir com PV, CA, ataque e dano, ou se a página rolar
 // para o lado.
 //   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
@@ -43,12 +43,13 @@ for (const [w, h] of tamanhos) {
     const achados = [];
     const conta = document.querySelector("#bestiario-conta").textContent;
     if (!/^1 de \d+ encontradas$/.test(conta)) achados.push("contador estranho: " + conta);
-    const grades = [...document.querySelectorAll(".bestiario-grade")];
+    const grades = [...document.querySelectorAll(".bestiario-grade")].filter((g) => g.checkVisibility());
     const colunas = new Set(grades.map((g) => getComputedStyle(g).gridTemplateColumns.split(" ").length));
-    const alturas = new Set([...document.querySelectorAll(".bestiario-grade > li")].map((li) => Math.round(li.getBoundingClientRect().height)));
+    const alturas = new Set([...document.querySelectorAll(".bestiario-grade > li")].filter((li) => li.checkVisibility()).map((li) => Math.round(li.getBoundingClientRect().height)));
     if (alturas.size > 1) achados.push("cartões com alturas diferentes: " + [...alturas].join(", "));
     document.querySelectorAll(".bestiario-carta.oculta").forEach((c) => {
-      if (c.textContent.replace("?", "").trim() !== "Ainda não encontrada") achados.push("\"?\" mostra algo: " + c.textContent);
+      // UX5-04: a não encontrada é uma silhueta sem texto, lida como "Ainda não encontrada".
+      if (c.textContent.trim() || c.getAttribute("aria-label") !== "Ainda não encontrada") achados.push("\"?\" mostra algo: " + c.textContent);
     });
     document.querySelectorAll("#perfil-bestiario *").forEach((el) => {
       if (getComputedStyle(el).textOverflow === "ellipsis" && el.scrollWidth > el.clientWidth + 1) achados.push("reticências: " + el.textContent.trim().slice(0, 40));
@@ -65,21 +66,21 @@ for (const [w, h] of tamanhos) {
     return { achados, colunas: [...colunas] };
   });
   r.achados.forEach((a) => falha(onde, a));
-  const esperadas = celular ? 2 : 3;
+  const esperadas = celular ? 4 : 8;
   if (r.colunas.length !== 1 || r.colunas[0] !== esperadas) falha(onde, `grade com ${r.colunas.join("/")} colunas (esperado ${esperadas})`);
   await p.screenshot({ path: `${out}/bestiario-${onde}.png` });
   await p.evaluate(() => document.querySelector("button.bestiario-carta").click());
   await p.waitForTimeout(800);
   const f = await p.evaluate(() => {
-    const ficha = document.querySelector("#bestiario-ficha .bestiario-ficha");
+    // UX5-04: a ficha abre na folha de baixo (rpgFolha).
+    const ficha = document.querySelector("dialog.folha-bestiario[open] .bestiario-ficha") || document.querySelector("#bestiario-ficha .bestiario-ficha");
     if (!ficha || ficha.closest("[hidden]")) return "a ficha não abriu";
     const rotulos = [...ficha.querySelectorAll("dt")].map((d) => d.textContent);
     const faltam = ["PV", "CA", "Ataque", "Dano", "Resistências", "Mundo", "Onde aparece"].filter((x) => !rotulos.includes(x));
     return faltam.length ? "ficha sem " + faltam.join(", ") : "";
   });
   if (f) falha(onde, f);
-  await p.evaluate(() => document.querySelector("#bestiario-ficha").scrollIntoView({ block: "center" }));
-  await p.waitForTimeout(400);
+
   await p.screenshot({ path: `${out}/bestiario-ficha-${onde}.png` });
   await ctx.close();
 }

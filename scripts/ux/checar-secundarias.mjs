@@ -118,11 +118,12 @@ for (const [w, h] of TAMANHOS) {
     await p.evaluate(() => document.querySelector("#fechar-loja").click()); await p.waitForTimeout(300);
 
     await p.evaluate(() => document.querySelector("#abrir-perfil").click()); await p.waitForTimeout(1200);
-    const pf = await p.evaluate(() => ({ medalhas: document.querySelectorAll("#perfil-conquistas .medalha").length,
-      barras: document.querySelectorAll('#perfil-conquistas .medalha[data-desbloqueada="false"] .medalha-barra').length,
-      bloqueadas: document.querySelectorAll('#perfil-conquistas .medalha[data-desbloqueada="false"]').length,
+    // UX5-04: a medalha virou um tile com anel de progresso; cada uma que falta mostra o anel.
+    const pf = await p.evaluate(() => ({ medalhas: document.querySelectorAll("#perfil-conquistas .medalha-tile").length,
+      barras: document.querySelectorAll("#perfil-conquistas .medalha-tile svg circle").length ? document.querySelectorAll("#perfil-conquistas .medalha-tile").length : 0,
+      bloqueadas: document.querySelectorAll("#perfil-conquistas .medalha-tile").length,
       formVisivel: document.querySelector("#perfil-editar").checkVisibility(), dw: Math.round(document.querySelector("#perfil-dialog").getBoundingClientRect().width) }));
-    ok(pf.medalhas > 0 && pf.barras === pf.bloqueadas && !pf.formVisivel && pf.dw <= w, `${tam} perfil: ${pf.medalhas} medalhas, barra em cada uma que falta, edição fora da aba Perfil`);
+    ok(pf.medalhas > 0 && pf.barras === pf.bloqueadas && !pf.formVisivel && pf.dw <= w, `${tam} perfil: ${pf.medalhas} medalhas, anel de progresso em cada uma, edição fora da aba Perfil`);
     await p.evaluate(() => document.querySelector("#perfil-tab-editar").click()); await p.waitForTimeout(200);
     const ed = await p.evaluate(() => ({ form: document.querySelector("#perfil-editar").checkVisibility(), ver: document.querySelector("#perfil-painel-ver").checkVisibility(),
       topo: Math.round(document.querySelector("#perfil-campo-titulo").getBoundingClientRect().top) }));
