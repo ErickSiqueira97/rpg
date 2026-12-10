@@ -2529,8 +2529,23 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
     background: color-mix(in srgb, var(--papel) 88%, transparent); box-shadow: 0 0.1rem 0.4rem rgb(0 0 0 / 25%); }
 }
 /* 3. Saga no celular: "Continuar: <aventura>" numa linha só, com reticências. */
-#lobby #saga-mais-continuar { display: block; max-width: 100%; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 #lobby #saga-mais-continuar[hidden] { display: none; }
+
+/* =====================================================================
+   Reteste do staging (e53992b) · 01 — "Continuar aventura" dentro do bloco
+   ===================================================================== */
+/* O grid do "Enquanto isso" e a linha flex dos botões cresciam até a largura do conteúdo, e um título longo
+   (24+ letras em 360 px) empurrava o botão, o título e "Ver missões" para fora. Agora a trilha do grid e os itens
+   flex podem encolher; o botão "Continuar aventura" ocupa a linha toda, com o título numa segunda linha pequena,
+   cortada com reticências. */
+#lobby #saga-mais { grid-template-columns: minmax(0, 1fr); justify-items: stretch; }
+#lobby #saga-mais > * { min-width: 0; }
+#lobby #saga-mais .aventuras-mais-acoes { min-width: 0; flex-wrap: wrap; }
+#lobby #saga-mais .aventuras-mais-acoes > button { min-width: 0; max-width: 100%; }
+#lobby #saga-mais-continuar:not([hidden]) { display: grid; flex: 1 1 100%; justify-items: center; gap: 0.1rem; padding-block: 0.35rem; overflow: hidden; }
+#lobby #saga-mais-continuar > span { display: block; max-width: 100%; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#lobby #saga-mais-continuar .saga-mais-qual { font-size: var(--fs-min, 0.85rem); color: var(--tinta-suave); }
+#lobby #saga-mais-continuar .saga-mais-qual:empty { display: none; }
 
 /* =====================================================================
    Reteste do staging (e53992b) · 02 — Duelos sem vão e Treino lado a lado
