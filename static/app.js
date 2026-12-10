@@ -2827,6 +2827,8 @@ function avisoDaProva(host, quantas, nome, irAProva) {
   aviso.querySelector("button").onclick = irAProva;
 }
 
+window.rpgAvisoDaProva = avisoDaProva;
+
 function cartaCarrosselMissao(item, escolhida, abrirDetalhes) {
   const { m, status } = item;
   const recompensa = textoRecompensa(m, status === "concluida");

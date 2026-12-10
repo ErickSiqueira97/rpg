@@ -188,7 +188,10 @@
     if (!host || !window.rpgCarrossel) return;
     const heroi = $("#grupo-personagem").value;
     const ficha = fichas.find((f) => f.id === heroi);
-    const guilda = ficha && ficha.ficha ? ficha.ficha.guilda : null;
+    // Reteste 10/12: a Guilda resumida vem do servidor em cada herói de /api/personagens (rank e herói antigo),
+    // com a mesma conta de app/guilda.acesso. A ficha antiga não traz o bloco "guilda": antes o cartão lia
+    // ficha.ficha.guilda e, sem ele, liberava tudo. O bloco da ficha fica só de reserva.
+    const guilda = ficha ? (ficha.guilda || (ficha.ficha && ficha.ficha.guilda) || null) : null;
     const rankHeroi = guilda ? guilda.rank : null;
     const itens = rpgCarrossel.ordenar(historias.map((x, ordem) => ({ x, ordem, ...resumoHistoria(x, guilda) })));
     const salvo = itens.findIndex((i) => i.x.id === carrosselPos.atual);
@@ -225,8 +228,8 @@
         rank: item.rank,
         rankMinimo: item.rankMinimo,
         faltam: item.faltam,
-        desbloquear: (item.faltam || []).includes("fazer a Prova da Guilda") && window.rpgIrAGuilda
-          ? { texto: "Ir à Prova", aoClicar: () => rpgIrAGuilda(heroi).catch((erro) => say(erro.message)) } : null,
+        // Bloqueado: cadeado e "Rank X exigido", sem botão. O caminho até a Prova fica num aviso único no topo.
+        desbloquear: null,
         numeros: [x.nivel ? "Nível " + x.nivel : "", x.atos > 1 ? x.atos + " noites" : "1 noite", jogadores],
         linhas: [
           x.chefe ? "Chefe final: " + x.chefe : "",
@@ -251,6 +254,11 @@
       },
     });
     carrosselPos.atual = itens[inicio] ? itens[inicio].x.id : null;
+    // Aviso único (como na Missão): "Faça a Prova da Guilda para liberar N campanhas" + "Ir à Prova".
+    if (window.rpgAvisoDaProva) {
+      rpgAvisoDaProva(host, itens.filter((i) => i.status === "bloqueada" && (i.faltam || []).includes("fazer a Prova da Guilda")).length,
+        ["campanha", "campanhas"], () => (window.rpgIrAGuilda ? rpgIrAGuilda(heroi) : Promise.resolve()).catch((erro) => say(erro.message)));
+    }
   }
   // A história do cartão vira a escolhida do formulário e abre o "Abrir esta sala?".
   function abrirSalaDa(id) {
