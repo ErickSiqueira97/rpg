@@ -34,6 +34,7 @@ Mesa de **2 a 6 heróis** na mesma história, para jogar junto na call do Discor
 | O Resgate da Ré | D | 4 | 2 | Juiz-Mor Salústio Pena (chama um meirinho por rodada) | Martelo Absolvido |
 | A Escadaria das Doze Horas | S | 17 | 2 | Senhora da Última Hora (chama um eco de guardião por rodada) | Ponteiro da Meia-Noite |
 | A Caravana do Sono Lento | B | 10 | 2 | Senhora do Sono Fundo (chama um sonâmbulo por rodada) | Cobertor do Despertar |
+| A Feira que Virou Pedra | C | 7 | 2 | Mão do Sino (faz uma estátua andar por rodada) | Sininho do Sineiro |
 
 ### O Leilão da Casa Ponteiro (Fase C5)
 
@@ -74,6 +75,14 @@ Primeira campanha em grupo da Fase C10 (`app/grupo_c10.py`). Fontes misturadas: 
 - **Noite I, O primeiro sono (nível 10):** frentes Carroça dos Cobertores, Boleia do Cocheiro, Carroça dos Passageiros e Carroça do Fundo. A tecelã costura fios de sono nos cobertores (NPC com segredo). Chefe: o Guardião do Primeiro Sono. Decisão: destino dos cobertores.
 - **Noite II, As camadas fundas (nível 11):** frentes Camada da Estrada, Camada da Vila, Camada do Quarto e Tarde Guardada. A Senhora do Sono Fundo chama um sonâmbulo por rodada. Decisão: destino da tarde guardada.
 - **Recompensa:** Cobertor do Despertar (raro, só de história).
+
+### A Feira que Virou Pedra (Fase C10)
+
+Segunda campanha em grupo da Fase C10 (`app/grupo_c10.py`). Fontes misturadas: a noite de festa que vira armadilha, com o protetor da cidade preso numa caixa e cada grupo segurando um bairro; e o surto que transforma gente em estátua, com uma criança imune levada através da cidade.
+
+- **Noite I, O sino calado (nível 7):** frentes Rua dos Doces, Torre do Sino, Beco das Lanternas e Praça do Coreto. O doceiro vendeu sem saber o açúcar de pedra (NPC com segredo). Chefe: o Mascarado da Caixa. Decisão: destino da caixa de música.
+- **Noite II, A menina que não vira pedra (nível 8):** frentes Ladeira das Estátuas, Ponte dos Lampiões, Mercado Fechado e Botica da Esquina. A Mão do Sino faz uma estátua andar por rodada. Decisão: destino da cura do bairro.
+- **Recompensa:** Sininho do Sineiro (raro, só de história).
 
 ## Missões solo da Fase C6
 
