@@ -195,7 +195,7 @@
     caixa.append(contagem, ul);
     const faltam = lista.length - visiveis.length;
     if (faltam > 0) {
-      const mais = P.botao("Mostrar mais (" + Math.min(POR_PAGINA, faltam) + " de " + faltam + " restantes)", "botao-secundario loja-mais", () => aoMostrarMais(visiveis.length));
+      const mais = P.botao("Mostrar mais (" + Math.min(POR_PAGINA, faltam) + " de " + faltam + " restantes)", "botao-contorno loja-mais", () => aoMostrarMais(visiveis.length));
       caixa.append(mais);
     }
     return caixa;

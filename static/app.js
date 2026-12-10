@@ -1971,24 +1971,46 @@ function atualizarHudTurnos(texto, usados, limite) {
 }
 
 // HUD: Diamantes da conta (o mesmo saldo da Loja) e Runas do herói ativo.
+// UX5-06: o número do HUD sobe até o valor novo (contador) e o chip brilha quando é ganho; com
+// prefers-reduced-motion o valor troca na hora, sem brilho. O valor final fica em data-valor.
+function contarNumero(el, alvo) {
+  if (!el) return;
+  const antes = el.dataset.valor == null ? null : Number(el.dataset.valor);
+  el.dataset.valor = String(alvo);
+  const quieto = !window.matchMedia || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (antes == null || !(alvo > antes) || quieto) { el.textContent = String(alvo); return; }
+  const chip = el.closest(".hud-chip, .loja-moeda-chip");
+  if (chip) { chip.removeAttribute("data-brilho"); void chip.offsetWidth; chip.dataset.brilho = ""; setTimeout(() => chip.removeAttribute("data-brilho"), 1000); }
+  const inicio = performance.now(), duracao = 600;
+  const passo = (agora) => {
+    if (el.dataset.valor !== String(alvo)) return;
+    const t = Math.min(1, (agora - inicio) / duracao);
+    el.textContent = String(Math.round(antes + (alvo - antes) * (1 - Math.pow(1 - t, 3))));
+    if (t < 1) requestAnimationFrame(passo);
+  };
+  requestAnimationFrame(passo);
+}
+window.rpgContarNumero = contarNumero;
+
 function atualizarHudMoedas() {
   const runas = cidadeData && typeof cidadeData.runas === "number" ? cidadeData.runas : null;
   const chipRunas = document.querySelector("#hud-runas-chip");
   if (chipRunas) {
     chipRunas.hidden = runas == null;
-    if (runas != null) document.querySelector("#hud-runas").textContent = String(runas);
+    if (runas != null) contarNumero(document.querySelector("#hud-runas"), runas);
   }
-  const diamantes = document.querySelector("#hud-diamantes").textContent;
+  const elDiamantes = document.querySelector("#hud-diamantes");
+  const diamantes = elDiamantes.dataset.valor != null ? elDiamantes.dataset.valor : elDiamantes.textContent;
   document.querySelector("#abrir-loja").setAttribute("aria-label", "Loja: " + diamantes + " Diamantes" + (runas != null ? ", " + runas + " Runas" : ""));
 }
 async function carregarHudDiamantes() {
   try {
     const dados = await api("/api/mesa/cosmeticos");
-    if (dados && typeof dados.diamantes === "number") document.querySelector("#hud-diamantes").textContent = String(dados.diamantes);
+    if (dados && typeof dados.diamantes === "number") contarNumero(document.querySelector("#hud-diamantes"), dados.diamantes);
   } catch { /* o chip fica com o traço */ }
   atualizarHudMoedas();
 }
-window.rpgHudDiamantes = (n) => { document.querySelector("#hud-diamantes").textContent = String(n); atualizarHudMoedas(); };
+window.rpgHudDiamantes = (n) => { contarNumero(document.querySelector("#hud-diamantes"), n); atualizarHudMoedas(); };
 
 function renderizarHub() {
   const hub = document.querySelector("#hub");

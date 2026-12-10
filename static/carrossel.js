@@ -277,6 +277,8 @@
   function carta(o) {
     var art = h("article", "carta-carrossel");
     art.dataset.status = o.status;
+    // UX5-06: moldura pela cor do rank (E ferro, D verde, C azul, B roxo, A ouro, S carmim).
+    if (o.rank) art.dataset.rank = o.rank;
     var capa = h("div", "carta-capa");
     if (window.rpgBanner && o.banner) {
       var arte = window.rpgBanner.desenhar(o.banner, { titulo: o.titulo });
@@ -289,7 +291,9 @@
       selo.setAttribute("aria-label", "Rank " + o.rank);
       capa.append(selo);
     }
-    capa.append(h("span", "carta-status", o.rotuloStatus || ROTULO_STATUS[o.status] || ""));
+    // UX5-06: estar disponível é o padrão; o selo só aparece para Em andamento, Concluída ou Bloqueada.
+    var rotulo = o.rotuloStatus || (o.status === "disponivel" ? "" : ROTULO_STATUS[o.status] || "");
+    if (rotulo) capa.append(h("span", "carta-status", rotulo));
     if (o.status === "bloqueada") capa.append(h("span", "carta-nevoa"));
     art.append(capa);
     var corpo = h("div", "carta-corpo");
@@ -316,14 +320,14 @@
     // (ex.: "Fazer a Prova"), quando houver. O par é sempre ação primária + "Detalhes" secundário.
     var acao = o.status === "bloqueada" ? (o.desbloquear || null) : o.acao;
     if (acao) {
-      var botao = h("button", "carta-acao", acao.texto);
+      var botao = h("button", "carta-acao botao-selo", acao.texto);
       botao.type = "button";
       if (o.status === "bloqueada") botao.dataset.desbloquear = "";
       botao.addEventListener("click", acao.aoClicar);
       acoes.append(botao);
     }
     if (o.detalhes) {
-      var ver = h("button", "carta-detalhes", "Detalhes");
+      var ver = h("button", "carta-detalhes botao-contorno", "Detalhes");
       ver.type = "button";
       ver.setAttribute("aria-controls", o.detalhesId || "");
       ver.setAttribute("aria-expanded", "false");

@@ -4,7 +4,7 @@ As 9 regras valem para todas as telas, no celular (360×640 e 412×892) e no com
 
 ## As regras
 
-1. **Um primário e um secundário.** O primário é `.botao-selo` (carmim cheio, filete duplo) e o secundário é `.botao-contorno` (carmim contornado). Os dois têm a mesma altura (`--botao-altura`, 44 px), o mesmo raio (`--botao-raio`) e a mesma fonte (IM Fell SC, 1rem). Num mesmo grupo nunca se mistura botão grande com link sublinhado ou link itálico.
+1. **Um primário, um secundário e um terciário.** O primário é `.botao-selo` (carmim com relevo), o secundário é `.botao-contorno` (carmim contornado) e o terciário é `.botao-icone` (só ícone, ou ícone com rótulo curto, como "‹ Início"). Todos têm a mesma altura (`--botao-altura`, 44 px), o mesmo raio (`--botao-raio`, 0.5rem) e a mesma fonte (IM Fell SC). Os botões de marca (`.botao-marca`: Discord, WhatsApp, Grupo VIP) são um secundário com a cor e o ícone da marca. Nenhum botão é link sublinhado ou itálico, e há um só CTA principal por tela (fora dos cartões).
 2. **Uma ação secundária só.** É sempre "Detalhes", com o estilo secundário. O "Ver detalhes" e o link sublinhado saíram do cartão do carrossel.
 3. **Uma grade de espaçamento.** `--espaco` (0.75rem) separa blocos e `--espaco-grupo` (0.5rem) separa elementos do mesmo grupo. As margens laterais são as mesmas dos dois lados (`--respiro`).
 4. **Uma linha de base comum.** Elementos do mesmo grupo ficam na mesma linha e com a mesma altura. O par do cartão (Jogar + Detalhes) divide a largura meio a meio, com `align-items: stretch`.
@@ -147,3 +147,28 @@ A conferência é feita por `scripts/ux/checar-ux5-listagens.mjs` em 360×740, 3
 - **Âncoras:** no celular `scroll-margin` deixa o alvo de uma rolagem acima da barra de abas e abaixo do HUD.
 
 A conferência é feita por `scripts/ux/checar-ux5-layout.mjs` em 360×740, 390×844, 1440×900 e 1920×1080.
+
+## Botões e visual de jogo (UX5-06)
+
+Cara de jogo de estúdio sem perder a gravura. Os tokens ficam no `:root` do bloco UX5-06 de `static/ux.css`.
+
+| Token | Valor | Uso |
+| --- | --- | --- |
+| `--botao-raio` | 0.5rem | raio de todo botão (primário, secundário, marca) |
+| `--cartao-raio` | 0.6rem | raio do cartão do carrossel |
+| `--relevo-primario` | gradiente do carmim (claro → carmim → escuro) | fundo do primário e da aba escolhida; recalculado no `body` e na `.gravura` para seguir a tinta |
+| `--sombra-botao` | brilho em cima, sombra embaixo e sombra curta | primário, marca e aba escolhida |
+| `--sombra-pressionado` | sombra interna | todo botão pressionado |
+| `--sombra-cartao` | sombra de profundidade | cartões do carrossel |
+| `--foco-jogo` | ouro `#c99a2e` | contorno de foco (3 px) |
+| `--rank-e` … `--rank-s` | E ferro `#686c71`, D verde `#3f7a3a`, C azul `#2f5d8a`, B roxo `#6a3f8f`, A ouro `#b08a2e`, S carmim `#9b1b2a` | moldura e selo do cartão |
+| `--dur-curta`, `--dur-media` | 140 ms, 240 ms | pressionar e trocar de aba |
+
+- **Estados:** pressionado = `scale(.97)` com sombra interna; foco = contorno de ouro de 3 px; desabilitado = textura listrada apagada, sem sombra, com o motivo escrito ao lado (`aria-describedby`, ex.: "Precisa de pelo menos 2 prontos", "A compra de Diamantes ainda não abriu").
+- **Cartões por rank:** moldura e faixa de cima na cor do rank e selo em losango (brasão). "Disponível" é o padrão e não tem selo; só aparecem Em andamento, Concluída e Bloqueada.
+- **Abas internas** (hub, Loja, Perfil): pílula com ícone SVG da casa e a escolhida em carmim com relevo. Na Loja, no celular, as 6 abas ficam em 2 linhas de 3 (ícone em cima do rótulo) e os filtros quebram linha: nada fica cortado.
+- **Microanimação** (só com `prefers-reduced-motion: no-preference`): o número do HUD sobe até o valor novo e o chip brilha quando é ganho (`contarNumero` em `app.js`); a aba nova desliza; o cartão escolhido da Missão e o herói selecionado ganham brilho dourado. Com movimento reduzido nada anima e o número troca na hora.
+- **Tipografia:** versalete (IM Fell SC) só em títulos e botões; rótulos, números e textos de apoio em EB Garamond, no máximo 2 tamanhos por cartão.
+- **Não são botões de ação** (e ficam fora da regra das 3 classes): abas e seletor segmentado, chips de filtro, cartões e tiles clicáveis (herói, item, técnica, medalha, assento, retrato), o HUD, as setas e bolinhas do carrossel, itens de menu e o × padrão (`.fechar-x`, que já é o terciário de fechar).
+
+A conferência é feita por `scripts/ux/checar-ux5-visual.mjs` em 360×740, 390×844, 1440×900 e 1920×1080: ela lista os botões visíveis de cada tela e falha se algum estiver fora do sistema.
