@@ -36,57 +36,69 @@
     return el("article", { className: "bestiario-ficha" }, [topo, dl, c.nota ? el("p", { className: "muted", textContent: c.nota }) : null]);
   }
 
-  let aberta = null;
-
-  function mostrarFicha(painel, c, botao) {
-    const alvo = painel.querySelector("#bestiario-ficha");
-    painel.querySelectorAll(".bestiario-carta[aria-expanded]").forEach((b) => b.setAttribute("aria-expanded", "false"));
-    if (!c || aberta === c.id) {
-      aberta = null;
-      alvo.replaceChildren();
-      alvo.hidden = true;
-      return;
+  // UX5-04 (L2): a ficha abre na folha de baixo (celular) ou no painel do meio (computador), não empilhada.
+  function mostrarFicha(c) {
+    if (window.rpgFolha) {
+      const f = ficha(c);
+      const topo = f.querySelector(".bestiario-ficha-topo h4");
+      if (topo) topo.remove();
+      rpgFolha.abrir({ titulo: c.nome, subtitulo: linhaCartao(c), corpo: [f], classe: "folha-bestiario" });
     }
-    aberta = c.id;
-    alvo.replaceChildren(ficha(c));
-    alvo.hidden = false;
-    botao.setAttribute("aria-expanded", "true");
-    alvo.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
 
-  function cartao(painel, c) {
+  // Grade densa: só a silhueta (sigilo) e o nome curto; a criatura ainda não encontrada é só a silhueta.
+  function cartao(c) {
     if (!c.encontrada) {
-      return el("li", {}, [el("div", { className: "bestiario-carta oculta" }, [
-        el("span", { className: "bestiario-sigilo", textContent: "?", ariaHidden: "true" }),
-        el("span", { className: "bestiario-nome", textContent: "Ainda não encontrada" }),
-      ])]);
+      const oculta = el("div", { className: "bestiario-carta oculta", role: "img" }, [
+        el("span", { className: "bestiario-sigilo", ariaHidden: "true" }),
+      ]);
+      oculta.setAttribute("aria-label", "Ainda não encontrada");
+      return el("li", {}, [oculta]);
     }
     const botao = el("button", { type: "button", className: "bestiario-carta" + (c.derrotada ? " vencida" : "") }, [
       el("span", { className: "bestiario-sigilo", textContent: c.nome.replace(/^(o|a)\s+/i, "").charAt(0).toUpperCase(), ariaHidden: "true" }),
       el("span", { className: "bestiario-nome", textContent: c.nome }),
-      el("small", { className: "bestiario-linha", textContent: linhaCartao(c) }),
     ]);
-    botao.setAttribute("aria-expanded", "false");
-    botao.setAttribute("aria-controls", "bestiario-ficha");
-    botao.addEventListener("click", () => mostrarFicha(painel, c, botao));
+    botao.setAttribute("aria-haspopup", "dialog");
+    botao.addEventListener("click", () => mostrarFicha(c));
     return el("li", {}, [botao]);
   }
 
+  // As seções (Guilda, Sagas, Grupo...) viram abas com o contador "achadas/total".
+  let grupoAtivo = null;
   async function carregar() {
     const painel = $("#perfil-bestiario");
     if (!painel) return;
     try {
       const b = await api("/api/bestiario");
-      aberta = null;
       $("#bestiario-conta").textContent = b.encontradas + " de " + b.total + " encontradas";
-      const grupos = b.grupos.map((g) => {
+      if (!b.grupos.some((g) => g.id === grupoAtivo || g.rotulo === grupoAtivo)) grupoAtivo = (b.grupos[0] || {}).rotulo || null;
+      const abas = el("div", { className: "segmentado bestiario-abas", role: "tablist" });
+      abas.setAttribute("aria-label", "Seções do Bestiário");
+      const paineis = [];
+      b.grupos.forEach((g, n) => {
         const achadas = g.itens.filter((c) => c.encontrada).length;
-        return el("section", { className: "bestiario-grupo" }, [
-          el("h4", {}, [document.createTextNode(g.rotulo + " "), el("small", { textContent: achadas + "/" + g.itens.length })]),
-          el("ul", { className: "bestiario-grade" }, g.itens.map((c) => cartao(painel, c))),
+        const idPainel = "bestiario-grupo-" + n;
+        const aba = el("button", { type: "button", role: "tab", id: idPainel + "-aba" }, [
+          document.createTextNode(g.rotulo + " "), el("small", { className: "segmentado-conta", textContent: achadas + "/" + g.itens.length })]);
+        aba.setAttribute("aria-controls", idPainel);
+        const ativo = g.rotulo === grupoAtivo;
+        aba.setAttribute("aria-selected", ativo ? "true" : "false");
+        aba.tabIndex = ativo ? 0 : -1;
+        const sec = el("section", { className: "bestiario-grupo", id: idPainel, role: "tabpanel" }, [
+          el("ul", { className: "bestiario-grade" }, g.itens.map(cartao)),
         ]);
+        sec.setAttribute("aria-labelledby", aba.id);
+        sec.hidden = !ativo;
+        aba.addEventListener("click", () => {
+          grupoAtivo = g.rotulo;
+          abas.querySelectorAll("[role=tab]").forEach((t) => { const sim = t === aba; t.setAttribute("aria-selected", sim ? "true" : "false"); t.tabIndex = sim ? 0 : -1; });
+          paineis.forEach((p) => { p.hidden = p !== sec; });
+        });
+        abas.append(aba);
+        paineis.push(sec);
       });
-      $("#bestiario-grupos").replaceChildren(...grupos);
+      $("#bestiario-grupos").replaceChildren(abas, ...paineis);
       const alvo = $("#bestiario-ficha");
       alvo.replaceChildren();
       alvo.hidden = true;

@@ -96,6 +96,9 @@
     caixa.hidden = !amigos.length;
   }
 
+  const escolherModoGrupo = window.rpgSeletorDeModos ? rpgSeletorDeModos($("#grupo-modos"), $("#grupo")) : null;
+  let modoGrupoDecidido = false;
+
   async function carregar() {
     chipsConvite();
     const dados = await api("/api/grupos");
@@ -122,6 +125,11 @@
     const outras = dados.mesas.filter((m) => !noCartao.has(m.id));
     lista.replaceChildren(...outras.map(cartao));
     $("#grupo-vazio").hidden = outras.length > 0;
+    // Seletor "Abrir sala | Entrar com código | Minhas mesas" (UX5-04, L5): o número de mesas no segmento e,
+    // na primeira carga, uma mesa esperando você abre direto em "Minhas mesas".
+    $("#grupo-mesas-conta").textContent = outras.length ? String(outras.length) : "";
+    const esperando = outras.some((m) => m.meuEstado === "convidado" || (m.estado === "ativo" && m.suaVez));
+    if (escolherModoGrupo && !modoGrupoDecidido) { modoGrupoDecidido = true; if (esperando) escolherModoGrupo("mesas"); }
     const pendentes = dados.mesas.filter((m) => m.meuEstado === "convidado" || (m.estado === "ativo" && m.suaVez)).length;
     const cont = document.querySelector('[data-contador="grupo"]');
     if (cont) { cont.textContent = String(pendentes); cont.hidden = !pendentes; cont.dataset.urgente = "true"; }
@@ -512,42 +520,63 @@
     $("#grupo-preparo-texto").textContent = d.anfitriao
       ? aceitos.length + " de " + d.jogadores.length + " prontos. Comece quando o grupo estiver na call (mínimo " + d.minimo + " prontos)."
       : (eu && eu.estado === "convidado" ? "Escolha o herói que vai levar para entrar na mesa." : "Esperando o anfitrião começar a campanha.");
-    // Assentos: 2 a 6, cada um com o herói e "Pronto" ou "Escolhendo".
+    // Assentos (UX5-04, L6): grade 3×2 de avatares redondos com o nome e "Pronto" ou "Escolhendo". O toque no
+    // assento abre as ações daquela pessoa na folha (passar anfitrião, remover, adicionar amigo); o "+" do
+    // assento livre leva ao "Chamar o grupo" (só o anfitrião convida).
     const porAssento = new Map(d.jogadores.map((j) => [j.assento, j]));
     const assentos = [];
     for (let i = 0; i < (d.maxJogadores || 6); i++) {
       const j = porAssento.get(i);
       if (!j) {
-        assentos.push(el("li", { className: "saguao-assento vazio" }, [el("p", { className: "muted", textContent: "Assento livre" })]));
+        const livre = d.anfitriao
+          ? el("button", { type: "button", className: "saguao-assento-botao" }, [el("span", { className: "saguao-mais", textContent: "+" }), el("span", { className: "saguao-quem", textContent: "Convidar" })])
+          : el("div", { className: "saguao-assento-botao" }, [el("span", { className: "saguao-mais saguao-mais-vazio" }), el("span", { className: "saguao-quem muted", textContent: "Livre" })]);
+        if (d.anfitriao) {
+          livre.setAttribute("aria-label", "Assento livre: convidar alguém");
+          livre.addEventListener("click", () => {
+            const caixa = $("#saguao-convidar");
+            if (caixa.tagName === "DETAILS") caixa.open = true;
+            caixa.scrollIntoView({ block: "start", behavior: "smooth" });
+            const alvo = caixa.querySelector("#saguao-amigos button:not([disabled]), #saguao-nome");
+            if (alvo) alvo.focus({ preventScroll: true });
+          });
+        } else livre.setAttribute("aria-label", "Assento livre");
+        assentos.push(el("li", { className: "saguao-assento vazio" }, [livre]));
         continue;
       }
       const li = el("li", { className: "saguao-assento" + (j.estado === "aceito" ? " pronto" : "") + (j.voce ? " voce" : "") });
-      // Avatar do assento: pronto é verde; quem ainda escolhe o herói fica em âmbar.
-      if (window.rpgRetrato && rpgRetrato.avatar) {
-        li.append(rpgRetrato.avatar(j.estado === "aceito" ? { nome: j.nome, retrato: j.retrato, racaId: j.racaId, corpo: j.corpo } : null,
-          j.estado === "aceito" ? "online" : "ocupado"));
-      }
-      li.append(
-        el("p", { className: "saguao-quem" }, [el("strong", { textContent: j.usuario }), document.createTextNode(j.anfitriao ? " · anfitrião" : (j.voce ? " · você" : ""))]),
-        el("p", { className: "muted", textContent: j.estado === "aceito" ? (j.nome + (j.classe ? " · " + j.classe : "")) : "Escolhendo herói…" }),
-        el("p", { className: "saguao-estado", textContent: j.estado === "aceito" ? "Pronto" : "Escolhendo" }));
-      const botoes = el("div", { className: "saguao-botoes" });
+      const acoes = [];
       if (d.anfitriao && !j.voce) {
-        if (j.estado === "aceito") botoes.append(botao("Passar anfitrião", () => acao(async () => {
+        if (j.estado === "aceito") acoes.push(botao("Passar anfitrião", () => acao(async () => {
           const ok = await rpgConfirmar({ titulo: "Passar o papel de anfitrião?", texto: j.usuario + " passa a começar a campanha, convidar e remover.",
             confirmar: "Passar", cancelar: "Voltar" });
-          if (ok) aplicar(await post("/anfitriao", { usuario: j.usuario }));
+          if (ok) { if (window.rpgFolha) rpgFolha.fechar(); aplicar(await post("/anfitriao", { usuario: j.usuario })); }
         }), "botao-secundario"));
-        botoes.append(botao("Remover", () => acao(async () => {
+        acoes.push(botao("Remover", () => acao(async () => {
           const ok = await rpgConfirmar({ titulo: "Remover " + j.usuario + " da sala?", texto: "A pessoa sai da sala e não entra de novo pelo mesmo código.",
             confirmar: "Remover", cancelar: "Voltar" });
-          if (ok) aplicar(await post("/remover", { usuario: j.usuario }));
+          if (ok) { if (window.rpgFolha) rpgFolha.fechar(); aplicar(await post("/remover", { usuario: j.usuario })); }
         }), "botao-secundario"));
       }
-      if (!j.voce && window.rpgAmigos && j.relacao !== "amigo" && j.relacao !== "bloqueado") {
-        botoes.append(rpgAmigos.botaoAdicionar(j.usuario, j.relacao, recarregar));
+      if (!j.voce && window.rpgAmigos && j.relacao !== "amigo" && j.relacao !== "bloqueado") acoes.push(rpgAmigos.botaoAdicionar(j.usuario, j.relacao, recarregar));
+      const heroi = j.estado === "aceito" ? (j.nome + (j.classe ? " · " + j.classe : "")) : "Escolhendo herói…";
+      const papel = j.anfitriao ? "anfitrião" : (j.voce ? "você" : "");
+      const cartao = el(acoes.length ? "button" : "div", { className: "saguao-assento-botao" }, [
+        // Avatar do assento: pronto é verde; quem ainda escolhe o herói fica em âmbar.
+        window.rpgRetrato && rpgRetrato.avatar ? rpgRetrato.avatar(j.estado === "aceito" ? { nome: j.nome, retrato: j.retrato, racaId: j.racaId, corpo: j.corpo } : null,
+          j.estado === "aceito" ? "online" : "ocupado") : null,
+        el("span", { className: "saguao-quem" }, [el("strong", { textContent: j.usuario })]),
+        el("span", { className: "saguao-estado", textContent: (j.estado === "aceito" ? "Pronto" : "Escolhendo") + (papel ? " · " + papel : "") }),
+      ]);
+      cartao.title = heroi;
+      if (acoes.length) {
+        cartao.type = "button";
+        cartao.setAttribute("aria-haspopup", "dialog");
+        cartao.setAttribute("aria-label", j.usuario + ", " + heroi + (papel ? ", " + papel : "") + ": ver ações");
+        cartao.addEventListener("click", () => rpgFolha.abrir({ titulo: j.usuario, subtitulo: heroi + (papel ? " · " + papel : ""),
+          corpo: [el("div", { className: "saguao-botoes" }, acoes)], classe: "folha-assento" }));
       }
-      if (botoes.childNodes.length) li.append(botoes);
+      li.append(cartao);
       assentos.push(li);
     }
     $("#saguao-assentos").replaceChildren(...assentos);
@@ -643,6 +672,10 @@
       m.sistema ? [el("em", { textContent: m.texto })] : [el("strong", { textContent: m.usuario + ": " }), el("span", { textContent: m.texto })])));
     if (!(d.chat || []).length) lista.append(el("li", { className: "muted saguao-msg", textContent: "Ninguém falou ainda. Diga oi para o grupo." }));
     if (noFim || ultima) lista.scrollTop = lista.scrollHeight;
+    // A conversa fica numa gaveta (L6); o número de mensagens aparece na alça.
+    const conta = $("#saguao-chat-conta");
+    const n = (d.chat || []).filter((m) => !m.sistema).length;
+    if (conta) conta.textContent = n ? String(n) : "";
   }
 
   // Fim da campanha: "Adicionar amigo" para quem jogou junto e ainda não é amigo.

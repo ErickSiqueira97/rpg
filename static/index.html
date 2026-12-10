@@ -273,7 +273,16 @@
     </div>
     <div role="tabpanel" id="tela-duelos" class="lobby-tela" aria-labelledby="tela-tab-duelos" hidden>
     <h2 id="sec-duelos" class="visually-hidden">Duelos</h2>
-    <section id="duelos" aria-label="Duelos entre jogadores">
+    <section id="duelos" aria-label="Duelos entre jogadores" data-modo="amistoso">
+      <section id="duelos-agora" class="duelos-agora" aria-labelledby="duelos-agora-titulo" hidden>
+        <h3 id="duelos-agora-titulo">Sua vez e convites</h3>
+        <ul id="duelos-agora-lista" class="faixa-rolante" aria-label="Duelos esperando você"></ul>
+      </section>
+      <div id="duelos-modos" class="segmentado duelos-modos" role="tablist" aria-label="Modos de duelo">
+        <button type="button" role="tab" id="duelos-modo-amistoso" data-modo="amistoso" aria-controls="desafio-form" aria-selected="true">Amistoso</button>
+        <button type="button" role="tab" id="duelos-modo-ranqueada" data-modo="ranqueada" aria-controls="ranqueada" aria-selected="false" tabindex="-1">Ranqueada</button>
+        <button type="button" role="tab" id="duelos-modo-treino" data-modo="treino" aria-controls="treino" aria-selected="false" tabindex="-1">Treino</button>
+      </div>
       <div class="duelos-acoes">
         <form id="desafio-form" class="duelo-cartao">
           <h3>Desafiar um jogador</h3>
@@ -306,8 +315,11 @@
             <button type="button" id="ranqueada-entrar">Entrar na fila</button>
           </div>
           <button type="button" id="ranqueada-sair" hidden>Sair da fila</button>
-          <h4>Ranking da temporada</h4>
-          <ol id="ranqueada-ranking"></ol>
+          <h4>Ranking da temporada <small class="muted">Top 10</small></h4>
+          <table id="ranqueada-ranking" class="ranking-top">
+            <thead><tr><th scope="col">#</th><th scope="col">Jogador</th><th scope="col">Divisão</th><th scope="col">Gemas</th></tr></thead>
+            <tbody></tbody>
+          </table>
         </section>
         <section id="treino" class="duelo-cartao treino-cartao" aria-labelledby="treino-titulo">
           <h3 id="treino-titulo">Treino contra bot</h3>
@@ -355,12 +367,17 @@
     </div>
     <div role="tabpanel" id="tela-grupo" class="lobby-tela" aria-labelledby="tela-tab-grupo" hidden>
     <h2 id="sec-grupo" class="visually-hidden">Campanha em grupo</h2>
-    <section id="grupo" aria-label="Campanhas em grupo">
+    <section id="grupo" aria-label="Campanhas em grupo" data-modo="abrir">
       <details class="regra-curta">
         <summary>De 2 a 6 heróis na mesma história, ao vivo <span class="regra-curta-icone" aria-hidden="true">?</span><span class="visually-hidden">: como funciona</span></summary>
         <p>Cada um escreve a ação e marca pronto; quando todos estão prontos, o mestre rola os dados de cada um e narra a rodada.</p>
       </details>
       <div id="grupo-discord" class="grupo-discord" hidden></div>
+      <div id="grupo-modos" class="segmentado grupo-modos" role="tablist" aria-label="Campanha">
+        <button type="button" role="tab" id="grupo-modo-abrir" data-modo="abrir" aria-controls="grupo-form" aria-selected="true">Abrir sala</button>
+        <button type="button" role="tab" id="grupo-modo-codigo" data-modo="codigo" aria-controls="amigos-codigo-form" aria-selected="false" tabindex="-1">Entrar com código</button>
+        <button type="button" role="tab" id="grupo-modo-mesas" data-modo="mesas" aria-controls="grupo-mesas" aria-selected="false" tabindex="-1">Minhas mesas <small class="segmentado-conta" id="grupo-mesas-conta"></small></button>
+      </div>
       <div class="duelos-acoes">
         <form id="grupo-form" class="duelo-cartao" novalidate>
           <h3>Abrir uma sala</h3>
@@ -379,9 +396,11 @@
             <input id="amigos-codigo" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ex.: KRTWMA" required>
             <button type="submit">Entrar na sala</button>
           </form>
-          <h3>Suas mesas</h3>
-          <ul id="grupo-lista" class="duelos-lista"></ul>
-          <p id="grupo-vazio" class="muted">Nenhuma mesa ainda. Abra uma e chame o grupo.</p>
+          <section id="grupo-mesas" class="grupo-mesas" aria-labelledby="grupo-mesas-titulo">
+            <h3 id="grupo-mesas-titulo">Suas mesas</h3>
+            <ul id="grupo-lista" class="duelos-lista"></ul>
+            <p id="grupo-vazio" class="muted">Nenhuma mesa ainda. Abra uma e chame o grupo.</p>
+          </section>
         </div>
       </div>
     </section>
@@ -867,15 +886,15 @@
               <button type="submit" id="grupo-convidar" class="botao-secundario">Convidar</button>
             </form>
           </section>
-          <section class="saguao-chat" aria-labelledby="saguao-chat-titulo">
-            <h3 id="saguao-chat-titulo">Conversa da sala</h3>
+          <details class="saguao-chat gaveta" id="saguao-chat">
+            <summary><h3 id="saguao-chat-titulo">Conversa da sala</h3> <span id="saguao-chat-conta" class="segmentado-conta"></span></summary>
             <ol id="saguao-chat-lista" class="saguao-chat-lista" aria-live="polite"></ol>
             <form id="saguao-chat-form" class="saguao-linha">
               <label for="saguao-chat-texto" class="visually-hidden">Mensagem</label>
               <input id="saguao-chat-texto" maxlength="300" autocomplete="off" placeholder="Escreva para a sala (até 300 letras)">
               <button type="submit">Enviar</button>
             </form>
-          </section>
+          </details>
         </div>
         <div id="grupo-sozinho" class="grupo-sozinho" role="status" hidden>
           <p>Os outros jogadores saíram. Você pode encerrar a campanha aqui ou continuar sozinho: a mesa segue a cada ação sua.</p>
@@ -1031,8 +1050,8 @@
       <button type="button" role="tab" id="perfil-tab-editar" aria-controls="perfil-editar" aria-selected="false">Editar perfil</button>
     </div>
     <div role="tabpanel" id="perfil-painel-ver" aria-labelledby="perfil-tab-ver">
-    <section><h3>Registro</h3><dl id="perfil-estatisticas" class="perfil-numeros"></dl></section>
-    <section><h3>Conquistas <small id="perfil-conquistas-conta" class="perfil-conquistas-conta"></small></h3><ul id="perfil-conquistas" class="conquistas medalhas"></ul></section>
+    <section><h3>Registro</h3><dl id="perfil-estatisticas" class="stat-tiles"></dl></section>
+    <section><h3>Conquistas <small id="perfil-conquistas-conta" class="perfil-conquistas-conta"></small></h3><ul id="perfil-conquistas" class="medalhas-grade"></ul></section>
     <section><h3>Personagens</h3><ul id="perfil-personagens" class="perfil-personagens"></ul></section>
     </div>
     <section id="perfil-bestiario" role="tabpanel" aria-labelledby="perfil-tab-bestiario" class="bestiario" hidden>
@@ -1063,7 +1082,7 @@
       </div>
       <button type="button" id="pp-fechar" class="fechar-x" aria-label="Fechar perfil do herói">×</button>
     </header>
-    <section><h3>Registro</h3><dl id="pp-estatisticas" class="perfil-numeros"></dl></section>
+    <section><h3>Registro</h3><dl id="pp-estatisticas" class="stat-tiles"></dl></section>
     <section id="pp-cronica-secao" hidden><h3>Crônica da Guilda</h3><ul id="pp-cronica"></ul></section>
   </dialog>
   <dialog id="ficha-aventura" class="sheet-drawer gravura" aria-labelledby="ficha-aventura-titulo">
@@ -1162,6 +1181,7 @@
   </footer>
   <script src="/static/foco-modal.js?v=1"></script>
   <script src="/static/confirmar.js?v=3"></script>
+  <script src="/static/folha.js?v=1"></script>
   <script src="/static/celebrar.js?v=2"></script>
   <script src="/static/arte-ia.js?v=8"></script>
   <script src="/static/arte.js?v=6"></script>

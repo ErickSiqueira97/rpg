@@ -282,6 +282,8 @@
     const texto = rico("tec-carta-resumo", resumo(t));
     const fora = html("span", "tec-carta-corpo");
     fora.append(nome, chips(t), texto);
+    // UX5-04 (L4): na grade densa do celular o selo some e o estado aparece numa linha sob o nome.
+    fora.dataset.estado = lado.querySelector(".tec-estado").textContent;
     b.append(topo, fora);
     return b;
   }
@@ -720,7 +722,13 @@
       lista.append(li);
     });
     if (!lista.childElementCount) sec.append(html("p", "tec-aviso", "Nenhum mestre por perto."));
-    else sec.append(lista);
+    else {
+      // UX5-04 (L4): os mestres ficam num carrossel; o cabeçalho diz quantos são.
+      lista.setAttribute("aria-label", "Mestres, role para o lado");
+      lista.tabIndex = 0;
+      titulo.append(" ", html("span", "tec-mestres-conta", "· " + lista.childElementCount));
+      sec.append(lista);
+    }
     return sec;
   }
   // Fontes de Poder, Chamado do Poço e Habilidades: saem da lista de técnicas e moram aqui, sem perder texto.
