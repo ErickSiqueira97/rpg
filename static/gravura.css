@@ -31,6 +31,8 @@
 /* Tamanho mínimo do texto secundário: 14 px no computador, 13 px no celular. */
 :root { --fs-min: 0.875rem; }
 @media (max-width: 47.99rem) { :root { --fs-min: 0.8125rem; } }
+/* Título de seção: o "Seus heróis" da coluna dos heróis (igual em Mochila, Missão e Técnicas) e o título dos fólios. */
+:root { --fs-titulo-secao: 1.45rem; }
 
 /* Papel à luz de vela: mesmo desenho, contraste invertido para o modo escuro. */
 @media (prefers-color-scheme: dark) {
@@ -139,7 +141,7 @@ body > footer { font-size: var(--fs-min); border-top: 1px solid var(--filete); m
   gap: 0.6rem;
   margin: 0 0 0.25rem;
   padding: 0;
-  font: 400 1.45rem/1.2 var(--titulo);
+  font: 400 var(--fs-titulo-secao)/1.2 var(--titulo);
   color: var(--tinta);
 }
 .gravura .numeral {
