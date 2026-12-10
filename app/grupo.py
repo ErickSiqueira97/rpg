@@ -254,7 +254,7 @@ class GrupoService:
             # Guilda: cada membro precisa do rank mínimo da campanha (herói antigo não perde acesso).
             from app.guilda import acesso
 
-            ac = acesso(ficha.sheet or {}, campanha.rank_minimo, attributes=ficha.attributes)
+            ac = acesso(ficha.sheet or {}, campanha.rank_minimo, attributes=ficha.attributes, alvo="campanha")
             if not ac["liberada"]:
                 raise GrupoErro(409, "rank_insuficiente", ac["motivo"])
         return ficha

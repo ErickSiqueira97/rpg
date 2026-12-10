@@ -1,7 +1,7 @@
 // UX5-01 (auditoria de UX de 09/12/2026): confere num Chrome de verdade, em 360×740, 390×844, 1440×900 e 1920×1080:
 //   1. Saga e Aventuras vazias (conta sem herói): arte + frase + "Criar herói", que abre a criação.
 //   2. Campanha com herói sem rank: nenhum cartão "Disponível" com "Abrir sala" que o servidor recusaria;
-//      o Corvo-Marinho fica "Bloqueada", com cadeado, "Rank E exigido" e "Ir à Prova", que abre a Prova.
+//      o Corvo-Marinho fica "Bloqueada", com cadeado e "Rank E exigido"; um aviso único no topo traz "Ir à Prova".
 //   3. A linha de status não vaza: a mensagem da Campanha some ao trocar de aba e ao abrir a missão.
 //   4. Aventuras vazia com herói: "Ver missões" abre Herói → Missão.
 //   5. Loja → Visuais sem Diamantes: o botão é "Faltam N ◆" desligado; o Pro não promete "turnos sem teto".
@@ -79,8 +79,13 @@ for (const [w, h] of TAMANHOS) {
   ok(cartas.length > 0 && cartas.every((c) => c.status === "bloqueada" && !c.botoes.includes("Abrir sala")),
     `${tam} Campanha sem rank: ${cartas.length} cartões, todos bloqueados e sem "Abrir sala"`);
   const corvo = cartas.find((c) => /Corvo-Marinho/.test(c.titulo));
-  ok(corvo && corvo.cadeado && corvo.trava === "Rank E exigido" && corvo.botoes[0] === "Ir à Prova",
+  ok(corvo && corvo.cadeado && corvo.trava === "Rank E exigido" && !corvo.botoes.includes("Ir à Prova"),
     `${tam} Corvo-Marinho: ${corvo && corvo.trava} · ${corvo && corvo.botoes.join(" + ")}`);
+  // Reteste 10/12: um aviso só no topo, como na Missão.
+  const aviso = await p.evaluate(() => { const a = document.querySelector("#tela-grupo .aviso-prova[data-de='grupo-catalogo']");
+    return a && a.checkVisibility() ? { texto: a.querySelector("p").textContent, botao: a.querySelector("button").textContent } : null; });
+  ok(aviso && /^Faça a Prova da Guilda para liberar \d+ campanhas?\.$/.test(aviso.texto) && aviso.botao === "Ir à Prova",
+    `${tam} Campanha: aviso único "${aviso && aviso.texto}" + "${aviso && aviso.botao}"`);
   // Leva o Corvo-Marinho ao centro (bolinha) e tira o print.
   await p.evaluate((t) => { const itens = [...document.querySelectorAll("#grupo-catalogo .carrossel-item")];
     const i = itens.findIndex((it) => it.querySelector(".carta-titulo").textContent === t);
@@ -98,9 +103,8 @@ for (const [w, h] of TAMANHOS) {
   ok(await p.evaluate(() => document.querySelector("#status").textContent === "Mensagem da aba Duelos."), `${tam} status da própria aba continua`);
   await aba(p, "grupo");
 
-  // "Ir à Prova" do cartão abre Herói → Missão no cartão da Prova.
-  await p.evaluate((t) => { const c = [...document.querySelectorAll("#grupo-catalogo .carta-carrossel")].find((x) => x.querySelector(".carta-titulo").textContent === t);
-    c.querySelector(".carta-acoes button").click(); }, corvo ? corvo.titulo : "");
+  // "Ir à Prova" do aviso abre Herói → Missão no cartão da Prova.
+  await p.evaluate(() => document.querySelector("#tela-grupo .aviso-prova[data-de='grupo-catalogo'] button").click());
   await p.waitForSelector("#prep-catalogo .carrossel-item[data-atual]");
   await p.waitForTimeout(700);
   const prova = await p.evaluate(() => document.querySelector("#prep-catalogo .carrossel-item[data-atual] .carta-titulo").textContent);
