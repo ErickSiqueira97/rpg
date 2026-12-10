@@ -4,7 +4,8 @@
 //   2. celular (360×740 e 390×844, modo Treino): "Treinar (com XP)" e "Arena (sem XP)" lado a lado, cada um com
 //      pelo menos 44 px de altura; a diferença é uma linha curta ("Arena não dá XP") com um "?" que abre o texto
 //      inteiro, e os dois botões continuam descritos por ele (aria-describedby);
-//   3. nenhum tamanho rola na horizontal.
+//   3. nenhum tamanho rola na horizontal;
+//   4. (polimento, reteste 14c5fb7) no computador cada cartão tem a altura do próprio conteúdo, sem vão interno.
 //   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
 //   npm i playwright-core  (numa pasta fora do repositório)  e  CHROME=/caminho/do/chrome
 //   node scripts/ux/checar-duelos.mjs [pasta-de-capturas]
@@ -69,6 +70,19 @@ for (const [w, h] of [[360, 740], [390, 844], [1440, 900], [1920, 1080]]) {
     const linha = d && r && t && Math.abs(d.y - r.y) < 2 && Math.abs(r.y - t.y) < 2 && d.x < r.x && r.x < t.x;
     ok(linha, `${tam} Desafiar, Ranqueada e Treino em 3 colunas, nessa ordem`);
     ok(m.telas <= 1.15, `${tam} Duelos cabe em até 1,15 tela (${m.telas.toFixed(2)})`);
+    // Polimento (reteste 14c5fb7): nenhum cartão esticado com vão por dentro ("Desafiar" tinha ~45% vazio).
+    const vazios = await p.evaluate(() => ["#desafio-form", "#ranqueada", "#treino"].map((sel) => {
+      // Maior faixa vertical sem nada dentro do cartão (entre dois blocos ou no fim), em fração da altura dele.
+      const c = document.querySelector(sel), rc = c.getBoundingClientRect(), cs = getComputedStyle(c);
+      const caixas = [...c.querySelectorAll("h3, h4, p, label, input, select, button, table, li, summary, span, strong")]
+        .filter((e) => e.checkVisibility()).map((e) => e.getBoundingClientRect()).filter((r) => r.height > 0)
+        .map((r) => [r.top, r.bottom]).sort((a, b) => a[0] - b[0]);
+      let fim = rc.top + parseFloat(cs.paddingTop), maior = 0;
+      for (const [t, b] of caixas) { maior = Math.max(maior, t - fim); fim = Math.max(fim, b); }
+      maior = Math.max(maior, rc.bottom - parseFloat(cs.paddingBottom) - fim);
+      return maior / rc.height;
+    }));
+    ok(vazios.every((v) => v <= 0.15), `${tam} cartões com a altura do conteúdo (vão interno: ${vazios.map((v) => Math.round(v * 100) + "%").join(", ")}; meta ≤ 15%)`);
   }
   ok(m.dentro && /Treinar dá XP/.test(m.texto) && /Arena não dá XP/.test(m.texto) && m.desc.every((x) => x === "treino-diferenca"),
     `${tam} o texto inteiro fica no "?" e descreve os dois botões`);

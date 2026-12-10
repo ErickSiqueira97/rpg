@@ -2596,3 +2596,14 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
    fica embaixo do CTA. */
 html:has(#lobby:not([hidden]) #hub:not([hidden]) #hub-tab-missao[aria-selected="true"]) { scroll-padding-bottom: calc(var(--barra-baixo, 0px) + 6rem); }
 #lobby #hub-painel-missao #prep-catalogo { scroll-margin-bottom: calc(var(--barra-baixo, 0px) + 6rem); }
+
+/* =====================================================================
+   Reteste do staging (14c5fb7) · polimentos — Duelos com a altura do conteúdo
+   ===================================================================== */
+/* Nas 3 colunas do computador, "Desafiar um jogador" ficava com ~45% vazio esticado até a altura do Treino. Cada
+   cartão fica com a altura do próprio conteúdo. Entre 52 e 75rem (Treino na linha inteira) nada muda. */
+@media (min-width: 75rem) {
+  #lobby #duelos .duelos-acoes { align-items: start; }
+  /* Sem a altura igualada, o margin-top:auto dos "Adversários recentes" vira 0 e o filete colava no botão. */
+  #lobby #duelos .desafio-recentes { margin-top: 1.25rem; }
+}
