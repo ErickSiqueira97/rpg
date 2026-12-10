@@ -17,6 +17,10 @@ Teste do disfarce: não há estação de metrô, feiticeiro de venda nos olhos, 
 Teste do disfarce: não há anões, ladrão contratado, anel, reis de capa vermelha nem exército de milhares. É uma vila
 de mineiros do Cinzário, o tesouro é um veio de prata que canta e quem dorme nele é uma serpe de cinza que só quer
 voltar a dormir.
+- O Viveiro que Apagou o Vale: as criaturas mágicas que fogem do jardim de quem as cuida e precisam ser recolhidas
+  sem machucar; e o nobre de terra estrangeira que prende um vale inteiro numa estação parada por causa de um luto.
+Teste do disfarce: não há maleta com bichos, cidade grande, castelo de vampiro nem caçadores de monstros. É um vale
+da Aquarela, os bichos foram pintados vivos por um mestre-pintor e o conde quer só um outono que não acabe.
 """
 
 from __future__ import annotations
@@ -382,4 +386,125 @@ SERPE = CampanhaGrupo(
     ),
 )
 
-GRUPO_C10: tuple[CampanhaGrupo, ...] = (SONO, FEIRA, SERPE)
+_PREMISSA_VIVEIRO = (
+    "No Vale do Anil, na Aquarela, o mestre-pintor Florêncio Ocre guarda num viveiro de vidro as criaturas que pintou "
+    "vivas: pássaros de aquarela, lagartos de tinta e um pavão que come luz. Há uma semana o viveiro amanheceu aberto, "
+    "os lampiões do vale se apagaram e a tarde de outono não passa: as folhas ficam no ar sem cair. Segredo até as "
+    "pistas: a aprendiz Ceci Anil abriu o viveiro a pedido de um visitante de casaca vermelha, o Conde Vermelhão do "
+    "Cinzário, que prometeu ensinar a ela a cor que não desbota; o conde usa as cores das criaturas para pintar o "
+    "vale num outono parado, o mesmo em que perdeu a esposa."
+)
+
+VIVEIRO_1 = MissionScript(
+    id="grupo-viveiro-1",
+    kind="missao",
+    title="O Viveiro que Apagou o Vale · Noite I: As gaiolas abertas",
+    place="Vila do Vale do Anil, na Aquarela",
+    objective="Recolher as criaturas pintadas que fugiram, descobrir quem abriu o viveiro e decidir o destino das criaturas.",
+    beats=(
+        _PREMISSA_VIVEIRO + " O grupo chega ao vale no fim da tarde que não termina, com folhas paradas no ar e lampiões apagados.",
+        "As frentes acontecem ao mesmo tempo: o Viveiro de Vidro, a Rua das Tintas, o Moinho de Pigmento e o Ateliê do Mestre, onde o pavão se escondeu.",
+        "As criaturas pintadas não são más: assustam, mordem e fogem. Quem as recolhe sem machucar ganha a ajuda do mestre-pintor.",
+        "A aprendiz de mãos manchadas de anil sabe quem abriu o viveiro e tem vergonha de contar (NPC com segredo).",
+        "No Ateliê do Mestre, o Pavão de Tinta Escura, um pavão do tamanho de uma carroça que engoliu a luz dos lampiões, abre a cauda e deixa a sala no escuro. Pode ser enfrentado, atraído de volta para a gaiola com um lampião aceso ou acalmado pintando nele a cor que falta.",
+        "O desfecho é uma decisão de grupo sobre o destino das criaturas: prendê-las de volta no viveiro, soltá-las no vale para sempre, levá-las para a Guilda cuidar ou deixar a aprendiz decidir.",
+    ),
+    span="cerca de 8 a 10 rodadas",
+    recommended_level=4,
+    final_enemy=("pavao_tinta_escura", "Pavão de Tinta Escura", 26, 13),
+    final_enemy_stats=(("ataque", 4), ("dado", 6), ("qtdDados", 1), ("danoMod", 2), ("tipoDano", "cortante")),
+    markers=(
+        ("aprendizDescoberta", "Quem abriu o viveiro descoberto", "narrativo"),
+        ("pavaoSuperado", "Pavão de Tinta Escura superado", "inimigo"),
+        ("destinoDasCriaturas", "Destino das criaturas pintadas decidido", "final"),
+    ),
+    ambiente=(("luz", "penumbra"), ("cobertura", "parcial")),
+    atores=(
+        {
+            "id": "aprendiz",
+            "perfil": "civil",
+            "nomePublico": "a aprendiz de mãos manchadas de anil",
+            "referencia": "aprendiz",
+            "nomeReal": "Ceci Anil, que abriu o viveiro",
+            "identidade": "aprendiz do mestre-pintor; abriu o viveiro de noite porque um visitante de casaca vermelha prometeu ensinar a ela a cor que não desbota",
+            "segredo": "o visitante levou um pote com a cor de cada criatura que fugiu e foi para o solar no alto do vale",
+            "termos": ["casaca vermelha", "cor que nao desbota", "viveiro aberto"],
+            "locais": ["viveiro", "tintas", "moinho", "atelie"],
+            "pistasParaIdentificar": 3,
+            "marcoAoIdentificar": "aprendizDescoberta",
+            "pistas": [
+                {"id": "trinco", "metodo": "investigar", "cd": 12, "peso": 2,
+                 "texto": "O trinco do viveiro foi aberto por dentro, com a chave pequena que fica pendurada no ateliê, e tem anil na alça."},
+                {"id": "maos", "metodo": "observar", "cd": 11, "peso": 1,
+                 "texto": "A aprendiz esconde as mãos nos bolsos; o anil nelas é igual ao do trinco, e ela não olha para o viveiro."},
+                {"id": "promessa", "metodo": "conversar", "cd": 12, "peso": 1,
+                 "texto": "Perguntada sobre a noite em que o viveiro abriu, a aprendiz pergunta se existe mesmo uma cor que não desbota."},
+                {"id": "pegadas", "metodo": "arredores", "cd": 11, "peso": 1,
+                 "texto": "Na lama do caminho, pegadas de botas finas sobem para o solar, e em cada uma há uma gota de tinta de uma cor diferente."},
+            ],
+        },
+    ),
+    abertura=("Abra a primeira noite na vila do Vale do Anil, com as folhas paradas no ar, os lampiões apagados e um "
+              "pássaro de aquarela pousado no ombro de um dos heróis. Apresente cada herói pelo nome e peça que "
+              "escolham a frente de cada um."),
+)
+
+VIVEIRO_2 = MissionScript(
+    id="grupo-viveiro-2",
+    kind="missao",
+    title="O Viveiro que Apagou o Vale · Noite II: O outono que não cai",
+    place="Solar do alto do Vale do Anil",
+    objective="Subir até o solar pelo bosque parado, enfrentar o Conde Vermelhão e decidir o destino do quadro do outono.",
+    beats=(
+        _PREMISSA_VIVEIRO + " Segunda noite: as cores das criaturas estão no solar do alto do vale, num quadro enorme do outono que o conde não termina nunca.",
+        "As frentes acontecem ao mesmo tempo: o Bosque Parado, a Ponte das Folhas, a Estrada do Solar e o Salão do Quadro.",
+        "A cada rodada o Conde Vermelhão pinta uma folha no quadro e uma folha andante se solta do bosque para barrar o caminho. Quem segura a Ponte das Folhas mantém aberta a subida para o solar.",
+        "O conde não quer machucar ninguém, quer que a tarde em que a esposa dele ainda estava viva não termine. Pode ser enfrentado, convencido a pintar a primavera seguinte ou deixado sem o pincel de cor que não desbota.",
+        "O desfecho é uma decisão de grupo sobre o destino do quadro do outono: rasgá-lo e deixar o inverno chegar, levá-lo para o ateliê do mestre-pintor, deixá-lo com o conde num quarto fechado ou pendurá-lo na praça da vila.",
+    ),
+    span="cerca de 8 a 10 rodadas",
+    recommended_level=5,
+    final_enemy=("conde_vermelhao", "Conde Vermelhão", 24, 14),
+    final_enemy_stats=(("ataque", 4), ("dado", 6), ("qtdDados", 2), ("danoMod", 2), ("tipoDano", "psiquico")),
+    markers=(
+        ("solarAlcancado", "O solar do alto do vale alcançado", "narrativo"),
+        ("condeSuperado", "Conde Vermelhão superado", "inimigo"),
+        ("destinoDoQuadro", "Destino do quadro do outono decidido", "final"),
+    ),
+    ambiente=(("luz", "penumbra"), ("cobertura", "parcial")),
+    abertura=("Abra a segunda noite na trilha do bosque parado, com folhas vermelhas presas no ar como num quadro e as "
+              "janelas do solar acesas lá no alto. Apresente cada herói pelo nome e peça que escolham a frente de cada um."),
+)
+
+_FOLHA_ANDANTE = {"nome": "Folha andante", "vida": 7, "ca": 12, "ataque": 3, "dado": 6, "danoMod": 1,
+                  "tipoDano": "cortante", "chamada": "uma folha andante",
+                  "anuncio": "O conde pinta mais uma folha: uma folha andante se solta do bosque {onde}."}
+_LAGARTO_TINTA = {"nome": "Lagarto de tinta", "vida": 9, "ca": 12, "ataque": 3, "dado": 6, "danoMod": 1,
+                  "tipoDano": "perfurante"}
+
+VIVEIRO = CampanhaGrupo(
+    id="grupo-viveiro-apagou-vale",
+    title="O Viveiro que Apagou o Vale",
+    place="Aquarela",
+    objective="As criaturas pintadas fugiram do viveiro, os lampiões apagaram e o outono não passa. Recolham os bichos sem machucar e subam até quem parou a estação.",
+    span="2 noites (uma sessão cada), 8 a 10 rodadas por noite",
+    recommended_level=4,
+    rank_minimo="D",
+    minimo=2,
+    recompensa_item="lume_do_viveiro",
+    resumo_atos=("As gaiolas abertas", "O outono que não cai"),
+    atos=(
+        AtoGrupo(VIVEIRO_1, frentes=(("viveiro", "Viveiro de Vidro"), ("tintas", "Rua das Tintas"),
+                                     ("moinho", "Moinho de Pigmento"), ("atelie", "Ateliê do Mestre")),
+                 final_frente="atelie",
+                 inimigos_frente=tuple({**_LAGARTO_TINTA, "frente": f, "id": f"lagarto_tinta_{f}"}
+                                       for f in ("tintas", "moinho"))),
+        AtoGrupo(VIVEIRO_2, frentes=(("bosque", "Bosque Parado"), ("ponte", "Ponte das Folhas"),
+                                     ("estrada", "Estrada do Solar"), ("salao", "Salão do Quadro")),
+                 final_frente="salao", final_invocador=True, invocado=_FOLHA_ANDANTE,
+                 inimigos_frente=tuple({**_LAGARTO_TINTA, "frente": f, "id": f"lagarto_tinta_{f}"}
+                                       for f in ("bosque", "estrada"))),
+    ),
+)
+
+GRUPO_C10: tuple[CampanhaGrupo, ...] = (SONO, FEIRA, SERPE, VIVEIRO)

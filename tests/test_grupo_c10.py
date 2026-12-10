@@ -11,6 +11,7 @@ GRUPO_C10 = {
     "grupo-caravana-sono-lento": ("B", 10, 2, "cobertor_do_despertar", "Guardião do Primeiro Sono", 58),
     "grupo-feira-virou-pedra": ("C", 7, 2, "sininho_do_sineiro", "Mascarado da Caixa", 40),
     "grupo-serpe-debaixo-da-prata": ("A", 13, 2, "segundo_livro_de_benedita", "Guarda de Prata Viva", 76),
+    "grupo-viveiro-apagou-vale": ("D", 4, 2, "lume_do_viveiro", "Pavão de Tinta Escura", 26),
 }
 
 

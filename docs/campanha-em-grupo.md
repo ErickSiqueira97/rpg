@@ -36,6 +36,7 @@ Mesa de **2 a 6 heróis** na mesma história, para jogar junto na call do Discor
 | A Caravana do Sono Lento | B | 10 | 2 | Senhora do Sono Fundo (chama um sonâmbulo por rodada) | Cobertor do Despertar |
 | A Feira que Virou Pedra | C | 7 | 2 | Mão do Sino (faz uma estátua andar por rodada) | Sininho do Sineiro |
 | A Serpe Debaixo da Prata | A | 13 | 2 | Serpe de Cinza (solta uma cria de brasa por rodada) | Segundo Livro de Benedita |
+| O Viveiro que Apagou o Vale | D | 4 | 2 | Conde Vermelhão (solta uma folha andante por rodada) | Lume do Viveiro |
 
 ### O Leilão da Casa Ponteiro (Fase C5)
 
@@ -92,6 +93,14 @@ Terceira campanha em grupo da Fase C10 (`app/grupo_c10.py`). Fontes misturadas: 
 - **Noite I, O veio que respira (nível 13):** frentes Galeria Alta, Poço do Elevador, Sala dos Livros e Veio Cantante. A contadora guarda o segundo livro de contas (NPC com segredo). Chefe: a Guarda de Prata Viva. Decisão: destino do segundo livro.
 - **Noite II, O passo das três fogueiras (nível 14):** frentes Boca da Mina, Ponte de Corda, Garganta do Carvoeiro e Ninho da Serpe. A Serpe de Cinza solta uma cria de brasa por rodada. Decisão: destino do Veio Cantante.
 - **Recompensa:** Segundo Livro de Benedita (raro, só de história).
+
+### O Viveiro que Apagou o Vale (Fase C10)
+
+Quarta campanha em grupo da Fase C10 (`app/grupo_c10.py`). Fontes misturadas: as criaturas mágicas que fogem do jardim de quem as cuida e precisam ser recolhidas sem machucar; e o nobre estrangeiro que prende um vale numa estação parada por causa de um luto.
+
+- **Noite I, As gaiolas abertas (nível 4):** frentes Viveiro de Vidro, Rua das Tintas, Moinho de Pigmento e Ateliê do Mestre. A aprendiz abriu o viveiro (NPC com segredo). Chefe: o Pavão de Tinta Escura. Decisão: destino das criaturas pintadas.
+- **Noite II, O outono que não cai (nível 5):** frentes Bosque Parado, Ponte das Folhas, Estrada do Solar e Salão do Quadro. O Conde Vermelhão solta uma folha andante por rodada. Decisão: destino do quadro do outono.
+- **Recompensa:** Lume do Viveiro (raro, só de história).
 
 ## Missões solo da Fase C6
 
