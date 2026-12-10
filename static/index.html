@@ -395,7 +395,11 @@
           <button type="button" id="treinar" class="botao-selo" aria-describedby="treino-diferenca">Treinar (com XP)</button>
           <button type="button" id="arena" class="botao-contorno" aria-describedby="treino-diferenca">Arena (sem XP)</button>
         </div>
-        <p id="treino-diferenca" class="muted treino-diferenca">A mesma luta nos dois. Treinar dá XP quando você vence, até o limite do dia; a Arena não dá XP e serve para testar a ficha.</p>
+        <!-- Ajuste2 · 02: a diferença numa linha curta; o texto inteiro abre no "?" e descreve os dois botões. -->
+        <details class="regra-curta treino-regra">
+          <summary>Arena não dá XP <span class="regra-curta-icone" aria-hidden="true">?</span><span class="visually-hidden">: ver a diferença</span></summary>
+          <p id="treino-diferenca" class="muted treino-diferenca">A mesma luta nos dois. Treinar dá XP quando você vence, até o limite do dia; a Arena não dá XP e serve para testar a ficha.</p>
+        </details>
         <pre id="treino-log" aria-live="polite"></pre>
         </section>
       </div>
