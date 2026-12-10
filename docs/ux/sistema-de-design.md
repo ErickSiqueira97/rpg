@@ -82,6 +82,7 @@ A conferência em 360×640 e 412×892 é feita por `scripts/ux/checar-d2.mjs`.
   - Vida, PE e XP têm a mesma altura, e o XP diz "até o nível 2";
   - as sugestões ficam em duas colunas no celular, e a narração ganha altura;
   - a narração não hifeniza e mostra uma sombra quando há mais texto para rolar;
+  - o campo de ação (sugestões, campo e Agir) fica sempre inteiro na tela, de 320×568 ao computador, com e sem combate, com 2 linhas de sugestões e com o teclado aberto (reteste de 10/12). No celular, quando falta altura, a coluna da cena rola como um todo, a ação fica presa embaixo e a coluna vai até o fim, com a última narração logo acima do campo. Em combate o objetivo sai da tela (fica em Missão). Com o teclado aberto, a aventura tem a altura da parte visível e mostra só a narração e a ação. A conferência é `scripts/ux/checar-combate-celular.mjs`, e o `checar-celular.mjs` tem o estado `jogo-combate`;
   - do pedido do dado até o fim da animação, a ação sai da frente e o dado fica à vista, com "Lançar o d20" no centro. No celular baixo, o painel de combate e o objetivo também saem enquanto o dado rola.
 - **Mapa em tela cheia:** com a tela em pé, a carta ocupa a altura toda, centrada em "Você está aqui", e "Enquadrar" mostra a carta inteira. A legenda é espaçada e "Enquadrar" não é cortado.
 - **Duelos:** as cinco gemas são losangos iguais, com o mesmo vão, e os números ficam na linha de base. "Enviar desafio" e "Entrar na fila" ocupam a largura do cartão no celular.
