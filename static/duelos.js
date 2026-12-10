@@ -191,8 +191,19 @@
   }
 
   // Home (UX-3): a aventura em andamento vira o cartão grande de "Continuar": herói, missão e progresso.
+  // UX5-02 (R6): é o único "card de retomada", com a arte da missão atrás do texto.
   function itemContinuar(saga) {
     const li = el("li", { className: "pendencia pendencia-continuar" });
+    const capa = typeof capaDaAventura === "function" ? capaDaAventura(saga) : null;
+    if (capa && window.rpgBanner) {
+      const arte = el("div", { className: "continuar-arte" });
+      arte.setAttribute("aria-hidden", "true");
+      const svg = rpgBanner.desenhar(capa, { titulo: saga.titulo });
+      svg.setAttribute("preserveAspectRatio", "xMidYMid slice");
+      arte.append(svg);
+      li.append(arte);
+      li.dataset.arte = "true";
+    }
     const texto = el("div", { className: "continuar-texto" });
     texto.append(el("span", { className: "continuar-rotulo", textContent: "Aventura em andamento" }));
     const titulo = "Aventura em andamento: " + saga.titulo + (saga.personagemNome ? " · " + saga.personagemNome : "");
@@ -217,28 +228,58 @@
     return li;
   }
 
-  function renderizarPendencias() {
+  // Sino do topo (UX5-02, R6): sua vez e convites (duelo, grupo e amizade) numa lista só, com badge.
+  // O lobby fica só com o card de retomada.
+  function irPara(tela) { return () => { $("#avisos").open = false; if (window.irParaTela) window.irParaTela(tela); }; }
+  function renderizarSino() {
+    const lista = $("#avisos-lista");
+    if (!lista) return;
     const vez = duelosLobby.filter((d) => d.suaVez);
     const convites = duelosLobby.filter((d) => d.aguardandoAceite);
-    const lista = $("#pendencias-lista");
     lista.replaceChildren();
     vez.forEach((d) => {
       const ele = d.lutadores.find((f) => !f.voce) || {};
       lista.append(itemPendencia(
         "Sua vez no duelo contra " + (ele.usuario || "?") + (ele.nome ? " (" + ele.nome + ")" : "") + " · prazo " + quando(d.prazo),
-        "Jogar", () => abrir(d.id).catch((e) => say(e.message)), true,
+        "Jogar", () => { $("#avisos").open = false; abrir(d.id).catch((e) => say(e.message)); }, true,
       ));
     });
     convites.forEach((d) => {
       const ele = d.lutadores.find((f) => !f.voce) || {};
       lista.append(itemPendencia(
         (ele.usuario || "Alguém") + " desafiou você para um duelo · responda até " + quando(d.prazo),
-        "Ver convite", () => (window.irParaTela ? window.irParaTela("duelos") : document.getElementById("sec-duelos").scrollIntoView()), true,
+        "Ver convite", irPara("duelos"), true,
       ));
     });
+    const numero = (nome) => Number((document.querySelector('[data-contador="' + nome + '"]') || {}).textContent || 0) || 0;
+    const grupo = numero("grupo");
+    if (grupo) lista.append(itemPendencia(grupo === 1 ? "1 mesa de grupo espera você" : grupo + " mesas de grupo esperam você", "Ver", irPara("grupo"), false));
+    const amigos = numero("amigos");
+    if (amigos) lista.append(itemPendencia(amigos === 1 ? "1 pedido de amizade" : amigos + " pedidos de amizade", "Ver", irPara("amigos"), false));
+    const total = vez.length + convites.length + grupo + amigos;
+    const badge = $("#avisos-contador");
+    badge.hidden = !total;
+    badge.textContent = total ? String(total) : "";
+    $("#avisos-vazio").hidden = total > 0;
+    $("#avisos-sino").setAttribute("aria-label", total ? "Avisos: " + total : "Avisos: nenhum");
+  }
+  ["grupo", "amigos"].forEach((nome) => {
+    const span = document.querySelector('[data-contador="' + nome + '"]');
+    if (span && typeof MutationObserver === "function") new MutationObserver(renderizarSino).observe(span, { childList: true, characterData: true, subtree: true });
+  });
+
+  function renderizarPendencias() {
+    const vez = duelosLobby.filter((d) => d.suaVez);
+    const convites = duelosLobby.filter((d) => d.aguardandoAceite);
+    const lista = $("#pendencias-lista");
+    lista.replaceChildren();
+    renderizarSino();
     const recente = sagasLobby[0];
     if (recente) lista.append(itemContinuar(recente));
     $("#pendencias").hidden = lista.childElementCount === 0;
+    // O cartão do herói não repete "Jogar" quando o card de retomada já leva à aventura dele.
+    window.rpgRetomadaHeroi = recente ? recente.personagemId || "" : "";
+    if (typeof marcarJogarRepetido === "function") marcarJogarRepetido();
     const urgentes = vez.length + convites.length;
     contador("duelos", urgentes, urgentes === 1 ? "1 duelo esperando você" : urgentes + " duelos esperando você");
     contador("aventuras", sagasLobby.length, sagasLobby.length + " em andamento");
@@ -415,8 +456,6 @@
     aviso.hidden = true;
     renderizarAtalhosDuelo(d, eu, ele);
     renderizarFimDuelo(d);
-    const painel = $("#duelo-lutadores");
-    painel.replaceChildren(...d.lutadores.map(cartaoLutador));
     document.title = ativo && d.suaVez ? "Sua vez · Duelo · RPG Multiverso" : "RPG Multiverso";
   }
 
@@ -427,6 +466,14 @@
     caixa.dataset.vez = vez ? "true" : "false";
     const vida = Number(f.vida || 0), max = Math.max(1, Number(f.vidaMax || 1));
     caixa.dataset.critico = vida <= Math.ceil(max / 4) ? "true" : "false";
+    // Retrato redondo (UX5-02, R8): o placar é o único lugar dos lutadores; o toque abre o perfil do jogador.
+    const retrato = el("button", { type: "button", className: "placar-retrato" });
+    retrato.setAttribute("aria-label", "Ver o perfil de " + (f.usuario || "jogador"));
+    const fig = el("figure", { className: "retrato" });
+    if (window.rpgRetrato && f.nome) rpgRetrato.mostrar(fig, f.retrato || null, { nome: f.nome, racaId: f.racaId, classeId: f.classeId });
+    retrato.append(fig);
+    if (f.usuario) retrato.addEventListener("click", () => perfil(f.usuario));
+    else retrato.disabled = true;
     const quem = el("p", { className: "placar-quem", textContent: f.voce ? "Você" : f.usuario || "Oponente" });
     const nome = el("p", { className: "placar-nome", textContent: f.nome || "?" });
     const pv = el("p", { className: "placar-pv" });
@@ -441,7 +488,7 @@
     cheio.style.width = Math.max(0, Math.min(100, (vida / max) * 100)) + "%";
     barra.append(cheio);
     const extra = el("p", { className: "placar-extra", textContent: "CA " + (f.ca || "?") + (f.peMax ? " · PE " + (f.pe ?? 0) + "/" + f.peMax : "") });
-    caixa.append(quem, nome, pv, barra, extra);
+    caixa.append(retrato, quem, nome, pv, barra, extra);
     if (vez) caixa.append(el("p", { className: "placar-vez", textContent: f.voce ? "Sua vez" : "Na vez" }));
     return caixa;
   }
@@ -451,7 +498,7 @@
     const vezDeMim = ativo && d.suaVez;
     const vezDele = ativo && !d.suaVez;
     const centro = el("div", { className: "placar-centro" });
-    centro.append(el("span", { className: "placar-x", textContent: "×" }), el("span", { className: "placar-rodada", textContent: "rodada " + d.rodada }));
+    centro.append(el("span", { className: "placar-x", textContent: "VS" }), el("span", { className: "placar-rodada", textContent: "rodada " + d.rodada }));
     $("#duelo-placar").replaceChildren(lado(eu, vezDeMim), centro, lado(ele, vezDele));
   }
 
@@ -588,30 +635,6 @@
     fim.dataset.status = d.voceVenceu ? "bom" : d.vencedor ? "ruim" : "neutro";
   }
 
-  function cartaoLutador(f) {
-    const card = el("article", { className: "lutador" });
-    card.dataset.voce = f.voce ? "true" : "false";
-    const fig = el("figure", { className: "retrato retrato-pequeno" });
-    if (window.rpgRetrato && f.nome) rpgRetrato.mostrar(fig, f.retrato || null, { nome: f.nome, racaId: f.racaId, classeId: f.classeId });
-    const nome = el("h3", { textContent: (f.nome || "?") + (f.voce ? " (você)" : "") });
-    const dono = el("button", { type: "button", className: "link", textContent: f.usuario });
-    dono.addEventListener("click", () => perfil(f.usuario));
-    const info = el("p", { className: "muted", textContent: "Nível " + (f.nivel || "?") + " · CA " + (f.ca || "?") });
-    const vida = Number(f.vida || 0), max = Math.max(1, Number(f.vidaMax || 1));
-    const linha = el("p", { textContent: "Vida " + vida + "/" + max + (f.peMax ? " · PE " + f.pe + "/" + f.peMax : "") });
-    const barra = el("div", { className: "barra-vida" });
-    barra.setAttribute("role", "meter");
-    barra.setAttribute("aria-label", "Vida de " + (f.nome || ""));
-    barra.setAttribute("aria-valuemin", "0");
-    barra.setAttribute("aria-valuemax", String(max));
-    barra.setAttribute("aria-valuenow", String(vida));
-    const cheio = el("span");
-    cheio.style.width = Math.max(0, Math.min(100, (vida / max) * 100)) + "%";
-    barra.append(cheio);
-    card.append(fig, nome, el("p", {}, [dono]), info, linha, barra);
-    return card;
-  }
-
   function agendarEspera(imediato = false) {
     clearTimeout(espera);
     if (!dueloAtual || dueloAtual.estado !== "ativo" || dueloAtual.suaVez || $("#duelo").hidden) return;
@@ -746,7 +769,6 @@
     mostrarLobby();
     carregar().catch((error) => say(error.message));
   });
-  $("#duelo-atualizar").addEventListener("click", () => dueloAtual && abrir(dueloAtual.id).catch((error) => say(error.message)));
 
   // ----------------------------------------------------------------- perfis
   function numeros(dl, pares) {

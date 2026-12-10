@@ -1201,7 +1201,8 @@ document.querySelector("#sair").addEventListener("click", () => {
   lobbyEl.hidden = true;
   authEl.hidden = false;
   document.querySelector("#abrir-loja").hidden = true;
-  document.querySelector("#abrir-feedback").hidden = true;
+  document.querySelector("#menu-conta").hidden = true;
+  document.querySelector("#avisos").hidden = true;
   document.querySelector("#link-admin").hidden = true;
   say("Você saiu.");
 });
@@ -1238,12 +1239,16 @@ function mostrarJogador(jogador) {
   import("/static/mesa/som.js").then((m) => m.configurarSom(somMesa)).catch(() => {});
   window.rpgMolduraEmUso = visualMesa.moldura || "padrao";
   document.querySelector("#abrir-loja").hidden = false;
-  document.querySelector("#abrir-feedback").hidden = false;
+  document.querySelector("#menu-conta").hidden = false;
+  document.querySelector("#avisos").hidden = false;
+  const nomeConta = String(jogador.usuario || "");
+  document.querySelector("#avatar-conta").textContent = (nomeConta.charAt(0) || "?").toUpperCase();
+  document.querySelector("#menu-conta-nome").textContent = nomeConta;
   // Link do painel: só a conta admin recebe "admin" no /api/eu (o servidor confere de novo no /api/admin/*).
   document.querySelector("#link-admin").hidden = jogador.admin !== true;
   // Boas-vindas no lobby: o servidor diz se a conta é nova (sem missão encerrada e sem ter fechado).
   boasVindasAtiva = jogador.boasVindas === true && !boasVindasFechadaAgora;
-  document.querySelector("#boas-vindas").hidden = !boasVindasAtiva;
+  document.querySelector("#boas-vindas").hidden = !boasVindasAtiva || (fichasAtuais || []).length > 0;
 }
 
 // Boas-vindas: some ao fechar (salvo na conta) ou quando a primeira missão termina.
@@ -1521,12 +1526,45 @@ function abrirFeedback() {
   feedbackDialog.showModal();
 }
 document.querySelector("#abrir-feedback").addEventListener("click", abrirFeedback);
-// Mesmo feedback, pelo menu (Aparência): durante a missão o botão do topo sai do caminho do polegar.
-document.querySelector("#abrir-feedback-menu").addEventListener("click", () => {
-  const menu = document.querySelector(".aparencia");
-  if (menu) menu.open = false;
-  abrirFeedback();
+// Loja: o "?" ao lado de cada saldo abre a explicação daquela moeda (uma vez só, no cabeçalho). UX5-02, R9.
+document.querySelectorAll(".loja-moeda-ajuda").forEach((botao) => botao.addEventListener("click", () => {
+  const caixa = document.querySelector("#loja-explica");
+  const qual = botao.dataset.explica;
+  const aberta = !caixa.hidden && caixa.dataset.qual === qual;
+  caixa.hidden = aberta;
+  caixa.dataset.qual = aberta ? "" : qual;
+  caixa.querySelectorAll("section[data-explica]").forEach((sec) => { sec.hidden = sec.dataset.explica !== qual; });
+  document.querySelectorAll(".loja-moeda-ajuda").forEach((b) => b.setAttribute("aria-expanded", String(!aberta && b === botao)));
+}));
+
+// Menu da conta (UX5-02, R4/R5/B3): avatar redondo no topo com Perfil, Aparência, Feedback, Novidades e
+// Sair. Cada item aparece uma vez só; escolher um fecha o menu.
+const menuConta = document.querySelector("#menu-conta");
+menuConta.querySelectorAll(".menu-conta-lista > :is(button, a)").forEach((item) => item.addEventListener("click", () => { menuConta.open = false; }));
+document.querySelector("#menu-aparencia").addEventListener("click", () => {
+  const aparencia = document.querySelector(".aparencia");
+  if (aparencia) aparencia.open = true;
 });
+document.addEventListener("click", (evento) => {
+  if (menuConta.open && !menuConta.contains(evento.target)) menuConta.open = false;
+  const avisos = document.querySelector("#avisos");
+  if (avisos.open && !avisos.contains(evento.target)) avisos.open = false;
+  // Sem o "Aparência" solto na barra, o painel fecha ao tocar fora dele (ou com Esc).
+  const aparencia = document.querySelector(".aparencia");
+  if (aparencia && aparencia.open && !menuConta.hidden && !aparencia.contains(evento.target) && !evento.target.closest("#menu-aparencia")) aparencia.open = false;
+});
+document.addEventListener("keydown", (evento) => {
+  if (evento.key !== "Escape") return;
+  [menuConta, document.querySelector("#avisos"), document.querySelector(".aparencia")].forEach((d) => { if (d && d.open) d.open = false; });
+});
+
+// O cartão do herói não mostra "Jogar" quando o card de retomada já leva à aventura dele (UX5-02, R6).
+function marcarJogarRepetido() {
+  document.querySelectorAll("#personagens .card-personagem").forEach((card) => {
+    const jogar = card.querySelector(".ficha-jogar");
+    if (jogar) jogar.hidden = Boolean(window.rpgRetomadaHeroi) && card.dataset.id === window.rpgRetomadaHeroi;
+  });
+}
 document.querySelector("#feedback-cancelar").addEventListener("click", () => feedbackDialog.close());
 document.querySelector("#feedback-form").addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -1695,7 +1733,7 @@ async function carregarFichas() {
     // Um botão principal: "Jogar", ou "Manter ativo" quando o plano tem menos vagas que personagens.
     const jogar = document.createElement("button");
     jogar.type = "button";
-    jogar.className = "botao-contorno";
+    jogar.className = "botao-contorno ficha-jogar";
     const acoes = document.createElement("div");
     acoes.className = "ficha-acoes";
     acoes.append(jogar);
@@ -1729,6 +1767,9 @@ async function carregarFichas() {
   });
   destacarSelecionado();
   renderizarHub();
+  marcarJogarRepetido();
+  // Boas-vindas só para quem ainda não tem herói (UX5-02, R6): com herói, o card de retomada guia.
+  if (fichas.length) document.querySelector("#boas-vindas").hidden = true;
   return fichas;
 }
 
@@ -1887,6 +1928,9 @@ function renderizarHub() {
   document.querySelector("#guilda-ir").textContent = guilda && guilda.rank ? "Ir à Guilda" : "Fazer a Prova";
   document.querySelector("#treinar").disabled = !cidadePersonagemId;
   document.querySelector("#arena").disabled = !cidadePersonagemId;
+  // Treino contra bot (UX5-02): mora em Duelos, com o herói escolhido em Heróis.
+  const heroiTreino = (fichasAtuais || []).find((f) => f.id === cidadePersonagemId);
+  document.querySelector("#treino-heroi").textContent = heroiTreino ? "Com " + heroiTreino.nome : "Escolha um herói em Heróis para treinar.";
 }
 
 function selecionarPersonagem(id, aba) {
@@ -2206,6 +2250,8 @@ async function carregarCampanhas() {
     },
   });
   sagaCarrosselPos[heroi] = itens[inicio] ? itens[inicio].saga.id : null;
+  avisoDaProva(lista, itens.filter((x) => x.status === "bloqueada" && (x.faltam || []).includes(FALTA_PROVA)).length, ["saga", "sagas"],
+    () => irAGuilda().catch((error) => say(error.message)));
 }
 
 // O que o cartão da saga mostra, tirado só do payload (o servidor decide atos, rank e liberação).
@@ -2312,8 +2358,7 @@ function cartaCarrosselSaga(item, abrirDetalhes) {
       "Atos " + item.feitos + "/" + item.totalAtos,
     ],
     linha: status === "concluida" ? "Saga concluída." : (proximo ? "Próximo: Ato " + proximo.numero + ", " + proximo.titulo : ""),
-    acao,
-    desbloquear: caminhoParaDestravar(item.faltam),
+    acao, // bloqueada: só o rank e "Detalhes"; o caminho até a Prova é o aviso único do topo (UX5-02)
     detalhes: abrirDetalhes,
     detalhesId: "saga-detalhe",
   });
@@ -2638,17 +2683,33 @@ function renderizarCatalogoMissoes() {
   missaoCarrosselPos[heroi] = itens[inicio] ? itens[inicio].m.id : null;
   detalhe.hidden = true;
   detalhe.replaceChildren();
+  avisoDaProva(host, itens.filter((x) => x.status === "bloqueada" && (x.m.faltam || []).includes(FALTA_PROVA)).length, ["missão", "missões"],
+    () => irAGuilda().catch((error) => say(error.message)));
+}
+
+// Aviso único do bloqueio pela Prova (UX5-02, R3): uma linha no topo da lista em vez de um "Ir à Prova"
+// em cada cartão bloqueado. Some quando nada espera pela Prova.
+function avisoDaProva(host, quantas, nome, irAProva) {
+  let aviso = host.parentElement && host.parentElement.querySelector(":scope > .aviso-prova[data-de='" + host.id + "']");
+  if (!quantas) { if (aviso) aviso.remove(); return; }
+  if (!aviso) {
+    aviso = no("div", "aviso-prova");
+    aviso.dataset.de = host.id;
+    aviso.append(no("p", "aviso-prova-texto"), no("button", "botao-contorno aviso-prova-ir", "Ir à Prova"));
+    aviso.querySelector("button").type = "button";
+    host.before(aviso);
+  }
+  aviso.querySelector("p").textContent = "Faça a Prova da Guilda para liberar " + quantas + " " + (quantas === 1 ? nome[0] : nome[1]) + ".";
+  aviso.querySelector("button").onclick = irAProva;
 }
 
 function cartaCarrosselMissao(item, escolhida, abrirDetalhes) {
   const { m, status } = item;
   const recompensa = textoRecompensa(m, status === "concluida");
-  let acao = null;
-  if (status === "andamento" && item.sagaId) {
-    acao = { texto: "Continuar", aoClicar: () => abrirSaga(item.sagaId, { retomando: true }).catch((error) => say(error.message)) };
-  } else if (status === "disponivel" || status === "concluida") {
-    acao = { texto: status === "concluida" ? "Jogar de novo" : "Jogar", aoClicar: () => escolherMissao(m.id, true) };
-  }
+  // UX5-02 (R3): o cartão só seleciona (fica no centro, com a borda dourada). A ação é uma só, o CTA fixo
+  // embaixo ("Preparar e iniciar" ou "Continuar missão"), e o bloqueado diz o rank sem botão: o caminho
+  // até a Prova fica num aviso único no topo da lista.
+  const acao = null;
   let linha = recompensa ? "Recompensa: " + recompensa : "";
   if (status === "concluida" && recompensa) linha = "Você ganhou: " + recompensa;
   const carta = cartaCarrossel({
@@ -2667,7 +2728,6 @@ function cartaCarrosselMissao(item, escolhida, abrirDetalhes) {
     ],
     linha,
     acao,
-    desbloquear: caminhoParaDestravar(m.faltam),
     detalhes: abrirDetalhes,
     detalhesId: "missao-detalhe",
   });
@@ -2876,7 +2936,7 @@ function comSeloNovo(inventario) {
 document.querySelector("#hub-tab-mochila").addEventListener("click", () => setTimeout(() => {
   if (cidadeData && (cidadeData.mochila || []).some((linha) => linha.novo)) renderizarCidade();
 }));
-["#hub-tab-tecnicas", "#hub-tab-missao", "#hub-tab-treino"].forEach((aba) => {
+["#hub-tab-tecnicas", "#hub-tab-missao"].forEach((aba) => {
   document.querySelector(aba).addEventListener("click", esquecerNovosDaTela);
 });
 // Abrir o item tira o selo dele. Na captura, antes de o inventário redesenhar a grade com a seleção.
@@ -2962,7 +3022,14 @@ function renderizarPreparacao() {
       + (missao.nivelSugerido ? " · nível sugerido " + missao.nivelSugerido : "")
       + (bloqueada ? ". Bloqueada: falta " + ((missao.faltam || []).join(", ") || "subir de rank na Guilda") + "." : "")
     : "";
-  document.querySelector("#prep-iniciar").disabled = !cidadePersonagemId || bloqueada;
+  const iniciar = document.querySelector("#prep-iniciar");
+  iniciar.disabled = !cidadePersonagemId || bloqueada;
+  // CTA único (UX5-02, R3): com a missão em andamento, o mesmo botão continua a aventura.
+  const emAndamento = missao && !bloqueada ? resumoMissao(missao) : null;
+  if (iniciar.dataset.ocupado !== "true") {
+    iniciar.dataset.sagaId = emAndamento && emAndamento.status === "andamento" && emAndamento.sagaId ? emAndamento.sagaId : "";
+    iniciar.textContent = iniciar.dataset.sagaId ? "Continuar missão" : "Preparar e iniciar";
+  }
   // Miniatura somente leitura: onde fica cada objetivo da missão escolhida.
   const prevMapa = document.querySelector("#prep-mapa");
   if (window.rpgMapa && prevMapa) {
@@ -3097,6 +3164,10 @@ document.querySelector("#prep-iniciar").addEventListener("click", async (evento)
   // Um clique basta (Fase 0, item 14): o botão mostra que está preparando e não aceita um segundo clique.
   const botao = evento.currentTarget;
   if (botao.dataset.ocupado === "true") return;
+  if (botao.dataset.sagaId) {
+    abrirSaga(botao.dataset.sagaId, { retomando: true }).catch((error) => say(error.message));
+    return;
+  }
   const roteiroId = document.querySelector("#prep-missao").value;
   if (!(await conferirDeck(cidadePersonagemId))) return;
   const dificuldade = (document.querySelector("input[name=prep-dificuldade]:checked") || {}).value || "normal";
@@ -4755,7 +4826,8 @@ function preencherFichaAventura(ficha, mundo) {
 
   const currentHp = mundo && mundo.vida != null ? mundo.vida : ficha.vida;
   const maxHp = mundo && mundo.vidaMax != null ? mundo.vidaMax : ficha.vidaMax;
-  document.querySelector("#ficha-aventura-vida").textContent = "PV atuais: " + currentHp + "/" + maxHp + ".";
+  // A linha "PV 8/8" das Estatísticas já diz a vida atual (UX5-02, R12): sem "PV atuais" repetido.
+  document.querySelector("#ficha-aventura-vida").hidden = true;
   const currentPe = mundo && mundo.pe != null ? mundo.pe : ficha.peMax;
   const maxPe = mundo && mundo.peMax != null ? mundo.peMax : detail.recursos && detail.recursos.peMax;
   const reserve = detail.recursos && detail.recursos.reserva;
@@ -5040,10 +5112,6 @@ function selecaoUnica(select) {
   }
 }
 window.rpgSelecaoUnica = selecaoUnica;
-// Atalhos da Home para os outros modos (no celular a barra de baixo já faz isso).
-document.querySelectorAll(".atalhos-home [data-ir-tela]").forEach((botao) => {
-  botao.addEventListener("click", () => irParaTela(botao.dataset.irTela));
-});
 document.querySelectorAll("#lobby .lobby-abas [role=tab]").forEach((aba) => {
   aba.addEventListener("click", () => irParaTela(aba.dataset.tela));
 });

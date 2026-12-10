@@ -123,7 +123,6 @@
   function telaPacotes(host, est) {
     const v = est.vitrine;
     const caixa = h("div", "dia");
-    caixa.append(h("p", "loja-nota", "Diamantes só compram visuais: nenhum número do jogo. Também vêm jogando, em missões e atos de saga."));
     const destino = h("aside", "dia-destino");
     destino.setAttribute("aria-label", "Para onde vai o dinheiro");
     destino.append(h("p", "dia-selo", "Para onde vai o seu dinheiro"),

@@ -66,7 +66,8 @@ def test_loja_em_aventura_esconde_abas_de_runas_e_mostra_o_aviso_no_topo():
 
 def test_moedas_separadas_no_cabecalho_e_grade_com_mostrar_mais():
     janela = HTML.split('<dialog id="loja-dialog"', 1)[1].split("</dialog>", 1)[0]
-    assert 'data-moeda="diamantes"' in janela and "só visuais" in janela
-    assert 'data-moeda="runas"' in janela and "ganhas jogando" in janela
+    # UX5-02 (R9): a explicação de cada moeda abre no "?" ao lado do saldo, uma vez só.
+    assert 'data-moeda="diamantes"' in janela and 'data-explica="diamantes"' in janela
+    assert 'data-moeda="runas"' in janela and 'data-explica="runas"' in janela and 'id="loja-explica"' in janela
     assert "POR_PAGINA = 24" in LOJA and '"Mostrar mais (' in LOJA and "loja-selo-conjunto" in LOJA
-    assert '"details", "loja-ajuda"' in LOJA and "primeiraVisita" in LOJA
+    assert '"details", "loja-ajuda"' not in LOJA and "function explicarMoedas(P, dados)" in LOJA
