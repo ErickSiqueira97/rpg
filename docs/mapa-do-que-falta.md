@@ -114,6 +114,7 @@ Fase C10 (contínua, um arco por PR; cada um mistura pelo menos duas fontes):
 - [x] A Muralha de Névoa + Os Visitantes do Rasgo → missão solo "A muralha de Brumal" (rank S, nível 17, Avesso) — PR #101.
 - [x] O Barco dos Sonhos + O Assalto em Camadas → campanha em grupo "A Caravana do Sono Lento" (rank B, nível 10, 2 noites, Relento), em `app/grupo_c10.py` — PR #103.
 - [x] A Noite do Mercado + A Vila do Sal Cinza → campanha em grupo "A Feira que Virou Pedra" (rank C, nível 7, 2 noites, Véspera) — PR #104.
+- [x] A Mina dos Ecos + O Passo das Pedras → campanha em grupo "A Serpe Debaixo da Prata" (rank A, nível 13, 2 noites, Cinzário) — PR #PRNUMG12.
 
 Ainda não viraram nada jogável: Exame da Bússola, Baralho do Metrônomo, Leilão das Coisas Sem Mundo, Cidadela do Juízo, Barco dos Sonhos, Torneio dos Ecos, Travessia do Rasgo e os demais 62 arcos. Cada arco novo precisa misturar pelo menos duas fontes e passar no "teste do disfarce" (`docs/referencias/README.md`).
 

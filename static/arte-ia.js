@@ -562,6 +562,7 @@ window.rpgArteIA = {
   "ponteiro_da_meia_noite": "acessorios/engrenagem-engenho",
   "cobertor_do_despertar": "mantos/manto-sereno",
   "sininho_do_sineiro": "especiais/sino-de-bolso",
+  "segundo_livro_de_benedita": "especiais/livro-caixa",
   "tabis_velados": "pes/tabis-velados",
   "tamancos_brigada": "pes/tamancos-brigada",
   "tonico": "consumiveis/tonico",
