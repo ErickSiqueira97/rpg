@@ -42,7 +42,8 @@ for (const [w, h] of tamanhos) {
     p.on("pageerror", (e) => erros.push(String(e)));
     await p.goto(BASE + "/");
     await p.waitForTimeout(1500);
-    await p.evaluate((sels) => sels.forEach((s) => document.querySelector(s).click()), A.abrir);
+    // UX5-05: no celular o hub mora na Tela do Herói (abre ela antes de tocar nas abas).
+    await p.evaluate((sels) => { window.rpgAbrirTelaHeroi && window.rpgAbrirTelaHeroi(true); sels.forEach((s) => document.querySelector(s).click()); }, A.abrir);
     await p.waitForSelector(A.host + " .carrossel-item[data-atual]", { timeout: 8000 });
     await p.locator(A.host + " .carrossel").scrollIntoViewIfNeeded();
     await p.waitForTimeout(600);
@@ -66,6 +67,23 @@ for (const [w, h] of tamanhos) {
     }, A.host);
     let m = await medir();
     console.log(onde, JSON.stringify(m));
+    // UX5-05: no computador (≥ 64rem) o carrossel vira grade, sem setas nem cartão no centro; clicar escolhe.
+    const grade = await p.evaluate((host) => document.querySelector(host + " .carrossel").hasAttribute("data-grade"), A.host);
+    if (grade) {
+      if (m.larguraPagina > m.larguraTela) falha(onde, "a página rola para o lado (" + m.larguraPagina + " > " + m.larguraTela + ")");
+      const g = await p.evaluate((host) => { const t = [...document.querySelectorAll(host + " .carrossel-item")].slice(0, 6).map((f) => Math.round(f.getBoundingClientRect().top));
+        const larg = document.querySelector(host + " .carrossel-trilho").getBoundingClientRect().width;
+        return { cabem: Math.min(3, Math.floor(larg / 320)), porLinha: t.filter((y) => y === t[0]).length, setas: [...document.querySelectorAll(host + " .carrossel-seta")].some((s) => s.checkVisibility()) }; }, A.host);
+      // Cartão de no mínimo 19rem: num painel estreito (Missão ao lado da lista) cabem 2; no resto, 3 ou mais.
+      if (m.total >= 3 && g.porLinha < Math.max(2, g.cabem)) falha(onde, "grade com " + g.porLinha + " cartões por linha (cabem " + g.cabem + ")");
+      if (g.setas) falha(onde, "setas visíveis na grade");
+      if (m.total >= 2) {
+        await p.evaluate((host) => document.querySelectorAll(host + " .carrossel-item")[1].click(), A.host);
+        await p.waitForTimeout(500);
+        if ((await atual()) !== 1) falha(onde, "clicar no cartão da grade não o escolheu");
+      }
+    }
+    if (!grade) {
     if (m.larguraPagina > m.larguraTela) falha(onde, "a página rola para o lado (" + m.larguraPagina + " > " + m.larguraTela + ")");
     if (!m.cartaoDentro) falha(onde, "o cartão do centro sai do trilho");
     if (m.centro > 4) falha(onde, "cartão inicial fora do centro (" + Math.round(m.centro) + " px)");
@@ -123,6 +141,7 @@ for (const [w, h] of tamanhos) {
         m = await medir();
         if (m.centro > 4) falha(onde, "arraste não encaixou (" + Math.round(m.centro) + " px)");
       }
+    }
     }
     // Detalhes abrem embaixo, sem rolagem lateral
     await p.click(A.host + " .carrossel-item[data-atual] .carta-detalhes");

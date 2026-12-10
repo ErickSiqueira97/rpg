@@ -279,6 +279,7 @@ export async function montarColecao(raiz, { api, aoMudar, avisar, ritmo, som, ao
 
   const desenhar = (dados) => {
     saldo.textContent = `${dados.diamantes} Diamantes`;
+    if (window.rpgHudDiamantes) window.rpgHudDiamantes(dados.diamantes);
     aoMudar && aoMudar(dados.emUso);
     const abas = [...dados.encaixes, ...(dados.conjuntos && dados.conjuntos.length ? [{ id: "conjuntos", nome: "Conjuntos" }] : [])];
     if (!abas.some((e) => e.id === encaixeAberto)) encaixeAberto = abas[0].id;

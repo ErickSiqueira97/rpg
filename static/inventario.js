@@ -1070,8 +1070,9 @@
     if (!lista.length && mochila.length) {
       return html("p", "inv-dica", "Nada encontrado com esse filtro.");
     }
-    // Espaços livres desenhados: a mochila parece mochila mesmo com pouco dentro (só visual).
-    const livres = Math.max(8, Math.ceil(lista.length / 4) * 4) - lista.length;
+    // Espaços livres desenhados: a mochila parece mochila mesmo com pouco dentro (só visual). Sem limite de
+    // espaço (UX5-05, E3), só uma caixa vazia depois dos itens: fileiras tracejadas sugeriam um limite que não há.
+    const livres = extras && extras.semLimite ? 1 : Math.max(8, Math.ceil(lista.length / 4) * 4) - lista.length;
     for (let i = 0; i < livres; i += 1) {
       const li = html("li", "inv-livre");
       li.setAttribute("aria-hidden", "true");
@@ -1343,7 +1344,7 @@
     let gradeAtual = null;
     const nomesGrupo = {};
     (inv.grupos || []).forEach((g) => { nomesGrupo[g.id] = g.nome; });
-    const extrasGrade = { nomesGrupo, arrastar: arrastarDaMochila(host, dados) };
+    const extrasGrade = { nomesGrupo, arrastar: arrastarDaMochila(host, dados), semLimite: typeof inv.capacidade !== "number" };
     const acaoPrincipal = (l) => {
       const acoes = dados.acoes || {};
       if (dados.bloqueado) return null;
