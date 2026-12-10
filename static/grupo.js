@@ -721,6 +721,11 @@
     try { await navigator.clipboard.writeText(texto); say("Convite copiado. Cole no WhatsApp do grupo."); }
     catch (e) { say("Não deu para copiar. O código é " + $("#saguao-codigo-valor").textContent + "."); }
   }));
+  // UX5-05 (E3): no computador a conversa fica aberta na coluna da direita do saguão; no celular é uma gaveta.
+  const chatLargo = window.matchMedia ? window.matchMedia("(min-width: 64rem)") : null;
+  const abrirChatLargo = () => { if (chatLargo && chatLargo.matches) $("#saguao-chat").open = true; };
+  abrirChatLargo();
+  if (chatLargo && chatLargo.addEventListener) chatLargo.addEventListener("change", abrirChatLargo);
   $("#saguao-chat-form").addEventListener("submit", (evento) => {
     evento.preventDefault();
     const campo = $("#saguao-chat-texto");

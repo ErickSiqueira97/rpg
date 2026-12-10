@@ -19,7 +19,10 @@
 <body>
   <div class="barra-superior">
     <p id="status" role="status"></p>
-    <button type="button" id="abrir-loja" class="botao-loja" hidden>Loja</button>
+    <!-- HUD (UX5-05): herói ativo com nível e XP, moedas e turnos do dia numa barra só de 56 px. -->
+    <button type="button" id="hud-heroi" class="hud-heroi" hidden><span class="hud-heroi-linha"><span id="hud-heroi-nome" class="hud-heroi-nome"></span> <span id="hud-heroi-nivel" class="hud-heroi-nivel"></span></span><span class="hud-xp" aria-hidden="true"><span id="hud-xp-cheio"></span></span></button>
+    <button type="button" id="abrir-loja" class="hud-moedas" hidden aria-label="Loja"><span class="hud-chip" data-moeda="diamantes"><svg class="hud-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h12l4 6-10 12L2 9Z"/><path d="M2 9h20M9 3l3 18M15 3l-3 18"/></svg><span id="hud-diamantes" class="hud-valor">–</span></span><span class="hud-chip" data-moeda="runas" id="hud-runas-chip" hidden><svg class="hud-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M10 7v10M10 7l4 3-4 3 4 4"/></svg><span id="hud-runas" class="hud-valor"></span></span></button>
+    <p id="hud-turnos" class="hud-chip hud-turnos" hidden><svg class="hud-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3h10M7 21h10M8 3v3l4 6-4 6v3M16 3v3l-4 6 4 6v3"/></svg><span id="hud-turnos-valor" class="hud-valor"></span></p>
     <details class="avisos" id="avisos" hidden>
       <summary id="avisos-sino" aria-label="Avisos: nenhum"><svg class="avisos-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z M10 20.5a2 2 0 0 0 4 0"/></svg><span class="contador avisos-contador" id="avisos-contador" data-urgente="true" hidden></span></summary>
       <div class="avisos-painel">
@@ -32,6 +35,7 @@
       <summary aria-label="Menu da conta"><span class="avatar-conta" id="avatar-conta" aria-hidden="true">?</span></summary>
       <div class="menu-conta-lista">
         <p class="menu-conta-nome" id="menu-conta-nome"></p>
+        <p class="menu-conta-plano muted" id="menu-conta-plano"></p>
         <button type="button" id="abrir-perfil">Perfil</button>
         <button type="button" id="menu-aparencia">Aparência</button>
         <button type="button" id="abrir-feedback" aria-label="Enviar feedback">Feedback</button>
@@ -68,6 +72,7 @@
 
   <main id="principal">
   <section id="auth" class="gravura">
+    <div class="auth-vitrine">
     <header class="frontispicio">
       <p class="sobretitulo">Crônicas de muitos mundos</p>
       <h1>RPG Multiverso</h1>
@@ -77,6 +82,8 @@
     <figure class="auth-gravura">
       <img src="/static/art/banners/farol-de-vespera-768.webp?v=1" width="768" height="256" alt="O farol de Véspera aceso sobre o porto, em gravura pintada." decoding="async" loading="lazy">
     </figure>
+    </div>
+    <div class="auth-acesso">
     <h2 id="auth-titulo" class="visually-hidden">Acesso</h2>
     <div role="tablist" class="auth-modos" aria-labelledby="auth-titulo">
       <button type="button" role="tab" id="auth-tab-entrar" aria-controls="auth-form" aria-selected="true" data-modo="entrar">Já tenho conta</button>
@@ -109,10 +116,11 @@
         <span class="auth-grupo-rotulo" aria-hidden="true">Grupo VIP</span>
       </a>
     </div>
+    </div>
   </section>
 
   <section id="lobby" class="gravura" hidden>
-    <header class="topo">
+    <header class="topo visually-hidden">
       <h1>RPG Multiverso</h1>
       <p id="meta"></p>
     </header>
@@ -138,7 +146,7 @@
       <h2 id="pendencias-titulo" class="visually-hidden">Ações pendentes</h2>
       <ul id="pendencias-lista"></ul>
     </section>
-    <div role="tabpanel" id="tela-herois" class="lobby-tela" aria-labelledby="tela-tab-herois">
+    <div role="tabpanel" id="tela-herois" class="lobby-tela" aria-labelledby="tela-tab-herois" data-vista="lista">
     <div class="herois-fila">
       <h2 id="sec-personagens">Seus heróis</h2>
       <div id="personagens" class="cards"></div>
@@ -150,8 +158,20 @@
         </div>
       </div>
       <p><button type="button" id="abrir-ficha" aria-label="Novo personagem">Novo<span class="abrir-ficha-resto"> personagem</span></button></p>
+      <!-- UX5-05 (E3): o espaço abaixo do herói mostra o próximo passo e os amigos por aí. -->
+      <section id="proximo-passo" class="proximo-passo" aria-labelledby="proximo-passo-titulo" hidden>
+        <h3 id="proximo-passo-titulo">Próximo passo</h3>
+        <p id="proximo-passo-texto"></p>
+        <button type="button" id="proximo-passo-ir" class="botao-selo">Fazer a Prova</button>
+      </section>
+      <section id="herois-amigos" class="herois-amigos" aria-labelledby="herois-amigos-titulo" hidden>
+        <h3 id="herois-amigos-titulo">Amigos online</h3>
+        <ul id="herois-amigos-lista" class="herois-amigos-lista"></ul>
+        <p id="herois-amigos-vazio" class="muted">Ninguém online agora. Chame alguém na aba <button type="button" class="link" id="herois-amigos-ir">Amigos</button>.</p>
+      </section>
     </div>
     <section id="hub" hidden aria-labelledby="hub-nome">
+      <button type="button" id="hub-voltar" class="hub-voltar" aria-label="Voltar para Seus heróis"><span aria-hidden="true">‹</span> Heróis</button>
       <header class="hub-cabecalho">
         <div>
           <h2 id="hub-nome"></h2>
@@ -237,6 +257,14 @@
       <button type="button" class="botao-selo" data-vazio-acao="missoes">Ver missões</button>
     </div>
     <div id="aventuras" class="cards"></div>
+    <section id="aventuras-mais" class="aventuras-mais" aria-labelledby="aventuras-mais-titulo" hidden>
+      <h3 id="aventuras-mais-titulo">Próxima aventura</h3>
+      <p>Enquanto esta segue, dá para abrir outra: um contrato da Guilda ou um ato de saga.</p>
+      <div class="aventuras-mais-acoes">
+        <button type="button" class="botao-contorno" data-vazio-acao="missoes">Ver missões</button>
+        <button type="button" class="botao-contorno" data-vazio-acao="sagas">Ver sagas</button>
+      </div>
+    </section>
     <details id="vazias">
       <summary>Missões vazias</summary>
       <div id="aventuras-vazias" class="cards"></div>
@@ -425,7 +453,11 @@
       </section>
       <h3>Seus amigos <span id="amigos-qtd" class="muted"></span></h3>
       <ul id="amigos-lista" class="amigos-lista"></ul>
-      <p id="amigos-vazio" class="muted amigos-vazio" hidden>Você ainda não tem amigos. Convide alguém pelo nome ou pelo código.</p>
+      <div id="amigos-vazio" class="vazio-cta amigos-vazio" hidden>
+        <img src="/static/art/banners/grupo-corvo-marinho-768.webp" width="768" height="256" alt="" decoding="async" loading="lazy">
+        <p class="vazio-cta-texto">Você ainda não tem amigos. Convide alguém pelo nome ou pelo código.</p>
+        <p class="muted">Amigos aparecem online na aba Heróis e entram na sua campanha com 1 toque.</p>
+      </div>
       <section id="amigos-junto-caixa" class="amigos-bloco" hidden>
         <h3>Jogaram com você</h3>
         <ul id="amigos-junto" class="amigos-lista"></ul>
@@ -876,6 +908,7 @@
           </p>
           <button type="button" id="grupo-iniciar" aria-describedby="grupo-iniciar-aviso">Começar campanha</button>
           <p id="grupo-iniciar-aviso" class="saguao-aviso" hidden></p>
+          <div class="saguao-lado">
           <section id="saguao-convidar" class="saguao-convidar" aria-labelledby="saguao-convidar-titulo" hidden>
             <h3 id="saguao-convidar-titulo">Chamar o grupo</h3>
             <ul id="saguao-amigos" class="amigos-lista"></ul>
@@ -895,6 +928,7 @@
               <button type="submit">Enviar</button>
             </form>
           </details>
+          </div>
         </div>
         <div id="grupo-sozinho" class="grupo-sozinho" role="status" hidden>
           <p>Os outros jogadores saíram. Você pode encerrar a campanha aqui ou continuar sozinho: a mesa segue a cada ação sua.</p>
