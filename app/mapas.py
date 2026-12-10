@@ -132,6 +132,12 @@ OBJETIVOS_SEM_MAPA = {
     ("grupo-serpe-2", "gargantaSegura"): "Fazer Candeia atravessar a Garganta do Carvoeiro",
     ("grupo-serpe-2", "serpeSuperada"): "Superar a Serpe de Cinza",
     ("grupo-serpe-2", "destinoDoVeio"): "Decidir o destino do Veio Cantante",
+    ("grupo-viveiro-1", "aprendizDescoberta"): "Descobrir quem abriu o viveiro",
+    ("grupo-viveiro-1", "pavaoSuperado"): "Superar o Pavão de Tinta Escura",
+    ("grupo-viveiro-1", "destinoDasCriaturas"): "Decidir o destino das criaturas pintadas",
+    ("grupo-viveiro-2", "solarAlcancado"): "Chegar ao solar do alto do vale",
+    ("grupo-viveiro-2", "condeSuperado"): "Superar o Conde Vermelhão",
+    ("grupo-viveiro-2", "destinoDoQuadro"): "Decidir o destino do quadro do outono",
 }
 
 
