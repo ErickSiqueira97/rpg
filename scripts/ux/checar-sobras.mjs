@@ -8,6 +8,7 @@
 //   6. tocar no NOME do herói (celular) abre a tela do herói;
 //   7. Técnicas no celular: o voltar leva o nome do herói, sem seta solta;
 //   8. mão de técnicas no celular: uma linha só (rola para o lado).
+// Reteste do staging e53992b (complemento do 01): os 7 títulos do "Continuar aventura" em 360/390, oculto em 1440.
 // Reteste do staging e53992b (prompt 04): no celular, do "Fazer a Prova" ao aviso da Missão, 16–24 px; em 1440, o CTA
 //   fixo não cobre "Detalhes" nenhum (no foco e no fim da rolagem).
 // Reteste do ajuste de 10/12 (prompt 01): Técnicas no computador com a coluna dos heróis ao lado, cartão inteiro,
@@ -234,6 +235,57 @@ for (const [w, h] of [[360, 740], [390, 844]]) {
   }
 }
 
+// ------------------------------------------------------------------ Saga: "Continuar aventura" com título longo
+// Reteste do staging e53992b · 01 (complemento): o botão vazava do "Enquanto isso" a partir de ~24 letras em 360 e ~28
+// em 390. Com cada um dos 7 títulos do reteste, o botão, "Ver missões" e "Campanha" ficam dentro do bloco (descontado
+// o padding), o título numa linha com reticências, sem rolagem horizontal; em 1440 o bloco não aparece.
+{
+  const TITULOS = ["A Prova da Guilda II", "As Seis Eras de Véspera", "A Cicatriz do Multiverso", "O Herdeiro da Areia Lenta",
+    "O naufrágio do Corvo-Marinho", "Os coelhos-de-tinta do Horto Borrado", "A Prova da Guilda do Arremate e o relicário perdido nas engrenagens do Metrônomo"];
+  const conta = await api("/api/cadastro", { usuario: "sobs" + Date.now().toString(36), senha: "senha-de-teste-123" });
+  const f = await api("/api/personagens", { nome: "Taro", origem: "Porto de Véspera", arquetipo: "Errante", conceito: "procura o farol",
+    atributos: Object.fromEntries(["forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia"].map((n) => [n, 6])) }, conta.token);
+  await api("/api/eu/preferencias", { dicasPuladas: true, dicasPrimeiroTurnoVistas: true }, conta.token);
+  const saga = await api("/api/sagas", { personagemId: (f.personagem || f).id || f.id, roteiroId: "prova-da-guilda" }, conta.token);
+  await api(`/api/sagas/${saga.id}/turnos`, { abertura: true }, conta.token);
+  await api(`/api/sagas/${saga.id}/turnos`, { texto: "Cumprimento Quitéria e olho o quadro de contratos." }, conta.token);
+  for (const [w, h] of [[360, 740], [390, 844], [1440, 900]]) {
+    const tam = `${w}x${h}`;
+    const ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: w < 768, hasTouch: w < 768 });
+    await ctx.route(/^(?!http:\/\/127\.0\.0\.1).*/, (r) => r.abort());
+    await ctx.addInitScript((t) => { localStorage.setItem("token", t); localStorage.setItem("mesaQualidade", "2d"); }, conta.token);
+    const p = await ctx.newPage(); p.setDefaultTimeout(8000);
+    await p.goto(BASE + "/"); await p.waitForTimeout(1500);
+    await p.evaluate(() => { const d = document.querySelector("#retomar-dialog[open]"); if (d) d.close(); });
+    await tela(p, "saga"); await p.waitForTimeout(600);
+    if (w >= 1024) {
+      ok(!(await p.evaluate(() => document.querySelector("#saga-mais").checkVisibility())), `${tam} Saga: sem o "Enquanto isso" (o botão de continuar não aparece)`);
+      await ctx.close();
+      continue;
+    }
+    for (const titulo of TITULOS) {
+      const s = await p.evaluate((t) => {
+        const bt = document.querySelector("#saga-mais-continuar");
+        if (!bt || !bt.checkVisibility()) return null;
+        if (bt.querySelector("#saga-mais-qual")) bt.querySelector("#saga-mais-qual").textContent = t + " · Taro";
+        else bt.textContent = "Continuar: " + t;
+        const bloco = document.querySelector("#saga-mais");
+        const rb = bloco.getBoundingClientRect(), cs = getComputedStyle(bloco);
+        const dentro = { left: rb.left + parseFloat(cs.paddingLeft) - 0.5, right: rb.right - parseFloat(cs.paddingRight) + 0.5 };
+        const cabe = (e) => { const r = e.getBoundingClientRect(); return r.left >= dentro.left && r.right <= dentro.right; };
+        const outros = [...bloco.querySelectorAll(".aventuras-mais-acoes > button:not([hidden])")].filter((x) => x !== bt);
+        const qual = bt.querySelector("#saga-mais-qual") || bt;
+        const r = document.createRange(); r.selectNodeContents(qual);
+        return { botao: cabe(bt), outros: outros.length > 0 && outros.every(cabe), nomes: outros.map((x) => x.textContent.trim()),
+          sw: document.documentElement.scrollWidth, linhas: new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size,
+          reticencias: getComputedStyle(qual).textOverflow === "ellipsis" };
+      }, titulo);
+      ok(s && s.botao && s.outros && s.sw <= w && s.linhas === 1 && s.reticencias,
+        `${tam} Saga, "${titulo.slice(0, 28)}" (${titulo.length} letras): continuar e ${s ? s.nomes.join("/") : "?"} dentro do bloco, título numa linha`);
+    }
+    await ctx.close();
+  }
+}
 await b.close();
 console.log(falhas ? `${falhas} falha(s)` : "tudo certo");
 process.exit(falhas ? 1 : 0);
