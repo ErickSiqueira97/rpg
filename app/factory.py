@@ -1757,6 +1757,26 @@ def create_app(
             mundo, str(body.get("item") or ""), int(body.get("quantidade") or 1), str(body.get("chave") or "")[:80],
         ))
 
+    @app.post("/api/sagas/{saga_id}/rumo")
+    async def pedir_rumo(saga_id: str, request: Request):
+        # Rumo grátis (app/pontos.py): sem IA e sem gastar turno do dia; no máximo 1 a cada 3 turnos,
+        # e só com o jogador parado há 3 turnos ou mais.
+        from app.pontos import rumo_disponivel, usar_rumo
+
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        memory = store.saga_memory(user.id, saga_id)
+        if memory is None:
+            return _erro(404, "nao_encontrado", "Saga não encontrada.")
+        if mission_terminal(memory["mundo"]):
+            return _erro(400, "missao", "A missão já está encerrada.")
+        if not rumo_disponivel(memory["mundo"]):
+            return _erro(409, "rumo_indisponivel", "O rumo aparece depois de alguns turnos sem avançar, um a cada 3 turnos.")
+        texto = usar_rumo(memory["mundo"])
+        store.save_world(user.id, saga_id, memory["mundo"])
+        return {"texto": texto, "mundo": mundo_publico(memory["mundo"])}
+
     @app.post("/api/sagas/{saga_id}/equipamento")
     async def alterar_equipamento(saga_id: str, request: Request):
         user = _user(request, store)
