@@ -111,6 +111,7 @@ Fase C10 (contínua, um arco por PR; cada um mistura pelo menos duas fontes):
 - [x] Cartas ao Ontem + Contratos de Véspera → missão solo "O correio que entrega ontem" (rank A, nível 13, Metrônomo) — PR #95.
 - [x] O Exame da Bússola + A Ordem da Garra de Coral → missão solo "O exame dos cartógrafos" (rank D, nível 4, Aquarela) — PR #96.
 - [x] A Arena dos Afogados + O Torneio dos Ecos → missão solo "O torneio da taça rachada" (rank B, nível 10, o Rasgo) — PR #97.
+- [x] A Muralha de Névoa + Os Visitantes do Rasgo → missão solo "A muralha de Brumal" (rank S, nível 17, Avesso) — PR #PRNUMA5.
 
 Ainda não viraram nada jogável: Exame da Bússola, Baralho do Metrônomo, Leilão das Coisas Sem Mundo, Cidadela do Juízo, Barco dos Sonhos, Torneio dos Ecos, Travessia do Rasgo e os demais 62 arcos. Cada arco novo precisa misturar pelo menos duas fontes e passar no "teste do disfarce" (`docs/referencias/README.md`).
 

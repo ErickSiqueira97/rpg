@@ -1,0 +1,39 @@
+{
+  "id": "missao-missao-muralha-de-brumal",
+  "roteiroId": "missao-muralha-de-brumal",
+  "lugar": "Cidade Murada de Brumal",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Cidade Murada de Brumal",
+    "x": 500,
+    "y": 80,
+    "titulo": "Alto da muralha"
+  },
+  "objetivos": [
+    {
+      "marco": "poraoDescoberto",
+      "subtitulo": "Sala do conselho",
+      "x": 300,
+      "y": 260,
+      "pendente": "Descobrir o que o porão do conselho esconde"
+    },
+    {
+      "marco": "visitanteSuperado",
+      "subtitulo": "Portão principal",
+      "x": 660,
+      "y": 420,
+      "pendente": "Passar pelo Primeiro Visitante"
+    },
+    {
+      "marco": "destinoDeBrumal",
+      "subtitulo": "Porão da alavanca",
+      "x": 420,
+      "y": 620,
+      "pendente": "Decidir o destino da cidade murada"
+    }
+  ]
+}
