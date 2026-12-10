@@ -317,6 +317,13 @@ _EXTRAS = {
                      "alguém paralisado, preso ou enfeitiçado, faz a pessoa lembrar de se mexer. Uma vez por aventura.",
         "origem": ["campanha_grupo"], "mecanica": {},
     },
+    "segundo_livro_de_benedita": {
+        "nome": "Segundo Livro de Benedita", "categoria": "especial", "raridade": "raro", "empilhavel": False,
+        "descricao": "O livro de contas escondido de Benedita Ábaco, com a marca do avô desenhada na capa e cinza "
+                     "entre as páginas. Lido diante de um contrato ou de uma dívida, mostra o que foi apagado das "
+                     "contas. Uma vez por aventura.",
+        "origem": ["campanha_grupo"], "mecanica": {},
+    },
     # Etapa 4 do plano de poderes. Poções por mundo (o Relento, a Aquarela e o Metrônomo).
     "agua_relento": {
         "nome": "Água do Relento", "categoria": "consumivel", "raridade": "incomum", "empilhavel": True,

@@ -35,6 +35,7 @@ Mesa de **2 a 6 heróis** na mesma história, para jogar junto na call do Discor
 | A Escadaria das Doze Horas | S | 17 | 2 | Senhora da Última Hora (chama um eco de guardião por rodada) | Ponteiro da Meia-Noite |
 | A Caravana do Sono Lento | B | 10 | 2 | Senhora do Sono Fundo (chama um sonâmbulo por rodada) | Cobertor do Despertar |
 | A Feira que Virou Pedra | C | 7 | 2 | Mão do Sino (faz uma estátua andar por rodada) | Sininho do Sineiro |
+| A Serpe Debaixo da Prata | A | 13 | 2 | Serpe de Cinza (solta uma cria de brasa por rodada) | Segundo Livro de Benedita |
 
 ### O Leilão da Casa Ponteiro (Fase C5)
 
@@ -83,6 +84,14 @@ Segunda campanha em grupo da Fase C10 (`app/grupo_c10.py`). Fontes misturadas: a
 - **Noite I, O sino calado (nível 7):** frentes Rua dos Doces, Torre do Sino, Beco das Lanternas e Praça do Coreto. O doceiro vendeu sem saber o açúcar de pedra (NPC com segredo). Chefe: o Mascarado da Caixa. Decisão: destino da caixa de música.
 - **Noite II, A menina que não vira pedra (nível 8):** frentes Ladeira das Estátuas, Ponte dos Lampiões, Mercado Fechado e Botica da Esquina. A Mão do Sino faz uma estátua andar por rodada. Decisão: destino da cura do bairro.
 - **Recompensa:** Sininho do Sineiro (raro, só de história).
+
+### A Serpe Debaixo da Prata (Fase C10)
+
+Terceira campanha em grupo da Fase C10 (`app/grupo_c10.py`). Fontes misturadas: a mina que cava fundo demais e acorda o que dorme sobre o tesouro, com a contadora que acha a verdade nos livros; e o punhado de heróis que segura um desfiladeiro estreito enquanto o povo atravessa.
+
+- **Noite I, O veio que respira (nível 13):** frentes Galeria Alta, Poço do Elevador, Sala dos Livros e Veio Cantante. A contadora guarda o segundo livro de contas (NPC com segredo). Chefe: a Guarda de Prata Viva. Decisão: destino do segundo livro.
+- **Noite II, O passo das três fogueiras (nível 14):** frentes Boca da Mina, Ponte de Corda, Garganta do Carvoeiro e Ninho da Serpe. A Serpe de Cinza solta uma cria de brasa por rodada. Decisão: destino do Veio Cantante.
+- **Recompensa:** Segundo Livro de Benedita (raro, só de história).
 
 ## Missões solo da Fase C6
 
