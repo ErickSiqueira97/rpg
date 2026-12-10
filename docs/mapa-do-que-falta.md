@@ -122,7 +122,7 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 ### 5i. Feedback do Gustavo (10/12): um PR por prompt, nesta ordem
 - [x] 02: fim de missão sem palavra mágica (Gustavo #3). Fase de desfecho no motor; qualquer verbo de decisão fecha quando só falta a decisão final; saídas em chips com aviso fixo; "Encerrar a missão agora" a partir do 3º turno parado (sem IA, sem turno do dia, XP normal); recusa do encerramento vira recado ao narrador; marco narrativo citado numa ação sem teste ganha o teste da perícia — PR #124.
 - [x] 03: pontos de interesse e rumo (Gustavo #2). Pontos declarados no roteiro ou derivados das pistas dos NPCs (oculto/visto/achado, com equivalentes); narrador focado nos pendentes, com aceno na ficção depois de 3 turnos parados; "Pedir um rumo" grátis (sem IA, sem turno, 1 a cada 3 turnos); Diário com "Pistas achadas" e "Em aberto"; pontos vistos no mapa — PR #125.
-- [ ] 04: sombras do Ascendente Solitário, refeito para o Pastor de Sombras (Gustavo #4a).
+- [x] 04: sombras do Ascendente Solitário, refeito para o Pastor de Sombras (Gustavo #4a). Erguer a sombra de inimigo derrotado (3 PE), guardar por nível (1 no 3, 2 no 7, + menores no 11), chamar no começo da luta (2 PE), alvo escolhido ou o de menos PV, crítico, guarda; dano equilibrado (1d6, mod só na primeira, 1,0x a 1,4x uma técnica); painel, chips, aba Técnicas e narrador — PR #126.
 - [ ] 05: Chamado do Poço e traço Sistema (Gustavo #4b).
 
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
