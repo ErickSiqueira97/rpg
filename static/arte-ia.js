@@ -563,6 +563,7 @@ window.rpgArteIA = {
   "cobertor_do_despertar": "mantos/manto-sereno",
   "sininho_do_sineiro": "especiais/sino-de-bolso",
   "segundo_livro_de_benedita": "especiais/livro-caixa",
+  "lume_do_viveiro": "acessorios/simbolo-lume",
   "tabis_velados": "pes/tabis-velados",
   "tamancos_brigada": "pes/tamancos-brigada",
   "tonico": "consumiveis/tonico",

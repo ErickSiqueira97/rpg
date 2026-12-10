@@ -324,6 +324,13 @@ _EXTRAS = {
                      "contas. Uma vez por aventura.",
         "origem": ["campanha_grupo"], "mecanica": {},
     },
+    "lume_do_viveiro": {
+        "nome": "Lume do Viveiro", "categoria": "especial", "raridade": "raro", "empilhavel": False,
+        "descricao": "Uma pena do Pavão de Tinta Escura presa num aro de vidro, que guarda um pouco da luz dos "
+                     "lampiões do Vale do Anil. Erguido no escuro, acende uma luz morna que acalma bichos assustados. "
+                     "Uma vez por aventura.",
+        "origem": ["campanha_grupo"], "mecanica": {},
+    },
     # Etapa 4 do plano de poderes. Poções por mundo (o Relento, a Aquarela e o Metrônomo).
     "agua_relento": {
         "nome": "Água do Relento", "categoria": "consumivel", "raridade": "incomum", "empilhavel": True,

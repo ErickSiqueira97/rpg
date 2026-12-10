@@ -346,6 +346,18 @@ PROMPTS: dict[str, str] = {
         "a narrow mountain gorge at night with three bonfires, a rope bridge and a line of fleeing wagons",
         "Below, a colossal ash serpent with ember eyes rises from a silver nest as small ember creatures crawl up the "
         "walls toward the bridge.", "cinzario", "sword drawn"),
+    "grupo-viveiro-apagou-vale": _p(
+        "a watercolor valley village at dusk with dark street lamps, red autumn leaves frozen in mid-air, a glass aviary with open doors",
+        "Painted birds and ink lizards scatter through the lanes, and a manor glows on the hill above.", "aquarela",
+        "short blade drawn"),
+    "grupo-viveiro-1": _p(
+        "a painter's studio full of easels and pigment jars, the lamps swallowed into darkness",
+        "A peacock as big as a cart, made of dark ink, spreads its tail and drinks the light, while an apprentice "
+        "with blue-stained hands watches from behind an easel.", "aquarela", "short blade drawn"),
+    "grupo-viveiro-2": _p(
+        "a still autumn forest where red leaves hang motionless in the air, a leaf bridge and a manor hall beyond",
+        "A nobleman in a red frock coat paints a huge autumn canvas, and walking figures made of leaves step out of "
+        "the woods toward the heroes.", "aquarela", "short blade drawn"),
     "grupo-resgate-da-re": _p(
         "a grim hilltop citadel of judgment above a harbor town at night, torches on the walls, a bell tower",
         "A woman blacksmith in chains is led across a chain bridge toward a great iron door, and a judge with a gavel "
