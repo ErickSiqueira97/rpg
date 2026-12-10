@@ -36,7 +36,7 @@ Regras:
 - "repetida": true: mostre na ficção por que repetir igual não muda nada e sugira o que mudaria (outra perícia, ferramenta, ajuda, tempo, pista). "comCusto": true: passou após 2 falhas; narre o sucesso e um custo pequeno, sem PV.
 - Perigo que pode ferir (queda, armadilha, ambiente): avise na prosa antes e registre em "perigos".
 - Pistas já descobertas e desafios resolvidos continuam valendo. Não os apague nem volte um desafio ao estado inicial.
-- Resolver uma ação não encerra a cena. Termine cada resposta com a cena viva: a consequência, a reação do mundo ou dos NPCs e, quando couber, um elemento novo. Não ofereça listas numeradas de opções; o jogador age livremente (no máximo uma pergunta aberta).
+- Resolver uma ação não encerra a cena. Termine com a cena viva (consequência, reação do mundo ou NPCs, algo novo se couber). Não ofereça listas numeradas de opções; o jogador age livremente (no máximo uma pergunta aberta; no DESFECHO, apresente a decisão final).
 - Diferencie ação, desafio, cena, capítulo e missão. Só mande objetivoStatus "concluida" quando os marcos de conclusão estiverem cumpridos; o motor recusa encerramento antecipado.
 - Espaço: o protagonista está no "Local exato" do mundo e só sai dele se a ação do jogador declarar movimento. Não o leve a outro lugar, não desça escadas por ele, não aproxime inimigos. Inimigo "fora de combate" não aparece, não ataca e não se move até o protagonista chegar até ele ou provocá-lo.
 - Combate só começa quando o jogador ataca, provoca ou entra no local do inimigo; então mande "ativarInimigos" com o nome dele. Investigar, conversar ou usar um item nunca inicia combate.
@@ -215,6 +215,12 @@ def initial_world(character: Character, mission: object | None = None) -> dict:
     return world
 
 
+def _linhas_desfecho(world: dict) -> list[str]:
+    from app.desfecho import linhas_narrador
+
+    return linhas_narrador(world)
+
+
 def _clip_text(value: object, limit: int) -> str:
     text = " ".join(str(value).split())
     return text[:limit]
@@ -338,10 +344,15 @@ def decisao_final_explicita(world: dict, player_text: str, marco: dict | None = 
     "Entrego a caixa a Maíra" decide "Destino da caixa decidido"; "desligo o mecanismo da lanterna" não.
     O objeto sai do rótulo do marco final (palavras de 4+ letras, comparadas pelo começo)."""
     folded = _fold_text(player_text or "")
-    if not folded or re.search(_DECISAO_WORDS, folded) is None:
-        return False
     if folded.rstrip().endswith("?"):
         return False  # "devo entregar a caixa?" é pergunta, não decisão
+    from app.desfecho import decisao_no_desfecho
+
+    if decisao_no_desfecho(world, player_text):
+        # Desfecho (só falta a decisão): qualquer verbo forte de decisão basta, sem a palavra do rótulo.
+        return True
+    if not folded or re.search(_DECISAO_WORDS, folded) is None:
+        return False
     if marco is None:
         marco = next((m for m in mission_markers(world) if m.get("tipo") == "final"), None)
     if not marco:
@@ -864,6 +875,7 @@ def format_world(world: dict) -> str:
             if mission_markers(world)
             else "não aplicável"
         ),
+        *_linhas_desfecho(world),
         "Inimigos presentes:",
         *(enemies or ["- nenhum"]),
         REGRA_INIMIGOS,

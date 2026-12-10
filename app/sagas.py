@@ -365,6 +365,13 @@ ATO_4 = MissionScript(
         ("cobradorSuperado", "Cobrador de Horas superado", "inimigo"),
         ("pactoComCinzario", "Promessa a Cinzário decidida", "final"),
     ),
+    marcos_extras=(
+        ("pactoComCinzario", {
+            "opcoes": ("Prometer a Vesta que voltarei para ajudar Cinzário", "Oferecer a Vesta outra coisa em vez de promessa",
+                       "Recusar qualquer promessa a Cinzário"),
+            "como": "diga o que o protagonista promete ou oferece a Cinzário",
+        }),
+    ),
     ambiente=(("luz", "penumbra"), ("cobertura", "parcial")),
     atores=(
         {
@@ -470,6 +477,13 @@ ATO_5 = MissionScript(
         ("alvoDescoberto", "Próximo alvo da ruptura descoberto", "narrativo"),
         ("arautoSuperado", "Arauto do Fastio superado", "inimigo"),
         ("confiancaEscolhida", "Em quem confiar decidido", "final"),
+    ),
+    marcos_extras=(
+        ("confiancaEscolhida", {
+            "opcoes": ("Confiar em Dom Entrelinha", "Confiar na Dama Esquadria", "Confiar no Senhor Fastio",
+                       "Não confiar em nenhum dos três"),
+            "como": "diga em quem o protagonista confia, ou se não confia em ninguém",
+        }),
     ),
     ambiente=(("luz", "claro"), ("cobertura", "parcial")),
     atores=(
