@@ -13,6 +13,7 @@ As 9 regras valem para todas as telas, no celular (360×640 e 412×892) e no com
 7. **Zero redundância.** Nenhuma informação ou ação aparece duas vezes com a mesma função. Por exemplo, o selo "Escolhida para a preparação" saiu, porque a preparação já segue o cartão à vista, e a faixa da Guilda diz só o rank, porque o título já diz "Guilda do Arremate".
 8. **Folga no fim da página.** Nada fica escondido atrás do rodapé fixo, que no celular é a barra de abas.
 9. **Números consistentes.** O nível é sempre em algarismo arábico, e o mesmo dado sai sempre no mesmo formato. A EB Garamond desenha por padrão o "1" antigo, parecido com um "I", então o corpo usa `font-variant-numeric: lining-nums`. A IM Fell só tem algarismos antigos, então onde há número dentro de texto IM Fell (como o "nível" no cartão do herói) o texto vai em EB Garamond.
+10. **Coleções em grade.** Nenhuma tela empilha mais de 3 blocos iguais em coluna no celular. Coleções viram grade, carrossel ou seletor segmentado, e o detalhe de um item abre numa folha de baixo (celular) ou num painel (computador).
 
 ## Bloqueio único
 
@@ -119,3 +120,18 @@ A conferência é feita por `scripts/ux/checar-ux5-redundancias.mjs` em 360×740
 - **Admin:** o checkbox segue o tom do jogo: caixa de papel com filete e, quando marcado, fundo carmim com um visto.
 
 A conferência é feita por `scripts/ux/checar-ux5-icones.mjs` em 360×740, 390×844, 1440×900 e 1920×1080.
+
+## Listagens em grade (UX5-04)
+
+- **Folha de baixo:** `rpgFolha.abrir({ titulo, subtitulo, corpo, classe, aoFechar })` (`static/folha.js`) abre o detalhe de um item. No celular é uma folha que sobe de baixo (até 85% da altura, com alça); no computador é um painel centrado de 30rem. Tem o × padrão, fecha tocando fora e devolve o foco a quem abriu. Usam a folha: medalha do Perfil, criatura do Bestiário, item da Loja → Visuais e assento do saguão. As Técnicas mantêm a folha própria (celular) e o painel ao lado (computador).
+- **Tiles de número:** estatísticas são tiles (`.stat-tiles > .stat-tile`) com ícone, rótulo curto e número grande, em 3 colunas no celular. Vale para o Perfil, o perfil do herói e os atributos derivados da Ficha (`.stat-ficha`, 2 a 4 por linha, com a fórmula escondida até o toque).
+- **Medalhas:** conquistas são uma grade de medalhas (`.medalhas-grade`, 3 por linha no celular) com um anel de progresso em volta da letra. O detalhe vai para a folha.
+- **Seletor segmentado:** `.segmentado` é uma pílula de uma linha só que rola para o lado, com o escolhido em carmim e um contador opcional (`.segmentado-conta`). No celular, Duelos (Amistoso, Ranqueada, Treino) e Campanha (Abrir sala, Entrar com código, Minhas mesas) mostram um modo por vez; a partir de 48rem o seletor some e tudo aparece. O Bestiário usa o mesmo seletor para os grupos, com "achadas/total".
+- **Grade densa:** o Bestiário tem 4 colunas no celular e 8 no computador, com silhueta para o que não foi encontrado. As Técnicas têm 3 colunas no celular (medalha, nome e estado; o resumo fica no detalhe), e os Mestres ficam num carrossel que rola para o lado. A Loja → Visuais tem 2 colunas no celular, com a prévia quadrada, o nome e o preço; testar e comprar ficam na folha.
+- **Faixa e tabela:** duelos que esperam você ficam numa faixa horizontal no topo de Duelos; o ranking é uma tabela Top 10.
+- **Carrossel:** com mais de 5 cartões, as bolinhas dão lugar a um contador "1/N". O cartão atual fica centralizado, e no computador as setas ficam fora do cartão.
+- **Saguão:** os 6 assentos são uma grade 3×2. Tocar num assento abre a folha com as ações (passar anfitrião, remover, adicionar amigo); assento vazio é "+ Convidar" para o anfitrião. A conversa é uma gaveta fechada com o número de mensagens. No celular, "Começar" aparece sem rolar, inclusive em 360×740.
+- **Ficha:** os fólios são numerados em algarismos (1, 2, 3), seguindo a regra 9.
+- **Altura:** em 390×844, Perfil, Bestiário, Técnicas, Duelos e Campanha cabem em até 1,5 tela.
+
+A conferência é feita por `scripts/ux/checar-ux5-listagens.mjs` em 360×740, 390×844, 1440×900 e 1920×1080.
