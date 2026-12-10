@@ -31,3 +31,13 @@ def test_preparar_e_iniciar_sempre_confirma_e_continuar_nao():
     assert "missaoIniciarConfirmada" not in clique
     # A confirmação vem antes de criar a aventura.
     assert clique.index("rpgConfirmar(") < clique.index("criarMissao(")
+
+
+def test_polimentos_reteste_14c5fb7():
+    # A confirmação diz quantos turnos restam hoje (o mesmo dado do HUD), só quando há limite.
+    assert '"Isso gasta 1 turno com IA: o mestre narra a abertura da missão." + restamTurnosHoje()' in APP
+    assert "cotaTurnosHoje = { usados: Number(usados) || 0, limite: limite == null ? null : Number(limite) };" in APP
+    # Saga: o herói vem primeiro na linha pequena, para as reticências não o esconderem.
+    assert '(ativa.personagemNome ? ativa.personagemNome + " · " : "") + nome' in APP
+    # Duelos no computador: cada cartão com a altura do próprio conteúdo.
+    assert "#lobby #duelos .duelos-acoes { align-items: start; }" in UX
