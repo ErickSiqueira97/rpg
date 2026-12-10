@@ -2033,6 +2033,7 @@ function renderizarHub() {
   document.querySelector("#hub-reavaliar").hidden = !(guilda && guilda.reavaliacaoDisponivel);
   // Faixa da Guilda (D1): sem rank, o botão leva à Prova; com rank, ao quadro de contratos.
   document.querySelector("#guilda-ir").textContent = guilda && guilda.rank ? "Ir à Guilda" : "Fazer a Prova";
+  document.querySelector("#guilda-ir").dataset.prova = guilda && !guilda.rank ? "true" : "";
   // "Próximo passo" (UX5-05, E3): na lista de heróis, o que fazer agora, sem rolar até a faixa da Guilda.
   const passo = document.querySelector("#proximo-passo");
   if (passo) {
@@ -2041,6 +2042,8 @@ function renderizarHub() {
       ? (ficha.rotulo || ficha.nome) + " tem rank " + guilda.rank + ": escolha um contrato no quadro da Guilda."
       : "Faça a Prova da Guilda com " + (ficha.rotulo || ficha.nome) + " para abrir os contratos e as campanhas.";
     document.querySelector("#proximo-passo-ir").textContent = guilda && guilda.rank ? "Ir à Guilda" : "Fazer a Prova";
+    // No computador a faixa da Guilda do herói já está na tela com "Fazer a Prova": o próximo passo sai (CSS).
+    passo.dataset.prova = guilda && !guilda.rank ? "true" : "";
   }
   document.querySelector("#treinar").disabled = !cidadePersonagemId;
   document.querySelector("#arena").disabled = !cidadePersonagemId;
@@ -2158,6 +2161,9 @@ async function carregarSagas() {
   renderizarAventuras(ativas);
   if (window.rpgDuelos) rpgDuelos.aventuras(sagas);
   renderizarCatalogoMissoes(); // status das missões (em andamento, concluída) vem das aventuras
+  // O CTA fixo ("Preparar e iniciar" ou "Continuar missão") também depende das aventuras: sem isto, uma missão já
+  // começada continuava oferecendo outra aventura nova (reteste do ajuste de 10/12).
+  if (document.querySelector("#prep-missao").value) renderizarPreparacao();
   esconderBoasVindasSeJogou(sagas);
   carregarCampanhas().catch((error) => say(error.message));
   return sagas;
@@ -2275,7 +2281,12 @@ function atualizarSagaMais() {
   const ativa = (sagasLista || []).find((s) => !s.vazia && (s.objetivoStatus || "ativa") === "ativa");
   const continuar = document.querySelector("#saga-mais-continuar");
   continuar.hidden = !ativa;
-  if (ativa) continuar.textContent = "Continuar: " + (ativa.title || ativa.titulo || "aventura");
+  if (ativa) {
+    // Uma linha só, com reticências (CSS); o nome inteiro fica no cartão da aventura e no title/aria-label.
+    const nome = ativa.title || ativa.titulo || "aventura";
+    continuar.textContent = "Continuar: " + nome;
+    continuar.title = "Continuar: " + nome;
+  }
 }
 
 function renderizarAventuras(ativas) {
@@ -2718,11 +2729,16 @@ async function carregarMissoes() {
 }
 
 // Aventura do herói escolhido numa missão: a em andamento (para "Continuar") e se já concluiu alguma.
+// Uma aventura que só tem a abertura ("vazia", sem turno do jogador) também está em andamento: a abertura já foi
+// narrada (custou uma chamada à IA). Antes ela não contava, e "Preparar e iniciar" criava outra aventura da mesma
+// missão a cada clique (reteste do ajuste de 10/12). Agora o mesmo botão vira "Continuar missão".
 function aventurasDaMissao(roteiroId) {
-  const minhas = (sagasLista || []).filter((s) => s.roteiroId === roteiroId && s.personagemId === cidadePersonagemId && !s.vazia);
+  const minhas = (sagasLista || []).filter((s) => s.roteiroId === roteiroId && s.personagemId === cidadePersonagemId);
+  const naoVazias = minhas.filter((s) => !s.vazia);
   return {
-    andamento: minhas.find((s) => (s.objetivoStatus || "ativa") !== "concluida") || null,
-    concluida: minhas.some((s) => s.objetivoStatus === "concluida"),
+    andamento: naoVazias.find((s) => (s.objetivoStatus || "ativa") !== "concluida")
+      || minhas.find((s) => s.vazia && (s.objetivoStatus || "ativa") === "ativa") || null,
+    concluida: naoVazias.some((s) => s.objetivoStatus === "concluida"),
   };
 }
 
@@ -2830,8 +2846,10 @@ function renderizarCatalogoMissoes() {
   detalhe.hidden = true;
   detalhe.replaceChildren();
   filtroDasMissoes(host, carrosselHost, itens, heroi, rankHeroi);
+  // Um aviso só por tela (reteste do ajuste de 10/12): na aba Missão o botão da Prova é o da faixa da Guilda, logo
+  // acima das abas. Aqui fica só a frase que remete a ele, sem um segundo "Ir à Prova".
   avisoDaProva(host, itens.filter((x) => x.status === "bloqueada" && (x.m.faltam || []).includes(FALTA_PROVA)).length, ["missão", "missões"],
-    () => irAGuilda().catch((error) => say(error.message)));
+    null);
 }
 
 // Missão no computador (reteste de 10/12): a grade com 31 cartões virava um paredão de 7 telas. Na grade
@@ -2931,18 +2949,33 @@ function aplicarFiltroMissoes(host) {
 
 // Aviso único do bloqueio pela Prova (UX5-02, R3): uma linha no topo da lista em vez de um "Ir à Prova"
 // em cada cartão bloqueado. Some quando nada espera pela Prova.
+// Sem irAProva (aba Missão do herói): a tela já tem o botão da Prova na faixa da Guilda, então o aviso só remete a
+// ele, sem botão (reteste do ajuste de 10/12: um aviso por tela).
 function avisoDaProva(host, quantas, nome, irAProva) {
   let aviso = host.parentElement && host.parentElement.querySelector(":scope > .aviso-prova[data-de='" + host.id + "']");
   if (!quantas) { if (aviso) aviso.remove(); return; }
   if (!aviso) {
     aviso = no("div", "aviso-prova");
     aviso.dataset.de = host.id;
-    aviso.append(no("p", "aviso-prova-texto"), no("button", "botao-contorno aviso-prova-ir", "Ir à Prova"));
-    aviso.querySelector("button").type = "button";
+    aviso.append(no("p", "aviso-prova-texto"));
     host.before(aviso);
   }
-  aviso.querySelector("p").textContent = "Faça a Prova da Guilda para liberar " + quantas + " " + (quantas === 1 ? nome[0] : nome[1]) + ".";
-  aviso.querySelector("button").onclick = irAProva;
+  const plural = quantas === 1 ? nome[0] : nome[1];
+  let botao = aviso.querySelector("button");
+  aviso.dataset.semBotao = irAProva ? "" : "true";
+  if (!irAProva) {
+    if (botao) botao.remove();
+    aviso.querySelector("p").textContent = quantas + " " + plural + " com cadeado " + (quantas === 1 ? "abre" : "abrem")
+      + " com a Prova da Guilda (botão acima).";
+    return;
+  }
+  if (!botao) {
+    botao = no("button", "botao-contorno aviso-prova-ir", "Ir à Prova");
+    botao.type = "button";
+    aviso.append(botao);
+  }
+  aviso.querySelector("p").textContent = "Faça a Prova da Guilda para liberar " + quantas + " " + plural + ".";
+  botao.onclick = irAProva;
 }
 
 window.rpgAvisoDaProva = avisoDaProva;

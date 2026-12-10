@@ -105,6 +105,9 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 - [x] 03: trava de rank da Campanha pelo resumo da Guilda que o servidor manda em cada herói; aviso único "Faça a Prova"; herói antigo documentado — PR #113.
 - [x] 04: Missão no computador (uma linha, chips de rank, bloqueadas recolhidas) e sobras (preparação sem repetição, Treinar/Arena, Campanha com seletor e uma linha, Saga com "Enquanto isso", nome abre o herói, voltar das Técnicas, mão numa linha) — PR #114.
 
+### 5f. Reteste do ajuste de 10/12 (main 8ebd844)
+- [x] 02: Prova da Guilda com um aviso só por tela (o "Fazer a Prova" da faixa da Guilda; a aba Missão só remete a ele e o "Próximo passo" sai no computador), "Detalhes" acima do CTA fixo no celular, "Continuar: …" em 1 linha e "Continuar missão" quando a mesma missão já começou (mesmo só com a abertura) — PR #116.
+
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
 - [x] Fase C1: Bestiário — PR #78:
   - catálogo das 32 criaturas que já existiam, com os mesmos números do combate, em `app/bestiario.py`. São os 9 chefes de contrato, os 14 chefes das 3 sagas, os 6 das campanhas em grupo, os 2 das missões iniciais e o Boneco de Aferição;
