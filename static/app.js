@@ -1712,6 +1712,8 @@ async function carregarFichas() {
     seletor.addEventListener("click", (event) => {
       event.stopPropagation();
       selecionarPersonagem(ficha.id);
+      // Reteste 10/12: no celular, tocar no nome abre a tela do herói, como o retrato e o cartão.
+      if (!ficha.adormecido) mostrarHubNoCelular();
     });
     titulo.append(seletor);
     const arq = document.createElement("p");
@@ -2248,6 +2250,10 @@ document.querySelectorAll("[data-vazio-acao]").forEach((botao) => botao.addEvent
     irParaTela("saga");
     return;
   }
+  if (botao.dataset.vazioAcao === "aventuras" || botao.dataset.vazioAcao === "campanha") {
+    irParaTela(botao.dataset.vazioAcao === "campanha" ? "grupo" : "aventuras");
+    return;
+  }
   if (botao.dataset.vazioAcao === "missoes" && cidadePersonagemId) {
     irParaTela("herois");
     abrirTelaHeroi(true);
@@ -2260,7 +2266,20 @@ document.querySelectorAll("[data-vazio-acao]").forEach((botao) => botao.addEvent
   document.querySelector("#abrir-ficha").click();
 }));
 
+// Reteste 10/12: embaixo do carrossel da Saga, o próximo passo (continuar a aventura em andamento, missões ou
+// Campanha). Só no celular (o CSS esconde a partir de 64rem, onde a grade já ocupa a tela).
+function atualizarSagaMais() {
+  const caixa = document.querySelector("#saga-mais");
+  if (!caixa) return;
+  caixa.hidden = !cidadePersonagemId;
+  const ativa = (sagasLista || []).find((s) => !s.vazia && (s.objetivoStatus || "ativa") === "ativa");
+  const continuar = document.querySelector("#saga-mais-continuar");
+  continuar.hidden = !ativa;
+  if (ativa) continuar.textContent = "Continuar: " + (ativa.title || ativa.titulo || "aventura");
+}
+
 function renderizarAventuras(ativas) {
+  atualizarSagaMais();
   const lista = document.querySelector("#aventuras");
   atualizarAventurasVazio(!ativas.length);
   // UX5-05 (E3): com 1 ou 2 aventuras, o espaço de baixo sugere a próxima (missão ou saga) em vez de ficar vazio.
@@ -2321,12 +2340,14 @@ async function carregarCampanhas() {
   if (!cidadePersonagemId) {
     lista.replaceChildren();
     vazio.hidden = false;
+    atualizarSagaMais();
     return;
   }
   const heroi = cidadePersonagemId;
   const data = await api("/api/campanhas?personagemId=" + encodeURIComponent(heroi));
   if (heroi !== cidadePersonagemId) return; // trocou de herói no meio do caminho
   vazio.hidden = true;
+  atualizarSagaMais();
   const ficha = (fichasAtuais || []).find((f) => f.id === heroi);
   const sagas = data.sagas || [];
   const semCapa = !(sagasDasCampanhas || []).length;
@@ -2802,13 +2823,110 @@ function renderizarCatalogoMissoes() {
         renderizarPreparacao();
       }
       if (aberto != null) mostrarDetalhe(i);
+      aplicarFiltroMissoes(host);
     },
   });
   missaoCarrosselPos[heroi] = itens[inicio] ? itens[inicio].m.id : null;
   detalhe.hidden = true;
   detalhe.replaceChildren();
+  filtroDasMissoes(host, carrosselHost, itens, heroi, rankHeroi);
   avisoDaProva(host, itens.filter((x) => x.status === "bloqueada" && (x.m.faltam || []).includes(FALTA_PROVA)).length, ["missão", "missões"],
     () => irAGuilda().catch((error) => say(error.message)));
+}
+
+// Missão no computador (reteste de 10/12): a grade com 31 cartões virava um paredão de 7 telas. Na grade
+// (a partir de 64rem), chips de rank (Todas, E, D, C, B, A, S) filtram os cartões, abrindo no rank do herói (E sem
+// rank), mostram uma linha por vez ("Ver mais N"), e as bloqueadas ficam num grupo só, recolhido ("Ver N bloqueadas").
+// O cartão escolhido nunca some. No
+// celular é o carrossel de sempre, com todos os cartões (o CSS só esconde na grade).
+var missaoFiltro = {};
+function filtroDasMissoes(host, carrosselHost, itens, heroi, rankHeroi) {
+  const RANKS = ["E", "D", "C", "B", "A", "S"];
+  const estado = missaoFiltro[heroi] || (missaoFiltro[heroi] = { rank: RANKS.includes(rankHeroi) ? rankHeroi : "E", verBloqueadas: false, verTodas: false });
+  const presentes = RANKS.filter((r) => itens.some((x) => (x.m.rank || "E") === r && x.status !== "bloqueada"));
+  if (estado.rank && !presentes.includes(estado.rank)) estado.rank = presentes[0] || null;
+  itens.forEach((x) => {
+    const faixa = x.elemento.closest(".carrossel-item");
+    if (!faixa) return;
+    faixa.dataset.rank = x.m.rank || "E";
+    if (x.status === "bloqueada") faixa.dataset.bloqueada = ""; else delete faixa.dataset.bloqueada;
+  });
+  let barra = host.querySelector(":scope > .missao-filtro");
+  if (!barra) {
+    barra = no("div", "missao-filtro segmentado");
+    barra.setAttribute("role", "group");
+    barra.setAttribute("aria-label", "Filtrar missões por rank");
+    host.insertBefore(barra, carrosselHost);
+  }
+  barra.replaceChildren(...[null, ...presentes].map((r) => {
+    const b = no("button", "segmentado-opcao", r ? "Rank " + r : "Todas");
+    b.type = "button";
+    b.dataset.rank = r || "";
+    const n = itens.filter((x) => x.status !== "bloqueada" && (!r || (x.m.rank || "E") === r)).length;
+    b.append(no("span", "segmentado-conta", String(n)));
+    b.setAttribute("aria-pressed", String((estado.rank || "") === (r || "")));
+    b.addEventListener("click", () => { estado.rank = r; estado.verTodas = false; filtroDasMissoes(host, carrosselHost, itens, heroi, rankHeroi); });
+    return b;
+  }));
+  const bloqueadas = itens.filter((x) => x.status === "bloqueada").length;
+  let grupo = host.querySelector(":scope > .missao-bloqueadas");
+  if (!grupo) {
+    grupo = no("div", "missao-bloqueadas");
+    const mais = no("button", "missao-mais botao-contorno");
+    const blq = no("button", "missao-ver-bloqueadas botao-contorno");
+    mais.type = blq.type = "button";
+    grupo.append(mais, blq);
+    carrosselHost.after(grupo);
+    const alternar = (chave) => () => {
+      const e = missaoFiltro[host.dataset.heroiFiltro];
+      if (!e) return;
+      e[chave] = !e[chave];
+      aplicarFiltroMissoes(host);
+    };
+    mais.addEventListener("click", alternar("verTodas"));
+    blq.addEventListener("click", alternar("verBloqueadas"));
+  }
+  grupo.dataset.quantas = String(bloqueadas);
+  host.dataset.heroiFiltro = heroi;
+  // A largura muda (aba aberta, janela, lista de heróis ao lado): refaz a linha quando muda o número de colunas.
+  if (!host.dataset.observado && window.ResizeObserver) {
+    host.dataset.observado = "";
+    new ResizeObserver(() => {
+      const t = host.querySelector(".carrossel[data-grade] .carrossel-trilho");
+      const c = t ? String(getComputedStyle(t).gridTemplateColumns.split(" ").filter(Boolean).length) : "";
+      if (c !== host.dataset.colunas) { host.dataset.colunas = c; aplicarFiltroMissoes(host); }
+    }).observe(host);
+  }
+  aplicarFiltroMissoes(host);
+}
+// Uma linha da grade por vez (o número de colunas vem da própria grade); "Ver mais N" abre o resto do filtro.
+function aplicarFiltroMissoes(host) {
+  const estado = missaoFiltro[host.dataset.heroiFiltro];
+  if (!estado) return;
+  const trilho = host.querySelector(".carrossel[data-grade] .carrossel-trilho");
+  const colunas = trilho ? Math.max(1, getComputedStyle(trilho).gridTemplateColumns.split(" ").filter(Boolean).length) : Infinity;
+  const faixas = [...host.querySelectorAll(".carrossel-item")];
+  const noFiltro = faixas.filter((f) => f.dataset.atual != null
+    || !((estado.rank && f.dataset.rank !== estado.rank) || (f.dataset.bloqueada != null && !estado.verBloqueadas)));
+  // O escolhido vem sempre na primeira linha.
+  const atual = noFiltro.find((f) => f.dataset.atual != null);
+  const ordem = atual ? [atual, ...noFiltro.filter((f) => f !== atual)] : noFiltro;
+  const visiveis = new Set(estado.verTodas ? ordem : ordem.slice(0, colunas));
+  faixas.forEach((f) => { if (visiveis.has(f)) delete f.dataset.filtrado; else f.dataset.filtrado = ""; });
+  const grupo = host.querySelector(":scope > .missao-bloqueadas");
+  if (grupo) {
+    const n = Number(grupo.dataset.quantas || 0);
+    const sobra = ordem.length - Math.min(ordem.length, colunas);
+    const mais = grupo.querySelector(".missao-mais");
+    mais.hidden = sobra <= 0;
+    mais.textContent = estado.verTodas ? "Mostrar só uma linha" : "Ver mais " + sobra;
+    mais.setAttribute("aria-expanded", String(!!estado.verTodas));
+    const blq = grupo.querySelector(".missao-ver-bloqueadas");
+    blq.hidden = !n;
+    blq.textContent = estado.verBloqueadas ? "Esconder as bloqueadas" : "Ver " + n + " bloqueada" + (n === 1 ? "" : "s");
+    blq.setAttribute("aria-expanded", String(!!estado.verBloqueadas));
+    grupo.hidden = mais.hidden && blq.hidden;
+  }
 }
 
 // Aviso único do bloqueio pela Prova (UX5-02, R3): uma linha no topo da lista em vez de um "Ir à Prova"

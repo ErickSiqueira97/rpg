@@ -259,6 +259,8 @@
       rpgAvisoDaProva(host, itens.filter((i) => i.status === "bloqueada" && (i.faltam || []).includes("fazer a Prova da Guilda")).length,
         ["campanha", "campanhas"], () => (window.rpgIrAGuilda ? rpgIrAGuilda(heroi) : Promise.resolve()).catch((erro) => say(erro.message)));
     }
+    // Computador (reteste de 10/12): uma linha da grade + "Ver todas (N)", em vez de 2,3 telas de cartões.
+    if (rpgCarrossel.umaLinha) rpgCarrossel.umaLinha(caixa);
   }
   // A história do cartão vira a escolhida do formulário e abre o "Abrir esta sala?".
   function abrirSalaDa(id) {
