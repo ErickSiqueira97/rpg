@@ -564,6 +564,7 @@ window.rpgArteIA = {
   "sininho_do_sineiro": "especiais/sino-de-bolso",
   "segundo_livro_de_benedita": "especiais/livro-caixa",
   "lume_do_viveiro": "acessorios/simbolo-lume",
+  "sexta_lente_rachada": "especiais/bussola-mente",
   "tabis_velados": "pes/tabis-velados",
   "tamancos_brigada": "pes/tamancos-brigada",
   "tonico": "consumiveis/tonico",

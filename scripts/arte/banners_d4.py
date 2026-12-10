@@ -358,6 +358,18 @@ PROMPTS: dict[str, str] = {
         "a still autumn forest where red leaves hang motionless in the air, a leaf bridge and a manor hall beyond",
         "A nobleman in a red frock coat paints a huge autumn canvas, and walking figures made of leaves step out of "
         "the woods toward the heroes.", "aquarela", "short blade drawn"),
+    "grupo-seis-lentes-rasgo": _p(
+        "a city of glass towers on the edge of a glowing tear in a red sky, a faint dome of light rising over it",
+        "A fleet of glass ships pours out of the tear, and above them a cloaked lens-cutter holds a broken astrolabe "
+        "set with five glowing lenses.", "rasgo", "sword drawn"),
+    "grupo-lentes-1": _p(
+        "a glass city square at night where townsfolk line up before a glowing memory forge, a lens tower above",
+        "A huge hollow giant of transparent glass with five lit lenses in its chest climbs the lookout tower, and a "
+        "councilwoman in glass gloves looks away.", "rasgo", "sword drawn"),
+    "grupo-lentes-2": _p(
+        "fragments of worlds floating inside a red tear of light, a broken bridge leading to a slowly turning observatory",
+        "At the heart of a giant astrolabe set with six lenses, a lens-cutter turns a ring and mirror copies of "
+        "himself step out of the glass.", "rasgo", "sword drawn"),
     "grupo-resgate-da-re": _p(
         "a grim hilltop citadel of judgment above a harbor town at night, torches on the walls, a bell tower",
         "A woman blacksmith in chains is led across a chain bridge toward a great iron door, and a judge with a gavel "

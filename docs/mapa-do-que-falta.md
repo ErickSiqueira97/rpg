@@ -116,6 +116,7 @@ Fase C10 (contínua, um arco por PR; cada um mistura pelo menos duas fontes):
 - [x] A Noite do Mercado + A Vila do Sal Cinza → campanha em grupo "A Feira que Virou Pedra" (rank C, nível 7, 2 noites, Véspera) — PR #104.
 - [x] A Mina dos Ecos + O Passo das Pedras → campanha em grupo "A Serpe Debaixo da Prata" (rank A, nível 13, 2 noites, Cinzário) — PR #105.
 - [x] O Viveiro da Aquarela + O Vale das Névoas Paradas → campanha em grupo "O Viveiro que Apagou o Vale" (rank D, nível 4, 2 noites, Aquarela) — PR #106.
+- [x] As Seis Gemas do Rasgo + O Preço da Forja → campanha em grupo "As Seis Lentes do Rasgo" (rank S, nível 17, 2 noites, o Rasgo) — PR #PRNUMG14.
 
 Ainda não viraram nada jogável: Exame da Bússola, Baralho do Metrônomo, Leilão das Coisas Sem Mundo, Cidadela do Juízo, Barco dos Sonhos, Torneio dos Ecos, Travessia do Rasgo e os demais 62 arcos. Cada arco novo precisa misturar pelo menos duas fontes e passar no "teste do disfarce" (`docs/referencias/README.md`).
 
