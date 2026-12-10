@@ -170,7 +170,8 @@ for (const [w, h] of TAMANHOS) {
       contador: (raiz.querySelector(".carrossel-contador") || {}).textContent || "", contadorVisivel: vis("#tela-grupo .carrossel-contador"),
       bolinhas: vis("#tela-grupo .carrossel-bolinhas"), desvio: Math.abs((atual.left + atual.right) / 2 - (trilho.left + trilho.right) / 2), cobre };
   });
-  ok(celular ? camp.modos : !camp.modos, `${tam} Campanha: ${celular ? "seletor de modos" : "sem seletor no computador"}`);
+  // Reteste 10/12 · 04: a Campanha usa o seletor segmentado em toda largura (um modo por vez).
+  ok(camp.modos, `${tam} Campanha: seletor de modos`);
   if (camp.grade) ok(!celular, `${tam} Campanha: ${camp.total} histórias em grade no computador`);
   else {
   if (camp.total > 5) ok(camp.muitos && camp.contadorVisivel && !camp.bolinhas && /^\d+\/\d+$/.test(camp.contador), `${tam} Campanha: ${camp.total} histórias, contador "${camp.contador}" no lugar das bolinhas`);
