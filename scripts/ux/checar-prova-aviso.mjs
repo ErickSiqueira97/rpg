@@ -1,0 +1,120 @@
+// Reteste do ajuste de 10/12/2026, prompt 02: Prova da Guilda com um aviso só, CTA fixo e "Preparar e iniciar".
+//   1. Herói sem rank: um botão da Prova por tela. Na tela do herói é o "Fazer a Prova" da faixa da Guilda; a aba
+//      Missão só remete a ele (aviso sem botão) e, no computador, o "Próximo passo" da coluna dos heróis sai;
+//   2. celular: o "Detalhes" do cartão da missão fica inteiro acima do "Preparar e iniciar" fixo, sem rolar;
+//   3. Saga no celular: "Continuar: <nome longo>" numa linha só, com reticências;
+//   4. com uma aventura da mesma missão em andamento (mesmo só com a abertura), o CTA vira "Continuar missão";
+//      outra missão continua com "Preparar e iniciar".
+//   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+//   npm i playwright-core  (numa pasta fora do repositório)  e  CHROME=/caminho/do/chrome
+//   node scripts/ux/checar-prova-aviso.mjs [pasta-de-capturas]
+import { chromium } from "playwright-core";
+import fs from "node:fs";
+const BASE = process.env.BASE || "http://127.0.0.1:8765";
+const out = process.argv[2] || "/tmp/prova-aviso";
+fs.mkdirSync(out, { recursive: true });
+let falhas = 0;
+const ok = (c, m) => { if (!c) falhas++; console.log((c ? "OK   " : "FALHA") + " " + m); };
+async function api(caminho, corpo, token) {
+  const r = await fetch(BASE + caminho, { method: corpo ? "POST" : "GET", body: corpo ? JSON.stringify(corpo) : undefined,
+    headers: { "content-type": "application/json", ...(token ? { authorization: "Bearer " + token } : {}) } });
+  const texto = await r.text();
+  try { return JSON.parse(texto); } catch { return {}; }
+}
+async function heroi(prefixo) {
+  const { token } = await api("/api/cadastro", { usuario: prefixo + Date.now().toString(36), senha: "senha-de-teste-123" });
+  const f = await api("/api/personagens", { nome: "Taro", origem: "Porto de Véspera", arquetipo: "Errante", conceito: "procura o farol",
+    atributos: Object.fromEntries(["forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia"].map((n) => [n, 6])) }, token);
+  await api("/api/eu/preferencias", { dicasPuladas: true, dicasPrimeiroTurnoVistas: true }, token);
+  return { token, id: (f.personagem || f).id || f.id };
+}
+// A: a Prova começou e só tem a abertura (o caso do reteste: cada "Preparar e iniciar" criava outra).
+const A = await heroi("pva");
+const provaA = await api("/api/sagas", { personagemId: A.id, roteiroId: "prova-da-guilda" }, A.token);
+await api(`/api/sagas/${provaA.id}/turnos`, { abertura: true }, A.token);
+// B: a Prova já foi jogada (um turno): a Saga oferece "Continuar: …".
+const B = await heroi("pvb");
+const provaB = await api("/api/sagas", { personagemId: B.id, roteiroId: "prova-da-guilda" }, B.token);
+await api(`/api/sagas/${provaB.id}/turnos`, { abertura: true }, B.token);
+await api(`/api/sagas/${provaB.id}/turnos`, { texto: "Cumprimento Quitéria e olho o quadro de contratos." }, B.token);
+
+const b = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--no-sandbox"] });
+async function pagina(w, h, token) {
+  const ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: w < 768, hasTouch: w < 768 });
+  await ctx.route(/^(?!http:\/\/127\.0\.0\.1).*/, (r) => r.abort());
+  await ctx.addInitScript((t) => { localStorage.setItem("token", t); localStorage.setItem("mesaQualidade", "2d"); }, token);
+  const p = await ctx.newPage(); p.setDefaultTimeout(8000);
+  p.on("pageerror", (e) => { falhas++; console.log("FALHA pageerror", e.message); });
+  await p.goto(BASE + "/"); await p.waitForTimeout(1500);
+  return { ctx, p };
+}
+const botoesProva = (p) => p.evaluate(() => [...document.querySelectorAll("#tela-herois button, #tela-herois a")]
+  .filter((x) => x.checkVisibility() && /Prova/.test(x.textContent)).map((x) => x.id || x.className));
+
+for (const [w, h] of [[360, 740], [390, 844], [1440, 900]]) {
+  const tam = `${w}x${h}`;
+  const celular = w < 1024;
+  const { ctx, p } = await pagina(w, h, A.token);
+  if (!celular) {
+    const antes = await botoesProva(p);
+    ok(antes.length === 1 && antes[0] === "guilda-ir", `${tam} Heróis (Mochila): um botão da Prova só, o da faixa da Guilda (${antes.join(", ")})`);
+  }
+  if (celular) {
+    ok((await botoesProva(p)).length === 1, `${tam} lista de heróis: um botão da Prova (Próximo passo)`);
+    await p.evaluate(() => document.querySelector("#tela-herois .card-personagem .ficha-nome").click()); await p.waitForTimeout(600);
+  }
+  await p.evaluate(() => document.querySelector("#hub-tab-missao").click()); await p.waitForTimeout(1500);
+  await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(400);
+  const m = await p.evaluate(() => {
+    const caixa = (e) => { if (!e || !e.checkVisibility()) return null; const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; };
+    const aviso = document.querySelector('.aviso-prova[data-de="prep-catalogo"]');
+    const atual = document.querySelector("#prep-catalogo .carrossel-item[data-atual]") || document.querySelector("#prep-catalogo .carrossel-item");
+    const det = atual && atual.querySelector(".carta-detalhes");
+    return { aviso: aviso && aviso.checkVisibility() ? aviso.textContent : "", avisoBotao: !!(aviso && aviso.querySelector("button")),
+      passo: document.querySelector("#proximo-passo").checkVisibility(), iniciar: document.querySelector("#prep-iniciar").textContent,
+      det: caixa(det), cta: caixa(document.querySelector("#prep-iniciar")), ih: innerHeight, sel: document.querySelector("#prep-missao").value };
+  });
+  const provas = await botoesProva(p);
+  ok(provas.length === 1 && provas[0] === "guilda-ir", `${tam} tela do herói (Missão): um botão da Prova só, o da faixa da Guilda (${provas.join(", ")})`);
+  ok(/cadeado/.test(m.aviso) && !m.avisoBotao, `${tam} aba Missão: o aviso remete à faixa, sem segundo botão ("${m.aviso}")`);
+  if (!celular) ok(!m.passo, `${tam} "Próximo passo" fora da coluna dos heróis enquanto a faixa da Guilda diz o mesmo`);
+  ok(m.sel === "prova-da-guilda" && m.iniciar === "Continuar missão", `${tam} Prova já começada (só a abertura): o CTA diz "${m.iniciar}"`);
+  if (celular) {
+    ok(m.det && m.cta && m.det.bottom <= m.cta.top && m.det.top >= 0,
+      `${tam} "Detalhes" (y=${m.det ? Math.round(m.det.top) + "–" + Math.round(m.det.bottom) : "?"}) inteiro acima do CTA fixo (y=${m.cta ? Math.round(m.cta.top) : "?"}) sem rolar`);
+  }
+  await p.screenshot({ path: `${out}/missao-${tam}.png` });
+  // Outra missão (não começada): volta a "Preparar e iniciar".
+  const outra = await p.evaluate(() => {
+    const sel = document.querySelector("#prep-missao");
+    const op = [...sel.options].find((o) => o.value && o.value !== "prova-da-guilda" && !o.disabled);
+    if (!op) return "";
+    sel.value = op.value; sel.dispatchEvent(new Event("change"));
+    return document.querySelector("#prep-iniciar").textContent;
+  });
+  ok(outra === "Preparar e iniciar", `${tam} outra missão, sem aventura: "${outra}"`);
+  await ctx.close();
+}
+
+for (const [w, h] of [[360, 740], [390, 844]]) {
+  const tam = `${w}x${h}`;
+  const { ctx, p } = await pagina(w, h, B.token);
+  await p.evaluate(() => document.querySelector("#tela-tab-saga").click()); await p.waitForTimeout(1200);
+  const s = await p.evaluate(() => {
+    const bt = document.querySelector("#saga-mais-continuar");
+    if (!bt || !bt.checkVisibility()) return null;
+    bt.textContent = "Continuar: A Prova da Guilda do Arremate e o relicário perdido nas engrenagens do Metrônomo";
+    const cs = getComputedStyle(bt);
+    const linha = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.3;
+    const r = document.createRange(); r.selectNodeContents(bt);
+    const linhas = new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size;
+    return { linhas, reticencias: cs.textOverflow === "ellipsis", sw: document.documentElement.scrollWidth, alto: bt.getBoundingClientRect().height, linha };
+  });
+  ok(s && s.linhas === 1 && s.reticencias, `${tam} Saga: "Continuar: <nome longo>" numa linha, com reticências (${s ? s.linhas + " linha(s)" : "sem botão"})`);
+  ok(s && s.sw <= w, `${tam} Saga sem rolagem horizontal`);
+  await p.screenshot({ path: `${out}/saga-${tam}.png` });
+  await ctx.close();
+}
+await b.close();
+console.log(falhas ? `${falhas} falha(s)` : "tudo certo");
+process.exit(falhas ? 1 : 0);
