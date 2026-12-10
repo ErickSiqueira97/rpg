@@ -99,7 +99,7 @@ A regra 7 vale assim, depois da auditoria de 09/12:
 - **Herói:** o botão do herói no hub é "Ficha" (o "Perfil" é só o da conta).
 - **Lobby:** um único card de retomada (arte da missão, título, progresso e "Continuar"). A boas-vindas só aparece para quem ainda não tem herói. O herói da aventura em andamento não repete "Jogar". Os atalhos Saga, Duelos e Campanha saíram, porque são abas.
 - **Missão do hub:** o cartão só seleciona (borda dourada no centro). A ação é uma só, o CTA fixo: "Preparar e iniciar", ou "Continuar missão" quando ela está em andamento. O cartão bloqueado mostra o cadeado e o rank, sem botão. No topo da lista, um aviso único: "Faça a Prova da Guilda para liberar N missões" + "Ir à Prova". Na aba Missão, a faixa da Guilda mostra só o rank. A Saga segue a mesma regra para os cartões bloqueados.
-- **Treino:** saiu do hub e virou o modo "Treino contra bot" em Duelos, com os mesmos endpoints.
+- **Treino:** saiu do hub e virou o modo "Treino contra bot" em Duelos, com os mesmos endpoints. "Treinar (com XP)" e "Arena (sem XP)" ficam lado a lado em todo tamanho, e a diferença é a linha curta "Arena não dá XP" com o "?" que abre o texto inteiro. No computador (≥75rem), Desafiar, Ranqueada e Treino formam 3 colunas na ordem do HTML; entre 52 e 75rem o Treino ocupa a linha inteira (reteste do staging e53992b).
 - **Tela de jogo:** no celular, Mapa, Missão, Mochila e Diário abrem a folha no painel certo, sem abas internas. No desktop, a coluna mantém as abas com os mesmos nomes ("Mochila", nunca "Inventário").
 - **Duelo:** o placar em "VS", com retratos redondos (o toque abre o perfil do jogador), é o único lugar dos lutadores.
 - **Loja:** a explicação de Runas e de Diamantes abre no "?" ao lado de cada saldo, uma vez só.

@@ -32,6 +32,8 @@ def test_treinar_e_arena_dizem_a_diferenca():
     assert ">Treinar (com XP)</button>" in HTML
     assert ">Arena (sem XP)</button>" in HTML
     assert 'id="treino-diferenca"' in HTML and HTML.count('aria-describedby="treino-diferenca"') == 2
+    # Reteste do staging e53992b · 02: a diferença virou a linha curta "Arena não dá XP" com o "?".
+    assert '<details class="regra-curta treino-regra">' in HTML and "Arena não dá XP" in HTML
 
 
 def test_campanha_no_computador_tem_seletor_e_uma_linha():
