@@ -11,6 +11,7 @@ Material de **inspiração interna** para planejar sagas, campanhas em grupo, it
 | `arcos-livros-filmes.json` | 19 arcos de 17 obras (livros, cinema, campanhas de mesa) | Curadoria |
 | `arcos-jogos.json` | 18 arcos de 18 jogos | Curadoria |
 | `arquetipos.json` | 12 sistemas de poder, 15 magias, 10 habilidades, 12 itens, com nome original e regra no motor | Curadoria |
+| `mapeamento.json` | Status de cada arco (jogável, parcial, sem uso, sistema) e o roteiro onde foi usado, triagem das 278 obras e das de curadoria, peças planejadas com universo, personagens, itens e criaturas, e a distribuição por rank "hoje x alvo". Só planejamento: o motor não lê | Fase 1 do mapeamento (conferido pelo `tests/test_mapeamento_referencias.py`) |
 
 A lista de popularidade é bruta (os filmes trazem muitos clássicos infantis, e os jogos, títulos sem história). Os arcos e os arquétipos vêm de uma curadoria das obras com narrativa que rende RPG, incluindo grandes obras que não estavam no topo das listas (Cavaleiros do Zodíaco, Dragon Ball, Berserk, Yu Yu Hakusho, Fate, The Witcher, Elden Ring, Avatar).
 

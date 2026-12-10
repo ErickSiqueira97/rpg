@@ -2,21 +2,37 @@
 
 O Claude deve ler este arquivo no início de cada fase nova, antes de propor conteúdo, e atualizá-lo no mesmo PR em que entregar algo — marcando o item como feito e apontando o PR.
 
-Última atualização: 2026-12-08, com base no `main` até o PR #75.
+Última atualização: 2026-12-10, com base no `main` até o PR #127 (`4de44e9`). As contagens abaixo vêm dos registros do código (`SAGAS`, `HISTORIAS`, `CATALOG`, `app/rotina.py`, `app/bestiario.py`) e do `docs/referencias/mapeamento.json`.
 
 ## O que já existe (não recriar, não duplicar)
 
-- **278 obras** em `docs/referencias/obras.json` (122 animes, 78 filmes, 71 jogos, 7 séries de livros).
-- **75 arcos** em `docs/referencias/arcos-*.json` (38 de anime, 19 de livros/filmes, 18 de jogos). **Só 6 viraram conteúdo.**
-- **49 arquétipos implementados** no motor: 12 sistemas de poder, 15 magias, 10 habilidades, 12 itens (`docs/poderes.md`, Etapas 0–6).
-- **3 sagas jogáveis:** Saga 1 "A Cicatriz do Multiverso" (6 atos), "A Colmeia de Bronze" (6 atos, PR #51) e "A Cidade Sem Retrato" (6 atos, PR #51), com ilustrações pintadas (PR #57).
-- **1 campanha em grupo jogável:** "O naufrágio do Corvo-Marinho".
-- **2 missões solo jogáveis:** "O sinal do farol" e a missão do Mercado de Sal (Livro-Caixa / Livro do Sal).
+- **278 obras** em `docs/referencias/obras.json` (122 animes, 78 filmes, 71 jogos, 7 séries de livros), mais 25 obras de curadoria citadas nos arcos. Triagem no `mapeamento.json`: 98 já têm arco, 102 rendem arco, 29 duplicatas, 70 só tropo e 4 fora (aposta, cassino ou só monetização).
+- **75 arcos** em `docs/referencias/arcos-*.json` (38 de anime, 19 de livros/filmes, 18 de jogos). Pela leitura dos comentários dos roteiros: **46 viraram conteúdo jogável**, 5 foram usados só em parte (um item, uma fonte, um nome), 23 nunca foram usados e 1 é ideia de sistema. O status de cada um está no `docs/referencias/mapeamento.json`.
+- **Mapeamento das referências** (`docs/referencias/mapeamento.json`, Fase 1): os 75 arcos, as obras triadas, 15 peças planejadas com universo, personagens, itens e criaturas, e a distribuição por rank "hoje x alvo". O motor não lê esse arquivo.
+- **8 sagas** de 6 atos: A Cicatriz do Multiverso, A Colmeia de Bronze, A Cidade Sem Retrato, O Cerco de Urdume, A Coroa de Ferrugem, O Herdeiro da Areia Lenta, As Seis Eras de Véspera e O Avesso da Costura.
+- **12 campanhas em grupo** (25 noites): O naufrágio do Corvo-Marinho, A Grande Contenção, O Leilão da Casa Ponteiro, A Caçada do Cervo de Vidro, O Cerco do Bastião Cinzento, O Resgate da Ré, A Escadaria das Doze Horas, A Caravana do Sono Lento, A Feira que Virou Pedra, A Serpe Debaixo da Prata, O Viveiro que Apagou o Vale e As Seis Lentes do Rasgo.
+- **13 missões solo** (as 2 iniciais, 3 da Fase C6, 3 travessias e 5 da Fase C10) e **14 contratos da Guilda**.
+- **120 contratos de rotina** (4 modelos × 5 lugares × 6 ranks) e a Prova da Guilda.
+- **Bestiário com 107 criaturas**, montado a partir dos roteiros (eram 32 no PR #78).
+- **Poderes no motor:** 14 fontes de poder, 17 habilidades, as técnicas e magias dos círculos 0 a 5, os 12 itens arquetípicos e as armas do SRD 5.2 com maestria (`docs/poderes.md`).
 - **Criação livre completa** (PRs #52–#55): poderes editáveis, arma inicial por classe, arquétipos Olhos do Limiar e Quebra-Encanto, anti-magia no motor, tela de celular corrigida.
 - **Combate polido** (PR #50): ação, bônus, reação, cobertura, concentração e Inspiração Heroica.
-- **Magias e técnicas:** círculos 1 e 2 (15 magias) e, pelo plano de progressão, os círculos 3, 4 e 5 em cada Via (30 técnicas). O teto do jogo é o círculo 5.
-- **Marcos de classe:** o kit do arquétipo destrava nos níveis 3, 5 e 7, e cada classe tem um marco mecânico no 5 e no 9 (`app/marcos_classe.py`). **Faltam os marcos de 11, 14 e 20.**
-- **Motor do rank da Guilda do Arremate** (PR #58): `app/guilda.py`, escala E a S, Pontos de Aferição, travas por nível (D 3, C 5, B 8, A 11, S 17) e por feitos, teto inicial B, registro de feitos na ficha (`sheet.guilda.feitos`) e `GET /api/personagens/{id}/guilda`. Nenhuma tela ainda.
+- **Marcos de classe** nos níveis 3, 5, 7, 9, 11, 14 e 20 (`app/marcos_classe.py`).
+- **Guilda do Arremate** (PR #58 em diante): rank de E a S, Pontos de Aferição, travas por nível (D 3, C 5, B 8, A 11, S 17) e por feitos, tela e Prova.
+- **Pastor de Sombras** (PR #126) e **Chamado do Poço com o traço Sistema** (PR #127), do pronto Ascendente Solitário.
+
+### Conteúdo por tipo e rank (hoje x alvo)
+
+Alvo proporcional aos níveis que cada rank cobre (E 1–2, D 3–4, C 5–7, B 8–10, A 11–16, S 17–20); a regra e o planejado estão em `distribuicao` no `mapeamento.json`. O S+ só vale se a Ascensão for aprovada.
+
+| Tipo | E | D | C | B | A | S | S+ |
+|---|---|---|---|---|---|---|---|
+| Saga | 3 / 3 | 0 / 1 | 1 / 2 | 1 / 2 | 2 / 4 | 1 / 3 | 0 / 1 |
+| Campanha em grupo | 1 / 2 | 3 / 3 | 2 / 3 | 2 / 3 | 2 / 5 | 2 / 4 | 0 / 1 |
+| Missão solo | 3 / 3 | 2 / 2 | 3 / 3 | 3 / 3 | 1 / 7 | 1 / 4 | 0 / 2 |
+| Contrato da Guilda | 2 / 2 | 2 / 2 | 2 / 3 | 4 / 4 | 3 / 6 | 1 / 4 | 0 / 2 |
+
+(hoje / alvo; A Cicatriz e O sinal do farol não têm rank no código e contam como E.)
 
 ## O que ainda falta — lista fechada
 
@@ -139,8 +155,10 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
   - os tetos do nível continuam valendo, e o crítico de marco nunca fica abaixo de 18;
   - a ficha antiga recebe os marcos pelo nível, sem migração.
 
-### 6. Arcos das Referências ainda não usados (69 de 75)
-Usados até agora: A Grande Contenção, A Colmeia de Sal, O Resgate no Cinzário, As Doze Torres do Metrônomo, Os Cacos do Primeiro Farol, As Sete Portas.
+### 6. Arcos das Referências (46 de 75 jogáveis)
+Contagem nova, pelos comentários do topo de cada roteiro (`app/saga_*.py`, `grupo_*.py`, `missoes_*.py`, `contratos.py`, `travessias.py`), com o roteiro de cada arco em `docs/referencias/mapeamento.json`: **46 jogáveis, 5 parciais, 23 sem uso e 1 sistema**. A lista antiga ("6 usados") contava só pelos nomes de gancho.
+- Correção: "O Resgate no Cinzário" (A05, deserto e fortaleza de guardiões) estava aqui como usado, mas nenhum roteiro o usa. O Erick pediu que vire conteúdo: é a peça planejada "As Horas Vazias do Areal".
+- [x] Fase 1 do mapeamento das referências: `docs/referencias/mapeamento.json` com os 75 arcos, as 278 obras triadas e as de curadoria, 15 peças planejadas (universos, personagens, itens, criaturas e ganchos vazios), a distribuição "hoje x alvo" e o teste `tests/test_mapeamento_referencias.py` — PR #128.
 Fase C10 (contínua, um arco por PR; cada um mistura pelo menos duas fontes):
 - [x] O Caderno de Cinzas + A Estalagem dos Sem-Nome → missão solo "A estalagem dos nomes riscados" (rank C, nível 7, Cinzário), em `app/missoes_c10.py` — PR #94.
 - [x] Cartas ao Ontem + Contratos de Véspera → missão solo "O correio que entrega ontem" (rank A, nível 13, Metrônomo) — PR #95.
@@ -153,7 +171,24 @@ Fase C10 (contínua, um arco por PR; cada um mistura pelo menos duas fontes):
 - [x] O Viveiro da Aquarela + O Vale das Névoas Paradas → campanha em grupo "O Viveiro que Apagou o Vale" (rank D, nível 4, 2 noites, Aquarela) — PR #106.
 - [x] As Seis Gemas do Rasgo + O Preço da Forja → campanha em grupo "As Seis Lentes do Rasgo" (rank S, nível 17, 2 noites, o Rasgo) — PR #107.
 
-Ainda não viraram nada jogável: Exame da Bússola, Baralho do Metrônomo, Leilão das Coisas Sem Mundo, Cidadela do Juízo, Barco dos Sonhos, Torneio dos Ecos, Travessia do Rasgo e os demais 62 arcos. Cada arco novo precisa misturar pelo menos duas fontes e passar no "teste do disfarce" (`docs/referencias/README.md`).
+Peças planejadas no mapeamento (Fase 4 do plano de 10/12; nomes de trabalho, nossos e sem litoral):
+- [ ] Saga D "As Fendas do Chamado" (A27 + J04), para o Ascendente Solitário.
+- [ ] Saga C "Os Herdeiros do Inverno Parado" (L03 + L05).
+- [ ] Saga B "Os Quatro Mestres Antes do Ocaso" (A36 + J01).
+- [ ] Saga A "A Companhia que Bebe a Terra" (J02 + J15).
+- [ ] Saga A "O Dia em que Véspera Caiu" (A09 + L09).
+- [ ] Saga S+ "A Descida das Sete Cobranças" (A26 + L00), só com a Ascensão.
+- [ ] Campanha E "As Provas dos Novatos" (A06 + A07).
+- [ ] Campanha C "O Festival das Academias" (L04 + A18).
+- [ ] Campanha B "A Torre das Cartas Vivas" (A02 + A28).
+- [ ] Campanha A "A Semente que Cobra" (J06 + A32).
+- [ ] Campanha A "Os Salões do Avesso de Alguém" (J10 + L12).
+- [ ] Campanha A "As Horas Vazias do Areal" (A05 + a obra Dororo).
+- [ ] Campanha S "A Rachadura na Bigorna de Mundos" (J05 + L10).
+- [ ] Campanha S+ "A Praça do Patíbulo" (A12 + A21), pode entregar a Sétima Porta; só com a Ascensão.
+- [ ] Contrato C "O Pedágio da Vila Seca" (A10 + a obra Mulan).
+
+Depois das 15 peças, a lacuna do alvo fica toda no topo: 2 sagas S, 1 campanha S, 6 missões A, 3 missões S, 3 contratos A e 3 contratos S (mais 2 missões e 2 contratos S+). Ela sai das 102 obras que rendem arco (Fase 5). Ideia de sistema, não roteiro: J17 (casa, baú e colheita).
 
 ### 7. Obras com ficha estudada (8 de 278) — o resto segue sem ficha
 Com ficha: Black Clover, Jujutsu Kaisen, Hellsing, Naruto, One Piece, Dragon Ball, Bleach, Hunter x Hunter.
