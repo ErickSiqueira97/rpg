@@ -33,6 +33,7 @@ Mesa de **2 a 6 heróis** na mesma história, para jogar junto na call do Discor
 | O Cerco do Bastião Cinzento | A | 13 | 3 | Alferes Queimado (levanta um soldado de cinza por rodada) | Flâmula do Bastião |
 | O Resgate da Ré | D | 4 | 2 | Juiz-Mor Salústio Pena (chama um meirinho por rodada) | Martelo Absolvido |
 | A Escadaria das Doze Horas | S | 17 | 2 | Senhora da Última Hora (chama um eco de guardião por rodada) | Ponteiro da Meia-Noite |
+| A Caravana do Sono Lento | B | 10 | 2 | Senhora do Sono Fundo (chama um sonâmbulo por rodada) | Cobertor do Despertar |
 
 ### O Leilão da Casa Ponteiro (Fase C5)
 
@@ -65,6 +66,14 @@ As duas campanhas da Fase 2 das Referências (`app/grupo_c6.py`), distintas das 
 
 - **O Resgate da Ré (rank D, noites nos níveis 4 e 5):** a invasão do tribunal para salvar uma condenada cujo juiz tramou tudo, misturada com a companheira que se entregou para salvar o grupo. Noite I: frentes Muro dos Escrivães, Arquivo Selado, Pátio das Sentenças e Celas de Baixo; o escrivão copiou os livros de contas do Juiz-Mor (NPC com segredo); chefe, o Carcereiro de Ferro; decisão, destino dos livros de contas. Noite II: frentes Ponte das Correntes, Torre do Sino, Salão do Tribunal e Porta Sem Volta; o Juiz-Mor chama um meirinho por rodada; decisão, destino do Juiz-Mor.
 - **A Escadaria das Doze Horas (rank S, noites nos níveis 17 e 18):** as doze casas com um guardião cada até a meia-noite, misturadas com o chefe de raide que muda a cada terço da vida (aqui só na narração; as regras do motor não mudam). Noite I: os seis primeiros patamares; a zeladora sabe quem são os guardiões (NPC com segredo); chefe, o Guardião da Sexta Hora; decisão, destino do guardião. Noite II: os seis últimos; a Senhora da Última Hora chama um eco de guardião por rodada; decisão, destino da escadaria.
+
+### A Caravana do Sono Lento (Fase C10)
+
+Primeira campanha em grupo da Fase C10 (`app/grupo_c10.py`). Fontes misturadas: o veículo cheio de passageiros presos em sonhos, cada herói no próprio sonho até ser chamado pelo nome; e o assalto em camadas de sonho, cada uma mais funda e mais lenta.
+
+- **Noite I, O primeiro sono (nível 10):** frentes Carroça dos Cobertores, Boleia do Cocheiro, Carroça dos Passageiros e Carroça do Fundo. A tecelã costura fios de sono nos cobertores (NPC com segredo). Chefe: o Guardião do Primeiro Sono. Decisão: destino dos cobertores.
+- **Noite II, As camadas fundas (nível 11):** frentes Camada da Estrada, Camada da Vila, Camada do Quarto e Tarde Guardada. A Senhora do Sono Fundo chama um sonâmbulo por rodada. Decisão: destino da tarde guardada.
+- **Recompensa:** Cobertor do Despertar (raro, só de história).
 
 ## Missões solo da Fase C6
 

@@ -560,6 +560,7 @@ window.rpgArteIA = {
   "flamula_bastiao": "acessorios/lenco-brigada",
   "martelo_absolvido": "armas/maca",
   "ponteiro_da_meia_noite": "acessorios/engrenagem-engenho",
+  "cobertor_do_despertar": "mantos/manto-sereno",
   "tabis_velados": "pes/tabis-velados",
   "tamancos_brigada": "pes/tamancos-brigada",
   "tonico": "consumiveis/tonico",
