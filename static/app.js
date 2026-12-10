@@ -8,6 +8,7 @@ let token = localStorage.getItem("token") || "";
 let sagaId = "";
 let fichaAtual = null;
 let mundoAtual = null;
+let pistasTodasAbertas = false; // Diário: "Ver todas" as pistas achadas
 let resumoSagaAtual = "";
 let jogadorId = "";
 let ultimoTextoQuero = "";
@@ -4995,14 +4996,36 @@ function preencherPainel(mundo, resumo, ficha) {
       },
     });
   }
+  // Diário: "Pistas achadas" (as 3 últimas + "ver todas") e "Em aberto: N pontos" (static/pontos.js).
   const pistas = document.querySelector("#painel-pistas");
   pistas.replaceChildren();
-  (mundo.pistas || []).forEach((texto) => {
+  const diarioPistas = rpgPontos.pistasDoDiario(mundo, pistasTodasAbertas);
+  diarioPistas.visiveis.forEach((texto) => {
     const item = document.createElement("li");
     item.textContent = texto;
     pistas.append(item);
   });
+  const verTodas = document.querySelector("#painel-pistas-todas");
+  verTodas.hidden = !diarioPistas.escondidas && !pistasTodasAbertas;
+  verTodas.textContent = pistasTodasAbertas ? "Ver só as últimas" : "Ver todas (" + diarioPistas.total + ")";
   document.querySelector("#painel-pistas-vazio").hidden = pistas.childElementCount > 0;
+  const abertos = rpgPontos.emAberto(mundo);
+  const abertosLista = document.querySelector("#painel-abertos");
+  abertosLista.replaceChildren();
+  abertos.itens.forEach((p) => {
+    const item = document.createElement("li");
+    item.dataset.estado = p.estado;
+    const marca = document.createElement("span");
+    marca.className = "ponto-marca";
+    marca.setAttribute("aria-hidden", "true");
+    marca.textContent = p.marca;
+    item.append(marca, document.createTextNode(" " + p.texto));
+    if (p.estado !== "visto") item.setAttribute("aria-label", p.texto + " (ainda não encontrado)");
+    abertosLista.append(item);
+  });
+  document.querySelector("#painel-abertos-titulo").textContent = abertos.titulo;
+  document.querySelector("#painel-abertos-titulo").hidden = !abertos.titulo;
+  abertosLista.hidden = !abertos.itens.length;
   const diario = document.querySelector("#diario");
   diario.replaceChildren();
   linhasDoDiario(resumo, mundo.pistas || []).forEach((linha, indice) => {
@@ -5379,6 +5402,21 @@ document.querySelector("#ficha-abrir-inventario").addEventListener("click", () =
     document.querySelector("#painel-inventario").scrollIntoView({ block: "start" });
   }
 });
+
+// Rumo grátis: o motor escreve uma dica no log (sem IA e sem gastar turno), 1 a cada 3 turnos.
+async function pedirRumo() {
+  if (!sagaId) return;
+  try {
+    const data = await api("/api/sagas/" + sagaId + "/rumo", { method: "POST", body: "{}" });
+    const lance = novoLance();
+    lance.append(paragrafo("rumo", data.texto));
+    logEl.append(lance);
+    lance.scrollIntoView({ block: "nearest" });
+    preencherPainel(data.mundo, resumoSagaAtual, fichaAtual);
+  } catch (error) {
+    avisarItem(error.message, "erro");
+  }
+}
 
 async function acaoMissao(caminho, corpo) {
   if (!sagaId) return;
@@ -6184,12 +6222,17 @@ function atualizarAtalhos(mundo) {
     }
     ideias.push({ rotulo: "Esconder-me", nota: "teste de Furtividade", texto: "Tento me esconder " + alvo.replace(/^o /, "do ").replace(/^a /, "da ") + "." });
   } else if (Array.isArray(mundo.opcoesRepeticao) && mundo.opcoesRepeticao.length) {
+    const rumo = rpgPontos.ideiaRumo(mundo);
+    if (rumo) ideias.push(rumo);
     // A mesma ação falhou de novo fora de combate: 2 a 3 caminhos concretos da cena, vindos do
     // servidor (quem está ali, o que há no lugar, a última pista). O campo continua livre.
     mundo.opcoesRepeticao.forEach((opcao) => {
       ideias.push({ rotulo: opcao.rotulo, nota: "outro caminho", texto: opcao.texto });
     });
   } else {
+    // Jogador parado: "Pedir um rumo" (grátis, sem IA e sem gastar turno; static/pontos.js).
+    const rumo = rpgPontos.ideiaRumo(mundo);
+    if (rumo) ideias.push(rumo);
     // Só quem está na cena agora (marca "presente", calculada pelo motor): ninguém ausente vira sugestão.
     const npc = (mundo.npcs || []).find((n) => n && n.nome && n.presente !== false);
     if (npc && npc.nome) ideias.push({ rotulo: "Falar com " + npc.nome, nota: "o motor decide se há teste", texto: "Falo com " + npc.nome + ": " });
@@ -6228,6 +6271,10 @@ function atualizarAtalhos(mundo) {
       }
       if (ideia.enviar) {
         envioDeAcao.enviar({ texto: ideia.texto });
+        return;
+      }
+      if (ideia.rumo) {
+        pedirRumo();
         return;
       }
       const campo = document.querySelector("#texto");
@@ -6587,6 +6634,11 @@ const envioDeAcao = rpgCriarEnvioDeAcao({
 
 document.querySelector("#comecar").addEventListener("click", () => {
   envioDeAcao.enviar({ abertura: true });
+});
+
+document.querySelector("#painel-pistas-todas").addEventListener("click", () => {
+  pistasTodasAbertas = !pistasTodasAbertas;
+  if (mundoAtual) preencherPainel(mundoAtual, resumoSagaAtual, fichaAtual);
 });
 
 document.querySelector("#aviso-caido-abandonar").addEventListener("click", () => {

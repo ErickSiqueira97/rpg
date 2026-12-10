@@ -43,6 +43,10 @@ class MissionScript:
     # "pericia": "..."}). opcoes = saídas do marco final (chips no desfecho); como = o que fazer, no painel;
     # pericia = teste de um marco narrativo citado numa ação "sem teste".
     marcos_extras: tuple[tuple[str, dict], ...] = field(default=(), hash=False, compare=False)
+    # Pontos de interesse (app/pontos.py): {id, rotulo (sem spoiler), onde, entrega (vai ao Diário quando
+    # achado), alimenta (marco), metodos, pistas (ids das pistas dos atores), equivalentes (outros pontos ou
+    # pistas que dão a mesma informação), dica (rumo sem a resposta)}. Sem isso, derivados das pistas.
+    pontos: tuple[dict, ...] = field(default=(), hash=False, compare=False)
 
 
 STARTER = MissionScript(
@@ -104,6 +108,22 @@ SAL = MissionScript(
                        "Queimar o livro-caixa", "Usar os segredos do livro"),
             "como": "diga o que o protagonista faz com o livro-caixa",
         }),
+    ),
+    # Pontos de interesse (Gustavo #2). O livro sob os sacos pode ser achado examinando o lacre ou
+    # seguindo o homem até o oleado: as duas rotas marcam o mesmo ponto.
+    pontos=(
+        {"id": "sacos", "rotulo": "Os sacos de sal do armazém", "onde": "armazém", "ator": "homem_capa",
+         "entrega": "Um lacre de cera azul igual ao do cofre da Guilda, nos sacos do armazém.",
+         "alimenta": "ladraoIdentificado", "metodos": ["investigar"], "pistas": ["lacre"], "equivalentes": ["oleado"],
+         "dica": "Vale examinar de perto os sacos de sal do armazém alagado."},
+        {"id": "homem", "rotulo": "O homem de capa encerada", "onde": "armazém", "ator": "homem_capa",
+         "entrega": "O jeito do homem de capa encerada: olha para a porta dos fundos e esconde as mãos.",
+         "alimenta": "ladraoIdentificado", "metodos": ["observar", "conversar"], "pistas": ["olhares", "nervoso"],
+         "equivalentes": [], "dica": "Vale observar o homem de capa encerada, ou puxar conversa com ele."},
+        {"id": "porta", "rotulo": "A porta dos fundos do armazém", "onde": "armazém", "ator": "homem_capa",
+         "entrega": "Rastros de sal grosso até a porta dos fundos, de tranca recém-oleada.",
+         "alimenta": "ladraoIdentificado", "metodos": ["arredores"], "pistas": ["rastros"], "equivalentes": [],
+         "dica": "Vale olhar a porta dos fundos do armazém e o chão em volta."},
     ),
     ambiente=(("luz", "penumbra"), ("cobertura", "parcial")),
     atores=(

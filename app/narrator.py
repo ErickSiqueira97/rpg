@@ -706,6 +706,11 @@ class Narrator:
             from app.desfecho import atualizar as atualizar_desfecho
 
             atualizar_desfecho(world, locked_world, engine_updates)
+            # Pontos de interesse: visto/achado, turnos parados e o intervalo do rumo (app/pontos.py).
+            # A comparação é com o mundo de antes do turno (memory), não com o já resolvido pelo motor.
+            from app.pontos import atualizar as atualizar_pontos
+
+            atualizar_pontos(world, memory["mundo"], "" if abertura else (player_text or ""))
             memoria.sincronizar_presenca(world, str(locked_world.get("local") or locked_world.get("lugar") or ""),
                                          patch, "" if abertura else (player_text or ""))
             if locked_world.get("roteiroId"):

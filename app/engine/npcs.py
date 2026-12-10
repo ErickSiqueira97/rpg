@@ -957,6 +957,14 @@ def mundo_publico(world: dict | None) -> dict | None:
     # Os campos internos do desfecho ficam no servidor; a tela recebe só "decisaoFinal" (quando há).
     for interno in ("fase", "turnosDesfecho", "faltaParaEncerrar"):
         publico.pop(interno, None)
+    # Pontos de interesse (app/pontos.py): a tela recebe só rótulos e contagem; nada de entrega nem segredo.
+    for interno in ("pontos", "turnosSemProgresso", "turnosDesdeRumo"):
+        publico.pop(interno, None)
+    from app.pontos import publico as pontos_publico
+
+    pdi = pontos_publico(world)
+    if pdi:
+        publico["pontosDeInteresse"] = pdi
     decisao_final = desfecho_publico(world)
     if decisao_final:
         publico["decisaoFinal"] = decisao_final

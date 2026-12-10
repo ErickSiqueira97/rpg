@@ -876,9 +876,12 @@
           <section id="inventario-missao" class="inventario" aria-label="Inventário"></section>
         </div>
         <div role="tabpanel" id="painel-diario" aria-labelledby="tab-diario" hidden>
-          <h3>Pistas descobertas</h3>
+          <h3>Pistas achadas</h3>
           <ul id="painel-pistas"></ul>
+          <button type="button" id="painel-pistas-todas" class="botao-link" hidden>Ver todas</button>
           <p id="painel-pistas-vazio" class="muted">Nenhuma pista ainda.</p>
+          <h3 id="painel-abertos-titulo" hidden></h3>
+          <ul id="painel-abertos" class="pontos-abertos" hidden></ul>
           <h3>Linha do tempo</h3>
           <ol id="diario" class="diario-linha"></ol>
           <p id="diario-vazio">O diário ainda está em branco.</p>
@@ -1248,6 +1251,7 @@
   <script src="/static/carrossel.js?v=1"></script>
   <script src="/static/acao.js?v=5"></script>
   <script src="/static/desfecho.js?v=1"></script>
+  <script src="/static/pontos.js?v=1"></script>
   <script src="/static/tutorial.js?v=2"></script>
   <script src="/static/app.js?v=99"></script>
   <script src="/static/duelos.js?v=26"></script>
