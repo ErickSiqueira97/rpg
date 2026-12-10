@@ -561,6 +561,7 @@ window.rpgArteIA = {
   "martelo_absolvido": "armas/maca",
   "ponteiro_da_meia_noite": "acessorios/engrenagem-engenho",
   "cobertor_do_despertar": "mantos/manto-sereno",
+  "sininho_do_sineiro": "especiais/sino-de-bolso",
   "tabis_velados": "pes/tabis-velados",
   "tamancos_brigada": "pes/tamancos-brigada",
   "tonico": "consumiveis/tonico",

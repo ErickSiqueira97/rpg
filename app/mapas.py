@@ -120,6 +120,12 @@ OBJETIVOS_SEM_MAPA = {
     ("grupo-sono-2", "tardeAlcancada"): "Alcançar a tarde guardada",
     ("grupo-sono-2", "senhoraDoSonoSuperada"): "Superar a Senhora do Sono Fundo",
     ("grupo-sono-2", "destinoDaTarde"): "Decidir o destino da tarde guardada",
+    ("grupo-feira-1", "acucarDescoberto"): "Descobrir de onde vem o açúcar que vira pedra",
+    ("grupo-feira-1", "mascaradoSuperado"): "Superar o Mascarado da Caixa",
+    ("grupo-feira-1", "destinoDaCaixa"): "Decidir o destino da caixa de música",
+    ("grupo-feira-2", "boticaAlcancada"): "Chegar à botica com Dorinha",
+    ("grupo-feira-2", "maoSuperada"): "Superar a Mão do Sino",
+    ("grupo-feira-2", "destinoDaCura"): "Decidir o destino da cura do bairro",
 }
 
 
