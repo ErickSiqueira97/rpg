@@ -2528,8 +2528,47 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
     background: color-mix(in srgb, var(--papel) 88%, transparent); box-shadow: 0 0.1rem 0.4rem rgb(0 0 0 / 25%); }
 }
 /* 3. Saga no celular: "Continuar: <aventura>" numa linha só, com reticências. */
-#lobby #saga-mais-continuar { display: block; max-width: 100%; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 #lobby #saga-mais-continuar[hidden] { display: none; }
+
+/* =====================================================================
+   Reteste do staging (e53992b) · 01 — "Continuar aventura" dentro do bloco
+   ===================================================================== */
+/* O grid do "Enquanto isso" e a linha flex dos botões cresciam até a largura do conteúdo, e um título longo
+   (24+ letras em 360 px) empurrava o botão, o título e "Ver missões" para fora. Agora a trilha do grid e os itens
+   flex podem encolher; o botão "Continuar aventura" ocupa a linha toda, com o título numa segunda linha pequena,
+   cortada com reticências. */
+#lobby #saga-mais { grid-template-columns: minmax(0, 1fr); justify-items: stretch; }
+#lobby #saga-mais > * { min-width: 0; }
+#lobby #saga-mais .aventuras-mais-acoes { min-width: 0; flex-wrap: wrap; }
+#lobby #saga-mais .aventuras-mais-acoes > button { min-width: 0; max-width: 100%; }
+#lobby #saga-mais-continuar:not([hidden]) { display: grid; flex: 1 1 100%; justify-items: center; gap: 0.1rem; padding-block: 0.35rem; overflow: hidden; }
+#lobby #saga-mais-continuar > span { display: block; max-width: 100%; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#lobby #saga-mais-continuar .saga-mais-qual { font-size: var(--fs-min, 0.85rem); color: var(--tinta-suave); }
+#lobby #saga-mais-continuar .saga-mais-qual:empty { display: none; }
+
+/* =====================================================================
+   Reteste do staging (e53992b) · 02 — Duelos sem vão e Treino lado a lado
+   ===================================================================== */
+/* (a) Computador: os três cartões numa grade de 3 colunas, na ordem do HTML (Desafiar, Ranqueada, Treino), então a
+   leitura e o Tab seguem da esquerda para a direita. Entre 52 e 75rem o Treino ocupa a linha inteira, sem vão. */
+@media (min-width: 52rem) and (max-width: 74.99rem) {
+  #lobby #duelos .duelos-acoes > #treino { grid-column: 1 / -1; }
+}
+@media (min-width: 75rem) {
+  #lobby #duelos .duelos-acoes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #lobby #duelos .duelos-acoes > * { min-width: 0; }
+  #lobby #duelos .treino-escolhas { grid-template-columns: minmax(0, 1fr); }
+}
+/* (b) Treinar e Arena lado a lado em todo tamanho; o rótulo pode quebrar em duas linhas, o botão não encolhe abaixo
+   do toque. A diferença vira uma linha curta ("Arena não dá XP") com o "?" que abre o texto inteiro. */
+#lobby #duelos .treino-acoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; align-items: stretch; }
+#lobby #duelos .treino-acoes > button { width: 100%; min-width: 0; min-height: var(--toque, 2.75rem); margin: 0; white-space: normal; line-height: 1.2; padding-inline: 0.5rem; }
+#lobby #duelos .treino-regra { margin: 0.35rem 0 0; }
+#lobby #duelos .treino-regra > summary { font-size: 0.9rem; }
+#lobby #duelos .treino-regra > p.treino-diferenca { margin: 0 0 0.4rem; font-size: 0.9rem; }
+@media (max-width: 29.99rem) {
+  #lobby #duelos .treino-acoes > button { letter-spacing: 0.02em; font-size: 0.98rem; }
+}
 
 /* =====================================================================
    Reteste do staging (e53992b) · 03 — "Seus heróis" do mesmo tamanho nas 3 abas do hub

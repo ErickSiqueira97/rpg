@@ -110,6 +110,8 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 - [x] 02: Prova da Guilda com um aviso só por tela (o "Fazer a Prova" da faixa da Guilda; a aba Missão só remete a ele e o "Próximo passo" sai no computador), "Detalhes" acima do CTA fixo no celular, "Continuar: …" em 1 linha e "Continuar missão" quando a mesma missão já começou (mesmo só com a abertura) — PR #116.
 
 ### 5g. Reteste do staging e53992b (10/12)
+- [x] 01: Saga no celular: "Continuar aventura" sempre dentro do "Enquanto isso" (o título vai numa linha pequena com reticências; vazava a partir de 24 letras em 360 px) — PR #117.
+- [x] 02: Duelos no computador em 3 colunas (Desafiar, Ranqueada, Treino) sem vão, até 1,15 tela em 1440 e 1920; Treinar e Arena lado a lado também no celular, com a diferença numa linha curta ("Arena não dá XP") e o texto inteiro no "?" — PR #118.
 - [x] 03: "Seus heróis" com o mesmo tamanho e a mesma altura nas abas Mochila, Técnicas e Missão no computador (era 46 px, 24 px e 46 px), pelo token `--fs-titulo-secao` (1,45rem) — PR #119.
 
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
