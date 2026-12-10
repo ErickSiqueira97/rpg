@@ -11,6 +11,12 @@ caravana de carroças na estrada do Relento, e quem faz dormir é uma tecelã qu
   precisa ser levada através da cidade.
 Teste do disfarce: não há estação de metrô, feiticeiro de venda nos olhos, cubo-prisão, fungo nem zumbi. O protetor
 é o sineiro de Véspera, a caixa é uma caixa de música, e o surto vem de um pó de estátua vendido como açúcar.
+- A Serpe Debaixo da Prata: a mina contratada que cava fundo demais e acorda o que dorme sobre o tesouro, com o
+  contador que descobre a verdade nos livros; e o punhado de heróis que segura um desfiladeiro estreito por noites
+  seguidas enquanto o povo atravessa.
+Teste do disfarce: não há anões, ladrão contratado, anel, reis de capa vermelha nem exército de milhares. É uma vila
+de mineiros do Cinzário, o tesouro é um veio de prata que canta e quem dorme nele é uma serpe de cinza que só quer
+voltar a dormir.
 """
 
 from __future__ import annotations
@@ -255,4 +261,125 @@ FEIRA = CampanhaGrupo(
     ),
 )
 
-GRUPO_C10: tuple[CampanhaGrupo, ...] = (SONO, FEIRA)
+_PREMISSA_SERPE = (
+    "Vila Candeia, na Serra do Carvoeiro do Cinzário, vive da prata do Veio Cantante, que zumbe baixinho quando é "
+    "cavado. Há um mês a mina respira: sopros quentes sobem das galerias, as lamparinas se apagam sozinhas e a prata "
+    "sai morna das paredes. A Companhia Lavra-Funda chamou o grupo para descobrir o motivo. Segredo até as pistas: o "
+    "dono da Companhia, Otaviano Crisol, mandou cavar abaixo da marca que o avô dele deixou na rocha, porque vendeu "
+    "adiantada a prata de um ano inteiro; abaixo da marca dorme a Serpe de Cinza, enrolada no veio."
+)
+
+SERPE_1 = MissionScript(
+    id="grupo-serpe-1",
+    kind="missao",
+    title="A Serpe Debaixo da Prata · Noite I: O veio que respira",
+    place="Mina do Veio Cantante, na Serra do Carvoeiro",
+    objective="Descer na mina que respira, descobrir por que cavaram fundo demais e decidir o destino do segundo livro de contas.",
+    beats=(
+        _PREMISSA_SERPE + " O grupo desce no turno da noite, quando os mineiros sobem com pressa e não querem falar.",
+        "As frentes acontecem ao mesmo tempo: a Galeria Alta, o Poço do Elevador, a Sala dos Livros e o Veio Cantante, onde a parede de prata está quente ao toque.",
+        "A contadora de óculos sujos de cinza guarda um segundo livro de contas e tem medo de perder o emprego e a casa (NPC com segredo).",
+        "No Veio Cantante, a Guarda de Prata Viva, uma figura feita da prata que escorreu e esfriou com a forma de um mineiro, não deixa ninguém cavar mais. Pode ser enfrentada, atraída para a galeria alagada onde a água fria a endurece, ou acalmada devolvendo à parede a prata tirada abaixo da marca.",
+        "O desfecho é uma decisão de grupo sobre o destino do segundo livro de contas: lê-lo em voz alta na praça de Candeia, entregá-lo à Guilda, usá-lo para obrigar Otaviano a pagar a saída da vila ou queimá-lo para proteger a contadora.",
+    ),
+    span="cerca de 10 a 12 rodadas",
+    recommended_level=13,
+    final_enemy=("guarda_prata_viva", "Guarda de Prata Viva", 76, 17),
+    final_enemy_stats=(("ataque", 8), ("dado", 10), ("qtdDados", 2), ("danoMod", 5), ("tipoDano", "contundente"),
+                       ("resistencias", ("cortante", "perfurante"))),
+    markers=(
+        ("livroDescoberto", "Por que cavaram fundo demais descoberto", "narrativo"),
+        ("guardaDePrataSuperada", "Guarda de Prata Viva superada", "inimigo"),
+        ("destinoDoLivro", "Destino do segundo livro de contas decidido", "final"),
+    ),
+    ambiente=(("luz", "penumbra"), ("cobertura", "parcial"), ("ruido", "alto")),
+    atores=(
+        {
+            "id": "contadora",
+            "perfil": "civil",
+            "nomePublico": "a contadora de óculos sujos de cinza",
+            "referencia": "contadora",
+            "nomeReal": "Benedita Ábaco, que guarda o segundo livro de contas",
+            "identidade": "contadora da Companhia Lavra-Funda; anotou num segundo livro, escondido, cada palmo cavado abaixo da marca do avô e cada carroça de prata vendida adiantada",
+            "segredo": "Otaviano pagou a contadora para refazer o livro oficial e apagar a marca do avô das contas",
+            "termos": ["segundo livro", "marca do avo", "prata adiantada"],
+            "locais": ["galeria", "elevador", "livros", "veio"],
+            "pistasParaIdentificar": 3,
+            "marcoAoIdentificar": "livroDescoberto",
+            "pistas": [
+                {"id": "marca", "metodo": "investigar", "cd": 15, "peso": 2,
+                 "texto": "Na Galeria Alta, uma linha antiga riscada na rocha com a frase 'daqui pra baixo, não'; as marcas de picareta continuam muito abaixo dela."},
+                {"id": "tinta", "metodo": "observar", "cd": 14, "peso": 1,
+                 "texto": "O livro oficial da Sala dos Livros tem as últimas páginas escritas com tinta nova sobre números raspados."},
+                {"id": "medo", "metodo": "conversar", "cd": 15, "peso": 1,
+                 "texto": "Perguntada sobre a profundidade, a contadora responde rápido demais e pergunta se a Guilda protege quem fala."},
+                {"id": "carrocas", "metodo": "arredores", "cd": 14, "peso": 1,
+                 "texto": "No pátio, carroças carregadas de prata com o selo de um comprador de fora, pagas há meses e ainda esperando a carga."},
+            ],
+        },
+    ),
+    abertura=("Abra a primeira noite na boca da Mina do Veio Cantante, com o zumbido da prata subindo pelo chão e um "
+              "sopro quente apagando as lamparinas. Apresente cada herói pelo nome e peça que escolham a frente de cada um."),
+)
+
+SERPE_2 = MissionScript(
+    id="grupo-serpe-2",
+    kind="missao",
+    title="A Serpe Debaixo da Prata · Noite II: O passo das três fogueiras",
+    place="Garganta do Carvoeiro, acima de Vila Candeia",
+    objective="Segurar a Garganta do Carvoeiro enquanto Candeia atravessa, enfrentar a Serpe de Cinza e decidir o destino do Veio Cantante.",
+    beats=(
+        _PREMISSA_SERPE + " Segunda noite: a Serpe acordou e sobe pela mina. O único caminho para fora da serra é a Garganta do Carvoeiro, estreita o bastante para três pessoas lado a lado.",
+        "As frentes acontecem ao mesmo tempo: a Boca da Mina, a Ponte de Corda, a Garganta do Carvoeiro e o Ninho da Serpe, no fundo da galeria aberta.",
+        "As carroças de Candeia atravessam a garganta durante a noite inteira. Três fogueiras marcam o caminho: enquanto alguém segura cada uma, as carroças passam; se todas apagarem, a fila para.",
+        "A cada rodada a Serpe de Cinza sacode a serra e uma cria de brasa se solta das paredes. Quem segura a Ponte de Corda impede que as crias cheguem às carroças.",
+        "A Serpe não quer a vila, quer dormir de novo sobre a prata. Pode ser enfrentada, embalada com o canto antigo dos mineiros que o avô de Otaviano deixou escrito, ou acalmada com a prata vendida trazida de volta ao ninho.",
+        "O desfecho é uma decisão de grupo sobre o destino do Veio Cantante: lacrar a mina com a Serpe dormindo, devolver toda a prata e deixar o veio para ela, levar a Serpe para longe numa trilha de prata ou deixar o povo de Candeia votar.",
+    ),
+    span="cerca de 10 a 12 rodadas",
+    recommended_level=14,
+    final_enemy=("serpe_de_cinza", "Serpe de Cinza", 84, 17),
+    final_enemy_stats=(("ataque", 9), ("dado", 10), ("qtdDados", 2), ("danoMod", 5), ("tipoDano", "fogo"),
+                       ("resistencias", ("fogo",))),
+    markers=(
+        ("gargantaSegura", "Candeia atravessou a Garganta do Carvoeiro", "narrativo"),
+        ("serpeSuperada", "Serpe de Cinza superada", "inimigo"),
+        ("destinoDoVeio", "Destino do Veio Cantante decidido", "final"),
+    ),
+    ambiente=(("luz", "escuro"), ("cobertura", "parcial"), ("ruido", "alto")),
+    abertura=("Abra a segunda noite na Garganta do Carvoeiro, com as três fogueiras acesas, a fila de carroças de "
+              "Candeia esperando e a serra tremendo lá embaixo. Apresente cada herói pelo nome e peça que escolham "
+              "a frente de cada um."),
+)
+
+_CRIA_BRASA = {"nome": "Cria de brasa", "vida": 18, "ca": 15, "ataque": 6, "dado": 8, "danoMod": 3, "tipoDano": "fogo",
+               "chamada": "uma cria de brasa", "anuncio": "A serra treme: uma cria de brasa se solta da parede {onde}."}
+_MORCEGO_CINZA = {"nome": "Morcego de cinza", "vida": 20, "ca": 15, "ataque": 6, "dado": 8, "danoMod": 3,
+                  "tipoDano": "perfurante"}
+
+SERPE = CampanhaGrupo(
+    id="grupo-serpe-debaixo-da-prata",
+    title="A Serpe Debaixo da Prata",
+    place="Cinzário",
+    objective="A mina de Vila Candeia cavou fundo demais e acordou o que dormia sob a prata. Descubram quem mandou cavar e segurem a garganta enquanto a vila atravessa.",
+    span="2 noites (uma sessão cada), 10 a 12 rodadas por noite",
+    recommended_level=13,
+    rank_minimo="A",
+    minimo=2,
+    recompensa_item="segundo_livro_de_benedita",
+    resumo_atos=("O veio que respira", "O passo das três fogueiras"),
+    atos=(
+        AtoGrupo(SERPE_1, frentes=(("galeria", "Galeria Alta"), ("elevador", "Poço do Elevador"),
+                                   ("livros", "Sala dos Livros"), ("veio", "Veio Cantante")),
+                 final_frente="veio",
+                 inimigos_frente=tuple({**_MORCEGO_CINZA, "frente": f, "id": f"morcego_cinza_{f}"}
+                                       for f in ("galeria", "elevador"))),
+        AtoGrupo(SERPE_2, frentes=(("boca", "Boca da Mina"), ("ponte", "Ponte de Corda"),
+                                   ("garganta", "Garganta do Carvoeiro"), ("ninho", "Ninho da Serpe")),
+                 final_frente="ninho", final_invocador=True, invocado=_CRIA_BRASA,
+                 inimigos_frente=tuple({**_MORCEGO_CINZA, "frente": f, "id": f"morcego_cinza_{f}"}
+                                       for f in ("boca", "garganta"))),
+    ),
+)
+
+GRUPO_C10: tuple[CampanhaGrupo, ...] = (SONO, FEIRA, SERPE)
