@@ -109,6 +109,9 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 - [x] 01: Técnicas no computador com a coluna dos heróis ao lado (como Mochila e Missão), cartão do herói inteiro e menos de 2 telas com 15 técnicas; no celular, uma seta de voltar só — PR #115.
 - [x] 02: Prova da Guilda com um aviso só por tela (o "Fazer a Prova" da faixa da Guilda; a aba Missão só remete a ele e o "Próximo passo" sai no computador), "Detalhes" acima do CTA fixo no celular, "Continuar: …" em 1 linha e "Continuar missão" quando a mesma missão já começou (mesmo só com a abertura) — PR #116.
 
+### 5g. Reteste do staging e53992b (10/12)
+- [x] 02: Duelos no computador em 3 colunas (Desafiar, Ranqueada, Treino) sem vão, até 1,15 tela em 1440 e 1920; Treinar e Arena lado a lado também no celular, com a diferença numa linha curta ("Arena não dá XP") e o texto inteiro no "?" — PR #118.
+
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
 - [x] Fase C1: Bestiário — PR #78:
   - catálogo das 32 criaturas que já existiam, com os mesmos números do combate, em `app/bestiario.py`. São os 9 chefes de contrato, os 14 chefes das 3 sagas, os 6 das campanhas em grupo, os 2 das missões iniciais e o Boneco de Aferição;

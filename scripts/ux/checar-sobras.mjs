@@ -97,8 +97,10 @@ const tela = (p, t) => p.evaluate((x) => document.querySelector("#tela-tab-" + x
 
   // 3. Treino.
   await tela(p, "duelos");
-  const treino = await p.evaluate(() => [document.querySelector("#treinar").textContent, document.querySelector("#arena").textContent, document.querySelector("#treino-diferenca").textContent]);
-  ok(treino[0] === "Treinar (com XP)" && treino[1] === "Arena (sem XP)" && /XP/.test(treino[2]), `treino: "${treino[0]}" e "${treino[1]}"`);
+  // Reteste do staging e53992b · 02: a diferença é uma linha curta com "?"; o texto inteiro fica dentro dele.
+  const treino = await p.evaluate(() => [document.querySelector("#treinar").textContent, document.querySelector("#arena").textContent, document.querySelector("#treino-diferenca").textContent,
+    document.querySelector("#treino .treino-regra > summary")?.textContent || ""]);
+  ok(treino[0] === "Treinar (com XP)" && treino[1] === "Arena (sem XP)" && /XP/.test(treino[2]) && /^\s*Arena não dá XP/.test(treino[3]), `treino: "${treino[0]}" e "${treino[1]}", diferença "Arena não dá XP" com "?"`);
 
   // 4. Campanha.
   await tela(p, "grupo");
