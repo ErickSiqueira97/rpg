@@ -5975,6 +5975,14 @@ function atualizarCena(mundo, resumo) {
     estado.append(medidorHud("xp", "XP", Number(progresso.xp || 0), Number(progresso.xpProximoNivel),
       "até o nível " + (progresso.nivelSeguinte || ""))); // D3: "nível 2" sozinho parecia o nível atual
   }
+  // Chamado do Poço: uma linha discreta (static/chamado.js); os objetivos ficam na aba Técnicas.
+  const faixaChamado = window.rpgChamado ? rpgChamado.faixaHud(mundo) : "";
+  if (faixaChamado && !encerrada) {
+    const chamadoP = document.createElement("p");
+    chamadoP.className = "hud-chamado";
+    chamadoP.textContent = faixaChamado;
+    estado.append(chamadoP);
+  }
   if ((mundo.condicoes || []).length) {
     const condicoes = document.createElement("ul");
     condicoes.className = "hud-condicoes";
@@ -6250,6 +6258,9 @@ function atualizarAtalhos(mundo) {
   // Pastor de Sombras: "Chamar sombras" e "Erguer sombra" vão na frente (um toque envia; static/sombras.js).
   // "Erguer sombra" também aparece logo depois da luta, para guardar a sombra do último inimigo.
   if (window.rpgSombras) ideias.unshift(...rpgSombras.ideias(mundo));
+  // Restauração do Poço carregada: em combate (ou ferido), um toque restaura PV e PE (static/chamado.js).
+  const restaurar = window.rpgChamado ? rpgChamado.ideiaRestaurar(mundo) : null;
+  if (restaurar) ideias.unshift(restaurar);
   // Fase 1: Inspiração Heroica guardada e um teste que acabou de falhar: um toque rerrola o d20.
   const inspiracao = (fichaAtual && fichaAtual.detalhamento && fichaAtual.detalhamento.inspiracao) || null;
   const ultima = mundo.ultimaRolagem || {};

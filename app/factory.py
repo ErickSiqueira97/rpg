@@ -1016,7 +1016,7 @@ def create_app(
             return _erro(400, "ficha", str(exc))
         for key in ("nivel", "xp", "estagio", "ritoPronto", "treinoDia", "treinoXp", "pendente",
                     # Plano de poderes: o que a história deu não some no respec.
-                    "fontes", "marcas", "votos", "usosDia", "chamadoDia", "locaisRevelados", "reacoes", "favorPendente",
+                    "fontes", "marcas", "votos", "usosDia", "chamadoDia", "chamadoSemente", "cargaPoco", "locaisRevelados", "reacoes", "favorPendente",
                     "habilidades", "tecnicasConcedidas", "feitos", "bussolaDecisao", "guilda",
                     "arquetipoKit", "kitPoderesRecebido", "recompensasPoder"):
             if key in old_sheet:
@@ -1733,6 +1733,19 @@ def create_app(
         world = world or memory["mundo"]
         world["runas"] = store.wallet_balance("personagem", memory["personagemId"], "runas", clock())
         character = store.get_character(user.id, memory["personagemId"])
+        if character is not None and result.get("pocaoUsada") and not world.get("pvp") and not world.get("treino"):
+            # Chamado do Poço: "Use uma poção". O XP entra na hora, como no turno.
+            from app.engine.chamado import registrar as registrar_chamado
+
+            sheet = json.loads(json.dumps(character.sheet or {}))
+            extra = registrar_chamado(sheet, "pocao", clock())
+            if extra:
+                pendente = int(sheet.pop("xpChamadoPendente", 0) or 0)
+                if pendente:
+                    sheet = recompute_pe(grant_xp(sheet, pendente, character.attributes["vigor"]), character.attributes)
+                character.sheet = sheet
+                store.update_character_sheet(character)
+                result["linhas"] = [*result["linhas"], *extra]
         detail = _character_detail(
             character.attributes, character.sheet or {}, character.archetype,
             name=character.name, origin=character.origin, concept=character.concept, world=world,
@@ -1747,6 +1760,9 @@ def create_app(
             with registrar_dados() as registro:
                 result = usar(mundo, str(body.get("item") or ""), seed, str(body.get("chave") or "")[:80])
             result["mesa"] = montar_pedido(registro, seed)
+            nome_item = str(body.get("item") or "")
+            if result.get("ok") and not result.get("repetida") and ("pocao" in nome_item.lower() or "poção" in nome_item.lower()):
+                result["pocaoUsada"] = True
             return result
 
         return await _acao_de_mochila_na_missao(request, saga_id, _usar)

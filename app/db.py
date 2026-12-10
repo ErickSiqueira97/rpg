@@ -1393,6 +1393,9 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin, AdminStoreMi
 
         if rename_subclass(sheet):
             changed = True
+        if not sheet.get("chamadoSemente"):
+            sheet["chamadoSemente"] = row["id"]  # Chamado do Poço: o sorteio do dia é por data + herói
+            changed = True
         from app.engine.sombras import garantir_ficha
 
         if garantir_ficha(sheet):
