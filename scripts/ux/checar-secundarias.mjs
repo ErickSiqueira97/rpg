@@ -98,13 +98,18 @@ for (const [w, h] of TAMANHOS) {
       const topos = (s) => new Set([...document.querySelectorAll(s)].filter((el) => el.checkVisibility()).map((el) => Math.round(el.getBoundingClientRect().top))).size;
       const cartoes = [...document.querySelectorAll("#mesa-encaixes .loja-cartao")];
       const pagos = cartoes.filter((c) => c.dataset.emUso !== "true" && !/Grátis|Na coleção/.test(c.querySelector(".loja-cartao-selo").textContent));
-      return { abas: topos("#loja-dialog .loja-abas [role=tab]"), filtros: topos("#mesa-filtros > .loja-filtro"),
+      const caixa = document.querySelector("#loja-dialog").getBoundingClientRect();
+      const cortados = [...document.querySelectorAll("#loja-dialog .loja-abas [role=tab], #mesa-filtros > .loja-filtro")]
+        .filter((el) => el.checkVisibility() && el.getBoundingClientRect().right > caixa.right + 1).length;
+      return { abas: topos("#loja-dialog .loja-abas [role=tab]"), filtros: topos("#mesa-filtros > .loja-filtro"), cortados,
         dw: Math.round(document.querySelector("#loja-dialog").getBoundingClientRect().width),
         comprar: pagos.every((c) => { const bs = c.querySelectorAll(".loja-cartao-comprar"); const t = bs[0] && bs[0].textContent;
           return bs.length === 1 && (t.startsWith("Comprar") || (/^Faltam \d+ ◆$/.test(t) && bs[0].disabled)); }),
         pagos: pagos.length, faltam: document.querySelectorAll("#mesa-encaixes .loja-faltam").length };
     });
-    ok(lj.abas === 1 && lj.filtros === 1, `${tam} loja: abas e filtros numa linha só (${lj.abas}/${lj.filtros})`);
+    // UX5-06: nada cortado. No celular as 6 abas ficam em 2 linhas de 3 (ícone em cima do rótulo) e os filtros
+    // quebram linha; no computador as abas ficam numa linha só.
+    ok(lj.cortados === 0 && lj.abas <= (lj.dw < 641 ? 2 : 1), `${tam} loja: abas e filtros à vista, sem corte (${lj.abas} linha(s) de abas, ${lj.filtros} de filtros, ${lj.cortados} cortado(s))`);
     ok(lj.dw <= w, `${tam} loja: janela cabe (${lj.dw} ≤ ${w})`);
     ok(lj.pagos > 0 && lj.comprar, `${tam} loja: ${lj.pagos} cartões pagos, cada um com um "Comprar" (ou "Faltam N ◆" desligado, UX5-01)`);
     await p.evaluate(() => document.querySelector("#loja-tab-equipamentos").click()); await p.waitForTimeout(800);

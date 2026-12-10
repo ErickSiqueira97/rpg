@@ -111,13 +111,13 @@ for (const [w, h] of tamanhos) {
   duelos.forEach((a) => falha(onde + " duelos", a));
   await tela("amigos", "amigos", "#tela-amigos", { "Adicionar e o campo": ["#amigos-nome", "#amigos-form button[type=submit]"] });
 
-  // Perfil: sublinhado da aba na largura do texto; "1/5" no eixo da barra.
+  // Perfil: sublinhado da aba na largura do texto (UX5-06: ou pílula, que preenche o segmento); "1/5" no eixo da barra.
   await p.evaluate(() => document.querySelector("#abrir-perfil").click());
   await p.waitForTimeout(1500);
   const perfil = await p.evaluate(() => {
     const achados = [];
     const aba = document.querySelector("#perfil-abas [role=tab][aria-selected=true]");
-    if (aba) {
+    if (aba && !aba.closest(".abas-pilula")) {
       const cs = getComputedStyle(aba);
       if (parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) > 1) achados.push("sublinhado da aba mais largo que o texto");
     }

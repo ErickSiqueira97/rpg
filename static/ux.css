@@ -2146,3 +2146,178 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
 #lobby #tela-aventuras #aventuras .carrossel[data-unico] .carrossel-trilho { padding-inline: 0; }
 @media (min-width: 64rem) { #lobby #tela-aventuras:has(#aventuras .carrossel[data-unico]):has(#aventuras-mais:not([hidden])) { grid-template-columns: repeat(2, minmax(0, 34rem)); } }
 @media (min-width: 64rem) { #lobby #tela-aventuras:has(#aventuras .carrossel[data-unico]) { min-height: min(calc(100dvh - 22rem), 40rem); } }
+
+/* =====================================================================
+   UX5-06: botões e visual de jogo (B1, B2, B5 e B6 da auditoria de 09/12).
+   Três botões só: primário .botao-selo (carmim com relevo), secundário .botao-contorno e terciário
+   .botao-icone (só ícone, ou ícone + rótulo curto em "‹ Início"). Os botões de marca (.botao-marca:
+   Discord, WhatsApp, Grupo VIP) têm a mesma altura e o mesmo raio, com o ícone da marca.
+   O :is(body, #_ #_ #_) sobe a especificidade acima das regras antigas de cada tela (#lobby .carta-acoes >
+   .carta-acao, #auth .auth-grupo-flutuante...), sem !important. Só mexe no visual (cor, borda, raio, sombra,
+   fonte e altura): o layout (largura, display, flex) continua com cada tela.
+   ===================================================================== */
+:root {
+  --botao-raio: 0.5rem;
+  --cartao-raio: 0.6rem;
+  --relevo-primario: linear-gradient(180deg, color-mix(in srgb, var(--carmim) 80%, #fff) 0%, var(--carmim) 46%, color-mix(in srgb, var(--carmim) 78%, #000) 100%);
+  --sombra-botao: inset 0 1px 0 rgb(255 255 255 / 30%), inset 0 -2px 0 rgb(0 0 0 / 20%), 0 2px 5px rgb(40 18 8 / 28%);
+  --sombra-pressionado: inset 0 3px 7px rgb(0 0 0 / 35%);
+  --sombra-cartao: 0 1px 2px rgb(40 25 10 / 14%), 0 8px 20px rgb(40 25 10 / 14%);
+  --foco-jogo: #c99a2e;
+  --rank-e: #686c71; --rank-d: #3f7a3a; --rank-c: #2f5d8a; --rank-b: #6a3f8f; --rank-a: #b08a2e; --rank-s: #9b1b2a;
+  --dur-curta: 140ms;
+  --dur-media: 240ms;
+}
+/* O relevo depende do carmim, que cada tinta (Aparência) redefine no body e na .gravura: recalcula ali. */
+body, .gravura {
+  --relevo-primario: linear-gradient(180deg, color-mix(in srgb, var(--carmim) 80%, #fff) 0%, var(--carmim) 46%, color-mix(in srgb, var(--carmim) 78%, #000) 100%);
+}
+:is(body, #_ #_ #_) .botao-selo {
+  min-height: var(--botao-altura); border-radius: var(--botao-raio);
+  background: var(--relevo-primario); background-color: var(--carmim); color: var(--carmim-tinta);
+  border: 1px solid color-mix(in srgb, var(--carmim) 75%, #000); box-shadow: var(--sombra-botao);
+  font-family: var(--titulo); font-style: normal; text-decoration: none; text-shadow: 0 1px 0 rgb(0 0 0 / 22%); cursor: pointer;
+}
+:is(body, #_ #_ #_) .botao-selo:hover:not(:disabled) { background: var(--relevo-primario); background-color: var(--carmim); filter: brightness(1.07) saturate(1.05); }
+:is(body, #_ #_ #_) .botao-contorno {
+  min-height: var(--botao-altura); border-radius: var(--botao-raio);
+  background: color-mix(in srgb, #fff 35%, var(--papel)); color: var(--carmim);
+  border: 1px solid var(--carmim); box-shadow: 0 1px 2px rgb(40 18 8 / 16%);
+  font-family: var(--titulo); font-style: normal; text-decoration: none; cursor: pointer;
+}
+:is(body, #_ #_ #_) .botao-contorno:hover:not(:disabled) { background: color-mix(in srgb, var(--carmim) 9%, var(--papel)); }
+:is(body, #_ #_ #_) .botao-icone:not(.fechar-x) {
+  /* Sem display aqui: cada tela decide quando o terciário aparece (ex.: "‹ Heróis" só no celular). */
+  align-items: center; justify-content: center; gap: 0.3rem; min-width: var(--toque); min-height: var(--toque);
+  margin: 0; padding: 0 0.5rem; border: 1px solid transparent; border-radius: 999px; background: transparent; box-shadow: none;
+  color: var(--tinta); font: 400 1rem/1 var(--titulo); text-decoration: none; cursor: pointer;
+}
+:is(body, #_ #_ #_) :is(#grupo-voltar, #duelo-voltar, .amigo-mais > summary.botao-icone):not([hidden]) { display: inline-flex; }
+:is(body, #_ #_ #_) .botao-icone:not(.fechar-x):hover:not(:disabled) { background: color-mix(in srgb, var(--tinta) 8%, transparent); }
+.botao-icone-svg { flex: none; width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* Pressionado e foco: a mesma regra nos três. */
+:is(body, #_ #_ #_) :is(.botao-selo, .botao-contorno, .botao-icone, .botao-marca):active:not(:disabled) { box-shadow: var(--sombra-pressionado); }
+:is(body, #_ #_ #_) :is(.botao-selo, .botao-contorno, .botao-icone, .botao-marca):focus-visible { outline: 3px solid var(--foco-jogo); outline-offset: 2px; }
+/* Desabilitado: textura apagada; o motivo fica escrito ao lado (aria-describedby), nunca só a cor. */
+:is(body, #_ #_ #_) :is(.botao-selo, .botao-contorno):disabled {
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--tinta) 9%, var(--papel)) 0 6px, color-mix(in srgb, var(--tinta) 4%, var(--papel)) 6px 12px);
+  color: color-mix(in srgb, var(--tinta) 55%, var(--papel)); border-color: color-mix(in srgb, var(--tinta) 30%, var(--papel));
+  box-shadow: none; text-shadow: none; filter: none; opacity: 1; cursor: not-allowed;
+}
+/* Botões de marca: mesma altura e raio dos outros, a cor e o ícone da marca. */
+:is(body, #_ #_ #_) .botao-marca {
+  display: inline-flex; align-items: center; gap: 0.5rem; box-sizing: border-box; min-height: var(--botao-altura); padding: 0 1rem 0 0.8rem;
+  border-radius: var(--botao-raio); color: #fff; border: 1px solid transparent; box-shadow: var(--sombra-botao);
+  font: 400 1rem/1 var(--titulo); letter-spacing: 0.04em; text-decoration: none;
+}
+:is(body, #_ #_ #_) .botao-marca:is(.auth-grupo-discord, .saguao-discord, .botao-discord) { background: #4752c4; border-color: #3c45a5; }
+:is(body, #_ #_ #_) .botao-marca:is(.auth-grupo-whatsapp, .botao-whatsapp) { background: #13743c; border-color: #0f6233; }
+:is(body, #_ #_ #_) .botao-marca:hover { filter: brightness(1.08); color: #fff; }
+:is(body, #_ #_ #_) #auth .auth-grupo-flutuante.botao-marca { min-height: 3rem; box-shadow: var(--sombra-botao), 0 4px 14px rgb(0 0 0 / 30%); }
+.botao-marca-icone { flex: none; width: 1.3rem; height: 1.3rem; }
+/* Cartão do carrossel: o par primário + secundário com o mesmo raio. */
+:is(body, #_ #_ #_) #lobby .carta-acoes > :is(.botao-selo, .botao-contorno) { border-radius: var(--botao-raio); }
+/* "‹ Heróis", "‹ Início": terciário com a seta desenhada. */
+#lobby #tela-herois[data-vista="heroi"] #hub .hub-voltar > span { font-size: 1rem; line-height: 1; }
+:is(body, #_ #_ #_) :is(#grupo-voltar, #duelo-voltar) { justify-self: start; padding-right: 0.8rem; }
+/* Render-se: botão secundário isolado, fora do parágrafo das regras. */
+.duelo-render-linha { margin: 0.5rem 0 0; }
+/* "Chamar amigos" (Heróis, ninguém online): uma frase e o botão embaixo. */
+#lobby .herois-amigos .herois-amigos-vazio { display: grid; justify-items: start; gap: 0.4rem; }
+:is(body, #_ #_ #_) #lobby .herois-amigos .herois-amigos-vazio .botao-contorno { padding: 0 1rem; }
+
+/* Cartões por rank (B2, B6): moldura na cor do rank e selo em losango. "Disponível" é o padrão e não tem selo. */
+#lobby .carta-carrossel { --rank-cor: var(--rank-e); }
+#lobby .carta-carrossel[data-rank="D"], #lobby .carta-rank[data-rank="D"] { --rank-cor: var(--rank-d); }
+#lobby .carta-carrossel[data-rank="C"], #lobby .carta-rank[data-rank="C"] { --rank-cor: var(--rank-c); }
+#lobby .carta-carrossel[data-rank="B"], #lobby .carta-rank[data-rank="B"] { --rank-cor: var(--rank-b); }
+#lobby .carta-carrossel[data-rank="A"], #lobby .carta-rank[data-rank="A"] { --rank-cor: var(--rank-a); }
+#lobby .carta-carrossel[data-rank="S"], #lobby .carta-rank[data-rank="S"] { --rank-cor: var(--rank-s); }
+#lobby .carta-rank[data-rank="E"] { --rank-cor: var(--rank-e); }
+#lobby .carrossel .carta-carrossel {
+  border: 1px solid color-mix(in srgb, var(--rank-cor) 55%, var(--filete)); border-top: 4px solid var(--rank-cor);
+  border-radius: var(--cartao-raio); overflow: hidden; box-shadow: var(--sombra-cartao);
+}
+#lobby .carta-capa > .carta-rank {
+  top: 0.45rem; left: 0.45rem; width: 3.2rem; height: 3.2rem; background: none; border: 0; box-shadow: none; isolation: isolate;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 45%)); font-size: 1.55rem; color: #fff8e6; text-shadow: 0 1px 1px rgb(0 0 0 / 40%);
+}
+#lobby .carta-capa > .carta-rank::before, #lobby .carta-capa > .carta-rank::after {
+  content: ""; position: absolute; z-index: -1; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+#lobby .carta-capa > .carta-rank::before { inset: 0; background: #fff8e6; }
+#lobby .carta-capa > .carta-rank::after {
+  inset: 3px; background: linear-gradient(160deg, color-mix(in srgb, var(--rank-cor) 70%, #fff) 0%, var(--rank-cor) 55%, color-mix(in srgb, var(--rank-cor) 70%, #000) 100%);
+}
+#lobby .carta-capa > .carta-status { border-radius: 999px; padding: 0.2rem 0.6rem; }
+@media (max-width: 40rem) { #lobby .carta-capa > .carta-rank { width: 2.8rem; height: 2.8rem; font-size: 1.35rem; } }
+
+/* Abas internas em pílula com ícone (B5): hub (Mochila, Técnicas, Missão), Loja e Perfil. */
+.aba-icone { flex: none; width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+#lobby #hub > .abas-pilula[role="tablist"], #loja-dialog .loja-abas.abas-pilula, #perfil-dialog .perfil-abas.abas-pilula {
+  display: flex; flex-wrap: nowrap; justify-content: stretch; gap: 0.25rem; margin-inline: 0; padding: 0.25rem; overflow: visible;
+  border: 1px solid var(--filete); border-radius: 999px; background: color-mix(in srgb, var(--tinta) 5%, var(--papel));
+  -webkit-mask-image: none; mask-image: none;
+}
+#lobby #hub > .abas-pilula[role="tablist"] > [role="tab"], #loja-dialog .loja-abas.abas-pilula > [role="tab"], #perfil-dialog .perfil-abas.abas-pilula > [role="tab"] {
+  flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; min-width: 0; min-height: var(--toque);
+  margin: 0; padding: 0 0.6rem; border: 0; border-radius: 999px; background: transparent; box-shadow: none;
+  color: var(--tinta-suave); font: 600 0.95rem/1.1 var(--texto); letter-spacing: 0; text-transform: none; text-decoration: none; white-space: nowrap;
+}
+#lobby #hub > .abas-pilula[role="tablist"] > [role="tab"][hidden], #loja-dialog .loja-abas.abas-pilula > [role="tab"][hidden] { display: none; }
+#lobby #hub > .abas-pilula[role="tablist"] > [aria-selected="true"], #loja-dialog .loja-abas.abas-pilula > [aria-selected="true"], #perfil-dialog .perfil-abas.abas-pilula > [aria-selected="true"] {
+  background: var(--relevo-primario); background-color: var(--carmim); color: var(--carmim-tinta); box-shadow: var(--sombra-botao); text-decoration: none;
+}
+#lobby #hub > .abas-pilula[role="tablist"] > [role="tab"]:focus-visible, #loja-dialog .loja-abas.abas-pilula > [role="tab"]:focus-visible, #perfil-dialog .perfil-abas.abas-pilula > [role="tab"]:focus-visible {
+  outline: 3px solid var(--foco-jogo); outline-offset: 1px;
+}
+/* Loja no celular: as 6 abas à vista, 3 por linha, com o ícone em cima do rótulo (nenhuma cortada). */
+@media (max-width: 40rem) {
+  #loja-dialog .loja-abas.abas-pilula { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-radius: 1rem; }
+  #loja-dialog .loja-abas.abas-pilula > [role="tab"] { flex-direction: column; gap: 0.15rem; min-height: 3.1rem; padding: 0.2rem; border-radius: 0.75rem; font-size: 0.85rem; white-space: normal; }
+  #perfil-dialog .perfil-abas.abas-pilula > [role="tab"] { padding: 0 0.3rem; font-size: 0.9rem; }
+  #perfil-dialog .perfil-abas.abas-pilula > [role="tab"] .aba-icone { display: none; }
+}
+/* Filtros da Loja → Visuais: quebram linha em vez de sumir para o lado. */
+#loja-dialog #mesa-filtros.loja-filtros { flex-wrap: wrap; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+
+/* Tipografia (B2): versalete (IM Fell SC) só em títulos e botões; rótulos e textos de apoio em EB Garamond. */
+#lobby .carta-antes, #lobby .carta-numeros, #lobby .carta-linha, #lobby .carta-status { font-family: var(--texto); font-variant-caps: normal; }
+
+/* Microanimação (B2), só para quem não pediu menos movimento. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(body, #_ #_ #_) :is(.botao-selo, .botao-contorno, .botao-icone, .botao-marca) { transition: transform var(--dur-curta) ease, box-shadow var(--dur-curta) ease, filter var(--dur-curta) ease, background-color var(--dur-curta) ease; }
+  :is(body, #_ #_ #_) :is(.botao-selo, .botao-contorno, .botao-icone, .botao-marca):active:not(:disabled) { transform: scale(0.97); }
+  /* Troca de aba deslizando. */
+  :is(#lobby, #loja-dialog, #perfil-dialog) [role="tabpanel"]:not([hidden]) { animation: aba-entra var(--dur-media) ease-out; }
+  /* Cartão escolhido com brilho dourado. */
+  #lobby #prep-catalogo .carrossel-item[data-atual] .carta-carrossel, #lobby .card-personagem.selecionado { animation: brilho-ouro 1.6s ease-out 1; }
+  /* Recompensa: o chip brilha quando o número sobe. */
+  .hud-chip[data-brilho], .loja-moeda-chip[data-brilho] { animation: brilho-recompensa 0.9s ease-out 1; }
+  .hud-xp > span { transition: width 600ms ease-out; }
+}
+#lobby #prep-catalogo .carrossel-item[data-atual] .carta-carrossel { box-shadow: 0 0 0 2px var(--ouro), 0 0 16px color-mix(in srgb, var(--ouro) 45%, transparent); }
+@keyframes aba-entra { from { opacity: 0; transform: translateX(0.75rem); } to { opacity: 1; transform: none; } }
+@keyframes brilho-ouro {
+  0% { box-shadow: 0 0 0 2px var(--ouro), 0 0 0 color-mix(in srgb, var(--ouro) 0%, transparent); }
+  35% { box-shadow: 0 0 0 2px var(--ouro), 0 0 22px color-mix(in srgb, var(--ouro) 70%, transparent); }
+  100% { box-shadow: 0 0 0 2px var(--ouro), 0 0 16px color-mix(in srgb, var(--ouro) 45%, transparent); }
+}
+@keyframes brilho-recompensa {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ouro) 0%, transparent); }
+  30% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--ouro) 55%, transparent), 0 0 14px color-mix(in srgb, var(--ouro) 60%, transparent); }
+  100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ouro) 0%, transparent); }
+}
+#lobby .vazio-cta-texto { font-family: var(--texto); font-size: 1.1rem; }
+#lobby .carta-capa > .carta-rank { font-family: var(--texto); font-weight: 700; }
+:is(#grupo-mesa, body) .saguao-estado { font-family: var(--texto); letter-spacing: 0; }
+/* Um CTA principal por tela (UX5-06): no computador, com a Missão aberta ao lado, o "Próximo passo" da coluna
+   dos heróis sai, porque o cartão da Prova e o "Preparar e iniciar" já estão à vista. */
+@media (min-width: 64rem) { #lobby #tela-herois:has(#hub-tab-missao[aria-selected="true"]) #proximo-passo { display: none; } }
+.gravura .tec-fatos dd { font-family: var(--texto); font-variant-caps: normal; }
+#duelo .aviso-turno strong { font-family: var(--texto); font-weight: 700; font-size: 1.05rem; }
+/* Saguão no celular baixo (UX5-06): "Copiar convite" e "WhatsApp" lado a lado, para o "Começar" seguir sem rolar. */
+@media (max-width: 30rem) {
+  :is(body, #_ #_ #_) #grupo-preparo #saguao-codigo-acoes.saguao-linha { flex-wrap: nowrap; }
+  :is(body, #_ #_ #_) #grupo-preparo #saguao-codigo-acoes > :is(button, a) { flex: 1 1 0; min-width: 0; justify-content: center; padding: 0.2rem 0.5rem; font-size: 0.92rem; line-height: 1.1; white-space: normal; text-align: center; }
+}

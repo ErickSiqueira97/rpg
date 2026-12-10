@@ -38,7 +38,7 @@ def test_cartao_adormecido_poe_manter_ativo_abaixo_do_texto():
 
 def test_novo_personagem_encurta_para_novo_no_celular_estreito_sem_perder_o_nome_acessivel():
     html = (STATIC / "index.html").read_text(encoding="utf-8")
-    assert ('<button type="button" id="abrir-ficha" aria-label="Novo personagem">'
+    assert ('<button type="button" id="abrir-ficha" class="botao-contorno" aria-label="Novo personagem">'
             'Novo<span class="abrir-ficha-resto"> personagem</span></button>') in html
     css = (STATIC / "ux.css").read_text(encoding="utf-8")
     assert re.search(r"@media \(max-width: 24rem\) \{\s*#lobby \.herois-fila #abrir-ficha \.abrir-ficha-resto \{ display: none; \}", css)

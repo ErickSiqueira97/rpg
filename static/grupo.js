@@ -32,7 +32,7 @@
     return n;
   }
   function botao(texto, aoClicar, classe) {
-    const b = el("button", { type: "button", textContent: texto, className: classe || "" });
+    const b = el("button", { type: "button", textContent: texto, className: classe || "botao-contorno" });
     b.addEventListener("click", aoClicar);
     return b;
   }
@@ -53,7 +53,7 @@
   // ------------------------------------------------------------------ Discord
   function botaoDiscord(url, classe) {
     if (!url) return null;
-    const a = el("a", { href: url, target: "_blank", rel: "noopener noreferrer", className: "botao-discord " + (classe || "") });
+    const a = el("a", { href: url, target: "_blank", rel: "noopener noreferrer", className: "botao-discord botao-marca " + (classe || "") });
     const icone = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     icone.setAttribute("viewBox", "0 0 24 24");
     icone.setAttribute("aria-hidden", "true");
@@ -148,10 +148,10 @@
       li.append(sel, botao("Aceitar", () => acao(async () => {
         const d = await api("/api/grupos/" + m.id + "/aceitar", { method: "POST", body: JSON.stringify({ personagemId: sel.value }) });
         await abrir(d.id);
-      })), botao("Recusar", () => acao(async () => {
+      }), "botao-selo"), botao("Recusar", () => acao(async () => {
         await api("/api/grupos/" + m.id + "/sair", { method: "POST", body: "{}" });
         await carregar();
-      }), "botao-secundario"));
+      }), "botao-contorno"));
     } else {
       li.append(botao(m.estado === "ativo" ? (m.suaVez ? "Sua ação" : "Entrar na mesa") : "Abrir", () => acao(() => abrir(m.id))));
     }
@@ -304,7 +304,7 @@
   function erroSala(texto, atalho) {
     const caixa = $("#grupo-form-erro");
     caixa.replaceChildren(el("p", { textContent: texto }));
-    if (atalho) caixa.append(botao(atalho.texto, atalho.aoClicar, "botao-secundario"));
+    if (atalho) caixa.append(botao(atalho.texto, atalho.aoClicar, "botao-contorno"));
     caixa.hidden = !texto;
     if (!texto) return;
     say(texto);
@@ -501,7 +501,7 @@
       if (document.activeElement !== texto && !texto.dataset.sujo) texto.value = d.minhaAcao.texto || "";
       texto.disabled = pronto || d.narrando;
       $("#grupo-pronto").textContent = pronto ? "Desmarcar pronto" : "Marcar pronto";
-      $("#grupo-pronto").classList.toggle("botao-secundario", pronto);
+      $("#grupo-pronto").classList.toggle("botao-contorno", pronto);
       const faltam = d.jogadores.filter((j) => j.estado === "aceito" && !j.pronto && (j.vida == null || j.vida > 0)).map((j) => quem(j.nome, j.usuario));
       $("#grupo-status").textContent = d.narrando ? "O mestre está narrando a rodada…"
         : (faltam.length ? "Faltam: " + faltam.join(", ") + "." : "Todos prontos.");
@@ -551,12 +551,12 @@
           const ok = await rpgConfirmar({ titulo: "Passar o papel de anfitrião?", texto: j.usuario + " passa a começar a campanha, convidar e remover.",
             confirmar: "Passar", cancelar: "Voltar" });
           if (ok) { if (window.rpgFolha) rpgFolha.fechar(); aplicar(await post("/anfitriao", { usuario: j.usuario })); }
-        }), "botao-secundario"));
+        }), "botao-contorno"));
         acoes.push(botao("Remover", () => acao(async () => {
           const ok = await rpgConfirmar({ titulo: "Remover " + j.usuario + " da sala?", texto: "A pessoa sai da sala e não entra de novo pelo mesmo código.",
             confirmar: "Remover", cancelar: "Voltar" });
           if (ok) { if (window.rpgFolha) rpgFolha.fechar(); aplicar(await post("/remover", { usuario: j.usuario })); }
-        }), "botao-secundario"));
+        }), "botao-contorno"));
       }
       if (!j.voce && window.rpgAmigos && j.relacao !== "amigo" && j.relacao !== "bloqueado") acoes.push(rpgAmigos.botaoAdicionar(j.usuario, j.relacao, recarregar));
       const heroi = j.estado === "aceito" ? (j.nome + (j.classe ? " · " + j.classe : "")) : "Escolhendo herói…";
@@ -593,8 +593,8 @@
         sel.addEventListener("change", () => acao(async () => aplicar(await post("/heroi", { personagemId: sel.value }))));
         meu.replaceChildren(rotulo, sel);
       } else {
-        meu.replaceChildren(rotulo, sel, botao("Entrar com este herói", () => acao(async () => aplicar(await post("/aceitar", { personagemId: sel.value })))),
-          botao("Recusar", () => acao(async () => { await post("/sair", {}); $("#grupo-voltar").click(); }), "botao-secundario"));
+        meu.replaceChildren(rotulo, sel, botao("Entrar com este herói", () => acao(async () => aplicar(await post("/aceitar", { personagemId: sel.value }))), "botao-selo"),
+          botao("Recusar", () => acao(async () => { await post("/sair", {}); $("#grupo-voltar").click(); }), "botao-contorno"));
       }
     }
     const iniciar = $("#grupo-iniciar");

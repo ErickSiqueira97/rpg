@@ -46,7 +46,8 @@ def test_aventuras_viram_carrossel_com_o_par_padrao():
         assert rotulo in carta
     assert "detalhes: abrirDetalhes" in carta and "banner: capaDaAventura(saga)" in carta
     # O selo do cartão mostra o estado da aventura (ex.: "Abandonada"), não só os quatro do catálogo.
-    assert "o.rotuloStatus || ROTULO_STATUS[o.status]" in CARROSSEL
+    # UX5-06: "Disponível" é o padrão e não tem selo; os outros estados (e o rótulo próprio) aparecem.
+    assert 'o.rotuloStatus || (o.status === "disponivel" ? "" : ROTULO_STATUS[o.status] || "")' in CARROSSEL
     # As vazias continuam na lista de baixo, com "Arquivar".
     assert "vazias.append(cartaoAventura(saga, true))" in carregar
 
