@@ -19,8 +19,27 @@
 <body>
   <div class="barra-superior">
     <p id="status" role="status"></p>
-    <button type="button" id="abrir-feedback" class="botao-loja botao-feedback" aria-label="Enviar feedback" hidden>Feedback</button>
     <button type="button" id="abrir-loja" class="botao-loja" hidden>Loja</button>
+    <details class="avisos" id="avisos" hidden>
+      <summary id="avisos-sino" aria-label="Avisos: nenhum"><svg class="avisos-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z M10 20.5a2 2 0 0 0 4 0"/></svg><span class="contador avisos-contador" id="avisos-contador" hidden></span></summary>
+      <div class="avisos-painel">
+        <h2 class="avisos-titulo">Avisos</h2>
+        <ul id="avisos-lista" class="avisos-lista"></ul>
+        <p id="avisos-vazio" class="muted">Nada esperando você.</p>
+      </div>
+    </details>
+    <details class="menu-conta" id="menu-conta" hidden>
+      <summary aria-label="Menu da conta"><span class="avatar-conta" id="avatar-conta" aria-hidden="true">?</span></summary>
+      <div class="menu-conta-lista">
+        <p class="menu-conta-nome" id="menu-conta-nome"></p>
+        <button type="button" id="abrir-perfil">Perfil</button>
+        <button type="button" id="menu-aparencia">Aparência</button>
+        <button type="button" id="abrir-feedback" aria-label="Enviar feedback">Feedback</button>
+        <a href="/changelog">Novidades</a>
+        <a href="/admin" id="link-admin" hidden>Painel ADM</a>
+        <button type="button" id="sair">Sair</button>
+      </div>
+    </details>
     <details class="aparencia">
       <summary>Aparência</summary>
       <div class="aparencia-painel">
@@ -43,7 +62,6 @@
         <p id="mesa-qualidade-ativa" class="opcoes-nota" aria-live="polite"></p>
         <label for="mesa-volume">Som dos dados</label>
         <input type="range" id="mesa-volume" min="0" max="100" step="10" value="60" aria-valuetext="volume">
-        <button type="button" id="abrir-feedback-menu" class="link aparencia-feedback">Enviar feedback</button>
       </div>
     </details>
   </div>
@@ -58,7 +76,6 @@
     <p class="auth-pitch">RPG de texto com narrador de IA. Crie um herói em 2 minutos e jogue na hora.</p>
     <figure class="auth-gravura">
       <img src="/static/art/banners/farol-de-vespera-768.webp?v=1" width="768" height="256" alt="O farol de Véspera aceso sobre o porto, em gravura pintada." decoding="async" loading="lazy">
-      <figcaption>Crie um herói, jogue sagas narradas e enfrente outros jogadores em duelos por turnos.</figcaption>
     </figure>
     <h2 id="auth-titulo" class="visually-hidden">Acesso</h2>
     <div role="tablist" class="auth-modos" aria-labelledby="auth-titulo">
@@ -98,10 +115,6 @@
     <header class="topo">
       <h1>RPG Multiverso</h1>
       <p id="meta"></p>
-      <button type="button" id="abrir-perfil">Perfil</button>
-      <button type="button" id="sair">Sair</button>
-      <a href="/changelog">Changelog</a>
-      <a href="/admin" id="link-admin" hidden>Painel ADM</a>
     </header>
     <nav class="lobby-nav" aria-label="Telas do lobby">
     <div role="tablist" class="lobby-abas" aria-label="Telas do lobby">
@@ -126,11 +139,6 @@
       <ul id="pendencias-lista"></ul>
     </section>
     <div role="tabpanel" id="tela-herois" class="lobby-tela" aria-labelledby="tela-tab-herois">
-    <nav class="atalhos-home" aria-label="Outros modos de jogo">
-      <button type="button" data-ir-tela="saga"><strong>Saga</strong><span>A campanha longa, em atos</span></button>
-      <button type="button" data-ir-tela="duelos"><strong>Duelos</strong><span>Desafie outros jogadores</span></button>
-      <button type="button" data-ir-tela="grupo"><strong>Campanha em grupo</strong><span>Jogue com amigos na mesma mesa</span></button>
-    </nav>
     <div class="herois-fila">
       <h2 id="sec-personagens">Seus heróis</h2>
       <div id="personagens" class="cards"></div>
@@ -150,7 +158,7 @@
           <p id="hub-classe" class="muted"></p>
         </div>
         <div class="hub-cabecalho-acoes">
-          <button type="button" id="hub-perfil" class="link" aria-label="Perfil do herói">Perfil</button>
+          <button type="button" id="hub-perfil" class="link" aria-label="Ficha do herói">Ficha</button>
           <details class="menu-mais hub-menu">
             <summary aria-label="Mais ações do herói">⋯</summary>
             <div class="menu-mais-lista">
@@ -173,7 +181,6 @@
         <button type="button" role="tab" id="hub-tab-mochila" aria-controls="hub-painel-mochila" aria-selected="true">Mochila</button>
         <button type="button" role="tab" id="hub-tab-tecnicas" aria-controls="hub-painel-tecnicas" aria-selected="false">Técnicas</button>
         <button type="button" role="tab" id="hub-tab-missao" aria-controls="hub-painel-missao" aria-selected="false">Missão</button>
-        <button type="button" role="tab" id="hub-tab-treino" aria-controls="hub-painel-treino" aria-selected="false">Treino</button>
       </div>
       <div role="tabpanel" id="hub-painel-mochila" aria-labelledby="hub-tab-mochila">
         <section id="cidade-inventario" class="inventario" aria-label="Inventário"></section>
@@ -209,47 +216,10 @@
           <div class="acao-fixa prep-acao"><button type="button" id="prep-iniciar" class="botao-selo">Preparar e iniciar</button></div>
         </div>
       </div>
-      <div role="tabpanel" id="hub-painel-treino" aria-labelledby="hub-tab-treino" hidden>
-        <h3>Treino e arena</h3>
-        <div class="treino-escolhas">
-          <div class="treino-campo">
-            <label for="treino-nivel">Nível</label>
-            <select id="treino-nivel" class="select-chips">
-              <option value="5">5</option>
-              <option value="11">11</option>
-              <option value="17">17</option>
-            </select>
-          </div>
-          <div class="treino-campo">
-            <label for="treino-dif">Dificuldade</label>
-            <select id="treino-dif" class="select-chips">
-              <option value="aprendiz">Aprendiz</option>
-              <option value="padrao" selected>Padrão</option>
-              <option value="mestre">Mestre</option>
-            </select>
-          </div>
-          <div class="treino-campo">
-            <label for="treino-tipo">Oponente</label>
-            <select id="treino-tipo" class="select-chips">
-              <option value="espelho">Espelho</option>
-              <option value="tanque">Tanque</option>
-              <option value="dano">Dano</option>
-              <option value="controle">Controle</option>
-              <option value="conjurador">Conjurador</option>
-              <option value="transformador">Transformador</option>
-            </select>
-          </div>
-        </div>
-        <div class="treino-acoes acao-fixa">
-          <button type="button" id="treinar" class="botao-selo">Treinar</button>
-          <button type="button" id="arena" class="botao-contorno">Arena</button>
-        </div>
-        <pre id="treino-log" aria-live="polite"></pre>
-      </div>
     </section>
     </div>
     <div role="tabpanel" id="tela-saga" class="lobby-tela" aria-labelledby="tela-tab-saga" hidden>
-    <h2 id="sec-saga">Saga</h2>
+    <h2 id="sec-saga" class="visually-hidden">Saga</h2>
     <section id="saga-campanha" class="saga-campanha" aria-labelledby="sec-saga">
       <div class="vazio-cta" id="saga-vazia" hidden>
         <img src="/static/art/banners/cicatriz-do-multiverso-768.webp" width="768" height="256" alt="" decoding="async" loading="lazy">
@@ -260,7 +230,7 @@
     </section>
     </div>
     <div role="tabpanel" id="tela-aventuras" class="lobby-tela" aria-labelledby="tela-tab-aventuras" hidden>
-    <h2 id="sec-aventuras">Suas aventuras</h2>
+    <h2 id="sec-aventuras" class="visually-hidden">Suas aventuras</h2>
     <div class="vazio-cta" id="aventuras-vazio" hidden>
       <img src="/static/art/banners/farol-de-vespera-768.webp" width="768" height="256" alt="" decoding="async" loading="lazy">
       <p class="vazio-cta-texto">Nenhuma aventura ainda.</p>
@@ -302,7 +272,7 @@
     </section>
     </div>
     <div role="tabpanel" id="tela-duelos" class="lobby-tela" aria-labelledby="tela-tab-duelos" hidden>
-    <h2 id="sec-duelos">Duelos</h2>
+    <h2 id="sec-duelos" class="visually-hidden">Duelos</h2>
     <section id="duelos" aria-label="Duelos entre jogadores">
       <div class="duelos-acoes">
         <form id="desafio-form" class="duelo-cartao">
@@ -339,6 +309,44 @@
           <h4>Ranking da temporada</h4>
           <ol id="ranqueada-ranking"></ol>
         </section>
+        <section id="treino" class="duelo-cartao treino-cartao" aria-labelledby="treino-titulo">
+          <h3 id="treino-titulo">Treino contra bot</h3>
+          <p id="treino-heroi" class="selecao-unica"></p>
+          <div class="treino-escolhas">
+          <div class="treino-campo">
+            <label for="treino-nivel">Nível</label>
+            <select id="treino-nivel" class="select-chips">
+              <option value="5">5</option>
+              <option value="11">11</option>
+              <option value="17">17</option>
+            </select>
+          </div>
+          <div class="treino-campo">
+            <label for="treino-dif">Dificuldade</label>
+            <select id="treino-dif" class="select-chips">
+              <option value="aprendiz">Aprendiz</option>
+              <option value="padrao" selected>Padrão</option>
+              <option value="mestre">Mestre</option>
+            </select>
+          </div>
+          <div class="treino-campo">
+            <label for="treino-tipo">Oponente</label>
+            <select id="treino-tipo" class="select-chips">
+              <option value="espelho">Espelho</option>
+              <option value="tanque">Tanque</option>
+              <option value="dano">Dano</option>
+              <option value="controle">Controle</option>
+              <option value="conjurador">Conjurador</option>
+              <option value="transformador">Transformador</option>
+            </select>
+          </div>
+        </div>
+        <div class="treino-acoes">
+          <button type="button" id="treinar" class="botao-selo">Treinar</button>
+          <button type="button" id="arena" class="botao-contorno">Arena</button>
+        </div>
+        <pre id="treino-log" aria-live="polite"></pre>
+        </section>
       </div>
       <h3>Seus duelos</h3>
       <ul id="duelos-lista" class="duelos-lista"></ul>
@@ -346,7 +354,7 @@
     </section>
     </div>
     <div role="tabpanel" id="tela-grupo" class="lobby-tela" aria-labelledby="tela-tab-grupo" hidden>
-    <h2 id="sec-grupo">Campanha em grupo</h2>
+    <h2 id="sec-grupo" class="visually-hidden">Campanha em grupo</h2>
     <section id="grupo" aria-label="Campanhas em grupo">
       <details class="regra-curta">
         <summary>De 2 a 6 heróis na mesma história, ao vivo <span class="regra-curta-icone" aria-hidden="true">?</span><span class="visually-hidden">: como funciona</span></summary>
@@ -361,12 +369,8 @@
           <p id="grupo-historia-info" class="muted"></p>
           <label for="grupo-personagem">Seu personagem</label>
           <select id="grupo-personagem" required></select>
-          <label for="grupo-convidados">Convidar já (opcional)</label>
-          <input id="grupo-convidados" maxlength="200" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Nomes de usuário, separados por vírgula">
-          <div id="grupo-convite-chips" class="convite-chips" role="group" aria-label="Seus amigos: toque para convidar" hidden></div>
-          <p class="muted">Na sala você chama amigos com 1 clique ou manda um código pelo WhatsApp.</p>
+          <p class="muted">"Abrir sala" no cartão abre a sala; lá dentro você chama amigos com 1 toque ou manda o código pelo WhatsApp.</p>
           <div id="grupo-form-erro" class="grupo-form-erro" role="alert" hidden></div>
-          <button type="submit">Criar sala</button>
         </form>
         <div class="grupo-coluna">
           <form id="amigos-codigo-form" class="duelo-cartao">
@@ -383,7 +387,7 @@
     </section>
     </div>
     <div role="tabpanel" id="tela-amigos" class="lobby-tela" aria-labelledby="tela-tab-amigos" hidden>
-    <h2 id="sec-amigos">Amigos</h2>
+    <h2 id="sec-amigos" class="visually-hidden">Amigos</h2>
     <section id="amigos" aria-label="Amigos">
       <p id="amigos-convites" class="amigos-convites" hidden><span id="amigos-convites-texto"></span> <button type="button" id="amigos-ver-convites" class="link">Ver na aba Campanha</button></p>
       <div class="duelos-acoes amigos-acoes">
@@ -394,7 +398,6 @@
             <input id="amigos-nome" type="search" maxlength="24" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="ex.: marina_42" required>
             <button type="submit">Adicionar</button>
           </div>
-          <p class="muted">Tem um código de sala? Use em Campanha.</p>
         </form>
       </div>
       <section id="amigos-recebidos-caixa" class="amigos-bloco" hidden>
@@ -775,7 +778,7 @@
         <button type="button" class="folha-fechar" data-folha-fechar aria-label="Fechar o painel">×</button>
         <div role="tablist" aria-label="Informações da mesa">
           <button type="button" role="tab" id="tab-missao" aria-controls="painel-missao" aria-selected="true">Missão</button>
-          <button type="button" role="tab" id="tab-inventario" aria-controls="painel-inventario" aria-selected="false">Inventário</button>
+          <button type="button" role="tab" id="tab-inventario" aria-controls="painel-inventario" aria-selected="false">Mochila</button>
           <button type="button" role="tab" id="tab-diario" aria-controls="painel-diario" aria-selected="false">Diário</button>
         </div>
         <div role="tabpanel" id="painel-missao" aria-labelledby="tab-missao">
@@ -819,7 +822,7 @@
     <header class="topo">
       <button type="button" id="grupo-voltar">Início</button>
       <h1 id="grupo-titulo">Campanha</h1>
-      <button type="button" id="grupo-atualizar">Atualizar</button>
+      <p class="ao-vivo" aria-hidden="true">ao vivo</p>
       <p id="grupo-meta"></p>
     </header>
     <div class="mesa">
@@ -911,7 +914,7 @@
     <header class="topo">
       <button type="button" id="duelo-voltar">Início</button>
       <h1 id="duelo-titulo">Duelo</h1>
-      <button type="button" id="duelo-atualizar">Atualizar</button>
+      <p class="ao-vivo" aria-hidden="true">ao vivo</p>
       <p id="duelo-meta"></p>
     </header>
     <div class="mesa">
@@ -939,10 +942,6 @@
         </div>
         <p class="duelo-regras">Vence quem levar a vida do oponente a zero. Render-se, ou deixar o prazo de 24 h do turno passar, dá a vitória ao outro.
           <button type="button" id="duelo-render">Render-se</button></p>
-      </div>
-      <div class="coluna-painel">
-        <h2 class="visually-hidden">Lutadores</h2>
-        <div id="duelo-lutadores" class="lutadores"></div>
       </div>
     </div>
   </section>
@@ -972,12 +971,25 @@
       <div class="loja-cabecalho-titulo">
         <h2 id="loja-titulo">Loja</h2>
         <div class="loja-moedas" role="group" aria-label="Seus saldos">
-          <p class="loja-moeda-chip" data-moeda="diamantes"><span id="loja-saldo" class="loja-saldo">Diamantes</span> <small>só visuais</small></p>
-          <p class="loja-moeda-chip" data-moeda="runas"><span id="loja-saldo-runas" class="loja-saldo-runas">Runas</span> <small>ganhas jogando</small></p>
+          <p class="loja-moeda-chip" data-moeda="diamantes"><span id="loja-saldo" class="loja-saldo">Diamantes</span> <button type="button" class="loja-moeda-ajuda" data-explica="diamantes" aria-expanded="false" aria-controls="loja-explica" aria-label="Como funcionam os Diamantes">?</button></p>
+          <p class="loja-moeda-chip" data-moeda="runas"><span id="loja-saldo-runas" class="loja-saldo-runas">Runas</span> <button type="button" class="loja-moeda-ajuda" data-explica="runas" aria-expanded="false" aria-controls="loja-explica" aria-label="Como ganhar Runas">?</button></p>
         </div>
       </div>
       <button type="button" id="fechar-loja" class="fechar-loja" aria-label="Fechar loja"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6 L18 18 M18 6 L6 18"/></svg><span>Fechar loja</span></button>
     </header>
+    <div id="loja-explica" class="loja-explica" role="note" hidden>
+      <section data-explica="runas" hidden>
+        <h3>Como ganhar Runas</h3>
+        <ul id="loja-explica-runas" class="inv-lista"><li>As Runas são de cada personagem e só se ganham jogando: não se compram com Diamantes.</li></ul>
+      </section>
+      <section data-explica="diamantes" hidden>
+        <h3>Diamantes</h3>
+        <ul class="inv-lista">
+          <li>Diamantes só compram visuais (aba Visuais): nenhum número do jogo muda.</li>
+          <li id="loja-explica-diamantes-jogando">Também vêm jogando, em missões e atos de saga, para a conta toda.</li>
+        </ul>
+      </section>
+    </div>
     <div id="loja-aviso-aventura" class="loja-aviso-aventura" role="note" hidden></div>
     <div role="tablist" aria-label="Seções da loja" class="loja-abas">
       <button type="button" role="tab" id="loja-tab-mesa" aria-controls="loja-painel-mesa" aria-selected="true">Visuais</button>
@@ -988,7 +1000,7 @@
       <button type="button" role="tab" id="loja-tab-diamantes" aria-controls="loja-painel-diamantes" aria-selected="false">Diamantes</button>
     </div>
     <div role="tabpanel" id="loja-painel-mesa" class="loja-painel" aria-labelledby="loja-tab-mesa">
-      <p class="loja-nota">A mesa padrão é completa e grátis. Os visuais pagos com Diamantes só mudam a aparência: nenhum número do jogo.</p>
+      <p class="loja-nota">A mesa padrão é completa e grátis.</p>
       <div id="mesa-filtros" class="loja-filtros" role="group" aria-label="Tipo de visual"></div>
       <div id="mesa-previa" class="mesa-colecao-previa" hidden></div>
       <ul id="mesa-encaixes" class="loja-grade"></ul>

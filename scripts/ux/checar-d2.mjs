@@ -65,21 +65,22 @@ for (const [w, h] of tamanhos) {
   p.on("pageerror", (e) => erros.push(String(e)));
   await p.goto(BASE + "/"); await p.waitForTimeout(2000);
   const grupos = {
-    "topo (Perfil, Sair, Changelog)": ["#abrir-perfil", "#sair", '#lobby .topo > a[href="/changelog"]'],
-    "barra de cima (Feedback, Loja, Aparência)": ["#abrir-feedback", "#abrir-loja", ".barra-superior .aparencia > summary"],
+    // UX5-02: Perfil, Sair, Novidades, Feedback e Aparência moram no menu da conta (avatar); a barra
+    // de cima tem Loja, o sino e o avatar.
+    "barra de cima (Loja, sino, avatar)": ["#abrir-loja", "#avisos > summary", "#menu-conta > summary"],
     "hub (Perfil do herói, ⋯)": ["#hub-perfil", "#hub .hub-menu > summary"],
   };
   (await p.evaluate(medir, { grupos, raiz: "#lobby" })).forEach((a) => falha(onde + " lobby", a));
   const extra = await p.evaluate(() => {
     const r = (s) => document.querySelector(s).getBoundingClientRect();
     const achados = [];
-    // Losangos da barra de cima: mesmo tamanho e vãos iguais.
-    const itens = ["#abrir-feedback", "#abrir-loja", ".barra-superior .aparencia > summary"].map((s) => document.querySelector(s));
-    const losangos = itens.map((e) => getComputedStyle(e, "::before").width);
-    if (new Set(losangos).size > 1) achados.push("losangos de tamanhos diferentes: " + losangos.join(", "));
+    // Barra de cima: Loja, sino e avatar com vãos iguais, no mesmo eixo.
+    const itens = ["#abrir-loja", "#avisos > summary", "#menu-conta > summary"].map((s) => document.querySelector(s));
     const q = itens.map((e) => e.getBoundingClientRect());
     const vaos = [q[1].left - q[0].right, q[2].left - q[1].right].map(Math.round);
     if (Math.abs(vaos[0] - vaos[1]) > 1) achados.push("vãos diferentes na barra de cima: " + vaos.join(", "));
+    const meios = q.map((r) => Math.round(r.top + r.height / 2));
+    if (Math.max(...meios) - Math.min(...meios) > 1) achados.push("barra de cima fora do eixo: " + meios.join(", "));
     // "Novo personagem" inteiro.
     if (!/Novo personagem/.test(document.querySelector("#abrir-ficha").innerText.replace(/\s+/g, " "))) achados.push("o botão não diz \"Novo personagem\" inteiro");
     // Barra de XP até a margem do texto do cartão.

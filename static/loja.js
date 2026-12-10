@@ -49,43 +49,31 @@
     return { lista: lista.slice().sort(ordenar), semGenero, totalDaAba };
   }
 
-  // ------------------------------------------------------------------ "comprando para" e "como ganhar"
-  // O saldo de Runas fica no cabeçalho da Loja (ao lado dos Diamantes). Aqui ficam só para quem é a
-  // compra e um bloco recolhível "Como ganhar Runas": aberto na primeira visita, fechado depois.
-  function topo(P, dados, estado) {
+  // ------------------------------------------------------------------ "comprando para" e a explicação das moedas
+  // UX5-02 (R9): "Como ganhar Runas" e "Diamantes só visuais" moram uma vez só, no "?" ao lado de cada
+  // saldo, no cabeçalho da Loja (#loja-explica). Aqui fica só para quem é a compra.
+  function topo(P, dados) {
     const caixa = P.html("div", "loja-runas-topo");
     if (dados.personagem) caixa.append(P.html("p", "loja-para", "Comprando para " + dados.personagem));
-    if (estado.ajuda === null) estado.ajuda = Boolean(dados.primeiraVisita);
-    const r = (dados.vitrine.recompensas || {});
-    const ajuda = P.html("details", "loja-ajuda");
-    ajuda.open = estado.ajuda;
-    ajuda.addEventListener("toggle", () => { estado.ajuda = ajuda.open; });
-    const resumo = P.html("summary", "loja-ajuda-resumo", "Como ganhar Runas");
-    const ul = P.html("ul", "inv-lista");
-    const pr = (r.porRank || {}).runasPorRank;
-    const linhasMissao = pr
-      ? [
-        P.html("li", null, "Concluindo missões: de +" + pr.E + " Runas (rank E) a +" + pr.S + " (rank S). Quanto mais alto o rank da missão, mais Runas."),
-        P.html("li", null, "Atos de saga e noites em grupo pagam 1,5 vez o valor do rank. Repetir a mesma missão paga menos."),
-      ]
-      : [
-        P.html("li", null, "Concluindo missões: +" + ((r.missao || {}).runas || 0) + " Runas por missão."),
-        P.html("li", null, "Concluindo atos de saga: +" + ((r.saga || {}).runas || 0) + " Runas por ato."),
-      ];
-    ul.append(
-      ...linhasMissao,
-      P.html("li", null, "As Runas são de cada personagem e só se ganham jogando: não se compram com Diamantes."),
-    );
-    const diamantes = P.html("ul", "inv-lista");
-    diamantes.append(
-      P.html("li", null, "Diamantes também vêm jogando: +" + ((r.missao || {}).diamantes || 0) + " por missão e +"
-        + ((r.saga || {}).diamantes || 0) + " por ato de saga, para a conta toda."),
-      P.html("li", null, "Diamantes só compram visuais (aba Visuais): nenhum número do jogo."),
-    );
-    ajuda.append(resumo, ul, P.html("p", "inv-bloco-titulo", "E os Diamantes?"), diamantes);
-    if (dados.aoIrMissao) ajuda.append(P.botao("Escolher uma missão", "botao-secundario", dados.aoIrMissao));
-    caixa.append(ajuda);
+    explicarMoedas(P, dados);
     return caixa;
+  }
+
+  function explicarMoedas(P, dados) {
+    const lista = typeof document !== "undefined" && document.querySelector("#loja-explica-runas");
+    if (!lista) return;
+    const r = (dados.vitrine.recompensas || {});
+    const pr = (r.porRank || {}).runasPorRank;
+    const linhas = pr
+      ? ["Concluindo missões: de +" + pr.E + " Runas (rank E) a +" + pr.S + " (rank S). Quanto mais alto o rank da missão, mais Runas.",
+        "Atos de saga e noites em grupo pagam 1,5 vez o valor do rank. Repetir a mesma missão paga menos."]
+      : ["Concluindo missões: +" + ((r.missao || {}).runas || 0) + " Runas por missão.",
+        "Concluindo atos de saga: +" + ((r.saga || {}).runas || 0) + " Runas por ato."];
+    linhas.push("As Runas são de cada personagem e só se ganham jogando: não se compram com Diamantes.");
+    lista.replaceChildren(...linhas.map((t) => P.html("li", null, t)));
+    const jogando = document.querySelector("#loja-explica-diamantes-jogando");
+    if (jogando && r.missao) jogando.textContent = "Também vêm jogando: +" + ((r.missao || {}).diamantes || 0) + " por missão e +"
+      + ((r.saga || {}).diamantes || 0) + " por ato de saga, para a conta toda.";
   }
 
   // ------------------------------------------------------------------ filtros
@@ -377,7 +365,7 @@
     host.classList.add("loja-runas");
     host.dataset.selecionado = escolhida ? "true" : "false";
     host._fecharDetalhe = escolhida ? () => escolher("") : null;
-    host.replaceChildren(topo(P, dados, estado), arranjo);
+    host.replaceChildren(topo(P, dados), arranjo);
   }
 
   // Esc com um detalhe aberto fecha o detalhe (e não a Loja inteira). Devolve true se fechou.

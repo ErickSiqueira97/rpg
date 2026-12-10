@@ -88,3 +88,23 @@ A conferência em 360×640 e 412×892 é feita por `scripts/ux/checar-d2.mjs`.
 - **Perfil:** o sublinhado da aba tem a largura do texto. A barra de conquista ocupa a largura do cartão, com o "1/5" no eixo dela.
 
 A conferência em 360×640, 412×892 e 1280×800 é feita por `scripts/ux/checar-d3.mjs`.
+
+## Zero redundância (UX5-02)
+
+A regra 7 vale assim, depois da auditoria de 09/12:
+
+- **Topo:** um avatar redondo abre o menu da conta (Perfil, Aparência, Feedback, Novidades, Sair e, para o admin, Painel ADM). Cada item aparece uma vez. Logado, o "Aparência" solto da barra some. O sino ao lado junta "sua vez" e os convites (duelo, grupo e amizade), com o número num selo.
+- **Herói:** o botão do herói no hub é "Ficha" (o "Perfil" é só o da conta).
+- **Lobby:** um único card de retomada (arte da missão, título, progresso e "Continuar"). A boas-vindas só aparece para quem ainda não tem herói. O herói da aventura em andamento não repete "Jogar". Os atalhos Saga, Duelos e Campanha saíram, porque são abas.
+- **Missão do hub:** o cartão só seleciona (borda dourada no centro). A ação é uma só, o CTA fixo: "Preparar e iniciar", ou "Continuar missão" quando ela está em andamento. O cartão bloqueado mostra o cadeado e o rank, sem botão. No topo da lista, um aviso único: "Faça a Prova da Guilda para liberar N missões" + "Ir à Prova". Na aba Missão, a faixa da Guilda mostra só o rank. A Saga segue a mesma regra para os cartões bloqueados.
+- **Treino:** saiu do hub e virou o modo "Treino contra bot" em Duelos, com os mesmos endpoints.
+- **Tela de jogo:** no celular, Mapa, Missão, Mochila e Diário abrem a folha no painel certo, sem abas internas. No desktop, a coluna mantém as abas com os mesmos nomes ("Mochila", nunca "Inventário").
+- **Duelo:** o placar em "VS", com retratos redondos (o toque abre o perfil do jogador), é o único lugar dos lutadores.
+- **Loja:** a explicação de Runas e de Diamantes abre no "?" ao lado de cada saldo, uma vez só.
+- **Campanha:** um verbo só, "Abrir sala" no cartão; o convite é feito dentro do saguão. "Suas mesas" não repete a mesa que o cartão já leva.
+- **Técnicas:** sem o cabeçalho do herói e sem o "Deck N/M" repetido; a Trilha aparece só na aba Trilha.
+- **Títulos:** o título que repete a aba ativa fica só para leitor de tela (`visually-hidden`). Na Ficha, a vida aparece uma vez ("PV 8/8").
+- **Atualizar:** o duelo e a sala se atualizam sozinhos; no lugar do botão fica o selo "ao vivo".
+- **Login:** uma frase de apresentação só.
+
+A conferência é feita por `scripts/ux/checar-ux5-redundancias.mjs` em 360×740, 390×844, 1440×900 e 1920×1080.

@@ -281,7 +281,8 @@ def test_textos_e_botoes_do_novato():
     html = (STATIC / "index.html").read_text(encoding="utf-8")
     js = (STATIC / "app.js").read_text(encoding="utf-8")
     css = (STATIC / "gravura.css").read_text(encoding="utf-8")
-    assert ">Relatar<" not in html and 'aria-label="Enviar feedback"' in html and 'id="abrir-feedback-menu"' in html
+    # UX5-02 (R5): o Feedback mora uma vez só, no menu da conta (o "Enviar feedback" da Aparência saiu).
+    assert ">Relatar<" not in html and 'aria-label="Enviar feedback"' in html and 'id="abrir-feedback-menu"' not in html
     assert "Enter envia · Shift+Enter quebra a linha." in html and "Enter age" not in html
     assert "#jogo .acao-dica-teclas { display: none; }" in css
     # UX-1: navegação igual no saguão e na missão; o Feedback volta ao topo da missão (antes ficava só no menu).

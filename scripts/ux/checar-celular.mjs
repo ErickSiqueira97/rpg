@@ -105,7 +105,7 @@ const ESTADOS = {
   mochila: { f: async (p) => p.evaluate(() => document.querySelector("#hub-tab-mochila").click()) },
   tecnicas: { f: async (p) => p.evaluate(() => document.querySelector("#hub-tab-tecnicas").click()) },
   missao: { f: async (p) => p.evaluate(() => document.querySelector("#hub-tab-missao").click()) },
-  treino: { f: async (p) => p.evaluate(() => document.querySelector("#hub-tab-treino").click()) },
+  treino: { f: async (p) => p.evaluate(() => document.querySelector("#tela-tab-duelos").click()) },
   loja: { f: async (p) => p.evaluate(() => window.abrirLoja()) },
   perfil: { f: async (p) => p.evaluate(() => document.querySelector("#abrir-perfil").click()) },
   "perfil-editar": { f: async (p) => { await p.evaluate(() => document.querySelector("#abrir-perfil").click()); await p.waitForTimeout(1000); await p.evaluate(() => document.querySelector("#perfil-tab-editar").click()); } },
