@@ -444,6 +444,21 @@ def mapa_da_missao(roteiro_id: str, world: dict | None = None, progresso: dict |
                 ponto = _ponto_do_local(objeto.get("local"), nos)
                 if ponto is not None:
                     ponto["itens"].append(str(objeto["nome"]))
+        # Pontos de interesse já vistos ou achados (app/pontos.py): nós pequenos perto do objetivo que alimentam.
+        from app.pontos import pontos_do_mundo
+
+        estado_pdi = world.get("pontos") if isinstance(world.get("pontos"), dict) else {}
+        por_base: dict[str, int] = {}
+        for pdi in pontos_do_mundo(world):
+            est = estado_pdi.get(pdi["id"])
+            if est not in {"visto", "achado"}:
+                continue
+            base = next((n for n in nos if n["id"] == "obj-" + str(pdi.get("alimenta") or "")), alvo)
+            i = por_base.get(base["id"], 0)
+            por_base[base["id"]] = i + 1
+            nos.append(_no("pdi-" + pdi["id"], "ponto", pdi["rotulo"], pdi.get("onde") or "", base["x"] + (i % 3 - 1) * 38,
+                           base["y"] + 42 + (i // 3) * 30, "concluido" if est == "achado" else "pendente", "ponto",
+                           rotulo_estado="Ponto de interesse achado" if est == "achado" else "Ponto de interesse visto"))
         # "Você está aqui" exatamente sobre o ponto do local atual (antes ficava 34 unidades acima).
         nos.append(_no("jogador", "jogador", "Você está aqui", _nome_do_ponto(alvo), alvo["x"], alvo["y"], "atual", "jogador",
                        rotulo_estado="Você está aqui"))

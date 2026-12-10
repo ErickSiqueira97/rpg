@@ -1,0 +1,274 @@
+"""Pontos de interesse e rumo (feedback do Gustavo #2).
+
+Pontos de interesse (PdI) são os lugares, pessoas e coisas que a investigação da missão precisa olhar.
+O roteiro pode declarar `pontos` (MissionScript.pontos); sem isso, cada NPC com pistas estruturadas
+ganha um ponto por método (observar, conversar, investigar, arredores, seguir). O motor marca
+"visto" e "achado" (rota alternativa vale: `equivalentes`), conta os turnos parados e devolve um
+rumo grátis, sem IA, quando o jogador trava. O narrador recebe só rótulo e local dos pendentes:
+`entrega`, identidade e segredo nunca saem daqui.
+"""
+
+from __future__ import annotations
+
+import re
+import unicodedata
+
+PARADO_ACENO = 3  # turnos sem progresso: o narrador planta um aceno na ficção e o rumo fica disponível
+PARADO_EXPLICITO = 5  # o aceno passa a ser explícito
+INTERVALO_RUMO = 3  # no máximo 1 rumo a cada 3 turnos
+
+# Os nomes públicos misturam nome próprio e descrição ("Joaquim, o neto de Celeste", "homem de capa
+# encerada"): o rótulo usa "Nome: o que fazer" para não depender de artigo nem de gênero.
+_ROTULO_POR_METODO = {
+    "observar": "{Nome}: o comportamento",
+    "conversar": "{Nome}: uma conversa",
+    "investigar": "{Nome}: o que está por perto",
+    "arredores": "{Nome}: os arredores",
+    "seguir": "{Nome}: para onde vai",
+}
+_DICA_POR_METODO = {
+    "observar": "Vale observar com calma, de perto: {nome}.",
+    "conversar": "Vale puxar conversa: {nome}.",
+    "investigar": "Vale examinar com cuidado o que está perto: {nome}.",
+    "arredores": "Vale olhar os arredores de onde fica: {nome}.",
+    "seguir": "Vale seguir sem ser visto: {nome}.",
+}
+_ORDEM_METODOS = ("observar", "conversar", "investigar", "arredores", "seguir")
+
+
+def _fold(text: object) -> str:
+    normalized = unicodedata.normalize("NFKD", str(text or "").lower())
+    return "".join(char for char in normalized if not unicodedata.combining(char))
+
+
+def _roteiro(world: dict):
+    from app.missions import mission_by_id
+
+    return mission_by_id(str(world.get("roteiroId") or ""))
+
+
+def _atores(world: dict) -> list[dict]:
+    from app.engine.npcs import atores
+
+    return atores(world)
+
+
+def _local_legivel(local: object) -> str:
+    return str(local or "").replace("_", " ").replace("-", " ").strip()
+
+
+def derivar(atores: list[dict]) -> list[dict]:
+    """Um ponto por NPC e método de pista. As pistas com a mesma `tag` são equivalentes entre si."""
+    pontos: list[dict] = []
+    for ator in atores:
+        pistas = [p for p in ator.get("pistas") or [] if isinstance(p, dict) and p.get("id")]
+        if not pistas:
+            continue
+        nome = re.sub(r"^(o|a)\s+", "", str(ator.get("nomePublico") or "alguém").split(",")[0].strip())
+        nome_cap = nome[:1].upper() + nome[1:]
+        por_metodo: dict[str, list[dict]] = {}
+        for pista in pistas:
+            por_metodo.setdefault(str(pista.get("metodo") or "observar"), []).append(pista)
+        for metodo in sorted(por_metodo, key=lambda m: _ORDEM_METODOS.index(m) if m in _ORDEM_METODOS else 99):
+            grupo = por_metodo[metodo]
+            tags = {p.get("tag") for p in grupo if p.get("tag")}
+            equivalentes = [p["id"] for p in pistas if p not in grupo and p.get("tag") in tags]
+            pontos.append({
+                "id": f"{ator['id']}-{metodo}",
+                "rotulo": _ROTULO_POR_METODO.get(metodo, "{Nome}").format(Nome=nome_cap),
+                "onde": _local_legivel((ator.get("locais") or [""])[0]),
+                "entrega": " ".join(str(p.get("texto") or "") for p in grupo).strip(),
+                "alimenta": str(ator.get("marcoAoIdentificar") or ""),
+                "metodos": [metodo],
+                "pistas": [p["id"] for p in grupo],
+                "equivalentes": equivalentes,
+                "dica": _DICA_POR_METODO.get(metodo, "Vale olhar {nome} de novo.").format(nome=nome),
+                "ator": ator["id"],
+            })
+    return pontos
+
+
+def pontos_do_mundo(world: dict) -> list[dict]:
+    """Os pontos da missão: os declarados no roteiro ou, sem eles, os derivados das pistas dos NPCs."""
+    if not isinstance(world, dict) or not world.get("roteiroId") or isinstance(world.get("prova"), dict):
+        return []
+    declarados = getattr(_roteiro(world), "pontos", ()) or ()
+    if declarados:
+        return [dict(p) for p in declarados if isinstance(p, dict) and p.get("id")]
+    return derivar(_atores(world))
+
+
+def _pistas_reveladas(world: dict) -> set[str]:
+    return {str(p.get("id")) for a in _atores(world) for p in a.get("pistas") or [] if p.get("revelada")}
+
+
+def _visto(world: dict, ponto: dict, folded_acao: str) -> bool:
+    ator = next((a for a in _atores(world) if a.get("id") == ponto.get("ator")), None)
+    if ator is not None and ator.get("emCena"):
+        return True
+    local = _fold(world.get("local") or "")
+    onde = _fold(ponto.get("onde") or "")
+    if onde and local and (onde in local or local in onde):
+        return True
+    if ator is not None:
+        palavras = [w for w in re.findall(r"\w+", _fold(ator.get("nomePublico") or "")) if len(w) >= 5]
+        if any(w in folded_acao for w in palavras):
+            return True
+    return False
+
+
+def estados(world: dict, folded_acao: str = "") -> dict[str, str]:
+    """{id: oculto|visto|achado}. Nunca volta atrás. Achado pela pista do ponto ou por um equivalente."""
+    pontos = pontos_do_mundo(world)
+    anteriores = world.get("pontos") if isinstance(world.get("pontos"), dict) else {}
+    reveladas = _pistas_reveladas(world)
+    novos: dict[str, str] = {}
+    for ponto in pontos:
+        if any(pid in reveladas for pid in ponto.get("pistas") or []):
+            novos[ponto["id"]] = "achado"
+    # Equivalentes: outra pista revelada, ou outro ponto achado, entrega a mesma informação.
+    for _ in range(2):
+        for ponto in pontos:
+            if novos.get(ponto["id"]) == "achado":
+                continue
+            for eq in ponto.get("equivalentes") or []:
+                if eq in reveladas or novos.get(eq) == "achado" or anteriores.get(eq) == "achado":
+                    novos[ponto["id"]] = "achado"
+                    break
+    for ponto in pontos:
+        pid = ponto["id"]
+        if anteriores.get(pid) == "achado" or novos.get(pid) == "achado":
+            novos[pid] = "achado"
+        elif anteriores.get(pid) == "visto" or _visto(world, ponto, folded_acao):
+            novos[pid] = "visto"
+        else:
+            novos[pid] = "oculto"
+    return novos
+
+
+def _recursos(world: dict) -> tuple:
+    return (int(world.get("pe", world.get("energia")) or 0), len(world.get("inventario") or []))
+
+
+def _em_combate(world: dict) -> bool:
+    try:
+        from app.engine.resolve import _in_combat
+
+        return bool(_in_combat(world))
+    except Exception:
+        return False
+
+
+def atualizar(world: dict, antes: dict, player_text: str = "") -> None:
+    """Depois do turno: estados dos pontos, turnos parados e o intervalo do rumo."""
+    if not world.get("roteiroId") or isinstance(world.get("prova"), dict):
+        return
+    novos = estados(world, _fold(player_text))
+    antigos = antes.get("pontos") if isinstance(antes.get("pontos"), dict) else {}
+    if novos:
+        world["pontos"] = novos
+    achou = any(v == "achado" and antigos.get(k) != "achado" for k, v in novos.items())
+    marcos_antes = {k for k, v in (antes.get("progressoConclusao") or {}).items() if v}
+    marcos_agora = {k for k, v in (world.get("progressoConclusao") or {}).items() if v}
+    pistas_novas = len(world.get("pistas") or []) > len(antes.get("pistas") or []) or (
+        (world.get("pistas") or [])[-1:] != (antes.get("pistas") or [])[-1:])
+    mudou_cena = _fold(world.get("local")) != _fold(antes.get("local"))
+    gastou = any(a < b for a, b in zip(_recursos(world), _recursos(antes)))
+    progresso = achou or bool(marcos_agora - marcos_antes) or pistas_novas or mudou_cena or gastou or _em_combate(world)
+    world["turnosSemProgresso"] = 0 if progresso else int(antes.get("turnosSemProgresso") or 0) + 1
+    if "turnosDesdeRumo" in antes:
+        world["turnosDesdeRumo"] = int(antes.get("turnosDesdeRumo") or 0) + 1
+
+
+def pendentes(world: dict) -> list[dict]:
+    """Pontos ainda não achados, o mais à mão primeiro: visto, depois o que alimenta o próximo marco."""
+    pontos = pontos_do_mundo(world)
+    estado = world.get("pontos") if isinstance(world.get("pontos"), dict) else {}
+    progresso = world.get("progressoConclusao") or {}
+    abertos = [p for p in pontos if estado.get(p["id"]) != "achado" and not progresso.get(p.get("alimenta") or "\0")]
+    return sorted(abertos, key=lambda p: (0 if estado.get(p["id"]) == "visto" else 1, pontos.index(p)))
+
+
+def _proximo_marco(world: dict) -> str:
+    from app.mapas import objetivo_do_marco
+    from app.story import mission_markers
+
+    progresso = world.get("progressoConclusao") or {}
+    marco = next((m for m in mission_markers(world) if not progresso.get(m["id"])), None)
+    if not marco:
+        return ""
+    return objetivo_do_marco(str(world.get("roteiroId") or ""), marco["id"], str(marco.get("rotulo") or ""))
+
+
+def rumo_disponivel(world: dict) -> bool:
+    if not world.get("roteiroId") or world.get("objetivoStatus") in {"concluida", "falhou"} or world.get("derrota"):
+        return False
+    if int(world.get("turnosSemProgresso") or 0) < PARADO_ACENO:
+        return False
+    return "turnosDesdeRumo" not in world or int(world.get("turnosDesdeRumo") or 0) >= INTERVALO_RUMO
+
+
+def texto_do_rumo(world: dict) -> str:
+    """A dica do ponto pendente mais à mão; sem ponto, o próximo marco em linguagem comum."""
+    from app.desfecho import em_desfecho, marco_final_pendente
+
+    if em_desfecho(world):
+        marco = marco_final_pendente(world) or {}
+        return f"Rumo: só falta decidir. {marco.get('rotulo') or 'A decisão final'}: diga o que o protagonista faz."
+    abertos = pendentes(world)
+    if abertos and abertos[0].get("dica"):
+        return "Rumo: " + str(abertos[0]["dica"])
+    proximo = _proximo_marco(world)
+    if proximo:
+        return "Rumo: " + proximo.rstrip(".") + "."
+    return "Rumo: siga o objetivo da missão e veja quem, na cena, pode ajudar."
+
+
+def usar_rumo(world: dict) -> str:
+    texto = texto_do_rumo(world)
+    world["turnosDesdeRumo"] = 0
+    return texto
+
+
+def linhas_narrador(world: dict) -> list[str]:
+    """Bloco do mundo: achados e pendentes (só rótulo e local) e, parado, o aceno. Nada de entrega ou segredo."""
+    pontos = pontos_do_mundo(world)
+    parado = int(world.get("turnosSemProgresso") or 0)
+    linhas: list[str] = []
+    if pontos:
+        estado = world.get("pontos") if isinstance(world.get("pontos"), dict) else {}
+        achados = [p["rotulo"] for p in pontos if estado.get(p["id"]) == "achado"]
+        abertos = pendentes(world)
+        if abertos or achados:
+            pend = "; ".join(f"{p['rotulo']}" + (f" ({p['onde']})" if p.get("onde") else "") for p in abertos[:4])
+            linhas.append(
+                "PONTOS DE INTERESSE (foque nos pendentes; não invente pista que substitua um deles; se o jogador "
+                "chegar à informação por outro caminho, narre e aceite): achados: " + ("; ".join(achados) or "nenhum")
+                + ". Pendentes: " + (pend or "nenhum") + "."
+            )
+    if parado >= PARADO_ACENO and world.get("roteiroId"):
+        alvo = pendentes(world)[:1]
+        destino = f"«{alvo[0]['rotulo']}»" if alvo else f"«{_proximo_marco(world) or 'o objetivo'}»"
+        if parado >= PARADO_EXPLICITO:
+            linhas.append(f"JOGADOR PARADO há {parado} turnos: o aceno agora é explícito; um NPC ou detalhe aponta "
+                          f"claramente para {destino}, sem dar a solução.")
+        else:
+            linhas.append(f"JOGADOR PARADO há {parado} turnos: plante UM aceno na ficção (NPC comenta, ruído, objeto "
+                          f"em destaque) apontando para {destino}, sem dar a solução.")
+    return linhas
+
+
+def publico(world: dict | None) -> dict | None:
+    """Para a tela: pontos em aberto (só rótulos), contagem e se o rumo está disponível."""
+    if not isinstance(world, dict) or not world.get("roteiroId"):
+        return None
+    pontos = pontos_do_mundo(world)
+    estado = world.get("pontos") if isinstance(world.get("pontos"), dict) else {}
+    abertos = pendentes(world)
+    dados = {
+        "abertos": [{"id": p["id"], "rotulo": p["rotulo"], "estado": estado.get(p["id"]) or "oculto"} for p in abertos],
+        "achados": sum(1 for p in pontos if estado.get(p["id"]) == "achado"),
+        "total": len(pontos),
+        "rumo": rumo_disponivel(world),
+    }
+    return dados
