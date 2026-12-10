@@ -9,15 +9,15 @@ import { jogarPedido } from "./mesa-jogo.js?v=18";
 import { APARENCIAS } from "./temas.js";
 
 
-// Sem saldo: o botão continua sendo "Comprar" (UX-4: antes parecia um aviso), o quanto falta fica ao
-// lado e o toque leva para a aba Diamantes (em vez de "Comprar" apagado).
+// Sem saldo (UX5-01): o botão fica desligado e diz quanto falta ("Faltam 150 ◆"). Comprar Diamantes
+// segue na aba Diamantes da mesma janela.
 function botaoFaltam(preco, saldo) {
   const falta = preco - saldo;
-  const b = no("button", "loja-cartao-comprar loja-faltam", "Comprar");
+  const b = no("button", "loja-cartao-comprar loja-faltam", `Faltam ${falta} ◆`);
   b.type = "button";
-  b.setAttribute("aria-label", `Comprar: faltam ${falta} Diamantes, abre a aba Diamantes`);
-  b.addEventListener("click", () => document.querySelector("#loja-tab-diamantes")?.click());
-  return [b, no("small", "loja-cartao-falta", `faltam ${falta}`)];
+  b.disabled = true;
+  b.setAttribute("aria-label", `Faltam ${falta} Diamantes para comprar`);
+  return [b];
 }
 
 // Confirmação no estilo da gravura (static/confirmar.js); cai no confirm do navegador se faltar.

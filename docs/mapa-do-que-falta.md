@@ -91,6 +91,14 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
   - `scripts/ux/checar-d4.mjs` confere 360×640, 412×892 e desktop.
   - Pinturas das Fases C2 a C10 (contratos, sagas, campanhas em grupo, travessias e missões solo): 77 de 82 entraram no PR #109. Faltam os atos 2 a 6 de O Avesso da Costura, e 7 precisam ser refeitas (texto pintado, faixa preta ou quase sem imagem): cerco-de-urdume-1, contrato-estalagem-sem-nome, grupo-cacada-1, grupo-lentes-1, grupo-lentes-2, grupo-sono-2 e missao-correio-que-entrega-ontem. A cota do ZeroGPU volta a cada 24 h.
 
+### 5d. Auditoria de UX de 09/12 (UX5): seis PRs, nesta ordem
+- [x] UX5-01: bloqueio único na Campanha, status sem vazar entre telas, Saga e Aventuras vazias com caminho, Loja sem "Comprar" ativo sem saldo e o Pro sem "turnos sem teto" — PR #98.
+- [ ] UX5-02: redundâncias e navegação (atalhos, Treino, CTA único da missão, menu do avatar, card de retomada, folha do jogo, duelo, Loja, Campanha, títulos).
+- [ ] UX5-03: ícones, contadores redondos, aba ativa em pílula, avatares e um só botão de fechar.
+- [ ] UX5-04: listagens em grade, carrossel e seletor (Perfil, Bestiário, Técnicas, Duelos, Campanha, saguão, Loja, Ficha).
+- [ ] UX5-05: layout do desktop e espaços (HUD compacto, grade a partir de 1024 px, tela do Herói, login em 2 colunas).
+- [ ] UX5-06: botões e visual de jogo (botões do sistema, primário com relevo, cores de rank, abas em pílula, microanimação).
+
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
 - [x] Fase C1: Bestiário — PR #78:
   - catálogo das 32 criaturas que já existiam, com os mesmos números do combate, em `app/bestiario.py`. São os 9 chefes de contrato, os 14 chefes das 3 sagas, os 6 das campanhas em grupo, os 2 das missões iniciais e o Boneco de Aferição;
