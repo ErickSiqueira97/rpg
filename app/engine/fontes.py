@@ -176,8 +176,14 @@ def conceder(sheet: dict, fonte: str) -> bool:
 
 
 def publicas(sheet: dict | None) -> list[dict]:
-    return [{"id": f, **{k: v for k, v in FONTES[f].items() if k in {"nome", "origem", "descricao", "regra", "comoUsar"}}}
-            for f in fontes_da_ficha(sheet)]
+    from app.engine import sombras
+
+    saida = [{"id": f, **{k: v for k, v in FONTES[f].items() if k in {"nome", "origem", "descricao", "regra", "comoUsar"}}}
+             for f in fontes_da_ficha(sheet)]
+    if sombras.e_pastor(sheet):
+        # Pastor de Sombras: o Eco vira as sombras (regra, como usar e as guardadas, com o limite do nível).
+        saida = [sombras.fonte_publica(sheet) if f["id"] == "invocacao" else f for f in saida]
+    return saida
 
 
 # ---------------------------------------------------------------- Voto
@@ -285,6 +291,9 @@ def passar_rodada(world: dict) -> list[str]:
                 linhas.append("O Território se desfaz.")
     aliados = []
     for aliado in world.get("aliados") or []:
+        if aliado.get("sombra"):
+            aliados.append(aliado)  # sombra do Pastor: fica até o fim do combate (app/engine/sombras.py)
+            continue
         rodadas = int(aliado.get("rodadas") or 0) - 1
         if rodadas > 0:
             aliados.append({**aliado, "rodadas": rodadas})
