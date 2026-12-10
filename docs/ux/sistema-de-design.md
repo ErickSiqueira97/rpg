@@ -178,7 +178,7 @@ A conferência é feita por `scripts/ux/checar-ux5-visual.mjs` em 360×740, 390�
 ## Reteste de 10/12: Missão no computador e sobras
 
 - **Missão no computador:** a grade mostra uma linha de contratos com "Ver mais N". Os bloqueados ficam recolhidos atrás de "Ver N bloqueadas", e chips de rank ("Todas", "Rank E", "Rank D"…, com a contagem) filtram a lista. O contrato escolhido nunca some. A aba cabe em até 2 telas em 1440×900.
-- **Preparar missão:** no hub, a preparação não repete o resumo do herói, os atributos nem o XP (o cabeçalho do herói já mostra), e há um aviso só da Prova: a faixa da Guilda some quando o aviso da lista já está na tela.
+- **Preparar missão:** no hub, a preparação não repete o resumo do herói, os atributos nem o XP (o cabeçalho do herói já mostra), e há um aviso só da Prova (ver o reteste do ajuste, abaixo).
 - **Treinar e Arena:** os botões dizem "Treinar (com XP)" e "Arena (sem XP)", com uma linha embaixo que explica a diferença. As regras são as mesmas de antes.
 - **Campanha no computador:** seletor segmentado (um modo por vez) e uma linha de cartões com "Ver todas (N)" (`rpgCarrossel.umaLinha`). O cartão escolhido continua à vista.
 - **Saga e Aventuras no celular:** abaixo do carrossel, "Enquanto isso" oferece Continuar (a aventura em andamento), Ver missões e Campanha, para a tela não ficar vazia.
@@ -196,3 +196,11 @@ A conferência é feita por `scripts/ux/checar-sobras.mjs` (360×740, 390×844 e
 - **Celular:** uma seta de voltar só ("‹ nome do herói", do topo das Técnicas); o "‹ Heróis" sai enquanto a aba Técnicas está aberta.
 
 A conferência é feita por `scripts/ux/checar-sobras.mjs` (1440×900, 1920×1080, 390×844 e 360×740).
+## Reteste do ajuste de 10/12: Prova com um aviso só
+
+- **Um botão da Prova por tela:** na tela do herói, o aviso é a faixa "Guilda do Arremate · Sem rank" com "Fazer a Prova". A aba Missão mostra só os cadeados nos cartões e uma frase que remete à faixa ("N missões com cadeado abrem com a Prova da Guilda (botão acima)"), sem segundo botão (`avisoDaProva(host, n, nome, null)`). No computador, o "Próximo passo" da coluna dos heróis sai quando diz o mesmo que a faixa. No celular a lista de heróis é outra tela, e lá o "Próximo passo" continua. Saga e Campanha mantêm o aviso com "Ir à Prova", um por tela.
+- **CTA fixo no celular:** o "Preparar e iniciar" fica preso embaixo. Para não cobrir o pé do cartão, o "Detalhes" dos cartões sem ação principal sobe para a capa (canto de cima, à direita).
+- **Não duplicar aventura:** uma aventura da mesma missão em andamento, mesmo só com a abertura, troca o CTA por "Continuar missão". Antes, a aventura "vazia" não contava, e cada toque criava outra (e chamava a IA).
+- **Saga no celular:** "Continuar: <aventura>" fica numa linha, com reticências; o nome inteiro está no cartão da aventura e no `title`.
+
+A conferência é feita por `scripts/ux/checar-prova-aviso.mjs` (360×740, 390×844 e 1440×900).

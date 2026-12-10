@@ -5,7 +5,8 @@
 //   - computador (≥1024 px): o lobby passa de 80rem (até ~1600 px) e Saga e Campanha mostram 3–4 cartões por linha;
 //     abaixo disso, o carrossel;
 //   - Herói: no celular, tocar no herói abre a tela dele com Mochila/Técnicas/Missão no topo, presas ao rolar e fora
-//     da barra de baixo; no computador, heróis e hub lado a lado, com "Próximo passo" na coluna dos heróis;
+//     da barra de baixo; no computador, heróis e hub lado a lado, com "Próximo passo" na coluna dos heróis (menos
+//     quando ele é a Prova, que a faixa da Guilda do herói já mostra);
 //   - Mochila sem limite: os itens e só 1 caixa vazia;
 //   - sugestões da cena: nenhuma com meia largura sobrando no celular; 3 numa linha no computador;
 //   - login: 2 colunas no computador; no celular, Discord e Grupo VIP não cobrem o formulário;
@@ -152,8 +153,13 @@ for (const [w, h] of TAMANHOS) {
   await aba("herois");
   const flH = await p.evaluate(faixaVazia);
   ok(flH.faixa <= FAIXA_MAX, `${tam} herois: maior faixa vazia ${(flH.faixa * 100).toFixed(0)}% da tela (em y=${flH.onde})`);
-  const passo = await p.evaluate(() => document.querySelector("#proximo-passo").checkVisibility());
-  ok(passo, `${tam} "Próximo passo" na coluna dos heróis`);
+  // Reteste do ajuste de 10/12: quando o próximo passo é a Prova, a faixa da Guilda do herói (ao lado) já diz o
+  // mesmo, e o cartão sai; com rank, ele aparece na coluna dos heróis.
+  const passo = await p.evaluate(() => ({ vis: document.querySelector("#proximo-passo").checkVisibility(),
+    prova: document.querySelector("#proximo-passo").dataset.prova === "true", faixa: document.querySelector("#guilda-faixa").checkVisibility() }));
+  // No celular a lista de heróis é uma tela só dela: lá o próximo passo continua.
+  ok(passo.prova && !celular ? !passo.vis && passo.faixa : passo.vis,
+    `${tam} "Próximo passo" na coluna dos heróis${passo.prova && !celular ? " (é a Prova: sai, e a faixa da Guilda do herói fica)" : ""}`);
   await p.screenshot({ path: `${out}/herois-${tam}.png`, fullPage: true });
   if (celular) {
     await p.evaluate(() => document.querySelector("#personagens .card-personagem").click()); await p.waitForTimeout(700);

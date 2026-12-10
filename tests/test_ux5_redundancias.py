@@ -33,7 +33,8 @@ def test_missao_cartao_so_seleciona_e_cta_unico():
     cartao = app.split("function cartaCarrosselMissao(")[1].split("\n}\n")[0]
     assert "const acao = null;" in cartao
     assert 'iniciar.textContent = iniciar.dataset.sagaId ? "Continuar missão" : "Preparar e iniciar";' in app
-    assert '#hub:has(#hub-tab-missao[aria-selected="true"]) #guilda-ir { display: none; }' in _ler("ux.css")
+    # Reteste do ajuste de 10/12: sem rank, o botão da Prova é o da faixa da Guilda (com rank, a faixa só mostra o rank).
+    assert '#hub:has(#hub-tab-missao[aria-selected="true"]) #guilda-ir:not([data-prova="true"]) { display: none; }' in _ler("ux.css")
 
 
 def test_treino_em_duelos_e_sem_atualizar():
