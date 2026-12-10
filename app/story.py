@@ -221,6 +221,12 @@ def _linhas_desfecho(world: dict) -> list[str]:
     return linhas_narrador(world)
 
 
+def _linhas_pontos(world: dict) -> list[str]:
+    from app.pontos import linhas_narrador
+
+    return linhas_narrador(world)
+
+
 def _clip_text(value: object, limit: int) -> str:
     text = " ".join(str(value).split())
     return text[:limit]
@@ -876,6 +882,7 @@ def format_world(world: dict) -> str:
             else "não aplicável"
         ),
         *_linhas_desfecho(world),
+        *_linhas_pontos(world),
         "Inimigos presentes:",
         *(enemies or ["- nenhum"]),
         REGRA_INIMIGOS,

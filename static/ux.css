@@ -2613,3 +2613,11 @@ html:has(#lobby:not([hidden]) #hub:not([hidden]) #hub-tab-missao[aria-selected="
 #jogo .aviso-desfecho[hidden] { display: none; }
 #jogo .atalho.atalho-desfecho { border-color: var(--ouro); }
 #jogo .atalho.atalho-encerrar { border-style: dashed; }
+
+/* Pontos de interesse e rumo (static/pontos.js): rumo no log, "Ver todas" e "Em aberto" no Diário. */
+#jogo .lance .rumo { margin: 0.35rem 0; padding: 0.4rem 0.7rem; border-left: 3px solid var(--ouro); font-style: italic; color: var(--ouro-texto); }
+#jogo .botao-link { background: none; border-width: 0; padding: 0.35rem 0; min-height: 44px; color: var(--ouro-texto); text-decoration: underline; cursor: pointer; font: inherit; }
+#jogo .botao-link[hidden], #jogo .pontos-abertos[hidden] { display: none; }
+#jogo .pontos-abertos { list-style: none; padding-left: 0; }
+#jogo .pontos-abertos li[data-estado="oculto"] { opacity: 0.75; }
+#jogo .pontos-abertos .ponto-marca { display: inline-block; width: 1.25em; }
