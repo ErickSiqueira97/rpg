@@ -306,6 +306,10 @@ PROMPTS: dict[str, str] = {
         "a torn floating fragment of land in a starless void holding a ruined sand arena, a roaring hostile crowd on the stands",
         "A faceless armored warrior made of pale echoing light stands in the sand, and in a high balcony a smiling "
         "nobleman in an embroidered coat raises a cracked golden cup that leaks sand.", "rasgo", "sword drawn"),
+    "missao-muralha-de-brumal": _p(
+        "a towering white stone city wall at dusk above a valley of rising violet mist, a glowing fissure in the valley floor",
+        "Giants made of mist with iron brands on their chests walk toward the gate, and the largest one stops below "
+        "the wall and calls out, while bells ring in the city behind.", "avesso", "sword drawn"),
     "grupo-resgate-da-re": _p(
         "a grim hilltop citadel of judgment above a harbor town at night, torches on the walls, a bell tower",
         "A woman blacksmith in chains is led across a chain bridge toward a great iron door, and a judge with a gavel "

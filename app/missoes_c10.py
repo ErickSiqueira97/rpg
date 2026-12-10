@@ -19,6 +19,10 @@ Fontes (só esqueleto e tropos, docs/referencias; o nome das obras fica só nest
   verdade; e a batalha em que invocadores trazem campeões do passado até sobrar um, por um prêmio corrompido.
   Teste do disfarce: não há equipes de cinco, ilha, mestre de arte marcial, cálice dourado nem servos com classes.
   Os campeões são ecos que o Rasgo devolve, e o organizador alimenta a taça com quem perde.
+- A muralha de Brumal: a cidade presa atrás de muros contra gigantes, em que o inimigo era gente e a verdade está
+  num porão; e as ameaças que chegam uma a uma por uma fenda, com um conselho que quer que elas venham.
+  Teste do disfarce: não há equipamento de cabos, tropa de reconhecimento, máquina pilotada nem anjo. Os gigantes
+  são exilados que a névoa do Avesso mudou, e o conselho abre a fenda para manter a cidade com medo.
 """
 
 from __future__ import annotations
@@ -262,7 +266,66 @@ TORNEIO = MissionScript(
     ),
 )
 
-MISSOES_C10: tuple[MissionScript, ...] = (ESTALAGEM, CORREIO, EXAME, TORNEIO)
+MURALHA = MissionScript(
+    id="missao-muralha-de-brumal",
+    kind="missao",
+    title="A muralha de Brumal",
+    place="Cidade Murada de Brumal, no Avesso",
+    objective=(
+        "Segurar a muralha de Brumal contra os gigantes de névoa que saem da fenda toda noite, descobrir o que o "
+        "porão do conselho esconde e decidir o destino da cidade."
+    ),
+    beats=(
+        "Brumal é a última cidade de pé num canto do Avesso, cercada por uma muralha de pedra branca. Toda noite, gigantes de névoa saem de uma fenda no vale e batem na muralha até o sol nascer. O Conselho dos Sete Selos chama o protagonista para comandar a defesa da noite mais longa do ano.",
+        "Os gigantes não atacam quem está fora do muro: passam pelos pastores do vale sem tocar neles. Cada gigante tem no peito uma marca de ferro igual à que a cidade põe nos exilados, e um deles para diante da muralha e chama um nome.",
+        "A conselheira Vitória Alpendre guarda a chave do porão do conselho, onde fica a alavanca que abre a fenda (NPC com segredo). Os gigantes são os exilados de Brumal, que a névoa do Avesso mudou. O conselho abre a fenda nas noites de eleição para que a cidade, com medo, nunca questione os selos.",
+        "Quando a verdade aparece, o conselho abre a fenda por inteiro, e o Primeiro Visitante, o gigante mais antigo, que foi o fundador da muralha exilado pelos próprios filhos, avança sobre o portão. Pode ser enfrentado, acalmado chamando-o pelo nome que a cidade apagou ou parado se alguém fechar a fenda pela alavanca do porão.",
+        "O protagonista decide o destino de Brumal: abrir os portões e deixar os exilados voltarem, levar a verdade do porão para a praça e derrubar o conselho, fechar a fenda para sempre deixando os gigantes do lado de fora, ou guardar o segredo e manter a cidade de pé como está.",
+    ),
+    span="cerca de 14 turnos",
+    recommended_level=17,
+    rank_minimo="S",
+    final_enemy=("primeiro_visitante", "Primeiro Visitante", 150, 18),
+    final_enemy_stats=(("ataque", 10), ("dado", 12), ("qtdDados", 2), ("danoMod", 6), ("tipoDano", "contundente"),
+                       ("resistencias", ("frio", "necrotico"))),
+    markers=(
+        ("poraoDescoberto", "O que o porão do conselho esconde descoberto", "narrativo"),
+        ("visitanteSuperado", "Primeiro Visitante superado", "inimigo"),
+        ("destinoDeBrumal", "Destino da cidade murada decidido", "final"),
+    ),
+    ambiente=(("luz", "nevoa"), ("cobertura", "parcial"), ("ruido", "alto")),
+    atores=(
+        {
+            "id": "vitoria",
+            "perfil": "civil",
+            "nomePublico": "a conselheira de luvas brancas",
+            "referencia": "conselheira",
+            "nomeReal": "Vitória Alpendre, que guarda a chave do porão do conselho",
+            "identidade": "conselheira dos Sete Selos; guarda a chave do porão onde fica a alavanca que abre a fenda, e sabe que os gigantes de névoa são os exilados de Brumal",
+            "segredo": "o irmão de Vitória foi exilado há dez anos por pedir para ver o porão, e ela o reconhece toda noite entre os gigantes",
+            "termos": ["porao do conselho", "alavanca da fenda", "exilados"],
+            "locais": ["muralha", "portao", "conselho", "porao"],
+            "pistasParaIdentificar": 3,
+            "marcoAoIdentificar": "poraoDescoberto",
+            "pistas": [
+                {"id": "chave", "metodo": "observar", "cd": 19, "peso": 1,
+                 "texto": "A conselheira de luvas brancas toca no peito, onde guarda uma chave presa num cordão, toda vez que um gigante bate no portão."},
+                {"id": "porao", "metodo": "investigar", "cd": 20, "peso": 2,
+                 "texto": "Nos registros do conselho, cada noite de ataque cai na véspera de uma eleição dos selos, e a última página tem o desenho de uma alavanca."},
+                {"id": "irmao", "metodo": "conversar", "cd": 20, "peso": 1,
+                 "texto": "Perguntada sobre os exilados, a conselheira diz 'eles nunca foram embora' e pede para mudar de assunto."},
+                {"id": "marcas", "metodo": "arredores", "cd": 19, "peso": 1,
+                 "texto": "Do alto da muralha, dá para ver que o gigante que para e chama um nome tem no peito a marca de ferro dos exilados."},
+            ],
+        },
+    ),
+    abertura=(
+        "Abra a missão no alto da muralha de Brumal ao pôr do sol da noite mais longa do ano, com a névoa subindo do "
+        "vale, os sinos do conselho tocando e a fenda começando a brilhar. Não decida a ação do protagonista."
+    ),
+)
+
+MISSOES_C10: tuple[MissionScript, ...] = (ESTALAGEM, CORREIO, EXAME, TORNEIO, MURALHA)
 
 for _missao in MISSOES_C10:
     CATALOG[_missao.id] = _missao
