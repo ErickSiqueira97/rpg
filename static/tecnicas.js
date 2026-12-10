@@ -701,7 +701,11 @@
         const a = html("li", "tec-aula");
         const txt = html("div", "tec-aula-textos");
         txt.append(html("p", "tec-aula-nome", aula.nome));
-        if (aula.regra) txt.append(html("p", "tec-aula-regra", aula.regra));
+        if (aula.regra) {
+          const regra = html("p", "tec-aula-regra", aula.regra);
+          regra.title = aula.regra; // no computador a regra fica numa linha; o texto inteiro aparece ao passar o mouse
+          txt.append(regra);
+        }
         // Sem Runas para a aula: o botão diz quanto falta e não treina (aria-disabled: continua no Tab para ser lido).
         const saldo = ctx.acoes.runas;
         const falta = !aula.jaTem && typeof saldo === "number" && saldo < aula.preco ? aula.preco - saldo : 0;
@@ -719,6 +723,16 @@
         aulas.append(a);
       });
       li.append(aulas);
+      // No computador (≥ 75rem) cada mestre mostra 3 aulas; as outras ficam atrás de "Mais N aulas", para a aba
+      // Técnicas caber em menos de 2 telas (reteste do ajuste de 10/12). No celular a lista continua inteira.
+      if (aulas.children.length > 3 && window.matchMedia && window.matchMedia("(min-width: 75rem)").matches) {
+        const mais = document.createElement("details");
+        mais.className = "tec-aulas-mais";
+        const resto = html("ul", "tec-aulas");
+        Array.from(aulas.children).slice(3).forEach((x) => resto.append(x));
+        mais.append(html("summary", null, "Mais " + resto.children.length + " aulas"), resto);
+        li.append(mais);
+      }
       lista.append(li);
     });
     if (!lista.childElementCount) sec.append(html("p", "tec-aviso", "Nenhum mestre por perto."));
@@ -743,7 +757,9 @@
       if (!itens.length) return;
       const d = document.createElement("details");
       d.className = "tec-poder-grupo";
-      d.open = true;
+      // No computador (≥ 75rem) os grupos começam fechados: a aba Técnicas cabe em menos de 2 telas, e o resumo
+      // "Fontes de poder · 3" já diz o que há dentro (reteste do ajuste de 10/12).
+      d.open = !(window.matchMedia && window.matchMedia("(min-width: 75rem)").matches);
       d.append(html("summary", null, titulo + " · " + itens.length));
       const ul = html("ul", "tec-poder-lista");
       itens.forEach((p) => {
