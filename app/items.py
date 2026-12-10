@@ -311,6 +311,12 @@ _EXTRAS = {
                      "enfeitiçado ou desacordado, faz a pessoa acordar lembrando do próprio nome. Uma vez por aventura.",
         "origem": ["campanha_grupo"], "mecanica": {},
     },
+    "sininho_do_sineiro": {
+        "nome": "Sininho do Sineiro", "categoria": "especial", "raridade": "raro", "empilhavel": False,
+        "descricao": "O sininho de bolso de Bento Badalo, com uma lasca de pedra presa na borda. Tocado diante de "
+                     "alguém paralisado, preso ou enfeitiçado, faz a pessoa lembrar de se mexer. Uma vez por aventura.",
+        "origem": ["campanha_grupo"], "mecanica": {},
+    },
     # Etapa 4 do plano de poderes. Poções por mundo (o Relento, a Aquarela e o Metrônomo).
     "agua_relento": {
         "nome": "Água do Relento", "categoria": "consumivel", "raridade": "incomum", "empilhavel": True,

@@ -322,6 +322,18 @@ PROMPTS: dict[str, str] = {
         "layered dreamscapes stacked like floors: a frozen road, a village, a bedroom, and at the bottom a golden wheat field",
         "A tall veiled woman made of mourning cloth stands over the wheat field while sleepwalkers climb toward the "
         "heroes, and a small girl in a straw hat watches.", "vespera", "sword drawn"),
+    "grupo-feira-virou-pedra": _p(
+        "a lantern festival in an old market square at night, garlands and sweet stalls, a silent bell tower",
+        "Half the crowd has frozen into white stone mid-dance, a porcelain-masked figure winds a music box on the "
+        "bandstand, and one little girl still runs between the statues.", "vespera", "hand on hilt"),
+    "grupo-feira-1": _p(
+        "a crowded market festival street at night lit by paper lanterns, a sweets stall with grey sugar",
+        "On the bandstand a figure in a porcelain mask turns the crank of a large music box with a man trapped inside.",
+        "vespera", "sword drawn"),
+    "grupo-feira-2": _p(
+        "dark cobbled streets full of frozen stone people, fallen lanterns, a small apothecary lit at the far corner",
+        "A woman in a bell-ringer's cloak rings a tiny bell and the statues start to walk, while the heroes escort a "
+        "frightened girl across a lamplit bridge.", "vespera", "sword drawn"),
     "grupo-resgate-da-re": _p(
         "a grim hilltop citadel of judgment above a harbor town at night, torches on the walls, a bell tower",
         "A woman blacksmith in chains is led across a chain bridge toward a great iron door, and a judge with a gavel "
