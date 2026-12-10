@@ -101,6 +101,7 @@
       card.append(h("p", "dia-letra", "Pix ou cartão à vista, sem renovação automática: nada é cobrado sem você pedir."));
       const b = botao(conta.proAte ? "Comprar mais " + pro.proDias + " dias de Pro" : "Comprar " + pro.proDias + " dias de Pro", "botao-contorno", () => escolher(host, est, pro));
       b.disabled = !v.ativo;
+      if (!v.ativo) b.setAttribute("aria-describedby", "dia-fechado"); // UX5-06: o motivo escrito ao lado
       card.append(b);
       caixa.append(card);
     }
@@ -114,6 +115,7 @@
       card.append(lista);
       const b = botao("Comprar o " + inicial.nome, "botao-selo", () => escolher(host, est, inicial));
       b.disabled = !v.ativo;
+      if (!v.ativo) b.setAttribute("aria-describedby", "dia-fechado"); // UX5-06: o motivo escrito ao lado
       card.append(b);
       caixa.append(card);
     }
@@ -129,7 +131,9 @@
       h("p", null, "A maior parte do valor de cada compra paga o motor de IA que narra as aventuras e o servidor que mantém o jogo no ar. Obrigado por manter a mesa acesa!"));
     caixa.append(destino);
     if (!v.ativo) {
-      caixa.append(h("p", "dia-fechado", "A compra de Diamantes ainda não abriu. Por enquanto, eles vêm só jogando."));
+      const fechado = h("p", "dia-fechado", "A compra de Diamantes ainda não abriu. Por enquanto, eles vêm só jogando.");
+      fechado.id = "dia-fechado";
+      caixa.append(fechado);
     }
     caixa.append(destaques(host, est), h("p", "inv-bloco-titulo", "Diamantes avulsos"));
     const grade = h("ul", "dia-pacotes");
@@ -144,6 +148,7 @@
         h("p", "dia-preco", reais(p.precoCents)));
       const b = botao("Comprar", "botao-contorno", () => escolher(host, est, p));
       b.disabled = !v.ativo;
+      if (!v.ativo) b.setAttribute("aria-describedby", "dia-fechado"); // UX5-06: o motivo escrito ao lado
       b.setAttribute("aria-label", "Comprar " + p.nome + ", " + p.diamantes + " Diamantes, por " + reais(p.precoCents));
       li.append(b);
       grade.append(li);

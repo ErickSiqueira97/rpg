@@ -15,7 +15,7 @@
     return n;
   }
   function botao(texto, aoClicar, classe) {
-    const b = el("button", { type: "button", textContent: texto, className: classe || "" });
+    const b = el("button", { type: "button", textContent: texto, className: classe || "botao-contorno" });
     b.addEventListener("click", async () => {
       b.disabled = true;
       try { await aoClicar(); } catch (erro) { say(erro.message); } finally { b.disabled = false; }
@@ -44,14 +44,14 @@
       el("p", { className: "muted amigo-heroi", textContent: linhaHeroi(a.heroi) }),
     ]);
     const mais = el("details", { className: "amigo-mais" });
-    mais.append(el("summary", { textContent: "Mais", title: "Mais opções" }),
+    mais.append(el("summary", { className: "botao-icone", textContent: "⋯", title: "Mais opções", ariaLabel: "Mais opções" }),
       botao("Desfazer amizade", async () => {
         const ok = await rpgConfirmar({ titulo: "Desfazer amizade?", texto: "Você e " + a.usuario + " deixam de ser amigos. Dá para mandar outro pedido depois.",
           confirmar: "Desfazer", cancelar: "Voltar" });
         if (!ok) return;
         say((await post("/api/amigos/desfazer", { usuario: a.usuario })).mensagem);
         await carregar();
-      }, "botao-secundario"),
+      }, "botao-contorno"),
       botaoBloquear(a.usuario));
     li.append(info, mais);
     return li;
@@ -65,7 +65,7 @@
       if (!ok) return;
       say((await post("/api/amigos/bloquear", { usuario })).mensagem);
       await carregar();
-    }, "botao-secundario");
+    }, "botao-contorno");
   }
 
   function linhaSimples(texto, botoes, sub) {
@@ -83,19 +83,19 @@
     $("#amigos-vazio").hidden = d.amigos.length > 0;
     $("#amigos-recebidos-caixa").hidden = !d.recebidos.length;
     $("#amigos-recebidos").replaceChildren(...d.recebidos.map((p) => linhaSimples(p.usuario, [
-      botao("Aceitar", async () => { say((await post("/api/amigos/pedidos/" + p.id + "/aceitar")).mensagem); await atualizarTudo(); }),
-      botao("Recusar", async () => { await post("/api/amigos/pedidos/" + p.id + "/recusar"); await atualizarTudo(); }, "botao-secundario"),
+      botao("Aceitar", async () => { say((await post("/api/amigos/pedidos/" + p.id + "/aceitar")).mensagem); await atualizarTudo(); }, "botao-selo"),
+      botao("Recusar", async () => { await post("/api/amigos/pedidos/" + p.id + "/recusar"); await atualizarTudo(); }, "botao-contorno"),
       botaoBloquear(p.usuario),
     ], "quer ser seu amigo")));
     $("#amigos-enviados-caixa").hidden = !d.enviados.length;
     $("#amigos-enviados").replaceChildren(...d.enviados.map((p) => linhaSimples(p.usuario, [
-      botao("Cancelar", async () => { await post("/api/amigos/pedidos/" + p.id + "/cancelar"); await carregar(); }, "botao-secundario"),
+      botao("Cancelar", async () => { await post("/api/amigos/pedidos/" + p.id + "/cancelar"); await carregar(); }, "botao-contorno"),
     ], "esperando resposta")));
     $("#amigos-junto-caixa").hidden = !d.jogaramJunto.length;
     $("#amigos-junto").replaceChildren(...d.jogaramJunto.map((j) => linhaSimples(j.usuario, [botaoAdicionar(j.usuario, j.relacao, carregar)])));
     $("#amigos-bloqueados-caixa").hidden = !d.bloqueados.length;
     $("#amigos-bloqueados").replaceChildren(...d.bloqueados.map((u) => linhaSimples(u, [
-      botao("Desbloquear", async () => { await post("/api/amigos/desbloquear", { usuario: u }); await carregar(); }, "botao-secundario"),
+      botao("Desbloquear", async () => { await post("/api/amigos/desbloquear", { usuario: u }); await carregar(); }, "botao-contorno"),
     ])));
   }
 

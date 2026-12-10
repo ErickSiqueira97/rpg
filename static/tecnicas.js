@@ -300,7 +300,7 @@
     salvo.setAttribute("aria-live", "polite");
     cab.append(titulo, salvo);
     if (ctx.salvo.estado === "erro" && ctx.tentarDeNovo) {
-      const de = botao("Tentar de novo", "tec-botao tec-tentar", () => ctx.tentarDeNovo());
+      const de = botao("Tentar de novo", "tec-botao tec-tentar botao-contorno", () => ctx.tentarDeNovo());
       de.setAttribute("aria-label", "Tentar salvar o deck de novo");
       cab.append(de);
     }
@@ -454,7 +454,7 @@
       }
     } else {
       sec.append(html("h4", "tec-rotulo", "Poderes do arquétipo"));
-      sec.append(botao("Receber poderes do arquétipo", "tec-botao", () => ctx.acoes.kit()));
+      sec.append(botao("Receber poderes do arquétipo", "tec-botao botao-selo", () => ctx.acoes.kit()));
     }
     return sec;
   }
@@ -627,11 +627,11 @@
     // Ações ao alcance do polegar (presas embaixo na folha).
     const acoes = html("div", "tec-det-acoes");
     const naMao = noDeck(dados, t.id);
-    const aprender = botao("Aprender", "tec-botao tec-botao-primario", () => ctx.aprender(t.id));
+    const aprender = botao("Aprender", "tec-botao tec-botao-primario botao-selo", () => ctx.aprender(t.id));
     aprender.dataset.foco = "aprender";
     aprender.disabled = !(t.estado === "descoberta" && t.situacao === "pronto");
     if (t.estado === "aprendida" || t.estado === "preparada") aprender.hidden = true;
-    const deck = botao(naMao ? "Tirar do deck" : "Pôr no deck", "tec-botao", () => (naMao ? ctx.tirar(t.id) : ctx.por(t.id)));
+    const deck = botao(naMao ? "Tirar do deck" : "Pôr no deck", "tec-botao botao-contorno", () => (naMao ? ctx.tirar(t.id) : ctx.por(t.id)));
     deck.dataset.foco = "deck";
     const cheio = !naMao && dados.deck.length >= dados.limiteDeck;
     deck.disabled = !podeIrAoDeck(t) || cheio;
@@ -682,7 +682,7 @@
       const aviso = html("p", "tec-aviso-runas");
       aviso.append(html("span", null, "Faltam " + (menor - saldoRunas) + " Runas para a aula mais barata (" + menor + "). Runas vêm das missões e da Loja. "));
       if (typeof window.abrirLoja === "function") {
-        const loja = botao("Ver Loja", "link tec-ver-loja", () => window.abrirLoja());
+        const loja = botao("Ver Loja", "tec-ver-loja botao-contorno", () => window.abrirLoja());
         aviso.append(loja);
       }
       sec.append(aviso);
@@ -706,7 +706,7 @@
         const saldo = ctx.acoes.runas;
         const falta = !aula.jaTem && typeof saldo === "number" && saldo < aula.preco ? aula.preco - saldo : 0;
         const rotulo = aula.jaTem ? "Já sabe" : falta ? (semRunas ? aula.preco + " Runas" : "Faltam " + falta + " Runas") : "Treinar · " + aula.preco;
-        const b = botao(rotulo, "tec-botao tec-treinar", () => { if (!falta && !aula.jaTem && ctx.acoes.treinar) ctx.acoes.treinar(m.id, aula, nome); });
+        const b = botao(rotulo, "tec-botao tec-treinar botao-contorno", () => { if (!falta && !aula.jaTem && ctx.acoes.treinar) ctx.acoes.treinar(m.id, aula, nome); });
         b.disabled = !!aula.jaTem;
         if (falta) {
           b.setAttribute("aria-disabled", "true");
@@ -778,7 +778,7 @@
     if (!heroi) return null;
     const cab = html("header", "tec-topo");
     if (ctx.acoes.voltar) {
-      const volta = botao("", "tec-voltar", () => ctx.acoes.voltar());
+      const volta = botao("", "tec-voltar botao-icone", () => ctx.acoes.voltar());
       volta.setAttribute("aria-label", "Voltar para " + heroi.nome);
       volta.append(svg("svg", { class: "tec-ico", viewBox: "0 0 24 24", "aria-hidden": "true", focusable: "false" }, [
         svg("path", { d: "M15 4 L7 12 L15 20", fill: "none", stroke: "currentColor", "stroke-width": 2.2, "stroke-linecap": "round", "stroke-linejoin": "round" }),
@@ -847,7 +847,7 @@
       aviso.append(html("p", "tec-aviso", erro ? mensagemErro(erro) : "Escolha um personagem."));
       if (erro && acoes.recarregar) {
         aviso.setAttribute("role", "alert");
-        aviso.append(botao("Tentar de novo", "tec-botao tec-tentar", () => acoes.recarregar()));
+        aviso.append(botao("Tentar de novo", "tec-botao tec-tentar botao-contorno", () => acoes.recarregar()));
       }
       host.replaceChildren(aviso);
       return;

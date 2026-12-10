@@ -315,7 +315,7 @@
 
   function lista(inst) {
     const d = inst.lista;
-    d.replaceChildren(h("summary", null, "Ver como lista"));
+    d.replaceChildren(h("summary", "botao-contorno", "Ver como lista"));
     const ol = h("ol", "mp-lista");
     const nos = inst.dados.nos.filter((n) => n.tipo !== "jogador");
     const nevoa = nos.filter((n) => n.tipo === "local" && n.estado === "bloqueado");
