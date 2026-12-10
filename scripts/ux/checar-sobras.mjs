@@ -8,6 +8,8 @@
 //   6. tocar no NOME do herói (celular) abre a tela do herói;
 //   7. Técnicas no celular: o voltar leva o nome do herói, sem seta solta;
 //   8. mão de técnicas no celular: uma linha só (rola para o lado).
+// Reteste do staging e53992b (prompt 04): no celular, do "Fazer a Prova" ao aviso da Missão, 16–24 px; em 1440, o CTA
+//   fixo não cobre "Detalhes" nenhum (no foco e no fim da rolagem).
 // Reteste do ajuste de 10/12 (prompt 01): Técnicas no computador com a coluna dos heróis ao lado, cartão inteiro,
 //   menos de 2 telas com 15 técnicas; no celular uma seta de voltar só. Nome de 40 letras.
 //   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
@@ -61,6 +63,26 @@ async function pagina(w, h) {
   return { ctx, p };
 }
 const tela = (p, t) => p.evaluate((x) => document.querySelector("#tela-tab-" + x).click(), t).then(() => p.waitForTimeout(900));
+// Reteste do staging e53992b · 04, item 2: quanto o CTA fixo ("Preparar e iniciar") cobre de cada "Detalhes"/"Ver
+// mais"/"Ver N bloqueadas" da lista, (a) depois de rolar só o necessário para trazê-lo à tela (Tab, scrollIntoView) e (b) no fim da rolagem.
+async function coberturaDoCta(p) {
+  return p.evaluate(async () => {
+    const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+    const cta = document.querySelector("#hub-painel-missao .acao-fixa.prep-acao");
+    const alvos = [...document.querySelectorAll("#prep-catalogo button")].filter((x) => /Detalhes|Ver mais|bloqueada/.test(x.textContent) && x.checkVisibility());
+    const cobre = (d) => { const r = d.getBoundingClientRect(), c = cta.getBoundingClientRect();
+      if (r.bottom <= 0 || r.top >= innerHeight || Math.min(r.right, c.right) <= Math.max(r.left, c.left)) return 0;
+      return Math.max(0, Math.min(r.bottom, c.bottom) - Math.max(r.top, c.top)); };
+    let foco = 0;
+    // Rola só o necessário para trazer o botão de baixo para a tela (o que o Tab e o scrollIntoView fazem).
+    for (const d of alvos) { scrollTo(0, 0); await espera(40); d.scrollIntoView({ block: "nearest" }); await espera(200); foco = Math.max(foco, cobre(d)); }
+    document.activeElement && document.activeElement.blur();
+    scrollTo(0, document.documentElement.scrollHeight); await espera(250);
+    const fim = Math.max(0, ...alvos.map(cobre));
+    scrollTo(0, 0);
+    return { n: alvos.length, foco: Math.round(foco), fim: Math.round(fim) };
+  });
+}
 
 // ------------------------------------------------------------------ computador
 {
@@ -87,6 +109,8 @@ const tela = (p, t) => p.evaluate((x) => document.querySelector("#tela-tab-" + x
   // Reteste do ajuste de 10/12: o aviso único é a faixa da Guilda (com o botão); a lista só remete a ela.
   ok(m.faixaGuilda && m.irAProva === 1, `1440x900 um aviso só da Prova (faixa da Guilda ${m.faixaGuilda ? "à vista" : "fora"}, ${m.irAProva} botão de Prova)`);
   await p.screenshot({ path: `${out}/missao-1440.png`, fullPage: true });
+  const cob = await coberturaDoCta(p);
+  ok(cob.n > 0 && cob.foco === 0 && cob.fim === 0, `1440x900 o CTA fixo não cobre nenhum dos ${cob.n} "Detalhes"/"Ver mais" (ao rolar até ele: ${cob.foco}px; no fim: ${cob.fim}px)`);
   // Ver as bloqueadas e filtrar por "Todas".
   await p.evaluate(() => document.querySelector("#prep-catalogo .missao-ver-bloqueadas").click()); await p.waitForTimeout(300);
   await p.evaluate(() => document.querySelector("#prep-catalogo .missao-mais").click()); await p.waitForTimeout(300);
@@ -94,6 +118,8 @@ const tela = (p, t) => p.evaluate((x) => document.querySelector("#tela-tab-" + x
   await p.evaluate(() => { const b = document.querySelector("#prep-catalogo .missao-mais"); if (b && !b.hidden && b.getAttribute("aria-expanded") !== "true") b.click(); }); await p.waitForTimeout(300);
   const todas = await p.evaluate(() => [...document.querySelectorAll("#prep-catalogo .carrossel-item")].filter((f) => f.checkVisibility()).length);
   ok(todas === m.total, `1440x900 "Todas" + "Ver mais" + bloqueadas mostram os ${todas}/${m.total} cartões`);
+  const cobTodas = await coberturaDoCta(p);
+  ok(cobTodas.foco === 0 && cobTodas.fim === 0, `1440x900 com a lista inteira, o CTA fixo não cobre nenhum "Detalhes" (ao rolar até ele: ${cobTodas.foco}px; no fim: ${cobTodas.fim}px)`);
 
   // 3. Treino.
   await tela(p, "duelos");
@@ -133,6 +159,11 @@ for (const [w, h] of [[360, 740], [390, 844]]) {
   const mm = await p.evaluate(() => ({ filtro: !!document.querySelector("#prep-catalogo > .missao-filtro") && document.querySelector("#prep-catalogo > .missao-filtro").checkVisibility(),
     filtrados: document.querySelectorAll("#prep-catalogo .carrossel-item[data-filtrado]").length && !!document.querySelector("#prep-catalogo .carrossel[data-grade]") }));
   ok(!mm.filtro && !mm.filtrados, `${tam} Missão no celular: carrossel sem filtro`);
+  // Reteste do staging e53992b · 04, item 1: do "Fazer a Prova" da faixa da Guilda ao aviso da aba Missão, 16–24 px.
+  const vao = await p.evaluate(() => { const ir = document.querySelector("#guilda-ir"), av = document.querySelector("#hub-painel-missao .aviso-prova");
+    if (!ir || !av || !ir.checkVisibility() || !av.checkVisibility()) return null;
+    return Math.round(av.getBoundingClientRect().top - ir.getBoundingClientRect().bottom); });
+  ok(vao !== null && vao >= 16 && vao <= 24, `${tam} do "Fazer a Prova" ao aviso da Missão: ${vao}px (meta 16–24; eram ~59)`);
   // 7 e 8. Técnicas.
   await p.evaluate(() => document.querySelector("#hub-tab-tecnicas").click()); await p.waitForTimeout(1200);
   const t = await p.evaluate(() => {
