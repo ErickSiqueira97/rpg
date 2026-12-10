@@ -4708,6 +4708,43 @@ if (window.ResizeObserver) {
     document.querySelector("#jogo .coluna-log").style.setProperty("--acao-altura", Math.round(entrada.target.offsetHeight) + "px");
   }).observe(document.querySelector("#acao"));
 }
+// Reteste 10/12 · 02: o campo de ação fica sempre inteiro na tela do celular. Quando a coluna da cena não cabe
+// (combate, 2 linhas de sugestões, tela baixa), ela rola como um todo e a ação fica presa embaixo (ux.css); aqui
+// a coluna vai até o fim, para a última narração ficar logo acima do campo. Com o teclado aberto, a aventura
+// passa a ter a altura da parte visível da tela (--vv-altura) e só mostra a narração e a ação (data-teclado).
+function colunaAteOFim() {
+  const coluna = document.querySelector("#jogo .coluna-log");
+  if (!coluna || !jogoEl || jogoEl.hidden) return;
+  if (coluna.scrollHeight > coluna.clientHeight + 1) coluna.scrollTop = coluna.scrollHeight;
+}
+if (window.ResizeObserver) {
+  const observar = new ResizeObserver(() => colunaAteOFim());
+  ["#jogo .coluna-log", "#cena-combate", "#acao", "#log"].forEach((sel) => { const el = document.querySelector(sel); if (el) observar.observe(el); });
+}
+if (window.MutationObserver && document.querySelector("#log")) {
+  new MutationObserver(() => colunaAteOFim()).observe(document.querySelector("#log"), { childList: true });
+}
+let alturaSemTeclado = window.innerHeight;
+function acompanharTeclado() {
+  const vv = window.visualViewport;
+  const ativo = document.activeElement;
+  const digitando = !!ativo && ativo.matches && ativo.matches("textarea, input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit])");
+  const altura = vv ? vv.height : window.innerHeight;
+  if (!digitando) alturaSemTeclado = Math.max(window.innerHeight, altura);
+  const teclado = digitando && altura < alturaSemTeclado * 0.8;
+  if (teclado) {
+    document.documentElement.style.setProperty("--vv-altura", Math.round(altura) + "px");
+    document.body.dataset.teclado = "";
+  } else {
+    document.documentElement.style.removeProperty("--vv-altura");
+    delete document.body.dataset.teclado;
+  }
+  colunaAteOFim();
+}
+if (window.visualViewport) window.visualViewport.addEventListener("resize", acompanharTeclado);
+window.addEventListener("resize", acompanharTeclado);
+document.addEventListener("focusin", acompanharTeclado);
+document.addEventListener("focusout", () => setTimeout(acompanharTeclado, 50));
 document.addEventListener("keydown", (evento) => {
   if (evento.key === "Escape" && jogoEl && jogoEl.dataset.folha === "aberta" && !document.querySelector("dialog[open]")) fecharFolha();
 });

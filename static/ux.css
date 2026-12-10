@@ -2321,3 +2321,30 @@ body, .gravura {
   :is(body, #_ #_ #_) #grupo-preparo #saguao-codigo-acoes.saguao-linha { flex-wrap: nowrap; }
   :is(body, #_ #_ #_) #grupo-preparo #saguao-codigo-acoes > :is(button, a) { flex: 1 1 0; min-width: 0; justify-content: center; padding: 0.2rem 0.5rem; font-size: 0.92rem; line-height: 1.1; white-space: normal; text-align: center; }
 }
+
+/* =====================================================================
+   Reteste de 10/12 · 02 — campo de ação sempre inteiro na tela (celular)
+   ===================================================================== */
+/* Contrato: #acao (sugestões, campo e "Agir") fica inteiro dentro da tela de 320×568 ao computador, em qualquer
+   estado: com e sem combate, com 2 linhas de sugestões e com o teclado aberto. Antes, em combate, a soma do
+   cabeçalho, do HUD, do painel de combate e da narração (mínimo de 7rem) passava da tela e, com o body sem
+   rolagem, o campo ficava cortado (360×740: campo em y=773–817).
+   1. A altura da aventura segue a parte visível da tela (--vv-altura, posta pelo app.js quando o teclado abre).
+   2. No celular, a coluna da cena rola como um todo quando falta altura, e a ação fica presa embaixo dela
+      (sticky). O app.js leva a coluna até o fim, então a última narração (mínimo de 7rem) fica logo acima
+      do campo.
+   3. Em combate no celular, o objetivo sai (continua em Missão) e o painel de combate fica mais baixo.
+   4. Com o teclado aberto, só ficam a narração e a ação. */
+body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
+@media (max-width: 59.99rem) {
+  #jogo .coluna-log { overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: none;
+    scroll-padding-bottom: calc(var(--acao-altura, 7.5rem) + 0.5rem); }
+  #jogo .coluna-log::-webkit-scrollbar { display: none; }
+  #jogo #acao { position: sticky; bottom: 0; z-index: 15; }
+  /* A coluna agora rola: o cartão de dicas fica preso à tela, logo acima da ação, e não rola com a cena. */
+  #jogo .coluna-log > .dicas-primeiro-turno:not([hidden]) { position: fixed; left: var(--respiro); right: var(--respiro); max-height: 55dvh; }
+  #jogo:has(#cena-combate:not([hidden])) .cena-objetivo { display: none; }
+  #jogo .cena-combate:not([hidden]) { max-height: 24dvh; }
+  body[data-teclado] #jogo :is(.cena, .cena-estado, .jogo-folhas, .atalhos, .cena-combate) { display: none !important; }
+  body[data-teclado] #jogo .topo #meta-jogo { display: none; }
+}
