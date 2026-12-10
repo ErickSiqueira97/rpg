@@ -310,6 +310,18 @@ PROMPTS: dict[str, str] = {
         "a towering white stone city wall at dusk above a valley of rising violet mist, a glowing fissure in the valley floor",
         "Giants made of mist with iron brands on their chests walk toward the gate, and the largest one stops below "
         "the wall and calls out, while bells ring in the city behind.", "avesso", "sword drawn"),
+    "grupo-caravana-sono-lento": _p(
+        "a long caravan of twelve covered wagons on a misty night road, lanterns swaying, every passenger asleep",
+        "Grey glowing threads run from the blankets of the sleepers to the last wagon, where a woman weaves by "
+        "lamplight and a doorway of dreams opens onto a wheat field at sunset.", "vespera", "hand on hilt"),
+    "grupo-sono-1": _p(
+        "the inside of a covered wagon at night, rows of sleeping travelers under grey blankets",
+        "A giant stitched together from blankets rises in the back of the wagon, its seams glowing with grey thread.",
+        "vespera", "sword drawn"),
+    "grupo-sono-2": _p(
+        "layered dreamscapes stacked like floors: a frozen road, a village, a bedroom, and at the bottom a golden wheat field",
+        "A tall veiled woman made of mourning cloth stands over the wheat field while sleepwalkers climb toward the "
+        "heroes, and a small girl in a straw hat watches.", "vespera", "sword drawn"),
     "grupo-resgate-da-re": _p(
         "a grim hilltop citadel of judgment above a harbor town at night, torches on the walls, a bell tower",
         "A woman blacksmith in chains is led across a chain bridge toward a great iron door, and a judge with a gavel "

@@ -114,6 +114,12 @@ OBJETIVOS_SEM_MAPA = {
     ("grupo-horas-2", "meiaNoiteAlcancada"): "Chegar ao último patamar antes da meia-noite",
     ("grupo-horas-2", "senhoraSuperada"): "Superar a Senhora da Última Hora",
     ("grupo-horas-2", "destinoDaEscadaria"): "Decidir o destino da escadaria",
+    ("grupo-sono-1", "tecelaDescoberta"): "Descobrir quem faz os passageiros dormirem",
+    ("grupo-sono-1", "primeiroSonoSuperado"): "Superar o Guardião do Primeiro Sono",
+    ("grupo-sono-1", "destinoDosCobertores"): "Decidir o destino dos cobertores da caravana",
+    ("grupo-sono-2", "tardeAlcancada"): "Alcançar a tarde guardada",
+    ("grupo-sono-2", "senhoraDoSonoSuperada"): "Superar a Senhora do Sono Fundo",
+    ("grupo-sono-2", "destinoDaTarde"): "Decidir o destino da tarde guardada",
 }
 
 
