@@ -115,6 +115,9 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 - [x] 03: "Seus heróis" com o mesmo tamanho e a mesma altura nas abas Mochila, Técnicas e Missão no computador (era 46 px, 24 px e 46 px), pelo token `--fs-titulo-secao` (1,45rem) — PR #119.
 - [x] 04: Missão: no celular o aviso da Prova fica a 21 px do "Fazer a Prova" (eram ~59); no computador o CTA fixo reserva a própria altura na rolagem e não cobre mais os "Detalhes"; "Preparar e iniciar" confirma ("Começar agora? Isso gasta 1 turno com IA"), "Continuar missão" não — PR #120; a confirmação vale toda vez que a missão ainda não tem aventura, e os 7 títulos da Saga entraram no script de sobras — PR #121.
 
+### 5h. Reteste do staging 14c5fb7 (10/12) · polimentos opcionais
+- [x] Saga no celular: o herói vem primeiro na linha pequena do "Continuar aventura" ("Taro · A Cicatriz do…"), e as reticências não o escondem mais; Duelos no computador com cada cartão na altura do próprio conteúdo ("Desafiar" tinha ~45% vazio); a confirmação de "Preparar e iniciar" diz quantos turnos restam hoje ("Restam 37 de 40 turnos hoje") — PR #122.
+
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
 - [x] Fase C1: Bestiário — PR #78:
   - catálogo das 32 criaturas que já existiam, com os mesmos números do combate, em `app/bestiario.py`. São os 9 chefes de contrato, os 14 chefes das 3 sagas, os 6 das campanhas em grupo, os 2 das missões iniciais e o Boneco de Aferição;

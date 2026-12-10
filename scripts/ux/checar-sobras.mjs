@@ -8,7 +8,8 @@
 //   6. tocar no NOME do herói (celular) abre a tela do herói;
 //   7. Técnicas no celular: o voltar leva o nome do herói, sem seta solta;
 //   8. mão de técnicas no celular: uma linha só (rola para o lado).
-// Reteste do staging e53992b (complemento do 01): os 7 títulos do "Continuar aventura" em 360/390, oculto em 1440.
+// Reteste do staging e53992b (complemento do 01): os 7 títulos do "Continuar aventura" em 360/390, oculto em 1440;
+//   polimento (14c5fb7): o nome do herói continua à vista na linha pequena com título longo.
 // Reteste do staging e53992b (prompt 04): no celular, do "Fazer a Prova" ao aviso da Missão, 16–24 px; em 1440, o CTA
 //   fixo não cobre "Detalhes" nenhum (no foco e no fim da rolagem).
 // Reteste do ajuste de 10/12 (prompt 01): Técnicas no computador com a coluna dos heróis ao lado, cartão inteiro,
@@ -267,7 +268,9 @@ for (const [w, h] of [[360, 740], [390, 844]]) {
       const s = await p.evaluate((t) => {
         const bt = document.querySelector("#saga-mais-continuar");
         if (!bt || !bt.checkVisibility()) return null;
-        if (bt.querySelector("#saga-mais-qual")) bt.querySelector("#saga-mais-qual").textContent = t + " · Taro";
+        // Troca o título mantendo o formato que o jogo usa ("Taro · título" ou o antigo "título · Taro").
+        const q0 = bt.querySelector("#saga-mais-qual");
+        if (q0) q0.textContent = q0.textContent.startsWith("Taro · ") ? "Taro · " + t : t + " · Taro";
         else bt.textContent = "Continuar: " + t;
         const bloco = document.querySelector("#saga-mais");
         const rb = bloco.getBoundingClientRect(), cs = getComputedStyle(bloco);
@@ -276,12 +279,18 @@ for (const [w, h] of [[360, 740], [390, 844]]) {
         const outros = [...bloco.querySelectorAll(".aventuras-mais-acoes > button:not([hidden])")].filter((x) => x !== bt);
         const qual = bt.querySelector("#saga-mais-qual") || bt;
         const r = document.createRange(); r.selectNodeContents(qual);
-        return { botao: cabe(bt), outros: outros.length > 0 && outros.every(cabe), nomes: outros.map((x) => x.textContent.trim()),
+        // O nome do herói aparece (não fica atrás das reticências): o trecho "Taro" termina antes da borda da linha.
+        const no = qual.firstChild, i = no && no.textContent ? no.textContent.indexOf("Taro") : -1;
+        let heroi = false;
+        if (i >= 0) { const rh = document.createRange(); rh.setStart(no, i); rh.setEnd(no, i + 4);
+          heroi = rh.getBoundingClientRect().right <= qual.getBoundingClientRect().right - 12; }
+        return { heroi, botao: cabe(bt), outros: outros.length > 0 && outros.every(cabe), nomes: outros.map((x) => x.textContent.trim()),
           sw: document.documentElement.scrollWidth, linhas: new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size,
           reticencias: getComputedStyle(qual).textOverflow === "ellipsis" };
       }, titulo);
       ok(s && s.botao && s.outros && s.sw <= w && s.linhas === 1 && s.reticencias,
         `${tam} Saga, "${titulo.slice(0, 28)}" (${titulo.length} letras): continuar e ${s ? s.nomes.join("/") : "?"} dentro do bloco, título numa linha`);
+      ok(s && s.heroi, `${tam} Saga, "${titulo.slice(0, 28)}": o nome do herói fica à vista na linha pequena (não some nas reticências)`);
     }
     await ctx.close();
   }
