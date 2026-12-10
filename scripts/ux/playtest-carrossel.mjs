@@ -86,6 +86,9 @@ for (const [w, h] of tamanhos) {
   await p.click("#prep-iniciar");
   await p.waitForTimeout(600);
   if (await p.evaluate(() => Boolean(document.querySelector("#jogar-aviso-deck[open]")))) await p.click("#jogar-aviso-deck [data-jogar-assim]");
+  // Primeira vez no aparelho: "Começar agora? Isso gasta 1 turno com IA" (reteste do staging e53992b · 04).
+  await p.waitForTimeout(400);
+  if (await p.evaluate(() => Boolean(document.querySelector("#confirmar-titulo")?.closest("dialog[open]")))) await p.click('dialog[open] [data-resposta="sim"]');
   await p.waitForSelector("#jogo:not([hidden])", { timeout: 20000 }).catch(() => falha(onde, "a missão não abriu"));
   // Com narrador de verdade a abertura pode levar 20 s (ou recomeçar): só depois dela a aventura
   // fica salva e o cartão passa a "Em andamento".

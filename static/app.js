@@ -3448,6 +3448,18 @@ document.querySelector("#prep-iniciar").addEventListener("click", async (evento)
   }
   const roteiroId = document.querySelector("#prep-missao").value;
   if (!(await conferirDeck(cidadePersonagemId))) return;
+  // Reteste do staging e53992b (04, item 3): na primeira vez neste aparelho, "Preparar e iniciar" confirma antes de
+  // narrar a abertura, que gasta 1 turno com IA. "Continuar missão" (acima) não pergunta.
+  if (localStorage.getItem("missaoIniciarConfirmada") !== "1") {
+    const ok = await rpgConfirmar({
+      titulo: "Começar agora?",
+      texto: "Isso gasta 1 turno com IA: o mestre narra a abertura da missão.",
+      confirmar: "Começar a missão",
+      cancelar: "Agora não",
+    });
+    if (!ok) return;
+    localStorage.setItem("missaoIniciarConfirmada", "1");
+  }
   const dificuldade = (document.querySelector("input[name=prep-dificuldade]:checked") || {}).value || "normal";
   const rotulo = botao.textContent;
   botao.dataset.ocupado = "true";

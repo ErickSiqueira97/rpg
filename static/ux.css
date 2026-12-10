@@ -2531,3 +2531,20 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
 /* 3. Saga no celular: "Continuar: <aventura>" numa linha só, com reticências. */
 #lobby #saga-mais-continuar { display: block; max-width: 100%; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 #lobby #saga-mais-continuar[hidden] { display: none; }
+
+/* =====================================================================
+   Reteste do staging (e53992b) · 04 — Missão: vão do aviso e o CTA fixo
+   ===================================================================== */
+/* 1. Celular: entre o "Fazer a Prova" da faixa da Guilda e o aviso da aba Missão ("N missões com cadeado abrem com a
+   Prova…") sobravam ~59 px (margem da faixa, respiro do painel, título só para leitor de tela e o parágrafo vazio
+   das técnicas). O aviso remete ao botão de cima, então encosta na faixa: fica a 16–24 px do botão. */
+@media (max-width: 63.99rem) {
+  #lobby #hub:has(#hub-tab-missao[aria-selected="true"]):has(.aviso-prova[data-sem-botao="true"]) > .guilda-faixa { margin-bottom: 0; }
+  #lobby #hub-painel-missao:has(.aviso-prova[data-sem-botao="true"]) { margin-top: 0; padding-top: 0; }
+  #lobby #hub-painel-missao #prep-tecnicas:empty { display: none; }
+}
+/* 2. O CTA fixo ("Preparar e iniciar") ocupa ~4,5rem no pé da tela. Com a aba Missão aberta, a rolagem por teclado
+   e o scrollIntoView param com essa altura de folga, e o fim da lista reserva o mesmo espaço: nenhum "Detalhes"
+   fica embaixo do CTA. */
+html:has(#lobby:not([hidden]) #hub:not([hidden]) #hub-tab-missao[aria-selected="true"]) { scroll-padding-bottom: calc(var(--barra-baixo, 0px) + 6rem); }
+#lobby #hub-painel-missao #prep-catalogo { scroll-margin-bottom: calc(var(--barra-baixo, 0px) + 6rem); }
