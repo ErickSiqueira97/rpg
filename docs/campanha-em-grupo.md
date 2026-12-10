@@ -22,6 +22,13 @@ Mesa de **2 a 6 heróis** na mesma história, para jogar junto na call do Discor
 - **Narrador:** o mesmo de todos os planos, com o prompt do jogo e uma nota de mesa em grupo.
 - **Atualização:** a tela consulta a mesa a cada 3 s enquanto está aberta (sem SSE).
 
+## Rank da Guilda e heróis antigos
+
+- **Herói criado na Guilda** (ficha com `guilda.criadoNaGuilda`, todo herói criado depois que a Prova entrou no jogo, PR #63 em 08/12): precisa do rank mínimo da campanha. Sem rank, todas as campanhas ficam travadas até a Prova da Guilda.
+- **Herói antigo** (sem `criadoNaGuilda`, criado antes de 08/12): não perde o acesso que já tinha. Sagas, missões e campanhas seguem liberadas, e só os contratos da Guilda pedem rank. É por isso que, no reteste de 10/12, o herói de 04/12 via as 12 campanhas liberadas e conseguiu abrir a sala: a regra funcionou como foi escrita. A tela agora mostra o mesmo, porque lê o resumo do servidor.
+- **Quem decide:** `app/guilda.acesso` (servidor). Ao abrir, aceitar ou entrar numa sala, ele recusa com `409 rank_insuficiente` e uma frase como "Esta campanha pede rank E da Guilda do Arremate, e você ainda não tem rank. Falta: fazer a Prova da Guilda.". Cada herói de `GET /api/personagens` traz `guilda: { rank, semRank, criadoNaGuilda, heroiAntigo }` (`app/guilda.resumo`), e a Campanha trava os cartões por ele, com a mesma conta (`rpgCarrossel.acessoRank`).
+- **Na tela:** o cartão travado mostra o cadeado e "Rank X exigido", sem "Abrir sala". Sem rank, um aviso único no topo diz "Faça a Prova da Guilda para liberar N campanhas", com "Ir à Prova".
+
 ## Histórias
 
 | Campanha | Rank | Nível | Noites | Chefe final | Recompensa |

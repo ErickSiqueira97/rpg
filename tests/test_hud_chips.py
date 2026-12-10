@@ -1,0 +1,36 @@
+"""Reteste de 10/12/2026: os chips do HUD (Diamantes, Runas, Turnos) se sobrepunham no celular, porque o botão das
+moedas podia encolher abaixo da largura dos chips. Só tela: nenhuma regra, cota ou narração muda. A medida real
+(getBoundingClientRect em 320, 360, 390, 412 e 1440 px) é feita por scripts/ux/checar-hud.mjs."""
+
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parents[1]
+UX = (RAIZ / "static" / "ux.css").read_text(encoding="utf-8")
+BLOCO = UX[UX.index("Reteste de 10/12 — HUD sem chips sobrepostos"):]
+
+
+def test_chips_nao_encolhem_e_so_o_nome_do_heroi_cede():
+    assert "body > .barra-superior > :is(.menu-conta, .hud-moedas, .hud-turnos, .avisos) { flex: none; min-width: max-content;" in BLOCO
+    assert "body > .barra-superior .hud-heroi { flex: 0 1 auto; min-width: 0; overflow: hidden; }" in BLOCO
+    assert "max-width: 35%" in BLOCO
+
+
+def test_tela_estreita_leva_os_turnos_para_o_menu_do_avatar():
+    assert "@media (max-width: 21rem) {\n  body > .barra-superior .hud-turnos { display: none; }" in BLOCO
+    # O menu do avatar já mostra a linha dos turnos do dia.
+    assert 'document.querySelector("#menu-conta-plano").textContent = texto;' in (RAIZ / "static" / "app.js").read_text(encoding="utf-8")
+
+
+def test_um_hud_so_no_lobby_no_saguao_e_na_aventura():
+    assert "body:has(#menu-conta:not([hidden])) > .barra-superior { display: flex; flex-wrap: nowrap;" in BLOCO
+    assert "body:has(#menu-conta:not([hidden])) > .barra-superior > .aparencia { margin-left: 0; }" in BLOCO
+    assert "body > .barra-superior .hud-moedas { margin-left: auto; }" in BLOCO
+    # Na aventura a barra continua baixa: a altura conta para o campo de texto no celular.
+    assert "body:has(#jogo:not([hidden])) > .barra-superior { min-height: 2.5rem; }" in BLOCO
+
+
+def test_checagem_de_sobreposicao_cobre_as_larguras_do_celular():
+    js = (RAIZ / "scripts" / "ux" / "checar-hud.mjs").read_text(encoding="utf-8")
+    assert "[320, 360, 390, 412, 1440]" in js
+    assert '"9999"' in js and '"99999"' in js and '"40/40"' in js
+    assert "getBoundingClientRect" in js and '"lobby", "saguao", "jogo"' in js
