@@ -341,17 +341,17 @@
       const sel = el("select");
       sel.setAttribute("aria-label", "Personagem para aceitar");
       opcoesPersonagem(sel);
-      const aceitar = el("button", { type: "button", textContent: "Aceitar" });
+      const aceitar = el("button", { type: "button", className: "botao-selo", textContent: "Aceitar" });
       aceitar.addEventListener("click", () => acao(() => api("/api/duelos/" + d.id + "/aceitar", { method: "POST", body: JSON.stringify({ personagemId: sel.value }) }), true, d.id));
-      const recusar = el("button", { type: "button", className: "link", textContent: "Recusar" });
+      const recusar = el("button", { type: "button", className: "botao-contorno", textContent: "Recusar" });
       recusar.addEventListener("click", () => acao(() => api("/api/duelos/" + d.id + "/recusar", { method: "POST", body: "{}" })));
       acoes.append(sel, aceitar, recusar);
     } else if (d.estado === "convite") {
-      const cancelar = el("button", { type: "button", className: "link", textContent: "Cancelar desafio" });
+      const cancelar = el("button", { type: "button", className: "botao-contorno", textContent: "Cancelar desafio" });
       cancelar.addEventListener("click", () => acao(() => api("/api/duelos/" + d.id + "/recusar", { method: "POST", body: "{}" })));
       acoes.append(cancelar);
     } else if (d.estado === "ativo" || d.estado === "encerrado") {
-      const abrirBtn = el("button", { type: "button", textContent: d.suaVez ? "Jogar" : "Abrir" });
+      const abrirBtn = el("button", { type: "button", className: d.suaVez ? "botao-selo" : "botao-contorno", textContent: d.suaVez ? "Jogar" : "Abrir" });
       abrirBtn.addEventListener("click", () => abrir(d.id));
       acoes.append(abrirBtn);
     }
@@ -385,7 +385,7 @@
     const estado = el("p", { className: "ranq-estado" });
     if (r.duelo) {
       estado.textContent = "Duelo ranqueado em andamento. ";
-      const abrirBtn = el("button", { type: "button", className: "link", textContent: "Abrir duelo" });
+      const abrirBtn = el("button", { type: "button", className: "botao-contorno", textContent: "Abrir duelo" });
       abrirBtn.addEventListener("click", () => abrir(r.duelo).catch((e) => say(e.message)));
       estado.append(abrirBtn);
     } else if (r.naFila) {
@@ -921,7 +921,7 @@
       }));
       const lista = $("#perfil-personagens");
       lista.replaceChildren(...(p.personagens || []).map((c) => {
-        const botao = el("button", { type: "button", className: "link", textContent: (c.rotulo || c.nome) + " · " + c.arquetipo + " · nível " + c.nivel });
+        const botao = el("button", { type: "button", className: "botao-contorno", textContent: (c.rotulo || c.nome) + " · " + c.arquetipo + " · nível " + c.nivel });
         botao.addEventListener("click", () => perfilPersonagem(c.id));
         return el("li", {}, [botao]);
       }));

@@ -71,7 +71,7 @@ test("bloqueado pela Prova: 'Ir à Prova' (primário) + 'Detalhes' (secundário)
   });
   const botoes = carta.querySelectorAll("button");
   assert.deepEqual(botoes.map((b) => b.textContent), ["Ir à Prova", "Detalhes"]);
-  assert.deepEqual(botoes.map((b) => b.className), ["carta-acao", "carta-detalhes"]);
+  assert.deepEqual(botoes.map((b) => b.className), ["carta-acao botao-selo", "carta-detalhes botao-contorno"]); // UX5-06: as classes do sistema
   botoes[0].click();
   assert.ok(foi && !jogou);
 });
@@ -83,5 +83,5 @@ test("disponível: o par é sempre 'Jogar' + 'Detalhes' com as mesmas classes (D
   });
   const botoes = carta.querySelectorAll("button");
   assert.deepEqual(botoes.map((b) => b.textContent), ["Jogar", "Detalhes"]);
-  assert.deepEqual(botoes.map((b) => b.className), ["carta-acao", "carta-detalhes"]);
+  assert.deepEqual(botoes.map((b) => b.className), ["carta-acao botao-selo", "carta-detalhes botao-contorno"]); // UX5-06: as classes do sistema
 });
