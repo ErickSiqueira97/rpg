@@ -21,13 +21,13 @@ def test_cta_fixo_reserva_a_propria_altura():
     assert "#prep-catalogo { scroll-margin-bottom: calc(var(--barra-baixo, 0px) + 6rem); }" in BLOCO
 
 
-def test_preparar_e_iniciar_confirma_so_na_primeira_vez():
+def test_preparar_e_iniciar_sempre_confirma_e_continuar_nao():
     clique = APP[APP.index('document.querySelector("#prep-iniciar").addEventListener("click"'):]
     clique = clique[:clique.index("\n});")]
     # "Continuar missão" sai antes da pergunta.
     assert clique.index("abrirSaga(botao.dataset.sagaId") < clique.index("rpgConfirmar(")
     assert 'titulo: "Começar agora?"' in clique and "Isso gasta 1 turno com IA" in clique
-    assert 'localStorage.getItem("missaoIniciarConfirmada") !== "1"' in clique
-    assert 'localStorage.setItem("missaoIniciarConfirmada", "1")' in clique
+    # Pergunta toda vez que vai criar uma aventura nova (não só na primeira vez no aparelho).
+    assert "missaoIniciarConfirmada" not in clique
     # A confirmação vem antes de criar a aventura.
     assert clique.index("rpgConfirmar(") < clique.index("criarMissao(")
