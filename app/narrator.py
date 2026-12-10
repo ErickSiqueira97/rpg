@@ -105,6 +105,9 @@ log = logging.getLogger("uvicorn.error")
 CHAMADAS_DO_TURNO: ContextVar[list | None] = ContextVar("chamadas_do_turno", default=None)
 INTENCAO_SEM_TESTE = '{"intencao":"nenhum","teste":{"tipo":"nenhum"},"riscos":{"falha":"nenhum"}}'
 
+TEXTO_FIM_SEM_IA = ("Você dá a missão por encerrada. O que já foi decidido fica como está, "
+                    "e a história deste contrato termina aqui.")
+
 JA_COMECOU = {"codigo": "ja_comecou", "mensagem": "A cena já foi aberta. Escreva o que você faz."}
 
 
@@ -134,7 +137,7 @@ class Narrator:
         self._busy: set[str] = set()
 
     async def play(self, user, saga_id: str, *, texto: str | None, abertura: bool,
-                   id_turno: str | None = None) -> AsyncIterator[GameEvent]:
+                   id_turno: str | None = None, encerrar: bool = False) -> AsyncIterator[GameEvent]:
         relogio = _Relogio()
         if user.id in self._busy:
             yield GameEvent(
@@ -185,7 +188,20 @@ class Narrator:
         if memory["mundo"].get("campanha"):
             script_text += "\n" + formatar_campanha(memory["mundo"]["campanha"])
         player_text = None
-        if abertura:
+        encerrar = bool(encerrar) and not abertura
+        if encerrar:
+            # "Encerrar a missão agora" (rede de segurança do desfecho, app/desfecho.py): só depois de
+            # 3 turnos no desfecho, com os marcos narrativo e inimigo já cumpridos. Fecha sem IA e sem
+            # gastar turno do dia; o XP é o normal da conclusão.
+            from app.desfecho import TEXTO_ENCERRAR, pode_encerrar_agora
+
+            if not pode_encerrar_agora(memory["mundo"]):
+                yield GameEvent("erro", {"codigo": "encerrar_indisponivel",
+                                         "mensagem": "Ainda não dá para encerrar a missão por aqui: falta cumprir uma etapa."}, 409)
+                return
+            player_text = TEXTO_ENCERRAR
+            action = f"<acao_do_jogador>\n{player_text}\n</acao_do_jogador>"
+        elif abertura:
             action = opening_command(mission)
         else:
             player_text = " ".join((texto or "").split())
@@ -218,7 +234,7 @@ class Narrator:
         # O limitador (Gate) só segura turnos que vão chamar a IA. Ação repetida (resposta curta do motor,
         # sem IA) e turnos com todos os provedores em pausa (nenhuma chamada: sai o aviso com o tempo real
         # ou a narração de reserva) passam direto, sem esperar vaga nem receber "muitas mesas".
-        pula_limitador = not fechar_pendente and not abertura and (
+        pula_limitador = encerrar or not fechar_pendente and not abertura and (
             (self.store.get_roll(saga_id, key) is None and acao_repetida(memory["mundo"], player_text or ""))
             or self._sem_provedor_livre()
         )
@@ -258,6 +274,7 @@ class Narrator:
                 turno = self._turno(
                     user, saga_id, memory, character, script_text=script_text, action=action,
                     player_text=player_text, abertura=abertura, relogio=relogio, id_turno=id_turno,
+                    **({"reserva": True, "cobrar": False, "encerrar": True} if encerrar else {}),
                 )
                 async with aclosing(turno):
                     async for evento in turno:
@@ -301,7 +318,7 @@ class Narrator:
 
     async def _turno(self, user, saga_id: str, memory: dict, character, *, script_text: str, action: str,
                      player_text: str | None, abertura: bool, relogio: "_Relogio", reserva: bool = False,
-                     cobrar: bool = True, id_turno: str = "") -> AsyncIterator[GameEvent]:
+                     cobrar: bool = True, id_turno: str = "", encerrar: bool = False) -> AsyncIterator[GameEvent]:
         """Um turno inteiro. reserva=True fecha um turno cujos dados já rolaram sem chamar o narrador
         (narração curta do resultado) e sem gastar turno do dia (cobrar=False)."""
         message_count = len(memory["mensagens"])
@@ -355,7 +372,9 @@ class Narrator:
                 # a ação é sempre teste contra a morte; a repetição responde curto sem IA (v99); ação comum
                 # sem risco (escada, porta, andar, conversar) vai direto à narração.
                 pular = ""
-                if abertura:
+                if encerrar:
+                    pular = "encerrar"  # botão "Encerrar a missão agora": nada a rolar
+                elif abertura:
                     pular = "abertura"
                 elif acao_repetida(mundo_antes, texto_acao):
                     pular = "repetida"
@@ -575,7 +594,8 @@ class Narrator:
                 parsed = replace(parsed, narrative=curta, beat="Insistiu na mesma ação, sem mudança.", patch={})
                 narracao_de_reserva = True
             elif narracao_de_reserva:
-                reserva_texto = memoria.narrativa_de_reserva(resolved, memory["mundo"], "" if abertura else (player_text or ""))
+                reserva_texto = TEXTO_FIM_SEM_IA if encerrar else memoria.narrativa_de_reserva(
+                    resolved, memory["mundo"], "" if abertura else (player_text or ""))
                 parsed = replace(parsed, narrative=reserva_texto, beat=reserva_texto, patch={})
             # Validadores da cena (motor, segredos, abertura, memória, sermão). Antes era uma
             # reescrita separada para cada um (até 5 chamadas de IA em série); agora é uma só,
@@ -682,6 +702,10 @@ class Narrator:
                 if field in locked_world:
                     world[field] = locked_world[field]
             apply_engine_updates(world, engine_updates)
+            # Desfecho: liga/desliga, conta os turnos sem decisão e guarda o recado da recusa (app/desfecho.py).
+            from app.desfecho import atualizar as atualizar_desfecho
+
+            atualizar_desfecho(world, locked_world, engine_updates)
             memoria.sincronizar_presenca(world, str(locked_world.get("local") or locked_world.get("lugar") or ""),
                                          patch, "" if abertura else (player_text or ""))
             if locked_world.get("roteiroId"):

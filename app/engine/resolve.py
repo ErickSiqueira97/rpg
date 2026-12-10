@@ -472,6 +472,10 @@ def _resolve_action(
     intent = _force_risky(action, intent, world)
     folded = _fold(action)
     intent = _sanity_intent(intent, folded, sheet)
+    # Marco narrativo sem beco: a ação cita um marco pendente e caiu "sem teste" (app/desfecho.py).
+    from app.desfecho import teste_do_marco
+
+    intent = teste_do_marco(world, action, intent)
     if (world.get("contrato") or {}).get("travado") and (world.get("contrato") or {}).get("fuga") is False:
         if intent.get("intencao") == "fugir" or re.search(r"\b(fujo|fugir|escapar da luta)\b", folded):
             return {"linhas": [*form_lines, "Fuga bloqueada pelo contrato da cena."], "rolagem": None, "mundo": world, "sheet": sheet}
