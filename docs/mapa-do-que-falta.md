@@ -99,6 +99,9 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 - [x] UX5-05: layout do desktop e espaços (HUD compacto, grade a partir de 1024 px, tela do Herói, login em 2 colunas) — PR #108.
 - [x] UX5-06: botões e visual de jogo (botões do sistema, primário com relevo, cores de rank, abas em pílula, microanimação) — PR #110.
 
+### 5e. Reteste de 10/12: pendências (um PR por prompt)
+- [x] 01: HUD sem chips sobrepostos no celular (só o nome do herói cede espaço; até 336 px os turnos vão para o menu do avatar; um HUD só no lobby, no saguão e na aventura) — PR #111.
+
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
 - [x] Fase C1: Bestiário — PR #78:
   - catálogo das 32 criaturas que já existiam, com os mesmos números do combate, em `app/bestiario.py`. São os 9 chefes de contrato, os 14 chefes das 3 sagas, os 6 das campanhas em grupo, os 2 das missões iniciais e o Boneco de Aferição;
