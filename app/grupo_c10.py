@@ -6,6 +6,11 @@ Fontes (só esqueleto e tropos, docs/referencias; o nome das obras fica só nest
   lento, para tirar uma coisa da cabeça de alguém.
 Teste do disfarce: não há trem, espadachim de brinco, pião que gira nem arquiteto de sonhos contratado. É uma
 caravana de carroças na estrada do Relento, e quem faz dormir é uma tecelã que guarda o próprio luto nas camadas.
+- A Feira que Virou Pedra: a noite de festa que vira armadilha planejada, com o protetor da cidade preso numa caixa
+  e cada grupo segurando um bairro; e o surto que transforma gente em estátua, com uma criança que não é afetada e
+  precisa ser levada através da cidade.
+Teste do disfarce: não há estação de metrô, feiticeiro de venda nos olhos, cubo-prisão, fungo nem zumbi. O protetor
+é o sineiro de Véspera, a caixa é uma caixa de música, e o surto vem de um pó de estátua vendido como açúcar.
 """
 
 from __future__ import annotations
@@ -133,4 +138,121 @@ SONO = CampanhaGrupo(
     ),
 )
 
-GRUPO_C10: tuple[CampanhaGrupo, ...] = (SONO,)
+_PREMISSA_FEIRA = (
+    "Na noite da Feira das Lanternas, todo o Largo do Mercado Velho de Véspera sai às ruas. Durante a festa, o "
+    "Sineiro Bento Badalo, que toca o sino que afasta os perigos da cidade, é trancado dentro de uma caixa de música "
+    "e o sino para. Ao mesmo tempo, quem come os doces da feira começa a virar pedra, devagar, dos pés à cabeça. "
+    "Segredo até as pistas: o doceiro Quirino Melaço vendeu, sem saber, um açúcar misturado com pó de estátua do "
+    "Cinzário; quem pagou o açúcar foi a mesma mão que trancou o sineiro."
+)
+
+FEIRA_1 = MissionScript(
+    id="grupo-feira-1",
+    kind="missao",
+    title="A Feira que Virou Pedra · Noite I: O sino calado",
+    place="Largo do Mercado Velho, em Véspera",
+    objective="Segurar os bairros durante a festa, descobrir de onde vem o açúcar que vira pedra e decidir o destino da caixa de música.",
+    beats=(
+        _PREMISSA_FEIRA + " O grupo está na feira quando o sino para no meio de uma badalada e as primeiras pessoas param de se mexer.",
+        "As frentes acontecem ao mesmo tempo: a Rua dos Doces, a Torre do Sino, o Beco das Lanternas e a Praça do Coreto, onde a caixa de música toca sozinha.",
+        "O doceiro de avental branco sabe de onde veio o açúcar e tem medo de ser culpado (NPC com segredo).",
+        "Na Praça do Coreto, o Mascarado da Caixa, um vulto de máscara de porcelana que dá corda na caixa de música, guarda o sineiro preso. Pode ser enfrentado, enganado com uma caixa igual ou distraído enquanto alguém para a corda.",
+        "O desfecho é uma decisão de grupo sobre o destino da caixa de música: quebrá-la e soltar o sineiro na hora, levá-la fechada para a Guilda estudar, dar corda ao contrário para ver quem a fez ou entregá-la ao povo da feira.",
+    ),
+    span="cerca de 10 a 12 rodadas",
+    recommended_level=7,
+    final_enemy=("mascarado_caixa", "Mascarado da Caixa", 40, 14),
+    final_enemy_stats=(("ataque", 5), ("dado", 8), ("qtdDados", 1), ("danoMod", 3), ("tipoDano", "perfurante")),
+    markers=(
+        ("acucarDescoberto", "De onde vem o açúcar que vira pedra descoberto", "narrativo"),
+        ("mascaradoSuperado", "Mascarado da Caixa superado", "inimigo"),
+        ("destinoDaCaixa", "Destino da caixa de música decidido", "final"),
+    ),
+    ambiente=(("luz", "penumbra"), ("cobertura", "parcial"), ("ruido", "alto")),
+    atores=(
+        {
+            "id": "doceiro",
+            "perfil": "comerciante",
+            "nomePublico": "o doceiro de avental branco",
+            "referencia": "doceiro",
+            "nomeReal": "Quirino Melaço, que vendeu o açúcar de pedra",
+            "identidade": "doceiro da feira; comprou um açúcar barato de um vendedor mascarado e vendeu doces feitos com ele a noite toda, sem saber que era pó de estátua",
+            "segredo": "o vendedor pagou ao doceiro com uma moeda que tem o brasão da Torre do Sino",
+            "termos": ["acucar de pedra", "po de estatua", "vendedor mascarado"],
+            "locais": ["doces", "torre", "lanternas", "coreto"],
+            "pistasParaIdentificar": 3,
+            "marcoAoIdentificar": "acucarDescoberto",
+            "pistas": [
+                {"id": "saco", "metodo": "investigar", "cd": 13, "peso": 2,
+                 "texto": "Atrás da banca de doces, um saco de açúcar cinza que range como areia, sem marca de moinho nenhum."},
+                {"id": "maos", "metodo": "observar", "cd": 12, "peso": 1,
+                 "texto": "O doceiro esconde as mãos no avental; as pontas dos dedos dele já estão duras e brancas como pedra."},
+                {"id": "moeda", "metodo": "conversar", "cd": 13, "peso": 1,
+                 "texto": "Perguntado sobre o açúcar, o doceiro mostra a moeda com que foi pago e diz 'era o melhor preço da vida'."},
+                {"id": "criancas", "metodo": "arredores", "cd": 12, "peso": 1,
+                 "texto": "Em volta da banca, só uma menina que comeu três doces continua se mexendo sem nenhuma mancha de pedra."},
+            ],
+        },
+    ),
+    abertura=("Abra a primeira noite no meio da Feira das Lanternas, com música, doces e lanternas, um segundo antes "
+              "de o sino parar. Apresente cada herói pelo nome e peça que escolham a frente de cada um."),
+)
+
+FEIRA_2 = MissionScript(
+    id="grupo-feira-2",
+    kind="missao",
+    title="A Feira que Virou Pedra · Noite II: A menina que não vira pedra",
+    place="Ruas de pedra de Véspera",
+    objective="Levar a menina que não vira pedra até a botica do outro lado da cidade, enfrentar a Mão do Sino e decidir o destino da cura.",
+    beats=(
+        _PREMISSA_FEIRA + " Segunda noite: metade do bairro virou estátua. Dorinha, a menina que comeu os doces e não endureceu, tem no sangue o que a boticária precisa para a cura.",
+        "As frentes acontecem ao mesmo tempo: a Ladeira das Estátuas, a Ponte dos Lampiões, o Mercado Fechado e a Botica da Esquina.",
+        "A cada rodada a Mão do Sino toca um sininho e uma estátua de pedra volta a andar sob as ordens dela. Quem segura a Ponte dos Lampiões mantém aberto o caminho até a botica.",
+        "Dorinha tem medo e pede para voltar para a mãe, que virou estátua na feira. O grupo pode discordar sobre parar ou seguir, e a cena mostra isso.",
+        "A Mão do Sino é a ajudante do sineiro, Adélia Badalo, que quis o sino só para ela e trancou o mestre. Pode ser enfrentada, desmascarada diante das estátuas que ainda escutam, ou convencida a tocar o sino de volta.",
+        "O desfecho é uma decisão de grupo sobre o destino da cura: dar a cura a todo o bairro de uma vez, curar primeiro a mãe de Dorinha, guardar o sangue da menina com a Guilda para outros surtos ou deixar Dorinha e a mãe decidirem.",
+    ),
+    span="cerca de 10 a 12 rodadas",
+    recommended_level=8,
+    final_enemy=("mao_do_sino", "Mão do Sino", 36, 14),
+    final_enemy_stats=(("ataque", 5), ("dado", 6), ("qtdDados", 2), ("danoMod", 3), ("tipoDano", "trovao")),
+    markers=(
+        ("boticaAlcancada", "A botica alcançada com Dorinha", "narrativo"),
+        ("maoSuperada", "Mão do Sino superada", "inimigo"),
+        ("destinoDaCura", "Destino da cura do bairro decidido", "final"),
+    ),
+    ambiente=(("luz", "escuro"), ("ruido", "baixo")),
+    abertura=("Abra a segunda noite nas ruas de pedra de Véspera, com estátuas paradas no meio de um passo, lanternas "
+              "caídas e Dorinha segurando a mão de um dos heróis. Apresente cada herói pelo nome e peça que escolham "
+              "a frente de cada um."),
+)
+
+_ESTATUA = {"nome": "Estátua andante", "vida": 12, "ca": 14, "ataque": 4, "dado": 6, "danoMod": 2, "tipoDano": "contundente",
+            "chamada": "uma estátua andante", "anuncio": "Um sininho toca: uma estátua de pedra volta a andar {onde}."}
+_VENDEDOR_PO = {"nome": "Vendedor de pó", "vida": 14, "ca": 13, "ataque": 4, "dado": 6, "danoMod": 2,
+                "tipoDano": "cortante"}
+
+FEIRA = CampanhaGrupo(
+    id="grupo-feira-virou-pedra",
+    title="A Feira que Virou Pedra",
+    place="Véspera",
+    objective="Na noite da festa, o sino da cidade parou e quem comeu os doces está virando pedra. Segurem os bairros e levem a única menina imune até a cura.",
+    span="2 noites (uma sessão cada), 10 a 12 rodadas por noite",
+    recommended_level=7,
+    rank_minimo="C",
+    minimo=2,
+    recompensa_item="sininho_do_sineiro",
+    resumo_atos=("O sino calado", "A menina que não vira pedra"),
+    atos=(
+        AtoGrupo(FEIRA_1, frentes=(("doces", "Rua dos Doces"), ("torre", "Torre do Sino"),
+                                   ("lanternas", "Beco das Lanternas"), ("coreto", "Praça do Coreto")),
+                 final_frente="coreto",
+                 inimigos_frente=tuple({**_VENDEDOR_PO, "frente": f, "id": f"vendedor_po_{f}"} for f in ("doces", "lanternas"))),
+        AtoGrupo(FEIRA_2, frentes=(("ladeira", "Ladeira das Estátuas"), ("ponte", "Ponte dos Lampiões"),
+                                   ("mercado", "Mercado Fechado"), ("botica", "Botica da Esquina")),
+                 final_frente="botica", final_invocador=True, invocado=_ESTATUA,
+                 inimigos_frente=tuple({**_VENDEDOR_PO, "frente": f, "id": f"vendedor_po_{f}"} for f in ("ladeira", "mercado"))),
+    ),
+)
+
+GRUPO_C10: tuple[CampanhaGrupo, ...] = (SONO, FEIRA)
