@@ -123,7 +123,7 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 - [x] 02: fim de missão sem palavra mágica (Gustavo #3). Fase de desfecho no motor; qualquer verbo de decisão fecha quando só falta a decisão final; saídas em chips com aviso fixo; "Encerrar a missão agora" a partir do 3º turno parado (sem IA, sem turno do dia, XP normal); recusa do encerramento vira recado ao narrador; marco narrativo citado numa ação sem teste ganha o teste da perícia — PR #124.
 - [x] 03: pontos de interesse e rumo (Gustavo #2). Pontos declarados no roteiro ou derivados das pistas dos NPCs (oculto/visto/achado, com equivalentes); narrador focado nos pendentes, com aceno na ficção depois de 3 turnos parados; "Pedir um rumo" grátis (sem IA, sem turno, 1 a cada 3 turnos); Diário com "Pistas achadas" e "Em aberto"; pontos vistos no mapa — PR #125.
 - [x] 04: sombras do Ascendente Solitário, refeito para o Pastor de Sombras (Gustavo #4a). Erguer a sombra de inimigo derrotado (3 PE), guardar por nível (1 no 3, 2 no 7, + menores no 11), chamar no começo da luta (2 PE), alvo escolhido ou o de menos PV, crítico, guarda; dano equilibrado (1d6, mod só na primeira, 1,0x a 1,4x uma técnica); painel, chips, aba Técnicas e narrador — PR #126.
-- [ ] 05: Chamado do Poço e traço Sistema (Gustavo #4b).
+- [x] 05: Chamado do Poço e traço Sistema (Gustavo #4b). XP pelo rank do herói (10% de um contrato por objetivo), 3 de 8 objetivos sorteados por data + herói, Restauração do Poço no 3/3 (PV, PE e condições; 1 por missão; 7 dias), Sistema com Inspiração no 3/3 e Exaustão só para quem jogou e fez 0/3; HUD, card na aba Técnicas e chip — PR #127.
 
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
 - [x] Fase C1: Bestiário — PR #78:
