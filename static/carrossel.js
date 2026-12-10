@@ -339,5 +339,49 @@
     return art;
   }
 
-  window.rpgCarrossel = { montar: montar, carta: carta, ordenar: ordenar, indiceInicial: indiceInicial, acessoRank: acessoRank, RANKS: RANKS, ROTULO_STATUS: ROTULO_STATUS };
+  // Grade de uma linha só (reteste de 10/12): no computador, depois de montar(), mostra só a primeira linha da
+  // grade (o cartão escolhido sempre entra nela) e um "Ver todas (N)" logo abaixo. No carrossel não muda nada.
+  function umaLinha(host, o) {
+    o = o || {};
+    var botao = host.nextElementSibling && host.nextElementSibling.classList.contains("carrossel-ver-todas") ? host.nextElementSibling : null;
+    if (!botao) {
+      botao = h("button", "carrossel-ver-todas botao-contorno");
+      botao.type = "button";
+      host.after(botao);
+      botao.addEventListener("click", function () {
+        if (host.dataset.verTodas != null) delete host.dataset.verTodas; else host.dataset.verTodas = "";
+        aplicar();
+      });
+    }
+    function aplicar() {
+      var raiz = host.querySelector(".carrossel");
+      var faixas = raiz ? Array.prototype.slice.call(raiz.querySelectorAll(".carrossel-item")) : [];
+      var grade = !!(raiz && raiz.dataset.grade != null);
+      var trilho = raiz && raiz.querySelector(".carrossel-trilho");
+      var colunas = grade && trilho ? Math.max(1, getComputedStyle(trilho).gridTemplateColumns.split(" ").filter(Boolean).length) : faixas.length;
+      var todas = host.dataset.verTodas != null;
+      var atual = faixas.filter(function (f) { return f.dataset.atual != null; })[0];
+      var primeira = faixas.filter(function (f) { return f !== atual; }).slice(0, atual ? colunas - 1 : colunas);
+      if (atual) primeira.push(atual);
+      faixas.forEach(function (f) {
+        if (grade && !todas && primeira.indexOf(f) < 0) f.dataset.alem = ""; else delete f.dataset.alem;
+      });
+      botao.hidden = !grade || faixas.length <= colunas;
+      botao.textContent = todas ? "Mostrar só uma linha" : "Ver todas (" + faixas.length + ")";
+      botao.setAttribute("aria-expanded", String(todas));
+      host.dataset.colunas = String(colunas);
+    }
+    if (!host.dataset.umaLinha && window.ResizeObserver) {
+      host.dataset.umaLinha = "";
+      new ResizeObserver(function () {
+        var t = host.querySelector(".carrossel[data-grade] .carrossel-trilho");
+        var c = t ? String(getComputedStyle(t).gridTemplateColumns.split(" ").filter(Boolean).length) : "";
+        if (c !== host.dataset.colunas) aplicar();
+      }).observe(host);
+    }
+    aplicar();
+    return aplicar;
+  }
+
+  window.rpgCarrossel = { umaLinha: umaLinha, montar: montar, carta: carta, ordenar: ordenar, indiceInicial: indiceInicial, acessoRank: acessoRank, RANKS: RANKS, ROTULO_STATUS: ROTULO_STATUS };
 })();

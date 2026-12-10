@@ -247,6 +247,16 @@
         <button type="button" class="botao-selo" data-vazio-acao="criar">Criar herói</button>
       </div>
       <div id="saga-lista"></div>
+      <!-- Reteste 10/12: no celular, o espaço embaixo do carrossel sugere o que fazer a seguir. -->
+      <section id="saga-mais" class="aventuras-mais saga-mais" aria-labelledby="saga-mais-titulo" hidden>
+        <h3 id="saga-mais-titulo">Enquanto isso</h3>
+        <p id="saga-mais-texto">Um contrato da Guilda ou uma campanha com amigos também dão XP e Runas.</p>
+        <div class="aventuras-mais-acoes">
+          <button type="button" class="botao-contorno" data-vazio-acao="aventuras" id="saga-mais-continuar" hidden>Continuar aventura</button>
+          <button type="button" class="botao-contorno" data-vazio-acao="missoes">Ver missões</button>
+          <button type="button" class="botao-contorno" data-vazio-acao="campanha">Campanha</button>
+        </div>
+      </section>
     </section>
     </div>
     <div role="tabpanel" id="tela-aventuras" class="lobby-tela" aria-labelledby="tela-tab-aventuras" hidden>
@@ -382,9 +392,10 @@
           </div>
         </div>
         <div class="treino-acoes">
-          <button type="button" id="treinar" class="botao-selo">Treinar</button>
-          <button type="button" id="arena" class="botao-contorno">Arena</button>
+          <button type="button" id="treinar" class="botao-selo" aria-describedby="treino-diferenca">Treinar (com XP)</button>
+          <button type="button" id="arena" class="botao-contorno" aria-describedby="treino-diferenca">Arena (sem XP)</button>
         </div>
+        <p id="treino-diferenca" class="muted treino-diferenca">A mesma luta nos dois. Treinar dá XP quando você vence, até o limite do dia; a Arena não dá XP e serve para testar a ficha.</p>
         <pre id="treino-log" aria-live="polite"></pre>
         </section>
       </div>
