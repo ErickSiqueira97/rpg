@@ -2,7 +2,8 @@
 //   1. Herói sem rank: um botão da Prova por tela. Na tela do herói é o "Fazer a Prova" da faixa da Guilda; a aba
 //      Missão só remete a ele (aviso sem botão) e, no computador, o "Próximo passo" da coluna dos heróis sai;
 //   2. celular: o "Detalhes" do cartão da missão fica inteiro acima do "Preparar e iniciar" fixo, sem rolar;
-//   3. Saga no celular: "Continuar: <nome longo>" numa linha só, com reticências;
+//   3. Saga no celular: "Continuar aventura" dentro do "Enquanto isso" com qualquer título (7 do reteste, até 36
+//      letras e um maior), e o título numa linha pequena com reticências;
 //   4. com uma aventura da mesma missão em andamento (mesmo só com a abertura), o CTA vira "Continuar missão";
 //      outra missão continua com "Preparar e iniciar";
 //   5. (reteste do staging e53992b · 04) na primeira vez, "Preparar e iniciar" confirma que gasta 1 turno com IA;
@@ -34,7 +35,7 @@ async function heroi(prefixo) {
 const A = await heroi("pva");
 const provaA = await api("/api/sagas", { personagemId: A.id, roteiroId: "prova-da-guilda" }, A.token);
 await api(`/api/sagas/${provaA.id}/turnos`, { abertura: true }, A.token);
-// B: a Prova já foi jogada (um turno): a Saga oferece "Continuar: …".
+// B: a Prova já foi jogada (um turno): a Saga oferece "Continuar aventura".
 const B = await heroi("pvb");
 const provaB = await api("/api/sagas", { personagemId: B.id, roteiroId: "prova-da-guilda" }, B.token);
 await api(`/api/sagas/${provaB.id}/turnos`, { abertura: true }, B.token);
@@ -155,22 +156,44 @@ for (const [w, h] of [[360, 740], [390, 844], [1440, 900]]) {
   await ctx.close();
 }
 
-for (const [w, h] of [[360, 740], [390, 844]]) {
+// Reteste do staging (e53992b): o botão "Continuar" vazava do "Enquanto isso" a partir de ~24 letras em 360 px.
+// Os 7 títulos medidos no reteste, do menor ao maior do catálogo (36 letras).
+const TITULOS = ["A Prova da Guilda II", "As Seis Eras de Véspera", "A Cicatriz do Multiverso", "O Herdeiro da Areia Lenta",
+  "O naufrágio do Corvo-Marinho", "Os coelhos-de-tinta do Horto Borrado", "A Prova da Guilda do Arremate e o relicário perdido nas engrenagens do Metrônomo"];
+for (const [w, h] of [[360, 740], [390, 844], [1440, 900]]) {
   const tam = `${w}x${h}`;
   const { ctx, p } = await pagina(w, h, B.token);
   await p.evaluate(() => document.querySelector("#tela-tab-saga").click()); await p.waitForTimeout(1200);
-  const s = await p.evaluate(() => {
-    const bt = document.querySelector("#saga-mais-continuar");
-    if (!bt || !bt.checkVisibility()) return null;
-    bt.textContent = "Continuar: A Prova da Guilda do Arremate e o relicário perdido nas engrenagens do Metrônomo";
-    const cs = getComputedStyle(bt);
-    const linha = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.3;
-    const r = document.createRange(); r.selectNodeContents(bt);
-    const linhas = new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size;
-    return { linhas, reticencias: cs.textOverflow === "ellipsis", sw: document.documentElement.scrollWidth, alto: bt.getBoundingClientRect().height, linha };
-  });
-  ok(s && s.linhas === 1 && s.reticencias, `${tam} Saga: "Continuar: <nome longo>" numa linha, com reticências (${s ? s.linhas + " linha(s)" : "sem botão"})`);
-  ok(s && s.sw <= w, `${tam} Saga sem rolagem horizontal`);
+  if (w >= 1024) {
+    ok(!(await p.evaluate(() => document.querySelector("#saga-mais").checkVisibility())), `${tam} Saga: sem o "Enquanto isso" (a grade ocupa a tela)`);
+    await ctx.close();
+    continue;
+  }
+  for (const titulo of TITULOS) {
+    const s = await p.evaluate((t) => {
+      const bt = document.querySelector("#saga-mais-continuar");
+      if (!bt || !bt.checkVisibility()) return null;
+      // Na versão antiga (main até e53992b) o título ia no próprio botão: "Continuar: <título>".
+      if (bt.querySelector("#saga-mais-qual")) bt.querySelector("#saga-mais-qual").textContent = t + " · Taro";
+      else bt.textContent = "Continuar: " + t;
+      const bloco = document.querySelector("#saga-mais");
+      const rb = bloco.getBoundingClientRect(), cs = getComputedStyle(bloco);
+      const dentro = { left: rb.left + parseFloat(cs.paddingLeft) - 0.5, right: rb.right - parseFloat(cs.paddingRight) + 0.5 };
+      const cabe = (e) => { const r = e.getBoundingClientRect(); return r.left >= dentro.left && r.right <= dentro.right; };
+      const outros = [...bloco.querySelectorAll(".aventuras-mais-acoes > button:not([hidden])")].filter((x) => x !== bt);
+      const qual = bt.querySelector("#saga-mais-qual") || bt;
+      const r = document.createRange(); r.selectNodeContents(qual);
+      return { botao: cabe(bt), outros: outros.length && outros.every(cabe), textos: [...bloco.querySelectorAll("h3, p")].every(cabe),
+        bloco: bloco.scrollWidth <= bloco.clientWidth, sw: document.documentElement.scrollWidth,
+        rotulo: (bt.querySelector(".saga-mais-rotulo") || bt).textContent, linhas: new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size,
+        reticencias: getComputedStyle(qual).textOverflow === "ellipsis", alvo: Math.round(bt.getBoundingClientRect().height),
+        nome: bt.getAttribute("aria-label") || "" };
+    }, titulo);
+    ok(s && s.botao && s.outros && s.textos && s.bloco && s.sw <= w,
+      `${tam} Saga, "${titulo}" (${titulo.length} letras): "${s ? s.rotulo : "?"}" e "Ver missões"/"Campanha" dentro do bloco, sem rolagem`);
+    ok(s && s.linhas === 1 && s.reticencias && s.alvo >= 44, `${tam} Saga, "${titulo.slice(0, 20)}…": o título numa linha só, com reticências (botão de ${s ? s.alvo : "?"}px)`);
+  }
+  await p.evaluate(() => document.querySelector("#saga-mais").scrollIntoView({ block: "center" })); await p.waitForTimeout(300);
   await p.screenshot({ path: `${out}/saga-${tam}.png` });
   await ctx.close();
 }
