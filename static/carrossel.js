@@ -108,11 +108,15 @@
       bolinhas.append(b);
       return b;
     });
+    // Mais de 5 cartões (UX5-04, E4): "1/8" no lugar das bolinhas, que quebravam em duas linhas no celular.
+    var contador = h("p", "carrossel-contador");
+    contador.setAttribute("aria-hidden", "true");
+    if (total > 5) raiz.dataset.muitos = "";
     var aviso = h("p", "visually-hidden");
     aviso.setAttribute("aria-live", "polite");
     var palco = h("div", "carrossel-palco");
     palco.append(anterior, trilho, proxima);
-    raiz.append(palco, bolinhas, aviso);
+    raiz.append(palco, bolinhas, contador, aviso);
     host.replaceChildren(raiz);
 
     function marcar(anunciar) {
@@ -124,6 +128,7 @@
         if (i === atual) b.setAttribute("aria-current", "true");
         else b.removeAttribute("aria-current");
       });
+      contador.textContent = total ? (atual + 1) + "/" + total : "";
       anterior.disabled = atual <= 0;
       proxima.disabled = atual >= total - 1;
       if (anunciar) aviso.textContent = "Cartão " + (atual + 1) + " de " + total + (itens[atual] && itens[atual].titulo ? ": " + itens[atual].titulo : "");
@@ -132,7 +137,9 @@
     function rolarPara(i, suave) {
       var f = faixas[i];
       if (!f || typeof trilho.scrollTo !== "function") return;
-      var alvo = f.offsetLeft - (trilho.clientWidth - f.offsetWidth) / 2;
+      // Posição do cartão dentro do trilho pela caixa na tela: offsetLeft depende de quem é o pai posicionado,
+      // e no celular o palco não é posicionado (o cartão parava fora do centro).
+      var alvo = trilho.scrollLeft + (f.getBoundingClientRect().left - trilho.getBoundingClientRect().left) - (trilho.clientWidth - f.offsetWidth) / 2;
       trilho.scrollTo({ left: Math.max(0, alvo), behavior: suave && !reduzirMovimento() ? "smooth" : "auto" });
     }
 
@@ -148,10 +155,12 @@
 
     // Quem está mais perto do centro do trilho depois que a rolagem (dedo, roda, trackpad) para.
     function maisPerto() {
-      var meio = trilho.scrollLeft + trilho.clientWidth / 2;
+      var caixa = trilho.getBoundingClientRect();
+      var meio = caixa.left + trilho.clientWidth / 2;
       var melhor = atual, dist = Infinity;
       faixas.forEach(function (f, i) {
-        var d = Math.abs(f.offsetLeft + f.offsetWidth / 2 - meio);
+        var r = f.getBoundingClientRect();
+        var d = Math.abs(r.left + r.width / 2 - meio);
         if (d < dist) { dist = d; melhor = i; }
       });
       return melhor;

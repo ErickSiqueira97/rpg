@@ -133,7 +133,9 @@ def test_tela_do_bestiario():
     assert '<script src="/static/bestiario.js?v=1"></script>' in html
     assert 'fetch' not in js and 'api("/api/bestiario")' in js
     assert '"Ainda não encontrada"' in js
-    assert ".bestiario-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); grid-auto-rows: 1fr;" in css
+    # UX5-04 (L2): grade densa de silhuetas, 4 colunas no celular e 8 no computador, com a ficha na folha.
+    assert "#perfil-bestiario .bestiario-grade { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));" in css
+    assert "rpgFolha.abrir(" in js
 
 
 def test_mesa_em_grupo_grava_para_todos():

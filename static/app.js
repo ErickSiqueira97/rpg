@@ -228,15 +228,37 @@ function renderizarDetalhamento(detalhamento, raiz) {
     atributosLista.append(item);
   });
   estatisticasLista.replaceChildren();
-  (detalhamento.estatisticas || []).forEach((estatistica) => {
+  // Estatísticas em tiles (UX5-04, L8): nome pequeno e valor grande; a fórmula aparece no toque.
+  estatisticasLista.classList.add("stat-ficha-grade");
+  (detalhamento.estatisticas || []).forEach((estatistica, n) => {
     const item = document.createElement("li");
+    item.className = "stat-ficha";
+    const botao = document.createElement("button");
+    botao.type = "button";
+    botao.className = "stat-ficha-botao";
+    const nome = document.createElement("span");
+    nome.className = "stat-ficha-nome";
     const valor = document.createElement("strong");
-    valor.textContent = estatistica.valor == null
-      ? estatistica.nome
-      : estatistica.nome + " " + estatistica.valor;
+    valor.className = "stat-ficha-valor";
+    // "CA 11" e "PV 9/9" chegam com o número separado; "Iniciativa +2" pode vir só no nome.
+    const partes = estatistica.valor == null ? String(estatistica.nome).match(/^(.*?)\s+([+\-−]?\d[\d/]*)$/) : null;
+    nome.textContent = partes ? partes[1] : estatistica.nome;
+    const comSinal = ["iniciativa", "proficiencia"].includes(estatistica.id) && typeof estatistica.valor === "number";
+    valor.textContent = partes ? partes[2] : estatistica.valor == null ? "—" : comSinal ? (estatistica.valor >= 0 ? "+" : "−") + Math.abs(estatistica.valor) : String(estatistica.valor);
+    botao.append(nome, valor);
     const formula = document.createElement("small");
-    formula.textContent = estatistica.formula;
-    item.append(valor, formula);
+    formula.className = "stat-ficha-formula";
+    formula.id = (raiz.id || "ficha") + "-formula-" + n;
+    formula.textContent = estatistica.formula || "";
+    formula.hidden = true;
+    botao.setAttribute("aria-expanded", "false");
+    botao.setAttribute("aria-controls", formula.id);
+    botao.addEventListener("click", () => {
+      const abrir = formula.hidden;
+      formula.hidden = !abrir;
+      botao.setAttribute("aria-expanded", abrir ? "true" : "false");
+    });
+    item.append(botao, formula);
     estatisticasLista.append(item);
   });
   periciasLista.replaceChildren();

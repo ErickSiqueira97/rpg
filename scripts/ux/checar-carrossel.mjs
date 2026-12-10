@@ -72,7 +72,10 @@ for (const [w, h] of tamanhos) {
     if (m.pequenos.length) falha(onde, "alvos de toque < 44 px: " + m.pequenos.join(", "));
     await p.screenshot({ path: `${out}/${nome}-${w}x${h}.png` });
     if (m.total >= 2) {
-      await p.click(A.host + " .carrossel-bolinha >> nth=0");
+      // Com mais de 5 cartões (UX5-04) as bolinhas dão lugar ao contador "1/N": aí o teclado faz o papel delas.
+      const muitos = await p.evaluate((host) => document.querySelector(host + " .carrossel").hasAttribute("data-muitos"), A.host);
+      if (muitos) { await p.focus(A.host + " .carrossel"); await p.keyboard.press("Home"); }
+      else await p.click(A.host + " .carrossel-bolinha >> nth=0");
       await p.waitForTimeout(700);
       await p.click(A.host + " .carrossel-proxima");
       await p.waitForTimeout(700);
@@ -82,9 +85,17 @@ for (const [w, h] of tamanhos) {
       await p.click(A.host + " .carrossel-anterior");
       await p.waitForTimeout(700);
       if ((await atual()) !== 0) falha(onde, "seta ‹ não voltou");
-      await p.click(`${A.host} .carrossel-bolinha >> nth=${m.total - 1}`);
-      await p.waitForTimeout(800);
-      if ((await atual()) !== m.total - 1) falha(onde, "bolinha não levou ao último cartão");
+      if (muitos) {
+        await p.focus(A.host + " .carrossel"); await p.keyboard.press("End");
+        const cont = await p.evaluate((host) => { const c = document.querySelector(host + " .carrossel-contador"); return c.checkVisibility() ? c.textContent : ""; }, A.host);
+        await p.waitForTimeout(800);
+        if ((await atual()) !== m.total - 1) falha(onde, "End não levou ao último cartão");
+        if (cont !== m.total + "/" + m.total) falha(onde, "contador não mostra " + m.total + "/" + m.total + " (" + cont + ")");
+      } else {
+        await p.click(`${A.host} .carrossel-bolinha >> nth=${m.total - 1}`);
+        await p.waitForTimeout(800);
+        if ((await atual()) !== m.total - 1) falha(onde, "bolinha não levou ao último cartão");
+      }
       await p.focus(A.host + " .carrossel");
       await p.keyboard.press("Home");
       await p.waitForTimeout(700);

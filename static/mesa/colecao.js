@@ -175,19 +175,9 @@ function cartaoConjunto(c, dados, ctx) {
   return item;
 }
 
-function cartao(op, encaixe, dados, ctx) {
-  const { api, avisar, desenhar, caixaPrevia } = ctx;
-  const item = no("li", "loja-cartao");
-  item.dataset.emUso = op.emUso ? "true" : "false";
-  const selo = op.gratis ? "Grátis" : op.possui ? "Na coleção" : `${op.preco} Diamantes`;
-  item.append(no("span", "loja-cartao-selo", selo));
-  item.append(miniatura(encaixe.id, op.visual));
-  item.append(no("h3", "loja-cartao-nome", op.nome));
-  item.append(no("p", "loja-cartao-desc", op.descricao));
-  // Cosmético: diz que é só visual e quanto baixa ao usar (a textura vem só na mesa de verdade).
-  const kb = pesoExtra(encaixe.id, op.visual);
-  // "Só visual" já está no topo da aba: no cartão fica só o peso, quando há download extra.
-  if (kb) item.append(no("p", "loja-cartao-peso", `+${kb} KB ao usar`));
+// Botões de um visual: testar, usar ou comprar (ou "Faltam N ◆" sem saldo). Feitos para o cartão e para a folha.
+function botoesDe(op, encaixe, dados, ctx, caixaPrevia) {
+  const { api, avisar, desenhar } = ctx;
   const botoes = no("div", "loja-cartao-botoes");
   const visual = { ...dados.emUso, [encaixe.id]: op.visual };
   const comDados = !SEM_DADOS.includes(encaixe.id);
@@ -204,6 +194,7 @@ function cartao(op, encaixe, dados, ctx) {
     // Cada toque mostra outro exemplo: comum, crítico e falha crítica (o Efeito começa no crítico).
     const inicio = encaixe.id === "efeito" ? 1 : 0;
     const natural = EXEMPLOS[(inicio + testes++) % EXEMPLOS.length];
+    caixaPrevia.hidden = false;
     previa(caixaPrevia, visual, encaixe.id, ctx.ritmo && ctx.ritmo(), natural, { atual: ctx.som && ctx.som(), aoMudar: ctx.aoMudarSom }).catch((e) => avisar(e.message));
   });
   botoes.append(ver);
@@ -218,6 +209,7 @@ function cartao(op, encaixe, dados, ctx) {
     usar.addEventListener("click", async () => {
       usar.disabled = true;
       try {
+        window.rpgFolha?.fechar();
         desenhar(await api("/api/mesa/cosmeticos/equipar", { method: "POST", body: JSON.stringify({ [encaixe.id]: op.visual }) }));
       } catch (e) {
         avisar(e.message);
@@ -225,18 +217,16 @@ function cartao(op, encaixe, dados, ctx) {
       }
     });
     botoes.append(usar);
+  } else if (dados.diamantes < op.preco) {
+    botoes.append(...botaoFaltam(op.preco, dados.diamantes));
   } else {
-    if (dados.diamantes < op.preco) {
-      botoes.append(...botaoFaltam(op.preco, dados.diamantes));
-      item.append(botoes);
-      return item;
-    }
     const comprar = no("button", "loja-cartao-comprar", "Comprar");
     comprar.type = "button";
     comprar.addEventListener("click", async () => {
       if (!(await confirmarCompra(`Comprar ${op.nome}?`, `Custa ${op.preco} Diamantes. É só visual: não muda nenhum número do jogo.`, `Comprar por ${op.preco} Diamantes`))) return;
       comprar.disabled = true;
       try {
+        window.rpgFolha?.fechar();
         desenhar(await api("/api/mesa/cosmeticos/comprar", { method: "POST", body: JSON.stringify({ itemId: op.itemId, chave: chave() }) }));
         avisar(`${op.nome} entrou na sua coleção.`);
         window.rpgCelebrar?.("Na coleção", op.nome, "compra");
@@ -247,7 +237,34 @@ function cartao(op, encaixe, dados, ctx) {
     });
     botoes.append(comprar);
   }
-  item.append(botoes);
+  return botoes;
+}
+
+// Visuais em grade (UX5-04, L7): o cartão é a prévia quadrada, o nome e o preço; o toque abre a folha do
+// item com a descrição, o "Rolar para testar" (a prévia roda dentro da folha) e a compra.
+function cartao(op, encaixe, dados, ctx) {
+  const item = no("li", "loja-cartao");
+  item.dataset.emUso = op.emUso ? "true" : "false";
+  const selo = op.gratis ? "Grátis" : op.possui ? "Na coleção" : `${op.preco} Diamantes`;
+  const abrir = no("button", "loja-cartao-abrir");
+  abrir.type = "button";
+  abrir.setAttribute("aria-haspopup", "dialog");
+  abrir.setAttribute("aria-label", `${op.nome}, ${op.emUso ? "em uso" : selo}: ver detalhes`);
+  abrir.append(miniatura(encaixe.id, op.visual), no("span", "loja-cartao-nome", op.nome));
+  item.append(no("span", "loja-cartao-selo", selo), abrir);
+  const kb = pesoExtra(encaixe.id, op.visual);
+  // Na grade, os botões ficam fora da vista (a ação é na folha); continuam no cartão para quem lê a lista.
+  item.append(botoesDe(op, encaixe, dados, ctx, ctx.caixaPrevia));
+  abrir.addEventListener("click", () => {
+    if (!window.rpgFolha) return;
+    const caixa = no("div", "loja-folha-previa");
+    caixa.hidden = true;
+    const corpo = [no("p", "loja-cartao-desc", op.descricao)];
+    // "Só visual" já está no topo da aba: aqui fica só o peso, quando há download extra.
+    if (kb) corpo.push(no("p", "loja-cartao-peso", `+${kb} KB ao usar`));
+    corpo.push(caixa, botoesDe(op, encaixe, dados, ctx, caixa));
+    window.rpgFolha.abrir({ titulo: op.nome, subtitulo: op.emUso ? "Em uso" : selo, corpo, classe: "folha-loja", aoFechar: fecharPrevia });
+  });
   return item;
 }
 
