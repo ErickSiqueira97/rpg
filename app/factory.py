@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextvars
 import json
 import logging
 import mimetypes
@@ -212,6 +213,10 @@ def create_app(
 
         fila.dia = lambda: day_key(clock(), settings.day_offset_hours)
         fila.carregar_uso = _uso_guardado
+    if fila is not None and hasattr(fila, "carregar_pausas"):
+        # Pausas longas (cota do dia ou do mês, chave recusada) sobrevivem a reinício e deploy.
+        fila.guardar_pausa = store.guardar_pausa_narrador
+        fila.carregar_pausas = store.pausas_narrador
     moderator = Moderator(settings.moderation, settings.moderation_terms, settings.moderation_webhook)
     gate = Gate(settings.max_concurrent, settings.max_waiting, settings.queue_wait_seconds)
     narrator = Narrator(store, gateway, gate, moderator, settings, clock)
@@ -2805,15 +2810,25 @@ class RequisicaoLenta:
                     "requisição lenta %s %s %.1fs", scope.get("method"), scope.get("path"), gasto)
 
 
+async def _proximo_evento(events: AsyncIterator[GameEvent]) -> GameEvent:
+    return await events.__anext__()
+
+
 async def _sse(events: AsyncIterator[GameEvent], ping_seconds: float = 0):
     """Eventos do turno em SSE. Com ping_seconds, manda ": ping" enquanto espera o próximo evento
     (a IA pode levar dezenas de segundos sem mandar nada): sem bytes, o proxy ou a rede do celular
-    derrubam o stream por ociosidade. O comentário é ignorado pelo leitor do cliente."""
+    derrubam o stream por ociosidade. O comentário é ignorado pelo leitor do cliente.
+
+    Todos os passos do gerador rodam no MESMO contexto: cada Task copia o contexto de quem a cria, e o
+    narrador abre USO_DO_TURNO num passo e lê em outro. Com um contexto novo por passo, o uso de IA do
+    turno se perdia e o limite diário de turnos com IA por jogador nunca enchia no navegador."""
+    contexto = contextvars.copy_context()
+    laco = asyncio.get_running_loop()
     proximo = None
     try:
         while True:
             if proximo is None:
-                proximo = asyncio.ensure_future(events.__anext__())
+                proximo = laco.create_task(_proximo_evento(events), context=contexto)
             if ping_seconds > 0:
                 pronto, _ = await asyncio.wait({proximo}, timeout=ping_seconds)
                 if not pronto:
