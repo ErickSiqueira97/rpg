@@ -576,6 +576,58 @@
     }).then(function () { botao.disabled = false; });
   });
 
+  // ---------------------------------------------------------------- Narrações de reserva (14 dias)
+  function diaCurto(iso) {
+    var p = iso.split("-");
+    return p[2] + "/" + p[1];
+  }
+
+  function atualizarReservas() {
+    return api("/api/admin/narrador/reservas").then(function (res) {
+      if (res.status === 401 || res.status === 403) return restrito();
+      if (res.status !== 200) return;
+      var dias = res.dados.dias || [];
+      var maior = Math.max.apply(null, [1].concat(dias.map(function (d) { return d.reservas; })));
+      var total = dias.reduce(function (s, d) { return s + d.reservas; }, 0);
+      var turnos = dias.reduce(function (s, d) { return s + d.turnos; }, 0);
+      $("reservas-resumo").textContent = total + " narrações de reserva em " + turnos + " turnos nos últimos 14 dias"
+        + (turnos ? " (" + Math.round((100 * total) / turnos) + "%)." : ".");
+      var grafico = $("grafico-reservas");
+      var dica = $("grafico-dica");
+      grafico.replaceChildren.apply(grafico, dias.map(function (d, i) {
+        var coluna = el("div", "coluna");
+        var texto = diaCurto(d.dia) + ": " + d.reservas + " de " + d.turnos + " turnos com narração de reserva";
+        coluna.tabIndex = 0;
+        coluna.setAttribute("aria-label", texto);
+        var mostrar = function () { dica.textContent = texto; };
+        coluna.addEventListener("mouseenter", mostrar);
+        coluna.addEventListener("focus", mostrar);
+        var barra = el("div", "barra");
+        var altura = Math.round((d.reservas / maior) * 100);
+        barra.style.height = altura + "%";
+        coluna.append(barra);
+        // Número só no maior dia e em hoje, para não encher o gráfico.
+        if (d.reservas > 0 && (d.reservas === maior || i === dias.length - 1)) {
+          var valor = el("span", "valor", String(d.reservas));
+          valor.style.bottom = "calc(" + altura + "% + 2px)";
+          coluna.append(valor);
+        }
+        return coluna;
+      }));
+      $("grafico-eixo").replaceChildren.apply($("grafico-eixo"), dias.map(function (d, i) {
+        return el("span", null, (dias.length - 1 - i) % 2 === 0 ? diaCurto(d.dia) : "");
+      }));
+      grafico.onmouseleave = function () { dica.textContent = ""; };
+      $("reservas").replaceChildren.apply($("reservas"), dias.slice().reverse().map(function (d) {
+        var tr = el("tr");
+        tr.append(celula("Dia", diaCurto(d.dia)), celula("Turnos", String(d.turnos), "num"),
+          celula("Reservas", String(d.reservas), "num"),
+          celula("Parte", d.turnos ? Math.round((100 * d.reservas) / d.turnos) + "%" : "–", "num"));
+        return tr;
+      }));
+    }).catch(function () { $("reservas-resumo").textContent = "Sem conexão com o servidor."; });
+  }
+
   // ---------------------------------------------------------------- Pagamentos (estornos)
   function reais(cents) {
     return (Number(cents || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -665,7 +717,7 @@
       });
       if (aba.id === "aba-relatos" && !relatosCarregados) { relatosCarregados = true; carregar(); }
       if (aba.id === "aba-online") atualizarOnline();
-      if (aba.id === "aba-narrador") atualizarNarrador();
+      if (aba.id === "aba-narrador") { atualizarNarrador(); atualizarReservas(); }
       if (aba.id === "aba-pagamentos") atualizarPagamentos();
     });
   });
