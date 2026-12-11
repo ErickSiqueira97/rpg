@@ -84,6 +84,16 @@ def ficha_admin(store: Store, character, adormecido: bool, missao: dict | None) 
     }
 
 
+# Nome de admin não se cria pelo cadastro: senão, quem chegar antes vira admin. O admin cria a conta
+# antes de pôr o nome em ADMIN_USUARIOS. Os testes antigos cadastram o admin pela API e desligam isto
+# (tests/conftest.py); os que testam a regra marcam @pytest.mark.admin_reservado.
+RESERVAR_NOME_NO_CADASTRO = True
+
+
+def nome_reservado(settings: Settings, username: str) -> bool:
+    return RESERVAR_NOME_NO_CADASTRO and eh_admin(settings, username)
+
+
 def eh_admin(settings: Settings, username: str) -> bool:
     return bool(settings.admin_usuarios) and str(username or "").casefold() in settings.admin_usuarios
 
