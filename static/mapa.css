@@ -39,11 +39,11 @@
 
 /* zoom */
 .mp-zoom { position: absolute; right: 0.4rem; top: 0.4rem; display: grid; gap: 0.3rem; }
-.mp .mp-zoom-botao { width: 2.75rem; height: 2.75rem; margin: 0; padding: 0; display: grid; place-items: center; border: 1px solid #8f7440; background: rgb(18 13 8 / 62%); color: #e3c873; font: 700 1.2rem/1 Georgia, serif; }
+.mp .mp-zoom-botao { width: 2.75rem; height: 2.75rem; margin: 0; padding: 0; display: grid; place-items: center; border: 1px solid #8f7440; background: rgb(18 13 8 / 62%); color: #e3c873; font: 700 var(--fs-xl)/1 Georgia, serif; }
 .mp .mp-zoom-botao:focus-visible { outline: 2px solid var(--foco, #8c1c22); outline-offset: 2px; }
 
 /* legenda: o mesmo desenho dos nós, com texto */
-.mp-legenda { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; margin: 0; padding: 0; list-style: none; font-size: 0.85rem; color: var(--sepia, #5a3f27); }
+.mp-legenda { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; margin: 0; padding: 0; list-style: none; font-size: var(--fs-sm); color: var(--sepia, #5a3f27); }
 .mp-legenda li { display: inline-flex; align-items: center; gap: 0.35rem; }
 .mp-legenda-marca { width: 0.9rem; height: 0.9rem; border: 2px solid var(--mp-tinta); border-radius: 50%; background: var(--mp-papel); }
 .mp-legenda li[data-estado="disponivel"] .mp-legenda-marca { background: var(--mp-ouro); }
@@ -54,21 +54,21 @@
 /* painel do ponto escolhido (no celular, folha que sobe de baixo) */
 .mp-painel { position: relative; padding: 0.8rem 0.9rem; border: 1px solid var(--filete, #8a6c4c); background: var(--papel, #eee2c6); }
 .mp-painel[data-vazio="true"] { border-style: dashed; }
-.mp .mp-fechar { position: absolute; top: 0.3rem; right: 0.3rem; margin: 0; min-height: 2.75rem; padding: 0 0.6rem; border: 0; background: transparent; color: var(--sepia, #5a3f27); font: 600 0.75rem/1 "EB Garamond", serif; text-transform: none; letter-spacing: 0.01em; }
-.mp-titulo { margin: 0; padding-right: 4rem; font: 400 1.2rem/1.2 "IM Fell English SC", Georgia, serif; }
-.mp-lugar { margin: 0.15rem 0 0; font: italic 0.95rem/1.35 "EB Garamond", serif; color: var(--sepia, #5a3f27); }
-.mp-estado { margin: 0.3rem 0 0; font: 600 0.8rem/1.2 "EB Garamond", serif; }
-.mp-dica { margin: 0; font: italic 0.95rem/1.4 "EB Garamond", serif; color: var(--sepia, #5a3f27); }
+.mp .mp-fechar { position: absolute; top: 0.3rem; right: 0.3rem; margin: 0; min-height: 2.75rem; padding: 0 0.6rem; border: 0; background: transparent; color: var(--sepia, #5a3f27); font: 600 var(--fs-xs)/1 "EB Garamond", serif; text-transform: none; letter-spacing: 0.01em; }
+.mp-titulo { margin: 0; padding-right: 4rem; font: 400 var(--fs-xl)/1.2 "IM Fell English SC", Georgia, serif; }
+.mp-lugar { margin: 0.15rem 0 0; font: italic var(--fs-base)/1.35 "EB Garamond", serif; color: var(--sepia, #5a3f27); }
+.mp-estado { margin: 0.3rem 0 0; font: 600 var(--fs-xs)/1.2 "EB Garamond", serif; }
+.mp-dica { margin: 0; font: italic var(--fs-base)/1.4 "EB Garamond", serif; color: var(--sepia, #5a3f27); }
 .mp-objetivos { margin: 0.5rem 0 0; padding: 0; list-style: none; display: grid; gap: 0.25rem; }
-.mp-objetivos li { padding-left: 1.1rem; position: relative; font-size: 0.95rem; }
+.mp-objetivos li { padding-left: 1.1rem; position: relative; font-size: var(--fs-base); }
 .mp-objetivos li::before { content: ""; position: absolute; left: 0; top: 0.4em; width: 0.6rem; height: 0.6rem; border: 2px solid currentColor; border-radius: 50%; }
 .mp-objetivos li[data-estado="concluido"]::before { background: var(--mp-carmim); border-color: var(--mp-carmim); }
 .mp-objetivos li[data-estado="em_andamento"]::before { background: var(--mp-ouro); }
-.mp-obj-estado { color: var(--sepia, #5a3f27); font-size: 0.85rem; }
+.mp-obj-estado { color: var(--sepia, #5a3f27); font-size: var(--fs-sm); }
 .mp-painel .botao-contorno { margin-top: 0.6rem; }
 .mp-detalhes { margin-top: 0.4rem; }
 .mp-detalhes > summary { min-height: 2.75rem; display: flex; align-items: center; cursor: pointer; color: var(--sepia, #5a3f27); }
-.mp-lista { margin: 0.3rem 0 0; padding-left: 1.2rem; font-size: 0.95rem; }
+.mp-lista { margin: 0.3rem 0 0; padding-left: 1.2rem; font-size: var(--fs-base); }
 @media (max-width: 40rem) {
   .mp[data-selecionado="true"] .mp-painel:not([data-vazio="true"]) {
     position: fixed; z-index: 60; left: 0; right: 0; bottom: 0; max-height: 60vh; overflow-y: auto;
@@ -92,9 +92,9 @@
 .mp-tela-cheia[open] { display: grid; }
 .mp-tela-cheia::backdrop { background: rgb(0 0 0 / 70%); }
 .mp-tela-topo { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.5rem 0.9rem calc(0.5rem); padding-top: max(0.5rem, env(safe-area-inset-top)); border-bottom: 1px solid #3a2f22; }
-.mp-tela-titulo { margin: 0; font: 400 1.15rem/1.2 "IM Fell English SC", Georgia, serif; color: #e6d8bb; }
-.mp-tela-lugar { margin: 0; font: italic 0.9rem/1.3 "EB Garamond", serif; color: #b9a57f; }
-.mp-tela-cheia .mp-tela-fechar { margin: 0; min-height: 2.75rem; padding: 0 1rem; border: 1px solid #8f7440; background: transparent; color: #e3c873; font: 600 0.85rem/1 "EB Garamond", serif; }
+.mp-tela-titulo { margin: 0; font: 400 var(--fs-lg)/1.2 "IM Fell English SC", Georgia, serif; color: #e6d8bb; }
+.mp-tela-lugar { margin: 0; font: italic var(--fs-sm)/1.3 "EB Garamond", serif; color: #b9a57f; }
+.mp-tela-cheia .mp-tela-fechar { margin: 0; min-height: 2.75rem; padding: 0 1rem; border: 1px solid #8f7440; background: transparent; color: #e3c873; font: 600 var(--fs-sm)/1 "EB Garamond", serif; }
 .mp-tela-corpo { position: relative; overflow: auto; padding: 0.6rem; container-type: inline-size; }
 .mp-tela-corpo .mp-quadro { height: 100%; }
 .mp-tela-corpo .mp-svg { aspect-ratio: auto; height: min(78dvh, 60rem); width: 100%; }
@@ -113,7 +113,7 @@
   display: none; place-items: center; border-radius: 50%; border: 1px solid #8f7440; background: radial-gradient(circle at 40% 35%, #2a1f13, #0e0a06);
   color: #e3c873; box-shadow: 0 0.4rem 1rem rgb(0 0 0 / 50%); }
 .mp-bussola svg { width: 1.9rem; height: 1.9rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
-.mp-bussola-contador { position: absolute; top: -0.35rem; right: -0.35rem; min-width: 1.6rem; padding: 0.1rem 0.3rem; border-radius: 999px; background: #8c1c22; color: #fff3e0; font: 700 0.75rem/1.2 "EB Garamond", serif; border: 1px solid #000; }
+.mp-bussola-contador { position: absolute; top: -0.35rem; right: -0.35rem; min-width: 1.6rem; padding: 0.1rem 0.3rem; border-radius: 999px; background: #8c1c22; color: #fff3e0; font: 700 var(--fs-xs)/1.2 "EB Garamond", serif; border: 1px solid #000; }
 @media (max-width: 40rem) {
   #jogo:not([hidden]) .mp-bussola:not([hidden]) { display: grid; }
 }
@@ -133,10 +133,10 @@
 /* Controles de zoom fora da arte: faixa embaixo da carta, junto da legenda. */
 .mp-faixa { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 1rem; }
 .mp-zoom.mp-zoom-fora { position: static; display: flex; gap: 0.3rem; margin-left: auto; }
-.mp .mp-zoom-fora .mp-zoom-botao { width: 2.75rem; height: 2.75rem; background: transparent; color: var(--tinta, #2e2014); border-color: var(--filete, #8f7440); font-size: 1.1rem; }
+.mp .mp-zoom-fora .mp-zoom-botao { width: 2.75rem; height: 2.75rem; background: transparent; color: var(--tinta, #2e2014); border-color: var(--filete, #8f7440); font-size: var(--fs-lg); }
 /* Em tela cheia: menores e encostados no canto. */
 .mp-tela-corpo .mp-zoom { top: 0.5rem; right: 0.5rem; gap: 0.25rem; opacity: 0.9; }
-.mp-tela-corpo .mp .mp-zoom-botao, .mp-tela-corpo .mp-zoom-botao { width: 2.75rem; height: 2.75rem; font-size: 1rem; }
+.mp-tela-corpo .mp .mp-zoom-botao, .mp-tela-corpo .mp-zoom-botao { width: 2.75rem; height: 2.75rem; font-size: var(--fs-md); }
 /* Prévia da missão (aba Missão do herói): proporção da carta e botão de tela cheia. */
 .prep-mapa .mp-svg { aspect-ratio: 10 / 7; }
 /* Miniatura só de leitura: o toque rola a página normalmente. */
@@ -213,16 +213,16 @@
 .mp-estado-selo { font-weight: 700; }
 .mp-estado[data-estado="bloqueado"] .mp-estado-selo, .mp-estado[data-estado="em_breve"] .mp-estado-selo { color: var(--sepia, #5a3f27); }
 .mp-progresso { font-weight: 600; }
-.mp-nota { margin: 0.35rem 0 0; font: italic 0.92rem/1.35 "EB Garamond", serif; }
-.mp-requisito { margin: 0.35rem 0 0; font: 600 0.95rem/1.35 "EB Garamond", serif; }
+.mp-nota { margin: 0.35rem 0 0; font: italic var(--fs-base)/1.35 "EB Garamond", serif; }
+.mp-requisito { margin: 0.35rem 0 0; font: 600 var(--fs-base)/1.35 "EB Garamond", serif; }
 .mp-requisito::before { content: "🔒 "; }
-.mp-subtitulo { margin: 0.6rem 0 0; font: 600 0.75rem/1.2 "EB Garamond", serif; text-transform: none; letter-spacing: 0.01em; color: var(--sepia, #5a3f27); }
+.mp-subtitulo { margin: 0.6rem 0 0; font: 600 var(--fs-xs)/1.2 "EB Garamond", serif; text-transform: none; letter-spacing: 0.01em; color: var(--sepia, #5a3f27); }
 .mp-objetivos { margin-top: 0.3rem; }
 #jogo .mp .mp-painel .mp-objetivos li, .mp .mp-painel .mp-objetivos li { padding-left: 1.3rem; } /* o círculo não encosta no texto (#jogo [role=tabpanel] li zerava o recuo) */
 .mp .mp-painel .mp-objetivos li::before { top: 0.45em; }
 .mp-objetivos .mp-mais { font-style: italic; }
 .mp-objetivos .mp-mais::before { display: none; }
-.mp-gente { margin: 0.25rem 0 0; padding-left: 1.1rem; font-size: 0.95rem; }
+.mp-gente { margin: 0.25rem 0 0; padding-left: 1.1rem; font-size: var(--fs-base); }
 
 /* 1c, 2d e 5 — tela cheia enquadrada: a carta inteira cabe; a faixa (legenda + zoom) fica embaixo,
    fora da arte; o painel fica ao lado (tela larga) ou sobe de baixo (celular). */
@@ -232,15 +232,15 @@
 .mp-tela-corpo .mp-quadro { background: #1d150d; }
 .mp-tela-corpo .mp-svg { height: calc(100dvh - 10.5rem); }
 .mp-tela-corpo .mp-zoom-fora .mp-zoom-botao { color: #e3c873; border-color: #8f7440; background: rgb(18 13 8 / 62%); }
-.mp .mp-enquadrar { width: auto; padding: 0 0.7rem; font-size: 0.95rem; gap: 0.3rem; }
-.mp .mp-zoom-fora .mp-enquadrar { width: auto; font-size: 0.95rem; }
+.mp .mp-enquadrar { width: auto; padding: 0 0.7rem; font-size: var(--fs-base); gap: 0.3rem; }
+.mp .mp-zoom-fora .mp-enquadrar { width: auto; font-size: var(--fs-base); }
 @container (min-width: 46rem) { .mp-tela-corpo .mp-arranjo { grid-template-columns: minmax(0, 1fr) 18rem; } }
 @media (max-width: 40rem) {
   .mp-tela-corpo { padding: 0.4rem; }
   .mp-tela-corpo .mp-svg { height: calc(100dvh - 12.5rem); }
-  .mp-tela-corpo .mp .mp-zoom-botao, .mp-tela-corpo .mp-zoom-botao { width: 2.5rem; height: 2.5rem; font-size: 0.95rem; }
+  .mp-tela-corpo .mp .mp-zoom-botao, .mp-tela-corpo .mp-zoom-botao { width: 2.5rem; height: 2.5rem; font-size: var(--fs-base); }
   .mp-tela-corpo .mp .mp-enquadrar { width: auto; }
-  .mp-tela-corpo .mp-legenda { font-size: 0.8rem; gap: 0.2rem 0.7rem; }
+  .mp-tela-corpo .mp-legenda { font-size: var(--fs-xs); gap: 0.2rem 0.7rem; }
 }
 /* 5 — um dedo arrasta e dois dão pinça sem rolar a página; a miniatura só de leitura rola normalmente. */
 .mp:not([data-leitura="true"]) .mp-svg { touch-action: none; }
