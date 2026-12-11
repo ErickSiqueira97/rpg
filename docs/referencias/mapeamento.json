@@ -108,7 +108,7 @@
    "campanha_grupo": {
     "E": 2,
     "D": 3,
-    "C": 2,
+    "C": 3,
     "B": 2,
     "A": 2,
     "S": 2,
@@ -184,7 +184,7 @@
    "campanha_grupo": {
     "E": 0,
     "D": 0,
-    "C": 1,
+    "C": 0,
     "B": 1,
     "A": 3,
     "S": 1,
@@ -649,16 +649,18 @@
    "formato_json": "grupo",
    "gancho_trabalho": "A Academia do Farol",
    "gancho_trabalho_tem_litoral": true,
-   "status": "sem_uso",
-   "usado_em": [],
+   "status": "jogavel",
+   "usado_em": [
+    "grupo-festival-das-academias"
+   ],
    "uso_parcial": null,
-   "planejado_em": "plan-campanha-festival-das-academias",
+   "planejado_em": null,
    "tipo": "campanha_grupo",
    "rank": "C",
    "par": [
     "L04"
    ],
-   "motivo": "Festival de novatos com renegados infiltrados: torneio de equipes, por isso campanha em grupo."
+   "motivo": "Já virou O Festival das Academias: o festival dos novatos e os renegados que querem uma aluna na final."
   },
   {
    "id": "A19",
@@ -1170,16 +1172,18 @@
    "formato_json": "saga",
    "gancho_trabalho": "A Escola do Relento",
    "gancho_trabalho_tem_litoral": false,
-   "status": "sem_uso",
-   "usado_em": [],
+   "status": "jogavel",
+   "usado_em": [
+    "grupo-festival-das-academias"
+   ],
    "uso_parcial": null,
-   "planejado_em": "plan-campanha-festival-das-academias",
+   "planejado_em": null,
    "tipo": "campanha_grupo",
    "rank": "C",
    "par": [
     "A18"
    ],
-   "motivo": "Escola por mundos e torneio entre academias: grupo de alunos contra outras academias."
+   "motivo": "Já virou O Festival das Academias: as academias de vários mundos e o juiz infiltrado que arma as provas."
   },
   {
    "id": "L05",
@@ -3035,30 +3039,25 @@
    }
   },
   {
-   "id": "plan-campanha-festival-das-academias",
+   "id": "grupo-festival-das-academias",
    "tipo": "campanha_grupo",
+   "nome": "O Festival das Academias",
    "rank": "C",
+   "rank_no_codigo": "C",
+   "registro": "HISTORIAS",
    "nivel": 6,
-   "atos_ou_noites": 2,
-   "nome_trabalho": "O Festival das Academias",
-   "mundo": "Véspera",
-   "resumo": "As academias de vários mundos disputam o festival dos novatos em Véspera, e renegados infiltrados querem um aluno no fim da segunda noite.",
-   "status": "planejado",
-   "registro": null,
+   "status": "jogavel",
    "arcos": [
     "L04",
     "A18"
    ],
-   "obras_par": [],
    "universo": "uni-campanha-festival-das-academias",
-   "pr": null,
-   "roteiro_id": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
-    "virada": "",
-    "proximo": "",
-    "forma": ""
+    "em_jogo": "Um juiz de ilusões do festival é um ex-aluno expulso que voltou com os Renegados para levar a única aluna que vê através dele.",
+    "pergunta": "Quem arma as provas do festival por dentro, e por que os bonecos erram para Ravi?",
+    "virada": "O Professor Anselmo Borrão move os bonecos e quer levar Leda Pavio na final.",
+    "proximo": "missao-estalagem-nomes-riscados",
+    "forma": "carta"
    }
   },
   {
@@ -3976,7 +3975,7 @@
     "A18"
    ],
    "mundo": "Véspera",
-   "status": "planejado",
+   "status": "jogavel",
    "personagens": [
     {
      "id": "npc-honorina-giz",
@@ -3990,7 +3989,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-campanha-festival-das-academias"
+      "grupo-festival-das-academias"
      ]
     },
     {
@@ -4005,7 +4004,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-campanha-festival-das-academias"
+      "grupo-festival-das-academias"
      ]
     },
     {
@@ -4020,7 +4019,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-campanha-festival-das-academias"
+      "grupo-festival-das-academias"
      ]
     },
     {
@@ -4035,7 +4034,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-campanha-festival-das-academias"
+      "grupo-festival-das-academias"
      ]
     }
    ],
@@ -5436,7 +5435,7 @@
     "perfurante"
    ],
    "vulnerabilidades": [
-    "contundente"
+    "trovao"
    ],
    "imunidades": [
     "veneno"
@@ -5444,9 +5443,9 @@
    "lore_curta": "Boneco de arena que aprendeu a errar de propósito.",
    "pergunta": "Quem ensinou o boneco a fingir?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-campanha-festival-das-academias"
+    "grupo-festival-das-academias"
    ],
    "universo": "uni-campanha-festival-das-academias"
   },
@@ -5468,9 +5467,9 @@
    "lore_curta": "Fera de três academias costurada para a prova final.",
    "pergunta": "De que academia saiu a costura?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-campanha-festival-das-academias"
+    "grupo-festival-das-academias"
    ],
    "universo": "uni-campanha-festival-das-academias"
   },
@@ -5488,9 +5487,9 @@
    "lore_curta": "Ex-aluno expulso que voltou disfarçado de juiz.",
    "pergunta": "Quantos juízes do festival são de verdade?",
    "pode_virar_sombra": false,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-campanha-festival-das-academias"
+    "grupo-festival-das-academias"
    ],
    "universo": "uni-campanha-festival-das-academias"
   },
@@ -5512,9 +5511,9 @@
    "lore_curta": "A atração final do festival, solta antes da hora.",
    "pergunta": "Quem abriu a jaula?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-campanha-festival-das-academias"
+    "grupo-festival-das-academias"
    ],
    "universo": "uni-campanha-festival-das-academias"
   },
@@ -9731,7 +9730,7 @@
    "nota": "Citada nos arcos, mas fora do obras.json (entrou pela curadoria)."
   }
  ],
- "bestiario_hoje": 144,
+ "bestiario_hoje": 148,
  "arquetipos": [
   {
    "categoria": "sistemas_de_poder",

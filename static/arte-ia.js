@@ -573,6 +573,7 @@ window.rpgArteIA = {
   "sininho_do_sineiro": "especiais/sino-de-bolso",
   "segundo_livro_de_benedita": "especiais/livro-caixa",
   "apito_de_turma": "especiais/sino-de-bolso",
+  "insignia_calouro": "acessorios/lenco-brigada",
   "lume_do_viveiro": "acessorios/simbolo-lume",
   "sexta_lente_rachada": "especiais/bussola-mente",
   "tabis_velados": "pes/tabis-velados",
