@@ -200,8 +200,8 @@ def create_app(
     store.session_clock = clock
     metricas_narracao.preparar(store)
     store.characters_settings = settings
-    tentativas = TentativasLogin()
-    cadastros = LimiteCadastro(settings.cadastro_max_por_ip)
+    tentativas = TentativasLogin(store=store)
+    cadastros = LimiteCadastro(settings.cadastro_max_por_ip, store=store)
     relatorios_csp: dict = {}
     presenca = Presenca()  # quem está jogando agora (memória; ver app/presenca.py)
     # Pagamentos: desligado até haver gateway configurado. "falso" só para testes e desenvolvimento.

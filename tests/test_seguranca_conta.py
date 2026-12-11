@@ -147,3 +147,46 @@ def test_paginas_e_scripts_sem_estilo_ou_script_que_o_csp_bloquearia():
             continue
         texto = js.read_text(encoding="utf-8")
         assert 'setAttribute("style"' not in texto and "setAttribute('style'" not in texto, js
+
+
+def test_limite_de_login_e_de_cadastro_continua_depois_de_reiniciar(tmp_path):
+    from app.db import Store
+    from app.seguranca import LimiteCadastro, TentativasLogin
+
+    caminho = str(tmp_path / "rpg.sqlite")
+    store = Store(caminho)
+    login = TentativasLogin(maximo=3, janela=900, maximo_ip=5, store=store)
+    cadastro = LimiteCadastro(maximo=2, janela=3600, store=store)
+    for _ in range(3):
+        login.falhou("Ana", "10.0.0.1", 1000)
+    cadastro.criou("10.0.0.2", 1000)
+    cadastro.criou("10.0.0.2", 1001)
+    store.close()
+
+    reaberto = Store(caminho)  # o servidor reiniciou
+    login = TentativasLogin(maximo=3, janela=900, maximo_ip=5, store=reaberto)
+    cadastro = LimiteCadastro(maximo=2, janela=3600, store=reaberto)
+    assert login.bloqueado("ana", "10.9.9.9", 1100)
+    assert cadastro.bloqueado("10.0.0.2", 1100)
+    assert not cadastro.bloqueado("10.0.0.3", 1100)
+    # Passada a janela, libera; e as linhas vencidas saem na próxima anotação.
+    assert not login.bloqueado("ana", "", 1000 + 901)
+    login.falhou("Bia", "", 5000)
+    with reaberto._lock:
+        restantes = reaberto._db.execute(
+            "SELECT COUNT(*) FROM tentativas_acesso WHERE tipo = 'login_usuario'").fetchone()[0]
+    assert restantes == 1
+    # Login certo zera o usuário, mas não o IP.
+    login.limpar("ANA")
+    assert not login.bloqueado("ana", "", 1100)
+    reaberto.close()
+
+
+def test_limite_sem_store_continua_em_memoria():
+    from app.seguranca import TentativasLogin
+
+    login = TentativasLogin(maximo=2, janela=10)
+    login.falhou("x", "1.1.1.1", 0)
+    login.falhou("x", "1.1.1.1", 5)
+    assert login.bloqueado("X", "", 10)
+    assert not login.bloqueado("x", "", 16)
