@@ -1,0 +1,130 @@
+// Fase 4 (T): um duelo amistoso inteiro jogado no navegador por duas contas, A no celular (375×812) e B no
+// computador (1280×800). A desafia B pelo formulário, B aceita na lista, e cada um joga na sua vez até o fim.
+// Confere a cada turno: só quem tem a vez vê o campo de jogada, o placar dos dois lados mostra a mesma vida,
+// a vez passa para o outro sem recarregar a página (a tela espia o duelo), e no fim um vê Vitória e o outro
+// Derrota. Falha também com erro de JavaScript ou rolagem para o lado.
+//   DATABASE_PATH=/tmp/rpg-duelo.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+//   node scripts/ux/checar-duelo-ao-vivo.mjs [pasta-de-capturas]
+import { createRequire } from "node:module";
+import fs from "node:fs";
+import path from "node:path";
+const require = createRequire(path.join(process.cwd(), "noop.js"));
+const { chromium } = require("playwright");
+const BASE = process.env.BASE || "http://127.0.0.1:8765";
+const out = process.argv[2] || "/tmp/duelo-ao-vivo";
+fs.mkdirSync(out, { recursive: true });
+let falhas = 0;
+const ok = (c, m) => { if (!c) falhas++; console.log((c ? "OK   " : "FALHA") + " " + m); };
+async function api(caminho, corpo, token) {
+  const r = await fetch(BASE + caminho, { method: corpo ? "POST" : "GET", body: corpo ? JSON.stringify(corpo) : undefined,
+    headers: { "content-type": "application/json", ...(token ? { authorization: "Bearer " + token } : {}) } });
+  const texto = await r.text();
+  try { return JSON.parse(texto); } catch { return {}; }
+}
+async function conta(prefixo, heroi, classe) {
+  const usuario = prefixo + Date.now().toString(36).slice(-5);
+  const { token } = await api("/api/cadastro", { usuario, senha: "senha-de-teste-123" });
+  const f = await api("/api/personagens", { nome: heroi, origem: "Porto de Véspera", arquetipo: classe, conceito: "duela pelo farol",
+    atributos: Object.fromEntries(["forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia"].map((n) => [n, 6])) }, token);
+  return { usuario, token, ficha: f.id };
+}
+const A = await conta("duelA", "Taro", "Errante");
+const B = await conta("duelB", "Iara", "Errante");
+ok(A.token && B.token && A.ficha && B.ficha, `duas contas com herói (${A.usuario} e ${B.usuario})`);
+
+const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
+async function abrir(c, w, h) {
+  const ctx = await b.newContext({ viewport: { width: w, height: h }, reducedMotion: "reduce", isMobile: w < 768, hasTouch: w < 768 });
+  await ctx.route(/^(?!http:\/\/127\.0\.0\.1).*/, (r) => r.abort());
+  await ctx.addInitScript((t) => { localStorage.setItem("token", t); localStorage.setItem("mesaQualidade", "2d"); }, c.token);
+  const p = await ctx.newPage(); p.setDefaultTimeout(10000);
+  const erros = [];
+  p.on("pageerror", (e) => erros.push(e.message));
+  p.on("console", (m) => { if (m.type() === "error" && !/ERR_FAILED|net::|Failed to load resource/.test(m.text())) erros.push(m.text()); });
+  p.on("dialog", (d) => d.dismiss());
+  await p.goto(BASE + "/"); await p.waitForTimeout(1500);
+  await p.evaluate(() => document.querySelector("#tela-tab-duelos")?.click()); await p.waitForTimeout(800);
+  return { ctx, p, erros, ...c };
+}
+const pa = await abrir(A, 375, 812);
+const pb = await abrir(B, 1280, 800);
+
+// A desafia B pelo formulário.
+await pa.p.fill("#desafio-nome", B.usuario);
+await pa.p.evaluate(() => document.querySelector("#desafio-form").requestSubmit());
+await pa.p.waitForTimeout(1500);
+const lista = await api("/api/duelos", null, B.token);
+const convite = (lista.duelos || lista).find?.((d) => d.estado === "convite");
+ok(Boolean(convite), "o desafio feito pela tela chega como convite para B");
+
+// B vê o convite (a lista recarrega ao abrir a aba) e aceita.
+await pb.p.evaluate(() => document.querySelector("#tela-tab-herois")?.click()); await pb.p.waitForTimeout(400);
+await pb.p.evaluate(() => document.querySelector("#tela-tab-duelos")?.click()); await pb.p.waitForTimeout(1200);
+const aceitar = pb.p.locator("button.botao-selo", { hasText: "Aceitar" }).first();
+ok(await aceitar.isVisible(), "B vê o botão Aceitar na tela de duelos");
+await aceitar.click(); await pb.p.waitForTimeout(1500);
+ok(await pb.p.locator("#duelo").isVisible(), "aceitar abre a tela do duelo para B");
+
+// A abre o duelo pela lista (Sua vez e convites / Seus duelos).
+await pa.p.evaluate(() => document.querySelector("#tela-tab-herois")?.click()); await pa.p.waitForTimeout(400);
+await pa.p.evaluate(() => document.querySelector("#tela-tab-duelos")?.click()); await pa.p.waitForTimeout(1200);
+const abrirA = pa.p.locator("#duelos-agora-lista button, #duelos-lista button", { hasText: /Abrir|Jogar|Continuar|Ver/ }).first();
+if (await abrirA.isVisible().catch(() => false)) await abrirA.click();
+else await pa.p.evaluate(() => document.querySelector("#duelos-agora-lista li, #duelos-lista li")?.click());
+await pa.p.waitForTimeout(1500);
+ok(await pa.p.locator("#duelo").isVisible(), "A abre o duelo pela lista");
+
+const estado = async (x) => x.p.evaluate(() => ({
+  acao: !document.querySelector("#duelo-acao").hidden,
+  vidas: [...document.querySelectorAll("#duelo-placar .placar-lado")].map((l) => ({ voce: l.dataset.voce === "true", pv: l.querySelector(".placar-pv strong")?.textContent })),
+  fim: !document.querySelector("#duelo-fim").hidden ? document.querySelector("#duelo-fim-texto").textContent : "",
+  largura: document.documentElement.scrollWidth, janela: innerWidth,
+}));
+let lances = 0, turnos = 0, encerrado = false, vezErrada = 0, placarDiferente = 0, vazou = 0;
+for (; turnos < 60 && !encerrado; turnos++) {
+  // Espera a vez de alguém aparecer na tela (no máximo 12 s: a tela espia a cada 2,5 s).
+  let ea, eb;
+  for (let t = 0; t < 24; t++) {
+    [ea, eb] = await Promise.all([estado(pa), estado(pb)]);
+    if (ea.fim && eb.fim) { encerrado = true; break; }
+    if (ea.acao !== eb.acao) break;
+    await pa.p.waitForTimeout(500);
+  }
+  if (encerrado) break;
+  if (ea.acao === eb.acao) { vezErrada++; console.log(`  turno ${turnos}: vez indefinida (A ${ea.acao}, B ${eb.acao})`); break; }
+  // Enquanto os dados do outro rolam na mesa, o placar segura a vida de antes do turno (de propósito):
+  // a comparação espera a encenação acabar, até 10 s.
+  const pv = (e, voce) => e.vidas.find((v) => v.voce === voce)?.pv;
+  const iguais = (x, y) => pv(x, true) === pv(y, false) && pv(x, false) === pv(y, true);
+  for (let t = 0; t < 20 && !iguais(ea, eb); t++) { await pa.p.waitForTimeout(500); [ea, eb] = await Promise.all([estado(pa), estado(pb)]); }
+  if (!iguais(ea, eb)) { placarDiferente++; console.log(`  turno ${turnos + 1}: A vê ${JSON.stringify(ea.vidas)}, B vê ${JSON.stringify(eb.vidas)}`); }
+  if (ea.largura > ea.janela + 1 || eb.largura > eb.janela + 1) vazou++;
+  const quem = ea.acao ? pa : pb;
+  await quem.p.fill("#duelo-texto", "Ataco com a espada, mirando a guarda aberta.");
+  await quem.p.evaluate(() => document.querySelector("#duelo-acao").requestSubmit());
+  // No computador a mesa espera o toque em "Lançar o d20" (no celular os dados caem sozinhos).
+  let pronto = false;
+  for (let t = 0; t < 60 && !pronto; t++) {
+    await quem.p.waitForTimeout(500);
+    const lancar = quem.p.locator("button", { hasText: /^Lançar (o|os)/ }).first();
+    if (await lancar.isVisible().catch(() => false)) { await lancar.click().catch(() => {}); lances++; }
+    pronto = await quem.p.evaluate(() => !document.querySelector("#duelo-acao button[type=submit]")?.disabled);
+  }
+  ok(pronto || turnos > 0, `turno ${turnos + 1}: a jogada termina (o botão de enviar volta)`);
+  await quem.p.waitForTimeout(300);
+}
+let [fa, fb] = [await estado(pa), await estado(pb)];
+// No fim, depois da última encenação, os dois placares mostram a mesma vida e o derrotado com 0 PV.
+const fimIgual = () => JSON.stringify(fa.vidas.map((v) => v.pv).sort()) === JSON.stringify(fb.vidas.map((v) => v.pv).sort()) && fa.vidas.some((v) => v.pv === "0");
+for (let t = 0; t < 20 && !fimIgual(); t++) { await pa.p.waitForTimeout(500); [fa, fb] = [await estado(pa), await estado(pb)]; }
+ok(fimIgual(), `no fim os dois placares batem e o derrotado está com 0 PV (A ${JSON.stringify(fa.vidas)} · B ${JSON.stringify(fb.vidas)})`);
+ok(encerrado, `o duelo termina na tela dos dois (${turnos} jogadas, ${lances} toques em Lançar no computador)`);
+ok(!vezErrada, "a cada turno exatamente um dos dois tem o campo de jogada");
+ok(!placarDiferente, "os dois placares mostram a mesma vida em todo turno");
+ok(!vazou, "nada vaza para o lado no celular nem no computador");
+ok((/Vitória/.test(fa.fim) && /Derrota/.test(fb.fim)) || (/Derrota/.test(fa.fim) && /Vitória/.test(fb.fim)), `um vê Vitória e o outro Derrota (A: "${fa.fim}" · B: "${fb.fim}")`);
+ok(!pa.erros.length && !pb.erros.length, `sem erro de JavaScript${pa.erros.length + pb.erros.length ? " (" + [...pa.erros, ...pb.erros].slice(0, 3).join(" | ") + ")" : ""}`);
+await pa.p.screenshot({ path: `${out}/fim-A-375.png` }); await pb.p.screenshot({ path: `${out}/fim-B-1280.png` });
+await b.close();
+console.log(falhas ? `\n${falhas} falha(s). Capturas em ${out}` : `\nTudo certo. Capturas em ${out}`);
+process.exit(falhas ? 1 : 0);

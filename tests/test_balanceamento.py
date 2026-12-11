@@ -57,3 +57,11 @@ def test_o_ci_roda_os_testes_de_tela():
     assert "RPG_LLM_FAKE=1" in job and "node scripts/ux/checar-ci.mjs" in job and "--prefix /tmp/pw" in job
     script = (RAIZ / "scripts" / "ux" / "checar-ci.mjs").read_text(encoding="utf-8")
     assert "[[375, 812], [1280, 800]]" in script and '["light", "dark"]' in script
+
+
+def test_o_ci_joga_um_duelo_ao_vivo():
+    """Fase 4 (T): duas contas jogam um duelo inteiro; abrir a aba Duelos confere os convites na hora."""
+    ci = (RAIZ / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    assert "node scripts/ux/checar-duelo-ao-vivo.mjs" in ci
+    duelos = (RAIZ / "static" / "duelos.js").read_text(encoding="utf-8")
+    assert 'document.querySelector("#tela-tab-duelos")?.addEventListener("click"' in duelos
