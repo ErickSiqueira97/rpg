@@ -152,6 +152,7 @@ Alvo proporcional aos níveis que cada rank cobre (E 1–2, D 3–4, C 5–7, B 
 - [x] F: Docker sem root (usuário `rpg`, dono só de `/app/persist`), HEALTHCHECK em `/api/saude` com o Python da imagem, `.dockerignore` revisado e `HEAD /` e `HEAD /api/saude` com 200 — PR #147.
 - [x] G: README com o mapa do código, o Pix e a segurança (sem a branch antiga); `RELATORIO-AJUSTES.md` e `AUDITORIA.md` em `docs/historico/`; `docs/arquitetura.md` com o caminho de um turno — PR #148.
 - [x] H: turnos solo e narrações de reserva por dia (`app/metricas_narracao.py`, contados na rota do turno, sem mexer no narrador), com gráfico e tabela dos últimos 14 dias na aba Narrador do painel ADM — PR #149.
+- [x] I: o painel ADM sem `<style>` na página (`static/admin.css`) e o `arte.js` pintando ícones pelo CSSOM, para o CSP bloqueando não quebrar nada; teste que barra estilo e script embutidos — PR #150.
 - [ ] Proteger o main: merge só com o CI verde.
 
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
