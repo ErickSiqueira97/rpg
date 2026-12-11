@@ -1,0 +1,82 @@
+// Fase 4 (S): testes de tela do CI. Em 375×812 e 1280×800, nos temas claro e escuro, abre login, Heróis,
+// Tela do Herói (Mochila), Saga, Duelos, Loja e a mesa de uma saga começada, e falha se:
+//   - a página der erro de JavaScript ou erro no console (fora os pedidos externos, que ficam bloqueados);
+//   - algo vazar para o lado (rolagem horizontal);
+//   - a tela esperada não aparecer.
+// Servidor local, modo falso (nenhum turno de IA real) e banco temporário:
+//   DATABASE_PATH=/tmp/rpg-ci.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
+//   node scripts/ux/checar-ci.mjs [pasta-de-capturas]
+import { createRequire } from "node:module";
+import fs from "node:fs";
+import path from "node:path";
+const require = createRequire(path.join(process.cwd(), "noop.js"));
+const { chromium } = require("playwright");
+const BASE = process.env.BASE || "http://127.0.0.1:8765";
+const out = process.argv[2] || "/tmp/telas-ci";
+fs.mkdirSync(out, { recursive: true });
+
+let falhas = 0;
+const ok = (c, m) => { if (!c) falhas++; console.log((c ? "OK   " : "FALHA") + " " + m); };
+async function api(caminho, corpo, token) {
+  const r = await fetch(BASE + caminho, { method: corpo ? "POST" : "GET", body: corpo ? JSON.stringify(corpo) : undefined,
+    headers: { "content-type": "application/json", ...(token ? { authorization: "Bearer " + token } : {}) } });
+  const texto = await r.text();
+  try { return JSON.parse(texto); } catch { return {}; }
+}
+
+const usuario = "telasci" + Date.now().toString(36);
+const { token } = await api("/api/cadastro", { usuario, senha: "senha-de-teste-123" });
+const ficha = await api("/api/personagens", { nome: "Taro", origem: "Porto de Véspera", arquetipo: "Errante", conceito: "procura o farol",
+  atributos: Object.fromEntries(["forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia"].map((n) => [n, 6])) }, token);
+const saga = await api("/api/sagas", { personagemId: ficha.id }, token);
+await api(`/api/sagas/${saga.id}/turnos`, { abertura: true }, token);
+await api(`/api/sagas/${saga.id}/turnos`, { texto: "Olho em volta do cais." }, token);
+ok(Boolean(token && ficha.id && saga.id), `semente: conta, herói e saga (${saga.id || "sem saga"})`);
+
+const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
+for (const [w, h] of [[375, 812], [1280, 800]]) for (const tema of ["light", "dark"]) {
+  const tag = `${w}-${tema}`;
+  const abrir = async (tok) => {
+    const ctx = await b.newContext({ viewport: { width: w, height: h }, colorScheme: tema, reducedMotion: "reduce", isMobile: w < 768, hasTouch: w < 768 });
+    await ctx.route(/^(?!http:\/\/127\.0\.0\.1).*/, (r) => r.abort());
+    await ctx.addInitScript((t) => { if (t) localStorage.setItem("token", t); localStorage.setItem("mesaQualidade", "2d"); }, tok || "");
+    const p = await ctx.newPage(); p.setDefaultTimeout(8000);
+    const erros = [];
+    p.on("pageerror", (e) => erros.push(e.message));
+    p.on("console", (m) => { if (m.type() === "error" && !/ERR_FAILED|net::|Failed to load resource/.test(m.text())) erros.push(m.text()); });
+    await p.goto(BASE + "/"); await p.waitForTimeout(1500);
+    return { ctx, p, erros };
+  };
+  const tela = async (p, erros, nome, seletor) => {
+    await p.waitForTimeout(600);
+    const m = await p.evaluate((sel) => ({
+      visivel: !sel || [...document.querySelectorAll(sel)].some((e) => e.checkVisibility()),
+      largura: document.documentElement.scrollWidth, janela: innerWidth,
+    }), seletor);
+    ok(m.visivel, `${tag} ${nome}: ${seletor} aparece`);
+    ok(m.largura <= m.janela + 1, `${tag} ${nome}: nada vaza para o lado (${m.largura} ≤ ${m.janela})`);
+    ok(!erros.length, `${tag} ${nome}: sem erro de JavaScript${erros.length ? " (" + erros.slice(0, 3).join(" | ") + ")" : ""}`);
+    erros.length = 0;
+    await p.screenshot({ path: `${out}/${nome.replace(/\W+/g, "-")}-${tag}.png` });
+  };
+  { const { ctx, p, erros } = await abrir(null); await tela(p, erros, "login", "#auth"); await ctx.close(); }
+  const { ctx, p, erros } = await abrir(token);
+  const aba = async (t) => { await p.evaluate((t) => document.querySelector("#tela-tab-" + t)?.click(), t); };
+  await aba("herois"); await tela(p, erros, "herois", "#lobby");
+  await p.evaluate(() => window.rpgAbrirTelaHeroi && window.rpgAbrirTelaHeroi(true));
+  await p.evaluate(() => document.querySelector("#hub-tab-mochila")?.click());
+  await tela(p, erros, "mochila", "#hub");
+  await p.evaluate(() => window.rpgAbrirTelaHeroi && window.rpgAbrirTelaHeroi(false));
+  await aba("saga"); await tela(p, erros, "saga", "#tela-saga");
+  await aba("duelos"); await tela(p, erros, "duelos", "#tela-duelos");
+  await p.evaluate(() => document.querySelector("#abrir-loja")?.click()); await tela(p, erros, "loja", "#loja-dialog");
+  await ctx.close();
+  const m = await abrir(token);
+  await m.p.evaluate(() => [...document.querySelectorAll("button, a")].find((e) => /Continuar/.test(e.textContent) && e.checkVisibility())?.click());
+  await m.p.waitForTimeout(1200);
+  await tela(m.p, m.erros, "mesa", "#jogo");
+  await m.ctx.close();
+}
+await b.close();
+console.log(falhas ? `\n${falhas} falha(s). Capturas em ${out}` : `\nTudo certo. Capturas em ${out}`);
+process.exit(falhas ? 1 : 0);

@@ -48,3 +48,12 @@ def test_a_base_cobre_todas_as_classes_racas_e_ranks():
 def test_o_ci_roda_o_balanceamento():
     ci = (RAIZ / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     assert "python scripts/balanceamento.py" in ci
+
+
+def test_o_ci_roda_os_testes_de_tela():
+    """Fase 4 (S): o job do Playwright sobe o servidor em modo falso e roda scripts/ux/checar-ci.mjs."""
+    ci = (RAIZ / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    job = ci.split("  telas:\n", 1)[1].split("\n  lint:\n", 1)[0]
+    assert "RPG_LLM_FAKE=1" in job and "node scripts/ux/checar-ci.mjs" in job and "--prefix /tmp/pw" in job
+    script = (RAIZ / "scripts" / "ux" / "checar-ci.mjs").read_text(encoding="utf-8")
+    assert "[[375, 812], [1280, 800]]" in script and '["light", "dark"]' in script
