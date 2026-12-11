@@ -11,6 +11,8 @@ a URL continua a mesma e o cache vale.
 - Referência absoluta (`/static/x.js?v=1`) ou relativa (`./x.js?v=1`, `mesa/x.css?v=2`) ao arquivo.
 - Arquivo que não existe fica como está. Nada é gravado em disco: o cálculo fica em memória e é refeito
   quando o arquivo muda (data de modificação e tamanho), então cada deploy gera as versões sozinho.
+- Com ``minificar`` (``RPG_MINIFICAR=1``, padrão em produção), JS e CSS saem minificados (rjsmin e rcssmin,
+  sem build e sem npm). A versão vem do arquivo já minificado. ``static/vendor/`` e ``*.min.*`` saem como estão.
 """
 
 from __future__ import annotations
@@ -20,6 +22,8 @@ import os
 import re
 from pathlib import Path
 
+import rcssmin
+import rjsmin
 from starlette.datastructures import Headers
 
 TEXTO = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
@@ -30,9 +34,22 @@ _REF = re.compile(
 )
 
 
+def minificado(arquivo: Path, texto: str) -> str:
+    """JS ou CSS sem comentários e espaços sobrando. O resto (e o que já vem minificado) sai igual."""
+    if "vendor" in arquivo.parts or ".min." in arquivo.name:
+        return texto
+    sufixo = arquivo.suffix.lower()
+    if sufixo in {".js", ".mjs"}:
+        return rjsmin.jsmin(texto)
+    if sufixo == ".css":
+        return rcssmin.cssmin(texto)
+    return texto
+
+
 class Versoes:
-    def __init__(self, raiz: str | os.PathLike = "static") -> None:
+    def __init__(self, raiz: str | os.PathLike = "static", minificar: bool = False) -> None:
         self.raiz = Path(raiz).resolve()
+        self.minificar = minificar
         self._cache: dict[str, tuple[dict, bytes, str]] = {}
 
     def _arquivo(self, caminho: str, base: Path) -> Path | None:
@@ -86,7 +103,10 @@ class Versoes:
                 deps.update(sub)
                 return f"{m.group('antes')}{m.group('caminho')}?v={versao}"
 
-            saida = _REF.sub(trocar, texto).encode("utf-8")
+            texto = _REF.sub(trocar, texto)
+            if self.minificar:
+                texto = minificado(arquivo, texto)
+            saida = texto.encode("utf-8")
         versao = hashlib.sha256(saida).hexdigest()[:10]
         self._cache[chave] = (deps, saida, versao)
         return saida, versao, deps
@@ -104,9 +124,9 @@ class EstaticosVersionados:
     Só intercepta arquivos de texto que de fato têm alguma referência versionada; o resto segue para o
     StaticFiles de sempre. ETag = versão do arquivo (304 quando o navegador já tem)."""
 
-    def __init__(self, app, raiz: str = "static") -> None:
+    def __init__(self, app, raiz: str = "static", minificar: bool = False) -> None:
         self.app = app
-        self.versoes = Versoes(raiz)
+        self.versoes = Versoes(raiz, minificar)
 
     async def __call__(self, scope, receive, send):
         path = scope.get("path", "") if scope["type"] == "http" else ""
