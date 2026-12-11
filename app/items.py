@@ -436,6 +436,8 @@ _LENDARIOS = {"lamina_primeiro_rasgo": ("lendario", "Forjada quando a primeira f
 _HISTORIA_SAGAS = {
     "gibao_borrao": ("raro", "Gibão costurado na Borra com linha embebida em tinta: o contorno de quem o veste borra no "
                              "escuro. Vantagem em Furtividade; ninguém leva a sério um vulto borrado (desvantagem em Intimidação)."),
+    "lasca_brasa": ("raro", "Lasca da Brasa que Não Esfria, presa num engaste de ferro da Casa dos Herdeiros. Quem a "
+                            "leva não sente o frio (resistência a frio), mas o peito brilha no escuro (desvantagem em Furtividade)."),
     "moldura_prende": ("raro", "Moldura de bolso do Ateliê do Ouvinte, presa a uma corrente. Quem a usa no pescoço mente "
                                "com a cara de um retrato (vantagem em Enganação), mas ela não solta mais e, a cada rodada "
                                "de combate, bebe um pouco da sua cor."),

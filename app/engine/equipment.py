@@ -288,6 +288,18 @@ _CONJUNTO_VESTES_CHAMADO = [
         "Manto de caçador sem rank, com três linhas riscadas bordadas no forro, uma por tarefa do dia.", "", [_salv("essencia")]),
 ]
 EQUIPMENT.update({peca["id"]: peca for peca in _CONJUNTO_VESTES_CHAMADO})
+# Avental da Têmpera (Os Herdeiros do Inverno Parado): uma peça por ato, do III ao VI.
+_CONJUNTO_AVENTAL_TEMPERA = [
+    _pc("touca_tempera", "a touca da têmpera", "cabeca", "avental_tempera",
+        "Touca de couro de herdeiro, chamuscada na aba: a marca da bigorna esquenta perto de metal mal forjado.", "", [_per("investigacao")]),
+    _pc("luvas_tempera", "as luvas da têmpera", "maos", "avental_tempera",
+        "Luvas grossas de forja que seguram ferro em brasa e gelo do Vale Parado sem queimar.", "", [_per("atletismo")]),
+    _pc("botas_tempera", "as botas da têmpera", "pes", "avental_tempera",
+        "Botas com cravos de rebite na sola: não escorregam na Ponte de Gelo.", "", [_per("sobrevivencia")]),
+    _pc("avental_tempera_peca", "o avental da têmpera", "manto", "avental_tempera",
+        "Avental de herdeiro da Casa, com a bigorna da linhagem bordada a fio de cobre no peito.", "", [_salv("vigor")]),
+]
+EQUIPMENT.update({peca["id"]: peca for peca in _CONJUNTO_AVENTAL_TEMPERA})
 # Arnês do Fio Rubro (A Coroa de Ferrugem): uma peça por ato, do III ao VI.
 _CONJUNTO_ARNES_FIO_RUBRO = [
     _pc("elmo_fio_rubro", "o elmo do fio rubro", "cabeca", "arnes_fio_rubro",
@@ -306,6 +318,10 @@ EQUIPMENT.update({
                      "caBase": 11, "agiMax": None, "forcaMin": 0,
                      "efeitos": [{"tipo": "vantagem_pericia", "pericia": "furtividade"},
                                  {"tipo": "desvantagem_pericia", "pericia": "intimidacao"}]},
+    # Os Herdeiros do Inverno Parado, Ato VI: uma lasca da Brasa. Protege do frio, mas brilha no escuro.
+    "lasca_brasa": {"id": "lasca_brasa", "nome": "a Lasca da Brasa que Não Esfria", "slot": "acessorio",
+                    "efeitos": [{"tipo": "resistencia", "dano": "frio"},
+                                {"tipo": "desvantagem_pericia", "pericia": "furtividade"}]},
     # A Cidade Sem Retrato, Ato V: o item amaldiçoado com preço. Só pesa em quem o veste.
     "moldura_prende": {"id": "moldura_prende", "nome": "a Moldura que Prende", "slot": "acessorio",
                        "efeitos": [{"tipo": "vantagem_pericia", "pericia": "enganacao"}, {"tipo": "maldicao", "custo_pv": 1}]},
@@ -372,6 +388,10 @@ CONJUNTOS = {
                      "soHistoria": True,
                      "descricao": "Roupas de quem fecha fendas sem rank: a voz das tarefas fala mais baixo, e as portas abrem mais perto.",
                      "bonus": {2: [_salv("percepcao")], 4: [_resist("necrotico"), _vant("percepcao")]}},
+    "avental_tempera": {"id": "avental_tempera", "pensadoPara": ["sentinela", "espadachim"], "nome": "Avental da Têmpera", "raridade": "raro",
+                     "soHistoria": True,
+                     "descricao": "Roupas de herdeiro da Casa: o frio do Vale Parado demora a entrar, e o metal fala com quem as veste.",
+                     "bonus": {2: [_salv("vigor")], 4: [_resist("frio"), _vant("investigacao")]}},
     "traje_vidro_soprado": {"id": "traje_vidro_soprado", "pensadoPara": ["sombra", "desperto"], "nome": "Traje de Vidro Soprado", "raridade": "epico",
                      "soHistoria": True,
                      "descricao": "Roupas dos Errantes, com contas de vidro de tempo: quem as veste nunca chega atrasado.",
