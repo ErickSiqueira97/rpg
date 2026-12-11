@@ -283,6 +283,9 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin, AdminStoreMi
                 self._db.execute(f"ALTER TABLE bestiario ADD COLUMN {coluna} INTEGER NOT NULL DEFAULT 0")
         self._db.execute("""CREATE TABLE IF NOT EXISTS bestiario_lutas (
             user_id TEXT NOT NULL, luta TEXT NOT NULL, PRIMARY KEY (user_id, luta))""")
+        self._db.execute("""CREATE TABLE IF NOT EXISTS bestiario_premios (
+            user_id TEXT NOT NULL, premio TEXT NOT NULL, personagem_id TEXT NOT NULL, em INTEGER NOT NULL,
+            PRIMARY KEY (user_id, premio))""")
         character_columns = {row[1] for row in self._db.execute("PRAGMA table_info(characters)")}
         if "sheet_json" not in character_columns:
             self._db.execute("ALTER TABLE characters ADD COLUMN sheet_json TEXT")
@@ -1340,6 +1343,32 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin, AdminStoreMi
 
         with self._lock:
             return visao(self._db, user_id)
+
+    def bestiario_por_tipo(self, user_id: str) -> dict[str, int]:
+        from app.bestiario import estudadas_por_tipo
+
+        with self._lock:
+            return estudadas_por_tipo(self._db, user_id)
+
+    def resgatar_mundo_do_bestiario(self, user_id: str, character_id: str, mundo: str, now: int) -> str | None:
+        """Prêmio fixo de mundo completo: marca o resgate e põe o material na mochila, na mesma transação."""
+        from app.bestiario import resgatar_mundo
+        from app.items import ITEMS
+
+        with self.transaction() as db:
+            row = db.execute("SELECT satchel_json FROM characters WHERE id = ? AND user_id = ?",
+                             (character_id, user_id)).fetchone()
+            if row is None:
+                return None
+            material = resgatar_mundo(db, user_id, mundo, character_id, now)
+            if material is None:
+                return None
+            satchel = json.loads(row["satchel_json"]) if row["satchel_json"] else {}
+            satchel = dict(satchel) if isinstance(satchel, dict) else {}
+            satchel["inventario"] = list(satchel.get("inventario") or []) + [ITEMS[material]["nome"]]
+            db.execute("UPDATE characters SET satchel_json = ? WHERE id = ? AND user_id = ?",
+                       (json.dumps(satchel, ensure_ascii=False), character_id, user_id))
+            return ITEMS[material]["nome"]
 
     def save_roll(self, saga_id: str, turn_key: str, payload: dict) -> None:
         with self._lock:

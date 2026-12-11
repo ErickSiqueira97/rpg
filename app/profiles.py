@@ -31,6 +31,15 @@ from fastapi.responses import JSONResponse
 from app.pvp import DuelError, DuelService, division_name
 
 # (id, título, descrição, raridade, métrica, alvo)
+def _titulos_do_bestiario() -> tuple:
+    from app.bestiario import TITULOS, total_por_tipo
+
+    totais = total_por_tipo()
+    return tuple((f"bestiario_{tipo}", titulo, f"Estudar todas as criaturas do tipo {tipo.replace('_', '-')} no bestiário.",
+                  "EPICA" if totais[tipo] >= 5 else "RARA", f"bestiario_{tipo}", totais[tipo])
+                 for tipo, titulo in TITULOS.items() if totais.get(tipo))
+
+
 ACHIEVEMENTS = (
     ("primeira_missao", "Primeiro Chamado", "Concluir uma missão.", "NORMAL", "missoes", 1),
     ("tres_missoes", "Veterano de Véspera", "Concluir três missões.", "RARA", "missoes", 3),
@@ -46,6 +55,8 @@ ACHIEVEMENTS = (
     ("nivel10", "Lenda Viva", "Levar um personagem ao nível 10.", "EPICA", "nivel", 10),
     ("dias7", "Constância", "Jogar sete dias seguidos.", "RARA", "dias", 7),
     ("dias30", "Devoção", "Jogar trinta dias seguidos.", "LENDARIA", "dias", 30),
+    # Bestiário 2 (Fase 3): estudar todas as criaturas de um tipo dá o título daquele tipo.
+    *_titulos_do_bestiario(),
 )
 FRAMES = ("simples", "ouro", "carmim")
 BIO_MAX = 160
@@ -135,6 +146,7 @@ class ProfileService:
             "nivel": max(levels or [1]),
             "dias": best_streak,
             "dias_atual": current_streak,
+            **{f"bestiario_{tipo}": n for tipo, n in self.store.bestiario_por_tipo(user_id).items()},
         }
 
     # ----------------------------------------------------------- conquistas

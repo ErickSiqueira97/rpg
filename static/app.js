@@ -21,6 +21,7 @@ let itemInicialEscolha = "";
 let referenciaFicha = null;
 let referenciaConteudo = null;
 let cidadePersonagemId = "";
+let combateEmCurso = false;
 let cidadeData = null;
 let missoesCatalogo = null;
 let fichasAtuais = [];
@@ -6006,6 +6007,16 @@ function atualizarCena(mundo, resumo) {
   combate.replaceChildren();
   const inimigos = inimigosEmCombate(mundo);
   combate.hidden = !inimigos.length;
+  // Bestiário 2: ao começar um combate guarda o retrato das etapas; ao terminar, avisa o que entrou ou subiu.
+  if (window.rpgBestiario) {
+    const emCombate = inimigos.length > 0;
+    if (emCombate && !combateEmCurso) {
+      document.querySelector("#bestiario-novidade").hidden = true;
+      rpgBestiario.verificarNovas(null);
+    }
+    if (!emCombate && combateEmCurso) rpgBestiario.verificarNovas(document.querySelector("#bestiario-novidade"));
+    combateEmCurso = emCombate;
+  }
   if (inimigos.length) {
     const titulo = document.createElement("p");
     titulo.className = "cena-combate-titulo";

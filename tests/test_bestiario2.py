@@ -178,3 +178,118 @@ def test_olho_de_mestre_marca_a_leitura_so_quando_acerta():
     trecho = fonte[fonte.index('enemy["lido"] = True'):]
     assert trecho.index("if total < dc") < trecho.index('enemy["lidoOk"] = True')
     assert 'living[0]["lidoOk"] = True' in fonte
+
+
+# ---------------------------------------------------------------- parte B: sombras, coleção, prêmios e tela
+
+def test_sombra_do_pastor_guarda_o_id_da_criatura():
+    from tests.test_sombras_pastor import lobo, mundo, pastor, turno
+
+    sheet = pastor(3, sombras=[])
+    rubra = lobo("Rubra", vida=0, id="rubra")
+    res = turno("ergo a sombra da rubra", sheet, mundo(rubra, lobo("Corvo")))
+    assert res["mundo"]["aliados"][0]["criatura"] == "rubra"
+    assert res["sheet"]["sombras"] == [{"nome": "Sombra de Rubra", "origem": "Rubra", "criatura": "rubra"}]
+    assert res["sheet"]["sombrasErguidas"] == ["rubra"]
+    # O dano continua o da sombra (1d6 fixo): o bestiário só liga a origem.
+    assert res["mundo"]["aliados"][0]["dado"] == 6
+
+
+def test_filtro_de_sombras_e_colecao_na_visao():
+    db = _db()
+    db.execute("CREATE TABLE characters (user_id TEXT, sheet_json TEXT)")
+    db.execute("INSERT INTO characters VALUES (?, ?)", ("dani", json.dumps({"sombrasErguidas": ["rubra"]})))
+    bestiario.registrar(db, "dani", {"inimigos": [{"id": "rubra", "vida": 0, "vidaMax": 130, "ativo": True}]}, 1, luta="x")
+    v = bestiario.visao(db, "dani")
+    rubra = next(i for g in v["grupos"] for i in g["itens"] if i.get("id") == "rubra")
+    assert rubra["sombra"] is True
+    rasgo = next(m for m in v["mundos"] if m["mundo"] == "o Rasgo")
+    assert rasgo["vencidas"] == 1 and not rasgo["completo"] and "lore" not in rasgo
+    dragoes = next(f for f in v["familias"] if f["tipo"] == "dragao")
+    assert dragoes == {"tipo": "dragao", "total": 2, "estudadas": 0, "titulo": "Conhecedor de Dragões", "completa": False}
+
+
+def _vencer_mundo(db, uid, mundo):
+    for c in bestiario.CRIATURAS:
+        if c.mundo == mundo:
+            bestiario.registrar(db, uid, {"inimigos": [{"id": c.id, "vida": 0, "vidaMax": 9, "ativo": True}]}, 1, luta="m")
+
+
+def test_mundo_completo_da_o_material_uma_vez_so():
+    db = _db()
+    assert bestiario.resgatar_mundo(db, "eva", "o Rasgo", "p1", 1) is None  # ainda não completo
+    _vencer_mundo(db, "eva", "o Rasgo")
+    rasgo = next(m for m in bestiario.visao(db, "eva")["mundos"] if m["mundo"] == "o Rasgo")
+    assert rasgo["completo"] and rasgo["lore"] and not rasgo["resgatado"]
+    assert bestiario.resgatar_mundo(db, "eva", "o Rasgo", "p1", 2) == "po_de_vidro"
+    assert bestiario.resgatar_mundo(db, "eva", "o Rasgo", "p1", 3) is None
+    assert next(m for m in bestiario.visao(db, "eva")["mundos"] if m["mundo"] == "o Rasgo")["resgatado"]
+    assert bestiario.resgatar_mundo(db, "eva", "Mundo Nenhum", "p1", 4) is None
+
+
+def test_todo_mundo_tem_material_de_forja_e_toda_criatura_um_mundo_com_premio():
+    from app.items import ITEMS
+
+    assert all(ITEMS[material]["categoria"] == "material" for material, _lore in bestiario.MUNDOS.values())
+    assert {c.mundo for c in bestiario.CRIATURAS} <= set(bestiario.MUNDOS)
+    assert {c.tipo for c in bestiario.CRIATURAS} <= set(bestiario.TITULOS)
+    for _m, lore in bestiario.MUNDOS.values():
+        assert not termos_proibidos(lore)
+    for titulo in bestiario.TITULOS.values():
+        assert not termos_proibidos(titulo)
+
+
+def test_titulos_do_bestiario_viram_conquistas():
+    from app.profiles import ACHIEVEMENTS
+
+    por_id = {a[0]: a for a in ACHIEVEMENTS}
+    totais = bestiario.total_por_tipo()
+    for tipo, total in totais.items():
+        chave = f"bestiario_{tipo}"
+        assert por_id[chave][1] == bestiario.TITULOS[tipo] and por_id[chave][4] == chave and por_id[chave][5] == total
+
+
+async def _conta(client, usuario):
+    token = (await client.post("/api/cadastro", json={"usuario": usuario, "senha": "segredo1"})).json()["token"]
+    h = {"Authorization": f"Bearer {token}"}
+    ficha = {"nome": "Lia", "origem": "Vale", "arquetipo": "Errante", "conceito": "",
+             "atributos": {n: 6 for n in ("forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia")}}
+    pid = (await client.post("/api/personagens", headers=h, json=ficha)).json()["id"]
+    return h, pid
+
+
+async def test_endpoint_do_premio_de_mundo(tmp_path):
+    import httpx
+
+    from app.config import Settings
+    from app.factory import create_app
+
+    app = create_app(Settings(database_path=str(tmp_path / "rpg.sqlite"), fake=True, moderation="off"))
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+        h, pid = await _conta(client, "premio_b")
+        url = "/api/bestiario/mundos/recompensa"
+        r = await client.post(url, headers=h, json={"mundo": "o Rasgo", "personagemId": pid})
+        assert r.status_code == 409
+        store = app.state.store
+        uid = store._db.execute("SELECT user_id FROM characters WHERE id = ?", (pid,)).fetchone()[0]
+        with store._lock, store._db:
+            _vencer_mundo(store._db, uid, "o Rasgo")
+        r = await client.post(url, headers=h, json={"mundo": "o Rasgo", "personagemId": pid})
+        assert r.status_code == 200 and r.json()["item"] == "Pó de Vidro do Rasgo"
+        mochila = json.loads(store._db.execute("SELECT satchel_json FROM characters WHERE id = ?", (pid,)).fetchone()[0])
+        assert mochila["inventario"].count("Pó de Vidro do Rasgo") == 1
+        assert (await client.post(url, headers=h, json={"mundo": "o Rasgo", "personagemId": pid})).status_code == 409
+        assert (await client.post(url, headers=h, json={"mundo": "o Rasgo", "personagemId": "outro"})).status_code == 404
+        assert (await client.post(url, json={"mundo": "o Rasgo", "personagemId": pid})).status_code == 401
+    app.state.store.close()
+
+
+def test_tela_tem_filtros_colecao_e_aviso():
+    js = (RAIZ / "static" / "bestiario.js").read_text(encoding="utf-8")
+    app_js = (RAIZ / "static" / "app.js").read_text(encoding="utf-8")
+    html = (RAIZ / "static" / "index.html").read_text(encoding="utf-8")
+    for trecho in ('["mundo", "Mundo"]', '["rank", "Rank"]', '["tipo", "Tipo"]', '"Sombras"', "Coleção e prêmios",
+                   "/api/bestiario/mundos/recompensa", "Nova entrada no bestiário", "SELO_ETAPA"):
+        assert trecho in js, trecho
+    assert 'id="bestiario-novidade"' in html
+    assert "rpgBestiario.verificarNovas(" in app_js
