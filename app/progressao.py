@@ -13,7 +13,7 @@ Tudo é do servidor: o narrador só recebe o número final para contar a cena.
 
 from __future__ import annotations
 
-from app.guilda import RANKS, rank_de_roteiro, rank_por_nivel
+from app.guilda import RANKS, rank_de_roteiro, rank_por_nivel  # noqa: F401 (app/grupo.py importa daqui)
 
 # XP de um contrato (missão curta) concluído, por rank da missão.
 XP_POR_RANK = {"E": 300, "D": 800, "C": 1800, "B": 3400, "A": 4700, "S": 7200}

@@ -19,7 +19,6 @@ import uuid
 from app.engine import antimagia
 from app.engine.combat import weapon_profile
 from app.engine.duel import _hp, profile_from_character
-from app.engine.math import modifier
 from app.engine.resolve import _character_resistances, format_locked, parse_intent, resolve_action
 from app.engine.rng import roll_die, roller
 from app.engine.sheet import armor_class, recompute_pe
