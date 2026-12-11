@@ -69,7 +69,7 @@ from app.catalog import (
     resolve_quero,
 )
 from app.engine.dados import montar_pedido
-from app.engine.rng import registrar_dados
+from app.engine.rng import definir_segredo, registrar_dados
 from app.engine.duel import archetype_profile, fight, profile_from_character
 from app.engine.equipment import entregar_pocao_inicial, equipment_details, equip_item, grant_starting_kit, unequip_item
 from app.engine.sheet import (
@@ -189,6 +189,10 @@ def create_app(
 ) -> FastAPI:
     settings = settings or load_settings()
     clock = now or (lambda: int(time.time()))
+    definir_segredo(settings.semente_segredo)
+    if not settings.semente_segredo and not settings.fake:
+        logging.getLogger("uvicorn.error").warning(
+            "RPG_SEMENTE_SEGREDO vazio: os dados podem ser previstos pelo jogador. Defina um segredo no .env.")
     store = Store(settings.database_path)
     store.session_ttl = settings.session_ttl_days * 86400
     store.session_clock = clock
