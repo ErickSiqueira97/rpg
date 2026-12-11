@@ -7,12 +7,13 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parents[1]
 STATIC = RAIZ / "static"
 GRAVURA = (STATIC / "gravura.css").read_text(encoding="utf-8")
+TOKENS = (STATIC / "styles.css").read_text(encoding="utf-8")  # camada única de tokens (Fase 3, P)
 UX = (STATIC / "ux.css").read_text(encoding="utf-8")
 BLOCO = UX[UX.index("Reteste do staging (e53992b) · 03"):]
 
 
 def test_token_de_titulo_de_secao():
-    assert ":root { --fs-titulo-secao: 1.45rem; }" in GRAVURA
+    assert ":root { --fs-titulo-secao: 1.45rem; }" in TOKENS
     assert "font: 400 var(--fs-titulo-secao)/1.2 var(--titulo);" in GRAVURA
 
 

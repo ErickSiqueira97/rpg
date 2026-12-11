@@ -13,7 +13,7 @@ A Mochila da cidade e a aba Inventário da missão usam **o mesmo componente**. 
 | `app/engine/equipment.py` | Regras de equipar. Equipar num espaço ocupado **troca** numa operação só, e a peça antiga volta à mochila. `comparar` calcula o que muda (CA real, dado da arma, efeitos e bônus de conjunto). `conflito_de_maos` é a regra de duas mãos contra escudo, usada pela tela e pela ação. |
 | `app/inventory.py::painel` | Pacote único: `espacos` (os 9 do motor), `mochila` agrupada com a opção de equipar e a comparação, `grupos`, `conjuntos` e `capacidade` (`null` = sem limite). Vai em `detalhamento.inventario` na cidade e na missão. |
 | `static/inventario.js` | Componente. Expõe `window.rpgInventario.renderizar(host, {inventario, titulo, bloqueado, acoes})`. Não fala com o servidor: as ações são as rotas que o `app.js` já tem. |
-| `static/gravura.css` | Bloco "Inventário". Usa os tokens do tema (claro, escuro e tintas). |
+| `static/gravura.css` | Bloco "Inventário". Usa os tokens do tema (claro, escuro e tintas), que ficam no topo do `static/styles.css`. |
 | `tests/test_inventario_tela.py`, `tests/test_inventario_componente.py` | Testes. |
 
 ## Comportamento

@@ -1,56 +1,8 @@
 /* Direção "gravura": tinta escura sobre papel envelhecido, filetes finos,
    serifa clássica nos títulos. Vale em todas as telas: o corpo da página é o
-   papel e cada tela marcada com .gravura recebe os estilos de componente. */
-
-.gravura, body {
-  --papel: #eee2c6;
-  --papel-fundo: #e4d3ae;
-  --tinta: #2b1d12;
-  --sepia: #5a3f27;
-  --sepia-claro: #765a3d;
-  --filete: #8a6c4c;
-  --carmim: #8c1c22;
-  --carmim-tinta: #fbf1dc;
-  --ouro: #a8822a;
-  /* Ouro como texto no papel claro: o tom de sombra do latão (ART-BIBLE), 5,9:1. */
-  --ouro-texto: #6e5418;
-  /* Mítico em violeta (ART-BIBLE): épico e mítico deixam de ter a mesma cor. */
-  --mitico: #6a3a9c;
-  /* Texto secundário (datas, estados, ajuda, rodapé, placeholder): marrom escuro, nunca cinza.
-     8,7:1 no papel, 7,6:1 no papel-fundo e 6,5:1 no painel mais escuro. */
-  --tinta-suave: #4e3620;
-  --foco: #8c1c22;
-  --titulo: "IM Fell English SC", "IM Fell English", Georgia, serif;
-  --titulo-italico: "IM Fell English", Georgia, serif;
-  --texto: "EB Garamond", Garamond, Georgia, serif;
-  /* Fibras do papel: ruído em SVG, sem imagem externa. */
-  --grao: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .35  0 0 0 0 .24  0 0 0 0 .12  0 0 0 .09 0'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>");
-  color-scheme: light;
-}
-
-/* Tamanho mínimo do texto secundário: 14 px no computador, 13 px no celular. */
-:root { --fs-min: 0.875rem; }
-@media (max-width: 47.99rem) { :root { --fs-min: 0.8125rem; } }
-/* Título de seção: o "Seus heróis" da coluna dos heróis (igual em Mochila, Missão e Técnicas) e o título dos fólios. */
-:root { --fs-titulo-secao: 1.45rem; }
-
-/* Papel à luz de vela: mesmo desenho, contraste invertido para o modo escuro. */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .gravura,
-  :root:not([data-theme="light"]) body {
-    --papel: #241b12; --papel-fundo: #1b140d; --tinta: #ecdfc4; --sepia: #ccae88; --sepia-claro: #b3956f;
-    --filete: #7d6247; --carmim: #e07a7f; --carmim-tinta: #1b140d; --ouro: #cfa94a; --foco: #e07a7f;
-    --ouro-texto: #cfa94a; --mitico: #b99be6; --tinta-suave: #d4bb98;
-    color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] .gravura,
-:root[data-theme="dark"] body {
-  --papel: #241b12; --papel-fundo: #1b140d; --tinta: #ecdfc4; --sepia: #ccae88; --sepia-claro: #b3956f;
-  --filete: #7d6247; --carmim: #e07a7f; --carmim-tinta: #1b140d; --ouro: #cfa94a; --foco: #e07a7f;
-  --ouro-texto: #cfa94a; --mitico: #b99be6; --tinta-suave: #d4bb98;
-  color-scheme: dark;
-}
+   papel e cada tela marcada com .gravura recebe os estilos de componente.
+   A paleta (claro, escuro e tintas), as fontes e os tamanhos ficam na camada
+   única de tokens, no topo do styles.css. */
 
 /* A página inteira é papel. */
 body {
@@ -884,17 +836,6 @@ article.gravura h2::before { content: ""; display: inline-block; width: 0.5em; h
   #lobby .card-personagem { transition: none; }
 }
 
-/* =====================================================================
-   Tintas: cor do texto principal e dos destaques. Sépia é o padrão.
-   Todas passam WCAG AA (≥ 4,5:1) sobre o papel claro e o escuro;
-   tests/test_tintas.py confere os números.
-   ===================================================================== */
-:root[data-tinta="carmim"][data-theme="light"] body, :root[data-tinta="carmim"][data-theme="light"] .gravura { --tinta: #4a1016; --carmim: #9b1b2a; --foco: #9b1b2a; }
-:root[data-tinta="carmim"][data-theme="dark"] body, :root[data-tinta="carmim"][data-theme="dark"] .gravura { --tinta: #f2cfcb; --carmim: #f08a90; --foco: #f08a90; }
-:root[data-tinta="violeta"][data-theme="light"] body, :root[data-tinta="violeta"][data-theme="light"] .gravura { --tinta: #2a1a45; --carmim: #5e2d8c; --foco: #5e2d8c; }
-:root[data-tinta="violeta"][data-theme="dark"] body, :root[data-tinta="violeta"][data-theme="dark"] .gravura { --tinta: #e3d5f5; --carmim: #c3a0f0; --foco: #c3a0f0; }
-:root[data-tinta="rosa_antigo"][data-theme="light"] body, :root[data-tinta="rosa_antigo"][data-theme="light"] .gravura { --tinta: #46222e; --carmim: #8e3a56; --foco: #8e3a56; }
-:root[data-tinta="rosa_antigo"][data-theme="dark"] body, :root[data-tinta="rosa_antigo"][data-theme="dark"] .gravura { --tinta: #f2d6dd; --carmim: #e59ab0; --foco: #e59ab0; }
 
 /* Seletor de tinta no topo: rótulo em versalete, linha de escrita. */
 .aparencia-painel label { font: 600 var(--fs-min)/1 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--tinta-suave); }
@@ -2081,11 +2022,6 @@ body:has(#lobby:not([hidden])) { max-width: 80rem; }
    Acabamento da auditoria: tokens num conjunto só, acesso em dois modos,
    saga com progresso, avisos curtos, crédito com links, loja no celular.
    ===================================================================== */
-.gravura, body {
-  --bg: var(--papel); --surface: var(--papel); --fg: var(--tinta); --fg-forte: var(--tinta);
-  --muted: var(--sepia); --faint: var(--sepia-claro); --border: var(--filete); --border-forte: var(--filete); --linha: var(--filete);
-  --accent: var(--foco); --link: var(--carmim); --vida: var(--carmim);
-}
 #auth .auth-modos { display: flex; gap: 0.25rem; margin: 0.5rem 0 0.75rem; border-bottom: 1px solid var(--filete); }
 #auth .auth-modos [role="tab"] {
   margin: 0 0 -1px; min-height: 2.75rem; padding: 0.3rem 1rem; border: 0; border-bottom: 3px solid transparent; background: transparent;
@@ -2178,11 +2114,6 @@ dialog.loja .loja-abas::-webkit-scrollbar { display: none; }
 .gravura .loja-celula .loja-preco { padding: 0.1rem 0.45rem; border-radius: 999px; background: color-mix(in srgb, var(--ouro) 14%, transparent); }
 
 
-/* Ornamento único (docs/arte/ART-BIBLE.md): o frisão nos cabeçalhos de seção; o losango como sinal. */
-:root {
-  --marca: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 0 L10 5 L5 10 L0 5 Z'/%3E%3C/svg%3E");
-  --frisao: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 12'%3E%3Cpath d='M0 5.4h50v1.2H0zM70 5.4h50v1.2H70z'/%3E%3Cpath d='M60 1 L65 6 L60 11 L55 6 Z'/%3E%3Ccircle cx='51.5' cy='6' r='1.4'/%3E%3Ccircle cx='68.5' cy='6' r='1.4'/%3E%3C/svg%3E");
-}
 #lobby .lobby-tela > h2::after, #lobby .herois-fila > h2::after, #lobby #hub-nome::after {
   content: ""; display: block; width: 7.5rem; height: 0.7rem; margin-top: 0.35rem; background: var(--ouro);
   -webkit-mask: var(--frisao) left center / contain no-repeat; mask: var(--frisao) left center / contain no-repeat; opacity: 0.85;

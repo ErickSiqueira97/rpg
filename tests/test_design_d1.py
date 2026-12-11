@@ -137,7 +137,8 @@ def test_sugestoes_em_coluna_no_celular():
 
 def test_sistema_de_design_botoes_e_numeros():
     d1 = _secao_d1()
-    assert "--botao-altura: var(--toque)" in d1
+    # Os tokens moraram na seção D1 do ux.css até a Fase 3 (P), que os juntou na camada única do styles.css.
+    assert "--botao-altura: var(--toque)" in (RAIZ / "static" / "styles.css").read_text(encoding="utf-8")
     assert "body, .gravura, #ficha-dialog { font-variant-numeric: lining-nums; }" in d1
     assert "#lobby .card-personagem p.ficha-arquetipo { font-family: var(--texto)" in d1
     assert "#lobby .carta-acoes > .carta-acao {" in d1 and "#lobby .carta-acoes > .carta-detalhes {" in d1
