@@ -4001,6 +4001,8 @@ body:has(#lobby:not([hidden])) > .barra-superior:has(#status:not(:empty)) { flex
 /* Sobrou 1 jogador na campanha em grupo: encerrar ou continuar sozinho. */
 .grupo-sozinho:not([hidden]) { margin: 0.5rem 0 0.75rem; padding: 0.6rem 0.8rem; border: 1px solid var(--ouro, #c2a15a); border-left-width: 3px; }
 .grupo-sozinho p { margin: 0 0 0.5rem; overflow-wrap: anywhere; }
+/* Limite de turnos com narrador na mesa em grupo: o aviso do solo, sem travar os outros. */
+.grupo-limite-ia:not([hidden]) { margin: 0.2rem 0 0.5rem; padding: 0.5rem 0.7rem; border-left: 3px solid var(--ouro, #c2a15a); overflow-wrap: anywhere; }
 .grupo-sozinho .acao-botoes { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 
 /* Abrir sala de grupo: "Abrir esta sala" à vista no cartão da história escolhida, "Criar sala" sempre ao

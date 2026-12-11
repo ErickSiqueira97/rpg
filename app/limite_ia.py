@@ -3,6 +3,10 @@
 NARRADOR_TURNOS_IA_DIA (padrão 40; 0 = sem limite). Contas de teste (painel ADM) e admins ficam fora.
 Conta só o turno que de fato usou a IA e foi gravado: ação repetida, narração de reserva e turno que
 falhou não gastam. O dia é o do jogo (PLAYER_UTC_OFFSET_HOURS, meia-noite de Brasília).
+
+Mesa em grupo (app/grupo.py): cada rodada narrada com IA conta 1 turno para cada jogador que agiu nela, e a
+abertura do ato conta para o anfitrião. Quem está no limite vê o mesmo aviso (mensagem_limite), a ação dele não
+entra na rodada (nada é gasto) e a mesa segue com os outros, sem esperar por ele.
 """
 
 from __future__ import annotations

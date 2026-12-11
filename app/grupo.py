@@ -35,6 +35,7 @@ from app.engine.sheet import grant_xp, recompute_pe
 from app.engine.world import apply_satchel
 from app.grupo_historias import CampanhaGrupo, historia_por_id, historias_publicas
 from app.items import item_por_id
+from app.limite_ia import limite_do_jogador, mensagem_limite
 from app.llm import USO_DO_TURNO, NarratorUnavailable, log_narrator_failure, player_failure_text, resumo_da_ia
 from app.mesa_cosmeticos import equipada as mesa_equipada
 from app.plans import daily_limit, day_key, effective_plan, llm_route
@@ -599,6 +600,11 @@ class GrupoService:
             recusa = await self.narrator.moderator.check(texto, "input")
             if recusa:
                 raise GrupoErro(400, "moderacao", recusa)
+            # Limite diário de turnos com narrador (opção A): no limite, a ação não entra na rodada, nada é
+            # gasto e a mesa segue sem esperar este jogador (_todos_prontos o deixa de fora).
+            aviso = self._aviso_limite_ia(user.id)
+            if aviso is not None:
+                raise GrupoErro(429, "limite_ia", aviso["mensagem"])
             plano = effective_plan(user.plan, user.trial_ends_at, now, user.pro_ate)
             dia = day_key(now, self.settings.day_offset_hours)
             permitido, _usados = self.store.consume_turn(user.id, dia, daily_limit(plano, self.settings))
@@ -652,9 +658,36 @@ class GrupoService:
     def _todos_prontos(self, grupo_id: str, rodada: int) -> bool:
         mundo = json.loads(self._grupo(grupo_id)["world_json"])
         de_pe = [uid for uid in self._jogando(grupo_id) if int((mundo["grupo"]["herois"].get(uid) or {}).get("vida") or 0) > 0]
+        no_limite = {uid for uid in de_pe if self._aviso_limite_ia(uid) is not None}
         prontos = {r["user_id"] for r in self._rows("SELECT user_id FROM grupo_acoes WHERE grupo_id = ? AND round = ? AND pronto = 1",
                                                      (grupo_id, rodada))}
-        return bool(de_pe) and all(uid in prontos for uid in de_pe)
+        # Quem está no limite de turnos com narrador não trava a mesa: a rodada segue sem a ação dele.
+        prontos |= no_limite
+        return bool(prontos - no_limite) and all(uid in prontos for uid in de_pe)
+
+    # ------------------------------------------------------------------ limite de turnos com narrador
+    def _limite_ia(self, user_id: str) -> int | None:
+        """NARRADOR_TURNOS_IA_DIA para este jogador; None = sem limite (admin, conta de teste, 0)."""
+        dono = self._usuario(user_id)
+        return limite_do_jogador(self.store, self.settings, dono) if dono else None
+
+    def _aviso_limite_ia(self, user_id: str) -> dict | None:
+        """O aviso do solo (mensagem_limite) quando o jogador já usou os turnos com narrador de hoje."""
+        limite = self._limite_ia(user_id)
+        if limite is None:
+            return None
+        now = self.now()
+        if self.store.turnos_ia_do_dia(user_id, day_key(now, self.settings.day_offset_hours)) < limite:
+            return None
+        texto, reset = mensagem_limite(limite, now, self.settings.day_offset_hours)
+        return {"mensagem": texto, "limite": limite, "resetEm": reset}
+
+    def _contar_turnos_ia(self, quem: list[str]) -> None:
+        """Rodada narrada com IA: 1 turno com narrador para cada um (sem repetir; admin e teste ficam fora)."""
+        dia = day_key(self.now(), self.settings.day_offset_hours)
+        for uid in dict.fromkeys(quem):
+            if self._limite_ia(uid) is not None:
+                self.store.contar_turno_ia(uid, dia)
 
     def _jogando(self, grupo_id: str) -> list[str]:
         return [m["user_id"] for m in self._membros(grupo_id) if m["state"] == "aceito"]
@@ -679,7 +712,20 @@ class GrupoService:
         rodada = int(grupo["round"])
         acoes = [] if abertura else self._rows(
             "SELECT * FROM grupo_acoes WHERE grupo_id = ? AND round = ? AND pronto = 1", (grupo_id, rodada))
-        salvo, resultado = False, ""
+        # Marcou pronto e chegou ao limite de turnos com narrador antes da narração (jogou solo no meio): a ação
+        # sai desta rodada, sem gastar nada; a dos outros segue.
+        barradas = [a for a in acoes if self._aviso_limite_ia(a["user_id"]) is not None]
+        if barradas:
+            for a in barradas:
+                self.store.refund_turn(a["user_id"], a["turno_dia"])
+            with self.store._lock, self.db:
+                self.db.executemany("UPDATE grupo_acoes SET pronto = 0, turno_dia = '' WHERE grupo_id = ? AND round = ? AND user_id = ?",
+                                    [(grupo_id, rodada, a["user_id"]) for a in barradas])
+            acoes = [a for a in acoes if a not in barradas]
+            if not acoes:
+                self._ocupado.discard(grupo_id)
+                return ""
+        salvo, resultado, usou_ia = False, "", False
         try:
             campanha = self._campanha(grupo)
             indice = int(grupo["ato"] or 0)
@@ -773,6 +819,7 @@ class GrupoService:
                 try:
                     bruto, modelo_ia, *_ = await self.narrator._gather(rota, narracao, expect="prose")
                     dados["ia"] = {**resumo_da_ia(USO_DO_TURNO.get(), modelo_ia, rota), "rodada": rodada}
+                    usou_ia = any(e.get("motivo") == "ok" for e in (USO_DO_TURNO.get() or []))
                 finally:
                     USO_DO_TURNO.reset(uso_token)
             parsed = parse_narration(bruto)
@@ -856,6 +903,10 @@ class GrupoService:
 
                 registrar(self.db, list(fichas), mundo, now, luta=grupo_id)  # bestiário (C1): a mesa inteira viu a criatura
             salvo = True
+            if usou_ia:
+                # Limite diário de turnos com narrador (opção A): a rodada conta 1 turno para cada um que agiu
+                # nela; a abertura do ato conta para o anfitrião.
+                self._contar_turnos_ia([grupo["host_user_id"]] if abertura else [a["user_id"] for a in por_assento])
             if terminou:
                 self._recompensar(grupo_id, fichas, now, indice, campanha, ultimo=proximo is None, dados=dados)
         except NarratorUnavailable as exc:
@@ -1029,6 +1080,8 @@ class GrupoService:
                 "vida": h.get("vida"), "vidaMax": h.get("vidaMax"), "pe": h.get("pe"), "peMax": h.get("peMax"),
                 "frente": h.get("local") if frentes else None, "frenteNome": nome_frente.get(h.get("local") or "", ""),
                 "pronto": bool(acoes.get(m["user_id"]) and acoes[m["user_id"]]["pronto"]),
+                # Sem turnos com narrador hoje: a mesa não espera por ele ("Faltam" não o lista).
+                "limiteIa": grupo["state"] == "ativo" and m["state"] == "aceito" and self._aviso_limite_ia(m["user_id"]) is not None,
                 "anfitriao": m["user_id"] == grupo["host_user_id"],
                 # "Adicionar amigo" (fim da campanha e saguão): amigo, enviado, recebido, bloqueado ou vazio.
                 "relacao": self.amigos.relacao(user.id, m["user_id"]) if self.amigos is not None else "",
@@ -1073,6 +1126,8 @@ class GrupoService:
             # Sobrou só você na campanha: a tela oferece encerrar ou continuar sozinho (a mesa não trava).
             "sozinho": grupo["state"] == "ativo" and len(aceitos) == 1 and aceitos[0]["voce"],
             "sozinhoDecidido": dados.get("sozinho") == user.id,
+            # Você usou os turnos com narrador de hoje: o aviso do solo; a mesa segue sem a sua ação.
+            "limiteIa": self._aviso_limite_ia(user.id) if grupo["state"] == "ativo" else None,
             **self._saguao(user, grupo),
         }
 
