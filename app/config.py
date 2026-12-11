@@ -200,6 +200,8 @@ class Settings:
     cadastro_max_por_ip: int = 0
     # Content-Security-Policy: False só relata (Report-Only); True bloqueia.
     csp_bloquear: bool = False
+    # JS e CSS minificados ao servir (app/estaticos.py). Desligado nos testes; o .env de produção liga.
+    minificar_estaticos: bool = False
 
     @property
     def secrets(self) -> tuple[str, ...]:
@@ -331,4 +333,5 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         proxy_ips=get("RPG_PROXY_IPS", "127.0.0.1").strip() or "127.0.0.1",
         cadastro_max_por_ip=_int("CADASTRO_MAX_POR_IP", get("CADASTRO_MAX_POR_IP"), 5),
         csp_bloquear=_bool(get("RPG_CSP_BLOQUEAR")),
+        minificar_estaticos=_bool(get("RPG_MINIFICAR", "1")),
     )

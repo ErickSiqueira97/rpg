@@ -163,7 +163,8 @@ Meta: nenhum arquivo de código com mais de 1.200 linhas (fora `llm.py`, `grupo.
 - [x] M: `db.py` (1.916 para 1.142 linhas: `carteira_store`, `acervo_store`, `combate_store` e `db_esquema`, com o esquema conferido igual) e `story.py` (1.244 para 1.107: `story_progresso`) — PR #159.
 - [x] N: catraca no CI (`scripts/catraca.py`, base em `docs/catraca.json`): nenhuma função nova acima da complexidade 15 (49 já acima ficam travadas no número de hoje) e o mypy em `app/engine/` com os erros por arquivo só caindo (179 para 110 só com anotações de tipo) — PR #160.
 - [ ] N2: quebrar as funções mais complexas do motor, uma por PR: `_technique` (60), `_resolve_action` (52), `_attack` (46), `validate_narrator_patch` (43), `depois_da_acao` (42), `_source_action` (33) e `_bonus_and_sides` (32).
-- [ ] O: JS e CSS minificados na subida, duelos, grupo, amigos e bestiário sob demanda, Lighthouse em `docs/desempenho.md`.
+- [x] O: JS e CSS minificados ao servir (`RPG_MINIFICAR`, rjsmin e rcssmin): primeira tela de 371 para 273 KB gzip (CSS e JS: 250 KB); Lighthouse antes e depois em `docs/desempenho.md`; teto de 275 KB no CI — PR #161.
+- [ ] O2: tirar o bloqueio da primeira pintura (fontes do Google e CSS no `<head>`, cerca de 3 s no Lighthouse) e carregar duelos, grupo, amigos e bestiário sob demanda (mexe no `app.js`).
 - [ ] P: CSS numa camada só de tokens (`gravura.css`, `ux.css`).
 - [ ] Q: Perfil e Sair num menu da conta.
 
