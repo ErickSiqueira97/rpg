@@ -173,7 +173,7 @@ Meta: nenhum arquivo de código com mais de 1.200 linhas (fora `llm.py`, `grupo.
 Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de referência, narrador) nem gasta IA real.
 - [x] R: balanceamento por rank no CI (`scripts/balanceamento.py`): cada classe contra as outras 14 e cada raça contra o humano, no nível típico de cada rank, com taxa de vitória e dano por rodada no resumo do CI; sementes fixas e catraca em `docs/balanceamento.json` (falha se uma taxa se afastar de 50% mais de 3 pontos). Achado: na arena de treino (só arma, sem técnicas) o espadachim vence 99% no rank S e o grimorista 4%; 66 combinações fora de 35–65% — PR #164.
 - [x] S: testes de tela no CI (job `testes de tela`, `scripts/ux/checar-ci.mjs`): Playwright em 375 e 1280 px, claro e escuro, com o servidor em modo falso; login, Heróis, Mochila, Saga, Duelos, Loja e a mesa falham com erro de JavaScript, rolagem para o lado ou tela que não aparece; as capturas ficam como artefato do CI por 7 dias — PR #165.
-- [ ] T: duelo jogado ao vivo com duas contas, consertando o que aparecer.
+- [x] T: duelo jogado ao vivo com duas contas (`scripts/ux/checar-duelo-ao-vivo.mjs`, também no CI): A no celular desafia pelo formulário, B no computador aceita, e os dois jogam até o nocaute; confere a vez, o placar igual dos dois lados, o fim com Vitória e Derrota e nenhum erro. Conserto: abrir a aba Duelos agora confere a lista na hora (um convite novo levava até 1 minuto para aparecer com a página aberta) — PR #166.
 - [ ] U: N2, as funções mais complexas do motor, uma por PR.
 - [ ] V: fontes do Google sem bloquear a primeira pintura (só o `index.html`).
 
