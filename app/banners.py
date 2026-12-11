@@ -73,6 +73,9 @@ _PREVISTAS: dict[str, str] = {
     # Referências F4: As Fendas do Chamado, capa e atos (pinturas pendentes, assunto separado).
     "fendas-do-chamado": "fendas-do-chamado.webp",
     **{f"fendas-do-chamado:{n}": f"fendas-do-chamado-{n}.webp" for n in range(1, 7)},
+    # Referências F4: Os Herdeiros do Inverno Parado, capa e atos (pinturas pendentes, assunto separado).
+    "herdeiros-do-inverno-parado": "herdeiros-do-inverno-parado.webp",
+    **{f"herdeiros-do-inverno-parado:{n}": f"herdeiros-do-inverno-parado-{n}.webp" for n in range(1, 7)},
     "farol-de-vespera": "farol-de-vespera.webp",
     "livro-do-sal": "livro-do-sal.webp",
     "grupo-corvo-marinho": "grupo-corvo-marinho.webp",

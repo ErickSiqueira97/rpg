@@ -467,6 +467,15 @@
    "forma": "criatura_foge",
    "ecos": []
   },
+  "herdeiros-do-inverno-parado": {
+   "em_jogo": "A mestra da Casa dos Herdeiros trancou a própria irmã do outro lado de um forno, e o herdeiro mais brilhante vendeu a Brasa a ela.",
+   "pergunta": "Quem levou a Brasa que Não Esfria, e por que um forno apagado há vinte anos sopra neve?",
+   "virada": "A Regente do Vale Parado é irmã de Dona Ferrenha e engoliu a Brasa para não morrer de frio.",
+   "frase": "Na lasca da Brasa que ficou com você, a neve cinza derrete deixando à mostra o desenho de uma coroa quebrada, e ela aponta para o norte.",
+   "proximo": "coroa-de-ferrugem",
+   "forma": "objeto",
+   "ecos": []
+  },
   "grupo-provas-dos-novatos": {
    "em_jogo": "Nico Desgarrado ainda não respondeu à oferta do atalho, e perde sempre por pouco.",
    "pergunta": "Quem vende aos novatos um carimbo de rank que pega sem prova?",

@@ -1205,6 +1205,70 @@
    "lore": "Mora debaixo da ponte e cobra passagem em sangue.",
    "pergunta": "Por que ela deixou Nico passar?",
    "pista": "Enrola-se nas tábuas da Ponte Velha do Relento, em Véspera."
+  },
+  "lobo_de_limalha": {
+   "tipo": "besta",
+   "vulnerabilidades": [
+    "eletrico"
+   ],
+   "imunidades": [],
+   "lore": "Matilha de pó de ferro que se junta quando os fornos esfriam e se desfaz em limalha quando o fogo volta.",
+   "pergunta": "Por que os lobos de limalha só descem da montanha quando nenhum forno do Gume acende?",
+   "pista": "Cercaram a Casa dos Herdeiros, nas montanhas do Gume, na manhã em que a Brasa sumiu."
+  },
+  "corvo_de_estanho": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "trovao"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore": "Ave de lata com chave de corda nas costas, que conta tudo o que vê a alguém do outro lado do forno.",
+   "pergunta": "A quem os corvos de estanho contam o que veem, e o que eles nunca contam?",
+   "pista": "Pousam nos telhados de Valcinzel, a aldeia abandonada do Forno Velho, no Gume."
+  },
+  "estatua_de_geada": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "fogo"
+   ],
+   "imunidades": [
+    "frio"
+   ],
+   "lore": "Gente que o inverno parou no meio de um gesto. Algumas ainda piscam.",
+   "pergunta": "Quem eram as estátuas de geada antes de o inverno parar o Vale?",
+   "pista": "Enchem as ruas do Vale Parado, do outro lado do Forno Velho, no Gume."
+  },
+  "cassio_rebite": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [],
+   "imunidades": [],
+   "lore": "O herdeiro mais brilhante da Casa, que nunca se achou visto por ninguém até a Regente olhar para ele.",
+   "pergunta": "O que a Regente prometeu a Cássio que a Casa dos Herdeiros nunca lhe deu?",
+   "pista": "Espera na Ponte de Gelo do Vale Parado, de espada forjada por ele mesmo."
+  },
+  "guarda_neve_fundida": {
+   "tipo": "elemental",
+   "vulnerabilidades": [
+    "fogo"
+   ],
+   "imunidades": [
+    "frio"
+   ],
+   "lore": "Armadura moldada com a neve cinza que cai no Vale, com pedaços de calendário e sinos de um mundo que já acabou.",
+   "pergunta": "De onde vem a neve cinza de que a Regente faz os seus guardas?",
+   "pista": "Barra a porta do salão do trono no Paço Branco, no Vale Parado do Gume."
+  },
+  "albina_frieza": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [],
+   "imunidades": [
+    "frio"
+   ],
+   "lore": "Regente do Vale Parado, trancada do outro lado do forno há vinte anos, com o peito aceso por dentro.",
+   "pergunta": "Por que a Regente do Vale Parado queria a Brasa, vinte anos atrás?",
+   "pista": "Reina no Paço Branco, do outro lado do Forno Velho de Valcinzel, no Gume."
   }
  },
  "rotina": {

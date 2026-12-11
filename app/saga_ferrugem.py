@@ -18,6 +18,7 @@ from app.saga_base import Ato, Saga
 SAGA_ID = "coroa-de-ferrugem"
 _CICATRIZ = "cicatriz-do-multiverso"
 _URDUME = "cerco-de-urdume"
+_HERDEIROS = "herdeiros-do-inverno-parado"
 
 LORE = """BÍBLIA DO MESTRE — SEGREDO. Use para dar coerência; NUNCA revele ao jogador mais do que o ato permite.
 
@@ -384,6 +385,17 @@ ENTRADA_ATO_4 = (
     )},
     {"se": {"outraSaga": (_CICATRIZ, "no_alterado")}, "efeitos": (
         {"tipo": "pista", "texto": "O protagonista alterou o Nó Primordial: ele reconhece na neve o mesmo desenho de fio que mudou no Nó."},
+    )},
+    # Fio com Os Herdeiros do Inverno Parado: o Vale Parado foi o primeiro sopro desta neve.
+    {"se": {"outraSaga": (_HERDEIROS, "brasa_devolvida")}, "efeitos": (
+        {"tipo": "pista", "texto": "O protagonista já viu esta neve cinza no Vale Parado: perto de fogo de forja ela vira só água e cinza, e os sinos dentro dela calam."},
+    )},
+    {"se": {"outraSaga": (_HERDEIROS, "brasa_dividida")}, "efeitos": (
+        {"tipo": "nota", "texto": "A Regente do Vale Parado mandou, pela metade da Brasa que guardou, um recado ao protagonista: o inverno que desce o Passo é o mesmo que a parou."},
+    )},
+    {"se": {"outraSaga": (_HERDEIROS, "brasa_com_albina")}, "efeitos": (
+        {"tipo": "escalar", "inimigo": "cavaleiro_geada_futura", "vida": 4, "ataque": 0,
+         "nota": "Com o Forno Velho reaceso, os dois vales se ligaram, e a neve cinza achou um caminho mais curto até o Passo."},
     )},
 )
 

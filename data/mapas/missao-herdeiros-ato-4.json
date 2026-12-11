@@ -1,0 +1,46 @@
+{
+  "id": "missao-herdeiros-ato-4",
+  "roteiroId": "herdeiros-ato-4",
+  "lugar": "Ponte de Gelo",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Cabeceira da ponte",
+    "x": 500,
+    "y": 80,
+    "titulo": "Rio parado"
+  },
+  "objetivos": [
+    {
+      "marco": "ponteAlcancada",
+      "subtitulo": "Margem do rio parado",
+      "x": 300,
+      "y": 240,
+      "pendente": "Chegar à Ponte de Gelo"
+    },
+    {
+      "marco": "mestraDescoberta",
+      "subtitulo": "Retrato congelado",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir o que Dona Ferrenha esconde"
+    },
+    {
+      "marco": "cassioSuperado",
+      "subtitulo": "Meio da ponte",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar por Cássio Rebite"
+    },
+    {
+      "marco": "destinoDeCassio",
+      "subtitulo": "Fim da ponte",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino de Cássio"
+    }
+  ]
+}
