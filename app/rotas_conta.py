@@ -12,7 +12,7 @@ from fastapi import Request
 from fastapi.responses import JSONResponse, Response
 from app.admin import eh_admin, nome_reservado
 from app.presenca import onde_do_cliente
-from app.rotas_comum import RITMOS_MESA, TINTAS, _body, _credentials, _erro, _public_prefs, _public_user, _token, _user
+from app.rotas_comum import RITMOS_MESA, TINTAS, _body, _credentials, _erro, _public_prefs, _public_user, _token, _user, validar_voz
 
 
 def instalar(app, c) -> None:
@@ -136,16 +136,9 @@ def instalar(app, c) -> None:
             if body.get("ritmoMesa") not in RITMOS_MESA:
                 return _erro(400, "ritmoMesa", "ritmoMesa deve ser " + " ou ".join(RITMOS_MESA) + ".")
             mudancas["ritmoMesa"] = body["ritmoMesa"]
-        if "volumeMesa" in body:
-            # Som dos dados (0 a 100). Só cosmético; nada toca antes do primeiro toque na página.
-            volume = body.get("volumeMesa")
-            if isinstance(volume, bool) or not isinstance(volume, int) or not 0 <= volume <= 100:
-                return _erro(400, "volumeMesa", "volumeMesa deve ser um inteiro de 0 a 100.")
-            mudancas["volumeMesa"] = volume
-        if "somMudo" in body:
-            if not isinstance(body.get("somMudo"), bool):
-                return _erro(400, "somMudo", "somMudo deve ser true ou false.")
-            mudancas["somMudo"] = body["somMudo"]
+        erro = _som_e_voz(body, mudancas)
+        if erro is not None:
+            return erro
         if "dicasPrimeiroTurnoVistas" in body:
             # Dicas do primeiro turno dispensadas: não voltam mais nesta conta.
             if body.get("dicasPrimeiroTurnoVistas") is not True:
@@ -168,7 +161,7 @@ def instalar(app, c) -> None:
                 return _erro(400, "boasVindasFechadas", "boasVindasFechadas só aceita true.")
             mudancas["boasVindasFechadas"] = True
         if not mudancas:
-            return _erro(400, "preferencias", "Envie tinta, ritmoMesa, volumeMesa, somMudo ou pularAnimacao.")
+            return _erro(400, "preferencias", "Envie tinta, ritmoMesa, volumeMesa, somMudo, voz ou pularAnimacao.")
         return _public_prefs(store.update_user_prefs(user.id, mudancas))
 
     @app.post("/api/feedback")
@@ -202,3 +195,24 @@ def instalar(app, c) -> None:
                 })
         store.feedback_add(user.id, saga_id, tipo, texto, contexto, now)
         return {"ok": True, "mensagem": "Recebido! Obrigado por ajudar a melhorar o jogo."}
+
+
+def _som_e_voz(body: dict, mudancas: dict) -> JSONResponse | None:
+    """Som dos dados (volume e mudo) e voz do narrador: só preferência do aparelho, sem custo."""
+    if "volumeMesa" in body:
+        # Som dos dados (0 a 100). Só cosmético; nada toca antes do primeiro toque na página.
+        volume = body.get("volumeMesa")
+        if isinstance(volume, bool) or not isinstance(volume, int) or not 0 <= volume <= 100:
+            return _erro(400, "volumeMesa", "volumeMesa deve ser um inteiro de 0 a 100.")
+        mudancas["volumeMesa"] = volume
+    if "somMudo" in body:
+        if not isinstance(body.get("somMudo"), bool):
+            return _erro(400, "somMudo", "somMudo deve ser true ou false.")
+        mudancas["somMudo"] = body["somMudo"]
+    if "voz" in body:
+        # Voz do narrador: lida pelo próprio aparelho (Web Speech API); o servidor só guarda a escolha.
+        voz = validar_voz(body.get("voz"))
+        if voz is None:
+            return _erro(400, "voz", "voz deve ter ligada (true/false), voz (nome), velocidade de 0,8 a 1,3 e tom de 0,5 a 1,5.")
+        mudancas["voz"] = voz
+    return None

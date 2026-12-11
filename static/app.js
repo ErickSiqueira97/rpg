@@ -1264,6 +1264,7 @@ function mostrarJogador(jogador) {
   somMesa = { volume: Number.isInteger(prefsSom.volumeMesa) ? prefsSom.volumeMesa : 60, mudo: prefsSom.somMudo === true };
   mostrarVolumeMesa();
   import("/static/mesa/som.js").then((m) => m.configurarSom(somMesa)).catch(() => {});
+  aplicarPrefsVoz(prefsSom.voz);
   window.rpgMolduraEmUso = visualMesa.moldura || "padrao";
   document.querySelector("#abrir-loja").hidden = false;
   document.querySelector("#menu-conta").hidden = false;
@@ -1325,6 +1326,88 @@ function mostrarVolumeMesa() {
   });
   // O módulo de som espera o primeiro toque na página para liberar o áudio (regra do iOS).
   import("/static/mesa/som.js").then((m) => m.ouvirPrimeiroToque()).catch(() => {});
+})();
+// Voz do narrador (Fase 0 do plano de voz, docs/voz-do-narrador.md): a voz do próprio aparelho lê a narração.
+// Camada opcional: o módulo static/voz.js só é baixado quando a voz liga (ou ao abrir os ajustes), fica fora
+// da primeira tela, e qualquer falha nele é engolida: o turno nunca espera a voz.
+var vozPrefs = { ligada: false, voz: "", velocidade: 1, tom: 1 }; // var: mostrarJogador pode rodar antes
+var vozModulo = null;
+const VOZ_SUPORTADA = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+function carregarVoz() {
+  if (!VOZ_SUPORTADA) return Promise.reject(new Error("sem voz"));
+  vozModulo = vozModulo || import("/static/voz.js?v=1").then(async (m) => {
+    await m.iniciar({
+      prefs: vozPrefs,
+      ehMecanica: (linha) => ehLinhaMecanica(linha) || LINHA_ZONA.test(linha),
+      salvar: salvarPrefsVoz,
+      aviso: say,
+    });
+    return m;
+  });
+  return vozModulo;
+}
+// Chama o módulo só se a voz está ligada (e já pedido): rascunho, final e parar do turno.
+function voz(acao, ...args) {
+  if (!VOZ_SUPORTADA || !vozModulo) return;
+  if (acao !== "parar" && !vozPrefs.ligada) return;
+  vozModulo.then((m) => m[acao](...args)).catch(() => {});
+}
+function mostrarBotaoVoz() {
+  const botao = document.querySelector("#voz-alternar");
+  if (!botao) return;
+  botao.hidden = !VOZ_SUPORTADA;
+  botao.setAttribute("aria-pressed", String(vozPrefs.ligada));
+  botao.setAttribute("aria-label", "Voz do narrador: " + (vozPrefs.ligada ? "ligada" : "desligada"));
+}
+function aplicarPrefsVoz(prefs) {
+  vozPrefs = { ...vozPrefs, ...(prefs || {}) };
+  mostrarBotaoVoz();
+  const ajustes = document.querySelector("#voz-ajustes");
+  if (ajustes) ajustes.hidden = !VOZ_SUPORTADA;
+  if (vozPrefs.ligada) carregarVoz().then((m) => m.configurar(vozPrefs)).catch(() => {});
+  else if (vozModulo) voz("parar");
+}
+function salvarPrefsVoz(prefs) {
+  vozPrefs = { ...vozPrefs, ...prefs };
+  mostrarBotaoVoz();
+  if (!token) return;
+  api("/api/eu/preferencias", { method: "POST", body: JSON.stringify({ voz: vozPrefs }) })
+    .catch((error) => say("Não foi possível salvar a voz do narrador: " + error.message));
+}
+(function () {
+  const botao = document.querySelector("#voz-alternar");
+  mostrarBotaoVoz();
+  if (!VOZ_SUPORTADA || !botao) return;
+  // Safari só libera a fala depois de uma fala dentro de um toque: uma fala vazia aqui, no próprio clique.
+  const liberar = () => { try { speechSynthesis.speak(new SpeechSynthesisUtterance("")); } catch (erro) { /* nada */ } };
+  botao.addEventListener("click", () => {
+    const ligada = !vozPrefs.ligada;
+    if (ligada) liberar();
+    salvarPrefsVoz({ ligada });
+    if (ligada) {
+      carregarVoz().then((m) => {
+        m.configurar(vozPrefs);
+        // Ligou no meio do turno: lê a última narração já na tela.
+        const ultimo = [...document.querySelectorAll("#log .lance")].pop();
+        const falas = ultimo ? [...ultimo.querySelectorAll(".narrador")].map((p) => p.textContent).join("\n") : "";
+        if (falas) m.final(falas);
+      }).catch(() => {});
+      say("Voz do narrador ligada.");
+    } else {
+      voz("parar");
+      say("Voz do narrador desligada.");
+    }
+  });
+  // Voz já ligada no perfil: o primeiro toque na página libera a fala (regra do Safari).
+  document.addEventListener("pointerdown", () => { if (vozPrefs.ligada) liberar(); }, { once: true, capture: true });
+  // Sair da missão (Início, fim, outra tela) ou esconder a aba: a fala para na hora.
+  new MutationObserver(() => { if (jogoEl.hidden) voz("parar"); }).observe(jogoEl, { attributes: true, attributeFilter: ["hidden"] });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) voz("parar"); });
+  window.addEventListener("pagehide", () => voz("parar"));
+  // Ajustes (voz, velocidade, tom) no painel Aparência: o módulo baixa ao abrir o painel.
+  document.querySelectorAll("details.aparencia").forEach((caixa) => caixa.addEventListener("toggle", () => {
+    if (caixa.open) carregarVoz().then((m) => m.ajustes()).catch(() => {});
+  }));
 })();
 // Ritmo da rolagem (Normal/Rápido) fica salvo no perfil (vale em qualquer aparelho).
 // Só visual: os dados já vêm rolados pelo servidor.
@@ -6512,6 +6595,8 @@ async function enviarTurno(payload) {
   if (payload.texto && !payload.abertura) payload = { ...payload, idTurno: idDoEnvio(payload.texto) };
   logEl.querySelectorAll(".erro-chat").forEach((node) => node.remove());
   logEl.querySelectorAll(".lance:empty").forEach((node) => node.remove());
+  // Nova ação: a fala do turno anterior para na hora.
+  voz("parar");
   const lance = novoLance();
   lance.dataset.estado = "pendente";
   let playerNode = null;
@@ -6607,11 +6692,13 @@ async function lerEventos(response, atual, acao, contexto = {}) {
           atual.before(playerNode);
         }
         atual.textContent += data.texto || "";
+        voz("rascunho", atual.textContent);
       } else if (event === "done") {
         let fichaRefreshError = "";
         const textoFinal = data.narrativa || atual.textContent;
         mundoAtual = data.mundo || mundoAtual;
         const renderizado = renderizarNarracao(textoFinal, { semLinhaDoTeste: contexto.placarDoTeste });
+        voz("final", linhasVisiveis(String(textoFinal).split("\n"), { semLinhaDoTeste: contexto.placarDoTeste }).join("\n"));
         const consequencias = blocoConsequencias(consequenciasDoTurno(contexto.mundoAntes, data.mundo));
         atual.replaceWith(renderizado);
         if (consequencias && contexto.lance) contexto.lance.append(consequencias);
@@ -6652,11 +6739,13 @@ async function lerEventos(response, atual, acao, contexto = {}) {
         contexto.mundoAntes = data.mundo ? JSON.parse(JSON.stringify(data.mundo)) : contexto.mundoAntes;
       } else if (event === "troca" && data.rascunho) {
         // A tentativa que já escrevia falhou e o servidor tenta de novo: o rascunho some da tela.
+        voz("parar");
         atual.className = "narrando";
         atual.textContent = "O narrador perdeu o fio e recomeça";
       } else if (event === "troca") {
         atual.textContent = semEmoji(data.texto || "");
       } else if (event === "erro" || event === "cota") {
+        voz("parar");
         if (playerNode) playerNode.remove();
         if (data.codigo === "limite_ia") cotaNarradorEsgotada(data.limite);
         mostrarErro(atual, data.mensagem || "Não foi possível narrar.");
