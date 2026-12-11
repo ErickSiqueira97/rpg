@@ -10,10 +10,10 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 - **75 arcos** em `docs/referencias/arcos-*.json` (38 de anime, 19 de livros/filmes, 18 de jogos). Pela leitura dos comentários dos roteiros: **46 viraram conteúdo jogável**, 5 foram usados só em parte (um item, uma fonte, um nome), 23 nunca foram usados e 1 é ideia de sistema. O status de cada um está no `docs/referencias/mapeamento.json`.
 - **Mapeamento das referências** (`docs/referencias/mapeamento.json`, Fase 1): os 75 arcos, as obras triadas, 15 peças planejadas com universo, personagens, itens e criaturas, e a distribuição por rank "hoje x alvo". O motor não lê esse arquivo.
 - **9 sagas** de 6 atos: A Cicatriz do Multiverso, A Colmeia de Bronze, A Cidade Sem Retrato, O Cerco de Urdume, A Coroa de Ferrugem, O Herdeiro da Areia Lenta, As Seis Eras de Véspera, O Avesso da Costura e As Fendas do Chamado (PR #132).
-- **12 campanhas em grupo** (25 noites): O naufrágio do Corvo-Marinho, A Grande Contenção, O Leilão da Casa Ponteiro, A Caçada do Cervo de Vidro, O Cerco do Bastião Cinzento, O Resgate da Ré, A Escadaria das Doze Horas, A Caravana do Sono Lento, A Feira que Virou Pedra, A Serpe Debaixo da Prata, O Viveiro que Apagou o Vale e As Seis Lentes do Rasgo.
+- **13 campanhas em grupo** (27 noites): O naufrágio do Corvo-Marinho, A Grande Contenção, O Leilão da Casa Ponteiro, A Caçada do Cervo de Vidro, O Cerco do Bastião Cinzento, O Resgate da Ré, A Escadaria das Doze Horas, A Caravana do Sono Lento, A Feira que Virou Pedra, A Serpe Debaixo da Prata, O Viveiro que Apagou o Vale, As Seis Lentes do Rasgo e As Provas dos Novatos (PR #133).
 - **13 missões solo** (as 2 iniciais, 3 da Fase C6, 3 travessias e 5 da Fase C10) e **14 contratos da Guilda**.
 - **120 contratos de rotina** (4 modelos × 5 lugares × 6 ranks) e a Prova da Guilda.
-- **Bestiário com 133 entradas**: 113 criaturas montadas a partir dos roteiros (eram 32 no PR #78) e 20 espécies comuns da rotina (PR #130).
+- **Bestiário com 138 entradas**: 118 criaturas montadas a partir dos roteiros (eram 32 no PR #78) e 20 espécies comuns da rotina (PR #130).
 - **Poderes no motor:** 14 fontes de poder, 17 habilidades, as técnicas e magias dos círculos 0 a 5, os 12 itens arquetípicos e as armas do SRD 5.2 com maestria (`docs/poderes.md`).
 - **Criação livre completa** (PRs #52–#55): poderes editáveis, arma inicial por classe, arquétipos Olhos do Limiar e Quebra-Encanto, anti-magia no motor, tela de celular corrigida.
 - **Combate polido** (PR #50): ação, bônus, reação, cobertura, concentração e Inspiração Heroica.
@@ -181,7 +181,7 @@ Peças planejadas no mapeamento (Fase 4 do plano de 10/12; nomes de trabalho, no
 - [ ] Saga A "A Companhia que Bebe a Terra" (J02 + J15).
 - [ ] Saga A "O Dia em que Véspera Caiu" (A09 + L09).
 - [ ] Saga S+ "A Descida das Sete Cobranças" (A26 + L00), só com a Ascensão.
-- [ ] Campanha E "As Provas dos Novatos" (A06 + A07).
+- [x] Campanha E "As Provas dos Novatos" (A06 + A07): 2 noites no nível 2, na Guilda do Arremate e na Ponte Velha do Relento, 5 criaturas no bestiário, o Apito de Turma e o gancho para "As Fendas do Chamado", em `app/grupo_provas.py`. Faltam as 3 pinturas (capa e noites), assunto separado — PR #133.
 - [ ] Campanha C "O Festival das Academias" (L04 + A18).
 - [ ] Campanha B "A Torre das Cartas Vivas" (A02 + A28).
 - [ ] Campanha A "A Semente que Cobra" (J06 + A32).

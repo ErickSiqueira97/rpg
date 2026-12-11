@@ -1159,6 +1159,52 @@
    "lore": "Um corpo de pedra costurada com duas portas no peito: uma devolve, a outra guarda.",
    "pergunta": "O que fica preso atrás da segunda porta?",
    "pista": "Dorme no fundo da Boca do Poço, debaixo de Véspera, onde a escada desce subindo."
+  },
+  "severino_atalho": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [],
+   "imunidades": [],
+   "lore": "Examinador expulso da Guilda do Arremate por vender aprovação, que voltou oferecendo aos novatos um carimbo que pega sem prova.",
+   "pergunta": "De onde vem a tinta do carimbo que Severino vende, se a Guilda nunca a deu a ele?",
+   "pista": "Ronda as provas de turma no Terreiro da Guilda, em Véspera, de capa de examinador."
+  },
+  "raposa_de_prova": {
+   "tipo": "besta",
+   "vulnerabilidades": [],
+   "imunidades": [],
+   "lore": "Solta no bosque da prova para roubar a insígnia de quem dorme.",
+   "pergunta": "Quem treinou as raposas a escolher os fracos?",
+   "pista": "Vive no Bosque das Raposas, ao lado do Terreiro da Guilda, em Véspera."
+  },
+  "boneco_palha_armado": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "fogo"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore": "Alvo de treino que alguém encantou para revidar.",
+   "pergunta": "Quem mexeu nos bonecos?",
+   "pista": "Fica no Pátio dos Bonecos da Guilda do Arremate, em Véspera."
+  },
+  "perseguidor_capuz": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [],
+   "imunidades": [],
+   "lore": "Gente de Severino que atrasa quem vai atrás do desertor.",
+   "pergunta": "Para quem Severino trabalha?",
+   "pista": "Espera de capuz na Estrada do Relento, em Véspera, em noite de deserção."
+  },
+  "cobra_de_ponte": {
+   "tipo": "monstruosidade",
+   "vulnerabilidades": [
+    "frio"
+   ],
+   "imunidades": [],
+   "lore": "Mora debaixo da ponte e cobra passagem em sangue.",
+   "pergunta": "Por que ela deixou Nico passar?",
+   "pista": "Enrola-se nas tábuas da Ponte Velha do Relento, em Véspera."
   }
  },
  "rotina": {
