@@ -144,7 +144,7 @@ Alvo proporcional aos níveis que cada rank cobre (E 1–2, D 3–4, C 5–7, B 
 ### 5j. Plano de melhoria de 11/12 (auditoria do main a21cc7e): Fase 1, um PR por item
 - [x] A: CI verde. O teste das pinturas das sagas pula só As Fendas do Chamado e Os Herdeiros do Inverno Parado, numa lista de pendências explícita (`PINTURAS_PENDENTES` em `tests/test_banners.py`); outro teste falha quando uma delas for pintada, para lembrar de tirar da lista — PR #142.
 - [ ] B: semente dos dados com segredo do servidor (`RPG_SEMENTE_SEGREDO`).
-- [x] C: segurança da conta. PBKDF2 com 600 mil rodadas gravadas no hash e o hash antigo refeito no próximo login; nome de `ADMIN_USUARIOS` não se cadastra pela API; IP real atrás do proxy (`RPG_PROXY_IPS`); 5 contas por IP por hora; cabeçalhos de segurança com o CSP em Report-Only (`RPG_CSP_BLOQUEAR=1` passa a bloquear) — PR #NUM.
+- [x] C: segurança da conta. PBKDF2 com 600 mil rodadas gravadas no hash e o hash antigo refeito no próximo login; nome de `ADMIN_USUARIOS` não se cadastra pela API; IP real atrás do proxy (`RPG_PROXY_IPS`); 5 contas por IP por hora; cabeçalhos de segurança com o CSP em Report-Only (`RPG_CSP_BLOQUEAR=1` passa a bloquear) — PR #144.
 - [ ] D: estorno do Pix (débito, dívida e bloqueio; Pro e cosmético do pedido saem junto).
 
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
