@@ -2,6 +2,17 @@
 // O tema sempre vira um data-theme explícito (seguindo o sistema quando não há escolha salva),
 // para que as tintas possam ter uma versão clara e uma escura.
 (function () {
+  // Fontes do Google (Fase 4, V): inseridas por script, o CSS delas não bloqueia a primeira pintura. O texto sai
+  // na serifa de reserva (Georgia) e troca quando a fonte chega (display=swap). Antes era um <link> no <head>,
+  // que segurava a tela até o CSS do Google responder.
+  var FONTES = "https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IM+Fell+English+SC&family=IM+Fell+English:ital@0;1&display=swap";
+  if (!document.querySelector('link[href^="https://fonts.googleapis.com/css2"]')) {
+    var fontes = document.createElement("link");
+    fontes.rel = "stylesheet";
+    fontes.href = FONTES;
+    document.head.appendChild(fontes);
+  }
+
   var CHAVE_TEMA = "rpg-tema";
   var CHAVE_TINTA = "rpg-tinta";
   var TINTAS = ["sepia", "carmim", "violeta", "rosa_antigo"];
