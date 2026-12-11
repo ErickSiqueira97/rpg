@@ -17,14 +17,14 @@ import app.engine.resolve as R
 import app.engine.rng as rng_mod
 from app.engine.resolve import resolve_action
 from app.story import Character
-from conftest import em_combate  # noqa: E402
+from conftest import em_combate, no_motor  # noqa: E402
 
 ATTRS = {"forca": 14, "agilidade": 14, "vigor": 12, "percepcao": 14, "intelecto": 16, "essencia": 14}
 TECNICA = {"tipo": "tecnica", "intencao": "tecnica", "circulo": 1}
 
 
 def forcar_d20(monkeypatch, valor=1, origens=("tecnica",)):
-    original = R.roll_d20
+    original = rng_mod.roll_d20
 
     def falso(rng, vantagem, desvantagem):
         origem = str(getattr(rng, "origem", ""))
@@ -37,7 +37,7 @@ def forcar_d20(monkeypatch, valor=1, origens=("tecnica",)):
             return [valor], valor, "normal"
         return original(rng, vantagem, desvantagem)
 
-    monkeypatch.setattr(R, "roll_d20", falso)
+    no_motor(monkeypatch, "roll_d20", falso)
 
 
 def ficha(via="rancor", deck=(), **extra):
@@ -70,7 +70,7 @@ def recuo(res) -> int:
 
 
 def sem_recuo(monkeypatch):
-    monkeypatch.setattr(R, "_recuo_rancor", lambda *a, **k: [])
+    no_motor(monkeypatch, "_recuo_rancor", lambda *a, **k: [])
 
 
 CASOS_RANCOR = [
@@ -226,7 +226,7 @@ def test_cliente_mostra_o_psiquico_e_a_versao_do_modulo_mudou():
 
 
 def forcar_d6_do_recuo(monkeypatch, valor):
-    original = R.roll_die
+    original = rng_mod.roll_die
 
     def falso(rng, lados):
         if str(getattr(rng, "origem", "")).endswith("|recuo"):
@@ -237,7 +237,7 @@ def forcar_d6_do_recuo(monkeypatch, valor):
             return valor
         return original(rng, lados)
 
-    monkeypatch.setattr(R, "roll_die", falso)
+    no_motor(monkeypatch, "roll_die", falso)
 
 
 def test_fora_de_combate_o_recuo_nunca_baixa_de_1_pv(monkeypatch):

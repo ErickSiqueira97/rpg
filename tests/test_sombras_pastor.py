@@ -8,7 +8,7 @@ from app.engine import sombras
 from app.engine.math import modifier, proficiency
 from app.engine.resolve import _allies_act, resolve_action
 from app.story import Character, format_world
-from conftest import em_combate  # noqa: E402
+from conftest import em_combate, no_motor  # noqa: E402
 
 ATTRS = {"forca": 10, "agilidade": 14, "vigor": 12, "percepcao": 16, "intelecto": 10, "essencia": 12}
 ATAQUE = {"tipo": "ataque", "intencao": "atacar"}
@@ -204,8 +204,8 @@ def test_critico_dobra_os_dados(monkeypatch):
     import app.engine.resolve as r
 
     _sheet, world = _mundo_com_sombra(lobo("Alvo", vida=100))
-    monkeypatch.setattr(r, "roll_d20", lambda rng, a, d: ([20], 20, "normal"))
-    monkeypatch.setattr(r, "roll_die", lambda rng, lados: lados)
+    no_motor(monkeypatch, "roll_d20", lambda rng, a, d: ([20], 20, "normal"))
+    no_motor(monkeypatch, "roll_die", lambda rng, lados: lados)
     linhas = _allies_act(world, "x")
     # 2d6 no máximo (12) + mod de Percepção (+3), por ser a sombra que lidera
     assert "crítico · 15 necrótico" in linhas[0]
@@ -219,8 +219,8 @@ def test_so_a_primeira_sombra_soma_o_mod_e_a_menor_da_1(monkeypatch):
     world = mundo(lobo("Alvo", vida=100))
     world["aliados"] = [sombras.nova_sombra("Lobo", sheet, ATTRS), sombras.nova_sombra("Urso", sheet, ATTRS),
                         sombras.nova_sombra("", sheet, ATTRS, menor=True)]
-    monkeypatch.setattr(r, "roll_d20", lambda rng, a, d: ([15], 15, "normal"))
-    monkeypatch.setattr(r, "roll_die", lambda rng, lados: 4)
+    no_motor(monkeypatch, "roll_d20", lambda rng, a, d: ([15], 15, "normal"))
+    no_motor(monkeypatch, "roll_die", lambda rng, lados: 4)
     linhas = _allies_act(world, "x")
     assert "acerto · 7 necrótico" in linhas[0]  # 4 + 3
     assert "acerto · 4 necrótico" in linhas[1]
@@ -231,8 +231,8 @@ def test_resistencia_a_necrotico_vale(monkeypatch):
     import app.engine.resolve as r
 
     _sheet, world = _mundo_com_sombra(lobo("Morto-vivo", vida=100, resistencias=["necrotico"]))
-    monkeypatch.setattr(r, "roll_d20", lambda rng, a, d: ([15], 15, "normal"))
-    monkeypatch.setattr(r, "roll_die", lambda rng, lados: 5)
+    no_motor(monkeypatch, "roll_d20", lambda rng, a, d: ([15], 15, "normal"))
+    no_motor(monkeypatch, "roll_die", lambda rng, lados: 5)
     linhas = _allies_act(world, "x")
     assert "acerto · 4 necrótico" in linhas[0]  # (5 + 3) / 2
 
@@ -243,8 +243,8 @@ def test_sombra_de_guarda_absorve_o_primeiro_golpe(monkeypatch):
     sheet, world = _mundo_com_sombra(lobo("Bandido", vida=100), lobo("Capanga", vida=100))
     res = turno("sombra, me proteja", sheet, world)
     assert res["mundo"]["guardaSombra"] == "Sombra de Lobo"
-    monkeypatch.setattr(r, "roll_d20", lambda rng, a, d: ([18], 18, "normal"))
-    monkeypatch.setattr(r, "roll_die", lambda rng, lados: 3)
+    no_motor(monkeypatch, "roll_d20", lambda rng, a, d: ([18], 18, "normal"))
+    no_motor(monkeypatch, "roll_die", lambda rng, lados: 3)
     depois = turno("observo o salão", res["sheet"], res["mundo"], seed="g")
     absorvidos = [l for l in depois["linhas"] if "absorve o golpe" in l]
     acertos = [l for l in depois["linhas"] if "— acerto" in l and "ataca você" not in l and l.startswith("🛡️")]
