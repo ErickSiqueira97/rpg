@@ -1,14 +1,16 @@
 """Fila inteligente do narrador, por SLOT (provedor:modelo): pausa, rodízio ponderado, limites por minuto e
 por dia, concorrência e validação de formato.
 
-RELATORIO-AJUSTES.md, "Fila de provedores" e "Fila multimodelo". Tudo em memória (um processo só):
-reiniciar o servidor esquece as pausas, e o primeiro pedido a um slot esgotado volta a pausá-lo.
+RELATORIO-AJUSTES.md, "Fila de provedores" e "Fila multimodelo". O estado vive em memória (um processo só);
+as pausas longas (cota do dia ou do mês, chave recusada) também vão para o banco quando o app liga
+``guardar_pausa``/``carregar_pausas``: um reinício ou deploy não gasta uma chamada (e segundos do turno)
+redescobrindo cada slot esgotado.
 
 Cada modelo do Google e do Groq tem cota grátis própria com a MESMA chave, então o estado é por slot
 ("gemini:gemma-4-31b-it", "groq:openai/gpt-oss-120b"): a pausa de um modelo não pausa os outros.
 
 - **Pausa**: um slot que respondeu cota (429/402) fica fora da fila até a próxima janela: Retry-After
-  quando o provedor manda; limite diário até o reset (Gemini 05:00 de Brasília, OpenRouter e Cloudflare
+  quando o provedor manda; limite diário até o reset (Gemini à meia-noite do Pacífico, OpenRouter e Cloudflare
   21:00 de Brasília, Groq pelo tempo que ele mesmo informa, Hugging Face no 1º dia do mês). Sem pista
   nenhuma: 60 s. Chave recusada ou modelo inexistente: 15 min. 3 respostas fora do formato nas 5 últimas:
   30 min ("formato").
@@ -61,8 +63,12 @@ FORMATO_JANELA = 5
 FORMATO_LIMITE = 3
 PAUSA_FORMATO = 30 * 60.0
 
-# Reset diário em hora UTC (05:00 e 21:00 de Brasília = 08:00 e 00:00 UTC).
-RESET_UTC = {"gemini": 8, "openrouter": 0, "cloudflare": 0}
+# Reset diário: OpenRouter e Cloudflare à meia-noite UTC (21:00 de Brasília). O Gemini zera à meia-noite
+# do Pacífico (docs do Gemini, "Rate limits"): 08:00 UTC no inverno de lá e 07:00 UTC no horário de verão.
+RESET_UTC = {"openrouter": 0, "cloudflare": 0}
+RESET_PACIFICO = {"gemini"}
+# Pausas a partir deste tamanho vão para o banco (as de minuto não valem a escrita).
+PAUSA_GUARDADA_MIN = 5 * 60.0
 PAUSA_SEM_PISTA = 60.0
 PAUSA_CHAVE = 15 * 60.0
 PAUSA_GROQ_DIA = 3600.0
@@ -100,6 +106,36 @@ def proximo_reset_utc(agora: float, hora_utc: int) -> float:
     if alvo <= atual:
         alvo += timedelta(days=1)
     return alvo.timestamp()
+
+
+def _domingo(ano: int, mes: int, ordem: int) -> int:
+    """Dia do mês do n-ésimo domingo (ordem 1 = primeiro)."""
+    primeiro = calendar.weekday(ano, mes, 1)  # segunda = 0
+    return 1 + (6 - primeiro) % 7 + 7 * (ordem - 1)
+
+
+def _verao_pacifico(instante: datetime) -> bool:
+    """Horário de verão dos EUA no Pacífico: do 2º domingo de março (10:00 UTC) ao 1º domingo de
+    novembro (09:00 UTC). Regra fixa, sem depender da base de fusos do sistema (a imagem slim pode
+    não ter tzdata)."""
+    ano = instante.year
+    inicio = datetime(ano, 3, _domingo(ano, 3, 2), 10, tzinfo=timezone.utc)
+    fim = datetime(ano, 11, _domingo(ano, 11, 1), 9, tzinfo=timezone.utc)
+    return inicio <= instante < fim
+
+
+def proxima_meia_noite_pacifico(agora: float) -> float:
+    """Próxima meia-noite do Pacífico (epoch): 08:00 UTC no horário padrão, 07:00 UTC no de verão.
+    É quando zera a cota diária do Gemini."""
+    atual = datetime.fromtimestamp(agora, timezone.utc)
+    for dias in range(0, 3):
+        dia = (atual + timedelta(days=dias)).date()
+        # 07:00 UTC é meia-noite lá só no horário de verão; 08:00 UTC, só no padrão.
+        for hora, verao in ((7, True), (8, False)):
+            alvo = datetime(dia.year, dia.month, dia.day, hora, tzinfo=timezone.utc)
+            if alvo > atual and _verao_pacifico(alvo) == verao:
+                return alvo.timestamp()
+    return proximo_reset_utc(agora, 8)
 
 
 def proximo_mes_utc(agora: float) -> float:
@@ -225,6 +261,11 @@ class FilaProvedores:
         self._dia_uso = ""
         # Uso do dia guardado no banco (sobrevive a reinício): dia -> {slot: chamadas}.
         self.carregar_uso: Callable[[str], dict[str, int]] | None = None
+        # Pausas longas no banco (sobrevivem a reinício): guardar(slot, ate, motivo) e carregar(agora) ->
+        # {slot: (ate, motivo)}. Erros do banco nunca derrubam um turno.
+        self.guardar_pausa: Callable[[str, float, str], None] | None = None
+        self.carregar_pausas: Callable[[float], dict[str, tuple[float, str]]] | None = None
+        self._pausas_lidas = False
 
     # ------------------------------------------------------------------ limites por slot ou provedor
 
@@ -283,7 +324,21 @@ class FilaProvedores:
 
     # ------------------------------------------------------------------ pausa
 
+    def _ler_pausas_guardadas(self) -> None:
+        if self._pausas_lidas or self.carregar_pausas is None:
+            return
+        self._pausas_lidas = True
+        try:
+            guardadas = self.carregar_pausas(self.relogio()) or {}
+        except Exception:
+            return
+        for chave, (ate, motivo) in guardadas.items():
+            atual = self.pausas.get(chave)
+            if ate > self.relogio() and (atual is None or atual.ate < ate):
+                self.pausas[chave] = Pausa(float(ate), str(motivo))
+
     def pausa(self, chave: str) -> Pausa | None:
+        self._ler_pausas_guardadas()
         p = self.pausas.get(chave)
         if p is None:
             return None
@@ -293,10 +348,17 @@ class FilaProvedores:
         return p
 
     def pausar(self, chave: str, segundos: float, motivo: str) -> None:
-        ate = self.relogio() + max(1.0, segundos)
+        self._ler_pausas_guardadas()
+        segundos = max(1.0, segundos)
+        ate = self.relogio() + segundos
         atual = self.pausas.get(chave)
         if atual is None or atual.ate < ate:
             self.pausas[chave] = Pausa(ate, motivo)
+            if segundos >= PAUSA_GUARDADA_MIN and self.guardar_pausa is not None:
+                try:
+                    self.guardar_pausa(chave, ate, motivo)
+                except Exception:
+                    pass
 
     def pausar_ate(self, chave: str, ate: float, motivo: str) -> None:
         self.pausar(chave, ate - self.relogio(), motivo)
@@ -313,6 +375,9 @@ class FilaProvedores:
         diario = any(m in texto for m in MARCAS_DIARIAS.get(provedor, ()))
         if provedor == "huggingface" and (diario or "402" in texto):
             self.pausar_ate(chave, proximo_mes_utc(agora), "cota_mensal")
+            return
+        if diario and provedor in RESET_PACIFICO:
+            self.pausar_ate(chave, proxima_meia_noite_pacifico(agora), "cota_diaria")
             return
         if diario and provedor in RESET_UTC:
             self.pausar_ate(chave, proximo_reset_utc(agora, RESET_UTC[provedor]), "cota_diaria")

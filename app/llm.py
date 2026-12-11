@@ -686,7 +686,10 @@ class Attempt:
 HF_BASE = "https://router.huggingface.co/v1"
 ZAI_BASE = "https://api.z.ai/api/paas/v4"
 # Ordem padrão do pool grátis quando NARRADOR_PROVEDORES está vazio. O Gemini é sempre o principal.
-ORDEM_PADRAO = ("gemini", "groq", "huggingface", "openrouter", "cloudflare")
+# O Hugging Face ficou de fora (dez/2026): conta grátis não tem mais crédito mensal de Inference Providers
+# (só o PRO, US$ 2/mês). Sem crédito ele só devolve 402; com crédito comprado, cada turno gasta dinheiro.
+# Quem quiser usá-lo põe "huggingface" em NARRADOR_PROVEDORES.
+ORDEM_PADRAO = ("gemini", "groq", "openrouter", "cloudflare")
 # Provedores que o painel lista mesmo sem chave (o Z.ai entra quando aparece em NARRADOR_PROVEDORES ou tem chave).
 PROVEDORES_CONHECIDOS = ("gemini", "groq", "huggingface", "openrouter", "cloudflare", "zai")
 _APELIDOS = {"hf": "huggingface", "hugging_face": "huggingface", "google": "gemini", "cf": "cloudflare",

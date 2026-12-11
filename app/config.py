@@ -91,7 +91,7 @@ class Settings:
     # 1 = árbitro e narrador numa chamada só por turno (JSON com a decisão + a narração); 0 = duas chamadas.
     narrador_chamada_unica: bool = True
     # Ordem dos provedores grátis, separados por vírgula. Vazio = Gemini (principal e reservas) → Groq →
-    # Hugging Face → OpenRouter → Cloudflare. Cada item é um provedor ("groq") ou provedor/modelo.
+    # OpenRouter → Cloudflare (Hugging Face só se listado aqui). Cada item é um provedor ("groq") ou provedor/modelo.
     narrador_provedores: str = ""
     # Tempo máximo do turno esperando a IA (todas as chamadas e provedores somados). Esgotou: reserva.
     narrador_orcamento_segundos: float = 20
