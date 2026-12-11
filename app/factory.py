@@ -110,6 +110,7 @@ from app.amigos import AmigosService
 from app.amigos import instalar_rotas as instalar_rotas_amigos
 from app.gateway_mercadopago import GatewayMercadoPago, assinatura_valida
 from app.pagamentos import ABERTOS, METODOS, PagamentoErro, criar_pedido, pacotes_publicos, processar_aviso, reconciliar, sincronizar
+from app import metricas_narracao
 from app.cabecalhos import CabecalhosDeSeguranca
 from app.seguranca import LimiteCadastro, TentativasLogin
 from app.pagamentos import publico as publico_pedido
@@ -197,6 +198,7 @@ def create_app(
     store = Store(settings.database_path)
     store.session_ttl = settings.session_ttl_days * 86400
     store.session_clock = clock
+    metricas_narracao.preparar(store)
     store.characters_settings = settings
     tentativas = TentativasLogin()
     cadastros = LimiteCadastro(settings.cadastro_max_por_ip)
@@ -1993,6 +1995,8 @@ def create_app(
         events = narrator.play(user, saga_id, texto=texto if isinstance(texto, str) else None, abertura=abertura,
                                id_turno=id_turno if isinstance(id_turno, str) else None,
                                encerrar=body.get("encerrar") is True)
+        # Painel ADM: turnos fechados e narrações de reserva por dia (app/metricas_narracao.py).
+        events = metricas_narracao.contando(events, store, lambda: day_key(clock(), settings.day_offset_hours))
         accept = request.headers.get("accept", "")
         if "application/json" in accept and "text/event-stream" not in accept:
             return await _json_turn(events)

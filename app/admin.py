@@ -335,6 +335,17 @@ def instalar_rotas_admin(app: FastAPI, store: Store, settings: Settings,
                              "turnosIaPorJogador": settings.narrador_turnos_ia_dia},
                             headers={"Cache-Control": "no-store"})
 
+    @app.get("/api/admin/narrador/reservas")
+    async def admin_narrador_reservas(request: Request):
+        """Turnos solo fechados e narrações de reserva nos últimos 14 dias (do mais antigo ao de hoje)."""
+        user = admin(request)
+        if isinstance(user, JSONResponse):
+            return user
+        from app.metricas_narracao import ultimos_dias
+
+        return JSONResponse({"dias": ultimos_dias(store, day_key(clock(), settings.day_offset_hours))},
+                            headers={"Cache-Control": "no-store"})
+
     @app.post("/api/admin/narrador/testar")
     async def admin_testar_provedores(request: Request):
         """Botão "Testar provedores": 1 chamada mínima (JSON curtíssimo) a cada slot configurado, uma vez por

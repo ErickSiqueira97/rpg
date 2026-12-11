@@ -120,6 +120,15 @@
       .caixa-teste { display: flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; }
     tr.conta-teste td { opacity: 0.7; }
     .marcar-teste { min-height: 2.75rem; }
+    .admin .grafico-reservas, .admin .grafico-eixo { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 2px; }
+    .admin .grafico-reservas { height: 8rem; margin: 1.4rem 0 0; border-bottom: 1px solid var(--filete); }
+    .admin .grafico-reservas .coluna { position: relative; height: 100%; cursor: default; }
+    .admin .grafico-reservas .barra { position: absolute; bottom: 0; left: 15%; width: 70%; background: var(--carmim, #8c1c22); border-radius: 4px 4px 0 0; }
+    .admin .grafico-reservas .coluna:hover .barra, .admin .grafico-reservas .coluna:focus-visible .barra { outline: 2px solid var(--tinta); outline-offset: 1px; }
+    .admin .grafico-reservas .valor { position: absolute; left: 0; right: 0; font-size: 0.8rem; color: var(--tinta); text-align: center; line-height: 1.2; }
+    .admin .grafico-eixo { margin: 0.15rem 0 0.25rem; }
+    .admin .grafico-eixo span { font-size: 0.75rem; color: var(--sepia); text-align: center; line-height: 1.2; }
+    .admin .grafico-dica { min-height: 1.4rem; margin: 0 0 0.5rem; color: var(--tinta); font-size: 0.9rem; }
 </style>
 </head>
 <body class="admin">
@@ -305,6 +314,24 @@
           <tbody id="teste-provedores"></tbody>
         </table>
         <p id="teste-provedores-aviso" class="resumo" role="status"></p>
+        <h3 class="subtitulo-painel">Narrações de reserva, últimos 14 dias</h3>
+        <p class="resumo">Turnos solo que fecharam sem resposta da IA a tempo (narração montada dos dados). Muitos seguidos: a fila grátis não está dando conta.</p>
+        <p id="reservas-resumo" class="resumo" role="status"></p>
+        <div class="grafico-reservas" id="grafico-reservas" role="img" aria-labelledby="reservas-resumo"></div>
+        <div class="grafico-eixo" id="grafico-eixo" aria-hidden="true"></div>
+        <p class="grafico-dica" id="grafico-dica" aria-hidden="true"></p>
+        <p class="resumo">Os mesmos números em tabela:</p>
+        <table class="contas" id="reservas-tabela">
+          <thead>
+            <tr>
+              <th scope="col">Dia</th>
+              <th scope="col" class="num">Turnos</th>
+              <th scope="col" class="num">Reservas</th>
+              <th scope="col" class="num">Parte</th>
+            </tr>
+          </thead>
+          <tbody id="reservas"></tbody>
+        </table>
       </section>
       <section id="relatos-painel" role="tabpanel" aria-labelledby="aba-relatos" hidden>
         <form class="filtros" id="filtros">
@@ -351,6 +378,6 @@
     <p class="muted">Só para ver: nada aqui muda a conta.</p>
     <div id="fichas-corpo"></div>
   </dialog>
-  <script src="/static/admin.js?v=9"></script>
+  <script src="/static/admin.js?v=10"></script>
 </body>
 </html>
