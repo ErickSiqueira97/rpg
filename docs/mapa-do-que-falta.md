@@ -143,7 +143,7 @@ Alvo proporcional aos níveis que cada rank cobre (E 1–2, D 3–4, C 5–7, B 
 
 ### 5j. Plano de melhoria de 11/12 (auditoria do main a21cc7e): Fase 1, um PR por item
 - [x] A: CI verde. O teste das pinturas das sagas pula só As Fendas do Chamado e Os Herdeiros do Inverno Parado, numa lista de pendências explícita (`PINTURAS_PENDENTES` em `tests/test_banners.py`); outro teste falha quando uma delas for pintada, para lembrar de tirar da lista — PR #142.
-- [ ] B: semente dos dados com segredo do servidor (`RPG_SEMENTE_SEGREDO`).
+- [x] B: semente dos dados com segredo do servidor. Todo gerador (`roller`) passa a semente por um HMAC com `RPG_SEMENTE_SEGREDO`; sem a variável, os dados são os de antes; o servidor avisa no log quando sobe sem ela — PR #143.
 - [ ] C: segurança da conta (PBKDF2 600 mil, nome de admin, IP atrás do proxy, limite no cadastro, cabeçalhos com CSP em Report-Only).
 - [x] D: estorno do Pix. Reembolso, chargeback e MED tiram os Diamantes na mesma transação, o resto vira dívida (`diamond_debts`), a conta com dívida não compra nem gasta Diamantes, o que ganha jogando abate a dívida, o Pro e o cosmético do pacote saem junto, contestação ganha devolve tudo; aviso na aba Diamantes e aba Pagamentos no painel ADM com estorno à mão — PR #145. Falta o teste do cartão no sandbox (passo 5).
 
