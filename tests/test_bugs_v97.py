@@ -1,5 +1,5 @@
 """Bugs da versão 97: ação repetida, marco sem teste, dica da poção, texto da técnica, vida após a
-derrota, boas-vindas no lobby e heróis presos em 0 PV (RELATORIO-AJUSTES.md, "Ajustes de bugs da versão 97")."""
+derrota, boas-vindas no lobby e heróis presos em 0 PV (docs/historico/RELATORIO-AJUSTES.md, "Ajustes de bugs da versão 97")."""
 
 import pytest
 

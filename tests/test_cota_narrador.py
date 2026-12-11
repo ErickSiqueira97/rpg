@@ -1,4 +1,4 @@
-"""Item 1 dos ajustes de cota do narrador (RELATORIO-AJUSTES.md, "Ajustes de cota do narrador").
+"""Item 1 dos ajustes de cota do narrador (docs/historico/RELATORIO-AJUSTES.md, "Ajustes de cota do narrador").
 
 - fila de provedores grátis (NARRADOR_PROVEDORES): 429 passa na hora para o próximo, provedor sem chave
   é pulado, Retry-After curto vira no máximo 1 retentativa;
