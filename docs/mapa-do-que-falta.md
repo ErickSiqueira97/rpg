@@ -155,6 +155,17 @@ Alvo proporcional aos níveis que cada rank cobre (E 1–2, D 3–4, C 5–7, B 
 - [x] I: o painel ADM sem `<style>` na página (`static/admin.css`) e o `arte.js` pintando ícones pelo CSSOM, para o CSP bloqueando não quebrar nada; teste que barra estilo e script embutidos — PR #150.
 - [x] Proteger o main: merge só por PR e com `python 3.12`, `python 3.13`, `testes js` e `lint` verdes (regra do GitHub feita pelo Erick em 11/12, sem aprovação obrigatória, push forçado e exclusão proibidos) — PR #151.
 
+### 5l. Plano de melhoria de 11/12: Fase 3 (estrutura), um PR por item
+Meta: nenhum arquivo de código com mais de 1.200 linhas (fora `llm.py`, `grupo.py`, `narrator.py` e `app.js`, que encostam na outra conversa) e a primeira tela abaixo de 250 KB gzip (371 KB em 11/12).
+- [x] J: tentativas de login e cadastros por IP na tabela `tentativas_acesso` (`app/seguranca.py`), valendo depois de um reinício — PR #152.
+- [ ] K: `factory.py` dividido por assunto em `app/rotas_*.py` (conta, personagens, sagas, loja, mesa).
+- [ ] L: `engine/resolve.py` dividido em ataque, testes, técnicas e uso de itens, com os mesmos nomes exportados.
+- [ ] M: `db.py` e `story.py` abaixo de 1.200 linhas.
+- [ ] N: C901 no ruff (lista de exceções que só diminui) e mypy no CI para `app/engine/`.
+- [ ] O: JS e CSS minificados na subida, duelos, grupo, amigos e bestiário sob demanda, Lighthouse em `docs/desempenho.md`.
+- [ ] P: CSS numa camada só de tokens (`gravura.css`, `ux.css`).
+- [ ] Q: Perfil e Sair num menu da conta.
+
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
 - [x] Fase C1: Bestiário — PR #78:
   - catálogo das 32 criaturas que já existiam, com os mesmos números do combate, em `app/bestiario.py`. São os 9 chefes de contrato, os 14 chefes das 3 sagas, os 6 das campanhas em grupo, os 2 das missões iniciais e o Boneco de Aferição;
