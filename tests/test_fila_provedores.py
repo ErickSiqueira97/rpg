@@ -103,8 +103,8 @@ async def test_provedor_com_cota_diaria_fica_em_pausa_e_e_pulado_nos_proximos_tu
     assert roteiro.chamadas == ["gemini/gemini-3.5-flash-lite", "groq/openai/gpt-oss-120b"]
     pausa = gw.fila.pausa("gemini:gemini-3.5-flash-lite")  # a pausa é do slot (provedor:modelo)
     assert pausa is not None and pausa.motivo == "cota_diaria"
-    # Até as 05:00 de Brasília (08:00 UTC): o horário exato do próximo reset do Gemini.
-    assert datetime.fromtimestamp(pausa.ate, timezone.utc).hour == 8
+    # Até a meia-noite do Pacífico: 08:00 UTC no horário padrão de lá, 07:00 UTC no de verão.
+    assert datetime.fromtimestamp(pausa.ate, timezone.utc).hour in (7, 8)
 
     roteiro.chamadas.clear()
     for _ in range(3):
@@ -305,3 +305,54 @@ async def test_json_invalido_em_todos_da_falha_de_formato_e_conta_no_painel():
         await _ler(gw, expect="json", validar=_unica_valida)
     assert set(erro.value.motivos) == {"json_invalido"}
     assert sum(1 for _, ev in eventos if ev == "formato") == 3
+
+
+def test_reset_do_gemini_segue_o_horario_de_verao_do_pacifico():
+    # Inverno de lá: meia-noite do Pacífico = 08:00 UTC. Verão (do 2º domingo de março ao 1º de novembro): 07:00.
+    for agora, esperado in (("2026-12-04T22:30:00", "2026-12-05T08:00:00"),
+                            ("2026-07-10T22:30:00", "2026-07-11T07:00:00"),
+                            ("2026-07-11T06:59:00", "2026-07-11T07:00:00"),
+                            ("2026-03-07T22:00:00", "2026-03-08T08:00:00"),  # véspera da troca: ainda 08:00
+                            ("2026-03-08T09:00:00", "2026-03-09T07:00:00"),
+                            ("2026-10-31T22:00:00", "2026-11-01T07:00:00"),  # véspera da volta: ainda 07:00
+                            ("2026-11-01T10:00:00", "2026-11-02T08:00:00")):
+        fila = FilaProvedores(Settings(), relogio=lambda t=_epoch(agora): t)
+        fila.registrar_falha("gemini", "gemini:a", "cota", DIARIO_GEMINI.lower())
+        assert fila.pausas["gemini:a"].ate == _epoch(esperado), agora
+
+
+def test_pausa_longa_vai_para_o_banco_e_volta_depois_do_reinicio(tmp_path):
+    from app.db import Store
+
+    agora = _epoch("2026-12-04T22:30:00")
+    store = Store(str(tmp_path / "rpg.sqlite"))
+
+    def nova_fila():
+        fila = FilaProvedores(Settings(), relogio=lambda: agora)
+        fila.guardar_pausa = store.guardar_pausa_narrador
+        fila.carregar_pausas = store.pausas_narrador
+        return fila
+
+    fila = nova_fila()
+    fila.registrar_falha("gemini", "gemini:a", "cota", DIARIO_GEMINI.lower())
+    fila.registrar_falha("groq", "groq:b", "cota", "", retry_after=30)  # pausa de minuto: não vai ao banco
+    assert set(store.pausas_narrador(agora)) == {"gemini:a"}
+
+    depois = nova_fila()  # "reinício": memória vazia, lê do banco
+    pausa = depois.pausa("gemini:a")
+    assert pausa is not None and pausa.motivo == "cota_diaria" and pausa.ate == _epoch("2026-12-05T08:00:00")
+    assert depois.pausa("groq:b") is None
+    # Vencida a pausa, o banco a esquece.
+    assert store.pausas_narrador(_epoch("2026-12-05T08:00:01")) == {}
+
+
+def test_banco_com_erro_nao_derruba_a_fila():
+    fila = FilaProvedores(Settings(), relogio=lambda: 1000.0)
+
+    def quebra(*_a):
+        raise RuntimeError("banco fora")
+
+    fila.guardar_pausa = quebra
+    fila.carregar_pausas = quebra
+    fila.registrar_falha("gemini", "gemini:a", "chave")
+    assert fila.pausa("gemini:a") is not None

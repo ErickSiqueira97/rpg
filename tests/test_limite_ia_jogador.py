@@ -87,3 +87,42 @@ async def test_sem_limite_para_admin_conta_de_teste_e_zero(tmp_path, como):
         for texto in ACOES[:3]:
             r = await _jogar(client, headers, sid, texto)
             assert r.status_code == 200, r.text[:300]
+
+
+def _eventos_sse(resp):
+    eventos: dict[str, list] = {}
+    for bloco in resp.text.split("\n\n"):
+        linhas = dict(l.split(": ", 1) for l in bloco.splitlines() if ": " in l and not l.startswith(":"))
+        if "event" in linhas:
+            import json
+
+            eventos.setdefault(linhas["event"], []).append(json.loads(linhas.get("data") or "null"))
+    return eventos
+
+
+@pytest.mark.asyncio
+async def test_limite_vale_pela_rota_sse_do_navegador(tmp_path):
+    """O navegador joga por SSE. Antes, cada passo do turno rodava numa Task com contexto novo e o uso
+    de IA do turno (USO_DO_TURNO) se perdia: o turno nunca contava e o limite nunca enchia."""
+    import time
+
+    from app.plans import day_key
+
+    roteiro = Roteiro(json_texto=CENA)
+    async with _mesa(tmp_path, _gateway(roteiro), narrador_turnos_ia_dia=2) as (app, client, headers, sid):
+        sse = {**headers, "Accept": "text/event-stream"}
+        store = app.state.store
+        user = store.user_by_username("lia")
+        dia = day_key(int(time.time()), -3)
+        abertura = _eventos_sse(await client.post(f"/api/sagas/{sid}/turnos", headers=sse, json={"abertura": True}))
+        assert "done" in abertura, abertura
+        assert store.turnos_ia_do_dia(user.id, dia) == 1
+        r = _eventos_sse(await client.post(f"/api/sagas/{sid}/turnos", headers=sse,
+                                           json={"texto": ACOES[0], "idTurno": "a"}))
+        assert "done" in r, r
+        assert store.turnos_ia_do_dia(user.id, dia) == 2
+        chamadas = len(roteiro.chamadas)
+        barrado = _eventos_sse(await client.post(f"/api/sagas/{sid}/turnos", headers=sse,
+                                                 json={"texto": ACOES[1], "idTurno": "b"}))
+        assert barrado.get("cota") and barrado["cota"][0]["codigo"] == "limite_ia", barrado
+        assert len(roteiro.chamadas) == chamadas
