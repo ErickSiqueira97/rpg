@@ -4,34 +4,34 @@ body.admin { margin: 0 auto; max-width: 74rem; padding: 0 16px 2rem; overflow-x:
 .admin .topo { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1rem; padding-top: 1rem; }
 .admin .topo p { margin: 0; }
 .admin .abas { display: flex; gap: 0.5rem; margin: 1rem 0 0.75rem; border-bottom: 1px solid var(--filete); }
-.admin .abas button { font: 400 1.1rem/1.2 var(--titulo); background: transparent; border: 1px solid var(--filete); border-bottom: 0; color: var(--sepia); padding: 0.4rem 0.9rem; border-radius: 0; margin-bottom: -1px; }
+.admin .abas button { font: 400 var(--fs-lg)/1.2 var(--titulo); background: transparent; border: 1px solid var(--filete); border-bottom: 0; color: var(--sepia); padding: 0.4rem 0.9rem; border-radius: 0; margin-bottom: -1px; }
 .admin .abas button[aria-selected="true"] { color: var(--tinta); background: var(--papel); border-color: var(--tinta); border-bottom: 1px solid var(--papel); }
 .admin .filtros { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: end; margin-bottom: 0.75rem; }
-.admin .filtros label { display: flex; flex-direction: column; font: italic 0.9rem/1.2 var(--titulo-italico); color: var(--sepia); gap: 0.2rem; }
-.admin .filtros select { font: 400 1rem/1.3 var(--texto); color: var(--tinta); background: var(--papel); border: 0; border-bottom: 1px solid var(--tinta); padding: 0.2rem 0; min-width: 8rem; }
+.admin .filtros label { display: flex; flex-direction: column; font: italic var(--fs-sm)/1.2 var(--titulo-italico); color: var(--sepia); gap: 0.2rem; }
+.admin .filtros select { font: 400 var(--fs-md)/1.3 var(--texto); color: var(--tinta); background: var(--papel); border: 0; border-bottom: 1px solid var(--tinta); padding: 0.2rem 0; min-width: 8rem; }
 .admin .resumo { margin: 0 0 0.5rem; color: var(--sepia); font-style: italic; }
-.admin .subtitulo-painel { margin: 1.25rem 0 0.25rem; font-family: "IM Fell English SC", serif; font-size: 1.1rem; }
+.admin .subtitulo-painel { margin: 1.25rem 0 0.25rem; font-family: "IM Fell English SC", serif; font-size: var(--fs-lg); }
 .admin ol.relatos { list-style: none; margin: 0; padding: 0; }
 .admin .relato { border-top: 1px solid var(--filete); padding: 0.75rem 0; overflow-wrap: anywhere; }
-.admin .relato header { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; align-items: baseline; font-size: 0.95rem; color: var(--sepia); }
+.admin .relato header { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; align-items: baseline; font-size: var(--fs-base); color: var(--sepia); }
 .admin .relato .jogador { color: var(--tinta); font-weight: 600; }
-.admin .etiqueta { font: 400 0.85rem/1 var(--titulo); letter-spacing: 0.04em; border: 1px solid currentColor; padding: 0.15rem 0.4rem; }
+.admin .etiqueta { font: 400 var(--fs-sm)/1 var(--titulo); letter-spacing: 0.04em; border: 1px solid currentColor; padding: 0.15rem 0.4rem; }
 .admin .etiqueta.bug, .admin .etiqueta.st-novo { color: var(--carmim); }
-.admin .texto { margin: 0.4rem 0; white-space: pre-wrap; font: 400 1.0625rem/1.5 var(--texto); }
-.admin .contexto { margin: 0; font-size: 0.9rem; color: var(--sepia); }
+.admin .texto { margin: 0.4rem 0; white-space: pre-wrap; font: 400 var(--fs-lg)/1.5 var(--texto); }
+.admin .contexto { margin: 0; font-size: var(--fs-sm); color: var(--sepia); }
 .admin .acoes { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
-.admin .acoes button, .admin .paginacao button { font: 400 0.95rem/1.2 var(--texto); background: transparent; color: var(--tinta); border: 1px solid var(--tinta); border-radius: 0; padding: 0.3rem 0.7rem; }
+.admin .acoes button, .admin .paginacao button { font: 400 var(--fs-base)/1.2 var(--texto); background: transparent; color: var(--tinta); border: 1px solid var(--tinta); border-radius: 0; padding: 0.3rem 0.7rem; }
 .admin .acoes button[aria-pressed="true"] { background: var(--carmim); border-color: var(--carmim); color: var(--carmim-tinta); }
 .admin button:disabled { opacity: 0.5; }
 .admin .paginacao { display: flex; gap: 0.5rem; align-items: center; justify-content: center; margin-top: 1rem; }
 .admin .aviso { margin: 0.75rem 0 0; padding: 0.5rem 0.75rem; border-left: 3px solid var(--carmim); color: var(--sepia); font-style: italic; }
 .admin .contadores { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; margin: 0 0 1rem; padding: 0; list-style: none; }
 .admin .contadores li { border: 1px solid var(--filete); padding: 0.5rem 0.6rem; text-align: center; }
-.admin .contadores strong { display: block; font: 400 1.7rem/1.1 var(--titulo); color: var(--tinta); }
-.admin .contadores span { font: italic 0.9rem/1.2 var(--titulo-italico); color: var(--sepia); }
-.admin .filtros input[type="search"] { font: 400 1rem/1.3 var(--texto); color: var(--tinta); background: var(--papel); border: 0; border-bottom: 1px solid var(--tinta); padding: 0.2rem 0; min-width: 12rem; }
-.admin table.contas { width: 100%; border-collapse: collapse; font-size: 1rem; }
-.admin table.contas th { font: 400 0.95rem/1.2 var(--titulo); color: var(--sepia); text-align: left; border-bottom: 1px solid var(--tinta); padding: 0.4rem 0.5rem; white-space: nowrap; }
+.admin .contadores strong { display: block; font: 400 var(--fs-3xl)/1.1 var(--titulo); color: var(--tinta); }
+.admin .contadores span { font: italic var(--fs-sm)/1.2 var(--titulo-italico); color: var(--sepia); }
+.admin .filtros input[type="search"] { font: 400 var(--fs-md)/1.3 var(--texto); color: var(--tinta); background: var(--papel); border: 0; border-bottom: 1px solid var(--tinta); padding: 0.2rem 0; min-width: 12rem; }
+.admin table.contas { width: 100%; border-collapse: collapse; font-size: var(--fs-md); }
+.admin table.contas th { font: 400 var(--fs-base)/1.2 var(--titulo); color: var(--sepia); text-align: left; border-bottom: 1px solid var(--tinta); padding: 0.4rem 0.5rem; white-space: nowrap; }
 .admin table.contas th button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline dotted; }
 .admin table.contas th[aria-sort="ascending"] button::after { content: " ▲"; }
 .admin table.contas th[aria-sort="descending"] button::after { content: " ▼"; }
@@ -47,16 +47,16 @@ body.admin { margin: 0 auto; max-width: 74rem; padding: 0 16px 2rem; overflow-x:
 .admin #contas-painel { max-width: 100%; overflow-x: auto; }
 @media (max-width: 48.99rem) {
   .admin .contadores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .admin .contadores strong { font-size: 1.5rem; }
+  .admin .contadores strong { font-size: var(--fs-2xl); }
   .admin .abas { gap: 0.3rem; }
-  .admin .abas button { font-size: 1rem; padding: 0.35rem 0.55rem; }
+  .admin .abas button { font-size: var(--fs-md); padding: 0.35rem 0.55rem; }
   .admin .filtros .so-celular { display: flex; }
   .admin table.contas thead { display: none; }
   .admin table.contas, .admin table.contas tbody, .admin table.contas tr, .admin table.contas td { display: block; width: 100%; box-sizing: border-box; }
   .admin table.contas tr { border: 1px solid var(--filete); padding: 0.4rem 0.6rem; margin-bottom: 0.6rem; }
   .admin table.contas td { border: 0; padding: 0.15rem 0; display: flex; justify-content: space-between; gap: 1rem; text-align: right; }
   .admin table.contas td::before { content: attr(data-rotulo); font-style: italic; color: var(--sepia); text-align: left; }
-  .admin table.contas td.nome-celula { font-size: 1.15rem; text-align: left; border-bottom: 1px solid var(--filete); margin-bottom: 0.2rem; }
+  .admin table.contas td.nome-celula { font-size: var(--fs-lg); text-align: left; border-bottom: 1px solid var(--filete); margin-bottom: 0.2rem; }
   .admin table.contas td.nome-celula::before { content: none; }
   .admin td.num { text-align: right; }
   .admin .filtros input[type="search"] { min-width: 0; width: 100%; }
@@ -65,16 +65,16 @@ body.admin { margin: 0 auto; max-width: 74rem; padding: 0 16px 2rem; overflow-x:
 .admin .vida-missao { display: flex; flex-direction: column; gap: 0.3rem; align-items: flex-end; }
 .admin .vida-linha { display: flex; flex-wrap: wrap; gap: 0.3rem 0.6rem; align-items: center; justify-content: flex-end; }
 .admin .vida-linha.presa .vida-num { color: var(--carmim); font-weight: 600; }
-.admin .vida-missao button, .admin .reset-todos button, .admin dialog.confirmar-reset button { font: 400 0.95rem/1.2 var(--texto); background: transparent; color: var(--tinta); border: 1px solid var(--tinta); border-radius: 0; padding: 0.3rem 0.7rem; min-height: 2.75rem; }
+.admin .vida-missao button, .admin .reset-todos button, .admin dialog.confirmar-reset button { font: 400 var(--fs-base)/1.2 var(--texto); background: transparent; color: var(--tinta); border: 1px solid var(--tinta); border-radius: 0; padding: 0.3rem 0.7rem; min-height: 2.75rem; }
 .admin .reset-todos { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0 0 0.75rem; }
 .admin .resultado-reset { margin: 0 0 0.75rem; padding: 0.5rem 0.75rem; border-left: 3px solid #3f7d3a; white-space: pre-line; }
 .admin dialog.confirmar-reset { max-width: min(26rem, calc(100vw - 2rem)); border: 1px solid var(--tinta); background: var(--papel); color: var(--tinta); padding: 1rem 1.1rem; }
-.admin dialog.confirmar-reset h2 { font: 400 1.4rem/1.2 var(--titulo); margin: 0 0 0.5rem; }
+.admin dialog.confirmar-reset h2 { font: 400 var(--fs-2xl)/1.2 var(--titulo); margin: 0 0 0.5rem; }
 .admin dialog.confirmar-reset .acoes-dialogo { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; }
 .admin dialog.confirmar-reset [data-confirmar] { background: var(--carmim); border-color: var(--carmim); color: var(--carmim-tinta); }
 @media (max-width: 40rem) { .admin .vida-missao { align-items: flex-end; } .admin .reset-todos button { width: 100%; } }
 .admin .qtd-fichas { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; }
-.admin button.ver-ficha, .admin .fichas-topo button { font: 400 0.95rem/1.2 var(--texto); background: transparent; color: var(--tinta); border: 1px solid var(--tinta); border-radius: 0; padding: 0.3rem 0.7rem; min-height: 2.75rem; white-space: nowrap; }
+.admin button.ver-ficha, .admin .fichas-topo button { font: 400 var(--fs-base)/1.2 var(--texto); background: transparent; color: var(--tinta); border: 1px solid var(--tinta); border-radius: 0; padding: 0.3rem 0.7rem; min-height: 2.75rem; white-space: nowrap; }
 .admin dialog.fichas-dialog { width: min(46rem, calc(100vw - 1.5rem)); max-height: calc(100vh - 2rem); box-sizing: border-box; border: 1px solid var(--tinta); background: var(--papel); color: var(--tinta); padding: 0.9rem 1.1rem 1.1rem; overflow-y: auto; }
 .admin dialog.fichas-dialog::backdrop { background: rgb(20 12 6 / 0.55); }
 .admin .fichas-topo { display: flex; justify-content: space-between; align-items: center; gap: 1rem; position: sticky; top: -0.9rem; background: var(--papel); padding: 0.2rem 0; border-bottom: 1px solid var(--filete); }
@@ -88,16 +88,16 @@ body.admin { margin: 0 auto; max-width: 74rem; padding: 0 16px 2rem; overflow-x:
 .admin input[type="checkbox"]:checked::after { transform: scale(1); }
 .admin input[type="checkbox"]:focus-visible { outline: 2px solid var(--foco, var(--carmim)); outline-offset: 2px; }
 .admin label:has(> input[type="checkbox"]) { display: inline-flex; align-items: center; min-height: 2.75rem; cursor: pointer; }
-.admin .fichas-topo h2 { font: 400 1.5rem/1.2 var(--titulo); margin: 0; overflow-wrap: anywhere; }
+.admin .fichas-topo h2 { font: 400 var(--fs-2xl)/1.2 var(--titulo); margin: 0; overflow-wrap: anywhere; }
 .admin .ficha-adm { border: 1px solid var(--filete); padding: 0.7rem 0.85rem; margin-top: 0.8rem; }
-.admin .ficha-adm h3 { font: 400 1.4rem/1.2 var(--titulo); margin: 0; }
-.admin .ficha-adm h4 { font: 400 1rem/1.2 var(--titulo); color: var(--sepia); margin: 0.75rem 0 0.25rem; border-bottom: 1px solid var(--filete); }
+.admin .ficha-adm h3 { font: 400 var(--fs-2xl)/1.2 var(--titulo); margin: 0; }
+.admin .ficha-adm h4 { font: 400 var(--fs-md)/1.2 var(--titulo); color: var(--sepia); margin: 0.75rem 0 0.25rem; border-bottom: 1px solid var(--filete); }
 .admin .ficha-adm p { margin: 0.15rem 0; }
 .admin .ficha-sub { font-style: italic; }
 .admin .ficha-nums, .admin .ficha-attrs { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: 0.4rem; margin: 0.6rem 0 0; }
 .admin .ficha-nums div, .admin .ficha-attrs div { border: 1px solid var(--filete); padding: 0.3rem 0.4rem; text-align: center; }
-.admin .ficha-nums dt, .admin .ficha-attrs dt { font: italic 0.85rem/1.2 var(--titulo-italico); color: var(--sepia); }
-.admin .ficha-nums dd, .admin .ficha-attrs dd { margin: 0; font: 400 1.15rem/1.3 var(--texto); }
+.admin .ficha-nums dt, .admin .ficha-attrs dt { font: italic var(--fs-sm)/1.2 var(--titulo-italico); color: var(--sepia); }
+.admin .ficha-nums dd, .admin .ficha-attrs dd { margin: 0; font: 400 var(--fs-lg)/1.3 var(--texto); }
 .admin .ficha-nums .presa dd { color: var(--carmim); font-weight: 600; }
 .admin .ficha-lista { margin: 0; padding-left: 1.1rem; }
 .admin .ficha-lista li { margin: 0.1rem 0; overflow-wrap: anywhere; }
@@ -111,7 +111,7 @@ tr.conta-teste td { opacity: 0.7; }
 .admin .grafico-reservas .coluna { position: relative; height: 100%; cursor: default; }
 .admin .grafico-reservas .barra { position: absolute; bottom: 0; left: 15%; width: 70%; background: var(--carmim, #8c1c22); border-radius: 4px 4px 0 0; }
 .admin .grafico-reservas .coluna:hover .barra, .admin .grafico-reservas .coluna:focus-visible .barra { outline: 2px solid var(--tinta); outline-offset: 1px; }
-.admin .grafico-reservas .valor { position: absolute; left: 0; right: 0; font-size: 0.8rem; color: var(--tinta); text-align: center; line-height: 1.2; }
+.admin .grafico-reservas .valor { position: absolute; left: 0; right: 0; font-size: var(--fs-xs); color: var(--tinta); text-align: center; line-height: 1.2; }
 .admin .grafico-eixo { margin: 0.15rem 0 0.25rem; }
-.admin .grafico-eixo span { font-size: 0.75rem; color: var(--sepia); text-align: center; line-height: 1.2; }
-.admin .grafico-dica { min-height: 1.4rem; margin: 0 0 0.5rem; color: var(--tinta); font-size: 0.9rem; }
+.admin .grafico-eixo span { font-size: var(--fs-xs); color: var(--sepia); text-align: center; line-height: 1.2; }
+.admin .grafico-dica { min-height: 1.4rem; margin: 0 0 0.5rem; color: var(--tinta); font-size: var(--fs-sm); }
