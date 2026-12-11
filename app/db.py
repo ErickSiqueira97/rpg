@@ -221,10 +221,15 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin, AdminStoreMi
                 falhas_timeout INTEGER NOT NULL DEFAULT 0,
                 PRIMARY KEY (day, provedor)
             );
+            -- Pausas de 5 min ou mais de um slot da fila do narrador (provedor:modelo): cota do dia ou do mês
+            -- ("cota_diaria" etc.), chave recusada ("chave", 15 min) e respostas fora do formato ("formato",
+            -- 30 min). chave_fp é a impressão da chave do slot (8 caracteres de sha256, NUNCA a chave): trocou a
+            -- chave, a pausa antiga não vale mais e é apagada ao carregar.
             CREATE TABLE IF NOT EXISTS narrador_pausa (
                 slot TEXT PRIMARY KEY,
                 ate INTEGER NOT NULL,
-                motivo TEXT NOT NULL
+                motivo TEXT NOT NULL,
+                chave_fp TEXT NOT NULL DEFAULT ''
             );
             CREATE TABLE IF NOT EXISTS external_references (
                 provider TEXT NOT NULL,
@@ -272,6 +277,9 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin, AdminStoreMi
             );
             """
         )
+        if "chave_fp" not in {row[1] for row in self._db.execute("PRAGMA table_info(narrador_pausa)")}:
+            # Pausas guardadas antes da impressão da chave: ficam com '' e são descartadas ao carregar.
+            self._db.execute("ALTER TABLE narrador_pausa ADD COLUMN chave_fp TEXT NOT NULL DEFAULT ''")
         columns = {row[1] for row in self._db.execute("PRAGMA table_info(sagas)")}
         if "kind" not in columns:
             self._db.execute("ALTER TABLE sagas ADD COLUMN kind TEXT NOT NULL DEFAULT 'missao'")
@@ -1756,23 +1764,34 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin, AdminStoreMi
                  "falhasCota": int(r["falhas_cota"]), "falhasTimeout": int(r["falhas_timeout"]),
                  "falhasFormato": int(r["falhas_formato"]), "tokens": int(r["tokens"])} for r in rows]
 
-    def guardar_pausa_narrador(self, slot: str, ate: float, motivo: str) -> None:
-        """Pausa longa de um slot da fila (cota do dia ou do mês, chave recusada): sobrevive a reinício."""
+    def guardar_pausa_narrador(self, slot: str, ate: float, motivo: str, chave_fp: str = "") -> None:
+        """Pausa longa de um slot da fila (cota do dia ou do mês, chave recusada, formato): sobrevive a
+        reinício. chave_fp é a impressão da chave do slot (app.llm.impressao_da_chave), nunca a chave.
+        Com outra impressão (a chave mudou), a pausa nova substitui a antiga em vez de somar."""
         with self._lock:
             self._db.execute(
-                "INSERT INTO narrador_pausa (slot, ate, motivo) VALUES (?, ?, ?) "
-                "ON CONFLICT(slot) DO UPDATE SET ate = MAX(ate, excluded.ate), motivo = "
-                "CASE WHEN excluded.ate >= ate THEN excluded.motivo ELSE motivo END",
-                ((slot or "?")[:120], int(ate), (motivo or "")[:40]),
+                "INSERT INTO narrador_pausa (slot, ate, motivo, chave_fp) VALUES (?, ?, ?, ?) "
+                "ON CONFLICT(slot) DO UPDATE SET "
+                "ate = CASE WHEN chave_fp = excluded.chave_fp THEN MAX(ate, excluded.ate) ELSE excluded.ate END, "
+                "motivo = CASE WHEN chave_fp <> excluded.chave_fp OR excluded.ate >= ate "
+                "THEN excluded.motivo ELSE motivo END, chave_fp = excluded.chave_fp",
+                ((slot or "?")[:120], int(ate), (motivo or "")[:40], (chave_fp or "")[:16]),
             )
             self._db.commit()
 
-    def pausas_narrador(self, agora: float) -> dict[str, tuple[float, str]]:
-        """Pausas ainda valendo, por slot. As vencidas são apagadas."""
+    def pausas_narrador(self, agora: float, impressao=None) -> dict[str, tuple[float, str]]:
+        """Pausas ainda valendo, por slot. As vencidas são apagadas. Com ``impressao(slot) -> str``, a pausa
+        cuja impressão não bate com a da chave atual do slot (chave trocada, ou pausa antiga sem impressão)
+        é ignorada e apagada."""
         with self._lock:
             self._db.execute("DELETE FROM narrador_pausa WHERE ate <= ?", (int(agora),))
+            rows = self._db.execute("SELECT slot, ate, motivo, chave_fp FROM narrador_pausa").fetchall()
+            if impressao is not None:
+                trocadas = [r["slot"] for r in rows if str(r["chave_fp"] or "") != (impressao(r["slot"]) or "")]
+                if trocadas:
+                    self._db.executemany("DELETE FROM narrador_pausa WHERE slot = ?", [(s,) for s in trocadas])
+                rows = [r for r in rows if r["slot"] not in trocadas]
             self._db.commit()
-            rows = self._db.execute("SELECT slot, ate, motivo FROM narrador_pausa").fetchall()
         return {r["slot"]: (float(r["ate"]), str(r["motivo"])) for r in rows}
 
     def turnos_ia_do_dia(self, user_id: str, day: str) -> int:
