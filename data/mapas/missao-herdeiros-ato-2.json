@@ -1,0 +1,46 @@
+{
+  "id": "missao-herdeiros-ato-2",
+  "roteiroId": "herdeiros-ato-2",
+  "lugar": "Valcinzel",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Entrada de Valcinzel",
+    "x": 500,
+    "y": 80,
+    "titulo": "Casas de ferreiro"
+  },
+  "objetivos": [
+    {
+      "marco": "valcinzelAlcancada",
+      "subtitulo": "Praça da aldeia",
+      "x": 300,
+      "y": 240,
+      "pendente": "Chegar a Valcinzel"
+    },
+    {
+      "marco": "quemApagouDescoberto",
+      "subtitulo": "Casa do forneiro",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir quem apagou o Forno Velho"
+    },
+    {
+      "marco": "corvoSuperado",
+      "subtitulo": "Telhados dos corvos",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pelo Corvo de Estanho"
+    },
+    {
+      "marco": "destinoDaBocaDoForno",
+      "subtitulo": "Boca do forno",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino da boca do forno"
+    }
+  ]
+}

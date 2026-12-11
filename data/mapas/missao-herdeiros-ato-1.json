@@ -1,0 +1,46 @@
+{
+  "id": "missao-herdeiros-ato-1",
+  "roteiroId": "herdeiros-ato-1",
+  "lugar": "Casa dos Herdeiros",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Portão da Casa",
+    "x": 500,
+    "y": 80,
+    "titulo": "Pátio das bigornas"
+  },
+  "objetivos": [
+    {
+      "marco": "casaConhecida",
+      "subtitulo": "Pátio dos herdeiros",
+      "x": 300,
+      "y": 240,
+      "pendente": "Conhecer a Casa dos Herdeiros"
+    },
+    {
+      "marco": "testemunhaIdentificada",
+      "subtitulo": "Dormitório dos herdeiros",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir quem viu o ladrão da Brasa"
+    },
+    {
+      "marco": "loboSuperado",
+      "subtitulo": "Trilha das minas",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pelo Lobo de Limalha"
+    },
+    {
+      "marco": "destinoDaAcusacao",
+      "subtitulo": "Forja-Mãe",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino da acusação contra Lúcio"
+    }
+  ]
+}

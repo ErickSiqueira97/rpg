@@ -1,0 +1,137 @@
+{
+  "id": "saga-herdeiros-do-inverno-parado",
+  "sagaId": "herdeiros-do-inverno-parado",
+  "lugar": "as montanhas do Gume",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "fundo": "/static/art/mapa-local.svg?v=3",
+  "letreiros": [
+    {
+      "texto": "Carta de",
+      "x": 576,
+      "y": 52,
+      "estilo": "subtitulo"
+    },
+    {
+      "texto": "As Montanhas do Gume",
+      "x": 576,
+      "y": 74,
+      "estilo": "titulo"
+    },
+    {
+      "texto": "Vale Parado",
+      "x": 700,
+      "y": 250,
+      "estilo": "terra",
+      "rot": -3
+    },
+    {
+      "texto": "Léguas",
+      "x": 476,
+      "y": 663,
+      "estilo": "escala"
+    }
+  ],
+  "locais": [
+    {
+      "id": "casa",
+      "titulo": "Casa dos Herdeiros",
+      "x": 260,
+      "y": 520,
+      "revelaNoAto": null,
+      "icone": "cidade"
+    },
+    {
+      "id": "valcinzel",
+      "titulo": "Forno Velho de Valcinzel",
+      "x": 420,
+      "y": 420,
+      "revelaNoAto": 2,
+      "icone": "poco"
+    },
+    {
+      "id": "vale",
+      "titulo": "Aldeia do Vale Parado",
+      "x": 600,
+      "y": 340,
+      "revelaNoAto": 3,
+      "icone": "cidade"
+    },
+    {
+      "id": "ponte",
+      "titulo": "Ponte de Gelo",
+      "x": 720,
+      "y": 260,
+      "revelaNoAto": 4,
+      "icone": "cidade"
+    },
+    {
+      "id": "paco",
+      "titulo": "Paço Branco",
+      "x": 820,
+      "y": 180,
+      "revelaNoAto": 5,
+      "icone": "cidade"
+    },
+    {
+      "id": "trono",
+      "titulo": "Salão do Trono",
+      "x": 860,
+      "y": 120,
+      "revelaNoAto": 6,
+      "icone": "cidade"
+    }
+  ],
+  "atos": [
+    {
+      "numero": 1,
+      "x": 300,
+      "y": 560,
+      "locais": [
+        "casa"
+      ]
+    },
+    {
+      "numero": 2,
+      "x": 460,
+      "y": 460,
+      "locais": [
+        "valcinzel"
+      ]
+    },
+    {
+      "numero": 3,
+      "x": 640,
+      "y": 380,
+      "locais": [
+        "vale"
+      ]
+    },
+    {
+      "numero": 4,
+      "x": 740,
+      "y": 300,
+      "locais": [
+        "ponte"
+      ]
+    },
+    {
+      "numero": 5,
+      "x": 800,
+      "y": 220,
+      "locais": [
+        "paco"
+      ]
+    },
+    {
+      "numero": 6,
+      "x": 880,
+      "y": 150,
+      "locais": [
+        "trono"
+      ]
+    }
+  ]
+}

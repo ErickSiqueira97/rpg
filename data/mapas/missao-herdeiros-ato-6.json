@@ -1,0 +1,46 @@
+{
+  "id": "missao-herdeiros-ato-6",
+  "roteiroId": "herdeiros-ato-6",
+  "lugar": "Salão do Trono",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Porta do salão",
+    "x": 500,
+    "y": 80,
+    "titulo": "Calor do trono"
+  },
+  "objetivos": [
+    {
+      "marco": "salaoAlcancado",
+      "subtitulo": "Tapete de geada",
+      "x": 300,
+      "y": 240,
+      "pendente": "Entrar no salão do trono"
+    },
+    {
+      "marco": "versaoDaRegente",
+      "subtitulo": "Degraus do trono",
+      "x": 680,
+      "y": 340,
+      "pendente": "Ouvir a versão da Regente"
+    },
+    {
+      "marco": "albinaSuperada",
+      "subtitulo": "Trono de neve",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pela Regente Albina Frieza"
+    },
+    {
+      "marco": "destinoDaBrasa",
+      "subtitulo": "Círculo derretido",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino da Brasa que Não Esfria"
+    }
+  ]
+}

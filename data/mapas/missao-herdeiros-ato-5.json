@@ -1,0 +1,46 @@
+{
+  "id": "missao-herdeiros-ato-5",
+  "roteiroId": "herdeiros-ato-5",
+  "lugar": "Paço Branco",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Escadaria do Paço",
+    "x": 500,
+    "y": 80,
+    "titulo": "Colunas de neve"
+  },
+  "objetivos": [
+    {
+      "marco": "pacoAlcancado",
+      "subtitulo": "Corredor das colunas",
+      "x": 300,
+      "y": 240,
+      "pendente": "Entrar no Paço Branco"
+    },
+    {
+      "marco": "brasaLocalizada",
+      "subtitulo": "Cozinha do Paço",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir onde a Brasa está de verdade"
+    },
+    {
+      "marco": "guardaSuperada",
+      "subtitulo": "Porta do salão",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pela Guarda de Neve Fundida"
+    },
+    {
+      "marco": "destinoDaOferta",
+      "subtitulo": "Antessala do trono",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino da oferta da Regente"
+    }
+  ]
+}

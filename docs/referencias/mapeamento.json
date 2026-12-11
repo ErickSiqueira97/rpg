@@ -99,7 +99,7 @@
    "saga": {
     "E": 3,
     "D": 1,
-    "C": 1,
+    "C": 2,
     "B": 1,
     "A": 2,
     "S": 1,
@@ -175,7 +175,7 @@
    "saga": {
     "E": 0,
     "D": 0,
-    "C": 1,
+    "C": 0,
     "B": 1,
     "A": 2,
     "S": 0,
@@ -1148,16 +1148,18 @@
    "formato_json": "saga",
    "gancho_trabalho": "Filhos dos Antigos",
    "gancho_trabalho_tem_litoral": false,
-   "status": "sem_uso",
-   "usado_em": [],
+   "status": "jogavel",
+   "usado_em": [
+    "herdeiros-do-inverno-parado"
+   ],
    "uso_parcial": null,
-   "planejado_em": "plan-saga-herdeiros-do-inverno",
+   "planejado_em": null,
    "tipo": "saga",
    "rank": "C",
    "par": [
     "L05"
    ],
-   "motivo": "Herdeiros de antigos devolvem uma relíquia antes de um prazo: jornada por vários lugares."
+   "motivo": "Já virou Os Herdeiros do Inverno Parado: os herdeiros da Casa devolvem a Brasa roubada e o amigo que trai por inveja."
   },
   {
    "id": "L04",
@@ -1188,16 +1190,18 @@
    "formato_json": "saga",
    "gancho_trabalho": "O Armário do Faroleiro",
    "gancho_trabalho_tem_litoral": true,
-   "status": "sem_uso",
-   "usado_em": [],
+   "status": "jogavel",
+   "usado_em": [
+    "herdeiros-do-inverno-parado"
+   ],
    "uso_parcial": null,
-   "planejado_em": "plan-saga-herdeiros-do-inverno",
+   "planejado_em": null,
    "tipo": "saga",
    "rank": "C",
    "par": [
     "L03"
    ],
-   "motivo": "Passagem para um mundo sob inverno: atos de descoberta e uma regente a derrubar."
+   "motivo": "Já virou Os Herdeiros do Inverno Parado: o forno apagado que leva ao Vale Parado e a Regente que faz estátuas de geada."
   },
   {
    "id": "L06",
@@ -2868,33 +2872,24 @@
    }
   },
   {
-   "id": "plan-saga-herdeiros-do-inverno",
+   "id": "herdeiros-do-inverno-parado",
    "tipo": "saga",
+   "nome": "Os Herdeiros do Inverno Parado",
    "rank": "C",
-   "niveis": [
-    5,
-    8
-   ],
-   "atos_ou_noites": 6,
-   "nome_trabalho": "Os Herdeiros do Inverno Parado",
-   "mundo": "Gume",
-   "resumo": "Herdeiros dos antigos forjadores do Gume precisam devolver uma brasa roubada antes que o inverno que entrou por um forno apagado pare o reino de vez.",
-   "status": "planejado",
-   "registro": null,
+   "rank_no_codigo": "C",
+   "registro": "SAGAS",
+   "status": "jogavel",
    "arcos": [
     "L03",
     "L05"
    ],
-   "obras_par": [],
    "universo": "uni-saga-herdeiros-do-inverno",
-   "pr": null,
-   "roteiro_id": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
-    "virada": "",
-    "proximo": "",
-    "forma": ""
+    "em_jogo": "A mestra da Casa dos Herdeiros trancou a própria irmã do outro lado de um forno, e o herdeiro mais brilhante vendeu a Brasa a ela.",
+    "pergunta": "Quem levou a Brasa que Não Esfria, e por que um forno apagado há vinte anos sopra neve?",
+    "virada": "A Regente do Vale Parado é irmã de Dona Ferrenha e engoliu a Brasa para não morrer de frio.",
+    "proximo": "coroa-de-ferrugem",
+    "forma": "objeto"
    }
   },
   {
@@ -3378,7 +3373,7 @@
     "L05"
    ],
    "mundo": "Gume",
-   "status": "planejado",
+   "status": "jogavel",
    "personagens": [
     {
      "id": "npc-lucio-bigorna",
@@ -3392,7 +3387,7 @@
      "regra_nova": false,
      "pronto_jogavel": "Pronto proposto: Humano · Sentinela · Marca de Linhagem (composição, sem regra nova).",
      "aparece_em": [
-      "plan-saga-herdeiros-do-inverno"
+      "herdeiros-do-inverno-parado"
      ]
     },
     {
@@ -3407,7 +3402,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-saga-herdeiros-do-inverno"
+      "herdeiros-do-inverno-parado"
      ]
     },
     {
@@ -3422,7 +3417,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-saga-herdeiros-do-inverno"
+      "herdeiros-do-inverno-parado"
      ]
     },
     {
@@ -3437,7 +3432,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-saga-herdeiros-do-inverno"
+      "herdeiros-do-inverno-parado"
      ]
     },
     {
@@ -3452,7 +3447,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-saga-herdeiros-do-inverno"
+      "herdeiros-do-inverno-parado"
      ]
     }
    ],
@@ -4858,9 +4853,9 @@
    "lore_curta": "Matilha de pó de ferro que se junta com o frio.",
    "pergunta": "Por que os lobos não entram na casa dos ferreiros?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-saga-herdeiros-do-inverno"
+    "herdeiros-do-inverno-parado"
    ],
    "universo": "uni-saga-herdeiros-do-inverno"
   },
@@ -4882,9 +4877,9 @@
    "lore_curta": "Mensageiro da Regente: conta tudo o que viu, menos uma coisa.",
    "pergunta": "Qual é a coisa que o corvo não conta?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-saga-herdeiros-do-inverno"
+    "herdeiros-do-inverno-parado"
    ],
    "universo": "uni-saga-herdeiros-do-inverno"
   },
@@ -4908,9 +4903,9 @@
    "lore_curta": "Gente que o inverno parou no meio de um gesto.",
    "pergunta": "Dá para descongelar quem virou estátua?",
    "pode_virar_sombra": false,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-saga-herdeiros-do-inverno"
+    "herdeiros-do-inverno-parado"
    ],
    "universo": "uni-saga-herdeiros-do-inverno"
   },
@@ -4934,9 +4929,9 @@
    "lore_curta": "A neve que cai é cinza de um mundo que já acabou, moldada em armadura.",
    "pergunta": "De que mundo vem essa cinza?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-saga-herdeiros-do-inverno"
+    "herdeiros-do-inverno-parado"
    ],
    "universo": "uni-saga-herdeiros-do-inverno"
   },
@@ -9736,7 +9731,7 @@
    "nota": "Citada nos arcos, mas fora do obras.json (entrou pela curadoria)."
   }
  ],
- "bestiario_hoje": 138,
+ "bestiario_hoje": 144,
  "arquetipos": [
   {
    "categoria": "sistemas_de_poder",

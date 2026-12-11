@@ -38,6 +38,7 @@ MAPA_DA_SAGA = {
     "herdeiro-da-areia-lenta": "saga-herdeiro-da-areia-lenta",
     "coroa-de-ferrugem": "saga-coroa-de-ferrugem",
     "fendas-do-chamado": "saga-fendas-do-chamado",
+    "herdeiros-do-inverno-parado": "saga-herdeiros-do-inverno-parado",
 }
 _ESTADO_ATO = {"concluido": "concluido", "disponivel": "disponivel", "travado": "bloqueado", "em_breve": "em_breve"}
 

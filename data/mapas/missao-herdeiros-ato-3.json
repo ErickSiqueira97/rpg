@@ -1,0 +1,46 @@
+{
+  "id": "missao-herdeiros-ato-3",
+  "roteiroId": "herdeiros-ato-3",
+  "lugar": "Vale Parado",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Saída do forno",
+    "x": 500,
+    "y": 80,
+    "titulo": "Neve cinza"
+  },
+  "objetivos": [
+    {
+      "marco": "valeAlcancado",
+      "subtitulo": "Rua das chaminés",
+      "x": 300,
+      "y": 240,
+      "pendente": "Entrar no Vale Parado"
+    },
+    {
+      "marco": "ladraoIdentificado",
+      "subtitulo": "Estalagem do vale",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir quem levou a Brasa para o Vale"
+    },
+    {
+      "marco": "estatuaSuperada",
+      "subtitulo": "Praça de gelo",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pela Estátua de Geada"
+    },
+    {
+      "marco": "destinoDasEstatuas",
+      "subtitulo": "Ferreiro de martelo erguido",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino das estátuas de geada"
+    }
+  ]
+}

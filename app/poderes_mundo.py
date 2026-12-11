@@ -169,6 +169,11 @@ RECOMPENSAS_PODER = {
     "fendas-ato-4": {"poderes": [], "itens": ["as luvas do chamado"]},
     "fendas-ato-5": {"poderes": [], "itens": ["as botas do chamado"]},
     "fendas-ato-6": {"poderes": [], "itens": ["o manto do chamado"]},
+    # Saga 10: Os Herdeiros do Inverno Parado (o Avental da Têmpera, peça a peça, e a Lasca da Brasa no fim)
+    "herdeiros-ato-3": {"poderes": [], "itens": ["a touca da têmpera"]},
+    "herdeiros-ato-4": {"poderes": [], "itens": ["as luvas da têmpera"]},
+    "herdeiros-ato-5": {"poderes": [], "itens": ["as botas da têmpera"]},
+    "herdeiros-ato-6": {"poderes": [], "itens": ["o avental da têmpera", "a Lasca da Brasa que Não Esfria"]},
     # Saga 5: A Coroa de Ferrugem (o Arnês do Fio Rubro, peça a peça)
     "ferrugem-ato-3": {"poderes": [], "itens": ["o elmo do fio rubro"]},
     "ferrugem-ato-4": {"poderes": [], "itens": ["as braçadeiras do fio rubro"]},
