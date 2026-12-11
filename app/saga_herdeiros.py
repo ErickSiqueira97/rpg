@@ -209,7 +209,7 @@ ENTRADA_ATO_2 = (
 
 MARCAS_ATO_2 = (
     {"id": "forno_lacrado", "descricao": "A boca do Forno Velho foi lacrada atrás do grupo.", "grupoExclusivo": "boca_do_forno",
-     "texto": r"\b(lacr\w*|fech\w*|tamp\w*|sel\w*)\b",
+     "texto": r"(?s)^(?!.*\b(nao|sem|nunca)\b.{0,12}\b(lacr|fech|tamp|sel))(?=.*\b(lacr\w*|fech\w*|tamp\w*|sel\w*)\b)",
      "reputacao": {"regencia": -1}, "relacoes": {"ferrenha": 1}},
     {"id": "forno_com_vigia", "descricao": "Um vigia da Casa ficou na boca do forno.", "grupoExclusivo": "boca_do_forno",
      "texto": r"\b(vigia|guarda|sentinela)\b",
@@ -494,7 +494,7 @@ MARCAS_ATO_5 = (
      "texto": r"\b(engan\w*|fals\w*|trapac\w*)\b",
      "reputacao": {"regencia": -2}, "relacoes": {"albina": -2}},
     {"id": "ferrenha_foi_sozinha", "descricao": "Ferrenha foi sozinha até a Regente, como ela pediu.", "grupoExclusivo": "oferta",
-     "texto": r"\b(sozinh\w*|lev\w* (dona )?ferrenha|como ela pede)\b",
+     "texto": r"(?s)^(?!.*\b(nao|sem|nunca)\b.{0,12}\bsozinh)(?=.*\b(sozinh\w*|lev\w* (dona )?ferrenha|como ela pede)\b)",
      "reputacao": {"regencia": 1}, "relacoes": {"ferrenha": 1, "albina": 2}},
     {"id": "oferta_recusada", "descricao": "A oferta foi recusada, e todos entraram juntos.", "grupoExclusivo": "oferta",
      "texto": r"\b(recus\w*|junt\w*|todos)\b",

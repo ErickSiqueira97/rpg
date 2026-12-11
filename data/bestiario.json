@@ -1126,7 +1126,7 @@
    "tipo": "humanoide",
    "vulnerabilidades": [],
    "imunidades": [],
-   "lore": "Herdeiro da família que fundou a Guilda do Arremate, de luva que nunca sai da mão direita.",
+   "lore": "Herdeiro da Casa Remate, a família mais antiga da Guilda do Arremate, de luva que nunca sai da mão direita.",
    "pergunta": "O que a luva de Otávio esconde, que a Casa Remate paga para ninguém ver?",
    "pista": "Disputa vagas na prova de rank do Campo de Prova, nos campos do Relento."
   },
@@ -1139,7 +1139,7 @@
     "veneno"
    ],
    "lore": "Estátua de guarda sem rosto que acorda quando uma fenda fica aberta tempo demais.",
-   "pergunta": "Quem esculpiu as sentinelas antes de existir a Guilda?",
+   "pergunta": "Quem esculpiu as sentinelas antes de a Guilda abrir posto no Relento?",
    "pista": "Acordaram na Pedreira Velha do Poço, na borda de Véspera."
   },
   "jonas_bifronte": {
@@ -1158,7 +1158,7 @@
    "imunidades": [],
    "lore": "Um corpo de pedra costurada com duas portas no peito: uma devolve, a outra guarda.",
    "pergunta": "O que fica preso atrás da segunda porta?",
-   "pista": "Dorme no fundo da Boca do Poço, debaixo de Véspera, onde a escada desce subindo."
+   "pista": "Dorme no fundo da Garganta do Poço, debaixo de Véspera, onde a escada desce subindo."
   },
   "severino_atalho": {
    "tipo": "humanoide",
