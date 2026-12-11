@@ -26,7 +26,7 @@ from app.portraits import gallery_portrait, is_gallery_id, portraits_dir, remove
 
 from app.anilist import AniListError, search_characters
 from app.billing import ACTIVATED, CANCELED, WEBHOOK_CONTRACT, apply_billing_event
-from app.admin import eh_admin, instalar_rotas_admin
+from app.admin import eh_admin, instalar_rotas_admin, nome_reservado
 from app.presenca import Presenca, onde_do_cliente
 from app.config import Settings, load_settings
 from app.db import CharacterLimitError, Store
@@ -110,7 +110,8 @@ from app.amigos import AmigosService
 from app.amigos import instalar_rotas as instalar_rotas_amigos
 from app.gateway_mercadopago import GatewayMercadoPago, assinatura_valida
 from app.pagamentos import ABERTOS, METODOS, PagamentoErro, criar_pedido, pacotes_publicos, processar_aviso, reconciliar, sincronizar
-from app.seguranca import TentativasLogin
+from app.cabecalhos import CabecalhosDeSeguranca
+from app.seguranca import LimiteCadastro, TentativasLogin
 from app.pagamentos import publico as publico_pedido
 from app.items import ITEMS, catalogo_publico, descrever, raridade
 from app.inventory import BAU_CAPACIDADE, MOCHILA_CAPACIDADE, agrupar, descartar, mover_bau, usar, usar_na_cidade
@@ -198,6 +199,8 @@ def create_app(
     store.session_clock = clock
     store.characters_settings = settings
     tentativas = TentativasLogin()
+    cadastros = LimiteCadastro(settings.cadastro_max_por_ip)
+    relatorios_csp: dict = {}
     presenca = Presenca()  # quem está jogando agora (memória; ver app/presenca.py)
     # Pagamentos: desligado até haver gateway configurado. "falso" só para testes e desenvolvimento.
     gateway_pagamento = pagamento_gateway if pagamento_gateway is not None else _gateway_pagamento(settings)
@@ -278,6 +281,7 @@ def create_app(
 
     app.add_middleware(CacheDosEstaticos)
     app.add_middleware(RequisicaoLenta)
+    app.add_middleware(CabecalhosDeSeguranca, bloquear=settings.csp_bloquear)
 
     @app.middleware("http")
     async def personagem_adormecido(request: Request, call_next):
@@ -329,10 +333,18 @@ def create_app(
         username, password, error = _credentials(body)
         if error:
             return error
+        if nome_reservado(settings, username):
+            # Nome do painel ADM: ninguém cria essa conta pelo cadastro (crie antes de pôr o nome na lista).
+            return _erro(409, "usuario_existente", "Esse usuário já existe.")
+        agora = clock()
+        ip = request.client.host if request.client else ""
+        if cadastros.bloqueado(ip, agora):
+            return _erro(429, "muitos_cadastros", "Muitas contas criadas daqui agora. Tente de novo mais tarde.")
         try:
-            user, token = store.create_user(username, password, clock(), settings.trial_days)
+            user, token = await asyncio.to_thread(store.create_user, username, password, agora, settings.trial_days)
         except sqlite3.IntegrityError:
             return _erro(409, "usuario_existente", "Esse usuário já existe.")
+        cadastros.criou(ip, agora)
         return {"token": token, "jogador": _public_user(store, settings, user, clock())}
 
     @app.post("/api/entrar")
@@ -345,13 +357,25 @@ def create_app(
         ip = request.client.host if request.client else ""
         if tentativas.bloqueado(username, ip, agora):
             return _erro(429, "muitas_tentativas", "Muitas tentativas de entrar. Espere 15 minutos e tente de novo.")
-        found = store.login(username, password, agora)
+        found = await asyncio.to_thread(store.login, username, password, agora)  # PBKDF2 fora do laço
         if found is None:
             tentativas.falhou(username, ip, agora)
             return _erro(401, "credenciais", "Usuário ou senha inválidos.")
         tentativas.limpar(username)
         user, token = found
         return {"token": token, "jogador": _public_user(store, settings, user, clock())}
+
+    @app.post("/api/csp-relatorio")
+    async def csp_relatorio(request: Request):
+        """O navegador avisa o que o CSP bloquearia. Só vai para o log (curto), nada é guardado."""
+        minuto = clock() // 60
+        if relatorios_csp.get("minuto") != minuto:
+            relatorios_csp.update(minuto=minuto, total=0)
+        relatorios_csp["total"] += 1
+        if relatorios_csp["total"] <= 30:  # no máximo 30 linhas por minuto no log
+            corpo = (await request.body())[:2000]
+            logging.getLogger("rpg.csp").warning("CSP: %s", corpo.decode("utf-8", "replace"))
+        return Response(status_code=204)
 
     @app.post("/api/sair")
     async def sair(request: Request):

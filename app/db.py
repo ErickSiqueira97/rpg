@@ -23,19 +23,47 @@ from app.missions import mission_by_id
 from app.plans import trial_ends
 from app.story import Character
 
-PBKDF2_ROUNDS = 60_000
+# Rodadas do PBKDF2-SHA256 para senha nova (recomendação OWASP de 2023). Cada hash grava as próprias rodadas;
+# o formato antigo, sem rodadas ("sal$hash"), foi feito com 60 mil e é refeito no próximo login certo.
+PBKDF2_PADRAO = 600_000
+PBKDF2_ROUNDS = PBKDF2_PADRAO  # os testes baixam este valor (tests/conftest.py) para a suíte não ficar lenta
+PBKDF2_ANTIGO = 60_000
+_PREFIXO_HASH = "pbkdf2_sha256"
 
 
-def hash_password(password: str, salt: bytes | None = None) -> str:
+def hash_password(password: str, salt: bytes | None = None, rounds: int | None = None) -> str:
     salt = salt or secrets.token_bytes(16)
-    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, PBKDF2_ROUNDS)
-    return f"{salt.hex()}${digest.hex()}"
+    rounds = int(rounds or PBKDF2_ROUNDS)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, rounds)
+    return f"{_PREFIXO_HASH}${rounds}${salt.hex()}${digest.hex()}"
+
+
+def _partes_do_hash(stored: str) -> tuple[int, str, str]:
+    partes = stored.split("$")
+    if len(partes) == 4 and partes[0] == _PREFIXO_HASH:
+        return int(partes[1]), partes[2], partes[3]
+    salt_hex, digest_hex = stored.split("$", 1)
+    return PBKDF2_ANTIGO, salt_hex, digest_hex
 
 
 def verify_password(password: str, stored: str) -> bool:
-    salt_hex, digest_hex = stored.split("$", 1)
-    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), bytes.fromhex(salt_hex), PBKDF2_ROUNDS)
+    try:
+        rounds, salt_hex, digest_hex = _partes_do_hash(stored)
+        salt = bytes.fromhex(salt_hex)
+    except (ValueError, TypeError):
+        return False
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, rounds)
     return hmac.compare_digest(digest.hex(), digest_hex)
+
+
+def precisa_refazer_hash(stored: str) -> bool:
+    """Hash com menos rodadas que o padrão atual (ou no formato antigo): refazer no próximo login certo."""
+    if not stored.startswith(_PREFIXO_HASH + "$"):
+        return "$" in stored  # formato antigo, sem as rodadas gravadas
+    try:
+        return _partes_do_hash(stored)[0] < PBKDF2_ROUNDS
+    except (ValueError, TypeError):
+        return False
 
 
 def hash_token(token: str) -> str:
@@ -741,6 +769,7 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin, AdminStoreMi
     def create_user(self, username: str, password: str, now: int, trial_days: int) -> tuple[User, str]:
         user_id = str(uuid.uuid4())
         token = secrets.token_urlsafe(32)
+        senha_hash = hash_password(password)  # fora da trava: o PBKDF2 leva ~0,1 s
         with self._lock:
             self._db.execute("BEGIN IMMEDIATE")
             try:
@@ -751,7 +780,7 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin, AdminStoreMi
                     VALUES (?, ?, ?, 'trial', ?, ?, ?, ?, ?)
                     """,
                     # Contas novato_* são de teste (painel ADM): já nascem fora dos totais.
-                    (user_id, username, hash_password(password), now, trial_ends(now, trial_days), now, now,
+                    (user_id, username, senha_hash, now, trial_ends(now, trial_days), now, now,
                      1 if str(username).casefold().startswith("novato_") else 0),
                 )
                 self._db.execute(
@@ -776,9 +805,16 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin, AdminStoreMi
                 "SELECT * FROM users WHERE username = ? COLLATE NOCASE",
                 (username,),
             ).fetchone()
-            if row is None or not verify_password(password, row["password_hash"]):
-                return None
-            token = secrets.token_urlsafe(32)
+        # O PBKDF2 roda fora da trava do banco, para um login não segurar os outros pedidos.
+        if row is None or not verify_password(password, row["password_hash"]):
+            return None
+        novo_hash = hash_password(password) if precisa_refazer_hash(row["password_hash"]) else None
+        token = secrets.token_urlsafe(32)
+        with self._lock:
+            if novo_hash is not None:
+                # Só troca se ninguém mudou a senha no meio do caminho.
+                self._db.execute("UPDATE users SET password_hash = ? WHERE id = ? AND password_hash = ?",
+                                 (novo_hash, row["id"], row["password_hash"]))
             self._db.execute(
                 "INSERT INTO tokens (token_hash, user_id, created_at) VALUES (?, ?, ?)",
                 (hash_token(token), row["id"], now),
