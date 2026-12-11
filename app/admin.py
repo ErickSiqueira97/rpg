@@ -115,6 +115,10 @@ def instalar_rotas_admin(app: FastAPI, store: Store, settings: Settings,
             return _erro(403, "admin", "Acesso restrito.")
         return user
 
+    from app.admin_pagamentos import instalar_rotas_pagamentos
+
+    instalar_rotas_pagamentos(app, store, clock, admin)
+
     @app.get("/api/admin/relatos")
     async def admin_relatos(request: Request):
         user = admin(request)

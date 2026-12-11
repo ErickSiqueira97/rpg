@@ -43,7 +43,7 @@ TRANSICOES = {
     "processando": {"aprovado", "recusado", "cancelado", "expirado", "revisao"},
     "aprovado": {"reembolsado", "em_contestacao", "revisao"},
     "em_contestacao": {"aprovado", "reembolsado", "revisao"},
-    "revisao": {"aprovado", "recusado", "cancelado", "reembolsado"},
+    "revisao": {"aprovado", "recusado", "cancelado", "reembolsado", "em_contestacao"},
     "recusado": set(), "cancelado": set(), "expirado": set(), "reembolsado": set(),
 }
 ABERTOS = {"aguardando", "processando"}
@@ -138,6 +138,10 @@ def criar_pedido(store, gateway, settings, *, user, pacote_id: str, metodo: str,
     if metodo not in METODOS:
         raise PagamentoErro("metodo", "Escolha Pix ou cartão.")
     cartao = limpar_cartao(cartao) if metodo == "card" else None
+    divida = store.divida_diamantes(user.id)
+    if divida > 0:
+        raise PagamentoErro("divida", f"Sua conta deve {divida} Diamantes por uma compra estornada. "
+                                      "Novas compras voltam quando a dívida for quitada.", 403)
     if pacote.get("unico") and store.payment_package_taken(user.id, pacote_id):
         raise PagamentoErro("ja_comprado", "O Pacote Inicial é uma vez por conta, e você já tem o seu.", 409)
     chave = str(chave or "").strip()[:80]
@@ -193,8 +197,9 @@ def confirmar_pedido(store, pedido_id: str, estado: dict, *, origem: str, now: i
     """Aplica o estado que o GATEWAY informou (nunca o que o navegador disse).
 
     Aprovado só credita se o valor pago bater com o total e a referência for deste pedido;
-    senão vai para revisão manual, sem crédito. Reembolso e contestação ainda não mexem na
-    carteira (passo 4): vão para revisão para não ficarem em silêncio.
+    senão vai para revisão manual, sem crédito. Reembolso e contestação (chargeback, MED) estornam
+    na mesma transação: os Diamantes saem, o que faltar vira dívida, e o Pro e o cosmético do pacote
+    saem junto. Contestação que volta a aprovado devolve tudo (app/pagamentos_store.py).
     """
     pedido = store.payment_order(pedido_id)
     if pedido is None:
@@ -207,8 +212,6 @@ def confirmar_pedido(store, pedido_id: str, estado: dict, *, origem: str, now: i
             novo, detalhe = "revisao", f"referência diferente: {referencia}"
         elif estado.get("pago_cents") is None or int(estado["pago_cents"]) != int(pedido["total_cents"]):
             novo, detalhe = "revisao", f"valor pago {estado.get('pago_cents')} diferente do total {pedido['total_cents']}"
-    if novo in {"reembolsado", "em_contestacao"}:
-        novo, detalhe = "revisao", f"gateway informou {estado.get('status')}: estorno pelo administrador"
     if novo not in TRANSICOES:
         return {"ok": False, "motivo": f"estado desconhecido: {novo}"}
     return store.payment_transition(

@@ -249,8 +249,8 @@ async def test_09_nada_credita_sem_o_gateway(client, app, relogio):
 
 
 @pytest.mark.asyncio
-async def test_10_11_reembolso_e_contestacao_vao_para_revisao_sem_credito_novo(client, app, relogio):
-    """Estorno automático é o passo 4; até lá o pedido vai para revisão, sem mexer em mais nada."""
+async def test_10_11_reembolso_e_contestacao_estornam_sem_credito_novo(client, app, relogio):
+    """Passo 4: contestação tira os Diamantes na hora; o ciclo completo está em test_pagamentos_estorno.py."""
     headers = await entrar(client)
     pedido = (await comprar(client, headers)).json()
     gid = app.state.store.payment_order(pedido["id"])["gateway_order_id"]
@@ -259,7 +259,7 @@ async def test_10_11_reembolso_e_contestacao_vao_para_revisao_sem_credito_novo(c
     pagamentos.sincronizar(app.state.store, gw, pedido["id"], origem="consulta", now=relogio())
     gw.definir(gid, "em_contestacao")
     pagamentos.sincronizar(app.state.store, gw, pedido["id"], origem="consulta", now=relogio())
-    assert app.state.store.payment_order(pedido["id"])["status"] == "revisao" and saldo(app, headers) == 100
+    assert app.state.store.payment_order(pedido["id"])["status"] == "em_contestacao" and saldo(app, headers) == 0
 
 
 @pytest.mark.asyncio
@@ -416,7 +416,7 @@ async def test_pro_30_dias_da_plano_pago_diamantes_e_soma_validade(client, app, 
 async def test_pacote_inicial_entrega_dado_exclusivo_uma_vez_so(client, app, relogio):
     headers = await entrar(client)
     vitrine = (await client.get("/api/diamantes/pacotes", headers=headers)).json()
-    assert vitrine["conta"] == {"proAte": 0, "inicialComprado": False}
+    assert vitrine["conta"] == {"proAte": 0, "inicialComprado": False, "dividaDiamantes": 0}
     await comprar(client, headers, pacote="inicial")
     gateway(app).definir(next(iter(gateway(app).pedidos)), "aprovado")
     pagamentos.reconciliar(app.state.store, gateway(app), now=relogio() + 600)
