@@ -13,7 +13,7 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 - **12 campanhas em grupo** (25 noites): O naufrágio do Corvo-Marinho, A Grande Contenção, O Leilão da Casa Ponteiro, A Caçada do Cervo de Vidro, O Cerco do Bastião Cinzento, O Resgate da Ré, A Escadaria das Doze Horas, A Caravana do Sono Lento, A Feira que Virou Pedra, A Serpe Debaixo da Prata, O Viveiro que Apagou o Vale e As Seis Lentes do Rasgo.
 - **13 missões solo** (as 2 iniciais, 3 da Fase C6, 3 travessias e 5 da Fase C10) e **14 contratos da Guilda**.
 - **120 contratos de rotina** (4 modelos × 5 lugares × 6 ranks) e a Prova da Guilda.
-- **Bestiário com 107 criaturas**, montado a partir dos roteiros (eram 32 no PR #78).
+- **Bestiário com 127 entradas**: 107 criaturas montadas a partir dos roteiros (eram 32 no PR #78) e 20 espécies comuns da rotina (PR #130).
 - **Poderes no motor:** 14 fontes de poder, 17 habilidades, as técnicas e magias dos círculos 0 a 5, os 12 itens arquetípicos e as armas do SRD 5.2 com maestria (`docs/poderes.md`).
 - **Criação livre completa** (PRs #52–#55): poderes editáveis, arma inicial por classe, arquétipos Olhos do Limiar e Quebra-Encanto, anti-magia no motor, tela de celular corrigida.
 - **Combate polido** (PR #50): ação, bônus, reação, cobertura, concentração e Inspiração Heroica.
@@ -160,6 +160,8 @@ Contagem nova, pelos comentários do topo de cada roteiro (`app/saga_*.py`, `gru
 - Correção: "O Resgate no Cinzário" (A05, deserto e fortaleza de guardiões) estava aqui como usado, mas nenhum roteiro o usa. O Erick pediu que vire conteúdo: é a peça planejada "As Horas Vazias do Areal".
 - [x] Fase 1 do mapeamento das referências: `docs/referencias/mapeamento.json` com os 75 arcos, as 278 obras triadas e as de curadoria, 15 peças planejadas (universos, personagens, itens, criaturas e ganchos vazios), a distribuição "hoje x alvo" e o teste `tests/test_mapeamento_referencias.py` — PR #128.
 - [x] Fase 2 do mapeamento: ganchos dos 47 conteúdos jogáveis e das 120 rotinas em `data/ganchos.json` (`app/ganchos.py`): a pergunta no Diário, o cartão "O que vem depois" no fim, "Perguntas em aberto" no Diário, em_jogo e virada só para o narrador, 3 ecos de decisão, o campo `arco_origem` em cada roteiro e o teste `tests/test_ganchos.py` — PR #129.
+- [x] Fase 3 do mapeamento, parte A (Bestiário 2, motor e dados): `data/bestiario.json` com tipo, vulnerabilidade, imunidade, lore, pergunta e pista das 107 criaturas; rank das criaturas de saga; 20 espécies comuns da rotina (127 no catálogo); conhecimento em 4 etapas (rastro, encontrada, vencida, estudada); vitórias contadas uma vez por luta; o combate aplica vulnerabilidade e imunidade; teste `tests/test_bestiario2.py` — PR #130.
+- [ ] Fase 3 do mapeamento, parte B: filtros Mundo, Rank, Tipo e Sombras, selo da etapa na grade, aviso "Nova entrada no bestiário", recompensas fixas por família e por mundo, e sombra do Pastor ligada ao id do bestiário.
 Fase C10 (contínua, um arco por PR; cada um mistura pelo menos duas fontes):
 - [x] O Caderno de Cinzas + A Estalagem dos Sem-Nome → missão solo "A estalagem dos nomes riscados" (rank C, nível 7, Cinzário), em `app/missoes_c10.py` — PR #94.
 - [x] Cartas ao Ontem + Contratos de Véspera → missão solo "O correio que entrega ontem" (rank A, nível 13, Metrônomo) — PR #95.
