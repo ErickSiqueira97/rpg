@@ -152,7 +152,7 @@ A conferência é feita por `scripts/ux/checar-ux5-layout.mjs` em 360×740, 390�
 
 ## Botões e visual de jogo (UX5-06)
 
-Cara de jogo de estúdio sem perder a gravura. Os tokens ficam no `:root` do bloco UX5-06 de `static/ux.css`.
+Cara de jogo de estúdio sem perder a gravura. Os tokens ficam na camada única do topo de `static/styles.css` (antes no `:root` do bloco UX5-06 de `static/ux.css`).
 
 | Token | Valor | Uso |
 | --- | --- | --- |

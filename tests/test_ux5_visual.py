@@ -20,7 +20,7 @@ def _botao(html: str, id_: str) -> str:
 
 
 def test_tokens_novos_do_sistema():
-    ux = _ler("ux.css")
+    ux = _ler("styles.css")  # a camada única de tokens (Fase 3, P)
     for token in ("--botao-raio: 0.5rem", "--cartao-raio:", "--relevo-primario:", "--sombra-botao:", "--sombra-pressionado:",
                   "--foco-jogo:", "--rank-e:", "--rank-d:", "--rank-c:", "--rank-b:", "--rank-a:", "--rank-s:"):
         assert token in ux, token
