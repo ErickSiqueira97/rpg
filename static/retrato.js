@@ -128,9 +128,9 @@
     return !corpo || arte === "neutro" || arte === corpo;
   }
   // Fase D4: gravura do outro corpo, no mesmo traço e enquadramento (static/img/retratos/racas/<raca>-<corpo>-<largura>.webp).
-  // Só as raças listadas em OUTRO_CORPO_PRONTO têm a outra versão; as demais caem no retrato desenhado. O Autômato é neutro.
+  // As raças listadas em OUTRO_CORPO_PRONTO têm a outra versão (todas as 18, menos o Autômato, que é neutro).
   var OUTRO_CORPO = { masculino: "feminino", feminino: "masculino" };
-  var OUTRO_CORPO_PRONTO = { humano: 1, marcado_abissal: 1, meio_gigante: 1, miudo: 1, noturno: 1, sangue_de_dragao: 1 };
+  var OUTRO_CORPO_PRONTO = { espirito_amaldicoado: 1, estelar: 1, feral: 1, humano: 1, iluminado: 1, licantropo: 1, longevo: 1, marcado_abissal: 1, meio_gigante: 1, miudo: 1, morto_andante: 1, noturno: 1, oni: 1, pequenino: 1, receptaculo: 1, rochoso: 1, sangue_de_colosso: 1, sangue_de_dragao: 1 };
   // Devolve o nome do arquivo da gravura ("humano" ou "humano-feminino"), ou "" se não houver.
   function racaComArte(id, corpo) {
     var a = window.rpgArteIA;

@@ -22,6 +22,23 @@ FEMININAS = {"noturno", "longevo", "estelar", "feral", "marcado_abissal", "espir
 NEUTRAS = {"automato"}
 
 
+# O que não pode sumir na troca de corpo (a primeira passada, sem isto, apagou os traços de 12 raças).
+TRACOS = {
+    "estelar": "tiny glowing star specks scattered on the face, neck and hair like constellations",
+    "feral": "a wild untamed mane, small fangs, fierce eyes and a shaggy fur collar",
+    "licantropo": "shaggy hair, a gaunt wolfish face, sharp cheekbones and a rough fur mantle",
+    "longevo": "long pointed elven ears and very long straight hair",
+    "oni": "pointed ears, two lower tusks jutting from the jaw, a heavy brow, a hair topknot and a brutish face",
+    "pequenino": "small halfling proportions, a round youthful face, curly hair and a simple buttoned shirt",
+    "receptaculo": "round rune circles marked on the skin of the face, neck and shoulders",
+    "rochoso": "cracked stone patches on the skin of the face and scalp, rock flakes in the hair",
+    "sangue_de_colosso": "a huge rugged weathered face, a thick neck, scars and a rough cloak",
+    "espirito_amaldicoado": "a pale ghostly face, dark hollow sorrowful eyes and long pale hair",
+    "iluminado": "a shaved head, a serene smile, a halo of thin light rays behind the head and wrapped monk robes",
+    "morto_andante": "an undead sunken face with one hollow eye socket, thin stringy hair, tight rotting skin and tattered clothes",
+}
+
+
 def outro_corpo(raca: str) -> str:
     return "masculino" if raca in FEMININAS else "feminino"
 
@@ -30,7 +47,8 @@ def pedido(raca: str, corpo: str) -> str:
     troca = ("Change the person into a woman: feminine face and features, no beard, no mustache, hair longer and tied back"
              if corpo == "feminino" else
              "Change the person into a man: masculine face and jaw, short hair or a short beard, broader shoulders")
-    return (f"{troca}. Keep the race ({raca.replace('_', ' ')}) and all its traits, the same pose, framing and head "
+    tracos = f" Keep exactly these race traits: {TRACOS[raca]}." if raca in TRACOS else ""
+    return (f"{troca}.{tracos} Keep the race ({raca.replace('_', ' ')}) and all its traits, the same pose, framing and head "
             "size, the same antique steel-engraving crosshatching in sepia ink on cream paper, the same clothes and "
             "background. No text.")
 
@@ -65,7 +83,8 @@ if __name__ == "__main__":
             raca = arquivo.name[: -len("-384.webp")]
             if raca in NEUTRAS or raca.endswith(("-masculino", "-feminino")):
                 continue
-            if not (BRUTO / f"{raca}-{outro_corpo(raca)}.png").exists():
+            pronta = RACAS / f"{raca}-{outro_corpo(raca)}-384.webp"
+            if not pronta.exists() and not (BRUTO / f"{raca}-{outro_corpo(raca)}.png").exists():
                 gerar(raca)
     for png in sorted(BRUTO.glob("*.png")):
         acabar(png)
