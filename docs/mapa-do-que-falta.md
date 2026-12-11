@@ -95,7 +95,7 @@ Alvo proporcional aos níveis que cada rank cobre (E 1–2, D 3–4, C 5–7, B 
   - Mochila com caixas iguais;
   - criação com etapas 1–5, descrições inteiras e a raça e a classe do arquétipo à vista.
   - Gravura de raça para o outro corpo: 6 de 18 entraram na D4 (PR #77): Humano, Marcado Abissal, Meio-Gigante, Miúdo, Noturno e Sangue de Dragão. Sem a gravura, o retrato cai no estudo neutro.
-  - As outras 12 (Estelar, Feral, Licantropo, Longevo, Oni, Pequenino, Receptáculo, Rochoso, Sangue de Colosso, Espírito Amaldiçoado, Iluminado e Morto Andante) foram refeitas no PR #PRNUMP2, com os traços de cada raça escritos no pedido da edição (`TRACOS` em `scripts/arte/racas_d4.py`). Agora as 17 raças com corpo têm as duas gravuras.
+  - As outras 12 (Estelar, Feral, Licantropo, Longevo, Oni, Pequenino, Receptáculo, Rochoso, Sangue de Colosso, Espírito Amaldiçoado, Iluminado e Morto Andante) foram refeitas no PR #134, com os traços de cada raça escritos no pedido da edição (`TRACOS` em `scripts/arte/racas_d4.py`). Agora as 17 raças com corpo têm as duas gravuras.
 - [x] Fase D3: simetria de Saga, Aventuras, Campanha, missão, mapa, Duelos, Amigos e Perfil — PR #76:
   - Aventuras virou carrossel, e as setas saíram de cima dos cartões;
   - atos em algarismos arábicos;
@@ -105,7 +105,7 @@ Alvo proporcional aos níveis que cada rank cobre (E 1–2, D 3–4, C 5–7, B 
   - a Prova e os 9 contratos têm pintura própria;
   - as rotinas têm uma pintura por tipo e mundo (20), a mesma para todos os ranks;
   - `scripts/ux/checar-d4.mjs` confere 360×640, 412×892 e desktop.
-  - Pinturas das Fases C2 a C10 (contratos, sagas, campanhas em grupo, travessias e missões solo): 77 de 82 entraram no PR #109; as 5 que faltavam (atos 2 a 6 de O Avesso da Costura) e 7 refeitas, com o pedido ajustado onde o modelo pintava letreiro ou imagem clara demais, entraram no PR #PRNUMP2. Todas as 82 estão prontas.
+  - Pinturas das Fases C2 a C10 (contratos, sagas, campanhas em grupo, travessias e missões solo): 77 de 82 entraram no PR #109; as 5 que faltavam (atos 2 a 6 de O Avesso da Costura) e 7 refeitas, com o pedido ajustado onde o modelo pintava letreiro ou imagem clara demais, entraram no PR #134. Todas as 82 estão prontas.
 
 ### 5d. Auditoria de UX de 09/12 (UX5): seis PRs, nesta ordem
 - [x] UX5-01: bloqueio único na Campanha, status sem vazar entre telas, Saga e Aventuras vazias com caminho, Loja sem "Comprar" ativo sem saldo e o Pro sem "turnos sem teto" — PR #98.
