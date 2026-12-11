@@ -150,7 +150,7 @@ Alvo proporcional aos níveis que cada rank cobre (E 1–2, D 3–4, C 5–7, B 
 ### 5k. Plano de melhoria de 11/12: Fase 2, um PR por item
 - [x] E: CI completo. O workflow roda Python 3.12 (com cobertura no resumo; 91% de `app/` em 11/12) e 3.13, os testes JS (`node --test`), o `ruff` em `app/` (`ruff.toml`) e o `pip-audit`, que só avisa — PR #146.
 - [x] F: Docker sem root (usuário `rpg`, dono só de `/app/persist`), HEALTHCHECK em `/api/saude` com o Python da imagem, `.dockerignore` revisado e `HEAD /` e `HEAD /api/saude` com 200 — PR #147.
-- [x] G: README com o mapa do código, o Pix e a segurança (sem a branch antiga); `RELATORIO-AJUSTES.md` e `AUDITORIA.md` em `docs/historico/`; `docs/arquitetura.md` com o caminho de um turno — PR #NUM.
+- [x] G: README com o mapa do código, o Pix e a segurança (sem a branch antiga); `RELATORIO-AJUSTES.md` e `AUDITORIA.md` em `docs/historico/`; `docs/arquitetura.md` com o caminho de um turno — PR #148.
 - [ ] H: narrações de reserva por dia no painel ADM.
 - [ ] Proteger o main: merge só com o CI verde.
 
