@@ -1,0 +1,19 @@
+# Lint do CI (Fase 2 do plano de melhoria). Regras padrão do ruff (erros de sintaxe, nomes e imports),
+# só em app/. Os testes e os scripts entram depois, aos poucos.
+target-version = "py312"
+line-length = 130
+include = ["app/**/*.py"]
+
+[lint]
+select = ["E4", "E7", "E9", "F"]
+# "l" como nome de variável é comum nas listas de locais e lugares; trocar não ajuda a leitura.
+ignore = ["E741"]
+
+[lint.per-file-ignores]
+# Imports depois do logger/constantes de propósito (ordem de carga entre módulos).
+"app/catalog.py" = ["E402"]
+"app/profiles.py" = ["E402"]
+# Import sobrando; o arquivo é da frente do limite de turnos com narrador, que tira na próxima mudança dela.
+"app/narrator.py" = ["F401"]
+# Variável sobrando; o arquivo é da frente de conteúdo (roteiros e mapeamento), que tira na próxima mudança dela.
+"app/mapas.py" = ["F841"]

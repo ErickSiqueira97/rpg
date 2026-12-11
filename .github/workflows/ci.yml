@@ -2,13 +2,70 @@ name: testes
 on:
   push:
   pull_request:
+
+# Fase 2 do plano de melhoria: Python (3.12 com cobertura e 3.13), testes JS, lint e auditoria das dependências.
 jobs:
   test:
+    name: python ${{ matrix.python }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - run: pip install -r requirements.txt pytest-cov==7.1.0
+      - name: pytest
+        run: pytest -q --cov=app --cov-report=
+      - name: cobertura no resumo
+        if: matrix.python == '3.12' && always()
+        run: |
+          echo "## Cobertura de app/" >> "$GITHUB_STEP_SUMMARY"
+          coverage report --format=markdown --sort=cover >> "$GITHUB_STEP_SUMMARY"
+          coverage report | tail -1
+
+  js:
+    name: testes js
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --test tests/js/*.test.mjs
+
+  lint:
+    name: lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -r requirements.txt
-      - run: pytest -q
+      - run: pip install ruff==0.16.9
+      - run: ruff check app
+
+  auditoria:
+    name: auditoria das dependências
+    runs-on: ubuntu-latest
+    # Só avisa: uma falha conhecida numa dependência aparece no resumo, sem derrubar o build.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pip-audit==2.10.1
+      - name: pip-audit
+        run: |
+          set +e
+          pip-audit -r requirements.txt --format markdown > auditoria.md
+          codigo=$?
+          echo "## Dependências com falha conhecida" >> "$GITHUB_STEP_SUMMARY"
+          cat auditoria.md >> "$GITHUB_STEP_SUMMARY"
+          if [ $codigo -ne 0 ]; then echo "::warning::pip-audit achou dependência com falha conhecida (veja o resumo)"; fi
+          exit 0
