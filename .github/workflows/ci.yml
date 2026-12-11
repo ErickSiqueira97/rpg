@@ -66,6 +66,9 @@ jobs:
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:8765/api/saude > /dev/null && break; sleep 1; done
       - name: telas
         run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-ci.mjs /tmp/telas-ci
+      # Fase 4 (T): um duelo inteiro entre duas contas, uma no celular e outra no computador.
+      - name: duelo ao vivo
+        run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-duelo-ao-vivo.mjs /tmp/telas-ci/duelo
       - name: log do servidor
         if: failure()
         run: tail -50 /tmp/servidor.log

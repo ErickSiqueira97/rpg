@@ -307,6 +307,15 @@
     span.dataset.urgente = nome === "duelos" && valor ? "true" : "false";
   }
 
+  // Fase 4 (T, duelo ao vivo): abrir a aba Duelos confere a lista na hora. Antes, com a página já aberta, um
+  // convite novo só aparecia na próxima volta do vigia (até 1 minuto), mesmo trocando de aba.
+  let conferidoEm = 0;
+  document.querySelector("#tela-tab-duelos")?.addEventListener("click", () => {
+    if (!token || Date.now() - conferidoEm < 1000) return;
+    conferidoEm = Date.now();
+    carregar().catch(() => {});
+  });
+
   // Com a página aberta e visível, confere os duelos a cada minuto (só lê; não gasta turno).
   function vigiar() {
     if (vigia) return;
