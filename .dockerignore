@@ -5,6 +5,7 @@
 
 # VCS e metadados
 .git
+.github
 .gitignore
 .gitattributes
 
@@ -17,6 +18,9 @@ __pycache__
 .pytest_tmp
 tmp_pytest
 *.egg-info
+node_modules
+.coverage
+ruff.toml
 
 # Bancos e backups (o banco de produção vive no volume /app/persist)
 *.sqlite

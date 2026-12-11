@@ -317,7 +317,8 @@ def create_app(
     app.state.now = clock
     app.state.providers = providers
 
-    @app.get("/api/saude")
+    # HEAD responde 200 (alguns monitores de saúde só mandam HEAD; antes dava 405).
+    @app.api_route("/api/saude", methods=["GET", "HEAD"])
     async def saude():
         return {
             "ok": True,
@@ -2021,7 +2022,7 @@ def create_app(
             fresh = store.user_by_token(_token(request) or "")
             return _public_user(store, settings, fresh or user, clock())
 
-    @app.get("/")
+    @app.api_route("/", methods=["GET", "HEAD"])
     async def index():
         # A página sempre confere a versão nova; CSS/JS têm ?v= e podem ficar em cache.
         return _pagina("index.html", {"Cache-Control": "no-cache"})
