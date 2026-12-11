@@ -150,132 +150,142 @@ def _roll_d20_for(sheet: dict, rng, advantage: bool, disadvantage: bool) -> tupl
     return dice, used, modo
 
 
-def _bonus_and_sides(character, sheet: dict, world: dict, *, kind: str, ability: str, proficient: bool, skill: str = "") -> tuple[int, bool, bool, list[str]]:
-    notes = []
+def _bonus_fixo(character, sheet: dict, world: dict, b, *, kind: str, ability: str, proficient: bool, skill: str) -> None:
+    """Atributo, proficiência, especialização, aura da Sentinela, marcos de classe, forjado na luta e exaustão."""
     ability_mod = modifier(character.attributes.get(ability, 10))
     prof = proficiency_bonus(sheet) if proficient else 0
     expertise = set(sheet.get("especializacao") or [])
     if (skill and skill in expertise) or ability in expertise:
         prof += proficiency_bonus(sheet)
-    flat = ability_mod + prof
-    level = int(sheet.get("nivel") or 1)
-    race_id = sheet.get("racaId") or ""
-    trait_id = sheet.get("traco") or ""
-
-    if kind == "salvaguarda" and sheet.get("classeId") == "sentinela" and level >= 6:
+    b.flat = ability_mod + prof
+    if kind == "salvaguarda" and sheet.get("classeId") == "sentinela" and b.level >= 6:
         aura = max(1, modifier(character.attributes.get("essencia", 10)))
-        flat += aura
-        notes.append(f"aura +{aura}")
-
+        b.flat += aura
+        b.notes.append(f"aura +{aura}")
     # Marcos de classe (níveis 5 e 9): app/marcos_classe.py.
     if kind in {"ataque", "salvaguarda", "pericia"}:
         from app import marcos_classe
 
         marco, marco_notas = marcos_classe.bonus(sheet, kind, alvo=skill if kind == "pericia" else ability)
         if marco:
-            flat += marco
-            notes.extend(marco_notas)
-
-    if trait_id == "forjado_na_luta" and kind in {"ataque", "salvaguarda"}:
+            b.flat += marco
+            b.notes.extend(marco_notas)
+    if b.trait_id == "forjado_na_luta" and kind in {"ataque", "salvaguarda"}:
         stack = min(3, int(world.get("forjadoAcumulo") or 0))
         if stack:
-            flat += stack
-            notes.append(f"forjado +{stack}")
-
+            b.flat += stack
+            b.notes.append(f"forjado +{stack}")
     exhaustion = int(world.get("exaustao") or 0)
     if exhaustion:
-        flat -= 2 * exhaustion
-        notes.append(f"exaustão −{2 * exhaustion}")
+        b.flat -= 2 * exhaustion
+        b.notes.append(f"exaustão −{2 * exhaustion}")
 
-    advantage = False
-    disadvantage = False
-    conditions = set(world.get("condicoes") or [])
+
+def _lados_do_estado(sheet: dict, world: dict, b, *, kind: str, skill: str) -> None:
+    """Luz para ver, condições do herói, fontes ativas, pele emprestada, linhagem e os bônus do próximo teste."""
     if kind == "pericia" and skill == "percepcao":
         pouca_luz = tatica.percepcao_pela_luz(world, sheet)
         if pouca_luz:
-            disadvantage = True
-            notes.append(f"{pouca_luz}: desvantagem para ver")
+            b.disadvantage = True
+            b.notes.append(f"{pouca_luz}: desvantagem para ver")
     # Condições do herói: registro único em app/engine/condicoes.py.
     cond_adv, cond_dis, cond_notes = cond.lados_proprios(world, kind)
-    advantage = advantage or cond_adv
-    disadvantage = disadvantage or cond_dis
-    notes.extend(cond_notes)
+    b.advantage = b.advantage or cond_adv
+    b.disadvantage = b.disadvantage or cond_dis
+    b.notes.extend(cond_notes)
     # Fontes de poder ativas (Despertar, Território), Marca de Linhagem e o que a Forja do Preço fez.
     src_adv, src_notes = fontes.lados_de_fonte(world, kind)
-    advantage = advantage or src_adv
-    notes.extend(src_notes)
+    b.advantage = b.advantage or src_adv
+    b.notes.extend(src_notes)
     if int(world.get("peleEmprestada") or 0) > 0 and skill == "percepcao":
-        advantage = True
-        notes.append("sentidos do animal")
+        b.advantage = True
+        b.notes.append("sentidos do animal")
     if world.get("ilusaoAtiva") and skill in {"percepcao", "investigacao"} and fontes.tem(sheet, "linhagem"):
-        advantage = True
-        notes.append("marca de linhagem")
+        b.advantage = True
+        b.notes.append("marca de linhagem")
     if kind in {"pericia", "atributo", "ataque", "salvaguarda"} and world.get("bonusProximoTeste"):
-        flat += int(world.pop("bonusProximoTeste"))
-        notes.append("bússola +1")
+        b.flat += int(world.pop("bonusProximoTeste"))
+        b.notes.append("bússola +1")
     if kind in {"pericia", "atributo"} and world.get("vantagemProximoTeste"):
-        advantage = True
-        notes.append(f"forjado: {world.pop('vantagemProximoTeste')}")
+        b.advantage = True
+        b.notes.append(f"forjado: {world.pop('vantagemProximoTeste')}")
 
+
+def _lados_da_raca(sheet: dict, world: dict, b, *, kind: str, ability: str, skill: str) -> None:
+    """Vantagem e desvantagem que vêm da raça."""
+    race_id = sheet.get("racaId") or ""
     if race_id == "miudo":
         if kind == "salvaguarda" and ability in {"intelecto", "percepcao", "essencia"}:
-            advantage = True
+            b.advantage = True
         if kind == "ataque" and ability == "forca" and sheet.get("classeId") in {"espadachim", "furioso"}:
-            disadvantage = True
-            notes.append("arma pesada (Miúdo)")
-    elif race_id == "meio_gigante" and level >= 5 and ability == "forca" and kind in {"pericia", "atributo"}:
-        advantage = True
+            b.disadvantage = True
+            b.notes.append("arma pesada (Miúdo)")
+    elif race_id == "meio_gigante" and b.level >= 5 and ability == "forca" and kind in {"pericia", "atributo"}:
+        b.advantage = True
     elif race_id == "noturno" and world.get("solDireto") and (kind == "ataque" or skill == "percepcao"):
-        disadvantage = True
-        notes.append("sol direto")
+        b.disadvantage = True
+        b.notes.append("sol direto")
     elif race_id == "morto_andante" and skill == "adestrar_animais":
-        disadvantage = True
+        b.disadvantage = True
     elif race_id == "iluminado" and world.get("brilhoAtivo") and skill == "furtividade":
-        disadvantage = True
+        b.disadvantage = True
     elif race_id == "estelar" and world.get("impetoAtivo") and kind == "ataque":
-        advantage = True
+        b.advantage = True
 
+
+def _lados_do_traco_e_do_fardo(world: dict, b, *, skill: str) -> None:
+    """Traço, laço com parceiro caído e o fardo volumoso carregado."""
+    trait_id = b.trait_id
     if trait_id == "olhos_raros" and skill == "percepcao":
-        advantage = True
+        b.advantage = True
     elif trait_id == "faro_apurado" and skill in {"percepcao", "sobrevivencia"}:
-        advantage = True
+        b.advantage = True
     elif trait_id == "mutagenico" and skill == "persuasao":
-        disadvantage = True
-
+        b.disadvantage = True
     if world.get("parceiroCaido"):
         from app.engine.world import bond_effect
 
         if any(bond_effect(int((bond or {}).get("nivel") or 0)) == "vantagem_quando_parceiro_cai" for bond in (world.get("lacos") or {}).values()):
-            advantage = True
-
+            b.advantage = True
     if skill in {"furtividade", "acrobacia"}:
         from app.engine.objetos import volumoso_carregado
 
         fardo = volumoso_carregado(world)
         if fardo is not None:
-            disadvantage = True
-            notes.append(f"carregando {fardo.get('nome')}")
+            b.disadvantage = True
+            b.notes.append(f"carregando {fardo.get('nome')}")
 
-    # Efeitos tipados de equipamento (só o que está equipado; ver app/engine/effects.py).
+
+def _bonus_and_sides(character, sheet: dict, world: dict, *, kind: str, ability: str, proficient: bool, skill: str = "") -> tuple[int, bool, bool, list[str]]:
+    """Bônus fixo, vantagem, desvantagem e notas de um teste do herói, em etapas (N2: era uma função só, de complexidade 32)."""
+    from types import SimpleNamespace
+
     from app.engine.effects import bonus_teste
 
+    b = SimpleNamespace(flat=0, advantage=False, disadvantage=False, notes=[],
+                        level=int(sheet.get("nivel") or 1), trait_id=sheet.get("traco") or "")
+    _bonus_fixo(character, sheet, world, b, kind=kind, ability=ability, proficient=proficient, skill=skill)
+    conditions = set(world.get("condicoes") or [])
+    _lados_do_estado(sheet, world, b, kind=kind, skill=skill)
+    _lados_da_raca(sheet, world, b, kind=kind, ability=ability, skill=skill)
+    _lados_do_traco_e_do_fardo(world, b, skill=skill)
+    # Efeitos tipados de equipamento (só o que está equipado; ver app/engine/effects.py).
     gear_flat, gear_adv, gear_dis, gear_notes = bonus_teste(world, kind=kind, ability=ability, skill=skill)
-    flat += gear_flat
-    advantage = advantage or gear_adv
-    disadvantage = disadvantage or gear_dis
-    notes.extend(gear_notes)
-
+    b.flat += gear_flat
+    b.advantage = b.advantage or gear_adv
+    b.disadvantage = b.disadvantage or gear_dis
+    b.notes.extend(gear_notes)
     if kind == "salvaguarda" and ability in {"forca", "agilidade"} and conditions & {"atordoado", "paralisado", "inconsciente", "petrificado"}:
-        notes.append("falha automática")
-        return -100, False, False, notes
+        b.notes.append("falha automática")
+        return -100, False, False, b.notes
     if kind == "salvaguarda" and ability == "agilidade":
         from app.engine.tatica import bonus_cobertura
 
         cover = bonus_cobertura(world)
         if cover:
-            flat += cover
-            notes.append(f"cobertura +{cover}")
-    return flat, advantage, disadvantage, notes
+            b.flat += cover
+            b.notes.append(f"cobertura +{cover}")
+    return b.flat, b.advantage, b.disadvantage, b.notes
 
 
 def _merge_advantage(intent_flag: str, advantage: bool, disadvantage: bool) -> tuple[bool, bool]:
