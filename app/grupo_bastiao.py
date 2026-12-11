@@ -142,6 +142,7 @@ _ESCADA = {"nome": "Escalador de cinza", "vida": 22, "ca": 15, "ataque": 8, "dad
 
 BASTIAO = CampanhaGrupo(
     id="grupo-cerco-bastiao",
+    arco_origem=("L01",),
     title="O Cerco do Bastião Cinzento",
     place="Cinzário",
     objective="Três noites, um forte cinzento e uma horda de cinza atrás de um estandarte. Segurem até o socorro.",

@@ -157,6 +157,11 @@ def initial_world(character: Character, mission: object | None = None) -> dict:
     if mission is not None:
         world["roteiroId"] = getattr(mission, "id", "")
         world["recompensaElegivel"] = False
+        from app.ganchos import ecos_para
+
+        ecos = ecos_para(character.sheet, world["roteiroId"])
+        if ecos:
+            world["ecosRecebidos"] = ecos  # decisões de outro conteúdo que ecoam aqui (só o narrador lê)
         from app.mapas import pontos_da_missao
 
         pontos = pontos_da_missao(world["roteiroId"])
@@ -226,6 +231,12 @@ def _linhas_sombras(world: dict) -> list[str]:
 
     linha = linha_narrador(world)
     return [linha] if linha else []
+
+
+def _linhas_ganchos(world: dict) -> list[str]:
+    from app.ganchos import linhas_narrador
+
+    return linhas_narrador(world)
 
 
 def _linhas_pontos(world: dict) -> list[str]:
@@ -890,6 +901,7 @@ def format_world(world: dict) -> str:
         ),
         *_linhas_desfecho(world),
         *_linhas_pontos(world),
+        *_linhas_ganchos(world),
         *_linhas_sombras(world),
         "Inimigos presentes:",
         *(enemies or ["- nenhum"]),

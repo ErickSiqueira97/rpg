@@ -147,11 +147,19 @@ def test_todo_roteiro_do_codigo_esta_no_mapeamento_com_o_mesmo_tipo_e_rank():
     assert jogaveis == _registros()
 
 
-def test_conteudo_tem_campos_e_bloco_de_ganchos_vazio():
+def test_conteudo_tem_campos_e_bloco_de_ganchos():
+    """Fase 2: o jogável copia o gancho de data/ganchos.json; o planejado fica vazio até ser escrito."""
+    ganchos = json.loads((RAIZ.parents[1] / "data" / "ganchos.json").read_text(encoding="utf-8"))["conteudos"]
     for c in MAPA["conteudos"]:
         assert c["tipo"] in TIPOS and c["rank"] in RANKS, c["id"]
         assert c["status"] in ("jogavel", "planejado", "em_producao", "descartado"), c["id"]
         assert set(c["ganchos"]) == GANCHOS, c["id"]
+        if c["status"] == "jogavel":
+            g = ganchos[c["id"]]
+            assert c["ganchos"] == {"em_jogo": g["em_jogo"], "pergunta": g["pergunta"], "virada": g["virada"] or "",
+                                    "proximo": g["proximo"] or "", "forma": g["forma"]}, c["id"]
+        else:
+            assert not any(c["ganchos"].values()), c["id"]
         if c["status"] == "planejado":
             assert c["arcos"] and c["universo"], c["id"]
             assert c.get("nome_trabalho") and c.get("resumo"), c["id"]

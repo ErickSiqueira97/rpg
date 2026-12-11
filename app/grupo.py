@@ -482,6 +482,14 @@ class GrupoService:
         mundo = new_saga_world(fichas[ordem[0]], script)
         for k in VITAIS:
             mundo.pop(k, None)
+        # Ecos de ganchos (app/ganchos.py): decisões que qualquer herói da mesa tomou sozinho em outro conteúdo.
+        from app.ganchos import ecos_para
+
+        recebidos = list(dict.fromkeys(e for uid in ordem for e in ecos_para(fichas[uid].sheet, script.id)))
+        if recebidos:
+            mundo["ecosRecebidos"] = recebidos
+        else:
+            mundo.pop("ecosRecebidos", None)
         frentes = [f for f, _nome in ato.frentes]
         n = len(ordem)
         nivel = max(1, round(sum(int((fichas[u].sheet or {}).get("nivel") or 1) for u in ordem) / max(1, n)))
@@ -824,6 +832,13 @@ class GrupoService:
                 elif terminou:
                     estado, final = "encerrado", "vitoria"
                     self._mensagem(grupo_id, rodada, "sistema", None, "Campanha concluída! Cada herói recebe XP e Runas.", now)
+                    from app.ganchos import ficha_do_conteudo, gancho
+
+                    fim = gancho(campanha.id) or {}
+                    if fim.get("frase"):  # o que vem depois (app/ganchos.py): a frase e o próximo conteúdo
+                        seguinte = ficha_do_conteudo(fim.get("proximo"))
+                        destino = f" Próximo: {seguinte['titulo']} (rank {seguinte['rank']})." if seguinte else ""
+                        self._mensagem(grupo_id, rodada, "sistema", None, f"O que vem depois: {fim['frase']}{destino}", now)
                     resultado = "fim"
                 elif caidos:
                     estado, final = "encerrado", "derrota"

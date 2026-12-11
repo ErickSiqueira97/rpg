@@ -591,6 +591,7 @@ MARCAS_ATO_6 = (
 
 URDUME = Saga(
     id=SAGA_ID,
+    arco_origem=("A14", "A15"),
     titulo=_TITULO,
     genero="Mistério e fantasia de cerco",
     premissa=(

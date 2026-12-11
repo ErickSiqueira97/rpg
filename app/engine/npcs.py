@@ -965,6 +965,14 @@ def mundo_publico(world: dict | None) -> dict | None:
     pdi = pontos_publico(world)
     if pdi:
         publico["pontosDeInteresse"] = pdi
+    # Ganchos (app/ganchos.py): a pergunta e, no fim, a frase e o próximo conteúdo. em_jogo, virada e ecos ficam
+    # só com o narrador.
+    publico.pop("ecosRecebidos", None)
+    from app.ganchos import publico as ganchos_publico
+
+    gancho = ganchos_publico(world)
+    if gancho:
+        publico["gancho"] = gancho
     decisao_final = desfecho_publico(world)
     if decisao_final:
         publico["decisaoFinal"] = decisao_final

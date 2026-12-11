@@ -576,6 +576,7 @@ MARCAS_ATO_6 = (
 
 FERRUGEM = Saga(
     id=SAGA_ID,
+    arco_origem=("A24", "L06"),
     titulo=_TITULO,
     genero="Guerra e fantasia sombria",
     premissa=(
