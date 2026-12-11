@@ -2640,3 +2640,35 @@ html:has(#lobby:not([hidden]) #hub:not([hidden]) #hub-tab-missao[aria-selected="
 #perfil-bestiario .bestiario-colecao-lista p { margin: 0.2rem 0 0; }
 #jogo .bestiario-novidade[hidden] { display: none; }
 #jogo .bestiario-novidade p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 2px solid var(--ouro); font-size: var(--fs-base); }
+
+/* Voz do narrador (Fase 0 do plano de voz): alto-falante no cabeçalho da missão, no padrão de Ficha e ⋯;
+   faixa fina acima do campo de ação com Pausar/Continuar e Parar enquanto o narrador lê. */
+#jogo .topo { grid-template-columns: auto minmax(0, 1fr) auto auto auto; }
+#jogo .topo > #voz-alternar { grid-column: 3; grid-row: 1; }
+#jogo .topo > #abrir-ficha-aventura { grid-column: 4; }
+#jogo .topo .jogo-menu { grid-column: 5; }
+#jogo .topo > #voz-alternar {
+  display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
+  width: var(--toque); min-width: var(--toque); height: var(--botao-altura); min-height: var(--botao-altura); margin: 0; padding: 0;
+  border-width: 1px; border-style: solid; border-color: var(--carmim); border-radius: var(--botao-raio);
+  background: transparent; color: var(--carmim); box-shadow: inset 0 0 0 2px var(--papel), inset 0 0 0 3px var(--carmim);
+}
+#jogo .topo > #voz-alternar[hidden] { display: none; }
+#voz-alternar svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+#voz-alternar[aria-pressed="false"] .voz-onda, #voz-alternar[aria-pressed="true"] .voz-mudo { display: none; }
+#jogo .topo > #voz-alternar[aria-pressed="true"] { background: var(--carmim); color: var(--papel); }
+/* A faixa flutua logo acima da ação, no canto direito: não rouba altura da narração no celular. */
+@media (min-width: 60rem) { #jogo #acao { position: relative; } }
+#jogo .voz-faixa {
+  position: absolute; z-index: 16; right: 0.5rem; bottom: calc(100% + 0.4rem); display: flex; align-items: center;
+  gap: var(--espaco-grupo); margin: 0; padding: 0.3rem 0.3rem 0.3rem 0.75rem; background-color: var(--papel);
+  border-width: 1px; border-style: solid; border-color: var(--filete); border-radius: var(--botao-raio);
+  box-shadow: 0 0.4rem 1rem rgb(0 0 0 / 22%);
+}
+#jogo .voz-faixa[hidden] { display: none; }
+#jogo .voz-faixa-rotulo { color: var(--tinta-suave); font: italic var(--fs-sm)/1.2 var(--titulo-italico); white-space: nowrap; }
+#jogo .voz-faixa button { flex: none; min-height: var(--toque); min-width: 5.5rem; margin: 0; padding: 0 0.75rem; }
+.voz-ajustes { margin: 0.75rem 0 0; padding: 0; border-style: none; display: grid; gap: 0.35rem; }
+.voz-ajustes[hidden] { display: none; }
+.voz-ajustes legend { padding: 0; margin-bottom: 0.25rem; font-weight: 600; }
+.voz-ajustes #voz-exemplo { justify-self: start; min-height: var(--toque); }

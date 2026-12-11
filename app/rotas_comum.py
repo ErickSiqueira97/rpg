@@ -101,6 +101,32 @@ TINTAS = ("sepia", "carmim", "violeta", "rosa_antigo")
 # Ritmo da mesa de dados. Quem tinha "Pular animação" ligado (antes desta opção) entra no Rápido.
 RITMOS_MESA = ("normal", "rapido")
 VOLUME_MESA_PADRAO = 60
+# Voz do narrador (Fase 0 do plano de voz): só preferência de leitura no aparelho, sem custo e sem IA.
+VOZ_PADRAO = {"ligada": False, "voz": "", "velocidade": 1.0, "tom": 1.0}
+VOZ_VELOCIDADE = (0.8, 1.3)
+VOZ_TOM = (0.5, 1.5)
+
+
+def _numero_na_faixa(valor, faixa: tuple[float, float]) -> float | None:
+    if isinstance(valor, bool) or not isinstance(valor, (int, float)):
+        return None
+    if not faixa[0] <= float(valor) <= faixa[1]:
+        return None
+    return round(float(valor), 2)
+
+
+def validar_voz(valor) -> dict | None:
+    """A preferência de voz inteira (ligada, nome da voz do aparelho, velocidade e tom) ou None se inválida."""
+    if not isinstance(valor, dict) or set(valor) - set(VOZ_PADRAO):
+        return None
+    voz = {**VOZ_PADRAO, **valor}
+    if not isinstance(voz["ligada"], bool) or not isinstance(voz["voz"], str) or len(voz["voz"]) > 120:
+        return None
+    velocidade = _numero_na_faixa(voz["velocidade"], VOZ_VELOCIDADE)
+    tom = _numero_na_faixa(voz["tom"], VOZ_TOM)
+    if velocidade is None or tom is None:
+        return None
+    return {"ligada": voz["ligada"], "voz": voz["voz"].strip(), "velocidade": velocidade, "tom": tom}
 
 
 def _public_prefs(prefs: dict) -> dict:
@@ -113,7 +139,8 @@ def _public_prefs(prefs: dict) -> dict:
     if isinstance(volume, bool) or not isinstance(volume, int) or not 0 <= volume <= 100:
         volume = VOLUME_MESA_PADRAO
     return {"tinta": tinta if tinta in TINTAS else "sepia", "pularAnimacao": pular, "ritmoMesa": ritmo,
-            "volumeMesa": volume, "somMudo": prefs.get("somMudo") is True}
+            "volumeMesa": volume, "somMudo": prefs.get("somMudo") is True,
+            "voz": validar_voz(prefs.get("voz")) or dict(VOZ_PADRAO)}
 
 
 async def _treino(request: Request, store: Store, clock, settings: Settings, *, kind: str):
