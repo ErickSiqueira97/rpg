@@ -2,14 +2,8 @@
    Refatoração de UX (UX-1 a UX-5). Carregado por último: é a camada de
    layout da refatoração. Cada fase acrescenta a sua seção aqui.
    UX-1: fundação (largura fluida) e tela de jogo como app (100dvh).
+   Os tokens (--respiro, --toque, --botao-*, --sombra-*, --rank-*...) ficam na camada única do styles.css.
    ===================================================================== */
-
-:root {
-  /* Respiro lateral: 16 px no celular, 24–32 px no computador. */
-  --respiro: clamp(1rem, 1.7vw, 2rem);
-  --toque: 2.75rem;      /* 44 px */
-  --toque-fino: 3rem;    /* 48 px: zoom do mapa, steppers */
-}
 
 /* ---------------------------------------------------------------------
    Fundação: o body deixa de limitar a largura (antes 64rem e 80rem no
@@ -1097,12 +1091,6 @@ body:has(#jogo:not([hidden])) > .barra-superior #status:not(:empty) { flex: 1 0 
    Fase D1 — sistema de design (as 9 regras de docs/ux/sistema-de-design.md).
    Carregado por último: vale para todas as telas.
    ===================================================================== */
-:root {
-  --botao-altura: var(--toque);   /* regra 1: a mesma altura em todo botão */
-  --botao-raio: 0;
-  --espaco: 0.75rem;              /* regra 3: uma grade só */
-  --espaco-grupo: 0.5rem;         /* vão entre elementos do mesmo grupo */
-}
 
 /* Regra 9: números sempre em algarismos modernos. A EB Garamond desenha o "1" antigo como um "I"
    ("nível I"); com lining-nums o mesmo dado sai igual em todo lugar. */
@@ -2157,22 +2145,6 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
    .carta-acao, #auth .auth-grupo-flutuante...), sem !important. Só mexe no visual (cor, borda, raio, sombra,
    fonte e altura): o layout (largura, display, flex) continua com cada tela.
    ===================================================================== */
-:root {
-  --botao-raio: 0.5rem;
-  --cartao-raio: 0.6rem;
-  --relevo-primario: linear-gradient(180deg, color-mix(in srgb, var(--carmim) 80%, #fff) 0%, var(--carmim) 46%, color-mix(in srgb, var(--carmim) 78%, #000) 100%);
-  --sombra-botao: inset 0 1px 0 rgb(255 255 255 / 30%), inset 0 -2px 0 rgb(0 0 0 / 20%), 0 2px 5px rgb(40 18 8 / 28%);
-  --sombra-pressionado: inset 0 3px 7px rgb(0 0 0 / 35%);
-  --sombra-cartao: 0 1px 2px rgb(40 25 10 / 14%), 0 8px 20px rgb(40 25 10 / 14%);
-  --foco-jogo: #c99a2e;
-  --rank-e: #686c71; --rank-d: #3f7a3a; --rank-c: #2f5d8a; --rank-b: #6a3f8f; --rank-a: #b08a2e; --rank-s: #9b1b2a;
-  --dur-curta: 140ms;
-  --dur-media: 240ms;
-}
-/* O relevo depende do carmim, que cada tinta (Aparência) redefine no body e na .gravura: recalcula ali. */
-body, .gravura {
-  --relevo-primario: linear-gradient(180deg, color-mix(in srgb, var(--carmim) 80%, #fff) 0%, var(--carmim) 46%, color-mix(in srgb, var(--carmim) 78%, #000) 100%);
-}
 :is(body, #_ #_ #_) .botao-selo {
   min-height: var(--botao-altura); border-radius: var(--botao-raio);
   background: var(--relevo-primario); background-color: var(--carmim); color: var(--carmim-tinta);
