@@ -73,7 +73,7 @@ def test_todo_visual_existe_na_mesa_do_navegador():
 
 
 def test_motor_e_narrador_nunca_leem_cosmetico_nem_preferencia():
-    fontes = list(Path("app/engine").glob("*.py")) + [Path("app/narrator.py"), Path("app/pvp.py"), Path("app/story.py")]
+    fontes = list(Path("app/engine").glob("*.py")) + [Path("app/narrator.py"), Path("app/pvp.py"), Path("app/story.py"), Path("app/story_progresso.py")]
     for fonte in fontes:
         texto = fonte.read_text(encoding="utf-8")
         for proibido in ("user_prefs", "preferencias", "cosmetic", "mesa_cosmeticos", "owned_cosmetics"):
