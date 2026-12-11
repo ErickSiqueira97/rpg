@@ -1,5 +1,5 @@
 """Ajustes de turno da versão 98: narração de reserva, dado pendente que não trava, ação repetida fora
-de combate e texto das técnicas (RELATORIO-AJUSTES.md, "Ajustes de turno da versão 98")."""
+de combate e texto das técnicas (docs/historico/RELATORIO-AJUSTES.md, "Ajustes de turno da versão 98")."""
 
 import json
 import sys

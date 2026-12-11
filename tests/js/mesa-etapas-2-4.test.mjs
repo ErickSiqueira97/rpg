@@ -1,5 +1,5 @@
 // Item 6 dos ajustes gerais: o que as Etapas 2 a 4 da mesa (PR #19 e #20) prometeram e ainda não
-// tinha teste. A lista completa, com o que já era coberto, está em RELATORIO-AJUSTES.md.
+// tinha teste. A lista completa, com o que já era coberto, está em docs/historico/RELATORIO-AJUSTES.md.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, statSync } from "node:fs";

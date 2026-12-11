@@ -1,4 +1,4 @@
-"""Ajustes do narrador da versão 99 (RELATORIO-AJUSTES.md, "Ajustes do narrador da versão 99").
+"""Ajustes do narrador da versão 99 (docs/historico/RELATORIO-AJUSTES.md, "Ajustes do narrador da versão 99").
 
 Item 1: o gateway de verdade (LiteLLMGateway) com o provedor simulado em cada tipo de falha que a
 reprodução achou: 429 de cota, 503, primeiro token lento, JSON mal formado e stream cortado.
