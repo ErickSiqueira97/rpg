@@ -1233,9 +1233,10 @@ document.querySelector("#sair").addEventListener("click", () => {
 
 // Nome do plano para o jogador. O Pro comprado tem validade; a 3 dias do fim, o topo lembra de renovar.
 let proAteAtual = 0;
-function textoPlano(plano, usados, limiteMax, diasDeTeste) {
-  const limite = limiteMax == null ? null : usados + "/" + limiteMax;
-  const turnos = limite == null ? "turnos ilimitados hoje" : "turnos hoje " + limite;
+// cota = { usados, limite, turnosIa, turnosIaLimite }: a parte dos turnos mostra o limite que acaba primeiro
+// (o do plano ou o de turnos com narrador, static/cota.js).
+function textoPlano(plano, cota, diasDeTeste) {
+  const turnos = window.rpgCota.textoTurnos(window.rpgCota.visivel(cota));
   if (plano === "paid" && proAteAtual) {
     const dias = Math.ceil((proAteAtual * 1000 - Date.now()) / 86400000);
     const ate = new Date(proAteAtual * 1000).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
@@ -1249,10 +1250,10 @@ function textoPlano(plano, usados, limiteMax, diasDeTeste) {
 function mostrarJogador(jogador) {
   jogadorId = jogador.id;
   proAteAtual = jogador.proAte || 0;
-  const texto = textoPlano(jogador.plano, jogador.turnosUsados, jogador.turnosLimite, jogador.diasDeTeste);
-  document.querySelector("#meta").textContent = texto;
-  document.querySelector("#meta-jogo").textContent = texto;
-  atualizarHudTurnos(texto, jogador.turnosUsados, jogador.turnosLimite);
+  mostrarCota({
+    plano: jogador.plano, diasDeTeste: jogador.diasDeTeste, usados: jogador.turnosUsados, limite: jogador.turnosLimite,
+    turnosIa: jogador.turnosIa, turnosIaLimite: jogador.turnosIaLimite,
+  });
   carregarHudDiamantes();
   // A tinta salva na conta vale em qualquer aparelho.
   if (jogador.preferencias && window.rpgTema) window.rpgTema.aplicarTinta(jogador.preferencias.tinta);
@@ -1964,14 +1965,30 @@ function atualizarHudHeroi() {
 }
 
 // HUD: turnos do dia num chip; o plano por extenso vai no menu do avatar e no rótulo do chip.
-// Cota de turnos de hoje, como o HUD mostra (a confirmação de "Preparar e iniciar" diz quantos restam).
+// cotaAtual guarda o último estado (de /api/eu ou do done.cota); cotaTurnosHoje é o limite que o chip mostra
+// (o que acaba primeiro, plano ou narrador; null = sem limite). A confirmação de "Preparar e iniciar" usa o mesmo.
+let cotaAtual = null;
 let cotaTurnosHoje = null;
-function atualizarHudTurnos(texto, usados, limite) {
-  cotaTurnosHoje = { usados: Number(usados) || 0, limite: limite == null ? null : Number(limite) };
+function mostrarCota(cota) {
+  cotaAtual = cota;
+  const texto = textoPlano(cota.plano, cota, cota.diasDeTeste);
+  document.querySelector("#meta").textContent = texto;
+  document.querySelector("#meta-jogo").textContent = texto;
+  atualizarHudTurnos(texto, window.rpgCota.visivel(cota));
+}
+
+// Evento cota/limite_ia: o servidor barrou o turno com narrador; o chip passa a limite/limite.
+function cotaNarradorEsgotada(limite) {
+  if (!cotaAtual || limite == null) return;
+  mostrarCota(Object.assign({}, cotaAtual, { turnosIa: Number(limite), turnosIaLimite: Number(limite) }));
+}
+
+function atualizarHudTurnos(texto, visivel) {
+  cotaTurnosHoje = visivel;
   const chip = document.querySelector("#hud-turnos");
   if (!chip) return;
   chip.hidden = false;
-  document.querySelector("#hud-turnos-valor").textContent = limite == null ? "∞" : usados + "/" + limite;
+  document.querySelector("#hud-turnos-valor").textContent = window.rpgCota.valorChip(visivel);
   chip.setAttribute("aria-label", texto);
   chip.title = texto;
   document.querySelector("#menu-conta-plano").textContent = texto;
@@ -3448,14 +3465,10 @@ async function alterarEquipamentoCidade(action, item) {
 }
 
 document.querySelector("#prep-missao").addEventListener("change", renderizarPreparacao);
-// " Restam 37 de 40 turnos hoje." / " Resta 1 de 40 turno hoje." / " Não restam turnos hoje (0 de 40)." Só com limite;
-// o plano sem limite não mostra número. É só texto: quem decide se a missão começa é o servidor.
+// " Restam 37 de 40 turnos com narrador hoje." / " Resta 1 de 10 turno hoje." Só com limite (o que acaba primeiro,
+// static/cota.js); sem limite não mostra número. É só texto: quem decide se a missão começa é o servidor.
 function restamTurnosHoje() {
-  if (!cotaTurnosHoje || cotaTurnosHoje.limite == null) return "";
-  const restam = Math.max(0, cotaTurnosHoje.limite - cotaTurnosHoje.usados);
-  if (restam === 0) return " Não restam turnos hoje (0 de " + cotaTurnosHoje.limite + ").";
-  if (restam === 1) return " Resta 1 de " + cotaTurnosHoje.limite + " turno hoje.";
-  return " Restam " + restam + " de " + cotaTurnosHoje.limite + " turnos hoje.";
+  return window.rpgCota.textoConfirmacao(cotaTurnosHoje);
 }
 
 document.querySelector("#prep-iniciar").addEventListener("click", async (evento) => {
@@ -3470,6 +3483,12 @@ document.querySelector("#prep-iniciar").addEventListener("click", async (evento)
   if (!(await conferirDeck(cidadePersonagemId))) return;
   // Reteste do staging e53992b (04, item 3): sem aventura desta missão, "Preparar e iniciar" sempre confirma antes de
   // narrar a abertura, que gasta 1 turno com IA. "Continuar missão" (acima) não pergunta.
+  // Sem turnos restantes a abertura seria barrada pelo servidor: avisa em vez de deixar começar.
+  if (window.rpgCota.esgotado(cotaTurnosHoje)) {
+    await rpgConfirmar({ titulo: "Turnos de hoje acabaram", texto: window.rpgCota.textoEsgotado(cotaTurnosHoje),
+      confirmar: "Entendi", soAviso: true });
+    return;
+  }
   const ok = await rpgConfirmar({
     titulo: "Começar agora?",
     texto: "Isso gasta 1 turno com IA: o mestre narra a abertura da missão." + restamTurnosHoje(),
@@ -6612,12 +6631,7 @@ async function lerEventos(response, atual, acao, contexto = {}) {
         } catch (error) {
           fichaRefreshError = error.message;
         }
-        if (data.cota) {
-          const texto = textoPlano(data.cota.plano, data.cota.usados, data.cota.limite, data.cota.diasDeTeste);
-          document.querySelector("#meta").textContent = texto;
-          document.querySelector("#meta-jogo").textContent = texto;
-          atualizarHudTurnos(texto, data.cota.usados, data.cota.limite);
-        }
+        if (data.cota) mostrarCota(Object.assign({ diasDeTeste: cotaAtual && cotaAtual.diasDeTeste }, data.cota));
         document.querySelector("#comecar").hidden = true;
         // O campo não é limpo aqui: o envioDeAcao limpa só se ainda tiver o texto enviado.
         say(fichaRefreshError
@@ -6644,6 +6658,7 @@ async function lerEventos(response, atual, acao, contexto = {}) {
         atual.textContent = semEmoji(data.texto || "");
       } else if (event === "erro" || event === "cota") {
         if (playerNode) playerNode.remove();
+        if (data.codigo === "limite_ia") cotaNarradorEsgotada(data.limite);
         mostrarErro(atual, data.mensagem || "Não foi possível narrar.");
         // Os dados já rolaram para outra frase: devolve a ação travada ao campo.
         if (data.codigo === "rolagem_pendente" && data.acao) document.querySelector("#texto").value = data.acao;

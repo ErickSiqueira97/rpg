@@ -41,6 +41,8 @@
     // Ação destrutiva (descartar): o "sim" fica com a cor de perigo.
     sim.className = o.perigo ? "botao-perigo" : "botao-selo";
     nao.textContent = o.cancelar || "Voltar";
+    // soAviso: só um botão (o "sim"), para avisos que não têm escolha.
+    nao.hidden = Boolean(o.soAviso);
     return new Promise((resolver) => {
       let resposta = false;
       const fechar = (valor) => {
@@ -61,7 +63,7 @@
       );
       dialogo.showModal();
       // Foco no "não": quem aperta Enter sem ler não perde nada.
-      nao.focus();
+      (o.soAviso ? sim : nao).focus();
     });
   }
 

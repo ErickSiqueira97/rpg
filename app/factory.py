@@ -32,6 +32,7 @@ from app.config import Settings, load_settings
 from app.db import CharacterLimitError, Store
 from app.estaticos import EstaticosVersionados, Versoes
 from app.gate import Gate
+from app.limite_ia import limite_do_jogador
 from app.fila_provedores import chave_de_uso, repartir_uso
 from app.llm import LiteLLMGateway, build_gateway, build_spec, carregar_litellm, log_startup, slots_do_painel
 from app.missions import CATALOG as MISSIONS_CATALOG
@@ -2015,6 +2016,10 @@ def create_app(
 def _public_user(store: Store, settings: Settings, user, moment: int) -> dict:
     plan = effective_plan(user.plan, user.trial_ends_at, moment, user.pro_ate)
     limit = daily_limit(plan, settings)
+    dia = day_key(moment, settings.day_offset_hours)
+    # Limite diário de turnos com narrador (NARRADOR_TURNOS_IA_DIA), à parte da cota do plano: o HUD e a
+    # confirmação de "Preparar e iniciar" mostram o que acaba primeiro. None = sem limite (admin, conta de teste).
+    limite_ia = limite_do_jogador(store, settings, user)
     return {
         "id": user.id,
         "usuario": user.username,
@@ -2022,8 +2027,10 @@ def _public_user(store: Store, settings: Settings, user, moment: int) -> dict:
         "planoGravado": user.plan,
         "testeAte": user.trial_ends_at,
         "diasDeTeste": days_left(user.trial_ends_at, moment) if plan == "trial" else 0,
-        "turnosUsados": store.daily_turns(user.id, day_key(moment, settings.day_offset_hours)),
+        "turnosUsados": store.daily_turns(user.id, dia),
         "turnosLimite": limit,
+        "turnosIa": store.turnos_ia_do_dia(user.id, dia) if limite_ia is not None else None,
+        "turnosIaLimite": limite_ia,
         "resetEm": next_reset_at(moment, settings.day_offset_hours),
         "assinaturaUrl": settings.billing_checkout_url or None,
         "proAte": user.pro_ate if user.pro_ate > moment else 0,
