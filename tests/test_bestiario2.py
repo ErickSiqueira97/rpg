@@ -174,7 +174,7 @@ def test_banco_antigo_ganha_as_colunas_novas(tmp_path):
 
 
 def test_olho_de_mestre_marca_a_leitura_so_quando_acerta():
-    fonte = (RAIZ / "app" / "engine" / "resolve.py").read_text(encoding="utf-8")
+    fonte = (RAIZ / "app" / "engine" / "acao_fontes.py").read_text(encoding="utf-8")
     trecho = fonte[fonte.index('enemy["lido"] = True'):]
     assert trecho.index("if total < dc") < trecho.index('enemy["lidoOk"] = True')
     assert 'living[0]["lidoOk"] = True' in fonte

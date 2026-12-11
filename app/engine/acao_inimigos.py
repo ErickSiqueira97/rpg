@@ -1,0 +1,475 @@
+"""O lado dos inimigos: turno do inimigo, iniciativa, aliados, sombra, fuga e as reações ao acerto e ao erro.
+
+Saíram do ``app/engine/resolve.py`` na Fase 3 do plano de melhoria. O ``resolve.py`` continua exportando os mesmos nomes.
+"""
+
+from __future__ import annotations
+
+import json
+from app.engine.math import (
+    attack_bonus_cap,
+    clamp,
+    modifier,
+)
+from app.engine import antimagia
+from app.engine import condicoes as cond
+from app.engine.rng import anotar, roll_d20, roll_die, roller
+from app.engine.acao_comum import _active_enemies, _active_enemy, _bonus_and_sides, _enemy_key, _fold, _sync_pe
+from app.engine.acao_vida import _apply_damage, _character_resistances, _conferir_concentracao
+
+
+def _weak_enemies(world: dict) -> list[dict]:
+    return [e for e in _active_enemies(world) if int(e.get("vida") or 0) * 4 <= int(e.get("vidaMax") or e.get("vida") or 1)]
+
+
+def _npc_resists(rng, dc: int, bonus: int = 2) -> tuple[bool, str]:
+    """Teste de um NPC contra a CD da técnica (NPC sem ficha: +2)."""
+    _dice, used, _modo = roll_d20(rng, False, False)
+    total = used + bonus
+    return total >= dc, f"{used} + {bonus} = {total} vs CD {dc}"
+
+
+def _utility_effect(world: dict, sheet: dict, efeito: dict, intent: dict, action: str, rng, dc: int) -> list[str]:
+    """Efeitos das técnicas de utilidade (magias da Etapa 2). Tudo vira fato travado para o narrador."""
+    lines: list[str] = []
+    if efeito.get("zona"):
+        from app.engine.combat import ZONES
+
+        before = str(world.get("zona") or "corpo")
+        target = str(intent.get("zona") or "")
+        if target not in ZONES or target == before:
+            target = "longe" if before == "corpo" else "corpo"
+        world["zona"] = target
+        lines.append(f"Zona: {before} → {target}, sem ataque de oportunidade.")
+    if efeito.get("condicaoPropria"):
+        rounds = int(efeito.get("rodadas") or 1)
+        cond.aplicar(world, efeito["condicaoPropria"], rounds)
+        lines.append(f"Você fica {cond.nome(efeito['condicaoPropria']).lower()} ({rounds} rodadas).")
+    if efeito.get("ilusao"):
+        resisted, roll_txt = _npc_resists(rng, dc)
+        world["ilusaoCriada"] = not resisted
+        lines.append(f"Quem vê testa Percepção: {roll_txt} — " + ("não acredita." if resisted else "acredita na imagem."))
+    if efeito.get("ordem"):
+        resisted, roll_txt = _npc_resists(rng, dc)
+        world["ordemAceita"] = not resisted
+        lines.append(f"O alvo resiste com Essência: {roll_txt} — " + ("resiste." if resisted else "obedece (nada que o fira)."))
+    if efeito.get("eco"):
+        world["perguntasAoEco"] = 3
+        lines.append("Três perguntas. O morto só conta o que viu em vida.")
+    if efeito.get("adivinhacao"):
+        _dice, used, _modo = roll_d20(rng, False, False)
+        clara = used >= 8
+        world["leituraDoAmanha"] = "clara" if clara else "vaga"
+        lines.append(f"Leitura: {used} — a resposta vem {'clara e verdadeira' if clara else 'vaga, em imagens'}.")
+    if efeito.get("forma"):
+        world["peleEmprestada"] = int(efeito.get("rodadas") or 10)
+        lines.append("Sem técnicas enquanto durar; vantagem em Percepção pelos sentidos do animal.")
+    if efeito.get("lacre"):
+        weak = _weak_enemies(world)
+        if weak:
+            from app.engine.combat import enemy_save_bonus
+
+            enemy = weak[0]
+            bonus = enemy_save_bonus(enemy, str(efeito.get("salvar") or "essencia"))
+            _dice, used, _modo = roll_d20(rng, antimagia.resiste_tecnica(enemy), False)
+            if used + bonus >= dc:
+                lines.append(f"{enemy.get('nome') or 'O alvo'} resiste ao lacre: {used} + {bonus} = {used + bonus} vs CD {dc}.")
+            else:
+                enemy["vida"] = 0
+                enemy["selado"] = True
+                lines.append(f"{enemy.get('nome') or 'O alvo'} é selado: {used} + {bonus} = {used + bonus} vs CD {dc}. Fora da luta.")
+        else:
+            world["lacreFeito"] = True
+            lines.append("A porta ou o objeto fica selado.")
+    return lines
+
+
+def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profile: str, *, single_opportunity: bool = False,
+                apenas: set[str] | None = None) -> list[str]:
+    from app.engine.combat import apply_resistance
+    from app.engine.sheet import armor_class
+
+    if int(world.get("vida") or 0) <= 0:
+        return []
+    # Duelo entre jogadores: o oponente age no próprio turno; só a reação (oportunidade) é automática.
+    if world.get("pvp") and not single_opportunity:
+        return []
+    living = _active_enemies(world)
+    if not living:
+        return []
+    if single_opportunity:
+        # Reação: no máximo 1 ataque de oportunidade por rodada.
+        if world.get("oportunidadeUsada"):
+            return []
+        living = [e for e in living if not cond.tem(e, "lento")]
+        if not living:
+            return []
+        world["oportunidadeUsada"] = True
+        targets = living[:1]
+    else:
+        # Cada inimigo age no máximo 1 vez por rodada (reações à parte).
+        acted = [str(item) for item in (world.get("inimigosAgiram") or [])]
+        slots = [
+            (f"{pos}:{_enemy_key(item)}", item)
+            for pos, item in enumerate(world.get("inimigos") or [])
+            if _active_enemy(item)
+        ][:3]
+        if apenas is not None:
+            # Só quem ganhou a iniciativa do herói (age antes dele na primeira rodada).
+            slots = [(slot, item) for slot, item in slots if _enemy_key(item) in apenas]
+        targets = [item for slot, item in slots if slot not in acted]
+        world["inimigosAgiram"] = [*acted, *(slot for slot, _item in slots if slot not in acted)]
+    player_ac = armor_class(character.attributes, sheet, world)
+    disadv = bool(world.get("defesa"))
+    lines: list[str] = [] if single_opportunity else _allies_act(world, seed + "|aliados")
+    for index, enemy in enumerate(targets):
+        if int(world.get("vida") or 0) <= 0:
+            break
+        name = enemy.get("nome") or "Opositor"
+        taunter = (enemy.get("condicaoFonte") or {}).get("provocado") if cond.tem(enemy, "provocado") else ""
+        if taunter and taunter != str(world.get("heroiChave") or "heroi") and not single_opportunity:
+            lines.append(f"📣 {name} está provocado por outro herói e ignora você.")
+            continue
+        if cond.consumir_acao(enemy):
+            lines.append(f"⏸️ {name} perde a ação.")
+            continue
+        if cond.nao_ataca(enemy, str(world.get("heroiChave") or "heroi")):
+            lines.append(f"💗 {name} está enfeitiçado e não ataca você.")
+            continue
+        head = f"⚡ Ataque de oportunidade — {name}" if single_opportunity else f"🛡️ {name} ataca"
+        # Só para a mesa de dados: quem rola este ataque (não muda nenhum número).
+        anotar(f"{seed}|{index}", nome=str(name))
+        rng = roller(f"{seed}|{index}")
+        hidden = bool((world.get("furtivo") or {}).get("escondido")) and not world.get("pvp")
+        ambush = bool(enemy.pop("emboscada", False))
+        dmg_type = str(enemy.get("tipoDano") or "contundente")
+        own_adv, own_dis, own_notes = cond.lados_proprios(enemy, "ataque")
+        vs_adv, vs_dis, vs_notes = cond.lados_contra(world, dano=dmg_type, corpo=str(world.get("zona") or "corpo") == "corpo",
+                                                     atacante=enemy, chave_defensor=str(world.get("heroiChave") or "heroi"))
+        read_ahead = bool(world.pop("ambicaoVer", False))
+        _dice, used, _modo = roll_d20(rng, ambush or own_adv or vs_adv, disadv or hidden or own_dis or vs_dis or read_ahead)
+        if read_ahead:
+            head += " (Ambição de Ver: desvantagem)"
+        atk = int(enemy.get("ataque") or 4)
+        total = used + atk
+        crit = used == 20
+        hit = crit or (used != 1 and total >= player_ac)
+        if hidden:
+            head += " (você escondido: desvantagem)"
+        if ambush:
+            head += " (emboscada: vantagem)"
+        cond_notes = [*own_notes, *(note.replace("alvo ", "você ") for note in vs_notes)]
+        if cond_notes:
+            head += f" ({', '.join(cond_notes)})"
+        world["ultimoAtacante"] = str(name)
+        reaction_lines: list[str] = []
+        if hit and not crit:
+            reaction_lines, hit = _react_on_hit(world, sheet, total, player_ac)
+        if hit:
+            from app.engine import sombras
+
+            guarda = sombras.guarda_absorve(world)
+            if guarda:
+                lines.append(f"{head}: {used} + {atk} = {total} vs CA {player_ac} — acertaria, mas {guarda} entra na frente e absorve o golpe.")
+                lines.extend(_enemy_escape(enemy, f"{seed}|sair|{index}"))
+                continue
+        # Só para a mesa de dados: a conta do ataque como o motor a fechou (não muda nenhum número).
+        anotar(f"{seed}|{index}", ataque={"usado": used, "mod": atk, "total": total, "ca": player_ac,
+                                          "resultado": "critico" if crit else ("acerto" if hit else "erro")})
+        if not hit:
+            # Com reação: o ataque acertaria a CA, e a reação o desfaz (linha seguinte).
+            fim = "acertaria, mas a sua reação responde." if reaction_lines else "erro."
+            lines.append(f"{head}: {used} + {atk} = {total} vs CA {player_ac} — {fim}")
+            lines.extend(reaction_lines)
+            if not reaction_lines:
+                lines.extend(_react_on_miss(character, world, sheet, enemy, f"{seed}|reacao|{index}"))
+            lines.extend(_enemy_escape(enemy, f"{seed}|sair|{index}"))
+            continue
+        sides = int(enemy.get("dado") or 6)
+        # Chefe de rank alto rola mais de um dado (qtdDados, do roteiro); o crítico dobra os dados (SRD 5.2).
+        qtd = max(1, min(4, int(enemy.get("qtdDados") or 1)))
+        rolls = [roll_die(rng, sides) for _ in range(qtd * (2 if crit else 1))]
+        raw = max(1, sum(rolls) + int(enemy.get("danoMod") or 2))
+        damage = apply_resistance(raw, dmg_type, _character_resistances(sheet, world))
+        damage, halve_lines = _react_halve(world, sheet, damage)
+        # A mesa mostra a conta inteira do dano: dados + modificador = total (e a resistência, se houver).
+        anotar(f"{seed}|{index}", nome=str(name), dano={"mod": int(enemy.get("danoMod") or 2), "bruto": raw,
+                                                        "final": damage, "tipo": dmg_type})
+        vida_antes = int(world.get("vida") or 0)
+        _apply_damage(world, damage, mode=mode, profile=profile, crit=crit, sheet=sheet)
+        # Só para a mesa: PV do herói antes e depois deste golpe, como o motor deixou.
+        anotar(f"{seed}|{index}", pv={"antes": vida_antes, "depois": int(world.get("vida") or 0)})
+        if damage > 0:
+            enemy["feriuHeroi"] = True
+        tag = "crítico" if crit else "acerto"
+        lines.append(f"{head}: {used} + {atk} = {total} vs CA {player_ac} — {tag} · {damage} {dmg_type}. Vida {world.get('vida')}/{world.get('vidaMax')}.")
+        lines.extend(halve_lines)
+        if world.pop("teimosiaAgora", False):
+            lines.append("🪨 Teimosia do Vivo: você fica de pé com 1 PV.")
+        lines.extend(_conferir_concentracao(character, world, sheet, f"{seed}|concentracao|{index}"))
+        lines.extend(_enemy_escape(enemy, f"{seed}|sair|{index}"))
+    return lines
+
+
+def _iniciativa_suportada(world: dict) -> bool:
+    # Duelo e campanha em grupo têm ordem própria (app/engine/duel.py e app/grupo.py).
+    return not world.get("pvp") and not world.get("heroiChave")
+
+
+def _veredito_iniciativa(ordem: list[dict], abriu: bool) -> str:
+    """Quem começa, em palavras, com a regra do empate quando ela decidiu."""
+    primeiro = ordem[0]
+    if primeiro["heroi"]:
+        empatados = [item["nome"] for item in ordem[1:] if item["valor"] == primeiro["valor"]]
+        quem = "você começa" if not empatados else (
+            f"empate em {primeiro['valor']} com {', '.join(empatados)}: no empate, você começa")
+    else:
+        # Na ordem, o herói fica à frente de qualquer empatado: aqui o inimigo tirou mais.
+        quem = f"{primeiro['nome']} começa"
+    if abriu:
+        return f"Você abriu a luta e agiu primeiro. Da próxima rodada em diante, {quem}."
+    return quem[0].upper() + quem[1:] + "."
+
+
+EXPLICA_INICIATIVA = (
+    "Iniciativa decide quem age primeiro na luta: cada lado rola um d20 e soma a Agilidade. "
+    "Maior total começa; no empate, você começa."
+)
+
+
+def _rolar_iniciativa(character, world: dict, seed: str, abriu: bool = False) -> list[str]:
+    """Rola d20 + Agilidade do herói e d20 + iniciativa de cada inimigo ativo e grava a ordem.
+
+    5.2: quem é surpreendido (herói escondido ao começar a luta) rola com Desvantagem. Empate: o herói antes.
+    `abriu`: o herói começou a luta nesta ação (já golpeou); a ordem vale da próxima rodada."""
+    from app.engine.math import bonus_de_iniciativa
+
+    from app.engine.effects import bonus_iniciativa
+
+    hero_mod = bonus_de_iniciativa(character.attributes) + bonus_iniciativa(world)[0]
+    hero_rng = roller(seed + "|iniciativa|heroi")
+    _d, hero_d20, _m = roll_d20(hero_rng, False, False)
+    nome_heroi = str(getattr(character, "name", "") or "Você")
+    ordem = [{"chave": "heroi", "nome": nome_heroi, "heroi": True, "d20": hero_d20, "mod": hero_mod, "valor": hero_d20 + hero_mod}]
+    surpresos = bool((world.get("furtivo") or {}).get("escondido"))
+    for index, enemy in enumerate(_active_enemies(world)):
+        nome = str(enemy.get("nome") or "Opositor")
+        mod = int(enemy.get("iniciativa") or 0)
+        anotar(f"{seed}|iniciativa|{index}", nome=nome, mod=mod)
+        _d, d20, _m = roll_d20(roller(f"{seed}|iniciativa|{index}"), False, surpresos)
+        anotar(f"{seed}|iniciativa|{index}", total=d20 + mod)
+        ordem.append({"chave": _enemy_key(enemy), "nome": nome, "heroi": False, "d20": d20, "mod": mod, "valor": d20 + mod})
+    # Ordem estável: maior total primeiro; empate fica com o herói (e entre inimigos, a ordem de entrada).
+    ordem.sort(key=lambda item: (-item["valor"], 0 if item["heroi"] else 1))
+    world["iniciativa"] = {"ativa": True, "ordem": ordem, "vez": "heroi", "rodada": 1}
+    veredito = _veredito_iniciativa(ordem, abriu)
+    # A mesa mostra o veredito depois dos dados da iniciativa (app/engine/dados.py).
+    anotar(seed + "|iniciativa|heroi", veredito=veredito, abriu=abriu, explicacao=EXPLICA_INICIATIVA,
+           mod=hero_mod, total=hero_d20 + hero_mod, atributo="Agilidade")
+    partes = [f"{'Você' if item['heroi'] else item['nome']} {item['valor']} (d20 {item['d20']} {'+' if item['mod'] >= 0 else '−'} {abs(item['mod'])})"
+              for item in ordem]
+    return ["🎲 Iniciativa rolada: " + ", ".join(partes) + ". " + veredito + (" (Inimigos surpresos: Desvantagem.)" if surpresos else "")]
+
+
+def _iniciativa_antes_da_acao(character, world: dict, seed: str, mode: str, profile: str, *,
+                              action: str = "", intent: dict | None = None) -> tuple[dict, list[str]]:
+    if not _iniciativa_suportada(world) or not _active_enemies(world) or (world.get("iniciativa") or {}).get("ativa"):
+        return world, []
+    if int(world.get("vida") or 0) <= 0:
+        return world, []
+    from app.engine.combate_vivo import quer_negociar
+
+    if action and quer_negociar(intent or {}, _fold(action)):
+        # Ninguém atacou ainda e o herói abre com um acordo: não é combate (Fase 0, item 7). Se a
+        # negociação falhar, o inimigo usa a vez dele e a iniciativa rola depois da ação.
+        return world, []
+    world = json.loads(json.dumps(world))
+    sheet = json.loads(json.dumps(character.sheet or {}))
+    lines = [linha.replace("🎲 Iniciativa rolada", "🎲 Iniciativa") for linha in _rolar_iniciativa(character, world, seed)]
+    ordem = world["iniciativa"]["ordem"]
+    pos_heroi = next(i for i, item in enumerate(ordem) if item["heroi"])
+    antes = {item["chave"] for item in ordem[:pos_heroi]}
+    if antes:
+        world["inimigosAgiram"] = []
+        world["iniciativa"]["vez"] = ordem[0]["chave"]
+        lines.append("⏩ Quem ganhou a iniciativa age antes de você.")
+        lines.extend(_enemy_turn(character, world, sheet, seed + "|iniciativa|inimigos", mode, profile, apenas=antes))
+        world["agiramAntesDoHeroi"] = list(world.get("inimigosAgiram") or [])
+        world["iniciativa"]["vez"] = "heroi"
+    return world, lines
+
+
+def _iniciativa_depois_da_acao(character, world: dict, seed: str) -> list[str]:
+    if not _iniciativa_suportada(world):
+        return []
+    ativos = _active_enemies(world)
+    estado = world.get("iniciativa") or {}
+    if not ativos or int(world.get("vida") or 0) <= 0 and world.get("morto"):
+        if estado.get("ativa"):
+            world["iniciativa"] = {**estado, "ativa": False}
+        return []
+    if not estado.get("ativa"):
+        linhas = _rolar_iniciativa(character, world, seed, abriu=True)
+        world["iniciativa"]["rodada"] = 2  # a rodada em que a luta começou já foi do herói
+        return linhas
+    # Combate seguindo: próxima rodada, a vez volta para o herói (o motor espera a ação dele).
+    # Inimigo que entrou no meio da luta rola e entra na ordem.
+    conhecidos = {item["chave"] for item in estado.get("ordem") or []}
+    novos = [e for e in ativos if _enemy_key(e) not in conhecidos]
+    ordem = list(estado.get("ordem") or [])
+    for index, enemy in enumerate(novos):
+        nome = str(enemy.get("nome") or "Opositor")
+        mod = int(enemy.get("iniciativa") or 0)
+        anotar(f"{seed}|iniciativa|novo|{index}", nome=nome, mod=mod)
+        _d, d20, _m = roll_d20(roller(f"{seed}|iniciativa|novo|{index}"), False, False)
+        anotar(f"{seed}|iniciativa|novo|{index}", total=d20 + mod)
+        ordem.append({"chave": _enemy_key(enemy), "nome": nome, "heroi": False, "d20": d20, "mod": mod, "valor": d20 + mod})
+    vivos = {_enemy_key(e) for e in ativos}
+    ordem = [item for item in ordem if item["heroi"] or item["chave"] in vivos]
+    ordem.sort(key=lambda item: (-item["valor"], 0 if item["heroi"] else 1))
+    world["iniciativa"] = {**estado, "ordem": ordem, "vez": "heroi", "rodada": int(estado.get("rodada") or 1) + 1}
+    return []
+
+
+def _allies_act(world: dict, seed: str) -> list[str]:
+    """Aliados agem antes dos inimigos. Ecos atacam o primeiro inimigo ativo; as sombras do Pastor
+    escolhem o alvo (app/engine/sombras.py), têm crítico e uma delas pode ficar de guarda."""
+    from app.engine import sombras
+    from app.engine.combat import apply_resistance
+
+    lines = []
+    world.pop("guardaUsada", None)
+    lider_usado = False
+    for index, ally in enumerate(world.get("aliados") or []):
+        living = _active_enemies(world)
+        if not living:
+            break
+        if ally.get("sombra"):
+            if ally.get("nome") == world.get("guardaSombra"):
+                continue
+            lider = not ally.get("menor") and not lider_usado
+            lider_usado = lider_usado or lider
+            lines.extend(_sombra_ataca(world, ally, sombras.escolher_alvo(world, living), lider, f"{seed}|{index}"))
+            continue
+        target = living[0]
+        anotar(f"{seed}|{index}", nome=str(ally.get("nome") or "Eco"))
+        rng = roller(f"{seed}|{index}")
+        _dice, used, _modo = roll_d20(rng, *cond.lados_contra(target)[:2])
+        atk = int(ally.get("ataque") or 4)
+        ac = int(target.get("ca") or 13)
+        hit = used == 20 or (used != 1 and used + atk >= ac)
+        head = f"👻 {ally.get('nome') or 'Eco'} ataca {target.get('nome') or 'o inimigo'}: {used} + {atk} = {used + atk} vs CA {ac}"
+        if not hit:
+            lines.append(head + " — erro.")
+            continue
+        damage = apply_resistance(max(1, roll_die(rng, int(ally.get("dado") or 8)) + int(ally.get("danoMod") or 2)), "necrotico", target)
+        target["vida"] = max(0, int(target.get("vida") or 0) - damage)
+        lines.append(head + f" — acerto · {damage} necrótico.")
+    return lines
+
+
+def _sombra_ataca(world: dict, ally: dict, target: dict, lider: bool, seed: str) -> list[str]:
+    from app.engine import sombras
+    from app.engine.combat import apply_resistance
+
+    nome = str(ally.get("nome") or "Sombra")
+    anotar(seed, nome=nome)
+    rng = roller(seed)
+    _dice, used, _modo = roll_d20(rng, *cond.lados_contra(target)[:2])
+    atk = int(ally.get("ataque") or 4)
+    ac = int(target.get("ca") or 13)
+    crit = used == 20
+    hit = crit or (used != 1 and used + atk >= ac)
+    head = f"🌑 {nome} ataca {target.get('nome') or 'o inimigo'}: {used} + {atk} = {used + atk} vs CA {ac}"
+    if not hit:
+        return [head + " — erro."]
+    damage = apply_resistance(sombras.dano(ally, lider, crit, lambda lados: roll_die(rng, lados)), "necrotico", target)
+    target["vida"] = max(0, int(target.get("vida") or 0) - damage)
+    return [head + f" — {'crítico' if crit else 'acerto'} · {damage} necrótico."]
+
+
+def _enemy_escape(enemy: dict, seed: str) -> list[str]:
+    """Fim da vez do inimigo: salvaguarda para sair das condições que permitem."""
+    if not enemy.get("condicaoSalvar"):
+        return []
+    from app.engine.combat import enemy_save_bonus
+
+    anotar(seed, nome=str(enemy.get("nome") or "o inimigo"))
+    return cond.tentar_sair(enemy, roller(seed), lambda a: (enemy_save_bonus(enemy, a), False, False), enemy.get("nome") or "O inimigo",
+                            resiste_magia=antimagia.resiste_tecnica(enemy))
+
+
+def _react_on_hit(world: dict, sheet: dict, total: int, player_ac: int) -> tuple[list[str], bool]:
+    """Reação "ao_ser_atingido": só dispara se transforma o acerto em erro. Devolve (linhas, ainda acerta)."""
+    from app.engine import reacoes
+
+    found = reacoes.disponivel(world, sheet, "ao_ser_atingido")
+    if not found:
+        return [], True
+    key, reaction = found
+    effect = reaction["efeito"]
+    if effect["tipo"] == "bonus_ca" and total >= player_ac + int(effect["valor"]):
+        return [], True
+    if effect["tipo"] not in {"bonus_ca", "erra"}:
+        return [], True
+    cost = reacoes.pagar(world, sheet, key, reaction)
+    if cost:
+        current = int(world.get("pe") if world.get("pe") is not None else world.get("energia") or 0)
+        _sync_pe(world, sheet, current - cost)
+    price = f", -{cost} PE" if cost else ""
+    what = f"+{effect['valor']} CA" if effect["tipo"] == "bonus_ca" else "previsto"
+    return [f"↺ Reação: {reaction['nome']} ({what}{price}): o golpe não entra."], False
+
+
+def _react_halve(world: dict, sheet: dict, damage: int) -> tuple[int, list[str]]:
+    """Reação "ao_ser_atingido" do tipo metade_dano (Esquiva por Instinto): o golpe entra, com metade do dano."""
+    from app.engine import reacoes
+
+    if damage <= 1:
+        return damage, []
+    found = reacoes.disponivel(world, sheet, "ao_ser_atingido", tipo="metade_dano")
+    if not found:
+        return damage, []
+    key, reaction = found
+    reacoes.pagar(world, sheet, key, reaction)
+    metade = damage // 2
+    return metade, [f"↺ Reação: {reaction['nome']}: você gira o corpo e o golpe entra pela metade ({damage} → {metade})."]
+
+
+def _react_on_miss(character, world: dict, sheet: dict, enemy: dict, seed: str) -> list[str]:
+    """Reação "inimigo_errou": contra-ataque imediato com a arma."""
+    from app.engine import reacoes
+    from app.engine.combat import UNARMED_DAMAGE, apply_resistance, resistance_note, weapon_profile
+
+    if int(enemy.get("vida") or 0) <= 0 or int(world.get("vida") or 0) <= 0:
+        return []
+    found = reacoes.disponivel(world, sheet, "inimigo_errou")
+    if not found or found[1]["efeito"]["tipo"] != "contra_ataque":
+        return []
+    key, reaction = found
+    cost = reacoes.pagar(world, sheet, key, reaction)
+    if cost:
+        current = int(world.get("pe") if world.get("pe") is not None else world.get("energia") or 0)
+        _sync_pe(world, sheet, current - cost)
+    zone = str(world.get("zona") or "corpo")
+    sides, dmg_type, _ranged, ability = weapon_profile(sheet.get("classeId") or "espadachim", sheet, character.attributes, zone, world)
+    flat, adv, dis, _notes = _bonus_and_sides(character, sheet, world, kind="ataque", ability=ability, proficient=True)
+    flat = clamp(flat, attack_bonus_cap(int(sheet.get("nivel") or 1)))[0]
+    dis = dis or bool(reaction["efeito"].get("desvantagem"))
+    anotar(seed, nome=str(reaction["nome"]))
+    rng = roller(seed)
+    _dice, used, _modo = roll_d20(rng, adv, dis)
+    ac = int(enemy.get("ca") or 13)
+    total = used + flat
+    hit = used == 20 or (used != 1 and total >= ac)
+    head = f"↺ Reação: {reaction['nome']} contra {enemy.get('nome') or 'o inimigo'}{' (desvantagem)' if dis else ''}: {used} + {flat} = {total} vs CA {ac}"
+    if not hit:
+        return [head + " — erro."]
+    from app.engine.combat import weapon_dice_count
+
+    die = sum(roll_die(rng, sides) for _ in range(weapon_dice_count(world, zone))) if sides else UNARMED_DAMAGE
+    damage = max(1, die + modifier(character.attributes.get(ability, 10)))
+    damage = apply_resistance(damage, dmg_type, enemy)
+    enemy["vida"] = max(0, int(enemy.get("vida") or 0) - damage)
+    note = resistance_note(dmg_type, enemy)
+    return [head + f" — acerto · {damage} {dmg_type}" + (f" · {note}" if note else "") + "."]
