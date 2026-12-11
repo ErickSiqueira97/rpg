@@ -169,6 +169,14 @@ Meta: nenhum arquivo de código com mais de 1.200 linhas (fora `llm.py`, `grupo.
 - [x] P2: escala de 8 tamanhos de texto (`--fs-xs` a `--fs-3xl`, 12 a 28 px) no lugar de 37 tamanhos em rem (0,68 a 1,9rem): 595 declarações foram para o passo mais perto; em, px, clamp() e os números de vitrine (2rem ou mais) seguem livres. Capturas antes e depois em 375 e 1280 px, claro e escuro — PR #163.
 - [x] Q: Perfil e Sair num menu da conta: já estava no main desde o UX5-02 (`<details id="menu-conta">` no HUD); nada a fazer.
 
+### 5m. Plano de melhoria de 11/12: Fase 4 (conteúdo e acabamento), um PR por item
+Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de referência, narrador) nem gasta IA real.
+- [x] R: balanceamento por rank no CI (`scripts/balanceamento.py`): cada classe contra as outras 14 e cada raça contra o humano, no nível típico de cada rank, com taxa de vitória e dano por rodada no resumo do CI; sementes fixas e catraca em `docs/balanceamento.json` (falha se uma taxa se afastar de 50% mais de 3 pontos). Achado: na arena de treino (só arma, sem técnicas) o espadachim vence 99% no rank S e o grimorista 4%; 66 combinações fora de 35–65% — PR #164.
+- [ ] S: testes de tela no CI com Playwright em 375 e 1280 px (login, heróis, mesa, loja, duelos).
+- [ ] T: duelo jogado ao vivo com duas contas, consertando o que aparecer.
+- [ ] U: N2, as funções mais complexas do motor, uma por PR.
+- [ ] V: fontes do Google sem bloquear a primeira pintura (só o `index.html`).
+
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
 - [x] Fase C1: Bestiário — PR #78:
   - catálogo das 32 criaturas que já existiam, com os mesmos números do combate, em `app/bestiario.py`. São os 9 chefes de contrato, os 14 chefes das 3 sagas, os 6 das campanhas em grupo, os 2 das missões iniciais e o Boneco de Aferição;

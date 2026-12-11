@@ -1,0 +1,50 @@
+"""Fase 4 (R): o relatório de balanceamento por rank e a catraca dele (scripts/balanceamento.py)."""
+
+import importlib.util
+import json
+from pathlib import Path
+
+from app.catalog import RACES
+from app.engine.duel import fight, make_profile
+from app.engine.sheet import CLASSES
+
+RAIZ = Path(__file__).resolve().parents[1]
+_spec = importlib.util.spec_from_file_location("balanceamento", RAIZ / "scripts" / "balanceamento.py")
+bal = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(bal)
+
+
+def test_a_luta_conta_a_vida_dos_dois_lados():
+    attrs = bal.atributos("espadachim")
+    r = fight(make_profile("espadachim", attrs, 3, nome="a"), make_profile("sentinela", bal.atributos("sentinela"), 3, nome="b"), "t|1")
+    assert "vida" in r and "vidaOponente" in r
+    assert (r["vida"] == 0) or (r["vidaOponente"] == 0) or r["vencedor"] == "empate"
+
+
+def test_atributos_padrao_na_ordem_da_classe():
+    for classe in CLASSES:
+        a = bal.atributos(classe)
+        assert sorted(a.values(), reverse=True) == list(bal.VALORES) and len(a) == 6
+
+
+def test_catraca_so_pega_o_que_se_afasta_de_50():
+    base = {"classe|S|x": 60, "classe|S|y": 45}
+    assert bal.piorou({"classe|S|x": 63, "classe|S|y": 42}, base) == []          # dentro da tolerância
+    assert bal.piorou({"classe|S|x": 40, "classe|S|y": 52}, base) == []          # chegou mais perto de 50
+    assert bal.piorou({"classe|S|x": 64, "classe|S|y": 45}, base) == ["classe|S|x: 60% para 64%"]
+    assert bal.piorou({"classe|S|z": 50}, {}) == ["classe|S|z: 50% sem número na base (rode com --gravar)"]
+
+
+def test_a_base_cobre_todas_as_classes_racas_e_ranks():
+    base = json.loads((RAIZ / "docs" / "balanceamento.json").read_text(encoding="utf-8"))
+    for rank in bal.NIVEIS:
+        for classe in CLASSES:
+            assert f"classe|{rank}|{classe}" in base
+        for raca in RACES:
+            if raca["id"] != "humano":
+                assert f"raca|{rank}|{raca['id']}" in base
+
+
+def test_o_ci_roda_o_balanceamento():
+    ci = (RAIZ / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    assert "python scripts/balanceamento.py" in ci
