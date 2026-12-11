@@ -1101,6 +1101,64 @@
    "lore": "O primeiro a atravessar a muralha, vindo de fora do mundo.",
    "pergunta": "Quantos virão depois dele?",
    "pista": "Espera atrás da muralha de Brumal, no Avesso."
+  },
+  "rastejador_de_fenda": {
+   "tipo": "monstruosidade",
+   "vulnerabilidades": [
+    "radiante"
+   ],
+   "imunidades": [],
+   "lore": "Vaza pelas fendas pequenas do Relento e come o que cai do outro lado.",
+   "pergunta": "Por que só aparece onde alguém escutou o Chamado?",
+   "pista": "Sai pelas fendas de porão do Relento, em Véspera, no primeiro contrato barato da Guilda."
+  },
+  "cao_de_limiar": {
+   "tipo": "besta",
+   "vulnerabilidades": [
+    "fogo"
+   ],
+   "imunidades": [],
+   "lore": "Guarda a soleira de cada fenda e late para quem tem rank carimbado na mão.",
+   "pergunta": "Quem ensinou os cães a não latir para o caçador sem rank?",
+   "pista": "Uma matilha tomou a Rua das Soleiras, no Relento de Véspera."
+  },
+  "otavio_remate": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [],
+   "imunidades": [],
+   "lore": "Herdeiro da família que fundou a Guilda do Arremate, de luva que nunca sai da mão direita.",
+   "pergunta": "O que a luva de Otávio esconde, que a Casa Remate paga para ninguém ver?",
+   "pista": "Disputa vagas na prova de rank do Campo de Prova, nos campos do Relento."
+  },
+  "sentinela_pedra_poco": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "trovao"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore": "Estátua de guarda sem rosto que acorda quando uma fenda fica aberta tempo demais.",
+   "pergunta": "Quem esculpiu as sentinelas antes de existir a Guilda?",
+   "pista": "Acordaram na Pedreira Velha do Poço, na borda de Véspera."
+  },
+  "jonas_bifronte": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [],
+   "imunidades": [],
+   "lore": "Caçador de rank C querido no Relento, de espada curta com duas guardas, que dá passos curtos pelas fendas.",
+   "pergunta": "Com quem Jonas fez o pacto que o deixa andar pelas fendas?",
+   "pista": "Aparece sempre onde a fenda está, antes da Guilda, e some nos porões de Véspera."
+  },
+  "guardiao_duas_portas": {
+   "tipo": "aberracao",
+   "vulnerabilidades": [
+    "radiante"
+   ],
+   "imunidades": [],
+   "lore": "Um corpo de pedra costurada com duas portas no peito: uma devolve, a outra guarda.",
+   "pergunta": "O que fica preso atrás da segunda porta?",
+   "pista": "Dorme no fundo da Boca do Poço, debaixo de Véspera, onde a escada desce subindo."
   }
  },
  "rotina": {

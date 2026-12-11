@@ -26,14 +26,16 @@ _DE_CAMPANHA = (sum(1 for h in HISTORIAS.values() for a in h.atos if a.script.fi
 _DE_MISSAO = sum(1 for s in CATALOG.values() if not s.contrato and s.final_enemy)
 # Espécies comuns da rotina (Bestiário 2): uma por modelo e lugar.
 _DE_ROTINA = 20
-_TOTAL = 29 + 5 * (len(SAGAS) - 3) + _DE_CAMPANHA + _DE_MISSAO + _DE_ROTINA
+# Sagas com chefe também no Ato 1 (As Fendas do Chamado, Referências F4): um a mais cada.
+_ATO_1_COM_CHEFE = sum(1 for s in SAGAS.values() if s.atos[0].script and s.atos[0].script.final_enemy)
+_TOTAL = 29 + 5 * (len(SAGAS) - 3) + _ATO_1_COM_CHEFE + _DE_CAMPANHA + _DE_MISSAO + _DE_ROTINA
 
 
 def test_catalogo_tem_as_criaturas_do_plano():
     contratos = [s for s in CATALOG.values() if s.contrato]
     chefes_de_saga = [a.script for s in SAGAS.values() for a in s.atos if a.script and a.script.final_enemy]
     chefes_de_campanha = [a.script for h in HISTORIAS.values() for a in h.atos if a.script.final_enemy]
-    assert len(contratos) == 14 and len(chefes_de_saga) == 14 + 5 * (len(SAGAS) - 3) and len(chefes_de_campanha) == sum(len(h.atos) for h in HISTORIAS.values())
+    assert len(contratos) == 14 and len(chefes_de_saga) == 14 + 5 * (len(SAGAS) - 3) + _ATO_1_COM_CHEFE and len(chefes_de_campanha) == sum(len(h.atos) for h in HISTORIAS.values())
     for script in [*contratos, *chefes_de_saga, *chefes_de_campanha, CATALOG["farol-de-vespera"], CATALOG["livro-do-sal"]]:
         assert script.final_enemy[0] in POR_ID, script.id
     assert {"boneco_afericao", "afogado", "onda_cinza", "seguranca", "cao_borrado", "escalador"} <= set(POR_ID)

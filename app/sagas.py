@@ -705,10 +705,11 @@ from app.saga_retrato import RETRATO  # noqa: E402
 from app.saga_urdume import URDUME  # noqa: E402
 from app.saga_ferrugem import FERRUGEM  # noqa: E402
 from app.saga_areal import AREAL  # noqa: E402
+from app.saga_fendas import FENDAS  # noqa: E402
 from app.saga_eras import ERAS  # noqa: E402
 from app.saga_avesso import AVESSO  # noqa: E402
 
-SAGAS: dict[str, Saga] = {CICATRIZ.id: CICATRIZ, COLMEIA.id: COLMEIA, RETRATO.id: RETRATO, URDUME.id: URDUME, FERRUGEM.id: FERRUGEM, AREAL.id: AREAL, ERAS.id: ERAS, AVESSO.id: AVESSO}
+SAGAS: dict[str, Saga] = {CICATRIZ.id: CICATRIZ, COLMEIA.id: COLMEIA, RETRATO.id: RETRATO, URDUME.id: URDUME, FERRUGEM.id: FERRUGEM, AREAL.id: AREAL, ERAS.id: ERAS, AVESSO.id: AVESSO, FENDAS.id: FENDAS}
 ATOS: dict[str, MissionScript] = {ato.script.id: ato.script for saga in SAGAS.values() for ato in saga.atos if ato.script}
 
 
