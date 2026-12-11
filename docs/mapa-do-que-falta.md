@@ -175,7 +175,7 @@ Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de re
 - [x] S: testes de tela no CI (job `testes de tela`, `scripts/ux/checar-ci.mjs`): Playwright em 375 e 1280 px, claro e escuro, com o servidor em modo falso; login, Heróis, Mochila, Saga, Duelos, Loja e a mesa falham com erro de JavaScript, rolagem para o lado ou tela que não aparece; as capturas ficam como artefato do CI por 7 dias — PR #165.
 - [x] T: duelo jogado ao vivo com duas contas (`scripts/ux/checar-duelo-ao-vivo.mjs`, também no CI): A no celular desafia pelo formulário, B no computador aceita, e os dois jogam até o nocaute; confere a vez, o placar igual dos dois lados, o fim com Vitória e Derrota e nenhum erro. Conserto: abrir a aba Duelos agora confere a lista na hora (um convite novo levava até 1 minuto para aparecer com a página aberta) — PR #166.
 - [ ] U: N2, as funções mais complexas do motor, uma por PR.
-- [ ] V: fontes do Google sem bloquear a primeira pintura (só o `index.html`).
+- [x] V: o CSS das fontes do Google sai do `<head>` (o `tema.js` o insere por script, sem bloquear a pintura): LCP no Lighthouse de 4,1 para 3,3 s e nota de 83 para 85; números em `docs/desempenho.md` — PR #167.
 
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
 - [x] Fase C1: Bestiário — PR #78:
