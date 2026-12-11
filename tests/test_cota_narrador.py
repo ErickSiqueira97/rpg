@@ -82,18 +82,25 @@ class ProvedorComEspera(Provedor):
 # ------------------------------------------------------------------ fila de provedores
 
 
-def test_ordem_padrao_gemini_principal_depois_flash_lite_groq_hf_openrouter():
+def test_ordem_padrao_gemini_principal_depois_flash_lite_groq_openrouter():
     s = Settings(gemini_api_key="g", groq_api_key="q", hf_token="h", openrouter_api_key="o",
                  gemini_model="gemini/gemini-3.5-flash-lite",
                  gemini_fallback_model="gemini/gemini-3.1-flash-lite,gemini/gemini-3.8-flash")
     cadeia = cadeia_do_narrador(s)
-    assert [a.provedor for a in cadeia] == ["gemini", "gemini", "gemini", "groq", "huggingface", "openrouter"]
+    # O Hugging Face não entra na ordem padrão, mesmo com HF_TOKEN (conta grátis sem crédito mensal).
+    assert [a.provedor for a in cadeia] == ["gemini", "gemini", "gemini", "groq", "openrouter"]
     assert cadeia[0].model == "gemini/gemini-3.5-flash-lite"
     assert cadeia[1].model == "gemini/gemini-3.1-flash-lite"
     assert cadeia[3].model == "groq/openai/gpt-oss-120b" and cadeia[3].api_key == "q"
-    hf = cadeia[4]
+    assert cadeia[4].model.endswith(":free")
+
+
+def test_hugging_face_entra_so_quando_listado():
+    s = Settings(gemini_api_key="g", hf_token="h", narrador_provedores="gemini:gemini-3.5-flash-lite,huggingface")
+    cadeia = cadeia_do_narrador(s)
+    assert [a.provedor for a in cadeia] == ["gemini", "huggingface"]
+    hf = cadeia[1]
     assert hf.api_base == HF_BASE and hf.api_key == "h" and hf.model.startswith("openai/")
-    assert cadeia[5].model.endswith(":free")
 
 
 def test_provedor_sem_chave_e_pulado_sem_quebrar():
@@ -167,7 +174,8 @@ async def test_retry_after_curto_vira_uma_retentativa_e_longo_nao_espera():
 @pytest.mark.asyncio
 async def test_todos_com_429_dao_a_mensagem_de_ocupado_sem_esperar():
     provedor, pausas = Provedor(["429"] * 10), Pausas()
-    gw = _gateway(provedor, pausas, hf_token="hf_CHAVE123456", openrouter_api_key="sk-or-CHAVE123")
+    gw = _gateway(provedor, pausas, hf_token="hf_CHAVE123456", openrouter_api_key="sk-or-CHAVE123",
+                  narrador_provedores="gemini,groq,huggingface,openrouter")
     with pytest.raises(NarratorUnavailable) as erro:
         await _ler(gw)
     # 3 Gemini + Groq + Hugging Face + OpenRouter, cada um 1 vez, e no máximo 1 retentativa curta.
@@ -341,7 +349,7 @@ async def test_abertura_nao_chama_o_arbitro(tmp_path):
 async def test_todos_com_429_fecham_com_a_narracao_de_reserva_no_prazo(tmp_path):
     provedor = Provedor([])
     gw = _gateway(provedor, hf_token="hf_CHAVE123456", openrouter_api_key="sk-or-CHAVE123",
-                  narrador_orcamento_segundos=2)
+                  narrador_provedores="gemini,groq,huggingface,openrouter", narrador_orcamento_segundos=2)
     async with _mesa(tmp_path, gw, narrador_orcamento_segundos=2) as (app, client, headers, sid):
         store, user = await _em_luta(app, client, headers, sid)
         vida_antes = _guardiao(store, user, sid)["vida"]
