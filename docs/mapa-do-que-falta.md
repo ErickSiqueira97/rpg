@@ -177,6 +177,14 @@ Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de re
 - [ ] U: N2, as funções mais complexas do motor, uma por PR. `_technique` (60) virou 15 funções, todas abaixo de 15 — PR #168. `_resolve_action` (52) virou 16 etapas — PR #169. `_attack` (46) virou 9 etapas — PR #170. `_source_action` (33) virou 10 etapas — PR #171. `_bonus_and_sides` (32) virou 5 etapas — PR #172. `depois_da_acao` (42) virou 7 etapas — PR #173. Falta só `validate_narrator_patch` (43), que fica em `app/story.py`, área do narrador.
 - [x] V: o CSS das fontes do Google sai do `<head>` (o `tema.js` o insere por script, sem bloquear a pintura): LCP no Lighthouse de 4,1 para 3,3 s e nota de 83 para 85; números em `docs/desempenho.md` — PR #167.
 
+### 5n. Voz do narrador (plano de 11/12, `docs/voz-do-narrador.md`): um PR por fase, cada uma com aprovação própria
+- [x] Fase 0: o narrador lê a narração em voz alta com a voz do aparelho (Web Speech API), grátis e sem cota. Botão de alto-falante no cabeçalho da missão, faixa com Pausar/Continuar e Parar, voz pt-BR, velocidade e tom no painel Aparência e salvos na conta (`voz` em `/api/eu/preferencias`). Lê só a prosa, frase a frase conforme o streaming chega; se o texto final mudar, retoma da frase que mudou; para ao mandar outra ação ou sair da missão; sem voz pt-BR, avisa e segue em texto. `static/voz.js` fora da primeira tela — PR #N.
+- [ ] Fase 1: comando de voz (o jogador fala a ação; o texto cai no campo editável e nunca é enviado sozinho).
+- [ ] Fase 2: sons do jogo (dado, combate e ambiente por mundo), gerados no aparelho e desligados por padrão.
+- [ ] Fase 3: a voz oficial do jogo no servidor (Google Cloud TTS dentro da cota grátis, com teto duro e queda para a voz do aparelho).
+- [ ] Fase 4: a voz do Mestre Brejo (clipes fixos) e o overlay de live sem rosto.
+- [ ] Voz na campanha em grupo (fica fora da Fase 0: a mesa em grupo não usa streaming).
+
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
 - [x] Fase C1: Bestiário — PR #78:
   - catálogo das 32 criaturas que já existiam, com os mesmos números do combate, em `app/bestiario.py`. São os 9 chefes de contrato, os 14 chefes das 3 sagas, os 6 das campanhas em grupo, os 2 das missões iniciais e o Boneco de Aferição;
