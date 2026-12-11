@@ -73,21 +73,18 @@ def _extra_damage(character, world: dict, sheet: dict, rng, *, advantage: bool, 
     return sum(amount for amount, _label in chosen), [label for _amount, label in chosen]
 
 
-def _attack(character, world, sheet, intent, seed, mode, profile, action: str = "") -> dict:
-    from app.engine.combat import UNARMED_DAMAGE, apply_resistance, attack_count, cover_bonus, ranged_disadvantage, resistance_note, weapon_profile
-
-    level = int(sheet.get("nivel") or 1)
-    class_id = sheet.get("classeId") or "espadachim"
-    zone = str(world.get("zona") or "corpo")
-    sides, dmg_type, ranged, ability = weapon_profile(class_id, sheet, character.attributes, zone, world)
-    from app.engine.combat import weapon_dice_count
-
-    weapon_dice = weapon_dice_count(world, zone)
+def _perfil_do_ataque(character, world: dict, sheet: dict, a) -> None:
+    """Dado, tipo de dano, alcance e atributo da arma, com Maestria, Membro de Aço, feral e Liberação."""
     from app.engine import maestria
-    from app.engine.combat import equipped_weapon
+    from app.engine.combat import equipped_weapon, weapon_dice_count, weapon_profile
 
+    level = a.level
+    zone = str(world.get("zona") or "corpo")
+    a.zone = zone
+    sides, a.dmg_type, a.ranged, a.ability = weapon_profile(a.class_id, sheet, character.attributes, zone, world)
+    a.weapon_dice = weapon_dice_count(world, zone)
     # Maestria de arma (Fase C9, SRD 5.2): a propriedade da arma equipada, uma vez por ação.
-    mastery = maestria.ativa(sheet, equipped_weapon(world, zone)) if sides else ""
+    a.mastery = maestria.ativa(sheet, equipped_weapon(world, zone)) if sides else ""
     if sheet.get("traco") == "membro_de_aco":
         if not sides:
             sides = 6  # Membro de Aço: golpe desarmado 1d6 (app/catalog.py)
@@ -96,47 +93,54 @@ def _attack(character, world, sheet, intent, seed, mode, profile, action: str = 
     if sheet.get("racaId") == "feral":
         feral_die = 8 if (int(sheet.get("estagio") or 0) >= 1 or level >= 5) else 6
         sides = max(sides, feral_die)
-    released = int(world.get("liberacaoRodadas") or 0) > 0
-    if released:
+    a.released = int(world.get("liberacaoRodadas") or 0) > 0
+    if a.released:
         sides = fontes.dado_liberado(sides)
-        world["liberacaoTipo"] = dmg_type
+        world["liberacaoTipo"] = a.dmg_type
+    a.sides = sides
+
+
+def _bonus_do_ataque(character, world: dict, sheet: dict, intent: dict, a, action: str) -> None:
+    """Bônus, vantagem e desvantagem do ataque: corrente, alcance, escuro, teto, mira paciente e Golpe no Fôlego."""
+    from app.engine.combat import ranged_disadvantage
 
     flat, advantage, disadvantage, notes = _bonus_and_sides(
-        character, sheet, world, kind="ataque", ability=ability, proficient=True
+        character, sheet, world, kind="ataque", ability=a.ability, proficient=True
     )
     chain = min(3, int(world.get("corrente") or 0)) if habs.tem(sheet, "combo") else 0
     if chain:
         flat += chain
         notes.append(f"corrente +{chain}")
-    if ranged_disadvantage(zone, ranged):
+    if ranged_disadvantage(a.zone, a.ranged):
         disadvantage = True
         notes.append("alcance no corpo a corpo")
-    if ranged and tatica.escuro(world):
+    if a.ranged and tatica.escuro(world):
         # Fase 1: no escuro, mirar de longe é com Desvantagem (acender a luz resolve, mas expõe).
         disadvantage = True
         notes.append("escuro: desvantagem à distância")
-    capped, cut = clamp(flat, attack_bonus_cap(level))
+    capped, cut = clamp(flat, attack_bonus_cap(a.level))
     if cut:
-        notes.append(f"teto {_signed(attack_bonus_cap(level))}")
+        notes.append(f"teto {_signed(attack_bonus_cap(a.level))}")
         flat = capped
     advantage, disadvantage = _merge_advantage(intent.get("vantagem") or "nenhuma", advantage, disadvantage)
-    aimed = bool(world.pop("miraPaciente", False)) and ranged
-    if aimed:
+    a.aimed = bool(world.pop("miraPaciente", False)) and a.ranged
+    if a.aimed:
         advantage = True
         notes.append("mira paciente")
     # Golpe no Fôlego (habilidade, Fase C7): o jogador anuncia; uma vez por missão.
-    breath_blow = (habs.tem(sheet, "golpe_no_folego") and re.search(r"\bgolpe no folego\b|\bno folego (dele|dela|do)\b", _fold(action))
-                   and usos.restantes(world, sheet, "hab:golpe_no_folego", 1, "missao") > 0)
+    a.breath_blow = (habs.tem(sheet, "golpe_no_folego") and re.search(r"\bgolpe no folego\b|\bno folego (dele|dela|do)\b", _fold(action))
+                     and usos.restantes(world, sheet, "hab:golpe_no_folego", 1, "missao") > 0)
+    a.flat, a.advantage, a.disadvantage, a.notes = flat, advantage, disadvantage, notes
 
-    enemy, start_lines = _combat_target(world, intent, _fold(action))
-    if enemy is None:
-        return {"linhas": start_lines, "rolagem": None, "mundo": world, "sheet": sheet}
+
+def _surpresa(world: dict, a, enemy: dict, start_lines: list[str], action: str) -> None:
+    """Ataque sem ser visto: vantagem e o aviso de surpresa (npcs.surpresa)."""
     from app.engine import npcs
 
     surprise = npcs.surpresa(world, enemy, iniciou=bool(start_lines))
     if surprise.get("vantagem"):
-        advantage = True
-        notes.append("não visto")
+        a.advantage = True
+        a.notes.append("não visto")
     if surprise.get("alvoSurpreso"):
         # 5.2: atacante não visto tem Vantagem; o surpreso só perde a iniciativa, e aqui o jogador já age primeiro.
         start_lines.append("🗡️ Ataque surpresa: o alvo estava desprevenido. Vantagem (atacante não visto).")
@@ -144,161 +148,212 @@ def _attack(character, world, sheet, intent, seed, mode, profile, action: str = 
         start_lines.append("🗡️ Você ataca sem ser visto: vantagem. O alvo, porém, já estava atento.")
     elif surprise.get("categoria") in {3, 4} and re.search(r"\b(surpresa|desprevenid\w*|furtiv\w*|sorrateir\w*|pelas costas|escondido)\b", _fold(action)):
         start_lines.append("O alvo " + ("percebeu movimento" if surprise["categoria"] == 3 else "sabe onde você está") + ": sem vantagem de surpresa.")
-    cover = str(intent.get("cobertura") or enemy.get("cobertura") or "")
-    cover_ac = cover_bonus(cover)
-    if cover_ac is None:
-        return {"linhas": ["Alvo em cobertura total: não pode ser atingido diretamente."], "rolagem": None, "mundo": world, "sheet": sheet}
-    base_ac = int(enemy.get("ca") or 13) + cover_ac
-    ac = min(base_ac, armor_class_cap(level) + 2)
 
-    folded = _fold(action)
+
+def _golpes_e_critico(world: dict, sheet: dict, a, action: str) -> None:
+    """Quantos golpes (ataques extras e Surto) e a partir de quanto é crítico (subclasse, Liberação, marcos)."""
+    from app import marcos_classe
+    from app.engine.combat import attack_count
+
+    class_id, level = a.class_id, a.level
     surge = False
-    if class_id == "espadachim" and level >= 2 and "surto" in folded and not world.get("surtoUsado"):
+    if class_id == "espadachim" and level >= 2 and "surto" in _fold(action) and not world.get("surtoUsado"):
         surge = True
         world["surtoUsado"] = True
-    base_swings = extra_attacks(class_id, level)
-    swings = attack_count(base_swings, 0, surge=surge)
-
+    a.swings = attack_count(extra_attacks(class_id, level), 0, surge=surge)
     crit_min = 19 if (class_id == "espadachim" and level >= 3 and sheet.get("subclasse") == "Lâmina Campeã") else 20
-    if released and dmg_type == "perfurante":
+    if a.released and a.dmg_type == "perfurante":
         crit_min = min(crit_min, 19)
-    from app import marcos_classe
-
-    crit_min, crit_marco = marcos_classe.critico_minimo(sheet, crit_min)
+    a.crit_min, crit_marco = marcos_classe.critico_minimo(sheet, crit_min)
     if crit_marco:
-        notes.append(f"{crit_marco}: crítico no {crit_min}")
-    marco_dano, marco_dano_notas = marcos_classe.bonus(sheet, "dano_arma")
+        a.notes.append(f"{crit_marco}: crítico no {a.crit_min}")
+    a.marco_dano, a.marco_dano_notas = marcos_classe.bonus(sheet, "dano_arma")
+
+
+def _golpe_no_folego(character, world: dict, sheet: dict, a, target: dict, swing_seed: str, swing_notes: list[str]) -> None:
+    """Golpe no Fôlego (Fase C7): o alvo que sobrevive faz salvaguarda de Vigor ou fica atordoado."""
+    from app.engine.combat import enemy_save_bonus
+
+    usos.gastar(world, sheet, "hab:golpe_no_folego", 1, "missao")
+    dc_breath = 8 + proficiency_bonus(sheet) + modifier(character.attributes.get(a.ability, 10))
+    anotar(f"{swing_seed}|folego", nome=str(target.get("nome") or "o inimigo"))
+    _sd, save_used, _sm = roll_d20(roller(f"{swing_seed}|folego"), False, False)
+    save_total = save_used + enemy_save_bonus(target, "vigor")
+    if save_total >= dc_breath:
+        swing_notes.append(f"golpe no fôlego: resiste ({save_total} vs CD {dc_breath})")
+    else:
+        cond.aplicar(target, "atordoado", 1)
+        swing_notes.append(f"golpe no fôlego: atordoado ({save_total} vs CD {dc_breath})")
+
+
+def _somar_bonus_de_dano(world: dict, sheet: dict, a, rng, swing: int, damage: int, target: dict, swing_notes: list[str]) -> int:
+    """Lâmina na sombra, golpe pleno, mira paciente e Ambição de Ferro (ou a resistência do alvo)."""
+    from app.engine.combat import apply_resistance, resistance_note
+
+    if swing == 0 and habs.tem(sheet, "ataque_furtivo") and (cond.tem(world, "escondido") or "não visto" in a.notes):
+        shadow = roll_die(rng, 6) + roll_die(rng, 6)
+        damage += shadow
+        swing_notes.append(f"lâmina na sombra +{shadow}")
+    if world.get("golpeCarregado"):
+        world["golpeCarregado"] = False
+        damage *= 2
+        swing_notes.append("golpe pleno: dano dobrado")
+    if a.aimed and swing == 0:
+        damage += 2
+        swing_notes.append("mira paciente +2")
+    iron = bool(world.pop("ambicaoFerro", False))
+    if iron:
+        # Ambição de Ferro (Fase C8): +1d6 e o golpe passa por cima das resistências.
+        damage += roll_die(rng, 6)
+        swing_notes.append("ambição de ferro: +1d6, ignora resistências")
+    else:
+        damage = apply_resistance(damage, a.dmg_type, target)
+        swing_notes.extend(filter(None, [resistance_note(a.dmg_type, target)]))
+    return damage
+
+
+def _dano_do_golpe(character, world: dict, sheet: dict, a, g) -> str:
+    """O golpe acertou: rola o dano, aplica no alvo e devolve a linha do registro."""
+    from app.engine.combat import UNARMED_DAMAGE
+
+    rng, swing, target, swing_notes = g.rng, g.swing, g.target, g.notes
+    sides = a.sides
+    if sides:
+        # Crítico dobra os dados da arma (SRD 5.2): o Montante rola 2d6, ou 4d6 no crítico.
+        rolls = [roll_die(rng, sides) for _ in range(a.weapon_dice * (2 if g.crit else 1))]
+    else:
+        # Ataque Desarmado (SRD 5.2): 1 + Força, sem dado; o crítico só dobra dados, então fica 1.
+        rolls = [UNARMED_DAMAGE]
+    extra_dmg, extra_labels = _extra_damage(
+        character, world, sheet, rng, advantage=a.advantage, hit_index=swing, target=target
+    )
+    ability_mod = modifier(character.attributes.get(a.ability, 10))
+    damage = max(0, sum(rolls) + ability_mod + extra_dmg + a.marco_dano)
+    if a.marco_dano:
+        extra_labels = [*extra_labels, *a.marco_dano_notas]
+    damage = _somar_bonus_de_dano(world, sheet, a, rng, swing, damage, target, swing_notes)
+    target["vida"] = max(0, int(target.get("vida") or 0) - damage)
+    if damage > 0 and cond.quebra_encanto(target, str(world.get("heroiChave") or "heroi")):
+        swing_notes.append("o encanto quebra")
+    if a.breath_blow and swing == 0 and target["vida"] > 0:
+        _golpe_no_folego(character, world, sheet, a, target, g.seed, swing_notes)
+    g.damage = damage
+    if a.released and a.dmg_type == "contundente" and target["vida"] > 0 and not cond.tem(target, "caido"):
+        cond.aplicar(target, "caido", 1)
+        swing_notes.append("liberação: derrubado")
+    dice_label = f"{len(rolls)}d{sides}" if sides else f"{UNARMED_DAMAGE} (desarmado)"
+    extra_txt = f" ({', '.join(extra_labels)})" if extra_labels else ""
+    if g.crit and g.used == 20:
+        return f"⚔️ Ataque: 20 natural — crítico · dano {dice_label} + {ability_mod} = {damage} {a.dmg_type}{extra_txt}"
+    crit_tag = "crítico" if g.crit else "acerto"
+    return f"⚔️ Ataque: {g.used} + {a.flat} = {g.total} vs CA {g.target_ac} — {crit_tag} · dano {dice_label} + {ability_mod} = {damage} {a.dmg_type}{extra_txt}"
+
+
+def _depois_do_golpe(character, world: dict, sheet: dict, a, g, linhas: list[str], seed: str, mode: str) -> None:
+    """Maestria no primeiro golpe e o 1 natural (prótese travada, domínio da forma)."""
+    from app.engine import maestria
+
+    if a.mastery and g.swing == 0:
+        ability_mod = modifier(character.attributes.get(a.ability, 10))
+        if g.hit:
+            linhas.extend(f"🗡️ {texto}" for texto in maestria.no_acerto(
+                a.mastery, world=world, alvo=g.target, outros=_active_enemies(world), seed=g.seed, ataque=a.flat,
+                lados=a.sides, dados=a.weapon_dice, cd=8 + proficiency_bonus(sheet) + ability_mod, chave_alvo=_enemy_key(g.target)))
+        else:
+            linhas.extend(f"🗡️ {texto}" for texto in maestria.no_erro(a.mastery, g.target, ability_mod))
+    if g.fumble and sheet.get("traco") == "membro_de_aco":
+        world["membroTravado"] = True
+        linhas.append("Prótese travou no 1 natural.")
+    if g.fumble and world.get("formas"):
+        top = "suprema" if any(f.get("grau") == "suprema" for f in world["formas"]) else "maior"
+        if top in {"maior", "suprema"} or any(f.get("grau") == "maior" for f in world["formas"]):
+            _ok, dom_lines, _droll = _roll_dominion(character, world, sheet, f"{seed}|fumble|{g.swing}", top, mode)
+            linhas.extend(dom_lines)
+
+
+def _um_golpe(character, world: dict, sheet: dict, intent: dict, a, swing: int, target: dict, linhas: list[str],
+              seed: str, mode: str, action: str) -> dict:
+    """Um golpe da ação de ataque: d20 contra a CA do alvo, dano, linha do registro e a rolagem para a mesa."""
+    from types import SimpleNamespace
+
+    from app.engine import maestria
+
+    g = SimpleNamespace(swing=swing, target=target, damage=0)
+    g.target_ac = min(int(target.get("ca") or 13) + a.cover_ac, armor_class_cap(a.level) + 2)
+    g.seed = seed + "|ataque" if swing == 0 else f"{seed}|ataque|{swing}"
+    g.rng = roller(g.seed)
+    # Condições do alvo (caído, impedido, molhado...) dão vantagem ou desvantagem a quem ataca.
+    vs_adv, vs_dis, vs_notes = cond.lados_contra(target, dano=a.dmg_type, corpo=not a.ranged)
+    g.notes = [note for note in vs_notes if note not in a.notes]
+    vexed = maestria.vantagem_acossar(world, _enemy_key(target))
+    if vexed:
+        g.notes.append("acossar: vantagem")
+    dice, used, modo = _roll_d20_for(sheet, g.rng, a.advantage or vs_adv or vexed, a.disadvantage or vs_dis)
+    insp_line = None
+    if swing == 0 and _wants_inspiration(action, intent):
+        used, insp_line = _spend_inspiration(sheet, seed, used, a.advantage, a.disadvantage)
+    g.used, g.total = used, used + a.flat
+    g.crit = used >= a.crit_min
+    g.fumble = used == 1
+    g.hit = g.crit or (not g.fumble and g.total >= g.target_ac)
+    if habs.tem(sheet, "combo"):
+        world["corrente"] = int(world.get("corrente") or 0) + 1 if g.hit else 0
+    if g.hit:
+        linhas.append(_dano_do_golpe(character, world, sheet, a, g))
+    else:
+        extra = "1 natural — erro" if g.fumble else f"{used} + {a.flat} = {g.total} vs CA {g.target_ac} — erro"
+        linhas.append(f"⚔️ Ataque: {extra}")
+    if a.notes and swing == 0:
+        linhas[-1] += " · " + ", ".join(a.notes)
+    if g.notes:
+        linhas[-1] += " · " + ", ".join(g.notes)
+    if insp_line:
+        linhas.append(insp_line)
+    _depois_do_golpe(character, world, sheet, a, g, linhas, seed, mode)
+    return {
+        "dados": dice, "modo": modo, "usado": used, "mod": a.flat, "total": g.total, "cd": g.target_ac,
+        "resultado": "sucesso" if g.hit else "falha", "margem": g.total - g.target_ac, "dano": g.damage, "critico": g.crit,
+        "tipo": "ataque", "rotulo": "Ataque", "atributo": a.ability,
+        "modAtributo": modifier(character.attributes.get(a.ability, 10)), "prof": proficiency_bonus(sheet),
+    }
+
+
+def _attack(character, world, sheet, intent, seed, mode, profile, action: str = "") -> dict:
+    """A ação de ataque com arma, em etapas (N2: era uma função só, de complexidade 46)."""
+    from types import SimpleNamespace
+
+    from app.engine import npcs
+    from app.engine.combat import cover_bonus
+
+    a = SimpleNamespace(level=int(sheet.get("nivel") or 1), class_id=sheet.get("classeId") or "espadachim")
+    _perfil_do_ataque(character, world, sheet, a)
+    _bonus_do_ataque(character, world, sheet, intent, a, action)
+    enemy, start_lines = _combat_target(world, intent, _fold(action))
+    if enemy is None:
+        return {"linhas": start_lines, "rolagem": None, "mundo": world, "sheet": sheet}
+    _surpresa(world, a, enemy, start_lines, action)
+    cover = str(intent.get("cobertura") or enemy.get("cobertura") or "")
+    a.cover_ac = cover_bonus(cover)
+    if a.cover_ac is None:
+        return {"linhas": ["Alvo em cobertura total: não pode ser atingido diretamente."], "rolagem": None, "mundo": world, "sheet": sheet}
+    ac = min(int(enemy.get("ca") or 13) + a.cover_ac, armor_class_cap(a.level) + 2)
+    _golpes_e_critico(world, sheet, a, action)
     linhas = list(start_lines)
     total_damage = 0
     last_roll = None
     any_hit = False
-
-    for swing in range(swings):
+    for swing in range(a.swings):
         targets = _active_enemies(world)
         if not targets:
             break
-        target = targets[0]
-        target_ac = min(int(target.get("ca") or 13) + cover_ac, armor_class_cap(level) + 2)
-        swing_seed = seed + "|ataque" if swing == 0 else f"{seed}|ataque|{swing}"
-        rng = roller(swing_seed)
-        # Condições do alvo (caído, impedido, molhado...) dão vantagem ou desvantagem a quem ataca.
-        vs_adv, vs_dis, vs_notes = cond.lados_contra(target, dano=dmg_type, corpo=not ranged)
-        swing_notes = [note for note in vs_notes if note not in notes]
-        vexed = maestria.vantagem_acossar(world, _enemy_key(target))
-        if vexed:
-            swing_notes.append("acossar: vantagem")
-        dice, used, modo = _roll_d20_for(sheet, rng, advantage or vs_adv or vexed, disadvantage or vs_dis)
-        insp_line = None
-        if swing == 0 and _wants_inspiration(action, intent):
-            used, insp_line = _spend_inspiration(sheet, seed, used, advantage, disadvantage)
-        total = used + flat
-        crit = used >= crit_min
-        fumble = used == 1
-        hit = crit or (not fumble and total >= target_ac)
-        damage = 0
-        if habs.tem(sheet, "combo"):
-            world["corrente"] = int(world.get("corrente") or 0) + 1 if hit else 0
-        if hit:
-            any_hit = True
-            if sides:
-                # Crítico dobra os dados da arma (SRD 5.2): o Montante rola 2d6, ou 4d6 no crítico.
-                rolls = [roll_die(rng, sides) for _ in range(weapon_dice * (2 if crit else 1))]
-            else:
-                # Ataque Desarmado (SRD 5.2): 1 + Força, sem dado; o crítico só dobra dados, então fica 1.
-                rolls = [UNARMED_DAMAGE]
-            extra_dmg, extra_labels = _extra_damage(
-                character, world, sheet, rng, advantage=advantage, hit_index=swing, target=target
-            )
-            damage = max(0, sum(rolls) + modifier(character.attributes.get(ability, 10)) + extra_dmg + marco_dano)
-            if marco_dano:
-                extra_labels = [*extra_labels, *marco_dano_notas]
-            if swing == 0 and habs.tem(sheet, "ataque_furtivo") and (cond.tem(world, "escondido") or "não visto" in notes):
-                shadow = roll_die(rng, 6) + roll_die(rng, 6)
-                damage += shadow
-                swing_notes.append(f"lâmina na sombra +{shadow}")
-            if world.get("golpeCarregado"):
-                world["golpeCarregado"] = False
-                damage *= 2
-                swing_notes.append("golpe pleno: dano dobrado")
-            if aimed and swing == 0:
-                damage += 2
-                swing_notes.append("mira paciente +2")
-            iron = bool(world.pop("ambicaoFerro", False))
-            if iron:
-                # Ambição de Ferro (Fase C8): +1d6 e o golpe passa por cima das resistências.
-                damage += roll_die(rng, 6)
-                swing_notes.append("ambição de ferro: +1d6, ignora resistências")
-            else:
-                damage = apply_resistance(damage, dmg_type, target)
-                swing_notes.extend(filter(None, [resistance_note(dmg_type, target)]))
-            target["vida"] = max(0, int(target.get("vida") or 0) - damage)
-            if damage > 0 and cond.quebra_encanto(target, str(world.get("heroiChave") or "heroi")):
-                swing_notes.append("o encanto quebra")
-            if breath_blow and swing == 0 and target["vida"] > 0:
-                usos.gastar(world, sheet, "hab:golpe_no_folego", 1, "missao")
-                from app.engine.combat import enemy_save_bonus
-
-                dc_breath = 8 + proficiency_bonus(sheet) + modifier(character.attributes.get(ability, 10))
-                anotar(f"{swing_seed}|folego", nome=str(target.get("nome") or "o inimigo"))
-                _sd, save_used, _sm = roll_d20(roller(f"{swing_seed}|folego"), False, False)
-                save_total = save_used + enemy_save_bonus(target, "vigor")
-                if save_total >= dc_breath:
-                    swing_notes.append(f"golpe no fôlego: resiste ({save_total} vs CD {dc_breath})")
-                else:
-                    cond.aplicar(target, "atordoado", 1)
-                    swing_notes.append(f"golpe no fôlego: atordoado ({save_total} vs CD {dc_breath})")
-            total_damage += damage
-            if released and dmg_type == "contundente" and target["vida"] > 0 and not cond.tem(target, "caido"):
-                cond.aplicar(target, "caido", 1)
-                swing_notes.append("liberação: derrubado")
-            dice_label = f"{len(rolls)}d{sides}" if sides else f"{UNARMED_DAMAGE} (desarmado)"
-            extra_txt = f" ({', '.join(extra_labels)})" if extra_labels else ""
-            if crit and used == 20:
-                linhas.append(
-                    f"⚔️ Ataque: 20 natural — crítico · dano {dice_label} + {modifier(character.attributes.get(ability, 10))} = {damage} {dmg_type}{extra_txt}"
-                )
-            else:
-                crit_tag = "crítico" if crit else "acerto"
-                linhas.append(
-                    f"⚔️ Ataque: {used} + {flat} = {total} vs CA {target_ac} — {crit_tag} · dano {dice_label} + {modifier(character.attributes.get(ability, 10))} = {damage} {dmg_type}{extra_txt}"
-                )
-        else:
-            extra = "1 natural — erro" if fumble else f"{used} + {flat} = {total} vs CA {target_ac} — erro"
-            linhas.append(f"⚔️ Ataque: {extra}")
-        if notes and swing == 0:
-            linhas[-1] += " · " + ", ".join(notes)
-        if swing_notes:
-            linhas[-1] += " · " + ", ".join(swing_notes)
-        if insp_line:
-            linhas.append(insp_line)
-        if mastery and swing == 0:
-            ability_mod = modifier(character.attributes.get(ability, 10))
-            if hit:
-                linhas.extend(f"🗡️ {texto}" for texto in maestria.no_acerto(
-                    mastery, world=world, alvo=target, outros=_active_enemies(world), seed=swing_seed, ataque=flat,
-                    lados=sides, dados=weapon_dice, cd=8 + proficiency_bonus(sheet) + ability_mod, chave_alvo=_enemy_key(target)))
-            else:
-                linhas.extend(f"🗡️ {texto}" for texto in maestria.no_erro(mastery, target, ability_mod))
-        if fumble and sheet.get("traco") == "membro_de_aco":
-            world["membroTravado"] = True
-            linhas.append("Prótese travou no 1 natural.")
-        if fumble and world.get("formas"):
-            top = "suprema" if any(f.get("grau") == "suprema" for f in world["formas"]) else "maior"
-            if top in {"maior", "suprema"} or any(f.get("grau") == "maior" for f in world["formas"]):
-                _ok, dom_lines, _droll = _roll_dominion(character, world, sheet, f"{seed}|fumble|{swing}", top, mode)
-                linhas.extend(dom_lines)
-        last_roll = {
-            "dados": dice, "modo": modo, "usado": used, "mod": flat, "total": total, "cd": target_ac,
-            "resultado": "sucesso" if hit else "falha", "margem": total - target_ac, "dano": damage, "critico": crit,
-            "tipo": "ataque", "rotulo": "Ataque", "atributo": ability,
-            "modAtributo": modifier(character.attributes.get(ability, 10)), "prof": proficiency_bonus(sheet),
-        }
-
+        last_roll = _um_golpe(character, world, sheet, intent, a, swing, targets[0], linhas, seed, mode, action)
+        total_damage += last_roll["dano"]
+        any_hit = any_hit or last_roll["resultado"] == "sucesso"
     npcs.depois_do_ataque(world, enemy)
     if cond.ao_atacar(world):
         linhas.append("Você atacou: deixa de estar escondido.")
     linhas.extend(_enemy_turn(character, world, sheet, seed + "|inimigos", mode, profile))
-    roll = last_roll or {"dados": [], "modo": "normal", "usado": 0, "mod": flat, "total": 0, "cd": ac, "resultado": "falha", "margem": -ac, "dano": 0, "critico": False}
+    roll = last_roll or {"dados": [], "modo": "normal", "usado": 0, "mod": a.flat, "total": 0, "cd": ac, "resultado": "falha", "margem": -ac, "dano": 0, "critico": False}
     roll["dano"] = total_damage
     roll["resultado"] = "sucesso" if any_hit else "falha"
     return _finish(character, world, sheet, "", linhas, roll, intent, success=any_hit, seed=seed, mode=mode, profile=profile, damage_already=True)
