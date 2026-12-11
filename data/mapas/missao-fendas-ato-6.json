@@ -1,0 +1,46 @@
+{
+  "id": "missao-fendas-ato-6",
+  "roteiroId": "fendas-ato-6",
+  "lugar": "Boca do Poço",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Boca do Poço",
+    "x": 500,
+    "y": 80,
+    "titulo": "Escada que desce subindo"
+  },
+  "objetivos": [
+    {
+      "marco": "pocoDescido",
+      "subtitulo": "Salão costurado",
+      "x": 300,
+      "y": 240,
+      "pendente": "Chegar ao fundo do Poço"
+    },
+    {
+      "marco": "segundaPortaEntendida",
+      "subtitulo": "Primeira porta",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir o que há atrás da segunda porta"
+    },
+    {
+      "marco": "guardiaoSuperado",
+      "subtitulo": "Peito do Guardião",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pelo Guardião das Duas Portas"
+    },
+    {
+      "marco": "destinoDaSegundaPorta",
+      "subtitulo": "Segunda porta",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino da segunda porta"
+    }
+  ]
+}

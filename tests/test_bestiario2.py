@@ -38,7 +38,7 @@ def _db():
 
 def test_toda_criatura_tem_dados_completos():
     roteiro = {c.id for c in bestiario.CRIATURAS if c.grupo != "rotina"}
-    assert set(DADOS["criaturas"]) == roteiro and len(roteiro) == 107
+    assert set(DADOS["criaturas"]) == roteiro and len(roteiro) == 113  # 107 + As Fendas do Chamado (#132)
     for cid, x in {**DADOS["criaturas"], **DADOS["rotina"]}.items():
         assert x["tipo"] in TIPOS, cid
         assert x["lore"] and x["pista"], cid

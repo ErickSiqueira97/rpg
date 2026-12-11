@@ -1,0 +1,46 @@
+{
+  "id": "missao-fendas-ato-2",
+  "roteiroId": "fendas-ato-2",
+  "lugar": "Rua das Soleiras",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Rua das Soleiras",
+    "x": 500,
+    "y": 80,
+    "titulo": "Esquina da contenção"
+  },
+  "objetivos": [
+    {
+      "marco": "ruaContida",
+      "subtitulo": "Soleiras do meio",
+      "x": 300,
+      "y": 240,
+      "pendente": "Conter a Rua das Soleiras"
+    },
+    {
+      "marco": "maoDeOtavioVista",
+      "subtitulo": "Escolta da Casa Remate",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir o que Otávio esconde"
+    },
+    {
+      "marco": "caoSuperado",
+      "subtitulo": "Soleira do cão maior",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pelo Cão de Limiar"
+    },
+    {
+      "marco": "destinoDoNoDaFenda",
+      "subtitulo": "Nó da fenda",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino do nó da fenda"
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "id": "missao-fendas-ato-4",
+  "roteiroId": "fendas-ato-4",
+  "lugar": "Pedreira Velha do Poço",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Pedreira Velha do Poço",
+    "x": 500,
+    "y": 80,
+    "titulo": "Borda da pedreira"
+  },
+  "objetivos": [
+    {
+      "marco": "pedreiraAlcancada",
+      "subtitulo": "Degraus de pedra",
+      "x": 300,
+      "y": 240,
+      "pendente": "Descer à Pedreira Velha"
+    },
+    {
+      "marco": "abridorIdentificado",
+      "subtitulo": "Barraca de Jonas",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir quem abre as fendas"
+    },
+    {
+      "marco": "sentinelaSuperada",
+      "subtitulo": "Centro da pedreira",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pela Sentinela de Pedra-Poço"
+    },
+    {
+      "marco": "destinoDasSentinelas",
+      "subtitulo": "Fenda velha",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino das sentinelas"
+    }
+  ]
+}
