@@ -36,7 +36,7 @@ def test_preparar_e_iniciar_sempre_confirma_e_continuar_nao():
 def test_polimentos_reteste_14c5fb7():
     # A confirmação diz quantos turnos restam hoje (o mesmo dado do HUD), só quando há limite.
     assert '"Isso gasta 1 turno com IA: o mestre narra a abertura da missão." + restamTurnosHoje()' in APP
-    assert "cotaTurnosHoje = { usados: Number(usados) || 0, limite: limite == null ? null : Number(limite) };" in APP
+    assert "cotaTurnosHoje = visivel;" in APP and "window.rpgCota.textoConfirmacao(cotaTurnosHoje)" in APP
     # Saga: o herói vem primeiro na linha pequena, para as reticências não o esconderem.
     assert '(ativa.personagemNome ? ativa.personagemNome + " · " : "") + nome' in APP
     # Duelos no computador: cada cartão com a altura do próprio conteúdo.
@@ -48,9 +48,13 @@ def _restam(usados, limite):
     import json
     import subprocess
 
+    from pathlib import Path
+
+    cota_js = (Path(__file__).resolve().parent.parent / "static" / "cota.js").read_text(encoding="utf-8")
     inicio = APP.index("function restamTurnosHoje()")
     fim = APP.index("\n}\n", inicio) + 3
-    codigo = (f"let cotaTurnosHoje = {json.dumps({'usados': usados, 'limite': limite})};\n"
+    codigo = ("const window = globalThis;\n" + cota_js + "\n"
+              f"let cotaTurnosHoje = rpgCota.visivel({json.dumps({'usados': usados, 'limite': limite})});\n"
               + APP[inicio:fim] + "\nprocess.stdout.write(restamTurnosHoje());")
     return subprocess.run(["node", "-e", codigo], capture_output=True, text=True, check=True).stdout
 

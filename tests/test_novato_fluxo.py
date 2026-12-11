@@ -290,7 +290,8 @@ def test_textos_e_botoes_do_novato():
     ux = (STATIC / "ux.css").read_text(encoding="utf-8")
     assert "body:has(#jogo:not([hidden])) > .barra-superior #abrir-feedback:not([hidden]) { display: inline-flex; }" in ux
     assert "Técnicas que você leva para a missão" in html and "registro, não valida disponibilidade" not in js
-    assert '"turnos ilimitados hoje"' in js and "sem teto" not in js
+    cota = (STATIC / "cota.js").read_text(encoding="utf-8")
+    assert '"turnos ilimitados hoje"' in cota and "sem teto" not in js
     # Tocar de novo em "Heróis" sai da tela cheia de Técnicas; chevron com 3rem (48 px).
     assert '#tela-tab-herois").addEventListener("click"' in js
     assert ".tec-voltar { width: 3rem; height: 3rem;" in css
