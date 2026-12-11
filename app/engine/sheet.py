@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from app.engine.math import (
     ATTRIBUTES,
     MEIA_CIRCLE,
@@ -17,7 +19,7 @@ from app.engine.math import (
 )
 
 # Dado de vida, salvaguardas, reserva, atributo de ataque/PE, perícias iniciais.
-NOMES_CLASSES = {
+NOMES_CLASSES: dict[str, Any] = {
     "espadachim": "Espadachim",
     "furioso": "Furioso",
     "punho_de_aura": "Punho de Aura",
@@ -35,7 +37,7 @@ NOMES_CLASSES = {
     "artifice": "Artífice",
 }
 
-CLASSES = {
+CLASSES: dict[str, Any] = {
     "espadachim": {"dv": 10, "salv": ["forca", "vigor"], "reserva": "nenhuma", "atributo": "forca", "pericias": ["atletismo", "intimidacao"], "ataques": (1, 5, 11, 20)},
     "furioso": {"dv": 12, "salv": ["forca", "vigor"], "reserva": "nenhuma", "atributo": "forca", "pericias": ["atletismo", "intimidacao"], "ataques": (1, 5)},
     "punho_de_aura": {"dv": 8, "salv": ["forca", "agilidade"], "reserva": "marcial", "atributo": "agilidade", "pericias": ["acrobacia", "atletismo"], "ataques": (1, 5)},
@@ -53,7 +55,7 @@ CLASSES = {
     "artifice": {"dv": 8, "salv": ["vigor", "intelecto"], "reserva": "meia", "atributo": "intelecto", "pericias": ["investigacao", "arcano"], "ataques": (1, 5)},
 }
 
-ARCHETYPE_CLASS = {
+ARCHETYPE_CLASS: dict[str, Any] = {
     "errante": "sombra",
     "espadachim": "espadachim",
     "ocultista": "exorcista",

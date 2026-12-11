@@ -7,7 +7,9 @@ no balanceamento; o que muda é que agora a arma existe, aparece e pode ser troc
 
 from __future__ import annotations
 
-SLOT_NAMES = {
+from typing import Any
+
+SLOT_NAMES: dict[str, Any] = {
     "arma": "Arma corpo a corpo",
     "distancia": "Arma à distância",
     "escudo": "Escudo",
@@ -19,7 +21,7 @@ SLOT_NAMES = {
     "acessorio": "Acessório",
 }
 
-EQUIPMENT = {
+EQUIPMENT: dict[str, Any] = {
     "broquel": {"id": "broquel", "nome": "um broquel", "slot": "escudo", "bonusCA": 2},
     # Armas corpo a corpo (SRD 5.2). "categoria": simples ou marcial (proficiência por classe).
     "espada_longa": {"id": "espada_longa", "nome": "uma espada longa", "slot": "arma", "categoria": "marcial", "dado": 8, "dadoVersatil": 10, "maestria": "enfraquecer", "tipoDano": "cortante", "propriedades": ["versatil"]},
@@ -132,8 +134,8 @@ def _resist(dano: str) -> dict:
     return {"tipo": "resistencia", "dano": dano}
 
 
-_LEVE = {"tipoArmadura": "leve", "agiMax": None, "forcaMin": 0}
-_MEDIA = {"tipoArmadura": "media", "agiMax": 2, "forcaMin": 0}
+_LEVE: dict[str, Any] = {"tipoArmadura": "leve", "agiMax": None, "forcaMin": 0}
+_MEDIA: dict[str, Any] = {"tipoArmadura": "media", "agiMax": 2, "forcaMin": 0}
 
 # Conjuntos básicos por estilo de luta. Cada peça tem um efeito pequeno (+1) e o conjunto completo
 # soma bônus modestos. As peças respeitam a proficiência das classes de destino (ver vestivel_por).
@@ -329,7 +331,7 @@ EQUIPMENT.update({
 
 # Conjuntos: bônus cumulativos por quantidade de peças vestidas (2, 4, 6...). Misturar
 # peças de conjuntos diferentes é permitido; só conta o que está equipado.
-CONJUNTOS = {
+CONJUNTOS: dict[str, Any] = {
     "vigia_nevoa": {
         "id": "vigia_nevoa", "pensadoPara": ["sentinela", "cacador"],
         "nome": "Vigia da Névoa",
@@ -471,12 +473,12 @@ def progresso_conjuntos(world: dict) -> list[dict]:
         })
     return resultado
 
-TIPOS_ARMADURA = {"leve": "Leve", "media": "Média", "pesada": "Pesada", "arcana": "Arcana", "especial": "Especial"}
+TIPOS_ARMADURA: dict[str, Any] = {"leve": "Leve", "media": "Média", "pesada": "Pesada", "arcana": "Arcana", "especial": "Especial"}
 
 # Proficiência por classe (SRD 5.2, classe equivalente): armas e armaduras que a classe sabe usar.
 # "marcial_leve"/"marcial_acuidade": só armas marciais com essa propriedade. Itens extras por classe
 # preservam o kit inicial já entregue (ex.: a besta pesada do Artífice).
-PROFICIENCIAS = {
+PROFICIENCIAS: dict[str, Any] = {
     "espadachim": {"armas": {"simples", "marcial"}, "armaduras": {"leve", "media", "pesada"}, "escudo": True},
     "furioso": {"armas": {"simples", "marcial"}, "armaduras": {"leve", "media"}, "escudo": True},
     "sentinela": {"armas": {"simples", "marcial"}, "armaduras": {"leve", "media", "pesada"}, "escudo": True},
@@ -523,7 +525,7 @@ def requisito_para_equipar(item: dict, class_id: str = "", attributes: dict | No
             return f"Exige Força {item['forcaMin']} (a ficha tem {forca})."
     return ""
 
-ALIASES = {" ".join(item["nome"].casefold().split()): item_id for item_id, item in EQUIPMENT.items()}
+ALIASES: dict[str, Any] = {" ".join(item["nome"].casefold().split()): item_id for item_id, item in EQUIPMENT.items()}
 ALIASES.update({item_id.replace("_", " "): item_id for item_id in EQUIPMENT})
 ALIASES.update({
     "broquel": "broquel",
@@ -540,7 +542,7 @@ ALIASES.update({
 
 # Kit inicial por classe (inspirado no equipamento inicial do PHB 2024),
 # com o mesmo dado que a classe já usava no combate.
-STARTING_KITS = {
+STARTING_KITS: dict[str, Any] = {
     "espadachim": ["espada_longa"],  # com Agilidade maior: rapieira (acuidade), ver starting_kit
     "furioso": ["machado_grande"],
     "sentinela": ["espada_longa"],  # o escudo já está na CA base da Sentinela
@@ -574,7 +576,7 @@ _item_id = item_id
 # opções, todas equipáveis pela proficiência da classe. Id da opção = ids dos itens unidos por "+";
 # "maos_livres" = nenhuma arma. Sem escolha, vale a sugestão (STARTING_KITS e a regra da rapieira).
 MAOS_LIVRES = "maos_livres"
-ITEM_INICIAL_OPCOES = {
+ITEM_INICIAL_OPCOES: dict[str, Any] = {
     "espadachim": [["espada_longa"], ["rapieira"], ["espada_curta"]],
     "furioso": [["machado_grande"], ["montante"], ["espada_longa"], ["maca"]],
     "sentinela": [["espada_longa"], ["montante"], ["maca"]],
