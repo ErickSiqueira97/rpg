@@ -37,6 +37,7 @@ MAPA_DA_SAGA = {
     "seis-eras-de-vespera": "saga-seis-eras-de-vespera",
     "herdeiro-da-areia-lenta": "saga-herdeiro-da-areia-lenta",
     "coroa-de-ferrugem": "saga-coroa-de-ferrugem",
+    "fendas-do-chamado": "saga-fendas-do-chamado",
 }
 _ESTADO_ATO = {"concluido": "concluido", "disponivel": "disponivel", "travado": "bloqueado", "em_breve": "em_breve"}
 

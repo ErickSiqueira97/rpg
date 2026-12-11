@@ -1,0 +1,46 @@
+{
+  "id": "missao-fendas-ato-1",
+  "roteiroId": "fendas-ato-1",
+  "lugar": "Posto do Relento",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Posto do Relento",
+    "x": 500,
+    "y": 80,
+    "titulo": "Balança de latão"
+  },
+  "objetivos": [
+    {
+      "marco": "postoConhecido",
+      "subtitulo": "Balcão do posto",
+      "x": 300,
+      "y": 240,
+      "pendente": "Conhecer o Posto do Relento"
+    },
+    {
+      "marco": "escrivaIdentificada",
+      "subtitulo": "Arquivo do posto",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir quem registra as fendas antes da hora"
+    },
+    {
+      "marco": "rastejadorSuperado",
+      "subtitulo": "Porão da padaria",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pelo Rastejador de Fenda"
+    },
+    {
+      "marco": "destinoDaFendaMuda",
+      "subtitulo": "Fenda muda",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino da fenda muda"
+    }
+  ]
+}

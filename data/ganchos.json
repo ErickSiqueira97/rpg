@@ -457,6 +457,15 @@
    "proximo": "grupo-escadaria-doze-horas",
    "forma": "npc_volta",
    "ecos": []
+  },
+  "fendas-do-chamado": {
+   "em_jogo": "A voz que dá as tarefas do dia é uma caçadora costurada no fundo do Poço, e ela está cansada.",
+   "pergunta": "Quem fala na sua cabeça todas as manhãs, e por que só você vê certas fendas?",
+   "virada": "Jonas Bifronte, o caçador querido do Relento, abre fendas de propósito por um pacto com a segunda porta.",
+   "frase": "Um Rastejador de Fenda escapou pela última fenda aberta do Relento e foi direto para um ninho raso que começou a chamar sozinho.",
+   "proximo": "contrato-ninho-raso",
+   "forma": "criatura_foge",
+   "ecos": []
   }
  },
  "rotina": {

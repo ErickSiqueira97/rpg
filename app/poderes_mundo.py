@@ -164,6 +164,11 @@ RECOMPENSAS_PODER = {
     "areal-ato-4": {"poderes": [], "itens": ["as luvas de vidro soprado"]},
     "areal-ato-5": {"poderes": [], "itens": ["as sandálias de vidro soprado"]},
     "areal-ato-6": {"poderes": [], "itens": ["o manto de vidro soprado"]},
+    # Saga 9: As Fendas do Chamado (as Vestes do Chamado, peça a peça)
+    "fendas-ato-3": {"poderes": [], "itens": ["o capuz do chamado"]},
+    "fendas-ato-4": {"poderes": [], "itens": ["as luvas do chamado"]},
+    "fendas-ato-5": {"poderes": [], "itens": ["as botas do chamado"]},
+    "fendas-ato-6": {"poderes": [], "itens": ["o manto do chamado"]},
     # Saga 5: A Coroa de Ferrugem (o Arnês do Fio Rubro, peça a peça)
     "ferrugem-ato-3": {"poderes": [], "itens": ["o elmo do fio rubro"]},
     "ferrugem-ato-4": {"poderes": [], "itens": ["as braçadeiras do fio rubro"]},

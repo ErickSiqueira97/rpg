@@ -276,6 +276,18 @@ _CONJUNTO_TRAJE_VIDRO_SOPRADO = [
         "Manto cor de duna, com um caco de ampulheta no fecho que nunca termina de escorrer.", "", [_salv("agilidade")]),
 ]
 EQUIPMENT.update({peca["id"]: peca for peca in _CONJUNTO_TRAJE_VIDRO_SOPRADO})
+# Vestes do Chamado (As Fendas do Chamado): uma peça por ato, do III ao VI.
+_CONJUNTO_VESTES_CHAMADO = [
+    _pc("capuz_chamado", "o capuz do chamado", "cabeca", "vestes_chamado",
+        "Capuz cinzento de forro costurado à mão: dentro dele, a voz das tarefas soa mais baixa.", "", [_per("percepcao")]),
+    _pc("luvas_chamado", "as luvas do chamado", "maos", "vestes_chamado",
+        "Luvas sem carimbo, de couro fino, para desfazer o nó de uma fenda sem tremer.", "", [_per("prestidigitacao")]),
+    _pc("botas_chamado", "as botas do chamado", "pes", "vestes_chamado",
+        "Botas com pó de pedreira na sola: as sentinelas de pedra não ouvem quem as calça.", "", [_per("furtividade")]),
+    _pc("manto_chamado", "o manto do chamado", "manto", "vestes_chamado",
+        "Manto de caçador sem rank, com três linhas riscadas bordadas no forro, uma por tarefa do dia.", "", [_salv("essencia")]),
+]
+EQUIPMENT.update({peca["id"]: peca for peca in _CONJUNTO_VESTES_CHAMADO})
 # Arnês do Fio Rubro (A Coroa de Ferrugem): uma peça por ato, do III ao VI.
 _CONJUNTO_ARNES_FIO_RUBRO = [
     _pc("elmo_fio_rubro", "o elmo do fio rubro", "cabeca", "arnes_fio_rubro",
@@ -356,6 +368,10 @@ CONJUNTOS = {
                      "soHistoria": True,
                      "descricao": "O arnês de quem marchou com a Companhia: pesa menos quando se luta ao lado de alguém.",
                      "bonus": {2: [_salv("forca")], 4: [_resist("frio"), _vant("atletismo")]}},
+    "vestes_chamado": {"id": "vestes_chamado", "pensadoPara": ["invocador", "sombra"], "nome": "Vestes do Chamado", "raridade": "raro",
+                     "soHistoria": True,
+                     "descricao": "Roupas de quem fecha fendas sem rank: a voz das tarefas fala mais baixo, e as portas abrem mais perto.",
+                     "bonus": {2: [_salv("percepcao")], 4: [_resist("necrotico"), _vant("percepcao")]}},
     "traje_vidro_soprado": {"id": "traje_vidro_soprado", "pensadoPara": ["sombra", "desperto"], "nome": "Traje de Vidro Soprado", "raridade": "epico",
                      "soHistoria": True,
                      "descricao": "Roupas dos Errantes, com contas de vidro de tempo: quem as veste nunca chega atrasado.",

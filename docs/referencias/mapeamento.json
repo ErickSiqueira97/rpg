@@ -1,6 +1,6 @@
 {
  "versao": 1,
- "atualizado_em": "2026-12-10",
+ "atualizado_em": "2026-12-11",
  "main": "4de44e9",
  "pr_base": 127,
  "sobre": "Mapa de planejamento (Fase 1): o motor não lê este arquivo. Os campos *_interna e fonte_interna guardam nomes de obra só para uso interno; nunca vão para o jogo nem para o marketing.",
@@ -98,7 +98,7 @@
   "hoje": {
    "saga": {
     "E": 3,
-    "D": 0,
+    "D": 1,
     "C": 1,
     "B": 1,
     "A": 2,
@@ -174,7 +174,7 @@
   "planejado": {
    "saga": {
     "E": 0,
-    "D": 1,
+    "D": 0,
     "C": 1,
     "B": 1,
     "A": 2,
@@ -839,16 +839,18 @@
    "formato_json": "saga",
    "gancho_trabalho": "Já é a premissa do jogo (dungeons no mundo); arco do caçador sem rank que escuta o chamado do Poço.",
    "gancho_trabalho_tem_litoral": false,
-   "status": "parcial",
-   "usado_em": [],
-   "uso_parcial": "Só a premissa do jogo (portais e Guilda), a fonte Chamado do Poço (missoes_diarias, #127) e o pronto Ascendente Solitário com o Pastor de Sombras (#126); o arco não virou roteiro.",
-   "planejado_em": "plan-saga-fendas-do-chamado",
+   "status": "jogavel",
+   "usado_em": [
+    "fendas-do-chamado"
+   ],
+   "uso_parcial": null,
+   "planejado_em": null,
    "tipo": "saga",
    "rank": "D",
    "par": [
     "J04"
    ],
-   "motivo": "Caçador sem rank que escuta o chamado: transformação pessoal, preenche o zero de saga D e serve ao Ascendente Solitário."
+   "motivo": "Já virou As Fendas do Chamado. A fonte Chamado do Poço e o pronto Ascendente Solitário seguem no motor."
   },
   {
    "id": "A28",
@@ -1577,16 +1579,18 @@
    "formato_json": "saga",
    "gancho_trabalho": "Os Rasgos de Véspera",
    "gancho_trabalho_tem_litoral": false,
-   "status": "sem_uso",
-   "usado_em": [],
+   "status": "jogavel",
+   "usado_em": [
+    "fendas-do-chamado"
+   ],
    "uso_parcial": null,
-   "planejado_em": "plan-saga-fendas-do-chamado",
+   "planejado_em": null,
    "tipo": "saga",
    "rank": "D",
    "par": [
     "A27"
    ],
-   "motivo": "Fechar fendas e guildas com missões próprias: casa com a Guilda do Arremate."
+   "motivo": "Já virou As Fendas do Chamado."
   },
   {
    "id": "J05",
@@ -2839,33 +2843,24 @@
    }
   },
   {
-   "id": "plan-saga-fendas-do-chamado",
+   "id": "fendas-do-chamado",
    "tipo": "saga",
+   "nome": "As Fendas do Chamado",
    "rank": "D",
-   "niveis": [
-    3,
-    6
-   ],
-   "atos_ou_noites": 6,
-   "nome_trabalho": "As Fendas do Chamado",
-   "mundo": "Véspera",
-   "resumo": "Um caçador sem rank escuta o Chamado do Poço e passa a fechar fendas que só ele vê, enquanto a Guilda do Arremate disputa cada portal.",
-   "status": "planejado",
-   "registro": null,
+   "rank_no_codigo": "D",
+   "registro": "SAGAS",
+   "status": "jogavel",
    "arcos": [
     "A27",
     "J04"
    ],
-   "obras_par": [],
    "universo": "uni-saga-fendas-do-chamado",
-   "pr": null,
-   "roteiro_id": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
-    "virada": "",
-    "proximo": "",
-    "forma": ""
+    "em_jogo": "A voz que dá as tarefas do dia é uma caçadora costurada no fundo do Poço, e ela está cansada.",
+    "pergunta": "Quem fala na sua cabeça todas as manhãs, e por que só você vê certas fendas?",
+    "virada": "Jonas Bifronte, o caçador querido do Relento, abre fendas de propósito por um pacto com a segunda porta.",
+    "proximo": "contrato-ninho-raso",
+    "forma": "criatura_foge"
    }
   },
   {
@@ -3276,7 +3271,7 @@
     "J04"
    ],
    "mundo": "Véspera",
-   "status": "planejado",
+   "status": "jogavel",
    "personagens": [
     {
      "id": "npc-brigida-tenaz",
@@ -3290,7 +3285,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-saga-fendas-do-chamado"
+      "fendas-do-chamado"
      ]
     },
     {
@@ -3305,7 +3300,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-saga-fendas-do-chamado"
+      "fendas-do-chamado"
      ]
     },
     {
@@ -3320,7 +3315,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-saga-fendas-do-chamado"
+      "fendas-do-chamado"
      ]
     },
     {
@@ -3335,7 +3330,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-saga-fendas-do-chamado"
+      "fendas-do-chamado"
      ]
     },
     {
@@ -3350,7 +3345,7 @@
      "regra_nova": false,
      "pronto_jogavel": "Pronto que já existe: Humano · Invocador (Pastor de Sombras) · Caçador de Portais · traço Sistema.",
      "aparece_em": [
-      "plan-saga-fendas-do-chamado"
+      "fendas-do-chamado"
      ]
     }
    ],
@@ -4765,9 +4760,9 @@
    "lore_curta": "Vaza pelas fendas pequenas e come o que cai do outro lado.",
    "pergunta": "Por que só aparece onde alguém escutou o Chamado?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-saga-fendas-do-chamado"
+    "fendas-do-chamado"
    ],
    "universo": "uni-saga-fendas-do-chamado"
   },
@@ -4789,9 +4784,9 @@
    "lore_curta": "Guarda a soleira de cada portal e late para quem tem rank.",
    "pergunta": "Quem ensinou os cães a não latir para o caçador sem rank?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-saga-fendas-do-chamado"
+    "fendas-do-chamado"
    ],
    "universo": "uni-saga-fendas-do-chamado"
   },
@@ -4808,7 +4803,7 @@
     "cortante"
    ],
    "vulnerabilidades": [
-    "contundente"
+    "trovao"
    ],
    "imunidades": [
     "veneno"
@@ -4816,9 +4811,9 @@
    "lore_curta": "Estátua do Poço que acorda quando uma fenda fica aberta demais.",
    "pergunta": "Quem esculpiu as sentinelas antes de existir a Guilda?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-saga-fendas-do-chamado"
+    "fendas-do-chamado"
    ],
    "universo": "uni-saga-fendas-do-chamado"
   },
@@ -4840,9 +4835,9 @@
    "lore_curta": "Um corpo, duas portas no peito: uma devolve, a outra guarda.",
    "pergunta": "O que fica preso atrás da segunda porta?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-saga-fendas-do-chamado"
+    "fendas-do-chamado"
    ],
    "universo": "uni-saga-fendas-do-chamado"
   },
@@ -9742,7 +9737,7 @@
    "nota": "Citada nos arcos, mas fora do obras.json (entrou pela curadoria)."
   }
  ],
- "bestiario_hoje": 127,
+ "bestiario_hoje": 133,
  "arquetipos": [
   {
    "categoria": "sistemas_de_poder",

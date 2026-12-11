@@ -1,0 +1,137 @@
+{
+  "id": "saga-fendas-do-chamado",
+  "sagaId": "fendas-do-chamado",
+  "lugar": "o Relento de Véspera",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "fundo": "/static/art/mapa-local.svg?v=3",
+  "letreiros": [
+    {
+      "texto": "Carta de",
+      "x": 576,
+      "y": 52,
+      "estilo": "subtitulo"
+    },
+    {
+      "texto": "O Relento de Véspera",
+      "x": 576,
+      "y": 74,
+      "estilo": "titulo"
+    },
+    {
+      "texto": "Campos do Relento",
+      "x": 300,
+      "y": 470,
+      "estilo": "terra",
+      "rot": -3
+    },
+    {
+      "texto": "Léguas",
+      "x": 476,
+      "y": 663,
+      "estilo": "escala"
+    }
+  ],
+  "locais": [
+    {
+      "id": "posto",
+      "titulo": "Posto do Relento",
+      "x": 470,
+      "y": 440,
+      "revelaNoAto": null,
+      "icone": "cidade"
+    },
+    {
+      "id": "soleiras",
+      "titulo": "Rua das Soleiras",
+      "x": 330,
+      "y": 560,
+      "revelaNoAto": 2,
+      "icone": "cidade"
+    },
+    {
+      "id": "prova",
+      "titulo": "Campo de Prova",
+      "x": 200,
+      "y": 300,
+      "revelaNoAto": 3,
+      "icone": "cidade"
+    },
+    {
+      "id": "pedreira",
+      "titulo": "Pedreira Velha do Poço",
+      "x": 680,
+      "y": 560,
+      "revelaNoAto": 4,
+      "icone": "poco"
+    },
+    {
+      "id": "feira",
+      "titulo": "Feira das Fendas",
+      "x": 820,
+      "y": 300,
+      "revelaNoAto": 5,
+      "icone": "cidade"
+    },
+    {
+      "id": "boca",
+      "titulo": "Boca do Poço",
+      "x": 560,
+      "y": 180,
+      "revelaNoAto": 6,
+      "icone": "poco"
+    }
+  ],
+  "atos": [
+    {
+      "numero": 1,
+      "x": 510,
+      "y": 480,
+      "locais": [
+        "posto"
+      ]
+    },
+    {
+      "numero": 2,
+      "x": 370,
+      "y": 600,
+      "locais": [
+        "soleiras"
+      ]
+    },
+    {
+      "numero": 3,
+      "x": 240,
+      "y": 340,
+      "locais": [
+        "prova"
+      ]
+    },
+    {
+      "numero": 4,
+      "x": 700,
+      "y": 520,
+      "locais": [
+        "pedreira"
+      ]
+    },
+    {
+      "numero": 5,
+      "x": 800,
+      "y": 350,
+      "locais": [
+        "feira"
+      ]
+    },
+    {
+      "numero": 6,
+      "x": 600,
+      "y": 220,
+      "locais": [
+        "boca"
+      ]
+    }
+  ]
+}

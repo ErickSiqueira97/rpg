@@ -1,0 +1,46 @@
+{
+  "id": "missao-fendas-ato-5",
+  "roteiroId": "fendas-ato-5",
+  "lugar": "Feira das Fendas",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Feira das Fendas",
+    "x": 500,
+    "y": 80,
+    "titulo": "Escada da feira"
+  },
+  "objetivos": [
+    {
+      "marco": "feiraEncontrada",
+      "subtitulo": "Barraca de lampiões",
+      "x": 300,
+      "y": 240,
+      "pendente": "Encontrar a Feira das Fendas"
+    },
+    {
+      "marco": "vozIdentificada",
+      "subtitulo": "Corredor dos porões",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir quem é a voz do Chamado"
+    },
+    {
+      "marco": "jonasSuperado",
+      "subtitulo": "Fundo da feira",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar por Jonas Bifronte"
+    },
+    {
+      "marco": "destinoDeJonas",
+      "subtitulo": "Fenda dos fundos",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino de Jonas"
+    }
+  ]
+}

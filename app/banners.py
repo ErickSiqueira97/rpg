@@ -70,6 +70,9 @@ _PREVISTAS: dict[str, str] = {
     # Fase C4: as 5 sagas novas, capa e atos (scripts/arte/banners_d4.py).
     **{s: f"{s}.webp" for s in _SAGAS_C4},
     **{f"{s}:{n}": f"{s}-{n}.webp" for s in _SAGAS_C4 for n in range(1, 7)},
+    # Referências F4: As Fendas do Chamado, capa e atos (pinturas pendentes, assunto separado).
+    "fendas-do-chamado": "fendas-do-chamado.webp",
+    **{f"fendas-do-chamado:{n}": f"fendas-do-chamado-{n}.webp" for n in range(1, 7)},
     "farol-de-vespera": "farol-de-vespera.webp",
     "livro-do-sal": "livro-do-sal.webp",
     "grupo-corvo-marinho": "grupo-corvo-marinho.webp",
