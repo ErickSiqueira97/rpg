@@ -136,7 +136,7 @@ O app lê o ambiente na subida (e um arquivo `.env` na pasta do projeto, sem sob
 | `NARRADOR_CONCORRENCIA` | Chamadas simultâneas por slot. Padrão `zai:1` (o grátis do Z.ai aceita 1 por vez); os outros sem limite. Slot ocupado: o turno vai na hora para o próximo |
 | `NARRADOR_MAX_SAIDA` | Teto de saída de cada narração (padrão 400). A resposta única usa 2 × esse valor + 200, sem passar de `NARRADOR_MAX_TOKENS_UNICA` |
 | `NARRADOR_PREFERENCIA` | Folga do 1º provedor da fila (o Gemini) no rodízio, de 0 a 1 (padrão 0.25): ele vai primeiro enquanto gastou até 25 pontos percentuais a mais da capacidade do dia que os outros |
-| `NARRADOR_TURNOS_IA_DIA` | Turnos com IA por jogador por dia (padrão 40; `0` = sem limite). Contas de teste e admins ficam fora. Ao atingir, o jogador vê quando renova (meia-noite do jogo). Ação repetida e turno que falhou não contam. Sem cobrança nem tela de compra |
+| `NARRADOR_TURNOS_IA_DIA` | Turnos com IA por jogador por dia (padrão 40; `0` = sem limite). Contas de teste e admins ficam fora. Ao atingir, o jogador vê quando renova (meia-noite do jogo). Ação repetida e turno que falhou não contam. Na mesa em grupo, cada rodada narrada conta 1 turno para cada jogador que agiu nela (a abertura do ato conta para o anfitrião); quem está no limite vê o aviso, a ação dele não entra e a mesa segue sem ele. Sem cobrança nem tela de compra |
 | `NARRADOR_MAX_TOKENS_UNICA`, `NARRADOR_MAX_TOKENS_CURTA` | `max_tokens` da resposta única (1100) e da narração de ação sem risco (400) |
 | `LLM_PAID_API_KEY`, `LLM_PAID_MODEL`, `LLM_PAID_API_BASE` | Rota dos jogadores `paid`. `API_BASE` só se o provedor exigir URL própria |
 
