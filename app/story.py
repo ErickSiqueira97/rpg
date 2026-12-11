@@ -172,6 +172,8 @@ def initial_world(character: Character, mission: object | None = None) -> dict:
         enemy_spec = getattr(mission, "final_enemy", None)
         if enemy_spec:
             enemy_id, enemy_name, enemy_hp, enemy_ac = enemy_spec
+            from app.bestiario import afinidades
+
             world["inimigos"] = [
                 {
                     "id": enemy_id,
@@ -182,6 +184,7 @@ def initial_world(character: Character, mission: object | None = None) -> dict:
                     "ativo": False,
                     "final": True,
                     **ficha_do_chefe(getattr(mission, "final_enemy_stats", ()) or ()),
+                    **afinidades(enemy_id),  # vulnerabilidade e imunidade do bestiário (data/bestiario.json)
                 }
             ]
             world["progressoConclusao"] = {

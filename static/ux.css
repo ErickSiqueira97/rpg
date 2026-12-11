@@ -2649,3 +2649,7 @@ html:has(#lobby:not([hidden]) #hub:not([hidden]) #hub-tab-missao[aria-selected="
   #jogo .fim-missao:has(.fim-gancho:not([hidden])) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
   #jogo .fim-missao:has(.fim-gancho:not([hidden])) .fim-gancho { grid-column: 2; grid-row: 1 / span 2; margin: 0; padding: 0 0 0 1rem; border-top: 0; border-left: 1px solid var(--filete); }
 }
+
+/* Bestiário 2 (Fase 3): a frase de lore e a pergunta da criatura estudada. */
+.bestiario-ficha .bestiario-lore { margin: 0.4rem 0 0.6rem; font-style: italic; }
+.bestiario-ficha .bestiario-pergunta { margin: 0.6rem 0 0; padding-top: 0.5rem; border-top: 1px solid var(--filete); font-style: italic; }

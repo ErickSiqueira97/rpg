@@ -9742,7 +9742,7 @@
    "nota": "Citada nos arcos, mas fora do obras.json (entrou pela curadoria)."
   }
  ],
- "bestiario_hoje": 107,
+ "bestiario_hoje": 127,
  "arquetipos": [
   {
    "categoria": "sistemas_de_poder",
@@ -10137,5 +10137,6 @@
    "status": "implementado"
   }
  ],
- "sobre_ganchos": "Fase 2: os ganchos dos conteúdos jogáveis são cópia de data/ganchos.json (o que o motor lê). Os planejados ficam vazios até a peça ser escrita."
+ "sobre_ganchos": "Fase 2: os ganchos dos conteúdos jogáveis são cópia de data/ganchos.json (o que o motor lê). Os planejados ficam vazios até a peça ser escrita.",
+ "sobre_bestiario": "Fase 3 (Bestiário 2): 107 criaturas dos roteiros e 20 espécies comuns da rotina; tipo, vulnerabilidade, imunidade, lore, pergunta e pista em data/bestiario.json."
 }

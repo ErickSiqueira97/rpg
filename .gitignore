@@ -6,6 +6,7 @@ __pycache__/
 data/*
 !data/arquetipos.json
 !data/ganchos.json
+!data/bestiario.json
 *.sqlite
 *.sqlite-journal
 !data/mapas/

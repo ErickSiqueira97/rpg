@@ -1010,6 +1010,7 @@ def _item_action(character, world: dict, sheet: dict, folded: str, seed: str) ->
             return ["📓 O Diário do Relojoeiro Mudo não tem nada sobre o que está à sua frente agora."]
         if not usos.gastar(world, sheet, "item:diario", 1, "missao"):
             return ["📓 O Diário do Relojoeiro Mudo já mostrou o que sabia nesta missão."]
+        living[0]["lidoOk"] = True  # bestiário: o Diário estuda a criatura (etapa 3)
         return ["📓 Diário do Relojoeiro Mudo: " + _traits_text(living[0])]
     if re.search(r"\bmanual da moldura\b|\b(leio|estudo|abro|consulto) o manual\b", folded) and _has_item(world, "manual_moldura"):
         if not usos.gastar(world, sheet, "item:manual", 1, "missao"):
@@ -1079,6 +1080,7 @@ def _read_opponent(character, world: dict, sheet: dict, seed: str) -> list[str]:
     enemy["lido"] = True
     if total < dc:
         return [head + " — o adversário não se entrega."]
+    enemy["lidoOk"] = True  # bestiário: leitura bem-sucedida estuda a criatura (etapa 3)
     return [head + " — " + _traits_text(enemy)]
 
 

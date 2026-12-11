@@ -16,24 +16,44 @@
     return [c.mundo, c.rank ? "rank " + c.rank : c.nivel ? "nível " + c.nivel : ""].filter(Boolean).join(" · ");
   }
 
+  const NOME_TIPO = { aberracao: "aberração", besta: "besta", celestial: "celestial", constructo: "constructo",
+    corruptor: "corruptor", dragao: "dragão", elemental: "elemental", fada: "fada", gigante: "gigante",
+    humanoide: "humanoide", limo: "limo", monstruosidade: "monstruosidade", morto_vivo: "morto-vivo", planta: "planta" };
+  const SELO_ETAPA = ["Rastro", "Encontrada", "Vencida", "Estudada"];
+  const lista = (v) => (v && v.length ? v.join(", ") : "nenhuma");
+
+  // Bestiário 2: a ficha mostra só o que a etapa revelou (o servidor já manda só esses campos).
   function ficha(c) {
     const linhas = [
-      ["PV", String(c.pv)],
-      ["CA", String(c.ca)],
-      ["Ataque", c.ataque + " para acertar"],
-      ["Dano", c.dano],
-      ["Resistências", c.resistencias.length ? c.resistencias.join(", ") : "nenhuma"],
+      ["Tipo", c.tipo ? NOME_TIPO[c.tipo] || c.tipo : null],
+      ["PV", c.pv != null ? String(c.pv) : null],
+      ["CA", c.ca != null ? String(c.ca) : null],
+      ["Ataque", c.ataque ? c.ataque + " para acertar" : null],
+      ["Dano", c.dano || null],
+      ["Resistências", c.resistencias ? lista(c.resistencias) : null],
+      ["Vulnerabilidades", c.vulnerabilidades ? lista(c.vulnerabilidades) : null],
+      ["Imunidades", c.imunidades ? lista(c.imunidades) : null],
       ["Mundo", c.mundo],
-      ["Onde aparece", c.onde],
-      ["Nível sugerido", c.nivel ? String(c.nivel) : "—"],
-    ];
+      ["Onde aparece", c.onde || null],
+      ["Nível sugerido", c.nivel ? String(c.nivel) : null],
+      ["Vitórias", c.vitorias ? String(c.vitorias) : null],
+    ].filter(([, valor]) => valor != null);
     const dl = el("dl", { className: "bestiario-numeros" });
     linhas.forEach(([rotulo, valor]) => dl.append(el("div", {}, [el("dt", { textContent: rotulo }), el("dd", { textContent: valor })])));
+    const etapa = Math.max(0, Number(c.etapa) || 0);
     const topo = el("header", { className: "bestiario-ficha-topo" }, [
       el("h4", { id: "bestiario-ficha-titulo", textContent: c.nome }),
-      el("span", { className: "bestiario-selo" + (c.derrotada ? " vencida" : ""), textContent: c.derrotada ? "Vencida" : "Encontrada" }),
+      el("span", { className: "bestiario-selo" + (etapa >= 2 ? " vencida" : ""), textContent: SELO_ETAPA[etapa] }),
     ]);
-    return el("article", { className: "bestiario-ficha" }, [topo, dl, c.nota ? el("p", { className: "muted", textContent: c.nota }) : null]);
+    const falta = etapa === 1 ? "Vença a criatura para ver os números." : etapa === 2 ? "Vença 3 vezes ou leia com o Olho de Mestre para estudá-la." : "";
+    return el("article", { className: "bestiario-ficha" }, [
+      topo,
+      c.lore ? el("p", { className: "bestiario-lore", textContent: c.lore }) : null,
+      dl,
+      c.pergunta ? el("p", { className: "bestiario-pergunta", textContent: c.pergunta }) : null,
+      c.nota ? el("p", { className: "muted", textContent: c.nota }) : null,
+      falta ? el("p", { className: "muted", textContent: falta }) : null,
+    ]);
   }
 
   // UX5-04 (L2): a ficha abre na folha de baixo (celular) ou no painel do meio (computador), não empilhada.

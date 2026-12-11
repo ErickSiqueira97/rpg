@@ -6,14 +6,23 @@
 - Encontrar é coisa do motor: a criatura entra no bestiário quando o combate com ela começa (ativo), quando ela
   já levou dano, ou quando foi superada ou recuou. Abrir a missão não conta. A IA não escreve nesta tabela.
 - A API devolve a ficha inteira só das encontradas; as outras vêm como "?", sem nome, número nem mundo.
-- Os inimigos das rotinas ficam fora: são gerados por rank e lugar, não são criaturas únicas.
+- Bestiário 2 (Fase 3 do mapeamento): data/bestiario.json dá a cada criatura tipo, vulnerabilidade, imunidade,
+  lore, pergunta e pista. O combate aplica vulnerabilidade e imunidade (afinidades()), então a ficha diz a verdade.
+- Conhecimento em 4 etapas, sempre calculado do que o motor gravou: 0 rastro (o rank da criatura já está ao
+  alcance de um herói da conta), 1 encontrada, 2 derrotada, 3 estudada (3 vitórias ou leitura bem-sucedida pelo
+  Olho de Mestre ou pelo Diário do Relojoeiro). Cada vitória conta uma vez por luta (tabela bestiario_lutas).
+- Os inimigos das rotinas entram como 20 "espécies comuns" (uma por modelo e lugar, não uma por rank).
 """
 
 from __future__ import annotations
 
+import json
 import re
+import sqlite3
 import unicodedata
 from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
 
 from app.engine.combat import DANO_NOMES
 
@@ -21,7 +30,20 @@ from app.engine.combat import DANO_NOMES
 PADRAO = {"ataque": 4, "dado": 6, "qtdDados": 1, "danoMod": 2, "tipoDano": "contundente"}
 
 GRUPOS = (("guilda", "Guilda do Arremate"), ("sagas", "Sagas"), ("campanha", "Campanhas em grupo"),
-          ("missoes", "Missões"))
+          ("missoes", "Missões"), ("rotina", "Espécies comuns"))
+RANKS = ("E", "D", "C", "B", "A", "S")
+VITORIAS_PARA_ESTUDAR = 3
+ARQUIVO = Path(__file__).resolve().parents[1] / "data" / "bestiario.json"
+
+
+@lru_cache(maxsize=1)
+def dados() -> dict:
+    return json.loads(ARQUIVO.read_text(encoding="utf-8"))
+
+
+def _extra(cid: str) -> dict:
+    d = dados()
+    return d["criaturas"].get(cid) or d["rotina"].get(cid) or {}
 
 TABELA = """
 CREATE TABLE IF NOT EXISTS bestiario (
@@ -29,7 +51,14 @@ CREATE TABLE IF NOT EXISTS bestiario (
     criatura TEXT NOT NULL,
     encontrada_em INTEGER NOT NULL,
     derrotada INTEGER NOT NULL DEFAULT 0,
+    vitorias INTEGER NOT NULL DEFAULT 0,
+    estudada INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (user_id, criatura)
+);
+CREATE TABLE IF NOT EXISTS bestiario_lutas (
+    user_id TEXT NOT NULL,
+    luta TEXT NOT NULL,
+    PRIMARY KEY (user_id, luta)
 )
 """
 
@@ -81,13 +110,35 @@ class Criatura:
         mod = f"+{self.dano_mod}" if self.dano_mod > 0 else (str(self.dano_mod) if self.dano_mod else "")
         return f"{self.qtd_dados}d{self.dado}{mod} {DANO_NOMES.get(self.tipo_dano, self.tipo_dano)}"
 
+    @property
+    def tipo(self) -> str:
+        return str(_extra(self.id).get("tipo") or "")
+
     def ficha(self) -> dict:
+        extra = _extra(self.id)
         return {
             "id": self.id, "nome": self.nome, "grupo": self.grupo, "pv": self.vida, "ca": self.ca,
             "ataque": f"+{self.ataque}", "dano": self.dano_texto(),
             "resistencias": [DANO_NOMES.get(r, r) for r in self.resistencias],
+            "vulnerabilidades": [DANO_NOMES.get(r, r) for r in extra.get("vulnerabilidades") or ()],
+            "imunidades": [DANO_NOMES.get(r, r) for r in extra.get("imunidades") or ()],
+            "tipo": self.tipo, "lore": extra.get("lore", ""), "pergunta": extra.get("pergunta", ""),
+            "pista": extra.get("pista", ""),
             "mundo": self.mundo, "onde": self.onde, "nivel": self.nivel, "rank": self.rank, "nota": self.nota,
         }
+
+    def ficha_por_etapa(self, etapa: int) -> dict:
+        """O que o jogador vê em cada etapa. 0: silhueta, mundo, rank e pista; 1: nome, tipo, lore e onde aparece;
+        2: os números e as resistências; 3: vulnerabilidades, imunidades e a pergunta."""
+        f = self.ficha()
+        campos = {"id", "grupo", "mundo", "rank", "pista"}
+        if etapa >= 1:
+            campos |= {"nome", "tipo", "lore", "onde", "nivel", "nota"}
+        if etapa >= 2:
+            campos |= {"pv", "ca", "ataque", "dano", "resistencias"}
+        if etapa >= 3:
+            campos |= {"vulnerabilidades", "imunidades", "pergunta"}
+        return {k: v for k, v in f.items() if k in campos}
 
 
 def _da_ficha(cid: str, nome: str, vida: int, ca: int, stats: dict, **resto) -> Criatura:
@@ -131,7 +182,7 @@ def _montar() -> tuple[Criatura, ...]:
     for saga in SAGAS.values():
         for numero, ato in enumerate(saga.atos, 1):
             lista.append(_do_roteiro(ato.script, "sagas", f"{saga.titulo}, Ato {numero}",
-                                     padrao_saga.get(saga.id, "Véspera")))
+                                     padrao_saga.get(saga.id, "Véspera"), rank=saga.rank_minimo or "E"))
     for h in HISTORIAS.values():
         # Inimigos de frente com o mesmo nome (um por frente, ou repetidos em outra noite) são uma criatura só.
         extras: dict[str, list] = {}
@@ -157,7 +208,28 @@ def _montar() -> tuple[Criatura, ...]:
     for script in CATALOG.values():
         if not script.contrato and script.final_enemy:
             lista.append(_do_roteiro(script, "missoes", script.title))
+    lista.extend(_especies_da_rotina())
     return tuple(c for c in lista if c)
+
+
+def _especies_da_rotina() -> list[Criatura]:
+    """Uma ficha por modelo e lugar da rotina, com os números do rank E; os ids de todos os ranks apontam para ela."""
+    from app.rotina import LUGARES, MODELOS, ROTINAS
+
+    especies = []
+    for modelo in MODELOS:
+        mid = modelo[0]
+        for lugar in LUGARES:
+            base = f"rotina_{mid}_{lugar['id']}"
+            scripts = [ROTINAS[f"rotina-{mid}-{lugar['id']}-{r.lower()}"] for r in RANKS]
+            ids = tuple(sc.final_enemy[0] for sc in scripts)
+            _cid, nome, vida, ca = scripts[0].final_enemy
+            from app.story import ficha_do_chefe
+
+            especies.append(_da_ficha(base, nome, vida, ca, ficha_do_chefe(scripts[0].final_enemy_stats or ()), grupo="rotina", onde=f"Rotina da Guilda: {lugar['lugar']}",
+                                      mundo=mundo_do_lugar(lugar["lugar"]), nivel=scripts[0].recommended_level,
+                                      rank="E", ids=ids, nota="Espécie comum: cresce com o rank do trabalho; a ficha é a do rank E."))
+    return especies
 
 
 CRIATURAS: tuple[Criatura, ...] = _montar()
@@ -166,6 +238,13 @@ _POR_ID: dict[str, Criatura] = {i: c for c in CRIATURAS for i in (c.id, *c.ids)}
 
 def criatura_do_inimigo(inimigo: dict) -> Criatura | None:
     return _POR_ID.get(str((inimigo or {}).get("id") or ""))
+
+
+def afinidades(inimigo_id: str) -> dict:
+    """Vulnerabilidades e imunidades do bestiário para o inimigo montado no mundo (só as chaves que existem)."""
+    c = _POR_ID.get(str(inimigo_id or ""))
+    extra = _extra(c.id) if c else {}
+    return {k: list(extra[k]) for k in ("vulnerabilidades", "imunidades") if extra.get(k)}
 
 
 def encontrou(inimigo: dict) -> bool:
@@ -181,42 +260,85 @@ def derrotou(inimigo: dict) -> bool:
     return bool(inimigo.get("superado")) or int(inimigo.get("vida") or 0) <= 0
 
 
-def registrar(db, user_ids, world: dict | None, now: int) -> None:
+def registrar(db, user_ids, world: dict | None, now: int, luta: str = "") -> None:
     """Grava os encontros do mundo para cada usuário. Usa a conexão e a transação de quem chamou.
-    A data é a do primeiro encontro; "derrotada" só passa de 0 para 1."""
+    A data é a do primeiro encontro; "derrotada" e "estudada" só passam de 0 para 1. Com `luta` (a saga ou a mesa),
+    cada vitória soma uma vez só: a chave é luta + roteiro + id do inimigo."""
     if not world:
         return
     achados = []
     for inimigo in world.get("inimigos") or []:
         criatura = criatura_do_inimigo(inimigo) if isinstance(inimigo, dict) else None
         if criatura and encontrou(inimigo):
-            achados.append((criatura.id, 1 if derrotou(inimigo) else 0))
+            chave = f"{luta}:{world.get('roteiroId') or ''}:{inimigo.get('id')}" if luta else ""
+            achados.append((criatura.id, 1 if derrotou(inimigo) else 0, 1 if inimigo.get("lidoOk") else 0, chave))
     if isinstance(user_ids, str):
         user_ids = (user_ids,)
     for uid in user_ids:
-        for cid, venceu in achados:
+        for cid, venceu, lida, chave in achados:
             db.execute(
-                """INSERT INTO bestiario (user_id, criatura, encontrada_em, derrotada) VALUES (?, ?, ?, ?)
-                   ON CONFLICT(user_id, criatura) DO UPDATE SET derrotada = MAX(derrotada, excluded.derrotada)""",
-                (uid, cid, int(now), venceu))
+                """INSERT INTO bestiario (user_id, criatura, encontrada_em, derrotada, estudada) VALUES (?, ?, ?, ?, ?)
+                   ON CONFLICT(user_id, criatura) DO UPDATE SET derrotada = MAX(derrotada, excluded.derrotada),
+                   estudada = MAX(estudada, excluded.estudada)""",
+                (uid, cid, int(now), venceu, lida))
+            if venceu and chave:
+                nova = db.execute("INSERT OR IGNORE INTO bestiario_lutas (user_id, luta) VALUES (?, ?)", (uid, chave))
+                if nova.rowcount:
+                    db.execute("UPDATE bestiario SET vitorias = vitorias + 1 WHERE user_id = ? AND criatura = ?",
+                               (uid, cid))
+
+
+def etapa(registro: tuple | None, rank: str | None, rank_conta: int) -> int:
+    """-1 nada; 0 rastro; 1 encontrada; 2 derrotada; 3 estudada. registro = (encontrada_em, derrotada, vitorias, estudada)."""
+    if registro is None:
+        alcance = rank is None or (rank in RANKS and RANKS.index(rank) <= max(0, rank_conta))
+        return 0 if alcance else -1
+    _em, derrotada, vitorias, estudada = registro
+    if estudada or vitorias >= VITORIAS_PARA_ESTUDAR:
+        return 3
+    return 2 if derrotada or vitorias else 1
+
+
+def _rank_da_conta(db, user_id: str) -> int:
+    """O maior rank da Guilda entre os heróis da conta (-1 sem rank)."""
+    melhor = -1
+    try:
+        linhas = db.execute("SELECT sheet_json FROM characters WHERE user_id = ?", (user_id,)).fetchall()
+    except sqlite3.OperationalError:  # banco só com o bestiário (testes)
+        return melhor
+    for (bruto,) in linhas:
+        try:
+            rank = ((json.loads(bruto or "{}") or {}).get("guilda") or {}).get("rank")
+        except (TypeError, ValueError):
+            continue
+        if rank in RANKS:
+            melhor = max(melhor, RANKS.index(rank))
+    return melhor
 
 
 def visao(db, user_id: str) -> dict:
-    """O bestiário do jogador: ficha das encontradas, "?" das outras (sem nome, número nem mundo)."""
-    linhas = db.execute("SELECT criatura, encontrada_em, derrotada FROM bestiario WHERE user_id = ?",
+    """O bestiário do jogador, por etapa: o que ainda está fora de alcance vem só como "?"."""
+    linhas = db.execute("SELECT criatura, encontrada_em, derrotada, vitorias, estudada FROM bestiario WHERE user_id = ?",
                         (user_id,)).fetchall()
-    meus = {r[0]: (int(r[1]), bool(r[2])) for r in linhas}
+    meus = {r[0]: (int(r[1]), bool(r[2]), int(r[3] or 0), bool(r[4])) for r in linhas}
+    rank_conta = _rank_da_conta(db, user_id)
     grupos = []
     for gid, rotulo in GRUPOS:
         itens = []
         for c in CRIATURAS:
             if c.grupo != gid:
                 continue
-            if c.id in meus:
-                itens.append({**c.ficha(), "encontrada": True, "encontradaEm": meus[c.id][0],
-                              "derrotada": meus[c.id][1]})
+            reg = meus.get(c.id)
+            e = etapa(reg, c.rank, rank_conta)
+            if reg is not None:
+                itens.append({**c.ficha_por_etapa(e), "encontrada": True, "etapa": e, "encontradaEm": reg[0],
+                              "derrotada": e >= 2, "vitorias": reg[2]})
+            elif e == 0:
+                itens.append({**c.ficha_por_etapa(0), "encontrada": False, "etapa": 0})
             else:
-                itens.append({"encontrada": False})
+                itens.append({"encontrada": False, "etapa": -1})
         grupos.append({"id": gid, "rotulo": rotulo, "itens": itens})
     total = len(CRIATURAS)
-    return {"total": total, "encontradas": sum(1 for c in CRIATURAS if c.id in meus), "grupos": grupos}
+    return {"total": total, "encontradas": sum(1 for c in CRIATURAS if c.id in meus),
+            "estudadas": sum(1 for c in CRIATURAS if c.id in meus and etapa(meus[c.id], c.rank, rank_conta) == 3),
+            "grupos": grupos}
