@@ -2,7 +2,7 @@
 por dia, concorrência e validação de formato.
 
 RELATORIO-AJUSTES.md, "Fila de provedores" e "Fila multimodelo". O estado vive em memória (um processo só);
-as pausas longas (cota do dia ou do mês, chave recusada) também vão para o banco quando o app liga
+as pausas longas (cota do dia ou do mês, chave recusada, formato) também vão para o banco quando o app liga
 ``guardar_pausa``/``carregar_pausas``: um reinício ou deploy não gasta uma chamada (e segundos do turno)
 redescobrindo cada slot esgotado.
 

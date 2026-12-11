@@ -33,7 +33,8 @@ from app.db import CharacterLimitError, Store
 from app.estaticos import EstaticosVersionados, Versoes
 from app.gate import Gate
 from app.fila_provedores import chave_de_uso, repartir_uso
-from app.llm import LiteLLMGateway, build_gateway, build_spec, carregar_litellm, log_startup, slots_do_painel
+from app.llm import (LiteLLMGateway, build_gateway, build_spec, carregar_litellm, impressao_da_chave, log_startup,
+                     slots_do_painel)
 from app.missions import CATALOG as MISSIONS_CATALOG
 from app.missions import STARTER, mission_by_id
 from app import guilda
@@ -214,9 +215,15 @@ def create_app(
         fila.dia = lambda: day_key(clock(), settings.day_offset_hours)
         fila.carregar_uso = _uso_guardado
     if fila is not None and hasattr(fila, "carregar_pausas"):
-        # Pausas longas (cota do dia ou do mês, chave recusada) sobrevivem a reinício e deploy.
-        fila.guardar_pausa = store.guardar_pausa_narrador
-        fila.carregar_pausas = store.pausas_narrador
+        # Pausas longas (cota do dia ou do mês, chave recusada, formato) sobrevivem a reinício e deploy, com a
+        # impressão da chave do slot: trocou a chave, a pausa antiga é apagada ao carregar. A chave fica aqui;
+        # a fila só vê slot, até quando e motivo.
+        def _impressao(slot: str) -> str:
+            config = getattr(gateway, "settings", None)
+            return impressao_da_chave(config if isinstance(config, Settings) else settings, slot)
+
+        fila.guardar_pausa = lambda slot, ate, motivo: store.guardar_pausa_narrador(slot, ate, motivo, _impressao(slot))
+        fila.carregar_pausas = lambda agora: store.pausas_narrador(agora, _impressao)
     moderator = Moderator(settings.moderation, settings.moderation_terms, settings.moderation_webhook)
     gate = Gate(settings.max_concurrent, settings.max_waiting, settings.queue_wait_seconds)
     narrator = Narrator(store, gateway, gate, moderator, settings, clock)
