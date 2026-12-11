@@ -42,6 +42,40 @@ jobs:
           node-version: "22"
       - run: node --test tests/js/*.test.mjs
 
+  telas:
+    name: testes de tela
+    runs-on: ubuntu-latest
+    # Fase 4 (S): Playwright em 375 e 1280 px, claro e escuro, com o servidor em modo falso (sem IA real).
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: pip install -r requirements.txt
+      - name: playwright (fora do repositório)
+        run: |
+          npm install --no-save --prefix /tmp/pw playwright@1.63.0
+          /tmp/pw/node_modules/.bin/playwright install --with-deps chromium
+      - name: servidor local em modo falso
+        run: |
+          DATABASE_PATH=/tmp/rpg-ci.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main > /tmp/servidor.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8765/api/saude > /dev/null && break; sleep 1; done
+      - name: telas
+        run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-ci.mjs /tmp/telas-ci
+      - name: log do servidor
+        if: failure()
+        run: tail -50 /tmp/servidor.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas-das-telas
+          path: /tmp/telas-ci
+          retention-days: 7
+
   lint:
     name: lint
     runs-on: ubuntu-latest
