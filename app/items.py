@@ -331,6 +331,13 @@ _EXTRAS = {
                      "Uma vez por aventura.",
         "origem": ["campanha_grupo"], "mecanica": {},
     },
+    "insignia_calouro": {
+        "nome": "Insígnia de Calouro Rachada", "categoria": "especial", "raridade": "raro", "empilhavel": False,
+        "descricao": "Insígnia do Festival das Academias, rachada ao meio na final. Enquanto não se parte de vez, "
+                     "a vontade de quem a usa aguenta mais, mas ele não pode recusar um desafio feito em público. "
+                     "Uma vez por aventura.",
+        "origem": ["campanha_grupo"], "mecanica": {},
+    },
     "lume_do_viveiro": {
         "nome": "Lume do Viveiro", "categoria": "especial", "raridade": "raro", "empilhavel": False,
         "descricao": "Uma pena do Pavão de Tinta Escura presa num aro de vidro, que guarda um pouco da luz dos "

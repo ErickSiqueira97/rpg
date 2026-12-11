@@ -1269,6 +1269,46 @@
    "lore": "Regente do Vale Parado, trancada do outro lado do forno há vinte anos, com o peito aceso por dentro.",
    "pergunta": "Por que a Regente do Vale Parado queria a Brasa, vinte anos atrás?",
    "pista": "Reina no Paço Branco, do outro lado do Forno Velho de Valcinzel, no Gume."
+  },
+  "boneco_treino_rebelde": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "trovao"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore": "Boneco de arena que aprendeu a errar de propósito diante de quem o move gostar.",
+   "pergunta": "Quem ensinou o boneco de treino a fingir?",
+   "pista": "Largou o roteiro da prova no Palanque dos Juízes, no Largo do Relento, em Véspera."
+  },
+  "quimera_laboratorio": {
+   "tipo": "monstruosidade",
+   "vulnerabilidades": [
+    "frio"
+   ],
+   "imunidades": [],
+   "lore": "Fera de três academias costurada para a prova de ofício: cada pedaço obedece a uma casa diferente.",
+   "pergunta": "De que academia saiu a costura que segura a quimera?",
+   "pista": "Escapou da gaiola de vidro do Laboratório das Três Casas, no Festival das Academias."
+  },
+  "renegado_mascarado": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [],
+   "imunidades": [],
+   "lore": "Ex-aluno expulso de alguma academia, de máscara branca, que volta aos festivais disfarçado de juiz.",
+   "pergunta": "Quantos juízes do festival são de verdade?",
+   "pista": "Desceram as arquibancadas da Arena da Final, no Largo do Relento, atrás de uma aluna."
+  },
+  "fera_do_festival": {
+   "tipo": "monstruosidade",
+   "vulnerabilidades": [
+    "eletrico"
+   ],
+   "imunidades": [],
+   "lore": "A atração final do Festival das Academias, solta antes da hora com uma corda de cera no pescoço.",
+   "pergunta": "Quem abriu a jaula da Fera antes do sinal?",
+   "pista": "Rondou o Centro da Arena da Final, no Largo do Relento, em Véspera."
   }
  },
  "rotina": {
