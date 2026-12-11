@@ -83,7 +83,7 @@ def test_um_so_fechar_em_todos_os_dialogos():
 
 
 def test_checkbox_do_admin_estilizado():
-    admin = _ler("admin.html")
+    admin = _ler("admin.css")  # o estilo do painel saiu do HTML (CSP)
     assert '.admin input[type="checkbox"] { appearance: none;' in admin
     assert '.admin input[type="checkbox"]:checked { background: var(--carmim);' in admin
 
