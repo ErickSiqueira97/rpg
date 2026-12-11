@@ -484,6 +484,15 @@
    "proximo": "fendas-do-chamado",
    "forma": "npc_volta",
    "ecos": []
+  },
+  "grupo-festival-das-academias": {
+   "em_jogo": "Um juiz de ilusões do festival é um ex-aluno expulso que voltou com os Renegados para levar a única aluna que vê através dele.",
+   "pergunta": "Quem arma as provas do festival por dentro, e por que os bonecos erram para Ravi?",
+   "virada": "O Professor Anselmo Borrão move os bonecos e quer levar Leda Pavio na final.",
+   "frase": "No bolso de um Renegado Mascarado, uma carta sem assinatura: 'Os expulsos se encontram onde os nomes são riscados, na estalagem da estrada.'",
+   "proximo": "missao-estalagem-nomes-riscados",
+   "forma": "carta",
+   "ecos": []
   }
  },
  "rotina": {

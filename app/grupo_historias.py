@@ -203,8 +203,9 @@ from app.grupo_c10 import FEIRA, LENTES, SERPE, SONO, VIVEIRO  # noqa: E402
 from app.grupo_cacada import CACADA  # noqa: E402
 from app.grupo_leilao import LEILAO  # noqa: E402
 from app.grupo_provas import PROVAS  # noqa: E402
+from app.grupo_festival import FESTIVAL  # noqa: E402
 
-HISTORIAS: dict[str, CampanhaGrupo] = {c.id: c for c in (CORVO, CONTENCAO, LEILAO, CACADA, BASTIAO, RESGATE, HORAS, SONO, FEIRA, SERPE, VIVEIRO, LENTES, PROVAS)}
+HISTORIAS: dict[str, CampanhaGrupo] = {c.id: c for c in (CORVO, CONTENCAO, LEILAO, CACADA, BASTIAO, RESGATE, HORAS, SONO, FEIRA, SERPE, VIVEIRO, LENTES, PROVAS, FESTIVAL)}
 
 
 def historia_por_id(historia_id: str) -> CampanhaGrupo | None:
