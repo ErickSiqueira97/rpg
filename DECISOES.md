@@ -271,11 +271,11 @@ jogador.
   Cada destrave vira uma linha `destravar_preso_0pv` no `admin_log`. Rodar de novo não faz nada.
 - **Por quê**: destravar à força quem já consegue voltar tiraria do jogador a chance de continuar a missão.
 - **Contas afetadas**: não tenho acesso ao banco de produção nem ao `data/rpg.sqlite` daqui; a lista sai
-  do script em modo leitura (ver RELATORIO-AJUSTES.md).
+  do script em modo leitura (ver docs/historico/RELATORIO-AJUSTES.md).
 
 # Ajustes de turno da versão 98
 
-Branch `ajustes-turno-v98`. Relatório em RELATORIO-AJUSTES.md, seção "Ajustes de turno da versão 98".
+Branch `ajustes-turno-v98`. Relatório em docs/historico/RELATORIO-AJUSTES.md, seção "Ajustes de turno da versão 98".
 
 ## 1. Narrador falha depois que os dados rolaram
 
