@@ -8,7 +8,6 @@
   "app/echo.py::classificar_escolhas": 18,
   "app/engine/acao_comum.py::_bonus_and_sides": 32,
   "app/engine/acao_fontes.py::_item_action": 19,
-  "app/engine/acao_fontes.py::_source_action": 33,
   "app/engine/acao_inimigos.py::_enemy_turn": 24,
   "app/engine/acao_testes.py::_check": 26,
   "app/engine/dados.py::_rotular": 17,
