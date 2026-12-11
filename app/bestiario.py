@@ -12,6 +12,9 @@
   alcance de um herói da conta), 1 encontrada, 2 derrotada, 3 estudada (3 vitórias ou leitura bem-sucedida pelo
   Olho de Mestre ou pelo Diário do Relojoeiro). Cada vitória conta uma vez por luta (tabela bestiario_lutas).
 - Os inimigos das rotinas entram como 20 "espécies comuns" (uma por modelo e lugar, não uma por rank).
+- Coleção (parte B): por mundo e por tipo. Recompensas fixas, nunca sorteadas nem compráveis: vencer todas as
+  criaturas de um mundo libera uma linha de lore e um material de Forja daquele mundo (uma vez por conta); estudar
+  todas de um tipo dá um título no Perfil (app/profiles.py). A sombra do Pastor guarda o id da criatura de origem.
 """
 
 from __future__ import annotations
@@ -45,6 +48,27 @@ def _extra(cid: str) -> dict:
     d = dados()
     return d["criaturas"].get(cid) or d["rotina"].get(cid) or {}
 
+# Recompensa de mundo completo: o material de Forja (app/items.py) e a linha de lore que se abre.
+MUNDOS = {
+    "Véspera": ("ferro_velho", "Véspera foi a primeira cidade costurada; cada criatura dela guarda um ponto dessa costura."),
+    "Metrônomo": ("fio_de_cobre", "As engrenagens do Metrônomo contam um tempo que não é o de Véspera, e as criaturas dele sabem a diferença."),
+    "Aquarela": ("resina_aquarela", "Na Aquarela, o que perde a cor não morre: espera alguém lembrar como ela era."),
+    "Urdume": ("ferro_velho", "O Urdume foi tecido para segurar o mundo no lugar; seus guardiões são os nós que sobraram."),
+    "Gume": ("ferro_velho", "No Gume, todo metal já foi coroa ou lâmina, e às vezes as duas coisas."),
+    "Areal das Horas": ("areia_ampulheta", "Cada grão do Areal é uma hora que alguém não viveu."),
+    "Cinzário": ("cinza_assentada", "A cinza do Cinzário é o que fica de um nome quando ninguém mais o diz."),
+    "Avesso": ("ferro_velho", "O Avesso é o lado de dentro da costura: tudo o que mora lá viu o mundo pelo verso."),
+    "o Rasgo": ("po_de_vidro", "O Rasgo não é ferida: é uma porta que ninguém lembra de ter aberto."),
+}
+# Título por tipo, ao estudar todas as criaturas daquele tipo.
+TITULOS = {
+    "aberracao": "Leitor do Impossível", "besta": "Rastreador de Feras", "celestial": "Testemunha do Alto",
+    "constructo": "Desmontador de Engenhos", "corruptor": "Guarda Contra o Fastio", "dragao": "Conhecedor de Dragões",
+    "elemental": "Domador das Forças", "fada": "Amigo do Povo Miúdo", "gigante": "Medidor de Gigantes",
+    "humanoide": "Cronista dos Rostos", "limo": "Estudioso dos Borrões", "monstruosidade": "Catalogador de Monstros",
+    "morto_vivo": "Vigia dos que Voltam", "planta": "Botânico das Sombras",
+}
+
 TABELA = """
 CREATE TABLE IF NOT EXISTS bestiario (
     user_id TEXT NOT NULL,
@@ -59,6 +83,13 @@ CREATE TABLE IF NOT EXISTS bestiario_lutas (
     user_id TEXT NOT NULL,
     luta TEXT NOT NULL,
     PRIMARY KEY (user_id, luta)
+);
+CREATE TABLE IF NOT EXISTS bestiario_premios (
+    user_id TEXT NOT NULL,
+    premio TEXT NOT NULL,
+    personagem_id TEXT NOT NULL,
+    em INTEGER NOT NULL,
+    PRIMARY KEY (user_id, premio)
 )
 """
 
@@ -299,29 +330,76 @@ def etapa(registro: tuple | None, rank: str | None, rank_conta: int) -> int:
     return 2 if derrotada or vitorias else 1
 
 
-def _rank_da_conta(db, user_id: str) -> int:
-    """O maior rank da Guilda entre os heróis da conta (-1 sem rank)."""
-    melhor = -1
+def _fichas_da_conta(db, user_id: str) -> list[dict]:
     try:
         linhas = db.execute("SELECT sheet_json FROM characters WHERE user_id = ?", (user_id,)).fetchall()
     except sqlite3.OperationalError:  # banco só com o bestiário (testes)
-        return melhor
+        return []
+    fichas = []
     for (bruto,) in linhas:
         try:
-            rank = ((json.loads(bruto or "{}") or {}).get("guilda") or {}).get("rank")
+            ficha = json.loads(bruto or "{}") or {}
         except (TypeError, ValueError):
             continue
-        if rank in RANKS:
-            melhor = max(melhor, RANKS.index(rank))
-    return melhor
+        if isinstance(ficha, dict):
+            fichas.append(ficha)
+    return fichas
+
+
+def _rank_da_conta(fichas: list[dict]) -> int:
+    """O maior rank da Guilda entre os heróis da conta (-1 sem rank)."""
+    ranks = [RANKS.index(r) for r in ((f.get("guilda") or {}).get("rank") for f in fichas) if r in RANKS]
+    return max(ranks, default=-1)
+
+
+def _sombras_da_conta(fichas: list[dict]) -> set[str]:
+    """Criaturas cuja sombra algum Pastor da conta já ergueu (sheet["sombrasErguidas"])."""
+    return {str(c) for f in fichas for c in (f.get("sombrasErguidas") or []) if c}
+
+
+def _premios(db, user_id: str) -> set[str]:
+    try:
+        return {r[0] for r in db.execute("SELECT premio FROM bestiario_premios WHERE user_id = ?", (user_id,))}
+    except sqlite3.OperationalError:
+        return set()
+
+
+def _colecao(meus: dict, rank_conta: int, premios: set[str]) -> tuple[list[dict], list[dict]]:
+    """Coleção por mundo (vencidas/total, lore e material quando completo) e por tipo (estudadas/total, título)."""
+    from app.items import ITEMS
+
+    mundos, familias = [], []
+    for mundo, (material, lore) in MUNDOS.items():
+        delas = [c for c in CRIATURAS if c.mundo == mundo]
+        vencidas = sum(1 for c in delas if etapa(meus.get(c.id), c.rank, rank_conta) >= 2)
+        completo = bool(delas) and vencidas == len(delas)
+        item = {"mundo": mundo, "total": len(delas), "vencidas": vencidas, "completo": completo,
+                "material": ITEMS[material]["nome"], "resgatado": f"mundo:{mundo}" in premios}
+        if completo:
+            item["lore"] = lore
+        mundos.append(item)
+    for tipo, titulo in TITULOS.items():
+        delas = [c for c in CRIATURAS if c.tipo == tipo]
+        if not delas:
+            continue
+        estudadas = sum(1 for c in delas if etapa(meus.get(c.id), c.rank, rank_conta) == 3)
+        familias.append({"tipo": tipo, "total": len(delas), "estudadas": estudadas, "titulo": titulo,
+                         "completa": estudadas == len(delas)})
+    return mundos, familias
+
+
+def _meus(db, user_id: str) -> dict:
+    linhas = db.execute("SELECT criatura, encontrada_em, derrotada, vitorias, estudada FROM bestiario WHERE user_id = ?",
+                        (user_id,)).fetchall()
+    return {r[0]: (int(r[1]), bool(r[2]), int(r[3] or 0), bool(r[4])) for r in linhas}
 
 
 def visao(db, user_id: str) -> dict:
     """O bestiário do jogador, por etapa: o que ainda está fora de alcance vem só como "?"."""
-    linhas = db.execute("SELECT criatura, encontrada_em, derrotada, vitorias, estudada FROM bestiario WHERE user_id = ?",
-                        (user_id,)).fetchall()
-    meus = {r[0]: (int(r[1]), bool(r[2]), int(r[3] or 0), bool(r[4])) for r in linhas}
-    rank_conta = _rank_da_conta(db, user_id)
+    meus = _meus(db, user_id)
+    fichas = _fichas_da_conta(db, user_id)
+    rank_conta = _rank_da_conta(fichas)
+    sombras = _sombras_da_conta(fichas)
     grupos = []
     for gid, rotulo in GRUPOS:
         itens = []
@@ -332,13 +410,48 @@ def visao(db, user_id: str) -> dict:
             e = etapa(reg, c.rank, rank_conta)
             if reg is not None:
                 itens.append({**c.ficha_por_etapa(e), "encontrada": True, "etapa": e, "encontradaEm": reg[0],
-                              "derrotada": e >= 2, "vitorias": reg[2]})
+                              "derrotada": e >= 2, "vitorias": reg[2], "sombra": c.id in sombras})
             elif e == 0:
                 itens.append({**c.ficha_por_etapa(0), "encontrada": False, "etapa": 0})
             else:
                 itens.append({"encontrada": False, "etapa": -1})
         grupos.append({"id": gid, "rotulo": rotulo, "itens": itens})
+    mundos, familias = _colecao(meus, rank_conta, _premios(db, user_id))
     total = len(CRIATURAS)
     return {"total": total, "encontradas": sum(1 for c in CRIATURAS if c.id in meus),
             "estudadas": sum(1 for c in CRIATURAS if c.id in meus and etapa(meus[c.id], c.rank, rank_conta) == 3),
-            "grupos": grupos}
+            "grupos": grupos, "mundos": mundos, "familias": familias}
+
+
+def estudadas_por_tipo(db, user_id: str) -> dict[str, int]:
+    """Para as conquistas do Perfil: quantas criaturas de cada tipo a conta já estudou."""
+    meus = _meus(db, user_id)
+    rank_conta = _rank_da_conta(_fichas_da_conta(db, user_id))
+    contagem = {tipo: 0 for tipo in TITULOS}
+    for c in CRIATURAS:
+        if c.tipo in contagem and etapa(meus.get(c.id), c.rank, rank_conta) == 3:
+            contagem[c.tipo] += 1
+    return contagem
+
+
+def total_por_tipo() -> dict[str, int]:
+    contagem: dict[str, int] = {}
+    for c in CRIATURAS:
+        if c.tipo:
+            contagem[c.tipo] = contagem.get(c.tipo, 0) + 1
+    return contagem
+
+
+def resgatar_mundo(db, user_id: str, mundo: str, personagem_id: str, now: int) -> str | None:
+    """Marca o prêmio do mundo como entregue (uma vez por conta). Devolve o id do material, ou None se o mundo não
+    está completo ou já foi resgatado. Quem chama põe o material na mochila, na mesma transação."""
+    if mundo not in MUNDOS:
+        return None
+    meus = _meus(db, user_id)
+    rank_conta = _rank_da_conta(_fichas_da_conta(db, user_id))
+    delas = [c for c in CRIATURAS if c.mundo == mundo]
+    if not delas or any(etapa(meus.get(c.id), c.rank, rank_conta) < 2 for c in delas):
+        return None
+    nova = db.execute("INSERT OR IGNORE INTO bestiario_premios (user_id, premio, personagem_id, em) VALUES (?, ?, ?, ?)",
+                      (user_id, f"mundo:{mundo}", personagem_id, int(now)))
+    return MUNDOS[mundo][0] if nova.rowcount else None

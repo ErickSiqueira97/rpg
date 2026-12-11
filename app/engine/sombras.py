@@ -154,12 +154,24 @@ def erguer(world: dict, sheet: dict, atributos: dict | None, folded: str, em_com
         return [f"Suas sombras guardadas estão no limite ({lim['guardadas']}). "
                 "Solte uma (\"solto a sombra de ...\") para guardar outra."], 0
     alvo["sombraErguida"] = True
+    # Bestiário 2: a sombra guarda o id da criatura de origem, e a coleção do Pastor lembra quem ele já ergueu.
+    from app.bestiario import criatura_do_inimigo
+
+    criatura = criatura_do_inimigo(alvo)
+    if criatura:
+        sombra["criatura"] = criatura.id
+        erguidas = [c for c in (sheet.get("sombrasErguidas") or []) if c]
+        if criatura.id not in erguidas:
+            sheet["sombrasErguidas"] = [*erguidas, criatura.id][-200:]
     linhas = [f"🌑 A sombra de {origem} se ergue do chão (-{CUSTO_ERGUER} PE)."]
     if vai_lutar:
         world["aliados"] = [*(world.get("aliados") or []), sombra]
         linhas.append(f"{sombra['nome']} luta ao seu lado até o fim do combate.")
     if cabe_guardada:
-        sheet["sombras"] = [*guardadas(sheet), {"nome": sombra["nome"], "origem": origem}]
+        guardada = {"nome": sombra["nome"], "origem": origem}
+        if sombra.get("criatura"):
+            guardada["criatura"] = sombra["criatura"]
+        sheet["sombras"] = [*guardadas(sheet), guardada]
         linhas.append(f"Ela fica guardada com você ({len(sheet['sombras'])}/{lim['guardadas']}).")
     elif lim["guardadas"]:
         linhas.append(f"Sem espaço para guardá-la ({lim['guardadas']}/{lim['guardadas']}): ela se desfaz no fim do combate.")
@@ -178,7 +190,8 @@ def chamar(world: dict, sheet: dict, atributos: dict | None, em_combate: bool) -
     lim = limites(int(sheet.get("nivel") or 1))
     presentes = {a.get("nome") for a in _todas(world)}
     vagas = lim["ativas"] - len(ativas(world))
-    novas = [nova_sombra(s.get("origem") or "", sheet, atributos) for s in guardadas(sheet) if s["nome"] not in presentes][:max(0, vagas)]
+    novas = [{**nova_sombra(s.get("origem") or "", sheet, atributos), **({"criatura": s["criatura"]} if s.get("criatura") else {})}
+             for s in guardadas(sheet) if s["nome"] not in presentes][:max(0, vagas)]
     menores = [nova_sombra("", sheet, atributos, menor=True)
                for _ in range(lim["menores"] - sum(1 for a in _todas(world) if a.get("menor")))]
     if not novas and not menores:

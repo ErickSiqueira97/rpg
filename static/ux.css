@@ -2653,3 +2653,18 @@ html:has(#lobby:not([hidden]) #hub:not([hidden]) #hub-tab-missao[aria-selected="
 /* Bestiário 2 (Fase 3): a frase de lore e a pergunta da criatura estudada. */
 .bestiario-ficha .bestiario-lore { margin: 0.4rem 0 0.6rem; font-style: italic; }
 .bestiario-ficha .bestiario-pergunta { margin: 0.6rem 0 0; padding-top: 0.5rem; border-top: 1px solid var(--filete); font-style: italic; }
+
+/* Bestiário 2, parte B: filtros, selo da etapa, rastro, coleção e o aviso de nova entrada. */
+#perfil-bestiario .bestiario-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0 0 0.6rem; }
+#perfil-bestiario .bestiario-so-sombras[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--carmim); }
+#perfil-bestiario .bestiario-etapa { font-size: 0.7rem; line-height: 1.1; color: var(--sepia); }
+#perfil-bestiario .bestiario-carta[data-etapa="3"] .bestiario-etapa { color: var(--carmim); }
+#perfil-bestiario .bestiario-carta.rastro .bestiario-sigilo { border-style: dashed; color: var(--sepia); }
+#perfil-bestiario .bestiario-colecao { margin: 0.8rem 0 0; }
+#perfil-bestiario .bestiario-colecao summary { cursor: pointer; font: 400 1rem/1.4 var(--titulo); }
+#perfil-bestiario .bestiario-colecao h4 { margin: 0.6rem 0 0.3rem; font: 400 0.95rem/1.2 var(--titulo); }
+#perfil-bestiario .bestiario-colecao-lista { margin: 0; padding: 0; list-style: none; }
+#perfil-bestiario .bestiario-colecao-lista li { padding: 0.3rem 0; border-bottom: 1px solid var(--filete); font-size: 0.92rem; overflow-wrap: anywhere; }
+#perfil-bestiario .bestiario-colecao-lista p { margin: 0.2rem 0 0; }
+#jogo .bestiario-novidade[hidden] { display: none; }
+#jogo .bestiario-novidade p { margin: 0.4rem 0; padding: 0.4rem 0.6rem; border-left: 2px solid var(--ouro); font-size: 0.95rem; }

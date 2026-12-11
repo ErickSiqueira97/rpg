@@ -1,6 +1,7 @@
-// Bestiário (Fase C1): aba do Perfil com as criaturas do Multiverso. O servidor decide o que o jogador já
-// encontrou (GET /api/bestiario); a criatura ainda não encontrada chega como { encontrada: false } e aparece
-// como "?", sem nome, número nem mundo. Usa api() e say() do app.js.
+// Bestiário (Fase C1, Bestiário 2 na Fase 3): aba do Perfil com as criaturas do Multiverso. O servidor decide a
+// etapa de cada uma (GET /api/bestiario) e manda só o que ela revela: -1 "?" sem nada; 0 rastro (mundo, rank e
+// pista); 1 encontrada; 2 vencida; 3 estudada. Filtros por seção, mundo, rank, tipo e sombras; coleção por mundo
+// (prêmio fixo) e por tipo (título). Usa api() e say() do app.js.
 (function () {
   const $ = (sel) => document.querySelector(sel);
 
@@ -56,69 +57,163 @@
     ]);
   }
 
-  // UX5-04 (L2): a ficha abre na folha de baixo (celular) ou no painel do meio (computador), não empilhada.
   function mostrarFicha(c) {
-    if (window.rpgFolha) {
-      const f = ficha(c);
-      const topo = f.querySelector(".bestiario-ficha-topo h4");
-      if (topo) topo.remove();
-      rpgFolha.abrir({ titulo: c.nome, subtitulo: linhaCartao(c), corpo: [f], classe: "folha-bestiario" });
+    if (!window.rpgFolha) return;
+    if (!c.encontrada) {
+      const dl = el("dl", { className: "bestiario-numeros" });
+      [["Mundo", c.mundo], ["Rank", c.rank || "—"]].forEach(([r, v]) => dl.append(el("div", {}, [el("dt", { textContent: r }), el("dd", { textContent: v })])));
+      const corpo = el("article", { className: "bestiario-ficha" }, [
+        el("span", { className: "bestiario-selo", textContent: SELO_ETAPA[0] }),
+        el("p", { className: "bestiario-lore", textContent: c.pista }), dl,
+        el("p", { className: "muted", textContent: "Enfrente a criatura para saber o nome dela." })]);
+      rpgFolha.abrir({ titulo: "Criatura sem nome", subtitulo: linhaCartao(c), corpo: [corpo], classe: "folha-bestiario" });
+      return;
     }
+    const f = ficha(c);
+    const topo = f.querySelector(".bestiario-ficha-topo h4");
+    if (topo) topo.remove();
+    rpgFolha.abrir({ titulo: c.nome, subtitulo: linhaCartao(c), corpo: [f], classe: "folha-bestiario" });
   }
 
-  // Grade densa: só a silhueta (sigilo) e o nome curto; a criatura ainda não encontrada é só a silhueta.
+  // Grade densa: o sigilo, o nome curto e o selo da etapa. "?" fora de alcance; rastro abre a pista.
   function cartao(c) {
-    if (!c.encontrada) {
+    if (c.etapa === -1 || (!c.encontrada && c.etapa !== 0)) {
       const oculta = el("div", { className: "bestiario-carta oculta", role: "img" }, [
         el("span", { className: "bestiario-sigilo", ariaHidden: "true" }),
       ]);
       oculta.setAttribute("aria-label", "Ainda não encontrada");
       return el("li", {}, [oculta]);
     }
-    const botao = el("button", { type: "button", className: "bestiario-carta" + (c.derrotada ? " vencida" : "") }, [
-      el("span", { className: "bestiario-sigilo", textContent: c.nome.replace(/^(o|a)\s+/i, "").charAt(0).toUpperCase(), ariaHidden: "true" }),
-      el("span", { className: "bestiario-nome", textContent: c.nome }),
+    const etapa = Math.max(0, Number(c.etapa) || 0);
+    const nome = c.encontrada ? c.nome : "Sem nome";
+    const botao = el("button", { type: "button", className: "bestiario-carta" + (etapa >= 2 ? " vencida" : "") + (etapa === 0 ? " rastro" : "") }, [
+      el("span", { className: "bestiario-sigilo", textContent: c.encontrada ? c.nome.replace(/^(o|a)\s+/i, "").charAt(0).toUpperCase() : "?", ariaHidden: "true" }),
+      el("span", { className: "bestiario-nome", textContent: nome }),
+      el("span", { className: "bestiario-etapa", textContent: c.sombra ? "Sombra" : SELO_ETAPA[etapa] }),
     ]);
+    botao.dataset.etapa = String(etapa);
+    botao.setAttribute("aria-label", (c.encontrada ? c.nome : "Criatura sem nome, " + (c.mundo || "")) + ": " + SELO_ETAPA[etapa]);
     botao.setAttribute("aria-haspopup", "dialog");
     botao.addEventListener("click", () => mostrarFicha(c));
     return el("li", {}, [botao]);
   }
 
-  // As seções (Guilda, Sagas, Grupo...) viram abas com o contador "achadas/total".
+  const VISTAS = [["secao", "Seção"], ["mundo", "Mundo"], ["rank", "Rank"], ["tipo", "Tipo"]];
+  const ORDEM_RANK = ["E", "D", "C", "B", "A", "S"];
+  let vista = "secao";
+  let soSombras = false;
   let grupoAtivo = null;
+  let ultimo = null;
+
+  // Reagrupa as criaturas pela vista escolhida. Fora da vista "Seção", o "?" (fora de alcance) não entra.
+  function agrupar(b) {
+    if (vista === "secao") return b.grupos.map((g) => ({ rotulo: g.rotulo, itens: g.itens }));
+    const todas = b.grupos.flatMap((g) => g.itens).filter((c) => c.etapa >= 0);
+    const chave = (c) => vista === "mundo" ? c.mundo : vista === "rank" ? (c.rank || "Sem rank") : (c.tipo ? NOME_TIPO[c.tipo] || c.tipo : "Tipo desconhecido");
+    const mapa = new Map();
+    todas.forEach((c) => { const k = chave(c); if (!mapa.has(k)) mapa.set(k, []); mapa.get(k).push(c); });
+    const nomes = [...mapa.keys()];
+    if (vista === "rank") nomes.sort((a, c) => (ORDEM_RANK.indexOf(a) + 99) % 99 - (ORDEM_RANK.indexOf(c) + 99) % 99);
+    else nomes.sort((a, c) => a.localeCompare(c, "pt-BR"));
+    return nomes.map((k) => ({ rotulo: k, itens: mapa.get(k) }));
+  }
+
+  function barra(b) {
+    const linha = el("div", { className: "bestiario-filtros" });
+    const vistas = el("div", { className: "segmentado bestiario-vistas", role: "group" });
+    vistas.setAttribute("aria-label", "Agrupar o bestiário por");
+    VISTAS.forEach(([id, rotulo]) => {
+      const botao = el("button", { type: "button", textContent: rotulo });
+      botao.setAttribute("aria-pressed", String(vista === id));
+      botao.addEventListener("click", () => { vista = id; grupoAtivo = null; desenhar(b); });
+      vistas.append(botao);
+    });
+    const sombras = el("button", { type: "button", className: "botao-contorno bestiario-so-sombras", textContent: "Sombras" });
+    sombras.setAttribute("aria-pressed", String(soSombras));
+    sombras.addEventListener("click", () => { soSombras = !soSombras; desenhar(b); });
+    linha.append(vistas, sombras);
+    return linha;
+  }
+
+  async function resgatar(m, b) {
+    const personagemId = localStorage.getItem("hubPersonagemId") || "";
+    if (!personagemId) { say("Escolha um herói na cidade para receber o material."); return; }
+    try {
+      const r = await api("/api/bestiario/mundos/recompensa", { method: "POST", body: JSON.stringify({ mundo: m.mundo, personagemId }) });
+      say(r.item + " foi para a mochila do herói.");
+      await carregar();
+    } catch (erro) {
+      say(erro.message);
+    }
+  }
+
+  // Coleção: vencidas por mundo (o prêmio fixo) e estudadas por tipo (o título no Perfil).
+  function colecao(b) {
+    const caixa = el("details", { className: "bestiario-colecao" }, [el("summary", { textContent: "Coleção e prêmios" })]);
+    const mundos = el("ul", { className: "bestiario-colecao-lista" });
+    (b.mundos || []).forEach((m) => {
+      const item = el("li", {}, [el("strong", { textContent: m.mundo }), document.createTextNode(" " + m.vencidas + "/" + m.total + " vencidas")]);
+      if (m.lore) item.append(el("p", { className: "bestiario-lore", textContent: m.lore }));
+      if (m.completo && !m.resgatado) {
+        const botao = el("button", { type: "button", className: "botao-selo", textContent: "Receber " + m.material });
+        botao.addEventListener("click", () => resgatar(m, b));
+        item.append(botao);
+      } else {
+        item.append(el("span", { className: "muted", textContent: m.resgatado ? " · " + m.material + " recebido" : " · prêmio: " + m.material }));
+      }
+      mundos.append(item);
+    });
+    const familias = el("ul", { className: "bestiario-colecao-lista" });
+    (b.familias || []).forEach((f) => {
+      familias.append(el("li", {}, [el("strong", { textContent: NOME_TIPO[f.tipo] || f.tipo }),
+        document.createTextNode(" " + f.estudadas + "/" + f.total + " estudadas · título \u201c" + f.titulo + "\u201d" + (f.completa ? " conquistado" : ""))]));
+    });
+    caixa.append(el("h4", { textContent: "Por mundo" }), mundos, el("h4", { textContent: "Por tipo" }), familias);
+    return caixa;
+  }
+
+  function desenhar(b) {
+    const grupos = agrupar(b).map((g) => ({ rotulo: g.rotulo, itens: soSombras ? g.itens.filter((c) => c.sombra) : g.itens }))
+      .filter((g) => g.itens.length || !soSombras);
+    if (!grupos.some((g) => g.rotulo === grupoAtivo)) grupoAtivo = (grupos[0] || {}).rotulo || null;
+    const abas = el("div", { className: "segmentado bestiario-abas", role: "tablist" });
+    abas.setAttribute("aria-label", "Seções do Bestiário");
+    const paineis = [];
+    grupos.forEach((g, n) => {
+      const achadas = g.itens.filter((c) => c.encontrada).length;
+      const idPainel = "bestiario-grupo-" + n;
+      const aba = el("button", { type: "button", role: "tab", id: idPainel + "-aba" }, [
+        document.createTextNode(g.rotulo + " "), el("small", { className: "segmentado-conta", textContent: achadas + "/" + g.itens.length })]);
+      aba.setAttribute("aria-controls", idPainel);
+      const ativo = g.rotulo === grupoAtivo;
+      aba.setAttribute("aria-selected", ativo ? "true" : "false");
+      aba.tabIndex = ativo ? 0 : -1;
+      const sec = el("section", { className: "bestiario-grupo", id: idPainel, role: "tabpanel" }, [
+        el("ul", { className: "bestiario-grade" }, g.itens.map(cartao)),
+      ]);
+      sec.setAttribute("aria-labelledby", aba.id);
+      sec.hidden = !ativo;
+      aba.addEventListener("click", () => {
+        grupoAtivo = g.rotulo;
+        abas.querySelectorAll("[role=tab]").forEach((t) => { const sim = t === aba; t.setAttribute("aria-selected", sim ? "true" : "false"); t.tabIndex = sim ? 0 : -1; });
+        paineis.forEach((p) => { p.hidden = p !== sec; });
+      });
+      abas.append(aba);
+      paineis.push(sec);
+    });
+    const vazio = soSombras && !grupos.length ? el("p", { className: "muted", textContent: "Nenhuma sombra erguida ainda." }) : null;
+    $("#bestiario-grupos").replaceChildren(barra(b), abas, ...paineis, ...(vazio ? [vazio] : []), colecao(b));
+  }
+
   async function carregar() {
     const painel = $("#perfil-bestiario");
     if (!painel) return;
     try {
       const b = await api("/api/bestiario");
-      $("#bestiario-conta").textContent = b.encontradas + " de " + b.total + " encontradas";
-      if (!b.grupos.some((g) => g.id === grupoAtivo || g.rotulo === grupoAtivo)) grupoAtivo = (b.grupos[0] || {}).rotulo || null;
-      const abas = el("div", { className: "segmentado bestiario-abas", role: "tablist" });
-      abas.setAttribute("aria-label", "Seções do Bestiário");
-      const paineis = [];
-      b.grupos.forEach((g, n) => {
-        const achadas = g.itens.filter((c) => c.encontrada).length;
-        const idPainel = "bestiario-grupo-" + n;
-        const aba = el("button", { type: "button", role: "tab", id: idPainel + "-aba" }, [
-          document.createTextNode(g.rotulo + " "), el("small", { className: "segmentado-conta", textContent: achadas + "/" + g.itens.length })]);
-        aba.setAttribute("aria-controls", idPainel);
-        const ativo = g.rotulo === grupoAtivo;
-        aba.setAttribute("aria-selected", ativo ? "true" : "false");
-        aba.tabIndex = ativo ? 0 : -1;
-        const sec = el("section", { className: "bestiario-grupo", id: idPainel, role: "tabpanel" }, [
-          el("ul", { className: "bestiario-grade" }, g.itens.map(cartao)),
-        ]);
-        sec.setAttribute("aria-labelledby", aba.id);
-        sec.hidden = !ativo;
-        aba.addEventListener("click", () => {
-          grupoAtivo = g.rotulo;
-          abas.querySelectorAll("[role=tab]").forEach((t) => { const sim = t === aba; t.setAttribute("aria-selected", sim ? "true" : "false"); t.tabIndex = sim ? 0 : -1; });
-          paineis.forEach((p) => { p.hidden = p !== sec; });
-        });
-        abas.append(aba);
-        paineis.push(sec);
-      });
-      $("#bestiario-grupos").replaceChildren(abas, ...paineis);
+      ultimo = b;
+      lembrar(b);
+      $("#bestiario-conta").textContent = b.encontradas + " de " + b.total + " encontradas · " + (b.estudadas || 0) + " estudadas";
+      desenhar(b);
       const alvo = $("#bestiario-ficha");
       alvo.replaceChildren();
       alvo.hidden = true;
@@ -127,5 +222,37 @@
     }
   }
 
-  window.rpgBestiario = { carregar };
+  // "Nova entrada no bestiário": no fim de um combate, compara as etapas com as da última visita.
+  const CHAVE = "bestiarioEtapas";
+  function etapas(b) {
+    const out = {};
+    b.grupos.forEach((g) => g.itens.forEach((c) => { if (c.encontrada && c.id) out[c.id] = c.etapa; }));
+    return out;
+  }
+  function lembrar(b) {
+    try { localStorage.setItem(CHAVE, JSON.stringify(etapas(b))); } catch (erro) { /* sem armazenamento */ }
+  }
+  function novidades(antes, b) {
+    const todas = b.grupos.flatMap((g) => g.itens).filter((c) => c.encontrada && c.id);
+    return todas.filter((c) => antes[c.id] === undefined || c.etapa > antes[c.id]);
+  }
+  async function verificarNovas(host) {
+    let antes = null;
+    try { antes = JSON.parse(localStorage.getItem(CHAVE) || "null"); } catch (erro) { antes = null; }
+    let b;
+    try { b = await api("/api/bestiario"); } catch (erro) { return; }
+    lembrar(b);
+    if (!antes || !host) return;  // primeira visita: só guarda o retrato
+    const novas = novidades(antes, b);
+    if (!novas.length) return;
+    const c = novas[0];
+    const texto = antes[c.id] === undefined ? "Nova entrada no bestiário: " + c.nome : c.nome + " no bestiário: " + SELO_ETAPA[c.etapa].toLowerCase();
+    const botao = el("button", { type: "button", className: "botao-link", textContent: "Ver ficha" });
+    botao.addEventListener("click", () => { mostrarFicha(c); aviso.hidden = true; });
+    const aviso = el("p", { className: "bestiario-aviso", role: "status" }, [document.createTextNode(texto + (novas.length > 1 ? " (+" + (novas.length - 1) + ")" : "") + ". "), botao]);
+    host.replaceChildren(aviso);
+    host.hidden = false;
+  }
+
+  window.rpgBestiario = { carregar, verificarNovas, novidades };
 })();

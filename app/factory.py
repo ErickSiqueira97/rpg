@@ -765,6 +765,21 @@ def create_app(
             return user
         return store.bestiario(user.id)
 
+    @app.post("/api/bestiario/mundos/recompensa")
+    async def bestiario_recompensa_mundo(request: Request):
+        """Mundo completo no bestiário (todas vencidas): o material de Forja daquele mundo, uma vez por conta."""
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        body = await _body(request)
+        mundo, personagem = str(body.get("mundo") or ""), str(body.get("personagemId") or "")
+        if store.get_character(user.id, personagem) is None:
+            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
+        nome = store.resgatar_mundo_do_bestiario(user.id, personagem, mundo, clock())
+        if nome is None:
+            return _erro(409, "sem_premio", "Este mundo ainda não está completo, ou o prêmio já foi resgatado.")
+        return {"ok": True, "item": nome}
+
     @app.get("/api/carteira")
     async def carteira(request: Request):
         """Saldo e histórico: Runas da ficha escolhida e Diamantes da conta."""
