@@ -8,6 +8,11 @@ import re
 import unicodedata
 from dataclasses import dataclass
 
+# --- partes em módulos próprios (Fase 3 do plano de melhoria) ---
+from app.story_progresso import (  # noqa: F401 (o resto do jogo importa daqui)
+    MARKER_KEYS, PERICIAS_SEM_LUTA, REGRA_INIMIGO_FINAL, _DECISAO_WORDS, _LEGACY_MARKERS, _PALAVRAS_GENERICAS_MARCO, _PEACEFUL_WORDS, _PROVOKE_WORDS, _final_enemy, _fold_text, _venceu_sem_luta, decisao_final_explicita, enemy_engaged, markers_satisfied, mission_markers, progresso_do_turno,
+)
+
 ATTRIBUTES = ("forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia")
 ATTRIBUTE_BASE = 4
 ATTRIBUTE_POINTS = 12
@@ -251,143 +256,6 @@ def _linhas_pontos(world: dict) -> list[str]:
 def _clip_text(value: object, limit: int) -> str:
     text = " ".join(str(value).split())
     return text[:limit]
-
-
-# ---------------------------------------------------------------------------
-# Validação do que a IA devolve no <estado>. A IA sugere; o jogo decide.
-# ---------------------------------------------------------------------------
-MARKER_KEYS = {
-    "causa_descoberta": "causaDescoberta",
-    "guardiao_derrotado": "guardiaoDerrotado",
-    "escolha_final": "escolhaFinal",
-}
-_LEGACY_MARKERS = {
-    "causa_descoberta": ("causaDescoberta", "Causa do farol descoberta", "narrativo"),
-    "guardiao_derrotado": ("guardiaoDerrotado", "Guardião superado", "inimigo"),
-    "escolha_final": ("escolhaFinal", "Destino da caixa decidido", "final"),
-}
-
-
-def mission_markers(world: dict) -> list[dict]:
-    """Marcos de conclusão da missão. Missões salvas antes desta versão usam a lista antiga."""
-    markers = world.get("marcosConclusao")
-    if isinstance(markers, list) and markers:
-        return [item for item in markers if isinstance(item, dict) and item.get("id")]
-    legacy = []
-    for marker in world.get("marcosConclusaoRequeridos") or []:
-        if marker in _LEGACY_MARKERS:
-            key, label, kind = _LEGACY_MARKERS[marker]
-            legacy.append({"id": key, "rotulo": label, "tipo": kind})
-    return legacy
-_PROVOKE_WORDS = r"\b(provoco|provocar|ameaco|ameacar|desafio|desafiar|insulto|grito com|empurro|invado|arrombo)\b"
-# Formas de superar um inimigo sem luta (5e: social, furtividade, astúcia). Precisam vir do jogador.
-_PEACEFUL_WORDS = (
-    r"\b(mostro|mostrar|apresento|exibo|ergo|levanto|convenco|convencer|persuado|negocio|negociar|"
-    r"converso|conversar|falo com|explico|peco passagem|peco para passar|ofereco|suborno|subornar|"
-    r"me rendo|trato|acordo|me esgueiro|esgueirar|passo escondido|contorno|contornar|distraio|distrair|"
-    r"engano|enganar|blefo|acalmo|acalmar|intimido|intimidar)\b"
-)
-
-
-def markers_satisfied(world: dict, progress: dict | None = None, *, kinds: tuple[str, ...] = ("narrativo", "inimigo", "final")) -> bool:
-    """Os marcos exigidos pelo roteiro (dos tipos pedidos) estão cumpridos."""
-    progress = progress if progress is not None else (world.get("progressoConclusao") or {})
-    return all(bool(progress.get(item["id"])) for item in mission_markers(world) if item.get("tipo") in kinds)
-
-
-def _final_enemy(world: dict) -> dict | None:
-    return next((item for item in world.get("inimigos") or [] if item.get("final")), None)
-
-
-def enemy_engaged(enemy: dict | None) -> bool:
-    """De pé e em combate: marcado como ativo ou já ferido (esteve na luta)."""
-    if not enemy or enemy.get("superado") or enemy.get("recuou"):
-        return False
-    hp = int(enemy.get("vida") or 0)
-    if hp <= 0:
-        return False
-    return enemy.get("ativo", True) is not False or hp < int(enemy.get("vidaMax") or hp)
-
-
-# Perícias que superam um inimigo sem zerar o PV dele (5e: social e furtividade).
-PERICIAS_SEM_LUTA = frozenset({"persuasao", "enganacao", "intimidacao", "atuacao", "furtividade"})
-# Regra do inimigo final (item 5 do ajuste origem/admin/CD/marcos):
-# "dano_ou_teste": PV a 0, ou teste de PERICIAS_SEM_LUTA bem-sucedido no turno.
-# "teste_ferido": igual, mas convencer/render só com o inimigo a metade do PV ou menos.
-# "so_dano": só PV a 0 (o motor marca em _mark_engine_progress).
-REGRA_INIMIGO_FINAL = "dano_ou_teste"
-
-
-def progresso_do_turno(resolvidos: list[dict] | dict | None, antes: dict | None = None) -> dict:
-    """O que o motor confirmou neste turno: teste bem-sucedido e/ou inimigo caído.
-
-    Marco narrativo só avança com progresso real (teste vencido ou combate vencido); ação trivial
-    sem teste nunca completa marco sozinha."""
-    if isinstance(resolvidos, dict) or resolvidos is None:
-        resolvidos = [resolvidos] if resolvidos else []
-    testes = []
-    for res in resolvidos:
-        roll = (res or {}).get("rolagem") or {}
-        if roll.get("tipo") == "teste" and roll.get("resultado") == "sucesso" and not roll.get("repetida"):
-            testes.append(roll)
-    de_pe_antes = {
-        str(e.get("id") or e.get("nome")) for e in (antes or {}).get("inimigos") or []
-        if isinstance(e, dict) and int(e.get("vida") or 0) > 0
-    }
-    caiu = False
-    for res in resolvidos:
-        for e in ((res or {}).get("mundo") or {}).get("inimigos") or []:
-            if isinstance(e, dict) and str(e.get("id") or e.get("nome")) in de_pe_antes and int(e.get("vida") or 0) <= 0:
-                caiu = True
-    return {"testes": testes, "inimigoCaiu": caiu}
-
-
-def _venceu_sem_luta(progresso: dict | None, enemy: dict | None) -> bool:
-    """Inimigo final superado sem zerar o PV, pela regra escolhida (REGRA_INIMIGO_FINAL)."""
-    if REGRA_INIMIGO_FINAL == "so_dano" or not enemy or int(enemy.get("vida") or 0) <= 0:
-        return False
-    testes = [r for r in (progresso or {}).get("testes") or [] if r.get("pericia") in PERICIAS_SEM_LUTA]
-    if not testes:
-        return False
-    if REGRA_INIMIGO_FINAL == "teste_ferido":
-        furtivo = any(r.get("pericia") == "furtividade" for r in testes)
-        ferido = int(enemy.get("vida") or 0) * 2 <= int(enemy.get("vidaMax") or enemy.get("vida") or 0)
-        return furtivo or ferido
-    return True
-
-
-# Decisão final explícita: o jogador diz o que faz com o objeto do objetivo (entregar, abrir, queimar...).
-_DECISAO_WORDS = (
-    r"\b(decid\w*|escolh\w*|entreg\w*|devolv\w*|escond\w*|abr[eoi]\w*|destru\w*|queim\w*|guard\w*|"
-    r"fico com|levo|levar|jog\w*|quebr\w*|confront\w*|us[oa]r?|prometo|prometer|aceit\w*|recus\w*|"
-    r"confi[oa]r?|confiar|libert\w*|lacr\w*|sel[oa]r?|dou|dar|vend\w*|rasg\w*|enterr\w*|afund\w*)\b"
-)
-_PALAVRAS_GENERICAS_MARCO = {"destino", "decidido", "decidida", "decidir", "escolhido", "escolhida", "quem"}
-
-
-def decisao_final_explicita(world: dict, player_text: str, marco: dict | None = None) -> bool:
-    """O jogador tomou a decisão final do objetivo com as próprias palavras, citando o objeto dela.
-
-    "Entrego a caixa a Maíra" decide "Destino da caixa decidido"; "desligo o mecanismo da lanterna" não.
-    O objeto sai do rótulo do marco final (palavras de 4+ letras, comparadas pelo começo)."""
-    folded = _fold_text(player_text or "")
-    if folded.rstrip().endswith("?"):
-        return False  # "devo entregar a caixa?" é pergunta, não decisão
-    from app.desfecho import decisao_no_desfecho
-
-    if decisao_no_desfecho(world, player_text):
-        # Desfecho (só falta a decisão): qualquer verbo forte de decisão basta, sem a palavra do rótulo.
-        return True
-    if not folded or re.search(_DECISAO_WORDS, folded) is None:
-        return False
-    if marco is None:
-        marco = next((m for m in mission_markers(world) if m.get("tipo") == "final"), None)
-    if not marco:
-        return False
-    alvo = [w for w in re.findall(r"\w+", _fold_text(str(marco.get("rotulo") or ""))) if len(w) >= 4]
-    alvo = [w for w in alvo if w not in _PALAVRAS_GENERICAS_MARCO]
-    palavras = [w for w in re.findall(r"\w+", folded) if len(w) >= 4]
-    return any(p[:5] == a[:5] for a in alvo for p in palavras)
 
 
 def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abertura: bool = False,
@@ -1136,11 +1004,6 @@ _MORALIZING = re.compile(
     r"|((como|sou\s+um[a]?)\s+(narrador|ia|assistente|modelo\s+de\s+linguagem)[^.]{0,60}(linguagem|respeit|ofens|palavr))"
     r"|(essa\s+linguagem\s+nao\s+(e|sera)\s+(aceita|tolerada|apropriada|permitida))",
 )
-
-
-def _fold_text(text: str) -> str:
-    normalized = unicodedata.normalize("NFKD", text.lower())
-    return "".join(char for char in normalized if not unicodedata.combining(char))
 
 
 def repete_abertura(narrativa: str, abertura: str, limite: float = 0.6) -> bool:
