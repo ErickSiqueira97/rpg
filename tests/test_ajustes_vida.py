@@ -9,12 +9,13 @@ import random
 import pytest
 
 import app.engine.resolve as R
+from conftest import no_motor  # noqa: E402
 import app.engine.rng as rng_mod
 from test_ajustes_retomar import _cair, mesa  # noqa: F401  (fixture)
 
 
 def forcar_morte(monkeypatch, valor):
-    original = R.roll_d20
+    original = rng_mod.roll_d20
 
     def falso(rng, vantagem, desvantagem):
         origem = str(getattr(rng, "origem", ""))
@@ -26,7 +27,7 @@ def forcar_morte(monkeypatch, valor):
             return [valor], valor, "normal"
         return original(rng, vantagem, desvantagem)
 
-    monkeypatch.setattr(R, "roll_d20", falso)
+    no_motor(monkeypatch, "roll_d20", falso)
 
 
 async def _turno(client, headers, sid, texto="Tento me levantar."):

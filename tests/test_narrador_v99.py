@@ -462,9 +462,10 @@ def _caido(sucessos=0, falhas=0, estavel=False, **extra):
 def _salvaguarda(world, d20, monkeypatch):
     from test_bugs_v97 import _hero
 
-    from app.engine import resolve
+    from app.engine import acao_vida, resolve
 
-    monkeypatch.setattr(resolve, "_roll_d20_for", lambda sheet, rng, adv, dis: ([d20], d20, "normal"))
+    # A salvaguarda contra a morte rola em acao_vida desde a divisão do resolve.py.
+    monkeypatch.setattr(acao_vida, "_roll_d20_for", lambda sheet, rng, adv, dis: ([d20], d20, "normal"))
     return resolve.resolve_action(character=_hero(), world=world, action="Tento resistir.", intent={"tipo": "nenhum"},
                                   seed="v99-morte", mode="missao", profile="normal", abertura=False, now=0)
 
@@ -524,7 +525,7 @@ def test_narracao_fiel_ao_caido_passa():
 async def test_turno_com_1_sucesso_nao_narra_estabilizado_nem_se_o_narrador_insistir(tmp_path, monkeypatch):
     from test_ajustes_narrador import _Ao_vivo
 
-    from app.engine import resolve
+    from app.engine import acao_vida
 
     errada = "<narrativa>\nLia desperta, estabilizada, e se levanta devagar.\n</narrativa>\n<estado>\n{}\n</estado>"
     gateway = _Ao_vivo()
@@ -540,7 +541,7 @@ async def test_turno_com_1_sucesso_nao_narra_estabilizado_nem_se_o_narrador_insi
                       "morte": {"sucessos": 0, "falhas": 0, "estavel": False}})
         store.save_world(user.id, sid, mundo)
         gateway.narracoes = [errada, errada, errada]  # narra errado e insiste na reescrita
-        monkeypatch.setattr(resolve, "_roll_d20_for", lambda sheet, rng, adv, dis: ([13], 13, "normal"))
+        monkeypatch.setattr(acao_vida, "_roll_d20_for", lambda sheet, rng, adv, dis: ([13], 13, "normal"))
         r = await client.post(f"/api/sagas/{sid}/turnos", headers=headers, json={"texto": "Tento resistir."})
         assert r.status_code == 200, r.text
         corpo = r.json()
