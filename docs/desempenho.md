@@ -33,9 +33,29 @@ O Lighthouse estima 3,1 s de ganho tirando o que bloqueia a pintura, que está n
 
 Ele também acha cerca de 62 KB de CSS e 55 KB de JS que a primeira tela não usa.
 
+## Fontes fora do caminho da primeira pintura (Fase 4, V)
+
+O `<link>` do CSS das fontes do Google saiu do `<head>` do `index.html`, do `admin.html` e do `changelog.html`. Agora o `tema.js` insere esse link por script, e uma folha inserida assim não segura a pintura. O texto aparece na serifa de reserva (Georgia) e troca quando a fonte chega (`display=swap`). O `preconnect` continua no `<head>`.
+
+| | Antes | Depois |
+| --- | --- | --- |
+| Nota de desempenho do Lighthouse | 83 (79 a 84) | 85 (84 a 85) |
+| Primeira pintura (FCP) | 3,3 s | 3,3 s |
+| Maior pintura (LCP) | 4,1 s | 3,3 s |
+| O CSS das fontes na lista do que bloqueia | sim (cerca de 0,9 s) | não |
+
+Mesma medição de antes: Lighthouse 12.8.2, celular padrão, 3 rodadas e a mediana, com o servidor minificado.
+
+O que ainda aparece como bloqueio:
+- os 5 CSS do jogo;
+- o `tema.js`, que precisa rodar antes da pintura para o tema não piscar;
+- os scripts do fim do `<body>`.
+
+Pôr `defer` nesses scripts ajudaria, mas a tela de entrada poderia piscar antes do `app.js` decidir o que mostrar. Por isso fica para quando o `app.js` estiver livre.
+
 ## Próximos passos sugeridos
 
-- **Fontes:** hospedar as fontes no próprio servidor, só com os pesos usados e com `font-display: swap`, ou pré-carregar a principal. É o maior ganho previsto.
+- **Fontes:** o CSS delas já não bloqueia (Fase 4, V). Hospedar as fontes no próprio servidor, só com os pesos usados, ainda cortaria a ida ao Google.
 - **CSS:** a refatoração em uma camada de tokens (item P da Fase 3) deve tirar regras repetidas do `gravura.css` e do `ux.css`.
 - **JS sob demanda:** duelos, grupo, amigos e bestiário somam cerca de 28 KB gzip. Hoje o `app.js` chama esses módulos ao abrir o lobby, então tirá-los da primeira tela exige mexer no `app.js`. Isso fica para depois que a outra conversa terminar o HUD do turno.
 
