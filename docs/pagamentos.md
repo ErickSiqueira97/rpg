@@ -7,10 +7,10 @@ As decisões estão na auditoria: https://claude.ai/artifact/XNZ9ZKYZ5w1DifHv5Ww
 | 1 | Segurança das contas | **pronto** |
 | 2 | Base, sem gateway real | **pronto** |
 | 3 | Pix pelo Mercado Pago (Orders API) | **pronto**, em produção |
-| 4 | Estornos: reembolso, chargeback e MED, com dívida e bloqueio | a fazer |
+| 4 | Estornos: reembolso, chargeback e MED, com dívida e bloqueio | **pronto** |
 | 5 | Cartão à vista (Card Payment Brick) | **código pronto**; falta o teste no sandbox com cartões de teste |
 | 6 | Homologação e piloto | a fazer |
-| 7 | Painel administrativo web | a fazer |
+| 7 | Painel administrativo web | em parte: aba Pagamentos (revisão, estornos, dívidas e estorno à mão) |
 
 Até o passo 3, **as compras ficam desligadas** (`PAGAMENTOS_GATEWAY=desligado`, o padrão). As rotas respondem 503, e a Loja diz que a compra ainda não abriu.
 
@@ -114,7 +114,23 @@ Qualquer outra transição é registrada no histórico como "ignorada". É assim
    Isso cobre aviso perdido e jogador que fechou o navegador.
 6. A tela consulta `GET /api/diamantes/pedidos/{id}`. No máximo a cada 10 segundos isso também consulta o gateway.
 
-Até o passo 4, reembolso e contestação informados pelo gateway levam o pedido para **revisão**, sem mexer na carteira.
+Reembolso e contestação seguem o passo 4, abaixo.
+
+## Passo 4: estornos, dívida e bloqueio
+
+Quando o gateway informa `reembolsado` ou `em_contestacao` (chargeback no cartão, MED no Pix), `confirmar_pedido` muda o estado e, **na mesma transação** (`_estornar` em `app/pagamentos_store.py`):
+
+1. tira da conta os Diamantes do pedido, até o saldo (`compra:<pedido>:estorno:<n>`, `source_type = estorno`);
+2. o que o saldo não cobre vira **dívida** em `diamond_debts` (só inclusões; a dívida é a soma);
+3. tira os dias de Pro do pacote e o cosmético do Pacote Inicial;
+4. grava o estorno em `payment_reversals` (tipo, valor, Diamantes tirados, dívida criada).
+
+Só estorna pedido que creditou, e uma vez por ciclo: aviso repetido, ou `em_contestacao` seguido de `reembolsado`, não tira de novo.
+
+- **Bloqueio:** com dívida, a conta não cria pedido (`403 divida`) nem gasta Diamantes (`403 divida` nas compras da coleção). A aba Diamantes mostra o valor e desliga os botões.
+- **Quitação:** todo crédito de Diamantes (recompensa de missão, concessão do admin) abate a dívida antes de ficar no saldo (`_wallet_apply` → `_quitar_divida`).
+- **Contestação ganha** (`em_contestacao` → `aprovado`): cancela a dívida que o estorno criou e devolve o que foi tirado, inclusive o que já tinha sido pago com Diamantes ganhos; o Pro e o cosmético voltam (`payment_reversal_undos`).
+- **Estorno à mão:** painel ADM, aba Pagamentos (`POST /api/admin/pagamentos/{id}/estornar`, com motivo). Passa pela mesma função e fica no histórico do pedido com o nome do admin.
 
 ### Gateway
 
@@ -182,4 +198,4 @@ Trocar a conta (CPF agora, MEI depois) é só trocar as credenciais nas variáve
 - os 15 casos da auditoria com o gateway falso;
 - imutabilidade, valor divergente, limite diário e isolamento entre jogadores.
 
-Os casos 10 e 11 (reembolso e contestação) por enquanto só verificam que nada é creditado de novo. O estorno completo é o passo 4.
+`tests/test_pagamentos_estorno.py` cobre o passo 4: aprovado, gasto, estornado, dívida, bloqueio e quitado; saldo que cobre; contestação ganha e perdida; Pro e cosmético; pedido sem crédito; dívida imutável; o painel ADM.

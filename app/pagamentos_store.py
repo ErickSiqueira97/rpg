@@ -129,7 +129,39 @@ PAGAMENTOS_MIGRATIONS = {
     "pagamentos_v2": """
         ALTER TABLE users ADD COLUMN pro_ate INTEGER NOT NULL DEFAULT 0;
     """,
+    # Passo 4: dívida de Diamantes (estorno maior que o saldo) e a volta de uma contestação ganha.
+    # Só inclusões, como o livro-razão: a dívida da conta é a soma de ``amount``.
+    "pagamentos_v3": """
+        CREATE TABLE IF NOT EXISTS diamond_debts (
+            id TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL REFERENCES users(id),
+            order_id TEXT REFERENCES payment_orders(id),
+            amount INTEGER NOT NULL CHECK (amount <> 0),
+            kind TEXT NOT NULL CHECK (kind IN ('estorno', 'quitacao', 'devolucao')),
+            idempotency_key TEXT NOT NULL UNIQUE,
+            created_at INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_diamond_debts_user ON diamond_debts(user_id);
+        CREATE TABLE IF NOT EXISTS payment_reversal_undos (
+            id TEXT PRIMARY KEY,
+            reversal_id TEXT NOT NULL UNIQUE REFERENCES payment_reversals(id),
+            order_id TEXT NOT NULL REFERENCES payment_orders(id),
+            credit_tx_id TEXT REFERENCES wallet_transactions(id),
+            created_at INTEGER NOT NULL
+        );
+        CREATE TRIGGER IF NOT EXISTS diamond_debts_sem_update BEFORE UPDATE ON diamond_debts
+            BEGIN SELECT RAISE(ABORT, 'divida imutavel: lance um movimento de correcao'); END;
+        CREATE TRIGGER IF NOT EXISTS diamond_debts_sem_delete BEFORE DELETE ON diamond_debts
+            BEGIN SELECT RAISE(ABORT, 'divida imutavel: lance um movimento de correcao'); END;
+        CREATE TRIGGER IF NOT EXISTS reversal_undos_sem_update BEFORE UPDATE ON payment_reversal_undos
+            BEGIN SELECT RAISE(ABORT, 'devolucao de estorno imutavel'); END;
+        CREATE TRIGGER IF NOT EXISTS reversal_undos_sem_delete BEFORE DELETE ON payment_reversal_undos
+            BEGIN SELECT RAISE(ABORT, 'devolucao de estorno imutavel'); END;
+    """,
 }
+
+# Estados em que a compra foi desfeita pelo gateway: os Diamantes (e o que veio junto) saem da conta.
+ESTORNADOS = {"reembolsado", "em_contestacao"}
 
 CAMPOS_PEDIDO = ("id", "user_id", "package_id", "package_version", "diamonds", "price_base_cents", "fee_cents",
                  "total_cents", "fee_estimate_cents", "currency", "method", "status", "status_detail", "gateway",
@@ -267,6 +299,10 @@ class PagamentosStoreMixin:
                               note=f"transição ignorada: {atual} -> {novo}", snapshot=snapshot)
                 return {"ok": True, "mudou": False, "ignorado": True, "pedido": self._pedido(row)}
             credit_tx_id = row["credit_tx_id"]
+            if novo in ESTORNADOS and credit_tx_id and self._estorno_ativo(db, order_id) is None:
+                self._estornar(db, row, novo, now)
+            elif novo == "aprovado" and atual == "em_contestacao":
+                self._desfazer_estorno(db, row, now)  # contestação ganha: tudo volta
             if novo == "aprovado" and credito is not None and not credit_tx_id:
                 movimento = self._wallet_apply(
                     db, "conta", row["user_id"], "diamantes", int(row["diamonds"]),
@@ -291,6 +327,119 @@ class PagamentosStoreMixin:
             self._history(db, order_id, atual, novo, source, now, actor=actor, note=detail, snapshot=snapshot)
             return {"ok": True, "mudou": True, "pedido": self._pedido(db.execute("SELECT * FROM payment_orders WHERE id = ?",
                                                                                (order_id,)).fetchone())}
+
+    # ------------------------------------------------------------------ estornos (passo 4)
+    def _divida(self, db, user_id: str) -> int:
+        return int(db.execute("SELECT COALESCE(SUM(amount), 0) FROM diamond_debts WHERE user_id = ?", (user_id,)).fetchone()[0])
+
+    def divida_diamantes(self, user_id: str) -> int:
+        """Diamantes que a conta deve por estorno. Com dívida, não compra pacote nem gasta Diamantes."""
+        with self._lock:
+            return self._divida(self._db, user_id)
+
+    def _registrar_divida(self, db, user_id: str, order_id: str | None, amount: int, kind: str, key: str, now: int) -> None:
+        db.execute("""INSERT OR IGNORE INTO diamond_debts (id, user_id, order_id, amount, kind, idempotency_key, created_at)
+                      VALUES (?,?,?,?,?,?,?)""", (str(uuid.uuid4()), user_id, order_id, int(amount), kind, key, now))
+
+    def _quitar_divida(self, db, user_id: str, saldo: int, key: str, now: int) -> int:
+        """Crédito de Diamantes entrou: abate a dívida antes de o saldo ficar livre. Devolve o saldo final."""
+        divida = self._divida(db, user_id)
+        pagar = min(int(saldo), divida)
+        if pagar <= 0:
+            return saldo
+        movido = self._wallet_apply(db, "conta", user_id, "diamantes", -pagar, reason="Quitação de dívida de estorno",
+                                    source_type="divida", source_id=user_id, key=f"{key}:divida", now=now)
+        self._registrar_divida(db, user_id, None, -pagar, "quitacao", f"divida:{key}", now)
+        return movido["saldo"]
+
+    def _estorno_ativo(self, db, order_id: str):
+        return db.execute(
+            """SELECT r.* FROM payment_reversals r LEFT JOIN payment_reversal_undos u ON u.reversal_id = r.id
+               WHERE r.order_id = ? AND u.id IS NULL ORDER BY r.created_at DESC, r.rowid DESC LIMIT 1""",
+            (order_id,)).fetchone()
+
+    def _estornar(self, db, row, novo: str, now: int) -> None:
+        """Reembolso, chargeback ou MED: tira os Diamantes do pedido (o que o saldo cobre) e o resto vira dívida.
+        O Pro e o cosmético que vieram no pacote saem junto. Mesma transação do novo estado do pedido."""
+        from app.pagamentos import entrega
+
+        order_id, user_id, diamantes = row["id"], row["user_id"], int(row["diamonds"])
+        n = int(db.execute("SELECT COUNT(*) FROM payment_reversals WHERE order_id = ?", (order_id,)).fetchone()[0])
+        saldo = self._balance(db, "conta", user_id, "diamantes", now)
+        debito = min(max(saldo, 0), diamantes)
+        tx_id = None
+        if debito > 0:
+            movido = self._wallet_apply(db, "conta", user_id, "diamantes", -debito, reason=f"Estorno da compra de {diamantes} Diamantes",
+                                        source_type="estorno", source_id=order_id, key=f"compra:{order_id}:estorno:{n}", now=now)
+            tx_id = movido["transacao"]["id"]
+        divida = diamantes - debito
+        if divida > 0:
+            self._registrar_divida(db, user_id, order_id, divida, "estorno", f"divida:{order_id}:estorno:{n}", now)
+        tipo = "reembolso" if novo == "reembolsado" else ("med" if row["method"] == "pix" else "chargeback")
+        db.execute(
+            """INSERT INTO payment_reversals (id, order_id, kind, gateway, gateway_ref, amount_cents, diamonds_reverted,
+               diamonds_debt, reversal_tx_id, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)""",
+            (str(uuid.uuid4()), order_id, tipo, row["gateway"], f"{order_id}:{n}", int(row["paid_cents"] or row["total_cents"]),
+             debito, divida, tx_id, now))
+        extra = entrega(row["package_id"])
+        if extra["pro_dias"]:
+            db.execute("UPDATE users SET pro_ate = MAX(0, COALESCE(pro_ate, 0) - ?) WHERE id = ?", (extra["pro_dias"] * 86400, user_id))
+        if extra["cosmetico"]:
+            db.execute("DELETE FROM account_cosmetics WHERE user_id = ? AND item_id = ? AND source = ?",
+                       (user_id, extra["cosmetico"], f"compra:{order_id}"))
+
+    def _desfazer_estorno(self, db, row, now: int) -> None:
+        """Contestação decidida a favor do jogo: devolve o que o estorno tirou e cancela a dívida que ele criou."""
+        from app.pagamentos import entrega
+
+        estorno = self._estorno_ativo(db, row["id"])
+        if estorno is None:
+            return
+        order_id, user_id = row["id"], row["user_id"]
+        n = int(db.execute("SELECT COUNT(*) FROM payment_reversal_undos WHERE order_id = ?", (order_id,)).fetchone()[0])
+        cancelar = min(self._divida(db, user_id), int(estorno["diamonds_debt"]))
+        if cancelar > 0:
+            self._registrar_divida(db, user_id, order_id, -cancelar, "devolucao", f"divida:{order_id}:devolucao:{n}", now)
+        # A parte da dívida que já tinha sido paga com Diamantes ganhos jogando também volta.
+        devolver = int(estorno["diamonds_reverted"]) + int(estorno["diamonds_debt"]) - cancelar
+        tx_id = None
+        if devolver > 0:
+            movido = self._wallet_apply(db, "conta", user_id, "diamantes", devolver, reason="Contestação encerrada: compra mantida",
+                                        source_type="estorno_devolucao", source_id=order_id, key=f"compra:{order_id}:devolucao:{n}", now=now)
+            tx_id = movido["transacao"]["id"]
+        db.execute("INSERT INTO payment_reversal_undos (id, reversal_id, order_id, credit_tx_id, created_at) VALUES (?,?,?,?,?)",
+                   (str(uuid.uuid4()), estorno["id"], order_id, tx_id, now))
+        extra = entrega(row["package_id"])
+        if extra["pro_dias"]:
+            db.execute("UPDATE users SET pro_ate = MAX(COALESCE(pro_ate, 0), ?) + ? WHERE id = ?",
+                       (now, extra["pro_dias"] * 86400, user_id))
+        if extra["cosmetico"]:
+            db.execute("INSERT OR IGNORE INTO account_cosmetics (user_id, item_id, acquired_at, source) VALUES (?, ?, ?, ?)",
+                       (user_id, extra["cosmetico"], now, f"compra:{order_id}"))
+
+    def payment_reversals_list(self, limite: int = 50) -> list[dict]:
+        with self._lock:
+            rows = self._db.execute(
+                """SELECT r.*, o.user_id, u.username, (SELECT 1 FROM payment_reversal_undos d WHERE d.reversal_id = r.id) AS desfeito
+                   FROM payment_reversals r JOIN payment_orders o ON o.id = r.order_id JOIN users u ON u.id = o.user_id
+                   ORDER BY r.created_at DESC, r.rowid DESC LIMIT ?""", (limite,)).fetchall()
+        return [{"pedido": r["order_id"], "usuario": r["username"], "tipo": r["kind"], "valorCents": r["amount_cents"],
+                 "diamantesTirados": r["diamonds_reverted"], "divida": r["diamonds_debt"], "desfeito": bool(r["desfeito"]),
+                 "quando": r["created_at"]} for r in rows]
+
+    def payment_orders_review(self, limite: int = 50) -> list[dict]:
+        with self._lock:
+            rows = self._db.execute(
+                """SELECT o.*, u.username FROM payment_orders o JOIN users u ON u.id = o.user_id
+                   WHERE o.status IN ('revisao', 'em_contestacao') ORDER BY o.updated_at DESC LIMIT ?""", (limite,)).fetchall()
+        return [{**self._pedido(r), "usuario": r["username"]} for r in rows]
+
+    def debtors(self, limite: int = 50) -> list[dict]:
+        with self._lock:
+            rows = self._db.execute(
+                """SELECT u.username, SUM(d.amount) AS divida FROM diamond_debts d JOIN users u ON u.id = d.user_id
+                   GROUP BY d.user_id HAVING SUM(d.amount) > 0 ORDER BY divida DESC LIMIT ?""", (limite,)).fetchall()
+        return [{"usuario": r["username"], "divida": int(r["divida"])} for r in rows]
 
     # ------------------------------------------------------------------ avisos do gateway
     def payment_event_record(self, gateway: str, *, request_id: str, topic: str, action: str, resource_id: str,

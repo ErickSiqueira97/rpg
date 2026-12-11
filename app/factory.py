@@ -385,7 +385,9 @@ def create_app(
         quem = store.user_by_token(_token(request) or "") if _token(request) else None
         return {
             "conta": ({"proAte": quem.pro_ate if quem.pro_ate > clock() else 0,
-                       "inicialComprado": store.payment_package_taken(quem.id, "inicial")} if quem else None),
+                       "inicialComprado": store.payment_package_taken(quem.id, "inicial"),
+                       # Dívida de estorno: a Loja avisa e não deixa comprar nem gastar Diamantes até quitar.
+                       "dividaDiamantes": store.divida_diamantes(quem.id)} if quem else None),
             "pacotes": pacotes_publicos(),
             "metodos": [{"id": mid, "nome": nome} for mid, nome in METODOS.items()],
             "aviso": "Pix ou cartão à vista, sem acréscimo.",
@@ -841,7 +843,7 @@ def create_app(
         try:
             gastar_diamantes(store, user.id, item_id, "mesa:" + user.id + ":" + chave, clock())
         except WalletError as exc:
-            return _erro(409 if exc.code == "saldo" else 400, exc.code, exc.message)
+            return _erro({"saldo": 409, "divida": 403}.get(exc.code, 400), exc.code, exc.message)
         return vitrine_mesa(store.user_prefs(user.id), store.owned_cosmetics(user.id),
                             store.wallet_balance("conta", user.id, "diamantes", clock()))
 
@@ -865,8 +867,11 @@ def create_app(
         if faltam:
             if store.wallet_balance("conta", user.id, "diamantes", clock()) < preco:
                 return _erro(409, "saldo", "Diamantes insuficientes para este conjunto.")
-            resultado = store.buy_cosmetic_bundle(user.id, conjunto_id, faltam, preco, CONJUNTOS_COSMETICOS[conjunto_id]["nome"],
-                                                  "conjunto:" + user.id + ":" + chave, clock())
+            try:
+                resultado = store.buy_cosmetic_bundle(user.id, conjunto_id, faltam, preco, CONJUNTOS_COSMETICOS[conjunto_id]["nome"],
+                                                      "conjunto:" + user.id + ":" + chave, clock())
+            except WalletError as exc:
+                return _erro({"saldo": 409, "divida": 403}.get(exc.code, 400), exc.code, exc.message)
             if not resultado["ok"]:
                 return _erro(409, "repetida", "Esse pedido já foi usado.")
         return vitrine_mesa(store.user_prefs(user.id), store.owned_cosmetics(user.id),

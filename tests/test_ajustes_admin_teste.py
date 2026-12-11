@@ -91,7 +91,8 @@ def test_admin_nao_ganhou_rota_de_apagar_banir_ou_editar():
     rotas = [(r.path, sorted(r.methods or [])) for r in app.routes if getattr(r, "path", "").startswith("/api/admin")]
     escritas = [path for path, metodos in rotas if set(metodos) - {"GET", "HEAD"}]
     # /narrador/testar é POST, mas não grava nada no banco: só faz 1 chamada mínima a cada provedor.
-    assert all(path.endswith(("/status", "/resetar-vida", "/resetar-vida-presos", "/teste", "/narrador/testar"))
+    # /pagamentos/{id}/estornar passa pela confirmação única dos pagamentos e fica no histórico do pedido.
+    assert all(path.endswith(("/status", "/resetar-vida", "/resetar-vida-presos", "/teste", "/narrador/testar", "/estornar"))
                for path in escritas), escritas
     assert not any("DELETE" in metodos or "PUT" in metodos or "PATCH" in metodos for _p, metodos in rotas)
     app.state.store.close()
