@@ -653,21 +653,161 @@ def sincronizar(world: dict) -> None:
 # --------------------------------------------------------------------------- depois da ação
 
 
+def _sem_atores(world: dict, intent: dict, folded: str, g: str) -> dict:
+    """Sem NPC da missão: esconder-se continua valendo (vantagem no próximo ataque, 5e)."""
+    if g and str(intent.get("pericia") or "") == "furtividade":
+        _set_furtivo(world, escondido=g in {"sucesso", "critico"})
+    elif not re.search(PADROES["furtivo"], folded):
+        _set_furtivo(world, escondido=False, posicaoFavoravel=False)
+    return {"linhas": [], "narrador": [], "grau": g}
+
+
+def _metodo_furtivo(world: dict, alvo: dict, contexto: dict, roll: dict, g: str, situacao: dict,
+                    estimulos: dict[str, str], linhas: list[str]) -> None:
+    """Esgueirar-se ou seguir o NPC: cada grau do teste muda o que ele percebe."""
+    metodo = contexto.get("metodo")
+    alvo["tentativasFurtivas"] = int(alvo.get("tentativasFurtivas") or 0) + 1
+    margem = int(roll.get("margem") or 0)
+    if g in {"sucesso", "critico"}:
+        _set_furtivo(world, escondido=True, posicaoFavoravel=g == "critico" or bool(situacao["posicaoFavoravel"]))
+        alvo["investigando"] = False
+        # Ele perde você de vista. Quem já ouviu algo continua com a pulga atrás da orelha.
+        alvo["percebe"] = "nada" if alvo.get("estado") == "normal" else min(
+            str(alvo.get("percebe") or "nada"), "ruido", key=_nivel)
+        linhas.append("🤫 Você segue sem ser notado." if g == "sucesso" else "🤫 Sem ser notado, você chega a uma posição favorável.")
+        if metodo == "seguir" and contexto.get("pista"):
+            _liberar_pista(world, alvo, contexto["pista"], linhas)
+    elif g == "parcial":
+        _set_furtivo(world, escondido=True)
+        _perceber_tentativa(alvo, "ruido")
+        estimulos[alvo["id"]] = "ruido"
+        _aplicar_estimulo(alvo, "ruido", 2)
+        linhas.append("👂 Você chega aonde queria, mas um ruído seu ecoa.")
+    elif g == "desastre":
+        _set_furtivo(world, escondido=False, posicaoFavoravel=False)
+        _perceber_tentativa(alvo, "presenca")
+        estimulos[alvo["id"]] = "ruido_forte"
+        _aplicar_estimulo(alvo, "ruido", 4)
+        linhas.append("⚠️ Algo cai com estrondo perto de você. O barulho ecoa.")
+    else:
+        nivel = "movimento" if margem >= -7 else "presenca"
+        _set_furtivo(world, escondido=nivel == "movimento", posicaoFavoravel=False)
+        _perceber_tentativa(alvo, nivel)
+        estimulos[alvo["id"]] = "ruido"
+        _aplicar_estimulo(alvo, "ruido", 3 if nivel == "movimento" else 4)
+        linhas.append("👂 Seu movimento não passa em branco." if nivel == "movimento" else "👂 Você foi notado, ainda que não saibam bem onde você está.")
+
+
+def _metodo_distrair(alvo: dict, g: str, estimulos: dict[str, str], linhas: list[str]) -> None:
+    """Distrair o NPC: sucesso tira a atenção dele de você; falha o deixa mais atento."""
+    if g in {"sucesso", "critico"}:
+        alvo["distraido"] = 2
+        alvo["investigando"] = False
+        _aplicar_estimulo(alvo, "ruido", 1)
+        linhas.append("🎯 A distração funciona: a atenção vai para longe de você.")
+    else:
+        estimulos[alvo["id"]] = "ruido"
+        _aplicar_estimulo(alvo, "ruido", 2 if g != "desastre" else 4)
+        linhas.append("🎯 A distração não convence; agora há alguém mais atento.")
+
+
+def _investigar_parcial_ou_desastre(alvo: dict, metodo: str, pista_id, g: str, vendo: bool,
+                                    estimulos: dict[str, str], linhas: list[str]) -> None:
+    """O preço de investigar: parcial chama a atenção, desastre dificulta a pista e expõe."""
+    if g == "parcial":
+        # Encontra, mas chama a atenção (se o NPC está vendo ou é com ele a conversa).
+        if vendo or metodo == "conversar":
+            _aplicar_estimulo(alvo, "suspeita", 2)
+            estimulos.setdefault(alvo["id"], "suspeita")
+            linhas.append(f"👁 {_nome(alvo)[:1].upper() + _nome(alvo)[1:]} reparou no seu interesse.")
+        else:
+            _subir_percepcao(alvo, "ruido")
+            _aplicar_estimulo(alvo, "ruido", 2)
+            estimulos.setdefault(alvo["id"], "ruido")
+    elif g == "desastre":
+        if pista_id:
+            for p in alvo.get("pistas") or []:
+                if p.get("id") == pista_id:
+                    p["ajusteCd"] = int(p.get("ajusteCd") or 0) + 2  # a oportunidade ficou mais difícil
+        if vendo or metodo == "conversar":
+            _aplicar_estimulo(alvo, "suspeita", 3)
+            estimulos.setdefault(alvo["id"], "suspeita")
+            linhas.append("⚠️ Você foi visto bisbilhotando.")
+        else:
+            linhas.append("⚠️ Você perde tempo e deixa rastros; nada de novo desta vez.")
+    elif g == "falha" and metodo == "conversar":
+        _aplicar_estimulo(alvo, "suspeita", 1)
+
+
+def _metodo_investigar(world: dict, alvo: dict, contexto: dict, g: str, vendo: bool,
+                       estimulos: dict[str, str], linhas: list[str], notas: list[str]) -> None:
+    """Investigar, observar, olhar os arredores ou conversar: libera pistas e pode chamar a atenção."""
+    metodo = contexto.get("metodo")
+    pista_id = contexto.get("pista")
+    if pista_id and g in {"sucesso", "critico", "parcial"}:
+        _liberar_pista(world, alvo, pista_id, linhas)
+        if g == "critico":
+            extra = next((p for p in alvo.get("pistas") or [] if not p.get("revelada") and p.get("metodo") != "seguir"), None)
+            if extra:
+                _liberar_pista(world, alvo, extra["id"], linhas)
+    _investigar_parcial_ou_desastre(alvo, metodo, pista_id, g, vendo, estimulos, linhas)
+    if metodo == "conversar":
+        estado = str(alvo.get("estado") or "normal")
+        conversa = (_perfil(alvo).get("conversa") or {}).get(estado, "")
+        if conversa:
+            notas.append(f"{_nome(alvo)} na conversa: {conversa}. Não confessa a própria identidade.")
+    if contexto.get("semPista"):
+        notas.append(f"Sobre {_nome(alvo)}: nada de novo por esse caminho; mostre só ambiente, sem revelar segredo.")
+
+
+def _reacao_do_ator(world: dict, ator: dict, alvo, *, intent: dict, folded: str, contexto: dict | None,
+                    tipo_acao: str, seed: str, estimulos: dict[str, str], linhas: list[str]) -> None:
+    """Um NPC em cena reage à ação: ameaça, encontrar quem não se escondeu, ou esfriar a suspeita."""
+    enemy = _inimigo(world, ator)
+    if enemy is not None and (int(enemy.get("vida") or 0) <= 0 or enemy.get("rendido") or enemy.get("superado")):
+        return  # caiu, se rendeu ou deixou de ser obstáculo: não reage mais
+    # Violência diante do NPC, ou acusação/intimidação com evidência: ameaça concreta.
+    tem_prova = ator.get("revelado") or any(p.get("revelada") for p in ator.get("pistas") or [])
+    acusou = bool(re.search(PADROES["acusar"], folded)) and tem_prova
+    intimidou = str(intent.get("pericia") or "") == "intimidacao" and ator is alvo and tem_prova
+    if tipo_acao == "ataque" or acusou or intimidou:
+        _aplicar_estimulo(ator, "ameaca", 10)
+        ator["percebe"] = "localizado"
+        estimulos.setdefault(ator["id"], "ameaca")
+    # Quem foi conferir o barulho encontra quem não se escondeu de novo.
+    if ator.get("investigando") and ator["id"] not in estimulos and (contexto is None or contexto.get("metodo") not in {"furtivo", "seguir"}):
+        ator["investigando"] = False
+        ator["percebe"] = "localizado"
+        _set_furtivo(world, escondido=False, posicaoFavoravel=False)
+        _aplicar_estimulo(ator, "suspeita", 2)
+        estimulos[ator["id"]] = "encontrou"
+        linhas.append(f"👁 {_nome(ator)[:1].upper() + _nome(ator)[1:]} encontra você.")
+    if ator["id"] in estimulos:
+        reagir(world, ator, seed, estimulo=estimulos[ator["id"]], linhas=linhas)
+        return
+    # Sem estímulo: a suspeita esfria devagar (um ponto a cada dois turnos quietos).
+    ator["turnosQuietos"] = int(ator.get("turnosQuietos") or 0) + 1
+    if not ator.get("ameaca") and ator["turnosQuietos"] % 2 == 0 and int(ator.get("suspeita") or 0) > 0:
+        ator["suspeita"] = int(ator["suspeita"]) - 1
+        if ator.get("estado") in {"desconfiado", "alerta"}:
+            ator["estado"] = _novo_estado(ator)
+    if int(ator.get("distraido") or 0) > 0:
+        ator["distraido"] = int(ator["distraido"]) - 1
+
+
 def depois_da_acao(world: dict, *, intent: dict, folded: str, roll: dict | None, contexto: dict | None,
                    tipo_acao: str, seed: str) -> dict:
-    """Aplica investigação, furtividade e as reações dos NPCs. Devolve linhas visíveis e notas ao narrador."""
+    """Aplica investigação, furtividade e as reações dos NPCs. Devolve linhas visíveis e notas ao narrador.
+
+    N2: era uma função só, de complexidade 42; cada método de abordagem e a reação de cada NPC viraram etapas.
+    """
     linhas: list[str] = []
     notas: list[str] = []
     if world.get("pvp"):
         return {"linhas": linhas, "narrador": notas}
     g = grau(roll) if roll and roll.get("tipo") == "teste" else ""
     if not tem_atores(world):
-        # Sem NPC da missão: esconder-se continua valendo (vantagem no próximo ataque, 5e).
-        if g and str(intent.get("pericia") or "") == "furtividade":
-            _set_furtivo(world, escondido=g in {"sucesso", "critico"})
-        elif not re.search(PADROES["furtivo"], folded):
-            _set_furtivo(world, escondido=False, posicaoFavoravel=False)
-        return {"linhas": linhas, "narrador": notas, "grau": g}
+        return _sem_atores(world, intent, folded, g)
     alvo = next((a for a in atores(world) if contexto and a["id"] == contexto.get("ator")), None)
     estimulos: dict[str, str] = {}
     situacao = furtivo(world)
@@ -676,84 +816,11 @@ def depois_da_acao(world: dict, *, intent: dict, folded: str, roll: dict | None,
         metodo = contexto.get("metodo")
         vendo = not situacao["escondido"]  # o NPC vê o protagonista agindo
         if metodo in {"furtivo", "seguir"}:
-            alvo["tentativasFurtivas"] = int(alvo.get("tentativasFurtivas") or 0) + 1
-            margem = int(roll.get("margem") or 0)
-            if g in {"sucesso", "critico"}:
-                _set_furtivo(world, escondido=True, posicaoFavoravel=g == "critico" or bool(situacao["posicaoFavoravel"]))
-                alvo["investigando"] = False
-                # Ele perde você de vista. Quem já ouviu algo continua com a pulga atrás da orelha.
-                alvo["percebe"] = "nada" if alvo.get("estado") == "normal" else min(
-                    str(alvo.get("percebe") or "nada"), "ruido", key=_nivel)
-                linhas.append("🤫 Você segue sem ser notado." if g == "sucesso" else "🤫 Sem ser notado, você chega a uma posição favorável.")
-                if metodo == "seguir" and contexto.get("pista"):
-                    _liberar_pista(world, alvo, contexto["pista"], linhas)
-            elif g == "parcial":
-                _set_furtivo(world, escondido=True)
-                _perceber_tentativa(alvo, "ruido")
-                estimulos[alvo["id"]] = "ruido"
-                _aplicar_estimulo(alvo, "ruido", 2)
-                linhas.append("👂 Você chega aonde queria, mas um ruído seu ecoa.")
-            elif g == "desastre":
-                _set_furtivo(world, escondido=False, posicaoFavoravel=False)
-                _perceber_tentativa(alvo, "presenca")
-                estimulos[alvo["id"]] = "ruido_forte"
-                _aplicar_estimulo(alvo, "ruido", 4)
-                linhas.append("⚠️ Algo cai com estrondo perto de você. O barulho ecoa.")
-            else:
-                nivel = "movimento" if margem >= -7 else "presenca"
-                _set_furtivo(world, escondido=nivel == "movimento", posicaoFavoravel=False)
-                _perceber_tentativa(alvo, nivel)
-                estimulos[alvo["id"]] = "ruido"
-                _aplicar_estimulo(alvo, "ruido", 3 if nivel == "movimento" else 4)
-                linhas.append("👂 Seu movimento não passa em branco." if nivel == "movimento" else "👂 Você foi notado, ainda que não saibam bem onde você está.")
+            _metodo_furtivo(world, alvo, contexto, roll, g, situacao, estimulos, linhas)
         elif metodo == "distrair":
-            if g in {"sucesso", "critico"}:
-                alvo["distraido"] = 2
-                alvo["investigando"] = False
-                _aplicar_estimulo(alvo, "ruido", 1)
-                linhas.append("🎯 A distração funciona: a atenção vai para longe de você.")
-            else:
-                estimulos[alvo["id"]] = "ruido"
-                _aplicar_estimulo(alvo, "ruido", 2 if g != "desastre" else 4)
-                linhas.append("🎯 A distração não convence; agora há alguém mais atento.")
+            _metodo_distrair(alvo, g, estimulos, linhas)
         elif metodo in {"investigar", "observar", "arredores", "conversar"}:
-            pista_id = contexto.get("pista")
-            if pista_id and g in {"sucesso", "critico", "parcial"}:
-                _liberar_pista(world, alvo, pista_id, linhas)
-                if g == "critico":
-                    extra = next((p for p in alvo.get("pistas") or [] if not p.get("revelada") and p.get("metodo") != "seguir"), None)
-                    if extra:
-                        _liberar_pista(world, alvo, extra["id"], linhas)
-            if g == "parcial":
-                # Encontra, mas chama a atenção (se o NPC está vendo ou é com ele a conversa).
-                if vendo or metodo == "conversar":
-                    _aplicar_estimulo(alvo, "suspeita", 2)
-                    estimulos.setdefault(alvo["id"], "suspeita")
-                    linhas.append(f"👁 {_nome(alvo)[:1].upper() + _nome(alvo)[1:]} reparou no seu interesse.")
-                else:
-                    _subir_percepcao(alvo, "ruido")
-                    _aplicar_estimulo(alvo, "ruido", 2)
-                    estimulos.setdefault(alvo["id"], "ruido")
-            elif g == "desastre":
-                if pista_id:
-                    for p in alvo.get("pistas") or []:
-                        if p.get("id") == pista_id:
-                            p["ajusteCd"] = int(p.get("ajusteCd") or 0) + 2  # a oportunidade ficou mais difícil
-                if vendo or metodo == "conversar":
-                    _aplicar_estimulo(alvo, "suspeita", 3)
-                    estimulos.setdefault(alvo["id"], "suspeita")
-                    linhas.append("⚠️ Você foi visto bisbilhotando.")
-                else:
-                    linhas.append("⚠️ Você perde tempo e deixa rastros; nada de novo desta vez.")
-            elif g == "falha" and metodo == "conversar":
-                _aplicar_estimulo(alvo, "suspeita", 1)
-            if metodo == "conversar":
-                estado = str(alvo.get("estado") or "normal")
-                conversa = (_perfil(alvo).get("conversa") or {}).get(estado, "")
-                if conversa:
-                    notas.append(f"{_nome(alvo)} na conversa: {conversa}. Não confessa a própria identidade.")
-            if contexto.get("semPista"):
-                notas.append(f"Sobre {_nome(alvo)}: nada de novo por esse caminho; mostre só ambiente, sem revelar segredo.")
+            _metodo_investigar(world, alvo, contexto, g, vendo, estimulos, linhas, notas)
 
     # Falar com alguém (ou acusá-lo) sai do esconderijo.
     if situacao["escondido"] and ({"conversar", "acusar"} & abordagens(folded, intent)):
@@ -765,36 +832,8 @@ def depois_da_acao(world: dict, *, intent: dict, folded: str, roll: dict | None,
     for ator in atores(world):
         if not em_cena(ator, world, folded) or ator.get("fugiu"):
             continue
-        enemy = _inimigo(world, ator)
-        if enemy is not None and (int(enemy.get("vida") or 0) <= 0 or enemy.get("rendido") or enemy.get("superado")):
-            continue  # caiu, se rendeu ou deixou de ser obstáculo: não reage mais
-        # Violência diante do NPC, ou acusação/intimidação com evidência: ameaça concreta.
-        tem_prova = ator.get("revelado") or any(p.get("revelada") for p in ator.get("pistas") or [])
-        acusou = bool(re.search(PADROES["acusar"], folded)) and tem_prova
-        intimidou = str(intent.get("pericia") or "") == "intimidacao" and ator is alvo and tem_prova
-        if tipo_acao == "ataque" or acusou or intimidou:
-            _aplicar_estimulo(ator, "ameaca", 10)
-            ator["percebe"] = "localizado"
-            estimulos.setdefault(ator["id"], "ameaca")
-        # Quem foi conferir o barulho encontra quem não se escondeu de novo.
-        if ator.get("investigando") and ator["id"] not in estimulos and (contexto is None or contexto.get("metodo") not in {"furtivo", "seguir"}):
-            ator["investigando"] = False
-            ator["percebe"] = "localizado"
-            _set_furtivo(world, escondido=False, posicaoFavoravel=False)
-            _aplicar_estimulo(ator, "suspeita", 2)
-            estimulos[ator["id"]] = "encontrou"
-            linhas.append(f"👁 {_nome(ator)[:1].upper() + _nome(ator)[1:]} encontra você.")
-        if ator["id"] in estimulos:
-            reagir(world, ator, seed, estimulo=estimulos[ator["id"]], linhas=linhas)
-        else:
-            # Sem estímulo: a suspeita esfria devagar (um ponto a cada dois turnos quietos).
-            ator["turnosQuietos"] = int(ator.get("turnosQuietos") or 0) + 1
-            if not ator.get("ameaca") and ator["turnosQuietos"] % 2 == 0 and int(ator.get("suspeita") or 0) > 0:
-                ator["suspeita"] = int(ator["suspeita"]) - 1
-                if ator.get("estado") in {"desconfiado", "alerta"}:
-                    ator["estado"] = _novo_estado(ator)
-            if int(ator.get("distraido") or 0) > 0:
-                ator["distraido"] = int(ator["distraido"]) - 1
+        _reacao_do_ator(world, ator, alvo, intent=intent, folded=folded, contexto=contexto,
+                        tipo_acao=tipo_acao, seed=seed, estimulos=estimulos, linhas=linhas)
     sincronizar(world)
     for ator in atores(world):
         if em_cena(ator, world) or ator.get("fugiu"):
