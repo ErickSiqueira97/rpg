@@ -130,3 +130,20 @@ def test_index_sem_script_nem_estilo_inline():
     assert not re.search(r"<script(?![^>]*\bsrc=)[^>]*>", html)
     assert " style=\"" not in html and "<style" not in html
     assert not re.search(r"\son[a-z]+=\"", html)
+
+
+def test_paginas_e_scripts_sem_estilo_ou_script_que_o_csp_bloquearia():
+    """O CSP não libera 'unsafe-inline': nenhuma página servida tem <style>, script embutido ou style=,
+    e nenhum script escreve o atributo style como texto (a CSSOM, el.style.x, é permitida)."""
+    import re
+    from pathlib import Path
+
+    for nome in ("index.html", "admin.html", "changelog.html"):
+        html = Path("static", nome).read_text(encoding="utf-8")
+        assert "<style" not in html and ' style="' not in html, nome
+        assert not re.search(r"<script(?![^>]*\bsrc=)[^>]*>", html), nome
+    for js in Path("static").rglob("*.js"):
+        if "vendor" in js.parts:
+            continue
+        texto = js.read_text(encoding="utf-8")
+        assert 'setAttribute("style"' not in texto and "setAttribute('style'" not in texto, js
