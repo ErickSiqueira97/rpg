@@ -160,7 +160,7 @@ Meta: nenhum arquivo de código com mais de 1.200 linhas (fora `llm.py`, `grupo.
 - [x] J: tentativas de login e cadastros por IP na tabela `tentativas_acesso` (`app/seguranca.py`), valendo depois de um reinício — PR #152.
 - [x] K: `factory.py` dividido por assunto (2.917 para 354 linhas): `rotas_comum`, `rotas_conta`, `rotas_personagens`, `rotas_sagas`, `rotas_loja` e `rotas_mesa`; a rota do turno ficou no `factory.py` — PRs #153, #154, #155, #156 e #157.
 - [x] L: `engine/resolve.py` dividido (3.703 para 639 linhas) em `acao_comum`, `acao_vida`, `acao_testes`, `acao_inimigos`, `acao_ataque`, `acao_tecnicas` e `acao_fontes`, sem import circular e com os mesmos nomes exportados; nos testes, `no_motor()` troca o dado em todas as partes — PR #158.
-- [ ] M: `db.py` e `story.py` abaixo de 1.200 linhas.
+- [x] M: `db.py` (1.916 para 1.142 linhas: `carteira_store`, `acervo_store`, `combate_store` e `db_esquema`, com o esquema conferido igual) e `story.py` (1.244 para 1.107: `story_progresso`) — PR #159.
 - [ ] N: C901 no ruff (lista de exceções que só diminui) e mypy no CI para `app/engine/`.
 - [ ] O: JS e CSS minificados na subida, duelos, grupo, amigos e bestiário sob demanda, Lighthouse em `docs/desempenho.md`.
 - [ ] P: CSS numa camada só de tokens (`gravura.css`, `ux.css`).
