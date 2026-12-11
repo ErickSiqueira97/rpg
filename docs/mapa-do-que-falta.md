@@ -172,7 +172,7 @@ Meta: nenhum arquivo de código com mais de 1.200 linhas (fora `llm.py`, `grupo.
 ### 5m. Plano de melhoria de 11/12: Fase 4 (conteúdo e acabamento), um PR por item
 Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de referência, narrador) nem gasta IA real.
 - [x] R: balanceamento por rank no CI (`scripts/balanceamento.py`): cada classe contra as outras 14 e cada raça contra o humano, no nível típico de cada rank, com taxa de vitória e dano por rodada no resumo do CI; sementes fixas e catraca em `docs/balanceamento.json` (falha se uma taxa se afastar de 50% mais de 3 pontos). Achado: na arena de treino (só arma, sem técnicas) o espadachim vence 99% no rank S e o grimorista 4%; 66 combinações fora de 35–65% — PR #164.
-- [ ] S: testes de tela no CI com Playwright em 375 e 1280 px (login, heróis, mesa, loja, duelos).
+- [x] S: testes de tela no CI (job `testes de tela`, `scripts/ux/checar-ci.mjs`): Playwright em 375 e 1280 px, claro e escuro, com o servidor em modo falso; login, Heróis, Mochila, Saga, Duelos, Loja e a mesa falham com erro de JavaScript, rolagem para o lado ou tela que não aparece; as capturas ficam como artefato do CI por 7 dias — PR #165.
 - [ ] T: duelo jogado ao vivo com duas contas, consertando o que aparecer.
 - [ ] U: N2, as funções mais complexas do motor, uma por PR.
 - [ ] V: fontes do Google sem bloquear a primeira pintura (só o `index.html`).
