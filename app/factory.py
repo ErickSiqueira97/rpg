@@ -17,17 +17,13 @@ from fastapi.staticfiles import StaticFiles
 from starlette.datastructures import MutableHeaders
 from starlette.middleware.gzip import GZipMiddleware
 
-from app.portraits import FILE_NAME as PORTRAIT_FILE
-from app.portraits import MAX_BYTES as PORTRAIT_MAX_BYTES
-from app.portraits import MEDIA_TYPES as PORTRAIT_MEDIA
-from app.portraits import gallery_portrait, is_gallery_id, portraits_dir, remove_upload, save_upload
 
 from app.anilist import AniListError, search_characters
 from app.billing import ACTIVATED, CANCELED, WEBHOOK_CONTRACT, apply_billing_event
 from app.admin import instalar_rotas_admin
 from app.presenca import Presenca
 from app.config import Settings, load_settings
-from app.db import CharacterLimitError, Store
+from app.db import Store
 from app.estaticos import EstaticosVersionados, Versoes
 from app.gate import Gate
 from app.fila_provedores import chave_de_uso, repartir_uso
@@ -44,7 +40,6 @@ from app.moderation import Moderator
 from app.narrator import Narrator, new_saga_world
 from app.profiles import install_pvp_routes
 from app.plans import (
-    character_limit_message,
     day_key,
     dormant_message,
 )
@@ -57,10 +52,8 @@ from app.catalog import (
 )
 from app.engine.dados import montar_pedido
 from app.engine.rng import definir_segredo, registrar_dados
-from app.engine.equipment import entregar_pocao_inicial, equip_item, grant_starting_kit, unequip_item
+from app.engine.equipment import equip_item, grant_starting_kit, unequip_item
 from app.engine.sheet import (
-    apply_asi,
-    apply_sheet_traits,
     grant_xp,
     recompute_pe,
 )
@@ -72,7 +65,6 @@ from app.engine.world import (
     mission_terminal,
     merge_satchel,
     set_contract,
-    shop_catalog,
 )
 from app.story import clean_line
 from app.engine.npcs import mundo_publico
@@ -87,15 +79,15 @@ from app.pagamentos import ABERTOS, METODOS, PagamentoErro, criar_pedido, pacote
 from app import metricas_narracao
 from app.cabecalhos import CabecalhosDeSeguranca
 from app import rotas_conta
+from app import rotas_personagens
 from app.seguranca import LimiteCadastro, TentativasLogin
 from app.rotas_comum import (  # noqa: F401 (testes e admin.py importam alguns daqui)
     CORPOS_BONECO, RITMOS_MESA, RequisicaoLenta, TINTAS, USERNAME, _arma_da_criacao, _body, _build_sheet, _character_cards, _character_detail, _credentials, _erro, _json_turn, _kit_da_criacao, _missao_ativa, _nome_do_heroi, _public_character, _public_prefs, _public_user, _sse, _token, _treino, _user, _vagas_publicas, corpo_do_boneco,
 )
 from app.pagamentos import publico as publico_pedido
-from app.items import ITEMS, catalogo_publico, descrever, raridade
-from app.inventory import BAU_CAPACIDADE, MOCHILA_CAPACIDADE, agrupar, descartar, mover_bau, usar, usar_na_cidade
-from app.shop import COMERCIANTE_PADRAO, COMERCIANTES, comprar as comprar_oferta, vitrine
-from app.techniques import aprender as aprender_tecnica, estado_tecnicas, estudar, preparar_deck
+from app.items import catalogo_publico
+from app.inventory import descartar, usar
+from app.shop import COMERCIANTES, vitrine
 from app.items import cosmeticos_da_mesa
 from app.mesa_cosmeticos import CosmeticoErro, escolher as escolher_mesa, vitrine as vitrine_mesa
 from app.wallet import WalletError, chave_unica, gastar_diamantes
@@ -403,208 +395,7 @@ def create_app(
             return _erro(401, "assinatura", "Assinatura inválida.")
         return {"ok": True, "resultado": resultado}
 
-    @app.post("/api/personagens/detalhamento")
-    async def detalhamento_personagem(request: Request):
-        user = _user(request, store)
-        if isinstance(user, JSONResponse):
-            return user
-        body = await _body(request)
-        try:
-            origin = clean_line(body.get("origem"), 80, "Origem")
-            archetype = clean_line(body.get("arquetipo"), 40, "Arquétipo")
-            # A idade é conferida só ao criar: a prévia roda enquanto o jogador ainda digita.
-            attributes, sheet, archetype = _build_sheet({**body, "idade": None}, origin, archetype)
-        except ValueError as exc:
-            return _erro(400, "ficha", str(exc))
-        # Prévia do kit inicial: o mesmo cálculo da criação, só que sem salvar nada.
-        from app.engine.equipment import opcoes_item_inicial
-        from app.poderes_mundo import arquetipo_para, kit_do_arquetipo
-
-        kit_arquetipo = arquetipo_para(str(sheet.get("classeId") or ""), str(sheet.get("subclasse") or ""),
-                                       str(body.get("arquetipoId") or ""))
-        arma_escolhida, erro_arma = _arma_da_criacao(body, sheet, attributes, kit_arquetipo, tolerante=True)
-        kit = {"inventario": list(sheet.get("equipamento") or ["um pertence pessoal"]), "equipados": {}}
-        grant_starting_kit(kit, str(sheet.get("classeId") or ""), attributes, arma_escolhida)
-        entregar_pocao_inicial(kit)
-        opcoes_arma = opcoes_item_inicial(str(sheet.get("classeId") or ""), attributes,
-                                          str((kit_do_arquetipo(kit_arquetipo) or {}).get("arma") or ""))
-        detail = _character_detail(
-            attributes,
-            sheet,
-            archetype,
-            name=str(body.get("nome") or ""),
-            origin=origin,
-            concept=str(body.get("conceito") or ""),
-            world=kit,
-        )
-        sources = sheet.get("fontesAtributos") or {}
-        base = sources.get("base") or attributes
-        from app.poderes_mundo import kit_publico
-
-        try:
-            kit_id, trocas = _kit_da_criacao(body, sheet)
-            erro_kit = ""
-        except ValueError as exc:
-            # A prévia não trava: mostra o kit do arquétipo e o motivo, para o jogador trocar a peça.
-            kit_id, trocas = _kit_da_criacao({**body, "kitPersonalizado": None}, {**sheet, "traco": ""})
-            erro_kit = str(exc)
-        poderes_iniciais = kit_publico({"arquetipoKit": kit_id, "nivel": 1, "kitPersonalizado": trocas})
-        if poderes_iniciais:
-            # "Do arquétipo" só aparece quando o jogador escolheu esse arquétipo (referência "Quero ser").
-            # Sem escolha, o kit vem da classe e da subclasse e o arquétipo não é citado.
-            poderes_iniciais["arquetipoEscolhido"] = bool(body.get("arquetipoId")) and kit_id == str(body.get("arquetipoId"))
-            poderes_iniciais["erro"] = erro_kit
-        return {
-            "poderesIniciais": poderes_iniciais,
-            "detalhamento": detail,
-            "kitInicial": {
-                "equipados": [entry["nome"] for entry in kit["equipados"].values()],
-                "mochila": list(kit["inventario"]),
-                # Criação livre (Fase 2): a arma inicial é sugestão; estas são as opções da classe.
-                "opcoes": opcoes_arma,
-                "escolha": arma_escolhida or next((op["id"] for op in opcoes_arma if op["sugerida"]), ""),
-                "erro": erro_arma,
-            },
-            "previsaoAtributos": [
-                {
-                    "id": item["id"],
-                    "nome": item["nome"],
-                    "antes": int(base.get(item["id"], item["total"])),
-                    "depois": item["total"],
-                    "resumo": item["resumo"],
-                }
-                for item in detail["atributos"]
-            ],
-        }
-
-    @app.post("/api/personagens")
-    async def criar_personagem(request: Request):
-        user = _user(request, store)
-        if isinstance(user, JSONResponse):
-            return user
-        body = await _body(request)
-        try:
-            name = _nome_do_heroi(body)
-            origin = clean_line(body.get("origem"), 80, "Origem")
-            archetype = clean_line(body.get("arquetipo"), 40, "Arquétipo")
-            concept_raw = body.get("conceito") or ""
-            concept = clean_line(concept_raw, 400, "Conceito") if str(concept_raw).strip() else ""
-            attributes, sheet, archetype = _build_sheet(body, origin, archetype)
-            kit_id, trocas_kit = _kit_da_criacao(body, sheet)
-            arma_escolhida, _sem_erro = _arma_da_criacao(body, sheet, attributes, kit_id)
-        except ValueError as exc:
-            return _erro(400, "ficha", str(exc))
-        reference_id = str(body.get("referenciaAnilistId") or "").strip()
-        if reference_id:
-            reference = store.external_reference("anilist", reference_id)
-            if reference is None:
-                return _erro(400, "referencia", "Busque novamente a referência do AniList antes de criar a ficha.")
-            sheet["referenciaAnilist"] = {"id": reference_id, "url": reference["url"]}
-        portrait_id = str(body.get("retrato") or "").strip()
-        if portrait_id:
-            if not is_gallery_id(portrait_id):
-                return _erro(400, "retrato", "Retrato da galeria inválido.")
-            sheet["retrato"] = gallery_portrait(portrait_id)
-        corpo = str(body.get("corpo") or CORPOS_BONECO[0])
-        if corpo not in CORPOS_BONECO:
-            return _erro(400, "corpo", "Corpo inválido: escolha masculino ou feminino.")
-        sheet["corpo"] = corpo
-        # Guilda: herói novo fica sujeito à trava de rank (só depois que a Prova existir).
-        sheet = guilda.marcar_heroi_novo(sheet)
-        # Kit inicial (5e): toda ficha nasce com uma forma válida de atacar, coerente com a classe.
-        satchel = {
-            "inventario": list(sheet.get("equipamento") or ["um pertence pessoal"]),
-            "equipados": {},
-            "casa": False,
-        }
-        grant_starting_kit(satchel, str(sheet.get("classeId") or ""), attributes, arma_escolhida)
-        entregar_pocao_inicial(satchel)
-        # Kit de poderes do arquétipo (plano de poderes, Etapa 6): a referência só escolhe o tipo.
-        from app.poderes_mundo import aplicar_kit
-
-        aplicar_kit(sheet, satchel, kit_id, trocas_kit)
-        # Herói novo não nasce "mudo": o deck sai montado com as técnicas iniciais (dá para trocar no hub).
-        from app.techniques import montar_deck_inicial
-
-        deck_montado = montar_deck_inicial(sheet, attributes)
-        try:
-            character = store.create_character(
-                user.id, name, origin, archetype, concept, attributes, clock(), sheet, satchel=satchel,
-                enforce_limit=True,
-            )
-        except CharacterLimitError as exc:
-            return JSONResponse(status_code=403, content={
-                "codigo": "limite_personagens",
-                "mensagem": character_limit_message(exc.slots),
-                "vagas": _vagas_publicas(exc.slots),
-                "assinaturaUrl": settings.billing_checkout_url or None,
-            })
-        publico = _public_character(character, store)
-        publico["deckInicial"] = deck_montado
-        return publico
-
-    @app.post("/api/personagens/{character_id}/retrato")
-    async def retrato(character_id: str, request: Request):
-        user = _user(request, store)
-        if isinstance(user, JSONResponse):
-            return user
-        character = store.get_character(user.id, character_id)
-        if character is None:
-            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
-        content_type = (request.headers.get("content-type") or "").split(";")[0].strip().lower()
-        if content_type.startswith("image/"):
-            declared = request.headers.get("content-length")
-            if declared and declared.isdigit() and int(declared) > PORTRAIT_MAX_BYTES:
-                return _erro(413, "retrato", "Imagem grande demais (máximo 2 MB).")
-            data = bytearray()
-            async for chunk in request.stream():
-                data += chunk
-                if len(data) > PORTRAIT_MAX_BYTES:
-                    return _erro(413, "retrato", "Imagem grande demais (máximo 2 MB).")
-            portrait, error = save_upload(settings.database_path, bytes(data))
-            if portrait is None:
-                return _erro(400, "retrato", error)
-        else:
-            body = await _body(request)
-            gallery_id = str(body.get("galeria") or "").strip()
-            if not is_gallery_id(gallery_id):
-                return _erro(400, "retrato", "Retrato da galeria inválido.")
-            portrait = gallery_portrait(gallery_id)
-        sheet = dict(character.sheet or {})
-        remove_upload(settings.database_path, sheet.get("retrato"))
-        sheet["retrato"] = portrait
-        character.sheet = sheet
-        store.update_character(character)
-        return _public_character(character, store)
-
-    @app.post("/api/personagens/{character_id}/corpo")
-    async def trocar_corpo(character_id: str, request: Request):
-        """Corpo do boneco do inventário: só visual, não muda nenhum número."""
-        user = _user(request, store)
-        if isinstance(user, JSONResponse):
-            return user
-        character = store.get_character(user.id, character_id)
-        if character is None:
-            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
-        corpo = str((await _body(request)).get("corpo") or "")
-        if corpo not in CORPOS_BONECO:
-            return _erro(400, "corpo", "Corpo inválido: escolha masculino ou feminino.")
-        character.sheet = {**(character.sheet or {}), "corpo": corpo}
-        store.update_character(character)
-        return _public_character(character, store)
-
-    @app.get("/api/retratos/{name}")
-    async def retrato_arquivo(name: str):
-        if not PORTRAIT_FILE.match(name):
-            return _erro(404, "nao_encontrado", "Retrato não encontrado.")
-        path = portraits_dir(settings.database_path) / name
-        if not path.is_file():
-            return _erro(404, "nao_encontrado", "Retrato não encontrado.")
-        return FileResponse(
-            path,
-            media_type=PORTRAIT_MEDIA[name.rsplit(".", 1)[1]],
-            headers={"Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff"},
-        )
+    rotas_personagens.instalar(app, SimpleNamespace(store=store, clock=clock, settings=settings))
 
     @app.post("/api/professor")
     async def professor(request: Request):
@@ -854,115 +645,6 @@ def create_app(
             store.learn_archetype(user.id, normalized, build["arquetipo_id"], clock())
         return build
 
-    @app.post("/api/personagens/{character_id}/subir")
-    async def subir(character_id: str, request: Request):
-        user = _user(request, store)
-        if isinstance(user, JSONResponse):
-            return user
-        character = store.get_character(user.id, character_id)
-        if character is None:
-            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
-        try:
-            attributes, sheet = apply_asi(character.attributes, character.sheet or {}, await _body(request))
-        except ValueError as exc:
-            return _erro(400, "ficha", str(exc))
-        character.attributes = attributes
-        character.sheet = sheet
-        store.update_character(character)
-        return _public_character(character, store)
-
-    @app.post("/api/personagens/{character_id}/rito")
-    async def rito(character_id: str, request: Request):
-        user = _user(request, store)
-        if isinstance(user, JSONResponse):
-            return user
-        character = store.get_character(user.id, character_id)
-        if character is None:
-            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
-        sheet = dict(character.sheet or {})
-        stage = int(sheet.get("estagio") or 0)
-        gates = (5, 11, 17)
-        if stage >= 3:
-            return _erro(400, "rito", "A linhagem já está no último estágio.")
-        if int(sheet.get("nivel") or 1) < gates[stage] or not sheet.get("ritoPronto"):
-            return _erro(400, "rito", "O rito abre depois de concluir uma missão já nesse nível.")
-        sheet["estagio"] = stage + 1
-        sheet["ritoPronto"] = False
-        character.sheet = sheet
-        store.update_character(character)
-        return _public_character(character, store)
-
-    @app.post("/api/personagens/{character_id}/respec")
-    async def respec(character_id: str, request: Request):
-        user = _user(request, store)
-        if isinstance(user, JSONResponse):
-            return user
-        character = store.get_character(user.id, character_id)
-        if character is None:
-            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
-        old_sheet = dict(character.sheet or {})
-        if not old_sheet.get("respecGratis") and not settings.allow_dev_plan_toggle:
-            return _erro(400, "respec", "O respec grátis abre quando há atualização de equilíbrio.")
-        body = await _body(request)
-        origin = str(body.get("origem") or character.origin)
-        archetype = str(body.get("arquetipo") or body.get("classe") or character.archetype)
-        try:
-            attributes, sheet, archetype = _build_sheet(body, origin, archetype)
-        except ValueError as exc:
-            return _erro(400, "ficha", str(exc))
-        for key in ("nivel", "xp", "estagio", "ritoPronto", "treinoDia", "treinoXp", "pendente",
-                    # Plano de poderes: o que a história deu não some no respec.
-                    "fontes", "marcas", "votos", "usosDia", "chamadoDia", "chamadoSemente", "cargaPoco", "locaisRevelados", "reacoes", "favorPendente",
-                    "habilidades", "tecnicasConcedidas", "feitos", "bussolaDecisao", "guilda",
-                    "arquetipoKit", "kitPoderesRecebido", "recompensasPoder"):
-            if key in old_sheet:
-                sheet[key] = old_sheet[key]
-        sheet["respecGratis"] = False
-        sheet = apply_sheet_traits(sheet, attributes)
-        character.origin = origin[:80]
-        character.archetype = archetype[:40]
-        character.attributes = attributes
-        character.sheet = sheet
-        store.update_character(character)
-        return _public_character(character, store)
-
-    @app.get("/api/personagens")
-    async def listar_personagens(request: Request):
-        user = _user(request, store)
-        if isinstance(user, JSONResponse):
-            return user
-        return _character_cards(store, user.id)
-
-    @app.get("/api/personagens/vagas")
-    async def vagas_personagens(request: Request):
-        user = _user(request, store)
-        if isinstance(user, JSONResponse):
-            return user
-        slots = store.character_slots(user.id, clock())
-        return {**_vagas_publicas(slots),
-                "mensagem": character_limit_message(slots) if not slots["podeCriar"] else "",
-                "assinaturaUrl": settings.billing_checkout_url or None}
-
-    @app.post("/api/personagens/{character_id}/manter-ativo")
-    async def manter_personagem_ativo(character_id: str, request: Request):
-        """O jogador escolhe quem fica ativo quando o plano tem menos vagas que personagens."""
-        user = _user(request, store)
-        if isinstance(user, JSONResponse):
-            return user
-        if not store.keep_character_active(user.id, character_id, clock()):
-            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
-        return _vagas_publicas(store.character_slots(user.id, clock()))
-
-    @app.delete("/api/personagens/{character_id}")
-    async def apagar_personagem(character_id: str, request: Request):
-        """Apagar libera a vaga para recriar. A ficha some da lista; a coleção da conta continua."""
-        user = _user(request, store)
-        if isinstance(user, JSONResponse):
-            return user
-        if not store.delete_character(user.id, character_id, clock()):
-            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
-        return {"ok": True, "vagas": _vagas_publicas(store.character_slots(user.id, clock()))}
-
     @app.post("/api/sagas")
     async def criar_saga(request: Request):
         user = _user(request, store)
@@ -1173,341 +855,6 @@ def create_app(
             marcos = {k: True for k, v in (s.get("marcos") or {}).items() if v}
             progresso[roteiro] = {"sagaId": s["id"], "feitos": sorted(marcos), "mapa": mapa_da_missao(roteiro, progresso=marcos)}
         return {"missoes": progresso}
-
-    def _satchel(character) -> dict:
-        satchel = dict(character.satchel) if isinstance(character.satchel, dict) else {}
-        satchel.pop("runas", None)  # Runas moram na carteira (E1)
-        satchel.setdefault("inventario", [])
-        satchel.setdefault("equipados", {})
-        satchel.setdefault("casa", False)
-        return satchel
-
-    def _cidade_payload(character) -> dict:
-        satchel = _satchel(character)
-        loja = []
-        for item in shop_catalog():
-            definicao = ITEMS.get(item["id"])
-            if definicao:
-                rar = raridade(item["id"])
-                item = {**item, "categoria": definicao["categoria"], "raridade": rar["id"], "raridadeNome": rar["nome"]}
-            else:
-                item = {**item, "categoria": "servico", "raridade": "", "raridadeNome": ""}
-            loja.append(item)
-        detalhamento = _character_detail(
-            character.attributes,
-            character.sheet or {},
-            character.archetype,
-            name=character.name,
-            origin=character.origin,
-            concept=character.concept,
-            world=satchel,
-        )
-        # Uma conta só: o equipamento e a mochila vêm do mesmo detalhamento que a tela usa.
-        equipamento = detalhamento["equipamento"]
-        rank_guilda = guilda.estado(character.sheet or {})["rank"]
-        reavaliar_ok = bool(rank_guilda) and guilda.reavaliacao_disponivel(
-            character.sheet or {}, guilda.avaliar(character.sheet or {}, character.attributes))
-        return {
-            # Selo do hub: "Rank da Guilda: E" ou "Sem rank"; com "Reavaliação disponível" quando dá para subir.
-            "guilda": {"rank": rank_guilda, "semRank": rank_guilda is None,
-                       "rotulo": (f"Rank da Guilda: {rank_guilda}" if rank_guilda else "Sem rank")
-                       + (" · Reavaliação disponível" if reavaliar_ok else ""),
-                       "reavaliacaoDisponivel": reavaliar_ok},
-            "runas": store.wallet_balance("personagem", character.id, "runas", clock()),
-            "mochila": detalhamento["inventario"]["mochila"],
-            "vitrine": vitrine(COMERCIANTE_PADRAO, {
-                "mundo": satchel, "classe": str((character.sheet or {}).get("classeId") or ""),
-                "atributos": character.attributes, "sheet": {**(character.sheet or {}), "classeId": str((character.sheet or {}).get("classeId") or "")},
-            }),
-            "bau": agrupar(list(satchel.get("bau") or [])),
-            "capacidade": {"mochila": MOCHILA_CAPACIDADE, "bau": BAU_CAPACIDADE},
-            "inventarioDetalhado": [descrever(nome) for nome in satchel["inventario"]],
-            "inventario": satchel["inventario"],
-            "equipados": equipamento,
-            "casa": satchel["casa"],
-            "loja": loja,
-            "detalhamento": detalhamento,
-        }
-
-    @app.get("/api/personagens/{character_id}/cidade")
-    async def cidade(character_id: str, request: Request):
-        user = _user(request, store)
-        if isinstance(user, JSONResponse):
-            return user
-        character = store.get_character(user.id, character_id)
-        if character is None:
-            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
-        # Fase 4: a inatividade é conferida quando o herói volta à cidade.
-        if store.guilda_conferir_queda(user.id, character_id):
-            character = store.get_character(user.id, character_id)
-        return _cidade_payload(character)
-
-    @app.get("/api/personagens/{character_id}/guilda")
-    async def guilda_do_heroi(character_id: str, request: Request):
-        """Rank da Guilda do herói: o gravado (ou "sem rank"), a conta da Balança e o que falta. Só lê."""
-        user = _user(request, store)
-        if isinstance(user, JSONResponse):
-            return user
-        character = store.get_character(user.id, character_id)
-        if character is None:
-            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
-        linhas = store.guilda_conferir_queda(user.id, character_id)  # inatividade (Fase 4)
-        if linhas:
-            character = store.get_character(user.id, character_id)
-        aventuras = store.aventuras_do_personagem(user.id, character_id)
-        return {**guilda.publico(character.sheet or {}, character.attributes, aventuras), "linhas": linhas}
-
-    @app.get("/api/personagens/{character_id}/perguntas")
-    async def perguntas_do_heroi(character_id: str, request: Request):
-        """Perguntas em aberto do Diário (app/ganchos.py): fins já vistos cujo próximo conteúdo falta. Só lê."""
-        user = _user(request, store)
-        if isinstance(user, JSONResponse):
-            return user
-        character = store.get_character(user.id, character_id)
-        if character is None:
-            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
-        from app.ganchos import perguntas_em_aberto
-
-        return {"perguntas": perguntas_em_aberto(character.sheet or {})}
-
-    @app.post("/api/personagens/{character_id}/guilda/reavaliar")
-    async def guilda_reavaliar(character_id: str, request: Request):
-        """Reavaliação no balcão (Fase 4): sobe no máximo uma letra. A Balança decide; o narrador não entra."""
-        user = _user(request, store)
-        if isinstance(user, JSONResponse):
-            return user
-        character = store.get_character(user.id, character_id)
-        if character is None:
-            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
-        if guilda.estado(character.sheet or {})["rank"] is None:
-            return _erro(409, "sem_rank", "Você ainda não tem rank: a primeira avaliação é a Prova da Guilda.")
-        aventuras = store.aventuras_do_personagem(user.id, character_id)
-        resultado, sheet = store.guilda_mudar(
-            user.id, character_id, lambda ficha: guilda.reavaliar(ficha, character.attributes, aventuras))
-        linhas = [f"Quitéria Alinhavo lê a Balança de Aferição. {resultado['motivo']}"]
-        return {"ok": True, "mudou": resultado["mudou"], "de": resultado["de"], "rank": resultado["rank"],
-                "faltam": resultado["faltam"], "linhas": linhas,
-                "guilda": guilda.publico(sheet or character.sheet or {}, character.attributes, aventuras)}
-
-    @app.post("/api/personagens/{character_id}/mochila/vista")
-    async def mochila_vista(character_id: str, request: Request):
-        """A pessoa abriu a mochila: os itens deixam de ter o selo "Novo"."""
-        user = _user(request, store)
-        if isinstance(user, JSONResponse):
-            return user
-
-        def limpar(satchel: dict) -> dict:
-            if not satchel.get("novos"):
-                return {"ok": True, "repetida": True}
-            satchel.pop("novos", None)
-            return {"ok": True}
-
-        resultado, mochila = store.mutate_satchel(user.id, character_id, limpar)
-        if mochila is None:
-            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
-        return {"ok": True}
-
-    @app.post("/api/personagens/{character_id}/loja")
-    async def comprar_na_cidade(character_id: str, request: Request):
-        user = _user(request, store)
-        if isinstance(user, JSONResponse):
-            return user
-        character = store.get_character(user.id, character_id)
-        if character is None:
-            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
-        body = await _body(request)
-        item_id = str(body.get("item") or "")
-        chave = str(body.get("chave") or "")[:80]
-        key = f"cidade:{character_id}:{chave}" if chave else chave_unica(f"cidade:{character_id}")
-
-        def comprar(satchel: dict) -> dict:
-            # Preço, moeda, limite e espaço vêm do catálogo de ofertas do servidor.
-            return comprar_oferta(satchel, COMERCIANTE_PADRAO, item_id, MOCHILA_CAPACIDADE)
-
-        try:
-            result = store.spend_runas_on_satchel(user.id, character_id, key, clock(), comprar)
-        except WalletError as exc:
-            return _erro(400, "loja", exc.message)
-        if not result["ok"]:
-            return _erro(400, "loja", result["linhas"][0])
-        character = store.get_character(user.id, character_id)
-        return {"ok": True, "linhas": result["linhas"], "cidade": _cidade_payload(character)}
-
-    @app.post("/api/personagens/{character_id}/bau")
-    async def bau(character_id: str, request: Request):
-        """Guardar ou retirar do baú da casa (fora de missão). Tudo validado aqui."""
-        user = _user(request, store)
-        if isinstance(user, JSONResponse):
-            return user
-        if store.get_character(user.id, character_id) is None:
-            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
-        body = await _body(request)
-        result, _satchel_novo = store.mutate_satchel(user.id, character_id, lambda satchel: mover_bau(
-            satchel, str(body.get("acao") or ""), str(body.get("item") or ""),
-            int(body.get("quantidade") or 1), str(body.get("chave") or "")[:80],
-        ))
-        if not result["ok"]:
-            return _erro(400, "bau", result["linhas"][0])
-        return {"ok": True, "linhas": result["linhas"], "cidade": _cidade_payload(store.get_character(user.id, character_id))}
-
-    @app.post("/api/personagens/{character_id}/usar")
-    async def usar_na_cidade_rota(character_id: str, request: Request):
-        """Usar um item de cura na mochila da cidade (mesma regra da missão)."""
-        user = _user(request, store)
-        if isinstance(user, JSONResponse):
-            return user
-        character = store.get_character(user.id, character_id)
-        if character is None:
-            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
-        body = await _body(request)
-        chave = str(body.get("chave") or "")[:80]
-        # Em missão, a vida que a tela mostra é a da missão: a poção se usa lá, não na cidade.
-        ativa = _missao_ativa(store, user.id, character_id)
-        if ativa is not None:
-            return JSONResponse(status_code=409, content={
-                "codigo": "em_missao", "mensagem": "Você está em missão: use a poção dentro da missão.", "sagaId": ativa["id"]})
-        # Fora da missão a vida é a cheia da ficha (toda missão começa com a vida no máximo),
-        # a mesma que o cartão do herói mostra.
-        vida_max = int((character.sheet or {}).get("vidaMax") or 0) or max(1, 8 + int(character.attributes["vigor"]))
-        semente = f"cidade-usar:{character_id}:{chave or chave_unica('usar')}"
-        result, _satchel_novo = store.mutate_satchel(user.id, character_id, lambda satchel: usar_na_cidade(
-            satchel, str(body.get("item") or ""), vida_max, vida_max, semente, chave,
-        ))
-        if not result["ok"]:
-            return _erro(400, "mochila", result["linhas"][0])
-        return {"ok": True, "linhas": result["linhas"], "cidade": _cidade_payload(store.get_character(user.id, character_id))}
-
-    @app.post("/api/personagens/{character_id}/descartar")
-    async def descartar_na_cidade(character_id: str, request: Request):
-        user = _user(request, store)
-        if isinstance(user, JSONResponse):
-            return user
-        if store.get_character(user.id, character_id) is None:
-            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
-        body = await _body(request)
-        result, _satchel_novo = store.mutate_satchel(user.id, character_id, lambda satchel: descartar(
-            satchel, str(body.get("item") or ""), int(body.get("quantidade") or 1), str(body.get("chave") or "")[:80],
-        ))
-        if not result["ok"]:
-            return _erro(400, "mochila", result["linhas"][0])
-        return {"ok": True, "linhas": result["linhas"], "cidade": _cidade_payload(store.get_character(user.id, character_id))}
-
-    def _payload_tecnicas(user_id: str, character_id: str) -> dict:
-        character = store.get_character(user_id, character_id)
-        return estado_tecnicas(character.sheet or {}, character.attributes)
-
-    @app.get("/api/personagens/{character_id}/tecnicas")
-    async def tecnicas(character_id: str, request: Request):
-        user = _user(request, store)
-        if isinstance(user, JSONResponse):
-            return user
-        if store.get_character(user.id, character_id) is None:
-            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
-        return _payload_tecnicas(user.id, character_id)
-
-    async def _acao_tecnica(request: Request, character_id: str, acao) -> dict | JSONResponse:
-        user = _user(request, store)
-        if isinstance(user, JSONResponse):
-            return user
-        character = store.get_character(user.id, character_id)
-        if character is None:
-            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
-        body = await _body(request)
-        result, _sheet, _satchel_novo = store.mutate_character(user.id, character_id, lambda sheet, satchel: acao(sheet, satchel, body, character))
-        if not result["ok"]:
-            return _erro(400, "tecnicas", result["linhas"][0])
-        return {"ok": True, "linhas": result["linhas"], "tecnicas": _payload_tecnicas(user.id, character_id)}
-
-    @app.post("/api/personagens/{character_id}/tecnicas/estudar")
-    async def estudar_pergaminho(character_id: str, request: Request):
-        return await _acao_tecnica(request, character_id, lambda sheet, satchel, body, _c: estudar(sheet, satchel, str(body.get("item") or "")))
-
-    @app.post("/api/personagens/{character_id}/tecnicas/aprender")
-    async def aprender(character_id: str, request: Request):
-        return await _acao_tecnica(request, character_id, lambda sheet, _s, body, _c: aprender_tecnica(sheet, str(body.get("tecnica") or "")))
-
-    @app.post("/api/personagens/{character_id}/kit-poderes")
-    async def receber_kit(character_id: str, request: Request):
-        """Fichas criadas antes do kit: recebem os poderes do arquétipo uma vez só."""
-        from app.poderes_mundo import aplicar_kit, arquetipo_para
-
-        def acao(sheet, satchel, _body, _c):
-            if sheet.get("kitPoderesRecebido"):
-                return {"ok": False, "linhas": ["Os poderes do arquétipo já foram recebidos."]}
-            linhas = aplicar_kit(sheet, satchel, arquetipo_para(str(sheet.get("classeId") or ""), str(sheet.get("subclasse") or "")))
-            return {"ok": bool(linhas), "linhas": linhas or ["Nenhum arquétipo combina com esta ficha."]}
-
-        return await _acao_tecnica(request, character_id, acao)
-
-    @app.post("/api/personagens/{character_id}/instrutor")
-    async def aprender_instrutor(character_id: str, request: Request):
-        from app.poderes_mundo import aprender_com_instrutor
-
-        user = _user(request, store)
-        if isinstance(user, JSONResponse):
-            return user
-        if store.get_character(user.id, character_id) is None:
-            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
-        body = await _body(request)
-        instrutor, poder = str(body.get("instrutor") or ""), str(body.get("poder") or "")
-        chave = str(body.get("chave") or "")[:80]
-        key = f"instrutor:{character_id}:{chave}" if chave else chave_unica(f"instrutor:{character_id}")
-
-        def ensinar(sheet, satchel):
-            return {**aprender_com_instrutor(sheet, satchel, instrutor, poder), "poder": poder}
-
-        try:
-            result = store.spend_runas_on_character(user.id, character_id, key, clock(), ensinar, "Aula com instrutor")
-        except WalletError as exc:
-            return _erro(400, "instrutor", exc.message)
-        if not result["ok"]:
-            return _erro(400, "instrutor", result["linhas"][0])
-        return {"ok": True, "linhas": result["linhas"], "tecnicas": _payload_tecnicas(user.id, character_id)}
-
-    @app.post("/api/personagens/{character_id}/tecnicas/voto")
-    async def declarar_voto(character_id: str, request: Request):
-        from app.engine.fontes import RESTRICOES_VOTO, declarar_voto as votar
-
-        def acao(sheet, _s, body, _c):
-            tecnica, restricao = str(body.get("tecnica") or ""), str(body.get("restricao") or "")
-            if not restricao:
-                sheet["votos"] = {}
-                return {"ok": True, "linhas": ["Voto desfeito."]}
-            erro = votar(sheet, tecnica, restricao)
-            if erro:
-                return {"ok": False, "linhas": [erro]}
-            return {"ok": True, "linhas": [f"Voto feito: {RESTRICOES_VOTO[restricao]}."]}
-
-        return await _acao_tecnica(request, character_id, acao)
-
-    @app.post("/api/personagens/{character_id}/deck")
-    async def preparar(character_id: str, request: Request):
-        return await _acao_tecnica(request, character_id, lambda sheet, _s, body, c: preparar_deck(
-            sheet, c.attributes, body.get("tecnicas") if isinstance(body.get("tecnicas"), list) else []))
-
-    @app.post("/api/personagens/{character_id}/equipamento")
-    async def equipamento_na_cidade(character_id: str, request: Request):
-        user = _user(request, store)
-        if isinstance(user, JSONResponse):
-            return user
-        character = store.get_character(user.id, character_id)
-        if character is None:
-            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
-        body = await _body(request)
-        action = str(body.get("acao") or "").strip().lower()
-        satchel = _satchel(character)
-        if action == "equipar":
-            result = equip_item(satchel, body.get("item"), str((character.sheet or {}).get("classeId") or ""), character.attributes,
-                                (character.sheet or {}).get("feitos"))
-        elif action == "desequipar":
-            result = unequip_item(satchel, body.get("slot"))
-        else:
-            return _erro(400, "equipamento", "Ação de equipamento inválida.")
-        if not result["ok"]:
-            return _erro(400, "equipamento", result["linhas"][0])
-        character.satchel = satchel
-        store.update_character(character)
-        return {"ok": True, "linhas": result["linhas"], "cidade": _cidade_payload(character)}
 
     @app.post("/api/sagas/{saga_id}/abandonar")
     async def abandonar_saga(saga_id: str, request: Request):
