@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import logging
 import os
@@ -12,7 +13,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 
 from app.config import ConfigError, Settings, expose_provider_errors
-from app.fila_provedores import FilaProvedores, chave_da_tentativa
+from app.fila_provedores import FilaProvedores, chave_da_tentativa, provedor_da_chave
 
 log = logging.getLogger("uvicorn.error")
 
@@ -698,6 +699,28 @@ _APELIDOS = {"hf": "huggingface", "hugging_face": "huggingface", "google": "gemi
 
 def _entradas(settings: Settings) -> list[str]:
     return [p.strip() for p in (settings.narrador_provedores or "").split(",") if p.strip()] or list(ORDEM_PADRAO)
+
+
+def impressao_da_chave(settings: Settings, slot: str) -> str:
+    """Impressão da chave de um slot da fila (provedor:modelo): os 8 primeiros caracteres do sha256 da chave
+    que o slot usa hoje (no Cloudflare, chave + conta). Nunca a chave. Sem chave: "". Guardada com a pausa
+    longa (narrador_pausa): trocou a chave e redeployou, a pausa da chave antiga não segura mais o slot."""
+    provedor = _APELIDOS.get(provedor_da_chave(slot), provedor_da_chave(slot))
+    chaves = {
+        "gemini": settings.gemini_api_key,
+        "groq": settings.groq_api_key,
+        "huggingface": settings.hf_token,
+        "openrouter": settings.openrouter_api_key,
+        "cloudflare": (settings.cloudflare_api_key + "@" + settings.cloudflare_account_id
+                       if settings.cloudflare_api_key else ""),
+        "zai": settings.zai_api_key,
+    }
+    chave = chaves.get(provedor) or ""
+    if not chave and settings.paid_api_key and provedor == provider_of(settings.paid_model or ""):
+        chave = settings.paid_api_key  # rota paga num provedor sem chave grátis
+    if not chave:
+        return ""
+    return hashlib.sha256(chave.encode("utf-8")).hexdigest()[:8]
 
 
 def separar_entrada(entrada: str) -> tuple[str, str]:
