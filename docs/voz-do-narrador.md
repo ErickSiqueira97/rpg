@@ -143,7 +143,7 @@ do Brejo podem vir antes.
 > desktop, no padrão visual atual; testes da fila, da limpeza e do parar, com
 > `speechSynthesis` simulado; atualizar `docs/mapa-do-que-falta.md` no mesmo PR.
 
-## Fase 0 — como ficou no código (PR #N)
+## Fase 0 — como ficou no código (PR #174)
 
 - `static/voz.js` (módulo, fora da primeira tela): limpeza só para a fala, divisão em frases, escolha da voz
   pt-BR e a fila do narrador. O `app.js` só o baixa com `import()` quando a voz liga ou o painel Aparência
