@@ -1,0 +1,60 @@
+"""Peso da primeira tela (Fase 3 do plano de melhoria): o HTML, o CSS e o JS que o index.html carrega, como o
+servidor manda em produção (minificados e com gzip). A meta do plano é 250 KB; o teto aqui é o número de hoje com
+uma folga pequena, para o peso só cair. Baixe o teto quando o front ficar mais leve (docs/desempenho.md)."""
+
+import gzip
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from app.estaticos import Versoes, minificado
+
+STATIC = Path(__file__).resolve().parent.parent / "static"
+TETO_KB = 275
+
+
+def _primeira_tela(versoes: Versoes) -> dict[str, int]:
+    html = versoes.html("index.html")
+    pesos = {"index.html": len(gzip.compress(html, 9))}
+    for caminho in sorted(set(re.findall(rb'(?:src|href)="/static/([^"?]+\.(?:js|css))', html))):
+        corpo, _ = versoes.conteudo(STATIC / caminho.decode())
+        pesos[caminho.decode()] = len(gzip.compress(corpo, 9))
+    return pesos
+
+
+def test_primeira_tela_nao_engorda():
+    pesos = _primeira_tela(Versoes(STATIC, minificar=True))
+    total = sum(pesos.values()) / 1024
+    maiores = sorted(pesos.items(), key=lambda kv: -kv[1])[:5]
+    assert total <= TETO_KB, f"primeira tela com {total:.0f} KB gzip (teto {TETO_KB}); maiores: {maiores}"
+
+
+def test_minificar_so_quando_ligado_e_sem_mexer_no_vendor():
+    cru = Versoes(STATIC)
+    mini = Versoes(STATIC, minificar=True)
+    app_cru, _ = cru.conteudo(STATIC / "app.js")
+    app_mini, _ = mini.conteudo(STATIC / "app.js")
+    fonte = (STATIC / "app.js").read_bytes()
+    assert abs(len(app_cru) - len(fonte)) < len(fonte) * 0.01  # só as versões (?v=) trocadas
+    assert len(app_mini) < len(app_cru) * 0.8
+    vendor = next((STATIC / "vendor").glob("*.js"))
+    assert mini.conteudo(vendor)[0] == vendor.read_bytes()
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="sem node")
+def test_todo_js_minificado_continua_valido(tmp_path):
+    ruins = []
+    for arquivo in sorted(STATIC.rglob("*.js")):
+        if "vendor" in arquivo.parts:
+            continue
+        texto = minificado(arquivo, arquivo.read_text(encoding="utf-8"))
+        modulo = "import " in texto and "export " in texto or arquivo.parent.name == "mesa"
+        alvo = tmp_path / (arquivo.stem + (".mjs" if modulo else ".js"))
+        alvo.write_text(texto, encoding="utf-8")
+        r = subprocess.run(["node", "--check", str(alvo)], capture_output=True, text=True)
+        if r.returncode:
+            ruins.append(f"{arquivo.name}: {r.stderr.strip().splitlines()[:2]}")
+    assert not ruins, ruins

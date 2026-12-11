@@ -105,12 +105,14 @@ class CacheDosEstaticos:
         await self.app(scope, receive, enviar)
 
 
-_VERSOES = Versoes(STATIC)
+_VERSOES = {False: Versoes(STATIC), True: Versoes(STATIC, minificar=True)}
 
 
-def _pagina(nome: str, headers: dict) -> Response:
+def _pagina(nome: str, headers: dict, minificar: bool = False) -> Response:
     """Página HTML com cada ?v= trocado pelo hash do arquivo (app/estaticos.py): deploy novo = URL nova."""
-    return Response(_VERSOES.html(nome), media_type="text/html", headers=headers)
+    # A versão de cada JS e CSS vem do arquivo como ele é servido (minificado ou não): ligar ou desligar
+    # RPG_MINIFICAR também troca as URLs, e o navegador não fica com a cópia antiga.
+    return Response(_VERSOES[minificar].html(nome), media_type="text/html", headers=headers)
 
 
 def create_app(
@@ -208,7 +210,7 @@ def create_app(
     # Compressão (a mesa 3D tem ~1 MB de JS). O Starlette não comprime text/event-stream,
     # então a narração continua chegando aos pedaços.
     # Mais interno que o GZip: o HTML/JS/CSS com as versões trocadas também sai comprimido.
-    app.add_middleware(EstaticosVersionados, raiz=STATIC)
+    app.add_middleware(EstaticosVersionados, raiz=STATIC, minificar=settings.minificar_estaticos)
     app.add_middleware(GZipMiddleware, minimum_size=1024)
 
     app.add_middleware(CacheDosEstaticos)
@@ -312,7 +314,7 @@ def create_app(
     @app.api_route("/", methods=["GET", "HEAD"])
     async def index():
         # A página sempre confere a versão nova; CSS/JS têm ?v= e podem ficar em cache.
-        return _pagina("index.html", {"Cache-Control": "no-cache"})
+        return _pagina("index.html", {"Cache-Control": "no-cache"}, settings.minificar_estaticos)
 
     instalar_rotas_admin(app, store, settings, clock, presenca, gateway)
 
@@ -323,7 +325,7 @@ def create_app(
         # URL com o esquema que o uvicorn vê (http atrás do proxy com TLS) e quebrava em produção.
         # A página é só uma casca neutra, sem dados nem menção a admin: o login fica no navegador
         # (token no localStorage), então quem confere o papel é /api/admin/*, que dá 401/403.
-        return _pagina("admin.html", {"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
+        return _pagina("admin.html", {"Cache-Control": "no-store", "X-Robots-Tag": "noindex"}, settings.minificar_estaticos)
 
     @app.get("/favicon.ico", include_in_schema=False)
     async def favicon():
@@ -335,7 +337,7 @@ def create_app(
     @app.get("/changelog")
     async def changelog():
         # A página sempre confere a versão nova; CSS/JS têm ?v= e podem ficar em cache.
-        return _pagina("changelog.html", {"Cache-Control": "no-cache"})
+        return _pagina("changelog.html", {"Cache-Control": "no-cache"}, settings.minificar_estaticos)
 
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     return app
