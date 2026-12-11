@@ -2201,7 +2201,7 @@ def _recuo_rancor(world: dict, sheet: dict, via_id: str, used: int, seed: str, m
 
 
 def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mode: str, profile: str, action: str) -> dict:
-    from app.catalog import PE_COST, VIAS
+    from app.catalog import VIAS
     from app.engine.combat import apply_resistance, resistance_note
 
     contract = world.get("contrato") or {}
