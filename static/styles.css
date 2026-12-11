@@ -33,6 +33,19 @@
   color-scheme: light;
 }
 
+/* Escala de texto (Fase 3, P2): 8 tamanhos. Antes eram 31 em gravura.css e 30 em ux.css (0,68 a 1,9rem).
+   Cada tamanho antigo foi para o passo mais perto. Acima de 2rem (números de vitrine) e em em, px ou clamp()
+   (SVG do mapa, mesa 3D, títulos fluidos) o tamanho segue livre. */
+:root {
+  --fs-xs: 0.75rem;    /* 12 px: contadores, selos e rótulos dos espaços do boneco */
+  --fs-sm: 0.875rem;   /* 14 px: texto de apoio, legendas */
+  --fs-base: 0.95rem;  /* 15,2 px: texto de lista e de cartão */
+  --fs-md: 1rem;       /* 16 px: corpo */
+  --fs-lg: 1.1rem;     /* 17,6 px: destaque, nome em cartão */
+  --fs-xl: 1.25rem;    /* 20 px: título de cartão e de diálogo */
+  --fs-2xl: 1.45rem;   /* 23,2 px: título de seção (= --fs-titulo-secao) */
+  --fs-3xl: 1.75rem;   /* 28 px: título de tela */
+}
 /* Tamanho mínimo do texto secundário: 14 px no computador, 13 px no celular. */
 :root { --fs-min: 0.875rem; }
 @media (max-width: 47.99rem) { :root { --fs-min: 0.8125rem; } }
@@ -143,7 +156,7 @@ a { color: var(--link); }
 .card-personagem.adormecido { cursor: default; opacity: 0.72; filter: grayscale(0.6); }
 .card-personagem.adormecido .ficha-nome { pointer-events: none; }
 .hub-cabecalho-acoes { display: flex; flex-wrap: wrap; gap: 0 0.75rem; justify-content: flex-end; }
-.ficha-adormecido { font-size: 0.9rem; font-style: italic; }
+.ficha-adormecido { font-size: var(--fs-sm); font-style: italic; }
 .card-personagem.selecionado { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .card-personagem:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .mochila-btn { position: absolute; top: 0.4rem; right: 0.4rem; padding: 0.2rem 0.45rem; min-height: 2.2rem; line-height: 1; }
@@ -160,30 +173,30 @@ a { color: var(--link); }
 .atributo { display: flex; gap: 0.4rem; align-items: center; margin: 0.3rem 0; }
 .atributo span { min-width: 7rem; }
 .atributo input { width: 4rem; }
-.detalhamento { color: var(--muted); font-size: 0.9rem; }
+.detalhamento { color: var(--muted); font-size: var(--fs-sm); }
 .detalhamento ul { padding-left: 1.25rem; }
 .detalhamento li { margin: 0.25rem 0; }
-.detalhamento strong { color: var(--fg-forte); font-size: 1rem; }
+.detalhamento strong { color: var(--fg-forte); font-size: var(--fs-md); }
 .detalhamento small { display: block; color: var(--muted); }
-.build-warning { margin: 0.2rem 0; color: var(--faint); font-size: 0.9rem; }
-.muted { color: var(--muted); font-size: 0.9rem; }
+.build-warning { margin: 0.2rem 0; color: var(--faint); font-size: var(--fs-sm); }
+.muted { color: var(--muted); font-size: var(--fs-sm); }
 .reference-results { display: grid; gap: 0.5rem; margin: 0.5rem 0; }
 .reference-card { border: 1px solid var(--border); padding: 0.65rem; }
-.reference-card p { margin: 0.2rem 0; color: var(--muted); font-size: 0.9rem; }
+.reference-card p { margin: 0.2rem 0; color: var(--muted); font-size: var(--fs-sm); }
 .reference-card a { color: inherit; }
 .reference-picker { margin: 0.7rem 0; padding: 0.5rem; border: 1px solid var(--border); }
 #estudio { margin: 1.5rem 0; padding: 1rem; border: 1px solid var(--border); }
 #biblioteca-form { max-width: 40rem; }
 #biblioteca-form textarea { box-sizing: border-box; }
 .catalog-picker { display: none; }
-.catalog-selected-summary { margin: 0.15rem 0 0.4rem; color: var(--muted); font-size: 0.9rem; }
+.catalog-selected-summary { margin: 0.15rem 0 0.4rem; color: var(--muted); font-size: var(--fs-sm); }
 .catalog-selected-summary span, .catalog-selected-summary small { display: block; }
 .catalog-selected-summary small { margin-top: 0.2rem; color: var(--faint); }
 .catalog-options { display: grid; gap: 0.5rem; margin-top: 0.5rem; }
 .catalog-option { border: 1px solid var(--border); padding: 0.65rem; }
 .catalog-option[aria-current="true"], .catalog-option:focus-within { border-color: var(--ouro); }
 .catalog-option h4 { margin: 0 0 0.2rem; }
-.catalog-option p, .catalog-preview { margin: 0.2rem 0; color: var(--muted); font-size: 0.9rem; }
+.catalog-option p, .catalog-preview { margin: 0.2rem 0; color: var(--muted); font-size: var(--fs-sm); }
 .catalog-option button { margin-top: 0.35rem; }
 .catalog-option button:focus-visible { outline: 1px solid var(--ouro); outline-offset: 1px; }
 [role="tablist"] { display: flex; flex-wrap: wrap; gap: 0.25rem; }
