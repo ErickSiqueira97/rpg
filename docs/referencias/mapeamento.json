@@ -2868,7 +2868,7 @@
    ],
    "universo": "uni-saga-fendas-do-chamado",
    "ganchos": {
-    "em_jogo": "A voz que dá as tarefas do dia é uma caçadora costurada no fundo do Poço, e ela está cansada.",
+    "em_jogo": "A voz que dá as tarefas do dia é uma caçadora costurada no fundo da Garganta do Poço, e ela está cansada.",
     "pergunta": "Quem fala na sua cabeça todas as manhãs, e por que só você vê certas fendas?",
     "virada": "Jonas Bifronte, o caçador querido do Relento, abre fendas de propósito por um pacto com a segunda porta.",
     "proximo": "contrato-ninho-raso",
@@ -3032,7 +3032,7 @@
    "universo": "uni-campanha-provas-dos-novatos",
    "ganchos": {
     "em_jogo": "Nico Desgarrado ainda não respondeu à oferta do atalho, e perde sempre por pouco.",
-    "pergunta": "Quem vende aos novatos um carimbo de rank que pega sem prova?",
+    "pergunta": "Quem vende aos novatos um carimbo de fenda que pega sem prova?",
     "virada": "Severino Atalho foi expulso da Guilda por vender aprovação e voltou com uma tinta que a Guilda nunca deu a ele.",
     "proximo": "fendas-do-chamado",
     "forma": "npc_volta"
@@ -4802,7 +4802,7 @@
     "veneno"
    ],
    "lore_curta": "Estátua do Poço que acorda quando uma fenda fica aberta demais.",
-   "pergunta": "Quem esculpiu as sentinelas antes de existir a Guilda?",
+   "pergunta": "Quem esculpiu as sentinelas antes de a Guilda abrir posto no Relento?",
    "pode_virar_sombra": true,
    "status": "jogavel",
    "aparece_em": [
