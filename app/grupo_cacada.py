@@ -111,6 +111,7 @@ _CACADOR_DE_ALUGUEL = {"nome": "Caçador de aluguel", "vida": 16, "ca": 15, "ata
 
 CACADA = CampanhaGrupo(
     id="grupo-cacada-cervo",
+    arco_origem=("J12",),
     title="A Caçada do Cervo de Vidro",
     place="Aquarela",
     objective="Um cervo de vidro que devolve a cor e um mercador que quer bebê-la. Cheguem ao Cervo primeiro.",

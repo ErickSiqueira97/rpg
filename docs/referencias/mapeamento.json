@@ -1876,11 +1876,11 @@
    "arcos": [],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
+    "em_jogo": "A cidade onde o herói nasceu está perdendo a capacidade de saber o que é real; quem ele ama pode virar eco.",
+    "pergunta": "Quem mexeu na primeira dungeon, e por que a ruptura aproxima justo Véspera dos outros mundos?",
     "virada": "",
-    "proximo": "",
-    "forma": ""
+    "proximo": "cerco-de-urdume",
+    "forma": "carta"
    }
   },
   {
@@ -1898,11 +1898,11 @@
    ],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
-    "virada": "",
-    "proximo": "",
-    "forma": ""
+    "em_jogo": "O velho Ambrósio, que ensina o ofício ao herói, guarda um segredo que pode custar a cidade de baixo.",
+    "pergunta": "O enxame é praga ou povo, e quem dá corda nele?",
+    "virada": "A ameaça é uma pessoa com quem dá para negociar: a herdeira aprende com quem a trata com paciência.",
+    "proximo": "grupo-leilao-ponteiro",
+    "forma": "objeto"
    }
   },
   {
@@ -1920,11 +1920,11 @@
    ],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
-    "virada": "",
-    "proximo": "",
-    "forma": ""
+    "em_jogo": "Cada gole de tinta que ajuda o herói apaga uma lembrança dele.",
+    "pergunta": "Quem é o Ouvinte que a cidade trata como deus, e o que ele faz com o que escuta?",
+    "virada": "A figura divina é falsa: o Ouvinte é um homem comum que guarda as lembranças roubadas.",
+    "proximo": "missao-exame-dos-cartografos",
+    "forma": "npc_volta"
    }
   },
   {
@@ -1941,11 +1941,11 @@
    ],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
-    "virada": "",
-    "proximo": "",
-    "forma": ""
+    "em_jogo": "As muralhas são tecidas com os anos de vida dos moradores, e o menino que puxou o fio só queria salvar a irmã.",
+    "pergunta": "De que as muralhas são feitas, e quem, do lado de fora, lembra o próprio nome?",
+    "virada": "Os vultos de fora são moradores desfiados.",
+    "proximo": "coroa-de-ferrugem",
+    "forma": "carta"
    }
   },
   {
@@ -1962,11 +1962,11 @@
    ],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
-    "virada": "",
-    "proximo": "",
-    "forma": ""
+    "em_jogo": "A Companhia é a família do herói, e a capitã quer ser rainha a qualquer preço.",
+    "pergunta": "Quanto custa a Companhia, e quem oferece a coroa?",
+    "virada": "Quem assina \"A.\" oferece a coroa à capitã em troca da Companhia inteira.",
+    "proximo": "herdeiro-da-areia-lenta",
+    "forma": "objeto"
    }
   },
   {
@@ -1983,11 +1983,11 @@
    ],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
-    "virada": "",
-    "proximo": "",
-    "forma": ""
+    "em_jogo": "Cada ordem do herdeiro apaga alguém que o ama, e o herói é um deles.",
+    "pergunta": "Até onde seguir um menino que todos obedecem?",
+    "virada": "Quem assina \"A.\" escreve na língua do herdeiro a Voz de Mando.",
+    "proximo": "seis-eras-de-vespera",
+    "forma": "objeto"
    }
   },
   {
@@ -2004,11 +2004,11 @@
    ],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
-    "virada": "",
-    "proximo": "",
-    "forma": ""
+    "em_jogo": "Os companheiros de outras eras só existem enquanto o tempo de Véspera aguentar.",
+    "pergunta": "Quem está por trás do \"A.\"?",
+    "virada": "Anacronte é Tácito Rubrica de uma linha do tempo que acabou, e a Costura foi feita por três.",
+    "proximo": "avesso-da-costura",
+    "forma": "carta"
    }
   },
   {
@@ -2025,11 +2025,11 @@
    ],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
-    "virada": "",
+    "em_jogo": "O que o herói fez em todas as sagas pesa no destino do Véu.",
+    "pergunta": "Quem fez a Costura, e o que a Guilda do Arremate queria com ela?",
+    "virada": "A Costura foi feita por três, mentida por um, e só quem juntou o Fuso escolhe o destino do Véu.",
     "proximo": "",
-    "forma": ""
+    "forma": "objeto"
    }
   },
   {
@@ -2044,11 +2044,11 @@
    "arcos": [],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
+    "em_jogo": "A carga do casco pode salvar ou condenar quem mora na Praia dos Ossos.",
+    "pergunta": "O que o navio trazia, e quem pagou para que ele afundasse?",
     "virada": "",
-    "proximo": "",
-    "forma": ""
+    "proximo": "travessia-livro-de-contas",
+    "forma": "consequencia"
    }
   },
   {
@@ -2065,11 +2065,11 @@
    ],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
-    "virada": "",
-    "proximo": "",
-    "forma": ""
+    "em_jogo": "Os mortos que voltam são gente que os heróis conheceram.",
+    "pergunta": "De onde vem o chamado que traz os mortos de volta?",
+    "virada": "Quem chama é Belmiro, o Pastor de Cinzas, que fundiu um sino com cinza do Cinzário para trazer a filha morta.",
+    "proximo": "grupo-resgate-da-re",
+    "forma": "npc_volta"
    }
   },
   {
@@ -2084,11 +2084,11 @@
    "arcos": [],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
-    "virada": "",
-    "proximo": "",
-    "forma": ""
+    "em_jogo": "A Corda-Mestra para o coração de qualquer morador do Metrônomo.",
+    "pergunta": "Quem é o barão de verdade, e quem contratou o grupo?",
+    "virada": "O barão do salão é um duplo de corda; o verdadeiro está preso no cofre.",
+    "proximo": "contrato-lote-sem-mundo",
+    "forma": "npc_volta"
    }
   },
   {
@@ -2105,11 +2105,11 @@
    ],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
-    "virada": "",
-    "proximo": "",
-    "forma": ""
+    "em_jogo": "Se o chifre for cortado, a Aquarela inteira perde a cor.",
+    "pergunta": "Para quem a guia trabalha?",
+    "virada": "A guia trabalha para Ossian Verniz, o mercador que bebe cor para não envelhecer.",
+    "proximo": "contrato-estalagem-sem-nome",
+    "forma": "bestiario"
    }
   },
   {
@@ -2126,11 +2126,11 @@
    ],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
-    "virada": "",
-    "proximo": "",
-    "forma": ""
+    "em_jogo": "As aldeias de Véspera dependem do forte, e os defensores ficaram cada um por um motivo.",
+    "pergunta": "Quem vendeu o forte à horda?",
+    "virada": "Alguém da aldeia vendeu à horda o mapa da cisterna velha, que passa por baixo do muro.",
+    "proximo": "grupo-escadaria-doze-horas",
+    "forma": "porta_rank"
    }
   },
   {
@@ -2148,11 +2148,11 @@
    ],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
-    "virada": "",
-    "proximo": "",
-    "forma": ""
+    "em_jogo": "Iolanda Brasa se entregou no lugar dos heróis.",
+    "pergunta": "Quem pôs fogo no armazém, e por que a culpa caiu sobre Iolanda?",
+    "virada": "O Juiz-Mor Salústio Pena pôs fogo no armazém para queimar os próprios livros de contas.",
+    "proximo": "grupo-feira-virou-pedra",
+    "forma": "objeto"
    }
   },
   {
@@ -2170,11 +2170,11 @@
    ],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
+    "em_jogo": "Se a meia-noite chegar antes do último patamar, a escadaria fecha com o grupo dentro.",
+    "pergunta": "Quem são os guardiões das doze horas?",
     "virada": "",
     "proximo": "",
-    "forma": ""
+    "forma": "porta_rank"
    }
   },
   {
@@ -2192,11 +2192,11 @@
    ],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
-    "virada": "",
-    "proximo": "",
-    "forma": ""
+    "em_jogo": "Cada passageiro perdeu uma lembrança, e a próxima pode ser a do grupo.",
+    "pergunta": "Quem faz os passageiros dormirem, e o que ela guarda nos sonhos?",
+    "virada": "A tecelã Morgana Fiandeira guarda, nas camadas dos sonhos, a última tarde que passou com a filha.",
+    "proximo": "grupo-serpe-debaixo-da-prata",
+    "forma": "npc_volta"
    }
   },
   {
@@ -2214,11 +2214,11 @@
    ],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
-    "virada": "",
-    "proximo": "",
-    "forma": ""
+    "em_jogo": "Quem comeu os doces da festa está virando pedra, e só uma menina não é afetada.",
+    "pergunta": "De onde vem o açúcar que vira pedra?",
+    "virada": "O surto vem de um pó de estátua vendido como açúcar.",
+    "proximo": "missao-hora-que-se-repete",
+    "forma": "objeto"
    }
   },
   {
@@ -2236,11 +2236,11 @@
    ],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
-    "virada": "",
-    "proximo": "",
-    "forma": ""
+    "em_jogo": "Vila Candeia inteira precisa atravessar a garganta enquanto o grupo segura a serpe.",
+    "pergunta": "Quem mandou cavar fundo demais?",
+    "virada": "O contador descobre a verdade nos livros: a serpe só quer voltar a dormir.",
+    "proximo": "grupo-cerco-bastiao",
+    "forma": "consequencia"
    }
   },
   {
@@ -2258,11 +2258,11 @@
    ],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
-    "virada": "",
-    "proximo": "",
-    "forma": ""
+    "em_jogo": "As criaturas pintadas são vivas: machucá-las apaga um pedaço do vale.",
+    "pergunta": "Quem abriu o viveiro, e por que o outono não passa?",
+    "virada": "O conde só quer um outono que não acabe por causa de um luto.",
+    "proximo": "contrato-vale-desbotado",
+    "forma": "bestiario"
    }
   },
   {
@@ -2280,11 +2280,11 @@
    ],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
-    "virada": "",
-    "proximo": "",
-    "forma": ""
+    "em_jogo": "Arco-Torto paga o escudo com uma lembrança de cada morador.",
+    "pergunta": "Quem negociou a sexta lente?",
+    "virada": "O conquistador é um lapidador que esqueceu o próprio mundo.",
+    "proximo": "avesso-da-costura",
+    "forma": "objeto"
    }
   },
   {
@@ -2299,11 +2299,11 @@
    "arcos": [],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
+    "em_jogo": "A caixa lacrada de Maíra é a única pista do que aconteceu com ela.",
+    "pergunta": "Por que o farol apagado voltou a acender, e para quem ele chama?",
     "virada": "",
-    "proximo": "",
-    "forma": ""
+    "proximo": "livro-do-sal",
+    "forma": "objeto"
    }
   },
   {
@@ -2318,11 +2318,11 @@
    "arcos": [],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
-    "virada": "",
-    "proximo": "",
-    "forma": ""
+    "em_jogo": "Os segredos do livro podem arruinar gente honesta do Mercado.",
+    "pergunta": "Quem roubou o livro-caixa, e o que ele estava escondendo?",
+    "virada": "O ladrão é o Contrabandista de Sal, e o livro estava escondido debaixo dos próprios sacos dele.",
+    "proximo": "grupo-grande-contencao",
+    "forma": "carta"
    }
   },
   {
@@ -2340,11 +2340,11 @@
    ],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
-    "virada": "",
-    "proximo": "",
-    "forma": ""
+    "em_jogo": "O neto de Dona Celeste não confia no herói e carrega a avó numa urna.",
+    "pergunta": "Onde Celeste queria descansar de verdade?",
+    "virada": "A última carta de Celeste pede as cinzas no vale onde a arqueira Lúcia caiu, e não no Pico.",
+    "proximo": "missao-familia-de-rufino",
+    "forma": "carta"
    }
   },
   {
@@ -2362,11 +2362,11 @@
    ],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
-    "virada": "",
-    "proximo": "",
-    "forma": ""
+    "em_jogo": "Uma filha sumida e uma família que guarda o que aconteceu dentro de casa.",
+    "pergunta": "Onde está Clara, e por que ela não quer voltar?",
+    "virada": "Rufino quebrou o braço da menina, e a vizinha ajudou mãe e filha a fugir.",
+    "proximo": "grupo-caravana-sono-lento",
+    "forma": "consequencia"
    }
   },
   {
@@ -2384,11 +2384,11 @@
    ],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
-    "virada": "",
-    "proximo": "",
-    "forma": ""
+    "em_jogo": "O herói lembra de tudo enquanto o bairro esquece, preso no sonho de uma máquina.",
+    "pergunta": "De onde vem o sonho que repete a mesma hora?",
+    "virada": "A relojoeira deixou o relógio sonhar a tarde em que o irmão estava vivo; o vendedor de maçãs é o irmão, e só existe dentro da hora.",
+    "proximo": "missao-correio-que-entrega-ontem",
+    "forma": "carta"
    }
   },
   {
@@ -2403,11 +2403,11 @@
    "arcos": [],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
+    "em_jogo": "O escrivão honesto do navio pode perder tudo se o livro de contas falar.",
+    "pergunta": "O que o contrabandista Vasco Ferrolho escondeu no porão?",
     "virada": "",
-    "proximo": "",
-    "forma": ""
+    "proximo": "travessia-fruto-que-nao-apodrece",
+    "forma": "porta_rank"
    }
   },
   {
@@ -2422,11 +2422,11 @@
    "arcos": [],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
+    "em_jogo": "O fruto dá uma forma ao corpo e tira o mar de quem come.",
+    "pergunta": "Por que o Colecionador Ulisses Brasão quer tanto esses frutos?",
     "virada": "",
-    "proximo": "",
-    "forma": ""
+    "proximo": "travessia-imediato-partido",
+    "forma": "porta_rank"
    }
   },
   {
@@ -2441,11 +2441,11 @@
    "arcos": [],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
+    "em_jogo": "Bertoldo Quilha foi o melhor amigo da Capitã antes de virar saqueador.",
+    "pergunta": "O que levou o imediato a trair a Capitã?",
     "virada": "",
-    "proximo": "",
-    "forma": ""
+    "proximo": "contrato-cartas-ao-ontem",
+    "forma": "npc_volta"
    }
   },
   {
@@ -2463,11 +2463,11 @@
    ],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
-    "virada": "",
-    "proximo": "",
-    "forma": ""
+    "em_jogo": "Os hóspedes acordam sem nome, e o herói pode ser o próximo.",
+    "pergunta": "Quem risca os nomes no livro de hóspedes?",
+    "virada": "O escrivão risca quem fez mal na estrada, e o primeiro nome riscado é o do próprio pai.",
+    "proximo": "contrato-caderno-de-cinzas",
+    "forma": "carta"
    }
   },
   {
@@ -2485,11 +2485,11 @@
    ],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
-    "virada": "",
-    "proximo": "",
-    "forma": ""
+    "em_jogo": "O agente do correio quer desfazer o acidente que levou a filha.",
+    "pergunta": "Por que a rua muda um pouco a cada manhã?",
+    "virada": "Na primeira carta, Silvano mandou a si mesmo ficar em casa, e foi por isso que Celina saiu sozinha com a carroça.",
+    "proximo": "contrato-cacada-do-rasgo",
+    "forma": "criatura_foge"
    }
   },
   {
@@ -2507,11 +2507,11 @@
    ],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
-    "virada": "",
-    "proximo": "",
-    "forma": ""
+    "em_jogo": "Caio, o candidato que pinta coisas que ficam de verdade, vai ser reprovado de propósito.",
+    "pergunta": "Por que tantos candidatos bons são reprovados?",
+    "virada": "A examinadora reprova os candidatos com dom para recrutá-los à Liga do Pincel Seco, que quer apagar os mapas da Casa.",
+    "proximo": "grupo-cacada-cervo",
+    "forma": "objeto"
    }
   },
   {
@@ -2529,11 +2529,11 @@
    ],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
-    "virada": "",
-    "proximo": "",
-    "forma": ""
+    "em_jogo": "Os ecos que perdem o torneio desaparecem, e um deles é alguém que o herói conheceu.",
+    "pergunta": "O que acontece com os ecos que perdem?",
+    "virada": "O Barão venceu o primeiro torneio há trezentos anos e só vive enquanto a taça come ecos.",
+    "proximo": "contrato-fenda-rubra",
+    "forma": "criatura_foge"
    }
   },
   {
@@ -2551,11 +2551,11 @@
    ],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
-    "virada": "",
-    "proximo": "",
-    "forma": ""
+    "em_jogo": "A conselheira reconhece o próprio irmão entre os gigantes toda noite.",
+    "pergunta": "O que o porão do conselho esconde?",
+    "virada": "Os gigantes de névoa são os exilados de Brumal, e o conselho abre a fenda para manter a cidade com medo.",
+    "proximo": "grupo-escadaria-doze-horas",
+    "forma": "npc_volta"
    }
   },
   {
@@ -2570,11 +2570,11 @@
    "arcos": [],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
+    "em_jogo": "O horto alimenta o bairro inteiro: sem ele, a Aquarela desbota mais cedo.",
+    "pergunta": "O que está fazendo os coelhos-de-tinta devorarem o Horto Borrado?",
     "virada": "",
-    "proximo": "",
-    "forma": ""
+    "proximo": "grupo-viveiro-apagou-vale",
+    "forma": "criatura_foge"
    }
   },
   {
@@ -2589,11 +2589,11 @@
    "arcos": [],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
+    "em_jogo": "O relógio lacrado de Teodoro Ponteiro pode parar o coração de quem o abrir errado.",
+    "pergunta": "A quem o relógio pertence de verdade?",
     "virada": "",
-    "proximo": "",
-    "forma": ""
+    "proximo": "contrato-masmorra-contrapeso",
+    "forma": "consequencia"
    }
   },
   {
@@ -2608,11 +2608,11 @@
    "arcos": [],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
+    "em_jogo": "O núcleo do Ninho Raso pode virar uma masmorra funda se ninguém decidir o que fazer com ele.",
+    "pergunta": "Por que uma masmorra abriu nas Salinas, e o que ela está chamando?",
     "virada": "",
-    "proximo": "",
-    "forma": ""
+    "proximo": "contrato-poco-segundo",
+    "forma": "porta_rank"
    }
   },
   {
@@ -2627,11 +2627,11 @@
    "arcos": [],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
+    "em_jogo": "Os salteadores também são gente do Cinzário sem para onde ir.",
+    "pergunta": "Quem manda nos salteadores da Estrada de Brasa?",
     "virada": "",
-    "proximo": "",
-    "forma": ""
+    "proximo": "missao-estalagem-nomes-riscados",
+    "forma": "npc_volta"
    }
   },
   {
@@ -2646,11 +2646,11 @@
    "arcos": [],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
+    "em_jogo": "Os relógios do bairro param, e com eles o trabalho de quem vive de hora em hora.",
+    "pergunta": "O que o pêndulo mestre está segurando lá embaixo?",
     "virada": "",
-    "proximo": "",
-    "forma": ""
+    "proximo": "missao-hora-que-se-repete",
+    "forma": "consequencia"
    }
   },
   {
@@ -2665,11 +2665,11 @@
    "arcos": [],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
+    "em_jogo": "O vale desbota, e quem mora nele desbota junto.",
+    "pergunta": "O que a fera carrega que faz o vale perder a cor?",
     "virada": "",
-    "proximo": "",
-    "forma": ""
+    "proximo": "grupo-cacada-cervo",
+    "forma": "npc_volta"
    }
   },
   {
@@ -2684,11 +2684,11 @@
    "arcos": [],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
+    "em_jogo": "O coração do Poço Segundo pode fazer nascer outra masmorra embaixo da cidade.",
+    "pergunta": "Por que nasceu uma masmorra funda ao lado do Poço do Avesso?",
     "virada": "",
-    "proximo": "",
-    "forma": ""
+    "proximo": "missao-muralha-de-brumal",
+    "forma": "porta_rank"
    }
   },
   {
@@ -2703,11 +2703,11 @@
    "arcos": [],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
+    "em_jogo": "As Torres de Cinza são a última cidade de pé no Cinzário.",
+    "pergunta": "Quem comanda o cerco, e o que ele quer das torres?",
     "virada": "",
-    "proximo": "",
-    "forma": ""
+    "proximo": "grupo-cerco-bastiao",
+    "forma": "consequencia"
    }
   },
   {
@@ -2722,11 +2722,11 @@
    "arcos": [],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
+    "em_jogo": "A ninhada é jovem demais para ter culpa do rasgo.",
+    "pergunta": "O que fazer com a ninhada de um dragão que fez ninho num rasgo do Véu?",
     "virada": "",
-    "proximo": "",
-    "forma": ""
+    "proximo": "grupo-seis-lentes-rasgo",
+    "forma": "bestiario"
    }
   },
   {
@@ -2744,11 +2744,11 @@
    ],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
+    "em_jogo": "O lote principal do leilão pode ser um pedaço de mundo vivo.",
+    "pergunta": "De que mundo veio o lote?",
     "virada": "",
-    "proximo": "",
-    "forma": ""
+    "proximo": "contrato-cartas-ao-ontem",
+    "forma": "carta"
    }
   },
   {
@@ -2766,11 +2766,11 @@
    ],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
+    "em_jogo": "Moradores do Cinzário estão sumindo, e o caderno pode escrever o nome do herói.",
+    "pergunta": "Quem está apagando os moradores com o caderno?",
     "virada": "",
-    "proximo": "",
-    "forma": ""
+    "proximo": "grupo-serpe-debaixo-da-prata",
+    "forma": "bestiario"
    }
   },
   {
@@ -2788,11 +2788,11 @@
    ],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
+    "em_jogo": "Cada carta ao passado muda alguém no presente, e uma delas fala do herói.",
+    "pergunta": "Quem manda cartas para o dia anterior?",
     "virada": "",
-    "proximo": "",
-    "forma": ""
+    "proximo": "contrato-cacada-do-rasgo",
+    "forma": "carta"
    }
   },
   {
@@ -2810,11 +2810,11 @@
    ],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
+    "em_jogo": "Quem perde o nome na estalagem esquece quem é.",
+    "pergunta": "Quem toma os nomes dos hóspedes, e para quê?",
     "virada": "",
-    "proximo": "",
-    "forma": ""
+    "proximo": "missao-muralha-de-brumal",
+    "forma": "npc_volta"
    }
   },
   {
@@ -2831,11 +2831,11 @@
    ],
    "universo": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
+    "em_jogo": "Ilka é uma criança, e a Caçada Pálida não para.",
+    "pergunta": "Por que a Caçada quer Ilka, e o que é a costura no peito dela?",
     "virada": "",
-    "proximo": "",
-    "forma": ""
+    "proximo": "avesso-da-costura",
+    "forma": "consequencia"
    }
   },
   {
@@ -10136,5 +10136,6 @@
    "id_motor": "app/engine/equipment.py",
    "status": "implementado"
   }
- ]
+ ],
+ "sobre_ganchos": "Fase 2: os ganchos dos conteúdos jogáveis são cópia de data/ganchos.json (o que o motor lê). Os planejados ficam vazios até a peça ser escrita."
 }

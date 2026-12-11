@@ -31,6 +31,7 @@ from app.missions import CATALOG, MissionScript
 
 ESTALAGEM = MissionScript(
     id="missao-estalagem-nomes-riscados",
+    arco_origem=("A19", "L17"),
     kind="missao",
     title="A estalagem dos nomes riscados",
     place="Estalagem do Pavio Baixo, no Cinzário",
@@ -90,6 +91,7 @@ ESTALAGEM = MissionScript(
 
 CORREIO = MissionScript(
     id="missao-correio-que-entrega-ontem",
+    arco_origem=("A31", "L07"),
     kind="missao",
     title="O correio que entrega ontem",
     place="Posto de Correio da Rua do Sino Torto, no Metrônomo",
@@ -149,6 +151,7 @@ CORREIO = MissionScript(
 
 EXAME = MissionScript(
     id="missao-exame-dos-cartografos",
+    arco_origem=("A00", "A34"),
     kind="missao",
     title="O exame dos cartógrafos",
     place="Vale da Tinta Molhada, na Aquarela",
@@ -208,6 +211,7 @@ EXAME = MissionScript(
 
 TORNEIO = MissionScript(
     id="missao-torneio-da-taca-rachada",
+    arco_origem=("A20", "A23"),
     kind="missao",
     title="O torneio da taça rachada",
     place="Arena do Fundo Rasgado, no Rasgo",
@@ -268,6 +272,7 @@ TORNEIO = MissionScript(
 
 MURALHA = MissionScript(
     id="missao-muralha-de-brumal",
+    arco_origem=("A15", "A35"),
     kind="missao",
     title="A muralha de Brumal",
     place="Cidade Murada de Brumal, no Avesso",

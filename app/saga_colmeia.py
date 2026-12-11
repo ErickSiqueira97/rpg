@@ -556,6 +556,7 @@ _ENXAME = {
 
 COLMEIA = Saga(
     id=SAGA_ID,
+    arco_origem=("A01", "J07", "J14"),
     titulo=_TITULO,
     genero="Mistério e fantasia de engrenagens",
     premissa=(

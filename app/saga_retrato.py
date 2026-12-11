@@ -528,6 +528,7 @@ _TINTA = (("tintaDisponivel", True),)
 
 RETRATO = Saga(
     id=SAGA_ID,
+    arco_origem=("A13", "A37", "J16"),
     titulo=_TITULO,
     genero="Mistério e fantasia de cores",
     premissa=(

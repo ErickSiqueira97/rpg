@@ -796,6 +796,11 @@
             <button type="button" id="fim-recomecar" class="botao-selo" hidden>Recomeçar a missão</button>
             <button type="button" id="fim-voltar" class="botao-selo">Voltar à cidade</button>
           </div>
+          <section id="fim-gancho" class="fim-gancho" aria-labelledby="fim-gancho-titulo" hidden>
+            <h3 id="fim-gancho-titulo">O que vem depois</h3>
+            <p id="fim-gancho-frase"></p>
+            <p id="fim-gancho-proximo" class="fim-gancho-proximo"></p>
+          </section>
         </div>
         <aside id="dicas-primeiro-turno" class="dicas-primeiro-turno" aria-labelledby="dicas-primeiro-turno-titulo" hidden>
           <h3 id="dicas-primeiro-turno-titulo">Como jogar um turno</h3>
@@ -876,12 +881,16 @@
           <section id="inventario-missao" class="inventario" aria-label="Inventário"></section>
         </div>
         <div role="tabpanel" id="painel-diario" aria-labelledby="tab-diario" hidden>
+          <h3 id="painel-pergunta-titulo" hidden>A pergunta desta história</h3>
+          <p id="painel-pergunta" class="painel-pergunta" hidden></p>
           <h3>Pistas achadas</h3>
           <ul id="painel-pistas"></ul>
           <button type="button" id="painel-pistas-todas" class="botao-link" hidden>Ver todas</button>
           <p id="painel-pistas-vazio" class="muted">Nenhuma pista ainda.</p>
           <h3 id="painel-abertos-titulo" hidden></h3>
           <ul id="painel-abertos" class="pontos-abertos" hidden></ul>
+          <h3 id="painel-perguntas-titulo" hidden>Perguntas em aberto</h3>
+          <ul id="painel-perguntas" class="perguntas-abertas" hidden></ul>
           <h3>Linha do tempo</h3>
           <ol id="diario" class="diario-linha"></ol>
           <p id="diario-vazio">O diário ainda está em branco.</p>

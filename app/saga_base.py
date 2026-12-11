@@ -41,3 +41,5 @@ class Saga:
     grupos: tuple[tuple[str, str], ...] = ()  # (id, nome) com reputação
     # Guilda: rank mínimo para começar o Ato 1 (None = livre). Saga começada nunca trava no meio.
     rank_minimo: str | None = None
+    # Arcos de docs/referencias que o roteiro usou (ids do mapeamento.json, ex.: "A15"). Só contagem.
+    arco_origem: tuple[str, ...] = ()

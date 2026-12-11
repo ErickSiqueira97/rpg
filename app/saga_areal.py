@@ -577,6 +577,7 @@ MARCAS_ATO_6 = (
 
 AREAL = Saga(
     id=SAGA_ID,
+    arco_origem=("A30", "L08"),
     titulo=_TITULO,
     genero="Intriga e fantasia do deserto",
     premissa=(

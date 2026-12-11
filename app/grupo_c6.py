@@ -109,6 +109,7 @@ _GUARDA_CIDADELA = {"nome": "Guarda da Cidadela", "vida": 9, "ca": 13, "ataque":
 
 RESGATE = CampanhaGrupo(
     id="grupo-resgate-da-re",
+    arco_origem=("A04", "A11"),
     title="O Resgate da Ré",
     place="Véspera",
     objective="Uma amiga se entregou no lugar de vocês, por um crime que ninguém cometeu. Tirem-na da Cidadela antes da porta fechar.",
@@ -227,6 +228,7 @@ _GUARDIAO_HORA = {"nome": "Guardião de hora", "vida": 40, "ca": 18, "ataque": 1
 
 HORAS = CampanhaGrupo(
     id="grupo-escadaria-doze-horas",
+    arco_origem=("A22", "J13"),
     title="A Escadaria das Doze Horas",
     place="Poço do Avesso",
     objective="Doze patamares, doze guardiões e uma meia-noite que fecha tudo. Subam antes do último ponteiro.",
