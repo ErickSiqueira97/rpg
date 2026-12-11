@@ -324,6 +324,13 @@ _EXTRAS = {
                      "contas. Uma vez por aventura.",
         "origem": ["campanha_grupo"], "mecanica": {},
     },
+    "apito_de_turma": {
+        "nome": "Apito de Turma", "categoria": "especial", "raridade": "incomum", "empilhavel": False,
+        "descricao": "Apito de latão da Prova de Turma, com o nome de cada novato riscado em volta. Soprado num "
+                     "aperto, chama um colega da turma para ajudar numa ação, mas o som entrega onde o grupo está. "
+                     "Uma vez por aventura.",
+        "origem": ["campanha_grupo"], "mecanica": {},
+    },
     "lume_do_viveiro": {
         "nome": "Lume do Viveiro", "categoria": "especial", "raridade": "raro", "empilhavel": False,
         "descricao": "Uma pena do Pavão de Tinta Escura presa num aro de vidro, que guarda um pouco da luz dos "

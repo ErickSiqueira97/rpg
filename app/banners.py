@@ -109,6 +109,9 @@ _PREVISTAS: dict[str, str] = {
     **{f"grupo-viveiro-{n}": f"grupo-viveiro-{n}.webp" for n in range(1, 3)},
     "grupo-seis-lentes-rasgo": "grupo-seis-lentes-rasgo.webp",
     **{f"grupo-lentes-{n}": f"grupo-lentes-{n}.webp" for n in range(1, 3)},
+    # Referências F4: As Provas dos Novatos (pinturas pendentes, assunto separado).
+    "grupo-provas-dos-novatos": "grupo-provas-dos-novatos.webp",
+    **{f"grupo-provas-{n}": f"grupo-provas-{n}.webp" for n in range(1, 3)},
     # Fase D4: a Prova, os contratos e as rotinas da Guilda, cada um com a sua pintura.
     "prova-da-guilda": "prova-da-guilda.webp",
     **{c: f"{c}.webp" for c in (
