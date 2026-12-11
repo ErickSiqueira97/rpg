@@ -42,6 +42,15 @@
     return { defs: defs, ids: ids };
   }
 
+  // Estilo pela CSSOM (el.style), não pelo atributo style: o Content-Security-Policy do jogo
+  // bloqueia atributo style escrito como texto, mas deixa a CSSOM.
+  function sobrepor(copia, id) {
+    copia.removeAttribute("style");
+    copia.style.fill = "url(#" + id + ")";
+    copia.style.stroke = "none";
+    copia.style.pointerEvents = "none";
+  }
+
   // Dá volume a uma forma: por cima dela, a luz e a hachura da sombra (cópias sem contorno).
   // A cor de base continua vindo do CSS da forma; só as cópias têm estilo próprio.
   function volume(forma, ids) {
@@ -50,10 +59,10 @@
     if (forma.getAttribute("data-plano") === "true") return [forma];
     var luz = forma.cloneNode(false);
     luz.removeAttribute("class");
-    luz.setAttribute("style", "fill:url(#" + ids.luz + ");stroke:none;pointer-events:none");
+    sobrepor(luz, ids.luz);
     var hachura = forma.cloneNode(false);
     hachura.removeAttribute("class");
-    hachura.setAttribute("style", "fill:url(#" + ids.hachura + ");stroke:none;pointer-events:none");
+    sobrepor(hachura, ids.hachura);
     hachura.setAttribute("mask", "url(#" + ids.mascara + ")");
     return [forma, luz, hachura];
   }
