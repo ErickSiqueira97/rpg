@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from app.engine.combat import weapon_profile
 from app.engine.math import armor_class_cap, attack_bonus_cap, bonus_de_iniciativa, clamp, modifier, proficiency
 from app.engine.rng import roller
 from app.engine.sheet import CLASSES, armor_class, extra_attacks, hp_at_level_one, hp_per_level
 
-ARCHETYPES = {
+ARCHETYPES: dict[str, Any] = {
     "tanque": {"classe": "sentinela", "forca": 16, "agilidade": 10, "vigor": 16, "ca_extra": 2},
     "dano": {"classe": "espadachim", "forca": 16, "agilidade": 14, "vigor": 14, "ca_extra": 0},
     "controle": {"classe": "grimorista", "forca": 8, "agilidade": 14, "vigor": 14, "ca_extra": 0},

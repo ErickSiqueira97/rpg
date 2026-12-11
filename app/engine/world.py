@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from collections import Counter
 
 from app.engine.math import modifier
 from app.engine.rng import roller
 
-CRIMES = {"furto": 1, "vandalismo": 1, "agressao": 1, "roubo": 2, "homicidio": 3}
+CRIMES: dict[str, Any] = {"furto": 1, "vandalismo": 1, "agressao": 1, "roubo": 2, "homicidio": 3}
 
-SHOP = {
+SHOP: dict[str, Any] = {
     "pocao_cura": {"nome": "Poção de Cura", "descricao": "Restaura vida ao ser usada em uma cena.", "preco": 50, "cura": (2, 4, 2), "colateral": ""},
     "pocao_maior": {"nome": "Poção de Cura Maior", "descricao": "Restaura bastante vida ao ser usada em uma cena.", "preco": 200, "cura": (4, 4, 4), "colateral": ""},
     "tonico": {"nome": "Tônico Instável", "descricao": "Restaura vida, mas pode envenenar quem usa.", "preco": 50, "cura": (4, 4, 4), "colateral": "veneno"},

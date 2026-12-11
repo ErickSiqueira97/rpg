@@ -10,12 +10,14 @@ Tudo é do motor; o narrador só conta a cena:
 
 from __future__ import annotations
 
+from typing import Any
+
 import hashlib
 
 from app.engine.math import ATTR_NAMES, SKILL_NAMES
 from app.engine.rng import anotar, roll_d20, roll_die, roller
 
-NAVIOS = {
+NAVIOS: dict[str, Any] = {
     "corvo_marinho": {
         "nome": "o Corvo-Marinho",
         "tripulacao": (
@@ -32,7 +34,7 @@ NAVIOS = {
 }
 
 # Encontros do caminho. Sem "pericia": o dia só passa (calmaria). "inimigo": combate (números por rota).
-ENCONTROS = {
+ENCONTROS: dict[str, Any] = {
     "tempestade": {"nome": "Tempestade", "texto": "o céu fecha e o vento vira de uma vez", "pericia": "sobrevivencia",
                    "atributo": "percepcao", "cd": 13, "falha": {"dano": 6, "atraso": 1},
                    "sucesso": "o casco aguenta e o rumo se mantém"},
@@ -48,7 +50,7 @@ ENCONTROS = {
     "saqueadores": {"nome": "Saqueadores", "texto": "um barco baixo encosta com ganchos", "inimigo": True},
 }
 
-ROTAS = {
+ROTAS: dict[str, Any] = {
     "vespera_relento": {"navio": "corvo_marinho", "origem": "Porto de Véspera", "destino": "Salinas do Relento", "dias": 2,
                         "encontros": ("neblina", "cabo_partido", "destrocos", "calmaria"),
                         "saqueador": {"nome": "Saqueador de Ganchos", "vida": 18, "ca": 12, "ataque": 4, "dado": 6, "danoMod": 2}},

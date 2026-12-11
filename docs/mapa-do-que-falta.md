@@ -161,7 +161,8 @@ Meta: nenhum arquivo de código com mais de 1.200 linhas (fora `llm.py`, `grupo.
 - [x] K: `factory.py` dividido por assunto (2.917 para 354 linhas): `rotas_comum`, `rotas_conta`, `rotas_personagens`, `rotas_sagas`, `rotas_loja` e `rotas_mesa`; a rota do turno ficou no `factory.py` — PRs #153, #154, #155, #156 e #157.
 - [x] L: `engine/resolve.py` dividido (3.703 para 639 linhas) em `acao_comum`, `acao_vida`, `acao_testes`, `acao_inimigos`, `acao_ataque`, `acao_tecnicas` e `acao_fontes`, sem import circular e com os mesmos nomes exportados; nos testes, `no_motor()` troca o dado em todas as partes — PR #158.
 - [x] M: `db.py` (1.916 para 1.142 linhas: `carteira_store`, `acervo_store`, `combate_store` e `db_esquema`, com o esquema conferido igual) e `story.py` (1.244 para 1.107: `story_progresso`) — PR #159.
-- [ ] N: C901 no ruff (lista de exceções que só diminui) e mypy no CI para `app/engine/`.
+- [x] N: catraca no CI (`scripts/catraca.py`, base em `docs/catraca.json`): nenhuma função nova acima da complexidade 15 (49 já acima ficam travadas no número de hoje) e o mypy em `app/engine/` com os erros por arquivo só caindo (179 para 110 só com anotações de tipo) — PR #160.
+- [ ] N2: quebrar as funções mais complexas do motor, uma por PR: `_technique` (60), `_resolve_action` (52), `_attack` (46), `validate_narrator_patch` (43), `depois_da_acao` (42), `_source_action` (33) e `_bonus_and_sides` (32).
 - [ ] O: JS e CSS minificados na subida, duelos, grupo, amigos e bestiário sob demanda, Lighthouse em `docs/desempenho.md`.
 - [ ] P: CSS numa camada só de tokens (`gravura.css`, `ux.css`).
 - [ ] Q: Perfil e Sair num menu da conta.
