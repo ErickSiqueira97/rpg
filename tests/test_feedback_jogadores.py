@@ -17,7 +17,7 @@ SHEET = {
     "conceito": "procura o farol",
     "atributos": {name: 6 for name in ("forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia")},
 }
-CSS = Path(__file__).resolve().parents[1] / "static" / "gravura.css"
+CSS = Path(__file__).resolve().parents[1] / "static" / "styles.css"  # as tintas estão na camada única de tokens (Fase 3, P)
 PAPEL = {"light": "#eee2c6", "dark": "#241b12"}
 TINTA_BOTAO = {"light": "#fbf1dc", "dark": "#1b140d"}
 

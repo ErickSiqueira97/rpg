@@ -165,8 +165,9 @@ Meta: nenhum arquivo de código com mais de 1.200 linhas (fora `llm.py`, `grupo.
 - [ ] N2: quebrar as funções mais complexas do motor, uma por PR: `_technique` (60), `_resolve_action` (52), `_attack` (46), `validate_narrator_patch` (43), `depois_da_acao` (42), `_source_action` (33) e `_bonus_and_sides` (32).
 - [x] O: JS e CSS minificados ao servir (`RPG_MINIFICAR`, rjsmin e rcssmin): primeira tela de 371 para 273 KB gzip (CSS e JS: 250 KB); Lighthouse antes e depois em `docs/desempenho.md`; teto de 275 KB no CI — PR #161.
 - [ ] O2: tirar o bloqueio da primeira pintura (fontes do Google e CSS no `<head>`, cerca de 3 s no Lighthouse) e carregar duelos, grupo, amigos e bestiário sob demanda (mexe no `app.js`).
-- [ ] P: CSS numa camada só de tokens (`gravura.css`, `ux.css`).
-- [ ] Q: Perfil e Sair num menu da conta.
+- [x] P: CSS numa camada só de tokens: a paleta (claro, escuro e as 3 tintas), as fontes, os tamanhos, o toque, os raios, as sombras, os ranks e os tempos saíram de `gravura.css` e `ux.css` para o topo do `styles.css`, que carrega primeiro; caíram o `--botao-raio: 0` e o `--relevo-primario` do `:root`, que nunca valiam. O estilo calculado de todos os elementos visíveis ficou igual em 32 telas (8 telas, 375 e 1280 px, claro e escuro). As cores fixas que sobraram em `gravura.css`, `ux.css` e `mapa.css` são de propósito (arte com paleta fixa nos dois temas, painel claro do mapa, amostras das tintas) — PR #162.
+- [ ] P2: escala de 8 tamanhos de texto (hoje são 31 em `gravura.css` e 30 em `ux.css`), com capturas antes e depois em 375 e 1280 px, claro e escuro.
+- [x] Q: Perfil e Sair num menu da conta: já estava no main desde o UX5-02 (`<details id="menu-conta">` no HUD); nada a fazer.
 
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
 - [x] Fase C1: Bestiário — PR #78:
