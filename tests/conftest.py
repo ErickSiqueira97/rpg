@@ -48,3 +48,21 @@ def em_combate(world: dict | None) -> dict | None:
               for e in world.get("inimigos") or []]
     world["iniciativa"] = {"ativa": True, "ordem": ordem, "vez": "heroi", "rodada": 1}
     return world
+
+
+def no_motor(monkeypatch, nome: str, valor) -> None:
+    """Troca ``nome`` no resolve.py e em todas as partes da ação (app/engine/acao_*.py) que o usam.
+
+    Desde a divisão do resolve.py (Fase 3), o dado rola no módulo de cada parte; trocar só no resolve.py
+    não pega o ataque, a técnica nem a morte."""
+    import importlib
+    import pkgutil
+
+    import app.engine as engine
+
+    modulos = [importlib.import_module("app.engine.resolve")] + [
+        importlib.import_module(f"app.engine.{m.name}") for m in pkgutil.iter_modules(engine.__path__)
+        if m.name.startswith("acao_")]
+    for modulo in modulos:
+        if hasattr(modulo, nome):
+            monkeypatch.setattr(modulo, nome, valor)

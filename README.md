@@ -11,7 +11,7 @@ Além das sagas solo, há missões curtas da Guilda, campanhas em grupo, duelos,
 | `app/factory.py` | Cria o app FastAPI, os middlewares e a rota do turno |
 | `app/rotas_*.py` | As rotas `/api/...` por assunto: conta, personagens, sagas, loja e mesa (`rotas_comum.py` tem o que elas dividem) |
 | `app/narrator.py`, `app/llm.py`, `app/fila_provedores.py` | O turno com narrador: pacote de contexto, fila de provedores e narração de reserva |
-| `app/engine/` | O motor de regras: dados (`rng.py`), ação (`resolve.py`), combate, ficha, mundo |
+| `app/engine/` | O motor de regras: dados (`rng.py`), ação (`resolve.py`, com as partes em `acao_*.py`), combate, ficha, mundo |
 | `app/db.py` e `app/*_store.py` | O banco SQLite (um arquivo), com as migrações |
 | `app/pagamentos*.py`, `app/gateway_*.py`, `app/wallet.py` | Diamantes, Pix e cartão pelo Mercado Pago, carteira e estornos (`docs/pagamentos.md`) |
 | `app/saga_*.py`, `app/grupo_*.py`, `app/missoes_*.py` | Conteúdo: sagas, campanhas em grupo e missões |

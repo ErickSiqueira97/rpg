@@ -65,9 +65,9 @@ def test_montante_e_a_espada_grande_do_srd_na_loja_e_no_kit():
 
 
 def test_montante_rola_dois_dados(monkeypatch):
-    import app.engine.resolve as resolve
+    import app.engine.acao_ataque as ataque  # o dano da arma rola aqui desde a divisão do resolve.py
 
-    monkeypatch.setattr(resolve, "roll_die", lambda rng, lados: lados)  # todo dado no máximo
+    monkeypatch.setattr(ataque, "roll_die", lambda rng, lados: lados)  # todo dado no máximo
     world = mundo()
     world["inimigos"][0]["resistencias"] = []
     for i in range(30):

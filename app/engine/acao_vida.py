@@ -1,0 +1,758 @@
+"""Vida, dano e morte: alvo do combate, fim da luta, chamado diário, perigo, dano e resistências, concentração,
+salvaguardas contra a morte, levantar do chão, descansos, transformação e o mundo novo.
+
+Saíram do ``app/engine/resolve.py`` na Fase 3 do plano de melhoria. O ``resolve.py`` continua exportando os mesmos nomes.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from app.engine.math import (
+    clamp,
+    modifier,
+    technique_dc_cap,
+)
+from app.engine import condicoes as cond
+from app.engine import fontes
+from app.engine import habilidades as habs
+from app.engine import usos
+from app.engine import concentracao, turno
+from app.engine import testes
+from app.engine.rng import anotar, roll_d20, roll_die, roller
+from app.engine.sheet import extra_attacks, hp_at_level_one, proficiency_bonus
+from app.engine.acao_comum import ATTACK_WORDS, RISK_DICE, _active_enemies, _fold, _in_combat, _roll_d20_for, _roll_dominion, _save_bonus, _sync_pe
+
+
+def _character_resistances(sheet: dict, world: dict) -> dict:
+    resist: set[str] = set()
+    vuln: set[str] = set()
+    race = sheet.get("racaId") or ""
+    if race in {"rochoso", "automato", "morto_andante"}:
+        resist.add("veneno")
+    if race in {"noturno", "espirito_amaldicoado", "morto_andante", "iluminado"}:
+        resist.add("necrotico")
+    if race == "iluminado":
+        resist.add("radiante")
+    if race == "sangue_de_dragao":
+        resist.add(str(sheet.get("elemento") or "fogo"))
+    if race == "espirito_amaldicoado":
+        vuln.add("radiante")
+    if sheet.get("classeId") == "furioso" and world.get("furiaAtiva"):
+        resist.update({"contundente", "perfurante", "cortante"})
+    from app.engine.effects import resistencias as gear_resistances
+
+    resist.update(gear_resistances(world))
+    forma = fontes.dom_ativo(world, sheet)
+    if forma:
+        resist.add(forma["resistencia"])  # Dom da Forma (Fase C8); molhado, dorme
+    return {"resistencias": sorted(resist), "vulnerabilidades": sorted(vuln), "imunidades": []}
+
+
+def _combat_target(world: dict, intent: dict, folded: str) -> tuple[dict | None, list[str]]:
+    """Alvo válido para ataque ou técnica ofensiva.
+
+    - Há inimigo ativo: ataca-o.
+    - Inimigo do roteiro ainda inativo e citado pelo nome no ataque: o jogador inicia o combate.
+    - Nenhum inimigo registrado (saga livre): cria o opositor genérico, como antes.
+    - Inimigos só inativos e nenhum citado: não há o que atacar; nada é rolado.
+    """
+    active = _active_enemies(world)
+    if active:
+        return active[0], []
+    enemies = [item for item in (world.get("inimigos") or []) if int(item.get("vida") or 0) > 0]
+    if not enemies:
+        if world.get("inimigos"):
+            return None, ["Não há inimigo de pé para atacar."]
+        return _ensure_enemy(world), []
+    wanted = _fold(str(intent.get("alvo") or ""))
+    for enemy in enemies:
+        name = _fold(str(enemy.get("nome") or ""))
+        words = [word for word in re.findall(r"\w+", name) if len(word) >= 5]
+        if any(word in folded for word in words) or (wanted and wanted in name):
+            return _start_fight(world, enemy)
+    # Ataque com alvo ("ataco a criatura", "ataco ele") e um único inimigo possível:
+    # o jogador escolheu lutar. Ataque sem alvo nenhum, ou contra um NPC conhecido, não acorda ninguém.
+    npc_names = {_fold(str(npc.get("nome") or "")) for npc in world.get("npcs") or [] if isinstance(npc, dict)}
+    has_target = bool(wanted) or re.search(ATTACK_WORDS + r"\s+(\w+\s+)?\w{2,}", folded) is not None
+    targets_npc = bool(wanted) and any(wanted in name or name in wanted for name in npc_names if name)
+    if len(enemies) == 1 and has_target and not targets_npc:
+        return _start_fight(world, enemies[0])
+    return None, ["Não há inimigo ativo ao seu alcance. Nada foi rolado."]
+
+
+def _start_fight(world: dict, enemy: dict) -> tuple[dict, list[str]]:
+    enemy["ativo"] = True
+    enemy.pop("recuou", None)  # quem recuou volta à luta se o herói for atrás dele
+    enemy.setdefault("zona", str(world.get("zona") or "corpo"))
+    return enemy, [f"⚔️ Você inicia o combate contra {enemy.get('nome') or 'o inimigo'}."]
+
+
+def _ensure_enemy(world: dict) -> dict:
+    enemies = list(world.get("inimigos") or [])
+    if not enemies:
+        enemies = [{"id": "opositor", "nome": "Opositor", "vida": 11, "vidaMax": 11, "ca": 13, "zona": "corpo"}]
+    world["inimigos"] = enemies
+    return enemies[0]
+
+
+def _finish(character, world, sheet, action, linhas, roll, intent, *, success, seed, mode, profile, damage_already=False) -> dict:
+    # Em combate, dano só vem de ataques e efeitos com rolagem própria:
+    # falha em teste de perícia ou atributo nunca tira PV direto.
+    skill_in_combat = _in_combat(world) and intent.get("tipo") in {"pericia", "atributo"}
+    if not success and not damage_already and not skill_in_combat and intent.get("falha") in RISK_DICE and _hazard_check(intent):
+        amount = _risk_damage(seed, intent["falha"], int(sheet.get("nivel") or 1))
+        # Queda, armadilha ou ambiente só derrubam a 0 PV se o perigo foi avisado antes.
+        amount, poupado = testes.limitar_dano_sem_aviso(world, amount, testes.perigo_avisado(world, intent, action))
+        _apply_damage(world, amount, mode=mode, profile=profile, crit=False, sheet=sheet)
+        linhas.append(f"Dano {amount}. Vida {world.get('vida')}/{world.get('vidaMax')}.")
+        if poupado:
+            linhas.append("Sem aviso desse perigo antes: você fica com 1 PV, ferido mas consciente.")
+    if not success and intent.get("condicao") and _hazard_check(intent) and not skill_in_combat:
+        _add_condition(world, intent["condicao"], 3)
+        linhas.append(f"Condição: {intent['condicao']}.")
+    if sheet.get("traco") == "forjado_na_luta" and intent.get("tipo") in {"ataque", "salvaguarda"}:
+        if success:
+            world["forjadoAcumulo"] = 0
+        else:
+            world["forjadoAcumulo"] = min(3, int(world.get("forjadoAcumulo") or 0) + 1)
+    if intent.get("intencao") == "ajudar" and intent.get("alvo"):
+        from app.engine.world import raise_bond
+
+        raise_bond(world, str(intent["alvo"])[:60], 1)
+    if success and roll and int(roll.get("margem") or 0) >= 5 and not sheet.get("inspiracaoGanha"):
+        sheet["inspiracao"] = True
+        sheet["inspiracaoGanha"] = True  # uma vez por descanso longo (zera em _long_rest)
+        sheet["inspiracaoOrigem"] = f"sucesso por {int(roll.get('margem') or 0)} ou mais em {roll.get('rotulo') or 'um teste'}"
+        linhas.append("✨ Inspiração Heroica disponível: num teste que falhar, escreva “uso minha inspiração” "
+                      "para rolar o d20 de novo (uma vez).")
+    linhas.extend(_daily_call(world, sheet, roll, intent, success))
+    recoil = world.pop("_recuoRancor", None)
+    if recoil and roll is not None:
+        roll["psiquico"] = int(recoil["psiquico"])
+        roll["psiquicoD6"] = int(recoil["d6"])
+        if recoil["poupado"]:
+            roll["psiquicoPoupado"] = True
+    world["ultimaAcao"] = action
+    world["ultimaRolagem"] = roll
+    # Ação comum sem teste (só narrada): repetir o mesmo texto depois não muda nada (acao_repetida).
+    # Itens, técnicas e habilidades têm o próprio "já usou" e não passam por aqui.
+    world["ultimaSemTeste"] = action if roll is None and not linhas else ""
+    world["ultimaLinhas"] = list(linhas)
+    world["vida"] = max(0, int(world.get("vida") or 0))
+    return {"linhas": linhas, "rolagem": roll, "mundo": world, "sheet": sheet}
+
+
+def _daily_call(world: dict, sheet: dict, roll: dict | None, intent: dict, success: bool) -> list[str]:
+    """Chamado do Poço: objetivos do dia cumpridos nesta ação (o XP o servidor aplica)."""
+    from app.engine import chamado
+
+    if world.get("pvp") or world.get("treino"):
+        return []
+    chamado.marcar_jogou(sheet)
+    lines = []
+    if roll and roll.get("tipo") == "tecnica":
+        lines.extend(fontes.registrar_chamado(sheet, "tecnica"))
+    if success and intent.get("tipo") == "pericia":
+        lines.extend(fontes.registrar_chamado(sheet, "teste"))  # só no Chamado antigo (dia em curso de ficha antiga)
+        pericia = str(intent.get("pericia") or "")
+        if intent.get("intencao") == "fugir" and world.get("fugaDoCombate"):
+            lines.extend(fontes.registrar_chamado(sheet, "fugir"))
+        elif pericia in chamado.PERICIAS_PERCEPCAO:
+            lines.extend(fontes.registrar_chamado(sheet, "percepcao"))
+        elif pericia in chamado.PERICIAS_SOCIAIS:
+            lines.extend(fontes.registrar_chamado(sheet, "social"))
+    fallen = [e for e in world.get("inimigos") or [] if isinstance(e, dict) and int(e.get("vida") or 0) <= 0 and not e.get("chamadoContado")]
+    if fallen:
+        for enemy in fallen:
+            enemy["chamadoContado"] = True
+        lines.extend(fontes.registrar_chamado(sheet, "vencer"))
+        if not world.get("feridoNaLuta"):
+            lines.extend(fontes.registrar_chamado(sheet, "vencer_ileso"))
+    return lines
+
+
+def _hazard_check(intent: dict) -> bool:
+    """5e: falhar num teste não machuca por si só; quem machuca é o perigo.
+
+    Dano de falha só vale para salvaguardas (armadilha, queda, veneno) e esforço físico
+    arriscado (Atletismo, Acrobacia, teste de Força/Agilidade/Vigor). Investigar,
+    perceber, abrir uma fechadura ou convencer alguém não tira PV.
+    """
+    kind = intent.get("tipo")
+    if kind == "salvaguarda":
+        return True
+    if kind == "pericia":
+        return intent.get("pericia") in {"atletismo", "acrobacia"}
+    if kind == "atributo":
+        return intent.get("atributo") in {"forca", "agilidade", "vigor"}
+    return False
+
+
+def _risk_damage(seed: str, label: str, level: int) -> int:
+    count, sides, divisor = RISK_DICE[label]
+    rng = roller(seed + "|risco")
+    bonus = level // divisor
+    return sum(roll_die(rng, sides) for _ in range(count)) + bonus
+
+
+def _apply_damage(world: dict, amount: int, *, mode: str, profile: str, crit: bool, sheet: dict | None = None) -> None:
+    amount = max(0, int(amount))
+    if amount > 0:
+        world["feridoNaLuta"] = True  # Chamado do Poço: "vencer sem perder PV" (zera quando a luta acaba)
+    concentracao.registrar_dano(world, amount)
+    temp = int(world.get("vidaTemp") or 0)
+    if temp:
+        absorbed = min(temp, amount)
+        world["vidaTemp"] = temp - absorbed
+        amount -= absorbed
+    hp = int(world.get("vida") or 0)
+    if hp <= 0 and amount > 0:
+        fails = 2 if crit else 1
+        if (world.get("morte") or {}).get("estavel"):
+            # SRD 5.2: dano em quem está estável o tira da estabilidade; os testes recomeçam.
+            world["morte"] = _morte_zerada()
+        _death_fail(world, fails, mode, profile)
+        return
+    hp -= amount
+    if hp > 0:
+        world["vida"] = hp
+        return
+    overflow = -hp
+    max_hp = int(world.get("vidaMax") or 1)
+    massive_death = mode == "saga" and profile == "brutal" and overflow >= max_hp
+    sheet = sheet or {}
+    if not massive_death:
+        if sheet.get("racaId") == "oni" and not world.get("oniResistenciaUsada"):
+            world["oniResistenciaUsada"] = True
+            world["vida"] = 1
+            return
+        if sheet.get("traco") == "divida_com_fera" and not world.get("dividaFeraUsada"):
+            world["dividaFeraUsada"] = True
+            world["vida"] = 1
+            return
+        # Teimosia do Vivo (habilidade, Fase C7): uma vez por descanso longo, cai para 1 PV em vez de 0.
+        if habs.tem(sheet, "teimosia") and usos.gastar(world, sheet, "hab:teimosia", 1, "descanso_longo"):
+            world["vida"] = 1
+            world["teimosiaAgora"] = True
+            return
+    world["vida"] = 0
+    # Cada queda abre uma rodada nova de testes contra a morte (antes um "estável" antigo sobrava
+    # de uma queda anterior curada por técnica ou poção e bloqueava os testes).
+    world["morte"] = _morte_zerada()
+    world["caiuA0"] = True
+    _add_condition(world, "inconsciente", 0)
+    _add_condition(world, "caido", 0)
+    if massive_death:
+        world["morto"] = True
+        world["causaMorte"] = "dano_massivo"
+
+
+def _conferir_concentracao(character, world: dict, sheet: dict, seed: str) -> list[str]:
+    """Salvaguarda de Vigor pelo dano sofrido enquanto o herói se concentra (Fase 1)."""
+    def rolar(cd: int, indice: int) -> tuple[int, int, int]:
+        bonus, adv, dis = _save_bonus(character, sheet, world, "vigor")
+        anotar(f"{seed}|{indice}", nome="Concentração")
+        _dice, used, _modo = roll_d20(roller(f"{seed}|{indice}"), adv, dis)
+        return used, bonus, used + bonus
+
+    return concentracao.conferir(world, rolar)
+
+
+def _add_condition(world: dict, name: str, rounds: int) -> None:
+    cond.aplicar(world, name, rounds)
+
+
+def _death_fail(world: dict, fails: int, mode: str, profile: str) -> None:
+    death = dict(world.get("morte") or {"sucessos": 0, "falhas": 0, "estavel": False})
+    death["falhas"] = int(death.get("falhas") or 0) + fails
+    world["morte"] = death
+    if death["falhas"] >= 3:
+        _resolve_collapse(world, mode, profile)
+
+
+def _resolve_collapse(world: dict, mode: str, profile: str) -> None:
+    contract = world.get("contrato") or {}
+    if mode == "saga" and profile != "missao" and not (contract.get("travado") and contract.get("morte") is False):
+        if profile == "brutal" and not contract.get("julgamento"):
+            world["morto"] = True
+            world["causaMorte"] = "salvaguardas"
+            return
+        if not world.get("julgamentoUsado"):
+            world["julgamentoDisponivel"] = True
+        world["morto"] = not world.get("julgamentoDisponivel")
+        if world["morto"]:
+            world["causaMorte"] = "salvaguardas"
+        return
+    # Derrota na missão (3 falhas): a missão falha sem recompensa e o herói volta à cidade com a vida
+    # cheia. O mundo salvo já guarda a vida cheia, para a API e a tela mostrarem o mesmo número.
+    restaurar_vida(world)
+    world["derrota"] = True
+    world["objetivoStatus"] = "falhou"
+
+
+def apply_death_roll(world: dict, rolled: int, mode: str, profile: str) -> str:
+    death = dict(world.get("morte") or {"sucessos": 0, "falhas": 0, "estavel": False})
+    if rolled == 20:
+        world["vida"] = 1
+        _sair_do_chao(world)
+        linha = "💀 Contra a morte: 20 natural — volta com 1 PV"
+    elif rolled == 1:
+        death["falhas"] = int(death.get("falhas") or 0) + 2
+        world["morte"] = death
+        linha = f"💀 Contra a morte: 1 — duas falhas (sucessos {death.get('sucessos', 0)} · falhas {death['falhas']})"
+        if death["falhas"] >= 3:
+            _resolve_collapse(world, mode, profile)
+    elif rolled >= 10:
+        death["sucessos"] = int(death.get("sucessos") or 0) + 1
+        world["morte"] = death
+        linha = f"💀 Contra a morte: {rolled} — sucesso (sucessos {death['sucessos']} · falhas {death.get('falhas', 0)})"
+        if death["sucessos"] >= 3:
+            # SRD 5.2: ao ficar estável, sucessos e falhas zeram.
+            world["morte"] = {**_morte_zerada(), "estavel": True}
+            linha += " · estável"
+    else:
+        death["falhas"] = int(death.get("falhas") or 0) + 1
+        world["morte"] = death
+        linha = f"💀 Contra a morte: {rolled} — falha (sucessos {death.get('sucessos', 0)} · falhas {death['falhas']})"
+        if death["falhas"] >= 3:
+            _resolve_collapse(world, mode, profile)
+    return linha
+
+
+def _death_save(character, world, sheet, seed, mode, profile) -> dict:
+    rng = roller(seed + "|morte")
+    advantage = sheet.get("racaId") == "morto_andante"
+    dice, rolled, modo = _roll_d20_for(sheet, rng, advantage, False)
+    linha = apply_death_roll(world, rolled, mode, profile)
+    if rolled == 20 and sheet.get("racaId") == "estelar" and not world.get("impetoUsado"):
+        level = int(sheet.get("nivel") or 1)
+        world["impetoUsado"] = True
+        world["impetoAtivo"] = True
+        world["vidaTemp"] = max(int(world.get("vidaTemp") or 0), level)
+        linha += f" · Ímpeto do Sobrevivente (+{level} PV temp)"
+    linhas = [linha]
+    if world.get("derrota"):
+        linhas.append("Derrota: a missão falhou, sem recompensa. O herói volta à cidade com a vida cheia.")
+    # A luta já acabou: ficou estável agora, levanta já; senão, diz o que falta (a ficha não "congela").
+    levantou = levantar_se_estavel(world)
+    caido = int(world.get("vida") or 0) <= 0 and not world.get("morto") and not world.get("derrota")
+    if levantou:
+        linhas.append(levantou)
+    elif caido and implacavel(world) and _active_enemies(world):
+        linhas.extend(_inimigos_no_caido(world, sheet, mode, profile))
+    elif caido and not _active_enemies(world):
+        linhas.append("A luta acabou, mas você segue caído: com 3 sucessos contra a morte fica estável e se levanta com 1 PV.")
+    elif caido:
+        linhas.append("Você segue caído: com 3 sucessos contra a morte fica estável, os inimigos recuam e você se levanta com 1 PV.")
+    roll = {"dados": dice, "modo": modo, "usado": rolled, "total": rolled, "cd": 10, "resultado": "sucesso" if rolled >= 10 else "falha",
+            "contraMorte": True}
+    world["ultimaRolagem"] = roll
+    world["ultimaLinhas"] = list(linhas)
+    return {"linhas": linhas, "rolagem": roll, "mundo": world, "sheet": sheet}
+
+
+def _morte_zerada() -> dict:
+    return {"sucessos": 0, "falhas": 0, "estavel": False}
+
+
+def _sair_do_chao(world: dict) -> None:
+    """Fim do estado de caído a 0 PV: sem Inconsciente e Caído, testes contra a morte zerados."""
+    world["condicoes"] = [name for name in world.get("condicoes") or [] if name not in {"inconsciente", "caido"}]
+    world["morte"] = _morte_zerada()
+    world.pop("caiuA0", None)
+
+
+def restaurar_vida(world: dict) -> tuple[int, int]:
+    """Vida cheia fora da luta: PV no máximo, sem PV temporário, sem Inconsciente/Caído, sem
+    marca de morto/derrota de vida e testes contra a morte zerados. Devolve (antes, máximo)."""
+    antes = max(0, int(world.get("vida") or 0))
+    maximo = max(1, int(world.get("vidaMax") or antes or 1))
+    world["vida"] = maximo
+    world["vidaTemp"] = 0
+    _sair_do_chao(world)
+    world.pop("morto", None)
+    world.pop("julgamentoDisponivel", None)
+    return antes, maximo
+
+
+def normalizar_vida(world: dict) -> None:
+    """Herói com PV de novo (cura de técnica, Retomar Fôlego, poção de aliado) não guarda a ficha
+    de morte da queda anterior, nem o Inconsciente/Caído que a queda pôs."""
+    if int(world.get("vida") or 0) <= 0:
+        return
+    if world.pop("caiuA0", None):
+        _sair_do_chao(world)
+    elif world.get("morte") and world["morte"] != _morte_zerada():
+        world["morte"] = _morte_zerada()
+    if "inconsciente" in (world.get("condicoes") or []):
+        # De pé com PV, o herói está consciente: some o Inconsciente que sobrou (de missões salvas antes,
+        # quando o árbitro podia pôr "Inconsciente (3r)" numa falha comum).
+        world["condicoes"] = [c for c in world.get("condicoes") or [] if c != "inconsciente"]
+        for campo in ("condicaoRodadas", "condicaoSalvar", "condicaoFonte"):
+            if isinstance(world.get(campo), dict) and "inconsciente" in world[campo]:
+                world[campo] = {k: v for k, v in world[campo].items() if k != "inconsciente"}
+
+
+DIFICULDADES = ("normal", "implacavel")
+
+
+XP_IMPLACAVEL = 1.5  # +50% de XP na dificuldade Implacável (ajustável pela Sasa)
+
+
+def xp_da_missao(world: dict, base: int) -> int:
+    """XP de uma recompensa da missão, com o bônus da dificuldade escolhida antes de começar."""
+    return int(round(base * XP_IMPLACAVEL)) if implacavel(world) else int(base)
+
+
+def implacavel(world: dict) -> bool:
+    """Dificuldade Implacável (escolhida antes da missão): inimigos seguem atacando o herói caído."""
+    return world.get("dificuldade") == "implacavel" and not world.get("pvp")
+
+
+def _inimigos_no_caido(world: dict, sheet: dict, mode: str, profile: str) -> list[str]:
+    """Implacável (SRD 5.2): quem ataca um herói inconsciente acerta; de perto (zona corpo), é
+    crítico e conta 2 falhas contra a morte; de longe, 1 falha. Cada inimigo age uma vez."""
+    linhas: list[str] = []
+    for enemy in _active_enemies(world)[:3]:
+        if int(world.get("vida") or 0) > 0 or world.get("morto") or world.get("derrota"):
+            break
+        nome = str(enemy.get("nome") or "Opositor")
+        if cond.consumir_acao(enemy):
+            linhas.append(f"⏸️ {nome} perde a ação.")
+            continue
+        perto = str(enemy.get("zona") or "corpo") == "corpo"
+        _apply_damage(world, 1, mode=mode, profile=profile, crit=perto, sheet=sheet)
+        morte = world.get("morte") or {}
+        texto = f"🗡️ Implacável: {nome} ataca você caído e acerta" + (" (de perto, crítico: 2 falhas)" if perto else " (1 falha)")
+        if int(world.get("vida") or 0) <= 0 and not world.get("morto") and not world.get("derrota"):
+            texto += f" · sucessos {morte.get('sucessos', 0)} · falhas {morte.get('falhas', 0)}"
+        linhas.append(texto)
+    return linhas
+
+
+def aviso_caido(world: dict) -> str:
+    """O que o herói caído a 0 PV pode fazer agora (a tela nunca fica sem próxima ação)."""
+    if int(world.get("vida") or 0) > 0 or world.get("morto") or world.get("derrota"):
+        return ""
+    if str(world.get("objetivoStatus") or "ativa") != "ativa":
+        return ""
+    morte = world.get("morte") or {}
+    sair = (" Se preferir, use Abandonar no topo: a missão acaba sem recompensa e o herói volta à cidade com a vida cheia."
+            " Início só pausa: a missão espera do mesmo jeito.")
+    if morte.get("estavel"):
+        if implacavel(world) and _active_enemies(world):
+            return ("Caído a 0 PV, estável. Implacável: os inimigos seguem atacando e cada golpe conta falha contra a morte. "
+                    "Escreva qualquer ação para seguir a cena." + sair)
+        if _active_enemies(world) and (world.get("pvp") or world.get("rodadaGrupo") is not None):
+            return "Caído a 0 PV, estável. Você se levanta com 1 PV quando a luta acabar." + sair
+        return "Caído a 0 PV, estável. Na sua próxima ação você se levanta com 1 PV." + sair
+    return (f"Caído a 0 PV · contra a morte: sucessos {int(morte.get('sucessos') or 0)}/3 · falhas {int(morte.get('falhas') or 0)}/3. "
+            "Sua próxima ação é um teste contra a morte (escreva qualquer ação). Com 3 sucessos você fica estável e se levanta "
+            "com 1 PV" + _fim_da_queda(world) + sair)
+
+
+def _fim_da_queda(world: dict) -> str:
+    """Como termina a queda depois de estabilizar. Sem inimigo de pé, não fala em "luta"."""
+    if not _active_enemies(world):
+        return "."
+    return " quando a luta acabar." if implacavel(world) else "; os inimigos de pé recuam."
+
+
+def levantar_se_estavel(world: dict) -> str:
+    """SRD 5.2: quem está estável a 0 PV recupera 1 PV depois de um tempo. Aqui: sem luta, volta
+    com 1 PV, sem Inconsciente e Caído, testes zerados. Com inimigo de pé (decisão da Sasa,
+    opção A): os inimigos dão o herói por vencido e recuam; a luta acaba e ele se levanta.
+    Na dificuldade Implacável não há recuo: os inimigos seguem atacando o caído."""
+    if (int(world.get("vida") or 0) > 0 or world.get("morto") or world.get("derrota")
+            or not (world.get("morte") or {}).get("estavel")):
+        return ""
+    ativos = _active_enemies(world)
+    # Mesa em grupo: os outros heróis seguem na luta, então os inimigos não recuam por um só caído
+    # (a mesa já tem fluxo próprio: todos caídos = derrota). Duelo entre jogadores também não.
+    if ativos and (implacavel(world) or world.get("pvp") or world.get("rodadaGrupo") is not None):
+        return ""
+    for enemy in ativos:
+        enemy["ativo"] = False
+        enemy["recuou"] = True
+    if ativos and (world.get("iniciativa") or {}).get("ativa"):
+        world["iniciativa"] = {**world["iniciativa"], "ativa": False}
+    world["vida"] = 1
+    _sair_do_chao(world)
+    if ativos:
+        nomes = ", ".join(str(item.get("nome") or "Opositor") for item in ativos)
+        verbo = "dá" if len(ativos) == 1 else "dão"
+        return (f"🩹 Estável: {nomes} {verbo} você por vencido e recua para longe. A luta acaba e você "
+                "se levanta com 1 PV (sem Inconsciente e Caído).")
+    return "🩹 Estável e fora de perigo: você se levanta com 1 PV (sem Inconsciente e Caído)."
+
+
+_NUMEROS = {"um": 1, "uma": 1, "dois": 2, "duas": 2, "tres": 3, "quatro": 4, "cinco": 5, "seis": 6, "sete": 7,
+            "oito": 8, "nove": 9, "dez": 10, "todos": 20, "todas": 20}
+
+
+def _dados_pedidos(folded: str) -> int:
+    """Quantos dados de vida o jogador quer gastar ("gasto 3 dados de vida", "dois dados"). Sem número: 1."""
+    found = re.search(r"\b(\d{1,2}|" + "|".join(_NUMEROS) + r")\s+(os\s+)?dados?(\s+de\s+vida)?\b", folded)
+    if not found:
+        return 1
+    valor = found.group(1)
+    return max(1, int(valor) if valor.isdigit() else _NUMEROS[valor])
+
+
+def _short_rest(character, world, sheet, mode, folded: str = "") -> dict:
+    if mode != "saga" and world.get("descansoCurto"):
+        linha = "Descanso curto recusado: a missão já teve um."
+        return {"linhas": [linha], "rolagem": None, "mundo": world, "sheet": sheet}
+    world["descansoCurto"] = True
+    dice = int(world.get("dadosVida") if world.get("dadosVida") is not None else sheet.get("dadosVidaMax") or 1)
+    healed = 0
+    spent = 0
+    # Dados de vida (SRD 5.2, Fase C9): o jogador escolhe quantos gastar; cada um cura 1 dado da classe + Vigor
+    # (mínimo 1). Para de gastar quando a vida enche: dado que não cura nada não sai da reserva.
+    wanted = _dados_pedidos(folded)
+    sides = int(sheet.get("dado") or 8)
+    rest_seed = str(world.get("idRolagem") or "descanso") + "|curto"
+    rng = roller(rest_seed)
+    anotar(rest_seed, nome="Dados de vida")
+    while spent < min(wanted, dice) and int(world.get("vida") or 0) < int(world.get("vidaMax") or 1):
+        cura = max(1, roll_die(rng, sides) + modifier(character.attributes.get("vigor", 10)))
+        world["vida"] = min(int(world["vidaMax"]), int(world["vida"]) + cura)
+        healed += cura
+        spent += 1
+    world["dadosVida"] = dice - spent
+    reserva = sheet.get("reserva")
+    pe = int(world.get("pe") if world.get("pe") is not None else world.get("energia") or 0)
+    pe_max = int(world.get("peMax") or sheet.get("peMax") or 0)
+    world["peMax"] = pe_max
+    if reserva == "marcial":
+        _sync_pe(world, sheet, pe + pe_max // 2)
+    elif reserva == "pacto":
+        _sync_pe(world, sheet, pe_max)
+    elif reserva in {"plena", "meia"}:
+        used = int(world.get("recuperacaoArcanaUsos") or (1 if world.get("recuperacaoArcana") else 0))
+        limit = 2 if sheet.get("classeId") == "grimorista" else 1
+        if used < limit:
+            level = int(sheet.get("nivel") or 1)
+            regain = (level + 1) // 2 + proficiency_bonus(sheet)
+            _sync_pe(world, sheet, pe + regain)
+            world["recuperacaoArcanaUsos"] = used + 1
+            world["recuperacaoArcana"] = True
+    gasto = f" com {spent} dado{'s' if spent != 1 else ''} de vida (d{sides} + Vigor cada; restam {world['dadosVida']})" if spent else ""
+    linha = f"Descanso curto{gasto}. Recupera {healed} PV. Vida {world['vida']}/{world['vidaMax']}. PE {world.get('pe', 0)}/{pe_max}."
+    return {"linhas": [linha], "rolagem": None, "mundo": world, "sheet": sheet}
+
+
+def _long_rest(character, world, sheet, mode, now: int) -> dict:
+    if mode != "saga":
+        return {"linhas": ["Descanso longo só existe em saga, num lugar seguro."], "rolagem": None, "mundo": world, "sheet": sheet}
+    if not (world.get("seguro") or world.get("casa")):
+        return {"linhas": ["O lugar não é seguro. O descanso longo não acontece."], "rolagem": None, "mundo": world, "sheet": sheet}
+    last = int(world.get("ultimoDescansoLongo") or 0)
+    if last and now - last < 16 * 3600:
+        return {"linhas": ["Ainda não se passaram 16 horas desde o último descanso longo."], "rolagem": None, "mundo": world, "sheet": sheet}
+    world["vida"] = int(world.get("vidaMax") or 1)
+    world["vidaTemp"] = 0
+    world["dadosVida"] = int(sheet.get("dadosVidaMax") or 1)
+    _sync_pe(world, sheet, int(world.get("peMax") or sheet.get("peMax") or 0))
+    world["recuperacaoArcana"] = False
+    world["recuperacaoArcanaUsos"] = 0
+    world["descansoCurto"] = False
+    world["oniResistenciaUsada"] = False
+    world["dividaFeraUsada"] = False
+    world["impetoUsado"] = False
+    if int(world.get("exaustao") or 0) > 0:
+        world["exaustao"] = int(world["exaustao"]) - 1
+    world["ultimoDescansoLongo"] = now
+    world["condicoes"] = []
+    world["condicaoRodadas"] = {}
+    world["condicaoSalvar"] = {}
+    world["condicaoFonte"] = {}
+    usos.zerar(world, "descanso_longo")
+    world["votosQuebrados"] = []
+    sheet["inspiracaoGanha"] = False  # o gatilho do sucesso com margem volta a valer
+    if sheet.get("racaId") == "humano":
+        sheet["inspiracao"] = True
+        sheet["inspiracaoOrigem"] = "descanso longo (humano: Engenhoso)"
+    linha = f"Descanso longo. Vida {world['vida']}/{world['vidaMax']}. Exaustão {world.get('exaustao', 0)}."
+    return {"linhas": [linha], "rolagem": None, "mundo": world, "sheet": sheet}
+
+
+def _transform(character, world, sheet, seed, mode, profile) -> dict:
+    from app.catalog import transformation_offer
+    from app.engine.math import temp_hp_cap
+
+    level = int(sheet.get("nivel") or 1)
+    forms = transformation_offer(
+        sheet.get("racaId") or "",
+        sheet.get("classeId") or "",
+        level,
+        int(sheet.get("estagio") or 0),
+        sheet.get("subclasse") or "",
+    )
+    rank = {"menor": 1, "maior": 2, "suprema": 3}
+    limit = 3 if mode == "saga" else 2
+    if mode == "pvp" and level < 11:
+        limit = 1
+    allowed = [form for form in forms if rank[form["grau"]] <= limit and not (mode != "saga" and form["grau"] == "suprema")]
+    if not allowed:
+        return {"linhas": ["A forma pedida não cabe no nível, no estágio ou no modo."], "rolagem": None, "mundo": world, "sheet": sheet}
+    form = allowed[-1]
+    recurso = "acao" if form["grau"] == "suprema" else "bonus"
+    if _in_combat(world) and turno.usado(world, recurso):
+        return {"linhas": [turno.recusa(world, recurso)], "rolagem": None, "mundo": world, "sheet": sheet}
+    active = list(world.get("formas") or [])
+    active_grades = {item.get("grau") for item in active}
+    if form["grau"] != "menor" and any(grade != "menor" for grade in active_grades):
+        return {"linhas": ["Já há uma forma Maior ou Suprema. Só uma delas por vez, e a outra precisa ser Menor."], "rolagem": None, "mundo": world, "sheet": sheet}
+    if mode != "saga" and form["grau"] == "maior" and world.get("maiorUsada"):
+        return {"linhas": ["A missão já usou a única forma Maior."], "rolagem": None, "mundo": world, "sheet": sheet}
+    cap = temp_hp_cap(level, form["grau"])
+    gained = min(cap, {"menor": 2, "maior": 4, "suprema": 6}[form["grau"]] * level)
+    world["vidaTemp"] = max(int(world.get("vidaTemp") or 0), gained)
+    active.append({"id": form["id"], "grau": form["grau"], "nome": form["nome"], "rodadas": 10, "origem": form["origem"]})
+    world["formas"] = active
+    if form["grau"] == "maior" and mode != "saga":
+        world["maiorUsada"] = True
+    turno.gastar(world, recurso, f"forma {form['grau']}")
+    custo = "ação" if recurso == "acao" else "ação bônus"
+    linhas = [f"Forma {form['nome']} ({form['grau']}) · {custo}. PV temporários {world['vidaTemp']} (teto {cap})."]
+    roll = None
+    if form["grau"] in {"maior", "suprema"}:
+        _ok, dom_lines, roll = _roll_dominion(
+            character, world, sheet, seed, form["grau"], mode, stacked=len(active) > 1
+        )
+        linhas.extend(dom_lines)
+    return {"linhas": linhas, "rolagem": roll, "mundo": world, "sheet": sheet, "recursoTurno": recurso}
+
+
+def fresh_world(character, place: str, objective: str) -> dict:
+    sheet = character.sheet or {}
+    hp = int(sheet.get("vidaMax") or hp_at_level_one("sombra", character.attributes.get("vigor", 10)))
+    pe = int(sheet.get("peMax") or 0)
+    return {
+        "era": "a revelar",
+        "saga": "a revelar",
+        "lugar": place,
+        "quando": "a chegada",
+        "vida": hp,
+        "vidaMax": hp,
+        "vidaTemp": 0,
+        "dadosVida": int(sheet.get("dadosVidaMax") or 1),
+        "pe": pe,
+        "peMax": pe,
+        "energia": pe,
+        "energiaMax": pe,
+        "exaustao": 0,
+        "condicoes": [],
+        "morte": {"sucessos": 0, "falhas": 0, "estavel": False},
+        "inventario": list(sheet.get("equipamento") or ["um pertence pessoal"]),
+        "sinais": {},
+        "npcs": [],
+        "missoes": [{"titulo": "Dar rumo à saga", "status": "ativa", "resumo": objective}],
+        "objetivo": objective,
+        "objetivoOriginal": objective,
+        "objetivoStatus": "ativa",
+        "perfil": "normal",
+        "inimigos": [],
+        "eventos": [],
+    }
+
+
+def technique_dc(level: int, ability_mod: int, prof: int) -> tuple[int, bool]:
+    raw = 8 + ability_mod + prof
+    return clamp(raw, technique_dc_cap(level))
+
+
+def attacks_this_turn(class_id: str, level: int, bonus: int = 0) -> int:
+    total = extra_attacks(class_id, level) + bonus
+    if class_id == "espadachim":
+        return total
+    return min(5, total)
+
+
+def ensure_defeated(world: dict) -> bool:
+    """Marca a missão como falha quando a derrota/morte já foi resolvida.
+
+    PV em zero sozinho não encerra: as salvaguardas contra a morte ainda
+    podem reverter. Só `morto` ou `derrota` (colapso) tornam a missão terminal.
+    """
+    if not world.get("morto") and not world.get("derrota"):
+        return False
+    was_defeated = bool(world.get("derrota"))
+    if world.get("morto"):
+        world["vida"] = 0
+    else:
+        # Derrota sem morte: o herói voltou à cidade com a vida cheia (inclusive missões salvas antes,
+        # que ficaram com 1 PV). API e tela mostram o mesmo número.
+        restaurar_vida(world)
+    world["derrota"] = True
+    world["objetivoStatus"] = "falhou"
+    missions = world.get("missoes")
+    for mission in missions if isinstance(missions, list) else []:
+        if isinstance(mission, dict) and mission.get("status") == "ativa":
+            mission["status"] = "falhou"
+    if not was_defeated:
+        history = list(world.get("historicoDerrotas") or [])
+        history.append(
+            {
+                "motivo": "PV chegou a zero" if not world.get("causaMorte") else str(world.get("causaMorte")),
+                "objetivo": str(world.get("objetivo") or ""),
+            }
+        )
+        world["historicoDerrotas"] = history[-20:]
+    return True
+
+
+def estado_contra_a_morte(world: dict) -> dict | None:
+    """Estado exato do herói caído para o narrador (v99): sucessos, falhas, estável e o que pode narrar.
+    Um "sucesso" na salvaguarda contra a morte não é estabilizar: só 3 sucessos estabilizam, e só 1 PV
+    (3 sucessos com a luta acabada, ou 20 natural) acorda o herói."""
+    if int(world.get("vida") or 0) > 0 or world.get("morto") or world.get("derrota"):
+        return None
+    morte = world.get("morte") if isinstance(world.get("morte"), dict) else {}
+    sucessos, falhas = int(morte.get("sucessos") or 0), int(morte.get("falhas") or 0)
+    estavel = bool(morte.get("estavel"))
+    if estavel:
+        regra = "Estável, mas a 0 PV: inconsciente. Não desperta nem se levanta neste turno."
+    else:
+        regra = (f"NÃO está estável: {sucessos} de 3 sucessos e {falhas} de 3 falhas. Segue caído e inconsciente; "
+                 "não descreva estabilizar, despertar, levantar nem voltar a si.")
+    return {"pv": 0, "sucessos": sucessos, "falhas": falhas, "estavel": estavel, "consciente": False, "regra": regra}
+
+
+def format_locked(resolved: dict) -> str:
+    payload = {
+        "linhas": resolved.get("linhas") or [],
+        "rolagem": resolved.get("rolagem"),
+        "vida": (resolved.get("mundo") or {}).get("vida"),
+        "vidaMax": (resolved.get("mundo") or {}).get("vidaMax"),
+        "morto": bool((resolved.get("mundo") or {}).get("morto")),
+        "derrota": bool((resolved.get("mundo") or {}).get("derrota")),
+    }
+    if resolved.get("npc"):
+        payload["npcs"] = resolved["npc"]
+    estado_morte = estado_contra_a_morte(resolved.get("mundo") or {})
+    if estado_morte:
+        payload["contraAMorte"] = estado_morte
+    if (resolved.get("rolagem") or {}).get("tipo") == "ataque":
+        # O narrador descreve o golpe com a arma real (ou os punhos), sem inventar outra.
+        from app.engine.equipment import golpe_do_heroi
+
+        payload["golpe"] = golpe_do_heroi(resolved.get("mundo") or {})["texto"]
+    return (
+        "RESULTADO_TRAVADO (não contradiga; não invente número, sucesso, PV, item, XP nem morte):\n"
+        + json.dumps(payload, ensure_ascii=False)
+    )
+
+
+def contradicts(narrative: str, resolved: dict) -> bool:
+    roll = resolved.get("rolagem") or {}
+    result = roll.get("resultado")
+    text = _fold(narrative)
+    if result == "sucesso" and re.search(r"\b(voce falha|nao consegue|erra o golpe|o ataque erra)\b", text):
+        return True
+    # Falha por pouco (grau parcial) entrega parte do objetivo: "você consegue..., mas" é coerente.
+    if result == "falha" and roll.get("grau") != "parcial" and re.search(r"\b(voce consegue|voce acerta|o ataque acerta)\b", text):
+        return True
+    return False
