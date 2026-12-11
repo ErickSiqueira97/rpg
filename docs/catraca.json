@@ -11,7 +11,6 @@
   "app/engine/acao_fontes.py::_item_action": 19,
   "app/engine/acao_fontes.py::_source_action": 33,
   "app/engine/acao_inimigos.py::_enemy_turn": 24,
-  "app/engine/acao_tecnicas.py::_technique": 60,
   "app/engine/acao_testes.py::_check": 26,
   "app/engine/dados.py::_rotular": 17,
   "app/engine/dados.py::montar_pedido": 17,
@@ -53,7 +52,7 @@
  "mypy": {
   "app/engine/acao_fontes.py": 4,
   "app/engine/acao_inimigos.py": 5,
-  "app/engine/acao_tecnicas.py": 30,
+  "app/engine/acao_tecnicas.py": 2,
   "app/engine/acao_testes.py": 7,
   "app/engine/acao_vida.py": 2,
   "app/engine/chamado.py": 7,
