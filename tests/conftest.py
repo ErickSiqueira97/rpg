@@ -5,6 +5,12 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import app.db
+
+# Senha nova em produção usa 600 mil rodadas (~0,1 s cada); a suíte cria milhares de contas.
+# Os testes de senha conferem o padrão em app.db.PBKDF2_PADRAO.
+app.db.PBKDF2_ROUNDS = 1_000
+
 
 @pytest.fixture(autouse=True)
 def _guilda_legado(request, monkeypatch):
@@ -15,6 +21,16 @@ def _guilda_legado(request, monkeypatch):
         from app import guilda
 
         monkeypatch.setattr(guilda, "PROVA_DISPONIVEL", False)
+
+
+@pytest.fixture(autouse=True)
+def _admin_pelo_cadastro(request, monkeypatch):
+    """Testes do painel ADM cadastram o admin pela API. A regra de produção (nome de admin reservado)
+    vale só nos testes marcados com @pytest.mark.admin_reservado."""
+    if request.node.get_closest_marker("admin_reservado") is None:
+        from app import admin
+
+        monkeypatch.setattr(admin, "RESERVAR_NOME_NO_CADASTRO", False)
 
 
 def em_combate(world: dict | None) -> dict | None:

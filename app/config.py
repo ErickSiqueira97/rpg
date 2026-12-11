@@ -192,6 +192,12 @@ class Settings:
     taxa_cartao: float = 0.0498
     # Painel /admin (docs/admin.md). Vazio: ninguém é admin.
     admin_usuarios: tuple[str, ...] = ()
+    # IPs do proxy reverso em que o uvicorn confia para ler X-Forwarded-For (IP real do jogador).
+    proxy_ips: str = "127.0.0.1"
+    # Contas novas por IP por hora. 0 desliga (padrão dos testes); o .env de produção usa 5.
+    cadastro_max_por_ip: int = 0
+    # Content-Security-Policy: False só relata (Report-Only); True bloqueia.
+    csp_bloquear: bool = False
 
     @property
     def secrets(self) -> tuple[str, ...]:
@@ -318,4 +324,7 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         pagamento_cartao_idade_min_dias=_int("PAGAMENTO_CARTAO_IDADE_MIN_DIAS", get("PAGAMENTO_CARTAO_IDADE_MIN_DIAS"), 3),
         pix_prazo_minutos=_int("PIX_PRAZO_MINUTOS", get("PIX_PRAZO_MINUTOS"), 30),
         admin_usuarios=admin_usuarios(get("ADMIN_USUARIOS")),
+        proxy_ips=get("RPG_PROXY_IPS", "127.0.0.1").strip() or "127.0.0.1",
+        cadastro_max_por_ip=_int("CADASTRO_MAX_POR_IP", get("CADASTRO_MAX_POR_IP"), 5),
+        csp_bloquear=_bool(get("RPG_CSP_BLOQUEAR")),
     )
