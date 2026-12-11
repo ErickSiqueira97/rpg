@@ -333,6 +333,7 @@ FENDA = MissionScript(
 
 LOTE = MissionScript(
     id="contrato-lote-sem-mundo",
+    arco_origem=("A03", "L07"),
     kind="missao",
     title="O lote sem mundo",
     place="Casa de Lances, Metrônomo",
@@ -366,6 +367,7 @@ LOTE = MissionScript(
 
 CADERNO = MissionScript(
     id="contrato-caderno-de-cinzas",
+    arco_origem=("A19", "L07"),
     kind="missao",
     title="O caderno de cinzas",
     place="Arquivo Queimado, Cinzário",
@@ -400,6 +402,7 @@ CADERNO = MissionScript(
 
 CARTAS = MissionScript(
     id="contrato-cartas-ao-ontem",
+    arco_origem=("A29", "A31"),
     kind="missao",
     title="Cartas ao ontem",
     place="Correio das Horas Tortas, Metrônomo",
@@ -435,6 +438,7 @@ CARTAS = MissionScript(
 
 ESTALAGEM = MissionScript(
     id="contrato-estalagem-sem-nome",
+    arco_origem=("L07", "L17"),
     kind="missao",
     title="A estalagem dos sem-nome",
     place="Estalagem das Mil Chaves, Aquarela",
@@ -469,6 +473,7 @@ ESTALAGEM = MissionScript(
 
 CACADA = MissionScript(
     id="contrato-cacada-do-rasgo",
+    arco_origem=("L07",),
     kind="missao",
     title="A caçada do Rasgo",
     place="Trilha das Costuras, no Rasgo",

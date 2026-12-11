@@ -587,6 +587,7 @@ MARCAS_ATO_6 = (
 
 AVESSO = Saga(
     id=SAGA_ID,
+    arco_origem=("A35", "J00"),
     titulo=_TITULO,
     genero="Fantasia cósmica e decisão final",
     premissa=(

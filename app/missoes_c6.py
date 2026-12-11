@@ -18,6 +18,7 @@ from app.missions import CATALOG, MissionScript
 
 URNA = MissionScript(
     id="missao-urna-da-companhia",
+    arco_origem=("A25", "J08"),
     kind="missao",
     title="A urna da velha companhia",
     place="Trilha dos Cinco Marcos, no Relento",
@@ -77,6 +78,7 @@ URNA = MissionScript(
 
 RUFINO = MissionScript(
     id="missao-familia-de-rufino",
+    arco_origem=("A33", "J03"),
     kind="missao",
     title="A família de Rufino Arado",
     place="Sítio dos Arados, no Campo de Sal",
@@ -135,6 +137,7 @@ RUFINO = MissionScript(
 
 HORA = MissionScript(
     id="missao-hora-que-se-repete",
+    arco_origem=("A29", "L11"),
     kind="missao",
     title="A hora que se repete",
     place="Bairro do Pêndulo Parado, no Metrônomo",

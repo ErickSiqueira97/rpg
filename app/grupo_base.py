@@ -35,3 +35,5 @@ class CampanhaGrupo:
     resumo_atos: tuple[str, ...] = field(default=())
     # Guilda: rank mínimo de cada membro para entrar na mesa (None = livre).
     rank_minimo: str | None = None
+    # Arcos de docs/referencias que o roteiro usou (ids do mapeamento.json, ex.: "A15"). Só contagem.
+    arco_origem: tuple[str, ...] = ()

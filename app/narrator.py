@@ -832,6 +832,9 @@ class Narrator:
                 sheet = grant_xp(sheet, xp_ganho, character.attributes["vigor"])
                 sheet = recompute_pe(sheet, character.attributes)
                 sheet = marcar_conclusao(sheet, chave_conclusao, ja_concluido=ja_concluido)
+                from app.ganchos import registrar_eco
+
+                sheet = registrar_eco(sheet, world)  # decisão que ecoa em outro conteúdo (app/ganchos.py)
                 world["xpPago"] = True
                 world["xpGanho"] = xp_ganho
                 linha_xp = f"+{xp_ganho} XP (missão de rank {premio['rank']})"

@@ -1393,6 +1393,19 @@ def create_app(
         aventuras = store.aventuras_do_personagem(user.id, character_id)
         return {**guilda.publico(character.sheet or {}, character.attributes, aventuras), "linhas": linhas}
 
+    @app.get("/api/personagens/{character_id}/perguntas")
+    async def perguntas_do_heroi(character_id: str, request: Request):
+        """Perguntas em aberto do Diário (app/ganchos.py): fins já vistos cujo próximo conteúdo falta. Só lê."""
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        character = store.get_character(user.id, character_id)
+        if character is None:
+            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
+        from app.ganchos import perguntas_em_aberto
+
+        return {"perguntas": perguntas_em_aberto(character.sheet or {})}
+
     @app.post("/api/personagens/{character_id}/guilda/reavaliar")
     async def guilda_reavaliar(character_id: str, request: Request):
         """Reavaliação no balcão (Fase 4): sobe no máximo uma letra. A Balança decide; o narrador não entra."""

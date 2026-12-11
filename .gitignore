@@ -5,6 +5,7 @@ __pycache__/
 .env
 data/*
 !data/arquetipos.json
+!data/ganchos.json
 *.sqlite
 *.sqlite-journal
 !data/mapas/

@@ -2630,3 +2630,22 @@ html:has(#lobby:not([hidden]) #hub:not([hidden]) #hub-tab-missao[aria-selected="
 #jogo .hud-chamado { grid-column: 1 / -1; margin: 0; font-size: 0.85rem; color: var(--tinta-suave); }
 .tec-chamado-titulo { margin: 0.25rem 0 0; font-weight: 600; }
 .tec-chamado-carga, .tec-chamado-extra { margin: 0.25rem 0 0; font-size: 0.9rem; overflow-wrap: anywhere; }
+
+/* "O que vem depois" no fim da missão e as perguntas do Diário (app/ganchos.py). No celular o
+   cartão fica abaixo do resultado; no computador, ao lado. */
+#jogo .fim-gancho { flex: 1 1 100%; margin: 0.2rem 0 0; padding: 0.6rem 0 0; border-top: 1px solid var(--filete); }
+#jogo .fim-gancho[hidden], #jogo .perguntas-abertas[hidden], #jogo .painel-pergunta[hidden] { display: none; }
+#jogo .fim-gancho h3 { margin: 0 0 0.25rem; font-size: 0.9rem; letter-spacing: 0.04em; color: var(--tinta-suave); }
+#jogo .fim-gancho #fim-gancho-frase { margin: 0; font: italic 1.05rem/1.4 var(--titulo-italico); color: var(--tinta); }
+#jogo .fim-gancho-proximo { margin: 0.35rem 0 0; font-size: 0.9rem; color: var(--tinta-suave); overflow-wrap: anywhere; }
+#jogo .fim-gancho-proximo strong { color: var(--tinta); }
+#jogo .fim-gancho-proximo[data-trancado="true"]::before { content: "\1F512\FE0E  "; }
+#jogo .gancho-rank { display: inline-block; padding: 0 0.4em; box-shadow: inset 0 0 0 1px var(--ouro); border-radius: 0.25rem; font-size: 0.8rem; line-height: 1.5; color: var(--tinta); }
+#jogo .painel-pergunta { margin: 0 0 0.8rem; font: italic 1rem/1.4 var(--titulo-italico); color: var(--tinta); }
+#jogo .perguntas-abertas { list-style: none; padding-left: 0; }
+#jogo .perguntas-abertas li { padding: 0.4rem 0; border-bottom: 1px solid var(--filete); }
+#jogo .perguntas-abertas li p { margin: 0; }
+@media (min-width: 900px) {
+  #jogo .fim-missao:has(.fim-gancho:not([hidden])) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  #jogo .fim-missao:has(.fim-gancho:not([hidden])) .fim-gancho { grid-column: 2; grid-row: 1 / span 2; margin: 0; padding: 0 0 0 1rem; border-top: 0; border-left: 1px solid var(--filete); }
+}

@@ -131,6 +131,7 @@ _COCHEIRO_SONHO = {"nome": "Cocheiro do Sonho", "vida": 22, "ca": 14, "ataque": 
 
 SONO = CampanhaGrupo(
     id="grupo-caravana-sono-lento",
+    arco_origem=("A16", "L14"),
     title="A Caravana do Sono Lento",
     place="Relento",
     objective="Uma caravana onde todos dormem e acordam sem uma lembrança. Fiquem acordados, desçam ao sonho e tragam de volta o que foi levado.",
@@ -250,6 +251,7 @@ _VENDEDOR_PO = {"nome": "Vendedor de pó", "vida": 14, "ca": 13, "ataque": 4, "d
 
 FEIRA = CampanhaGrupo(
     id="grupo-feira-virou-pedra",
+    arco_origem=("A17", "J09"),
     title="A Feira que Virou Pedra",
     place="Véspera",
     objective="Na noite da festa, o sino da cidade parou e quem comeu os doces está virando pedra. Segurem os bairros e levem a única menina imune até a cura.",
@@ -369,6 +371,7 @@ _MORCEGO_CINZA = {"nome": "Morcego de cinza", "vida": 20, "ca": 15, "ataque": 6,
 
 SERPE = CampanhaGrupo(
     id="grupo-serpe-debaixo-da-prata",
+    arco_origem=("L02", "L15"),
     title="A Serpe Debaixo da Prata",
     place="Cinzário",
     objective="A mina de Vila Candeia cavou fundo demais e acordou o que dormia sob a prata. Descubram quem mandou cavar e segurem a garganta enquanto a vila atravessa.",
@@ -490,6 +493,7 @@ _LAGARTO_TINTA = {"nome": "Lagarto de tinta", "vida": 9, "ca": 12, "ataque": 3, 
 
 VIVEIRO = CampanhaGrupo(
     id="grupo-viveiro-apagou-vale",
+    arco_origem=("L16", "L18"),
     title="O Viveiro que Apagou o Vale",
     place="Aquarela",
     objective="As criaturas pintadas fugiram do viveiro, os lampiões apagaram e o outono não passa. Recolham os bichos sem machucar e subam até quem parou a estação.",
@@ -614,6 +618,7 @@ _SOLDADO_VIDRO = {"nome": "Soldado de vidro", "vida": 40, "ca": 18, "ataque": 10
 
 LENTES = CampanhaGrupo(
     id="grupo-seis-lentes-rasgo",
+    arco_origem=("A14", "L13"),
     title="As Seis Lentes do Rasgo",
     place="Rasgo",
     objective="O Lapidador já tem cinco das seis lentes do Rasgo e vem buscar a última em Arco-Torto. Segurem a cidade que paga com lembranças e alcancem-no antes que ele gire o astrolábio.",

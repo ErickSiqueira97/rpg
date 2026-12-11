@@ -1,0 +1,492 @@
+{
+ "versao": 1,
+ "sobre": "Ganchos do conteúdo jogável (Fase 2 do mapeamento). O motor lê ao lado do roteiro, sem mudar o roteiro. em_jogo e virada só vão para o narrador; o jogador vê a pergunta e, no fim, a frase e o próximo conteúdo. virada null: o roteiro não tem uma virada própria além dos segredos dos atores.",
+ "formas": [
+  "carta",
+  "objeto",
+  "npc_volta",
+  "criatura_foge",
+  "porta_rank",
+  "consequencia",
+  "bestiario"
+ ],
+ "conteudos": {
+  "cicatriz-do-multiverso": {
+   "em_jogo": "A cidade onde o herói nasceu está perdendo a capacidade de saber o que é real; quem ele ama pode virar eco.",
+   "pergunta": "Quem mexeu na primeira dungeon, e por que a ruptura aproxima justo Véspera dos outros mundos?",
+   "virada": null,
+   "frase": "No fundo do Poço, um documento assinado só com \"A.\" diz que a próxima ruptura não vai precisar de dungeon.",
+   "proximo": "cerco-de-urdume",
+   "forma": "carta",
+   "ecos": []
+  },
+  "colmeia-de-bronze": {
+   "em_jogo": "O velho Ambrósio, que ensina o ofício ao herói, guarda um segredo que pode custar a cidade de baixo.",
+   "pergunta": "O enxame é praga ou povo, e quem dá corda nele?",
+   "virada": "A ameaça é uma pessoa com quem dá para negociar: a herdeira aprende com quem a trata com paciência.",
+   "frase": "Um inseto de bronze que aprendeu a consertar fica no seu bolso e aponta, sem parar, para a Casa Ponteiro.",
+   "proximo": "grupo-leilao-ponteiro",
+   "forma": "objeto",
+   "ecos": []
+  },
+  "cidade-sem-retrato": {
+   "em_jogo": "Cada gole de tinta que ajuda o herói apaga uma lembrança dele.",
+   "pergunta": "Quem é o Ouvinte que a cidade trata como deus, e o que ele faz com o que escuta?",
+   "virada": "A figura divina é falsa: o Ouvinte é um homem comum que guarda as lembranças roubadas.",
+   "frase": "Uma moída da Borra que você ajudou volta ao seu encontro: alguém no Vale da Tinta Molhada reprova quem pinta coisas de verdade.",
+   "proximo": "missao-exame-dos-cartografos",
+   "forma": "npc_volta",
+   "ecos": []
+  },
+  "grupo-corvo-marinho": {
+   "em_jogo": "A carga do casco pode salvar ou condenar quem mora na Praia dos Ossos.",
+   "pergunta": "O que o navio trazia, e quem pagou para que ele afundasse?",
+   "virada": null,
+   "frase": "A Capitã Benedita promete reerguer o navio, e pede ao grupo a primeira travessia.",
+   "proximo": "travessia-livro-de-contas",
+   "forma": "consequencia",
+   "ecos": []
+  },
+  "farol-de-vespera": {
+   "em_jogo": "A caixa lacrada de Maíra é a única pista do que aconteceu com ela.",
+   "pergunta": "Por que o farol apagado voltou a acender, e para quem ele chama?",
+   "virada": null,
+   "frase": "No fundo da caixa, um recibo do Mercado de Sal com o carimbo de um livro-caixa que sumiu.",
+   "proximo": "livro-do-sal",
+   "forma": "objeto",
+   "ecos": []
+  },
+  "livro-do-sal": {
+   "em_jogo": "Os segredos do livro podem arruinar gente honesta do Mercado.",
+   "pergunta": "Quem roubou o livro-caixa, e o que ele estava escondendo?",
+   "virada": "O ladrão é o Contrabandista de Sal, e o livro estava escondido debaixo dos próprios sacos dele.",
+   "frase": "Uma das páginas fala de uma maré de cinza que sobe nas noites sem lua, e dos mortos que ela traz.",
+   "proximo": "grupo-grande-contencao",
+   "forma": "carta",
+   "ecos": [
+    {
+     "id": "eco-segredos-usados",
+     "se": "(us\\w* os segredos|chantage|guard\\w* o livro|fic\\w* com o livro)",
+     "frase": "Quem tinha o nome no livro sabe que você leu, e alguém no porto começa a pedir favores em seu nome.",
+     "proximo": "grupo-grande-contencao",
+     "narrador": "Eco: no Mercado de Sal, o herói ficou com os segredos do livro-caixa. Um comerciante de Véspera deve favores a ele e outro quer o livro de volta."
+    }
+   ]
+  },
+  "contrato-horto-borrado": {
+   "em_jogo": "O horto alimenta o bairro inteiro: sem ele, a Aquarela desbota mais cedo.",
+   "pergunta": "O que está fazendo os coelhos-de-tinta devorarem o Horto Borrado?",
+   "virada": null,
+   "frase": "Um coelho-de-tinta foge com uma tinta que não é do horto: ela vem de um viveiro no alto do vale.",
+   "proximo": "grupo-viveiro-apagou-vale",
+   "forma": "criatura_foge",
+   "ecos": []
+  },
+  "contrato-feira-horas-vagas": {
+   "em_jogo": "O relógio lacrado de Teodoro Ponteiro pode parar o coração de quem o abrir errado.",
+   "pergunta": "A quem o relógio pertence de verdade?",
+   "virada": null,
+   "frase": "O relógio entregue continua batendo fora de hora, no mesmo ritmo de uma masmorra que está parando o bairro.",
+   "proximo": "contrato-masmorra-contrapeso",
+   "forma": "consequencia",
+   "ecos": []
+  },
+  "travessia-livro-de-contas": {
+   "em_jogo": "O escrivão honesto do navio pode perder tudo se o livro de contas falar.",
+   "pergunta": "O que o contrabandista Vasco Ferrolho escondeu no porão?",
+   "virada": null,
+   "frase": "Na última página do livro, uma encomenda para Cinzário: uma caixa de frutos que não apodrecem.",
+   "proximo": "travessia-fruto-que-nao-apodrece",
+   "forma": "porta_rank",
+   "ecos": []
+  },
+  "grupo-grande-contencao": {
+   "em_jogo": "Os mortos que voltam são gente que os heróis conheceram.",
+   "pergunta": "De onde vem o chamado que traz os mortos de volta?",
+   "virada": "Quem chama é Belmiro, o Pastor de Cinzas, que fundiu um sino com cinza do Cinzário para trazer a filha morta.",
+   "frase": "Com o sino calado, Iolanda Brasa, a ferreira que ajudou na ponte, é presa pela guarda no lugar do grupo.",
+   "proximo": "grupo-resgate-da-re",
+   "forma": "npc_volta",
+   "ecos": []
+  },
+  "grupo-resgate-da-re": {
+   "em_jogo": "Iolanda Brasa se entregou no lugar dos heróis.",
+   "pergunta": "Quem pôs fogo no armazém, e por que a culpa caiu sobre Iolanda?",
+   "virada": "O Juiz-Mor Salústio Pena pôs fogo no armazém para queimar os próprios livros de contas.",
+   "frase": "Entre os livros salvos do fogo, uma nota de compra de açúcar para a festa da cidade, paga em dobro.",
+   "proximo": "grupo-feira-virou-pedra",
+   "forma": "objeto",
+   "ecos": []
+  },
+  "grupo-viveiro-apagou-vale": {
+   "em_jogo": "As criaturas pintadas são vivas: machucá-las apaga um pedaço do vale.",
+   "pergunta": "Quem abriu o viveiro, e por que o outono não passa?",
+   "virada": "O conde só quer um outono que não acabe por causa de um luto.",
+   "frase": "Uma das criaturas recolhidas tem uma mordida de fera grande no flanco, e o rastro desce para o Vale Desbotado.",
+   "proximo": "contrato-vale-desbotado",
+   "forma": "bestiario",
+   "ecos": []
+  },
+  "contrato-ninho-raso": {
+   "em_jogo": "O núcleo do Ninho Raso pode virar uma masmorra funda se ninguém decidir o que fazer com ele.",
+   "pergunta": "Por que uma masmorra abriu nas Salinas, e o que ela está chamando?",
+   "virada": null,
+   "frase": "O núcleo pulsa na direção do Poço Segundo, a masmorra funda ao lado do Poço do Avesso.",
+   "proximo": "contrato-poco-segundo",
+   "forma": "porta_rank",
+   "ecos": []
+  },
+  "contrato-estrada-de-brasa": {
+   "em_jogo": "Os salteadores também são gente do Cinzário sem para onde ir.",
+   "pergunta": "Quem manda nos salteadores da Estrada de Brasa?",
+   "virada": null,
+   "frase": "Um salteador que você poupou some numa estalagem à beira da estrada, e lá ninguém lembra o próprio nome.",
+   "proximo": "missao-estalagem-nomes-riscados",
+   "forma": "npc_volta",
+   "ecos": []
+  },
+  "missao-urna-da-companhia": {
+   "em_jogo": "O neto de Dona Celeste não confia no herói e carrega a avó numa urna.",
+   "pergunta": "Onde Celeste queria descansar de verdade?",
+   "virada": "A última carta de Celeste pede as cinzas no vale onde a arqueira Lúcia caiu, e não no Pico.",
+   "frase": "O neto conta que um velho da companhia, Rufino Arado, largou a espada para plantar e nunca mais respondeu às cartas.",
+   "proximo": "missao-familia-de-rufino",
+   "forma": "carta",
+   "ecos": []
+  },
+  "missao-exame-dos-cartografos": {
+   "em_jogo": "Caio, o candidato que pinta coisas que ficam de verdade, vai ser reprovado de propósito.",
+   "pergunta": "Por que tantos candidatos bons são reprovados?",
+   "virada": "A examinadora reprova os candidatos com dom para recrutá-los à Liga do Pincel Seco, que quer apagar os mapas da Casa.",
+   "frase": "Um mapa novo da Casa marca um bosque onde um cervo de vidro devolve a cor ao que toca, e alguém já pôs preço nele.",
+   "proximo": "grupo-cacada-cervo",
+   "forma": "objeto",
+   "ecos": [
+    {
+     "id": "eco-liga-do-pincel-seco",
+     "se": "(liga|pincel seco|fing\\w* que aceit)",
+     "frase": "A Liga do Pincel Seco acha que você é um deles e manda o primeiro recado: um vale para desbotar.",
+     "proximo": "contrato-vale-desbotado",
+     "narrador": "Eco: no exame dos cartógrafos, o herói fingiu entrar na Liga do Pincel Seco. Um agente da Liga o procura e trata como aliado, até descobrir a verdade."
+    }
+   ]
+  },
+  "cerco-de-urdume": {
+   "em_jogo": "As muralhas são tecidas com os anos de vida dos moradores, e o menino que puxou o fio só queria salvar a irmã.",
+   "pergunta": "De que as muralhas são feitas, e quem, do lado de fora, lembra o próprio nome?",
+   "virada": "Os vultos de fora são moradores desfiados.",
+   "frase": "Uma carta nova, com a mesma letra do \"A.\", diz que a terceira tentativa já tem coroa.",
+   "proximo": "coroa-de-ferrugem",
+   "forma": "carta",
+   "ecos": []
+  },
+  "grupo-leilao-ponteiro": {
+   "em_jogo": "A Corda-Mestra para o coração de qualquer morador do Metrônomo.",
+   "pergunta": "Quem é o barão de verdade, e quem contratou o grupo?",
+   "virada": "O barão do salão é um duplo de corda; o verdadeiro está preso no cofre.",
+   "frase": "Na saída, um leiloeiro oferece ao grupo um lote que não pertence a mundo nenhum.",
+   "proximo": "contrato-lote-sem-mundo",
+   "forma": "npc_volta",
+   "ecos": []
+  },
+  "grupo-feira-virou-pedra": {
+   "em_jogo": "Quem comeu os doces da festa está virando pedra, e só uma menina não é afetada.",
+   "pergunta": "De onde vem o açúcar que vira pedra?",
+   "virada": "O surto vem de um pó de estátua vendido como açúcar.",
+   "frase": "A caixa de música do sineiro toca sozinha uma tarde que se repete, e o som vem de um bairro do Metrônomo.",
+   "proximo": "missao-hora-que-se-repete",
+   "forma": "objeto",
+   "ecos": []
+  },
+  "contrato-masmorra-contrapeso": {
+   "em_jogo": "Os relógios do bairro param, e com eles o trabalho de quem vive de hora em hora.",
+   "pergunta": "O que o pêndulo mestre está segurando lá embaixo?",
+   "virada": null,
+   "frase": "Quando o pêndulo para, um bairro inteiro do Metrônomo continua preso na mesma hora.",
+   "proximo": "missao-hora-que-se-repete",
+   "forma": "consequencia",
+   "ecos": []
+  },
+  "contrato-vale-desbotado": {
+   "em_jogo": "O vale desbota, e quem mora nele desbota junto.",
+   "pergunta": "O que a fera carrega que faz o vale perder a cor?",
+   "virada": null,
+   "frase": "Um mercador de cores pergunta, gentil demais, se você viu um cervo de vidro no caminho.",
+   "proximo": "grupo-cacada-cervo",
+   "forma": "npc_volta",
+   "ecos": []
+  },
+  "missao-familia-de-rufino": {
+   "em_jogo": "Uma filha sumida e uma família que guarda o que aconteceu dentro de casa.",
+   "pergunta": "Onde está Clara, e por que ela não quer voltar?",
+   "virada": "Rufino quebrou o braço da menina, e a vizinha ajudou mãe e filha a fugir.",
+   "frase": "A velha companhia de Rufino viaja numa caravana que dorme pela estrada do Relento e acorda sem lembranças.",
+   "proximo": "grupo-caravana-sono-lento",
+   "forma": "consequencia",
+   "ecos": []
+  },
+  "travessia-fruto-que-nao-apodrece": {
+   "em_jogo": "O fruto dá uma forma ao corpo e tira o mar de quem come.",
+   "pergunta": "Por que o Colecionador Ulisses Brasão quer tanto esses frutos?",
+   "virada": null,
+   "frase": "Na rota longa, um velho imediato da Capitã virou chefe de saqueadores, e já sabe que o navio passa por lá.",
+   "proximo": "travessia-imediato-partido",
+   "forma": "porta_rank",
+   "ecos": []
+  },
+  "missao-estalagem-nomes-riscados": {
+   "em_jogo": "Os hóspedes acordam sem nome, e o herói pode ser o próximo.",
+   "pergunta": "Quem risca os nomes no livro de hóspedes?",
+   "virada": "O escrivão risca quem fez mal na estrada, e o primeiro nome riscado é o do próprio pai.",
+   "frase": "No Arquivo Queimado, outro caderno começou a apagar moradores, e a letra não é a do escrivão.",
+   "proximo": "contrato-caderno-de-cinzas",
+   "forma": "carta",
+   "ecos": []
+  },
+  "coroa-de-ferrugem": {
+   "em_jogo": "A Companhia é a família do herói, e a capitã quer ser rainha a qualquer preço.",
+   "pergunta": "Quanto custa a Companhia, e quem oferece a coroa?",
+   "virada": "Quem assina \"A.\" oferece a coroa à capitã em troca da Companhia inteira.",
+   "frase": "Uma moeda nova, achada na forja do trono, diz que a quarta tentativa terá um herdeiro.",
+   "proximo": "herdeiro-da-areia-lenta",
+   "forma": "objeto",
+   "ecos": []
+  },
+  "grupo-cacada-cervo": {
+   "em_jogo": "Se o chifre for cortado, a Aquarela inteira perde a cor.",
+   "pergunta": "Para quem a guia trabalha?",
+   "virada": "A guia trabalha para Ossian Verniz, o mercador que bebe cor para não envelhecer.",
+   "frase": "O apito de vidro chama de volta um nome perdido numa estalagem de mil chaves.",
+   "proximo": "contrato-estalagem-sem-nome",
+   "forma": "bestiario",
+   "ecos": []
+  },
+  "grupo-caravana-sono-lento": {
+   "em_jogo": "Cada passageiro perdeu uma lembrança, e a próxima pode ser a do grupo.",
+   "pergunta": "Quem faz os passageiros dormirem, e o que ela guarda nos sonhos?",
+   "virada": "A tecelã Morgana Fiandeira guarda, nas camadas dos sonhos, a última tarde que passou com a filha.",
+   "frase": "Um passageiro acorda falando de uma mina que respira no Cinzário e de um veio de prata que canta.",
+   "proximo": "grupo-serpe-debaixo-da-prata",
+   "forma": "npc_volta",
+   "ecos": []
+  },
+  "contrato-poco-segundo": {
+   "em_jogo": "O coração do Poço Segundo pode fazer nascer outra masmorra embaixo da cidade.",
+   "pergunta": "Por que nasceu uma masmorra funda ao lado do Poço do Avesso?",
+   "virada": null,
+   "frase": "O coração da masmorra bate no mesmo compasso de uma fenda que abre toda noite diante de uma cidade murada.",
+   "proximo": "missao-muralha-de-brumal",
+   "forma": "porta_rank",
+   "ecos": []
+  },
+  "contrato-torres-de-cinza": {
+   "em_jogo": "As Torres de Cinza são a última cidade de pé no Cinzário.",
+   "pergunta": "Quem comanda o cerco, e o que ele quer das torres?",
+   "virada": null,
+   "frase": "Um sobrevivente do cerco fala de uma horda que marcha atrás de um estandarte rumo ao Bastião Cinzento.",
+   "proximo": "grupo-cerco-bastiao",
+   "forma": "consequencia",
+   "ecos": []
+  },
+  "contrato-lote-sem-mundo": {
+   "em_jogo": "O lote principal do leilão pode ser um pedaço de mundo vivo.",
+   "pergunta": "De que mundo veio o lote?",
+   "virada": null,
+   "frase": "O lote guardava uma carta com a data de ontem, mandada por um correio de horas tortas.",
+   "proximo": "contrato-cartas-ao-ontem",
+   "forma": "carta",
+   "ecos": []
+  },
+  "contrato-caderno-de-cinzas": {
+   "em_jogo": "Moradores do Cinzário estão sumindo, e o caderno pode escrever o nome do herói.",
+   "pergunta": "Quem está apagando os moradores com o caderno?",
+   "virada": null,
+   "frase": "Entre os nomes apagados, uma família de mineiros de Vila Candeia que cavava fundo demais.",
+   "proximo": "grupo-serpe-debaixo-da-prata",
+   "forma": "bestiario",
+   "ecos": []
+  },
+  "missao-hora-que-se-repete": {
+   "em_jogo": "O herói lembra de tudo enquanto o bairro esquece, preso no sonho de uma máquina.",
+   "pergunta": "De onde vem o sonho que repete a mesma hora?",
+   "virada": "A relojoeira deixou o relógio sonhar a tarde em que o irmão estava vivo; o vendedor de maçãs é o irmão, e só existe dentro da hora.",
+   "frase": "Uma carta chega com a data de ontem e a sua letra, mandada de um posto de correio na Rua do Sino Torto.",
+   "proximo": "missao-correio-que-entrega-ontem",
+   "forma": "carta",
+   "ecos": []
+  },
+  "travessia-imediato-partido": {
+   "em_jogo": "Bertoldo Quilha foi o melhor amigo da Capitã antes de virar saqueador.",
+   "pergunta": "O que levou o imediato a trair a Capitã?",
+   "virada": null,
+   "frase": "Nas Docas do Metrônomo, o Correio das Horas Tortas guarda uma carta de Bertoldo escrita antes da traição.",
+   "proximo": "contrato-cartas-ao-ontem",
+   "forma": "npc_volta",
+   "ecos": []
+  },
+  "missao-torneio-da-taca-rachada": {
+   "em_jogo": "Os ecos que perdem o torneio desaparecem, e um deles é alguém que o herói conheceu.",
+   "pergunta": "O que acontece com os ecos que perdem?",
+   "virada": "O Barão venceu o primeiro torneio há trezentos anos e só vive enquanto a taça come ecos.",
+   "frase": "Um eco liberto foge para a Fenda Rubra, onde um dragão jovem fez ninho num rasgo do Véu.",
+   "proximo": "contrato-fenda-rubra",
+   "forma": "criatura_foge",
+   "ecos": []
+  },
+  "herdeiro-da-areia-lenta": {
+   "em_jogo": "Cada ordem do herdeiro apaga alguém que o ama, e o herói é um deles.",
+   "pergunta": "Até onde seguir um menino que todos obedecem?",
+   "virada": "Quem assina \"A.\" escreve na língua do herdeiro a Voz de Mando.",
+   "frase": "Um grão de areia que não cai diz que a quinta tentativa não precisa de ninguém, só de tempo.",
+   "proximo": "seis-eras-de-vespera",
+   "forma": "objeto",
+   "ecos": []
+  },
+  "seis-eras-de-vespera": {
+   "em_jogo": "Os companheiros de outras eras só existem enquanto o tempo de Véspera aguentar.",
+   "pergunta": "Quem está por trás do \"A.\"?",
+   "virada": "Anacronte é Tácito Rubrica de uma linha do tempo que acabou, e a Costura foi feita por três.",
+   "frase": "Uma página em branco, assinada por Anacronte, manda ir ao Avesso.",
+   "proximo": "avesso-da-costura",
+   "forma": "carta",
+   "ecos": []
+  },
+  "grupo-cerco-bastiao": {
+   "em_jogo": "As aldeias de Véspera dependem do forte, e os defensores ficaram cada um por um motivo.",
+   "pergunta": "Quem vendeu o forte à horda?",
+   "virada": "Alguém da aldeia vendeu à horda o mapa da cisterna velha, que passa por baixo do muro.",
+   "frase": "O estandarte da horda tinha doze pontos bordados, um para cada patamar de uma escadaria no Poço do Avesso.",
+   "proximo": "grupo-escadaria-doze-horas",
+   "forma": "porta_rank",
+   "ecos": []
+  },
+  "grupo-serpe-debaixo-da-prata": {
+   "em_jogo": "Vila Candeia inteira precisa atravessar a garganta enquanto o grupo segura a serpe.",
+   "pergunta": "Quem mandou cavar fundo demais?",
+   "virada": "O contador descobre a verdade nos livros: a serpe só quer voltar a dormir.",
+   "frase": "O segundo livro de Benedita cita um forte cinzento que vai precisar de quem saiba segurar uma garganta.",
+   "proximo": "grupo-cerco-bastiao",
+   "forma": "consequencia",
+   "ecos": []
+  },
+  "contrato-fenda-rubra": {
+   "em_jogo": "A ninhada é jovem demais para ter culpa do rasgo.",
+   "pergunta": "O que fazer com a ninhada de um dragão que fez ninho num rasgo do Véu?",
+   "virada": null,
+   "frase": "O rasgo onde estava o ninho mostra, por um instante, um astrolábio com seis lentes.",
+   "proximo": "grupo-seis-lentes-rasgo",
+   "forma": "bestiario",
+   "ecos": [
+    {
+     "id": "eco-ninhada-poupada",
+     "se": "(poup|deix|lev|guard|fic|proteg|entreg\\w* .*(ordem|limiar))",
+     "frase": "Um filhote da ninhada que você poupou segue o seu rastro de longe, e some quando você olha.",
+     "proximo": "contrato-cacada-do-rasgo",
+     "narrador": "Eco: na Fenda Rubra, o herói poupou a ninhada. Um filhote de dragão ronda a trilha à distância e pode ajudar uma vez, sem que o herói peça."
+    }
+   ]
+  },
+  "contrato-cartas-ao-ontem": {
+   "em_jogo": "Cada carta ao passado muda alguém no presente, e uma delas fala do herói.",
+   "pergunta": "Quem manda cartas para o dia anterior?",
+   "virada": null,
+   "frase": "A última carta não tem remetente: só uma costura desenhada no lugar da assinatura.",
+   "proximo": "contrato-cacada-do-rasgo",
+   "forma": "carta",
+   "ecos": []
+  },
+  "contrato-estalagem-sem-nome": {
+   "em_jogo": "Quem perde o nome na estalagem esquece quem é.",
+   "pergunta": "Quem toma os nomes dos hóspedes, e para quê?",
+   "virada": null,
+   "frase": "Um nome recuperado pertence a uma conselheira de Brumal, a cidade murada do Avesso.",
+   "proximo": "missao-muralha-de-brumal",
+   "forma": "npc_volta",
+   "ecos": []
+  },
+  "missao-correio-que-entrega-ontem": {
+   "em_jogo": "O agente do correio quer desfazer o acidente que levou a filha.",
+   "pergunta": "Por que a rua muda um pouco a cada manhã?",
+   "virada": "Na primeira carta, Silvano mandou a si mesmo ficar em casa, e foi por isso que Celina saiu sozinha com a carroça.",
+   "frase": "O cão que comia as cartas fareja uma criança com uma costura aberta no peito do outro lado do Rasgo.",
+   "proximo": "contrato-cacada-do-rasgo",
+   "forma": "criatura_foge",
+   "ecos": []
+  },
+  "avesso-da-costura": {
+   "em_jogo": "O que o herói fez em todas as sagas pesa no destino do Véu.",
+   "pergunta": "Quem fez a Costura, e o que a Guilda do Arremate queria com ela?",
+   "virada": "A Costura foi feita por três, mentida por um, e só quem juntou o Fuso escolhe o destino do Véu.",
+   "frase": "A página de Anacronte se enche com o seu nome, e embaixo dele há espaço para mais uma linha.",
+   "proximo": null,
+   "forma": "objeto",
+   "ecos": []
+  },
+  "grupo-escadaria-doze-horas": {
+   "em_jogo": "Se a meia-noite chegar antes do último patamar, a escadaria fecha com o grupo dentro.",
+   "pergunta": "Quem são os guardiões das doze horas?",
+   "virada": null,
+   "frase": "O ponteiro da meia-noite continua andando depois da décima segunda hora, e aponta para uma porta que ainda não abre.",
+   "proximo": null,
+   "forma": "porta_rank",
+   "ecos": []
+  },
+  "grupo-seis-lentes-rasgo": {
+   "em_jogo": "Arco-Torto paga o escudo com uma lembrança de cada morador.",
+   "pergunta": "Quem negociou a sexta lente?",
+   "virada": "O conquistador é um lapidador que esqueceu o próprio mundo.",
+   "frase": "A sexta lente, rachada, mostra o fundo do Poço do Avesso e três vultos costurando.",
+   "proximo": "avesso-da-costura",
+   "forma": "objeto",
+   "ecos": []
+  },
+  "contrato-cacada-do-rasgo": {
+   "em_jogo": "Ilka é uma criança, e a Caçada Pálida não para.",
+   "pergunta": "Por que a Caçada quer Ilka, e o que é a costura no peito dela?",
+   "virada": null,
+   "frase": "A costura no peito de Ilka tem o mesmo ponto da Costura que segura o Véu.",
+   "proximo": "avesso-da-costura",
+   "forma": "consequencia",
+   "ecos": []
+  },
+  "missao-muralha-de-brumal": {
+   "em_jogo": "A conselheira reconhece o próprio irmão entre os gigantes toda noite.",
+   "pergunta": "O que o porão do conselho esconde?",
+   "virada": "Os gigantes de névoa são os exilados de Brumal, e o conselho abre a fenda para manter a cidade com medo.",
+   "frase": "Um exilado que volta conta de uma escadaria de doze patamares onde cada hora tem um guardião.",
+   "proximo": "grupo-escadaria-doze-horas",
+   "forma": "npc_volta",
+   "ecos": []
+  }
+ },
+ "rotina": {
+  "praga": {
+   "vespera": "No ninho dos ratos-de-lanterna, uma lanterna que não é deles ainda está acesa.",
+   "metronomo": "As traças deixaram de roer uma engrenagem só, a que tem uma data gravada.",
+   "aquarela": "A praga fugiu de uma cor que ninguém na ladeira sabe nomear.",
+   "cinzario": "No fundo do ninho, um osso de criatura que o bestiário ainda não conhece.",
+   "avesso": "A ninhada se encolhe diante de um barulho que vem de mais fundo nas galerias."
+  },
+  "escolta": {
+   "vespera": "O contratante paga e pergunta, baixinho, se você aceitaria um trabalho maior.",
+   "metronomo": "A carga chegou com um segundo a mais no relógio, e alguém notou.",
+   "aquarela": "Na chegada, a carga tem uma mancha de tinta que não estava lá na saída.",
+   "cinzario": "Um dos salteadores fugiu levando um mapa, e o mapa não é da estrada.",
+   "avesso": "A carga escoltada responde a um chamado que vem do fundo das galerias."
+  },
+  "achado": {
+   "vespera": "O achado tem a marca de uma oficina que fechou há cem anos.",
+   "metronomo": "O achado ainda bate, como se esperasse dar corda em alguma coisa.",
+   "aquarela": "O achado muda de cor quando você pensa em quem o perdeu.",
+   "cinzario": "Embaixo da cinza, o achado tem um nome escrito à mão.",
+   "avesso": "O achado está quente de um lado, como se alguém o segurasse do outro."
+  },
+  "recado": {
+   "vespera": "O destinatário lê o recado e pede que você leve a resposta, outro dia, a outro lugar.",
+   "metronomo": "O recado chegou antes de ser escrito, segundo o carimbo.",
+   "aquarela": "A tinta do recado escorre e forma o desenho de um caminho.",
+   "cinzario": "O lacre do recado tem o mesmo símbolo de um cerco que ainda não começou.",
+   "avesso": "O recado tinha um segundo destinatário, e ele ainda espera lá embaixo."
+  }
+ }
+}

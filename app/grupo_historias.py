@@ -169,6 +169,7 @@ _FRENTES_CIDADE = (("cais", "Cais"), ("salinas", "Salinas"), ("farol", "Farol"),
 
 CONTENCAO = CampanhaGrupo(
     id="grupo-grande-contencao",
+    arco_origem=("A08",),
     title="A Grande Contenção",
     place="Porto de Véspera",
     objective="Por três noites, uma maré de cinza traz os mortos de volta. Segurem a cidade e calem o chamado.",

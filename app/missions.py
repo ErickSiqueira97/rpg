@@ -47,6 +47,8 @@ class MissionScript:
     # achado), alimenta (marco), metodos, pistas (ids das pistas dos atores), equivalentes (outros pontos ou
     # pistas que dão a mesma informação), dica (rumo sem a resposta)}. Sem isso, derivados das pistas.
     pontos: tuple[dict, ...] = field(default=(), hash=False, compare=False)
+    # Arcos de docs/referencias que o roteiro usou (ids do mapeamento.json, ex.: "A15"). Só contagem.
+    arco_origem: tuple[str, ...] = ()
 
 
 STARTER = MissionScript(

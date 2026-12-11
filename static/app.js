@@ -5026,6 +5026,12 @@ function preencherPainel(mundo, resumo, ficha) {
   document.querySelector("#painel-abertos-titulo").textContent = abertos.titulo;
   document.querySelector("#painel-abertos-titulo").hidden = !abertos.titulo;
   abertosLista.hidden = !abertos.itens.length;
+  // A grande pergunta desta história (app/ganchos.py) e as perguntas que outras histórias deixaram.
+  const pergunta = (mundo.gancho && mundo.gancho.pergunta) || "";
+  document.querySelector("#painel-pergunta").textContent = pergunta;
+  document.querySelector("#painel-pergunta").hidden = !pergunta;
+  document.querySelector("#painel-pergunta-titulo").hidden = !pergunta;
+  carregarPerguntasEmAberto(ficha || fichaAtual, missaoEncerrada(mundo));
   const diario = document.querySelector("#diario");
   diario.replaceChildren();
   linhasDoDiario(resumo, mundo.pistas || []).forEach((linha, indice) => {
@@ -6362,6 +6368,69 @@ function atualizarFimMissao(mundo) {
   // zero, numa aventura nova com a vida cheia. Herói morto (perfil brutal) não recomeça.
   document.querySelector("#fim-recomecar").hidden = Boolean(mundo.morto) || status === "concluida";
   fim.dataset.status = mundo.morto || mundo.derrota || status === "falhou" ? "ruim" : status === "concluida" ? "bom" : "neutro";
+  mostrarGancho(status === "concluida" && !mundo.morto ? mundo.gancho : null);
+}
+
+const ORDEM_DOS_RANKS = ["E", "D", "C", "B", "A", "S"];
+const NOME_DO_TIPO = { saga: "saga", campanha: "campanha em grupo", missao: "missão", contrato: "contrato" };
+
+// Linha "Próximo: título · rank · tipo". Se o herói ainda não tem o rank, a linha diz quando abre.
+function linhaDoProximo(host, proximo) {
+  host.replaceChildren();
+  if (!proximo) return;
+  const titulo = document.createElement("strong");
+  titulo.textContent = proximo.titulo;
+  const rank = document.createElement("span");
+  rank.className = "gancho-rank";
+  rank.dataset.rank = proximo.rank || "";
+  rank.textContent = "Rank " + (proximo.rank || "?");
+  host.append("Próximo: ", titulo, " ", rank, " · " + (NOME_DO_TIPO[proximo.tipo] || proximo.tipo));
+  const guilda = fichaAtual && fichaAtual.ficha ? fichaAtual.ficha.guilda : null;
+  const atual = guilda && guilda.rank ? ORDEM_DOS_RANKS.indexOf(guilda.rank) : -1;
+  const trancado = ORDEM_DOS_RANKS.indexOf(proximo.rank) > atual;
+  host.dataset.trancado = String(trancado);
+  if (trancado) host.append(" · abre no rank " + proximo.rank);
+}
+
+// Cartão "O que vem depois" no fim da missão: a frase do gancho e o próximo conteúdo.
+function mostrarGancho(gancho) {
+  const cartao = document.querySelector("#fim-gancho");
+  const frase = gancho && gancho.frase ? gancho.frase : "";
+  cartao.hidden = !frase;
+  if (!frase) return;
+  cartao.dataset.forma = gancho.forma || "";
+  document.querySelector("#fim-gancho-frase").textContent = frase;
+  linhaDoProximo(document.querySelector("#fim-gancho-proximo"), gancho.proximo);
+}
+
+// "Perguntas em aberto" no Diário: busca uma vez por herói, e de novo quando a missão termina.
+let perguntasCarregadas = "";
+async function carregarPerguntasEmAberto(ficha, encerrada) {
+  if (!ficha || !ficha.id) return;
+  const chave = ficha.id + ":" + (encerrada ? "fim" : "jogo");
+  if (perguntasCarregadas === chave) return;
+  perguntasCarregadas = chave;
+  let perguntas = [];
+  try {
+    perguntas = (await api("/api/personagens/" + ficha.id + "/perguntas")).perguntas || [];
+  } catch (error) {
+    perguntasCarregadas = "";
+    return;
+  }
+  const lista = document.querySelector("#painel-perguntas");
+  lista.replaceChildren();
+  perguntas.forEach((p) => {
+    const item = document.createElement("li");
+    const frase = document.createElement("p");
+    frase.textContent = p.frase;
+    const proximo = document.createElement("p");
+    proximo.className = "fim-gancho-proximo";
+    linhaDoProximo(proximo, p.proximo);
+    item.append(frase, proximo);
+    lista.append(item);
+  });
+  lista.hidden = !perguntas.length;
+  document.querySelector("#painel-perguntas-titulo").hidden = !perguntas.length;
 }
 
 // Busca o mundo gravado e mostra a tela de fim (Derrota: Recomeçar / Voltar à cidade).

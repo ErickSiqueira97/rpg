@@ -572,6 +572,7 @@ MARCAS_ATO_6 = (
 
 ERAS = Saga(
     id=SAGA_ID,
+    arco_origem=("J11", "L13"),
     titulo=_TITULO,
     genero="Mistério e fantasia do tempo",
     premissa=(
