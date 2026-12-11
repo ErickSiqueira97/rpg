@@ -1,4 +1,4 @@
-"""Proteções de conta: limite de tentativas de login (em memória, por usuário e por IP).
+"""Proteções de conta: limite de tentativas de login (por usuário e por IP) e de cadastros por IP, em memória.
 
 O app roda num único processo; a contagem recomeça se o servidor reiniciar, o que é aceitável
 para frear tentativas em sequência. Sessões expiram pelo prazo em ``Settings.session_ttl_days``.
@@ -31,3 +31,23 @@ class TentativasLogin:
 
     def limpar(self, usuario: str) -> None:
         self._por_usuario.pop(usuario.casefold(), None)
+
+
+class LimiteCadastro:
+    """Contas novas por IP numa janela (em memória, como o limite de login). ``maximo`` 0 desliga."""
+
+    def __init__(self, maximo: int = 5, janela: int = 3600):
+        self.maximo, self.janela = maximo, janela
+        self._por_ip: dict[str, deque] = defaultdict(deque)
+
+    def bloqueado(self, ip: str, agora: int) -> bool:
+        if not self.maximo or not ip:
+            return False
+        fila = self._por_ip[ip]
+        while fila and agora - fila[0] > self.janela:
+            fila.popleft()
+        return len(fila) >= self.maximo
+
+    def criou(self, ip: str, agora: int) -> None:
+        if self.maximo and ip:
+            self._por_ip[ip].append(agora)
