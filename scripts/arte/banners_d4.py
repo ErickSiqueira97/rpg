@@ -97,7 +97,7 @@ PROMPTS: dict[str, str] = {
     "contrato-estalagem-sem-nome": _p(
         "a tall crooked roadside inn on a misty painted road, dozens of glowing windows, paint dripping from its walls",
         "In the center, at the open doorway, a tall innkeeper woman holds up a giant ring of hundreds of keys, while "
-        "along the corridor behind her names are painted on every door in running ink.",
+        "the corridor behind her has dark doors smeared with dripping ink stains.",
         "aquarela"),
     "contrato-cacada-do-rasgo": _p(
         "a narrow stone bridge across a deep glowing tear in the world, black cliffs, mist rising from the abyss",
@@ -110,9 +110,9 @@ PROMPTS: dict[str, str] = {
         "The walls are made of tightly knitted thick red-and-ivory thread like giant tapestry, and outside on the plain "
         "tall faceless figures made of loose unraveling thread walk slowly toward the town under a pale moon.", "urdume"),
     "cerco-de-urdume-1": _p(
-        "the inner ring of a giant woven wall at dawn, a fresh hole where a whole row of knitting has unraveled",
+        "the inner ring of a giant woven wall at night under storm clouds, a fresh hole where a whole row of knitting has unraveled",
         "Loose threads hang from the hole like a pulled sweater, guards with lanterns and robed weavers stand below it, "
-        "and through the hole faceless thread figures watch from the grey plain.", "urdume", "hand on the loose thread"),
+        "and through the hole faceless thread figures watch from the dark plain beyond.", "urdume", "hand on the loose thread"),
     "cerco-de-urdume-2": _p(
         "a patrol crossing an endless plain of grey wool that looks like carded fleece, low clouds",
         "A huge rolling ball made of tangled thread figures, big as a cart, tumbles after the patrol, and a single "
@@ -239,7 +239,7 @@ PROMPTS: dict[str, str] = {
         "A stag made of clear glass stands on a hilltop, and wherever it steps the colors of the grass turn bright again.",
         "aquarela", "bow drawn"),
     "grupo-cacada-1": _p(
-        "a white clearing in a smeared watercolor forest, fresh paint footprints on the ground, light rain",
+        "a misty dark clearing at dusk in a smeared watercolor forest, fresh paint footprints on the ground, light rain",
         "A pack of dogs made of runny ink wash circles a small glass fawn hidden in the grass, led by a large ink wolf.",
         "aquarela", "bow drawn"),
     "grupo-cacada-2": _p(
@@ -295,7 +295,7 @@ PROMPTS: dict[str, str] = {
         "with ash-black fingers holds a great ledger bound in pressed ash while a shadow of soot rises from the hearth.",
         "cinzario", "hand on hilt"),
     "missao-correio-que-entrega-ontem": _p(
-        "a narrow clockwork street before dawn, a small post office with a brass bell tower, shop signs half repainted",
+        "a narrow clockwork street before dawn, a small mail house with a brass bell tower, blank shop fronts without signs",
         "A huge watchdog made of stamped brass and old wax seals stands over a torn mail sack full of letters, and in "
         "the back room an old iron mailbox engraved with a clock face glows warm.", "metronomo", "hand on hilt"),
     "missao-exame-dos-cartografos": _p(
@@ -363,8 +363,8 @@ PROMPTS: dict[str, str] = {
         "A fleet of glass ships pours out of the tear, and above them a cloaked lens-cutter holds a broken astrolabe "
         "set with five glowing lenses.", "rasgo", "sword drawn"),
     "grupo-lentes-1": _p(
-        "a glass city square at night where townsfolk line up before a glowing memory forge, a lens tower above",
-        "A huge hollow giant of transparent glass with five lit lenses in its chest climbs the lookout tower, and a "
+        "a glass city square at night lit orange by a glowing memory forge where townsfolk line up, a tall lit lens tower",
+        "A huge giant of glowing transparent glass with five bright lenses in its chest climbs the lit tower, and a "
         "councilwoman in glass gloves looks away.", "rasgo", "sword drawn"),
     "grupo-lentes-2": _p(
         "fragments of worlds floating inside a red tear of light, a broken bridge leading to a slowly turning observatory",
