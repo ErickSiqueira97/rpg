@@ -509,10 +509,15 @@
       const texto = $("#grupo-texto");
       const pronto = d.minhaAcao.pronto;
       if (document.activeElement !== texto && !texto.dataset.sujo) texto.value = d.minhaAcao.texto || "";
-      texto.disabled = pronto || d.narrando;
+      // Turnos com narrador de hoje acabaram (o aviso do solo): a mesa segue sem a sua ação até a meia-noite.
+      const limite = d.limiteIa;
+      $("#grupo-limite-ia").hidden = !limite;
+      $("#grupo-limite-ia").textContent = limite ? limite.mensagem + " A mesa segue sem a sua ação nas próximas rodadas." : "";
+      texto.disabled = pronto || d.narrando || Boolean(limite);
+      $("#grupo-pronto").disabled = Boolean(limite) && !pronto;
       $("#grupo-pronto").textContent = pronto ? "Desmarcar pronto" : "Marcar pronto";
       $("#grupo-pronto").classList.toggle("botao-contorno", pronto);
-      const faltam = d.jogadores.filter((j) => j.estado === "aceito" && !j.pronto && (j.vida == null || j.vida > 0)).map((j) => quem(j.nome, j.usuario));
+      const faltam = d.jogadores.filter((j) => j.estado === "aceito" && !j.pronto && !j.limiteIa && (j.vida == null || j.vida > 0)).map((j) => quem(j.nome, j.usuario));
       $("#grupo-status").textContent = d.narrando ? "O mestre está narrando a rodada…"
         : (faltam.length ? "Faltam: " + faltam.join(", ") + "." : "Todos prontos.");
       $("#grupo-narrar").hidden = !d.anfitriao || d.narrando || !d.jogadores.some((j) => j.pronto);
@@ -794,7 +799,7 @@
         mesaAtual = d;
         renderizar(d);
       } finally {
-        $("#grupo-pronto").disabled = false;
+        $("#grupo-pronto").disabled = Boolean(mesaAtual && mesaAtual.limiteIa && !mesaAtual.minhaAcao.pronto);
       }
     });
   });
