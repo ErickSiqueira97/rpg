@@ -6,7 +6,7 @@
 // API: window.rpgDiamantes.montar(host, { api, aoCreditar, avisar })
 (function () {
   const reais = (cents) => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-  const FINAIS = { aprovado: true, recusado: true, cancelado: true, expirado: true, reembolsado: true, revisao: true };
+  const FINAIS = { aprovado: true, recusado: true, cancelado: true, expirado: true, reembolsado: true, revisao: true, em_contestacao: true };
   const estados = new WeakMap();
 
   function h(tag, classe, texto) {
@@ -82,6 +82,13 @@
     return saida;
   }
 
+  // Estorno maior que o saldo vira dívida (docs/pagamentos.md, passo 4): até quitar, nada se compra.
+  function travarPorDivida(b, v) {
+    if (!((v.conta || {}).dividaDiamantes > 0)) return;
+    b.disabled = true;
+    b.setAttribute("aria-describedby", "dia-divida");
+  }
+
   // Ofertas especiais no topo: o Pro (30 dias, sem renovação automática) e o Pacote Inicial (uma vez).
   function destaques(host, est) {
     const v = est.vitrine;
@@ -102,6 +109,7 @@
       const b = botao(conta.proAte ? "Comprar mais " + pro.proDias + " dias de Pro" : "Comprar " + pro.proDias + " dias de Pro", "botao-contorno", () => escolher(host, est, pro));
       b.disabled = !v.ativo;
       if (!v.ativo) b.setAttribute("aria-describedby", "dia-fechado"); // UX5-06: o motivo escrito ao lado
+      travarPorDivida(b, v);
       card.append(b);
       caixa.append(card);
     }
@@ -116,6 +124,7 @@
       const b = botao("Comprar o " + inicial.nome, "botao-selo", () => escolher(host, est, inicial));
       b.disabled = !v.ativo;
       if (!v.ativo) b.setAttribute("aria-describedby", "dia-fechado"); // UX5-06: o motivo escrito ao lado
+      travarPorDivida(b, v);
       card.append(b);
       caixa.append(card);
     }
@@ -135,6 +144,14 @@
       fechado.id = "dia-fechado";
       caixa.append(fechado);
     }
+    const divida = (v.conta || {}).dividaDiamantes || 0;
+    if (divida > 0) {
+      const aviso = h("p", "dia-erro", "Uma compra sua foi estornada e a conta ficou devendo " + divida.toLocaleString("pt-BR")
+        + " Diamantes. Até quitar, não dá para comprar pacotes nem gastar Diamantes. Os Diamantes que você ganhar jogando abatem a dívida sozinhos.");
+      aviso.id = "dia-divida";
+      aviso.setAttribute("role", "status");
+      caixa.append(aviso);
+    }
     caixa.append(destaques(host, est), h("p", "inv-bloco-titulo", "Diamantes avulsos"));
     const grade = h("ul", "dia-pacotes");
     v.pacotes.filter((p) => (p.tipo || "diamantes") === "diamantes").forEach((p) => {
@@ -149,6 +166,7 @@
       const b = botao("Comprar", "botao-contorno", () => escolher(host, est, p));
       b.disabled = !v.ativo;
       if (!v.ativo) b.setAttribute("aria-describedby", "dia-fechado"); // UX5-06: o motivo escrito ao lado
+      travarPorDivida(b, v);
       b.setAttribute("aria-label", "Comprar " + p.nome + ", " + p.diamantes + " Diamantes, por " + reais(p.precoCents));
       li.append(b);
       grade.append(li);
@@ -366,7 +384,8 @@
         cancelado: "O pedido foi cancelado. Nada foi cobrado.",
         recusado: "O pagamento foi recusado. Nada foi cobrado.",
         revisao: "Recebemos o aviso do pagamento, mas ele precisa de uma conferência manual. Os Diamantes entram assim que for conferido.",
-        reembolsado: "Este pagamento foi devolvido.",
+        reembolsado: "Este pagamento foi devolvido, e os Diamantes dele saíram da conta.",
+        em_contestacao: "Este pagamento foi contestado no banco. Os Diamantes dele saíram da conta até a contestação terminar.",
       }[pedido.status];
       caixa.append(h("p", "dia-erro", texto), botao("Voltar aos pacotes", "botao-secundario", () => { est.tela = "pacotes"; est.pedido = null; desenhar(host); }));
       return host.replaceChildren(caixa);
