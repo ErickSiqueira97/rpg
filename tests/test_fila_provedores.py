@@ -1,4 +1,4 @@
-"""Fila inteligente do narrador (RELATORIO-AJUSTES.md, "Fila de provedores").
+"""Fila inteligente do narrador (docs/historico/RELATORIO-AJUSTES.md, "Fila de provedores").
 
 - provedor com cota fica em pausa até a próxima janela e é pulado (sem gastar tempo com ele);
 - reset diário: Gemini 05:00 e OpenRouter/Cloudflare 21:00 de Brasília, Groq pelo tempo que informa;

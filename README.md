@@ -2,18 +2,24 @@
 
 RPG de texto em português. Você cria a ficha e escreve o que o personagem faz. O narrador (um modelo de linguagem) conduz a saga, a época e os NPCs. Não há mestre humano.
 
-A interface desta versão é simples de propósito: cadastro, ficha, lista de sagas e um chat.
+Além das sagas solo, há missões curtas da Guilda, campanhas em grupo, duelos, loja, mesa de dados em 3D e a compra de Diamantes (só cosméticos) e do plano Pro pelo Pix.
 
-## O que havia neste repositório
+## Mapa do código
 
-O histórico do git tinha dois commits, ambos de 25/11/2026:
+| Onde | O que tem |
+| --- | --- |
+| `app/factory.py` | Cria o app FastAPI e quase todas as rotas `/api/...` |
+| `app/narrator.py`, `app/llm.py`, `app/fila_provedores.py` | O turno com narrador: pacote de contexto, fila de provedores e narração de reserva |
+| `app/engine/` | O motor de regras: dados (`rng.py`), ação (`resolve.py`), combate, ficha, mundo |
+| `app/db.py` e `app/*_store.py` | O banco SQLite (um arquivo), com as migrações |
+| `app/pagamentos*.py`, `app/gateway_*.py`, `app/wallet.py` | Diamantes, Pix e cartão pelo Mercado Pago, carteira e estornos (`docs/pagamentos.md`) |
+| `app/saga_*.py`, `app/grupo_*.py`, `app/missoes_*.py` | Conteúdo: sagas, campanhas em grupo e missões |
+| `app/admin*.py` | O painel `/admin` (`docs/admin.md`) |
+| `static/` | O front (HTML, CSS e JS sem build); `static/mesa/` é a mesa 3D com o three.js vendorizado |
+| `tests/` e `tests/js/` | Testes em Python (pytest) e em JS (`node --test`) |
+| `docs/` | Regras, decisões e planos; `docs/arquitetura.md` mostra o caminho de um turno; `docs/historico/` guarda relatórios antigos |
 
-- uma página estática (`index.html`) com a campanha ilustrada de Véspera e respostas sorteadas no navegador;
-- um workflow de GitHub Pages para publicar essa página.
-
-Não havia servidor, banco, conta de jogador nem chamada de modelo. A página dizia que a ligação com o mestre de IA ficaria para depois. Este clone não contém código de 2022.
-
-## O que este MVP faz
+## O que o jogo faz
 
 - Cadastro e login (usuário e senha). O token fica no navegador.
 - Ficha com atributos (base 4, 12 pontos, máximo 10).
@@ -28,7 +34,7 @@ Não havia servidor, banco, conta de jogador nem chamada de modelo. A página di
 - Cada turno grava uma estimativa de tokens (`tamanho do texto / 4`) e, quando o provedor devolve uso, os números dele.
 - Cota diária por jogador. Conta nova fica 7 dias em `trial` (teto maior). Depois passa a `free`. Plano `paid` usa a rota paga, com outro modelo fixo (por padrão `groq/openai/gpt-oss-20b`; dá para trocar por `deepseek/deepseek-chat`).
 - Ao estourar a cota grátis, a resposta pede para assinar ou esperar o reset. O reset segue o fuso `PLAYER_UTC_OFFSET_HOURS` (padrão −3).
-- Pagamento **não** está implementado. `POST /api/billing/webhook` responde 501 e descreve o contrato. Quem for ligar um gateway deve chamar `app.billing.apply_billing_event`.
+- Compra de Diamantes e do plano Pro (30 dias) pelo Pix do Mercado Pago, com estorno automático em reembolso, chargeback e MED. O cartão à vista tem o código pronto e falta o teste no sandbox. Tudo em `docs/pagamentos.md`.
 - Moderação básica na ação e na narração (bloqueia conteúdo sexual envolvendo menor, mais termos extras). Dá para desligar ou apontar um webhook.
 - Pensado para cerca de 100 jogadores ao mesmo tempo **neste processo**: o estado está no banco, cada jogador só tem um turno em voo, e no máximo 20 narrações correm juntas. Quem não pega vaga em poucos segundos recebe um aviso, sem gastar o turno.
 
@@ -74,12 +80,10 @@ $env:RPG_LLM_FAKE = "1"
 python -m app.main
 ```
 
-Para atualizar esta branch:
+Para atualizar o código:
 
 ```powershell
-git fetch origin
-git checkout cursor/rpg-textual-mvp-ece9
-git pull origin cursor/rpg-textual-mvp-ece9
+git pull origin main
 ```
 
 ### Linux e macOS
@@ -163,16 +167,27 @@ O arquivo `deploy/litellm.proxy.example.yaml` repete o mesmo desenho para quem q
 
 - `TRIAL_DAYS=7`, `TRIAL_TURNS_PER_DAY=40`, `FREE_TURNS_PER_DAY=20`.
 - `PAID_TURNS_PER_DAY=0` significa sem teto diário na rota paga. Um número positivo liga o teto.
-- `BILLING_CHECKOUT_URL`, se existir, aparece no aviso de cota. Não abre checkout nenhum por si.
-- `POST /api/billing/webhook` está de propósito sem gateway. O contrato esperado é `{ "type": "subscription.activated" | "subscription.canceled", "userId": "...", "plan": "paid" | "free" }`. A função que grava o plano é `apply_billing_event` em `app/billing.py`.
+- A compra de Diamantes e do Pro fica desligada até `PAGAMENTOS_GATEWAY=mercadopago` (ou `falso`, para testar sem dinheiro). Variáveis, estados do pedido e estornos: `docs/pagamentos.md`.
+- `POST /api/billing/webhook` é um esboço antigo de assinatura e responde 501. Os avisos do Mercado Pago chegam em `POST /api/diamantes/aviso`.
 - Para experimentar a rota paga na sua máquina, `ALLOW_DEV_PLAN_TOGGLE=1` liga `POST /api/dev/plano` com `{ "plano": "paid" }` ou `"free"`. Não use isso num servidor exposto.
+
+## Segurança
+
+- Senhas com PBKDF2-SHA256 de 600 mil rodadas; o hash antigo é refeito no próximo login.
+- Limite de tentativas de login e de cadastros por IP. Atrás de proxy, ponha o IP dele em `RPG_PROXY_IPS`.
+- `RPG_SEMENTE_SEGREDO` mistura um segredo nos dados, para ninguém calcular o próximo d20.
+- Cabeçalhos de segurança em toda resposta; o CSP começa só relatando (`RPG_CSP_BLOQUEAR=1` bloqueia).
 
 ## Testes e carga
 
 ```bash
 pytest -q
+node --test tests/js/*.test.mjs
+ruff check app
 python scripts/carga.py 100
 ```
+
+O CI (`.github/workflows/ci.yml`) roda a suíte em Python 3.12 (com cobertura) e 3.13, os testes JS, o `ruff` e o `pip-audit`.
 
 Os testes não chamam provedor de verdade. O de carga sobe o app com o narrador falso e simula 100 jogadores ao mesmo tempo (cadastro, ficha, saga, dois turnos e leitura da memória). A suíte inclui esse cenário.
 
@@ -199,10 +214,9 @@ Se o Gemini devolver 429, 503, estourar o tempo ou cair no meio do stream, o tur
 - O resumo vivo guarda os fatos recentes que cabem no teto de tokens, não a saga inteira. NPCs, missões e sinais ficam no estado do mundo, se o modelo os devolver no bloco `<estado>`.
 - Modelos pequenos às vezes ignoram o formato. Se não vier prosa, o turno não é gravado e a cota daquele pedido é devolvida.
 - A moderação local é um gancho, não um filtro completo.
-- Não há recuperação de senha, e-mail, nem gateway de pagamento.
+- Não há recuperação de senha.
 - AI Horde ficou de fora: a rede escolhe o worker e entra numa fila. O pedido era um modelo fixo e resposta em streaming, sem fila quando houver vaga.
 - GitHub Models foi encerrado em 30/07/2026, então não entra no pool.
 - Os ids de modelo e os tetos grátis mudam. Os valores do `.env.example` são ponto de partida (o id `:free` do OpenRouter foi visto na lista pública em 25/11/2026), não um contrato com o provedor.
 - A variante `@cf/meta/llama-3.1-8b-instruct` (sem `-fast`) foi descontinuada no Workers AI. O padrão é a variante `-fast`, que continua sendo Llama 3.1 8B. Confira o catálogo se a Cloudflare aposentar essa também.
-- A tela é funcional e crua. A primeira partida é uma missão curta pronta, «O sinal do farol», em Porto de Véspera. Sagas longas, com capítulos, ficam só reservadas no banco (`tipo`, `roteiroId`, `nivelSugerido`); a economia disso não existe ainda.
 - `gemini-2.5-flash-lite` não é mais o padrão: em novembro de 2026 a Google limita essa família a quem já usava. O padrão passou a `gemini-3.5-flash-lite`.

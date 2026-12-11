@@ -87,7 +87,7 @@ class Settings:
     llm_live_tries: int = 3
     # Depois deste tempo de turno, a reescrita de uma cena com problema é pulada (vale a correção do motor).
     rewrite_until_seconds: float = 25
-    # --- Cota do narrador (RELATORIO-AJUSTES.md, "Ajustes de cota do narrador") ---
+    # --- Cota do narrador (docs/historico/RELATORIO-AJUSTES.md, "Ajustes de cota do narrador") ---
     # 1 = árbitro e narrador numa chamada só por turno (JSON com a decisão + a narração); 0 = duas chamadas.
     narrador_chamada_unica: bool = True
     # Ordem dos provedores grátis, separados por vírgula. Vazio = Gemini (principal e reservas) → Groq →
@@ -102,7 +102,7 @@ class Settings:
     # max_tokens da resposta única (decisão + narração de sucesso e de falha) e da narração curta.
     narrador_max_tokens_unica: int = 1100
     narrador_max_tokens_curta: int = 400
-    # --- Fila inteligente (RELATORIO-AJUSTES.md, "Fila de provedores") ---
+    # --- Fila inteligente (docs/historico/RELATORIO-AJUSTES.md, "Fila de provedores") ---
     # Capacidade diária estimada de cada provedor (turnos/dia), usada como peso do rodízio:
     # "gemini:250,groq:100". Provedor fora da lista usa 100. Vazio = os padrões de app/fila_provedores.py.
     narrador_pesos: str = ""
