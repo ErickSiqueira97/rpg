@@ -205,4 +205,5 @@ def fight(left: dict, right: dict, seed: str, difficulty: str = "padrao") -> dic
         "resultado": f"{outcome} em {rounds} rodadas.",
         "linhas": lines,
         "vida": max(0, left["vida"]),
+        "vidaOponente": max(0, right["vida"]),
     }
