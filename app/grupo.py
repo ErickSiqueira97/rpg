@@ -501,8 +501,11 @@ class GrupoService:
                 inimigo["frente"] = ato.final_frente
             if ato.final_invocador and inimigo.get("final"):
                 inimigo["invocador"] = True
+        from app.bestiario import afinidades
+
         for extra in ato.inimigos_frente:
-            mundo.setdefault("inimigos", []).append({**_copia(extra), "vidaMax": extra["vida"], "ativo": False})
+            mundo.setdefault("inimigos", []).append({**afinidades(extra.get("id")), **_copia(extra),
+                                                     "vidaMax": extra["vida"], "ativo": False})
         # Heróis: números cheios a cada noite (descansaram de dia); mochila e equipamento seguem.
         herois = {}
         for i, uid in enumerate(ordem):
@@ -851,7 +854,7 @@ class GrupoService:
                      rodada if abertura else rodada + 1, ato_novo, estado, final, now, grupo_id))
                 from app.bestiario import registrar
 
-                registrar(self.db, list(fichas), mundo, now)  # bestiário (C1): a mesa inteira viu a criatura
+                registrar(self.db, list(fichas), mundo, now, luta=grupo_id)  # bestiário (C1): a mesa inteira viu a criatura
             salvo = True
             if terminou:
                 self._recompensar(grupo_id, fichas, now, indice, campanha, ultimo=proximo is None, dados=dados)

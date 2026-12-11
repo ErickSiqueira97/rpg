@@ -1,0 +1,1328 @@
+{
+ "versao": 1,
+ "sobre": "Fase 3 do mapeamento (Bestiário 2): tipo, vulnerabilidade, imunidade, lore, pergunta e pista de cada criatura do catálogo (app/bestiario.py). O combate aplica vulnerabilidade e imunidade.",
+ "criaturas": {
+  "boneco_afericao": {
+   "tipo": "constructo",
+   "vulnerabilidades": [],
+   "imunidades": [],
+   "lore": "Feito de palha prensada e placas de aferição, mede o golpe de quem quer entrar na Guilda.",
+   "pergunta": "Quem gravou um nome por dentro da primeira placa, onde só o martelo alcança?",
+   "pista": "Fica no pátio da Guilda do Arremate, à espera de quem faz a Prova."
+  },
+  "lebre_borrao": {
+   "tipo": "besta",
+   "vulnerabilidades": [
+    "acido"
+   ],
+   "imunidades": [],
+   "lore": "Uma lebre de tinta que salta deixando borrões nas folhas do horto.",
+   "pergunta": "De que quadro ela fugiu, e por que o quadro ficou com um vazio do tamanho dela?",
+   "pista": "Dizem que rói as hortas borradas nos arredores da Aquarela."
+  },
+  "ladrao_minutos": {
+   "tipo": "fada",
+   "vulnerabilidades": [
+    "trovao"
+   ],
+   "imunidades": [],
+   "lore": "Um furta-horas miúdo que vive de enfiar a mão nos bolsos do relógio alheio.",
+   "pergunta": "Para quem ele vende os minutos que rouba?",
+   "pista": "Anda pela Feira das Horas Vagas, no Metrônomo, nos dias de entrega."
+  },
+  "matriarca_sal_torto": {
+   "tipo": "monstruosidade",
+   "vulnerabilidades": [
+    "fogo"
+   ],
+   "imunidades": [],
+   "lore": "Mãe de uma ninhada que cresceu do lado errado do pano do mundo.",
+   "pergunta": "Quem abriu a passagem por onde a ninhada atravessou?",
+   "pista": "Ronda um ninho raso que dá para o Avesso, perto das salinas de Véspera."
+  },
+  "brasao_varreira": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [
+    "frio"
+   ],
+   "imunidades": [],
+   "lore": "Chefe de salteadores que marca as vítimas com um brasão em brasa.",
+   "pergunta": "De qual casa nobre ele roubou o brasão que usa?",
+   "pista": "Assalta quem passa pela Estrada de Brasa, no Cinzário."
+  },
+  "automato_contrapeso": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "eletrico"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore": "Guardião de ferro que equilibra a masmorra com o próprio peso.",
+   "pergunta": "O que cai se o contrapeso parar de vez?",
+   "pista": "Guarda a masmorra do Contrapeso, nas engrenagens do Metrônomo."
+  },
+  "corca_desbotada": {
+   "tipo": "monstruosidade",
+   "vulnerabilidades": [
+    "radiante"
+   ],
+   "imunidades": [],
+   "lore": "Uma corça que bebe a cor do vale e deixa tudo cinzento por onde pisa.",
+   "pergunta": "Quem pintou o vale pela primeira vez, e por que ela quer apagá-lo?",
+   "pista": "Pasta no Vale Desbotado, na Aquarela, onde as cores somem."
+  },
+  "guardiao_segundo_fundo": {
+   "tipo": "aberracao",
+   "vulnerabilidades": [
+    "radiante"
+   ],
+   "imunidades": [],
+   "lore": "Vigia de um poço que tem um fundo a mais do que deveria.",
+   "pergunta": "O que existe abaixo do segundo fundo?",
+   "pista": "Mora no fundo do Poço Segundo, que desce para o Avesso."
+  },
+  "marechal_fuligem": {
+   "tipo": "morto_vivo",
+   "vulnerabilidades": [
+    "radiante"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore": "Um oficial feito de fuligem que ainda comanda um cerco que acabou há muito.",
+   "pergunta": "Quem venceu, de fato, o cerco das Torres de Cinza?",
+   "pista": "Defende as Torres de Cinza, no Cinzário."
+  },
+  "rubra": {
+   "tipo": "dragao",
+   "vulnerabilidades": [
+    "frio"
+   ],
+   "imunidades": [],
+   "lore": "Uma dragoa jovem que fez ninho num rasgo do Véu.",
+   "pergunta": "Quem é a mãe da Rubra, e onde ela está?",
+   "pista": "Dizem que uma dragoa vermelha choca ovos numa fenda do Rasgo."
+  },
+  "vesna_martelo_frio": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [
+    "fogo"
+   ],
+   "imunidades": [],
+   "lore": "Ferreira de lotes perdidos que bate o metal sem nunca o aquecer.",
+   "pergunta": "De que mundo veio o lote que ela guarda?",
+   "pista": "Negocia lotes sem dono nos fundos do Metrônomo."
+  },
+  "escriba_sem_sombra": {
+   "tipo": "morto_vivo",
+   "vulnerabilidades": [
+    "radiante"
+   ],
+   "imunidades": [],
+   "lore": "Um copista que perdeu a sombra e escreve com cinza no lugar de tinta.",
+   "pergunta": "Quem levou a sombra dele, e o que ela anda escrevendo sozinha?",
+   "pista": "Copia nomes num caderno de cinzas, no Cinzário."
+  },
+  "postilhao_horas_tortas": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "eletrico"
+   ],
+   "imunidades": [],
+   "lore": "Carteiro de corda que entrega cartas na véspera do dia em que foram escritas.",
+   "pergunta": "Quem escreve as cartas que ele entrega para ontem?",
+   "pista": "Faz a rota das cartas ao ontem pelo Metrônomo."
+  },
+  "estalajadeira_mil_chaves": {
+   "tipo": "fada",
+   "vulnerabilidades": [
+    "trovao"
+   ],
+   "imunidades": [],
+   "lore": "Dona de uma estalagem onde cada quarto abre para um nome esquecido.",
+   "pergunta": "Qual quarto guarda o nome dela?",
+   "pista": "Recebe hóspedes numa estalagem sem placa, nas ladeiras da Aquarela."
+  },
+  "mestre_cacada_palida": {
+   "tipo": "celestial",
+   "vulnerabilidades": [
+    "fogo"
+   ],
+   "imunidades": [],
+   "lore": "Caçador de outro céu que persegue o que atravessa o Rasgo.",
+   "pergunta": "Quem o mandou caçar, e o que acontece quando a presa acabar?",
+   "pista": "Dizem que a caçada pálida passa pelo Rasgo nas noites sem estrela."
+  },
+  "vigia_treze": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "eletrico"
+   ],
+   "imunidades": [],
+   "lore": "Sentinela que conta treze badaladas onde o relógio só tem doze.",
+   "pergunta": "O que acontece na décima terceira hora?",
+   "pista": "Vigia a primeira passagem para o Avesso, na Cicatriz."
+  },
+  "traca_veu": {
+   "tipo": "monstruosidade",
+   "vulnerabilidades": [
+    "fogo"
+   ],
+   "imunidades": [],
+   "lore": "Uma traça enorme que come o tecido entre os mundos.",
+   "pergunta": "Quem a alimenta com pedaços do Véu?",
+   "pista": "Rói o Véu sobre Véspera, onde a Cicatriz se abre."
+  },
+  "cobrador_horas": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [
+    "trovao"
+   ],
+   "imunidades": [],
+   "lore": "Cobra dívidas em horas de vida e anota tudo num livro de bronze.",
+   "pergunta": "Quem deve mais horas a ele do que poderia pagar?",
+   "pista": "Cobra nas engrenagens do Metrônomo, no caminho da Cicatriz."
+  },
+  "arauto_fastio": {
+   "tipo": "corruptor",
+   "vulnerabilidades": [
+    "radiante"
+   ],
+   "imunidades": [],
+   "lore": "Um mensageiro que espalha o tédio até a vontade de lutar sumir.",
+   "pergunta": "De quem é a voz cansada que fala através dele?",
+   "pista": "Anuncia o fastio nas ruas de Véspera, perto da Cicatriz."
+  },
+  "desfiadora": {
+   "tipo": "aberracao",
+   "vulnerabilidades": [
+    "fogo"
+   ],
+   "imunidades": [
+    "psiquico"
+   ],
+   "lore": "Ela puxa os fios do mundo até a costura ceder.",
+   "pergunta": "Para quem ela desfaz o mundo, e o que essa pessoa quer costurar no lugar?",
+   "pista": "Desfia o pano no fundo do Avesso, no fim da Cicatriz."
+  },
+  "zangao_afinador": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "eletrico"
+   ],
+   "imunidades": [],
+   "lore": "Um zangão de bronze que afina o zumbido da colmeia inteira.",
+   "pergunta": "Que nota a colmeia canta quando está prestes a enxamear?",
+   "pista": "Zune nas primeiras galerias da Colmeia de Bronze."
+  },
+  "soldado_mil_oficios": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "acido"
+   ],
+   "imunidades": [],
+   "lore": "Operário de bronze que troca de ferramenta conforme o golpe que recebe.",
+   "pergunta": "Que ofício ele ainda não aprendeu?",
+   "pista": "Trabalha nos favos da Colmeia de Bronze."
+  },
+  "guarda_favo": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "eletrico"
+   ],
+   "imunidades": [],
+   "lore": "Guarda pesado que fecha o favo com o próprio corpo.",
+   "pergunta": "O que o favo selado guarda?",
+   "pista": "Fecha os favos do meio da Colmeia de Bronze."
+  },
+  "carrilhao_guerra": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "acido"
+   ],
+   "imunidades": [],
+   "lore": "Um sino de guerra que anda e toca a carga.",
+   "pergunta": "Quem fundiu um sino para guerrear?",
+   "pista": "Toca a carga nos salões altos da Colmeia de Bronze."
+  },
+  "pendula_desperta": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "eletrico"
+   ],
+   "imunidades": [
+    "psiquico"
+   ],
+   "lore": "A rainha da colmeia, um pêndulo que acordou com vontade própria.",
+   "pergunta": "Quem a acordou antes da hora?",
+   "pista": "Balança no coração da Colmeia de Bronze."
+  },
+  "guardiao_vitral": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "trovao"
+   ],
+   "imunidades": [],
+   "lore": "Um vitral que se solta da janela e guarda o retrato da cidade.",
+   "pergunta": "De quem é o rosto que falta no vitral?",
+   "pista": "Guarda as janelas da Cidade Sem Retrato, na Aquarela."
+  },
+  "borrao_faminto": {
+   "tipo": "limo",
+   "vulnerabilidades": [
+    "fogo"
+   ],
+   "imunidades": [],
+   "lore": "Uma mancha viva que engole retratos e fica com o rosto deles por um tempo.",
+   "pergunta": "Que rosto ele procura há tanto tempo?",
+   "pista": "Arrasta-se pelas galerias da Cidade Sem Retrato."
+  },
+  "retrato_vivo": {
+   "tipo": "fada",
+   "vulnerabilidades": [
+    "acido"
+   ],
+   "imunidades": [],
+   "lore": "Um retrato que saiu da moldura e quer o lugar do modelo.",
+   "pergunta": "O que acontece com o modelo se o retrato vencer?",
+   "pista": "Mora num salão de molduras vazias da Cidade Sem Retrato."
+  },
+  "ouvinte": {
+   "tipo": "aberracao",
+   "vulnerabilidades": [
+    "trovao"
+   ],
+   "imunidades": [
+    "psiquico"
+   ],
+   "lore": "Ouve tudo o que a cidade pinta e guarda os segredos nas cores.",
+   "pergunta": "Quem ele escuta quando a cidade inteira se cala?",
+   "pista": "Escuta do alto da torre da Cidade Sem Retrato."
+  },
+  "novelo_errante": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "fogo"
+   ],
+   "imunidades": [],
+   "lore": "Um novelo do tamanho de um carro de bois que rola enrolando quem pega.",
+   "pergunta": "Para onde o fio dele leva, se alguém o seguir até o fim?",
+   "pista": "Rola pela Planície Cardada, no Urdume."
+  },
+  "sentinela_fio_duro": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "fogo"
+   ],
+   "imunidades": [],
+   "lore": "Guardião feito de fios endurecidos como arame.",
+   "pergunta": "Quem teceu o primeiro fio duro?",
+   "pista": "Guarda os muros do Urdume no cerco."
+  },
+  "guardia_do_livro": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [
+    "psiquico"
+   ],
+   "imunidades": [],
+   "lore": "Uma leitora armada que protege o livro do tear com a vida.",
+   "pergunta": "Que página do livro ela nunca deixa ninguém ler?",
+   "pista": "Protege a Casa do Fuso, no Urdume."
+  },
+  "tear_de_guerra": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "fogo"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore": "Um tear que tece lanças em vez de pano.",
+   "pergunta": "Quem encomendou o tear de guerra?",
+   "pista": "Trabalha na Adega do Novelo, no Urdume."
+  },
+  "urraca_enovelada": {
+   "tipo": "monstruosidade",
+   "vulnerabilidades": [
+    "fogo"
+   ],
+   "imunidades": [],
+   "lore": "Uma ave enorme presa num ninho de fios que nunca se soltam.",
+   "pergunta": "Quem a prendeu no novelo, e para guardar o quê?",
+   "pista": "Ronda o alto do Urdume, onde o cerco termina."
+  },
+  "cavaleiro_de_lingote": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "eletrico"
+   ],
+   "imunidades": [],
+   "lore": "Um cavaleiro forjado de lingotes que nunca viraram moeda.",
+   "pergunta": "De que tesouro ele saiu?",
+   "pista": "Patrulha Pedralva, no Gume."
+  },
+  "vulto_de_ferrugem": {
+   "tipo": "morto_vivo",
+   "vulnerabilidades": [
+    "radiante"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore": "A sombra de um soldado que enferrujou junto com a armadura.",
+   "pergunta": "O que ele jurou guardar antes de enferrujar?",
+   "pista": "Anda pela Cratera do Rei, no Gume."
+  },
+  "cavaleiro_geada_futura": {
+   "tipo": "morto_vivo",
+   "vulnerabilidades": [
+    "fogo"
+   ],
+   "imunidades": [
+    "frio"
+   ],
+   "lore": "Um cavaleiro vindo de um inverno que ainda não chegou.",
+   "pergunta": "Quando vem o inverno de onde ele saiu?",
+   "pista": "Guarda o Passo da Geada, no Gume."
+  },
+  "carrasco_da_ferrugem": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [
+    "acido"
+   ],
+   "imunidades": [],
+   "lore": "O executor da coroa enferrujada, que nunca erra um golpe.",
+   "pergunta": "Quem ele se recusou a executar?",
+   "pista": "Espera no Salão das Bigornas, no Gume."
+  },
+  "isolda_enferrujada": {
+   "tipo": "morto_vivo",
+   "vulnerabilidades": [
+    "radiante"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore": "Uma rainha que se fundiu ao trono de ferro.",
+   "pergunta": "Quem herdou a coroa que ela não larga?",
+   "pista": "Reina na Forja do Trono, no fundo do Gume."
+  },
+  "capitao_lamina_bragante": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [
+    "frio"
+   ],
+   "imunidades": [],
+   "lore": "Capitão de areia que corta o tempo com a lâmina.",
+   "pergunta": "A quem Bragante jurou lealdade antes do herdeiro?",
+   "pista": "Comanda patrulhas na Vidraça, no Areal das Horas."
+  },
+  "escaravelho_das_horas": {
+   "tipo": "besta",
+   "vulnerabilidades": [
+    "frio"
+   ],
+   "imunidades": [],
+   "lore": "Um besouro que rola uma ampulheta em vez de bola de esterco.",
+   "pergunta": "Para onde ele leva a areia que junta?",
+   "pista": "Cava no Paço dos Ponteiros, no Areal das Horas."
+  },
+  "comandante_de_vidro": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "trovao"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore": "Um general de vidro soprado que se racha mas não quebra.",
+   "pergunta": "Quem soprou o vidro do comandante?",
+   "pista": "Comanda os Errantes do Vidro, no Areal das Horas."
+  },
+  "guarda_mor_ponteiros": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "eletrico"
+   ],
+   "imunidades": [],
+   "lore": "Guarda dos ponteiros da grande ampulheta.",
+   "pergunta": "O que acontece se os ponteiros pararem?",
+   "pista": "Vigia a Grande Ampulheta, no Areal das Horas."
+  },
+  "herdeiro_mandante": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [
+    "radiante"
+   ],
+   "imunidades": [],
+   "lore": "Ciro, herdeiro que manda nas horas de todo o Areal.",
+   "pergunta": "Quem vem depois de Ciro na linha da areia?",
+   "pista": "Manda do topo da Grande Ampulheta, no Areal das Horas."
+  },
+  "sentinela_primeiro_dia": {
+   "tipo": "celestial",
+   "vulnerabilidades": [
+    "necrotico"
+   ],
+   "imunidades": [],
+   "lore": "Guardião que viu o primeiro dia de Véspera.",
+   "pergunta": "Como foi o primeiro dia de Véspera?",
+   "pista": "Guarda a primeira era de Véspera, no começo das Seis Eras."
+  },
+  "coletor_de_fios": {
+   "tipo": "aberracao",
+   "vulnerabilidades": [
+    "fogo"
+   ],
+   "imunidades": [],
+   "lore": "Recolhe os fios do tempo que cada era deixa solto.",
+   "pergunta": "Para que alguém precisa de tantos fios do tempo?",
+   "pista": "Recolhe fios na segunda era de Véspera."
+  },
+  "mao_de_anacronte": {
+   "tipo": "aberracao",
+   "vulnerabilidades": [
+    "radiante"
+   ],
+   "imunidades": [],
+   "lore": "A mão do arquivista, que arranca páginas da história.",
+   "pergunta": "Quais páginas ela já arrancou?",
+   "pista": "Agarra as páginas na terceira era de Véspera."
+  },
+  "eco_do_protagonista": {
+   "tipo": "aberracao",
+   "vulnerabilidades": [
+    "trovao"
+   ],
+   "imunidades": [
+    "psiquico"
+   ],
+   "lore": "Um eco de quem salvou o mundo antes do herói.",
+   "pergunta": "Quem foi o herói de antes, e por que ninguém lembra dele?",
+   "pista": "Repete a história nas eras finais de Véspera."
+  },
+  "anacronte": {
+   "tipo": "morto_vivo",
+   "vulnerabilidades": [
+    "radiante"
+   ],
+   "imunidades": [
+    "psiquico"
+   ],
+   "lore": "O arquivista do fim, que guarda o último livro de Véspera.",
+   "pergunta": "Quem escreve o livro depois do último?",
+   "pista": "Arquiva o fim no topo das Seis Eras de Véspera."
+  },
+  "arauto_entrelinhas": {
+   "tipo": "aberracao",
+   "vulnerabilidades": [
+    "trovao"
+   ],
+   "imunidades": [],
+   "lore": "Mensageiro que fala só o que fica entre as linhas.",
+   "pergunta": "Que mensagem ele nunca entrega?",
+   "pista": "Fala nas primeiras costuras do Avesso."
+  },
+  "arauto_esquadro": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "acido"
+   ],
+   "imunidades": [
+    "psiquico"
+   ],
+   "lore": "Mede o mundo com um esquadro e corta o que não cabe.",
+   "pergunta": "Para que medida ele corta o mundo?",
+   "pista": "Mede as costuras do Avesso."
+  },
+  "arauto_da_fome": {
+   "tipo": "corruptor",
+   "vulnerabilidades": [
+    "radiante"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore": "A fome que sobrou quando o mundo foi costurado.",
+   "pergunta": "O que ele comeria primeiro se a costura abrisse?",
+   "pista": "Rói a costura no meio do Avesso."
+  },
+  "balanca_desperta": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "eletrico"
+   ],
+   "imunidades": [],
+   "lore": "A balança de aferição que acordou e pesa as almas.",
+   "pergunta": "Quanto pesa a alma de quem a acordou?",
+   "pista": "Pesa os que descem ao fundo do Avesso."
+  },
+  "costura_viva": {
+   "tipo": "aberracao",
+   "vulnerabilidades": [
+    "radiante"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore": "A própria costura entre os mundos, viva e com medo de se desfazer.",
+   "pergunta": "O que existia antes de o mundo ser costurado?",
+   "pista": "É o fim do Avesso, onde a costura acorda."
+  },
+  "caranguejo_rei": {
+   "tipo": "besta",
+   "vulnerabilidades": [
+    "trovao"
+   ],
+   "imunidades": [],
+   "lore": "Um caranguejo enorme que fez casa no casco de um navio perdido.",
+   "pergunta": "O que ele guarda dentro do casco?",
+   "pista": "Dizem que mora num casco virado perto do Relento."
+  },
+  "arauto_mare": {
+   "tipo": "elemental",
+   "vulnerabilidades": [
+    "trovao"
+   ],
+   "imunidades": [],
+   "lore": "Mensageiro que chega quando a água sobe sem chuva.",
+   "pergunta": "Quem chama a água que ele anuncia?",
+   "pista": "Anuncia a enchente nas ruas baixas de Véspera."
+  },
+  "afogado": {
+   "tipo": "morto_vivo",
+   "vulnerabilidades": [
+    "radiante"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore": "Um morto que voltou molhado e não lembra o próprio nome.",
+   "pergunta": "Quem ele era antes da enchente?",
+   "pista": "Volta com a água nas ruas baixas de Véspera."
+  },
+  "eco_campeao": {
+   "tipo": "aberracao",
+   "vulnerabilidades": [
+    "psiquico"
+   ],
+   "imunidades": [],
+   "lore": "O eco de um campeão que ninguém lembra de ter visto lutar.",
+   "pergunta": "Que luta ele venceu, e contra quem?",
+   "pista": "Luta nas praças de Véspera, na segunda noite da contenção."
+  },
+  "pastor_cinzas": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [
+    "radiante"
+   ],
+   "imunidades": [],
+   "lore": "Belmiro, que pastoreia ecos como ovelhas de cinza.",
+   "pergunta": "Quem ensinou Belmiro a pastorear os ecos?",
+   "pista": "Conduz os ecos pelas ruas de Véspera na última noite."
+  },
+  "onda_cinza": {
+   "tipo": "elemental",
+   "vulnerabilidades": [
+    "trovao"
+   ],
+   "imunidades": [
+    "necrotico"
+   ],
+   "lore": "Uma onda de ecos cinzentos que derruba muros.",
+   "pergunta": "De onde vêm os ecos que formam a onda?",
+   "pista": "Rola pelas ruas de Véspera quando o pastor chama."
+  },
+  "automato_lances": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "eletrico"
+   ],
+   "imunidades": [],
+   "lore": "Um leiloeiro de corda que nunca aceita lance baixo.",
+   "pergunta": "Qual foi o único lote que ele não conseguiu vender?",
+   "pista": "Grita lances na Casa Ponteiro, no Metrônomo."
+  },
+  "seguranca": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [],
+   "imunidades": [],
+   "lore": "Segurança mascarado da Casa Ponteiro, pago para não ver nada.",
+   "pergunta": "Quem paga o salário dele de verdade?",
+   "pista": "Vigia as portas da Casa Ponteiro."
+  },
+  "sentinela_polias": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "eletrico"
+   ],
+   "imunidades": [],
+   "lore": "Guarda as polias que movem os lotes do leilão.",
+   "pergunta": "Para onde vão os lotes que descem pelas polias?",
+   "pista": "Fica nos fundos da Casa Ponteiro."
+  },
+  "duplo_barao": {
+   "tipo": "fada",
+   "vulnerabilidades": [
+    "radiante"
+   ],
+   "imunidades": [],
+   "lore": "Um duplo perfeito do Barão Ponteiro.",
+   "pergunta": "Onde está o Barão de verdade?",
+   "pista": "Preside o leilão na segunda noite, na Casa Ponteiro."
+  },
+  "trava": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [],
+   "imunidades": [],
+   "lore": "Guarda do portão da Casa Ponteiro, que conhece cada chave.",
+   "pergunta": "Que chave ele perdeu e nunca contou a ninguém?",
+   "pista": "Guarda o portão da Casa Ponteiro."
+  },
+  "loba_aguada": {
+   "tipo": "besta",
+   "vulnerabilidades": [
+    "fogo"
+   ],
+   "imunidades": [],
+   "lore": "Uma loba de tinta aguada que caça pelo cheiro da cor.",
+   "pergunta": "Que cor ela caça?",
+   "pista": "Caça nos campos da Aquarela, atrás do cervo de vidro."
+  },
+  "cao_borrado": {
+   "tipo": "besta",
+   "vulnerabilidades": [
+    "fogo"
+   ],
+   "imunidades": [],
+   "lore": "Um cão de tinta que corre ao lado da loba.",
+   "pergunta": "Quem soltou a matilha borrada?",
+   "pista": "Corre nos campos da Aquarela."
+  },
+  "mercador_desbotado": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [
+    "radiante"
+   ],
+   "imunidades": [],
+   "lore": "Ossian Verniz, que vende cores roubadas.",
+   "pergunta": "Quem compra as cores que ele rouba?",
+   "pista": "Negocia na Aquarela, onde a caçada termina."
+  },
+  "batedor_cinza": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [
+    "frio"
+   ],
+   "imunidades": [],
+   "lore": "Batedor da horda que lê a cinza como mapa.",
+   "pergunta": "O que a cinza diz sobre o bastião?",
+   "pista": "Corre à frente da horda, no Cinzário."
+  },
+  "batedor": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [],
+   "imunidades": [],
+   "lore": "Um batedor comum da horda, rápido e barulhento.",
+   "pergunta": "Quem lidera a horda de verdade?",
+   "pista": "Corre à frente da horda, no Cinzário."
+  },
+  "ariete_vivo": {
+   "tipo": "gigante",
+   "vulnerabilidades": [
+    "acido"
+   ],
+   "imunidades": [],
+   "lore": "Um gigante que derruba portões com a cabeça.",
+   "pergunta": "Que portão ele nunca conseguiu derrubar?",
+   "pista": "Ataca o portão do Bastião Cinzento."
+  },
+  "escalador": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [],
+   "imunidades": [],
+   "lore": "Sobe os muros do bastião com garras de cinza.",
+   "pergunta": "O que ele procura no alto das torres?",
+   "pista": "Escala os muros do Bastião Cinzento."
+  },
+  "alferes_queimado": {
+   "tipo": "morto_vivo",
+   "vulnerabilidades": [
+    "radiante"
+   ],
+   "imunidades": [
+    "fogo"
+   ],
+   "lore": "Um alferes que queimou com a bandeira e continuou de pé.",
+   "pergunta": "De que exército era a bandeira que queimou?",
+   "pista": "Comanda a última carga contra o Bastião Cinzento."
+  },
+  "carcereiro_ferro": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [
+    "eletrico"
+   ],
+   "imunidades": [],
+   "lore": "Carcereiro de armadura de ferro que nunca dorme.",
+   "pergunta": "Quem ele deixou fugir uma vez?",
+   "pista": "Guarda as celas da Cidadela de Véspera."
+  },
+  "guarda_cidadela": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [],
+   "imunidades": [],
+   "lore": "Um guarda da Cidadela, leal ao juiz.",
+   "pergunta": "O que ele sabe sobre a ré e não conta?",
+   "pista": "Patrulha os corredores da Cidadela."
+  },
+  "juiz_mor": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [
+    "radiante"
+   ],
+   "imunidades": [],
+   "lore": "Salústio Pena, juiz que escreve a sentença antes do julgamento.",
+   "pergunta": "Quem dita as sentenças a Salústio?",
+   "pista": "Julga no tribunal da Cidadela de Véspera."
+  },
+  "guardiao_sexta_hora": {
+   "tipo": "celestial",
+   "vulnerabilidades": [
+    "necrotico"
+   ],
+   "imunidades": [],
+   "lore": "Guarda a sexta hora na escadaria do Avesso.",
+   "pergunta": "O que acontece a quem sobe a escadaria sem parar?",
+   "pista": "Guarda a sexta hora na Escadaria das Doze Horas."
+  },
+  "guardiao_hora": {
+   "tipo": "celestial",
+   "vulnerabilidades": [
+    "necrotico"
+   ],
+   "imunidades": [],
+   "lore": "Um dos guardiões menores de cada hora da escadaria.",
+   "pergunta": "Quantas horas a escadaria tinha antes de ser construída?",
+   "pista": "Guarda os degraus da Escadaria das Doze Horas."
+  },
+  "senhora_ultima_hora": {
+   "tipo": "celestial",
+   "vulnerabilidades": [
+    "trovao"
+   ],
+   "imunidades": [
+    "psiquico"
+   ],
+   "lore": "A senhora que decide quando o dia acaba.",
+   "pergunta": "O que ela faz com as horas que ninguém usou?",
+   "pista": "Espera no topo da Escadaria das Doze Horas."
+  },
+  "guardiao_primeiro_sono": {
+   "tipo": "fada",
+   "vulnerabilidades": [
+    "trovao"
+   ],
+   "imunidades": [],
+   "lore": "Guarda o primeiro sono da caravana.",
+   "pergunta": "Quem dorme na carroça que ele vigia?",
+   "pista": "Vigia a Caravana do Sono Lento, perto do Relento."
+  },
+  "cocheiro_sonho": {
+   "tipo": "fada",
+   "vulnerabilidades": [
+    "radiante"
+   ],
+   "imunidades": [],
+   "lore": "Conduz a caravana por estradas que só existem dormindo.",
+   "pergunta": "Para onde a caravana vai quando todos acordam?",
+   "pista": "Conduz a Caravana do Sono Lento."
+  },
+  "senhora_sono_fundo": {
+   "tipo": "fada",
+   "vulnerabilidades": [
+    "trovao"
+   ],
+   "imunidades": [
+    "psiquico"
+   ],
+   "lore": "Senhora do sono mais fundo, onde ninguém sonha.",
+   "pergunta": "Quem ela não deixa acordar?",
+   "pista": "Dorme no fim da Caravana do Sono Lento."
+  },
+  "mascarado_caixa": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [],
+   "imunidades": [],
+   "lore": "Ladrão mascarado que esconde a feira numa caixa.",
+   "pergunta": "O que havia na caixa antes da feira?",
+   "pista": "Age na Feira que Virou Pedra, em Véspera."
+  },
+  "vendedor_po": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [],
+   "imunidades": [],
+   "lore": "Vende um pó que transforma gente em pedra.",
+   "pergunta": "De onde vem o pó que ele vende?",
+   "pista": "Vende na Feira que Virou Pedra."
+  },
+  "mao_do_sino": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "acido"
+   ],
+   "imunidades": [
+    "trovao"
+   ],
+   "lore": "A mão de bronze que toca o sino da feira.",
+   "pergunta": "Quem tocava o sino antes da mão?",
+   "pista": "Toca o sino no fim da Feira que Virou Pedra."
+  },
+  "guarda_prata_viva": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "eletrico"
+   ],
+   "imunidades": [],
+   "lore": "Guarda feito de prata que se move sozinha.",
+   "pergunta": "Quem deu vida à prata?",
+   "pista": "Guarda as minas de prata debaixo de Véspera."
+  },
+  "morcego_cinza": {
+   "tipo": "besta",
+   "vulnerabilidades": [
+    "trovao"
+   ],
+   "imunidades": [],
+   "lore": "Morcego de cinza que voa em nuvens.",
+   "pergunta": "O que espanta os morcegos da mina?",
+   "pista": "Voa nas minas sob a prata, perto do Cinzário."
+  },
+  "serpe_de_cinza": {
+   "tipo": "dragao",
+   "vulnerabilidades": [
+    "frio"
+   ],
+   "imunidades": [
+    "fogo"
+   ],
+   "lore": "Uma serpe que dorme debaixo da prata e queima quem a acorda.",
+   "pergunta": "Quem a fez dormir ali?",
+   "pista": "Dorme no fundo das minas de prata de Véspera."
+  },
+  "pavao_tinta_escura": {
+   "tipo": "besta",
+   "vulnerabilidades": [
+    "radiante"
+   ],
+   "imunidades": [],
+   "lore": "Um pavão de tinta escura que apaga o vale com a cauda.",
+   "pergunta": "Que cor ele roubou primeiro?",
+   "pista": "Exibe-se no Viveiro da Aquarela."
+  },
+  "lagarto_tinta": {
+   "tipo": "besta",
+   "vulnerabilidades": [
+    "frio"
+   ],
+   "imunidades": [],
+   "lore": "Lagarto de tinta que muda de cor para sumir.",
+   "pergunta": "De que pintura ele saiu?",
+   "pista": "Esconde-se no Viveiro da Aquarela."
+  },
+  "conde_vermelhao": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [
+    "radiante"
+   ],
+   "imunidades": [],
+   "lore": "O Conde Vermelhão, dono do viveiro que apagou o vale.",
+   "pergunta": "Por que o Conde quer um mundo sem cores?",
+   "pista": "Mora na casa do Viveiro, perto de Véspera."
+  },
+  "arauto_vidro": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "trovao"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore": "Arauto de vidro que anuncia o lapidador.",
+   "pergunta": "Que lente ele carrega?",
+   "pista": "Anuncia a chegada nas Seis Lentes do Rasgo."
+  },
+  "soldado_vidro": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "trovao"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore": "Soldado de vidro que se reflete em outros.",
+   "pergunta": "Quantos soldados há de verdade?",
+   "pista": "Marcha nas Seis Lentes do Rasgo."
+  },
+  "lapidador": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [
+    "psiquico"
+   ],
+   "imunidades": [],
+   "lore": "Clemente Lúzio, que lapida lentes para ver através do Rasgo.",
+   "pergunta": "O que ele viu na sexta lente?",
+   "pista": "Lapida no fundo das Seis Lentes do Rasgo."
+  },
+  "guardiao_farol": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "eletrico"
+   ],
+   "imunidades": [],
+   "lore": "Um guardião de pedra que acende o farol apagado de Véspera.",
+   "pergunta": "Para quem o farol voltou a acender?",
+   "pista": "Guarda o farol apagado de Véspera."
+  },
+  "suspeito_sal": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [],
+   "imunidades": [],
+   "lore": "Contrabandista que esconde contas no livro-caixa do mercado.",
+   "pergunta": "Para quem ele trabalha?",
+   "pista": "Esconde-se no Mercado de Sal, em Véspera."
+  },
+  "sentinela_pedra_relento": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "trovao"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore": "Sentinela de pedra que guarda a urna da velha companhia.",
+   "pergunta": "O que a companhia guardava na urna?",
+   "pista": "Guarda a urna no Relento, em Véspera."
+  },
+  "gaudencio_ferrete": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [],
+   "imunidades": [],
+   "lore": "Capanga de aluguel que marca as vítimas com ferro.",
+   "pergunta": "Quem o contratou contra a família Arado?",
+   "pista": "Ronda as terras dos Arado, em Véspera."
+  },
+  "ponteiro_desperto": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "eletrico"
+   ],
+   "imunidades": [],
+   "lore": "Um ponteiro de relógio que acordou e repete a mesma hora.",
+   "pergunta": "Por que a hora se repete?",
+   "pista": "Gira no Metrônomo, onde a hora se repete."
+  },
+  "vasco_ferrolho": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [],
+   "imunidades": [],
+   "lore": "Vasco Ferrolho, contrabandista que fecha negócios com ferrolho.",
+   "pergunta": "Quem comprava o que ele contrabandeava?",
+   "pista": "Negocia em Véspera, perto do Relento."
+  },
+  "ulisses_brasao": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [],
+   "imunidades": [],
+   "lore": "Ulisses Brasão, colecionador de coisas que não apodrecem.",
+   "pergunta": "De onde veio o fruto que não apodrece?",
+   "pista": "Guarda a coleção numa casa de Véspera."
+  },
+  "bertoldo_quilha": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [],
+   "imunidades": [],
+   "lore": "Bertoldo Quilha, imediato partido ao meio pela lealdade.",
+   "pergunta": "A quem ele foi fiel de verdade?",
+   "pista": "Esconde-se no Cinzário."
+  },
+  "vulto_de_fuligem": {
+   "tipo": "morto_vivo",
+   "vulnerabilidades": [
+    "radiante"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore": "Um vulto feito da fuligem dos nomes riscados.",
+   "pergunta": "Que nome riscado é o dele?",
+   "pista": "Assombra a estalagem dos nomes riscados, no Cinzário."
+  },
+  "mastim_do_carimbo": {
+   "tipo": "besta",
+   "vulnerabilidades": [
+    "trovao"
+   ],
+   "imunidades": [],
+   "lore": "Mastim que carimba quem morde com a data de ontem.",
+   "pergunta": "Quem é o dono do mastim?",
+   "pista": "Vigia o correio que entrega ontem, no Metrônomo."
+  },
+  "sentinela_tinta_fresca": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "acido"
+   ],
+   "imunidades": [],
+   "lore": "Sentinela de tinta fresca que nunca seca.",
+   "pergunta": "O que ela guarda no exame?",
+   "pista": "Guarda o exame dos cartógrafos, na Aquarela."
+  },
+  "eco_campeao_sem_rosto": {
+   "tipo": "aberracao",
+   "vulnerabilidades": [
+    "radiante"
+   ],
+   "imunidades": [
+    "psiquico"
+   ],
+   "lore": "O eco de um campeão que perdeu o rosto no torneio.",
+   "pergunta": "Quem levou o rosto dele?",
+   "pista": "Luta no torneio da taça rachada, no Rasgo."
+  },
+  "primeiro_visitante": {
+   "tipo": "aberracao",
+   "vulnerabilidades": [
+    "radiante"
+   ],
+   "imunidades": [
+    "psiquico"
+   ],
+   "lore": "O primeiro a atravessar a muralha, vindo de fora do mundo.",
+   "pergunta": "Quantos virão depois dele?",
+   "pista": "Espera atrás da muralha de Brumal, no Avesso."
+  }
+ },
+ "rotina": {
+  "rotina_praga_vespera": {
+   "nome": "Rato-Rei de Lanterna",
+   "modelo": "praga",
+   "lugar": "vespera",
+   "tipo": "besta",
+   "vulnerabilidades": [
+    "fogo"
+   ],
+   "imunidades": [],
+   "lore": "A mãe da praga que infesta nos arredores de Véspera.",
+   "pista": "Aparece nos trabalhos de rotina da Guilda nos arredores de Véspera."
+  },
+  "rotina_praga_metronomo": {
+   "nome": "Traça-Mãe de Engrenagem",
+   "modelo": "praga",
+   "lugar": "metronomo",
+   "tipo": "besta",
+   "vulnerabilidades": [
+    "fogo"
+   ],
+   "imunidades": [],
+   "lore": "A mãe da praga que infesta nas engrenagens do Metrônomo.",
+   "pista": "Aparece nos trabalhos de rotina da Guilda nas engrenagens do Metrônomo."
+  },
+  "rotina_praga_aquarela": {
+   "nome": "Lebre Borrada",
+   "modelo": "praga",
+   "lugar": "aquarela",
+   "tipo": "besta",
+   "vulnerabilidades": [
+    "fogo"
+   ],
+   "imunidades": [],
+   "lore": "A mãe da praga que infesta nas ladeiras da Aquarela.",
+   "pista": "Aparece nos trabalhos de rotina da Guilda nas ladeiras da Aquarela."
+  },
+  "rotina_praga_cinzario": {
+   "nome": "Besouro-Fornalha",
+   "modelo": "praga",
+   "lugar": "cinzario",
+   "tipo": "besta",
+   "vulnerabilidades": [
+    "fogo"
+   ],
+   "imunidades": [],
+   "lore": "A mãe da praga que infesta nas ruínas de Cinzário.",
+   "pista": "Aparece nos trabalhos de rotina da Guilda nas ruínas de Cinzário."
+  },
+  "rotina_praga_avesso": {
+   "nome": "Tecelã do Avesso",
+   "modelo": "praga",
+   "lugar": "avesso",
+   "tipo": "besta",
+   "vulnerabilidades": [
+    "fogo"
+   ],
+   "imunidades": [],
+   "lore": "A mãe da praga que infesta nas galerias do Avesso.",
+   "pista": "Aparece nos trabalhos de rotina da Guilda nas galerias do Avesso."
+  },
+  "rotina_escolta_vespera": {
+   "nome": "Salteadores da Estrada Velha",
+   "modelo": "escolta",
+   "lugar": "vespera",
+   "tipo": "humanoide",
+   "vulnerabilidades": [],
+   "imunidades": [],
+   "lore": "Bando que ataca escoltas pelos arredores de Véspera.",
+   "pista": "Aparece nos trabalhos de rotina da Guilda nos arredores de Véspera."
+  },
+  "rotina_escolta_metronomo": {
+   "nome": "Bando dos Ponteiros Soltos",
+   "modelo": "escolta",
+   "lugar": "metronomo",
+   "tipo": "humanoide",
+   "vulnerabilidades": [],
+   "imunidades": [],
+   "lore": "Bando que ataca escoltas pelas engrenagens do Metrônomo.",
+   "pista": "Aparece nos trabalhos de rotina da Guilda nas engrenagens do Metrônomo."
+  },
+  "rotina_escolta_aquarela": {
+   "nome": "Borradores da Ladeira",
+   "modelo": "escolta",
+   "lugar": "aquarela",
+   "tipo": "humanoide",
+   "vulnerabilidades": [],
+   "imunidades": [],
+   "lore": "Bando que ataca escoltas pelas ladeiras da Aquarela.",
+   "pista": "Aparece nos trabalhos de rotina da Guilda nas ladeiras da Aquarela."
+  },
+  "rotina_escolta_cinzario": {
+   "nome": "Saqueadores do Rescaldo",
+   "modelo": "escolta",
+   "lugar": "cinzario",
+   "tipo": "humanoide",
+   "vulnerabilidades": [],
+   "imunidades": [],
+   "lore": "Bando que ataca escoltas pelas ruínas de Cinzário.",
+   "pista": "Aparece nos trabalhos de rotina da Guilda nas ruínas de Cinzário."
+  },
+  "rotina_escolta_avesso": {
+   "nome": "Bando da Corda Torta",
+   "modelo": "escolta",
+   "lugar": "avesso",
+   "tipo": "humanoide",
+   "vulnerabilidades": [],
+   "imunidades": [],
+   "lore": "Bando que ataca escoltas pelas galerias do Avesso.",
+   "pista": "Aparece nos trabalhos de rotina da Guilda nas galerias do Avesso."
+  },
+  "rotina_achado_vespera": {
+   "nome": "Sentinela de Pedra Rachada",
+   "modelo": "achado",
+   "lugar": "vespera",
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "eletrico"
+   ],
+   "imunidades": [],
+   "lore": "Guarda velha de um achado dos arredores de Véspera.",
+   "pista": "Aparece nos trabalhos de rotina da Guilda nos arredores de Véspera."
+  },
+  "rotina_achado_metronomo": {
+   "nome": "Autômato de Corda Partida",
+   "modelo": "achado",
+   "lugar": "metronomo",
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "eletrico"
+   ],
+   "imunidades": [],
+   "lore": "Guarda velha de um achado das engrenagens do Metrônomo.",
+   "pista": "Aparece nos trabalhos de rotina da Guilda nas engrenagens do Metrônomo."
+  },
+  "rotina_achado_aquarela": {
+   "nome": "Gárgula de Guache",
+   "modelo": "achado",
+   "lugar": "aquarela",
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "eletrico"
+   ],
+   "imunidades": [],
+   "lore": "Guarda velha de um achado das ladeiras da Aquarela.",
+   "pista": "Aparece nos trabalhos de rotina da Guilda nas ladeiras da Aquarela."
+  },
+  "rotina_achado_cinzario": {
+   "nome": "Vigia de Carvão",
+   "modelo": "achado",
+   "lugar": "cinzario",
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "eletrico"
+   ],
+   "imunidades": [],
+   "lore": "Guarda velha de um achado das ruínas de Cinzário.",
+   "pista": "Aparece nos trabalhos de rotina da Guilda nas ruínas de Cinzário."
+  },
+  "rotina_achado_avesso": {
+   "nome": "Eco da Galeria Funda",
+   "modelo": "achado",
+   "lugar": "avesso",
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "eletrico"
+   ],
+   "imunidades": [],
+   "lore": "Guarda velha de um achado das galerias do Avesso.",
+   "pista": "Aparece nos trabalhos de rotina da Guilda nas galerias do Avesso."
+  },
+  "rotina_recado_vespera": {
+   "nome": "Cobrador de Capuz Cinza",
+   "modelo": "recado",
+   "lugar": "vespera",
+   "tipo": "humanoide",
+   "vulnerabilidades": [],
+   "imunidades": [],
+   "lore": "Quem persegue mensageiros pelos arredores de Véspera.",
+   "pista": "Aparece nos trabalhos de rotina da Guilda nos arredores de Véspera."
+  },
+  "rotina_recado_metronomo": {
+   "nome": "Relojoeiro Renegado",
+   "modelo": "recado",
+   "lugar": "metronomo",
+   "tipo": "humanoide",
+   "vulnerabilidades": [],
+   "imunidades": [],
+   "lore": "Quem persegue mensageiros pelas engrenagens do Metrônomo.",
+   "pista": "Aparece nos trabalhos de rotina da Guilda nas engrenagens do Metrônomo."
+  },
+  "rotina_recado_aquarela": {
+   "nome": "Pintor sem Rosto",
+   "modelo": "recado",
+   "lugar": "aquarela",
+   "tipo": "humanoide",
+   "vulnerabilidades": [],
+   "imunidades": [],
+   "lore": "Quem persegue mensageiros pelas ladeiras da Aquarela.",
+   "pista": "Aparece nos trabalhos de rotina da Guilda nas ladeiras da Aquarela."
+  },
+  "rotina_recado_cinzario": {
+   "nome": "Arquivista Chamuscado",
+   "modelo": "recado",
+   "lugar": "cinzario",
+   "tipo": "humanoide",
+   "vulnerabilidades": [],
+   "imunidades": [],
+   "lore": "Quem persegue mensageiros pelas ruínas de Cinzário.",
+   "pista": "Aparece nos trabalhos de rotina da Guilda nas ruínas de Cinzário."
+  },
+  "rotina_recado_avesso": {
+   "nome": "Sombra que Sobe",
+   "modelo": "recado",
+   "lugar": "avesso",
+   "tipo": "humanoide",
+   "vulnerabilidades": [],
+   "imunidades": [],
+   "lore": "Quem persegue mensageiros pelas galerias do Avesso.",
+   "pista": "Aparece nos trabalhos de rotina da Guilda nas galerias do Avesso."
+  }
+ }
+}

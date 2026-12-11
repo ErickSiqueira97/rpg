@@ -24,7 +24,9 @@ _DE_CAMPANHA = (sum(1 for h in HISTORIAS.values() for a in h.atos if a.script.fi
                 + len({(h.id, e["nome"]) for h in HISTORIAS.values() for a in h.atos for e in a.inimigos_frente}))
 # Missões solo fora dos contratos (o Farol, o Livro do Sal e as da Fase C6): um chefe cada.
 _DE_MISSAO = sum(1 for s in CATALOG.values() if not s.contrato and s.final_enemy)
-_TOTAL = 29 + 5 * (len(SAGAS) - 3) + _DE_CAMPANHA + _DE_MISSAO
+# Espécies comuns da rotina (Bestiário 2): uma por modelo e lugar.
+_DE_ROTINA = 20
+_TOTAL = 29 + 5 * (len(SAGAS) - 3) + _DE_CAMPANHA + _DE_MISSAO + _DE_ROTINA
 
 
 def test_catalogo_tem_as_criaturas_do_plano():
@@ -79,7 +81,9 @@ def test_so_o_motor_conta_o_encontro():
     assert bestiario.encontrou({**parado, "superado": True}) and bestiario.derrotou({**parado, "superado": True})
     assert bestiario.encontrou({**parado, "recuou": True}) and not bestiario.derrotou({**parado, "recuou": True})
     assert bestiario.criatura_do_inimigo({"id": "afogado_farol"}).id == "afogado"
-    assert bestiario.criatura_do_inimigo({"id": "rotina_praga_vespera_e"}) is None
+    # Bestiário 2: o inimigo da rotina, de qualquer rank, é a espécie comum do modelo e do lugar.
+    assert bestiario.criatura_do_inimigo({"id": "rotina_praga_vespera_e"}).id == "rotina_praga_vespera"
+    assert bestiario.criatura_do_inimigo({"id": "rotina_praga_vespera_s"}).id == "rotina_praga_vespera"
 
 
 @pytest.mark.asyncio
@@ -98,13 +102,19 @@ async def test_bestiario_pela_api_sem_spoiler(tmp_path, dados_no_maximo):  # noq
         url = f"/api/sagas/{saga['id']}/turnos"
         await client.post(url, headers=h, json={"abertura": True})
 
-        # Abriu a missão, mas ainda não enfrentou o Guardião: nada aparece, nem o nome.
+        # Abriu a missão, mas ainda não enfrentou o Guardião: nenhum nome aparece. O que está ao alcance do rank
+        # (Bestiário 2, etapa 0) mostra só silhueta, mundo, rank e pista; o resto é "?".
         b = (await client.get("/api/bestiario", headers=h)).json()
         assert (b["total"], b["encontradas"]) == (_TOTAL, 0)
         texto = json.dumps(b, ensure_ascii=False)
         for c in bestiario.CRIATURAS:
             assert c.nome not in texto
-        assert all(item == {"encontrada": False} for g in b["grupos"] for item in g["itens"])
+        itens = [item for g in b["grupos"] for item in g["itens"]]
+        assert all(not item["encontrada"] for item in itens)
+        assert all(set(item) <= {"id", "grupo", "mundo", "rank", "pista", "encontrada", "etapa"} for item in itens)
+        assert {item["etapa"] for item in itens} == {0, -1}
+        assert all(item["rank"] in (None, "E") for item in itens if item["etapa"] == 0)
+        assert all(item == {"encontrada": False, "etapa": -1} for item in itens if item["etapa"] == -1)
 
         for texto_turno in ("Falo com Maíra: o que há na caixa?",
                             "Subo a escadaria do farol e examino o símbolo riscado na porta.",
@@ -142,7 +152,7 @@ def test_mesa_em_grupo_grava_para_todos():
     import sqlite3
 
     db = sqlite3.connect(":memory:")
-    db.execute(bestiario.TABELA)
+    db.executescript(bestiario.TABELA)
     mundo = {"inimigos": [{"id": "afogado_cais", "vida": 3, "vidaMax": 7, "ativo": True},
                           {"id": "afogado_farol", "vida": 7, "vidaMax": 7, "ativo": False},
                           {"id": "eco_3", "vida": 5, "vidaMax": 8, "ativo": True}]}

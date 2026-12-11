@@ -42,11 +42,12 @@ def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def _registrar_bestiario(db, user_ids, world: dict | None, now: int | None = None) -> None:
-    """Bestiário (C1): o motor grava quem o herói encontrou, na mesma transação que grava o mundo."""
+def _registrar_bestiario(db, user_ids, world: dict | None, now: int | None = None, luta: str = "") -> None:
+    """Bestiário (C1): o motor grava quem o herói encontrou, na mesma transação que grava o mundo.
+    `luta` (o id da saga) faz cada vitória contar uma vez só (Bestiário 2)."""
     from app.bestiario import registrar
 
-    registrar(db, user_ids, world, int(now if now is not None else time.time()))
+    registrar(db, user_ids, world, int(now if now is not None else time.time()), luta)
 
 
 class AberturaJaGravada(Exception):
@@ -275,6 +276,13 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin, AdminStoreMi
             self._db.execute("ALTER TABLE sagas ADD COLUMN recommended_level INTEGER")
         if "archived" not in columns:
             self._db.execute("ALTER TABLE sagas ADD COLUMN archived INTEGER NOT NULL DEFAULT 0")
+        # Bestiário 2 (Fase 3): vitórias contadas uma vez por luta e a etapa "estudada".
+        bestiario_columns = {row[1] for row in self._db.execute("PRAGMA table_info(bestiario)")}
+        for coluna in ("vitorias", "estudada"):
+            if coluna not in bestiario_columns:
+                self._db.execute(f"ALTER TABLE bestiario ADD COLUMN {coluna} INTEGER NOT NULL DEFAULT 0")
+        self._db.execute("""CREATE TABLE IF NOT EXISTS bestiario_lutas (
+            user_id TEXT NOT NULL, luta TEXT NOT NULL, PRIMARY KEY (user_id, luta))""")
         character_columns = {row[1] for row in self._db.execute("PRAGMA table_info(characters)")}
         if "sheet_json" not in character_columns:
             self._db.execute("ALTER TABLE characters ADD COLUMN sheet_json TEXT")
@@ -675,7 +683,7 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin, AdminStoreMi
             if result.get("ok") and not result.get("repetida"):
                 db.execute("UPDATE sagas SET world_json = ? WHERE id = ? AND user_id = ?",
                            (json.dumps(world, ensure_ascii=False), saga_id, user_id))
-                _registrar_bestiario(db, user_id, world)
+                _registrar_bestiario(db, user_id, world, luta=saga_id)
             return result, world
 
     def spend_runas_in_saga(self, user_id: str, saga_id: str, key: str, now: int, mutate) -> tuple[dict, dict | None]:
@@ -1324,7 +1332,7 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin, AdminStoreMi
                 "UPDATE sagas SET world_json = ? WHERE id = ? AND user_id = ?",
                 (json.dumps(world, ensure_ascii=False), saga_id, user_id),
             )
-            _registrar_bestiario(self._db, user_id, world)
+            _registrar_bestiario(self._db, user_id, world, luta=saga_id)
             self._db.commit()
 
     def bestiario(self, user_id: str) -> dict:
@@ -1676,7 +1684,7 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin, AdminStoreMi
                         now,
                     ),
                 )
-                _registrar_bestiario(self._db, user_id, world, now)
+                _registrar_bestiario(self._db, user_id, world, now, luta=saga_id)
                 if memoria:
                     criados = self._memory_write(self._db, saga_id, memoria, now)
                     if memoria.get("echo"):
