@@ -3,16 +3,38 @@
 Cada gerador sabe de onde veio (o sufixo da semente: "|teste", "|ataque", "|inimigos|0"...).
 Dentro de `registrar_dados()`, todo dado rolado é anotado com essa origem, para a mesa
 de dados mostrar exatamente o que o motor rolou. Anotar não muda a sequência sorteada.
+
+Segredo do servidor (``RPG_SEMENTE_SEGREDO``): a semente de todo gerador passa por um HMAC com ele,
+para o jogador não calcular o próximo d20 a partir do id da saga e do número do turno. Sem segredo,
+o gerador é o mesmo de antes (testes e simulações ficam estáveis).
 """
 
 from __future__ import annotations
 
 import hashlib
+import hmac
 import random
 from contextlib import contextmanager
 from contextvars import ContextVar
 
 _REGISTRO: ContextVar[list | None] = ContextVar("registro_de_dados", default=None)
+_SEGREDO: bytes = b""
+
+
+def definir_segredo(segredo: str) -> None:
+    """Liga (ou desliga, com texto vazio) o segredo do servidor nas sementes. Chamado ao criar o app."""
+    global _SEGREDO
+    _SEGREDO = str(segredo or "").encode()
+
+
+def tem_segredo() -> bool:
+    return bool(_SEGREDO)
+
+
+def _resumo(seed: str) -> bytes:
+    if _SEGREDO:
+        return hmac.new(_SEGREDO, seed.encode(), hashlib.sha256).digest()
+    return hashlib.sha256(seed.encode()).digest()
 
 
 def turn_key(saga_id: str, message_count: int, action: str) -> str:
@@ -39,7 +61,7 @@ class _Gerador(random.Random):
 
 
 def roller(seed: str):
-    digest = hashlib.sha256(seed.encode()).digest()
+    digest = _resumo(seed)
     gerador = _Gerador(int.from_bytes(digest[:8], "big"))
     gerador.origem = seed
     return gerador

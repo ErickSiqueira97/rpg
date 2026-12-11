@@ -192,6 +192,8 @@ class Settings:
     taxa_cartao: float = 0.0498
     # Painel /admin (docs/admin.md). Vazio: ninguém é admin.
     admin_usuarios: tuple[str, ...] = ()
+    # Segredo misturado na semente dos dados (app/engine/rng.py). Vazio: dados previsíveis, só para testes.
+    semente_segredo: str = ""
 
     @property
     def secrets(self) -> tuple[str, ...]:
@@ -208,6 +210,7 @@ class Settings:
                 self.paid_api_key,
                 self.mp_access_token,
                 self.mp_webhook_secret,
+                self.semente_segredo,
             )
             if secret
         )
@@ -318,4 +321,5 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         pagamento_cartao_idade_min_dias=_int("PAGAMENTO_CARTAO_IDADE_MIN_DIAS", get("PAGAMENTO_CARTAO_IDADE_MIN_DIAS"), 3),
         pix_prazo_minutos=_int("PIX_PRAZO_MINUTOS", get("PIX_PRAZO_MINUTOS"), 30),
         admin_usuarios=admin_usuarios(get("ADMIN_USUARIOS")),
+        semente_segredo=get("RPG_SEMENTE_SEGREDO").strip(),
     )
