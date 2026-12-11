@@ -147,6 +147,13 @@ Alvo proporcional aos níveis que cada rank cobre (E 1–2, D 3–4, C 5–7, B 
 - [x] C: segurança da conta. PBKDF2 com 600 mil rodadas gravadas no hash e o hash antigo refeito no próximo login; nome de `ADMIN_USUARIOS` não se cadastra pela API; IP real atrás do proxy (`RPG_PROXY_IPS`); 5 contas por IP por hora; cabeçalhos de segurança com o CSP em Report-Only (`RPG_CSP_BLOQUEAR=1` passa a bloquear) — PR #144.
 - [x] D: estorno do Pix. Reembolso, chargeback e MED tiram os Diamantes na mesma transação, o resto vira dívida (`diamond_debts`), a conta com dívida não compra nem gasta Diamantes, o que ganha jogando abate a dívida, o Pro e o cosmético do pacote saem junto, contestação ganha devolve tudo; aviso na aba Diamantes e aba Pagamentos no painel ADM com estorno à mão — PR #145. Falta o teste do cartão no sandbox (passo 5).
 
+### 5k. Plano de melhoria de 11/12: Fase 2, um PR por item
+- [x] E: CI completo. O workflow roda Python 3.12 (com cobertura no resumo; 91% de `app/` em 11/12) e 3.13, os testes JS (`node --test`), o `ruff` em `app/` (`ruff.toml`) e o `pip-audit`, que só avisa — PR #NUM.
+- [ ] F: Docker sem root, HEALTHCHECK em `/api/saude` e `HEAD /` com 200.
+- [ ] G: README, relatórios antigos em `docs/historico/` e `docs/arquitetura.md`.
+- [ ] H: narrações de reserva por dia no painel ADM.
+- [ ] Proteger o main: merge só com o CI verde.
+
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
 - [x] Fase C1: Bestiário — PR #78:
   - catálogo das 32 criaturas que já existiam, com os mesmos números do combate, em `app/bestiario.py`. São os 9 chefes de contrato, os 14 chefes das 3 sagas, os 6 das campanhas em grupo, os 2 das missões iniciais e o Boneco de Aferição;

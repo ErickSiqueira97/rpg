@@ -99,7 +99,7 @@ def _rolar(character, sheet: dict, world: dict, seed: str, rotulo: str, pericia_
 def fuga_ou_negociacao(character, world: dict, sheet: dict, intent: dict, folded: str, action: str,
                        seed: str, mode: str, profile: str, prefixo: list[str]) -> dict | None:
     """Fugir ou negociar no meio da luta. None = não é nenhum dos dois (ou não há luta)."""
-    from app.engine.resolve import _active_enemies, _finish, _pick_target
+    from app.engine.resolve import _active_enemies, _pick_target
 
     if _sem_rodada_de_luta(world) or int(world.get("vida") or 0) <= 0:
         return None

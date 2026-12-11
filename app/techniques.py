@@ -557,7 +557,7 @@ def situacao(tecnica: dict, sheet: dict, estado: str) -> dict:
 
 def regra(tecnica: dict, sheet: dict, attributes: dict) -> dict:
     """Números do quadro "Regra · SRD 5.2", com as mesmas contas de `_technique` (app/engine/resolve.py)."""
-    from app.catalog import PE_COST, VIAS
+    from app.catalog import VIAS
     from app.engine.math import ATTR_NAMES, attack_bonus_cap, clamp
     from app.engine.resolve import technique_dc
     from app.engine.sheet import proficiency_bonus
@@ -612,7 +612,6 @@ def carta(tecnica: dict, sheet: dict, attributes: dict, estado: str) -> dict:
     n = naipe(tecnica)
     r = raridade(tecnica)
     c = int(tecnica["circulo"])
-    from app.catalog import PE_COST
 
     return {
         "raridade": r, "raridadeNome": RARIDADE_NOME[r], "naipe": n, "tipo": TIPO_DO_NAIPE[n],
