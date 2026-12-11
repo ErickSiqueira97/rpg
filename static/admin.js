@@ -576,6 +576,84 @@
     }).then(function () { botao.disabled = false; });
   });
 
+  // ---------------------------------------------------------------- Pagamentos (estornos)
+  function reais(cents) {
+    return (Number(cents || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  }
+
+  function linhaVazia(corpo, colunas, texto) {
+    var tr = el("tr");
+    var td = el("td", null, texto);
+    td.colSpan = colunas;
+    tr.append(td);
+    corpo.replaceChildren(tr);
+  }
+
+  function estornar(pedido, motivo, botao) {
+    confirmarReset("Estornar o pedido de " + pedido.usuario + " (" + pedido.pacote + ", " + reais(pedido.totalCents) + ")? "
+      + "Saem os Diamantes do pedido; o que o saldo não cobrir vira dívida. Não dá para desfazer pelo painel.")
+      .then(function (ok) {
+        if (!ok) return;
+        botao.disabled = true;
+        api("/api/admin/pagamentos/" + encodeURIComponent(pedido.id) + "/estornar", { method: "POST", body: { motivo: motivo.value } })
+          .then(function (res) {
+            if (res.status === 401 || res.status === 403) return restrito();
+            $("pagamentos-resumo").textContent = res.status === 200
+              ? "Estornado. Dívida da conta agora: " + (res.dados.dividaDiamantes || 0) + " Diamantes."
+              : (res.dados.mensagem || "Não deu para estornar.");
+            return atualizarPagamentos();
+          })
+          .catch(function () { $("pagamentos-resumo").textContent = "Sem conexão com o servidor."; })
+          .then(function () { botao.disabled = false; });
+      });
+  }
+
+  function atualizarPagamentos() {
+    return api("/api/admin/pagamentos").then(function (res) {
+      if (res.status === 401 || res.status === 403) return restrito();
+      var d = res.dados || {};
+      var revisao = d.revisao || [], estornos = d.estornos || [], devedores = d.devedores || [];
+      $("pagamentos-resumo").textContent = revisao.length + " em revisão ou contestação · " + estornos.length
+        + " estornos · " + devedores.length + " contas com dívida.";
+      if (!revisao.length) linhaVazia($("pagamentos-revisao"), 6, "Nenhum pedido esperando conferência.");
+      else $("pagamentos-revisao").replaceChildren.apply($("pagamentos-revisao"), revisao.map(function (p) {
+        var tr = el("tr");
+        tr.append(celula("Conta", p.usuario), celula("Pacote", p.pacote), celula("Valor", reais(p.totalCents), "num"),
+          celula("Estado", p.status + (p.creditado ? " (creditado)" : " (sem crédito)")), celula("Detalhe", p.detalhe || ""));
+        var acao = celula("", "");
+        var motivo = el("input");
+        motivo.type = "text";
+        motivo.maxLength = 200;
+        motivo.placeholder = "motivo";
+        motivo.setAttribute("aria-label", "Motivo do estorno de " + p.usuario);
+        var b = el("button", null, "Estornar");
+        b.type = "button";
+        b.addEventListener("click", function () {
+          if (!motivo.value.trim()) { $("pagamentos-resumo").textContent = "Escreva o motivo do estorno."; motivo.focus(); return; }
+          estornar(p, motivo, b);
+        });
+        acao.append(motivo, b);
+        tr.append(acao);
+        return tr;
+      }));
+      if (!estornos.length) linhaVazia($("pagamentos-estornos"), 7, "Nenhum estorno.");
+      else $("pagamentos-estornos").replaceChildren.apply($("pagamentos-estornos"), estornos.map(function (e) {
+        var tr = el("tr");
+        tr.append(celula("Quando", new Date(e.quando * 1000).toLocaleString("pt-BR")), celula("Conta", e.usuario),
+          celula("Tipo", { reembolso: "Reembolso", chargeback: "Chargeback", med: "MED (Pix)" }[e.tipo] || e.tipo),
+          celula("Valor", reais(e.valorCents), "num"), celula("Diamantes tirados", String(e.diamantesTirados), "num"),
+          celula("Dívida criada", String(e.divida), "num"), celula("Situação", e.desfeito ? "Desfeito (contestação ganha)" : "Valendo"));
+        return tr;
+      }));
+      if (!devedores.length) linhaVazia($("pagamentos-devedores"), 2, "Nenhuma conta com dívida.");
+      else $("pagamentos-devedores").replaceChildren.apply($("pagamentos-devedores"), devedores.map(function (c) {
+        var tr = el("tr");
+        tr.append(celula("Conta", c.usuario), celula("Dívida", String(c.divida), "num"));
+        return tr;
+      }));
+    }).catch(function () { $("pagamentos-resumo").textContent = "Sem conexão com o servidor."; });
+  }
+
   // ---------------------------------------------------------------- Abas
   var relatosCarregados = false;
   document.querySelectorAll(".abas [role=tab]").forEach(function (aba) {
@@ -588,6 +666,7 @@
       if (aba.id === "aba-relatos" && !relatosCarregados) { relatosCarregados = true; carregar(); }
       if (aba.id === "aba-online") atualizarOnline();
       if (aba.id === "aba-narrador") atualizarNarrador();
+      if (aba.id === "aba-pagamentos") atualizarPagamentos();
     });
   });
 

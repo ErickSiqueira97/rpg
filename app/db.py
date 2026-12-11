@@ -504,6 +504,9 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin, AdminStoreMi
             """,
             tx,
         )
+        if currency == "diamantes" and amount > 0 and source_type not in {"divida"}:
+            # Conta com dívida de estorno: o crédito abate a dívida primeiro (app/pagamentos_store.py).
+            new_balance = self._quitar_divida(db, owner_id, new_balance, key, now)
         return {"aplicada": True, "saldo": new_balance, "transacao": tx}
 
     def wallet_apply(self, owner_type: str, owner_id: str, currency: str, amount: int, *, reason: str,
@@ -511,6 +514,14 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin, AdminStoreMi
         with self.transaction() as db:
             return self._wallet_apply(db, owner_type, owner_id, currency, amount, reason=reason,
                                       source_type=source_type, source_id=source_id, key=key, now=now)
+
+    def _sem_divida(self, db, user_id: str) -> None:
+        from app.wallet import WalletError
+
+        divida = self._divida(db, user_id)
+        if divida > 0:
+            raise WalletError("divida", f"Sua conta deve {divida} Diamantes por uma compra estornada. "
+                                        "Até quitar, Diamantes não compram nada; o que você ganhar jogando abate a dívida.")
 
     def owned_cosmetics(self, user_id: str) -> set[str]:
         with self._lock:
@@ -523,6 +534,7 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin, AdminStoreMi
         Já tinha: não cobra. Chave repetida: não cobra de novo. Sem saldo: nada muda.
         """
         with self.transaction() as db:
+            self._sem_divida(db, user_id)
             if db.execute("SELECT 1 FROM account_cosmetics WHERE user_id = ? AND item_id = ?", (user_id, item_id)).fetchone():
                 return {"ok": True, "jaTinha": True, "saldo": self._balance(db, "conta", user_id, "diamantes", now)}
             moved = self._wallet_apply(db, "conta", user_id, "diamantes", -int(price), reason=f"Cosmético: {name}",
@@ -540,6 +552,7 @@ class Store(MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin, AdminStoreMi
                             key: str, now: int) -> dict:
         """Conjunto: um débito só e todas as peças que faltam, na MESMA transação."""
         with self.transaction() as db:
+            self._sem_divida(db, user_id)
             faltam = [i for i in item_ids if not db.execute(
                 "SELECT 1 FROM account_cosmetics WHERE user_id = ? AND item_id = ?", (user_id, i)).fetchone()]
             if not faltam:

@@ -140,6 +140,7 @@
         <button type="button" role="tab" id="aba-online" aria-selected="false" aria-controls="online-painel" data-painel="online-painel">Jogando agora <span id="online-qtd"></span></button>
         <button type="button" role="tab" id="aba-relatos" aria-selected="false" aria-controls="relatos-painel" data-painel="relatos-painel">Relatos</button>
         <button type="button" role="tab" id="aba-narrador" aria-selected="false" aria-controls="narrador-painel" data-painel="narrador-painel">Narrador hoje</button>
+        <button type="button" role="tab" id="aba-pagamentos" aria-selected="false" aria-controls="pagamentos-painel" data-painel="pagamentos-painel">Pagamentos</button>
       </nav>
       <ul class="contadores" id="contadores" aria-label="Resumo das contas">
         <li><strong id="c-total">–</strong><span>contas</span></li>
@@ -207,6 +208,46 @@
             </tr>
           </thead>
           <tbody id="online"></tbody>
+        </table>
+      </section>
+      <section id="pagamentos-painel" role="tabpanel" aria-labelledby="aba-pagamentos" hidden>
+        <p id="pagamentos-resumo" class="resumo" role="status"></p>
+        <h3 class="subtitulo-painel">Pedidos em revisão ou contestação</h3>
+        <p class="resumo">Estornar tira os Diamantes do pedido (o que faltar vira dívida), o Pro e o cosmético do pacote, uma vez só.</p>
+        <table class="contas">
+          <thead>
+            <tr>
+              <th scope="col">Conta</th>
+              <th scope="col">Pacote</th>
+              <th scope="col" class="num">Valor</th>
+              <th scope="col">Estado</th>
+              <th scope="col">Detalhe</th>
+              <th scope="col">Estornar</th>
+            </tr>
+          </thead>
+          <tbody id="pagamentos-revisao"></tbody>
+        </table>
+        <h3 class="subtitulo-painel">Estornos</h3>
+        <table class="contas">
+          <thead>
+            <tr>
+              <th scope="col">Quando</th>
+              <th scope="col">Conta</th>
+              <th scope="col">Tipo</th>
+              <th scope="col" class="num">Valor</th>
+              <th scope="col" class="num">Diamantes tirados</th>
+              <th scope="col" class="num">Dívida criada</th>
+              <th scope="col">Situação</th>
+            </tr>
+          </thead>
+          <tbody id="pagamentos-estornos"></tbody>
+        </table>
+        <h3 class="subtitulo-painel">Contas com dívida</h3>
+        <table class="contas">
+          <thead>
+            <tr><th scope="col">Conta</th><th scope="col" class="num">Dívida (Diamantes)</th></tr>
+          </thead>
+          <tbody id="pagamentos-devedores"></tbody>
         </table>
       </section>
       <section id="narrador-painel" role="tabpanel" aria-labelledby="aba-narrador" hidden>
@@ -310,6 +351,6 @@
     <p class="muted">Só para ver: nada aqui muda a conta.</p>
     <div id="fichas-corpo"></div>
   </dialog>
-  <script src="/static/admin.js?v=8"></script>
+  <script src="/static/admin.js?v=9"></script>
 </body>
 </html>
