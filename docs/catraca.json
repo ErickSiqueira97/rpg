@@ -15,7 +15,6 @@
   "app/engine/dados.py::_rotular": 17,
   "app/engine/dados.py::montar_pedido": 17,
   "app/engine/npcs.py::depois_da_acao": 42,
-  "app/engine/resolve.py::_resolve_action": 52,
   "app/engine/resolve.py::_resolve_action_padrao": 18,
   "app/engine/sheet.py::armor_class_breakdown": 21,
   "app/factory.py::create_app": 36,
