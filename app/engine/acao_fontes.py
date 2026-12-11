@@ -108,33 +108,51 @@ def _pick_target(world: dict, intent: dict, folded: str) -> dict | None:
     return living[0]
 
 
-def _source_action(character, world: dict, sheet: dict, folded: str, action: str, seed: str = "", mode: str = "missao", profile: str = "normal") -> list[str] | None:
-    """Ações das fontes de poder (app/engine/fontes.py). None = a ação não é de fonte."""
+_SEGUE = object()  # a etapa não é desta ação: segue para a próxima
+
+
+def _fonte_viagem(character, world: dict, sheet: dict, folded: str, seed: str):
+    """Seguir viagem no navio, se há viagem em curso."""
     from app.engine import viagem
 
-    if viagem.estado(world) and re.search(viagem.SEGUIR, folded):
-        if _in_combat(world):
-            return ["Com inimigos a bordo, o navio não segue: primeiro a luta."]
+    if not (viagem.estado(world) and re.search(viagem.SEGUIR, folded)):
+        return _SEGUE
+    if _in_combat(world):
+        return ["Com inimigos a bordo, o navio não segue: primeiro a luta."]
 
-        def bonus_de(pericia: str, atributo: str) -> tuple[int, bool, bool]:
-            flat, adv, dis, _notes = _bonus_and_sides(character, sheet, world, kind="pericia", ability=atributo,
-                                                      proficient=pericia in (sheet.get("pericias") or []), skill=pericia)
-            return flat, adv, dis
+    def bonus_de(pericia: str, atributo: str) -> tuple[int, bool, bool]:
+        flat, adv, dis, _notes = _bonus_and_sides(character, sheet, world, kind="pericia", ability=atributo,
+                                                  proficient=pericia in (sheet.get("pericias") or []), skill=pericia)
+        return flat, adv, dis
 
-        return viagem.avancar(world, seed, bonus_de)
+    return viagem.avancar(world, seed, bonus_de)
+
+
+def _fonte_ambicao(character, world: dict, sheet: dict, folded: str, seed: str, mode: str, profile: str):
+    """Ambição de Ver, de Ferro ou de Coroa."""
+    found_amb = re.search(r"\bambicao de (ver|ferro|coroa)\b", folded)
+    if not (found_amb and fontes.tem(sheet, "ambicao")):
+        return _SEGUE
+    if found_amb.group(1) == "coroa":
+        if not _in_combat(world):
+            return ["A Ambição de Coroa é para o meio da luta."]
+        lines = fontes.ambicao_coroa(character, world, sheet, seed, _active_enemies(world))
+    else:
+        lines = fontes.ambicao(world, sheet, found_amb.group(1))
+    if lines and lines[0][:1] in {"👑", "👁", "⚫"} and _in_combat(world):
+        lines.extend(_enemy_turn(character, world, sheet, seed + "|ambicao", mode, profile))
+    return lines
+
+
+def _fonte_forma(world: dict, sheet: dict, folded: str):
+    """Escolher a forma do Dom."""
     if re.search(r"\b(minha forma|escolho a forma|forma do dom)\b", folded) and fontes.tem(sheet, "dom_forma"):
         return fontes.escolher_forma(sheet, folded)
-    found_amb = re.search(r"\bambicao de (ver|ferro|coroa)\b", folded)
-    if found_amb and fontes.tem(sheet, "ambicao"):
-        if found_amb.group(1) == "coroa":
-            if not _in_combat(world):
-                return ["A Ambição de Coroa é para o meio da luta."]
-            lines = fontes.ambicao_coroa(character, world, sheet, seed, _active_enemies(world))
-        else:
-            lines = fontes.ambicao(world, sheet, found_amb.group(1))
-        if lines and lines[0][:1] in {"👑", "👁", "⚫"} and _in_combat(world):
-            lines.extend(_enemy_turn(character, world, sheet, seed + "|ambicao", mode, profile))
-        return lines
+    return _SEGUE
+
+
+def _fonte_despertar_liberar_territorio(world: dict, sheet: dict, folded: str):
+    """Despertar, Liberação da arma e Território (depois da Ambição, como sempre foi)."""
     if re.search(r"\b(desperto|despertar)\b", folded) and fontes.tem(sheet, "despertar"):
         motivo = fontes.pode_despertar(world, sheet)
         return fontes.despertar(world, sheet) if not motivo else [motivo]
@@ -145,60 +163,82 @@ def _source_action(character, world: dict, sheet: dict, folded: str, action: str
         if not regra:
             return ["Escolha a regra do Território: luz, cobertura ou ruído."]
         return fontes.territorio(world, sheet, {"ruido": "ruído"}.get(regra, regra))
+    return _SEGUE
+
+
+def _fonte_poco(character, world: dict, sheet: dict, folded: str, seed: str, mode: str, profile: str):
+    """Restaurar no Poço (Chamado); em combate gasta a ação da rodada."""
     from app.engine import chamado
 
-    if re.search(chamado.RESTAURAR, folded):
-        lines, usou = chamado.restaurar(world, sheet)
-        if usou and _in_combat(world):
-            # Em combate, a restauração gasta a ação da rodada: os inimigos agem em seguida.
-            lines.extend(_enemy_turn(character, world, sheet, seed + "|poco", mode, profile))
-        return lines
+    if not re.search(chamado.RESTAURAR, folded):
+        return _SEGUE
+    lines, usou = chamado.restaurar(world, sheet)
+    if usou and _in_combat(world):
+        # Em combate, a restauração gasta a ação da rodada: os inimigos agem em seguida.
+        lines.extend(_enemy_turn(character, world, sheet, seed + "|poco", mode, profile))
+    return lines
+
+
+def _fonte_sombras(character, world: dict, sheet: dict, folded: str, seed: str, mode: str, profile: str):
+    """Pastor de Sombras: soltar, erguer ou chamar sombras."""
     from app.engine import sombras
 
-    if sombras.e_pastor(sheet):
-        found_soltar = re.search(sombras.SOLTAR, folded)
-        if found_soltar:
-            return sombras.soltar(world, sheet, found_soltar.group("nome"))
-        erguer = re.search(sombras.ERGUER, folded)
-        if erguer or re.search(sombras.CHAMAR, folded):
-            em_combate = _in_combat(world)
-            if erguer:
-                lines, cost = sombras.erguer(world, sheet, character.attributes, folded, em_combate)
-            else:
-                lines, cost = sombras.chamar(world, sheet, character.attributes, em_combate)
-            if cost:
-                _sync_pe(world, sheet, sombras._pe(world) - cost)
-                if em_combate:
-                    # Erguer e chamar gastam a ação da rodada: os inimigos (e as sombras) agem em seguida.
-                    lines.extend(_enemy_turn(character, world, sheet, seed + "|sombras", mode, profile))
-            return lines
-    if re.search(r"\binvoc\w*\s+(um\s+|o\s+|meu\s+)?eco\b", folded):
-        pastor = sombras.e_pastor(sheet)
+    if not sombras.e_pastor(sheet):
+        return _SEGUE
+    found_soltar = re.search(sombras.SOLTAR, folded)
+    if found_soltar:
+        return sombras.soltar(world, sheet, found_soltar.group("nome"))
+    erguer = re.search(sombras.ERGUER, folded)
+    if not (erguer or re.search(sombras.CHAMAR, folded)):
+        return _SEGUE
+    em_combate = _in_combat(world)
+    if erguer:
+        lines, cost = sombras.erguer(world, sheet, character.attributes, folded, em_combate)
+    else:
+        lines, cost = sombras.chamar(world, sheet, character.attributes, em_combate)
+    if cost:
+        _sync_pe(world, sheet, sombras._pe(world) - cost)
+        if em_combate:
+            # Erguer e chamar gastam a ação da rodada: os inimigos (e as sombras) agem em seguida.
+            lines.extend(_enemy_turn(character, world, sheet, seed + "|sombras", mode, profile))
+    return lines
+
+
+def _fonte_eco(character, world: dict, sheet: dict, folded: str):
+    """Invocar um Eco; para o Pastor de Sombras, o Eco vira uma sombra."""
+    from app.engine import sombras
+
+    if not re.search(r"\binvoc\w*\s+(um\s+|o\s+|meu\s+)?eco\b", folded):
+        return _SEGUE
+    pastor = sombras.e_pastor(sheet)
+    if pastor:
+        recusa, pode = sombras.eco_como_sombra(world, sheet, character.attributes)
+        if not pode:
+            return recusa
+    lines, cost = fontes.invocar_eco(world, sheet)
+    if cost:
+        current = int(world.get("pe") if world.get("pe") is not None else world.get("energia") or 0)
+        _sync_pe(world, sheet, current - cost)
         if pastor:
-            recusa, pode = sombras.eco_como_sombra(world, sheet, character.attributes)
-            if not pode:
-                return recusa
-        lines, cost = fontes.invocar_eco(world, sheet)
-        if cost:
-            current = int(world.get("pe") if world.get("pe") is not None else world.get("energia") or 0)
-            _sync_pe(world, sheet, current - cost)
-            if pastor:
-                # O Eco do Pastor de Sombras é uma sombra: números da sombra e até o fim do combate.
-                world["aliados"] = [*(world.get("aliados") or [])[:-1], sombras.nova_sombra("", sheet, character.attributes)]
-                lines = [f"🌑 Uma sombra atende o chamado e luta ao seu lado até o fim do combate (-{cost} PE)."]
-        return lines
+            # O Eco do Pastor de Sombras é uma sombra: números da sombra e até o fim do combate.
+            world["aliados"] = [*(world.get("aliados") or [])[:-1], sombras.nova_sombra("", sheet, character.attributes)]
+            lines = [f"🌑 Uma sombra atende o chamado e luta ao seu lado até o fim do combate (-{cost} PE)."]
+    return lines
+
+
+def _fonte_forja(world: dict, sheet: dict, folded: str, action: str):
+    """Forja do Preço (troca equivalente), fora de combate."""
     found = re.search(r"\b(forjo|transmuto|forjar|transmutar)\b\s*(.*)", folded)
-    if found and fontes.tem(sheet, "troca_equivalente"):
-        if _in_combat(world):
-            return ["A Forja do Preço pede calma: não dá para transmutar no meio do combate."]
-        texto = action[found.start(2):].strip() if found.group(2) else ""
-        return fontes.forjar(world, sheet, texto)
-    hab_lines = _skill_action(character, world, sheet, folded, action, seed, mode, profile)
-    if hab_lines is not None:
-        return hab_lines
-    item_lines = _item_action(character, world, sheet, folded, seed)
-    if item_lines is not None:
-        return item_lines
+    if not (found and fontes.tem(sheet, "troca_equivalente")):
+        return _SEGUE
+    if _in_combat(world):
+        return ["A Forja do Preço pede calma: não dá para transmutar no meio do combate."]
+    texto = action[found.start(2):].strip() if found.group(2) else ""
+    return fontes.forjar(world, sheet, texto)
+
+
+def _fonte_fim(world: dict, sheet: dict, folded: str):
+    """Saga, voltar da pele emprestada e o Rito do Sino. None = a ação não é de fonte."""
     from app.engine import sagas_motor
 
     saga_lines = sagas_motor.acao(world, folded)
@@ -210,6 +250,34 @@ def _source_action(character, world: dict, sheet: dict, folded: str, action: str
     if re.search(r"\brito do sino\b", folded):
         return fontes.rito(world, sheet, fontes.tipo_do_rito(folded), _in_combat(world))
     return None
+
+
+def _source_action(character, world: dict, sheet: dict, folded: str, action: str, seed: str = "", mode: str = "missao", profile: str = "normal") -> list[str] | None:
+    """Ações das fontes de poder (app/engine/fontes.py). None = a ação não é de fonte.
+
+    Cada etapa devolve ``_SEGUE`` quando a ação não é dela; a primeira que responde encerra (N2: era uma função só, de complexidade 33).
+    """
+    etapas = (
+        lambda: _fonte_viagem(character, world, sheet, folded, seed),
+        lambda: _fonte_forma(world, sheet, folded),
+        lambda: _fonte_ambicao(character, world, sheet, folded, seed, mode, profile),
+        lambda: _fonte_despertar_liberar_territorio(world, sheet, folded),
+        lambda: _fonte_poco(character, world, sheet, folded, seed, mode, profile),
+        lambda: _fonte_sombras(character, world, sheet, folded, seed, mode, profile),
+        lambda: _fonte_eco(character, world, sheet, folded),
+        lambda: _fonte_forja(world, sheet, folded, action),
+    )
+    for etapa in etapas:
+        lines = etapa()
+        if lines is not _SEGUE:
+            return lines
+    hab_lines = _skill_action(character, world, sheet, folded, action, seed, mode, profile)
+    if hab_lines is not None:
+        return hab_lines
+    item_lines = _item_action(character, world, sheet, folded, seed)
+    if item_lines is not None:
+        return item_lines
+    return _fonte_fim(world, sheet, folded)
 
 
 TRACK_WORDS = r"\b(rastr\w*|pegadas?|pistas? no chao|trilha|farej\w*|sigo (o|a|as|os)\b)"
