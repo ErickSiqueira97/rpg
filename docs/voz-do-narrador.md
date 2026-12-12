@@ -174,3 +174,12 @@ do Brejo podem vir antes.
   parar, sem voz pt-BR, erro do navegador) e `tests/test_voz_narrador.py` (preferências, módulo fora da
   primeira tela, o turno nunca espera a voz).
 - **Fora desta fase**: a campanha em grupo (não usa streaming; dá para ligar depois) e as Fases 1 a 4.
+
+### Ajuste depois do deploy (12/12)
+
+No deploy, a voz "não apareceu". O botão só existia dentro da missão e sumia por inteiro nos navegadores sem
+Web Speech, como os que abrem dentro do Discord e do WhatsApp. Agora:
+- o botão de alto-falante da missão fica sempre à vista e, sem voz no navegador, o toque explica: "Este
+  navegador não lê em voz alta. Abra o jogo no Chrome ou no Safari para ouvir o narrador.";
+- o menu da conta tem **Voz do narrador**, que abre o painel Aparência já na parte da voz;
+- o painel tem a caixa **Ler a narração em voz alta**, ligada ao mesmo estado do botão.

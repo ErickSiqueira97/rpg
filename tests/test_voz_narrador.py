@@ -56,8 +56,14 @@ def test_controles_da_voz_na_tela():
     for id_ in ("voz-alternar", "voz-faixa", "voz-pausar", "voz-parar", "voz-ajustes", "voz-escolha",
                 "voz-velocidade", "voz-tom", "voz-exemplo", "voz-sem-pt"):
         assert f'id="{id_}"' in html, id_
-    # Começa escondido e desligado: o app só mostra o botão se o navegador fala.
-    assert re.search(r'id="voz-alternar"[^>]*aria-pressed="false"[^>]*hidden', html)
+    # Começa desligado, mas sempre à vista: em navegador sem voz (os de dentro do Discord ou do WhatsApp),
+    # esconder o botão e a opção fazia parecer que a voz não existia.
+    botao = re.search(r'<button[^>]*id="voz-alternar"[^>]*>', html).group(0)
+    assert 'aria-pressed="false"' in botao and " hidden" not in botao
+    ajustes = re.search(r'<fieldset[^>]*id="voz-ajustes"[^>]*>', html).group(0)
+    assert " hidden" not in ajustes
+    assert 'id="voz-ligada"' in html and "Ler a narração em voz alta" in html
+    assert re.search(r'id="voz-sem-suporte"[^>]*hidden', html)
     assert re.search(r'id="voz-faixa"[^>]*hidden', html)
     assert 'min="0.8" max="1.3"' in html
 
@@ -72,3 +78,20 @@ def test_turno_chama_a_voz_sem_esperar_por_ela():
     assert "await voz" not in app_js and "await carregarVoz" not in app_js
     envio = app_js.split("async function enviarTurno")[1].split("\n}\n")[0]
     assert 'voz("parar")' in envio
+
+
+def test_navegador_sem_voz_explica_em_vez_de_sumir():
+    app_js = (STATIC / "app.js").read_text(encoding="utf-8")
+    alternar = app_js.split("function alternarVoz")[1].split("\n}\n")[0]
+    assert "if (!VOZ_SUPORTADA)" in alternar and "say(VOZ_SEM_SUPORTE)" in alternar
+    mostrar = app_js.split("function mostrarBotaoVoz")[1].split("\n}\n")[0]
+    assert "botao.hidden = false" in mostrar and "ajustes.hidden = false" in mostrar
+    assert "Abra o jogo no Chrome ou no Safari" in app_js
+
+
+def test_voz_no_menu_da_conta():
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    menu = html.split('id="menu-conta"')[1].split("</details>")[0]
+    assert 'id="menu-voz">Voz do narrador</button>' in menu
+    app_js = (STATIC / "app.js").read_text(encoding="utf-8")
+    assert 'closest("#menu-aparencia, #menu-voz")' in app_js  # o toque no menu não fecha o painel que abriu
