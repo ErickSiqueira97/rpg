@@ -5,7 +5,7 @@ o caçador mais fraco que passa a receber tarefas de uma voz e sobe sozinho, com
 que prepara um sucessor (arco A27); e os portais para outro plano que se fecham tirando a pedra do centro, com
 guildas que têm missões e corrupção próprias (arco J04). Teste do disfarce: não há janela de sistema, nem
 níveis na tela, nem templo de estátuas com regras, nem pedra de sigilo. Aqui a fenda é um ponto solto da
-costura do Véu, fecha-se desfazendo o nó que a segura, a "voz" é uma caçadora costurada no fundo do Poço, e o
+costura do Véu, fecha-se desfazendo o nó que a segura, a "voz" é uma caçadora costurada no fundo da Garganta do Poço, e o
 rank é um carimbo de tinta que não pega na mão do protagonista.
 
 Serve ao pronto Ascendente Solitário (Chamado do Poço e Pastor de Sombras), sem regra nova: a saga só usa o
@@ -23,14 +23,16 @@ _CICATRIZ = "cicatriz-do-multiverso"
 LORE = """BÍBLIA DO MESTRE — SEGREDO. Use para dar coerência; NUNCA revele ao jogador mais do que o ato permite.
 
 - Depois da Cicatriz, abrem-se fendas pequenas pelo Relento de Véspera: pontos soltos da costura do Véu. Cada fenda fica aberta por um nó no centro dela; desfazer o nó fecha a fenda. Um nó inteiro vale dinheiro: a Casa Remate compra nós para fazer lampiões que não apagam.
-- A Guilda do Arremate pesa cada caçador numa balança de latão e carimba o rank na palma da mão com tinta de fenda. Os contratos de fechar fendas saem por rank. Na mão do protagonista o carimbo não pega: a tinta escorre. Ele fica 'sem rank'.
+- O rank da Guilda é o da Balança de Aferição, na ficha do herói, e o protagonista tem o dele (pelo menos D). O carimbo é outra coisa: no Posto do Relento, quem quer contrato de fenda pesa numa balança de latão e recebe o próprio rank carimbado na palma com tinta de fenda, e só quem tem o carimbo pega contrato de fenda. Na mão do protagonista o carimbo não pega: a tinta escorre. No Posto ele fica 'sem carimbo', e o Relento passa a chamá-lo de 'o sem rank' por isso. Nunca diga que ele não tem rank na Guilda; 'sem rank' aqui é sempre o apelido de quem não segura o carimbo.
 - O protagonista escuta o Chamado do Poço: uma voz sem rosto que dá três tarefas por dia. É Vigília. Ela também abre para ele, de vez em quando, fendas que só ele vê (as fendas mudas), para treiná-lo.
-- Vigília é Inês Vigília, a primeira caçadora sem rank. Há quarenta anos, antes de existir a Guilda, ela se costurou no fundo do Poço como nó para segurar a fenda grande debaixo de Véspera. O corpo dela está atrás da segunda porta do Guardião. Ela está cansada e treina alguém para segurar a chave quando ela soltar; não conta isso até o Ato 6, porque tem vergonha de pedir.
-- As Sentinelas de Pedra-Poço e o Guardião das Duas Portas foram feitos por Vigília com a pedra da Pedreira Velha. Elas caçam quem tem carimbo de rank, porque foi a Guilda que, por lucro, deixou de fechar fendas e passou a vendê-las.
+- Vigília é Inês Vigília, a primeira caçadora sem rank. Há quarenta anos, antes de a Guilda abrir o Posto do Relento e vender contrato de fenda, ela se costurou no fundo da Garganta do Poço como nó para segurar a fenda grande debaixo de Véspera. O corpo dela está atrás da segunda porta do Guardião. Ela está cansada e treina alguém para segurar a chave quando ela soltar; não conta isso até o Ato 6, porque tem vergonha de pedir.
+- A Garganta do Poço é um braço do Poço do Avesso que desce dos porões de Véspera e desvia antes do Nó Primordial: o fundo dela é outro lugar, longe do Bastidor da Saga 1. Lá ficam o Guardião e a fenda grande.
+- As Sentinelas de Pedra-Poço e o Guardião das Duas Portas foram feitos por Vigília com a pedra da Pedreira Velha. Elas caçam quem tem carimbo de fenda, porque foi a Guilda que, por lucro, deixou de fechar fendas e passou a vendê-las.
 - A primeira porta do Guardião devolve o que as fendas levaram, sem um dia a mais no rosto. A segunda porta guarda o corpo de Vigília e a Fome Sem Medida, a coisa do outro lado que promete um rank que nenhuma balança mede.
 - Jonas Bifronte, caçador de rank C querido no Relento, fez pacto com a Fome: ganha passos curtos pelas fendas e, em troca, abre fendas e vende os lugares para quem paga contrato (a escrivã Celeste Rol registra as fendas antes de abrirem). Ele quer a chave das duas portas para soltar a Fome e ganhar o rank prometido.
 - Brígida Tenaz, rank B, escutou o Chamado aos quinze anos, por três dias, e parou de responder de medo. A Guilda carimbou a mão dela por cima, e a voz calou. Sob o carimbo há uma cicatriz em forma de tarefa riscada.
-- Otávio Remate, herdeiro da família que fundou a Guilda, também é sem rank: a Casa Remate pintou o carimbo C na mão dele e esconde isso. Ele é o espelho do protagonista que a família não deixou ser.
+- A Guilda do Arremate existe há gerações (ver O Avesso da Costura). A Casa Remate é a família mais antiga da Guilda e tem assento nela desde a fundação; o que mais se esconde nessa fundação é segredo de outra saga: nunca fale do Conselho do Arremate aqui.
+- Otávio Remate, herdeiro da Casa Remate, também é sem carimbo: a Casa Remate pintou o carimbo C na mão dele e esconde isso. Ele é o espelho do protagonista que a família não deixou ser.
 - Nenhum final é limpo: abrir a segunda porta devolve Vigília e os presos e solta a Fome pelas fendas do Relento; fechar as duas portas para as fendas e deixa Vigília sozinha para sempre; levar a chave divide a vigília, e o Chamado nunca mais deixa o protagonista em paz.
 """
 
@@ -60,7 +62,7 @@ ATO_1 = MissionScript(
         "segunda fenda lá dentro. Descubra quem registra as fendas antes de elas abrirem e decida o destino da fenda muda."
     ),
     beats=(
-        "No Posto do Relento, a Guilda do Arremate pesa cada caçador numa balança de latão e carimba o rank na palma da mão. Na mão do protagonista o carimbo não pega: a tinta escorre. O escrivão anota 'sem rank' e entrega o contrato mais barato do dia.",
+        "No Posto do Relento, a Guilda do Arremate pesa cada caçador numa balança de latão e carimba na palma da mão o rank que a Balança de Aferição deu, para liberar os contratos de fenda. Na mão do protagonista o carimbo não pega: a tinta escorre. O escrivão anota 'sem carimbo' ao lado do rank dele e entrega o contrato mais barato do dia.",
         "O contrato é fechar uma fenda pequena no porão de uma padaria. No caminho, uma voz sem rosto fala dentro da cabeça do protagonista e dá três tarefas para o dia, como quem lê de uma lista.",
         "No livro de fendas do posto, a fenda da padaria foi registrada um dia antes de abrir. A escrivã do posto guarda o livro com cuidado demais (NPC com segredo).",
         "No porão, um Rastejador de Fenda sai pela abertura e come o que cai do outro lado. Pode ser enfrentado, afastado com luz forte ou atraído para longe com pão.",
@@ -103,7 +105,7 @@ ATO_1 = MissionScript(
         },
     ),
     abertura=(
-        "Abra o Ato I no Posto do Relento, com a fila de caçadores diante da balança de latão e o carimbo de rank que não "
+        "Abra o Ato I no Posto do Relento, com a fila de caçadores diante da balança de latão e o carimbo de fenda que não "
         "pega na mão do protagonista. Não decida a ação do protagonista."
     ),
     lore=LORE,
@@ -146,7 +148,7 @@ ATO_2 = MissionScript(
     beats=(
         "Na Rua das Soleiras, cada porta virou uma soleira para outro lugar. Brígida Tenaz, caçadora de rank B com um arco mais alto que ela, comanda a contenção e não esconde que acha um erro mandar um sem rank.",
         "Os Cães de Limiar guardam as soleiras e latem para todo caçador com carimbo na mão. Para o protagonista eles não latem: abaixam a cabeça. Brígida repara.",
-        "Otávio Remate, herdeiro da família que fundou a Guilda do Arremate, chega com escolta e reclama a fenda para a Casa Remate. É rank C no papel e luta como quem tem medo de ser visto lutando (NPC com segredo).",
+        "Otávio Remate, herdeiro da Casa Remate, a família mais antiga da Guilda do Arremate, chega com escolta e reclama a fenda para a Casa Remate. É rank C no papel e luta como quem tem medo de ser visto lutando (NPC com segredo).",
         "No meio da rua, o maior dos Cães de Limiar guarda o nó da fenda, o ponto que a segura aberta. Pode ser enfrentado, acalmado por quem não tem carimbo, ou contornado pelos telhados.",
         "O protagonista decide o destino do nó da fenda: entregar à Guilda, dar a Otávio e à Casa Remate, ou desfazer o nó ali mesmo, sem lucro para ninguém.",
     ),
@@ -256,7 +258,7 @@ ATO_3 = MissionScript(
             "referencia": "examinadora Brígida",
             "nomeReal": "Brígida, que já escutou o Chamado",
             "identidade": "aos quinze anos escutou o Chamado por três dias e parou de responder de medo; a Guilda carimbou a mão dela por cima, e a voz calou",
-            "segredo": "sob o carimbo de rank B, na palma direita, há uma cicatriz em forma de tarefa riscada",
+            "segredo": "sob o carimbo de fenda B, na palma direita, há uma cicatriz em forma de tarefa riscada",
             "termos": ["ja escutou o chamado", "cicatriz na palma"],
             "locais": ["campo de prova", "arquibancada", "estacas de latao", "mesa da examinadora"],
             "pistasParaIdentificar": 3,
@@ -298,12 +300,12 @@ ENTRADA_ATO_3 = (
 
 MARCAS_ATO_3 = (
     {"id": "rank_recusado", "descricao": "O protagonista recusou o carimbo e seguiu sem rank.", "grupoExclusivo": "rank",
-     "texto": r"\b(recus\w*|rejeit\w*|sem rank|nao aceit\w*)\b",
+     "texto": r"\b(recus\w*|rejeit\w*|nao aceit\w*)\b|\b(sig\w*|segu\w*|continu\w*|fic\w*) sem (rank|carimbo)\b",
      "reputacao": {"guilda": -1, "relento": 1}, "relacoes": {"vigilia": 1}},
     {"id": "chamado_revelado", "descricao": "O protagonista contou à Guilda que escuta o Chamado.", "grupoExclusivo": "rank",
      "texto": r"\b(cont\w*|revel\w*|confess\w*)\b.{0,40}\b(chamado|voz|tarefa\w*)\b",
      "reputacao": {"guilda": 1}, "relacoes": {"brigida": 2, "vigilia": -1}},
-    {"id": "rank_aceito", "descricao": "O protagonista aceitou o carimbo de rank da Guilda.", "grupoExclusivo": "rank",
+    {"id": "rank_aceito", "descricao": "O protagonista aceitou o carimbo de fenda do Posto do Relento.", "grupoExclusivo": "rank",
      "texto": r"\b(aceit\w*|receb\w*|tom\w*)\b.{0,40}\b(carimbo|rank)\b",
      "reputacao": {"guilda": 2}, "relacoes": {"brigida": 1, "vigilia": -1}},
     {"id": "otavio_poupado", "descricao": "Otávio Remate foi superado sem ser derrubado.", "inimigoSuperado": "otavio_remate",
@@ -325,8 +327,8 @@ ATO_4 = MissionScript(
         "abre as fendas de propósito e decida o destino das sentinelas."
     ),
     beats=(
-        "A Pedreira Velha do Poço é um buraco de pedra cinzenta de onde se tirou o chão de Véspera antes de existir a Guilda. Uma fenda está aberta lá há nove dias, e os contratos para fechá-la sumiram do livro.",
-        "As Sentinelas de Pedra-Poço, estátuas de guardas sem rosto, acordaram e caçam quem tem carimbo de rank na mão. Em cada uma há uma marca de costura antiga, parecida com a da Guilda, só que mais velha.",
+        "A Pedreira Velha do Poço é um buraco de pedra cinzenta de onde se tirou o chão de Véspera nos primeiros anos da cidade. Uma fenda está aberta lá há nove dias, e os contratos para fechá-la sumiram do livro.",
+        "As Sentinelas de Pedra-Poço, estátuas de guardas sem rosto, acordaram e caçam quem tem carimbo de fenda na mão. Em cada uma há uma marca de costura antiga, parecida com a da Guilda, só que mais velha.",
         "Jonas Bifronte, caçador de rank C muito querido no Relento, chega para ajudar com um sorriso e uma espada curta. Ele aparece sempre onde a fenda está, antes da Guilda (NPC com segredo).",
         "No centro da pedreira, a maior das sentinelas guarda a fenda. Pode ser enfrentada, quebrada com golpe pesado, ou acalmada por quem não tem carimbo.",
         "O protagonista decide o destino das sentinelas: desligá-las de vez, deixá-las de guarda na pedreira, ou levar uma para a Guilda estudar.",
@@ -350,7 +352,7 @@ ATO_4 = MissionScript(
             "nomePublico": "Jonas Bifronte, o caçador cortês",
             "referencia": "caçador cortês",
             "nomeReal": "Jonas Bifronte, que abre fendas de propósito",
-            "identidade": "fez pacto com o que mora atrás de uma porta no fundo do Poço: ganha passos curtos pelas fendas e, em troca, abre fendas e vende os lugares para quem paga contrato",
+            "identidade": "fez pacto com o que mora atrás de uma porta no fundo da Garganta do Poço: ganha passos curtos pelas fendas e, em troca, abre fendas e vende os lugares para quem paga contrato",
             "segredo": "a espada curta dele tem duas guardas, e a de trás está suja de pó de fenda",
             "termos": ["abre fendas", "pacto da porta"],
             "locais": ["pedreira", "borda da pedreira", "fenda velha", "barraca de jonas"],
@@ -445,7 +447,7 @@ ATO_5 = MissionScript(
             "nomePublico": "mulher de capuz cinzento",
             "referencia": "mulher de capuz",
             "nomeReal": "Vigília, a voz do Chamado do Poço",
-            "identidade": "é Inês Vigília, a primeira caçadora sem rank, que há quarenta anos se costurou no fundo do Poço para segurar a fenda grande debaixo de Véspera; o Chamado é a voz dela treinando alguém",
+            "identidade": "é Inês Vigília, a primeira caçadora sem rank, que há quarenta anos se costurou no fundo da Garganta do Poço para segurar a fenda grande debaixo de Véspera; o Chamado é a voz dela treinando alguém",
             "segredo": "o capuz está vazio por dentro, e a costura do forro é a mesma das sentinelas da pedreira",
             "termos": ["voz do chamado", "primeira sem rank"],
             "locais": ["feira", "barraca de lampioes", "corredor dos poroes", "escada da feira"],
@@ -508,13 +510,13 @@ ATO_6 = MissionScript(
     id="fendas-ato-6",
     kind="saga",
     title=f"{_TITULO} · Ato 6: O Guardião das Duas Portas",
-    place="Boca do Poço, debaixo de Véspera",
+    place="Garganta do Poço, debaixo de Véspera",
     objective=(
-        "No fundo do Poço, o Guardião das Duas Portas segura a fenda grande debaixo de Véspera. Descubra o que fica "
+        "No fundo da Garganta do Poço, o Guardião das Duas Portas segura a fenda grande debaixo de Véspera. Descubra o que fica "
         "preso atrás da segunda porta e decida o destino da segunda porta."
     ),
     beats=(
-        "A Boca do Poço abre debaixo de Véspera numa escada que desce subindo. No fundo há um salão de pedra costurada e um corpo do tamanho de uma casa, com duas portas no peito.",
+        "A Garganta do Poço abre debaixo de Véspera numa escada que desce subindo e se afasta do caminho do Nó. No fundo há um salão de pedra costurada e um corpo do tamanho de uma casa, com duas portas no peito.",
         "A primeira porta devolve: por ela saem, um de cada vez, caçadores que as fendas levaram, sem um dia a mais no rosto. A segunda porta não abre para ninguém.",
         "Um velho caçador que a primeira porta devolveu, Tomé Cardo, carrega no peito metade de uma chave com duas palhetas e chama a voz do Chamado de 'Inês'. A voz, de dentro do Guardião, diz pela primeira vez que está cansada.",
         "O Guardião das Duas Portas acorda quando a segunda porta range. Pode ser enfrentado, convencido pela voz de Vigília a abrir caminho, ou parado com a chave das duas portas.",
@@ -526,14 +528,14 @@ ATO_6 = MissionScript(
     final_enemy_stats=(("ataque", 7), ("dado", 8), ("qtdDados", 2), ("danoMod", 3), ("tipoDano", "necrotico"),
                        ("resistencias", ("psiquico",))),
     markers=(
-        ("pocoDescido", "O fundo do Poço alcançado", "narrativo"),
+        ("pocoDescido", "O fundo da Garganta do Poço alcançado", "narrativo"),
         ("segundaPortaEntendida", "O que fica preso atrás da segunda porta descoberto", "narrativo"),
         ("guardiaoSuperado", "Guardião das Duas Portas superado", "inimigo"),
         ("destinoDaSegundaPorta", "Destino da segunda porta do Guardião decidido", "final"),
     ),
     ambiente=(("luz", "escuro"), ("cobertura", "parcial")),
     abertura=(
-        "Abra o Ato VI na escada da Boca do Poço, que desce subindo, com o Guardião das Duas Portas de olhos fechados no "
+        "Abra o Ato VI na escada da Garganta do Poço, que desce subindo, com o Guardião das Duas Portas de olhos fechados no "
         "fundo e a primeira porta se abrindo para devolver alguém. Não decida a ação do protagonista."
     ),
     lore=LORE,
@@ -544,7 +546,7 @@ _ESCALA = "O Guardião das Duas Portas chega mais forte: "
 ENTRADA_ATO_6 = (
     {"se": {"marca": "jonas_fugiu"}, "efeitos": (
         {"tipo": "escalar", "inimigo": "guardiao_duas_portas", "vida": 6, "ataque": 1,
-         "nota": _ESCALA + "Jonas fugiu pela fenda até o fundo do Poço e deu o resto do pacto à segunda porta."},)},
+         "nota": _ESCALA + "Jonas fugiu pela fenda até o fundo da Garganta do Poço e deu o resto do pacto à segunda porta."},)},
     {"se": {"marca": "jonas_morto"}, "efeitos": (
         {"tipo": "escalar", "inimigo": "guardiao_duas_portas", "vida": 4, "ataque": 0,
          "nota": _ESCALA + "o pacto de Jonas, sem dono, voltou para trás da segunda porta."},)},
@@ -589,13 +591,13 @@ FENDAS = Saga(
     genero="Caçada de fendas e ascensão",
     premissa=(
         "No Relento de Véspera abrem-se fendas pequenas, e a Guilda do Arremate vende o fechamento de cada uma por rank. "
-        "Na sua mão o carimbo de rank não pega, e uma voz sem rosto passa a dar tarefas todos os dias. Você fecha "
+        "Na sua mão o carimbo de fenda não pega, e no Posto você vira 'o sem rank'. Uma voz sem rosto passa a dar tarefas todos os dias. Você fecha "
         "fendas que só você vê e vai decidir o que fazer com a voz quando ela, enfim, mostrar o rosto."
     ),
     lore=LORE,
     atos=(
         Ato(1, "O caçador sem rank", "Apresentar o Relento, a Guilda e o Chamado.",
-            "O carimbo de rank não pega na sua mão, e uma voz passa a dar tarefas.",
+            "O carimbo de fenda não pega na sua mão, e uma voz passa a dar tarefas.",
             "Alguém registra as fendas antes de elas abrirem, e só você vê algumas delas.",
             "A Guilda do Arremate anota um caçador sem rank no livro, e as fendas do Relento abrem mais perto dele.",
             ATO_1, marcas=MARCAS_ATO_1, entrada=ENTRADA_ATO_1),
@@ -611,16 +613,16 @@ FENDAS = Saga(
             ATO_3, marcas=MARCAS_ATO_3, entrada=ENTRADA_ATO_3, elenco=("brigida",)),
         Ato(4, "A pedreira que acorda", "Revelar quem abre as fendas.",
             "Estátuas sem rosto acordaram numa pedreira e caçam quem tem carimbo.",
-            "Um caçador querido abre fendas de propósito, por um pacto com o fundo do Poço.",
+            "Um caçador querido abre fendas de propósito, por um pacto com o fundo da Garganta do Poço.",
             "A Pedreira Velha fica em silêncio, e os contratos de fenda caem pela metade no Relento.",
             ATO_4, marcas=MARCAS_ATO_4, entrada=ENTRADA_ATO_4),
         Ato(5, "As duas caras", "Mostrar o rosto da voz.",
             "Uma feira nos porões vende fendas que ainda não abriram, e uma mulher de capuz sabe as suas tarefas.",
-            "A voz do Chamado é a primeira caçadora sem rank, costurada no fundo do Poço.",
-            "A Feira das Fendas fecha, e a escada da Boca do Poço aparece onde não havia escada.",
+            "A voz do Chamado é a primeira caçadora sem rank, costurada no fundo da Garganta do Poço.",
+            "A Feira das Fendas fecha, e a escada da Garganta do Poço aparece onde não havia escada.",
             ATO_5, marcas=MARCAS_ATO_5, entrada=ENTRADA_ATO_5, elenco=("brigida",)),
         Ato(6, "O Guardião das Duas Portas", "Clímax e decisão moral.",
-            "No fundo do Poço, um corpo do tamanho de uma casa tem duas portas no peito.",
+            "No fundo da Garganta do Poço, um corpo do tamanho de uma casa tem duas portas no peito.",
             "Atrás da segunda porta estão o corpo de Vigília e a coisa que prometeu rank a Jonas.",
             "O Relento sente o destino da segunda porta, e o Chamado do dia seguinte muda de voz ou de silêncio.",
             ATO_6, marcas=MARCAS_ATO_6, entrada=ENTRADA_ATO_6),
