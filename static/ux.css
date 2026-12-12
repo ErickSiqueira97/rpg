@@ -2672,3 +2672,7 @@ html:has(#lobby:not([hidden]) #hub:not([hidden]) #hub-tab-missao[aria-selected="
 .voz-ajustes[hidden] { display: none; }
 .voz-ajustes legend { padding: 0; margin-bottom: 0.25rem; font-weight: 600; }
 .voz-ajustes #voz-exemplo { justify-self: start; min-height: var(--toque); }
+.voz-ajustes .voz-ligar { display: flex; align-items: center; gap: var(--espaco-grupo); min-height: var(--toque); font-weight: 400; }
+.voz-ajustes .voz-ligar input { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--carmim); }
+/* Navegador sem voz: fica só a caixa (que explica o que fazer) e o aviso. */
+.voz-ajustes[data-suporte="nao"] > :is(label[for="voz-escolha"], #voz-escolha, #voz-sem-pt, label[for="voz-velocidade"], #voz-velocidade, label[for="voz-tom"], #voz-tom, #voz-exemplo) { display: none; }

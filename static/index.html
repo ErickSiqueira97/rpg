@@ -37,6 +37,7 @@
         <p class="menu-conta-plano muted" id="menu-conta-plano"></p>
         <button type="button" id="abrir-perfil">Perfil</button>
         <button type="button" id="menu-aparencia">Aparência</button>
+        <button type="button" id="menu-voz">Voz do narrador</button>
         <button type="button" id="abrir-feedback" aria-label="Enviar feedback">Feedback</button>
         <a href="/changelog">Novidades</a>
         <a href="/admin" id="link-admin" hidden>Painel ADM</a>
@@ -65,8 +66,10 @@
         <p id="mesa-qualidade-ativa" class="opcoes-nota" aria-live="polite"></p>
         <label for="mesa-volume">Som dos dados</label>
         <input type="range" id="mesa-volume" min="0" max="100" step="10" value="60" aria-valuetext="volume">
-        <fieldset id="voz-ajustes" class="voz-ajustes" hidden>
+        <fieldset id="voz-ajustes" class="voz-ajustes">
           <legend>Voz do narrador</legend>
+          <label class="voz-ligar" for="voz-ligada"><input type="checkbox" id="voz-ligada"> Ler a narração em voz alta</label>
+          <p id="voz-sem-suporte" class="opcoes-nota" hidden>Este navegador não lê em voz alta. Abra o jogo no Chrome ou no Safari para ouvir o narrador.</p>
           <label for="voz-escolha">Voz</label>
           <select id="voz-escolha"></select>
           <p id="voz-sem-pt" class="opcoes-nota" hidden>Este aparelho não tem voz em português. A narração segue em texto.</p>
@@ -765,7 +768,7 @@
       <button type="button" id="inicio">Início</button>
       <h1 id="saga-titulo">Crônica</h1>
       <!-- Voz do narrador (Fase 0): lê a narração com a voz do aparelho. Só aparece se o navegador fala. -->
-      <button type="button" id="voz-alternar" class="voz-alternar" aria-pressed="false" aria-label="Voz do narrador: desligada" title="Voz do narrador" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9h4l5-4v14l-5-4H4Z"/><path class="voz-onda" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/><path class="voz-mudo" d="M16 9l5 6M21 9l-5 6"/></svg></button>
+      <button type="button" id="voz-alternar" class="voz-alternar" aria-pressed="false" aria-label="Voz do narrador: desligada" title="Voz do narrador"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9h4l5-4v14l-5-4H4Z"/><path class="voz-onda" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/><path class="voz-mudo" d="M16 9l5 6M21 9l-5 6"/></svg></button>
       <button type="button" id="abrir-ficha-aventura" aria-haspopup="dialog">Ficha</button>
       <!-- Ação destrutiva fora do caminho: no menu "⋯", e o abandonar pede confirmação. -->
       <details class="menu-mais jogo-menu">
