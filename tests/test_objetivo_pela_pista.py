@@ -80,3 +80,41 @@ def test_pista_ja_conhecida_nao_conta_de_novo():
     _patch, updates = validate_narrator_patch(world, {"pistas": [PISTA]}, "Pergunto de novo por que roubam livros",
                                               progresso=TESTE_VENCIDO)
     assert "marcos" not in updates
+
+
+# --------------------------------------------------------------- NPC com segredo (a avó de Joaquim)
+# Segundo relato do Wendel: "Nova pista: O caderno detalha a rota para o vale onde Lúcia tombou, revelando o
+# verdadeiro desejo de Celeste" e "Descobrir o que a avó queria de verdade" seguiu 0/1. O marco é ligado à
+# identidade do Joaquim e só abria pelas pistas estruturadas do motor; a pista do narrador já entregava a verdade.
+
+PISTA_DA_AVO = "O caderno detalha a rota para o vale onde Lúcia tombou, revelando o verdadeiro desejo de Celeste"
+
+
+def _urna():
+    from app.missoes_c6 import URNA
+
+    return initial_world(_hero(), URNA)
+
+
+def test_pista_que_entrega_o_segredo_revela_o_npc_e_marca_o_objetivo():
+    world = _urna()
+    _patch, updates = validate_narrator_patch(world, {"pistas": [PISTA_DA_AVO]}, "Leio o caderno da avó com calma",
+                                              progresso=TESTE_VENCIDO)
+    assert updates["marcos"] == {"joaquimConfia": True}
+    apply_engine_updates(world, updates)
+    assert world["progressoConclusao"]["joaquimConfia"] is True
+    joaquim = next(a for a in world["segredos"]["atores"] if a["id"] == "joaquim")
+    assert joaquim["revelado"] is True
+
+
+def test_pista_que_nao_entrega_o_segredo_nao_revela():
+    world = _urna()
+    _patch, updates = validate_narrator_patch(world, {"pistas": ["Joaquim olha muito para o vale"]},
+                                              "Observo Joaquim", progresso=TESTE_VENCIDO)
+    assert "marcos" not in updates and "revelarAtor" not in updates
+
+
+def test_segredo_na_pista_sem_teste_vencido_nao_revela():
+    world = _urna()
+    _patch, updates = validate_narrator_patch(world, {"pistas": [PISTA_DA_AVO]}, "Olho em volta", progresso=SEM_TESTE)
+    assert "marcos" not in updates and "revelarAtor" not in updates
