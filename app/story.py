@@ -347,6 +347,17 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
                 if markers_satisfied(world, projected, kinds=("narrativo", "inimigo")):
                     value = markers[item["id"]]
                     accepted[item["id"]] = _clip_text(value, 120) if isinstance(value, str) else True
+    # Pista nova que responde ao objetivo que o jogador foi descobrir (com teste vencido): o motor marca o
+    # marco narrativo mesmo sem o narrador mandar o campo em "marcos" (app/desfecho.py).
+    conhecidas = {_fold_text(str(item)) for item in world.get("pistas") or []}
+    pistas_novas = [p for p in updates.get("pistas") or [] if _fold_text(p) not in conhecidas]
+    if pistas_novas and not abertura:
+        from app.desfecho import marco_descoberto_pela_pista
+
+        marco = marco_descoberto_pela_pista(world, player_text, pistas_novas, progresso)
+        if marco and not accepted.get(marco["id"]):
+            accepted[marco["id"]] = True
+            updates["marcoPelaPista"] = marco["id"]
     progress.update(accepted)
 
     # Decisão final dita pelo jogador ("deixo a caixa lacrada com o Guardião"): o motor a reconhece
