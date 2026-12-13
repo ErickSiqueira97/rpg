@@ -1330,14 +1330,17 @@ function mostrarVolumeMesa() {
 // Voz do narrador (Fase 0 do plano de voz, docs/voz-do-narrador.md): a voz do próprio aparelho lê a narração.
 // Camada opcional: o módulo static/voz.js só é baixado quando a voz liga (ou ao abrir os ajustes), fica fora
 // da primeira tela, e qualquer falha nele é engolida: o turno nunca espera a voz.
-var vozPrefs = { ligada: false, voz: "", velocidade: 1, tom: 1 }; // var: mostrarJogador pode rodar antes
+var vozPrefs = { ligada: false, voz: "", velocidade: 1, tom: 1, fonte: "navegador", vozServidor: "" }; // var: mostrarJogador pode rodar antes
 var vozModulo = null;
 const VOZ_SUPORTADA = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+// Vozes do servidor (edge-tts, Kokoro, Piper) tocam num <audio>: funcionam até sem Web Speech.
+const vozDoServidor = () => Boolean(vozPrefs.fonte && vozPrefs.fonte !== "navegador");
+const vozPossivel = () => VOZ_SUPORTADA || vozDoServidor();
 function carregarVoz() {
-  if (!VOZ_SUPORTADA) return Promise.reject(new Error("sem voz"));
   vozModulo = vozModulo || import("/static/voz.js?v=1").then(async (m) => {
     await m.iniciar({
       prefs: vozPrefs,
+      token: () => token,
       ehMecanica: (linha) => ehLinhaMecanica(linha) || LINHA_ZONA.test(linha),
       salvar: salvarPrefsVoz,
       aviso: say,
@@ -1348,15 +1351,15 @@ function carregarVoz() {
 }
 // Chama o módulo só se a voz está ligada (e já pedido): rascunho, final e parar do turno.
 function voz(acao, ...args) {
-  if (!VOZ_SUPORTADA || !vozModulo) return;
+  if (!vozModulo) return;
   if (acao !== "parar" && !vozPrefs.ligada) return;
   vozModulo.then((m) => m[acao](...args)).catch(() => {});
 }
 // O botão e a opção aparecem sempre (mesmo em navegador sem voz, como os de dentro do Discord ou do
 // WhatsApp): esconder tudo fazia parecer que a voz não existia. Sem voz, o toque explica o que fazer.
-const VOZ_SEM_SUPORTE = "Este navegador não lê em voz alta. Abra o jogo no Chrome ou no Safari para ouvir o narrador.";
+const VOZ_SEM_SUPORTE = "Este navegador não tem voz própria. Em Aparência, escolha uma voz do servidor, ou abra o jogo no Chrome ou no Safari.";
 function mostrarBotaoVoz() {
-  const ligada = VOZ_SUPORTADA && vozPrefs.ligada;
+  const ligada = vozPossivel() && vozPrefs.ligada;
   const botao = document.querySelector("#voz-alternar");
   if (botao) {
     botao.hidden = false;
@@ -1369,6 +1372,7 @@ function mostrarBotaoVoz() {
   if (ajustes) {
     ajustes.hidden = false;
     ajustes.dataset.suporte = VOZ_SUPORTADA ? "sim" : "nao";
+    ajustes.dataset.fonte = vozPrefs.fonte || "navegador";
   }
   const semSuporte = document.querySelector("#voz-sem-suporte");
   if (semSuporte) semSuporte.hidden = VOZ_SUPORTADA;
@@ -1376,7 +1380,7 @@ function mostrarBotaoVoz() {
 function aplicarPrefsVoz(prefs) {
   vozPrefs = { ...vozPrefs, ...(prefs || {}) };
   mostrarBotaoVoz();
-  if (vozPrefs.ligada && VOZ_SUPORTADA) carregarVoz().then((m) => m.configurar(vozPrefs)).catch(() => {});
+  if (vozPrefs.ligada && vozPossivel()) carregarVoz().then((m) => m.configurar(vozPrefs)).catch(() => {});
   else if (vozModulo) voz("parar");
 }
 function salvarPrefsVoz(prefs) {
@@ -1387,12 +1391,23 @@ function salvarPrefsVoz(prefs) {
     .catch((error) => say("Não foi possível salvar a voz do narrador: " + error.message));
 }
 // Safari só libera a fala depois de uma fala dentro de um toque: uma fala vazia, no próprio clique.
+// As vozes do servidor tocam num <audio> só, liberado do mesmo jeito com um som vazio no toque (regra do iOS).
+const SILENCIO = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";
 function liberarVoz() {
-  try { speechSynthesis.speak(new SpeechSynthesisUtterance("")); } catch (erro) { /* nada */ }
+  if (VOZ_SUPORTADA) {
+    try { speechSynthesis.speak(new SpeechSynthesisUtterance("")); } catch (erro) { /* nada */ }
+  }
+  try {
+    window.rpgVozAudio = window.rpgVozAudio || new Audio();
+    if (!window.rpgVozAudio.src) {
+      window.rpgVozAudio.src = SILENCIO;
+      window.rpgVozAudio.play().catch(() => {});
+    }
+  } catch (erro) { /* nada */ }
 }
 // Liga ou desliga a voz (botão da missão e caixa do painel Aparência). Precisa vir de um toque.
 function alternarVoz(ligada) {
-  if (!VOZ_SUPORTADA) {
+  if (!vozPossivel()) {
     mostrarBotaoVoz();
     say(VOZ_SEM_SUPORTE);
     return;
@@ -1419,7 +1434,6 @@ function alternarVoz(ligada) {
   if (botao) botao.addEventListener("click", () => alternarVoz(!vozPrefs.ligada));
   const caixa = document.querySelector("#voz-ligada");
   if (caixa) caixa.addEventListener("change", () => alternarVoz(caixa.checked));
-  if (!VOZ_SUPORTADA) return;
   // Voz já ligada no perfil: o primeiro toque na página libera a fala (regra do Safari).
   document.addEventListener("pointerdown", () => { if (vozPrefs.ligada) liberarVoz(); }, { once: true, capture: true });
   // Sair da missão (Início, fim, outra tela) ou esconder a aba: a fala para na hora.
