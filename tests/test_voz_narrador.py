@@ -12,15 +12,17 @@ from app.rotas_comum import validar_voz
 from tests.test_feedback_jogadores import _cliente, _entrar
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
-PADRAO = {"ligada": False, "voz": "", "velocidade": 1.0, "tom": 1.0}
+PADRAO = {"ligada": False, "voz": "", "velocidade": 1.0, "tom": 1.0, "fonte": "navegador", "vozServidor": ""}
 
 
 def test_validar_voz():
     assert validar_voz({"ligada": True, "voz": " Luciana ", "velocidade": 1.2, "tom": 0.9}) == {
-        "ligada": True, "voz": "Luciana", "velocidade": 1.2, "tom": 0.9}
+        **PADRAO, "ligada": True, "voz": "Luciana", "velocidade": 1.2, "tom": 0.9}
+    assert validar_voz({"fonte": "kokoro", "vozServidor": "pf_dora"}) == {**PADRAO, "fonte": "kokoro", "vozServidor": "pf_dora"}
     assert validar_voz({"ligada": True}) == {**PADRAO, "ligada": True}
     for ruim in (None, "sim", {"ligada": "sim"}, {"velocidade": 2}, {"velocidade": 0.5}, {"tom": 1.6},
-                 {"tom": True}, {"voz": 3}, {"voz": "x" * 121}, {"outra": 1}):
+                 {"tom": True}, {"voz": 3}, {"voz": "x" * 121}, {"outra": 1}, {"fonte": "eleven"},
+                 {"vozServidor": 3}):
         assert validar_voz(ruim) is None, ruim
 
 
@@ -30,7 +32,8 @@ async def test_voz_fica_no_perfil(tmp_path):
     async with client:
         headers = await _entrar(client)
         assert (await client.get("/api/eu", headers=headers)).json()["preferencias"]["voz"] == PADRAO
-        voz = {"ligada": True, "voz": "Google português do Brasil", "velocidade": 1.1, "tom": 0.8}
+        voz = {"ligada": True, "voz": "Google português do Brasil", "velocidade": 1.1, "tom": 0.8,
+               "fonte": "edge", "vozServidor": "pt-BR-FranciscaNeural"}
         salvo = await client.post("/api/eu/preferencias", headers=headers, json={"voz": voz})
         assert salvo.status_code == 200 and salvo.json()["voz"] == voz
         login = await client.post("/api/entrar", json={"usuario": "lia", "senha": "segredo"})
@@ -83,10 +86,10 @@ def test_turno_chama_a_voz_sem_esperar_por_ela():
 def test_navegador_sem_voz_explica_em_vez_de_sumir():
     app_js = (STATIC / "app.js").read_text(encoding="utf-8")
     alternar = app_js.split("function alternarVoz")[1].split("\n}\n")[0]
-    assert "if (!VOZ_SUPORTADA)" in alternar and "say(VOZ_SEM_SUPORTE)" in alternar
+    assert "if (!vozPossivel())" in alternar and "say(VOZ_SEM_SUPORTE)" in alternar
     mostrar = app_js.split("function mostrarBotaoVoz")[1].split("\n}\n")[0]
     assert "botao.hidden = false" in mostrar and "ajustes.hidden = false" in mostrar
-    assert "Abra o jogo no Chrome ou no Safari" in app_js
+    assert "abra o jogo no Chrome ou no Safari" in app_js
 
 
 def test_voz_no_menu_da_conta():

@@ -204,6 +204,11 @@ class Settings:
     csp_bloquear: bool = False
     # JS e CSS minificados ao servir (app/estaticos.py). Desligado nos testes; o .env de produção liga.
     minificar_estaticos: bool = False
+    # Vozes do servidor para o narrador (edge-tts, Kokoro, Piper): caracteres por jogador por dia, sínteses
+    # em CPU ao mesmo tempo e a pasta dos modelos (vazio = "vozes" ao lado do banco, no volume).
+    voz_limite_dia: int = 40000
+    voz_simultaneas: int = 2
+    vozes_dir: str = ""
 
     @property
     def secrets(self) -> tuple[str, ...]:
@@ -337,4 +342,7 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         cadastro_max_por_ip=_int("CADASTRO_MAX_POR_IP", get("CADASTRO_MAX_POR_IP"), 5),
         csp_bloquear=_bool(get("RPG_CSP_BLOQUEAR")),
         minificar_estaticos=_bool(get("RPG_MINIFICAR", "1")),
+        voz_limite_dia=_int("RPG_VOZ_LIMITE_DIA", get("RPG_VOZ_LIMITE_DIA"), 40000),
+        voz_simultaneas=_int("RPG_VOZ_SIMULTANEAS", get("RPG_VOZ_SIMULTANEAS"), 2),
+        vozes_dir=get("RPG_VOZES_DIR").strip(),
     )
