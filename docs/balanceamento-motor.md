@@ -2,13 +2,13 @@
 
 A régua antiga (`scripts/balanceamento.py`) mede a luta rápida da arena, onde todos só atacam com a arma. Esta régua (`scripts/balanceamento_motor.py`) mede o jogo das missões: a ficha padrão de cada classe luta pelo `resolve_action` com Via, técnicas, PE, kit do arquétipo e marcos de classe contra o inimigo padrão de cada rank. Ela não muda nada do jogo; o CI só mostra o resultado no resumo.
 
-Números de 13/12/2026, 30 lutas por célula, sementes fixas.
+Números de 13/12/2026, depois da fase 2, 30 lutas por célula, sementes fixas.
 
 ## Como ler
 
 - **Ficha padrão:** humano, no nível típico do rank (E 1, D 3, C 6, B 9, A 13, S 18), distribuição 16, 14, 14, 12, 12, 10 no atributo da classe, no da Via e no Vigor, melhorias de atributo no atributo da classe. Sem arma, armadura nem item mágico.
 - **Inimigo padrão:** a mediana das criaturas do rank no bestiário, sem resistências.
-- **Ação:** a de maior dano esperado entre a arma e as técnicas que o PE paga; com menos de 35% da vida, cura se puder.
+- **Ação:** a de maior dano esperado entre a arma e as técnicas que o PE paga; com menos de 35% da vida, cura se puder. O Furioso entra em fúria no primeiro ataque; o Sombra se esconde e ataca com o golpe oculto quando isso rende mais que agir já.
 - **Limite:** 15 rodadas. Quem não vence até lá conta como derrota.
 
 Ficha padrão de cada classe (Via, técnicas, PE, kit e marcos) contra o inimigo padrão de cada rank (mediana do bestiário). Cada célula: vitória % · rodadas para vencer · vida que sobra %.
@@ -23,9 +23,9 @@ Ficha padrão de cada classe (Via, técnicas, PE, kit e marcos) contra o inimigo
 | Classe | E | D | C | B | A | S |
 |---|---|---|---|---|---|---|
 | espadachim | 90% · 1.7 · 86% | 90% · 4.6 · 70% | 100% · 3.4 · 76% | 97% · 4.3 · 55% | 100% · 4.7 · 59% | 100% · 6.0 · 39% |
-| furioso | 93% · 1.9 · 93% | 93% · 4.8 · 60% | 100% · 3.7 · 75% | 100% · 5.4 · 50% | 73% · 6.7 · 34% | 57% · 8.4 · 24% |
+| furioso | 100% · 1.8 · 92% | 100% · 4.0 · 82% | 100% · 3.1 · 90% | 100% · 4.3 · 82% | 100% · 6.2 · 69% | 100% · 7.8 · 63% |
 | punho_de_aura | 93% · 1.4 · 90% | 83% · 3.7 · 64% | 97% · 4.2 · 60% | 87% · 5.6 · 30% | 60% · 7.2 · 26% | 57% · 8.2 · 19% |
-| sombra | 100% · 1.7 · 93% | 93% · 3.4 · 78% | 100% · 5.4 · 59% | 87% · 9 · 48% | 33% · 11.5 · 42% | 0% · — · 0% |
+| sombra | 100% · 1.7 · 93% | 93% · 3.4 · 78% | 100% · 5.4 · 59% | 87% · 9 · 48% | 0% · — · 0% | 0% · — · 0% |
 | cacador | 100% · 1.8 · 97% | 90% · 5.1 · 78% | 100% · 4.0 · 85% | 97% · 5.3 · 62% | 83% · 7 · 40% | 43% · 9.2 · 20% |
 | sentinela | 93% · 2.0 · 88% | 93% · 5.9 · 65% | 100% · 4.4 · 75% | 97% · 6.0 · 52% | 60% · 9 · 26% | 43% · 10.5 · 22% |
 | exorcista | 90% · 1.1 · 99% | 93% · 3.5 · 55% | 67% · 4.1 · 44% | 57% · 4 · 46% | 20% · 5 · 30% | 10% · 6 · 26% |
@@ -39,48 +39,72 @@ Ficha padrão de cada classe (Via, técnicas, PE, kit e marcos) contra o inimigo
 | artifice | 100% · 1.3 · 95% | 93% · 3.4 · 69% | 67% · 6.8 · 39% | 77% · 4.8 · 45% | 43% · 6.4 · 40% | 47% · 7.5 · 21% |
 
 **Fora da régua (só aviso):** 32. Régua: vencer ao menos 35% e levar até 25% a mais ou a menos de rodadas que a mediana do rank.
-- rank E: furioso vence 93% em 1.9 rodadas (mediana 1.4)
+- rank E: furioso vence 100% em 1.8 rodadas (mediana 1.4)
 - rank E: cacador vence 100% em 1.8 rodadas (mediana 1.4)
 - rank E: sentinela vence 93% em 2.0 rodadas (mediana 1.4)
 - rank E: idolo vence 97% em 1.8 rodadas (mediana 1.4)
-- rank D: furioso vence 93% em 4.8 rodadas (mediana 3.7)
 - rank D: cacador vence 90% em 5.1 rodadas (mediana 3.7)
 - rank D: sentinela vence 93% em 5.9 rodadas (mediana 3.7)
+- rank C: furioso vence 100% em 3.1 rodadas (mediana 4.2)
 - rank C: sombra vence 100% em 5.4 rodadas (mediana 4.2)
 - rank C: grimorista vence 100% em 3.0 rodadas (mediana 4.2)
 - rank C: alquimista vence 97% em 6.4 rodadas (mediana 4.2)
 - rank C: devoto vence 100% em 5.8 rodadas (mediana 4.2)
 - rank C: cozinheiro_de_batalha vence 93% em 8.4 rodadas (mediana 4.2)
 - rank C: artifice vence 67% em 6.8 rodadas (mediana 4.2)
-- rank B: sombra vence 87% em 9 rodadas (mediana 4.9)
-- rank B: grimorista vence 90% em 3.6 rodadas (mediana 4.9)
-- rank B: cozinheiro_de_batalha vence 73% em 11.8 rodadas (mediana 4.9)
-- rank A: espadachim vence 100% em 4.7 rodadas (mediana 6.550000000000001)
-- rank A: sombra vence 33% em 11.5 rodadas (mediana 6.550000000000001)
-- rank A: sentinela vence 60% em 9 rodadas (mediana 6.550000000000001)
-- rank A: exorcista vence 20% em 5 rodadas (mediana 6.550000000000001)
-- rank A: alquimista vence 83% em 8.8 rodadas (mediana 6.550000000000001)
-- rank A: desperto vence 20% em 5.2 rodadas (mediana 6.550000000000001)
-- rank A: idolo vence 20% em 6.2 rodadas (mediana 6.550000000000001)
-- rank A: cozinheiro_de_batalha vence 0% em None rodadas (mediana 6.550000000000001)
-- rank S: sombra vence 0% em None rodadas (mediana 7.85)
-- rank S: sentinela vence 43% em 10.5 rodadas (mediana 7.85)
-- rank S: exorcista vence 10% em 6 rodadas (mediana 7.85)
-- rank S: desperto vence 0% em None rodadas (mediana 7.85)
-- rank S: invocador vence 30% em 7 rodadas (mediana 7.85)
-- rank S: devoto vence 70% em 10.7 rodadas (mediana 7.85)
-- rank S: idolo vence 17% em 7.2 rodadas (mediana 7.85)
-- rank S: cozinheiro_de_batalha vence 0% em None rodadas (mediana 7.85)
+- rank B: sombra vence 87% em 9 rodadas (mediana 4.8)
+- rank B: sentinela vence 97% em 6.0 rodadas (mediana 4.8)
+- rank B: cozinheiro_de_batalha vence 73% em 11.8 rodadas (mediana 4.8)
+- rank A: espadachim vence 100% em 4.7 rodadas (mediana 6.3)
+- rank A: sombra vence 0% em None rodadas (mediana 6.3)
+- rank A: sentinela vence 60% em 9 rodadas (mediana 6.3)
+- rank A: exorcista vence 20% em 5 rodadas (mediana 6.3)
+- rank A: alquimista vence 83% em 8.8 rodadas (mediana 6.3)
+- rank A: desperto vence 20% em 5.2 rodadas (mediana 6.3)
+- rank A: idolo vence 20% em 6.2 rodadas (mediana 6.3)
+- rank A: cozinheiro_de_batalha vence 0% em None rodadas (mediana 6.3)
+- rank S: sombra vence 0% em None rodadas (mediana 7.65)
+- rank S: sentinela vence 43% em 10.5 rodadas (mediana 7.65)
+- rank S: exorcista vence 10% em 6 rodadas (mediana 7.65)
+- rank S: desperto vence 0% em None rodadas (mediana 7.65)
+- rank S: invocador vence 30% em 7 rodadas (mediana 7.65)
+- rank S: devoto vence 70% em 10.7 rodadas (mediana 7.65)
+- rank S: idolo vence 17% em 7.2 rodadas (mediana 7.65)
+- rank S: cozinheiro_de_batalha vence 0% em None rodadas (mediana 7.65)
 
 ## O que a régua mostra
 
 1. **Fim de jogo:** todo mundo perde mais no S, porque a ficha padrão não tem item nenhum e o inimigo padrão S tem 150 PV e CA 20. O que vale é a comparação entre as classes, não o número absoluto.
-2. **Mais fortes no A e no S:** Espadachim, Devoto e Alquimista. Os dois últimos se curam; o Espadachim já ataca 3 vezes por rodada no nível 18.
-3. **Mais fracas no A e no S:** Cozinheiro de Batalha e Sombra (0% no S, perdem por tempo: o dano não acompanha a vida do inimigo), Desperto (0% no S), Ídolo e Exorcista (10 a 20%).
-4. **A régua da arena errava o sentido:** nela o Grimorista vence 4% no S; aqui vence 43%, e o Sentinela cai de 82% para 43%.
+2. **Fortes demais:** Furioso (100% em todos os ranks depois que a régua passou a entrar em fúria, com 63% de vida sobrando no S) e Espadachim (100% no A e no S).
+3. **Mais fracas no A e no S:** Cozinheiro de Batalha e Sombra (0% no A e no S, perdem por tempo: o dano não acompanha a vida do inimigo), Desperto (0% no S), Ídolo e Exorcista (10 a 20% no S).
+4. **A régua da arena errava o sentido:** antes da fase 2, nela o Grimorista vencia 4% no S; aqui vence 43%.
 
 ## Limites desta régua
 
 - A luta é um contra um. Área, controle e condições pesam menos do que numa missão com vários inimigos.
-- O Sombra não se esconde antes de atacar, então o golpe oculto quase não entra. A fase 2 tem que tratar disso, na régua e na arena.
+- Esconder gasta o turno inteiro no motor. Por isso o Sombra quase sempre prefere as técnicas de Fôlego ao golpe oculto. No SRD, o ladino se esconde com a ação bônus; vale discutir isso na fase 3.
 - Desperto e Ídolo não têm arquétipo no catálogo e lutam com as técnicas de Energia.
+
+## A arena depois da fase 2
+
+A luta rápida da arena e do Professor (`app/engine/duel.py`) agora usa o golpe principal de cada classe: a técnica de ataque que rende mais que a arma enquanto o PE paga, a fúria do Furioso (dano extra e metade do dano físico), o golpe oculto do Sombra (esconde-se num turno e ataca com vantagem no seguinte) e os marcos de ataque, dano e crítico. A base da catraca (`docs/balanceamento.json`) foi gravada de novo. Classe contra as outras 14:
+
+| Classe | E | D | C | B | A | S | Dano/rodada no S |
+|---|---|---|---|---|---|---|---|
+| espadachim | 52% | 55% | 75% | 73% | 90% | 90% | 23.0 |
+| furioso | 66% | 71% | 98% | 90% | 94% | 96% | 21.4 |
+| punho_de_aura | 53% | 51% | 47% | 30% | 35% | 56% | 15.7 |
+| sombra | 57% | 63% | 39% | 17% | 29% | 30% | 12.9 |
+| cacador | 55% | 54% | 68% | 52% | 54% | 58% | 14.8 |
+| sentinela | 59% | 57% | 68% | 54% | 46% | 61% | 14.0 |
+| exorcista | 45% | 40% | 24% | 43% | 41% | 38% | 16.2 |
+| grimorista | 44% | 38% | 48% | 47% | 39% | 38% | 18.4 |
+| alquimista | 50% | 53% | 27% | 63% | 60% | 53% | 18.7 |
+| desperto | 34% | 28% | 33% | 33% | 30% | 22% | 14.1 |
+| invocador | 51% | 52% | 59% | 65% | 66% | 57% | 17.2 |
+| devoto | 55% | 57% | 38% | 55% | 52% | 46% | 15.5 |
+| idolo | 37% | 35% | 42% | 44% | 35% | 37% | 15.2 |
+| cozinheiro_de_batalha | 42% | 41% | 26% | 27% | 15% | 8% | 9.9 |
+| artifice | 59% | 64% | 66% | 59% | 58% | 66% | 18.0 |
+
+Na arena, as classes de técnica ficaram quase todas entre 35 e 65%. Seguem fora: Furioso (96% no S) e Espadachim (90%) por cima, e Cozinheiro de Batalha (8%), Desperto (22%) e Sombra (17% a 30% do B ao S) por baixo. A fase 3 ajusta os números dessas classes.
