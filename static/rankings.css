@@ -1,0 +1,248 @@
+/* Painel de Rankings (Fase 1). Carregado só quando a aba Rankings, um perfil ou a vitrine abre.
+   Identidade: lasca de gema partida e trono vazio. Celular primeiro (360 e 412), uma coluna;
+   no computador, liga à esquerda e lista à direita. Só tokens do styles.css: claro e escuro de graça. */
+
+.rk { display: grid; gap: var(--espaco-grupo-largo, 1rem); min-width: 0; }
+.rk h2, .rk h3 { margin: 0; }
+.rk-coluna-liga, .rk-area-lista { display: grid; gap: var(--espaco); min-width: 0; align-content: start; }
+.rk-carregando { text-align: center; }
+
+/* ---------- lasca e trono */
+.rk-lasca { width: 1.25rem; height: 1.25rem; flex: none; overflow: visible; }
+.rk-lasca-corpo { fill: color-mix(in srgb, var(--ouro) 30%, var(--papel)); stroke: var(--ouro-texto); stroke-width: 1.2; stroke-linejoin: round; }
+.rk-lasca-faceta { stroke: var(--ouro-texto); stroke-width: 0.7; opacity: 0.6; }
+.rk-lasca-racha { fill: none; stroke: var(--carmim); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.rk-lasca-acesa .rk-lasca-corpo { fill: var(--ouro); }
+.rk-lasca-apagada .rk-lasca-corpo { fill: color-mix(in srgb, var(--tinta) 8%, var(--papel)); stroke: var(--sepia-claro); }
+.rk-lasca-apagada .rk-lasca-faceta { stroke: var(--sepia-claro); }
+.rk-lasca-marca { width: 2.25rem; height: 2.25rem; }
+.rk-lasca-media { width: 2.5rem; height: 2.5rem; }
+.rk-lasca-grande { width: 3.5rem; height: 3.5rem; }
+.rk-trono { width: 1.25rem; height: 1.25rem; flex: none; fill: none; stroke: var(--sepia); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.rk-trono-pequeno { width: 1rem; height: 1rem; stroke: var(--ouro-texto); }
+.rk-trono-medio { width: 2.5rem; height: 2.5rem; stroke: var(--ouro-texto); }
+.rk-trono-grande { width: 3.5rem; height: 3.5rem; stroke: var(--ouro-texto); }
+
+/* ---------- temporada */
+.rk-temporada { display: flex; align-items: center; gap: var(--espaco); }
+.rk-temporada h2 { font: 400 var(--fs-2xl, 1.5rem)/1.1 var(--titulo); }
+.rk-temporada-nota { margin: 0.1rem 0 0; color: var(--tinta-suave); font: italic var(--fs-base)/1.3 var(--titulo-italico); }
+
+/* ---------- carrossel das ligas */
+.rk-ligas { min-width: 0; }
+.rk-liga-carta {
+  display: grid; justify-items: center; align-content: center; gap: 0.35rem; height: 100%; padding: var(--espaco); text-align: center;
+  border: 1px solid var(--filete); border-radius: var(--cartao-raio); background: var(--papel); box-shadow: var(--sombra-cartao);
+}
+.rk-liga-carta h3 { font: 400 var(--fs-xl)/1.15 var(--titulo); }
+.rk-liga-linha { margin: 0; color: var(--tinta-suave); font-size: var(--fs-sm); }
+.rk-liga-trono { border-color: var(--ouro); }
+.rk-liga-selos { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem; }
+.rk-selo {
+  display: inline-flex; align-items: center; min-height: 1.6rem; padding: 0.1rem 0.6rem; border: 1px solid var(--filete);
+  border-radius: 999px; font-size: var(--fs-xs); color: var(--tinta);
+}
+.rk-selo-voce { border-color: var(--carmim); background: var(--carmim); color: var(--carmim-tinta); }
+.rk-cadeiras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.3rem; width: 100%; margin: 0.25rem 0 0; padding: 0; list-style: none; }
+.rk-cadeira { display: flex; align-items: center; gap: 0.35rem; min-width: 0; font-size: var(--fs-sm); text-align: left; }
+.rk-cadeira span { overflow-wrap: anywhere; }
+.rk-cadeira .rk-trono { stroke: var(--ouro-texto); }
+.rk-cadeira-vazia { color: var(--sepia-claro); font-style: italic; }
+.rk-cadeira-vazia .rk-trono { stroke: var(--sepia-claro); stroke-dasharray: 2 2; }
+
+/* ---------- Minha posição */
+.rk-minha {
+  display: grid; gap: 0.5rem; padding: var(--espaco); border: 1px solid var(--ouro); border-radius: var(--cartao-raio);
+  background: color-mix(in srgb, var(--ouro) 7%, var(--papel));
+}
+.rk-minha-topo { display: flex; align-items: center; gap: var(--espaco); }
+.rk-minha-topo h3 { font: 400 var(--fs-xl)/1.15 var(--titulo); }
+.rk-minha-rotulo { margin: 0; color: var(--tinta-suave); font: italic var(--fs-sm)/1.2 var(--titulo-italico); }
+.rk-minha-faltam, .rk-minha-nota, .rk-minha-vazio { margin: 0; font-size: var(--fs-sm); color: var(--tinta-suave); }
+.rk-barra { display: flex; gap: 3px; height: 0.7rem; }
+.rk-barra-gomo { flex: 1; border: 1px solid var(--filete); background: color-mix(in srgb, var(--tinta) 6%, var(--papel)); transform: skewX(-18deg); }
+.rk-barra-cheio { border-color: var(--ouro-texto); background: var(--ouro); }
+.rk-barra-lenda { height: auto; align-items: center; gap: 0.4rem; font: 400 var(--fs-xl)/1 var(--titulo); }
+.rk-minha-numeros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--espaco-grupo); margin: 0; }
+.rk-minha-numeros > div { min-width: 0; }
+.rk-minha-numeros dt { color: var(--tinta-suave); font-size: var(--fs-xs); }
+.rk-minha-numeros dd { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; margin: 0; font: 400 var(--fs-lg)/1.2 var(--titulo); }
+.rk-minha-numeros dd small { flex-basis: 100%; font: var(--fs-xs)/1.2 var(--texto); color: var(--tinta-suave); }
+.rk-escudos { display: inline-flex; gap: 2px; }
+.rk-escudo { width: 1.25rem; height: 1.25rem; fill: none; stroke: var(--sepia-claro); stroke-width: 1.6; stroke-linejoin: round; }
+.rk-escudo-cheio { fill: color-mix(in srgb, var(--ouro) 55%, var(--papel)); stroke: var(--ouro-texto); }
+.rk-ultimas { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+.rk-ultimas .rk-lasca { width: 1.6rem; height: 1.6rem; }
+.rk-ultimas-vazio { font-size: var(--fs-sm); color: var(--tinta-suave); }
+
+/* ---------- abas (3×2 no celular, uma linha no computador) e recortes */
+.rk-abas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--espaco-grupo); }
+.gravura .rk-abas [role="tab"], .gravura .rk-pilula {
+  min-height: var(--toque); margin: 0; padding: 0.3rem 0.6rem; border: 1px solid var(--filete); border-radius: 999px;
+  background: var(--papel); color: var(--tinta); font: 400 var(--fs-base)/1.1 var(--texto); box-shadow: none; cursor: pointer;
+}
+.gravura .rk-abas [role="tab"][aria-selected="true"], .gravura .rk-pilula[aria-pressed="true"] { border-color: var(--carmim); background: var(--carmim); color: var(--carmim-tinta); }
+.rk-abas [role="tab"]:focus-visible, .rk-pilula:focus-visible, .rk-linha-botao:focus-visible, .rk-placa:focus-visible, .rk-opcao:focus-visible {
+  outline: 3px solid var(--foco); outline-offset: 2px;
+}
+.rk-recortes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--espaco-grupo); }
+.gravura .rk-recortes .rk-pilula { padding-inline: 0.25rem; font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.rk-folha-opcoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espaco-grupo); }
+.rk-lista-cabeca { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 0.75rem; }
+.rk-lista-cabeca h3 { font: 400 var(--fs-xl)/1.15 var(--titulo); }
+.rk-lista-cabeca p { margin: 0; color: var(--tinta-suave); font-size: var(--fs-sm); }
+
+/* ---------- lista */
+.rk-lista { display: grid; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
+.gravura .rk-linha-botao {
+  display: grid; grid-template-columns: 2.4rem 2.5rem minmax(0, 1fr) minmax(0, 6.5rem); align-items: center; gap: 0.5rem;
+  width: 100%; min-height: 3.5rem; margin: 0; padding: 0.35rem 0.5rem; border: 1px solid color-mix(in srgb, var(--filete) 55%, transparent);
+  border-radius: var(--cartao-raio); background: var(--papel); color: var(--tinta); text-align: left; font: inherit; box-shadow: none; cursor: pointer;
+}
+.gravura .rk-linha-voce .rk-linha-botao { border: 2px solid var(--carmim); background: color-mix(in srgb, var(--carmim) 8%, var(--papel)); }
+.rk-pos { display: grid; justify-items: center; gap: 0.1rem; }
+.rk-pos-num { display: grid; place-items: center; font: 400 var(--fs-lg)/1 var(--titulo); }
+.rk-pos-num > * { grid-area: 1 / 1; }
+.rk-lasca-pos { width: 1.9rem; height: 1.9rem; }
+.rk-top-1 .rk-lasca-pos .rk-lasca-corpo { fill: #d9b44a; stroke: #7a5b12; }
+.rk-top-2 .rk-lasca-pos .rk-lasca-corpo { fill: #c9c6bd; stroke: #5d5a52; }
+.rk-top-3 .rk-lasca-pos .rk-lasca-corpo { fill: #c98a55; stroke: #6b3f1c; }
+.rk-top-1 .rk-pos-num span, .rk-top-2 .rk-pos-num span, .rk-top-3 .rk-pos-num span { color: #2b1d12; font-size: var(--fs-md); }
+.rk-var { font-size: var(--fs-xs); text-align: center; white-space: nowrap; }
+.rk-var-sobe { color: var(--rank-d); }
+.rk-var-desce { color: var(--carmim); }
+.rk-var-zero { color: var(--sepia-claro); }
+.rk-var-novo { color: var(--ouro-texto); font-style: italic; }
+.rk-nome { display: grid; min-width: 0; }
+.rk-nome strong { font-weight: 600; overflow-wrap: anywhere; line-height: 1.2; }
+.rk-nome small { color: var(--tinta-suave); font-size: var(--fs-xs); overflow-wrap: anywhere; line-height: 1.2; }
+.rk-valor { display: inline-flex; align-items: center; justify-content: flex-end; gap: 0.25rem; text-align: right; font-size: var(--fs-sm); line-height: 1.2; overflow-wrap: anywhere; }
+.rk-vazio { display: grid; justify-items: center; gap: 0.4rem; padding: 1.5rem var(--espaco); text-align: center; color: var(--tinta-suave); }
+.rk-vazio .rk-lasca { width: 2.5rem; height: 2.5rem; }
+.rk-vazio p { margin: 0; }
+
+/* A minha linha, presa no pé quando está fora da tela (acima da barra de abas no celular). */
+.rk-ancora { position: sticky; bottom: var(--espaco); z-index: 5; padding-top: 0.25rem; }
+.rk-ancora[hidden] { display: none; }
+.rk-ancora .rk-linha-botao { box-shadow: 0 -0.3rem 1rem rgb(0 0 0 / 22%); }
+
+/* ---------- avatar com moldura */
+.rk-avatar { width: 2.5rem; height: 2.5rem; border-radius: 50%; box-shadow: 0 0 0 2px var(--filete); }
+.rk-avatar[data-moldura="ouro"], .rk-avatar[data-moldura="lenda"] { box-shadow: 0 0 0 2px var(--ouro), 0 0 0 4px color-mix(in srgb, var(--ouro) 35%, transparent); }
+.rk-avatar[data-moldura="carmim"] { box-shadow: 0 0 0 2px var(--carmim); }
+.rk-avatar[data-moldura="fenda"] { box-shadow: 0 0 0 2px var(--rank-c), 0 0 0 4px color-mix(in srgb, var(--rank-c) 30%, transparent); }
+.rk-avatar[data-moldura="mesa"] { box-shadow: 0 0 0 2px var(--rank-b), 0 0 0 4px color-mix(in srgb, var(--rank-b) 30%, transparent); }
+
+/* ---------- perfil público (na folha que sobe de baixo) */
+.rk-perfil-cartao { display: grid; gap: 0.5rem; }
+.rk-perfil-topo { position: relative; padding-bottom: 1.6rem; }
+.rk-banner {
+  display: grid; place-items: center end; height: 5.5rem; padding-inline: var(--espaco); border-radius: var(--cartao-raio);
+  border: 1px solid var(--filete); background: linear-gradient(135deg, color-mix(in srgb, var(--ouro) 28%, var(--papel)), var(--papel-fundo));
+  overflow: hidden;
+}
+.rk-banner-marca { width: 4rem; height: 4rem; opacity: 0.85; }
+.rk-banner[data-banner="trono"] { background: linear-gradient(135deg, color-mix(in srgb, var(--ouro) 50%, var(--papel)), color-mix(in srgb, var(--tinta) 20%, var(--papel))); }
+.rk-banner[data-banner="arremate"] { background: linear-gradient(135deg, color-mix(in srgb, var(--carmim) 35%, var(--papel)), var(--papel-fundo)); }
+.rk-banner[data-banner="mundo_aquarela"] { background: linear-gradient(135deg, color-mix(in srgb, #3f7ab0 35%, var(--papel)), color-mix(in srgb, #c25a8a 25%, var(--papel))); }
+.rk-banner[data-banner="mundo_metronomo"] { background: linear-gradient(135deg, color-mix(in srgb, #8a7a5a 40%, var(--papel)), var(--papel-fundo)); }
+.rk-banner[data-banner="mundo_cinzario"] { background: linear-gradient(135deg, color-mix(in srgb, #5d5a55 40%, var(--papel)), var(--papel-fundo)); }
+.rk-banner[data-banner="mundo_avesso"] { background: linear-gradient(135deg, color-mix(in srgb, var(--mitico) 35%, var(--papel)), var(--papel-fundo)); }
+.rk-banner[data-banner="mundo_rasgo"] { background: linear-gradient(135deg, color-mix(in srgb, #9b1b2a 35%, var(--papel)), color-mix(in srgb, #2b1d12 25%, var(--papel))); }
+.rk-perfil-topo .rk-avatar { position: absolute; left: var(--espaco); bottom: 0; width: 3.5rem; height: 3.5rem; background: var(--papel); }
+.rk-perfil-nome p { margin: 0; }
+.rk-perfil-usuario { font: 400 var(--fs-xl)/1.15 var(--titulo); }
+.rk-perfil-titulos { font: italic var(--fs-base)/1.3 var(--titulo-italico); color: var(--ouro-texto); }
+.rk-perfil-heroi { color: var(--tinta-suave); font-size: var(--fs-sm); }
+.rk-amizade { display: flex; flex-wrap: wrap; gap: var(--espaco-grupo); margin-top: var(--espaco); }
+.rk-amizade > * { flex: 1 1 9rem; }
+.rk-vitrine-abrir { width: 100%; margin-top: var(--espaco); }
+.rk-perfil-secao { display: grid; gap: 0.45rem; margin-top: var(--espaco); padding-top: var(--espaco); border-top: 1px solid color-mix(in srgb, var(--filete) 50%, transparent); }
+.rk-perfil-secao h3 { font: 400 var(--fs-lg)/1.15 var(--titulo); margin: 0; }
+.rk-perfil-liga { display: grid; gap: 0.35rem; }
+.rk-perfil-liga-nome { margin: 0; font: 400 var(--fs-lg)/1.2 var(--titulo); }
+/* 5 placas: 3 em cima e 2 embaixo, simétricas, no celular; uma linha de 5 no computador. */
+.rk-placas { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--espaco-grupo); }
+.rk-placas > * { grid-column: span 2; }
+.rk-placas > :nth-child(n+4) { grid-column: span 3; }
+.gravura .rk-placa {
+  display: grid; gap: 0.1rem; justify-items: center; min-height: var(--toque); margin: 0; padding: 0.4rem; border: 1px solid var(--filete);
+  border-radius: var(--cartao-raio); background: var(--papel); color: var(--tinta); font: inherit; box-shadow: none; cursor: pointer;
+}
+.rk-placa-nome { font-size: var(--fs-xs); color: var(--tinta-suave); }
+.rk-placa strong { font: 400 var(--fs-lg)/1 var(--titulo); }
+.rk-destaques { display: grid; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
+.rk-destaque { display: flex; align-items: center; gap: 0.5rem; }
+.rk-exibidos { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); gap: var(--espaco-grupo); }
+.rk-exibido, .rk-dado { display: grid; justify-items: center; gap: 0.25rem; margin: 0; text-align: center; font-size: var(--fs-xs); }
+.rk-exibido figcaption, .rk-dado figcaption { overflow-wrap: anywhere; }
+.rk-dado svg { width: 3.5rem; height: 3.5rem; }
+.rk-dado-corpo { fill: color-mix(in srgb, var(--sepia) 25%, var(--papel)); stroke: var(--tinta); stroke-width: 1.2; stroke-linejoin: round; }
+.rk-dado-aresta { fill: none; stroke: var(--tinta); stroke-width: 0.7; opacity: 0.55; }
+.rk-dado-num { fill: var(--tinta); font: 400 7px var(--titulo); }
+.rk-herois { display: grid; gap: 0.3rem; margin: 0; padding: 0; list-style: none; }
+.rk-herois li { display: grid; }
+.rk-herois span, .rk-vd { color: var(--tinta-suave); font-size: var(--fs-sm); margin: 0; }
+
+/* ---------- Minha vitrine */
+.rk-vitrine-previa { position: sticky; top: 0; z-index: 1; padding-bottom: var(--espaco); background: var(--papel); border-bottom: 1px solid color-mix(in srgb, var(--filete) 50%, transparent); }
+.rk-vitrine-previa .rk-banner { height: 3.5rem; }
+.rk-vitrine-previa .rk-perfil-topo { padding-bottom: 1.2rem; }
+.rk-vitrine-previa .rk-perfil-topo .rk-avatar { width: 2.75rem; height: 2.75rem; }
+.rk-vitrine-previa .rk-banner-marca { width: 2.75rem; height: 2.75rem; }
+.rk-vitrine-bloco { display: grid; gap: 0.4rem; margin-top: var(--espaco); }
+.rk-vitrine-bloco h3 { margin: 0; font: 400 var(--fs-lg)/1.15 var(--titulo); }
+.rk-opcoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espaco-grupo); }
+.gravura .rk-opcao {
+  display: grid; gap: 0.15rem; align-content: center; min-height: var(--toque); margin: 0; padding: 0.4rem 0.6rem; border: 1px solid var(--filete);
+  border-radius: var(--cartao-raio); background: var(--papel); color: var(--tinta); text-align: left; font: inherit; box-shadow: none; cursor: pointer;
+}
+.gravura .rk-opcao[aria-pressed="true"] { border: 2px solid var(--carmim); background: color-mix(in srgb, var(--carmim) 9%, var(--papel)); }
+.rk-opcao-nome { overflow-wrap: anywhere; line-height: 1.2; }
+.gravura .rk-opcao-bloqueada { cursor: default; border-style: dashed; background: color-mix(in srgb, var(--tinta) 7%, var(--papel)); color: var(--tinta-suave); }
+.rk-opcao-bloqueada .rk-opcao-nome { filter: blur(0.6px); opacity: 0.7; }
+.rk-opcao-condicao { font-size: var(--fs-xs); line-height: 1.2; }
+.rk-vitrine-erro { margin: var(--espaco) 0 0; color: var(--carmim); }
+.rk-vitrine-erro:empty { display: none; }
+.rk-vitrine-rodape { position: sticky; bottom: 0; margin-top: var(--espaco); padding-top: var(--espaco-grupo); background: var(--papel); }
+.rk-vitrine-salvar { width: 100%; }
+
+/* ---------- pontos de entrada fora do painel (Duelos, hub, saguão) */
+.rk-pilula-hub { display: inline-flex; align-items: center; gap: 0.35rem; min-height: var(--toque); }
+
+/* ---------- computador: liga à esquerda, lista à direita; abas numa linha */
+@media (min-width: 64rem) {
+  /* Temporada e ligas em cima, de ponta a ponta; embaixo, Minha posição (presa) à esquerda e a lista à direita. */
+  .rk { grid-template-columns: minmax(18rem, 24rem) minmax(0, 1fr); align-items: start; gap: 1.25rem 1.5rem; }
+  .rk-coluna-liga { display: contents; }
+  .rk-temporada, .rk-ligas { grid-column: 1 / -1; }
+  .rk-minha { grid-column: 1; grid-row: 3; position: sticky; top: 4rem; }
+  .rk-area-lista { grid-column: 2; grid-row: 3; }
+  #lobby .rk-ligas .carrossel[data-grade] .carrossel-trilho { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.6rem; }
+  #lobby .rk-ligas .carrossel[data-grade] .carrossel-item:last-child { grid-column: span 2; }
+  .rk-ligas .rk-liga-carta { align-content: start; padding: 0.6rem 0.5rem; }
+  .rk-ligas .rk-liga-carta h3 { font-size: var(--fs-lg); }
+  .rk-ligas .rk-lasca-grande, .rk-ligas .rk-trono-grande { width: 2.5rem; height: 2.5rem; }
+  .rk-ligas .rk-liga-linha { font-size: var(--fs-xs); }
+  .rk-abas { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .rk-recortes { display: flex; flex-wrap: wrap; }
+  .gravura .rk-recortes .rk-pilula { padding-inline: 0.9rem; }
+  .gravura .rk-linha-botao { grid-template-columns: 2.6rem 2.5rem minmax(0, 1fr) minmax(0, 12rem); }
+  .rk-ancora { bottom: 0.5rem; }
+  .rk-opcoes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 30rem) {
+  .rk-placas { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .rk-placas > *, .rk-placas > :nth-child(n+4) { grid-column: auto; }
+}
+@media (max-width: 40rem) {
+  /* A barra de abas do lobby fica fixa embaixo: a âncora mora logo acima dela. */
+  .rk-ancora { bottom: calc(4.4rem + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rk * { transition: none !important; animation: none !important; }
+}
+.gravura .rk-linha-botao:hover, .gravura .rk-placa:hover, .gravura .rk-opcao:not(:disabled):hover { background: color-mix(in srgb, var(--tinta) 5%, var(--papel)); }
+.gravura .rk-linha-voce .rk-linha-botao:hover { background: color-mix(in srgb, var(--carmim) 12%, var(--papel)); }
+.gravura .rk-opcao:disabled { opacity: 1; }
+.gravura .rk-amizade > button, .gravura .rk-vitrine-abrir, .gravura .rk-vitrine-salvar { margin: 0; }
