@@ -128,3 +128,31 @@ Vitória no rank S, antes e depois:
 | exorcista | 38% | 30% | 10% | 10% |
 
 A régua mede uma luta só, então a Fúria pelo SRD não aparece nela: o efeito é ao longo das lutas de uma missão. Ficam para depois: Furioso e Espadachim ainda acima de 65% na arena, Sentinela em 71%, Exorcista com 10% no motor no S, e o Cozinheiro no S, que não morre no motor mas bate no limite de 15 rodadas com 37% da vida.
+
+## Fase 4: todas as classes na faixa
+
+Mudanças em `docs/regras.md` ("Fase 4 do balanceamento"). Busca automática dos marcos e números por classe e rank, depois simplificada em regras do motor, e uma segunda rodada para o que tinha ficado de fora (Furioso no C, Espadachim no A, Exorcista no C).
+
+Arena (vitória contra as outras 14 classes, meta 35% a 65%):
+
+| Classe | E | D | C | B | A | S |
+|---|---|---|---|---|---|---|
+| espadachim | 47% | 47% | 48% | 37% | 65% | 48% |
+| furioso | 43% | 46% | 62% | 50% | 45% | 45% |
+| punho_de_aura | 49% | 44% | 39% | 45% | 49% | 57% |
+| sombra | 53% | 57% | 39% | 42% | 52% | 55% |
+| cacador | 50% | 46% | 50% | 39% | 38% | 51% |
+| sentinela | 59% | 57% | 52% | 46% | 40% | 56% |
+| exorcista | 49% | 48% | 49% | 53% | 59% | 47% |
+| grimorista | 48% | 46% | 52% | 50% | 45% | 38% |
+| alquimista | 58% | 60% | 62% | 62% | 62% | 57% |
+| desperto | 49% | 53% | 51% | 56% | 53% | 42% |
+| invocador | 47% | 48% | 45% | 50% | 48% | 42% |
+| devoto | 50% | 52% | 53% | 58% | 56% | 46% |
+| idolo | 55% | 53% | 55% | 61% | 55% | 51% |
+| cozinheiro_de_batalha | 43% | 40% | 44% | 46% | 54% | 63% |
+| artifice | 58% | 59% | 50% | 45% | 39% | 58% |
+
+Todas as 90 combinações de classe e rank dentro da faixa (antes 24 fora). Entre as raças, ficam fora o Rochoso no A (71%) e no S (67%) e o Oni no E (66%), como antes desta fase: o teste de raça é um espelho de Espadachim contra Espadachim humano, e a Robustez do Rochoso (+1 PV por nível, SRD) pesa muito nesse espelho.
+
+Missões no rank S (vitória contra o inimigo típico): todas as classes 60% ou mais (antes de 7% a 100%). O Furioso segue em 100% porque a régua mede uma luta só; os usos da Fúria limitam ele ao longo da missão.

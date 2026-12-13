@@ -9,7 +9,7 @@ Padrão do ícone: ART-BIBLE §14 (gravura em tinta sobre alfa, sem fundo, WebP 
 
 - **Gravura própria (3):** Centelha, Raio de Gelo, Vida Falsa.
 - **Pergaminho do site (30):** cada uma usa a gravura do seu pergaminho, com um selo de cera diferente. Servem, mas o ideal é um ícone do efeito.
-- **Sem arte (56):** usam um glifo provisório próprio (traço SVG em `static/tecnicas.js`, `GLIFOS`), um por técnica. Não é arte final.
+- **Sem arte (60):** usam um glifo provisório próprio (traço SVG em `static/tecnicas.js`, `GLIFOS`), um por técnica. Não é arte final.
 
 ## Precisam de ícone gravado
 
@@ -71,6 +71,10 @@ Padrão do ícone: ART-BIBLE §14 (gravura em tinta sobre alfa, sem fundo, WebP 
 | Rajada de Energia | `energia_rajada` | Qualquer Via | Ataque (espadas) | `rajada` | três setas de energia |
 | Barreira de Energia | `energia_barreira` | Qualquer Via | Suporte (copas) | `barreira` | domo hexagonal |
 | Torrente de Energia | `energia_torrente` | Qualquer Via | Ataque (espadas) | `torrente` | jato largo de energia |
+| Estilhaço de Cristal | `trans_estilhaco_cristal` | Transmutação | Ataque (espadas) | `cristal` | estilhaço de cristal |
+| Mão do Ressentimento | `rancor_mao_ressentimento` | Rancor | Ataque (espadas) | `mao_sombra` | mão de sombra apertando |
+| Lança da Aurora | `fe_lanca_aurora` | Fé | Ataque (espadas) | `aurora` | sol nascendo no horizonte |
+| Sol Julgador | `fe_sol_julgador` | Fé | Ataque (espadas) | `sol_julgador` | sol com a cruz do juízo |
 
 ## Pergaminhos que ganhariam um ícone do efeito
 
