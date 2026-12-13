@@ -978,7 +978,7 @@ LEVEL_ONE_MARKS = {
     ],
     "furioso": [
         {"id": "furia", "nome": "Fúria",
-         "descricao": "Fúria de combate: 2 usos no nível 1, 1 recupera no descanso curto."},
+         "descricao": "Fúria de combate: dura a luta; 2 usos no nível 1, 1 volta no descanso curto."},
         {"id": "defesa_sem_armadura", "nome": "Defesa sem Armadura",
          "descricao": "Sem armadura, a CA considera Agilidade e Vigor."},
         {"id": "maestria", "nome": "Maestria de Arma",
@@ -1059,7 +1059,7 @@ LEVEL_ONE_MARKS = {
         {"id": "cozinha_de_batalha", "nome": "Cozinha de Batalha",
          "descricao": "Porções e temperos preparados em descanso."},
         {"id": "golpe_de_utensilio", "nome": "Golpe de Utensílio",
-         "descricao": "Golpe corpo a corpo com utensílios de cozinha."},
+         "descricao": "Golpe com utensílios de cozinha; +1d6 por turno do nível 5."},
     ],
     "artifice": [
         {"id": "engenhos", "nome": "Engenhos", "pendente": True,

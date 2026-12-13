@@ -647,8 +647,8 @@ Pelo plano de progressão, cada classe ganha um marco no nível 5 e outro no 9 (
 
 | Classe | Nível 5 | Nível 9 |
 |---|---|---|
-| Espadachim | **Postura de Duelo**: +1 nos ataques com arma. | **Corte Decisivo**: +2 no dano de cada acerto com arma. |
-| Furioso | **Couro Calejado**: +1 na CA. | **Golpe Brutal**: Crítico com arma no 19 ou 20. |
+| Espadachim | **Postura de Duelo**: +1 nos ataques com arma. | **Leitura de Duelo**: +2 em Intuição e Atletismo. |
+| Furioso | **Couro Calejado**: +1 na CA. | **Instinto da Fera**: +2 em Percepção e Sobrevivência. |
 | Punho de Aura | **Corpo Treinado**: +1 em todas as salvaguardas. | **Punho Certeiro**: +1 nos ataques com arma ou desarmado. |
 | Sombra | **Passos Leves**: +2 em Furtividade e Acrobacia. | **Lâmina Paciente**: Crítico com arma no 19 ou 20. |
 | Caçador | **Mira Firme**: +1 nos ataques com arma. | **Rastro Frio**: +2 em Sobrevivência e Percepção. |
@@ -662,6 +662,16 @@ Pelo plano de progressão, cada classe ganha um marco no nível 5 e outro no 9 (
 | Ídolo | **Voz Que Comanda**: +1 na CD das técnicas. | **Palco Aberto**: +2 em Persuasão, Atuação e Enganação. |
 | Cozinheiro de Batalha | **Tempero Certo**: +2 na cura das técnicas de cura. | **Panela Pesada**: +2 no dano de cada acerto com arma. |
 | Artífice | **Ferramenta Ajustada**: +1 nos ataques com arma. | **Blindagem de Oficina**: +1 na CA. |
+
+## Ajuste fino do balanceamento (fase 3)
+
+Medido pelas duas réguas (`scripts/balanceamento.py` e `scripts/balanceamento_motor.py`, veja `docs/balanceamento-motor.md`):
+
+- **Técnicas sem Via** usam um atributo mental: o da classe, quando ele é mental (Desperto e Ídolo usam Essência); senão, o maior entre Percepção, Intelecto e Essência. Antes era sempre Intelecto.
+- **Olho na Brecha** (Sombra, nível 3+): sem vantagem nem aliado perto, o golpe oculto ainda entra no primeiro acerto do turno, com metade dos dados (arredondada para cima). Com vantagem ou aliado perto, entra inteiro.
+- **Golpe Temperado** (Cozinheiro de Batalha): o primeiro acerto do turno leva +1d6 no nível 5, e mais 1d6 no 9, no 13 e no 17.
+- **Marco do nível 9** do Espadachim e do Furioso virou perícia (tabela acima): os dois já eram os mais fortes nas duas réguas.
+- **Fúria** (SRD 5.2): dura a luta e passa quando não há inimigo de pé no fim da ação. Tem 2 usos no nível 1, 3 no 3, 4 no 6, 5 no 12 e 6 no 17. Os usos voltam no descanso longo, e o descanso curto devolve 1. Em missão, os usos valem a missão inteira.
 
 ## Fase C9: Referências Fase 4 (maestrias, dados de vida e luz)
 

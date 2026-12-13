@@ -538,8 +538,16 @@ def _short_rest(character, world, sheet, mode, folded: str = "") -> dict:
             _sync_pe(world, sheet, pe + regain)
             world["recuperacaoArcanaUsos"] = used + 1
             world["recuperacaoArcana"] = True
+    furia = ""
+    if sheet.get("classeId") == "furioso":
+        # Fúria (SRD 5.2): o descanso curto devolve 1 uso.
+        caixa = world.get("usos") or {}
+        registro = caixa.get("hab:furia") or {}
+        if int(registro.get("usados") or 0) > 0:
+            registro["usados"] = int(registro["usados"]) - 1
+            furia = " Recupera 1 uso de Fúria."
     gasto = f" com {spent} dado{'s' if spent != 1 else ''} de vida (d{sides} + Vigor cada; restam {world['dadosVida']})" if spent else ""
-    linha = f"Descanso curto{gasto}. Recupera {healed} PV. Vida {world['vida']}/{world['vidaMax']}. PE {world.get('pe', 0)}/{pe_max}."
+    linha = f"Descanso curto{gasto}. Recupera {healed} PV. Vida {world['vida']}/{world['vidaMax']}. PE {world.get('pe', 0)}/{pe_max}.{furia}"
     return {"linhas": [linha], "rolagem": None, "mundo": world, "sheet": sheet}
 
 

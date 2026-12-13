@@ -143,6 +143,28 @@ def test_furia_e_ataque_na_mesma_mensagem():
     assert turno.usado(res["mundo"], "bonus") and turno.usado(res["mundo"], "acao")
 
 
+def test_furia_tem_usos_por_descanso_longo_e_passa_com_a_luta():
+    from app.engine.acao_fontes import usos_de_furia
+
+    assert [usos_de_furia(n) for n in (1, 3, 6, 12, 17, 20)] == [2, 3, 4, 5, 6, 6]
+    sheet = ensure_level_one_marks(blank_sheet("furioso", ATTRS))
+    heroi = Character("c", "u", "Bru", "Porto", "furioso", "", dict(ATTRS), sheet)
+    world = _mundo()
+    for _ in range(2):
+        res = _turno(heroi, world, "Entro em fúria", NADA)
+        assert "Fúria ativada" in _texto(res)
+        world = res["mundo"]
+        world.pop("furiaAtiva", None)  # como se a luta anterior tivesse acabado
+        world["turno"] = {}
+    res = _turno(heroi, world, "Entro em fúria", NADA)
+    assert "os usos acabaram" in _texto(res) and not res["mundo"].get("furiaAtiva")
+    # Sem inimigo de pé no fim da ação, a fúria passa.
+    calmo = {**_mundo(), "inimigos": []}
+    calmo.pop("combate", None)
+    res = _turno(heroi, {**calmo, "furiaAtiva": True}, "Olho em volta", NADA)
+    assert not res["mundo"].get("furiaAtiva") and "A fúria passa" in _texto(res)
+
+
 def test_presa_marcada_respeita_a_acao_bonus_ja_gasta():
     world = _mundo()
     turno.gastar(world, "bonus", "Fúria")
