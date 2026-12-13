@@ -75,3 +75,31 @@ def test_fontes_do_google_fora_do_head():
         assert "/static/tema.js" in html and 'rel="preconnect" href="https://fonts.gstatic.com"' in html, pagina
     tema = (RAIZ / "static" / "tema.js").read_text(encoding="utf-8")
     assert "family=EB+Garamond" in tema and "display=swap" in tema and "document.head.appendChild(fontes)" in tema
+
+
+def test_arena_usa_o_golpe_principal_de_cada_classe():
+    """Balanceamento, fase 2: técnica, fúria, golpe oculto e marcos entram na luta rápida."""
+    from app.engine.duel import _cast, _tecnica_pagavel, _vale_esconder
+    from app.engine.rng import roller
+
+    grim = make_profile("grimorista", bal.atributos("grimorista"), 9, nome="g")
+    assert grim["tecnicas"] and grim["pe"] > 0
+    tecnica = _tecnica_pagavel(grim)
+    assert tecnica and tecnica["dados"] >= 5  # círculo 3 ou mais no nível 9
+    alvo = make_profile("sentinela", bal.atributos("sentinela"), 9, nome="s")
+    pe_antes = grim["pe"]
+    linha = _cast(roller("t|cast"), grim, alvo, tecnica, False)
+    assert tecnica["nome"] in linha and grim["pe"] == pe_antes - tecnica["custo"]
+    furioso = make_profile("furioso", bal.atributos("furioso"), 9, nome="f")
+    assert furioso["furia"] and furioso["danoExtra"] >= 3  # fúria +3 no nível 9
+    assert furioso["criticoMin"] == 19  # marco Golpe Brutal
+    sombra = make_profile("sombra", bal.atributos("sombra"), 9, nome="o")
+    assert sombra["golpeOculto"] == 5
+    assert _vale_esconder({**sombra, "tecnicas": []})  # sem técnica melhor, esconder e golpear rende mais
+    assert not _vale_esconder({**sombra, "tecnicas": [], "escondido": True})
+    esp = make_profile("espadachim", bal.atributos("espadachim"), 5, nome="e")
+    esp4 = make_profile("espadachim", bal.atributos("espadachim"), 4, nome="e")
+    assert esp["ataque"] >= esp4["ataque"] + 1  # proficiência e marco Postura de Duelo
+    assert make_profile("espadachim", bal.atributos("espadachim"), 9, nome="e")["danoExtra"] == 2
+    r = fight(grim, alvo, "t|2")
+    assert any("✨ g:" in linha for linha in r["linhas"])
