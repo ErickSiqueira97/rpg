@@ -103,7 +103,7 @@ async def test_modelo_ausente_baixa_em_segundo_plano(tmp_path, monkeypatch):
 
     monkeypatch.setattr(Vozes, "_baixar", baixar_falso)
     monkeypatch.setattr(voz_servidor, "instalado", lambda motor: True)
-    monkeypatch.setattr(Vozes, "_kokoro_sintetizar", lambda self, texto, voz, vel: (b"mp3-" + texto.encode(), "audio/mpeg"))
+    monkeypatch.setattr(Vozes, "_kokoro_sintetizar", lambda self, texto, voz, vel, tom=1.0: (b"mp3-" + texto.encode(), "audio/mpeg"))
     v = _vozes(tmp_path)
     with pytest.raises(VozErro) as erro:
         await v.falar("u", "kokoro", "pf_dora", "Oi.")

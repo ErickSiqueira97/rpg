@@ -12,7 +12,8 @@ from app.rotas_comum import validar_voz
 from tests.test_feedback_jogadores import _cliente, _entrar
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
-PADRAO = {"ligada": False, "voz": "", "velocidade": 1.0, "tom": 1.0, "fonte": "navegador", "vozServidor": ""}
+PADRAO = {"ligada": False, "voz": "", "velocidade": 1.0, "tom": 1.0, "fonte": "navegador", "vozServidor": "",
+          "vozFalas": "auto", "dramatizar": True}
 
 
 def test_validar_voz():
@@ -22,7 +23,7 @@ def test_validar_voz():
     assert validar_voz({"ligada": True}) == {**PADRAO, "ligada": True}
     for ruim in (None, "sim", {"ligada": "sim"}, {"velocidade": 2}, {"velocidade": 0.5}, {"tom": 1.6},
                  {"tom": True}, {"voz": 3}, {"voz": "x" * 121}, {"outra": 1}, {"fonte": "eleven"},
-                 {"vozServidor": 3}):
+                 {"vozServidor": 3}, {"vozFalas": 3}, {"vozFalas": "x" * 61}, {"dramatizar": "sim"}):
         assert validar_voz(ruim) is None, ruim
 
 
@@ -33,7 +34,7 @@ async def test_voz_fica_no_perfil(tmp_path):
         headers = await _entrar(client)
         assert (await client.get("/api/eu", headers=headers)).json()["preferencias"]["voz"] == PADRAO
         voz = {"ligada": True, "voz": "Google português do Brasil", "velocidade": 1.1, "tom": 0.8,
-               "fonte": "edge", "vozServidor": "pt-BR-FranciscaNeural"}
+               "fonte": "edge", "vozServidor": "pt-BR-FranciscaNeural", "vozFalas": "pt-BR-AntonioNeural", "dramatizar": False}
         salvo = await client.post("/api/eu/preferencias", headers=headers, json={"voz": voz})
         assert salvo.status_code == 200 and salvo.json()["voz"] == voz
         login = await client.post("/api/entrar", json={"usuario": "lia", "senha": "segredo"})
