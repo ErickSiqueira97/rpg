@@ -6,7 +6,7 @@
 (function () {
   var modulo = null;
   function carregar() {
-    modulo = modulo || import("/static/rankings.js?v=4");
+    modulo = modulo || import("/static/rankings.js?v=5");
     return modulo;
   }
   function falhou(erro) {

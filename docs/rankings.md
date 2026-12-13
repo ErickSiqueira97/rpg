@@ -110,3 +110,11 @@ Uma linha por jogador. Nível e Poder mostram o melhor herói da conta naquele c
 - **Minha posição** (sem repetir o carrossel): o seu número grande (15º) com ▲▼, a divisão e o total da temporada; o mini-duelo com quem está logo acima ("Supere wendel por 2 Fragmentos", toque abre o perfil dele) ou "Você lidera a liga"; as últimas 5 em bolinhas V, D e A; escudos; e o botão "Jogar ranqueada", que leva à fila em Duelos. No celular sem emblema (ele já está no cartão).
 - **Vazio**: emblema apagado e "Seja o primeiro da liga" com "Jogar agora" na Liga; nos outros, só o emblema apagado e o recado.
 - **API**: `/api/rankings/eu` traz `rival` (quem está logo acima na Liga, a posição dele e quantos Fragmentos faltam para passar; empate fica com quem chegou antes, por isso +1). As listas dos outros 5 rankings trazem `liga`, `posicaoNome` e `trono` de cada um. O cliente só desenha.
+
+## Foto de perfil e perfil público (Rankings com cara de jogo, Fase 4)
+
+- **Foto de perfil**: primeira seção da Minha vitrine. "Enviar foto" abre um recorte em círculo no próprio navegador (arrastar ou setas para posicionar, zoom de 1 a 3×) e sobe um WEBP de 512×512. Também dá para escolher uma gravura de raça da galeria do jogo ou voltar ao herói principal.
+- **Servidor**: `POST /api/rankings/vitrine/foto` com a imagem (o servidor confere a assinatura PNG/JPG/WEBP, não o Content-Type, e o limite de 2 MB), `{"galeria": "raca:<id>"}` ou `{"remover": true}`. A imagem fica junto dos retratos dos heróis (`retratos/` ao lado do banco, servida por `/api/retratos/<arquivo>`); trocar de foto apaga o envio anterior. Guardada em `prefs.vitrine.foto`. Só visual.
+- **Onde aparece**: nas listas, no pódio, no mini-duelo, no perfil público e na prévia da vitrine (campo `foto` em cada linha, no `rival` e em `vitrine.foto`).
+- **Perfil público**: banner com a arte da liga atravessando, avatar de 72 px com a moldura na cor da liga, título principal em dourado (o secundário menor embaixo) e "Nos outros rankings" em 3 colunas no celular.
+- **Minha vitrine**: cada seção abre e fecha com um toque e mostra o que está escolhido; peças bloqueadas mostram um selo curto ("3/10", "Liga Guardião", "Rank A"); a condição inteira vai no leitor de tela e na dica do mouse. O botão Salvar fica no fim, sem cobrir nada.
