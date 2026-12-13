@@ -197,7 +197,9 @@ def _numeros_da_tecnica(character, sheet: dict, t) -> None:
     """Atributo, CD, bônus de ataque, marcos de classe e tipo de dano."""
     from app import marcos_classe
 
-    ability = t.via["atributo"] if t.via else "intelecto"
+    from app.techniques import atributo_sem_via
+
+    ability = t.via["atributo"] if t.via else atributo_sem_via(sheet, character.attributes)
     if t.tecnica and t.tecnica.get("atributo"):
         ability = t.tecnica["atributo"]
     t.ability = ability

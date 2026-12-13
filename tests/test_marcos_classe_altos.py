@@ -42,7 +42,7 @@ def test_cada_marco_vale_so_a_partir_do_proprio_nivel():
 
 
 def test_critico_pega_o_menor_e_nunca_passa_do_piso():
-    assert critico_minimo({"classeId": "furioso", "nivel": 19}, 20) == (19, "golpe brutal")
+    assert critico_minimo({"classeId": "furioso", "nivel": 19}, 20) == (20, "")
     assert critico_minimo({"classeId": "furioso", "nivel": 20}, 20) == (18, "rugido final")
     assert critico_minimo({"classeId": "sombra", "nivel": 20}, 19) == (18, "silêncio mortal")
     assert critico_minimo({"classeId": "espadachim", "nivel": 20}, 19) == (19, "")  # a subclasse já dava 19

@@ -34,14 +34,14 @@ def _m(nivel: int, nome: str, descricao: str, tipo: str, valor: int, alvos: tupl
 MARCOS_CLASSE: dict[str, list[dict]] = {
     "espadachim": [
         _m(5, "Postura de Duelo", "+1 nos ataques com arma.", "ataque", 1),
-        _m(9, "Corte Decisivo", "+2 no dano de cada acerto com arma.", "dano_arma", 2),
+        _m(9, "Leitura de Duelo", "+2 em Intuição e Atletismo.", "pericia", 2, ("intuicao", "atletismo")),
         _m(11, "Guarda Alta", "+1 na CA.", "ca", 1),
         _m(14, "Fio Afiado", "Crítico com arma no 19 ou 20.", "critico", 19),
         _m(20, "Mestre do Duelo", "+1 nos ataques com arma.", "ataque", 1),
     ],
     "furioso": [
         _m(5, "Couro Calejado", "+1 na CA.", "ca", 1),
-        _m(9, "Golpe Brutal", "Crítico com arma no 19 ou 20.", "critico", 19),
+        _m(9, "Instinto da Fera", "+2 em Percepção e Sobrevivência.", "pericia", 2, ("percepcao", "sobrevivencia")),
         _m(11, "Fúria Que Resiste", "+1 nas salvaguardas de Força e Vigor.", "salvaguarda", 1, ("forca", "vigor")),
         _m(14, "Golpe Esmagador", "+2 no dano de cada acerto com arma.", "dano_arma", 2),
         _m(20, "Rugido Final", "Crítico com arma no 18, 19 ou 20.", "critico", 18),
