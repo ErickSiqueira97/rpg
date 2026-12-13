@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { pipsNovos, textoDoChip, textoDoRival, valorDaLinha } from "../../static/rankings.js";
+import { pipsNovos, recorteQuadrado, textoDoChip, textoDoRival, valorDaLinha } from "../../static/rankings.js";
 
 test("texto do valor de cada ranking", () => {
   assert.equal(valorDaLinha("liga", { posicaoNome: "Guardião das Fendas II", liga: "guardiao", fragmentos: 2 }), "Guardião das Fendas II");
@@ -37,4 +37,12 @@ test("chip curto da liga e o texto do rival", () => {
   assert.equal(textoDoChip({}), "");
   assert.equal(textoDoRival({ usuario: "wendel", faltam: 2 }), "Supere wendel por 2 Fragmentos");
   assert.equal(textoDoRival({ usuario: "wendel", faltam: 1 }), "Supere wendel por 1 Fragmento");
+});
+
+test("recorte em círculo: quadrado central, zoom e deslocamento sem sair da imagem", () => {
+  assert.deepEqual(recorteQuadrado(800, 600, 1, 0, 0), { x: 100, y: 0, lado: 600 });
+  assert.deepEqual(recorteQuadrado(800, 600, 2, 0, 0), { x: 250, y: 150, lado: 300 });
+  assert.deepEqual(recorteQuadrado(800, 600, 2, 1, -1), { x: 500, y: 0, lado: 300 });
+  const fora = recorteQuadrado(800, 600, 2, 9, 9);
+  assert.ok(fora.x + fora.lado <= 800 && fora.y + fora.lado <= 600);
 });

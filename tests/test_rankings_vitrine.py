@@ -21,9 +21,9 @@ async def test_vitrine_comeca_com_o_basico_e_mostra_condicao_sem_preco(painel): 
     assert v["atual"]["banner"]["id"] == "lasca" and v["atual"]["moldura"]["id"] == "simples"
     assert _achar(v["opcoes"], "banners", "lasca")["possui"] is True
     trono = _achar(v["opcoes"], "banners", "trono")
-    assert trono["possui"] is False and trono["condicao"] == "Sente no Trono Vazio numa temporada."
+    assert trono["possui"] is False and trono["condicao"] == "Sente no Trono Vazio numa temporada." and trono["requisito"] == "Trono"
     fenda = _achar(v["opcoes"], "molduras", "fenda")
-    assert fenda["possui"] is False and fenda["condicao"] == "Alcance Guardião das Fendas."
+    assert fenda["possui"] is False and fenda["condicao"] == "Alcance Guardião das Fendas." and fenda["requisito"] == "Liga Guardião"
     for lista in v["opcoes"].values():
         for o in lista:
             assert not {"preco", "diamantes", "runas"} & set(o), o
@@ -126,3 +126,39 @@ async def test_ranqueada_do_perfil_fala_a_lingua_da_liga(painel):  # noqa: F811
     textos = [c["descricao"] for c in jogador["conquistas"] if "ranquead" in c["descricao"]]
     contadas = [t for t in textos if any(ch.isdigit() for ch in t)]
     assert len(contadas) == 3 and all("numa temporada" in t for t in contadas)
+
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
+
+
+@pytest.mark.asyncio
+async def test_foto_de_perfil_upload_galeria_e_remover(painel):  # noqa: F811
+    client, p, _clock, app = painel
+    url = "/api/rankings/vitrine/foto"
+    # O servidor confere a assinatura do arquivo, não o Content-Type.
+    r = await client.post(url, headers={**p["ana"]["h"], "content-type": "image/png"}, content=b"<svg>nao</svg>")
+    assert r.status_code == 400 and r.json()["codigo"] == "foto"
+    r = await client.post(url, headers={**p["ana"]["h"], "content-type": "image/png"}, content=PNG[:8] + b"\x00" * (2 * 1024 * 1024))
+    assert r.status_code == 413
+    r = await client.post(url, headers={**p["ana"]["h"], "content-type": "image/png"}, content=PNG)
+    assert r.status_code == 200, r.text
+    foto = r.json()["atual"]["foto"]
+    assert foto["tipo"] == "upload" and foto["url"].startswith("/api/retratos/") and foto["url"].endswith(".png")
+    arquivo = await client.get(foto["url"])
+    assert arquivo.status_code == 200 and arquivo.content == PNG
+    # Aparece nas listas e no perfil público.
+    nivel = await _get(client, p, "bia", "/api/rankings/nivel")
+    assert next(l for l in nivel["linhas"] if l["usuario"] == "ana")["foto"] == foto
+    assert (await _get(client, p, "bia", "/api/rankings/perfil/ana"))["vitrine"]["foto"] == foto
+    # Trocar pela galeria apaga o upload antigo; id fora da galeria é recusado.
+    r = await client.post(url, headers=p["ana"]["h"], json={"galeria": "raca:nada"})
+    assert r.status_code == 400
+    r = await client.post(url, headers=p["ana"]["h"], json={"galeria": "raca:humano"})
+    assert r.json()["atual"]["foto"] == {"tipo": "galeria", "id": "raca:humano"}
+    assert (await client.get(foto["url"])).status_code == 404
+    # Salvar o resto da vitrine não perde a foto; remover volta ao herói.
+    await _salvar(client, p, "ana", {"banner": "lasca"})
+    assert (await _get(client, p, "ana", "/api/rankings/vitrine"))["atual"]["foto"]["id"] == "raca:humano"
+    r = await client.post(url, headers=p["ana"]["h"], json={"remover": True})
+    assert r.json()["atual"]["foto"] is None
+    assert {o["id"] for o in r.json()["opcoes"]["fotos"]} >= {"neutro", "raca:humano"}

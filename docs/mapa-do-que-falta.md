@@ -147,6 +147,7 @@ Alvo proporcional aos níveis que cada rank cobre (E 1–2, D 3–4, C 5–7, B 
 - [x] 05: Chamado do Poço e traço Sistema (Gustavo #4b). XP pelo rank do herói (10% de um contrato por objetivo), 3 de 8 objetivos sorteados por data + herói, Restauração do Poço no 3/3 (PV, PE e condições; 1 por missão; 7 dias), Sistema com Inspiração no 3/3 e Exaustão só para quem jogou e fez 0/3; HUD, card na aba Técnicas e chip — PR #127.
 - [x] Relato do Wendel (13/12): objetivo narrativo marca quando a pista o responde. O motor reconhece a ação pelas palavras do objetivo da tela (não só do rótulo interno) e, com teste vencido e pista nova, marca o objetivo mesmo sem o narrador mandar o campo — PR #185.
 - [x] Relato do Wendel, parte 2 (13/12): objetivo ligado a NPC com segredo ("Descobrir o que a avó queria de verdade") marca quando a pista do narrador já entrega a verdade (todas as palavras de um termo secreto, com teste vencido); o motor revela o NPC — PR #188.
+- [x] Relato do Wendel, parte 3 (13/12): loop na decisão final da Urna. "Sigo/espero o Joaquim" não leva mais o herói à cena antiga pelo local velho do NPC; o motor aceita, na segunda insistência do narrador, o marco de NPC com segredo (revela o NPC) e o do inimigo que a história contornou; o recado da recusa não manda voltar a cenas antigas; "espalho/sepulto" decidem no desfecho — PR #194.
 
 ### 5j. Plano de melhoria de 11/12 (auditoria do main a21cc7e): Fase 1, um PR por item
 - [x] A: CI verde. O teste das pinturas das sagas pula só As Fendas do Chamado e Os Herdeiros do Inverno Parado, numa lista de pendências explícita (`PINTURAS_PENDENTES` em `tests/test_banners.py`); outro teste falha quando uma delas for pintada, para lembrar de tirar da lista — PR #142.
@@ -206,11 +207,12 @@ Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de re
 - [x] Fase 1: arte dos 7 emblemas das ligas (elmo com asas e gema, cada liga mais imponente; o Trono Vazio coroado, rachado e com o núcleo aceso), gerada com IA (Qwen-Image), acabada com recorte, escala e brilho iguais para todas, aprovada pelo Erick e salva em `static/emblemas/` (512, 256 e 96); já aparece no carrossel das ligas, em "Minha posição" e no perfil público — PR #189.
 - [x] Fase 2: cartão da liga de 180–220 px, pips de Fragmento dourados, escudos, carrossel com setas e pontos, Trono com 10 assentos — PR #190.
 - [x] Fase 3: lista com pódio, "Sua linha" sem cobrir ninguém, "Minha posição" com rival e "Jogar ranqueada", estados vazios — PR #191.
-- [ ] Fase 4: foto de perfil na Minha vitrine, perfil público como vitrine.
-- [ ] Fase 5: paleta única celular/computador, barra inferior e cabeçalho.
+- [x] Fase 4: foto de perfil na Minha vitrine, perfil público como vitrine — PR #192.
+- [x] Fase 5: paleta única celular/computador, barra inferior e cabeçalho — PR #195.
+- [x] Aparência em abas (Visual, Dados e som, Voz) e escolha do estilo dos Rankings, roxo e dourado ou clássico — PR #195.
 
 ### 5q. Pedidos do Erick (13/12): mesas em grupo
-- [x] Aviso de convite para a mesa: o amigo convidado vê um aviso pequeno em qualquer tela do jogo (checa a cada 10 s) com Aceitar, Recusar e "Agora não (5 min)". "Agora não" conta como recusa e ninguém convida a pessoa por 5 min ("não quer jogar agora"); "Recusar" segura o mesmo anfitrião por 5 min ("pode ser convidado daqui a um tempo"). No saguão, quem ainda não abriu o convite aparece como "Convite pendente", com "Convidar de novo" (1 vez por minuto) — PR #193.
+- [x] Aviso de convite para a mesa: o amigo convidado vê um aviso pequeno em qualquer tela do jogo (checa a cada 10 s) com Aceitar, Recusar e "Agora não (5 min)". "Agora não" conta como recusa e ninguém convida a pessoa por 5 min ("não quer jogar agora"); "Recusar" segura o mesmo anfitrião por 5 min ("pode ser convidado daqui a um tempo"). No saguão, quem ainda não abriu o convite aparece como "Convite pendente", com "Convidar de novo" (1 vez por minuto). O desenho do aviso (`convite-mesa-aviso.js` e `convite-mesa.css`) só baixa quando chega o primeiro convite, para a primeira tela ficar abaixo do teto de 275 KB — PR #193.
 
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
 - [x] Fase C1: Bestiário — PR #78:

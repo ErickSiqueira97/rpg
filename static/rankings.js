@@ -51,7 +51,7 @@ const faltam = (n) => (n === 1 ? "falta 1 Fragmento" : "faltam " + n + " Fragmen
 
 function carregarCss() {
   if (document.querySelector('link[data-rankings]')) return;
-  const link = el("link", { rel: "stylesheet", href: "/static/rankings.css?v=4" });
+  const link = el("link", { rel: "stylesheet", href: "/static/rankings.css?v=6" });
   link.dataset.rankings = "";
   document.head.append(link);
 }
@@ -285,10 +285,11 @@ function duelo(eu) {
   const minha = eu.liga;
   const botao = el("button", { type: "button", className: "rk-duelo", ariaLabel: textoDoRival(rival) + ". Ver perfil de " + rival.usuario }, [
     el("span", { className: "rk-duelo-faixa" }, [
-      lado({ nome: (rival.voce && rival.voce.heroi) || "Você", racaId: rival.voce && rival.voce.raca, corpo: rival.voce && rival.voce.corpo },
+      lado({ nome: (rival.voce && rival.voce.heroi) || "Você", racaId: rival.voce && rival.voce.raca, corpo: rival.voce && rival.voce.corpo,
+        retrato: rival.voce && rival.voce.foto },
         rival.voce && rival.voce.moldura, minha.trono ? "trono" : minha.liga, "Você", rival.posicao + 1, "rk-duelo-eu"),
       el("span", { className: "rk-duelo-x", textContent: "vs" }),
-      lado({ nome: rival.heroi || rival.usuario, racaId: rival.raca, corpo: rival.corpo }, rival.moldura, rival.liga, rival.usuario, rival.posicao, "rk-duelo-ele"),
+      lado({ nome: rival.heroi || rival.usuario, racaId: rival.raca, corpo: rival.corpo, retrato: rival.foto }, rival.moldura, rival.liga, rival.usuario, rival.posicao, "rk-duelo-ele"),
     ]),
     el("span", { className: "rk-duelo-texto", textContent: textoDoRival(rival) }),
   ]);
@@ -394,11 +395,14 @@ export function linha(ranking, l) {
   const pos = el("span", { className: "rk-pos" }, [el("span", { className: "rk-pos-num", textContent: String(l.posicao) }), variacao(l)]);
   const nome = el("span", { className: "rk-nome" }, [
     el("strong", { textContent: l.voce ? l.usuario + " (você)" : l.usuario }),
-    l.heroi ? el("small", { textContent: l.heroi + (l.rankGuilda ? " · rank " + l.rankGuilda : "") }) : null,
+    l.heroi || l.rankGuilda ? el("span", { className: "rk-nome-linha2" }, [
+      l.heroi ? el("small", { textContent: l.heroi }) : null,
+      l.rankGuilda ? el("span", { className: "rk-chip-guilda", dataset: { rank: l.rankGuilda }, textContent: "Rank " + l.rankGuilda }) : null,
+    ]) : null,
   ]);
   const valor = el("span", { className: "rk-valor" }, ranking === "liga" ? [chipLiga(l)]
     : [el("span", { className: "rk-valor-num", textContent: valorDaLinha(ranking, l) }), chipLiga(l)]);
-  botao.append(pos, avatar({ nome: l.heroi || l.usuario, racaId: l.raca, corpo: l.corpo }, l.moldura, l.trono ? "trono" : l.liga), nome, valor);
+  botao.append(pos, avatar({ nome: l.heroi || l.usuario, racaId: l.raca, corpo: l.corpo, retrato: l.foto }, l.moldura, l.trono ? "trono" : l.liga), nome, valor);
   botao.addEventListener("click", () => abrirPerfil(l.usuario));
   li.append(botao);
   return li;
@@ -412,7 +416,7 @@ export function podio(ranking, linhas) {
     const ligaId = l.trono ? "trono" : l.liga;
     const b = el("button", { type: "button", className: "rk-podio-botao", ariaLabel: l.posicao + "º, " + l.usuario + ", " + valorDaLinha(ranking, l) + ". Ver perfil" }, [
       el("span", { className: "rk-podio-retrato" }, [
-        avatar({ nome: l.heroi || l.usuario, racaId: l.raca, corpo: l.corpo }, l.moldura, ligaId),
+        avatar({ nome: l.heroi || l.usuario, racaId: l.raca, corpo: l.corpo, retrato: l.foto }, l.moldura, ligaId),
         ligaId ? emblema(ligaId, "pequeno", "rk-podio-emblema") : null,
       ]),
       el("strong", { className: "rk-podio-nome", textContent: l.voce ? "Você" : l.usuario }),
@@ -531,9 +535,11 @@ export async function montar(host) {
 // ------------------------------------------------------------------ perfil público
 const ROTULO_AMIZADE = { "": "Adicionar aos amigos", enviado: "Convite enviado", amigo: "Amigo", recebido: "Aceitar convite" };
 
-function bannerArte(id) {
+function bannerArte(id, liga) {
   const caixa = el("div", { className: "rk-banner", dataset: { banner: id || "lasca" } });
   caixa.append(id === "trono" ? trono("rk-banner-marca") : lasca(id && id.startsWith("mundo_") ? 6 : 8, { classe: "rk-banner-marca" }));
+  // A arte da liga atravessa o banner, grande e suave: o perfil mostra de onde a pessoa vem.
+  if (liga) caixa.append(emblema(liga, "grande", "rk-banner-liga"));
   return caixa;
 }
 
@@ -554,13 +560,14 @@ export function cartaoPerfil(p, opcoes) {
   const v = p.vitrine || {};
   const art = el("article", { className: "rk-perfil-cartao" });
   const heroi = p.heroiPrincipal || {};
-  const topo = el("div", { className: "rk-perfil-topo" }, [bannerArte(v.banner && v.banner.id),
-    avatar({ nome: heroi.nome || p.usuario, racaId: heroi.racaId, corpo: heroi.corpo }, v.moldura && v.moldura.id)]);
+  const liga = p.liga ? (p.liga.trono ? "trono" : p.liga.liga) : null;
+  const topo = el("div", { className: "rk-perfil-topo" }, [bannerArte(v.banner && v.banner.id, liga),
+    avatar({ nome: heroi.nome || p.usuario, racaId: heroi.racaId, corpo: heroi.corpo, retrato: v.foto }, v.moldura && v.moldura.id, liga)]);
   art.append(topo);
-  const titulos = [v.titulo && v.titulo.nome, v.titulo2 && v.titulo2.nome].filter(Boolean);
   art.append(el("header", { className: "rk-perfil-nome" }, [
     o.semNome ? null : el("p", { className: "rk-perfil-usuario", textContent: p.usuario }),
-    titulos.length ? el("p", { className: "rk-perfil-titulos", textContent: titulos.join(" · ") }) : null,
+    v.titulo ? el("p", { className: "rk-perfil-titulo", textContent: v.titulo.nome }) : null,
+    v.titulo2 && v.titulo2.nome ? el("p", { className: "rk-perfil-titulo2", textContent: v.titulo2.nome }) : null,
     heroi.nome ? el("p", { className: "rk-perfil-heroi", textContent: heroi.nome + (heroi.rankGuilda ? " · rank " + heroi.rankGuilda : "") + (heroi.mundo ? " · " + heroi.mundo : "") }) : null,
   ]));
   return art;
@@ -686,12 +693,12 @@ function escolhaInicial(atual) {
   };
 }
 
-function previaVitrine(base, opcoes, escolha) {
+function previaVitrine(base, opcoes, escolha, foto) {
   const achar = (chave, id) => (opcoes[chave] || []).find((o) => o.id === id);
   const t = achar("titulos", escolha.titulo);
   const t2 = achar("titulos", escolha.titulo2);
   const p = { ...base, vitrine: {
-    banner: { id: escolha.banner }, moldura: { id: escolha.moldura },
+    banner: { id: escolha.banner }, moldura: { id: escolha.moldura }, foto,
     titulo: t ? { nome: t.nome } : null, titulo2: t2 && t2 !== t ? { nome: t2.nome } : null,
   } };
   return cartaoPerfil(p, {});
@@ -701,13 +708,161 @@ function opcaoBotao(o, selecionado, aoTocar) {
   const b = el("button", { type: "button", className: "rk-opcao" + (o.possui === false ? " rk-opcao-bloqueada" : ""), ariaPressed: String(selecionado),
     dataset: { id: o.id } });
   if (o.possui === false) {
-    b.disabled = true;
-    b.append(el("span", { className: "rk-opcao-nome", textContent: o.nome }), el("span", { className: "rk-opcao-condicao", textContent: "🔒 " + o.condicao }));
+    // Bloqueada: o nome e um selo curto ("3/10", "Liga Guardião"); a condição inteira fica no title e no leitor de tela.
+    // Tocar mostra a condição inteira embaixo do selo (e esconde de novo); a peça continua sem poder ser escolhida.
+    b.setAttribute("aria-disabled", "true");
+    b.setAttribute("aria-expanded", "false");
+    b.title = o.condicao || "";
+    const detalhe = el("span", { className: "rk-opcao-detalhe", textContent: o.condicao || "", hidden: true });
+    b.append(el("span", { className: "rk-opcao-nome", textContent: o.nome }),
+      el("span", { className: "rk-opcao-selo", textContent: "🔒 " + (o.requisito || "Bloqueada") }), detalhe);
+    b.addEventListener("click", () => {
+      detalhe.hidden = !detalhe.hidden;
+      b.setAttribute("aria-expanded", String(!detalhe.hidden));
+    });
   } else {
     b.append(el("span", { className: "rk-opcao-nome", textContent: o.nome }));
     b.addEventListener("click", aoTocar);
   }
   return b;
+}
+
+// ------------------------------------------------------------------ foto de perfil (recorte em círculo no navegador)
+const FOTO_LADO = 512;
+
+// Conta do recorte: dado o tamanho da imagem, o zoom (1 = cobre o círculo) e o deslocamento (-1..1 em cada eixo),
+// devolve o quadrado da imagem original que vira a foto. Exportada para teste.
+export function recorteQuadrado(largura, altura, zoom, dx, dy) {
+  const lado = Math.min(largura, altura) / Math.max(1, zoom);
+  const folgaX = (largura - lado) / 2;
+  const folgaY = (altura - lado) / 2;
+  const limitar = (v) => Math.max(-1, Math.min(1, v || 0));
+  return { x: folgaX + limitar(dx) * folgaX, y: folgaY + limitar(dy) * folgaY, lado };
+}
+
+function lerImagem(arquivo) {
+  return new Promise((ok, falha) => {
+    const url = URL.createObjectURL(arquivo);
+    const img = new Image();
+    img.onload = () => ok({ img, url });
+    img.onerror = () => { URL.revokeObjectURL(url); falha(new Error("Não deu para abrir essa imagem. Use PNG, JPG ou WEBP.")); };
+    img.src = url;
+  });
+}
+
+function recortador(img, aoUsar, aoCancelar) {
+  const est = { zoom: 1, dx: 0, dy: 0 };
+  const palco = el("div", { className: "rk-recorte-palco" });
+  const tela = el("canvas", { className: "rk-recorte-tela", width: 320, height: 320, ariaLabel: "Prévia do recorte" });
+  tela.setAttribute("role", "img");
+  palco.append(tela, el("span", { className: "rk-recorte-mascara", ariaHidden: "true" }));
+  const desenhar = () => {
+    const r = recorteQuadrado(img.naturalWidth, img.naturalHeight, est.zoom, est.dx, est.dy);
+    const c = tela.getContext("2d");
+    c.clearRect(0, 0, tela.width, tela.height);
+    c.drawImage(img, r.x, r.y, r.lado, r.lado, 0, 0, tela.width, tela.height);
+  };
+  const zoom = el("input", { type: "range", min: "1", max: "3", step: "0.01", value: "1", className: "rk-recorte-zoom" });
+  zoom.addEventListener("input", () => { est.zoom = Number(zoom.value); desenhar(); });
+  // Arrastar move a imagem por baixo do círculo (dedo ou mouse); as setas do teclado também.
+  let toque = null;
+  palco.addEventListener("pointerdown", (e) => { toque = { x: e.clientX, y: e.clientY, dx: est.dx, dy: est.dy }; palco.setPointerCapture(e.pointerId); });
+  palco.addEventListener("pointermove", (e) => {
+    if (!toque) return;
+    const passo = palco.clientWidth / 2;
+    est.dx = Math.max(-1, Math.min(1, toque.dx - (e.clientX - toque.x) / passo));
+    est.dy = Math.max(-1, Math.min(1, toque.dy - (e.clientY - toque.y) / passo));
+    desenhar();
+  });
+  const soltar = () => { toque = null; };
+  palco.addEventListener("pointerup", soltar);
+  palco.addEventListener("pointercancel", soltar);
+  palco.tabIndex = 0;
+  palco.setAttribute("aria-label", "Arraste ou use as setas para posicionar a foto no círculo");
+  palco.addEventListener("keydown", (e) => {
+    const m = { ArrowLeft: [-0.1, 0], ArrowRight: [0.1, 0], ArrowUp: [0, -0.1], ArrowDown: [0, 0.1] }[e.key];
+    if (!m) return;
+    e.preventDefault();
+    est.dx = Math.max(-1, Math.min(1, est.dx + m[0]));
+    est.dy = Math.max(-1, Math.min(1, est.dy + m[1]));
+    desenhar();
+  });
+  const usar = el("button", { type: "button", className: "rk-jogar", textContent: "Usar esta foto" });
+  const cancelar = el("button", { type: "button", className: "botao-contorno", textContent: "Cancelar" });
+  usar.addEventListener("click", () => {
+    const r = recorteQuadrado(img.naturalWidth, img.naturalHeight, est.zoom, est.dx, est.dy);
+    const saida = el("canvas", { width: FOTO_LADO, height: FOTO_LADO });
+    const c = saida.getContext("2d");
+    c.beginPath();
+    c.arc(FOTO_LADO / 2, FOTO_LADO / 2, FOTO_LADO / 2, 0, Math.PI * 2);
+    c.clip();
+    c.drawImage(img, r.x, r.y, r.lado, r.lado, 0, 0, FOTO_LADO, FOTO_LADO);
+    usar.disabled = true;
+    saida.toBlob((blob) => aoUsar(blob, () => { usar.disabled = false; }), "image/webp", 0.88);
+  });
+  cancelar.addEventListener("click", aoCancelar);
+  desenhar();
+  return el("div", { className: "rk-recorte" }, [palco,
+    el("label", { className: "rk-recorte-rotulo" }, [el("span", { textContent: "Zoom" }), zoom]),
+    el("div", { className: "rk-recorte-botoes" }, [cancelar, usar])]);
+}
+
+function blocoFoto(dados, aoMudar) {
+  const caixa = el("div", { className: "rk-foto" });
+  const erro = el("p", { className: "rk-vitrine-erro", role: "alert" });
+  const enviar = async (corpo, tipo) => {
+    erro.textContent = "";
+    try {
+      const r = await window.api("/api/rankings/vitrine/foto", tipo
+        ? { method: "POST", body: corpo, headers: { "Content-Type": tipo } }
+        : { method: "POST", body: JSON.stringify(corpo) });
+      aoMudar(r.atual.foto);
+      if (window.say) window.say("Foto de perfil trocada.");
+    } catch (e) { erro.textContent = e.message; }
+  };
+  const desenhar = () => {
+    const foto = dados.atual.foto;
+    const arquivo = el("input", { type: "file", accept: "image/png,image/jpeg,image/webp", className: "visually-hidden" });
+    const subir = el("label", { className: "rk-foto-enviar" }, [arquivo, el("span", { textContent: "Enviar foto" })]);
+    arquivo.addEventListener("change", async () => {
+      const f = arquivo.files && arquivo.files[0];
+      if (!f) return;
+      try {
+        const { img, url } = await lerImagem(f);
+        caixa.replaceChildren(recortador(img, (blob, reabrir) => {
+          URL.revokeObjectURL(url);
+          if (!blob) { erro.textContent = "Não deu para recortar a imagem."; reabrir(); return; }
+          enviar(blob, blob.type || "image/webp").then(desenhar);
+        }, () => { URL.revokeObjectURL(url); desenhar(); }), erro);
+      } catch (e) { erro.textContent = e.message; }
+    });
+    const heroi = dados.heroiPrincipal || {};
+    const atual = avatar({ nome: heroi.nome || dados.usuario, racaId: heroi.racaId, corpo: heroi.corpo, retrato: foto }, null,
+      dados.liga ? (dados.liga.trono ? "trono" : dados.liga.liga) : null);
+    atual.classList.add("rk-foto-atual");
+    const usarHeroi = el("button", { type: "button", className: "botao-contorno", textContent: "Usar o herói", disabled: !foto });
+    usarHeroi.addEventListener("click", () => enviar({ remover: true }).then(desenhar));
+    const galeria = el("div", { className: "rk-foto-galeria", role: "group", ariaLabel: "Galeria do jogo" });
+    (dados.opcoes.fotos || []).forEach((o) => {
+      const b = el("button", { type: "button", className: "rk-foto-opcao", ariaLabel: o.nome,
+        ariaPressed: String(Boolean(foto && foto.tipo === "galeria" && foto.id === o.id)), title: o.nome });
+      b.append(avatar({ nome: o.nome, retrato: { tipo: "galeria", id: o.id } }, null, null));
+      b.addEventListener("click", () => enviar({ galeria: o.id }).then(desenhar));
+      galeria.append(b);
+    });
+    caixa.replaceChildren(
+      el("div", { className: "rk-foto-topo" }, [atual, el("div", { className: "rk-foto-acoes" }, [subir, usarHeroi]),
+        el("small", { className: "rk-foto-dica", textContent: "PNG, JPG ou WEBP até 2 MB. Você ajusta o círculo antes de enviar." })]),
+      el("p", { className: "rk-minha-rotulo", textContent: "Ou escolha uma gravura do jogo" }), galeria, erro);
+  };
+  desenhar();
+  return caixa;
+}
+
+function resumoDaEscolha(opcoes, campo, chave, escolha) {
+  const valor = escolha[campo];
+  const nomes = (Array.isArray(valor) ? valor : [valor]).map((id) => ((opcoes[chave] || []).find((o) => o.id === id) || {}).nome).filter(Boolean);
+  return nomes.length ? nomes.join(", ") : "Nenhum";
 }
 
 export async function abrirVitrine() {
@@ -716,13 +871,43 @@ export async function abrirVitrine() {
   try {
     dados = await get("/api/rankings/vitrine");
   } catch (e) { if (window.say) window.say(e.message); return; }
-  const base = { usuario: dados.usuario, heroiPrincipal: dados.heroiPrincipal };
+  const base = { usuario: dados.usuario, heroiPrincipal: dados.heroiPrincipal, liga: dados.liga };
   const escolha = escolhaInicial(dados.atual);
   const areaPrevia = el("div", { className: "rk-vitrine-previa", ariaLive: "polite" });
   const erro = el("p", { className: "rk-vitrine-erro", role: "alert" });
-  const desenharPrevia = () => areaPrevia.replaceChildren(previaVitrine(base, dados.opcoes, escolha));
+  const desenharPrevia = () => areaPrevia.replaceChildren(previaVitrine(base, dados.opcoes, escolha, dados.atual.foto));
+  // Prévia tocável: o avatar abre a Foto de perfil, o banner abre Banner, os títulos abrem Título principal.
+  const secoes = {};
+  const abrirSecao = (chave) => {
+    const det = secoes[chave];
+    if (!det) return;
+    det.open = true;
+    det.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    det.querySelector("summary").focus({ preventScroll: true });
+  };
+  areaPrevia.addEventListener("click", (e) => {
+    const alvo = e.target.closest(".rk-avatar, .rk-banner, .rk-perfil-titulo, .rk-perfil-titulo2, .rk-perfil-usuario");
+    if (!alvo) return;
+    abrirSecao(alvo.classList.contains("rk-avatar") ? "foto" : alvo.classList.contains("rk-banner") ? "banner"
+      : alvo.classList.contains("rk-perfil-titulo2") ? "titulo2" : "titulo");
+  });
+  // Cada encaixe é uma seção que abre e fecha com um toque; o resumo mostra o que está escolhido.
+  const secaoVitrine = (titulo, resumo, corpo, aberta) => {
+    const det = el("details", { className: "rk-vitrine-bloco", open: Boolean(aberta) });
+    const res = el("span", { className: "rk-vitrine-resumo", textContent: resumo });
+    det.append(el("summary", {}, [el("span", { className: "rk-vitrine-titulo", textContent: titulo }), res]), corpo);
+    return { det, res };
+  };
+  const foto = secaoVitrine("Foto de perfil", dados.atual.foto ? "Sua foto" : "O herói principal", blocoFoto(dados, (nova) => {
+    dados.atual.foto = nova;
+    foto.res.textContent = nova ? "Sua foto" : "O herói principal";
+    desenharPrevia();
+    if (estado.raiz && estado.dados) desenharLista().catch(() => {});
+  }), true);
+  secoes.foto = foto.det;
   const blocos = ENCAIXES.map(([chave, campo, titulo, maximo]) => {
     const grade = el("div", { className: "rk-opcoes", role: "group", ariaLabel: titulo });
+    let sec = null;
     const desenhar = () => {
       const opcoes = (dados.opcoes[chave] || []);
       grade.replaceChildren(...(maximo === 1 && (campo === "titulo" || campo === "titulo2")
@@ -743,12 +928,14 @@ export async function abrirVitrine() {
           desenharPrevia();
         });
       }));
+      if (sec) sec.res.textContent = resumoDaEscolha(dados.opcoes, campo, chave, escolha);
     };
-    desenhar();
     const sub = maximo > 1 ? " (até " + maximo + ")" : "";
-    if (!(dados.opcoes[chave] || []).length) return el("section", { className: "rk-vitrine-bloco" }, [el("h3", { textContent: titulo }),
-      el("p", { className: "muted", textContent: "Nada aqui ainda." })]);
-    return el("section", { className: "rk-vitrine-bloco" }, [el("h3", { textContent: titulo + sub }), grade]);
+    const corpo = (dados.opcoes[chave] || []).length ? grade : el("p", { className: "muted", textContent: "Nada aqui ainda." });
+    sec = secaoVitrine(titulo + sub, "", corpo, false);
+    secoes[campo] = sec.det;
+    desenhar();
+    return sec.det;
   });
   const salvar = el("button", { type: "button", className: "botao-selo rk-vitrine-salvar", textContent: "Salvar vitrine" });
   salvar.addEventListener("click", async () => {
@@ -767,7 +954,5 @@ export async function abrirVitrine() {
   });
   desenharPrevia();
   window.rpgFolha.abrir({ titulo: "Minha vitrine", subtitulo: "O que os outros veem no seu perfil", classe: "rk-vitrine",
-    corpo: [areaPrevia, ...blocos, erro, el("div", { className: "rk-vitrine-rodape" }, [salvar])] });
+    corpo: [areaPrevia, foto.det, ...blocos, erro, el("div", { className: "rk-vitrine-rodape" }, [salvar])] });
 }
-
-

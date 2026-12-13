@@ -17,6 +17,7 @@ const out = process.argv[2] || "/tmp/telas-rankings";
 fs.mkdirSync(out, { recursive: true });
 
 let falhas = 0;
+const innerWidthDe = (w) => w;
 const ok = (c, m) => { if (!c) falhas++; console.log((c ? "OK   " : "FALHA") + " " + m); };
 async function api(caminho, corpo, token) {
   const r = await fetch(BASE + caminho, { method: corpo ? "POST" : "GET", body: corpo ? JSON.stringify(corpo) : undefined,
@@ -52,7 +53,10 @@ for (const [w, h] of [[360, 640], [412, 892], [1280, 800]]) for (const tema of [
     const painel = document.querySelector("#tela-rankings");
     return {
       largura: document.documentElement.scrollWidth, janela: innerWidth,
-      cortados: [...document.querySelectorAll(".lobby-aba-rotulo")].filter((r) => r.scrollWidth > r.clientWidth + 1).map((r) => r.textContent),
+      // No celular só a aba ativa mostra o rótulo (as outras o guardam para o leitor de tela): confere os que estão à vista.
+      cortados: [...document.querySelectorAll(".lobby-aba-rotulo")].filter((r) => r.clientWidth > 2 && r.scrollWidth > r.clientWidth + 1).map((r) => r.textContent),
+      rotulosOcultos: [...document.querySelectorAll("#lobby .lobby-abas [role=tab]:not([aria-selected=true]) .lobby-aba-rotulo")].every((r) => r.getBoundingClientRect().width <= 2),
+      iconeAba: Math.round(document.querySelector("#lobby .lobby-abas .lobby-aba-icone").getBoundingClientRect().height),
       abasLobby: document.querySelectorAll("#lobby .lobby-abas [role=tab]").length,
       ligas: painel.querySelectorAll(".rk-liga-carta").length,
       minha: !!painel.querySelector(".rk-minha"),
@@ -73,6 +77,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1280, 800]]) for (const tema of [
   });
   ok(m.largura <= m.janela + 1, `${tag}: nada vaza para o lado (${m.largura} ≤ ${m.janela})`);
   ok(m.abasLobby === 7 && !m.cortados.length, `${tag}: 7 abas no lobby, rótulos inteiros${m.cortados.length ? " (cortados: " + m.cortados.join(", ") + ")" : ""}`);
+  if (w < 768) ok(m.rotulosOcultos && m.iconeAba >= 30, `${tag}: barra de baixo com ícones maiores (${m.iconeAba} px) e rótulo só na aba ativa`);
   ok(m.ligas === 7 && m.minha, `${tag}: carrossel com as 7 ligas e Minha posição`);
   ok(m.emblemas === 7, `${tag}: os 7 emblemas das ligas carregados (${m.emblemas})`);
   ok(m.assentos === 10, `${tag}: o Trono mostra as 10 cadeiras (${m.assentos})`);
@@ -122,11 +127,15 @@ for (const [w, h] of [[360, 640], [412, 892], [1280, 800]]) for (const tema of [
   const perfil = await p.evaluate(() => {
     const d = document.querySelector("dialog.rk-perfil[open]");
     const caixa = d.getBoundingClientRect();
+    const placas = [...d.querySelectorAll(".rk-placa")].map((x) => Math.round(x.getBoundingClientRect().top));
+    const av = d.querySelector(".rk-perfil-topo .rk-avatar")?.getBoundingClientRect();
     return { amizade: d.querySelector(".rk-amizade button")?.textContent || "", placas: d.querySelectorAll(".rk-placa").length,
+      colunas: placas.filter((t) => t === placas[0]).length, avatar: av ? Math.round(av.width) : 0,
       cabe: caixa.left >= -1 && caixa.right <= innerWidth + 1, ficha: /Força|Agilidade|Vigor|Mochila/.test(d.textContent) };
   });
   ok(perfil.amizade === "Adicionar aos amigos" && perfil.placas === 5 && perfil.cabe && !perfil.ficha,
     `${tag}: perfil público com "Adicionar aos amigos", 5 placas e sem a ficha`);
+  ok(perfil.avatar >= 70 && perfil.colunas === (innerWidthDe(w) < 480 ? 3 : 5), `${tag}: avatar de 72 px e "Nos outros rankings" em ${perfil.colunas} colunas`);
   await p.screenshot({ path: `${out}/perfil-${tag}.png` });
   await p.evaluate(() => window.rpgFolha.fechar());
   await p.evaluate(() => window.rpgRankings.abrirVitrine());
@@ -135,12 +144,56 @@ for (const [w, h] of [[360, 640], [412, 892], [1280, 800]]) for (const tema of [
     const d = document.querySelector("dialog.rk-vitrine[open]");
     const bloqueadas = [...d.querySelectorAll(".rk-opcao-bloqueada")];
     return { blocos: d.querySelectorAll(".rk-vitrine-bloco").length, bloqueadas: bloqueadas.length,
-      comCondicao: bloqueadas.every((o) => o.querySelector(".rk-opcao-condicao")?.textContent.trim().length > 3),
+      comCondicao: bloqueadas.every((o) => o.querySelector(".rk-opcao-selo")?.textContent.trim().length > 2 && o.title.length > 3),
+      foto: d.querySelector(".rk-vitrine-bloco")?.textContent.includes("Foto de perfil") && d.querySelector(".rk-vitrine-bloco").open,
+      galeria: d.querySelectorAll(".rk-foto-opcao").length,
       semPreco: !/Diamante|Runa|R\$/.test(d.textContent) };
   });
-  ok(vitrine.blocos === 7 && vitrine.bloqueadas > 0 && vitrine.comCondicao && vitrine.semPreco,
-    `${tag}: Minha vitrine com 7 encaixes; bloqueados com a condição e sem preço`);
+  ok(vitrine.blocos === 8 && vitrine.bloqueadas > 0 && vitrine.comCondicao && vitrine.semPreco,
+    `${tag}: Minha vitrine com a foto e 7 encaixes; bloqueados com selo curto e sem preço`);
+  ok(vitrine.foto && vitrine.galeria >= 10, `${tag}: "Foto de perfil" é a primeira seção, aberta, com a galeria do jogo (${vitrine.galeria})`);
   await p.screenshot({ path: `${out}/vitrine-${tag}.png` });
+  const toques = await p.evaluate(() => {
+    const d = document.querySelector("dialog.rk-vitrine[open]");
+    const trava = d.querySelector(".rk-opcao-bloqueada");
+    trava.click();
+    const detalhe = !trava.querySelector(".rk-opcao-detalhe").hidden && trava.querySelector(".rk-opcao-detalhe").textContent.length > 3;
+    d.querySelector(".rk-vitrine-previa .rk-banner").click();
+    const banner = [...d.querySelectorAll("details.rk-vitrine-bloco")].find((x) => /Banner/.test(x.querySelector("summary").textContent));
+    return { detalhe, banner: !!banner && banner.open };
+  });
+  ok(toques.detalhe && toques.banner, `${tag}: tocar na peça bloqueada mostra a condição; tocar no banner da prévia abre a seção Banner`);
+  // Envia uma foto: recorta no círculo e o servidor guarda; a prévia passa a mostrar a imagem enviada.
+  const PNG_8X8 = "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGM4UaGBFTEMLQkAUtVaAV8W4QQAAAAASUVORK5CYII=";
+  await p.setInputFiles("dialog.rk-vitrine[open] .rk-foto-enviar input", { name: "eu.png", mimeType: "image/png", buffer: Buffer.from(PNG_8X8, "base64") });
+  await p.waitForSelector("dialog.rk-vitrine[open] .rk-recorte"); await p.waitForTimeout(200);
+  const recorte = await p.evaluate(() => { const r = document.querySelector(".rk-recorte-palco").getBoundingClientRect(); return r.width > 150 && r.right <= innerWidth; });
+  await p.evaluate(() => [...document.querySelectorAll(".rk-recorte button")].find((b) => /Usar esta foto/.test(b.textContent)).click());
+  await p.waitForSelector("dialog.rk-vitrine[open] .rk-foto-atual image[href*='/api/retratos/']", { timeout: 8000 }).catch(() => null);
+  const enviada = await p.evaluate(() => !!document.querySelector("dialog.rk-vitrine[open] .rk-foto-atual image[href*='/api/retratos/']"));
+  ok(recorte && enviada, `${tag}: foto enviada pelo recorte em círculo e já na prévia`);
+  // Aparência em abas: cada parte cabe sem virar lista comprida, o painel fica centrado no celular e
+  // "Estilo dos Rankings" troca entre o roxo e dourado e o pergaminho clássico.
+  await p.keyboard.press("Escape"); await p.evaluate(() => document.querySelectorAll("dialog[open]").forEach((d) => d.close()));
+  await p.evaluate(() => { document.querySelector("#menu-conta").open = true; document.querySelector("#menu-aparencia").click(); }); await p.waitForTimeout(300);
+  const ap = {};
+  for (const aba of ["visual", "dados", "voz"]) {
+    await p.click(`#aparencia-aba-${aba}`); await p.waitForTimeout(150);
+    ap[aba] = await p.evaluate(() => { const r = document.querySelector(".aparencia-painel").getBoundingClientRect();
+      return { h: Math.round(r.height), esq: Math.round(r.left), dir: Math.round(innerWidth - r.right), vazou: document.documentElement.scrollWidth > innerWidth,
+        visiveis: [...document.querySelectorAll(".aparencia-secao")].filter((s) => !s.hidden).length }; });
+  }
+  const tetos = { visual: 420, dados: 360, voz: 680 };
+  ok(Object.entries(ap).every(([k, v]) => v.h <= tetos[k] && v.visiveis === 1 && !v.vazou), `${tag}: Aparência em 3 abas, uma parte por vez (${Object.entries(ap).map(([k, v]) => k + " " + v.h).join(", ")} px)`);
+  if (w < 768) ok(Math.abs(ap.visual.esq - ap.visual.dir) <= 2, `${tag}: painel da Aparência centrado (${ap.visual.esq} e ${ap.visual.dir} px)`);
+  await p.click("#aparencia-aba-visual");
+  const fundoDe = () => getComputedStyle(document.querySelector("#tela-rankings")).backgroundImage;
+  await p.click('#rk-paleta + .chips-escolha [data-valor="classica"]'); await p.waitForTimeout(100);
+  const classico = await p.evaluate(fundoDe);
+  await p.click('#rk-paleta + .chips-escolha [data-valor="liga"]'); await p.waitForTimeout(100);
+  const liga = await p.evaluate(fundoDe);
+  ok(classico === "none" && liga.includes("gradient"), `${tag}: "Estilo dos Rankings" troca entre clássico e roxo e dourado`);
+  await p.evaluate(() => { document.querySelector("details.aparencia").open = false; });
   ok(!erros.length, `${tag}: sem erro de JavaScript${erros.length ? " (" + erros.slice(0, 3).join(" | ") + ")" : ""}`);
   await ctx.close();
 }
