@@ -13,6 +13,8 @@ from __future__ import annotations
 from typing import Any
 
 import hashlib
+import re
+import unicodedata
 
 from app.engine.math import ATTR_NAMES, SKILL_NAMES
 from app.engine.rng import anotar, roll_d20, roll_die, roller
@@ -64,6 +66,72 @@ ROTAS: dict[str, Any] = {
 MARCO = "travessiaFeita"  # marco da missão que só o motor marca, na chegada
 ATRASO_MAXIMO = 2  # dias a mais que a rota aceita; depois disso o navio chega de qualquer jeito
 SEGUIR = r"\b(sig\w* (a )?viagem|segu\w* (a )?viagem|zarp\w*|naveg\w*|velej\w*|avanc\w* (a|na) viagem|mais um dia (de|no) (viagem|navio))\b"
+# Ir rumo ao destino com outras palavras ("sigo para a Margem de Cinzário", o chip "Seguir" do mapa, "vamos a
+# Cinzário"): também é seguir viagem enquanto o navio não chegou. Relato do Wendel no fruto que não apodrece: só
+# "seguimos viagem" passava o dia, o chip do mapa mandava "Sigo para ..." e o navio nunca chegava.
+_IR_RUMO = (r"\b(vou|ir|vamos|sigo|seguimos|seguir|segue|continu\w*|rum\w*|parto|partimos|levo|levamos|levar|"
+            r"cheg\w*|aport\w*|atrac\w*|desembarc\w*)\b")
+TEXTO_SEGUIR = "Seguimos viagem."
+
+
+def _fold(texto: object) -> str:
+    normalized = unicodedata.normalize("NFKD", str(texto or "").lower())
+    return "".join(char for char in normalized if not unicodedata.combining(char))
+
+
+def chave_do_destino(rota_id: str) -> str:
+    """A palavra do destino que a origem não tem ("cinzario", "relento", "metronomo")."""
+    rota = ROTAS[rota_id]
+    origem = set(re.findall(r"\w+", _fold(rota["origem"])))
+    palavras = [w for w in re.findall(r"\w+", _fold(rota["destino"])) if len(w) >= 5 and w not in origem]
+    return palavras[-1] if palavras else ""
+
+
+def quer_seguir(world: dict, folded: str) -> bool:
+    """A ação do jogador faz o navio andar: "seguimos viagem" e afins, ou ir rumo ao destino antes de chegar."""
+    viagem = estado(world)
+    if viagem is None:
+        return False
+    if re.search(SEGUIR, folded):
+        return True
+    if viagem.get("chegou") or folded.rstrip().endswith("?"):
+        return False
+    chave = chave_do_destino(viagem["rota"])
+    return bool(chave and re.search(r"\b" + chave[:6], folded) and re.search(_IR_RUMO, folded))
+
+
+def chegou_na_cena(world: dict) -> bool:
+    """A cena já está no destino (o narrador levou o herói até lá) e o navio ainda não chegou para o motor."""
+    viagem = estado(world)
+    if viagem is None or viagem.get("chegou"):
+        return False
+    chave = chave_do_destino(viagem["rota"])
+    return bool(chave and chave[:6] in _fold(world.get("local")))
+
+
+def chegar_pela_historia(world: dict) -> list[str]:
+    """Saída de trava: o narrador insistiu na chegada (ou a cena já está no destino) e o navio não tinha chegado.
+
+    Os dias que faltavam passam sem encontro. Só para não prender a missão: o caminho normal é seguir viagem."""
+    viagem = estado(world)
+    if viagem is None or viagem.get("chegou"):
+        return []
+    viagem["dia"] = max(int(viagem.get("dia") or 0), int(ROTAS[viagem["rota"]]["dias"]))
+    return _chegar(world, viagem)
+
+
+def linhas_narrador(world: dict) -> list[str]:
+    """O que o narrador precisa saber da viagem em curso: quem faz o navio andar é o motor."""
+    viagem = estado(world)
+    if viagem is None or viagem.get("chegou"):
+        return []
+    rota = ROTAS[viagem["rota"]]
+    total = rota["dias"] + int(viagem.get("atraso") or 0)
+    return [f"VIAGEM EM CURSO: {NAVIOS[viagem['navio']]['nome']} vai de {rota['origem']} a {rota['destino']}, dia "
+            f"{viagem['dia']} de {total}. Só o motor faz o navio chegar, quando o jogador segue viagem. Não narre a "
+            f"chegada a {rota['destino']} antes da linha do motor; se a cena parar, ofereça ao jogador seguir viagem. "
+            "Escolhas do protagonista a bordo (comer, lutar, esconder algo) não tiram o herói do navio: ele segue "
+            "viagem a bordo mesmo que o mar o rejeite."]
 
 
 def iniciar(world: dict, rota_id: str, marco: str = MARCO) -> dict:

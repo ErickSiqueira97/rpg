@@ -90,6 +90,13 @@ FRUTO = MissionScript(
         ("colecionadorSuperado", "Ulisses Brasão superado", "inimigo"),
         ("destinoDosFrutos", "Destino dos frutos decidido", "final"),
     ),
+    marcos_extras=(
+        ("destinoDosFrutos", {
+            "opcoes": ("Entregar os frutos ao Colecionador", "Devolver os frutos ao pomar do Avesso",
+                       "Enterrar os frutos em Cinzário", "Comer um dos frutos e ficar com o Dom da Forma"),
+            "como": "diga o que o protagonista faz com os frutos (comer um deles também vale)",
+        }),
+    ),
     ambiente=(("luz", "fraca"), ("cobertura", "parcial")),
     abertura=(
         "Abra a missão no trapiche das Salinas do Relento, ao entardecer, com a mulher de luto entregando a caixa "

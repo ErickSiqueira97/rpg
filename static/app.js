@@ -6498,6 +6498,21 @@ function atualizarViagens(mundo, emCombate) {
     caixa.append(grupo);
   }
   grupo.replaceChildren();
+  // Navio em viagem: "Seguir viagem" passa um dia (só o motor faz o navio chegar). Sem o atalho, quem não
+  // escrevia "seguimos viagem" ficava preso no mar (relato do Wendel no fruto que não apodrece).
+  const navio = mundo && mundo.viagemNavio;
+  if (!emCombate && navio && !navio.chegou) {
+    const botao = document.createElement("button");
+    botao.type = "button";
+    botao.className = "atalho atalho-viagem";
+    botao.dataset.tipo = "navio";
+    const rotulo = document.createElement("span");
+    rotulo.textContent = `Seguir viagem (dia ${navio.dia} de ${navio.dias})`;
+    botao.append(rotulo);
+    botao.setAttribute("aria-label", `Seguir viagem até ${navio.destino}, dia ${navio.dia} de ${navio.dias}`);
+    botao.addEventListener("click", () => envioDeAcao.enviar({ texto: navio.texto || "Seguimos viagem." }));
+    grupo.append(botao);
+  }
   const nos = (!emCombate && mundo && mundo.mapa && mundo.mapa.nos) || [];
   nos.filter((n) => n.acao && ["irPara", "seguir"].includes(n.acao.tipo)).forEach((n) => {
     const botao = document.createElement("button");
