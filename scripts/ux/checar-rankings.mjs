@@ -53,7 +53,10 @@ for (const [w, h] of [[360, 640], [412, 892], [1280, 800]]) for (const tema of [
     const painel = document.querySelector("#tela-rankings");
     return {
       largura: document.documentElement.scrollWidth, janela: innerWidth,
-      cortados: [...document.querySelectorAll(".lobby-aba-rotulo")].filter((r) => r.scrollWidth > r.clientWidth + 1).map((r) => r.textContent),
+      // No celular só a aba ativa mostra o rótulo (as outras o guardam para o leitor de tela): confere os que estão à vista.
+      cortados: [...document.querySelectorAll(".lobby-aba-rotulo")].filter((r) => r.clientWidth > 2 && r.scrollWidth > r.clientWidth + 1).map((r) => r.textContent),
+      rotulosOcultos: [...document.querySelectorAll("#lobby .lobby-abas [role=tab]:not([aria-selected=true]) .lobby-aba-rotulo")].every((r) => r.getBoundingClientRect().width <= 2),
+      iconeAba: Math.round(document.querySelector("#lobby .lobby-abas .lobby-aba-icone").getBoundingClientRect().height),
       abasLobby: document.querySelectorAll("#lobby .lobby-abas [role=tab]").length,
       ligas: painel.querySelectorAll(".rk-liga-carta").length,
       minha: !!painel.querySelector(".rk-minha"),
@@ -74,6 +77,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1280, 800]]) for (const tema of [
   });
   ok(m.largura <= m.janela + 1, `${tag}: nada vaza para o lado (${m.largura} ≤ ${m.janela})`);
   ok(m.abasLobby === 7 && !m.cortados.length, `${tag}: 7 abas no lobby, rótulos inteiros${m.cortados.length ? " (cortados: " + m.cortados.join(", ") + ")" : ""}`);
+  if (w < 768) ok(m.rotulosOcultos && m.iconeAba >= 30, `${tag}: barra de baixo com ícones maiores (${m.iconeAba} px) e rótulo só na aba ativa`);
   ok(m.ligas === 7 && m.minha, `${tag}: carrossel com as 7 ligas e Minha posição`);
   ok(m.emblemas === 7, `${tag}: os 7 emblemas das ligas carregados (${m.emblemas})`);
   ok(m.assentos === 10, `${tag}: o Trono mostra as 10 cadeiras (${m.assentos})`);
@@ -168,6 +172,28 @@ for (const [w, h] of [[360, 640], [412, 892], [1280, 800]]) for (const tema of [
   await p.waitForSelector("dialog.rk-vitrine[open] .rk-foto-atual image[href*='/api/retratos/']", { timeout: 8000 }).catch(() => null);
   const enviada = await p.evaluate(() => !!document.querySelector("dialog.rk-vitrine[open] .rk-foto-atual image[href*='/api/retratos/']"));
   ok(recorte && enviada, `${tag}: foto enviada pelo recorte em círculo e já na prévia`);
+  // Aparência em abas: cada parte cabe sem virar lista comprida, o painel fica centrado no celular e
+  // "Estilo dos Rankings" troca entre o roxo e dourado e o pergaminho clássico.
+  await p.keyboard.press("Escape"); await p.evaluate(() => document.querySelectorAll("dialog[open]").forEach((d) => d.close()));
+  await p.evaluate(() => { document.querySelector("#menu-conta").open = true; document.querySelector("#menu-aparencia").click(); }); await p.waitForTimeout(300);
+  const ap = {};
+  for (const aba of ["visual", "dados", "voz"]) {
+    await p.click(`#aparencia-aba-${aba}`); await p.waitForTimeout(150);
+    ap[aba] = await p.evaluate(() => { const r = document.querySelector(".aparencia-painel").getBoundingClientRect();
+      return { h: Math.round(r.height), esq: Math.round(r.left), dir: Math.round(innerWidth - r.right), vazou: document.documentElement.scrollWidth > innerWidth,
+        visiveis: [...document.querySelectorAll(".aparencia-secao")].filter((s) => !s.hidden).length }; });
+  }
+  const tetos = { visual: 420, dados: 360, voz: 680 };
+  ok(Object.entries(ap).every(([k, v]) => v.h <= tetos[k] && v.visiveis === 1 && !v.vazou), `${tag}: Aparência em 3 abas, uma parte por vez (${Object.entries(ap).map(([k, v]) => k + " " + v.h).join(", ")} px)`);
+  if (w < 768) ok(Math.abs(ap.visual.esq - ap.visual.dir) <= 2, `${tag}: painel da Aparência centrado (${ap.visual.esq} e ${ap.visual.dir} px)`);
+  await p.click("#aparencia-aba-visual");
+  const fundoDe = () => getComputedStyle(document.querySelector("#tela-rankings")).backgroundImage;
+  await p.click('#rk-paleta + .chips-escolha [data-valor="classica"]'); await p.waitForTimeout(100);
+  const classico = await p.evaluate(fundoDe);
+  await p.click('#rk-paleta + .chips-escolha [data-valor="liga"]'); await p.waitForTimeout(100);
+  const liga = await p.evaluate(fundoDe);
+  ok(classico === "none" && liga.includes("gradient"), `${tag}: "Estilo dos Rankings" troca entre clássico e roxo e dourado`);
+  await p.evaluate(() => { document.querySelector("details.aparencia").open = false; });
   ok(!erros.length, `${tag}: sem erro de JavaScript${erros.length ? " (" + erros.slice(0, 3).join(" | ") + ")" : ""}`);
   await ctx.close();
 }

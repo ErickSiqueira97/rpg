@@ -1,6 +1,30 @@
-/* Painel de Rankings (Fase 1). Carregado só quando a aba Rankings, um perfil ou a vitrine abre.
-   Identidade: lasca de gema partida e trono vazio. Celular primeiro (360 e 412), uma coluna;
-   no computador, liga à esquerda e lista à direita. Só tokens do styles.css: claro e escuro de graça. */
+/* Painel de Rankings. Carregado só quando a aba Rankings, um perfil ou a vitrine abre.
+   Celular primeiro (360 e 412), uma coluna; no computador, liga à esquerda e lista à direita. */
+
+/* ---------- Identidade única (Rankings com cara de jogo, Fase 5): roxo profundo, ametista e dourado, igual no
+   celular e no computador e nos temas claro e escuro. Só aqui: o resto do jogo continua em pergaminho. Os tokens
+   do styles.css são trocados dentro do painel, do perfil e da vitrine, então todas as regras abaixo seguem a paleta.
+   Contraste (WCAG): texto #f3ead8 14:1, texto secundário #c9b9e0 9:1 sobre #241538; acento #a77bff 5,6:1.
+   Aparência > Visual > "Estilo dos Rankings" = Clássico grava data-rk-paleta="classica" no <html> (tema.js) e nada
+   deste bloco vale: os Rankings voltam ao pergaminho do resto do jogo. */
+:root:not([data-rk-paleta="classica"]) :is(#tela-rankings, dialog.rk-perfil, dialog.rk-vitrine, dialog.rk-folha) {
+  --rk-fundo-1: #241538; --rk-fundo-2: #12081f; --ametista: #6d3bd1; --dourado: #e8a81c; --dourado-claro: #ffd76a;
+  --papel: #2a1942; --papel-fundo: #12081f; --tinta: #f3ead8; --tinta-suave: #c9b9e0; --filete: #4f3a78; --sepia-claro: #8f7bb5;
+  --ouro: #e8a81c; --ouro-texto: #ffd76a; --carmim: #a77bff; --carmim-tinta: #12081f; --foco: #ffd76a; --rank-d: #7fd18b;
+  --grao: none; color: var(--tinta); color-scheme: dark;
+}
+:root:not([data-rk-paleta="classica"]) #lobby #tela-rankings:not([hidden]) {
+  padding: 1rem clamp(0.75rem, 3vw, 1.5rem) 1.5rem; border-radius: var(--cartao-raio, 0.75rem);
+  background: radial-gradient(120% 60% at 50% 0%, color-mix(in srgb, var(--ametista) 22%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--rk-fundo-1), var(--rk-fundo-2));
+}
+@media (max-width: 40rem) { :root:not([data-rk-paleta="classica"]) #lobby #tela-rankings:not([hidden]) { padding-inline: 0.5rem; } }
+:root:not([data-rk-paleta="classica"]) :is(dialog.rk-perfil, dialog.rk-vitrine, dialog.rk-folha) { background: linear-gradient(180deg, var(--rk-fundo-1), var(--rk-fundo-2)); border-top-color: var(--dourado); }
+:root:not([data-rk-paleta="classica"]) :is(#tela-rankings h2, #tela-rankings h3, dialog.rk-perfil h2, dialog.rk-vitrine h2) { color: var(--tinta); }
+/* Seleção (aba, recorte, opção): fundo ametista e texto branco (6,6:1). */
+:root:not([data-rk-paleta="classica"]) .gravura :is(#tela-rankings .rk-abas [role="tab"][aria-selected="true"], #tela-rankings .rk-pilula[aria-pressed="true"],
+dialog.rk-folha .rk-pilula[aria-pressed="true"]) { border-color: var(--ametista); background: var(--ametista); color: #fff; }
+:root:not([data-rk-paleta="classica"]) .gravura dialog.rk-vitrine .rk-opcao[aria-pressed="true"] { border-color: var(--dourado); background: color-mix(in srgb, var(--ametista) 30%, var(--papel)); }
 
 .rk { display: grid; gap: var(--espaco-grupo-largo, 1rem); min-width: 0; }
 .rk h2, .rk h3 { margin: 0; }
@@ -444,4 +468,8 @@
   /* No celular o emblema aparece uma vez só, no cartão da liga: o título e a Minha posição ficam sem ele. */
   .rk-marca, .rk-minha-topo .rk-emblema-medio { display: none; }
   .rk-minha-topo { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 26rem) {
+  /* 360 px: a espiada dos vizinhos encolhe um pouco para o texto do cartão caber em 220 px. */
+  #lobby .rk-ligas .carrossel:not([data-grade]) .carrossel-trilho { padding-inline: 4%; }
 }

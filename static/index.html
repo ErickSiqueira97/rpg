@@ -12,8 +12,8 @@
   <link rel="stylesheet" href="/static/gravura.css?v=107">
   <link rel="stylesheet" href="/static/mapa.css?v=20">
   <link rel="stylesheet" href="/static/mesa/mesa.css?v=21">
-  <link rel="stylesheet" href="/static/ux.css?v=4">
-  <script src="/static/tema.js?v=6"></script>
+  <link rel="stylesheet" href="/static/ux.css?v=6">
+  <script src="/static/tema.js?v=7"></script>
 </head>
 <body>
   <div class="barra-superior">
@@ -47,25 +47,52 @@
     <details class="aparencia">
       <summary>Aparência</summary>
       <div class="aparencia-painel">
-        <label for="tinta">Tinta</label>
-        <select id="tinta" class="select-chips select-amostras">
-          <option value="sepia">Sépia</option>
-          <option value="carmim">Carmim</option>
-          <option value="violeta">Violeta</option>
-          <option value="rosa_antigo">Rosa antigo</option>
-        </select>
-        <button type="button" id="alternar-tema">Modo escuro</button>
-        <label for="mesa-qualidade">Dados neste aparelho</label>
-        <select id="mesa-qualidade" class="select-chips">
-          <option value="auto" data-curto="Automático">Automático (ajusta sozinho)</option>
-          <option value="alta" data-curto="Alta">Alta (sombras, vidro e estúdio)</option>
-          <option value="media" data-curto="Média">Média (celular: reflexo e faíscas)</option>
-          <option value="baixa" data-curto="Leve">Leve (aparelho fraco)</option>
-          <option value="2d" data-curto="Sem 3D">Sem 3D (cartões 2D)</option>
-        </select>
-        <p id="mesa-qualidade-ativa" class="opcoes-nota" aria-live="polite"></p>
-        <label for="mesa-volume">Som dos dados</label>
-        <input type="range" id="mesa-volume" min="0" max="100" step="10" value="60" aria-valuetext="volume">
+        <div class="aparencia-abas" role="tablist" aria-label="Partes da aparência" aria-orientation="horizontal">
+          <button type="button" role="tab" id="aparencia-aba-visual" aria-controls="aparencia-visual" aria-selected="true" data-aba="visual">Visual</button>
+          <button type="button" role="tab" id="aparencia-aba-dados" aria-controls="aparencia-dados" aria-selected="false" tabindex="-1" data-aba="dados">Dados e som</button>
+          <button type="button" role="tab" id="aparencia-aba-voz" aria-controls="aparencia-voz" aria-selected="false" tabindex="-1" data-aba="voz">Voz</button>
+        </div>
+        <section id="aparencia-visual" class="aparencia-secao" role="tabpanel" aria-labelledby="aparencia-aba-visual">
+          <div class="aparencia-campo">
+            <span class="aparencia-rotulo" id="tema-rotulo">Tema</span>
+            <button type="button" id="alternar-tema" aria-describedby="tema-rotulo">Modo escuro</button>
+          </div>
+          <div class="aparencia-campo">
+            <label for="tinta">Tinta</label>
+            <select id="tinta" class="select-chips select-amostras">
+              <option value="sepia">Sépia</option>
+              <option value="carmim">Carmim</option>
+              <option value="violeta">Violeta</option>
+              <option value="rosa_antigo">Rosa antigo</option>
+            </select>
+          </div>
+          <div class="aparencia-campo">
+            <label for="rk-paleta">Estilo dos Rankings</label>
+            <select id="rk-paleta" class="select-chips">
+              <option value="liga" data-curto="Roxo e dourado">Roxo e dourado (cores da liga)</option>
+              <option value="classica" data-curto="Clássico">Clássico (pergaminho, como o resto do jogo)</option>
+            </select>
+            <p class="opcoes-nota">Vale para a aba Rankings, o perfil público e a sua vitrine.</p>
+          </div>
+        </section>
+        <section id="aparencia-dados" class="aparencia-secao" role="tabpanel" aria-labelledby="aparencia-aba-dados" hidden>
+          <div class="aparencia-campo">
+            <label for="mesa-qualidade">Dados neste aparelho</label>
+            <select id="mesa-qualidade" class="select-chips">
+              <option value="auto" data-curto="Automático">Automático (ajusta sozinho)</option>
+              <option value="alta" data-curto="Alta">Alta (sombras, vidro e estúdio)</option>
+              <option value="media" data-curto="Média">Média (celular: reflexo e faíscas)</option>
+              <option value="baixa" data-curto="Leve">Leve (aparelho fraco)</option>
+              <option value="2d" data-curto="Sem 3D">Sem 3D (cartões 2D)</option>
+            </select>
+            <p id="mesa-qualidade-ativa" class="opcoes-nota" aria-live="polite"></p>
+          </div>
+          <div class="aparencia-campo">
+            <label for="mesa-volume">Som dos dados</label>
+            <input type="range" id="mesa-volume" min="0" max="100" step="10" value="60" aria-valuetext="volume">
+          </div>
+        </section>
+        <section id="aparencia-voz" class="aparencia-secao" role="tabpanel" aria-labelledby="aparencia-aba-voz" hidden>
         <fieldset id="voz-ajustes" class="voz-ajustes">
           <legend>Voz do narrador</legend>
           <label class="voz-ligar" for="voz-ligada"><input type="checkbox" id="voz-ligada"> Ler a narração em voz alta</label>
@@ -89,6 +116,7 @@
           <input type="range" id="voz-tom" min="0.5" max="1.5" step="0.1" value="1">
           <button type="button" id="voz-exemplo">Ouvir exemplo</button>
         </fieldset>
+        </section>
       </div>
     </details>
   </div>
@@ -1309,11 +1337,11 @@
   <script src="/static/chamado.js?v=1"></script>
   <script src="/static/tutorial.js?v=2"></script>
   <script src="/static/cota.js?v=1"></script>
-  <script src="/static/app.js?v=99"></script>
+  <script src="/static/app.js?v=100"></script>
   <script src="/static/duelos.js?v=27"></script>
   <script src="/static/grupo.js?v=20"></script>
   <script src="/static/amigos.js?v=1"></script>
   <script src="/static/bestiario.js?v=1"></script>
-  <script src="/static/rankings-entrada.js?v=5"></script>
+  <script src="/static/rankings-entrada.js?v=6"></script>
 </body>
 </html>

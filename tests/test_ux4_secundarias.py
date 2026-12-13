@@ -68,7 +68,7 @@ def test_aparencia_em_amostras_e_chips_que_empurram_a_pagina():
     painel = _bloco(html, '<div class="aparencia-painel">', "</details>")
     assert '<select id="tinta" class="select-chips select-amostras">' in painel
     assert '<select id="mesa-qualidade" class="select-chips">' in painel
-    assert painel.count("data-curto=") == 5
+    assert painel.count("data-curto=") == 7  # 5 da qualidade dos dados + 2 do estilo dos Rankings
     js = _ler("app.js")
     chips = js[js.index("function chipsDoSelect(select)"):js.index('document.querySelectorAll("select.select-chips").forEach(chipsDoSelect);')]
     assert '"amostra-cor"' in chips and "chip.dataset.tinta = opcao.value" in chips
