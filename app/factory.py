@@ -47,6 +47,7 @@ from app.cabecalhos import CabecalhosDeSeguranca
 from app import rotas_conta
 from app import rotas_personagens
 from app import rotas_sagas
+from app import rotas_voz
 from app import rotas_loja
 from app import rotas_mesa
 from app.seguranca import LimiteCadastro, TentativasLogin
@@ -272,6 +273,8 @@ def create_app(
     rotas_mesa.instalar(app, SimpleNamespace(store=store, clock=clock, settings=settings))
 
     rotas_sagas.instalar(app, SimpleNamespace(store=store, clock=clock, settings=settings, narrator=narrator))
+
+    rotas_voz.instalar(app, SimpleNamespace(store=store, clock=clock, settings=settings))
 
     @app.post("/api/sagas/{saga_id}/turnos")
     async def turno(saga_id: str, request: Request):

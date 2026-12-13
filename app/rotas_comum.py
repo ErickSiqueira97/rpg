@@ -102,7 +102,9 @@ TINTAS = ("sepia", "carmim", "violeta", "rosa_antigo")
 RITMOS_MESA = ("normal", "rapido")
 VOLUME_MESA_PADRAO = 60
 # Voz do narrador (Fase 0 do plano de voz): só preferência de leitura no aparelho, sem custo e sem IA.
-VOZ_PADRAO = {"ligada": False, "voz": "", "velocidade": 1.0, "tom": 1.0}
+VOZ_PADRAO = {"ligada": False, "voz": "", "velocidade": 1.0, "tom": 1.0, "fonte": "navegador", "vozServidor": ""}
+# De onde vem a voz: a do aparelho ou uma das vozes do servidor (app/voz_servidor.py).
+VOZ_FONTES = ("navegador", "edge", "kokoro", "piper")
 VOZ_VELOCIDADE = (0.8, 1.3)
 VOZ_TOM = (0.5, 1.5)
 
@@ -126,7 +128,10 @@ def validar_voz(valor) -> dict | None:
     tom = _numero_na_faixa(voz["tom"], VOZ_TOM)
     if velocidade is None or tom is None:
         return None
-    return {"ligada": voz["ligada"], "voz": voz["voz"].strip(), "velocidade": velocidade, "tom": tom}
+    if voz["fonte"] not in VOZ_FONTES or not isinstance(voz["vozServidor"], str) or len(voz["vozServidor"]) > 60:
+        return None
+    return {"ligada": voz["ligada"], "voz": voz["voz"].strip(), "velocidade": velocidade, "tom": tom,
+            "fonte": voz["fonte"], "vozServidor": voz["vozServidor"].strip()}
 
 
 def _public_prefs(prefs: dict) -> dict:

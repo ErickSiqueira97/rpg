@@ -69,7 +69,14 @@
         <fieldset id="voz-ajustes" class="voz-ajustes">
           <legend>Voz do narrador</legend>
           <label class="voz-ligar" for="voz-ligada"><input type="checkbox" id="voz-ligada"> Ler a narração em voz alta</label>
-          <p id="voz-sem-suporte" class="opcoes-nota" hidden>Este navegador não lê em voz alta. Abra o jogo no Chrome ou no Safari para ouvir o narrador.</p>
+          <p id="voz-sem-suporte" class="opcoes-nota" hidden>Este navegador não tem voz própria. Escolha uma voz do servidor abaixo, ou abra o jogo no Chrome ou no Safari.</p>
+          <label for="voz-fonte">De onde vem a voz</label>
+          <select id="voz-fonte">
+            <option value="navegador">Voz do aparelho</option>
+            <option value="edge">Microsoft Edge (Francisca, Antônio, Thalita)</option>
+            <option value="kokoro">Kokoro (no servidor)</option>
+            <option value="piper">Piper (no servidor)</option>
+          </select>
           <label for="voz-escolha">Voz</label>
           <select id="voz-escolha"></select>
           <p id="voz-sem-pt" class="opcoes-nota" hidden>Este aparelho não tem voz em português. A narração segue em texto.</p>

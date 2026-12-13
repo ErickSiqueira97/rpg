@@ -4,6 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   limparParaFala, dividirFrases, frasesParaFalar, escolherVoz, vozesPtBr, normalizarPrefs, criarNarrador,
+  criarServidorSynth, FalaServidor,
 } from "../../static/voz.js";
 
 class FalaFalsa {
@@ -96,8 +97,10 @@ test("vozes: prefere pt-BR, aceita a salva pelo nome e nunca o português de Por
 });
 
 test("preferências: velocidade e tom dentro da faixa, desligada por padrão", () => {
-  assert.deepEqual(normalizarPrefs(undefined), { ligada: false, voz: "", velocidade: 1, tom: 1 });
-  assert.deepEqual(normalizarPrefs({ ligada: true, velocidade: 3, tom: 0 }), { ligada: true, voz: "", velocidade: 1.3, tom: 0.5 });
+  const padrao = { ligada: false, voz: "", velocidade: 1, tom: 1, fonte: "navegador", vozServidor: "" };
+  assert.deepEqual(normalizarPrefs(undefined), padrao);
+  assert.deepEqual(normalizarPrefs({ ligada: true, velocidade: 3, tom: 0 }), { ...padrao, ligada: true, velocidade: 1.3, tom: 0.5 });
+  assert.equal(normalizarPrefs({ fonte: "eleven" }).fonte, "navegador");
 });
 
 test("fila: fala frase a frase conforme o streaming chega, uma de cada vez e com os ajustes", () => {
@@ -209,4 +212,88 @@ test("módulo sem navegador de voz: iniciar devolve false e as chamadas não que
   const voz = await import("../../static/voz.js");
   assert.equal(await voz.iniciar({ synth: null, Utterance: null }), false);
   assert.doesNotThrow(() => { voz.rascunho("x. "); voz.final("x."); voz.parar(); voz.configurar({ ligada: true }); });
+});
+
+// ---------------------------------------------------------------------------------------------
+// Vozes do servidor (edge-tts, Kokoro, Piper): um <audio> só, próxima frase pedida antes, reserva no aparelho.
+
+class AudioFalso {
+  constructor() { this.tocados = []; this.src = ""; this.onended = null; this.onerror = null; this.pausado = 0; }
+  play() { this.tocados.push(this.src); return Promise.resolve(); }
+  pause() { this.pausado += 1; }
+  terminar() { if (this.onended) this.onended(); }
+}
+const espera = () => new Promise((r) => setTimeout(r, 0));
+
+function narradorServidor({ falhar = null } = {}) {
+  const pedidos = [];
+  const audio = new AudioFalso();
+  const reserva = synthFalso();
+  const avisos = [];
+  const buscar = async (f) => {
+    pedidos.push(`${f.motor}/${f.vozId}/${f.rate}:${f.text}`);
+    if (falhar && falhar(f)) { const e = new Error("x"); e.codigo = "voz_baixando"; e.mensagem = "A voz está sendo baixada."; throw e; }
+    return "blob:" + f.text;
+  };
+  const servidor = { Utterance: FalaServidor, synth: criarServidorSynth({ buscar, audio, reserva, ReservaUtterance: FalaFalsa, aviso: (t) => avisos.push(t) }) };
+  const n = criarNarrador({ synth: reserva, Utterance: FalaFalsa, servidor,
+    prefs: { ligada: true, fonte: "kokoro", vozServidor: "pf_dora", velocidade: 1.1 } });
+  n.usarVozes(VOZES);
+  return { n, audio, reserva, pedidos, avisos };
+}
+
+test("servidor: toca frase a frase no mesmo <audio> e já pede a próxima", async () => {
+  const { n, audio, pedidos, reserva } = narradorServidor();
+  n.final("Um. Dois. Três.");
+  await espera();
+  assert.deepEqual(audio.tocados, ["blob:Um."]);
+  assert.deepEqual(pedidos, ["kokoro/pf_dora/1.1:Um.", "kokoro/pf_dora/1.1:Dois."]); // a 2ª já foi pedida
+  audio.terminar(); await espera();
+  audio.terminar(); await espera();
+  assert.deepEqual(audio.tocados, ["blob:Um.", "blob:Dois.", "blob:Três."]);
+  assert.equal(pedidos.filter((p) => p.endsWith("Dois.")).length, 1); // pedida uma vez só (cache)
+  audio.terminar(); await espera();
+  assert.equal(n.estado(), "parado");
+  assert.deepEqual(reserva.faladas, []);
+});
+
+test("servidor falhou (modelo baixando): a frase sai na voz do aparelho e avisa uma vez", async () => {
+  const { n, audio, reserva, avisos } = narradorServidor({ falhar: () => true });
+  n.final("Um. Dois.");
+  await espera(); await espera();
+  assert.deepEqual(audio.tocados, []);
+  assert.deepEqual(reserva.faladas, ["Um."]);
+  reserva.terminar(); await espera(); await espera();
+  assert.deepEqual(reserva.faladas, ["Um.", "Dois."]);
+  assert.deepEqual(avisos, ["A voz está sendo baixada."]);
+});
+
+test("servidor: parar corta o áudio e ignora o que ainda estava chegando", async () => {
+  const { n, audio } = narradorServidor();
+  n.final("Um. Dois.");
+  n.parar();
+  await espera();
+  assert.deepEqual(audio.tocados, []);
+  assert.ok(audio.pausado >= 1);
+  assert.equal(n.estado(), "parado");
+});
+
+test("trocar de fonte volta para a voz do aparelho", async () => {
+  const { n, audio, reserva } = narradorServidor();
+  n.configurar({ fonte: "navegador" });
+  n.final("Agora no aparelho.");
+  await espera();
+  assert.deepEqual(audio.tocados, []);
+  assert.deepEqual(reserva.faladas, ["Agora no aparelho."]);
+});
+
+test("sem voz pt-BR no aparelho, a voz do servidor ainda fala", async () => {
+  const pedidos = [];
+  const audio = new AudioFalso();
+  const servidor = { Utterance: FalaServidor, synth: criarServidorSynth({ buscar: async (f) => { pedidos.push(f.text); return "blob:" + f.text; }, audio }) };
+  const n = criarNarrador({ synth: null, Utterance: null, servidor, prefs: { ligada: true, fonte: "edge", vozServidor: "pt-BR-FranciscaNeural" } });
+  assert.equal(n.temVoz(), true);
+  n.final("Olá, aventureiro.");
+  await espera();
+  assert.deepEqual(audio.tocados, ["blob:Olá, aventureiro."]);
 });
