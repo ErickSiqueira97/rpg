@@ -184,7 +184,13 @@ async def test_so_o_convidado_adia(sala):
 def test_tela_carrega_o_aviso_e_o_saguao_mostra_convite_pendente():
     html = Path("static/index.html").read_text(encoding="utf-8")
     assert 'src="/static/convite-mesa.js' in html
-    js = Path("static/convite-mesa.js").read_text(encoding="utf-8")
-    assert "/api/grupos/convites-novos" in js and '"Agora não (5 min)"' in js and "/adiar" in js
+    # O desenho do aviso só baixa quando chega um convite (peso da primeira tela).
+    assert "convite-mesa-aviso.js" not in html and "convite-mesa.css" not in html
+    entrada = Path("static/convite-mesa.js").read_text(encoding="utf-8")
+    assert "/api/grupos/convites-novos" in entrada
+    assert "/static/convite-mesa-aviso.js?v=" in entrada and "/static/convite-mesa.css?v=" in entrada
+    aviso = Path("static/convite-mesa-aviso.js").read_text(encoding="utf-8")
+    assert 'botao("Agora não (5 min)"' in aviso and "/adiar" in aviso and "/aceitar" in aviso
+    assert ".convite-mesa {" in Path("static/convite-mesa.css").read_text(encoding="utf-8")
     grupo = Path("static/grupo.js").read_text(encoding="utf-8")
     assert '"Convite pendente"' in grupo and '"Convidar de novo"' in grupo

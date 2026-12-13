@@ -286,6 +286,82 @@ def _marco_pela_pista(world: dict, player_text: str, updates: dict, accepted: di
             accepted[ator["marcoAoIdentificar"]] = True
 
 
+# Quantas vezes (turnos diferentes) o narrador precisa insistir num marco que o motor recusou para o motor
+# aceitar. Uma recusa protege do encerramento apressado; recusar para sempre trava a missão em loop.
+INSISTENCIAS_PARA_ACEITAR = 2
+_REVELOU = r"\b(revel\w*|confess\w*|cont(?:a|ou|ar) (?:a verdade|o segredo|tudo)|segredo|abre o jogo|abriu o jogo)\b"
+
+
+def _inimigo_contornado(world: dict) -> bool:
+    """O inimigo final nunca entrou na cena: a história seguiu por outro caminho (ex.: o vale em vez do Pico)."""
+    enemy = _final_enemy(world)
+    if not enemy or enemy.get("ativo") is not False:
+        return False
+    vida = int(enemy.get("vida") or 0)
+    return vida > 0 and vida >= int(enemy.get("vidaMax") or vida)
+
+
+def _insistencia_do_narrador(world: dict, patch: dict, markers, progress: dict, accepted: dict, updates: dict) -> None:
+    """Marcos que o narrador dá como cumpridos (no campo "marcos" ou encerrando a missão) e o motor recusou.
+
+    Relato do Wendel na Urna da velha companhia: a história chegou à decisão final no vale, mas o motor ainda
+    esperava o segredo do Joaquim e a Sentinela do caminho do Pico. Cada encerramento era recusado, o narrador
+    recebia "conduza a cena até isso" e voltava à cena antiga, em loop. Agora a recusa vale uma vez: se o
+    narrador insiste no mesmo marco em outro turno, o motor aceita. Vale só para as travas que não têm outra
+    saída: o marco de NPC com segredo (revela o NPC) e o de inimigo que nunca entrou na cena (contornado), nunca
+    no meio da luta. O marco narrativo comum continua pedindo teste vencido, que o narrador não fabrica."""
+    if not world.get("roteiroId") or isinstance(world.get("prova"), dict):
+        return
+    from app.engine import viagem
+    from app.engine.npcs import atores
+
+    status = str(patch.get("objetivoStatus") or patch.get("objetivo_status") or "").strip().lower()
+    encerrou = status.startswith("conclu")
+    pedidos = dict(markers) if isinstance(markers, dict) else {}
+    # Pista nova do narrador dizendo que o NPC com segredo se revelou ("Joaquim revelou o segredo da carta")
+    # também é o narrador dando o marco ligado a ele como cumprido.
+    conhecidas = {_fold_text(str(item)) for item in world.get("pistas") or []}
+    novas = [_fold_text(p) for p in updates.get("pistas") or [] if _fold_text(p) not in conhecidas]
+    for ator in atores(world):
+        nome = _fold_text(str(ator.get("referencia") or ator.get("nomePublico") or "")).split()[:1]
+        if ator.get("marcoAoIdentificar") and not ator.get("revelado") and nome and any(
+                re.search(r"\b" + re.escape(nome[0]) + r"\b", p) and re.search(_REVELOU, p) for p in novas):
+            pedidos[ator["marcoAoIdentificar"]] = True
+    antes = dict(world.get("marcosInsistidos") or {})
+    contagem: dict = {}
+    for item in mission_markers(world):
+        key, kind = item["id"], item.get("tipo")
+        if kind not in {"narrativo", "inimigo"} or progress.get(key) or accepted.get(key):
+            continue
+        if not (pedidos.get(key) or encerrou) or viagem.marco_bloqueado(world, key):
+            continue
+        bloqueado_por_npc = any(a.get("marcoAoIdentificar") == key and not a.get("revelado") for a in atores(world))
+        if kind == "narrativo" and not bloqueado_por_npc:
+            continue  # marco narrativo comum: a regra do teste vencido (acima) já basta, sem trava permanente
+        if kind == "inimigo" and not _inimigo_contornado(world):
+            continue
+        contagem[key] = int(antes.get(key) or 0) + 1
+        if contagem[key] < INSISTENCIAS_PARA_ACEITAR:
+            continue
+        accepted[key] = True
+        if kind == "inimigo":
+            updates["inimigoSuperado"] = True
+        ator = next((a for a in atores(world) if a.get("marcoAoIdentificar") == key and not a.get("revelado")), None)
+        if ator:
+            updates["revelarAtor"] = ator["id"]
+    if contagem:
+        updates["marcosInsistidos"] = {**antes, **contagem}
+
+
+def _aplicar_extras(world: dict, updates: dict) -> None:
+    """NPC revelado pela pista ou pela insistência do narrador, e a contagem das insistências."""
+    from app.engine.npcs import revelar
+
+    revelar(world, updates.get("revelarAtor"))
+    if updates.get("marcosInsistidos"):
+        world["marcosInsistidos"] = dict(updates["marcosInsistidos"])
+
+
 def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abertura: bool = False,
                             progresso: dict | None = None) -> tuple[dict, dict]:
     """Separa o que a IA pode mudar livremente do que precisa passar pelas regras.
@@ -378,6 +454,7 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
     # Pista nova que responde ao objetivo que o jogador foi descobrir (com teste vencido): o motor marca o
     # marco narrativo mesmo sem o narrador mandar o campo em "marcos" (app/desfecho.py).
     _marco_pela_pista(world, player_text, updates, accepted, progresso, abertura)
+    _insistencia_do_narrador(world, patch, markers, progress, accepted, updates)
     progress.update(accepted)
 
     # Decisão final dita pelo jogador ("deixo a caixa lacrada com o Guardião"): o motor a reconhece
@@ -449,9 +526,7 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
 
 def apply_engine_updates(world: dict, updates: dict) -> None:
     """Aplica, depois das proteções, o que passou na validação."""
-    from app.engine.npcs import revelar
-
-    revelar(world, updates.get("revelarAtor"))  # NPC que a pista do narrador já entregou (ou nenhum)
+    _aplicar_extras(world, updates)
     if updates.get("local"):
         world["local"] = updates["local"]
     if updates.get("pistas"):

@@ -544,6 +544,11 @@ _VERBOS_DE_IR = (
     r"\b(vou|ir|volto|voltar|voltamos|retorno|retornar|regresso|regressar|desco|descer|descemos|subo|subir|"
     r"subimos|sigo|seguir|caminho|caminhar|ando|andar|corro|correr|atravesso|atravessar|levo|levar|vamos)\b"
 )
+# Ir até uma pessoa: verbo de ida seguido de "até", "para", "atrás de", "falar com"... e o nome.
+_IR_ATE_ALGUEM = (
+    r"\b(?:vou|ir|volto|voltar|voltamos|retorno|retornar|regresso|regressar|corro|correr|ando|andar|caminho|"
+    r"caminhar|vamos)\s+(?:ate|para|pra|ao encontro d[eoa]s?|atras d[eoa]s?|(?:\w+ )?falar com|procurar|buscar)\s+"
+)
 # Palavras que nunca identificam um ponto sozinhas.
 _PALAVRAS_VAZIAS = {"para", "pela", "pelo", "ate", "ao", "aos", "com", "sem", "entre", "sobre"}
 
@@ -593,11 +598,14 @@ def destino_declarado(world: dict, texto: str) -> dict | None:
     # Sem lugar citado: ir até um NPC que está num ponto conhecido ("volto até Maíra").
     from app.engine.objetos import local_do_npc
 
+    # Só quando o jogador vai ATÉ a pessoa ("volto até Maíra", "vou falar com Maíra"). "Sigo o Joaquim",
+    # "vamos esperar o Joaquim" ou "pergunto ao Joaquim" é com quem está junto: o local guardado do NPC pode
+    # ser antigo, e mover por ele levava o herói de volta a uma cena de cinco turnos antes (relato do Wendel).
     for npc in world.get("npcs") or []:
         if not isinstance(npc, dict) or not npc.get("nome"):
             continue
         primeiro = _fold(npc["nome"]).split()[0]
-        if len(primeiro) >= 3 and re.search(r"\b" + re.escape(primeiro) + r"\b", folded):
+        if len(primeiro) >= 3 and re.search(_IR_ATE_ALGUEM + r"(?:\w+ ){0,3}" + re.escape(primeiro) + r"\b", folded):
             onde = local_do_npc(npc, world)
             ponto = ponto_do_local(roteiro_id, onde) if onde else None
             if ponto:

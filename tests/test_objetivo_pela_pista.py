@@ -118,3 +118,78 @@ def test_segredo_na_pista_sem_teste_vencido_nao_revela():
     world = _urna()
     _patch, updates = validate_narrator_patch(world, {"pistas": [PISTA_DA_AVO]}, "Olho em volta", progresso=SEM_TESTE)
     assert "marcos" not in updates and "revelarAtor" not in updates
+
+
+# --------------------------------------------------------------- loop na decisão final (Urna, terceiro relato)
+# A história chegou à decisão final no vale, mas o motor ainda esperava o segredo do Joaquim e a Sentinela do
+# caminho do Pico (que o vale contorna). Cada encerramento era recusado e o narrador voltava à cena antiga.
+
+
+def _turno_urna(world, patch, acao="Espero Joaquim decidir", progresso=SEM_TESTE):
+    _p, updates = validate_narrator_patch(world, dict(patch), acao, progresso=progresso)
+    apply_engine_updates(world, updates)
+    return updates
+
+
+def test_narrador_insistindo_no_segredo_do_joaquim_destrava_o_objetivo():
+    world = _urna()
+    _turno_urna(world, {"marcos": {"joaquimConfia": True}})
+    assert world["progressoConclusao"]["joaquimConfia"] is False  # a primeira recusa continua valendo
+    _turno_urna(world, {"pistas": ["Joaquim revelou o segredo da carta e o verdadeiro desejo de Celeste"]})
+    assert world["progressoConclusao"]["joaquimConfia"] is True
+    assert next(a for a in world["segredos"]["atores"] if a["id"] == "joaquim")["revelado"] is True
+
+
+def test_sentinela_contornada_pelo_vale_nao_trava_o_fim():
+    from app.desfecho import em_desfecho
+
+    world = _urna()
+    _turno_urna(world, {"objetivoStatus": "concluida"})
+    _turno_urna(world, {"objetivoStatus": "concluida"})
+    assert world["progressoConclusao"]["sentinelaSuperada"] is True
+    assert world["progressoConclusao"]["joaquimConfia"] is True
+    sentinela = world["inimigos"][0]
+    assert sentinela["superado"] is True and sentinela["vida"] == sentinela["vidaMax"]
+    # Agora é o desfecho: qualquer decisão do jogador fecha a missão.
+    assert em_desfecho(world)
+    patch, updates = validate_narrator_patch(world, {}, "Espalho as cinzas no vale, perto de Lúcia", progresso=SEM_TESTE)
+    assert patch.get("objetivoStatus") == "concluida" and updates["marcos"].get("destinoDasCinzas")
+
+
+def test_sentinela_em_luta_nao_e_dada_como_superada_pela_insistencia():
+    world = _urna()
+    world["inimigos"][0]["ativo"] = True
+    _turno_urna(world, {"objetivoStatus": "concluida"})
+    _turno_urna(world, {"objetivoStatus": "concluida"})
+    assert world["progressoConclusao"]["sentinelaSuperada"] is False
+
+
+def test_marco_narrativo_comum_continua_pedindo_teste():
+    world = _estrada()
+    for _ in range(4):
+        validate_narrator_patch(world, {"marcos": {"motivoDoBando": True}}, "olho em volta", progresso=SEM_TESTE)
+        _p, updates = validate_narrator_patch(world, {"marcos": {"motivoDoBando": True}}, "olho em volta", progresso=SEM_TESTE)
+        apply_engine_updates(world, updates)
+    assert world["progressoConclusao"]["motivoDoBando"] is False
+
+
+@pytest.mark.parametrize("acao", ["Sigo o Joaquim", "Vamos esperar o Joaquim", "Pergunto ao Joaquim o que fazer agora"])
+def test_seguir_ou_esperar_quem_esta_junto_nao_volta_a_cena_antiga(acao):
+    from app.mapas import mover_por_texto
+
+    world = _urna()
+    world["npcs"] = [{"nome": "Joaquim", "local": "Abrigo dos cinco"}]
+    world["locaisVisitados"] = ["entrada", "obj-joaquimConfia", "obj-destinoDasCinzas"]
+    world["local"] = "Mirante do vale"
+    assert mover_por_texto(world, acao) == []
+    assert world["local"] == "Mirante do vale"
+
+
+def test_ir_ate_o_joaquim_ainda_leva_ao_ponto_dele():
+    from app.mapas import mover_por_texto
+
+    world = _urna()
+    world["npcs"] = [{"nome": "Joaquim", "local": "Abrigo dos cinco"}]
+    world["locaisVisitados"] = ["entrada", "obj-joaquimConfia", "obj-destinoDasCinzas"]
+    world["local"] = "Mirante do vale"
+    assert mover_por_texto(world, "Volto até o Joaquim")

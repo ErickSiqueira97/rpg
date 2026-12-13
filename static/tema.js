@@ -45,6 +45,20 @@
   }
   aplicarTinta(ler(CHAVE_TINTA));
 
+  // Estilo dos Rankings (Aparência > Visual): "liga" (roxo e dourado, o padrão) ou "classica" (pergaminho).
+  // O rankings.css só aplica a paleta roxa quando o <html> não tem data-rk-paleta="classica".
+  var CHAVE_PALETA = "rpg-paleta-rankings";
+  var PALETAS = ["liga", "classica"];
+  function aplicarPaleta(paleta) {
+    var valor = PALETAS.indexOf(paleta) >= 0 ? paleta : "liga";
+    raiz.setAttribute("data-rk-paleta", valor);
+    gravar(CHAVE_PALETA, valor);
+    var seletor = document.getElementById("rk-paleta");
+    if (seletor && seletor.value !== valor) seletor.value = valor;
+    return valor;
+  }
+  aplicarPaleta(ler(CHAVE_PALETA));
+
   function rotular(botao) {
     botao.textContent = raiz.getAttribute("data-theme") === "dark" ? "Modo claro" : "Modo escuro";
   }
@@ -88,6 +102,45 @@
     }
   }
 
+  // Abas do painel Aparência (Visual, Dados e som, Voz): uma parte por vez, em vez de uma lista comprida.
+  // Setas, Home e End andam entre as abas (padrão WAI-ARIA de abas com ativação automática).
+  function abaAparencia(nome, foco) {
+    var abas = Array.prototype.slice.call(document.querySelectorAll(".aparencia-abas [role='tab']"));
+    var alvo = null;
+    abas.forEach(function (aba) {
+      var ativa = aba.getAttribute("data-aba") === nome;
+      if (ativa) alvo = aba;
+      aba.setAttribute("aria-selected", ativa ? "true" : "false");
+      aba.tabIndex = ativa ? 0 : -1;
+      var painel = document.getElementById(aba.getAttribute("aria-controls"));
+      if (painel) painel.hidden = !ativa;
+    });
+    if (alvo && foco) alvo.focus();
+    document.dispatchEvent(new CustomEvent("rpg:aparencia-aba", { detail: { aba: nome } }));
+    return Boolean(alvo);
+  }
+  function ligarAbasAparencia() {
+    var lista = document.querySelector(".aparencia-abas");
+    if (!lista) return;
+    lista.addEventListener("click", function (event) {
+      var aba = event.target.closest ? event.target.closest("[role='tab']") : null;
+      if (aba) abaAparencia(aba.getAttribute("data-aba"), false);
+    });
+    lista.addEventListener("keydown", function (event) {
+      var abas = Array.prototype.slice.call(lista.querySelectorAll("[role='tab']"));
+      var atual = abas.indexOf(document.activeElement);
+      if (atual < 0) return;
+      var passo = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+      var proxima = null;
+      if (passo) proxima = abas[(atual + passo + abas.length) % abas.length];
+      else if (event.key === "Home") proxima = abas[0];
+      else if (event.key === "End") proxima = abas[abas.length - 1];
+      if (!proxima) return;
+      event.preventDefault();
+      abaAparencia(proxima.getAttribute("data-aba"), true);
+    });
+  }
+
   // Ficha aberta (gaveta lateral): a página de trás não rola. O CSS faz isso com :has();
   // esta classe cobre navegadores sem :has().
   function travarFundoComPainel() {
@@ -100,7 +153,7 @@
     atualizar();
   }
 
-  window.rpgTema = { aplicarTinta: aplicarTinta, tintas: TINTAS.slice() };
+  window.rpgTema = { aplicarTinta: aplicarTinta, tintas: TINTAS.slice(), aplicarPaleta: aplicarPaleta, abaAparencia: abaAparencia };
 
   document.addEventListener("DOMContentLoaded", function () {
     var botao = document.getElementById("alternar-tema");
@@ -120,7 +173,13 @@
       }
     }
     ligarAparencia();
+    ligarAbasAparencia();
     travarFundoComPainel();
+    var paleta = document.getElementById("rk-paleta");
+    if (paleta) {
+      paleta.value = raiz.getAttribute("data-rk-paleta") || "liga";
+      paleta.addEventListener("change", function () { aplicarPaleta(paleta.value); });
+    }
     var seletor = document.getElementById("tinta");
     if (seletor) {
       seletor.value = raiz.getAttribute("data-tinta") || "sepia";
