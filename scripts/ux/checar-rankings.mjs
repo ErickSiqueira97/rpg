@@ -59,11 +59,13 @@ for (const [w, h] of [[360, 640], [412, 892], [1280, 800]]) for (const tema of [
       abas: painel.querySelectorAll(".rk-abas [role=tab]").length,
       recortes: painel.querySelectorAll(".rk-recortes .rk-pilula").length,
       proibido: !!painel.querySelector("select, table") || /Bronze|gemas?\b/i.test(painel.textContent),
+      emblemas: [...painel.querySelectorAll(".rk-liga-carta img.rk-emblema")].filter((i) => i.complete && i.naturalWidth > 0).length,
     };
   });
   ok(m.largura <= m.janela + 1, `${tag}: nada vaza para o lado (${m.largura} ≤ ${m.janela})`);
   ok(m.abasLobby === 7 && !m.cortados.length, `${tag}: 7 abas no lobby, rótulos inteiros${m.cortados.length ? " (cortados: " + m.cortados.join(", ") + ")" : ""}`);
   ok(m.ligas === 7 && m.minha, `${tag}: carrossel com as 7 ligas e Minha posição`);
+  ok(m.emblemas === 7, `${tag}: os 7 emblemas das ligas carregados (${m.emblemas})`);
   ok(m.abas === 6 && m.recortes === 4, `${tag}: 6 abas de ranking e 4 recortes`);
   ok(!m.proibido, `${tag}: sem select, tabela nem divisão antiga`);
   await p.screenshot({ path: `${out}/painel-${tag}.png` });

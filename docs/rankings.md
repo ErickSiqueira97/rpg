@@ -85,3 +85,10 @@ Uma linha por jogador. Nível e Poder mostram o melhor herói da conta naquele c
 ## Ficou para as próximas fases
 
 - A Ranqueada de duelos que já existe (`ranked_seasons`) continua contando por trás até a Fase 4, mas a tela não mostra mais gemas nem Bronze a Mestre: mostra a liga.
+
+## Emblemas das ligas (Rankings com cara de jogo, Fase 1)
+
+- Arquivos: `static/emblemas/<liga>-{512,256,96}.webp`, fundo transparente. Ids: recruta, andarilho, guardiao, veterano, mestre, lendas, trono.
+- Gerados com o Qwen-Image (Space `mcp-tools/Qwen-Image` no Hugging Face) e aprovados pelo Erick em 13/12/2026. Prompts e sementes em `scripts/arte/emblemas/` (`prompts.py`, `gerar.py`).
+- Acabamento (`scripts/arte/emblemas/finalizar.py`): recorte do fundo (rembg somado à diferença do fundo liso, porque o rembg perdia as asas douradas), escala que cresce a cada liga (o Trono Vazio ocupa o quadro inteiro) e brilho na cor de cada liga.
+- No cliente, `emblema(liga, tamanho)` em `static/rankings.js` escolhe 96 ou 256 (com 2× para telas densas). Só baixam quando o painel abre; a primeira tela não muda.
