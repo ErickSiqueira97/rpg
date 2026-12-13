@@ -22,7 +22,9 @@ from fastapi.responses import JSONResponse
 
 from app.engine import liga as motor
 from app.liga import LigaService, cartao
-from app.vitrine import MOLDURAS_LIGA, TITULOS_LIGA, Vitrine, VitrineErro
+from app.portraits import MAX_BYTES as FOTO_MAX_BYTES
+from app.portraits import is_gallery_id, remove_upload, save_upload
+from app.vitrine import MOLDURAS_LIGA, TITULOS_LIGA, Vitrine, VitrineErro, foto_valida
 
 RANKINGS = ("liga", "nivel", "poder", "conquistas", "bestiario", "duelos")
 NOMES = {"liga": "Liga Ranqueada", "nivel": "Nível e XP", "poder": "Poder", "conquistas": "Conquistas",
@@ -217,14 +219,27 @@ class RankingService:
             self.atualizar_jogador(user_id)
 
     # ------------------------------------------------------------------ listas ordenadas (geral)
+    def _fotos_de_perfil(self) -> dict[str, dict]:
+        """A foto de perfil de quem escolheu uma (Minha vitrine), numa leitura só."""
+        saida = {}
+        for r in self._rows("SELECT id, prefs_json FROM users WHERE prefs_json LIKE '%\"foto\"%'"):
+            try:
+                foto = foto_valida((json.loads(r["prefs_json"] or "{}").get("vitrine") or {}).get("foto"))
+            except (ValueError, AttributeError):
+                foto = None
+            if foto:
+                saida[r["id"]] = foto
+        return saida
+
     def _linhas(self, ranking: str) -> list[dict]:
         if ranking == "liga":
             return self._linhas_liga()
         rows = self._rows("""SELECT l.*, u.username FROM ranking_linhas l JOIN users u ON u.id = l.user_id
                              WHERE l.ranking = ?""", (ranking,))
+        fotos = self._fotos_de_perfil()
         linhas = [{"userId": r["user_id"], "usuario": r["username"], "valor": r["valor"], "d1": r["d1"], "d2": r["d2"], "d3": r["d3"],
                    "heroi": r["heroi"], "mundo": r["mundo"], "rankGuilda": r["rank_guilda"], "raca": r["raca"], "corpo": r["corpo"],
-                   "moldura": r["moldura"] or "simples"} for r in rows]
+                   "moldura": r["moldura"] or "simples", "foto": fotos.get(r["user_id"])} for r in rows]
         return sorted(linhas, key=lambda l: chave_de_ordem(ranking, l))
 
     def _linhas_liga(self) -> list[dict]:
@@ -232,6 +247,7 @@ class RankingService:
         if temporada is None:
             return []
         principal = {r["user_id"]: r for r in self._rows("SELECT * FROM ranking_linhas WHERE ranking = 'nivel'")}
+        fotos = self._fotos_de_perfil()
         ordenados = LigaService.ordenar(self.liga.jogadores(temporada["id"]))
         trono = {j["userId"] for j in LigaService.trono(ordenados)}
         for uid in trono:  # o banner "Trono Vazio" fica para sempre, mesmo depois de sair do trono
@@ -243,6 +259,7 @@ class RankingService:
             saida.append({"userId": j["userId"], "usuario": j["usuario"], "valor": j["escada"], "heroi": p["heroi"] if p else "",
                           "mundo": p["mundo"] if p else "", "rankGuilda": p["rank_guilda"] if p else "",
                           "raca": p["raca"] if p else "", "corpo": p["corpo"] if p else "", "moldura": (p["moldura"] if p else "") or "simples",
+                          "foto": fotos.get(j["userId"]),
                           "liga": c["liga"], "posicaoNome": c["posicaoNome"], "fragmentos": c["fragmentos"], "trono": c["trono"],
                           "totalTemporada": c["totalTemporada"], "vitorias": c["vitorias"], "derrotas": c["derrotas"]})
         return saida
@@ -350,8 +367,9 @@ class RankingService:
             return None
         acima, eu = todas[pos - 1], todas[pos]
         return {"usuario": acima["usuario"], "heroi": acima["heroi"], "raca": acima["raca"], "corpo": acima["corpo"],
-                "moldura": acima["moldura"], "liga": acima["liga"], "posicao": pos, "faltam": acima["valor"] - eu["valor"] + 1,
-                "voce": {"heroi": eu["heroi"], "raca": eu["raca"], "corpo": eu["corpo"], "moldura": eu["moldura"]}}
+                "moldura": acima["moldura"], "foto": acima["foto"], "liga": acima["liga"], "posicao": pos,
+                "faltam": acima["valor"] - eu["valor"] + 1,
+                "voce": {"heroi": eu["heroi"], "raca": eu["raca"], "corpo": eu["corpo"], "moldura": eu["moldura"], "foto": eu["foto"]}}
 
     def ligas(self, user) -> dict:
         temporada = self.liga.temporada()
@@ -422,7 +440,7 @@ class RankingService:
     def minha_vitrine(self, user) -> dict:
         opcoes = self.vitrine.opcoes(user.id)
         self._preparar(user.id)
-        return {"usuario": user.username, "heroiPrincipal": self._heroi_principal(user.id),
+        return {"usuario": user.username, "heroiPrincipal": self._heroi_principal(user.id), "liga": self._liga_do(user.id),
                 "atual": self.vitrine.atual(user.id, opcoes), "opcoes": opcoes,
                 "limites": {"destaques": 3, "cosmeticos": 3}}
 
@@ -432,6 +450,12 @@ class RankingService:
         except VitrineErro as exc:
             raise RankingErro(400, "vitrine_" + exc.peca, exc.mensagem) from exc
         self.atualizar_jogador(user.id)
+        return self.minha_vitrine(user)
+
+    def trocar_foto(self, user, foto: dict | None) -> dict:
+        antiga = self.vitrine.trocar_foto(user.id, foto)
+        if antiga and antiga != foto_valida(foto):
+            remove_upload(self.settings.database_path, antiga)
         return self.minha_vitrine(user)
 
     def _herois_mais_jogados(self, user_id: str) -> list[dict]:
@@ -467,6 +491,32 @@ def _publica(linha: dict) -> dict:
     return {k: v for k, v in linha.items() if k not in {"userId", "d1", "d2", "d3"}}
 
 
+async def _foto_do_pedido(request: Request, database_path: str, read_body) -> tuple[dict | None, tuple[int, str] | None]:
+    """A foto pedida: a imagem enviada (gravada com os retratos), uma gravura da galeria ou None para remover.
+    Devolve (foto, None) ou (None, (status, mensagem))."""
+    tipo = (request.headers.get("content-type") or "").split(";")[0].strip().lower()
+    if tipo.startswith("image/"):
+        grande = (413, "Imagem grande demais (máximo 2 MB).")
+        declarado = request.headers.get("content-length")
+        if declarado and declarado.isdigit() and int(declarado) > FOTO_MAX_BYTES:
+            return None, grande
+        dados = bytearray()
+        async for pedaco in request.stream():
+            dados += pedaco
+            if len(dados) > FOTO_MAX_BYTES:
+                return None, grande
+        foto, erro = save_upload(database_path, bytes(dados))
+        return (foto, None) if foto else (None, (400, erro))
+    corpo = await read_body(request)
+    corpo = corpo if isinstance(corpo, dict) else {}
+    if corpo.get("remover"):
+        return None, None
+    galeria = str(corpo.get("galeria") or "").strip()
+    if not is_gallery_id(galeria):
+        return None, (400, "Escolha uma gravura da galeria ou envie uma imagem.")
+    return {"tipo": "galeria", "id": galeria}, None
+
+
 def instalar_rotas(app, servico: RankingService, *, authenticate, error, read_body) -> None:
     async def run(request: Request, fn):
         user = authenticate(request, servico.store)
@@ -498,6 +548,18 @@ def instalar_rotas(app, servico: RankingService, *, authenticate, error, read_bo
     async def rankings_vitrine_salvar(request: Request):
         corpo = await read_body(request)
         return await run(request, lambda user: servico.salvar_vitrine(user, corpo))
+
+    @app.post("/api/rankings/vitrine/foto")
+    async def rankings_vitrine_foto(request: Request):
+        """Foto de perfil: a imagem (já recortada em círculo no navegador), uma gravura da galeria ou remover.
+        O servidor confere a assinatura do arquivo e o tamanho; o Content-Type do cliente não basta."""
+        user = authenticate(request, servico.store)
+        if isinstance(user, JSONResponse):
+            return user
+        foto, falha = await _foto_do_pedido(request, servico.settings.database_path, read_body)
+        if falha:
+            return error(falha[0], "foto", falha[1])
+        return await run(request, lambda u: servico.trocar_foto(u, foto))
 
     @app.get("/api/rankings/perfil/{nome}")
     async def rankings_perfil(nome: str, request: Request):
