@@ -25,6 +25,10 @@ jobs:
       - name: balanceamento por rank
         if: matrix.python == '3.12'
         run: python scripts/balanceamento.py
+      # Balanceamento, fase 1: cada classe com o kit dela pelo motor das missões. Só aviso, nunca falha.
+      - name: balanceamento pelo motor das missões
+        if: matrix.python == '3.12'
+        run: python scripts/balanceamento_motor.py
       - name: cobertura no resumo
         if: matrix.python == '3.12' && always()
         run: |
