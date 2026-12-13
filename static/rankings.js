@@ -110,12 +110,13 @@ export function valorDaLinha(ranking, l) {
 }
 
 // ------------------------------------------------------------------ cabeçalho e carrossel das ligas
-function cabecalho(temporada) {
+function cabecalho(temporada, liga) {
   const nota = temporada
     ? temporada.nome + " · " + (temporada.diasRestantes === 1 ? "falta 1 dia" : "faltam " + temporada.diasRestantes + " dias")
     : "A liga ainda não começou. Os outros rankings já valem.";
   return el("header", { className: "rk-temporada" }, [
-    lasca(8, { classe: "rk-lasca-marca" }),
+    // A marca do painel é o emblema da sua liga (Recruta antes da primeira partida).
+    emblema(liga ? (liga.trono ? "trono" : liga.liga) : "recruta", "pequeno", "rk-marca"),
     el("div", {}, [el("h2", { textContent: "Rankings" }), el("p", { className: "rk-temporada-nota", textContent: nota })]),
   ]);
 }
@@ -423,7 +424,7 @@ export async function montar(host) {
   estado.eu = eu;
   estado.ligas = ligas;
   const host_ligas = el("div", { className: "rk-ligas" });
-  const coluna = el("div", { className: "rk-coluna-liga" }, [cabecalho(info.temporada), host_ligas, minhaPosicao(eu)]);
+  const coluna = el("div", { className: "rk-coluna-liga" }, [cabecalho(info.temporada, eu && eu.liga), host_ligas, minhaPosicao(eu)]);
   const area = el("div", { className: "rk-area-lista" });
   raiz.replaceChildren(coluna, area);
   carrosselLigas(host_ligas, ligas);

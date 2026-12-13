@@ -15,7 +15,7 @@
 .rk-lasca-acesa .rk-lasca-corpo { fill: var(--ouro); }
 .rk-lasca-apagada .rk-lasca-corpo { fill: color-mix(in srgb, var(--tinta) 8%, var(--papel)); stroke: var(--sepia-claro); }
 .rk-lasca-apagada .rk-lasca-faceta { stroke: var(--sepia-claro); }
-.rk-lasca-marca { width: 2.25rem; height: 2.25rem; }
+.rk-marca { width: 3rem; height: 3rem; flex: none; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 30%)); }
 .rk-lasca-media { width: 2.5rem; height: 2.5rem; }
 .rk-lasca-grande { width: 3.5rem; height: 3.5rem; }
 .rk-trono { width: 1.25rem; height: 1.25rem; flex: none; fill: none; stroke: var(--sepia); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
