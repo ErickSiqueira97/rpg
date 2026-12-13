@@ -16,6 +16,11 @@ ORDENS = {
 }
 
 
+# Pro ativo, igual a app.plans.effective_plan: plano "paid" gravado ou Pro comprado ainda valendo.
+# O único parâmetro é o "agora" (epoch). ``{u}`` é o nome/apelido da tabela users.
+PRO_ATIVO = "({u}.plan = 'paid' OR COALESCE({u}.pro_ate, 0) > ?)"
+
+
 def _like(texto: str) -> str:
     return "%" + texto.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
 
@@ -62,20 +67,23 @@ class AdminStoreMixin:
                 (int(now), user_id),
             )
 
-    def admin_contadores(self, inicio_hoje: int, desde_7_dias: int) -> dict:
-        """Totais só de jogadores reais; as contas de teste vêm à parte em ``teste``."""
+    def admin_contadores(self, inicio_hoje: int, desde_7_dias: int, agora: int = 0) -> dict:
+        """Totais só de jogadores reais; as contas de teste vêm à parte em ``teste``.
+        ``pro``: contas com o Pro ativo agora (plano pago gravado ou ``pro_ate`` no futuro), teste inclusive."""
         with self._lock:
             row = self._db.execute(
-                """
+                f"""
                 SELECT COALESCE(SUM(is_teste = 0), 0) AS total,
                        COALESCE(SUM(is_teste = 0 AND created_at >= ?), 0) AS hoje,
                        COALESCE(SUM(is_teste = 0 AND created_at >= ?), 0) AS semana,
-                       COALESCE(SUM(is_teste = 1), 0) AS teste
+                       COALESCE(SUM(is_teste = 1), 0) AS teste,
+                       COALESCE(SUM({PRO_ATIVO.format(u="users")}), 0) AS pro
                 FROM users
                 """,
-                (int(inicio_hoje), int(desde_7_dias)),
+                (int(inicio_hoje), int(desde_7_dias), int(agora)),
             ).fetchone()
-        return {"total": row["total"], "hoje": row["hoje"], "semana": row["semana"], "teste": row["teste"]}
+        return {"total": row["total"], "hoje": row["hoje"], "semana": row["semana"], "teste": row["teste"],
+                "pro": row["pro"]}
 
     def admin_ids_teste(self) -> set[str]:
         with self._lock:
@@ -98,11 +106,17 @@ class AdminStoreMixin:
         return True
 
     def admin_contas(self, busca: str = "", ordem: str = "criacao", direcao: str = "desc",
-                     limite: int = 50, offset: int = 0, ocultar_teste: bool = False) -> tuple[list[dict], int]:
-        """Uma página de contas e o total do filtro. Cada conta traz o personagem principal (o ativo)."""
+                     limite: int = 50, offset: int = 0, ocultar_teste: bool = False,
+                     so_pro: bool = False, agora: int = 0) -> tuple[list[dict], int]:
+        """Uma página de contas e o total do filtro. Cada conta traz o personagem principal (o ativo)
+        e o plano: ``pro`` (ativo agora), ``proAte`` (fim do Pro comprado, 0 se não há) e ``proFixo``
+        (plano pago gravado à mão, sem data para acabar)."""
         expr = ORDENS.get(ordem, ORDENS["criacao"])
         sentido = "ASC" if direcao == "asc" else "DESC"
         filtros, params = [], []
+        if so_pro:
+            filtros.append(PRO_ATIVO.format(u="u"))
+            params.append(int(agora))
         if busca:
             filtros.append("u.username LIKE ? ESCAPE '\\'")
             params.append(_like(busca))
@@ -114,6 +128,7 @@ class AdminStoreMixin:
             rows = self._db.execute(
                 f"""
                 SELECT u.id, u.username, u.created_at, COALESCE(u.ultimo_acesso, u.created_at) AS ultimo_acesso, u.is_teste,
+                       u.plan, COALESCE(u.pro_ate, 0) AS pro_ate,
                        (SELECT COUNT(*) FROM characters c WHERE c.user_id = u.id AND c.apagado_em IS NULL) AS personagens
                 FROM users u {onde}
                 ORDER BY {expr} {sentido}, u.rowid {sentido}
@@ -131,6 +146,9 @@ class AdminStoreMixin:
                 "personagens": row["personagens"],
                 "principal": principais.get(row["id"]),
                 "teste": bool(row["is_teste"]),
+                "pro": row["plan"] == "paid" or int(row["pro_ate"]) > int(agora),
+                "proAte": int(row["pro_ate"]) if int(row["pro_ate"]) > int(agora) else 0,
+                "proFixo": row["plan"] == "paid",
             }
             for row in rows
         ]

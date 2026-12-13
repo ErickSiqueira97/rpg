@@ -669,7 +669,7 @@ class GrupoService:
     def _limite_ia(self, user_id: str) -> int | None:
         """NARRADOR_TURNOS_IA_DIA para este jogador; None = sem limite (admin, conta de teste, 0)."""
         dono = self._usuario(user_id)
-        return limite_do_jogador(self.store, self.settings, dono) if dono else None
+        return limite_do_jogador(self.store, self.settings, dono, self.now()) if dono else None
 
     def _aviso_limite_ia(self, user_id: str) -> dict | None:
         """O aviso do solo (mensagem_limite) quando o jogador já usou os turnos com narrador de hoje."""

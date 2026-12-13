@@ -537,6 +537,10 @@ Tomadas sem a Sasa, como pedido: a opção mais simples e mais justa para o joga
 - **Mensagem**: "Você usou os 40 turnos com narrador de hoje. Eles renovam à meia-noite (horário de
   Brasília), daqui a cerca de N h. Sua ação, seu turno e sua vida não foram gastos." Sem botão de compra.
 - **Fora do limite**: contas marcadas como teste no painel e quem está em `ADMIN_USUARIOS`.
+- **Pro (13/12/2026)**: a Sasa marcou contas como Pro e elas continuavam presas aos 40. O Pro ativo (plano
+  `paid` gravado ou `pro_ate` no futuro) passa a usar `NARRADOR_TURNOS_IA_DIA_PRO`, padrão 0 = sem teto. A Loja
+  diz "Turnos com narrador sem limite diário" quando é sem teto. Substitui a regra da UX5-01 (limite igual
+  para todos). O painel ADM mostra o plano de cada conta, o total de Pro ativos e o filtro "Só contas Pro".
 
 
 # Fase 0: a primeira missão de ponta a ponta (branch `fase-0-missao-farol`)
