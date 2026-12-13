@@ -101,6 +101,17 @@ def wav_de_amostras(amostras, taxa: int) -> bytes:
     return saida.getvalue()
 
 
+def mudar_tom(amostras, tom: float):
+    """Sobe ou desce o tom reamostrando: o áudio fica 1/tom mais curto, e por isso a síntese é pedida
+    com a velocidade dividida pelo tom (a duração volta ao normal). Tom 1 devolve o mesmo áudio."""
+    import numpy as np
+
+    if abs(tom - 1) < 0.005 or len(amostras) < 2:
+        return amostras
+    tamanho = max(2, int(len(amostras) / tom))
+    return np.interp(np.linspace(0, len(amostras) - 1, tamanho), np.arange(len(amostras)), amostras).astype("float32")
+
+
 def mp3_de_wav(wav: bytes) -> tuple[bytes, str]:
     """WAV → MP3 (lameenc), ~10x menor para o celular. Sem lameenc, devolve o WAV como está."""
     try:
@@ -190,24 +201,26 @@ class Vozes:
             raise VozErro(502, "voz_falhou", "A voz da Microsoft não respondeu.")
         return bytes(audio), "audio/mpeg"
 
-    def _kokoro_sintetizar(self, texto: str, voz: str, velocidade: float) -> tuple[bytes, str]:
+    def _kokoro_sintetizar(self, texto: str, voz: str, velocidade: float, tom: float = 1.0) -> tuple[bytes, str]:
         if self._kokoro is None:
             from kokoro_onnx import Kokoro
 
             self._kokoro = Kokoro(str(self.pasta / "kokoro" / KOKORO_ARQUIVOS[0]), str(self.pasta / "kokoro" / KOKORO_ARQUIVOS[1]))
-        amostras, taxa = self._kokoro.create(texto, voice=voz, speed=velocidade, lang="pt-br")
-        return mp3_de_wav(wav_de_amostras(amostras, taxa))
+        amostras, taxa = self._kokoro.create(texto, voice=voz, speed=min(2.0, max(0.5, velocidade / tom)), lang="pt-br")
+        return mp3_de_wav(wav_de_amostras(mudar_tom(amostras, tom), taxa))
 
-    def _piper_sintetizar(self, texto: str, voz: str, velocidade: float) -> tuple[bytes, str]:
+    def _piper_sintetizar(self, texto: str, voz: str, velocidade: float, tom: float = 1.0) -> tuple[bytes, str]:
+        import numpy as np
         from piper import PiperVoice, SynthesisConfig
 
         modelo = self._piper.get(voz)
         if modelo is None:
             modelo = self._piper[voz] = PiperVoice.load(str(self.pasta / "piper" / f"{voz}.onnx"))
-        saida = io.BytesIO()
-        with wave.open(saida, "wb") as arquivo:
-            modelo.synthesize_wav(texto, arquivo, syn_config=SynthesisConfig(length_scale=1 / velocidade))  # type: ignore[attr-defined]
-        return mp3_de_wav(saida.getvalue())
+        pedacos = list(modelo.synthesize(texto, syn_config=SynthesisConfig(length_scale=tom / velocidade)))
+        if not pedacos:
+            raise VozErro(502, "voz_falhou", "O Piper não gerou áudio para esta frase.")
+        amostras = np.concatenate([p.audio_float_array for p in pedacos])
+        return mp3_de_wav(wav_de_amostras(mudar_tom(amostras, tom), pedacos[0].sample_rate))
 
     def _gastar(self, usuario: str, caracteres: int) -> None:
         dia = time.strftime("%Y-%m-%d", time.gmtime(self.clock()))
@@ -244,7 +257,7 @@ class Vozes:
             else:
                 funcao = self._kokoro_sintetizar if motor == "kokoro" else self._piper_sintetizar
                 async with self._cpu:
-                    resultado = await asyncio.wait_for(asyncio.to_thread(funcao, texto, voz, velocidade), timeout=40)
+                    resultado = await asyncio.wait_for(asyncio.to_thread(funcao, texto, voz, velocidade, tom), timeout=40)
         except VozErro:
             raise
         except Exception as erro:  # noqa: BLE001 - a voz é opcional: qualquer falha vira "use a do aparelho"
