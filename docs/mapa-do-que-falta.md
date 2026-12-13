@@ -186,7 +186,7 @@ Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de re
 - [ ] Voz na campanha em grupo (fica fora da Fase 0: a mesa em grupo não usa streaming).
 
 ### 5o. Pedidos do Erick (13/12): mesas em grupo
-- [x] Aviso de convite para a mesa: o amigo convidado vê um aviso pequeno em qualquer tela do jogo (checa a cada 10 s) com Aceitar, Recusar e "Agora não (5 min)". "Agora não" conta como recusa e ninguém convida a pessoa por 5 min ("não quer jogar agora"); "Recusar" segura o mesmo anfitrião por 5 min ("pode ser convidado daqui a um tempo"). No saguão, quem ainda não abriu o convite aparece como "Convite pendente", com "Convidar de novo" (1 vez por minuto) — PR #NUMERO.
+- [x] Aviso de convite para a mesa: o amigo convidado vê um aviso pequeno em qualquer tela do jogo (checa a cada 10 s) com Aceitar, Recusar e "Agora não (5 min)". "Agora não" conta como recusa e ninguém convida a pessoa por 5 min ("não quer jogar agora"); "Recusar" segura o mesmo anfitrião por 5 min ("pode ser convidado daqui a um tempo"). No saguão, quem ainda não abriu o convite aparece como "Convite pendente", com "Convidar de novo" (1 vez por minuto) — PR #193.
 
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
 - [x] Fase C1: Bestiário — PR #78:
