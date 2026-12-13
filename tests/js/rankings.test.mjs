@@ -1,0 +1,24 @@
+// Painel de Rankings (Fase 1): o cliente só escreve o que o servidor mandou. O valor de cada linha sai
+// do campo pronto (posicaoNome, valor) e nunca de conta feita aqui; nada de divisão antiga (Bronze, gemas).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { valorDaLinha } from "../../static/rankings.js";
+
+test("texto do valor de cada ranking", () => {
+  assert.equal(valorDaLinha("liga", { posicaoNome: "Guardião das Fendas II", liga: "guardiao", fragmentos: 2 }), "Guardião das Fendas II");
+  assert.equal(valorDaLinha("liga", { posicaoNome: "Lendas Vivas", liga: "lendas", fragmentos: 14 }), "Lendas Vivas · 14");
+  assert.equal(valorDaLinha("nivel", { valor: 7 }), "Nível 7");
+  assert.equal(valorDaLinha("poder", { valor: 120 }), "120 de poder");
+  assert.equal(valorDaLinha("conquistas", { valor: 85 }), "85 de honra");
+  assert.equal(valorDaLinha("bestiario", { valor: 1 }), "1 espécie");
+  assert.equal(valorDaLinha("bestiario", { valor: 3 }), "3 espécies");
+  assert.equal(valorDaLinha("duelos", { valor: 1 }), "1 vitória");
+});
+
+test("o painel não calcula ranking nem fala de divisão antiga", () => {
+  const js = readFileSync(new URL("../../static/rankings.js", import.meta.url), "utf8");
+  for (const proibido of ["Bronze", "gema", ".sort(", "farol", "litoral"]) assert.ok(!js.includes(proibido), proibido);
+  assert.ok(js.includes('"/api/rankings/" + estado.ranking'));
+  assert.ok(!js.includes("<select") && !js.includes('"table"') && !js.includes('"select"'));
+});

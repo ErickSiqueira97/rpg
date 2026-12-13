@@ -102,7 +102,7 @@ for (const [w, h] of tamanhos) {
   const duelos = await p.evaluate(() => {
     const achados = [];
     const gemas = [...document.querySelectorAll("#ranqueada-resumo .gema")].map((g) => g.getBoundingClientRect());
-    if (gemas.length !== 5) achados.push("ranqueada sem as cinco gemas (" + gemas.length + ")");
+    if (!gemas.length) achados.push("ranqueada sem a barra de Fragmentos");
     if (new Set(gemas.map((g) => Math.round(g.width))).size > 1) achados.push("gemas de tamanhos diferentes");
     const vaos = gemas.slice(1).map((g, i) => Math.round(g.left - gemas[i].right));
     if (vaos.length && Math.max(...vaos) - Math.min(...vaos) > 1) achados.push("gemas com vãos diferentes: " + vaos.join(", "));

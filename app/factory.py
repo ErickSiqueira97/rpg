@@ -256,8 +256,9 @@ def create_app(
     # Painel de Rankings (Fase 0): Liga Ranqueada na mesa em grupo e os 6 rankings, só pela API.
     app.state.liga = LigaService(store, settings, clock)
     app.state.grupos.liga = app.state.liga
+    app.state.profiles.liga = app.state.liga
     app.state.rankings = RankingService(store, app.state.liga, app.state.profiles, app.state.amigos, settings, clock)
-    instalar_rotas_rankings(app, app.state.rankings, authenticate=_user, error=_erro)
+    instalar_rotas_rankings(app, app.state.rankings, authenticate=_user, error=_erro, read_body=_body)
     instalar_rota_ranqueado(app, app.state.grupos, authenticate=_user, error=_erro, read_body=_body)
     app.state.now = clock
     app.state.providers = providers
