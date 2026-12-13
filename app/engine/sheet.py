@@ -40,7 +40,7 @@ NOMES_CLASSES: dict[str, Any] = {
 CLASSES: dict[str, Any] = {
     "espadachim": {"dv": 10, "salv": ["forca", "vigor"], "reserva": "nenhuma", "atributo": "forca", "pericias": ["atletismo", "intimidacao"], "ataques": (1, 5, 11, 20)},
     "furioso": {"dv": 12, "salv": ["forca", "vigor"], "reserva": "nenhuma", "atributo": "forca", "pericias": ["atletismo", "intimidacao"], "ataques": (1, 5)},
-    "punho_de_aura": {"dv": 8, "salv": ["forca", "agilidade"], "reserva": "marcial", "atributo": "agilidade", "pericias": ["acrobacia", "atletismo"], "ataques": (1, 5)},
+    "punho_de_aura": {"dv": 8, "salv": ["forca", "agilidade"], "reserva": "marcial", "atributo": "agilidade", "pericias": ["acrobacia", "atletismo"], "ataques": (1, 5, 9)},
     "sombra": {"dv": 8, "salv": ["agilidade", "intelecto"], "reserva": "marcial", "atributo": "agilidade", "pericias": ["furtividade", "percepcao"], "ataques": (1,)},
     "cacador": {"dv": 10, "salv": ["forca", "agilidade"], "reserva": "meia", "atributo": "agilidade", "pericias": ["sobrevivencia", "percepcao"], "ataques": (1, 5)},
     "sentinela": {"dv": 10, "salv": ["percepcao", "essencia"], "reserva": "meia", "atributo": "forca", "pericias": ["atletismo", "intuicao"], "ataques": (1, 5)},
@@ -299,6 +299,30 @@ def _signed(value: int) -> str:
     return f"+{value}" if value >= 0 else str(value)
 
 
+def _base_da_classe(class_id: str, agi: int, vig: int, per: int) -> tuple[int, str]:
+    """A proteção que a classe usa (armadura implícita), antes de armadura vestida, marcos e escudo."""
+    if class_id == "sentinela":
+        return 17, "proteção da classe 17 (já inclui escudo)"
+    if class_id == "espadachim":
+        return 16, "proteção da classe 16"
+    if class_id == "punho_de_aura":
+        return 10 + agi + max(0, per), f"10 + Agilidade {_signed(agi)} + Percepção {_signed(max(0, per))}"
+    if class_id == "furioso":
+        light = 13 + min(2, agi)
+        unarmored = 10 + agi + max(0, vig)
+        if unarmored >= light:
+            return unarmored, f"10 + Agilidade {_signed(agi)} + Vigor {_signed(max(0, vig))}"
+        return light, f"proteção da classe 13 + Agilidade {_signed(min(2, agi))} (máx. +2)"
+    if class_id in {"cacador", "artifice", "devoto", "invocador"}:
+        return 13 + min(2, agi), f"proteção da classe 13 + Agilidade {_signed(min(2, agi))} (máx. +2)"
+    if class_id == "sombra":
+        return 11 + agi, f"proteção da classe 11 + Agilidade {_signed(agi)}"
+    if class_id == "cozinheiro_de_batalha":
+        return 12 + agi, f"proteção da classe 12 + Agilidade {_signed(agi)}"
+    # Proteção Arcana (fase 4 do balanceamento): quem vive de técnica mantém uma guarda de energia,
+    # como a Armadura Arcana do SRD (13 + Agilidade).
+    return 13 + agi, f"Proteção Arcana 13 + Agilidade {_signed(agi)}"
+
 def armor_class_breakdown(attributes: dict[str, int], sheet: dict | None = None, world: dict | None = None) -> dict:
     """Fonte única da CA: a mesma conta vale para a ficha, o combate e o duelo.
 
@@ -317,25 +341,7 @@ def armor_class_breakdown(attributes: dict[str, int], sheet: dict | None = None,
     vig = modifier(attributes.get("vigor", 10))
     per = modifier(attributes.get("percepcao", 10))
 
-    if class_id == "sentinela":
-        base, text = 18, "proteção da classe 18 (já inclui escudo)"
-    elif class_id == "espadachim":
-        base, text = 16, "proteção da classe 16"
-    elif class_id == "punho_de_aura":
-        base, text = 10 + agi + max(0, per), f"10 + Agilidade {_signed(agi)} + Percepção {_signed(max(0, per))}"
-    elif class_id == "furioso":
-        light = 13 + min(2, agi)
-        unarmored = 10 + agi + max(0, vig)
-        if unarmored >= light:
-            base, text = unarmored, f"10 + Agilidade {_signed(agi)} + Vigor {_signed(max(0, vig))}"
-        else:
-            base, text = light, f"proteção da classe 13 + Agilidade {_signed(min(2, agi))} (máx. +2)"
-    elif class_id in {"cacador", "artifice", "devoto", "invocador"}:
-        base, text = 13 + min(2, agi), f"proteção da classe 13 + Agilidade {_signed(min(2, agi))} (máx. +2)"
-    elif class_id in {"sombra", "cozinheiro_de_batalha"}:
-        base, text = 11 + agi, f"proteção da classe 11 + Agilidade {_signed(agi)}"
-    else:
-        base, text = 10 + agi, f"10 + Agilidade {_signed(agi)}"
+    base, text = _base_da_classe(class_id, agi, vig, per)
 
     # Armadura vestida (SRD 5.2): não soma com a proteção da classe; vale a melhor das duas.
     armor = equipped_item(world, "armadura")
@@ -358,6 +364,10 @@ def armor_class_breakdown(attributes: dict[str, int], sheet: dict | None = None,
         parts.append("Autômato +1")
     from app.marcos_classe import bonus as bonus_marco
 
+    if class_id == "furioso" and world.get("furiaAtiva"):
+        # Fúria (fase 4 do balanceamento): quem entra em fúria baixa a guarda.
+        base -= 3
+        parts.append("Fúria -3")
     marco_ca, marco_notas = bonus_marco(sheet, "ca")
     if marco_ca:
         base += marco_ca

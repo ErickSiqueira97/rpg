@@ -12,7 +12,6 @@
   "app/engine/dados.py::_rotular": 17,
   "app/engine/dados.py::montar_pedido": 17,
   "app/engine/resolve.py::_resolve_action_padrao": 18,
-  "app/engine/sheet.py::armor_class_breakdown": 21,
   "app/factory.py::create_app": 36,
   "app/grupo.py::_montar_ato": 16,
   "app/grupo.py::_narrar": 35,

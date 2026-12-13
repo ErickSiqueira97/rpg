@@ -50,8 +50,8 @@ def test_critico_pega_o_menor_e_nunca_passa_do_piso():
 
 
 def test_motor_soma_ca_e_respeita_o_teto():
-    dez = {"classeId": "espadachim", "nivel": 10}
-    onze = {"classeId": "espadachim", "nivel": 11}
+    dez = {"classeId": "cacador", "nivel": 10}
+    onze = {"classeId": "cacador", "nivel": 11}
     assert armor_class(ATTRS, onze) == armor_class(ATTRS, dez) + 1
     vinte = {"classeId": "sentinela", "nivel": 20}
     assert armor_class(ATTRS, vinte) <= armor_class_cap(20)
@@ -64,10 +64,11 @@ def test_motor_soma_ataque_e_salvaguarda_no_teste():
     a19 = _bonus_and_sides(heroi, s19, {}, kind="ataque", ability="forca", proficient=True)[0]
     a20, _v, _d, notas = _bonus_and_sides(heroi, s20, {}, kind="ataque", ability="forca", proficient=True)
     assert a20 == a19 + 1 and "chef de guerra +1" in notas and a20 <= attack_bonus_cap(20)
-    v10 = _bonus_and_sides(heroi, {"classeId": "cozinheiro_de_batalha", "nivel": 10}, {}, kind="salvaguarda", ability="vigor", proficient=False)[0]
-    v11 = _bonus_and_sides(heroi, {"classeId": "cozinheiro_de_batalha", "nivel": 11}, {}, kind="salvaguarda", ability="vigor", proficient=False)[0]
-    f11 = _bonus_and_sides(heroi, {"classeId": "cozinheiro_de_batalha", "nivel": 11}, {}, kind="salvaguarda", ability="forca", proficient=False)[0]
-    f10 = _bonus_and_sides(heroi, {"classeId": "cozinheiro_de_batalha", "nivel": 10}, {}, kind="salvaguarda", ability="forca", proficient=False)[0]
+    heroi = Character("c", "u", "Lia", "Vila", "idolo", "", dict(ATTRS), {})
+    v10 = _bonus_and_sides(heroi, {"classeId": "idolo", "nivel": 10}, {}, kind="salvaguarda", ability="essencia", proficient=False)[0]
+    v11 = _bonus_and_sides(heroi, {"classeId": "idolo", "nivel": 11}, {}, kind="salvaguarda", ability="essencia", proficient=False)[0]
+    f11 = _bonus_and_sides(heroi, {"classeId": "idolo", "nivel": 11}, {}, kind="salvaguarda", ability="forca", proficient=False)[0]
+    f10 = _bonus_and_sides(heroi, {"classeId": "idolo", "nivel": 10}, {}, kind="salvaguarda", ability="forca", proficient=False)[0]
     assert v11 == v10 + 1 and f11 == f10
 
 
@@ -75,7 +76,7 @@ def test_trilha_mostra_os_novos_e_ficha_antiga_recebe_sem_migracao():
     subclasse = next(iter(SUBCLASS_DETAILS["grimorista"]))
     trilha = locked_milestones(selection_milestones(class_id="grimorista", subclass=subclasse), level=14)
     por_nome = {m["habilidade"]: m for m in trilha}
-    assert por_nome["Biblioteca Interior"]["bloqueado"] is False and por_nome["Página Ardente"]["bloqueado"] is False
+    assert por_nome["Biblioteca Interior"]["bloqueado"] is False and por_nome["Escudo de Runas"]["bloqueado"] is False
     assert por_nome["Grimório Vivo"]["bloqueado"] is True and por_nome["Grimório Vivo"]["nivel"] == 20
     # Ficha gravada antes da C3, já no nível 20, com a trilha antiga (só até o 9).
     antiga = {"classeId": "grimorista", "subclasse": subclasse, "nivel": 20,
@@ -83,4 +84,4 @@ def test_trilha_mostra_os_novos_e_ficha_antiga_recebe_sem_migracao():
     assert bonus(antiga, "cd_tecnica")[0] == 2  # 9 e 20, direto do nível
     nova = ensure_selection_milestones(antiga)
     nomes = {m["habilidade"] for m in nova["marcosSaga"]}
-    assert {"Biblioteca Interior", "Página Ardente", "Grimório Vivo"} <= nomes
+    assert {"Biblioteca Interior", "Escudo de Runas", "Grimório Vivo"} <= nomes

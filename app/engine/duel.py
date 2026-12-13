@@ -28,16 +28,12 @@ def via_padrao(class_id: str) -> str:
     return next((str(a.get("via") or "") for a in ARCHETYPES_BY_ID.values() if a["classe"] == class_id), "")
 
 
-def _bonus_furia(level: int) -> int:
-    return 2 if level < 9 else (3 if level < 16 else 4)
-
-
 def _tecnicas_de_duelo(class_id: str, level: int, attrs: dict, via_id: str, traco: str) -> list[dict]:
     """As técnicas de ataque e de área que a ficha sabe, da mais forte para a mais fraca, com custo, dados,
     bônus de ataque e modificador (as fórmulas por círculo do motor: truque 2d6, círculo c (c+2)d6)."""
     from app.catalog import VIAS
     from app.marcos_classe import bonus as bonus_marco
-    from app.techniques import TECNICAS, aprendidas, atributo_sem_via, custo_pe
+    from app.techniques import TECNICAS, aprendidas, atributo_sem_via, custo_pe, dados_de_dano
 
     pool, reserva = pe_max(class_id, level, attrs)
     sheet = {"classeId": class_id, "nivel": level, "viaId": via_id, "reserva": reserva, "traco": traco}
@@ -50,7 +46,7 @@ def _tecnicas_de_duelo(class_id: str, level: int, attrs: dict, via_id: str, trac
         atributo = t.get("atributo") or (via["atributo"] if via else atributo_sem_via(sheet, attrs))
         mod = modifier(attrs.get(atributo, 10))
         c = int(str(t["circulo"]))
-        saida.append({"nome": t["nome"], "custo": custo_pe(c, reserva), "dados": 2 if c == 0 else c + 2,
+        saida.append({"nome": t["nome"], "custo": custo_pe(c, reserva), "dados": dados_de_dano(c, level),
                       "ataque": clamp(mod + proficiency(level), attack_bonus_cap(level))[0],
                       "mod": mod + bonus_marco(sheet, "dano_tecnica")[0]})
     saida.sort(key=lambda x: (-int(x["dados"]), int(x["custo"])))
@@ -89,7 +85,7 @@ def make_profile(
     sheet = {"classeId": class_id, "racaId": race_id, "nivel": level, "traco": traco, "estagio": estagio}
     marco_ataque, _ = bonus_marco(sheet, "ataque")
     bonus, _cut = clamp(modifier(ability) + proficiency(level) + marco_ataque, attack_bonus_cap(level))
-    ac = min(armor_class_cap(level), armor_class(attrs, sheet) + ca_extra)
+    ac = min(armor_class_cap(level), armor_class(attrs, sheet, {"furiaAtiva": class_id == "furioso"}) + ca_extra)
     hp = _hp(class_id, attrs.get("vigor", 10), level, race_id)
     return {
         "nome": nome or class_id,
@@ -102,7 +98,7 @@ def make_profile(
         ),
         # Fase 2 do balanceamento: o golpe principal de cada classe, como no motor das missões.
         "criticoMin": critico_marco(sheet, 20)[0],
-        "danoExtra": bonus_marco(sheet, "dano_arma")[0] + (_bonus_furia(level) if class_id == "furioso" else 0),
+        "danoExtra": bonus_marco(sheet, "dano_arma")[0],
         "furia": class_id == "furioso",
         "golpeOculto": (level + 1) // 2 if class_id == "sombra" else 0,
         "olhoNaBrecha": class_id == "sombra" and level >= 3,
@@ -226,7 +222,9 @@ def _oculto_agora(fighter: dict) -> int:
     dados = int(fighter.get("golpeOculto") or 0)
     if fighter.get("escondido"):
         return dados
-    return (dados + 1) // 2 if fighter.get("olhoNaBrecha") else 0
+    if fighter.get("olhoNaBrecha"):
+        return dados if int(fighter.get("nivel") or 1) >= 5 else (dados + 1) // 2
+    return 0
 
 
 def _dano_arma(fighter: dict, oculto: int | None = None) -> float:
@@ -235,9 +233,10 @@ def _dano_arma(fighter: dict, oculto: int | None = None) -> float:
     return golpe + 3.5 * (_oculto_agora(fighter) if oculto is None else oculto)
 
 
-def _tecnica_pagavel(fighter: dict) -> dict | None:
-    """A técnica que rende mais que a arma e que o PE paga (dano esperado: d6 = 3,5)."""
-    arma = _dano_arma(fighter)
+def _tecnica_pagavel(fighter: dict, defender: dict | None = None) -> dict | None:
+    """A técnica que rende mais que a arma e que o PE paga (dano esperado: d6 = 3,5). Contra quem está em
+    Fúria, o golpe de arma vale metade (resistência a dano físico): a técnica passa a valer mais cedo."""
+    arma = _dano_arma(fighter) / (2 if defender and defender.get("furia") else 1)
     for t in fighter.get("tecnicas") or []:
         if t["custo"] <= int(fighter.get("pe") or 0) and t["dados"] * 3.5 + t["mod"] > arma:
             return t
@@ -314,7 +313,7 @@ def fight(left: dict, right: dict, seed: str, difficulty: str = "padrao") -> dic
                 attacker["escondido"] = True
                 lines.append(f"{attacker['nome']} se esconde: o próximo ataque vem com vantagem e golpe oculto.")
                 continue
-            tecnica = _tecnica_pagavel(attacker)
+            tecnica = _tecnica_pagavel(attacker, defender)
             if tecnica:
                 lines.append(_cast(rng, attacker, defender, tecnica, half and attacker is right))
                 continue
