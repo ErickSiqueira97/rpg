@@ -57,7 +57,7 @@ Alvo proporcional aos níveis que cada rank cobre (E 1–2, D 3–4, C 5–7, B 
   - [x] Fase 1: régua pelo motor das missões, `scripts/balanceamento_motor.py`, no resumo do CI só como aviso; leitura em `docs/balanceamento-motor.md` — PR #181.
   - [x] Fase 2: arena e Professor com o golpe principal de cada classe (técnica, fúria, golpe oculto e marcos), base da catraca gravada de novo e régua do motor entrando em fúria e se escondendo — PR #182.
   - [x] Fase 3: ajuste fino (atributo sem Via, Olho na Brecha, Golpe Temperado, marcos do nível 9 do Espadachim e do Furioso, Fúria pelo SRD) — PR #183.
-  - [ ] Fase 4: todas as classes na faixa (dano das técnicas por círculo, truques que crescem, Proteção Arcana, Rajada de Golpes, Olho na Brecha inteiro no 5, Fúria sem bônus de dano, Golpe Temperado maior e marcos refeitos).
+  - [x] Fase 4: todas as classes na faixa (dano das técnicas por círculo, truques que crescem, Proteção Arcana, Rajada de Golpes, Olho na Brecha inteiro no 5, Fúria sem bônus de dano, Golpe Temperado maior e marcos refeitos) — PR #184.
 
 ### 2. Fases do prompt de Referências que ainda não viraram código
 - [x] Fase 2: 3 missões solo novas e 2 campanhas em grupo novas, distintas das Fases C2, C4 e C5 — PR #89.
