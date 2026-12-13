@@ -582,8 +582,9 @@
         assentos.push(el("li", { className: "saguao-assento vazio" }, [livre]));
         continue;
       }
-      const li = el("li", { className: "saguao-assento" + (j.estado === "aceito" ? " pronto" : "") + (j.voce ? " voce" : "") });
+      const li = el("li", { className: "saguao-assento" + (j.estado === "aceito" ? " pronto" : "") + (j.pendente ? " pendente" : "") + (j.voce ? " voce" : "") });
       const acoes = [];
+      if (d.anfitriao && j.pendente) acoes.push(botaoReconvidar(j, () => { if (window.rpgFolha) rpgFolha.fechar(); }));
       if (d.anfitriao && !j.voce) {
         if (j.estado === "aceito") acoes.push(botao("Passar anfitrião", () => acao(async () => {
           const ok = await rpgConfirmar({ titulo: "Passar o papel de anfitrião?", texto: j.usuario + " passa a começar a campanha, convidar e remover.",
@@ -597,14 +598,15 @@
         }), "botao-contorno"));
       }
       if (!j.voce && window.rpgAmigos && j.relacao !== "amigo" && j.relacao !== "bloqueado") acoes.push(rpgAmigos.botaoAdicionar(j.usuario, j.relacao, recarregar));
-      const heroi = j.estado === "aceito" ? (j.nome + (j.classe ? " · " + j.classe : "")) : "Escolhendo herói…";
+      // Convite que a pessoa ainda não abriu não é "escolhendo": é convite pendente.
+      const heroi = j.estado === "aceito" ? (j.nome + (j.classe ? " · " + j.classe : "")) : (j.pendente ? "Convite pendente" : "Escolhendo herói…");
       const papel = j.anfitriao ? "anfitrião" : (j.voce ? "você" : "");
       const cartao = el(acoes.length ? "button" : "div", { className: "saguao-assento-botao" }, [
         // Avatar do assento: pronto é verde; quem ainda escolhe o herói fica em âmbar.
         window.rpgRetrato && rpgRetrato.avatar ? rpgRetrato.avatar(j.estado === "aceito" ? { nome: j.nome, retrato: j.retrato, racaId: j.racaId, corpo: j.corpo } : null,
-          j.estado === "aceito" ? "online" : "ocupado") : null,
+          j.estado === "aceito" ? "online" : (j.pendente ? "offline" : "ocupado")) : null,
         el("span", { className: "saguao-quem" }, [el("strong", { textContent: j.usuario })]),
-        el("span", { className: "saguao-estado", textContent: (j.estado === "aceito" ? "Pronto" : "Escolhendo") + (papel ? " · " + papel : "") }),
+        el("span", { className: "saguao-estado", textContent: (j.estado === "aceito" ? "Pronto" : (j.pendente ? "Convite pendente" : "Escolhendo")) + (papel ? " · " + papel : "") }),
       ]);
       cartao.title = heroi;
       if (acoes.length) {
@@ -648,6 +650,7 @@
     // Chamar o grupo (só o anfitrião): amigos com 1 clique, nome e código.
     $("#saguao-convidar").hidden = !d.anfitriao;
     if (d.anfitriao) {
+      avisarRecusas(d);
       desenharAmigosConvite(d);
       if (window.rpgAmigos && Date.now() - amigosPedidoEm > 20000) {
         amigosPedidoEm = Date.now();
@@ -658,14 +661,52 @@
     chat(d);
   }
 
+  // "Convidar de novo" para quem ainda não abriu o convite: espera 1 min entre um e outro e a pausa
+  // de 5 min quando a pessoa tocou "Agora não" (o servidor confere de novo).
+  function tempoCurto(seg) {
+    return seg >= 60 ? Math.ceil(seg / 60) + " min" : Math.max(1, Math.ceil(seg)) + " s";
+  }
+  function botaoReconvidar(j, antes) {
+    const b = botao("Convidar de novo", () => acao(async () => { if (antes) antes(); aplicar(await post("/convidar", { usuario: j.usuario })); }), "botao-contorno");
+    if (j.reconvidarEm > 0) {
+      b.disabled = true;
+      b.textContent = "Convidar de novo · " + tempoCurto(j.reconvidarEm);
+    }
+    return b;
+  }
+
+  // Recado para o anfitrião quando alguém responde o aviso do convite: "Agora não" ou "Recusar".
+  let recusasVistas = null;
+  let recusasMesa = "";
+  function avisarRecusas(d) {
+    const atuais = (d.pausasConvite || []).map((p) => p.usuario + ":" + p.motivo);
+    if (recusasMesa === d.id && recusasVistas) {
+      (d.pausasConvite || []).filter((p) => !recusasVistas.has(p.usuario + ":" + p.motivo)).forEach((p) => {
+        const texto = p.motivo === "agora_nao" ? p.usuario + " não quer jogar agora."
+          : p.usuario + " recusou. Esse jogador pode ser convidado daqui a um tempo.";
+        if (window.rpgAviso) rpgAviso.mostrar(texto); else say(texto);
+      });
+    }
+    recusasMesa = d.id;
+    recusasVistas = new Set(atuais);
+  }
+
   function desenharAmigosConvite(d) {
-    const naSala = new Set(d.jogadores.map((j) => j.usuario.toLowerCase()));
+    const naSala = new Map(d.jogadores.map((j) => [j.usuario.toLowerCase(), j]));
+    const pausas = new Map((d.pausasConvite || []).map((p) => [p.usuario.toLowerCase(), p]));
     const cheia = d.jogadores.length >= (d.maxJogadores || 6);
     $("#saguao-amigos").replaceChildren(...amigosConvite.map((a) => {
-      const ja = naSala.has(a.usuario.toLowerCase());
-      const b = ja ? el("span", { className: "muted", textContent: "Na sala" })
-        : botao("Convidar", () => acao(async () => aplicar(await post("/convidar", { usuario: a.usuario }))));
-      if (!ja && cheia) b.disabled = true;
+      const j = naSala.get(a.usuario.toLowerCase());
+      const pausa = pausas.get(a.usuario.toLowerCase());
+      let b;
+      if (j && j.pendente) b = botaoReconvidar(j);
+      else if (j) b = el("span", { className: "muted", textContent: "Na sala" });
+      else if (pausa && pausa.segundos > 0) {
+        // "Agora não": a pessoa não quer jogar agora; "Recusar": pode ser convidada daqui a um tempo.
+        b = botao((pausa.motivo === "agora_nao" ? "Não quer jogar agora · " : "Convidar em ") + tempoCurto(pausa.segundos), () => {}, "botao-contorno");
+        b.disabled = true;
+      } else b = botao("Convidar", () => acao(async () => aplicar(await post("/convidar", { usuario: a.usuario }))));
+      if (!j && cheia) b.disabled = true;
       return el("li", { className: "amigo-cartao" + (a.online ? " amigo-online" : "") }, [
         window.rpgRetrato && rpgRetrato.avatar ? rpgRetrato.avatar(a.heroi, a.status) : null,
         el("div", { className: "amigo-info" }, [el("p", { className: "amigo-nome" }, [el("strong", { textContent: a.usuario }), document.createTextNode(" "),

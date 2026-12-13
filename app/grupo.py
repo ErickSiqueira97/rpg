@@ -63,6 +63,11 @@ CODIGO_TAMANHO = 6
 CODIGO_TENTATIVAS, CODIGO_JANELA = 10, 600  # erros de código por conta a cada 10 min
 CODIGO_NEUTRO = "Código inválido ou expirado. Peça um novo para quem abriu a sala."
 CHAT_MAX, CHAT_POR_MINUTO, CHAT_GUARDAR = 300, 5, 50
+# Aviso de convite na tela do amigo (contra spam): "Agora não" conta como recusa e a pessoa não recebe convite
+# de ninguém por 5 min; "Recusar" segura um novo convite do mesmo anfitrião por 5 min. "Convidar de novo",
+# para convite ainda não visto, no máximo 1 vez por minuto.
+PAUSA_CONVITE_SEGUNDOS = 5 * 60
+RECONVITE_SEGUNDOS = 60
 # Números de cada herói: ficam fora do mundo comum ("local" é a frente onde ele está).
 VITAIS = ("vida", "vidaMax", "vidaTemp", "dadosVida", "pe", "peMax", "energia", "energiaMax", "exaustao", "condicoes",
           "condicaoRodadas", "condicaoSalvar", "condicaoFonte", "usos", "reacaoUsada", "morte", "morto", "causaMorte", "inventario", "equipados", "formas", "zona", "runas",
@@ -126,6 +131,13 @@ CREATE TABLE IF NOT EXISTS grupo_chat (
 );
 CREATE INDEX IF NOT EXISTS grupo_chat_grupo ON grupo_chat(grupo_id, id);
 CREATE INDEX IF NOT EXISTS grupo_membros_user ON grupo_membros(user_id, state);
+CREATE TABLE IF NOT EXISTS grupo_pausas (
+    de_user_id TEXT NOT NULL,
+    para_user_id TEXT NOT NULL,
+    ate INTEGER NOT NULL,
+    motivo TEXT NOT NULL DEFAULT 'recusou',
+    PRIMARY KEY (de_user_id, para_user_id)
+);
 CREATE INDEX IF NOT EXISTS grupo_mensagens_grupo ON grupo_mensagens(grupo_id, id);
 """
 
@@ -213,6 +225,10 @@ class GrupoService:
                 self.db.execute("ALTER TABLE grupos ADD COLUMN codigo_expira INTEGER NOT NULL DEFAULT 0")
             if "ranqueado" not in colunas:  # Liga Ranqueada: 0 por padrão, o jogo de hoje não muda
                 self.db.execute("ALTER TABLE grupos ADD COLUMN ranqueado INTEGER NOT NULL DEFAULT 0")
+            membros = {r[1] for r in self.db.execute("PRAGMA table_info(grupo_membros)").fetchall()}
+            if "visto_at" not in membros:
+                # visto_at: quando o convidado abriu a sala (antes disso o saguão mostra "Convite pendente").
+                self.db.execute("ALTER TABLE grupo_membros ADD COLUMN visto_at INTEGER NOT NULL DEFAULT 0")
             self.db.commit()
 
     # ------------------------------------------------------------------ leitura
@@ -302,6 +318,7 @@ class GrupoService:
             alvo = self.store.user_by_username(nome)
             if alvo is None or self._bloqueia(user.id, alvo.id):
                 raise GrupoErro(400, "convite", CONVITE_NEUTRO.format(nome=nome))
+            self._checar_pausa(user.id, alvo)
             alvos.append(alvo)
         now = self.now()
         gid = str(uuid.uuid4())
@@ -326,11 +343,109 @@ class GrupoService:
         alvo = self.store.user_by_username(nome)
         if alvo is None or self._bloqueia(user.id, alvo.id):
             raise GrupoErro(400, "convite", CONVITE_NEUTRO.format(nome=nome))
+        membro = next((m for m in self._membros(grupo_id) if m["user_id"] == alvo.id), None)
+        if membro is not None and membro["state"] == "convidado" and not membro["visto_at"]:
+            return self._reconvidar(user, grupo_id, alvo, membro)
+        self._checar_pausa(user.id, alvo)
         self._sentar(grupo_id, alvo.id)
         self._des_remover(grupo, alvo.id)  # convite do anfitrião desfaz uma remoção anterior
         return self.ver(user, grupo_id)
 
-    def _sentar(self, grupo_id: str, alvo_id: str) -> None:
+    # Pausa de convite: de_user_id é o anfitrião que levou o "Recusar", ou TODOS para o "Agora não" (ninguém convida).
+    TODOS = "*"
+
+    def _pausa(self, de_id: str, para_id: str) -> tuple[int, str]:
+        """(segundos que faltam, motivo) da pausa que vale para este anfitrião chamar esta pessoa; (0, "") sem pausa."""
+        rows = self._rows("SELECT ate, motivo FROM grupo_pausas WHERE para_user_id = ? AND de_user_id IN (?, ?) AND ate > ? "
+                          "ORDER BY de_user_id = ? DESC, ate DESC LIMIT 1", (para_id, de_id, self.TODOS, self.now(), self.TODOS))
+        return (int(rows[0]["ate"]) - self.now(), rows[0]["motivo"]) if rows else (0, "")
+
+    def _pausa_restante(self, de_id: str, para_id: str) -> int:
+        return self._pausa(de_id, para_id)[0]
+
+    def _checar_pausa(self, de_id: str, alvo) -> None:
+        resta, motivo = self._pausa(de_id, alvo.id)
+        if resta:
+            minutos = max(1, -(-resta // 60))
+            if motivo == "agora_nao":
+                raise GrupoErro(429, "pausa", f"{alvo.username} não quer jogar agora. Dá para chamar de novo em {minutos} min.")
+            raise GrupoErro(429, "pausa", f"{alvo.username} recusou. Esse jogador pode ser convidado daqui a {minutos} min.")
+
+    def _pausar_sem_lock(self, de_id: str, para_id: str, motivo: str) -> None:
+        self.db.execute("INSERT OR REPLACE INTO grupo_pausas (de_user_id, para_user_id, ate, motivo) VALUES (?,?,?,?)",
+                        (de_id, para_id, self.now() + PAUSA_CONVITE_SEGUNDOS, motivo))
+        self.db.execute("DELETE FROM grupo_pausas WHERE ate < ?", (self.now() - 3600,))
+
+    def _reconvidar(self, user, grupo_id: str, alvo, membro) -> dict:
+        """"Convidar de novo": o convite ainda não visto volta a aparecer na tela do amigo (no máximo 1 vez por minuto)."""
+        self._checar_pausa(user.id, alvo)
+        espera = RECONVITE_SEGUNDOS - (self.now() - int(membro["invited_at"]))
+        if espera > 0:
+            raise GrupoErro(429, "reconvite", f"Convite enviado agora há pouco. Dá para chamar de novo em {espera} s.")
+        with self.store._lock, self.db:
+            self.db.execute("UPDATE grupo_membros SET invited_at = ? WHERE grupo_id = ? AND user_id = ?",
+                            (self.now(), grupo_id, alvo.id))
+            self.db.execute("UPDATE grupos SET updated_at = ? WHERE id = ? AND state = 'lobby'", (self.now(), grupo_id))
+        return self.ver(user, grupo_id)
+
+    def _reconvidar_em(self, grupo, m) -> int:
+        """Segundos até o anfitrião poder chamar de novo (pausa do "Agora não" ou 1 min desde o último convite)."""
+        return max(self._pausa_restante(grupo["host_user_id"], m["user_id"]),
+                   RECONVITE_SEGUNDOS - (self.now() - int(m["invited_at"])), 0)
+
+    def pausas_do_anfitriao(self, user_id: str) -> list[dict]:
+        """Quem este anfitrião não pode chamar agora ("Recusar" dele ou "Agora não" geral), para o botão esperar."""
+        saida: dict[str, dict] = {}
+        for r in self._rows("""SELECT p.para_user_id, p.ate, p.motivo, u.username FROM grupo_pausas p JOIN users u ON u.id = p.para_user_id
+                               WHERE p.de_user_id IN (?, ?) AND p.ate > ? ORDER BY p.ate""", (user_id, self.TODOS, self.now())):
+            saida[r["para_user_id"]] = {"usuario": r["username"], "segundos": int(r["ate"]) - self.now(), "motivo": r["motivo"]}
+        return list(saida.values())
+
+    def adiar(self, user, grupo_id: str) -> dict:
+        """"Agora não (5 min)": conta como recusa e ninguém consegue convidar a pessoa por 5 min."""
+        grupo = self._grupo(grupo_id)
+        membro = self._membro(grupo_id, user.id)
+        if grupo["state"] != "lobby" or membro["state"] != "convidado":
+            raise GrupoErro(409, "estado", "Esse convite não está mais aberto.")
+        with self.store._lock, self.db:
+            self.db.execute("UPDATE grupo_membros SET state = 'recusado' WHERE grupo_id = ? AND user_id = ?", (grupo_id, user.id))
+            self._pausar_sem_lock(self.TODOS, user.id, "agora_nao")
+            self.db.execute("UPDATE grupos SET updated_at = ? WHERE id = ?", (self.now(), grupo_id))
+        self._chat_sistema(grupo_id, f"{user.username} não quer jogar agora.")
+        return {"ok": True, "minutos": PAUSA_CONVITE_SEGUNDOS // 60}
+
+    def convites_novos(self, user) -> dict:
+        """Convites de amigos ainda não vistos, para o aviso na tela (fora os adiados por "Agora não")."""
+        self._fechar_paradas()
+        now = self.now()
+        rows = self._rows(
+            """SELECT g.*, m.invited_at AS convidado_em FROM grupo_membros m JOIN grupos g ON g.id = m.grupo_id
+               WHERE m.user_id = ? AND m.state = 'convidado' AND m.visto_at = 0
+                 AND g.state = 'lobby' AND m.invited_at >= ? ORDER BY m.invited_at DESC LIMIT 5""",
+            (user.id, now - CONVITE_SEGUNDOS))
+        fichas = [f for f in self.store.list_characters(user.id) if not self.store.character_dormant(user.id, f.id, now)]
+        saida = []
+        for g in rows:
+            if self.amigos is None or self.amigos.relacao(user.id, g["host_user_id"]) != "amigo":
+                continue  # convite por nome de quem não é amigo fica só na aba Campanha
+            campanha = historia_por_id(g["script_id"])
+            if campanha is None:
+                continue
+            host = self._usuario(g["host_user_id"])
+            ativos = [m for m in self._membros(g["id"]) if m["state"] in {"convidado", "aceito"}]
+            herois = []
+            for f in fichas:
+                try:
+                    self._personagem(user.id, f.id, g["script_id"])
+                except GrupoErro:
+                    continue
+                herois.append({"id": f.id, "nome": f.name, "nivel": int((f.sheet or {}).get("nivel") or 1)})
+            saida.append({"id": g["id"], "convite": int(g["convidado_em"]), "anfitriao": host.username if host else "",
+                          "titulo": campanha.title, "rank": campanha.rank_minimo or "",
+                          "naMesa": len(ativos), "maxJogadores": MAX_JOGADORES, "herois": herois})
+        return {"convites": saida}
+
+    def _sentar(self, grupo_id: str, alvo_id: str, visto: bool = False) -> None:
         """Põe a conta como convidada no primeiro assento livre (convite por nome, por amigo ou por código)."""
         membros = self._membros(grupo_id)
         ativos = [m for m in membros if m["state"] in {"convidado", "aceito"}]
@@ -344,8 +459,8 @@ class GrupoService:
             self.db.execute("DELETE FROM grupo_membros WHERE grupo_id = ? AND user_id = ?", (grupo_id, alvo_id))
             self.db.execute("DELETE FROM grupo_membros WHERE grupo_id = ? AND seat = ? AND state IN ('recusado', 'saiu')",
                             (grupo_id, livres[0]))
-            self.db.execute("INSERT INTO grupo_membros (grupo_id, user_id, seat, state, invited_at) VALUES (?,?,?,?,?)",
-                            (grupo_id, alvo_id, livres[0], "convidado", now))
+            self.db.execute("INSERT INTO grupo_membros (grupo_id, user_id, seat, state, invited_at, visto_at) VALUES (?,?,?,?,?,?)",
+                            (grupo_id, alvo_id, livres[0], "convidado", now, now if visto else 0))
             self.db.execute("UPDATE grupos SET updated_at = ? WHERE id = ? AND state = 'lobby'", (now, grupo_id))
 
     def aceitar(self, user, grupo_id: str, character_id: str) -> dict:
@@ -367,12 +482,15 @@ class GrupoService:
         grupo = self._grupo(grupo_id)
         membro = self._membro(grupo_id, user.id)
         now = self.now()
-        encerrou = False
+        encerrou = recusou = False
         with self.store._lock, self.db:
             if grupo["host_user_id"] == user.id and grupo["state"] == "lobby":
                 self.db.execute("UPDATE grupos SET state = 'cancelado', updated_at = ? WHERE id = ?", (now, grupo_id))
             else:
                 novo = "recusado" if membro["state"] == "convidado" else "saiu"
+                recusou = novo == "recusado" and grupo["state"] == "lobby"
+                if recusou:  # o anfitrião espera 5 min para chamar de novo
+                    self._pausar_sem_lock(grupo["host_user_id"], user.id, "recusou")
                 self.db.execute("UPDATE grupo_membros SET state = ? WHERE grupo_id = ? AND user_id = ?", (novo, grupo_id, user.id))
                 if grupo["state"] == "ativo":
                     self._mensagem(grupo_id, grupo["round"], "sistema", None, f"{user.username} deixou a mesa.", now)
@@ -400,6 +518,8 @@ class GrupoService:
         with self.store._lock, self.db:  # a ação de quem saiu não entra mais na rodada
             self.db.execute("UPDATE grupo_acoes SET pronto = 0, turno_dia = '' WHERE grupo_id = ? AND round = ? AND user_id = ?",
                             (grupo_id, grupo["round"], user.id))
+        if recusou:
+            self._chat_sistema(grupo_id, f"{user.username} recusou. Esse jogador pode ser convidado daqui a um tempo.")
         if encerrou:
             self._devolver_prontos(grupo_id, int(grupo["round"]))
         return {"ok": True}
@@ -1062,6 +1182,9 @@ class GrupoService:
         self._expirar(grupo_id)
         grupo = self._grupo(grupo_id)
         eu_membro = self._membro(grupo_id, user.id)
+        if eu_membro["state"] == "convidado" and not eu_membro["visto_at"]:
+            with self.store._lock, self.db:  # abriu a sala: no saguão deixa de ser "Convite pendente"
+                self.db.execute("UPDATE grupo_membros SET visto_at = ? WHERE grupo_id = ? AND user_id = ?", (self.now(), grupo_id, user.id))
         if grupo["state"] == "lobby" and eu_membro["state"] == "aceito" and self.now() - int(grupo["updated_at"]) >= SALA_TOQUE_SEGUNDOS:
             self._tocar(grupo_id)  # alguém está na sala: ela não fecha por inatividade
         mundo = json.loads(grupo["world_json"] or "{}")
@@ -1094,6 +1217,9 @@ class GrupoService:
                 # Sem turnos com narrador hoje: a mesa não espera por ele ("Faltam" não o lista).
                 "limiteIa": grupo["state"] == "ativo" and m["state"] == "aceito" and self._aviso_limite_ia(m["user_id"]) is not None,
                 "anfitriao": m["user_id"] == grupo["host_user_id"],
+                # Convite que a pessoa ainda não abriu: o saguão mostra "Convite pendente" e "Convidar de novo".
+                "pendente": m["state"] == "convidado" and not m["visto_at"] and m["user_id"] != user.id,
+                "reconvidarEm": self._reconvidar_em(grupo, m) if m["state"] == "convidado" and not m["visto_at"] else 0,
                 # "Adicionar amigo" (fim da campanha e saguão): amigo, enviado, recebido, bloqueado ou vazio.
                 "relacao": self.amigos.relacao(user.id, m["user_id"]) if self.amigos is not None else "",
                 "personagemId": m["character_id"] if m["user_id"] == user.id else None,
@@ -1126,6 +1252,9 @@ class GrupoService:
                                   for i in mundo.get("inimigos") or [] if frentes and int(i.get("vida") or 0) > 0 and i.get("ativo")],
             "meusEcos": meus_ecos,
             "jogadores": jogadores,
+            # Amigos que pediram um tempo a você ("Agora não" ou "Recusar"): o botão deles espera.
+            "pausasConvite": (self.pausas_do_anfitriao(user.id)
+                              if grupo["state"] == "lobby" and grupo["host_user_id"] == user.id else []),
             "minhaAcao": {"texto": minha["texto"] if minha else "", "pronto": bool(minha and minha["pronto"])},
             "narrando": grupo_id in self._ocupado,
             "mensagens": mensagens,
@@ -1356,7 +1485,7 @@ class GrupoService:
         ativos = [m for m in self._membros(grupo["id"]) if m["state"] in {"convidado", "aceito"}]
         if len(ativos) >= MAX_JOGADORES:
             raise GrupoErro(409, "lotada", "Essa sala já está cheia.")
-        self._sentar(grupo["id"], user.id)
+        self._sentar(grupo["id"], user.id, visto=True)  # entrou sozinho: já está escolhendo o herói
         # "Entrou pelo código" aparece uma vez por pessoa nesta sala: entrar de novo (duas abas, link
         # aberto duas vezes, voltar depois de sair) não repete o recado no chat.
         with self.store._lock, self.db:
@@ -1498,6 +1627,21 @@ def _prompt_narrador() -> str:
     return SYSTEM_PROMPT
 
 
+def _rotas_aviso_convite(app, servico: GrupoService, run) -> None:
+    """Aviso de convite na tela do amigo: convites ainda não vistos e o "Agora não (5 min)"."""
+    @app.get("/api/grupos/convites-novos")
+    async def grupos_convites_novos(request: Request):
+        async def fn(user):
+            return servico.convites_novos(user)
+        return await run(request, fn)
+
+    @app.post("/api/grupos/{grupo_id}/adiar")
+    async def grupos_adiar(grupo_id: str, request: Request):
+        async def fn(user):
+            return servico.adiar(user, grupo_id)
+        return await run(request, fn)
+
+
 def instalar_rotas(app, servico: GrupoService, *, authenticate, error, read_body) -> None:
     async def run(request: Request, fn):
         user = authenticate(request, servico.store)
@@ -1522,6 +1666,8 @@ def instalar_rotas(app, servico: GrupoService, *, authenticate, error, read_body
             convidados = body.get("convidados") if isinstance(body.get("convidados"), list) else []
             return servico.criar(user, str(body.get("historiaId") or ""), str(body.get("personagemId") or ""), convidados)
         return await run(request, fn)
+
+    _rotas_aviso_convite(app, servico, run)  # antes de /api/grupos/{grupo_id}, que pegaria "convites-novos"
 
     @app.get("/api/grupos/{grupo_id}")
     async def grupos_ver(grupo_id: str, request: Request):
