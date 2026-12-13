@@ -1,6 +1,6 @@
 """Minha vitrine (Painel de Rankings, Fase 1): o que o perfil público exibe, escolhido entre o que a conta conquistou.
 
-Só visual: banner, títulos, moldura, conquistas em destaque, cosméticos exibidos e conjunto de dados. Nada daqui
+Só visual: foto de perfil, banner, títulos, moldura, conquistas em destaque, cosméticos exibidos e conjunto de dados. Nada daqui
 é lido pelo motor de combate (raridade não multiplica poder; Diamante continua cosmético).
 
 - O servidor confere cada peça ao salvar: o que não é da conta é recusado com o motivo e nada é gravado.
@@ -12,7 +12,10 @@ Só visual: banner, títulos, moldura, conquistas em destaque, cosméticos exibi
 
 from __future__ import annotations
 
+from app.catalog import RACES
 from app.engine import liga as motor
+from app.portraits import FILE_NAME as FOTO_ARQUIVO
+from app.portraits import gallery_portrait, is_gallery_id
 
 MAX_DESTAQUES = 3
 MAX_COSMETICOS = 3
@@ -49,10 +52,34 @@ MOLDURAS_BASE = {"simples": "Simples", "ouro": "Ouro", "carmim": "Carmim"}
 MOLDURAS_BASE_CONDICAO = {"ouro": "Desbloqueie 5 conquistas.", "carmim": "Vença um duelo ranqueado."}
 
 
+# Foto de perfil da galeria do jogo: as gravuras de raça (e o estudo neutro). O upload fica com os retratos.
+FOTOS_GALERIA = (("neutro", "Estudo"),) + tuple((f"raca:{r['id']}", r["nome"]) for r in RACES)
+
+
+def foto_valida(foto) -> dict | None:
+    """A foto salva, se ainda faz sentido: upload com nome conferido ou id da galeria. Qualquer outra coisa: None."""
+    if not isinstance(foto, dict):
+        return None
+    if foto.get("tipo") == "upload" and FOTO_ARQUIVO.match(str(foto.get("arquivo") or "")):
+        return {"tipo": "upload", "arquivo": foto["arquivo"], "url": f"/api/retratos/{foto['arquivo']}"}
+    if foto.get("tipo") == "galeria" and is_gallery_id(str(foto.get("id") or "")):
+        return gallery_portrait(str(foto["id"]))
+    return None
+
+
 class VitrineErro(Exception):
     def __init__(self, peca: str, mensagem: str):
         super().__init__(mensagem)
         self.peca, self.mensagem = peca, mensagem
+
+
+LIGA_CURTA = {1: "Andarilho", 2: "Guardião", 3: "Veterano", 4: "Mestre", motor.LENDAS: "Lendas"}
+REQUISITO_BANNER = {"arremate": "Rank A", "trono": "Trono"}
+REQUISITO_MOLDURA = {"ouro": "5 conquistas", "carmim": "1 ranqueada"}
+
+
+def _requisito_liga(nivel: int) -> str:
+    return "Liga " + LIGA_CURTA.get(nivel, motor.LIGAS[nivel][1])
 
 
 def _condicao_liga(nivel: int) -> str:
@@ -125,21 +152,27 @@ class Vitrine:
         for bid, nome, condicao in BANNERS:
             possui = (bid == "lasca" or mundo_feito.get(bid, False) or (bid == "arremate" and rank in ("A", "S"))
                       or (bid == "trono" and "trono" in ganhos))
-            banners.append({"id": bid, "nome": nome, "possui": bool(possui), "condicao": "" if possui else condicao})
+            requisito = "" if possui else REQUISITO_BANNER.get(bid, "Bestiário")
+            banners.append({"id": bid, "nome": nome, "possui": bool(possui), "condicao": "" if possui else condicao, "requisito": requisito})
+        def progresso(c):
+            return "" if c["desbloqueada"] else f"{c['progresso']}/{c['alvo']}"
+
         titulos = [{"id": c["id"], "nome": c["titulo"], "possui": c["desbloqueada"],
-                    "condicao": "" if c["desbloqueada"] else c["descricao"]} for c in conquistas]
-        titulos += [{"id": tid, "nome": nome, "possui": liga >= n, "condicao": "" if liga >= n else _condicao_liga(n)}
-                    for tid, nome, n in TITULOS_LIGA]
+                    "condicao": "" if c["desbloqueada"] else c["descricao"], "requisito": progresso(c)} for c in conquistas]
+        titulos += [{"id": tid, "nome": nome, "possui": liga >= n, "condicao": "" if liga >= n else _condicao_liga(n),
+                     "requisito": "" if liga >= n else _requisito_liga(n)} for tid, nome, n in TITULOS_LIGA]
         molduras_base = set(self.profiles._frames(conquistas, self.profiles._metrics(user_id)))
         molduras = [{"id": mid, "nome": nome, "possui": mid in molduras_base,
-                     "condicao": "" if mid in molduras_base else MOLDURAS_BASE_CONDICAO.get(mid, "")}
+                     "condicao": "" if mid in molduras_base else MOLDURAS_BASE_CONDICAO.get(mid, ""),
+                     "requisito": "" if mid in molduras_base else REQUISITO_MOLDURA.get(mid, "")}
                     for mid, nome in MOLDURAS_BASE.items()]
-        molduras += [{"id": mid, "nome": nome, "possui": liga >= n, "condicao": "" if liga >= n else _condicao_liga(n)}
-                     for mid, nome, n in MOLDURAS_LIGA]
+        molduras += [{"id": mid, "nome": nome, "possui": liga >= n, "condicao": "" if liga >= n else _condicao_liga(n),
+                      "requisito": "" if liga >= n else _requisito_liga(n)} for mid, nome, n in MOLDURAS_LIGA]
         destaques = [{"id": c["id"], "nome": c["titulo"], "raridade": c["raridade"], "possui": c["desbloqueada"],
-                      "condicao": "" if c["desbloqueada"] else c["descricao"]} for c in conquistas]
+                      "condicao": "" if c["desbloqueada"] else c["descricao"], "requisito": progresso(c)} for c in conquistas]
         mesa = self._mesa(user_id)
-        return {"banners": banners, "titulos": titulos, "molduras": molduras, "destaques": destaques,
+        return {"fotos": [{"id": fid, "nome": nome, "possui": True} for fid, nome in FOTOS_GALERIA],
+                "banners": banners, "titulos": titulos, "molduras": molduras, "destaques": destaques,
                 "cosmeticos": [c for e in ENCAIXES_EXIBIDOS for c in mesa[e] if c["visual"] != "padrao"],
                 "dados": mesa["aparencia"]}
 
@@ -151,7 +184,20 @@ class Vitrine:
         return {"banner": vit.get("banner") or "lasca", "titulo": vit.get("titulo", perfil.get("titulo")),
                 "titulo2": vit.get("titulo2"), "moldura": vit.get("moldura") or perfil.get("moldura") or "simples",
                 "destaques": list(vit.get("destaques") or []), "cosmeticos": list(vit.get("cosmeticos") or []),
-                "dados": vit.get("dados") or "aparencia:padrao"}
+                "dados": vit.get("dados") or "aparencia:padrao", "foto": vit.get("foto")}
+
+    def foto(self, user_id: str) -> dict | None:
+        vit = self.store.user_prefs(user_id).get("vitrine")
+        return foto_valida(vit.get("foto")) if isinstance(vit, dict) else None
+
+    def trocar_foto(self, user_id: str, foto: dict | None) -> dict | None:
+        """Grava a foto de perfil (ou tira, com None) e devolve a anterior, para o upload antigo ser apagado."""
+        prefs = self.store.user_prefs(user_id)
+        vit = dict(prefs.get("vitrine")) if isinstance(prefs.get("vitrine"), dict) else {}
+        antiga = foto_valida(vit.get("foto"))
+        vit["foto"] = foto_valida(foto)
+        self.store.update_user_prefs(user_id, {"vitrine": vit})
+        return antiga
 
     def atual(self, user_id: str, opcoes: dict | None = None) -> dict:
         """A escolha salva, só com o que a conta ainda tem (o que saiu volta ao padrão, sem erro)."""
@@ -165,6 +211,7 @@ class Vitrine:
         moldura = tem["molduras"].get(s["moldura"]) or tem["molduras"]["simples"]
         dados = tem["dados"].get(s["dados"]) or tem["dados"].get("aparencia:padrao")
         return {
+            "foto": self.foto(user_id),
             "banner": {"id": banner["id"], "nome": banner["nome"]},
             "titulo": {"id": titulo["id"], "nome": titulo["nome"]} if titulo else None,
             "titulo2": {"id": titulo2["id"], "nome": titulo2["nome"]} if titulo2 and titulo2 is not titulo else None,
