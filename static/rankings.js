@@ -1,4 +1,4 @@
-// Painel de Rankings (Fase 1): a aba Rankings do lobby, o perfil público e "Minha vitrine".
+// Painel de Rankings: a aba Rankings do lobby, o perfil público e "Minha vitrine".
 // Carregado sob demanda por rankings-entrada.js. Usa api() e say() do app.js, rpgCarrossel, rpgRetrato e rpgCosmeticos.
 // O servidor é o juiz: posições, Fragmentos, variação e o que cada um pode exibir vêm de /api/rankings/*.
 // Aqui só se desenha. Regras e textos: docs/rankings.md.
@@ -9,6 +9,7 @@ const RANKINGS = [
 ];
 const NOMES_LONGOS = { liga: "Liga Ranqueada", nivel: "Nível e XP", poder: "Poder", conquistas: "Conquistas", bestiario: "Bestiário", duelos: "Duelos" };
 const LIGAS_COM_EMBLEMA = ["recruta", "andarilho", "guardiao", "veterano", "mestre", "lendas", "trono"];
+const LIGA_CURTA = { recruta: "Recruta", andarilho: "Andarilho", guardiao: "Guardião", veterano: "Veterano", mestre: "Mestre", lendas: "Lendas", trono: "Trono" };
 
 // Emblema da liga (arte em static/emblemas/, 96, 256 e 512 px). Decorativo: o nome da liga está sempre escrito ao lado.
 export function emblema(liga, tamanho, classe) {
@@ -50,7 +51,7 @@ const faltam = (n) => (n === 1 ? "falta 1 Fragmento" : "faltam " + n + " Fragmen
 
 function carregarCss() {
   if (document.querySelector('link[data-rankings]')) return;
-  const link = el("link", { rel: "stylesheet", href: "/static/rankings.css?v=3" });
+  const link = el("link", { rel: "stylesheet", href: "/static/rankings.css?v=4" });
   link.dataset.rankings = "";
   document.head.append(link);
 }
@@ -87,17 +88,33 @@ function escudo(cheio) {
 function variacao(linha) {
   if (linha.novo) return el("span", { className: "rk-var rk-var-novo", textContent: "novo" });
   const v = linha.variacao;
-  if (v == null || v === 0) return el("span", { className: "rk-var rk-var-zero", textContent: "–", ariaLabel: "sem mudança" });
+  if (v == null || v === 0) return null;
   const subiu = v > 0;
   return el("span", { className: "rk-var " + (subiu ? "rk-var-sobe" : "rk-var-desce"), textContent: (subiu ? "▲" : "▼") + Math.abs(v),
     ariaLabel: (subiu ? "subiu " : "caiu ") + plural(Math.abs(v), "posição", "posições") + " desde ontem" });
 }
 
-function avatar(heroi, moldura) {
+function avatar(heroi, moldura, liga) {
   const caixa = window.rpgRetrato && window.rpgRetrato.avatar ? window.rpgRetrato.avatar(heroi) : el("span", { className: "avatar" });
   caixa.classList.add("rk-avatar");
   caixa.dataset.moldura = moldura || "simples";
+  if (liga) caixa.dataset.liga = liga;
   return caixa;
+}
+
+// Chip curto da liga ("Guardião II", "Lendas · 4", "Trono"): uma linha só, sem quebrar.
+export function textoDoChip(l) {
+  if (!l || !l.liga) return "";
+  if (l.trono) return "Trono";
+  if (l.liga === "lendas") return "Lendas" + (l.fragmentos != null ? " · " + l.fragmentos : "");
+  const divisao = String(l.posicaoNome || "").split(" ").pop();
+  return LIGA_CURTA[l.liga] + (/^I{1,3}$/.test(divisao) ? " " + divisao : "");
+}
+function chipLiga(l) {
+  const texto = textoDoChip(l);
+  if (!texto) return null;
+  return el("span", { className: "rk-chip", dataset: { liga: l.trono ? "trono" : l.liga }, title: l.trono ? "Trono Vazio" : l.posicaoNome || "" },
+    [emblema(l.trono ? "trono" : l.liga, "pequeno", "rk-chip-emblema"), el("span", { textContent: texto })]);
 }
 
 export function valorDaLinha(ranking, l) {
@@ -227,15 +244,56 @@ function barraFragmentos(liga) {
   return pips(liga, {});
 }
 
-function ultimasLascas(ultimas) {
-  const lista = el("ol", { className: "rk-ultimas", ariaLabel: "Últimas partidas ranqueadas" });
-  if (!ultimas.length) lista.append(el("li", { className: "rk-ultimas-vazio", textContent: "Nenhuma partida ranqueada ainda." }));
+const VD = { vitoria: ["V", "Vitória"], derrota: ["D", "Derrota"], abandono: ["A", "Abandono"] };
+function ultimasVD(ultimas) {
+  const lista = el("ol", { className: "rk-vd", ariaLabel: "Últimas partidas ranqueadas" });
+  if (!ultimas.length) lista.append(el("li", { className: "rk-vd-vazio", textContent: "Nenhuma partida ainda." }));
   ultimas.forEach((u) => {
-    const classe = u.resultado === "vitoria" ? "rk-lasca-acesa" : "rk-lasca-apagada";
-    lista.append(el("li", { title: u.rotulo, ariaLabel: u.rotulo + (u.fragmentos ? " (" + (u.fragmentos > 0 ? "+" : "") + u.fragmentos + ")" : "") },
-      [lasca(6, { classe, rachada: u.resultado === "abandono" })]));
+    const [letra, nome] = VD[u.resultado] || ["?", u.rotulo];
+    lista.append(el("li", { className: "rk-vd-bola", dataset: { resultado: u.resultado }, title: u.rotulo,
+      ariaLabel: nome + (u.fragmentos ? " (" + (u.fragmentos > 0 ? "+" : "") + u.fragmentos + ")" : ""), textContent: letra }));
   });
   return lista;
+}
+
+export function jogarRanqueada() {
+  // A fila ranqueada mora em Duelos; a partida ranqueada de mesa se liga no saguão.
+  if (typeof window.irParaTela === "function") window.irParaTela("duelos");
+  setTimeout(() => {
+    const alvo = document.getElementById("ranqueada");
+    if (!alvo) return;
+    alvo.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    const botao = document.getElementById("ranqueada-entrar");
+    if (botao && !botao.closest("[hidden]")) botao.focus({ preventScroll: true });
+  }, 250);
+}
+
+export function textoDoRival(rival) {
+  if (!rival) return "";
+  return "Supere " + rival.usuario + " por " + plural(rival.faltam, "Fragmento", "Fragmentos");
+}
+
+function duelo(eu) {
+  const rival = eu.rival;
+  const geral = eu.posicoes && eu.posicoes.liga;
+  if (!rival) {
+    if (!geral || geral.posicao !== 1) return null;
+    return el("p", { className: "rk-duelo rk-duelo-topo" }, [trono("rk-trono-pequeno"), el("span", { textContent: "Você lidera a liga. Segure o 1º lugar." })]);
+  }
+  const lado = (heroi, moldura, liga, nome, pos, classe) => el("span", { className: "rk-duelo-lado " + classe }, [
+    avatar(heroi, moldura, liga), el("span", { className: "rk-duelo-nome" }, [el("strong", { textContent: nome }), el("small", { textContent: pos + "º" })])]);
+  const minha = eu.liga;
+  const botao = el("button", { type: "button", className: "rk-duelo", ariaLabel: textoDoRival(rival) + ". Ver perfil de " + rival.usuario }, [
+    el("span", { className: "rk-duelo-faixa" }, [
+      lado({ nome: (rival.voce && rival.voce.heroi) || "Você", racaId: rival.voce && rival.voce.raca, corpo: rival.voce && rival.voce.corpo },
+        rival.voce && rival.voce.moldura, minha.trono ? "trono" : minha.liga, "Você", rival.posicao + 1, "rk-duelo-eu"),
+      el("span", { className: "rk-duelo-x", textContent: "vs" }),
+      lado({ nome: rival.heroi || rival.usuario, racaId: rival.raca, corpo: rival.corpo }, rival.moldura, rival.liga, rival.usuario, rival.posicao, "rk-duelo-ele"),
+    ]),
+    el("span", { className: "rk-duelo-texto", textContent: textoDoRival(rival) }),
+  ]);
+  botao.addEventListener("click", () => abrirPerfil(rival.usuario));
+  return botao;
 }
 
 export function minhaPosicao(eu) {
@@ -246,26 +304,29 @@ export function minhaPosicao(eu) {
       el("p", { className: "rk-minha-vazio", textContent: "A Liga Ranqueada começa com a temporada. Até lá, veja onde você está nos outros rankings." }));
     return caixa;
   }
+  // O carrossel já mostra a liga, os pips e quanto falta: aqui fica o que é só seu (posição, rival, escudos, últimas 5).
   const geral = eu.posicoes && eu.posicoes.liga;
-  const quantoFalta = liga.faltam == null ? "Lendas Vivas: conta o total" : faltam(liga.faltam) + (liga.proximaPosicao ? " para " + liga.proximaPosicao : "");
-  caixa.append(
+  const escudos = el("span", { className: "rk-escudos", ariaLabel: liga.escudos + " de " + liga.maxEscudos + " escudos" });
+  for (let i = 0; i < liga.maxEscudos; i++) escudos.append(escudo(i < liga.escudos));
+  const jogar = el("button", { type: "button", className: "rk-jogar", textContent: "Jogar ranqueada" });
+  jogar.addEventListener("click", jogarRanqueada);
+  caixa.append(...[
     el("div", { className: "rk-minha-topo" }, [
       emblema(liga.trono ? "trono" : liga.liga, "pequeno", "rk-emblema-medio"),
-      el("div", {}, [el("p", { className: "rk-minha-rotulo", textContent: "Minha posição" }), el("h3", { textContent: liga.posicaoNome })]),
+      el("div", { className: "rk-minha-quem" }, [
+        el("p", { className: "rk-minha-rotulo", textContent: "Minha posição" }),
+        el("h3", {}, [document.createTextNode(geral && geral.posicao ? geral.posicao + "º" : "Sem posição ainda"), geral && geral.posicao ? variacao({ variacao: geral.variacao }) : null]),
+        el("p", { className: "rk-minha-sub", textContent: liga.posicaoNome + " · " + (liga.totalTemporada > 0 ? "+" : "") + liga.totalTemporada + " na temporada" }),
+      ]),
     ]),
-    barraFragmentos(liga),
-    el("p", { className: "rk-minha-faltam", textContent: quantoFalta }),
-  );
-  const escudos = el("span", { className: "rk-escudos" });
-  for (let i = 0; i < liga.maxEscudos; i++) escudos.append(escudo(i < liga.escudos));
-  const numeros = el("dl", { className: "rk-minha-numeros" }, [
-    el("div", {}, [el("dt", { textContent: "Na temporada" }), el("dd", { textContent: (liga.totalTemporada > 0 ? "+" : "") + liga.totalTemporada })]),
-    el("div", {}, [el("dt", { textContent: "Posição geral" }), el("dd", {}, [
-      document.createTextNode(geral && geral.posicao ? geral.posicao + "º" : "—"), geral && geral.posicao ? variacao({ variacao: geral.variacao }) : null])]),
-    el("div", {}, [el("dt", { textContent: "Escudos" }), el("dd", {}, [escudos,
-      el("small", { textContent: liga.escudos >= liga.maxEscudos ? "no máximo" : "próximo: " + liga.proximoEscudo.partidas + " de " + liga.proximoEscudo.de })])]),
-  ]);
-  caixa.append(numeros, el("p", { className: "rk-minha-rotulo", textContent: "Últimas 5" }), ultimasLascas(liga.ultimas || []));
+    duelo(eu),
+    el("div", { className: "rk-minha-linha" }, [
+      el("div", { className: "rk-minha-bloco" }, [el("p", { className: "rk-minha-rotulo", textContent: "Últimas 5" }), ultimasVD(liga.ultimas || [])]),
+      el("div", { className: "rk-minha-bloco" }, [el("p", { className: "rk-minha-rotulo", textContent: "Escudos" }), escudos,
+        el("small", { textContent: liga.escudos >= liga.maxEscudos ? "no máximo" : "próximo: " + liga.proximoEscudo.partidas + " de " + liga.proximoEscudo.de })]),
+    ]),
+    jogar,
+  ].filter(Boolean));
   if (liga.recrutaProtegido) caixa.append(el("p", { className: "rk-minha-nota", textContent: "No Recruta da Guilda, derrota não tira Fragmento." }));
   return caixa;
 }
@@ -328,35 +389,69 @@ function folha(titulo, opcoes) {
 }
 
 export function linha(ranking, l) {
-  const li = el("li", { className: "rk-linha" + (l.voce ? " rk-linha-voce" : "") + (l.posicao <= 3 ? " rk-top-" + l.posicao : ""),
-    dataset: { posicao: String(l.posicao) } });
+  const li = el("li", { className: "rk-linha" + (l.voce ? " rk-linha-voce" : ""), dataset: { posicao: String(l.posicao) } });
   const botao = el("button", { type: "button", className: "rk-linha-botao", ariaLabel: l.posicao + "º, " + l.usuario + ", " + valorDaLinha(ranking, l) + ". Ver perfil" });
-  const pos = el("span", { className: "rk-pos" }, [
-    el("span", { className: "rk-pos-num" }, [l.posicao <= 3 ? lasca(6, { classe: "rk-lasca-pos" }) : null, el("span", { textContent: String(l.posicao) })]),
-    variacao(l),
-  ]);
+  const pos = el("span", { className: "rk-pos" }, [el("span", { className: "rk-pos-num", textContent: String(l.posicao) }), variacao(l)]);
   const nome = el("span", { className: "rk-nome" }, [
     el("strong", { textContent: l.voce ? l.usuario + " (você)" : l.usuario }),
     l.heroi ? el("small", { textContent: l.heroi + (l.rankGuilda ? " · rank " + l.rankGuilda : "") }) : null,
   ]);
-  const valor = el("span", { className: "rk-valor" }, [ranking === "liga" && l.trono ? trono("rk-trono-pequeno") : null,
-    el("span", { textContent: valorDaLinha(ranking, l) })]);
-  botao.append(pos, avatar({ nome: l.heroi || l.usuario, racaId: l.raca, corpo: l.corpo }, l.moldura), nome, valor);
+  const valor = el("span", { className: "rk-valor" }, ranking === "liga" ? [chipLiga(l)]
+    : [el("span", { className: "rk-valor-num", textContent: valorDaLinha(ranking, l) }), chipLiga(l)]);
+  botao.append(pos, avatar({ nome: l.heroi || l.usuario, racaId: l.raca, corpo: l.corpo }, l.moldura, l.trono ? "trono" : l.liga), nome, valor);
   botao.addEventListener("click", () => abrirPerfil(l.usuario));
   li.append(botao);
   return li;
 }
 
-function lista(dados) {
-  const ol = el("ol", { className: "rk-lista", id: "rk-lista", role: "tabpanel", ariaLabelledby: "rk-aba-" + dados.ranking });
-  if (!dados.linhas.length) {
-    const vazio = dados.ranking === "liga" ? (dados.temporada ? "Ninguém jogou uma partida ranqueada ainda nesta temporada." : "A liga ainda não começou.")
-      : estado.recorte === "amigos" ? "Seus amigos ainda não aparecem aqui." : "Ninguém neste recorte ainda.";
-    ol.append(el("li", { className: "rk-vazio" }, [lasca(6, { classe: "rk-lasca-apagada" }), el("p", { textContent: vazio })]));
-    return ol;
-  }
-  dados.linhas.forEach((l) => ol.append(linha(dados.ranking, l)));
+const LUGAR = { 1: "ouro", 2: "prata", 3: "bronze" };
+export function podio(ranking, linhas) {
+  const top = linhas.slice(0, 3);
+  const ol = el("ol", { className: "rk-podio", ariaLabel: "Pódio" });
+  top.forEach((l) => {
+    const ligaId = l.trono ? "trono" : l.liga;
+    const b = el("button", { type: "button", className: "rk-podio-botao", ariaLabel: l.posicao + "º, " + l.usuario + ", " + valorDaLinha(ranking, l) + ". Ver perfil" }, [
+      el("span", { className: "rk-podio-retrato" }, [
+        avatar({ nome: l.heroi || l.usuario, racaId: l.raca, corpo: l.corpo }, l.moldura, ligaId),
+        ligaId ? emblema(ligaId, "pequeno", "rk-podio-emblema") : null,
+      ]),
+      el("strong", { className: "rk-podio-nome", textContent: l.voce ? "Você" : l.usuario }),
+      el("span", { className: "rk-podio-valor", textContent: ranking === "liga" ? textoDoChip(l) : valorDaLinha(ranking, l) }),
+      el("span", { className: "rk-podio-degrau" }, [el("span", { textContent: l.posicao + "º" })]),
+    ]);
+    b.addEventListener("click", () => abrirPerfil(l.usuario));
+    ol.append(el("li", { className: "rk-podio-lugar" + (l.voce ? " rk-podio-voce" : ""), dataset: { lugar: LUGAR[l.posicao] } }, [b]));
+  });
   return ol;
+}
+
+function vazio(dados) {
+  const minhaLiga = estado.eu && estado.eu.liga ? (estado.eu.liga.trono ? "trono" : estado.eu.liga.liga) : "recruta";
+  const caixa = el("div", { className: "rk-vazio" }, [emblema(minhaLiga, "pequeno", "rk-vazio-emblema")]);
+  if (dados.ranking === "liga" && dados.temporada) {
+    const jogar = el("button", { type: "button", className: "rk-jogar", textContent: "Jogar agora" });
+    jogar.addEventListener("click", jogarRanqueada);
+    caixa.append(el("p", { className: "rk-vazio-titulo", textContent: "Seja o primeiro da liga" }),
+      el("p", { textContent: "Ninguém jogou uma partida ranqueada nesta temporada ainda." }), jogar);
+    return caixa;
+  }
+  caixa.append(el("p", { className: "rk-vazio-titulo", textContent: dados.ranking === "liga" ? "A liga ainda não começou"
+    : estado.recorte === "amigos" ? "Seus amigos ainda não aparecem aqui" : "Ninguém neste recorte ainda" }));
+  return caixa;
+}
+
+function lista(dados, caixaAncora) {
+  const caixa = el("div", { className: "rk-lista-corpo", id: "rk-lista", role: "tabpanel", ariaLabelledby: "rk-aba-" + dados.ranking });
+  if (!dados.linhas.length) {
+    caixa.append(vazio(dados), caixaAncora);
+    return caixa;
+  }
+  caixa.append(podio(dados.ranking, dados.linhas));
+  // A âncora mora junto das linhas do 4º em diante: só gruda no pé enquanto elas estão na tela, nunca em cima do pódio.
+  const ol = el("ol", { className: "rk-lista", start: 4 });
+  dados.linhas.slice(3).forEach((l) => ol.append(linha(dados.ranking, l)));
+  caixa.append(el("div", { className: "rk-lista-caixa" }, [ol, caixaAncora]));
+  return caixa;
 }
 
 function ancora(dados) {
@@ -372,9 +467,11 @@ function ancora(dados) {
 function vigiarMinhaLinha(raiz, caixaAncora, dados) {
   if (estado.observador) estado.observador.disconnect();
   if (!dados.eu || dados.euForaDoTopo || typeof IntersectionObserver !== "function") return;
-  const minha = raiz.querySelector(".rk-lista:not(.rk-lista-ancora) .rk-linha-voce");
+  const minha = raiz.querySelector(".rk-podio-voce, .rk-lista:not(.rk-lista-ancora) .rk-linha-voce");
   if (!minha) return;
-  // Minha linha está no topo 100, mas fora da tela: a âncora no pé da lista mostra onde estou.
+  // Minha linha está no topo 100, mas fora da tela: a âncora no pé da lista mostra onde estou. Começa escondida
+  // e só aparece quando o observador diz que a linha de verdade não está à vista.
+  caixaAncora.hidden = true;
   estado.observador = new IntersectionObserver((entradas) => {
     entradas.forEach((e) => { caixaAncora.hidden = e.isIntersecting; });
   }, { threshold: 0.6 });
@@ -395,7 +492,7 @@ async function desenharLista() {
       el("p", { textContent: rotuloRecorte(estado.recorte) + " · " + plural(dados.total, "jogador", "jogadores") }),
     ]);
     const caixaAncora = ancora(dados);
-    area.replaceChildren(abas(), recortes(estado.info), cab, lista(dados), caixaAncora);
+    area.replaceChildren(abas(), recortes(estado.info), cab, lista(dados, caixaAncora));
     vigiarMinhaLinha(raiz, caixaAncora, dados);
   } finally {
     area.removeAttribute("aria-busy");
@@ -553,7 +650,7 @@ function corpoPerfil(p, recarregar) {
   const vd = [h.liga ? "Liga: " + plural(h.liga.vitorias, "vitória", "vitórias") + ", " + plural(h.liga.derrotas, "derrota", "derrotas") : null,
     h.duelos ? "Duelos: " + plural(h.duelos.vitorias, "vitória", "vitórias") + ", " + plural(h.duelos.derrotas, "derrota", "derrotas") : null].filter(Boolean);
   partes.push(secao("Histórico", [
-    ultimasLascas(h.ultimasRanqueadas || []),
+    ultimasVD(h.ultimasRanqueadas || []),
     el("ul", { className: "rk-herois" }, (h.herois || []).map((x) => el("li", {}, [el("strong", { textContent: x.nome }),
       el("span", { textContent: [x.classe, "nível " + x.nivel, plural(x.partidas, "partida", "partidas")].filter(Boolean).join(" · ") })]))),
     ...vd.map((t) => el("p", { className: "rk-vd", textContent: t })),
