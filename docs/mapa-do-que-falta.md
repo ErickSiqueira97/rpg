@@ -54,7 +54,7 @@ Alvo proporcional aos níveis que cada rank cobre (E 1–2, D 3–4, C 5–7, B 
 - [x] Marcos de classe nos níveis 5 e 9 (30 marcos, efeito aplicado pelo motor) — PR #69.
 - [x] Marcos de classe nos níveis 11, 14 e 20 (45 marcos, efeito aplicado pelo motor) — PR #80.
 - [ ] Balanceamento final das classes (plano em 3 fases: régua pelo motor, arena justa, ajuste fino).
-  - [x] Fase 1: régua pelo motor das missões, `scripts/balanceamento_motor.py`, no resumo do CI só como aviso; leitura em `docs/balanceamento-motor.md` — PR #BPR.
+  - [x] Fase 1: régua pelo motor das missões, `scripts/balanceamento_motor.py`, no resumo do CI só como aviso; leitura em `docs/balanceamento-motor.md` — PR #181.
   - [ ] Fase 2: arena e Professor com o golpe principal de cada classe.
   - [ ] Fase 3: ajuste fino dos números das classes fora da régua.
 
