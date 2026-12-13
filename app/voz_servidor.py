@@ -47,7 +47,7 @@ MOTORES: dict[str, dict] = {
     "kokoro": {
         "nome": "Kokoro (no servidor)",
         "modulo": "kokoro_onnx",
-        "vozes": {"pf_dora": "Dora", "pm_alex": "Alex", "pm_santa": "Santa"},
+        "vozes": {"santa_narrador": "Santa (narrador)", "pm_santa": "Santa", "pf_dora": "Dora", "pm_alex": "Alex"},
     },
     "piper": {
         "nome": "Piper (no servidor)",
@@ -129,6 +129,11 @@ def mp3_de_wav(wav: bytes) -> tuple[bytes, str]:
     return bytes(codificador.encode(pcm) + codificador.flush()), "audio/mpeg"
 
 
+# Vozes do Kokoro feitas de mistura de estilos (o Kokoro aceita a média dos vetores de voz). A "Santa
+# (narrador)" é 70% Santa e 30% Onyx, escolhida pela Sasa em 12/12: mais grave e com o ritmo menos duro.
+KOKORO_MISTURAS = {"santa_narrador": (("pm_santa", 0.7), ("am_onyx", 0.3))}
+
+
 class Vozes:
     """Motores, cache e limites. Uma instância por app (``app.state.vozes``)."""
 
@@ -206,7 +211,10 @@ class Vozes:
             from kokoro_onnx import Kokoro
 
             self._kokoro = Kokoro(str(self.pasta / "kokoro" / KOKORO_ARQUIVOS[0]), str(self.pasta / "kokoro" / KOKORO_ARQUIVOS[1]))
-        amostras, taxa = self._kokoro.create(texto, voice=voz, speed=min(2.0, max(0.5, velocidade / tom)), lang="pt-br")
+        estilo = voz
+        if voz in KOKORO_MISTURAS:
+            estilo = sum(self._kokoro.get_voice_style(nome) * peso for nome, peso in KOKORO_MISTURAS[voz])
+        amostras, taxa = self._kokoro.create(texto, voice=estilo, speed=min(2.0, max(0.5, velocidade / tom)), lang="pt-br")
         return mp3_de_wav(wav_de_amostras(mudar_tom(amostras, tom), taxa))
 
     def _piper_sintetizar(self, texto: str, voz: str, velocidade: float, tom: float = 1.0) -> tuple[bytes, str]:
