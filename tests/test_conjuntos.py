@@ -56,8 +56,8 @@ def test_ca_do_conjunto_completo_respeita_as_regras():
     # couraça média 13 + 2 = 15 (= proteção do Caçador), broquel +2, conjunto (6) +1
     assert armor_class(ATTRS, cacador, vestido(*PECAS)) == 18
     sentinela = {"classeId": "sentinela", "nivel": 1}
-    # Sentinela: base 18 já conta escudo; broquel não soma; conjunto (6) +1
-    assert armor_class(ATTRS, sentinela, vestido(*PECAS)) == 19
+    # Sentinela: base 17 já conta escudo; broquel não soma; conjunto (6) +1
+    assert armor_class(ATTRS, sentinela, vestido(*PECAS)) == 18
 
 
 def test_progresso_aparece_para_a_tela():

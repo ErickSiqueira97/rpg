@@ -8,7 +8,7 @@ Cada Via tem uma trilha de técnicas com efeito resolvido pelo motor (`_techniqu
 
 | Modo | O que o motor faz |
 | --- | --- |
-| Ataque | rolagem de ataque contra a CA; dano 2d6 + mod (truque, círculo 0) ou (círculo + 2)d6 + mod, do **tipo da técnica** (conta contra resistências e vulnerabilidades) |
+| Ataque | rolagem de ataque contra a CA; dano do truque 2d6 + mod (3d6 no nível 5, 4d6 no 11, 5d6 no 17) ou (círculo + 2 + círculo ÷ 2)d6 + mod (3, 5, 6, 8 e 9d6), do **tipo da técnica** (conta contra resistências e vulnerabilidades) |
 | Cura | cura (círculo + 1)d6 + mod em si |
 | PV temporários | 2d4 + 4 no círculo 1, +5 por círculo acima (Vida Falsa do SRD 5.2); não somam, fica o maior |
 

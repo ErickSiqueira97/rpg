@@ -42,7 +42,7 @@ from app.engine.resolve import _enemy_key, resolve_action  # noqa: E402
 from app.engine.sheet import CLASSES, blank_sheet, extra_attacks  # noqa: E402
 from app.marcos_classe import bonus as bonus_marco  # noqa: E402
 from app.story import Character  # noqa: E402
-from app.techniques import TECNICAS, aprendidas, custo_pe, limite_deck  # noqa: E402
+from app.techniques import TECNICAS, aprendidas, atributo_sem_via, custo_pe, dados_de_dano, limite_deck  # noqa: E402
 
 NIVEIS = {"E": 1, "D": 3, "C": 6, "B": 9, "A": 13, "S": 18}
 FAIXA = (35, 65)
@@ -126,9 +126,8 @@ def _dano_arma(hero: Character, sheet: dict) -> float:
 def _dano_tecnica(hero: Character, sheet: dict, tid: str) -> float:
     t = TECNICAS[tid]
     via = next((v for v in VIAS if v["id"] == sheet.get("viaId")), None)
-    atributo = t.get("atributo") or (via["atributo"] if via else "intelecto")
-    c = int(t["circulo"])
-    dados = 2 if c == 0 else c + 2
+    atributo = t.get("atributo") or (via["atributo"] if via else atributo_sem_via(sheet, hero.attributes))
+    dados = dados_de_dano(int(t["circulo"]), int(sheet["nivel"]))
     return dados * 3.5 + modifier(hero.attributes.get(atributo, 10)) + bonus_marco(sheet, "dano_tecnica")[0]
 
 
@@ -151,7 +150,9 @@ def escolher_acao(hero: Character, sheet: dict, world: dict, alvo: str) -> tuple
     escondido = cond.tem(world, "escondido")
     dados = (int(sheet["nivel"]) + 1) // 2 if sheet["classeId"] == "sombra" else 0
     oculto = dados * 3.5
-    brecha = (dados + 1) // 2 * 3.5 if int(sheet["nivel"]) >= 3 else 0  # Olho na Brecha: metade sem vantagem
+    nivel = int(sheet["nivel"])
+    # Olho na Brecha: metade dos dados sem vantagem a partir do 3, inteiro a partir do 5.
+    brecha = (dados * 3.5 if nivel >= 5 else (dados + 1) // 2 * 3.5) if nivel >= 3 else 0
     arma = _dano_arma(hero, sheet)
     valor = max(valor, arma + brecha) if dados else valor
     if escondido:

@@ -28,16 +28,12 @@ def via_padrao(class_id: str) -> str:
     return next((str(a.get("via") or "") for a in ARCHETYPES_BY_ID.values() if a["classe"] == class_id), "")
 
 
-def _bonus_furia(level: int) -> int:
-    return 2 if level < 9 else (3 if level < 16 else 4)
-
-
 def _tecnicas_de_duelo(class_id: str, level: int, attrs: dict, via_id: str, traco: str) -> list[dict]:
     """As técnicas de ataque e de área que a ficha sabe, da mais forte para a mais fraca, com custo, dados,
     bônus de ataque e modificador (as fórmulas por círculo do motor: truque 2d6, círculo c (c+2)d6)."""
     from app.catalog import VIAS
     from app.marcos_classe import bonus as bonus_marco
-    from app.techniques import TECNICAS, aprendidas, atributo_sem_via, custo_pe
+    from app.techniques import TECNICAS, aprendidas, atributo_sem_via, custo_pe, dados_de_dano
 
     pool, reserva = pe_max(class_id, level, attrs)
     sheet = {"classeId": class_id, "nivel": level, "viaId": via_id, "reserva": reserva, "traco": traco}
@@ -50,7 +46,7 @@ def _tecnicas_de_duelo(class_id: str, level: int, attrs: dict, via_id: str, trac
         atributo = t.get("atributo") or (via["atributo"] if via else atributo_sem_via(sheet, attrs))
         mod = modifier(attrs.get(atributo, 10))
         c = int(str(t["circulo"]))
-        saida.append({"nome": t["nome"], "custo": custo_pe(c, reserva), "dados": 2 if c == 0 else c + 2,
+        saida.append({"nome": t["nome"], "custo": custo_pe(c, reserva), "dados": dados_de_dano(c, level),
                       "ataque": clamp(mod + proficiency(level), attack_bonus_cap(level))[0],
                       "mod": mod + bonus_marco(sheet, "dano_tecnica")[0]})
     saida.sort(key=lambda x: (-int(x["dados"]), int(x["custo"])))
@@ -102,7 +98,7 @@ def make_profile(
         ),
         # Fase 2 do balanceamento: o golpe principal de cada classe, como no motor das missões.
         "criticoMin": critico_marco(sheet, 20)[0],
-        "danoExtra": bonus_marco(sheet, "dano_arma")[0] + (_bonus_furia(level) if class_id == "furioso" else 0),
+        "danoExtra": bonus_marco(sheet, "dano_arma")[0],
         "furia": class_id == "furioso",
         "golpeOculto": (level + 1) // 2 if class_id == "sombra" else 0,
         "olhoNaBrecha": class_id == "sombra" and level >= 3,
@@ -226,7 +222,9 @@ def _oculto_agora(fighter: dict) -> int:
     dados = int(fighter.get("golpeOculto") or 0)
     if fighter.get("escondido"):
         return dados
-    return (dados + 1) // 2 if fighter.get("olhoNaBrecha") else 0
+    if fighter.get("olhoNaBrecha"):
+        return dados if int(fighter.get("nivel") or 1) >= 5 else (dados + 1) // 2
+    return 0
 
 
 def _dano_arma(fighter: dict, oculto: int | None = None) -> float:

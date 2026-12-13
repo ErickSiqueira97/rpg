@@ -128,3 +128,31 @@ Vitória no rank S, antes e depois:
 | exorcista | 38% | 30% | 10% | 10% |
 
 A régua mede uma luta só, então a Fúria pelo SRD não aparece nela: o efeito é ao longo das lutas de uma missão. Ficam para depois: Furioso e Espadachim ainda acima de 65% na arena, Sentinela em 71%, Exorcista com 10% no motor no S, e o Cozinheiro no S, que não morre no motor mas bate no limite de 15 rodadas com 37% da vida.
+
+## Fase 4: todas as classes na faixa
+
+Mudanças em `docs/regras.md` ("Fase 4 do balanceamento"). Busca automática dos marcos e números por classe e rank, depois simplificada em regras do motor.
+
+Arena (vitória contra as outras 14 classes, meta 35% a 65%):
+
+| Classe | E | D | C | B | A | S |
+|---|---|---|---|---|---|---|
+| espadachim | 47% | 46% | 60% | 39% | 66% | 51% |
+| furioso | 56% | 60% | 84% | 57% | 55% | 46% |
+| punho_de_aura | 48% | 44% | 44% | 46% | 50% | 58% |
+| sombra | 52% | 56% | 41% | 36% | 50% | 51% |
+| cacador | 49% | 45% | 50% | 39% | 36% | 50% |
+| sentinela | 58% | 56% | 58% | 54% | 48% | 63% |
+| exorcista | 49% | 48% | 34% | 52% | 60% | 44% |
+| grimorista | 47% | 46% | 53% | 49% | 44% | 38% |
+| alquimista | 57% | 59% | 41% | 62% | 62% | 58% |
+| desperto | 48% | 52% | 59% | 59% | 52% | 41% |
+| invocador | 46% | 46% | 51% | 51% | 50% | 42% |
+| devoto | 49% | 50% | 37% | 55% | 47% | 37% |
+| idolo | 54% | 52% | 60% | 61% | 56% | 50% |
+| cozinheiro_de_batalha | 43% | 39% | 39% | 37% | 44% | 58% |
+| artifice | 57% | 57% | 53% | 44% | 40% | 60% |
+
+Fora da faixa: 3 de 90 (antes 24). O Furioso no C (84%) é o caso que sobra: nos níveis 5 a 8, quase todos os rivais ainda batem com arma, porque várias Vias não têm técnica de ataque de círculo 2 ou 3, e a Fúria corta pela metade o dano de arma. Resolver pede técnicas novas desses círculos (ou poder lançar técnica num círculo acima, como no SRD).
+
+Missões no rank S (vitória contra o inimigo típico): todas as classes 40% ou mais (antes de 7% a 100%). O Furioso segue em 100% porque a régua mede uma luta só; os usos da Fúria limitam ele ao longo da missão.

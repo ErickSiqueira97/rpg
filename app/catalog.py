@@ -1059,7 +1059,7 @@ LEVEL_ONE_MARKS = {
         {"id": "cozinha_de_batalha", "nome": "Cozinha de Batalha",
          "descricao": "Porções e temperos preparados em descanso."},
         {"id": "golpe_de_utensilio", "nome": "Golpe de Utensílio",
-         "descricao": "Golpe com utensílios de cozinha; +1d6 por turno do nível 5."},
+         "descricao": "Golpe com utensílios de cozinha; +1d6 por turno do nível 5, crescendo."},
     ],
     "artifice": [
         {"id": "engenhos", "nome": "Engenhos", "pendente": True,
