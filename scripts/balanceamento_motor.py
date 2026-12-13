@@ -11,7 +11,9 @@ Via, técnicas, PE, kit do arquétipo e marcos de classe. Nada aqui muda o jogo;
 - **Inimigo padrão:** a mediana de vida, CA, ataque e dano das criaturas daquele rank no bestiário,
   sem resistências.
 - **Como o herói luta:** a cada rodada, a ação de maior dano esperado entre atacar com a arma e as
-  técnicas de ataque que o PE paga; com menos de 35% da vida, cura se tiver técnica de cura e PE.
+  técnicas de ataque que o PE paga; com menos de 35% da vida, cura se tiver técnica de cura e PE. O
+  Furioso entra em fúria no primeiro ataque; o Sombra se esconde num turno e ataca com o golpe oculto
+  no seguinte, quando isso rende mais que agir já.
 
 Mede a taxa de vitória, as rodadas para vencer e a vida que sobra. As sementes são fixas: o mesmo
 código dá sempre os mesmos números.
@@ -32,6 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.bestiario import _montar  # noqa: E402
 from app.catalog import ARCHETYPES_BY_ID, VIAS  # noqa: E402
+from app.engine import condicoes as cond  # noqa: E402
 from app.engine.combat import weapon_profile  # noqa: E402
 from app.engine.math import modifier  # noqa: E402
 from app.engine.resolve import _enemy_key, resolve_action  # noqa: E402
@@ -143,9 +146,18 @@ def escolher_acao(hero: Character, sheet: dict, world: dict, alvo: str) -> tuple
         esperado = _dano_tecnica(hero, sheet, tid)
         if esperado > valor:
             melhor, valor = tid, esperado
-    if melhor:
+    escondido = cond.tem(world, "escondido")
+    oculto = (int(sheet["nivel"]) + 1) // 2 * 3.5 if sheet["classeId"] == "sombra" else 0
+    if escondido:
+        valor += oculto
+    elif oculto and (_dano_arma(hero, sheet) + oculto) / 2 > valor:
+        # Sombra: esconder gasta o turno; vale quando o golpe oculto, em dois turnos, rende mais.
+        return "Me escondo nas sombras", {"tipo": "pericia", "intencao": "furtividade", "pericia": "furtividade", "dificuldade": "medio"}
+    if melhor and not (escondido and valor > _dano_tecnica(hero, sheet, melhor)):
         return (f"lanço {TECNICAS[melhor]['nome']} no {alvo}",
                 {"tipo": "tecnica", "intencao": "tecnica", "circulo": int(TECNICAS[melhor]["circulo"]), "alvo": alvo})
+    if sheet["classeId"] == "furioso" and not world.get("furiaAtiva"):
+        return f"Entro em fúria e ataco o {alvo}", {"tipo": "ataque", "intencao": "atacar", "alvo": alvo}
     return f"Ataco o {alvo}", {"tipo": "ataque", "intencao": "atacar", "alvo": alvo}
 
 

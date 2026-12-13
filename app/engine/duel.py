@@ -7,7 +7,9 @@ from typing import Any
 from app.engine.combat import weapon_profile
 from app.engine.math import armor_class_cap, attack_bonus_cap, bonus_de_iniciativa, clamp, modifier, proficiency
 from app.engine.rng import roller
-from app.engine.sheet import CLASSES, armor_class, extra_attacks, hp_at_level_one, hp_per_level
+from app.engine.sheet import CLASSES, armor_class, extra_attacks, hp_at_level_one, hp_per_level, pe_max
+from app.marcos_classe import bonus as bonus_marco
+from app.marcos_classe import critico_minimo as critico_marco
 
 ARCHETYPES: dict[str, Any] = {
     "tanque": {"classe": "sentinela", "forca": 16, "agilidade": 10, "vigor": 16, "ca_extra": 2},
@@ -16,6 +18,42 @@ ARCHETYPES: dict[str, Any] = {
     "conjurador": {"classe": "exorcista", "forca": 8, "agilidade": 14, "vigor": 14, "ca_extra": 0},
     "transformador": {"classe": "furioso", "forca": 16, "agilidade": 12, "vigor": 16, "ca_extra": 0},
 }
+
+
+def via_padrao(class_id: str) -> str:
+    """A Via do primeiro arquétipo da classe no catálogo ('' = técnicas de Energia ou nenhuma)."""
+    from app.catalog import ARCHETYPES_BY_ID
+
+    return next((str(a.get("via") or "") for a in ARCHETYPES_BY_ID.values() if a["classe"] == class_id), "")
+
+
+def _bonus_furia(level: int) -> int:
+    return 2 if level < 9 else (3 if level < 16 else 4)
+
+
+def _tecnicas_de_duelo(class_id: str, level: int, attrs: dict, via_id: str, traco: str) -> list[dict]:
+    """As técnicas de ataque e de área que a ficha sabe, da mais forte para a mais fraca, com custo, dados,
+    bônus de ataque e modificador (as fórmulas por círculo do motor: truque 2d6, círculo c (c+2)d6)."""
+    from app.catalog import VIAS
+    from app.marcos_classe import bonus as bonus_marco
+    from app.techniques import TECNICAS, aprendidas, custo_pe
+
+    pool, reserva = pe_max(class_id, level, attrs)
+    sheet = {"classeId": class_id, "nivel": level, "viaId": via_id, "reserva": reserva, "traco": traco}
+    via = next((v for v in VIAS if v["id"] == via_id), None)
+    saida: list[dict[str, Any]] = []
+    for tid in aprendidas(sheet):
+        t: dict[str, Any] = TECNICAS[tid]
+        if t["modo"] not in {"ataque", "area"}:
+            continue
+        atributo = t.get("atributo") or (via["atributo"] if via else "intelecto")
+        mod = modifier(attrs.get(atributo, 10))
+        c = int(str(t["circulo"]))
+        saida.append({"nome": t["nome"], "custo": custo_pe(c, reserva), "dados": 2 if c == 0 else c + 2,
+                      "ataque": clamp(mod + proficiency(level), attack_bonus_cap(level))[0],
+                      "mod": mod + bonus_marco(sheet, "dano_tecnica")[0]})
+    saida.sort(key=lambda x: (-int(x["dados"]), int(x["custo"])))
+    return saida
 
 
 def _hp(class_id: str, vigor: int, level: int, race_id: str = "humano") -> int:
@@ -36,17 +74,20 @@ def make_profile(
     subclasse: str = "",
     traco: str = "",
     estagio: int = 0,
+    via_id: str | None = None,
 ) -> dict:
     level = max(1, min(20, int(level)))
     spec = CLASSES.get(class_id, CLASSES["espadachim"])
+    via_id = via_padrao(class_id) if via_id is None else via_id
     sides, _dmg_type, _ranged, weapon_attr = weapon_profile(
         class_id, {"nivel": level, "racaId": race_id, "estagio": estagio}, attrs
     )
     if race_id == "feral":
         sides = max(sides, 8 if (estagio >= 1 or level >= 5) else 6)
     ability = attrs.get(spec["atributo"], attrs.get(weapon_attr, 10))
-    bonus, _cut = clamp(modifier(ability) + proficiency(level), attack_bonus_cap(level))
     sheet = {"classeId": class_id, "racaId": race_id, "nivel": level, "traco": traco, "estagio": estagio}
+    marco_ataque, _ = bonus_marco(sheet, "ataque")
+    bonus, _cut = clamp(modifier(ability) + proficiency(level) + marco_ataque, attack_bonus_cap(level))
     ac = min(armor_class_cap(level), armor_class(attrs, sheet) + ca_extra)
     hp = _hp(class_id, attrs.get("vigor", 10), level, race_id)
     return {
@@ -58,6 +99,13 @@ def make_profile(
             and subclasse.strip().casefold() == "lâmina campeã".casefold()
             and level >= 3
         ),
+        # Fase 2 do balanceamento: o golpe principal de cada classe, como no motor das missões.
+        "criticoMin": critico_marco(sheet, 20)[0],
+        "danoExtra": bonus_marco(sheet, "dano_arma")[0] + (_bonus_furia(level) if class_id == "furioso" else 0),
+        "furia": class_id == "furioso",
+        "golpeOculto": (level + 1) // 2 if class_id == "sombra" else 0,
+        "tecnicas": _tecnicas_de_duelo(class_id, level, attrs, via_id, traco),
+        "pe": pe_max(class_id, level, attrs)[0],
         "raca": race_id,
         "traco": traco,
         "estagio": estagio,
@@ -88,6 +136,7 @@ def profile_from_character(character, level: int | None = None) -> dict:
         subclasse=sheet.get("subclasse") or "",
         traco=sheet.get("traco") or "",
         estagio=int(sheet.get("estagio") or 0),
+        via_id=str(sheet.get("viaId") or ""),
     )
 
 
@@ -114,16 +163,19 @@ def _should_defend(
     return True
 
 
-def _strike(rng, attacker, defender, half_damage: bool) -> tuple[int, str]:
+def _strike(rng, attacker, defender, half_damage: bool, vantagem: bool = False, oculto: int = 0) -> tuple[int, str]:
     ac = defender["ca"] + (2 if defender.get("defesa") else 0)
     previous_hp = max(0, defender["vida"])
     rolls = [rng.randint(1, 20)]
+    if vantagem:
+        rolls.append(rng.randint(1, 20))
+        rolls = [max(rolls)]
     if rolls[0] == 1 and attacker.get("raca") == "pequenino":
         rolls.append(rng.randint(1, 20))
     roll = rolls[-1]
     attack_roll = " / ".join(f"🎲 {value}" for value in rolls)
     attack_total = roll + attacker["ataque"]
-    crit_min = 19 if attacker.get("criticoAmpliado") else 20
+    crit_min = min(19 if attacker.get("criticoAmpliado") else 20, int(attacker.get("criticoMin") or 20))
     crit = roll >= crit_min
     if roll == 1 or (not crit and roll + attacker["ataque"] < ac):
         hp = max(0, defender["vida"])
@@ -132,11 +184,15 @@ def _strike(rng, attacker, defender, half_damage: bool) -> tuple[int, str]:
     dice = [rng.randint(1, sides)]
     if crit:
         dice.append(rng.randint(1, sides))
-    rolled_damage = sum(dice) + attacker["mod"]
+    extra = int(attacker.get("danoExtra") or 0)
+    sneak = [rng.randint(1, 6) for _ in range(oculto)]
+    rolled_damage = sum(dice) + attacker["mod"] + extra + sum(sneak)
     damage_before_half = max(1, rolled_damage)
     damage = damage_before_half
     if half_damage:
         damage = max(1, damage // 2)
+    if defender.get("furia"):
+        damage = max(1, damage // 2)  # Fúria: resistência a dano físico, como no motor das missões
     defender["vida"] -= damage
     if defender["vida"] <= 0 and not defender.get("cai1Usado"):
         if defender.get("raca") == "oni" or defender.get("traco") == "divida_com_fera":
@@ -147,12 +203,65 @@ def _strike(rng, attacker, defender, half_damage: bool) -> tuple[int, str]:
     damage_expression = f"{len(dice)}d{sides}"
     if attacker["mod"]:
         damage_expression += f"{attacker['mod']:+d}"
+    if extra:
+        damage_expression += f"{extra:+d}"
+    if sneak:
+        damage_expression += f" + golpe oculto {oculto}d6"
     damage_roll = f"🎲 dano {damage_expression} = {rolled_damage}"
     if rolled_damage < 1:
         damage_roll += " (mínimo 1)"
-    if half_damage:
+    if half_damage or defender.get("furia"):
         damage_roll += f" · metade: {damage}"
     return damage, f"⚔️ {attacker['nome']}: {attack_roll} + {attacker['ataque']} = {attack_total} vs CA {ac} — {kind} · {damage_roll} · {defender['nome']} {previous_hp} → {hp} PV"
+
+
+def _dano_arma(fighter: dict) -> float:
+    golpe = min(5, fighter["ataques"]) * ((fighter["dado"] + 1) / 2 + fighter["mod"] + int(fighter.get("danoExtra") or 0))
+    if fighter.get("escondido"):
+        golpe += 3.5 * int(fighter.get("golpeOculto") or 0)
+    return golpe
+
+
+def _tecnica_pagavel(fighter: dict) -> dict | None:
+    """A técnica que rende mais que a arma e que o PE paga (dano esperado: d6 = 3,5)."""
+    arma = _dano_arma(fighter)
+    for t in fighter.get("tecnicas") or []:
+        if t["custo"] <= int(fighter.get("pe") or 0) and t["dados"] * 3.5 + t["mod"] > arma:
+            return t
+    return None
+
+
+def _vale_esconder(fighter: dict) -> bool:
+    """Esconder gasta o turno: só vale se o golpe oculto, dividido por dois turnos, rende mais que agir já."""
+    if not fighter.get("golpeOculto") or fighter.get("escondido"):
+        return False
+    agora = _tecnica_pagavel(fighter)
+    ja = max(_dano_arma(fighter), agora["dados"] * 3.5 + agora["mod"] if agora else 0)
+    return (_dano_arma(fighter) + 3.5 * int(fighter["golpeOculto"])) / 2 > ja
+
+
+def _cast(rng, attacker: dict, defender: dict, tecnica: dict, half_damage: bool) -> str:
+    """Técnica de ataque: d20 + bônus de técnica contra a CA; crítico dobra os dados (como no motor)."""
+    attacker["pe"] = int(attacker.get("pe") or 0) - tecnica["custo"]
+    ac = defender["ca"] + (2 if defender.get("defesa") else 0)
+    previous_hp = max(0, defender["vida"])
+    roll = rng.randint(1, 20)
+    total = roll + tecnica["ataque"]
+    custo = f"-{tecnica['custo']} PE" if tecnica["custo"] else "grátis"
+    head = f"✨ {attacker['nome']}: {tecnica['nome']} ({custo}) 🎲 {roll} + {tecnica['ataque']} = {total} vs CA {ac}"
+    if roll == 1 or (roll < 20 and total < ac):
+        return f"{head} — erro · {defender['nome']} {previous_hp} → {previous_hp} PV"
+    dice = [rng.randint(1, 6) for _ in range(tecnica["dados"] * (2 if roll == 20 else 1))]
+    damage = max(1, sum(dice) + tecnica["mod"])
+    if half_damage:
+        damage = max(1, damage // 2)
+    defender["vida"] -= damage
+    if defender["vida"] <= 0 and not defender.get("cai1Usado") and (defender.get("raca") == "oni" or defender.get("traco") == "divida_com_fera"):
+        defender["cai1Usado"] = True
+        defender["vida"] = 1
+    kind = "crítico" if roll == 20 else "acerto"
+    return (f"{head} — {kind} · 🎲 dano {len(dice)}d6{tecnica['mod']:+d} = {damage} · "
+            f"{defender['nome']} {previous_hp} → {max(0, defender['vida'])} PV")
 
 
 def fight(left: dict, right: dict, seed: str, difficulty: str = "padrao") -> dict:
@@ -187,9 +296,21 @@ def fight(left: dict, right: dict, seed: str, difficulty: str = "padrao") -> dic
                 last_defense_round[id(attacker)] = rounds
                 lines.append(f"{attacker['nome']} defende: +2 CA contra ataques até seu próximo turno.")
                 continue
+            # Sombra: esconde-se num turno e no seguinte ataca com vantagem e golpe oculto (como nas missões).
+            if _vale_esconder(attacker):
+                attacker["escondido"] = True
+                lines.append(f"{attacker['nome']} se esconde: o próximo ataque vem com vantagem e golpe oculto.")
+                continue
+            tecnica = _tecnica_pagavel(attacker)
+            if tecnica:
+                lines.append(_cast(rng, attacker, defender, tecnica, half and attacker is right))
+                continue
+            oculto = int(attacker.get("golpeOculto") or 0) if attacker.get("escondido") else 0
+            attacker["escondido"] = False
             swings = min(5, attacker["ataques"])
-            for _ in range(swings):
-                _damage, line = _strike(rng, attacker, defender, half and attacker is right)
+            for swing in range(swings):
+                _damage, line = _strike(rng, attacker, defender, half and attacker is right,
+                                        vantagem=bool(oculto) and swing == 0, oculto=oculto if swing == 0 else 0)
                 lines.append(line)
                 if defender["vida"] <= 0:
                     break
