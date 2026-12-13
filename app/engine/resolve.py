@@ -22,7 +22,7 @@ from app.engine.math import SKILL_NAMES  # noqa: F401 (o resto do jogo importa d
 
 # --- partes do motor em app/engine/acao_*.py (Fase 3 do plano de melhoria) ---
 from app.engine.acao_fontes import (  # noqa: F401 (o resto do jogo importa daqui)
-    ATTACK_ABILITIES, MONEY_WORDS, PASSIVE_ABILITIES, STEALTH_WORDS, TECHNIQUE_ABILITIES, TRACK_WORDS, _AVANCA, _SEM_PESO, _ability_id, _activate_rage, _cited_ability, _connect_clues, _has_item, _item_action, _maybe_crime, _maybe_move, _owned_abilities, _pick_target, _read_opponent, _repeat_failure, _sanity_intent, _second_wind, _skill_action, _skill_advantage, _source_action, _traits_text, _use_ability, acao_repetida, alternativas_para_repeticao, mesma_acao, normalizar_acao, opcoes_de_repeticao,
+    ATTACK_ABILITIES, MONEY_WORDS, PASSIVE_ABILITIES, STEALTH_WORDS, TECHNIQUE_ABILITIES, TRACK_WORDS, _AVANCA, _SEM_PESO, FURIA_ESGOTADA, _ability_id, _activate_rage, _cited_ability, _connect_clues, _has_item, _item_action, _maybe_crime, _maybe_move, _owned_abilities, _pick_target, _read_opponent, _repeat_failure, _sanity_intent, _second_wind, _skill_action, _skill_advantage, _source_action, _traits_text, _use_ability, acao_repetida, furias_restantes, alternativas_para_repeticao, mesma_acao, normalizar_acao, opcoes_de_repeticao,
 )
 from app.engine.acao_tecnicas import (  # noqa: F401 (o resto do jogo importa daqui)
     _preco_pe, _recuo_rancor, _technique,
@@ -279,7 +279,7 @@ def _resolve_action_padrao(
         ficha_chamado = res.get("sheet") if isinstance(res.get("sheet"), dict) else None
         em_luta = _in_combat(res["mundo"])
         if not em_luta:
-            res["mundo"].pop("feridoNaLuta", None)
+            _fora_da_luta(res)
         if ficha_chamado is not None and not abertura:
             exaustao_lines = chamado.cobrar_exaustao_do_sistema(res["mundo"], ficha_chamado)
             if exaustao_lines:
@@ -303,6 +303,14 @@ def _resolve_action_padrao(
     # Pedido da mesa de dados: os dados que o motor de fato rolou neste turno (ou None).
     res["mesa"] = montar_pedido(registro, seed, res.get("rolagem"))
     return res
+
+
+def _fora_da_luta(res: dict) -> None:
+    """Sem inimigo de pé no fim da ação: limpa o que só vale na luta. A Fúria (SRD 5.2) dura a luta."""
+    res["mundo"].pop("feridoNaLuta", None)
+    if res["mundo"].pop("furiaAtiva", None):
+        res["linhas"] = [*(res.get("linhas") or []), "🔥 A fúria passa: não há inimigo de pé."]
+        res["mundo"]["ultimaLinhas"] = list(res["linhas"])
 
 
 def _npc_hook(res: dict, *, character, action: str, intent: dict, seed: str) -> None:
@@ -524,10 +532,12 @@ def _acao_bonus(c) -> dict | None:
     so_bonus = {"linhas": None, "rolagem": None, "mundo": world, "sheet": sheet}
     if sheet.get("classeId") == "furioso" and re.search(r"\b(entr\w*\s+em\s+furia|ativ\w*\s+furia)\b", folded) and c.ability is None:
         if not world.get("furiaAtiva"):
-            if not turno.gastar(world, "bonus", "Fúria"):
+            if furias_restantes(world, sheet) <= 0:
+                bonus_lines = [FURIA_ESGOTADA]
+            elif not turno.gastar(world, "bonus", "Fúria"):
                 bonus_lines = [turno.recusa(world, "bonus")]
             else:
-                bonus_lines = _activate_rage(world)
+                bonus_lines = _activate_rage(world, sheet)
             if not re.search(ATTACK_WORDS, re.sub(r"\bfuria\b", " ", folded)):
                 return {**so_bonus, "linhas": [*c.form_lines, *c.move_lines, *bonus_lines]}
     if (sheet.get("classeId") == "espadachim" and "retomar folego" in folded and not world.get("retomarFolegoUsado")

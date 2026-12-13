@@ -12,7 +12,7 @@ Cada Via tem uma trilha de técnicas com efeito resolvido pelo motor (`_techniqu
 | Cura | cura (círculo + 1)d6 + mod em si |
 | PV temporários | 2d4 + 4 no círculo 1, +5 por círculo acima (Vida Falsa do SRD 5.2); não somam, fica o maior |
 
-O custo segue a tabela de PE do catálogo (círculo 1 = 2 PE; marcial = 1 PE; truque grátis), com os mesmos tetos de círculo por nível e de PE por turno de antes. As nove Vias têm truque, técnicas de círculo 1 e uma técnica de pergaminho; fichas com reserva e sem Via usam as técnicas de Energia.
+O custo segue a tabela de PE do catálogo (círculo 1 = 2 PE; marcial = 1 PE; truque grátis), com os mesmos tetos de círculo por nível e de PE por turno de antes. As nove Vias têm truque, técnicas de círculo 1 e uma técnica de pergaminho; fichas com reserva e sem Via usam as técnicas de Energia, com o atributo mental da classe (ou o maior entre Percepção, Intelecto e Essência).
 
 O teto do jogo é o **círculo 5** (`PLENA_CIRCLE`). Pelo plano de progressão, cada Via e a Energia têm uma técnica de cada círculo alto (3, 4 e 5), todas desbloqueadas pela progressão (`CIRCULOS_ALTOS`): Via plena abre o 3 no nível 5, o 4 no 7 e o 5 no 9; meia, no 9, 13 e 17. São 30 técnicas, com ataque, área, condição, cura e PV temporários pelas mesmas fórmulas por círculo, e glifo provisório próprio no hub até ganharem gravura (`docs/arte/TODO-arte-tecnicas.md`).
 

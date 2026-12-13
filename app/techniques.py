@@ -315,6 +315,20 @@ def circulo_maximo(sheet: dict) -> int:
     return 1 if sheet.get("viaId") else 0
 
 
+def atributo_sem_via(sheet: dict, attributes: dict | None = None) -> str:
+    """Atributo das técnicas de quem não tem Via (técnicas de Energia). Como no SRD, conjurar usa um
+    atributo mental: o da classe, quando ele é mental (Desperto e Ídolo: Essência); senão, o maior entre
+    Percepção, Intelecto e Essência (empate: nessa ordem)."""
+    from app.engine.sheet import CLASSES
+
+    mentais = ("percepcao", "intelecto", "essencia")
+    da_classe = str(CLASSES.get(str(sheet.get("classeId") or ""), {}).get("atributo") or "")
+    if da_classe in mentais:
+        return da_classe
+    attrs = attributes or {}
+    return max(mentais, key=lambda nome: (int(attrs.get(nome, 10)), -mentais.index(nome)))
+
+
 def via_da_ficha(sheet: dict) -> str | None:
     """Via usada para técnicas: a da ficha; '' = energia sem Via; None = a ficha não usa técnicas."""
     if sheet.get("traco") == "nulo":
@@ -372,7 +386,7 @@ def limite_deck(sheet: dict, attributes: dict) -> int:
     from app.engine.sheet import proficiency_bonus
 
     via = next((v for v in VIAS if v["id"] == sheet.get("viaId")), None)
-    atributo = via["atributo"] if via else "intelecto"
+    atributo = via["atributo"] if via else atributo_sem_via(sheet, attributes)
     return max(2, proficiency_bonus(sheet) + modifier(int((attributes or {}).get(atributo, 10))))
 
 
@@ -564,7 +578,7 @@ def regra(tecnica: dict, sheet: dict, attributes: dict) -> dict:
 
     via_id = tecnica["via"] if tecnica["via"] not in {"", "*"} else str(sheet.get("viaId") or "")
     via = next((v for v in VIAS if v["id"] == via_id), None)
-    atributo = tecnica.get("atributo") or (via["atributo"] if via else "intelecto")
+    atributo = tecnica.get("atributo") or (via["atributo"] if via else atributo_sem_via(sheet, attributes))
     nivel = int(sheet.get("nivel") or 1)
     mod = modifier(int((attributes or {}).get(atributo, 10)))
     prof = proficiency_bonus(sheet)

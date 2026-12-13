@@ -8,6 +8,7 @@ from app.engine.combat import weapon_profile
 from app.engine.math import armor_class_cap, attack_bonus_cap, bonus_de_iniciativa, clamp, modifier, proficiency
 from app.engine.rng import roller
 from app.engine.sheet import CLASSES, armor_class, extra_attacks, hp_at_level_one, hp_per_level, pe_max
+from app.engine.acao_ataque import tempero_dados
 from app.marcos_classe import bonus as bonus_marco
 from app.marcos_classe import critico_minimo as critico_marco
 
@@ -36,7 +37,7 @@ def _tecnicas_de_duelo(class_id: str, level: int, attrs: dict, via_id: str, trac
     bônus de ataque e modificador (as fórmulas por círculo do motor: truque 2d6, círculo c (c+2)d6)."""
     from app.catalog import VIAS
     from app.marcos_classe import bonus as bonus_marco
-    from app.techniques import TECNICAS, aprendidas, custo_pe
+    from app.techniques import TECNICAS, aprendidas, atributo_sem_via, custo_pe
 
     pool, reserva = pe_max(class_id, level, attrs)
     sheet = {"classeId": class_id, "nivel": level, "viaId": via_id, "reserva": reserva, "traco": traco}
@@ -46,7 +47,7 @@ def _tecnicas_de_duelo(class_id: str, level: int, attrs: dict, via_id: str, trac
         t: dict[str, Any] = TECNICAS[tid]
         if t["modo"] not in {"ataque", "area"}:
             continue
-        atributo = t.get("atributo") or (via["atributo"] if via else "intelecto")
+        atributo = t.get("atributo") or (via["atributo"] if via else atributo_sem_via(sheet, attrs))
         mod = modifier(attrs.get(atributo, 10))
         c = int(str(t["circulo"]))
         saida.append({"nome": t["nome"], "custo": custo_pe(c, reserva), "dados": 2 if c == 0 else c + 2,
@@ -104,6 +105,8 @@ def make_profile(
         "danoExtra": bonus_marco(sheet, "dano_arma")[0] + (_bonus_furia(level) if class_id == "furioso" else 0),
         "furia": class_id == "furioso",
         "golpeOculto": (level + 1) // 2 if class_id == "sombra" else 0,
+        "olhoNaBrecha": class_id == "sombra" and level >= 3,
+        "tempero": tempero_dados(sheet),
         "tecnicas": _tecnicas_de_duelo(class_id, level, attrs, via_id, traco),
         "pe": pe_max(class_id, level, attrs)[0],
         "raca": race_id,
@@ -163,7 +166,7 @@ def _should_defend(
     return True
 
 
-def _strike(rng, attacker, defender, half_damage: bool, vantagem: bool = False, oculto: int = 0) -> tuple[int, str]:
+def _strike(rng, attacker, defender, half_damage: bool, vantagem: bool = False, oculto: int = 0, tempero: int = 0) -> tuple[int, str]:
     ac = defender["ca"] + (2 if defender.get("defesa") else 0)
     previous_hp = max(0, defender["vida"])
     rolls = [rng.randint(1, 20)]
@@ -186,7 +189,8 @@ def _strike(rng, attacker, defender, half_damage: bool, vantagem: bool = False, 
         dice.append(rng.randint(1, sides))
     extra = int(attacker.get("danoExtra") or 0)
     sneak = [rng.randint(1, 6) for _ in range(oculto)]
-    rolled_damage = sum(dice) + attacker["mod"] + extra + sum(sneak)
+    fogo = [rng.randint(1, 6) for _ in range(tempero)]
+    rolled_damage = sum(dice) + attacker["mod"] + extra + sum(sneak) + sum(fogo)
     damage_before_half = max(1, rolled_damage)
     damage = damage_before_half
     if half_damage:
@@ -207,6 +211,8 @@ def _strike(rng, attacker, defender, half_damage: bool, vantagem: bool = False, 
         damage_expression += f"{extra:+d}"
     if sneak:
         damage_expression += f" + golpe oculto {oculto}d6"
+    if fogo:
+        damage_expression += f" + golpe temperado {tempero}d6"
     damage_roll = f"🎲 dano {damage_expression} = {rolled_damage}"
     if rolled_damage < 1:
         damage_roll += " (mínimo 1)"
@@ -215,11 +221,18 @@ def _strike(rng, attacker, defender, half_damage: bool, vantagem: bool = False, 
     return damage, f"⚔️ {attacker['nome']}: {attack_roll} + {attacker['ataque']} = {attack_total} vs CA {ac} — {kind} · {damage_roll} · {defender['nome']} {previous_hp} → {hp} PV"
 
 
-def _dano_arma(fighter: dict) -> float:
-    golpe = min(5, fighter["ataques"]) * ((fighter["dado"] + 1) / 2 + fighter["mod"] + int(fighter.get("danoExtra") or 0))
+def _oculto_agora(fighter: dict) -> int:
+    """Dados do golpe oculto do próximo ataque: todos se escondido; metade com o Olho na Brecha (nível 3+)."""
+    dados = int(fighter.get("golpeOculto") or 0)
     if fighter.get("escondido"):
-        golpe += 3.5 * int(fighter.get("golpeOculto") or 0)
-    return golpe
+        return dados
+    return (dados + 1) // 2 if fighter.get("olhoNaBrecha") else 0
+
+
+def _dano_arma(fighter: dict, oculto: int | None = None) -> float:
+    golpe = min(5, fighter["ataques"]) * ((fighter["dado"] + 1) / 2 + fighter["mod"] + int(fighter.get("danoExtra") or 0))
+    golpe += 3.5 * int(fighter.get("tempero") or 0)
+    return golpe + 3.5 * (_oculto_agora(fighter) if oculto is None else oculto)
 
 
 def _tecnica_pagavel(fighter: dict) -> dict | None:
@@ -232,12 +245,12 @@ def _tecnica_pagavel(fighter: dict) -> dict | None:
 
 
 def _vale_esconder(fighter: dict) -> bool:
-    """Esconder gasta o turno: só vale se o golpe oculto, dividido por dois turnos, rende mais que agir já."""
+    """Esconder gasta o turno: só vale se o golpe oculto inteiro, dividido por dois turnos, rende mais que agir já."""
     if not fighter.get("golpeOculto") or fighter.get("escondido"):
         return False
     agora = _tecnica_pagavel(fighter)
     ja = max(_dano_arma(fighter), agora["dados"] * 3.5 + agora["mod"] if agora else 0)
-    return (_dano_arma(fighter) + 3.5 * int(fighter["golpeOculto"])) / 2 > ja
+    return _dano_arma(fighter, int(fighter["golpeOculto"])) / 2 > ja
 
 
 def _cast(rng, attacker: dict, defender: dict, tecnica: dict, half_damage: bool) -> str:
@@ -305,12 +318,15 @@ def fight(left: dict, right: dict, seed: str, difficulty: str = "padrao") -> dic
             if tecnica:
                 lines.append(_cast(rng, attacker, defender, tecnica, half and attacker is right))
                 continue
-            oculto = int(attacker.get("golpeOculto") or 0) if attacker.get("escondido") else 0
+            oculto = _oculto_agora(attacker)
+            vantagem = bool(attacker.get("escondido"))
             attacker["escondido"] = False
             swings = min(5, attacker["ataques"])
             for swing in range(swings):
                 _damage, line = _strike(rng, attacker, defender, half and attacker is right,
-                                        vantagem=bool(oculto) and swing == 0, oculto=oculto if swing == 0 else 0)
+                                        vantagem=vantagem and swing == 0,
+                                        oculto=oculto if swing == 0 else 0,
+                                        tempero=int(attacker.get("tempero") or 0) if swing == 0 else 0)
                 lines.append(line)
                 if defender["vida"] <= 0:
                     break

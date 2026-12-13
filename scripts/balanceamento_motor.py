@@ -35,6 +35,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.bestiario import _montar  # noqa: E402
 from app.catalog import ARCHETYPES_BY_ID, VIAS  # noqa: E402
 from app.engine import condicoes as cond  # noqa: E402
+from app.engine.acao_ataque import tempero_dados  # noqa: E402
 from app.engine.combat import weapon_profile  # noqa: E402
 from app.engine.math import modifier  # noqa: E402
 from app.engine.resolve import _enemy_key, resolve_action  # noqa: E402
@@ -118,7 +119,8 @@ def _dano_arma(hero: Character, sheet: dict) -> float:
     lados, _tipo, _dist, atributo = weapon_profile(sheet["classeId"], sheet, hero.attributes)
     golpe = (lados + 1) / 2 if lados else 1
     mod = modifier(hero.attributes.get(atributo, 10))
-    return extra_attacks(sheet["classeId"], int(sheet["nivel"])) * (golpe + mod + bonus_marco(sheet, "dano_arma")[0])
+    por_golpe = golpe + mod + bonus_marco(sheet, "dano_arma")[0]
+    return extra_attacks(sheet["classeId"], int(sheet["nivel"])) * por_golpe + 3.5 * tempero_dados(sheet)
 
 
 def _dano_tecnica(hero: Character, sheet: dict, tid: str) -> float:
@@ -147,13 +149,17 @@ def escolher_acao(hero: Character, sheet: dict, world: dict, alvo: str) -> tuple
         if esperado > valor:
             melhor, valor = tid, esperado
     escondido = cond.tem(world, "escondido")
-    oculto = (int(sheet["nivel"]) + 1) // 2 * 3.5 if sheet["classeId"] == "sombra" else 0
+    dados = (int(sheet["nivel"]) + 1) // 2 if sheet["classeId"] == "sombra" else 0
+    oculto = dados * 3.5
+    brecha = (dados + 1) // 2 * 3.5 if int(sheet["nivel"]) >= 3 else 0  # Olho na Brecha: metade sem vantagem
+    arma = _dano_arma(hero, sheet)
+    valor = max(valor, arma + brecha) if dados else valor
     if escondido:
-        valor += oculto
-    elif oculto and (_dano_arma(hero, sheet) + oculto) / 2 > valor:
+        valor = max(valor, arma + oculto)
+    elif dados and (arma + oculto) / 2 > valor:
         # Sombra: esconder gasta o turno; vale quando o golpe oculto, em dois turnos, rende mais.
         return "Me escondo nas sombras", {"tipo": "pericia", "intencao": "furtividade", "pericia": "furtividade", "dificuldade": "medio"}
-    if melhor and not (escondido and valor > _dano_tecnica(hero, sheet, melhor)):
+    if melhor and _dano_tecnica(hero, sheet, melhor) >= valor:
         return (f"lanço {TECNICAS[melhor]['nome']} no {alvo}",
                 {"tipo": "tecnica", "intencao": "tecnica", "circulo": int(TECNICAS[melhor]["circulo"]), "alvo": alvo})
     if sheet["classeId"] == "furioso" and not world.get("furiaAtiva"):

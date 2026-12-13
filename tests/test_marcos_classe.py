@@ -41,11 +41,13 @@ def test_toda_classe_tem_um_marco_no_5_e_outro_no_9_com_efeito_valido():
 def test_marco_so_vale_a_partir_do_nivel_e_aparece_na_trilha():
     assert bonus({"classeId": "espadachim", "nivel": 4}, "ataque") == (0, [])
     assert bonus({"classeId": "espadachim", "nivel": 5}, "ataque")[0] == 1
-    assert bonus({"classeId": "espadachim", "nivel": 9}, "dano_arma")[0] == 2
+    assert bonus({"classeId": "espadachim", "nivel": 9}, "dano_arma")[0] == 0
+    assert bonus({"classeId": "espadachim", "nivel": 9}, "pericia", alvo="intuicao")[0] == 2
     assert bonus({"classeId": "sombra", "nivel": 5}, "pericia", alvo="furtividade")[0] == 2
     assert bonus({"classeId": "sombra", "nivel": 5}, "pericia", alvo="arcano")[0] == 0
     assert critico_minimo({"classeId": "furioso", "nivel": 8}, 20) == (20, "")
-    assert critico_minimo({"classeId": "furioso", "nivel": 9}, 20)[0] == 19
+    assert critico_minimo({"classeId": "furioso", "nivel": 9}, 20)[0] == 20
+    assert bonus({"classeId": "furioso", "nivel": 9}, "pericia", alvo="sobrevivencia")[0] == 2
     subclasse = next(iter(SUBCLASS_DETAILS["sentinela"]))
     trilha = locked_milestones(selection_milestones(class_id="sentinela", subclass=subclasse), level=5)
     por_nome = {m["habilidade"]: m for m in trilha}

@@ -108,3 +108,23 @@ A luta rápida da arena e do Professor (`app/engine/duel.py`) agora usa o golpe 
 | artifice | 59% | 64% | 66% | 59% | 58% | 66% | 18.0 |
 
 Na arena, as classes de técnica ficaram quase todas entre 35 e 65%. Seguem fora: Furioso (96% no S) e Espadachim (90%) por cima, e Cozinheiro de Batalha (8%), Desperto (22%) e Sombra (17% a 30% do B ao S) por baixo. A fase 3 ajusta os números dessas classes.
+
+## Fase 3: ajuste fino
+
+Mudanças (detalhe em `docs/regras.md`, "Ajuste fino do balanceamento"): técnicas sem Via com atributo mental, Olho na Brecha do Sombra, Golpe Temperado do Cozinheiro, marco do nível 9 do Espadachim e do Furioso trocado por perícia, e Fúria pelo SRD (dura a luta, 2 a 6 usos por descanso longo).
+
+Vitória no rank S, antes e depois:
+
+| Classe | Arena antes | Arena depois | Motor antes | Motor depois |
+|---|---|---|---|---|
+| sombra | 30% | 43% | 0% | 50% |
+| cozinheiro_de_batalha | 8% | 50% | 0% | 7% |
+| desperto | 22% | 25% | 0% | 30% |
+| idolo | 37% | 43% | 17% | 60% |
+| espadachim | 90% | 81% | 100% | 93% |
+| furioso | 96% | 95% | 100% | 100% |
+| sentinela | 61% | 71% | 43% | 57% |
+| grimorista | 38% | 28% | 43% | 43% |
+| exorcista | 38% | 30% | 10% | 10% |
+
+A régua mede uma luta só, então a Fúria pelo SRD não aparece nela: o efeito é ao longo das lutas de uma missão. Ficam para depois: Furioso e Espadachim ainda acima de 65% na arena, Sentinela em 71%, Exorcista com 10% no motor no S, e o Cozinheiro no S, que não morre no motor mas bate no limite de 15 rodadas com 37% da vida.
