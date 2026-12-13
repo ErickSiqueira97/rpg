@@ -183,7 +183,7 @@ Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de re
 - [ ] Fase 2: sons do jogo (dado, combate e ambiente por mundo), gerados no aparelho e desligados por padrão.
 - [x] Fase 3, teste: três vozes do servidor para comparar nos ajustes (Microsoft Edge via edge-tts, Kokoro e Piper rodando no servidor), com cache, limite diário por jogador, modelos baixados uma vez para o volume e queda para a voz do aparelho — PR #178.
 - [x] Emoção na leitura, grátis: ritmo, tom e pausa por frase conforme pontuação e clima, falas de personagens em outra voz e tom funcionando no Kokoro e no Piper — PR #179.
-- [x] Santa (narrador) como voz padrão (Kokoro, 70% Santa e 30% Onyx), sem acelerar nem reamostrar o tom na dramatização, e pausa de suspense depois de "De repente," — PR #NN.
+- [x] Santa (narrador) como voz padrão (Kokoro, 70% Santa e 30% Onyx), sem acelerar nem reamostrar o tom na dramatização, e pausa de suspense depois de "De repente," — PR #180.
 - [ ] Fase 3: a voz oficial do jogo no servidor (Google Cloud TTS dentro da cota grátis, com teto duro e queda para a voz do aparelho).
 - [ ] Fase 4: a voz do Mestre Brejo (clipes fixos) e o overlay de live sem rosto.
 - [ ] Voz na campanha em grupo (fica fora da Fase 0: a mesa em grupo não usa streaming).
