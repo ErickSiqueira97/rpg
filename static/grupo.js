@@ -529,6 +529,29 @@
   let amigosPedidoEm = 0;
   let ultimoChat = 0;
 
+  // Partida ranqueada (Painel de Rankings): o anfitrião liga antes de começar; cada um vê se a noite vale
+  // Fragmento para ele e, se não vale, o motivo. Quem decide é o servidor (d.ranqueado).
+  function liga(d) {
+    const r = d.ranqueado;
+    const caixa = $("#saguao-ranqueado");
+    caixa.hidden = !r || (!r.disponivel && !r.ligado);
+    if (caixa.hidden) return;
+    const chave = $("#saguao-ranqueado-chave");
+    chave.setAttribute("aria-checked", String(Boolean(r.ligado)));
+    chave.disabled = !d.anfitriao;
+    chave.hidden = !d.anfitriao && !r.ligado;
+    $("#saguao-ranqueado-vale").textContent = !r.ligado ? (d.anfitriao ? "Desligada: a noite não vale Fragmento." : "Esta mesa não é ranqueada.")
+      : r.valeParaVoce ? "Vale Fragmento para você." : "Não vale para você.";
+    const motivo = $("#saguao-ranqueado-motivo");
+    motivo.textContent = r.ligado && !r.valeParaVoce ? r.motivo : "";
+    motivo.hidden = !motivo.textContent;
+  }
+  $("#saguao-ranqueado-chave").addEventListener("click", () => {
+    if (!mesaAtual) return;
+    const ligado = $("#saguao-ranqueado-chave").getAttribute("aria-checked") !== "true";
+    acao(async () => aplicar(await post("/ranqueado", { ligado })));
+  });
+
   function saguao(d) {
     const aceitos = d.jogadores.filter((j) => j.estado === "aceito");
     const eu = d.jogadores.find((j) => j.voce);
@@ -614,6 +637,7 @@
           botao("Recusar", () => acao(async () => { await post("/sair", {}); $("#grupo-voltar").click(); }), "botao-contorno"));
       }
     }
+    liga(d);
     const iniciar = $("#grupo-iniciar");
     iniciar.hidden = !d.anfitriao;
     iniciar.disabled = aceitos.length < (d.minimo || 2);

@@ -9,3 +9,11 @@ pytest==9.2.0
 pytest-asyncio==1.5.0
 # opentelemetry-api 1.46 (dez/2026) mudou get_logger e quebra o fastapi 0.165 em toda requisição.
 opentelemetry-api<1.46
+# Vozes do servidor para o narrador (app/voz_servidor.py). Opcionais no código: sem elas, a voz do aparelho lê.
+# edge-tts (LGPL/MIT) usa a rede da Microsoft; kokoro-onnx (Apache) e piper-tts (GPL) rodam em CPU; lameenc faz o MP3.
+edge-tts==7.4.2
+kokoro-onnx==0.6.1
+piper-tts==1.9.1
+lameenc==1.9.0
+# onnxruntime 1.32 é ~5x mais rápido que o 1.29 no Kokoro em CPU (medido: 1,1 s x 5 s por frase).
+onnxruntime==1.32.0

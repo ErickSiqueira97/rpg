@@ -116,7 +116,7 @@ def test_quadro_de_regra_usa_os_numeros_do_motor():
     vida = regra(TECNICAS["grimorio_vida_falsa"], sheet, ATTRS)
     assert vida["dados"] == {"qtd": 2, "lados": 4} and vida["fixo"] == 4 and vida["media"] == 9
     area = regra(TECNICAS["magia_area_fogo"], sheet, ATTRS)
-    assert area["alvos"] == 3 and area["metadeNaSalvaguarda"] and area["dados"]["qtd"] == 4
+    assert area["alvos"] == 3 and area["metadeNaSalvaguarda"] and area["dados"]["qtd"] == 5
     assert regra(TECNICAS["grimorio_centelha"], sheet, ATTRS)["custoPe"] == 0
 
 

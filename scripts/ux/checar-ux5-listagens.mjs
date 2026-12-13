@@ -5,7 +5,7 @@
 //   - Bestiário: grupos num seletor segmentado de uma linha, grade densa (4 colunas no celular, 8 no computador);
 //   - Técnicas: grade de 3 colunas no celular, mestres num carrossel que rola para o lado;
 //   - Duelos e Campanha: no celular um seletor segmentado mostra um modo por vez; no computador some e tudo aparece;
-//     duelos que esperam você numa faixa horizontal; ranking em tabela;
+//     duelos que esperam você numa faixa horizontal; Ranqueada leva ao painel de rankings;
 //   - Carrossel de Campanha: com mais de 5 histórias, contador "1/N" no lugar das bolinhas; o cartão atual
 //     fica no centro; no computador as setas não cobrem o cartão;
 //   - Saguão: assentos em grade de 3 colunas e "Começar" visível sem rolar no celular (se a sala abrir);
@@ -141,12 +141,12 @@ for (const [w, h] of TAMANHOS) {
     const agora = document.querySelector("#duelos-agora-lista");
     return { modos: vis("#duelos-modos"), modosUmaLinha: modos ? modos.getBoundingClientRect().height <= 56 : false,
       ranqueada: vis("#ranqueada"),
-      agora: vis("#duelos-agora"), faixa: agora ? getComputedStyle(agora).overflowX : "", tabela: !!document.querySelector("table#ranqueada-ranking") };
+      agora: vis("#duelos-agora"), faixa: agora ? getComputedStyle(agora).overflowX : "", painel: !!document.querySelector("#ranqueada-painel") && !document.querySelector("table#ranqueada-ranking") };
   });
   ok(celular ? duelos.modos && duelos.modosUmaLinha && !duelos.ranqueada : !duelos.modos && duelos.ranqueada,
     `${tam} Duelos: ${celular ? "seletor de modos de uma linha, um modo por vez" : "sem seletor, todos os modos à vista"}`);
   ok(duelos.agora && duelos.faixa === "auto", `${tam} Duelos: o que espera você numa faixa horizontal`);
-  ok(duelos.tabela, `${tam} Duelos: ranking em tabela`);
+  ok(duelos.painel, `${tam} Duelos: Ranqueada leva ao painel de rankings (sem a tabela antiga)`);
   if (w === 390) {
     const t = await p.evaluate(telas, "#tela-duelos");
     ok(t <= LIMITE_TELAS, `${tam} Duelos cabe em ${LIMITE_TELAS} tela (${t.toFixed(2)})`);

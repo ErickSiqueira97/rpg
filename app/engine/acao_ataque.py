@@ -25,6 +25,14 @@ from app.engine.acao_vida import _combat_target, _finish
 from app.engine.acao_inimigos import _enemy_turn
 
 
+def tempero_dados(sheet: dict) -> int:
+    """Dados do Golpe Temperado do Cozinheiro de Batalha: 1d6 no nível 5, 2d6 no 9, 4d6 no 13 e 6d6 no 17."""
+    if sheet.get("classeId") != "cozinheiro_de_batalha":
+        return 0
+    nivel = int(sheet.get("nivel") or 1)
+    return sum(1 for marca in (5, 9, 13, 13, 17, 17) if nivel >= marca)
+
+
 def _extra_damage(character, world: dict, sheet: dict, rng, *, advantage: bool, hit_index: int, target: dict | None = None) -> tuple[int, list[str]]:
     """No máximo 2 fontes extras de dano por turno (regra de empilhamento)."""
     level = int(sheet.get("nivel") or 1)
@@ -44,17 +52,21 @@ def _extra_damage(character, world: dict, sheet: dict, rng, *, advantage: bool, 
     if world.get("elixir") == "furia":
         sources.append((roll_die(rng, 4), "elixir"))
 
-    if sheet.get("classeId") == "sombra" and hit_index == 0 and (advantage or world.get("aliadoProximo")):
-        dice_count = (level + 1) // 2
+    # Olho na Brecha (Sombra, nível 3+): sem vantagem nem aliado perto, o golpe oculto ainda entra no primeiro
+    # acerto do turno, com metade dos dados (arredondada para cima). A partir do nível 5 entra inteiro.
+    oculto_pleno = advantage or world.get("aliadoProximo") or level >= 5
+    if sheet.get("classeId") == "sombra" and hit_index == 0 and (oculto_pleno or level >= 3):
+        dice_count = (level + 1) // 2 if oculto_pleno else ((level + 1) // 2 + 1) // 2
         sneak = sum(roll_die(rng, 6) for _ in range(dice_count))
         sources.append((sneak, f"golpe oculto {dice_count}d6"))
 
+    # Golpe Temperado (Cozinheiro de Batalha, nível 5+): o primeiro acerto do turno leva 1d6 a mais; 2d6 no 9, 4d6 no 13, 6d6 no 17.
+    tempero = tempero_dados(sheet)
+    if tempero and hit_index == 0:
+        sources.append((sum(roll_die(rng, 6) for _ in range(tempero)), f"golpe temperado {tempero}d6"))
+
     if target is not None and world.get("presaMarcada") and world.get("presaMarcada") == _enemy_key(target):
         sources.append((roll_die(rng, 6), "presa marcada 1d6"))
-
-    if sheet.get("classeId") == "furioso" and world.get("furiaAtiva"):
-        rage_bonus = 2 if level < 9 else (3 if level < 16 else 4)
-        sources.append((rage_bonus, "fúria"))
 
     if int(world.get("despertarRodadas") or 0) > 0:
         sources.append((roll_die(rng, 6), "despertar 1d6"))

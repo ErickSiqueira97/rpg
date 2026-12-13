@@ -53,6 +53,11 @@ Alvo proporcional aos níveis que cada rank cobre (E 1–2, D 3–4, C 5–7, B 
 - [x] Técnicas dos círculos altos: 3, 4 e 5 em cada Via e na Energia (30 técnicas; o teto do jogo é o círculo 5, não o 9) — PR #67.
 - [x] Marcos de classe nos níveis 5 e 9 (30 marcos, efeito aplicado pelo motor) — PR #69.
 - [x] Marcos de classe nos níveis 11, 14 e 20 (45 marcos, efeito aplicado pelo motor) — PR #80.
+- [ ] Balanceamento final das classes (plano em 3 fases: régua pelo motor, arena justa, ajuste fino).
+  - [x] Fase 1: régua pelo motor das missões, `scripts/balanceamento_motor.py`, no resumo do CI só como aviso; leitura em `docs/balanceamento-motor.md` — PR #181.
+  - [x] Fase 2: arena e Professor com o golpe principal de cada classe (técnica, fúria, golpe oculto e marcos), base da catraca gravada de novo e régua do motor entrando em fúria e se escondendo — PR #182.
+  - [x] Fase 3: ajuste fino (atributo sem Via, Olho na Brecha, Golpe Temperado, marcos do nível 9 do Espadachim e do Furioso, Fúria pelo SRD) — PR #183.
+  - [x] Fase 4: todas as classes na faixa (dano das técnicas por círculo, truques que crescem, Proteção Arcana, Rajada de Golpes, Olho na Brecha inteiro no 5, Fúria sem bônus de dano, Golpe Temperado maior e marcos refeitos) — PR #184.
 
 ### 2. Fases do prompt de Referências que ainda não viraram código
 - [x] Fase 2: 3 missões solo novas e 2 campanhas em grupo novas, distintas das Fases C2, C4 e C5 — PR #89.
@@ -140,6 +145,8 @@ Alvo proporcional aos níveis que cada rank cobre (E 1–2, D 3–4, C 5–7, B 
 - [x] 03: pontos de interesse e rumo (Gustavo #2). Pontos declarados no roteiro ou derivados das pistas dos NPCs (oculto/visto/achado, com equivalentes); narrador focado nos pendentes, com aceno na ficção depois de 3 turnos parados; "Pedir um rumo" grátis (sem IA, sem turno, 1 a cada 3 turnos); Diário com "Pistas achadas" e "Em aberto"; pontos vistos no mapa — PR #125.
 - [x] 04: sombras do Ascendente Solitário, refeito para o Pastor de Sombras (Gustavo #4a). Erguer a sombra de inimigo derrotado (3 PE), guardar por nível (1 no 3, 2 no 7, + menores no 11), chamar no começo da luta (2 PE), alvo escolhido ou o de menos PV, crítico, guarda; dano equilibrado (1d6, mod só na primeira, 1,0x a 1,4x uma técnica); painel, chips, aba Técnicas e narrador — PR #126.
 - [x] 05: Chamado do Poço e traço Sistema (Gustavo #4b). XP pelo rank do herói (10% de um contrato por objetivo), 3 de 8 objetivos sorteados por data + herói, Restauração do Poço no 3/3 (PV, PE e condições; 1 por missão; 7 dias), Sistema com Inspiração no 3/3 e Exaustão só para quem jogou e fez 0/3; HUD, card na aba Técnicas e chip — PR #127.
+- [x] Relato do Wendel (13/12): objetivo narrativo marca quando a pista o responde. O motor reconhece a ação pelas palavras do objetivo da tela (não só do rótulo interno) e, com teste vencido e pista nova, marca o objetivo mesmo sem o narrador mandar o campo — PR #185.
+- [x] Relato do Wendel, parte 2 (13/12): objetivo ligado a NPC com segredo ("Descobrir o que a avó queria de verdade") marca quando a pista do narrador já entrega a verdade (todas as palavras de um termo secreto, com teste vencido); o motor revela o NPC — PR #188.
 
 ### 5j. Plano de melhoria de 11/12 (auditoria do main a21cc7e): Fase 1, um PR por item
 - [x] A: CI verde. O teste das pinturas das sagas pula só As Fendas do Chamado e Os Herdeiros do Inverno Parado, numa lista de pendências explícita (`PINTURAS_PENDENTES` em `tests/test_banners.py`); outro teste falha quando uma delas for pintada, para lembrar de tirar da lista — PR #142.
@@ -181,11 +188,28 @@ Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de re
 - [x] Fase 0: o narrador lê a narração em voz alta com a voz do aparelho (Web Speech API), grátis e sem cota. Botão de alto-falante no cabeçalho da missão, faixa com Pausar/Continuar e Parar, voz pt-BR, velocidade e tom no painel Aparência e salvos na conta (`voz` em `/api/eu/preferencias`). Lê só a prosa, frase a frase conforme o streaming chega; se o texto final mudar, retoma da frase que mudou; para ao mandar outra ação ou sair da missão; sem voz pt-BR, avisa e segue em texto. `static/voz.js` fora da primeira tela — PR #174.
 - [ ] Fase 1: comando de voz (o jogador fala a ação; o texto cai no campo editável e nunca é enviado sozinho).
 - [ ] Fase 2: sons do jogo (dado, combate e ambiente por mundo), gerados no aparelho e desligados por padrão.
+- [x] Fase 3, teste: três vozes do servidor para comparar nos ajustes (Microsoft Edge via edge-tts, Kokoro e Piper rodando no servidor), com cache, limite diário por jogador, modelos baixados uma vez para o volume e queda para a voz do aparelho — PR #178.
+- [x] Emoção na leitura, grátis: ritmo, tom e pausa por frase conforme pontuação e clima, falas de personagens em outra voz e tom funcionando no Kokoro e no Piper — PR #179.
+- [x] Santa (narrador) como voz padrão (Kokoro, 70% Santa e 30% Onyx), sem acelerar nem reamostrar o tom na dramatização, e pausa de suspense depois de "De repente," — PR #180.
 - [ ] Fase 3: a voz oficial do jogo no servidor (Google Cloud TTS dentro da cota grátis, com teto duro e queda para a voz do aparelho).
 - [ ] Fase 4: a voz do Mestre Brejo (clipes fixos) e o overlay de live sem rosto.
 - [ ] Voz na campanha em grupo (fica fora da Fase 0: a mesa em grupo não usa streaming).
 
-### 5o. Pedidos do Erick (13/12): mesas em grupo
+### 5o. Painel de Rankings (plano de 13/12, `docs/rankings.md`): um PR por fase, cada uma com aprovação própria
+- [x] Fase 0: motor e API, sem tela. Liga Ranqueada com Fragmentos (Recruta da Guilda até Lendas Vivas e o Trono Vazio, 3 divisões com 2, 3, 3, 4 e 4 Fragmentos), escudo, chegada protegida, abandono e decaimento em `app/engine/liga.py`; temporada de 8 semanas por `RPG_LIGA_INICIO`; modo ranqueado na mesa em grupo (cada noite é uma partida, contra farm por rank de Guilda e 1 vez por dia); os 6 rankings (Liga, Nível e XP, Poder, Conquistas, Bestiário, Duelos) com desempates, recortes por mundo, Guilda e amigos, variação desde ontem e o perfil público sem nada da ficha — PR #186.
+- [x] Fase 1: telas do painel. Aba Rankings (7ª do lobby) com temporada, carrossel das 7 ligas, "Minha posição", 6 abas, recortes e a sua linha presa no pé; perfil público em folha com o botão de amizade; "Minha vitrine" com prévia ao vivo, conferida no servidor; Ranqueada de Duelos mostrando a liga (sem Bronze nem gemas), pílula da liga no hub e a chave "Partida ranqueada" no saguão. A Temporada 1 começa quando `RPG_LIGA_INICIO` for definido no deploy — PR #187.
+- [ ] Fase 2: pós-partida (+1/−1 Fragmento, promoção, Trono, escudo).
+- [ ] Fase 3: fechamento de temporada, recompensas cosméticas e reinício suave.
+- [ ] Fase 4: duelo ranqueado valendo Fragmentos (a Ranqueada de duelos com gemas continua até lá).
+
+### 5p. Rankings com cara de jogo (especificação final de 13/12): refatoração de design do painel, um PR por fase
+- [x] Fase 1: arte dos 7 emblemas das ligas (elmo com asas e gema, cada liga mais imponente; o Trono Vazio coroado, rachado e com o núcleo aceso), gerada com IA (Qwen-Image), acabada com recorte, escala e brilho iguais para todas, aprovada pelo Erick e salva em `static/emblemas/` (512, 256 e 96); já aparece no carrossel das ligas, em "Minha posição" e no perfil público — PR #189.
+- [x] Fase 2: cartão da liga de 180–220 px, pips de Fragmento dourados, escudos, carrossel com setas e pontos, Trono com 10 assentos — PR #190.
+- [x] Fase 3: lista com pódio, "Sua linha" sem cobrir ninguém, "Minha posição" com rival e "Jogar ranqueada", estados vazios — PR #191.
+- [ ] Fase 4: foto de perfil na Minha vitrine, perfil público como vitrine.
+- [ ] Fase 5: paleta única celular/computador, barra inferior e cabeçalho.
+
+### 5q. Pedidos do Erick (13/12): mesas em grupo
 - [x] Aviso de convite para a mesa: o amigo convidado vê um aviso pequeno em qualquer tela do jogo (checa a cada 10 s) com Aceitar, Recusar e "Agora não (5 min)". "Agora não" conta como recusa e ninguém convida a pessoa por 5 min ("não quer jogar agora"); "Recusar" segura o mesmo anfitrião por 5 min ("pode ser convidado daqui a um tempo"). No saguão, quem ainda não abriu o convite aparece como "Convite pendente", com "Convidar de novo" (1 vez por minuto) — PR #193.
 
 ### 5c. Conteúdo: Parte B do plano completo de 08/12

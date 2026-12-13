@@ -125,8 +125,8 @@
 
   // ------------------------------------------------------------------ lista
   async function carregar() {
-    const [lista, ranq] = await Promise.all([api("/api/duelos"), api("/api/ranqueada")]);
-    renderizarRanqueada(ranq);
+    const [lista, ranq, eu] = await Promise.all([api("/api/duelos"), api("/api/ranqueada"), api("/api/rankings/eu").catch(() => null)]);
+    renderizarRanqueada(ranq, eu);
     const ul = $("#duelos-lista");
     ul.replaceChildren();
     // UX5-04 (L4): "Sua vez" e os convites para você ficam no topo, numa faixa que rola para o lado, com
@@ -378,19 +378,33 @@
     }
   }
 
-  function renderizarRanqueada(r) {
-    // Placa: divisão em destaque, gemas como medidor, temporada e prazo em nota.
+  // Placa da Ranqueada: a liga da temporada (nome da posição, Fragmentos e escudos), lida de /api/rankings/eu.
+  // A fila de duelo ranqueado continua a mesma; o ranking completo mora na aba Rankings.
+  function renderizarRanqueada(r, eu) {
     const placa = $("#ranqueada-resumo");
-    const naDivisao = (5 - (r.gemasParaSubir || 5)) % 5;
-    const gemas = el("span", { className: "gemas" });
-    gemas.setAttribute("role", "img");
-    gemas.setAttribute("aria-label", naDivisao + " de 5 gemas para a próxima divisão");
-    // D3: cinco losangos desenhados em CSS (mesmo tamanho e vão); os glifos ◆/◇ tinham larguras diferentes.
-    gemas.replaceChildren(...Array.from({ length: 5 }, (_, i) => {
-      const g = el("span", { className: "gema" });
-      if (i < naDivisao) g.dataset.cheia = "";
-      return g;
-    }));
+    const liga = eu && eu.liga;
+    const filhos = [];
+    if (liga) {
+      const total = liga.fragmentosPorDivisao || 0;
+      const barra = el("span", { className: "gemas" });
+      barra.setAttribute("role", "img");
+      barra.setAttribute("aria-label", total ? liga.fragmentos + " de " + total + " Fragmentos na divisão" : liga.fragmentos + " Fragmentos de Lenda");
+      barra.replaceChildren(...Array.from({ length: total || 1 }, (_, i) => {
+        const g = el("span", { className: "gema" });
+        if (!total || i < liga.fragmentos) g.dataset.cheia = "";
+        return g;
+      }));
+      const escudos = liga.escudos === 1 ? "1 escudo" : liga.escudos + " escudos";
+      filhos.push(
+        el("p", { className: "ranq-divisao", textContent: liga.posicaoNome }),
+        barra,
+        el("p", { className: "ranq-gemas", textContent: (liga.faltam == null ? liga.fragmentos + " Fragmentos" : (liga.faltam === 1 ? "falta 1 Fragmento" : "faltam " + liga.faltam + " Fragmentos")) + " · " + escudos }),
+        el("p", { className: "ranq-temporada", textContent: eu.temporada.nome + " · " + (eu.temporada.diasRestantes === 1 ? "falta 1 dia" : "faltam " + eu.temporada.diasRestantes + " dias") }),
+      );
+    } else {
+      filhos.push(el("p", { className: "ranq-divisao", textContent: "Liga ainda não começou" }),
+        el("p", { className: "ranq-temporada", textContent: "Os rankings de nível, poder, conquistas, bestiário e duelos já valem." }));
+    }
     const estado = el("p", { className: "ranq-estado" });
     if (r.duelo) {
       estado.textContent = "Duelo ranqueado em andamento. ";
@@ -398,34 +412,16 @@
       abrirBtn.addEventListener("click", () => abrir(r.duelo).catch((e) => say(e.message)));
       estado.append(abrirBtn);
     } else if (r.naFila) {
-      estado.textContent = "Na fila desde " + quando(r.filaDesde) + ": procurando adversário de divisão parecida.";
+      estado.textContent = "Na fila desde " + quando(r.filaDesde) + ": procurando adversário parecido.";
     } else {
-      estado.textContent = "Fora da fila.";
+      estado.textContent = "Fora da fila de duelo ranqueado.";
     }
-    placa.replaceChildren(
-      el("p", { className: "ranq-divisao", textContent: r.divisao }),
-      gemas,
-      el("p", { className: "ranq-gemas", textContent: r.gemas + " gema(s) na temporada" + (r.gemasParaSubir ? " · faltam " + r.gemasParaSubir + " para subir" : "") }),
-      el("p", { className: "ranq-temporada", textContent: r.temporada.nome + " · termina em " + quando(r.temporada.fim) }),
-      estado,
-    );
+    filhos.push(estado);
+    placa.replaceChildren(...filhos);
     $("#ranqueada-entrada").hidden = r.naFila || Boolean(r.duelo);
     $("#ranqueada-sair").hidden = !r.naFila;
-    // Ranking da temporada (L4): tabela compacta, Top 10.
-    const corpo = $("#ranqueada-ranking tbody");
-    corpo.replaceChildren(...r.ranking.slice(0, 10).map((row, i) => {
-      const tr = el("tr");
-      if (row.voce) tr.dataset.voce = "true";
-      tr.append(el("td", { className: "ranking-pos", textContent: String(i + 1) }), el("td", { textContent: row.usuario }),
-        el("td", { textContent: row.divisao }), el("td", { className: "ranking-gemas", textContent: String(row.gemas) }));
-      return tr;
-    }));
-    if (!r.ranking.length) {
-      const vazio = el("td", { className: "muted", textContent: "Ninguém pontuou ainda nesta temporada." });
-      vazio.colSpan = 4;
-      corpo.append(el("tr", {}, [vazio]));
-    }
   }
+  $("#ranqueada-painel").addEventListener("click", () => window.rpgRankings && window.rpgRankings.abrirPainel());
 
   // Seletor segmentado dos modos (L4): no celular mostra um modo por vez; no computador os três ficam lado a lado.
   function seletorDeModos(tablist, host) {
@@ -677,7 +673,7 @@
     if (fim.hidden) return;
     const como = d.resultado ? " por " + (RESULTADOS[d.resultado] || d.resultado) : "";
     let texto = "Duelo encerrado" + como + ".";
-    if (d.voceVenceu) texto = "Vitória" + como + "!" + (d.tipo === "ranqueado" ? " A gema da ranqueada já conta na temporada." : "");
+    if (d.voceVenceu) texto = "Vitória" + como + "!" + (d.tipo === "ranqueado" ? " A vitória já conta no ranking de Duelos." : "");
     else if (d.vencedor) texto = "Derrota" + como + ". " + d.vencedor + " venceu desta vez.";
     $("#duelo-fim-texto").textContent = texto;
     fim.dataset.status = d.voceVenceu ? "bom" : d.vencedor ? "ruim" : "neutro";
@@ -903,7 +899,7 @@
         ["missao", "Missões", e.missoesConcluidas],
         ["duelo", "Duelos", e.duelos, e.derrotas + " derrota(s)"],
         ["vitoria", "Vitórias", e.vitorias],
-        ["ranque", "Ranqueada", p.ranqueada.divisao, p.ranqueada.gemas + " gema(s) · " + p.ranqueada.temporada],
+        ["ranque", "Liga", p.ranqueada.divisao, p.ranqueada.temporada ? p.ranqueada.fragmentos + (p.ranqueada.fragmentos === 1 ? " Fragmento · " : " Fragmentos · ") + p.ranqueada.temporada : "Os outros rankings já valem"],
         ["chama", "Dias seguidos", e.diasSeguidos, "melhor: " + e.melhorSequencia],
         ["calendario", "Membro desde", new Date(p.membroDesde * 1000).toLocaleDateString("pt-BR", { month: "short", year: "numeric" }).replace(" de ", "/").replace(".", "")],
       ]);

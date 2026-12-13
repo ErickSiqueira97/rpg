@@ -28,7 +28,7 @@ from datetime import date, timedelta
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
-from app.pvp import DuelError, DuelService, division_name
+from app.pvp import DuelError, DuelService
 
 # (id, título, descrição, raridade, métrica, alvo)
 def _titulos_do_bestiario() -> tuple:
@@ -48,9 +48,9 @@ ACHIEVEMENTS = (
     ("primeira_vitoria", "Primeiro Sangue", "Vencer um duelo.", "NORMAL", "vitorias", 1),
     ("dez_vitorias", "Campeão da Arena", "Vencer dez duelos.", "EPICA", "vitorias", 10),
     ("gema_lapidada", "Gema Lapidada", "Vencer um duelo ranqueado.", "RARA", "vitorias_ranqueadas", 1),
-    ("prata", "Brilho de Prata", "Chegar à divisão Prata numa temporada.", "RARA", "gemas_max", 15),
-    ("ouro", "Coroa de Ouro", "Chegar à divisão Ouro numa temporada.", "EPICA", "gemas_max", 30),
-    ("mestre", "Mestre da Arena", "Chegar à divisão Mestre numa temporada.", "LENDARIA", "gemas_max", 75),
+    ("prata", "Brilho de Prata", "Vencer 15 duelos ranqueados numa temporada.", "RARA", "gemas_max", 15),
+    ("ouro", "Coroa de Ouro", "Vencer 30 duelos ranqueados numa temporada.", "EPICA", "gemas_max", 30),
+    ("mestre", "Mestre da Arena", "Vencer 75 duelos ranqueados numa temporada.", "LENDARIA", "gemas_max", 75),
     ("nivel5", "Forjado em Batalha", "Levar um personagem ao nível 5.", "RARA", "nivel", 5),
     ("nivel10", "Lenda Viva", "Levar um personagem ao nível 10.", "EPICA", "nivel", 10),
     ("dias7", "Constância", "Jogar sete dias seguidos.", "RARA", "dias", 7),
@@ -194,8 +194,6 @@ class ProfileService:
         prefs = self._prefs(user["id"])
         title = next((a["titulo"] for a in achievements if a["id"] == prefs.get("titulo") and a["desbloqueada"]), None)
         frames = self._frames(achievements, metrics)
-        season = self.duels.season()
-        gems = self.duels.gems(user["id"], season["id"])
         characters = [
             {
                 "id": c.id, "nome": c.name, "arquetipo": c.archetype,
@@ -222,7 +220,9 @@ class ProfileService:
                 "diasSeguidos": metrics["dias_atual"],
                 "melhorSequencia": metrics["dias"],
             },
-            "ranqueada": {"temporada": season["nome"], "gemas": gems, "divisao": division_name(gems)},
+            # Liga Ranqueada (Painel de Rankings): a divisão nova, de Recruta da Guilda ao Trono Vazio. As gemas dos
+            # duelos ficam por baixo até a Fase 4 e não aparecem mais na tela.
+            "ranqueada": self._liga(user["id"]),
             "conquistas": achievements,
             "personagens": rotular_personagens(characters),
             "opcoes": {
@@ -230,6 +230,17 @@ class ProfileService:
                 "molduras": frames,
             } if mine else None,
         }
+
+    def _liga(self, user_id: str) -> dict:
+        from app.liga import LigaService, cartao
+
+        liga = getattr(self, "liga", None)
+        temporada = liga.temporada() if liga is not None else None
+        if temporada is None:
+            return {"temporada": "", "divisao": "Liga ainda não começou", "fragmentos": 0}
+        trono = {j["userId"] for j in LigaService.trono(LigaService.ordenar(liga.jogadores(temporada["id"])))}
+        c = cartao(liga.estado(user_id, temporada), no_trono=user_id in trono)
+        return {"temporada": temporada["nome"], "divisao": c["posicaoNome"], "fragmentos": c["fragmentos"]}
 
     def update(self, user, body: dict) -> dict:
         current = self.player(user.username, user.id)

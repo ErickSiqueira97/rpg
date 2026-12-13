@@ -41,8 +41,9 @@ def instalar(app, c) -> None:
             "ativo": gateway_pagamento is not None,
             "pixPrazoMinutos": settings.pix_prazo_minutos,
             "cartao": _cartao_publico(quem),
-            # O texto do Pro lê a regra em vigor: o limite diário de turnos com narrador vale para todos.
-            "regras": {"turnosIaDia": settings.narrador_turnos_ia_dia, "personagensPro": settings.characters_paid},
+            # O texto do Pro lê a regra em vigor: limite diário de turnos com narrador do grátis e do Pro (0 = sem teto).
+            "regras": {"turnosIaDia": settings.narrador_turnos_ia_dia, "turnosIaDiaPro": settings.narrador_turnos_ia_dia_pro,
+                       "personagensPro": settings.characters_paid},
         }
 
     def _cartao_publico(quem) -> dict:

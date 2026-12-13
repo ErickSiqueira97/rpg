@@ -22,8 +22,8 @@ from app.plans import day_key  # noqa: E402
 PLANOS = {
     # Plano teste ilimitado (como no staging): o único limite é o do narrador.
     "teste_ilimitado": ({"trial_turns_per_day": 0}, None),
-    # Pro (ilimitado por padrão) com o limite de 40 turnos com narrador.
-    "pro": ({"paid_turns_per_day": 0}, "paid"),
+    # Pro com teto de narrador configurado (NARRADOR_TURNOS_IA_DIA_PRO=40); o padrão do Pro é sem teto.
+    "pro": ({"paid_turns_per_day": 0, "narrador_turnos_ia_dia_pro": 40}, "paid"),
 }
 
 

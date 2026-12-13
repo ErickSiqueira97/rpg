@@ -68,8 +68,8 @@ def _public_user(store: Store, settings: Settings, user, moment: int) -> dict:
     limit = daily_limit(plan, settings)
     dia = day_key(moment, settings.day_offset_hours)
     # Limite diário de turnos com narrador (NARRADOR_TURNOS_IA_DIA), à parte da cota do plano: o HUD e a
-    # confirmação de "Preparar e iniciar" mostram o que acaba primeiro. None = sem limite (admin, conta de teste).
-    limite_ia = limite_do_jogador(store, settings, user)
+    # confirmação de "Preparar e iniciar" mostram o que acaba primeiro. None = sem limite (admin, conta de teste, Pro sem teto).
+    limite_ia = limite_do_jogador(store, settings, user, moment)
     return {
         "id": user.id,
         "usuario": user.username,
@@ -102,7 +102,9 @@ TINTAS = ("sepia", "carmim", "violeta", "rosa_antigo")
 RITMOS_MESA = ("normal", "rapido")
 VOLUME_MESA_PADRAO = 60
 # Voz do narrador (Fase 0 do plano de voz): só preferência de leitura no aparelho, sem custo e sem IA.
-VOZ_PADRAO = {"ligada": False, "voz": "", "velocidade": 1.0, "tom": 1.0}
+VOZ_PADRAO = {"ligada": False, "voz": "", "velocidade": 1.0, "tom": 1.0, "fonte": "kokoro", "vozServidor": "santa_narrador", "vozFalas": "auto", "dramatizar": True}
+# De onde vem a voz: a do aparelho ou uma das vozes do servidor (app/voz_servidor.py).
+VOZ_FONTES = ("navegador", "edge", "kokoro", "piper")
 VOZ_VELOCIDADE = (0.8, 1.3)
 VOZ_TOM = (0.5, 1.5)
 
@@ -126,7 +128,17 @@ def validar_voz(valor) -> dict | None:
     tom = _numero_na_faixa(voz["tom"], VOZ_TOM)
     if velocidade is None or tom is None:
         return None
-    return {"ligada": voz["ligada"], "voz": voz["voz"].strip(), "velocidade": velocidade, "tom": tom}
+    if voz["fonte"] not in VOZ_FONTES or not _voz_do_servidor_ok(voz):
+        return None
+    return {"ligada": voz["ligada"], "voz": voz["voz"].strip(), "velocidade": velocidade, "tom": tom,
+            "fonte": voz["fonte"], "vozServidor": voz["vozServidor"].strip(),
+            "vozFalas": voz["vozFalas"].strip() or "auto", "dramatizar": voz["dramatizar"]}
+
+
+def _voz_do_servidor_ok(voz: dict) -> bool:
+    """Ids de voz do servidor (narrador e personagens) são textos curtos; a emoção é liga/desliga."""
+    textos = (voz["vozServidor"], voz["vozFalas"])
+    return all(isinstance(t, str) and len(t) <= 60 for t in textos) and isinstance(voz["dramatizar"], bool)
 
 
 def _public_prefs(prefs: dict) -> dict:

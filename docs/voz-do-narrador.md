@@ -174,3 +174,46 @@ do Brejo podem vir antes.
   parar, sem voz pt-BR, erro do navegador) e `tests/test_voz_narrador.py` (preferências, módulo fora da
   primeira tela, o turno nunca espera a voz).
 - **Fora desta fase**: a campanha em grupo (não usa streaming; dá para ligar depois) e as Fases 1 a 4.
+
+### Ajuste depois do deploy (12/12)
+
+No deploy, a voz "não apareceu". O botão só existia dentro da missão e sumia por inteiro nos navegadores sem
+Web Speech, como os que abrem dentro do Discord e do WhatsApp. Agora:
+- o botão de alto-falante da missão fica sempre à vista e, sem voz no navegador, o toque explica: "Este
+  navegador não lê em voz alta. Abra o jogo no Chrome ou no Safari para ouvir o narrador.";
+- o menu da conta tem **Voz do narrador**, que abre o painel Aparência já na parte da voz;
+- o painel tem a caixa **Ler a narração em voz alta**, ligada ao mesmo estado do botão.
+
+## Fase 3 em teste — vozes do servidor (PR #178, 12/12)
+
+A Sasa achou a voz do aparelho robótica e pediu para comparar três vozes gratuitas, escolhidas em Aparência > Voz do narrador > De onde vem a voz:
+
+- **Microsoft Edge** (`edge-tts`): Francisca, Antônio e Thalita. É a mais natural. Usa o serviço de leitura do Edge, que não é uma API oficial e pode parar sem aviso.
+- **Kokoro** (`kokoro-onnx`, modelo int8 de ~90 MB): Dora, Alex e Santa. Roda na CPU do servidor, cerca de 1 s por frase com onnxruntime 1.32.
+- **Piper** (`piper-tts`, modelos medium de ~60 MB): Faber, Cadu e Jeff. Roda na CPU do servidor. É GPL, o que não pesa por rodar só no servidor.
+
+Como ficou no código:
+
+- `app/voz_servidor.py` e `app/rotas_voz.py`: `POST /api/voz/falar` devolve MP3. Tem cache por texto e voz, limite diário por jogador (`RPG_VOZ_LIMITE_DIA`), no máximo `RPG_VOZ_SIMULTANEAS` sínteses ao mesmo tempo e tempo máximo por frase. `GET /api/voz/motores` lista o que está instalado e baixado.
+- Os modelos baixam uma vez, em segundo plano, para a pasta `vozes` ao lado do banco (ou `RPG_VOZES_DIR`). Até lá, e em qualquer falha, a frase sai na voz do aparelho.
+- `static/voz.js`: busca a próxima frase enquanto a atual toca e usa um único `<audio>`, o mesmo que o toque libera no iPhone.
+
+Depois do teste, a Sasa escolhe uma fonte para ser a voz padrão, e as outras saem.
+
+### Emoção na leitura (12/12)
+
+A Sasa escolheu o Kokoro (voz Santa) e pediu entonação e emoção, sem custo. O Kokoro não tem controle de emoção, então a emoção vem de fora da voz:
+
+- **Dramatização por frase** (`dramatizar` em `static/voz.js`): exclamação acelera e sobe o tom, pergunta sobe o tom, reticências desaceleram e alongam a pausa. Palavras de tensão (sangue, grito, explode, espada…) aceleram; palavras de mistério (silêncio, sombra, névoa, devagar…) desaceleram, descem o tom e alongam a pausa. Os fatores multiplicam a velocidade e o tom do jogador.
+- **Pausas entre frases**, de 120 a 800 ms, conforme a pontuação e o clima.
+- **Falas de personagens em outra voz**: diálogo com travessão (no começo da linha ou depois de um fim de frase) ou entre aspas sai separado da narração. Em "Voz dos personagens", o padrão é a voz do mesmo motor que mais contrasta com a do narrador (Santa → Alex). Também dá para usar a mesma voz, que fica com o tom um pouco mais alto. Na voz do aparelho, a fala só muda de tom.
+- **Tom no Kokoro e no Piper**: antes era ignorado. Agora o áudio é reamostrado, e a síntese é pedida com a velocidade compensada, para a duração não mudar.
+- A caixa "Dar emoção à leitura" desliga tudo isso (fica salva na conta como `dramatizar`; a voz dos personagens fica como `vozFalas`).
+
+### Santa (narrador) como voz padrão (12/12)
+
+A Sasa comparou seis variações da Santa e escolheu a mistura com o Onyx. Também apontou que "a porta explode" soava robótico.
+
+- **Santa (narrador)** (`santa_narrador`): 70% Santa e 30% Onyx, a média dos vetores de estilo do Kokoro (`KOKORO_MISTURAS` em `app/voz_servidor.py`). Passa a ser a voz padrão de quem nunca escolheu outra (`fonte: kokoro`). Quem já escolheu outra voz continua com ela.
+- **Causa do trecho robótico:** a frase acelerava 13% e subia o tom ao mesmo tempo. No Kokoro e no Piper, subir o tom é feito por reamostragem, que soa como fita acelerada. Agora a dramatização nesses motores mexe só no ritmo e nas pausas, e o ritmo fica entre -10% e +8%. O tom escolhido pelo jogador continua valendo.
+- **Aberturas de suspense** ("De repente,", "Então,", "Nesse instante,"…) viram uma frase própria, com uma pausa antes do que vem depois.

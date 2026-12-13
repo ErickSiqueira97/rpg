@@ -39,6 +39,22 @@ def _bool(value: str) -> bool:
     return value.strip().lower() in {"1", "true", "sim", "yes", "on"}
 
 
+def _liga_inicio(valor: str) -> int:
+    """RPG_LIGA_INICIO: data (AAAA-MM-DD, 00:00 de Brasília) ou segundos desde 1970. Vazio ou inválido: 0."""
+    valor = (valor or "").strip()
+    if not valor:
+        return 0
+    if valor.isdigit():
+        return int(valor)
+    from datetime import datetime, timedelta, timezone
+
+    try:
+        dia = datetime.strptime(valor, "%Y-%m-%d").replace(tzinfo=timezone(timedelta(hours=-3)))
+    except ValueError:
+        return 0
+    return int(dia.timestamp())
+
+
 def _int(name: str, value: str, default: int) -> int:
     raw = value.strip()
     if not raw:
@@ -113,6 +129,8 @@ class Settings:
     narrador_preferencia: float = 0.25
     # Turnos com IA por jogador por dia (0 = sem limite). Contas de teste e admin ficam fora.
     narrador_turnos_ia_dia: int = 40
+    # O mesmo limite para quem tem o Pro ativo (0 = sem teto, o que o Pro promete).
+    narrador_turnos_ia_dia_pro: int = 0
     # --- Fila multimodelo (slots provedor:modelo) ---
     # Pedidos por minuto e por dia de cada slot ("groq:30" vale para todos os slots do Groq;
     # "gemini:gemma-4-31b-it:30" só para aquele). Estourou: pula para o próximo slot sem esperar.
@@ -194,6 +212,8 @@ class Settings:
     admin_usuarios: tuple[str, ...] = ()
     # Segredo misturado na semente dos dados (app/engine/rng.py). Vazio: dados previsíveis, só para testes.
     semente_segredo: str = ""
+    # Liga Ranqueada (app/liga.py): início da Temporada 1, em segundos. 0: a liga ainda não começou.
+    liga_inicio: int = 0
     # IPs do proxy reverso em que o uvicorn confia para ler X-Forwarded-For (IP real do jogador).
     proxy_ips: str = "127.0.0.1"
     # Contas novas por IP por hora. 0 desliga (padrão dos testes); o .env de produção usa 5.
@@ -202,6 +222,11 @@ class Settings:
     csp_bloquear: bool = False
     # JS e CSS minificados ao servir (app/estaticos.py). Desligado nos testes; o .env de produção liga.
     minificar_estaticos: bool = False
+    # Vozes do servidor para o narrador (edge-tts, Kokoro, Piper): caracteres por jogador por dia, sínteses
+    # em CPU ao mesmo tempo e a pasta dos modelos (vazio = "vozes" ao lado do banco, no volume).
+    voz_limite_dia: int = 40000
+    voz_simultaneas: int = 2
+    vozes_dir: str = ""
 
     @property
     def secrets(self) -> tuple[str, ...]:
@@ -265,6 +290,7 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         narrador_tpm=get("NARRADOR_TPM").strip(),
         narrador_preferencia=float(get("NARRADOR_PREFERENCIA", "0.25") or "0.25"),
         narrador_turnos_ia_dia=_int("NARRADOR_TURNOS_IA_DIA", get("NARRADOR_TURNOS_IA_DIA"), 40),
+        narrador_turnos_ia_dia_pro=_int("NARRADOR_TURNOS_IA_DIA_PRO", get("NARRADOR_TURNOS_IA_DIA_PRO"), 0),
         narrador_rpm=get("NARRADOR_RPM").strip(),
         narrador_rpd=get("NARRADOR_RPD").strip(),
         narrador_concorrencia=get("NARRADOR_CONCORRENCIA").strip(),
@@ -330,8 +356,12 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         pix_prazo_minutos=_int("PIX_PRAZO_MINUTOS", get("PIX_PRAZO_MINUTOS"), 30),
         admin_usuarios=admin_usuarios(get("ADMIN_USUARIOS")),
         semente_segredo=get("RPG_SEMENTE_SEGREDO").strip(),
+        liga_inicio=_liga_inicio(get("RPG_LIGA_INICIO")),
         proxy_ips=get("RPG_PROXY_IPS", "127.0.0.1").strip() or "127.0.0.1",
         cadastro_max_por_ip=_int("CADASTRO_MAX_POR_IP", get("CADASTRO_MAX_POR_IP"), 5),
         csp_bloquear=_bool(get("RPG_CSP_BLOQUEAR")),
         minificar_estaticos=_bool(get("RPG_MINIFICAR", "1")),
+        voz_limite_dia=_int("RPG_VOZ_LIMITE_DIA", get("RPG_VOZ_LIMITE_DIA"), 40000),
+        voz_simultaneas=_int("RPG_VOZ_SIMULTANEAS", get("RPG_VOZ_SIMULTANEAS"), 2),
+        vozes_dir=get("RPG_VOZES_DIR").strip(),
     )

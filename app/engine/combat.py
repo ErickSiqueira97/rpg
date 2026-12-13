@@ -139,9 +139,9 @@ def weapon_profile(class_id: str, sheet: dict, attributes: dict, zone: str = "co
     if class_id == "artifice":
         return 10, "perfurante", True, "agilidade"
     if class_id == "sombra":
-        return 6, "perfurante", False, "agilidade"
+        return 8, "perfurante", False, "agilidade"  # rapieira (fase 4 do balanceamento; antes d6)
     if class_id == "cozinheiro_de_batalha":
-        return 6, "contundente", False, finesse
+        return 8, "contundente", False, finesse  # cutelo pesado (fase 4 do balanceamento; antes d6)
     return 6, "contundente", False, finesse
 
 

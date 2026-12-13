@@ -24,11 +24,25 @@ async def test_head_na_raiz_e_na_saude_responde_200(tmp_path):
 
 def test_imagem_roda_sem_root_e_tem_healthcheck():
     docker = Path("Dockerfile").read_text(encoding="utf-8")
-    linhas = [linha.strip() for linha in docker.splitlines()]
-    assert "USER rpg" in linhas
-    assert linhas.index("USER rpg") > max(i for i, linha in enumerate(linhas) if linha.startswith(("RUN ", "COPY ")))
     assert "chown rpg:rpg /app/persist" in docker
     assert "HEALTHCHECK" in docker and "/api/saude" in docker and "curl" not in docker
+    # A entrada começa como root só para passar o banco do volume para o rpg e troca de usuário antes do app.
+    assert 'ENTRYPOINT ["/usr/local/bin/entrada.sh"]' in docker
+    assert "COPY deploy/entrada.sh /usr/local/bin/entrada.sh" in docker
+    assert "!deploy/entrada.sh" in Path(".dockerignore").read_text(encoding="utf-8").splitlines()
+
+
+def test_entrada_acerta_o_dono_do_banco_e_tira_o_root():
+    """Deploy de 12/12: o banco antigo do volume era do root e o app (rpg) caía em "readonly database"."""
+    entrada = Path("deploy/entrada.sh").read_text(encoding="utf-8")
+    assert entrada.startswith("#!/bin/sh")
+    assert '${DATABASE_PATH:-/app/persist/rpg.sqlite}' in entrada
+    for arquivo in ('"$banco"', '"$banco-wal"', '"$banco-shm"'):
+        assert arquivo in entrada
+    assert 'chown rpg:rpg "$pasta"' in entrada
+    assert "chown -R" not in entrada  # só o banco: o código continua do root, só leitura para o app
+    assert 'exec setpriv --reuid=rpg --regid=rpg --init-groups "$@"' in entrada
+    assert Path("deploy/entrada.sh").stat().st_mode & 0o111
 
 
 def test_dockerignore_deixa_de_fora_o_que_nao_roda():

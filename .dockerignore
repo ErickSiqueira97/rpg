@@ -37,6 +37,7 @@ tests
 docs
 scripts
 deploy
+!deploy/entrada.sh
 Dockerfile
 .dockerignore
 *.md

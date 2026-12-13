@@ -35,7 +35,7 @@ IA ─────────────────── app/llm.py + app/fi
    caracteres. "Encerrar a missão agora" fecha sem IA (`app/desfecho.py`).
 3. **Moderação da entrada** (`app/moderation.py`). Bloqueia o que não pode entrar, antes de gastar IA.
 4. **Limite do dia** (`app/limite_ia.py`). Turnos com narrador por jogador por dia (`NARRADOR_TURNOS_IA_DIA`).
-   Admin e conta de teste ficam fora.
+   Admin e conta de teste ficam fora. O Pro ativo usa `NARRADOR_TURNOS_IA_DIA_PRO` (padrão 0 = sem teto).
 5. **Árbitro** (`Narrator._turno`). A IA lê o texto e devolve a intenção em JSON. Com
    `NARRADOR_CHAMADA_UNICA=1`, árbitro e narração saem de uma chamada só. Sem IA, a intenção sai de regras simples
    sobre o texto (DECISOES.md, v99).

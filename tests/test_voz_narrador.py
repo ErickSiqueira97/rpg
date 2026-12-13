@@ -12,15 +12,18 @@ from app.rotas_comum import validar_voz
 from tests.test_feedback_jogadores import _cliente, _entrar
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
-PADRAO = {"ligada": False, "voz": "", "velocidade": 1.0, "tom": 1.0}
+PADRAO = {"ligada": False, "voz": "", "velocidade": 1.0, "tom": 1.0, "fonte": "kokoro", "vozServidor": "santa_narrador",
+          "vozFalas": "auto", "dramatizar": True}
 
 
 def test_validar_voz():
     assert validar_voz({"ligada": True, "voz": " Luciana ", "velocidade": 1.2, "tom": 0.9}) == {
-        "ligada": True, "voz": "Luciana", "velocidade": 1.2, "tom": 0.9}
+        **PADRAO, "ligada": True, "voz": "Luciana", "velocidade": 1.2, "tom": 0.9}
+    assert validar_voz({"fonte": "kokoro", "vozServidor": "pf_dora"}) == {**PADRAO, "fonte": "kokoro", "vozServidor": "pf_dora"}
     assert validar_voz({"ligada": True}) == {**PADRAO, "ligada": True}
     for ruim in (None, "sim", {"ligada": "sim"}, {"velocidade": 2}, {"velocidade": 0.5}, {"tom": 1.6},
-                 {"tom": True}, {"voz": 3}, {"voz": "x" * 121}, {"outra": 1}):
+                 {"tom": True}, {"voz": 3}, {"voz": "x" * 121}, {"outra": 1}, {"fonte": "eleven"},
+                 {"vozServidor": 3}, {"vozFalas": 3}, {"vozFalas": "x" * 61}, {"dramatizar": "sim"}):
         assert validar_voz(ruim) is None, ruim
 
 
@@ -30,7 +33,8 @@ async def test_voz_fica_no_perfil(tmp_path):
     async with client:
         headers = await _entrar(client)
         assert (await client.get("/api/eu", headers=headers)).json()["preferencias"]["voz"] == PADRAO
-        voz = {"ligada": True, "voz": "Google português do Brasil", "velocidade": 1.1, "tom": 0.8}
+        voz = {"ligada": True, "voz": "Google português do Brasil", "velocidade": 1.1, "tom": 0.8,
+               "fonte": "edge", "vozServidor": "pt-BR-FranciscaNeural", "vozFalas": "pt-BR-AntonioNeural", "dramatizar": False}
         salvo = await client.post("/api/eu/preferencias", headers=headers, json={"voz": voz})
         assert salvo.status_code == 200 and salvo.json()["voz"] == voz
         login = await client.post("/api/entrar", json={"usuario": "lia", "senha": "segredo"})
@@ -56,8 +60,14 @@ def test_controles_da_voz_na_tela():
     for id_ in ("voz-alternar", "voz-faixa", "voz-pausar", "voz-parar", "voz-ajustes", "voz-escolha",
                 "voz-velocidade", "voz-tom", "voz-exemplo", "voz-sem-pt"):
         assert f'id="{id_}"' in html, id_
-    # Começa escondido e desligado: o app só mostra o botão se o navegador fala.
-    assert re.search(r'id="voz-alternar"[^>]*aria-pressed="false"[^>]*hidden', html)
+    # Começa desligado, mas sempre à vista: em navegador sem voz (os de dentro do Discord ou do WhatsApp),
+    # esconder o botão e a opção fazia parecer que a voz não existia.
+    botao = re.search(r'<button[^>]*id="voz-alternar"[^>]*>', html).group(0)
+    assert 'aria-pressed="false"' in botao and " hidden" not in botao
+    ajustes = re.search(r'<fieldset[^>]*id="voz-ajustes"[^>]*>', html).group(0)
+    assert " hidden" not in ajustes
+    assert 'id="voz-ligada"' in html and "Ler a narração em voz alta" in html
+    assert re.search(r'id="voz-sem-suporte"[^>]*hidden', html)
     assert re.search(r'id="voz-faixa"[^>]*hidden', html)
     assert 'min="0.8" max="1.3"' in html
 
@@ -72,3 +82,20 @@ def test_turno_chama_a_voz_sem_esperar_por_ela():
     assert "await voz" not in app_js and "await carregarVoz" not in app_js
     envio = app_js.split("async function enviarTurno")[1].split("\n}\n")[0]
     assert 'voz("parar")' in envio
+
+
+def test_navegador_sem_voz_explica_em_vez_de_sumir():
+    app_js = (STATIC / "app.js").read_text(encoding="utf-8")
+    alternar = app_js.split("function alternarVoz")[1].split("\n}\n")[0]
+    assert "if (!vozPossivel())" in alternar and "say(VOZ_SEM_SUPORTE)" in alternar
+    mostrar = app_js.split("function mostrarBotaoVoz")[1].split("\n}\n")[0]
+    assert "botao.hidden = false" in mostrar and "ajustes.hidden = false" in mostrar
+    assert "abra o jogo no Chrome ou no Safari" in app_js
+
+
+def test_voz_no_menu_da_conta():
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    menu = html.split('id="menu-conta"')[1].split("</details>")[0]
+    assert 'id="menu-voz">Voz do narrador</button>' in menu
+    app_js = (STATIC / "app.js").read_text(encoding="utf-8")
+    assert 'closest("#menu-aparencia, #menu-voz")' in app_js  # o toque no menu não fecha o painel que abriu
