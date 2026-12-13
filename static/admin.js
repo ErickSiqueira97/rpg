@@ -172,6 +172,7 @@
     acesso.title = data(c.ultimoAcesso);
     tr.appendChild(acesso);
     tr.appendChild(statusCelula(c.online));
+    tr.appendChild(planoCelula(c));
     var p = c.principal;
     tr.appendChild(celula("Personagem principal", p ? p.nome + (p.nivel ? " · nível " + p.nivel : "") : "—"));
     var qtd = celula("Personagens", null, "num");
@@ -191,6 +192,17 @@
     tr.appendChild(vidaCelula(c));
     if (c.teste) tr.classList.add("conta-teste");
     return tr;
+  }
+
+  // Plano da conta: Pro comprado (até a data), Pro gravado à mão (sem data) ou Grátis. Só mostra.
+  function planoCelula(c) {
+    var td = celula("Plano");
+    if (!c.pro) { td.textContent = "Grátis"; return td; }
+    td.appendChild(el("span", "selo-pro", "Pro"));
+    var detalhe = c.proAte ? " até " + new Date(c.proAte * 1000).toLocaleDateString("pt-BR") : (c.proFixo ? " (sem data)" : "");
+    if (detalhe) td.appendChild(document.createTextNode(detalhe));
+    if (c.proAte && c.proFixo) td.title = "Plano pago gravado e Pro comprado";
+    return td;
   }
 
   // Conta de teste: só marca/desmarca (não apaga, não bane, não edita). Fica fora dos totais.
@@ -381,7 +393,7 @@
 
   function carregarContas() {
     var q = new URLSearchParams({ pagina: String(contas.pagina), ordem: contas.ordem, direcao: contas.direcao,
-      ocultarTeste: $("ocultar-teste").checked ? "1" : "0" });
+      ocultarTeste: $("ocultar-teste").checked ? "1" : "0", soPro: $("so-pro").checked ? "1" : "0" });
     if (contas.busca) q.set("busca", contas.busca);
     return api("/api/admin/contas?" + q.toString()).then(function (res) {
       if (res.status === 401 || res.status === 403) return restrito();
@@ -394,6 +406,7 @@
       $("c-semana").textContent = d.contadores.semana;
       $("c-online").textContent = d.contadores.online;
       $("c-teste").textContent = d.contadores.teste || 0;
+      $("c-pro").textContent = d.contadores.pro || 0;
       $("c-presos").textContent = d.contadores.presos || 0;
       $("c-amizades").textContent = d.contadores.amizades || 0;
       $("c-pedidos").textContent = d.contadores.pedidosPendentes || 0;
@@ -416,6 +429,7 @@
   var buscaTimer = 0;
   $("contas-filtros").addEventListener("submit", function (e) { e.preventDefault(); });
   $("ocultar-teste").addEventListener("change", function () { contas.pagina = 1; carregarContas(); if (iniciado) atualizarOnline(); });
+  $("so-pro").addEventListener("change", function () { contas.pagina = 1; carregarContas(); });
   $("busca").addEventListener("input", function () {
     clearTimeout(buscaTimer);
     buscaTimer = setTimeout(function () {

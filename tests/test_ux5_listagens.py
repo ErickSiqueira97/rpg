@@ -53,7 +53,9 @@ def test_duelos_e_campanha_com_seletor_de_modos_no_celular():
     assert '<section id="duelos" aria-label="Duelos entre jogadores" data-modo="amistoso">' in html
     assert 'id="duelos-modos" class="segmentado duelos-modos" role="tablist"' in html
     assert 'id="grupo-modos" class="segmentado grupo-modos" role="tablist"' in html
-    assert 'id="duelos-agora"' in html and '<table id="ranqueada-ranking" class="ranking-top">' in html
+    assert 'id="duelos-agora"' in html and 'id="ranqueada-painel"' in html
+    # Fase 1 dos Rankings: a Ranqueada mostra a liga e leva ao painel; a tabela Top 10 (Bronze e gemas) saiu.
+    assert 'id="ranqueada-ranking"' not in html and "Vitória vale 1 gema" not in html
     ux = _ler("ux.css")
     assert '#duelos[data-modo="amistoso"] :is(#ranqueada, #treino)' in ux
     assert '#grupo[data-modo="abrir"] :is(#amigos-codigo-form, #grupo-mesas)' in ux

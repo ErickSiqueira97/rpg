@@ -211,6 +211,7 @@ class GrupoService:
         self.db = store._db
         self._ocupado: set[str] = set()
         self.amigos = None  # AmigosService (app/amigos.py) liga isto: bloqueio no convite e "Adicionar amigo"
+        self.liga = None  # LigaService (app/liga.py) liga isto: modo ranqueado, Fragmentos no fim de cada noite
         self._erros_codigo: dict[str, list[int]] = {}
         with store._lock:
             self.db.executescript(SCHEMA)
@@ -222,6 +223,8 @@ class GrupoService:
             if "codigo" not in colunas:
                 self.db.execute("ALTER TABLE grupos ADD COLUMN codigo TEXT NOT NULL DEFAULT ''")
                 self.db.execute("ALTER TABLE grupos ADD COLUMN codigo_expira INTEGER NOT NULL DEFAULT 0")
+            if "ranqueado" not in colunas:  # Liga Ranqueada: 0 por padrão, o jogo de hoje não muda
+                self.db.execute("ALTER TABLE grupos ADD COLUMN ranqueado INTEGER NOT NULL DEFAULT 0")
             membros = {r[1] for r in self.db.execute("PRAGMA table_info(grupo_membros)").fetchall()}
             if "visto_at" not in membros:
                 # visto_at: quando o convidado abriu a sala (antes disso o saguão mostra "Convite pendente").
@@ -491,6 +494,9 @@ class GrupoService:
                 self.db.execute("UPDATE grupo_membros SET state = ? WHERE grupo_id = ? AND user_id = ?", (novo, grupo_id, user.id))
                 if grupo["state"] == "ativo":
                     self._mensagem(grupo_id, grupo["round"], "sistema", None, f"{user.username} deixou a mesa.", now)
+                    if self.liga is not None and membro["state"] == "aceito":
+                        self.liga.abandono_sem_lock(self._dados(grupo), grupo_id=grupo_id, script_id=grupo["script_id"],
+                                                    user_id=user.id, now=now)
                     restantes = self.db.execute(
                         "SELECT user_id FROM grupo_membros WHERE grupo_id = ? AND state = 'aceito' ORDER BY seat", (grupo_id,)
                     ).fetchall()
@@ -685,6 +691,7 @@ class GrupoService:
             dados["ecos"] = self._preparar_ecos(fichas, ordem)
         mundo = self._montar_ato(campanha, 0, fichas, ordem, dados)
         now = self.now()
+        self._liga_abrir(grupo, dados, campanha, 0, fichas, now)
         with self.store._lock, self.db:
             self.db.execute("UPDATE grupos SET state = 'ativo', round = 1, ato = 0, world_json = ?, dados_json = ?, updated_at = ? WHERE id = ?",
                             (json.dumps(mundo, ensure_ascii=False), json.dumps(dados, ensure_ascii=False), now, grupo_id))
@@ -789,7 +796,7 @@ class GrupoService:
     def _limite_ia(self, user_id: str) -> int | None:
         """NARRADOR_TURNOS_IA_DIA para este jogador; None = sem limite (admin, conta de teste, 0)."""
         dono = self._usuario(user_id)
-        return limite_do_jogador(self.store, self.settings, dono) if dono else None
+        return limite_do_jogador(self.store, self.settings, dono, self.now()) if dono else None
 
     def _aviso_limite_ia(self, user_id: str) -> dict | None:
         """O aviso do solo (mensagem_limite) quando o jogador já usou os turnos com narrador de hoje."""
@@ -994,13 +1001,16 @@ class GrupoService:
                 if proximo is not None:
                     self._mensagem(grupo_id, rodada, "sistema", None,
                                    f"Fim da noite{': ' + campanha.resumo_atos[indice] if indice < len(campanha.resumo_atos) else ''}. Cada herói recebe XP e Runas.", now)
+                    self._liga_fechar(grupo, dados, "vitoria", now)
                     mundo = self._montar_ato(campanha, proximo, fichas, ordem, dados, mundo["grupo"]["herois"])
+                    self._liga_abrir(grupo, dados, campanha, proximo, fichas, now)
                     dados["rodadaInicioAto"] = rodada + 1
                     dados["invocados"] = 0
                     ato_novo = proximo
                     resultado = "proximo_ato"
                 elif terminou:
                     estado, final = "encerrado", "vitoria"
+                    self._liga_fechar(grupo, dados, "vitoria", now)
                     self._mensagem(grupo_id, rodada, "sistema", None, "Campanha concluída! Cada herói recebe XP e Runas.", now)
                     from app.ganchos import ficha_do_conteudo, gancho
 
@@ -1012,6 +1022,7 @@ class GrupoService:
                     resultado = "fim"
                 elif caidos:
                     estado, final = "encerrado", "derrota"
+                    self._liga_fechar(grupo, dados, "derrota", now)
                     self._mensagem(grupo_id, rodada, "sistema", None, "Todos os heróis caíram. Fim da campanha.", now)
                     resultado = "fim"
                 self.db.execute(
@@ -1281,7 +1292,42 @@ class GrupoService:
             "codigoExpira": int(grupo["codigo_expira"] or 0) if codigo else 0,
             "chat": chat,
             "fechaEm": int(grupo["updated_at"]) + SALA_INATIVA_SEGUNDOS if grupo["state"] == "lobby" else 0,
+            "ranqueado": self._liga_saguao(user, grupo, campanha),
         }
+
+    # ------------------------------------------------------------------ Liga Ranqueada (app/liga.py)
+    def _liga_abrir(self, grupo, dados: dict, campanha, indice: int, fichas: dict, now: int) -> None:
+        if self.liga is not None:
+            self.liga.abrir_noite(dados, ranqueado=bool(grupo["ranqueado"]), campanha=campanha, indice=indice, fichas=fichas, now=now)
+
+    def _liga_fechar(self, grupo, dados: dict, resultado: str, now: int) -> None:
+        """Fim da noite ranqueada, dentro da transação que grava o fim (antes de a tela mostrar a narração)."""
+        if self.liga is None or not dados.get("liga"):
+            return
+        sentados = [r["user_id"] for r in self.db.execute(
+            "SELECT user_id FROM grupo_membros WHERE grupo_id = ? AND state = 'aceito'", (grupo["id"],)).fetchall()]
+        self.liga.fechar_noite_sem_lock(dados, grupo_id=grupo["id"], script_id=grupo["script_id"], resultado=resultado,
+                                        sentados=sentados, now=now)
+
+    def _liga_saguao(self, user, grupo, campanha) -> dict | None:
+        if self.liga is None or campanha is None:
+            return None
+        membro = next((m for m in self._membros(grupo["id"]) if m["user_id"] == user.id), None)
+        ficha = self.store.get_character(user.id, membro["character_id"]) if membro and membro["character_id"] else None
+        return self.liga.saguao(user.id, ranqueado=bool(grupo["ranqueado"]), campanha=campanha, sheet=ficha.sheet if ficha else None)
+
+    def ranqueado(self, user, grupo_id: str, ligado: bool) -> dict:
+        """Liga ou desliga o modo ranqueado: só o anfitrião, só no saguão (depois de começar, não muda)."""
+        grupo = self._grupo(grupo_id)
+        if grupo["host_user_id"] != user.id:
+            raise GrupoErro(403, "anfitriao", "Só quem abriu a mesa liga o modo ranqueado.")
+        if grupo["state"] != "lobby":
+            raise GrupoErro(409, "estado", "O modo ranqueado só muda antes de a campanha começar.")
+        if ligado and (self.liga is None or self.liga.temporada() is None):
+            raise GrupoErro(409, "liga", "A liga ainda não começou.")
+        with self.store._lock, self.db:
+            self.db.execute("UPDATE grupos SET ranqueado = ?, updated_at = ? WHERE id = ?", (1 if ligado else 0, self.now(), grupo_id))
+        return self.ver(user, grupo_id)
 
     def _tocar(self, grupo_id: str) -> None:
         with self.store._lock, self.db:
@@ -1309,6 +1355,9 @@ class GrupoService:
                 elif now - ultima >= CAMPANHA_INATIVA_SEGUNDOS:
                     self._encerrar_sem_lock(g["id"], g["round"], "inativa",
                                             "A campanha foi encerrada: 30 minutos sem nenhuma ação na mesa.", now)
+                    # Liga: mesa parada conta como derrota para quem estava sentado (ninguém foge da derrota assim).
+                    parada = self.db.execute("SELECT * FROM grupos WHERE id = ?", (g["id"],)).fetchone()
+                    self._liga_fechar(parada, self._dados(parada), "derrota", now)
                 else:
                     continue
                 encerradas.append((g["id"], int(g["round"])))
@@ -1723,3 +1772,17 @@ def instalar_rotas(app, servico: GrupoService, *, authenticate, error, read_body
         async def fn(user):
             return await servico.narrar_agora(user, grupo_id)
         return await run(request, fn)
+
+
+def instalar_rota_ranqueado(app, servico: GrupoService, *, authenticate, error, read_body) -> None:
+    """Liga Ranqueada (Painel de Rankings, Fase 0): o anfitrião liga ou desliga o modo no saguão."""
+    @app.post("/api/grupos/{grupo_id}/ranqueado")
+    async def grupos_ranqueado(grupo_id: str, request: Request):
+        body = await read_body(request)
+        user = authenticate(request, servico.store)
+        if isinstance(user, JSONResponse):
+            return user
+        try:
+            return servico.ranqueado(user, grupo_id, bool(body.get("ligado")))
+        except GrupoErro as exc:
+            return error(exc.status, exc.codigo, exc.mensagem)

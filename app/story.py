@@ -258,6 +258,34 @@ def _clip_text(value: object, limit: int) -> str:
     return text[:limit]
 
 
+def _marco_pela_pista(world: dict, player_text: str, updates: dict, accepted: dict, progresso: dict | None,
+                      abertura: bool) -> None:
+    """Aceita o marco narrativo que a pista nova responde (app/desfecho.marco_descoberto_pela_pista)."""
+    if abertura:
+        return
+    conhecidas = {_fold_text(str(item)) for item in world.get("pistas") or []}
+    pistas_novas = [p for p in updates.get("pistas") or [] if _fold_text(p) not in conhecidas]
+    if not pistas_novas:
+        return
+    from app.desfecho import marco_descoberto_pela_pista
+
+    marco = marco_descoberto_pela_pista(world, player_text, pistas_novas, progresso)
+    if marco and not accepted.get(marco["id"]):
+        accepted[marco["id"]] = True
+        updates["marcoPelaPista"] = marco["id"]
+    if not (progresso or {}).get("testes"):
+        return
+    # NPC com segredo: a pista nova já entrega a verdade (todas as palavras de um termo secreto). O motor revela
+    # o NPC e o marco ligado a ele, em vez de deixar o objetivo travado com a resposta à vista.
+    from app.engine.npcs import ator_revelado_pela_pista
+
+    ator = ator_revelado_pela_pista(world, pistas_novas)
+    if ator:
+        updates["revelarAtor"] = ator["id"]
+        if ator.get("marcoAoIdentificar"):
+            accepted[ator["marcoAoIdentificar"]] = True
+
+
 def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abertura: bool = False,
                             progresso: dict | None = None) -> tuple[dict, dict]:
     """Separa o que a IA pode mudar livremente do que precisa passar pelas regras.
@@ -347,6 +375,9 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
                 if markers_satisfied(world, projected, kinds=("narrativo", "inimigo")):
                     value = markers[item["id"]]
                     accepted[item["id"]] = _clip_text(value, 120) if isinstance(value, str) else True
+    # Pista nova que responde ao objetivo que o jogador foi descobrir (com teste vencido): o motor marca o
+    # marco narrativo mesmo sem o narrador mandar o campo em "marcos" (app/desfecho.py).
+    _marco_pela_pista(world, player_text, updates, accepted, progresso, abertura)
     progress.update(accepted)
 
     # Decisão final dita pelo jogador ("deixo a caixa lacrada com o Guardião"): o motor a reconhece
@@ -418,6 +449,9 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
 
 def apply_engine_updates(world: dict, updates: dict) -> None:
     """Aplica, depois das proteções, o que passou na validação."""
+    from app.engine.npcs import revelar
+
+    revelar(world, updates.get("revelarAtor"))  # NPC que a pista do narrador já entregou (ou nenhum)
     if updates.get("local"):
         world["local"] = updates["local"]
     if updates.get("pistas"):

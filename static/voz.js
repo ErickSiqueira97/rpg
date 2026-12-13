@@ -9,7 +9,7 @@
 
 export const VELOCIDADE = { min: 0.8, max: 1.3, padrao: 1 };
 export const TOM = { min: 0.5, max: 1.5, padrao: 1 };
-export const EXEMPLO = "Senta no brejo, que lá vem história. A névoa abre caminho, e a aventura começa.";
+export const EXEMPLO = "Senta no brejo, que lá vem história. A névoa abre caminho devagar… — Quem vem lá? — pergunta o guarda. Ninguém responde. A aventura começa!";
 // Frases muito longas são quebradas na vírgula: o Chrome corta falas longas no meio.
 const FRASE_MAX = 220;
 
@@ -98,13 +98,106 @@ export function dividirFrases(texto, { parcial = false } = {}) {
   return frases.flatMap(quebrarLonga);
 }
 
-// Frases para falar: tira as linhas do motor, limpa e descarta o que ficou vazio.
+// Falas de personagens: a linha de diálogo com travessão ("— Parem! — grita o guarda.") vira aspas,
+// para que a fala e a narração saiam separadas (cada uma com a sua voz).
+function travessaoParaAspas(linha) {
+  if (!/^\s*[—–]\s*\S/.test(linha)) return linha;
+  const partes = linha.replace(/^\s*[—–]\s*/, "").split(/\s+[—–]\s+/);
+  return partes.map((parte, i) => (i % 2 === 0 ? `“${parte.trim()}”` : parte.trim())).join(" ");
+}
+
+// Numa linha de narração, travessão logo depois de um fim de frase abre a fala ("Ele sorri. — Chegou
+// tarde."): dali em diante a linha segue as regras da linha de diálogo.
+function abrirFalaNoMeio(linha) {
+  if (/^\s*[—–]/.test(linha)) return linha;
+  const m = /[.!?…]\s+(?=[—–]\s*\S)/.exec(linha);
+  return m ? linha.slice(0, m.index + 1) + "\n" + linha.slice(m.index + m[0].length) : linha;
+}
+
+// Divide a prosa em trechos de narração e de fala (entre aspas). Aspas abertas no fim: a fala ainda
+// está chegando pelo streaming e continua sendo fala.
+export function separarFalas(texto) {
+  const prosa = String(texto || "").split("\n").flatMap((l) => abrirFalaNoMeio(l).split("\n")).map(travessaoParaAspas).join("\n");
+  const trechos = [];
+  let atual = "";
+  let fala = false;
+  const fechar = () => {
+    if (atual.trim()) trechos.push({ texto: atual.trim(), fala });
+    atual = "";
+  };
+  for (const ch of prosa) {
+    const abre = ch === "“" || ch === "«" || (ch === '"' && !fala);
+    const fecha = ch === "”" || ch === "»" || (ch === '"' && fala);
+    if (abre && !fala) { fechar(); fala = true; } else if (fecha && fala) { fechar(); fala = false; } else atual += ch;
+  }
+  fechar();
+  return trechos;
+}
+
+// "De repente, a porta explode!": a abertura vira uma frase própria, para a pausa de suspense antes do
+// que vem depois.
+const ABERTURA = /^((?:de repente|subitamente|então|e então|até que|sem aviso|num instante|nesse instante|nesse momento|mas então),)\s+(?=\S)/i;
+function separarAbertura(frase) {
+  const m = ABERTURA.exec(frase);
+  return m ? [m[1], frase.slice(m[0].length)] : [frase];
+}
+
+const temLetra = (f) => /[\p{L}\p{N}]/u.test(f);
+
+// Frases para falar: tira as linhas do motor, separa as falas, limpa e descarta o que ficou vazio.
+// Uma frase de personagem volta entre aspas curvas (“…”), que é como o narrador a reconhece.
 export function frasesParaFalar(texto, { parcial = false, ehMecanica = () => false } = {}) {
   const linhas = String(texto || "").split("\n");
   // No parcial, a última linha ainda pode estar chegando: não é descartada como mecânica pela metade.
   const prosa = linhas.filter((linha) => !ehMecanica(linha)).join("\n");
-  return dividirFrases(prosa, { parcial }).map(limparParaFala).filter((f) => /[\p{L}\p{N}]/u.test(f));
+  const trechos = separarFalas(prosa);
+  // No parcial, só o último trecho pode estar pela metade (os de antes já foram fechados por aspas).
+  const fimCompleto = /["”»]\s*$/.test(prosa) || /[.!?…]+["”»’)]*\s+$/.test(prosa) || /\n\s*$/.test(prosa);
+  return trechos.flatMap((trecho, i) => {
+    const ultimo = i === trechos.length - 1;
+    let pedaco = trecho.texto;
+    // Parcial com o texto terminado (aspas fechadas ou fim de frase): a última frase já está inteira.
+    if (parcial && ultimo && fimCompleto) pedaco += "\n";
+    const frases = dividirFrases(pedaco, { parcial: parcial && ultimo }).map(limparParaFala).flatMap(separarAbertura).filter(temLetra);
+    return trecho.fala ? frases.map((f) => `“${f}”`) : frases;
+  });
 }
+
+// ---------------------------------------------------------------------------------------------
+// Dramatização: a voz em si não tem emoção, então cada frase ganha ritmo, tom e pausa conforme a
+// pontuação e o clima da cena. Os fatores multiplicam os ajustes do jogador e ficam dentro das faixas.
+
+const CLIMA_TENSO = /\b(sangu|grit|golpe|golpei|ataca|ataqu|explod|corr[aeio]|corre[mu]|rug|fúria|furia|lâmina|lamina|espada|fogo|chamas|morr|mort|cuidado|socorro|agora|rápido|rapido|investe|avança|avanca|dispar|desaba|trov)/i;
+const CLIMA_CALMO = /\b(sussurr|silênci|silenci|sombra|escur|névoa|nevoa|frio|devagar|murmur|segredo|eco|lentamente|quiet|calm|sono|dorm|suav|antig|lembr)/i;
+
+export function dramatizar(frase) {
+  let texto = String(frase || "");
+  const fala = /^“[\s\S]*”$/.test(texto);
+  if (fala) texto = texto.slice(1, -1);
+  let velocidade = 1;
+  let tom = 1;
+  let pausa = 280;
+  const fim = texto.trim().slice(-3);
+  if (ABERTURA.test(texto + " x")) return { texto, fala, velocidade: 0.95, tom: 1, pausa: 420 };
+  if (/(…|\.\.\.)$/.test(fim)) { velocidade *= 0.9; tom *= 0.97; pausa = 650; }
+  else if (/!$/.test(fim)) { velocidade *= 1.07; tom *= 1.05; pausa = 330; }
+  else if (/\?$/.test(fim)) { tom *= 1.04; pausa = 380; }
+  else if (/[:;,]$/.test(fim) || !/[.!?…]$/.test(fim)) pausa = 120;
+  if (CLIMA_TENSO.test(texto)) { velocidade *= 1.06; tom *= 1.02; }
+  else if (CLIMA_CALMO.test(texto)) { velocidade *= 0.92; tom *= 0.96; pausa += 150; }
+  // Acelerar demais soa robótico: o ritmo varia no máximo de -10% a +8%.
+  velocidade = Math.min(1.08, Math.max(0.9, velocidade));
+  return { texto, fala, velocidade, tom, pausa };
+}
+
+// Voz dos personagens quando o jogador deixa no automático: a outra voz do mesmo motor que mais
+// contrasta com a do narrador.
+export const VOZ_DAS_FALAS = {
+  santa_narrador: "pm_alex", pm_santa: "pm_alex", pm_alex: "santa_narrador", pf_dora: "pm_alex",
+  "pt-BR-FranciscaNeural": "pt-BR-AntonioNeural", "pt-BR-AntonioNeural": "pt-BR-FranciscaNeural",
+  "pt-BR-ThalitaMultilingualNeural": "pt-BR-AntonioNeural",
+  "pt_BR-faber-medium": "pt_BR-cadu-medium", "pt_BR-cadu-medium": "pt_BR-faber-medium", "pt_BR-jeff-medium": "pt_BR-faber-medium",
+};
 
 // ---------------------------------------------------------------------------------------------
 // Vozes do aparelho.
@@ -136,6 +229,11 @@ function limitar(valor, faixa) {
   return Math.min(faixa.max, Math.max(faixa.min, Math.round(n * 100) / 100));
 }
 
+// Fontes da voz: a do aparelho (Web Speech) ou uma das vozes do servidor (app/voz_servidor.py).
+export const FONTES = ["navegador", "edge", "kokoro", "piper"];
+export const FONTE_PADRAO = "kokoro";
+export const VOZ_SERVIDOR_PADRAO = "santa_narrador";
+
 export function normalizarPrefs(prefs) {
   const p = prefs || {};
   return {
@@ -143,6 +241,83 @@ export function normalizarPrefs(prefs) {
     voz: typeof p.voz === "string" ? p.voz.slice(0, 120) : "",
     velocidade: limitar(p.velocidade, VELOCIDADE),
     tom: limitar(p.tom, TOM),
+    // Padrão do jogo (12/12): a Santa (narrador) do Kokoro, no servidor.
+    fonte: FONTES.includes(p.fonte) ? p.fonte : FONTE_PADRAO,
+    vozServidor: typeof p.vozServidor === "string" ? p.vozServidor.slice(0, 60) : (FONTES.includes(p.fonte) ? "" : VOZ_SERVIDOR_PADRAO),
+    // Voz das falas de personagens (vozes do servidor): "auto" (a que contrasta), "mesma" ou o id de uma voz.
+    vozFalas: typeof p.vozFalas === "string" && p.vozFalas ? p.vozFalas.slice(0, 60) : "auto",
+    dramatizar: p.dramatizar !== false,
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Vozes do servidor: cada frase vira um pedido a /api/voz/falar e toca num <audio> só (o iOS libera um
+// elemento por toque). A próxima frase já é pedida enquanto a atual toca. Falhou (servidor fora, modelo
+// baixando, limite do dia): a mesma frase sai pela voz do aparelho e o jogador é avisado uma vez.
+
+export class FalaServidor {
+  constructor(texto) { this.text = texto; this.onend = null; this.onerror = null; }
+}
+
+export function criarServidorSynth({ buscar, audio, reserva = null, ReservaUtterance = null, aviso = () => {} } = {}) {
+  const cache = new Map(); // chave → Promise<url>
+  const avisados = new Set();
+  let geracao = 0;
+  const chave = (f) => [f.motor, f.vozId, f.rate, f.pitch, f.text].join("|");
+  function obter(f) {
+    const k = chave(f);
+    if (!cache.has(k)) {
+      const pedido = buscar(f);
+      cache.set(k, pedido);
+      pedido.catch(() => cache.delete(k));
+      while (cache.size > 40) {
+        const [velha, url] = cache.entries().next().value;
+        cache.delete(velha);
+        url.then((u) => { try { URL.revokeObjectURL(u); } catch (erro) { /* nada */ } }).catch(() => {});
+      }
+    }
+    return cache.get(k);
+  }
+  function naReserva(f, erro, minha) {
+    if (minha !== geracao) return;
+    const codigo = (erro && erro.codigo) || "voz_falhou";
+    if (!avisados.has(codigo)) {
+      avisados.add(codigo);
+      aviso((erro && erro.mensagem) || "A voz do servidor não respondeu. A voz do aparelho leu no lugar.");
+    }
+    if (reserva && ReservaUtterance && f.reserva) {
+      try {
+        const u = new ReservaUtterance(f.text);
+        u.voice = f.reserva;
+        u.lang = f.reserva.lang || "pt-BR";
+        u.rate = f.rate;
+        u.pitch = f.pitch;
+        u.onend = () => { if (minha === geracao && f.onend) f.onend(); };
+        u.onerror = () => { if (minha === geracao && f.onerror) f.onerror(); };
+        reserva.speak(u);
+        return;
+      } catch (erro2) { /* cai no pular */ }
+    }
+    if (f.onerror) f.onerror();
+  }
+  return {
+    speak(f) {
+      geracao += 1;
+      const minha = geracao;
+      obter(f).then((url) => {
+        if (minha !== geracao) return undefined;
+        audio.onended = () => { if (minha === geracao && f.onend) f.onend(); };
+        audio.onerror = () => naReserva(f, null, minha);
+        audio.src = url;
+        return audio.play();
+      }).catch((erro) => naReserva(f, erro, minha));
+    },
+    cancel() {
+      geracao += 1;
+      try { audio.pause(); } catch (erro) { /* nada */ }
+      try { if (reserva) reserva.cancel(); } catch (erro) { /* nada */ }
+    },
+    prefetch(f) { obter(f).catch(() => {}); },
   };
 }
 
@@ -151,7 +326,9 @@ export function normalizarPrefs(prefs) {
 
 const normal = (f) => f.replace(/\s+/g, " ").trim().toLowerCase();
 
-export function criarNarrador({ synth, Utterance, prefs = {}, ehMecanica = () => false, aoMudar = () => {} } = {}) {
+const esperarPadrao = (ms, fn) => (ms > 0 ? setTimeout(fn, ms) : fn());
+
+export function criarNarrador({ synth, Utterance, servidor = null, prefs = {}, ehMecanica = () => false, aoMudar = () => {}, esperar = esperarPadrao } = {}) {
   let config = normalizarPrefs(prefs);
   let vozes = [];
   let frases = []; // frases do turno atual, na ordem (já limpas)
@@ -159,6 +336,10 @@ export function criarNarrador({ synth, Utterance, prefs = {}, ehMecanica = () =>
   let falando = -1; // índice da que está saindo (-1: nenhuma)
   let pausado = false;
   let geracao = 0; // cancelar invalida os callbacks das falas antigas
+  let forcar = false; // "Ouvir exemplo": fala mesmo com a voz desligada
+
+  const usaServidor = () => Boolean(servidor && config.fonte !== "navegador" && config.vozServidor);
+  const vozDoAparelho = () => (synth && Utterance ? escolherVoz(vozes, config.voz) : null);
 
   const estado = () => (pausado ? "pausado" : falando >= 0 || proxima < frases.length ? "falando" : "parado");
   let ultimoEstado = "parado";
@@ -172,32 +353,70 @@ export function criarNarrador({ synth, Utterance, prefs = {}, ehMecanica = () =>
   function cancelar() {
     geracao += 1;
     falando = -1;
-    try { synth.cancel(); } catch (erro) { /* nada a fazer */ }
+    try { if (synth) synth.cancel(); } catch (erro) { /* nada a fazer */ }
+    try { if (servidor) servidor.synth.cancel(); } catch (erro) { /* nada a fazer */ }
+  }
+
+  function vozDoPersonagem() {
+    if (config.vozFalas === "mesma") return config.vozServidor;
+    if (config.vozFalas === "auto") return VOZ_DAS_FALAS[config.vozServidor] || config.vozServidor;
+    return config.vozFalas;
+  }
+
+  // Monta a fala de uma frase na fonte escolhida (null se não há como falar), já dramatizada.
+  function montar(frase) {
+    const d = config.dramatizar ? dramatizar(frase) : { ...dramatizar(frase), velocidade: 1, tom: 1, pausa: 0 };
+    let tom = d.tom;
+    const rate = limitar(config.velocidade * d.velocidade, VELOCIDADE);
+    if (usaServidor()) {
+      const vozId = d.fala && config.dramatizar ? vozDoPersonagem() : config.vozServidor;
+      // Kokoro e Piper mudam o tom reamostrando, o que soa como fita acelerada: lá a dramatização mexe
+      // só no ritmo e nas pausas. Na Microsoft, o tom é da própria voz e pode variar.
+      if (config.fonte !== "edge") tom = 1;
+      // Na mesma voz, o personagem se distingue do narrador pelo tom um pouco mais alto (só na Microsoft).
+      else if (d.fala && config.dramatizar && vozId === config.vozServidor) tom *= 1.08;
+      const fala = new servidor.Utterance(d.texto);
+      Object.assign(fala, { motor: config.fonte, vozId, rate, pitch: limitar(config.tom * tom, TOM), reserva: vozDoAparelho() });
+      return { fala, alvo: servidor.synth, pausa: d.pausa };
+    }
+    const voz = vozDoAparelho();
+    if (!voz) return null;
+    if (d.fala && config.dramatizar) tom *= 1.1;
+    const fala = new Utterance(d.texto);
+    fala.voice = voz;
+    fala.lang = voz.lang || "pt-BR";
+    fala.rate = rate;
+    fala.pitch = limitar(config.tom * tom, TOM);
+    return { fala, alvo: synth, pausa: d.pausa };
   }
 
   function falar() {
-    if (pausado || falando >= 0 || proxima >= frases.length || !config.ligada) { avisar(); return; }
-    const voz = escolherVoz(vozes, config.voz);
-    if (!voz) { avisar(); return; }
+    if (pausado || falando >= 0 || proxima >= frases.length || !(config.ligada || forcar)) { forcar = forcar && proxima < frases.length; avisar(); return; }
+    let montada;
+    try { montada = montar(frases[proxima]); } catch (erro) { montada = null; }
+    if (!montada) { avisar(); return; }
     const indice = proxima;
     proxima += 1;
     falando = indice;
     const minha = geracao;
-    let fala;
-    try {
-      fala = new Utterance(frases[indice]);
-      fala.voice = voz;
-      fala.lang = voz.lang || "pt-BR";
-      fala.rate = config.velocidade;
-      fala.pitch = config.tom;
-      const seguir = () => {
+    // Entre uma frase e a outra, a pausa da dramatização (mais longa depois de reticências).
+    const seguir = () => {
+      if (minha !== geracao) return;
+      esperar(montada.pausa || 0, () => {
         if (minha !== geracao) return;
         falando = -1;
         falar();
-      };
-      fala.onend = seguir;
-      fala.onerror = seguir;
-      synth.speak(fala);
+      });
+    };
+    montada.fala.onend = seguir;
+    montada.fala.onerror = seguir;
+    try {
+      montada.alvo.speak(montada.fala);
+      // Voz do servidor: a próxima frase já vai sendo pedida enquanto esta toca.
+      if (montada.alvo.prefetch && proxima < frases.length) {
+        const seguinte = montar(frases[proxima]);
+        if (seguinte) montada.alvo.prefetch(seguinte.fala);
+      }
     } catch (erro) {
       falando = -1;
     }
@@ -234,6 +453,7 @@ export function criarNarrador({ synth, Utterance, prefs = {}, ehMecanica = () =>
 
   function parar() {
     cancelar();
+    forcar = false;
     frases = [];
     proxima = 0;
     pausado = false;
@@ -257,8 +477,10 @@ export function criarNarrador({ synth, Utterance, prefs = {}, ehMecanica = () =>
   }
 
   function configurar(mudanca) {
+    const antes = config;
     config = normalizarPrefs({ ...config, ...mudanca });
     if (!config.ligada) parar();
+    else if (antes.fonte !== config.fonte || antes.vozServidor !== config.vozServidor || antes.vozFalas !== config.vozFalas) cancelar();
   }
 
   function usarVozes(lista) {
@@ -266,27 +488,22 @@ export function criarNarrador({ synth, Utterance, prefs = {}, ehMecanica = () =>
     falar();
   }
 
-  // "Ouvir exemplo": fala só a frase de exemplo com os ajustes da vez, mesmo com a voz desligada.
+  // "Ouvir exemplo": lê o trecho de exemplo (narração e uma fala) com os ajustes da vez, mesmo com a
+  // voz desligada.
   function exemplo() {
-    const voz = escolherVoz(vozes, config.voz);
-    if (!voz) return false;
     parar();
-    try {
-      const fala = new Utterance(EXEMPLO);
-      fala.voice = voz;
-      fala.lang = voz.lang || "pt-BR";
-      fala.rate = config.velocidade;
-      fala.pitch = config.tom;
-      synth.speak(fala);
-      return true;
-    } catch (erro) {
-      return false;
-    }
+    let montada;
+    try { montada = montar(EXEMPLO); } catch (erro) { montada = null; }
+    if (!montada) return false;
+    frases = frasesParaFalar(EXEMPLO);
+    forcar = true;
+    falar();
+    return true;
   }
 
   return {
     rascunho, final, parar, pausar, continuar, configurar, usarVozes, exemplo, estado,
-    temVoz: () => Boolean(escolherVoz(vozes, config.voz)),
+    temVoz: () => usaServidor() || Boolean(vozDoAparelho()),
     get config() { return { ...config }; },
     get frases() { return frases.slice(); },
   };
@@ -297,6 +514,8 @@ export function criarNarrador({ synth, Utterance, prefs = {}, ehMecanica = () =>
 
 let narrador = null;
 let opcoesApp = {};
+let vozesAparelho = [];
+let motoresServidor = null; // resposta de /api/voz/motores (baixada ao abrir os ajustes)
 
 function el(id) {
   return typeof document !== "undefined" ? document.getElementById(id) : null;
@@ -304,6 +523,7 @@ function el(id) {
 
 function carregarVozes(synth) {
   return new Promise((pronto) => {
+    if (!synth) { pronto([]); return; }
     const agora = synth.getVoices();
     if (agora && agora.length) { pronto(agora); return; }
     let feito = false;
@@ -324,31 +544,102 @@ function mostrarFaixa(estado) {
   }
 }
 
+function aviso(texto) {
+  if (opcoesApp.aviso) opcoesApp.aviso(texto);
+}
+
 function avisoSemVoz() {
-  if (opcoesApp.aviso) opcoesApp.aviso("Este aparelho não tem voz em português. A narração segue em texto.");
+  aviso("Este aparelho não tem voz em português. Escolha uma voz do servidor nos ajustes, ou a narração segue em texto.");
+}
+
+// Pede o áudio de uma frase ao servidor (com o login da conta) e devolve uma URL blob: para o <audio>.
+async function buscarAudio(fala) {
+  const token = opcoesApp.token ? opcoesApp.token() : "";
+  const resposta = await fetch("/api/voz/falar", {
+    method: "POST",
+    headers: Object.assign({ "Content-Type": "application/json" }, token ? { Authorization: "Bearer " + token } : {}),
+    body: JSON.stringify({ motor: fala.motor, voz: fala.vozId, texto: fala.text, velocidade: fala.rate, tom: fala.pitch }),
+  });
+  if (!resposta.ok) {
+    const dados = await resposta.json().catch(() => ({}));
+    const erro = new Error(dados.mensagem || "A voz do servidor não respondeu.");
+    erro.codigo = dados.codigo || "voz_falhou";
+    erro.mensagem = dados.mensagem;
+    throw erro;
+  }
+  return URL.createObjectURL(await resposta.blob());
+}
+
+async function carregarMotores() {
+  if (motoresServidor) return motoresServidor;
+  try {
+    const token = opcoesApp.token ? opcoesApp.token() : "";
+    const resposta = await fetch("/api/voz/motores", { headers: token ? { Authorization: "Bearer " + token } : {} });
+    motoresServidor = resposta.ok ? (await resposta.json()).motores || [] : [];
+  } catch (erro) {
+    motoresServidor = [];
+  }
+  return motoresServidor;
+}
+
+function opcao(valor, texto, selecionada, desabilitada = false) {
+  const item = document.createElement("option");
+  item.value = valor;
+  item.textContent = texto;
+  item.selected = Boolean(selecionada);
+  item.disabled = Boolean(desabilitada);
+  return item;
 }
 
 function preencherAjustes() {
   const seletor = el("voz-escolha");
   if (!seletor || !narrador) return;
-  const vozes = vozesPtBr(narrador._vozes || []);
-  const escolhida = escolherVoz(narrador._vozes || [], narrador.config.voz);
-  seletor.replaceChildren(...vozes.map((v) => {
-    const opcao = document.createElement("option");
-    opcao.value = v.name;
-    opcao.textContent = v.name.replace(/^(Microsoft|Google)\s+/i, "").replace(/\s*\(.*\)\s*$/, "") || v.name;
-    opcao.selected = Boolean(escolhida && v.name === escolhida.name);
-    return opcao;
-  }));
-  seletor.disabled = !vozes.length;
+  const config = narrador.config;
+  const fonte = el("voz-fonte");
+  if (fonte) fonte.value = config.fonte;
+  const ajustes = el("voz-ajustes");
+  if (ajustes) ajustes.dataset.fonte = config.fonte;
+  let quantas = 0;
+  if (config.fonte === "navegador") {
+    const vozes = vozesPtBr(vozesAparelho);
+    const escolhida = escolherVoz(vozesAparelho, config.voz);
+    seletor.replaceChildren(...vozes.map((v) => opcao(v.name,
+      v.name.replace(/^(Microsoft|Google)\s+/i, "").replace(/\s*\(.*\)\s*$/, "") || v.name, escolhida && v.name === escolhida.name)));
+    quantas = vozes.length;
+  } else {
+    const motor = (motoresServidor || []).find((m) => m.id === config.fonte);
+    const vozes = motor ? motor.vozes : [];
+    seletor.replaceChildren(...vozes.map((v) => opcao(v.id, v.nome + (motor.instalado ? "" : " (não instalada no servidor)"),
+      v.id === config.vozServidor, !motor.instalado)));
+    quantas = motor && motor.instalado ? vozes.length : 0;
+  }
+  seletor.disabled = !quantas;
   const semVoz = el("voz-sem-pt");
-  if (semVoz) semVoz.hidden = vozes.length > 0;
+  if (semVoz) semVoz.hidden = config.fonte !== "navegador" || quantas > 0;
   const velocidade = el("voz-velocidade");
-  if (velocidade) velocidade.value = String(narrador.config.velocidade);
+  if (velocidade) velocidade.value = String(config.velocidade);
   const tom = el("voz-tom");
-  if (tom) tom.value = String(narrador.config.tom);
+  if (tom) tom.value = String(config.tom);
   const exemplo = el("voz-exemplo");
-  if (exemplo) exemplo.disabled = !vozes.length;
+  if (exemplo) exemplo.disabled = !quantas;
+  preencherFalas(config);
+}
+
+// "Voz dos personagens": só faz sentido com voz do servidor e com a emoção ligada.
+function preencherFalas(config) {
+  const dramatizarCaixa = el("voz-dramatizar");
+  if (dramatizarCaixa) dramatizarCaixa.checked = config.dramatizar;
+  const falas = el("voz-falas");
+  if (!falas) return;
+  const motor = (motoresServidor || []).find((m) => m.id === config.fonte);
+  const vozes = config.fonte !== "navegador" && motor ? motor.vozes : [];
+  const automatica = vozes.find((v) => v.id === VOZ_DAS_FALAS[config.vozServidor]);
+  falas.replaceChildren(
+    opcao("auto", "Automática" + (automatica ? ` (${automatica.nome})` : ""), config.vozFalas === "auto"),
+    opcao("mesma", "A mesma do narrador", config.vozFalas === "mesma"),
+    ...vozes.map((v) => opcao(v.id, v.nome, v.id === config.vozFalas)),
+  );
+  falas.disabled = !vozes.length || !config.dramatizar;
 }
 
 function salvar(mudanca) {
@@ -357,35 +648,65 @@ function salvar(mudanca) {
   if (opcoesApp.salvar) opcoesApp.salvar(narrador.config);
 }
 
+// Trocou a fonte: a primeira voz dela entra no lugar (a do servidor precisa da lista de vozes).
+async function trocarFonte(fonte) {
+  if (fonte === "navegador") {
+    salvar({ fonte });
+    preencherAjustes();
+    return;
+  }
+  const motores = await carregarMotores();
+  const motor = motores.find((m) => m.id === fonte);
+  const atual = narrador.config.vozServidor;
+  const vozServidor = motor && motor.vozes.some((v) => v.id === atual) ? atual : (motor && motor.vozes[0] ? motor.vozes[0].id : "");
+  salvar({ fonte, vozServidor });
+  preencherAjustes();
+  if (motor && !motor.instalado) aviso(motor.nome + " ainda não está instalado no servidor. A voz do aparelho segue lendo.");
+}
+
 function ligarControles() {
   const pausar = el("voz-pausar");
   if (pausar) pausar.addEventListener("click", () => (narrador.estado() === "pausado" ? narrador.continuar() : narrador.pausar()));
   const parar = el("voz-parar");
   if (parar) parar.addEventListener("click", () => narrador.parar());
+  const fonte = el("voz-fonte");
+  if (fonte) fonte.addEventListener("change", () => { trocarFonte(fonte.value); });
   const seletor = el("voz-escolha");
-  if (seletor) seletor.addEventListener("change", () => salvar({ voz: seletor.value }));
+  if (seletor) seletor.addEventListener("change", () => salvar(narrador.config.fonte === "navegador" ? { voz: seletor.value } : { vozServidor: seletor.value }));
   const velocidade = el("voz-velocidade");
   if (velocidade) velocidade.addEventListener("change", () => salvar({ velocidade: Number(velocidade.value) }));
   const tom = el("voz-tom");
   if (tom) tom.addEventListener("change", () => salvar({ tom: Number(tom.value) }));
+  const dramatizarCaixa = el("voz-dramatizar");
+  if (dramatizarCaixa) dramatizarCaixa.addEventListener("change", () => { salvar({ dramatizar: dramatizarCaixa.checked }); preencherAjustes(); });
+  const falas = el("voz-falas");
+  if (falas) falas.addEventListener("change", () => salvar({ vozFalas: falas.value }));
   const exemplo = el("voz-exemplo");
   if (exemplo) exemplo.addEventListener("click", () => { if (!narrador.exemplo()) avisoSemVoz(); });
 }
 
-// Baixa as vozes do aparelho e liga os botões. Devolve false se o navegador não fala.
+// Baixa as vozes do aparelho e liga os botões. Sem Web Speech, só as vozes do servidor funcionam.
 export async function iniciar(opcoes = {}) {
   if (narrador) return true;
   const janela = typeof window !== "undefined" ? window : globalThis;
-  const synth = opcoes.synth || janela.speechSynthesis;
-  const Utterance = opcoes.Utterance || janela.SpeechSynthesisUtterance;
-  if (!synth || !Utterance) return false;
+  const synth = "synth" in opcoes ? opcoes.synth : janela.speechSynthesis;
+  const Utterance = "Utterance" in opcoes ? opcoes.Utterance : janela.SpeechSynthesisUtterance;
+  // Um <audio> só, o mesmo que o app.js libera no toque (no iPhone, só o elemento liberado toca).
+  if (!opcoes.audio && !janela.rpgVozAudio && typeof Audio !== "undefined") janela.rpgVozAudio = new Audio();
+  const audio = opcoes.audio || janela.rpgVozAudio || null;
+  if (!(synth && Utterance) && !audio) return false;
   opcoesApp = opcoes;
-  narrador = criarNarrador({ synth, Utterance, prefs: opcoes.prefs, ehMecanica: opcoes.ehMecanica, aoMudar: mostrarFaixa });
-  ligarControles();
-  const vozes = await carregarVozes(synth);
-  narrador._vozes = vozes;
-  narrador.usarVozes(vozes);
-  try { synth.addEventListener("voiceschanged", () => { narrador._vozes = synth.getVoices(); narrador.usarVozes(narrador._vozes); preencherAjustes(); }); } catch (erro) { /* nada */ }
+  const servidor = audio ? {
+    Utterance: FalaServidor,
+    synth: criarServidorSynth({ buscar: opcoes.buscar || buscarAudio, audio, reserva: synth, ReservaUtterance: Utterance, aviso }),
+  } : null;
+  narrador = criarNarrador({ synth, Utterance, servidor, prefs: opcoes.prefs, ehMecanica: opcoes.ehMecanica, aoMudar: mostrarFaixa });
+  if (typeof document !== "undefined") ligarControles();
+  vozesAparelho = await carregarVozes(synth);
+  narrador.usarVozes(vozesAparelho);
+  try {
+    if (synth) synth.addEventListener("voiceschanged", () => { vozesAparelho = synth.getVoices(); narrador.usarVozes(vozesAparelho); preencherAjustes(); });
+  } catch (erro) { /* nada */ }
   preencherAjustes();
   if (narrador.config.ligada && !narrador.temVoz()) avisoSemVoz();
   return true;
@@ -401,4 +722,8 @@ export function configurar(prefs) {
   preencherAjustes();
   if (narrador.config.ligada && !narrador.temVoz()) avisoSemVoz();
 }
-export function ajustes() { preencherAjustes(); }
+export async function ajustes() {
+  preencherAjustes();
+  await carregarMotores();
+  preencherAjustes();
+}

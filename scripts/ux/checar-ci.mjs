@@ -1,5 +1,5 @@
 // Fase 4 (S): testes de tela do CI. Em 375×812 e 1280×800, nos temas claro e escuro, abre login, Heróis,
-// Tela do Herói (Mochila), Saga, Duelos, Loja e a mesa de uma saga começada, e falha se:
+// Tela do Herói (Mochila), Saga, Duelos, Loja, Rankings (perfil público e Minha vitrine) e a mesa de uma saga começada, e falha se:
 //   - a página der erro de JavaScript ou erro no console (fora os pedidos externos, que ficam bloqueados);
 //   - algo vazar para o lado (rolagem horizontal);
 //   - a tela esperada não aparecer.
@@ -70,6 +70,14 @@ for (const [w, h] of [[375, 812], [1280, 800]]) for (const tema of ["light", "da
   await aba("saga"); await tela(p, erros, "saga", "#tela-saga");
   await aba("duelos"); await tela(p, erros, "duelos", "#tela-duelos");
   await p.evaluate(() => document.querySelector("#abrir-loja")?.click()); await tela(p, erros, "loja", "#loja-dialog");
+  await p.keyboard.press("Escape");
+  // Painel de Rankings (Fase 1): a aba, o perfil público (folha) e Minha vitrine.
+  await aba("rankings"); await p.waitForTimeout(900); await tela(p, erros, "rankings", "#tela-rankings .rk-abas");
+  await p.evaluate(() => document.querySelector("#rk-aba-nivel")?.click()); await p.waitForTimeout(700);
+  await p.evaluate(() => document.querySelector(".rk-podio-voce .rk-podio-botao, .rk-linha-voce .rk-linha-botao")?.click()); await p.waitForTimeout(900);
+  await tela(p, erros, "perfil-publico", "dialog.rk-perfil[open]");
+  await p.evaluate(() => document.querySelector(".rk-vitrine-abrir")?.click()); await p.waitForTimeout(900);
+  await tela(p, erros, "minha-vitrine", "dialog.rk-vitrine[open] .rk-vitrine-previa");
   await ctx.close();
   const m = await abrir(token);
   await m.p.evaluate(() => [...document.querySelectorAll("button, a")].find((e) => /Continuar/.test(e.textContent) && e.checkVisibility())?.click());

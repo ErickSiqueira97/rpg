@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="/static/styles.css?v=11">
-  <link rel="stylesheet" href="/static/gravura.css?v=106">
+  <link rel="stylesheet" href="/static/gravura.css?v=107">
   <script src="/static/tema.js?v=6"></script>
   <link rel="stylesheet" href="/static/admin.css?v=1">
 </head>
@@ -38,6 +38,7 @@
         <li><strong id="c-hoje">–</strong><span>criadas hoje</span></li>
         <li><strong id="c-semana">–</strong><span>últimos 7 dias</span></li>
         <li><strong id="c-online">–</strong><span>online agora</span></li>
+        <li><strong id="c-pro">–</strong><span>contas Pro ativas</span></li>
         <li class="contador-teste"><strong id="c-teste">–</strong><span>contas de teste (fora dos totais)</span></li>
         <li><strong id="c-amizades">–</strong><span>amizades</span></li>
         <li><strong id="c-pedidos">–</strong><span>pedidos de amizade pendentes</span></li>
@@ -50,6 +51,7 @@
             <input type="search" id="busca" maxlength="24" autocomplete="off" spellcheck="false">
           </label>
           <label class="caixa-teste"><input type="checkbox" id="ocultar-teste" checked> Ocultar contas de teste</label>
+          <label class="caixa-teste"><input type="checkbox" id="so-pro"> Só contas Pro</label>
           <label class="so-celular">Ordem
             <select id="ordem-celular">
               <option value="criacao:desc">Criadas mais novas</option>
@@ -72,6 +74,7 @@
               <th scope="col" data-ordem="criacao" aria-sort="descending"><button type="button">Criada em</button></th>
               <th scope="col" data-ordem="acesso"><button type="button">Último acesso</button></th>
               <th scope="col">Status</th>
+              <th scope="col">Plano</th>
               <th scope="col">Personagem principal</th>
               <th scope="col" class="num">Personagens</th>
               <th scope="col">Admin</th>

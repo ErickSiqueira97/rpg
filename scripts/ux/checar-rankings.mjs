@@ -1,0 +1,149 @@
+// Painel de Rankings (Fase 1): a aba Rankings em 360×640, 412×892 e 1280×800, claro e escuro. Falha se:
+//   - algo vazar para o lado, ou um rótulo das 7 abas do lobby ficar cortado;
+//   - faltar o carrossel das ligas (7 cartões), Minha posição, as 6 abas ou os 4 recortes;
+//   - houver <select> ou <table> no painel, ou palavra da divisão antiga (Bronze, gemas);
+//   - a minha linha, fora da tela, não ficar presa no pé da lista (e não sumir quando aparece);
+//   - o perfil público ou Minha vitrine não abrirem, ou a prévia da vitrine não mudar ao tocar num banner.
+// Servidor local, modo falso, banco temporário e a liga ligada:
+//   DATABASE_PATH=/tmp/rpg-rk.sqlite RPG_LLM_FAKE=1 PORT=8765 RPG_LIGA_INICIO=2026-12-01 CADASTRO_MAX_POR_IP=100 python -m app.main
+//   node scripts/ux/checar-rankings.mjs [pasta-de-capturas]
+import { createRequire } from "node:module";
+import fs from "node:fs";
+import path from "node:path";
+const require = createRequire(path.join(process.cwd(), "noop.js"));
+const { chromium } = require("playwright");
+const BASE = process.env.BASE || "http://127.0.0.1:8765";
+const out = process.argv[2] || "/tmp/telas-rankings";
+fs.mkdirSync(out, { recursive: true });
+
+let falhas = 0;
+const ok = (c, m) => { if (!c) falhas++; console.log((c ? "OK   " : "FALHA") + " " + m); };
+async function api(caminho, corpo, token) {
+  const r = await fetch(BASE + caminho, { method: corpo ? "POST" : "GET", body: corpo ? JSON.stringify(corpo) : undefined,
+    headers: { "content-type": "application/json", ...(token ? { authorization: "Bearer " + token } : {}) } });
+  return r.json().catch(() => ({}));
+}
+const ATRIBUTOS = Object.fromEntries(["forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia"].map((n) => [n, 6]));
+const sufixo = Date.now().toString(36).slice(-5);
+// 14 contas com herói: a minha (a última) fica no fim do ranking de Nível, fora da tela no celular.
+let meu = "";
+for (let i = 0; i < 14; i++) {
+  const { token } = await api("/api/cadastro", { usuario: "rk" + i + sufixo, senha: "senha-de-teste-123" });
+  await api("/api/personagens", { nome: "Herói " + i, origem: "Porto de Véspera", arquetipo: "Errante", conceito: "anda", atributos: ATRIBUTOS }, token);
+  meu = token;
+}
+ok(Boolean(meu), "semente: 14 contas com herói");
+
+const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
+for (const [w, h] of [[360, 640], [412, 892], [1280, 800]]) for (const tema of ["light", "dark"]) {
+  const tag = `${w}x${h}-${tema}`;
+  const ctx = await b.newContext({ viewport: { width: w, height: h }, colorScheme: tema, reducedMotion: "reduce", isMobile: w < 768, hasTouch: w < 768 });
+  await ctx.route(/^(?!http:\/\/127\.0\.0\.1).*/, (r) => r.abort());
+  await ctx.addInitScript((t) => { localStorage.setItem("token", t); localStorage.setItem("mesaQualidade", "2d"); }, meu);
+  const p = await ctx.newPage(); p.setDefaultTimeout(8000);
+  const erros = [];
+  p.on("pageerror", (e) => erros.push(e.message));
+  p.on("console", (m) => { if (m.type() === "error" && !/ERR_FAILED|net::|Failed to load resource/.test(m.text())) erros.push(m.text()); });
+  await p.goto(BASE + "/"); await p.waitForTimeout(1200);
+  await p.evaluate(() => document.querySelector("#tela-tab-rankings").click());
+  await p.waitForSelector("#tela-rankings .rk-lista-corpo"); await p.waitForTimeout(500);
+
+  const m = await p.evaluate(() => {
+    const painel = document.querySelector("#tela-rankings");
+    return {
+      largura: document.documentElement.scrollWidth, janela: innerWidth,
+      cortados: [...document.querySelectorAll(".lobby-aba-rotulo")].filter((r) => r.scrollWidth > r.clientWidth + 1).map((r) => r.textContent),
+      abasLobby: document.querySelectorAll("#lobby .lobby-abas [role=tab]").length,
+      ligas: painel.querySelectorAll(".rk-liga-carta").length,
+      minha: !!painel.querySelector(".rk-minha"),
+      abas: painel.querySelectorAll(".rk-abas [role=tab]").length,
+      recortes: painel.querySelectorAll(".rk-recortes .rk-pilula").length,
+      proibido: !!painel.querySelector("select, table") || /Bronze|gemas?\b/i.test(painel.textContent),
+      emblemas: [...painel.querySelectorAll(".rk-liga-cabeca img.rk-emblema")].filter((i) => i.complete && i.naturalWidth > 0).length,
+      alturas: [...painel.querySelectorAll(".rk-liga-carta:not([data-liga=trono])")].map((c) => Math.round(c.getBoundingClientRect().height)),
+      assentos: painel.querySelectorAll(".rk-liga-trono .rk-assento").length,
+      grade: !!painel.querySelector(".rk-ligas .carrossel[data-grade]"),
+      bolinhas: painel.querySelectorAll(".rk-ligas .carrossel-bolinha").length,
+      setas: [...painel.querySelectorAll(".rk-ligas .carrossel-seta")].filter((s) => { const r = s.getBoundingClientRect(); return r.width >= 40 && r.right <= innerWidth && r.left >= 0; }).length,
+      seloVoce: painel.querySelectorAll(".rk-liga-carta[data-atual] .rk-fita-voce").length,
+      jogar: !!painel.querySelector(".rk-minha .rk-jogar"), pipsNaMinha: !!painel.querySelector(".rk-minha .rk-pips"),
+      vazioLiga: painel.querySelector(".rk-lista-corpo .rk-vazio") ? !!painel.querySelector(".rk-vazio .rk-vazio-emblema") &&
+        /Seja o primeiro da liga/.test(painel.querySelector(".rk-vazio").textContent) && !!painel.querySelector(".rk-vazio .rk-jogar") : null,
+    };
+  });
+  ok(m.largura <= m.janela + 1, `${tag}: nada vaza para o lado (${m.largura} ≤ ${m.janela})`);
+  ok(m.abasLobby === 7 && !m.cortados.length, `${tag}: 7 abas no lobby, rótulos inteiros${m.cortados.length ? " (cortados: " + m.cortados.join(", ") + ")" : ""}`);
+  ok(m.ligas === 7 && m.minha, `${tag}: carrossel com as 7 ligas e Minha posição`);
+  ok(m.emblemas === 7, `${tag}: os 7 emblemas das ligas carregados (${m.emblemas})`);
+  ok(m.assentos === 10, `${tag}: o Trono mostra as 10 cadeiras (${m.assentos})`);
+  ok(m.seloVoce <= 1, `${tag}: no máximo uma liga marcada como a sua`);
+  if (!m.grade) {
+    ok(m.alturas.every((a) => a >= 150 && a <= 220), `${tag}: cartão da liga entre 150 e 220 px (${m.alturas.join(", ")})`);
+    ok(m.bolinhas === 7 && m.setas === 2, `${tag}: 7 pontos e as 2 setas à vista (${m.bolinhas}, ${m.setas})`);
+  }
+  ok(m.jogar && !m.pipsNaMinha, `${tag}: Minha posição com "Jogar ranqueada" e sem repetir os pips do carrossel`);
+  if (m.vazioLiga !== null) ok(m.vazioLiga, `${tag}: liga vazia com emblema apagado, "Seja o primeiro da liga" e "Jogar agora"`);
+  ok(m.abas === 6 && m.recortes === 4, `${tag}: 6 abas de ranking e 4 recortes`);
+  ok(!m.proibido, `${tag}: sem select, tabela nem divisão antiga`);
+  await p.screenshot({ path: `${out}/painel-${tag}.png` });
+
+  // Nível: a minha linha é a última; fora da tela, fica presa no pé.
+  await p.evaluate(() => document.querySelector("#rk-aba-nivel").click()); await p.waitForTimeout(700);
+  await p.evaluate(() => document.querySelector(".rk-lista-cabeca").scrollIntoView()); await p.waitForTimeout(500);
+  const presa = await p.evaluate(() => {
+    const a = document.querySelector(".rk-ancora");
+    const minha = document.querySelector(".rk-lista:not(.rk-lista-ancora) .rk-linha-voce");
+    const r = minha ? minha.getBoundingClientRect() : null;
+    const foraDaTela = r ? r.top > innerHeight : false;
+    return { foraDaTela, ancora: !!a && !a.hidden && a.checkVisibility() && a.getBoundingClientRect().bottom <= innerHeight };
+  });
+  if (presa.foraDaTela) ok(presa.ancora, `${tag}: minha linha fora da tela fica presa no pé`);
+  const lista = await p.evaluate(() => {
+    const lugar = (l) => document.querySelector(`.rk-podio-lugar[data-lugar="${l}"] .rk-avatar`)?.getBoundingClientRect().top ?? 0;
+    const pod = document.querySelector(".rk-podio")?.getBoundingClientRect();
+    const a = document.querySelector(".rk-ancora");
+    const ar = a && !a.hidden ? a.getBoundingClientRect() : null;
+    return { lugares: document.querySelectorAll(".rk-podio-lugar").length, ouroMaisAlto: lugar("ouro") < lugar("prata") && lugar("ouro") < lugar("bronze"),
+      tracinho: [...document.querySelectorAll(".rk-var")].some((v) => v.textContent.trim() === "–"),
+      chipsQuebrados: [...document.querySelectorAll(".rk-lista .rk-chip, .rk-lista .rk-valor-num")].filter((c) => c.getBoundingClientRect().height > 30).length,
+      ancoraNoPodio: !!(ar && pod && ar.top < pod.bottom && ar.bottom > pod.top) };
+  });
+  ok(lista.lugares === 3 && lista.ouroMaisAlto, `${tag}: pódio com 3 lugares e o 1º mais alto`);
+  ok(!lista.tracinho && !lista.chipsQuebrados, `${tag}: sem "–" na variação e chip/valor numa linha só`);
+  ok(!lista.ancoraNoPodio, `${tag}: a sua linha presa não cobre o pódio`);
+  await p.screenshot({ path: `${out}/lista-${tag}.png` });
+  await p.evaluate(() => document.querySelector(".rk-lista:not(.rk-lista-ancora) .rk-linha-voce").scrollIntoView({ block: "center" }));
+  await p.waitForTimeout(500);
+  ok(await p.evaluate(() => document.querySelector(".rk-ancora").hidden), `${tag}: com a minha linha à vista, a âncora some`);
+
+  // Perfil público de outra pessoa e o meu, com "Minha vitrine".
+  await p.evaluate(() => document.querySelector(".rk-lista:not(.rk-lista-ancora) .rk-linha:not(.rk-linha-voce) .rk-linha-botao").click());
+  await p.waitForSelector("dialog.rk-perfil[open]"); await p.waitForTimeout(400);
+  const perfil = await p.evaluate(() => {
+    const d = document.querySelector("dialog.rk-perfil[open]");
+    const caixa = d.getBoundingClientRect();
+    return { amizade: d.querySelector(".rk-amizade button")?.textContent || "", placas: d.querySelectorAll(".rk-placa").length,
+      cabe: caixa.left >= -1 && caixa.right <= innerWidth + 1, ficha: /Força|Agilidade|Vigor|Mochila/.test(d.textContent) };
+  });
+  ok(perfil.amizade === "Adicionar aos amigos" && perfil.placas === 5 && perfil.cabe && !perfil.ficha,
+    `${tag}: perfil público com "Adicionar aos amigos", 5 placas e sem a ficha`);
+  await p.screenshot({ path: `${out}/perfil-${tag}.png` });
+  await p.evaluate(() => window.rpgFolha.fechar());
+  await p.evaluate(() => window.rpgRankings.abrirVitrine());
+  await p.waitForSelector("dialog.rk-vitrine[open] .rk-vitrine-previa"); await p.waitForTimeout(400);
+  const vitrine = await p.evaluate(() => {
+    const d = document.querySelector("dialog.rk-vitrine[open]");
+    const bloqueadas = [...d.querySelectorAll(".rk-opcao-bloqueada")];
+    return { blocos: d.querySelectorAll(".rk-vitrine-bloco").length, bloqueadas: bloqueadas.length,
+      comCondicao: bloqueadas.every((o) => o.querySelector(".rk-opcao-condicao")?.textContent.trim().length > 3),
+      semPreco: !/Diamante|Runa|R\$/.test(d.textContent) };
+  });
+  ok(vitrine.blocos === 7 && vitrine.bloqueadas > 0 && vitrine.comCondicao && vitrine.semPreco,
+    `${tag}: Minha vitrine com 7 encaixes; bloqueados com a condição e sem preço`);
+  await p.screenshot({ path: `${out}/vitrine-${tag}.png` });
+  ok(!erros.length, `${tag}: sem erro de JavaScript${erros.length ? " (" + erros.slice(0, 3).join(" | ") + ")" : ""}`);
+  await ctx.close();
+}
+await b.close();
+console.log(falhas ? `\n${falhas} falha(s).` : `\nTudo certo. Capturas em ${out}`);
+process.exit(falhas ? 1 : 0);

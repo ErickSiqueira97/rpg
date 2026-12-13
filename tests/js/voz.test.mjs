@@ -3,7 +3,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  limparParaFala, dividirFrases, frasesParaFalar, escolherVoz, vozesPtBr, normalizarPrefs, criarNarrador,
+  limparParaFala, dividirFrases, frasesParaFalar, separarFalas, dramatizar, escolherVoz, vozesPtBr, normalizarPrefs, criarNarrador,
+  criarServidorSynth, FalaServidor,
 } from "../../static/voz.js";
 
 class FalaFalsa {
@@ -34,7 +35,7 @@ const VOZES = [
 function narradorLigado(opcoes = {}) {
   const synth = synthFalso();
   const estados = [];
-  const n = criarNarrador({
+  const n = criarNarrador({ esperar: (ms, fn) => fn(),
     synth, Utterance: FalaFalsa, prefs: { ligada: true, ...(opcoes.prefs || {}) },
     ehMecanica: (linha) => /^\s*(?:⚔️|🎲|◈)/u.test(linha), aoMudar: (e) => estados.push(e),
   });
@@ -96,8 +97,10 @@ test("vozes: prefere pt-BR, aceita a salva pelo nome e nunca o português de Por
 });
 
 test("preferências: velocidade e tom dentro da faixa, desligada por padrão", () => {
-  assert.deepEqual(normalizarPrefs(undefined), { ligada: false, voz: "", velocidade: 1, tom: 1 });
-  assert.deepEqual(normalizarPrefs({ ligada: true, velocidade: 3, tom: 0 }), { ligada: true, voz: "", velocidade: 1.3, tom: 0.5 });
+  const padrao = { ligada: false, voz: "", velocidade: 1, tom: 1, fonte: "kokoro", vozServidor: "santa_narrador", vozFalas: "auto", dramatizar: true };
+  assert.deepEqual(normalizarPrefs(undefined), padrao);
+  assert.deepEqual(normalizarPrefs({ ligada: true, velocidade: 3, tom: 0 }), { ...padrao, ligada: true, velocidade: 1.3, tom: 0.5 });
+  assert.equal(normalizarPrefs({ fonte: "eleven" }).fonte, "kokoro");
 });
 
 test("fila: fala frase a frase conforme o streaming chega, uma de cada vez e com os ajustes", () => {
@@ -169,7 +172,7 @@ test("pausar e continuar: retoma da frase interrompida (o pause do Android não 
 
 test("voz desligada não fala nada; desligar no meio para a fala", () => {
   const synth = synthFalso();
-  const n = criarNarrador({ synth, Utterance: FalaFalsa, prefs: { ligada: false } });
+  const n = criarNarrador({ esperar: (ms, fn) => fn(), synth, Utterance: FalaFalsa, prefs: { ligada: false } });
   n.usarVozes(VOZES);
   n.final("Nada disso é lido.");
   assert.deepEqual(synth.faladas, []);
@@ -200,7 +203,7 @@ test("erro do navegador numa frase não trava a fila", () => {
 test("speak que explode não derruba o turno", () => {
   const synth = synthFalso();
   synth.speak = () => { throw new Error("bloqueado"); };
-  const n = criarNarrador({ synth, Utterance: FalaFalsa, prefs: { ligada: true } });
+  const n = criarNarrador({ esperar: (ms, fn) => fn(), synth, Utterance: FalaFalsa, prefs: { ligada: true } });
   n.usarVozes(VOZES);
   assert.doesNotThrow(() => n.final("Um. Dois."));
 });
@@ -209,4 +212,163 @@ test("módulo sem navegador de voz: iniciar devolve false e as chamadas não que
   const voz = await import("../../static/voz.js");
   assert.equal(await voz.iniciar({ synth: null, Utterance: null }), false);
   assert.doesNotThrow(() => { voz.rascunho("x. "); voz.final("x."); voz.parar(); voz.configurar({ ligada: true }); });
+});
+
+// ---------------------------------------------------------------------------------------------
+// Vozes do servidor (edge-tts, Kokoro, Piper): um <audio> só, próxima frase pedida antes, reserva no aparelho.
+
+class AudioFalso {
+  constructor() { this.tocados = []; this.src = ""; this.onended = null; this.onerror = null; this.pausado = 0; }
+  play() { this.tocados.push(this.src); return Promise.resolve(); }
+  pause() { this.pausado += 1; }
+  terminar() { if (this.onended) this.onended(); }
+}
+const espera = () => new Promise((r) => setTimeout(r, 0));
+
+function narradorServidor({ falhar = null } = {}) {
+  const pedidos = [];
+  const audio = new AudioFalso();
+  const reserva = synthFalso();
+  const avisos = [];
+  const buscar = async (f) => {
+    pedidos.push(`${f.motor}/${f.vozId}/${f.rate}:${f.text}`);
+    if (falhar && falhar(f)) { const e = new Error("x"); e.codigo = "voz_baixando"; e.mensagem = "A voz está sendo baixada."; throw e; }
+    return "blob:" + f.text;
+  };
+  const servidor = { Utterance: FalaServidor, synth: criarServidorSynth({ buscar, audio, reserva, ReservaUtterance: FalaFalsa, aviso: (t) => avisos.push(t) }) };
+  const n = criarNarrador({ esperar: (ms, fn) => fn(), synth: reserva, Utterance: FalaFalsa, servidor,
+    prefs: { ligada: true, fonte: "kokoro", vozServidor: "pf_dora", velocidade: 1.1 } });
+  n.usarVozes(VOZES);
+  return { n, audio, reserva, pedidos, avisos };
+}
+
+test("servidor: toca frase a frase no mesmo <audio> e já pede a próxima", async () => {
+  const { n, audio, pedidos, reserva } = narradorServidor();
+  n.final("Um. Dois. Três.");
+  await espera();
+  assert.deepEqual(audio.tocados, ["blob:Um."]);
+  assert.deepEqual(pedidos, ["kokoro/pf_dora/1.1:Um.", "kokoro/pf_dora/1.1:Dois."]); // a 2ª já foi pedida
+  audio.terminar(); await espera();
+  audio.terminar(); await espera();
+  assert.deepEqual(audio.tocados, ["blob:Um.", "blob:Dois.", "blob:Três."]);
+  assert.equal(pedidos.filter((p) => p.endsWith("Dois.")).length, 1); // pedida uma vez só (cache)
+  audio.terminar(); await espera();
+  assert.equal(n.estado(), "parado");
+  assert.deepEqual(reserva.faladas, []);
+});
+
+test("servidor falhou (modelo baixando): a frase sai na voz do aparelho e avisa uma vez", async () => {
+  const { n, audio, reserva, avisos } = narradorServidor({ falhar: () => true });
+  n.final("Um. Dois.");
+  await espera(); await espera();
+  assert.deepEqual(audio.tocados, []);
+  assert.deepEqual(reserva.faladas, ["Um."]);
+  reserva.terminar(); await espera(); await espera();
+  assert.deepEqual(reserva.faladas, ["Um.", "Dois."]);
+  assert.deepEqual(avisos, ["A voz está sendo baixada."]);
+});
+
+test("servidor: parar corta o áudio e ignora o que ainda estava chegando", async () => {
+  const { n, audio } = narradorServidor();
+  n.final("Um. Dois.");
+  n.parar();
+  await espera();
+  assert.deepEqual(audio.tocados, []);
+  assert.ok(audio.pausado >= 1);
+  assert.equal(n.estado(), "parado");
+});
+
+test("trocar de fonte volta para a voz do aparelho", async () => {
+  const { n, audio, reserva } = narradorServidor();
+  n.configurar({ fonte: "navegador" });
+  n.final("Agora no aparelho.");
+  await espera();
+  assert.deepEqual(audio.tocados, []);
+  assert.deepEqual(reserva.faladas, ["Agora no aparelho."]);
+});
+
+test("sem voz pt-BR no aparelho, a voz do servidor ainda fala", async () => {
+  const pedidos = [];
+  const audio = new AudioFalso();
+  const servidor = { Utterance: FalaServidor, synth: criarServidorSynth({ buscar: async (f) => { pedidos.push(f.text); return "blob:" + f.text; }, audio }) };
+  const n = criarNarrador({ esperar: (ms, fn) => fn(), synth: null, Utterance: null, servidor, prefs: { ligada: true, fonte: "edge", vozServidor: "pt-BR-FranciscaNeural" } });
+  assert.equal(n.temVoz(), true);
+  n.final("Olá, aventureiro.");
+  await espera();
+  assert.deepEqual(audio.tocados, ["blob:Olá, aventureiro."]);
+});
+
+// ---------------------------------------------------------------------------------------------
+// Dramatização: falas de personagens e clima de cada frase.
+
+test("falas: travessão e aspas viram frases de personagem, separadas da narração", () => {
+  assert.deepEqual(frasesParaFalar("— Parem! — grita o guarda. — Agora!"), ["“Parem!”", "grita o guarda.", "“Agora!”"]);
+  assert.deepEqual(frasesParaFalar("O velho diz: “Fujam. Agora.” E some na névoa."), ["O velho diz:", "“Fujam.”", "“Agora.”", "E some na névoa."]);
+  assert.deepEqual(separarFalas('Ela ri: "Nunca." Fim.').map((t) => t.fala), [false, true, false]);
+  assert.deepEqual(frasesParaFalar("O velho sorri. — Chegou tarde. — E vira as costas."), ["O velho sorri.", "“Chegou tarde.”", "E vira as costas."]);
+});
+
+test("falas no streaming: aspas abertas esperam, aspas fechadas já saem", () => {
+  assert.deepEqual(frasesParaFalar("O guarda grita: “Parem", { parcial: true }), ["O guarda grita:"]);
+  assert.deepEqual(frasesParaFalar("O guarda grita: “Parem!”", { parcial: true }), ["O guarda grita:", "“Parem!”"]);
+  assert.deepEqual(frasesParaFalar("A chuva cai. O sino", { parcial: true }), ["A chuva cai."]);
+  assert.deepEqual(frasesParaFalar("A chuva cai. ", { parcial: true }), ["A chuva cai."]);
+});
+
+test("dramatizar: pontuação e clima mudam ritmo, tom e pausa", () => {
+  const neutra = dramatizar("A porta abre.");
+  assert.deepEqual([neutra.velocidade, neutra.tom, neutra.fala], [1, 1, false]);
+  const grito = dramatizar("Corra!");
+  assert.ok(grito.velocidade > 1 && grito.tom > 1);
+  const suspense = dramatizar("A sombra se move…");
+  assert.ok(suspense.velocidade < 1 && suspense.pausa > neutra.pausa);
+  assert.ok(dramatizar("Quem está aí?").tom > 1);
+  const fala = dramatizar("“Fujam.”");
+  assert.deepEqual([fala.fala, fala.texto], [true, "Fujam."]);
+});
+
+test("servidor: falas de personagens saem na outra voz, e dá para desligar", async () => {
+  const { n, pedidos, audio } = narradorServidor();
+  n.final("— Parem! — grita o guarda.");
+  await espera();
+  assert.equal(pedidos[0].split(":")[0].split("/")[1], "pm_alex"); // fala na voz que contrasta
+  assert.equal(pedidos[1].split(":")[0].split("/")[1], "pf_dora"); // narração na voz escolhida
+  n.parar();
+  pedidos.length = 0;
+  n.configurar({ dramatizar: false });
+  n.final("— Parem! — grita o guarda.");
+  await espera();
+  assert.ok(pedidos.every((p) => p.includes("/pf_dora/")));
+  assert.ok(audio.tocados.length >= 1);
+});
+
+test("pausa entre frases: a próxima só sai depois da espera da dramatização", () => {
+  const synth = synthFalso();
+  const esperas = [];
+  const n = criarNarrador({ synth, Utterance: FalaFalsa, prefs: { ligada: true }, esperar: (ms, fn) => esperas.push([ms, fn]) });
+  n.usarVozes(VOZES);
+  n.final("A sombra se move… Silêncio.");
+  assert.deepEqual(synth.faladas, ["A sombra se move…"]);
+  synth.terminar();
+  assert.deepEqual(synth.faladas, ["A sombra se move…"]);
+  assert.ok(esperas[0][0] >= 600);
+  esperas[0][1]();
+  assert.deepEqual(synth.faladas, ["A sombra se move…", "Silêncio."]);
+});
+
+test("abertura de suspense vira frase própria, e o ritmo não passa de +8%", () => {
+  assert.deepEqual(frasesParaFalar("De repente, a porta explode em pedaços!"), ["De repente,", "a porta explode em pedaços!"]);
+  const abertura = dramatizar("De repente,");
+  assert.ok(abertura.pausa >= 400 && abertura.velocidade < 1);
+  assert.ok(dramatizar("A porta explode em pedaços!").velocidade <= 1.08);
+});
+
+test("Kokoro e Piper: a dramatização não mexe no tom (soaria como fita acelerada)", async () => {
+  const tons = [];
+  const audio = new AudioFalso();
+  const servidor = { Utterance: FalaServidor, synth: criarServidorSynth({ buscar: async (f) => { tons.push(f.pitch); return "blob:" + f.text; }, audio }) };
+  const n = criarNarrador({ esperar: (ms, fn) => fn(), synth: null, Utterance: null, servidor, prefs: { ligada: true, fonte: "kokoro", vozServidor: "santa_narrador", tom: 0.9 } });
+  n.final("Corra! Quem está aí?");
+  await espera();
+  assert.ok(tons.length >= 1 && tons.every((t) => t === 0.9));
 });

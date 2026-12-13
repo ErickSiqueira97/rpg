@@ -197,7 +197,9 @@ def _numeros_da_tecnica(character, sheet: dict, t) -> None:
     """Atributo, CD, bônus de ataque, marcos de classe e tipo de dano."""
     from app import marcos_classe
 
-    ability = t.via["atributo"] if t.via else "intelecto"
+    from app.techniques import atributo_sem_via
+
+    ability = t.via["atributo"] if t.via else atributo_sem_via(sheet, character.attributes)
     if t.tecnica and t.tecnica.get("atributo"):
         ability = t.tecnica["atributo"]
     t.ability = ability
@@ -226,7 +228,9 @@ def _rolar_tecnica(world: dict, sheet: dict, intent: dict, t, seed: str, action:
         t_adv, t_dis = t_adv or vs_adv, t_dis or vs_dis
         t.side_notes.extend(vs_notes)
     t.dice, t.used, t.modo = roll_d20(t.rng, t_adv, t_dis)
-    t.dice_count = 2 if t.circle == 0 else (t.circle + 2)
+    from app.techniques import dados_de_dano
+
+    t.dice_count = dados_de_dano(t.circle, int(sheet.get("nivel") or 1))
     linhas = []
     if ataque and _wants_inspiration(action, intent):
         # Fase 1: Inspiração Heroica também rerrola o d20 de uma técnica de ataque (pedida no mesmo texto).

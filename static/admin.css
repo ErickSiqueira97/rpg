@@ -105,6 +105,8 @@ body.admin { margin: 0 auto; max-width: 74rem; padding: 0 16px 2rem; overflow-x:
 .admin .restrito h2 { font: 400 clamp(1.8rem, 7vw, 2.4rem)/1.1 var(--titulo); margin: 0 0 0.5rem; }
   .caixa-teste { display: flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; }
 tr.conta-teste td { opacity: 0.7; }
+.selo-pro { display: inline-block; padding: 0.05rem 0.5rem; border-radius: 999px; font-weight: 700;
+  background: #f5c542; color: #2a2100; }
 .marcar-teste { min-height: 2.75rem; }
 .admin .grafico-reservas, .admin .grafico-eixo { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 2px; }
 .admin .grafico-reservas { height: 8rem; margin: 1.4rem 0 0; border-bottom: 1px solid var(--filete); }

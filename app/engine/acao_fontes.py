@@ -478,9 +478,23 @@ def _connect_clues(world: dict, sheet: dict) -> list[str]:
     return ["Ainda não há duas pistas da mesma pessoa para ligar."]
 
 
-def _activate_rage(world: dict) -> list[str]:
+def usos_de_furia(nivel: int) -> int:
+    """Usos de Fúria por descanso longo (SRD 5.2): 2 no 1, 3 no 3, 4 no 6, 5 no 12, 6 no 17."""
+    return 2 + sum(1 for marca in (3, 6, 12, 17) if int(nivel or 1) >= marca)
+
+
+def furias_restantes(world: dict, sheet: dict) -> int:
+    return usos.restantes(world, sheet, "hab:furia", usos_de_furia(int(sheet.get("nivel") or 1)), "descanso_longo")
+
+
+def _activate_rage(world: dict, sheet: dict) -> list[str]:
+    usos.gastar(world, sheet, "hab:furia", usos_de_furia(int(sheet.get("nivel") or 1)), "descanso_longo")
     world["furiaAtiva"] = True
-    return ["🔥 Fúria ativada: resistência a dano físico e bônus no corpo a corpo."]
+    resta = furias_restantes(world, sheet)
+    return [f"🔥 Fúria ativada: resistência a dano físico e bônus no corpo a corpo. Usos restantes: {resta}."]
+
+
+FURIA_ESGOTADA = "Fúria: os usos acabaram; voltam no descanso longo (o curto devolve 1)."
 
 
 def _second_wind(world: dict, sheet: dict, seed: str) -> list[str]:
@@ -534,9 +548,11 @@ def _use_ability(ability: dict, world: dict, sheet: dict, intent: dict, action: 
     if ability_id == "furia" and sheet.get("classeId") == "furioso":
         if world.get("furiaAtiva"):
             return ["Fúria já está ativa."], wants_attack
+        if furias_restantes(world, sheet) <= 0:
+            return [FURIA_ESGOTADA], wants_attack
         if not turno.gastar(world, "bonus", "Fúria"):
             return ["Fúria: " + turno.recusa(world, "bonus")], wants_attack
-        return _activate_rage(world), wants_attack
+        return _activate_rage(world, sheet), wants_attack
 
     if ability_id == "retomar_folego" and sheet.get("classeId") == "espadachim":
         if world.get("retomarFolegoUsado"):
