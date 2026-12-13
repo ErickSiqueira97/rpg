@@ -126,3 +126,53 @@ async def test_limite_vale_pela_rota_sse_do_navegador(tmp_path):
                                                  json={"texto": ACOES[1], "idTurno": "b"}))
         assert barrado.get("cota") and barrado["cota"][0]["codigo"] == "limite_ia", barrado
         assert len(roteiro.chamadas) == chamadas
+
+
+# --- Pro: limite próprio (NARRADOR_TURNOS_IA_DIA_PRO, padrão 0 = sem teto) ---------------------------
+
+class _StoreFalso:
+    def eh_conta_teste(self, user_id):
+        return False
+
+
+def _usuario(plan="trial", pro_ate=0, trial_ends_at=0):
+    from types import SimpleNamespace
+
+    return SimpleNamespace(id="u1", username="bia", plan=plan, pro_ate=pro_ate, trial_ends_at=trial_ends_at)
+
+
+def test_pro_padrao_sem_teto_e_variavel():
+    assert Settings().narrador_turnos_ia_dia_pro == 0
+    assert load_settings({"NARRADOR_TURNOS_IA_DIA_PRO": "200"}).narrador_turnos_ia_dia_pro == 200
+
+
+@pytest.mark.parametrize("usuario", [_usuario(plan="paid"), _usuario(plan="free", pro_ate=2_000)],
+                         ids=["plano-paid-gravado", "pro-comprado-pro_ate"])
+def test_pro_ativo_fica_sem_limite(usuario):
+    from app.limite_ia import limite_do_jogador
+
+    settings = Settings(narrador_turnos_ia_dia=40)
+    assert limite_do_jogador(_StoreFalso(), settings, usuario, now=1_000) is None
+    com_teto = Settings(narrador_turnos_ia_dia=40, narrador_turnos_ia_dia_pro=150)
+    assert limite_do_jogador(_StoreFalso(), com_teto, usuario, now=1_000) == 150
+
+
+def test_pro_vencido_e_gratis_voltam_ao_limite_geral():
+    from app.limite_ia import limite_do_jogador
+
+    settings = Settings(narrador_turnos_ia_dia=40)
+    assert limite_do_jogador(_StoreFalso(), settings, _usuario(plan="free", pro_ate=500), now=1_000) == 40
+    assert limite_do_jogador(_StoreFalso(), settings, _usuario(plan="trial", trial_ends_at=5_000), now=1_000) == 40
+
+
+@pytest.mark.asyncio
+async def test_conta_pro_passa_do_limite_geral(tmp_path):
+    async with _mesa(tmp_path, _gateway(Roteiro(json_texto=CENA)), narrador_turnos_ia_dia=1) as (app, client, headers, sid):
+        store = app.state.store
+        store.set_plan(store.user_by_username("lia").id, "paid")
+        await client.post(f"/api/sagas/{sid}/turnos", headers=headers, json={"abertura": True})
+        for texto in ACOES[:3]:
+            r = await _jogar(client, headers, sid, texto)
+            assert r.status_code == 200, r.text[:300]
+        eu = (await client.get("/api/eu", headers=headers)).json()
+        assert eu.get("turnosIaLimite", "faltou") is None
