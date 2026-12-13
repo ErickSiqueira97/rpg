@@ -324,3 +324,7 @@
 .gravura .rk-linha-voce .rk-linha-botao:hover { background: color-mix(in srgb, var(--carmim) 12%, var(--papel)); }
 .gravura .rk-opcao:disabled { opacity: 1; }
 .gravura .rk-amizade > button, .gravura .rk-vitrine-abrir, .gravura .rk-vitrine-salvar { margin: 0; }
+@media (max-width: 63.99rem) {
+  /* No celular o emblema aparece uma vez só, no cartão da liga: o título e a Minha posição ficam sem ele. */
+  .rk-marca, .rk-minha-topo .rk-emblema-medio { display: none; }
+}
