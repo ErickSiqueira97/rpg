@@ -181,6 +181,7 @@ Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de re
 - [x] Fase 0: o narrador lê a narração em voz alta com a voz do aparelho (Web Speech API), grátis e sem cota. Botão de alto-falante no cabeçalho da missão, faixa com Pausar/Continuar e Parar, voz pt-BR, velocidade e tom no painel Aparência e salvos na conta (`voz` em `/api/eu/preferencias`). Lê só a prosa, frase a frase conforme o streaming chega; se o texto final mudar, retoma da frase que mudou; para ao mandar outra ação ou sair da missão; sem voz pt-BR, avisa e segue em texto. `static/voz.js` fora da primeira tela — PR #174.
 - [ ] Fase 1: comando de voz (o jogador fala a ação; o texto cai no campo editável e nunca é enviado sozinho).
 - [ ] Fase 2: sons do jogo (dado, combate e ambiente por mundo), gerados no aparelho e desligados por padrão.
+- [x] Fase 3, teste: três vozes do servidor para comparar nos ajustes (Microsoft Edge via edge-tts, Kokoro e Piper rodando no servidor), com cache, limite diário por jogador, modelos baixados uma vez para o volume e queda para a voz do aparelho — PR #178.
 - [ ] Fase 3: a voz oficial do jogo no servidor (Google Cloud TTS dentro da cota grátis, com teto duro e queda para a voz do aparelho).
 - [ ] Fase 4: a voz do Mestre Brejo (clipes fixos) e o overlay de live sem rosto.
 - [ ] Voz na campanha em grupo (fica fora da Fase 0: a mesa em grupo não usa streaming).
