@@ -50,7 +50,7 @@ const faltam = (n) => (n === 1 ? "falta 1 Fragmento" : "faltam " + n + " Fragmen
 
 function carregarCss() {
   if (document.querySelector('link[data-rankings]')) return;
-  const link = el("link", { rel: "stylesheet", href: "/static/rankings.css?v=2" });
+  const link = el("link", { rel: "stylesheet", href: "/static/rankings.css?v=3" });
   link.dataset.rankings = "";
   document.head.append(link);
 }
@@ -120,31 +120,56 @@ function cabecalho(temporada) {
   ]);
 }
 
+function premioTexto(r) {
+  // Curto, para caber no cartão: o título tem o nome da própria liga.
+  if (!r) return "";
+  if (r.banner) return "Prêmio: banner " + r.banner;
+  if (r.titulo && r.moldura) return "Prêmio: título e " + r.moldura;
+  if (r.titulo) return "Prêmio: o título da liga";
+  return "";
+}
+
+function assentosDoTrono(c) {
+  // 10 assentos em arco (2 fileiras de 5): ocupado = a inicial do jogador num círculo dourado; vazio = o trono apagado.
+  const ol = el("ol", { className: "rk-assentos", ariaLabel: "As 10 cadeiras do Trono Vazio: " + c.jogadores + " ocupadas" });
+  for (let i = 0; i < c.vagas; i++) {
+    const dono = (c.nomes || [])[i];
+    const li = el("li", { className: "rk-assento" + (dono ? " rk-assento-ocupado" : ""), dataset: { i: String(i % 5) } });
+    if (dono) {
+      const b = el("button", { type: "button", className: "rk-assento-botao", ariaLabel: (i + 1) + "ª cadeira: " + dono.usuario + ". Ver perfil",
+        title: dono.usuario, textContent: (dono.usuario || "?").slice(0, 1).toUpperCase() });
+      b.addEventListener("click", () => abrirPerfil(dono.usuario));
+      li.append(b);
+    } else {
+      li.append(emblema("trono", "pequeno", "rk-assento-vazio"));
+    }
+    ol.append(li);
+  }
+  return ol;
+}
+
 function cartaoLiga(c) {
   const ehTrono = c.id === "trono";
   const art = el("article", { className: "rk-liga-carta" + (ehTrono ? " rk-liga-trono" : ""), dataset: { liga: c.id } });
-  art.append(el("div", { className: "rk-liga-emblema" }, [emblema(c.id, "grande", "rk-emblema-grande")]));
-  art.append(el("h3", { textContent: c.nome }));
-  const linhas = [];
-  if (c.divisoes.length) linhas.push(c.divisoes.join(", ") + " · " + plural(c.fragmentosPorDivisao, "Fragmento", "Fragmentos") + " por divisão");
-  else if (c.id === "lendas") linhas.push("Sem divisão: conta o total de Fragmentos");
-  else linhas.push("As 10 maiores posições da Lendas Vivas");
-  linhas.push(ehTrono ? c.jogadores + " de " + c.vagas + " cadeiras ocupadas" : plural(c.jogadores, "jogador", "jogadores") + " nesta liga");
-  linhas.forEach((t) => art.append(el("p", { className: "rk-liga-linha", textContent: t })));
-  const selos = el("div", { className: "rk-liga-selos" });
-  if (c.voceEsta) selos.append(el("span", { className: "rk-selo rk-selo-voce", textContent: "Você está aqui" }));
-  if (c.derrotaNaoTira) selos.append(el("span", { className: "rk-selo", textContent: "Derrota não tira Fragmento" }));
-  if (selos.childNodes.length) art.append(selos);
-  if (ehTrono) {
-    const cadeiras = el("ol", { className: "rk-cadeiras", ariaLabel: "As 10 cadeiras do Trono Vazio" });
-    for (let i = 0; i < c.vagas; i++) {
-      const dono = (c.nomes || [])[i];
-      cadeiras.append(el("li", { className: dono ? "rk-cadeira" : "rk-cadeira rk-cadeira-vazia" }, [
-        trono(), el("span", { textContent: dono ? dono.usuario : "vazia" }),
-      ]));
-    }
-    art.append(cadeiras);
+  if (c.voceEsta) art.dataset.atual = "";
+  const texto = el("div", { className: "rk-liga-texto" }, [el("h3", { textContent: c.nome })]);
+  const regra = c.divisoes.length ? plural(c.fragmentosPorDivisao, "Fragmento", "Fragmentos") + " por divisão"
+    : c.id === "lendas" ? "Sem divisão: conta o total" : "Os 10 primeiros das Lendas Vivas";
+  texto.append(el("p", { className: "rk-liga-linha", textContent: regra }));
+  const meu = estado.eu && estado.eu.liga;
+  if (c.voceEsta && meu && !ehTrono) {
+    texto.append(pips(meu, { animar: true }));
+    if (meu.faltam != null && meu.proximaPosicao) texto.append(el("p", { className: "rk-liga-falta", textContent: (meu.faltam === 1 ? "falta 1" : "faltam " + meu.faltam) + " para " + meu.proximaPosicao }));
+  } else {
+    texto.append(el("p", { className: "rk-liga-linha", textContent: ehTrono ? c.jogadores + " de " + c.vagas + " cadeiras ocupadas"
+      : plural(c.jogadores, "jogador", "jogadores") + " nesta liga" }));
   }
+  const premio = premioTexto(c.recompensa);
+  if (premio) texto.append(el("p", { className: "rk-liga-premio", textContent: premio }));
+  if (c.derrotaNaoTira) texto.append(el("p", { className: "rk-liga-nota", textContent: "Derrota não tira Fragmento" }));
+  art.append(el("div", { className: "rk-liga-cabeca" }, [el("div", { className: "rk-liga-emblema" }, [emblema(c.id, "grande", "rk-emblema-grande")]), texto]));
+  if (c.voceEsta) art.append(el("span", { className: "rk-fita-voce", textContent: "Você está aqui" }));
+  if (ehTrono) art.append(assentosDoTrono(c));
   return art;
 }
 
@@ -159,17 +184,46 @@ function carrosselLigas(host, ligas) {
 }
 
 // ------------------------------------------------------------------ Minha posição
-function barraFragmentos(liga) {
+// Pips de Fragmento: um segmento por Fragmento da divisão, dourados quando cheios, com "1/2" ao lado.
+// Microanimação: se o servidor mandar mais Fragmentos na mesma divisão do que da última vez (guardado no
+// aparelho), os pips novos acendem. Só anima; o número é sempre o do servidor.
+export function pipsNovos(antes, agora) {
+  if (!antes || !agora || antes.chave !== agora.chave || agora.fragmentos <= antes.fragmentos) return [];
+  const novos = [];
+  for (let i = Math.max(0, antes.fragmentos); i < agora.fragmentos; i++) novos.push(i);
+  return novos;
+}
+
+function lembrarFragmentos(liga) {
+  const temporada = estado.info && estado.info.temporada ? estado.info.temporada.id : "";
+  const agora = { chave: liga.liga + ":" + liga.divisao, fragmentos: liga.fragmentos };
+  let antes = null;
+  try {
+    antes = JSON.parse(localStorage.getItem("rkFragmentos:" + temporada) || "null");
+    localStorage.setItem("rkFragmentos:" + temporada, JSON.stringify(agora));
+  } catch (e) { /* sem armazenamento: sem animação */ }
+  return pipsNovos(antes, agora);
+}
+
+function pips(liga, opcoes) {
   const total = liga.fragmentosPorDivisao || 0;
-  const barra = el("div", { className: "rk-barra", role: "img",
-    ariaLabel: total ? liga.fragmentos + " de " + total + " Fragmentos na divisão" : liga.fragmentos + " Fragmentos de Lenda" });
-  if (total) {
-    for (let i = 0; i < total; i++) barra.append(el("span", { className: "rk-barra-gomo" + (i < liga.fragmentos ? " rk-barra-cheio" : "") }));
-  } else {
-    barra.classList.add("rk-barra-lenda");
-    barra.append(lasca(8, { classe: "rk-lasca-acesa" }), el("strong", { textContent: String(liga.fragmentos) }));
+  const caixa = el("div", { className: "rk-pips" + (total ? "" : " rk-pips-lenda") });
+  if (!total) {
+    caixa.append(lasca(8, { classe: "rk-lasca-acesa" }), el("strong", { className: "rk-pips-conta", textContent: String(liga.fragmentos) }),
+      el("span", { className: "rk-pips-rotulo", textContent: liga.fragmentos === 1 ? "Fragmento" : "Fragmentos" }));
+    return caixa;
   }
-  return barra;
+  const novos = opcoes && opcoes.animar ? lembrarFragmentos(liga) : [];
+  const trilho = el("div", { className: "rk-pips-trilho", role: "img", ariaLabel: liga.fragmentos + " de " + total + " Fragmentos na divisão" });
+  for (let i = 0; i < total; i++) {
+    trilho.append(el("span", { className: "rk-pip" + (i < liga.fragmentos ? " rk-pip-cheio" : "") + (novos.includes(i) ? " rk-pip-novo" : "") }));
+  }
+  caixa.append(trilho, el("strong", { className: "rk-pips-conta", ariaHidden: "true", textContent: liga.fragmentos + "/" + total }));
+  return caixa;
+}
+
+function barraFragmentos(liga) {
+  return pips(liga, {});
 }
 
 function ultimasLascas(ultimas) {
@@ -192,7 +246,7 @@ export function minhaPosicao(eu) {
     return caixa;
   }
   const geral = eu.posicoes && eu.posicoes.liga;
-  const quantoFalta = liga.faltam == null ? "Lendas Vivas: conta o total" : faltam(liga.faltam);
+  const quantoFalta = liga.faltam == null ? "Lendas Vivas: conta o total" : faltam(liga.faltam) + (liga.proximaPosicao ? " para " + liga.proximaPosicao : "");
   caixa.append(
     el("div", { className: "rk-minha-topo" }, [
       emblema(liga.trono ? "trono" : liga.liga, "pequeno", "rk-emblema-medio"),

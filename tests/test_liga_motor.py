@@ -116,3 +116,9 @@ def test_aplicar_nao_muda_o_estado_recebido_e_recusa_resultado_estranho():
     assert e == m.novo_estado()
     with pytest.raises(ValueError):
         m.aplicar(e, "empate", T)
+
+
+def test_proxima_posicao_sobe_divisao_depois_liga_e_some_nas_lendas():
+    assert m.proxima_posicao({"liga": m.RECRUTA, "divisao": 0}) == m.nome_da_posicao({"liga": m.RECRUTA, "divisao": 1})
+    assert m.proxima_posicao({"liga": 2, "divisao": 2}) == m.nome_da_posicao({"liga": 3, "divisao": 0})
+    assert m.proxima_posicao({"liga": m.LENDAS, "divisao": 0}) is None

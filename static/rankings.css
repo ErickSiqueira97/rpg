@@ -32,27 +32,93 @@
 .rk-temporada h2 { font: 400 var(--fs-2xl, 1.5rem)/1.1 var(--titulo); }
 .rk-temporada-nota { margin: 0.1rem 0 0; color: var(--tinta-suave); font: italic var(--fs-base)/1.3 var(--titulo-italico); }
 
-/* ---------- carrossel das ligas */
+/* ---------- carrossel das ligas (Rankings com cara de jogo, Fase 2) */
 .rk-ligas { min-width: 0; }
 .rk-liga-carta {
-  display: grid; justify-items: center; align-content: center; gap: 0.35rem; height: 100%; padding: var(--espaco); text-align: center;
-  border: 1px solid var(--filete); border-radius: var(--cartao-raio); background: var(--papel); box-shadow: var(--sombra-cartao);
+  position: relative; display: grid; align-content: center; gap: 0.5rem; width: 100%; min-height: 11.25rem; max-height: 13.75rem;
+  padding: 0.75rem 0.85rem; border: 1px solid var(--filete); border-radius: var(--cartao-raio); overflow: hidden;
+  background: radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--liga-cor, var(--ouro)) 16%, transparent), transparent 60%), var(--papel);
+  box-shadow: var(--sombra-cartao);
 }
-.rk-liga-carta h3 { font: 400 var(--fs-xl)/1.15 var(--titulo); }
-.rk-liga-linha { margin: 0; color: var(--tinta-suave); font-size: var(--fs-sm); }
-.rk-liga-trono { border-color: var(--ouro); }
-.rk-liga-selos { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem; }
+.rk-liga-carta[data-liga="recruta"] { --liga-cor: #a86a3a; }
+.rk-liga-carta[data-liga="andarilho"] { --liga-cor: #9fb1c4; }
+.rk-liga-carta[data-liga="guardiao"] { --liga-cor: #e0a83a; }
+.rk-liga-carta[data-liga="veterano"] { --liga-cor: #6cb6f0; }
+.rk-liga-carta[data-liga="mestre"] { --liga-cor: #9a5cf0; }
+.rk-liga-carta[data-liga="lendas"] { --liga-cor: #7a3cd8; }
+.rk-liga-carta[data-liga="trono"] { --liga-cor: #e8b64a; }
+/* A liga em que você está: borda dourada e brilho. */
+.rk-liga-carta[data-atual] { border: 2px solid #e8a81c; box-shadow: 0 0 0 3px color-mix(in srgb, #e8a81c 28%, transparent), 0 0 1.4rem color-mix(in srgb, #ffd76a 35%, transparent), var(--sombra-cartao); }
+.rk-liga-cabeca { display: grid; grid-template-columns: 6rem minmax(0, 1fr); align-items: center; gap: 0.75rem; }
+.rk-liga-emblema { display: grid; place-items: center; }
+.rk-liga-texto { display: grid; gap: 0.2rem; min-width: 0; text-align: left; }
+.rk-liga-carta h3 { margin: 0; font: 400 var(--fs-xl)/1.1 var(--titulo); overflow-wrap: anywhere; }
+.rk-liga-linha, .rk-liga-premio, .rk-liga-nota, .rk-liga-falta { margin: 0; font-size: var(--fs-sm); line-height: 1.25; }
+.rk-liga-linha { color: var(--tinta-suave); }
+.rk-liga-falta { font-weight: 600; color: var(--tinta); }
+.rk-liga-premio { color: var(--ouro-texto); font-style: italic; }
+.rk-liga-nota { color: var(--tinta-suave); font-size: var(--fs-xs); }
+.rk-fita-voce {
+  position: absolute; top: 0; right: 0; padding: 0.15rem 0.6rem; border-bottom-left-radius: var(--cartao-raio);
+  background: linear-gradient(180deg, #ffd76a, #e8a81c); color: #2b1d12; font: 600 var(--fs-xs)/1.4 var(--texto);
+}
 .rk-selo {
   display: inline-flex; align-items: center; min-height: 1.6rem; padding: 0.1rem 0.6rem; border: 1px solid var(--filete);
   border-radius: 999px; font-size: var(--fs-xs); color: var(--tinta);
 }
-.rk-selo-voce { border-color: var(--carmim); background: var(--carmim); color: var(--carmim-tinta); }
-.rk-cadeiras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.3rem; width: 100%; margin: 0.25rem 0 0; padding: 0; list-style: none; }
-.rk-cadeira { display: flex; align-items: center; gap: 0.35rem; min-width: 0; font-size: var(--fs-sm); text-align: left; }
-.rk-cadeira span { overflow-wrap: anywhere; }
-.rk-cadeira .rk-trono { stroke: var(--ouro-texto); }
-.rk-cadeira-vazia { color: var(--sepia-claro); font-style: italic; }
-.rk-cadeira-vazia .rk-trono { stroke: var(--sepia-claro); stroke-dasharray: 2 2; }
+
+/* Trono Vazio: 10 assentos em arco, 2 fileiras de 5. */
+.rk-assentos { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.15rem 0.35rem; margin: 0; padding: 0 0.25rem; list-style: none; }
+.rk-assento { display: grid; place-items: center; height: 2.1rem; }
+.rk-assento[data-i="0"], .rk-assento[data-i="4"] { transform: translateY(0.5rem); }
+.rk-assento[data-i="1"], .rk-assento[data-i="3"] { transform: translateY(0.18rem); }
+.rk-assento-vazio { width: 2rem; height: 2rem; filter: grayscale(1) brightness(0.55); opacity: 0.35; }
+.gravura .rk-assento-botao {
+  display: grid; place-items: center; width: 1.9rem; height: 1.9rem; min-height: 0; margin: 0; padding: 0; border-radius: 50%;
+  border: 2px solid #e8a81c; background: radial-gradient(circle at 35% 30%, #ffd76a, #b07a10); color: #2b1d12;
+  font: 700 var(--fs-base)/1 var(--texto); letter-spacing: 0; box-shadow: 0 0 0.6rem color-mix(in srgb, #ffd76a 45%, transparent);
+}
+
+/* Pips de Fragmento: grandes, dourados com brilho, "1/2" legível. Contraste firme nos dois temas. */
+.rk-pips { display: flex; align-items: center; gap: 0.5rem; }
+.rk-pips-trilho { display: flex; flex: 1; gap: 4px; min-width: 0; }
+.rk-pip {
+  flex: 1; height: 0.85rem; border-radius: 3px; transform: skewX(-16deg);
+  border: 1.5px solid color-mix(in srgb, var(--tinta) 55%, var(--papel)); background: color-mix(in srgb, var(--tinta) 10%, var(--papel));
+}
+.rk-pip-cheio {
+  border-color: #b07a10; background: linear-gradient(180deg, #fff1b8 0%, #ffd76a 35%, #e8a81c 70%, #b07a10 100%);
+  box-shadow: 0 0 0.45rem color-mix(in srgb, #ffd76a 55%, transparent);
+}
+.rk-pip-novo { animation: rk-pip-acende 0.7s ease-out both; }
+@keyframes rk-pip-acende {
+  0% { transform: skewX(-16deg) scaleY(0.3); filter: brightness(2.2); }
+  60% { transform: skewX(-16deg) scaleY(1.25); filter: brightness(1.6); }
+  100% { transform: skewX(-16deg) scaleY(1); filter: none; }
+}
+.rk-pips-conta { flex: none; font: 700 var(--fs-md)/1 var(--texto); font-variant-numeric: lining-nums tabular-nums; color: var(--tinta); }
+.rk-pips-lenda { gap: 0.35rem; }
+.rk-pips-lenda .rk-lasca { width: 1.6rem; height: 1.6rem; }
+.rk-pips-lenda .rk-pips-conta { font-size: var(--fs-xl); }
+.rk-pips-rotulo { font-size: var(--fs-sm); color: var(--tinta-suave); }
+
+/* Carrossel das ligas: setas sempre visíveis dos dois lados, 7 pontos, vizinhos menores e sem texto à mostra. */
+#lobby .rk-ligas .carrossel { margin: 0.25rem 0 0.5rem; }
+#lobby .rk-ligas .carrossel-item { align-items: center; }
+#lobby .rk-ligas .carrossel:not([data-grade]) .carrossel-trilho { padding-inline: 7%; }
+.rk-liga-trono { gap: 0.25rem; }
+.rk-liga-trono .rk-liga-cabeca { grid-template-columns: 4.5rem minmax(0, 1fr); }
+.rk-liga-trono .rk-emblema-grande { width: 4.5rem; height: 4.5rem; }
+#lobby .rk-ligas .carrossel:not([data-grade]) .carrossel-item:not([data-atual]) { transform: scale(0.9); opacity: 0.5; }
+#lobby .rk-ligas .carrossel:not([data-grade]) .carrossel-item:not([data-atual]) :is(.rk-liga-texto, .rk-assentos, .rk-fita-voce) { visibility: hidden; }
+#lobby .rk-ligas .carrossel[data-muitos] .carrossel-bolinhas { display: flex; }
+#lobby .rk-ligas .carrossel[data-muitos] .carrossel-contador { display: none; }
+#lobby .rk-ligas .carrossel-seta:disabled { opacity: 0.35; pointer-events: none; }
+@media (max-width: 47.99rem) {
+  #lobby .rk-ligas .carrossel-bolinhas { flex-wrap: nowrap; padding-inline: calc(var(--toque) + 0.25rem); }
+  #lobby .rk-ligas .carrossel-bolinha { width: 2rem; }
+}
+@media (prefers-reduced-motion: reduce) { .rk-pip-novo { animation: none; } }
 
 /* ---------- Minha posição */
 .rk-minha {
@@ -63,18 +129,14 @@
 .rk-minha-topo h3 { font: 400 var(--fs-xl)/1.15 var(--titulo); }
 .rk-minha-rotulo { margin: 0; color: var(--tinta-suave); font: italic var(--fs-sm)/1.2 var(--titulo-italico); }
 .rk-minha-faltam, .rk-minha-nota, .rk-minha-vazio { margin: 0; font-size: var(--fs-sm); color: var(--tinta-suave); }
-.rk-barra { display: flex; gap: 3px; height: 0.7rem; }
-.rk-barra-gomo { flex: 1; border: 1px solid var(--filete); background: color-mix(in srgb, var(--tinta) 6%, var(--papel)); transform: skewX(-18deg); }
-.rk-barra-cheio { border-color: var(--ouro-texto); background: var(--ouro); }
-.rk-barra-lenda { height: auto; align-items: center; gap: 0.4rem; font: 400 var(--fs-xl)/1 var(--titulo); }
 .rk-minha-numeros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--espaco-grupo); margin: 0; }
 .rk-minha-numeros > div { min-width: 0; }
 .rk-minha-numeros dt { color: var(--tinta-suave); font-size: var(--fs-xs); }
 .rk-minha-numeros dd { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; margin: 0; font: 400 var(--fs-lg)/1.2 var(--titulo); }
 .rk-minha-numeros dd small { flex-basis: 100%; font: var(--fs-xs)/1.2 var(--texto); color: var(--tinta-suave); }
 .rk-escudos { display: inline-flex; gap: 2px; }
-.rk-escudo { width: 1.25rem; height: 1.25rem; fill: none; stroke: var(--sepia-claro); stroke-width: 1.6; stroke-linejoin: round; }
-.rk-escudo-cheio { fill: color-mix(in srgb, var(--ouro) 55%, var(--papel)); stroke: var(--ouro-texto); }
+.rk-escudo { width: 1.25rem; height: 1.25rem; stroke-width: 1.8; fill: none; stroke: var(--sepia-claro); stroke-width: 1.6; stroke-linejoin: round; }
+.rk-escudo-cheio { fill: #e8a81c; stroke: #8a5a08; }
 .rk-ultimas { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
 .rk-ultimas .rk-lasca { width: 1.6rem; height: 1.6rem; }
 .rk-ultimas-vazio { font-size: var(--fs-sm); color: var(--tinta-suave); }
@@ -164,7 +226,7 @@
 .rk-perfil-secao { display: grid; gap: 0.45rem; margin-top: var(--espaco); padding-top: var(--espaco); border-top: 1px solid color-mix(in srgb, var(--filete) 50%, transparent); }
 .rk-perfil-secao h3 { font: 400 var(--fs-lg)/1.15 var(--titulo); margin: 0; }
 .rk-perfil-liga { display: grid; gap: 0.35rem; justify-items: center; text-align: center; }
-.rk-perfil-liga .rk-barra { width: 100%; }
+.rk-perfil-liga .rk-pips { width: 100%; }
 .rk-perfil-liga-nome { margin: 0; font: 400 var(--fs-lg)/1.2 var(--titulo); }
 /* 5 placas: 3 em cima e 2 embaixo, simétricas, no celular; uma linha de 5 no computador. */
 .rk-placas { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--espaco-grupo); }
@@ -225,9 +287,20 @@
   .rk-area-lista { grid-column: 2; grid-row: 3; }
   #lobby .rk-ligas .carrossel[data-grade] .carrossel-trilho { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.6rem; }
   #lobby .rk-ligas .carrossel[data-grade] .carrossel-item:last-child { grid-column: span 2; }
-  .rk-ligas .rk-liga-carta { align-content: start; padding: 0.6rem 0.5rem; }
-  .rk-ligas .rk-liga-carta h3 { font-size: var(--fs-lg); }
-  .rk-ligas .rk-emblema-grande { width: 5rem; height: 5rem; }
+  #lobby .rk-ligas .carrossel[data-grade] .carrossel-item { align-items: stretch; }
+  #lobby .rk-ligas .carrossel[data-grade] .rk-liga-carta { height: 100%; }
+  /* Fileira de 7: cartões em pé, da mesma altura e baixos (emblema em cima, texto embaixo). */
+  .rk-ligas .rk-liga-carta { align-content: start; min-height: 0; max-height: none; padding: 0.6rem 0.5rem 0.6rem; }
+  .rk-ligas { margin-bottom: 0.5rem; }
+  .rk-ligas .rk-liga-cabeca { grid-template-columns: 1fr; justify-items: center; gap: 0.35rem; }
+  .rk-ligas .rk-liga-texto { text-align: center; justify-items: center; }
+  .rk-ligas .rk-liga-texto .rk-pips { width: 100%; }
+  .rk-ligas .rk-liga-carta h3 { font-size: var(--fs-md); }
+  /* "Faltam X" já está em Minha posição, logo abaixo: aqui sairia repetido e deixaria a fileira alta. */
+  .rk-ligas .rk-liga-falta { display: none; }
+  .rk-ligas .rk-emblema-grande { width: 4.5rem; height: 4.5rem; }
+  .rk-ligas .rk-liga-trono .rk-liga-cabeca { grid-template-columns: 4.5rem minmax(0, 1fr); justify-items: stretch; }
+  .rk-ligas .rk-liga-trono .rk-liga-texto { text-align: left; justify-items: start; }
   .rk-ligas .rk-liga-linha { font-size: var(--fs-xs); }
   .rk-abas { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .rk-recortes { display: flex; flex-wrap: wrap; }

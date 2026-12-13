@@ -75,6 +75,17 @@ def nome_da_posicao(estado: dict[str, Any]) -> str:
     return f"{LIGAS[liga][1]} {DIVISOES[int(estado['divisao'])]}"
 
 
+def proxima_posicao(estado: dict[str, Any]) -> str | None:
+    """O nome do próximo degrau (a divisão de cima ou a liga seguinte). Na Lendas Vivas não há: None."""
+    liga = int(estado["liga"])
+    if liga >= LENDAS:
+        return None
+    divisao = int(estado["divisao"])
+    if divisao < len(DIVISOES) - 1:
+        return nome_da_posicao({"liga": liga, "divisao": divisao + 1})
+    return nome_da_posicao({"liga": liga + 1, "divisao": 0})
+
+
 def faltam(estado: dict[str, Any]) -> int | None:
     """Fragmentos que faltam para a próxima divisão (ou liga). Na Lendas Vivas não há próxima: None."""
     liga = int(estado["liga"])
