@@ -97,10 +97,10 @@ test("vozes: prefere pt-BR, aceita a salva pelo nome e nunca o português de Por
 });
 
 test("preferências: velocidade e tom dentro da faixa, desligada por padrão", () => {
-  const padrao = { ligada: false, voz: "", velocidade: 1, tom: 1, fonte: "navegador", vozServidor: "", vozFalas: "auto", dramatizar: true };
+  const padrao = { ligada: false, voz: "", velocidade: 1, tom: 1, fonte: "kokoro", vozServidor: "santa_narrador", vozFalas: "auto", dramatizar: true };
   assert.deepEqual(normalizarPrefs(undefined), padrao);
   assert.deepEqual(normalizarPrefs({ ligada: true, velocidade: 3, tom: 0 }), { ...padrao, ligada: true, velocidade: 1.3, tom: 0.5 });
-  assert.equal(normalizarPrefs({ fonte: "eleven" }).fonte, "navegador");
+  assert.equal(normalizarPrefs({ fonte: "eleven" }).fonte, "kokoro");
 });
 
 test("fila: fala frase a frase conforme o streaming chega, uma de cada vez e com os ajustes", () => {
@@ -354,4 +354,21 @@ test("pausa entre frases: a próxima só sai depois da espera da dramatização"
   assert.ok(esperas[0][0] >= 600);
   esperas[0][1]();
   assert.deepEqual(synth.faladas, ["A sombra se move…", "Silêncio."]);
+});
+
+test("abertura de suspense vira frase própria, e o ritmo não passa de +8%", () => {
+  assert.deepEqual(frasesParaFalar("De repente, a porta explode em pedaços!"), ["De repente,", "a porta explode em pedaços!"]);
+  const abertura = dramatizar("De repente,");
+  assert.ok(abertura.pausa >= 400 && abertura.velocidade < 1);
+  assert.ok(dramatizar("A porta explode em pedaços!").velocidade <= 1.08);
+});
+
+test("Kokoro e Piper: a dramatização não mexe no tom (soaria como fita acelerada)", async () => {
+  const tons = [];
+  const audio = new AudioFalso();
+  const servidor = { Utterance: FalaServidor, synth: criarServidorSynth({ buscar: async (f) => { tons.push(f.pitch); return "blob:" + f.text; }, audio }) };
+  const n = criarNarrador({ esperar: (ms, fn) => fn(), synth: null, Utterance: null, servidor, prefs: { ligada: true, fonte: "kokoro", vozServidor: "santa_narrador", tom: 0.9 } });
+  n.final("Corra! Quem está aí?");
+  await espera();
+  assert.ok(tons.length >= 1 && tons.every((t) => t === 0.9));
 });
