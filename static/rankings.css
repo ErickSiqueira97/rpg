@@ -231,6 +231,10 @@
 .rk-nome strong, .rk-nome small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.25; }
 .rk-nome strong { font-weight: 600; }
 .rk-nome small { color: var(--tinta-suave); font-size: var(--fs-xs); }
+.rk-nome-linha2 { display: flex; align-items: center; gap: 0.35rem; min-width: 0; }
+.rk-nome-linha2 small { min-width: 0; }
+/* Rank de Guilda num chip: nunca quebra sozinho na linha de baixo. */
+.rk-chip-guilda { flex: none; padding: 0 0.4rem; border-radius: 999px; border: 1px solid var(--filete); font-size: var(--fs-xs); line-height: 1.35; white-space: nowrap; color: var(--tinta); }
 .rk-valor { display: grid; justify-items: end; gap: 0.2rem; text-align: right; font-size: var(--fs-sm); line-height: 1.2; }
 .rk-valor-num { white-space: nowrap; font-weight: 600; }
 /* Chip da liga: emblema pequeno e o nome curto, numa linha só. */
@@ -343,7 +347,9 @@
 }
 .gravura .rk-opcao[aria-pressed="true"] { border: 2px solid var(--carmim); background: color-mix(in srgb, var(--carmim) 9%, var(--papel)); }
 .rk-opcao-nome { overflow-wrap: anywhere; line-height: 1.2; }
-.gravura .rk-opcao-bloqueada { cursor: default; border-style: dashed; background: color-mix(in srgb, var(--tinta) 7%, var(--papel)); color: var(--tinta-suave); }
+.rk-opcao-detalhe { font-size: var(--fs-xs); line-height: 1.3; color: var(--tinta); }
+.rk-vitrine-previa .rk-avatar, .rk-vitrine-previa .rk-banner, .rk-vitrine-previa .rk-perfil-titulo, .rk-vitrine-previa .rk-perfil-titulo2 { cursor: pointer; }
+.gravura .rk-opcao-bloqueada { cursor: help; border-style: dashed; background: color-mix(in srgb, var(--tinta) 7%, var(--papel)); color: var(--tinta-suave); }
 .rk-opcao-bloqueada .rk-opcao-nome { filter: blur(0.6px); opacity: 0.7; }
 .rk-opcao-selo {
   justify-self: start; padding: 0.05rem 0.45rem; border-radius: 999px; font-size: var(--fs-xs); line-height: 1.4; white-space: nowrap;

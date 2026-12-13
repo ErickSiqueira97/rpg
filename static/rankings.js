@@ -395,7 +395,10 @@ export function linha(ranking, l) {
   const pos = el("span", { className: "rk-pos" }, [el("span", { className: "rk-pos-num", textContent: String(l.posicao) }), variacao(l)]);
   const nome = el("span", { className: "rk-nome" }, [
     el("strong", { textContent: l.voce ? l.usuario + " (você)" : l.usuario }),
-    l.heroi ? el("small", { textContent: l.heroi + (l.rankGuilda ? " · rank " + l.rankGuilda : "") }) : null,
+    l.heroi || l.rankGuilda ? el("span", { className: "rk-nome-linha2" }, [
+      l.heroi ? el("small", { textContent: l.heroi }) : null,
+      l.rankGuilda ? el("span", { className: "rk-chip-guilda", dataset: { rank: l.rankGuilda }, textContent: "Rank " + l.rankGuilda }) : null,
+    ]) : null,
   ]);
   const valor = el("span", { className: "rk-valor" }, ranking === "liga" ? [chipLiga(l)]
     : [el("span", { className: "rk-valor-num", textContent: valorDaLinha(ranking, l) }), chipLiga(l)]);
@@ -706,11 +709,17 @@ function opcaoBotao(o, selecionado, aoTocar) {
     dataset: { id: o.id } });
   if (o.possui === false) {
     // Bloqueada: o nome e um selo curto ("3/10", "Liga Guardião"); a condição inteira fica no title e no leitor de tela.
-    b.disabled = true;
+    // Tocar mostra a condição inteira embaixo do selo (e esconde de novo); a peça continua sem poder ser escolhida.
+    b.setAttribute("aria-disabled", "true");
+    b.setAttribute("aria-expanded", "false");
     b.title = o.condicao || "";
+    const detalhe = el("span", { className: "rk-opcao-detalhe", textContent: o.condicao || "", hidden: true });
     b.append(el("span", { className: "rk-opcao-nome", textContent: o.nome }),
-      el("span", { className: "rk-opcao-selo", textContent: "🔒 " + (o.requisito || "Bloqueada") }),
-      el("span", { className: "visually-hidden", textContent: o.condicao || "" }));
+      el("span", { className: "rk-opcao-selo", textContent: "🔒 " + (o.requisito || "Bloqueada") }), detalhe);
+    b.addEventListener("click", () => {
+      detalhe.hidden = !detalhe.hidden;
+      b.setAttribute("aria-expanded", String(!detalhe.hidden));
+    });
   } else {
     b.append(el("span", { className: "rk-opcao-nome", textContent: o.nome }));
     b.addEventListener("click", aoTocar);
@@ -867,6 +876,21 @@ export async function abrirVitrine() {
   const areaPrevia = el("div", { className: "rk-vitrine-previa", ariaLive: "polite" });
   const erro = el("p", { className: "rk-vitrine-erro", role: "alert" });
   const desenharPrevia = () => areaPrevia.replaceChildren(previaVitrine(base, dados.opcoes, escolha, dados.atual.foto));
+  // Prévia tocável: o avatar abre a Foto de perfil, o banner abre Banner, os títulos abrem Título principal.
+  const secoes = {};
+  const abrirSecao = (chave) => {
+    const det = secoes[chave];
+    if (!det) return;
+    det.open = true;
+    det.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    det.querySelector("summary").focus({ preventScroll: true });
+  };
+  areaPrevia.addEventListener("click", (e) => {
+    const alvo = e.target.closest(".rk-avatar, .rk-banner, .rk-perfil-titulo, .rk-perfil-titulo2, .rk-perfil-usuario");
+    if (!alvo) return;
+    abrirSecao(alvo.classList.contains("rk-avatar") ? "foto" : alvo.classList.contains("rk-banner") ? "banner"
+      : alvo.classList.contains("rk-perfil-titulo2") ? "titulo2" : "titulo");
+  });
   // Cada encaixe é uma seção que abre e fecha com um toque; o resumo mostra o que está escolhido.
   const secaoVitrine = (titulo, resumo, corpo, aberta) => {
     const det = el("details", { className: "rk-vitrine-bloco", open: Boolean(aberta) });
@@ -880,6 +904,7 @@ export async function abrirVitrine() {
     desenharPrevia();
     if (estado.raiz && estado.dados) desenharLista().catch(() => {});
   }), true);
+  secoes.foto = foto.det;
   const blocos = ENCAIXES.map(([chave, campo, titulo, maximo]) => {
     const grade = el("div", { className: "rk-opcoes", role: "group", ariaLabel: titulo });
     let sec = null;
@@ -908,6 +933,7 @@ export async function abrirVitrine() {
     const sub = maximo > 1 ? " (até " + maximo + ")" : "";
     const corpo = (dados.opcoes[chave] || []).length ? grade : el("p", { className: "muted", textContent: "Nada aqui ainda." });
     sec = secaoVitrine(titulo + sub, "", corpo, false);
+    secoes[campo] = sec.det;
     desenhar();
     return sec.det;
   });

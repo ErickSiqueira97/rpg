@@ -149,6 +149,16 @@ for (const [w, h] of [[360, 640], [412, 892], [1280, 800]]) for (const tema of [
     `${tag}: Minha vitrine com a foto e 7 encaixes; bloqueados com selo curto e sem preço`);
   ok(vitrine.foto && vitrine.galeria >= 10, `${tag}: "Foto de perfil" é a primeira seção, aberta, com a galeria do jogo (${vitrine.galeria})`);
   await p.screenshot({ path: `${out}/vitrine-${tag}.png` });
+  const toques = await p.evaluate(() => {
+    const d = document.querySelector("dialog.rk-vitrine[open]");
+    const trava = d.querySelector(".rk-opcao-bloqueada");
+    trava.click();
+    const detalhe = !trava.querySelector(".rk-opcao-detalhe").hidden && trava.querySelector(".rk-opcao-detalhe").textContent.length > 3;
+    d.querySelector(".rk-vitrine-previa .rk-banner").click();
+    const banner = [...d.querySelectorAll("details.rk-vitrine-bloco")].find((x) => /Banner/.test(x.querySelector("summary").textContent));
+    return { detalhe, banner: !!banner && banner.open };
+  });
+  ok(toques.detalhe && toques.banner, `${tag}: tocar na peça bloqueada mostra a condição; tocar no banner da prévia abre a seção Banner`);
   // Envia uma foto: recorta no círculo e o servidor guarda; a prévia passa a mostrar a imagem enviada.
   const PNG_8X8 = "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGM4UaGBFTEMLQkAUtVaAV8W4QQAAAAASUVORK5CYII=";
   await p.setInputFiles("dialog.rk-vitrine[open] .rk-foto-enviar input", { name: "eu.png", mimeType: "image/png", buffer: Buffer.from(PNG_8X8, "base64") });
