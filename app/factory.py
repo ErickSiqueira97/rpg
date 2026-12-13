@@ -37,9 +37,13 @@ from app.plans import (
 from app.engine.rng import definir_segredo
 from app.gateway_pagamento import GatewayFalso
 from app.grupo import GrupoService
+from app.grupo import instalar_rota_ranqueado
 from app.grupo import instalar_rotas as instalar_rotas_grupo
 from app.amigos import AmigosService
 from app.amigos import instalar_rotas as instalar_rotas_amigos
+from app.liga import LigaService
+from app.rankings import RankingService
+from app.rankings import instalar_rotas as instalar_rotas_rankings
 from app.gateway_mercadopago import GatewayMercadoPago
 from app.pagamentos import reconciliar
 from app import metricas_narracao
@@ -249,6 +253,12 @@ def create_app(
     # Amigos (app/amigos.py): pedidos, bloqueio e status pela presença; o saguão é a mesa em lobby do grupo.
     app.state.amigos = AmigosService(store, presenca, app.state.grupos, clock)
     instalar_rotas_amigos(app, app.state.amigos, authenticate=_user, error=_erro, read_body=_body)
+    # Painel de Rankings (Fase 0): Liga Ranqueada na mesa em grupo e os 6 rankings, só pela API.
+    app.state.liga = LigaService(store, settings, clock)
+    app.state.grupos.liga = app.state.liga
+    app.state.rankings = RankingService(store, app.state.liga, app.state.profiles, app.state.amigos, settings, clock)
+    instalar_rotas_rankings(app, app.state.rankings, authenticate=_user, error=_erro)
+    instalar_rota_ranqueado(app, app.state.grupos, authenticate=_user, error=_erro, read_body=_body)
     app.state.now = clock
     app.state.providers = providers
 
