@@ -27,6 +27,10 @@ ARQUIVO_VIA = {"culinaria": "via-culinaria-batalha"}
 
 # Glifo provisório de cada técnica sem gravura (nome em static/tecnicas.js, GLIFOS), pelo efeito.
 GLIFO_PROVISORIO = {
+    "trans_estilhaco_cristal": "cristal",
+    "rancor_mao_ressentimento": "mao_sombra",
+    "fe_lanca_aurora": "aurora",
+    "fe_sol_julgador": "sol_julgador",
     "folego_lamina_vento": "vento",
     "folego_selo_fogo": "selo_fogo",
     "folego_respiracao_calma": "respiro",
@@ -115,6 +119,8 @@ def gerar() -> dict:
 
 
 ASSUNTO_GLIFO = {
+    "cristal": "estilhaço de cristal", "mao_sombra": "mão de sombra apertando", "aurora": "sol nascendo no horizonte",
+    "sol_julgador": "sol com a cruz do juízo",
     "vento": "lufada cortante", "selo_fogo": "selo com chama", "respiro": "pulmões", "punho": "punho fechado",
     "impacto": "estrela de impacto", "bigorna": "bigorna (pele de ferro)", "gotas": "gotas de ácido", "estaca": "lança de pedra",
     "agulha": "agulha e linha", "mao_rancor": "mão espalmada com olho", "grito": "boca e ondas de som", "casca": "casca rachada",

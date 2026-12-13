@@ -41,9 +41,9 @@ MARCOS_CLASSE: dict[str, list[dict]] = {
     ],
     "furioso": [
         _m(5, "Instinto da Fera", "+2 em Percepção e Sobrevivência.", "pericia", 2, ("percepcao", "sobrevivencia")),
-        _m(9, "Couro Calejado", "+1 na CA.", "ca", 1),
+        _m(9, "Fúria Afiada", "+2 no dano de cada acerto com arma.", "dano_arma", 2),
         _m(11, "Fúria Que Resiste", "+1 nas salvaguardas de Força e Vigor.", "salvaguarda", 1, ("forca", "vigor")),
-        _m(14, "Braço Certeiro", "+1 nos ataques com arma.", "ataque", 1),
+        _m(14, "Golpe Esmagador Maior", "+2 no dano de cada acerto com arma.", "dano_arma", 2),
         _m(20, "Rugido Final", "Crítico com arma no 18, 19 ou 20.", "critico", 18),
     ],
     "punho_de_aura": [
@@ -61,7 +61,7 @@ MARCOS_CLASSE: dict[str, list[dict]] = {
         _m(20, "Silêncio Mortal", "Crítico com arma no 18, 19 ou 20.", "critico", 18),
     ],
     "cacador": [
-        _m(5, "Olho de Falcão", "Crítico com arma no 19 ou 20.", "critico", 19),
+        _m(5, "Mira Firme", "+2 no dano de cada acerto com arma.", "dano_arma", 2),
         _m(9, "Couro de Trilha", "+1 na CA.", "ca", 1),
         _m(11, "Pele Curtida", "+1 na CA.", "ca", 1),
         _m(14, "Rastro Frio", "+2 em Sobrevivência e Percepção.", "pericia", 2, ("sobrevivencia", "percepcao")),
@@ -69,9 +69,9 @@ MARCOS_CLASSE: dict[str, list[dict]] = {
     ],
     "sentinela": [
         _m(5, "Escudo Firme", "+1 na CA.", "ca", 1),
-        _m(9, "Muralha Viva", "+1 na CA.", "ca", 1),
+        _m(9, "Muralha Viva", "+2 em Atletismo e Percepção.", "pericia", 2, ("atletismo", "percepcao")),
         _m(11, "Vigília Atenta", "+2 em Atletismo e Intuição.", "pericia", 2, ("atletismo", "intuicao")),
-        _m(14, "Resposta Firme", "+1 nos ataques com arma.", "ataque", 1),
+        _m(14, "Resposta Firme", "+1 em todas as salvaguardas.", "salvaguarda", 1),
         _m(20, "Bastião", "+1 na CA.", "ca", 1),
     ],
     "exorcista": [
@@ -124,14 +124,14 @@ MARCOS_CLASSE: dict[str, list[dict]] = {
         _m(20, "Ovação", "+1 na CD das técnicas.", "cd_tecnica", 1),
     ],
     "cozinheiro_de_batalha": [
-        _m(5, "Avental Reforçado", "+1 na CA.", "ca", 1),
+        _m(5, "Tempero Certo", "+2 no dano de cada acerto com arma.", "dano_arma", 2),
         _m(9, "Panela Pesada", "+2 no dano de cada acerto com arma.", "dano_arma", 2),
         _m(11, "Avental de Couro Grosso", "+1 na CA.", "ca", 1),
         _m(14, "Faca Afiada", "+2 no dano de cada acerto com arma.", "dano_arma", 2),
         _m(20, "Chef de Guerra", "+1 nos ataques com arma.", "ataque", 1),
     ],
     "artifice": [
-        _m(5, "Ferramenta Ajustada", "+1 nos ataques com arma.", "ataque", 1),
+        _m(5, "Ferramenta Ajustada", "+2 no dano de cada acerto com arma.", "dano_arma", 2),
         _m(9, "Blindagem de Oficina", "+1 na CA.", "ca", 1),
         _m(11, "Placa Extra", "+1 na CA.", "ca", 1),
         _m(14, "Olho de Oficina", "+2 em Investigação e Arcano.", "pericia", 2, ("investigacao", "arcano")),
