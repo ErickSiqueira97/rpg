@@ -53,6 +53,10 @@ Alvo proporcional aos níveis que cada rank cobre (E 1–2, D 3–4, C 5–7, B 
 - [x] Técnicas dos círculos altos: 3, 4 e 5 em cada Via e na Energia (30 técnicas; o teto do jogo é o círculo 5, não o 9) — PR #67.
 - [x] Marcos de classe nos níveis 5 e 9 (30 marcos, efeito aplicado pelo motor) — PR #69.
 - [x] Marcos de classe nos níveis 11, 14 e 20 (45 marcos, efeito aplicado pelo motor) — PR #80.
+- [ ] Balanceamento final das classes (plano em 3 fases: régua pelo motor, arena justa, ajuste fino).
+  - [x] Fase 1: régua pelo motor das missões, `scripts/balanceamento_motor.py`, no resumo do CI só como aviso; leitura em `docs/balanceamento-motor.md` — PR #BPR.
+  - [ ] Fase 2: arena e Professor com o golpe principal de cada classe.
+  - [ ] Fase 3: ajuste fino dos números das classes fora da régua.
 
 ### 2. Fases do prompt de Referências que ainda não viraram código
 - [x] Fase 2: 3 missões solo novas e 2 campanhas em grupo novas, distintas das Fases C2, C4 e C5 — PR #89.
