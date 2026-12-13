@@ -1578,6 +1578,21 @@ def _prompt_narrador() -> str:
     return SYSTEM_PROMPT
 
 
+def _rotas_aviso_convite(app, servico: GrupoService, run) -> None:
+    """Aviso de convite na tela do amigo: convites ainda não vistos e o "Agora não (5 min)"."""
+    @app.get("/api/grupos/convites-novos")
+    async def grupos_convites_novos(request: Request):
+        async def fn(user):
+            return servico.convites_novos(user)
+        return await run(request, fn)
+
+    @app.post("/api/grupos/{grupo_id}/adiar")
+    async def grupos_adiar(grupo_id: str, request: Request):
+        async def fn(user):
+            return servico.adiar(user, grupo_id)
+        return await run(request, fn)
+
+
 def instalar_rotas(app, servico: GrupoService, *, authenticate, error, read_body) -> None:
     async def run(request: Request, fn):
         user = authenticate(request, servico.store)
@@ -1603,17 +1618,7 @@ def instalar_rotas(app, servico: GrupoService, *, authenticate, error, read_body
             return servico.criar(user, str(body.get("historiaId") or ""), str(body.get("personagemId") or ""), convidados)
         return await run(request, fn)
 
-    @app.get("/api/grupos/convites-novos")
-    async def grupos_convites_novos(request: Request):
-        async def fn(user):
-            return servico.convites_novos(user)
-        return await run(request, fn)
-
-    @app.post("/api/grupos/{grupo_id}/adiar")
-    async def grupos_adiar(grupo_id: str, request: Request):
-        async def fn(user):
-            return servico.adiar(user, grupo_id)
-        return await run(request, fn)
+    _rotas_aviso_convite(app, servico, run)  # antes de /api/grupos/{grupo_id}, que pegaria "convites-novos"
 
     @app.get("/api/grupos/{grupo_id}")
     async def grupos_ver(grupo_id: str, request: Request):
