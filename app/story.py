@@ -273,6 +273,17 @@ def _marco_pela_pista(world: dict, player_text: str, updates: dict, accepted: di
     if marco and not accepted.get(marco["id"]):
         accepted[marco["id"]] = True
         updates["marcoPelaPista"] = marco["id"]
+    if not (progresso or {}).get("testes"):
+        return
+    # NPC com segredo: a pista nova já entrega a verdade (todas as palavras de um termo secreto). O motor revela
+    # o NPC e o marco ligado a ele, em vez de deixar o objetivo travado com a resposta à vista.
+    from app.engine.npcs import ator_revelado_pela_pista
+
+    ator = ator_revelado_pela_pista(world, pistas_novas)
+    if ator:
+        updates["revelarAtor"] = ator["id"]
+        if ator.get("marcoAoIdentificar"):
+            accepted[ator["marcoAoIdentificar"]] = True
 
 
 def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abertura: bool = False,
@@ -438,6 +449,9 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
 
 def apply_engine_updates(world: dict, updates: dict) -> None:
     """Aplica, depois das proteções, o que passou na validação."""
+    from app.engine.npcs import revelar
+
+    revelar(world, updates.get("revelarAtor"))  # NPC que a pista do narrador já entregou (ou nenhum)
     if updates.get("local"):
         world["local"] = updates["local"]
     if updates.get("pistas"):
