@@ -39,6 +39,22 @@ def _bool(value: str) -> bool:
     return value.strip().lower() in {"1", "true", "sim", "yes", "on"}
 
 
+def _liga_inicio(valor: str) -> int:
+    """RPG_LIGA_INICIO: data (AAAA-MM-DD, 00:00 de Brasília) ou segundos desde 1970. Vazio ou inválido: 0."""
+    valor = (valor or "").strip()
+    if not valor:
+        return 0
+    if valor.isdigit():
+        return int(valor)
+    from datetime import datetime, timedelta, timezone
+
+    try:
+        dia = datetime.strptime(valor, "%Y-%m-%d").replace(tzinfo=timezone(timedelta(hours=-3)))
+    except ValueError:
+        return 0
+    return int(dia.timestamp())
+
+
 def _int(name: str, value: str, default: int) -> int:
     raw = value.strip()
     if not raw:
@@ -196,6 +212,8 @@ class Settings:
     admin_usuarios: tuple[str, ...] = ()
     # Segredo misturado na semente dos dados (app/engine/rng.py). Vazio: dados previsíveis, só para testes.
     semente_segredo: str = ""
+    # Liga Ranqueada (app/liga.py): início da Temporada 1, em segundos. 0: a liga ainda não começou.
+    liga_inicio: int = 0
     # IPs do proxy reverso em que o uvicorn confia para ler X-Forwarded-For (IP real do jogador).
     proxy_ips: str = "127.0.0.1"
     # Contas novas por IP por hora. 0 desliga (padrão dos testes); o .env de produção usa 5.
@@ -338,6 +356,7 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         pix_prazo_minutos=_int("PIX_PRAZO_MINUTOS", get("PIX_PRAZO_MINUTOS"), 30),
         admin_usuarios=admin_usuarios(get("ADMIN_USUARIOS")),
         semente_segredo=get("RPG_SEMENTE_SEGREDO").strip(),
+        liga_inicio=_liga_inicio(get("RPG_LIGA_INICIO")),
         proxy_ips=get("RPG_PROXY_IPS", "127.0.0.1").strip() or "127.0.0.1",
         cadastro_max_por_ip=_int("CADASTRO_MAX_POR_IP", get("CADASTRO_MAX_POR_IP"), 5),
         csp_bloquear=_bool(get("RPG_CSP_BLOQUEAR")),

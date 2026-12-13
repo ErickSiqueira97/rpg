@@ -194,6 +194,13 @@ Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de re
 - [ ] Fase 4: a voz do Mestre Brejo (clipes fixos) e o overlay de live sem rosto.
 - [ ] Voz na campanha em grupo (fica fora da Fase 0: a mesa em grupo não usa streaming).
 
+### 5o. Painel de Rankings (plano de 13/12, `docs/rankings.md`): um PR por fase, cada uma com aprovação própria
+- [x] Fase 0: motor e API, sem tela. Liga Ranqueada com Fragmentos (Recruta da Guilda até Lendas Vivas e o Trono Vazio, 3 divisões com 2, 3, 3, 4 e 4 Fragmentos), escudo, chegada protegida, abandono e decaimento em `app/engine/liga.py`; temporada de 8 semanas por `RPG_LIGA_INICIO`; modo ranqueado na mesa em grupo (cada noite é uma partida, contra farm por rank de Guilda e 1 vez por dia); os 6 rankings (Liga, Nível e XP, Poder, Conquistas, Bestiário, Duelos) com desempates, recortes por mundo, Guilda e amigos, variação desde ontem e o perfil público sem nada da ficha — PR #186.
+- [ ] Fase 1: telas do painel (carrossel das ligas, "Minha posição", 6 abas, perfil público por cima da lista, "Minha vitrine", botão do modo ranqueado no saguão e a Temporada 1 começando).
+- [ ] Fase 2: pós-partida (+1/−1 Fragmento, promoção, Trono, escudo).
+- [ ] Fase 3: fechamento de temporada, recompensas cosméticas e reinício suave.
+- [ ] Fase 4: duelo ranqueado valendo Fragmentos (a Ranqueada de duelos com gemas continua até lá).
+
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
 - [x] Fase C1: Bestiário — PR #78:
   - catálogo das 32 criaturas que já existiam, com os mesmos números do combate, em `app/bestiario.py`. São os 9 chefes de contrato, os 14 chefes das 3 sagas, os 6 das campanhas em grupo, os 2 das missões iniciais e o Boneco de Aferição;
