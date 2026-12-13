@@ -94,7 +94,8 @@ async def test_admin_ve_contas_sem_nada_secreto_e_contadores_batem(tmp_path):
         nomes = [c["usuario"] for c in dados["contas"]]
         assert nomes == ["erick", "bruno", "ana_velha"]  # mais novas primeiro
         conta = dados["contas"][0]
-        assert set(conta) == {"usuario", "criadaEm", "ultimoAcesso", "personagens", "principal", "online", "admin", "emMissao", "teste"}
+        assert set(conta) == {"usuario", "criadaEm", "ultimoAcesso", "personagens", "principal", "online", "admin", "emMissao", "teste",
+                         "pro", "proAte", "proFixo"}
         assert conta["admin"] is True and dados["contas"][1]["admin"] is False
         # Ordem por último acesso, crescente; busca por nome.
         r = await client.get("/api/admin/contas?ordem=acesso&direcao=asc", headers=erick)
@@ -104,6 +105,33 @@ async def test_admin_ve_contas_sem_nada_secreto_e_contadores_batem(tmp_path):
         r = await client.get("/api/admin/contas?busca=%25", headers=erick)
         assert r.json()["total"] == 0  # % é texto, não curinga
         assert (await client.get("/api/admin/contas?ordem=password_hash", headers=erick)).status_code == 400
+    store.close()
+
+
+@pytest.mark.asyncio
+async def test_contas_pro_aparecem_no_painel_com_contador_e_filtro(tmp_path):
+    relogio = {"t": 1_800_000_000}
+    settings = Settings(database_path=str(tmp_path / "rpg.sqlite"), fake=True, admin_usuarios=("erick",))
+    app = create_app(settings, now=lambda: relogio["t"])
+    client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
+    store = app.state.store
+    async with client:
+        erick, _ = await _entrar(client, "erick")
+        for nome in ("comprou", "fixo", "venceu", "gratis"):
+            await _entrar(client, nome)
+        with store.transaction() as db:
+            db.execute("UPDATE users SET pro_ate = ? WHERE username = 'comprou'", (relogio["t"] + 10 * 86400,))
+            db.execute("UPDATE users SET plan = 'paid' WHERE username = 'fixo'")
+            db.execute("UPDATE users SET pro_ate = ? WHERE username = 'venceu'", (relogio["t"] - 1,))
+        dados = (await client.get("/api/admin/contas", headers=erick)).json()
+        assert dados["contadores"]["pro"] == 2
+        por_nome = {c["usuario"]: c for c in dados["contas"]}
+        assert por_nome["comprou"]["pro"] and por_nome["comprou"]["proAte"] == relogio["t"] + 10 * 86400
+        assert por_nome["fixo"]["pro"] and por_nome["fixo"]["proFixo"] and por_nome["fixo"]["proAte"] == 0
+        assert not por_nome["venceu"]["pro"] and por_nome["venceu"]["proAte"] == 0
+        assert not por_nome["gratis"]["pro"]
+        so = (await client.get("/api/admin/contas?soPro=1", headers=erick)).json()
+        assert sorted(c["usuario"] for c in so["contas"]) == ["comprou", "fixo"] and so["total"] == 2
     store.close()
 
 
