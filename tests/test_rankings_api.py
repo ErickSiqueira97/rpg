@@ -101,6 +101,21 @@ async def test_liga_ordena_pela_escada_com_desempate_e_trono(painel):
 
 
 @pytest.mark.asyncio
+async def test_rival_acima_e_liga_nas_outras_listas(painel):
+    client, p, _clock, app = painel
+    _liga(app, p, "ana", liga=2, divisao=1, fragmentos=2, chegouEm=10)
+    _liga(app, p, "bia", liga=2, divisao=0, fragmentos=1, chegouEm=20)
+    _liga(app, p, "caio", liga=2, divisao=0, fragmentos=1, chegouEm=30)  # empata com a bia, mas chegou depois
+    assert (await _get(client, p, "ana", "/api/rankings/eu"))["rival"] is None  # na frente de todos
+    bia = (await _get(client, p, "bia", "/api/rankings/eu"))["rival"]
+    assert bia["usuario"] == "ana" and bia["posicao"] == 1 and bia["faltam"] == 5 and bia["liga"] == "guardiao"
+    caio = (await _get(client, p, "caio", "/api/rankings/eu"))["rival"]
+    assert caio["usuario"] == "bia" and caio["faltam"] == 1  # o empate fica com quem chegou antes
+    nivel = await _get(client, p, "caio", "/api/rankings/nivel")
+    assert {l["liga"] for l in nivel["linhas"] if l["usuario"] in {"ana", "bia", "caio"}} == {"guardiao"}
+
+
+@pytest.mark.asyncio
 async def test_minha_posicao_com_escudos_e_ultimas_5(painel):
     client, p, clock, app = painel
     liga = app.state.liga
