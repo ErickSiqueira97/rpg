@@ -260,7 +260,7 @@ async def test_pular_animacao_fica_no_perfil_e_nao_mexe_na_tinta(tmp_path):
         # Quem tinha "Pular animação" (opção antiga) entra no ritmo Rápido.
         assert saved.json() == {"tinta": "violeta", "pularAnimacao": True, "ritmoMesa": "rapido", "volumeMesa": 60, "somMudo": False,
                                 "voz": {"ligada": False, "voz": "", "velocidade": 1.0, "tom": 1.0,
-                                        "fonte": "navegador", "vozServidor": "", "vozFalas": "auto", "dramatizar": True}}
+                                        "fonte": "kokoro", "vozServidor": "santa_narrador", "vozFalas": "auto", "dramatizar": True}}
         login = await client.post("/api/entrar", json={"usuario": "lia", "senha": "segredo"})
         assert login.json()["jogador"]["preferencias"]["pularAnimacao"] is True
         assert (await client.post("/api/eu/preferencias", headers=headers, json={"pularAnimacao": "sim"})).status_code == 400
