@@ -34,7 +34,7 @@ OPCOES_POR_ROTULO: dict[str, tuple[str, ...]] = {
 # Verbos fortes de decisão: no desfecho, decidem sem a palavra do rótulo.
 _DECISAO_FORTE = (
     r"\b(decid\w*|escolh\w*|entreg\w*|devolv\w*|destru\w*|queim\w*|aceit\w*|recus\w*|libert\w*|solt[oa]r?|"
-    r"lacr\w*|vend\w*|rasg\w*|enterr\w*|afund\w*|encerr\w*|termin\w*|perdo\w*|poup\w*|prometo|confio|"
+    r"lacr\w*|espalh\w*|sepult\w*|vend\w*|rasg\w*|enterr\w*|afund\w*|encerr\w*|termin\w*|perdo\w*|poup\w*|prometo|confio|"
     r"fico com|deixo (?:\w+ ){0,3}(?:com|em paz|partir|ir)|fecho o caso|conto a|conto ao|conto tudo)\b"
     r"|\blev\w*\b.{0,40}\bde volta\b"
 )
@@ -190,7 +190,9 @@ def linhas_narrador(world: dict) -> list[str]:
     falta = [str(x) for x in world.get("faltaParaEncerrar") or [] if x]
     if falta:
         linhas.append("ENCERRAMENTO RECUSADO no turno anterior: o motor não fechou a missão porque faltam: "
-                      + "; ".join(falta) + ". Não trate a missão como encerrada; conduza a cena até isso.")
+                      + "; ".join(falta) + ". Não trate a missão como encerrada. Se a história já resolveu isso por outro "
+                      "caminho, mande o marco em \"marcos\"; senão, conduza a cena até isso a partir de onde o "
+                      "protagonista está, sem voltar a cenas antigas.")
     if not em_desfecho(world):
         return linhas
     marco = marco_final_pendente(world) or {}
