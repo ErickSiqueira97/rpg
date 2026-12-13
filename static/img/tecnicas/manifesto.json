@@ -501,6 +501,30 @@
    "provisorio": "torrente",
    "todo": true,
    "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "trans_estilhaco_cristal": {
+   "arte": null,
+   "provisorio": "cristal",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "rancor_mao_ressentimento": {
+   "arte": null,
+   "provisorio": "mao_sombra",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "fe_lanca_aurora": {
+   "arte": null,
+   "provisorio": "aurora",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "fe_sol_julgador": {
+   "arte": null,
+   "provisorio": "sol_julgador",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
   }
  },
  "vias": {

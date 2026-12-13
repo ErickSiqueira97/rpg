@@ -364,6 +364,10 @@ def armor_class_breakdown(attributes: dict[str, int], sheet: dict | None = None,
         parts.append("Autômato +1")
     from app.marcos_classe import bonus as bonus_marco
 
+    if class_id == "furioso" and world.get("furiaAtiva"):
+        # Fúria (fase 4 do balanceamento): quem entra em fúria baixa a guarda.
+        base -= 3
+        parts.append("Fúria -3")
     marco_ca, marco_notas = bonus_marco(sheet, "ca")
     if marco_ca:
         base += marco_ca

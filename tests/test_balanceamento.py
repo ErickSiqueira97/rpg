@@ -91,7 +91,7 @@ def test_arena_usa_o_golpe_principal_de_cada_classe():
     linha = _cast(roller("t|cast"), grim, alvo, tecnica, False)
     assert tecnica["nome"] in linha and grim["pe"] == pe_antes - tecnica["custo"]
     furioso = make_profile("furioso", bal.atributos("furioso"), 9, nome="f")
-    assert furioso["furia"] and furioso["danoExtra"] == 0  # fase 4: a Fúria só dá resistência, sem bônus de dano
+    assert furioso["furia"] and furioso["danoExtra"] == 2  # fase 4: Fúria sem bônus de dano; +2 do marco Fúria Afiada
     assert furioso["criticoMin"] == 20  # o marco do nível 9 agora é de perícia (Instinto da Fera)
     sombra = make_profile("sombra", bal.atributos("sombra"), 9, nome="o")
     assert sombra["golpeOculto"] == 5

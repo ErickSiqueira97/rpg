@@ -27,8 +27,8 @@ def test_validas_nomes_unicos_originais_e_sem_mar():
 
 def test_custo_e_efeito_seguem_o_circulo():
     assert [custo_pe(c) for c in (3, 4, 5)] == [5, 6, 7]
-    assert "5d6" in publica(TECNICAS["aura_punho_partemuros"])["efeito"]
-    assert "7d6" in publica(TECNICAS["trans_dissolucao"])["efeito"]
+    assert "6d6" in publica(TECNICAS["aura_punho_partemuros"])["efeito"]
+    assert "9d6" in publica(TECNICAS["trans_dissolucao"])["efeito"]
 
 
 def _ficha(nivel, reserva="plena", via="grimorio"):

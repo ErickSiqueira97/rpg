@@ -99,7 +99,7 @@ TECNICAS = {
 MAGIAS = [
     {"id": "magia_area_fogo", "nome": "Chuva de Brasa", "via": "grimorio", "circulo": 2, "modo": "area", "dano": "fogo",
      "efeito": {"alvos": 3, "salvar": "agilidade", "nota": "cordas e velas ao redor pegam fogo"},
-     "descricao": "Até 3 alvos, 4d6 + mod de fogo; salvaguarda de Agilidade para metade. Queima cordas e velas."},
+     "descricao": "Até 3 alvos, 5d6 + mod de fogo; salvaguarda de Agilidade para metade. Queima cordas e velas."},
     {"id": "magia_barreira", "nome": "Escudo de Tinta", "via": "grimorio", "circulo": 1, "modo": "reacao", "dano": "",
      "efeito": {"reacao": "barreira"},
      "descricao": "+5 na CA contra um ataque que ia acertar (2 PE)."},
@@ -180,30 +180,30 @@ CIRCULOS_ALTOS = [
     # Fôlego Interior (Agilidade)
     {"id": "folego_selo_tempestade", "nome": "Selo da Tempestade", "via": "folego_interior", "circulo": 3, "modo": "area",
      "dano": "trovao", "efeito": {"alvos": 3, "salvar": "agilidade"},
-     "descricao": "Até 3 alvos, 5d6 + mod de trovão; salvaguarda de Agilidade para metade."},
+     "descricao": "Até 3 alvos, 6d6 + mod de trovão; salvaguarda de Agilidade para metade."},
     {"id": "folego_lamina_vendaval", "nome": "Lâmina do Vendaval", "via": "folego_interior", "circulo": 4, "modo": "ataque",
-     "dano": "cortante", "descricao": "Ataque de 6d6 + mod cortante."},
+     "dano": "cortante", "descricao": "Ataque de 8d6 + mod cortante."},
     {"id": "folego_selo_sol", "nome": "Selo do Sol Nascente", "via": "folego_interior", "circulo": 5, "modo": "area",
      "dano": "fogo", "efeito": {"alvos": 4, "salvar": "agilidade"},
-     "descricao": "Até 4 alvos, 7d6 + mod de fogo; salvaguarda de Agilidade para metade."},
+     "descricao": "Até 4 alvos, 9d6 + mod de fogo; salvaguarda de Agilidade para metade."},
     # Aura (Força)
     {"id": "aura_punho_partemuros", "nome": "Punho Partemuros", "via": "aura", "circulo": 3, "modo": "ataque",
-     "dano": "contundente", "descricao": "Ataque de 5d6 + mod contundente."},
+     "dano": "contundente", "descricao": "Ataque de 6d6 + mod contundente."},
     {"id": "aura_couraca", "nome": "Couraça de Aura", "via": "aura", "circulo": 4, "modo": "vigor", "dano": "",
      "descricao": "2d4 + 19 PV temporários."},
     {"id": "aura_onda_sismica", "nome": "Onda Sísmica", "via": "aura", "circulo": 5, "modo": "area",
      "dano": "trovao", "efeito": {"alvos": 4, "salvar": "forca", "condicao": "caido", "rodadas": 1},
-     "descricao": "Até 4 alvos, 7d6 + mod de trovão e Caído; salvaguarda de Força para metade e ficar de pé."},
+     "descricao": "Até 4 alvos, 9d6 + mod de trovão e Caído; salvaguarda de Força para metade e ficar de pé."},
     # Grimório (Intelecto)
     {"id": "grimorio_bola_brasa", "nome": "Bola de Brasa", "via": "grimorio", "circulo": 3, "modo": "area",
      "dano": "fogo", "efeito": {"alvos": 3, "salvar": "agilidade"},
-     "descricao": "Até 3 alvos, 5d6 + mod de fogo; salvaguarda de Agilidade para metade."},
+     "descricao": "Até 3 alvos, 6d6 + mod de fogo; salvaguarda de Agilidade para metade."},
     {"id": "grimorio_muralha_gelo", "nome": "Muralha de Gelo", "via": "grimorio", "circulo": 4, "modo": "condicao",
      "dano": "frio", "efeito": {"condicao": "impedido", "rodadas": 3, "salvar": "forca", "sair": "forca"},
      "descricao": "O alvo faz salvaguarda de Força; falhou, fica Impedido no gelo até vencer Força (no máximo 3 rodadas)."},
     {"id": "grimorio_cadeia_relampagos", "nome": "Cadeia de Relâmpagos", "via": "grimorio", "circulo": 5, "modo": "area",
      "dano": "eletrico", "efeito": {"alvos": 4, "salvar": "agilidade"},
-     "descricao": "Até 4 alvos, 7d6 + mod elétrico; salvaguarda de Agilidade para metade."},
+     "descricao": "Até 4 alvos, 9d6 + mod elétrico; salvaguarda de Agilidade para metade."},
     # Transmutação (Intelecto)
     {"id": "trans_pele_pedra", "nome": "Pele de Pedra", "via": "transmutacao", "circulo": 3, "modo": "vigor", "dano": "",
      "descricao": "2d4 + 14 PV temporários."},
@@ -211,58 +211,73 @@ CIRCULOS_ALTOS = [
      "dano": "contundente", "efeito": {"condicao": "impedido", "rodadas": 3, "salvar": "agilidade", "sair": "forca"},
      "descricao": "O chão se abre sob o alvo: salvaguarda de Agilidade; falhou, fica Impedido até vencer Força (no máximo 3 rodadas)."},
     {"id": "trans_dissolucao", "nome": "Dissolução", "via": "transmutacao", "circulo": 5, "modo": "ataque",
-     "dano": "acido", "descricao": "Ataque de 7d6 + mod ácido."},
+     "dano": "acido", "descricao": "Ataque de 9d6 + mod ácido."},
     # Rancor (Essência)
     {"id": "rancor_peso_culpa", "nome": "Peso da Culpa", "via": "rancor", "circulo": 3, "modo": "condicao",
      "dano": "psiquico", "efeito": {"condicao": "amedrontado", "rodadas": 3, "salvar": "essencia", "sair": "essencia"},
      "descricao": "O alvo faz salvaguarda de Essência; falhou, fica Amedrontado até vencer Essência (no máximo 3 rodadas)."},
     {"id": "rancor_coro_lamentos", "nome": "Coro de Lamentos", "via": "rancor", "circulo": 4, "modo": "area",
      "dano": "psiquico", "efeito": {"alvos": 3, "salvar": "essencia"},
-     "descricao": "Até 3 alvos, 6d6 + mod psíquico; salvaguarda de Essência para metade."},
+     "descricao": "Até 3 alvos, 8d6 + mod psíquico; salvaguarda de Essência para metade."},
     {"id": "rancor_sentenca", "nome": "Sentença do Rancor", "via": "rancor", "circulo": 5, "modo": "ataque",
-     "dano": "necrotico", "descricao": "Ataque de 7d6 + mod necrótico."},
+     "dano": "necrotico", "descricao": "Ataque de 9d6 + mod necrótico."},
     # Fé (Percepção)
     {"id": "fe_bencao_restauradora", "nome": "Bênção Restauradora", "via": "fe", "circulo": 3, "modo": "cura", "dano": "",
      "descricao": "Cura 4d6 + mod."},
     {"id": "fe_coluna_luz", "nome": "Coluna de Luz", "via": "fe", "circulo": 4, "modo": "area",
      "dano": "radiante", "efeito": {"alvos": 3, "salvar": "vigor"},
-     "descricao": "Até 3 alvos, 6d6 + mod radiante; salvaguarda de Vigor para metade."},
+     "descricao": "Até 3 alvos, 8d6 + mod radiante; salvaguarda de Vigor para metade."},
     {"id": "fe_milagre", "nome": "Milagre da Soleira", "via": "fe", "circulo": 5, "modo": "cura", "dano": "",
      "descricao": "Cura 6d6 + mod."},
     # Engenho (Intelecto)
     {"id": "engenho_torreta", "nome": "Torreta Portátil", "via": "engenho", "circulo": 3, "modo": "ataque",
-     "dano": "perfurante", "descricao": "Ataque de 5d6 + mod perfurante."},
+     "dano": "perfurante", "descricao": "Ataque de 6d6 + mod perfurante."},
     {"id": "engenho_escudo_bobinas", "nome": "Escudo de Bobinas", "via": "engenho", "circulo": 4, "modo": "vigor", "dano": "",
      "descricao": "2d4 + 19 PV temporários."},
     {"id": "engenho_bombarda", "nome": "Bombarda", "via": "engenho", "circulo": 5, "modo": "area",
      "dano": "fogo", "efeito": {"alvos": 4, "salvar": "agilidade"},
-     "descricao": "Até 4 alvos, 7d6 + mod de fogo; salvaguarda de Agilidade para metade."},
+     "descricao": "Até 4 alvos, 9d6 + mod de fogo; salvaguarda de Agilidade para metade."},
     # Sangue (Vigor)
     {"id": "sangue_sede_rubra", "nome": "Sede Rubra", "via": "sangue", "circulo": 3, "modo": "ataque",
-     "dano": "necrotico", "descricao": "Ataque de 5d6 + mod necrótico."},
+     "dano": "necrotico", "descricao": "Ataque de 6d6 + mod necrótico."},
     {"id": "sangue_coracao_incansavel", "nome": "Coração Incansável", "via": "sangue", "circulo": 4, "modo": "cura", "dano": "",
      "descricao": "Cura 5d6 + mod."},
     {"id": "sangue_furia_escarlate", "nome": "Fúria Escarlate", "via": "sangue", "circulo": 5, "modo": "ataque",
-     "dano": "cortante", "descricao": "Ataque de 7d6 + mod cortante."},
+     "dano": "cortante", "descricao": "Ataque de 9d6 + mod cortante."},
     # Culinária de Batalha (Percepção)
     {"id": "culinaria_banquete", "nome": "Banquete Restaurador", "via": "culinaria", "circulo": 3, "modo": "cura", "dano": "",
      "descricao": "Cura 4d6 + mod."},
     {"id": "culinaria_pimenta_dragao", "nome": "Pimenta-Dragão", "via": "culinaria", "circulo": 4, "modo": "area",
      "dano": "fogo", "efeito": {"alvos": 3, "salvar": "vigor"},
-     "descricao": "Até 3 alvos, 6d6 + mod de fogo; salvaguarda de Vigor para metade."},
+     "descricao": "Até 3 alvos, 8d6 + mod de fogo; salvaguarda de Vigor para metade."},
     {"id": "culinaria_prato_mestre", "nome": "Prato do Mestre", "via": "culinaria", "circulo": 5, "modo": "vigor", "dano": "",
      "descricao": "2d4 + 24 PV temporários."},
     # Energia sem Via
     {"id": "energia_rajada", "nome": "Rajada de Energia", "via": "", "circulo": 3, "modo": "ataque",
-     "dano": "energia", "descricao": "Ataque de 5d6 + mod de energia."},
+     "dano": "energia", "descricao": "Ataque de 6d6 + mod de energia."},
     {"id": "energia_barreira", "nome": "Barreira de Energia", "via": "", "circulo": 4, "modo": "vigor", "dano": "",
      "descricao": "2d4 + 19 PV temporários."},
     {"id": "energia_torrente", "nome": "Torrente de Energia", "via": "", "circulo": 5, "modo": "area",
      "dano": "energia", "efeito": {"alvos": 4, "salvar": "agilidade"},
-     "descricao": "Até 4 alvos, 7d6 + mod de energia; salvaguarda de Agilidade para metade."},
+     "descricao": "Até 4 alvos, 9d6 + mod de energia; salvaguarda de Agilidade para metade."},
 ]
 for _alta in CIRCULOS_ALTOS:
     TECNICAS[_alta["id"]] = {"fonte": "via", **_alta}
+
+# Fase 4 do balanceamento: técnicas de ataque nos círculos que faltavam a Rancor, Transmutação e Fé
+# (sem elas, o herói dessas Vias batia de arma nos níveis 5 a 8 e perdia feio para a Fúria).
+CIRCULOS_FASE4 = [
+    {"id": "trans_estilhaco_cristal", "nome": "Estilhaço de Cristal", "via": "transmutacao", "circulo": 3, "modo": "ataque",
+     "dano": "perfurante", "descricao": "Ataque de 6d6 + mod perfurante: a pedra vira cristal e dispara."},
+    {"id": "rancor_mao_ressentimento", "nome": "Mão do Ressentimento", "via": "rancor", "circulo": 3, "modo": "ataque",
+     "dano": "necrotico", "descricao": "Ataque de 6d6 + mod necrótico: uma mão de sombra aperta o alvo."},
+    {"id": "fe_lanca_aurora", "nome": "Lança da Aurora", "via": "fe", "circulo": 3, "modo": "ataque",
+     "dano": "radiante", "descricao": "Ataque de 6d6 + mod radiante."},
+    {"id": "fe_sol_julgador", "nome": "Sol Julgador", "via": "fe", "circulo": 5, "modo": "ataque",
+     "dano": "radiante", "descricao": "Ataque de 9d6 + mod radiante."},
+]
+for _nova in CIRCULOS_FASE4:
+    TECNICAS[_nova["id"]] = {"fonte": "via", **_nova}
 
 
 def validar_tecnica(tecnica: dict) -> list[str]:

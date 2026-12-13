@@ -57,8 +57,8 @@ def test_marco_so_vale_a_partir_do_nivel_e_aparece_na_trilha():
 
 
 def test_motor_aplica_ca_e_salvaguarda():
-    oito = {"classeId": "sentinela", "nivel": 8}
-    nove = {"classeId": "sentinela", "nivel": 9}
+    oito = {"classeId": "cacador", "nivel": 8}
+    nove = {"classeId": "cacador", "nivel": 9}
     assert armor_class(ATTRS, nove) == armor_class(ATTRS, oito) + 1
     assert armor_class(ATTRS, {"classeId": "sentinela", "nivel": 5}) == armor_class(ATTRS, {"classeId": "sentinela", "nivel": 4}) + 1
     heroi = Character("c", "u", "Lia", "Vila", "devoto", "", dict(ATTRS), {"classeId": "devoto", "nivel": 8})

@@ -648,11 +648,11 @@ Cada classe ganha um marco nos níveis 5, 9, 11, 14 e 20 (`app/marcos_classe.py`
 | Classe | Nível 5 | Nível 9 | Nível 11 | Nível 14 | Nível 20 |
 |---|---|---|---|---|---|
 | Espadachim | **Pés Firmes**: +2 em Atletismo e Acrobacia. | **Corte Decisivo**: +2 no dano de cada acerto com arma. | **Leitura de Duelo**: +2 em Intuição e Percepção. | **Fio Afiado**: Crítico com arma no 19 ou 20. | **Mestre do Duelo**: +1 nos ataques com arma. |
-| Furioso | **Instinto da Fera**: +2 em Percepção e Sobrevivência. | **Couro Calejado**: +1 na CA. | **Fúria Que Resiste**: +1 nas salvaguardas de Força e Vigor. | **Braço Certeiro**: +1 nos ataques com arma. | **Rugido Final**: Crítico com arma no 18, 19 ou 20. |
+| Furioso | **Instinto da Fera**: +2 em Percepção e Sobrevivência. | **Fúria Afiada**: +2 no dano de cada acerto com arma. | **Fúria Que Resiste**: +1 nas salvaguardas de Força e Vigor. | **Golpe Esmagador Maior**: +2 no dano de cada acerto com arma. | **Rugido Final**: Crítico com arma no 18, 19 ou 20. |
 | Punho de Aura | **Punho Firme**: +2 no dano de cada acerto com arma ou desarmado. | **Punho Certeiro**: +1 nos ataques com arma ou desarmado. | **Pele de Aura**: +1 na CA. | **Mãos Pesadas**: +2 no dano de cada acerto com arma ou desarmado. | **Corpo Desperto**: +1 em todas as salvaguardas. |
 | Sombra | **Esquiva Ligeira**: +1 na CA. | **Corte Preciso**: +2 no dano de cada acerto com arma. | **Golpe Pelas Costas**: +2 no dano de cada acerto com arma. | **Fuga Limpa**: +1 na salvaguarda de Agilidade. | **Silêncio Mortal**: Crítico com arma no 18, 19 ou 20. |
-| Caçador | **Olho de Falcão**: Crítico com arma no 19 ou 20. | **Couro de Trilha**: +1 na CA. | **Pele Curtida**: +1 na CA. | **Rastro Frio**: +2 em Sobrevivência e Percepção. | **Último Disparo**: +1 nos ataques com arma. |
-| Sentinela | **Escudo Firme**: +1 na CA. | **Muralha Viva**: +1 na CA. | **Vigília Atenta**: +2 em Atletismo e Intuição. | **Resposta Firme**: +1 nos ataques com arma. | **Bastião**: +1 na CA. |
+| Caçador | **Mira Firme**: +2 no dano de cada acerto com arma. | **Couro de Trilha**: +1 na CA. | **Pele Curtida**: +1 na CA. | **Rastro Frio**: +2 em Sobrevivência e Percepção. | **Último Disparo**: +1 nos ataques com arma. |
+| Sentinela | **Escudo Firme**: +1 na CA. | **Muralha Viva**: +2 em Atletismo e Percepção. | **Vigília Atenta**: +2 em Atletismo e Intuição. | **Resposta Firme**: +1 em todas as salvaguardas. | **Bastião**: +1 na CA. |
 | Exorcista | **Selo Cortante**: +3 no dano das técnicas de ataque e de área. | **Expulsão Dura**: +2 no dano das técnicas de ataque e de área. | **Espírito Blindado**: +1 nas salvaguardas de Essência e Percepção. | **Selo Profundo**: +1 na CD das técnicas. | **Rito Final**: +2 no dano das técnicas de ataque e de área. |
 | Grimorista | **Fórmula Densa**: +2 no dano das técnicas de ataque e de área. | **Assinatura Arcana**: +1 na CD das técnicas. | **Biblioteca Interior**: +2 em Arcano e História. | **Escudo de Runas**: +1 na CA. | **Grimório Vivo**: +1 na CD das técnicas. |
 | Alquimista | **Reação Violenta**: +2 no dano das técnicas de ataque e de área. | **Catalisador Instável**: +2 no dano das técnicas de ataque e de área. | **Proporção Exata**: +1 na CD das técnicas. | **Pele de Mercúrio**: +1 na CA. | **Grande Obra**: +2 no dano das técnicas de ataque e de área. |
@@ -660,8 +660,8 @@ Cada classe ganha um marco nos níveis 5, 9, 11, 14 e 20 (`app/marcos_classe.py`
 | Invocador | **Laço Firme**: +1 na CD das técnicas. | **Eco do Chamado**: +2 no dano das técnicas de ataque e de área. | **Chamado Forte**: +2 no dano das técnicas de ataque e de área. | **Presença Guardiã**: +1 na CA. | **Laço Eterno**: +1 em todas as salvaguardas. |
 | Devoto | **Chama da Fé**: +3 no dano das técnicas de ataque e de área. | **Convicção Inabalável**: +1 em todas as salvaguardas. | **Palavra Sagrada**: +1 na CD das técnicas. | **Juízo**: +2 no dano das técnicas de ataque e de área. | **Fé Que Protege**: +1 na CA. |
 | Ídolo | **Voz Que Comanda**: +1 na CD das técnicas. | **Palco Aberto**: +2 em Persuasão, Atuação e Enganação. | **Nervos de Palco**: +1 na salvaguarda de Essência. | **Refrão Cortante**: +2 no dano das técnicas de ataque e de área. | **Ovação**: +1 na CD das técnicas. |
-| Cozinheiro de Batalha | **Avental Reforçado**: +1 na CA. | **Panela Pesada**: +2 no dano de cada acerto com arma. | **Faca Afiada**: +2 no dano de cada acerto com arma. | **Avental de Couro Grosso**: +1 na CA. | **Chef de Guerra**: +1 nos ataques com arma. |
-| Artífice | **Ferramenta Ajustada**: +1 nos ataques com arma. | **Blindagem de Oficina**: +1 na CA. | **Placa Extra**: +1 na CA. | **Olho de Oficina**: +2 em Investigação e Arcano. | **Obra-Prima**: Crítico com arma no 19 ou 20. |
+| Cozinheiro de Batalha | **Tempero Certo**: +2 no dano de cada acerto com arma. | **Panela Pesada**: +2 no dano de cada acerto com arma. | **Avental de Couro Grosso**: +1 na CA. | **Faca Afiada**: +2 no dano de cada acerto com arma. | **Chef de Guerra**: +1 nos ataques com arma. |
+| Artífice | **Ferramenta Ajustada**: +2 no dano de cada acerto com arma. | **Blindagem de Oficina**: +1 na CA. | **Placa Extra**: +1 na CA. | **Olho de Oficina**: +2 em Investigação e Arcano. | **Obra-Prima**: Crítico com arma no 19 ou 20. |
 
 ## Ajuste fino do balanceamento (fase 3)
 
@@ -681,7 +681,10 @@ Medido pelas duas réguas (`docs/balanceamento-motor.md`). O que mudou:
 - **Proteção Arcana**: Grimorista, Alquimista, Desperto, Ídolo e Exorcista têm CA base 13 + Agilidade (antes 10 + Agilidade), como a Armadura Arcana do SRD. Armadura vestida só vale se for melhor.
 - **Rajada de Golpes** (Punho de Aura): terceiro golpe por turno no nível 9.
 - **Olho na Brecha** (Sombra): a partir do nível 5, o golpe oculto entra inteiro no primeiro acerto do turno, mesmo sem vantagem.
-- **Fúria** sem bônus de dano: fica a resistência a dano físico, os usos e o fim com a luta.
+- **Fúria** sem bônus de dano e com a guarda baixa: fica a resistência a dano físico, os usos e o fim com a luta, e a CA cai 3 enquanto dura.
+- **Armas padrão**: Sombra com rapieira (d8) e Cozinheiro de Batalha com cutelo pesado (d8), antes d6. Vale para quem luta sem arma equipada (arena e Professor).
+- **Técnicas novas**: Estilhaço de Cristal (Transmutação, círculo 3), Mão do Ressentimento (Rancor, 3), Lança da Aurora (Fé, 3) e Sol Julgador (Fé, 5). Essas Vias não tinham técnica de ataque nesses círculos.
+- **Arena**: contra quem está em Fúria, o golpe de arma conta metade na hora de escolher entre arma e técnica.
 - **CA base**: Sentinela 17 (antes 18) e Cozinheiro de Batalha 12 + Agilidade (antes 11).
 - **Marcos refeitos** (tabela acima): Espadachim, Furioso, Punho de Aura, Sombra, Caçador, Sentinela, Exorcista, Alquimista, Desperto, Invocador, Devoto, Cozinheiro de Batalha, Grimorista e Artífice. Os marcos de cura do Devoto, do Alquimista e do Cozinheiro viraram dano ou CA.
 

@@ -85,7 +85,7 @@ def make_profile(
     sheet = {"classeId": class_id, "racaId": race_id, "nivel": level, "traco": traco, "estagio": estagio}
     marco_ataque, _ = bonus_marco(sheet, "ataque")
     bonus, _cut = clamp(modifier(ability) + proficiency(level) + marco_ataque, attack_bonus_cap(level))
-    ac = min(armor_class_cap(level), armor_class(attrs, sheet) + ca_extra)
+    ac = min(armor_class_cap(level), armor_class(attrs, sheet, {"furiaAtiva": class_id == "furioso"}) + ca_extra)
     hp = _hp(class_id, attrs.get("vigor", 10), level, race_id)
     return {
         "nome": nome or class_id,
@@ -233,9 +233,10 @@ def _dano_arma(fighter: dict, oculto: int | None = None) -> float:
     return golpe + 3.5 * (_oculto_agora(fighter) if oculto is None else oculto)
 
 
-def _tecnica_pagavel(fighter: dict) -> dict | None:
-    """A técnica que rende mais que a arma e que o PE paga (dano esperado: d6 = 3,5)."""
-    arma = _dano_arma(fighter)
+def _tecnica_pagavel(fighter: dict, defender: dict | None = None) -> dict | None:
+    """A técnica que rende mais que a arma e que o PE paga (dano esperado: d6 = 3,5). Contra quem está em
+    Fúria, o golpe de arma vale metade (resistência a dano físico): a técnica passa a valer mais cedo."""
+    arma = _dano_arma(fighter) / (2 if defender and defender.get("furia") else 1)
     for t in fighter.get("tecnicas") or []:
         if t["custo"] <= int(fighter.get("pe") or 0) and t["dados"] * 3.5 + t["mod"] > arma:
             return t
@@ -312,7 +313,7 @@ def fight(left: dict, right: dict, seed: str, difficulty: str = "padrao") -> dic
                 attacker["escondido"] = True
                 lines.append(f"{attacker['nome']} se esconde: o próximo ataque vem com vantagem e golpe oculto.")
                 continue
-            tecnica = _tecnica_pagavel(attacker)
+            tecnica = _tecnica_pagavel(attacker, defender)
             if tecnica:
                 lines.append(_cast(rng, attacker, defender, tecnica, half and attacker is right))
                 continue
