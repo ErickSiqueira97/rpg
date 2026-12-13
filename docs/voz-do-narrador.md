@@ -183,3 +183,19 @@ Web Speech, como os que abrem dentro do Discord e do WhatsApp. Agora:
   navegador não lê em voz alta. Abra o jogo no Chrome ou no Safari para ouvir o narrador.";
 - o menu da conta tem **Voz do narrador**, que abre o painel Aparência já na parte da voz;
 - o painel tem a caixa **Ler a narração em voz alta**, ligada ao mesmo estado do botão.
+
+## Fase 3 em teste — vozes do servidor (PR #178, 12/12)
+
+A Sasa achou a voz do aparelho robótica e pediu para comparar três vozes gratuitas, escolhidas em Aparência > Voz do narrador > De onde vem a voz:
+
+- **Microsoft Edge** (`edge-tts`): Francisca, Antônio e Thalita. É a mais natural. Usa o serviço de leitura do Edge, que não é uma API oficial e pode parar sem aviso.
+- **Kokoro** (`kokoro-onnx`, modelo int8 de ~90 MB): Dora, Alex e Santa. Roda na CPU do servidor, cerca de 1 s por frase com onnxruntime 1.32.
+- **Piper** (`piper-tts`, modelos medium de ~60 MB): Faber, Cadu e Jeff. Roda na CPU do servidor. É GPL, o que não pesa por rodar só no servidor.
+
+Como ficou no código:
+
+- `app/voz_servidor.py` e `app/rotas_voz.py`: `POST /api/voz/falar` devolve MP3. Tem cache por texto e voz, limite diário por jogador (`RPG_VOZ_LIMITE_DIA`), no máximo `RPG_VOZ_SIMULTANEAS` sínteses ao mesmo tempo e tempo máximo por frase. `GET /api/voz/motores` lista o que está instalado e baixado.
+- Os modelos baixam uma vez, em segundo plano, para a pasta `vozes` ao lado do banco (ou `RPG_VOZES_DIR`). Até lá, e em qualquer falha, a frase sai na voz do aparelho.
+- `static/voz.js`: busca a próxima frase enquanto a atual toca e usa um único `<audio>`, o mesmo que o toque libera no iPhone.
+
+Depois do teste, a Sasa escolhe uma fonte para ser a voz padrão, e as outras saem.
