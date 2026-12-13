@@ -21,6 +21,7 @@ CSP = "; ".join([
     f"connect-src 'self' {MERCADO_PAGO}",
     f"frame-src {MERCADO_PAGO}",
     "worker-src 'self' blob:",
+    "media-src 'self' blob: data:",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
