@@ -113,6 +113,8 @@ class Settings:
     narrador_preferencia: float = 0.25
     # Turnos com IA por jogador por dia (0 = sem limite). Contas de teste e admin ficam fora.
     narrador_turnos_ia_dia: int = 40
+    # O mesmo limite para quem tem o Pro ativo (0 = sem teto, o que o Pro promete).
+    narrador_turnos_ia_dia_pro: int = 0
     # --- Fila multimodelo (slots provedor:modelo) ---
     # Pedidos por minuto e por dia de cada slot ("groq:30" vale para todos os slots do Groq;
     # "gemini:gemma-4-31b-it:30" só para aquele). Estourou: pula para o próximo slot sem esperar.
@@ -265,6 +267,7 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         narrador_tpm=get("NARRADOR_TPM").strip(),
         narrador_preferencia=float(get("NARRADOR_PREFERENCIA", "0.25") or "0.25"),
         narrador_turnos_ia_dia=_int("NARRADOR_TURNOS_IA_DIA", get("NARRADOR_TURNOS_IA_DIA"), 40),
+        narrador_turnos_ia_dia_pro=_int("NARRADOR_TURNOS_IA_DIA_PRO", get("NARRADOR_TURNOS_IA_DIA_PRO"), 0),
         narrador_rpm=get("NARRADOR_RPM").strip(),
         narrador_rpd=get("NARRADOR_RPD").strip(),
         narrador_concorrencia=get("NARRADOR_CONCORRENCIA").strip(),

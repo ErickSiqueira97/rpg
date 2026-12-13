@@ -174,12 +174,13 @@ def instalar_rotas_admin(app: FastAPI, store: Store, settings: Settings,
             return _erro(400, "pagina", "Página inválida.")
         # Contas de teste (novato_* e as marcadas à mão) ficam escondidas por padrão.
         ocultar_teste = q.get("ocultarTeste", "1") != "0"
+        so_pro = q.get("soPro", "0") == "1"
         agora = clock()
         teste_ids = store.admin_ids_teste()
         online_todos = presenca.online_ids(agora)
         online = {i for i in online_todos if i not in teste_ids}
         contas, total = store.admin_contas(busca, ordem, direcao, CONTAS_POR_PAGINA, (pagina - 1) * CONTAS_POR_PAGINA,
-                                           ocultar_teste=ocultar_teste)
+                                           ocultar_teste=ocultar_teste, so_pro=so_pro, agora=agora)
         # Vida dos heróis em missão (a de fora da missão é sempre a cheia): mostra quem está preso.
         missoes = store.admin_missoes_em_andamento([conta["_id"] for conta in contas])
         for conta in contas:
@@ -190,7 +191,7 @@ def instalar_rotas_admin(app: FastAPI, store: Store, settings: Settings,
         inicio_hoje = next_reset_at(agora, settings.day_offset_hours) - 86400
         presos = sum(1 for m in store.admin_missoes_em_andamento() if m["vida"] <= 0)
         # Totais (contas, hoje, semana, online) só de jogadores reais; os de teste vêm à parte.
-        contadores = {**store.admin_contadores(inicio_hoje, agora - 7 * 86400), "online": len(online),
+        contadores = {**store.admin_contadores(inicio_hoje, agora - 7 * 86400, agora), "online": len(online),
                       "onlineTeste": len(online_todos) - len(online), "presos": presos}
         # Amigos e grupo (app/amigos.py): amizades, pedidos pendentes, salas abertas e campanhas rodando.
         amigos = getattr(app.state, "amigos", None)
@@ -198,6 +199,7 @@ def instalar_rotas_admin(app: FastAPI, store: Store, settings: Settings,
                           {"amizades": 0, "pedidosPendentes": 0, "salasAbertas": 0, "campanhasGrupo": 0})
         return JSONResponse(
             {"contas": contas, "total": total, "pagina": pagina, "porPagina": CONTAS_POR_PAGINA, "ocultarTeste": ocultar_teste,
+             "soPro": so_pro,
              "paginas": max(1, -(-total // CONTAS_POR_PAGINA)), "contadores": contadores, "agora": agora,
              "admin": user.username},
             headers={"Cache-Control": "no-store"},

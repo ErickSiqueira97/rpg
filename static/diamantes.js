@@ -74,10 +74,14 @@
   }
 
   // Benefícios do Pro que dependem da configuração do servidor (UX5-01): nada de promessa que a regra
-  // não cumpre. O limite diário de turnos com narrador (NARRADOR_TURNOS_IA_DIA) vale igual para o Pro.
+  // não cumpre. O Pro tem o próprio limite de turnos com narrador (NARRADOR_TURNOS_IA_DIA_PRO, 0 = sem teto).
   function beneficiosDaRegra(regras) {
     const r = regras || {};
     const saida = [];
+    const pro = Number(r.turnosIaDiaPro) || 0;
+    const geral = Number(r.turnosIaDia) || 0;
+    if (pro <= 0 && geral > 0) saida.push("Turnos com narrador sem limite diário");
+    else if (pro > geral && geral > 0) saida.push(pro + " turnos com narrador por dia (no grátis, " + geral + ")");
     if (r.personagensPro > 1) saida.push("Até " + r.personagensPro + " heróis ativos ao mesmo tempo");
     return saida;
   }
@@ -103,7 +107,8 @@
         .forEach((b) => lista.append(h("li", null, b)));
       card.append(lista);
       const turnos = (v.regras || {}).turnosIaDia;
-      if (turnos > 0) card.append(h("p", "dia-letra", "O limite de " + turnos + " turnos com narrador por dia vale igual para todos os planos."));
+      const turnosPro = Number((v.regras || {}).turnosIaDiaPro) || 0;
+      if (turnos > 0 && turnosPro > 0 && turnosPro <= turnos) card.append(h("p", "dia-letra", "O limite de " + turnosPro + " turnos com narrador por dia vale também no Pro."));
       if (conta.proAte) card.append(h("p", "dia-ativo", "Seu Pro vale até " + dataCurta(conta.proAte) + ". Renovar soma mais " + pro.proDias + " dias."));
       card.append(h("p", "dia-letra", "Pix ou cartão à vista, sem renovação automática: nada é cobrado sem você pedir."));
       const b = botao(conta.proAte ? "Comprar mais " + pro.proDias + " dias de Pro" : "Comprar " + pro.proDias + " dias de Pro", "botao-contorno", () => escolher(host, est, pro));

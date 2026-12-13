@@ -337,7 +337,7 @@ class Narrator:
         USO_DO_TURNO.set([])
         try:
             # Limite diário de turnos com IA por jogador (NARRADOR_TURNOS_IA_DIA). Ação repetida não usa IA.
-            limite_ia_jogador = limite_do_jogador(self.store, self.settings, user)
+            limite_ia_jogador = limite_do_jogador(self.store, self.settings, user, now)
             limite_ia = None if reserva else limite_ia_jogador
             if (limite_ia is not None and self.store.turnos_ia_do_dia(user.id, day) >= limite_ia
                     and not (player_text and self.store.get_roll(saga_id, key) is None

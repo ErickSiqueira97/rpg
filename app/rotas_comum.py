@@ -68,8 +68,8 @@ def _public_user(store: Store, settings: Settings, user, moment: int) -> dict:
     limit = daily_limit(plan, settings)
     dia = day_key(moment, settings.day_offset_hours)
     # Limite diário de turnos com narrador (NARRADOR_TURNOS_IA_DIA), à parte da cota do plano: o HUD e a
-    # confirmação de "Preparar e iniciar" mostram o que acaba primeiro. None = sem limite (admin, conta de teste).
-    limite_ia = limite_do_jogador(store, settings, user)
+    # confirmação de "Preparar e iniciar" mostram o que acaba primeiro. None = sem limite (admin, conta de teste, Pro sem teto).
+    limite_ia = limite_do_jogador(store, settings, user, moment)
     return {
         "id": user.id,
         "usuario": user.username,
