@@ -2761,3 +2761,6 @@ html:has(#lobby:not([hidden]) #hub:not([hidden]) #hub-tab-missao[aria-selected="
   .aparencia-painel .aparencia-abas [role="tab"] { justify-self: stretch; text-align: left; padding-inline: 0.85rem; border-radius: var(--botao-raio, 0.5rem); }
   .aparencia-secao { grid-column: 2; grid-row: 1; padding-left: 1.25rem; border-left: 1px solid var(--filete); }
 }
+/* Saguão: convite que a pessoa ainda não abriu fica tracejado ("Convite pendente"). */
+#grupo-mesa .saguao-assento.pendente .saguao-assento-botao { border-style: dashed; }
+#grupo-mesa .saguao-assento.pendente .saguao-estado { color: var(--ouro); }
