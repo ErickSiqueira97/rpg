@@ -102,7 +102,7 @@ TINTAS = ("sepia", "carmim", "violeta", "rosa_antigo")
 RITMOS_MESA = ("normal", "rapido")
 VOLUME_MESA_PADRAO = 60
 # Voz do narrador (Fase 0 do plano de voz): só preferência de leitura no aparelho, sem custo e sem IA.
-VOZ_PADRAO = {"ligada": False, "voz": "", "velocidade": 1.0, "tom": 1.0, "fonte": "navegador", "vozServidor": ""}
+VOZ_PADRAO = {"ligada": False, "voz": "", "velocidade": 1.0, "tom": 1.0, "fonte": "navegador", "vozServidor": "", "vozFalas": "auto", "dramatizar": True}
 # De onde vem a voz: a do aparelho ou uma das vozes do servidor (app/voz_servidor.py).
 VOZ_FONTES = ("navegador", "edge", "kokoro", "piper")
 VOZ_VELOCIDADE = (0.8, 1.3)
@@ -128,10 +128,17 @@ def validar_voz(valor) -> dict | None:
     tom = _numero_na_faixa(voz["tom"], VOZ_TOM)
     if velocidade is None or tom is None:
         return None
-    if voz["fonte"] not in VOZ_FONTES or not isinstance(voz["vozServidor"], str) or len(voz["vozServidor"]) > 60:
+    if voz["fonte"] not in VOZ_FONTES or not _voz_do_servidor_ok(voz):
         return None
     return {"ligada": voz["ligada"], "voz": voz["voz"].strip(), "velocidade": velocidade, "tom": tom,
-            "fonte": voz["fonte"], "vozServidor": voz["vozServidor"].strip()}
+            "fonte": voz["fonte"], "vozServidor": voz["vozServidor"].strip(),
+            "vozFalas": voz["vozFalas"].strip() or "auto", "dramatizar": voz["dramatizar"]}
+
+
+def _voz_do_servidor_ok(voz: dict) -> bool:
+    """Ids de voz do servidor (narrador e personagens) são textos curtos; a emoção é liga/desliga."""
+    textos = (voz["vozServidor"], voz["vozFalas"])
+    return all(isinstance(t, str) and len(t) <= 60 for t in textos) and isinstance(voz["dramatizar"], bool)
 
 
 def _public_prefs(prefs: dict) -> dict:

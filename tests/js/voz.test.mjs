@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  limparParaFala, dividirFrases, frasesParaFalar, escolherVoz, vozesPtBr, normalizarPrefs, criarNarrador,
+  limparParaFala, dividirFrases, frasesParaFalar, separarFalas, dramatizar, escolherVoz, vozesPtBr, normalizarPrefs, criarNarrador,
   criarServidorSynth, FalaServidor,
 } from "../../static/voz.js";
 
@@ -35,7 +35,7 @@ const VOZES = [
 function narradorLigado(opcoes = {}) {
   const synth = synthFalso();
   const estados = [];
-  const n = criarNarrador({
+  const n = criarNarrador({ esperar: (ms, fn) => fn(),
     synth, Utterance: FalaFalsa, prefs: { ligada: true, ...(opcoes.prefs || {}) },
     ehMecanica: (linha) => /^\s*(?:⚔️|🎲|◈)/u.test(linha), aoMudar: (e) => estados.push(e),
   });
@@ -97,7 +97,7 @@ test("vozes: prefere pt-BR, aceita a salva pelo nome e nunca o português de Por
 });
 
 test("preferências: velocidade e tom dentro da faixa, desligada por padrão", () => {
-  const padrao = { ligada: false, voz: "", velocidade: 1, tom: 1, fonte: "navegador", vozServidor: "" };
+  const padrao = { ligada: false, voz: "", velocidade: 1, tom: 1, fonte: "navegador", vozServidor: "", vozFalas: "auto", dramatizar: true };
   assert.deepEqual(normalizarPrefs(undefined), padrao);
   assert.deepEqual(normalizarPrefs({ ligada: true, velocidade: 3, tom: 0 }), { ...padrao, ligada: true, velocidade: 1.3, tom: 0.5 });
   assert.equal(normalizarPrefs({ fonte: "eleven" }).fonte, "navegador");
@@ -172,7 +172,7 @@ test("pausar e continuar: retoma da frase interrompida (o pause do Android não 
 
 test("voz desligada não fala nada; desligar no meio para a fala", () => {
   const synth = synthFalso();
-  const n = criarNarrador({ synth, Utterance: FalaFalsa, prefs: { ligada: false } });
+  const n = criarNarrador({ esperar: (ms, fn) => fn(), synth, Utterance: FalaFalsa, prefs: { ligada: false } });
   n.usarVozes(VOZES);
   n.final("Nada disso é lido.");
   assert.deepEqual(synth.faladas, []);
@@ -203,7 +203,7 @@ test("erro do navegador numa frase não trava a fila", () => {
 test("speak que explode não derruba o turno", () => {
   const synth = synthFalso();
   synth.speak = () => { throw new Error("bloqueado"); };
-  const n = criarNarrador({ synth, Utterance: FalaFalsa, prefs: { ligada: true } });
+  const n = criarNarrador({ esperar: (ms, fn) => fn(), synth, Utterance: FalaFalsa, prefs: { ligada: true } });
   n.usarVozes(VOZES);
   assert.doesNotThrow(() => n.final("Um. Dois."));
 });
@@ -236,7 +236,7 @@ function narradorServidor({ falhar = null } = {}) {
     return "blob:" + f.text;
   };
   const servidor = { Utterance: FalaServidor, synth: criarServidorSynth({ buscar, audio, reserva, ReservaUtterance: FalaFalsa, aviso: (t) => avisos.push(t) }) };
-  const n = criarNarrador({ synth: reserva, Utterance: FalaFalsa, servidor,
+  const n = criarNarrador({ esperar: (ms, fn) => fn(), synth: reserva, Utterance: FalaFalsa, servidor,
     prefs: { ligada: true, fonte: "kokoro", vozServidor: "pf_dora", velocidade: 1.1 } });
   n.usarVozes(VOZES);
   return { n, audio, reserva, pedidos, avisos };
@@ -291,9 +291,67 @@ test("sem voz pt-BR no aparelho, a voz do servidor ainda fala", async () => {
   const pedidos = [];
   const audio = new AudioFalso();
   const servidor = { Utterance: FalaServidor, synth: criarServidorSynth({ buscar: async (f) => { pedidos.push(f.text); return "blob:" + f.text; }, audio }) };
-  const n = criarNarrador({ synth: null, Utterance: null, servidor, prefs: { ligada: true, fonte: "edge", vozServidor: "pt-BR-FranciscaNeural" } });
+  const n = criarNarrador({ esperar: (ms, fn) => fn(), synth: null, Utterance: null, servidor, prefs: { ligada: true, fonte: "edge", vozServidor: "pt-BR-FranciscaNeural" } });
   assert.equal(n.temVoz(), true);
   n.final("Olá, aventureiro.");
   await espera();
   assert.deepEqual(audio.tocados, ["blob:Olá, aventureiro."]);
+});
+
+// ---------------------------------------------------------------------------------------------
+// Dramatização: falas de personagens e clima de cada frase.
+
+test("falas: travessão e aspas viram frases de personagem, separadas da narração", () => {
+  assert.deepEqual(frasesParaFalar("— Parem! — grita o guarda. — Agora!"), ["“Parem!”", "grita o guarda.", "“Agora!”"]);
+  assert.deepEqual(frasesParaFalar("O velho diz: “Fujam. Agora.” E some na névoa."), ["O velho diz:", "“Fujam.”", "“Agora.”", "E some na névoa."]);
+  assert.deepEqual(separarFalas('Ela ri: "Nunca." Fim.').map((t) => t.fala), [false, true, false]);
+  assert.deepEqual(frasesParaFalar("O velho sorri. — Chegou tarde. — E vira as costas."), ["O velho sorri.", "“Chegou tarde.”", "E vira as costas."]);
+});
+
+test("falas no streaming: aspas abertas esperam, aspas fechadas já saem", () => {
+  assert.deepEqual(frasesParaFalar("O guarda grita: “Parem", { parcial: true }), ["O guarda grita:"]);
+  assert.deepEqual(frasesParaFalar("O guarda grita: “Parem!”", { parcial: true }), ["O guarda grita:", "“Parem!”"]);
+  assert.deepEqual(frasesParaFalar("A chuva cai. O sino", { parcial: true }), ["A chuva cai."]);
+  assert.deepEqual(frasesParaFalar("A chuva cai. ", { parcial: true }), ["A chuva cai."]);
+});
+
+test("dramatizar: pontuação e clima mudam ritmo, tom e pausa", () => {
+  const neutra = dramatizar("A porta abre.");
+  assert.deepEqual([neutra.velocidade, neutra.tom, neutra.fala], [1, 1, false]);
+  const grito = dramatizar("Corra!");
+  assert.ok(grito.velocidade > 1 && grito.tom > 1);
+  const suspense = dramatizar("A sombra se move…");
+  assert.ok(suspense.velocidade < 1 && suspense.pausa > neutra.pausa);
+  assert.ok(dramatizar("Quem está aí?").tom > 1);
+  const fala = dramatizar("“Fujam.”");
+  assert.deepEqual([fala.fala, fala.texto], [true, "Fujam."]);
+});
+
+test("servidor: falas de personagens saem na outra voz, e dá para desligar", async () => {
+  const { n, pedidos, audio } = narradorServidor();
+  n.final("— Parem! — grita o guarda.");
+  await espera();
+  assert.equal(pedidos[0].split(":")[0].split("/")[1], "pm_alex"); // fala na voz que contrasta
+  assert.equal(pedidos[1].split(":")[0].split("/")[1], "pf_dora"); // narração na voz escolhida
+  n.parar();
+  pedidos.length = 0;
+  n.configurar({ dramatizar: false });
+  n.final("— Parem! — grita o guarda.");
+  await espera();
+  assert.ok(pedidos.every((p) => p.includes("/pf_dora/")));
+  assert.ok(audio.tocados.length >= 1);
+});
+
+test("pausa entre frases: a próxima só sai depois da espera da dramatização", () => {
+  const synth = synthFalso();
+  const esperas = [];
+  const n = criarNarrador({ synth, Utterance: FalaFalsa, prefs: { ligada: true }, esperar: (ms, fn) => esperas.push([ms, fn]) });
+  n.usarVozes(VOZES);
+  n.final("A sombra se move… Silêncio.");
+  assert.deepEqual(synth.faladas, ["A sombra se move…"]);
+  synth.terminar();
+  assert.deepEqual(synth.faladas, ["A sombra se move…"]);
+  assert.ok(esperas[0][0] >= 600);
+  esperas[0][1]();
+  assert.deepEqual(synth.faladas, ["A sombra se move…", "Silêncio."]);
 });
