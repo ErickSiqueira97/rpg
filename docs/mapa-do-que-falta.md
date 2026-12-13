@@ -202,6 +202,13 @@ Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de re
 - [ ] Fase 3: fechamento de temporada, recompensas cosméticas e reinício suave.
 - [ ] Fase 4: duelo ranqueado valendo Fragmentos (a Ranqueada de duelos com gemas continua até lá).
 
+### 5p. Rankings com cara de jogo (especificação final de 13/12): refatoração de design do painel, um PR por fase
+- [x] Fase 1: arte dos 7 emblemas das ligas (elmo com asas e gema, cada liga mais imponente; o Trono Vazio coroado, rachado e com o núcleo aceso), gerada com IA (Qwen-Image), acabada com recorte, escala e brilho iguais para todas, aprovada pelo Erick e salva em `static/emblemas/` (512, 256 e 96); já aparece no carrossel das ligas, em "Minha posição" e no perfil público — PR #189.
+- [ ] Fase 2: cartão da liga de 180–220 px, pips de Fragmento dourados, escudos, carrossel com setas e pontos, Trono com 10 assentos.
+- [ ] Fase 3: lista com pódio, "Sua linha" sem cobrir ninguém, "Minha posição" com rival e "Jogar ranqueada", estados vazios.
+- [ ] Fase 4: foto de perfil na Minha vitrine, perfil público como vitrine.
+- [ ] Fase 5: paleta única celular/computador, barra inferior e cabeçalho.
+
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
 - [x] Fase C1: Bestiário — PR #78:
   - catálogo das 32 criaturas que já existiam, com os mesmos números do combate, em `app/bestiario.py`. São os 9 chefes de contrato, os 14 chefes das 3 sagas, os 6 das campanhas em grupo, os 2 das missões iniciais e o Boneco de Aferição;

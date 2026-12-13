@@ -8,7 +8,19 @@ const RANKINGS = [
   ["conquistas", "Conquistas"], ["bestiario", "Bestiário"], ["duelos", "Duelos"],
 ];
 const NOMES_LONGOS = { liga: "Liga Ranqueada", nivel: "Nível e XP", poder: "Poder", conquistas: "Conquistas", bestiario: "Bestiário", duelos: "Duelos" };
-const LASCAS_LIGA = { recruta: 3, andarilho: 4, guardiao: 5, veterano: 6, mestre: 7, lendas: 8, trono: 9 };
+const LIGAS_COM_EMBLEMA = ["recruta", "andarilho", "guardiao", "veterano", "mestre", "lendas", "trono"];
+
+// Emblema da liga (arte em static/emblemas/, 96, 256 e 512 px). Decorativo: o nome da liga está sempre escrito ao lado.
+export function emblema(liga, tamanho, classe) {
+  const id = LIGAS_COM_EMBLEMA.includes(liga) ? liga : "recruta";
+  const img = el("img", { className: "rk-emblema " + (classe || ""), alt: "", decoding: "async", draggable: false,
+    src: "/static/emblemas/" + id + "-" + (tamanho === "pequeno" ? 96 : 256) + ".webp",
+    srcset: tamanho === "pequeno" ? "/static/emblemas/" + id + "-96.webp 1x, /static/emblemas/" + id + "-256.webp 2x"
+      : "/static/emblemas/" + id + "-256.webp 1x, /static/emblemas/" + id + "-512.webp 2x" });
+  img.width = img.height = tamanho === "pequeno" ? 96 : 256;
+  img.dataset.liga = id;
+  return img;
+}
 const SVG = "http://www.w3.org/2000/svg";
 
 const estado = { ranking: "liga", recorte: "geral", dados: null, eu: null, ligas: null, raiz: null, observador: null };
@@ -38,7 +50,7 @@ const faltam = (n) => (n === 1 ? "falta 1 Fragmento" : "faltam " + n + " Fragmen
 
 function carregarCss() {
   if (document.querySelector('link[data-rankings]')) return;
-  const link = el("link", { rel: "stylesheet", href: "/static/rankings.css?v=1" });
+  const link = el("link", { rel: "stylesheet", href: "/static/rankings.css?v=2" });
   link.dataset.rankings = "";
   document.head.append(link);
 }
@@ -111,8 +123,7 @@ function cabecalho(temporada) {
 function cartaoLiga(c) {
   const ehTrono = c.id === "trono";
   const art = el("article", { className: "rk-liga-carta" + (ehTrono ? " rk-liga-trono" : ""), dataset: { liga: c.id } });
-  const emblema = ehTrono ? trono("rk-trono-grande") : lasca(LASCAS_LIGA[c.id] || 6, { classe: "rk-lasca-grande" });
-  art.append(el("div", { className: "rk-liga-emblema" }, [emblema]));
+  art.append(el("div", { className: "rk-liga-emblema" }, [emblema(c.id, "grande", "rk-emblema-grande")]));
   art.append(el("h3", { textContent: c.nome }));
   const linhas = [];
   if (c.divisoes.length) linhas.push(c.divisoes.join(", ") + " · " + plural(c.fragmentosPorDivisao, "Fragmento", "Fragmentos") + " por divisão");
@@ -184,7 +195,7 @@ export function minhaPosicao(eu) {
   const quantoFalta = liga.faltam == null ? "Lendas Vivas: conta o total" : faltam(liga.faltam);
   caixa.append(
     el("div", { className: "rk-minha-topo" }, [
-      liga.trono ? trono("rk-trono-medio") : lasca(LASCAS_LIGA[liga.liga] || 6, { classe: "rk-lasca-media" }),
+      emblema(liga.trono ? "trono" : liga.liga, "pequeno", "rk-emblema-medio"),
       el("div", {}, [el("p", { className: "rk-minha-rotulo", textContent: "Minha posição" }), el("h3", { textContent: liga.posicaoNome })]),
     ]),
     barraFragmentos(liga),
@@ -463,6 +474,7 @@ function corpoPerfil(p, recarregar) {
   }
   if (p.liga) {
     partes.push(secao("Liga", [el("div", { className: "rk-perfil-liga" }, [
+      emblema(p.liga.trono ? "trono" : p.liga.liga, "pequeno", "rk-emblema-medio"),
       el("p", { className: "rk-perfil-liga-nome", textContent: p.liga.posicaoNome + (p.posicoes.liga && p.posicoes.liga.posicao ? " · " + p.posicoes.liga.posicao + "º" : "") }),
       barraFragmentos(p.liga),
       el("p", { className: "rk-minha-faltam", textContent: p.liga.faltam == null ? "Total de " + plural(p.liga.fragmentos, "Fragmento", "Fragmentos") : faltam(p.liga.faltam) + " para a próxima divisão" }),
