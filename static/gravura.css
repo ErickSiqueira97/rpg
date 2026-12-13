@@ -2003,7 +2003,7 @@ body:has(#lobby:not([hidden])) { max-width: 80rem; }
     background-color: var(--papel); background-image: var(--grao);
     border-top: 1px solid var(--ouro); border-bottom: 0; box-shadow: 0 -0.4rem 1.2rem rgb(0 0 0 / 22%);
   }
-  #lobby .lobby-abas { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; }
+  #lobby .lobby-abas { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; }
   #lobby .lobby-abas .lobby-aba-rotulo { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   #lobby .lobby-abas [role="tab"] {
     flex-direction: column; justify-content: center; gap: 0.2rem; min-height: 3.6rem; padding: 0.3rem 0.1rem;

@@ -22,6 +22,7 @@ from fastapi.responses import JSONResponse
 
 from app.engine import liga as motor
 from app.liga import LigaService, cartao
+from app.vitrine import Vitrine, VitrineErro
 
 RANKINGS = ("liga", "nivel", "poder", "conquistas", "bestiario", "duelos")
 NOMES = {"liga": "Liga Ranqueada", "nivel": "Nível e XP", "poder": "Poder", "conquistas": "Conquistas",
@@ -46,6 +47,9 @@ CREATE TABLE IF NOT EXISTS ranking_linhas (
     mundo TEXT NOT NULL DEFAULT '',
     rank_guilda TEXT NOT NULL DEFAULT '',
     atualizado_em INTEGER NOT NULL,
+    raca TEXT NOT NULL DEFAULT '',
+    corpo TEXT NOT NULL DEFAULT '',
+    moldura TEXT NOT NULL DEFAULT '',
     PRIMARY KEY (ranking, user_id)
 );
 CREATE TABLE IF NOT EXISTS ranking_fotos (
@@ -101,8 +105,13 @@ class RankingService:
         self.store, self.liga, self.profiles, self.amigos, self.settings, self.now = store, liga, profiles, amigos, settings, now
         self.db = store._db
         self._ultima_geral = 0
+        self.vitrine = Vitrine(store, profiles, now)
         with store._lock:
             self.db.executescript(SCHEMA)
+            colunas = {r[1] for r in self.db.execute("PRAGMA table_info(ranking_linhas)").fetchall()}
+            for coluna in ("raca", "corpo", "moldura"):  # Fase 1: o avatar da linha (tabela criada na Fase 0)
+                if coluna not in colunas:
+                    self.db.execute(f"ALTER TABLE ranking_linhas ADD COLUMN {coluna} TEXT NOT NULL DEFAULT ''")
             self.db.commit()
 
     def _rows(self, sql: str, args=()) -> list:
@@ -149,7 +158,8 @@ class RankingService:
         from app.guilda import estado
 
         return {"personagem_id": heroi["id"], "heroi": heroi["nome"], "mundo": self._mundo_do_heroi(user_id, heroi["id"]),
-                "rank_guilda": estado(heroi["sheet"])["rank"] or ""}
+                "rank_guilda": estado(heroi["sheet"])["rank"] or "", "raca": str(heroi["sheet"].get("racaId") or ""),
+                "corpo": str(heroi["sheet"].get("corpo") or "")}
 
     # ------------------------------------------------------------------ as linhas de um jogador
     def _calcular(self, user_id: str) -> dict[str, dict]:
@@ -182,14 +192,16 @@ class RankingService:
     def atualizar_jogador(self, user_id: str) -> None:
         linhas = self._calcular(user_id)
         now = self.now()
+        moldura = self.vitrine._salva(user_id)["moldura"]  # validada ao salvar; as de liga e de conquista não se perdem
         with self.store._lock, self.db:
             self.db.execute("DELETE FROM ranking_linhas WHERE user_id = ?", (user_id,))
             for ranking, l in linhas.items():
                 self.db.execute(
-                    """INSERT INTO ranking_linhas (ranking, user_id, valor, d1, d2, d3, personagem_id, heroi, mundo, rank_guilda, atualizado_em)
-                       VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+                    """INSERT INTO ranking_linhas (ranking, user_id, valor, d1, d2, d3, personagem_id, heroi, mundo, rank_guilda, atualizado_em,
+                                                   raca, corpo, moldura)
+                       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                     (ranking, user_id, int(l["valor"]), int(l["d1"]), int(l["d2"]), int(l["d3"]), l["personagem_id"], l["heroi"],
-                     l["mundo"], l["rank_guilda"], now))
+                     l["mundo"], l["rank_guilda"], now, l["raca"], l["corpo"], moldura))
 
     def atualizar_todos(self) -> None:
         for r in self._rows("SELECT id FROM users"):
@@ -211,7 +223,8 @@ class RankingService:
         rows = self._rows("""SELECT l.*, u.username FROM ranking_linhas l JOIN users u ON u.id = l.user_id
                              WHERE l.ranking = ?""", (ranking,))
         linhas = [{"userId": r["user_id"], "usuario": r["username"], "valor": r["valor"], "d1": r["d1"], "d2": r["d2"], "d3": r["d3"],
-                   "heroi": r["heroi"], "mundo": r["mundo"], "rankGuilda": r["rank_guilda"]} for r in rows]
+                   "heroi": r["heroi"], "mundo": r["mundo"], "rankGuilda": r["rank_guilda"], "raca": r["raca"], "corpo": r["corpo"],
+                   "moldura": r["moldura"] or "simples"} for r in rows]
         return sorted(linhas, key=lambda l: chave_de_ordem(ranking, l))
 
     def _linhas_liga(self) -> list[dict]:
@@ -221,12 +234,15 @@ class RankingService:
         principal = {r["user_id"]: r for r in self._rows("SELECT * FROM ranking_linhas WHERE ranking = 'nivel'")}
         ordenados = LigaService.ordenar(self.liga.jogadores(temporada["id"]))
         trono = {j["userId"] for j in LigaService.trono(ordenados)}
+        for uid in trono:  # o banner "Trono Vazio" fica para sempre, mesmo depois de sair do trono
+            self.vitrine.ganhar(uid, "trono")
         saida = []
         for j in ordenados:
             p = principal.get(j["userId"])
             c = cartao(j["estado"], no_trono=j["userId"] in trono)
             saida.append({"userId": j["userId"], "usuario": j["usuario"], "valor": j["escada"], "heroi": p["heroi"] if p else "",
                           "mundo": p["mundo"] if p else "", "rankGuilda": p["rank_guilda"] if p else "",
+                          "raca": p["raca"] if p else "", "corpo": p["corpo"] if p else "", "moldura": (p["moldura"] if p else "") or "simples",
                           "liga": c["liga"], "posicaoNome": c["posicaoNome"], "fragmentos": c["fragmentos"], "trono": c["trono"],
                           "totalTemporada": c["totalTemporada"], "vitorias": c["vitorias"], "derrotas": c["derrotas"]})
         return saida
@@ -350,7 +366,6 @@ class RankingService:
         if alvo.id != user.id:
             self.atualizar_jogador(user.id)
         base = self.profiles.player(alvo.username, user.id)
-        principal = self._rows("SELECT heroi, rank_guilda, mundo FROM ranking_linhas WHERE ranking = 'nivel' AND user_id = ?", (alvo.id,))
         conquistas = sorted((c for c in base["conquistas"] if c["desbloqueada"]),
                             key=lambda c: (-HONRA.get(c["raridade"], 0), -(c["em"] or 0)))
         temporada = self.liga.temporada()
@@ -358,8 +373,8 @@ class RankingService:
         return {
             "usuario": base["usuario"], "voce": alvo.id == user.id, "membroDesde": base["membroDesde"],
             "titulo": base["titulo"], "moldura": base["moldura"],
-            "heroiPrincipal": ({"nome": principal[0]["heroi"], "rankGuilda": principal[0]["rank_guilda"], "mundo": principal[0]["mundo"]}
-                               if principal else None),
+            "heroiPrincipal": self._heroi_principal(alvo.id),
+            "vitrine": self.vitrine.atual(alvo.id),
             "liga": liga, "temporada": temporada,
             "posicoes": self._posicoes(alvo.id),
             "conquistas": [{"id": c["id"], "titulo": c["titulo"], "raridade": c["raridade"], "em": c["em"]} for c in conquistas],
@@ -370,7 +385,38 @@ class RankingService:
                 "duelos": {"vitorias": base["estatisticas"]["vitorias"], "derrotas": base["estatisticas"]["derrotas"]},
             },
             "amizade": self.amigos.relacao(user.id, alvo.id) if self.amigos else "",
+            "pedidoId": self._pedido_entre(user.id, alvo.id),
         }
+
+    def _heroi_principal(self, user_id: str) -> dict | None:
+        """O herói de maior nível: nome, rank, mundo e aparência (nada da ficha)."""
+        rows = self._rows("SELECT heroi, rank_guilda, mundo, raca, corpo FROM ranking_linhas WHERE ranking = 'nivel' AND user_id = ?",
+                          (user_id,))
+        if not rows:
+            return None
+        r = rows[0]
+        return {"nome": r["heroi"], "rankGuilda": r["rank_guilda"], "mundo": r["mundo"], "racaId": r["raca"], "corpo": r["corpo"]}
+
+    def _pedido_entre(self, eu: str, outro: str) -> int | None:
+        """O convite de amizade pendente entre os dois (para "Aceitar", "Recusar" ou "Desfazer" no perfil)."""
+        rows = self._rows("""SELECT id FROM amizade_pedidos WHERE (de_user_id = ? AND para_user_id = ?) OR (de_user_id = ? AND para_user_id = ?)
+                             ORDER BY id DESC LIMIT 1""", (eu, outro, outro, eu)) if self.amigos else []
+        return int(rows[0]["id"]) if rows else None
+
+    def minha_vitrine(self, user) -> dict:
+        opcoes = self.vitrine.opcoes(user.id)
+        self._preparar(user.id)
+        return {"usuario": user.username, "heroiPrincipal": self._heroi_principal(user.id),
+                "atual": self.vitrine.atual(user.id, opcoes), "opcoes": opcoes,
+                "limites": {"destaques": 3, "cosmeticos": 3}}
+
+    def salvar_vitrine(self, user, pedido: dict) -> dict:
+        try:
+            self.vitrine.salvar(user.id, pedido if isinstance(pedido, dict) else {})
+        except VitrineErro as exc:
+            raise RankingErro(400, "vitrine_" + exc.peca, exc.mensagem) from exc
+        self.atualizar_jogador(user.id)
+        return self.minha_vitrine(user)
 
     def _herois_mais_jogados(self, user_id: str) -> list[dict]:
         """Até 3 heróis, por missões e noites jogadas. Só nome, classe e nível (nada da ficha)."""
@@ -393,7 +439,7 @@ def _publica(linha: dict) -> dict:
     return {k: v for k, v in linha.items() if k not in {"userId", "d1", "d2", "d3"}}
 
 
-def instalar_rotas(app, servico: RankingService, *, authenticate, error) -> None:
+def instalar_rotas(app, servico: RankingService, *, authenticate, error, read_body) -> None:
     async def run(request: Request, fn):
         user = authenticate(request, servico.store)
         if isinstance(user, JSONResponse):
@@ -415,6 +461,15 @@ def instalar_rotas(app, servico: RankingService, *, authenticate, error) -> None
     @app.get("/api/rankings/eu")
     async def rankings_eu(request: Request):
         return await run(request, servico.eu)
+
+    @app.get("/api/rankings/vitrine")
+    async def rankings_vitrine(request: Request):
+        return await run(request, servico.minha_vitrine)
+
+    @app.post("/api/rankings/vitrine")
+    async def rankings_vitrine_salvar(request: Request):
+        corpo = await read_body(request)
+        return await run(request, lambda user: servico.salvar_vitrine(user, corpo))
 
     @app.get("/api/rankings/perfil/{nome}")
     async def rankings_perfil(nome: str, request: Request):

@@ -1,6 +1,6 @@
 # Painel de Rankings
 
-Plano em 5 fases, um PR por fase. A Fase 0 (motor e API, sem tela) foi aprovada pelo Erick em 13/12/2026.
+Plano em 5 fases, um PR por fase. A Fase 0 (motor e API, sem tela) e a Fase 1 (telas) foram aprovadas pelo Erick em 13/12/2026.
 
 Lore: o trono está vazio porque a gema que o coroava se partiu no Rasgo, e os pedaços se espalharam pelas mesas do multiverso. Os pontos da liga são esses pedaços, os **Fragmentos**. Quem junta Fragmentos sobe de liga; quem chega ao top 10 senta no **Trono Vazio**.
 
@@ -10,7 +10,9 @@ Lore: o trono está vazio porque a gema que o coroava se partiu no Rasgo, e os p
 - `app/liga.py`: temporadas, estado de cada jogador, histórico e o modo ranqueado da mesa em grupo.
 - `app/rankings.py`: os 6 rankings, recortes, foto do dia, perfil público e as rotas `/api/rankings/...`.
 - `app/grupo.py`: a coluna `grupos.ranqueado`, a rota `POST /api/grupos/{id}/ranqueado` e os ganchos no começo e no fim de cada noite.
-- Testes: `tests/test_liga_motor.py`, `tests/test_liga_mesa.py`, `tests/test_rankings_api.py`.
+- `app/vitrine.py`: Minha vitrine (o que o perfil público exibe), conferida peça por peça no servidor.
+- `static/rankings-entrada.js` (sempre carregado, pequeno) e `static/rankings.js` + `static/rankings.css` (só quando a aba, um perfil ou a vitrine abre).
+- Testes: `tests/test_liga_motor.py`, `tests/test_liga_mesa.py`, `tests/test_rankings_api.py`, `tests/test_rankings_vitrine.py`, `tests/js/rankings.test.mjs` e, na tela, `scripts/ux/checar-rankings.mjs` (360×640, 412×892 e 1280×800) e a parte de Rankings do `scripts/ux/checar-ci.mjs`.
 
 ## Ligas e Fragmentos
 
@@ -67,8 +69,19 @@ Uma linha por jogador. Nível e Poder mostram o melhor herói da conta naquele c
 - `GET /api/rankings/{ranking}?recorte=...&limite=100`: lista ordenada e a sua linha (`eu`, com `euForaDoTopo`).
 - `GET /api/rankings/eu`: a sua liga (divisão, "faltam", total, escudos, últimas 5) e a sua posição nos 6.
 - `GET /api/rankings/perfil/{nome}`: perfil público. Nunca atributos, itens nem poderes.
+- `GET /api/rankings/vitrine`: a vitrine atual, todas as opções (o que é seu e, do que se ganha jogando, a condição) e os limites.
+- `POST /api/rankings/vitrine` com `{banner, titulo, titulo2, moldura, destaques[], cosmeticos[], dados}`: o servidor confere cada peça; qualquer peça alheia recusa tudo (`vitrine_<peça>`) e nada é gravado.
 - `POST /api/grupos/{id}/ranqueado` com `{"ligado": true|false}`: só o anfitrião, só no saguão.
+
+## Telas (Fase 1)
+
+- **Aba Rankings** (7ª aba do lobby): temporada e dias que faltam; carrossel das 7 ligas (abre na sua); Minha posição (divisão, barra de Fragmentos, "faltam", total, posição geral com variação, escudos e as últimas 5 como lascas acesas, apagadas ou rachadas); as 6 abas em pílulas (3×2 no celular); recortes Geral, Mundo, Guilda (folha que sobe) e Amigos; a lista com top 3 em lasca de ouro, prata e cobre, e a sua linha presa no pé quando está fora da tela. No computador, as ligas ficam numa linha e a lista ao lado de Minha posição.
+- **Perfil público** (folha no celular, painel no computador): banner, avatar com moldura, títulos, liga, as 5 placas dos outros rankings, destaques, cosméticos e dados exibidos, histórico (últimas 5, 3 heróis mais jogados, vitórias e derrotas) e o botão de amizade (Adicionar → Convite enviado com desfazer → Amigo; Aceitar ou Recusar quando o convite veio dele).
+- **Minha vitrine**: prévia ao vivo em cima e as peças por encaixe embaixo. O que ainda não é seu aparece velado, com a condição e sem preço; item da Loja que você não tem nem aparece.
+- **Duelos > Ranqueada**: mostra a sua liga (divisão, Fragmentos, escudos) e leva ao painel; a fila de duelo ranqueado continua igual.
+- **Hub do herói**: pílula da liga ao lado da Guilda ("Veterano da Guilda II · 3/4"), que abre o painel.
+- **Saguão**: chave "Partida ranqueada" (só o anfitrião liga, antes de começar); cada um vê "Vale Fragmento para você" ou "Não vale para você" com o motivo.
 
 ## Ficou para as próximas fases
 
-- A Ranqueada de duelos que já existe (gemas, Bronze a Mestre, `ranked_seasons`) continua como está até a Fase 4.
+- A Ranqueada de duelos que já existe (`ranked_seasons`) continua contando por trás até a Fase 4, mas a tela não mostra mais gemas nem Bronze a Mestre: mostra a liga.

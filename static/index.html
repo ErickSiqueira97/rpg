@@ -9,10 +9,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="/static/styles.css?v=11">
-  <link rel="stylesheet" href="/static/gravura.css?v=106">
+  <link rel="stylesheet" href="/static/gravura.css?v=107">
   <link rel="stylesheet" href="/static/mapa.css?v=20">
   <link rel="stylesheet" href="/static/mesa/mesa.css?v=21">
-  <link rel="stylesheet" href="/static/ux.css?v=3">
+  <link rel="stylesheet" href="/static/ux.css?v=4">
   <script src="/static/tema.js?v=6"></script>
 </head>
 <body>
@@ -155,6 +155,7 @@
       <button type="button" role="tab" id="tela-tab-duelos" aria-controls="tela-duelos" aria-selected="false" data-tela="duelos"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6M16 16l4 4M19 21l2-2"/><path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/><path d="m5 14 4 4M7 17l-3 3M3 19l2 2"/></svg><span class="lobby-aba-rotulo">Duelos</span> <span class="contador" data-contador="duelos" hidden></span></button>
       <button type="button" role="tab" id="tela-tab-grupo" aria-controls="tela-grupo" aria-selected="false" data-tela="grupo"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="7.5" r="2.5"/><circle cx="5.5" cy="9.5" r="2.5"/><circle cx="18.5" cy="9.5" r="2.5"/><path d="M7.5 20v-.5a4.5 4.5 0 0 1 9 0v.5"/><path d="M2 18.5v-.25A3.25 3.25 0 0 1 5.25 15h.5c.8 0 1.53.29 2.1.77"/><path d="M22 18.5v-.25A3.25 3.25 0 0 0 18.75 15h-.5c-.8 0-1.53.29-2.1.77"/></svg><span class="lobby-aba-rotulo">Campanha</span> <span class="contador" data-contador="grupo" hidden></span></button>
       <button type="button" role="tab" id="tela-tab-amigos" aria-controls="tela-amigos" aria-selected="false" data-tela="amigos"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9.5" cy="7.5" r="3.5"/><path d="M3 20.5v-.75a6.25 6.25 0 0 1 6.25-6.25h.5a6.25 6.25 0 0 1 6.25 6.25v.75"/><path d="M19 8v6M16 11h6"/></svg><span class="lobby-aba-rotulo">Amigos</span> <span class="contador" data-contador="amigos" hidden></span></button>
+      <button type="button" role="tab" id="tela-tab-rankings" aria-controls="tela-rankings" aria-selected="false" data-tela="rankings"><svg class="lobby-aba-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.5 18.5 8 16 20.5H8L5.5 8Z"/><path d="M12 2.5 10 12l2 8.5M5.5 8 10 12l6 8.5M18.5 8 10 12"/></svg><span class="lobby-aba-rotulo">Rankings</span></button>
     </div>
     </nav>
     <section id="campanha-rolando" class="campanha-rolando" role="status" aria-live="polite" hidden>
@@ -217,6 +218,7 @@
         </div>
         <div class="guilda-faixa-acoes">
           <button id="guilda-ir" type="button" class="botao-contorno">Ir à Guilda</button>
+          <button id="hub-liga" type="button" class="botao-contorno hub-liga" hidden></button>
           <button id="hub-reavaliar" type="button" class="botao-contorno" hidden>Pedir reavaliação</button>
         </div>
       </section>
@@ -367,8 +369,8 @@
           <h3 id="ranqueada-titulo">Ranqueada</h3>
           <div id="ranqueada-resumo" class="placa-ranqueada" aria-live="polite"></div>
           <details class="regra-curta">
-            <summary>Vitória vale 1 gema; 5 gemas sobem a divisão <span class="regra-curta-icone" aria-hidden="true">?</span><span class="visually-hidden">: ver regras</span></summary>
-            <p>Um duelo ranqueado por vez. A ficha entra na faixa de nível 5, 11 ou 17. Vitória vale 1 gema; 5 gemas sobem a divisão.</p>
+            <summary>Como funciona a liga <span class="regra-curta-icone" aria-hidden="true">?</span><span class="visually-hidden">: ver regras</span></summary>
+            <p>Na liga, vitória numa campanha ranqueada vale Fragmentos; com eles você sobe de divisão até o Trono Vazio. Escudos seguram uma derrota. O duelo ranqueado conta no ranking de Duelos e uma vez por vez: a ficha entra na faixa de nível 5, 11 ou 17.</p>
           </details>
           <div id="ranqueada-entrada">
             <label for="ranqueada-personagem">Personagem</label>
@@ -376,11 +378,7 @@
             <button type="button" id="ranqueada-entrar" class="botao-contorno">Entrar na fila</button>
           </div>
           <button type="button" id="ranqueada-sair" class="botao-contorno" hidden>Sair da fila</button>
-          <h4>Ranking da temporada <small class="muted">Top 10</small></h4>
-          <table id="ranqueada-ranking" class="ranking-top">
-            <thead><tr><th scope="col">#</th><th scope="col">Jogador</th><th scope="col">Divisão</th><th scope="col">Gemas</th></tr></thead>
-            <tbody></tbody>
-          </table>
+          <button type="button" id="ranqueada-painel" class="botao-contorno">Ver painel de rankings</button>
         </section>
         <section id="treino" class="duelo-cartao treino-cartao" aria-labelledby="treino-titulo">
           <h3 id="treino-titulo">Treino contra bot</h3>
@@ -509,6 +507,10 @@
         <ul id="amigos-bloqueados" class="amigos-lista"></ul>
       </details>
     </section>
+    </div>
+    <div role="tabpanel" id="tela-rankings" class="lobby-tela" aria-labelledby="tela-tab-rankings" hidden>
+      <h2 class="visually-hidden">Rankings</h2>
+      <p class="muted rk-carregando">Abrindo os rankings…</p>
     </div>
   </section>
 
@@ -958,6 +960,16 @@
           <p id="grupo-preparo-texto"></p>
           <ol id="saguao-assentos" class="saguao-assentos" aria-label="Assentos da sala"></ol>
           <div id="saguao-meu" class="saguao-meu"></div>
+          <section id="saguao-ranqueado" class="saguao-ranqueado" aria-labelledby="saguao-ranqueado-titulo" hidden>
+            <div class="saguao-ranqueado-linha">
+              <div>
+                <h4 id="saguao-ranqueado-titulo">Partida ranqueada</h4>
+                <p id="saguao-ranqueado-vale" class="saguao-ranqueado-vale"></p>
+              </div>
+              <button type="button" id="saguao-ranqueado-chave" class="chave-ranqueada" role="switch" aria-checked="false" aria-labelledby="saguao-ranqueado-titulo"><span class="chave-ranqueada-trilho" aria-hidden="true"><span class="chave-ranqueada-bola"></span></span></button>
+            </div>
+            <p id="saguao-ranqueado-motivo" class="saguao-ranqueado-motivo muted"></p>
+          </section>
           <p class="saguao-call">
             <a class="saguao-discord botao-marca" href="https://discord.gg/CQ2ncYJWU" target="_blank" rel="noopener noreferrer" aria-label="Entrar na call do Discord (abre em nova aba)">
               <svg class="saguao-discord-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.74 19.74 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.1 13.1 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .078-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.009c.12.099.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03ZM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418Zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418Z"/></svg>
@@ -1298,9 +1310,10 @@
   <script src="/static/tutorial.js?v=2"></script>
   <script src="/static/cota.js?v=1"></script>
   <script src="/static/app.js?v=99"></script>
-  <script src="/static/duelos.js?v=26"></script>
-  <script src="/static/grupo.js?v=19"></script>
+  <script src="/static/duelos.js?v=27"></script>
+  <script src="/static/grupo.js?v=20"></script>
   <script src="/static/amigos.js?v=1"></script>
   <script src="/static/bestiario.js?v=1"></script>
+  <script src="/static/rankings-entrada.js?v=1"></script>
 </body>
 </html>
