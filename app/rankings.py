@@ -297,6 +297,10 @@ class RankingService:
         todas = self._linhas(ranking)
         if ranking != "liga":
             todas = [l for l in todas if l["valor"] > 0 or l["userId"] == user.id]
+            # A liga de cada um vai junto (emblema do pódio, chip e cor da moldura), lida da mesma ordem da Liga.
+            ligas = {l["userId"]: (l["liga"], l["posicaoNome"], l["trono"]) for l in self._linhas_liga()}
+            todas = [{**l, "liga": ligas[l["userId"]][0], "posicaoNome": ligas[l["userId"]][1], "trono": ligas[l["userId"]][2]}
+                     if l["userId"] in ligas else l for l in todas]
         if filtro is not None:
             todas = [l for l in todas if filtro(l)]
         fotos = self._fotos(ranking) if (recorte or "geral") == "geral" else {}
@@ -335,7 +339,19 @@ class RankingService:
 
     def eu(self, user) -> dict:
         self._preparar(user.id)
-        return {"temporada": self.liga.temporada(), "liga": self._liga_do(user.id), "posicoes": self._posicoes(user.id)}
+        return {"temporada": self.liga.temporada(), "liga": self._liga_do(user.id), "posicoes": self._posicoes(user.id),
+                "rival": self._rival(user.id)}
+
+    def _rival(self, user_id: str) -> dict | None:
+        """Quem está logo acima na Liga e quantos Fragmentos faltam para passar (empate fica com quem chegou antes: +1)."""
+        todas = self._linhas_liga()
+        pos = next((i for i, l in enumerate(todas) if l["userId"] == user_id), None)
+        if not pos:
+            return None
+        acima, eu = todas[pos - 1], todas[pos]
+        return {"usuario": acima["usuario"], "heroi": acima["heroi"], "raca": acima["raca"], "corpo": acima["corpo"],
+                "moldura": acima["moldura"], "liga": acima["liga"], "posicao": pos, "faltam": acima["valor"] - eu["valor"] + 1,
+                "voce": {"heroi": eu["heroi"], "raca": eu["raca"], "corpo": eu["corpo"], "moldura": eu["moldura"]}}
 
     def ligas(self, user) -> dict:
         temporada = self.liga.temporada()

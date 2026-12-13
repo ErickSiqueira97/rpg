@@ -74,7 +74,7 @@ for (const [w, h] of [[375, 812], [1280, 800]]) for (const tema of ["light", "da
   // Painel de Rankings (Fase 1): a aba, o perfil público (folha) e Minha vitrine.
   await aba("rankings"); await p.waitForTimeout(900); await tela(p, erros, "rankings", "#tela-rankings .rk-abas");
   await p.evaluate(() => document.querySelector("#rk-aba-nivel")?.click()); await p.waitForTimeout(700);
-  await p.evaluate(() => document.querySelector(".rk-linha-voce .rk-linha-botao")?.click()); await p.waitForTimeout(900);
+  await p.evaluate(() => document.querySelector(".rk-podio-voce .rk-podio-botao, .rk-linha-voce .rk-linha-botao")?.click()); await p.waitForTimeout(900);
   await tela(p, erros, "perfil-publico", "dialog.rk-perfil[open]");
   await p.evaluate(() => document.querySelector(".rk-vitrine-abrir")?.click()); await p.waitForTimeout(900);
   await tela(p, erros, "minha-vitrine", "dialog.rk-vitrine[open] .rk-vitrine-previa");

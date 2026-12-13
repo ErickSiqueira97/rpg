@@ -46,7 +46,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1280, 800]]) for (const tema of [
   p.on("console", (m) => { if (m.type() === "error" && !/ERR_FAILED|net::|Failed to load resource/.test(m.text())) erros.push(m.text()); });
   await p.goto(BASE + "/"); await p.waitForTimeout(1200);
   await p.evaluate(() => document.querySelector("#tela-tab-rankings").click());
-  await p.waitForSelector("#tela-rankings .rk-lista"); await p.waitForTimeout(500);
+  await p.waitForSelector("#tela-rankings .rk-lista-corpo"); await p.waitForTimeout(500);
 
   const m = await p.evaluate(() => {
     const painel = document.querySelector("#tela-rankings");
@@ -66,6 +66,9 @@ for (const [w, h] of [[360, 640], [412, 892], [1280, 800]]) for (const tema of [
       bolinhas: painel.querySelectorAll(".rk-ligas .carrossel-bolinha").length,
       setas: [...painel.querySelectorAll(".rk-ligas .carrossel-seta")].filter((s) => { const r = s.getBoundingClientRect(); return r.width >= 40 && r.right <= innerWidth && r.left >= 0; }).length,
       seloVoce: painel.querySelectorAll(".rk-liga-carta[data-atual] .rk-fita-voce").length,
+      jogar: !!painel.querySelector(".rk-minha .rk-jogar"), pipsNaMinha: !!painel.querySelector(".rk-minha .rk-pips"),
+      vazioLiga: painel.querySelector(".rk-lista-corpo .rk-vazio") ? !!painel.querySelector(".rk-vazio .rk-vazio-emblema") &&
+        /Seja o primeiro da liga/.test(painel.querySelector(".rk-vazio").textContent) && !!painel.querySelector(".rk-vazio .rk-jogar") : null,
     };
   });
   ok(m.largura <= m.janela + 1, `${tag}: nada vaza para o lado (${m.largura} ≤ ${m.janela})`);
@@ -78,6 +81,8 @@ for (const [w, h] of [[360, 640], [412, 892], [1280, 800]]) for (const tema of [
     ok(m.alturas.every((a) => a >= 150 && a <= 220), `${tag}: cartão da liga entre 150 e 220 px (${m.alturas.join(", ")})`);
     ok(m.bolinhas === 7 && m.setas === 2, `${tag}: 7 pontos e as 2 setas à vista (${m.bolinhas}, ${m.setas})`);
   }
+  ok(m.jogar && !m.pipsNaMinha, `${tag}: Minha posição com "Jogar ranqueada" e sem repetir os pips do carrossel`);
+  if (m.vazioLiga !== null) ok(m.vazioLiga, `${tag}: liga vazia com emblema apagado, "Seja o primeiro da liga" e "Jogar agora"`);
   ok(m.abas === 6 && m.recortes === 4, `${tag}: 6 abas de ranking e 4 recortes`);
   ok(!m.proibido, `${tag}: sem select, tabela nem divisão antiga`);
   await p.screenshot({ path: `${out}/painel-${tag}.png` });
@@ -93,6 +98,19 @@ for (const [w, h] of [[360, 640], [412, 892], [1280, 800]]) for (const tema of [
     return { foraDaTela, ancora: !!a && !a.hidden && a.checkVisibility() && a.getBoundingClientRect().bottom <= innerHeight };
   });
   if (presa.foraDaTela) ok(presa.ancora, `${tag}: minha linha fora da tela fica presa no pé`);
+  const lista = await p.evaluate(() => {
+    const lugar = (l) => document.querySelector(`.rk-podio-lugar[data-lugar="${l}"] .rk-avatar`)?.getBoundingClientRect().top ?? 0;
+    const pod = document.querySelector(".rk-podio")?.getBoundingClientRect();
+    const a = document.querySelector(".rk-ancora");
+    const ar = a && !a.hidden ? a.getBoundingClientRect() : null;
+    return { lugares: document.querySelectorAll(".rk-podio-lugar").length, ouroMaisAlto: lugar("ouro") < lugar("prata") && lugar("ouro") < lugar("bronze"),
+      tracinho: [...document.querySelectorAll(".rk-var")].some((v) => v.textContent.trim() === "–"),
+      chipsQuebrados: [...document.querySelectorAll(".rk-lista .rk-chip, .rk-lista .rk-valor-num")].filter((c) => c.getBoundingClientRect().height > 30).length,
+      ancoraNoPodio: !!(ar && pod && ar.top < pod.bottom && ar.bottom > pod.top) };
+  });
+  ok(lista.lugares === 3 && lista.ouroMaisAlto, `${tag}: pódio com 3 lugares e o 1º mais alto`);
+  ok(!lista.tracinho && !lista.chipsQuebrados, `${tag}: sem "–" na variação e chip/valor numa linha só`);
+  ok(!lista.ancoraNoPodio, `${tag}: a sua linha presa não cobre o pódio`);
   await p.screenshot({ path: `${out}/lista-${tag}.png` });
   await p.evaluate(() => document.querySelector(".rk-lista:not(.rk-lista-ancora) .rk-linha-voce").scrollIntoView({ block: "center" }));
   await p.waitForTimeout(500);
