@@ -1696,9 +1696,10 @@ document.querySelector("#menu-voz").addEventListener("click", () => {
   const aparencia = document.querySelector(".aparencia");
   if (aparencia) aparencia.open = true;
   menuConta.open = false;
+  if (window.rpgTema && window.rpgTema.abaAparencia) window.rpgTema.abaAparencia("voz");
   requestAnimationFrame(() => {
     const ajustes = document.querySelector("#voz-ajustes");
-    if (ajustes) ajustes.scrollIntoView({ block: "center" });
+    if (ajustes) ajustes.scrollIntoView({ block: "nearest" });
     const caixa = document.querySelector("#voz-ligada");
     if (caixa) caixa.focus({ preventScroll: true });
   });
@@ -4655,6 +4656,9 @@ document.querySelectorAll("details.aparencia").forEach((caixa) => {
   };
   caixa.addEventListener("toggle", medir);
   window.addEventListener("resize", () => { if (caixa.open) medir(); });
+  // Trocar de aba (Visual, Dados e som, Voz) ou a voz mostrar um campo muda a altura do painel: a página acompanha.
+  if (painel && window.ResizeObserver) new ResizeObserver(() => { if (caixa.open) medir(); }).observe(painel);
+  else document.addEventListener("rpg:aparencia-aba", () => { if (caixa.open) medir(); });
 });
 
 document.querySelector("#guilda-ir").addEventListener("click", () => {

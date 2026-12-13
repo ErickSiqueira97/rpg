@@ -2723,3 +2723,41 @@ html:has(#lobby:not([hidden]) #hub:not([hidden]) #hub-tab-missao[aria-selected="
 /* A voz dos personagens só existe nas vozes do servidor. */
 .voz-ajustes[data-fonte="navegador"] > .voz-so-servidor { display: none; }
 
+
+/* =====================================================================
+   Aparência em abas (pedido do Erick, 13/12/2026): Visual, Dados e som, Voz. Antes era uma lista de ~1000 px.
+   Celular: as três abas numa linha no topo do painel. Computador: abas em coluna à esquerda e a parte escolhida
+   à direita, num painel mais largo. Os ids de sempre continuam (tinta, mesa-qualidade, voz-ajustes...).
+   ===================================================================== */
+.aparencia-painel { align-content: start; gap: 0.75rem; }
+.aparencia-painel .aparencia-abas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.25rem; padding: 0.2rem; border-width: 1px; border-style: solid; border-color: var(--filete); border-radius: 999px; }
+.aparencia-painel .aparencia-abas [role="tab"] {
+  min-width: 0; min-height: var(--toque); margin: 0; padding: 0.2rem 0.5rem; border-width: 1px; border-style: solid; border-color: transparent; border-radius: 999px;
+  background: transparent; color: var(--tinta-suave); font: 600 var(--fs-sm)/1.15 var(--texto); text-transform: none; letter-spacing: 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
+}
+.aparencia-painel .aparencia-abas [role="tab"][aria-selected="true"] { border-color: var(--carmim); background: var(--carmim); color: var(--papel); }
+.aparencia-painel .aparencia-abas [role="tab"]:focus-visible { outline: 2px solid var(--foco, var(--carmim)); outline-offset: 2px; }
+.aparencia-secao { display: grid; gap: 0.9rem; min-width: 0; }
+.aparencia-secao[hidden] { display: none; }
+.aparencia-campo { display: grid; gap: 0.4rem; min-width: 0; }
+.aparencia-campo .opcoes-nota { margin: 0; }
+.aparencia-painel .aparencia-rotulo { font: 600 var(--fs-min)/1 var(--texto); letter-spacing: 0.01em; color: var(--tinta-suave); }
+.aparencia-painel #alternar-tema { justify-self: start; padding: 0 1rem; }
+/* Estilo dos Rankings: cada chip mostra as duas cores do estilo. */
+#rk-paleta + .chips-escolha .chip-escolha::before { content: ""; width: 1.25rem; height: 1.25rem; flex: none; border-radius: 50%; border-width: 1px; border-style: solid; border-color: var(--filete); }
+#rk-paleta + .chips-escolha .chip-escolha[data-valor="liga"]::before { background: linear-gradient(135deg, #241538 50%, #e8a81c 50%); }
+#rk-paleta + .chips-escolha .chip-escolha[data-valor="classica"]::before { background: linear-gradient(135deg, #efe4cc 50%, #8c1c22 50%); }
+/* Na aba Voz a aba já diz o assunto: a legenda fica só para leitor de tela. */
+.aparencia-secao .voz-ajustes { margin: 0; }
+.aparencia-secao .voz-ajustes legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* Celular: o painel fica no meio da tela, com a mesma folga dos dois lados (a barra é centrada na tela). */
+@media (max-width: 47.99rem) {
+  body > .barra-superior .aparencia-painel, body > .barra-superior:has(.menu-conta:not([hidden])) .aparencia-painel { right: calc(50% - min(12rem, 50vw - 0.5rem)); }
+}
+@media (min-width: 48rem) {
+  .aparencia-painel { width: min(38rem, calc(100vw - 2rem)); grid-template-columns: 9.5rem minmax(0, 1fr); column-gap: 1.25rem; }
+  .aparencia-painel .aparencia-abas { grid-column: 1; grid-row: 1; grid-template-columns: minmax(0, 1fr); align-self: start; padding: 0; border-style: none; border-radius: 0; }
+  .aparencia-painel .aparencia-abas [role="tab"] { justify-self: stretch; text-align: left; padding-inline: 0.85rem; border-radius: var(--botao-raio, 0.5rem); }
+  .aparencia-secao { grid-column: 2; grid-row: 1; padding-left: 1.25rem; border-left: 1px solid var(--filete); }
+}

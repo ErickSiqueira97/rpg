@@ -209,6 +209,7 @@ Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de re
 - [x] Fase 3: lista com pódio, "Sua linha" sem cobrir ninguém, "Minha posição" com rival e "Jogar ranqueada", estados vazios — PR #191.
 - [x] Fase 4: foto de perfil na Minha vitrine, perfil público como vitrine — PR #192.
 - [x] Fase 5: paleta única celular/computador, barra inferior e cabeçalho — PR #195.
+- [x] Aparência em abas (Visual, Dados e som, Voz) e escolha do estilo dos Rankings, roxo e dourado ou clássico — PR #195.
 
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
 - [x] Fase C1: Bestiário — PR #78:
