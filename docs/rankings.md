@@ -118,3 +118,9 @@ Uma linha por jogador. Nível e Poder mostram o melhor herói da conta naquele c
 - **Onde aparece**: nas listas, no pódio, no mini-duelo, no perfil público e na prévia da vitrine (campo `foto` em cada linha, no `rival` e em `vitrine.foto`).
 - **Perfil público**: banner com a arte da liga atravessando, avatar de 72 px com a moldura na cor da liga, título principal em dourado (o secundário menor embaixo) e "Nos outros rankings" em 3 colunas no celular.
 - **Minha vitrine**: cada seção abre e fecha com um toque e mostra o que está escolhido; peças bloqueadas mostram um selo curto ("3/10", "Liga Guardião", "Rank A"); a condição inteira vai no leitor de tela e na dica do mouse. O botão Salvar fica no fim, sem cobrir nada.
+
+## Identidade e acabamento (Rankings com cara de jogo, Fase 5)
+
+- **Paleta única dos Rankings** (aba, perfil público, Minha vitrine e folhas de recorte), igual no celular e no computador e nos temas claro e escuro: fundo roxo profundo `#241538`→`#12081f`, seleção em ametista `#6d3bd1` com texto branco (6,6:1), dourado `#e8a81c`/`#ffd76a`. Texto `#f3ead8` (14:1) e texto secundário `#c9b9e0` (9:1). O resto do jogo continua em pergaminho (decisão do Erick em 13/12/2026). Os tokens do `styles.css` são trocados só dentro desses elementos, no topo de `static/rankings.css`.
+- **Barra de baixo do celular** (`static/ux.css`): ícones de 26 px numa pílula maior e o rótulo só na aba ativa; as outras guardam o nome para o leitor de tela.
+- **Cabeçalho** (até 480 px): o nome do herói cresce com o espaço que sobra e os saldos perdem a pílula (só ícone e número), para o nome não virar "Herói e…".

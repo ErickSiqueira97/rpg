@@ -53,7 +53,10 @@ for (const [w, h] of [[360, 640], [412, 892], [1280, 800]]) for (const tema of [
     const painel = document.querySelector("#tela-rankings");
     return {
       largura: document.documentElement.scrollWidth, janela: innerWidth,
-      cortados: [...document.querySelectorAll(".lobby-aba-rotulo")].filter((r) => r.scrollWidth > r.clientWidth + 1).map((r) => r.textContent),
+      // No celular só a aba ativa mostra o rótulo (as outras o guardam para o leitor de tela): confere os que estão à vista.
+      cortados: [...document.querySelectorAll(".lobby-aba-rotulo")].filter((r) => r.clientWidth > 2 && r.scrollWidth > r.clientWidth + 1).map((r) => r.textContent),
+      rotulosOcultos: [...document.querySelectorAll("#lobby .lobby-abas [role=tab]:not([aria-selected=true]) .lobby-aba-rotulo")].every((r) => r.getBoundingClientRect().width <= 2),
+      iconeAba: Math.round(document.querySelector("#lobby .lobby-abas .lobby-aba-icone").getBoundingClientRect().height),
       abasLobby: document.querySelectorAll("#lobby .lobby-abas [role=tab]").length,
       ligas: painel.querySelectorAll(".rk-liga-carta").length,
       minha: !!painel.querySelector(".rk-minha"),
@@ -74,6 +77,7 @@ for (const [w, h] of [[360, 640], [412, 892], [1280, 800]]) for (const tema of [
   });
   ok(m.largura <= m.janela + 1, `${tag}: nada vaza para o lado (${m.largura} ≤ ${m.janela})`);
   ok(m.abasLobby === 7 && !m.cortados.length, `${tag}: 7 abas no lobby, rótulos inteiros${m.cortados.length ? " (cortados: " + m.cortados.join(", ") + ")" : ""}`);
+  if (w < 768) ok(m.rotulosOcultos && m.iconeAba >= 30, `${tag}: barra de baixo com ícones maiores (${m.iconeAba} px) e rótulo só na aba ativa`);
   ok(m.ligas === 7 && m.minha, `${tag}: carrossel com as 7 ligas e Minha posição`);
   ok(m.emblemas === 7, `${tag}: os 7 emblemas das ligas carregados (${m.emblemas})`);
   ok(m.assentos === 10, `${tag}: o Trono mostra as 10 cadeiras (${m.assentos})`);

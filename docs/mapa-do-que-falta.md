@@ -208,7 +208,7 @@ Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de re
 - [x] Fase 2: cartão da liga de 180–220 px, pips de Fragmento dourados, escudos, carrossel com setas e pontos, Trono com 10 assentos — PR #190.
 - [x] Fase 3: lista com pódio, "Sua linha" sem cobrir ninguém, "Minha posição" com rival e "Jogar ranqueada", estados vazios — PR #191.
 - [x] Fase 4: foto de perfil na Minha vitrine, perfil público como vitrine — PR #192.
-- [ ] Fase 5: paleta única celular/computador, barra inferior e cabeçalho.
+- [x] Fase 5: paleta única celular/computador, barra inferior e cabeçalho.
 
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
 - [x] Fase C1: Bestiário — PR #78:
