@@ -102,7 +102,7 @@ TINTAS = ("sepia", "carmim", "violeta", "rosa_antigo")
 RITMOS_MESA = ("normal", "rapido")
 VOLUME_MESA_PADRAO = 60
 # Voz do narrador (Fase 0 do plano de voz): só preferência de leitura no aparelho, sem custo e sem IA.
-VOZ_PADRAO = {"ligada": False, "voz": "", "velocidade": 1.0, "tom": 1.0, "fonte": "navegador", "vozServidor": "", "vozFalas": "auto", "dramatizar": True}
+VOZ_PADRAO = {"ligada": False, "voz": "", "velocidade": 1.0, "tom": 1.0, "fonte": "kokoro", "vozServidor": "santa_narrador", "vozFalas": "auto", "dramatizar": True}
 # De onde vem a voz: a do aparelho ou uma das vozes do servidor (app/voz_servidor.py).
 VOZ_FONTES = ("navegador", "edge", "kokoro", "piper")
 VOZ_VELOCIDADE = (0.8, 1.3)

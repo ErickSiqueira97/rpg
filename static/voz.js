@@ -134,6 +134,14 @@ export function separarFalas(texto) {
   return trechos;
 }
 
+// "De repente, a porta explode!": a abertura vira uma frase própria, para a pausa de suspense antes do
+// que vem depois.
+const ABERTURA = /^((?:de repente|subitamente|então|e então|até que|sem aviso|num instante|nesse instante|nesse momento|mas então),)\s+(?=\S)/i;
+function separarAbertura(frase) {
+  const m = ABERTURA.exec(frase);
+  return m ? [m[1], frase.slice(m[0].length)] : [frase];
+}
+
 const temLetra = (f) => /[\p{L}\p{N}]/u.test(f);
 
 // Frases para falar: tira as linhas do motor, separa as falas, limpa e descarta o que ficou vazio.
@@ -150,7 +158,7 @@ export function frasesParaFalar(texto, { parcial = false, ehMecanica = () => fal
     let pedaco = trecho.texto;
     // Parcial com o texto terminado (aspas fechadas ou fim de frase): a última frase já está inteira.
     if (parcial && ultimo && fimCompleto) pedaco += "\n";
-    const frases = dividirFrases(pedaco, { parcial: parcial && ultimo }).map(limparParaFala).filter(temLetra);
+    const frases = dividirFrases(pedaco, { parcial: parcial && ultimo }).map(limparParaFala).flatMap(separarAbertura).filter(temLetra);
     return trecho.fala ? frases.map((f) => `“${f}”`) : frases;
   });
 }
@@ -170,19 +178,22 @@ export function dramatizar(frase) {
   let tom = 1;
   let pausa = 280;
   const fim = texto.trim().slice(-3);
+  if (ABERTURA.test(texto + " x")) return { texto, fala, velocidade: 0.95, tom: 1, pausa: 420 };
   if (/(…|\.\.\.)$/.test(fim)) { velocidade *= 0.9; tom *= 0.97; pausa = 650; }
   else if (/!$/.test(fim)) { velocidade *= 1.07; tom *= 1.05; pausa = 330; }
   else if (/\?$/.test(fim)) { tom *= 1.04; pausa = 380; }
   else if (/[:;,]$/.test(fim) || !/[.!?…]$/.test(fim)) pausa = 120;
   if (CLIMA_TENSO.test(texto)) { velocidade *= 1.06; tom *= 1.02; }
   else if (CLIMA_CALMO.test(texto)) { velocidade *= 0.92; tom *= 0.96; pausa += 150; }
+  // Acelerar demais soa robótico: o ritmo varia no máximo de -10% a +8%.
+  velocidade = Math.min(1.08, Math.max(0.9, velocidade));
   return { texto, fala, velocidade, tom, pausa };
 }
 
 // Voz dos personagens quando o jogador deixa no automático: a outra voz do mesmo motor que mais
 // contrasta com a do narrador.
 export const VOZ_DAS_FALAS = {
-  pm_santa: "pm_alex", pm_alex: "pm_santa", pf_dora: "pm_alex",
+  santa_narrador: "pm_alex", pm_santa: "pm_alex", pm_alex: "santa_narrador", pf_dora: "pm_alex",
   "pt-BR-FranciscaNeural": "pt-BR-AntonioNeural", "pt-BR-AntonioNeural": "pt-BR-FranciscaNeural",
   "pt-BR-ThalitaMultilingualNeural": "pt-BR-AntonioNeural",
   "pt_BR-faber-medium": "pt_BR-cadu-medium", "pt_BR-cadu-medium": "pt_BR-faber-medium", "pt_BR-jeff-medium": "pt_BR-faber-medium",
@@ -220,6 +231,8 @@ function limitar(valor, faixa) {
 
 // Fontes da voz: a do aparelho (Web Speech) ou uma das vozes do servidor (app/voz_servidor.py).
 export const FONTES = ["navegador", "edge", "kokoro", "piper"];
+export const FONTE_PADRAO = "kokoro";
+export const VOZ_SERVIDOR_PADRAO = "santa_narrador";
 
 export function normalizarPrefs(prefs) {
   const p = prefs || {};
@@ -228,8 +241,9 @@ export function normalizarPrefs(prefs) {
     voz: typeof p.voz === "string" ? p.voz.slice(0, 120) : "",
     velocidade: limitar(p.velocidade, VELOCIDADE),
     tom: limitar(p.tom, TOM),
-    fonte: FONTES.includes(p.fonte) ? p.fonte : "navegador",
-    vozServidor: typeof p.vozServidor === "string" ? p.vozServidor.slice(0, 60) : "",
+    // Padrão do jogo (12/12): a Santa (narrador) do Kokoro, no servidor.
+    fonte: FONTES.includes(p.fonte) ? p.fonte : FONTE_PADRAO,
+    vozServidor: typeof p.vozServidor === "string" ? p.vozServidor.slice(0, 60) : (FONTES.includes(p.fonte) ? "" : VOZ_SERVIDOR_PADRAO),
     // Voz das falas de personagens (vozes do servidor): "auto" (a que contrasta), "mesma" ou o id de uma voz.
     vozFalas: typeof p.vozFalas === "string" && p.vozFalas ? p.vozFalas.slice(0, 60) : "auto",
     dramatizar: p.dramatizar !== false,
@@ -356,8 +370,11 @@ export function criarNarrador({ synth, Utterance, servidor = null, prefs = {}, e
     const rate = limitar(config.velocidade * d.velocidade, VELOCIDADE);
     if (usaServidor()) {
       const vozId = d.fala && config.dramatizar ? vozDoPersonagem() : config.vozServidor;
-      // Na mesma voz, o personagem se distingue do narrador pelo tom um pouco mais alto.
-      if (d.fala && config.dramatizar && vozId === config.vozServidor) tom *= 1.08;
+      // Kokoro e Piper mudam o tom reamostrando, o que soa como fita acelerada: lá a dramatização mexe
+      // só no ritmo e nas pausas. Na Microsoft, o tom é da própria voz e pode variar.
+      if (config.fonte !== "edge") tom = 1;
+      // Na mesma voz, o personagem se distingue do narrador pelo tom um pouco mais alto (só na Microsoft).
+      else if (d.fala && config.dramatizar && vozId === config.vozServidor) tom *= 1.08;
       const fala = new servidor.Utterance(d.texto);
       Object.assign(fala, { motor: config.fonte, vozId, rate, pitch: limitar(config.tom * tom, TOM), reserva: vozDoAparelho() });
       return { fala, alvo: servidor.synth, pausa: d.pausa };

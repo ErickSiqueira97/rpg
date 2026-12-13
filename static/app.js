@@ -1330,7 +1330,7 @@ function mostrarVolumeMesa() {
 // Voz do narrador (Fase 0 do plano de voz, docs/voz-do-narrador.md): a voz do próprio aparelho lê a narração.
 // Camada opcional: o módulo static/voz.js só é baixado quando a voz liga (ou ao abrir os ajustes), fica fora
 // da primeira tela, e qualquer falha nele é engolida: o turno nunca espera a voz.
-var vozPrefs = { ligada: false, voz: "", velocidade: 1, tom: 1, fonte: "navegador", vozServidor: "", vozFalas: "auto", dramatizar: true }; // var: mostrarJogador pode rodar antes
+var vozPrefs = { ligada: false, voz: "", velocidade: 1, tom: 1, fonte: "kokoro", vozServidor: "santa_narrador", vozFalas: "auto", dramatizar: true }; // var: mostrarJogador pode rodar antes
 var vozModulo = null;
 const VOZ_SUPORTADA = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
 // Vozes do servidor (edge-tts, Kokoro, Piper) tocam num <audio>: funcionam até sem Web Speech.

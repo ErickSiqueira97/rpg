@@ -209,3 +209,11 @@ A Sasa escolheu o Kokoro (voz Santa) e pediu entonação e emoção, sem custo. 
 - **Falas de personagens em outra voz**: diálogo com travessão (no começo da linha ou depois de um fim de frase) ou entre aspas sai separado da narração. Em "Voz dos personagens", o padrão é a voz do mesmo motor que mais contrasta com a do narrador (Santa → Alex). Também dá para usar a mesma voz, que fica com o tom um pouco mais alto. Na voz do aparelho, a fala só muda de tom.
 - **Tom no Kokoro e no Piper**: antes era ignorado. Agora o áudio é reamostrado, e a síntese é pedida com a velocidade compensada, para a duração não mudar.
 - A caixa "Dar emoção à leitura" desliga tudo isso (fica salva na conta como `dramatizar`; a voz dos personagens fica como `vozFalas`).
+
+### Santa (narrador) como voz padrão (12/12)
+
+A Sasa comparou seis variações da Santa e escolheu a mistura com o Onyx. Também apontou que "a porta explode" soava robótico.
+
+- **Santa (narrador)** (`santa_narrador`): 70% Santa e 30% Onyx, a média dos vetores de estilo do Kokoro (`KOKORO_MISTURAS` em `app/voz_servidor.py`). Passa a ser a voz padrão de quem nunca escolheu outra (`fonte: kokoro`). Quem já escolheu outra voz continua com ela.
+- **Causa do trecho robótico:** a frase acelerava 13% e subia o tom ao mesmo tempo. No Kokoro e no Piper, subir o tom é feito por reamostragem, que soa como fita acelerada. Agora a dramatização nesses motores mexe só no ritmo e nas pausas, e o ritmo fica entre -10% e +8%. O tom escolhido pelo jogador continua valendo.
+- **Aberturas de suspense** ("De repente,", "Então,", "Nesse instante,"…) viram uma frase própria, com uma pausa antes do que vem depois.

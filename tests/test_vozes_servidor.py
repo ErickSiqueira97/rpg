@@ -14,7 +14,7 @@ import pytest
 from app import voz_servidor
 from app.config import Settings
 from app.factory import create_app
-from app.voz_servidor import MOTORES, Vozes, VozErro, mp3_de_wav, taxa_edge, tom_edge, wav_de_amostras
+from app.voz_servidor import MOTORES, Vozes, VozErro, mp3_de_wav, taxa_edge, tom_edge, wav_de_amostras, KOKORO_MISTURAS
 from tests.test_feedback_jogadores import _entrar
 
 
@@ -41,7 +41,7 @@ def test_mp3_menor_que_o_wav():
 def test_cada_motor_tem_vozes_pt_br():
     assert set(MOTORES) == {"edge", "kokoro", "piper"}
     assert all(v.startswith("pt-BR-") for v in MOTORES["edge"]["vozes"])
-    assert all(v[:3] in {"pf_", "pm_"} for v in MOTORES["kokoro"]["vozes"])
+    assert all(v[:3] in {"pf_", "pm_"} or v in KOKORO_MISTURAS for v in MOTORES["kokoro"]["vozes"])
     assert all(v.startswith("pt_BR-") for v in MOTORES["piper"]["vozes"])
 
 
@@ -142,7 +142,7 @@ async def test_rotas(tmp_path, monkeypatch):
         headers = await _entrar(client)
         motores = (await client.get("/api/voz/motores", headers=headers)).json()["motores"]
         assert [m["id"] for m in motores] == ["edge", "kokoro", "piper"]
-        assert motores[1]["vozes"][0] == {"id": "pf_dora", "nome": "Dora", "pronta": False}
+        assert motores[1]["vozes"][0] == {"id": "santa_narrador", "nome": "Santa (narrador)", "pronta": False}
         audio = await client.post("/api/voz/falar", headers=headers, json=corpo)
         assert audio.status_code == 200 and audio.headers["content-type"] == "audio/mpeg"
         assert audio.content == "ID3Olá.".encode()
@@ -157,3 +157,24 @@ def test_csp_deixa_tocar_o_audio_da_voz():
     from app.cabecalhos import CSP
 
     assert "media-src 'self' blob: data:" in CSP
+
+
+def test_santa_narrador_mistura_santa_e_onyx(tmp_path):
+    """A "Santa (narrador)" pede ao Kokoro a média dos estilos (70% Santa, 30% Onyx)."""
+    import numpy as np
+
+    v = Vozes(tmp_path)
+
+    class KokoroFalso:
+        def get_voice_style(self, nome):
+            return np.full(4, {"pm_santa": 1.0, "am_onyx": 2.0}[nome], dtype="float32")
+
+        def create(self, texto, voice, speed, lang):
+            self.estilo, self.speed = voice, speed
+            return np.zeros(2400, dtype="float32"), 24000
+
+    v._kokoro = KokoroFalso()
+    audio, tipo = v._kokoro_sintetizar("Oi.", "santa_narrador", 1.0)
+    assert np.allclose(v._kokoro.estilo, 1.3) and tipo in ("audio/mpeg", "audio/wav") and audio
+    v._kokoro_sintetizar("Oi.", "pm_santa", 1.0)
+    assert v._kokoro.estilo == "pm_santa"

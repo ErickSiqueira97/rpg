@@ -12,7 +12,7 @@ from app.rotas_comum import validar_voz
 from tests.test_feedback_jogadores import _cliente, _entrar
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
-PADRAO = {"ligada": False, "voz": "", "velocidade": 1.0, "tom": 1.0, "fonte": "navegador", "vozServidor": "",
+PADRAO = {"ligada": False, "voz": "", "velocidade": 1.0, "tom": 1.0, "fonte": "kokoro", "vozServidor": "santa_narrador",
           "vozFalas": "auto", "dramatizar": True}
 
 
