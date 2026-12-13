@@ -1,7 +1,7 @@
 """Técnicas individuais, aprendizado híbrido e deck (F3).
 
 Cada técnica é um modelo que o motor resolve de verdade (`_technique` em resolve.py):
-- modo "ataque": rolagem de ataque contra a CA; dano = 2d6 (truque, círculo 0) ou (círculo + 2)d6 + mod.
+- modo "ataque": rolagem de ataque contra a CA; dano = `dados_de_dano` (truque 2d6 crescendo no 5, 11 e 17; círculo c: (c + 2 + c // 2)d6) + mod.
 - modo "cura": (círculo + 1)d6 + mod em si.
 - modo "vigor": PV temporários = 2d4 + 4 no círculo 1, +5 por círculo acima (Vida Falsa do SRD 5.2);
   PV temporários não somam: fica o maior.
@@ -395,6 +395,19 @@ def deck(sheet: dict) -> list[str]:
     return [tid for tid in _ids_validos(sheet.get("deck")) if tid in validas]
 
 
+def dados_de_dano(circulo: int, nivel: int = 1) -> int:
+    """Dados de dano (d6) de uma técnica de ataque ou de área. Fonte única para o motor, a carta, o duelo
+    e as réguas de balanceamento.
+
+    Truque (círculo 0): 2d6, e cresce como no SRD: 3d6 no nível 5, 4d6 no 11 e 5d6 no 17.
+    Círculo c: (c + 2 + c // 2)d6, ou seja 3d6, 5d6, 6d6, 8d6 e 9d6 do 1º ao 5º círculo
+    (fase 4 do balanceamento: antes era (c + 2)d6, fraco demais perto das armas nos ranks altos)."""
+    c = int(circulo)
+    if c == 0:
+        return 2 + sum(1 for marca in (5, 11, 17) if int(nivel or 1) >= marca)
+    return c + 2 + c // 2
+
+
 def custo_pe(circulo: int, reserva: str = "") -> int:
     """Custo em PE de uma técnica. Fonte única para a lista, a carta, a regra e o motor
     (`_technique` em resolve.py): truque (círculo 0) é grátis; reserva marcial paga 1 PE; o resto, a tabela."""
@@ -594,7 +607,7 @@ def regra(tecnica: dict, sheet: dict, attributes: dict) -> dict:
         "dados": None, "fixo": 0, "somaMod": False, "media": None, "alvos": 1, "dano": dano, "metadeNaSalvaguarda": False,
         "custoPe": custo_pe(c, str(sheet.get("reserva") or "")),
     }
-    qtd = 2 if c == 0 else c + 2
+    qtd = dados_de_dano(c, nivel)
     if modo == "ataque":
         saida.update(rolagem="ataque", bonusAtaque=bonus, dados={"qtd": qtd, "lados": 6}, somaMod=True)
         saida["media"] = max(1, int(qtd * 3.5 + mod))
@@ -678,7 +691,8 @@ def publica(tecnica: dict) -> dict:
     if tecnica.get("descricao"):
         efeito = tecnica["descricao"]
     elif tecnica["modo"] == "ataque":
-        efeito = f"{2 if c == 0 else c + 2}d6 + mod de dano {tecnica['dano']} (ataque contra a CA)"
+        dados = "2d6 (cresce no 5, 11 e 17)" if c == 0 else f"{dados_de_dano(c)}d6"
+        efeito = f"{dados} + mod de dano {tecnica['dano']} (ataque contra a CA)"
     elif tecnica["modo"] == "cura":
         efeito = f"cura {c + 1}d6 + mod"
     else:

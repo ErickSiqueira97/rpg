@@ -91,7 +91,7 @@ def test_arena_usa_o_golpe_principal_de_cada_classe():
     linha = _cast(roller("t|cast"), grim, alvo, tecnica, False)
     assert tecnica["nome"] in linha and grim["pe"] == pe_antes - tecnica["custo"]
     furioso = make_profile("furioso", bal.atributos("furioso"), 9, nome="f")
-    assert furioso["furia"] and furioso["danoExtra"] >= 3  # fúria +3 no nível 9
+    assert furioso["furia"] and furioso["danoExtra"] == 0  # fase 4: a Fúria só dá resistência, sem bônus de dano
     assert furioso["criticoMin"] == 20  # o marco do nível 9 agora é de perícia (Instinto da Fera)
     sombra = make_profile("sombra", bal.atributos("sombra"), 9, nome="o")
     assert sombra["golpeOculto"] == 5
@@ -102,6 +102,6 @@ def test_arena_usa_o_golpe_principal_de_cada_classe():
     esp = make_profile("espadachim", bal.atributos("espadachim"), 5, nome="e")
     esp4 = make_profile("espadachim", bal.atributos("espadachim"), 4, nome="e")
     assert esp["ataque"] >= esp4["ataque"] + 1  # proficiência e marco Postura de Duelo
-    assert make_profile("espadachim", bal.atributos("espadachim"), 9, nome="e")["danoExtra"] == 0  # o marco do nível 9 virou perícia (Leitura de Duelo)
+    assert make_profile("espadachim", bal.atributos("espadachim"), 9, nome="e")["danoExtra"] == 2  # Corte Decisivo no nível 9
     r = fight(grim, alvo, "t|2")
     assert any("✨ g:" in linha for linha in r["linhas"])

@@ -79,9 +79,10 @@ def test_armadura_nao_soma_com_a_protecao_da_classe():
 
 def test_pesada_ignora_agilidade_e_media_limita_a_dois():
     agil = dict(ATTRS, agilidade=18)  # +4
-    grimorista = {"classeId": "grimorista", "nivel": 1}  # base 10 + Agi = 14
-    assert armor_class(agil, grimorista, vestido("camisao_malha")) == 15  # 13 + 2 (máx.)
-    assert armor_class(agil, grimorista, vestido("couro")) == 15  # 11 + 4
+    grimorista = {"classeId": "grimorista", "nivel": 1}  # Proteção Arcana 13 + Agi = 17
+    assert armor_class(agil, grimorista, vestido("camisao_malha")) == 17  # 13 + 2 (máx.) = 15: vale a Proteção Arcana
+    assert armor_class(agil, {"classeId": "sombra", "nivel": 1}, vestido("camisao_malha")) == 15  # 11 + 4 da classe = 15
+    assert armor_class(agil, {"classeId": "cacador", "nivel": 1}, vestido("couro")) == 15  # 11 + 4
     assert armor_class(agil, {"classeId": "espadachim", "nivel": 1}, vestido("cota_malha")) == 16  # 16 + 0
 
 
