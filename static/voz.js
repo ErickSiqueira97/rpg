@@ -9,7 +9,7 @@
 
 export const VELOCIDADE = { min: 0.8, max: 1.3, padrao: 1 };
 export const TOM = { min: 0.5, max: 1.5, padrao: 1 };
-export const EXEMPLO = "Senta no brejo, que lá vem história. A névoa abre caminho, e a aventura começa.";
+export const EXEMPLO = "Senta no brejo, que lá vem história. A névoa abre caminho devagar… — Quem vem lá? — pergunta o guarda. Ninguém responde. A aventura começa!";
 // Frases muito longas são quebradas na vírgula: o Chrome corta falas longas no meio.
 const FRASE_MAX = 220;
 
@@ -98,13 +98,95 @@ export function dividirFrases(texto, { parcial = false } = {}) {
   return frases.flatMap(quebrarLonga);
 }
 
-// Frases para falar: tira as linhas do motor, limpa e descarta o que ficou vazio.
+// Falas de personagens: a linha de diálogo com travessão ("— Parem! — grita o guarda.") vira aspas,
+// para que a fala e a narração saiam separadas (cada uma com a sua voz).
+function travessaoParaAspas(linha) {
+  if (!/^\s*[—–]\s*\S/.test(linha)) return linha;
+  const partes = linha.replace(/^\s*[—–]\s*/, "").split(/\s+[—–]\s+/);
+  return partes.map((parte, i) => (i % 2 === 0 ? `“${parte.trim()}”` : parte.trim())).join(" ");
+}
+
+// Numa linha de narração, travessão logo depois de um fim de frase abre a fala ("Ele sorri. — Chegou
+// tarde."): dali em diante a linha segue as regras da linha de diálogo.
+function abrirFalaNoMeio(linha) {
+  if (/^\s*[—–]/.test(linha)) return linha;
+  const m = /[.!?…]\s+(?=[—–]\s*\S)/.exec(linha);
+  return m ? linha.slice(0, m.index + 1) + "\n" + linha.slice(m.index + m[0].length) : linha;
+}
+
+// Divide a prosa em trechos de narração e de fala (entre aspas). Aspas abertas no fim: a fala ainda
+// está chegando pelo streaming e continua sendo fala.
+export function separarFalas(texto) {
+  const prosa = String(texto || "").split("\n").flatMap((l) => abrirFalaNoMeio(l).split("\n")).map(travessaoParaAspas).join("\n");
+  const trechos = [];
+  let atual = "";
+  let fala = false;
+  const fechar = () => {
+    if (atual.trim()) trechos.push({ texto: atual.trim(), fala });
+    atual = "";
+  };
+  for (const ch of prosa) {
+    const abre = ch === "“" || ch === "«" || (ch === '"' && !fala);
+    const fecha = ch === "”" || ch === "»" || (ch === '"' && fala);
+    if (abre && !fala) { fechar(); fala = true; } else if (fecha && fala) { fechar(); fala = false; } else atual += ch;
+  }
+  fechar();
+  return trechos;
+}
+
+const temLetra = (f) => /[\p{L}\p{N}]/u.test(f);
+
+// Frases para falar: tira as linhas do motor, separa as falas, limpa e descarta o que ficou vazio.
+// Uma frase de personagem volta entre aspas curvas (“…”), que é como o narrador a reconhece.
 export function frasesParaFalar(texto, { parcial = false, ehMecanica = () => false } = {}) {
   const linhas = String(texto || "").split("\n");
   // No parcial, a última linha ainda pode estar chegando: não é descartada como mecânica pela metade.
   const prosa = linhas.filter((linha) => !ehMecanica(linha)).join("\n");
-  return dividirFrases(prosa, { parcial }).map(limparParaFala).filter((f) => /[\p{L}\p{N}]/u.test(f));
+  const trechos = separarFalas(prosa);
+  // No parcial, só o último trecho pode estar pela metade (os de antes já foram fechados por aspas).
+  const fimCompleto = /["”»]\s*$/.test(prosa) || /[.!?…]+["”»’)]*\s+$/.test(prosa) || /\n\s*$/.test(prosa);
+  return trechos.flatMap((trecho, i) => {
+    const ultimo = i === trechos.length - 1;
+    let pedaco = trecho.texto;
+    // Parcial com o texto terminado (aspas fechadas ou fim de frase): a última frase já está inteira.
+    if (parcial && ultimo && fimCompleto) pedaco += "\n";
+    const frases = dividirFrases(pedaco, { parcial: parcial && ultimo }).map(limparParaFala).filter(temLetra);
+    return trecho.fala ? frases.map((f) => `“${f}”`) : frases;
+  });
 }
+
+// ---------------------------------------------------------------------------------------------
+// Dramatização: a voz em si não tem emoção, então cada frase ganha ritmo, tom e pausa conforme a
+// pontuação e o clima da cena. Os fatores multiplicam os ajustes do jogador e ficam dentro das faixas.
+
+const CLIMA_TENSO = /\b(sangu|grit|golpe|golpei|ataca|ataqu|explod|corr[aeio]|corre[mu]|rug|fúria|furia|lâmina|lamina|espada|fogo|chamas|morr|mort|cuidado|socorro|agora|rápido|rapido|investe|avança|avanca|dispar|desaba|trov)/i;
+const CLIMA_CALMO = /\b(sussurr|silênci|silenci|sombra|escur|névoa|nevoa|frio|devagar|murmur|segredo|eco|lentamente|quiet|calm|sono|dorm|suav|antig|lembr)/i;
+
+export function dramatizar(frase) {
+  let texto = String(frase || "");
+  const fala = /^“[\s\S]*”$/.test(texto);
+  if (fala) texto = texto.slice(1, -1);
+  let velocidade = 1;
+  let tom = 1;
+  let pausa = 280;
+  const fim = texto.trim().slice(-3);
+  if (/(…|\.\.\.)$/.test(fim)) { velocidade *= 0.9; tom *= 0.97; pausa = 650; }
+  else if (/!$/.test(fim)) { velocidade *= 1.07; tom *= 1.05; pausa = 330; }
+  else if (/\?$/.test(fim)) { tom *= 1.04; pausa = 380; }
+  else if (/[:;,]$/.test(fim) || !/[.!?…]$/.test(fim)) pausa = 120;
+  if (CLIMA_TENSO.test(texto)) { velocidade *= 1.06; tom *= 1.02; }
+  else if (CLIMA_CALMO.test(texto)) { velocidade *= 0.92; tom *= 0.96; pausa += 150; }
+  return { texto, fala, velocidade, tom, pausa };
+}
+
+// Voz dos personagens quando o jogador deixa no automático: a outra voz do mesmo motor que mais
+// contrasta com a do narrador.
+export const VOZ_DAS_FALAS = {
+  pm_santa: "pm_alex", pm_alex: "pm_santa", pf_dora: "pm_alex",
+  "pt-BR-FranciscaNeural": "pt-BR-AntonioNeural", "pt-BR-AntonioNeural": "pt-BR-FranciscaNeural",
+  "pt-BR-ThalitaMultilingualNeural": "pt-BR-AntonioNeural",
+  "pt_BR-faber-medium": "pt_BR-cadu-medium", "pt_BR-cadu-medium": "pt_BR-faber-medium", "pt_BR-jeff-medium": "pt_BR-faber-medium",
+};
 
 // ---------------------------------------------------------------------------------------------
 // Vozes do aparelho.
@@ -148,6 +230,9 @@ export function normalizarPrefs(prefs) {
     tom: limitar(p.tom, TOM),
     fonte: FONTES.includes(p.fonte) ? p.fonte : "navegador",
     vozServidor: typeof p.vozServidor === "string" ? p.vozServidor.slice(0, 60) : "",
+    // Voz das falas de personagens (vozes do servidor): "auto" (a que contrasta), "mesma" ou o id de uma voz.
+    vozFalas: typeof p.vozFalas === "string" && p.vozFalas ? p.vozFalas.slice(0, 60) : "auto",
+    dramatizar: p.dramatizar !== false,
   };
 }
 
@@ -227,7 +312,9 @@ export function criarServidorSynth({ buscar, audio, reserva = null, ReservaUtter
 
 const normal = (f) => f.replace(/\s+/g, " ").trim().toLowerCase();
 
-export function criarNarrador({ synth, Utterance, servidor = null, prefs = {}, ehMecanica = () => false, aoMudar = () => {} } = {}) {
+const esperarPadrao = (ms, fn) => (ms > 0 ? setTimeout(fn, ms) : fn());
+
+export function criarNarrador({ synth, Utterance, servidor = null, prefs = {}, ehMecanica = () => false, aoMudar = () => {}, esperar = esperarPadrao } = {}) {
   let config = normalizarPrefs(prefs);
   let vozes = [];
   let frases = []; // frases do turno atual, na ordem (já limpas)
@@ -235,6 +322,7 @@ export function criarNarrador({ synth, Utterance, servidor = null, prefs = {}, e
   let falando = -1; // índice da que está saindo (-1: nenhuma)
   let pausado = false;
   let geracao = 0; // cancelar invalida os callbacks das falas antigas
+  let forcar = false; // "Ouvir exemplo": fala mesmo com a voz desligada
 
   const usaServidor = () => Boolean(servidor && config.fonte !== "navegador" && config.vozServidor);
   const vozDoAparelho = () => (synth && Utterance ? escolherVoz(vozes, config.voz) : null);
@@ -255,25 +343,38 @@ export function criarNarrador({ synth, Utterance, servidor = null, prefs = {}, e
     try { if (servidor) servidor.synth.cancel(); } catch (erro) { /* nada a fazer */ }
   }
 
-  // Monta a fala de uma frase na fonte escolhida (null se não há como falar).
-  function montar(texto) {
+  function vozDoPersonagem() {
+    if (config.vozFalas === "mesma") return config.vozServidor;
+    if (config.vozFalas === "auto") return VOZ_DAS_FALAS[config.vozServidor] || config.vozServidor;
+    return config.vozFalas;
+  }
+
+  // Monta a fala de uma frase na fonte escolhida (null se não há como falar), já dramatizada.
+  function montar(frase) {
+    const d = config.dramatizar ? dramatizar(frase) : { ...dramatizar(frase), velocidade: 1, tom: 1, pausa: 0 };
+    let tom = d.tom;
+    const rate = limitar(config.velocidade * d.velocidade, VELOCIDADE);
     if (usaServidor()) {
-      const fala = new servidor.Utterance(texto);
-      Object.assign(fala, { motor: config.fonte, vozId: config.vozServidor, rate: config.velocidade, pitch: config.tom, reserva: vozDoAparelho() });
-      return { fala, alvo: servidor.synth };
+      const vozId = d.fala && config.dramatizar ? vozDoPersonagem() : config.vozServidor;
+      // Na mesma voz, o personagem se distingue do narrador pelo tom um pouco mais alto.
+      if (d.fala && config.dramatizar && vozId === config.vozServidor) tom *= 1.08;
+      const fala = new servidor.Utterance(d.texto);
+      Object.assign(fala, { motor: config.fonte, vozId, rate, pitch: limitar(config.tom * tom, TOM), reserva: vozDoAparelho() });
+      return { fala, alvo: servidor.synth, pausa: d.pausa };
     }
     const voz = vozDoAparelho();
     if (!voz) return null;
-    const fala = new Utterance(texto);
+    if (d.fala && config.dramatizar) tom *= 1.1;
+    const fala = new Utterance(d.texto);
     fala.voice = voz;
     fala.lang = voz.lang || "pt-BR";
-    fala.rate = config.velocidade;
-    fala.pitch = config.tom;
-    return { fala, alvo: synth };
+    fala.rate = rate;
+    fala.pitch = limitar(config.tom * tom, TOM);
+    return { fala, alvo: synth, pausa: d.pausa };
   }
 
   function falar() {
-    if (pausado || falando >= 0 || proxima >= frases.length || !config.ligada) { avisar(); return; }
+    if (pausado || falando >= 0 || proxima >= frases.length || !(config.ligada || forcar)) { forcar = forcar && proxima < frases.length; avisar(); return; }
     let montada;
     try { montada = montar(frases[proxima]); } catch (erro) { montada = null; }
     if (!montada) { avisar(); return; }
@@ -281,10 +382,14 @@ export function criarNarrador({ synth, Utterance, servidor = null, prefs = {}, e
     proxima += 1;
     falando = indice;
     const minha = geracao;
+    // Entre uma frase e a outra, a pausa da dramatização (mais longa depois de reticências).
     const seguir = () => {
       if (minha !== geracao) return;
-      falando = -1;
-      falar();
+      esperar(montada.pausa || 0, () => {
+        if (minha !== geracao) return;
+        falando = -1;
+        falar();
+      });
     };
     montada.fala.onend = seguir;
     montada.fala.onerror = seguir;
@@ -331,6 +436,7 @@ export function criarNarrador({ synth, Utterance, servidor = null, prefs = {}, e
 
   function parar() {
     cancelar();
+    forcar = false;
     frases = [];
     proxima = 0;
     pausado = false;
@@ -357,7 +463,7 @@ export function criarNarrador({ synth, Utterance, servidor = null, prefs = {}, e
     const antes = config;
     config = normalizarPrefs({ ...config, ...mudanca });
     if (!config.ligada) parar();
-    else if (antes.fonte !== config.fonte || antes.vozServidor !== config.vozServidor) cancelar();
+    else if (antes.fonte !== config.fonte || antes.vozServidor !== config.vozServidor || antes.vozFalas !== config.vozFalas) cancelar();
   }
 
   function usarVozes(lista) {
@@ -365,18 +471,17 @@ export function criarNarrador({ synth, Utterance, servidor = null, prefs = {}, e
     falar();
   }
 
-  // "Ouvir exemplo": fala só a frase de exemplo com os ajustes da vez, mesmo com a voz desligada.
+  // "Ouvir exemplo": lê o trecho de exemplo (narração e uma fala) com os ajustes da vez, mesmo com a
+  // voz desligada.
   function exemplo() {
     parar();
     let montada;
     try { montada = montar(EXEMPLO); } catch (erro) { montada = null; }
     if (!montada) return false;
-    try {
-      montada.alvo.speak(montada.fala);
-      return true;
-    } catch (erro) {
-      return false;
-    }
+    frases = frasesParaFalar(EXEMPLO);
+    forcar = true;
+    falar();
+    return true;
   }
 
   return {
@@ -500,6 +605,24 @@ function preencherAjustes() {
   if (tom) tom.value = String(config.tom);
   const exemplo = el("voz-exemplo");
   if (exemplo) exemplo.disabled = !quantas;
+  preencherFalas(config);
+}
+
+// "Voz dos personagens": só faz sentido com voz do servidor e com a emoção ligada.
+function preencherFalas(config) {
+  const dramatizarCaixa = el("voz-dramatizar");
+  if (dramatizarCaixa) dramatizarCaixa.checked = config.dramatizar;
+  const falas = el("voz-falas");
+  if (!falas) return;
+  const motor = (motoresServidor || []).find((m) => m.id === config.fonte);
+  const vozes = config.fonte !== "navegador" && motor ? motor.vozes : [];
+  const automatica = vozes.find((v) => v.id === VOZ_DAS_FALAS[config.vozServidor]);
+  falas.replaceChildren(
+    opcao("auto", "Automática" + (automatica ? ` (${automatica.nome})` : ""), config.vozFalas === "auto"),
+    opcao("mesma", "A mesma do narrador", config.vozFalas === "mesma"),
+    ...vozes.map((v) => opcao(v.id, v.nome, v.id === config.vozFalas)),
+  );
+  falas.disabled = !vozes.length || !config.dramatizar;
 }
 
 function salvar(mudanca) {
@@ -537,6 +660,10 @@ function ligarControles() {
   if (velocidade) velocidade.addEventListener("change", () => salvar({ velocidade: Number(velocidade.value) }));
   const tom = el("voz-tom");
   if (tom) tom.addEventListener("change", () => salvar({ tom: Number(tom.value) }));
+  const dramatizarCaixa = el("voz-dramatizar");
+  if (dramatizarCaixa) dramatizarCaixa.addEventListener("change", () => { salvar({ dramatizar: dramatizarCaixa.checked }); preencherAjustes(); });
+  const falas = el("voz-falas");
+  if (falas) falas.addEventListener("change", () => salvar({ vozFalas: falas.value }));
   const exemplo = el("voz-exemplo");
   if (exemplo) exemplo.addEventListener("click", () => { if (!narrador.exemplo()) avisoSemVoz(); });
 }

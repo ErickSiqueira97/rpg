@@ -199,3 +199,13 @@ Como ficou no código:
 - `static/voz.js`: busca a próxima frase enquanto a atual toca e usa um único `<audio>`, o mesmo que o toque libera no iPhone.
 
 Depois do teste, a Sasa escolhe uma fonte para ser a voz padrão, e as outras saem.
+
+### Emoção na leitura (12/12)
+
+A Sasa escolheu o Kokoro (voz Santa) e pediu entonação e emoção, sem custo. O Kokoro não tem controle de emoção, então a emoção vem de fora da voz:
+
+- **Dramatização por frase** (`dramatizar` em `static/voz.js`): exclamação acelera e sobe o tom, pergunta sobe o tom, reticências desaceleram e alongam a pausa. Palavras de tensão (sangue, grito, explode, espada…) aceleram; palavras de mistério (silêncio, sombra, névoa, devagar…) desaceleram, descem o tom e alongam a pausa. Os fatores multiplicam a velocidade e o tom do jogador.
+- **Pausas entre frases**, de 120 a 800 ms, conforme a pontuação e o clima.
+- **Falas de personagens em outra voz**: diálogo com travessão (no começo da linha ou depois de um fim de frase) ou entre aspas sai separado da narração. Em "Voz dos personagens", o padrão é a voz do mesmo motor que mais contrasta com a do narrador (Santa → Alex). Também dá para usar a mesma voz, que fica com o tom um pouco mais alto. Na voz do aparelho, a fala só muda de tom.
+- **Tom no Kokoro e no Piper**: antes era ignorado. Agora o áudio é reamostrado, e a síntese é pedida com a velocidade compensada, para a duração não mudar.
+- A caixa "Dar emoção à leitura" desliga tudo isso (fica salva na conta como `dramatizar`; a voz dos personagens fica como `vozFalas`).
