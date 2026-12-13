@@ -146,6 +146,8 @@ Alvo proporcional aos níveis que cada rank cobre (E 1–2, D 3–4, C 5–7, B 
 - [x] 04: sombras do Ascendente Solitário, refeito para o Pastor de Sombras (Gustavo #4a). Erguer a sombra de inimigo derrotado (3 PE), guardar por nível (1 no 3, 2 no 7, + menores no 11), chamar no começo da luta (2 PE), alvo escolhido ou o de menos PV, crítico, guarda; dano equilibrado (1d6, mod só na primeira, 1,0x a 1,4x uma técnica); painel, chips, aba Técnicas e narrador — PR #126.
 - [x] 05: Chamado do Poço e traço Sistema (Gustavo #4b). XP pelo rank do herói (10% de um contrato por objetivo), 3 de 8 objetivos sorteados por data + herói, Restauração do Poço no 3/3 (PV, PE e condições; 1 por missão; 7 dias), Sistema com Inspiração no 3/3 e Exaustão só para quem jogou e fez 0/3; HUD, card na aba Técnicas e chip — PR #127.
 
+- [x] Relato do Wendel (13/12): objetivo narrativo marca quando a pista o responde. O motor reconhece a ação pelas palavras do objetivo da tela (não só do rótulo interno) e, com teste vencido e pista nova, marca o objetivo mesmo sem o narrador mandar o campo — PR #185.
+
 ### 5j. Plano de melhoria de 11/12 (auditoria do main a21cc7e): Fase 1, um PR por item
 - [x] A: CI verde. O teste das pinturas das sagas pula só As Fendas do Chamado e Os Herdeiros do Inverno Parado, numa lista de pendências explícita (`PINTURAS_PENDENTES` em `tests/test_banners.py`); outro teste falha quando uma delas for pintada, para lembrar de tirar da lista — PR #142.
 - [x] B: semente dos dados com segredo do servidor. Todo gerador (`roller`) passa a semente por um HMAC com `RPG_SEMENTE_SEGREDO`; sem a variável, os dados são os de antes; o servidor avisa no log quando sobe sem ela — PR #143.
