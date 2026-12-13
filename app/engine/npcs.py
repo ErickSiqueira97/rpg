@@ -945,6 +945,34 @@ def ocultar_no_patch(valor, world: dict):
     return valor
 
 
+_PALAVRAS_VAZIAS = {"onde", "para", "pela", "pelo", "como", "quem", "qual", "dele", "dela", "isso", "esta", "este"}
+
+
+def ator_revelado_pela_pista(world: dict, pistas: list[str]) -> dict | None:
+    """NPC com segredo cuja verdade uma pista nova do narrador já entrega (relato do Wendel, a avó de Joaquim).
+
+    A pista conta como revelação quando traz todas as palavras de um dos termos secretos do NPC ("vale de lucia"
+    em "o vale onde Lúcia tombou") ou do nome real. A ordem e as palavras do meio não importam: o jogador já leu
+    a verdade, e o objetivo ligado a ela precisa marcar."""
+    for ator in atores(world):
+        if ator.get("revelado"):
+            continue
+        for pista in pistas:
+            raizes = {w[:5] for w in re.findall(r"\w+", _fold(pista)) if len(w) >= 4}
+            for termo in [*(ator.get("termos") or []), ator.get("nomeReal")]:
+                palavras = [w[:5] for w in re.findall(r"\w+", _fold(termo)) if len(w) >= 4 and w not in _PALAVRAS_VAZIAS]
+                if palavras and all(p in raizes for p in palavras):
+                    return ator
+    return None
+
+
+def revelar(world: dict, ator_id: str | None) -> None:
+    """Revela pelo motor (nome real, marco ligado) o NPC que a pista do narrador já entregou."""
+    ator = next((a for a in atores(world) if ator_id and a.get("id") == ator_id), None)
+    if ator is not None:
+        _revelar(world, ator, [], "pistas")
+
+
 def marco_bloqueado(world: dict, chave: str) -> bool:
     """Um marco ligado à identidade só vale depois que o motor a revelou."""
     return any(a.get("marcoAoIdentificar") == chave and not a.get("revelado") for a in atores(world))
