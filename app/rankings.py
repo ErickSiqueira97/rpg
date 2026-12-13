@@ -22,7 +22,7 @@ from fastapi.responses import JSONResponse
 
 from app.engine import liga as motor
 from app.liga import LigaService, cartao
-from app.vitrine import Vitrine, VitrineErro
+from app.vitrine import MOLDURAS_LIGA, TITULOS_LIGA, Vitrine, VitrineErro
 
 RANKINGS = ("liga", "nivel", "poder", "conquistas", "bestiario", "duelos")
 NOMES = {"liga": "Liga Ranqueada", "nivel": "Nível e XP", "poder": "Poder", "conquistas": "Conquistas",
@@ -350,10 +350,10 @@ class RankingService:
             cartoes.append({"id": lid, "nome": nome, "divisoes": list(motor.DIVISOES) if por_div else [],
                             "fragmentosPorDivisao": por_div or None, "jogadores": por_liga[i],
                             "voceEsta": bool(meu and meu["liga"] == i and user.id not in {j["userId"] for j in trono}),
-                            "derrotaNaoTira": i == motor.RECRUTA})
+                            "derrotaNaoTira": i == motor.RECRUTA, "recompensa": recompensa_da_liga(i)})
         cartoes.append({"id": motor.TRONO[0], "nome": motor.TRONO[1], "divisoes": [], "fragmentosPorDivisao": None,
                         "jogadores": len(trono), "vagas": motor.VAGAS_TRONO, "voceEsta": user.id in {j["userId"] for j in trono},
-                        "derrotaNaoTira": False,
+                        "derrotaNaoTira": False, "recompensa": {"banner": "Trono Vazio"},
                         "nomes": [{"usuario": j["usuario"], "fragmentos": j["estado"]["fragmentos"]} for j in trono]})
         return {"temporada": temporada, "ligas": cartoes}
 
@@ -432,6 +432,18 @@ class RankingService:
         herois.sort(key=lambda h: (-contas.get(h["id"], 0), -h["nivel"], h["criado"]))
         return [{"nome": h["nome"], "classe": str(h["sheet"].get("classe") or ""), "nivel": h["nivel"], "partidas": contas.get(h["id"], 0)}
                 for h in herois[:3]]
+
+
+def recompensa_da_liga(liga: int) -> dict:
+    """O que a Minha vitrine dá a quem chega nesta liga (só visual): título e moldura. A Recruta não dá nada."""
+    saida = {}
+    titulo = next((nome for _tid, nome, n in TITULOS_LIGA if n == liga), None)
+    moldura = next((nome for _mid, nome, n in MOLDURAS_LIGA if n == liga), None)
+    if titulo:
+        saida["titulo"] = titulo
+    if moldura:
+        saida["moldura"] = moldura
+    return saida
 
 
 def _publica(linha: dict) -> dict:

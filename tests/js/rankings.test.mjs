@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { valorDaLinha } from "../../static/rankings.js";
+import { pipsNovos, valorDaLinha } from "../../static/rankings.js";
 
 test("texto do valor de cada ranking", () => {
   assert.equal(valorDaLinha("liga", { posicaoNome: "Guardião das Fendas II", liga: "guardiao", fragmentos: 2 }), "Guardião das Fendas II");
@@ -21,4 +21,11 @@ test("o painel não calcula ranking nem fala de divisão antiga", () => {
   for (const proibido of ["Bronze", "gema", ".sort(", "farol", "litoral"]) assert.ok(!js.includes(proibido), proibido);
   assert.ok(js.includes('"/api/rankings/" + estado.ranking'));
   assert.ok(!js.includes("<select") && !js.includes('"table"') && !js.includes('"select"'));
+});
+
+test("só acende o pip do Fragmento que acabou de chegar", () => {
+  assert.deepEqual(pipsNovos({ chave: "guardiao:1", fragmentos: 1 }, { chave: "guardiao:1", fragmentos: 3 }), [1, 2]);
+  assert.deepEqual(pipsNovos({ chave: "guardiao:1", fragmentos: 2 }, { chave: "guardiao:1", fragmentos: 2 }), []);
+  assert.deepEqual(pipsNovos({ chave: "guardiao:0", fragmentos: 2 }, { chave: "guardiao:1", fragmentos: 0 }), []);
+  assert.deepEqual(pipsNovos(null, { chave: "guardiao:1", fragmentos: 1 }), []);
 });

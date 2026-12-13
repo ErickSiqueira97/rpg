@@ -94,6 +94,10 @@ async def test_liga_ordena_pela_escada_com_desempate_e_trono(painel):
     assert cartoes["lendas"]["jogadores"] == 3 and cartoes["trono"]["vagas"] == 10
     assert [n["usuario"] for n in cartoes["trono"]["nomes"]] == ["bia", "ana"] and cartoes["trono"]["voceEsta"]
     assert not cartoes["lendas"]["voceEsta"]
+    # O prêmio que o cartão mostra é só visual: título e moldura (a Recruta não dá nada; o Trono, o banner).
+    assert cartoes["recruta"]["recompensa"] == {}
+    assert set(cartoes["guardiao"]["recompensa"]) == {"titulo", "moldura"}
+    assert cartoes["trono"]["recompensa"] == {"banner": "Trono Vazio"}
 
 
 @pytest.mark.asyncio
@@ -106,6 +110,7 @@ async def test_minha_posicao_com_escudos_e_ultimas_5(painel):
             liga.registrar_sem_lock(temporada["id"], p["ana"]["uid"], r, origem="mesa", origem_id=f"mesa:x:{i}", now=clock() + i)
     eu = await _get(client, p, "ana", "/api/rankings/eu")
     assert eu["liga"]["posicaoNome"] == "Recruta da Guilda I" and eu["liga"]["faltam"] == 1
+    assert eu["liga"]["proximaPosicao"] == "Andarilho dos Mundos III"
     assert eu["liga"]["totalTemporada"] == 5 and eu["liga"]["escudos"] == 2 and eu["liga"]["proximoEscudo"] == {"partidas": 0, "de": 3}
     assert [u["resultado"] for u in eu["liga"]["ultimas"]] == ["vitoria", "vitoria", "vitoria", "derrota", "vitoria"]
     assert set(eu["posicoes"]) == {"liga", "nivel", "poder", "conquistas", "bestiario", "duelos"}

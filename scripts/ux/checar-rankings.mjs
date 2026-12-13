@@ -59,13 +59,25 @@ for (const [w, h] of [[360, 640], [412, 892], [1280, 800]]) for (const tema of [
       abas: painel.querySelectorAll(".rk-abas [role=tab]").length,
       recortes: painel.querySelectorAll(".rk-recortes .rk-pilula").length,
       proibido: !!painel.querySelector("select, table") || /Bronze|gemas?\b/i.test(painel.textContent),
-      emblemas: [...painel.querySelectorAll(".rk-liga-carta img.rk-emblema")].filter((i) => i.complete && i.naturalWidth > 0).length,
+      emblemas: [...painel.querySelectorAll(".rk-liga-cabeca img.rk-emblema")].filter((i) => i.complete && i.naturalWidth > 0).length,
+      alturas: [...painel.querySelectorAll(".rk-liga-carta:not([data-liga=trono])")].map((c) => Math.round(c.getBoundingClientRect().height)),
+      assentos: painel.querySelectorAll(".rk-liga-trono .rk-assento").length,
+      grade: !!painel.querySelector(".rk-ligas .carrossel[data-grade]"),
+      bolinhas: painel.querySelectorAll(".rk-ligas .carrossel-bolinha").length,
+      setas: [...painel.querySelectorAll(".rk-ligas .carrossel-seta")].filter((s) => { const r = s.getBoundingClientRect(); return r.width >= 40 && r.right <= innerWidth && r.left >= 0; }).length,
+      seloVoce: painel.querySelectorAll(".rk-liga-carta[data-atual] .rk-fita-voce").length,
     };
   });
   ok(m.largura <= m.janela + 1, `${tag}: nada vaza para o lado (${m.largura} ≤ ${m.janela})`);
   ok(m.abasLobby === 7 && !m.cortados.length, `${tag}: 7 abas no lobby, rótulos inteiros${m.cortados.length ? " (cortados: " + m.cortados.join(", ") + ")" : ""}`);
   ok(m.ligas === 7 && m.minha, `${tag}: carrossel com as 7 ligas e Minha posição`);
   ok(m.emblemas === 7, `${tag}: os 7 emblemas das ligas carregados (${m.emblemas})`);
+  ok(m.assentos === 10, `${tag}: o Trono mostra as 10 cadeiras (${m.assentos})`);
+  ok(m.seloVoce <= 1, `${tag}: no máximo uma liga marcada como a sua`);
+  if (!m.grade) {
+    ok(m.alturas.every((a) => a >= 150 && a <= 220), `${tag}: cartão da liga entre 150 e 220 px (${m.alturas.join(", ")})`);
+    ok(m.bolinhas === 7 && m.setas === 2, `${tag}: 7 pontos e as 2 setas à vista (${m.bolinhas}, ${m.setas})`);
+  }
   ok(m.abas === 6 && m.recortes === 4, `${tag}: 6 abas de ranking e 4 recortes`);
   ok(!m.proibido, `${tag}: sem select, tabela nem divisão antiga`);
   await p.screenshot({ path: `${out}/painel-${tag}.png` });

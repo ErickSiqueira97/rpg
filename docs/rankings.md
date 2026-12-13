@@ -92,3 +92,12 @@ Uma linha por jogador. Nível e Poder mostram o melhor herói da conta naquele c
 - Gerados com o Qwen-Image (Space `mcp-tools/Qwen-Image` no Hugging Face) e aprovados pelo Erick em 13/12/2026. Prompts e sementes em `scripts/arte/emblemas/` (`prompts.py`, `gerar.py`).
 - Acabamento (`scripts/arte/emblemas/finalizar.py`): recorte do fundo (rembg somado à diferença do fundo liso, porque o rembg perdia as asas douradas), escala que cresce a cada liga (o Trono Vazio ocupa o quadro inteiro) e brilho na cor de cada liga.
 - No cliente, `emblema(liga, tamanho)` em `static/rankings.js` escolhe 96 ou 256 (com 2× para telas densas). Só baixam quando o painel abre; a primeira tela não muda.
+
+## Cartão da liga (Rankings com cara de jogo, Fase 2)
+
+- **Celular**: um cartão por vez no carrossel, entre 180 e 220 px de altura: emblema de 96 px à esquerda; à direita o nome, a regra ("3 Fragmentos por divisão"), os pips de Fragmento, "faltam N para <próxima divisão>" e o prêmio da liga. A sua liga tem borda dourada, brilho e a fita "Você está aqui". Setas dos dois lados sempre à vista (a do fim fica apagada, não some) e 7 pontos; os vizinhos aparecem só como emblema, sem texto cortado.
+- **Computador**: as 7 lado a lado, da mesma altura, com o emblema em cima. O "faltam" fica só em Minha posição, logo abaixo.
+- **Pips**: um segmento por Fragmento da divisão, dourado com brilho quando cheio, e a conta "1/3" do lado. Quando você volta ao painel com Fragmento novo, o pip que chegou acende (o cliente lembra só a última conta que viu, em `localStorage`, por temporada; quem decide o valor é o servidor). Com movimento reduzido, não anima.
+- **Escudos**: 20 px, dourado cheio ou só o contorno.
+- **Trono Vazio**: 10 assentos em arco. Ocupado mostra a inicial e abre o perfil; vazio mostra a silhueta apagada do emblema do Trono.
+- **API**: `/api/rankings/eu` e as linhas da liga trazem `proximaPosicao` (nome da próxima divisão ou liga; `null` nas Lendas Vivas). `/api/rankings/ligas` traz `recompensa` em cada liga: `titulo` e `moldura` da Minha vitrine (a Recruta não dá nada) e, no Trono, `banner`. Tudo só visual.
