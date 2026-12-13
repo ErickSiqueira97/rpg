@@ -237,26 +237,53 @@ def pericia_do_marco(world: dict, marco: dict) -> str:
     return ""
 
 
-def marco_citado(world: dict, texto: str) -> dict | None:
-    """O marco narrativo pendente que a ação do jogador cita (mesma raiz de 5 letras de uma palavra do rótulo)."""
+def raizes_do_marco(world: dict, marco: dict) -> set[str]:
+    """As raízes (5 letras) do objeto de um marco: do rótulo ("Motivo dos assaltos descoberto") e do objetivo
+    que a tela mostra antes de cumprido ("Descobrir por que o bando rouba livros", app/mapas.objetivo_do_marco).
+    O jogador escreve com as palavras que vê; o rótulo sozinho deixava "roubam livros" de fora."""
+    from app.mapas import objetivo_do_marco
+
+    alvo = [w for w in re.findall(r"\w+", _fold(marco.get("rotulo") or "")) if len(w) >= 4 and w not in _GENERICAS]
+    # O particípio ("descoberto", "encontrada") não conta: só o objeto do marco.
+    alvo = [w for w in alvo if not re.search(r"(ad[oa]s?|id[oa]s?|ert[oa]s?|vist[oa]s?)$", w)]
+    pendente = objetivo_do_marco(str(world.get("roteiroId") or ""), marco["id"], "")
+    if pendente and not pendente.startswith("A cumprir"):
+        # A primeira palavra é o verbo do objetivo ("Descobrir", "Encarar"): não é o objeto.
+        alvo += [w for w in re.findall(r"\w+", _fold(pendente))[1:] if len(w) >= 4 and w not in _GENERICAS]
+    return {w[:5] for w in alvo}
+
+
+def _marcos_narrativos_abertos(world: dict) -> list[dict]:
     from app.engine import viagem
     from app.engine.npcs import marco_bloqueado
 
     progresso = world.get("progressoConclusao") or {}
+    return [m for m in _marcos(world) if m.get("tipo") == "narrativo" and not progresso.get(m["id"])
+            and not marco_bloqueado(world, m["id"]) and not viagem.marco_bloqueado(world, m["id"])]
+
+
+def marco_citado(world: dict, texto: str) -> dict | None:
+    """O marco narrativo pendente que a ação do jogador cita (mesma raiz de 5 letras do rótulo ou do objetivo)."""
     palavras = {w[:5] for w in re.findall(r"\w+", _fold(texto)) if len(w) >= 4}
     if not palavras:
         return None
-    for marco in _marcos(world):
-        if marco.get("tipo") != "narrativo" or progresso.get(marco["id"]):
-            continue
-        if marco_bloqueado(world, marco["id"]) or viagem.marco_bloqueado(world, marco["id"]):
-            continue
-        alvo = [w for w in re.findall(r"\w+", _fold(marco.get("rotulo") or "")) if len(w) >= 4 and w not in _GENERICAS]
-        # O particípio ("descoberto", "encontrada") não conta: só o objeto do marco.
-        alvo = [w for w in alvo if not re.search(r"(ad[oa]s?|id[oa]s?|ert[oa]s?|vist[oa]s?)$", w)]
-        if any(a[:5] in palavras for a in alvo):
+    for marco in _marcos_narrativos_abertos(world):
+        if raizes_do_marco(world, marco) & palavras:
             return marco
     return None
+
+
+def marco_descoberto_pela_pista(world: dict, texto: str, pistas_novas: list[str], progresso: dict | None) -> dict | None:
+    """Pista nova que responde ao objetivo (bug do Wendel, "trocam livros por comida").
+
+    O jogador foi atrás do marco narrativo (a ação cita o objetivo), venceu o teste no turno e o narrador
+    revelou uma pista nova: o objetivo está descoberto, mesmo que o narrador esqueça de marcar o campo.
+    Sem teste vencido, ou com uma ação que não mira o objetivo, nada muda (pista solta não fecha marco)."""
+    if not pistas_novas or not (progresso or {}).get("testes"):
+        return None
+    if not world.get("roteiroId") or isinstance(world.get("prova"), dict):
+        return None
+    return marco_citado(world, texto)
 
 
 def teste_do_marco(world: dict, texto: str, intent: dict) -> dict:
