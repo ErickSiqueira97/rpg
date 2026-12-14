@@ -3265,13 +3265,28 @@ const ESTADOS_TECNICA = { preparada: "Preparada no deck", aprendida: "Aprendida"
 // A carga das técnicas falhou: o hub diz o motivo em português e oferece "Tentar de novo".
 function falhaTecnicas(erro) {
   const host = document.querySelector("#tecnicas-hub");
-  if (!host || !window.rpgTecnicas) return;
+  if (!host) return;
+  if (!window.rpgTecnicas) { host.textContent = (erro && erro.message) || "Não deu para abrir as técnicas agora. Tente de novo."; return; }
   rpgTecnicas.renderizar(host, null, { erro, recarregar: () => carregarTecnicas().catch(falhaTecnicas) });
+}
+
+// O tecnicas.js só baixa quando o hub de técnicas abre (plano de 14/12, Fase B: a primeira tela não o usa).
+let tecnicasJsCarregando = null;
+function carregarTecnicasJs() {
+  tecnicasJsCarregando = tecnicasJsCarregando || new Promise((pronto, falhou) => {
+    const script = document.createElement("script");
+    script.src = "/static/tecnicas.js?v=5";
+    script.onload = pronto;
+    script.onerror = () => { tecnicasJsCarregando = null; script.remove(); falhou(new Error("Não deu para abrir as técnicas agora. Tente de novo.")); };
+    document.head.append(script);
+  });
+  return tecnicasJsCarregando;
 }
 
 async function carregarTecnicas() {
   if (!cidadePersonagemId) return;
-  tecnicasData = await api("/api/personagens/" + cidadePersonagemId + "/tecnicas");
+  const [data] = await Promise.all([api("/api/personagens/" + cidadePersonagemId + "/tecnicas"), carregarTecnicasJs()]);
+  tecnicasData = data;
   renderizarTecnicas(tecnicasData);
 }
 
