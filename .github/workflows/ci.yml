@@ -134,6 +134,8 @@ jobs:
       - name: subir o container
         run: |
           docker volume create rpg-ci-dados
+          # Volume como o de produção antes de 11/12: pastas de dados criadas pelo root.
+          docker run --rm -v rpg-ci-dados:/dados --entrypoint sh rpg-ci -c "mkdir -p /dados/retratos /dados/vozes && touch /dados/retratos/antigo.png"
           docker run -d --name rpg-ci -p 8000:8000 -v rpg-ci-dados:/app/persist \
             -e RPG_SEMENTE_SEGREDO="ci-${GITHUB_RUN_ID}" rpg-ci
       - name: saudável pelo HEALTHCHECK
@@ -157,6 +159,10 @@ jobs:
           echo "uid do app: $uid"
           test "$uid" = "$(docker exec rpg-ci id -u rpg)"
           test "$(docker exec rpg-ci stat -c %U /app/persist/rpg.sqlite)" = rpg
+          test "$(docker exec rpg-ci stat -c %U /app/persist/retratos)" = rpg
+          test "$(docker exec rpg-ci stat -c %U /app/persist/retratos/antigo.png)" = rpg
+          test "$(docker exec rpg-ci stat -c %U /app/persist/vozes)" = rpg
+          docker exec rpg-ci python -c "open('/app/persist/retratos/teste.png', 'wb').write(b'ok')"
       - name: log do container
         if: always()
         run: docker logs rpg-ci 2>&1 | tail -50

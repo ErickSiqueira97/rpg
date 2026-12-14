@@ -13,6 +13,11 @@ if [ "$(id -u)" = "0" ]; then
   for arquivo in "$banco" "$banco-wal" "$banco-shm" "$banco-journal"; do
     if [ -e "$arquivo" ]; then chown rpg:rpg "$arquivo"; fi
   done
+  # As pastas de dados ao lado do banco (retratos enviados e áudio da voz) também nasceram do root antes de
+  # 11/12: sem isto, enviar retrato dava erro 500 (PermissionError). Só estas duas pastas, nada do código.
+  for dados in "$pasta/retratos" "$pasta/vozes"; do
+    if [ -d "$dados" ]; then chown -R rpg:rpg "$dados"; fi
+  done
   exec setpriv --reuid=rpg --regid=rpg --init-groups "$@"
 fi
 exec "$@"
