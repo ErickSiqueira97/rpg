@@ -1304,6 +1304,9 @@ class GrupoService:
             "minhaAcao": {"texto": minha["texto"] if minha else "", "pronto": bool(minha and minha["pronto"])},
             "narrando": grupo_id in self._ocupado,
             "mensagens": mensagens,
+            # O mundo como o seu herói vê (como na missão): vida, inimigos da sua frente, NPCs, mapa e as sugestões de
+            # combate. A tela da mesa usa para a ficha, a mochila, o mapa e a faixa de ideias.
+            "meuMundo": self._meu_mundo(grupo, user.id),
             # "voce": a sua rolagem tem o botão de lançar (como na missão); as dos outros rolam sozinhas.
             "rolagens": [{**r, "voce": r.get("userId") == user.id} for r in json.loads(grupo["rolagens_json"] or "[]")],
             "discordUrl": self.settings.discord_url or None,
@@ -1319,6 +1322,17 @@ class GrupoService:
         }
 
     # ------------------------------------------------------------------ saguão (sala de espera)
+    def _meu_mundo(self, grupo, user_id: str) -> dict | None:
+        if grupo["state"] not in {"ativo", "encerrado"}:
+            return None
+        mundo = json.loads(grupo["world_json"] or "{}")
+        heroi = ((mundo.get("grupo") or {}).get("herois") or {}).get(user_id)
+        if not isinstance(heroi, dict):
+            return None
+        from app.engine.npcs import mundo_publico
+
+        return mundo_publico(_visao(mundo, heroi))
+
     def _saguao(self, user, grupo) -> dict:
         campanha = historia_por_id(grupo["script_id"])
         codigo = ""
