@@ -381,10 +381,10 @@ class DuelService:
             return None
         partida = self.liga.partida(user_id, f"duelo:{duel['id']}")
         if partida:
-            return {"valeu": True, **partida}
+            return {"valeu": True, **partida, "texto": _texto_liga(partida)}
         motivo = (state["liga"].get("motivos") or {}).get(user_id) or ("Sem vencedor, ninguém ganha nem perde Fragmento."
                                                                        if not duel["winner_user_id"] else "")
-        return {"valeu": False, "motivo": motivo}
+        return {"valeu": False, "motivo": motivo, "texto": motivo}
 
     def _start(self, duel_id: str, now: int) -> None:
         """Os dois aceitaram: monta as fichas, rola iniciativa (5e) e abre o primeiro turno."""
@@ -809,6 +809,17 @@ class DuelService:
             if not saved:
                 self.store.refund_turn(user.id, day)
         return self.view(user, duel_id)
+
+
+def _texto_liga(partida: dict) -> str:
+    """A frase do fim do duelo sobre a liga: "+1 Fragmento. Agora você está em Recruta da Guilda II."."""
+    n = partida["fragmentos"]
+    frase = "+1 Fragmento." if n > 0 else f"−{-n} Fragmento." if n < 0 else "Nenhum Fragmento perdido."
+    if partida["escudo"] in ("usou", "usou_e_ganhou"):
+        frase = "Seu escudo segurou o Fragmento."
+    if partida["depois"] != partida["antes"]:
+        frase += f" Agora você está em {partida['depois']}."
+    return frase
 
 
 def _arbiter_prompt() -> str:

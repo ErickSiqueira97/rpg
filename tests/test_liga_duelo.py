@@ -67,6 +67,7 @@ async def test_vitoria_no_duelo_ranqueado_da_fragmento(liga):
     assert sasa["derrotas"] == 1 and sasa["fragmentos"] == 0  # Recruta: a derrota não tira
     visto = (await client.get(f"/api/duelos/{duelo}", headers=p["wendel"]["h"])).json()
     assert visto["liga"]["valeu"] is True and visto["liga"]["fragmentos"] == 1 and visto["liga"]["depois"] == "Recruta da Guilda III"
+    assert visto["liga"]["texto"] == "+1 Fragmento."
     perdeu = (await client.get(f"/api/duelos/{duelo}", headers=p["sasa"]["h"])).json()
     assert perdeu["liga"]["valeu"] is True and perdeu["liga"]["resultado"] == "derrota" and perdeu["liga"]["fragmentos"] == 0
 
@@ -80,6 +81,8 @@ async def test_promocao_e_derrota_que_tira(liga):
         clock.t += 86400
     wendel = await _liga(client, p, "wendel")
     assert wendel["posicaoNome"] == "Recruta da Guilda II" and wendel["fragmentos"] == 0
+    subiu = (await client.get(f"/api/duelos/{duelo}", headers=p["wendel"]["h"])).json()
+    assert subiu["liga"]["texto"] == "+1 Fragmento. Agora você está em Recruta da Guilda II."
     duelo = await _ranqueado(client, p, clock=clock, espera=600)
     await client.post(f"/api/duelos/{duelo}/render", headers=p["wendel"]["h"])
     visto = (await client.get(f"/api/duelos/{duelo}", headers=p["wendel"]["h"])).json()
@@ -123,7 +126,7 @@ async def test_sem_liga_o_duelo_nao_mexe_em_fragmento(tmp_path):
         await client.post(f"/api/duelos/{duelo}/render", headers=p["sasa"]["h"])
         assert app.state.store._db.execute("SELECT COUNT(*) FROM liga_partidas").fetchone()[0] == 0
         visto = (await client.get(f"/api/duelos/{duelo}", headers=p["wendel"]["h"])).json()
-        assert visto["liga"] == {"valeu": False, "motivo": "A liga ainda não começou."}
+        assert visto["liga"] == {"valeu": False, "motivo": "A liga ainda não começou.", "texto": "A liga ainda não começou."}
         status = (await client.get("/api/ranqueada", headers=p["wendel"]["h"])).json()
         assert status["gemas"] == 1  # as gemas antigas continuam (conquistas)
     finally:
@@ -152,3 +155,4 @@ async def test_fila_pareia_pela_divisao_da_liga(liga):
     await client.post("/api/ranqueada/fila", headers=p["wendel"]["h"], json={"personagemId": p["wendel"]["c"]})
     fila = app.state.store._db.execute("SELECT division FROM ranked_queue WHERE user_id = ?", (p["wendel"]["uid"],)).fetchone()
     assert fila["division"] == 1  # Recruta da Guilda II
+
