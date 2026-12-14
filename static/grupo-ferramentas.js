@@ -19,8 +19,7 @@ function meuHeroi(d) {
   return eu && eu.personagemId ? eu.personagemId : "";
 }
 
-async function minhaFicha() {
-  const id = meuHeroi(mesa());
+async function minhaFicha(id = meuHeroi(mesa())) {
   if (!id) throw new Error("Seu herói ainda não está na mesa.");
   const lista = await window.api("/api/personagens");
   const ficha = lista.find((f) => f.id === id);
@@ -112,8 +111,13 @@ function dialogoMochila() {
 }
 
 function abrirMochila() {
-  return acao(async () => {
-    const ficha = await minhaFicha();
+  return acao(() => abrirMochilaDe(meuHeroi(mesa()), escreverAcao));
+}
+
+// Também no duelo (static/duelos.js): a mesma mochila; usar um item escreve a ação no campo da vez.
+export async function abrirMochilaDe(personagemId, escrever) {
+  {
+    const ficha = await minhaFicha(personagemId);
     const inventario = ficha.detalhamento && ficha.detalhamento.inventario;
     if (!window.rpgInventario || !inventario) throw new Error("A mochila não abriu. Tente de novo.");
     const dialogo = dialogoMochila();
@@ -123,18 +127,21 @@ function abrirMochila() {
       inventario,
       titulo: ficha.nome || "",
       // Na mesa em grupo, usar um item é a sua ação da rodada: o texto vai para o campo (vale no pronto).
-      acoes: { usar: (nome) => { dialogo.close(); escreverAcao("Uso " + nome + "."); } },
+      acoes: { usar: (nome) => { dialogo.close(); escrever("Uso " + nome + "."); } },
     });
     dialogo.showModal();
-  });
+  }
+}
+
+// A mesma ficha da missão, para qualquer herói seu (mesa em grupo e duelo).
+export async function abrirFichaDe(personagemId, mundo) {
+  const ficha = await minhaFicha(personagemId);
+  if (!window.rpgFichaAventura) throw new Error("A ficha não abriu. Tente de novo.");
+  window.rpgFichaAventura(ficha, mundo || null);
 }
 
 function abrirFicha() {
-  return acao(async () => {
-    const ficha = await minhaFicha();
-    if (!window.rpgFichaAventura) throw new Error("A ficha não abriu. Tente de novo.");
-    window.rpgFichaAventura(ficha, (mesa() && mesa().meuMundo) || null);
-  });
+  return acao(() => abrirFichaDe(meuHeroi(mesa()), mesa() && mesa().meuMundo));
 }
 
 function abrirMapa() {
@@ -182,10 +189,13 @@ export function ligar(opcoes) {
   acao = opcoes.acao;
   if (ligado) return;
   ligado = true;
-  $("#grupo-abrir-ficha").addEventListener("click", abrirFicha);
-  $("#grupo-abrir-mochila").addEventListener("click", abrirMochila);
-  $("#grupo-abrir-mapa").addEventListener("click", abrirMapa);
-  $("#grupo-abrir-diario").addEventListener("click", abrirDiario);
+  // Ficha, Mochila, Mapa e Diário, nessa ordem no HTML (sem ids, para a primeira tela não engordar).
+  const caixa = $("#grupo-ferramentas");
+  caixa.addEventListener("click", (evento) => {
+    const botao = evento.target.closest("button");
+    const abrir = [abrirFicha, abrirMochila, abrirMapa, abrirDiario][[...caixa.children].indexOf(botao)];
+    if (abrir) abrir();
+  });
 }
 
 export function atualizar(d) {
@@ -193,4 +203,20 @@ export function atualizar(d) {
   $("#grupo-ferramentas").hidden = !emJogo || !meuHeroi(d);
   $("#grupo-abrir-mapa").hidden = !(d.meuMundo && d.meuMundo.mapa && window.rpgMapa);
   desenharIdeias(d);
+}
+
+// Duelo (static/duelos.js): Ficha e Mochila do seu herói. Usar um item escreve a ação no campo da vez.
+export async function cliqueNoDuelo(evento, duelo) {
+  const botao = evento.target.closest("button");
+  const eu = ((duelo && duelo.lutadores) || []).find((f) => f.voce);
+  if (!botao || !eu || !eu.personagemId) return;
+  if (!botao.previousElementSibling) {  // o primeiro botão é a Ficha, o segundo a Mochila
+    await abrirFichaDe(eu.personagemId, { vida: eu.vida, vidaMax: eu.vidaMax, pe: eu.pe, peMax: eu.peMax });
+  } else {
+    await abrirMochilaDe(eu.personagemId, (texto) => {
+      const campo = $("#duelo-texto");
+      campo.value = texto;
+      campo.focus();
+    });
+  }
 }
