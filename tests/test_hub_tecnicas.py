@@ -207,6 +207,6 @@ async def test_deck_pela_api_equipa_tira_e_respeita_o_limite(app):
 
 def test_index_carrega_o_hub_e_o_rodape_tem_ancora():
     html = (RAIZ / "static/index.html").read_text(encoding="utf-8")
-    assert re.search(r'<script src="/static/tecnicas\.js\?v=\d+"></script>', html)
+    assert re.search(r'<script defer src="/static/tecnicas\.js\?v=\d+"></script>', html)
     assert html.index("inventario.js") < html.index("tecnicas.js") < html.index("app.js")
     assert 'id="tecnicas-hub"' in html and 'id="credito-srd"' in html

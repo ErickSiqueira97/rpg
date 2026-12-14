@@ -142,7 +142,7 @@ def test_tela_do_bestiario():
     js = (RAIZ / "static" / "bestiario.js").read_text(encoding="utf-8")
     css = (RAIZ / "static" / "ux.css").read_text(encoding="utf-8")
     assert 'id="perfil-tab-bestiario" aria-controls="perfil-bestiario"' in html
-    assert '<script src="/static/bestiario.js?v=1"></script>' in html
+    assert '<script defer src="/static/bestiario.js?v=1"></script>' in html
     assert 'fetch' not in js and 'api("/api/bestiario")' in js
     assert '"Ainda não encontrada"' in js
     # UX5-04 (L2): grade densa de silhuetas, 4 colunas no celular e 8 no computador, com a ficha na folha.
