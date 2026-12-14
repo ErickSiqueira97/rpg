@@ -23,6 +23,8 @@ from __future__ import annotations
 import re
 import unicodedata
 
+from app.engine.tipos import pe_atual
+
 PASTOR = "Pastor de Sombras"
 ARQUETIPO_PASTOR = "invocador"
 CUSTO_ERGUER = 3
@@ -125,7 +127,7 @@ def _escolher_derrotado(world: dict, folded: str) -> dict | None:
 
 
 def _pe(world: dict) -> int:
-    return int(world.get("pe") if world.get("pe") is not None else world.get("energia") or 0)
+    return pe_atual(world)
 
 
 def erguer(world: dict, sheet: dict, atributos: dict | None, folded: str, em_combate: bool) -> tuple[list[str], int]:

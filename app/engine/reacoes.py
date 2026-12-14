@@ -19,6 +19,8 @@ O conteúdo (Escudo de Tinta, Resposta de Aço, Marca de Linhagem) entra nas Eta
 
 from __future__ import annotations
 
+from app.engine.tipos import como_dict, pe_atual
+
 EVENTOS = ("ao_ser_atingido", "inimigo_errou")
 TIPOS = ("bonus_ca", "contra_ataque", "erra", "metade_dano")
 
@@ -74,7 +76,7 @@ def conhecidas(sheet: dict) -> list[tuple[str, dict]]:
         if rid in REACOES:
             saida.append((rid, {**REACOES[rid], "id": rid}))
     for tid in deck(sheet):
-        tecnica = TECNICAS.get(tid) or {}
+        tecnica = como_dict(TECNICAS.get(tid))
         rid = (tecnica.get("efeito") or {}).get("reacao")
         if tecnica.get("modo") == "reacao" and rid in REACOES:
             definicao = {**REACOES[rid], "id": rid, "nome": tecnica["nome"]}
@@ -93,7 +95,7 @@ def disponivel(world: dict, sheet: dict, evento: str, *, tipo: str | None = None
 
     if turno.usado(world, "reacao"):
         return None
-    pe = int(world.get("pe") if world.get("pe") is not None else world.get("energia") or 0)
+    pe = pe_atual(world)
     for chave, definicao in conhecidas(sheet):
         if definicao.get("evento") != evento:
             continue

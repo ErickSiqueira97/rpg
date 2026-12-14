@@ -14,6 +14,7 @@ from app.engine import tatica, turno
 from app.engine.rng import anotar, roll_d20, roll_die, roller
 from app.engine.acao_comum import ATTACK_WORDS, MOVE_WORDS, TECHNIQUE_WORDS, _active_enemies, _bonus_and_sides, _enemy_key, _fold, _in_combat, _sync_pe
 from app.engine.acao_inimigos import _enemy_turn
+from app.engine.tipos import como_dict, como_lista, pe_atual
 
 
 def _sanity_intent(intent: dict, folded: str, sheet: dict | None = None) -> dict:
@@ -31,7 +32,7 @@ def _sanity_intent(intent: dict, folded: str, sheet: dict | None = None) -> dict
     from app.techniques import TECNICAS, deck
 
     cita_deck = any(
-        re.search(r"\b" + re.escape(_fold(TECNICAS[tid]["nome"])) + r"\b", folded) for tid in deck(sheet or {})
+        re.search(r"\b" + re.escape(_fold(str(como_dict(TECNICAS[tid])["nome"]))) + r"\b", folded) for tid in deck(sheet or {})
     )
     if cita_deck and checked.get("tipo") in {"nenhum", "", None, "ataque", "pericia", "atributo"}:
         checked.update({"tipo": "tecnica", "intencao": "tecnica"})
@@ -73,7 +74,7 @@ def _ability_id(name: str, class_id: str) -> str:
     from app.catalog import LEVEL_ONE_MARKS
 
     folded = _fold(name)
-    for mark in LEVEL_ONE_MARKS.get(class_id, []):
+    for mark in como_lista(LEVEL_ONE_MARKS.get(class_id)):
         if _fold(mark["nome"]) == folded:
             return mark["id"]
     return ""
@@ -136,7 +137,7 @@ def _fonte_ambicao(character, world: dict, sheet: dict, folded: str, seed: str, 
     if found_amb.group(1) == "coroa":
         if not _in_combat(world):
             return ["A Ambição de Coroa é para o meio da luta."]
-        lines = fontes.ambicao_coroa(character, world, sheet, seed, _active_enemies(world))
+        lines: list[str] | None = fontes.ambicao_coroa(character, world, sheet, seed, _active_enemies(world))
     else:
         lines = fontes.ambicao(world, sheet, found_amb.group(1))
     if lines and lines[0][:1] in {"👑", "👁", "⚫"} and _in_combat(world):
@@ -217,7 +218,7 @@ def _fonte_eco(character, world: dict, sheet: dict, folded: str):
             return recusa
     lines, cost = fontes.invocar_eco(world, sheet)
     if cost:
-        current = int(world.get("pe") if world.get("pe") is not None else world.get("energia") or 0)
+        current = pe_atual(world)
         _sync_pe(world, sheet, current - cost)
         if pastor:
             # O Eco do Pastor de Sombras é uma sombra: números da sombra e até o fim do combate.

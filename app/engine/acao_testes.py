@@ -23,6 +23,7 @@ from app.engine.rng import anotar, roll_d20, roll_die, roller
 from app.engine.sheet import proficiency_bonus
 from app.engine.acao_comum import ATTACK_WORDS, SOCIAL, _bonus_and_sides, _fold, _in_combat, _merge_advantage, _roll_d20_for, _save_bonus, _spend_inspiration, _wants_inspiration
 from app.engine.acao_vida import _apply_damage, _finish
+from app.engine.tipos import como_dict
 
 
 def _tick_conditions(world: dict) -> None:
@@ -119,7 +120,7 @@ def _challenge_lookup(world: dict, intent: dict, action: str) -> tuple[str, dict
     skill = testes.grupo_pericia(str(intent.get("pericia") or intent.get("atributo") or "teste"))
     target = _challenge_target(intent, action)
     key = f"{target}|{skill}"
-    challenges = world.get("desafios") if isinstance(world.get("desafios"), dict) else {}
+    challenges = como_dict(world.get("desafios"))
     if key in challenges:
         return key, challenges[key]
     # O árbitro trocou o nome do alvo ("escada" → "degraus") logo depois de uma falha:
@@ -278,7 +279,7 @@ def _maybe_bonus_die(world: dict, sheet: dict, action: str, seed: str) -> dict |
     else:
         roll["pista"] = _clue_grade(new_total - cd)
     key = str(last.get("desafio") or "")
-    challenges = world.get("desafios") if isinstance(world.get("desafios"), dict) else {}
+    challenges = como_dict(world.get("desafios"))
     if key and key in challenges:
         entry = dict(challenges[key])
         entry["ultimo"] = roll["resultado"]

@@ -26,6 +26,8 @@ Campos de efeito de cada condição:
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from app.engine.math import ATTR_NAMES
 
 CONDICOES: dict[str, dict] = {
@@ -166,7 +168,7 @@ def passar_rodada(alvo: dict) -> list[str]:
     return acabaram
 
 
-def tentar_sair(alvo: dict, rng, bonus_de: "callable", rotulo: str, *, resiste_magia: bool = False) -> list[str]:
+def tentar_sair(alvo: dict, rng, bonus_de: Callable[[str], tuple[int, bool, bool]], rotulo: str, *, resiste_magia: bool = False) -> list[str]:
     """Salvaguarda para sair de cada condição que a permite. bonus_de(atributo) -> (bônus, vant, desv).
 
     `resiste_magia` (traço Nulo): vantagem para sair de condição que veio de técnica."""

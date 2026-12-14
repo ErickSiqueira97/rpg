@@ -352,7 +352,7 @@ def armor_class_breakdown(attributes: dict[str, int], sheet: dict | None = None,
         armor_text = f"{armor['nome'].removeprefix('um ').removeprefix('uma ')} {armor.get('caBase')}"
         if agi_cap != 0:
             armor_text += f" + Agilidade {_signed(agi_part)}" + (f" (máx. +{agi_cap})" if agi_cap else "")
-        armor_text += f" (armadura {TIPOS_ARMADURA.get(armor.get('tipoArmadura'), '').lower()})"
+        armor_text += f" (armadura {TIPOS_ARMADURA.get(str(armor.get('tipoArmadura') or ''), '').lower()})"
         if armor_ac >= base:
             base, text = armor_ac, armor_text
         else:
