@@ -501,6 +501,7 @@
     if (novas.length) log.scrollTop = log.scrollHeight;
     // Voz do narrador (app.js, mesmas preferências da missão): lê a cena nova da rodada, se a voz está ligada.
     if (lerCenas && cenas.length && window.rpgVoz) window.rpgVoz.ler(cenas.join("\n\n"));
+    ferramentas(d);
     // Saguão (sala de espera) x rodada x fim
     const lobby = $("#grupo-preparo");
     const form = $("#grupo-acao");
@@ -831,6 +832,17 @@
       campo.value = "";
     });
   });
+
+  // Ficha, mochila, mapa e ideias (padrão da missão): módulo à parte, baixado só quando a mesa abre
+  // (static/grupo-ferramentas.js), para a primeira tela não engordar.
+  let ferramentasModulo = null;
+  function ferramentas(d) {
+    ferramentasModulo = ferramentasModulo || import("/static/grupo-ferramentas.js?v=1").then((m) => {
+      m.ligar({ mesa: () => mesaAtual, acao });
+      return m;
+    });
+    ferramentasModulo.then((m) => m.atualizar(d)).catch((erro) => console.warn("Ficha, mochila e mapa não abriram:", erro));
+  }
 
   // Rolagens da rodada que este navegador ainda não viu (o id é "mesa|rodada|jogador").
   function rolagensDaRodada(d, rodada) {
