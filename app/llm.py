@@ -1064,10 +1064,7 @@ class LiteLLMGateway:
         async def tentar(attempt: Attempt, numero: int, ultimo: bool):
             nonlocal last_exc, last_attempt, sem_stream, timeouts
             last_attempt = attempt
-            restante = orcamento - time.monotonic()
-            reserva = 0.0 if ultimo else min(self.settings.narrador_reserva_segundos, restante / 2)
-            deadline = time.monotonic() + min(self.settings.llm_call_seconds, max(0.5, restante))
-            primeiro = min(self.settings.llm_first_token_live_seconds, max(0.5, restante - reserva))
+            deadline, primeiro = self._prazos_ao_vivo(attempt, orcamento - time.monotonic(), ultimo, sem_stream)
             log.info("Narrando ao vivo tentativa=%d provedor=%s modelo=%s stream=%s", numero, attempt.label,
                      attempt.model, "nao" if sem_stream else "sim")
             entrada = self._entrada(attempt, tokens)
@@ -1194,6 +1191,21 @@ class LiteLLMGateway:
         failure.motivos = tuple(historico) or ("prazo",)
         failure.segundos = round(time.monotonic() - inicio, 1)
         raise failure from last_exc
+
+    def _prazos_ao_vivo(self, attempt: Attempt, restante: float, ultimo: bool,
+                        sem_stream: bool) -> tuple[float, float]:
+        """(deadline da chamada, segundos para o 1º texto) de uma tentativa ao vivo. Quem não é o último
+        guarda uma reserva do prazo para o próximo; slot lento (NARRADOR_LENTOS) com alguém depois na fila
+        tem no máximo NARRADOR_LENTO_SEGUNDOS."""
+        reserva = 0.0 if ultimo else min(self.settings.narrador_reserva_segundos, restante / 2)
+        deadline = time.monotonic() + min(self.settings.llm_call_seconds, max(0.5, restante))
+        primeiro = min(self.settings.llm_first_token_live_seconds, max(0.5, restante - reserva))
+        if not ultimo and self.fila.lento(chave_da_tentativa(attempt)):
+            limite = max(0.5, self.settings.narrador_lento_segundos)
+            primeiro = min(primeiro, limite)
+            if sem_stream:
+                deadline = min(deadline, time.monotonic() + limite)
+        return deadline, primeiro
 
     async def testar_provedores(self) -> list[dict]:
         """Painel ADM, "Testar provedores": 1 chamada mínima a CADA slot (provedor:modelo) configurado, sem
