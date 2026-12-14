@@ -359,6 +359,14 @@ class RankingService:
         return {"temporada": self.liga.temporada(), "liga": self._liga_do(user.id), "posicoes": self._posicoes(user.id),
                 "rival": self._rival(user.id)}
 
+    def pos_partida(self, user) -> dict:
+        """Pós-partida (Fase 2): as partidas ranqueadas que você ainda não viu e a sua liga agora.
+        Ler não marca como visto: a tela marca com POST /api/rankings/pos-partida/visto quando mostra."""
+        partidas = self.liga.pendentes(user.id)
+        if not partidas:
+            return {"partidas": [], "liga": None}
+        return {"partidas": partidas, "liga": self._liga_do(user.id)}
+
     def _rival(self, user_id: str) -> dict | None:
         """Quem está logo acima na Liga e quantos Fragmentos faltam para passar (empate fica com quem chegou antes: +1)."""
         todas = self._linhas_liga()
@@ -539,6 +547,17 @@ def instalar_rotas(app, servico: RankingService, *, authenticate, error, read_bo
     @app.get("/api/rankings/eu")
     async def rankings_eu(request: Request):
         return await run(request, servico.eu)
+
+    @app.get("/api/rankings/pos-partida")
+    async def rankings_pos_partida(request: Request):
+        return await run(request, servico.pos_partida)
+
+    @app.post("/api/rankings/pos-partida/visto")
+    async def rankings_pos_partida_visto(request: Request):
+        corpo = await read_body(request)
+        ids = corpo.get("ids") if isinstance(corpo, dict) else None
+        return await run(request, lambda user: {"vistas": servico.liga.marcar_vistas(
+            user.id, [i for i in ids if isinstance(i, int)] if isinstance(ids, list) else None)})
 
     @app.get("/api/rankings/vitrine")
     async def rankings_vitrine(request: Request):

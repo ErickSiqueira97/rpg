@@ -11,6 +11,7 @@ seguinte abre sozinha (o reinício suave e as recompensas são da Fase 3).
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from app.engine import liga as motor
@@ -18,6 +19,7 @@ from app.engine import liga as motor
 TEMPORADA_SEGUNDOS = 8 * motor.SEMANA
 MIN_JOGADORES_RANQUEADA = 2
 ULTIMAS = 5
+POS_PARTIDA_MAX = 3
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS liga_temporadas (
@@ -106,6 +108,13 @@ class LigaService:
         self.db = store._db
         with store._lock:
             self.db.executescript(SCHEMA)
+            colunas = {r[1] for r in self.db.execute("PRAGMA table_info(liga_partidas)")}
+            if "vista" not in colunas:
+                # Pós-partida (Fase 2): o que já foi gravado antes conta como visto (ninguém recebe uma fila de cartões velhos).
+                self.db.execute("ALTER TABLE liga_partidas ADD COLUMN vista INTEGER NOT NULL DEFAULT 0")
+                self.db.execute("UPDATE liga_partidas SET vista = 1")
+            if "evento_json" not in colunas:
+                self.db.execute("ALTER TABLE liga_partidas ADD COLUMN evento_json TEXT")
             self.db.commit()
 
     # ------------------------------------------------------------------ temporada
@@ -155,10 +164,10 @@ class LigaService:
         antes, depois = evento.get("antes") or {}, evento.get("depois") or {}
         self.db.execute(
             """INSERT OR IGNORE INTO liga_partidas (temporada_id, user_id, origem, origem_id, chave_dia, personagem_id, resultado, delta,
-                   escudo, liga_antes, divisao_antes, liga_depois, divisao_depois, em) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                   escudo, liga_antes, divisao_antes, liga_depois, divisao_depois, em, evento_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (temporada_id, user_id, origem, origem_id, chave_dia, personagem_id, evento["resultado"], int(evento["delta"]),
              evento.get("escudo"), int(antes.get("liga", 0)), int(antes.get("divisao", 0)), int(depois.get("liga", 0)),
-             int(depois.get("divisao", 0)), em))
+             int(depois.get("divisao", 0)), em, json.dumps(_evento_salvo(evento))))
 
     def _decair_sem_lock(self, temporada_id: str, user_id: str, estado: dict[str, Any], now: int) -> dict[str, Any]:
         novo, eventos = motor.decair(estado, now)
@@ -295,6 +304,38 @@ class LigaService:
         return {"ligado": bool(ranqueado and temporada), "disponivel": temporada is not None,
                 "valeParaVoce": bool(ranqueado and temporada and not motivo), "motivo": motivo}
 
+    # ------------------------------------------------------------------ pós-partida (Fase 2)
+    def tem_pendente(self, user_id: str) -> bool:
+        with self.store._lock:
+            return bool(self.db.execute("SELECT 1 FROM liga_partidas WHERE user_id = ? AND vista = 0 LIMIT 1", (user_id,)).fetchone())
+
+    def pendentes(self, user_id: str, n: int = POS_PARTIDA_MAX) -> list[dict]:
+        """As partidas que você ainda não viu, da mais antiga para a mais nova (no máximo as n últimas)."""
+        with self.store._lock:
+            rows = self.db.execute("SELECT * FROM liga_partidas WHERE user_id = ? AND vista = 0 ORDER BY em DESC, id DESC LIMIT ?",
+                                   (user_id, n)).fetchall()
+        saida = []
+        for r in reversed(rows):
+            ev = json.loads(r["evento_json"] or "{}")
+            antes = ev.get("antes") or {"liga": r["liga_antes"], "divisao": r["divisao_antes"], "fragmentos": 0}
+            depois = ev.get("depois") or {"liga": r["liga_depois"], "divisao": r["divisao_depois"], "fragmentos": 0}
+            saida.append({"id": r["id"], "origem": r["origem"], "resultado": r["resultado"], "rotulo": RESULTADO_ROTULO[r["resultado"]],
+                          "fragmentos": r["delta"], "escudo": r["escudo"], "subiu": ev.get("subiu"), "caiu": ev.get("caiu"),
+                          "protecao": ev.get("protecao"), "antes": _degrau(antes), "depois": _degrau(depois), "em": r["em"]})
+        return saida
+
+    def marcar_vistas(self, user_id: str, ids: list[int] | None = None) -> int:
+        """Marca como vistas as partidas mostradas e as mais antigas que elas (as que passaram do limite de cartões).
+        Sem ids, marca todas. Só as suas; uma partida gravada depois da leitura continua pendente."""
+        with self.store._lock, self.db:
+            if ids is None:
+                return self.db.execute("UPDATE liga_partidas SET vista = 1 WHERE user_id = ? AND vista = 0", (user_id,)).rowcount
+            ids = [int(i) for i in ids][:50]
+            if not ids:
+                return 0
+            return self.db.execute("UPDATE liga_partidas SET vista = 1 WHERE user_id = ? AND vista = 0 AND id <= ?",
+                                   (user_id, max(ids))).rowcount
+
     # ------------------------------------------------------------------ leitura
     def jogadores(self, temporada_id: str) -> list[dict]:
         """Todos da temporada, já com o decaimento devido e a escada (posição absoluta)."""
@@ -330,6 +371,21 @@ class LigaService:
             rows = self.db.execute(sql + " ORDER BY em DESC, id DESC LIMIT ?", (*args, n)).fetchall()
         return [{"resultado": r["resultado"], "rotulo": RESULTADO_ROTULO[r["resultado"]], "fragmentos": r["delta"],
                  "escudo": r["escudo"], "origem": r["origem"], "em": r["em"]} for r in rows]
+
+
+def _evento_salvo(evento: dict) -> dict:
+    """O que o pós-partida precisa do evento do motor (as divisões com os Fragmentos, subida, queda, proteção)."""
+    chaves = ("liga", "divisao", "fragmentos")
+    return {"subiu": evento.get("subiu"), "caiu": evento.get("caiu"), "protecao": evento.get("protecao"),
+            "antes": {k: int((evento.get("antes") or {}).get(k, 0)) for k in chaves},
+            "depois": {k: int((evento.get("depois") or {}).get(k, 0)) for k in chaves}}
+
+
+def _degrau(pos: dict) -> dict:
+    """Uma divisão em linguagem de tela: liga, nome, Fragmentos e o tamanho da barra (None nas Lendas Vivas)."""
+    liga = int(pos.get("liga", 0))
+    return {"liga": motor.LIGAS[liga][0], "ligaNome": motor.LIGAS[liga][1], "posicaoNome": motor.nome_da_posicao(pos),
+            "fragmentos": int(pos.get("fragmentos", 0)), "fragmentosPorDivisao": motor.por_divisao(liga) or None}
 
 
 def cartao(estado: dict[str, Any], *, no_trono: bool) -> dict:

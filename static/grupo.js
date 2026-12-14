@@ -515,6 +515,8 @@
         inativa: "A campanha foi encerrada depois de 30 minutos sem nenhuma ação.", encerrada: "A campanha foi encerrada." };
       $("#grupo-fim-texto").textContent = fins[d.resultado] || "A campanha terminou.";
     }
+    // Liga Ranqueada: a noite ranqueada fechou e você ainda não viu o resultado (o pós-partida abre por cima).
+    if (d.ligaPendente) window.rpgRankings?.posPartida?.();
     // Sobrou só você: encerrar ou continuar sozinho (a mesa não trava esperando quem saiu).
     $("#grupo-sozinho").hidden = !(d.estado === "ativo" && d.sozinho && !d.sozinhoDecidido);
     if (d.estado === "cancelado") $("#grupo-fim-texto").textContent = "Esta sala fechou (o anfitrião fechou ou ficou 30 minutos parada).";
