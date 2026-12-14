@@ -1454,6 +1454,8 @@ body > .barra-superior .aparencia > summary::before {
    "Lançar o d20" no centro. */
 #jogo #acao:has(#acao-dado:not([hidden])) :is(.atalhos, .acao-campo, .acao-botoes),
 #jogo[data-mesa-rolando] #acao :is(.atalhos, .acao-campo, .acao-botoes) { display: none !important; }
+/* Campanha em grupo no mesmo padrão: enquanto os dados rolam, a ação sai da frente e o dado fica à vista. */
+#grupo-mesa[data-mesa-rolando] #grupo-acao { display: none !important; }
 #jogo .mesa-jogo-controles { justify-content: center; text-align: center; }
 
 /* Campo de ação: o "?" com respiro dos dois lados; "Abrir a cena" com a letra do botão primário. */
@@ -2697,9 +2699,21 @@ html:has(#lobby:not([hidden]) #hub:not([hidden]) #hub-tab-missao[aria-selected="
   background: transparent; color: var(--carmim); box-shadow: inset 0 0 0 2px var(--papel), inset 0 0 0 3px var(--carmim);
 }
 #jogo .topo > #voz-alternar[hidden] { display: none; }
-#voz-alternar svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
-#voz-alternar[aria-pressed="false"] .voz-onda, #voz-alternar[aria-pressed="true"] .voz-mudo { display: none; }
+:is(#voz-alternar, #grupo-voz-alternar, #duelo-voz-alternar) svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+:is(#voz-alternar, #grupo-voz-alternar, #duelo-voz-alternar)[aria-pressed="false"] .voz-onda, :is(#voz-alternar, #grupo-voz-alternar, #duelo-voz-alternar)[aria-pressed="true"] .voz-mudo { display: none; }
 #jogo .topo > #voz-alternar[aria-pressed="true"] { background: var(--carmim); color: var(--papel); }
+/* O mesmo alto-falante no cabeçalho da mesa em grupo e do duelo. */
+#grupo-mesa .topo > #grupo-voz-alternar, #duelo .topo > #duelo-voz-alternar {
+  display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; flex: 0 0 auto;
+  width: var(--toque); min-width: var(--toque); height: var(--botao-altura); min-height: var(--botao-altura); margin: 0; padding: 0;
+  border-width: 1px; border-style: solid; border-color: var(--carmim); border-radius: var(--botao-raio);
+  background: transparent; color: var(--carmim); box-shadow: inset 0 0 0 2px var(--papel), inset 0 0 0 3px var(--carmim);
+}
+#grupo-mesa .topo > #grupo-voz-alternar[hidden], #duelo .topo > #duelo-voz-alternar[hidden] { display: none; }
+#duelo .topo { grid-template-columns: auto 1fr auto auto; }
+#duelo .topo > #duelo-voz-alternar { grid-column: 3; grid-row: 1; }
+#duelo .topo > .ao-vivo { grid-column: 4; }
+#grupo-mesa .topo > #grupo-voz-alternar[aria-pressed="true"], #duelo .topo > #duelo-voz-alternar[aria-pressed="true"] { background: var(--carmim); color: var(--papel); }
 /* A faixa flutua logo acima da ação, no canto direito: não rouba altura da narração no celular. */
 @media (min-width: 60rem) { #jogo #acao { position: relative; } }
 #jogo .voz-faixa {
