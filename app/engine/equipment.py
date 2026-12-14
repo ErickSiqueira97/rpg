@@ -435,7 +435,7 @@ def conjuntos_vestidos(world: dict) -> dict[str, int]:
 
 def bonus_de_conjunto(world: dict) -> list[tuple[str, dict]]:
     """(rótulo, efeito) dos bônus ativos; recalculado a cada consulta, nunca guardado."""
-    ativos = []
+    ativos: list[tuple[str, dict]] = []
     for conjunto_id, pecas in conjuntos_vestidos(world).items():
         conjunto = CONJUNTOS.get(conjunto_id)
         if not conjunto:
@@ -519,7 +519,7 @@ def requisito_para_equipar(item: dict, class_id: str = "", attributes: dict | No
     if slot == "armadura":
         tipo = item.get("tipoArmadura")
         if tipo not in prof["armaduras"]:
-            return f"A classe não tem proficiência em armadura {TIPOS_ARMADURA.get(tipo, tipo).lower()}."
+            return f"A classe não tem proficiência em armadura {TIPOS_ARMADURA.get(tipo or '', tipo or '').lower()}."
         forca = int((attributes or {}).get("forca", 10))
         if forca < int(item.get("forcaMin") or 0):
             return f"Exige Força {item['forcaMin']} (a ficha tem {forca})."
@@ -824,7 +824,7 @@ def equip_item(world: dict, name: object, class_id: str = "", attributes: dict |
     anterior = equipped_item(world, slot)
     from app.engine.effects import item_maldito
 
-    if item_maldito(anterior):
+    if anterior is not None and item_maldito(anterior):
         return {"ok": False, "linhas": [f"{anterior['nome'][0].upper()}{anterior['nome'][1:]} não sai: é maldito."]}
     bruto = equipped.get(slot)
     if anterior is None and bruto:

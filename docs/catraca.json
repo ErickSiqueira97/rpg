@@ -12,7 +12,7 @@
   "app/engine/dados.py::_rotular": 17,
   "app/engine/dados.py::montar_pedido": 17,
   "app/engine/resolve.py::_resolve_action_padrao": 18,
-  "app/factory.py::create_app": 36,
+  "app/factory.py::create_app": 35,
   "app/grupo.py::_montar_ato": 16,
   "app/grupo.py::_narrar": 35,
   "app/grupo.py::instalar_rotas": 36,
@@ -43,27 +43,5 @@
   "app/story.py::apply_patch": 21,
   "app/story.py::validate_narrator_patch": 43
  },
- "mypy": {
-  "app/engine/acao_fontes.py": 4,
-  "app/engine/acao_inimigos.py": 5,
-  "app/engine/acao_tecnicas.py": 2,
-  "app/engine/acao_testes.py": 7,
-  "app/engine/acao_vida.py": 2,
-  "app/engine/chamado.py": 7,
-  "app/engine/combate_vivo.py": 1,
-  "app/engine/concentracao.py": 1,
-  "app/engine/condicoes.py": 2,
-  "app/engine/duel.py": 1,
-  "app/engine/equipment.py": 4,
-  "app/engine/fontes.py": 2,
-  "app/engine/npcs.py": 9,
-  "app/engine/objetos.py": 2,
-  "app/engine/reacoes.py": 2,
-  "app/engine/resolve.py": 18,
-  "app/engine/sheet.py": 1,
-  "app/engine/sombras.py": 1,
-  "app/engine/tatica.py": 3,
-  "app/engine/turno.py": 2,
-  "app/engine/world.py": 5
- }
+ "mypy": {}
 }

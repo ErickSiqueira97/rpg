@@ -26,6 +26,7 @@ from app.engine.sheet import proficiency_bonus
 from app.engine.acao_comum import _active_enemies, _enemy_key, _fold, _in_combat, _spend_inspiration, _sync_pe, _wants_inspiration
 from app.engine.acao_vida import _apply_damage, _combat_target, _ensure_enemy, _finish, technique_dc
 from app.engine.acao_inimigos import _enemy_turn, _utility_effect, _weak_enemies
+from app.engine.tipos import pe_atual
 
 
 def _preco_pe(cost: int) -> str:
@@ -162,7 +163,8 @@ def _pagar_tecnica(world: dict, sheet: dict, intent: dict, t, mode: str) -> str:
     from app.techniques import custo_pe
 
     t.level = level = int(sheet.get("nivel") or 1)
-    circle = int(intent.get("circulo") if intent.get("circulo") is not None else 1)
+    circulo = intent.get("circulo")
+    circle = int(circulo if circulo is not None else 1)
     if t.tecnica:
         circle = int(t.tecnica["circulo"])
     max_circle = 5 if mode != "saga" else 5
@@ -181,7 +183,7 @@ def _pagar_tecnica(world: dict, sheet: dict, intent: dict, t, mode: str) -> str:
     spent_turn = int(world.get("peGastoNoTurno") or 0)
     if spent_turn + cost > pe_cap:
         return f"Teto de PE por turno atingido ({spent_turn}/{pe_cap})."
-    current_pe = int(world.get("pe") if world.get("pe") is not None else world.get("energia") or 0)
+    current_pe = pe_atual(world)
     if current_pe < cost:
         return f"PE insuficiente ({current_pe}/{cost})."
     _sync_pe(world, sheet, current_pe - cost)

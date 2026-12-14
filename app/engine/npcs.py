@@ -29,6 +29,8 @@ import json
 import re
 import unicodedata
 
+from app.engine.tipos import como_dict, como_lista
+
 ESTADOS = ("normal", "desconfiado", "alerta", "evasivo", "hostil")
 # Do menos ao mais informado. "localizado" = vê o jogador; ameaça é uma marca à parte.
 PERCEBE = ("nada", "ruido", "movimento", "presenca", "localizado")
@@ -188,8 +190,8 @@ def _perfil(ator: dict) -> dict:
 
 
 def atores(world: dict) -> list[dict]:
-    segredos = world.get("segredos") if isinstance(world.get("segredos"), dict) else {}
-    lista = segredos.get("atores") if isinstance(segredos.get("atores"), list) else []
+    segredos = como_dict(world.get("segredos"))
+    lista = como_lista(segredos.get("atores"))
     return [item for item in lista if isinstance(item, dict) and item.get("id")]
 
 
@@ -239,7 +241,7 @@ def ambiente(world: dict) -> dict:
 
 
 def furtivo(world: dict) -> dict:
-    estado = world.get("furtivo") if isinstance(world.get("furtivo"), dict) else {}
+    estado = como_dict(world.get("furtivo"))
     return {"escondido": bool(estado.get("escondido")), "posicaoFavoravel": bool(estado.get("posicaoFavoravel")),
             "emboscada": str(estado.get("emboscada") or "")}
 
@@ -572,7 +574,7 @@ def _executar(world: dict, ator: dict, reacao: str, linhas: list[str], seed: str
         if enemy is not None and int(enemy.get("vida") or 0) > 0:
             enemy["ativo"] = True
             enemy.setdefault("zona", world.get("zona") or "corpo")
-            if reacao == "emboscada" and furtivo(world)["escondido"] is False and _nivel(ator.get("percebe")) >= _nivel("localizado"):
+            if reacao == "emboscada" and furtivo(world)["escondido"] is False and _nivel(ator.get("percebe") or "") >= _nivel("localizado"):
                 enemy["emboscada"] = True  # primeiro ataque dele com vantagem (atacante não visto)
         for item in world.get("inimigos") or []:
             if ator.get("aliadoChamado") and item.get("id") == (ator.get("aliado") or {}).get("id"):
@@ -711,7 +713,7 @@ def _metodo_distrair(alvo: dict, g: str, estimulos: dict[str, str], linhas: list
         linhas.append("🎯 A distração não convence; agora há alguém mais atento.")
 
 
-def _investigar_parcial_ou_desastre(alvo: dict, metodo: str, pista_id, g: str, vendo: bool,
+def _investigar_parcial_ou_desastre(alvo: dict, metodo: str | None, pista_id, g: str, vendo: bool,
                                     estimulos: dict[str, str], linhas: list[str]) -> None:
     """O preço de investigar: parcial chama a atenção, desastre dificulta a pista e expõe."""
     if g == "parcial":
@@ -812,7 +814,7 @@ def depois_da_acao(world: dict, *, intent: dict, folded: str, roll: dict | None,
     estimulos: dict[str, str] = {}
     situacao = furtivo(world)
 
-    if alvo is not None and roll and not roll.get("repetida"):
+    if alvo is not None and contexto is not None and roll and not roll.get("repetida"):
         metodo = contexto.get("metodo")
         vendo = not situacao["escondido"]  # o NPC vê o protagonista agindo
         if metodo in {"furtivo", "seguir"}:

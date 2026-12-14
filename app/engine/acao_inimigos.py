@@ -6,6 +6,8 @@ Saíram do ``app/engine/resolve.py`` na Fase 3 do plano de melhoria. O ``resolve
 from __future__ import annotations
 
 import json
+from typing import Any
+
 from app.engine.math import (
     attack_bonus_cap,
     clamp,
@@ -16,6 +18,7 @@ from app.engine import condicoes as cond
 from app.engine.rng import anotar, roll_d20, roll_die, roller
 from app.engine.acao_comum import _active_enemies, _active_enemy, _bonus_and_sides, _enemy_key, _fold, _sync_pe
 from app.engine.acao_vida import _apply_damage, _character_resistances, _conferir_concentracao
+from app.engine.tipos import pe_atual
 
 
 def _weak_enemies(world: dict) -> list[dict]:
@@ -250,7 +253,7 @@ def _rolar_iniciativa(character, world: dict, seed: str, abriu: bool = False) ->
     hero_rng = roller(seed + "|iniciativa|heroi")
     _d, hero_d20, _m = roll_d20(hero_rng, False, False)
     nome_heroi = str(getattr(character, "name", "") or "Você")
-    ordem = [{"chave": "heroi", "nome": nome_heroi, "heroi": True, "d20": hero_d20, "mod": hero_mod, "valor": hero_d20 + hero_mod}]
+    ordem: list[dict[str, Any]] = [{"chave": "heroi", "nome": nome_heroi, "heroi": True, "d20": hero_d20, "mod": hero_mod, "valor": hero_d20 + hero_mod}]
     surpresos = bool((world.get("furtivo") or {}).get("escondido"))
     for index, enemy in enumerate(_active_enemies(world)):
         nome = str(enemy.get("nome") or "Opositor")
@@ -414,7 +417,7 @@ def _react_on_hit(world: dict, sheet: dict, total: int, player_ac: int) -> tuple
         return [], True
     cost = reacoes.pagar(world, sheet, key, reaction)
     if cost:
-        current = int(world.get("pe") if world.get("pe") is not None else world.get("energia") or 0)
+        current = pe_atual(world)
         _sync_pe(world, sheet, current - cost)
     price = f", -{cost} PE" if cost else ""
     what = f"+{effect['valor']} CA" if effect["tipo"] == "bonus_ca" else "previsto"
@@ -449,7 +452,7 @@ def _react_on_miss(character, world: dict, sheet: dict, enemy: dict, seed: str) 
     key, reaction = found
     cost = reacoes.pagar(world, sheet, key, reaction)
     if cost:
-        current = int(world.get("pe") if world.get("pe") is not None else world.get("energia") or 0)
+        current = pe_atual(world)
         _sync_pe(world, sheet, current - cost)
     zone = str(world.get("zona") or "corpo")
     sides, dmg_type, _ranged, ability = weapon_profile(sheet.get("classeId") or "espadachim", sheet, character.attributes, zone, world)
