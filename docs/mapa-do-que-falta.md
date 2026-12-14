@@ -223,13 +223,13 @@ Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de re
 - [ ] Cabeçalho da cena, painel lateral (NPCs, diário de pistas) e cartão de fim na campanha em grupo.
 
 ### 5s. Plano de melhoria de 14/12 (reauditoria do main 826870b, nota 86): Fase A, um PR por item
-- [ ] Semente obrigatória em produção (PR #204).
+- [x] Semente obrigatória em produção: sem `RPG_SEMENTE_SEGREDO`, o servidor recusa subir (só `RPG_LLM_FAKE=1` ou `RPG_DEBUG=1` continuam com o aviso) — PR #204.
 - [x] Aviso no painel ADM quando nasce uma dívida ou um chargeback: faixa no topo do painel e contador na aba Pagamentos ao abrir e a cada 2 minutos, para estorno novo que é chargeback, MED ou cria dívida, até o admin abrir Pagamentos naquele navegador — PR #205.
-- [ ] Guia de produção em `docs/producao.md`: variáveis, backup, deploy e volta atrás.
-- [ ] Portão de cobertura no CI: falhar abaixo de 90%.
-- [ ] Montar a imagem Docker no CI e checar `/api/saude` no container.
-- [ ] Dependabot para Python e Actions.
-- [ ] Emblemas das ligas no `LICENSES-ASSETS.md`.
+- [x] Guia de produção em `docs/producao.md`: variáveis obrigatórias, as de pagamento, as que só ligam depois e as proibidas; backup com o app no ar (cópia pelo `sqlite3`, testada), deploy no Easypanel, conferência pós-deploy e volta atrás; um teste garante que toda variável citada existe no servidor e que o comando de backup funciona — PR #206.
+- [x] Portão de cobertura no CI: o job do Python 3.12 falha se a cobertura de `app/` cair abaixo de 90% (passo próprio, depois do resumo) — PR #207.
+- [x] Imagem Docker no CI: job `imagem docker` monta o `Dockerfile`, sobe o container como em produção (sem IA falsa nem chave, com volume), espera o HEALTHCHECK ficar `healthy`, confere `/api/saude` de fora, o app sem root e o banco criado no volume como `rpg` — PR #208.
+- [x] Dependabot para Python e Actions: `.github/dependabot.yml` semanal (segunda, 9h de Brasília), menores agrupadas num PR, no máximo 5 abertos, sem propor o `opentelemetry-api` 1.46 que quebra o FastAPI; three.js e cannon-es ficam fora (vendorizados) — PR #209.
+- [x] Emblemas das ligas no `LICENSES-ASSETS.md`: modelo Qwen/Qwen-Image (Apache-2.0) pelo Space do Hugging Face, data, aprovação, onde estão prompts e sementes, e o peso; um teste avisa se o peso mudar sem atualizar o registro — PR #210.
 - [ ] Dependem do Erick: ligar `RPG_CSP_BLOQUEAR=1` depois de olhar os relatórios, cartão à vista no sandbox do Mercado Pago, tirar `docs/marketing/` do git e fontes no próprio servidor (licença OFL).
 
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
