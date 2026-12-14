@@ -294,6 +294,7 @@ async def test_jogador_comum_e_sem_login_nao_resetam_vida(tmp_path):
         headers, heroi, user_id = await _conta(http, store, "marcos")
         saga_id, _vida_max = await _preso(http, store, headers, heroi, user_id)
         for caminho in ("/api/admin/contas/marcos/resetar-vida", "/api/admin/resetar-vida-presos"):
+            http.cookies.clear()  # sem login: o cookie HttpOnly da sessão também sai
             assert (await http.post(caminho, json={})).status_code == 401
             assert (await http.post(caminho, headers=headers, json={})).status_code == 403
         assert store.saga_memory(user_id, saga_id)["mundo"]["vida"] == 0  # nada mudou

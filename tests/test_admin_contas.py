@@ -53,6 +53,7 @@ async def test_jogador_comum_e_sem_login_nao_veem_contas(tmp_path):
     async with client:
         await _entrar(client, "erick")
         lia, _ = await _entrar(client, "lia")
+        client.cookies.clear()  # sem login: o cookie HttpOnly da sessão também sai
         assert (await client.get("/api/admin/contas")).status_code == 401
         negado = await client.get("/api/admin/contas", headers=lia)
         assert negado.status_code == 403
@@ -182,6 +183,7 @@ async def test_heartbeat_marca_online_e_expira_em_2_minutos(tmp_path):
     async with client:
         erick, _ = await _entrar(client, "erick")
         lia, token_lia = await _entrar(client, "lia")
+        client.cookies.clear()  # sem login: o cookie HttpOnly da sessão também sai
         assert (await client.post("/api/presenca", json={"tela": "loja"})).status_code == 401
         assert (await client.get("/api/admin/online", headers=lia)).status_code == 403
 
