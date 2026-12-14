@@ -84,8 +84,8 @@ def test_cores_do_ataque_inimigo_sao_do_ponto_de_vista_de_quem_joga():
     # Acerto do inimigo em vermelho, erro dele em verde tracejado (destaque, faixa e selo do cartão).
     assert re.search(r'\.mesa-destaque\[data-lado="inimigo"\]\[data-tom="sucesso"\] \{ --tom: #ff7a6b', css)
     assert re.search(r'\.mesa-destaque\[data-lado="inimigo"\]\[data-tom="falha"\] \{ --tom: #8fd694; border-style: dashed', css)
-    assert '.mesa-placar-selo[data-tom="sucesso"][data-lado="inimigo"] { color: #9a2a22' in gravura
-    assert '.mesa-placar-selo[data-tom="falha"][data-lado="inimigo"] { color: #2e6b3a; border-style: dashed' in gravura
+    assert '.mesa-placar-selo[data-tom="sucesso"][data-lado="inimigo"] { color: var(--fixo-rubro)' in gravura
+    assert '.mesa-placar-selo[data-tom="falha"][data-lado="inimigo"] { color: var(--fixo-verde-mata); border-style: dashed' in gravura
 
 
 def test_loja_diz_a_verdade_sobre_a_duracao_do_lance_arcano():

@@ -789,7 +789,7 @@ body:has(#principal):has(.barra-superior .aparencia[open]) > .barra-superior { m
 }
 .aparencia-painel .chip-escolha[aria-pressed="true"] { border-color: var(--carmim); color: var(--carmim); box-shadow: inset 0 0 0 1px var(--carmim); background: color-mix(in srgb, var(--carmim) 10%, transparent); }
 .aparencia-painel .amostra-bolinha { width: 1.25rem; height: 1.25rem; flex: none; border-radius: 50%; border: 1px solid var(--filete); }
-.amostra-cor[data-tinta="sepia"] .amostra-bolinha { background: linear-gradient(135deg, #2b1d12 50%, #8c1c22 50%); }
+.amostra-cor[data-tinta="sepia"] .amostra-bolinha { background: linear-gradient(135deg, var(--fixo-tinta) 50%, var(--fixo-carmim) 50%); }
 .amostra-cor[data-tinta="carmim"] .amostra-bolinha { background: linear-gradient(135deg, #4a1016 50%, #9b1b2a 50%); }
 .amostra-cor[data-tinta="violeta"] .amostra-bolinha { background: linear-gradient(135deg, #2a1a45 50%, #5e2d8c 50%); }
 .amostra-cor[data-tinta="rosa_antigo"] .amostra-bolinha { background: linear-gradient(135deg, #46222e 50%, #8e3a56 50%); }
@@ -1032,13 +1032,13 @@ body:has(#jogo:not([hidden])) > .barra-superior #status:not(:empty) { flex: 1 0 
 #lobby .carta-capa .banner-svg { display: block; width: 100%; height: 100%; aspect-ratio: auto; }
 #lobby .carta-rank {
   position: absolute; top: 0.5rem; left: 0.5rem; display: inline-grid; place-items: center; width: 3rem; height: 3rem;
-  font: 400 2rem/1 var(--titulo); color: #fff8e6; background: #5d4a36; border: 2px solid #fff8e6; box-shadow: 0 2px 6px rgb(0 0 0 / 35%);
+  font: 400 2rem/1 var(--titulo); color: var(--fixo-nata); background: #5d4a36; border: 2px solid var(--fixo-nata); box-shadow: 0 2px 6px rgb(0 0 0 / 35%);
 }
 #lobby .carta-rank[data-rank="D"] { background: #3f6b3a; }
 #lobby .carta-rank[data-rank="C"] { background: #2f5a7a; }
 #lobby .carta-rank[data-rank="B"] { background: #5b3a78; }
 #lobby .carta-rank[data-rank="A"] { background: #8a6418; }
-#lobby .carta-rank[data-rank="S"] { background: #8c1c22; }
+#lobby .carta-rank[data-rank="S"] { background: var(--fixo-carmim); }
 #lobby .carta-status {
   position: absolute; top: 0.5rem; right: 0.5rem; padding: 0.2rem 0.5rem; font: 600 var(--fs-min)/1.2 var(--texto);
   color: var(--tinta); background: var(--papel); border: 1px solid var(--filete);
@@ -1555,7 +1555,7 @@ button.bestiario-carta[aria-expanded="true"] { border-color: var(--carmim); box-
 #lobby .aviso-prova-texto { flex: 1 1 12rem; margin: 0; }
 #lobby .aviso-prova-ir { flex: none; }
 /* O cartão do centro é o selecionado: borda dourada (o CTA fixo age sobre ele). */
-#lobby #prep-catalogo .carrossel-item[data-atual] .carta-carrossel { border-color: var(--ouro, #b08d3c); box-shadow: 0 0 0 2px var(--ouro, #b08d3c); }
+#lobby #prep-catalogo .carrossel-item[data-atual] .carta-carrossel { border-color: var(--ouro, var(--fixo-ouro-velho)); box-shadow: 0 0 0 2px var(--ouro, var(--fixo-ouro-velho)); }
 /* Menu da conta: avatar redondo no topo; Perfil, Aparência, Feedback, Novidades e Sair dentro dele. */
 body > .barra-superior .menu-conta { position: relative; margin: 0; flex: none; }
 body > .barra-superior .menu-conta[hidden] { display: none; }
@@ -1610,7 +1610,7 @@ body > .barra-superior .avisos > summary::-webkit-details-marker { display: none
 }
 /* Sem "Atualizar" (UX5-02, R13): o duelo e a sala se atualizam sozinhos; um selo discreto diz isso. */
 .ao-vivo { display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; color: var(--tinta-suave); font: 600 var(--fs-min)/1 var(--texto); letter-spacing: 0.04em; }
-.ao-vivo::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: #3f8f4f; box-shadow: 0 0 0 3px color-mix(in srgb, #3f8f4f 25%, transparent); }
+.ao-vivo::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--fixo-verde-folha); box-shadow: 0 0 0 3px color-mix(in srgb, var(--fixo-verde-folha) 25%, transparent); }
 @media (prefers-reduced-motion: no-preference) { .ao-vivo::before { animation: ao-vivo-pulsa 2s ease-in-out infinite; } }
 @keyframes ao-vivo-pulsa { 50% { opacity: 0.4; } }
 /* Duelo: o placar em "VS" com retratos redondos é o único lugar dos lutadores (R8). */
@@ -1711,11 +1711,11 @@ body > .barra-superior:has(.menu-conta:not([hidden])) .aparencia-painel { top: c
 .avatar .avatar-rosto .retrato-legenda { display: none; }
 .avatar-status {
   position: absolute; right: -1px; bottom: -1px; width: 0.75rem; height: 0.75rem; box-sizing: border-box; border-radius: 50%;
-  border: 2px solid var(--papel); background: #8a8178;
+  border: 2px solid var(--papel); background: var(--fixo-cinza-pedra);
 }
-.avatar-status[data-status="online"] { background: #3f8f4f; }
+.avatar-status[data-status="online"] { background: var(--fixo-verde-folha); }
 .avatar-status[data-status="ocupado"] { background: #d39a2c; }
-.avatar-status[data-status="offline"] { background: #8a8178; }
+.avatar-status[data-status="offline"] { background: var(--fixo-cinza-pedra); }
 /* O texto do status continua ao lado do nome; a bolinha agora é a do avatar. */
 .amigo-cartao .amigo-status::before { display: none; }
 .amigo-cartao:has(> .avatar) { flex-wrap: nowrap; }
@@ -2200,8 +2200,8 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
   border-radius: var(--botao-raio); color: #fff; border: 1px solid transparent; box-shadow: var(--sombra-botao);
   font: 400 var(--fs-md)/1 var(--titulo); letter-spacing: 0.04em; text-decoration: none;
 }
-:is(body, #_ #_ #_) .botao-marca:is(.auth-grupo-discord, .saguao-discord, .botao-discord) { background: #4752c4; border-color: #3c45a5; }
-:is(body, #_ #_ #_) .botao-marca:is(.auth-grupo-whatsapp, .botao-whatsapp) { background: #13743c; border-color: #0f6233; }
+:is(body, #_ #_ #_) .botao-marca:is(.auth-grupo-discord, .saguao-discord, .botao-discord) { background: var(--fixo-anil); border-color: var(--fixo-anil-escuro); }
+:is(body, #_ #_ #_) .botao-marca:is(.auth-grupo-whatsapp, .botao-whatsapp) { background: var(--fixo-verde); border-color: var(--fixo-verde-escuro); }
 :is(body, #_ #_ #_) .botao-marca:hover { filter: brightness(1.08); color: #fff; }
 :is(body, #_ #_ #_) #auth .auth-grupo-flutuante.botao-marca { min-height: 3rem; box-shadow: var(--sombra-botao), 0 4px 14px rgb(0 0 0 / 30%); }
 .botao-marca-icone { flex: none; width: 1.3rem; height: 1.3rem; }
@@ -2230,12 +2230,12 @@ body:has(#jogo:not([hidden])) > .barra-superior :is(#hud-heroi, #hud-turnos) { d
 }
 #lobby .carta-capa > .carta-rank {
   top: 0.45rem; left: 0.45rem; width: 3.2rem; height: 3.2rem; background: none; border: 0; box-shadow: none; isolation: isolate;
-  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 45%)); font-size: var(--fs-2xl); color: #fff8e6; text-shadow: 0 1px 1px rgb(0 0 0 / 40%);
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 45%)); font-size: var(--fs-2xl); color: var(--fixo-nata); text-shadow: 0 1px 1px rgb(0 0 0 / 40%);
 }
 #lobby .carta-capa > .carta-rank::before, #lobby .carta-capa > .carta-rank::after {
   content: ""; position: absolute; z-index: -1; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
 }
-#lobby .carta-capa > .carta-rank::before { inset: 0; background: #fff8e6; }
+#lobby .carta-capa > .carta-rank::before { inset: 0; background: var(--fixo-nata); }
 #lobby .carta-capa > .carta-rank::after {
   inset: 3px; background: linear-gradient(160deg, color-mix(in srgb, var(--rank-cor) 70%, #fff) 0%, var(--rank-cor) 55%, color-mix(in srgb, var(--rank-cor) 70%, #000) 100%);
 }
@@ -2750,7 +2750,7 @@ html:has(#lobby:not([hidden]) #hub:not([hidden]) #hub-tab-missao[aria-selected="
 /* Estilo dos Rankings: cada chip mostra as duas cores do estilo. */
 #rk-paleta + .chips-escolha .chip-escolha::before { content: ""; width: 1.25rem; height: 1.25rem; flex: none; border-radius: 50%; border-width: 1px; border-style: solid; border-color: var(--filete); }
 #rk-paleta + .chips-escolha .chip-escolha[data-valor="liga"]::before { background: linear-gradient(135deg, #241538 50%, #e8a81c 50%); }
-#rk-paleta + .chips-escolha .chip-escolha[data-valor="classica"]::before { background: linear-gradient(135deg, #efe4cc 50%, #8c1c22 50%); }
+#rk-paleta + .chips-escolha .chip-escolha[data-valor="classica"]::before { background: linear-gradient(135deg, #efe4cc 50%, var(--fixo-carmim) 50%); }
 /* Na aba Voz a aba já diz o assunto: a legenda fica só para leitor de tela. */
 .aparencia-secao .voz-ajustes { margin: 0; }
 .aparencia-secao .voz-ajustes legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
