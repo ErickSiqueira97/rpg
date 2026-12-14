@@ -235,7 +235,7 @@ Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de re
 ### 5t. Plano de melhoria de 14/12: Fase B, um PR por item
 - [x] Zerar os 81 erros do mypy no motor: `app/engine/tipos.py` (`como_dict`, `como_lista`, `pe_atual`) no lugar do `x.get(k) if isinstance(x.get(k), dict) else {}` que o mypy não entende, e anotações e checagens de `None` no resto. A catraca grava 0 por arquivo, então qualquer erro novo no motor derruba o CI — PR #213.
 - [x] Cores fixas de `gravura.css` e `ux.css` em tokens: as 41 cores repetidas viraram a paleta `--fixo-*` em `styles.css` (177 usos), com o mesmo valor em todos os temas, então nada muda na tela; `tests/test_paleta_fixa.py` só deixa os hex soltos diminuírem (52 e 18, todos de uso único) — PR #214.
-- [ ] Teste de acessibilidade automático (axe) nas telas do CI.
+- [x] Teste de acessibilidade automático nas telas do CI: axe-core 4.14.1 (WCAG 2.1 A e AA) em cada uma das 10 telas, nos 2 tamanhos e 2 temas; violação séria ou crítica nova derruba o CI. As 17 que já existiam ficam em `docs/acessibilidade.json` (nome do botão diferente do texto visível no topo, contraste no tema escuro, região rolável sem foco, `aria-label` proibido na âncora dos rankings) e a lista só pode diminuir; login e Minha vitrine passam limpas — PR #215.
 - [ ] Tirar da primeira tela o CSS e o JS que ela não usa, carregando por tela.
 - [ ] Ficam com o Erick ou com a outra conversa: raças na faixa de equilíbrio, 20 turnos fixos para comparar provedores do narrador, as 14 imagens das sagas e o piloto de pagamento.
 
