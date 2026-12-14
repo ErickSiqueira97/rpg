@@ -130,3 +130,15 @@ def test_duelo_tambem_le_a_narracao():
     assert "if (!opcoes.segurar && ultimaNarracao >= 0)" in log and "window.rpgVoz.ler(" in log
     abrir = duelos.split("async function abrir")[1].split("\n  }\n")[0]
     assert "vozChave = undefined" in abrir
+
+
+def test_duelo_tem_ficha_e_mochila_do_seu_heroi():
+    """Relato da Sasa (13/12): no ranqueado não dava para ver o equipamento nem as habilidades."""
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    topo = html.split('<section id="duelo"')[1].split("</header>")[0]
+    assert '>Ficha</button>' in topo and '>Mochila</button>' in topo
+    duelos = (STATIC / "duelos.js").read_text(encoding="utf-8")
+    assert "m.cliqueNoDuelo(e, dueloAtual)" in duelos
+    modulo = (STATIC / "grupo-ferramentas.js").read_text(encoding="utf-8")
+    assert "export async function cliqueNoDuelo(" in modulo
+    assert "export async function abrirFichaDe(" in modulo and "export async function abrirMochilaDe(" in modulo
