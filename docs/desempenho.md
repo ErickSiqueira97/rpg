@@ -67,7 +67,7 @@ Três mudanças, só no `index.html` e no `tema.js`:
 
 Mesma medição de antes (Lighthouse, celular padrão, 3 rodadas, mediana, servidor minificado).
 
-A tela de entrada já aparecia por um instante para quem está logado, porque o `app.js` só a esconde depois de `/api/eu` responder. Medi com o Playwright, CPU 4x mais lenta, 5 cargas: a entrada some entre 0,46 e 1,2 s antes e entre 0,46 e 1,2 s depois. O `defer` não criou piscada nova.
+A tela de entrada já aparecia por um instante para quem está logado, porque o `app.js` só a esconde depois de `/api/eu` responder. Medi com o Playwright, CPU 4x mais lenta, 5 cargas: a entrada some entre 0,48 e 1,3 s antes e entre 0,46 e 1,2 s depois. O `defer` não criou piscada nova.
 
 O que ainda bloqueia: `styles.css`, `gravura.css`, `ux.css` e o `tema.js`.
 
