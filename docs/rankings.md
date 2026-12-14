@@ -91,6 +91,16 @@ Uma linha por jogador. Nível e Poder mostram o melhor herói da conta naquele c
 - `GET /api/duelos/{id}` traz `liga` no duelo ranqueado encerrado: `{valeu, resultado, fragmentos, escudo, antes, depois}` ou `{valeu: false, motivo}`. A tela do fim do duelo diz o que mudou ("+1 Fragmento. Agora você está em Recruta da Guilda II.").
 - As gemas (`ranked_gem_awards`) continuam gravadas por trás só para as conquistas antigas ("Brilho de Prata" e afins); a tela não as mostra.
 
+## Pós-partida (Fase 2)
+
+- Depois de cada partida ranqueada (duelo ou noite de campanha em grupo), um cartão por cima da tela mostra o que mudou: "Vitória!" ou "Derrota", o emblema da liga, a barra de pips com o pip que acende (+1) ou racha (−1), e o selo "Subiu para Recruta da Guilda II!" / "Nova liga: ..." / "Caiu para ..." com o emblema novo chegando. Também: escudo que segurou o Fragmento, escudo ganho, a proteção do Recruta e da chegada, "Você está sentado no Trono Vazio" e quantos faltam para a próxima divisão. Botões: Continuar e Ver o painel.
+- Várias partidas não vistas: um cartão por partida ("1 de 2"), no máximo as 3 últimas; as mais antigas contam como vistas.
+- Quem decide é o servidor: `liga_partidas` guarda o evento do motor (`evento_json`) e `vista`. As partidas gravadas antes desta fase entram como vistas (ninguém recebe uma fila de cartões velhos).
+- **API**: `GET /api/rankings/pos-partida` devolve `{partidas: [{id, origem, resultado, fragmentos, escudo, subiu, caiu, protecao, antes, depois}], liga}` (antes e depois com liga, nome da posição, Fragmentos e o tamanho da barra). Ler não marca; `POST /api/rankings/pos-partida/visto` com `{ids}` marca essas e as mais antigas.
+- **Quando abre**: no fim do duelo ranqueado (tela do duelo), na mesa em grupo quando `GET /api/grupos/{id}` traz `ligaPendente` e quando o hub do herói aparece (para quem não estava na tela, como num W.O.). `rankings-entrada.js` só pergunta ao servidor; o desenho (`static/pos-partida.js` e `.css`) só baixa quando há o que mostrar, então a primeira tela não engorda.
+- Paleta dos Rankings (roxo e dourado, ou o pergaminho com o estilo Clássico). Com movimento reduzido, abre já no estado final. O resultado inteiro vai de uma vez para o leitor de tela.
+- Teste: `tests/test_liga_duelo.py`; na tela, `scripts/ux/checar-pos-partida.mjs` (360×640, 412×892 e 1280×800, claro e escuro).
+
 ## Emblemas das ligas (Rankings com cara de jogo, Fase 1)
 
 - Arquivos: `static/emblemas/<liga>-{512,256,96}.webp`, fundo transparente. Ids: recruta, andarilho, guardiao, veterano, mestre, lendas, trono.
