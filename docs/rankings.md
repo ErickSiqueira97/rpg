@@ -82,9 +82,14 @@ Uma linha por jogador. Nível e Poder mostram o melhor herói da conta naquele c
 - **Hub do herói**: pílula da liga ao lado da Guilda ("Veterano da Guilda II · 3/4"), que abre o painel.
 - **Saguão**: chave "Partida ranqueada" (só o anfitrião liga, antes de começar); cada um vê "Vale Fragmento para você" ou "Não vale para você" com o motivo.
 
-## Ficou para as próximas fases
+## Duelo ranqueado (Fase 4)
 
-- A Ranqueada de duelos que já existe (`ranked_seasons`) continua contando por trás até a Fase 4, mas a tela não mostra mais gemas nem Bronze a Mestre: mostra a liga.
+- Com a temporada em curso, todo duelo ranqueado que termina com vencedor vale Fragmento: vitória +1, derrota pelas mesmas regras da mesa (Recruta não tira, escudo, chegada protegida). Gravado na mesma transação que encerra o duelo, uma vez só por duelo e jogador (`liga_partidas`, origem `duelo`).
+- W.O. (prazo do turno esgotado) e rendição contam como derrota de quem perdeu, não como abandono (igual à mesa parada por 30 minutos).
+- Contra farm: o mesmo par de jogadores vale Fragmento 1 vez por dia (dia de Brasília). Os duelos seguintes entre os dois no mesmo dia contam no ranking de Duelos, mas não na liga.
+- A fila pareia pela divisão da liga (Recruta III = 0 até Mestre de Mesa I = 14; Lendas Vivas = 15), com a mesma janela que cresce com a espera. Sem liga, volta a parear pelas gemas.
+- `GET /api/duelos/{id}` traz `liga` no duelo ranqueado encerrado: `{valeu, resultado, fragmentos, escudo, antes, depois}` ou `{valeu: false, motivo}`. A tela do fim do duelo diz o que mudou ("+1 Fragmento. Agora você está em Recruta da Guilda II.").
+- As gemas (`ranked_gem_awards`) continuam gravadas por trás só para as conquistas antigas ("Brilho de Prata" e afins); a tela não as mostra.
 
 ## Emblemas das ligas (Rankings com cara de jogo, Fase 1)
 
