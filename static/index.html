@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="/static/gravura.css?v=107">
   <link rel="stylesheet" href="/static/mapa.css?v=20">
   <link rel="stylesheet" href="/static/mesa/mesa.css?v=21">
-  <link rel="stylesheet" href="/static/ux.css?v=7">
+  <link rel="stylesheet" href="/static/ux.css?v=8">
   <script src="/static/tema.js?v=7"></script>
 </head>
 <body>
@@ -1070,6 +1070,8 @@
     <header class="topo">
       <button type="button" id="duelo-voltar" class="botao-icone"><svg class="botao-icone-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg><span>Início</span></button>
       <h1 id="duelo-titulo">Duelo</h1>
+      <!-- Voz do narrador também no duelo: lê cada narração nova (mesmas preferências da missão). -->
+      <button type="button" id="duelo-voz-alternar" class="voz-alternar" aria-pressed="false" aria-label="Voz do narrador: desligada" title="Voz do narrador"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9h4l5-4v14l-5-4H4Z"/><path class="voz-onda" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/><path class="voz-mudo" d="M16 9l5 6M21 9l-5 6"/></svg></button>
       <p class="ao-vivo" aria-hidden="true">ao vivo</p>
       <p id="duelo-meta"></p>
     </header>
@@ -1339,9 +1341,9 @@
   <script src="/static/chamado.js?v=1"></script>
   <script src="/static/tutorial.js?v=2"></script>
   <script src="/static/cota.js?v=1"></script>
-  <script src="/static/app.js?v=100"></script>
-  <script src="/static/duelos.js?v=27"></script>
-  <script src="/static/grupo.js?v=20"></script>
+  <script src="/static/app.js?v=101"></script>
+  <script src="/static/duelos.js?v=28"></script>
+  <script src="/static/grupo.js?v=21"></script>
   <script src="/static/amigos.js?v=1"></script>
   <script src="/static/convite-mesa.js?v=1"></script>
   <script src="/static/bestiario.js?v=1"></script>

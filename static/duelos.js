@@ -464,6 +464,7 @@
   $("#ranqueada-sair").addEventListener("click", () => acao(() => api("/api/ranqueada/sair", { method: "POST", body: "{}" })));
 
   // ------------------------------------------------------------------ duelo
+  let vozChave;  // última narração do duelo já entregue à voz
   async function abrir(id) {
     const d = await api("/api/duelos/" + id);
     dueloAtual = d;
@@ -471,6 +472,7 @@
     $("#jogo").hidden = true;
     $("#duelo").hidden = false;
     cartaoRolagem = null;
+    vozChave = undefined;  // ao abrir, a narração que já está na tela não é lida; só as que chegam depois
     await apresentarDuelo(d);
     agendarEspera();
     $("#duelo-log").focus();
@@ -621,6 +623,12 @@
       if (typeof renderizarNarracao === "function") lance.append(renderizarNarracao(m.texto, { nomes, inverter: !meu }));
       else lance.append(el("p", { className: "narrador", textContent: limpo(m.texto) }));
     });
+    // Voz do narrador (app.js): lê a narração nova quando ela aparece (depois dos dados), se a voz está ligada.
+    if (!opcoes.segurar && ultimaNarracao >= 0) {
+      const chave = d.id + ":" + ultimaNarracao + ":" + d.mensagens[ultimaNarracao].texto;
+      if (vozChave !== undefined && chave !== vozChave && window.rpgVoz) window.rpgVoz.ler(limpo(d.mensagens[ultimaNarracao].texto));
+      vozChave = chave;
+    }
     // O cartão da última rolagem continua no lance de quem rolou, abaixo da jogada.
     if (!opcoes.segurar && cartaoRolagem && r && cartaoRolagem.id === r.id && lanceDaRolagem) {
       const jogada = lanceDaRolagem.querySelector(".jogador");

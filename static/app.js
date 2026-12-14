@@ -1361,7 +1361,7 @@ const VOZ_SEM_SUPORTE = "Este navegador não tem voz própria. Em Aparência, es
 function mostrarBotaoVoz() {
   const ligada = vozPossivel() && vozPrefs.ligada;
   // O alto-falante da missão e o da mesa em grupo mostram o mesmo estado.
-  document.querySelectorAll("#voz-alternar, #grupo-voz-alternar").forEach((botao) => {
+  document.querySelectorAll("#voz-alternar, #grupo-voz-alternar, #duelo-voz-alternar").forEach((botao) => {
     botao.hidden = false;
     botao.setAttribute("aria-pressed", String(ligada));
     botao.setAttribute("aria-label", "Voz do narrador: " + (ligada ? "ligada" : "desligada"));
@@ -1423,9 +1423,11 @@ function alternarVoz(ligada) {
       // Na mesa em grupo: a última cena do mestre.
       const mesaGrupo = document.querySelector("#grupo-mesa");
       if (!falas && mesaGrupo && !mesaGrupo.hidden) falas = ([...mesaGrupo.querySelectorAll("#grupo-log .grupo-narrador")].pop() || {}).textContent || "";
+      const telaDuelo = document.querySelector("#duelo");
+      if (!falas && telaDuelo && !telaDuelo.hidden) falas = ([...telaDuelo.querySelectorAll("#duelo-log .narrador")].pop() || {}).textContent || "";
       if (falas) m.final(falas);
     }).catch(() => {});
-    say("Voz do narrador ligada. Ela lê a narração da missão e da campanha em grupo.");
+    say("Voz do narrador ligada. Ela lê a narração da missão, da campanha em grupo e do duelo.");
   } else {
     voz("parar");
     say("Voz do narrador desligada.");
@@ -1433,7 +1435,7 @@ function alternarVoz(ligada) {
 }
 (function () {
   mostrarBotaoVoz();
-  document.querySelectorAll("#voz-alternar, #grupo-voz-alternar").forEach((botao) =>
+  document.querySelectorAll("#voz-alternar, #grupo-voz-alternar, #duelo-voz-alternar").forEach((botao) =>
     botao.addEventListener("click", () => alternarVoz(!vozPrefs.ligada)));
   const caixa = document.querySelector("#voz-ligada");
   if (caixa) caixa.addEventListener("change", () => alternarVoz(caixa.checked));
@@ -1441,10 +1443,12 @@ function alternarVoz(ligada) {
   document.addEventListener("pointerdown", () => { if (vozPrefs.ligada) liberarVoz(); }, { once: true, capture: true });
   // Sair da missão (Início, fim, outra tela) ou esconder a aba: a fala para na hora.
   new MutationObserver(() => { if (jogoEl.hidden) voz("parar"); }).observe(jogoEl, { attributes: true, attributeFilter: ["hidden"] });
-  // Sair da mesa em grupo também para a fala.
   const mesaGrupo = document.querySelector("#grupo-mesa");
-  if (mesaGrupo) new MutationObserver(() => { if (mesaGrupo.hidden) voz("parar"); }).observe(mesaGrupo, { attributes: true, attributeFilter: ["hidden"] });
-  // A mesa em grupo (static/grupo.js) lê cada cena nova do mestre pela mesma voz, sem esperar por ela.
+  // Sair da mesa em grupo ou do duelo também para a fala.
+  [mesaGrupo, document.querySelector("#duelo")].forEach((tela) => {
+    if (tela) new MutationObserver(() => { if (tela.hidden) voz("parar"); }).observe(tela, { attributes: true, attributeFilter: ["hidden"] });
+  });
+  // A mesa em grupo (static/grupo.js) e o duelo (static/duelos.js) leem cada cena nova do mestre pela mesma voz, sem esperar por ela.
   window.rpgVoz = { ler: (texto) => voz("final", texto), parar: () => voz("parar") };
   document.addEventListener("visibilitychange", () => { if (document.hidden) voz("parar"); });
   window.addEventListener("pagehide", () => voz("parar"));
