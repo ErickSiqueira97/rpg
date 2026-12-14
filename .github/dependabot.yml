@@ -1,0 +1,37 @@
+# Plano de 14/12, Fase A: o Dependabot abre PR quando sai versão nova de uma dependência do Python ou de uma
+# action do CI. Nada entra sozinho: cada PR roda o CI inteiro e só é integrado com o "pode subir" do Erick.
+# O three.js e o cannon-es ficam fora (vendorizados em static/vendor/, sem npm; ver CLAUDE.md).
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "deps"
+    groups:
+      # Correções e versões menores juntas num PR só; versão maior vem em PR próprio.
+      python-menores:
+        update-types: ["minor", "patch"]
+    ignore:
+      # opentelemetry-api 1.46 mudou get_logger e quebra o fastapi 0.165 em toda requisição (requirements.txt).
+      - dependency-name: opentelemetry-api
+        versions: [">=1.46"]
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "ci"
+    groups:
+      actions:
+        patterns: ["*"]
