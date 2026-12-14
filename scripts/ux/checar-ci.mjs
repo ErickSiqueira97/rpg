@@ -66,6 +66,14 @@ for (const [w, h] of [[375, 812], [1280, 800]]) for (const tema of ["light", "da
   await p.evaluate(() => window.rpgAbrirTelaHeroi && window.rpgAbrirTelaHeroi(true));
   await p.evaluate(() => document.querySelector("#hub-tab-mochila")?.click());
   await tela(p, erros, "mochila", "#hub");
+  // Plano de 14/12, Fase B: o tecnicas.js não vem na primeira tela; o hub de técnicas o baixa e desenha a mão.
+  await p.evaluate(() => document.querySelector("#hub-tab-tecnicas")?.click());
+  await p.waitForFunction(() => window.rpgTecnicas && document.querySelector("#tecnicas-hub .tec-mao"), null, { timeout: 8000 }).catch(() => {});
+  ok(await p.evaluate(() => Boolean(window.rpgTecnicas && document.querySelector("#tecnicas-hub .tec-mao")?.checkVisibility())),
+    `${tag} técnicas: o hub baixa o tecnicas.js e mostra a mão`);
+  ok(!erros.length, `${tag} técnicas: sem erro de JavaScript${erros.length ? " (" + erros.slice(0, 3).join(" | ") + ")" : ""}`);
+  erros.length = 0;
+  await p.evaluate(() => document.querySelector("#hub-tab-mochila")?.click());
   await p.evaluate(() => window.rpgAbrirTelaHeroi && window.rpgAbrirTelaHeroi(false));
   await aba("saga"); await tela(p, erros, "saga", "#tela-saga");
   await aba("duelos"); await tela(p, erros, "duelos", "#tela-duelos");

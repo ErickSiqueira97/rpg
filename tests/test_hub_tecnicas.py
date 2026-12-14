@@ -207,6 +207,10 @@ async def test_deck_pela_api_equipa_tira_e_respeita_o_limite(app):
 
 def test_index_carrega_o_hub_e_o_rodape_tem_ancora():
     html = (RAIZ / "static/index.html").read_text(encoding="utf-8")
-    assert re.search(r'<script defer src="/static/tecnicas\.js\?v=\d+"></script>', html)
-    assert html.index("inventario.js") < html.index("tecnicas.js") < html.index("app.js")
+    # Plano de 14/12, Fase B: o tecnicas.js saiu da primeira tela; o app.js o baixa junto com os dados do hub,
+    # depois do inventario.js (que o hub usa) já estar carregado pelo index.html.
+    assert "tecnicas.js" not in html and "inventario.js" in html
+    app = (RAIZ / "static/app.js").read_text(encoding="utf-8")
+    assert 'script.src = "/static/tecnicas.js?v=' in app
+    assert 'Promise.all([api("/api/personagens/" + cidadePersonagemId + "/tecnicas"), carregarTecnicasJs()])' in app
     assert 'id="tecnicas-hub"' in html and 'id="credito-srd"' in html
