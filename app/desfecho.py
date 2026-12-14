@@ -36,6 +36,7 @@ _DECISAO_FORTE = (
     r"\b(decid\w*|escolh\w*|entreg\w*|devolv\w*|destru\w*|queim\w*|aceit\w*|recus\w*|libert\w*|solt[oa]r?|"
     r"lacr\w*|espalh\w*|sepult\w*|vend\w*|rasg\w*|enterr\w*|afund\w*|encerr\w*|termin\w*|perdo\w*|poup\w*|prometo|confio|"
     r"fico com|deixo (?:\w+ ){0,3}(?:com|em paz|partir|ir)|fecho o caso|conto a|conto ao|conto tudo)\b"
+    r"|\b(comi|comer|comemos|devor\w*|engul\w*|engol\w*|mord[oi])\b|\bcomo (?:o|a|os|as|um|uma|dois|duas|todos|todas)\b"
     r"|\blev\w*\b.{0,40}\bde volta\b"
 )
 # Ataque claro não é decisão, mesmo no desfecho ("ataco o contrabandista e termino com isso").
