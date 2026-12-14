@@ -132,3 +132,17 @@ def test_arena_usa_o_golpe_principal_de_cada_classe():
     assert make_profile("espadachim", bal.atributos("espadachim"), 9, nome="e")["danoExtra"] == 2  # Corte Decisivo no nível 9
     r = fight(grim, alvo, "t|2")
     assert any("✨ g:" in linha for linha in r["linhas"])
+
+
+def test_o_ci_roda_o_axe_nas_telas():
+    """Plano de 14/12, Fase B: axe-core em cada tela do Playwright; o que já falha fica em docs/acessibilidade.json."""
+    import json
+
+    ci = (RAIZ / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    assert "axe-core@4.14.1" in ci and "AXE=/tmp/pw/node_modules/axe-core/axe.min.js node scripts/ux/checar-ci.mjs" in ci
+    script = (RAIZ / "scripts" / "ux" / "checar-ci.mjs").read_text(encoding="utf-8")
+    assert '"wcag2a", "wcag2aa", "wcag21a", "wcag21aa"' in script and 'v.impact === "serious" || v.impact === "critical"' in script
+    base = json.loads((RAIZ / "docs" / "acessibilidade.json").read_text(encoding="utf-8"))
+    # Telas que já passam limpas continuam limpas: lista vazia não pode ganhar item sem revisão.
+    assert base["login"] == [] and base["minha-vitrine"] == []
+    assert sum(len(v) for v in base.values()) <= 17, "a lista de violações aceitas só pode diminuir"

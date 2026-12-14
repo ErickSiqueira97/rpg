@@ -1,0 +1,37 @@
+{
+ "login": [],
+ "herois": [
+  "color-contrast",
+  "label-content-name-mismatch"
+ ],
+ "mochila": [
+  "color-contrast",
+  "label-content-name-mismatch"
+ ],
+ "saga": [
+  "color-contrast",
+  "label-content-name-mismatch"
+ ],
+ "duelos": [
+  "color-contrast",
+  "label-content-name-mismatch"
+ ],
+ "loja": [
+  "label-content-name-mismatch"
+ ],
+ "rankings": [
+  "aria-prohibited-attr",
+  "label-content-name-mismatch",
+  "scrollable-region-focusable"
+ ],
+ "perfil-publico": [
+  "color-contrast",
+  "label-content-name-mismatch"
+ ],
+ "minha-vitrine": [],
+ "mesa": [
+  "color-contrast",
+  "label-content-name-mismatch",
+  "scrollable-region-focusable"
+ ]
+}
