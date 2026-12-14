@@ -2,8 +2,11 @@
 // mundo.decisaoFinal = { ativa: true, decisao, como, opcoes: [{ rotulo, texto }], podeEncerrar, falta }.
 // A tela mostra as saídas como chips (um toque envia), um aviso fixo acima do campo e, depois de 3
 // turnos sem decisão, o botão "Encerrar a missão agora" (com confirmação). O campo livre continua valendo.
+// Fim liberado (liberado: true): um passo do meio travou e a história o contornou; o aviso diz que já dá para
+// terminar, e os chips aparecem do mesmo jeito.
 (function (raiz) {
   const AVISO = "Falta uma decisão para encerrar a missão.";
+  const AVISO_LIBERADO = "A história já pode terminar: falta só a decisão final.";
   const TEXTO_ENCERRAR = "Dou por encerrada a missão e sigo com a decisão que já tomei.";
 
   function estado(mundo) {
@@ -25,7 +28,7 @@
   function aviso(mundo) {
     const d = estado(mundo);
     if (!d) return "";
-    return AVISO + (d.como ? " " + d.como.charAt(0).toUpperCase() + d.como.slice(1) + "." : "");
+    return (d.liberado ? AVISO_LIBERADO : AVISO) + (d.como ? " " + d.como.charAt(0).toUpperCase() + d.como.slice(1) + "." : "");
   }
 
   function podeEncerrar(mundo) {
@@ -53,7 +56,7 @@
     cancelar: "Continuar jogando",
   };
 
-  const api = { ideias, aviso, podeEncerrar, faltaDoMarco, AVISO, TEXTO_ENCERRAR, CONFIRMAR };
+  const api = { ideias, aviso, podeEncerrar, faltaDoMarco, AVISO, AVISO_LIBERADO, TEXTO_ENCERRAR, CONFIRMAR };
   raiz.rpgDesfecho = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
