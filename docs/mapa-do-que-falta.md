@@ -233,7 +233,7 @@ Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de re
 - [ ] Dependem do Erick: ligar `RPG_CSP_BLOQUEAR=1` depois de olhar os relatórios, cartão à vista no sandbox do Mercado Pago, tirar `docs/marketing/` do git e fontes no próprio servidor (licença OFL).
 
 ### 5t. Plano de melhoria de 14/12: Fase B, um PR por item
-- [x] Zerar os 81 erros do mypy no motor: `app/engine/tipos.py` (`como_dict`, `como_lista`, `pe_atual`) no lugar do `x.get(k) if isinstance(x.get(k), dict) else {}` que o mypy não entende, e anotações e checagens de `None` no resto. A catraca grava 0 por arquivo, então qualquer erro novo no motor derruba o CI — PR #211.
+- [x] Zerar os 81 erros do mypy no motor: `app/engine/tipos.py` (`como_dict`, `como_lista`, `pe_atual`) no lugar do `x.get(k) if isinstance(x.get(k), dict) else {}` que o mypy não entende, e anotações e checagens de `None` no resto. A catraca grava 0 por arquivo, então qualquer erro novo no motor derruba o CI — PR #213.
 - [ ] Trocar as cores fixas de `gravura.css` e `ux.css` por tokens.
 - [ ] Teste de acessibilidade automático (axe) nas telas do CI.
 - [ ] Tirar da primeira tela o CSS e o JS que ela não usa, carregando por tela.
