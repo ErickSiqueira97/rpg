@@ -156,3 +156,67 @@ async def test_fila_pareia_pela_divisao_da_liga(liga):
     fila = app.state.store._db.execute("SELECT division FROM ranked_queue WHERE user_id = ?", (p["wendel"]["uid"],)).fetchone()
     assert fila["division"] == 1  # Recruta da Guilda II
 
+
+# ---------------------------------------------------------------------- pós-partida (Fase 2)
+@pytest.mark.asyncio
+async def test_pos_partida_mostra_a_vitoria_uma_vez(liga):
+    client, p, _clock, _app = liga
+    vazio = (await client.get("/api/rankings/pos-partida", headers=p["wendel"]["h"])).json()
+    assert vazio == {"partidas": [], "liga": None}
+    duelo = await _ranqueado(client, p)
+    await client.post(f"/api/duelos/{duelo}/render", headers=p["sasa"]["h"])
+    dados = (await client.get("/api/rankings/pos-partida", headers=p["wendel"]["h"])).json()
+    [partida] = dados["partidas"]
+    assert partida["origem"] == "duelo" and partida["resultado"] == "vitoria" and partida["fragmentos"] == 1
+    assert partida["antes"] == {"liga": "recruta", "ligaNome": "Recruta da Guilda", "posicaoNome": "Recruta da Guilda III",
+                                "fragmentos": 0, "fragmentosPorDivisao": 2}
+    assert partida["depois"]["fragmentos"] == 1 and partida["subiu"] is None
+    assert dados["liga"]["fragmentos"] == 1 and dados["liga"]["faltam"] == 1
+    sasa = (await client.get("/api/rankings/pos-partida", headers=p["sasa"]["h"])).json()
+    assert sasa["partidas"][0]["protecao"] == "recruta"
+    ok = await client.post("/api/rankings/pos-partida/visto", headers=p["wendel"]["h"], json={"ids": [partida["id"]]})
+    assert ok.json() == {"vistas": 1}
+    assert (await client.get("/api/rankings/pos-partida", headers=p["wendel"]["h"])).json()["partidas"] == []
+    # A de Sasa continua pendente: cada um marca só as suas.
+    outro = await client.post("/api/rankings/pos-partida/visto", headers=p["wendel"]["h"], json={"ids": [sasa["partidas"][0]["id"]]})
+    assert outro.json() == {"vistas": 0}
+    assert len((await client.get("/api/rankings/pos-partida", headers=p["sasa"]["h"])).json()["partidas"]) == 1
+
+
+@pytest.mark.asyncio
+async def test_pos_partida_mostra_a_subida(liga):
+    client, p, clock, _app = liga
+    duelo = await _ranqueado(client, p)
+    await client.post(f"/api/duelos/{duelo}/render", headers=p["sasa"]["h"])
+    clock.t += 86400
+    duelo = await _ranqueado(client, p)
+    await client.post(f"/api/duelos/{duelo}/render", headers=p["sasa"]["h"])
+    partidas = (await client.get("/api/rankings/pos-partida", headers=p["wendel"]["h"])).json()["partidas"]
+    assert [x["fragmentos"] for x in partidas] == [1, 1]  # da mais antiga para a mais nova
+    subida = partidas[-1]
+    assert subida["subiu"] == "divisao" and subida["antes"]["fragmentos"] == 1
+    assert subida["depois"]["posicaoNome"] == "Recruta da Guilda II" and subida["depois"]["fragmentos"] == 0
+    # Marcar a mais nova leva junto as mais antigas.
+    await client.post("/api/rankings/pos-partida/visto", headers=p["wendel"]["h"], json={"ids": [subida["id"]]})
+    assert (await client.get("/api/rankings/pos-partida", headers=p["wendel"]["h"])).json()["partidas"] == []
+
+
+def test_partidas_antigas_contam_como_vistas(tmp_path):
+    """Quem já tinha partidas antes do pós-partida não recebe uma fila de cartões velhos."""
+    from app.config import Settings as S
+    from app.db import Store
+    from app.liga import LigaService
+
+    caminho = tmp_path / "velho.sqlite"
+    store = Store(str(caminho))
+    db = store._db
+    db.executescript("""CREATE TABLE liga_partidas (id INTEGER PRIMARY KEY AUTOINCREMENT, temporada_id TEXT NOT NULL, user_id TEXT NOT NULL,
+        origem TEXT NOT NULL, origem_id TEXT NOT NULL, chave_dia TEXT NOT NULL DEFAULT '', personagem_id TEXT, resultado TEXT NOT NULL,
+        delta INTEGER NOT NULL, escudo TEXT, liga_antes INTEGER NOT NULL, divisao_antes INTEGER NOT NULL, liga_depois INTEGER NOT NULL,
+        divisao_depois INTEGER NOT NULL, em INTEGER NOT NULL, UNIQUE (user_id, origem_id));""")
+    db.execute("INSERT INTO liga_partidas (temporada_id, user_id, origem, origem_id, resultado, delta, liga_antes, divisao_antes, liga_depois,"
+               " divisao_depois, em) VALUES ('t', 'u', 'mesa', 'm1', 'vitoria', 1, 0, 0, 0, 0, 1)")
+    db.commit()
+    liga = LigaService(store, S(database_path=str(caminho), fake=True, moderation="off", liga_inicio=INICIO), lambda: INICIO + 10)
+    assert liga.pendentes("u") == [] and not liga.tem_pendente("u")
+    store.close()
