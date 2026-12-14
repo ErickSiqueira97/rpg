@@ -1068,6 +1068,12 @@ class LiteLLMGateway:
             reserva = 0.0 if ultimo else min(self.settings.narrador_reserva_segundos, restante / 2)
             deadline = time.monotonic() + min(self.settings.llm_call_seconds, max(0.5, restante))
             primeiro = min(self.settings.llm_first_token_live_seconds, max(0.5, restante - reserva))
+            if not ultimo and self.fila.lento(chave_da_tentativa(attempt)):
+                # Slot lento (Gemma) com alguém depois na fila: tempo curto, para sobrar prazo ao próximo.
+                limite = max(0.5, self.settings.narrador_lento_segundos)
+                primeiro = min(primeiro, limite)
+                if sem_stream:
+                    deadline = min(deadline, time.monotonic() + limite)
             log.info("Narrando ao vivo tentativa=%d provedor=%s modelo=%s stream=%s", numero, attempt.label,
                      attempt.model, "nao" if sem_stream else "sim")
             entrada = self._entrada(attempt, tokens)

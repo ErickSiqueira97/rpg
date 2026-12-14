@@ -58,6 +58,19 @@ RPM_PADRAO = {"groq": 30}
 RPD_PADRAO = {"groq": 1000}
 # Chamadas simultâneas por slot: o Z.ai grátis aceita 1 requisição por vez. Os outros, sem limite.
 CONCORRENCIA_PADRAO = {"zai": 1}
+# Slots lentos (começo da chave "provedor:modelo"): no fim da fila, atrás de todo slot rápido livre.
+# Os Gemma 4 do Gemini levam 14-20 s no 1º texto; os Flash-Lite, 2-5 s (log do staging, 14/12/2026).
+LENTOS_PADRAO = "gemini:gemma-"
+
+
+def ler_lentos(texto: str | None) -> tuple[str, ...]:
+    """NARRADOR_LENTOS: "gemini:gemma-,openrouter" -> prefixos em minúsculas. "nenhum" desliga."""
+    texto = (texto or "").strip().lower()
+    if texto in {"nenhum", "-", "0"}:
+        return ()
+    return tuple(p.strip() for p in texto.split(",") if p.strip())
+
+
 # Validação de formato por slot: 3 respostas inválidas nas 5 últimas pausam o slot por 30 min.
 FORMATO_JANELA = 5
 FORMATO_LIMITE = 3
@@ -249,6 +262,7 @@ class FilaProvedores:
         self.rpd = self._ler(settings, "narrador_rpd", RPD_PADRAO)
         self.concorrencia = self._ler(settings, "narrador_concorrencia", CONCORRENCIA_PADRAO)
         self.preferencia = max(0.0, float(getattr(settings, "narrador_preferencia", 0.25) or 0.0))
+        self.lentos = ler_lentos(getattr(settings, "narrador_lentos", LENTOS_PADRAO))
         self.relogio = relogio
         self.monotonic = monotonic
         self.dia = dia or (lambda: time.strftime("%Y-%m-%d"))
@@ -283,6 +297,11 @@ class FilaProvedores:
             if nome in fonte:
                 return fonte[nome]
         return padrao
+
+    def lento(self, chave: str) -> bool:
+        """Slot lento (NARRADOR_LENTOS): só entra depois dos rápidos e com menos tempo por tentativa."""
+        chave = (chave or "").lower()
+        return any(chave.startswith(prefixo) for prefixo in self.lentos)
 
     def peso(self, chave: str) -> float:
         return float(self._limite(self.pesos, chave, PESO_SEM_CONFIG))
@@ -511,7 +530,9 @@ class FilaProvedores:
         """(fila desta chamada, [(tentativa, motivo)] puladas). Cada slot vale por si: sai da fila se
         estiver em pausa, ocupado (concorrência) ou sem folga no minuto/dia, sem esperar. Os livres vão
         pela fração da capacidade do dia já gasta (NARRADOR_PESOS); o 1º slot configurado tem a folga
-        NARRADOR_PREFERENCIA."""
+        NARRADOR_PREFERENCIA. Slots lentos (NARRADOR_LENTOS) vão depois de todos os rápidos livres, qualquer
+        que seja o rodízio: continuam na fila como última reserva, mas não gastam o prazo do turno à frente
+        de um Flash-Lite que responde em 2-5 s."""
         pulados: list[tuple[object, str]] = []
         livres = []
         preferido = chave_da_tentativa(cadeia[0]) if cadeia else ""
@@ -522,9 +543,9 @@ class FilaProvedores:
                 pulados.append((tentativa, motivo))
                 continue
             nota = self.fracao(chave) - (self.preferencia if chave == preferido else 0.0)
-            livres.append((nota, indice, tentativa))
-        livres.sort(key=lambda item: (item[0], item[1]))
-        return [t for _, _, t in livres], pulados
+            livres.append((self.lento(chave), nota, indice, tentativa))
+        livres.sort(key=lambda item: (item[0], item[1], item[2]))
+        return [t for _, _, _, t in livres], pulados
 
     def espera_estimada(self, cadeia: list, tokens: int) -> float | None:
         """Segundos até algum slot da cadeia voltar (pausa, minuto ou ocupado). None = cadeia vazia."""

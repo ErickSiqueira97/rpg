@@ -60,7 +60,10 @@ FILA_SUGERIDA = ("groq:openai/gpt-oss-120b,gemini:gemini-3.5-flash-lite,gemini:g
 
 def _todas_as_chaves(**extra):
     base = dict(gemini_api_key=GEMINI, groq_api_key=GROQ, zai_api_key=ZAI, hf_token=HF, cloudflare_api_key=CF,
-                cloudflare_account_id=CF_CONTA, openrouter_api_key=OR, narrador_provedores=FILA_SUGERIDA)
+                cloudflare_account_id=CF_CONTA, openrouter_api_key=OR, narrador_provedores=FILA_SUGERIDA,
+                # Rodízio puro entre os slots: a regra dos lentos (Gemma por último) tem testes próprios
+                # em tests/test_narrador_lentos.py.
+                narrador_lentos="nenhum")
     base.update(extra)
     return Settings(**base)
 
@@ -203,7 +206,7 @@ def test_tpm_e_rpm_contam_por_slot_e_nao_por_chave():
 
 
 def test_rodizio_distribui_pelos_pesos_de_cada_slot():
-    s = Settings(gemini_api_key=GEMINI, groq_api_key=GROQ, narrador_preferencia=0,
+    s = Settings(gemini_api_key=GEMINI, groq_api_key=GROQ, narrador_preferencia=0, narrador_lentos="nenhum",
                  narrador_provedores="gemini:gemma-4-31b-it,gemini:gemini-3.5-flash-lite,groq:qwen/qwen3.8-27b",
                  narrador_pesos="gemini:gemma-4-31b-it:30,gemini:gemini-3.5-flash-lite:20,groq:qwen/qwen3.8-27b:10")
     fila = FilaProvedores(s)
@@ -234,7 +237,7 @@ async def test_slot_estourado_no_minuto_pula_para_o_proximo_sem_esperar():
 @pytest.mark.asyncio
 async def test_pausa_de_um_modelo_nao_pausa_os_outros_da_mesma_chave():
     fake = Fake({"gemma-4-31b-it": ["429"]})
-    s = Settings(gemini_api_key=GEMINI, narrador_preferencia=5, llm_first_token_live_seconds=0.3,
+    s = Settings(gemini_api_key=GEMINI, narrador_preferencia=5, narrador_lentos="nenhum", llm_first_token_live_seconds=0.3,
                  narrador_provedores="gemini:gemma-4-31b-it,gemini:gemini-3.5-flash-lite,gemini:gemma-4-26b-a4b-it")
     gw = _gateway(fake, s)
     assert await _ler(gw) == PROSA
@@ -308,7 +311,7 @@ def test_tres_respostas_ruins_em_cinco_pausam_o_slot_por_30_min():
 @pytest.mark.asyncio
 async def test_json_invalido_repetido_pausa_o_slot_e_o_painel_mostra_falha_de_formato(tmp_path):
     fake = Fake({"gemma-4-31b-it": ["lixo"] * 3})
-    s = Settings(gemini_api_key=GEMINI, narrador_preferencia=5, llm_first_token_live_seconds=0.3,
+    s = Settings(gemini_api_key=GEMINI, narrador_preferencia=5, narrador_lentos="nenhum", llm_first_token_live_seconds=0.3,
                  narrador_provedores="gemini:gemma-4-31b-it,gemini:gemini-3.5-flash-lite")
     gw = _gateway(fake, s)
 
