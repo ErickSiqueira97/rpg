@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="/static/styles.css?v=11">
-  <link rel="stylesheet" href="/static/gravura.css?v=108">
+  <link rel="stylesheet" href="/static/gravura.css?v=109">
   <link rel="stylesheet" href="/static/mapa.css?v=20">
   <link rel="stylesheet" href="/static/mesa/mesa.css?v=21">
   <link rel="stylesheet" href="/static/ux.css?v=8">
@@ -967,6 +967,12 @@
       <button type="button" id="grupo-voz-alternar" class="voz-alternar" aria-pressed="false" aria-label="Voz do narrador: desligada" title="Voz do narrador"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9h4l5-4v14l-5-4H4Z"/><path class="voz-onda" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/><path class="voz-mudo" d="M16 9l5 6M21 9l-5 6"/></svg></button>
       <p class="ao-vivo" aria-hidden="true">ao vivo</p>
       <p id="grupo-meta"></p>
+      <div id="grupo-ferramentas" class="grupo-ferramentas" hidden>
+        <button type="button" id="grupo-abrir-ficha">Ficha</button>
+        <button type="button" id="grupo-abrir-mochila">Mochila</button>
+        <button type="button" id="grupo-abrir-mapa" hidden>Mapa</button>
+        <button type="button" id="grupo-abrir-diario">Diário</button>
+      </div>
     </header>
     <div class="mesa">
       <div class="coluna-log">
@@ -1041,6 +1047,10 @@
           <div id="grupo-frente-caixa" class="grupo-frente-caixa" hidden>
             <label for="grupo-frente">Sua frente</label>
             <select id="grupo-frente"></select>
+          </div>
+          <div id="grupo-atalhos" class="atalhos" hidden>
+            <p class="atalhos-rotulo" id="grupo-atalhos-rotulo">Ideias para esta cena</p>
+            <div class="atalhos-lista" role="group" aria-labelledby="grupo-atalhos-rotulo"></div>
           </div>
           <label for="grupo-texto">Sua ação nesta rodada</label>
           <textarea id="grupo-texto" maxlength="1500" placeholder="O que seu personagem faz enquanto o grupo age" aria-describedby="grupo-dica"></textarea>
@@ -1340,9 +1350,9 @@
   <script src="/static/chamado.js?v=1"></script>
   <script src="/static/tutorial.js?v=2"></script>
   <script src="/static/cota.js?v=1"></script>
-  <script src="/static/app.js?v=101"></script>
+  <script src="/static/app.js?v=102"></script>
   <script src="/static/duelos.js?v=28"></script>
-  <script src="/static/grupo.js?v=21"></script>
+  <script src="/static/grupo.js?v=23"></script>
   <script src="/static/amigos.js?v=1"></script>
   <script src="/static/convite-mesa.js?v=1"></script>
   <script src="/static/bestiario.js?v=1"></script>

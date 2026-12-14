@@ -160,3 +160,36 @@ def test_tela_tem_a_aba_campanha_e_o_botao_do_discord():
     js = Path("static/grupo.js").read_text(encoding="utf-8")
     assert 'data-tela="grupo"' in html and 'id="grupo-mesa"' in html
     assert "discordUrl" in js and "innerHTML" not in js and "jogarPedido" in js
+
+
+@pytest.mark.asyncio
+async def test_mesa_manda_o_mundo_do_seu_heroi_com_mapa(mesa):
+    """Campanha no padrão da missão (Sasa, 13/12): a mesa manda o mundo como o seu herói vê, com o mapa da noite,
+    para a ficha, a mochila, o mapa e a faixa de ideias."""
+    client, p, _clock, _app = mesa
+    gid, mesa_ = await _mesa_iniciada(client, p, convidados=("sasa",))
+    mundo = mesa_["meuMundo"]
+    assert mundo and mundo["vida"] == mundo["vidaMax"] and "grupo" not in mundo and "segredos" not in mundo
+    nos = {n["id"]: n for n in mundo["mapa"]["nos"]}
+    assert "entrada" in nos and "obj-diarioEncontrado" in nos
+    assert nos["obj-diarioEncontrado"]["titulo"] == "Encontrar o diário de bordo"  # objetivo neutro antes de cumprir
+    assert "opcoesCombate" in mundo
+    # No saguão (antes de começar) não há mundo.
+    criada = (await client.post("/api/grupos", headers=p["teemo"]["h"], json={
+        "historiaId": "grupo-corvo-marinho", "personagemId": p["teemo"]["c"], "convidados": []})).json()
+    assert criada["meuMundo"] is None
+
+
+def test_ficha_mochila_mapa_e_ideias_na_mesa():
+    raiz = Path(__file__).resolve().parent.parent / "static"
+    html = (raiz / "index.html").read_text(encoding="utf-8")
+    topo = html.split('<section id="grupo-mesa"')[1].split("</header>")[0]
+    for id_ in ("grupo-abrir-ficha", "grupo-abrir-mochila", "grupo-abrir-mapa", "grupo-abrir-diario"):
+        assert f'id="{id_}"' in topo, id_
+    assert 'id="grupo-atalhos" class="atalhos"' in html
+    assert 'import("/static/grupo-ferramentas.js?v=' in (raiz / "grupo.js").read_text(encoding="utf-8")
+    js = (raiz / "grupo-ferramentas.js").read_text(encoding="utf-8")
+    assert "window.rpgFichaAventura(ficha" in js and "rpgInventario.renderizar(corpo" in js and "rpgMapa.abrir(" in js
+    assert 'id: "grupo-mochila"' in js and 'id: "grupo-diario"' in js and "pistasDoDiario(mundo, true)" in js
+    assert 'escreverAcao("Uso " + nome + ".")' in js
+    assert "window.rpgFichaAventura = (ficha, mundo) =>" in (raiz / "app.js").read_text(encoding="utf-8")
