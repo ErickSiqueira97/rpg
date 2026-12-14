@@ -2286,8 +2286,6 @@ dialog.loja .loja-saldo::before {
 .grupo-msg { margin: 0 0 0.7rem; white-space: pre-wrap; }
 .grupo-jogador { color: var(--sepia, #5a3f27); }
 .grupo-sistema { font-style: italic; color: var(--ouro, #a8822a); }
-.grupo-dados:empty { display: none; }
-.grupo-dados { display: grid; gap: 0.6rem; margin: 0.6rem 0; }
 .grupo-status { margin: 0.2rem 0 0.4rem; font-style: italic; color: var(--sepia, #5a3f27); }
 .grupo-preparo { display: grid; gap: 0.5rem; justify-items: start; margin: 0.8rem 0; }
 .grupo-preparo p { margin: 0; }
