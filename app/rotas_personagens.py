@@ -34,11 +34,8 @@ from app.wallet import WalletError, chave_unica
 from app.rotas_comum import CORPOS_BONECO, _arma_da_criacao, _body, _build_sheet, _character_cards, _character_detail, _erro, _kit_da_criacao, _missao_ativa, _nome_do_heroi, _public_character, _user, _vagas_publicas
 
 
-def instalar(app, c) -> None:
+def _rota_detalhamento_personagem(app, c) -> None:
     store = c.store
-    clock = c.clock
-    settings = c.settings
-
     @app.post("/api/personagens/detalhamento")
     async def detalhamento_personagem(request: Request):
         user = _user(request, store)
@@ -113,6 +110,9 @@ def instalar(app, c) -> None:
             ],
         }
 
+
+def _rota_criar_personagem(app, c) -> None:
+    store, clock, settings = c.store, c.clock, c.settings
     @app.post("/api/personagens")
     async def criar_personagem(request: Request):
         user = _user(request, store)
@@ -179,6 +179,9 @@ def instalar(app, c) -> None:
         publico["deckInicial"] = deck_montado
         return publico
 
+
+def _rota_retrato(app, c) -> None:
+    store, settings = c.store, c.settings
     @app.post("/api/personagens/{character_id}/retrato")
     async def retrato(character_id: str, request: Request):
         user = _user(request, store)
@@ -213,6 +216,9 @@ def instalar(app, c) -> None:
         store.update_character(character)
         return _public_character(character, store)
 
+
+def _rota_trocar_corpo(app, c) -> None:
+    store = c.store
     @app.post("/api/personagens/{character_id}/corpo")
     async def trocar_corpo(character_id: str, request: Request):
         """Corpo do boneco do inventário: só visual, não muda nenhum número."""
@@ -229,6 +235,9 @@ def instalar(app, c) -> None:
         store.update_character(character)
         return _public_character(character, store)
 
+
+def _rota_retrato_arquivo(app, c) -> None:
+    settings = c.settings
     @app.get("/api/retratos/{name}")
     async def retrato_arquivo(name: str):
         if not PORTRAIT_FILE.match(name):
@@ -242,6 +251,9 @@ def instalar(app, c) -> None:
             headers={"Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff"},
         )
 
+
+def _rota_subir(app, c) -> None:
+    store = c.store
     @app.post("/api/personagens/{character_id}/subir")
     async def subir(character_id: str, request: Request):
         user = _user(request, store)
@@ -259,6 +271,9 @@ def instalar(app, c) -> None:
         store.update_character(character)
         return _public_character(character, store)
 
+
+def _rota_rito(app, c) -> None:
+    store = c.store
     @app.post("/api/personagens/{character_id}/rito")
     async def rito(character_id: str, request: Request):
         user = _user(request, store)
@@ -280,6 +295,9 @@ def instalar(app, c) -> None:
         store.update_character(character)
         return _public_character(character, store)
 
+
+def _rota_respec(app, c) -> None:
+    store, settings = c.store, c.settings
     @app.post("/api/personagens/{character_id}/respec")
     async def respec(character_id: str, request: Request):
         user = _user(request, store)
@@ -314,6 +332,9 @@ def instalar(app, c) -> None:
         store.update_character(character)
         return _public_character(character, store)
 
+
+def _rota_listar_personagens(app, c) -> None:
+    store = c.store
     @app.get("/api/personagens")
     async def listar_personagens(request: Request):
         user = _user(request, store)
@@ -321,6 +342,9 @@ def instalar(app, c) -> None:
             return user
         return _character_cards(store, user.id)
 
+
+def _rota_vagas_personagens(app, c) -> None:
+    store, clock, settings = c.store, c.clock, c.settings
     @app.get("/api/personagens/vagas")
     async def vagas_personagens(request: Request):
         user = _user(request, store)
@@ -331,6 +355,9 @@ def instalar(app, c) -> None:
                 "mensagem": character_limit_message(slots) if not slots["podeCriar"] else "",
                 "assinaturaUrl": settings.billing_checkout_url or None}
 
+
+def _rota_manter_personagem_ativo(app, c) -> None:
+    store, clock = c.store, c.clock
     @app.post("/api/personagens/{character_id}/manter-ativo")
     async def manter_personagem_ativo(character_id: str, request: Request):
         """O jogador escolhe quem fica ativo quando o plano tem menos vagas que personagens."""
@@ -341,6 +368,9 @@ def instalar(app, c) -> None:
             return _erro(404, "nao_encontrado", "Ficha não encontrada.")
         return _vagas_publicas(store.character_slots(user.id, clock()))
 
+
+def _rota_apagar_personagem(app, c) -> None:
+    store, clock = c.store, c.clock
     @app.delete("/api/personagens/{character_id}")
     async def apagar_personagem(character_id: str, request: Request):
         """Apagar libera a vaga para recriar. A ficha some da lista; a coleção da conta continua."""
@@ -351,61 +381,67 @@ def instalar(app, c) -> None:
             return _erro(404, "nao_encontrado", "Ficha não encontrada.")
         return {"ok": True, "vagas": _vagas_publicas(store.character_slots(user.id, clock()))}
 
-    def _satchel(character) -> dict:
-        satchel = dict(character.satchel) if isinstance(character.satchel, dict) else {}
-        satchel.pop("runas", None)  # Runas moram na carteira (E1)
-        satchel.setdefault("inventario", [])
-        satchel.setdefault("equipados", {})
-        satchel.setdefault("casa", False)
-        return satchel
 
-    def _cidade_payload(character) -> dict:
-        satchel = _satchel(character)
-        loja = []
-        for item in shop_catalog():
-            definicao = ITEMS.get(item["id"])
-            if definicao:
-                rar = raridade(item["id"])
-                item = {**item, "categoria": definicao["categoria"], "raridade": rar["id"], "raridadeNome": rar["nome"]}
-            else:
-                item = {**item, "categoria": "servico", "raridade": "", "raridadeNome": ""}
-            loja.append(item)
-        detalhamento = _character_detail(
-            character.attributes,
-            character.sheet or {},
-            character.archetype,
-            name=character.name,
-            origin=character.origin,
-            concept=character.concept,
-            world=satchel,
-        )
-        # Uma conta só: o equipamento e a mochila vêm do mesmo detalhamento que a tela usa.
-        equipamento = detalhamento["equipamento"]
-        rank_guilda = guilda.estado(character.sheet or {})["rank"]
-        reavaliar_ok = bool(rank_guilda) and guilda.reavaliacao_disponivel(
-            character.sheet or {}, guilda.avaliar(character.sheet or {}, character.attributes))
-        return {
-            # Selo do hub: "Rank da Guilda: E" ou "Sem rank"; com "Reavaliação disponível" quando dá para subir.
-            "guilda": {"rank": rank_guilda, "semRank": rank_guilda is None,
-                       "rotulo": (f"Rank da Guilda: {rank_guilda}" if rank_guilda else "Sem rank")
-                       + (" · Reavaliação disponível" if reavaliar_ok else ""),
-                       "reavaliacaoDisponivel": reavaliar_ok},
-            "runas": store.wallet_balance("personagem", character.id, "runas", clock()),
-            "mochila": detalhamento["inventario"]["mochila"],
-            "vitrine": vitrine(COMERCIANTE_PADRAO, {
-                "mundo": satchel, "classe": str((character.sheet or {}).get("classeId") or ""),
-                "atributos": character.attributes, "sheet": {**(character.sheet or {}), "classeId": str((character.sheet or {}).get("classeId") or "")},
-            }),
-            "bau": agrupar(list(satchel.get("bau") or [])),
-            "capacidade": {"mochila": MOCHILA_CAPACIDADE, "bau": BAU_CAPACIDADE},
-            "inventarioDetalhado": [descrever(nome) for nome in satchel["inventario"]],
-            "inventario": satchel["inventario"],
-            "equipados": equipamento,
-            "casa": satchel["casa"],
-            "loja": loja,
-            "detalhamento": detalhamento,
-        }
+def _satchel(character) -> dict:
+    satchel = dict(character.satchel) if isinstance(character.satchel, dict) else {}
+    satchel.pop("runas", None)  # Runas moram na carteira (E1)
+    satchel.setdefault("inventario", [])
+    satchel.setdefault("equipados", {})
+    satchel.setdefault("casa", False)
+    return satchel
 
+
+def _cidade_payload(c, character) -> dict:
+    store, clock = c.store, c.clock
+    satchel = _satchel(character)
+    loja = []
+    for item in shop_catalog():
+        definicao = ITEMS.get(item["id"])
+        if definicao:
+            rar = raridade(item["id"])
+            item = {**item, "categoria": definicao["categoria"], "raridade": rar["id"], "raridadeNome": rar["nome"]}
+        else:
+            item = {**item, "categoria": "servico", "raridade": "", "raridadeNome": ""}
+        loja.append(item)
+    detalhamento = _character_detail(
+        character.attributes,
+        character.sheet or {},
+        character.archetype,
+        name=character.name,
+        origin=character.origin,
+        concept=character.concept,
+        world=satchel,
+    )
+    # Uma conta só: o equipamento e a mochila vêm do mesmo detalhamento que a tela usa.
+    equipamento = detalhamento["equipamento"]
+    rank_guilda = guilda.estado(character.sheet or {})["rank"]
+    reavaliar_ok = bool(rank_guilda) and guilda.reavaliacao_disponivel(
+        character.sheet or {}, guilda.avaliar(character.sheet or {}, character.attributes))
+    return {
+        # Selo do hub: "Rank da Guilda: E" ou "Sem rank"; com "Reavaliação disponível" quando dá para subir.
+        "guilda": {"rank": rank_guilda, "semRank": rank_guilda is None,
+                   "rotulo": (f"Rank da Guilda: {rank_guilda}" if rank_guilda else "Sem rank")
+                   + (" · Reavaliação disponível" if reavaliar_ok else ""),
+                   "reavaliacaoDisponivel": reavaliar_ok},
+        "runas": store.wallet_balance("personagem", character.id, "runas", clock()),
+        "mochila": detalhamento["inventario"]["mochila"],
+        "vitrine": vitrine(COMERCIANTE_PADRAO, {
+            "mundo": satchel, "classe": str((character.sheet or {}).get("classeId") or ""),
+            "atributos": character.attributes, "sheet": {**(character.sheet or {}), "classeId": str((character.sheet or {}).get("classeId") or "")},
+        }),
+        "bau": agrupar(list(satchel.get("bau") or [])),
+        "capacidade": {"mochila": MOCHILA_CAPACIDADE, "bau": BAU_CAPACIDADE},
+        "inventarioDetalhado": [descrever(nome) for nome in satchel["inventario"]],
+        "inventario": satchel["inventario"],
+        "equipados": equipamento,
+        "casa": satchel["casa"],
+        "loja": loja,
+        "detalhamento": detalhamento,
+    }
+
+
+def _rota_cidade(app, c) -> None:
+    store = c.store
     @app.get("/api/personagens/{character_id}/cidade")
     async def cidade(character_id: str, request: Request):
         user = _user(request, store)
@@ -417,8 +453,11 @@ def instalar(app, c) -> None:
         # Fase 4: a inatividade é conferida quando o herói volta à cidade.
         if store.guilda_conferir_queda(user.id, character_id):
             character = store.get_character(user.id, character_id)
-        return _cidade_payload(character)
+        return _cidade_payload(c, character)
 
+
+def _rota_guilda_do_heroi(app, c) -> None:
+    store = c.store
     @app.get("/api/personagens/{character_id}/guilda")
     async def guilda_do_heroi(character_id: str, request: Request):
         """Rank da Guilda do herói: o gravado (ou "sem rank"), a conta da Balança e o que falta. Só lê."""
@@ -434,6 +473,9 @@ def instalar(app, c) -> None:
         aventuras = store.aventuras_do_personagem(user.id, character_id)
         return {**guilda.publico(character.sheet or {}, character.attributes, aventuras), "linhas": linhas}
 
+
+def _rota_perguntas_do_heroi(app, c) -> None:
+    store = c.store
     @app.get("/api/personagens/{character_id}/perguntas")
     async def perguntas_do_heroi(character_id: str, request: Request):
         """Perguntas em aberto do Diário (app/ganchos.py): fins já vistos cujo próximo conteúdo falta. Só lê."""
@@ -447,6 +489,9 @@ def instalar(app, c) -> None:
 
         return {"perguntas": perguntas_em_aberto(character.sheet or {})}
 
+
+def _rota_guilda_reavaliar(app, c) -> None:
+    store = c.store
     @app.post("/api/personagens/{character_id}/guilda/reavaliar")
     async def guilda_reavaliar(character_id: str, request: Request):
         """Reavaliação no balcão (Fase 4): sobe no máximo uma letra. A Balança decide; o narrador não entra."""
@@ -466,6 +511,9 @@ def instalar(app, c) -> None:
                 "faltam": resultado["faltam"], "linhas": linhas,
                 "guilda": guilda.publico(sheet or character.sheet or {}, character.attributes, aventuras)}
 
+
+def _rota_mochila_vista(app, c) -> None:
+    store = c.store
     @app.post("/api/personagens/{character_id}/mochila/vista")
     async def mochila_vista(character_id: str, request: Request):
         """A pessoa abriu a mochila: os itens deixam de ter o selo "Novo"."""
@@ -484,6 +532,9 @@ def instalar(app, c) -> None:
             return _erro(404, "nao_encontrado", "Ficha não encontrada.")
         return {"ok": True}
 
+
+def _rota_comprar_na_cidade(app, c) -> None:
+    store, clock = c.store, c.clock
     @app.post("/api/personagens/{character_id}/loja")
     async def comprar_na_cidade(character_id: str, request: Request):
         user = _user(request, store)
@@ -508,8 +559,11 @@ def instalar(app, c) -> None:
         if not result["ok"]:
             return _erro(400, "loja", result["linhas"][0])
         character = store.get_character(user.id, character_id)
-        return {"ok": True, "linhas": result["linhas"], "cidade": _cidade_payload(character)}
+        return {"ok": True, "linhas": result["linhas"], "cidade": _cidade_payload(c, character)}
 
+
+def _rota_bau(app, c) -> None:
+    store = c.store
     @app.post("/api/personagens/{character_id}/bau")
     async def bau(character_id: str, request: Request):
         """Guardar ou retirar do baú da casa (fora de missão). Tudo validado aqui."""
@@ -525,8 +579,11 @@ def instalar(app, c) -> None:
         ))
         if not result["ok"]:
             return _erro(400, "bau", result["linhas"][0])
-        return {"ok": True, "linhas": result["linhas"], "cidade": _cidade_payload(store.get_character(user.id, character_id))}
+        return {"ok": True, "linhas": result["linhas"], "cidade": _cidade_payload(c, store.get_character(user.id, character_id))}
 
+
+def _rota_usar_na_cidade_rota(app, c) -> None:
+    store = c.store
     @app.post("/api/personagens/{character_id}/usar")
     async def usar_na_cidade_rota(character_id: str, request: Request):
         """Usar um item de cura na mochila da cidade (mesma regra da missão)."""
@@ -552,8 +609,11 @@ def instalar(app, c) -> None:
         ))
         if not result["ok"]:
             return _erro(400, "mochila", result["linhas"][0])
-        return {"ok": True, "linhas": result["linhas"], "cidade": _cidade_payload(store.get_character(user.id, character_id))}
+        return {"ok": True, "linhas": result["linhas"], "cidade": _cidade_payload(c, store.get_character(user.id, character_id))}
 
+
+def _rota_descartar_na_cidade(app, c) -> None:
+    store = c.store
     @app.post("/api/personagens/{character_id}/descartar")
     async def descartar_na_cidade(character_id: str, request: Request):
         user = _user(request, store)
@@ -567,12 +627,17 @@ def instalar(app, c) -> None:
         ))
         if not result["ok"]:
             return _erro(400, "mochila", result["linhas"][0])
-        return {"ok": True, "linhas": result["linhas"], "cidade": _cidade_payload(store.get_character(user.id, character_id))}
+        return {"ok": True, "linhas": result["linhas"], "cidade": _cidade_payload(c, store.get_character(user.id, character_id))}
 
-    def _payload_tecnicas(user_id: str, character_id: str) -> dict:
-        character = store.get_character(user_id, character_id)
-        return estado_tecnicas(character.sheet or {}, character.attributes)
 
+def _payload_tecnicas(c, user_id: str, character_id: str) -> dict:
+    store = c.store
+    character = store.get_character(user_id, character_id)
+    return estado_tecnicas(character.sheet or {}, character.attributes)
+
+
+def _rota_tecnicas(app, c) -> None:
+    store = c.store
     @app.get("/api/personagens/{character_id}/tecnicas")
     async def tecnicas(character_id: str, request: Request):
         user = _user(request, store)
@@ -580,29 +645,37 @@ def instalar(app, c) -> None:
             return user
         if store.get_character(user.id, character_id) is None:
             return _erro(404, "nao_encontrado", "Ficha não encontrada.")
-        return _payload_tecnicas(user.id, character_id)
+        return _payload_tecnicas(c, user.id, character_id)
 
-    async def _acao_tecnica(request: Request, character_id: str, acao) -> dict | JSONResponse:
-        user = _user(request, store)
-        if isinstance(user, JSONResponse):
-            return user
-        character = store.get_character(user.id, character_id)
-        if character is None:
-            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
-        body = await _body(request)
-        result, _sheet, _satchel_novo = store.mutate_character(user.id, character_id, lambda sheet, satchel: acao(sheet, satchel, body, character))
-        if not result["ok"]:
-            return _erro(400, "tecnicas", result["linhas"][0])
-        return {"ok": True, "linhas": result["linhas"], "tecnicas": _payload_tecnicas(user.id, character_id)}
 
+async def _acao_tecnica(c, request: Request, character_id: str, acao) -> dict | JSONResponse:
+    store = c.store
+    user = _user(request, store)
+    if isinstance(user, JSONResponse):
+        return user
+    character = store.get_character(user.id, character_id)
+    if character is None:
+        return _erro(404, "nao_encontrado", "Ficha não encontrada.")
+    body = await _body(request)
+    result, _sheet, _satchel_novo = store.mutate_character(user.id, character_id, lambda sheet, satchel: acao(sheet, satchel, body, character))
+    if not result["ok"]:
+        return _erro(400, "tecnicas", result["linhas"][0])
+    return {"ok": True, "linhas": result["linhas"], "tecnicas": _payload_tecnicas(c, user.id, character_id)}
+
+
+def _rota_estudar_pergaminho(app, c) -> None:
     @app.post("/api/personagens/{character_id}/tecnicas/estudar")
     async def estudar_pergaminho(character_id: str, request: Request):
-        return await _acao_tecnica(request, character_id, lambda sheet, satchel, body, _c: estudar(sheet, satchel, str(body.get("item") or "")))
+        return await _acao_tecnica(c, request, character_id, lambda sheet, satchel, body, _c: estudar(sheet, satchel, str(body.get("item") or "")))
 
+
+def _rota_aprender(app, c) -> None:
     @app.post("/api/personagens/{character_id}/tecnicas/aprender")
     async def aprender(character_id: str, request: Request):
-        return await _acao_tecnica(request, character_id, lambda sheet, _s, body, _c: aprender_tecnica(sheet, str(body.get("tecnica") or "")))
+        return await _acao_tecnica(c, request, character_id, lambda sheet, _s, body, _c: aprender_tecnica(sheet, str(body.get("tecnica") or "")))
 
+
+def _rota_receber_kit(app, c) -> None:
     @app.post("/api/personagens/{character_id}/kit-poderes")
     async def receber_kit(character_id: str, request: Request):
         """Fichas criadas antes do kit: recebem os poderes do arquétipo uma vez só."""
@@ -614,8 +687,11 @@ def instalar(app, c) -> None:
             linhas = aplicar_kit(sheet, satchel, arquetipo_para(str(sheet.get("classeId") or ""), str(sheet.get("subclasse") or "")))
             return {"ok": bool(linhas), "linhas": linhas or ["Nenhum arquétipo combina com esta ficha."]}
 
-        return await _acao_tecnica(request, character_id, acao)
+        return await _acao_tecnica(c, request, character_id, acao)
 
+
+def _rota_aprender_instrutor(app, c) -> None:
+    store, clock = c.store, c.clock
     @app.post("/api/personagens/{character_id}/instrutor")
     async def aprender_instrutor(character_id: str, request: Request):
         from app.poderes_mundo import aprender_com_instrutor
@@ -639,8 +715,10 @@ def instalar(app, c) -> None:
             return _erro(400, "instrutor", exc.message)
         if not result["ok"]:
             return _erro(400, "instrutor", result["linhas"][0])
-        return {"ok": True, "linhas": result["linhas"], "tecnicas": _payload_tecnicas(user.id, character_id)}
+        return {"ok": True, "linhas": result["linhas"], "tecnicas": _payload_tecnicas(c, user.id, character_id)}
 
+
+def _rota_declarar_voto(app, c) -> None:
     @app.post("/api/personagens/{character_id}/tecnicas/voto")
     async def declarar_voto(character_id: str, request: Request):
         from app.engine.fontes import RESTRICOES_VOTO, declarar_voto as votar
@@ -655,13 +733,18 @@ def instalar(app, c) -> None:
                 return {"ok": False, "linhas": [erro]}
             return {"ok": True, "linhas": [f"Voto feito: {RESTRICOES_VOTO[restricao]}."]}
 
-        return await _acao_tecnica(request, character_id, acao)
+        return await _acao_tecnica(c, request, character_id, acao)
 
+
+def _rota_preparar(app, c) -> None:
     @app.post("/api/personagens/{character_id}/deck")
     async def preparar(character_id: str, request: Request):
-        return await _acao_tecnica(request, character_id, lambda sheet, _s, body, c: preparar_deck(
+        return await _acao_tecnica(c, request, character_id, lambda sheet, _s, body, c: preparar_deck(
             sheet, c.attributes, body.get("tecnicas") if isinstance(body.get("tecnicas"), list) else []))
 
+
+def _rota_equipamento_na_cidade(app, c) -> None:
+    store = c.store
     @app.post("/api/personagens/{character_id}/equipamento")
     async def equipamento_na_cidade(character_id: str, request: Request):
         user = _user(request, store)
@@ -684,4 +767,36 @@ def instalar(app, c) -> None:
             return _erro(400, "equipamento", result["linhas"][0])
         character.satchel = satchel
         store.update_character(character)
-        return {"ok": True, "linhas": result["linhas"], "cidade": _cidade_payload(character)}
+        return {"ok": True, "linhas": result["linhas"], "cidade": _cidade_payload(c, character)}
+
+
+def instalar(app, c) -> None:
+    _rota_detalhamento_personagem(app, c)
+    _rota_criar_personagem(app, c)
+    _rota_retrato(app, c)
+    _rota_trocar_corpo(app, c)
+    _rota_retrato_arquivo(app, c)
+    _rota_subir(app, c)
+    _rota_rito(app, c)
+    _rota_respec(app, c)
+    _rota_listar_personagens(app, c)
+    _rota_vagas_personagens(app, c)
+    _rota_manter_personagem_ativo(app, c)
+    _rota_apagar_personagem(app, c)
+    _rota_cidade(app, c)
+    _rota_guilda_do_heroi(app, c)
+    _rota_perguntas_do_heroi(app, c)
+    _rota_guilda_reavaliar(app, c)
+    _rota_mochila_vista(app, c)
+    _rota_comprar_na_cidade(app, c)
+    _rota_bau(app, c)
+    _rota_usar_na_cidade_rota(app, c)
+    _rota_descartar_na_cidade(app, c)
+    _rota_tecnicas(app, c)
+    _rota_estudar_pergaminho(app, c)
+    _rota_aprender(app, c)
+    _rota_receber_kit(app, c)
+    _rota_aprender_instrutor(app, c)
+    _rota_declarar_voto(app, c)
+    _rota_preparar(app, c)
+    _rota_equipamento_na_cidade(app, c)
