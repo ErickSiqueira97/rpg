@@ -49,3 +49,16 @@ def test_dockerignore_deixa_de_fora_o_que_nao_roda():
     ignorados = Path(".dockerignore").read_text(encoding="utf-8").splitlines()
     for item in (".env", ".git", ".github", "tests", "docs", "*.sqlite", "node_modules", ".claude"):
         assert item in ignorados, item
+
+
+def test_ci_monta_a_imagem_e_confere_a_saude_no_container():
+    """Plano de 14/12, Fase A: a imagem do deploy é montada e testada a cada push, no modo de produção."""
+    ci = Path(".github/workflows/ci.yml").read_text(encoding="utf-8")
+    job = ci.split("\n  imagem:\n", 1)[1]
+    assert "docker build -t rpg-ci ." in job
+    assert "-v rpg-ci-dados:/app/persist" in job and "RPG_SEMENTE_SEGREDO=" in job
+    subida = job.split("docker run", 1)[1].split("- name:", 1)[0]
+    assert "RPG_LLM_FAKE" not in subida and "RPG_DEBUG" not in subida  # o container sobe como em produção
+    assert "{{.State.Health.Status}}" in job and 'test "$estado" = healthy' in job
+    assert "curl -sf http://127.0.0.1:8000/api/saude" in job and "d['falso'] is False" in job
+    assert "/proc/1/status" in job and "stat -c %U /app/persist/rpg.sqlite" in job

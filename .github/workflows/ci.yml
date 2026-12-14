@@ -120,3 +120,42 @@ jobs:
           cat auditoria.md >> "$GITHUB_STEP_SUMMARY"
           if [ $codigo -ne 0 ]; then echo "::warning::pip-audit achou dependência com falha conhecida (veja o resumo)"; fi
           exit 0
+
+  imagem:
+    name: imagem docker
+    runs-on: ubuntu-latest
+    # Plano de 14/12, Fase A: a imagem do deploy monta, o container sobe saudável pelo HEALTHCHECK, sem root,
+    # e cria o banco no volume. Modo de produção (sem RPG_LLM_FAKE), sem chave de IA nenhuma.
+    steps:
+      - uses: actions/checkout@v4
+      - name: montar a imagem
+        run: docker build -t rpg-ci .
+      - name: subir o container
+        run: |
+          docker volume create rpg-ci-dados
+          docker run -d --name rpg-ci -p 8000:8000 -v rpg-ci-dados:/app/persist \
+            -e RPG_SEMENTE_SEGREDO="ci-${GITHUB_RUN_ID}" rpg-ci
+      - name: saudável pelo HEALTHCHECK
+        run: |
+          estado=starting
+          for i in $(seq 1 60); do
+            estado=$(docker inspect -f '{{.State.Health.Status}}' rpg-ci)
+            if [ "$estado" != starting ]; then break; fi
+            sleep 2
+          done
+          echo "estado do container: $estado"
+          test "$estado" = healthy
+      - name: /api/saude de fora do container
+        run: |
+          curl -sf http://127.0.0.1:8000/api/saude -o saude.json
+          cat saude.json
+          python3 -c "import json; d = json.load(open('saude.json')); assert d['ok'] is True and d['falso'] is False, d"
+      - name: sem root e com o banco no volume
+        run: |
+          uid=$(docker exec rpg-ci python -c "print(open('/proc/1/status').read().split('Uid:')[1].split()[0])")
+          echo "uid do app: $uid"
+          test "$uid" = "$(docker exec rpg-ci id -u rpg)"
+          test "$(docker exec rpg-ci stat -c %U /app/persist/rpg.sqlite)" = rpg
+      - name: log do container
+        if: always()
+        run: docker logs rpg-ci 2>&1 | tail -50
