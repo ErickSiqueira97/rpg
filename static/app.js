@@ -1668,14 +1668,25 @@ async function atualizarColecaoLoja() {
     say(error.message);
   }
 }
-document.querySelector("#loja-tab-diamantes").addEventListener("click", () => {
-  if (!window.rpgDiamantes) return;
+// O diamantes.js só baixa quando a aba Diamantes abre (a primeira tela não carrega a compra).
+let diamantesCarregando = null;
+function carregarDiamantes() {
+  diamantesCarregando = diamantesCarregando || new Promise((pronto, falhou) => {
+    const script = document.createElement("script");
+    script.src = "/static/diamantes.js?v=8";
+    script.onload = pronto;
+    script.onerror = () => { diamantesCarregando = null; script.remove(); falhou(new Error("Não deu para abrir a compra de Diamantes agora. Tente de novo.")); };
+    document.head.append(script);
+  });
+  return diamantesCarregando;
+}
+document.querySelector("#loja-tab-diamantes").addEventListener("click", () => carregarDiamantes().then(() => {
   rpgDiamantes.montar(document.querySelector("#loja-diamantes"), {
     api,
     aoCreditar: () => { atualizarColecaoLoja(); api("/api/eu").then(mostrarJogador).catch(() => {}); },
     aoVerVisuais: () => ativarAba("loja-tab-mesa"),
   });
-});
+}).catch((error) => say(error.message)));
 
 // Relatos dos jogadores (bugs, melhorias, ideias): a aventura aberta vai junto como contexto.
 const feedbackDialog = document.querySelector("#feedback-dialog");
