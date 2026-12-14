@@ -26,6 +26,7 @@ import json
 import secrets
 import time
 import uuid
+from contextlib import asynccontextmanager
 
 from fastapi import Request
 from fastapi.responses import JSONResponse
@@ -888,7 +889,7 @@ class GrupoService:
             # sai pela narração de reserva, em vez de a rodada inteira cair com "tente de novo".
             orcamento = max(1.0, float(self.settings.narrador_orcamento_segundos))
             prazo = time.monotonic() + orcamento
-            async with self.narrator.gate:
+            async with self._vaga():
                 for i, acao in enumerate(por_assento):
                     uid = acao["user_id"]
                     ficha = fichas.get(uid)
@@ -951,18 +952,9 @@ class GrupoService:
                 ]
                 # Uma chamada de narração por rodada; o uso dela diz quem narrou (provedor, modelo, fallback).
                 uso_token = USO_DO_TURNO.set([])
-                reserva = False
                 try:
-                    try:
-                        bruto, modelo_ia, *_ = await self.narrator._gather(
-                            rota, narracao, expect="prose", prazo=time.monotonic() + orcamento,
-                            max_tokens=_teto_narracao(self.settings))
-                    except NarratorUnavailable as exc:
-                        if abertura or not travados:
-                            raise
-                        # Os dados já rolaram: a rodada fecha com o que o motor resolveu (como no solo).
-                        log_narrator_failure(exc, self.settings.secrets)
-                        bruto, modelo_ia, reserva = _narracao_de_reserva(travados, resolvidos_rodada, mundo_antes), "", True
+                    bruto, modelo_ia, reserva = await self._cena_da_rodada(rota, narracao, orcamento, travados,
+                                                                           resolvidos_rodada, mundo_antes)
                     dados["ia"] = {**resumo_da_ia(USO_DO_TURNO.get(), modelo_ia, rota, reserva=reserva), "rodada": rodada}
                     usou_ia = not reserva and any(e.get("motivo") == "ok" for e in (USO_DO_TURNO.get() or []))
                 finally:
@@ -1061,9 +1053,6 @@ class GrupoService:
         except NarratorUnavailable as exc:
             log_narrator_failure(exc, self.settings.secrets)
             raise GrupoErro(503, "narrador", player_failure_text(exc, self.settings)) from exc
-        except (GateFull, GateTimeout) as exc:
-            # Todas as vagas do narrador ocupadas (LLM_MAX_CONCURRENCY): o mesmo aviso do solo, não um erro 500.
-            raise GrupoErro(429, "ocupado", mensagem_ocupado(self.settings.queue_wait_seconds)) from exc
         finally:
             self._ocupado.discard(grupo_id)
             if not salvo:
@@ -1072,6 +1061,29 @@ class GrupoService:
                 with self.store._lock, self.db:
                     self.db.execute("UPDATE grupo_acoes SET pronto = 0, turno_dia = '' WHERE grupo_id = ? AND round = ?", (grupo_id, rodada))
         return resultado
+
+    @asynccontextmanager
+    async def _vaga(self):
+        """Uma vaga do narrador (LLM_MAX_CONCURRENCY). Todas ocupadas: o mesmo aviso do solo, não um erro 500."""
+        try:
+            async with self.narrator.gate:
+                yield
+        except (GateFull, GateTimeout) as exc:
+            raise GrupoErro(429, "ocupado", mensagem_ocupado(self.settings.queue_wait_seconds)) from exc
+
+    async def _cena_da_rodada(self, rota: str, narracao: list[dict], orcamento: float, travados: list,
+                              resolvidos: list[dict], mundo_antes: dict) -> tuple[str, str, bool]:
+        """A narração da rodada (prosa, com prazo e teto). Sem resposta depois que os dados já rolaram, a rodada
+        fecha com o que o motor resolveu (narração de reserva, como no solo); na abertura, a falha sobe."""
+        try:
+            bruto, modelo, *_ = await self.narrator._gather(rota, narracao, expect="prose", prazo=time.monotonic() + orcamento,
+                                                            max_tokens=_teto_narracao(self.settings))
+            return bruto, modelo, False
+        except NarratorUnavailable as exc:
+            if not travados:
+                raise
+            log_narrator_failure(exc, self.settings.secrets)
+            return _narracao_de_reserva(travados, resolvidos, mundo_antes), "", True
 
     async def _intencao(self, rota: str, arbitro: list[dict], texto: str, prazo: float) -> str:
         """Intenção do árbitro para a ação de um herói. JSON fora do formato vai ao próximo provedor; se nenhum
