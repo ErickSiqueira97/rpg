@@ -99,3 +99,20 @@ def test_voz_no_menu_da_conta():
     assert 'id="menu-voz">Voz do narrador</button>' in menu
     app_js = (STATIC / "app.js").read_text(encoding="utf-8")
     assert 'closest("#menu-aparencia, #menu-voz")' in app_js  # o toque no menu não fecha o painel que abriu
+
+
+def test_mesa_em_grupo_tambem_le_a_narracao():
+    """Relato da Sasa (13/12): a voz do narrador não lia as salas de campanha. A mesa em grupo tem o próprio
+    alto-falante e lê cada cena nova do mestre pela mesma voz (não a crônica antiga ao entrar)."""
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    mesa = html.split('id="grupo-mesa"')[1].split("</header>")[0]
+    botao = re.search(r'<button[^>]*id="grupo-voz-alternar"[^>]*>', mesa).group(0)
+    assert 'aria-pressed="false"' in botao and " hidden" not in botao
+    app_js = (STATIC / "app.js").read_text(encoding="utf-8")
+    assert 'window.rpgVoz = { ler: (texto) => voz("final", texto), parar: () => voz("parar") };' in app_js
+    assert app_js.count('"#voz-alternar, #grupo-voz-alternar"') == 2  # estado e clique nos dois botões
+    grupo_js = (STATIC / "grupo.js").read_text(encoding="utf-8")
+    assert "cenas.push(m.texto);" in grupo_js
+    assert 'if (lerCenas && cenas.length && window.rpgVoz) window.rpgVoz.ler(cenas.join("\\n\\n"));' in grupo_js
+    abrir = grupo_js.split("async function abrir")[1].split("function agendar")[0]
+    assert abrir.index("lerCenas = false") < abrir.index("renderizar(d)") < abrir.index("lerCenas = true")

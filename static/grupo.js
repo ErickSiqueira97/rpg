@@ -16,6 +16,7 @@
   let ultimaMensagem = 0;
   // Ids já desenhados na crônica: refresh, reconexão ou duas respostas cruzadas não repetem texto.
   const mensagensVistas = new Set();
+  let lerCenas = false;  // a voz só lê cenas que chegam com a mesa aberta (não a crônica inteira ao entrar)
   // Texto do mestre já desenhado: a mesma narração (abertura) nunca aparece duas vezes no log, nem se
   // chegar com outro id numa resposta cruzada do polling.
   const narracoesVistas = new Set();
@@ -391,7 +392,9 @@
     $("#duelo").hidden = true;
     $("#grupo-mesa").hidden = false;
     $("#grupo-log").replaceChildren();
+    lerCenas = false;  // a crônica antiga não é lida ao abrir a mesa; só as cenas que chegam daqui em diante
     renderizar(d);
+    lerCenas = true;
     agendar();
     $("#grupo-log").focus();
   }
@@ -471,6 +474,7 @@
     // Crônica: só acrescenta o que é novo
     const log = $("#grupo-log");
     const novas = d.mensagens.filter((m) => m.id > ultimaMensagem && !mensagensVistas.has(m.id));
+    const cenas = [];
     novas.forEach((m) => {
       mensagensVistas.add(m.id);
       ultimaMensagem = Math.max(ultimaMensagem, m.id);
@@ -478,6 +482,7 @@
         const chave = String(m.texto || "").trim();
         if (narracoesVistas.has(chave)) return;
         narracoesVistas.add(chave);
+        cenas.push(m.texto);
       }
       const p = el("div", { className: "grupo-msg grupo-" + m.papel });
       if (m.papel === "jogador") p.append(el("strong", { textContent: quem(m.nome, m.usuario) + ": " }));
@@ -485,6 +490,8 @@
       log.append(p);
     });
     if (novas.length) log.scrollTop = log.scrollHeight;
+    // Voz do narrador (app.js, mesmas preferências da missão): lê a cena nova da rodada, se a voz está ligada.
+    if (lerCenas && cenas.length && window.rpgVoz) window.rpgVoz.ler(cenas.join("\n\n"));
     encenar(d);
     // Saguão (sala de espera) x rodada x fim
     const lobby = $("#grupo-preparo");

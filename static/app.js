@@ -1360,12 +1360,12 @@ function voz(acao, ...args) {
 const VOZ_SEM_SUPORTE = "Este navegador não tem voz própria. Em Aparência, escolha uma voz do servidor, ou abra o jogo no Chrome ou no Safari.";
 function mostrarBotaoVoz() {
   const ligada = vozPossivel() && vozPrefs.ligada;
-  const botao = document.querySelector("#voz-alternar");
-  if (botao) {
+  // O alto-falante da missão e o da mesa em grupo mostram o mesmo estado.
+  document.querySelectorAll("#voz-alternar, #grupo-voz-alternar").forEach((botao) => {
     botao.hidden = false;
     botao.setAttribute("aria-pressed", String(ligada));
     botao.setAttribute("aria-label", "Voz do narrador: " + (ligada ? "ligada" : "desligada"));
-  }
+  });
   const caixa = document.querySelector("#voz-ligada");
   if (caixa) caixa.checked = ligada;
   const ajustes = document.querySelector("#voz-ajustes");
@@ -1419,10 +1419,13 @@ function alternarVoz(ligada) {
       m.configurar(vozPrefs);
       // Ligou no meio da missão: lê a última narração já na tela.
       const ultimo = jogoEl.hidden ? null : [...document.querySelectorAll("#log .lance")].pop();
-      const falas = ultimo ? [...ultimo.querySelectorAll(".narrador")].map((p) => p.textContent).join("\n") : "";
+      let falas = ultimo ? [...ultimo.querySelectorAll(".narrador")].map((p) => p.textContent).join("\n") : "";
+      // Na mesa em grupo: a última cena do mestre.
+      const mesaGrupo = document.querySelector("#grupo-mesa");
+      if (!falas && mesaGrupo && !mesaGrupo.hidden) falas = ([...mesaGrupo.querySelectorAll("#grupo-log .grupo-narrador")].pop() || {}).textContent || "";
       if (falas) m.final(falas);
     }).catch(() => {});
-    say("Voz do narrador ligada. Ela lê a narração da missão.");
+    say("Voz do narrador ligada. Ela lê a narração da missão e da campanha em grupo.");
   } else {
     voz("parar");
     say("Voz do narrador desligada.");
@@ -1430,14 +1433,19 @@ function alternarVoz(ligada) {
 }
 (function () {
   mostrarBotaoVoz();
-  const botao = document.querySelector("#voz-alternar");
-  if (botao) botao.addEventListener("click", () => alternarVoz(!vozPrefs.ligada));
+  document.querySelectorAll("#voz-alternar, #grupo-voz-alternar").forEach((botao) =>
+    botao.addEventListener("click", () => alternarVoz(!vozPrefs.ligada)));
   const caixa = document.querySelector("#voz-ligada");
   if (caixa) caixa.addEventListener("change", () => alternarVoz(caixa.checked));
   // Voz já ligada no perfil: o primeiro toque na página libera a fala (regra do Safari).
   document.addEventListener("pointerdown", () => { if (vozPrefs.ligada) liberarVoz(); }, { once: true, capture: true });
   // Sair da missão (Início, fim, outra tela) ou esconder a aba: a fala para na hora.
   new MutationObserver(() => { if (jogoEl.hidden) voz("parar"); }).observe(jogoEl, { attributes: true, attributeFilter: ["hidden"] });
+  // Sair da mesa em grupo também para a fala.
+  const mesaGrupo = document.querySelector("#grupo-mesa");
+  if (mesaGrupo) new MutationObserver(() => { if (mesaGrupo.hidden) voz("parar"); }).observe(mesaGrupo, { attributes: true, attributeFilter: ["hidden"] });
+  // A mesa em grupo (static/grupo.js) lê cada cena nova do mestre pela mesma voz, sem esperar por ela.
+  window.rpgVoz = { ler: (texto) => voz("final", texto), parar: () => voz("parar") };
   document.addEventListener("visibilitychange", () => { if (document.hidden) voz("parar"); });
   window.addEventListener("pagehide", () => voz("parar"));
   // Ajustes (voz, velocidade, tom) no painel Aparência: o módulo baixa ao abrir o painel.
