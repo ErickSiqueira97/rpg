@@ -26,12 +26,13 @@
     </section>
     <div id="painel" hidden>
       <p class="aviso">Esta página mostra dados de contas de jogadores e é só para o admin. Não tire prints com dados reais nem repasse o que vê aqui.</p>
+      <p id="alerta-pagamentos" class="alerta-pagamentos" role="alert" hidden><span id="alerta-pagamentos-texto"></span> <button type="button" id="alerta-pagamentos-ver">Ver em Pagamentos</button></p>
       <nav class="abas" role="tablist">
         <button type="button" role="tab" id="aba-contas" aria-selected="true" aria-controls="contas-painel" data-painel="contas-painel">Contas</button>
         <button type="button" role="tab" id="aba-online" aria-selected="false" aria-controls="online-painel" data-painel="online-painel">Jogando agora <span id="online-qtd"></span></button>
         <button type="button" role="tab" id="aba-relatos" aria-selected="false" aria-controls="relatos-painel" data-painel="relatos-painel">Relatos</button>
         <button type="button" role="tab" id="aba-narrador" aria-selected="false" aria-controls="narrador-painel" data-painel="narrador-painel">Narrador hoje</button>
-        <button type="button" role="tab" id="aba-pagamentos" aria-selected="false" aria-controls="pagamentos-painel" data-painel="pagamentos-painel">Pagamentos</button>
+        <button type="button" role="tab" id="aba-pagamentos" aria-selected="false" aria-controls="pagamentos-painel" data-painel="pagamentos-painel">Pagamentos <span id="pagamentos-novos" class="novos-qtd" hidden></span></button>
       </nav>
       <ul class="contadores" id="contadores" aria-label="Resumo das contas">
         <li><strong id="c-total">–</strong><span>contas</span></li>
