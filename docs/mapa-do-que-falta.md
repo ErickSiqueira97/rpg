@@ -194,7 +194,7 @@ Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de re
 - [x] Santa (narrador) como voz padrão (Kokoro, 70% Santa e 30% Onyx), sem acelerar nem reamostrar o tom na dramatização, e pausa de suspense depois de "De repente," — PR #180.
 - [ ] Fase 3: a voz oficial do jogo no servidor (Google Cloud TTS dentro da cota grátis, com teto duro e queda para a voz do aparelho).
 - [ ] Fase 4: a voz do Mestre Brejo (clipes fixos) e o overlay de live sem rosto.
-- [ ] Voz na campanha em grupo (fica fora da Fase 0: a mesa em grupo não usa streaming).
+- [x] Voz na campanha em grupo: o alto-falante na mesa em grupo e cada cena nova do mestre lida pela mesma voz (a crônica antiga não é lida ao entrar) — PR #197.
 
 ### 5o. Painel de Rankings (plano de 13/12, `docs/rankings.md`): um PR por fase, cada uma com aprovação própria
 - [x] Fase 0: motor e API, sem tela. Liga Ranqueada com Fragmentos (Recruta da Guilda até Lendas Vivas e o Trono Vazio, 3 divisões com 2, 3, 3, 4 e 4 Fragmentos), escudo, chegada protegida, abandono e decaimento em `app/engine/liga.py`; temporada de 8 semanas por `RPG_LIGA_INICIO`; modo ranqueado na mesa em grupo (cada noite é uma partida, contra farm por rank de Guilda e 1 vez por dia); os 6 rankings (Liga, Nível e XP, Poder, Conquistas, Bestiário, Duelos) com desempates, recortes por mundo, Guilda e amigos, variação desde ontem e o perfil público sem nada da ficha — PR #186.
