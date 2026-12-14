@@ -828,17 +828,58 @@ def _missao_ativa(store: Store, user_id: str, character_id: str) -> dict | None:
     return next((s for s in store.list_sagas(user_id) if s.get("personagemId") == character_id and _saga_em_andamento(s)), None)
 
 
-def _token(request: Request) -> str | None:
+# Sessão em cookie HttpOnly (plano de melhoria de 14/12, Fase C): o JavaScript da página não lê o token,
+# então um script injetado não consegue levá-lo embora. O cabeçalho Bearer continua valendo para scripts
+# (app/carga.py) e para a troca única do token antigo do localStorage (POST /api/sessao/cookie).
+COOKIE_SESSAO = "rpg_sessao"
+METODOS_SEGUROS = {"GET", "HEAD", "OPTIONS"}
+
+
+def _token_do_cabecalho(request: Request) -> str | None:
     header = request.headers.get("authorization", "")
     if not header.lower().startswith("bearer "):
         return None
     return header[7:].strip() or None
 
 
+def _token(request: Request) -> str | None:
+    return _token_do_cabecalho(request) or request.cookies.get(COOKIE_SESSAO) or None
+
+
+def _pedido_de_outro_site(request: Request) -> bool:
+    """Defesa contra CSRF para a sessão em cookie: escrita só da própria página.
+
+    O SameSite=Lax já barra o cookie num POST vindo de outro site; isto é a segunda trava, para
+    navegador antigo. Sem Origin nem Sec-Fetch-Site (cliente que não é navegador), deixa passar.
+    """
+    if request.method in METODOS_SEGUROS:
+        return False
+    if request.headers.get("sec-fetch-site", "") == "cross-site":
+        return True
+    origem = request.headers.get("origin", "")
+    if not origem or origem == "null":
+        return bool(origem)
+    from urllib.parse import urlsplit
+
+    return urlsplit(origem).netloc.lower() != request.headers.get("host", "").lower()
+
+
+def _gravar_cookie_sessao(response, request: Request, token: str, ttl: int | None) -> None:
+    """Cookie HttpOnly e SameSite=Lax; Secure quando a página veio por HTTPS (também atrás do proxy)."""
+    https = request.url.scheme == "https" or request.headers.get("x-forwarded-proto", "").split(",")[0].strip() == "https"
+    response.set_cookie(COOKIE_SESSAO, token, max_age=ttl, path="/", httponly=True, secure=https, samesite="lax")
+
+
+def _apagar_cookie_sessao(response) -> None:
+    response.delete_cookie(COOKIE_SESSAO, path="/", httponly=True, samesite="lax")
+
+
 def _user(request: Request, store: Store):
     token = _token(request)
     if not token:
         return _erro(401, "auth", "Faça login.")
+    if not _token_do_cabecalho(request) and _pedido_de_outro_site(request):
+        return _erro(403, "origem", "Pedido de outro site recusado.")
     # Sessão expira (create_app define o prazo e o relógio do app, o mesmo que criou o token).
     relogio = getattr(store, "session_clock", None)
     user = store.user_by_token(token, now=relogio() if relogio else None, ttl=getattr(store, "session_ttl", None))

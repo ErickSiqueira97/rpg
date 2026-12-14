@@ -244,7 +244,8 @@ Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de re
 - [x] Rotas de sagas divididas (88): um instalador por rota, e a criação da saga separou a checagem de entrada da montagem do mundo — PR #218.
 - [x] Rotas de admin (54), mesa (52), conta (49) e loja (27) divididas do mesmo jeito; a rota de preferências separou as checagens visuais e as dicas — PR #219.
 - [x] Catraca com limite de complexidade 12 (era 15): as 25 funções entre 13 e 15 ficam travadas no número de hoje (60 no total) e só podem cair — PR #220.
-- [ ] Ficam com a outra conversa: dividir `narrator._turno`, `llm.py` e `grupo.py`. Fica para o fim, com a decisão do Erick: a sessão em cookie HttpOnly, que desconecta todo mundo uma vez.
+- [x] Sessão em cookie HttpOnly (`rpg_sessao`, SameSite=Lax, Secure atrás do proxy com TLS): o JavaScript não guarda nem lê mais o token. Escrita com o cookie vinda de outro site dá 403. Quem já estava logado não cai: na primeira visita, o token antigo do localStorage é trocado pelo cookie (`POST /api/sessao/cookie`) — PR #221.
+- [ ] Ficam com a outra conversa: dividir `narrator._turno`, `llm.py` e `grupo.py`.
 
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
 - [x] Fase C1: Bestiário — PR #78:
