@@ -12,7 +12,7 @@
   let historias = [];
   let mesasListadas = [];
   let mesaModulo = null;
-  let animando = false;
+  let filaDados = Promise.resolve();  // rolagens em ordem, uma mesa de cada vez
   let ultimaMensagem = 0;
   // Ids já desenhados na crônica: refresh, reconexão ou duas respostas cruzadas não repetem texto.
   const mensagensVistas = new Set();
@@ -478,21 +478,29 @@
     novas.forEach((m) => {
       mensagensVistas.add(m.id);
       ultimaMensagem = Math.max(ultimaMensagem, m.id);
+      let rolagens = [];
       if (m.papel === "narrador") {
         const chave = String(m.texto || "").trim();
         if (narracoesVistas.has(chave)) return;
         narracoesVistas.add(chave);
-        cenas.push(m.texto);
+        rolagens = rolagensDaRodada(d, m.rodada);
+        if (!rolagens.length) cenas.push(m.texto);
       }
       const p = el("div", { className: "grupo-msg grupo-" + m.papel });
       if (m.papel === "jogador") p.append(el("strong", { textContent: quem(m.nome, m.usuario) + ": " }));
       p.append(el("span", { textContent: m.texto }));
-      log.append(p);
+      if (rolagens.length) {
+        // Como na missão: os dados rolam dentro da crônica, antes da cena, e a cena só aparece depois deles.
+        const host = el("div", { className: "mesa-turno" });
+        p.hidden = true;
+        log.append(host, p);
+        rolagens.forEach((r) => marcarVista(r.id));
+        encenar(host, rolagens, p, m.texto);
+      } else log.append(p);
     });
     if (novas.length) log.scrollTop = log.scrollHeight;
     // Voz do narrador (app.js, mesmas preferências da missão): lê a cena nova da rodada, se a voz está ligada.
     if (lerCenas && cenas.length && window.rpgVoz) window.rpgVoz.ler(cenas.join("\n\n"));
-    encenar(d);
     // Saguão (sala de espera) x rodada x fim
     const lobby = $("#grupo-preparo");
     const form = $("#grupo-acao");
@@ -824,27 +832,38 @@
     });
   });
 
-  // Dados da rodada: cada rolagem com a mesa de quem rolou, uma depois da outra, uma vez por navegador.
-  async function encenar(d) {
-    if (animando) return;
-    const novas = (d.rolagens || []).filter((r) => r.mesa && !vistas().includes(r.id));
-    if (!novas.length) return;
-    animando = true;
-    try {
-      mesaModulo = mesaModulo || await import("/static/mesa/mesa-jogo.js?v=18");
-      const host = $("#grupo-dados");
-      host.replaceChildren();
-      for (const r of novas.sort((a, b) => a.ordem - b.ordem)) {
-        marcarVista(r.id);
+  // Rolagens da rodada que este navegador ainda não viu (o id é "mesa|rodada|jogador").
+  function rolagensDaRodada(d, rodada) {
+    const vistasAgora = vistas();
+    return (d.rolagens || []).filter((r) => r.mesa && String(r.id).split("|")[1] === String(rodada) && !vistasAgora.includes(r.id))
+      .sort((a, b) => a.ordem - b.ordem);
+  }
+
+  // Dados da rodada, no padrão da missão: cada rolagem com a mesa de quem rolou, uma depois da outra, dentro
+  // da crônica. A sua espera o "Lançar" (como na missão); as dos outros rolam sozinhas. A cena aparece depois.
+  function encenar(host, rolagens, cena, texto) {
+    filaDados = filaDados.then(async () => {
+      const mesa = $("#grupo-mesa");
+      mesa.dataset.mesaRolando = "";
+      try {
+        mesaModulo = mesaModulo || await import("/static/mesa/mesa-jogo.js?v=18");
         // O ritmo (Normal/Rápido) é de quem assiste: vem do perfil deste jogador.
-        const ritmo = typeof visualDaMesa === "function" ? visualDaMesa().ritmo : undefined;
-        await mesaModulo.jogarPedido(host, r.mesa, { ...(r.visual || {}), ritmo, semClique: true, titulo: r.nome, ator: r.nome });
+        const visualMeu = typeof visualDaMesa === "function" ? visualDaMesa() : {};
+        for (const r of rolagens) {
+          host.scrollIntoView({ block: "nearest" });
+          await mesaModulo.jogarPedido(host, r.mesa, r.voce
+            ? { ...visualMeu }
+            : { ...(r.visual || {}), ritmo: visualMeu.ritmo, semClique: true, titulo: "Rolagem de " + r.nome, ator: r.nome });
+        }
+      } catch (erro) {
+        console.warn("Mesa de dados não abriu:", erro);
+      } finally {
+        delete mesa.dataset.mesaRolando;
+        cena.hidden = false;
+        cena.scrollIntoView({ block: "nearest" });
+        if (lerCenas && window.rpgVoz) window.rpgVoz.ler(texto);
       }
-    } catch (erro) {
-      console.warn("Mesa de dados não abriu:", erro);
-    } finally {
-      animando = false;
-    }
+    });
   }
 
   // ------------------------------------------------------------------ ações

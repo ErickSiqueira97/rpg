@@ -1454,6 +1454,8 @@ body > .barra-superior .aparencia > summary::before {
    "Lançar o d20" no centro. */
 #jogo #acao:has(#acao-dado:not([hidden])) :is(.atalhos, .acao-campo, .acao-botoes),
 #jogo[data-mesa-rolando] #acao :is(.atalhos, .acao-campo, .acao-botoes) { display: none !important; }
+/* Campanha em grupo no mesmo padrão: enquanto os dados rolam, a ação sai da frente e o dado fica à vista. */
+#grupo-mesa[data-mesa-rolando] #grupo-acao { display: none !important; }
 #jogo .mesa-jogo-controles { justify-content: center; text-align: center; }
 
 /* Campo de ação: o "?" com respiro dos dois lados; "Abrir a cena" com a letra do botão primário. */
