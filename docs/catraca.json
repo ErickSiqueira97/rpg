@@ -35,7 +35,6 @@
   "app/rotas_conta.py::preferencias": 18,
   "app/rotas_loja.py::instalar": 27,
   "app/rotas_mesa.py::instalar": 52,
-  "app/rotas_sagas.py::instalar": 88,
   "app/sagas.py::aplicar_entrada": 18,
   "app/sagas.py::registrar_conclusao": 17,
   "app/story.py::apply_engine_updates": 18,
