@@ -1,6 +1,5 @@
 {
  "complexidade": {
-  "app/admin.py::instalar_rotas_admin": 54,
   "app/amigos.py::instalar_rotas": 16,
   "app/anilist.py::search_characters": 18,
   "app/catalog.py::_load_archetypes": 16,
@@ -31,10 +30,6 @@
   "app/pvp.py::turn": 17,
   "app/rotas_comum.py::_build_sheet": 27,
   "app/rotas_comum.py::_character_detail": 26,
-  "app/rotas_conta.py::instalar": 49,
-  "app/rotas_conta.py::preferencias": 18,
-  "app/rotas_loja.py::instalar": 27,
-  "app/rotas_mesa.py::instalar": 52,
   "app/sagas.py::aplicar_entrada": 18,
   "app/sagas.py::registrar_conclusao": 17,
   "app/story.py::apply_engine_updates": 18,
