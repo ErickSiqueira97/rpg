@@ -257,6 +257,7 @@ def create_app(
     app.state.liga = LigaService(store, settings, clock)
     app.state.grupos.liga = app.state.liga
     app.state.profiles.liga = app.state.liga
+    app.state.duels.liga = app.state.liga  # Fase 4: o duelo ranqueado vale Fragmentos
     app.state.rankings = RankingService(store, app.state.liga, app.state.profiles, app.state.amigos, settings, clock)
     instalar_rotas_rankings(app, app.state.rankings, authenticate=_user, error=_erro, read_body=_body)
     instalar_rota_ranqueado(app, app.state.grupos, authenticate=_user, error=_erro, read_body=_body)
