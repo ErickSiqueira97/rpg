@@ -11,6 +11,12 @@
     return node;
   }
 
+  // Estilo pelo CSSOM (node.style), não pelo atributo style: a CSP (style-src-attr) barra o atributo.
+  function comEstilo(node, css) {
+    node.style.cssText = css;
+    return node;
+  }
+
   // <defs> com os ingredientes; os ids são únicos por desenho (vários SVGs na mesma página).
   function ingredientes(prefixo) {
     var uid = (prefixo || "a") + (++seq).toString(36);
@@ -24,7 +30,7 @@
         el("stop", { offset: "1", "stop-color": "#000", "stop-opacity": "0.34" }),
       ]),
       el("pattern", { id: ids.hachura, width: "3", height: "3", patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, [
-        el("line", { x1: "0", y1: "0", x2: "0", y2: "3", style: "stroke:var(--tinta);stroke-width:0.6;opacity:0.5" }),
+        comEstilo(el("line", { x1: "0", y1: "0", x2: "0", y2: "3" }), "stroke:var(--tinta);stroke-width:0.6;opacity:0.5"),
       ]),
       // Máscara: a hachura só aparece na metade da sombra (embaixo à direita).
       el("linearGradient", { id: ids.sombra, x1: "0", y1: "0", x2: "1", y2: "1" }, [
