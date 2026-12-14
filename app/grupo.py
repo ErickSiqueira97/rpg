@@ -985,6 +985,11 @@ class GrupoService:
             mundo = apply_patch(mundo, patch)
             mundo.update(protegido)
             apply_engine_updates(mundo, updates)
+            # Desfecho e fim liberado, como no jogo solo (app/desfecho.py): sem isso a mesa nunca via os chips
+            # da decisão final nem saía de um passo do meio travado.
+            from app.desfecho import atualizar as atualizar_desfecho
+
+            atualizar_desfecho(mundo, mundo_antes, updates)
             mundo["lugar"] = mundo.get("lugar") or historia.place
             terminou = mundo.get("objetivoStatus") == "concluida" and mundo.get("recompensaElegivel")
             caidos = all(int(h.get("vida") or 0) <= 0 for h in mundo["grupo"]["herois"].values())

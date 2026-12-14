@@ -58,6 +58,16 @@ def markers_satisfied(world: dict, progress: dict | None = None, *, kinds: tuple
     return all(bool(progress.get(item["id"])) for item in mission_markers(world) if item.get("tipo") in kinds)
 
 
+def pronto_para_decidir(world: dict, progress: dict | None = None) -> bool:
+    """A decisão final já pode fechar a missão: os marcos do meio cumpridos, ou o fim liberado porque a história
+    os contornou (app/desfecho.py, FIM LIBERADO)."""
+    if markers_satisfied(world, progress, kinds=("narrativo", "inimigo")):
+        return True
+    from app.desfecho import fim_liberado
+
+    return fim_liberado(world)
+
+
 def _final_enemy(world: dict) -> dict | None:
     return next((item for item in world.get("inimigos") or [] if item.get("final")), None)
 
@@ -136,7 +146,7 @@ _DECISAO_SEM_VOLTA = (r"\b(destru\w*|queim\w*|enterr\w*|afund\w*|sepult\w*|rasg\
 _DECISAO_WORDS = (
     r"\b(decid\w*|escolh\w*|entreg\w*|devolv\w*|escond\w*|abr[eoi]\w*|destru\w*|queim\w*|guard\w*|"
     r"fico com|levo|levar|jog\w*|quebr\w*|confront\w*|us[oa]r?|prometo|prometer|aceit\w*|recus\w*|"
-    r"confi[oa]r?|confiar|libert\w*|lacr\w*|sel[oa]r?|dou|dar|vend\w*|rasg\w*|enterr\w*|afund\w*)\b"
+    r"confi[oa]r?|confiar|libert\w*|lacr\w*|sel[oa]r?|dou|dar|vend\w*|rasg\w*|enterr\w*|afund\w*|defend\w*|proteg\w*)\b"
     r"|" + _COMER
 )
 
