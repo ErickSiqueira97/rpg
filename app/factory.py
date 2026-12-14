@@ -120,6 +120,23 @@ def _pagina(nome: str, headers: dict, minificar: bool = False) -> Response:
     return Response(_VERSOES[minificar].html(nome), media_type="text/html", headers=headers)
 
 
+def _conferir_semente(settings: Settings) -> None:
+    """Sem o segredo, a semente dos dados é previsível: em produção o servidor não sobe (plano de 14/12, Fase A).
+
+    Com RPG_DEBUG=1 (máquina de desenvolvimento) ou a IA falsa continua só o aviso.
+    """
+    definir_segredo(settings.semente_segredo)
+    if settings.semente_segredo or settings.fake:
+        return
+    if not settings.debug:
+        raise ConfigError(
+            "RPG_SEMENTE_SEGREDO vazio: os dados podem ser previstos pelo jogador. Defina um segredo no .env "
+            "(por exemplo: python -c 'import secrets; print(secrets.token_urlsafe(32))') ou use RPG_DEBUG=1 "
+            "fora de produção.")
+    logging.getLogger("uvicorn.error").warning(
+        "RPG_SEMENTE_SEGREDO vazio: os dados podem ser previstos pelo jogador. Defina um segredo no .env.")
+
+
 def create_app(
     settings: Settings | None = None,
     now: Callable[[], int] | None = None,
@@ -128,17 +145,7 @@ def create_app(
 ) -> FastAPI:
     settings = settings or load_settings()
     clock = now or (lambda: int(time.time()))
-    definir_segredo(settings.semente_segredo)
-    if not settings.semente_segredo and not settings.fake:
-        # Sem o segredo, a semente dos dados é previsível: em produção o servidor não sobe (plano de 14/12, Fase A).
-        # Com RPG_DEBUG=1 (máquina de desenvolvimento) continua só o aviso.
-        if not settings.debug:
-            raise ConfigError(
-                "RPG_SEMENTE_SEGREDO vazio: os dados podem ser previstos pelo jogador. Defina um segredo no .env "
-                "(por exemplo: python -c 'import secrets; print(secrets.token_urlsafe(32))') ou use RPG_DEBUG=1 "
-                "fora de produção.")
-        logging.getLogger("uvicorn.error").warning(
-            "RPG_SEMENTE_SEGREDO vazio: os dados podem ser previstos pelo jogador. Defina um segredo no .env.")
+    _conferir_semente(settings)
     store = Store(settings.database_path)
     store.session_ttl = settings.session_ttl_days * 86400
     store.session_clock = clock
