@@ -12,6 +12,11 @@ import path from "node:path";
 const require = createRequire(path.join(process.cwd(), "noop.js"));
 const { chromium } = require("playwright");
 const BASE = process.env.BASE || "http://127.0.0.1:8765";
+// Plano de 14/12, Fase B: axe-core em cada tela (WCAG 2.1 A e AA). AXE aponta para axe.min.js (o CI instala fora do
+// repositório). Violação séria ou crítica que não está em docs/acessibilidade.json falha; a lista só pode diminuir.
+const AXE = process.env.AXE ? fs.readFileSync(process.env.AXE, "utf8") : "";
+const BASE_A11Y = JSON.parse(fs.readFileSync(path.join(process.cwd(), "docs/acessibilidade.json"), "utf8"));
+const achadosA11y = {};
 const out = process.argv[2] || "/tmp/telas-ci";
 fs.mkdirSync(out, { recursive: true });
 
@@ -58,6 +63,19 @@ for (const [w, h] of [[375, 812], [1280, 800]]) for (const tema of ["light", "da
     ok(!erros.length, `${tag} ${nome}: sem erro de JavaScript${erros.length ? " (" + erros.slice(0, 3).join(" | ") + ")" : ""}`);
     erros.length = 0;
     await p.screenshot({ path: `${out}/${nome.replace(/\W+/g, "-")}-${tag}.png` });
+    if (AXE) await acessibilidade(p, nome);
+  };
+  const acessibilidade = async (p, nome) => {
+    await p.evaluate(AXE);
+    const r = await p.evaluate(() => window.axe.run(document, {
+      runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] }, resultTypes: ["violations"] }));
+    const graves = r.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+    const permitidas = new Set(BASE_A11Y[nome] || []);
+    const novas = graves.filter((v) => !permitidas.has(v.id));
+    (achadosA11y[nome] ||= new Set());
+    graves.forEach((v) => achadosA11y[nome].add(v.id));
+    ok(!novas.length, `${tag} ${nome}: acessibilidade (axe)` + (novas.length ? " — " + novas.map((v) =>
+      `${v.id} (${v.impact}): ${v.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(", ")}`).join("; ") : ""));
   };
   { const { ctx, p, erros } = await abrir(null); await tela(p, erros, "login", "#auth"); await ctx.close(); }
   const { ctx, p, erros } = await abrir(token);
@@ -86,5 +104,12 @@ for (const [w, h] of [[375, 812], [1280, 800]]) for (const tema of ["light", "da
   await m.ctx.close();
 }
 await b.close();
+if (AXE) {
+  fs.writeFileSync(path.join(out, "acessibilidade.json"), JSON.stringify(Object.fromEntries(
+    Object.entries(achadosA11y).map(([k, v]) => [k, [...v].sort()])), null, 1) + "\n");
+  const sobrando = Object.entries(BASE_A11Y).flatMap(([nome, ids]) => ids.filter((id) => !achadosA11y[nome]?.has(id)).map((id) => `${nome}: ${id}`));
+  // Só aviso (um achado pode depender do conteúdo sorteado da tela): quando some, tire da lista para travar o ganho.
+  if (sobrando.length) console.log("AVISO acessibilidade: já não aparece, tire de docs/acessibilidade.json: " + sobrando.join(", "));
+}
 console.log(falhas ? `\n${falhas} falha(s). Capturas em ${out}` : `\nTudo certo. Capturas em ${out}`);
 process.exit(falhas ? 1 : 0);
