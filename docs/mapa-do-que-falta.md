@@ -219,6 +219,7 @@ Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de re
 - [x] Fase 1: narrador da campanha como o da missão. Árbitro com validação e prazo; sem IA (cota, prazo, JSON ruim), a intenção sai do texto e a cena sai pela narração de reserva, sem perder a rodada; vagas ocupadas dão o aviso de "ocupado" — PR #198.
 - [x] Dados da campanha como os da missão: botão de lançar no seu dado, o dado dentro da crônica e a cena depois dos dados — PR #197.
 - [x] Ficha, inventário, mapa e faixa de ideias na campanha em grupo — PR #199.
+- [x] Ficha (com técnicas e habilidades) e Mochila no duelo ranqueado; o nome do oponente ("Guerreiro do Despertar") não dispara mais o Despertar nem outra fonte de uma palavra só — PR #201.
 - [ ] Cabeçalho da cena, painel lateral (NPCs, diário de pistas) e cartão de fim na campanha em grupo.
 
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
