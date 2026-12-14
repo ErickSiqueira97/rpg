@@ -202,6 +202,37 @@ class LigaService:
     def ja_valeu_hoje(self, user_id: str, chave_dia: str) -> bool:
         return bool(self.db.execute("SELECT 1 FROM liga_partidas WHERE user_id = ? AND chave_dia = ?", (user_id, chave_dia)).fetchone())
 
+    def partida(self, user_id: str, origem_id: str) -> dict | None:
+        """O que uma partida já gravada deu a este jogador (resultado, Fragmentos, escudo e as divisões)."""
+        with self.store._lock:
+            r = self.db.execute("SELECT * FROM liga_partidas WHERE user_id = ? AND origem_id = ?", (user_id, origem_id)).fetchone()
+        if r is None:
+            return None
+        return {"resultado": r["resultado"], "rotulo": RESULTADO_ROTULO[r["resultado"]], "fragmentos": r["delta"], "escudo": r["escudo"],
+                "antes": motor.nome_da_posicao({"liga": r["liga_antes"], "divisao": r["divisao_antes"]}),
+                "depois": motor.nome_da_posicao({"liga": r["liga_depois"], "divisao": r["divisao_depois"]})}
+
+    # ------------------------------------------------------------------ duelo ranqueado (Fase 4)
+    def fechar_duelo_sem_lock(self, *, duelo_id: str, vencedor: str, lutadores: dict[str, str | None], now: int) -> dict[str, str]:
+        """Fim de um duelo ranqueado com vencedor: +1 para quem venceu, -1 (pelas regras da liga) para quem perdeu.
+        Contra farm: o mesmo par de jogadores vale Fragmento 1 vez por dia. Chame com o lock e a transação abertos.
+        ``lutadores`` é {user_id: personagem_id}. Devolve {user_id: motivo} de quem não ganhou nem perdeu nada."""
+        temporada = self.temporada(now)
+        if temporada is None:
+            return {uid: "A liga ainda não começou." for uid in lutadores}
+        if len(lutadores) != 2 or vencedor not in lutadores:
+            return {}
+        par = ":".join(sorted(lutadores))
+        chave = f"duelo:{par}:{self._dia(now)}"
+        motivos = {}
+        for uid, personagem in lutadores.items():
+            if self.ja_valeu_hoje(uid, chave):
+                motivos[uid] = "Vocês dois já fizeram um duelo ranqueado valendo Fragmento hoje. O próximo entre vocês vale amanhã."
+                continue
+            self.registrar_sem_lock(temporada["id"], uid, "vitoria" if uid == vencedor else "derrota", origem="duelo",
+                                    origem_id=f"duelo:{duelo_id}", now=now, chave_dia=chave, personagem_id=personagem)
+        return motivos
+
     # ------------------------------------------------------------------ mesa em grupo
     def _dia(self, now: int) -> str:
         from app.plans import day_key
