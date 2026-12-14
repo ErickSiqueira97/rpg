@@ -184,12 +184,12 @@ def test_ficha_mochila_mapa_e_ideias_na_mesa():
     raiz = Path(__file__).resolve().parent.parent / "static"
     html = (raiz / "index.html").read_text(encoding="utf-8")
     topo = html.split('<section id="grupo-mesa"')[1].split("</header>")[0]
-    for id_ in ("grupo-abrir-ficha", "grupo-abrir-mochila", "grupo-abrir-mapa"):
+    for id_ in ("grupo-abrir-ficha", "grupo-abrir-mochila", "grupo-abrir-mapa", "grupo-abrir-diario"):
         assert f'id="{id_}"' in topo, id_
     assert 'id="grupo-atalhos" class="atalhos"' in html
     assert 'import("/static/grupo-ferramentas.js?v=' in (raiz / "grupo.js").read_text(encoding="utf-8")
     js = (raiz / "grupo-ferramentas.js").read_text(encoding="utf-8")
     assert "window.rpgFichaAventura(ficha" in js and "rpgInventario.renderizar(corpo" in js and "rpgMapa.abrir(" in js
-    assert 'id: "grupo-mochila"' in js
+    assert 'id: "grupo-mochila"' in js and 'id: "grupo-diario"' in js and "pistasDoDiario(mundo, true)" in js
     assert 'escreverAcao("Uso " + nome + ".")' in js
     assert "window.rpgFichaAventura = (ficha, mundo) =>" in (raiz / "app.js").read_text(encoding="utf-8")
