@@ -3,6 +3,7 @@
 //   rpgRankings.abrirPainel()      leva à aba Rankings
 //   rpgRankings.abrirPerfil(nome)  abre o perfil público de alguém (de qualquer tela)
 //   rpgRankings.abrirVitrine()     abre "Minha vitrine"
+//   rpgRankings.posPartida()       se há partida ranqueada não vista, mostra o pós-partida (pos-partida.js, sob demanda)
 (function () {
   var modulo = null;
   function carregar() {
@@ -45,9 +46,19 @@
       pilula.setAttribute("aria-label", "Liga: " + liga.posicaoNome + ", " + parte + ". Abrir o painel de rankings");
     }).catch(function () { ultimaBusca = 0; });
   }
+  // Pós-partida (Fase 2): o cartão do +1/−1 Fragmento. Só baixa o desenho quando o servidor diz que há o que mostrar.
+  var posBusca = 0;
+  function posPartida() {
+    if (typeof api !== "function" || Date.now() - posBusca < 5000) return;
+    posBusca = Date.now();
+    api("/api/rankings/pos-partida").then(function (d) {
+      if (d && d.partidas && d.partidas.length) return import("/static/pos-partida.js?v=2").then(function (m) { ultimaBusca = 0; return m.mostrar(d); });
+    }).catch(function () {});
+  }
+
   if (pilula && faixa && typeof IntersectionObserver === "function") {
     new IntersectionObserver(function (entradas) {
-      if (entradas.some(function (e) { return e.isIntersecting; })) atualizarPilula();
+      if (entradas.some(function (e) { return e.isIntersecting; })) { atualizarPilula(); posPartida(); }
     }).observe(faixa);
     pilula.addEventListener("click", function () { if (typeof window.irParaTela === "function") window.irParaTela("rankings"); });
   }
@@ -57,5 +68,6 @@
     abrirPainel: function () { if (typeof window.irParaTela === "function") window.irParaTela("rankings"); },
     abrirPerfil: function (nome) { return carregar().then(function (m) { return m.abrirPerfil(nome); }).catch(falhou); },
     abrirVitrine: function () { return carregar().then(function (m) { return m.abrirVitrine(); }).catch(falhou); },
+    posPartida: posPartida,
   };
 })();

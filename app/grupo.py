@@ -1315,6 +1315,8 @@ class GrupoService:
             "sozinhoDecidido": dados.get("sozinho") == user.id,
             # Você usou os turnos com narrador de hoje: o aviso do solo; a mesa segue sem a sua ação.
             "limiteIa": self._aviso_limite_ia(user.id) if grupo["state"] == "ativo" else None,
+            # Liga Ranqueada: há resultado de noite ranqueada que você ainda não viu (a tela abre o pós-partida).
+            "ligaPendente": bool(self.liga is not None and self.liga.tem_pendente(user.id)),
             **self._saguao(user, grupo),
         }
 
