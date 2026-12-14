@@ -399,7 +399,9 @@
       if (res.status === 401 || res.status === 403) return restrito();
       if (res.status !== 200) { $("contas-resumo").textContent = res.dados.mensagem || "Erro ao carregar."; return; }
       var d = res.dados;
+      var primeiraVez = $("painel").hidden;
       mostrarPainel(d.admin);
+      if (primeiraVez) conferirAlertaPagamentos();
       contas.pagina = d.pagina;
       $("c-total").textContent = d.contadores.total;
       $("c-hoje").textContent = d.contadores.hoje;
@@ -674,11 +676,49 @@
       });
   }
 
+  // ---------------------------------------------------------------- Aviso de chargeback e dívida (plano de 14/12, Fase A)
+  // Ao abrir o painel e a cada 2 minutos: estorno novo que é chargeback, MED ou criou dívida aparece no topo e no
+  // contador da aba, até o admin abrir Pagamentos neste navegador. "Visto" é o "quando" do estorno mais novo já visto.
+  var CHAVE_VISTO = "admEstornosVisto";
+  function estornosVistosAte() { try { return Number(localStorage.getItem(CHAVE_VISTO)) || 0; } catch (e) { return 0; } }
+  function marcarEstornosVistos(estornos) {
+    var ate = estornos.reduce(function (maior, e) { return Math.max(maior, Number(e.quando) || 0); }, estornosVistosAte());
+    try { localStorage.setItem(CHAVE_VISTO, String(ate)); } catch (e) { /* sem localStorage: o aviso volta na próxima */ }
+    mostrarAlertaPagamentos([]);
+  }
+  function estornosQueAvisam(estornos, desde) {
+    return estornos.filter(function (e) {
+      return !e.desfeito && Number(e.quando) > desde && (e.tipo === "chargeback" || e.tipo === "med" || Number(e.divida) > 0);
+    });
+  }
+  function mostrarAlertaPagamentos(novos) {
+    var contestacoes = novos.filter(function (e) { return e.tipo === "chargeback" || e.tipo === "med"; }).length;
+    var dividas = novos.filter(function (e) { return Number(e.divida) > 0; });
+    var diamantes = dividas.reduce(function (soma, e) { return soma + Number(e.divida); }, 0);
+    var partes = [];
+    if (contestacoes) partes.push(contestacoes + (contestacoes === 1 ? " chargeback ou MED" : " chargebacks ou MED"));
+    if (dividas.length) partes.push(dividas.length + (dividas.length === 1 ? " dívida nova" : " dívidas novas") + " (" + diamantes + " Diamantes)");
+    $("alerta-pagamentos").hidden = !novos.length;
+    $("pagamentos-novos").hidden = !novos.length;
+    $("pagamentos-novos").textContent = novos.length ? String(novos.length) : "";
+    $("alerta-pagamentos-texto").textContent = novos.length ? "Pagamentos: " + partes.join(" e ") + " desde a última vez que você abriu Pagamentos." : "";
+  }
+  function conferirAlertaPagamentos() {
+    if ($("painel").hidden || !$("pagamentos-painel").hidden) return;
+    api("/api/admin/pagamentos").then(function (res) {
+      if (res.status !== 200) return;
+      mostrarAlertaPagamentos(estornosQueAvisam((res.dados && res.dados.estornos) || [], estornosVistosAte()));
+    }).catch(function () { /* sem rede: tenta de novo no próximo ciclo */ });
+  }
+  $("alerta-pagamentos-ver").addEventListener("click", function () { $("aba-pagamentos").click(); });
+  setInterval(function () { if (!document.hidden) conferirAlertaPagamentos(); }, 120000);
+
   function atualizarPagamentos() {
     return api("/api/admin/pagamentos").then(function (res) {
       if (res.status === 401 || res.status === 403) return restrito();
       var d = res.dados || {};
       var revisao = d.revisao || [], estornos = d.estornos || [], devedores = d.devedores || [];
+      if (res.status === 200) marcarEstornosVistos(estornos);
       $("pagamentos-resumo").textContent = revisao.length + " em revisão ou contestação · " + estornos.length
         + " estornos · " + devedores.length + " contas com dívida.";
       if (!revisao.length) linhaVazia($("pagamentos-revisao"), 6, "Nenhum pedido esperando conferência.");

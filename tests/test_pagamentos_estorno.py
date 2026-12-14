@@ -224,3 +224,29 @@ def test_telas_avisam_a_divida_e_o_painel_tem_a_aba():
     assert 'id="aba-pagamentos"' in html and 'id="pagamentos-revisao"' in html and 'id="pagamentos-devedores"' in html
     admin = Path("static/admin.js").read_text(encoding="utf-8")
     assert "/api/admin/pagamentos" in admin and "innerHTML" not in admin
+
+
+def test_painel_adm_avisa_chargeback_e_divida_nova():
+    """Plano de 14/12, Fase A: estorno novo que é chargeback, MED ou cria dívida aparece no topo do painel e no
+    contador da aba Pagamentos, até o admin abrir a aba (o "visto" fica no navegador)."""
+    from pathlib import Path
+
+    static = Path(__file__).resolve().parent.parent / "static"
+    html = (static / "admin.html").read_text(encoding="utf-8")
+    js = (static / "admin.js").read_text(encoding="utf-8")
+    assert 'id="alerta-pagamentos"' in html and 'id="pagamentos-novos"' in html and 'id="alerta-pagamentos-ver"' in html
+    assert html.index('id="alerta-pagamentos"') < html.index('role="tablist"')
+    assert 'e.tipo === "chargeback" || e.tipo === "med" || Number(e.divida) > 0' in js
+    assert "if (res.status === 200) marcarEstornosVistos(estornos);" in js
+    assert "if (primeiraVez) conferirAlertaPagamentos();" in js and "120000" in js
+
+
+async def test_lista_de_estornos_tem_o_que_o_aviso_usa(client, app, relogio):
+    headers = await entrar(client)
+    pedido_id, gid = await compra_aprovada(client, app, relogio, headers)
+    assert (await comprar_cosmetico(client, headers)).status_code == 200
+    relogio.agora += 60
+    gateway_diz(app, relogio, pedido_id, gid, "em_contestacao")
+    estorno = app.state.store.payment_reversals_list()[0]
+    assert estorno["tipo"] == "med" and estorno["divida"] > 0 and estorno["quando"] == relogio.agora
+    assert estorno["desfeito"] is False
