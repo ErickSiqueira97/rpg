@@ -79,4 +79,4 @@ O que ainda bloqueia: `styles.css`, `gravura.css`, `ux.css` e o `tema.js`.
 
 ## Teto no CI
 
-`tests/test_peso_do_front.py` falha se a primeira tela passar de 266 KB gzip, o peso atual com uma folga pequena. Desde o PR da primeira pintura (Fase 4, W), `mapa.css` e `mesa.css` chegam com `media="print"` e não seguram a primeira pintura; eles ficam fora dessa conta e têm teto próprio de 10 KB. Baixe o teto sempre que o front ficar mais leve. A meta do plano é 250 KB.
+`tests/test_peso_do_front.py` falha se a primeira tela passar de 262 KB gzip (hoje 260,5), o peso atual com uma folga pequena (era 275 até a compra de Diamantes passar a baixar só quando a aba abre). Desde o PR da primeira pintura (Fase 4, W), `mapa.css` e `mesa.css` chegam com `media="print"` e não seguram a primeira pintura; eles ficam fora dessa conta e têm teto próprio de 10 KB. Baixe o teto sempre que o front ficar mais leve. A meta do plano é 250 KB.

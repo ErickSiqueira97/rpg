@@ -5,8 +5,10 @@ dados pela 5e contra a ficha real do oponente e o narrador conta o que aconteceu
 Tudo fica salvo; o outro responde quando puder (prazo de 24 h por turno).
 
 - Amistoso: desafio pelo nome, até 5 duelos abertos por jogador, nível real.
-- Ranqueado: fila por divisão, 1 duelo ranqueado por vez, faixa de nível 5/11/17,
-  1 gema por vitória, 5 gemas sobem de divisão, temporadas de 30 dias.
+- Ranqueado: fila por divisão, 1 duelo ranqueado por vez, faixa de nível 5/11/17.
+  Com a Liga Ranqueada valendo (``RPG_LIGA_INICIO``), cada duelo com vencedor dá +1 Fragmento a quem venceu e
+  tira 1 de quem perdeu (regras de ``app/engine/liga.py``; o mesmo par vale 1 vez por dia) e a fila pareia pela
+  divisão da liga. As gemas (temporadas de 30 dias) continuam gravadas só para as conquistas antigas.
 O duelo é separado das missões: vida e itens do duelo não afetam a saga.
 """
 
@@ -255,6 +257,7 @@ class DuelService:
         self.settings = narrator.settings
         self.now = narrator.now
         self._busy: set[str] = set()
+        self.liga = None  # LigaService (app/liga.py), ligado pela factory: o duelo ranqueado vale Fragmentos
         # Turno sendo resolvido agora, para os dois assentos verem ao vivo: a jogada assim que chega
         # e os dados assim que o motor rola (antes do narrador escrever). Some quando o turno grava ou falha.
         self._ao_vivo: dict[str, dict] = {}
@@ -349,6 +352,39 @@ class DuelService:
                 "INSERT OR IGNORE INTO ranked_gem_awards (duel_id, user_id, season_id, amount, created_at) VALUES (?, ?, ?, 1, ?)",
                 (duel_id, winner, duel["season_id"], now),
             )
+            self._liga_fim(duel, winner, now)
+
+    def _liga_fim(self, duel, winner: str, now: int) -> None:
+        """Liga Ranqueada (Fase 4): Fragmentos dos dois na mesma transação que encerra o duelo, uma vez só por duelo.
+        W.O. e rendição contam como derrota de quem perdeu (como a mesa parada, que é derrota, não abandono).
+        Quem não ganhou nem perdeu fica com o motivo guardado no duelo, para a tela explicar."""
+        if self.liga is None:
+            return
+        parts = self.db.execute("SELECT user_id, character_id FROM duel_participants WHERE duel_id = ?", (duel["id"],)).fetchall()
+        lutadores = {p["user_id"]: p["character_id"] for p in parts}
+        motivos = self.liga.fechar_duelo_sem_lock(duelo_id=duel["id"], vencedor=winner, lutadores=lutadores, now=now)
+        state = json.loads(self.db.execute("SELECT state_json FROM duels WHERE id = ?", (duel["id"],)).fetchone()["state_json"] or "{}")
+        state["liga"] = {"motivos": motivos}
+        self.db.execute("UPDATE duels SET state_json = ? WHERE id = ?", (json.dumps(state, ensure_ascii=False), duel["id"]))
+
+    def _divisao_fila(self, user_id: str, season_id: str, now: int) -> int:
+        """Divisão para parear na fila: a da liga (0 a 15, uma por divisão; Lendas Vivas é a 15) ou, sem liga, a das gemas."""
+        temporada = self.liga.temporada(now) if self.liga is not None else None
+        if temporada is None:
+            return division_index(self.gems(user_id, season_id))
+        estado = self.liga.estado(user_id, temporada)
+        return min(len(DIVISIONS) - 1, int(estado["liga"]) * 3 + int(estado["divisao"]))
+
+    def _liga_do_duelo(self, duel, state: dict, user_id: str) -> dict | None:
+        """O que o duelo ranqueado encerrado deu na liga para você (ou por que não deu nada)."""
+        if duel["kind"] != "ranqueado" or duel["state"] != "encerrado" or self.liga is None or "liga" not in state:
+            return None
+        partida = self.liga.partida(user_id, f"duelo:{duel['id']}")
+        if partida:
+            return {"valeu": True, **partida, "texto": _texto_liga(partida)}
+        motivo = (state["liga"].get("motivos") or {}).get(user_id) or ("Sem vencedor, ninguém ganha nem perde Fragmento."
+                                                                       if not duel["winner_user_id"] else "")
+        return {"valeu": False, "motivo": motivo, "texto": motivo}
 
     def _start(self, duel_id: str, now: int) -> None:
         """Os dois aceitaram: monta as fichas, rola iniciativa (5e) e abre o primeiro turno."""
@@ -474,10 +510,11 @@ class DuelService:
             raise DuelError(409, "ranqueada", "Você já está na fila ou num duelo ranqueado. É um por vez.")
         season = self.season(now)
         level = int((character.sheet or {}).get("nivel") or 1)
+        divisao = self._divisao_fila(user.id, season["id"], now)
         with self.store._lock, self.db:
             self.db.execute(
                 "INSERT INTO ranked_queue (user_id, character_id, season_id, bracket, division, enqueued_at) VALUES (?, ?, ?, ?, ?, ?)",
-                (user.id, character.id, season["id"], bracket_for(level), division_index(self.gems(user.id, season["id"])), now),
+                (user.id, character.id, season["id"], bracket_for(level), divisao, now),
             )
         self.match(now)
         return self.ranked_status(user)
@@ -612,6 +649,7 @@ class DuelService:
             "lutadores": fighters,
             "atualizado": duel["updated_at"],
             "ultimaRolagem": state.get("ultimaRolagem"),
+            "liga": self._liga_do_duelo(duel, state, user_id),
         }
 
     def list(self, user) -> list[dict]:
@@ -771,6 +809,17 @@ class DuelService:
             if not saved:
                 self.store.refund_turn(user.id, day)
         return self.view(user, duel_id)
+
+
+def _texto_liga(partida: dict) -> str:
+    """A frase do fim do duelo sobre a liga: "+1 Fragmento. Agora você está em Recruta da Guilda II."."""
+    n = partida["fragmentos"]
+    frase = "+1 Fragmento." if n > 0 else f"−{-n} Fragmento." if n < 0 else "Nenhum Fragmento perdido."
+    if partida["escudo"] in ("usou", "usou_e_ganhou"):
+        frase = "Seu escudo segurou o Fragmento."
+    if partida["depois"] != partida["antes"]:
+        frase += f" Agora você está em {partida['depois']}."
+    return frase
 
 
 def _arbiter_prompt() -> str:
