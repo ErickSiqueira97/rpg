@@ -222,6 +222,16 @@ Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de re
 - [x] Ficha (com técnicas e habilidades) e Mochila no duelo ranqueado; o nome do oponente ("Guerreiro do Despertar") não dispara mais o Despertar nem outra fonte de uma palavra só — PR #201.
 - [ ] Cabeçalho da cena, painel lateral (NPCs, diário de pistas) e cartão de fim na campanha em grupo.
 
+### 5s. Plano de melhoria de 14/12 (reauditoria do main 826870b, nota 86): Fase A, um PR por item
+- [ ] Semente obrigatória em produção (PR #204).
+- [ ] Aviso no painel ADM quando nasce uma dívida ou um chargeback (PR #205).
+- [x] Guia de produção em `docs/producao.md`: variáveis obrigatórias, as de pagamento, as que só ligam depois e as proibidas; backup com o app no ar (cópia pelo `sqlite3`, testada), deploy no Easypanel, conferência pós-deploy e volta atrás; um teste garante que toda variável citada existe no servidor e que o comando de backup funciona — PR #206.
+- [ ] Portão de cobertura no CI: falhar abaixo de 90%.
+- [ ] Montar a imagem Docker no CI e checar `/api/saude` no container.
+- [ ] Dependabot para Python e Actions.
+- [ ] Emblemas das ligas no `LICENSES-ASSETS.md`.
+- [ ] Dependem do Erick: ligar `RPG_CSP_BLOQUEAR=1` depois de olhar os relatórios, cartão à vista no sandbox do Mercado Pago, tirar `docs/marketing/` do git e fontes no próprio servidor (licença OFL).
+
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
 - [x] Fase C1: Bestiário — PR #78:
   - catálogo das 32 criaturas que já existiam, com os mesmos números do combate, em `app/bestiario.py`. São os 9 chefes de contrato, os 14 chefes das 3 sagas, os 6 das campanhas em grupo, os 2 das missões iniciais e o Boneco de Aferição;

@@ -18,7 +18,7 @@ Além das sagas solo, há missões curtas da Guilda, campanhas em grupo, duelos,
 | `app/admin*.py` | O painel `/admin` (`docs/admin.md`) |
 | `static/` | O front (HTML, CSS e JS sem build); `static/mesa/` é a mesa 3D com o three.js vendorizado |
 | `tests/` e `tests/js/` | Testes em Python (pytest) e em JS (`node --test`) |
-| `docs/` | Regras, decisões e planos; `docs/arquitetura.md` mostra o caminho de um turno; `docs/historico/` guarda relatórios antigos |
+| `docs/` | Regras, decisões e planos; `docs/arquitetura.md` mostra o caminho de um turno; `docs/producao.md` é o guia de deploy, backup e volta atrás; `docs/historico/` guarda relatórios antigos |
 
 ## O que o jogo faz
 
