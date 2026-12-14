@@ -675,16 +675,6 @@
     caixa.hidden = false;
   }
 
-  // Liga Ranqueada: o que o duelo ranqueado deu (o servidor decide; aqui só a frase).
-  function textoLiga(l) {
-    if (!l.valeu) return l.motivo || "";
-    const n = Math.abs(l.fragmentos);
-    let frase = l.fragmentos > 0 ? "+1 Fragmento." : l.fragmentos < 0 ? "−" + n + " Fragmento." : "Nenhum Fragmento perdido.";
-    if (l.escudo === "usou" || l.escudo === "usou_e_ganhou") frase = "Seu escudo segurou o Fragmento.";
-    if (l.depois !== l.antes) frase += " Agora você está em " + l.depois + ".";
-    return frase;
-  }
-
   function renderizarFimDuelo(d) {
     const fim = $("#duelo-fim");
     fim.hidden = d.estado !== "encerrado";
@@ -693,7 +683,7 @@
     let texto = "Duelo encerrado" + como + ".";
     if (d.voceVenceu) texto = "Vitória" + como + "!" + (d.tipo === "ranqueado" && !d.liga ? " A vitória já conta no ranking de Duelos." : "");
     else if (d.vencedor) texto = "Derrota" + como + ". " + d.vencedor + " venceu desta vez.";
-    if (d.liga) texto += " " + textoLiga(d.liga);
+    if (d.liga) texto += " " + d.liga.texto;
     $("#duelo-fim-texto").textContent = texto;
     fim.dataset.status = d.voceVenceu ? "bom" : d.vencedor ? "ruim" : "neutro";
   }
