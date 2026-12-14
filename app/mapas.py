@@ -45,6 +45,8 @@ _ESTADO_ATO = {"concluido": "concluido", "disponivel": "disponivel", "travado": 
 
 @lru_cache(maxsize=None)
 def _dados(nome: str) -> dict | None:
+    if nome.startswith("missao-grupo-"):  # campanhas em grupo: mapa simples montado dos marcos (como a rotina)
+        return _mapa_do_grupo(nome[len("missao-"):])
     if nome.startswith("missao-rotina-"):  # contratos de rotina: o mapa é montado pelo servidor (app/rotina.py)
         from app.rotina import mapa as mapa_da_rotina
 
@@ -61,7 +63,34 @@ def _dados_da_saga(saga_id: str) -> dict | None:
 def _roteiro(roteiro_id: str):
     from app.rotina import ROTINAS
 
-    return CATALOG.get(roteiro_id) or ATOS.get(roteiro_id) or ROTINAS.get(roteiro_id)
+    return CATALOG.get(roteiro_id) or ATOS.get(roteiro_id) or ROTINAS.get(roteiro_id) or _roteiro_do_grupo(roteiro_id)
+
+
+def _roteiro_do_grupo(roteiro_id: str):
+    """O roteiro de uma noite de campanha em grupo (cada noite é um roteiro com marcos)."""
+    if not roteiro_id.startswith("grupo-"):
+        return None
+    from app.grupo_historias import HISTORIAS
+
+    return next((ato.script for h in HISTORIAS.values() for ato in h.atos if ato.script.id == roteiro_id), None)
+
+
+def _mapa_do_grupo(roteiro_id: str) -> dict | None:
+    """Mapa da noite em grupo no formato de data/mapas/missao-*.json (pedido da Sasa, 13/12: a campanha no padrão
+    da missão). Sem arte própria: a partida e os marcos em diagonal, com o objetivo neutro de cada um."""
+    script = _roteiro_do_grupo(roteiro_id)
+    if script is None or not script.markers:
+        return None
+    n = len(script.markers)
+    pontos = [(220 + round(i * 680 / max(1, n - 1)), 470 - round(i * 300 / max(1, n - 1))) for i in range(n)]
+    return {
+        "id": f"missao-{roteiro_id}", "roteiroId": roteiro_id, "lugar": script.place,
+        "coord": {"largura": 1000, "altura": 700},
+        "entrada": {"id": "entrada", "titulo": "Chegada do grupo", "subtitulo": script.place, "x": 100, "y": 600},
+        "objetivos": [{"marco": m[0], "subtitulo": script.place, "x": x, "y": y,
+                       "pendente": OBJETIVOS_SEM_MAPA.get((roteiro_id, m[0]), "")}
+                      for m, (x, y) in zip(script.markers, pontos)],
+    }
 
 
 def _marcos(roteiro_id: str) -> list[tuple[str, str]]:
