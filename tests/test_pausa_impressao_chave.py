@@ -27,7 +27,7 @@ SLOT = "gemini:gemma-4-31b-it"
 
 def _settings(tmp_path, chave, **extra):
     return Settings(database_path=str(tmp_path / "rpg.sqlite"), gemini_api_key=chave,
-                    narrador_provedores=f"{SLOT},gemini:gemini-3.5-flash-lite", **extra)
+                    narrador_provedores=f"{SLOT},gemini:gemini-3.5-flash-lite", semente_segredo="teste", **extra)
 
 
 def _subir(tmp_path, chave):
