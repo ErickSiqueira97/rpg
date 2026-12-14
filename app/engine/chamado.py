@@ -22,6 +22,8 @@ from __future__ import annotations
 import hashlib
 import time
 
+from app.engine.tipos import como_dict
+
 OBJETIVOS = {
     "vencer": "Vença um inimigo",
     "vencer_ileso": "Vença um inimigo sem perder PV na luta",
@@ -73,7 +75,7 @@ def sortear(dia: str, semente: str) -> list[str]:
 def _registro(sheet: dict, now: int | None = None) -> dict:
     """O dia em curso em sheet["chamadoDia"]; vira o dia (e cobra a Exaustão do Sistema) quando muda."""
     dia = hoje(now)
-    atual = sheet.get("chamadoDia") if isinstance(sheet.get("chamadoDia"), dict) else {}
+    atual = como_dict(sheet.get("chamadoDia"))
     if atual.get("dia") == dia:
         if "objetivos" not in atual:
             atual["legado"] = True  # ficha de antes do deploy: o dia em curso segue o Chamado antigo

@@ -294,7 +294,7 @@ def fight(left: dict, right: dict, seed: str, difficulty: str = "padrao") -> dic
         f"{right['nome']}: 🎲 {init_right_roll} + {right['iniciativa']} = {init_right}."
     )
     rounds = 0
-    last_defense_round = {id(left): None, id(right): None}
+    last_defense_round: dict[int, int | None] = {id(left): None, id(right): None}
     while left["vida"] > 0 and right["vida"] > 0 and rounds < 40:
         rounds += 1
         lines.extend(["", f"── Rodada {rounds} ──"])

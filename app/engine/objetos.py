@@ -14,6 +14,8 @@ from __future__ import annotations
 import re
 import unicodedata
 
+from app.engine.tipos import como_dict, como_lista
+
 PEGAR = r"\b(pego|pegar|apanho|apanhar|recolho|recolher|levanto|agarro|agarrar|recebo|receber|aceito|carrego|carregar|levo|levar|guardo|guardar)\b"
 LARGAR = r"\b(deixo|deixar|largo|largar|solto|soltar|abandono|abandonar|coloco|colocar|ponho|pouso|escondo|esconder|entrego|entregar)\b"
 FALAR = r"\b(falo com|falar com|converso com|conversar com|pergunto (a|ao|para)|digo (a|ao|para)|chamo|grito para|sussurro para|peco (a|ao)|conto (a|ao|para))\s+"
@@ -30,7 +32,7 @@ def mesmo_local(a: object, b: object) -> bool:
 
 
 def objetos(world: dict) -> list[dict]:
-    lista = world.get("objetos") if isinstance(world.get("objetos"), list) else []
+    lista = como_lista(world.get("objetos"))
     return [item for item in lista if isinstance(item, dict) and item.get("id")]
 
 
@@ -102,7 +104,7 @@ def npcs_presentes(world: dict) -> list[str]:
     NPC conhecido conta pelo local dele; NPC com segredo conta pelo nome público quando está em cena."""
     nomes = [str(npc["nome"]) for npc in world.get("npcs") or []
              if isinstance(npc, dict) and npc.get("nome") and npc_na_cena(npc, world)]
-    segredos = world.get("segredos") if isinstance(world.get("segredos"), dict) else {}
+    segredos = como_dict(world.get("segredos"))
     for ator in segredos.get("atores") or []:
         if isinstance(ator, dict) and ator.get("nomePublico") and _ator_na_cena(ator, world):
             nomes.append(str(ator["nomePublico"]))

@@ -8,6 +8,7 @@ from collections import Counter
 
 from app.engine.math import modifier
 from app.engine.rng import roller
+from app.engine.tipos import pe_atual
 
 CRIMES: dict[str, Any] = {"furto": 1, "vandalismo": 1, "agressao": 1, "roubo": 2, "homicidio": 3}
 
@@ -332,18 +333,18 @@ def consumable_effect(world: dict, cura: tuple | None, colateral: str, seed: str
         world["elixir"] = "furia"
         lines.append("Elixir de Fúria ativo. Conta como fonte de dano extra.")
     elif colateral in {"limpa", "limpa_tudo"}:
-        from app.engine import condicoes as cond
+        from app.engine import condicoes
 
-        ruins = [c for c in cond.ativas(world) if c not in {"escondido", "invisivel", "inconsciente", "caido"}]
+        ruins = [c for c in condicoes.ativas(world) if c not in {"escondido", "invisivel", "inconsciente", "caido"}]
         for c in ruins[: 1 if colateral == "limpa" else None]:
-            cond.remover(world, c)
-        lines.append("Condição removida: " + ", ".join(cond.nome(c) for c in ruins[: 1 if colateral == "limpa" else None]) + "."
+            condicoes.remover(world, c)
+        lines.append("Condição removida: " + ", ".join(condicoes.nome(c) for c in ruins[: 1 if colateral == "limpa" else None]) + "."
                      if ruins else "Nenhuma condição para tirar.")
     elif colateral == "pe":
         rng = roller(seed + "|pe")
         ganho = rng.randint(1, 4) + 2
         pe_max = int(world.get("peMax") or world.get("energiaMax") or 0)
-        novo = min(pe_max, int(world.get("pe") if world.get("pe") is not None else world.get("energia") or 0) + ganho)
+        novo = min(pe_max, pe_atual(world) + ganho)
         world["pe"] = novo
         world["energia"] = novo
         lines.append(f"Recupera {ganho} PE. PE {novo}/{pe_max}.")

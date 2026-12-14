@@ -14,6 +14,7 @@ import unicodedata
 
 from app.engine import condicoes as cond
 from app.engine import usos
+from app.engine.tipos import pe_atual
 
 FONTES: dict[str, dict] = {
     "folego": {
@@ -311,7 +312,7 @@ def invocar_eco(world: dict, sheet: dict, nome_eco: str = "") -> tuple[list[str]
     """(linhas, custo em PE). Custo 0 quando recusado."""
     if not tem(sheet, "invocacao"):
         return ["Você não sabe chamar ecos."], 0
-    pe = int(world.get("pe") if world.get("pe") is not None else world.get("energia") or 0)
+    pe = pe_atual(world)
     if pe < CUSTO_ECO_PE:
         return [f"PE insuficiente para o eco ({pe}/{CUSTO_ECO_PE})."], 0
     if not usos.gastar(world, sheet, "fonte:invocacao", 1, "missao"):
@@ -339,8 +340,9 @@ def dom_ativo(world: dict, sheet: dict | None) -> dict | None:
 
 
 def escolher_forma(sheet: dict, folded: str) -> list[str]:
-    if forma_do_dom(sheet):
-        return [f"O Dom já tem forma: {forma_do_dom(sheet)['nome']}. Um fruto, uma forma."]
+    atual = forma_do_dom(sheet)
+    if atual:
+        return [f"O Dom já tem forma: {atual['nome']}. Um fruto, uma forma."]
     for fid, forma in FORMAS_DOM.items():
         if fid in folded:
             sheet["domForma"] = fid
