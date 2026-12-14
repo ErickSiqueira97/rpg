@@ -208,5 +208,7 @@ def test_loja_tem_a_aba_diamantes_com_pix():
     html = Path("static/index.html").read_text(encoding="utf-8")
     js = Path("static/diamantes.js").read_text(encoding="utf-8")
     assert 'id="loja-tab-diamantes"' in html and 'id="loja-diamantes"' in html
-    assert html.index("static/diamantes.js") < html.index("static/app.js")
+    # A compra só baixa quando a aba Diamantes abre (a primeira tela fica mais leve): o app.js carrega o diamantes.js.
+    app = Path("static/app.js").read_text(encoding="utf-8")
+    assert "static/diamantes.js" not in html and '"/static/diamantes.js?v=' in app
     assert '"/api/diamantes/pedidos"' in js and "copiaECola" in js and "innerHTML" not in js
