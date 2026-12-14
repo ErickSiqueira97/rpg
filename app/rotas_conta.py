@@ -12,13 +12,16 @@ from fastapi import Request
 from fastapi.responses import JSONResponse, Response
 from app.admin import eh_admin, nome_reservado
 from app.presenca import onde_do_cliente
-from app.rotas_comum import RITMOS_MESA, TINTAS, _body, _credentials, _erro, _public_prefs, _public_user, _token, _user, validar_voz
+from app.rotas_comum import (
+    RITMOS_MESA, TINTAS, _apagar_cookie_sessao, _body, _credentials, _erro, _gravar_cookie_sessao, _public_prefs,
+    _public_user, _token, _token_do_cabecalho, _user, validar_voz,
+)
 
 
 def _rota_cadastro(app, c) -> None:
     settings, clock, cadastros, store = c.settings, c.clock, c.cadastros, c.store
     @app.post("/api/cadastro")
-    async def cadastro(request: Request):
+    async def cadastro(request: Request, response: Response):
         body = await _body(request)
         username, password, error = _credentials(body)
         if error:
@@ -35,13 +38,14 @@ def _rota_cadastro(app, c) -> None:
         except sqlite3.IntegrityError:
             return _erro(409, "usuario_existente", "Esse usuário já existe.")
         cadastros.criou(ip, agora)
+        _gravar_cookie_sessao(response, request, token, getattr(store, "session_ttl", None))
         return {"token": token, "jogador": _public_user(store, settings, user, clock())}
 
 
 def _rota_entrar(app, c) -> None:
     settings, clock, store, tentativas = c.settings, c.clock, c.store, c.tentativas
     @app.post("/api/entrar")
-    async def entrar(request: Request):
+    async def entrar(request: Request, response: Response):
         body = await _body(request)
         username, password, error = _credentials(body)
         if error:
@@ -56,6 +60,7 @@ def _rota_entrar(app, c) -> None:
             return _erro(401, "credenciais", "Usuário ou senha inválidos.")
         tentativas.limpar(username)
         user, token = found
+        _gravar_cookie_sessao(response, request, token, getattr(store, "session_ttl", None))
         return {"token": token, "jogador": _public_user(store, settings, user, clock())}
 
 
@@ -77,13 +82,27 @@ def _rota_csp_relatorio(app, c) -> None:
 def _rota_sair(app, c) -> None:
     store, presenca = c.store, c.presenca
     @app.post("/api/sair")
-    async def sair(request: Request):
+    async def sair(request: Request, response: Response):
         token = _token(request)
         if token:
             quem = store.user_by_token(token)
             if quem is not None:
                 presenca.sair(quem.id)  # sai de "jogando agora" na hora
             store.revoke_token(token)
+        _apagar_cookie_sessao(response)
+        return {"ok": True}
+
+
+def _rota_sessao_cookie(app, c) -> None:
+    store = c.store
+    @app.post("/api/sessao/cookie")
+    async def sessao_cookie(request: Request, response: Response):
+        """Troca única: o token antigo do localStorage vira o cookie HttpOnly, sem pedir login de novo."""
+        token = _token_do_cabecalho(request)
+        user = _user(request, store) if token else _erro(401, "auth", "Faça login.")
+        if isinstance(user, JSONResponse):
+            return user
+        _gravar_cookie_sessao(response, request, token, getattr(store, "session_ttl", None))
         return {"ok": True}
 
 
@@ -222,6 +241,7 @@ def instalar(app, c) -> None:
     _rota_entrar(app, c)
     _rota_csp_relatorio(app, c)
     _rota_sair(app, c)
+    _rota_sessao_cookie(app, c)
     _rota_sinal_presenca(app, c)
     _rota_sair_de_todas(app, c)
     _rota_eu(app, c)

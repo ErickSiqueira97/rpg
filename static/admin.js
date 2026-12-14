@@ -1,9 +1,9 @@
-// Painel /admin. Usa o mesmo token do jogo (localStorage "token").
+// Painel /admin. Usa a mesma sessão do jogo (cookie HttpOnly; o JS só vê a marca "sessao" no localStorage).
 // Todo texto vindo dos jogadores entra por textContent, nunca como HTML.
 (function () {
   "use strict";
   var token = "";
-  try { token = localStorage.getItem("token") || ""; } catch (e) { token = ""; }
+  try { token = localStorage.getItem("sessao") || localStorage.getItem("token") || ""; } catch (e) { token = ""; }
 
   var STATUS = [["novo", "Novo"], ["visto", "Visto"], ["resolvido", "Resolvido"]];
   var estado = { pagina: 1 };
@@ -11,7 +11,7 @@
 
   function api(caminho, opcoes) {
     opcoes = opcoes || {};
-    var headers = { Accept: "application/json", Authorization: "Bearer " + token };
+    var headers = { Accept: "application/json" };
     if (opcoes.body) headers["Content-Type"] = "application/json";
     return fetch(caminho, {
       method: opcoes.method || "GET",
@@ -776,6 +776,19 @@
     });
   });
 
+  // Token antigo do localStorage: troca uma vez pelo cookie HttpOnly (o mesmo que o jogo faz).
+  function migrarSessaoAntiga() {
+    var antigo = "";
+    try { antigo = localStorage.getItem("token") || ""; } catch (e) { antigo = ""; }
+    if (!antigo) return Promise.resolve();
+    return fetch("/api/sessao/cookie", { method: "POST", headers: { Authorization: "Bearer " + antigo } })
+      .then(function (r) {
+        if (r.ok || r.status === 401) localStorage.removeItem("token");
+        if (r.ok) localStorage.setItem("sessao", "1");
+      })
+      .catch(function () { /* sem rede: tenta de novo na próxima visita */ });
+  }
+
   if (!token) restrito();
-  else carregarContas();
+  else migrarSessaoAntiga().then(carregarContas);
 })();

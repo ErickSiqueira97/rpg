@@ -4,7 +4,9 @@ const lobbyEl = document.querySelector("#lobby");
 const jogoEl = document.querySelector("#jogo");
 const logEl = document.querySelector("#log");
 const fichaDialog = document.querySelector("#ficha-dialog");
-let token = localStorage.getItem("token") || "";
+// Sessão em cookie HttpOnly: o navegador manda o cookie sozinho e o JS nunca vê o token. Aqui fica só a
+// marca "há sessão" (localStorage "sessao"). O "token" antigo do localStorage é trocado pelo cookie uma vez.
+let token = localStorage.getItem("sessao") || (localStorage.getItem("token") ? "1" : "");
 let sagaId = "";
 let fichaAtual = null;
 let mundoAtual = null;
@@ -137,7 +139,6 @@ async function carregarBiblioteca() {
 
 async function api(path, options = {}) {
   const headers = Object.assign({ "Content-Type": "application/json" }, options.headers || {});
-  if (token) headers.Authorization = "Bearer " + token;
   const response = await fetch(path, Object.assign({}, options, { headers }));
   const type = response.headers.get("content-type") || "";
   if (type.includes("text/event-stream")) return response;
@@ -1145,8 +1146,8 @@ async function entrar(path) {
       senha: document.querySelector("#senha").value,
     }),
   });
-  token = data.token;
-  localStorage.setItem("token", token);
+  token = "1";
+  localStorage.setItem("sessao", "1");
   say("");
   await abrirJogo(data.jogador);
 }
@@ -1219,7 +1220,7 @@ document.querySelector("#sair").addEventListener("click", () => {
   token = "";
   sagaId = "";
   jogadorId = "";
-  localStorage.removeItem("token");
+  localStorage.removeItem("sessao");
   localStorage.removeItem("sagaId");
   jogoEl.hidden = true;
   lobbyEl.hidden = true;
@@ -1340,7 +1341,6 @@ function carregarVoz() {
   vozModulo = vozModulo || import("/static/voz.js?v=1").then(async (m) => {
     await m.iniciar({
       prefs: vozPrefs,
-      token: () => token,
       ehMecanica: (linha) => ehLinhaMecanica(linha) || LINHA_ZONA.test(linha),
       salvar: salvarPrefsVoz,
       aviso: say,
@@ -3787,7 +3787,7 @@ async function enviarRetrato(personagemId, escolha) {
     if (escolha.arquivo.size > 2 * 1024 * 1024) throw new Error("Imagem grande demais (máximo 2 MB).");
     const response = await fetch("/api/personagens/" + personagemId + "/retrato", {
       method: "POST",
-      headers: { "Content-Type": escolha.arquivo.type || "application/octet-stream", Authorization: "Bearer " + token },
+      headers: { "Content-Type": escolha.arquivo.type || "application/octet-stream" },
       body: escolha.arquivo,
     });
     const data = await response.json().catch(() => ({}));
@@ -6994,10 +6994,19 @@ async function abandonarMissao() {
   }
 }
 
+// Troca única do token antigo do localStorage pelo cookie HttpOnly: quem já estava logado continua logado.
+async function migrarSessaoAntiga() {
+  const antigo = localStorage.getItem("token");
+  if (!antigo) return;
+  const resposta = await fetch("/api/sessao/cookie", { method: "POST", headers: { Authorization: "Bearer " + antigo } });
+  if (resposta.ok || resposta.status === 401) localStorage.removeItem("token");
+  if (resposta.ok) localStorage.setItem("sessao", "1");
+}
+
 if (token) {
-  abrirJogo().catch(() => {
+  migrarSessaoAntiga().catch(() => {}).then(() => abrirJogo()).catch(() => {
     token = "";
-    localStorage.removeItem("token");
+    localStorage.removeItem("sessao");
     say("Entre de novo.");
   });
 }
@@ -7039,7 +7048,7 @@ if (token) {
     ultimoEnvio = Date.now();
     fetch("/api/presenca", {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(onde),
       keepalive: true,
     }).catch(() => {});

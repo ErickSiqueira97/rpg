@@ -36,6 +36,7 @@ async def test_sem_login_401_e_jogador_comum_403(tmp_path):
     async with client:
         lia = await _entrar(client, "lia")
         await _relatar(client, lia, "bug", "O botão some.")
+        client.cookies.clear()  # sem login: o cookie HttpOnly da sessão também sai
         assert (await client.get("/api/admin/relatos")).status_code == 401
         negado = await client.get("/api/admin/relatos", headers=lia)
         assert negado.status_code == 403

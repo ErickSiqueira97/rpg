@@ -554,10 +554,9 @@ function avisoSemVoz() {
 
 // Pede o áudio de uma frase ao servidor (com o login da conta) e devolve uma URL blob: para o <audio>.
 async function buscarAudio(fala) {
-  const token = opcoesApp.token ? opcoesApp.token() : "";
   const resposta = await fetch("/api/voz/falar", {
     method: "POST",
-    headers: Object.assign({ "Content-Type": "application/json" }, token ? { Authorization: "Bearer " + token } : {}),
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ motor: fala.motor, voz: fala.vozId, texto: fala.text, velocidade: fala.rate, tom: fala.pitch }),
   });
   if (!resposta.ok) {
@@ -573,8 +572,7 @@ async function buscarAudio(fala) {
 async function carregarMotores() {
   if (motoresServidor) return motoresServidor;
   try {
-    const token = opcoesApp.token ? opcoesApp.token() : "";
-    const resposta = await fetch("/api/voz/motores", { headers: token ? { Authorization: "Bearer " + token } : {} });
+    const resposta = await fetch("/api/voz/motores");
     motoresServidor = resposta.ok ? (await resposta.json()).motores || [] : [];
   } catch (erro) {
     motoresServidor = [];
