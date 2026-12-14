@@ -367,6 +367,12 @@ class RankingService:
             return {"partidas": [], "liga": None}
         return {"partidas": partidas, "liga": self._liga_do(user.id)}
 
+    def pos_partida_visto(self, user, corpo) -> dict:
+        """Marca como vistas as partidas que a tela mostrou ({"ids": [...]}; sem lista, todas)."""
+        ids = corpo.get("ids") if isinstance(corpo, dict) else None
+        lista = [i for i in ids if isinstance(i, int)] if isinstance(ids, list) else None
+        return {"vistas": self.liga.marcar_vistas(user.id, lista)}
+
     def _rival(self, user_id: str) -> dict | None:
         """Quem está logo acima na Liga e quantos Fragmentos faltam para passar (empate fica com quem chegou antes: +1)."""
         todas = self._linhas_liga()
@@ -525,6 +531,19 @@ async def _foto_do_pedido(request: Request, database_path: str, read_body) -> tu
     return {"tipo": "galeria", "id": galeria}, None
 
 
+def _rotas_pos_partida(app, servico: RankingService, run, read_body) -> None:
+    """Pós-partida da liga (Fase 2): ler as partidas não vistas e marcar as que a tela mostrou."""
+
+    @app.get("/api/rankings/pos-partida")
+    async def rankings_pos_partida(request: Request):
+        return await run(request, servico.pos_partida)
+
+    @app.post("/api/rankings/pos-partida/visto")
+    async def rankings_pos_partida_visto(request: Request):
+        corpo = await read_body(request)
+        return await run(request, lambda user: servico.pos_partida_visto(user, corpo))
+
+
 def instalar_rotas(app, servico: RankingService, *, authenticate, error, read_body) -> None:
     async def run(request: Request, fn):
         user = authenticate(request, servico.store)
@@ -548,16 +567,7 @@ def instalar_rotas(app, servico: RankingService, *, authenticate, error, read_bo
     async def rankings_eu(request: Request):
         return await run(request, servico.eu)
 
-    @app.get("/api/rankings/pos-partida")
-    async def rankings_pos_partida(request: Request):
-        return await run(request, servico.pos_partida)
-
-    @app.post("/api/rankings/pos-partida/visto")
-    async def rankings_pos_partida_visto(request: Request):
-        corpo = await read_body(request)
-        ids = corpo.get("ids") if isinstance(corpo, dict) else None
-        return await run(request, lambda user: {"vistas": servico.liga.marcar_vistas(
-            user.id, [i for i in ids if isinstance(i, int)] if isinstance(ids, list) else None)})
+    _rotas_pos_partida(app, servico, run, read_body)
 
     @app.get("/api/rankings/vitrine")
     async def rankings_vitrine(request: Request):
