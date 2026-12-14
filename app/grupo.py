@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import json
 import secrets
+import time
 import uuid
 
 from fastapi import Request
@@ -36,7 +37,9 @@ from app.engine.world import apply_satchel
 from app.grupo_historias import CampanhaGrupo, historia_por_id, historias_publicas
 from app.items import item_por_id
 from app.limite_ia import limite_do_jogador, mensagem_limite
-from app.llm import USO_DO_TURNO, NarratorUnavailable, log_narrator_failure, player_failure_text, resumo_da_ia
+from app.gate import GateFull, GateTimeout
+from app.llm import (USO_DO_TURNO, NarratorUnavailable, log_narrator_failure, mensagem_ocupado, player_failure_text,
+                     resumo_da_ia)
 from app.mesa_cosmeticos import equipada as mesa_equipada
 from app.plans import daily_limit, day_key, effective_plan, llm_route
 from app.story import (apply_engine_updates, apply_patch, format_sheet, format_world, moralizes, parse_narration,
@@ -880,6 +883,11 @@ class GrupoService:
             rolagens, travados = [], []
             mundo_antes = json.loads(json.dumps(mundo))
             resolvidos_rodada: list[dict] = []
+            # Orçamento da rodada esperando a IA, como no solo (NARRADOR_ORCAMENTO_SEGUNDOS): os árbitros dividem
+            # um prazo e a narração tem outro. Estourou ou todos os provedores falharam: o motor resolve e a cena
+            # sai pela narração de reserva, em vez de a rodada inteira cair com "tente de novo".
+            orcamento = max(1.0, float(self.settings.narrador_orcamento_segundos))
+            prazo = time.monotonic() + orcamento
             async with self.narrator.gate:
                 for i, acao in enumerate(por_assento):
                     uid = acao["user_id"]
@@ -895,7 +903,7 @@ class GrupoService:
                         {"role": "system", "content": _prompt_arbitro()},
                         {"role": "user", "content": format_sheet(ficha) + "\n\n" + format_world(visao) + "\n\nAÇÃO\n" + acao["texto"]},
                     ]
-                    bruto, *_ = await self.narrator._gather(rota, arbitro, expect="json", temperature=0.2)
+                    bruto = await self._intencao(rota, arbitro, acao["texto"], prazo)
                     resolvido = resolve_action(character=ficha, world=visao, action=acao["texto"], intent=parse_intent(bruto),
                                                seed=f"{grupo_id}|{rodada}|{uid}", mode="missao", profile="normal",
                                                abertura=False, now=now)
@@ -943,10 +951,20 @@ class GrupoService:
                 ]
                 # Uma chamada de narração por rodada; o uso dela diz quem narrou (provedor, modelo, fallback).
                 uso_token = USO_DO_TURNO.set([])
+                reserva = False
                 try:
-                    bruto, modelo_ia, *_ = await self.narrator._gather(rota, narracao, expect="prose")
-                    dados["ia"] = {**resumo_da_ia(USO_DO_TURNO.get(), modelo_ia, rota), "rodada": rodada}
-                    usou_ia = any(e.get("motivo") == "ok" for e in (USO_DO_TURNO.get() or []))
+                    try:
+                        bruto, modelo_ia, *_ = await self.narrator._gather(
+                            rota, narracao, expect="prose", prazo=time.monotonic() + orcamento,
+                            max_tokens=_teto_narracao(self.settings))
+                    except NarratorUnavailable as exc:
+                        if abertura or not travados:
+                            raise
+                        # Os dados já rolaram: a rodada fecha com o que o motor resolveu (como no solo).
+                        log_narrator_failure(exc, self.settings.secrets)
+                        bruto, modelo_ia, reserva = _narracao_de_reserva(travados, resolvidos_rodada, mundo_antes), "", True
+                    dados["ia"] = {**resumo_da_ia(USO_DO_TURNO.get(), modelo_ia, rota, reserva=reserva), "rodada": rodada}
+                    usou_ia = not reserva and any(e.get("motivo") == "ok" for e in (USO_DO_TURNO.get() or []))
                 finally:
                     USO_DO_TURNO.reset(uso_token)
             parsed = parse_narration(bruto)
@@ -1043,6 +1061,9 @@ class GrupoService:
         except NarratorUnavailable as exc:
             log_narrator_failure(exc, self.settings.secrets)
             raise GrupoErro(503, "narrador", player_failure_text(exc, self.settings)) from exc
+        except (GateFull, GateTimeout) as exc:
+            # Todas as vagas do narrador ocupadas (LLM_MAX_CONCURRENCY): o mesmo aviso do solo, não um erro 500.
+            raise GrupoErro(429, "ocupado", mensagem_ocupado(self.settings.queue_wait_seconds)) from exc
         finally:
             self._ocupado.discard(grupo_id)
             if not salvo:
@@ -1051,6 +1072,19 @@ class GrupoService:
                 with self.store._lock, self.db:
                     self.db.execute("UPDATE grupo_acoes SET pronto = 0, turno_dia = '' WHERE grupo_id = ? AND round = ?", (grupo_id, rodada))
         return resultado
+
+    async def _intencao(self, rota: str, arbitro: list[dict], texto: str, prazo: float) -> str:
+        """Intenção do árbitro para a ação de um herói. JSON fora do formato vai ao próximo provedor; se nenhum
+        responder (cota, prazo), a intenção sai do próprio texto (intencao_de_reserva), como no solo."""
+        from app.narrator import _intencao_valida, intencao_de_reserva
+
+        try:
+            bruto, *_ = await self.narrator._gather(rota, arbitro, expect="json", temperature=0.2, prazo=prazo,
+                                                    validar=_intencao_valida)
+        except NarratorUnavailable as exc:
+            log_narrator_failure(exc, self.settings.secrets)
+            return intencao_de_reserva(texto)
+        return bruto if _intencao_valida(bruto) else intencao_de_reserva(texto)
 
     def _narracoes_do_ato(self, grupo_id: str, rodada_inicio: int) -> list[str]:
         """Textos do mestre já gravados neste ato (a abertura primeiro), para não repetir parágrafos."""
@@ -1607,6 +1641,20 @@ def _sem_repeticao(texto: str, anteriores: list[str]) -> str:
     return "\n".join(novos).strip()
 
 
+def _narracao_de_reserva(travados: list[tuple[str, str, str]], resolvidos: list[dict], antes: dict) -> str:
+    """Nenhum provedor narrou a rodada: uma frase por herói com o que o motor resolveu (acerto, dano, teste),
+    no formato do narrador (<narrativa>), sem estado novo. A rodada segue em vez de cair."""
+    from app.memory import narrativa_de_reserva
+
+    linhas = []
+    for (nome, texto, _trava), resolvido in zip(travados, resolvidos):
+        quem = nome.split(" (na frente")[0]
+        frase = narrativa_de_reserva(resolvido, antes, texto).strip()
+        linhas.append(f"{quem}: {frase}" if frase else "")
+    corpo = "\n\n".join(linha for linha in linhas if linha) or _cena_de_reserva(travados)
+    return f"<narrativa>\n{corpo}\n\nO que o grupo faz agora?\n</narrativa>"
+
+
 def _cena_de_reserva(travados: list[tuple[str, str, str]]) -> str:
     """Quando a narração só recontou a abertura: uma cena curta com o que o motor resolveu, sem nova chamada."""
     if not travados:
@@ -1786,3 +1834,9 @@ def instalar_rota_ranqueado(app, servico: GrupoService, *, authenticate, error, 
             return servico.ranqueado(user, grupo_id, bool(body.get("ligado")))
         except GrupoErro as exc:
             return error(exc.status, exc.codigo, exc.mensagem)
+
+
+def _teto_narracao(settings) -> int:
+    from app.narrator import teto_narracao
+
+    return teto_narracao(settings)
