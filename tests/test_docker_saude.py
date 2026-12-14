@@ -40,7 +40,10 @@ def test_entrada_acerta_o_dono_do_banco_e_tira_o_root():
     for arquivo in ('"$banco"', '"$banco-wal"', '"$banco-shm"'):
         assert arquivo in entrada
     assert 'chown rpg:rpg "$pasta"' in entrada
-    assert "chown -R" not in entrada  # só o banco: o código continua do root, só leitura para o app
+    # Só o banco e as pastas de dados dele: o código continua do root, só leitura para o app.
+    recursivos = [linha.strip() for linha in entrada.splitlines() if "chown -R" in linha]
+    assert recursivos == ['if [ -d "$dados" ]; then chown -R rpg:rpg "$dados"; fi']
+    assert 'for dados in "$pasta/retratos" "$pasta/vozes"; do' in entrada
     assert 'exec setpriv --reuid=rpg --regid=rpg --init-groups "$@"' in entrada
     assert Path("deploy/entrada.sh").stat().st_mode & 0o111
 
