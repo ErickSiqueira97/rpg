@@ -635,8 +635,11 @@ def _acao_principal(c, crime_lines: list[str]) -> dict:
         return _short_rest(c.character, world, c.sheet, c.mode, folded)
     if intent.get("intencao") in {"descansar_longo", "descanso_longo"} or "descanso longo" in folded:
         return _long_rest(c.character, world, c.sheet, c.mode, c.now)
+    from app.engine.acao_fontes import _sem_nomes_da_cena
+
+    # O nome de quem está na cena não pede forma: "ataco o Guerreiro do Despertar" é ataque (Sasa, 13/12).
     if intent.get("intencao") in {"ativar_transformacao", "transformar"} or re.search(
-        r"\b(transform\w*|despertar|entro na forma|ativar forma)\b", folded
+        r"\b(transform\w*|despertar|entro na forma|ativar forma)\b", _sem_nomes_da_cena(world, folded)
     ):
         return _transformar(c)
     if intent.get("tipo") == "tecnica" or intent.get("intencao") == "tecnica":
