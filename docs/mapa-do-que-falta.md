@@ -214,6 +214,13 @@ Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de re
 ### 5q. Pedidos do Erick (13/12): mesas em grupo
 - [x] Aviso de convite para a mesa: o amigo convidado vê um aviso pequeno em qualquer tela do jogo (checa a cada 10 s) com Aceitar, Recusar e "Agora não (5 min)". "Agora não" conta como recusa e ninguém convida a pessoa por 5 min ("não quer jogar agora"); "Recusar" segura o mesmo anfitrião por 5 min ("pode ser convidado daqui a um tempo"). No saguão, quem ainda não abriu o convite aparece como "Convite pendente", com "Convidar de novo" (1 vez por minuto). O desenho do aviso (`convite-mesa-aviso.js` e `convite-mesa.css`) só baixa quando chega o primeiro convite, para a primeira tela ficar abaixo do teto de 275 KB — PR #193.
 
+### 5r. Pedido da Sasa (13/12): todos os modos no padrão da missão
+- [x] Voz do narrador na campanha em grupo e no duelo — PR #197.
+- [x] Fase 1: narrador da campanha como o da missão. Árbitro com validação e prazo; sem IA (cota, prazo, JSON ruim), a intenção sai do texto e a cena sai pela narração de reserva, sem perder a rodada; vagas ocupadas dão o aviso de "ocupado" — PR #198.
+- [x] Dados da campanha como os da missão: botão de lançar no seu dado, o dado dentro da crônica e a cena depois dos dados — PR #197.
+- [x] Ficha, inventário, mapa e faixa de ideias na campanha em grupo — PR #199.
+- [ ] Cabeçalho da cena, painel lateral (NPCs, diário de pistas) e cartão de fim na campanha em grupo.
+
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
 - [x] Fase C1: Bestiário — PR #78:
   - catálogo das 32 criaturas que já existiam, com os mesmos números do combate, em `app/bestiario.py`. São os 9 chefes de contrato, os 14 chefes das 3 sagas, os 6 das campanhas em grupo, os 2 das missões iniciais e o Boneco de Aferição;
