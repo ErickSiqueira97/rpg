@@ -252,16 +252,28 @@ def _fonte_fim(world: dict, sheet: dict, folded: str):
     return None
 
 
+def _sem_nomes_da_cena(world: dict, folded: str) -> str:
+    nomes = [str(x.get("nome") or "") for x in [*(world.get("inimigos") or []), *(world.get("npcs") or [])] if isinstance(x, dict)]
+    palavras = {w for nome in nomes for w in re.findall(r"\w+", _fold(nome)) if len(w) >= 4}
+    if not palavras:
+        return folded
+    return re.sub(r"\b(" + "|".join(sorted(map(re.escape, palavras), key=len, reverse=True)) + r")\b", " ", folded)
+
+
 def _source_action(character, world: dict, sheet: dict, folded: str, action: str, seed: str = "", mode: str = "missao", profile: str = "normal") -> list[str] | None:
     """Ações das fontes de poder (app/engine/fontes.py). None = a ação não é de fonte.
 
     Cada etapa devolve ``_SEGUE`` quando a ação não é dela; a primeira que responde encerra (N2: era uma função só, de complexidade 33).
     """
+    # Nomes de quem está na cena (inimigos, o oponente do duelo, NPCs) não disparam as fontes de uma palavra só:
+    # "ataco o Guerreiro do Despertar" não é "desperto" (relato da Sasa na ranqueada, 13/12). Itens continuam
+    # lendo o texto inteiro ("viro o capataz" com a Máscara de Cera).
+    sem_nomes = _sem_nomes_da_cena(world, folded)
     etapas = (
         lambda: _fonte_viagem(character, world, sheet, folded, seed),
-        lambda: _fonte_forma(world, sheet, folded),
+        lambda: _fonte_forma(world, sheet, sem_nomes),
         lambda: _fonte_ambicao(character, world, sheet, folded, seed, mode, profile),
-        lambda: _fonte_despertar_liberar_territorio(world, sheet, folded),
+        lambda: _fonte_despertar_liberar_territorio(world, sheet, sem_nomes),
         lambda: _fonte_poco(character, world, sheet, folded, seed, mode, profile),
         lambda: _fonte_sombras(character, world, sheet, folded, seed, mode, profile),
         lambda: _fonte_eco(character, world, sheet, folded),
