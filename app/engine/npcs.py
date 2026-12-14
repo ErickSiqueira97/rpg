@@ -1024,7 +1024,8 @@ def mundo_publico(world: dict | None) -> dict | None:
     from app.desfecho import publico as desfecho_publico
 
     # Os campos internos do desfecho ficam no servidor; a tela recebe só "decisaoFinal" (quando há).
-    for interno in ("fase", "turnosDesfecho", "faltaParaEncerrar"):
+    for interno in ("fase", "turnosDesfecho", "faltaParaEncerrar", "fimLiberado", "turnosSemMarco", "recusasEncerramento",
+                    "decisoesAntesDaHora"):
         publico.pop(interno, None)
     # Pontos de interesse (app/pontos.py): a tela recebe só rótulos e contagem; nada de entrega nem segredo.
     for interno in ("pontos", "turnosSemProgresso", "turnosDesdeRumo"):
