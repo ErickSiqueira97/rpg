@@ -149,6 +149,33 @@ function abrirMapa() {
   });
 }
 
+// Diário, como o da missão: quem você conhece (e quem está na cena agora) e as pistas achadas pela mesa.
+function abrirDiario() {
+  const atual = mesa();
+  const mundo = (atual && atual.meuMundo) || {};
+  let dialogo = $("#grupo-diario");
+  if (!dialogo) {
+    dialogo = el("dialog", { id: "grupo-diario", className: "sheet-drawer gravura" });
+    dialogo.setAttribute("aria-labelledby", "grupo-diario-titulo");
+    const fechar = el("button", { type: "button", className: "fechar-x", textContent: "×" });
+    fechar.setAttribute("aria-label", "Fechar diário");
+    fechar.addEventListener("click", () => dialogo.close());
+    dialogo.append(el("header", { className: "sheet-drawer-header" }, [el("h2", { id: "grupo-diario-titulo", textContent: "Diário" }), fechar]),
+      el("div", { id: "grupo-diario-corpo", style: "padding: 0 1rem 1rem" }));
+    document.body.append(dialogo);
+  }
+  const npcs = (mundo.npcs || []).filter((n) => n && n.nome);
+  const pistas = window.rpgPontos ? window.rpgPontos.pistasDoDiario(mundo, true).visiveis : (mundo.pistas || []).map(String);
+  const lista = (itens, vazio) => (itens.length ? el("ul", {}, itens.map((t) => el("li", { textContent: t }))) : el("p", { className: "muted", textContent: vazio }));
+  $("#grupo-diario-corpo").replaceChildren(
+    el("h3", { className: "inv-bloco-titulo", textContent: "Pessoas" }),
+    lista(npcs.map((n) => n.nome + (n.papel ? " · " + n.papel : "") + (n.presente === false ? "" : " · na cena")), "Ninguém conhecido ainda."),
+    el("h3", { className: "inv-bloco-titulo", textContent: "Pistas achadas" }),
+    lista(pistas, "Nenhuma pista ainda. Observar, perguntar e investigar revelam pistas."),
+  );
+  dialogo.showModal();
+}
+
 let ligado = false;
 export function ligar(opcoes) {
   mesa = opcoes.mesa;
@@ -158,6 +185,7 @@ export function ligar(opcoes) {
   $("#grupo-abrir-ficha").addEventListener("click", abrirFicha);
   $("#grupo-abrir-mochila").addEventListener("click", abrirMochila);
   $("#grupo-abrir-mapa").addEventListener("click", abrirMapa);
+  $("#grupo-abrir-diario").addEventListener("click", abrirDiario);
 }
 
 export function atualizar(d) {
