@@ -50,6 +50,15 @@ def test_o_ci_roda_o_balanceamento():
     assert "python scripts/balanceamento.py" in ci
 
 
+def test_o_ci_barra_cobertura_abaixo_de_90():
+    """Plano de 14/12, Fase A: o passo falha sozinho (sem pipe, que esconderia o código de saída)."""
+    ci = (RAIZ / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    passo = ci.split("- name: portão de cobertura (90%)", 1)[1].split("\n\n", 1)[0]
+    assert "if: matrix.python == '3.12'" in passo
+    assert "run: coverage report --fail-under=90 --format=total" in passo and "|" not in passo.split("run:", 1)[1]
+    assert "--cov=app" in ci
+
+
 def test_o_ci_roda_os_testes_de_tela():
     """Fase 4 (S): o job do Playwright sobe o servidor em modo falso e roda scripts/ux/checar-ci.mjs."""
     ci = (RAIZ / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
