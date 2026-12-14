@@ -35,6 +35,10 @@ jobs:
           echo "## Cobertura de app/" >> "$GITHUB_STEP_SUMMARY"
           coverage report --format=markdown --sort=cover >> "$GITHUB_STEP_SUMMARY"
           coverage report | tail -1
+      # Plano de 14/12, Fase A: a cobertura de app/ não pode cair abaixo de 90% (estava em 92%).
+      - name: portão de cobertura (90%)
+        if: matrix.python == '3.12'
+        run: coverage report --fail-under=90 --format=total
 
   js:
     name: testes js
