@@ -177,7 +177,7 @@ O arquivo `deploy/litellm.proxy.example.yaml` repete o mesmo desenho para quem q
 
 - Senhas com PBKDF2-SHA256 de 600 mil rodadas; o hash antigo é refeito no próximo login.
 - Limite de tentativas de login e de cadastros por IP. Atrás de proxy, ponha o IP dele em `RPG_PROXY_IPS`.
-- `RPG_SEMENTE_SEGREDO` mistura um segredo nos dados, para ninguém calcular o próximo d20.
+- `RPG_SEMENTE_SEGREDO` mistura um segredo nos dados, para ninguém calcular o próximo d20. Obrigatório em produção: sem ele o servidor não sobe (fora de produção, use `RPG_DEBUG=1` ou `RPG_LLM_FAKE=1`).
 - Cabeçalhos de segurança em toda resposta; o CSP começa só relatando (`RPG_CSP_BLOQUEAR=1` bloqueia).
 
 ## Testes e carga
