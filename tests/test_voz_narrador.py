@@ -110,9 +110,23 @@ def test_mesa_em_grupo_tambem_le_a_narracao():
     assert 'aria-pressed="false"' in botao and " hidden" not in botao
     app_js = (STATIC / "app.js").read_text(encoding="utf-8")
     assert 'window.rpgVoz = { ler: (texto) => voz("final", texto), parar: () => voz("parar") };' in app_js
-    assert app_js.count('"#voz-alternar, #grupo-voz-alternar"') == 2  # estado e clique nos dois botões
+    assert app_js.count('"#voz-alternar, #grupo-voz-alternar, #duelo-voz-alternar"') == 2  # estado e clique nos três
     grupo_js = (STATIC / "grupo.js").read_text(encoding="utf-8")
     assert "cenas.push(m.texto);" in grupo_js
     assert 'if (lerCenas && cenas.length && window.rpgVoz) window.rpgVoz.ler(cenas.join("\\n\\n"));' in grupo_js
     abrir = grupo_js.split("async function abrir")[1].split("function agendar")[0]
     assert abrir.index("lerCenas = false") < abrir.index("renderizar(d)") < abrir.index("lerCenas = true")
+
+
+def test_duelo_tambem_le_a_narracao():
+    """Todos os modos seguem o padrão da missão: o duelo também tem o alto-falante e lê a narração nova
+    (depois que os dados param), mas não a que já estava na tela ao abrir."""
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    topo = html.split('<section id="duelo"')[1].split("</header>")[0]
+    botao = re.search(r'<button[^>]*id="duelo-voz-alternar"[^>]*>', topo).group(0)
+    assert 'aria-pressed="false"' in botao and " hidden" not in botao
+    duelos = (STATIC / "duelos.js").read_text(encoding="utf-8")
+    log = duelos.split("function renderizarLog")[1].split("\n  }\n")[0]
+    assert "if (!opcoes.segurar && ultimaNarracao >= 0)" in log and "window.rpgVoz.ler(" in log
+    abrir = duelos.split("async function abrir")[1].split("\n  }\n")[0]
+    assert "vozChave = undefined" in abrir
