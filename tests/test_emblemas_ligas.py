@@ -31,3 +31,12 @@ def test_emblemas_leves_e_fora_da_primeira_tela():
     js = Path("static/rankings.js").read_text(encoding="utf-8")
     assert '"/static/emblemas/" + id + "-"' in js  # só baixa quando o painel (carregado sob demanda) abre
 
+
+
+def test_emblemas_registrados_no_licenses_assets():
+    """Plano de 14/12, Fase A: a origem (modelo, licença e prompts) e o peso dos emblemas ficam registrados."""
+    licencas = Path("LICENSES-ASSETS.md").read_text(encoding="utf-8")
+    linha = next(l for l in licencas.splitlines() if l.startswith("| `static/emblemas/"))
+    assert "Qwen/Qwen-Image" in linha and "Apache-2.0" in linha and "scripts/arte/emblemas/" in linha
+    total = sum(f.stat().st_size for f in Path("static/emblemas").glob("*.webp"))
+    assert f"{total:,} B no total".replace(",", ".") in linha, "peso dos emblemas mudou: atualize LICENSES-ASSETS.md"

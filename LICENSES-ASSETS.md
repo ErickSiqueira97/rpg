@@ -1,7 +1,8 @@
 # Licenças de bibliotecas e recursos de terceiros
 
 Só entram no jogo recursos com licença MIT, ISC, Zlib ou CC0. Cada novo arquivo de terceiros é
-registrado aqui com a origem exata, a licença e o peso que acrescenta.
+registrado aqui com a origem exata, a licença e o peso que acrescenta. Arte gerada com IA também entra
+aqui, com o modelo, a licença dele e onde estão os prompts para gerar de novo.
 
 | Arquivo | Origem | Licença | Peso | Observação |
 | --- | --- | --- | --- | --- |
@@ -18,6 +19,7 @@ registrado aqui com a origem exata, a licença e o peso que acrescenta.
 | `static/mesa/recursos/texturas/madeira-512.jpg` | ambientCG [Wood051](https://ambientcg.com/view?id=Wood051), 1K-JPG, Color reduzido para 512 px | CC0 | 24.342 B | Mesa Convés (madeira de navio clara). |
 | `static/mesa/recursos/texturas/tecido-512.jpg` | ambientCG [Fabric048](https://ambientcg.com/view?id=Fabric048), 1K-JPG, Color reduzido para 512 px em tons de cinza | CC0 | 15.530 B | Feltro verde da Taverna e veludo azul do Observatório. |
 | Ícones da barra de baixo e das abas do lobby (`static/index.html`, `#tela-tab-*`) | Desenho próprio na grade de 24 px (UX5-03). O de Duelos (espadas cruzadas) segue a geometria do ícone `swords` do [Lucide](https://lucide.dev/icons/swords) | Próprio; Lucide é ISC ([licença](https://lucide.dev/license)) | < 1 KB, embutido no HTML | Traço 1.75, pontas redondas, cabeças em `<circle>`. |
+| `static/emblemas/<liga>-{512,256,96}.webp` (7 ligas × 3 tamanhos) | Gerados com o modelo [Qwen/Qwen-Image](https://huggingface.co/Qwen/Qwen-Image), sem LoRA, pelo Space [mcp-tools/Qwen-Image](https://huggingface.co/spaces/mcp-tools/Qwen-Image) no Hugging Face, em 13/12/2026; aprovados pelo Erick. Prompts, sementes e acabamento (recorte, escala e brilho) em `scripts/arte/emblemas/` | Arte do projeto. O modelo é Apache-2.0 ([licença](https://huggingface.co/Qwen/Qwen-Image)); nenhum arquivo de terceiros entra no repositório | 498.508 B no total (7 × 512 = 341.560 B) | Emblemas das ligas do painel de Rankings (PR #189). Só baixam quando o painel abre. Detalhes em `docs/rankings.md`. |
 
 Não entraram no repositório: os zips originais, os mapas Normal/Roughness/Displacement/AO, os
 arquivos .blend/.usdc/.mtlx, o `.hdr` original e `Metal032` (nenhum dado ou mesa do jogo é de metal).
