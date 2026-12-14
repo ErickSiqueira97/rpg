@@ -280,6 +280,7 @@ async def test_endpoint_do_premio_de_mundo(tmp_path):
         assert mochila["inventario"].count("Pó de Vidro do Rasgo") == 1
         assert (await client.post(url, headers=h, json={"mundo": "o Rasgo", "personagemId": pid})).status_code == 409
         assert (await client.post(url, headers=h, json={"mundo": "o Rasgo", "personagemId": "outro"})).status_code == 404
+        client.cookies.clear()  # sem login: o cookie HttpOnly da sessão também sai
         assert (await client.post(url, json={"mundo": "o Rasgo", "personagemId": pid})).status_code == 401
     app.state.store.close()
 

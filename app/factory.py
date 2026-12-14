@@ -353,7 +353,7 @@ def create_app(
         # "/admin/" serve a mesma página, sem redirect: o redirect automático do Starlette monta a
         # URL com o esquema que o uvicorn vê (http atrás do proxy com TLS) e quebrava em produção.
         # A página é só uma casca neutra, sem dados nem menção a admin: o login fica no navegador
-        # (token no localStorage), então quem confere o papel é /api/admin/*, que dá 401/403.
+        # (sessão no cookie HttpOnly), então quem confere o papel é /api/admin/*, que dá 401/403.
         return _pagina("admin.html", {"Cache-Control": "no-store", "X-Robots-Tag": "noindex"}, settings.minificar_estaticos)
 
     @app.get("/favicon.ico", include_in_schema=False)

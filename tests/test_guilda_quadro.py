@@ -190,6 +190,7 @@ async def test_api_quadro_de_missoes_e_sagas_com_rank(tmp_path, monkeypatch):
         missoes = {m["id"]: m for m in (await client.get(f"/api/missoes?personagemId={pid}", headers=h)).json()["missoes"]}
         assert missoes["livro-do-sal"]["liberada"] is False and missoes["livro-do-sal"]["faltam"] == ["fazer a Prova da Guilda"]
         assert missoes["farol-de-vespera"]["liberada"] is True and missoes["farol-de-vespera"]["faltam"] == []
+        client.cookies.clear()  # sem login: o cookie HttpOnly da sessão também sai
         assert (await client.get(f"/api/missoes?personagemId={pid}")).status_code == 401
         outro = await _conta(client, "quadro_outro")
         assert (await client.get(f"/api/missoes?personagemId={pid}", headers=outro)).status_code == 404

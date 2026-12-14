@@ -79,6 +79,7 @@ async def test_painel_e_teste_sao_so_para_admin(tmp_path):
         assert (await client.get("/api/admin/narrador", headers=headers)).status_code == 403
         assert (await client.post("/api/admin/narrador/testar", headers=headers, json={})).status_code == 403
     async with _mesa(tmp_path / "b", _gateway(Roteiro())) as (app, client, headers, sid):
+        client.cookies.clear()  # sem login: o cookie HttpOnly da sessão também sai
         assert (await client.post("/api/admin/narrador/testar", json={})).status_code == 401
 
 

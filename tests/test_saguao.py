@@ -173,6 +173,7 @@ async def test_codigo_da_sala_entra_e_expira(sala):
     # Gerar de novo enquanto vale devolve o mesmo código.
     assert (await _post(client, p, "rizzo", f"/api/grupos/{gid}/codigo")).json()["codigo"] == codigo
     # Precisa estar logado.
+    client.cookies.clear()  # sem login: o cookie HttpOnly da sessão também sai
     assert (await client.post("/api/grupos/entrar-codigo", json={"codigo": codigo})).status_code == 401
     # Entra como convidado (minúsculas e espaço valem) e escolhe o herói.
     r = await _post(client, p, "sasa", "/api/grupos/entrar-codigo", {"codigo": " " + codigo.lower()})

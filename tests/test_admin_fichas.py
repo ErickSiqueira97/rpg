@@ -42,6 +42,7 @@ async def test_so_admin_le_as_fichas(tmp_path):
         await _conta(http, "erick")
         lia, _ = await _conta(http, "lia")
         await _heroi(http, lia)
+        http.cookies.clear()  # sem login: o cookie HttpOnly da sessão também sai
         assert (await http.get("/api/admin/contas/lia/fichas")).status_code == 401
         negado = await http.get("/api/admin/contas/lia/fichas", headers=lia)
         assert negado.status_code == 403
