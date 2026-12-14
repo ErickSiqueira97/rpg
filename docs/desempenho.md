@@ -61,4 +61,4 @@ Pôr `defer` nesses scripts ajudaria, mas a tela de entrada poderia piscar antes
 
 ## Teto no CI
 
-`tests/test_peso_do_front.py` falha se a primeira tela passar de 275 KB gzip, o peso atual com uma folga pequena. Baixe o teto sempre que o front ficar mais leve. A meta do plano é 250 KB.
+`tests/test_peso_do_front.py` falha se a primeira tela passar de 272 KB gzip, o peso atual com uma folga pequena (era 275 até a compra de Diamantes passar a baixar só quando a aba abre). Baixe o teto sempre que o front ficar mais leve. A meta do plano é 250 KB.

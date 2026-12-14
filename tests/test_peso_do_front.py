@@ -13,7 +13,7 @@ import pytest
 from app.estaticos import Versoes, minificado
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
-TETO_KB = 275
+TETO_KB = 272
 
 
 def _primeira_tela(versoes: Versoes) -> dict[str, int]:
