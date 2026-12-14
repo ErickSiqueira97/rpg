@@ -1258,7 +1258,8 @@ class GrupoService:
             "minhaAcao": {"texto": minha["texto"] if minha else "", "pronto": bool(minha and minha["pronto"])},
             "narrando": grupo_id in self._ocupado,
             "mensagens": mensagens,
-            "rolagens": json.loads(grupo["rolagens_json"] or "[]"),
+            # "voce": a sua rolagem tem o botão de lançar (como na missão); as dos outros rolam sozinhas.
+            "rolagens": [{**r, "voce": r.get("userId") == user.id} for r in json.loads(grupo["rolagens_json"] or "[]")],
             "discordUrl": self.settings.discord_url or None,
             # Quem narrou a última rodada (igual ao turno solo): provedor, modelo e o motivo do fallback.
             "provedor": ia.get("provedor", ""), "modelo": ia.get("modelo", ""), "motivo": ia.get("motivo", ""),

@@ -108,6 +108,22 @@ async def test_rolagem_leva_o_visual_de_quem_rolou(mesa):
         assert por_nome["Sasa"]["visual"]["aparencia"] == "cristal_arcano"
     if "Rizzo" in por_nome:
         assert por_nome["Rizzo"]["visual"]["aparencia"] == "padrao"
+    # Dados no padrão da missão: a sua rolagem tem o botão de lançar; as dos outros rolam sozinhas.
+    assert all(r["voce"] == (r["nome"] == "Sasa") for r in mesa_["rolagens"])
+
+
+def test_dados_da_campanha_no_padrao_da_missao():
+    """Relato da Sasa (13/12): na campanha o dado rolava sozinho, sem o botão de lançar, e ficava embaixo da
+    crônica na cena seguinte. Agora rola dentro da crônica, antes da cena, e só a sua rolagem espera o lançar."""
+    raiz = Path(__file__).resolve().parent.parent / "static"
+    js = (raiz / "grupo.js").read_text(encoding="utf-8")
+    assert 'id="grupo-dados"' not in (raiz / "index.html").read_text(encoding="utf-8")
+    encenar = js.split("function encenar(host, rolagens, cena, texto)")[1].split("\n  }\n")[0]
+    assert "await mesaModulo.jogarPedido(host, r.mesa, r.voce" in encenar
+    assert "semClique: true" in encenar.split("r.voce")[1].split(":", 1)[1]  # só a dos outros rola sozinha
+    assert "cena.hidden = false;" in encenar.split("finally")[1]
+    assert "p.hidden = true;" in js and "log.append(host, p);" in js
+    assert '#grupo-mesa[data-mesa-rolando] #grupo-acao { display: none !important; }' in (raiz / "ux.css").read_text(encoding="utf-8")
 
 
 @pytest.mark.asyncio
