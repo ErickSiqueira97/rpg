@@ -1,6 +1,6 @@
 """Catraca de qualidade (Fase 3 do plano de melhoria): complexidade (ruff C901) e tipos do motor (mypy).
 
-Nenhuma função nova pode passar da complexidade 15, e as que já passam (lista em docs/catraca.json)
+Nenhuma função nova pode passar da complexidade 12, e as que já passam (lista em docs/catraca.json)
 não podem piorar. No motor (app/engine/), o número de erros do mypy por arquivo também só pode cair.
 
     python scripts/catraca.py           # confere (o CI roda assim)
@@ -18,7 +18,7 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 BASE = RAIZ / "docs" / "catraca.json"
-LIMITE = 15
+LIMITE = 12
 
 
 def complexidade() -> dict[str, int]:

@@ -98,7 +98,7 @@ jobs:
           python-version: "3.12"
       - run: pip install ruff==0.16.9 mypy==2.3.1
       - run: ruff check app
-      # Catraca: complexidade (C901 acima de 15) e erros do mypy no motor só podem cair (docs/catraca.json).
+      # Catraca: complexidade (C901 acima de 12) e erros do mypy no motor só podem cair (docs/catraca.json).
       - run: python scripts/catraca.py
 
   auditoria:
