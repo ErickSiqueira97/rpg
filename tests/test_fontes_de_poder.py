@@ -285,3 +285,13 @@ async def test_aba_tecnicas_mostra_fontes_chamado_e_aceita_voto(app):
         ok = await client.post(f"/api/personagens/{cid}/tecnicas/voto", headers=headers,
                                json={"tecnica": "grimorio_raio_gelo", "restricao": "sozinho"})
         assert ok.status_code == 200 and ok.json()["tecnicas"]["votos"] == {"grimorio_raio_gelo": "sozinho"}
+
+
+def test_nome_do_oponente_nao_dispara_o_despertar():
+    """Relato da Sasa na ranqueada (13/12): o oponente se chamava "Guerreiro do Despertar" e "ataco o Guerreiro do
+    Despertar" virava o Despertar de quem atacava. O nome de quem está na cena não dispara fonte."""
+    world = mundo(vida=5)
+    world["inimigos"][0]["nome"] = "Guerreiro do Despertar"
+    res = turno("ataco o Guerreiro do Despertar", ficha("despertar"), world=world, intent=ATAQUE, seed="g")
+    assert not res["mundo"].get("despertarRodadas")
+    assert res["rolagem"]["tipo"] == "ataque"

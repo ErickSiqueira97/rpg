@@ -464,6 +464,8 @@
   $("#ranqueada-sair").addEventListener("click", () => acao(() => api("/api/ranqueada/sair", { method: "POST", body: "{}" })));
 
   // ------------------------------------------------------------------ duelo
+  $("#duelo-ferramentas").onclick = (e) => import("/static/grupo-ferramentas.js?v=3").then((m) => m.cliqueNoDuelo(e, dueloAtual));
+
   let vozChave;  // última narração do duelo já entregue à voz
   async function abrir(id) {
     const d = await api("/api/duelos/" + id);
