@@ -232,6 +232,13 @@ Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de re
 - [x] Emblemas das ligas no `LICENSES-ASSETS.md`: modelo Qwen/Qwen-Image (Apache-2.0) pelo Space do Hugging Face, data, aprovação, onde estão prompts e sementes, e o peso; um teste avisa se o peso mudar sem atualizar o registro — PR #210.
 - [ ] Dependem do Erick: ligar `RPG_CSP_BLOQUEAR=1` depois de olhar os relatórios, cartão à vista no sandbox do Mercado Pago, tirar `docs/marketing/` do git e fontes no próprio servidor (licença OFL).
 
+### 5t. Plano de melhoria de 14/12: Fase B, um PR por item
+- [x] Zerar os 81 erros do mypy no motor: `app/engine/tipos.py` (`como_dict`, `como_lista`, `pe_atual`) no lugar do `x.get(k) if isinstance(x.get(k), dict) else {}` que o mypy não entende, e anotações e checagens de `None` no resto. A catraca grava 0 por arquivo, então qualquer erro novo no motor derruba o CI — PR #211.
+- [ ] Trocar as cores fixas de `gravura.css` e `ux.css` por tokens.
+- [ ] Teste de acessibilidade automático (axe) nas telas do CI.
+- [ ] Tirar da primeira tela o CSS e o JS que ela não usa, carregando por tela.
+- [ ] Ficam com o Erick ou com a outra conversa: raças na faixa de equilíbrio, 20 turnos fixos para comparar provedores do narrador, as 14 imagens das sagas e o piloto de pagamento.
+
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
 - [x] Fase C1: Bestiário — PR #78:
   - catálogo das 32 criaturas que já existiam, com os mesmos números do combate, em `app/bestiario.py`. São os 9 chefes de contrato, os 14 chefes das 3 sagas, os 6 das campanhas em grupo, os 2 das missões iniciais e o Boneco de Aferição;

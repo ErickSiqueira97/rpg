@@ -48,7 +48,7 @@ def _efeito_vivo(world: dict, dados: dict) -> bool:
     tipo = TECNICAS.get(str(dados.get("tecnica")), "")
     if tipo == "condicao_no_alvo":
         alvo = _alvo(world, str(dados.get("alvo") or ""))
-        return bool(alvo) and int(alvo.get("vida") or 0) > 0 and cond.tem(alvo, CONDICAO_DO_ALVO[dados["tecnica"]])
+        return alvo is not None and int(alvo.get("vida") or 0) > 0 and cond.tem(alvo, CONDICAO_DO_ALVO[dados["tecnica"]])
     if tipo == "escondido":
         return cond.tem(world, "escondido")
     if tipo == "pele":

@@ -22,6 +22,7 @@ from app.engine import testes
 from app.engine.rng import anotar, roll_d20, roll_die, roller
 from app.engine.sheet import extra_attacks, hp_at_level_one, proficiency_bonus
 from app.engine.acao_comum import ATTACK_WORDS, RISK_DICE, _active_enemies, _fold, _in_combat, _roll_d20_for, _roll_dominion, _save_bonus, _sync_pe
+from app.engine.tipos import como_dict, pe_atual
 
 
 def _character_resistances(sheet: dict, world: dict) -> dict:
@@ -522,7 +523,7 @@ def _short_rest(character, world, sheet, mode, folded: str = "") -> dict:
         spent += 1
     world["dadosVida"] = dice - spent
     reserva = sheet.get("reserva")
-    pe = int(world.get("pe") if world.get("pe") is not None else world.get("energia") or 0)
+    pe = pe_atual(world)
     pe_max = int(world.get("peMax") or sheet.get("peMax") or 0)
     world["peMax"] = pe_max
     if reserva == "marcial":
@@ -718,7 +719,7 @@ def estado_contra_a_morte(world: dict) -> dict | None:
     (3 sucessos com a luta acabada, ou 20 natural) acorda o herói."""
     if int(world.get("vida") or 0) > 0 or world.get("morto") or world.get("derrota"):
         return None
-    morte = world.get("morte") if isinstance(world.get("morte"), dict) else {}
+    morte = como_dict(world.get("morte"))
     sucessos, falhas = int(morte.get("sucessos") or 0), int(morte.get("falhas") or 0)
     estavel = bool(morte.get("estavel"))
     if estavel:

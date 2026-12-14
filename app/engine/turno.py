@@ -13,13 +13,15 @@ O estado fica em ``world["turno"]`` e é zerado no começo de cada rodada. Os ca
 
 from __future__ import annotations
 
+from app.engine.tipos import como_dict
+
 RECURSOS = ("acao", "bonus", "reacao")
 NOMES = {"acao": "Ação", "bonus": "Ação bônus", "reacao": "Reação"}
 _LEGADO = {"bonus": "acaoBonusUsada", "reacao": "reacaoUsada"}
 
 
 def _estado(world: dict) -> dict:
-    atual = world.get("turno") if isinstance(world.get("turno"), dict) else {}
+    atual = como_dict(world.get("turno"))
     estado = {r: bool((atual.get(r) or {}).get("usada")) if isinstance(atual.get(r), dict) else False for r in RECURSOS}
     origem = {r: str((atual.get(r) or {}).get("em") or "") if isinstance(atual.get(r), dict) else "" for r in RECURSOS}
     # Saves e código antigos marcam só os campos legados: valem como gastos.
