@@ -5625,6 +5625,11 @@ async function alterarEquipamento(action, item) {
   }
 }
 
+// A mesa em grupo (static/grupo.js) abre a mesma ficha da missão, com o mundo do seu herói na mesa.
+window.rpgFichaAventura = (ficha, mundo) => {
+  preencherFichaAventura(ficha, mundo);
+  document.querySelector("#ficha-aventura").showModal();
+};
 document.querySelector("#abrir-ficha-aventura").addEventListener("click", () => {
   if (fichaAtual) document.querySelector("#ficha-aventura").showModal();
 });
