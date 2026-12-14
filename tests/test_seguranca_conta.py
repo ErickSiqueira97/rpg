@@ -90,6 +90,7 @@ def test_configuracao_de_producao(monkeypatch):
 def test_servidor_le_o_ip_real_atras_do_proxy(monkeypatch):
     import uvicorn
 
+    monkeypatch.setenv("RPG_SEMENTE_SEGREDO", "teste")
     from app import main
 
     chamada = {}
@@ -190,3 +191,15 @@ def test_limite_sem_store_continua_em_memoria():
     login.falhou("x", "1.1.1.1", 5)
     assert login.bloqueado("X", "", 10)
     assert not login.bloqueado("x", "", 16)
+
+
+def test_producao_sem_semente_secreta_nao_sobe(tmp_path):
+    """Plano de 14/12, Fase A: sem RPG_SEMENTE_SEGREDO os dados são previsíveis, então produção recusa subir."""
+    from app.config import ConfigError
+
+    base = {"database_path": str(tmp_path / "rpg.sqlite"), "moderation": "off"}
+    with pytest.raises(ConfigError, match="RPG_SEMENTE_SEGREDO"):
+        create_app(Settings(**base))
+    assert create_app(Settings(**base, semente_segredo="um-segredo")) is not None
+    assert create_app(Settings(**{**base, "database_path": str(tmp_path / "b.sqlite")}, debug=True)) is not None
+    assert create_app(Settings(**{**base, "database_path": str(tmp_path / "c.sqlite")}, fake=True)) is not None

@@ -20,7 +20,7 @@ from starlette.middleware.gzip import GZipMiddleware
 from app.billing import ACTIVATED, CANCELED, apply_billing_event
 from app.admin import instalar_rotas_admin
 from app.presenca import Presenca
-from app.config import Settings, load_settings
+from app.config import ConfigError, Settings, load_settings
 from app.db import Store
 from app.estaticos import EstaticosVersionados, Versoes
 from app.gate import Gate
@@ -130,6 +130,13 @@ def create_app(
     clock = now or (lambda: int(time.time()))
     definir_segredo(settings.semente_segredo)
     if not settings.semente_segredo and not settings.fake:
+        # Sem o segredo, a semente dos dados é previsível: em produção o servidor não sobe (plano de 14/12, Fase A).
+        # Com RPG_DEBUG=1 (máquina de desenvolvimento) continua só o aviso.
+        if not settings.debug:
+            raise ConfigError(
+                "RPG_SEMENTE_SEGREDO vazio: os dados podem ser previstos pelo jogador. Defina um segredo no .env "
+                "(por exemplo: python -c 'import secrets; print(secrets.token_urlsafe(32))') ou use RPG_DEBUG=1 "
+                "fora de produção.")
         logging.getLogger("uvicorn.error").warning(
             "RPG_SEMENTE_SEGREDO vazio: os dados podem ser previstos pelo jogador. Defina um segredo no .env.")
     store = Store(settings.database_path)

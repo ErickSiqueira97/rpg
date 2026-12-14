@@ -52,7 +52,8 @@ def test_pro_le_a_regra_de_turnos_do_servidor(tmp_path):
     # O texto do Pro segue a regra em vigor (NARRADOR_TURNOS_IA_DIA_PRO): sem teto só quando for 0.
     assert "beneficiosDaRegra(v.regras)" in js and "Turnos com narrador sem limite diário" in js
     assert "vale também no Pro." in js
-    settings = Settings(database_path=str(tmp_path / "rpg.sqlite"), narrador_turnos_ia_dia=40, characters_paid=3)
+    settings = Settings(database_path=str(tmp_path / "rpg.sqlite"), narrador_turnos_ia_dia=40, characters_paid=3,
+                        semente_segredo="teste")
     with TestClient(create_app(settings)) as cliente:
         regras = cliente.get("/api/diamantes/pacotes").json()["regras"]
     assert regras == {"turnosIaDia": 40, "turnosIaDiaPro": 0, "personagensPro": 3}
