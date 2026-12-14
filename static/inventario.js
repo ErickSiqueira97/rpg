@@ -111,7 +111,8 @@
 
   function garantirIcones() {
     if (document.getElementById("inv-icones")) return;
-    const sprite = svg("svg", { id: "inv-icones", "aria-hidden": "true", width: 0, height: 0, style: "position:absolute" });
+    const sprite = svg("svg", { id: "inv-icones", "aria-hidden": "true", width: 0, height: 0 });
+    sprite.style.position = "absolute"; // pelo CSSOM: atributo style no markup é barrado pela CSP
     // Hachura a 45° (art bible): só dentro da silhueta, como gravura em metal.
     sprite.append(svg("defs", {}, [svg("pattern", { id: "inv-ico-hachura", width: 2.4, height: 2.4, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, [
       svg("line", { x1: 0, y1: 0, x2: 0, y2: 2.4, stroke: "#000", "stroke-width": 0.5, "stroke-opacity": 0.35 }),
