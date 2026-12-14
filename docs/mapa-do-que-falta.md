@@ -216,7 +216,7 @@ Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de re
 
 ### 5r. Pedido da Sasa (13/12): todos os modos no padrão da missão
 - [x] Voz do narrador na campanha em grupo e no duelo — PR #197.
-- [x] Fase 1: narrador da campanha como o da missão. Árbitro com validação e prazo; sem IA (cota, prazo, JSON ruim), a intenção sai do texto e a cena sai pela narração de reserva, sem perder a rodada; vagas ocupadas dão o aviso de "ocupado" — PR #NUM.
+- [x] Fase 1: narrador da campanha como o da missão. Árbitro com validação e prazo; sem IA (cota, prazo, JSON ruim), a intenção sai do texto e a cena sai pela narração de reserva, sem perder a rodada; vagas ocupadas dão o aviso de "ocupado" — PR #198.
 - [ ] Dados da campanha como os da missão: botão de lançar no seu dado, o dado dentro da crônica e a cena depois dos dados.
 - [ ] Ficha, inventário, mapa e faixa de ideias na campanha em grupo.
 - [ ] Cabeçalho da cena, painel lateral (NPCs, diário de pistas) e cartão de fim na campanha em grupo.
