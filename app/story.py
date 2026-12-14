@@ -234,6 +234,21 @@ def _linhas_desfecho(world: dict) -> list[str]:
     return linhas_narrador(world)
 
 
+def _linhas_viagem(world: dict) -> list[str]:
+    from app.engine.viagem import linhas_narrador
+
+    return linhas_narrador(world)
+
+
+def _linhas_decisao_antecipada(world: dict) -> list[str]:
+    antecipada = world.get("decisaoAntecipada")
+    if not isinstance(antecipada, dict) or (world.get("progressoConclusao") or {}).get(antecipada.get("marco")):
+        return []
+    return [f"DECISÃO JÁ TOMADA: o protagonista já decidiu «{antecipada.get('rotulo')}» antes da hora: "
+            f"«{antecipada.get('texto')}». Isso vale na história: não desfaça nem peça a escolha de novo, mostre as "
+            "consequências e siga para o que falta. A missão se encerra com essa decisão quando o resto for cumprido."]
+
+
 def _linhas_sombras(world: dict) -> list[str]:
     from app.engine.sombras import linha_narrador
 
@@ -301,7 +316,25 @@ def _inimigo_contornado(world: dict) -> bool:
     return vida > 0 and vida >= int(enemy.get("vidaMax") or vida)
 
 
-def _insistencia_do_narrador(world: dict, patch: dict, markers, progress: dict, accepted: dict, updates: dict) -> None:
+def _insistencia_na_chegada(world: dict, key: str, pediu: bool, player_text: str, antes: dict, contagem: dict,
+                            accepted: dict, updates: dict) -> None:
+    """A chegada do navio é do motor, mas o narrador que insiste nela (ou que já pôs a cena no destino) não pode
+    prender a missão para sempre: na segunda vez o navio chega (relato do Wendel, C8). Quando o jogador está
+    seguindo viagem, quem conta os dias é o motor: a insistência não vale nesse turno."""
+    from app.engine import viagem
+
+    if viagem.quer_seguir(world, _fold_text(player_text or "")):
+        return
+    if not (pediu or viagem.chegou_na_cena(world)):
+        return
+    contagem[key] = int(antes.get(key) or 0) + 1
+    if contagem[key] >= INSISTENCIAS_PARA_ACEITAR:
+        accepted[key] = True
+        updates["navioChega"] = True
+
+
+def _insistencia_do_narrador(world: dict, patch: dict, markers, progress: dict, accepted: dict, updates: dict,
+                             player_text: str = "") -> None:
     """Marcos que o narrador dá como cumpridos (no campo "marcos" ou encerrando a missão) e o motor recusou.
 
     Relato do Wendel na Urna da velha companhia: a história chegou à decisão final no vale, mas o motor ainda
@@ -333,7 +366,11 @@ def _insistencia_do_narrador(world: dict, patch: dict, markers, progress: dict, 
         key, kind = item["id"], item.get("tipo")
         if kind not in {"narrativo", "inimigo"} or progress.get(key) or accepted.get(key):
             continue
-        if not (pedidos.get(key) or encerrou) or viagem.marco_bloqueado(world, key):
+        if viagem.marco_bloqueado(world, key):
+            _insistencia_na_chegada(world, key, bool(pedidos.get(key) or encerrou), player_text, antes, contagem,
+                                    accepted, updates)
+            continue
+        if not (pedidos.get(key) or encerrou):
             continue
         bloqueado_por_npc = any(a.get("marcoAoIdentificar") == key and not a.get("revelado") for a in atores(world))
         if kind == "narrativo" and not bloqueado_por_npc:
@@ -353,11 +390,40 @@ def _insistencia_do_narrador(world: dict, patch: dict, markers, progress: dict, 
         updates["marcosInsistidos"] = {**antes, **contagem}
 
 
+def _decisao_antecipada(world: dict, player_text: str, sem_nome: str, progress: dict, accepted: dict, updates: dict,
+                        abertura: bool) -> None:
+    """Decisão final tomada antes da hora (relato do Wendel: comeu os frutos no navio, antes de Cinzário).
+
+    O motor recusava a decisão porque os outros marcos não estavam cumpridos, e a missão ficava em loop: a
+    história já tinha decidido, o motor esperava outra decisão. Agora a decisão dita pelo jogador fica guardada
+    (uma vez) e vale sozinha quando o resto se cumpre: a missão se encerra com ela, sem pedir de novo."""
+    if not world.get("roteiroId") or abertura or isinstance(world.get("prova"), dict):
+        return
+    final = next((m for m in mission_markers(world) if m.get("tipo") == "final"), None)
+    if not final or progress.get(final["id"]):
+        return
+    guardada = world.get("decisaoAntecipada") if isinstance(world.get("decisaoAntecipada"), dict) else None
+    if guardada is None and not markers_satisfied(world, progress, kinds=("narrativo", "inimigo")) \
+            and decisao_final_explicita(world, sem_nome, final, sem_volta=True):
+        updates["decisaoAntecipada"] = {"marco": final["id"], "rotulo": final.get("rotulo") or "",
+                                        "texto": _clip_text(player_text, 120)}
+        return
+    if guardada and guardada.get("marco") == final["id"] and markers_satisfied(world, progress, kinds=("narrativo", "inimigo")):
+        accepted[final["id"]] = _clip_text(guardada.get("texto") or "decidido antes", 120)
+        progress.update(accepted)
+        updates["decisaoFinalDoMotor"] = True
+
+
 def _aplicar_extras(world: dict, updates: dict) -> None:
     """NPC revelado pela pista ou pela insistência do narrador, e a contagem das insistências."""
+    from app.engine import viagem
     from app.engine.npcs import revelar
 
     revelar(world, updates.get("revelarAtor"))
+    if updates.get("navioChega"):
+        viagem.chegar_pela_historia(world)
+    if updates.get("decisaoAntecipada") and not isinstance(world.get("decisaoAntecipada"), dict):
+        world["decisaoAntecipada"] = dict(updates["decisaoAntecipada"])
     if updates.get("marcosInsistidos"):
         world["marcosInsistidos"] = dict(updates["marcosInsistidos"])
 
@@ -454,7 +520,7 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
     # Pista nova que responde ao objetivo que o jogador foi descobrir (com teste vencido): o motor marca o
     # marco narrativo mesmo sem o narrador mandar o campo em "marcos" (app/desfecho.py).
     _marco_pela_pista(world, player_text, updates, accepted, progresso, abertura)
-    _insistencia_do_narrador(world, patch, markers, progress, accepted, updates)
+    _insistencia_do_narrador(world, patch, markers, progress, accepted, updates, player_text)
     progress.update(accepted)
 
     # Decisão final dita pelo jogador ("deixo a caixa lacrada com o Guardião"): o motor a reconhece
@@ -466,15 +532,16 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
     antes = dict(world.get("progressoConclusao") or {})
     sem_nome = re.sub(r"\b(" + "|".join(re.escape(w) for w in _fold_text(str((enemy or {}).get("nome") or "")).split()
                                          if len(w) >= 4) + r")\b", " ", folded) if enemy else folded
+    _decisao_antecipada(world, player_text, sem_nome, progress, accepted, updates, abertura)
     if world.get("roteiroId") and not abertura and markers_satisfied(world, antes, kinds=("narrativo", "inimigo")):
         for item in mission_markers(world):
             if item.get("tipo") == "final" and not progress.get(item["id"]) and decisao_final_explicita(world, sem_nome, item):
                 accepted[item["id"]] = _clip_text(player_text, 120)
                 updates["decisaoFinalDoMotor"] = True
         progress.update(accepted)
-        if updates.get("decisaoFinalDoMotor") and markers_satisfied(world, progress):
-            patch["objetivoStatus"] = "concluida"
-            patch.pop("objetivo_status", None)
+    if updates.get("decisaoFinalDoMotor") and markers_satisfied(world, progress):
+        patch["objetivoStatus"] = "concluida"
+        patch.pop("objetivo_status", None)
 
     status = str(patch.get("objetivoStatus") or patch.get("objetivo_status") or "").strip().lower()
     if world.get("roteiroId") and status.startswith("conclu") and mission_markers(world):
@@ -879,6 +946,8 @@ def format_world(world: dict) -> str:
             if mission_markers(world)
             else "não aplicável"
         ),
+        *_linhas_viagem(world),
+        *_linhas_decisao_antecipada(world),
         *_linhas_desfecho(world),
         *_linhas_pontos(world),
         *_linhas_ganchos(world),

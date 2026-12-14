@@ -115,7 +115,7 @@ def _fonte_viagem(character, world: dict, sheet: dict, folded: str, seed: str):
     """Seguir viagem no navio, se há viagem em curso."""
     from app.engine import viagem
 
-    if not (viagem.estado(world) and re.search(viagem.SEGUIR, folded)):
+    if not viagem.quer_seguir(world, folded):
         return _SEGUE
     if _in_combat(world):
         return ["Com inimigos a bordo, o navio não segue: primeiro a luta."]

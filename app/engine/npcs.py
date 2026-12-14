@@ -1040,6 +1040,12 @@ def mundo_publico(world: dict | None) -> dict | None:
     gancho = ganchos_publico(world)
     if gancho:
         publico["gancho"] = gancho
+    # Viagem de navio em curso (app/engine/viagem.py): a tela mostra o dia e o atalho "Seguir viagem".
+    from app.engine import viagem
+
+    navio = viagem.publico(world)
+    if navio:
+        publico["viagemNavio"] = {**navio, "texto": viagem.TEXTO_SEGUIR}
     decisao_final = desfecho_publico(world)
     if decisao_final:
         publico["decisaoFinal"] = decisao_final

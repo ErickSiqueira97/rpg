@@ -121,18 +121,30 @@ def _venceu_sem_luta(progresso: dict | None, enemy: dict | None) -> bool:
     return True
 
 
+# Comer o objeto também decide o destino dele (relato do Wendel: "comi os frutos"). "como" sozinho é ambíguo
+# ("como assim?"): só vale seguido de artigo ou número ("como um dos frutos", "como os frutos").
+_COMER = (r"\b(comi|comer|comemos|comeu|devor\w*|engul\w*|engol\w*|mord[oi])\b"
+          r"|\bcomo (?:o|a|os|as|um|uma|dois|duas|tres|todos|todas|mais|outro|outra|esse|este|aquele)\b")
+
+# Decisões que não têm volta: valem mesmo antes da hora (app/story._decisao_antecipada). "Guardo os frutos" ou
+# "entrego a caixa à capitã" no começo da missão não decidem o destino; comer, queimar e enterrar, sim.
+_DECISAO_SEM_VOLTA = (r"\b(destru\w*|queim\w*|enterr\w*|afund\w*|sepult\w*|rasg\w*)\b"
+                      r"|\b(jog\w*|atir\w*|lan[cç]\w*)\b.{0,40}\b(ao mar|no mar|na agua|no fogo|na fogueira)\b|" + _COMER)
+
+
 # Decisão final explícita: o jogador diz o que faz com o objeto do objetivo (entregar, abrir, queimar...).
 _DECISAO_WORDS = (
     r"\b(decid\w*|escolh\w*|entreg\w*|devolv\w*|escond\w*|abr[eoi]\w*|destru\w*|queim\w*|guard\w*|"
     r"fico com|levo|levar|jog\w*|quebr\w*|confront\w*|us[oa]r?|prometo|prometer|aceit\w*|recus\w*|"
     r"confi[oa]r?|confiar|libert\w*|lacr\w*|sel[oa]r?|dou|dar|vend\w*|rasg\w*|enterr\w*|afund\w*)\b"
+    r"|" + _COMER
 )
 
 
 _PALAVRAS_GENERICAS_MARCO = {"destino", "decidido", "decidida", "decidir", "escolhido", "escolhida", "quem"}
 
 
-def decisao_final_explicita(world: dict, player_text: str, marco: dict | None = None) -> bool:
+def decisao_final_explicita(world: dict, player_text: str, marco: dict | None = None, *, sem_volta: bool = False) -> bool:
     """O jogador tomou a decisão final do objetivo com as próprias palavras, citando o objeto dela.
 
     "Entrego a caixa a Maíra" decide "Destino da caixa decidido"; "desligo o mecanismo da lanterna" não.
@@ -142,10 +154,10 @@ def decisao_final_explicita(world: dict, player_text: str, marco: dict | None = 
         return False  # "devo entregar a caixa?" é pergunta, não decisão
     from app.desfecho import decisao_no_desfecho
 
-    if decisao_no_desfecho(world, player_text):
+    if not sem_volta and decisao_no_desfecho(world, player_text):
         # Desfecho (só falta a decisão): qualquer verbo forte de decisão basta, sem a palavra do rótulo.
         return True
-    if not folded or re.search(_DECISAO_WORDS, folded) is None:
+    if not folded or re.search(_DECISAO_SEM_VOLTA if sem_volta else _DECISAO_WORDS, folded) is None:
         return False
     if marco is None:
         marco = next((m for m in mission_markers(world) if m.get("tipo") == "final"), None)
