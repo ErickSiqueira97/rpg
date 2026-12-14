@@ -13,6 +13,14 @@
     document.head.appendChild(fontes);
   }
 
+  // CSS que só serve depois do login (mapa e mesa): chega com media="print", então não segura a primeira pintura,
+  // e vira "all" assim que carrega. A troca fica aqui, e não num onload embutido, porque a CSP não libera script inline.
+  // O <link> continua no mesmo lugar do <head>, então a ordem da cascata não muda.
+  document.querySelectorAll("link[data-tardio]").forEach(function (l) {
+    if (l.sheet) l.media = "all";
+    else l.onload = function () { l.media = "all"; };
+  });
+
   var CHAVE_TEMA = "rpg-tema";
   var CHAVE_TINTA = "rpg-tinta";
   var TINTAS = ["sepia", "carmim", "violeta", "rosa_antigo"];

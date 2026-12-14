@@ -202,7 +202,7 @@ def test_modais_de_criacao_e_loja_ocupam_a_tela_no_celular_e_prendem_o_foco():
     assert "scroll-padding-bottom" in bloco  # a tabela de Resultado sobe acima do rodapé fixo
     assert "dialog.loja[open] .loja-abas" in bloco and "repeat(3, minmax(0, 1fr))" in bloco
     html = (STATIC / "index.html").read_text(encoding="utf-8")
-    assert '<script src="/static/foco-modal.js?v=' in html
+    assert '<script defer src="/static/foco-modal.js?v=' in html
     assert 'id="fechar-ficha-topo"' in html
 
 

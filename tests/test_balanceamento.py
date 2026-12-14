@@ -77,6 +77,24 @@ def test_fontes_do_google_fora_do_head():
     assert "family=EB+Garamond" in tema and "display=swap" in tema and "document.head.appendChild(fontes)" in tema
 
 
+def test_primeira_pintura_sem_bloqueio():
+    """Fase 4 (W): scripts com defer, a gravura da entrada sem lazy, e mapa/mesa.css fora do caminho da primeira pintura."""
+    import re
+
+    html = (RAIZ / "static" / "index.html").read_text(encoding="utf-8")
+    scripts = re.findall(r"<script[^>]*src=\"(/static/[^\"]+)\"[^>]*>", html)
+    sem_defer = [s for s in re.findall(r"<script(?![^>]*defer)[^>]*src=\"(/static/[^\"]+)\"", html)]
+    assert len(scripts) > 20 and [s.split("?")[0] for s in sem_defer] == ["/static/tema.js"]
+    assert html.index("/static/app.js") < html.index("/static/duelos.js")  # a ordem de antes continua valendo
+    farol = re.search(r"<img[^>]*farol-de-vespera[^>]*O farol de Véspera aceso[^>]*>", html).group(0)
+    assert 'loading="lazy"' not in farol and 'fetchpriority="high"' in farol
+    for css in ("/static/mapa.css", "/static/mesa/mesa.css"):
+        link = re.search(r"<link[^>]*" + re.escape(css) + r"[^>]*>", html).group(0)
+        assert 'media="print"' in link and "data-tardio" in link and "onload" not in link
+    tema = (RAIZ / "static" / "tema.js").read_text(encoding="utf-8")
+    assert 'link[data-tardio]' in tema and 'l.media = "all"' in tema
+
+
 def test_arena_usa_o_golpe_principal_de_cada_classe():
     """Balanceamento, fase 2: técnica, fúria, golpe oculto e marcos entram na luta rápida."""
     from app.engine.duel import _cast, _tecnica_pagavel, _vale_esconder
