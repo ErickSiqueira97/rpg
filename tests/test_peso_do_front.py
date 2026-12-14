@@ -1,6 +1,9 @@
 """Peso da primeira tela (Fase 3 do plano de melhoria): o HTML, o CSS e o JS que o index.html carrega, como o
 servidor manda em produção (minificados e com gzip). A meta do plano é 250 KB; o teto aqui é o número de hoje com
-uma folga pequena, para o peso só cair. Baixe o teto quando o front ficar mais leve (docs/desempenho.md)."""
+uma folga pequena, para o peso só cair. Baixe o teto quando o front ficar mais leve (docs/desempenho.md).
+
+O CSS com media="print" e data-tardio (mapa e mesa) não entra: ele não segura a primeira pintura, o tema.js o liga
+depois que chega (Fase 4, W). Ele fica em TARDIO_KB, com teto próprio, para não engordar escondido."""
 
 import gzip
 import re
@@ -13,13 +16,20 @@ import pytest
 from app.estaticos import Versoes, minificado
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
-TETO_KB = 275
+TETO_KB = 266
+TARDIO_KB = 10
 
 
-def _primeira_tela(versoes: Versoes) -> dict[str, int]:
+def _tardios(html: bytes) -> set[bytes]:
+    return set(re.findall(rb'<link rel="stylesheet" href="/static/([^"?]+\.css)[^"]*" media="print" data-tardio>', html))
+
+
+def _primeira_tela(versoes: Versoes, *, tardios: bool = False) -> dict[str, int]:
     html = versoes.html("index.html")
-    pesos = {"index.html": len(gzip.compress(html, 9))}
-    for caminho in sorted(set(re.findall(rb'(?:src|href)="/static/([^"?]+\.(?:js|css))', html))):
+    pesos = {} if tardios else {"index.html": len(gzip.compress(html, 9))}
+    todos = set(re.findall(rb'(?:src|href)="/static/([^"?]+\.(?:js|css))', html))
+    escolhidos = _tardios(html) if tardios else todos - _tardios(html)
+    for caminho in sorted(escolhidos):
         corpo, _ = versoes.conteudo(STATIC / caminho.decode())
         pesos[caminho.decode()] = len(gzip.compress(corpo, 9))
     return pesos
@@ -30,6 +40,13 @@ def test_primeira_tela_nao_engorda():
     total = sum(pesos.values()) / 1024
     maiores = sorted(pesos.items(), key=lambda kv: -kv[1])[:5]
     assert total <= TETO_KB, f"primeira tela com {total:.0f} KB gzip (teto {TETO_KB}); maiores: {maiores}"
+
+
+def test_css_tardio_nao_engorda():
+    pesos = _primeira_tela(Versoes(STATIC, minificar=True), tardios=True)
+    assert set(pesos) == {"mapa.css", "mesa/mesa.css"}
+    total = sum(pesos.values()) / 1024
+    assert total <= TARDIO_KB, f"CSS tardio com {total:.1f} KB gzip (teto {TARDIO_KB}): {pesos}"
 
 
 def test_minificar_so_quando_ligado_e_sem_mexer_no_vendor():
