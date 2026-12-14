@@ -316,6 +316,23 @@ def _inimigo_contornado(world: dict) -> bool:
     return vida > 0 and vida >= int(enemy.get("vidaMax") or vida)
 
 
+def _insistencia_na_chegada(world: dict, key: str, pediu: bool, player_text: str, antes: dict, contagem: dict,
+                            accepted: dict, updates: dict) -> None:
+    """A chegada do navio é do motor, mas o narrador que insiste nela (ou que já pôs a cena no destino) não pode
+    prender a missão para sempre: na segunda vez o navio chega (relato do Wendel, C8). Quando o jogador está
+    seguindo viagem, quem conta os dias é o motor: a insistência não vale nesse turno."""
+    from app.engine import viagem
+
+    if viagem.quer_seguir(world, _fold_text(player_text or "")):
+        return
+    if not (pediu or viagem.chegou_na_cena(world)):
+        return
+    contagem[key] = int(antes.get(key) or 0) + 1
+    if contagem[key] >= INSISTENCIAS_PARA_ACEITAR:
+        accepted[key] = True
+        updates["navioChega"] = True
+
+
 def _insistencia_do_narrador(world: dict, patch: dict, markers, progress: dict, accepted: dict, updates: dict,
                              player_text: str = "") -> None:
     """Marcos que o narrador dá como cumpridos (no campo "marcos" ou encerrando a missão) e o motor recusou.
@@ -350,17 +367,8 @@ def _insistencia_do_narrador(world: dict, patch: dict, markers, progress: dict, 
         if kind not in {"narrativo", "inimigo"} or progress.get(key) or accepted.get(key):
             continue
         if viagem.marco_bloqueado(world, key):
-            # A chegada do navio é do motor, mas o narrador que insiste nela (ou que já pôs a cena no destino)
-            # não pode prender a missão para sempre: na segunda vez o navio chega (relato do Wendel, C8). Quando o
-            # jogador está seguindo viagem, quem conta os dias é o motor: a insistência não vale nesse turno.
-            if viagem.quer_seguir(world, _fold_text(player_text or "")):
-                continue
-            if not (pedidos.get(key) or encerrou or viagem.chegou_na_cena(world)):
-                continue
-            contagem[key] = int(antes.get(key) or 0) + 1
-            if contagem[key] >= INSISTENCIAS_PARA_ACEITAR:
-                accepted[key] = True
-                updates["navioChega"] = True
+            _insistencia_na_chegada(world, key, bool(pedidos.get(key) or encerrou), player_text, antes, contagem,
+                                    accepted, updates)
             continue
         if not (pedidos.get(key) or encerrou):
             continue
