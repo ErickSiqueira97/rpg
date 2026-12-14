@@ -495,6 +495,20 @@ Tomadas sem a Sasa, como pedido: a opção mais simples e mais justa para o joga
 - **Alternativas**: sorteio ponderado (menos previsível nos testes e no painel); round-robin puro (gasta o
   Hugging Face, que tem pouquíssimo, no mesmo ritmo do Gemini).
 
+## 3b. Gemma por último (staging, 14/12/2026)
+
+- **Causa**: com Groq e Cloudflare em pausa, o rodízio punha o `gemma-4-31b-it` na frente (peso 350 contra
+  250 dos Flash-Lite). Ele levava 14-20 s sem 1º texto, o `gemma-4-26b` ficava com o resto e o turno da
+  campanha em grupo terminava em erro aos 20 s, enquanto os Flash-Lite respondiam em 2-5 s.
+- **Escolhi**: slots lentos (`NARRADOR_LENTOS`, padrão `gemini:gemma-`) vão para o fim da fila, atrás de
+  todo slot rápido livre, qualquer que seja o rodízio. Não saem da fila: com os rápidos em pausa ou com
+  cota esgotada, os Gemma respondem. Um lento que não é o último da fila tem no máximo
+  `NARRADOR_LENTO_SEGUNDOS` (9 s) para o 1º texto, para sobrar prazo ao próximo; o último fica com o resto.
+- **Mantido**: a decisão 3 dos ajustes de cota. Ação sem teste claro (olhar, conversar) sem nenhum provedor a
+  tempo continua dando o aviso de "tente de novo" sem gastar o turno, em vez da narração de reserva.
+- **Alternativas**: tirar os Gemma da fila (perde a reserva com a maior cota do dia); baixar o peso deles
+  (o rodízio ainda os poria na frente quando os Flash-Lite tivessem gastado mais).
+
 ## 4. Tokens por minuto
 
 - **Escolhi**: estimar entrada (4 caracteres por token) **mais o `max_tokens` do pedido** e somar numa janela
