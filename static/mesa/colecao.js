@@ -49,7 +49,8 @@ function d20(aparencia) {
   svg.append(s("polygon", { points: "50,22 78,68 22,68", fill: a.faceBorda, "fill-opacity": 0.35, stroke: a.contorno || a.faceBorda, "stroke-width": 1.4, "stroke-linejoin": "round" }));
   svg.append(s("path", { d: "M50 22 L50 4 M50 22 L10 27 M50 22 L90 27 M78 68 L90 27 M78 68 L90 73 M78 68 L50 96 M22 68 L10 73 M22 68 L50 96 M22 68 L10 27", stroke: a.contorno || a.faceBorda, "stroke-width": 1.2, fill: "none" }));
   if (a.brilho) svg.append(s("path", { d: "M50 8 L84 28", stroke: a.brilho, "stroke-opacity": 0.55, "stroke-width": 2, "stroke-linecap": "round" }));
-  const t = s("text", { x: 50, y: 58, "text-anchor": "middle", style: `font:700 19px Georgia, serif;fill:${a.numero}` });
+  const t = s("text", { x: 50, y: 58, "text-anchor": "middle" });
+  t.style.cssText = `font:700 19px Georgia, serif;fill:${a.numero}`; // CSSOM: a CSP barra o atributo style
   t.textContent = "20";
   svg.append(t);
   return svg;
