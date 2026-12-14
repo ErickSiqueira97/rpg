@@ -51,7 +51,25 @@ O que ainda aparece como bloqueio:
 - o `tema.js`, que precisa rodar antes da pintura para o tema não piscar;
 - os scripts do fim do `<body>`.
 
-Pôr `defer` nesses scripts ajudaria, mas a tela de entrada poderia piscar antes do `app.js` decidir o que mostrar. Por isso fica para quando o `app.js` estiver livre.
+## Primeira pintura sem esperar os scripts (Fase 4, W)
+
+Três mudanças, só no `index.html` e no `tema.js`:
+- os 31 scripts do fim do `<body>` ganharam `defer`, na mesma ordem de antes (o `tema.js` continua no `<head>`, sem `defer`, para o tema não piscar);
+- a gravura do farol na tela de entrada era o maior elemento da página e estava com `loading="lazy"`; agora carrega com `fetchpriority="high"`;
+- `mapa.css` e `mesa.css`, que só servem depois do login, chegam com `media="print"` e o `tema.js` troca para `all` quando carregam. O `<link>` fica no mesmo lugar do `<head>`, então a ordem da cascata não muda. Sem `onload` embutido, porque a CSP não libera script inline.
+
+| | Antes (`main` 189e363) | Depois |
+| --- | --- | --- |
+| Nota de desempenho do Lighthouse | 86 (84 a 88) | 91 (91 a 95) |
+| Primeira pintura (FCP) | 2,6 s | 1,5 s |
+| Maior pintura (LCP) | 3,6 s | 3,4 s |
+| Bloqueio estimado pelo Lighthouse | 1,8 s | 0,6 s |
+
+Mesma medição de antes (Lighthouse, celular padrão, 3 rodadas, mediana, servidor minificado).
+
+A tela de entrada já aparecia por um instante para quem está logado, porque o `app.js` só a esconde depois de `/api/eu` responder. Medi com o Playwright, CPU 4x mais lenta, 5 cargas: a entrada some entre 0,46 e 1,2 s antes e entre 0,46 e 1,2 s depois. O `defer` não criou piscada nova.
+
+O que ainda bloqueia: `styles.css`, `gravura.css`, `ux.css` e o `tema.js`.
 
 ## Próximos passos sugeridos
 
@@ -61,4 +79,4 @@ Pôr `defer` nesses scripts ajudaria, mas a tela de entrada poderia piscar antes
 
 ## Teto no CI
 
-`tests/test_peso_do_front.py` falha se a primeira tela passar de 275 KB gzip, o peso atual com uma folga pequena. Baixe o teto sempre que o front ficar mais leve. A meta do plano é 250 KB.
+`tests/test_peso_do_front.py` falha se a primeira tela passar de 266 KB gzip, o peso atual com uma folga pequena. Desde o PR da primeira pintura (Fase 4, W), `mapa.css` e `mesa.css` chegam com `media="print"` e não seguram a primeira pintura; eles ficam fora dessa conta e têm teto próprio de 10 KB. Baixe o teto sempre que o front ficar mais leve. A meta do plano é 250 KB.
