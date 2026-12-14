@@ -239,6 +239,13 @@ Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de re
 - [x] Primeira tela mais leve: o `tecnicas.js` (14,7 KB gzip) saiu do `index.html` e o app.js o baixa junto com os dados do hub de técnicas. A primeira tela foi de 260,5 para 246 KB, abaixo da meta de 250; teto do teste em 248. O CI abre o hub de técnicas e confere que ele desenha — PR #216.
 - [ ] Ficam com o Erick ou com a outra conversa: raças na faixa de equilíbrio, 20 turnos fixos para comparar provedores do narrador, as 14 imagens das sagas e o piloto de pagamento.
 
+### 5u. Plano de melhoria de 14/12: Fase C, um PR por item
+- [x] Rotas de personagens divididas: a função `instalar` (complexidade 130) virou um instalador pequeno por rota, e os ajudantes viraram funções do módulo. A ordem das rotas e as respostas não mudam — PR #217.
+- [x] Rotas de sagas divididas (88): um instalador por rota, e a criação da saga separou a checagem de entrada da montagem do mundo — PR #218.
+- [x] Rotas de admin (54), mesa (52), conta (49) e loja (27) divididas do mesmo jeito; a rota de preferências separou as checagens visuais e as dicas — PR #219.
+- [x] Catraca com limite de complexidade 12 (era 15): as 25 funções entre 13 e 15 ficam travadas no número de hoje (60 no total) e só podem cair — PR #220.
+- [ ] Ficam com a outra conversa: dividir `narrator._turno`, `llm.py` e `grupo.py`. Fica para o fim, com a decisão do Erick: a sessão em cookie HttpOnly, que desconecta todo mundo uma vez.
+
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
 - [x] Fase C1: Bestiário — PR #78:
   - catálogo das 32 criaturas que já existiam, com os mesmos números do combate, em `app/bestiario.py`. São os 9 chefes de contrato, os 14 chefes das 3 sagas, os 6 das campanhas em grupo, os 2 das missões iniciais e o Boneco de Aferição;
