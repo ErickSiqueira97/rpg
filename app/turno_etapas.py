@@ -145,6 +145,18 @@ def texto_da_cena(narrative: str, personagem: str, usuario: str, locked_world: d
     return narrative, bool(linhas) or espacos_corrigidos
 
 
+def beat_da_cena(beat: str, recusada: bool, personagem: str, usuario: str) -> str:
+    """A linha do resumo deste turno (a recusa da moderação não deixa o texto recusado no resumo)."""
+    return use_character_name("A cena foi interrompida." if recusada else beat, personagem, usuario)
+
+
+def titulo_da_aventura(titulo: str, world: dict) -> str:
+    saga_name = world.get("saga")
+    if saga_name and saga_name != "a revelar":
+        return str(saga_name)[:80]
+    return titulo
+
+
 def campos_do_mundo(world: dict, summary: str, title: str, premio_guardiao: dict | None) -> dict:
     """A parte do evento "done" que vem do mundo gravado."""
     return {

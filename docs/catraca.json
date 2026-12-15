@@ -42,7 +42,6 @@
   "app/mapas.py::mapa_da_saga": 17,
   "app/memory.py::extrair": 23,
   "app/memory.py::validar": 32,
-  "app/narrator.py::_turno": 93,
   "app/narrator.py::play": 23,
   "app/pagamentos.py::criar_pedido": 15,
   "app/poderes_mundo.py::validar": 25,
