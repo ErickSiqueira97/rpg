@@ -30,8 +30,11 @@ def via_padrao(class_id: str) -> str:
 
 def _tecnicas_de_duelo(class_id: str, level: int, attrs: dict, via_id: str, traco: str) -> list[dict]:
     """As técnicas de ataque e de área que a ficha sabe, da mais forte para a mais fraca, com custo, dados,
-    bônus de ataque e modificador (as fórmulas por círculo do motor: truque 2d6, círculo c (c+2)d6)."""
+    bônus de ataque e modificador (as fórmulas por círculo do motor: truque 2d6, círculo c (c+2)d6).
+    As de área levam a CD e o atributo da salvaguarda do alvo (como `_tecnica_area` das missões)."""
     from app.catalog import VIAS
+    from app.engine.acao_vida import technique_dc
+    from app.engine.math import technique_dc_cap
     from app.marcos_classe import bonus as bonus_marco
     from app.techniques import TECNICAS, aprendidas, atributo_sem_via, custo_pe, dados_de_dano
 
@@ -41,16 +44,37 @@ def _tecnicas_de_duelo(class_id: str, level: int, attrs: dict, via_id: str, trac
     saida: list[dict[str, Any]] = []
     for tid in aprendidas(sheet):
         t: dict[str, Any] = TECNICAS[tid]
-        if t["modo"] not in {"ataque", "area"}:
+        efeito = t.get("efeito") or {}
+        # Área sem dano (Canção de Ninar) só aplica condição, e o treino não tem condições: fica de fora.
+        if t["modo"] not in {"ataque", "area"} or efeito.get("semDano"):
             continue
         atributo = t.get("atributo") or (via["atributo"] if via else atributo_sem_via(sheet, attrs))
         mod = modifier(attrs.get(atributo, 10))
         c = int(str(t["circulo"]))
-        saida.append({"nome": t["nome"], "custo": custo_pe(c, reserva), "dados": dados_de_dano(c, level),
+        area = t["modo"] == "area"
+        cd = None
+        if area:
+            cd = min(technique_dc(level, mod, proficiency(level))[0] + bonus_marco(sheet, "cd_tecnica")[0],
+                     technique_dc_cap(level))
+        saida.append({"nome": t["nome"], "modo": t["modo"], "custo": custo_pe(c, reserva), "dados": dados_de_dano(c, level),
                       "ataque": clamp(mod + proficiency(level), attack_bonus_cap(level))[0],
-                      "mod": mod + bonus_marco(sheet, "dano_tecnica")[0]})
+                      "mod": mod + bonus_marco(sheet, "dano_tecnica")[0],
+                      "cd": cd, "salvar": str(efeito.get("salvar") or "agilidade") if area else None})
     saida.sort(key=lambda x: (-int(x["dados"]), int(x["custo"])))
     return saida
+
+
+def _salvaguardas(class_id: str, attrs: dict, level: int, sheet: dict) -> dict[str, int]:
+    """Bônus de salvaguarda por atributo: modificador, proficiência nas salvaguardas da classe e marcos."""
+    from app.engine.math import ATTR_NAMES
+
+    proficientes = set(CLASSES.get(class_id, CLASSES["espadachim"])["salv"])
+    return {
+        atributo: modifier(attrs.get(atributo, 10))
+        + (proficiency(level) if atributo in proficientes else 0)
+        + bonus_marco(sheet, "salvaguarda", alvo=atributo)[0]
+        for atributo in ATTR_NAMES
+    }
 
 
 def _hp(class_id: str, vigor: int, level: int, race_id: str = "humano") -> int:
@@ -104,6 +128,7 @@ def make_profile(
         "olhoNaBrecha": class_id == "sombra" and level >= 3,
         "tempero": tempero_dados(sheet),
         "tecnicas": _tecnicas_de_duelo(class_id, level, attrs, via_id, traco),
+        "salvaguardas": _salvaguardas(class_id, attrs, level, sheet),
         "pe": pe_max(class_id, level, attrs)[0],
         "raca": race_id,
         "traco": traco,
@@ -252,9 +277,45 @@ def _vale_esconder(fighter: dict) -> bool:
     return _dano_arma(fighter, int(fighter["golpeOculto"])) / 2 > ja
 
 
+def _cair_com_1(defender: dict) -> None:
+    if defender["vida"] <= 0 and not defender.get("cai1Usado") and (defender.get("raca") == "oni" or defender.get("traco") == "divida_com_fera"):
+        defender["cai1Usado"] = True
+        defender["vida"] = 1
+
+
+def _cast_area(rng, attacker: dict, defender: dict, tecnica: dict, half_damage: bool) -> str:
+    """Técnica de salvaguarda (área): o conjurador rola o dano, o alvo rola d20 + salvaguarda contra a CD;
+    resistiu, leva metade. Não há rolagem de ataque, então não há CA nem crítico (como `_tecnica_area`)."""
+    from app.engine.math import ATTR_NAMES
+
+    previous_hp = max(0, defender["vida"])
+    custo = f"-{tecnica['custo']} PE" if tecnica["custo"] else "grátis"
+    salvar = str(tecnica.get("salvar") or "agilidade")
+    cd = int(tecnica["cd"])
+    dice = [rng.randint(1, 6) for _ in range(tecnica["dados"])]
+    full = max(1, sum(dice) + tecnica["mod"])
+    bonus = int((defender.get("salvaguardas") or {}).get(salvar, 0))
+    save_roll = rng.randint(1, 20)
+    save_total = save_roll + bonus
+    saved = save_total >= cd
+    damage = max(1, full // 2) if saved else full
+    if half_damage:
+        damage = max(1, damage // 2)
+    defender["vida"] -= damage
+    _cair_com_1(defender)
+    head = (f"✨ {attacker['nome']}: {tecnica['nome']} ({custo}, CD {cd}) 🎲 dano {len(dice)}d6{tecnica['mod']:+d} = {full}, "
+            f"salvaguarda de {ATTR_NAMES.get(salvar, salvar)} para metade")
+    desfecho = "resiste, metade" if saved else "falha, dano cheio"
+    return (f"{head} · {defender['nome']}: 🎲 {save_roll} + {bonus} = {save_total} — {desfecho} · "
+            f"{defender['nome']} {previous_hp} → {max(0, defender['vida'])} PV")
+
+
 def _cast(rng, attacker: dict, defender: dict, tecnica: dict, half_damage: bool) -> str:
-    """Técnica de ataque: d20 + bônus de técnica contra a CA; crítico dobra os dados (como no motor)."""
+    """Técnica de ataque: d20 + bônus de técnica contra a CA; crítico dobra os dados (como no motor).
+    Técnica de área vai para `_cast_area`: salvaguarda do alvo contra a CD."""
     attacker["pe"] = int(attacker.get("pe") or 0) - tecnica["custo"]
+    if tecnica.get("modo") == "area" and tecnica.get("cd") is not None:
+        return _cast_area(rng, attacker, defender, tecnica, half_damage)
     ac = defender["ca"] + (2 if defender.get("defesa") else 0)
     previous_hp = max(0, defender["vida"])
     roll = rng.randint(1, 20)
@@ -268,9 +329,7 @@ def _cast(rng, attacker: dict, defender: dict, tecnica: dict, half_damage: bool)
     if half_damage:
         damage = max(1, damage // 2)
     defender["vida"] -= damage
-    if defender["vida"] <= 0 and not defender.get("cai1Usado") and (defender.get("raca") == "oni" or defender.get("traco") == "divida_com_fera"):
-        defender["cai1Usado"] = True
-        defender["vida"] = 1
+    _cair_com_1(defender)
     kind = "crítico" if roll == 20 else "acerto"
     return (f"{head} — {kind} · 🎲 dano {len(dice)}d6{tecnica['mod']:+d} = {damage} · "
             f"{defender['nome']} {previous_hp} → {max(0, defender['vida'])} PV")
