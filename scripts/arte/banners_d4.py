@@ -491,7 +491,7 @@ PROMPTS: dict[str, str] = {
         "A huge lean hound made of shadow guards a knot of light in the middle of the street, and an archer with a bow taller than herself aims from a rooftop.", "vespera", "sword drawn"),
     "fendas-do-chamado:3": _p(
         "an open proving ground in wind-blown fields, a tamed rift fenced by brass stakes, examiners with ledgers watching from a wooden stand",
-        "A young duelist in a fine coat bars the way at the bottom of the rift, short blade raised, demanding a duel.", "relento", "sword drawn"),
+        "In the middle of the scene, large and clearly visible, a young duelist in a fine long coat stands in a fencing guard before a glowing tear in the air, rapier pointed at the hero, demanding a duel.", "relento", "sword drawn"),
     "fendas-do-chamado:4": _p(
         "an old grey stone quarry at the edge of a city, a deep pit with a rift glowing at its center, abandoned cranes and ropes",
         "A sentinel made of quarry stone, tall as a wall, rises over the glowing rift with cracks of light along its body.", "vespera", "sword drawn"),
@@ -500,7 +500,7 @@ PROMPTS: dict[str, str] = {
         "A man with two faces, one on each side of his head, waits at the back of the market with a short sword and an open hand.", "vespera", "sword drawn"),
     "fendas-do-chamado:6": _p(
         "a vast hall of stitched stone at the bottom of a staircase that seems to go down and up at once, under the city",
-        "A body the size of a house sits against the far wall with two great doors set in its chest, one of them creaking open with light behind it.", "vespera", "sword drawn"),
+        "A colossal seated giant of stitched grey flesh and stone, tall as a house, slumps against the far wall; two great wooden doors are set in its chest, one of them creaking open with light pouring out.", "vespera", "sword drawn"),
     "herdeiros-do-inverno-parado": _p(
         "a forge-school on a cold iron mountainside with every furnace dark, and beyond the valley a long-dead forge breathing snow",
         "Young heirs of master smiths in leather aprons stand around a cold anvil, while grey snow drifts out of an old furnace mouth far below.", "gume"),
@@ -738,9 +738,11 @@ def gerar(ids: list[str]) -> None:
     for i in ids:
         r = cliente.predict(prompt=PROMPTS[i], negative_prompt=NEG, seed=0, randomize_seed=True, aspect_ratio="16:9",
                             guidance_scale=4, num_inference_steps=16, api_name="/generate_image")
-        destino = bruto / f"{i}.png"
+        # Chave de ato de saga é <saga>:<n>, mas o arquivo é <saga>-<n> (app/banners.py).
+        arquivo = i.replace(":", "-")
+        destino = bruto / f"{arquivo}.png"
         destino.write_bytes(Path(r[0]).read_bytes())
-        recortar(destino, i)
+        recortar(destino, arquivo)
         print(i, "semente", r[1], flush=True)
 
 
@@ -749,5 +751,5 @@ if __name__ == "__main__":
         for png in sorted(Path("/tmp/banners-d4").glob("*.png")):
             recortar(png, png.stem)
         sys.exit(0)
-    pedidos = sys.argv[1:] or [i for i in PROMPTS if not (PASTA / f"{i}.webp").exists()]
+    pedidos = sys.argv[1:] or [i for i in PROMPTS if not (PASTA / f"{i.replace(':', '-')}.webp").exists()]
     gerar(pedidos)
