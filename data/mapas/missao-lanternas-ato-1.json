@@ -1,0 +1,46 @@
+{
+  "id": "missao-lanternas-ato-1",
+  "roteiroId": "lanternas-ato-1",
+  "lugar": "Vila do Pigmento",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Estrada dos moinhos",
+    "x": 500,
+    "y": 80,
+    "titulo": "Casas pintadas"
+  },
+  "objetivos": [
+    {
+      "marco": "vilaAlcancada",
+      "subtitulo": "Moinho velho",
+      "x": 300,
+      "y": 240,
+      "pendente": "Chegar à Vila do Pigmento"
+    },
+    {
+      "marco": "luzQueAcaba",
+      "subtitulo": "Ponte da vila",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir o que acontece quando a luz acaba"
+    },
+    {
+      "marco": "desbotadoSuperado",
+      "subtitulo": "Tábuas sem tinta",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pelo Desbotado da Ponte"
+    },
+    {
+      "marco": "destinoDaOferta",
+      "subtitulo": "Parapeito da ponte",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino da oferta do Tinteiro"
+    }
+  ]
+}

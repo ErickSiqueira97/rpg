@@ -433,6 +433,13 @@ _EXTRAS = {
                      "morto dentro. Encostada na testa, mostra por um instante um pomar verde que nunca existiu no Cinzário.",
         "origem": ["historia"], "mecanica": {},
     },
+    # O Pacto das Lanternas Acesas, Ato VI: lembrança da saga, sem regra.
+    "vidro_lanterna_apagada": {
+        "nome": "Vidro de Lanterna Apagada", "categoria": "especial", "raridade": "raro", "empilhavel": False,
+        "descricao": "O vidro de uma lanterna de Lanterna da Aquarela, sem cor nenhuma por dentro, com um nome gravado na "
+                     "tampa. Contra a luz, às vezes, passa por ele um fio de cor que não estava lá.",
+        "origem": ["historia"], "mecanica": {},
+    },
     "livro_caixa": {
         "nome": "Livro-Caixa", "categoria": "especial", "raridade": "epico", "empilhavel": False,
         "descricao": "As contas de alguém que devia demais. Uma vez por missão, revela o segredo de uma pessoa da cena.",

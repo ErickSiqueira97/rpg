@@ -442,6 +442,7 @@ window.rpgArteIA = {
   "molho_quatro_torres": "especiais/chave-porteiro",
   "medalha_memoria_alheia": "acessorios/contas-serenas",
   "elmo_sem_rosto": "cabeca/capuz-velado",
+  "vidro_lanterna_apagada": "acessorios/contas-serenas",
   "chaveiro_limiar": "acessorios/chaveiro-limiar",
   "colete_engenho": "armaduras/colete-engenho",
   "contas_serenas": "acessorios/contas-serenas",

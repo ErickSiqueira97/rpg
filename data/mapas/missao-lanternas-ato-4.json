@@ -1,0 +1,46 @@
+{
+  "id": "missao-lanternas-ato-4",
+  "roteiroId": "lanternas-ato-4",
+  "lugar": "Arquivo das Lanternas",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Porta da torre",
+    "x": 500,
+    "y": 80,
+    "titulo": "Primeira prateleira"
+  },
+  "objetivos": [
+    {
+      "marco": "arquivoAlcancado",
+      "subtitulo": "Prateleiras de vidro",
+      "x": 300,
+      "y": 240,
+      "pendente": "Chegar ao Arquivo das Lanternas"
+    },
+    {
+      "marco": "corDasLanternas",
+      "subtitulo": "Mesa do arquivista",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir para onde vai a cor"
+    },
+    {
+      "marco": "claraSuperada",
+      "subtitulo": "Corredor dos vidros vazios",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pela Clara Desbotada"
+    },
+    {
+      "marco": "destinoDeClara",
+      "subtitulo": "Janela do arquivo",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino de Clara"
+    }
+  ]
+}

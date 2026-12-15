@@ -437,6 +437,27 @@ PROMPTS: dict[str, str] = {
     "dia-em-que-vespera-caiu:6": _p(
         "a hidden stone gallery under a city around the mouth of a deep well, stones and dust pulled downward",
         "A dark shapeless mass the size of a house rises slowly from the well, and everything around it sags under its weight.", "vespera", "sword drawn"),
+    "pacto-das-lanternas-acesas": _p(
+        "a painted world fading to grey, a village of brightly painted houses and windmills at the edge of a colorless ancient forest",
+        "Young guardians with glass lanterns glowing in their chests face shadows without color, and a small white creature watches from a well.", "aquarela"),
+    "pacto-das-lanternas-acesas:1": _p(
+        "a wooden bridge in a painted village of windmills releasing colored dust, a grey forest all around",
+        "A shadow without color tears the paint off the planks, and a woman with a dim glass lantern on her chest raises it to hold the shadow back.", "aquarela", "sword drawn"),
+    "pacto-das-lanternas-acesas:2": _p(
+        "an ancient forest drained of color, grey trunks and white leaves, a single red flower on the ground",
+        "Foxes made of black ink watch from the trees, and a huge crane with shifting colored feathers crosses far in the background.", "aquarela", "sword drawn"),
+    "pacto-das-lanternas-acesas:3": _p(
+        "a great mill of stone wheels grinding tree trunks, clouds of dust of every color in the air",
+        "A construct of stone wheels and pestle arms descends to guard a closed wing, while a tired woman in gloves watches from above.", "aquarela", "sword drawn"),
+    "pacto-das-lanternas-acesas:4": _p(
+        "a tower of shelves full of glass jars with names, many of them empty, lit by a few remaining lanterns",
+        "A woman drained of all color, a dark lantern on her chest, walks between the shelves pulling color out of the jars.", "aquarela", "sword drawn"),
+    "pacto-das-lanternas-acesas:5": _p(
+        "the last colorful lake in a grey forest, green water and yellow reeds, hunters with nets around the shore",
+        "A wounded crane the size of a house, feathers changing color, stands on a rock in the middle of the lake.", "aquarela", "sword drawn"),
+    "pacto-das-lanternas-acesas:6": _p(
+        "a round cavern at the bottom of a well full of ink of every color climbing the walls in threads toward the light",
+        "A small polite white creature waits on an island of paper in the middle, as the ink around it begins to rise.", "aquarela", "sword drawn"),
     "missao-casa-das-criancas-de-ferro": _p(
         "a stone orphanage beside a forge town in a cold iron mountain range at dusk, an iron gate at the back of the yard",
         "Children in aprons sing around a long soup table while a giant made of hollow iron molds, voices glowing inside its chest, waits behind the iron gate.", "gume"),

@@ -1845,6 +1845,68 @@
    "lore": "O peso de tudo o que já caiu no Poço de Véspera, puxado para cima e solto sem ninguém para segurar.",
    "pergunta": "O que o Poço pesa de verdade?",
    "pista": "Sobe devagar pela Boca do Poço, numa galeria embaixo de Véspera."
+  },
+  "desbotado_da_ponte": {
+   "tipo": "corruptor",
+   "vulnerabilidades": [
+    "radiante"
+   ],
+   "imunidades": [],
+   "lore": "Sombra sem cor do tamanho de um homem, que arranca a tinta de tudo por onde passa.",
+   "pergunta": "Por que o Desbotado da Ponte anda mancando, como alguém que mancava em vida?",
+   "pista": "Atacou a ponte da Vila do Pigmento, na Aquarela."
+  },
+  "raposa_de_nanquim": {
+   "tipo": "besta",
+   "vulnerabilidades": [
+    "fogo"
+   ],
+   "imunidades": [],
+   "lore": "Raposa preta como tinta fresca, que defende o Bosque Desbotado e bebe tinta para não desbotar.",
+   "pergunta": "Quem criou a menina que vive com as raposas de nanquim?",
+   "pista": "Ronda o Bosque Desbotado, na Aquarela, sem fazer barulho."
+  },
+  "guarda_da_moenda": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "trovao"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore": "Autômato de rodas de pedra e braços de pilão, que guarda a ala fechada da Moenda do Pigmento.",
+   "pergunta": "O que a Guarda da Moenda protege na ala que ninguém visita?",
+   "pista": "Desce das rodas da Moenda do Pigmento, na Aquarela."
+  },
+  "clara_desbotada": {
+   "tipo": "corruptor",
+   "vulnerabilidades": [
+    "radiante"
+   ],
+   "imunidades": [],
+   "lore": "O que sobra de uma Lanterna quando a luz acaba: o corpo sem cor, de lanterna escura no peito.",
+   "pergunta": "Para onde foi a cor de Clara quando a luz dela acabou?",
+   "pista": "Anda entre as prateleiras do Arquivo das Lanternas, na Aquarela."
+  },
+  "garca_grande": {
+   "tipo": "celestial",
+   "vulnerabilidades": [
+    "necrotico"
+   ],
+   "imunidades": [],
+   "lore": "Espírito do Bosque Desbotado, do tamanho de uma casa, com penas que mudam de cor. Já foi gente.",
+   "pergunta": "Quem a Garça Grande era antes de virar espírito do bosque?",
+   "pista": "Pousa na pedra do meio do Lago da Garça, no fundo do Bosque Desbotado."
+  },
+  "tinteiro": {
+   "tipo": "aberracao",
+   "vulnerabilidades": [
+    "fogo"
+   ],
+   "imunidades": [],
+   "lore": "Criatura pequena de tinta branca, educada e sem pressa, que oferece desejos e repinta a Aquarela.",
+   "pergunta": "O que o Tinteiro faz com a cor das Lanternas que apagam?",
+   "pista": "Espera numa ilha de papel no fundo do Poço de Tinta, na Aquarela."
   }
  },
  "rotina": {
