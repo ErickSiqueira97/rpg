@@ -1,0 +1,46 @@
+{
+  "id": "missao-queda-ato-1",
+  "roteiroId": "queda-ato-1",
+  "lugar": "Alto da Cisterna",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Ladeira do bairro",
+    "x": 500,
+    "y": 80,
+    "titulo": "Casas de pedra"
+  },
+  "objetivos": [
+    {
+      "marco": "altoAlcancado",
+      "subtitulo": "Telhados dos gaviões",
+      "x": 300,
+      "y": 240,
+      "pendente": "Chegar ao Alto da Cisterna"
+    },
+    {
+      "marco": "origemDaMenina",
+      "subtitulo": "Praça da cisterna",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir de onde veio a menina dos círculos"
+    },
+    {
+      "marco": "gaviaoSuperado",
+      "subtitulo": "Torre da cisterna",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pelo Gavião de Ruína"
+    },
+    {
+      "marco": "destinoDeNenem",
+      "subtitulo": "Escadaria do bairro",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino de Neném Cardo"
+    }
+  ]
+}

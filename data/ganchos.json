@@ -646,6 +646,15 @@
    "proximo": "grupo-serpe-debaixo-da-prata",
    "forma": "criatura_foge",
    "ecos": []
+  },
+  "dia-em-que-vespera-caiu": {
+   "em_jogo": "A mestra mais respeitada de Véspera queimou a aldeia do órfão que derruba a cidade, e o caçador dele é filho dela.",
+   "pergunta": "Por que os gaviões pousaram um dia antes, e o que Véspera esqueceu do Vale Queimado?",
+   "virada": "Anunciata Prumo foi a capitã que queimou Desterro, e Ivo Lajedo, o caçador de Abel, é o filho que ela deixou para trás.",
+   "frase": "Entre os escombros do Arco, uma velha do Vale reconhece você e diz que já viu esta cidade cair seis vezes antes, em seis eras diferentes.",
+   "proximo": "seis-eras-de-vespera",
+   "forma": "npc_volta",
+   "ecos": []
   }
  },
  "rotina": {

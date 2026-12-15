@@ -416,6 +416,27 @@ PROMPTS: dict[str, str] = {
     "companhia-que-bebe-a-terra:6": _p(
         "a colossal black iron pump the size of a district, chimneys and hoses plunging into the dark depths of the ground",
         "Iron arms unfold to guard its glowing green heart, and a director in a clean coat watches from a command bridge above.", "cinzario", "sword drawn"),
+    "dia-em-que-vespera-caiu": _p(
+        "an old stone city at noon with half of its central district collapsed into a crater, a great stone arch broken on the ground",
+        "Hundreds of grey hawks perch silently on the remaining rooftops, and a dark shape rises slowly from deep below the crater.", "vespera"),
+    "dia-em-que-vespera-caiu:1": _p(
+        "an old stone district around a great cistern, hundreds of grey hawks perched silently on every rooftop",
+        "A barefoot girl draws chalk circles on the square while the largest hawk spreads its wings on the cistern tower.", "vespera"),
+    "dia-em-que-vespera-caiu:2": _p(
+        "a long street of workshops at night with open doors, lanterns hanging over the pavement",
+        "A file of grey dead soldiers in old uniforms walks in perfect step, and a woman in a closed cloak calls one of them by name.", "vespera", "sword drawn"),
+    "dia-em-que-vespera-caiu:3": _p(
+        "a city district just collapsed at noon, a great stone arch fallen across the square, dust hanging in the air",
+        "A hunter in a dark bronze helm lifts a beam from the rubble while grey dead figures try to walk out of houses that no longer exist.", "vespera", "sword drawn"),
+    "dia-em-que-vespera-caiu:4": _p(
+        "the walkway on top of a tall cracked old city wall, a collapsed district below and a burnt valley on the horizon",
+        "A hunter in a closed bronze helm with no eye slits waits in the middle of the walkway, a blade in hand.", "vespera", "sword drawn"),
+    "dia-em-que-vespera-caiu:5": _p(
+        "a huge crater in the middle of a city where a market used to be, its edges slowly crumbling",
+        "A young man with a melted bronze necklace sits on a stone at the bottom, ringed by grey dead soldiers, a smaller figure one step behind him.", "vespera", "sword drawn"),
+    "dia-em-que-vespera-caiu:6": _p(
+        "a hidden stone gallery under a city around the mouth of a deep well, stones and dust pulled downward",
+        "A dark shapeless mass the size of a house rises slowly from the well, and everything around it sags under its weight.", "vespera", "sword drawn"),
     "missao-casa-das-criancas-de-ferro": _p(
         "a stone orphanage beside a forge town in a cold iron mountain range at dusk, an iron gate at the back of the yard",
         "Children in aprons sing around a long soup table while a giant made of hollow iron molds, voices glowing inside its chest, waits behind the iron gate.", "gume"),
