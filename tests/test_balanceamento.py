@@ -76,14 +76,15 @@ def test_o_ci_joga_um_duelo_ao_vivo():
     assert 'document.querySelector("#tela-tab-duelos")?.addEventListener("click"' in duelos
 
 
-def test_fontes_do_google_fora_do_head():
-    """Fase 4 (V): o CSS das fontes não bloqueia a primeira pintura; o tema.js o insere por script."""
+def test_fontes_fora_do_head():
+    """Fase 4 (V): o CSS das fontes não bloqueia a primeira pintura; o tema.js o insere por script. Desde o item 2
+    do plano de 15/12 ele vem do próprio servidor, sem preconnect para o Google."""
     for pagina in ("index.html", "admin.html", "changelog.html"):
         html = (RAIZ / "static" / pagina).read_text(encoding="utf-8")
-        assert 'rel="stylesheet" href="https://fonts.googleapis.com' not in html, pagina
-        assert "/static/tema.js" in html and 'rel="preconnect" href="https://fonts.gstatic.com"' in html, pagina
+        assert "fonts.googleapis.com" not in html and "fonts.gstatic.com" not in html, pagina
+        assert "/static/tema.js" in html and 'href="/static/fontes/fontes.css"' not in html, pagina
     tema = (RAIZ / "static" / "tema.js").read_text(encoding="utf-8")
-    assert "family=EB+Garamond" in tema and "display=swap" in tema and "document.head.appendChild(fontes)" in tema
+    assert '"/static/fontes/fontes.css"' in tema and "document.head.appendChild(fontes)" in tema
 
 
 def test_primeira_pintura_sem_bloqueio():
