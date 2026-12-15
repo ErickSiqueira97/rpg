@@ -307,15 +307,6 @@ INSISTENCIAS_PARA_ACEITAR = 2
 _REVELOU = r"\b(revel\w*|confess\w*|cont(?:a|ou|ar) (?:a verdade|o segredo|tudo)|segredo|abre o jogo|abriu o jogo)\b"
 
 
-def _inimigo_contornado(world: dict) -> bool:
-    """O inimigo final nunca entrou na cena: a história seguiu por outro caminho (ex.: o vale em vez do Pico)."""
-    enemy = _final_enemy(world)
-    if not enemy or enemy.get("ativo") is not False:
-        return False
-    vida = int(enemy.get("vida") or 0)
-    return vida > 0 and vida >= int(enemy.get("vidaMax") or vida)
-
-
 def _insistencia_na_chegada(world: dict, key: str, pediu: bool, player_text: str, antes: dict, contagem: dict,
                             accepted: dict, updates: dict) -> None:
     """A chegada do navio é do motor, mas o narrador que insiste nela (ou que já pôs a cena no destino) não pode
@@ -340,9 +331,10 @@ def _insistencia_do_narrador(world: dict, patch: dict, markers, progress: dict, 
     Relato do Wendel na Urna da velha companhia: a história chegou à decisão final no vale, mas o motor ainda
     esperava o segredo do Joaquim e a Sentinela do caminho do Pico. Cada encerramento era recusado, o narrador
     recebia "conduza a cena até isso" e voltava à cena antiga, em loop. Agora a recusa vale uma vez: se o
-    narrador insiste no mesmo marco em outro turno, o motor aceita. Vale só para as travas que não têm outra
-    saída: o marco de NPC com segredo (revela o NPC) e o de inimigo que nunca entrou na cena (contornado), nunca
-    no meio da luta. O marco narrativo comum continua pedindo teste vencido, que o narrador não fabrica."""
+    narrador insiste no mesmo marco em outro turno, o motor aceita. Vale só para a trava que não tem outra
+    saída: o marco de NPC com segredo (revela o NPC). O marco narrativo comum continua pedindo teste vencido, que
+    o narrador não fabrica. O chefe nunca é aceito por insistência (pedido do Erick, 15/12): ele sempre aparece, e
+    o fim liberado o chama para a cena (app/desfecho.py)."""
     if not world.get("roteiroId") or isinstance(world.get("prova"), dict):
         return
     from app.engine import viagem
@@ -373,16 +365,12 @@ def _insistencia_do_narrador(world: dict, patch: dict, markers, progress: dict, 
         if not (pedidos.get(key) or encerrou):
             continue
         bloqueado_por_npc = any(a.get("marcoAoIdentificar") == key and not a.get("revelado") for a in atores(world))
-        if kind == "narrativo" and not bloqueado_por_npc:
-            continue  # marco narrativo comum: a regra do teste vencido (acima) já basta, sem trava permanente
-        if kind == "inimigo" and not _inimigo_contornado(world):
-            continue
+        if kind == "inimigo" or not bloqueado_por_npc:
+            continue  # marco narrativo comum: a regra do teste vencido (acima) já basta; o chefe nunca se pula
         contagem[key] = int(antes.get(key) or 0) + 1
         if contagem[key] < INSISTENCIAS_PARA_ACEITAR:
             continue
         accepted[key] = True
-        if kind == "inimigo":
-            updates["inimigoSuperado"] = True
         ator = next((a for a in atores(world) if a.get("marcoAoIdentificar") == key and not a.get("revelado")), None)
         if ator:
             updates["revelarAtor"] = ator["id"]
@@ -446,19 +434,17 @@ def _decisao_do_jogador(world: dict, player_text: str, sem_nome: str, antes: dic
 
 
 def _contornar_se_liberado(world: dict, progress: dict, accepted: dict, updates: dict) -> None:
-    """Fim liberado (app/desfecho.py) e a decisão final tomada: os marcos do meio que faltam ficam como contornados
-    pela história, e a missão fecha com a decisão. O inimigo final de pé deixa de ser obstáculo (superado)."""
+    """Fim liberado (app/desfecho.py) e a decisão final tomada: os passos narrativos que faltam ficam como
+    contornados pela história, e a missão fecha com a decisão. O chefe nunca: sem ele vencido, nada fecha."""
     final = next((m for m in mission_markers(world) if m.get("tipo") == "final"), None)
     if not final or not progress.get(final["id"]) or markers_satisfied(world, progress, kinds=("narrativo", "inimigo")):
         return
     from app.desfecho import CONTORNADO, contornaveis, fim_liberado
 
-    if not fim_liberado(world):
+    if not fim_liberado(world) or not markers_satisfied(world, progress, kinds=("inimigo",)):
         return
     for item in contornaveis(world, progress):
         accepted[item["id"]] = CONTORNADO
-        if item.get("tipo") == "inimigo" and int((_final_enemy(world) or {}).get("vida") or 0) > 0:
-            updates["inimigoSuperado"] = True
     progress.update(accepted)
     updates["fimContornado"] = True
 

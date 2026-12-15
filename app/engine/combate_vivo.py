@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import re
 
+from app.engine import chefe
 from app.engine.tipos import pe_atual
 
 FUGA_RE = (
@@ -165,6 +166,8 @@ def _negociar(character, world, sheet, intent, action, seed, mode, profile, pref
     if ferido:
         linhas.append(f"{alvo.get('nome') or 'O inimigo'} está muito ferido: vantagem para negociar.")
     teste = _rolar(character, sheet, world, seed, "Negociação", escolha, cd, ferido, intent)
+    # Com o chefe, só o 20 natural (app/engine/chefe.py); render na luta paga o XP inteiro.
+    chefe.ajustar_negociacao(alvo, teste)
     linhas.append(teste["linha"])
     nome = str(alvo.get("nome") or "O inimigo")
     if teste["sucesso"]:

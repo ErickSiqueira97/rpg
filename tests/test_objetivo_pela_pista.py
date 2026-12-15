@@ -140,17 +140,23 @@ def test_narrador_insistindo_no_segredo_do_joaquim_destrava_o_objetivo():
     assert next(a for a in world["segredos"]["atores"] if a["id"] == "joaquim")["revelado"] is True
 
 
-def test_sentinela_contornada_pelo_vale_nao_trava_o_fim():
+def test_sentinela_nao_e_pulada_pela_insistencia_do_narrador():
+    """Regra do Erick (15/12, PR #227): o chefe nunca é pulado. A insistência destrava o segredo do Joaquim (marco
+    narrativo), mas a Sentinela continua de pé até ser vencida cara a cara; antes disso a decisão não fecha a missão."""
     from app.desfecho import em_desfecho
 
     world = _urna()
     _turno_urna(world, {"objetivoStatus": "concluida"})
     _turno_urna(world, {"objetivoStatus": "concluida"})
-    assert world["progressoConclusao"]["sentinelaSuperada"] is True
     assert world["progressoConclusao"]["joaquimConfia"] is True
-    sentinela = world["inimigos"][0]
-    assert sentinela["superado"] is True and sentinela["vida"] == sentinela["vidaMax"]
-    # Agora é o desfecho: qualquer decisão do jogador fecha a missão.
+    assert world["progressoConclusao"]["sentinelaSuperada"] is False
+    assert not world["inimigos"][0].get("superado")
+    assert not em_desfecho(world)
+    patch, _updates = validate_narrator_patch(world, {}, "Espalho as cinzas no vale, perto de Lúcia", progresso=SEM_TESTE)
+    assert patch.get("objetivoStatus") != "concluida"
+    # Vencida a Sentinela, a decisão volta a fechar a missão.
+    world["inimigos"][0].update(vida=0)
+    world["progressoConclusao"]["sentinelaSuperada"] = True
     assert em_desfecho(world)
     patch, updates = validate_narrator_patch(world, {}, "Espalho as cinzas no vale, perto de Lúcia", progresso=SEM_TESTE)
     assert patch.get("objetivoStatus") == "concluida" and updates["marcos"].get("destinoDasCinzas")

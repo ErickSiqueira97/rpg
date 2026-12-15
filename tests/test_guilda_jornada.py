@@ -40,6 +40,13 @@ class NarradorDeContrato(FakeGateway):
                 return {chave: (f"Decide: {rotulo.lower()}" if tipo == "final" else True)}
         return {}
 
+    def _vez_do_chefe(self):
+        """O próximo marco é o chefe: o jogador luta (o chefe não se pula, app/engine/chefe.py)."""
+        if self.roteiro is None:
+            return False
+        pendentes = [tipo for chave, _rotulo, tipo in self.roteiro.markers if chave not in self.feitos]
+        return bool(pendentes) and pendentes[0] == "inimigo"
+
     async def stream(self, route, messages, *, expect="prose", temperature=None):
         self.calls.append((route, messages))
         marcos = self._proximo()
@@ -49,13 +56,29 @@ class NarradorDeContrato(FakeGateway):
         if expect == "json":
             teste = {"tipo": "pericia", "atributo": "essencia", "pericia": "persuasao", "dificuldade": "facil",
                      "vantagem": "nenhuma"}
-            yield Piece(text=json.dumps({"intencao": "agir", "teste": teste,
+            intencao = "agir"
+            if self._vez_do_chefe():
+                teste, intencao = {"tipo": "ataque", "atributo": "forca", "pericia": "", "dificuldade": "medio",
+                                   "vantagem": "nenhuma"}, "atacar"
+            yield Piece(text=json.dumps({"intencao": intencao, "teste": teste,
                                          "riscos": {"falha": "nenhum", "condicao_na_falha": None},
                                          "ganchos": {"sucesso": "", "falha": ""},
                                          "narrativa": {"cena": "", "sucesso": "A cena avança.", "falha": "A cena avança."},
                                          "estado": estado}, ensure_ascii=False), model="fake")
             return
         yield Piece(text=f"<narrativa>\nA cena avança.\n</narrativa>\n<estado>\n{json.dumps(estado)}\n</estado>", model="fake")
+
+
+def _fala(roteiro, feitos, i):
+    """O jogador convence quem está na cena; na vez do chefe, luta com ele. O chefe não se pula e só se deixa
+    convencer com um 20 natural (app/engine/chefe.py, PR #227): na mesa, quase sempre é na luta, que paga o XP cheio.
+    Convencer todos os chefes (25% a menos) não é a conta do balanceamento."""
+    for chave, _rotulo, tipo in roteiro.markers:
+        if chave not in feitos:
+            if tipo == "inimigo" and getattr(roteiro, "final_enemy", None):
+                return f"Ataco {roteiro.final_enemy} com a espada ({i})."
+            break
+    return f"Convenço quem está aqui a me ajudar ({i})."
 
 
 DIA = 86400
@@ -116,8 +139,8 @@ class Jornada:
         url = f"/api/sagas/{r.json()['id']}/turnos"
         self.narrador.roteiro, self.narrador.feitos = roteiro, set()
         await self.turno(url, abertura=True)
-        for i in range(10):
-            r = await self.turno(url, texto=f"Convenço quem está aqui a me ajudar ({i}).")
+        for i in range(30):
+            r = await self.turno(url, texto=_fala(roteiro, self.narrador.feitos, i))
             self.narrador.feitos = {k for k, v in (r["mundo"].get("progressoConclusao") or {}).items() if v}
             if r["mundo"].get("objetivoStatus") == "concluida":
                 return r
@@ -224,8 +247,8 @@ async def test_um_contrato_de_ponta_a_ponta(tmp_path, dados_no_maximo):  # noqa:
         url = f"/api/sagas/{saga['id']}/turnos"
         narrador.roteiro = roteiro
         await client.post(url, headers=h, json={"abertura": True})
-        for i in range(12):
-            r = (await client.post(url, headers=h, json={"texto": f"Convenço quem está aqui a me ajudar ({i})."})).json()
+        for i in range(30):
+            r = (await client.post(url, headers=h, json={"texto": _fala(roteiro, narrador.feitos, i)})).json()
             narrador.feitos = {k for k, v in (r["mundo"].get("progressoConclusao") or {}).items() if v}
             if r["mundo"].get("objetivoStatus") == "concluida":
                 break

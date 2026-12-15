@@ -15,6 +15,7 @@ from app.engine.math import (
     modifier,
 )
 from app.engine import antimagia
+from app.engine import chefe
 from app.engine import condicoes as cond
 from app.engine import fontes
 from app.engine import habilidades as habs
@@ -376,8 +377,8 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
     if _wants_inspiration(action, intent):
         used, insp_line = _spend_inspiration(sheet, seed, used, advantage, disadvantage)
     total = used + flat
-    # 20 e 1 naturais não decidem testes nem salvaguardas.
-    success = total >= dc
+    # 20 e 1 naturais não decidem testes nem salvaguardas; a exceção é convencer o chefe (app/engine/chefe.py).
+    success = chefe.sucesso(total, dc, used, intent)
     if is_influence and not success:
         cooldowns = dict(world.get("influenciarBloqueado") or {})
         cooldowns[target_key] = now

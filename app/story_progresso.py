@@ -60,12 +60,13 @@ def markers_satisfied(world: dict, progress: dict | None = None, *, kinds: tuple
 
 def pronto_para_decidir(world: dict, progress: dict | None = None) -> bool:
     """A decisão final já pode fechar a missão: os marcos do meio cumpridos, ou o fim liberado porque a história
-    os contornou (app/desfecho.py, FIM LIBERADO)."""
+    contornou os passos narrativos (app/desfecho.py, FIM LIBERADO). O chefe nunca é pulado: ele precisa ter sido
+    vencido (morto, rendido ou convencido cara a cara, app/engine/chefe.py)."""
     if markers_satisfied(world, progress, kinds=("narrativo", "inimigo")):
         return True
     from app.desfecho import fim_liberado
 
-    return fim_liberado(world)
+    return fim_liberado(world) and markers_satisfied(world, progress, kinds=("inimigo",))
 
 
 def _final_enemy(world: dict) -> dict | None:
@@ -82,12 +83,13 @@ def enemy_engaged(enemy: dict | None) -> bool:
     return enemy.get("ativo", True) is not False or hp < int(enemy.get("vidaMax") or hp)
 
 
-# Perícias que superam um inimigo sem zerar o PV dele (5e: social e furtividade).
-PERICIAS_SEM_LUTA = frozenset({"persuasao", "enganacao", "intimidacao", "atuacao", "furtividade"})
+# Perícias que superam o chefe sem zerar o PV dele: as sociais, cara a cara e só com o 20 natural (app/engine/chefe.py).
+# Passar escondido (furtividade) não vence o chefe desde 15/12 (o chefe sempre aparece, pedido do Erick).
+PERICIAS_SEM_LUTA = frozenset({"persuasao", "enganacao", "intimidacao", "atuacao"})
 
 
 # Regra do inimigo final (item 5 do ajuste origem/admin/CD/marcos):
-# "dano_ou_teste": PV a 0, ou teste de PERICIAS_SEM_LUTA bem-sucedido no turno.
+# "dano_ou_teste": PV a 0, ou teste de PERICIAS_SEM_LUTA com o 20 natural no turno, contra o chefe.
 # "teste_ferido": igual, mas convencer/render só com o inimigo a metade do PV ou menos.
 # "so_dano": só PV a 0 (o motor marca em _mark_engine_progress).
 REGRA_INIMIGO_FINAL = "dano_ou_teste"
@@ -118,16 +120,17 @@ def progresso_do_turno(resolvidos: list[dict] | dict | None, antes: dict | None 
 
 
 def _venceu_sem_luta(progresso: dict | None, enemy: dict | None) -> bool:
-    """Inimigo final superado sem zerar o PV, pela regra escolhida (REGRA_INIMIGO_FINAL)."""
+    """Inimigo final superado sem zerar o PV, pela regra escolhida (REGRA_INIMIGO_FINAL). Só cara a cara: o teste
+    social contra o próprio chefe, com o 20 natural (app/engine/chefe.py). Passar escondido não vence o chefe."""
+    from app.engine.chefe import convenceu
+
     if REGRA_INIMIGO_FINAL == "so_dano" or not enemy or int(enemy.get("vida") or 0) <= 0:
         return False
-    testes = [r for r in (progresso or {}).get("testes") or [] if r.get("pericia") in PERICIAS_SEM_LUTA]
+    testes = [r for r in (progresso or {}).get("testes") or [] if r.get("pericia") in PERICIAS_SEM_LUTA and convenceu(r)]
     if not testes:
         return False
     if REGRA_INIMIGO_FINAL == "teste_ferido":
-        furtivo = any(r.get("pericia") == "furtividade" for r in testes)
-        ferido = int(enemy.get("vida") or 0) * 2 <= int(enemy.get("vidaMax") or enemy.get("vida") or 0)
-        return furtivo or ferido
+        return int(enemy.get("vida") or 0) * 2 <= int(enemy.get("vidaMax") or enemy.get("vida") or 0)
     return True
 
 
