@@ -13,6 +13,7 @@ equipado, gasta um uso da missão e aplica o que o efeito diz, sem `if` por item
 - Parte 2 (Raro): `cura` [dados, lados, +mod] cura quem usa; `vidaTemp` dá vida temporária (não soma: fica a
   maior); `veInvisivel` vale até o fim da missão; `guardaTecnica` guarda a próxima técnica (sai sem PE);
   `tabela` sorteia um dos efeitos da lista (Varinha do Acaso);
+- Parte 4 (Lendário): `inspiracao` dá Inspiração Heroica (a rolagem de novo de app/engine/acao_comum.py);
 - Parte 3 (Épico): `jura` marca o inimigo da frente como jurado (Arco do Juramento, app/engine/itens_golpe.py);
 - sem nada disso, o uso é um fato de cena: a linha vai para o narrador como fato travado.
 
@@ -204,7 +205,16 @@ def usar_citado(world: dict, sheet: dict, folded: str, seed: str) -> list[str] |
         cond.aplicar(world, efeito["condicao"], rodadas)
         linhas.append(f"  Você fica {cond.nome(efeito['condicao']).lower()} ({rodadas} rodadas).")
     linhas.extend(_efeitos_simples(world, efeito, f"{seed}|item|{item['id']}"))
+    linhas.extend(_inspirar(sheet, efeito))
     return linhas
+
+
+def _inspirar(sheet: dict, efeito: dict) -> list[str]:
+    """Parte 4 (Lendário): `inspiracao` dá Inspiração Heroica, a rolagem de novo que o jogo já tem."""
+    if not efeito.get("inspiracao"):
+        return []
+    sheet["inspiracao"] = True
+    return ["  Você ganha Inspiração Heroica: diga \"uso a inspiração\" para rolar de novo um d20."]
 
 
 def na_pocao(world: dict, mecanica: dict) -> list[str]:

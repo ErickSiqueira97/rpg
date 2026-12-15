@@ -44,6 +44,9 @@ SRD 5.2.1, Etapa 1, Parte 2 (raros), a conta em app/engine/itens_golpe.py:
 SRD 5.2.1, Etapa 1, Parte 3 (épicos):
 - dano_extra com "distancia": true só vale no golpe à distância; com "jurado": true, só no inimigo jurado
 - uso_por_missao com "jura": true marca o inimigo da frente como jurado (world["jurado"]) até o fim da missão
+SRD 5.2.1, Etapa 1, Parte 4 (lendários):
+- uso_por_missao com "inspiracao": true dá Inspiração Heroica (sheet["inspiracao"]), a rolagem de novo
+- reacao "encanto_devolvido" (reacoes.REACOES, "soTecnica"): metade do dano de quem usa técnicas
 
 Bônus numéricos são limitados (EFEITO_MAX) para nenhum item inflar o personagem.
 """
@@ -72,7 +75,8 @@ CAMPOS_EFEITO = {"tipo", "bonus", "atributo", "pericia", "dano", "dado", "usos",
                  "tecnica", "valor", "qtd", "contra", "tipoDano", "dreno", "condicoes", "reacao", "semArmadura", "jurado"}
 # Campos do que um uso faz (uso_por_missao), validados em _erros_do_uso.
 CAMPOS_USO = {"condicao", "alvo", "cd", "salvaguarda", "rodadas", "dano", "tipoDano", "pe", "tiraCondicao", "empurra", "eco", "tecnica",
-              "cura", "vidaTemp", "tabela", "guardaTecnica", "veInvisivel", "jura"}
+              "cura", "vidaTemp", "tabela", "guardaTecnica", "veInvisivel", "jura",
+              "inspiracao"}
 ALVOS_USO = {"inimigo", "inimigos", "proprio"}
 
 

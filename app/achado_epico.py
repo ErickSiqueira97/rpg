@@ -11,6 +11,9 @@ Os épicos (app/engine/itens_srd_epicos.py) não vão para a loja. Cada conclus�
 - O item vem dos épicos que o herói ainda não achou nem tem; consumível pode repetir. Os amaldiçoados também caem.
   Quem já tem todos recebe RUNAS_SEM_EPICO Runas.
 
+Parte 4 (decisão do Erick): quando o achado cai numa conclusão de rank A, 1 em 4 vira Lendário; no rank S, 1 em 3.
+A peça lendária segue as mesmas regras (uma que o herói ainda não achou nem tem); sem lendário a dar, fica o épico.
+
 O motor sorteia; o narrador só conta o achado (a linha vai para o registro da missão).
 """
 
@@ -27,14 +30,25 @@ GARANTIA = 40
 RUNAS_SEM_EPICO = 1000
 CAMPO = "achadoEpico"
 MAX_ACHADOS = 100
+# Rank -> 1 em N achados vira lendário (Parte 4).
+UM_EM_LENDARIO = {"A": 4, "S": 3}
+
+
+def _do_srd(raridade: str) -> dict[str, dict]:
+    from app.items import ITEMS
+
+    return {pid: item for pid, item in ITEMS.items()
+            if item.get("raridade") == raridade and str(item.get("origem_srd") or "").startswith("magic-items:")}
 
 
 def epicos() -> dict[str, dict]:
     """Todos os épicos que podem cair, por id (equipamento, consumível e livro)."""
-    from app.items import ITEMS
+    return _do_srd("epico")
 
-    return {pid: item for pid, item in ITEMS.items()
-            if item.get("raridade") == "epico" and str(item.get("origem_srd") or "").startswith("magic-items:")}
+
+def lendarios() -> dict[str, dict]:
+    """Os lendários do SRD (Parte 4), que caem no achado de rank A e S."""
+    return _do_srd("lendario")
 
 
 def chance(tipo: str, rank: str | None, *, ultimo: bool = False) -> float:
@@ -77,13 +91,18 @@ def publico(sheet: dict | None) -> dict:
     return {"faltam": atual["faltam"], "garantia": GARANTIA, "achados": len(atual["achados"]), "texto": texto}
 
 
+def texto_da_chance(pct: float, rank: str | None) -> str:
+    """O texto do cartão: "chance de achado épico 3% (1 em 3 vira lendário)"."""
+    n = UM_EM_LENDARIO.get(str(rank or ""))
+    return f"chance de achado épico {por_cento(pct)}" + (f" (1 em {n} vira lendário)" if n else "")
+
+
 def por_cento(pct: float) -> str:
     """2.0 -> "2%", 1.5 -> "1,5%"."""
     return f"{pct:g}".replace(".", ",") + "%"
 
 
-def _escolher(semente: str, achados: list[str], ja_tem: set[str]) -> str | None:
-    todos = epicos()
+def _escolher(semente: str, achados: list[str], ja_tem: set[str], todos: dict[str, dict]) -> str | None:
     fora = set(ja_tem) | {pid for pid in achados if not todos.get(pid, {}).get("empilhavel")}
     opcoes = sorted(pid for pid in todos if pid not in fora)
     if not opcoes:
@@ -91,7 +110,22 @@ def _escolher(semente: str, achados: list[str], ja_tem: set[str]) -> str | None:
     return opcoes[roll_die(roller(semente + "|item"), len(opcoes)) - 1]
 
 
-def sortear(sheet: dict, semente: str, pct: float, ja_tem: set[str] | None = None) -> tuple[dict, dict | None]:
+def _lendario(semente: str, rank: str | None) -> bool:
+    n = UM_EM_LENDARIO.get(str(rank or ""))
+    return bool(n) and roll_die(roller(semente + "|lendario"), int(n or 1)) == 1
+
+
+def _peca_do_achado(semente: str, achados: list[str], ja_tem: set[str], rank: str | None) -> tuple[str | None, dict]:
+    """(id, catálogo de onde veio): lendário no rank A e S quando o sorteio manda e ainda há um a dar; senão épico."""
+    if _lendario(semente, rank):
+        pid = _escolher(semente, achados, ja_tem, lendarios())
+        if pid:
+            return pid, lendarios()
+    return _escolher(semente, achados, ja_tem, epicos()), epicos()
+
+
+def sortear(sheet: dict, semente: str, pct: float, ja_tem: set[str] | None = None,
+            rank: str | None = None) -> tuple[dict, dict | None]:
     """Sorteia o achado de uma conclusão. Devolve (ficha atualizada, achado ou None).
     Achado: {"id", "nome", "linha"} para um item, ou {"runas", "linha"} para quem já tem todos."""
     if pct <= 0:
@@ -101,13 +135,14 @@ def sortear(sheet: dict, semente: str, pct: float, ja_tem: set[str] | None = Non
     caiu = garantido or roll_die(roller(semente + "|chance"), 1000) <= int(round(pct * 10))
     if not caiu:
         return {**sheet, CAMPO: {"semAchar": atual["semAchar"] + 1, "achados": atual["achados"]}}, None
-    pid = _escolher(semente, atual["achados"], set(ja_tem or ()))
+    pid, catalogo = _peca_do_achado(semente, atual["achados"], set(ja_tem or ()), rank)
     if pid is None:
         linha = f"Achado épico: nada que você ainda não tenha. A Guilda paga {RUNAS_SEM_EPICO} Runas pelo achado."
         return {**sheet, CAMPO: {"semAchar": 0, "achados": atual["achados"]}}, {"runas": RUNAS_SEM_EPICO, "linha": linha}
-    nome = epicos()[pid]["nome"]
+    nome = catalogo[pid]["nome"]
     sorte = " (a sorte virou depois de muito tempo)" if garantido else ""
-    achado = {"id": pid, "nome": nome, "linha": f"Achado épico{sorte}: {nome}."}
+    tipo = "lendário" if catalogo[pid]["raridade"] == "lendario" else "épico"
+    achado = {"id": pid, "nome": nome, "linha": f"Achado {tipo}{sorte}: {nome}."}
     return {**sheet, CAMPO: {"semAchar": 0, "achados": [*atual["achados"], pid][-MAX_ACHADOS:]}}, achado
 
 

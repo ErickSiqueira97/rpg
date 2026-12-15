@@ -249,7 +249,7 @@ def test_campanha_de_grupo_sorteia_para_cada_heroi():
 def test_cartao_mostra_a_chance_e_o_painel_a_garantia():
     assert "epico" not in recompensa_publica("x", "C")
     assert recompensa_publica("x", "B")["epicoTexto"] == "chance de achado épico 2%"
-    assert recompensa_publica("x", "A", "rotina")["epicoTexto"] == "chance de achado épico 1,5%"
+    assert recompensa_publica("x", "A", "rotina")["epicoTexto"].startswith("chance de achado épico 1,5%")
     assert achado_epico.publico({})["texto"] == "Achado épico garantido em até 41 conclusões de rank B ou acima."
     assert "próxima" in achado_epico.publico({achado_epico.CAMPO: {"semAchar": 40}})["texto"]
 

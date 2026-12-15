@@ -304,7 +304,7 @@ característica de classe só entram com o ok do Erick, lote por lote. O que fic
   - [x] Parte 1: Comum e Incomum (83 registros, 9 já existiam) — PR #258.
   - [x] Parte 2: Raro (85 registros e as variantes raras; 2 já existiam) — PR #259.
   - [x] Parte 3: Muito raro, no jogo Épico (54 registros e as variantes; caem na conclusão, fora da loja) — PR #260.
-  - [ ] Parte 4: Lendário.
+  - [x] Parte 4: Lendário (23 registros e as variantes; caem no achado de rank A e S) — PR #261.
 - [ ] Etapa 2: equipamento, venenos e propriedades de arma.
 - [ ] Etapa 3: bestiário (262 entram, 67 adaptados).
 - [ ] Etapa 4: magias como técnicas (179 entram, 113 adaptadas), lote por lote.

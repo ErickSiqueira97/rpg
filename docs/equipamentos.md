@@ -92,6 +92,9 @@ Armaduras à venda (preço do SRD): couro, couro batido, gibão de peles, camis�
 | `dano_extra` com `distancia` (Parte 3) | só vale no golpe à distância (Aljavas Matadoras) |
 | `dano_extra` com `jurado` (Parte 3) | só vale no inimigo jurado pelo uso `jura` (Arco do Juramento) |
 
+Na Parte 4, o uso com `inspiracao` dá Inspiração Heroica, e a reação `encanto_devolvido` corta pela metade o dano de
+quem usa técnicas, 3 vezes por missão.
+
 Na Parte 3, o escudo com `soltoNasMaos` vale junto com arma de duas mãos (Escudo que Anda Só); a poção com
 `curaTotal` cura toda a vida e zera a exaustão (Poção da Vitalidade); e o livro com `sobeAtributo` dá +2 no atributo
 da ficha, até 20, uma vez por livro em cada herói, lido fora da missão pelo botão Estudar (`app/livros_atributo.py`).

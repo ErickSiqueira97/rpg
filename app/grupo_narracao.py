@@ -431,4 +431,4 @@ def _achado_epico_grupo(sheet: dict, semente: str, rank: str, ultimo: bool) -> t
     """Achado épico de cada herói no ato de campanha (app/achado_epico.py): 4%, ou 15% no fim da campanha."""
     from app import achado_epico
 
-    return achado_epico.sortear(sheet, semente, achado_epico.chance("grupo", rank, ultimo=ultimo))
+    return achado_epico.sortear(sheet, semente, achado_epico.chance("grupo", rank, ultimo=ultimo), rank=rank)

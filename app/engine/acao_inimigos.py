@@ -197,7 +197,7 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
         rolls = [roll_die(rng, sides) for _ in range(qtd * (2 if crit else 1))]
         raw = max(1, sum(rolls) + int(enemy.get("danoMod") or 2))
         damage = apply_resistance(raw, dmg_type, _character_resistances(sheet, world))
-        damage, halve_lines = _react_halve(world, sheet, damage)
+        damage, halve_lines = _react_halve(world, sheet, damage, enemy)
         # A mesa mostra a conta inteira do dano: dados + modificador = total (e a resistência, se houver).
         anotar(f"{seed}|{index}", nome=str(name), dano={"mod": int(enemy.get("danoMod") or 2), "bruto": raw,
                                                         "final": damage, "tipo": dmg_type})
@@ -427,13 +427,13 @@ def _react_on_hit(world: dict, sheet: dict, total: int, player_ac: int) -> tuple
     return [f"↺ Reação: {reaction['nome']} ({what}{price}): o golpe não entra."], False
 
 
-def _react_halve(world: dict, sheet: dict, damage: int) -> tuple[int, list[str]]:
+def _react_halve(world: dict, sheet: dict, damage: int, enemy: dict | None = None) -> tuple[int, list[str]]:
     """Reação "ao_ser_atingido" do tipo metade_dano (Esquiva por Instinto): o golpe entra, com metade do dano."""
     from app.engine import reacoes
 
     if damage <= 1:
         return damage, []
-    found = reacoes.disponivel(world, sheet, "ao_ser_atingido", tipo="metade_dano")
+    found = reacoes.disponivel(world, sheet, "ao_ser_atingido", tipo="metade_dano", atacante=enemy)
     if not found:
         return damage, []
     key, reaction = found
