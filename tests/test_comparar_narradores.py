@@ -33,6 +33,19 @@ def test_cada_rodada_usa_so_a_entrada_pedida_e_nenhuma_rota_paga(tmp_path):
     assert cn.entradas_do_pool(sem_lista) == ["gemini", "groq", "openrouter"]
 
 
+def test_roda_so_com_as_chaves_exportadas_sem_semente_do_servidor(tmp_path):
+    """Plano de 15/12, segunda rodada, item 5: fora do servidor, só com as chaves no ambiente, o jogo recusaria subir
+    sem RPG_SEMENTE_SEGREDO. A rodada usa um segredo descartável (banco temporário, dados no máximo) e mantém o do
+    servidor quando ele existe."""
+    from app.factory import create_app
+
+    sem = cn.ajustes_da_rodada(Settings(database_path="x", gemini_api_key="g"), "gemini", str(tmp_path), falso=False)
+    assert len(sem.semente_segredo) >= 32
+    create_app(sem)  # não levanta ConfigError
+    com = cn.ajustes_da_rodada(Settings(database_path="x", semente_segredo="do-servidor"), "gemini", str(tmp_path), falso=False)
+    assert com.semente_segredo == "do-servidor"
+
+
 def test_resumo_conta_reserva_erro_e_p90():
     def turno(n, **extra):
         return {"turno": n, "status": 200, "reserva": False, "modelo": "m", "primeiroTexto": float(n),
