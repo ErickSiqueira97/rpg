@@ -1,0 +1,137 @@
+{
+  "id": "saga-descida-das-sete-cobrancas",
+  "sagaId": "descida-das-sete-cobrancas",
+  "lugar": "o Poço do Avesso",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "fundo": "/static/art/mapa-local.svg?v=3",
+  "letreiros": [
+    {
+      "texto": "Carta de",
+      "x": 576,
+      "y": 52,
+      "estilo": "subtitulo"
+    },
+    {
+      "texto": "O Poço do Avesso",
+      "x": 576,
+      "y": 74,
+      "estilo": "titulo"
+    },
+    {
+      "texto": "Sete Camadas",
+      "x": 560,
+      "y": 330,
+      "estilo": "terra",
+      "rot": -3
+    },
+    {
+      "texto": "Braças",
+      "x": 476,
+      "y": 663,
+      "estilo": "escala"
+    }
+  ],
+  "locais": [
+    {
+      "id": "borda",
+      "titulo": "Borda do Poço",
+      "x": 220,
+      "y": 140,
+      "revelaNoAto": null,
+      "icone": "poco"
+    },
+    {
+      "id": "mata",
+      "titulo": "Mata dos Fôlegos",
+      "x": 340,
+      "y": 230,
+      "revelaNoAto": 2,
+      "icone": "floresta"
+    },
+    {
+      "id": "vila",
+      "titulo": "Vila dos Que Subiram",
+      "x": 460,
+      "y": 310,
+      "revelaNoAto": 3,
+      "icone": "cidade"
+    },
+    {
+      "id": "bosque",
+      "titulo": "Bosque do Verso",
+      "x": 590,
+      "y": 390,
+      "revelaNoAto": 4,
+      "icone": "floresta"
+    },
+    {
+      "id": "degrau",
+      "titulo": "Degrau das Cobranças",
+      "x": 720,
+      "y": 470,
+      "revelaNoAto": 5,
+      "icone": "cidade"
+    },
+    {
+      "id": "fundo",
+      "titulo": "Fundo do Poço",
+      "x": 840,
+      "y": 560,
+      "revelaNoAto": 6,
+      "icone": "poco"
+    }
+  ],
+  "atos": [
+    {
+      "numero": 1,
+      "x": 260,
+      "y": 170,
+      "locais": [
+        "borda"
+      ]
+    },
+    {
+      "numero": 2,
+      "x": 380,
+      "y": 260,
+      "locais": [
+        "mata"
+      ]
+    },
+    {
+      "numero": 3,
+      "x": 500,
+      "y": 340,
+      "locais": [
+        "vila"
+      ]
+    },
+    {
+      "numero": 4,
+      "x": 630,
+      "y": 420,
+      "locais": [
+        "bosque"
+      ]
+    },
+    {
+      "numero": 5,
+      "x": 760,
+      "y": 500,
+      "locais": [
+        "degrau"
+      ]
+    },
+    {
+      "numero": 6,
+      "x": 870,
+      "y": 590,
+      "locais": [
+        "fundo"
+      ]
+    }
+  ]
+}

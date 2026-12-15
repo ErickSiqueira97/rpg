@@ -510,6 +510,28 @@ PROMPTS: dict[str, str] = {
     "legiao-que-ninguem-conta:6": _p(
         "an office at the top of a clock tower over a bright capital full of music, an old propaganda poster on the wall",
         "An old colonel in a clockwork armor never used in war winds its spring, and the air around him stops in broken pieces.", "metronomo", "sword drawn"),
+    # Plano de 15/12 (segunda rodada), item 3: A Descida das Sete Cobranças, capa e atos.
+    "descida-das-sete-cobrancas": _p(
+        "an immense round pit in a violet inverted world, seven layers descending into darkness, rope ladders and tiny camps clinging to its walls",
+        "A small band of pilgrims with lanterns stands at the rim, one of them holding up a brass compass whose needle points straight down.", "avesso"),
+    "descida-das-sete-cobrancas:1": _p(
+        "the stone rim of a vast violet pit, lilac mist rising from below, a pilgrims' camp with small fires along the edge",
+        "A giant pale larva the size of a cart chews through the rim stone, while a gloved nun with a staff holds a lantern over the edge.", "avesso", "sword drawn"),
+    "descida-das-sete-cobrancas:2": _p(
+        "an upside-down forest growing from the wall of a pit, trunks coming out of rock and crowns pointing down, trees swelling like breathing chests",
+        "A tall thin creature with a row of mouths along its back gathers glowing bubbles of breath, as a man with a coiled rope stares at a compass.", "avesso", "sword drawn"),
+    "descida-das-sete-cobrancas:3": _p(
+        "a cluster of stone houses hanging on a pit wall, rope ladders between windows, a single white lantern lit at night",
+        "A figure turned inside out, face folded inward, crawls toward the houses, while a man in inside-out clothes spreads a hand-drawn map.", "avesso", "sword drawn"),
+    "descida-das-sete-cobrancas:4": _p(
+        "a mirrored grove deep underground, every tree growing up and an identical one growing down, lilac light coming from the ground",
+        "A living tangle of roots the size of a house drags things down, and a white-haired woman with a broken compass needle on a cord looks up.", "avesso", "sword drawn"),
+    "descida-das-sete-cobrancas:5": _p(
+        "a wide staircase of black stone descending into darkness, on every step an object left behind, a shoe, a portrait, a braid",
+        "A giant built from abandoned objects rises from the steps, facing a guardian in black stone armor who never turns her back on the dark.", "avesso", "sword drawn"),
+    "descida-das-sete-cobrancas:6": _p(
+        "the bottom of a bottomless pit, a breathing throat of lilac stone ringed with slowly opening teeth, countless old compasses all pointing to the center",
+        "The great maw opens wide with ancient hunger, pulling the air inward, as a lone hero lifts a glowing brass compass above the abyss.", "avesso", "sword drawn"),
     # Plano de 15/12, item 5: as 14 pinturas das sagas As Fendas do Chamado e Os Herdeiros do Inverno Parado.
     "fendas-do-chamado": _p(
         "a damp hunters' guild outpost in the misty outskirts of a lantern-lit city at night, small glowing tears in the air above the rooftops",

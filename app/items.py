@@ -447,6 +447,13 @@ _EXTRAS = {
                      "Quem a guarda risca nela, a ponta de faca, o nome de alguém que ninguém contou.",
         "origem": ["historia"], "mecanica": {},
     },
+    # A Descida das Sete Cobranças, Ato VI: lembrança da saga, sem regra.
+    "agulha_do_fundo": {
+        "nome": "Agulha do Fundo", "categoria": "especial", "raridade": "raro", "empilhavel": False,
+        "descricao": "A ponta da agulha da Bússola que Mente, que ficou no bolso depois do fundo do Poço do Avesso. "
+                     "Não aponta para nada; só esquenta, de leve, quando alguém por perto quer muito uma coisa.",
+        "origem": ["historia"], "mecanica": {},
+    },
     "livro_caixa": {
         "nome": "Livro-Caixa", "categoria": "especial", "raridade": "epico", "empilhavel": False,
         "descricao": "As contas de alguém que devia demais. Uma vez por missão, revela o segredo de uma pessoa da cena.",

@@ -65,7 +65,7 @@ def test_ilustracao_pintada_entra_so_quando_existe_e_nunca_em_ato_fechado():
 # Quando as 7 imagens de uma delas chegarem em static/art/banners/, tire o id daqui;
 # o teste logo abaixo falha para lembrar.
 # As cinco sagas que estavam aqui foram pintadas no plano de 15/12, segunda rodada, item 2.
-PINTURAS_PENDENTES: set[str] = set()
+PINTURAS_PENDENTES = {"descida-das-sete-cobrancas"}
 
 
 def test_toda_saga_tem_ilustracao_pintada_na_capa_e_em_cada_ato():
