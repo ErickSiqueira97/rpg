@@ -2,6 +2,13 @@
 
 Reserva do filtro de 15/12/2026 (`data/srd52/filtro.json`, status `fora`). Nada daqui entra no jogo agora. Fica guardado para rever no futuro: para trazer qualquer item de volta, o Erick pede, e ele passa a ser tratado como `adaptado`, com o motivo atualizado no `filtro.json` no mesmo PR.
 
+## Direção futura: depois do nível 20
+
+Pedido do Erick (15/12/2026): esta lista não é descarte. Ela vai ser pensada para entrar no futuro, numa progressão
+depois do nível 20 (os monstros acima do ND 20, as magias acima do círculo 5, os itens que passam do teto e as
+características que dependem de regras que o jogo ainda não tem). Nada disso se implanta agora: o teto continua
+nível 20 e círculo 5, e o desenho dessa fase vai ser um plano próprio, aprovado pelo Erick antes de codar.
+
 O texto de cada registro está no catálogo (`app/srd.py`, `buscar(tipo, index)`). Os nomes em português são os da tradução comunitária e são provisórios.
 
 | Tipo | Fica de fora |
