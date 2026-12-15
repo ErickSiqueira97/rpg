@@ -8,7 +8,12 @@ from app.termos import termos_proibidos
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 EXTENSOES = {".py", ".json", ".js", ".html", ".css"}
 # Palavra-chave de busca, nunca exibida: "santuario" escolhe o banner de ruína.
-PERMITIDOS = {("app/banners.py", "Santuário")}
+# Catálogo do SRD 5.2.1 (data/srd52/ATRIBUICAO.md): referência, não texto do jogo. A tradução comunitária chama a
+# magia Sanctuary de "Santuário"; o nome muda se ela for adaptada para o jogo.
+PERMITIDOS = {("app/banners.py", "Santuário")} | {
+    (f"data/srd52/pt-BR/{tipo}.json", "Santuário")
+    for tipo in ("features", "levels", "magic-items", "monsters", "spells", "subclasses")
+}
 
 
 def _texto_sem_aliases(caminho: pathlib.Path) -> str:
