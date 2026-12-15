@@ -69,6 +69,10 @@ def _dados_da_saga(saga_id: str) -> dict | None:
 def _roteiro(roteiro_id: str):
     from app.rotina import ROTINAS
 
+    if roteiro_id == "prova-da-guilda":  # a Prova fica fora do catálogo de missões (app/engine/prova.py)
+        from app.engine.prova import PROVA
+
+        return PROVA
     return CATALOG.get(roteiro_id) or ATOS.get(roteiro_id) or ROTINAS.get(roteiro_id) or _roteiro_do_grupo(roteiro_id)
 
 

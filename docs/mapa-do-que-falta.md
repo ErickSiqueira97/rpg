@@ -312,6 +312,20 @@ característica de classe só entram com o ok do Erick, lote por lote. O que fic
 - [ ] Etapa 5: talentos, traços e linhagens.
 - [ ] Etapa 6: características de classe (226 adaptadas), lote por classe.
 
+### 5z. Pedido do Erick (15/12): missões como sessões de RPG, a partir dos playtests de 15/12 (Muse na Prova da Guilda e no Ato I da Cicatriz)
+Um PR por fase, plano aprovado antes de codar. A Fase 1 saiu em dois PRs: 1a (leitura e UI, sem regra) e 1b (motor).
+- [ ] Fase 1: correções de leitura e UI do playtest.
+  - [x] 1a: texto colado em volta dos nomes, CD vazia na narração, dano "1d6+3 = 6", iniciativa do inimigo com o
+    modificador, "sem lutar" só quando o boneco ficou de pé (fichas antigas contam certo), mapa da Prova por etapa,
+    sem "Negociar" com boneco, fera ou planta, Acossar, Golpe Oculto e Chamado do Poço explicados na primeira vez,
+    subida de nível com o ganho de PV, tela de conclusão com XP, Runas e nível, lobby, cadeados e carteira
+    atualizados no fim, narração maior em combate no celular e paráfrase da abertura detectada — PR #263.
+  - [ ] 1b: CD antes da rolagem, classificador de intenção, marcos só pela ação correspondente (fim liberado só com
+    a rede mínima aprovada), viagem em texto livre, sincronia motor × narração e Diário com objetivos.
+- [ ] Fase 2: falha com custo, marcos com alvo, portões e decisão moral com rolagem (regra, pede ok no plano).
+- [ ] Fase 3: estrutura de sessão em 3 atos, puzzles e exploração, primeiro na Prova da Guilda, depois por lotes de rank.
+- [ ] Fase 4: orçamento de sessão, telemetria no Painel ADM e objetivos opcionais.
+
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
 - [x] Fase C1: Bestiário — PR #78:
   - catálogo das 32 criaturas que já existiam, com os mesmos números do combate, em `app/bestiario.py`. São os 9 chefes de contrato, os 14 chefes das 3 sagas, os 6 das campanhas em grupo, os 2 das missões iniciais e o Boneco de Aferição;

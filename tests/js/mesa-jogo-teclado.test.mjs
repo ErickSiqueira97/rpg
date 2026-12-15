@@ -185,9 +185,9 @@ test("faixa do passo: rótulo, conta e valor final; inimigo com o mesmo placar; 
   clearInterval(espiar);
   assert.deepEqual(faixas, [
     ["Passo 1 de 7", "Sua iniciativa", "d20 + 3 (Agilidade)"],
-    ["Passo 2 de 7", "Iniciativa de Goblin", "d20"],
+    ["Passo 2 de 7", "Iniciativa de Goblin", "d20 + 0"],
     ["Passo 4 de 7", "Seu ataque", "d20 + 5"],
-    ["Passo 5 de 7", "Seu dano", "d8"],
+    ["Passo 5 de 7", "Seu dano", "1d8"],
     ["Passo 6 de 7", "Ataque de Goblin", "d20 + 3"],
     ["Passo 7 de 7", "Ataque de Lobo", "d20 + 2"],
   ]);
@@ -201,6 +201,8 @@ test("faixa do passo: rótulo, conta e valor final; inimigo com o mesmo placar; 
     "iniciativa", "iniciativa", "mesa-jogo-veredito", "jogador", "jogador", "inimigo", "inimigo",
   ]);
   assert.equal(itens[0].textContent, "Sua iniciativa: 15 + 3 = 18");
+  // Playtest 15/12: a iniciativa do inimigo mostra o modificador, mesmo quando é 0.
+  assert.equal(itens[1].textContent, "Iniciativa de Goblin: 9 + 0 = 9");
   assert.equal(itens[3].achar("mesa-placar-soma").textContent, "14 + 5 = 19");
   assert.equal(itens[5].achar("mesa-placar-selo").textContent, "Erro");
 });

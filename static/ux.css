@@ -2375,6 +2375,10 @@ body:has(#jogo:not([hidden])) { height: var(--vv-altura, 100dvh); }
   #jogo .coluna-log > .dicas-primeiro-turno:not([hidden]) { position: fixed; left: var(--respiro); right: var(--respiro); max-height: 55dvh; }
   #jogo:has(#cena-combate:not([hidden])) .cena-objetivo { display: none; }
   #jogo .cena-combate:not([hidden]) { max-height: 24dvh; }
+  /* Playtest de 15/12: em combate, no 360×640, sobravam ~7rem para a narração e o texto ficava cortado numa caixa
+     pequena. A narração ganha pelo menos 45% da tela; o que não cabe acima dela (HUD, painel de combate) sobe com
+     a rolagem da coluna, e a ação continua presa embaixo. */
+  #jogo .log-moldura { min-height: max(7rem, 45dvh); }
   body[data-teclado] #jogo :is(.cena, .cena-estado, .jogo-folhas, .atalhos, .cena-combate) { display: none !important; }
   body[data-teclado] #jogo .topo #meta-jogo { display: none; }
 }

@@ -37,6 +37,7 @@ from app.engine.npcs import ocultar as npc_ocultar
 from app.engine.resolve import acao_repetida, contradicts, ensure_defeated, format_locked, parse_intent, resolve_action
 from app.engine.world import merge_satchel, mission_terminal
 from app.engine.rng import state_seed, turn_key
+from app.engine.explicar import explicar_primeira_vez, linha_de_nivel
 from app.engine.sheet import grant_xp, recompute_pe
 from app.story import (
     Character,
@@ -750,11 +751,19 @@ class Narrator:
     def _aplicar_fatos_do_motor(self, user, character, memory: dict, resolved: dict, now: int) -> dict:
         """A ficha que o motor resolveu, o XP do Chamado e o rank da Prova, antes da narração. Devolve o mundo travado."""
         character.sheet = resolved.get("sheet") or character.sheet
+        novas: list[str] = []
         if int((character.sheet or {}).get("xpChamadoPendente") or 0) > 0:
             # Chamado do Poço: XP dos objetivos do dia cumpridos neste turno.
+            antes = dict(character.sheet)
             pendente = int(character.sheet.pop("xpChamadoPendente"))
             character.sheet = recompute_pe(grant_xp(character.sheet, pendente, character.attributes["vigor"]), character.attributes)
+            novas += [linha for linha in [linha_de_nivel(antes, character.sheet)] if linha]
+        # Regra que disparou sozinha (Acossar, golpe oculto, Chamado do Poço): uma linha de explicação, uma vez.
+        novas += explicar_primeira_vez([*(resolved.get("linhas") or []), *novas], character.sheet)
         locked_world = resolved.get("mundo") or memory["mundo"]
+        if novas:
+            resolved["linhas"] = [*(resolved.get("linhas") or []), *novas]
+            locked_world["ultimaLinhas"] = list(resolved["linhas"])
         if (isinstance(locked_world.get("prova"), dict) and locked_world["prova"].get("etapa") == "fim"
                 and not locked_world.get("provaRankAplicado")):
             # Prova da Guilda: o rank é calculado e gravado ANTES da narração; o narrador recebe o resultado como fato.

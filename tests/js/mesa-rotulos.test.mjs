@@ -7,7 +7,7 @@ test("o dano do inimigo mostra a conta inteira que o servidor mandou", () => {
   const g = { rotulo: "Dano de Bandido", quem: "inimigo", dados: [{ tipo: "d6", valor: 1 }], conta: "D6 1 + modificador 2 = 3 contundente" };
   assert.equal(textoDoGrupo(g), "Dano de Bandido: D6 1 + modificador 2 = 3 contundente");
   // Sem conta (dado puro), continua mostrando só os dados.
-  assert.equal(textoDoGrupo({ rotulo: "Seu ataque", dados: [{ tipo: "d20", valor: 14 }] }), "Seu ataque: D20 14");
+  assert.equal(textoDoGrupo({ rotulo: "Seu ataque", dados: [{ tipo: "d20", valor: 14 }] }), "Seu ataque: d20 = 14");
 });
 
 test("quem assiste vê o nome de quem rolou, não 'Seu ataque'", () => {
@@ -16,4 +16,12 @@ test("quem assiste vê o nome de quem rolou, não 'Seu ataque'", () => {
   assert.equal(rotuloDeOutro("Sua reação: Riposta", "Rizzo"), "Reação de Rizzo: Riposta");
   assert.equal(rotuloDeOutro("Ataque de Lobo", "Rizzo"), "Ataque de Lobo");
   assert.equal(rotuloDeOutro("Seu ataque", ""), "Seu ataque");
+});
+
+test("playtest 15/12: dado sem conta do servidor nunca vira \"D63\"", () => {
+  const um = textoDoGrupo({ rotulo: "Golpe oculto", dados: [{ tipo: "d6", valor: 3 }] });
+  assert.equal(um, "Golpe oculto: 1d6 = 3");
+  const dois = textoDoGrupo({ rotulo: "Seu dano", dados: [{ tipo: "d6", valor: 3 }, { tipo: "d6", valor: 2 }] });
+  assert.equal(dois, "Seu dano: 2d6 = 3 + 2");
+  assert.doesNotMatch(um + dois, /D\d/);
 });

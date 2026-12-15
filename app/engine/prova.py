@@ -102,7 +102,7 @@ def boneco(nivel: int) -> dict:
     vida = 6 * n + 2  # entre 4n e 10n+2
     return {"id": BONECO_ID, "nome": BONECO_NOME, "vida": vida, "vidaMax": vida, "ca": 11 + n // 2,
             "ataque": 1 + proficiency(n), "dado": 4 if n < 5 else 6, "danoMod": max(0, n // 4), "tipoDano": "contundente",
-            "ativo": False, "final": True, "naoLetal": True}
+            "ativo": False, "final": True, "naoLetal": True, "semFala": True}
 
 
 def preparar(world: dict, sheet: dict | None) -> dict:
@@ -112,6 +112,7 @@ def preparar(world: dict, sheet: dict | None) -> dict:
     world["prova"] = {"etapa": "chegada", "atributo": atributo, "tipo": tipo, "pericia": pericia, "cena": cena,
                       "cd": CD_PROVA, "rodadas": 0, "resultados": {}, "pontos": {}}
     world["inimigos"] = [boneco(int((sheet or {}).get("nivel") or 1))]
+    world.setdefault("local", LOCAL_DA_ETAPA["chegada"])
     return world
 
 
@@ -119,6 +120,21 @@ def _rotulo_teste(estado: dict) -> str:
     if estado["tipo"] == "salvaguarda":
         return "Salvaguarda de " + ATTR_NAMES.get(estado["atributo"], estado["atributo"])
     return SKILL_NAMES.get(estado["pericia"], estado["pericia"])
+
+
+# Onde a Prova acontece em cada etapa (data/mapas/missao-prova-da-guilda.json): o cabeçalho e o "Você está aqui"
+# do mapa acompanham a etapa (playtest de 15/12: o mapa ficava na chegada durante a luta e a Prova 3).
+LOCAL_DA_ETAPA = {"chegada": "Salão da Guilda do Arremate", "atributo": "Sala de provas", "combate": "Centro do salão",
+                  "decisao": "Corredor do poço"}
+
+
+def _mudar_etapa(world: dict, estado: dict, etapa: str) -> None:
+    from app.mapas import registrar_visita
+
+    estado["etapa"] = etapa
+    if etapa in LOCAL_DA_ETAPA:
+        world["local"] = LOCAL_DA_ETAPA[etapa]
+        registrar_visita(world)
 
 
 def _marcar(world: dict, marco: str, valor) -> None:
@@ -145,7 +161,7 @@ def antes(character, world: dict, sheet: dict, action: str, seed: str) -> dict |
         return None
     etapa = estado.get("etapa")
     if etapa == "chegada":
-        estado["etapa"] = "atributo"
+        _mudar_etapa(world, estado, "atributo")
         _marcar(world, "provaChegada", True)
         return _resultado(world, sheet, [
             "Quitéria Alinhavo carimba sua ficha de entrada: a Prova começou.",
@@ -182,7 +198,7 @@ def _teste(character, world: dict, sheet: dict, estado: dict, seed: str) -> dict
         linha += " · " + ", ".join(notas)
     estado["resultados"]["atributo"] = "sucesso" if sucesso else "falha"
     estado["pontos"]["atributo"] = 2 if sucesso else 0
-    estado["etapa"] = "combate"
+    _mudar_etapa(world, estado, "combate")
     _marcar(world, "provaAtributo", True)
     for inimigo in world.get("inimigos") or []:
         if inimigo.get("id") == BONECO_ID:
@@ -232,11 +248,17 @@ def depois(world: dict, res: dict) -> None:
     if resultado is None:
         return
     if alvo is not None:
-        alvo.update({"ativo": False, "superado": True})
+        # "superado" quer dizer vencido sem luta (o perfil e a tela contam assim): só quando foi isso mesmo. Aguentar
+        # as rodadas ou cair de joelhos só para o boneco ("recuou"), sem dizer que você o superou.
+        alvo["ativo"] = False
+        if resultado == "superou":
+            alvo["superado"] = True
+        elif resultado in {"resistiu", "caiu"}:
+            alvo["recuou"] = True
     world.pop("iniciativa", None)
     estado["resultados"]["combate"] = resultado
     estado["pontos"]["combate"] = pontos
-    estado["etapa"] = "decisao"
+    _mudar_etapa(world, estado, "decisao")
     _marcar(world, "provaCombate", True)
     linhas.append(_linha_decisao())
     res["linhas"] = linhas
@@ -258,6 +280,12 @@ def _decidir(world: dict, sheet: dict, estado: dict, action: str) -> dict:
     world["recompensaElegivel"] = True
     return _resultado(world, sheet, [f"Prova 3 concluída: {cronica[0].lower() + cronica[1:]}", efeito,
                                      "A Balança de Aferição pesa as três provas."])
+
+
+def venceu_sem_lutar(world: dict | None) -> bool:
+    """Na Prova, o Boneco só conta como vencido sem luta quando a etapa terminou em "superou"."""
+    resultado = (((world or {}).get("prova") or {}).get("resultados") or {}).get("combate")
+    return resultado in (None, "superou")
 
 
 def pontos(world: dict | None) -> int:

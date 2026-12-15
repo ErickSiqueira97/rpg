@@ -18,10 +18,15 @@ function no(tag, classe, texto) {
 
 const sinal = (v) => (v >= 0 ? "+" + v : String(v));
 
-// Linha de um cartão: o servidor manda a conta inteira do dano quando há modificador
-// ("D6 1 + modificador 2 = 3 contundente"); sem ela, só os dados.
+// Linha de um cartão: o servidor manda a conta inteira do dano ("1d6+2 = 3 contundente (dado: 1)");
+// sem ela, a fórmula e o valor ("1d6 = 3", "2d6 = 3 + 2"). Nunca "D6 3", que se lia "D63".
 export function textoDoGrupo(g) {
-  return `${g.rotulo}: ${g.conta || g.dados.map((d) => `${d.tipo.toUpperCase()} ${d.valor}`).join(", ")}`;
+  return `${g.rotulo}: ${g.conta || valorDosDados(g.dados)}`;
+}
+
+function valorDosDados(dados) {
+  const valores = dados.map((d) => String(d.valor));
+  return `${formulaDosDados(dados)} = ${valores.join(" + ")}`;
 }
 
 // Quem assiste à rolagem de outro jogador (duelos): "Seu ataque" vira "Ataque de <nome>".
@@ -167,11 +172,11 @@ const somaMods = (r) => (r.modificadores || []).reduce((t, m) => t + (Number(m.v
 const comEspaco = (v) => (v >= 0 ? `+ ${v}` : `− ${Math.abs(v)}`);
 const comMod = (base, mod) => (mod ? `${base} ${comEspaco(mod)}` : base);
 
-// "2d6 + d8": os dados do grupo, contados por tipo.
+// "2d6 + 1d8": os dados do grupo, contados por tipo (o d20 sozinho fica "d20").
 function formulaDosDados(dados) {
   const contagem = new Map();
   for (const d of dados) contagem.set(d.tipo, (contagem.get(d.tipo) || 0) + 1);
-  return [...contagem].map(([tipo, n]) => (n > 1 ? `${n}${tipo}` : tipo)).join(" + ");
+  return [...contagem].map(([tipo, n]) => (n > 1 || tipo !== "d20" ? `${n}${tipo}` : tipo)).join(" + ");
 }
 
 // Fórmula curta do passo, antes de rolar: "d20 + 5" (modificador do resumo do motor),
@@ -197,7 +202,7 @@ export function somaDoResumo(r) {
 
 // Valor de um grupo: a conta do servidor, ou os dados como vieram.
 export function valorDoGrupo(g) {
-  return g.conta || g.dados.map((d) => String(d.valor)).join(", ");
+  return g.conta || g.dados.map((d) => String(d.valor)).join(" + ");
 }
 
 // Ataque do inimigo, com a conta que o motor fechou (grupo.ataque): placar igual ao seu.
@@ -245,10 +250,11 @@ export function contaDaIniciativa(g) {
   const c = g.iniciativaConta;
   const valor = g.dados[0] ? g.dados[0].valor : null;
   if (!c || c.total == null) return { formula: "d20", valor: valor != null ? String(valor) : "" };
+  // O modificador aparece sempre, até o "+ 0" do inimigo (playtest de 15/12: "Boneco 6" sem a conta).
   const mod = Number(c.mod) || 0;
-  const formula = comMod("d20", mod) + (mod && c.atributo ? ` (${c.atributo})` : "");
+  const formula = `d20 ${comEspaco(mod)}` + (c.atributo ? ` (${c.atributo})` : "");
   const fecha = valor != null && valor + mod === c.total;
-  return { formula, valor: mod && fecha ? `${valor} ${comEspaco(mod)} = ${c.total}` : String(c.total) };
+  return { formula, valor: fecha ? `${valor} ${comEspaco(mod)} = ${c.total}` : String(c.total) };
 }
 
 // Texto do passo, antes e depois do lance: rótulo de uma linha e até duas linhas de conta.

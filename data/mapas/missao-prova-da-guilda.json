@@ -1,0 +1,53 @@
+{
+  "id": "missao-prova-da-guilda",
+  "roteiroId": "prova-da-guilda",
+  "lugar": "Salão da Guilda do Arremate",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Salão da Guilda do Arremate",
+    "x": 140,
+    "y": 560,
+    "titulo": "Balcão de Quitéria",
+    "apelidos": [
+      "balcão",
+      "quadro de contratos"
+    ]
+  },
+  "objetivos": [
+    {
+      "marco": "provaAtributo",
+      "subtitulo": "Sala de provas",
+      "x": 400,
+      "y": 420,
+      "pendente": "Fazer a primeira prova",
+      "apelidos": [
+        "corredor de pêndulos",
+        "poço de treino"
+      ]
+    },
+    {
+      "marco": "provaCombate",
+      "subtitulo": "Centro do salão",
+      "x": 640,
+      "y": 260,
+      "pendente": "Enfrentar o Boneco de Aferição",
+      "apelidos": [
+        "arena de treino"
+      ]
+    },
+    {
+      "marco": "provaDecisao",
+      "subtitulo": "Corredor do poço",
+      "x": 850,
+      "y": 130,
+      "pendente": "Decidir na terceira prova",
+      "apelidos": [
+        "viga"
+      ]
+    }
+  ]
+}

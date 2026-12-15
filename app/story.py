@@ -1029,13 +1029,64 @@ def use_character_name(text: str, character_name: str, account_name: str) -> str
 
 
 def separar_nomes_colados(text: str, nomes: list[str]) -> str:
-    """"Caju Valenteexamina" → "Caju Valente examina": nome conhecido grudado na palavra seguinte
-    (o narrador às vezes perde o espaço depois do nome em destaque). Só nomes de 4+ letras."""
+    """"Caju Valenteexamina" → "Caju Valente examina", "oSalão" → "o Salão": nome conhecido (ou uma parte dele com
+    maiúscula, como o sobrenome) grudado na palavra vizinha. O narrador às vezes perde o espaço em volta do nome
+    em destaque (playtest de 15/12: "oSalão", "Alinhavocarimba", "aGuilda"). Só termos de 4+ letras."""
     if not text:
         return text
-    for nome in sorted({str(n).strip() for n in nomes if n and len(str(n).strip()) >= 4}, key=len, reverse=True):
-        text = re.sub(rf"(?<!\w)({re.escape(nome)})(?=[a-zà-öø-ÿ])", r"\1 ", text)
+    termos: set[str] = set()
+    for nome in nomes:
+        nome = str(nome or "").strip()
+        if len(nome) >= 4:
+            termos.add(nome)
+        termos.update(p for p in re.split(r"[\s,]+", nome) if len(p) >= 4 and p[:1].isupper())
+    for termo in sorted(termos, key=len, reverse=True):
+        alvo = re.escape(termo)
+        text = re.sub(rf"(?<!\w)({alvo})(?=[a-zà-öø-ÿ])", r"\1 ", text)
+        if termo[:1].isupper():
+            text = re.sub(rf"(?<=[a-zà-öø-ÿ])({alvo})(?!\w)", r" \1", text)
     return text
+
+
+_CD_VAZIA = re.compile(r"\bCD\b(?P<meio>[^.!?\n\d]{0,40}?)(?P<fim>\s*[.!?…,;:]|$)")
+
+
+def preencher_cd_vazia(text: str, cd: int | None) -> str:
+    """"O CD para esse teste é ." → "A CD para esse teste é 13.": o narrador não escreve números e às vezes deixa
+    a frase com a CD vazia (playtest de 15/12). Com a CD do motor, ela volta; sem ela, a frase sai."""
+    if not text or "CD" not in text:
+        return text
+    partes = re.split(r"((?<=[.!?…])\s+)", text)
+    saida = []
+    for i in range(0, len(partes), 2):
+        frase, sep = partes[i], (partes[i + 1] if i + 1 < len(partes) else "")
+        m = _CD_VAZIA.search(frase)
+        vazia = m and re.search(r"\b(é|de|igual a|em)\s*$|^\s*$", m.group("meio"))
+        if not vazia:
+            saida.append(frase + sep)
+            continue
+        if cd is None:
+            if "\n" in sep and saida:
+                saida[-1] = saida[-1].rstrip(" ") + sep
+            continue
+        meio = m.group("meio").rstrip()
+        frase = frase[:m.start()] + "CD" + meio + (" " if meio else " ") + str(cd) + m.group("fim").lstrip() + frase[m.end():]
+        frase = re.sub(r"\bO CD\b", "A CD", frase)
+        saida.append(re.sub(r"  +", " ", frase) + sep)
+    return "".join(saida).rstrip() if not text.endswith((" ", "\n")) else "".join(saida)
+
+
+def cd_do_turno(resolved: dict | None, world: dict | None = None) -> int | None:
+    """A CD que o motor mostrou neste turno (rolagem ou linha "CD N"), ou None."""
+    resolved = resolved or {}
+    cd = (resolved.get("rolagem") or {}).get("cd")
+    if cd:
+        return int(cd)
+    for linha in resolved.get("linhas") or []:
+        m = re.search(r"\bCD (\d+)", str(linha))
+        if m:
+            return int(m.group(1))
+    return None
 
 
 def _significant_words(text: str) -> list[str]:
@@ -1214,7 +1265,14 @@ def repete_abertura(narrativa: str, abertura: str, limite: float = 0.6) -> bool:
     nova, antiga = _base(narrativa), _base(abertura)
     if len(nova) < 120 or len(antiga) < 120:
         return False
-    return difflib.SequenceMatcher(None, nova, antiga, autojunk=False).ratio() >= limite
+    if difflib.SequenceMatcher(None, nova, antiga, autojunk=False).ratio() >= limite:
+        return True
+    # Paráfrase (playtest de 15/12: Quitéria explicava de novo as três provas com outras frases): quase todas as
+    # palavras de conteúdo da narração nova já estavam na abertura.
+    # Radical curto ("aponta" e "apontando" contam como a mesma palavra).
+    palavras_nova = {p[:5] for p in _significant_words(nova) if len(p) >= 5}
+    palavras_antiga = {p[:5] for p in _significant_words(antiga) if len(p) >= 5}
+    return len(palavras_nova) >= 12 and len(palavras_nova & palavras_antiga) / len(palavras_nova) >= 0.7
 
 
 def moralizes(narrative: str) -> bool:
