@@ -155,8 +155,11 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
             head += " (Ambição de Ver: desvantagem)"
         atk = int(enemy.get("ataque") or 4)
         total = used + atk
-        crit = used == 20
-        hit = crit or (used != 1 and total >= player_ac)
+        from app.engine.effects import tem_efeito
+
+        # Item que tira o crítico (SRD 5.2.1, Etapa 1): o 20 natural acerta, mas não dobra os dados.
+        crit = used == 20 and not tem_efeito(world, "sem_critico")
+        hit = used == 20 or (used != 1 and total >= player_ac)
         if hidden:
             head += " (você escondido: desvantagem)"
         if ambush:
@@ -166,7 +169,7 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
             head += f" ({', '.join(cond_notes)})"
         world["ultimoAtacante"] = str(name)
         reaction_lines: list[str] = []
-        if hit and not crit:
+        if hit and used != 20:
             reaction_lines, hit = _react_on_hit(world, sheet, total, player_ac)
         if hit:
             from app.engine import sombras

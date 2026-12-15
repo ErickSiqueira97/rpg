@@ -68,6 +68,21 @@ Armaduras à venda (preço do SRD): couro, couro batido, gibão de peles, camis�
 | `maldicao` (1 a 3 PV) | o item não sai do espaço (nem trocando por outro) e cobra PV a cada rodada de combate |
 | `espaco_mochila` (+1 a +10) | capacidade da mochila (hoje a mochila não tem limite, então só vale quando tiver) |
 | `revelar_mapa` (1 a 3 usos) | revela o próximo lugar escondido do mapa da saga, contado por ato |
+| `iniciativa` (+1 a +2) | rolagem de iniciativa |
+| `bonus_dano` (+1 a +3; `distancia: true` só à distância) | dano da arma; soma de todos os itens até +3 |
+| `bonus_ataque` com `tecnica: true` | ataque das técnicas (não das armas); soma até +3 |
+| `passo_livre` | sair do corpo a corpo não provoca ataque de oportunidade |
+| `visao_escuro` | enxerga no escuro como quem tem visão no escuro |
+| `atributo_minimo` (valor 19) | o atributo vira 19 enquanto equipado; nunca baixa um maior |
+| `sem_critico` | acerto crítico de inimigo vira acerto comum |
+| `fecha_feridas` | estável ao cair a 0 PV; descanso curto cura em dobro |
+
+O `uso_por_missao` pode trazer o que o uso faz (`app/engine/itens_uso.py`), e o jogador usa citando o item na ação:
+`condicao` ou `dano` (`[dados, lados]` até 6 dados, com `tipoDano`) em `alvo` `inimigo`, `inimigos` ou `proprio`;
+`salvaguarda` e `cd` (10 a 17; acerto na salvaguarda tira a condição e corta o dano pela metade); `rodadas` (1 a 3);
+`pe` (recupera PE como o tônico); `tiraCondicao`; `empurra` (o inimigo sai do corpo a corpo); `eco` (um aliado
+curto, com o nome que o item der). Poções com `efeitos` aplicam esses efeitos até o fim da missão
+(`efeitosTemporarios`), sem acumular a mesma poção.
 
 Itens do plano de poderes que usam estes efeitos: Anel de Cinza Negra (bônus de ataque e maldição), Saco do Contador (espaço na mochila) e a Lâmina do Primeiro Rasgo (dado que cresce com o nível, só para quem tem o feito). Lista completa em `docs/poderes.md`.
 

@@ -195,8 +195,14 @@ def resolve_action(
 ) -> dict:
     """Resolve a ação do jogador. Na Prova da Guilda, as etapas sem luta são do motor da Prova
     (app/engine/prova.py) e a luta contra o Boneco de Aferição é a de sempre, com o não letal depois."""
-    from app.engine import prova
+    from dataclasses import is_dataclass, replace
 
+    from app.engine import prova
+    from app.engine.effects import atributos_com_itens
+
+    # Itens que fixam um atributo (SRD 5.2.1, Etapa 1): valem em tudo que o motor resolve neste turno.
+    if is_dataclass(character) and isinstance(getattr(character, "attributes", None), dict):
+        character = replace(character, attributes=atributos_com_itens(character.attributes, world))
     if abertura or not prova.eh_prova(world) or not isinstance(world.get("prova"), dict):
         return _resolve_action_padrao(character=character, world=world, action=action, intent=intent, seed=seed,
                                       mode=mode, profile=profile, abertura=abertura, now=now)

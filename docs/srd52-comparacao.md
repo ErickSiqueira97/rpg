@@ -70,6 +70,23 @@ ou Sentença do Rancor) não têm uma magia do SRD que corresponda de perto.
 O SRD tem 277 itens mágicos no catálogo. Itens são o lugar mais fácil para reaproveitar: muitos já usam efeitos que
 o motor aplica (`app/engine/equipment.py`: bônus na CA, salvaguarda, perícia, vantagem e resistência).
 
+**Etapa 1, Parte 1 (Comum e Incomum), PR #PRNUM.** Os 83 registros comuns e incomuns que o filtro deixa entrar já
+estão no jogo, com nome próprio e `origem_srd` (`app/engine/itens_srd.py`); 9 deles já existiam e só ganharam o
+rastro. Como ficaram:
+
+- **Passivos (10)** e **de motor (25)**: o efeito sai do registro (`app/engine/effects.py`). Tipos novos:
+  `bonus_dano` (até +3, só à distância se o item disser), `passo_livre` (sair do corpo a corpo sem ataque de
+  oportunidade), `visao_escuro`, `atributo_minimo` (o atributo vira 19, nunca baixa), `sem_critico` e
+  `fecha_feridas` (estável ao cair a 0 PV, descanso curto cura em dobro). O `uso_por_missao` ganhou campos de
+  efeito: condição ou dano no inimigo com salvaguarda contra a CD do item (até 17, até 6 dados, até 3 rodadas),
+  condição em si mesmo, PE, tirar condição, empurrar e eco (um aliado curto). O jogador usa citando o item.
+- **De cena (20)**: o narrador conta; o motor só guarda o item e a descrição.
+- **Armas e escudo +1**: no SRD é um encantamento sobre qualquer arma. O inventário do jogo guarda só nomes, então
+  entraram como itens prontos (Espada Longa, Adaga, Maça e Arco Longo de Têmpera; Broquel de Têmpera).
+- **Poções (10)**: o efeito dura até o fim da missão e a mesma poção não acumula.
+- Sem sistema de tesouro, tudo é vendido na Loja do Porto, menos o Frasco Enganoso (só por história).
+- As gravuras reaproveitam as que já existem.
+
 ## Condições
 
 As 15 condições do SRD existem no jogo com o mesmo nome em português (`app/engine/condicoes.py`): Cego,

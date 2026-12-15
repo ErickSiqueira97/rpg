@@ -10,6 +10,7 @@ Preços: 1 Runa equivale a 1 peça de ouro do SRD 5.2 (a Poção de Cura custa 5
 from __future__ import annotations
 
 from app.items import ITEMS
+from app.engine import itens_srd as _itens_srd
 from app.frases import frase
 
 CATEGORIAS_LOJA = {
@@ -100,6 +101,8 @@ _ALQUIMIA = [_oferta("pocao_cura", 50), _oferta("pocao_maior", 200), _oferta("to
              # (um pouco mais baratos que as Runas que a forja cobra sem material).
              _oferta("anel_resistencia_frio", 600), _oferta("anel_resistencia_veneno", 600), _oferta("broche_anteparo", 400),
              _oferta("pingente_batedor", 300), _oferta("lente_relojoeiro", 300), _oferta("fita_da_promessa", 400),
+             # SRD 5.2.1, Etapa 1, Parte 1: itens mágicos comuns e incomuns (app/engine/itens_srd.py).
+             *(_oferta(pid, preco) for pid, preco in _itens_srd.PRECOS.items()),
              *(_oferta(m, 15) for m in ("ferro_velho", "fio_de_cobre", "po_de_vidro", "cinza_assentada", "resina_aquarela", "areia_ampulheta"))]
 
 COMERCIANTES = {
