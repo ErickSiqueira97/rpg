@@ -714,8 +714,9 @@ from app.saga_seiva import SEIVA  # noqa: E402
 from app.saga_queda import QUEDA  # noqa: E402
 from app.saga_lanternas import LANTERNAS  # noqa: E402
 from app.saga_legiao import LEGIAO  # noqa: E402
+from app.saga_descida import DESCIDA  # noqa: E402
 
-SAGAS: dict[str, Saga] = {CICATRIZ.id: CICATRIZ, COLMEIA.id: COLMEIA, RETRATO.id: RETRATO, URDUME.id: URDUME, FERRUGEM.id: FERRUGEM, AREAL.id: AREAL, ERAS.id: ERAS, AVESSO.id: AVESSO, FENDAS.id: FENDAS, HERDEIROS.id: HERDEIROS, MESTRES.id: MESTRES, SEIVA.id: SEIVA, QUEDA.id: QUEDA, LANTERNAS.id: LANTERNAS, LEGIAO.id: LEGIAO}
+SAGAS: dict[str, Saga] = {CICATRIZ.id: CICATRIZ, COLMEIA.id: COLMEIA, RETRATO.id: RETRATO, URDUME.id: URDUME, FERRUGEM.id: FERRUGEM, AREAL.id: AREAL, ERAS.id: ERAS, AVESSO.id: AVESSO, FENDAS.id: FENDAS, HERDEIROS.id: HERDEIROS, MESTRES.id: MESTRES, SEIVA.id: SEIVA, QUEDA.id: QUEDA, LANTERNAS.id: LANTERNAS, LEGIAO.id: LEGIAO, DESCIDA.id: DESCIDA}
 ATOS: dict[str, MissionScript] = {ato.script.id: ato.script for saga in SAGAS.values() for ato in saga.atos if ato.script}
 
 

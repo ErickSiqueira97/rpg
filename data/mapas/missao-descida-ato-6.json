@@ -1,0 +1,46 @@
+{
+  "id": "missao-descida-ato-6",
+  "roteiroId": "descida-ato-6",
+  "lugar": "Fundo do Poço do Avesso",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Último degrau",
+    "x": 500,
+    "y": 80,
+    "titulo": "Bússolas sem conta"
+  },
+  "objetivos": [
+    {
+      "marco": "fundoAlcancado",
+      "subtitulo": "Garganta lilás",
+      "x": 300,
+      "y": 240,
+      "pendente": "Chegar ao Fundo do Poço"
+    },
+    {
+      "marco": "fomeDaBoca",
+      "subtitulo": "Camadas de dentes",
+      "x": 680,
+      "y": 340,
+      "pendente": "Compreender a fome da Boca do Fundo"
+    },
+    {
+      "marco": "bocaSuperada",
+      "subtitulo": "Meio da garganta",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pela Boca do Fundo"
+    },
+    {
+      "marco": "destinoDaBussola",
+      "subtitulo": "Lugar onde a Bússola nasceu",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino da Bússola que Mente"
+    }
+  ]
+}

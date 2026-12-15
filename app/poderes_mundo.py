@@ -195,6 +195,9 @@ RECOMPENSAS_PODER = {
     "legiao-ato-1": {"poderes": ["ler_adversario"], "itens": []},
     "legiao-ato-3": {"poderes": ["fuga"], "itens": []},
     "legiao-ato-6": {"poderes": [], "itens": ["Plaqueta Sem Nome"]},
+    "descida-ato-1": {"poderes": ["segundo_folego"], "itens": []},
+    "descida-ato-3": {"poderes": ["faro"], "itens": []},
+    "descida-ato-6": {"poderes": [], "itens": ["Agulha do Fundo"]},
     # Saga 5: A Coroa de Ferrugem (o Arnês do Fio Rubro, peça a peça)
     "ferrugem-ato-3": {"poderes": [], "itens": ["o elmo do fio rubro"]},
     "ferrugem-ato-4": {"poderes": [], "itens": ["as braçadeiras do fio rubro"]},
