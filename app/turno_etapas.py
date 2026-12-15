@@ -13,7 +13,8 @@ from app.engine.sheet import grant_xp, recompute_pe
 from app.plans import day_key
 from app.sagas import nomes_do_elenco, registrar_conclusao
 from app.engine.npcs import mundo_publico, ocultar, ocultar_no_patch, termos_secretos, vazamentos
-from app.engine.resolve import contradicts
+from app.engine.resolve import acao_repetida, contradicts
+from app.narrador_unico import acao_sem_risco
 from app.story import (
     apply_engine_updates,
     apply_patch,
@@ -32,6 +33,23 @@ def anotar_evento(world: dict, linha: str, tipo: str = "recompensa") -> None:
     """Uma linha no registro de eventos do mundo (os 40 mais recentes)."""
     world["eventos"] = [*(world.get("eventos") or []), {"estado": "registrado", "tipo": tipo,
                                                          "titulo": linha, "descricao": linha}][-40:]
+
+
+# --------------------------------------------------------------------------- antes do árbitro
+def motivo_para_pular(mundo_antes: dict, texto_acao: str, *, abertura: bool, encerrar: bool) -> tuple[str, bool]:
+    """Por que o turno não chama o árbitro ("" = chama). Devolve (motivo, se a narração é curta)."""
+    caido = int(mundo_antes.get("vida") or 0) <= 0 and not mundo_antes.get("morto")
+    if encerrar:
+        return "encerrar", False  # botão "Encerrar a missão agora": nada a rolar
+    if abertura:
+        return "abertura", False
+    if acao_repetida(mundo_antes, texto_acao):
+        return "repetida", False
+    if caido:
+        return "caido", False
+    if acao_sem_risco(mundo_antes, texto_acao):
+        return "sem_risco", True
+    return "", False
 
 
 # --------------------------------------------------------------------------- validadores da cena
