@@ -255,7 +255,7 @@ Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de re
 ### 5w. Plano de melhoria de 15/12 (reauditoria, nota 88, meta 91): um PR por item, todos os portões verdes
 - [ ] 1. Conteúdo dos ranks A e S (+0,8): fechar o alvo com 6 missões solo A, 3 solo S, 5 sagas e 6 campanhas em grupo, no formato e no balanceamento das que já existem, com teste de jornada para cada uma. Item grande, entregue em partes:
   - [x] 9 missões solo (6 no rank A, níveis 11 a 16; 3 no rank S, níveis 18 a 20), em `app/missoes_topo.py`, cada uma com mapa, criatura no bestiário, gancho, prompt de pintura (pinturas pendentes) e jornada de ponta a ponta pela API em `tests/test_missoes_topo.py` — PR #230.
-  - [x] 6 campanhas em grupo (1 no B, 3 no A e 2 no S), em `app/grupo_topo.py`: as 5 peças planejadas do mapeamento (A Torre das Cartas Vivas, A Semente que Cobra, Os Salões do Avesso de Alguém, As Horas Vazias do Areal e A Rachadura na Bigorna de Mundos) e A Fiandeira Atrás das Linhas, nova; 23 criaturas no bestiário, item de história, gancho, prompts de pintura (pinturas pendentes) e a campanha inteira com 6 heróis em `tests/test_grupo_topo.py` — PR #NUM.
+  - [x] 6 campanhas em grupo (1 no B, 3 no A e 2 no S), em `app/grupo_topo.py`: as 5 peças planejadas do mapeamento (A Torre das Cartas Vivas, A Semente que Cobra, Os Salões do Avesso de Alguém, As Horas Vazias do Areal e A Rachadura na Bigorna de Mundos) e A Fiandeira Atrás das Linhas, nova; 23 criaturas no bestiário, item de história, gancho, prompts de pintura (pinturas pendentes) e a campanha inteira com 6 heróis em `tests/test_grupo_topo.py` — PR #233.
   - [ ] 5 sagas (B, 2 no A e 2 no S).
 - [ ] 2. Fontes no próprio servidor (+0,3), depois do ok da Sasa nas licenças OFL.
 - [ ] 3. Dividir `narrator._turno` (complexidade 93) em etapas (+0,3).
@@ -310,11 +310,11 @@ Peças planejadas no mapeamento (Fase 4 do plano de 10/12; nomes de trabalho, no
 - [ ] Saga S+ "A Descida das Sete Cobranças" (A26 + L00), só com a Ascensão.
 - [x] Campanha E "As Provas dos Novatos" (A06 + A07): 2 noites no nível 2, na Guilda do Arremate e na Ponte Velha do Relento, 5 criaturas no bestiário, o Apito de Turma e o gancho para "As Fendas do Chamado", em `app/grupo_provas.py`. Faltam as 3 pinturas (capa e noites), assunto separado — PR #133.
 - [x] Campanha C "O Festival das Academias" (L04 + A18): 2 noites no nível 6, no Largo do Relento em Véspera, 4 criaturas no bestiário, a Insígnia de Calouro Rachada e o gancho para "A estalagem dos nomes riscados", em `app/grupo_festival.py`. Faltam as 3 pinturas (capa e noites), assunto separado — PR #137.
-- [x] Campanha B "A Torre das Cartas Vivas" (A02 + A28), em `app/grupo_topo.py` — PR #NUM.
-- [x] Campanha A "A Semente que Cobra" (J06 + A32), em `app/grupo_topo.py` — PR #NUM.
-- [x] Campanha A "Os Salões do Avesso de Alguém" (J10 + L12), em `app/grupo_topo.py` — PR #NUM.
-- [x] Campanha A "As Horas Vazias do Areal" (A05 + a obra Dororo), em `app/grupo_topo.py` — PR #NUM.
-- [x] Campanha S "A Rachadura na Bigorna de Mundos" (J05 + L10), em `app/grupo_topo.py` — PR #NUM.
+- [x] Campanha B "A Torre das Cartas Vivas" (A02 + A28), em `app/grupo_topo.py` — PR #233.
+- [x] Campanha A "A Semente que Cobra" (J06 + A32), em `app/grupo_topo.py` — PR #233.
+- [x] Campanha A "Os Salões do Avesso de Alguém" (J10 + L12), em `app/grupo_topo.py` — PR #233.
+- [x] Campanha A "As Horas Vazias do Areal" (A05 + a obra Dororo), em `app/grupo_topo.py` — PR #233.
+- [x] Campanha S "A Rachadura na Bigorna de Mundos" (J05 + L10), em `app/grupo_topo.py` — PR #233.
 - [ ] Campanha S+ "A Praça do Patíbulo" (A12 + A21), pode entregar a Sétima Porta; só com a Ascensão.
 - [ ] Contrato C "O Pedágio da Vila Seca" (A10 + a obra Mulan).
 
