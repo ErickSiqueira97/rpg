@@ -99,13 +99,15 @@ def progresso_do_turno(resolvidos: list[dict] | dict | None, antes: dict | None 
     """O que o motor confirmou neste turno: teste bem-sucedido e/ou inimigo caído.
 
     Marco narrativo só avança com progresso real (teste vencido ou combate vencido); ação trivial
-    sem teste nunca completa marco sozinha."""
+    sem teste nunca completa marco sozinha. O olhar geral da cena ("Observar a cena", app/engine/npcs.olhar_geral)
+    também não conta: é teste fácil sem alvo, e contava como progresso (relato do Wendel, 15/12)."""
     if isinstance(resolvidos, dict) or resolvidos is None:
         resolvidos = [resolvidos] if resolvidos else []
     testes = []
     for res in resolvidos:
         roll = (res or {}).get("rolagem") or {}
-        if roll.get("tipo") == "teste" and roll.get("resultado") == "sucesso" and not roll.get("repetida"):
+        if roll.get("tipo") == "teste" and roll.get("resultado") == "sucesso" and not roll.get("repetida") \
+                and not roll.get("olharGeral"):
             testes.append(roll)
     de_pe_antes = {
         str(e.get("id") or e.get("nome")) for e in (antes or {}).get("inimigos") or []
