@@ -190,7 +190,7 @@ def _para_personagem(oferta: dict, personagem: dict | None) -> dict:
     if oferta.get("servicoId"):
         return {**oferta, "aba": "servicos", "genero": ""}
     from app.engine.equipment import comparar, requisito_para_equipar
-    from app.items import detalhar
+    from app.items import detalhar, marcar_requisitos
 
     ficha = detalhar(oferta["nome"])
     saida = {**oferta, "aba": _ABA_POR_CATEGORIA.get(oferta["categoria"], "equipamentos"), "genero": ficha["genero"], "ficha": ficha}
@@ -199,6 +199,7 @@ def _para_personagem(oferta: dict, personagem: dict | None) -> dict:
         motivo = requisito_para_equipar(peca, personagem["classe"], personagem["atributos"])
         saida["permitido"] = not motivo
         saida["motivo"] = motivo
+        ficha["requisitosMarcados"] = marcar_requisitos(oferta["nome"], personagem["classe"], personagem["atributos"])
         saida["comparacao"] = comparar(personagem["mundo"], peca, personagem["atributos"], personagem["sheet"])
     return saida
 

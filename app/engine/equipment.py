@@ -530,6 +530,44 @@ def requisito_para_equipar(item: dict, class_id: str = "", attributes: dict | No
             return f"Exige Força {item['forcaMin']} (a ficha tem {forca})."
     return ""
 
+def requisito_atendido(item: dict, chave: str, class_id: str = "", attributes: dict | None = None) -> bool | None:
+    """Para a tela: se a ficha atende um requisito do item (chave de items._requisitos). None = não se aplica."""
+    prof = PROFICIENCIAS.get(class_id)
+    if not prof or chave not in {"arma", "armadura", "escudo", "forca"}:
+        return None
+    if chave == "forca":
+        return int((attributes or {}).get("forca", 10)) >= int(item.get("forcaMin") or 0)
+    if chave == "armadura":
+        return item["id"] in prof.get("extras", set()) or item.get("tipoArmadura") in prof["armaduras"]
+    return not requisito_para_equipar(item, class_id, attributes)  # arma e escudo: só a proficiência
+
+
+def _texto_armas(prof: dict) -> str:
+    armas = prof["armas"]
+    if "marcial" in armas:
+        texto = "Simples e marciais"
+    else:
+        parciais = [nome for chave, nome in (("marcial_acuidade", "Acuidade"), ("marcial_leve", "Leve")) if chave in armas]
+        texto = (f"Simples e só as marciais com {' ou '.join(parciais)}" if parciais
+                 else "Simples (marciais não)")
+    extras = [EQUIPMENT[i]["nome"] for i in sorted(prof.get("extras", set())) if i in EQUIPMENT]
+    return texto + (f"; exceção: {', '.join(extras)}" if extras else "")
+
+
+def descrever_proficiencias(class_id: str) -> list[dict]:
+    """Para a ficha: armas, armaduras e escudo que a classe sabe usar, em texto pronto."""
+    prof = PROFICIENCIAS.get(class_id)
+    if not prof:
+        return []
+    armaduras = [TIPOS_ARMADURA[t] for t in ("leve", "media", "pesada") if t in prof["armaduras"]]
+    texto_armaduras = (", ".join(armaduras[:-1]) + " e " + armaduras[-1] if len(armaduras) > 1 else "".join(armaduras)) or "Nenhuma"
+    return [
+        {"id": "armas", "nome": "Armas", "valor": _texto_armas(prof)},
+        {"id": "armaduras", "nome": "Armaduras", "valor": texto_armaduras.capitalize()},
+        {"id": "escudo", "nome": "Escudo", "valor": "Sim" if prof["escudo"] else "Não"},
+    ]
+
+
 # Itens mágicos do SRD 5.2.1, Etapa 1: Parte 1 (app/engine/itens_srd.py) e Parte 2 (app/engine/itens_srd_raros.py).
 from app.engine import itens_srd as _itens_srd  # noqa: E402
 from app.engine import itens_srd_raros as _itens_raros  # noqa: E402

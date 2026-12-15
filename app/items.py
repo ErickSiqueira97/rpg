@@ -822,6 +822,44 @@ def _nome_conjunto(conjunto_id: str) -> str:
     return CONJUNTOS[conjunto_id]["nome"] if conjunto_id in CONJUNTOS else ""
 
 
+def _requisitos(mec: dict) -> list[tuple[str, str]]:
+    """(chave, texto) de cada requisito do item; a chave é a de equipment.requisito_atendido."""
+    slot = mec.get("slot") or ""
+    requisitos = []
+    if slot in {"arma", "distancia"}:
+        requisitos.append(("arma", "Proficiência em armas " + _CATEGORIA_ARMA.get(mec.get("categoria") or "simples", "simples")))
+    if mec.get("tipoArmadura") in _TIPO_ARMADURA:
+        requisitos.append(("armadura", f"Proficiência em armadura {_TIPO_ARMADURA[mec['tipoArmadura']]}"))
+    if slot == "escudo":
+        requisitos.append(("escudo", "Proficiência com escudos"))
+    if mec.get("forcaMin"):
+        requisitos.append(("forca", f"Força {mec['forcaMin']}"))
+    if mec.get("ensina"):
+        requisitos.append(("ensina", "Mesma Via da técnica e círculo permitido pelo nível"))
+    return requisitos
+
+
+_SUFIXO_REQUISITO = {True: " (você tem)", False: " (você não tem)", None: ""}
+
+
+def marcar_requisitos(nome: object, class_id: str = "", attributes: dict | None = None) -> list[dict]:
+    """Requisitos do item com "ok": True/False se a ficha atende (None quando não depende da ficha),
+    e o texto já dizendo "(você tem)" ou "(você não tem)".
+
+    É o que responde "minha classe usa isso?" no detalhe da mochila e da loja.
+    """
+    from app.engine.equipment import EQUIPMENT, requisito_atendido
+
+    info = descrever(nome)
+    peca = EQUIPMENT.get(info["id"])
+    mec = (ITEMS.get(info["id"]) or {}).get("mecanica") or {}
+    marcados = []
+    for chave, texto in _requisitos(mec):
+        ok = requisito_atendido(peca, chave, class_id, attributes) if peca else None
+        marcados.append({"texto": texto + _SUFIXO_REQUISITO[ok], "ok": ok})
+    return marcados
+
+
 def detalhar(nome: object) -> dict:
     """Tudo o que a tela mostra de um item, montado num lugar só (mochila, espaço, baú, comparação).
 
@@ -860,17 +898,7 @@ def detalhar(nome: object) -> dict:
 
         tecnica = publica(TECNICAS[mec["ensina"]])
         atributos.append({"rotulo": "Ensina", "valor": f"{tecnica['nome']} ({tecnica['viaNome']}, círculo {tecnica['circulo']}): {tecnica['efeito']}"})
-    requisitos = []
-    if slot in {"arma", "distancia"}:
-        requisitos.append("Proficiência em armas " + _CATEGORIA_ARMA.get(mec.get("categoria") or "simples", "simples"))
-    if mec.get("tipoArmadura") in _TIPO_ARMADURA:
-        requisitos.append(f"Proficiência em armadura {_TIPO_ARMADURA[mec['tipoArmadura']]}")
-    if slot == "escudo":
-        requisitos.append("Proficiência com escudos")
-    if mec.get("forcaMin"):
-        requisitos.append(f"Força {mec['forcaMin']}")
-    if mec.get("ensina"):
-        requisitos.append("Mesma Via da técnica e círculo permitido pelo nível")
+    requisitos = [texto for _chave, texto in _requisitos(mec)]
     categoria = info["categoria"]
     grupo = _GRUPO_POR_SLOT.get(slot) or {"consumivel": "consumiveis", "livro": "pergaminhos"}.get(categoria, "outros")
     return {

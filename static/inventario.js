@@ -763,7 +763,7 @@
     const bloco = html("div", "inv-bloco");
     bloco.append(html("p", "inv-bloco-titulo", titulo));
     const ul = html("ul", "inv-lista" + (classe ? " " + classe : ""));
-    itens.forEach((t) => ul.append(html("li", null, t)));
+    itens.forEach((t) => ul.append(t.texto ? html("li", t.ok == null ? null : t.ok ? "inv-req-ok" : "inv-req-nao", t.texto) : html("li", null, t)));
     bloco.append(ul);
     return bloco;
   }
@@ -813,7 +813,8 @@
     }
     partes.push(blocoLista("Efeitos", item.efeitosTexto));
     partes.push(blocoConjunto(item, conjuntos));
-    partes.push(blocoLista("Requisitos", item.requisitos));
+    // Com a ficha, o servidor marca cada requisito (ok: a ficha atende?) e o CSS põe ✓ ou ✗.
+    partes.push(blocoLista("Requisitos", item.requisitosMarcados || item.requisitos));
     return partes.filter(Boolean);
   }
 

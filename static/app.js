@@ -275,6 +275,12 @@ function renderizarDetalhamento(detalhamento, raiz) {
     item.textContent = "Nenhuma perícia proficiente.";
     periciasLista.append(item);
   }
+  // Armas, armaduras e escudo da classe, na mesma lista (texto pronto do servidor).
+  (detalhamento.proficiencias || []).forEach((p) => {
+    const item = document.createElement("li");
+    item.textContent = p.nome + ": " + p.valor;
+    periciasLista.append(item);
+  });
 }
 
 function custoCompra(values = atributos()) {

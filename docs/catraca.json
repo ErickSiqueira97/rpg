@@ -27,7 +27,6 @@
   "app/grupo_narracao.py::_narrar": 35,
   "app/grupo_rodada.py::_montar_ato": 16,
   "app/grupo_rotas.py::instalar_rotas": 36,
-  "app/items.py::detalhar": 13,
   "app/items.py::validar_catalogo": 27,
   "app/llm_gateway.py::_call": 13,
   "app/llm_gateway.py::_stream_attempt": 17,
