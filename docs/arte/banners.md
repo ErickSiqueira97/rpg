@@ -66,3 +66,35 @@ Histórias que cruzam mundos (a saga A Cicatriz do Multiverso) misturam a paleta
 | `fendas-do-chamado:4` | 453514258 | `herdeiros-do-inverno-parado:4` | 1622956347 |
 | `fendas-do-chamado:5` | 261907887 | `herdeiros-do-inverno-parado:5` | 187500098 |
 | `fendas-do-chamado:6` | 387619306 | `herdeiros-do-inverno-parado:6` | 1547944663 |
+
+## Plano de 15/12, segunda rodada, item 2: as pinturas pendentes dos ranks A e S
+
+- 46 pinturas geradas em 15/12/2026 com `python scripts/arte/banners_d4.py <chave>`, no mesmo prompt-base e nas mesmas variações por mundo: capa e 6 atos de cinco sagas (Os Quatro Mestres antes do Ocaso, A Companhia que Bebe a Terra, O Dia em que Véspera Caiu, O Pacto das Lanternas Acesas e A Legião que Ninguém Conta), as 9 missões solo novas dos ranks A e S e as capas e noites de A Prova dos Novatos.
+- A cota diária de GPU do Space acabou antes do fim. As 26 que faltam (as 6 campanhas do topo, o Festival das Academias, a segunda noite da Prova dos Novatos e o contrato Pedágio da Vila Seca) estão listadas em `tests/test_pinturas_completas.py` e saem na próxima rodada, com os prompts que já estão no script.
+- Sementes das versões que entraram:
+
+| Chave | Semente | Chave | Semente |
+| --- | --- | --- | --- |
+| `missao-pedido-que-vira-vidro` | 503952233 | `pacto-das-lanternas-acesas:1` | 573574445 |
+| `quatro-mestres-antes-do-ocaso` | 2060905620 | `pacto-das-lanternas-acesas:2` | 451481905 |
+| `quatro-mestres-antes-do-ocaso:1` | 1403958402 | `pacto-das-lanternas-acesas:3` | 1690358733 |
+| `quatro-mestres-antes-do-ocaso:2` | 493340552 | `pacto-das-lanternas-acesas:4` | 2061895062 |
+| `quatro-mestres-antes-do-ocaso:3` | 992269492 | `pacto-das-lanternas-acesas:5` | 2015525239 |
+| `quatro-mestres-antes-do-ocaso:4` | 1180729333 | `pacto-das-lanternas-acesas:6` | 93359235 |
+| `quatro-mestres-antes-do-ocaso:5` | 664969362 | `legiao-que-ninguem-conta` | 2144067052 |
+| `quatro-mestres-antes-do-ocaso:6` | 1547945212 | `legiao-que-ninguem-conta:1` | 713990174 |
+| `companhia-que-bebe-a-terra` | 195024812 | `legiao-que-ninguem-conta:2` | 1797728243 |
+| `companhia-que-bebe-a-terra:1` | 1089647786 | `legiao-que-ninguem-conta:3` | 1738311999 |
+| `companhia-que-bebe-a-terra:2` | 855634968 | `legiao-que-ninguem-conta:4` | 303406618 |
+| `companhia-que-bebe-a-terra:3` | 1312122369 | `legiao-que-ninguem-conta:5` | 1188166560 |
+| `companhia-que-bebe-a-terra:4` | 677800448 | `legiao-que-ninguem-conta:6` | 1533669265 |
+| `companhia-que-bebe-a-terra:5` | 1226568674 | `missao-casa-das-criancas-de-ferro` | 588154978 |
+| `companhia-que-bebe-a-terra:6` | 1373961652 | `missao-menina-que-segura-a-tempestade` | 809024935 |
+| `dia-em-que-vespera-caiu` | 811178520 | `missao-homem-que-desfia-os-anos` | 452302024 |
+| `dia-em-que-vespera-caiu:1` | 1391529082 | `missao-casa-que-anda-sobre-a-tinta` | 1791695570 |
+| `dia-em-que-vespera-caiu:2` | 955141603 | `missao-palavra-que-o-comendador-levou` | 520122879 |
+| `dia-em-que-vespera-caiu:3` | 1464153309 | `missao-tres-que-cavam-a-cinza` | 425478504 |
+| `dia-em-que-vespera-caiu:4` | 934949786 | `missao-camaras-do-relogio-que-testa` | 774486518 |
+| `dia-em-que-vespera-caiu:5` | 1851949881 | `missao-escada-que-fura-o-teto-do-rasgo` | 1542280397 |
+| `dia-em-que-vespera-caiu:6` | 40395465 | `grupo-provas-dos-novatos` | 1673536527 |
+| `pacto-das-lanternas-acesas` | 276713623 | `grupo-provas-1` | 1766601163 |
