@@ -66,7 +66,8 @@ def test_ilustracao_pintada_entra_so_quando_existe_e_nunca_em_ato_fechado():
 # o teste logo abaixo falha para lembrar.
 PINTURAS_PENDENTES = {"quatro-mestres-antes-do-ocaso",
                       "companhia-que-bebe-a-terra", "dia-em-que-vespera-caiu",
-                      "pacto-das-lanternas-acesas", "legiao-que-ninguem-conta"}
+                      "pacto-das-lanternas-acesas", "legiao-que-ninguem-conta",
+                      "descida-das-sete-cobrancas"}
 
 
 def test_toda_saga_tem_ilustracao_pintada_na_capa_e_em_cada_ato():

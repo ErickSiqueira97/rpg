@@ -282,6 +282,14 @@ Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de re
   - [ ] Limpar o histórico (o commit `0ea9eac`, do PR #227, ainda guarda os vídeos): só com o ok da Sasa, porque reescreve o `main` e quem tem clone precisa clonar de novo.
 - [ ] 11. Pagamentos: roteiros do cartão no sandbox com o CSP bloqueando (passo 5) e da homologação e do piloto (passo 6), que dependem da Sasa (+0,24 e +0,12).
 
+### 5x. Plano de melhoria de 15/12, segunda rodada (auditoria nota 90, meta 91): um PR por item, todos os portões verdes
+- [ ] 1. As 8 classes fora da faixa entram nela (+0,25).
+- [ ] 2. Pintar as 72 imagens pendentes dos ranks A e S (+0,3).
+- [ ] 3. Usar os arcos de referência que sobraram (+0,3). Parte 1 de 2: os arcos A26 e L00 viraram a saga S A Descida das Sete Cobranças (6 atos, níveis 17 a 20, no Poço do Avesso), com teste de jornada pela API de ponta a ponta por dois caminhos, 6 criaturas no bestiário, mapa, gancho e mapeamento em dia. As 7 pinturas ficam pendentes (cota do gerador) — PR #NUM.
+- [ ] 4. Limpar o histórico dos vídeos.
+- [ ] 5. Comparador de narradores pronto para as chaves reais (+0,1).
+- [ ] 6. Roteiros do cartão no sandbox e do piloto de pagamento (+0,36).
+
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
 - [x] Fase C1: Bestiário — PR #78:
   - catálogo das 32 criaturas que já existiam, com os mesmos números do combate, em `app/bestiario.py`. São os 9 chefes de contrato, os 14 chefes das 3 sagas, os 6 das campanhas em grupo, os 2 das missões iniciais e o Boneco de Aferição;
