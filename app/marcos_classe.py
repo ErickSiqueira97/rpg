@@ -33,7 +33,7 @@ def _m(nivel: int, nome: str, descricao: str, tipo: str, valor: int, alvos: tupl
 
 MARCOS_CLASSE: dict[str, list[dict]] = {
     "espadachim": [
-        _m(5, "Pés Firmes", "+2 em Atletismo e Acrobacia.", "pericia", 2, ("atletismo", "acrobacia")),
+        _m(5, "Pés Firmes", "+2 na CA.", "ca", 2),
         _m(9, "Corte Decisivo", "+2 no dano de cada acerto com arma.", "dano_arma", 2),
         _m(11, "Leitura de Duelo", "+2 em Intuição e Percepção.", "pericia", 2, ("intuicao", "percepcao")),
         _m(14, "Fio Afiado", "Crítico com arma no 19 ou 20.", "critico", 19),
@@ -62,17 +62,17 @@ MARCOS_CLASSE: dict[str, list[dict]] = {
     ],
     "cacador": [
         _m(5, "Mira Firme", "+2 no dano de cada acerto com arma.", "dano_arma", 2),
-        _m(9, "Couro de Trilha", "+1 na CA.", "ca", 1),
-        _m(11, "Pele Curtida", "+1 na CA.", "ca", 1),
+        _m(9, "Couro de Trilha", "+2 na CA.", "ca", 2),
+        _m(11, "Pele Curtida", "+2 no dano de cada acerto com arma.", "dano_arma", 2),
         _m(14, "Rastro Frio", "+2 em Sobrevivência e Percepção.", "pericia", 2, ("sobrevivencia", "percepcao")),
         _m(20, "Último Disparo", "+1 nos ataques com arma.", "ataque", 1),
     ],
     "sentinela": [
         _m(5, "Escudo Firme", "+1 na CA.", "ca", 1),
         _m(9, "Muralha Viva", "+2 em Atletismo e Percepção.", "pericia", 2, ("atletismo", "percepcao")),
-        _m(11, "Vigília Atenta", "+2 em Atletismo e Intuição.", "pericia", 2, ("atletismo", "intuicao")),
+        _m(11, "Vigília Atenta", "+2 na CA.", "ca", 2),
         _m(14, "Resposta Firme", "+1 em todas as salvaguardas.", "salvaguarda", 1),
-        _m(20, "Bastião", "+1 na CA.", "ca", 1),
+        _m(20, "Bastião", "+1 nos ataques com arma.", "ataque", 1),
     ],
     "exorcista": [
         _m(5, "Selo Cortante", "+3 no dano das técnicas de ataque e de área.", "dano_tecnica", 3),
@@ -85,7 +85,7 @@ MARCOS_CLASSE: dict[str, list[dict]] = {
         _m(5, "Fórmula Densa", "+2 no dano das técnicas de ataque e de área.", "dano_tecnica", 2),
         _m(9, "Assinatura Arcana", "+1 na CD das técnicas.", "cd_tecnica", 1),
         _m(11, "Biblioteca Interior", "+2 em Arcano e História.", "pericia", 2, ("arcano", "historia")),
-        _m(14, "Escudo de Runas", "+1 na CA.", "ca", 1),
+        _m(14, "Escudo de Runas", "+2 na CA.", "ca", 2),
         _m(20, "Grimório Vivo", "+1 na CD das técnicas.", "cd_tecnica", 1),
     ],
     "alquimista": [
@@ -97,10 +97,10 @@ MARCOS_CLASSE: dict[str, list[dict]] = {
     ],
     "desperto": [
         _m(5, "Dom Estável", "+2 no dano das técnicas de ataque e de área.", "dano_tecnica", 2),
-        _m(9, "Transbordar", "+2 no dano das técnicas de ataque e de área.", "dano_tecnica", 2),
-        _m(11, "Mente Ancorada", "+1 em todas as salvaguardas.", "salvaguarda", 1),
+        _m(9, "Mente Ancorada", "+1 em todas as salvaguardas.", "salvaguarda", 1),
+        _m(11, "Transbordar", "+2 no dano das técnicas de ataque e de área.", "dano_tecnica", 2),
         _m(14, "Dom Afinado", "+1 na CD das técnicas.", "cd_tecnica", 1),
-        _m(20, "Despertar Pleno", "+2 no dano das técnicas de ataque e de área.", "dano_tecnica", 2),
+        _m(20, "Despertar Pleno", "+1 na CA.", "ca", 1),
     ],
     "invocador": [
         _m(5, "Laço Firme", "+1 na CD das técnicas.", "cd_tecnica", 1),
@@ -132,8 +132,8 @@ MARCOS_CLASSE: dict[str, list[dict]] = {
     ],
     "artifice": [
         _m(5, "Ferramenta Ajustada", "+2 no dano de cada acerto com arma.", "dano_arma", 2),
-        _m(9, "Blindagem de Oficina", "+1 na CA.", "ca", 1),
-        _m(11, "Placa Extra", "+1 na CA.", "ca", 1),
+        _m(9, "Blindagem de Oficina", "+2 na CA.", "ca", 2),
+        _m(11, "Placa Extra", "+2 na CA.", "ca", 2),
         _m(14, "Olho de Oficina", "+2 em Investigação e Arcano.", "pericia", 2, ("investigacao", "arcano")),
         _m(20, "Obra-Prima", "Crítico com arma no 19 ou 20.", "critico", 19),
     ],
