@@ -13,7 +13,7 @@ EXTENSOES = {".py", ".json", ".js", ".html", ".css"}
 PERMITIDOS = {("app/banners.py", "Santuário")} | {
     (f"data/srd52/pt-BR/{tipo}.json", "Santuário")
     for tipo in ("features", "levels", "magic-items", "monsters", "spells", "subclasses")
-}
+} | {("data/srd52/filtro.json", "Santuário")}
 
 
 def _texto_sem_aliases(caminho: pathlib.Path) -> str:

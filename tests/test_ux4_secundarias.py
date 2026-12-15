@@ -56,7 +56,7 @@ def test_rodape_srd_vira_link_licenca_srd_sem_perder_o_credito():
         html = _ler(pagina)
         rodape = _bloco(html, "<footer>\n    <details", "</footer>")
         assert "<summary>Licença SRD</summary>" in rodape
-        assert "System Reference Document 5.2" in rodape and "Creative Commons Attribution 4.0" in rodape
+        assert "System Reference Document 5.2.1" in rodape and "Creative Commons Attribution 4.0" in rodape
     assert 'a[href="#credito-srd"]' in _ler("app.js"), "o link 'créditos' de Técnicas abre a dobra"
 
 

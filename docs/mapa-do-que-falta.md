@@ -292,6 +292,21 @@ Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de re
 - [x] 5. Comparador de narradores pronto para as chaves reais (+0,1): roda só com as chaves exportadas no ambiente, sem o `.env` do servidor (a rodada usa um segredo de dados descartável, porque o jogo recusava subir sem `RPG_SEMENTE_SEGREDO`); comando exato para PowerShell e Linux e a lista das variáveis em `docs/narradores-comparacao.md` — PR #251. Falta a Sasa rodar com as chaves.
 - [x] 6. Roteiros do cartão no sandbox e do piloto de pagamento (+0,36): `docs/pagamentos-roteiros.md`, com o cartão de teste (aprovado, recusado, pendente, clique duplo, conta nova e celular) com o CSP bloqueando, um pagamento real pequeno (Punhado, R$ 4,90, no cartão e no Pix) com a medição de qualidade e o estorno, o piloto de 7 dias por convite e como voltar atrás — PR #252. Falta a Sasa rodar com as credenciais.
 
+### 5y. Pedido do Erick (15/12): implantar o SRD 5.2.1, um PR por etapa, plano aprovado antes de codar
+Plano em `docs/referencias/prompt-implantar-srd52.md`, a partir do filtro `data/srd52/filtro.json` (919 entram, 695
+adaptados, 415 fora). Item adaptado pode seguir o filtro; magia, monstro com poder novo, talento, traço, linhagem e
+característica de classe só entram com o ok do Erick, lote por lote. O que fica de fora está guardado em
+`docs/srd52-fica-de-fora.md` e só volta se o Erick pedir.
+- [x] Catálogo do SRD 5.2.1 em `data/srd52/` com a atribuição CC BY 4.0 e a comparação com o jogo — PR #256.
+- [x] Filtro do catálogo inteiro, reserva do que fica de fora e o prompt de implantação — PR #257.
+- [x] Etapa 0: atribuição do SRD 5.2.1 no rodapé, na Loja e no Bestiário (escolha do Erick) e campo `origem_srd` com teste — PR #257.
+- [ ] Etapa 1: itens mágicos (160 entram, 94 adaptados).
+- [ ] Etapa 2: equipamento, venenos e propriedades de arma.
+- [ ] Etapa 3: bestiário (262 entram, 67 adaptados).
+- [ ] Etapa 4: magias como técnicas (179 entram, 113 adaptadas), lote por lote.
+- [ ] Etapa 5: talentos, traços e linhagens.
+- [ ] Etapa 6: características de classe (226 adaptadas), lote por classe.
+
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
 - [x] Fase C1: Bestiário — PR #78:
   - catálogo das 32 criaturas que já existiam, com os mesmos números do combate, em `app/bestiario.py`. São os 9 chefes de contrato, os 14 chefes das 3 sagas, os 6 das campanhas em grupo, os 2 das missões iniciais e o Boneco de Aferição;
