@@ -128,7 +128,7 @@ com vantagem em Atletismo; os Manuais e Tomos dão +2 até 20 e não sobem o má
   repetir); os 2 amaldiçoados (Placas do Avesso e Bolsa Faminta) também caem; quem já tem tudo recebe 1.000 Runas. O
   cartão da missão mostra a chance e o painel do herói mostra quantas conclusões faltam para a garantia.
 
-**Etapa 1, Parte 4 (Lendário), PR #PR4.** Os 23 lendários do filtro e as variantes lendárias de famílias (Pedras
+**Etapa 1, Parte 4 (Lendário), PR #261.** Os 23 lendários do filtro e as variantes lendárias de famílias (Pedras
 Ioun da Maestria, da Regeneração e da Absorção Maior, Cinturão de Força da tempestade e Poção de Força da tempestade,
 que é a Poção da Força Bruta) estão no jogo, em 32 registros com nome próprio e `origem_srd`
 (`app/engine/itens_srd_lendarios.py`). Ficaram de fora os 11 que o filtro já tirava (planos, desejos, ressurreição,
