@@ -574,6 +574,60 @@
    "proximo": "grupo-seis-lentes-rasgo",
    "forma": "carta",
    "ecos": []
+  },
+  "grupo-torre-das-cartas-vivas": {
+   "em_jogo": "A anfitriã da torre é a carta que falta, e mantém o jogo de pé para não ser apagada.",
+   "pergunta": "Qual carta falta no baralho de todo mundo, e por que ninguém sai da torre?",
+   "virada": "O arquiteto desenhou a Dama do Último Andar com o rosto de Madame Valete, por amor.",
+   "frase": "No fundo do baralho juntado há uma carta a mais, com o desenho de uma semente presa num peito.",
+   "proximo": "grupo-semente-que-cobra",
+   "forma": "objeto",
+   "ecos": []
+  },
+  "grupo-semente-que-cobra": {
+   "em_jogo": "Cada uso da semente cobra uma lembrança, e alguém junta o que é cobrado.",
+   "pergunta": "Para onde vai o que as sementes cobram de quem as carrega?",
+   "virada": "A Doutora Cândida entrega as lembranças à Matriarca em troca de dias de vida para a filha.",
+   "frase": "Entre as lembranças cobradas, uma não é de portador nenhum: é de um mercador de Véspera que dorme há dias.",
+   "proximo": "grupo-saloes-do-avesso",
+   "forma": "objeto",
+   "ecos": []
+  },
+  "grupo-saloes-do-avesso": {
+   "em_jogo": "Um mercador dorme há sete dias, e uma tropa abandonada marcha dentro do avesso dele.",
+   "pergunta": "O que Caetano Véu esconde no avesso, e quem o fez dormir?",
+   "virada": "Caetano vendeu as medalhas da tropa que comandava, e a guia que abriu o avesso é a filha que ele deixou.",
+   "frase": "A Sargenta Benvinda volta uma última vez: uma soldada da tropa dela foi levada para uma fortaleza no Areal das Horas.",
+   "proximo": "grupo-horas-vazias-do-areal",
+   "forma": "npc_volta",
+   "ecos": []
+  },
+  "grupo-horas-vazias-do-areal": {
+   "em_jogo": "A mulher que o grupo veio buscar foi por vontade própria e não sabe se quer voltar.",
+   "pergunta": "Por que Amália Clepsidra foi para a fortaleza das Horas Vazias?",
+   "virada": "Tadeu prometeu devolver a Amália as horas do irmão que morreu, e ela pagou a travessia com a última hora que tinham juntos.",
+   "frase": "Amália escreve de Vidraça: um engenheiro do Rasgo comprou as ampulhetas quebradas da fortaleza para medir uma rachadura.",
+   "proximo": "grupo-rachadura-na-bigorna",
+   "forma": "carta",
+   "ecos": []
+  },
+  "grupo-rachadura-na-bigorna": {
+   "em_jogo": "Só um esquadrão preparado chega à rachadura, e quem não foi preparado pode não voltar.",
+   "pergunta": "Quem deixou a rachadura na Bigorna de Mundos, e por quê?",
+   "virada": "O engenheiro projetou a bigorna e deixou a rachadura de propósito, e a recrutada deve a vida ao próprio Arconte.",
+   "frase": "Um dos mundos soltos da bigorna cai no Urdume, bem em cima das linhas da Casa do Fuso.",
+   "proximo": "grupo-fiandeira-atras-das-linhas",
+   "forma": "consequencia",
+   "ecos": []
+  },
+  "grupo-fiandeira-atras-das-linhas": {
+   "em_jogo": "A Casa do Fuso quer a última fiandeira de volta, viva ou queimada.",
+   "pergunta": "A última fiandeira do Urdume quer mesmo ser trazida de volta?",
+   "virada": "Marta ficou de propósito para tecer a fuga dos presos, e o sargento leva a ordem de queimá-la.",
+   "frase": "Entre os fios do Rei Desfiado, o grupo acha um fio de areia de vidro, igual ao das crianças do Areal das Horas.",
+   "proximo": "missao-pedido-que-vira-vidro",
+   "forma": "bestiario",
+   "ecos": []
   }
  },
  "rotina": {
