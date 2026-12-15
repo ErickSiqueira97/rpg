@@ -39,8 +39,10 @@ SEM_PROGRESSO = {"testes": [], "inimigoCaiu": False}
 CAIU_NO_TURNO = {"testes": [], "inimigoCaiu": True}
 
 
-def _teste_vencido(pericia="persuasao"):
-    return {"testes": [{"tipo": "teste", "resultado": "sucesso", "pericia": pericia}], "inimigoCaiu": False}
+def _teste_vencido(pericia="persuasao", natural=20):
+    # Contra o chefe, só o 20 natural convence (app/engine/chefe.py): o motor marca a rolagem "contraOChefe".
+    return {"testes": [{"tipo": "teste", "resultado": "sucesso", "pericia": pericia, "usado": natural,
+                        "contraOChefe": True}], "inimigoCaiu": False}
 
 
 def _concluir(world, patch, texto="entrego a caixa a Maíra", progresso=None):
@@ -223,6 +225,23 @@ def test_desfecho_pacifico_conclui_no_mesmo_turno():
     )
     assert done["objetivoStatus"] == "concluida" and done["recompensaElegivel"] is True
     assert done["inimigos"][0]["superado"] is True
+
+
+def test_sucesso_sem_20_natural_nao_supera_o_chefe():
+    """Pedido do Erick (15/12): convencer o chefe só com o 20 natural. Passar na CD com 19 não basta."""
+    world = initial_world(_hero(), STARTER)
+    done, _updates = _concluir(world, {"marcos": {"guardiaoDerrotado": True}}, "mostro a caixa ao guardião e peço passagem",
+                               progresso=_teste_vencido("persuasao", natural=19))
+    assert done["progressoConclusao"]["guardiaoDerrotado"] is False
+    assert not done["inimigos"][0].get("superado")
+
+
+def test_passar_escondido_nao_supera_o_chefe():
+    """O chefe sempre aparece: furtividade não é cara a cara."""
+    world = initial_world(_hero(), STARTER)
+    done, _updates = _concluir(world, {"marcos": {"guardiaoDerrotado": True}}, "passo escondido pelo guardião",
+                               progresso=_teste_vencido("furtividade"))
+    assert done["progressoConclusao"]["guardiaoDerrotado"] is False
 
 
 def test_contrabandista_convencido_conta_como_superado():

@@ -164,15 +164,18 @@ async def test_api_farol_paga_pelo_rank_e_repetir_paga_metade(tmp_path, dados_no
         sid = await _jogar_farol(client, h, pid)
         xp1, runas1, sheet = _xp_runas(store, uid, pid)
         ganho = xp1 - xp0
-        assert ganho >= 300  # o Chamado do Poço pode somar o dele no mesmo turno
-        assert store.saga_memory(uid, sid)["mundo"]["xpGanho"] == 300
+        # O Guardião foi convencido sem luta (20 natural): 25% a menos de XP (pedido do Erick, 15/12, PR #227).
+        assert ganho >= 225  # o Chamado do Poço pode somar o dele no mesmo turno
+        mundo1 = store.saga_memory(uid, sid)["mundo"]
+        assert mundo1["xpGanho"] == 225
+        assert mundo1["inimigos"][0].get("convencido")
         assert runas1 - runas0 == 50
         assert sheet["conclusoesXp"]["farol-de-vespera"] == 1
 
         sid2 = await _jogar_farol(client, h, pid)
         xp2, runas2, sheet = _xp_runas(store, uid, pid)
         mundo2 = store.saga_memory(uid, sid2)["mundo"]
-        assert mundo2["xpGanho"] == 150  # repetição: metade (o herói, no nível 2, ainda está na faixa E)
+        assert mundo2["xpGanho"] == 112  # repetição: metade de 225 (o herói, no nível 2, ainda está na faixa E)
         assert runas2 - runas1 == 25
         assert sheet["conclusoesXp"]["farol-de-vespera"] == 2
         assert any("reduzido por" in (e.get("titulo") or "") for e in mundo2["eventos"])
@@ -192,7 +195,7 @@ async def test_api_heroi_alto_ganha_um_quarto_no_farol(tmp_path, dados_no_maximo
         personagem.sheet = {**(personagem.sheet or {}), "nivel": 6, "xp": XP_BY_LEVEL[5]}
         store.update_character_sheet(personagem)
         sid = await _jogar_farol(client, h, pid)
-        assert store.saga_memory(uid, sid)["mundo"]["xpGanho"] == 75
+        assert store.saga_memory(uid, sid)["mundo"]["xpGanho"] == 56  # um quarto de 225: Guardião convencido
     app.state.store.close()
 
 

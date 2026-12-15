@@ -9,8 +9,10 @@ Plano aprovado pela Sasa em 07/12/2026 ("Plano de progressão: nível 1 a 20 e r
   em diante, 10%. A Implacável (+50%) continua por cima, em app.engine.resolve.xp_da_missao.
 - Paga pelo que foi jogado (15/12, relato do Wendel no cerco de Pedralva, rank B fechado com 4 testes e uma conversa):
   com o fim liberado (app/desfecho.py), os passos do meio que faltavam fecham como "contornados pela história". Esses
-  passos não pagam: cada passo narrativo contornado tira 25% do XP e o inimigo final contornado (nem derrotado nem
-  superado por teste) tira 50%, com piso de 25%. As Runas não mudam.
+  passos não pagam: cada passo narrativo contornado tira 25% do XP, com piso de 25%. As Runas não mudam.
+  O chefe nunca é pulado pelo fim liberado (pedido do Erick, 15/12, app/engine/chefe.py). Convencer o chefe fora da
+  luta (só com 20 natural) pula a luta com ele e tira 25%; matar ou render na luta paga cheio. O chefe "contornado"
+  (50%) só aparece em missões salvas antes dessa regra.
 
 Tudo é do servidor: o narrador só recebe o número final para contar a cena.
 """
@@ -35,6 +37,7 @@ REPETICAO = (1.0, 0.5, 0.1)  # 1ª vez, 2ª vez, 3ª vez em diante
 
 # Paga pelo que foi jogado (ver o topo): quanto cada passo do meio contornado tira do XP, e o mínimo que sobra.
 CORTE_CONTORNADO = {"narrativo": 0.25, "inimigo": 0.5}
+CORTE_CHEFE_CONVENCIDO = 0.25
 PISO_CONTORNADO = 0.25
 
 CAMPO_CONCLUSOES = "conclusoesXp"
@@ -58,21 +61,46 @@ def abaixo_do_nivel(rank: str | None, nivel_heroi: int | None) -> bool:
 
 
 def contornados(world: dict | None) -> list[dict]:
-    """Os passos do meio (narrativo e inimigo) que fecharam como "contornados pela história" (fim liberado)."""
+    """Os passos do meio que a missão não jogou: os "contornados pela história" (fim liberado) e o chefe convencido
+    fora da luta. Cada um traz "corte" (quanto tira do XP) e "como" ("contornado" ou "convencido")."""
     if not isinstance(world, dict):
         return []
     from app.desfecho import CONTORNADO
+    from app.engine.chefe import foi_convencido
     from app.story import mission_markers
 
     progresso = world.get("progressoConclusao") or {}
-    return [m for m in mission_markers(world)
-            if m.get("tipo") in CORTE_CONTORNADO and progresso.get(m["id"]) == CONTORNADO]
+    convencido = foi_convencido(world)
+    passos = []
+    for m in mission_markers(world):
+        valor = progresso.get(m["id"])
+        if valor == CONTORNADO and m.get("tipo") in CORTE_CONTORNADO:
+            passos.append({**m, "como": "contornado", "corte": CORTE_CONTORNADO[m["tipo"]]})
+        elif valor and convencido and m.get("tipo") == "inimigo":
+            passos.append({**m, "como": "convencido", "corte": CORTE_CHEFE_CONVENCIDO})
+    return passos
+
+
+def _corte(passo: dict) -> float:
+    return float(passo["corte"]) if "corte" in passo else CORTE_CONTORNADO.get(str(passo.get("tipo")), 0.0)
 
 
 def fator_jogado(passos_contornados: list[dict] | None) -> float:
-    """Quanto do XP fica quando parte do meio da missão foi contornada (ver o topo)."""
-    corte = sum(CORTE_CONTORNADO.get(str(m.get("tipo")), 0.0) for m in passos_contornados or [])
+    """Quanto do XP fica quando parte do meio da missão não foi jogada (ver o topo)."""
+    corte = sum(_corte(m) for m in passos_contornados or [])
     return 1.0 if corte <= 0 else max(PISO_CONTORNADO, 1.0 - corte)
+
+
+def _motivos_jogado(passos: list[dict]) -> list[str]:
+    def nomes(como: str) -> str:
+        return "; ".join(str(m.get("rotulo") or m.get("id") or "") for m in passos if m.get("como", "contornado") == como)
+
+    motivos = []
+    if nomes("contornado"):
+        motivos.append(f"passos pulados ({nomes('contornado')})")
+    if nomes("convencido"):
+        motivos.append(f"chefe convencido sem luta ({nomes('convencido')})")
+    return motivos
 
 
 def recompensa_de_conclusao(rank: str | None, tipo: str | None, nivel_heroi: int | None, vezes_antes: int = 0,
@@ -95,8 +123,7 @@ def recompensa_de_conclusao(rank: str | None, tipo: str | None, nivel_heroi: int
     if abaixo:
         motivos.append(f"abaixo do seu nível (rank {r} vai até o nível {TETO_DA_FAIXA[r]})")
     if jogado < 1.0:
-        nomes = "; ".join(str(m.get("rotulo") or m.get("id") or "") for m in passos_contornados or [])
-        motivos.append(f"passos pulados ({nomes})")
+        motivos.extend(_motivos_jogado(passos_contornados or []))
     return {"rank": r, "tipo": t, "xp": xp, "runas": runas, "fator": fator, "abaixoDoNivel": abaixo,
             "vezesAntes": int(vezes_antes), "fatorJogado": jogado, "motivo": "; ".join(motivos)}
 
@@ -136,5 +163,6 @@ def tabela_publica() -> dict:
         "abaixoDoNivel": ABAIXO_DO_NIVEL,
         "repeticao": list(REPETICAO),
         "corteContornado": dict(CORTE_CONTORNADO),
+        "corteChefeConvencido": CORTE_CHEFE_CONVENCIDO,
         "pisoContornado": PISO_CONTORNADO,
     }

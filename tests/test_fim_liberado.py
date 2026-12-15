@@ -93,16 +93,26 @@ def test_narrador_encerrando_duas_vezes_libera_e_a_decisao_seguinte_fecha():
     assert world["progressoConclusao"]["casaConhecida"] == desfecho.CONTORNADO
 
 
-def test_inimigo_contornado_no_fim_liberado_fica_superado_e_nao_conta_como_chefe():
+def test_fim_liberado_nao_pula_o_chefe():
+    """Regra do Erick (15/12, PR #227): o fim liberado fecha os passos de história, mas o chefe sempre aparece.
+    Com o Lobo de pé, a decisão não fecha o ato, e o narrador é mandado trazer o chefe cara a cara."""
     world = _herdeiros("casaConhecida", "testemunhaIdentificada")
     world["fimLiberado"] = "recusas"
+    assert not desfecho.em_desfecho(world)
+    linhas = " ".join(desfecho.linhas_narrador(world))
+    assert "CHEFE NÃO SE PULA" in linhas and "20 natural" in linhas
+    world, _ = _turno(world, "Fujo com o Lúcio atrás da Brasa.")
+    assert world.get("objetivoStatus") != "concluida"
+    assert world["progressoConclusao"]["loboSuperado"] is False
+    lobo = next(i for i in world["inimigos"] if i.get("final"))
+    assert not lobo.get("superado")
+    # Vencido o Lobo, a mesma decisão fecha o ato.
+    lobo.update({"ativo": False, "vida": 0})
+    world["progressoConclusao"]["loboSuperado"] = True
+    assert desfecho.em_desfecho(world)
+    assert "CHEFE NÃO SE PULA" not in " ".join(desfecho.linhas_narrador(world))
     world, _ = _turno(world, "Fujo com o Lúcio atrás da Brasa.")
     assert world["objetivoStatus"] == "concluida"
-    assert world["progressoConclusao"]["loboSuperado"] == desfecho.CONTORNADO
-    lobo = next(i for i in world["inimigos"] if i.get("final"))
-    assert lobo.get("superado") and int(lobo.get("vida") or 0) > 0
-    tipos = {f["tipo"] for f in feitos_da_missao(world, rank="C", nome="Ato 1", tipo_missao="saga")}
-    assert "chefe" not in tipos and "semLuta" not in tipos
 
 
 def test_missao_parada_muitos_turnos_libera_o_fim():
@@ -155,15 +165,25 @@ def test_narrador_recebe_o_que_foi_contornado():
     assert "FIM LIBERADO" in linhas and "Quem viu o ladrão da Brasa descoberto" in linhas
 
 
-def test_inimigo_contornado_no_fim_liberado_paga_metade_do_xp():
+def test_chefe_contornado_de_save_antigo_paga_metade_do_xp():
     """Relato do Wendel (15/12, cerco de Pedralva): o fim liberado fechou o ato sem o chefe e o XP veio cheio.
-    O passo contornado não paga (app/progressao.py)."""
+    Hoje o chefe não se pula; um save antigo com o chefe contornado ainda paga a metade (app/progressao.py)."""
     from app.progressao import contornados, recompensa_de_conclusao
 
     world = _herdeiros("casaConhecida", "testemunhaIdentificada")
-    world["fimLiberado"] = "recusas"
-    world, _ = _turno(world, "Fujo com o Lúcio atrás da Brasa.")
-    assert world["objetivoStatus"] == "concluida"
+    world["progressoConclusao"]["loboSuperado"] = desfecho.CONTORNADO
     pulados = contornados(world)
     assert [m["id"] for m in pulados] == ["loboSuperado"]
     assert recompensa_de_conclusao("C", "saga", 5, 0, pulados)["xp"] == recompensa_de_conclusao("C", "saga", 5)["xp"] // 2
+
+
+def test_chefe_convencido_sem_luta_paga_um_quarto_a_menos():
+    """Pedido do Erick (15/12): convencer o chefe fora da luta (só com 20 natural) tira 25% do XP."""
+    from app.progressao import contornados, recompensa_de_conclusao
+
+    world = _herdeiros("casaConhecida", "testemunhaIdentificada", "loboSuperado")
+    next(i for i in world["inimigos"] if i.get("final"))["convencido"] = True
+    pulados = contornados(world)
+    assert [(m["id"], m["como"]) for m in pulados] == [("loboSuperado", "convencido")]
+    cheio = recompensa_de_conclusao("C", "saga", 5)["xp"]
+    assert recompensa_de_conclusao("C", "saga", 5, 0, pulados)["xp"] == round(cheio * 0.75)

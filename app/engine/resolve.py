@@ -602,9 +602,16 @@ def _atacar(c) -> dict:
 
 
 def _testar(c) -> dict:
-    res = _check(c.character, c.world, c.sheet, c.intent, c.seed, c.mode, c.profile, c.action, c.now)
+    from app.engine import chefe
+
+    # Convencer o chefe cara a cara: só o 20 natural; falhou, ele toma a iniciativa e ataca (app/engine/chefe.py).
+    alvo = chefe.tentativa(c.world, c.intent, c.folded)
+    intent = {**c.intent, "contraOChefe": True} if alvo else c.intent
+    res = _check(c.character, c.world, c.sheet, intent, c.seed, c.mode, c.profile, c.action, c.now)
     if _in_combat(c.world):
         _gastar_acao(res, "teste")
+    if alvo:
+        chefe.depois_da_tentativa(c.character, res, alvo, c.seed, c.mode, c.profile)
     # Teste de perícia não é ataque: na luta, o inimigo usa a vez dele (combate_vivo).
     res["vezDoInimigo"] = True
     return res
