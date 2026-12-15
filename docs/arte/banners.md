@@ -50,3 +50,19 @@ Histórias que cruzam mundos (a saga A Cicatriz do Multiverso) misturam a paleta
 - Uma rotina usa a pintura do tipo e do mundo, sem o rank: `rotina-praga-vespera-e` e `rotina-praga-vespera-s` mostram `rotina-praga-vespera.webp` (`chave_da_imagem` em `app/banners.py`).
 - O modelo às vezes devolve faixas escuras de letterbox. `recortar()` tira essas faixas antes do corte 3:1; `--so-recorte` refaz só o recorte a partir dos PNG brutos.
 - A gravura de raça para o outro corpo está em `scripts/arte/racas_d4.py`. O script edita a gravura aprovada no Space `Qwen/Qwen-Image-Edit-2511`. Só sobe a gravura que manteve os traços da raça, e ela entra em `OUTRO_CORPO_PRONTO` de `static/retrato.js`.
+
+## Plano de 15/12, item 5: As Fendas do Chamado e Os Herdeiros do Inverno Parado
+
+- 14 pinturas (capa e 6 atos de cada saga), geradas em 15/12/2026 com `python scripts/arte/banners_d4.py <chave>`. A chave de um ato é `<saga>:<n>` e o arquivo é `<saga>-<n>.webp`; o script troca o `:` por `-` ao gravar.
+- Na primeira rodada, 7 pinturas não mostravam o assunto do ato (criatura, cão de sombra, duelista, colosso das portas) ou traziam texto pintado. Foram refeitas; o duelista (ato 3 de Fendas) e o colosso (ato 6 de Fendas) só saíram depois de deixar o prompt mais explícito.
+- Sementes das versões que entraram (o Space sorteia a semente; com ela e o prompt dá para refazer):
+
+| Chave | Semente | Chave | Semente |
+| --- | --- | --- | --- |
+| `fendas-do-chamado` | 494889783 | `herdeiros-do-inverno-parado` | 1612552136 |
+| `fendas-do-chamado:1` | 2059509937 | `herdeiros-do-inverno-parado:1` | 1923690296 |
+| `fendas-do-chamado:2` | 1780438679 | `herdeiros-do-inverno-parado:2` | 338861600 |
+| `fendas-do-chamado:3` | 1126495694 | `herdeiros-do-inverno-parado:3` | 1150235411 |
+| `fendas-do-chamado:4` | 453514258 | `herdeiros-do-inverno-parado:4` | 1622956347 |
+| `fendas-do-chamado:5` | 261907887 | `herdeiros-do-inverno-parado:5` | 187500098 |
+| `fendas-do-chamado:6` | 387619306 | `herdeiros-do-inverno-parado:6` | 1547944663 |
