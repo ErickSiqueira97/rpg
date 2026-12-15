@@ -190,6 +190,13 @@ def aplicar_teto_diario(sheet: dict, xp: int, dia: str) -> tuple[int, dict, str]
     return pago, atualizado, motivo
 
 
+def teto_no_premio(sheet: dict, premio: dict, xp: int, dia: str) -> tuple[int, dict, dict]:
+    """aplicar_teto_diario para o pagamento do solo: devolve também o prêmio com o motivo do corte somado."""
+    pago, atualizado, motivo = aplicar_teto_diario(sheet, xp, dia)
+    motivos = "; ".join(m for m in (str(premio.get("motivo") or ""), motivo) if m)
+    return pago, atualizado, {**premio, "motivo": motivos}
+
+
 def tabela_publica() -> dict:
     """O que a tela "como ganhar" mostra: valores por rank e os freios."""
     return {
