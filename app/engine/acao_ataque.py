@@ -240,7 +240,12 @@ def _dano_do_golpe(character, world: dict, sheet: dict, a, g) -> str:
         character, world, sheet, rng, advantage=a.advantage, hit_index=swing, target=target
     )
     ability_mod = modifier(character.attributes.get(a.ability, 10))
-    damage = max(0, sum(rolls) + ability_mod + extra_dmg + a.marco_dano)
+    from app.engine.effects import bonus_dano
+
+    # Dano fixo dos itens (SRD 5.2.1, Etapa 1): só no golpe com arma, teto +3.
+    item_dano, item_notas = bonus_dano(world, bool(a.ranged)) if sides else (0, [])
+    extra_labels = [*extra_labels, *item_notas]
+    damage = max(0, sum(rolls) + ability_mod + extra_dmg + a.marco_dano + item_dano)
     if a.marco_dano:
         extra_labels = [*extra_labels, *a.marco_dano_notas]
     damage = _somar_bonus_de_dano(world, sheet, a, rng, swing, damage, target, swing_notes)

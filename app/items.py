@@ -59,11 +59,12 @@ CATEGORIAS = {
 # Campos mecânicos aceitos por categoria. Qualquer outro campo é erro de catálogo:
 # descrição textual não vira efeito; só o que o motor já sabe aplicar.
 CAMPOS_MECANICOS = {
-    "arma": {"slot", "categoria", "dado", "qtdDados", "dadoVersatil", "tipoDano", "propriedades", "escala", "feito", "maestria"},
-    "escudo": {"slot", "bonusCA", "conjunto"},
+    # SRD 5.2.1, Etapa 1: arma e escudo também aceitam efeitos tipados.
+    "arma": {"slot", "categoria", "dado", "qtdDados", "dadoVersatil", "tipoDano", "propriedades", "escala", "feito", "maestria", "efeitos"},
+    "escudo": {"slot", "bonusCA", "conjunto", "efeitos"},
     "armadura": {"slot", "tipoArmadura", "caBase", "agiMax", "forcaMin", "efeitos", "conjunto"},
     "acessorio": {"slot", "efeitos", "conjunto"},
-    "consumivel": {"cura", "colateral"},
+    "consumivel": {"cura", "colateral", "efeitos"},
     "livro": {"ensina", "uso"},
     "material": {"forja"},
     "especial": {"uso"},
@@ -559,7 +560,7 @@ def _from_equipment(entry: dict) -> dict:
         rar = conjunto["raridade"]
         descricao = entry.get("descricao") or f"Peça do conjunto {conjunto['nome']}."
     so_historia = entry["id"] in _HISTORIA_SAGAS or (entry.get("conjunto") and CONJUNTOS[entry["conjunto"]].get("soHistoria"))
-    return {
+    saida = {
         "nome": entry["nome"],
         "categoria": categoria,
         "raridade": rar,
@@ -569,6 +570,11 @@ def _from_equipment(entry: dict) -> dict:
         "mecanica": mecanica,
         "forma": entry.get("forma", ""),
     }
+    # Itens mágicos do SRD 5.2.1 (app/engine/itens_srd.py): raridade, descrição e origem próprias, e o rastreio.
+    saida.update(entry.get("catalogo") or {})
+    if entry.get("origem_srd"):
+        saida["origem_srd"] = entry["origem_srd"]
+    return saida
 
 
 def _pergaminhos() -> dict:
@@ -585,6 +591,7 @@ def _pergaminhos() -> dict:
             "raridade": "incomum" if tecnica["circulo"] <= 1 else "raro", "empilhavel": False,
             "descricao": "Estudar revela a técnica. Aprender exige a mesma Via e o círculo permitido pelo nível.",
             "origem": ["loja", "recompensa"], "mecanica": {"ensina": tecnica["id"]},
+            "origem_srd": "magic-items:spell-scroll",
         }
     return saida
 
@@ -595,6 +602,13 @@ def _build() -> dict:
         catalog[key] = {"id": key, **_from_equipment(entry)}
     for key, entry in _EXTRAS.items():
         catalog[key] = {"id": key, **entry}
+    from app.engine.itens_srd import CONSUMIVEIS, JA_EXISTEM
+
+    for key, entry in CONSUMIVEIS.items():
+        catalog[key] = {"id": key, **entry}
+    for key, srd in JA_EXISTEM.items():
+        if key in catalog:
+            catalog[key]["origem_srd"] = f"magic-items:{srd}"
     catalog.update(_pergaminhos())
     catalog.update(_reliquias())
     return catalog

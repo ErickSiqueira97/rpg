@@ -105,9 +105,13 @@ def escuro(world: dict) -> bool:
     return ambiente(world).get("luz") == "escuro"
 
 
-def visao_no_escuro(sheet: dict | None) -> bool:
-    """Raças com Visão no escuro (texto da raça em app/catalog.py)."""
+def visao_no_escuro(sheet: dict | None, world: dict | None = None) -> bool:
+    """Raças com Visão no escuro (texto da raça em app/catalog.py) ou um item com visao_escuro equipado."""
     from app.catalog import RACES
+    from app.engine.effects import tem_efeito
+
+    if tem_efeito(world, "visao_escuro"):
+        return True
 
     raca = next((como_dict(r) for r in RACES if como_dict(r).get("id") == str((sheet or {}).get("racaId") or "")), None)
     return bool(raca) and "visão no escuro" in str(como_dict(raca).get("texto") or "").lower()
@@ -121,7 +125,7 @@ def percepcao_pela_luz(world: dict, sheet: dict | None) -> str:
     luz = str(ambiente(world).get("luz") or "claro")
     if luz not in {"penumbra", "nevoa", "escuro"}:
         return ""
-    if visao_no_escuro(sheet) and luz == "penumbra":
+    if visao_no_escuro(sheet, world) and luz == "penumbra":
         return ""
     return {"penumbra": "meia-luz", "nevoa": "névoa", "escuro": "escuro"}[luz]
 

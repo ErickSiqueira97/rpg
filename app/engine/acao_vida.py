@@ -238,9 +238,11 @@ def _apply_damage(world: dict, amount: int, *, mode: str, profile: str, crit: bo
             world["teimosiaAgora"] = True
             return
     world["vida"] = 0
+    from app.engine.effects import tem_efeito
+
     # Cada queda abre uma rodada nova de testes contra a morte (antes um "estável" antigo sobrava
     # de uma queda anterior curada por técnica ou poção e bloqueava os testes).
-    world["morte"] = _morte_zerada()
+    world["morte"] = {**_morte_zerada(), "estavel": tem_efeito(world, "fecha_feridas")}
     world["caiuA0"] = True
     _add_condition(world, "inconsciente", 0)
     _add_condition(world, "caido", 0)
@@ -517,8 +519,11 @@ def _short_rest(character, world, sheet, mode, folded: str = "") -> dict:
     rest_seed = str(world.get("idRolagem") or "descanso") + "|curto"
     rng = roller(rest_seed)
     anotar(rest_seed, nome="Dados de vida")
+    from app.engine.effects import tem_efeito
+
+    fator = 2 if tem_efeito(world, "fecha_feridas") else 1  # item que fecha feridas: cura dobrada
     while spent < min(wanted, dice) and int(world.get("vida") or 0) < int(world.get("vidaMax") or 1):
-        cura = max(1, roll_die(rng, sides) + modifier(character.attributes.get("vigor", 10)))
+        cura = max(1, roll_die(rng, sides) + modifier(character.attributes.get("vigor", 10))) * fator
         world["vida"] = min(int(world["vidaMax"]), int(world["vida"]) + cura)
         healed += cura
         spent += 1

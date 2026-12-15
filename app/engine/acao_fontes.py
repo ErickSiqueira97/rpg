@@ -400,7 +400,10 @@ def _item_action(character, world: dict, sheet: dict, folded: str, seed: str) ->
             return ["📘 O Manual da Moldura já ensinou o que podia nesta missão."]
         world["vantagemProximoTeste"] = "Manual da Moldura"
         return ["📘 Manual da Moldura: você vê onde a pintura acaba. Vantagem no próximo teste."]
-    return None
+    from app.engine import itens_uso
+
+    # Itens com uso por missão (SRD 5.2.1, Etapa 1): resolvidos pelos dados do efeito, sem regra por item.
+    return itens_uso.usar_citado(world, sheet, folded, seed)
 
 
 def _skill_action(character, world: dict, sheet: dict, folded: str, action: str, seed: str = "", mode: str = "missao", profile: str = "normal") -> list[str] | None:
@@ -600,7 +603,10 @@ def _maybe_move(character, world: dict, sheet: dict, intent: dict, folded: str, 
         return [f"Você está {cond.nome(stuck).lower()}: não sai do lugar."]
     world["zona"] = target
     lines = [f"Zona: {before} → {target}.", *tatica.ao_mudar_de_zona(world)]
-    disengage = "desengaj" in folded or intent.get("intencao") == "desengajar" or habs.tem(sheet, "fuga")
+    from app.engine.effects import tem_efeito
+
+    disengage = ("desengaj" in folded or intent.get("intencao") == "desengajar" or habs.tem(sheet, "fuga")
+                 or tem_efeito(world, "passo_livre"))
     # Retardar (maestria, Fase C9): inimigo Lento não acompanha quem sai do corpo a corpo.
     living = [e for e in _active_enemies(world) if not cond.tem(e, "lento")]
     if living and opportunity(before, target, disengage):

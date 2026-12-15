@@ -455,6 +455,9 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
     if motivo:
         return _sem_rolagem(motivo, world, sheet)
     _numeros_da_tecnica(character, sheet, t)
+    from app.engine.effects import bonus_ataque_tecnica
+
+    t.atk_bonus += bonus_ataque_tecnica(world)  # item de foco (SRD 5.2.1, Etapa 1), teto +3
     t.rng = roller(seed + "|tecnica")
     linhas = _rolar_tecnica(world, sheet, intent, t, seed, action)
     args = (character, world, sheet, intent, t, linhas, seed, mode, profile)

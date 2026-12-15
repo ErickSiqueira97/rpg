@@ -328,7 +328,7 @@ def consumable_effect(world: dict, cura: tuple | None, colateral: str, seed: str
             if "envenenado" not in cond:
                 cond.append("envenenado")
             world["condicoes"] = cond
-            lines.append("O tônico envenena.")
+            lines.append("Envenena: você fica envenenado.")
     elif colateral == "furia":
         world["elixir"] = "furia"
         lines.append("Elixir de Fúria ativo. Conta como fonte de dano extra.")

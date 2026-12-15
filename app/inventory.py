@@ -211,6 +211,11 @@ def usar(world: dict, item: str, seed: str, chave: str = "") -> dict:
     if mecanica.get("colateral") == "furia" and world.get("elixir"):
         return {"ok": False, "linhas": ["Já há um elixir ativo."]}
     linhas = consumable_effect(world, cura, mecanica.get("colateral") or "", seed)
+    if mecanica.get("efeitos"):
+        from app.engine.effects import aplicar_temporarios
+
+        # Poções de efeito (SRD 5.2.1, Etapa 1): valem até o fim da missão.
+        linhas.extend(aplicar_temporarios(world, definicao["nome"], list(mecanica["efeitos"])))
     _tirar(mochila, alvo, 1)
     world["inventario"] = mochila
     _lembrar(world, chave)
