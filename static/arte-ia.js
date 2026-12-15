@@ -444,6 +444,7 @@ window.rpgArteIA = {
   "elmo_sem_rosto": "cabeca/capuz-velado",
   "vidro_lanterna_apagada": "acessorios/contas-serenas",
   "plaqueta_sem_nome": "especiais/chave-porteiro",
+  "agulha_do_fundo": "especiais/bussola-mente",
   "chaveiro_limiar": "acessorios/chaveiro-limiar",
   "colete_engenho": "armaduras/colete-engenho",
   "contas_serenas": "acessorios/contas-serenas",

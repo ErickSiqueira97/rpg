@@ -431,7 +431,7 @@ Rito: Voltar do Julgamento após a morte ou destruir um necromante.
 | Desperto | Feiticeiro (Feitiçaria Dracônica) | Dano, Controle | d6 | Vigor, Essência | Poder inato flexível: Modulações mudam alcance, alvo e força das técnicas. | Poucas técnicas preparadas; d6. |
 | Invocador | Druida (Círculo da Terra) | Suporte, Controle | d8 | Intelecto, Percepção | Forma Bestial e criaturas invocadas lutando junto. | Depende das invocações; sem armadura de metal. |
 | Devoto | Clérigo (Vida) | Suporte | d8 | Percepção, Essência | A melhor cura do jogo e Canalizar Divindade. | Dano baixo; depende de espaços. |
-| Ídolo | Bardo (Saber) | Social, Suporte | d8 | Agilidade, Essência | Social e apoio: Inspiração (d6 a d12) e Pau para Toda Obra. | Frágil; precisa ser visto ou ouvido. |
+| Ídolo | Bardo (Saber) | Social, Suporte | d6 | Agilidade, Essência | Social e apoio: Inspiração (d6 a d12) e Pau para Toda Obra. | Frágil; precisa ser visto ou ouvido. |
 | Cozinheiro de Batalha | Original sobre Monge e Bardo | Suporte, Tanque | d8 | Vigor, Percepção | Buffs antes da luta: Porções dão PV temporários, Vantagem numa salvaguarda ou removem Envenenado. | Precisa de ingredientes e de descanso para cozinhar; em combate é marcial mediano. |
 | Artífice | Original; tabela de meia-conjuração do Paladino | Suporte, Dano | d8 | Vigor, Intelecto | Engenhos com cargas, consertos e armas de fogo (pistola 1d10, mosquete 1d12). | Engenho trava num 1 natural até o próximo descanso curto. |
 

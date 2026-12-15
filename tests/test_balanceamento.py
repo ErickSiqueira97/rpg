@@ -45,6 +45,30 @@ def test_a_base_cobre_todas_as_classes_racas_e_ranks():
                 assert f"raca|{rank}|{raca['id']}" in base
 
 
+def test_a_faixa_derruba_o_ci_e_a_base_esta_toda_nela():
+    """Plano de 15/12 (auditoria nota 90), item 1: toda classe e toda raça entre 35% e 65% em todos os ranks.
+    A faixa deixou de ser só aviso: fora dela o script sai com 1 e o --gravar recusa gravar a base."""
+    assert bal.LIMITES == {"classe": (35, 65), "raca": (35, 65)}
+    base = json.loads((RAIZ / "docs" / "balanceamento.json").read_text(encoding="utf-8"))
+    fora = {k: v for k, v in base.items() if not 35 <= v <= 65}
+    assert fora == {}
+    fonte = (RAIZ / "scripts" / "balanceamento.py").read_text(encoding="utf-8")
+    assert 'return 1 if ruins or r["fora"] else 0' in fonte and "Base não gravada" in fonte
+
+
+def test_main_falha_com_classe_fora_da_faixa(monkeypatch, tmp_path):
+    base = json.loads((RAIZ / "docs" / "balanceamento.json").read_text(encoding="utf-8"))
+    falso = {"classes": {}, "racas": {}, "fora": ["rank B: classe idolo vence 72% (faixa 35–65)"]}
+    monkeypatch.setattr(bal, "relatorio", lambda lutas=40: falso)
+    monkeypatch.setattr(bal, "markdown", lambda r: "")
+    monkeypatch.setattr(bal, "taxas", lambda r: dict(base))
+    monkeypatch.setattr("sys.argv", ["balanceamento.py", "--resumo", str(tmp_path / "r.md")])
+    assert bal.main() == 1
+    monkeypatch.setattr(bal, "BASE", tmp_path / "base.json")
+    monkeypatch.setattr("sys.argv", ["balanceamento.py", "--gravar"])
+    assert bal.main() == 1 and not (tmp_path / "base.json").exists()
+
+
 def test_o_ci_roda_o_balanceamento():
     ci = (RAIZ / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     assert "python scripts/balanceamento.py" in ci

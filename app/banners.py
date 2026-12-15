@@ -91,6 +91,9 @@ _PREVISTAS: dict[str, str] = {
     # Plano de 15/12, item 1c: A Legião que Ninguém Conta, capa e atos (pinturas pendentes).
     "legiao-que-ninguem-conta": "legiao-que-ninguem-conta.webp",
     **{f"legiao-que-ninguem-conta:{n}": f"legiao-que-ninguem-conta-{n}.webp" for n in range(1, 7)},
+    # Plano de 15/12 (segunda rodada), item 3: A Descida das Sete Cobranças, capa e atos.
+    "descida-das-sete-cobrancas": "descida-das-sete-cobrancas.webp",
+    **{f"descida-das-sete-cobrancas:{n}": f"descida-das-sete-cobrancas-{n}.webp" for n in range(1, 7)},
     "farol-de-vespera": "farol-de-vespera.webp",
     "livro-do-sal": "livro-do-sal.webp",
     "grupo-corvo-marinho": "grupo-corvo-marinho.webp",

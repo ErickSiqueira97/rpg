@@ -1,0 +1,46 @@
+{
+  "id": "missao-descida-ato-2",
+  "roteiroId": "descida-ato-2",
+  "lugar": "Mata dos Fôlegos",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Corda da segunda camada",
+    "x": 500,
+    "y": 80,
+    "titulo": "Saquinhos de fôlego"
+  },
+  "objetivos": [
+    {
+      "marco": "mataAlcancada",
+      "subtitulo": "Troncos de cabeça para baixo",
+      "x": 300,
+      "y": 240,
+      "pendente": "Chegar à Mata dos Fôlegos"
+    },
+    {
+      "marco": "bussolaDeGil",
+      "subtitulo": "Tronco oco",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir para onde a Bússola aponta nas mãos de Gil"
+    },
+    {
+      "marco": "coletorSuperado",
+      "subtitulo": "Trilha das copas",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pelo Coletor de Fôlego"
+    },
+    {
+      "marco": "destinoDosFolegos",
+      "subtitulo": "Ninho do Coletor",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino dos fôlegos recolhidos"
+    }
+  ]
+}

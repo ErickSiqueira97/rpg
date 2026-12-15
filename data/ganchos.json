@@ -683,12 +683,21 @@
    "forma": "bestiario",
    "ecos": []
   },
+  "descida-das-sete-cobrancas": {
+   "em_jogo": "No meio do Avesso, o Poço desce em sete camadas, e cada uma cobra de quem sobe; a Bússola que Mente aponta firme para baixo.",
+   "pergunta": "Para que a Bússola que Mente foi feita, e o que espera no fundo do Poço?",
+   "virada": "A Bússola é a isca da Boca do Fundo, e a guardiã da sexta camada não segura quem desce: segura a Boca, que sobe atrás da isca.",
+   "frase": "Na borda do Poço, entre os riscos dos romeiros, alguém riscou uma oitava camada que ninguém contou.",
+   "proximo": null,
+   "forma": "objeto",
+   "ecos": []
+  },
   "grupo-praca-do-patibulo": {
    "em_jogo": "O Marechal quer a execução do serralheiro do Relento ao amanhecer, e um conquistador de outro mundo marcha para a mesma praça.",
    "pergunta": "O que o velho serralheiro escondeu que vale uma guerra na praça?",
    "virada": "A Sétima Porta é a maçaneta do alçapão da forca, e a execução é a isca do Marechal para o conquistador.",
-   "frase": "No peito de Ozório, uma das seis maçanetas está costurada com um fio preto que só existe no Avesso.",
-   "proximo": "avesso-da-costura",
+   "frase": "No peito de Ozório, uma das seis maçanetas está fria e sem brilho, com a marca do Poço do Avesso.",
+   "proximo": "descida-das-sete-cobrancas",
    "forma": "objeto",
    "ecos": []
   }

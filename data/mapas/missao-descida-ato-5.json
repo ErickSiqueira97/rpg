@@ -1,0 +1,46 @@
+{
+  "id": "missao-descida-ato-5",
+  "roteiroId": "descida-ato-5",
+  "lugar": "Degrau das Cobranças",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Primeiro degrau",
+    "x": 500,
+    "y": 80,
+    "titulo": "Objetos deixados"
+  },
+  "objetivos": [
+    {
+      "marco": "degrauAlcancado",
+      "subtitulo": "Escadaria preta",
+      "x": 300,
+      "y": 240,
+      "pendente": "Chegar ao Degrau das Cobranças"
+    },
+    {
+      "marco": "guardaDeIlidia",
+      "subtitulo": "Posto da guardiã",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir o que a guardiã guarda de verdade"
+    },
+    {
+      "marco": "cobradorSuperado",
+      "subtitulo": "Degraus novos",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pelo Cobrador da Sexta"
+    },
+    {
+      "marco": "destinoDaCobranca",
+      "subtitulo": "Buraco tapado",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino da cobrança da sexta camada"
+    }
+  ]
+}
