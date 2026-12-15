@@ -268,7 +268,10 @@ Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de re
 - [x] 3. Dividir `narrator._turno` (complexidade 93) em etapas (+0,3): em 6 passos, sem mudar o comportamento. O corpo virou uma sequência de etapas (cobrança, decisão do árbitro e motor, fatos do motor, contexto, narração, conferência da cena, mundo, ficha, registro e gravação), com as etapas sem IA em `app/turno_etapas.py`. O `_turno` ficou com complexidade 12 e saiu da lista da catraca, e nenhuma etapa nova passa de 12 — PR #240.
 - [x] 4. Dividir `app/llm.py` e `app/grupo.py` em módulos menores, com as importações antigas funcionando (+0,3): `app/llm.py` (1844 linhas) virou `llm_erros`, `llm_provedores`, `llm_respostas`, `llm_fake` e `llm_gateway`, e ficou com 133 linhas (o carregamento do LiteLLM e o `build_gateway`). `app/grupo.py` (1888) virou `grupo_comum`, `grupo_rotas` e quatro partes do `GrupoService` (`grupo_convites`, `grupo_rodada`, `grupo_narracao` e `grupo_mesa`), e ficou com 160. Os dois reexportam tudo, e `tests/test_modulos_divididos.py` confere cada nome antigo — PR #241.
 - [ ] 5. Pintar as 14 imagens de As Fendas do Chamado e Os Herdeiros do Inverno Parado (+0,3).
-- [ ] 6. Usar os arcos de referência que ainda não viraram conteúdo (+0,3).
+- [ ] 6. Usar os arcos de referência que ainda não viraram conteúdo (+0,3). O mapeamento de hoje tem 6 arcos sem uso, e não 18:
+  - [x] A10 virou o contrato C "O pedágio da Vila Seca", em `app/contratos.py`: nível 6 no Gume, no balanceamento do Contrapeso, com mapa, chefe no bestiário, gancho, prompt de pintura (pintura pendente) e jornada de ponta a ponta em `tests/test_contrato_pedagio.py` — PR #242.
+  - [ ] A12 + A21 (campanha em grupo S+) e A26 + L00 (saga S+): só se a Ascensão for aprovada, e a decisão é da Sasa.
+  - J17 é ideia de sistema, não de roteiro, e fica de fora.
 - [ ] 7. Rochoso no A e no S e oni no E na faixa de 35 a 65% (+0,24), com nota no changelog.
 - [ ] 8. Comparar provedores do narrador com 20 turnos fixos (+0,2).
 - [ ] 9. Primeira tela abaixo dos 246 KB (+0,1).

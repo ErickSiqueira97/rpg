@@ -67,6 +67,12 @@ PROMPTS: dict[str, str] = {
         "a wide valley where the colors are draining away, half the hills vivid and half faded to grey paper",
         "A tall pale deer with antlers like dripping brushstrokes walks through the mist, draining color from the "
         "grass behind it; something glows faintly in its antlers.", "aquarela", "bow in hand"),
+    "contrato-pedagio-da-vila-seca": _p(
+        "a poor mountain village of stone houses on a dry ridge, a single wooden bridge over a gorge closed by a "
+        "heavy iron toll gate, a line of villagers carrying pots and hoes to pay",
+        "On the bridge stands a broad lord in riveted iron-studded leather with a great axe, two iron-collared mastiffs "
+        "at his feet; beside the hero, a young clerk with a ledger looks away from the lord.", "gume",
+        "hand on the hilt"),
     "contrato-poco-segundo": _p(
         "the bottom of an immense stone well turned into a dungeon, stairs spiraling down into darkness",
         "At the very bottom, facing the hero, a towering humanoid stone golem guardian three times his height, with one "

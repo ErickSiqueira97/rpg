@@ -4,7 +4,7 @@ tem gravura para os dois corpos (docs/arte/banners.md)."""
 import hashlib
 from pathlib import Path
 
-from app.banners import IMAGENS, PASTA_IMAGENS, banner, chave_da_imagem
+from app.banners import _PREVISTAS, IMAGENS, PASTA_IMAGENS, banner, chave_da_imagem
 from app.engine.prova import PROVA
 from app.missions import CATALOG
 from app.rotina import ROTINAS
@@ -14,6 +14,9 @@ BANNERS = RAIZ / "static" / "art" / "banners"
 RACAS = RAIZ / "static" / "img" / "retratos" / "racas"
 RETRATO_JS = (RAIZ / "static" / "retrato.js").read_text(encoding="utf-8")
 CONTRATOS = [k for k in CATALOG if k.startswith("contrato-")]
+# Contrato com a pintura ainda por fazer (o gerador de imagens não roda daqui): usa a gravura gerada até ela subir.
+PINTURAS_PENDENTES = {"contrato-pedagio-da-vila-seca"}
+PINTADOS = [c for c in CONTRATOS if c not in PINTURAS_PENDENTES]
 
 
 def _imagem(script) -> str | None:
@@ -21,8 +24,8 @@ def _imagem(script) -> str | None:
 
 
 def test_prova_contratos_e_rotinas_tem_pintura():
-    assert len(CONTRATOS) == 14
-    for script in [PROVA, *(CATALOG[c] for c in CONTRATOS), *ROTINAS.values()]:
+    assert len(CONTRATOS) == 15 and len(PINTADOS) == 14
+    for script in [PROVA, *(CATALOG[c] for c in PINTADOS), *ROTINAS.values()]:
         imagem = _imagem(script)
         assert imagem and imagem.startswith(PASTA_IMAGENS), script.id
         assert (BANNERS / imagem.rsplit("/", 1)[1]).is_file(), script.id
@@ -40,12 +43,23 @@ def test_rotina_usa_a_pintura_do_tipo_e_do_mundo():
 
 
 def test_nenhuma_pintura_se_repete_entre_missoes():
-    chaves = ["farol-de-vespera", "livro-do-sal", "prova-da-guilda", *CONTRATOS,
+    chaves = ["farol-de-vespera", "livro-do-sal", "prova-da-guilda", *PINTADOS,
               *sorted({chave_da_imagem(r) for r in ROTINAS})]
     arquivos = [IMAGENS[c] for c in chaves]
     assert len(set(arquivos)) == len(arquivos) == 37
     conteudos = [hashlib.sha1((BANNERS / a).read_bytes()).hexdigest() for a in arquivos]
     assert len(set(conteudos)) == len(conteudos)  # nem o mesmo arquivo com outro nome
+
+
+def test_contrato_sem_pintura_tem_prompt_e_cai_na_gravura():
+    from scripts.arte.banners_d4 import PROMPTS
+
+    for cid in PINTURAS_PENDENTES:
+        assert cid in CONTRATOS and cid in _PREVISTAS and cid in PROMPTS, cid
+        assert cid not in IMAGENS, f"{cid} já está pintado: tire de PINTURAS_PENDENTES"
+        script = CATALOG[cid]
+        gravura = banner(script.id, script.title, script.place, script.objective)
+        assert "imagem" not in gravura and gravura["cena"] and gravura["motivos"], cid
 
 
 def test_gravuras_do_outro_corpo_vem_nos_tres_tamanhos():
