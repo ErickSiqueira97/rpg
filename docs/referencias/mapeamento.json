@@ -102,7 +102,7 @@
     "C": 2,
     "B": 2,
     "A": 4,
-    "S": 1,
+    "S": 2,
     "S+": 0
    },
    "campanha_grupo": {
@@ -216,7 +216,7 @@
     "C": 0,
     "B": 0,
     "A": 0,
-    "S": 2,
+    "S": 1,
     "S+": 0
    },
    "campanha_grupo": {
@@ -2987,6 +2987,32 @@
     "virada": "Anunciata Prumo foi a capitã que queimou Desterro, e Ivo Lajedo, o caçador de Abel, é o filho que ela deixou para trás.",
     "proximo": "seis-eras-de-vespera",
     "forma": "npc_volta"
+   }
+  },
+  {
+   "id": "pacto-das-lanternas-acesas",
+   "tipo": "saga",
+   "nome": "O Pacto das Lanternas Acesas",
+   "rank": "S",
+   "rank_no_codigo": "S",
+   "registro": "SAGAS",
+   "niveis": [
+    17,
+    20
+   ],
+   "status": "jogavel",
+   "arcos": [],
+   "obras_par": [
+    "Puella Magi Madoka Magica",
+    "Princess Mononoke"
+   ],
+   "universo": null,
+   "ganchos": {
+    "em_jogo": "A criatura que oferece desejos repinta a Aquarela com a cor das Lanternas que apagam, e os monstros que elas caçam são Lanternas apagadas.",
+    "pergunta": "Para onde vai a cor de uma Lanterna quando a luz dela acaba?",
+    "virada": "Os Desbotados são Lanternas cuja luz acabou, e a cor delas é o que mantém a Aquarela pintada.",
+    "proximo": "missao-pedido-que-vira-vidro",
+    "forma": "carta"
    }
   },
   {
@@ -7661,7 +7687,7 @@
    "triagem": "rende_arco",
    "arcos": [],
    "conteudo_planejado": null,
-   "nota": "Fonte da missão solo missao-pedido-que-vira-vidro (plano de 15/12)."
+   "nota": "Fonte da saga pacto-das-lanternas-acesas (plano de 15/12)."
   },
   {
    "id": "O108",
@@ -7782,7 +7808,7 @@
    "triagem": "rende_arco",
    "arcos": [],
    "conteudo_planejado": null,
-   "nota": "Fonte da missão solo missao-menina-que-segura-a-tempestade (plano de 15/12)."
+   "nota": "Fonte da saga pacto-das-lanternas-acesas (plano de 15/12)."
   },
   {
    "id": "O119",
@@ -9964,7 +9990,7 @@
    "nota": "Citada nos arcos, mas fora do obras.json (entrou pela curadoria)."
   }
  ],
- "bestiario_hoje": 198,
+ "bestiario_hoje": 204,
  "arquetipos": [
   {
    "categoria": "sistemas_de_poder",

@@ -188,6 +188,9 @@ RECOMPENSAS_PODER = {
     "queda-ato-2": {"poderes": ["deducao"], "itens": []},
     "queda-ato-4": {"poderes": ["faro"], "itens": []},
     "queda-ato-6": {"poderes": [], "itens": ["o Elmo sem Rosto"]},
+    # Saga 14: O Pacto das Lanternas Acesas (o comando de Ocre e o vidro de uma lanterna apagada no fim)
+    "lanternas-ato-3": {"poderes": ["comando"], "itens": []},
+    "lanternas-ato-6": {"poderes": [], "itens": ["Vidro de Lanterna Apagada"]},
     # Saga 5: A Coroa de Ferrugem (o Arnês do Fio Rubro, peça a peça)
     "ferrugem-ato-3": {"poderes": [], "itens": ["o elmo do fio rubro"]},
     "ferrugem-ato-4": {"poderes": [], "itens": ["as braçadeiras do fio rubro"]},

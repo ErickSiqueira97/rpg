@@ -1,0 +1,46 @@
+{
+  "id": "missao-lanternas-ato-2",
+  "roteiroId": "lanternas-ato-2",
+  "lugar": "Bosque Desbotado",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Orla cinzenta",
+    "x": 500,
+    "y": 80,
+    "titulo": "Flor vermelha"
+  },
+  "objetivos": [
+    {
+      "marco": "bosqueAlcancado",
+      "subtitulo": "Clareira branca",
+      "x": 300,
+      "y": 240,
+      "pendente": "Entrar no Bosque Desbotado"
+    },
+    {
+      "marco": "garcaDeLina",
+      "subtitulo": "Toca das raposas",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir quem é a Garça para Lina"
+    },
+    {
+      "marco": "raposaSuperada",
+      "subtitulo": "Trilha de nanquim",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pela Raposa de Nanquim Grande"
+    },
+    {
+      "marco": "destinoDoBosque",
+      "subtitulo": "Divisa do bosque",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino do Bosque Desbotado"
+    }
+  ]
+}

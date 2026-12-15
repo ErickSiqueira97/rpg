@@ -85,6 +85,9 @@ _PREVISTAS: dict[str, str] = {
     # Plano de 15/12, item 1c: O Dia em que Véspera Caiu, capa e atos (pinturas pendentes).
     "dia-em-que-vespera-caiu": "dia-em-que-vespera-caiu.webp",
     **{f"dia-em-que-vespera-caiu:{n}": f"dia-em-que-vespera-caiu-{n}.webp" for n in range(1, 7)},
+    # Plano de 15/12, item 1c: O Pacto das Lanternas Acesas, capa e atos (pinturas pendentes).
+    "pacto-das-lanternas-acesas": "pacto-das-lanternas-acesas.webp",
+    **{f"pacto-das-lanternas-acesas:{n}": f"pacto-das-lanternas-acesas-{n}.webp" for n in range(1, 7)},
     "farol-de-vespera": "farol-de-vespera.webp",
     "livro-do-sal": "livro-do-sal.webp",
     "grupo-corvo-marinho": "grupo-corvo-marinho.webp",

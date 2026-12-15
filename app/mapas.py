@@ -42,6 +42,7 @@ MAPA_DA_SAGA = {
     "quatro-mestres-antes-do-ocaso": "saga-quatro-mestres-antes-do-ocaso",
     "companhia-que-bebe-a-terra": "saga-companhia-que-bebe-a-terra",
     "dia-em-que-vespera-caiu": "saga-dia-em-que-vespera-caiu",
+    "pacto-das-lanternas-acesas": "saga-pacto-das-lanternas-acesas",
 }
 _ESTADO_ATO = {"concluido": "concluido", "disponivel": "disponivel", "travado": "bloqueado", "em_breve": "em_breve"}
 

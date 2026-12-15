@@ -655,6 +655,15 @@
    "proximo": "seis-eras-de-vespera",
    "forma": "npc_volta",
    "ecos": []
+  },
+  "pacto-das-lanternas-acesas": {
+   "em_jogo": "A criatura que oferece desejos repinta a Aquarela com a cor das Lanternas que apagam, e os monstros que elas caçam são Lanternas apagadas.",
+   "pergunta": "Para onde vai a cor de uma Lanterna quando a luz dela acaba?",
+   "virada": "Os Desbotados são Lanternas cuja luz acabou, e a cor delas é o que mantém a Aquarela pintada.",
+   "frase": "No fundo do Poço de Tinta, entre os papéis do Tinteiro, uma carta sem remetente fala de uma mulher que pediu o primeiro desejo de todos e virou vidro.",
+   "proximo": "missao-pedido-que-vira-vidro",
+   "forma": "carta",
+   "ecos": []
   }
  },
  "rotina": {

@@ -213,7 +213,8 @@ def _montar() -> tuple[Criatura, ...]:
                    "fendas-do-chamado": "Véspera", "herdeiros-do-inverno-parado": "Gume",
                    "quatro-mestres-antes-do-ocaso": "Areal das Horas",
                    "companhia-que-bebe-a-terra": "Cinzário",
-                   "dia-em-que-vespera-caiu": "Véspera"}
+                   "dia-em-que-vespera-caiu": "Véspera",
+                   "pacto-das-lanternas-acesas": "Aquarela"}
     for saga in SAGAS.values():
         for numero, ato in enumerate(saga.atos, 1):
             lista.append(_do_roteiro(ato.script, "sagas", f"{saga.titulo}, Ato {numero}",
