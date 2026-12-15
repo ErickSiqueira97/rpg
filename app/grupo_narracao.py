@@ -265,7 +265,7 @@ class NarracaoDaMesa:
                 self._contar_turnos_ia([grupo["host_user_id"]] if abertura else [a["user_id"] for a in por_assento])
             if terminou:
                 self._recompensar(grupo_id, fichas, now, indice, campanha, ultimo=proximo is None, dados=dados,
-                                  mundo=mundo)
+                                  mundo=mundo, rodada=rodada)
         except NarratorUnavailable as exc:
             log_narrator_failure(exc, self.settings.secrets)
             raise GrupoErro(503, "narrador", player_failure_text(exc, self.settings)) from exc
@@ -363,7 +363,7 @@ class NarracaoDaMesa:
                     e["estado"] = "destruido"
 
     def _recompensar(self, grupo_id: str, fichas: dict, now: int, indice: int, campanha: CampanhaGrupo, *, ultimo: bool,
-                     dados: dict, mundo: dict | None = None) -> None:
+                     dados: dict, mundo: dict | None = None, rodada: int = 0) -> None:
         """XP na ficha e Runas/Diamantes na carteira de cada herói, uma vez por ato (chaves idempotentes).
         No fim da campanha, o item de recompensa vai para a mochila e as escolhas sobre os Ecos para a ficha."""
         sufixo = f":{indice}" if len(campanha.atos) > 1 else ""
@@ -404,10 +404,19 @@ class NarracaoDaMesa:
                     if e.get("estado"):
                         memorias.append(f"{campanha.title}: o Eco de {e['nome']} foi {e['estado']}.")
                 sheet["memoriasGrupo"] = memorias[-20:]
+            sheet, achado = _achado_epico_grupo(sheet, f"epico:grupo:{grupo_id}:{uid}{sufixo}", rank_ato, ultimo)
             ficha.sheet = sheet
             self.store.update_character_sheet(ficha)
             pagar_recompensa(self.store, character_id=ficha.id, user_id=uid, tipo="missao", missao_id=f"grupo:{grupo_id}:{uid}{sufixo}", now=now,
-                             runas=premio["runas"])
+                             runas=premio["runas"] + int((achado or {}).get("runas") or 0))
+            if achado:
+                with self.store._lock, self.db:
+                    self._mensagem(grupo_id, rodada, "sistema", None, f"{ficha.name}: {achado['linha']}", now)
+            if achado and achado.get("nome"):
+                from app.poderes_mundo import entregar_na_mochila
+
+                self.store.mutate_satchel(uid, ficha.id, lambda mochila, chave=f"epico:grupo:{grupo_id}:{uid}{sufixo}",
+                                          nome=achado["nome"]: entregar_na_mochila(mochila, chave, nome))
             for item in itens:
                 def entregar(mochila, nome=item["nome"]):
                     inventario = list(mochila.get("inventario") or [])
@@ -416,3 +425,10 @@ class NarracaoDaMesa:
                     mochila["inventario"] = inventario + [nome]
                     return {"ok": True}
                 self.store.mutate_satchel(uid, ficha.id, entregar)
+
+
+def _achado_epico_grupo(sheet: dict, semente: str, rank: str, ultimo: bool) -> tuple[dict, dict | None]:
+    """Achado épico de cada herói no ato de campanha (app/achado_epico.py): 4%, ou 15% no fim da campanha."""
+    from app import achado_epico
+
+    return achado_epico.sortear(sheet, semente, achado_epico.chance("grupo", rank, ultimo=ultimo))

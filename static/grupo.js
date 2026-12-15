@@ -280,6 +280,7 @@
     if (x.duracao) card.append(el("p", { className: "muted", textContent: "Duração: " + x.duracao + "." }));
     const recompensa = textoRecompensa(x.recompensa, false);
     if (recompensa) card.append(el("p", { className: "muted", textContent: "Recompensa da primeira vez (somando as noites): " + recompensa + "." }));
+    if (x.recompensa && x.recompensa.epicoTexto) card.append(el("p", { className: "muted", textContent: x.recompensa.epicoTexto }));
     const noites = el("ol", { className: "saga-atos saga-checklist" });
     noites.setAttribute("aria-label", "Noites da campanha");
     (x.listaAtos || []).forEach((a, i) => {

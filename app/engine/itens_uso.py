@@ -13,6 +13,7 @@ equipado, gasta um uso da missão e aplica o que o efeito diz, sem `if` por item
 - Parte 2 (Raro): `cura` [dados, lados, +mod] cura quem usa; `vidaTemp` dá vida temporária (não soma: fica a
   maior); `veInvisivel` vale até o fim da missão; `guardaTecnica` guarda a próxima técnica (sai sem PE);
   `tabela` sorteia um dos efeitos da lista (Varinha do Acaso);
+- Parte 3 (Épico): `jura` marca o inimigo da frente como jurado (Arco do Juramento, app/engine/itens_golpe.py);
 - sem nada disso, o uso é um fato de cena: a linha vai para o narrador como fato travado.
 
 Os números ficam no teto do catálogo (CD até 17, até 6 dados, até 3 rodadas; app/engine/effects.py).
@@ -154,6 +155,8 @@ def _efeitos_de_apoio(world: dict, efeito: dict, seed: str) -> list[str]:
     if efeito.get("guardaTecnica"):
         itens_golpe.guardar_tecnica(world)
         linhas.append("  A próxima técnica de círculo até 3 sai sem PE.")
+    if efeito.get("jura"):
+        linhas.append(itens_golpe.jurar(world))
     return linhas
 
 
@@ -205,8 +208,13 @@ def usar_citado(world: dict, sheet: dict, folded: str, seed: str) -> list[str] |
 
 
 def na_pocao(world: dict, mecanica: dict) -> list[str]:
-    """Poções da Parte 2: condição em quem bebe (Invisível), tirar várias condições e vida temporária."""
+    """Poções da Parte 2: condição em quem bebe (Invisível), tirar várias condições e vida temporária.
+    Parte 3: `curaTotal` cura toda a vida e zera a exaustão (Poção da Vitalidade)."""
     linhas = []
+    if mecanica.get("curaTotal"):
+        world["vida"] = int(world.get("vidaMax") or world.get("vida") or 0)
+        world["exaustao"] = 0
+        linhas.append(f"Toda a vida volta: {world['vida']}/{world.get('vidaMax')}.")
     if mecanica.get("condicao"):
         cond.aplicar(world, mecanica["condicao"], RODADAS_POCAO)
         linhas.append(f"Você fica {cond.nome(mecanica['condicao']).lower()} ({RODADAS_POCAO} rodadas).")

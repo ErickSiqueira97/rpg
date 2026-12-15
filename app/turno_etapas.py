@@ -314,6 +314,7 @@ def pagar_conclusao(store, settings, user, character, world: dict, memory: dict,
 
     for linha in conceder_recompensas(sheet, world, str(world.get("roteiroId") or "")):
         anotar_evento(world, linha)
+    sheet, runas_achado = _achado_epico(character, world, memory, saga_id, sheet, premio, e_rotina, rotina_sem_pagamento)
     world["vidaMax"] = sheet.get("vidaMax") or world.get("vidaMax")
     stage = int(sheet.get("estagio") or 0)
     if stage < 3 and int(sheet.get("nivel") or 1) >= (5, 11, 17)[stage]:
@@ -323,13 +324,34 @@ def pagar_conclusao(store, settings, user, character, world: dict, memory: dict,
     if not rotina_sem_pagamento:
         reward = pagar_recompensa(store, character_id=character.id, user_id=user.id,
                                   tipo=memory.get("tipo") or "missao", missao_id=saga_id, now=now,
-                                  runas=premio["runas"])
+                                  runas=premio["runas"] + runas_achado)
         world["runas"] = reward["runas"]
     if (memory.get("tipo") or "missao") != "saga":
         world["exaustao"] = 0
         world["formas"] = []
         world["vidaTemp"] = 0
     return sheet
+
+
+def _achado_epico(character, world: dict, memory: dict, saga_id: str, sheet: dict, premio: dict, e_rotina: bool,
+                  rotina_sem_pagamento: bool) -> tuple[dict, int]:
+    """A chance de um épico cair (app/achado_epico.py). O item vai para a mochila da missão; quem já tem todos
+    recebe Runas, pagas junto com a recompensa. Devolve (ficha, Runas a mais)."""
+    from app import achado_epico
+
+    if rotina_sem_pagamento or world.get("prova") or world.get("pvp") or world.get("treino"):
+        return sheet, 0
+    roteiro_id = str(world.get("roteiroId") or "")
+    tipo = "saga" if memory.get("tipo") == "saga" else ("rotina" if e_rotina else "missao")
+    pct = achado_epico.chance(tipo, premio.get("rank"), ultimo=tipo == "saga" and achado_epico.ultimo_ato_da_saga(roteiro_id))
+    sheet, achado = achado_epico.sortear(sheet, f"epico:{character.id}:{saga_id}:{roteiro_id}", pct,
+                                         achado_epico.ids_que_tem(world))
+    if achado is None:
+        return sheet, 0
+    if achado.get("nome"):
+        world["inventario"] = [*(world.get("inventario") or []), achado["nome"]]
+    anotar_evento(world, achado["linha"])
+    return sheet, int(achado.get("runas") or 0)
 
 
 def _premio_da_conclusao(settings, world: dict, memory: dict, saga_id: str, sheet: dict, now: int,

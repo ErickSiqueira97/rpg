@@ -41,6 +41,9 @@ SRD 5.2.1, Etapa 1, Parte 2 (raros), a conta em app/engine/itens_golpe.py:
 - atributo_bonus   {"tipo": "atributo_bonus", "atributo": id, "bonus": 1|2} sem passar de 20
 - ca com "semArmadura": true só vale sem armadura e sem escudo; resistencia "todos" vale por todos os tipos
 - uso_por_missao ganha cura, vidaTemp, veInvisivel, guardaTecnica e tabela (sorteio)
+SRD 5.2.1, Etapa 1, Parte 3 (épicos):
+- dano_extra com "distancia": true só vale no golpe à distância; com "jurado": true, só no inimigo jurado
+- uso_por_missao com "jura": true marca o inimigo da frente como jurado (world["jurado"]) até o fim da missão
 
 Bônus numéricos são limitados (EFEITO_MAX) para nenhum item inflar o personagem.
 """
@@ -66,10 +69,10 @@ TIPOS_EFEITO = {
 }
 # Campos que um efeito pode ter (fora os do uso).
 CAMPOS_EFEITO = {"tipo", "bonus", "atributo", "pericia", "dano", "dado", "usos", "custo_pv", "descricao", "distancia",
-                 "tecnica", "valor", "qtd", "contra", "tipoDano", "dreno", "condicoes", "reacao", "semArmadura"}
+                 "tecnica", "valor", "qtd", "contra", "tipoDano", "dreno", "condicoes", "reacao", "semArmadura", "jurado"}
 # Campos do que um uso faz (uso_por_missao), validados em _erros_do_uso.
 CAMPOS_USO = {"condicao", "alvo", "cd", "salvaguarda", "rodadas", "dano", "tipoDano", "pe", "tiraCondicao", "empurra", "eco", "tecnica",
-              "cura", "vidaTemp", "tabela", "guardaTecnica", "veInvisivel"}
+              "cura", "vidaTemp", "tabela", "guardaTecnica", "veInvisivel", "jura"}
 ALVOS_USO = {"inimigo", "inimigos", "proprio"}
 
 
@@ -253,7 +256,9 @@ def _nome_reacao(rid: str) -> str:
 
 def _descrever_dano_extra(e: dict) -> str:
     texto = f"+{e.get('qtd', 1)}d{e['dado']}" + (f" {e['tipoDano']}" if e.get("tipoDano") else "") + " de dano"
-    return texto + (" contra " + ", ".join(e["contra"]) if e.get("contra") else "")
+    texto += " contra " + ", ".join(e["contra"]) if e.get("contra") else ""
+    texto += " contra o inimigo jurado" if e.get("jurado") else ""
+    return texto + (" à distância" if e.get("distancia") else "")
 
 
 def descrever_efeito(efeito: dict) -> str:

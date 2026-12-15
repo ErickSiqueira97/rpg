@@ -104,6 +104,30 @@ Brasas 6d6 em vez de 8d6, CD 15, atributo fixado em 19, dano a mais até 2 dados
 - Tudo é vendido na Loja do Porto (600 a 1.200 Runas; poções a 300), menos os 3 amaldiçoados (Machado da Fúria Rubra,
   Couraça do Preço e Escudo Ímã), que só aparecem por história.
 
+**Etapa 1, Parte 3 (Muito raro, no jogo Épico), PR #PR3.** Os 54 registros muito raros do filtro (com a Arma +3, a
+Armadura +2 e o Escudo +3) e as variantes muito raras de famílias (Munição +3, Cinturão de Força do gelo e do fogo,
+Pedras Ioun, Estatueta, Poção de Força das nuvens) estão no jogo, em 73 registros com nome próprio e `origem_srd`
+(`app/engine/itens_srd_epicos.py`). A Poção de Força das nuvens é a Poção da Força Bruta da Parte 2. Nenhum teto
+subiu: a Arma +3 fica em +3; o Escudo +3 fica em +2 na CA; os Cinturões de Força do gelo e do fogo ficam em Força 19
+com vantagem em Atletismo; os Manuais e Tomos dão +2 até 20 e não sobem o máximo; cada dano a mais tem até 2 dados.
+
+- **Motor novo**: livro que sobe um atributo da ficha (S1, `app/livros_atributo.py`, pelo botão Estudar, fora da
+  missão, uma vez por livro em cada herói); escudo que vale com arma de duas mãos (S2); dano a mais só à distância
+  contra um tipo de criatura (S3); inimigo jurado, que o uso marca e o arco fere mais (S4); poção que cura toda a vida
+  e tira Exausto (S5).
+- **Adaptados**: a Lâmina das Nove Vidas e a Espada do Fio Fino dão +2d8 no crítico (o chefe tem de ser vencido no
+  motor, e o jogo não corta membros); a Lâmina Ligeira e a Poção da Pressa perdem a ação extra (uma ação por
+  mensagem); o Tapete do Vento e a Poção do Voo viram troca de zona sem ataque de oportunidade; o Bastão da Absorção
+  recupera PE três vezes por missão; o Cajado do Poder desce as técnicas para 6d6 de energia; a Espada Dançante, a
+  Trompa de Bronze, a Garrafa da Brasa Presa e a Estatueta do Corcel chamam um Eco curto; as Tintas Vivas, a Esfera do
+  Longe e o Bastão do Abrigo são fatos de cena.
+- **Onde aparecem (decisão do Erick)**: não vão para a loja. Caem na conclusão (`app/achado_epico.py`), só de rank B
+  para cima: rotina paga 1%, contrato 2%, ato de saga 4%, ato de campanha de grupo 4% para cada herói, último ato de
+  saga e fim de campanha 15%; rank A e S somam metade. Repetição conta. Depois de 40 conclusões elegíveis sem achado,
+  a próxima garante. A semente é a da conclusão. A peça vem das que o herói ainda não achou nem tem (consumível pode
+  repetir); os 2 amaldiçoados (Placas do Avesso e Bolsa Faminta) também caem; quem já tem tudo recebe 1.000 Runas. O
+  cartão da missão mostra a chance e o painel do herói mostra quantas conclusões faltam para a garantia.
+
 ## Condições
 
 As 15 condições do SRD existem no jogo com o mesmo nome em português (`app/engine/condicoes.py`): Cego,

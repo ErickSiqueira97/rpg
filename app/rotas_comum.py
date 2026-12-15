@@ -18,6 +18,7 @@ from app.config import Settings
 from app.db import Store
 from app.limite_ia import limite_do_jogador
 from app import guilda
+from app.achado_epico import publico as achado_epico_publico
 from app.narrator import GameEvent
 from app.plans import (
     daily_limit,
@@ -770,6 +771,8 @@ def _public_character(character, store: Store | None = None) -> dict:
         # Guilda resumida (rank e se é herói antigo), com a mesma conta do servidor: a Campanha trava os cartões
         # por aqui (a ficha antiga não traz o bloco "guilda").
         "guilda": guilda.resumo(sheet),
+        # Achado épico (app/achado_epico.py): quantas conclusões elegíveis faltam, no máximo, para a garantia.
+        "achadoEpico": achado_epico_publico(sheet),
         "runas": store.wallet_balance("personagem", character.id, "runas") if store is not None else 0,
         "detalhamento": _character_detail(
             character.attributes,

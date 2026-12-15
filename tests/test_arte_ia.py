@@ -50,8 +50,14 @@ def test_mapa_do_front_aponta_para_arquivos_e_ids_reais():
             assert iid in ids, (tipo, iid)
             for lado in mapa["lados"]:
                 assert (IMG / "itens" / f"{base}-{lado}.webp").exists(), (tipo, iid, lado)
-    # Tudo do catálogo que não é cosmético da mesa tem gravura; os cosméticos ficam em SVG.
-    sem_arte = {i for i, it in items.ITEMS.items() if i not in mapa["itens"]}
+    # Tudo do catálogo que não é cosmético da mesa tem gravura; os cosméticos ficam em SVG. Os épicos trazem a
+    # gravura no próprio item (`arte`), fora da primeira tela.
+    for iid, item in items.ITEMS.items():
+        if item.get("arte"):
+            assert iid not in mapa["itens"], iid
+            for lado in mapa["lados"]:
+                assert (IMG / "itens" / f"{item['arte']}-{lado}.webp").exists(), (iid, lado)
+    sem_arte = {i for i, it in items.ITEMS.items() if i not in mapa["itens"] and not it.get("arte")}
     assert all(items.ITEMS[i].get("categoria") == "cosmetico" for i in sem_arte), sorted(sem_arte)
     assert set(mapa["classes"]) == validos["classes"]
     assert set(mapa["vias"]) == validos["vias"]

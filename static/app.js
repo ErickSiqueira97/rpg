@@ -2221,6 +2221,10 @@ function renderizarHub() {
   selo.textContent = !guilda ? "" : guilda.rank ? "Rank " + guilda.rank : guilda.rotulo + " · a Prova abre os contratos";
   selo.hidden = !guilda;
   selo.dataset.rank = (guilda && guilda.rank) || "";
+  // Achado épico (app/achado_epico.py): do rank B para cima, quantas conclusões faltam para a garantia.
+  const achado = document.querySelector("#hub-achado");
+  achado.textContent = guilda && "BAS".includes(guilda.rank || "-") && ficha.achadoEpico ? ficha.achadoEpico.texto : "";
+  achado.hidden = !achado.textContent;
   // Reavaliação no balcão (Guilda, Fase 4): só aparece quando a Balança já permite subir.
   document.querySelector("#hub-reavaliar").hidden = !(guilda && guilda.reavaliacaoDisponivel);
   // Faixa da Guilda (D1): sem rank, o botão leva à Prova; com rank, ao quadro de contratos.
@@ -3186,6 +3190,8 @@ function cartaCarrosselMissao(item, escolhida, abrirDetalhes) {
   const acao = null;
   let linha = recompensa ? "Recompensa: " + recompensa : "";
   if (status === "concluida" && recompensa) linha = "Você ganhou: " + recompensa;
+  // Chance de achado épico (app/achado_epico.py), com o texto pronto do servidor.
+  linha = [linha, (m.recompensa || {}).epicoTexto].filter(Boolean).join(" · ");
   const carta = cartaCarrossel({
     titulo: m.titulo,
     antes: [m.lugar, m.sugerida ? "sugerida pela Guilda" : "", m.contrato ? "contrato da Guilda" : "",

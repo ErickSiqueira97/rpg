@@ -253,4 +253,15 @@ def _recompensa_publica(h: CampanhaGrupo) -> dict:
         base = recompensa_de_conclusao(rank_por_nivel(ato.script.recommended_level or h.recommended_level), "grupo", None, 0)
         xp, runas = xp + base["xp"], runas + base["runas"]
     itens = [ITEMS[i]["nome"] for i in (h.recompensa_item, *h.recompensa_extra) if i in ITEMS]
-    return {"xp": xp, "runas": runas, "itens": itens}
+    saida = {"xp": xp, "runas": runas, "itens": itens}
+    # Chance de achado épico (app/achado_epico.py) no fim da campanha, a maior; 0 abaixo do rank B.
+    if h.atos:
+        from app.achado_epico import chance, por_cento
+
+        rank_fim = rank_por_nivel(h.atos[-1].script.recommended_level or h.recommended_level)
+        pct = chance("grupo", rank_fim, ultimo=True)
+        if pct:
+            saida.update(epico=pct, epicoTexto=(f"Chance de achado épico para cada herói: {por_cento(pct)} no fim da campanha "
+                                                f"e {por_cento(chance('grupo', 'B'))} nas outras noites de rank B ou acima "
+                                                f"({por_cento(chance('grupo', 'A'))} no A e no S)."))
+    return saida
