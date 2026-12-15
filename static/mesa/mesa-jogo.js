@@ -272,7 +272,8 @@ export function textoDoPasso(etapa, resumo, explica) {
     let fim = p ? String(p.numero) : "";
     if (p && p.contra) fim += ` ${p.contra}`;
     if (p && p.veredito) fim += ` · ${p.veredito}`;
-    return { rotulo, antes: [formula], depois: [`${formula} → ${fim}`] };
+    // A dificuldade aparece ANTES do clique (playtest de 15/12: o jogador decidia sem saber a CD).
+    return { rotulo, antes: [p && p.contra ? `${formula} ${p.contra}` : formula], depois: [`${formula} → ${fim}`] };
   }
   const ataque = etapa.grupos.find((g) => g.ataque);
   if (ataque) {
