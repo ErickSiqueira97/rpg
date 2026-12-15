@@ -1,0 +1,474 @@
+// Tela do duelo (placar, crônica, jogada e dados). Baixada só quando um duelo abre (static/duelos.js, abrir),
+// para a primeira tela não carregar o que só o duelo usa. Usa api(), say(), mostrarLobby() e rpgConfirmar() do app.js
+// e o perfil e a lista do window.rpgDuelos.
+(function () {
+  const $ = (sel) => document.querySelector(sel);
+  const RESULTADOS = { vitoria: "nocaute", rendicao: "rendição", wo: "W.O. (prazo do turno esgotado)" };
+  let dueloAtual = null;
+  let espera = null;
+  const limpo = (texto) => (typeof semEmoji === "function" ? semEmoji(texto) : String(texto || ""));
+
+  function quando(segundos) {
+    if (!segundos) return "";
+    return new Date(segundos * 1000).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  }
+
+  function el(tag, props, filhos) {
+    const node = document.createElement(tag);
+    Object.assign(node, props || {});
+    (filhos || []).forEach((f) => node.append(f));
+    return node;
+  }
+
+  // ------------------------------------------------------------ mesa de dados
+  // Cada rolagem do duelo tem um id (o da semente). A tela anima cada id uma vez só;
+  // o que já foi visto fica guardado neste navegador.
+  const CHAVE_VISTAS = "mesaRolagensVistas";
+  let mesaModulo = null;
+  let cartaoRolagem = null; // { id, node }: cartão da última rolagem, mantido entre redesenhos
+  function rolagemVista(id) {
+    try {
+      return JSON.parse(localStorage.getItem(CHAVE_VISTAS) || "[]").includes(id);
+    } catch (error) {
+      return false;
+    }
+  }
+  function marcarVista(id) {
+    try {
+      const lista = JSON.parse(localStorage.getItem(CHAVE_VISTAS) || "[]").filter((x) => x !== id);
+      lista.push(id);
+      localStorage.setItem(CHAVE_VISTAS, JSON.stringify(lista.slice(-80)));
+    } catch (error) { /* sem armazenamento: no pior caso a rolagem anima de novo */ }
+  }
+  // A marca é por rolagem e por assento: quem rolou e quem assiste veem uma vez cada.
+  function marcaDaRolagem(d, r) {
+    const eu = d.lutadores.find((f) => f.voce);
+    return r.id + "#" + (eu ? eu.assento : "?");
+  }
+  async function encenarRolagem(host, rolagem, comClique, titulo, marca, ator) {
+    marcarVista(marca);
+    try {
+      mesaModulo = mesaModulo || await import("/static/mesa/mesa-jogo.js?v=18");
+      const visual = typeof visualDaMesa === "function" ? visualDaMesa() : {};
+      const node = await mesaModulo.jogarPedido(host, rolagem.mesa, { ...visual, semClique: !comClique, titulo, ator });
+      if (node) cartaoRolagem = { id: rolagem.id, node };
+    } catch (error) {
+      console.warn("Mesa de dados não abriu:", error);
+    }
+  }
+  // No celular os dados rolam sozinhos: é só escrever a jogada e enviar.
+  function celular() {
+    return (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches) || window.innerWidth <= 700;
+  }
+  function nomeDoAssento(d, assento) {
+    const f = d.lutadores.find((x) => x.assento === assento);
+    return f ? f.nome || f.usuario : "";
+  }
+  // Abre o duelo mostrando antes, sozinhos, os dados de uma rolagem que este navegador ainda não viu.
+  async function apresentarDuelo(d) {
+    const r = d.ultimaRolagem;
+    if (r && r.mesa && !rolagemVista(marcaDaRolagem(d, r))) {
+      renderizarDuelo(d, { segurar: true });
+      const host = $("#duelo-log .mesa-espera");
+      if (host) {
+        host.scrollIntoView({ block: "nearest" });
+        const eu = d.lutadores.find((f) => f.voce);
+        const titulo = eu && eu.assento === r.assento ? null : "Rolagem de " + nomeDoAssento(d, r.assento);
+        await encenarRolagem(host, r, false, titulo, marcaDaRolagem(d, r), titulo ? nomeDoAssento(d, r.assento) : "");
+      }
+    }
+    if (dueloAtual && dueloAtual.id === d.id) renderizarDuelo(dueloAtual);
+    await apresentarAoVivo(d);
+  }
+
+  // Turno do oponente sendo resolvido agora: a jogada aparece assim que ele envia e os dados
+  // rolam assim que o motor decide, enquanto o narrador ainda escreve.
+  async function apresentarAoVivo(d) {
+    const v = d.aoVivo;
+    const eu = d.lutadores.find((f) => f.voce);
+    if (!v || !eu || v.assento === eu.assento || !dueloAtual || dueloAtual.id !== d.id) return;
+    const lance = el("article", { className: "lance" });
+    lance.dataset.autor = "oponente";
+    lance.dataset.estado = "pendente";
+    const jogada = el("p", { className: "jogador" });
+    jogada.append(el("span", { className: "jogador-rotulo", textContent: "Jogada de " + nomeDoAssento(d, v.assento) }), document.createTextNode(limpo(v.jogada)));
+    const narrando = el("p", { className: "narrando", textContent: v.rolagem ? "O narrador escreve a cena…" : "O motor resolve a jogada…" });
+    lance.append(jogada, narrando);
+    $("#duelo-log").append(lance);
+    lance.scrollIntoView({ block: "nearest" });
+    const r = v.rolagem;
+    if (!r || !r.mesa) return;
+    if (cartaoRolagem && cartaoRolagem.id === r.id) {
+      narrando.before(cartaoRolagem.node);
+    } else if (!rolagemVista(marcaDaRolagem(d, r))) {
+      const host = el("div", { className: "mesa-espera" });
+      narrando.before(host);
+      await encenarRolagem(host, r, false, "Rolagem de " + nomeDoAssento(d, r.assento), marcaDaRolagem(d, r), nomeDoAssento(d, r.assento));
+    }
+  }
+
+  // ------------------------------------------------------------------ duelo
+  $("#duelo-ferramentas").onclick = (e) => import("/static/grupo-ferramentas.js?v=3").then((m) => m.cliqueNoDuelo(e, dueloAtual));
+
+  let vozChave;  // última narração do duelo já entregue à voz
+  async function abrir(id) {
+    const d = await api("/api/duelos/" + id);
+    dueloAtual = d;
+    $("#lobby").hidden = true;
+    $("#jogo").hidden = true;
+    $("#duelo").hidden = false;
+    cartaoRolagem = null;
+    vozChave = undefined;  // ao abrir, a narração que já está na tela não é lida; só as que chegam depois
+    await apresentarDuelo(d);
+    agendarEspera();
+    $("#duelo-log").focus();
+  }
+
+  function renderizarDuelo(d, opcoes = {}) {
+    // Enquanto os dados rolam, o placar mostra a vida de antes do turno (sem adiantar o resultado).
+    const antes = opcoes.segurar && d.ultimaRolagem && d.ultimaRolagem.vidaAntes;
+    if (antes) {
+      d = { ...d, lutadores: d.lutadores.map((f) => (String(f.assento) in antes ? { ...f, vida: antes[String(f.assento)] } : f)) };
+    }
+    const [a, b] = d.lutadores;
+    const eu = d.lutadores.find((f) => f.voce) || a;
+    const ele = d.lutadores.find((f) => !f.voce) || b;
+    $("#duelo-titulo").textContent = (a.nome || a.usuario) + " × " + (b.nome || b.usuario);
+    let meta = (d.tipo === "ranqueado" ? "Ranqueado · faixa de nível " + d.faixa : "Amistoso") + " · rodada " + d.rodada;
+    if (d.estado === "encerrado") meta += " · " + (d.voceVenceu ? "Vitória" : d.vencedor ? "Derrota" : "Encerrado") + (d.resultado ? " por " + (RESULTADOS[d.resultado] || d.resultado) : "");
+    $("#duelo-meta").textContent = meta;
+    renderizarPlacar(d, eu, ele);
+    renderizarAvisoTurno(d, ele);
+    renderizarLog(d, eu, opcoes);
+    const ativo = d.estado === "ativo";
+    $("#duelo-acao").hidden = !(ativo && d.suaVez);
+    $("#duelo-render").hidden = !ativo;
+    $(".duelo-regras").hidden = !ativo;
+    const aviso = $("#duelo-espera");
+    aviso.hidden = true;
+    renderizarAtalhosDuelo(d, eu, ele);
+    renderizarFimDuelo(d);
+    document.title = ativo && d.suaVez ? "Sua vez · Duelo · RPG Multiverso" : "RPG Multiverso";
+  }
+
+  // Placar: você à esquerda, o oponente à direita; vida com número e barra, CA e PE.
+  function lado(f, vez) {
+    const caixa = el("div", { className: "placar-lado" });
+    caixa.dataset.voce = f.voce ? "true" : "false";
+    caixa.dataset.vez = vez ? "true" : "false";
+    const vida = Number(f.vida || 0), max = Math.max(1, Number(f.vidaMax || 1));
+    caixa.dataset.critico = vida <= Math.ceil(max / 4) ? "true" : "false";
+    // Retrato redondo (UX5-02, R8): o placar é o único lugar dos lutadores; o toque abre o perfil do jogador.
+    const retrato = el("button", { type: "button", className: "placar-retrato" });
+    retrato.setAttribute("aria-label", "Ver o perfil de " + (f.usuario || "jogador"));
+    const fig = el("figure", { className: "retrato retrato-pequeno" });
+    if (window.rpgRetrato && f.nome) rpgRetrato.mostrar(fig, f.retrato || null, { nome: f.nome, racaId: f.racaId, classeId: f.classeId });
+    retrato.append(fig);
+    if (f.usuario) retrato.addEventListener("click", () => window.rpgDuelos.perfil(f.usuario));
+    else retrato.disabled = true;
+    const quem = el("p", { className: "placar-quem", textContent: f.voce ? "Você" : f.usuario || "Oponente" });
+    const nome = el("p", { className: "placar-nome", textContent: f.nome || "?" });
+    const pv = el("p", { className: "placar-pv" });
+    pv.append(el("strong", { textContent: String(vida) }), document.createTextNode("/" + max + " PV"));
+    const barra = el("div", { className: "barra-vida" });
+    barra.setAttribute("role", "meter");
+    barra.setAttribute("aria-label", "Vida de " + (f.nome || ""));
+    barra.setAttribute("aria-valuemin", "0");
+    barra.setAttribute("aria-valuemax", String(max));
+    barra.setAttribute("aria-valuenow", String(vida));
+    const cheio = el("span");
+    cheio.style.width = Math.max(0, Math.min(100, (vida / max) * 100)) + "%";
+    barra.append(cheio);
+    const extra = el("p", { className: "placar-extra", textContent: "CA " + (f.ca || "?") + (f.peMax ? " · PE " + (f.pe ?? 0) + "/" + f.peMax : "") });
+    caixa.append(retrato, quem, nome, pv, barra, extra);
+    if (vez) caixa.append(el("p", { className: "placar-vez", textContent: f.voce ? "Sua vez" : "Na vez" }));
+    return caixa;
+  }
+
+  function renderizarPlacar(d, eu, ele) {
+    const ativo = d.estado === "ativo";
+    const vezDeMim = ativo && d.suaVez;
+    const vezDele = ativo && !d.suaVez;
+    const centro = el("div", { className: "placar-centro" });
+    centro.append(el("span", { className: "placar-x", textContent: "VS" }), el("span", { className: "placar-rodada", textContent: "rodada " + d.rodada }));
+    $("#duelo-placar").replaceChildren(lado(eu, vezDeMim), centro, lado(ele, vezDele));
+  }
+
+  // De quem é a vez: sempre visível acima da crônica, sem depender de ler o histórico.
+  function renderizarAvisoTurno(d, ele) {
+    const aviso = $("#duelo-turno");
+    aviso.replaceChildren();
+    aviso.hidden = false;
+    if (d.estado === "convite") {
+      aviso.dataset.tipo = "espera";
+      aviso.append(el("strong", { textContent: "Convite pendente." }), document.createTextNode(" O duelo começa quando os dois aceitarem."));
+      return;
+    }
+    if (d.estado !== "ativo") {
+      aviso.dataset.tipo = "fim";
+      aviso.hidden = true;
+      return;
+    }
+    aviso.hidden = false;
+    if (d.suaVez) {
+      aviso.dataset.tipo = "sua-vez";
+      aviso.append(el("strong", { textContent: "Sua vez." }), document.createTextNode(" Escolha sua jogada até " + quando(d.prazo) + "."));
+    } else {
+      aviso.dataset.tipo = "espera";
+      aviso.append(
+        el("strong", { textContent: "Vez de " + (ele.nome || ele.usuario || "do oponente") + "." }),
+        document.createTextNode(" Até " + quando(d.prazo) + "."),
+        el("small", { className: "aviso-detalhe", textContent: "A tela se atualiza sozinha; pode sair e voltar depois." }),
+      );
+    }
+  }
+
+  function nomesDoDuelo(d) {
+    return d.lutadores.map((f) => f.nome).filter((nome) => nome && nome.length >= 3).sort((x, y) => y.length - x.length);
+  }
+
+  // Crônica em lances: quem jogou → resultado do motor → narração. Mensagens do sistema são marcos.
+  function renderizarLog(d, eu, opcoes = {}) {
+    const log = $("#duelo-log");
+    log.replaceChildren();
+    const nomes = nomesDoDuelo(d);
+    let lance = null;
+    const r = d.ultimaRolagem;
+    // A narração da rolagem fica escondida até os dados pararem (segurar).
+    let ultimaNarracao = -1;
+    d.mensagens.forEach((m, i) => { if (m.papel === "narrador") ultimaNarracao = i; });
+    let lanceDaRolagem = null;
+    d.mensagens.forEach((m, i) => {
+      if (m.papel === "jogador" && r && m.assento === r.assento) lanceDaRolagem = null;
+      if (m.papel === "sistema") {
+        lance = null;
+        const p = el("p", { className: "sistema", textContent: limpo(m.texto) });
+        log.append(p);
+        return;
+      }
+      const autor = m.assento === null || m.assento === undefined ? null : d.lutadores.find((f) => f.assento === m.assento);
+      const meu = Boolean(autor && autor.voce);
+      if (m.papel === "jogador") {
+        lance = el("article", { className: "lance" });
+        lance.dataset.autor = meu ? "voce" : "oponente";
+        const p = el("p", { className: "jogador" });
+        p.append(el("span", { className: "jogador-rotulo", textContent: meu ? "Sua jogada · " + (autor.nome || "") : "Jogada de " + (autor ? autor.nome : "?") }), document.createTextNode(limpo(m.texto)));
+        lance.append(p);
+        log.append(lance);
+        if (r && m.assento === r.assento) lanceDaRolagem = lance;
+        return;
+      }
+      if (!lance) {
+        lance = el("article", { className: "lance" });
+        log.append(lance);
+      }
+      if (opcoes.segurar && i === ultimaNarracao) {
+        lance.append(el("div", { className: "mesa-espera" }), el("p", { className: "narrando", textContent: "Os dados rolam antes da narração…" }));
+        return;
+      }
+      if (typeof renderizarNarracao === "function") lance.append(renderizarNarracao(m.texto, { nomes, inverter: !meu }));
+      else lance.append(el("p", { className: "narrador", textContent: limpo(m.texto) }));
+    });
+    // Voz do narrador (app.js): lê a narração nova quando ela aparece (depois dos dados), se a voz está ligada.
+    if (!opcoes.segurar && ultimaNarracao >= 0) {
+      const chave = d.id + ":" + ultimaNarracao + ":" + d.mensagens[ultimaNarracao].texto;
+      if (vozChave !== undefined && chave !== vozChave && window.rpgVoz) window.rpgVoz.ler(limpo(d.mensagens[ultimaNarracao].texto));
+      vozChave = chave;
+    }
+    // O cartão da última rolagem continua no lance de quem rolou, abaixo da jogada.
+    if (!opcoes.segurar && cartaoRolagem && r && cartaoRolagem.id === r.id && lanceDaRolagem) {
+      const jogada = lanceDaRolagem.querySelector(".jogador");
+      if (jogada) jogada.after(cartaoRolagem.node);
+    }
+    const ultimo = log.lastElementChild;
+    log.scrollTop = ultimo ? Math.max(0, ultimo.offsetTop - log.offsetTop - 8) : log.scrollHeight;
+  }
+
+  // Ações que o motor resolve num duelo: ataque, técnica (com PE) e furtividade. Render-se tem botão próprio.
+  function renderizarAtalhosDuelo(d, eu, ele) {
+    const caixa = $("#duelo-atalhos");
+    const lista = caixa.querySelector(".atalhos-lista");
+    lista.replaceChildren();
+    if (d.estado !== "ativo" || !d.suaVez) {
+      caixa.hidden = true;
+      return;
+    }
+    const alvo = ele.nome || "o oponente";
+    const ideias = [{ rotulo: "Atacar " + alvo, nota: "rolagem de ataque contra CA " + (ele.ca || "?"), texto: "Ataco " + alvo + "." }];
+    if (Number(eu.peMax) > 0) {
+      const pe = Number(eu.pe || 0);
+      ideias.push(pe > 0
+        ? { rotulo: "Usar técnica", nota: "custa PE · você tem " + pe, texto: "Uso uma técnica contra " + alvo + "." }
+        : { rotulo: "Usar técnica", nota: "sem PE agora", texto: "", indisponivel: true });
+    }
+    ideias.push({ rotulo: "Esconder-me", nota: "teste de Furtividade", texto: "Tento me esconder de " + alvo + "." });
+    ideias.forEach((ideia) => {
+      const botao = el("button", { type: "button", className: "atalho" });
+      botao.append(el("span", { textContent: ideia.rotulo }), el("small", { textContent: ideia.nota }));
+      if (ideia.indisponivel) {
+        botao.disabled = true;
+        botao.setAttribute("aria-disabled", "true");
+      } else {
+        botao.addEventListener("click", () => {
+          const campo = $("#duelo-texto");
+          campo.value = ideia.texto;
+          campo.focus();
+          campo.setSelectionRange(campo.value.length, campo.value.length);
+        });
+      }
+      lista.append(botao);
+    });
+    caixa.hidden = false;
+  }
+
+  function renderizarFimDuelo(d) {
+    const fim = $("#duelo-fim");
+    fim.hidden = d.estado !== "encerrado";
+    if (fim.hidden) return;
+    const como = d.resultado ? " por " + (RESULTADOS[d.resultado] || d.resultado) : "";
+    let texto = "Duelo encerrado" + como + ".";
+    if (d.voceVenceu) texto = "Vitória" + como + "!" + (d.tipo === "ranqueado" && !d.liga ? " A vitória já conta no ranking de Duelos." : "");
+    else if (d.vencedor) texto = "Derrota" + como + ". " + d.vencedor + " venceu desta vez.";
+    if (d.liga) texto += " " + d.liga.texto;
+    if (d.liga && d.liga.valeu) window.rpgRankings?.posPartida?.();
+    $("#duelo-fim-texto").textContent = texto;
+    fim.dataset.status = d.voceVenceu ? "bom" : d.vencedor ? "ruim" : "neutro";
+  }
+
+  function agendarEspera(imediato = false) {
+    clearTimeout(espera);
+    if (!dueloAtual || dueloAtual.estado !== "ativo" || dueloAtual.suaVez || $("#duelo").hidden) return;
+    // Na vez do oponente, confere a cada 2,5 s com a tela à vista: a jogada e os dados chegam quase na hora.
+    const intervalo = imediato ? 0 : document.visibilityState === "visible" ? 2500 : 20000;
+    espera = setTimeout(async () => {
+      try {
+        const d = await api("/api/duelos/" + dueloAtual.id);
+        const mudou = d.atualizado !== dueloAtual.atualizado || JSON.stringify(d.aoVivo) !== JSON.stringify(dueloAtual.aoVivo);
+        dueloAtual = d;
+        if (mudou) await apresentarDuelo(d);
+      } catch (error) { /* tenta de novo no próximo ciclo */ }
+      agendarEspera();
+    }, intervalo);
+  }
+
+  // Voltou para a aba (ou desbloqueou o celular): confere o duelo na hora.
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") agendarEspera(true);
+  });
+
+  $("#duelo-acao").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const texto = $("#duelo-texto").value.trim();
+    if (!texto || !dueloAtual) return say("Escreva sua jogada.");
+    const botao = event.target.querySelector("button[type=submit]");
+    botao.disabled = true;
+    // A jogada aparece na hora; o motor resolve e o narrador escreve.
+    const lance = el("article", { className: "lance" });
+    lance.dataset.estado = "pendente";
+    const minha = el("p", { className: "jogador" });
+    minha.append(el("span", { className: "jogador-rotulo", textContent: "Sua jogada" }), document.createTextNode(limpo(texto)));
+    const narrando = el("p", { className: "narrando", textContent: "O motor resolve a jogada e o narrador escreve…" });
+    lance.append(minha, narrando);
+    $("#duelo-log").append(lance);
+    lance.scrollIntoView({ block: "nearest" });
+    const antes = dueloAtual.lutadores.map((f) => ({ assento: f.assento, vida: Number(f.vida), nome: f.nome, voce: f.voce, vidaMax: f.vidaMax }));
+    const dueloId = dueloAtual.id;
+    const base = dueloAtual;
+    // Os dados rolam assim que o motor decide, sem esperar o narrador: enquanto o turno é resolvido,
+    // a tela espia o duelo e, quando a rolagem aparece, a mesa já entra (no celular, sem toque).
+    let espiando = true;
+    let animacao = null;
+    const rolarAgora = (r) => {
+      const marca = marcaDaRolagem(base, r);
+      if (rolagemVista(marca)) return null;
+      const host = el("div", { className: "mesa-espera" });
+      narrando.before(host);
+      narrando.textContent = celular() ? "Os dados rolam; o narrador escreve…" : "O narrador espera o seu lance.";
+      return encenarRolagem(host, r, !celular(), null, marca);
+    };
+    (async () => {
+      while (espiando && !animacao) {
+        await new Promise((ok) => setTimeout(ok, 900));
+        if (!espiando) break;
+        try {
+          const v = (await api("/api/duelos/" + dueloId)).aoVivo;
+          if (espiando && v && v.rolagem && v.rolagem.mesa) animacao = rolarAgora(v.rolagem) || Promise.resolve();
+        } catch (error) { /* a resposta do turno ainda traz a rolagem */ }
+      }
+    })();
+    try {
+      const d = await api("/api/duelos/" + dueloId + "/turno", { method: "POST", body: JSON.stringify({ texto }) });
+      espiando = false;
+      $("#duelo-texto").value = "";
+      dueloAtual = d;
+      if (animacao) await animacao;
+      const r = d.ultimaRolagem;
+      if (r && r.mesa && !rolagemVista(marcaDaRolagem(d, r))) {
+        // A rolagem não foi vista ao vivo (resposta rápida): a mesa encena agora. A narração espera o lance.
+        const aviso = "O motor resolve a jogada e o narrador escreve…";
+        await rolarAgora(r);
+        narrando.textContent = aviso;
+      }
+      renderizarDuelo(d);
+      mostrarConsequencias(antes, d);
+      agendarEspera();
+    } catch (error) {
+      espiando = false;
+      lance.remove();
+      const erro = el("p", { className: "erro-chat", textContent: error.message + " Sua jogada continua no campo." });
+      $("#duelo-log").append(erro);
+      say(error.message);
+    } finally {
+      botao.disabled = false;
+    }
+  });
+  // Depois da sua jogada: quanto de vida cada lado perdeu ou ganhou neste turno.
+  function mostrarConsequencias(antes, d) {
+    const ultimo = [...$("#duelo-log").querySelectorAll(".lance")].pop();
+    if (!ultimo) return;
+    const ul = el("ul", { className: "consequencias" });
+    ul.setAttribute("aria-label", "Consequências da jogada");
+    d.lutadores.forEach((f) => {
+      const anterior = antes.find((x) => x.assento === f.assento);
+      if (!anterior || anterior.vida === Number(f.vida)) return;
+      const perdeu = Number(f.vida) < anterior.vida;
+      const li = el("li", { textContent: (f.voce ? "Você" : f.nome) + ": " + anterior.vida + " → " + f.vida + "/" + f.vidaMax + " PV" });
+      li.dataset.efeito = perdeu === Boolean(f.voce) ? "ruim" : "bom";
+      ul.append(li);
+    });
+    if (ul.childElementCount) ultimo.append(ul);
+  }
+
+  $("#duelo-texto").addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" || event.shiftKey) return;
+    event.preventDefault();
+    if (event.isComposing || event.keyCode === 229) return;
+    $("#duelo-acao").requestSubmit();
+  });
+  $("#duelo-fim-voltar").addEventListener("click", () => $("#duelo-voltar").click());
+
+  $("#duelo-render").addEventListener("click", async () => {
+    if (!dueloAtual) return;
+    const ok = await rpgConfirmar({
+      titulo: "Render-se?",
+      texto: "O duelo termina agora e conta como derrota.",
+      confirmar: "Render-se",
+      cancelar: "Continuar o duelo",
+    });
+    if (!ok) return;
+    try {
+      dueloAtual = await api("/api/duelos/" + dueloAtual.id + "/render", { method: "POST", body: "{}" });
+      renderizarDuelo(dueloAtual);
+    } catch (error) {
+      say(error.message);
+    }
+  });
+  $("#duelo-voltar").addEventListener("click", () => {
+    clearTimeout(espera);
+    document.title = "RPG Multiverso";
+    mostrarLobby();
+    window.rpgDuelos.carregar().catch((error) => say(error.message));
+  });
+
+  window.rpgDueloTela = { abrir };
+})();

@@ -41,7 +41,8 @@ def test_classe_da_mesa_nao_colide_com_o_layout_do_jogo():
     assert 'no("div", "mesa-dados")' in MESA_JOGO
 
 
-DUELOS = Path("static/duelos.js").read_text(encoding="utf-8")
+# A tela do duelo baixa à parte (duelo-tela.js), para a primeira tela pesar menos.
+DUELOS = "".join(Path("static/" + n).read_text(encoding="utf-8") for n in ("duelos.js", "duelo-tela.js"))
 
 
 def test_duelo_meu_turno_tem_clique_e_a_narracao_espera():

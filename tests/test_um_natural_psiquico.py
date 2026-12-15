@@ -218,7 +218,7 @@ def test_cliente_mostra_o_psiquico_e_a_versao_do_modulo_mudou():
     js = (raiz / "mesa" / "mesa-jogo.js").read_text(encoding="utf-8")
     assert "1 natural! -${r.psiquico} de dano psíquico" in js
     assert js.count("placar.psiquico") >= 2  # cartão e destaque por cima da mesa
-    for nome in ("app.js", "grupo.js", "duelos.js"):
+    for nome in ("app.js", "grupo.js", "duelo-tela.js"):
         assert "mesa-jogo.js?v=18" in (raiz / nome).read_text(encoding="utf-8")
 
 

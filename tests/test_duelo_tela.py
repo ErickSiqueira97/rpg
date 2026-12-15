@@ -3,7 +3,8 @@
 from pathlib import Path
 
 HTML = Path("static/index.html").read_text(encoding="utf-8")
-JS = Path("static/duelos.js").read_text(encoding="utf-8")
+# A tela do duelo baixa à parte (duelo-tela.js), para a primeira tela pesar menos.
+JS = "".join(Path("static/" + n).read_text(encoding="utf-8") for n in ("duelos.js", "duelo-tela.js"))
 
 
 def _bloco(inicio: str) -> str:

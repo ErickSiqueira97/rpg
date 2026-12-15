@@ -125,7 +125,7 @@ def test_perfil_tem_aba_editar_e_medalhas_com_progresso():
     assert 'id="perfil-tab-ver"' in dialogo and 'id="perfil-tab-editar"' in dialogo
     assert '<form id="perfil-editar" role="tabpanel" aria-labelledby="perfil-tab-editar" hidden>' in dialogo
     assert dialogo.index('id="perfil-painel-ver"') < dialogo.index('id="perfil-conquistas"') < dialogo.index('id="perfil-editar"')
-    duelos = _ler("duelos.js")
+    duelos = _ler("duelos.js") + _ler("duelo-tela.js") + _ler("perfis.js")
     # UX5-04: a medalha virou um tile com anel de progresso (anelMedalha) e o detalhe abre numa folha.
     assert '"medalha-tile"' in duelos and "function anelMedalha(feito, alvo, letra)" in duelos and "rpgFolha.abrir(" in duelos
     assert "function abaPerfil(qual)" in duelos and '$("#perfil-abas").hidden = !p.voce' in duelos

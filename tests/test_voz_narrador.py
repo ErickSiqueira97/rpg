@@ -125,7 +125,7 @@ def test_duelo_tambem_le_a_narracao():
     topo = html.split('<section id="duelo"')[1].split("</header>")[0]
     botao = re.search(r'<button[^>]*id="duelo-voz-alternar"[^>]*>', topo).group(0)
     assert 'aria-pressed="false"' in botao and " hidden" not in botao
-    duelos = (STATIC / "duelos.js").read_text(encoding="utf-8")
+    duelos = "".join((STATIC / n).read_text(encoding="utf-8") for n in ("duelo-tela.js", "duelos.js", "perfis.js"))
     log = duelos.split("function renderizarLog")[1].split("\n  }\n")[0]
     assert "if (!opcoes.segurar && ultimaNarracao >= 0)" in log and "window.rpgVoz.ler(" in log
     abrir = duelos.split("async function abrir")[1].split("\n  }\n")[0]
@@ -137,7 +137,7 @@ def test_duelo_tem_ficha_e_mochila_do_seu_heroi():
     html = (STATIC / "index.html").read_text(encoding="utf-8")
     topo = html.split('<section id="duelo"')[1].split("</header>")[0]
     assert '>Ficha</button>' in topo and '>Mochila</button>' in topo
-    duelos = (STATIC / "duelos.js").read_text(encoding="utf-8")
+    duelos = "".join((STATIC / n).read_text(encoding="utf-8") for n in ("duelo-tela.js", "duelos.js", "perfis.js"))
     assert "m.cliqueNoDuelo(e, dueloAtual)" in duelos
     modulo = (STATIC / "grupo-ferramentas.js").read_text(encoding="utf-8")
     assert "export async function cliqueNoDuelo(" in modulo

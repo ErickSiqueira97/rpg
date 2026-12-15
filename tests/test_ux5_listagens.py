@@ -26,7 +26,7 @@ def test_perfil_em_tiles_e_conquistas_em_grade_de_medalhas():
     html = _ler("index.html")
     assert 'id="perfil-estatisticas" class="stat-tiles"' in html
     assert 'id="perfil-conquistas" class="medalhas-grade"' in html
-    duelos = _ler("duelos.js")
+    duelos = _ler("duelos.js") + _ler("duelo-tela.js") + _ler("perfis.js")
     assert "function numeros(dl, tiles)" in duelos and '"stat-tile"' in duelos
     assert "function anelMedalha(feito, alvo, letra)" in duelos and "function detalheConquista(a)" in duelos
     ux = _ler("ux.css")
