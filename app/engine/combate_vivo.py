@@ -11,6 +11,8 @@ As funções usam os auxiliares de ``app.engine.resolve`` (importados na hora, p
 
 from __future__ import annotations
 
+import functools
+
 import re
 
 from app.engine import chefe
@@ -255,10 +257,34 @@ def opcoes_de_combate(world: dict) -> list[dict]:
         opcoes.append({"id": "tecnica", "rotulo": "Usar técnica", "texto": f"Uso uma técnica contra {alvo}."})
     if machucado:
         opcoes.append({"id": "fugir", "rotulo": "Fugir", "texto": "Fujo da luta, correndo para longe."})
+    elif sem_fala(vivos[0]):
+        # Boneco de treino, fera, planta: não há com quem negociar (playtest de 15/12, "Negociar com Boneco de Aferição").
+        # A sugestão vira a defesa; quem quiser tentar conversar ainda pode escrever.
+        opcoes.append({"id": "esquivar", "rotulo": "Esquivar", "texto": "Fico na defensiva e me esquivo dos golpes."})
     else:
         opcoes.append({"id": "negociar", "rotulo": f"Negociar com {alvo}",
                        "texto": f"Baixo a arma e proponho um acordo {com_artigo(vivos[0], 'a')}."})
     return [*opcoes[:3], *_opcao_tatica(world)][:4]
+
+
+# Constructo fica de fora: vários conversam e negociam por desenho (o Guardião do Farol). Quem não fala marca "semFala".
+TIPOS_SEM_FALA = frozenset({"besta", "planta", "limo"})
+
+
+@functools.lru_cache(maxsize=1)
+def _tipos_do_bestiario() -> dict[str, str]:
+    from app.bestiario import dados
+
+    d = dados()
+    return {cid: str(c.get("tipo") or "") for grupo in ("criaturas", "rotina") for cid, c in (d.get(grupo) or {}).items()
+            if isinstance(c, dict)}
+
+
+def sem_fala(inimigo: dict) -> bool:
+    """Inimigo com quem não dá para negociar: marcado "semFala" ou de um tipo do bestiário que não conversa."""
+    if inimigo.get("semFala"):
+        return True
+    return _tipos_do_bestiario().get(str(inimigo.get("id") or "")) in TIPOS_SEM_FALA
 
 
 def _opcao_tatica(world: dict) -> list[dict]:

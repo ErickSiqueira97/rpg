@@ -93,8 +93,9 @@ def test_dano_do_inimigo_mostra_a_conta_inteira():
             if g["rotulo"] != "Dano de Lobo":
                 continue
             soma = sum(d["valor"] for d in g["dados"])
-            partes = " + ".join(f"D6 {d['valor']}" for d in g["dados"])
-            assert g["conta"] == f"{partes} + modificador 2 = {soma + 2} contundente"
+            valores = " e ".join(str(d["valor"]) for d in g["dados"])
+            rotulo = "dado" if len(g["dados"]) == 1 else "dados"
+            assert g["conta"] == f"{len(g['dados'])}d6+2 = {soma + 2} contundente ({rotulo}: {valores})"
             # É o mesmo número que a linha do motor aplicou.
             assert any(f"· {soma + 2} contundente" in linha for linha in res["linhas"])
             vistos += 1
@@ -128,7 +129,7 @@ def test_rotulos_dos_cartoes_dizem_de_quem_e_o_dado():
         ("Teste de Atletismo", "jogador"),
     ]
     dano = next(g for g in pedido["grupos"] if g["rotulo"] == "Dano de Bandido")
-    assert dano["conta"] == "D6 1 + modificador 2 = 3 contundente"
+    assert dano["conta"] == "1d6+2 = 3 contundente (dado: 1)"
 
 
 def test_tecnica_de_cura_nao_pede_o_d20_que_nao_decide_nada():

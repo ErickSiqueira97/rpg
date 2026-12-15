@@ -2954,7 +2954,8 @@ function resumoMissao(m) {
   else if (andamento || progresso) status = "andamento";
   else if (concluida) status = "concluida";
   const etapas = (m.objetivos || []).length;
-  const feitas = (m.objetivos || []).filter((o) => etapaFeita(m.id, o.id)).length;
+  // Concluída: todas as etapas feitas (o progresso só lista as aventuras em andamento; antes ficava "Etapas 0/4").
+  const feitas = status === "concluida" ? etapas : (m.objetivos || []).filter((o) => etapaFeita(m.id, o.id)).length;
   return { status, rank: m.rank || null, rankMinimo: m.rankMinimo || null, nivel: m.nivelSugerido || null,
     etapas, feitas, sagaId: (andamento && andamento.id) || (progresso && progresso.sagaId) || null };
 }
@@ -5769,7 +5770,8 @@ document.querySelectorAll("[role=tablist]").forEach((list) => {
 // Aventura: cena, lances (jogada → resultado do motor → narração → consequências).
 // Tudo vem do texto salvo e do estado do mundo; nada é inventado na tela.
 // =====================================================================
-const GLIFO_MECANICA = /^\s*(?:⚔️|⚔︎|⚔|🛡️|🛡|◈|🎲|⚂|✨|◆|💀|☠︎|☠|🎯|◎|👁️|👁|◉|🔥|✷|💨|≋|⚡|↯)/u;
+// ⓘ (explicação da primeira vez) e ▲ (subida de nível) também são linhas do motor.
+const GLIFO_MECANICA = /^\s*(?:⚔️|⚔︎|⚔|🛡️|🛡|◈|🎲|⚂|✨|◆|💀|☠︎|☠|🎯|◎|👁️|👁|◉|🔥|✷|💨|≋|⚡|↯|ⓘ|▲)/u;
 const DESFECHOS_BONS = new Set(["acerto", "sucesso", "crítico", "sem testemunhas"]);
 const DESFECHOS_RUINS = new Set(["erro", "falha", "visto", "duas falhas"]);
 
@@ -6431,7 +6433,8 @@ function atualizarAtalhos(mundo) {
     // negociar são testes de verdade, com CD; o jogador sempre pode escrever outra coisa.
     const NOTAS = { atacar: "rolagem de ataque", tecnica: "custa PE · rolagem", pocao: "abre o inventário",
       fugir: "teste com CD · a luta pode acabar", negociar: "teste com CD · o inimigo pode aceitar",
-      cobertura: "sem gastar a ação · +CA", luz: "sem gastar a ação · mira melhor, mas expõe" };
+      cobertura: "sem gastar a ação · +CA", luz: "sem gastar a ação · mira melhor, mas expõe",
+      esquivar: "+defesa" };
     mundo.opcoesCombate.forEach((opcao) => {
       const golpe = mundo.golpe && mundo.golpe.texto ? mundo.golpe.texto : (arma ? "com " + arma.nome : "com os punhos");
       const texto = opcao.id === "atacar" ? "Ataco " + comArtigo(inimigos[0]) + " " + golpe + "." : opcao.texto;
@@ -6584,10 +6587,13 @@ function atualizarFimMissao(mundo) {
   let texto = "Missão encerrada.";
   if (mundo.morto) texto = "Seu herói caiu. A crônica desta missão termina aqui.";
   else if (mundo.derrota) texto = "Derrota. A missão terminou sem que o objetivo fosse cumprido. Você pode recomeçá-la do início, com a vida cheia.";
-  else if (status === "concluida") texto = "Missão concluída. Volte à cidade para ver a ficha atualizada.";
+  else if (status === "concluida") texto = "Missão concluída.";
   else if (status === "falhou") texto = "A missão falhou. Volte à cidade para preparar a próxima.";
   else if (status === "abandonada") texto = "Missão abandonada.";
-  document.querySelector("#fim-missao-texto").textContent = texto;
+  // O que a conclusão rendeu (XP, Runas, nível com o ganho de PV, Chamado do Poço), uma linha cada.
+  const p = document.querySelector("#fim-missao-texto");
+  p.textContent = texto;
+  if (status === "concluida") (mundo.ganhosDaConclusao || []).forEach((l) => p.append(no("br"), semEmoji(l)));
   // Derrota (inclusive por 3 falhas contra a morte), falha ou abandono: a mesma missão recomeça do
   // zero, numa aventura nova com a vida cheia. Herói morto (perfil brutal) não recomeça.
   document.querySelector("#fim-recomecar").hidden = Boolean(mundo.morto) || status === "concluida";
@@ -6840,6 +6846,13 @@ async function lerEventos(response, atual, acao, contexto = {}) {
         if (acao) turnosNestaMissao += 1;
         atualizarTutorial({ teveDado: Boolean(contexto.placarDoTeste) });
         await carregarSagas();
+        // Missão encerrada: Runas, Diamantes, rank, cadeados e etapas já mudaram no servidor. A cidade, o quadro de
+        // missões e o HUD se atualizam agora, sem esperar o "Voltar à cidade" (playtest de 15/12).
+        if (missaoEncerrada(mundoAtual)) {
+          missoesHeroi = null; // o quadro (cadeados da Prova, concluídas) é pedido de novo
+          carregarCidade().catch(() => {});
+          carregarHudDiamantes();
+        }
       } else if (event === "fechado") {
         // Os dados da ação anterior já tinham rolado: o servidor fechou aquele turno com o resultado
         // e só então segue com a ação nova. O turno fechado entra no log antes do atual.

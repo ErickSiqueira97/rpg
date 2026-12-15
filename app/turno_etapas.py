@@ -18,7 +18,9 @@ from app.narrador_unico import acao_sem_risco
 from app.story import (
     apply_engine_updates,
     apply_patch,
+    cd_do_turno,
     moralizes,
+    preencher_cd_vazia,
     repete_abertura,
     separar_nomes_colados,
     strip_moralizing,
@@ -136,7 +138,11 @@ def texto_da_cena(narrative: str, personagem: str, usuario: str, locked_world: d
     Devolve (texto, se mudou algo que pede trocar o que já foi mostrado)."""
     narrative = use_character_name(narrative, personagem, usuario)
     separado = separar_nomes_colados(narrative, [personagem, *[
-        n.get("nome") for n in locked_world.get("npcs") or [] if isinstance(n, dict)]])
+        n.get("nome") for n in [*(locked_world.get("npcs") or []), *(locked_world.get("inimigos") or [])]
+        if isinstance(n, dict)], str(locked_world.get("local") or locked_world.get("lugar") or "")])
+    cd = cd_do_turno(resolved) or ((locked_world.get("prova") or {}).get("cd") if isinstance(
+        locked_world.get("prova"), dict) else None)
+    separado = preencher_cd_vazia(separado, cd)
     espacos_corrigidos = separado != narrative
     narrative = separado
     linhas = [line for line in (resolved.get("linhas") or []) if line]
@@ -302,6 +308,8 @@ def pagar_conclusao(store, settings, user, character, world: dict, memory: dict,
     from app import rotina
 
     e_rotina = rotina.eh_rotina(str(world.get("roteiroId") or ""))
+    ficha_antes = dict(sheet)
+    eventos_antes = len(world.get("eventos") or [])
     sheet, premio, rotina_sem_pagamento = _xp_da_conclusao(settings, character, world, memory, saga_id,
                                                            sheet, now, e_rotina)
     sheet = _chamado_da_conclusao(character, world, sheet)
@@ -326,11 +334,30 @@ def pagar_conclusao(store, settings, user, character, world: dict, memory: dict,
                                   tipo=memory.get("tipo") or "missao", missao_id=saga_id, now=now,
                                   runas=premio["runas"] + runas_achado)
         world["runas"] = reward["runas"]
+    _ganhos_da_conclusao(world, ficha_antes, sheet, eventos_antes, premio, rotina_sem_pagamento)
     if (memory.get("tipo") or "missao") != "saga":
         world["exaustao"] = 0
         world["formas"] = []
         world["vidaTemp"] = 0
     return sheet
+
+
+def _ganhos_da_conclusao(world: dict, ficha_antes: dict, sheet: dict, eventos_antes: int, premio: dict,
+                        rotina_sem_pagamento: bool) -> None:
+    """O que a conclusão rendeu, para a tela de fim (playtest de 15/12: Runas e nível sem aviso): XP, Runas, a
+    subida de nível com o ganho de PV, o Chamado do Poço (explicado na primeira vez) e itens. Campo novo, opcional."""
+    from app.engine.explicar import explicar_primeira_vez, linha_de_nivel
+
+    linhas = [str(e.get("titulo") or "") for e in (world.get("eventos") or [])[eventos_antes:] if isinstance(e, dict)]
+    linhas = [linha for linha in linhas if linha]
+    if not rotina_sem_pagamento and int(premio.get("runas") or 0) > 0:
+        linhas.insert(1 if linhas else 0, f"+{int(premio['runas'])} Runas (já na carteira: {int(world.get('runas') or 0)})")
+    nivel = linha_de_nivel(ficha_antes, sheet)
+    if nivel:
+        linhas.append(nivel)
+        anotar_evento(world, nivel)
+    linhas += explicar_primeira_vez(linhas, sheet)
+    world["ganhosDaConclusao"] = linhas
 
 
 def _achado_epico(character, world: dict, memory: dict, saga_id: str, sheet: dict, premio: dict, e_rotina: bool,

@@ -119,17 +119,23 @@ def _rotular(origem: str, fase: str, nome: str, rolagem: dict) -> tuple[str, str
 
 
 def _conta_do_dano(dados: list[dict], dano: dict) -> str:
-    """"D6 1 + modificador 2 = 3 contundente", com a resistência quando ela muda o total."""
-    texto = " + ".join(f"{d['tipo'].upper()} {d['valor']}" for d in dados)
+    """"1d6+3 = 6 contundente (dado: 3)", com a resistência quando ela muda o total. Antes era "D6 3 + modificador
+    3 = 6", que no celular se lia "D63" (playtest de 15/12)."""
+    contagem: dict[str, int] = {}
+    for d in dados:
+        contagem[d["tipo"]] = contagem.get(d["tipo"], 0) + 1
+    texto = "+".join(f"{n}{tipo}" for tipo, n in contagem.items())
     mod = int(dano.get("mod") or 0)
     if mod:
-        texto += f" {'+' if mod > 0 else '−'} modificador {abs(mod)}"
+        texto += f"{'+' if mod > 0 else '−'}{abs(mod)}"
     bruto, final = int(dano.get("bruto") or 0), int(dano.get("final") or 0)
     tipo = str(dano.get("tipo") or "").strip()
     texto += f" = {bruto}"
     if final != bruto:
         texto += f" → {final} (resistência/vulnerabilidade)"
-    return texto + (f" {tipo}" if tipo else "")
+    texto += f" {tipo}" if tipo else ""
+    valores = [str(d["valor"]) for d in dados]
+    return texto + f" ({'dado' if len(valores) == 1 else 'dados'}: {' e '.join(valores)})"
 
 
 def montar_pedido(registro: list[dict], base: str, rolagem: dict | None = None) -> dict | None:

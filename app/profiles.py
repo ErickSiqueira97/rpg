@@ -89,7 +89,7 @@ class ProfileService:
             if world.get("objetivoStatus") != "concluida":
                 continue
             done += 1
-            if any(enemy.get("final") and enemy.get("superado") for enemy in world.get("inimigos") or []):
+            if venceu_sem_lutar(world):
                 peaceful += 1
         return done, peaceful
 
@@ -291,6 +291,17 @@ class ProfileService:
                 **stats,
             },
         }
+
+
+def venceu_sem_lutar(world: dict) -> bool:
+    """Inimigo final superado de pé (acordo, truque, teste social). Derrubado a 0 PV é luta, mesmo marcado
+    "superado" (a Prova da Guilda marcava assim antes; fichas antigas passam a contar certo sem migração)."""
+    from app.engine import prova
+
+    if isinstance(world.get("prova"), dict) and not prova.venceu_sem_lutar(world):
+        return False
+    return any(isinstance(e, dict) and e.get("final") and e.get("superado") and int(e.get("vida") or 0) > 0
+               for e in world.get("inimigos") or [])
 
 
 def _guilda_do_perfil(sheet: dict) -> dict:

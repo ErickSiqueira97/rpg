@@ -116,7 +116,7 @@ test("fórmula do passo: modificador do motor no d20 explicado; dados agrupados 
   const [vant] = etapas([{ rotulo: "Seu ataque", quem: "jogador", dados: [{ tipo: "d20", valor: 4 }, { tipo: "d20", valor: 15 }] }]);
   assert.equal(formulaDaEtapa(vant, { ...resumo, dados: [4, 15], modo: "vantagem", natural: 15, total: 20 }), "2d20 (vantagem) + 5");
   const [dano] = etapas([{ rotulo: "Dano", quem: "inimigo", dados: [{ tipo: "d6", valor: 1 }, { tipo: "d6", valor: 2 }, { tipo: "d8", valor: 3 }] }]);
-  assert.equal(formulaDaEtapa(dano, resumo), "2d6 + d8");
+  assert.equal(formulaDaEtapa(dano, resumo), "2d6 + 1d8");
 });
 
 test("soma do resultado só aparece quando a conta do motor fecha", () => {
@@ -129,7 +129,7 @@ test("soma do resultado só aparece quando a conta do motor fecha", () => {
 });
 
 test("valor do grupo usa a conta do servidor quando existe", () => {
-  assert.equal(valorDoGrupo({ dados: [{ valor: 4 }, { valor: 2 }] }), "4, 2");
+  assert.equal(valorDoGrupo({ dados: [{ valor: 4 }, { valor: 2 }] }), "4 + 2");
   assert.equal(valorDoGrupo({ dados: [{ valor: 1 }], conta: "D6 1 + modificador 2 = 3" }), "D6 1 + modificador 2 = 3");
   assert.equal(ritmoValido("rapido"), "rapido");
   assert.equal(ritmoValido("turbo"), "normal");
@@ -162,7 +162,7 @@ test("1 natural de Rancor: o resumo e o placar mostram o dano psíquico do servi
   assert.equal("psiquico" in placarDoResumo({ ...ataque, psiquico: undefined }), false);
   // O dado do recuo na mesa: conta do servidor e os PV.
   const recuo = { rotulo: "Recuo de Rancor", dados: [{ tipo: "d6", valor: 4 }], danoConta: { mod: 0, bruto: 4, final: 4, tipo: "psíquico" }, pv: { antes: 20, depois: 16 } };
-  assert.equal(linhaDoDano(recuo), "d6 → 4 de dano · PV 20 → 16");
+  assert.equal(linhaDoDano(recuo), "1d6 → 4 de dano · PV 20 → 16");
 });
 
 test("recuo de Rancor fora de combate: o texto diz que o herói fica com 1 PV", () => {
