@@ -1607,8 +1607,23 @@ function atualizarSombrasAbasLoja() {
 lojaDialog.querySelector(".loja-abas").addEventListener("scroll", atualizarSombrasAbasLoja, { passive: true });
 window.addEventListener("resize", () => { if (lojaDialog.open) atualizarSombrasAbasLoja(); });
 
+// O loja.js só baixa quando a Loja abre (plano de 15/12, item 9: a primeira tela não o usa). Sem ele, a janela abre
+// e as abas de Runas mostram o aviso de erro; a aba Visuais (colecao.js) não depende dele.
+let lojaJsCarregando = null;
+function carregarLojaJs() {
+  lojaJsCarregando = lojaJsCarregando || new Promise((pronto, falhou) => {
+    const script = document.createElement("script");
+    script.src = "/static/loja.js?v=10";
+    script.onload = pronto;
+    script.onerror = () => { lojaJsCarregando = null; script.remove(); falhou(new Error("Não deu para abrir a Loja agora. Tente de novo.")); };
+    document.head.append(script);
+  });
+  return lojaJsCarregando;
+}
+
 async function abrirLoja(aba) {
   ativarAba(aba || "loja-tab-mesa");
+  await carregarLojaJs().catch((error) => say(error.message));
   renderizarLojaRunas();
   if (!lojaDialog.open) lojaDialog.showModal();
   // A aba escolhida aparece inteira no trilho (no celular, "Diamantes" fica fora da tela).
@@ -1649,7 +1664,7 @@ lojaDialog.querySelectorAll(".loja-abas [role=tab]").forEach((aba) => aba.addEve
 }));
 // Esc com um detalhe aberto fecha só o detalhe; com nada aberto, fecha a Loja.
 lojaDialog.addEventListener("cancel", (event) => {
-  if (!document.querySelector("#loja-painel-runas").hidden && rpgLoja.fecharDetalhe(document.querySelector("#loja-runas"))) event.preventDefault();
+  if (!document.querySelector("#loja-painel-runas").hidden && window.rpgLoja && rpgLoja.fecharDetalhe(document.querySelector("#loja-runas"))) event.preventDefault();
 });
 document.querySelector("#abrir-loja").addEventListener("click", () => abrirLoja());
 // Aba Diamantes: compra com Pix (static/diamantes.js). O saldo da Loja se atualiza quando o servidor credita.
