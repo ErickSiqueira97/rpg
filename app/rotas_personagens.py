@@ -12,7 +12,7 @@ from app.portraits import MAX_BYTES as PORTRAIT_MAX_BYTES
 from app.portraits import MEDIA_TYPES as PORTRAIT_MEDIA
 from app.portraits import gallery_portrait, is_gallery_id, portraits_dir, remove_upload, save_upload
 from app.db import CharacterLimitError
-from app import guilda
+from app import achado_epico, guilda
 from app.plans import (
     character_limit_message,
 )
@@ -475,6 +475,20 @@ def _rota_guilda_do_heroi(app, c) -> None:
         return {**guilda.publico(character.sheet or {}, character.attributes, aventuras), "linhas": linhas}
 
 
+def _rota_livro_dos_achados(app, c) -> None:
+    store = c.store
+    @app.get("/api/personagens/{character_id}/achados")
+    async def livro_dos_achados(character_id: str, request: Request):
+        """Livro dos Achados: os épicos e lendários que podem cair, o que este herói já achou e as chances. Só lê."""
+        user = _user(request, store)
+        if isinstance(user, JSONResponse):
+            return user
+        character = store.get_character(user.id, character_id)
+        if character is None:
+            return _erro(404, "nao_encontrado", "Ficha não encontrada.")
+        return achado_epico.livro(character.sheet or {})
+
+
 def _rota_perguntas_do_heroi(app, c) -> None:
     store = c.store
     @app.get("/api/personagens/{character_id}/perguntas")
@@ -808,6 +822,7 @@ def instalar(app, c) -> None:
     _rota_apagar_personagem(app, c)
     _rota_cidade(app, c)
     _rota_guilda_do_heroi(app, c)
+    _rota_livro_dos_achados(app, c)
     _rota_perguntas_do_heroi(app, c)
     _rota_guilda_reavaliar(app, c)
     _rota_mochila_vista(app, c)

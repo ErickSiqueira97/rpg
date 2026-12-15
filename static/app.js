@@ -1621,6 +1621,9 @@ function carregarLojaJs() {
   return lojaJsCarregando;
 }
 
+// Livro dos Achados (static/achados.js): só baixa quando abre.
+document.querySelector("#hub-achados").onclick = () => import("/static/achados.js?v=1").then((m) => m.abrir(api, cidadePersonagemId)).catch((e) => say(e.message));
+
 async function abrirLoja(aba) {
   ativarAba(aba || "loja-tab-mesa");
   await carregarLojaJs().catch((error) => say(error.message));
@@ -2954,23 +2957,6 @@ function resumoMissao(m) {
   const feitas = (m.objetivos || []).filter((o) => etapaFeita(m.id, o.id)).length;
   return { status, rank: m.rank || null, rankMinimo: m.rankMinimo || null, nivel: m.nivelSugerido || null,
     etapas, feitas, sagaId: (andamento && andamento.id) || (progresso && progresso.sagaId) || null };
-}
-
-// "Jogar": escolhe a missão e leva até Dificuldade e "Preparar e iniciar", que ficam embaixo do carrossel.
-function escolherMissao(id, levar) {
-  const select = document.querySelector("#prep-missao");
-  missoesEscolhaPeloJogador = true;
-  if (select.value !== id) {
-    select.value = id;
-    select.dispatchEvent(new Event("change"));
-  }
-  renderizarCatalogoMissoes();
-  if (levar) {
-    const alvo = document.querySelector("#prep-dificuldade");
-    if (alvo) alvo.scrollIntoView({ block: "center", behavior: "smooth" });
-    const iniciar = document.querySelector("#prep-iniciar");
-    if (iniciar) iniciar.focus({ preventScroll: true });
-  }
 }
 
 // Recompensa base do cartão (primeira vez, antes dos freios de nível e repetição). Concluída: só os itens,
@@ -4834,12 +4820,6 @@ document.querySelector("#inicio").addEventListener("click", async () => {
 function mostrarErro(node, message) {
   node.className = "erro-chat";
   node.textContent = message;
-  say(message);
-}
-
-function erroNoLog(message) {
-  const node = paragrafo("erro-chat", message);
-  logEl.append(node);
   say(message);
 }
 

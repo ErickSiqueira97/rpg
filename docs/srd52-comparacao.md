@@ -145,6 +145,9 @@ na CA, igual à de têmpera dupla, e o Cinturão da tempestade em Força 19. O l
 - **Onde aparecem (decisão do Erick)**: no mesmo achado da Parte 3. Quando o achado cai numa conclusão de rank A, 1
   em 4 vira lendário; no rank S, 1 em 3. A peça é uma que o herói ainda não achou nem tem; sem lendário a dar, fica o
   épico. O cartão da missão de rank A e S avisa ("1 em 4 vira lendário").
+- **Livro dos Achados (PR #262, decisão do Erick: tudo à vista, em cinza)**: o botão na faixa da Guilda abre os 73
+  épicos e os 32 lendários com a ficha completa, o que este herói já achou (em cor, selo "Achado"), a garantia e as
+  chances por tipo de conclusão (`GET /api/personagens/{id}/achados`, `static/achados.js`, que só baixa ao abrir).
 
 ## Condições
 

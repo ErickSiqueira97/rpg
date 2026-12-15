@@ -154,3 +154,47 @@ def ids_que_tem(world: dict | None) -> set[str]:
     ids = {descrever(nome)["id"] for nome in world.get("inventario") or []}
     ids |= {str(v.get("id")) for v in (world.get("equipados") or {}).values() if isinstance(v, dict) and v.get("id")}
     return {i for i in ids if i}
+
+
+_ORDEM_CATEGORIA = ("arma", "armadura", "escudo", "acessorio", "consumivel", "livro")
+
+
+def _ordem(item: dict) -> tuple:
+    cat = item.get("categoria")
+    return (_ORDEM_CATEGORIA.index(cat) if cat in _ORDEM_CATEGORIA else len(_ORDEM_CATEGORIA), item["id"])
+
+
+def livro(sheet: dict | None) -> dict:
+    """Livro dos Achados: todos os épicos e lendários que podem cair, com a ficha completa e se o herói já achou.
+
+    Tudo fica à vista (decisão do Erick): o que ainda não caiu vai em cinza na tela. Só lê a ficha.
+    """
+    from app.items import detalhar
+
+    atual = estado(sheet)
+    achados = set(atual["achados"])
+    grupos = []
+    for gid, nome, todos in (("epico", "Épicos", epicos()), ("lendario", "Lendários", lendarios())):
+        itens = [{**detalhar(item["nome"]), "achado": pid in achados} for pid, item in sorted(todos.items(), key=lambda kv: _ordem(kv[1]))]
+        grupos.append({"id": gid, "nome": nome, "itens": itens, "achados": sum(1 for i in itens if i["achado"])})
+    chances = [
+        {"rotulo": "Rotina", "valor": por_cento(CHANCE["rotina"])},
+        {"rotulo": "Contrato", "valor": por_cento(CHANCE["missao"])},
+        {"rotulo": "Ato de saga", "valor": por_cento(CHANCE["saga"])},
+        {"rotulo": "Ato de campanha em grupo", "valor": por_cento(CHANCE["grupo"]) + " para cada herói"},
+        {"rotulo": "Último ato de saga ou fim de campanha", "valor": por_cento(CHANCE_FIM)},
+    ]
+    return {
+        "total": sum(len(g["itens"]) for g in grupos),
+        "achados": sum(g["achados"] for g in grupos),
+        "grupos": grupos,
+        "chances": chances,
+        "regras": [
+            "Só conta conclusão de rank B ou acima. No rank A e S, a chance vale "
+            + f"{FATOR_RANK_ALTO:g}".replace(".", ",") + " vez.",
+            f"Depois de {GARANTIA} conclusões sem achado, a próxima garante um.",
+            "No rank A, 1 em {A} achados vira lendário; no rank S, 1 em {S}.".format(**UM_EM_LENDARIO),
+            "O item é um que o herói ainda não achou nem tem; poções podem repetir.",
+        ],
+        "garantia": publico(sheet)["texto"],
+    }
