@@ -276,7 +276,7 @@ Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de re
 - [ ] 8. Comparar provedores do narrador com 20 turnos fixos (+0,2).
   - [x] O comparador: `scripts/comparar_narradores.py` joga as mesmas 20 ações de O sinal do farol com cada provedor (um por vez, banco temporário, sem rota paga, dados no máximo) e mostra narrados, reserva, erros, tempos (média e p90), palavras, termos protegidos e marcos, com amostras para ler a qualidade. Como rodar em `docs/narradores-comparacao.md`; teste no modo falso em `tests/test_comparar_narradores.py` — PR #245.
   - [ ] A rodada com as chaves de verdade, no servidor (a Sasa roda; esta sessão não tem as chaves).
-- [ ] 9. Primeira tela abaixo dos 246 KB (+0,1).
+- [x] 9. Primeira tela abaixo dos 246 KB (+0,1): o `loja.js` só baixa quando a Loja abre, e a primeira tela caiu de 246,7 para 242,3 KB gzip (teto do CI em 244) — PR #246.
 - [ ] 10. `docs/marketing/` fora do git (+0,12), com o ok da Sasa antes de mexer no histórico.
 - [ ] 11. Pagamentos: roteiros do cartão no sandbox com o CSP bloqueando (passo 5) e da homologação e do piloto (passo 6), que dependem da Sasa (+0,24 e +0,12).
 
