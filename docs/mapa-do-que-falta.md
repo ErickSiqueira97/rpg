@@ -278,6 +278,8 @@ Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de re
   - [ ] A rodada com as chaves de verdade, no servidor (a Sasa roda; esta sessão não tem as chaves).
 - [x] 9. Primeira tela abaixo dos 246 KB (+0,1): o `loja.js` só baixa quando a Loja abre, e a primeira tela caiu de 246,7 para 242,3 KB gzip (teto do CI em 244) — PR #246.
 - [ ] 10. `docs/marketing/` fora do git (+0,12), com o ok da Sasa antes de mexer no histórico.
+  - [x] Os 2 vídeos (28 MB) saíram da árvore e entraram no `.gitignore`. A cópia exata (zip conferido por sha256) está nos arquivos do projeto, em `marketing/docs-marketing-videos.zip` — PR #247.
+  - [ ] Limpar o histórico (o commit `0ea9eac`, do PR #227, ainda guarda os vídeos): só com o ok da Sasa, porque reescreve o `main` e quem tem clone precisa clonar de novo.
 - [ ] 11. Pagamentos: roteiros do cartão no sandbox com o CSP bloqueando (passo 5) e da homologação e do piloto (passo 6), que dependem da Sasa (+0,24 e +0,12).
 
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
