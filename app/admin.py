@@ -1,4 +1,4 @@
-"""Painel de administração (/admin). Abas: contas, jogando agora e relatos dos jogadores.
+"""Painel de administração (/admin). Abas: contas, heróis, balanceamento, jogando agora, relatos, narrador e pagamentos.
 
 Só entra quem está em ``ADMIN_USUARIOS`` (docs/admin.md). Sem a variável, ninguém é admin.
 Toda rota ``/api/admin/*`` responde 401 sem login e 403 para quem não é admin.
@@ -44,7 +44,9 @@ def _nomes(secao) -> list[dict]:
 
 
 def ficha_admin(store: Store, character, adormecido: bool, missao: dict | None) -> dict:
-    """Ficha só para ler: o mesmo detalhamento da tela do jogo (com a mochila da cidade), resumido."""
+    """Ficha só para ler: o mesmo detalhamento da tela do jogo (com a mochila da cidade), resumido, mais o
+    que serve ao balanceamento (``app/admin_herois.extras_ficha``)."""
+    from app.admin_herois import extras_ficha
     from app.factory import _character_detail
 
     satchel = dict(character.satchel) if isinstance(character.satchel, dict) else {}
@@ -83,6 +85,7 @@ def ficha_admin(store: Store, character, adormecido: bool, missao: dict | None) 
                      "raridade": m.get("raridadeNome") or ""}
                     for m in (d.get("inventario") or {}).get("mochila") or []],
         "bau": len(satchel.get("bau") or []),
+        **extras_ficha(character, d),
     }
 
 
@@ -109,7 +112,10 @@ def instalar_rotas_admin(app: FastAPI, store: Store, settings: Settings,
     presenca = presenca if presenca is not None else Presenca()
     app.state.presenca = presenca
     c = SimpleNamespace(store=store, settings=settings, clock=clock, presenca=presenca, gateway=gateway)
+    from app.admin_herois import instalar_rotas_herois
+
     instalar_rotas_pagamentos(app, store, clock, lambda request: _exigir_admin(c, request))
+    instalar_rotas_herois(app, store, lambda request: _exigir_admin(c, request))
     _instalar(app, c)
 
 
@@ -293,8 +299,22 @@ def _rota_admin_fichas(app, c) -> None:
         missoes: dict[str, dict] = {}
         for m in store.admin_missoes_em_andamento([alvo.id]):
             missoes.setdefault(m["personagemId"], m)  # a mais recente de cada herói
-        fichas = [ficha_admin(store, c, c.id in adormecidos, missoes.get(c.id)) for c in store.list_characters(alvo.id)]
-        return JSONResponse({"usuario": alvo.username, "fichas": fichas}, headers={"Cache-Control": "no-store"})
+        linhas = store.admin_herois(ocultar_teste=False, user_id=alvo.id)
+        atividade = store.admin_atividade([linha["personagem"].id for linha in linhas])
+        fichas = [{**ficha_admin(store, linha["personagem"], linha["personagem"].id in adormecidos,
+                                 missoes.get(linha["personagem"].id)),
+                   **_atividade_ficha(linha, atividade.get(linha["personagem"].id) or {})} for linha in linhas]
+        conta = {"criadaEm": linhas[0]["contaCriadaEm"], "ultimoAcesso": linhas[0]["contaUltimoAcesso"],
+                 "segundos": linhas[0]["contaSegundos"]} if linhas else None
+        return JSONResponse({"usuario": alvo.username, "fichas": fichas, "conta": conta},
+                            headers={"Cache-Control": "no-store"})
+
+
+def _atividade_ficha(linha: dict, ativ: dict) -> dict:
+    """Quando o herói nasceu, o tempo em aventuras e o que ele já jogou (aventuras e ações)."""
+    return {"criadoEm": linha["criadoEm"], "segundos": linha["segundos"],
+            "aventuras": int(ativ.get("aventuras") or 0), "missoes": int(ativ.get("missoes") or 0),
+            "acoes": int(ativ.get("acoes") or 0), "ultimaAventura": ativ.get("ultimaAventura")}
 
 
 def _rota_admin_narrador(app, c) -> None:

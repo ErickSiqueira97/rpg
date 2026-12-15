@@ -87,7 +87,8 @@ def _rota_sair(app, c) -> None:
         if token:
             quem = store.user_by_token(token)
             if quem is not None:
-                presenca.sair(quem.id)  # sai de "jogando agora" na hora
+                segundos, sagas = presenca.sair(quem.id)  # sai de "jogando agora" na hora
+                store.somar_tempo_jogado(quem.id, segundos, sagas)
             store.revoke_token(token)
         _apagar_cookie_sessao(response)
         return {"ok": True}
@@ -110,14 +111,15 @@ def _rota_sinal_presenca(app, c) -> None:
     clock, store, presenca = c.clock, c.store, c.presenca
     @app.post("/api/presenca")
     async def sinal_presenca(request: Request):
-        # Heartbeat leve (~30 s com a aba visível): só memória; o banco recebe o último acesso
-        # no máximo a cada 5 min por conta (app/presenca.py).
+        # Heartbeat leve (~30 s com a aba visível): só memória; o banco recebe o último acesso e o
+        # tempo jogado no máximo a cada 5 min por conta (app/presenca.py).
         user = _user(request, store)
         if isinstance(user, JSONResponse):
             return user
         agora = clock()
         if presenca.sinal(user.id, agora, onde_do_cliente(await _body(request))):
             store.tocar_ultimo_acesso(user.id, agora)
+            store.somar_tempo_jogado(user.id, *presenca.colher(user.id))
         return Response(status_code=204)
 
 
