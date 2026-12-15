@@ -628,6 +628,15 @@
    "proximo": "missao-pedido-que-vira-vidro",
    "forma": "bestiario",
    "ecos": []
+  },
+  "quatro-mestres-antes-do-ocaso": {
+   "em_jogo": "O quinto mestre que ergueu as torres quer abrir a Porta do Ocaso e parar o tempo, e precisa que o protagonista junte os quatro dentes por ele.",
+   "pergunta": "O que os quatro dentes das torres abrem, e por que o Ocaso tem nome de gente?",
+   "virada": "A aprendiz que acompanha o protagonista é filha de Sabino, e os quatro dentes abrem a mesma porta que ele quer abrir.",
+   "frase": "No fim daquela tarde, a sombra de uma ampulheta gigante passa por cima do Areal das Horas, e a areia volta a subir para um lugar que você ainda não viu.",
+   "proximo": "herdeiro-da-areia-lenta",
+   "forma": "consequencia",
+   "ecos": []
   }
  },
  "rotina": {

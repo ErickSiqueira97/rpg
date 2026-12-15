@@ -419,6 +419,13 @@ _EXTRAS = {
         "descricao": "Chave de quem guarda as portas entre mundos. Abre uma porta trancada por missão, sem teste.",
         "origem": ["recompensa"], "mecanica": {"uso": "chave"},
     },
+    # Os Quatro Mestres Antes do Ocaso, Ato VI: lembrança da saga, sem regra (a regra da chave é a do porteiro).
+    "molho_quatro_torres": {
+        "nome": "Molho das Quatro Torres", "categoria": "especial", "raridade": "raro", "empilhavel": False,
+        "descricao": "Quatro dentes de chave de quatro torres, presos num aro de bronze: vento, brasa, relâmpago e pedra. "
+                     "Não abre mais porta nenhuma, mas esquenta um pouco no fim de toda tarde.",
+        "origem": ["historia"], "mecanica": {},
+    },
     "livro_caixa": {
         "nome": "Livro-Caixa", "categoria": "especial", "raridade": "epico", "empilhavel": False,
         "descricao": "As contas de alguém que devia demais. Uma vez por missão, revela o segredo de uma pessoa da cena.",

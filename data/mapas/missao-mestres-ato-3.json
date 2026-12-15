@@ -1,0 +1,46 @@
+{
+  "id": "missao-mestres-ato-3",
+  "roteiroId": "mestres-ato-3",
+  "lugar": "Torre do Relâmpago",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Porta de ferro",
+    "x": 500,
+    "y": 80,
+    "titulo": "Base da agulha"
+  },
+  "objetivos": [
+    {
+      "marco": "torreDoRelampagoAlcancada",
+      "subtitulo": "Escada das engrenagens",
+      "x": 300,
+      "y": 240,
+      "pendente": "Subir à Torre do Relâmpago"
+    },
+    {
+      "marco": "cordaDescoberta",
+      "subtitulo": "Sala das cordas",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir quem dá corda nas calhandras"
+    },
+    {
+      "marco": "calhandraSuperada",
+      "subtitulo": "Telhado dos para-raios",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pela Calhandra de Corda"
+    },
+    {
+      "marco": "destinoDeJoana",
+      "subtitulo": "Oficina de Severo",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino de Joana Pavio"
+    }
+  ]
+}

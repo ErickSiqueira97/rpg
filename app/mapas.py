@@ -39,6 +39,7 @@ MAPA_DA_SAGA = {
     "coroa-de-ferrugem": "saga-coroa-de-ferrugem",
     "fendas-do-chamado": "saga-fendas-do-chamado",
     "herdeiros-do-inverno-parado": "saga-herdeiros-do-inverno-parado",
+    "quatro-mestres-antes-do-ocaso": "saga-quatro-mestres-antes-do-ocaso",
 }
 _ESTADO_ATO = {"concluido": "concluido", "disponivel": "disponivel", "travado": "bloqueado", "em_breve": "em_breve"}
 

@@ -27,6 +27,7 @@ PALETA = {
     "rasgo": "palette of black, deep crimson and molten red, a glowing tear of light splitting the sky, sparks and smoke",
     "gume": "palette of rust red, cold iron grey and dirty snow white, smoke from forges, grey ash snow falling",
     "areal": "palette of pale gold sand, deep indigo dusk and shards of glass catching light, sand flowing uphill, heat haze",
+    "relento": "palette of pale sky blue, faded green hills and chalk white stone, wind-blown grass, a low golden sun",
     "urdume": "palette of ash grey wool, dull ivory and dried-blood red thread, pale moonlight, loose fibers drifting in the wind",
 }
 
@@ -373,6 +374,27 @@ PROMPTS: dict[str, str] = {
     "grupo-fiandeira-2": _p(
         "a sunken underground city of hanging wool cages, a loom glowing in the middle, a hall of loose threads",
         "A king made of unraveled thread rises from his hall, loose threads lashing out, while a weaver works the loom among the cages.", "urdume", "sword drawn"),
+    "quatro-mestres-antes-do-ocaso": _p(
+        "four slender towers on four horizons, wind hills, chimney smoke, a lightning spire and glass dunes, all under one huge low red sun",
+        "A lone bronze door stands in the sand in the middle distance, and the sun is about to set behind it.", "areal"),
+    "quatro-mestres-antes-do-ocaso:1": _p(
+        "a slender chalk-white tower on green hills, ringed by weathervanes spinning without wind, a terrace near the top",
+        "An empty suit of armor holding a different weapon on each step guards the spiral stair, and an old woman with a staff waits on the terrace.", "relento"),
+    "quatro-mestres-antes-do-ocaso:2": _p(
+        "a black brick tower rising out of a city of chimneys, a hot forge glowing at the top",
+        "A serpent made of soot and smoke coils around the tower, and a burly smith in a scorched apron watches from the top.", "cinzario", "sword drawn"),
+    "quatro-mestres-antes-do-ocaso:3": _p(
+        "an iron needle tower covered in lightning rods above a city of giant gears, a bolt striking its tip",
+        "A brass clockwork lark the size of a man dives from the rope room, and a nearly blind old man listens at the door.", "metronomo", "sword drawn"),
+    "quatro-mestres-antes-do-ocaso:4": _p(
+        "a sandstone tower among dunes of glass, sand flowing uphill around it, a garden of stone statues at its feet",
+        "A giant of melted glass sand rises from a dune, and a broad woman with a mace on her shoulder guards the door.", "areal", "sword drawn"),
+    "quatro-mestres-antes-do-ocaso:5": _p(
+        "a stone lookout terrace with a bell at the edge of a deep sand valley, a lone bronze door standing in the sand far below",
+        "A shadow as big as a valley walks ahead of the setting sun toward the lookout, and a bell ringer pulls the rope.", "areal"),
+    "quatro-mestres-antes-do-ocaso:6": _p(
+        "a lone bronze door standing in the sand, a red sky and a setting sun visible through its open frame",
+        "A tall swordsman in a long dusk-colored coat waits before the door as the air around him freezes in place.", "areal", "sword drawn"),
     "missao-casa-das-criancas-de-ferro": _p(
         "a stone orphanage beside a forge town in a cold iron mountain range at dusk, an iron gate at the back of the yard",
         "Children in aprons sing around a long soup table while a giant made of hollow iron molds, voices glowing inside its chest, waits behind the iron gate.", "gume"),

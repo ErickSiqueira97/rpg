@@ -1,0 +1,46 @@
+{
+  "id": "missao-mestres-ato-5",
+  "roteiroId": "mestres-ato-5",
+  "lugar": "Mirante da Vigília",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Trilha do mirante",
+    "x": 500,
+    "y": 80,
+    "titulo": "Fundo do Areal"
+  },
+  "objetivos": [
+    {
+      "marco": "miranteAlcancado",
+      "subtitulo": "Terraço de pedra",
+      "x": 300,
+      "y": 240,
+      "pendente": "Chegar ao Mirante da Vigília"
+    },
+    {
+      "marco": "ocasoConfirmado",
+      "subtitulo": "Torre do sino",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir se o Ocaso é verdade"
+    },
+    {
+      "marco": "penumbraSuperada",
+      "subtitulo": "Escadas do mirante",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pela Penumbra Andante"
+    },
+    {
+      "marco": "destinoDaVigilia",
+      "subtitulo": "Beira do mirante",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino da Vigília"
+    }
+  ]
+}

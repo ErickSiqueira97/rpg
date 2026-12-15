@@ -1657,6 +1657,70 @@
    "lore": "O primeiro de todos os Desfiados, cujo fio só a última fiandeira saberia tecer de volta.",
    "pergunta": "Como ele perdeu o próprio fio?",
    "pista": "Reina na cidade afundada em A Fiandeira Atrás das Linhas, no Urdume."
+  },
+  "sentinela_de_torre": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "trovao"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore": "Armadura sem dono que guarda a escada de cada torre e troca de arma a cada andar.",
+   "pergunta": "Quem ergueu as quatro torres no mesmo dia?",
+   "pista": "Guarda a escada da Torre do Vento, nas colinas do Relento, e muda de arma a cada andar."
+  },
+  "serpente_de_fuligem": {
+   "tipo": "elemental",
+   "vulnerabilidades": [
+    "frio"
+   ],
+   "imunidades": [
+    "fogo"
+   ],
+   "lore": "Fumaça das chaminés que lembra a forma de um bicho que morreu queimado e enrola o que encontra.",
+   "pergunta": "O que a Serpente de Fuligem procura nas chaminés?",
+   "pista": "Sobe das chaminés do Cinzário e enrola a Torre da Brasa."
+  },
+  "calhandra_de_corda": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "acido"
+   ],
+   "imunidades": [],
+   "lore": "Pássaro de latão de corda que canta a hora certa e mergulha em quem chega atrasado.",
+   "pergunta": "Quem dá corda nas calhandras desde que o mestre do relâmpago ficou cego?",
+   "pista": "Mora na sala das cordas da Torre do Relâmpago, no alto das engrenagens do Metrônomo."
+  },
+  "colosso_areia_vidrada": {
+   "tipo": "elemental",
+   "vulnerabilidades": [
+    "trovao"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore": "Gigante de areia derretida que se levanta das dunas de vidro e guarda a escada da Torre da Pedra.",
+   "pergunta": "Por que o Colosso de Areia Vidrada obedece à palavra da mestra da pedra?",
+   "pista": "Dorme numa duna de vidro ao pé da Torre da Pedra, no Areal das Horas."
+  },
+  "penumbra_andante": {
+   "tipo": "aberracao",
+   "vulnerabilidades": [],
+   "imunidades": [
+    "psiquico"
+   ],
+   "lore": "Uma sombra do tamanho de um vale que anda adiante do sol no dia do Ocaso e apaga o que toca.",
+   "pergunta": "Se o Ocaso é só um pôr do sol, por que ele tem uma sombra que anda na frente?",
+   "pista": "Sobe da Porta do Ocaso, no fundo do Areal das Horas, quando o sol dos quatro mundos baixa."
+  },
+  "sabino_ocaso": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [],
+   "imunidades": [],
+   "lore": "O quinto mestre, o mais jovem dos que ergueram as torres, que fez as contas e perdeu a fé no plano dos outros.",
+   "pergunta": "Que conta Sabino fez para achar que parar o tempo era melhor do que o escuro?",
+   "pista": "Espera diante da Porta do Ocaso, no fundo do Areal das Horas, de espada longa na mão."
   }
  },
  "rotina": {

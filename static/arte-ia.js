@@ -439,6 +439,7 @@ window.rpgArteIA = {
   "chapeu_giz": "cabeca/chapeu-giz",
   "chapeu_palco": "cabeca/chapeu-palco",
   "chave_porteiro": "especiais/chave-porteiro",
+  "molho_quatro_torres": "especiais/chave-porteiro",
   "chaveiro_limiar": "acessorios/chaveiro-limiar",
   "colete_engenho": "armaduras/colete-engenho",
   "contas_serenas": "acessorios/contas-serenas",
