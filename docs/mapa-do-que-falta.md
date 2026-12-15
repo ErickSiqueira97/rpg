@@ -7,13 +7,13 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 ## O que já existe (não recriar, não duplicar)
 
 - **278 obras** em `docs/referencias/obras.json` (122 animes, 78 filmes, 71 jogos, 7 séries de livros), mais 25 obras de curadoria citadas nos arcos. Triagem no `mapeamento.json`: 98 já têm arco, 102 rendem arco, 29 duplicatas, 70 só tropo e 4 fora (aposta, cassino ou só monetização).
-- **75 arcos** em `docs/referencias/arcos-*.json` (38 de anime, 19 de livros/filmes, 18 de jogos). Pela leitura dos comentários dos roteiros: **63 viraram conteúdo jogável**, 2 foram usados só em parte (um item, uma fonte, um nome), 9 nunca foram usados e 1 é ideia de sistema. O status de cada um está no `docs/referencias/mapeamento.json`.
+- **75 arcos** em `docs/referencias/arcos-*.json` (38 de anime, 19 de livros/filmes, 18 de jogos). Pela leitura dos comentários dos roteiros: **65 viraram conteúdo jogável**, 2 foram usados só em parte (um item, uma fonte, um nome), 7 nunca foram usados e 1 é ideia de sistema. O status de cada um está no `docs/referencias/mapeamento.json`.
 - **Mapeamento das referências** (`docs/referencias/mapeamento.json`, Fase 1): os 75 arcos, as obras triadas, 15 peças planejadas com universo, personagens, itens e criaturas, e a distribuição por rank "hoje x alvo". O motor não lê esse arquivo.
-- **10 sagas** de 6 atos: A Cicatriz do Multiverso, A Colmeia de Bronze, A Cidade Sem Retrato, O Cerco de Urdume, A Coroa de Ferrugem, O Herdeiro da Areia Lenta, As Seis Eras de Véspera, O Avesso da Costura, As Fendas do Chamado (PR #132) e Os Herdeiros do Inverno Parado (PR #136).
+- **11 sagas** de 6 atos: A Cicatriz do Multiverso, A Colmeia de Bronze, A Cidade Sem Retrato, O Cerco de Urdume, A Coroa de Ferrugem, O Herdeiro da Areia Lenta, As Seis Eras de Véspera, O Avesso da Costura, As Fendas do Chamado (PR #132), Os Herdeiros do Inverno Parado (PR #136) e, no plano de 15/12, Os Quatro Mestres Antes do Ocaso (PR #NNN).
 - **20 campanhas em grupo** (44 noites): O naufrágio do Corvo-Marinho, A Grande Contenção, O Leilão da Casa Ponteiro, A Caçada do Cervo de Vidro, O Cerco do Bastião Cinzento, O Resgate da Ré, A Escadaria das Doze Horas, A Caravana do Sono Lento, A Feira que Virou Pedra, A Serpe Debaixo da Prata, O Viveiro que Apagou o Vale, As Seis Lentes do Rasgo, As Provas dos Novatos (PR #133), O Festival das Academias (PR #137) e, no plano de 15/12, A Torre das Cartas Vivas, A Semente que Cobra, Os Salões do Avesso de Alguém, As Horas Vazias do Areal, A Rachadura na Bigorna de Mundos e A Fiandeira Atrás das Linhas.
 - **22 missões solo** (as 2 iniciais, 3 da Fase C6, 3 travessias, 5 da Fase C10 e 9 dos ranks A e S do plano de 15/12) e **14 contratos da Guilda**.
 - **120 contratos de rotina** (4 modelos × 5 lugares × 6 ranks) e a Prova da Guilda.
-- **Bestiário com 180 entradas**: 160 criaturas montadas a partir dos roteiros (eram 32 no PR #78) e 20 espécies comuns da rotina (PR #130).
+- **Bestiário com 186 entradas**: 166 criaturas montadas a partir dos roteiros (eram 32 no PR #78) e 20 espécies comuns da rotina (PR #130).
 - **Poderes no motor:** 14 fontes de poder, 17 habilidades, as técnicas e magias dos círculos 0 a 5, os 12 itens arquetípicos e as armas do SRD 5.2 com maestria (`docs/poderes.md`).
 - **Criação livre completa** (PRs #52–#55): poderes editáveis, arma inicial por classe, arquétipos Olhos do Limiar e Quebra-Encanto, anti-magia no motor, tela de celular corrigida.
 - **Combate polido** (PR #50): ação, bônus, reação, cobertura, concentração e Inspiração Heroica.
@@ -27,7 +27,7 @@ Alvo proporcional aos níveis que cada rank cobre (E 1–2, D 3–4, C 5–7, B 
 
 | Tipo | E | D | C | B | A | S | S+ |
 |---|---|---|---|---|---|---|---|
-| Saga | 3 / 3 | 1 / 1 | 2 / 2 | 1 / 2 | 2 / 4 | 1 / 3 | 0 / 1 |
+| Saga | 3 / 3 | 1 / 1 | 2 / 2 | 2 / 2 | 2 / 4 | 1 / 3 | 0 / 1 |
 | Campanha em grupo | 2 / 2 | 3 / 3 | 3 / 3 | 3 / 3 | 5 / 5 | 4 / 4 | 0 / 1 |
 | Missão solo | 3 / 3 | 2 / 2 | 3 / 3 | 3 / 3 | 7 / 7 | 4 / 4 | 0 / 2 |
 | Contrato da Guilda | 2 / 2 | 2 / 2 | 2 / 3 | 4 / 4 | 3 / 6 | 1 / 4 | 0 / 2 |
@@ -256,7 +256,8 @@ Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de re
 - [ ] 1. Conteúdo dos ranks A e S (+0,8): fechar o alvo com 6 missões solo A, 3 solo S, 5 sagas e 6 campanhas em grupo, no formato e no balanceamento das que já existem, com teste de jornada para cada uma. Item grande, entregue em partes:
   - [x] 9 missões solo (6 no rank A, níveis 11 a 16; 3 no rank S, níveis 18 a 20), em `app/missoes_topo.py`, cada uma com mapa, criatura no bestiário, gancho, prompt de pintura (pinturas pendentes) e jornada de ponta a ponta pela API em `tests/test_missoes_topo.py` — PR #230.
   - [x] 6 campanhas em grupo (1 no B, 3 no A e 2 no S), em `app/grupo_topo.py`: as 5 peças planejadas do mapeamento (A Torre das Cartas Vivas, A Semente que Cobra, Os Salões do Avesso de Alguém, As Horas Vazias do Areal e A Rachadura na Bigorna de Mundos) e A Fiandeira Atrás das Linhas, nova; 23 criaturas no bestiário, item de história, gancho, prompts de pintura (pinturas pendentes) e a campanha inteira com 6 heróis em `tests/test_grupo_topo.py` — PR #233.
-  - [ ] 5 sagas (B, 2 no A e 2 no S).
+  - [ ] 5 sagas (B, 2 no A e 2 no S), uma por PR:
+    - [x] Saga B "Os Quatro Mestres Antes do Ocaso" (A36 + J01), em `app/saga_mestres.py`: 6 atos do nível 8 ao 11, uma torre em cada mundo (Relento, Cinzário, Metrônomo e Areal das Horas), 6 criaturas no bestiário, um golpe de cada mestre e o Molho das Quatro Torres (só por história), gancho, prompts de pintura (pinturas pendentes) e jornada de ponta a ponta em `tests/test_saga_mestres.py` — PR #NNN.
 - [ ] 2. Fontes no próprio servidor (+0,3), depois do ok da Sasa nas licenças OFL.
 - [ ] 3. Dividir `narrator._turno` (complexidade 93) em etapas (+0,3).
 - [ ] 4. Dividir `app/llm.py` e `app/grupo.py` em módulos menores, com as importações antigas funcionando (+0,3).
@@ -304,7 +305,7 @@ Fase C10 (contínua, um arco por PR; cada um mistura pelo menos duas fontes):
 Peças planejadas no mapeamento (Fase 4 do plano de 10/12; nomes de trabalho, nossos e sem litoral):
 - [x] Saga D "As Fendas do Chamado" (A27 + J04), para o Ascendente Solitário: 6 atos do nível 3 ao 6 no Relento de Véspera, 6 criaturas no bestiário, as Vestes do Chamado (só por história) e o gancho para "O ninho raso do Avesso", em `app/saga_fendas.py`. Faltam as 7 pinturas (capa e atos), assunto separado — PR #132.
 - [x] Saga C "Os Herdeiros do Inverno Parado" (L03 + L05): 6 atos do nível 5 ao 8 nas montanhas do Gume e no Vale Parado, 6 criaturas no bestiário, o Avental da Têmpera e a Lasca da Brasa que Não Esfria (só por história) e o gancho para "A Coroa de Ferrugem", em `app/saga_herdeiros.py`. Faltam as 7 pinturas (capa e atos), assunto separado — PR #136.
-- [ ] Saga B "Os Quatro Mestres Antes do Ocaso" (A36 + J01).
+- [x] Saga B "Os Quatro Mestres Antes do Ocaso" (A36 + J01), em `app/saga_mestres.py` — PR #NNN.
 - [ ] Saga A "A Companhia que Bebe a Terra" (J02 + J15).
 - [ ] Saga A "O Dia em que Véspera Caiu" (A09 + L09).
 - [ ] Saga S+ "A Descida das Sete Cobranças" (A26 + L00), só com a Ascensão.

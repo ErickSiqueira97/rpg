@@ -100,7 +100,7 @@
     "E": 3,
     "D": 1,
     "C": 2,
-    "B": 1,
+    "B": 2,
     "A": 2,
     "S": 1,
     "S+": 0
@@ -176,7 +176,7 @@
     "E": 0,
     "D": 0,
     "C": 0,
-    "B": 1,
+    "B": 0,
     "A": 2,
     "S": 0,
     "S+": 1
@@ -1053,16 +1053,18 @@
    "formato_json": "saga",
    "gancho_trabalho": "Antes do Eclipse do Relento",
    "gancho_trabalho_tem_litoral": false,
-   "status": "sem_uso",
-   "usado_em": [],
+   "status": "jogavel",
+   "usado_em": [
+    "quatro-mestres-antes-do-ocaso"
+   ],
    "uso_parcial": null,
-   "planejado_em": "plan-saga-quatro-mestres",
+   "planejado_em": null,
    "tipo": "saga",
    "rank": "B",
    "par": [
     "J01"
    ],
-   "motivo": "Quatro mestres em quatro mundos antes de um prazo: treino e progressão por atos."
+   "motivo": "Já virou Os Quatro Mestres Antes do Ocaso: quatro mestres em quatro torres antes do prazo, e cada dente abre a torre seguinte."
   },
   {
    "id": "A37",
@@ -1541,16 +1543,18 @@
    "formato_json": "saga",
    "gancho_trabalho": "As Cinco Torres de Maré",
    "gancho_trabalho_tem_litoral": true,
-   "status": "sem_uso",
-   "usado_em": [],
+   "status": "jogavel",
+   "usado_em": [
+    "quatro-mestres-antes-do-ocaso"
+   ],
    "uso_parcial": null,
-   "planejado_em": "plan-saga-quatro-mestres",
+   "planejado_em": null,
    "tipo": "saga",
    "rank": "B",
    "par": [
     "A36"
    ],
-   "motivo": "Cada torre dá a ferramenta que abre a próxima: progressão por atos sem regra nova."
+   "motivo": "Já virou Os Quatro Mestres Antes do Ocaso: quatro mestres em quatro torres antes do prazo, e cada dente abre a torre seguinte."
   },
   {
    "id": "J02",
@@ -2915,33 +2919,24 @@
    }
   },
   {
-   "id": "plan-saga-quatro-mestres",
+   "id": "quatro-mestres-antes-do-ocaso",
    "tipo": "saga",
+   "nome": "Os Quatro Mestres Antes do Ocaso",
    "rank": "B",
-   "niveis": [
-    8,
-    11
-   ],
-   "atos_ou_noites": 6,
-   "nome_trabalho": "Os Quatro Mestres Antes do Ocaso",
-   "mundo": "Relento, Cinzário, Metrônomo e Areal das Horas",
-   "resumo": "O herói precisa aprender com quatro mestres em quatro mundos antes do Ocaso, e cada torre vencida entrega a ferramenta que abre a próxima.",
-   "status": "planejado",
-   "registro": null,
+   "rank_no_codigo": "B",
+   "registro": "SAGAS",
+   "status": "jogavel",
    "arcos": [
     "A36",
     "J01"
    ],
-   "obras_par": [],
    "universo": "uni-saga-quatro-mestres",
-   "pr": null,
-   "roteiro_id": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
-    "virada": "",
-    "proximo": "",
-    "forma": ""
+    "em_jogo": "O quinto mestre que ergueu as torres quer abrir a Porta do Ocaso e parar o tempo, e precisa que o protagonista junte os quatro dentes por ele.",
+    "pergunta": "O que os quatro dentes das torres abrem, e por que o Ocaso tem nome de gente?",
+    "virada": "A aprendiz que acompanha o protagonista é filha de Sabino, e os quatro dentes abrem a mesma porta que ele quer abrir.",
+    "proximo": "herdeiro-da-areia-lenta",
+    "forma": "consequencia"
    }
   },
   {
@@ -3704,7 +3699,7 @@
     "J01"
    ],
    "mundo": "Relento, Cinzário, Metrônomo e Areal das Horas",
-   "status": "planejado",
+   "status": "jogavel",
    "personagens": [
     {
      "id": "npc-celina-ventania",
@@ -3718,7 +3713,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-saga-quatro-mestres"
+      "quatro-mestres-antes-do-ocaso"
      ]
     },
     {
@@ -3733,7 +3728,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-saga-quatro-mestres"
+      "quatro-mestres-antes-do-ocaso"
      ]
     },
     {
@@ -3748,7 +3743,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-saga-quatro-mestres"
+      "quatro-mestres-antes-do-ocaso"
      ]
     },
     {
@@ -3763,7 +3758,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-saga-quatro-mestres"
+      "quatro-mestres-antes-do-ocaso"
      ]
     },
     {
@@ -3778,7 +3773,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-saga-quatro-mestres"
+      "quatro-mestres-antes-do-ocaso"
      ]
     }
    ],
@@ -3798,7 +3793,8 @@
     "cri-sentinela-de-torre",
     "cri-serpente-de-fuligem",
     "cri-calhandra-de-corda",
-    "cri-penumbra-andante"
+    "cri-penumbra-andante",
+    "cri-colosso-de-areia-vidrada"
    ]
   },
   {
@@ -5173,15 +5169,14 @@
     "trovao"
    ],
    "imunidades": [
-    "veneno",
-    "psiquico"
+    "veneno"
    ],
    "lore_curta": "Guarda a escada de cada torre e muda de arma a cada andar.",
    "pergunta": "Quem ergueu as quatro torres no mesmo dia?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-saga-quatro-mestres"
+    "quatro-mestres-antes-do-ocaso"
    ],
    "universo": "uni-saga-quatro-mestres"
   },
@@ -5203,9 +5198,9 @@
    "lore_curta": "Fumaça que lembra a forma de um bicho que morreu queimado.",
    "pergunta": "O que ela procura nas chaminés?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-saga-quatro-mestres"
+    "quatro-mestres-antes-do-ocaso"
    ],
    "universo": "uni-saga-quatro-mestres"
   },
@@ -5221,15 +5216,41 @@
     "eletrico"
    ],
    "vulnerabilidades": [
-    "contundente"
+    "acido"
    ],
    "imunidades": [],
    "lore_curta": "Pássaro de corda que canta a hora certa e ataca quem chega atrasado.",
    "pergunta": "Quem dá corda nas calhandras desde que o relojoeiro sumiu?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-saga-quatro-mestres"
+    "quatro-mestres-antes-do-ocaso"
+   ],
+   "universo": "uni-saga-quatro-mestres"
+  },
+  {
+   "id": "cri-colosso-de-areia-vidrada",
+   "nome": "Colosso de Areia Vidrada",
+   "tipo": "elemental",
+   "mundo": "Areal das Horas",
+   "rank": "B",
+   "nivel": 10,
+   "chefe": false,
+   "resistencias": [
+    "perfurante"
+   ],
+   "vulnerabilidades": [
+    "trovao"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore_curta": "Gigante de areia derretida que guarda a escada da Torre da Pedra.",
+   "pergunta": "Por que ele obedece à palavra da mestra da pedra?",
+   "pode_virar_sombra": true,
+   "status": "jogavel",
+   "aparece_em": [
+    "quatro-mestres-antes-do-ocaso"
    ],
    "universo": "uni-saga-quatro-mestres"
   },
@@ -5239,7 +5260,7 @@
    "tipo": "aberracao",
    "mundo": "Areal das Horas",
    "rank": "B",
-   "nivel": 11,
+   "nivel": 10,
    "chefe": true,
    "resistencias": [
     "radiante",
@@ -5252,9 +5273,9 @@
    "lore_curta": "Uma sombra do tamanho de um vale que anda adiante do Ocaso.",
    "pergunta": "Se o Ocaso é um evento, por que ele tem um arauto?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-saga-quatro-mestres"
+    "quatro-mestres-antes-do-ocaso"
    ],
    "universo": "uni-saga-quatro-mestres"
   },
@@ -9954,7 +9975,7 @@
    "nota": "Citada nos arcos, mas fora do obras.json (entrou pela curadoria)."
   }
  ],
- "bestiario_hoje": 180,
+ "bestiario_hoje": 186,
  "arquetipos": [
   {
    "categoria": "sistemas_de_poder",

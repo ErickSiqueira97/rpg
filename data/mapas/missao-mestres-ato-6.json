@@ -1,0 +1,46 @@
+{
+  "id": "missao-mestres-ato-6",
+  "roteiroId": "mestres-ato-6",
+  "lugar": "Porta do Ocaso",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Areia vermelha",
+    "x": 500,
+    "y": 80,
+    "titulo": "Entre as duas dunas"
+  },
+  "objetivos": [
+    {
+      "marco": "portaAlcancada",
+      "subtitulo": "Diante da porta",
+      "x": 300,
+      "y": 240,
+      "pendente": "Chegar à Porta do Ocaso"
+    },
+    {
+      "marco": "contaDeSabino",
+      "subtitulo": "Sombra da porta",
+      "x": 680,
+      "y": 340,
+      "pendente": "Ouvir a conta de Sabino"
+    },
+    {
+      "marco": "sabinoSuperado",
+      "subtitulo": "Areia parada",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar por Sabino Ocaso"
+    },
+    {
+      "marco": "destinoDoOcaso",
+      "subtitulo": "Limiar da porta",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino do Ocaso"
+    }
+  ]
+}

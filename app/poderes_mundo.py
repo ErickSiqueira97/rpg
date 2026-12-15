@@ -174,6 +174,12 @@ RECOMPENSAS_PODER = {
     "herdeiros-ato-4": {"poderes": [], "itens": ["as luvas da têmpera"]},
     "herdeiros-ato-5": {"poderes": [], "itens": ["as botas da têmpera"]},
     "herdeiros-ato-6": {"poderes": [], "itens": ["o avental da têmpera", "a Lasca da Brasa que Não Esfria"]},
+    # Saga 11: Os Quatro Mestres Antes do Ocaso (cada mestre ensina o golpe dele; o molho das quatro torres no fim)
+    "mestres-ato-1": {"poderes": ["esquiva_instinto"], "itens": []},
+    "mestres-ato-2": {"poderes": ["golpe_carregado"], "itens": []},
+    "mestres-ato-3": {"poderes": ["mira_paciente"], "itens": []},
+    "mestres-ato-4": {"poderes": ["contra_ataque"], "itens": []},
+    "mestres-ato-6": {"poderes": [], "itens": ["Molho das Quatro Torres"]},
     # Saga 5: A Coroa de Ferrugem (o Arnês do Fio Rubro, peça a peça)
     "ferrugem-ato-3": {"poderes": [], "itens": ["o elmo do fio rubro"]},
     "ferrugem-ato-4": {"poderes": [], "itens": ["as braçadeiras do fio rubro"]},

@@ -64,7 +64,7 @@ def test_ilustracao_pintada_entra_so_quando_existe_e_nunca_em_ato_fechado():
 # Pendência explícita: estas sagas entraram antes das pinturas (cota do gerador de imagens).
 # Quando as 7 imagens de uma delas chegarem em static/art/banners/, tire o id daqui;
 # o teste logo abaixo falha para lembrar.
-PINTURAS_PENDENTES = {"fendas-do-chamado", "herdeiros-do-inverno-parado"}
+PINTURAS_PENDENTES = {"fendas-do-chamado", "herdeiros-do-inverno-parado", "quatro-mestres-antes-do-ocaso"}
 
 
 def test_toda_saga_tem_ilustracao_pintada_na_capa_e_em_cada_ato():

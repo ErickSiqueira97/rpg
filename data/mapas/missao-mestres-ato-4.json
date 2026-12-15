@@ -1,0 +1,46 @@
+{
+  "id": "missao-mestres-ato-4",
+  "roteiroId": "mestres-ato-4",
+  "lugar": "Torre da Pedra",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Porta de arenito",
+    "x": 500,
+    "y": 80,
+    "titulo": "Dunas de vidro"
+  },
+  "objetivos": [
+    {
+      "marco": "torreDaPedraAlcancada",
+      "subtitulo": "Areia que sobe",
+      "x": 300,
+      "y": 240,
+      "pendente": "Chegar à Torre da Pedra"
+    },
+    {
+      "marco": "portaDescoberta",
+      "subtitulo": "Jardim de pedra",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir o que os quatro dentes abrem"
+    },
+    {
+      "marco": "colossoSuperado",
+      "subtitulo": "Duna de vidro",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pelo Colosso de Areia Vidrada"
+    },
+    {
+      "marco": "destinoDoMolho",
+      "subtitulo": "Sala da ampulheta",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino do molho das quatro torres"
+    }
+  ]
+}
