@@ -187,6 +187,8 @@ Trocar a conta (CPF agora, MEI depois) é só trocar as credenciais nas variáve
   CVV 123, validade 11/30, CPF 12345678909). O **nome do titular** decide o resultado: `APRO` aprova, `OTHE` recusa e
   `CONT` deixa pendente.
 
+Roteiro passo a passo do cartão de teste, do pagamento real pequeno e do piloto: `docs/pagamentos-roteiros.md`.
+
 ## Testes
 
 `tests/test_pagamentos_cartao.py` simula o cartão: aprovado na hora, recusado com e sem ordem, em análise, dados inválidos, conta nova e o token fora do banco.

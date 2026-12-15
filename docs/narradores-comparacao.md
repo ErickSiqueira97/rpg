@@ -17,6 +17,36 @@ No servidor ou numa máquina com o `.env` de produção (as chaves dos provedore
   turnos (`--pausa`). Com 4 provedores, a rodada leva uns 10 minutos.
 - `--falso` roda sem rede, com o narrador falso, só para conferir o script (é o que o teste faz).
 
+## Rodar só com as chaves no ambiente (sem o `.env` do servidor)
+
+O script lê as chaves das variáveis de ambiente; as que você exporta valem mais que as do `.env`. Não precisa de
+`RPG_SEMENTE_SEGREDO`: a rodada usa um segredo descartável (banco temporário e dados no máximo). Defina só as
+chaves dos provedores que quer comparar:
+
+| Provedor | Variável |
+|---|---|
+| gemini | `GEMINI_API_KEY` |
+| groq | `GROQ_API_KEY` |
+| openrouter | `OPENROUTER_API_KEY` |
+| cloudflare | `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID` |
+| zai | `ZAI_API_KEY` |
+| huggingface | `HF_TOKEN` (só com crédito; cada turno custa) |
+
+No Windows (PowerShell), na pasta do repositório, com as dependências instaladas (`pip install -r requirements.txt`):
+
+    $env:GEMINI_API_KEY="..."; $env:GROQ_API_KEY="..."; $env:OPENROUTER_API_KEY="..."
+    $env:CLOUDFLARE_API_TOKEN="..."; $env:CLOUDFLARE_ACCOUNT_ID="..."
+    python scripts/comparar_narradores.py --provedores gemini,groq,openrouter,cloudflare --saida docs/narradores-comparacao-resultado.md --json turnos.json
+
+No Linux ou no terminal do Easypanel:
+
+    GEMINI_API_KEY=... GROQ_API_KEY=... OPENROUTER_API_KEY=... CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=... \
+      python scripts/comparar_narradores.py --provedores gemini,groq,openrouter,cloudflare \
+      --saida docs/narradores-comparacao-resultado.md --json /tmp/turnos.json
+
+Tire da lista de `--provedores` quem você não tiver chave. Com 4 provedores leva uns 10 minutos; o relatório sai
+na tela e em `docs/narradores-comparacao-resultado.md`, sem nenhuma chave nele.
+
 ## O que o relatório mostra
 
 Uma linha por provedor:

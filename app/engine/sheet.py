@@ -50,7 +50,7 @@ CLASSES: dict[str, Any] = {
     "desperto": {"dv": 6, "salv": ["vigor", "essencia"], "reserva": "plena_nivel", "atributo": "essencia", "pericias": ["arcano", "intuicao"], "ataques": (1,)},
     "invocador": {"dv": 8, "salv": ["intelecto", "percepcao"], "reserva": "plena", "atributo": "percepcao", "pericias": ["natureza", "percepcao"], "ataques": (1,)},
     "devoto": {"dv": 8, "salv": ["percepcao", "essencia"], "reserva": "plena", "atributo": "percepcao", "pericias": ["intuicao", "crencas"], "ataques": (1,)},
-    "idolo": {"dv": 8, "salv": ["agilidade", "essencia"], "reserva": "plena", "atributo": "essencia", "pericias": ["persuasao", "atuacao"], "ataques": (1,)},
+    "idolo": {"dv": 6, "salv": ["agilidade", "essencia"], "reserva": "plena", "atributo": "essencia", "pericias": ["persuasao", "atuacao"], "ataques": (1,)},
     "cozinheiro_de_batalha": {"dv": 8, "salv": ["vigor", "percepcao"], "reserva": "marcial", "atributo": "percepcao", "pericias": ["sobrevivencia", "medicina"], "ataques": (1, 5)},
     "artifice": {"dv": 8, "salv": ["vigor", "intelecto"], "reserva": "meia", "atributo": "intelecto", "pericias": ["investigacao", "arcano"], "ataques": (1, 5)},
 }

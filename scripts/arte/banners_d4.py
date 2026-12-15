@@ -380,6 +380,31 @@ PROMPTS: dict[str, str] = {
     "grupo-fiandeira-2": _p(
         "a sunken underground city of hanging wool cages, a loom glowing in the middle, a hall of loose threads",
         "A king made of unraveled thread rises from his hall, loose threads lashing out, while a weaver works the loom among the cages.", "urdume", "sword drawn"),
+    # Plano de 15/12, segunda rodada, item 2: as duas campanhas das Referências F4 que não tinham prompt.
+    "grupo-provas-dos-novatos": _p(
+        "a guild training yard of packed earth at dusk below the lighthouse town, banners on poles, a wooden judges' platform",
+        "A stern examiner in a long grey coat holding a ledger watches a small group of young recruits, and in the shadow "
+        "of an archway a hooded man offers a glinting brass rank stamp to one of them.", "vespera"),
+    "grupo-provas-1": _p(
+        "a guild training yard at dusk with four marked stations: an empty map room, a fox-filled grove, straw training dummies and a tournament ring",
+        "Armed straw dummies lurch to life in the yard while sly foxes dart between them, and a hooded former examiner with a "
+        "dagger waits in the tournament ring under hanging lanterns.", "vespera", "short blade drawn"),
+    "grupo-provas-2": _p(
+        "a moonlit country road through windswept hills, a field of thistles, an old windmill and a worn stone bridge over a river",
+        "A huge scaled serpent coils around the old bridge, demanding a toll, while hooded pursuers close in along the road "
+        "and fresh boot prints lead onto the bridge.", "relento"),
+    "grupo-festival-das-academias": _p(
+        "a festival square on windswept hills crowded with tall wooden stands and the colorful banners of many academies",
+        "Young students in different uniforms gather below a grand stand where a white-haired headmistress reads the rules, "
+        "and a pale-masked judge watches from the edge of the crowd.", "relento"),
+    "grupo-festival-1": _p(
+        "a festival of trials across rooftops, a cluttered alchemy laboratory and a training arena on windswept hills",
+        "A massive rebellious training construct of wood and iron breaks its chains in the arena, swinging its fists, "
+        "while students race across the rooftops behind it.", "relento", "sword drawn"),
+    "grupo-festival-2": _p(
+        "a festival arena at night with emptied stands, corridors of iron cages and torn banners",
+        "A stitched beast made of three creatures bursts from an open cage, roaring, and judges in white masks reveal "
+        "themselves as renegades with drawn blades.", "relento", "sword drawn"),
     "quatro-mestres-antes-do-ocaso": _p(
         "four slender towers on four horizons, wind hills, chimney smoke, a lightning spire and glass dunes, all under one huge low red sun",
         "A lone bronze door stands in the sand in the middle distance, and the sun is about to set behind it.", "areal"),

@@ -50,9 +50,9 @@ def test_critico_pega_o_menor_e_nunca_passa_do_piso():
 
 
 def test_motor_soma_ca_e_respeita_o_teto():
-    dez = {"classeId": "cacador", "nivel": 10}
-    onze = {"classeId": "cacador", "nivel": 11}
-    assert armor_class(ATTRS, onze) == armor_class(ATTRS, dez) + 1
+    dez = {"classeId": "grimorista", "nivel": 13}
+    onze = {"classeId": "grimorista", "nivel": 14}
+    assert armor_class(ATTRS, onze) == armor_class(ATTRS, dez) + 2  # Escudo de Runas +2 desde o plano de 15/12
     vinte = {"classeId": "sentinela", "nivel": 20}
     assert armor_class(ATTRS, vinte) <= armor_class_cap(20)
 

@@ -25,6 +25,7 @@ import argparse
 import asyncio
 import dataclasses
 import json
+import secrets
 import statistics
 import sys
 import tempfile
@@ -97,9 +98,13 @@ def entradas_do_pool(settings: Settings) -> list[str]:
 
 
 def ajustes_da_rodada(settings: Settings, entrada: str, pasta: str, falso: bool) -> Settings:
-    """Só a entrada pedida no pool, sem rota paga, banco temporário e cota folgada (a rodada é de 21 turnos)."""
+    """Só a entrada pedida no pool, sem rota paga, banco temporário e cota folgada (a rodada é de 21 turnos).
+
+    Sem RPG_SEMENTE_SEGREDO (rodando só com as chaves exportadas, fora do servidor), o servidor recusaria subir;
+    como o banco é temporário e os dados saem no máximo, a rodada usa um segredo descartável."""
     return dataclasses.replace(
         settings, database_path=str(Path(pasta) / f"{entrada.replace(':', '_').replace('/', '_')}.sqlite"),
+        semente_segredo=settings.semente_segredo or secrets.token_urlsafe(32),
         fake=falso, moderation="off", narrador_provedores=entrada, paid_api_key="",
         trial_turns_per_day=100, free_turns_per_day=100, narrador_turnos_ia_dia=100,
     )

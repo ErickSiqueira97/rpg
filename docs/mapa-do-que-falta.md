@@ -277,18 +277,20 @@ Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de re
   - [x] O comparador: `scripts/comparar_narradores.py` joga as mesmas 20 ações de O sinal do farol com cada provedor (um por vez, banco temporário, sem rota paga, dados no máximo) e mostra narrados, reserva, erros, tempos (média e p90), palavras, termos protegidos e marcos, com amostras para ler a qualidade. Como rodar em `docs/narradores-comparacao.md`; teste no modo falso em `tests/test_comparar_narradores.py` — PR #245.
   - [ ] A rodada com as chaves de verdade, no servidor (a Sasa roda; esta sessão não tem as chaves).
 - [x] 9. Primeira tela abaixo dos 246 KB (+0,1): o `loja.js` só baixa quando a Loja abre, e a primeira tela caiu de 246,7 para 242,3 KB gzip (teto do CI em 244) — PR #246.
-- [ ] 10. `docs/marketing/` fora do git (+0,12), com o ok da Sasa antes de mexer no histórico.
+- [x] 10. `docs/marketing/` fora do git (+0,12), com o ok da Sasa antes de mexer no histórico.
   - [x] Os 2 vídeos (28 MB) saíram da árvore e entraram no `.gitignore`. A cópia exata (zip conferido por sha256) está nos arquivos do projeto, em `marketing/docs-marketing-videos.zip` — PR #247.
-  - [ ] Limpar o histórico (o commit `0ea9eac`, do PR #227, ainda guarda os vídeos): só com o ok da Sasa, porque reescreve o `main` e quem tem clone precisa clonar de novo.
+  - [x] Histórico limpo em 15/12, com o ok da Sasa: `git filter-repo --path docs/marketing --invert-paths` só a partir do commit que trouxe os vídeos (os commits anteriores mantêm o hash), com force-push no `main` e em 223 branches. Os arquivos do `main` ficaram idênticos (mesma árvore), e um clone novo caiu de 73 MB para 29 MB. Havia um terceiro vídeo (v3), só no branch `feat/video-anuncio`: a cópia exata está em `marketing/docs-marketing-video-v3.zip`, e o backup do repositório de antes da limpeza em `marketing/rpg-antes-da-limpeza.bundle`, nos arquivos do projeto. Quem tem clone antigo precisa clonar de novo. As refs `refs/pull/*` do GitHub ainda apontam para os commits antigos; para sumir de vez com eles, só pedindo ao suporte do GitHub.
 - [ ] 11. Pagamentos: roteiros do cartão no sandbox com o CSP bloqueando (passo 5) e da homologação e do piloto (passo 6), que dependem da Sasa (+0,24 e +0,12).
+  - [x] Os dois roteiros, com casos de teste, conferências e como voltar atrás, no documento "Pagamentos: roteiros do cartão no sandbox e da homologação" (Claude Docs, entregue no projeto em 15/12).
+  - [ ] Rodar o passo 5 e o passo 6 (a Sasa, com as credenciais do Mercado Pago).
 
 ### 5x. Plano de melhoria de 15/12, segunda rodada (auditoria nota 90, meta 91): um PR por item, todos os portões verdes
-- [ ] 1. As 8 classes fora da faixa entram nela (+0,25).
-- [ ] 2. Pintar as 72 imagens pendentes dos ranks A e S (+0,3).
+- [x] 1. As 8 classes fora da faixa entram nela (+0,25): Ídolo com d6 de vida (no B vencia 72%); marcos do Espadachim (Pés Firmes +2 CA), Desperto (Mente Ancorada no 9, Transbordar no 11), Caçador (Couro de Trilha +2 CA, Pele Curtida +2 de dano), Sentinela (Vigília Atenta +2 CA), Artífice (+2 CA no 9 e no 11) e Grimorista (Escudo de Runas +2 CA). As 15 classes e as 18 raças ficam entre 35% e 65% nos 6 ranks, e `scripts/balanceamento.py` agora falha no CI se alguma sair da faixa (antes era só aviso) — PR #250.
+- [ ] 2. Pintar as 72 imagens pendentes dos ranks A e S (+0,3). Parcial: 46 pintadas (capa e atos de cinco sagas, as 9 missões solo novas e a Prova dos Novatos), registradas no `LICENSES-ASSETS.md`, e `tests/test_pinturas_completas.py` falha se qualquer saga, campanha, missão, contrato, rotina ou a Prova ficar sem pintura. As 26 que faltam ficaram numa lista de pendentes conferida pelo teste, porque a cota diária do gerador acabou — PR #253.
 - [ ] 3. Usar os arcos de referência que sobraram (+0,3). Parte 1 de 2: os arcos A26 e L00 viraram a saga S A Descida das Sete Cobranças (6 atos, níveis 17 a 20, no Poço do Avesso), com teste de jornada pela API de ponta a ponta por dois caminhos, 6 criaturas no bestiário, mapa, gancho e mapeamento em dia. As 7 pinturas ficam pendentes (cota do gerador) — PR #254.
-- [ ] 4. Limpar o histórico dos vídeos.
-- [ ] 5. Comparador de narradores pronto para as chaves reais (+0,1).
-- [ ] 6. Roteiros do cartão no sandbox e do piloto de pagamento (+0,36).
+- [x] 4. Limpar o histórico dos vídeos: já feito na rodada anterior (item 10 da seção 5w). Conferido de novo em 15/12 com um clone de todos os branches e tags: nenhum vídeo e nenhum arquivo acima de 1 MB no histórico, então nada foi reescrito. Os 2 vídeos só seguem nas referências somente leitura que o GitHub guarda dos PRs antigos (`refs/pull/*`), que nenhum push apaga; só o suporte do GitHub remove. Registrado no PR #251.
+- [x] 5. Comparador de narradores pronto para as chaves reais (+0,1): roda só com as chaves exportadas no ambiente, sem o `.env` do servidor (a rodada usa um segredo de dados descartável, porque o jogo recusava subir sem `RPG_SEMENTE_SEGREDO`); comando exato para PowerShell e Linux e a lista das variáveis em `docs/narradores-comparacao.md` — PR #251. Falta a Sasa rodar com as chaves.
+- [x] 6. Roteiros do cartão no sandbox e do piloto de pagamento (+0,36): `docs/pagamentos-roteiros.md`, com o cartão de teste (aprovado, recusado, pendente, clique duplo, conta nova e celular) com o CSP bloqueando, um pagamento real pequeno (Punhado, R$ 4,90, no cartão e no Pix) com a medição de qualidade e o estorno, o piloto de 7 dias por convite e como voltar atrás — PR #252. Falta a Sasa rodar com as credenciais.
 
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
 - [x] Fase C1: Bestiário — PR #78:
@@ -338,7 +340,7 @@ Peças planejadas no mapeamento (Fase 4 do plano de 10/12; nomes de trabalho, no
 - [x] Campanha A "As Horas Vazias do Areal" (A05 + a obra Dororo), em `app/grupo_topo.py` — PR #233.
 - [x] Campanha S "A Rachadura na Bigorna de Mundos" (J05 + L10), em `app/grupo_topo.py` — PR #233.
 - [ ] Campanha S+ "A Praça do Patíbulo" (A12 + A21), pode entregar a Sétima Porta; só com a Ascensão.
-- [ ] Contrato C "O Pedágio da Vila Seca" (A10 + a obra Mulan).
+- [x] Contrato C "O Pedágio da Vila Seca" (A10 + a obra Mulan) — PR #242.
 
 Depois das 15 peças, a lacuna do alvo fica toda no topo: 2 sagas S, 1 campanha S, 6 missões A, 3 missões S, 3 contratos A e 3 contratos S (mais 2 missões e 2 contratos S+). As 6 missões A, as 3 missões S e a campanha S (A Fiandeira Atrás das Linhas) saíram no plano de 15/12 (seção 5w). Ela sai das 102 obras que rendem arco (Fase 5). Ideia de sistema, não roteiro: J17 (casa, baú e colheita).
 
