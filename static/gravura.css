@@ -1781,6 +1781,9 @@ dialog.feedback .feedback-botoes { display: flex; gap: 0.5rem; justify-content: 
 .gravura .inv-bloco-titulo { margin: 0 0 0.2rem; font: 600 var(--fs-min)/1.3 var(--texto); text-transform: none; letter-spacing: 0.01em; color: var(--ouro-texto); }
 .gravura .inv-lista li { font-size: var(--fs-base); }
 .gravura .inv-lista li::before { content: "◆ "; color: var(--filete); font-size: 0.7em; }
+.gravura .inv-lista .inv-req-ok::before { content: "✓ "; font-size: 1em; }
+.gravura .inv-lista .inv-req-nao, .gravura .inv-lista .inv-req-nao::before { color: var(--carmim); }
+.gravura .inv-lista .inv-req-nao::before { content: "✗ "; font-size: 1em; }
 .gravura .inv-ganha li::before { content: "+ "; color: var(--ouro-texto); font-size: 1em; font-weight: 700; }
 .gravura .inv-perde li { color: var(--carmim); }
 .gravura .inv-perde li::before { content: "− "; color: var(--carmim); font-size: 1em; font-weight: 700; }

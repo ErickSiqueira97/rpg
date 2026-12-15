@@ -38,7 +38,7 @@ from app.catalog import (
     public_catalog,
 )
 from app.engine.duel import archetype_profile, fight, profile_from_character
-from app.engine.equipment import equipment_details
+from app.engine.equipment import descrever_proficiencias, equipment_details
 from app.engine.sheet import (
     CLASSES,
     armor_class_breakdown,
@@ -716,6 +716,7 @@ def _character_detail(
             },
         ],
         "pericias": skill_details,
+        "proficiencias": descrever_proficiencias(class_id),
         "marcosSaga": milestones,
         "trilhaNiveis": [
             {
@@ -726,7 +727,8 @@ def _character_detail(
             for milestone_level in range(1, 21)
         ],
         "equipamento": equipment,
-        "inventario": {**painel_inventario(world or {"inventario": [], "equipados": {}}, equipment), "corpo": corpo_do_boneco(sheet)},
+        "inventario": {**painel_inventario(world or {"inventario": [], "equipados": {}}, equipment, (class_id, attributes)),
+                       "corpo": corpo_do_boneco(sheet)},
         "equipamentoEstado": "definido" if equipment["equipados"] else "nao_definido",
     }
 
