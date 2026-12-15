@@ -77,6 +77,14 @@ O que ainda bloqueia: `styles.css`, `gravura.css`, `ux.css` e o `tema.js`.
 - **CSS:** a refatoração em uma camada de tokens (item P da Fase 3) deve tirar regras repetidas do `gravura.css` e do `ux.css`.
 - **JS sob demanda:** duelos, grupo, amigos e bestiário somam cerca de 28 KB gzip. Hoje o `app.js` chama esses módulos ao abrir o lobby, então tirá-los da primeira tela exige mexer no `app.js`. Isso fica para depois que a outra conversa terminar o HUD do turno.
 
+## Loja sob demanda (plano de 15/12, item 9)
+
+O `loja.js` (4,5 KB gzip) saiu do `index.html`. Ele só baixa quando a Loja abre, como já acontecia com o `tecnicas.js` e o `diamantes.js`. A aba Visuais (`colecao.js`) não depende dele, e as abas de Runas desenham depois que ele chega. A primeira tela caiu de 246,7 para 242,3 KB gzip.
+
+O que ficou de fora, e por quê:
+- **Duelos, grupo, amigos e bestiário** (cerca de 29 KB gzip): o lobby chama esses módulos assim que abre, e o bestiário precisa estar carregado no começo de cada combate para avisar o que entrou. Tirá-los daqui exige que o lobby espere por eles, o que vale um PR próprio com o teste de tela do duelo ao vivo.
+- **O fim do `ux.css`** (cerca de 5 KB gzip): a primeira tela não usa nada depois da regra da barra no celular (medido com o rastreio de regras do Chromium, em 375 e 1280 px, nos temas claro e escuro). Mas muitos testes leem o `ux.css` procurando regras, algumas desse trecho, e partir o arquivo mexeria em todos eles.
+
 ## Teto no CI
 
-`tests/test_peso_do_front.py` falha se a primeira tela passar de 248 KB gzip (hoje 246), o peso atual com uma folga pequena (era 275 até a compra de Diamantes passar a baixar só quando a aba abre, e 262 até o `tecnicas.js` sair da primeira tela no plano de 14/12). Desde o PR da primeira pintura (Fase 4, W), `mapa.css` e `mesa.css` chegam com `media="print"` e não seguram a primeira pintura; eles ficam fora dessa conta e têm teto próprio de 10 KB. Baixe o teto sempre que o front ficar mais leve. A meta do plano era 250 KB e foi alcançada.
+`tests/test_peso_do_front.py` falha se a primeira tela passar de 244 KB gzip (hoje 242; era 246 até o `loja.js` sair da primeira tela no plano de 15/12, item 9), o peso atual com uma folga pequena (era 275 até a compra de Diamantes passar a baixar só quando a aba abre, e 262 até o `tecnicas.js` sair da primeira tela no plano de 14/12). Desde o PR da primeira pintura (Fase 4, W), `mapa.css` e `mesa.css` chegam com `media="print"` e não seguram a primeira pintura; eles ficam fora dessa conta e têm teto próprio de 10 KB. Baixe o teto sempre que o front ficar mais leve. A meta do plano era 250 KB e foi alcançada.
