@@ -52,6 +52,12 @@ def motivo_para_pular(mundo_antes: dict, texto_acao: str, *, abertura: bool, enc
     return "", False
 
 
+def cena_repetida(parsed):
+    """Ação repetida: resposta curta, sem IA, sem mudar o mundo."""
+    curta = "Insistir do mesmo jeito não muda nada. Escolha outro caminho ou escreva o seu."
+    return replace(parsed, narrative=curta, beat="Insistiu na mesma ação, sem mudança.", patch={})
+
+
 # --------------------------------------------------------------------------- validadores da cena
 @dataclass
 class ConferenciaCena:

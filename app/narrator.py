@@ -348,13 +348,10 @@ class Narrator:
             # Limite diário de turnos com IA por jogador (NARRADOR_TURNOS_IA_DIA). Ação repetida não usa IA.
             limite_ia_jogador = limite_do_jogador(self.store, self.settings, user, now)
             limite_ia = None if reserva else limite_ia_jogador
-            if (limite_ia is not None and self.store.turnos_ia_do_dia(user.id, day) >= limite_ia
-                    and not (player_text and self.store.get_roll(saga_id, key) is None
-                             and acao_repetida(memory["mundo"], player_text))):
-                texto_limite, reset = mensagem_limite(limite_ia, now, self.settings.day_offset_hours)
+            barrado = self._barrar_por_limite_ia(user, saga_id, key, memory, player_text, limite_ia, day, now)
+            if barrado is not None:
                 relogio.registrar(saga_id, "limite_ia")
-                yield GameEvent("cota", {"codigo": "limite_ia", "mensagem": texto_limite, "limite": limite_ia,
-                                         "usados": limite_ia, "resetEm": reset}, 429)
+                yield barrado
                 return
             if cobrar:
                 allowed, used = self.store.consume_turn(user.id, day, limit)
@@ -414,26 +411,7 @@ class Narrator:
             if resolved.get("mesa"):
                 # Antes da prosa: a mesa anima enquanto o narrador escreve.
                 yield GameEvent("dados", {"mesa": resolved["mesa"]})
-            character.sheet = resolved.get("sheet") or character.sheet
-            if int((character.sheet or {}).get("xpChamadoPendente") or 0) > 0:
-                # Chamado do Poço: XP dos objetivos do dia cumpridos neste turno.
-                pendente = int(character.sheet.pop("xpChamadoPendente"))
-                character.sheet = recompute_pe(grant_xp(character.sheet, pendente, character.attributes["vigor"]), character.attributes)
-            locked_world = resolved.get("mundo") or memory["mundo"]
-            if (isinstance(locked_world.get("prova"), dict) and locked_world["prova"].get("etapa") == "fim"
-                    and not locked_world.get("provaRankAplicado")):
-                # Prova da Guilda: o rank é calculado e gravado ANTES da narração; o narrador recebe o resultado como fato.
-                from app.engine.prova import pontos as pontos_da_prova
-                from app.guilda import aplicar_prova
-
-                character.sheet, linhas_rank = aplicar_prova(
-                    character.sheet or {}, character.attributes, self.store.aventuras_do_personagem(user.id, character.id),
-                    pontos=pontos_da_prova(locked_world), cronica=str(locked_world["prova"].get("cronica") or ""), agora=now)
-                self.store.update_character_sheet(character)
-                locked_world["provaRankAplicado"] = True
-                if linhas_rank:
-                    resolved["linhas"] = [*(resolved.get("linhas") or []), *linhas_rank]
-                    locked_world["ultimaLinhas"] = list(resolved["linhas"])
+            locked_world = self._aplicar_fatos_do_motor(user, character, memory, resolved, now)
             relogio.inicio("prompt")
             eco_contexto = eco.contexto(self.store, character_id=character.id, personagem=character.name,
                                         saga_id=saga_id, world=locked_world)
@@ -469,43 +447,20 @@ class Narrator:
                 consumed = False
             parsed = None
             if unica is not None and not reserva and not repetida:
-                escolhida = narracao_escolhida(unica, parse_intent(intent_raw), resolved)
-                if escolhida is not None:
-                    # Chamada única: a narração do resultado que o motor decidiu já está pronta.
-                    parsed = escolhida
-                    raw = [como_bloco(escolhida)]
-                    relogio.marcar("unica", "ok")
-                    relogio.primeiro_texto()
-                    yield GameEvent("token", {"texto": escolhida.narrative})
-                else:
-                    relogio.marcar("unica", "fora_do_resultado")
+                parsed = _narracao_da_unica(unica, intent_raw, resolved, relogio)
+                if parsed is not None:
+                    raw = [como_bloco(parsed)]
+                    yield GameEvent("token", {"texto": parsed.narrative})
             if parsed is None and not narracao_de_reserva and not repetida:
                 relogio.marcar("tokensNarrador", package.estimated_tokens)
                 yield GameEvent("pensando", {"etapa": "narrador", "texto": "O narrador está escrevendo…"})
-                extractor = NarrativeExtractor()
                 relogio.inicio("narrador")
                 try:
-                    stream = self._stream(route, package.messages, expect="prose", sem_temperatura=True, prazo=prazo,
-                                          max_tokens=teto_narracao(self.settings, curta))
-                    async for piece in stream:
-                        if getattr(piece, "reset", False):
-                            # A tentativa que já escrevia falhou: o rascunho sai da tela e a nova recomeça.
-                            raw.clear()
-                            extractor = NarrativeExtractor()
-                            yield GameEvent("troca", {"texto": "", "rascunho": True})
-                            continue
-                        if piece.model:
-                            uso.model = piece.model
-                        if piece.prompt_tokens is not None:
-                            uso.prompt = piece.prompt_tokens
-                        if piece.completion_tokens is not None:
-                            uso.completion = piece.completion_tokens
-                        if piece.text:
-                            raw.append(piece.text)
-                            prose = extractor.push(piece.text)
-                            if prose:
-                                relogio.primeiro_texto()
-                                yield GameEvent("token", {"texto": prose})
+                    escrita = self._escrever(route, package.messages, raw, uso=uso, relogio=relogio, prazo=prazo,
+                                             curta=curta)
+                    async with aclosing(escrita):
+                        async for evento in escrita:
+                            yield evento
                 except NarratorUnavailable as exc:
                     log_narrator_failure(exc, self.settings.secrets)
                     relogio.marcar("motivo", ",".join(getattr(exc, "motivos", ()) or ()) or "?")
@@ -533,8 +488,7 @@ class Narrator:
                 relogio.marcar("narracaoReserva", "vazia")
                 narracao_de_reserva = True
             if repetida and not narracao_de_reserva:
-                curta = "Insistir do mesmo jeito não muda nada. Escolha outro caminho ou escreva o seu."
-                parsed = replace(parsed, narrative=curta, beat="Insistiu na mesma ação, sem mudança.", patch={})
+                parsed = etapas.cena_repetida(parsed)
                 narracao_de_reserva = True
             elif narracao_de_reserva:
                 reserva_texto = TEXTO_FIM_SEM_IA if encerrar else memoria.narrativa_de_reserva(
@@ -686,6 +640,41 @@ class Narrator:
             self.store.update_character_sheet(character)
         return registro
 
+    def _barrar_por_limite_ia(self, user, saga_id: str, key: str, memory: dict, player_text: str | None,
+                              limite_ia: int | None, day: str, now: int) -> GameEvent | None:
+        """Limite diário de turnos com IA por jogador (NARRADOR_TURNOS_IA_DIA). Ação repetida não usa IA."""
+        if limite_ia is None or self.store.turnos_ia_do_dia(user.id, day) < limite_ia:
+            return None
+        if player_text and self.store.get_roll(saga_id, key) is None and acao_repetida(memory["mundo"], player_text):
+            return None
+        texto_limite, reset = mensagem_limite(limite_ia, now, self.settings.day_offset_hours)
+        return GameEvent("cota", {"codigo": "limite_ia", "mensagem": texto_limite, "limite": limite_ia,
+                                  "usados": limite_ia, "resetEm": reset}, 429)
+
+    def _aplicar_fatos_do_motor(self, user, character, memory: dict, resolved: dict, now: int) -> dict:
+        """A ficha que o motor resolveu, o XP do Chamado e o rank da Prova, antes da narração. Devolve o mundo travado."""
+        character.sheet = resolved.get("sheet") or character.sheet
+        if int((character.sheet or {}).get("xpChamadoPendente") or 0) > 0:
+            # Chamado do Poço: XP dos objetivos do dia cumpridos neste turno.
+            pendente = int(character.sheet.pop("xpChamadoPendente"))
+            character.sheet = recompute_pe(grant_xp(character.sheet, pendente, character.attributes["vigor"]), character.attributes)
+        locked_world = resolved.get("mundo") or memory["mundo"]
+        if (isinstance(locked_world.get("prova"), dict) and locked_world["prova"].get("etapa") == "fim"
+                and not locked_world.get("provaRankAplicado")):
+            # Prova da Guilda: o rank é calculado e gravado ANTES da narração; o narrador recebe o resultado como fato.
+            from app.engine.prova import pontos as pontos_da_prova
+            from app.guilda import aplicar_prova
+
+            character.sheet, linhas_rank = aplicar_prova(
+                character.sheet or {}, character.attributes, self.store.aventuras_do_personagem(user.id, character.id),
+                pontos=pontos_da_prova(locked_world), cronica=str(locked_world["prova"].get("cronica") or ""), agora=now)
+            self.store.update_character_sheet(character)
+            locked_world["provaRankAplicado"] = True
+            if linhas_rank:
+                resolved["linhas"] = [*(resolved.get("linhas") or []), *linhas_rank]
+                locked_world["ultimaLinhas"] = list(resolved["linhas"])
+        return locked_world
+
     async def _decidir(self, character, memory: dict, *, script_text: str, action: str, texto_acao: str,
                        route: str, uso: UsoIA, relogio: "_Relogio", prazo: float) -> tuple[str, dict | None]:
         """A decisão do árbitro (intenção e teste). Devolve (intenção bruta, resposta única válida ou None)."""
@@ -755,6 +744,27 @@ class Narrator:
             return intent_raw, True, None
         erro = GameEvent("erro", {"codigo": "narrador", "mensagem": player_failure_text(exc, self.settings)}, 503)
         return intent_raw, False, erro
+
+    async def _escrever(self, route: str, mensagens, raw: list[str], *, uso: UsoIA, relogio: "_Relogio",
+                        prazo: float, curta: bool) -> AsyncIterator[GameEvent]:
+        """A narração em streaming: cada pedaço de prosa vai para a tela, e o texto bruto fica em raw."""
+        extractor = NarrativeExtractor()
+        stream = self._stream(route, mensagens, expect="prose", sem_temperatura=True, prazo=prazo,
+                              max_tokens=teto_narracao(self.settings, curta))
+        async for piece in stream:
+            if getattr(piece, "reset", False):
+                # A tentativa que já escrevia falhou: o rascunho sai da tela e a nova recomeça.
+                raw.clear()
+                extractor = NarrativeExtractor()
+                yield GameEvent("troca", {"texto": "", "rascunho": True})
+                continue
+            _anotar_uso(uso, piece)
+            if piece.text:
+                raw.append(piece.text)
+                prose = extractor.push(piece.text)
+                if prose:
+                    relogio.primeiro_texto()
+                    yield GameEvent("token", {"texto": prose})
 
     async def _reescrever(self, conferencia, problemas_cena: dict, parsed, mensagens, raw: list[str], *, route: str,
                           uso: UsoIA, relogio: "_Relogio", prazo: float):
@@ -880,6 +890,26 @@ class Narrator:
             },
             402,
         )
+
+
+def _anotar_uso(uso: UsoIA, piece) -> None:
+    if piece.model:
+        uso.model = piece.model
+    if piece.prompt_tokens is not None:
+        uso.prompt = piece.prompt_tokens
+    if piece.completion_tokens is not None:
+        uso.completion = piece.completion_tokens
+
+
+def _narracao_da_unica(unica: dict, intent_raw: str, resolved: dict, relogio: "_Relogio"):
+    """Chamada única: a narração do resultado que o motor decidiu, se ela veio pronta (senão None)."""
+    escolhida = narracao_escolhida(unica, parse_intent(intent_raw), resolved)
+    if escolhida is None:
+        relogio.marcar("unica", "fora_do_resultado")
+        return None
+    relogio.marcar("unica", "ok")
+    relogio.primeiro_texto()
+    return escolhida
 
 
 def teto_narracao(settings: Settings, curta: bool = False) -> int:
