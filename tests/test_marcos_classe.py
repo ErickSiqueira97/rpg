@@ -41,8 +41,10 @@ def test_toda_classe_tem_um_marco_no_5_e_outro_no_9_com_efeito_valido():
 
 
 def test_marco_so_vale_a_partir_do_nivel_e_aparece_na_trilha():
-    assert bonus({"classeId": "espadachim", "nivel": 4}, "pericia", alvo="atletismo") == (0, [])
-    assert bonus({"classeId": "espadachim", "nivel": 5}, "pericia", alvo="atletismo")[0] == 2
+    # Plano de 15/12 (auditoria nota 90), item 1: Pés Firmes virou +2 na CA.
+    assert bonus({"classeId": "espadachim", "nivel": 4}, "ca") == (0, [])
+    assert bonus({"classeId": "espadachim", "nivel": 5}, "ca") == (2, ["pés firmes +2"])
+    assert bonus({"classeId": "espadachim", "nivel": 5}, "pericia", alvo="atletismo")[0] == 0
     assert bonus({"classeId": "espadachim", "nivel": 8}, "dano_arma")[0] == 0
     assert bonus({"classeId": "espadachim", "nivel": 9}, "dano_arma")[0] == 2
     assert bonus({"classeId": "sombra", "nivel": 9}, "dano_arma")[0] == 2
@@ -59,7 +61,7 @@ def test_marco_so_vale_a_partir_do_nivel_e_aparece_na_trilha():
 def test_motor_aplica_ca_e_salvaguarda():
     oito = {"classeId": "cacador", "nivel": 8}
     nove = {"classeId": "cacador", "nivel": 9}
-    assert armor_class(ATTRS, nove) == armor_class(ATTRS, oito) + 1
+    assert armor_class(ATTRS, nove) == armor_class(ATTRS, oito) + 2  # Couro de Trilha +2 desde o plano de 15/12
     assert armor_class(ATTRS, {"classeId": "sentinela", "nivel": 5}) == armor_class(ATTRS, {"classeId": "sentinela", "nivel": 4}) + 1
     heroi = Character("c", "u", "Lia", "Vila", "devoto", "", dict(ATTRS), {"classeId": "devoto", "nivel": 8})
     antes = _bonus_and_sides(heroi, {"classeId": "devoto", "nivel": 8}, {}, kind="salvaguarda", ability="vigor", proficient=False)[0]

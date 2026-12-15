@@ -282,6 +282,14 @@ Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de re
   - [ ] Limpar o histórico (o commit `0ea9eac`, do PR #227, ainda guarda os vídeos): só com o ok da Sasa, porque reescreve o `main` e quem tem clone precisa clonar de novo.
 - [ ] 11. Pagamentos: roteiros do cartão no sandbox com o CSP bloqueando (passo 5) e da homologação e do piloto (passo 6), que dependem da Sasa (+0,24 e +0,12).
 
+### 5x. Plano de melhoria de 15/12, segunda rodada (auditoria nota 90, meta 91): um PR por item, todos os portões verdes
+- [x] 1. As 8 classes fora da faixa entram nela (+0,25): Ídolo com d6 de vida (no B vencia 72%); marcos do Espadachim (Pés Firmes +2 CA), Desperto (Mente Ancorada no 9, Transbordar no 11), Caçador (Couro de Trilha +2 CA, Pele Curtida +2 de dano), Sentinela (Vigília Atenta +2 CA), Artífice (+2 CA no 9 e no 11) e Grimorista (Escudo de Runas +2 CA). As 15 classes e as 18 raças ficam entre 35% e 65% nos 6 ranks, e `scripts/balanceamento.py` agora falha no CI se alguma sair da faixa (antes era só aviso) — PR #NUM1.
+- [ ] 2. Pintar as 72 imagens pendentes dos ranks A e S (+0,3).
+- [ ] 3. Usar os arcos de referência que sobraram (+0,3).
+- [ ] 4. Limpar o histórico dos vídeos.
+- [ ] 5. Comparador de narradores pronto para as chaves reais (+0,1).
+- [ ] 6. Roteiros do cartão no sandbox e do piloto de pagamento (+0,36).
+
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
 - [x] Fase C1: Bestiário — PR #78:
   - catálogo das 32 criaturas que já existiam, com os mesmos números do combate, em `app/bestiario.py`. São os 9 chefes de contrato, os 14 chefes das 3 sagas, os 6 das campanhas em grupo, os 2 das missões iniciais e o Boneco de Aferição;

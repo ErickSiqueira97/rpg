@@ -21,7 +21,7 @@ jobs:
       - run: pip install -r requirements.txt pytest-cov==7.1.0
       - name: pytest
         run: pytest -q --cov=app --cov-report=
-      # Fase 4 (R): taxas de vitória por rank no resumo; falha se alguma piorar desde docs/balanceamento.json.
+      # Fase 4 (R): taxas de vitória por rank no resumo; falha se alguma classe ou raça sair de 35–65% ou piorar desde docs/balanceamento.json.
       - name: balanceamento por rank
         if: matrix.python == '3.12'
         run: python scripts/balanceamento.py
