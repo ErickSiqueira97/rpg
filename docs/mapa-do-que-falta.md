@@ -271,6 +271,8 @@ Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de re
 - [ ] 6. Usar os arcos de referência que ainda não viraram conteúdo (+0,3).
 - [ ] 7. Rochoso no A e no S e oni no E na faixa de 35 a 65% (+0,24), com nota no changelog.
 - [ ] 8. Comparar provedores do narrador com 20 turnos fixos (+0,2).
+  - [x] O comparador: `scripts/comparar_narradores.py` joga as mesmas 20 ações de O sinal do farol com cada provedor (um por vez, banco temporário, sem rota paga, dados no máximo) e mostra narrados, reserva, erros, tempos (média e p90), palavras, termos protegidos e marcos, com amostras para ler a qualidade. Como rodar em `docs/narradores-comparacao.md`; teste no modo falso em `tests/test_comparar_narradores.py` — PR #NUM.
+  - [ ] A rodada com as chaves de verdade, no servidor (a Sasa roda; esta sessão não tem as chaves).
 - [ ] 9. Primeira tela abaixo dos 246 KB (+0,1).
 - [ ] 10. `docs/marketing/` fora do git (+0,12), com o ok da Sasa antes de mexer no histórico.
 - [ ] 11. Pagamentos: roteiros do cartão no sandbox com o CSP bloqueando (passo 5) e da homologação e do piloto (passo 6), que dependem da Sasa (+0,24 e +0,12).
