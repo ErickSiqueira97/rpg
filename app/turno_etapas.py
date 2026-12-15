@@ -7,10 +7,23 @@ montar o mundo depois do patch do narrador, registrar a derrota, pagar o guardi�
 
 from __future__ import annotations
 
+from dataclasses import dataclass, replace
+
 from app.engine.sheet import grant_xp, recompute_pe
 from app.plans import day_key
 from app.sagas import nomes_do_elenco, registrar_conclusao
-from app.story import apply_engine_updates, apply_patch, validate_narrator_patch
+from app.engine.npcs import mundo_publico, ocultar, ocultar_no_patch, termos_secretos, vazamentos
+from app.engine.resolve import contradicts
+from app.story import (
+    apply_engine_updates,
+    apply_patch,
+    moralizes,
+    repete_abertura,
+    separar_nomes_colados,
+    strip_moralizing,
+    use_character_name,
+    validate_narrator_patch,
+)
 from app import memory as memoria
 from app.wallet import pagar_recompensa
 
@@ -19,6 +32,95 @@ def anotar_evento(world: dict, linha: str, tipo: str = "recompensa") -> None:
     """Uma linha no registro de eventos do mundo (os 40 mais recentes)."""
     world["eventos"] = [*(world.get("eventos") or []), {"estado": "registrado", "tipo": tipo,
                                                          "titulo": linha, "descricao": linha}][-40:]
+
+
+# --------------------------------------------------------------------------- validadores da cena
+@dataclass
+class ConferenciaCena:
+    """Validadores da cena (motor, segredos, abertura, memória, sermão) e as correções do próprio motor."""
+    resolved: dict
+    world: dict
+    abertura: bool
+    texto_jogador: str
+    progresso: dict
+    conhecimento: object
+    certezas: object
+    abertura_gravada: str
+    vida_antes: int
+
+    def problemas(self, cena) -> dict:
+        achados: dict = {}
+        if contradicts(cena.narrative, self.resolved):
+            achados["contradiz"] = True
+        if vazamentos(cena.narrative, self.world):
+            achados["segredo"] = True
+        if not self.abertura and repete_abertura(cena.narrative, self.abertura_gravada):
+            achados["abertura"] = True
+        memoria_problemas = memoria.validar(
+            cena.narrative, world=self.world, resolved=self.resolved, conhecimento=self.conhecimento,
+            missao_encerra=memoria.conclusao_aceita(self.world, cena.patch, self.texto_jogador, self.abertura,
+                                                    self.progresso),
+            certezas=self.certezas, vida_antes=None if self.abertura else self.vida_antes,
+        )
+        if memoria_problemas:
+            achados["memoria"] = memoria_problemas
+        if moralizes(cena.narrative):
+            achados["sermao"] = True
+        return achados
+
+    def corrigir(self, parsed, problemas: dict, reescrita_ok: bool):
+        """Sem reescrita boa: as correções do próprio motor. Devolve (cena, se a narração vale para a memória)."""
+        if not problemas or reescrita_ok:
+            return parsed, True
+        narracao_valida = True
+        if problemas.get("abertura") or problemas.get("memoria"):
+            # Não aceita a contradição nem muda o mundo com base nela.
+            parsed = replace(parsed, narrative=memoria.narrativa_segura(self.resolved, self.world, self.texto_jogador),
+                             beat="", patch={})
+            narracao_valida = not problemas.get("memoria")
+        if moralizes(parsed.narrative):
+            cleaned = strip_moralizing(parsed.narrative)
+            parsed = replace(parsed, narrative=cleaned or "A cena segue; quem ouviu reage do seu jeito.")
+        return parsed, narracao_valida
+
+    def ocultar_segredos(self, parsed):
+        if vazamentos(parsed.narrative, self.world) or termos_secretos(self.world):
+            parsed = replace(
+                parsed,
+                narrative=ocultar(parsed.narrative, self.world),
+                beat=ocultar(parsed.beat, self.world),
+                patch=ocultar_no_patch(parsed.patch, self.world),
+            )
+        return parsed
+
+
+# --------------------------------------------------------------------------- texto que vai para a tela
+def texto_da_cena(narrative: str, personagem: str, usuario: str, locked_world: dict, resolved: dict) -> tuple[str, bool]:
+    """O nome do personagem no lugar do usuário, nomes colados separados e as linhas do motor no topo.
+
+    Devolve (texto, se mudou algo que pede trocar o que já foi mostrado)."""
+    narrative = use_character_name(narrative, personagem, usuario)
+    separado = separar_nomes_colados(narrative, [personagem, *[
+        n.get("nome") for n in locked_world.get("npcs") or [] if isinstance(n, dict)]])
+    espacos_corrigidos = separado != narrative
+    narrative = separado
+    linhas = [line for line in (resolved.get("linhas") or []) if line]
+    if linhas:
+        narrative = "\n".join([*linhas, "", narrative])
+    return narrative, bool(linhas) or espacos_corrigidos
+
+
+def campos_do_mundo(world: dict, summary: str, title: str, premio_guardiao: dict | None) -> dict:
+    """A parte do evento "done" que vem do mundo gravado."""
+    return {
+        "mundo": mundo_publico(world),
+        "resumo": summary,
+        "titulo": title,
+        "objetivo": world.get("objetivo"),
+        "objetivoStatus": world.get("objetivoStatus") or "ativa",
+        "objetivoOriginal": world.get("objetivoOriginal"),
+        "recompensa": premio_guardiao["linha"] if premio_guardiao else None,
+    }
 
 
 # --------------------------------------------------------------------------- mundo depois do narrador
