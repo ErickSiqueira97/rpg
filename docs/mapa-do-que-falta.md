@@ -319,7 +319,7 @@ Um PR por fase, plano aprovado antes de codar. A Fase 1 saiu em dois PRs: 1a (le
     modificador, "sem lutar" só quando o boneco ficou de pé (fichas antigas contam certo), mapa da Prova por etapa,
     sem "Negociar" com boneco, fera ou planta, Acossar, Golpe Oculto e Chamado do Poço explicados na primeira vez,
     subida de nível com o ganho de PV, tela de conclusão com XP, Runas e nível, lobby, cadeados e carteira
-    atualizados no fim, narração maior em combate no celular e paráfrase da abertura detectada — PR #PRNUM.
+    atualizados no fim, narração maior em combate no celular e paráfrase da abertura detectada — PR #263.
   - [ ] 1b: CD antes da rolagem, classificador de intenção, marcos só pela ação correspondente (fim liberado só com
     a rede mínima aprovada), viagem em texto livre, sincronia motor × narração e Diário com objetivos.
 - [ ] Fase 2: falha com custo, marcos com alvo, portões e decisão moral com rolagem (regra, pede ok no plano).
