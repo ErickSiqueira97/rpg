@@ -458,6 +458,27 @@ PROMPTS: dict[str, str] = {
     "pacto-das-lanternas-acesas:6": _p(
         "a round cavern at the bottom of a well full of ink of every color climbing the walls in threads toward the light",
         "A small polite white creature waits on an island of paper in the middle, as the ink around it begins to rise.", "aquarela", "sword drawn"),
+    "legiao-que-ninguem-conta": _p(
+        "a front line of trenches made of stopped gears at the edge of a clockwork city, a bright capital with new clocks far behind",
+        "Pilots without numbers on their uniforms climb down from eight-legged war machines, while bronze machines with glass boxes glowing in their chests advance.", "metronomo"),
+    "legiao-que-ninguem-conta:1": _p(
+        "a trench of stopped gears on a clockwork front, eight-legged war machines waiting in a row, a propaganda poster on a wall",
+        "A bronze machine with scythe legs breaks through the trench, and a young captain presses his forehead against a fallen machine as if listening.", "metronomo", "sword drawn"),
+    "legiao-que-ninguem-conta:2": _p(
+        "a round room full of brass speaking tubes descending into the floor, in a bright clockwork capital",
+        "A long thin bronze machine crawls out of a tube, while a young officer hides a locked folder under her desk.", "metronomo", "sword drawn"),
+    "legiao-que-ninguem-conta:3": _p(
+        "a vast foundry among gears the size of houses, furnaces glowing, a smoke duct seen from inside",
+        "A tall machine with glass eyes that see in the dark guards a corridor, and a thin chained engineer with patched glasses works at a bench.", "metronomo", "sword drawn"),
+    "legiao-que-ninguem-conta:4": _p(
+        "a bronze dome whose walls hold hundreds of glass boxes each with a faint light inside, pilot tags arranged in rows on the floor like a cemetery",
+        "A tall standing machine with a single bright glass box in its chest raises its arms in the middle of the dome.", "metronomo", "sword drawn"),
+    "legiao-que-ninguem-conta:5": _p(
+        "an enormous hangar inside a foundry, rails and cranes, a map table covered in calculations",
+        "A two-legged iron giant the size of a tower takes its first step, a cannon on its shoulder glowing with a light that freezes the air.", "metronomo", "sword drawn"),
+    "legiao-que-ninguem-conta:6": _p(
+        "an office at the top of a clock tower over a bright capital full of music, an old propaganda poster on the wall",
+        "An old colonel in a clockwork armor never used in war winds its spring, and the air around him stops in broken pieces.", "metronomo", "sword drawn"),
     "missao-casa-das-criancas-de-ferro": _p(
         "a stone orphanage beside a forge town in a cold iron mountain range at dusk, an iron gate at the back of the yard",
         "Children in aprons sing around a long soup table while a giant made of hollow iron molds, voices glowing inside its chest, waits behind the iron gate.", "gume"),

@@ -102,7 +102,7 @@
     "C": 2,
     "B": 2,
     "A": 4,
-    "S": 2,
+    "S": 3,
     "S+": 0
    },
    "campanha_grupo": {
@@ -216,7 +216,7 @@
     "C": 0,
     "B": 0,
     "A": 0,
-    "S": 1,
+    "S": 0,
     "S+": 0
    },
    "campanha_grupo": {
@@ -3013,6 +3013,32 @@
     "virada": "Os Desbotados são Lanternas cuja luz acabou, e a cor delas é o que mantém a Aquarela pintada.",
     "proximo": "missao-pedido-que-vira-vidro",
     "forma": "carta"
+   }
+  },
+  {
+   "id": "legiao-que-ninguem-conta",
+   "tipo": "saga",
+   "nome": "A Legião que Ninguém Conta",
+   "rank": "S",
+   "rank_no_codigo": "S",
+   "registro": "SAGAS",
+   "niveis": [
+    17,
+    20
+   ],
+   "status": "jogavel",
+   "arcos": [],
+   "obras_par": [
+    "86 EIGHTY-SIX",
+    "Metal Gear Solid"
+   ],
+   "universo": null,
+   "ganchos": {
+    "em_jogo": "A República do Compasso diz que a guerra contra a Legião de Bronze não mata ninguém, mas os pilotos dela são os Sem-Hora, que morrem sem entrar no registro.",
+    "pergunta": "Por que a Legião de Bronze não para de lutar?",
+    "virada": "A Legião guarda a mente dos pilotos mortos e luta para que alguém admita que eles morreram, e o gigante da República mira o Setor Oitenta.",
+    "proximo": "grupo-rachadura-na-bigorna",
+    "forma": "bestiario"
    }
   },
   {
@@ -7632,7 +7658,7 @@
    "triagem": "rende_arco",
    "arcos": [],
    "conteudo_planejado": null,
-   "nota": ""
+   "nota": "Fonte da saga legiao-que-ninguem-conta (plano de 15/12)."
   },
   {
    "id": "O103",
@@ -9425,7 +9451,7 @@
    "triagem": "rende_arco",
    "arcos": [],
    "conteudo_planejado": null,
-   "nota": ""
+   "nota": "Fonte da saga legiao-que-ninguem-conta (plano de 15/12)."
   },
   {
    "id": "O258",
@@ -9990,7 +10016,7 @@
    "nota": "Citada nos arcos, mas fora do obras.json (entrou pela curadoria)."
   }
  ],
- "bestiario_hoje": 204,
+ "bestiario_hoje": 210,
  "arquetipos": [
   {
    "categoria": "sistemas_de_poder",
