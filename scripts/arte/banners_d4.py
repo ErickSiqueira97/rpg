@@ -380,6 +380,19 @@ PROMPTS: dict[str, str] = {
     "grupo-fiandeira-2": _p(
         "a sunken underground city of hanging wool cages, a loom glowing in the middle, a hall of loose threads",
         "A king made of unraveled thread rises from his hall, loose threads lashing out, while a weaver works the loom among the cages.", "urdume", "sword drawn"),
+    # Plano de 15/12 (segunda rodada), item 3: A Praça do Patíbulo, capa e noites.
+    "grupo-praca-do-patibulo": _p(
+        "a crowded torch-lit city square at dawn, a new wooden gallows in the middle, city walls with an army of shining armor gathering outside",
+        "An old locksmith in chains climbs the gallows steps beside a marshal with a greatsword, the iron handle of the trapdoor glinting.", "vespera"),
+    "grupo-patibulo-1": _p(
+        "a closed city gate at night, rooftops around a torch-lit square, a stone jail with barred windows, silent bell towers",
+        "A hooded executioner in black armor guards a cell door, while a jailer with a ring of keys watches the gallows trapdoor.", "vespera", "sword drawn"),
+    "grupo-patibulo-2": _p(
+        "a city square turned battlefield at sunrise, a fleeing crowd, guards fighting soldiers in shining sky-colored armor, a gallows at the center",
+        "A marshal with a greatsword stands on the gallows holding the trapdoor shut, an old locksmith kneeling behind him.", "vespera", "sword drawn"),
+    "grupo-patibulo-3": _p(
+        "a ruined city square at night, smoke rising from a burning palace, a breach in the city wall, a bell tower against the sky",
+        "A towering emperor from another world walks through the breach with six glowing door handles hanging on his chest, star-bright scouts falling from the sky around him.", "vespera", "sword drawn"),
     "quatro-mestres-antes-do-ocaso": _p(
         "four slender towers on four horizons, wind hills, chimney smoke, a lightning spire and glass dunes, all under one huge low red sun",
         "A lone bronze door stands in the sand in the middle distance, and the sun is about to set behind it.", "areal"),

@@ -368,6 +368,11 @@ _EXTRAS = {
         "descricao": "O fuso que Marta Lançadeira usou para tecer a fuga da Cidade Afundada do Novelo. Ainda gira sozinho quando um fio de alguém está para se soltar. Uma vez por aventura.",
         "origem": ["campanha_grupo"], "mecanica": {},
     },
+    "aldrava_do_patibulo": {
+        "nome": "Aldrava do Patíbulo", "categoria": "especial", "raridade": "raro", "empilhavel": False,
+        "descricao": "A aldrava de ferro que Remígio Aldrava pregou na porta da cela dele, na Cadeia da Praça do Relento. Bate sozinha, uma vez, quando alguém por perto está para ser condenado sem culpa.",
+        "origem": ["campanha_grupo"], "mecanica": {},
+    },
     "lume_do_viveiro": {
         "nome": "Lume do Viveiro", "categoria": "especial", "raridade": "raro", "empilhavel": False,
         "descricao": "Uma pena do Pavão de Tinta Escura presa num aro de vidro, que guarda um pouco da luz dos "

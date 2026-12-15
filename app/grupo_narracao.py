@@ -367,7 +367,7 @@ class NarracaoDaMesa:
         """XP na ficha e Runas/Diamantes na carteira de cada herói, uma vez por ato (chaves idempotentes).
         No fim da campanha, o item de recompensa vai para a mochila e as escolhas sobre os Ecos para a ficha."""
         sufixo = f":{indice}" if len(campanha.atos) > 1 else ""
-        item = item_por_id(campanha.recompensa_item) if ultimo and campanha.recompensa_item else None
+        itens = [i for i in (item_por_id(c) for c in (campanha.recompensa_item, *campanha.recompensa_extra) if c) if i] if ultimo else []
         from app.progressao import (
             aplicar_teto_diario,
             contornados,
@@ -408,7 +408,7 @@ class NarracaoDaMesa:
             self.store.update_character_sheet(ficha)
             pagar_recompensa(self.store, character_id=ficha.id, user_id=uid, tipo="missao", missao_id=f"grupo:{grupo_id}:{uid}{sufixo}", now=now,
                              runas=premio["runas"])
-            if item is not None:
+            for item in itens:
                 def entregar(mochila, nome=item["nome"]):
                     inventario = list(mochila.get("inventario") or [])
                     if nome in inventario:

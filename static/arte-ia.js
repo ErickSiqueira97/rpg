@@ -585,6 +585,7 @@ window.rpgArteIA = {
   "ampulheta_de_amalia": "acessorios/saco-contador",
   "plano_em_sete_dobras": "especiais/livro-caixa",
   "fuso_da_ultima_fiandeira": "acessorios/chaveiro-limiar",
+  "aldrava_do_patibulo": "especiais/chave-porteiro",
   "lume_do_viveiro": "acessorios/simbolo-lume",
   "sexta_lente_rachada": "especiais/bussola-mente",
   "tabis_velados": "pes/tabis-velados",

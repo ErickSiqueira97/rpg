@@ -48,9 +48,9 @@ def test_campanha_registrada(hid, monkeypatch):
 
 
 def test_fecha_o_alvo_de_campanhas_no_b_no_a_e_no_s():
-    """Alvo do mapeamento: 3 campanhas no B, 5 no A e 4 no S."""
+    """Alvo do mapeamento: 3 campanhas no B, 5 no A e 5 no S (a quinta é A Praça do Patíbulo, da segunda rodada)."""
     ranks = [h.rank_minimo for h in HISTORIAS.values()]
-    assert (ranks.count("B"), ranks.count("A"), ranks.count("S")) == (3, 5, 4)
+    assert (ranks.count("B"), ranks.count("A"), ranks.count("S")) == (3, 5, 5)
     assert {c.id for c in GRUPO_TOPO} == set(TOPO)
 
 
@@ -87,7 +87,7 @@ def test_gancho_e_mapeamento_marcam_as_campanhas_como_jogaveis():
         assert pecas[hid]["status"] == "jogavel" and pecas[hid]["registro"] == "HISTORIAS", hid
         assert all(a["status"] == "jogavel" and a["usado_em"] == [hid] for a in mapa["arcos"] if a["id"] in ARCOS[hid])
     planejadas = {c["id"] for c in mapa["conteudos"] if c["status"] == "planejado" and c["tipo"] == "campanha_grupo"}
-    assert planejadas == {"plan-campanha-praca-do-patibulo"}  # só a S+, que depende da Ascensão
+    assert planejadas == set()  # a S+ planejada virou A Praça do Patíbulo, no rank S
 
 
 @pytest.mark.asyncio

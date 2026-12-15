@@ -30,6 +30,8 @@ class CampanhaGrupo:
     recommended_level: int
     atos: tuple[AtoGrupo, ...]
     recompensa_item: str = ""
+    # Itens que vão junto do item do fim (ids de app/items.py), como a Sétima Porta de A Praça do Patíbulo.
+    recompensa_extra: tuple[str, ...] = ()
     minimo: int = 2
     maximo: int = 6
     resumo_atos: tuple[str, ...] = field(default=())
