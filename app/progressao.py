@@ -152,6 +152,44 @@ def marcar_conclusao(sheet: dict, roteiro_id: str, *, ja_concluido: bool = False
     return atualizado
 
 
+# --------------------------------------------------------------------------- teto diário
+# Decisão do Erick (15/12, Wendel no nível 10 jogando um ato a cada ~25 minutos): cada conclusão paga o mesmo, mas
+# o herói sobe no máximo um nível por dia. O orçamento do dia é o XP que o nível em que ele começou o dia pede para
+# subir; passando dele, as conclusões do dia pagam TETO_DIARIO_EXCEDENTE. O dia vira no mesmo horário do limite de
+# turnos (app.plans.day_key). As Runas não mudam. Até o nível 4 (ranks E e D, o começo do jogo) não há teto: um
+# nível por dia ali prenderia o herói novo no nível 2 no primeiro dia.
+TETO_DIARIO_EXCEDENTE = 0.1
+TETO_DIARIO_A_PARTIR_DO_NIVEL = 5
+CAMPO_XP_DIA = "xpDia"
+
+
+def orcamento_do_dia(nivel: int) -> int:
+    """XP que um herói desse nível pode ganhar cheio num dia: o que o nível dele pede para subir um."""
+    from app.engine.math import XP_BY_LEVEL
+
+    n = max(1, min(int(nivel or 1), len(XP_BY_LEVEL) - 1))
+    return XP_BY_LEVEL[n] - XP_BY_LEVEL[n - 1]
+
+
+def aplicar_teto_diario(sheet: dict, xp: int, dia: str) -> tuple[int, dict, str]:
+    """Passa o XP de uma conclusão pelo teto do dia. Devolve o XP pago, a ficha com o contador e o motivo do corte
+    (vazio quando pagou cheio)."""
+    atual = sheet.get(CAMPO_XP_DIA) if isinstance(sheet.get(CAMPO_XP_DIA), dict) else {}
+    if atual.get("dia") != dia:
+        atual = {"dia": dia, "ganho": 0, "nivel": int(sheet.get("nivel") or 1)}
+    orcamento = orcamento_do_dia(max(int(atual.get("nivel") or 1), TETO_DIARIO_A_PARTIR_DO_NIVEL))
+    ganho = int(atual.get("ganho") or 0)
+    xp = max(0, int(xp))
+    if int(sheet.get("nivel") or 1) < TETO_DIARIO_A_PARTIR_DO_NIVEL:
+        orcamento = ganho + xp  # começo do jogo: sem teto (o contador segue, para o dia em que passar do 4)
+    cheio = max(0, min(xp, orcamento - ganho))
+    pago = cheio + int(round((xp - cheio) * TETO_DIARIO_EXCEDENTE))
+    atualizado = dict(sheet)
+    atualizado[CAMPO_XP_DIA] = {**atual, "ganho": ganho + pago}
+    motivo = "" if pago == xp else f"teto de um nível por dia ({orcamento} XP hoje; o resto paga {int(TETO_DIARIO_EXCEDENTE * 100)}%)"
+    return pago, atualizado, motivo
+
+
 def tabela_publica() -> dict:
     """O que a tela "como ganhar" mostra: valores por rank e os freios."""
     return {
@@ -165,4 +203,6 @@ def tabela_publica() -> dict:
         "corteContornado": dict(CORTE_CONTORNADO),
         "corteChefeConvencido": CORTE_CHEFE_CONVENCIDO,
         "pisoContornado": PISO_CONTORNADO,
+        "tetoDiario": {"niveisPorDia": 1, "excedente": TETO_DIARIO_EXCEDENTE,
+                       "aPartirDoNivel": TETO_DIARIO_A_PARTIR_DO_NIVEL},
     }
