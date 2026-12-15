@@ -329,6 +329,7 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
     from app.engine import npcs
 
     contexto = npcs.contexto_do_teste(world, intent, _fold(action))
+    geral = npcs.marcar_olhar_geral(contexto, _fold(action), intent)
     if contexto and contexto.get("cd"):
         dc = int(contexto["cd"])
         world["_ctxNpc"] = contexto
@@ -402,6 +403,8 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
         "total": total, "cd": dc, "resultado": "sucesso" if success else "falha", "margem": total - dc,
         "tipo": "teste", "rotulo": label, "pericia": intent.get("pericia") or "",
         "atributo": ability, "modAtributo": modifier(character.attributes.get(ability, 10)),
+        # Olhar geral da cena: não conta como progresso da missão (app/story_progresso.progresso_do_turno).
+        **({"olharGeral": True} if geral else {}),
     }
     if intent.get("motivoCd"):
         roll["motivoCd"] = intent["motivoCd"]

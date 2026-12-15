@@ -126,8 +126,9 @@ async def _jogar_saga(tmp_path, saga_id, rota, rank=None, campanhas_antes=None):
             abertura = (await client.post(url, headers=h, json={"abertura": True})).json()
             respostas[(script.id, "abertura")] = abertura
             narrativos = [m[0] for m in script.markers if m[2] == "narrativo"]
+            # A ação mira o passo: olhar geral ("o que há por aqui") não conta como progresso (Observar a cena).
             for chave in _INVESTIGA[: len(narrativos)]:
-                await agir(f"Eu {chave} o que há por aqui.")
+                await agir(f"Eu {chave} os detalhes do objetivo.")
             # Quem tem segredo é desmascarado pelas pistas (o narrador não marca isso sozinho).
             for ator in script.atores or ():
                 marco, tentativas = ator.get("marcoAoIdentificar"), 0
