@@ -130,6 +130,28 @@ _PREVISTAS: dict[str, str] = {
     # Referências F4: O Festival das Academias (pinturas pendentes, assunto separado).
     "grupo-festival-das-academias": "grupo-festival-das-academias.webp",
     **{f"grupo-festival-{n}": f"grupo-festival-{n}.webp" for n in range(1, 3)},
+    # Plano de 15/12, item 1: as 6 campanhas em grupo do topo (pinturas pendentes; prompts em scripts/arte/banners_d4.py).
+    "grupo-torre-das-cartas-vivas": "grupo-torre-das-cartas-vivas.webp",
+    "grupo-torre-cartas-1": "grupo-torre-cartas-1.webp",
+    "grupo-torre-cartas-2": "grupo-torre-cartas-2.webp",
+    "grupo-semente-que-cobra": "grupo-semente-que-cobra.webp",
+    "grupo-semente-1": "grupo-semente-1.webp",
+    "grupo-semente-2": "grupo-semente-2.webp",
+    "grupo-saloes-do-avesso": "grupo-saloes-do-avesso.webp",
+    "grupo-saloes-1": "grupo-saloes-1.webp",
+    "grupo-saloes-2": "grupo-saloes-2.webp",
+    "grupo-saloes-3": "grupo-saloes-3.webp",
+    "grupo-horas-vazias-do-areal": "grupo-horas-vazias-do-areal.webp",
+    "grupo-horas-vazias-1": "grupo-horas-vazias-1.webp",
+    "grupo-horas-vazias-2": "grupo-horas-vazias-2.webp",
+    "grupo-horas-vazias-3": "grupo-horas-vazias-3.webp",
+    "grupo-rachadura-na-bigorna": "grupo-rachadura-na-bigorna.webp",
+    "grupo-bigorna-1": "grupo-bigorna-1.webp",
+    "grupo-bigorna-2": "grupo-bigorna-2.webp",
+    "grupo-bigorna-3": "grupo-bigorna-3.webp",
+    "grupo-fiandeira-atras-das-linhas": "grupo-fiandeira-atras-das-linhas.webp",
+    "grupo-fiandeira-1": "grupo-fiandeira-1.webp",
+    "grupo-fiandeira-2": "grupo-fiandeira-2.webp",
     # Fase D4: a Prova, os contratos e as rotinas da Guilda, cada um com a sua pintura.
     "prova-da-guilda": "prova-da-guilda.webp",
     **{c: f"{c}.webp" for c in (

@@ -1407,6 +1407,256 @@
    "lore": "A primeira criança que fez um pedido ao Tutor e virou o maior Errante do Vidro.",
    "pergunta": "Que pedido ela fez há cem anos?",
    "pista": "Protege a ampulheta no pedido que vira vidro, no Areal das Horas."
+  },
+  "joca_trunfo": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [
+    "psiquico"
+   ],
+   "imunidades": [],
+   "lore": "Caçador de jogadores que rouba as cartas de quem tenta subir.",
+   "pergunta": "Quantos baralhos ele já roubou?",
+   "pista": "Espera na escada da Torre das Cartas Vivas, no Metrônomo."
+  },
+  "soldado_naipe": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "fogo"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore": "Carta de papel duro que marcha em fila e cobra uma carta de quem passa.",
+   "pergunta": "Por que nenhum soldado tem o naipe de copas?",
+   "pista": "Marcha nos andares da Torre das Cartas Vivas, no Metrônomo."
+  },
+  "dama_ultimo_andar": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "fogo"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore": "A carta que falta no baralho de todo mundo, com o rosto da anfitriã.",
+   "pergunta": "Quem desenhou a dama com aquele rosto?",
+   "pista": "Guarda o último andar da Torre das Cartas Vivas, no Metrônomo."
+  },
+  "ezequiel_quase_tomado": {
+   "tipo": "planta",
+   "vulnerabilidades": [
+    "fogo"
+   ],
+   "imunidades": [],
+   "lore": "O portador mais antigo de uma semente do Avesso, já mais raiz que gente.",
+   "pergunta": "O que a semente cobrou dele primeiro?",
+   "pista": "Ronda o jardim dos brotados, em A Semente que Cobra, no Avesso."
+  },
+  "cao_raiz": {
+   "tipo": "planta",
+   "vulnerabilidades": [
+    "fogo"
+   ],
+   "imunidades": [],
+   "lore": "Cão de raízes que fareja quem carrega uma semente.",
+   "pergunta": "Por que os cães obedecem à agência?",
+   "pista": "Caça portadores para a Agência do Selo, em A Semente que Cobra, no Avesso."
+  },
+  "matriarca_raiz_funda": {
+   "tipo": "planta",
+   "vulnerabilidades": [
+    "fogo"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore": "A planta de onde todas as sementes caem, e que guarda o que elas cobram.",
+   "pergunta": "Quem plantou a Matriarca?",
+   "pista": "Mora no fundo da raiz, em A Semente que Cobra, no Avesso."
+  },
+  "lembranca_armada": {
+   "tipo": "aberracao",
+   "vulnerabilidades": [
+    "radiante"
+   ],
+   "imunidades": [],
+   "lore": "Uma lembrança que aprendeu a se defender de quem chega perto.",
+   "pergunta": "O que ela protege?",
+   "pista": "Guarda a porta trancada em Os Salões do Avesso de Alguém."
+  },
+  "soldado_sem_medalha": {
+   "tipo": "morto_vivo",
+   "vulnerabilidades": [
+    "radiante"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore": "Soldado que não morre enquanto a medalha dele estiver longe.",
+   "pergunta": "Quem arrancou as medalhas da tropa?",
+   "pista": "Marcha com a tropa de Benvinda em Os Salões do Avesso de Alguém."
+  },
+  "guarda_de_salao": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "trovao"
+   ],
+   "imunidades": [
+    "psiquico"
+   ],
+   "lore": "Guarda com a cara de alguém que o dono do avesso teme.",
+   "pergunta": "De quem é o rosto do guarda do terceiro salão?",
+   "pista": "Bloqueia a escada em Os Salões do Avesso de Alguém."
+  },
+  "outro_caetano": {
+   "tipo": "aberracao",
+   "vulnerabilidades": [
+    "radiante"
+   ],
+   "imunidades": [],
+   "lore": "Tudo o que Caetano Véu diz que não é.",
+   "pergunta": "Qual dos dois Caetanos mentiu primeiro?",
+   "pista": "Reina no último salão de Os Salões do Avesso de Alguém."
+  },
+  "chacal_vidro": {
+   "tipo": "besta",
+   "vulnerabilidades": [
+    "trovao"
+   ],
+   "imunidades": [],
+   "lore": "Caça em silêncio no deserto e brilha só quando morde.",
+   "pergunta": "Por que eles não atacam quem carrega vidro?",
+   "pista": "Caça na travessia de As Horas Vazias do Areal."
+  },
+  "hortensia_prima": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "trovao"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore": "Guardiã da primeira hora, com uma ampulheta quase cheia no peito.",
+   "pergunta": "Que hora ela mesma perdeu?",
+   "pista": "Guarda o portão da fortaleza em As Horas Vazias do Areal."
+  },
+  "guardiao_ampulheta": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "trovao"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore": "Guardião numerado: quanto menos areia na ampulheta do peito, mais forte.",
+   "pergunta": "O que acontece quando a areia acaba?",
+   "pista": "Duela nas salas das horas em As Horas Vazias do Areal."
+  },
+  "nonato_vespero": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "trovao"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore": "Guardião da última hora, o mais antigo da fortaleza, quase sem areia.",
+   "pergunta": "Que hora Tadeu tirou dele?",
+   "pista": "Guarda a sala da última hora em As Horas Vazias do Areal."
+  },
+  "tadeu_ermo": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [
+    "radiante"
+   ],
+   "imunidades": [],
+   "lore": "Guarda as horas que ninguém viveu e as oferece a quem perdeu alguém.",
+   "pergunta": "O que Tadeu prometeu a Amália para ela ficar?",
+   "pista": "Reina no trono de As Horas Vazias do Areal."
+  },
+  "vigia_rasgo": {
+   "tipo": "aberracao",
+   "vulnerabilidades": [
+    "radiante"
+   ],
+   "imunidades": [],
+   "lore": "Olho solto que patrulha as fendas em volta da bigorna.",
+   "pergunta": "Quem vê pelos olhos dos vigias?",
+   "pista": "Patrulha a doca em A Rachadura na Bigorna de Mundos, no Rasgo."
+  },
+  "martelete_de_guerra": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "eletrico"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore": "Máquina que prega pedaços de mundo na bigorna.",
+   "pergunta": "De quais mundos são os pedaços?",
+   "pista": "Vem buscar a doca em A Rachadura na Bigorna de Mundos, no Rasgo."
+  },
+  "soldado_estilhaco": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [
+    "psiquico"
+   ],
+   "imunidades": [],
+   "lore": "Gente de mundos partidos, presa na armadura de quem os partiu.",
+   "pergunta": "Eles lutam por vontade própria?",
+   "pista": "Defende a bigorna em A Rachadura na Bigorna de Mundos, no Rasgo."
+  },
+  "capita_de_estilhaco": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [
+    "psiquico"
+   ],
+   "imunidades": [],
+   "lore": "Capitã presa numa armadura feita de pedaços do próprio mundo.",
+   "pergunta": "Qual peça da armadura vem da casa dela?",
+   "pista": "Defende a plataforma em A Rachadura na Bigorna de Mundos, no Rasgo."
+  },
+  "bigorna_de_mundos": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "trovao"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore": "A arma inteira, com a rachadura que só o preparo encontra.",
+   "pergunta": "Quem deixou a rachadura de propósito?",
+   "pista": "É o alvo do assalto em A Rachadura na Bigorna de Mundos, no Rasgo."
+  },
+  "desfiado_patrulha": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [
+    "fogo"
+   ],
+   "imunidades": [],
+   "lore": "Gente que perdeu o próprio fio e vive de desfiar os outros.",
+   "pergunta": "Ainda dá para tecer o fio de um desfiado de volta?",
+   "pista": "Patrulha as linhas em A Fiandeira Atrás das Linhas, no Urdume."
+  },
+  "sentinela_desfiada": {
+   "tipo": "aberracao",
+   "vulnerabilidades": [
+    "fogo"
+   ],
+   "imunidades": [],
+   "lore": "Gigante de fios embolados com os rostos de quem já desfiou.",
+   "pergunta": "Qual fio do peito dela é o primeiro?",
+   "pista": "Guarda o portão em A Fiandeira Atrás das Linhas, no Urdume."
+  },
+  "rei_desfiado": {
+   "tipo": "aberracao",
+   "vulnerabilidades": [
+    "fogo"
+   ],
+   "imunidades": [],
+   "lore": "O primeiro de todos os Desfiados, cujo fio só a última fiandeira saberia tecer de volta.",
+   "pergunta": "Como ele perdeu o próprio fio?",
+   "pista": "Reina na cidade afundada em A Fiandeira Atrás das Linhas, no Urdume."
   }
  },
  "rotina": {

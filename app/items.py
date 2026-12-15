@@ -338,6 +338,36 @@ _EXTRAS = {
                      "Uma vez por aventura.",
         "origem": ["campanha_grupo"], "mecanica": {},
     },
+    "carta_em_branco": {
+        "nome": "Carta em Branco", "categoria": "especial", "raridade": "raro", "empilhavel": False,
+        "descricao": "Uma carta da Torre do Baralho que ninguém desenhou. Na mão de quem a guarda, parece sempre a carta que faltava; se ninguém a usar, volta numa noite qualquer como uma carta contra o grupo. Uma vez por aventura.",
+        "origem": ["campanha_grupo"], "mecanica": {},
+    },
+    "semente_domada": {
+        "nome": "Semente Domada", "categoria": "especial", "raridade": "raro", "empilhavel": False,
+        "descricao": "Uma semente do Avesso que parou de cobrar sozinha. Pulsa no peito quando alguém por perto mente sobre o que perdeu, e a Matriarca, se ainda viver, ouve quem a carrega. Uma vez por aventura.",
+        "origem": ["campanha_grupo"], "mecanica": {},
+    },
+    "medalha_devolvida": {
+        "nome": "Medalha Devolvida", "categoria": "especial", "raridade": "raro", "empilhavel": False,
+        "descricao": "Uma medalha da tropa da Sargenta Benvinda, devolvida e depois dada de presente. Enquanto está com alguém, os soldados que um dia foram abandonados reconhecem quem a carrega. Uma vez por aventura.",
+        "origem": ["campanha_grupo"], "mecanica": {},
+    },
+    "ampulheta_de_amalia": {
+        "nome": "Ampulheta Partida de Amália", "categoria": "especial", "raridade": "raro", "empilhavel": False,
+        "descricao": "Uma ampulheta rachada com os grãos que voltaram da fortaleza das Horas Vazias. Quem a vira lembra, por um instante, uma hora que nunca viveu. Uma vez por aventura.",
+        "origem": ["campanha_grupo"], "mecanica": {},
+    },
+    "plano_em_sete_dobras": {
+        "nome": "Plano em Sete Dobras", "categoria": "especial", "raridade": "raro", "empilhavel": False,
+        "descricao": "O plano do assalto à Bigorna de Mundos, dobrado sete vezes e cheio de anotações de quem voltou. Cada dobra lembra um papel que alguém cumpriu, e pesa mais quando alguém não voltou. Uma vez por aventura.",
+        "origem": ["campanha_grupo"], "mecanica": {},
+    },
+    "fuso_da_ultima_fiandeira": {
+        "nome": "Fuso da Última Fiandeira", "categoria": "especial", "raridade": "raro", "empilhavel": False,
+        "descricao": "O fuso que Marta Lançadeira usou para tecer a fuga da Cidade Afundada do Novelo. Ainda gira sozinho quando um fio de alguém está para se soltar. Uma vez por aventura.",
+        "origem": ["campanha_grupo"], "mecanica": {},
+    },
     "lume_do_viveiro": {
         "nome": "Lume do Viveiro", "categoria": "especial", "raridade": "raro", "empilhavel": False,
         "descricao": "Uma pena do Pavão de Tinta Escura presa num aro de vidro, que guarda um pouco da luz dos "

@@ -310,6 +310,69 @@ PROMPTS: dict[str, str] = {
         "a towering white stone city wall at dusk above a valley of rising violet mist, a glowing fissure in the valley floor",
         "Giants made of mist with iron brands on their chests walk toward the gate, and the largest one stops below "
         "the wall and calls out, while bells ring in the city behind.", "avesso", "sword drawn"),
+    "grupo-torre-das-cartas-vivas": _p(
+        "a tall clockwork tower in a brass city where the floors are made of giant playing cards stacked to the sky",
+        "Paper-card soldiers march in a line up the stairs, and at the very top a queen card with a woman's face glows in the window.", "metronomo", "sword drawn"),
+    "grupo-torre-cartas-1": _p(
+        "a hall of giant playing cards inside a clockwork tower, a market of card stalls and a winding staircase",
+        "A hooded hunter with a crossbow loaded with ace cards waits on the stairs, a stolen deck at his belt, while card soldiers march below.", "metronomo"),
+    "grupo-torre-cartas-2": _p(
+        "the top floor of a tower of cards, mirrors reflecting cards instead of faces, a bridge of cards over an abyss",
+        "A tall queen card steps out of the deck with a living woman's face, flying ace cards circling her like blades.", "metronomo", "sword drawn"),
+    "grupo-semente-que-cobra": _p(
+        "an inverted twilight world of floating roots, a hidden giant plant whose seeds fall like glowing embers",
+        "Small seeds glow in the chests of travelers, and hounds made of roots sniff the ground while a vast plant matriarch looms in the dark.", "avesso"),
+    "grupo-semente-1": _p(
+        "a crooked clinic in an alley of roots at night, a garden of people half turned into plants",
+        "A doctor in green gloves opens the door with a tired smile, and in the garden an old man covered in roots rises to attack.", "avesso"),
+    "grupo-semente-2": _p(
+        "a tunnel of living roots descending to a vast underground chamber where stolen memories hang like glowing fruit",
+        "A colossal plant matriarch opens her leaves at the heart of the chamber, dropping walking grafts of root and flesh.", "avesso", "sword drawn"),
+    "grupo-saloes-do-avesso": _p(
+        "a dreamlike inverted palace of mirrors and endless halls inside a sleeping man's mind",
+        "A ghostly cursed troop with empty medal ribbons marches down a hall, and on a mirror throne a man identical to the sleeper smiles.", "avesso"),
+    "grupo-saloes-1": _p(
+        "a hall of many doors opening onto memories, a corridor of portraits with a child's face scratched out",
+        "A young woman with a hand mirror leads the way, while an armed memory made of shifting light guards a locked door.", "avesso"),
+    "grupo-saloes-2": _p(
+        "a barracks courtyard inside a dream, guards with borrowed faces turning slowly, a staircase up to a third hall",
+        "The largest guard has the face of a little girl and blocks the stairs, while a cursed troop stands in formation.", "avesso", "sword drawn"),
+    "grupo-saloes-3": _p(
+        "a bridge of hanging medals over a void leading to a mirror throne at the bottom of a dream",
+        "A man identical to the sleeper sits on the mirror throne and strikes the glass, releasing reflections of himself.", "avesso", "sword drawn"),
+    "grupo-horas-vazias-do-areal": _p(
+        "a fortress of sandstone and glass on top of a dune under a still moon, sand flowing uphill toward it",
+        "Numbered guardians with hourglasses in their chests stand on the walls, and a woman looks down from the highest window.", "areal"),
+    "grupo-horas-vazias-1": _p(
+        "a desert caravan at sunset crossing dunes where sand runs uphill, a dry well and a gate of glass in the distance",
+        "Glass jackals hunt silently around the caravan, and at the gate a female guardian with an almost full hourglass in her chest waits.", "areal"),
+    "grupo-horas-vazias-2": _p(
+        "a corridor of numbered stone chambers inside a desert fortress, each door opening onto a duel",
+        "An ancient guardian with an almost empty hourglass in his chest stands in the last chamber, sand pouring from the cracks.", "areal", "sword drawn"),
+    "grupo-horas-vazias-3": _p(
+        "a stair of sand rising to a throne room of hourglasses under a frozen moon, a garden of glowing hours",
+        "A pale lord of empty hours turns the great hourglass of the throne, raising armed mirages from the sand, while a woman watches.", "areal", "sword drawn"),
+    "grupo-rachadura-na-bigorna": _p(
+        "a colossal anvil the size of a city floating in a red tear in the sky, chunks of broken worlds chained around it",
+        "Hammers bigger than towers nail pieces of worlds together, and a thin glowing crack runs down the side of the anvil.", "rasgo"),
+    "grupo-bigorna-1": _p(
+        "a dock of floating wreckage in a red void, chunks of worlds tied with chains, a workshop and a floating prison",
+        "A commander unrolls a map of the giant anvil on a crate, and a war machine shaped like a hammer descends on the dock.", "rasgo"),
+    "grupo-bigorna-2": _p(
+        "an approach platform before a colossal anvil, a bridge of hammers and a signal tower in a red void",
+        "A captain in armor made of fragments of her own world defends the only passage, soldiers of shards behind her.", "rasgo", "sword drawn"),
+    "grupo-bigorna-3": _p(
+        "the hull of a colossal anvil in a red void, a glowing crack splitting its side, a bridge high above",
+        "The anvil itself awakens, releasing hammer machines, while a tyrant in a heavy coat watches from the bridge above.", "rasgo", "sword drawn"),
+    "grupo-fiandeira-atras-das-linhas": _p(
+        "a grey war-torn plain of carded wool at dawn, trenches of wool and a sunken city glowing underground",
+        "Gaunt figures made of loose threads patrol the plain, pulling threads from sleeping soldiers, and a lone weaver's loom glows far below.", "urdume"),
+    "grupo-fiandeira-1": _p(
+        "wool trenches on a grey plain at dawn, a broken bridge and a watchtower of tangled thread, a gate leading underground",
+        "A giant made of tangled threads, faces woven into its body, guards the gate, and a sergeant in a patched cloak checks his map.", "urdume", "sword drawn"),
+    "grupo-fiandeira-2": _p(
+        "a sunken underground city of hanging wool cages, a loom glowing in the middle, a hall of loose threads",
+        "A king made of unraveled thread rises from his hall, loose threads lashing out, while a weaver works the loom among the cages.", "urdume", "sword drawn"),
     "missao-casa-das-criancas-de-ferro": _p(
         "a stone orphanage beside a forge town in a cold iron mountain range at dusk, an iron gate at the back of the yard",
         "Children in aprons sing around a long soup table while a giant made of hollow iron molds, voices glowing inside its chest, waits behind the iron gate.", "gume"),
