@@ -67,6 +67,12 @@ PROMPTS: dict[str, str] = {
         "a wide valley where the colors are draining away, half the hills vivid and half faded to grey paper",
         "A tall pale deer with antlers like dripping brushstrokes walks through the mist, draining color from the "
         "grass behind it; something glows faintly in its antlers.", "aquarela", "bow in hand"),
+    "contrato-pedagio-da-vila-seca": _p(
+        "a poor mountain village of stone houses on a dry ridge, a single wooden bridge over a gorge closed by a "
+        "heavy iron toll gate, a line of villagers carrying pots and hoes to pay",
+        "On the bridge stands a broad lord in riveted iron-studded leather with a great axe, two iron-collared mastiffs "
+        "at his feet; beside the hero, a young clerk with a ledger looks away from the lord.", "gume",
+        "hand on the hilt"),
     "contrato-poco-segundo": _p(
         "the bottom of an immense stone well turned into a dungeon, stairs spiraling down into darkness",
         "At the very bottom, facing the hero, a towering humanoid stone golem guardian three times his height, with one "
@@ -479,6 +485,49 @@ PROMPTS: dict[str, str] = {
     "legiao-que-ninguem-conta:6": _p(
         "an office at the top of a clock tower over a bright capital full of music, an old propaganda poster on the wall",
         "An old colonel in a clockwork armor never used in war winds its spring, and the air around him stops in broken pieces.", "metronomo", "sword drawn"),
+    # Plano de 15/12, item 5: as 14 pinturas das sagas As Fendas do Chamado e Os Herdeiros do Inverno Parado.
+    "fendas-do-chamado": _p(
+        "a damp hunters' guild outpost in the misty outskirts of a lantern-lit city at night, small glowing tears in the air above the rooftops",
+        "Hunters wait in line before a brass scale while a clerk stamps ranks on their palms, and one stamp drips off a hand like ink.", "relento"),
+    "fendas-do-chamado:1": _p(
+        "the cellar of a guild outpost, barrels and a brass weighing scale, a small glowing rift torn in the stone wall",
+        "A pale crawling creature squeezes out of the rift, feeding on whatever falls from the other side, lantern light shaking on the floor.", "vespera", "sword drawn"),
+    "fendas-do-chamado:2": _p(
+        "a narrow street of old houses where every doorway glows with a different faint light, as if each door opened somewhere else",
+        "A huge lean hound made of shadow guards a knot of light in the middle of the street, and an archer with a bow taller than herself aims from a rooftop.", "vespera", "sword drawn"),
+    "fendas-do-chamado:3": _p(
+        "an open proving ground in wind-blown fields, a tamed rift fenced by brass stakes, examiners with ledgers watching from a wooden stand",
+        "In the middle of the scene, large and clearly visible, a young duelist in a fine long coat stands in a fencing guard before a glowing tear in the air, rapier pointed at the hero, demanding a duel.", "relento", "sword drawn"),
+    "fendas-do-chamado:4": _p(
+        "an old grey stone quarry at the edge of a city, a deep pit with a rift glowing at its center, abandoned cranes and ropes",
+        "A sentinel made of quarry stone, tall as a wall, rises over the glowing rift with cracks of light along its body.", "vespera", "sword drawn"),
+    "fendas-do-chamado:5": _p(
+        "an underground market in city cellars, low lanterns, stalls selling glowing shards in jars, maps and painted stamps",
+        "A man with two faces, one on each side of his head, waits at the back of the market with a short sword and an open hand.", "vespera", "sword drawn"),
+    "fendas-do-chamado:6": _p(
+        "a vast hall of stitched stone at the bottom of a staircase that seems to go down and up at once, under the city",
+        "A colossal seated giant of stitched grey flesh and stone, tall as a house, slumps against the far wall; two great wooden doors are set in its chest, one of them creaking open with light pouring out.", "vespera", "sword drawn"),
+    "herdeiros-do-inverno-parado": _p(
+        "a forge-school on a cold iron mountainside with every furnace dark, and beyond the valley a long-dead forge breathing snow",
+        "Young heirs of master smiths in leather aprons stand around a cold anvil, while grey snow drifts out of an old furnace mouth far below.", "gume"),
+    "herdeiros-do-inverno-parado:1": _p(
+        "a forge-school in the mountains at dawn, all chimneys cold, frost creeping over anvils and tools in the yard",
+        "A pack of wolves made of iron filings gathers out of the cold and circles the school, sparks of rust in their eyes.", "gume", "sword drawn"),
+    "herdeiros-do-inverno-parado:2": _p(
+        "an abandoned smiths' village at the bottom of a valley, a great stone furnace the size of a chapel, cold wind blowing out of its mouth",
+        "A large crow of tin with a riveted beak perches on the furnace mouth and calls a flock of metal birds out of the grey sky.", "gume", "sword drawn"),
+    "herdeiros-do-inverno-parado:3": _p(
+        "a frozen copy of a smiths' village under grey snow, chimney smoke frozen in the air, bells and calendar pages stuck in the ice",
+        "A statue of frost shaped like an old smith steps off its pedestal in the square, hammer raised, frost cracking from its joints.", "gume", "sword drawn"),
+    "herdeiros-do-inverno-parado:4": _p(
+        "a bridge of ice over a river frozen in the middle of a flood, waves standing still, a white palace on the far bank",
+        "A young smith with a cracked sword stands alone in the middle of the bridge, furious, the frozen waves rising behind him.", "gume", "sword drawn"),
+    "herdeiros-do-inverno-parado:5": _p(
+        "a palace of molded grey snow, columns still shaped like the chimneys they once were, colder inside than out",
+        "An armor made of fused grey snow, empty inside, bars the door of the great hall with a halberd of ice.", "gume", "sword drawn"),
+    "herdeiros-do-inverno-parado:6": _p(
+        "a throne room of snow, the only warm place in a frozen valley, ice spreading across the floor from the throne",
+        "A pale regent rises from a throne of snow, her chest glowing from within like a lantern where she swallowed a living ember.", "gume", "sword drawn"),
     "missao-casa-das-criancas-de-ferro": _p(
         "a stone orphanage beside a forge town in a cold iron mountain range at dusk, an iron gate at the back of the yard",
         "Children in aprons sing around a long soup table while a giant made of hollow iron molds, voices glowing inside its chest, waits behind the iron gate.", "gume"),
@@ -695,9 +744,11 @@ def gerar(ids: list[str]) -> None:
     for i in ids:
         r = cliente.predict(prompt=PROMPTS[i], negative_prompt=NEG, seed=0, randomize_seed=True, aspect_ratio="16:9",
                             guidance_scale=4, num_inference_steps=16, api_name="/generate_image")
-        destino = bruto / f"{i}.png"
+        # Chave de ato de saga é <saga>:<n>, mas o arquivo é <saga>-<n> (app/banners.py).
+        arquivo = i.replace(":", "-")
+        destino = bruto / f"{arquivo}.png"
         destino.write_bytes(Path(r[0]).read_bytes())
-        recortar(destino, i)
+        recortar(destino, arquivo)
         print(i, "semente", r[1], flush=True)
 
 
@@ -706,5 +757,5 @@ if __name__ == "__main__":
         for png in sorted(Path("/tmp/banners-d4").glob("*.png")):
             recortar(png, png.stem)
         sys.exit(0)
-    pedidos = sys.argv[1:] or [i for i in PROMPTS if not (PASTA / f"{i}.webp").exists()]
+    pedidos = sys.argv[1:] or [i for i in PROMPTS if not (PASTA / f"{i.replace(':', '-')}.webp").exists()]
     gerar(pedidos)
