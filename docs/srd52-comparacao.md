@@ -70,7 +70,7 @@ ou Sentença do Rancor) não têm uma magia do SRD que corresponda de perto.
 O SRD tem 277 itens mágicos no catálogo. Itens são o lugar mais fácil para reaproveitar: muitos já usam efeitos que
 o motor aplica (`app/engine/equipment.py`: bônus na CA, salvaguarda, perícia, vantagem e resistência).
 
-**Etapa 1, Parte 1 (Comum e Incomum), PR #PRNUM.** Os 83 registros comuns e incomuns que o filtro deixa entrar já
+**Etapa 1, Parte 1 (Comum e Incomum), PR #258.** Os 83 registros comuns e incomuns que o filtro deixa entrar já
 estão no jogo, com nome próprio e `origem_srd` (`app/engine/itens_srd.py`); 9 deles já existiam e só ganharam o
 rastro. Como ficaram:
 
