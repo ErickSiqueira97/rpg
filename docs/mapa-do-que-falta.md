@@ -298,7 +298,7 @@ adaptados, 415 fora). Item adaptado pode seguir o filtro; magia, monstro com pod
 característica de classe só entram com o ok do Erick, lote por lote. O que fica de fora está guardado em
 `docs/srd52-fica-de-fora.md` e só volta se o Erick pedir.
 - [x] Catálogo do SRD 5.2.1 em `data/srd52/` com a atribuição CC BY 4.0 e a comparação com o jogo — PR #256.
-- [x] Filtro do catálogo inteiro, reserva do que fica de fora e o prompt de implantação — PR #__PR__.
+- [x] Filtro do catálogo inteiro, reserva do que fica de fora e o prompt de implantação — PR #257.
 - [x] Etapa 0: atribuição do SRD 5.2.1 no rodapé, na Loja e no Bestiário (escolha do Erick) e campo `origem_srd` com teste — PR #257.
 - [ ] Etapa 1: itens mágicos (160 entram, 94 adaptados).
 - [ ] Etapa 2: equipamento, venenos e propriedades de arma.
