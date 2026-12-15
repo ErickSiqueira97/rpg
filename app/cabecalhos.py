@@ -21,8 +21,8 @@ MERCADO_PAGO = "https://*.mercadopago.com https://*.mercadolibre.com https://*.m
 CSP = "; ".join([
     "default-src 'self'",
     f"script-src 'self' {MERCADO_PAGO}",
-    f"style-src 'self' 'unsafe-inline' https://fonts.googleapis.com {MERCADO_PAGO}",
-    f"font-src 'self' https://fonts.gstatic.com data: {MERCADO_PAGO}",
+    f"style-src 'self' 'unsafe-inline' {MERCADO_PAGO}",
+    f"font-src 'self' data: {MERCADO_PAGO}",
     f"img-src 'self' data: blob: {MERCADO_PAGO}",
     f"connect-src 'self' {MERCADO_PAGO}",
     f"frame-src {MERCADO_PAGO}",
