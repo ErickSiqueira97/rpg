@@ -1,0 +1,278 @@
+"""Mesa em grupo: constantes, esquema do banco, o erro da mesa e as funções puras que o GrupoService usa."""
+
+from __future__ import annotations
+
+import json
+
+from app.story import repete_abertura
+
+MIN_JOGADORES, MAX_JOGADORES = 2, 6
+
+
+CONVITE_SEGUNDOS = 48 * 3600
+
+
+MAX_MESAS_ABERTAS = 3  # mesas em lobby que uma conta pode ter abertas ao mesmo tempo
+
+
+# Mesma resposta para nome inexistente e para quem não pode ser convidado: não revela se a conta existe.
+CONVITE_NEUTRO = "Não deu para convidar {nome}. Confira o nome exato do jogador."
+
+
+MAX_INVOCADOS = 5
+
+
+# O que o sino da Grande Contenção chama a cada rodada (modelo padrão de AtoGrupo.invocado).
+_INVOCADO_SINO = {"nome": "Eco chamado pelo sino", "vida": 8, "ca": 12, "ataque": 3, "dado": 6, "danoMod": 1,
+                  "tipoDano": "necrotico", "eco": True, "anuncio": "O sino toca: um Eco se levanta {onde}.",
+                  "chamada": "um Eco"}
+
+
+# Saguão (a mesa em lobby): sala parada fecha sozinha; código de convite para mandar no WhatsApp; chat curto.
+SALA_INATIVA_SEGUNDOS = 30 * 60
+
+
+CAMPANHA_INATIVA_SEGUNDOS = 30 * 60  # campanha em jogo sem nenhuma ação por 30 min é encerrada (não fica "zumbi")
+
+
+SALA_TOQUE_SEGUNDOS = 60  # quem está olhando a sala mantém ela aberta (no máximo 1 gravação por minuto)
+
+
+CODIGO_SEGUNDOS = 24 * 3600
+
+
+CODIGO_LETRAS = "ABCDEFGHJKLMNPQRSTUVWXYZ"  # sem I e O, que confundem com 1 e 0
+
+
+CODIGO_TAMANHO = 6
+
+
+CODIGO_TENTATIVAS, CODIGO_JANELA = 10, 600  # erros de código por conta a cada 10 min
+
+
+CODIGO_NEUTRO = "Código inválido ou expirado. Peça um novo para quem abriu a sala."
+
+
+CHAT_MAX, CHAT_POR_MINUTO, CHAT_GUARDAR = 300, 5, 50
+
+
+# Aviso de convite na tela do amigo (contra spam): "Agora não" conta como recusa e a pessoa não recebe convite
+# de ninguém por 5 min; "Recusar" segura um novo convite do mesmo anfitrião por 5 min. "Convidar de novo",
+# para convite ainda não visto, no máximo 1 vez por minuto.
+PAUSA_CONVITE_SEGUNDOS = 5 * 60
+
+
+RECONVITE_SEGUNDOS = 60
+
+
+# Números de cada herói: ficam fora do mundo comum ("local" é a frente onde ele está).
+VITAIS = ("vida", "vidaMax", "vidaTemp", "dadosVida", "pe", "peMax", "energia", "energiaMax", "exaustao", "condicoes",
+          "condicaoRodadas", "condicaoSalvar", "condicaoFonte", "usos", "reacaoUsada", "morte", "morto", "causaMorte", "inventario", "equipados", "formas", "zona", "runas",
+          "kitInicial", "maiorUsada", "descansoCurto", "elixir", "membroTravado", "local")
+
+
+# Ecos de reserva para quem ainda não derrubou ninguém (personagem novo).
+ECOS_RESERVA = (
+    ("Contrabandista de Sal", "caiu no armazém alagado do cais"),
+    ("Guardião do Farol de Véspera", "foi superado diante do farol"),
+    ("Afogado sem nome", "morreu no naufrágio de anos atrás"),
+    ("Caranguejo-Rei do Corvo-Marinho", "caiu no porão do Corvo-Marinho"),
+)
+
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS grupos (
+    id TEXT PRIMARY KEY,
+    host_user_id TEXT NOT NULL REFERENCES users(id),
+    script_id TEXT NOT NULL,
+    state TEXT NOT NULL CHECK (state IN ('lobby', 'ativo', 'encerrado', 'cancelado')),
+    round INTEGER NOT NULL DEFAULT 0,
+    world_json TEXT NOT NULL DEFAULT '{}',
+    rolagens_json TEXT NOT NULL DEFAULT '[]',
+    resultado TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS grupo_membros (
+    grupo_id TEXT NOT NULL REFERENCES grupos(id),
+    user_id TEXT NOT NULL REFERENCES users(id),
+    seat INTEGER NOT NULL CHECK (seat BETWEEN 0 AND 5),
+    character_id TEXT,
+    state TEXT NOT NULL CHECK (state IN ('convidado', 'aceito', 'recusado', 'saiu')),
+    invited_at INTEGER NOT NULL,
+    PRIMARY KEY (grupo_id, user_id),
+    UNIQUE (grupo_id, seat)
+);
+CREATE TABLE IF NOT EXISTS grupo_acoes (
+    grupo_id TEXT NOT NULL REFERENCES grupos(id),
+    round INTEGER NOT NULL,
+    user_id TEXT NOT NULL,
+    texto TEXT NOT NULL DEFAULT '',
+    pronto INTEGER NOT NULL DEFAULT 0,
+    turno_dia TEXT NOT NULL DEFAULT '',
+    updated_at INTEGER NOT NULL,
+    PRIMARY KEY (grupo_id, round, user_id)
+);
+CREATE TABLE IF NOT EXISTS grupo_mensagens (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    grupo_id TEXT NOT NULL REFERENCES grupos(id),
+    round INTEGER NOT NULL,
+    role TEXT NOT NULL CHECK (role IN ('jogador', 'narrador', 'sistema')),
+    user_id TEXT,
+    content TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS grupo_chat (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    grupo_id TEXT NOT NULL REFERENCES grupos(id),
+    user_id TEXT,
+    texto TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS grupo_chat_grupo ON grupo_chat(grupo_id, id);
+CREATE INDEX IF NOT EXISTS grupo_membros_user ON grupo_membros(user_id, state);
+CREATE TABLE IF NOT EXISTS grupo_pausas (
+    de_user_id TEXT NOT NULL,
+    para_user_id TEXT NOT NULL,
+    ate INTEGER NOT NULL,
+    motivo TEXT NOT NULL DEFAULT 'recusou',
+    PRIMARY KEY (de_user_id, para_user_id)
+);
+CREATE INDEX IF NOT EXISTS grupo_mensagens_grupo ON grupo_mensagens(grupo_id, id);
+"""
+
+
+GRUPO_NOTA = """
+MESA EM GRUPO
+- Há vários protagonistas: o GRUPO listado abaixo, cada um com o nome da própria ficha. Narre a rodada inteira: a ação de cada herói, na ordem dada, com o RESULTADO_TRAVADO de cada um, e o que a cena faz em resposta.
+- Chame cada herói pelo nome. Não decida o que nenhum deles faz depois; termine com a cena aberta para a próxima rodada do grupo.
+- Heróis podem se ajudar, discordar e agir em lugares diferentes da mesma cena. Respeite o que cada um declarou.
+- FRENTES: quando os heróis estão em frentes diferentes, narre em cortes, um parágrafo por frente ("No cais, ..."; "Enquanto isso, nas salinas, ..."). Quem está na mesma frente aparece junto. Inimigos de uma frente só agem nela.
+- ECOS: são mortos que voltaram com a lembrança de como caíram. Um Eco só sabe o que viveu e a cena da própria queda. Quando um herói perdoa, provoca ou destrói um Eco, registre no <estado> "ecos": {"nome do Eco": "perdoado" | "provocado" | "destruido"}.
+- No <estado>, "beat" resume a rodada com os nomes. Não mande "local": a frente de cada herói é escolha do jogador.
+- Prosa de 2 a 5 parágrafos curtos, ritmo de mesa ao vivo.
+"""
+
+
+class GrupoErro(Exception):
+    def __init__(self, status: int, codigo: str, mensagem: str):
+        super().__init__(mensagem)
+        self.status, self.codigo, self.mensagem = status, codigo, mensagem
+
+
+def _copia(valor):
+    return json.loads(json.dumps(valor))
+
+
+def _visao(mundo: dict, heroi: dict) -> dict:
+    """O mundo como o motor vê para um herói: o comum, os números dele e só os inimigos da frente dele."""
+    v = _copia({k: val for k, val in mundo.items() if k != "grupo"})
+    v.update(_copia(heroi))
+    frente = heroi.get("local") or ""
+    if (mundo.get("grupo") or {}).get("frentes"):
+        v["inimigos"] = [i for i in v.get("inimigos") or [] if not i.get("frente") or i.get("frente") == frente]
+        if frente:
+            v["local"] = frente
+    return v
+
+
+def _devolver(mundo: dict, heroi_id: str, resolvido: dict, frente: str) -> None:
+    """Depois da ação: os números voltam para o herói, os inimigos vistos voltam ao mundo comum (por id) e o resto
+    (marcos, objetos, NPCs) fica com o mundo comum."""
+    grupo = mundo["grupo"]
+    antes = grupo["herois"].get(heroi_id) or {}
+    novo = {k: resolvido[k] for k in VITAIS if k in resolvido}
+    if grupo.get("frentes"):
+        novo["local"] = antes.get("local") or frente  # a frente é escolha do jogador, não do motor
+    grupo["herois"][heroi_id] = novo
+    vistos = {i.get("id"): i for i in resolvido.get("inimigos") or [] if isinstance(i, dict)}
+    comuns = []
+    for inimigo in mundo.get("inimigos") or []:
+        comuns.append(vistos.pop(inimigo.get("id"), inimigo))
+    for novo_inimigo in vistos.values():  # surgiu na ação: fica na frente de quem agiu
+        if grupo.get("frentes") and not novo_inimigo.get("frente"):
+            novo_inimigo["frente"] = frente
+        comuns.append(novo_inimigo)
+    for k, val in resolvido.items():
+        if k not in VITAIS and k not in {"grupo", "inimigos"}:
+            mundo[k] = val
+    mundo["inimigos"] = comuns
+
+
+def _eco(nome: str, como: str, heroi: str, nivel: int, frente: str, seq: int, importancia: int = 3) -> dict:
+    vida = 6 + 2 * max(1, nivel)
+    return {"id": f"eco_{seq}", "nome": f"Eco de {nome}", "origem": nome, "como": como, "heroi": heroi,
+            "vida": vida, "vidaMax": vida, "ca": 12, "ataque": 2 + max(1, nivel) // 2, "dado": 6, "danoMod": 1,
+            "tipoDano": "necrotico", "ativo": False, "frente": frente, "eco": True, "importancia": importancia}
+
+
+def _paragrafos(texto: str) -> list[str]:
+    return [p.strip() for p in str(texto or "").split("\n") if p.strip()]
+
+
+def _sem_repeticao(texto: str, anteriores: list[str]) -> str:
+    """Tira da narração nova os parágrafos que repetem a abertura ou uma cena anterior do ato (o mesmo
+    texto ou o mesmo com pequenas variações). O resto da cena fica como veio."""
+    if not anteriores:
+        return texto
+    antigos = [p for t in anteriores for p in _paragrafos(t)]
+    if any(repete_abertura(texto, t) for t in anteriores):
+        # A cena inteira reconta a abertura (mesmo texto com variações): compara parágrafo a parágrafo
+        # abaixo e fica só o que for novo de verdade.
+        antigos += [" ".join(_paragrafos(t)) for t in anteriores]
+    import difflib
+
+    from app.story import _fold_text
+
+    def igual(a: str, b: str) -> bool:
+        fa, fb = " ".join(_fold_text(a).split()), " ".join(_fold_text(b).split())
+        if not fa or not fb:
+            return False
+        if fa == fb:
+            return True
+        if min(len(fa), len(fb)) < 60:
+            return False
+        return difflib.SequenceMatcher(None, fa, fb, autojunk=False).ratio() >= 0.75
+
+    novos = [p for p in _paragrafos(texto) if not any(igual(p, a) for a in antigos)]
+    return "\n".join(novos).strip()
+
+
+def _narracao_de_reserva(travados: list[tuple[str, str, str]], resolvidos: list[dict], antes: dict) -> str:
+    """Nenhum provedor narrou a rodada: uma frase por herói com o que o motor resolveu (acerto, dano, teste),
+    no formato do narrador (<narrativa>), sem estado novo. A rodada segue em vez de cair."""
+    from app.memory import narrativa_de_reserva
+
+    linhas = []
+    for (nome, texto, _trava), resolvido in zip(travados, resolvidos):
+        quem = nome.split(" (na frente")[0]
+        frase = narrativa_de_reserva(resolvido, antes, texto).strip()
+        linhas.append(f"{quem}: {frase}" if frase else "")
+    corpo = "\n\n".join(linha for linha in linhas if linha) or _cena_de_reserva(travados)
+    return f"<narrativa>\n{corpo}\n\nO que o grupo faz agora?\n</narrativa>"
+
+
+def _cena_de_reserva(travados: list[tuple[str, str, str]]) -> str:
+    """Quando a narração só recontou a abertura: uma cena curta com o que o motor resolveu, sem nova chamada."""
+    if not travados:
+        return "A cena segue. O que o grupo faz agora?"
+    nomes = ", ".join(nome.split(" (na frente")[0] for nome, _t, _r in travados)
+    return f"{nomes} {'age' if len(travados) == 1 else 'agem'}, e a cena responde. O que o grupo faz agora?"
+
+
+def _prompt_arbitro() -> str:
+    from app.narrator import ARBITER_PROMPT
+
+    return ARBITER_PROMPT
+
+
+def _prompt_narrador() -> str:
+    from app.story import SYSTEM_PROMPT
+
+    return SYSTEM_PROMPT
+
+
+def _teto_narracao(settings) -> int:
+    from app.narrator import teto_narracao
+
+    return teto_narracao(settings)
