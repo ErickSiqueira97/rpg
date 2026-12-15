@@ -274,19 +274,16 @@ def _death_fail(world: dict, fails: int, mode: str, profile: str) -> None:
 
 def _resolve_collapse(world: dict, mode: str, profile: str) -> None:
     contract = world.get("contrato") or {}
-    if mode == "saga" and profile != "missao" and not (contract.get("travado") and contract.get("morte") is False):
-        if profile == "brutal" and not contract.get("julgamento"):
-            world["morto"] = True
-            world["causaMorte"] = "salvaguardas"
-            return
-        if not world.get("julgamentoUsado"):
-            world["julgamentoDisponivel"] = True
-        world["morto"] = not world.get("julgamentoDisponivel")
-        if world["morto"]:
-            world["causaMorte"] = "salvaguardas"
+    if (mode == "saga" and profile == "brutal" and not contract.get("julgamento")
+            and not (contract.get("travado") and contract.get("morte") is False)):
+        world["morto"] = True
+        world["causaMorte"] = "salvaguardas"
         return
-    # Derrota na missão (3 falhas): a missão falha sem recompensa e o herói volta à cidade com a vida
-    # cheia. O mundo salvo já guarda a vida cheia, para a API e a tela mostrarem o mesmo número.
+    # Derrota (3 falhas), na missão e no ato de saga: a missão falha sem recompensa e o herói volta à
+    # cidade com a vida cheia. O mundo salvo já guarda a vida cheia, para a API e a tela mostrarem o
+    # mesmo número. Antes, no ato de saga, a 3ª falha só abria um "julgamento" que a tela não oferece
+    # (e que o servidor recusa): o herói seguia rolando e as falhas passavam de 3 sem fim.
+    world.pop("julgamentoDisponivel", None)
     restaurar_vida(world)
     world["derrota"] = True
     world["objetivoStatus"] = "falhou"
@@ -429,6 +426,10 @@ def _inimigos_no_caido(world: dict, sheet: dict, mode: str, profile: str) -> lis
         if int(world.get("vida") or 0) <= 0 and not world.get("morto") and not world.get("derrota"):
             texto += f" · sucessos {morte.get('sucessos', 0)} · falhas {morte.get('falhas', 0)}"
         linhas.append(texto)
+        if world.get("derrota"):
+            linhas.append("Derrota: 3 falhas contra a morte. A missão falhou, sem recompensa. O herói volta à cidade com a vida cheia.")
+        elif world.get("morto"):
+            linhas.append("Morte: 3 falhas contra a morte.")
     return linhas
 
 
@@ -686,9 +687,13 @@ def ensure_defeated(world: dict) -> bool:
     PV em zero sozinho não encerra: as salvaguardas contra a morte ainda
     podem reverter. Só `morto` ou `derrota` (colapso) tornam a missão terminal.
     """
-    if not world.get("morto") and not world.get("derrota"):
+    morte = world.get("morte") or {}
+    preso = int(world.get("vida") or 0) <= 0 and int(morte.get("falhas") or 0) >= 3
+    # Ato de saga salvo antes da correção: 3+ falhas contra a morte sem derrota também é derrota.
+    if not world.get("morto") and not world.get("derrota") and not preso:
         return False
     was_defeated = bool(world.get("derrota"))
+    world.pop("julgamentoDisponivel", None)
     if world.get("morto"):
         world["vida"] = 0
     else:

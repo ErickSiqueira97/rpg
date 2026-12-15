@@ -1158,7 +1158,14 @@ class GrupoService:
         No fim da campanha, o item de recompensa vai para a mochila e as escolhas sobre os Ecos para a ficha."""
         sufixo = f":{indice}" if len(campanha.atos) > 1 else ""
         item = item_por_id(campanha.recompensa_item) if ultimo and campanha.recompensa_item else None
-        from app.progressao import contornados, marcar_conclusao, rank_por_nivel, recompensa_de_conclusao, vezes_concluido
+        from app.progressao import (
+            aplicar_teto_diario,
+            contornados,
+            marcar_conclusao,
+            rank_por_nivel,
+            recompensa_de_conclusao,
+            vezes_concluido,
+        )
 
         roteiro_ato = campanha.atos[indice].script if indice < len(campanha.atos) else None
         rank_ato = rank_por_nivel((roteiro_ato.recommended_level if roteiro_ato else None) or campanha.recommended_level)
@@ -1168,7 +1175,10 @@ class GrupoService:
             # XP e Runas pelo rank da noite (plano de progressão, fase 2), conforme o nível de cada herói.
             premio = recompensa_de_conclusao(rank_ato, "grupo", int((ficha.sheet or {}).get("nivel") or 1),
                                              vezes_concluido(ficha.sheet or {}, chave_ato), pulados)
-            sheet = recompute_pe(grant_xp(ficha.sheet or {}, premio["xp"], ficha.attributes["vigor"]), ficha.attributes)
+            # Teto diário: um nível por dia; passando disso, 10% (app/progressao.py).
+            xp_pago, sheet, _motivo = aplicar_teto_diario(ficha.sheet or {}, premio["xp"],
+                                                          day_key(now, self.settings.day_offset_hours))
+            sheet = recompute_pe(grant_xp(sheet, xp_pago, ficha.attributes["vigor"]), ficha.attributes)
             sheet = marcar_conclusao(sheet, chave_ato)
             # Guilda: o ato vencido em grupo conta como missão do rank dele (uma vez por herói e por ato).
             if indice < len(campanha.atos):
