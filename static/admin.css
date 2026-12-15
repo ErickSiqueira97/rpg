@@ -120,3 +120,20 @@ tr.conta-teste td { opacity: 0.7; }
 .admin .grafico-eixo { margin: 0.15rem 0 0.25rem; }
 .admin .grafico-eixo span { font-size: var(--fs-xs); color: var(--sepia); text-align: center; line-height: 1.2; }
 .admin .grafico-dica { min-height: 1.4rem; margin: 0 0 0.5rem; color: var(--tinta); font-size: var(--fs-sm); }
+
+/* Heróis e Balanceamento (admin-herois.js) e o que a ficha ganhou para balanceamento */
+.admin .muted { color: var(--sepia); font-style: italic; }
+.admin .ficha-alertas { border: 1px solid var(--carmim); border-left-width: 4px; padding: 0.4rem 0.7rem; margin: 0.6rem 0 0; }
+.admin .ficha-alertas strong { color: var(--carmim); }
+.admin .ficha-attrs dd.ficha-origem { font: italic var(--fs-sm)/1.25 var(--titulo-italico); color: var(--sepia); }
+.admin .ficha-trilha { margin: 0; padding-left: 1.1rem; }
+.admin .ficha-trilha li { margin: 0.15rem 0; overflow-wrap: anywhere; }
+.admin .ficha-trilha li.bloqueado { color: var(--sepia); opacity: 0.75; }
+.admin .ficha-trilha li.pendente { color: var(--carmim); font-weight: 600; }
+.admin .ficha-adm.ficha-foco { border-color: var(--tinta); border-width: 2px; }
+.admin .tabela-rolavel { overflow-x: auto; }
+.admin .fora-faixa { color: var(--carmim); font-weight: 600; }
+.admin td.alertas-celula { color: var(--carmim); }
+.admin .lista-alertas { margin: 0; padding-left: 1rem; font-size: var(--fs-sm); }
+.admin .lista-alertas li { margin: 0.1rem 0; }
+.admin .subtitulo-painel { font: 400 var(--fs-lg)/1.2 var(--titulo); margin: 1rem 0 0.3rem; color: var(--sepia); }

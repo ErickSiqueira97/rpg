@@ -71,4 +71,4 @@ async def test_servidor_entrega_as_versoes_automaticas(tmp_path):
         de_novo = await client.get(f"/static/app.js?v={v_app}", headers={"If-None-Match": js.headers["etag"]})
         assert de_novo.status_code == 304
         admin = await client.get("/admin")
-        assert "/static/admin.js?v=8" not in admin.text
+        assert "/static/admin.js?v=11\"" not in admin.text  # o número escrito à mão virou o hash do conteúdo
