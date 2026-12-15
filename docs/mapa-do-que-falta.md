@@ -268,7 +268,10 @@ Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de re
 - [ ] 3. Dividir `narrator._turno` (complexidade 93) em etapas (+0,3).
 - [ ] 4. Dividir `app/llm.py` e `app/grupo.py` em módulos menores, com as importações antigas funcionando (+0,3).
 - [ ] 5. Pintar as 14 imagens de As Fendas do Chamado e Os Herdeiros do Inverno Parado (+0,3).
-- [ ] 6. Usar os arcos de referência que ainda não viraram conteúdo (+0,3).
+- [ ] 6. Usar os arcos de referência que ainda não viraram conteúdo (+0,3). O mapeamento de hoje tem 6 arcos sem uso, e não 18:
+  - [x] A10 virou o contrato C "O pedágio da Vila Seca", em `app/contratos.py`: nível 6 no Gume, no balanceamento do Contrapeso, com mapa, chefe no bestiário, gancho, prompt de pintura (pintura pendente) e jornada de ponta a ponta em `tests/test_contrato_pedagio.py` — PR #242.
+  - [ ] A12 + A21 (campanha em grupo S+) e A26 + L00 (saga S+): só se a Ascensão for aprovada, e a decisão é da Sasa.
+  - J17 é ideia de sistema, não de roteiro, e fica de fora.
 - [ ] 7. Rochoso no A e no S e oni no E na faixa de 35 a 65% (+0,24), com nota no changelog.
 - [ ] 8. Comparar provedores do narrador com 20 turnos fixos (+0,2).
 - [ ] 9. Primeira tela abaixo dos 246 KB (+0,1).
