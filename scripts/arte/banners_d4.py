@@ -479,6 +479,49 @@ PROMPTS: dict[str, str] = {
     "legiao-que-ninguem-conta:6": _p(
         "an office at the top of a clock tower over a bright capital full of music, an old propaganda poster on the wall",
         "An old colonel in a clockwork armor never used in war winds its spring, and the air around him stops in broken pieces.", "metronomo", "sword drawn"),
+    # Plano de 15/12, item 5: as 14 pinturas das sagas As Fendas do Chamado e Os Herdeiros do Inverno Parado.
+    "fendas-do-chamado": _p(
+        "a damp hunters' guild outpost in the misty outskirts of a lantern-lit city at night, small glowing tears in the air above the rooftops",
+        "Hunters wait in line before a brass scale while a clerk stamps ranks on their palms, and one stamp drips off a hand like ink.", "relento"),
+    "fendas-do-chamado:1": _p(
+        "the cellar of a guild outpost, barrels and a brass weighing scale, a small glowing rift torn in the stone wall",
+        "A pale crawling creature squeezes out of the rift, feeding on whatever falls from the other side, lantern light shaking on the floor.", "vespera", "sword drawn"),
+    "fendas-do-chamado:2": _p(
+        "a narrow street of old houses where every doorway glows with a different faint light, as if each door opened somewhere else",
+        "A huge lean hound made of shadow guards a knot of light in the middle of the street, and an archer with a bow taller than herself aims from a rooftop.", "vespera", "sword drawn"),
+    "fendas-do-chamado:3": _p(
+        "an open proving ground in wind-blown fields, a tamed rift fenced by brass stakes, examiners with ledgers watching from a wooden stand",
+        "A young duelist in a fine coat bars the way at the bottom of the rift, short blade raised, demanding a duel.", "relento", "sword drawn"),
+    "fendas-do-chamado:4": _p(
+        "an old grey stone quarry at the edge of a city, a deep pit with a rift glowing at its center, abandoned cranes and ropes",
+        "A sentinel made of quarry stone, tall as a wall, rises over the glowing rift with cracks of light along its body.", "vespera", "sword drawn"),
+    "fendas-do-chamado:5": _p(
+        "an underground market in city cellars, low lanterns, stalls selling glowing shards in jars, maps and painted stamps",
+        "A man with two faces, one on each side of his head, waits at the back of the market with a short sword and an open hand.", "vespera", "sword drawn"),
+    "fendas-do-chamado:6": _p(
+        "a vast hall of stitched stone at the bottom of a staircase that seems to go down and up at once, under the city",
+        "A body the size of a house sits against the far wall with two great doors set in its chest, one of them creaking open with light behind it.", "vespera", "sword drawn"),
+    "herdeiros-do-inverno-parado": _p(
+        "a forge-school on a cold iron mountainside with every furnace dark, and beyond the valley a long-dead forge breathing snow",
+        "Young heirs of master smiths in leather aprons stand around a cold anvil, while grey snow drifts out of an old furnace mouth far below.", "gume"),
+    "herdeiros-do-inverno-parado:1": _p(
+        "a forge-school in the mountains at dawn, all chimneys cold, frost creeping over anvils and tools in the yard",
+        "A pack of wolves made of iron filings gathers out of the cold and circles the school, sparks of rust in their eyes.", "gume", "sword drawn"),
+    "herdeiros-do-inverno-parado:2": _p(
+        "an abandoned smiths' village at the bottom of a valley, a great stone furnace the size of a chapel, cold wind blowing out of its mouth",
+        "A large crow of tin with a riveted beak perches on the furnace mouth and calls a flock of metal birds out of the grey sky.", "gume", "sword drawn"),
+    "herdeiros-do-inverno-parado:3": _p(
+        "a frozen copy of a smiths' village under grey snow, chimney smoke frozen in the air, bells and calendar pages stuck in the ice",
+        "A statue of frost shaped like an old smith steps off its pedestal in the square, hammer raised, frost cracking from its joints.", "gume", "sword drawn"),
+    "herdeiros-do-inverno-parado:4": _p(
+        "a bridge of ice over a river frozen in the middle of a flood, waves standing still, a white palace on the far bank",
+        "A young smith with a cracked sword stands alone in the middle of the bridge, furious, the frozen waves rising behind him.", "gume", "sword drawn"),
+    "herdeiros-do-inverno-parado:5": _p(
+        "a palace of molded grey snow, columns still shaped like the chimneys they once were, colder inside than out",
+        "An armor made of fused grey snow, empty inside, bars the door of the great hall with a halberd of ice.", "gume", "sword drawn"),
+    "herdeiros-do-inverno-parado:6": _p(
+        "a throne room of snow, the only warm place in a frozen valley, ice spreading across the floor from the throne",
+        "A pale regent rises from a throne of snow, her chest glowing from within like a lantern where she swallowed a living ember.", "gume", "sword drawn"),
     "missao-casa-das-criancas-de-ferro": _p(
         "a stone orphanage beside a forge town in a cold iron mountain range at dusk, an iron gate at the back of the yard",
         "Children in aprons sing around a long soup table while a giant made of hollow iron molds, voices glowing inside its chest, waits behind the iron gate.", "gume"),
