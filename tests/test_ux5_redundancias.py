@@ -23,7 +23,7 @@ def test_menu_da_conta_tem_cada_item_uma_vez():
 def test_sino_e_card_de_retomada():
     html = _ler("index.html")
     assert '<details class="avisos" id="avisos" hidden>' in html and 'id="avisos-contador"' in html
-    duelos = _ler("duelos.js")
+    duelos = _ler("duelos.js") + _ler("duelo-tela.js") + _ler("perfis.js")
     assert "function renderizarSino()" in duelos and "itemContinuar(recente)" in duelos
     assert "window.rpgRetomadaHeroi" in duelos and "function marcarJogarRepetido()" in _ler("app.js")
 
@@ -46,7 +46,7 @@ def test_treino_em_duelos_e_sem_atualizar():
 def test_duelo_so_com_o_placar_e_jogo_so_com_mochila():
     html = _ler("index.html")
     assert "duelo-lutadores" not in html and ">Inventário</button>" not in html
-    duelos = _ler("duelos.js")
+    duelos = _ler("duelos.js") + _ler("duelo-tela.js") + _ler("perfis.js")
     assert "function cartaoLutador" not in duelos and '"placar-retrato"' in duelos and 'textContent: "VS"' in duelos
 
 

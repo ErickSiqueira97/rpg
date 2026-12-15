@@ -1,0 +1,208 @@
+// Perfis (o seu, o de outro jogador e o de um herói): baixado só quando um perfil abre (static/duelos.js),
+// para a primeira tela não carregar o que só o perfil usa. Usa api() e say() do app.js.
+(function () {
+  const $ = (sel) => document.querySelector(sel);
+  const RARIDADES = { NORMAL: "Comum", RARA: "Rara", EPICA: "Épica", LENDARIA: "Lendária" };
+
+  function quando(segundos) {
+    if (!segundos) return "";
+    return new Date(segundos * 1000).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  }
+
+  function el(tag, props, filhos) {
+    const node = document.createElement(tag);
+    Object.assign(node, props || {});
+    (filhos || []).forEach((f) => node.append(f));
+    return node;
+  }
+
+  // ----------------------------------------------------------------- perfis
+  // Registro em "stat tiles" (UX5-04, L1): ícone, número grande e rótulo pequeno, numa grade 3×2.
+  // Cada tile é [ícone, rótulo, valor, nota opcional]; o <dl> segue com <dt>/<dd> dentro de um <div> por par.
+  const ICONES_STAT = {
+    calendario: "M5 6h14v14H5z M5 10h14 M9 4v4 M15 4v4",
+    missao: "M12 3a9 9 0 1 0 0.01 0 M15.5 8.5l-2 5-5 2 2-5z",
+    duelo: "M14.5 17.5 3 6V3h3l11.5 11.5 M13 19l6-6 M16 16l4 4 M14.5 6.5 18 3h3v3l-3.5 3.5 M5 14l4 4 M7 17l-3 3",
+    vitoria: "M8 4h8v5a4 4 0 0 1-8 0z M8 6H5a3 3 0 0 0 3 4 M16 6h3a3 3 0 0 1-3 4 M12 13v4 M8 20h8 M9.5 17h5v3h-5z",
+    ranque: "M12 3l7 4v5c0 4-3 7-7 9-4-2-7-5-7-9V7z M9 12l2 2 4-4",
+    chama: "M12 21c-4 0-6-3-6-6 0-4 4-6 4-10 3 2 4 4 4 6 1-1 2-2 2-3 2 2 2 4 2 7 0 3-2 6-6 6z",
+    guilda: "M4 20V9l8-5 8 5v11 M9 20v-6h6v6",
+  };
+  function iconeStat(nome) {
+    const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    s.setAttribute("viewBox", "0 0 24 24");
+    s.setAttribute("aria-hidden", "true");
+    s.setAttribute("class", "stat-icone");
+    const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    p.setAttribute("d", ICONES_STAT[nome] || ICONES_STAT.missao);
+    s.append(p);
+    return s;
+  }
+  function numeros(dl, tiles) {
+    dl.replaceChildren(...tiles.map(([icone, rotulo, valor, nota]) => {
+      const dd = el("dd", { className: "stat-valor" }, [el("span", { className: "stat-numero", textContent: String(valor) })]);
+      if (nota) dd.append(el("small", { className: "stat-nota", textContent: nota }));
+      return el("div", { className: "stat-tile" }, [iconeStat(icone), el("dt", { className: "stat-rotulo", textContent: rotulo }), dd]);
+    }));
+  }
+
+  // Anel de progresso da medalha (UX5-04, L1): o selo no meio e o anel com a fração feita.
+  function anelMedalha(feito, alvo, letra) {
+    const ns = "http://www.w3.org/2000/svg";
+    const s = document.createElementNS(ns, "svg");
+    s.setAttribute("viewBox", "0 0 48 48");
+    s.setAttribute("aria-hidden", "true");
+    s.setAttribute("class", "medalha-anel");
+    const fundo = document.createElementNS(ns, "circle");
+    [["cx", 24], ["cy", 24], ["r", 21], ["class", "medalha-anel-fundo"]].forEach(([k, v]) => fundo.setAttribute(k, v));
+    const arco = document.createElementNS(ns, "circle");
+    const comp = 2 * Math.PI * 21;
+    [["cx", 24], ["cy", 24], ["r", 21], ["class", "medalha-anel-cheio"], ["stroke-dasharray", comp.toFixed(2)],
+      ["stroke-dashoffset", (comp * (1 - Math.min(1, feito / Math.max(1, alvo)))).toFixed(2)], ["transform", "rotate(-90 24 24)"]].forEach(([k, v]) => arco.setAttribute(k, v));
+    const miolo = document.createElementNS(ns, "circle");
+    [["cx", 24], ["cy", 24], ["r", 15], ["class", "medalha-miolo"]].forEach(([k, v]) => miolo.setAttribute(k, v));
+    const txt = document.createElementNS(ns, "text");
+    [["x", 24], ["y", 29.5], ["text-anchor", "middle"], ["class", "medalha-letra"]].forEach(([k, v]) => txt.setAttribute(k, v));
+    txt.textContent = letra;
+    s.append(fundo, arco, miolo, txt);
+    return s;
+  }
+  function detalheConquista(a) {
+    const alvo = Math.max(1, a.alvo || 1);
+    const feito = Math.min(alvo, a.progresso || 0);
+    const corpo = [el("p", { className: "medalha-det-descricao", textContent: a.descricao })];
+    if (a.desbloqueada) corpo.push(el("p", { className: "muted", textContent: "Conquistada " + quando(a.em) + "." }));
+    else {
+      const barra = el("span", { className: "barra-vida medalha-barra" });
+      barra.setAttribute("role", "img");
+      barra.setAttribute("aria-label", feito + " de " + alvo);
+      const cheio = el("span");
+      cheio.style.width = Math.round((100 * feito) / alvo) + "%";
+      barra.append(cheio);
+      corpo.push(el("div", { className: "medalha-progresso" }, [barra, el("small", { className: "medalha-conta", textContent: feito + "/" + alvo })]));
+    }
+    if (window.rpgFolha) rpgFolha.abrir({ titulo: a.titulo, subtitulo: RARIDADES[a.raridade] || a.raridade, corpo, classe: "folha-medalha" });
+  }
+
+  async function perfil(usuario) {
+    try {
+      const p = await api(usuario ? "/api/perfil/" + encodeURIComponent(usuario) : "/api/perfil");
+      const dialog = $("#perfil-dialog");
+      dialog.dataset.moldura = p.moldura || "simples";
+      $("#perfil-nome").textContent = p.usuario;
+      $("#perfil-titulo").textContent = p.titulo || "Sem título";
+      $("#perfil-bio").textContent = p.bio || (p.voce ? "Escreva uma bio em Editar perfil." : "");
+      const primeiro = (p.personagens || [])[0];
+      const fig = $("#perfil-retrato");
+      if (window.rpgRetrato && primeiro) rpgRetrato.mostrar(fig, primeiro.retrato || null, { nome: primeiro.nome, racaId: primeiro.racaId, classeId: primeiro.classeId });
+      else fig.replaceChildren();
+      const e = p.estatisticas;
+      numeros($("#perfil-estatisticas"), [
+        ["missao", "Missões", e.missoesConcluidas],
+        ["duelo", "Duelos", e.duelos, e.derrotas + " derrota(s)"],
+        ["vitoria", "Vitórias", e.vitorias],
+        ["ranque", "Liga", p.ranqueada.divisao, p.ranqueada.temporada ? p.ranqueada.fragmentos + (p.ranqueada.fragmentos === 1 ? " Fragmento · " : " Fragmentos · ") + p.ranqueada.temporada : "Os outros rankings já valem"],
+        ["chama", "Dias seguidos", e.diasSeguidos, "melhor: " + e.melhorSequencia],
+        ["calendario", "Membro desde", new Date(p.membroDesde * 1000).toLocaleDateString("pt-BR", { month: "short", year: "numeric" }).replace(" de ", "/").replace(".", "")],
+      ]);
+      const conquistas = $("#perfil-conquistas");
+      // Medalhas (UX-4): selo com a inicial, raridade na cor da borda e barra de progresso nas que faltam.
+      const ganhas = p.conquistas.filter((a) => a.desbloqueada).length;
+      $("#perfil-conquistas-conta").textContent = ganhas + " de " + p.conquistas.length;
+      const ordenadas = p.conquistas.slice().sort((a, b) => Number(b.desbloqueada) - Number(a.desbloqueada)
+        || (b.progresso || 0) / Math.max(1, b.alvo || 1) - (a.progresso || 0) / Math.max(1, a.alvo || 1));
+      // Grade de medalhas (UX5-04, L1): 3 por linha no celular, 5 ou 6 no computador; o detalhe abre na folha.
+      conquistas.replaceChildren(...ordenadas.map((a) => {
+        const li = el("li", { className: "medalha-item" });
+        li.dataset.raridade = a.raridade;
+        li.dataset.desbloqueada = a.desbloqueada ? "true" : "false";
+        const alvo = Math.max(1, a.alvo || 1);
+        const feito = a.desbloqueada ? alvo : Math.min(alvo, a.progresso || 0);
+        const b = el("button", { type: "button", className: "medalha-tile" });
+        b.setAttribute("aria-label", a.titulo + ", " + (RARIDADES[a.raridade] || a.raridade) + (a.desbloqueada ? ", conquistada" : ", " + feito + " de " + alvo));
+        b.append(anelMedalha(feito, alvo, a.desbloqueada ? (a.titulo || "?").charAt(0) : (a.progresso ? Math.round((100 * feito) / alvo) + "%" : "?")),
+          el("span", { className: "medalha-nome", textContent: a.titulo }));
+        b.addEventListener("click", () => detalheConquista(a));
+        li.append(b);
+        return li;
+      }));
+      const lista = $("#perfil-personagens");
+      lista.replaceChildren(...(p.personagens || []).map((c) => {
+        const botao = el("button", { type: "button", className: "botao-contorno", textContent: (c.rotulo || c.nome) + " · " + c.arquetipo + " · nível " + c.nivel });
+        botao.addEventListener("click", () => perfilPersonagem(c.id));
+        return el("li", {}, [botao]);
+      }));
+      const form = $("#perfil-editar");
+      // Editar perfil em aba própria (UX-4): só aparece no seu perfil; abre sempre na aba Perfil.
+      $("#perfil-abas").hidden = !p.voce;
+      if (!dialog.open || !p.voce) abaPerfil("ver");
+      if (p.voce && p.opcoes) {
+        $("#perfil-campo-titulo").replaceChildren(el("option", { value: "", textContent: "Sem título" }), ...p.opcoes.titulos.map((t) => el("option", { value: t.id, textContent: t.titulo })));
+        $("#perfil-campo-titulo").value = p.tituloId || "";
+        const nomes = { simples: "Simples", ouro: "Dourada (5 conquistas)", carmim: "Carmim (vitória ranqueada)" };
+        $("#perfil-campo-moldura").replaceChildren(...p.opcoes.molduras.map((m) => el("option", { value: m, textContent: nomes[m] || m })));
+        $("#perfil-campo-moldura").value = p.moldura;
+        $("#perfil-campo-bio").value = p.bio || "";
+      }
+      if (!dialog.open) dialog.showModal();
+    } catch (error) {
+      say(error.message);
+    }
+  }
+
+  async function perfilPersonagem(id) {
+    try {
+      const c = await api("/api/personagens/" + id + "/perfil");
+      $("#pp-nome").textContent = c.nome;
+      $("#pp-identidade").textContent = [c.arquetipo, c.subclasse, "nível " + c.nivel].filter(Boolean).join(" · ");
+      $("#pp-conceito").textContent = c.conceito || "";
+      $("#pp-dono").textContent = "Jogador: " + c.dono;
+      $("#pp-dono").onclick = () => { $("#personagem-perfil-dialog").close(); perfil(c.dono); };
+      if (window.rpgRetrato) rpgRetrato.mostrar($("#pp-retrato"), c.retrato || null, { nome: c.nome, racaId: c.racaId, classeId: c.classeId });
+      const e = c.estatisticas;
+      numeros($("#pp-estatisticas"), [
+        ["missao", "Missões", e.missoesConcluidas, e.semLuta ? e.semLuta + " sem lutar" : ""],
+        ["duelo", "Duelos", e.duelos, e.vitorias + " V · " + e.derrotas + " D"],
+        ["vitoria", "Ranqueadas", e.vitoriasRanqueadas, "vitórias"],
+        ["guilda", "Guilda", (c.guilda && c.guilda.rank) || "—", (c.guilda && c.guilda.rank) ? "rank" : "sem rank"],
+      ]);
+      const cronica = (c.guilda && c.guilda.cronica) || [];
+      $("#pp-cronica").replaceChildren(...cronica.map((texto) => el("li", { textContent: texto })));
+      $("#pp-cronica-secao").hidden = !cronica.length;
+      const dialog = $("#personagem-perfil-dialog");
+      if (!dialog.open) dialog.showModal();
+    } catch (error) {
+      say(error.message);
+    }
+  }
+
+  // Abas do seu perfil: Perfil, Bestiário (C1) e Editar perfil.
+  const ABAS_PERFIL = { ver: ["#perfil-tab-ver", "#perfil-painel-ver"], bestiario: ["#perfil-tab-bestiario", "#perfil-bestiario"],
+    editar: ["#perfil-tab-editar", "#perfil-editar"] };
+  function abaPerfil(qual) {
+    Object.entries(ABAS_PERFIL).forEach(([nome, [aba, painel]]) => {
+      $(aba).setAttribute("aria-selected", nome === qual ? "true" : "false");
+      $(painel).hidden = nome !== qual;
+    });
+    if (qual === "bestiario" && window.rpgBestiario) rpgBestiario.carregar();
+  }
+  Object.keys(ABAS_PERFIL).forEach((nome) => $(ABAS_PERFIL[nome][0]).addEventListener("click", () => abaPerfil(nome)));
+
+  $("#perfil-editar").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    try {
+      await api("/api/perfil", {
+        method: "POST",
+        body: JSON.stringify({ titulo: $("#perfil-campo-titulo").value || null, moldura: $("#perfil-campo-moldura").value, bio: $("#perfil-campo-bio").value }),
+      });
+      say("Perfil salvo.");
+      await perfil();
+    } catch (error) {
+      say(error.message);
+    }
+  });
+  $("#perfil-fechar").addEventListener("click", () => $("#perfil-dialog").close());
+  $("#pp-fechar").addEventListener("click", () => $("#personagem-perfil-dialog").close());
+
+  window.rpgPerfis = { perfil, perfilPersonagem };
+})();

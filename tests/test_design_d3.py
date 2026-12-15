@@ -12,7 +12,8 @@ STATIC = RAIZ / "static"
 HTML = (STATIC / "index.html").read_text(encoding="utf-8")
 JS = (STATIC / "app.js").read_text(encoding="utf-8")
 CARROSSEL = (STATIC / "carrossel.js").read_text(encoding="utf-8")
-DUELOS = (STATIC / "duelos.js").read_text(encoding="utf-8")
+# A tela do duelo e os perfis baixam à parte (duelo-tela.js e perfis.js), para a primeira tela pesar menos.
+DUELOS = "".join((STATIC / n).read_text(encoding="utf-8") for n in ("duelos.js", "duelo-tela.js", "perfis.js"))
 GRUPO = (STATIC / "grupo.js").read_text(encoding="utf-8")
 MAPA = (STATIC / "mapa.js").read_text(encoding="utf-8")
 CSS = (STATIC / "ux.css").read_text(encoding="utf-8")
