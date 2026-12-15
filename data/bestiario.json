@@ -72,6 +72,14 @@
    "pergunta": "Quem pintou o vale pela primeira vez, e por que ela quer apagá-lo?",
    "pista": "Pasta no Vale Desbotado, na Aquarela, onde as cores somem."
   },
+  "braulio_pedagio": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [],
+   "imunidades": [],
+   "lore": "Senhor de ferro que cobra até a sombra da vila.",
+   "pergunta": "Quem cobra o pedágio de Bráulio?",
+   "pista": "Guarda a ponte da Vila Seca, na serra do Gume."
+  },
   "guardiao_segundo_fundo": {
    "tipo": "aberracao",
    "vulnerabilidades": [

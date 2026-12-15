@@ -43,7 +43,11 @@ def test_loja_reaproveita_o_inventario_e_nao_decide_nada():
     # Ícones, ficha e comparação são os do inventário; nada de preço ou saldo calculado aqui.
     assert "rpgInventario.pecas" in LOJA and "P.comparacao(" in LOJA and "P.corpoItem(" in LOJA
     assert "fetch(" not in LOJA and "api(" not in LOJA and "innerHTML" not in LOJA and "localStorage" not in LOJA
-    assert HTML.index("static/inventario.js") < HTML.index("static/loja.js") < HTML.index("static/app.js")
+    # Plano de 15/12, item 9: o loja.js saiu da primeira tela e só baixa quando a Loja abre (depois do inventário).
+    assert "static/loja.js" not in HTML and HTML.index("static/inventario.js") < HTML.index("static/app.js")
+    app = Path("static/app.js").read_text(encoding="utf-8")
+    abrir = app.split("async function abrirLoja(aba) {", 1)[1].split("\n}", 1)[0]
+    assert '"/static/loja.js?v=' in app and abrir.index("await carregarLojaJs()") < abrir.index("renderizarLojaRunas()")
     # Filtros pedidos: tipo, conjunto, só a classe, busca e ordem; "minha classe" ligado por padrão.
     assert "minhaClasse: true" in LOJA and "vitrine.generos" in LOJA and "vitrine.conjuntos" in LOJA
 

@@ -126,7 +126,7 @@
    "contrato": {
     "E": 2,
     "D": 2,
-    "C": 2,
+    "C": 3,
     "B": 4,
     "A": 3,
     "S": 1,
@@ -202,7 +202,7 @@
    "contrato": {
     "E": 0,
     "D": 0,
-    "C": 1,
+    "C": 0,
     "B": 0,
     "A": 0,
     "S": 0,
@@ -478,16 +478,18 @@
    "formato_json": "grupo",
    "gancho_trabalho": "O Pedágio das Salinas",
    "gancho_trabalho_tem_litoral": true,
-   "status": "sem_uso",
-   "usado_em": [],
+   "status": "jogavel",
+   "usado_em": [
+    "contrato-pedagio-da-vila-seca"
+   ],
    "uso_parcial": null,
-   "planejado_em": "plan-contrato-pedagio-da-vila-seca",
+   "planejado_em": null,
    "tipo": "contrato",
    "rank": "C",
    "par": [
     "obra: Mulan"
    ],
-   "motivo": "Um tirano local, uma aliada com segredo e um lugar só: cabe num contrato com dilema."
+   "motivo": "Virou o contrato C O pedágio da Vila Seca (plano de 15/12, item 6)."
   },
   {
    "id": "A11",
@@ -3255,16 +3257,14 @@
    }
   },
   {
-   "id": "plan-contrato-pedagio-da-vila-seca",
+   "id": "contrato-pedagio-da-vila-seca",
    "tipo": "contrato",
+   "nome": "O pedágio da Vila Seca",
    "rank": "C",
+   "rank_no_codigo": "C",
+   "registro": "CATALOG",
    "nivel": 6,
-   "atos_ou_noites": 1,
-   "nome_trabalho": "O Pedágio da Vila Seca",
-   "mundo": "Gume",
-   "resumo": "Um senhor de ferro cobra pedágio de uma vila do Gume. A escriturária que acompanha o herói trabalha para ele, disfarçada, por um motivo.",
-   "status": "planejado",
-   "registro": null,
+   "status": "jogavel",
    "arcos": [
     "A10"
    ],
@@ -3272,14 +3272,12 @@
     "Mulan"
    ],
    "universo": "uni-contrato-pedagio-da-vila-seca",
-   "pr": null,
-   "roteiro_id": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
-    "virada": "",
-    "proximo": "",
-    "forma": ""
+    "em_jogo": "A Vila Seca derrete as próprias ferramentas para pagar um pedágio em ferro que ninguém sabe para onde vai.",
+    "pergunta": "Para onde vai o ferro que a Vila Seca paga na ponte?",
+    "virada": "Rosália Tento trabalha para Bráulio disfarçada de escriturária, porque o pai dela, Seu Amaro, está preso no porão do casarão da ponte.",
+    "proximo": "herdeiros-do-inverno-parado",
+    "forma": "objeto"
    }
   },
   {
@@ -4916,7 +4914,7 @@
     "A10"
    ],
    "mundo": "Gume",
-   "status": "planejado",
+   "status": "jogavel",
    "personagens": [
     {
      "id": "npc-braulio-pedagio",
@@ -4930,7 +4928,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-contrato-pedagio-da-vila-seca"
+      "contrato-pedagio-da-vila-seca"
      ]
     },
     {
@@ -4945,7 +4943,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-contrato-pedagio-da-vila-seca"
+      "contrato-pedagio-da-vila-seca"
      ]
     },
     {
@@ -4960,7 +4958,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-contrato-pedagio-da-vila-seca"
+      "contrato-pedagio-da-vila-seca"
      ]
     },
     {
@@ -4975,7 +4973,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-contrato-pedagio-da-vila-seca"
+      "contrato-pedagio-da-vila-seca"
      ]
     }
    ],
@@ -6405,9 +6403,9 @@
    "lore_curta": "Cobra o pedágio em ferro, e o ferro some da vila.",
    "pergunta": "Para onde vai o ferro?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-contrato-pedagio-da-vila-seca"
+    "contrato-pedagio-da-vila-seca"
    ],
    "universo": "uni-contrato-pedagio-da-vila-seca"
   },
@@ -6429,9 +6427,9 @@
    "lore_curta": "Cão criado comendo limalha.",
    "pergunta": "Por que o mastim obedece a Rosália?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-contrato-pedagio-da-vila-seca"
+    "contrato-pedagio-da-vila-seca"
    ],
    "universo": "uni-contrato-pedagio-da-vila-seca"
   },
@@ -6451,9 +6449,9 @@
    "lore_curta": "Senhor de ferro que cobra até a sombra da vila.",
    "pergunta": "Quem cobra o pedágio de Bráulio?",
    "pode_virar_sombra": false,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-contrato-pedagio-da-vila-seca"
+    "contrato-pedagio-da-vila-seca"
    ],
    "universo": "uni-contrato-pedagio-da-vila-seca"
   }
@@ -8466,8 +8464,8 @@
    "ano": 1998,
    "triagem": "rende_arco",
    "arcos": [],
-   "conteudo_planejado": "plan-contrato-pedagio-da-vila-seca",
-   "nota": "2ª fonte do contrato plan-contrato-pedagio-da-vila-seca (a filha disfarçada para proteger o pai)."
+   "conteudo_planejado": null,
+   "nota": "2ª fonte do contrato contrato-pedagio-da-vila-seca (a filha disfarçada para proteger o pai)."
   },
   {
    "id": "O173",
@@ -10016,7 +10014,7 @@
    "nota": "Citada nos arcos, mas fora do obras.json (entrou pela curadoria)."
   }
  ],
- "bestiario_hoje": 210,
+ "bestiario_hoje": 211,
  "arquetipos": [
   {
    "categoria": "sistemas_de_poder",
