@@ -2051,6 +2051,46 @@
    "lore": "A garganta de pedra lilás no fundo do Poço do Avesso, que fez a Bússola que Mente como isca e cava para cima quando tem fome.",
    "pergunta": "O que a Boca do Fundo faz com quem chega ao fundo?",
    "pista": "Respira no Fundo do Poço, na sétima camada do Avesso."
+  },
+  "soldado_vastidao": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [
+    "psiquico"
+   ],
+   "imunidades": [],
+   "lore": "Batedor do exército de Ozório Vastidão, de armadura que brilha como céu de outro mundo, que entra nas cidades disfarçado.",
+   "pergunta": "De que mundo vieram os Soldados da Vastidão?",
+   "pista": "Procura a relíquia de casa em casa em A Praça do Patíbulo, em Véspera."
+  },
+  "executor_de_praca": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [
+    "radiante"
+   ],
+   "imunidades": [],
+   "lore": "Carrasco de armadura negra que nunca tira o capuz, guarda da cela dos condenados da Praça do Patíbulo.",
+   "pergunta": "Quem está debaixo do capuz do Executor de Praça?",
+   "pista": "Guarda a Cadeia da Praça em A Praça do Patíbulo, em Véspera."
+  },
+  "marechal_cipriano_forca": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [
+    "psiquico"
+   ],
+   "imunidades": [],
+   "lore": "Comandante da Guarda de Véspera, de montante na mão, que marcou uma execução como isca para um conquistador.",
+   "pergunta": "Por que o Marechal Cipriano Forca quer Ozório na praça?",
+   "pista": "Segura o alçapão no Patíbulo em A Praça do Patíbulo, em Véspera."
+  },
+  "ozorio_vastidao": {
+   "tipo": "celestial",
+   "vulnerabilidades": [
+    "necrotico"
+   ],
+   "imunidades": [],
+   "lore": "Conquistador que veio de outro mundo pelas fendas, com as relíquias de seis mundos penduradas no peito.",
+   "pergunta": "O que Ozório Vastidão pediria com as Sete Portas?",
+   "pista": "Atravessa a muralha em A Praça do Patíbulo, em Véspera."
   }
  },
  "rotina": {

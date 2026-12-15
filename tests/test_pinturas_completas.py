@@ -12,10 +12,14 @@ from app.banners import _PREVISTAS, IMAGENS, chave_da_imagem
 
 PASTA = Path(__file__).resolve().parents[1] / "static" / "art" / "banners"
 
-# Pendência explícita (decisão da Sasa em 15/12): a cota diária do gerador de imagens acabou com 26 pinturas por fazer (mais as 7 da Descida das Sete Cobranças, que entrou depois).
+# Pendência explícita (decisão da Sasa em 15/12): a cota diária do gerador de imagens acabou com 26 pinturas por fazer (mais as 7 da Descida das Sete Cobranças e as 4 da Praça do Patíbulo, que entraram depois).
 # Os prompts já estão em scripts/arte/banners_d4.py. Quando uma chegar em static/art/banners/, tire a chave daqui;
 # o teste falha nos dois sentidos (pintura nova faltando fora da lista, ou pintura pronta ainda na lista).
 PINTURAS_PENDENTES = {
+    "grupo-praca-do-patibulo",
+    "grupo-patibulo-1",
+    "grupo-patibulo-2",
+    "grupo-patibulo-3",
     "descida-das-sete-cobrancas",
     "descida-das-sete-cobrancas:1",
     "descida-das-sete-cobrancas:2",

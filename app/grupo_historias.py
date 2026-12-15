@@ -205,9 +205,10 @@ from app.grupo_leilao import LEILAO  # noqa: E402
 from app.grupo_provas import PROVAS  # noqa: E402
 from app.grupo_festival import FESTIVAL  # noqa: E402
 from app.grupo_topo import BIGORNA, FIANDEIRA, HORAS_VAZIAS, SALOES, SEMENTE, TORRE  # noqa: E402
+from app.grupo_patibulo import PATIBULO  # noqa: E402
 
 HISTORIAS: dict[str, CampanhaGrupo] = {c.id: c for c in (CORVO, CONTENCAO, LEILAO, CACADA, BASTIAO, RESGATE, HORAS, SONO, FEIRA, SERPE, VIVEIRO, LENTES, PROVAS, FESTIVAL,
-                                                      TORRE, SEMENTE, SALOES, HORAS_VAZIAS, BIGORNA, FIANDEIRA)}
+                                                      TORRE, SEMENTE, SALOES, HORAS_VAZIAS, BIGORNA, FIANDEIRA, PATIBULO)}
 
 
 def historia_por_id(historia_id: str) -> CampanhaGrupo | None:
@@ -251,5 +252,5 @@ def _recompensa_publica(h: CampanhaGrupo) -> dict:
     for ato in h.atos or ():
         base = recompensa_de_conclusao(rank_por_nivel(ato.script.recommended_level or h.recommended_level), "grupo", None, 0)
         xp, runas = xp + base["xp"], runas + base["runas"]
-    item = (ITEMS.get(h.recompensa_item) or {}).get("nome") if h.recompensa_item else None
-    return {"xp": xp, "runas": runas, "itens": [item] if item else []}
+    itens = [ITEMS[i]["nome"] for i in (h.recompensa_item, *h.recompensa_extra) if i in ITEMS]
+    return {"xp": xp, "runas": runas, "itens": itens}

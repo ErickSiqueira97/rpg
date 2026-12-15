@@ -111,7 +111,7 @@
     "C": 3,
     "B": 3,
     "A": 5,
-    "S": 4,
+    "S": 5,
     "S+": 0
    },
    "missao_solo": {
@@ -149,7 +149,7 @@
     "C": 3,
     "B": 3,
     "A": 5,
-    "S": 4,
+    "S": 5,
     "S+": 1
    },
    "missao_solo": {
@@ -188,7 +188,7 @@
     "B": 0,
     "A": 0,
     "S": 0,
-    "S+": 1
+    "S+": 0
    },
    "missao_solo": {
     "E": 0,
@@ -226,7 +226,7 @@
     "B": 0,
     "A": 0,
     "S": 0,
-    "S+": 0
+    "S+": 1
    },
    "missao_solo": {
     "E": 0,
@@ -522,16 +522,18 @@
    "formato_json": "saga",
    "gancho_trabalho": "O Patíbulo do Relento",
    "gancho_trabalho_tem_litoral": false,
-   "status": "sem_uso",
-   "usado_em": [],
+   "status": "jogavel",
+   "usado_em": [
+    "grupo-praca-do-patibulo"
+   ],
    "uso_parcial": null,
    "planejado_em": "plan-campanha-praca-do-patibulo",
    "tipo": "campanha_grupo",
-   "rank": "S+",
+   "rank": "S",
    "par": [
     "A21"
    ],
-   "motivo": "Guerra numa praça com um condenado e muitas frentes: campanha em grupo de raide depois do nível 20."
+   "motivo": "Virou A Praça do Patíbulo (rank S, plano de 15/12, segunda rodada), que entrega a Sétima Porta."
   },
   {
    "id": "A13",
@@ -725,16 +727,18 @@
    "formato_json": "saga",
    "gancho_trabalho": "As Sete Marés",
    "gancho_trabalho_tem_litoral": true,
-   "status": "parcial",
-   "usado_em": [],
-   "uso_parcial": "Só as relíquias As Sete Portas (porta_1 a porta_7, app/items.py); a Sétima ainda não tem conteúdo que a entregue.",
+   "status": "jogavel",
+   "usado_em": [
+    "grupo-praca-do-patibulo"
+   ],
+   "uso_parcial": null,
    "planejado_em": "plan-campanha-praca-do-patibulo",
    "tipo": "campanha_grupo",
-   "rank": "S+",
+   "rank": "S",
    "par": [
     "A12"
    ],
-   "motivo": "Relíquias espalhadas e um conquistador de fora: o raide pode entregar a Sétima Porta."
+   "motivo": "Virou A Praça do Patíbulo (rank S, plano de 15/12, segunda rodada), que entrega a Sétima Porta."
   },
   {
    "id": "A22",
@@ -3230,30 +3234,29 @@
    }
   },
   {
-   "id": "plan-campanha-praca-do-patibulo",
+   "id": "grupo-praca-do-patibulo",
    "tipo": "campanha_grupo",
-   "rank": "S+",
-   "nivel": 20,
-   "atos_ou_noites": 3,
-   "nome_trabalho": "A Praça do Patíbulo",
-   "mundo": "Véspera",
-   "resumo": "Raide depois do nível 20: a execução de quem guarda a Sexta Porta vira guerra na praça, enquanto um conquistador de fora caça as relíquias. Pode entregar a Sétima Porta.",
-   "status": "planejado",
-   "registro": null,
+   "nome": "A Praça do Patíbulo",
+   "rank": "S",
+   "rank_no_codigo": "S",
+   "registro": "HISTORIAS",
+   "niveis": [
+    20,
+    20
+   ],
+   "status": "jogavel",
    "arcos": [
     "A12",
     "A21"
    ],
    "obras_par": [],
    "universo": "uni-campanha-praca-do-patibulo",
-   "pr": null,
-   "roteiro_id": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
-    "virada": "",
-    "proximo": "",
-    "forma": ""
+    "em_jogo": "O Marechal quer a execução do serralheiro do Relento ao amanhecer, e um conquistador de outro mundo marcha para a mesma praça.",
+    "pergunta": "O que o velho serralheiro escondeu que vale uma guerra na praça?",
+    "virada": "A Sétima Porta é a maçaneta do alçapão da forca, e a execução é a isca do Marechal para o conquistador.",
+    "proximo": "descida-das-sete-cobrancas",
+    "forma": "objeto"
    }
   },
   {
@@ -4822,7 +4825,7 @@
     "A21"
    ],
    "mundo": "Véspera",
-   "status": "planejado",
+   "status": "jogavel",
    "personagens": [
     {
      "id": "npc-cipriano-forca",
@@ -4836,7 +4839,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-campanha-praca-do-patibulo"
+      "grupo-praca-do-patibulo"
      ]
     },
     {
@@ -4851,7 +4854,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-campanha-praca-do-patibulo"
+      "grupo-praca-do-patibulo"
      ]
     },
     {
@@ -4866,7 +4869,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-campanha-praca-do-patibulo"
+      "grupo-praca-do-patibulo"
      ]
     },
     {
@@ -4881,7 +4884,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-campanha-praca-do-patibulo"
+      "grupo-praca-do-patibulo"
      ]
     }
    ],
@@ -10014,7 +10017,7 @@
    "nota": "Citada nos arcos, mas fora do obras.json (entrou pela curadoria)."
   }
  ],
- "bestiario_hoje": 217,
+ "bestiario_hoje": 221,
  "arquetipos": [
   {
    "categoria": "sistemas_de_poder",

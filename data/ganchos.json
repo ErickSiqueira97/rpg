@@ -691,6 +691,15 @@
    "proximo": null,
    "forma": "objeto",
    "ecos": []
+  },
+  "grupo-praca-do-patibulo": {
+   "em_jogo": "O Marechal quer a execução do serralheiro do Relento ao amanhecer, e um conquistador de outro mundo marcha para a mesma praça.",
+   "pergunta": "O que o velho serralheiro escondeu que vale uma guerra na praça?",
+   "virada": "A Sétima Porta é a maçaneta do alçapão da forca, e a execução é a isca do Marechal para o conquistador.",
+   "frase": "No peito de Ozório, uma das seis maçanetas está fria e sem brilho, com a marca do Poço do Avesso.",
+   "proximo": "descida-das-sete-cobrancas",
+   "forma": "objeto",
+   "ecos": []
   }
  },
  "rotina": {

@@ -170,6 +170,11 @@ _PREVISTAS: dict[str, str] = {
     "grupo-fiandeira-atras-das-linhas": "grupo-fiandeira-atras-das-linhas.webp",
     "grupo-fiandeira-1": "grupo-fiandeira-1.webp",
     "grupo-fiandeira-2": "grupo-fiandeira-2.webp",
+    # Plano de 15/12 (segunda rodada), item 3: A Praça do Patíbulo, capa e noites.
+    "grupo-praca-do-patibulo": "grupo-praca-do-patibulo.webp",
+    "grupo-patibulo-1": "grupo-patibulo-1.webp",
+    "grupo-patibulo-2": "grupo-patibulo-2.webp",
+    "grupo-patibulo-3": "grupo-patibulo-3.webp",
     # Fase D4: a Prova, os contratos e as rotinas da Guilda, cada um com a sua pintura.
     "prova-da-guilda": "prova-da-guilda.webp",
     **{c: f"{c}.webp" for c in (
