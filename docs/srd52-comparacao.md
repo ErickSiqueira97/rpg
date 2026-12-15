@@ -1,0 +1,75 @@
+# O jogo e o SRD 5.2.1: o que já existe e onde muda
+
+Comparação do que o jogo já tem com a versão do catálogo do SRD 5.2.1 (`data/srd52/`, `app/srd.py`).
+Serve para consultar antes de criar ou ajustar conteúdo. **Nada aqui muda regra do jogo**: toda mudança de
+regra, magia ou habilidade continua pedindo o ok do Erick; itens podem ser propostos com mais liberdade.
+
+Como ler: o jogo resolve técnicas pelas fórmulas de `app/techniques.py` (ataque contra a CA com `(c + 2 + c // 2)d6`
++ mod no círculo c e 2d6 no truque; cura `(c + 1)d6` + mod; PV temporários 2d4 + 4, +5 por círculo). O jogo usa
+zonas, não metros, e os atributos do jogo (Agilidade, Vigor, Essência, Percepção) no lugar dos do SRD (Destreza,
+Constituição, Carisma ou Sabedoria). Os nomes do SRD em português são os da tradução comunitária do catálogo.
+
+## Magias e técnicas
+
+| No jogo | No SRD 5.2.1 | O que muda |
+| --- | --- | --- |
+| **Muralha de Gelo** (Grimório, círculo 4): salvaguarda de Força; falhou, fica Impedido até vencer Força (no máximo 3 rodadas). Sem dano | *Wall of Ice* / Muralha de Gelo, nível 6, concentração até 10 min: uma muralha de painéis; quem está no espaço dela faz Destreza e sofre 10d6 de frio; seção destruída deixa ar gélido (5d6 de frio, Constituição) | No jogo ela só prende; no SRD é barreira e dano, em nível mais alto |
+| **Raio de Gelo** (Grimório, truque): ataque de 2d6 + mod de frio | *Ray of Frost* / Raio de Gelo, truque: ataque de 1d8 de frio e −3 m de deslocamento | Dado maior e sem a redução de deslocamento |
+| **Chama Sagrada** (Fé, truque): ataque de 2d6 + mod radiante | *Sacred Flame* / Chama Sagrada, truque: salvaguarda de Destreza, 1d8 radiante, ignora meia cobertura | No jogo rola ataque contra a CA; no SRD é salvaguarda |
+| **Centelha** (Grimório, truque): ataque de 2d6 + mod de fogo | *Fire Bolt* / Raio de Fogo, truque: ataque de 1d10 de fogo, acende objetos | Nome e dado |
+| **Respingo Ácido** (Transmutação, truque): ataque de 2d6 + mod ácido | *Acid Splash* / Espirro Ácido, truque: esfera de 1,5 m, salvaguarda de Destreza, 1d6 ácido | Um alvo com ataque no jogo; área com salvaguarda no SRD |
+| **Toque do Rancor** (Rancor, truque): ataque de 2d6 + mod necrótico | *Chill Touch* / Toque Arrepiante, truque: ataque corpo a corpo de 1d10 necrótico; o alvo não recupera PV até o seu próximo turno | Parecida; o jogo não bloqueia a cura |
+| **Vida Falsa** (Grimório, círculo 1): 2d4 + 4 PV temporários, +5 por círculo | *False Life* / Vitalidade Falsa, nível 1: 2d4 + 4 PV temporários, +5 por nível acima | Igual |
+| **Pele de Pedra** (Transmutação, círculo 3): 2d4 + 14 PV temporários | *Stoneskin* / Pele de Pedra, nível 4, concentração até 1 h: resistência a contundente, perfurante e cortante | No jogo vira PV temporários |
+| **Regeneração** (Sangue, círculo 1): cura 2d6 + mod | *Regenerate* / Regeneração, nível 7: 4d8 + 15, mais 1 PV por turno por 1 h, e membros voltam | Só o nome é igual |
+| **Bola de Brasa** (Grimório, círculo 3): até 3 alvos, 6d6 + mod de fogo, Agilidade para metade | *Fireball* / Bola de Fogo, nível 3: esfera de 6 m, 8d6 de fogo, Destreza para metade | No jogo, no máximo 3 alvos e dado menor com mod |
+| **Cadeia de Relâmpagos** (Grimório, círculo 5): até 4 alvos, 9d6 + mod elétrico | *Chain Lightning* / Corrente de Relâmpagos, nível 6: 10d8 elétrico no alvo e em até 3 outros | Círculo e dado |
+| **Faísca de Limiar** (Grimório, círculo 1): linha, até 2 alvos, 3d6 + mod elétrico; Molhado salva com desvantagem | *Lightning Bolt* / Relâmpago, nível 3: linha de 30 m, 8d6 elétrico | Bem mais fraca e mais barata no jogo |
+| **Ponto Firme** e **Mãos que Curam** (Fé, círculo 1): cura 2d6 + mod | *Cure Wounds* / Curar Ferimentos, nível 1: 2d8 + mod | d6 no lugar de d8; Ponto Firme não cura quem está Amaldiçoado |
+| **Escudo de Tinta** (Grimório, reação): +5 na CA contra um ataque que ia acertar | *Shield* / Escudo Arcano, nível 1, reação: +5 na CA até o início do seu próximo turno | No jogo vale para um ataque só |
+| **Passo do Rasgo** (Fôlego, círculo 1): troca de zona sem ataque de oportunidade; Desorientado na rodada seguinte | *Misty Step* / Passo Nebuloso, nível 2, ação bônus: teleporte de 9 m | Zonas em vez de metros; o custo de ficar Desorientado é do jogo |
+| **Ponteiro Parado** (Grimório, círculo 2): salvaguarda de Intelecto; falhou, perde a próxima ação; uma vez por missão | *Time Stop* / Parar o Tempo, nível 9: você age 1d4 + 1 turnos seguidos | Invertida: no jogo para o alvo; no SRD para todos menos você |
+| **Aquarela Falsa** (Grimório, círculo 1): uma imagem; quem vê testa Percepção para não acreditar | *Silent Image* / Imagem Silenciosa, nível 1, concentração até 10 min: imagem só visual; um teste de Investigação revela | Parecida |
+| **Voz de Bronze** (Rancor, círculo 1): uma ordem curta; resiste com Essência; nunca para se ferir | *Command* / Comando, nível 1: uma palavra entre cinco ordens fixas; Sabedoria | No SRD as ordens são uma lista fechada |
+| **Pergunta ao Eco** (Rancor, círculo 2): três perguntas a um morto que o mundo lembra | *Speak with Dead* / Falar com os Mortos, nível 3: até cinco perguntas a um cadáver com boca | Menos perguntas e sem cadáver |
+| **Manto da Penumbra** (Fôlego, círculo 1): Escondido até atacar ou falar, até 10 rodadas, só em luz fraca | *Invisibility* / Invisibilidade, nível 2, concentração até 1 h: Invisível até atacar, causar dano ou conjurar | Só em luz fraca, e a condição é Escondido |
+| **Folhear o Amanhã** (qualquer Via, círculo 1): uma pergunta de sim ou não sobre o futuro próximo | *Augury* / Augúrio, nível 2: um presságio (bem, mal, os dois ou nada) para os próximos 30 min | Parecida |
+| **Pele Emprestada** (Sangue, círculo 2): vira um animal comum por 10 rodadas, sem técnicas, com vantagem em Percepção | *Polymorph* / Metamorfose, nível 4, concentração até 1 h: transforma uma criatura numa Fera | No jogo só em si mesmo |
+| **Clarão do Lume** (Fé, círculo 1): Vigor; falhou, Cego até vencer Vigor (no máximo 2 rodadas) | *Blindness/Deafness* / Cegueira/Surdez, nível 2: Constituição; Cego ou Surdo por 1 min, repetindo a salvaguarda | Mais curta e só Cego |
+| **Canção de Ninar** (Grimório, círculo 2): até 3 alvos, Essência; quem falha fica Incapacitado | *Sleep* / Sono, nível 1, concentração: esfera de 1,5 m, Sabedoria; Incapacitado e, se falhar de novo, Inconsciente | No jogo para no Incapacitado |
+| **Voz Doce** (Rancor, círculo 1): Essência; Enfeitiçado até vencer (no máximo 3 rodadas); quebra se ferido | *Charm Person* / Enfeitiçar Pessoa, nível 1: Sabedoria; Enfeitiçado por 1 h ou até sofrer dano; só Humanoide | Mais curta, qualquer alvo |
+| **Sede do Avesso** (Sangue, círculo 2): ataque de 3d6 + mod necrótico e recupera metade | *Vampiric Touch* / Toque Vampírico, nível 3, concentração: 3d6 necrótico, recupera metade, repete por 1 min | Um golpe só; não cura se Amaldiçoado |
+| **Peso da Culpa** (Rancor, círculo 3): Essência; Amedrontado até vencer (no máximo 3 rodadas) | *Fear* / Medo, nível 3, concentração: cone de 9 m, Sabedoria; larga o que segura e fica Amedrontado | Um alvo no jogo |
+
+As outras técnicas do jogo (Fôlego, Aura, Engenho, Culinária, Energia e as de círculo alto como Lâmina do Vendaval
+ou Sentença do Rancor) não têm uma magia do SRD que corresponda de perto.
+
+## Itens
+
+| No jogo | No SRD 5.2.1 | O que muda |
+| --- | --- | --- |
+| **Poção de Cura**: 2d4 + 2, comum | *Potion of Healing* (Poções de Cura): 2d4 + 2, comum | Igual |
+| **Poção de Cura Maior**: 4d4 + 4, incomum | *Potion of Healing (greater)*: 4d4 + 4, incomum | Igual |
+| **Manto de Proteção**: +1 na CA e nas salvaguardas | *Cloak of Protection* / Manto de Proteção: o mesmo, incomum | Igual |
+| **Botas Élficas**: vantagem em Furtividade | *Boots of Elvenkind* / Botas Élficas: passos sem som e vantagem em Furtividade, incomum | Igual no efeito que o motor aplica |
+| **Luvas de Ladrão**: +5 em Prestidigitação | *Gloves of Thievery* / Luvas da Ladinagem: +5 em Prestidigitação, invisíveis no uso, incomum | Igual no efeito |
+| **Anel de resistência** ao fogo, ao frio e ao veneno (raros) | *Ring of Resistance* / Anel de Resistência: resistência a um tipo de dano, escolhido pela gema, raro | Igual; o jogo tem um item por tipo |
+| **Saco do Contador**: +10 espaços na mochila | *Bag of Holding* / Bolsa de Carga: até 500 lb num volume de 64 pés cúbicos, incomum | Ideia igual, medida em espaços |
+
+O SRD tem 277 itens mágicos no catálogo. Itens são o lugar mais fácil para reaproveitar: muitos já usam efeitos que
+o motor aplica (`app/engine/equipment.py`: bônus na CA, salvaguarda, perícia, vantagem e resistência).
+
+## Condições
+
+As 15 condições do SRD existem no jogo com o mesmo nome em português (`app/engine/condicoes.py`): Cego,
+Enfeitiçado, Surdo, Exaustão, Amedrontado, Agarrado, Incapacitado, Invisível, Paralisado, Petrificado,
+Envenenado, Caído, Impedido, Atordoado e Inconsciente. O jogo resume os efeitos (por exemplo, Invisível só dá
+vantagem no ataque) e acrescenta condições próprias: Contido, Desorientado, Escondido, Exausto, Amaldiçoado,
+Molhado, Provocado, Sem ação, Enfraquecido e Lento.
+
+## O que mais o catálogo traz
+
+Monstros e animais (341), classes (12) com 232 características e 12 subclasses, talentos (17), antecedentes (4),
+espécies (9), equipamento (182), venenos (14), maestrias e propriedades de arma, perícias, idiomas e as tabelas de
+progressão por nível. O capítulo de regras gerais do SRD (*Playing the Game* e o glossário de regras) não está em
+dados; para ele, a fonte é o PDF em <https://www.dndbeyond.com/srd>.

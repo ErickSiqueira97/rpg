@@ -1,7 +1,9 @@
 # Licenças de bibliotecas e recursos de terceiros
 
 Só entram no jogo recursos com licença MIT, ISC, Zlib ou CC0. Cada novo arquivo de terceiros é
-registrado aqui com a origem exata, a licença e o peso que acrescenta. Arte gerada com IA também entra
+registrado aqui com a origem exata, a licença e o peso que acrescenta. A única exceção é o catálogo do SRD 5.2.1
+em `data/srd52/` (CC BY 4.0, pedido pelo Erick em 15/12/2026): é referência para adaptar conteúdo e exige
+atribuição (`data/srd52/ATRIBUICAO.md`) em qualquer material dele que chegue ao jogador. Arte gerada com IA também entra
 aqui, com o modelo, a licença dele e onde estão os prompts para gerar de novo.
 
 | Arquivo | Origem | Licença | Peso | Observação |
@@ -28,6 +30,7 @@ aqui, com o modelo, a licença dele e onde estão os prompts para gerar de novo.
 | `static/fontes/fontes.css` | Próprio: as regras `@font-face` com `font-display: swap` e o `unicode-range` do recorte latino do Google | Próprio | 2.072 B | O `tema.js` o insere por script, então não segura a primeira pintura. |
 | `static/art/banners/fendas-do-chamado{,-1..6}{,-768}.webp` e `static/art/banners/herdeiros-do-inverno-parado{,-1..6}{,-768}.webp` (14 pinturas × 2 tamanhos) | Geradas com o modelo [Qwen/Qwen-Image](https://huggingface.co/Qwen/Qwen-Image), sem LoRA, pelo Space [mcp-tools/Qwen-Image](https://huggingface.co/spaces/mcp-tools/Qwen-Image) no Hugging Face, em 15/12/2026. Prompts em `scripts/arte/banners_d4.py`; sementes em `docs/arte/banners.md` | Arte do projeto. O modelo é Apache-2.0 ([licença](https://huggingface.co/Qwen/Qwen-Image)); nenhum arquivo de terceiros entra no repositório | 627.164 B no total (28 arquivos WebP, 1536×512 e 768×256) | Capa e 6 atos das sagas As Fendas do Chamado e Os Herdeiros do Inverno Parado (plano de 15/12, item 5), no mesmo estilo das outras pinturas de saga (`docs/arte/banners.md`). |
 | `static/art/banners/` (capa e atos de `quatro-mestres-antes-do-ocaso`, `companhia-que-bebe-a-terra`, `dia-em-que-vespera-caiu`, `pacto-das-lanternas-acesas` e `legiao-que-ninguem-conta`; as 9 `missao-*` dos ranks A e S; `grupo-provas-dos-novatos` e `grupo-provas-1`), 46 pinturas × 2 tamanhos | Geradas com o modelo [Qwen/Qwen-Image](https://huggingface.co/Qwen/Qwen-Image), sem LoRA, pelo Space [mcp-tools/Qwen-Image](https://huggingface.co/spaces/mcp-tools/Qwen-Image) no Hugging Face, em 15/12/2026. Prompts em `scripts/arte/banners_d4.py`; sementes em `docs/arte/banners.md` | Arte do projeto. O modelo é Apache-2.0 ([licença](https://huggingface.co/Qwen/Qwen-Image)); nenhum arquivo de terceiros entra no repositório | 2.119.706 B no total (92 arquivos WebP, 1536×512 e 768×256) | Pinturas pendentes dos ranks A e S (plano de 15/12, segunda rodada, item 2), no mesmo estilo das outras (`docs/arte/banners.md`). |
+| `data/srd52/` (catálogo do SRD 5.2.1: `en/`, `pt-BR/`, `catalogo.json`) | [SRD 5.2.1](https://www.dndbeyond.com/srd) da Wizards of the Coast LLC, em dados do [5e-bits/5e-srd-api](https://github.com/5e-bits/5e-srd-api) (`packages/5e-database/src/2024`, commit `ed73ede`); `pt-BR` é tradução comunitária do 5e-bits. Importado com `scripts/srd52_importar.py` | Conteúdo: CC BY 4.0, com o texto de atribuição em `data/srd52/ATRIBUICAO.md`. Estrutura dos dados: MIT (`data/srd52/LICENSE-5e-bits.txt`) | 4.555.298 B (51 arquivos JSON) | Referência para adaptar magias, itens, criaturas e regras. O motor não lê; não vai para o navegador. |
 
 Não entraram no repositório: os zips originais, os mapas Normal/Roughness/Displacement/AO, os
 arquivos .blend/.usdc/.mtlx, o `.hdr` original e `Metal032` (nenhum dado ou mesa do jogo é de metal).

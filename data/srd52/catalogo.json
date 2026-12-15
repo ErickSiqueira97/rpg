@@ -1,0 +1,118 @@
+{
+ "srd": "System Reference Document 5.2.1",
+ "licenca": "CC-BY-4.0",
+ "atribuicao": "This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.",
+ "atribuicao_detalhada": "ATRIBUICAO.md",
+ "fonte": {
+  "repositorio": "https://github.com/5e-bits/5e-srd-api",
+  "caminho": "packages/5e-database/src/2024",
+  "commit": "ed73ede71b4466780fc608ef93e1a610b66ec811",
+  "licenca_da_estrutura": "MIT (LICENSE-5e-bits.txt)"
+ },
+ "idiomas": {
+  "en": "texto do SRD 5.2.1 (referência)",
+  "pt-BR": "tradução comunitária, só os campos traduzidos"
+ },
+ "tipos": {
+  "ability-scores": {
+   "rotulo": "Atributos",
+   "registros": 6
+  },
+  "alignments": {
+   "rotulo": "Tendências",
+   "registros": 10
+  },
+  "backgrounds": {
+   "rotulo": "Antecedentes",
+   "registros": 4
+  },
+  "classes": {
+   "rotulo": "Classes",
+   "registros": 12
+  },
+  "conditions": {
+   "rotulo": "Condições",
+   "registros": 15
+  },
+  "damage-types": {
+   "rotulo": "Tipos de dano",
+   "registros": 13
+  },
+  "equipment-categories": {
+   "rotulo": "Categorias de equipamento",
+   "registros": 30
+  },
+  "equipment": {
+   "rotulo": "Equipamento",
+   "registros": 182
+  },
+  "feats": {
+   "rotulo": "Talentos",
+   "registros": 17
+  },
+  "features": {
+   "rotulo": "Características de classe",
+   "registros": 232
+  },
+  "languages": {
+   "rotulo": "Idiomas",
+   "registros": 19
+  },
+  "levels": {
+   "rotulo": "Progressão por nível",
+   "registros": 287
+  },
+  "magic-items": {
+   "rotulo": "Itens mágicos",
+   "registros": 277
+  },
+  "magic-schools": {
+   "rotulo": "Escolas de magia",
+   "registros": 8
+  },
+  "monsters": {
+   "rotulo": "Monstros e animais",
+   "registros": 341
+  },
+  "poisons": {
+   "rotulo": "Venenos",
+   "registros": 14
+  },
+  "proficiencies": {
+   "rotulo": "Proficiências",
+   "registros": 74
+  },
+  "skills": {
+   "rotulo": "Perícias",
+   "registros": 18
+  },
+  "species": {
+   "rotulo": "Espécies",
+   "registros": 9
+  },
+  "spells": {
+   "rotulo": "Magias",
+   "registros": 339
+  },
+  "subclasses": {
+   "rotulo": "Subclasses",
+   "registros": 12
+  },
+  "subspecies": {
+   "rotulo": "Linhagens de espécie",
+   "registros": 24
+  },
+  "traits": {
+   "rotulo": "Traços de espécie",
+   "registros": 68
+  },
+  "weapon-mastery-properties": {
+   "rotulo": "Maestrias de arma",
+   "registros": 8
+  },
+  "weapon-properties": {
+   "rotulo": "Propriedades de arma",
+   "registros": 10
+  }
+ }
+}
