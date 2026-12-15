@@ -101,7 +101,7 @@
     "D": 1,
     "C": 2,
     "B": 2,
-    "A": 3,
+    "A": 4,
     "S": 1,
     "S+": 0
    },
@@ -177,7 +177,7 @@
     "D": 0,
     "C": 0,
     "B": 0,
-    "A": 1,
+    "A": 0,
     "S": 0,
     "S+": 1
    },
@@ -456,16 +456,18 @@
    "formato_json": "saga",
    "gancho_trabalho": "O Dia em que Véspera Caiu",
    "gancho_trabalho_tem_litoral": false,
-   "status": "sem_uso",
-   "usado_em": [],
+   "status": "jogavel",
+   "usado_em": [
+    "dia-em-que-vespera-caiu"
+   ],
    "uso_parcial": null,
-   "planejado_em": "plan-saga-dia-em-que-a-cidade-caiu",
+   "planejado_em": null,
    "tipo": "saga",
    "rank": "A",
    "par": [
     "L09"
    ],
-   "motivo": "Cidade principal destruída por um órfão de guerra e vencível convencendo: ameaça a um mundo, revelação pessoal."
+   "motivo": "Já virou O Dia em que Véspera Caiu: o órfão da guerra esquecida derruba a cidade com o peso do Poço, e o caçador de elmo é filho da mentora."
   },
   {
    "id": "A10",
@@ -1299,16 +1301,18 @@
    "formato_json": "saga",
    "gancho_trabalho": "O Filho do Faroleiro",
    "gancho_trabalho_tem_litoral": true,
-   "status": "sem_uso",
-   "usado_em": [],
+   "status": "jogavel",
+   "usado_em": [
+    "dia-em-que-vespera-caiu"
+   ],
    "uso_parcial": null,
-   "planejado_em": "plan-saga-dia-em-que-a-cidade-caiu",
+   "planejado_em": null,
    "tipo": "saga",
    "rank": "A",
    "par": [
     "A09"
    ],
-   "motivo": "Caçador com laço de sangue com o herói: revelação em atos e escala de mundo."
+   "motivo": "Já virou O Dia em que Véspera Caiu: o órfão da guerra esquecida derruba a cidade com o peso do Poço, e o caçador de elmo é filho da mentora."
   },
   {
    "id": "L10",
@@ -2965,33 +2969,24 @@
    }
   },
   {
-   "id": "plan-saga-dia-em-que-a-cidade-caiu",
+   "id": "dia-em-que-vespera-caiu",
    "tipo": "saga",
+   "nome": "O Dia em que Véspera Caiu",
    "rank": "A",
-   "niveis": [
-    13,
-    16
-   ],
-   "atos_ou_noites": 6,
-   "nome_trabalho": "O Dia em que Véspera Caiu",
-   "mundo": "Véspera",
-   "resumo": "Um órfão de guerra derruba Véspera com o peso do Poço, e o caçador que o persegue tem o mesmo sangue do herói. Dá para vencer o órfão convencendo-o.",
-   "status": "planejado",
-   "registro": null,
+   "rank_no_codigo": "A",
+   "registro": "SAGAS",
+   "status": "jogavel",
    "arcos": [
     "A09",
     "L09"
    ],
-   "obras_par": [],
    "universo": "uni-saga-dia-em-que-a-cidade-caiu",
-   "pr": null,
-   "roteiro_id": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
-    "virada": "",
-    "proximo": "",
-    "forma": ""
+    "em_jogo": "A mestra mais respeitada de Véspera queimou a aldeia do órfão que derruba a cidade, e o caçador dele é filho dela.",
+    "pergunta": "Por que os gaviões pousaram um dia antes, e o que Véspera esqueceu do Vale Queimado?",
+    "virada": "Anunciata Prumo foi a capitã que queimou Desterro, e Ivo Lajedo, o caçador de Abel, é o filho que ela deixou para trás.",
+    "proximo": "seis-eras-de-vespera",
+    "forma": "npc_volta"
    }
   },
   {
@@ -3911,7 +3906,7 @@
     "L09"
    ],
    "mundo": "Véspera",
-   "status": "planejado",
+   "status": "jogavel",
    "personagens": [
     {
      "id": "npc-abel-desterro",
@@ -3925,7 +3920,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-saga-dia-em-que-a-cidade-caiu"
+      "dia-em-que-vespera-caiu"
      ]
     },
     {
@@ -3940,7 +3935,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-saga-dia-em-que-a-cidade-caiu"
+      "dia-em-que-vespera-caiu"
      ]
     },
     {
@@ -3955,7 +3950,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-saga-dia-em-que-a-cidade-caiu"
+      "dia-em-que-vespera-caiu"
      ]
     },
     {
@@ -3970,7 +3965,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-saga-dia-em-que-a-cidade-caiu"
+      "dia-em-que-vespera-caiu"
      ]
     }
    ],
@@ -5381,7 +5376,7 @@
    "tipo": "morto_vivo",
    "mundo": "Véspera",
    "rank": "A",
-   "nivel": 12,
+   "nivel": 14,
    "chefe": false,
    "resistencias": [
     "contundente"
@@ -5393,9 +5388,9 @@
    "lore_curta": "Quem morreu na queda e ainda tenta sair de casa.",
    "pergunta": "Quem eles chamam pelo nome?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-saga-dia-em-que-a-cidade-caiu"
+    "dia-em-que-vespera-caiu"
    ],
    "universo": "uni-saga-dia-em-que-a-cidade-caiu"
   },
@@ -5405,7 +5400,7 @@
    "tipo": "constructo",
    "mundo": "Véspera",
    "rank": "A",
-   "nivel": 13,
+   "nivel": 14,
    "chefe": false,
    "resistencias": [
     "psiquico"
@@ -5419,9 +5414,9 @@
    "lore_curta": "Um dos corpos que Abel move de longe.",
    "pergunta": "De quem eram esses corpos?",
    "pode_virar_sombra": false,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-saga-dia-em-que-a-cidade-caiu"
+    "dia-em-que-vespera-caiu"
    ],
    "universo": "uni-saga-dia-em-que-a-cidade-caiu"
   },
@@ -5430,20 +5425,20 @@
    "nome": "Gavião de Ruína",
    "tipo": "besta",
    "mundo": "Véspera",
-   "rank": "B",
-   "nivel": 10,
+   "rank": "A",
+   "nivel": 13,
    "chefe": false,
    "resistencias": [],
    "vulnerabilidades": [
-    "perfurante"
+    "trovao"
    ],
    "imunidades": [],
    "lore_curta": "Ave que só pousa onde algo vai cair.",
    "pergunta": "Por que os gaviões chegaram um dia antes?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-saga-dia-em-que-a-cidade-caiu"
+    "dia-em-que-vespera-caiu"
    ],
    "universo": "uni-saga-dia-em-que-a-cidade-caiu"
   },
@@ -5468,9 +5463,9 @@
    "lore_curta": "O próprio peso do Poço, puxado para cima por Abel.",
    "pergunta": "O que o Poço pesa de verdade?",
    "pode_virar_sombra": false,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-saga-dia-em-que-a-cidade-caiu"
+    "dia-em-que-vespera-caiu"
    ],
    "universo": "uni-saga-dia-em-que-a-cidade-caiu"
   },
@@ -9969,7 +9964,7 @@
    "nota": "Citada nos arcos, mas fora do obras.json (entrou pela curadoria)."
   }
  ],
- "bestiario_hoje": 192,
+ "bestiario_hoje": 198,
  "arquetipos": [
   {
    "categoria": "sistemas_de_poder",

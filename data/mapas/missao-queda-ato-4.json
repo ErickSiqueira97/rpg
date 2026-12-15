@@ -1,0 +1,46 @@
+{
+  "id": "missao-queda-ato-4",
+  "roteiroId": "queda-ato-4",
+  "lugar": "Muralha Velha",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Pé da muralha",
+    "x": 500,
+    "y": 80,
+    "titulo": "Escada de pedra"
+  },
+  "objetivos": [
+    {
+      "marco": "muralhaAlcancada",
+      "subtitulo": "Passarela da muralha",
+      "x": 300,
+      "y": 240,
+      "pendente": "Chegar à Muralha Velha"
+    },
+    {
+      "marco": "bronzeDoElmo",
+      "subtitulo": "Torre da armeira",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir de onde veio o bronze do elmo"
+    },
+    {
+      "marco": "ivoSuperado",
+      "subtitulo": "Meio da passarela",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar por Ivo Lajedo"
+    },
+    {
+      "marco": "destinoDeIvo",
+      "subtitulo": "Ameia rachada",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino de Ivo Lajedo"
+    }
+  ]
+}

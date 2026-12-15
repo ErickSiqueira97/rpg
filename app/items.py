@@ -489,6 +489,9 @@ _HISTORIA_SAGAS = {
                              "escuro. Vantagem em Furtividade; ninguém leva a sério um vulto borrado (desvantagem em Intimidação)."),
     "lasca_brasa": ("raro", "Lasca da Brasa que Não Esfria, presa num engaste de ferro da Casa dos Herdeiros. Quem a "
                             "leva não sente o frio (resistência a frio), mas o peito brilha no escuro (desvantagem em Furtividade)."),
+    "elmo_sem_rosto": ("raro", "Elmo de bronze escuro, forjado com o sino de uma aldeia queimada do Vale. A força pura "
+                               "bate nele e perde o fio (resistência a energia), mas ninguém reconhece quem o usa "
+                               "(desvantagem em Persuasão)."),
     "moldura_prende": ("raro", "Moldura de bolso do Ateliê do Ouvinte, presa a uma corrente. Quem a usa no pescoço mente "
                                "com a cara de um retrato (vantagem em Enganação), mas ela não solta mais e, a cada rodada "
                                "de combate, bebe um pouco da sua cor."),

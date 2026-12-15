@@ -1785,6 +1785,66 @@
    "lore": "A maior bomba da Companhia da Seiva, do tamanho de um bairro, que bebe o veio mais fundo da terra.",
    "pergunta": "O que acontece com o Cinzário se a Draga-Mãe parar de uma vez?",
    "pista": "Bate no coração da Companhia, no Cinzário, e cada batida faz o chão tremer."
+  },
+  "gaviao_de_ruina": {
+   "tipo": "besta",
+   "vulnerabilidades": [
+    "trovao"
+   ],
+   "imunidades": [],
+   "lore": "Ave cinzenta e silenciosa que só pousa onde alguma coisa vai cair, sempre um dia antes.",
+   "pergunta": "Por que os Gaviões de Ruína chegam um dia antes da queda?",
+   "pista": "Cobriu os telhados do Alto da Cisterna, em Véspera, na manhã antes da queda."
+  },
+  "corpo_emprestado": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "eletrico"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore": "Soldado morto há trinta anos na Guerra do Vale Queimado, movido de longe por alguém que não esqueceu.",
+   "pergunta": "De quem eram esses corpos, e quem ainda os chama pelo nome?",
+   "pista": "Anda em fila pela Rua dos Ofícios, em Véspera, de uniforme velho."
+  },
+  "eco_de_escombro": {
+   "tipo": "morto_vivo",
+   "vulnerabilidades": [
+    "radiante"
+   ],
+   "imunidades": [],
+   "lore": "Quem morreu na queda do Arco e ainda tenta sair de uma casa que já não existe.",
+   "pergunta": "Quem os Ecos de Escombro chamam pelo nome?",
+   "pista": "Anda pelas ruas caídas do Bairro do Arco, em Véspera."
+  },
+  "ivo_lajedo": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [],
+   "imunidades": [],
+   "lore": "Caçador criado num orfanato do Vale, de elmo de bronze fechado, que não quer ver o próprio rosto.",
+   "pergunta": "De quem é o rosto que Ivo Lajedo esconde até de si mesmo?",
+   "pista": "Espera na passarela da Muralha Velha de Véspera, de elmo fechado."
+  },
+  "abel_desterro": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [],
+   "imunidades": [],
+   "lore": "Órfão da aldeia de Desterro, queimada na Guerra do Vale Queimado, que aprendeu a puxar o peso do Poço.",
+   "pergunta": "O que Abel Desterro quer ouvir de Véspera antes de parar?",
+   "pista": "Espera sentado numa pedra no fundo da Cratera do Largo, em Véspera."
+  },
+  "peso_que_cai": {
+   "tipo": "aberracao",
+   "vulnerabilidades": [
+    "radiante"
+   ],
+   "imunidades": [
+    "psiquico"
+   ],
+   "lore": "O peso de tudo o que já caiu no Poço de Véspera, puxado para cima e solto sem ninguém para segurar.",
+   "pergunta": "O que o Poço pesa de verdade?",
+   "pista": "Sobe devagar pela Boca do Poço, numa galeria embaixo de Véspera."
   }
  },
  "rotina": {
