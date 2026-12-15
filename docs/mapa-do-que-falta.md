@@ -288,7 +288,7 @@ Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de re
 - [ ] 3. Usar os arcos de referência que sobraram (+0,3).
 - [ ] 4. Limpar o histórico dos vídeos.
 - [ ] 5. Comparador de narradores pronto para as chaves reais (+0,1).
-- [x] 6. Roteiros do cartão no sandbox e do piloto de pagamento (+0,36): `docs/pagamentos-roteiros.md`, com o cartão de teste (aprovado, recusado, pendente, clique duplo, conta nova e celular) com o CSP bloqueando, um pagamento real pequeno (Punhado, R$ 4,90, no cartão e no Pix) com a medição de qualidade e o estorno, o piloto de 7 dias por convite e como voltar atrás — PR #NUM6. Falta a Sasa rodar com as credenciais.
+- [x] 6. Roteiros do cartão no sandbox e do piloto de pagamento (+0,36): `docs/pagamentos-roteiros.md`, com o cartão de teste (aprovado, recusado, pendente, clique duplo, conta nova e celular) com o CSP bloqueando, um pagamento real pequeno (Punhado, R$ 4,90, no cartão e no Pix) com a medição de qualidade e o estorno, o piloto de 7 dias por convite e como voltar atrás — PR #252. Falta a Sasa rodar com as credenciais.
 
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
 - [x] Fase C1: Bestiário — PR #78:
