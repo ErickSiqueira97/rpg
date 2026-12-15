@@ -1985,6 +1985,72 @@
    "lore": "Comandante da guerra contra a Legião, numa armadura de corda que nunca usou no front e que para o tempo à volta dele.",
    "pergunta": "Que conta o Coronel Brás Compasso carrega sozinho há nove anos?",
    "pista": "Espera no Gabinete do Coronel, no alto da Torre do Compasso, no Metrônomo."
+  },
+  "larva_de_camada": {
+   "tipo": "besta",
+   "vulnerabilidades": [
+    "fogo"
+   ],
+   "imunidades": [],
+   "lore": "Larva branca do tamanho de uma carroça que come a pedra da beira do Poço do Avesso até ela ceder.",
+   "pergunta": "O que a Larva de Camada procura na pedra que come?",
+   "pista": "Come a beira de pedra da Borda do Poço, no Avesso."
+  },
+  "coletor_de_folego": {
+   "tipo": "aberracao",
+   "vulnerabilidades": [
+    "radiante"
+   ],
+   "imunidades": [],
+   "lore": "Criatura alta e magra com uma fileira de bocas nas costas, que recolhe o ar de quem passa e o guarda em resina.",
+   "pergunta": "Para quem o Coletor de Fôlego guarda o ar que recolhe?",
+   "pista": "Ronda a Mata dos Fôlegos, na segunda camada do Poço do Avesso."
+  },
+  "eco_invertido": {
+   "tipo": "morto_vivo",
+   "vulnerabilidades": [
+    "radiante"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore": "Alguém que subiu do fundo sem pagar e terminou de virar do avesso, com o rosto para dentro, pedindo para subir.",
+   "pergunta": "Quem era o Eco Invertido antes de virar do avesso?",
+   "pista": "Ronda as casas da Vila dos Que Subiram, na terceira camada do Poço do Avesso."
+  },
+  "raiz_que_puxa": {
+   "tipo": "planta",
+   "vulnerabilidades": [
+    "fogo"
+   ],
+   "imunidades": [],
+   "lore": "Emaranhado vivo do tamanho de uma casa que arrasta para o fundo tudo o que segura.",
+   "pergunta": "Por que a Raiz que Puxa se vira para a Bússola?",
+   "pista": "Guarda o caminho do Bosque do Verso, na quinta camada do Poço do Avesso."
+  },
+  "cobrador_da_sexta": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "eletrico"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore": "Gigante feito dos objetos deixados nos degraus da sexta camada, que exige o preço de quem passa.",
+   "pergunta": "De quem são as coisas de que o Cobrador da Sexta é feito?",
+   "pista": "Cobra no Degrau das Cobranças, na sexta camada do Poço do Avesso."
+  },
+  "boca_do_fundo": {
+   "tipo": "aberracao",
+   "vulnerabilidades": [
+    "radiante"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore": "A garganta de pedra lilás no fundo do Poço do Avesso, que fez a Bússola que Mente como isca e cava para cima quando tem fome.",
+   "pergunta": "O que a Boca do Fundo faz com quem chega ao fundo?",
+   "pista": "Respira no Fundo do Poço, na sétima camada do Avesso."
   }
  },
  "rotina": {

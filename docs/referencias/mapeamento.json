@@ -102,7 +102,7 @@
     "C": 2,
     "B": 2,
     "A": 4,
-    "S": 3,
+    "S": 4,
     "S+": 0
    },
    "campanha_grupo": {
@@ -140,7 +140,7 @@
     "C": 2,
     "B": 2,
     "A": 4,
-    "S": 3,
+    "S": 4,
     "S+": 1
    },
    "campanha_grupo": {
@@ -179,7 +179,7 @@
     "B": 0,
     "A": 0,
     "S": 0,
-    "S+": 1
+    "S+": 0
    },
    "campanha_grupo": {
     "E": 0,
@@ -217,7 +217,7 @@
     "B": 0,
     "A": 0,
     "S": 0,
-    "S+": 0
+    "S+": 1
    },
    "campanha_grupo": {
     "E": 0,
@@ -833,16 +833,18 @@
    "formato_json": "saga",
    "gancho_trabalho": "O Poço do Avesso em camadas",
    "gancho_trabalho_tem_litoral": false,
-   "status": "sem_uso",
-   "usado_em": [],
+   "status": "jogavel",
+   "usado_em": [
+    "descida-das-sete-cobrancas"
+   ],
    "uso_parcial": null,
    "planejado_em": "plan-saga-descida-das-cobrancas",
    "tipo": "saga",
-   "rank": "S+",
+   "rank": "S",
    "par": [
     "L00"
    ],
-   "motivo": "Descida em camadas que cobram para subir: casa com a faixa futura depois do nível 20."
+   "motivo": "Virou A Descida das Sete Cobranças (rank S, plano de 15/12, segunda rodada)."
   },
   {
    "id": "A27",
@@ -1102,16 +1104,18 @@
    "formato_json": "grupo",
    "gancho_trabalho": "A Bússola que Mente",
    "gancho_trabalho_tem_litoral": false,
-   "status": "parcial",
-   "usado_em": [],
-   "uso_parcial": "Só o item Bússola que Mente (bussola_mente); o arco não virou roteiro.",
+   "status": "jogavel",
+   "usado_em": [
+    "descida-das-sete-cobrancas"
+   ],
+   "uso_parcial": null,
    "planejado_em": "plan-saga-descida-das-cobrancas",
    "tipo": "saga",
-   "rank": "S+",
+   "rank": "S",
    "par": [
     "A26"
    ],
-   "motivo": "Artefato que precisa voltar ao fundo onde nasceu: amarra a descida em camadas."
+   "motivo": "Virou A Descida das Sete Cobranças (rank S, plano de 15/12, segunda rodada)."
   },
   {
    "id": "L01",
@@ -3044,33 +3048,29 @@
    }
   },
   {
-   "id": "plan-saga-descida-das-cobrancas",
+   "id": "descida-das-sete-cobrancas",
    "tipo": "saga",
-   "rank": "S+",
+   "nome": "A Descida das Sete Cobranças",
+   "rank": "S",
+   "rank_no_codigo": "S",
+   "registro": "SAGAS",
    "niveis": [
-    20,
+    17,
     20
    ],
-   "atos_ou_noites": 6,
-   "nome_trabalho": "A Descida das Sete Cobranças",
-   "mundo": "o Avesso",
-   "resumo": "A Bússola que Mente precisa voltar ao fundo do Poço do Avesso, onde nasceu. Descer é fácil; cada camada cobra um preço para subir.",
-   "status": "planejado",
-   "registro": null,
+   "status": "jogavel",
    "arcos": [
     "A26",
     "L00"
    ],
    "obras_par": [],
    "universo": "uni-saga-descida-das-cobrancas",
-   "pr": null,
-   "roteiro_id": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
-    "virada": "",
+    "em_jogo": "No meio do Avesso, o Poço desce em sete camadas, e cada uma cobra de quem sobe; a Bússola que Mente aponta firme para baixo.",
+    "pergunta": "Para que a Bússola que Mente foi feita, e o que espera no fundo do Poço?",
+    "virada": "A Bússola é a isca da Boca do Fundo, e a guardiã da sexta camada não segura quem desce: segura a Boca, que sobe atrás da isca.",
     "proximo": "",
-    "forma": ""
+    "forma": "objeto"
    }
   },
   {
@@ -4049,7 +4049,7 @@
     "L00"
    ],
    "mundo": "o Avesso",
-   "status": "planejado",
+   "status": "jogavel",
    "personagens": [
     {
      "id": "npc-doroteia-funda",
@@ -4063,7 +4063,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-saga-descida-das-cobrancas"
+      "descida-das-sete-cobrancas"
      ]
     },
     {
@@ -4078,7 +4078,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-saga-descida-das-cobrancas"
+      "descida-das-sete-cobrancas"
      ]
     },
     {
@@ -4093,7 +4093,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-saga-descida-das-cobrancas"
+      "descida-das-sete-cobrancas"
      ]
     },
     {
@@ -4108,7 +4108,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-saga-descida-das-cobrancas"
+      "descida-das-sete-cobrancas"
      ]
     }
    ],
@@ -10014,7 +10014,7 @@
    "nota": "Citada nos arcos, mas fora do obras.json (entrou pela curadoria)."
   }
  ],
- "bestiario_hoje": 211,
+ "bestiario_hoje": 217,
  "arquetipos": [
   {
    "categoria": "sistemas_de_poder",

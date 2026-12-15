@@ -1,0 +1,46 @@
+{
+  "id": "missao-descida-ato-1",
+  "roteiroId": "descida-ato-1",
+  "lugar": "Borda do Poço do Avesso",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Trilha dos romeiros",
+    "x": 500,
+    "y": 80,
+    "titulo": "Placa dos romeiros"
+  },
+  "objetivos": [
+    {
+      "marco": "bordaAlcancada",
+      "subtitulo": "Beira de pedra",
+      "x": 300,
+      "y": 240,
+      "pendente": "Chegar à Borda do Poço"
+    },
+    {
+      "marco": "pagamentoDaGuia",
+      "subtitulo": "Acampamento dos romeiros",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir o que a guia pagou para voltar"
+    },
+    {
+      "marco": "larvaSuperada",
+      "subtitulo": "Pedra comida",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pela Larva de Camada"
+    },
+    {
+      "marco": "destinoDaCorda",
+      "subtitulo": "Estaca da corda",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino da corda da borda"
+    }
+  ]
+}
