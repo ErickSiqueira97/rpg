@@ -79,8 +79,8 @@ def _salvaguardas(class_id: str, attrs: dict, level: int, sheet: dict) -> dict[s
 
 def _hp(class_id: str, vigor: int, level: int, race_id: str = "humano") -> int:
     total = hp_at_level_one(class_id, vigor, race_id)
-    for _ in range(2, level + 1):
-        total += hp_per_level(class_id, vigor, race_id)
+    for nivel in range(2, level + 1):
+        total += hp_per_level(class_id, vigor, race_id, nivel)
     return total
 
 
