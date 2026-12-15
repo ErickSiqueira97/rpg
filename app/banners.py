@@ -102,6 +102,18 @@ _PREVISTAS: dict[str, str] = {
     "missao-exame-dos-cartografos": "missao-exame-dos-cartografos.webp",
     "missao-torneio-da-taca-rachada": "missao-torneio-da-taca-rachada.webp",
     "missao-muralha-de-brumal": "missao-muralha-de-brumal.webp",
+    # Plano de 15/12, item 1: missões solo dos ranks A e S (pinturas pendentes; prompts em scripts/arte/banners_d4.py).
+    **{m: f"{m}.webp" for m in (
+        "missao-casa-das-criancas-de-ferro",
+        "missao-menina-que-segura-a-tempestade",
+        "missao-homem-que-desfia-os-anos",
+        "missao-casa-que-anda-sobre-a-tinta",
+        "missao-palavra-que-o-comendador-levou",
+        "missao-tres-que-cavam-a-cinza",
+        "missao-camaras-do-relogio-que-testa",
+        "missao-escada-que-fura-o-teto-do-rasgo",
+        "missao-pedido-que-vira-vidro",
+    )},
     "grupo-caravana-sono-lento": "grupo-caravana-sono-lento.webp",
     **{f"grupo-sono-{n}": f"grupo-sono-{n}.webp" for n in range(1, 3)},
     "grupo-feira-virou-pedra": "grupo-feira-virou-pedra.webp",

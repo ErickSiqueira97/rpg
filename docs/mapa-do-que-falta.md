@@ -11,9 +11,9 @@ O Claude deve ler este arquivo no início de cada fase nova, antes de propor con
 - **Mapeamento das referências** (`docs/referencias/mapeamento.json`, Fase 1): os 75 arcos, as obras triadas, 15 peças planejadas com universo, personagens, itens e criaturas, e a distribuição por rank "hoje x alvo". O motor não lê esse arquivo.
 - **10 sagas** de 6 atos: A Cicatriz do Multiverso, A Colmeia de Bronze, A Cidade Sem Retrato, O Cerco de Urdume, A Coroa de Ferrugem, O Herdeiro da Areia Lenta, As Seis Eras de Véspera, O Avesso da Costura, As Fendas do Chamado (PR #132) e Os Herdeiros do Inverno Parado (PR #136).
 - **14 campanhas em grupo** (29 noites): O naufrágio do Corvo-Marinho, A Grande Contenção, O Leilão da Casa Ponteiro, A Caçada do Cervo de Vidro, O Cerco do Bastião Cinzento, O Resgate da Ré, A Escadaria das Doze Horas, A Caravana do Sono Lento, A Feira que Virou Pedra, A Serpe Debaixo da Prata, O Viveiro que Apagou o Vale, As Seis Lentes do Rasgo As Provas dos Novatos (PR #133) e O Festival das Academias (PR #137).
-- **13 missões solo** (as 2 iniciais, 3 da Fase C6, 3 travessias e 5 da Fase C10) e **14 contratos da Guilda**.
+- **22 missões solo** (as 2 iniciais, 3 da Fase C6, 3 travessias, 5 da Fase C10 e 9 dos ranks A e S do plano de 15/12) e **14 contratos da Guilda**.
 - **120 contratos de rotina** (4 modelos × 5 lugares × 6 ranks) e a Prova da Guilda.
-- **Bestiário com 148 entradas**: 128 criaturas montadas a partir dos roteiros (eram 32 no PR #78) e 20 espécies comuns da rotina (PR #130).
+- **Bestiário com 157 entradas**: 137 criaturas montadas a partir dos roteiros (eram 32 no PR #78) e 20 espécies comuns da rotina (PR #130).
 - **Poderes no motor:** 14 fontes de poder, 17 habilidades, as técnicas e magias dos círculos 0 a 5, os 12 itens arquetípicos e as armas do SRD 5.2 com maestria (`docs/poderes.md`).
 - **Criação livre completa** (PRs #52–#55): poderes editáveis, arma inicial por classe, arquétipos Olhos do Limiar e Quebra-Encanto, anti-magia no motor, tela de celular corrigida.
 - **Combate polido** (PR #50): ação, bônus, reação, cobertura, concentração e Inspiração Heroica.
@@ -29,7 +29,7 @@ Alvo proporcional aos níveis que cada rank cobre (E 1–2, D 3–4, C 5–7, B 
 |---|---|---|---|---|---|---|---|
 | Saga | 3 / 3 | 1 / 1 | 2 / 2 | 1 / 2 | 2 / 4 | 1 / 3 | 0 / 1 |
 | Campanha em grupo | 2 / 2 | 3 / 3 | 3 / 3 | 2 / 3 | 2 / 5 | 2 / 4 | 0 / 1 |
-| Missão solo | 3 / 3 | 2 / 2 | 3 / 3 | 3 / 3 | 1 / 7 | 1 / 4 | 0 / 2 |
+| Missão solo | 3 / 3 | 2 / 2 | 3 / 3 | 3 / 3 | 7 / 7 | 4 / 4 | 0 / 2 |
 | Contrato da Guilda | 2 / 2 | 2 / 2 | 2 / 3 | 4 / 4 | 3 / 6 | 1 / 4 | 0 / 2 |
 
 (hoje / alvo; A Cicatriz e O sinal do farol não têm rank no código e contam como E.)
@@ -252,6 +252,22 @@ Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de re
 ### 5v. Pedido do Erick (15/12): fichas dos jogadores para balanceamento
 - [x] Painel ADM só de leitura: abas Heróis (busca, filtros, alertas de progressão e de ritmo) e Balanceamento (médias por classe, raça e faixa, vitórias das lutas de treino); ficha completa com habilidades por nível e origem dos atributos; tempo jogado por conta e por herói, medido pelos sinais de presença a partir deste deploy — PR #229.
 
+### 5w. Plano de melhoria de 15/12 (reauditoria, nota 88, meta 91): um PR por item, todos os portões verdes
+- [ ] 1. Conteúdo dos ranks A e S (+0,8): fechar o alvo com 6 missões solo A, 3 solo S, 5 sagas e 6 campanhas em grupo, no formato e no balanceamento das que já existem, com teste de jornada para cada uma. Item grande, entregue em partes:
+  - [x] 9 missões solo (6 no rank A, níveis 11 a 16; 3 no rank S, níveis 18 a 20), em `app/missoes_topo.py`, cada uma com mapa, criatura no bestiário, gancho, prompt de pintura (pinturas pendentes) e jornada de ponta a ponta pela API em `tests/test_missoes_topo.py` — PR #NUM.
+  - [ ] 6 campanhas em grupo (B, 3 no A e 2 no S).
+  - [ ] 5 sagas (B, 2 no A e 2 no S).
+- [ ] 2. Fontes no próprio servidor (+0,3), depois do ok da Sasa nas licenças OFL.
+- [ ] 3. Dividir `narrator._turno` (complexidade 93) em etapas (+0,3).
+- [ ] 4. Dividir `app/llm.py` e `app/grupo.py` em módulos menores, com as importações antigas funcionando (+0,3).
+- [ ] 5. Pintar as 14 imagens de As Fendas do Chamado e Os Herdeiros do Inverno Parado (+0,3).
+- [ ] 6. Usar os arcos de referência que ainda não viraram conteúdo (+0,3).
+- [ ] 7. Rochoso no A e no S e oni no E na faixa de 35 a 65% (+0,24), com nota no changelog.
+- [ ] 8. Comparar provedores do narrador com 20 turnos fixos (+0,2).
+- [ ] 9. Primeira tela abaixo dos 246 KB (+0,1).
+- [ ] 10. `docs/marketing/` fora do git (+0,12), com o ok da Sasa antes de mexer no histórico.
+- [ ] 11. Pagamentos: roteiros do cartão no sandbox com o CSP bloqueando (passo 5) e da homologação e do piloto (passo 6), que dependem da Sasa (+0,24 e +0,12).
+
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
 - [x] Fase C1: Bestiário — PR #78:
   - catálogo das 32 criaturas que já existiam, com os mesmos números do combate, em `app/bestiario.py`. São os 9 chefes de contrato, os 14 chefes das 3 sagas, os 6 das campanhas em grupo, os 2 das missões iniciais e o Boneco de Aferição;
@@ -302,7 +318,7 @@ Peças planejadas no mapeamento (Fase 4 do plano de 10/12; nomes de trabalho, no
 - [ ] Campanha S+ "A Praça do Patíbulo" (A12 + A21), pode entregar a Sétima Porta; só com a Ascensão.
 - [ ] Contrato C "O Pedágio da Vila Seca" (A10 + a obra Mulan).
 
-Depois das 15 peças, a lacuna do alvo fica toda no topo: 2 sagas S, 1 campanha S, 6 missões A, 3 missões S, 3 contratos A e 3 contratos S (mais 2 missões e 2 contratos S+). Ela sai das 102 obras que rendem arco (Fase 5). Ideia de sistema, não roteiro: J17 (casa, baú e colheita).
+Depois das 15 peças, a lacuna do alvo fica toda no topo: 2 sagas S, 1 campanha S, 6 missões A, 3 missões S, 3 contratos A e 3 contratos S (mais 2 missões e 2 contratos S+). As 6 missões A e as 3 missões S saíram no plano de 15/12 (seção 5w). Ela sai das 102 obras que rendem arco (Fase 5). Ideia de sistema, não roteiro: J17 (casa, baú e colheita).
 
 ### 7. Obras com ficha estudada (8 de 278) — o resto segue sem ficha
 Com ficha: Black Clover, Jujutsu Kaisen, Hellsing, Naruto, One Piece, Dragon Ball, Bleach, Hunter x Hunter.

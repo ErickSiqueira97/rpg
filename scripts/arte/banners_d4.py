@@ -310,6 +310,33 @@ PROMPTS: dict[str, str] = {
         "a towering white stone city wall at dusk above a valley of rising violet mist, a glowing fissure in the valley floor",
         "Giants made of mist with iron brands on their chests walk toward the gate, and the largest one stops below "
         "the wall and calls out, while bells ring in the city behind.", "avesso", "sword drawn"),
+    "missao-casa-das-criancas-de-ferro": _p(
+        "a stone orphanage beside a forge town in a cold iron mountain range at dusk, an iron gate at the back of the yard",
+        "Children in aprons sing around a long soup table while a giant made of hollow iron molds, voices glowing inside its chest, waits behind the iron gate.", "gume"),
+    "missao-menina-que-segura-a-tempestade": _p(
+        "a glassworks with tall chimneys on a high dune, a towering sandstorm wall circling the town at dusk",
+        "On the rooftop a kneeling girl whose hands are turning to glass prays and the storm parts around her, while a huge stag of sand with antlers of glass rises from the dug-out dunes.", "areal"),
+    "missao-homem-que-desfia-os-anos": _p(
+        "a wide pale plain of carded wool grass at dawn, an abandoned wool mill with broken sails",
+        "A thin, well-dressed man stands in the mill doorway surrounded by floating grey yarn balls that glow faintly, each holding a lost year.", "urdume"),
+    "missao-casa-que-anda-sobre-a-tinta": _p(
+        "a tall crooked family house walking on legs of dripping paint across a misty painted valley",
+        "Cracks of light run up the walls, and from the open fireplace a flame of every color rises like a living heart, reaching toward a grandmother in an embroidered shawl.", "aquarela"),
+    "missao-palavra-que-o-comendador-levou": _p(
+        "a grand manor of bronze bell towers on a hill above a night city lit by paper lanterns, one tower exploding in the distance",
+        "A masked figure with a smooth faceless bronze mask stands on a rooftop, and below a huge armor shaped like a bell awakens before a vault door.", "vespera", "sword drawn"),
+    "missao-tres-que-cavam-a-cinza": _p(
+        "a deep valley of ash and embers, fields of glowing ember flowers growing over old bones",
+        "Three chained convicts dig in the ash while at the end of the valley a giant of burning roots tends the flowers, and a woman officer watches from a ridge.", "cinzario"),
+    "missao-camaras-do-relogio-que-testa": _p(
+        "a colossal underground chamber of interlocking bronze gears and shifting rooms below a clocktower district",
+        "A heart of gears the size of a house hangs in the center with sharp clock hands for limbs, a calm glowing speaker grille above it, and scratched warnings on the walls.", "metronomo", "sword drawn"),
+    "missao-escada-que-fura-o-teto-do-rasgo": _p(
+        "an impossible staircase of stone bones climbing through the middle of a red tear in the sky",
+        "At the top, a being of cracked light hangs from the ceiling of the tear like a mouth, a girl trapped inside its glow, and a small boy with a pickaxe climbs behind the hero.", "rasgo", "sword drawn"),
+    "missao-pedido-que-vira-vidro": _p(
+        "a palace of clock hands in a golden desert at noon, a giant hourglass turning on top of its tower, glass statues of children weeping sand on the stairs",
+        "A small white creature with glass eyes sits on a ledge, and the tallest glass statue, a girl with a dark jewel in her chest, starts to move.", "areal", "sword drawn"),
     "grupo-caravana-sono-lento": _p(
         "a long caravan of twelve covered wagons on a misty night road, lanterns swaying, every passenger asleep",
         "Grey glowing threads run from the blankets of the sleepers to the last wagon, where a woman weaves by "

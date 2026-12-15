@@ -493,6 +493,87 @@
    "proximo": "missao-estalagem-nomes-riscados",
    "forma": "carta",
    "ecos": []
+  },
+  "missao-casa-das-criancas-de-ferro": {
+   "em_jogo": "As crianças da Casa do Fole são adotadas aos doze anos e nunca mandam carta.",
+   "pergunta": "Para onde vão as crianças adotadas da Casa do Fole?",
+   "virada": "A Mãe Rosalva só escapou da adoção porque a mãe de antes trocou o nome dela pelo de outra menina.",
+   "frase": "Uma das espadas que choram tem gravado no cabo o selo de uma vidraria do Areal das Horas.",
+   "proximo": "missao-menina-que-segura-a-tempestade",
+   "forma": "objeto",
+   "ecos": []
+  },
+  "missao-menina-que-segura-a-tempestade": {
+   "em_jogo": "A menina que reza contra a tempestade vira vidro um pouco a cada noite.",
+   "pergunta": "Por que a tempestade de areia nunca toca na Vidraria da Duna Alta?",
+   "virada": "Antes de Clara, quem rezava era a irmã do mestre-vidreiro, que virou vidro inteira e está de pé no porão.",
+   "frase": "Clara manda uma carta: um tecelão do Urdume comprou toda a areia de vidro do último mês, e ninguém sabe para quê.",
+   "proximo": "missao-homem-que-desfia-os-anos",
+   "forma": "carta",
+   "ecos": []
+  },
+  "missao-homem-que-desfia-os-anos": {
+   "em_jogo": "Os pastores da Planície Cardada acordam sem um ano inteiro da vida.",
+   "pergunta": "Quem é o Desfiador, e quem o protege?",
+   "virada": "No remendo, o curandeiro usou um ano da própria vida como linha, e é esse ano que o Desfiador procura.",
+   "frase": "Um dos novelos do Desfiador não era de gente: era de uma casa da Aquarela que anda.",
+   "proximo": "missao-casa-que-anda-sobre-a-tinta",
+   "forma": "bestiario",
+   "ecos": []
+  },
+  "missao-casa-que-anda-sobre-a-tinta": {
+   "em_jogo": "As cores da família Pastel foram emprestadas pela casa, e o prazo acabou.",
+   "pergunta": "Por que a Casa Pastel está rachando e tirando as cores da família?",
+   "virada": "O marido da avó foi a primeira cor que o Coração cobrou, e ainda anda nas paredes como uma mancha cinza.",
+   "frase": "A casa deixou na Borra um rastro de tinta que vai até os sinos de bronze de Véspera.",
+   "proximo": "missao-palavra-que-o-comendador-levou",
+   "forma": "consequencia",
+   "ecos": []
+  },
+  "missao-palavra-que-o-comendador-levou": {
+   "em_jogo": "Um mascarado promete derrubar todos os sinos do Comendador na Festa das Lanternas.",
+   "pergunta": "O que o Comendador quis dizer com a palavra Caramujo?",
+   "virada": "A secretária é a mãe de Caramujo e entrou no Solar para ficar perto do Comendador até ele reconhecer o filho.",
+   "frase": "O Guardião de Bronze, rachado, foge pelas ruas e some na estrada de cinza que leva ao Vale da Brasa Funda.",
+   "proximo": "missao-tres-que-cavam-a-cinza",
+   "forma": "criatura_foge",
+   "ecos": []
+  },
+  "missao-tres-que-cavam-a-cinza": {
+   "em_jogo": "Os três condenados só ganham o perdão se trouxerem a Seiva que Não Esfria.",
+   "pergunta": "O que é de verdade a Seiva que Não Esfria?",
+   "virada": "O diretor da prisão é o pai da inspetora, e as flores que respiram no caminho são as escoltas que ela já mandou.",
+   "frase": "Na volta, a Guilda abre a porta das provas do rank S: um relógio debaixo do Escapo pede alguém que aguente o tempo parado.",
+   "proximo": "missao-camaras-do-relogio-que-testa",
+   "forma": "porta_rank",
+   "ecos": []
+  },
+  "missao-camaras-do-relogio-que-testa": {
+   "em_jogo": "Doze engenheiros estão presos dentro do Grande Mecanismo de Aferição.",
+   "pergunta": "Por que a Voz da Aferição não deixa ninguém sair?",
+   "virada": "A engenheira-chefe guarda a chave que desliga a Voz, mas não usa porque seria perder a filha uma segunda vez.",
+   "frase": "Na última câmara, um ponteiro solto aponta sempre para o mesmo lugar: o teto do Rasgo.",
+   "proximo": "missao-escada-que-fura-o-teto-do-rasgo",
+   "forma": "objeto",
+   "ecos": []
+  },
+  "missao-escada-que-fura-o-teto-do-rasgo": {
+   "em_jogo": "Quem chega ao último andar da escada nunca volta para a vila dos Cavadores.",
+   "pergunta": "O que acontece com quem sobe a Escada dos Ossos de Pedra?",
+   "virada": "A administradora foi a primeira Cavadora a subir e vive enquanto mandar outros para cima.",
+   "frase": "Pela rachadura do teto cai areia de vidro, a mesma das estátuas que choram no Areal das Horas.",
+   "proximo": "missao-pedido-que-vira-vidro",
+   "forma": "bestiario",
+   "ecos": []
+  },
+  "missao-pedido-que-vira-vidro": {
+   "em_jogo": "As crianças que fazem pedidos ao Tutor Benévolo viram vidro.",
+   "pergunta": "Por que as crianças do Paço dos Ponteiros viram vidro?",
+   "virada": "A Primeira Desejante é a irmã do regente, que pediu ao Tutor que o irmão nunca envelhecesse.",
+   "frase": "Íris escreve: o Tutor Benévolo foi visto do outro lado do Rasgo, oferecendo pedidos a quem guarda as lentes.",
+   "proximo": "grupo-seis-lentes-rasgo",
+   "forma": "carta",
+   "ecos": []
   }
  },
  "rotina": {
