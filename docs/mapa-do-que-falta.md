@@ -248,6 +248,9 @@ Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de re
 - [x] Sessão em cookie HttpOnly (`rpg_sessao`, SameSite=Lax, Secure atrás do proxy com TLS): o JavaScript não guarda nem lê mais o token. Escrita com o cookie vinda de outro site dá 403. Quem já estava logado não cai: na primeira visita, o token antigo do localStorage é trocado pelo cookie (`POST /api/sessao/cookie`) — PR #221.
 - [ ] Ficam com a outra conversa: dividir `narrator._turno`, `llm.py` e `grupo.py`.
 
+### 5v. Pedido do Erick (15/12): fichas dos jogadores para balanceamento
+- [x] Painel ADM só de leitura: abas Heróis (busca, filtros, alertas de progressão e de ritmo) e Balanceamento (médias por classe, raça e faixa, vitórias das lutas de treino); ficha completa com habilidades por nível e origem dos atributos; tempo jogado por conta e por herói, medido pelos sinais de presença a partir deste deploy — PR #229.
+
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
 - [x] Fase C1: Bestiário — PR #78:
   - catálogo das 32 criaturas que já existiam, com os mesmos números do combate, em `app/bestiario.py`. São os 9 chefes de contrato, os 14 chefes das 3 sagas, os 6 das campanhas em grupo, os 2 das missões iniciais e o Boneco de Aferição;
