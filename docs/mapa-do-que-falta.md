@@ -272,7 +272,7 @@ Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de re
   - [x] A10 virou o contrato C "O pedágio da Vila Seca", em `app/contratos.py`: nível 6 no Gume, no balanceamento do Contrapeso, com mapa, chefe no bestiário, gancho, prompt de pintura (pintura pendente) e jornada de ponta a ponta em `tests/test_contrato_pedagio.py` — PR #242.
   - [ ] A12 + A21 (campanha em grupo S+) e A26 + L00 (saga S+): só se a Ascensão for aprovada, e a decisão é da Sasa.
   - J17 é ideia de sistema, não de roteiro, e fica de fora.
-- [ ] 7. Rochoso no A e no S e oni no E na faixa de 35 a 65% (+0,24), com nota no changelog.
+- [x] 7. Rochoso no A e no S e oni no E na faixa de 35 a 65% (+0,24), com nota no changelog: a Robustez do rochoso vale só até o nível 10 (fichas antigas ajustadas uma vez), e o teste de raça passou a 640 lutas por célula. Rochoso fica em 62% no A e no S, Oni em 62% no E sem mudar a regra, e todas as raças ficam entre 45% e 62% — PR #243.
 - [ ] 8. Comparar provedores do narrador com 20 turnos fixos (+0,2).
 - [ ] 9. Primeira tela abaixo dos 246 KB (+0,1).
 - [ ] 10. `docs/marketing/` fora do git (+0,12), com o ok da Sasa antes de mexer no histórico.

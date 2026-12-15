@@ -37,6 +37,8 @@ LIMITES = {"classe": (35, 65), "raca": (35, 65)}
 TOLERANCIA = 3
 BASE = Path(__file__).resolve().parents[1] / "docs" / "balanceamento.json"
 LUTAS = 40
+# Raça contra humano: lutas * 16 por célula, 640 (antes lutas * 4, 160). Com 160, o erro de amostra passava de 4 pontos e uma raça
+# no meio da faixa aparecia fora dela só pela semente (o Oni no E dava 66% com 160 lutas e 62% com 640).
 VALORES = (16, 14, 14, 12, 12, 10)
 
 
@@ -94,9 +96,9 @@ def relatorio(lutas: int = 40) -> dict:
         for raca in RACES:
             if raca["id"] == "humano":
                 continue
-            d = duelo(_perfil("espadachim", nivel, raca["id"]), _perfil("espadachim", nivel, nome="b"), lutas * 4,
+            d = duelo(_perfil("espadachim", nivel, raca["id"]), _perfil("espadachim", nivel, nome="b"), lutas * 16,
                       f"bal|{rank}|raca|{raca['id']}")
-            taxa = round(100 * d["vitorias"] / (lutas * 4))
+            taxa = round(100 * d["vitorias"] / (lutas * 16))
             por_raca[raca["id"]] = taxa
             lo, hi = LIMITES["raca"]
             if not lo <= taxa <= hi:
