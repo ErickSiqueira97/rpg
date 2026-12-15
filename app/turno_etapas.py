@@ -58,6 +58,17 @@ def cena_repetida(parsed):
     return replace(parsed, narrative=curta, beat="Insistiu na mesma ação, sem mudança.", patch={})
 
 
+def cena_de_reserva(parsed, *, repetida: bool, reserva: bool, encerrar: bool, resolved: dict, mundo: dict,
+                    texto_jogador: str, texto_fim: str):
+    """A cena curta da ação repetida ou a narração de reserva do próprio resultado. Devolve (cena, se é reserva)."""
+    if repetida and not reserva:
+        return cena_repetida(parsed), True
+    if not reserva:
+        return parsed, False
+    reserva_texto = texto_fim if encerrar else memoria.narrativa_de_reserva(resolved, mundo, texto_jogador)
+    return replace(parsed, narrative=reserva_texto, beat=reserva_texto, patch={}), True
+
+
 # --------------------------------------------------------------------------- validadores da cena
 @dataclass
 class ConferenciaCena:
