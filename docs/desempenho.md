@@ -51,6 +51,11 @@ O que ainda aparece como bloqueio:
 - o `tema.js`, que precisa rodar antes da pintura para o tema não piscar;
 - os scripts do fim do `<body>`.
 
+
+## Fontes no próprio servidor (item 2 do plano de 15/12)
+
+As 4 fontes (EB Garamond, com itálico; IM Fell English, com itálico; e IM Fell English SC) agora saem de `static/fontes/`, sem o Google. São 5 arquivos `.woff2` do recorte latino, que cobre o português, num total de cerca de 240 KB, e um `fontes.css` com as regras `@font-face` (`font-display: swap`). O `tema.js` continua inserindo o CSS por script, então nada muda na primeira pintura. O que melhora: o celular não abre mais conexão com dois domínios do Google, nenhum dado do jogador vai para eles, e o CSP perdeu `fonts.googleapis.com` e `fonts.gstatic.com`. As fontes ficam um dia em cache, como as imagens. O navegador só baixa o arquivo de cada fonte quando a tela usa aquela fonte. As licenças (SIL OFL 1.1) estão em `static/fontes/` e no `LICENSES-ASSETS.md`.
+
 ## Primeira pintura sem esperar os scripts (Fase 4, W)
 
 Três mudanças, só no `index.html` e no `tema.js`:
