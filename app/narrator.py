@@ -122,6 +122,26 @@ class UsoIA:
 
 
 @dataclass
+class _Decisao:
+    """O que o árbitro e o motor decidiram antes da narração."""
+    resolved: dict | None = None
+    intent_raw: str = INTENCAO_SEM_TESTE
+    unica: dict | None = None
+    sem_ia: bool = False
+    curta: bool = False
+    erro: "GameEvent | None" = None
+
+
+@dataclass
+class _Cena:
+    """A narração em construção: texto bruto, cena lida, se fechou na reserva e se acabou em erro."""
+    raw: list
+    reserva: bool
+    parsed: object = None
+    erro: bool = False
+
+
+@dataclass
 class GameEvent:
     type: str
     data: dict
@@ -369,71 +389,29 @@ class Narrator:
             prazo = time.monotonic() + max(1.0, self.settings.narrador_orcamento_segundos)
             texto_acao = "" if abertura else (player_text or "")
             unica = None  # resposta única válida: a decisão e a narração vieram juntas
+            intent_raw = INTENCAO_SEM_TESTE
             sem_ia = False  # nenhum provedor respondeu a tempo: o motor resolve e a narração é a de reserva
             curta = False  # ação sem risco: nada de árbitro, só a narração (curta)
             if resolved is None:
-                # Sem chamada de decisão (cota): a abertura não rola nada (o motor ignora a intenção); a 0 PV
-                # a ação é sempre teste contra a morte; a repetição responde curto sem IA (v99); ação comum
-                # sem risco (escada, porta, andar, conversar) vai direto à narração.
-                pular, curta = etapas.motivo_para_pular(memory["mundo"], texto_acao, abertura=abertura, encerrar=encerrar)
-                intent_raw = INTENCAO_SEM_TESTE
-                if pular:
-                    relogio.marcar("arbitro", pular)
-                else:
-                    try:
-                        intent_raw, unica = await self._decidir(character, memory, script_text=script_text,
-                                                                action=action, texto_acao=texto_acao, route=route,
-                                                                uso=uso, relogio=relogio, prazo=prazo)
-                    except NarratorUnavailable as exc:
-                        intent_raw, sem_ia, erro = self._decisao_de_reserva(exc, texto_acao, relogio)
-                        if erro is not None:
-                            relogio.registrar(saga_id, "erro_arbitro")
-                            yield erro
-                            return
-                relogio.inicio("motor")
-                resolved = resolve_action(
-                    character=character,
-                    world=memory["mundo"],
-                    action=texto_acao,
-                    intent=parse_intent(intent_raw),
-                    # A semente é do ponto da saga, não do texto: reescrever não rerrola.
-                    seed=state_seed(saga_id, message_count),
-                    mode=memory.get("tipo") or "missao",
-                    profile=str(memory["mundo"].get("perfil") or "normal"),
-                    abertura=abertura,
-                    now=now,
-                )
-                relogio.fim("motor")
-                with relogio.etapa("banco"):
-                    self.store.save_roll(saga_id, key, resolved)
+                decisao = await self._resolver_acao(
+                    character, memory, saga_id=saga_id, key=key, turno=message_count, script_text=script_text,
+                    action=action, texto_acao=texto_acao, abertura=abertura, encerrar=encerrar, now=now,
+                    route=route, uso=uso, relogio=relogio, prazo=prazo)
+                if decisao.erro is not None:
+                    relogio.registrar(saga_id, "erro_arbitro")
+                    yield decisao.erro
+                    return
+                resolved, intent_raw, unica, sem_ia, curta = (decisao.resolved, decisao.intent_raw, decisao.unica,
+                                                              decisao.sem_ia, decisao.curta)
             if resolved.get("mesa") and not abertura:
                 self.store.lock_roll(saga_id, message_count, key, player_text or "", now)
             if resolved.get("mesa"):
                 # Antes da prosa: a mesa anima enquanto o narrador escreve.
                 yield GameEvent("dados", {"mesa": resolved["mesa"]})
             locked_world = self._aplicar_fatos_do_motor(user, character, memory, resolved, now)
-            relogio.inicio("prompt")
-            eco_contexto = eco.contexto(self.store, character_id=character.id, personagem=character.name,
-                                        saga_id=saga_id, world=locked_world)
-            recuperado = memoria.recuperar(
-                self.store, saga_id, world=locked_world, action=player_text or "",
-                orcamento=self.settings.memory_max_tokens, echo_secoes=eco_contexto["secoes"],
-            )
-            package = assemble_context(
-                character=character,
-                world=locked_world,
-                summary=memory["resumo"],
-                recent=[StoryMessage(item["role"], item["content"]) for item in memory["mensagens"]],
-                action=action + "\n\n" + format_locked(resolved),
-                script=script_text,
-                max_recent=self.settings.max_recent,
-                max_context_tokens=self.settings.max_context_tokens,
-                history_max_tokens=self.settings.history_max_tokens,
-                summary_max_tokens=self.settings.summary_max_tokens,
-                message_max_tokens=self.settings.message_max_tokens,
-                memory_block=recuperado["texto"],
-            )
-            relogio.fim("prompt")
+            eco_contexto, recuperado, package = self._montar_contexto(
+                character, memory, saga_id, locked_world, resolved, script_text=script_text, action=action,
+                player_text=player_text, relogio=relogio)
             raw: list[str] = []
             # Com os dados já rolados (mesa no cartão), a mecânica está travada: se o narrador falhar,
             # o turno fecha com uma narração curta do próprio resultado em vez de "O narrador se perdeu".
@@ -445,55 +423,20 @@ class Narrator:
             if repetida and consumed:
                 self.store.refund_turn(user.id, day)
                 consumed = False
-            parsed = None
-            if unica is not None and not reserva and not repetida:
-                parsed = _narracao_da_unica(unica, intent_raw, resolved, relogio)
-                if parsed is not None:
-                    raw = [como_bloco(parsed)]
-                    yield GameEvent("token", {"texto": parsed.narrative})
-            if parsed is None and not narracao_de_reserva and not repetida:
-                relogio.marcar("tokensNarrador", package.estimated_tokens)
-                yield GameEvent("pensando", {"etapa": "narrador", "texto": "O narrador está escrevendo…"})
-                relogio.inicio("narrador")
-                try:
-                    escrita = self._escrever(route, package.messages, raw, uso=uso, relogio=relogio, prazo=prazo,
-                                             curta=curta)
-                    async with aclosing(escrita):
-                        async for evento in escrita:
-                            yield evento
-                except NarratorUnavailable as exc:
-                    log_narrator_failure(exc, self.settings.secrets)
-                    relogio.marcar("motivo", ",".join(getattr(exc, "motivos", ()) or ()) or "?")
-                    if not dados_rolados:
-                        relogio.registrar(saga_id, "erro_narrador")
-                        yield GameEvent(
-                            "erro",
-                            {"codigo": "narrador", "mensagem": player_failure_text(exc, self.settings)},
-                            503,
-                        )
-                        return
-                    relogio.marcar("narracaoReserva", "falha")
-                    narracao_de_reserva = True
-                relogio.fim("narrador")
-            if parsed is None:
-                parsed = parse_narration("".join(raw))
-            if not narracao_de_reserva and not repetida and not parsed.narrative.strip():
-                if not dados_rolados:
-                    yield GameEvent(
-                        "erro",
-                        {"codigo": "narrador", "mensagem": "O narrador não devolveu uma cena. Nada foi gravado."},
-                        503,
-                    )
-                    return
-                relogio.marcar("narracaoReserva", "vazia")
-                narracao_de_reserva = True
-            if repetida and not narracao_de_reserva:
-                parsed = etapas.cena_repetida(parsed)
-                narracao_de_reserva = True
-            elif narracao_de_reserva:
-                reserva_texto = TEXTO_FIM_SEM_IA if encerrar else memoria.narrativa_de_reserva(
-                    resolved, memory["mundo"], "" if abertura else (player_text or ""))
-                parsed = replace(parsed, narrative=reserva_texto, beat=reserva_texto, patch={})
+            cena = _Cena(raw=raw, reserva=narracao_de_reserva)
+            narrar = self._narrar(cena, unica=unica, intent_raw=intent_raw, resolved=resolved, package=package,
+                                  route=route, uso=uso, relogio=relogio, prazo=prazo, curta=curta,
+                                  dados_rolados=dados_rolados, saga_id=saga_id, so_reserva=reserva, repetida=repetida)
+            async with aclosing(narrar):
+                async for evento in narrar:
+                    yield evento
+            if cena.erro:
+                return
+            raw = cena.raw
+            parsed, narracao_de_reserva = etapas.cena_de_reserva(
+                cena.parsed, repetida=repetida, reserva=cena.reserva, encerrar=encerrar, resolved=resolved,
+                mundo=memory["mundo"], texto_jogador="" if abertura else (player_text or ""),
+                texto_fim=TEXTO_FIM_SEM_IA)
             # Validadores da cena (motor, segredos, abertura, memória, sermão). Antes era uma
             # reescrita separada para cada um (até 5 chamadas de IA em série); agora é uma só,
             # com todas as correções juntas, e só se ainda houver tempo no turno.
@@ -639,6 +582,113 @@ class Narrator:
             character.sheet = ajustar_reputacao(character.sheet or {}, saga_campanha, registro["echo"]["reputacao"])
             self.store.update_character_sheet(character)
         return registro
+
+    async def _resolver_acao(self, character, memory: dict, *, saga_id: str, key: str, turno: int, script_text: str,
+                             action: str, texto_acao: str, abertura: bool, encerrar: bool, now: int, route: str,
+                             uso: UsoIA, relogio: "_Relogio", prazo: float) -> "_Decisao":
+        """O árbitro decide a intenção (ou o turno pula a chamada) e o motor resolve; o resultado fica gravado."""
+        # Sem chamada de decisão (cota): a abertura não rola nada (o motor ignora a intenção); a 0 PV
+        # a ação é sempre teste contra a morte; a repetição responde curto sem IA (v99); ação comum
+        # sem risco (escada, porta, andar, conversar) vai direto à narração.
+        pular, curta = etapas.motivo_para_pular(memory["mundo"], texto_acao, abertura=abertura, encerrar=encerrar)
+        decisao = _Decisao(curta=curta)
+        if pular:
+            relogio.marcar("arbitro", pular)
+        else:
+            try:
+                decisao.intent_raw, decisao.unica = await self._decidir(
+                    character, memory, script_text=script_text, action=action, texto_acao=texto_acao, route=route,
+                    uso=uso, relogio=relogio, prazo=prazo)
+            except NarratorUnavailable as exc:
+                decisao.intent_raw, decisao.sem_ia, decisao.erro = self._decisao_de_reserva(exc, texto_acao, relogio)
+                if decisao.erro is not None:
+                    return decisao
+        relogio.inicio("motor")
+        decisao.resolved = resolve_action(
+            character=character,
+            world=memory["mundo"],
+            action=texto_acao,
+            intent=parse_intent(decisao.intent_raw),
+            # A semente é do ponto da saga, não do texto: reescrever não rerrola.
+            seed=state_seed(saga_id, turno),
+            mode=memory.get("tipo") or "missao",
+            profile=str(memory["mundo"].get("perfil") or "normal"),
+            abertura=abertura,
+            now=now,
+        )
+        relogio.fim("motor")
+        with relogio.etapa("banco"):
+            self.store.save_roll(saga_id, key, decisao.resolved)
+        return decisao
+
+    def _montar_contexto(self, character, memory: dict, saga_id: str, locked_world: dict, resolved: dict, *,
+                         script_text: str, action: str, player_text: str | None, relogio: "_Relogio"):
+        """Eco, memória recuperada e o pacote de mensagens do narrador. Devolve (eco, recuperado, pacote)."""
+        relogio.inicio("prompt")
+        eco_contexto = eco.contexto(self.store, character_id=character.id, personagem=character.name,
+                                    saga_id=saga_id, world=locked_world)
+        recuperado = memoria.recuperar(
+            self.store, saga_id, world=locked_world, action=player_text or "",
+            orcamento=self.settings.memory_max_tokens, echo_secoes=eco_contexto["secoes"],
+        )
+        package = assemble_context(
+            character=character,
+            world=locked_world,
+            summary=memory["resumo"],
+            recent=[StoryMessage(item["role"], item["content"]) for item in memory["mensagens"]],
+            action=action + "\n\n" + format_locked(resolved),
+            script=script_text,
+            max_recent=self.settings.max_recent,
+            max_context_tokens=self.settings.max_context_tokens,
+            history_max_tokens=self.settings.history_max_tokens,
+            summary_max_tokens=self.settings.summary_max_tokens,
+            message_max_tokens=self.settings.message_max_tokens,
+            memory_block=recuperado["texto"],
+        )
+        relogio.fim("prompt")
+        return eco_contexto, recuperado, package
+
+    async def _narrar(self, cena: "_Cena", *, unica: dict | None, intent_raw: str, resolved: dict, package, route: str,
+                      uso: UsoIA, relogio: "_Relogio", prazo: float, curta: bool, dados_rolados: bool, saga_id: str,
+                      so_reserva: bool, repetida: bool) -> AsyncIterator[GameEvent]:
+        """A narração: pronta na chamada única ou em streaming. Com os dados rolados, a falha vira reserva."""
+        if unica is not None and not so_reserva and not repetida:
+            cena.parsed = _narracao_da_unica(unica, intent_raw, resolved, relogio)
+            if cena.parsed is not None:
+                cena.raw = [como_bloco(cena.parsed)]
+                yield GameEvent("token", {"texto": cena.parsed.narrative})
+        if cena.parsed is None and not cena.reserva and not repetida:
+            relogio.marcar("tokensNarrador", package.estimated_tokens)
+            yield GameEvent("pensando", {"etapa": "narrador", "texto": "O narrador está escrevendo…"})
+            relogio.inicio("narrador")
+            try:
+                escrita = self._escrever(route, package.messages, cena.raw, uso=uso, relogio=relogio, prazo=prazo,
+                                         curta=curta)
+                async with aclosing(escrita):
+                    async for evento in escrita:
+                        yield evento
+            except NarratorUnavailable as exc:
+                log_narrator_failure(exc, self.settings.secrets)
+                relogio.marcar("motivo", ",".join(getattr(exc, "motivos", ()) or ()) or "?")
+                if not dados_rolados:
+                    relogio.registrar(saga_id, "erro_narrador")
+                    cena.erro = True
+                    yield GameEvent("erro", {"codigo": "narrador", "mensagem": player_failure_text(exc, self.settings)},
+                                    503)
+                    return
+                relogio.marcar("narracaoReserva", "falha")
+                cena.reserva = True
+            relogio.fim("narrador")
+        if cena.parsed is None:
+            cena.parsed = parse_narration("".join(cena.raw))
+        if not cena.reserva and not repetida and not cena.parsed.narrative.strip():
+            if not dados_rolados:
+                cena.erro = True
+                yield GameEvent("erro", {"codigo": "narrador",
+                                         "mensagem": "O narrador não devolveu uma cena. Nada foi gravado."}, 503)
+                return
+            relogio.marcar("narracaoReserva", "vazia")
+            cena.reserva = True
 
     def _barrar_por_limite_ia(self, user, saga_id: str, key: str, memory: dict, player_text: str | None,
                               limite_ia: int | None, day: str, now: int) -> GameEvent | None:
