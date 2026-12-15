@@ -29,6 +29,8 @@ import json
 import re
 import unicodedata
 
+from app.engine.tipos import como_dict, como_lista
+
 ESTADOS = ("normal", "desconfiado", "alerta", "evasivo", "hostil")
 # Do menos ao mais informado. "localizado" = vê o jogador; ameaça é uma marca à parte.
 PERCEBE = ("nada", "ruido", "movimento", "presenca", "localizado")
@@ -188,8 +190,8 @@ def _perfil(ator: dict) -> dict:
 
 
 def atores(world: dict) -> list[dict]:
-    segredos = world.get("segredos") if isinstance(world.get("segredos"), dict) else {}
-    lista = segredos.get("atores") if isinstance(segredos.get("atores"), list) else []
+    segredos = como_dict(world.get("segredos"))
+    lista = como_lista(segredos.get("atores"))
     return [item for item in lista if isinstance(item, dict) and item.get("id")]
 
 
@@ -239,7 +241,7 @@ def ambiente(world: dict) -> dict:
 
 
 def furtivo(world: dict) -> dict:
-    estado = world.get("furtivo") if isinstance(world.get("furtivo"), dict) else {}
+    estado = como_dict(world.get("furtivo"))
     return {"escondido": bool(estado.get("escondido")), "posicaoFavoravel": bool(estado.get("posicaoFavoravel")),
             "emboscada": str(estado.get("emboscada") or "")}
 
@@ -372,6 +374,28 @@ PERICIA_METODO = {
     "intimidacao": "conversar",
     "atuacao": "conversar",
 }
+
+
+# Olhar geral da cena (botão "Observar a cena": "Observo o lugar com atenção, procurando o que pode me ajudar").
+# Relato do Wendel (15/12, "essa ação é muito roubada"): o teste de Percepção sem alvo tem CD baixa, quase sempre
+# passa no nível alto e contava como progresso real da missão, o que deixava o narrador fechar passos do roteiro.
+# Agora ele só mostra a cena e libera a pista de observar do NPC presente; passo da missão pede ação com alvo.
+_OLHAR_GERAL = re.compile(
+    r"\b(?:(?:o|este|esse|aquele|neste|nesse|no|pelo) (?:lugar|local|ambiente)|a cena|(?:a|na|pela) sala|"
+    r"(?:ao meu|ao) redor(?! d[aeo]s?\b)|(?:a minha|minha|em) volta(?! d[aeo]s?\b)|tudo|qualquer coisa|"
+    r"o que (?:pode|possa|poderia|puder) (?:me )?(?:ajudar|servir|ser util)|algo (?:util|que (?:me )?(?:ajude|sirva))|"
+    r"o que (?:tem|ha|existe) (?:aqui|ali|por aqui|em volta))\b"
+)
+_PERICIAS_DE_OLHAR = frozenset({"percepcao", "investigacao", "sobrevivencia", ""})
+
+
+def olhar_geral(folded: str, intent: dict) -> bool:
+    """A ação é um olhar geral pela cena, sem alvo concreto (ver _OLHAR_GERAL)."""
+    if str(intent.get("pericia") or "") not in _PERICIAS_DE_OLHAR:
+        return False
+    if metodo_principal(folded, intent) not in {"observar", "investigar", "arredores"}:
+        return False
+    return _OLHAR_GERAL.search(folded) is not None
 
 
 def abordagens(folded: str, intent: dict) -> set[str]:
@@ -572,7 +596,7 @@ def _executar(world: dict, ator: dict, reacao: str, linhas: list[str], seed: str
         if enemy is not None and int(enemy.get("vida") or 0) > 0:
             enemy["ativo"] = True
             enemy.setdefault("zona", world.get("zona") or "corpo")
-            if reacao == "emboscada" and furtivo(world)["escondido"] is False and _nivel(ator.get("percebe")) >= _nivel("localizado"):
+            if reacao == "emboscada" and furtivo(world)["escondido"] is False and _nivel(ator.get("percebe") or "") >= _nivel("localizado"):
                 enemy["emboscada"] = True  # primeiro ataque dele com vantagem (atacante não visto)
         for item in world.get("inimigos") or []:
             if ator.get("aliadoChamado") and item.get("id") == (ator.get("aliado") or {}).get("id"):
@@ -711,7 +735,7 @@ def _metodo_distrair(alvo: dict, g: str, estimulos: dict[str, str], linhas: list
         linhas.append("🎯 A distração não convence; agora há alguém mais atento.")
 
 
-def _investigar_parcial_ou_desastre(alvo: dict, metodo: str, pista_id, g: str, vendo: bool,
+def _investigar_parcial_ou_desastre(alvo: dict, metodo: str | None, pista_id, g: str, vendo: bool,
                                     estimulos: dict[str, str], linhas: list[str]) -> None:
     """O preço de investigar: parcial chama a atenção, desastre dificulta a pista e expõe."""
     if g == "parcial":
@@ -747,7 +771,10 @@ def _metodo_investigar(world: dict, alvo: dict, contexto: dict, g: str, vendo: b
     if pista_id and g in {"sucesso", "critico", "parcial"}:
         _liberar_pista(world, alvo, pista_id, linhas)
         if g == "critico":
-            extra = next((p for p in alvo.get("pistas") or [] if not p.get("revelada") and p.get("metodo") != "seguir"), None)
+            # Olhar geral: o crítico traz mais um detalhe à vista (observar), não o que pede investigar ou conversar.
+            metodos = {metodo} if contexto.get("geral") else None
+            extra = next((p for p in alvo.get("pistas") or [] if not p.get("revelada") and p.get("metodo") != "seguir"
+                          and (metodos is None or p.get("metodo") in metodos)), None)
             if extra:
                 _liberar_pista(world, alvo, extra["id"], linhas)
     _investigar_parcial_ou_desastre(alvo, metodo, pista_id, g, vendo, estimulos, linhas)
@@ -795,6 +822,23 @@ def _reacao_do_ator(world: dict, ator: dict, alvo, *, intent: dict, folded: str,
         ator["distraido"] = int(ator["distraido"]) - 1
 
 
+NOTA_OLHAR_GERAL = ("Olhar geral da cena: descreva o lugar e o que já está à vista. Não conclua passo da missão, não "
+                    "entregue a resposta do objetivo e não marque marcos; aponte no máximo um detalhe que valha examinar "
+                    "de perto numa próxima ação.")
+
+
+def _nota_olhar_geral(roll: dict | None) -> list[str]:
+    return [NOTA_OLHAR_GERAL] if roll and roll.get("olharGeral") else []
+
+
+def marcar_olhar_geral(contexto: dict | None, folded: str, intent: dict) -> bool:
+    """Olhar geral da cena (olhar_geral): marca o contexto do NPC, para o crítico trazer só pista de observar."""
+    geral = olhar_geral(folded, intent)
+    if contexto and geral:
+        contexto["geral"] = True
+    return geral
+
+
 def depois_da_acao(world: dict, *, intent: dict, folded: str, roll: dict | None, contexto: dict | None,
                    tipo_acao: str, seed: str) -> dict:
     """Aplica investigação, furtividade e as reações dos NPCs. Devolve linhas visíveis e notas ao narrador.
@@ -807,12 +851,14 @@ def depois_da_acao(world: dict, *, intent: dict, folded: str, roll: dict | None,
         return {"linhas": linhas, "narrador": notas}
     g = grau(roll) if roll and roll.get("tipo") == "teste" else ""
     if not tem_atores(world):
-        return _sem_atores(world, intent, folded, g)
+        res = _sem_atores(world, intent, folded, g)
+        res["narrador"] += _nota_olhar_geral(roll)
+        return res
     alvo = next((a for a in atores(world) if contexto and a["id"] == contexto.get("ator")), None)
     estimulos: dict[str, str] = {}
     situacao = furtivo(world)
 
-    if alvo is not None and roll and not roll.get("repetida"):
+    if alvo is not None and contexto is not None and roll and not roll.get("repetida"):
         metodo = contexto.get("metodo")
         vendo = not situacao["escondido"]  # o NPC vê o protagonista agindo
         if metodo in {"furtivo", "seguir"}:
@@ -840,6 +886,7 @@ def depois_da_acao(world: dict, *, intent: dict, folded: str, roll: dict | None,
             notas.append(_nota_ator(ator))
     if g in GRAU_ROTULO:
         notas.append("Grau do teste: " + GRAU_ROTULO[g] + ".")
+    notas += _nota_olhar_geral(roll)
     return {"linhas": linhas, "narrador": notas, "grau": g}
 
 
@@ -1022,7 +1069,8 @@ def mundo_publico(world: dict | None) -> dict | None:
     from app.desfecho import publico as desfecho_publico
 
     # Os campos internos do desfecho ficam no servidor; a tela recebe só "decisaoFinal" (quando há).
-    for interno in ("fase", "turnosDesfecho", "faltaParaEncerrar"):
+    for interno in ("fase", "turnosDesfecho", "faltaParaEncerrar", "fimLiberado", "turnosSemMarco", "recusasEncerramento",
+                    "decisoesAntesDaHora"):
         publico.pop(interno, None)
     # Pontos de interesse (app/pontos.py): a tela recebe só rótulos e contagem; nada de entrega nem segredo.
     for interno in ("pontos", "turnosSemProgresso", "turnosDesdeRumo"):

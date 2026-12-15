@@ -217,6 +217,7 @@ async def test_api_heroi_novo_sem_rank_e_ficha_de_outro_da_404(tmp_path):
         assert corpo["pontos"]["total"] == corpo["pontos"]["nivel"] + corpo["pontos"]["ficha"]["total"] + corpo["pontos"]["feitos"]
         outro = await _conta(client, "rank_outro")
         assert (await client.get(f"/api/personagens/{pid}/guilda", headers=outro)).status_code == 404
+        client.cookies.clear()  # sem login: o cookie HttpOnly da sessão também sai
         assert (await client.get(f"/api/personagens/{pid}/guilda")).status_code == 401
     app.state.store.close()
 

@@ -45,12 +45,63 @@ from app.wallet import WalletError, chave_unica
 from app.rotas_comum import _body, _character_detail, _erro, _user
 
 
-def instalar(app, c) -> None:
-    store = c.store
-    clock = c.clock
-    settings = c.settings
-    narrator = c.narrator
+def _roteiro_liberado(c, character, body):
+    """O roteiro pedido e o motivo de recusa (ficha travada, rotina fora do quadro, rank, prova feita)."""
+    clock, settings = c.clock, c.settings
+    requested = str(body.get("roteiroId") or "")
+    if requested:
+        script = mission_by_id(requested)
+        if script is None:
+            return None, _erro(404, "roteiro", "Missão desconhecida.")
+    else:
+        script = STARTER
+    if script.kind == "saga":
+        motivo = pode_jogar(character.sheet or {}, script.id)
+        if motivo:
+            return None, _erro(409, "ato_travado", motivo)
+    from app import rotina
 
+    if rotina.eh_rotina(script.id):
+        hoje = day_key(clock(), settings.day_offset_hours)
+        if script.id not in {r.id for r in rotina.oferta_do_dia(character.id, character.sheet, hoje)}:
+            return None, _erro(409, "rotina_fora_do_quadro", "Esse contrato de rotina não está no quadro de hoje deste herói.")
+    # Guilda: rank mínimo (saga só no Ato 1; herói antigo só nos contratos).
+    rank_minimo, contrato, numero_ato = guilda.rank_minimo_de_roteiro(script.id)
+    acesso_rank = guilda.acesso(character.sheet or {}, rank_minimo, contrato=contrato, comecada=numero_ato > 1,
+                                attributes=character.attributes)
+    if not acesso_rank["liberada"]:
+        return None, JSONResponse(status_code=409, content={"codigo": "rank_insuficiente", "mensagem": acesso_rank["motivo"],
+                                                      "rankMinimo": acesso_rank["rankMinimo"], "faltam": acesso_rank["faltam"]})
+    if script.id == guilda.ID_PROVA and (guilda.prova_feita(character.sheet) or guilda.estado(character.sheet)["rank"]):
+        return None, _erro(409, "prova_feita", "Este herói já fez a Prova da Guilda. O rank agora muda por reavaliação.")
+    return script, None
+
+
+def _mundo_da_saga(c, character, script, body) -> dict:
+    """O mundo inicial: prova, dificuldade, fio da campanha, mochila, kit e saldo de runas."""
+    store, clock = c.store, c.clock
+    world = new_saga_world(character, script)
+    if script.id == guilda.ID_PROVA:
+        from app.engine.prova import preparar as preparar_prova
+
+        preparar_prova(world, character.sheet or {})
+    # Dificuldade escolhida antes de começar: Implacável = inimigos atacam o herói caído, +50% de XP.
+    dificuldade = str(body.get("dificuldade") or "normal")
+    world["dificuldade"] = dificuldade if dificuldade in DIFICULDADES else "normal"
+    if script.kind == "saga":
+        # Fio da Campanha: o que os atos anteriores decidiram muda o começo deste.
+        world["campanha"] = contexto_campanha(character.sheet or {}, script.id)
+        aplicar_entrada(world, world["campanha"], script.id)
+    apply_satchel(world, character.satchel)
+    # Fichas antigas, criadas antes do kit, recebem-no uma única vez na próxima missão.
+    grant_starting_kit(world, str((character.sheet or {}).get("classeId") or ""), character.attributes)
+    # Runas moram na carteira; no mundo fica só o saldo para exibir e para o narrador.
+    world["runas"] = store.wallet_balance("personagem", character.id, "runas", clock())
+    return world
+
+
+def _rota_criar_saga(app, c) -> None:
+    store, clock = c.store, c.clock
     @app.post("/api/sagas")
     async def criar_saga(request: Request):
         user = _user(request, store)
@@ -62,49 +113,10 @@ def instalar(app, c) -> None:
             return _erro(404, "nao_encontrado", "Ficha não encontrada.")
         if store.character_dormant(user.id, character.id, clock()):
             return _erro(403, "personagem_adormecido", dormant_message())
-        requested = str(body.get("roteiroId") or "")
-        if requested:
-            script = mission_by_id(requested)
-            if script is None:
-                return _erro(404, "roteiro", "Missão desconhecida.")
-        else:
-            script = STARTER
-        if script.kind == "saga":
-            motivo = pode_jogar(character.sheet or {}, script.id)
-            if motivo:
-                return _erro(409, "ato_travado", motivo)
-        from app import rotina
-
-        if rotina.eh_rotina(script.id):
-            hoje = day_key(clock(), settings.day_offset_hours)
-            if script.id not in {r.id for r in rotina.oferta_do_dia(character.id, character.sheet, hoje)}:
-                return _erro(409, "rotina_fora_do_quadro", "Esse contrato de rotina não está no quadro de hoje deste herói.")
-        # Guilda: rank mínimo (saga só no Ato 1; herói antigo só nos contratos).
-        rank_minimo, contrato, numero_ato = guilda.rank_minimo_de_roteiro(script.id)
-        acesso_rank = guilda.acesso(character.sheet or {}, rank_minimo, contrato=contrato, comecada=numero_ato > 1,
-                                    attributes=character.attributes)
-        if not acesso_rank["liberada"]:
-            return JSONResponse(status_code=409, content={"codigo": "rank_insuficiente", "mensagem": acesso_rank["motivo"],
-                                                          "rankMinimo": acesso_rank["rankMinimo"], "faltam": acesso_rank["faltam"]})
-        if script.id == guilda.ID_PROVA and (guilda.prova_feita(character.sheet) or guilda.estado(character.sheet)["rank"]):
-            return _erro(409, "prova_feita", "Este herói já fez a Prova da Guilda. O rank agora muda por reavaliação.")
-        world = new_saga_world(character, script)
-        if script.id == guilda.ID_PROVA:
-            from app.engine.prova import preparar as preparar_prova
-
-            preparar_prova(world, character.sheet or {})
-        # Dificuldade escolhida antes de começar: Implacável = inimigos atacam o herói caído, +50% de XP.
-        dificuldade = str(body.get("dificuldade") or "normal")
-        world["dificuldade"] = dificuldade if dificuldade in DIFICULDADES else "normal"
-        if script.kind == "saga":
-            # Fio da Campanha: o que os atos anteriores decidiram muda o começo deste.
-            world["campanha"] = contexto_campanha(character.sheet or {}, script.id)
-            aplicar_entrada(world, world["campanha"], script.id)
-        apply_satchel(world, character.satchel)
-        # Fichas antigas, criadas antes do kit, recebem-no uma única vez na próxima missão.
-        grant_starting_kit(world, str((character.sheet or {}).get("classeId") or ""), character.attributes)
-        # Runas moram na carteira; no mundo fica só o saldo para exibir e para o narrador.
-        world["runas"] = store.wallet_balance("personagem", character.id, "runas", clock())
+        script, recusa = _roteiro_liberado(c, character, body)
+        if recusa is not None:
+            return recusa
+        world = _mundo_da_saga(c, character, script, body)
         saga = store.create_saga(
             user.id,
             character,
@@ -120,6 +132,9 @@ def instalar(app, c) -> None:
             store.memory_record(saga["id"], memoria_inicial(world.get("campanha")), clock())
         return saga
 
+
+def _rota_listar_sagas(app, c) -> None:
+    store = c.store
     @app.get("/api/sagas")
     async def listar_sagas(request: Request):
         user = _user(request, store)
@@ -127,6 +142,9 @@ def instalar(app, c) -> None:
             return user
         return store.list_sagas(user.id)
 
+
+def _rota_campanhas(app, c) -> None:
+    store = c.store
     @app.get("/api/campanhas")
     async def campanhas(request: Request):
         """Sagas (separadas das missões) com o progresso do personagem escolhido."""
@@ -147,38 +165,44 @@ def instalar(app, c) -> None:
         return {"sagas": [_com_rank_da_saga({**publica_saga(saga, sheet), "mapa": mapa_da_saga(saga.id, sheet, em_andamento)},
                                             saga, character) for saga in SAGAS.values()]}
 
-    def _campos_rank(rank: str, rank_minimo: str | None, character, *, contrato: bool = False, comecada: bool = False,
-                     avaliacao: dict | None = None) -> dict:
-        """Campos da Guilda num cartão de missão. Sem herói: só rank e rankMinimo (sem trava calculada)."""
-        campos = {"rank": rank, "rankMinimo": rank_minimo}
-        if character is not None:
-            ac = guilda.acesso(character.sheet or {}, rank_minimo, contrato=contrato, comecada=comecada,
-                               avaliacao=avaliacao, attributes=character.attributes)
-            campos.update(liberada=ac["liberada"], faltam=ac["faltam"])
-        return campos
 
-    def _avaliacao_do(character) -> dict | None:
-        return guilda.avaliar(character.sheet or {}, character.attributes) if character is not None else None
+def _campos_rank(rank: str, rank_minimo: str | None, character, *, contrato: bool = False, comecada: bool = False,
+                 avaliacao: dict | None = None) -> dict:
+    """Campos da Guilda num cartão de missão. Sem herói: só rank e rankMinimo (sem trava calculada)."""
+    campos = {"rank": rank, "rankMinimo": rank_minimo}
+    if character is not None:
+        ac = guilda.acesso(character.sheet or {}, rank_minimo, contrato=contrato, comecada=comecada,
+                           avaliacao=avaliacao, attributes=character.attributes)
+        campos.update(liberada=ac["liberada"], faltam=ac["faltam"])
+    return campos
 
-    def _com_rank_da_saga(publica: dict, saga, character) -> dict:
-        """Saga e cada ato com rank (do nível sugerido) e rankMinimo (o da saga vale só no Ato 1).
-        `liberada` olha só o rank; a ordem dos atos continua em `estado`."""
-        av = _avaliacao_do(character)
-        scripts = {ato.numero: ato.script for ato in saga.atos}
-        primeiro = scripts.get(1)
-        saida = {**publica, **_campos_rank(guilda.rank_de_roteiro(primeiro) if primeiro else "E", saga.rank_minimo,
-                                           character, avaliacao=av)}
-        saida["atos"] = [
-            {**ato, **_campos_rank(guilda.rank_de_roteiro(scripts.get(ato["numero"])) if scripts.get(ato["numero"]) else
-                                   guilda.rank_por_nivel(ato.get("nivelSugerido")),
-                                   saga.rank_minimo if ato["numero"] == 1 else None, character, avaliacao=av,
-                                   comecada=ato["numero"] > 1)}
-            for ato in publica["atos"]
-        ]
-        if "mapa" in saida:
-            saida["mapa"] = travar_atos_pelo_rank(saida["mapa"], saida["atos"])
-        return saida
 
+def _avaliacao_do(character) -> dict | None:
+    return guilda.avaliar(character.sheet or {}, character.attributes) if character is not None else None
+
+
+def _com_rank_da_saga(publica: dict, saga, character) -> dict:
+    """Saga e cada ato com rank (do nível sugerido) e rankMinimo (o da saga vale só no Ato 1).
+    `liberada` olha só o rank; a ordem dos atos continua em `estado`."""
+    av = _avaliacao_do(character)
+    scripts = {ato.numero: ato.script for ato in saga.atos}
+    primeiro = scripts.get(1)
+    saida = {**publica, **_campos_rank(guilda.rank_de_roteiro(primeiro) if primeiro else "E", saga.rank_minimo,
+                                       character, avaliacao=av)}
+    saida["atos"] = [
+        {**ato, **_campos_rank(guilda.rank_de_roteiro(scripts.get(ato["numero"])) if scripts.get(ato["numero"]) else
+                               guilda.rank_por_nivel(ato.get("nivelSugerido")),
+                               saga.rank_minimo if ato["numero"] == 1 else None, character, avaliacao=av,
+                               comecada=ato["numero"] > 1)}
+        for ato in publica["atos"]
+    ]
+    if "mapa" in saida:
+        saida["mapa"] = travar_atos_pelo_rank(saida["mapa"], saida["atos"])
+    return saida
+
+
+def _rota_missoes_disponiveis(app, c) -> None:
+    store, clock, settings = c.store, c.clock, c.settings
     @app.get("/api/missoes")
     async def missoes_disponiveis(request: Request):
         # ?personagemId= (opcional, com login): cada missão diz se o herói pode aceitar pelo rank e o que falta.
@@ -240,6 +264,9 @@ def instalar(app, c) -> None:
             ]
         }
 
+
+def _rota_missoes_progresso(app, c) -> None:
+    store = c.store
     @app.get("/api/missoes/progresso")
     async def missoes_progresso(request: Request):
         """Preparação: o que o herói já cumpriu em cada missão que tem aventura em andamento.
@@ -262,6 +289,9 @@ def instalar(app, c) -> None:
             progresso[roteiro] = {"sagaId": s["id"], "feitos": sorted(marcos), "mapa": mapa_da_missao(roteiro, progresso=marcos)}
         return {"missoes": progresso}
 
+
+def _rota_abandonar_saga(app, c) -> None:
+    store = c.store
     @app.post("/api/sagas/{saga_id}/abandonar")
     async def abandonar_saga(saga_id: str, request: Request):
         user = _user(request, store)
@@ -306,6 +336,9 @@ def instalar(app, c) -> None:
                                        *linhas_guilda],
                 "mundo": mundo_publico(world)}
 
+
+def _rota_loja(app, c) -> None:
+    store, clock = c.store, c.clock
     @app.post("/api/sagas/{saga_id}/loja")
     async def loja(saga_id: str, request: Request):
         user = _user(request, store)
@@ -344,44 +377,49 @@ def instalar(app, c) -> None:
             "loja": list(SHOP), "detalhamentoFicha": detail,
         }
 
-    async def _acao_de_mochila_na_missao(request: Request, saga_id: str, acao) -> dict | JSONResponse:
-        user = _user(request, store)
-        if isinstance(user, JSONResponse):
-            return user
-        memory = store.saga_memory(user.id, saga_id)
-        if memory is None:
-            return _erro(404, "nao_encontrado", "Saga não encontrada.")
-        if mission_terminal(memory["mundo"]):
-            return _erro(400, "missao", "A missão já está encerrada.")
-        if user.id in narrator._busy:
-            # O turno em andamento grava o mundo inteiro ao terminar; esperar evita perder o uso.
-            return _erro(409, "ocupado", "Espere a narração terminar para mexer na mochila.")
-        body = await _body(request)
-        result, world = store.mutate_saga_world(user.id, saga_id, lambda mundo: acao(mundo, body))
-        if not result["ok"]:
-            return _erro(400, "mochila", result["linhas"][0])
-        world = world or memory["mundo"]
-        world["runas"] = store.wallet_balance("personagem", memory["personagemId"], "runas", clock())
-        character = store.get_character(user.id, memory["personagemId"])
-        if character is not None and result.get("pocaoUsada") and not world.get("pvp") and not world.get("treino"):
-            # Chamado do Poço: "Use uma poção". O XP entra na hora, como no turno.
-            from app.engine.chamado import registrar as registrar_chamado
 
-            sheet = json.loads(json.dumps(character.sheet or {}))
-            extra = registrar_chamado(sheet, "pocao", clock())
-            if extra:
-                pendente = int(sheet.pop("xpChamadoPendente", 0) or 0)
-                if pendente:
-                    sheet = recompute_pe(grant_xp(sheet, pendente, character.attributes["vigor"]), character.attributes)
-                character.sheet = sheet
-                store.update_character_sheet(character)
-                result["linhas"] = [*result["linhas"], *extra]
-        detail = _character_detail(
-            character.attributes, character.sheet or {}, character.archetype,
-            name=character.name, origin=character.origin, concept=character.concept, world=world,
-        ) if character else None
-        return {"ok": True, "linhas": result["linhas"], "mundo": mundo_publico(world), "detalhamentoFicha": detail, "mesa": result.get("mesa")}
+async def _acao_de_mochila_na_missao(c, request: Request, saga_id: str, acao) -> dict | JSONResponse:
+    store, clock, narrator = c.store, c.clock, c.narrator
+    user = _user(request, store)
+    if isinstance(user, JSONResponse):
+        return user
+    memory = store.saga_memory(user.id, saga_id)
+    if memory is None:
+        return _erro(404, "nao_encontrado", "Saga não encontrada.")
+    if mission_terminal(memory["mundo"]):
+        return _erro(400, "missao", "A missão já está encerrada.")
+    if user.id in narrator._busy:
+        # O turno em andamento grava o mundo inteiro ao terminar; esperar evita perder o uso.
+        return _erro(409, "ocupado", "Espere a narração terminar para mexer na mochila.")
+    body = await _body(request)
+    result, world = store.mutate_saga_world(user.id, saga_id, lambda mundo: acao(mundo, body))
+    if not result["ok"]:
+        return _erro(400, "mochila", result["linhas"][0])
+    world = world or memory["mundo"]
+    world["runas"] = store.wallet_balance("personagem", memory["personagemId"], "runas", clock())
+    character = store.get_character(user.id, memory["personagemId"])
+    if character is not None and result.get("pocaoUsada") and not world.get("pvp") and not world.get("treino"):
+        # Chamado do Poço: "Use uma poção". O XP entra na hora, como no turno.
+        from app.engine.chamado import registrar as registrar_chamado
 
+        sheet = json.loads(json.dumps(character.sheet or {}))
+        extra = registrar_chamado(sheet, "pocao", clock())
+        if extra:
+            pendente = int(sheet.pop("xpChamadoPendente", 0) or 0)
+            if pendente:
+                sheet = recompute_pe(grant_xp(sheet, pendente, character.attributes["vigor"]), character.attributes)
+            character.sheet = sheet
+            store.update_character_sheet(character)
+            result["linhas"] = [*result["linhas"], *extra]
+    detail = _character_detail(
+        character.attributes, character.sheet or {}, character.archetype,
+        name=character.name, origin=character.origin, concept=character.concept, world=world,
+    ) if character else None
+    return {"ok": True, "linhas": result["linhas"], "mundo": mundo_publico(world), "detalhamentoFicha": detail, "mesa": result.get("mesa")}
+
+
+def _rota_usar_item(app, c) -> None:
+    clock = c.clock
     @app.post("/api/sagas/{saga_id}/usar")
     async def usar_item(saga_id: str, request: Request):
         seed = f"{saga_id}|{clock()}"
@@ -395,14 +433,19 @@ def instalar(app, c) -> None:
                 result["pocaoUsada"] = True
             return result
 
-        return await _acao_de_mochila_na_missao(request, saga_id, _usar)
+        return await _acao_de_mochila_na_missao(c, request, saga_id, _usar)
 
+
+def _rota_descartar_na_missao(app, c) -> None:
     @app.post("/api/sagas/{saga_id}/descartar")
     async def descartar_na_missao(saga_id: str, request: Request):
-        return await _acao_de_mochila_na_missao(request, saga_id, lambda mundo, body: descartar(
+        return await _acao_de_mochila_na_missao(c, request, saga_id, lambda mundo, body: descartar(
             mundo, str(body.get("item") or ""), int(body.get("quantidade") or 1), str(body.get("chave") or "")[:80],
         ))
 
+
+def _rota_pedir_rumo(app, c) -> None:
+    store = c.store
     @app.post("/api/sagas/{saga_id}/rumo")
     async def pedir_rumo(saga_id: str, request: Request):
         # Rumo grátis (app/pontos.py): sem IA e sem gastar turno do dia; no máximo 1 a cada 3 turnos,
@@ -423,6 +466,9 @@ def instalar(app, c) -> None:
         store.save_world(user.id, saga_id, memory["mundo"])
         return {"texto": texto, "mundo": mundo_publico(memory["mundo"])}
 
+
+def _rota_alterar_equipamento(app, c) -> None:
+    store = c.store
     @app.post("/api/sagas/{saga_id}/equipamento")
     async def alterar_equipamento(saga_id: str, request: Request):
         user = _user(request, store)
@@ -462,6 +508,9 @@ def instalar(app, c) -> None:
             "detalhamentoFicha": detail,
         }
 
+
+def _rota_contrato(app, c) -> None:
+    store = c.store
     @app.post("/api/sagas/{saga_id}/contrato")
     async def contrato(saga_id: str, request: Request):
         user = _user(request, store)
@@ -476,6 +525,9 @@ def instalar(app, c) -> None:
         store.save_world(user.id, saga_id, memory["mundo"])
         return {"contrato": stored}
 
+
+def _rota_julgamento(app, c) -> None:
+    store = c.store
     @app.post("/api/sagas/{saga_id}/julgamento")
     async def julgamento(saga_id: str, request: Request):
         user = _user(request, store)
@@ -491,6 +543,9 @@ def instalar(app, c) -> None:
         store.save_world(user.id, saga_id, memory["mundo"])
         return result
 
+
+def _rota_arquivar_saga(app, c) -> None:
+    store = c.store
     @app.post("/api/sagas/{saga_id}/arquivar")
     async def arquivar_saga(saga_id: str, request: Request):
         user = _user(request, store)
@@ -500,6 +555,9 @@ def instalar(app, c) -> None:
             return _erro(404, "nao_encontrado", "Saga não encontrada.")
         return {"ok": True}
 
+
+def _rota_obter_saga(app, c) -> None:
+    store = c.store
     @app.get("/api/sagas/{saga_id}")
     async def obter_saga(saga_id: str, request: Request):
         user = _user(request, store)
@@ -535,3 +593,21 @@ def instalar(app, c) -> None:
 
         saga["tutorial"] = tutorial.estado(prefs, primeira)
         return saga
+
+
+def instalar(app, c) -> None:
+    _rota_criar_saga(app, c)
+    _rota_listar_sagas(app, c)
+    _rota_campanhas(app, c)
+    _rota_missoes_disponiveis(app, c)
+    _rota_missoes_progresso(app, c)
+    _rota_abandonar_saga(app, c)
+    _rota_loja(app, c)
+    _rota_usar_item(app, c)
+    _rota_descartar_na_missao(app, c)
+    _rota_pedir_rumo(app, c)
+    _rota_alterar_equipamento(app, c)
+    _rota_contrato(app, c)
+    _rota_julgamento(app, c)
+    _rota_arquivar_saga(app, c)
+    _rota_obter_saga(app, c)

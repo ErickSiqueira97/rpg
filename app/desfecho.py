@@ -7,6 +7,21 @@ direto; a partir do 3º, a tela oferece "Encerrar a missão agora" (fecha sem IA
 
 Também: a recusa de encerramento antecipado vira recado ("faltam X") e um marco narrativo citado
 pelo jogador numa ação classificada "sem teste" ganha o teste da perícia sugerida pelo marco.
+
+FIM LIBERADO (rede geral, relatos do Wendel em várias missões): um marco do meio que trava (NPC com segredo que
+não se revela, inimigo que a história contornou, pista que o narrador esqueceu de marcar) deixava a missão sem
+saída: o desfecho nunca abria e o jogador não via como encerrar. Agora, quando a história mostra que chegou ao
+fim e o motor segue recusando, o fim fica liberado: os marcos do meio que faltam passam a contar como
+contornados pela história, os chips da decisão final aparecem e a decisão fecha a missão. Vale para qualquer
+missão, sem caso a caso. O CHEFE NUNCA É PULADO (pedido do Erick, 15/12, depois do cerco de Pedralva do Wendel):
+só os passos narrativos ficam contornados. Com o chefe ainda de pé, o fim liberado chama o chefe para a cena, cara
+a cara, e o desfecho só abre depois que ele for vencido (morto, rendido ou convencido com 20 natural,
+app/engine/chefe.py). Os sinais (um basta), sempre fora de combate:
+- o narrador tentou encerrar e o motor recusou RECUSAS_PARA_LIBERAR vezes;
+- o jogador tentou tomar a decisão final DECISOES_PARA_LIBERAR vezes antes da hora;
+- o jogador já tomou uma decisão sem volta (decisaoAntecipada) e nada mais avançou por TURNOS_COM_DECISAO turnos;
+- nenhum marco avançou por TURNOS_PARADO_PARA_LIBERAR turnos seguidos.
+Em viagem de navio, antes de chegar, nada disso conta: os dias são do motor e "Seguir viagem" sempre avança.
 """
 
 from __future__ import annotations
@@ -18,6 +33,15 @@ import unicodedata
 TURNOS_PERGUNTA_DIRETA = 2
 TURNOS_BOTAO_ENCERRAR = 3
 TEXTO_ENCERRAR = "Dou por encerrada a missão e sigo com a decisão que já tomei."
+
+# Fim liberado (ver o topo): quantas vezes cada sinal precisa aparecer.
+RECUSAS_PARA_LIBERAR = 2
+DECISOES_PARA_LIBERAR = 2
+TURNOS_COM_DECISAO = 2
+TURNOS_PARADO_PARA_LIBERAR = 8
+# Valor gravado no marco do meio que a história contornou. Desde 15/12 só passos narrativos; missões salvas antes
+# podem ter o chefe assim (não conta como chefe vencido, app/guilda.py).
+CONTORNADO = "contornado pela história"
 
 # Saídas declaradas por rótulo do marco final (os roteiros que se repetem: contratos de rotina).
 OPCOES_POR_ROTULO: dict[str, tuple[str, ...]] = {
@@ -35,7 +59,8 @@ OPCOES_POR_ROTULO: dict[str, tuple[str, ...]] = {
 _DECISAO_FORTE = (
     r"\b(decid\w*|escolh\w*|entreg\w*|devolv\w*|destru\w*|queim\w*|aceit\w*|recus\w*|libert\w*|solt[oa]r?|"
     r"lacr\w*|espalh\w*|sepult\w*|vend\w*|rasg\w*|enterr\w*|afund\w*|encerr\w*|termin\w*|perdo\w*|poup\w*|prometo|confio|"
-    r"fico com|deixo (?:\w+ ){0,3}(?:com|em paz|partir|ir)|fecho o caso|conto a|conto ao|conto tudo)\b"
+    r"fico com|deixo (?:\w+ ){0,3}(?:com|em paz|partir|ir|ficar|escolher)|fecho o caso|conto a|conto ao|conto tudo|"
+    r"defend\w*|proteg\w*|fujo com|fugimos|fugir com|levo (?:\w+ ){0,3}(?:de volta|comigo|embora))\b"
     r"|\b(comi|comer|comemos|devor\w*|engul\w*|engol\w*|mord[oi])\b|\bcomo (?:o|a|os|as|um|uma|dois|duas|todos|todas)\b"
     r"|\blev\w*\b.{0,40}\bde volta\b"
 )
@@ -107,7 +132,42 @@ def em_desfecho(world: dict | None) -> bool:
         return False
     if marco_final_pendente(world) is None:
         return False
-    return markers_satisfied(world, kinds=("narrativo", "inimigo"))
+    if markers_satisfied(world, kinds=("narrativo", "inimigo")):
+        return True
+    return fim_liberado(world) and markers_satisfied(world, kinds=("inimigo",))
+
+
+def _em_combate(world: dict) -> bool:
+    from app.engine.acao_comum import _in_combat
+
+    return _in_combat(world)
+
+
+def fim_liberado(world: dict | None) -> bool:
+    """O fim foi liberado (ver o topo) e não há luta em curso: a decisão final já pode fechar a missão."""
+    return isinstance(world, dict) and bool(world.get("fimLiberado")) and not _em_combate(world)
+
+
+def contornaveis(world: dict, progresso: dict | None = None) -> list[dict]:
+    """Os passos narrativos do meio que ainda faltam: com o fim liberado, a história os contornou. O chefe, nunca."""
+    progresso = progresso if progresso is not None else (world.get("progressoConclusao") or {})
+    return [m for m in _marcos(world) if m.get("tipo") == "narrativo" and not progresso.get(m["id"])]
+
+
+def meio_pendente(world: dict) -> list[dict]:
+    """Os marcos do meio (narrativo e inimigo) que ainda faltam: o que pode travar o fim."""
+    progresso = world.get("progressoConclusao") or {}
+    return [m for m in _marcos(world) if m.get("tipo") in {"narrativo", "inimigo"} and not progresso.get(m["id"])]
+
+
+def chefe_pendente(world: dict) -> dict | None:
+    """O chefe que ainda não foi vencido (marco de inimigo pendente) e segue de pé."""
+    if not any(m.get("tipo") == "inimigo" for m in meio_pendente(world)):
+        return None
+    chefe = next((e for e in world.get("inimigos") or [] if isinstance(e, dict) and e.get("final")), None)
+    if not chefe or int(chefe.get("vida") or 0) <= 0 or chefe.get("superado"):
+        return None
+    return chefe  # mesmo o que recuou depois da fuga do herói: ele volta para o confronto
 
 
 def _objeto_do_rotulo(rotulo: str) -> str:
@@ -125,8 +185,35 @@ _PESSOAS = re.compile(r"\b(aprendiz|herdeir[oa]|examinadora|grevista|porta-estan
                       r"prisioneiros|hospedes|ninhada|frutos)\b")
 
 
+# A primeira palavra de cada saída é um verbo no infinitivo ("defender", "entregá-lo", "deixá-la"); um pedaço
+# que não começa assim continua a saída anterior ("entregar o pêndulo ao Cobrador, que oferece pagar bem").
+_INFINITIVO = re.compile(r"^(?:[a-z]+(?:ar|er|ir|or)(?:-(?:o|a|os|as|lo|la|los|las))?|[a-z]+[aei]-(?:lo|la|los|las))$")
+
+
+def opcoes_do_roteiro(world: dict) -> list[str]:
+    """As saídas que o próprio roteiro escreve no passo da decisão ("O protagonista decide o destino da acusação
+    contra Lúcio: defendê-lo diante da Casa, entregá-lo para ser julgado, ou fugir com ele atrás da Brasa").
+    Assim os chips falam da história, não de "entregar a acusação a quem me contratou"."""
+    roteiro = _roteiro(world)
+    for beat in reversed(tuple(getattr(roteiro, "beats", ()) or ())):
+        m = re.search(r"\b(?:decid\w*|escolh\w*|destino|desfecho)\b[^:]*:\s*([^:]*?\bou\b[^.:]*)", str(beat).strip())
+        if not m:
+            continue
+        partes = [p.strip() for p in re.split(r"[,;]\s*(?:ou\s+)?|\s+ou\s+", m.group(1).strip()) if p.strip()]
+        saidas: list[str] = []
+        for parte in partes:
+            if saidas and not _INFINITIVO.match(_fold(parte.split()[0])):
+                saidas[-1] += ", " + parte
+            else:
+                saidas.append(parte)
+        if len(saidas) >= 3:  # menos que isso: o passo cita duas saídas e não fecha a lista
+            return [s[:1].upper() + s[1:] for s in saidas[:4]]
+    return []
+
+
 def opcoes(world: dict, marco: dict | None = None) -> list[str]:
-    """3 a 4 saídas curtas para o marco final: as do roteiro, as da tabela, ou derivadas do rótulo."""
+    """3 a 4 saídas curtas para o marco final: as do roteiro, as da tabela, as do passo da decisão no roteiro,
+    ou derivadas do rótulo."""
     marco = marco or marco_final_pendente(world)
     if not marco:
         return []
@@ -136,6 +223,9 @@ def opcoes(world: dict, marco: dict | None = None) -> list[str]:
     rotulo = str(marco.get("rotulo") or "")
     if rotulo in OPCOES_POR_ROTULO:
         return list(OPCOES_POR_ROTULO[rotulo])
+    do_roteiro = opcoes_do_roteiro(world)
+    if do_roteiro:
+        return do_roteiro
     objeto = _objeto_do_rotulo(rotulo)
     if not objeto:
         return ["Tomar a decisão final e encerrar a missão"]
@@ -162,8 +252,13 @@ def decisao_no_desfecho(world: dict, texto: str) -> bool:
 
 
 def pode_encerrar_agora(world: dict) -> bool:
-    """O botão "Encerrar a missão agora": só no desfecho e depois de 3 turnos nele sem decisão."""
-    return em_desfecho(world) and int(world.get("turnosDesfecho") or 0) >= TURNOS_BOTAO_ENCERRAR
+    """O botão "Encerrar a missão agora": só no desfecho e depois de 3 turnos nele sem decisão. Quando o fim foi
+    liberado porque a história já tinha terminado (o narrador encerrou ou o jogador já decidiu), na hora."""
+    if not em_desfecho(world):
+        return False
+    if str(world.get("fimLiberado") or "") in {"recusas", "decisoes", "decisaoAntecipada"}:
+        return True
+    return int(world.get("turnosDesfecho") or 0) >= TURNOS_BOTAO_ENCERRAR
 
 
 def pendentes(world: dict, progresso: dict | None = None) -> list[str]:
@@ -171,8 +266,46 @@ def pendentes(world: dict, progresso: dict | None = None) -> list[str]:
     return [str(m.get("rotulo") or m["id"]) for m in _marcos(world) if not progresso.get(m["id"])]
 
 
+def _motivo_para_liberar(world: dict, antes: dict, updates: dict) -> str:
+    """Conta os sinais de fim travado (ver o topo) e devolve o motivo, se algum chegou ao limite."""
+    marcos_antes = {k for k, v in (antes.get("progressoConclusao") or {}).items() if v}
+    marcos_agora = {k for k, v in (world.get("progressoConclusao") or {}).items() if v}
+    parado = 0 if marcos_agora - marcos_antes else int(antes.get("turnosSemMarco") or 0) + 1
+    recusas = int(antes.get("recusasEncerramento") or 0) + (1 if updates.get("encerramentoRecusado") else 0)
+    decisoes = int(antes.get("decisoesAntesDaHora") or 0) + (1 if updates.get("decisaoAntesDaHora") else 0)
+    world["turnosSemMarco"] = parado
+    world["recusasEncerramento"] = recusas
+    world["decisoesAntesDaHora"] = decisoes
+    if not world.get("roteiroId") or isinstance(world.get("prova"), dict) or world.get("fimLiberado"):
+        return ""
+    if world.get("derrota") or world.get("morto") or str(world.get("objetivoStatus") or "ativa") not in {"ativa", "desviada", ""}:
+        return ""
+    if marco_final_pendente(world) is None or not meio_pendente(world) or _em_combate(world):
+        return ""
+    from app.engine import viagem
+
+    navio = viagem.estado(world)
+    if navio and not navio.get("chegou"):
+        # Em alto-mar quem conta os dias é o motor, e o chip "Seguir viagem" sempre leva adiante: não há trava.
+        world["turnosSemMarco"] = 0
+        return ""
+    if recusas >= RECUSAS_PARA_LIBERAR:
+        return "recusas"
+    if decisoes >= DECISOES_PARA_LIBERAR:
+        return "decisoes"
+    if isinstance(world.get("decisaoAntecipada"), dict) and parado >= TURNOS_COM_DECISAO:
+        return "decisaoAntecipada"
+    if parado >= TURNOS_PARADO_PARA_LIBERAR:
+        return "parado"
+    return ""
+
+
 def atualizar(world: dict, antes: dict, updates: dict | None = None) -> None:
-    """Depois do turno: liga/desliga o desfecho, conta os turnos nele e guarda o recado da recusa."""
+    """Depois do turno: libera o fim travado, liga/desliga o desfecho, conta os turnos nele e guarda o recado
+    da recusa."""
+    motivo = _motivo_para_liberar(world, antes, updates or {})
+    if motivo:
+        world["fimLiberado"] = motivo
     if em_desfecho(world):
         world["fase"] = "desfecho"
         world["turnosDesfecho"] = int(antes.get("turnosDesfecho") or 0) + 1 if em_desfecho(antes) else 0
@@ -194,10 +327,16 @@ def linhas_narrador(world: dict) -> list[str]:
                       + "; ".join(falta) + ". Não trate a missão como encerrada. Se a história já resolveu isso por outro "
                       "caminho, mande o marco em \"marcos\"; senão, conduza a cena até isso a partir de onde o "
                       "protagonista está, sem voltar a cenas antigas.")
+    linhas.extend(_linhas_chefe(world))
     if not em_desfecho(world):
         return linhas
     marco = marco_final_pendente(world) or {}
     saidas = opcoes(world, marco)
+    contornados = [str(m.get("rotulo") or m["id"]) for m in contornaveis(world)]
+    if contornados:
+        linhas.append("FIM LIBERADO: a história já chegou ao fim por outro caminho. O motor dá por contornados: "
+                      + "; ".join(contornados) + ". Não exija mais esses passos, não volte a cenas antigas e não "
+                      "abra investigação nova: conduza direto à decisão final.")
     linhas.append(
         f"DESFECHO: falta só a decisão final «{marco.get('rotulo') or 'decisão final'}». Apresente na cena, em prosa, "
         "as saídas possíveis (" + "; ".join(saidas) + ", ou outra que o jogador propuser) e pergunte o que o "
@@ -209,6 +348,23 @@ def linhas_narrador(world: dict) -> list[str]:
     return linhas
 
 
+def _linhas_chefe(world: dict) -> list[str]:
+    """Fim liberado com o chefe de pé: o chefe não se pula, ele aparece agora (app/engine/chefe.py)."""
+    if not fim_liberado(world) or str(world.get("objetivoStatus") or "ativa") not in {"ativa", "desviada", ""}:
+        return []
+    chefe = chefe_pendente(world)
+    if chefe is None:
+        return []
+    nome = str(chefe.get("nome") or "o chefe")
+    pulados = [str(m.get("rotulo") or m["id"]) for m in contornaveis(world)]
+    contorno = (" O motor dá por contornados: " + "; ".join(pulados) + ".") if pulados else ""
+    return ["FIM LIBERADO, MAS O CHEFE NÃO SE PULA: a história chegou ao fim por outro caminho." + contorno
+            + f" Falta {nome}: ele aparece agora, cara a cara com o protagonista, no lugar onde a cena está. "
+            "Não volte a cenas antigas e não abra investigação nova. O protagonista pode lutar, render ou tentar "
+            f"convencer {nome}; convencer só funciona com um 20 natural no dado, e se falhar ele ataca primeiro. "
+            "Depois disso vem a decisão final."]
+
+
 def publico(world: dict | None) -> dict | None:
     """Para a tela: a decisão que falta, os chips e se o botão de encerrar aparece."""
     if not isinstance(world, dict):
@@ -218,6 +374,7 @@ def publico(world: dict | None) -> dict | None:
         return {"ativa": False, "falta": falta} if falta else None
     marco = marco_final_pendente(world) or {}
     como = extras_do_marco(world, marco.get("id", "")).get("como") or "escolha uma das saídas abaixo ou escreva a sua"
+    contornados = [str(m.get("rotulo") or m["id"]) for m in contornaveis(world)]
     return {
         "ativa": True,
         "decisao": marco.get("rotulo") or "",
@@ -226,6 +383,7 @@ def publico(world: dict | None) -> dict | None:
         "podeEncerrar": pode_encerrar_agora(world),
         "turnos": int(world.get("turnosDesfecho") or 0),
         "falta": falta,
+        **({"liberado": True, "contornados": contornados} if contornados else {}),
     }
 
 

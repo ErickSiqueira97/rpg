@@ -1,4 +1,4 @@
-"""Guilda, Fase 2b e Fase C2: os 14 contratos da Guilda do Arremate (2 E, 2 D, 2 C, 4 B, 3 A, 1 S).
+"""Guilda, Fase 2b e Fase C2: os 15 contratos da Guilda do Arremate (2 E, 2 D, 3 C, 4 B, 3 A, 1 S).
 
 Os contratos são missões curtas que o motor já sabe jogar. Aqui se confere o que é deles: rank, trava para
 qualquer herói (inclusive o antigo), chefe à altura do rank, mapa, nomes e feitos com o rank do contrato.
@@ -43,9 +43,9 @@ def _heroi():
 # --------------------------------------------------------------------------- o catálogo
 
 
-def test_quatorze_contratos_de_e_ate_s():
+def test_quinze_contratos_de_e_ate_s():
     ranks = [c.rank_minimo for c in CONTRATOS]
-    assert sorted(ranks, key=guilda.indice) == ["E", "E", "D", "D", "C", "C", "B", "B", "B", "B", "A", "A", "A", "S"]
+    assert sorted(ranks, key=guilda.indice) == ["E", "E", "D", "D", "C", "C", "C", "B", "B", "B", "B", "A", "A", "A", "S"]
     # O rank S pede 2 missões A diferentes e 1 chefe A: os contratos A bastam para isso.
     assert ranks.count("A") >= guilda.FEITOS_MINIMOS["S"]["missoes"][1]
     assert all(c.contrato and c.kind == "missao" for c in CONTRATOS)

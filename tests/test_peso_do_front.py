@@ -16,7 +16,7 @@ import pytest
 from app.estaticos import Versoes, minificado
 
 STATIC = Path(__file__).resolve().parent.parent / "static"
-TETO_KB = 262
+TETO_KB = 244
 TARDIO_KB = 10
 
 

@@ -52,6 +52,23 @@
 /* Título de seção: o "Seus heróis" da coluna dos heróis (igual em Mochila, Missão e Técnicas) e o título dos fólios. */
 :root { --fs-titulo-secao: 1.45rem; }
 
+/* Paleta fixa (plano de 14/12, Fase B): cores que NÃO mudam com o tema nem com a tinta escolhida, usadas em
+   gravura.css e ux.css. Para uma cor que deve acompanhar o tema, use os tokens acima (--papel, --tinta, --ouro...).
+   tests/test_paleta_fixa.py não deixa um hex novo entrar nesses dois arquivos fora daqui. */
+:root {
+  --fixo-ouro: #a8822a; --fixo-ouro-claro: #c2a15a; --fixo-ouro-palido: #d1ae5e; --fixo-ouro-areia: #d8b86a;
+  --fixo-ouro-velho: #b08d3c; --fixo-ocre: #8f6a2a; --fixo-bronze: #8f7440; --fixo-terra: #7d6a4c;
+  --fixo-canela: #a77b52; --fixo-sepia: #5a3f27; --fixo-sepia-claro: #765a3d; --fixo-filete: #8a6c4c;
+  --fixo-tinta: #2b1d12; --fixo-couro: #2e2014; --fixo-couro-claro: #3a2f22; --fixo-breu: #120d08;
+  --fixo-noite: #1d160d; --fixo-papel: #eee2c6; --fixo-pergaminho: #eadfc4; --fixo-pergaminho-escuro: #e6d8bb;
+  --fixo-areia: #ddd0b0; --fixo-linho: #f1e6cc; --fixo-osso: #f4ecd8; --fixo-creme: #fbf1dc;
+  --fixo-marfim: #fff4dc; --fixo-nata: #fff8e6; --fixo-neve: #fff8ea; --fixo-carmim: #8c1c22;
+  --fixo-vermelho: #b8413f; --fixo-rubro: #9a2a22; --fixo-rosa: #f0a0a4; --fixo-verde: #13743c;
+  --fixo-verde-escuro: #0f6233; --fixo-verde-mata: #2e6b3a; --fixo-verde-musgo: #2f6b2f; --fixo-verde-folha: #3f8f4f;
+  --fixo-verde-claro: #a9d79a; --fixo-anil: #4752c4; --fixo-anil-escuro: #3c45a5; --fixo-violeta: #8a5cc4;
+  --fixo-cinza-pedra: #8a8178;
+}
+
 /* Papel à luz de vela: mesmo desenho, contraste invertido para o modo escuro. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .gravura,

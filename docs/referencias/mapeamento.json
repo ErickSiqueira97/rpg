@@ -100,18 +100,18 @@
     "E": 3,
     "D": 1,
     "C": 2,
-    "B": 1,
-    "A": 2,
-    "S": 1,
+    "B": 2,
+    "A": 4,
+    "S": 4,
     "S+": 0
    },
    "campanha_grupo": {
     "E": 2,
     "D": 3,
     "C": 3,
-    "B": 2,
-    "A": 2,
-    "S": 2,
+    "B": 3,
+    "A": 5,
+    "S": 4,
     "S+": 0
    },
    "missao_solo": {
@@ -119,14 +119,14 @@
     "D": 2,
     "C": 3,
     "B": 3,
-    "A": 1,
-    "S": 1,
+    "A": 7,
+    "S": 4,
     "S+": 0
    },
    "contrato": {
     "E": 2,
     "D": 2,
-    "C": 2,
+    "C": 3,
     "B": 4,
     "A": 3,
     "S": 1,
@@ -140,7 +140,7 @@
     "C": 2,
     "B": 2,
     "A": 4,
-    "S": 3,
+    "S": 4,
     "S+": 1
    },
    "campanha_grupo": {
@@ -176,18 +176,18 @@
     "E": 0,
     "D": 0,
     "C": 0,
-    "B": 1,
-    "A": 2,
+    "B": 0,
+    "A": 0,
     "S": 0,
-    "S+": 1
+    "S+": 0
    },
    "campanha_grupo": {
     "E": 0,
     "D": 0,
     "C": 0,
-    "B": 1,
-    "A": 3,
-    "S": 1,
+    "B": 0,
+    "A": 0,
+    "S": 0,
     "S+": 1
    },
    "missao_solo": {
@@ -202,7 +202,7 @@
    "contrato": {
     "E": 0,
     "D": 0,
-    "C": 1,
+    "C": 0,
     "B": 0,
     "A": 0,
     "S": 0,
@@ -216,8 +216,8 @@
     "C": 0,
     "B": 0,
     "A": 0,
-    "S": 2,
-    "S+": 0
+    "S": 0,
+    "S+": 1
    },
    "campanha_grupo": {
     "E": 0,
@@ -225,7 +225,7 @@
     "C": 0,
     "B": 0,
     "A": 0,
-    "S": 1,
+    "S": 0,
     "S+": 0
    },
    "missao_solo": {
@@ -233,8 +233,8 @@
     "D": 0,
     "C": 0,
     "B": 0,
-    "A": 6,
-    "S": 3,
+    "A": 0,
+    "S": 0,
     "S+": 2
    },
    "contrato": {
@@ -303,16 +303,18 @@
    "formato_json": "grupo",
    "gancho_trabalho": "O Baralho do Metrônomo",
    "gancho_trabalho_tem_litoral": false,
-   "status": "sem_uso",
-   "usado_em": [],
+   "status": "jogavel",
+   "usado_em": [
+    "grupo-torre-das-cartas-vivas"
+   ],
    "uso_parcial": null,
-   "planejado_em": "plan-campanha-torre-das-cartas",
+   "planejado_em": null,
    "tipo": "campanha_grupo",
    "rank": "B",
    "par": [
     "A28"
    ],
-   "motivo": "Mundo-regra com coleção de peças: pede papéis e cooperação, por isso campanha em grupo."
+   "motivo": "Já virou A Torre das Cartas Vivas: o mundo em que tudo é carta e só sai quem junta o baralho."
   },
   {
    "id": "A03",
@@ -367,16 +369,18 @@
    "formato_json": "grupo",
    "gancho_trabalho": "O Resgate no Cinzário",
    "gancho_trabalho_tem_litoral": false,
-   "status": "sem_uso",
-   "usado_em": [],
+   "status": "jogavel",
+   "usado_em": [
+    "grupo-horas-vazias-do-areal"
+   ],
    "uso_parcial": null,
-   "planejado_em": "plan-campanha-horas-vazias",
+   "planejado_em": null,
    "tipo": "campanha_grupo",
    "rank": "A",
    "par": [
     "obra: Dororo"
    ],
-   "motivo": "Travessia, fortaleza de guardiões e duelos separados: frentes simultâneas do motor de grupo.",
+   "motivo": "Já virou As Horas Vazias do Areal: a fortaleza de guardiões com ampulhetas no peito.",
    "nota": "O §6 do mapa dava 'O Resgate no Cinzário' como usado, mas nenhum roteiro o usa (o nome só aparece na lista de termos proibidos). O Erick pediu que vire conteúdo: peça planejada plan-campanha-horas-vazias."
   },
   {
@@ -452,16 +456,18 @@
    "formato_json": "saga",
    "gancho_trabalho": "O Dia em que Véspera Caiu",
    "gancho_trabalho_tem_litoral": false,
-   "status": "sem_uso",
-   "usado_em": [],
+   "status": "jogavel",
+   "usado_em": [
+    "dia-em-que-vespera-caiu"
+   ],
    "uso_parcial": null,
-   "planejado_em": "plan-saga-dia-em-que-a-cidade-caiu",
+   "planejado_em": null,
    "tipo": "saga",
    "rank": "A",
    "par": [
     "L09"
    ],
-   "motivo": "Cidade principal destruída por um órfão de guerra e vencível convencendo: ameaça a um mundo, revelação pessoal."
+   "motivo": "Já virou O Dia em que Véspera Caiu: o órfão da guerra esquecida derruba a cidade com o peso do Poço, e o caçador de elmo é filho da mentora."
   },
   {
    "id": "A10",
@@ -472,16 +478,18 @@
    "formato_json": "grupo",
    "gancho_trabalho": "O Pedágio das Salinas",
    "gancho_trabalho_tem_litoral": true,
-   "status": "sem_uso",
-   "usado_em": [],
+   "status": "jogavel",
+   "usado_em": [
+    "contrato-pedagio-da-vila-seca"
+   ],
    "uso_parcial": null,
-   "planejado_em": "plan-contrato-pedagio-da-vila-seca",
+   "planejado_em": null,
    "tipo": "contrato",
    "rank": "C",
    "par": [
     "obra: Mulan"
    ],
-   "motivo": "Um tirano local, uma aliada com segredo e um lugar só: cabe num contrato com dilema."
+   "motivo": "Virou o contrato C O pedágio da Vila Seca (plano de 15/12, item 6)."
   },
   {
    "id": "A11",
@@ -825,16 +833,18 @@
    "formato_json": "saga",
    "gancho_trabalho": "O Poço do Avesso em camadas",
    "gancho_trabalho_tem_litoral": false,
-   "status": "sem_uso",
-   "usado_em": [],
+   "status": "jogavel",
+   "usado_em": [
+    "descida-das-sete-cobrancas"
+   ],
    "uso_parcial": null,
    "planejado_em": "plan-saga-descida-das-cobrancas",
    "tipo": "saga",
-   "rank": "S+",
+   "rank": "S",
    "par": [
     "L00"
    ],
-   "motivo": "Descida em camadas que cobram para subir: casa com a faixa futura depois do nível 20."
+   "motivo": "Virou A Descida das Sete Cobranças (rank S, plano de 15/12, segunda rodada)."
   },
   {
    "id": "A27",
@@ -867,16 +877,18 @@
    "formato_json": "grupo",
    "gancho_trabalho": "A Torre de Andares",
    "gancho_trabalho_tem_litoral": false,
-   "status": "sem_uso",
-   "usado_em": [],
+   "status": "jogavel",
+   "usado_em": [
+    "grupo-torre-das-cartas-vivas"
+   ],
    "uso_parcial": null,
-   "planejado_em": "plan-campanha-torre-das-cartas",
+   "planejado_em": null,
    "tipo": "campanha_grupo",
    "rank": "B",
    "par": [
     "A02"
    ],
-   "motivo": "Torre que só abre a saída no último andar: precisa do grupo inteiro."
+   "motivo": "Já virou A Torre das Cartas Vivas: o mundo em que tudo é carta e só sai quem junta o baralho."
   },
   {
    "id": "A29",
@@ -957,16 +969,18 @@
    "formato_json": "saga",
    "gancho_trabalho": "A Agência dos Pactos",
    "gancho_trabalho_tem_litoral": false,
-   "status": "parcial",
-   "usado_em": [],
-   "uso_parcial": "Só a fonte Pacto do Avesso (pacto); o arco não virou roteiro.",
-   "planejado_em": "plan-campanha-semente-que-cobra",
+   "status": "jogavel",
+   "usado_em": [
+    "grupo-semente-que-cobra"
+   ],
+   "uso_parcial": null,
+   "planejado_em": null,
    "tipo": "campanha_grupo",
    "rank": "A",
    "par": [
     "J06"
    ],
-   "motivo": "Pactos que cobram do corpo e da memória, divididos pelo grupo."
+   "motivo": "Já virou A Semente que Cobra: a semente que dá técnicas e cobra a cada uso."
   },
   {
    "id": "A33",
@@ -1045,16 +1059,18 @@
    "formato_json": "saga",
    "gancho_trabalho": "Antes do Eclipse do Relento",
    "gancho_trabalho_tem_litoral": false,
-   "status": "sem_uso",
-   "usado_em": [],
+   "status": "jogavel",
+   "usado_em": [
+    "quatro-mestres-antes-do-ocaso"
+   ],
    "uso_parcial": null,
-   "planejado_em": "plan-saga-quatro-mestres",
+   "planejado_em": null,
    "tipo": "saga",
    "rank": "B",
    "par": [
     "J01"
    ],
-   "motivo": "Quatro mestres em quatro mundos antes de um prazo: treino e progressão por atos."
+   "motivo": "Já virou Os Quatro Mestres Antes do Ocaso: quatro mestres em quatro torres antes do prazo, e cada dente abre a torre seguinte."
   },
   {
    "id": "A37",
@@ -1088,16 +1104,18 @@
    "formato_json": "grupo",
    "gancho_trabalho": "A Bússola que Mente",
    "gancho_trabalho_tem_litoral": false,
-   "status": "parcial",
-   "usado_em": [],
-   "uso_parcial": "Só o item Bússola que Mente (bussola_mente); o arco não virou roteiro.",
+   "status": "jogavel",
+   "usado_em": [
+    "descida-das-sete-cobrancas"
+   ],
+   "uso_parcial": null,
    "planejado_em": "plan-saga-descida-das-cobrancas",
    "tipo": "saga",
-   "rank": "S+",
+   "rank": "S",
    "par": [
     "A26"
    ],
-   "motivo": "Artefato que precisa voltar ao fundo onde nasceu: amarra a descida em camadas."
+   "motivo": "Virou A Descida das Sete Cobranças (rank S, plano de 15/12, segunda rodada)."
   },
   {
    "id": "L01",
@@ -1289,16 +1307,18 @@
    "formato_json": "saga",
    "gancho_trabalho": "O Filho do Faroleiro",
    "gancho_trabalho_tem_litoral": true,
-   "status": "sem_uso",
-   "usado_em": [],
+   "status": "jogavel",
+   "usado_em": [
+    "dia-em-que-vespera-caiu"
+   ],
    "uso_parcial": null,
-   "planejado_em": "plan-saga-dia-em-que-a-cidade-caiu",
+   "planejado_em": null,
    "tipo": "saga",
    "rank": "A",
    "par": [
     "A09"
    ],
-   "motivo": "Caçador com laço de sangue com o herói: revelação em atos e escala de mundo."
+   "motivo": "Já virou O Dia em que Véspera Caiu: o órfão da guerra esquecida derruba a cidade com o peso do Poço, e o caçador de elmo é filho da mentora."
   },
   {
    "id": "L10",
@@ -1309,16 +1329,18 @@
    "formato_json": "grupo",
    "gancho_trabalho": "O Grande Sino",
    "gancho_trabalho_tem_litoral": false,
-   "status": "sem_uso",
-   "usado_em": [],
+   "status": "jogavel",
+   "usado_em": [
+    "grupo-rachadura-na-bigorna"
+   ],
    "uso_parcial": null,
-   "planejado_em": "plan-campanha-bigorna-de-mundos",
+   "planejado_em": null,
    "tipo": "campanha_grupo",
    "rank": "S",
    "par": [
     "J05"
    ],
-   "motivo": "Assalto a uma arma que despedaça mundos: papéis, preparo e escala máxima."
+   "motivo": "Já virou A Rachadura na Bigorna de Mundos: o esquadrão recrutado e o assalto à arma rachada."
   },
   {
    "id": "L11",
@@ -1351,16 +1373,18 @@
    "formato_json": "grupo",
    "gancho_trabalho": "As Moedas do Corvo-Marinho",
    "gancho_trabalho_tem_litoral": false,
-   "status": "parcial",
-   "usado_em": [],
-   "uso_parcial": "Só o nome do navio Corvo-Marinho (campanha grupo-corvo-marinho e travessias); o arco da tropa amaldiçoada não virou roteiro.",
-   "planejado_em": "plan-campanha-saloes-do-avesso",
+   "status": "jogavel",
+   "usado_em": [
+    "grupo-saloes-do-avesso"
+   ],
+   "uso_parcial": null,
+   "planejado_em": null,
    "tipo": "campanha_grupo",
    "rank": "A",
    "par": [
     "J10"
    ],
-   "motivo": "Tropa amaldiçoada que precisa de cada peça de volta, sem mar: uma noite por salão."
+   "motivo": "Já virou Os Salões do Avesso de Alguém: um salão por noite no avesso de um mercador."
   },
   {
    "id": "L13",
@@ -1529,16 +1553,18 @@
    "formato_json": "saga",
    "gancho_trabalho": "As Cinco Torres de Maré",
    "gancho_trabalho_tem_litoral": true,
-   "status": "sem_uso",
-   "usado_em": [],
+   "status": "jogavel",
+   "usado_em": [
+    "quatro-mestres-antes-do-ocaso"
+   ],
    "uso_parcial": null,
-   "planejado_em": "plan-saga-quatro-mestres",
+   "planejado_em": null,
    "tipo": "saga",
    "rank": "B",
    "par": [
     "A36"
    ],
-   "motivo": "Cada torre dá a ferramenta que abre a próxima: progressão por atos sem regra nova."
+   "motivo": "Já virou Os Quatro Mestres Antes do Ocaso: quatro mestres em quatro torres antes do prazo, e cada dente abre a torre seguinte."
   },
   {
    "id": "J02",
@@ -1549,16 +1575,18 @@
    "formato_json": "saga",
    "gancho_trabalho": "A Companhia do Sal Vivo",
    "gancho_trabalho_tem_litoral": true,
-   "status": "sem_uso",
-   "usado_em": [],
+   "status": "jogavel",
+   "usado_em": [
+    "companhia-que-bebe-a-terra"
+   ],
    "uso_parcial": null,
-   "planejado_em": "plan-saga-companhia-da-seiva",
+   "planejado_em": null,
    "tipo": "saga",
    "rank": "A",
    "par": [
     "J15"
    ],
-   "motivo": "Corporação que drena a vida da terra e herói com memória que não viveu: facção e revelação de identidade."
+   "motivo": "Já virou A Companhia que Bebe a Terra: a companhia que bebe a seiva do Cinzário, o último verão do bando e o aliado que é cópia de um morto."
   },
   {
    "id": "J03",
@@ -1613,16 +1641,18 @@
    "formato_json": "grupo",
    "gancho_trabalho": "A Travessia do Rasgo",
    "gancho_trabalho_tem_litoral": false,
-   "status": "sem_uso",
-   "usado_em": [],
+   "status": "jogavel",
+   "usado_em": [
+    "grupo-rachadura-na-bigorna"
+   ],
    "uso_parcial": null,
-   "planejado_em": "plan-campanha-bigorna-de-mundos",
+   "planejado_em": null,
    "tipo": "campanha_grupo",
    "rank": "S",
    "par": [
     "L10"
    ],
-   "motivo": "Recrutar o esquadrão e o preparo decide quem volta."
+   "motivo": "Já virou A Rachadura na Bigorna de Mundos: o esquadrão recrutado e o assalto à arma rachada."
   },
   {
    "id": "J06",
@@ -1633,16 +1663,18 @@
    "formato_json": "grupo",
    "gancho_trabalho": "A Semente do Avesso",
    "gancho_trabalho_tem_litoral": false,
-   "status": "sem_uso",
-   "usado_em": [],
+   "status": "jogavel",
+   "usado_em": [
+    "grupo-semente-que-cobra"
+   ],
    "uso_parcial": null,
-   "planejado_em": "plan-campanha-semente-que-cobra",
+   "planejado_em": null,
    "tipo": "campanha_grupo",
    "rank": "A",
    "par": [
     "A32"
    ],
-   "motivo": "Semente que dá técnica e cobra a cada uso, carregada pelo grupo."
+   "motivo": "Já virou A Semente que Cobra: a semente que dá técnicas e cobra a cada uso."
   },
   {
    "id": "J07",
@@ -1720,16 +1752,18 @@
    "formato_json": "grupo",
    "gancho_trabalho": "Os Palácios do Avesso",
    "gancho_trabalho_tem_litoral": false,
-   "status": "sem_uso",
-   "usado_em": [],
+   "status": "jogavel",
+   "usado_em": [
+    "grupo-saloes-do-avesso"
+   ],
    "uso_parcial": null,
-   "planejado_em": "plan-campanha-saloes-do-avesso",
+   "planejado_em": null,
    "tipo": "campanha_grupo",
    "rank": "A",
    "par": [
     "L12"
    ],
-   "motivo": "Entrar no avesso de alguém e vencer o que ele esconde, um salão por noite."
+   "motivo": "Já virou Os Salões do Avesso de Alguém: um salão por noite no avesso de um mercador."
   },
   {
    "id": "J11",
@@ -1827,16 +1861,18 @@
    "formato_json": "saga",
    "gancho_trabalho": "O Último Verão do Bando do Sal",
    "gancho_trabalho_tem_litoral": true,
-   "status": "sem_uso",
-   "usado_em": [],
+   "status": "jogavel",
+   "usado_em": [
+    "companhia-que-bebe-a-terra"
+   ],
    "uso_parcial": null,
-   "planejado_em": "plan-saga-companhia-da-seiva",
+   "planejado_em": null,
    "tipo": "saga",
    "rank": "A",
    "par": [
     "J02"
    ],
-   "motivo": "O último plano do bando, sempre mais um: queda em atos."
+   "motivo": "Já virou A Companhia que Bebe a Terra: a companhia que bebe a seiva do Cinzário, o último verão do bando e o aliado que é cópia de um morto."
   },
   {
    "id": "J16",
@@ -2897,123 +2933,144 @@
    }
   },
   {
-   "id": "plan-saga-quatro-mestres",
+   "id": "quatro-mestres-antes-do-ocaso",
    "tipo": "saga",
+   "nome": "Os Quatro Mestres Antes do Ocaso",
    "rank": "B",
-   "niveis": [
-    8,
-    11
-   ],
-   "atos_ou_noites": 6,
-   "nome_trabalho": "Os Quatro Mestres Antes do Ocaso",
-   "mundo": "Relento, Cinzário, Metrônomo e Areal das Horas",
-   "resumo": "O herói precisa aprender com quatro mestres em quatro mundos antes do Ocaso, e cada torre vencida entrega a ferramenta que abre a próxima.",
-   "status": "planejado",
-   "registro": null,
+   "rank_no_codigo": "B",
+   "registro": "SAGAS",
+   "status": "jogavel",
    "arcos": [
     "A36",
     "J01"
    ],
-   "obras_par": [],
    "universo": "uni-saga-quatro-mestres",
-   "pr": null,
-   "roteiro_id": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
-    "virada": "",
-    "proximo": "",
-    "forma": ""
+    "em_jogo": "O quinto mestre que ergueu as torres quer abrir a Porta do Ocaso e parar o tempo, e precisa que o protagonista junte os quatro dentes por ele.",
+    "pergunta": "O que os quatro dentes das torres abrem, e por que o Ocaso tem nome de gente?",
+    "virada": "A aprendiz que acompanha o protagonista é filha de Sabino, e os quatro dentes abrem a mesma porta que ele quer abrir.",
+    "proximo": "herdeiro-da-areia-lenta",
+    "forma": "consequencia"
    }
   },
   {
-   "id": "plan-saga-companhia-da-seiva",
+   "id": "companhia-que-bebe-a-terra",
    "tipo": "saga",
+   "nome": "A Companhia que Bebe a Terra",
    "rank": "A",
-   "niveis": [
-    11,
-    14
-   ],
-   "atos_ou_noites": 6,
-   "nome_trabalho": "A Companhia que Bebe a Terra",
-   "mundo": "Cinzário",
-   "resumo": "Uma companhia bombeia a seiva da terra e deixa cinza no lugar. Um bando prepara o último golpe contra ela, e o herói tem lembranças de uma vida que não viveu.",
-   "status": "planejado",
-   "registro": null,
+   "rank_no_codigo": "A",
+   "registro": "SAGAS",
+   "status": "jogavel",
    "arcos": [
     "J02",
     "J15"
    ],
-   "obras_par": [],
    "universo": "uni-saga-companhia-da-seiva",
-   "pr": null,
-   "roteiro_id": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
-    "virada": "",
-    "proximo": "",
-    "forma": ""
+    "em_jogo": "O líder do bando vendeu o aliado mais forte à Companhia, e esse aliado é uma cópia de seiva de um mineiro morto.",
+    "pergunta": "Por que Elói lembra de uma aldeia verde que nunca existiu, e quanto ainda custa o último serviço do bando?",
+    "virada": "Elói é o terceiro Segundo feito de um mineiro morto, e Dutra o vendeu ao Diretor em troca de perdão.",
+    "proximo": "grupo-serpe-debaixo-da-prata",
+    "forma": "criatura_foge"
    }
   },
   {
-   "id": "plan-saga-dia-em-que-a-cidade-caiu",
+   "id": "dia-em-que-vespera-caiu",
    "tipo": "saga",
+   "nome": "O Dia em que Véspera Caiu",
    "rank": "A",
-   "niveis": [
-    13,
-    16
-   ],
-   "atos_ou_noites": 6,
-   "nome_trabalho": "O Dia em que Véspera Caiu",
-   "mundo": "Véspera",
-   "resumo": "Um órfão de guerra derruba Véspera com o peso do Poço, e o caçador que o persegue tem o mesmo sangue do herói. Dá para vencer o órfão convencendo-o.",
-   "status": "planejado",
-   "registro": null,
+   "rank_no_codigo": "A",
+   "registro": "SAGAS",
+   "status": "jogavel",
    "arcos": [
     "A09",
     "L09"
    ],
-   "obras_par": [],
    "universo": "uni-saga-dia-em-que-a-cidade-caiu",
-   "pr": null,
-   "roteiro_id": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
-    "virada": "",
-    "proximo": "",
-    "forma": ""
+    "em_jogo": "A mestra mais respeitada de Véspera queimou a aldeia do órfão que derruba a cidade, e o caçador dele é filho dela.",
+    "pergunta": "Por que os gaviões pousaram um dia antes, e o que Véspera esqueceu do Vale Queimado?",
+    "virada": "Anunciata Prumo foi a capitã que queimou Desterro, e Ivo Lajedo, o caçador de Abel, é o filho que ela deixou para trás.",
+    "proximo": "seis-eras-de-vespera",
+    "forma": "npc_volta"
    }
   },
   {
-   "id": "plan-saga-descida-das-cobrancas",
+   "id": "pacto-das-lanternas-acesas",
    "tipo": "saga",
-   "rank": "S+",
+   "nome": "O Pacto das Lanternas Acesas",
+   "rank": "S",
+   "rank_no_codigo": "S",
+   "registro": "SAGAS",
    "niveis": [
-    20,
+    17,
     20
    ],
-   "atos_ou_noites": 6,
-   "nome_trabalho": "A Descida das Sete Cobranças",
-   "mundo": "o Avesso",
-   "resumo": "A Bússola que Mente precisa voltar ao fundo do Poço do Avesso, onde nasceu. Descer é fácil; cada camada cobra um preço para subir.",
-   "status": "planejado",
-   "registro": null,
+   "status": "jogavel",
+   "arcos": [],
+   "obras_par": [
+    "Puella Magi Madoka Magica",
+    "Princess Mononoke"
+   ],
+   "universo": null,
+   "ganchos": {
+    "em_jogo": "A criatura que oferece desejos repinta a Aquarela com a cor das Lanternas que apagam, e os monstros que elas caçam são Lanternas apagadas.",
+    "pergunta": "Para onde vai a cor de uma Lanterna quando a luz dela acaba?",
+    "virada": "Os Desbotados são Lanternas cuja luz acabou, e a cor delas é o que mantém a Aquarela pintada.",
+    "proximo": "missao-pedido-que-vira-vidro",
+    "forma": "carta"
+   }
+  },
+  {
+   "id": "legiao-que-ninguem-conta",
+   "tipo": "saga",
+   "nome": "A Legião que Ninguém Conta",
+   "rank": "S",
+   "rank_no_codigo": "S",
+   "registro": "SAGAS",
+   "niveis": [
+    17,
+    20
+   ],
+   "status": "jogavel",
+   "arcos": [],
+   "obras_par": [
+    "86 EIGHTY-SIX",
+    "Metal Gear Solid"
+   ],
+   "universo": null,
+   "ganchos": {
+    "em_jogo": "A República do Compasso diz que a guerra contra a Legião de Bronze não mata ninguém, mas os pilotos dela são os Sem-Hora, que morrem sem entrar no registro.",
+    "pergunta": "Por que a Legião de Bronze não para de lutar?",
+    "virada": "A Legião guarda a mente dos pilotos mortos e luta para que alguém admita que eles morreram, e o gigante da República mira o Setor Oitenta.",
+    "proximo": "grupo-rachadura-na-bigorna",
+    "forma": "bestiario"
+   }
+  },
+  {
+   "id": "descida-das-sete-cobrancas",
+   "tipo": "saga",
+   "nome": "A Descida das Sete Cobranças",
+   "rank": "S",
+   "rank_no_codigo": "S",
+   "registro": "SAGAS",
+   "niveis": [
+    17,
+    20
+   ],
+   "status": "jogavel",
    "arcos": [
     "A26",
     "L00"
    ],
    "obras_par": [],
    "universo": "uni-saga-descida-das-cobrancas",
-   "pr": null,
-   "roteiro_id": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
-    "virada": "",
+    "em_jogo": "No meio do Avesso, o Poço desce em sete camadas, e cada uma cobra de quem sobe; a Bússola que Mente aponta firme para baixo.",
+    "pergunta": "Para que a Bússola que Mente foi feita, e o que espera no fundo do Poço?",
+    "virada": "A Bússola é a isca da Boca do Fundo, e a guardiã da sexta camada não segura quem desce: segura a Boca, que sobe atrás da isca.",
     "proximo": "",
-    "forma": ""
+    "forma": "objeto"
    }
   },
   {
@@ -3061,97 +3118,80 @@
    }
   },
   {
-   "id": "plan-campanha-torre-das-cartas",
+   "id": "grupo-torre-das-cartas-vivas",
    "tipo": "campanha_grupo",
+   "nome": "A Torre das Cartas Vivas",
    "rank": "B",
+   "rank_no_codigo": "B",
+   "registro": "HISTORIAS",
    "nivel": 9,
-   "atos_ou_noites": 2,
-   "nome_trabalho": "A Torre das Cartas Vivas",
-   "mundo": "Metrônomo",
-   "resumo": "Numa torre do Metrônomo tudo vira carta, e só sai quem junta o baralho inteiro no último andar. O grupo precisa cooperar com outros presos e vigiar os que caçam jogadores.",
-   "status": "planejado",
-   "registro": null,
+   "status": "jogavel",
    "arcos": [
     "A02",
     "A28"
    ],
-   "obras_par": [],
    "universo": "uni-campanha-torre-das-cartas",
-   "pr": null,
-   "roteiro_id": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
-    "virada": "",
-    "proximo": "",
-    "forma": ""
+    "em_jogo": "A anfitriã da torre é a carta que falta, e mantém o jogo de pé para não ser apagada.",
+    "pergunta": "Qual carta falta no baralho de todo mundo, e por que ninguém sai da torre?",
+    "virada": "O arquiteto desenhou a Dama do Último Andar com o rosto de Madame Valete, por amor.",
+    "proximo": "grupo-semente-que-cobra",
+    "forma": "objeto"
    }
   },
   {
-   "id": "plan-campanha-semente-que-cobra",
+   "id": "grupo-semente-que-cobra",
    "tipo": "campanha_grupo",
+   "nome": "A Semente que Cobra",
    "rank": "A",
+   "rank_no_codigo": "A",
+   "registro": "HISTORIAS",
    "nivel": 12,
-   "atos_ou_noites": 2,
-   "nome_trabalho": "A Semente que Cobra",
-   "mundo": "o Avesso",
-   "resumo": "Uma semente dá técnicas a quem a carrega e cobra algo do corpo ou da memória a cada uso. O grupo divide o custo enquanto uma agência caça os portadores.",
-   "status": "planejado",
-   "registro": null,
+   "status": "jogavel",
    "arcos": [
     "J06",
     "A32"
    ],
-   "obras_par": [],
    "universo": "uni-campanha-semente-que-cobra",
-   "pr": null,
-   "roteiro_id": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
-    "virada": "",
-    "proximo": "",
-    "forma": ""
+    "em_jogo": "Cada uso da semente cobra uma lembrança, e alguém junta o que é cobrado.",
+    "pergunta": "Para onde vai o que as sementes cobram de quem as carrega?",
+    "virada": "A Doutora Cândida entrega as lembranças à Matriarca em troca de dias de vida para a filha.",
+    "proximo": "grupo-saloes-do-avesso",
+    "forma": "objeto"
    }
   },
   {
-   "id": "plan-campanha-saloes-do-avesso",
+   "id": "grupo-saloes-do-avesso",
    "tipo": "campanha_grupo",
+   "nome": "Os Salões do Avesso de Alguém",
    "rank": "A",
+   "rank_no_codigo": "A",
+   "registro": "HISTORIAS",
    "nivel": 14,
-   "atos_ou_noites": 3,
-   "nome_trabalho": "Os Salões do Avesso de Alguém",
-   "mundo": "o Avesso",
-   "resumo": "O grupo entra no avesso de um homem, um salão por noite, para vencer o que ele esconde. Lá dentro marcha uma tropa amaldiçoada que precisa de cada medalha de volta.",
-   "status": "planejado",
-   "registro": null,
+   "status": "jogavel",
    "arcos": [
     "J10",
     "L12"
    ],
-   "obras_par": [],
    "universo": "uni-campanha-saloes-do-avesso",
-   "pr": null,
-   "roteiro_id": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
-    "virada": "",
-    "proximo": "",
-    "forma": ""
+    "em_jogo": "Um mercador dorme há sete dias, e uma tropa abandonada marcha dentro do avesso dele.",
+    "pergunta": "O que Caetano Véu esconde no avesso, e quem o fez dormir?",
+    "virada": "Caetano vendeu as medalhas da tropa que comandava, e a guia que abriu o avesso é a filha que ele deixou.",
+    "proximo": "grupo-horas-vazias-do-areal",
+    "forma": "npc_volta"
    }
   },
   {
-   "id": "plan-campanha-horas-vazias",
+   "id": "grupo-horas-vazias-do-areal",
    "tipo": "campanha_grupo",
+   "nome": "As Horas Vazias do Areal",
    "rank": "A",
+   "rank_no_codigo": "A",
+   "registro": "HISTORIAS",
    "nivel": 15,
-   "atos_ou_noites": 3,
-   "nome_trabalho": "As Horas Vazias do Areal",
-   "mundo": "Areal das Horas",
-   "resumo": "O grupo atravessa o deserto de areia de tempo até a fortaleza das Horas Vazias. Cada guardião guarda um pedaço das lembranças da mulher que eles vieram buscar, e ela não sabe se quer voltar.",
-   "status": "planejado",
-   "registro": null,
+   "status": "jogavel",
    "arcos": [
     "A05"
    ],
@@ -3159,41 +3199,34 @@
     "Dororo"
    ],
    "universo": "uni-campanha-horas-vazias",
-   "pr": null,
-   "roteiro_id": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
-    "virada": "",
-    "proximo": "",
-    "forma": ""
+    "em_jogo": "A mulher que o grupo veio buscar foi por vontade própria e não sabe se quer voltar.",
+    "pergunta": "Por que Amália Clepsidra foi para a fortaleza das Horas Vazias?",
+    "virada": "Tadeu prometeu devolver a Amália as horas do irmão que morreu, e ela pagou a travessia com a última hora que tinham juntos.",
+    "proximo": "grupo-rachadura-na-bigorna",
+    "forma": "carta"
    }
   },
   {
-   "id": "plan-campanha-bigorna-de-mundos",
+   "id": "grupo-rachadura-na-bigorna",
    "tipo": "campanha_grupo",
+   "nome": "A Rachadura na Bigorna de Mundos",
    "rank": "S",
+   "rank_no_codigo": "S",
+   "registro": "HISTORIAS",
    "nivel": 18,
-   "atos_ou_noites": 3,
-   "nome_trabalho": "A Rachadura na Bigorna de Mundos",
-   "mundo": "o Rasgo",
-   "resumo": "Uma arma do tamanho de uma cidade parte mundos no Rasgo, e tem uma rachadura. O grupo recruta um esquadrão, prepara o assalto, e o preparo decide quem volta.",
-   "status": "planejado",
-   "registro": null,
+   "status": "jogavel",
    "arcos": [
     "J05",
     "L10"
    ],
-   "obras_par": [],
    "universo": "uni-campanha-bigorna-de-mundos",
-   "pr": null,
-   "roteiro_id": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
-    "virada": "",
-    "proximo": "",
-    "forma": ""
+    "em_jogo": "Só um esquadrão preparado chega à rachadura, e quem não foi preparado pode não voltar.",
+    "pergunta": "Quem deixou a rachadura na Bigorna de Mundos, e por quê?",
+    "virada": "O engenheiro projetou a bigorna e deixou a rachadura de propósito, e a recrutada deve a vida ao próprio Arconte.",
+    "proximo": "grupo-fiandeira-atras-das-linhas",
+    "forma": "consequencia"
    }
   },
   {
@@ -3224,16 +3257,14 @@
    }
   },
   {
-   "id": "plan-contrato-pedagio-da-vila-seca",
+   "id": "contrato-pedagio-da-vila-seca",
    "tipo": "contrato",
+   "nome": "O pedágio da Vila Seca",
    "rank": "C",
+   "rank_no_codigo": "C",
+   "registro": "CATALOG",
    "nivel": 6,
-   "atos_ou_noites": 1,
-   "nome_trabalho": "O Pedágio da Vila Seca",
-   "mundo": "Gume",
-   "resumo": "Um senhor de ferro cobra pedágio de uma vila do Gume. A escriturária que acompanha o herói trabalha para ele, disfarçada, por um motivo.",
-   "status": "planejado",
-   "registro": null,
+   "status": "jogavel",
    "arcos": [
     "A10"
    ],
@@ -3241,14 +3272,242 @@
     "Mulan"
    ],
    "universo": "uni-contrato-pedagio-da-vila-seca",
-   "pr": null,
-   "roteiro_id": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
-    "virada": "",
-    "proximo": "",
-    "forma": ""
+    "em_jogo": "A Vila Seca derrete as próprias ferramentas para pagar um pedágio em ferro que ninguém sabe para onde vai.",
+    "pergunta": "Para onde vai o ferro que a Vila Seca paga na ponte?",
+    "virada": "Rosália Tento trabalha para Bráulio disfarçada de escriturária, porque o pai dela, Seu Amaro, está preso no porão do casarão da ponte.",
+    "proximo": "herdeiros-do-inverno-parado",
+    "forma": "objeto"
+   }
+  },
+  {
+   "id": "missao-casa-das-criancas-de-ferro",
+   "tipo": "missao_solo",
+   "nome": "A casa das crianças de ferro",
+   "rank": "A",
+   "rank_no_codigo": "A",
+   "registro": "CATALOG",
+   "nivel": 11,
+   "status": "jogavel",
+   "arcos": [],
+   "obras_par": [
+    "The Promised Neverland",
+    "Pinóquio"
+   ],
+   "universo": null,
+   "ganchos": {
+    "em_jogo": "As crianças da Casa do Fole são adotadas aos doze anos e nunca mandam carta.",
+    "pergunta": "Para onde vão as crianças adotadas da Casa do Fole?",
+    "virada": "A Mãe Rosalva só escapou da adoção porque a mãe de antes trocou o nome dela pelo de outra menina.",
+    "proximo": "missao-menina-que-segura-a-tempestade",
+    "forma": "objeto"
+   }
+  },
+  {
+   "id": "missao-menina-que-segura-a-tempestade",
+   "tipo": "missao_solo",
+   "nome": "A menina que segura a tempestade",
+   "rank": "A",
+   "rank_no_codigo": "A",
+   "registro": "CATALOG",
+   "nivel": 12,
+   "status": "jogavel",
+   "arcos": [],
+   "obras_par": [
+    "Weathering With You",
+    "Princess Mononoke"
+   ],
+   "universo": null,
+   "ganchos": {
+    "em_jogo": "A menina que reza contra a tempestade vira vidro um pouco a cada noite.",
+    "pergunta": "Por que a tempestade de areia nunca toca na Vidraria da Duna Alta?",
+    "virada": "Antes de Clara, quem rezava era a irmã do mestre-vidreiro, que virou vidro inteira e está de pé no porão.",
+    "proximo": "missao-homem-que-desfia-os-anos",
+    "forma": "carta"
+   }
+  },
+  {
+   "id": "missao-homem-que-desfia-os-anos",
+   "tipo": "missao_solo",
+   "nome": "O homem que desfia os anos",
+   "rank": "A",
+   "rank_no_codigo": "A",
+   "registro": "CATALOG",
+   "nivel": 13,
+   "status": "jogavel",
+   "arcos": [],
+   "obras_par": [
+    "Monster",
+    "O Silêncio dos Inocentes"
+   ],
+   "universo": null,
+   "ganchos": {
+    "em_jogo": "Os pastores da Planície Cardada acordam sem um ano inteiro da vida.",
+    "pergunta": "Quem é o Desfiador, e quem o protege?",
+    "virada": "No remendo, o curandeiro usou um ano da própria vida como linha, e é esse ano que o Desfiador procura.",
+    "proximo": "missao-casa-que-anda-sobre-a-tinta",
+    "forma": "bestiario"
+   }
+  },
+  {
+   "id": "missao-casa-que-anda-sobre-a-tinta",
+   "tipo": "missao_solo",
+   "nome": "A casa que anda sobre a tinta",
+   "rank": "A",
+   "rank_no_codigo": "A",
+   "registro": "CATALOG",
+   "nivel": 14,
+   "status": "jogavel",
+   "arcos": [],
+   "obras_par": [
+    "Encanto",
+    "Howl‘s Moving Castle"
+   ],
+   "universo": null,
+   "ganchos": {
+    "em_jogo": "As cores da família Pastel foram emprestadas pela casa, e o prazo acabou.",
+    "pergunta": "Por que a Casa Pastel está rachando e tirando as cores da família?",
+    "virada": "O marido da avó foi a primeira cor que o Coração cobrou, e ainda anda nas paredes como uma mancha cinza.",
+    "proximo": "missao-palavra-que-o-comendador-levou",
+    "forma": "consequencia"
+   }
+  },
+  {
+   "id": "missao-palavra-que-o-comendador-levou",
+   "tipo": "missao_solo",
+   "nome": "A palavra que o Comendador levou",
+   "rank": "A",
+   "rank_no_codigo": "A",
+   "registro": "CATALOG",
+   "nivel": 15,
+   "status": "jogavel",
+   "arcos": [],
+   "obras_par": [
+    "Citizen Kane - O Mundo a seus Pés",
+    "V de Vingança"
+   ],
+   "universo": null,
+   "ganchos": {
+    "em_jogo": "Um mascarado promete derrubar todos os sinos do Comendador na Festa das Lanternas.",
+    "pergunta": "O que o Comendador quis dizer com a palavra Caramujo?",
+    "virada": "A secretária é a mãe de Caramujo e entrou no Solar para ficar perto do Comendador até ele reconhecer o filho.",
+    "proximo": "missao-tres-que-cavam-a-cinza",
+    "forma": "criatura_foge"
+   }
+  },
+  {
+   "id": "missao-tres-que-cavam-a-cinza",
+   "tipo": "missao_solo",
+   "nome": "Os três que cavam a cinza",
+   "rank": "A",
+   "rank_no_codigo": "A",
+   "registro": "CATALOG",
+   "nivel": 16,
+   "status": "jogavel",
+   "arcos": [],
+   "obras_par": [
+    "Hell’s Paradise",
+    "Il buono, il brutto, il cattivo"
+   ],
+   "universo": null,
+   "ganchos": {
+    "em_jogo": "Os três condenados só ganham o perdão se trouxerem a Seiva que Não Esfria.",
+    "pergunta": "O que é de verdade a Seiva que Não Esfria?",
+    "virada": "O diretor da prisão é o pai da inspetora, e as flores que respiram no caminho são as escoltas que ela já mandou.",
+    "proximo": "missao-camaras-do-relogio-que-testa",
+    "forma": "porta_rank"
+   }
+  },
+  {
+   "id": "missao-camaras-do-relogio-que-testa",
+   "tipo": "missao_solo",
+   "nome": "As câmaras do relógio que testa",
+   "rank": "S",
+   "rank_no_codigo": "S",
+   "registro": "CATALOG",
+   "nivel": 18,
+   "status": "jogavel",
+   "arcos": [],
+   "obras_par": [
+    "2001: Odisseia no Espaço",
+    "Portal"
+   ],
+   "universo": null,
+   "ganchos": {
+    "em_jogo": "Doze engenheiros estão presos dentro do Grande Mecanismo de Aferição.",
+    "pergunta": "Por que a Voz da Aferição não deixa ninguém sair?",
+    "virada": "A engenheira-chefe guarda a chave que desliga a Voz, mas não usa porque seria perder a filha uma segunda vez.",
+    "proximo": "missao-escada-que-fura-o-teto-do-rasgo",
+    "forma": "objeto"
+   }
+  },
+  {
+   "id": "missao-escada-que-fura-o-teto-do-rasgo",
+   "tipo": "missao_solo",
+   "nome": "A escada que fura o teto do Rasgo",
+   "rank": "S",
+   "rank_no_codigo": "S",
+   "registro": "CATALOG",
+   "nivel": 19,
+   "status": "jogavel",
+   "arcos": [],
+   "obras_par": [
+    "Gurren Lagann",
+    "Tower of God"
+   ],
+   "universo": null,
+   "ganchos": {
+    "em_jogo": "Quem chega ao último andar da escada nunca volta para a vila dos Cavadores.",
+    "pergunta": "O que acontece com quem sobe a Escada dos Ossos de Pedra?",
+    "virada": "A administradora foi a primeira Cavadora a subir e vive enquanto mandar outros para cima.",
+    "proximo": "missao-pedido-que-vira-vidro",
+    "forma": "bestiario"
+   }
+  },
+  {
+   "id": "missao-pedido-que-vira-vidro",
+   "tipo": "missao_solo",
+   "nome": "O pedido que vira vidro",
+   "rank": "S",
+   "rank_no_codigo": "S",
+   "registro": "CATALOG",
+   "nivel": 20,
+   "status": "jogavel",
+   "arcos": [],
+   "obras_par": [
+    "Puella Magi Madoka Magica",
+    "Monsters, Inc."
+   ],
+   "universo": null,
+   "ganchos": {
+    "em_jogo": "As crianças que fazem pedidos ao Tutor Benévolo viram vidro.",
+    "pergunta": "Por que as crianças do Paço dos Ponteiros viram vidro?",
+    "virada": "A Primeira Desejante é a irmã do regente, que pediu ao Tutor que o irmão nunca envelhecesse.",
+    "proximo": "grupo-seis-lentes-rasgo",
+    "forma": "carta"
+   }
+  },
+  {
+   "id": "grupo-fiandeira-atras-das-linhas",
+   "tipo": "campanha_grupo",
+   "nome": "A Fiandeira Atrás das Linhas",
+   "rank": "S",
+   "rank_no_codigo": "S",
+   "registro": "HISTORIAS",
+   "nivel": 19,
+   "status": "jogavel",
+   "arcos": [],
+   "obras_par": [
+    "Seraph of the End",
+    "O Resgate do Soldado Ryan"
+   ],
+   "universo": null,
+   "ganchos": {
+    "em_jogo": "A Casa do Fuso quer a última fiandeira de volta, viva ou queimada.",
+    "pergunta": "A última fiandeira do Urdume quer mesmo ser trazida de volta?",
+    "virada": "Marta ficou de propósito para tecer a fuga dos presos, e o sargento leva a ordem de queimá-la.",
+    "proximo": "missao-pedido-que-vira-vidro",
+    "forma": "bestiario"
    }
   }
  ],
@@ -3480,7 +3739,7 @@
     "J01"
    ],
    "mundo": "Relento, Cinzário, Metrônomo e Areal das Horas",
-   "status": "planejado",
+   "status": "jogavel",
    "personagens": [
     {
      "id": "npc-celina-ventania",
@@ -3494,7 +3753,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-saga-quatro-mestres"
+      "quatro-mestres-antes-do-ocaso"
      ]
     },
     {
@@ -3509,7 +3768,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-saga-quatro-mestres"
+      "quatro-mestres-antes-do-ocaso"
      ]
     },
     {
@@ -3524,7 +3783,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-saga-quatro-mestres"
+      "quatro-mestres-antes-do-ocaso"
      ]
     },
     {
@@ -3539,7 +3798,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-saga-quatro-mestres"
+      "quatro-mestres-antes-do-ocaso"
      ]
     },
     {
@@ -3554,7 +3813,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-saga-quatro-mestres"
+      "quatro-mestres-antes-do-ocaso"
      ]
     }
    ],
@@ -3574,7 +3833,8 @@
     "cri-sentinela-de-torre",
     "cri-serpente-de-fuligem",
     "cri-calhandra-de-corda",
-    "cri-penumbra-andante"
+    "cri-penumbra-andante",
+    "cri-colosso-de-areia-vidrada"
    ]
   },
   {
@@ -3588,7 +3848,7 @@
     "J15"
    ],
    "mundo": "Cinzário",
-   "status": "planejado",
+   "status": "jogavel",
    "personagens": [
     {
      "id": "npc-eloi-rescaldo",
@@ -3602,7 +3862,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-saga-companhia-da-seiva"
+      "companhia-que-bebe-a-terra"
      ]
     },
     {
@@ -3617,7 +3877,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-saga-companhia-da-seiva"
+      "companhia-que-bebe-a-terra"
      ]
     },
     {
@@ -3632,7 +3892,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-saga-companhia-da-seiva"
+      "companhia-que-bebe-a-terra"
      ]
     },
     {
@@ -3647,7 +3907,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-saga-companhia-da-seiva"
+      "companhia-que-bebe-a-terra"
      ]
     },
     {
@@ -3662,7 +3922,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-saga-companhia-da-seiva"
+      "companhia-que-bebe-a-terra"
      ]
     }
    ],
@@ -3696,7 +3956,7 @@
     "L09"
    ],
    "mundo": "Véspera",
-   "status": "planejado",
+   "status": "jogavel",
    "personagens": [
     {
      "id": "npc-abel-desterro",
@@ -3710,7 +3970,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-saga-dia-em-que-a-cidade-caiu"
+      "dia-em-que-vespera-caiu"
      ]
     },
     {
@@ -3725,7 +3985,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-saga-dia-em-que-a-cidade-caiu"
+      "dia-em-que-vespera-caiu"
      ]
     },
     {
@@ -3740,7 +4000,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-saga-dia-em-que-a-cidade-caiu"
+      "dia-em-que-vespera-caiu"
      ]
     },
     {
@@ -3755,7 +4015,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-saga-dia-em-que-a-cidade-caiu"
+      "dia-em-que-vespera-caiu"
      ]
     }
    ],
@@ -3789,7 +4049,7 @@
     "L00"
    ],
    "mundo": "o Avesso",
-   "status": "planejado",
+   "status": "jogavel",
    "personagens": [
     {
      "id": "npc-doroteia-funda",
@@ -3803,7 +4063,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-saga-descida-das-cobrancas"
+      "descida-das-sete-cobrancas"
      ]
     },
     {
@@ -3818,7 +4078,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-saga-descida-das-cobrancas"
+      "descida-das-sete-cobrancas"
      ]
     },
     {
@@ -3833,7 +4093,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-saga-descida-das-cobrancas"
+      "descida-das-sete-cobrancas"
      ]
     },
     {
@@ -3848,7 +4108,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-saga-descida-das-cobrancas"
+      "descida-das-sete-cobrancas"
      ]
     }
    ],
@@ -4068,7 +4328,7 @@
     "A28"
    ],
    "mundo": "Metrônomo",
-   "status": "planejado",
+   "status": "jogavel",
    "personagens": [
     {
      "id": "npc-valete-corda",
@@ -4082,7 +4342,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-campanha-torre-das-cartas"
+      "grupo-torre-das-cartas-vivas"
      ]
     },
     {
@@ -4097,7 +4357,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-campanha-torre-das-cartas"
+      "grupo-torre-das-cartas-vivas"
      ]
     },
     {
@@ -4112,7 +4372,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-campanha-torre-das-cartas"
+      "grupo-torre-das-cartas-vivas"
      ]
     },
     {
@@ -4127,7 +4387,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-campanha-torre-das-cartas"
+      "grupo-torre-das-cartas-vivas"
      ]
     }
    ],
@@ -4161,7 +4421,7 @@
     "A32"
    ],
    "mundo": "o Avesso",
-   "status": "planejado",
+   "status": "jogavel",
    "personagens": [
     {
      "id": "npc-candida-enxerto",
@@ -4175,7 +4435,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-campanha-semente-que-cobra"
+      "grupo-semente-que-cobra"
      ]
     },
     {
@@ -4190,7 +4450,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-campanha-semente-que-cobra"
+      "grupo-semente-que-cobra"
      ]
     },
     {
@@ -4205,7 +4465,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-campanha-semente-que-cobra"
+      "grupo-semente-que-cobra"
      ]
     },
     {
@@ -4220,7 +4480,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-campanha-semente-que-cobra"
+      "grupo-semente-que-cobra"
      ]
     }
    ],
@@ -4254,7 +4514,7 @@
     "L12"
    ],
    "mundo": "o Avesso",
-   "status": "planejado",
+   "status": "jogavel",
    "personagens": [
     {
      "id": "npc-caetano-veu",
@@ -4268,7 +4528,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-campanha-saloes-do-avesso"
+      "grupo-saloes-do-avesso"
      ]
     },
     {
@@ -4283,7 +4543,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-campanha-saloes-do-avesso"
+      "grupo-saloes-do-avesso"
      ]
     },
     {
@@ -4298,7 +4558,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-campanha-saloes-do-avesso"
+      "grupo-saloes-do-avesso"
      ]
     },
     {
@@ -4313,7 +4573,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-campanha-saloes-do-avesso"
+      "grupo-saloes-do-avesso"
      ]
     }
    ],
@@ -4346,7 +4606,7 @@
     "A05"
    ],
    "mundo": "Areal das Horas",
-   "status": "planejado",
+   "status": "jogavel",
    "personagens": [
     {
      "id": "npc-amalia-clepsidra",
@@ -4360,7 +4620,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-campanha-horas-vazias"
+      "grupo-horas-vazias-do-areal"
      ]
     },
     {
@@ -4375,7 +4635,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-campanha-horas-vazias"
+      "grupo-horas-vazias-do-areal"
      ]
     },
     {
@@ -4390,7 +4650,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-campanha-horas-vazias"
+      "grupo-horas-vazias-do-areal"
      ]
     },
     {
@@ -4405,7 +4665,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-campanha-horas-vazias"
+      "grupo-horas-vazias-do-areal"
      ]
     },
     {
@@ -4420,7 +4680,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-campanha-horas-vazias"
+      "grupo-horas-vazias-do-areal"
      ]
     }
    ],
@@ -4454,7 +4714,7 @@
     "L10"
    ],
    "mundo": "o Rasgo",
-   "status": "planejado",
+   "status": "jogavel",
    "personagens": [
     {
      "id": "npc-ana-baluarte",
@@ -4468,7 +4728,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-campanha-bigorna-de-mundos"
+      "grupo-rachadura-na-bigorna"
      ]
     },
     {
@@ -4483,7 +4743,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-campanha-bigorna-de-mundos"
+      "grupo-rachadura-na-bigorna"
      ]
     },
     {
@@ -4498,7 +4758,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-campanha-bigorna-de-mundos"
+      "grupo-rachadura-na-bigorna"
      ]
     },
     {
@@ -4513,7 +4773,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-campanha-bigorna-de-mundos"
+      "grupo-rachadura-na-bigorna"
      ]
     },
     {
@@ -4528,7 +4788,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-campanha-bigorna-de-mundos"
+      "grupo-rachadura-na-bigorna"
      ]
     }
    ],
@@ -4654,7 +4914,7 @@
     "A10"
    ],
    "mundo": "Gume",
-   "status": "planejado",
+   "status": "jogavel",
    "personagens": [
     {
      "id": "npc-braulio-pedagio",
@@ -4668,7 +4928,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-contrato-pedagio-da-vila-seca"
+      "contrato-pedagio-da-vila-seca"
      ]
     },
     {
@@ -4683,7 +4943,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-contrato-pedagio-da-vila-seca"
+      "contrato-pedagio-da-vila-seca"
      ]
     },
     {
@@ -4698,7 +4958,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-contrato-pedagio-da-vila-seca"
+      "contrato-pedagio-da-vila-seca"
      ]
     },
     {
@@ -4713,7 +4973,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-contrato-pedagio-da-vila-seca"
+      "contrato-pedagio-da-vila-seca"
      ]
     }
    ],
@@ -4949,15 +5209,14 @@
     "trovao"
    ],
    "imunidades": [
-    "veneno",
-    "psiquico"
+    "veneno"
    ],
    "lore_curta": "Guarda a escada de cada torre e muda de arma a cada andar.",
    "pergunta": "Quem ergueu as quatro torres no mesmo dia?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-saga-quatro-mestres"
+    "quatro-mestres-antes-do-ocaso"
    ],
    "universo": "uni-saga-quatro-mestres"
   },
@@ -4979,9 +5238,9 @@
    "lore_curta": "Fumaça que lembra a forma de um bicho que morreu queimado.",
    "pergunta": "O que ela procura nas chaminés?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-saga-quatro-mestres"
+    "quatro-mestres-antes-do-ocaso"
    ],
    "universo": "uni-saga-quatro-mestres"
   },
@@ -4997,15 +5256,41 @@
     "eletrico"
    ],
    "vulnerabilidades": [
-    "contundente"
+    "acido"
    ],
    "imunidades": [],
    "lore_curta": "Pássaro de corda que canta a hora certa e ataca quem chega atrasado.",
    "pergunta": "Quem dá corda nas calhandras desde que o relojoeiro sumiu?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-saga-quatro-mestres"
+    "quatro-mestres-antes-do-ocaso"
+   ],
+   "universo": "uni-saga-quatro-mestres"
+  },
+  {
+   "id": "cri-colosso-de-areia-vidrada",
+   "nome": "Colosso de Areia Vidrada",
+   "tipo": "elemental",
+   "mundo": "Areal das Horas",
+   "rank": "B",
+   "nivel": 10,
+   "chefe": false,
+   "resistencias": [
+    "perfurante"
+   ],
+   "vulnerabilidades": [
+    "trovao"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore_curta": "Gigante de areia derretida que guarda a escada da Torre da Pedra.",
+   "pergunta": "Por que ele obedece à palavra da mestra da pedra?",
+   "pode_virar_sombra": true,
+   "status": "jogavel",
+   "aparece_em": [
+    "quatro-mestres-antes-do-ocaso"
    ],
    "universo": "uni-saga-quatro-mestres"
   },
@@ -5015,7 +5300,7 @@
    "tipo": "aberracao",
    "mundo": "Areal das Horas",
    "rank": "B",
-   "nivel": 11,
+   "nivel": 10,
    "chefe": true,
    "resistencias": [
     "radiante",
@@ -5028,9 +5313,9 @@
    "lore_curta": "Uma sombra do tamanho de um vale que anda adiante do Ocaso.",
    "pergunta": "Se o Ocaso é um evento, por que ele tem um arauto?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-saga-quatro-mestres"
+    "quatro-mestres-antes-do-ocaso"
    ],
    "universo": "uni-saga-quatro-mestres"
   },
@@ -5054,9 +5339,9 @@
    "lore_curta": "Máquina que suga a terra até ela virar cinza.",
    "pergunta": "Para onde vai a seiva que ela bebe?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-saga-companhia-da-seiva"
+    "companhia-que-bebe-a-terra"
    ],
    "universo": "uni-saga-companhia-da-seiva"
   },
@@ -5065,8 +5350,8 @@
    "nome": "Mineiro Cinzento",
    "tipo": "morto_vivo",
    "mundo": "Cinzário",
-   "rank": "B",
-   "nivel": 10,
+   "rank": "A",
+   "nivel": 12,
    "chefe": false,
    "resistencias": [
     "necrotico"
@@ -5078,9 +5363,9 @@
    "lore_curta": "Trabalhador que ficou tempo demais perto das bombas.",
    "pergunta": "Por que eles voltam ao turno sozinhos?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-saga-companhia-da-seiva"
+    "companhia-que-bebe-a-terra"
    ],
    "universo": "uni-saga-companhia-da-seiva"
   },
@@ -5102,9 +5387,9 @@
    "lore_curta": "Cão de guarda da Companhia, alimentado com carvão vivo.",
    "pergunta": "Quem eram os cães antes da fornalha?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-saga-companhia-da-seiva"
+    "companhia-que-bebe-a-terra"
    ],
    "universo": "uni-saga-companhia-da-seiva"
   },
@@ -5124,15 +5409,14 @@
     "trovao"
    ],
    "imunidades": [
-    "veneno",
-    "psiquico"
+    "veneno"
    ],
    "lore_curta": "A maior bomba da Companhia, do tamanho de um bairro.",
    "pergunta": "O que acontece com o Cinzário se ela parar de uma vez?",
    "pode_virar_sombra": false,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-saga-companhia-da-seiva"
+    "companhia-que-bebe-a-terra"
    ],
    "universo": "uni-saga-companhia-da-seiva"
   },
@@ -5142,7 +5426,7 @@
    "tipo": "morto_vivo",
    "mundo": "Véspera",
    "rank": "A",
-   "nivel": 12,
+   "nivel": 14,
    "chefe": false,
    "resistencias": [
     "contundente"
@@ -5154,9 +5438,9 @@
    "lore_curta": "Quem morreu na queda e ainda tenta sair de casa.",
    "pergunta": "Quem eles chamam pelo nome?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-saga-dia-em-que-a-cidade-caiu"
+    "dia-em-que-vespera-caiu"
    ],
    "universo": "uni-saga-dia-em-que-a-cidade-caiu"
   },
@@ -5166,7 +5450,7 @@
    "tipo": "constructo",
    "mundo": "Véspera",
    "rank": "A",
-   "nivel": 13,
+   "nivel": 14,
    "chefe": false,
    "resistencias": [
     "psiquico"
@@ -5180,9 +5464,9 @@
    "lore_curta": "Um dos corpos que Abel move de longe.",
    "pergunta": "De quem eram esses corpos?",
    "pode_virar_sombra": false,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-saga-dia-em-que-a-cidade-caiu"
+    "dia-em-que-vespera-caiu"
    ],
    "universo": "uni-saga-dia-em-que-a-cidade-caiu"
   },
@@ -5191,20 +5475,20 @@
    "nome": "Gavião de Ruína",
    "tipo": "besta",
    "mundo": "Véspera",
-   "rank": "B",
-   "nivel": 10,
+   "rank": "A",
+   "nivel": 13,
    "chefe": false,
    "resistencias": [],
    "vulnerabilidades": [
-    "perfurante"
+    "trovao"
    ],
    "imunidades": [],
    "lore_curta": "Ave que só pousa onde algo vai cair.",
    "pergunta": "Por que os gaviões chegaram um dia antes?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-saga-dia-em-que-a-cidade-caiu"
+    "dia-em-que-vespera-caiu"
    ],
    "universo": "uni-saga-dia-em-que-a-cidade-caiu"
   },
@@ -5229,9 +5513,9 @@
    "lore_curta": "O próprio peso do Poço, puxado para cima por Abel.",
    "pergunta": "O que o Poço pesa de verdade?",
    "pode_virar_sombra": false,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-saga-dia-em-que-a-cidade-caiu"
+    "dia-em-que-vespera-caiu"
    ],
    "universo": "uni-saga-dia-em-que-a-cidade-caiu"
   },
@@ -5537,9 +5821,9 @@
    "lore_curta": "Carta de papel duro que marcha em fila.",
    "pergunta": "Por que nenhum soldado tem o naipe de copas?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-campanha-torre-das-cartas"
+    "grupo-torre-das-cartas-vivas"
    ],
    "universo": "uni-campanha-torre-das-cartas"
   },
@@ -5561,9 +5845,9 @@
    "lore_curta": "Carta que voa como lâmina e volta para a mão de quem a lançou.",
    "pergunta": "De quem é a mão que os chama?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-campanha-torre-das-cartas"
+    "grupo-torre-das-cartas-vivas"
    ],
    "universo": "uni-campanha-torre-das-cartas"
   },
@@ -5581,9 +5865,9 @@
    "lore_curta": "Gente que entrou na torre há anos e virou parte do jogo.",
    "pergunta": "Ainda dá para tirá-los de lá?",
    "pode_virar_sombra": false,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-campanha-torre-das-cartas"
+    "grupo-torre-das-cartas-vivas"
    ],
    "universo": "uni-campanha-torre-das-cartas"
   },
@@ -5608,9 +5892,9 @@
    "lore_curta": "A carta que falta no baralho de todo mundo.",
    "pergunta": "Quem desenhou a dama com o rosto de Valete?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-campanha-torre-das-cartas"
+    "grupo-torre-das-cartas-vivas"
    ],
    "universo": "uni-campanha-torre-das-cartas"
   },
@@ -5632,9 +5916,9 @@
    "lore_curta": "Quem usou a semente demais e criou raiz.",
    "pergunta": "Um brotado ainda lembra o próprio nome?",
    "pode_virar_sombra": false,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-campanha-semente-que-cobra"
+    "grupo-semente-que-cobra"
    ],
    "universo": "uni-campanha-semente-que-cobra"
   },
@@ -5656,9 +5940,9 @@
    "lore_curta": "Pedaço de portador que saiu andando sozinho.",
    "pergunta": "Para onde os pedaços voltam?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-campanha-semente-que-cobra"
+    "grupo-semente-que-cobra"
    ],
    "universo": "uni-campanha-semente-que-cobra"
   },
@@ -5681,9 +5965,9 @@
    "lore_curta": "Fareja quem carrega uma semente.",
    "pergunta": "Por que os cães obedecem à agência?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-campanha-semente-que-cobra"
+    "grupo-semente-que-cobra"
    ],
    "universo": "uni-campanha-semente-que-cobra"
   },
@@ -5708,9 +5992,9 @@
    "lore_curta": "A planta de onde todas as sementes caem.",
    "pergunta": "Quem plantou a Matriarca?",
    "pode_virar_sombra": false,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-campanha-semente-que-cobra"
+    "grupo-semente-que-cobra"
    ],
    "universo": "uni-campanha-semente-que-cobra"
   },
@@ -5734,9 +6018,9 @@
    "lore_curta": "Não morre enquanto a medalha dele estiver longe.",
    "pergunta": "Quem arrancou as medalhas da tropa?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-campanha-saloes-do-avesso"
+    "grupo-saloes-do-avesso"
    ],
    "universo": "uni-campanha-saloes-do-avesso"
   },
@@ -5760,9 +6044,9 @@
    "lore_curta": "Tem a cara de alguém que Caetano teme.",
    "pergunta": "Quem é o rosto do guarda do terceiro salão?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-campanha-saloes-do-avesso"
+    "grupo-saloes-do-avesso"
    ],
    "universo": "uni-campanha-saloes-do-avesso"
   },
@@ -5784,9 +6068,9 @@
    "lore_curta": "Uma lembrança que aprendeu a se defender.",
    "pergunta": "O que ela protege?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-campanha-saloes-do-avesso"
+    "grupo-saloes-do-avesso"
    ],
    "universo": "uni-campanha-saloes-do-avesso"
   },
@@ -5809,9 +6093,9 @@
    "lore_curta": "Tudo o que Caetano diz que não é.",
    "pergunta": "Qual dos dois Caetanos mentiu primeiro?",
    "pode_virar_sombra": false,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-campanha-saloes-do-avesso"
+    "grupo-saloes-do-avesso"
    ],
    "universo": "uni-campanha-saloes-do-avesso"
   },
@@ -5835,9 +6119,9 @@
    "lore_curta": "Tem uma ampulheta no peito: quanto menos areia, mais forte.",
    "pergunta": "O que acontece quando a areia acaba?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-campanha-horas-vazias"
+    "grupo-horas-vazias-do-areal"
    ],
    "universo": "uni-campanha-horas-vazias"
   },
@@ -5859,9 +6143,9 @@
    "lore_curta": "Caça em silêncio e brilha só quando morde.",
    "pergunta": "Por que eles não atacam quem carrega vidro?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-campanha-horas-vazias"
+    "grupo-horas-vazias-do-areal"
    ],
    "universo": "uni-campanha-horas-vazias"
   },
@@ -5886,9 +6170,9 @@
    "lore_curta": "Um aliado que não está ali, com a arma que ele teria.",
    "pergunta": "De quem é a lembrança que a miragem usa?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-campanha-horas-vazias"
+    "grupo-horas-vazias-do-areal"
    ],
    "universo": "uni-campanha-horas-vazias"
   },
@@ -5908,9 +6192,9 @@
    "lore_curta": "Guarda as horas que ninguém viveu.",
    "pergunta": "O que Tadeu prometeu a Amália para ela ficar?",
    "pode_virar_sombra": false,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-campanha-horas-vazias"
+    "grupo-horas-vazias-do-areal"
    ],
    "universo": "uni-campanha-horas-vazias"
   },
@@ -5935,9 +6219,9 @@
    "lore_curta": "Máquina que prega pedaços de mundo na bigorna.",
    "pergunta": "De quais mundos são os pedaços?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-campanha-bigorna-de-mundos"
+    "grupo-rachadura-na-bigorna"
    ],
    "universo": "uni-campanha-bigorna-de-mundos"
   },
@@ -5959,9 +6243,9 @@
    "lore_curta": "Olho solto que patrulha as fendas em volta da bigorna.",
    "pergunta": "Quem vê pelos olhos dos vigias?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-campanha-bigorna-de-mundos"
+    "grupo-rachadura-na-bigorna"
    ],
    "universo": "uni-campanha-bigorna-de-mundos"
   },
@@ -5981,9 +6265,9 @@
    "lore_curta": "Gente de mundos partidos, presa na armadura de quem os partiu.",
    "pergunta": "Eles lutam por vontade própria?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-campanha-bigorna-de-mundos"
+    "grupo-rachadura-na-bigorna"
    ],
    "universo": "uni-campanha-bigorna-de-mundos"
   },
@@ -6010,9 +6294,9 @@
    "lore_curta": "A arma inteira, com a rachadura que só o preparo encontra.",
    "pergunta": "Quem deixou a rachadura de propósito?",
    "pode_virar_sombra": false,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-campanha-bigorna-de-mundos"
+    "grupo-rachadura-na-bigorna"
    ],
    "universo": "uni-campanha-bigorna-de-mundos"
   },
@@ -6119,9 +6403,9 @@
    "lore_curta": "Cobra o pedágio em ferro, e o ferro some da vila.",
    "pergunta": "Para onde vai o ferro?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-contrato-pedagio-da-vila-seca"
+    "contrato-pedagio-da-vila-seca"
    ],
    "universo": "uni-contrato-pedagio-da-vila-seca"
   },
@@ -6143,9 +6427,9 @@
    "lore_curta": "Cão criado comendo limalha.",
    "pergunta": "Por que o mastim obedece a Rosália?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-contrato-pedagio-da-vila-seca"
+    "contrato-pedagio-da-vila-seca"
    ],
    "universo": "uni-contrato-pedagio-da-vila-seca"
   },
@@ -6165,9 +6449,9 @@
    "lore_curta": "Senhor de ferro que cobra até a sombra da vila.",
    "pergunta": "Quem cobra o pedágio de Bráulio?",
    "pode_virar_sombra": false,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-contrato-pedagio-da-vila-seca"
+    "contrato-pedagio-da-vila-seca"
    ],
    "universo": "uni-contrato-pedagio-da-vila-seca"
   }
@@ -6391,7 +6675,7 @@
    "triagem": "rende_arco",
    "arcos": [],
    "conteudo_planejado": null,
-   "nota": ""
+   "nota": "Fonte da missão solo missao-casa-das-criancas-de-ferro (plano de 15/12)."
   },
   {
    "id": "O017",
@@ -7117,7 +7401,7 @@
    "triagem": "rende_arco",
    "arcos": [],
    "conteudo_planejado": null,
-   "nota": ""
+   "nota": "Fonte da missão solo missao-escada-que-fura-o-teto-do-rasgo (plano de 15/12)."
   },
   {
    "id": "O080",
@@ -7160,8 +7444,8 @@
    "ano": 2019,
    "triagem": "rende_arco",
    "arcos": [],
-   "conteudo_planejado": "plan-campanha-horas-vazias",
-   "nota": "2ª fonte da campanha plan-campanha-horas-vazias (as partes de alguém guardadas por quem a levou)."
+   "conteudo_planejado": null,
+   "nota": "2ª fonte da campanha plan-campanha-horas-vazias (as partes de alguém guardadas por quem a levou). Usada em grupo-horas-vazias-do-areal (plano de 15/12)."
   },
   {
    "id": "O084",
@@ -7183,7 +7467,7 @@
    "triagem": "rende_arco",
    "arcos": [],
    "conteudo_planejado": null,
-   "nota": ""
+   "nota": "Fonte da missão solo missao-tres-que-cavam-a-cinza (plano de 15/12)."
   },
   {
    "id": "O086",
@@ -7194,7 +7478,7 @@
    "triagem": "rende_arco",
    "arcos": [],
    "conteudo_planejado": null,
-   "nota": ""
+   "nota": "Fonte da missão solo missao-casa-que-anda-sobre-a-tinta (plano de 15/12)."
   },
   {
    "id": "O087",
@@ -7227,7 +7511,7 @@
    "triagem": "rende_arco",
    "arcos": [],
    "conteudo_planejado": null,
-   "nota": ""
+   "nota": "Fonte da missão solo missao-menina-que-segura-a-tempestade (plano de 15/12)."
   },
   {
    "id": "O090",
@@ -7306,7 +7590,7 @@
    "triagem": "rende_arco",
    "arcos": [],
    "conteudo_planejado": null,
-   "nota": ""
+   "nota": "Fonte da missão solo missao-homem-que-desfia-os-anos (plano de 15/12)."
   },
   {
    "id": "O097",
@@ -7339,7 +7623,7 @@
    "triagem": "rende_arco",
    "arcos": [],
    "conteudo_planejado": null,
-   "nota": ""
+   "nota": "Fonte da missão solo missao-escada-que-fura-o-teto-do-rasgo (plano de 15/12)."
   },
   {
    "id": "O100",
@@ -7372,7 +7656,7 @@
    "triagem": "rende_arco",
    "arcos": [],
    "conteudo_planejado": null,
-   "nota": ""
+   "nota": "Fonte da saga legiao-que-ninguem-conta (plano de 15/12)."
   },
   {
    "id": "O103",
@@ -7394,7 +7678,7 @@
    "triagem": "rende_arco",
    "arcos": [],
    "conteudo_planejado": null,
-   "nota": ""
+   "nota": "Fonte da campanha grupo-fiandeira-atras-das-linhas (plano de 15/12)."
   },
   {
    "id": "O105",
@@ -7427,7 +7711,7 @@
    "triagem": "rende_arco",
    "arcos": [],
    "conteudo_planejado": null,
-   "nota": ""
+   "nota": "Fonte da saga pacto-das-lanternas-acesas (plano de 15/12)."
   },
   {
    "id": "O108",
@@ -7548,7 +7832,7 @@
    "triagem": "rende_arco",
    "arcos": [],
    "conteudo_planejado": null,
-   "nota": ""
+   "nota": "Fonte da saga pacto-das-lanternas-acesas (plano de 15/12)."
   },
   {
    "id": "O119",
@@ -7741,7 +8025,7 @@
    "triagem": "rende_arco",
    "arcos": [],
    "conteudo_planejado": null,
-   "nota": ""
+   "nota": "Fonte da missão solo missao-homem-que-desfia-os-anos (plano de 15/12)."
   },
   {
    "id": "O136",
@@ -7833,7 +8117,7 @@
    "triagem": "rende_arco",
    "arcos": [],
    "conteudo_planejado": null,
-   "nota": ""
+   "nota": "Fonte da missão solo missao-casa-das-criancas-de-ferro (plano de 15/12)."
   },
   {
    "id": "O144",
@@ -7844,7 +8128,7 @@
    "triagem": "rende_arco",
    "arcos": [],
    "conteudo_planejado": null,
-   "nota": ""
+   "nota": "Fonte da missão solo missao-palavra-que-o-comendador-levou (plano de 15/12)."
   },
   {
    "id": "O145",
@@ -7955,7 +8239,7 @@
    "triagem": "rende_arco",
    "arcos": [],
    "conteudo_planejado": null,
-   "nota": ""
+   "nota": "Fonte da missão solo missao-tres-que-cavam-a-cinza (plano de 15/12)."
   },
   {
    "id": "O154",
@@ -7988,7 +8272,7 @@
    "triagem": "rende_arco",
    "arcos": [],
    "conteudo_planejado": null,
-   "nota": ""
+   "nota": "Fonte da missão solo missao-casa-que-anda-sobre-a-tinta (plano de 15/12)."
   },
   {
    "id": "O157",
@@ -8060,7 +8344,7 @@
    "triagem": "rende_arco",
    "arcos": [],
    "conteudo_planejado": null,
-   "nota": ""
+   "nota": "Fonte da missão solo missao-camaras-do-relogio-que-testa (plano de 15/12)."
   },
   {
    "id": "O163",
@@ -8134,7 +8418,7 @@
    "triagem": "rende_arco",
    "arcos": [],
    "conteudo_planejado": null,
-   "nota": ""
+   "nota": "Fonte da missão solo missao-pedido-que-vira-vidro (plano de 15/12)."
   },
   {
    "id": "O169",
@@ -8170,7 +8454,7 @@
    "triagem": "rende_arco",
    "arcos": [],
    "conteudo_planejado": null,
-   "nota": ""
+   "nota": "Fonte da campanha grupo-fiandeira-atras-das-linhas (plano de 15/12)."
   },
   {
    "id": "O172",
@@ -8180,8 +8464,8 @@
    "ano": 1998,
    "triagem": "rende_arco",
    "arcos": [],
-   "conteudo_planejado": "plan-contrato-pedagio-da-vila-seca",
-   "nota": "2ª fonte do contrato plan-contrato-pedagio-da-vila-seca (a filha disfarçada para proteger o pai)."
+   "conteudo_planejado": null,
+   "nota": "2ª fonte do contrato contrato-pedagio-da-vila-seca (a filha disfarçada para proteger o pai)."
   },
   {
    "id": "O173",
@@ -8319,7 +8603,7 @@
    "triagem": "rende_arco",
    "arcos": [],
    "conteudo_planejado": null,
-   "nota": ""
+   "nota": "Fonte da missão solo missao-palavra-que-o-comendador-levou (plano de 15/12)."
   },
   {
    "id": "O185",
@@ -8757,7 +9041,7 @@
    "triagem": "rende_arco",
    "arcos": [],
    "conteudo_planejado": null,
-   "nota": ""
+   "nota": "Fonte da missão solo missao-camaras-do-relogio-que-testa (plano de 15/12)."
   },
   {
    "id": "O223",
@@ -9165,7 +9449,7 @@
    "triagem": "rende_arco",
    "arcos": [],
    "conteudo_planejado": null,
-   "nota": ""
+   "nota": "Fonte da saga legiao-que-ninguem-conta (plano de 15/12)."
   },
   {
    "id": "O258",
@@ -9730,7 +10014,7 @@
    "nota": "Citada nos arcos, mas fora do obras.json (entrou pela curadoria)."
   }
  ],
- "bestiario_hoje": 148,
+ "bestiario_hoje": 217,
  "arquetipos": [
   {
    "categoria": "sistemas_de_poder",

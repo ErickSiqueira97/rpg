@@ -77,8 +77,8 @@ class CacheDosEstaticos:
     - /static/vendor/: bibliotecas com a versão no nome do arquivo; nunca mudam.
     - qualquer arquivo pedido com ?v= (CSS, JS e imagens do index.html, do mapa e da arte de IA):
       a versão sobe a cada mudança, então a URL nunca muda de conteúdo → cache de um ano.
-    - imagens de /static/img/ e /static/art/ sem ?v=: um dia de cache e mais uma semana servindo
-      a cópia guardada enquanto confere em segundo plano (arte quase nunca muda).
+    - imagens de /static/img/ e /static/art/ e as fontes de /static/fontes/ sem ?v=: um dia de cache e mais
+      uma semana servindo a cópia guardada enquanto confere em segundo plano (quase nunca mudam).
     - resto de /static: confere a versão a cada carga (ETag → 304 barato). Assim os módulos
       importados pela mesa (sem ?v=) nunca ficam presos numa versão antiga depois de um deploy.
     """
@@ -95,7 +95,7 @@ class CacheDosEstaticos:
         versionado = any(parte.startswith("v=") and len(parte) > 2 for parte in consulta.split("&"))
         if path.startswith("/static/vendor/") or versionado:
             valor = CACHE_LONGO
-        elif path.startswith(("/static/img/", "/static/art/")):
+        elif path.startswith(("/static/img/", "/static/art/", "/static/fontes/")):
             valor = CACHE_IMAGEM
         else:
             valor = "no-cache"
@@ -353,7 +353,7 @@ def create_app(
         # "/admin/" serve a mesma página, sem redirect: o redirect automático do Starlette monta a
         # URL com o esquema que o uvicorn vê (http atrás do proxy com TLS) e quebrava em produção.
         # A página é só uma casca neutra, sem dados nem menção a admin: o login fica no navegador
-        # (token no localStorage), então quem confere o papel é /api/admin/*, que dá 401/403.
+        # (sessão no cookie HttpOnly), então quem confere o papel é /api/admin/*, que dá 401/403.
         return _pagina("admin.html", {"Cache-Control": "no-store", "X-Robots-Tag": "noindex"}, settings.minificar_estaticos)
 
     @app.get("/favicon.ico", include_in_schema=False)

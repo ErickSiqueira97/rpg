@@ -6,6 +6,12 @@ O CSP começa em modo Report-Only: o navegador não bloqueia nada, só manda um 
 
 Fora de 'self' entram só o que o jogo usa hoje: as fontes do Google e o Mercado Pago (SDK, API e o
 iframe do cartão).
+
+Estilo embutido é liberado (``'unsafe-inline'`` só em ``style-src``) porque o formulário do cartão do
+Mercado Pago monta o próprio CSS na página, com elementos ``<style>``; sem isso, com o bloqueio ligado,
+o formulário aparecia sem estilo (iframes soltos, campo branco, bandeiras fora do lugar). Script
+continua sem nada embutido, que é o que protege a sessão. O jogo em si segue sem atributo ``style``
+no markup (``tests/test_csp_estilo.py``).
 """
 
 from __future__ import annotations
@@ -15,8 +21,8 @@ MERCADO_PAGO = "https://*.mercadopago.com https://*.mercadolibre.com https://*.m
 CSP = "; ".join([
     "default-src 'self'",
     f"script-src 'self' {MERCADO_PAGO}",
-    "style-src 'self' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com data:",
+    f"style-src 'self' 'unsafe-inline' {MERCADO_PAGO}",
+    f"font-src 'self' data: {MERCADO_PAGO}",
     f"img-src 'self' data: blob: {MERCADO_PAGO}",
     f"connect-src 'self' {MERCADO_PAGO}",
     f"frame-src {MERCADO_PAGO}",

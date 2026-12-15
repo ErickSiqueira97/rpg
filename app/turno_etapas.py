@@ -1,0 +1,422 @@
+"""Etapas do turno solo depois da narração (Plano de melhoria de 15/12, item 3).
+
+O `Narrator._turno` era uma função só, de complexidade 93. As partes que não falam com a IA nem mandam eventos
+para a tela vivem aqui, uma por etapa, cada uma com a mesma ordem e as mesmas regras de antes:
+montar o mundo depois do patch do narrador, registrar a derrota, pagar o guardião e pagar a conclusão.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, replace
+
+from app.engine.sheet import grant_xp, recompute_pe
+from app.plans import day_key
+from app.sagas import nomes_do_elenco, registrar_conclusao
+from app.engine.npcs import mundo_publico, ocultar, ocultar_no_patch, termos_secretos, vazamentos
+from app.engine.resolve import acao_repetida, contradicts
+from app.narrador_unico import acao_sem_risco
+from app.story import (
+    apply_engine_updates,
+    apply_patch,
+    moralizes,
+    repete_abertura,
+    separar_nomes_colados,
+    strip_moralizing,
+    use_character_name,
+    validate_narrator_patch,
+)
+from app import memory as memoria
+from app.wallet import pagar_recompensa
+
+
+def anotar_evento(world: dict, linha: str, tipo: str = "recompensa") -> None:
+    """Uma linha no registro de eventos do mundo (os 40 mais recentes)."""
+    world["eventos"] = [*(world.get("eventos") or []), {"estado": "registrado", "tipo": tipo,
+                                                         "titulo": linha, "descricao": linha}][-40:]
+
+
+# --------------------------------------------------------------------------- antes do árbitro
+def motivo_para_pular(mundo_antes: dict, texto_acao: str, *, abertura: bool, encerrar: bool) -> tuple[str, bool]:
+    """Por que o turno não chama o árbitro ("" = chama). Devolve (motivo, se a narração é curta)."""
+    caido = int(mundo_antes.get("vida") or 0) <= 0 and not mundo_antes.get("morto")
+    if encerrar:
+        return "encerrar", False  # botão "Encerrar a missão agora": nada a rolar
+    if abertura:
+        return "abertura", False
+    if acao_repetida(mundo_antes, texto_acao):
+        return "repetida", False
+    if caido:
+        return "caido", False
+    if acao_sem_risco(mundo_antes, texto_acao):
+        return "sem_risco", True
+    return "", False
+
+
+def cena_repetida(parsed):
+    """Ação repetida: resposta curta, sem IA, sem mudar o mundo."""
+    curta = "Insistir do mesmo jeito não muda nada. Escolha outro caminho ou escreva o seu."
+    return replace(parsed, narrative=curta, beat="Insistiu na mesma ação, sem mudança.", patch={})
+
+
+def cena_de_reserva(parsed, *, repetida: bool, reserva: bool, encerrar: bool, resolved: dict, mundo: dict,
+                    texto_jogador: str, texto_fim: str):
+    """A cena curta da ação repetida ou a narração de reserva do próprio resultado. Devolve (cena, se é reserva)."""
+    if repetida and not reserva:
+        return cena_repetida(parsed), True
+    if not reserva:
+        return parsed, False
+    reserva_texto = texto_fim if encerrar else memoria.narrativa_de_reserva(resolved, mundo, texto_jogador)
+    return replace(parsed, narrative=reserva_texto, beat=reserva_texto, patch={}), True
+
+
+# --------------------------------------------------------------------------- validadores da cena
+@dataclass
+class ConferenciaCena:
+    """Validadores da cena (motor, segredos, abertura, memória, sermão) e as correções do próprio motor."""
+    resolved: dict
+    world: dict
+    abertura: bool
+    texto_jogador: str
+    progresso: dict
+    conhecimento: object
+    certezas: object
+    abertura_gravada: str
+    vida_antes: int
+
+    def problemas(self, cena) -> dict:
+        achados: dict = {}
+        if contradicts(cena.narrative, self.resolved):
+            achados["contradiz"] = True
+        if vazamentos(cena.narrative, self.world):
+            achados["segredo"] = True
+        if not self.abertura and repete_abertura(cena.narrative, self.abertura_gravada):
+            achados["abertura"] = True
+        memoria_problemas = memoria.validar(
+            cena.narrative, world=self.world, resolved=self.resolved, conhecimento=self.conhecimento,
+            missao_encerra=memoria.conclusao_aceita(self.world, cena.patch, self.texto_jogador, self.abertura,
+                                                    self.progresso),
+            certezas=self.certezas, vida_antes=None if self.abertura else self.vida_antes,
+        )
+        if memoria_problemas:
+            achados["memoria"] = memoria_problemas
+        if moralizes(cena.narrative):
+            achados["sermao"] = True
+        return achados
+
+    def corrigir(self, parsed, problemas: dict, reescrita_ok: bool):
+        """Sem reescrita boa: as correções do próprio motor. Devolve (cena, se a narração vale para a memória)."""
+        if not problemas or reescrita_ok:
+            return parsed, True
+        narracao_valida = True
+        if problemas.get("abertura") or problemas.get("memoria"):
+            # Não aceita a contradição nem muda o mundo com base nela.
+            parsed = replace(parsed, narrative=memoria.narrativa_segura(self.resolved, self.world, self.texto_jogador),
+                             beat="", patch={})
+            narracao_valida = not problemas.get("memoria")
+        if moralizes(parsed.narrative):
+            cleaned = strip_moralizing(parsed.narrative)
+            parsed = replace(parsed, narrative=cleaned or "A cena segue; quem ouviu reage do seu jeito.")
+        return parsed, narracao_valida
+
+    def ocultar_segredos(self, parsed):
+        if vazamentos(parsed.narrative, self.world) or termos_secretos(self.world):
+            parsed = replace(
+                parsed,
+                narrative=ocultar(parsed.narrative, self.world),
+                beat=ocultar(parsed.beat, self.world),
+                patch=ocultar_no_patch(parsed.patch, self.world),
+            )
+        return parsed
+
+
+# --------------------------------------------------------------------------- texto que vai para a tela
+def texto_da_cena(narrative: str, personagem: str, usuario: str, locked_world: dict, resolved: dict) -> tuple[str, bool]:
+    """O nome do personagem no lugar do usuário, nomes colados separados e as linhas do motor no topo.
+
+    Devolve (texto, se mudou algo que pede trocar o que já foi mostrado)."""
+    narrative = use_character_name(narrative, personagem, usuario)
+    separado = separar_nomes_colados(narrative, [personagem, *[
+        n.get("nome") for n in locked_world.get("npcs") or [] if isinstance(n, dict)]])
+    espacos_corrigidos = separado != narrative
+    narrative = separado
+    linhas = [line for line in (resolved.get("linhas") or []) if line]
+    if linhas:
+        narrative = "\n".join([*linhas, "", narrative])
+    return narrative, bool(linhas) or espacos_corrigidos
+
+
+def beat_da_cena(beat: str, recusada: bool, personagem: str, usuario: str) -> str:
+    """A linha do resumo deste turno (a recusa da moderação não deixa o texto recusado no resumo)."""
+    return use_character_name("A cena foi interrompida." if recusada else beat, personagem, usuario)
+
+
+def titulo_da_aventura(titulo: str, world: dict) -> str:
+    saga_name = world.get("saga")
+    if saga_name and saga_name != "a revelar":
+        return str(saga_name)[:80]
+    return titulo
+
+
+def campos_do_mundo(world: dict, summary: str, title: str, premio_guardiao: dict | None) -> dict:
+    """A parte do evento "done" que vem do mundo gravado."""
+    return {
+        "mundo": mundo_publico(world),
+        "resumo": summary,
+        "titulo": title,
+        "objetivo": world.get("objetivo"),
+        "objetivoStatus": world.get("objetivoStatus") or "ativa",
+        "objetivoOriginal": world.get("objetivoOriginal"),
+        "recompensa": premio_guardiao["linha"] if premio_guardiao else None,
+    }
+
+
+# --------------------------------------------------------------------------- mundo depois do narrador
+def montar_mundo(*, character, memory: dict, locked_world: dict, patch_narrador: dict, texto_jogador: str,
+                 abertura: bool, progresso: dict, protegidos: tuple[str, ...]) -> tuple[dict, dict]:
+    """O patch do narrador validado e aplicado sobre o mundo travado pelo motor. Devolve (mundo, patch)."""
+    patch, engine_updates = validate_narrator_patch(locked_world, patch_narrador, texto_jogador,
+                                                    abertura=abertura, progresso=progresso)
+    world = apply_patch(locked_world, patch)
+    for field in protegidos:
+        if field in locked_world:
+            world[field] = locked_world[field]
+    apply_engine_updates(world, engine_updates)
+    # Desfecho: liga/desliga, conta os turnos sem decisão e guarda o recado da recusa (app/desfecho.py).
+    from app.desfecho import atualizar as atualizar_desfecho
+
+    atualizar_desfecho(world, locked_world, engine_updates)
+    # Pontos de interesse: visto/achado, turnos parados e o intervalo do rumo (app/pontos.py).
+    # A comparação é com o mundo de antes do turno (memory), não com o já resolvido pelo motor.
+    from app.pontos import atualizar as atualizar_pontos
+
+    atualizar_pontos(world, memory["mundo"], texto_jogador)
+    _painel_de_sombras(world, character.sheet)
+    memoria.sincronizar_presenca(world, str(locked_world.get("local") or locked_world.get("lugar") or ""),
+                                 patch, texto_jogador)
+    if locked_world.get("roteiroId"):
+        world["lugar"] = locked_world.get("lugar")
+        world["missoes"] = locked_world.get("missoes") or []
+    if locked_world.get("derrota"):
+        _marcar_derrota(world, locked_world)
+    return world, patch
+
+
+def _painel_de_sombras(world: dict, sheet) -> None:
+    # Pastor de Sombras: o painel (chips "Chamar sombras"/"Erguer sombra") vale também quando a luta
+    # começou pela narração, depois do motor (app/engine/sombras.py).
+    from app.engine import sombras as sombras_motor
+
+    if sombras_motor.e_pastor(sheet):
+        from app.engine.resolve import _in_combat
+
+        em_luta = _in_combat(world)
+        sombras_motor.fim_de_combate(world, em_luta)
+        world["sombras"] = sombras_motor.painel(world, sheet, em_luta)
+
+
+def _marcar_derrota(world: dict, locked_world: dict) -> None:
+    world["objetivoStatus"] = "falhou"
+    world["missoes"] = locked_world.get("missoes") or []
+    world["historicoDerrotas"] = locked_world.get("historicoDerrotas") or []
+    events = list(world.get("eventos") or [])
+    latest_defeat = (world.get("historicoDerrotas") or [{}])[-1]
+    reason = latest_defeat.get("motivo") or "Missão perdida."
+    if not any(item.get("tipo") == "derrota" and item.get("descricao") == reason
+               for item in events if isinstance(item, dict)):
+        events.append(
+            {
+                "estado": "registrado",
+                "tipo": "derrota",
+                "titulo": "Personagem derrotado",
+                "descricao": reason,
+                "local": world.get("lugar") or "",
+                "quando": world.get("quando") or "",
+            }
+        )
+    world["eventos"] = events[-40:]
+
+
+# --------------------------------------------------------------------------- derrota na Guilda
+def derrota_na_guilda(sheet: dict, character, locked_world: dict, saga_id: str, now: int) -> tuple[dict, list[str], bool]:
+    """A derrota fica no registro (uma vez por aventura); não muda o rank (Fase 4 decide).
+
+    Devolve (ficha, linhas da queda de rank, se registrou)."""
+    from app.guilda import rank_de_roteiro, registrar_feitos
+    from app.missions import mission_by_id
+
+    roteiro_id = str(locked_world.get("roteiroId") or "")
+    roteiro_derrota = mission_by_id(roteiro_id)
+    if roteiro_derrota is None or roteiro_id.startswith("rotina-"):
+        return sheet, [], False
+    sheet = registrar_feitos(sheet, [{"tipo": "derrota", "id": saga_id, "nome": roteiro_derrota.title,
+                                      "rank": rank_de_roteiro(roteiro_derrota),
+                                      "contrato": roteiro_derrota.contrato}], now)
+    linhas_queda: list[str] = []
+    if roteiro_derrota.contrato:
+        # Fase 4: derrotas seguidas em contratos do próprio rank derrubam uma letra.
+        from app.guilda import aplicar_queda
+
+        sheet, linhas_queda = aplicar_queda(sheet, character.attributes, agora=now)
+    return sheet, linhas_queda, True
+
+
+# --------------------------------------------------------------------------- guardião
+def pagar_guardiao(store, user, character, world: dict, saga_id: str, sheet: dict) -> tuple[dict, dict | None]:
+    """Inimigo final caído ou superado: XP e um item pequeno na hora, com uma linha de resumo."""
+    from app.poderes_mundo import entregar_na_mochila, recompensa_do_guardiao
+
+    premio = recompensa_do_guardiao(world)
+    if not premio:
+        return sheet, None
+    sheet = grant_xp(sheet, premio["xp"], character.attributes["vigor"])
+    sheet = recompute_pe(sheet, character.attributes)
+    world["vidaMax"] = sheet.get("vidaMax") or world.get("vidaMax")
+    # O item entra já na mochila do herói (a da cidade), uma vez por missão (chave
+    # idempotente), e também na da missão para poder ser usado agora. A foto do
+    # início da missão ganha o item junto: no fim, a diferença não o soma de novo.
+    _res, mochila = store.mutate_satchel(
+        user.id, character.id,
+        lambda satchel: entregar_na_mochila(satchel, f"guardiao:{saga_id}", premio["item"]),
+    )
+    if mochila is not None:
+        character.satchel = mochila
+    world["inventario"] = [*(world.get("inventario") or []), premio["item"]]
+    if isinstance(world.get("mochilaInicial"), dict):
+        inicial = dict(world["mochilaInicial"])
+        inicial["inventario"] = [*(inicial.get("inventario") or []), premio["item"]]
+        world["mochilaInicial"] = inicial
+    world["recompensaGuardiaoPaga"] = True
+    anotar_evento(world, premio["linha"])
+    return sheet, premio
+
+
+# --------------------------------------------------------------------------- conclusão
+def conclusao_pendente(world: dict) -> bool:
+    return bool(world.get("objetivoStatus") == "concluida" and world.get("recompensaElegivel")
+                and not world.get("xpPago"))
+
+
+def pagar_conclusao(store, settings, user, character, world: dict, memory: dict, saga_id: str,
+                    sheet: dict, now: int) -> dict:
+    """Missão (ou ato) concluída: XP, Runas, feitos da Guilda, poderes da história e a carteira. Devolve a ficha."""
+    from app import rotina
+
+    e_rotina = rotina.eh_rotina(str(world.get("roteiroId") or ""))
+    sheet, premio, rotina_sem_pagamento = _xp_da_conclusao(settings, character, world, memory, saga_id,
+                                                           sheet, now, e_rotina)
+    sheet = _chamado_da_conclusao(character, world, sheet)
+    # Ato de saga concluído: revelação, decisão e evento global vão para a ficha.
+    lembrancas = {nome: store.npc_knowledge(saga_id, nome) for nome in nomes_do_elenco(world)}
+    sheet = registrar_conclusao(sheet, world, lembrancas)
+    sheet = _feitos_da_conclusao(world, memory, saga_id, sheet, now, e_rotina)
+    # Poderes e itens que a história declara (plano de poderes, Etapa 5).
+    from app.poderes_mundo import conceder_recompensas
+
+    for linha in conceder_recompensas(sheet, world, str(world.get("roteiroId") or "")):
+        anotar_evento(world, linha)
+    world["vidaMax"] = sheet.get("vidaMax") or world.get("vidaMax")
+    stage = int(sheet.get("estagio") or 0)
+    if stage < 3 and int(sheet.get("nivel") or 1) >= (5, 11, 17)[stage]:
+        sheet["ritoPronto"] = True
+    # Recompensa paga na carteira, uma única vez por missão (chaves idempotentes):
+    # Runas para o personagem e alguns Diamantes para a conta.
+    if not rotina_sem_pagamento:
+        reward = pagar_recompensa(store, character_id=character.id, user_id=user.id,
+                                  tipo=memory.get("tipo") or "missao", missao_id=saga_id, now=now,
+                                  runas=premio["runas"])
+        world["runas"] = reward["runas"]
+    if (memory.get("tipo") or "missao") != "saga":
+        world["exaustao"] = 0
+        world["formas"] = []
+        world["vidaTemp"] = 0
+    return sheet
+
+
+def _premio_da_conclusao(settings, world: dict, memory: dict, saga_id: str, sheet: dict, now: int,
+                         e_rotina: bool) -> tuple[dict, dict, str, bool, bool]:
+    """XP e Runas pelo rank da missão (plano de progressão, fase 2), com freio de nível e de repetição.
+
+    Devolve (ficha, prêmio, chave da conclusão, se já fora concluído, se a rotina passou do limite pago)."""
+    from app import rotina
+    from app.missions import mission_by_id
+    from app.progressao import contornados, rank_do_roteiro, recompensa_de_conclusao, vezes_concluido
+    from app.sagas import progresso, saga_do_ato
+
+    roteiro_id = str(world.get("roteiroId") or "")
+    tipo_conclusao = "saga" if memory.get("tipo") == "saga" else ("rotina" if e_rotina else "missao")
+    ato_da_saga = saga_do_ato(roteiro_id) if tipo_conclusao == "saga" else None
+    ja_concluido = bool(ato_da_saga) and ato_da_saga[1].numero in progresso(sheet, ato_da_saga[0].id)["concluidos"]
+    chave_conclusao = roteiro_id or saga_id
+    # Rotina não tem freio de repetição (ela se repete por natureza): o limite é de 3 pagas por dia.
+    premio = recompensa_de_conclusao(
+        rank_do_roteiro(mission_by_id(roteiro_id)), tipo_conclusao, int(sheet.get("nivel") or 1),
+        0 if e_rotina else vezes_concluido(sheet, chave_conclusao, ja_concluido=ja_concluido),
+        contornados(world))
+    rotina_sem_pagamento = False
+    if e_rotina:
+        hoje = day_key(now, settings.day_offset_hours)
+        if rotina.restantes_hoje(sheet, hoje) <= 0:
+            rotina_sem_pagamento = True
+            premio = {**premio, "xp": 0, "runas": 0,
+                      "motivo": f"limite de {rotina.LIMITE_PAGO_DIA} contratos de rotina pagos por dia"}
+        else:
+            sheet = rotina.marcar_paga(sheet, hoje)
+    return sheet, premio, chave_conclusao, ja_concluido, rotina_sem_pagamento
+
+
+def _xp_da_conclusao(settings, character, world: dict, memory: dict, saga_id: str, sheet: dict, now: int,
+                     e_rotina: bool) -> tuple[dict, dict, bool]:
+    from app.engine.resolve import xp_da_missao
+    from app.ganchos import registrar_eco
+    from app.progressao import marcar_conclusao, teto_no_premio
+
+    sheet, premio, chave_conclusao, ja_concluido, rotina_sem_pagamento = _premio_da_conclusao(
+        settings, world, memory, saga_id, sheet, now, e_rotina)
+    xp_ganho = xp_da_missao(world, premio["xp"])
+    # Teto diário: um nível por dia; passando disso, 10% (app/progressao.py).
+    xp_ganho, sheet, premio = teto_no_premio(sheet, premio, xp_ganho, day_key(now, settings.day_offset_hours))
+    sheet = grant_xp(sheet, xp_ganho, character.attributes["vigor"])
+    sheet = recompute_pe(sheet, character.attributes)
+    sheet = marcar_conclusao(sheet, chave_conclusao, ja_concluido=ja_concluido)
+    sheet = registrar_eco(sheet, world)  # decisão que ecoa em outro conteúdo (app/ganchos.py)
+    world["xpPago"] = True
+    world["xpGanho"] = xp_ganho
+    linha_xp = f"+{xp_ganho} XP (missão de rank {premio['rank']})"
+    if rotina_sem_pagamento:
+        linha_xp = f"Contrato concluído sem pagamento: {premio['motivo']}."
+    elif premio["motivo"]:
+        linha_xp += f": reduzido por {premio['motivo']}"
+    anotar_evento(world, linha_xp)
+    return sheet, premio, rotina_sem_pagamento
+
+
+def _chamado_da_conclusao(character, world: dict, sheet: dict) -> dict:
+    # Chamado do Poço: "Conclua uma missão" (fora de duelo e treino, como os outros objetivos).
+    if world.get("pvp") or world.get("treino"):
+        return sheet
+    from app.engine.chamado import registrar as registrar_chamado
+
+    for linha in registrar_chamado(sheet, "concluir"):
+        anotar_evento(world, linha)
+    if int(sheet.get("xpChamadoPendente") or 0) > 0:
+        sheet = recompute_pe(grant_xp(sheet, int(sheet.pop("xpChamadoPendente")), character.attributes["vigor"]),
+                             character.attributes)
+    return sheet
+
+
+def _feitos_da_conclusao(world: dict, memory: dict, saga_id: str, sheet: dict, now: int, e_rotina: bool) -> dict:
+    # Guilda: missão (ou ato), chefe e vitória sem luta confirmados pelo motor viram feitos.
+    # Só registra; o rank muda apenas na Prova ou numa reavaliação.
+    from app.guilda import feitos_da_missao, rank_de_roteiro, registrar_feitos
+    from app.missions import mission_by_id
+
+    roteiro_guilda = mission_by_id(str(world.get("roteiroId") or ""))
+    # A Prova conta pelo feito "prova"; rotina não sobe rank (plano de progressão, fase 3).
+    if roteiro_guilda is None or world.get("prova") or e_rotina:
+        return sheet
+    rank = rank_de_roteiro(roteiro_guilda)
+    vitoria = [{"tipo": "vitoria", "id": saga_id, "rank": rank,
+                "nome": roteiro_guilda.title, "contrato": True}] if roteiro_guilda.contrato else []
+    return registrar_feitos(sheet, [*feitos_da_missao(
+        world, rank=rank, nome=roteiro_guilda.title,
+        tipo_missao=memory.get("tipo") or "missao"), *vitoria], now)

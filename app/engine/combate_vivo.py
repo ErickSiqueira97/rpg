@@ -13,6 +13,9 @@ from __future__ import annotations
 
 import re
 
+from app.engine import chefe
+from app.engine.tipos import pe_atual
+
 FUGA_RE = (
     r"\b(fujo|fugir|fuja|fuga|escapo|escapar|bato em retirada|saio correndo|corro para longe|"
     r"corro dali|dou no pe|me mando)\b"
@@ -163,6 +166,8 @@ def _negociar(character, world, sheet, intent, action, seed, mode, profile, pref
     if ferido:
         linhas.append(f"{alvo.get('nome') or 'O inimigo'} está muito ferido: vantagem para negociar.")
     teste = _rolar(character, sheet, world, seed, "Negociação", escolha, cd, ferido, intent)
+    # Com o chefe, só o 20 natural (app/engine/chefe.py); render na luta paga o XP inteiro.
+    chefe.ajustar_negociacao(alvo, teste)
     linhas.append(teste["linha"])
     nome = str(alvo.get("nome") or "O inimigo")
     if teste["sucesso"]:
@@ -241,7 +246,7 @@ def opcoes_de_combate(world: dict) -> list[dict]:
     vida, vida_max = int(world.get("vida") or 0), int(world.get("vidaMax") or 1)
     machucado = vida * 2 <= vida_max
     tem_pocao = any("pocao" in _dobrar(str(i)) or "poção" in str(i).lower() for i in world.get("inventario") or [])
-    pe = int(world.get("pe") if world.get("pe") is not None else world.get("energia") or 0)
+    pe = pe_atual(world)
     golpe = str((world.get("golpe") or {}).get("texto") or "") if isinstance(world.get("golpe"), dict) else ""
     opcoes = [{"id": "atacar", "rotulo": f"Atacar {alvo}", "texto": f"Ataco {alvo}" + (f" {golpe}" if golpe else "") + "."}]
     if machucado and tem_pocao:

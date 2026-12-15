@@ -1,9 +1,9 @@
-// Painel /admin. Usa o mesmo token do jogo (localStorage "token").
+// Painel /admin. Usa a mesma sessão do jogo (cookie HttpOnly; o JS só vê a marca "sessao" no localStorage).
 // Todo texto vindo dos jogadores entra por textContent, nunca como HTML.
 (function () {
   "use strict";
   var token = "";
-  try { token = localStorage.getItem("token") || ""; } catch (e) { token = ""; }
+  try { token = localStorage.getItem("sessao") || localStorage.getItem("token") || ""; } catch (e) { token = ""; }
 
   var STATUS = [["novo", "Novo"], ["visto", "Visto"], ["resolvido", "Resolvido"]];
   var estado = { pagina: 1 };
@@ -11,7 +11,7 @@
 
   function api(caminho, opcoes) {
     opcoes = opcoes || {};
-    var headers = { Accept: "application/json", Authorization: "Bearer " + token };
+    var headers = { Accept: "application/json" };
     if (opcoes.body) headers["Content-Type"] = "application/json";
     return fetch(caminho, {
       method: opcoes.method || "GET",
@@ -279,7 +279,21 @@
     var linha = [f.raca, f.classe + (f.subclasse ? " (" + f.subclasse + ")" : ""), "nível " + f.nivel].filter(Boolean).join(" · ");
     topo.appendChild(el("p", "ficha-sub", linha + (f.adormecido ? " · adormecido" : "")));
     if (f.origem) topo.appendChild(el("p", "muted", "Origem: " + f.origem));
+    var extra = [f.via && f.via !== "Nenhuma" ? "Via: " + f.via : "", f.traco && f.traco !== "Nenhum" ? "Traço: " + f.traco : "",
+      f.faixa ? "Faixa " + f.faixa : "", f.rank ? "Rank da Guilda " + f.rank : ""].filter(Boolean);
+    if (extra.length) topo.appendChild(el("p", "muted", extra.join(" · ")));
+    if (f.criadoEm) {
+      topo.appendChild(el("p", "muted", "Criado em " + data(f.criadoEm) + " · " + duracao(f.segundos || 0) + " em aventuras · "
+        + f.aventuras + (f.aventuras === 1 ? " aventura" : " aventuras") + " · " + f.acoes + (f.acoes === 1 ? " ação" : " ações")
+        + (f.ultimaAventura ? " · última aventura " + data(f.ultimaAventura) : "")));
+    }
     art.appendChild(topo);
+    if (f.alertas && f.alertas.length) {
+      var alerta = el("div", "ficha-alertas");
+      alerta.appendChild(el("strong", null, "Fora do esperado"));
+      alerta.appendChild(listaSimples(f.alertas, ""));
+      art.appendChild(alerta);
+    }
 
     var nums = el("dl", "ficha-nums");
     [["Vida", f.vida + "/" + f.vidaMax + (f.emMissao ? " (missão)" : ""), f.emMissao && f.vida <= 0],
@@ -296,24 +310,75 @@
     art.appendChild(nums);
 
     var attrs = el("dl", "ficha-attrs");
+    var origens = {};
+    (f.origemAtributos || []).forEach(function (o) { origens[o.nome] = o; });
     f.atributos.forEach(function (a) {
       var caixa = el("div");
       caixa.appendChild(el("dt", null, a.nome));
       caixa.appendChild(el("dd", null, a.total + " (" + sinal(a.modificador) + ")"));
+      var o = origens[a.nome];
+      if (o) {
+        var partes = ["base " + o.base];
+        [["raça", o.raca], ["origem", o.origem], ["classe", o.classe], ["outros", o.outros]].forEach(function (p) {
+          if (p[1]) partes.push(p[0] + " " + sinal(p[1]));
+        });
+        caixa.appendChild(el("dd", "ficha-origem", partes.join(" · ")));
+      }
       attrs.appendChild(caixa);
     });
     art.appendChild(secaoFicha("Atributos", [attrs]));
     art.appendChild(secaoFicha("Equipado", [listaSimples(f.equipados.map(function (e) { return e.espaco + ": " + e.nome; }), "Nada equipado.")]));
     art.appendChild(secaoFicha("Mochila", [listaSimples(f.mochila.map(function (m) {
       return m.nome + (m.quantidade > 1 ? " ×" + m.quantidade : "") + (m.raridade && m.raridade !== "Comum" ? " · " + m.raridade : "");
-    }), "Mochila vazia.")].concat(f.bau ? [el("p", "muted", f.bau + (f.bau === 1 ? " item no baú." : " itens no baú."))] : [])));
+    }), "Mochila vazia.")].concat(f.bau && !f.bauItens ? [el("p", "muted", f.bau + (f.bau === 1 ? " item no baú." : " itens no baú."))] : [])));
+    if (f.bauItens && f.bauItens.length) {
+      art.appendChild(secaoFicha("Baú", [listaSimples(f.bauItens.map(function (b) { return b.nome + (b.quantidade > 1 ? " ×" + b.quantidade : ""); }), "")]));
+    }
     art.appendChild(secaoFicha("Perícias", [listaSimples(f.pericias, "Nenhuma.")]));
-    art.appendChild(secaoFicha("Habilidades", [listaSimples(f.habilidades.map(function (h) { return h.nome + (h.descricao ? ": " + h.descricao : ""); }), "Nenhuma.")]));
-    if (f.tecnicas.length) art.appendChild(secaoFicha("Técnicas", [listaSimples(f.tecnicas.map(function (t) { return t.nome; }), "")]));
+    if (f.trilha && f.trilha.length) art.appendChild(secaoFicha("Habilidades por nível", [trilhaFicha(f.trilha)]));
+    else art.appendChild(secaoFicha("Habilidades", [listaSimples(f.habilidades.map(function (h) { return h.nome + (h.descricao ? ": " + h.descricao : ""); }), "Nenhuma.")]));
+    if (f.deckLimite != null) {
+      art.appendChild(secaoFicha("Técnicas", [
+        el("p", "muted", "Deck " + f.deck.length + " de " + f.deckLimite + " · " + f.tecnicasConhecidas.length + " conhecidas"),
+        listaSimples(f.tecnicasConhecidas.map(function (t) { return t + (f.deck.indexOf(t) >= 0 ? " (no deck)" : ""); }), "Nenhuma técnica conhecida."),
+      ]));
+    } else if (f.tecnicas.length) art.appendChild(secaoFicha("Técnicas", [listaSimples(f.tecnicas.map(function (t) { return t.nome; }), "")]));
+    if (f.transformacoes && f.transformacoes.length) {
+      art.appendChild(secaoFicha("Transformações", [listaSimples(f.transformacoes.map(function (t) {
+        return t.nome + (t.nivel ? " (nível " + t.nivel + ")" : "") + (t.grau ? " · " + t.grau : "");
+      }), "")]));
+    }
+    if (f.especializacao && f.especializacao.length) art.appendChild(secaoFicha("Especialização", [listaSimples(f.especializacao, "")]));
+    var feitos = Object.keys(f.feitos || {});
+    if (feitos.length) {
+      art.appendChild(secaoFicha("Feitos na Guilda", [listaSimples(feitos.map(function (k) { return (NOMES_FEITOS[k] || k) + ": " + f.feitos[k]; }), "")]));
+    }
     return art;
   }
 
-  function abrirFichas(usuario, botao) {
+  var NOMES_FEITOS = { missao: "Missões", ato: "Atos", chefe: "Chefes", semLuta: "Vitórias sem luta", prova: "Provas",
+    derrota: "Derrotas", abandono: "Abandonos", vitoria: "Vitórias" };
+
+  // Habilidades de marco por nível: o que já destravou, o que espera escolha e o que vem depois.
+  function trilhaFicha(trilha) {
+    var ol = el("ol", "ficha-trilha");
+    trilha.forEach(function (t) {
+      var li = el("li", t.desbloqueado ? "destravado" : "bloqueado");
+      li.appendChild(el("span", "trilha-nivel", "Nível " + t.nivel + (t.desbloqueado ? "" : " (ainda não)")));
+      var ul = el("ul", "ficha-lista");
+      t.habilidades.forEach(function (h) {
+        var item = el("li", h.pendente ? "pendente" : null, h.nome + (h.descricao ? ": " + h.descricao : ""));
+        if (h.pendente) item.appendChild(el("em", null, " · escolha pendente" + (h.escolha ? " (" + h.escolha + ")" : "")));
+        ul.appendChild(item);
+      });
+      li.appendChild(ul);
+      ol.appendChild(li);
+    });
+    return ol;
+  }
+
+  // foco: nome do herói que abriu a ficha pela aba Heróis (a conta pode ter outros; ele fica marcado e à vista).
+  function abrirFichas(usuario, botao, foco) {
     var d = $("fichas-dialog");
     var corpo = $("fichas-corpo");
     $("fichas-titulo").textContent = "Fichas de " + usuario;
@@ -323,8 +388,19 @@
       if (res.status === 401 || res.status === 403) { d.close(); return restrito(); }
       if (res.status !== 200) { corpo.replaceChildren(el("p", "resumo", res.dados.mensagem || "Erro ao carregar.")); return; }
       corpo.replaceChildren();
+      var conta = res.dados.conta;
+      if (conta) {
+        corpo.appendChild(el("p", "muted", "Conta criada em " + data(conta.criadaEm) + " · último acesso " + data(conta.ultimoAcesso)
+          + " · " + duracao(conta.segundos || 0) + " jogados (contados desde que o painel passou a medir)"));
+      }
       if (!res.dados.fichas.length) corpo.appendChild(el("p", "resumo", "Nenhum herói nesta conta."));
-      res.dados.fichas.forEach(function (f) { corpo.appendChild(desenharFicha(f)); });
+      var alvo = null;
+      res.dados.fichas.forEach(function (f) {
+        var art = desenharFicha(f);
+        if (foco && f.nome === foco && !alvo) { alvo = art; art.classList.add("ficha-foco"); }
+        corpo.appendChild(art);
+      });
+      if (alvo) alvo.scrollIntoView({ block: "start" });
     }).catch(function () { corpo.replaceChildren(el("p", "resumo", "Sem conexão com o servidor.")); });
     d.addEventListener("close", function volta() { d.removeEventListener("close", volta); if (botao && botao.isConnected) botao.focus(); });
   }
@@ -773,9 +849,41 @@
       if (aba.id === "aba-online") atualizarOnline();
       if (aba.id === "aba-narrador") { atualizarNarrador(); atualizarReservas(); }
       if (aba.id === "aba-pagamentos") atualizarPagamentos();
+      if (aba.id === "aba-herois") moduloHerois().then(function (m) { m.herois(); });
+      if (aba.id === "aba-balanceamento") moduloHerois().then(function (m) { m.balanceamento(); });
     });
   });
 
+  // Heróis e Balanceamento: o código só baixa quando uma das duas abas abre (admin-herois.js).
+  var herois = null;
+  function moduloHerois() {
+    herois = herois || new Promise(function (resolve, reject) {
+      window.PainelAdm = { api: api, el: el, data: data, duracao: duracao, haQuanto: haQuanto, celula: celula, abrirFichas: abrirFichas, restrito: restrito };
+      var s = document.createElement("script");
+      s.src = "/static/admin-herois.js?v=1";
+      s.onload = function () { resolve(window.PainelAdmHerois); };
+      s.onerror = function () { herois = null; reject(new Error("admin-herois.js")); };
+      document.head.appendChild(s);
+    });
+    return herois.catch(function () {
+      $("herois-resumo").textContent = $("balanceamento-resumo").textContent = "Sem conexão com o servidor.";
+      return { herois: function () {}, balanceamento: function () {} };
+    });
+  }
+
+  // Token antigo do localStorage: troca uma vez pelo cookie HttpOnly (o mesmo que o jogo faz).
+  function migrarSessaoAntiga() {
+    var antigo = "";
+    try { antigo = localStorage.getItem("token") || ""; } catch (e) { antigo = ""; }
+    if (!antigo) return Promise.resolve();
+    return fetch("/api/sessao/cookie", { method: "POST", headers: { Authorization: "Bearer " + antigo } })
+      .then(function (r) {
+        if (r.ok || r.status === 401) localStorage.removeItem("token");
+        if (r.ok) localStorage.setItem("sessao", "1");
+      })
+      .catch(function () { /* sem rede: tenta de novo na próxima visita */ });
+  }
+
   if (!token) restrito();
-  else carregarContas();
+  else migrarSessaoAntiga().then(carregarContas);
 })();

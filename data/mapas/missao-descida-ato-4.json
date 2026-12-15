@@ -1,0 +1,46 @@
+{
+  "id": "missao-descida-ato-4",
+  "roteiroId": "descida-ato-4",
+  "lugar": "Bosque do Verso",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Raízes da descida",
+    "x": 500,
+    "y": 80,
+    "titulo": "Árvores espelhadas"
+  },
+  "objetivos": [
+    {
+      "marco": "bosqueAlcancado",
+      "subtitulo": "Luz do chão",
+      "x": 300,
+      "y": 240,
+      "pendente": "Chegar ao Bosque do Verso"
+    },
+    {
+      "marco": "verdadeDaBussola",
+      "subtitulo": "Casa de raízes",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir para que a Bússola foi feita"
+    },
+    {
+      "marco": "raizSuperada",
+      "subtitulo": "Emaranhado",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pela Raiz que Puxa"
+    },
+    {
+      "marco": "destinoDaAgulha",
+      "subtitulo": "Bússolas enferrujadas",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino da Bússola que Mente"
+    }
+  ]
+}

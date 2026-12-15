@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 # --- partes em módulos próprios (Fase 3 do plano de melhoria) ---
 from app.story_progresso import (  # noqa: F401 (o resto do jogo importa daqui)
-    MARKER_KEYS, PERICIAS_SEM_LUTA, REGRA_INIMIGO_FINAL, _DECISAO_WORDS, _LEGACY_MARKERS, _PALAVRAS_GENERICAS_MARCO, _PEACEFUL_WORDS, _PROVOKE_WORDS, _final_enemy, _fold_text, _venceu_sem_luta, decisao_final_explicita, enemy_engaged, markers_satisfied, mission_markers, progresso_do_turno,
+    MARKER_KEYS, PERICIAS_SEM_LUTA, REGRA_INIMIGO_FINAL, _DECISAO_WORDS, _LEGACY_MARKERS, _PALAVRAS_GENERICAS_MARCO, _PEACEFUL_WORDS, _PROVOKE_WORDS, _final_enemy, _fold_text, _venceu_sem_luta, decisao_final_explicita, enemy_engaged, markers_satisfied, mission_markers, progresso_do_turno, pronto_para_decidir,
 )
 
 ATTRIBUTES = ("forca", "agilidade", "vigor", "percepcao", "intelecto", "essencia")
@@ -307,15 +307,6 @@ INSISTENCIAS_PARA_ACEITAR = 2
 _REVELOU = r"\b(revel\w*|confess\w*|cont(?:a|ou|ar) (?:a verdade|o segredo|tudo)|segredo|abre o jogo|abriu o jogo)\b"
 
 
-def _inimigo_contornado(world: dict) -> bool:
-    """O inimigo final nunca entrou na cena: a história seguiu por outro caminho (ex.: o vale em vez do Pico)."""
-    enemy = _final_enemy(world)
-    if not enemy or enemy.get("ativo") is not False:
-        return False
-    vida = int(enemy.get("vida") or 0)
-    return vida > 0 and vida >= int(enemy.get("vidaMax") or vida)
-
-
 def _insistencia_na_chegada(world: dict, key: str, pediu: bool, player_text: str, antes: dict, contagem: dict,
                             accepted: dict, updates: dict) -> None:
     """A chegada do navio é do motor, mas o narrador que insiste nela (ou que já pôs a cena no destino) não pode
@@ -340,9 +331,10 @@ def _insistencia_do_narrador(world: dict, patch: dict, markers, progress: dict, 
     Relato do Wendel na Urna da velha companhia: a história chegou à decisão final no vale, mas o motor ainda
     esperava o segredo do Joaquim e a Sentinela do caminho do Pico. Cada encerramento era recusado, o narrador
     recebia "conduza a cena até isso" e voltava à cena antiga, em loop. Agora a recusa vale uma vez: se o
-    narrador insiste no mesmo marco em outro turno, o motor aceita. Vale só para as travas que não têm outra
-    saída: o marco de NPC com segredo (revela o NPC) e o de inimigo que nunca entrou na cena (contornado), nunca
-    no meio da luta. O marco narrativo comum continua pedindo teste vencido, que o narrador não fabrica."""
+    narrador insiste no mesmo marco em outro turno, o motor aceita. Vale só para a trava que não tem outra
+    saída: o marco de NPC com segredo (revela o NPC). O marco narrativo comum continua pedindo teste vencido, que
+    o narrador não fabrica. O chefe nunca é aceito por insistência (pedido do Erick, 15/12): ele sempre aparece, e
+    o fim liberado o chama para a cena (app/desfecho.py)."""
     if not world.get("roteiroId") or isinstance(world.get("prova"), dict):
         return
     from app.engine import viagem
@@ -373,16 +365,12 @@ def _insistencia_do_narrador(world: dict, patch: dict, markers, progress: dict, 
         if not (pedidos.get(key) or encerrou):
             continue
         bloqueado_por_npc = any(a.get("marcoAoIdentificar") == key and not a.get("revelado") for a in atores(world))
-        if kind == "narrativo" and not bloqueado_por_npc:
-            continue  # marco narrativo comum: a regra do teste vencido (acima) já basta, sem trava permanente
-        if kind == "inimigo" and not _inimigo_contornado(world):
-            continue
+        if kind == "inimigo" or not bloqueado_por_npc:
+            continue  # marco narrativo comum: a regra do teste vencido (acima) já basta; o chefe nunca se pula
         contagem[key] = int(antes.get(key) or 0) + 1
         if contagem[key] < INSISTENCIAS_PARA_ACEITAR:
             continue
         accepted[key] = True
-        if kind == "inimigo":
-            updates["inimigoSuperado"] = True
         ator = next((a for a in atores(world) if a.get("marcoAoIdentificar") == key and not a.get("revelado")), None)
         if ator:
             updates["revelarAtor"] = ator["id"]
@@ -403,12 +391,12 @@ def _decisao_antecipada(world: dict, player_text: str, sem_nome: str, progress: 
     if not final or progress.get(final["id"]):
         return
     guardada = world.get("decisaoAntecipada") if isinstance(world.get("decisaoAntecipada"), dict) else None
-    if guardada is None and not markers_satisfied(world, progress, kinds=("narrativo", "inimigo")) \
+    if guardada is None and not pronto_para_decidir(world, progress) \
             and decisao_final_explicita(world, sem_nome, final, sem_volta=True):
         updates["decisaoAntecipada"] = {"marco": final["id"], "rotulo": final.get("rotulo") or "",
                                         "texto": _clip_text(player_text, 120)}
         return
-    if guardada and guardada.get("marco") == final["id"] and markers_satisfied(world, progress, kinds=("narrativo", "inimigo")):
+    if guardada and guardada.get("marco") == final["id"] and pronto_para_decidir(world, progress):
         accepted[final["id"]] = _clip_text(guardada.get("texto") or "decidido antes", 120)
         progress.update(accepted)
         updates["decisaoFinalDoMotor"] = True
@@ -426,6 +414,39 @@ def _aplicar_extras(world: dict, updates: dict) -> None:
         world["decisaoAntecipada"] = dict(updates["decisaoAntecipada"])
     if updates.get("marcosInsistidos"):
         world["marcosInsistidos"] = dict(updates["marcosInsistidos"])
+
+
+def _decisao_do_jogador(world: dict, player_text: str, sem_nome: str, antes: dict, progress: dict, accepted: dict,
+                        updates: dict) -> None:
+    """A decisão final dita pelo jogador: fecha quando já pode (marcos do meio cumpridos ou fim liberado); antes
+    da hora, conta como sinal de fim travado (app/desfecho.py)."""
+    finais = [m for m in mission_markers(world) if m.get("tipo") == "final" and not progress.get(m["id"])]
+    decididos = [m for m in finais if decisao_final_explicita(world, sem_nome, m)]
+    if not decididos:
+        return
+    if not pronto_para_decidir(world, antes):
+        updates["decisaoAntesDaHora"] = True
+        return
+    for item in decididos:
+        accepted[item["id"]] = _clip_text(player_text, 120)
+        updates["decisaoFinalDoMotor"] = True
+    progress.update(accepted)
+
+
+def _contornar_se_liberado(world: dict, progress: dict, accepted: dict, updates: dict) -> None:
+    """Fim liberado (app/desfecho.py) e a decisão final tomada: os passos narrativos que faltam ficam como
+    contornados pela história, e a missão fecha com a decisão. O chefe nunca: sem ele vencido, nada fecha."""
+    final = next((m for m in mission_markers(world) if m.get("tipo") == "final"), None)
+    if not final or not progress.get(final["id"]) or markers_satisfied(world, progress, kinds=("narrativo", "inimigo")):
+        return
+    from app.desfecho import CONTORNADO, contornaveis, fim_liberado
+
+    if not fim_liberado(world) or not markers_satisfied(world, progress, kinds=("inimigo",)):
+        return
+    for item in contornaveis(world, progress):
+        accepted[item["id"]] = CONTORNADO
+    progress.update(accepted)
+    updates["fimContornado"] = True
 
 
 def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abertura: bool = False,
@@ -514,7 +535,7 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
                 # decisão dita pelo jogador ("entrego a caixa"). Ação qualquer depois do Guardião não decide.
                 if not (avancou or decisao_final_explicita(world, player_text, item)):
                     continue
-                if markers_satisfied(world, projected, kinds=("narrativo", "inimigo")):
+                if pronto_para_decidir(world, projected):
                     value = markers[item["id"]]
                     accepted[item["id"]] = _clip_text(value, 120) if isinstance(value, str) else True
     # Pista nova que responde ao objetivo que o jogador foi descobrir (com teste vencido): o motor marca o
@@ -533,12 +554,9 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
     sem_nome = re.sub(r"\b(" + "|".join(re.escape(w) for w in _fold_text(str((enemy or {}).get("nome") or "")).split()
                                          if len(w) >= 4) + r")\b", " ", folded) if enemy else folded
     _decisao_antecipada(world, player_text, sem_nome, progress, accepted, updates, abertura)
-    if world.get("roteiroId") and not abertura and markers_satisfied(world, antes, kinds=("narrativo", "inimigo")):
-        for item in mission_markers(world):
-            if item.get("tipo") == "final" and not progress.get(item["id"]) and decisao_final_explicita(world, sem_nome, item):
-                accepted[item["id"]] = _clip_text(player_text, 120)
-                updates["decisaoFinalDoMotor"] = True
-        progress.update(accepted)
+    if world.get("roteiroId") and not abertura:
+        _decisao_do_jogador(world, player_text, sem_nome, antes, progress, accepted, updates)
+    _contornar_se_liberado(world, progress, accepted, updates)
     if updates.get("decisaoFinalDoMotor") and markers_satisfied(world, progress):
         patch["objetivoStatus"] = "concluida"
         patch.pop("objetivo_status", None)
@@ -548,13 +566,14 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
         # A IA encerrou a história. O que só ela pode julgar (pistas, escolha final) vem do
         # próprio encerramento; o que o motor confirma (inimigo final) precisa ter acontecido:
         # caído em combate, ou ferido/engajado e vencido no desfecho (rendição, fuga, nocaute).
+        liberado = pronto_para_decidir(world, progress)
         if not markers_satisfied(world, progress, kinds=("inimigo",)) and sem_luta:
             for item in mission_markers(world):
                 if item.get("tipo") == "inimigo":
                     accepted[item["id"]] = True
             updates["inimigoRendido" if engaged else "inimigoSuperado"] = True
             progress.update(accepted)
-        if markers_satisfied(world, progress, kinds=("inimigo",)):
+        if markers_satisfied(world, progress, kinds=("inimigo",)) or liberado:
             # O desfecho só completa o marco narrativo com progresso real neste turno; a escolha
             # final (uma decisão) vem do próprio encerramento quando o resto já está cumprido.
             if avancou:
@@ -565,13 +584,14 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
                         if not marco_bloqueado(world, item["id"]):
                             accepted[item["id"]] = True
                 progress.update(accepted)
-            if markers_satisfied(world, progress, kinds=("narrativo", "inimigo")):
+            if pronto_para_decidir(world, progress):
                 for item in mission_markers(world):
                     if not progress.get(item["id"]) and item.get("tipo") == "final":
                         if not (avancou or decisao_final_explicita(world, player_text, item)):
                             continue
                         accepted[item["id"]] = _clip_text(patch.get("beat") or patch.get("objetivo") or "decidido no desfecho", 120)
                 progress.update(accepted)
+            _contornar_se_liberado(world, progress, accepted, updates)
     if accepted:
         updates["marcos"] = accepted
 

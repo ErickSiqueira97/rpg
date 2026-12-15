@@ -38,7 +38,7 @@ def _db():
 
 def test_toda_criatura_tem_dados_completos():
     roteiro = {c.id for c in bestiario.CRIATURAS if c.grupo != "rotina"}
-    assert set(DADOS["criaturas"]) == roteiro and len(roteiro) == 128  # 107 + Fendas (#132) + Provas (#133) + Herdeiros (#136) + Festival (#137)
+    assert set(DADOS["criaturas"]) == roteiro and len(roteiro) == 197  # 107 + Fendas (#132) + Provas (#133) + Herdeiros (#136) + Festival (#137) + 9 missões A e S + 6 campanhas do topo + Quatro Mestres + Companhia + Véspera Caiu + Lanternas + Legião + Pedágio da Vila Seca + Descida das Sete Cobranças
     for cid, x in {**DADOS["criaturas"], **DADOS["rotina"]}.items():
         assert x["tipo"] in TIPOS, cid
         assert x["lore"] and x["pista"], cid
@@ -280,6 +280,7 @@ async def test_endpoint_do_premio_de_mundo(tmp_path):
         assert mochila["inventario"].count("Pó de Vidro do Rasgo") == 1
         assert (await client.post(url, headers=h, json={"mundo": "o Rasgo", "personagemId": pid})).status_code == 409
         assert (await client.post(url, headers=h, json={"mundo": "o Rasgo", "personagemId": "outro"})).status_code == 404
+        client.cookies.clear()  # sem login: o cookie HttpOnly da sessão também sai
         assert (await client.post(url, json={"mundo": "o Rasgo", "personagemId": pid})).status_code == 401
     app.state.store.close()
 

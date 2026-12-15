@@ -216,6 +216,15 @@
    "forma": "npc_volta",
    "ecos": []
   },
+  "contrato-pedagio-da-vila-seca": {
+   "em_jogo": "A Vila Seca derrete as próprias ferramentas para pagar um pedágio em ferro que ninguém sabe para onde vai.",
+   "pergunta": "Para onde vai o ferro que a Vila Seca paga na ponte?",
+   "virada": "Rosália Tento trabalha para Bráulio disfarçada de escriturária, porque o pai dela, Seu Amaro, está preso no porão do casarão da ponte.",
+   "frase": "Com a cancela de Bráulio fora do caminho, a Vila Seca volta a ter ferro para as próprias enxadas.",
+   "proximo": "herdeiros-do-inverno-parado",
+   "forma": "objeto",
+   "ecos": []
+  },
   "missao-familia-de-rufino": {
    "em_jogo": "Uma filha sumida e uma família que guarda o que aconteceu dentro de casa.",
    "pergunta": "Onde está Clara, e por que ela não quer voltar?",
@@ -492,6 +501,195 @@
    "frase": "No bolso de um Renegado Mascarado, uma carta sem assinatura: 'Os expulsos se encontram onde os nomes são riscados, na estalagem da estrada.'",
    "proximo": "missao-estalagem-nomes-riscados",
    "forma": "carta",
+   "ecos": []
+  },
+  "missao-casa-das-criancas-de-ferro": {
+   "em_jogo": "As crianças da Casa do Fole são adotadas aos doze anos e nunca mandam carta.",
+   "pergunta": "Para onde vão as crianças adotadas da Casa do Fole?",
+   "virada": "A Mãe Rosalva só escapou da adoção porque a mãe de antes trocou o nome dela pelo de outra menina.",
+   "frase": "Uma das espadas que choram tem gravado no cabo o selo de uma vidraria do Areal das Horas.",
+   "proximo": "missao-menina-que-segura-a-tempestade",
+   "forma": "objeto",
+   "ecos": []
+  },
+  "missao-menina-que-segura-a-tempestade": {
+   "em_jogo": "A menina que reza contra a tempestade vira vidro um pouco a cada noite.",
+   "pergunta": "Por que a tempestade de areia nunca toca na Vidraria da Duna Alta?",
+   "virada": "Antes de Clara, quem rezava era a irmã do mestre-vidreiro, que virou vidro inteira e está de pé no porão.",
+   "frase": "Clara manda uma carta: um tecelão do Urdume comprou toda a areia de vidro do último mês, e ninguém sabe para quê.",
+   "proximo": "missao-homem-que-desfia-os-anos",
+   "forma": "carta",
+   "ecos": []
+  },
+  "missao-homem-que-desfia-os-anos": {
+   "em_jogo": "Os pastores da Planície Cardada acordam sem um ano inteiro da vida.",
+   "pergunta": "Quem é o Desfiador, e quem o protege?",
+   "virada": "No remendo, o curandeiro usou um ano da própria vida como linha, e é esse ano que o Desfiador procura.",
+   "frase": "Um dos novelos do Desfiador não era de gente: era de uma casa da Aquarela que anda.",
+   "proximo": "missao-casa-que-anda-sobre-a-tinta",
+   "forma": "bestiario",
+   "ecos": []
+  },
+  "missao-casa-que-anda-sobre-a-tinta": {
+   "em_jogo": "As cores da família Pastel foram emprestadas pela casa, e o prazo acabou.",
+   "pergunta": "Por que a Casa Pastel está rachando e tirando as cores da família?",
+   "virada": "O marido da avó foi a primeira cor que o Coração cobrou, e ainda anda nas paredes como uma mancha cinza.",
+   "frase": "A casa deixou na Borra um rastro de tinta que vai até os sinos de bronze de Véspera.",
+   "proximo": "missao-palavra-que-o-comendador-levou",
+   "forma": "consequencia",
+   "ecos": []
+  },
+  "missao-palavra-que-o-comendador-levou": {
+   "em_jogo": "Um mascarado promete derrubar todos os sinos do Comendador na Festa das Lanternas.",
+   "pergunta": "O que o Comendador quis dizer com a palavra Caramujo?",
+   "virada": "A secretária é a mãe de Caramujo e entrou no Solar para ficar perto do Comendador até ele reconhecer o filho.",
+   "frase": "O Guardião de Bronze, rachado, foge pelas ruas e some na estrada de cinza que leva ao Vale da Brasa Funda.",
+   "proximo": "missao-tres-que-cavam-a-cinza",
+   "forma": "criatura_foge",
+   "ecos": []
+  },
+  "missao-tres-que-cavam-a-cinza": {
+   "em_jogo": "Os três condenados só ganham o perdão se trouxerem a Seiva que Não Esfria.",
+   "pergunta": "O que é de verdade a Seiva que Não Esfria?",
+   "virada": "O diretor da prisão é o pai da inspetora, e as flores que respiram no caminho são as escoltas que ela já mandou.",
+   "frase": "Na volta, a Guilda abre a porta das provas do rank S: um relógio debaixo do Escapo pede alguém que aguente o tempo parado.",
+   "proximo": "missao-camaras-do-relogio-que-testa",
+   "forma": "porta_rank",
+   "ecos": []
+  },
+  "missao-camaras-do-relogio-que-testa": {
+   "em_jogo": "Doze engenheiros estão presos dentro do Grande Mecanismo de Aferição.",
+   "pergunta": "Por que a Voz da Aferição não deixa ninguém sair?",
+   "virada": "A engenheira-chefe guarda a chave que desliga a Voz, mas não usa porque seria perder a filha uma segunda vez.",
+   "frase": "Na última câmara, um ponteiro solto aponta sempre para o mesmo lugar: o teto do Rasgo.",
+   "proximo": "missao-escada-que-fura-o-teto-do-rasgo",
+   "forma": "objeto",
+   "ecos": []
+  },
+  "missao-escada-que-fura-o-teto-do-rasgo": {
+   "em_jogo": "Quem chega ao último andar da escada nunca volta para a vila dos Cavadores.",
+   "pergunta": "O que acontece com quem sobe a Escada dos Ossos de Pedra?",
+   "virada": "A administradora foi a primeira Cavadora a subir e vive enquanto mandar outros para cima.",
+   "frase": "Pela rachadura do teto cai areia de vidro, a mesma das estátuas que choram no Areal das Horas.",
+   "proximo": "missao-pedido-que-vira-vidro",
+   "forma": "bestiario",
+   "ecos": []
+  },
+  "missao-pedido-que-vira-vidro": {
+   "em_jogo": "As crianças que fazem pedidos ao Tutor Benévolo viram vidro.",
+   "pergunta": "Por que as crianças do Paço dos Ponteiros viram vidro?",
+   "virada": "A Primeira Desejante é a irmã do regente, que pediu ao Tutor que o irmão nunca envelhecesse.",
+   "frase": "Íris escreve: o Tutor Benévolo foi visto do outro lado do Rasgo, oferecendo pedidos a quem guarda as lentes.",
+   "proximo": "grupo-seis-lentes-rasgo",
+   "forma": "carta",
+   "ecos": []
+  },
+  "grupo-torre-das-cartas-vivas": {
+   "em_jogo": "A anfitriã da torre é a carta que falta, e mantém o jogo de pé para não ser apagada.",
+   "pergunta": "Qual carta falta no baralho de todo mundo, e por que ninguém sai da torre?",
+   "virada": "O arquiteto desenhou a Dama do Último Andar com o rosto de Madame Valete, por amor.",
+   "frase": "No fundo do baralho juntado há uma carta a mais, com o desenho de uma semente presa num peito.",
+   "proximo": "grupo-semente-que-cobra",
+   "forma": "objeto",
+   "ecos": []
+  },
+  "grupo-semente-que-cobra": {
+   "em_jogo": "Cada uso da semente cobra uma lembrança, e alguém junta o que é cobrado.",
+   "pergunta": "Para onde vai o que as sementes cobram de quem as carrega?",
+   "virada": "A Doutora Cândida entrega as lembranças à Matriarca em troca de dias de vida para a filha.",
+   "frase": "Entre as lembranças cobradas, uma não é de portador nenhum: é de um mercador de Véspera que dorme há dias.",
+   "proximo": "grupo-saloes-do-avesso",
+   "forma": "objeto",
+   "ecos": []
+  },
+  "grupo-saloes-do-avesso": {
+   "em_jogo": "Um mercador dorme há sete dias, e uma tropa abandonada marcha dentro do avesso dele.",
+   "pergunta": "O que Caetano Véu esconde no avesso, e quem o fez dormir?",
+   "virada": "Caetano vendeu as medalhas da tropa que comandava, e a guia que abriu o avesso é a filha que ele deixou.",
+   "frase": "A Sargenta Benvinda volta uma última vez: uma soldada da tropa dela foi levada para uma fortaleza no Areal das Horas.",
+   "proximo": "grupo-horas-vazias-do-areal",
+   "forma": "npc_volta",
+   "ecos": []
+  },
+  "grupo-horas-vazias-do-areal": {
+   "em_jogo": "A mulher que o grupo veio buscar foi por vontade própria e não sabe se quer voltar.",
+   "pergunta": "Por que Amália Clepsidra foi para a fortaleza das Horas Vazias?",
+   "virada": "Tadeu prometeu devolver a Amália as horas do irmão que morreu, e ela pagou a travessia com a última hora que tinham juntos.",
+   "frase": "Amália escreve de Vidraça: um engenheiro do Rasgo comprou as ampulhetas quebradas da fortaleza para medir uma rachadura.",
+   "proximo": "grupo-rachadura-na-bigorna",
+   "forma": "carta",
+   "ecos": []
+  },
+  "grupo-rachadura-na-bigorna": {
+   "em_jogo": "Só um esquadrão preparado chega à rachadura, e quem não foi preparado pode não voltar.",
+   "pergunta": "Quem deixou a rachadura na Bigorna de Mundos, e por quê?",
+   "virada": "O engenheiro projetou a bigorna e deixou a rachadura de propósito, e a recrutada deve a vida ao próprio Arconte.",
+   "frase": "Um dos mundos soltos da bigorna cai no Urdume, bem em cima das linhas da Casa do Fuso.",
+   "proximo": "grupo-fiandeira-atras-das-linhas",
+   "forma": "consequencia",
+   "ecos": []
+  },
+  "grupo-fiandeira-atras-das-linhas": {
+   "em_jogo": "A Casa do Fuso quer a última fiandeira de volta, viva ou queimada.",
+   "pergunta": "A última fiandeira do Urdume quer mesmo ser trazida de volta?",
+   "virada": "Marta ficou de propósito para tecer a fuga dos presos, e o sargento leva a ordem de queimá-la.",
+   "frase": "Entre os fios do Rei Desfiado, o grupo acha um fio de areia de vidro, igual ao das crianças do Areal das Horas.",
+   "proximo": "missao-pedido-que-vira-vidro",
+   "forma": "bestiario",
+   "ecos": []
+  },
+  "quatro-mestres-antes-do-ocaso": {
+   "em_jogo": "O quinto mestre que ergueu as torres quer abrir a Porta do Ocaso e parar o tempo, e precisa que o protagonista junte os quatro dentes por ele.",
+   "pergunta": "O que os quatro dentes das torres abrem, e por que o Ocaso tem nome de gente?",
+   "virada": "A aprendiz que acompanha o protagonista é filha de Sabino, e os quatro dentes abrem a mesma porta que ele quer abrir.",
+   "frase": "No fim daquela tarde, a sombra de uma ampulheta gigante passa por cima do Areal das Horas, e a areia volta a subir para um lugar que você ainda não viu.",
+   "proximo": "herdeiro-da-areia-lenta",
+   "forma": "consequencia",
+   "ecos": []
+  },
+  "companhia-que-bebe-a-terra": {
+   "em_jogo": "O líder do bando vendeu o aliado mais forte à Companhia, e esse aliado é uma cópia de seiva de um mineiro morto.",
+   "pergunta": "Por que Elói lembra de uma aldeia verde que nunca existiu, e quanto ainda custa o último serviço do bando?",
+   "virada": "Elói é o terceiro Segundo feito de um mineiro morto, e Dutra o vendeu ao Diretor em troca de perdão.",
+   "frase": "Na fumaça que sobe da Draga-Mãe, um Cão de Fornalha solto foge pelos túneis de serviço, de boca acesa, na direção das minas de prata do Cinzário.",
+   "proximo": "grupo-serpe-debaixo-da-prata",
+   "forma": "criatura_foge",
+   "ecos": []
+  },
+  "dia-em-que-vespera-caiu": {
+   "em_jogo": "A mestra mais respeitada de Véspera queimou a aldeia do órfão que derruba a cidade, e o caçador dele é filho dela.",
+   "pergunta": "Por que os gaviões pousaram um dia antes, e o que Véspera esqueceu do Vale Queimado?",
+   "virada": "Anunciata Prumo foi a capitã que queimou Desterro, e Ivo Lajedo, o caçador de Abel, é o filho que ela deixou para trás.",
+   "frase": "Entre os escombros do Arco, uma velha do Vale reconhece você e diz que já viu esta cidade cair seis vezes antes, em seis eras diferentes.",
+   "proximo": "seis-eras-de-vespera",
+   "forma": "npc_volta",
+   "ecos": []
+  },
+  "pacto-das-lanternas-acesas": {
+   "em_jogo": "A criatura que oferece desejos repinta a Aquarela com a cor das Lanternas que apagam, e os monstros que elas caçam são Lanternas apagadas.",
+   "pergunta": "Para onde vai a cor de uma Lanterna quando a luz dela acaba?",
+   "virada": "Os Desbotados são Lanternas cuja luz acabou, e a cor delas é o que mantém a Aquarela pintada.",
+   "frase": "No fundo do Poço de Tinta, entre os papéis do Tinteiro, uma carta sem remetente fala de uma mulher que pediu o primeiro desejo de todos e virou vidro.",
+   "proximo": "missao-pedido-que-vira-vidro",
+   "forma": "carta",
+   "ecos": []
+  },
+  "legiao-que-ninguem-conta": {
+   "em_jogo": "A República do Compasso diz que a guerra contra a Legião de Bronze não mata ninguém, mas os pilotos dela são os Sem-Hora, que morrem sem entrar no registro.",
+   "pergunta": "Por que a Legião de Bronze não para de lutar?",
+   "virada": "A Legião guarda a mente dos pilotos mortos e luta para que alguém admita que eles morreram, e o gigante da República mira o Setor Oitenta.",
+   "frase": "Entre as caixas de vidro da Câmara das Vozes, uma está rachada e vazia, com um rótulo que não é do Metrônomo: alguém levou dali uma mente para uma bigorna, longe.",
+   "proximo": "grupo-rachadura-na-bigorna",
+   "forma": "bestiario",
+   "ecos": []
+  },
+  "descida-das-sete-cobrancas": {
+   "em_jogo": "No meio do Avesso, o Poço desce em sete camadas, e cada uma cobra de quem sobe; a Bússola que Mente aponta firme para baixo.",
+   "pergunta": "Para que a Bússola que Mente foi feita, e o que espera no fundo do Poço?",
+   "virada": "A Bússola é a isca da Boca do Fundo, e a guardiã da sexta camada não segura quem desce: segura a Boca, que sobe atrás da isca.",
+   "frase": "Na borda do Poço, entre os riscos dos romeiros, alguém riscou uma oitava camada que ninguém contou.",
+   "proximo": null,
+   "forma": "objeto",
    "ecos": []
   }
  },

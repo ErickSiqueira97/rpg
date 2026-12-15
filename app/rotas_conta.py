@@ -12,20 +12,16 @@ from fastapi import Request
 from fastapi.responses import JSONResponse, Response
 from app.admin import eh_admin, nome_reservado
 from app.presenca import onde_do_cliente
-from app.rotas_comum import RITMOS_MESA, TINTAS, _body, _credentials, _erro, _public_prefs, _public_user, _token, _user, validar_voz
+from app.rotas_comum import (
+    RITMOS_MESA, TINTAS, _apagar_cookie_sessao, _body, _credentials, _erro, _gravar_cookie_sessao, _public_prefs,
+    _public_user, _token, _token_do_cabecalho, _user, validar_voz,
+)
 
 
-def instalar(app, c) -> None:
-    settings = c.settings
-    clock = c.clock
-    cadastros = c.cadastros
-    store = c.store
-    tentativas = c.tentativas
-    relatorios_csp = c.relatorios_csp
-    presenca = c.presenca
-
+def _rota_cadastro(app, c) -> None:
+    settings, clock, cadastros, store = c.settings, c.clock, c.cadastros, c.store
     @app.post("/api/cadastro")
-    async def cadastro(request: Request):
+    async def cadastro(request: Request, response: Response):
         body = await _body(request)
         username, password, error = _credentials(body)
         if error:
@@ -42,10 +38,14 @@ def instalar(app, c) -> None:
         except sqlite3.IntegrityError:
             return _erro(409, "usuario_existente", "Esse usuário já existe.")
         cadastros.criou(ip, agora)
+        _gravar_cookie_sessao(response, request, token, getattr(store, "session_ttl", None))
         return {"token": token, "jogador": _public_user(store, settings, user, clock())}
 
+
+def _rota_entrar(app, c) -> None:
+    settings, clock, store, tentativas = c.settings, c.clock, c.store, c.tentativas
     @app.post("/api/entrar")
-    async def entrar(request: Request):
+    async def entrar(request: Request, response: Response):
         body = await _body(request)
         username, password, error = _credentials(body)
         if error:
@@ -60,8 +60,12 @@ def instalar(app, c) -> None:
             return _erro(401, "credenciais", "Usuário ou senha inválidos.")
         tentativas.limpar(username)
         user, token = found
+        _gravar_cookie_sessao(response, request, token, getattr(store, "session_ttl", None))
         return {"token": token, "jogador": _public_user(store, settings, user, clock())}
 
+
+def _rota_csp_relatorio(app, c) -> None:
+    clock, relatorios_csp = c.clock, c.relatorios_csp
     @app.post("/api/csp-relatorio")
     async def csp_relatorio(request: Request):
         """O navegador avisa o que o CSP bloquearia. Só vai para o log (curto), nada é guardado."""
@@ -74,28 +78,53 @@ def instalar(app, c) -> None:
             logging.getLogger("rpg.csp").warning("CSP: %s", corpo.decode("utf-8", "replace"))
         return Response(status_code=204)
 
+
+def _rota_sair(app, c) -> None:
+    store, presenca = c.store, c.presenca
     @app.post("/api/sair")
-    async def sair(request: Request):
+    async def sair(request: Request, response: Response):
         token = _token(request)
         if token:
             quem = store.user_by_token(token)
             if quem is not None:
-                presenca.sair(quem.id)  # sai de "jogando agora" na hora
+                segundos, sagas = presenca.sair(quem.id)  # sai de "jogando agora" na hora
+                store.somar_tempo_jogado(quem.id, segundos, sagas)
             store.revoke_token(token)
+        _apagar_cookie_sessao(response)
         return {"ok": True}
 
+
+def _rota_sessao_cookie(app, c) -> None:
+    store = c.store
+    @app.post("/api/sessao/cookie")
+    async def sessao_cookie(request: Request, response: Response):
+        """Troca única: o token antigo do localStorage vira o cookie HttpOnly, sem pedir login de novo."""
+        token = _token_do_cabecalho(request)
+        user = _user(request, store) if token else _erro(401, "auth", "Faça login.")
+        if isinstance(user, JSONResponse):
+            return user
+        _gravar_cookie_sessao(response, request, token, getattr(store, "session_ttl", None))
+        return {"ok": True}
+
+
+def _rota_sinal_presenca(app, c) -> None:
+    clock, store, presenca = c.clock, c.store, c.presenca
     @app.post("/api/presenca")
     async def sinal_presenca(request: Request):
-        # Heartbeat leve (~30 s com a aba visível): só memória; o banco recebe o último acesso
-        # no máximo a cada 5 min por conta (app/presenca.py).
+        # Heartbeat leve (~30 s com a aba visível): só memória; o banco recebe o último acesso e o
+        # tempo jogado no máximo a cada 5 min por conta (app/presenca.py).
         user = _user(request, store)
         if isinstance(user, JSONResponse):
             return user
         agora = clock()
         if presenca.sinal(user.id, agora, onde_do_cliente(await _body(request))):
             store.tocar_ultimo_acesso(user.id, agora)
+            store.somar_tempo_jogado(user.id, *presenca.colher(user.id))
         return Response(status_code=204)
 
+
+def _rota_sair_de_todas(app, c) -> None:
+    store = c.store
     @app.post("/api/sair-de-todas")
     async def sair_de_todas(request: Request):
         user = _user(request, store)
@@ -103,6 +132,9 @@ def instalar(app, c) -> None:
             return user
         return {"ok": True, "sessoesEncerradas": store.revoke_all_tokens(user.id)}
 
+
+def _rota_eu(app, c) -> None:
+    settings, clock, store = c.settings, c.clock, c.store
     @app.get("/api/eu")
     async def eu(request: Request):
         user = _user(request, store)
@@ -114,6 +146,48 @@ def instalar(app, c) -> None:
             dados["admin"] = True
         return dados
 
+
+def _visuais(body: dict, mudancas: dict) -> JSONResponse | None:
+    """Tinta, pularAnimacao e ritmoMesa: só visuais; o resultado das rolagens não muda."""
+    if "tinta" in body:
+        tinta = body.get("tinta")
+        if tinta not in TINTAS:
+            return _erro(400, "tinta", "Tinta inválida. Use: " + ", ".join(TINTAS) + ".")
+        mudancas["tinta"] = tinta
+    if "pularAnimacao" in body:
+        # Só visual: a mesa encena dados que o motor já rolou; o resultado não muda.
+        if not isinstance(body.get("pularAnimacao"), bool):
+            return _erro(400, "pularAnimacao", "pularAnimacao deve ser true ou false.")
+        mudancas["pularAnimacao"] = body["pularAnimacao"]
+    if "ritmoMesa" in body:
+        # Ritmo da rolagem (Normal ou Rápido). Só visual, como o pularAnimacao antigo.
+        if body.get("ritmoMesa") not in RITMOS_MESA:
+            return _erro(400, "ritmoMesa", "ritmoMesa deve ser " + " ou ".join(RITMOS_MESA) + ".")
+        mudancas["ritmoMesa"] = body["ritmoMesa"]
+    return None
+
+
+def _dicas(store, user_id: str, body: dict, mudancas: dict) -> JSONResponse | None:
+    """Dicas e avisos vistos ou dispensados."""
+    # Avisos dispensados pelo jogador: dicas do primeiro turno, todas as dicas do tutorial e as
+    # boas-vindas do lobby. Não voltam mais nesta conta, por isso só aceitam true.
+    for chave in ("dicasPrimeiroTurnoVistas", "dicasPuladas", "boasVindasFechadas"):
+        if chave in body:
+            if body.get(chave) is not True:
+                return _erro(400, chave, f"{chave} só aceita true.")
+            mudancas[chave] = True
+    if "dicaVista" in body:
+        # Tutorial da primeira missão: cada dica vista não volta (app/tutorial.py).
+        from app import tutorial
+
+        if body.get("dicaVista") not in tutorial.IDS:
+            return _erro(400, "dicaVista", "Dica desconhecida.")
+        mudancas["dicasVistas"] = tutorial.marcar_vista(store.user_prefs(user_id), body["dicaVista"])
+    return None
+
+
+def _rota_preferencias(app, c) -> None:
+    store = c.store
     @app.post("/api/eu/preferencias")
     async def preferencias(request: Request):
         user = _user(request, store)
@@ -121,49 +195,16 @@ def instalar(app, c) -> None:
             return user
         body = await _body(request)
         mudancas = {}
-        if "tinta" in body:
-            tinta = body.get("tinta")
-            if tinta not in TINTAS:
-                return _erro(400, "tinta", "Tinta inválida. Use: " + ", ".join(TINTAS) + ".")
-            mudancas["tinta"] = tinta
-        if "pularAnimacao" in body:
-            # Só visual: a mesa encena dados que o motor já rolou; o resultado não muda.
-            if not isinstance(body.get("pularAnimacao"), bool):
-                return _erro(400, "pularAnimacao", "pularAnimacao deve ser true ou false.")
-            mudancas["pularAnimacao"] = body["pularAnimacao"]
-        if "ritmoMesa" in body:
-            # Ritmo da rolagem (Normal ou Rápido). Só visual, como o pularAnimacao antigo.
-            if body.get("ritmoMesa") not in RITMOS_MESA:
-                return _erro(400, "ritmoMesa", "ritmoMesa deve ser " + " ou ".join(RITMOS_MESA) + ".")
-            mudancas["ritmoMesa"] = body["ritmoMesa"]
-        erro = _som_e_voz(body, mudancas)
+        erro = _visuais(body, mudancas) or _som_e_voz(body, mudancas) or _dicas(store, user.id, body, mudancas)
         if erro is not None:
             return erro
-        if "dicasPrimeiroTurnoVistas" in body:
-            # Dicas do primeiro turno dispensadas: não voltam mais nesta conta.
-            if body.get("dicasPrimeiroTurnoVistas") is not True:
-                return _erro(400, "dicasPrimeiroTurnoVistas", "dicasPrimeiroTurnoVistas só aceita true.")
-            mudancas["dicasPrimeiroTurnoVistas"] = True
-        if "dicaVista" in body:
-            # Tutorial da primeira missão: cada dica vista não volta (app/tutorial.py).
-            from app import tutorial
-
-            if body.get("dicaVista") not in tutorial.IDS:
-                return _erro(400, "dicaVista", "Dica desconhecida.")
-            mudancas["dicasVistas"] = tutorial.marcar_vista(store.user_prefs(user.id), body["dicaVista"])
-        if "dicasPuladas" in body:
-            if body.get("dicasPuladas") is not True:
-                return _erro(400, "dicasPuladas", "dicasPuladas só aceita true.")
-            mudancas["dicasPuladas"] = True
-        if "boasVindasFechadas" in body:
-            # Boas-vindas do lobby fechadas pelo jogador: não voltam mais nesta conta.
-            if body.get("boasVindasFechadas") is not True:
-                return _erro(400, "boasVindasFechadas", "boasVindasFechadas só aceita true.")
-            mudancas["boasVindasFechadas"] = True
         if not mudancas:
             return _erro(400, "preferencias", "Envie tinta, ritmoMesa, volumeMesa, somMudo, voz ou pularAnimacao.")
         return _public_prefs(store.update_user_prefs(user.id, mudancas))
 
+
+def _rota_enviar_feedback(app, c) -> None:
+    clock, store = c.clock, c.store
     @app.post("/api/feedback")
     async def enviar_feedback(request: Request):
         """Bug, melhoria ou ideia mandado pelo jogador, com o contexto da aventura (sem segredos)."""
@@ -195,6 +236,19 @@ def instalar(app, c) -> None:
                 })
         store.feedback_add(user.id, saga_id, tipo, texto, contexto, now)
         return {"ok": True, "mensagem": "Recebido! Obrigado por ajudar a melhorar o jogo."}
+
+
+def instalar(app, c) -> None:
+    _rota_cadastro(app, c)
+    _rota_entrar(app, c)
+    _rota_csp_relatorio(app, c)
+    _rota_sair(app, c)
+    _rota_sessao_cookie(app, c)
+    _rota_sinal_presenca(app, c)
+    _rota_sair_de_todas(app, c)
+    _rota_eu(app, c)
+    _rota_preferencias(app, c)
+    _rota_enviar_feedback(app, c)
 
 
 def _som_e_voz(body: dict, mudancas: dict) -> JSONResponse | None:

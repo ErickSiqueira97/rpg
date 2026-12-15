@@ -15,6 +15,7 @@ from __future__ import annotations
 import re
 
 from app.engine.combat import COVER
+from app.engine.tipos import como_dict
 
 COBERTURA_DO_LUGAR = {"parcial": "meia", "meia": "meia", "densa": "tres_quartos", "farta": "tres_quartos",
                       "tres_quartos": "tres_quartos", "muita": "tres_quartos"}
@@ -72,7 +73,7 @@ def fim_da_luta(world: dict) -> None:
 
 
 def luz_base(world: dict) -> str:
-    amb = world.get("ambiente") if isinstance(world.get("ambiente"), dict) else {}
+    amb = como_dict(world.get("ambiente"))
     return str(amb.get("luz") or "claro")
 
 
@@ -108,8 +109,8 @@ def visao_no_escuro(sheet: dict | None) -> bool:
     """Raças com Visão no escuro (texto da raça em app/catalog.py)."""
     from app.catalog import RACES
 
-    raca = next((r for r in RACES if r["id"] == str((sheet or {}).get("racaId") or "")), None)
-    return bool(raca) and "visão no escuro" in str(raca.get("texto") or "").lower()
+    raca = next((como_dict(r) for r in RACES if como_dict(r).get("id") == str((sheet or {}).get("racaId") or "")), None)
+    return bool(raca) and "visão no escuro" in str(como_dict(raca).get("texto") or "").lower()
 
 
 def percepcao_pela_luz(world: dict, sheet: dict | None) -> str:

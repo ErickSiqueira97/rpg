@@ -127,6 +127,12 @@ class Settings:
     # Vantagem do 1º provedor da fila (Gemini) no rodízio: vai primeiro enquanto a fração gasta do dia
     # dele for até esta folga acima da dos outros (0 = rodízio puro; 1 = gasta o Gemini quase todo antes).
     narrador_preferencia: float = 0.25
+    # Slots lentos ("provedor:modelo" ou o começo dele): vão para o fim da fila do turno, atrás de todo slot
+    # rápido livre, e têm no máximo NARRADOR_LENTO_SEGUNDOS para o 1º texto (menos o último da fila, que
+    # fica com o resto do prazo). Os Gemma do Gemini levam 14-20 s e estouravam o orçamento de 20 s.
+    # "nenhum" desliga.
+    narrador_lentos: str = "gemini:gemma-"
+    narrador_lento_segundos: float = 9
     # Turnos com IA por jogador por dia (0 = sem limite). Contas de teste e admin ficam fora.
     narrador_turnos_ia_dia: int = 40
     # O mesmo limite para quem tem o Pro ativo (0 = sem teto, o que o Pro promete).
@@ -289,6 +295,8 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         narrador_pesos=get("NARRADOR_PESOS").strip(),
         narrador_tpm=get("NARRADOR_TPM").strip(),
         narrador_preferencia=float(get("NARRADOR_PREFERENCIA", "0.25") or "0.25"),
+        narrador_lentos=get("NARRADOR_LENTOS", "gemini:gemma-").strip() or "gemini:gemma-",
+        narrador_lento_segundos=float(get("NARRADOR_LENTO_SEGUNDOS", "9") or "9"),
         narrador_turnos_ia_dia=_int("NARRADOR_TURNOS_IA_DIA", get("NARRADOR_TURNOS_IA_DIA"), 40),
         narrador_turnos_ia_dia_pro=_int("NARRADOR_TURNOS_IA_DIA_PRO", get("NARRADOR_TURNOS_IA_DIA_PRO"), 0),
         narrador_rpm=get("NARRADOR_RPM").strip(),

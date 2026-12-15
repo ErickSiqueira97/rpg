@@ -6,8 +6,6 @@
   <meta name="robots" content="noindex">
   <title>RPG Multiverso</title>
   <link rel="icon" href="/static/art/moeda-runa.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="/static/styles.css?v=11">
   <link rel="stylesheet" href="/static/gravura.css?v=110">
   <script src="/static/tema.js?v=7"></script>
@@ -29,6 +27,8 @@
       <p id="alerta-pagamentos" class="alerta-pagamentos" role="alert" hidden><span id="alerta-pagamentos-texto"></span> <button type="button" id="alerta-pagamentos-ver">Ver em Pagamentos</button></p>
       <nav class="abas" role="tablist">
         <button type="button" role="tab" id="aba-contas" aria-selected="true" aria-controls="contas-painel" data-painel="contas-painel">Contas</button>
+        <button type="button" role="tab" id="aba-herois" aria-selected="false" aria-controls="herois-painel" data-painel="herois-painel">Heróis</button>
+        <button type="button" role="tab" id="aba-balanceamento" aria-selected="false" aria-controls="balanceamento-painel" data-painel="balanceamento-painel">Balanceamento</button>
         <button type="button" role="tab" id="aba-online" aria-selected="false" aria-controls="online-painel" data-painel="online-painel">Jogando agora <span id="online-qtd"></span></button>
         <button type="button" role="tab" id="aba-relatos" aria-selected="false" aria-controls="relatos-painel" data-painel="relatos-painel">Relatos</button>
         <button type="button" role="tab" id="aba-narrador" aria-selected="false" aria-controls="narrador-painel" data-painel="narrador-painel">Narrador hoje</button>
@@ -90,6 +90,71 @@
           <span id="contas-pagina"></span>
           <button type="button" id="contas-proxima">Próxima</button>
         </nav>
+      </section>
+      <section id="herois-painel" role="tabpanel" aria-labelledby="aba-herois" hidden>
+        <p class="resumo">Todos os heróis de todas as contas. Clique em <strong>Ver ficha</strong> para a ficha completa: atributos e de onde vêm, habilidades por nível, técnicas, equipamento, mochila e baú. Os alertas apontam o que não bate com o nível ou com o tempo jogado.</p>
+        <form class="filtros" id="herois-filtros" role="search">
+          <label>Buscar herói ou conta
+            <input type="search" id="herois-busca" maxlength="24" autocomplete="off" spellcheck="false">
+          </label>
+          <label>Classe
+            <select id="herois-classe"><option value="">Todas</option></select>
+          </label>
+          <label>Raça
+            <select id="herois-raca"><option value="">Todas</option></select>
+          </label>
+          <label>Faixa de nível
+            <select id="herois-faixa"><option value="">Todas</option></select>
+          </label>
+          <label>Ordem
+            <select id="herois-ordem">
+              <option value="nivel:desc">Nível mais alto</option>
+              <option value="nivel:asc">Nível mais baixo</option>
+              <option value="tempo:desc">Mais tempo em aventuras</option>
+              <option value="acoes:desc">Mais ações</option>
+              <option value="alertas:desc">Mais alertas</option>
+              <option value="criacao:desc">Criados mais novos</option>
+              <option value="nome:asc">Nome (A–Z)</option>
+            </select>
+          </label>
+          <label class="caixa-teste"><input type="checkbox" id="herois-alertas"> Só com alerta</label>
+          <label class="caixa-teste"><input type="checkbox" id="herois-ocultar-teste" checked> Ocultar contas de teste</label>
+        </form>
+        <p id="herois-resumo" class="resumo" role="status"></p>
+        <table class="contas herois">
+          <thead>
+            <tr>
+              <th scope="col">Herói</th>
+              <th scope="col">Classe e raça</th>
+              <th scope="col" class="num">Nível</th>
+              <th scope="col" class="num">PV / CA</th>
+              <th scope="col" class="num">Tempo em aventuras</th>
+              <th scope="col" class="num">Ações</th>
+              <th scope="col">Criado</th>
+              <th scope="col">Alertas</th>
+              <th scope="col">Ficha</th>
+            </tr>
+          </thead>
+          <tbody id="herois"></tbody>
+        </table>
+        <nav class="paginacao" id="herois-paginacao" hidden>
+          <button type="button" id="herois-anterior">Anterior</button>
+          <span id="herois-pagina"></span>
+          <button type="button" id="herois-proxima">Próxima</button>
+        </nav>
+      </section>
+      <section id="balanceamento-painel" role="tabpanel" aria-labelledby="aba-balanceamento" hidden>
+        <form class="filtros" id="balanceamento-filtros">
+          <label class="caixa-teste"><input type="checkbox" id="balanceamento-ocultar-teste" checked> Ocultar contas de teste</label>
+        </form>
+        <p id="balanceamento-resumo" class="resumo" role="status"></p>
+        <p class="resumo">Médias dos heróis de verdade. Classes e raças com níveis médios diferentes não se comparam direto: olhe a <strong>PV por nível</strong> e a tabela por faixa. As vitórias são das lutas de treino com o motor; fora de 35% a 65% (com 20 lutas ou mais) aparece destacado.</p>
+        <h3 class="subtitulo-painel">Por classe</h3>
+        <div class="tabela-rolavel"><table class="contas balanco" id="balanceamento-classe"></table></div>
+        <h3 class="subtitulo-painel">Por raça</h3>
+        <div class="tabela-rolavel"><table class="contas balanco" id="balanceamento-raca"></table></div>
+        <h3 class="subtitulo-painel">Por faixa de nível</h3>
+        <div class="tabela-rolavel"><table class="contas balanco" id="balanceamento-faixa"></table></div>
       </section>
       <section id="online-painel" role="tabpanel" aria-labelledby="aba-online" hidden>
         <p id="online-resumo" class="resumo" role="status"></p>
@@ -264,6 +329,6 @@
     <p class="muted">Só para ver: nada aqui muda a conta.</p>
     <div id="fichas-corpo"></div>
   </dialog>
-  <script src="/static/admin.js?v=10"></script>
+  <script src="/static/admin.js?v=11"></script>
 </body>
 </html>

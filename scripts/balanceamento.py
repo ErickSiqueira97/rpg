@@ -6,11 +6,14 @@ Mede a taxa de vitória, as rodadas e o dano médio por rodada. O relatório em 
 saída e, no CI, para o resumo.
 
 As lutas são as do app/engine/duel.py (arena de treino e Professor): só ataque com arma, sem técnicas.
-Por isso as classes de técnica (grimorista, desperto, exorcista...) aparecem fracas aqui; a faixa de
-LIMITES mostra o quanto, mas não derruba o build. O que derruba é a catraca: as sementes são fixas,
-então o mesmo código dá sempre os mesmos números, e qualquer taxa que se afaste de 50% mais de
-TOLERANCIA pontos além do número gravado em docs/balanceamento.json falha (código 1). Depois de uma
-mudança de equilíbrio feita de propósito, grave a base nova com --gravar.
+Duas coisas derrubam o build (código 1):
+
+- a faixa de LIMITES: desde o plano de 15/12 (auditoria nota 90), toda classe e toda raça tem de vencer
+  entre 35% e 65% em todos os ranks. Antes a faixa era só aviso;
+- a catraca: as sementes são fixas, então o mesmo código dá sempre os mesmos números, e qualquer taxa que
+  se afaste de 50% mais de TOLERANCIA pontos além do número gravado em docs/balanceamento.json falha.
+  Depois de uma mudança de equilíbrio feita de propósito, grave a base nova com --gravar (o --gravar
+  recusa gravar uma base com alguma taxa fora da faixa).
 
     python scripts/balanceamento.py [--resumo arquivo.md] [--gravar]
 """
@@ -37,6 +40,8 @@ LIMITES = {"classe": (35, 65), "raca": (35, 65)}
 TOLERANCIA = 3
 BASE = Path(__file__).resolve().parents[1] / "docs" / "balanceamento.json"
 LUTAS = 40
+# Raça contra humano: lutas * 16 por célula, 640 (antes lutas * 4, 160). Com 160, o erro de amostra passava de 4 pontos e uma raça
+# no meio da faixa aparecia fora dela só pela semente (o Oni no E dava 66% com 160 lutas e 62% com 640).
 VALORES = (16, 14, 14, 12, 12, 10)
 
 
@@ -94,9 +99,9 @@ def relatorio(lutas: int = 40) -> dict:
         for raca in RACES:
             if raca["id"] == "humano":
                 continue
-            d = duelo(_perfil("espadachim", nivel, raca["id"]), _perfil("espadachim", nivel, nome="b"), lutas * 4,
+            d = duelo(_perfil("espadachim", nivel, raca["id"]), _perfil("espadachim", nivel, nome="b"), lutas * 16,
                       f"bal|{rank}|raca|{raca['id']}")
-            taxa = round(100 * d["vitorias"] / (lutas * 4))
+            taxa = round(100 * d["vitorias"] / (lutas * 16))
             por_raca[raca["id"]] = taxa
             lo, hi = LIMITES["raca"]
             if not lo <= taxa <= hi:
@@ -118,7 +123,7 @@ def markdown(r: dict) -> str:
                "| Raça | " + " | ".join(ranks) + " |", "|---|" + "---|" * len(ranks)]
     for raca in r["racas"]["E"]:
         linhas.append(f"| {raca} | " + " | ".join(f"{r['racas'][k][raca]}%" for k in ranks) + " |")
-    linhas += ["", f"**Fora da faixa {LIMITES['classe'][0]}–{LIMITES['classe'][1]}% (só aviso):** {len(r['fora'])}" + (" combinações." if r["fora"] else "."),
+    linhas += ["", f"**Fora da faixa {LIMITES['classe'][0]}–{LIMITES['classe'][1]}% (derruba o CI):** {len(r['fora'])}" + (" combinações." if r["fora"] else "."),
               *[f"- {f}" for f in r["fora"]]]
     return "\n".join(linhas) + "\n"
 
@@ -149,6 +154,9 @@ def main() -> int:
     r = relatorio(LUTAS)
     atual = taxas(r)
     if args.gravar:
+        if r["fora"]:
+            print("Base não gravada: há taxas fora da faixa.\n" + "\n".join(f"- {f}" for f in r["fora"]))
+            return 1
         BASE.write_text(json.dumps(atual, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
         print(f"Base gravada em {BASE.name}: {len(atual)} taxas.")
         return 0
@@ -159,7 +167,7 @@ def main() -> int:
     if args.resumo:
         with open(args.resumo, "a", encoding="utf-8") as f:
             f.write(texto)
-    return 1 if ruins else 0
+    return 1 if ruins or r["fora"] else 0
 
 
 if __name__ == "__main__":

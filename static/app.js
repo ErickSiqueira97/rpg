@@ -4,7 +4,9 @@ const lobbyEl = document.querySelector("#lobby");
 const jogoEl = document.querySelector("#jogo");
 const logEl = document.querySelector("#log");
 const fichaDialog = document.querySelector("#ficha-dialog");
-let token = localStorage.getItem("token") || "";
+// Sessão em cookie HttpOnly: o navegador manda o cookie sozinho e o JS nunca vê o token. Aqui fica só a
+// marca "há sessão" (localStorage "sessao"). O "token" antigo do localStorage é trocado pelo cookie uma vez.
+let token = localStorage.getItem("sessao") || (localStorage.getItem("token") ? "1" : "");
 let sagaId = "";
 let fichaAtual = null;
 let mundoAtual = null;
@@ -137,7 +139,6 @@ async function carregarBiblioteca() {
 
 async function api(path, options = {}) {
   const headers = Object.assign({ "Content-Type": "application/json" }, options.headers || {});
-  if (token) headers.Authorization = "Bearer " + token;
   const response = await fetch(path, Object.assign({}, options, { headers }));
   const type = response.headers.get("content-type") || "";
   if (type.includes("text/event-stream")) return response;
@@ -1145,8 +1146,8 @@ async function entrar(path) {
       senha: document.querySelector("#senha").value,
     }),
   });
-  token = data.token;
-  localStorage.setItem("token", token);
+  token = "1";
+  localStorage.setItem("sessao", "1");
   say("");
   await abrirJogo(data.jogador);
 }
@@ -1219,7 +1220,7 @@ document.querySelector("#sair").addEventListener("click", () => {
   token = "";
   sagaId = "";
   jogadorId = "";
-  localStorage.removeItem("token");
+  localStorage.removeItem("sessao");
   localStorage.removeItem("sagaId");
   jogoEl.hidden = true;
   lobbyEl.hidden = true;
@@ -1340,7 +1341,6 @@ function carregarVoz() {
   vozModulo = vozModulo || import("/static/voz.js?v=1").then(async (m) => {
     await m.iniciar({
       prefs: vozPrefs,
-      token: () => token,
       ehMecanica: (linha) => ehLinhaMecanica(linha) || LINHA_ZONA.test(linha),
       salvar: salvarPrefsVoz,
       aviso: say,
@@ -1607,8 +1607,23 @@ function atualizarSombrasAbasLoja() {
 lojaDialog.querySelector(".loja-abas").addEventListener("scroll", atualizarSombrasAbasLoja, { passive: true });
 window.addEventListener("resize", () => { if (lojaDialog.open) atualizarSombrasAbasLoja(); });
 
+// O loja.js só baixa quando a Loja abre (plano de 15/12, item 9: a primeira tela não o usa). Sem ele, a janela abre
+// e as abas de Runas mostram o aviso de erro; a aba Visuais (colecao.js) não depende dele.
+let lojaJsCarregando = null;
+function carregarLojaJs() {
+  lojaJsCarregando = lojaJsCarregando || new Promise((pronto, falhou) => {
+    const script = document.createElement("script");
+    script.src = "/static/loja.js?v=10";
+    script.onload = pronto;
+    script.onerror = () => { lojaJsCarregando = null; script.remove(); falhou(new Error("Não deu para abrir a Loja agora. Tente de novo.")); };
+    document.head.append(script);
+  });
+  return lojaJsCarregando;
+}
+
 async function abrirLoja(aba) {
   ativarAba(aba || "loja-tab-mesa");
+  await carregarLojaJs().catch((error) => say(error.message));
   renderizarLojaRunas();
   if (!lojaDialog.open) lojaDialog.showModal();
   // A aba escolhida aparece inteira no trilho (no celular, "Diamantes" fica fora da tela).
@@ -1649,7 +1664,7 @@ lojaDialog.querySelectorAll(".loja-abas [role=tab]").forEach((aba) => aba.addEve
 }));
 // Esc com um detalhe aberto fecha só o detalhe; com nada aberto, fecha a Loja.
 lojaDialog.addEventListener("cancel", (event) => {
-  if (!document.querySelector("#loja-painel-runas").hidden && rpgLoja.fecharDetalhe(document.querySelector("#loja-runas"))) event.preventDefault();
+  if (!document.querySelector("#loja-painel-runas").hidden && window.rpgLoja && rpgLoja.fecharDetalhe(document.querySelector("#loja-runas"))) event.preventDefault();
 });
 document.querySelector("#abrir-loja").addEventListener("click", () => abrirLoja());
 // Aba Diamantes: compra com Pix (static/diamantes.js). O saldo da Loja se atualiza quando o servidor credita.
@@ -3265,13 +3280,28 @@ const ESTADOS_TECNICA = { preparada: "Preparada no deck", aprendida: "Aprendida"
 // A carga das técnicas falhou: o hub diz o motivo em português e oferece "Tentar de novo".
 function falhaTecnicas(erro) {
   const host = document.querySelector("#tecnicas-hub");
-  if (!host || !window.rpgTecnicas) return;
+  if (!host) return;
+  if (!window.rpgTecnicas) { host.textContent = (erro && erro.message) || "Não deu para abrir as técnicas agora. Tente de novo."; return; }
   rpgTecnicas.renderizar(host, null, { erro, recarregar: () => carregarTecnicas().catch(falhaTecnicas) });
+}
+
+// O tecnicas.js só baixa quando o hub de técnicas abre (plano de 14/12, Fase B: a primeira tela não o usa).
+let tecnicasJsCarregando = null;
+function carregarTecnicasJs() {
+  tecnicasJsCarregando = tecnicasJsCarregando || new Promise((pronto, falhou) => {
+    const script = document.createElement("script");
+    script.src = "/static/tecnicas.js?v=5";
+    script.onload = pronto;
+    script.onerror = () => { tecnicasJsCarregando = null; script.remove(); falhou(new Error("Não deu para abrir as técnicas agora. Tente de novo.")); };
+    document.head.append(script);
+  });
+  return tecnicasJsCarregando;
 }
 
 async function carregarTecnicas() {
   if (!cidadePersonagemId) return;
-  tecnicasData = await api("/api/personagens/" + cidadePersonagemId + "/tecnicas");
+  const [data] = await Promise.all([api("/api/personagens/" + cidadePersonagemId + "/tecnicas"), carregarTecnicasJs()]);
+  tecnicasData = data;
   renderizarTecnicas(tecnicasData);
 }
 
@@ -3772,7 +3802,7 @@ async function enviarRetrato(personagemId, escolha) {
     if (escolha.arquivo.size > 2 * 1024 * 1024) throw new Error("Imagem grande demais (máximo 2 MB).");
     const response = await fetch("/api/personagens/" + personagemId + "/retrato", {
       method: "POST",
-      headers: { "Content-Type": escolha.arquivo.type || "application/octet-stream", Authorization: "Bearer " + token },
+      headers: { "Content-Type": escolha.arquivo.type || "application/octet-stream" },
       body: escolha.arquivo,
     });
     const data = await response.json().catch(() => ({}));
@@ -6979,10 +7009,19 @@ async function abandonarMissao() {
   }
 }
 
+// Troca única do token antigo do localStorage pelo cookie HttpOnly: quem já estava logado continua logado.
+async function migrarSessaoAntiga() {
+  const antigo = localStorage.getItem("token");
+  if (!antigo) return;
+  const resposta = await fetch("/api/sessao/cookie", { method: "POST", headers: { Authorization: "Bearer " + antigo } });
+  if (resposta.ok || resposta.status === 401) localStorage.removeItem("token");
+  if (resposta.ok) localStorage.setItem("sessao", "1");
+}
+
 if (token) {
-  abrirJogo().catch(() => {
+  migrarSessaoAntiga().catch(() => {}).then(() => abrirJogo()).catch(() => {
     token = "";
-    localStorage.removeItem("token");
+    localStorage.removeItem("sessao");
     say("Entre de novo.");
   });
 }
@@ -7024,7 +7063,7 @@ if (token) {
     ultimoEnvio = Date.now();
     fetch("/api/presenca", {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(onde),
       keepalive: true,
     }).catch(() => {});

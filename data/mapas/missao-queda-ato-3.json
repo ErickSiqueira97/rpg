@@ -1,0 +1,46 @@
+{
+  "id": "missao-queda-ato-3",
+  "roteiroId": "queda-ato-3",
+  "lugar": "Bairro do Arco",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Borda dos escombros",
+    "x": 500,
+    "y": 80,
+    "titulo": "Poeira da queda"
+  },
+  "objetivos": [
+    {
+      "marco": "arcoAlcancado",
+      "subtitulo": "Ruas caídas",
+      "x": 300,
+      "y": 240,
+      "pendente": "Chegar ao Bairro do Arco"
+    },
+    {
+      "marco": "cacadorIdentificado",
+      "subtitulo": "Arco caído",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir quem é o caçador sem rosto"
+    },
+    {
+      "marco": "ecoSuperado",
+      "subtitulo": "Casa do pedreiro",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pelo Eco de Escombro"
+    },
+    {
+      "marco": "destinoDosSoterrados",
+      "subtitulo": "Praça dos escombros",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino dos soterrados do Arco"
+    }
+  ]
+}

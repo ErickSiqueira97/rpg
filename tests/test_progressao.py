@@ -84,8 +84,77 @@ def test_heroi_novo_no_farol_livro_e_saga_1_termina_entre_o_5_e_o_6():
     assert level_for_xp(xp) == 5
 
 
+def _mundo_pedralva(**progresso):
+    roteiro = mission_by_id("ferrugem-ato-2")
+    return {"roteiroId": roteiro.id, "progressoConclusao": dict(progresso),
+            "marcosConclusao": [{"id": i, "rotulo": r, "tipo": t} for i, r, t in roteiro.markers]}
+
+
+def test_passos_contornados_nao_pagam_xp():
+    """Relato do Wendel (15/12): o cerco de Pedralva (rank B) fechou com 4 testes e uma conversa, o Cavaleiro de
+    Lingote nunca apareceu e o ato pagou cheio. Com o fim liberado, o que foi contornado não paga."""
+    from app.desfecho import CONTORNADO
+
+    cheio = P.recompensa_de_conclusao("B", "saga", 9)
+    assert cheio["xp"] == 6800 and cheio["fatorJogado"] == 1.0
+
+    jogado = _mundo_pedralva(cercoArmado=True, intendenteIdentificado=True, cavaleiroSuperado="caiu",
+                             destinoDePedralva="poupo a cidade")
+    assert P.contornados(jogado) == []
+    assert P.recompensa_de_conclusao("B", "saga", 9, 0, P.contornados(jogado))["xp"] == 6800
+
+    sem_cavaleiro = _mundo_pedralva(cercoArmado=True, intendenteIdentificado=True, cavaleiroSuperado=CONTORNADO,
+                                    destinoDePedralva="poupo a cidade")
+    pulados = P.contornados(sem_cavaleiro)
+    assert [m["id"] for m in pulados] == ["cavaleiroSuperado"]
+    premio = P.recompensa_de_conclusao("B", "saga", 9, 0, pulados)
+    assert premio["xp"] == 3400 and premio["fatorJogado"] == 0.5
+    assert "passos pulados (Cavaleiro de Lingote superado)" in premio["motivo"]
+    assert premio["runas"] == cheio["runas"]  # Runas não mudam
+
+    quase_nada = _mundo_pedralva(cercoArmado=True, intendenteIdentificado=CONTORNADO, cavaleiroSuperado=CONTORNADO,
+                                 destinoDePedralva="poupo a cidade")
+    assert P.recompensa_de_conclusao("B", "saga", 9, 0, P.contornados(quase_nada))["xp"] == 1700  # 25%, piso
+    tudo = _mundo_pedralva(cercoArmado=CONTORNADO, intendenteIdentificado=CONTORNADO, cavaleiroSuperado=CONTORNADO)
+    assert P.recompensa_de_conclusao("B", "saga", 9, 0, P.contornados(tudo))["xp"] == 1700  # nunca abaixo do piso
+    # Os freios se somam: repetição e passo contornado.
+    assert P.recompensa_de_conclusao("B", "saga", 9, 1, pulados)["xp"] == 1700
+    assert P.contornados(None) == [] and P.fator_jogado(None) == 1.0
+
+
+def test_teto_diario_um_nivel_por_dia():
+    """Decisão do Erick (15/12): o Wendel chegou ao nível 10 jogando um ato a cada ~25 minutos. Cada conclusão paga
+    o mesmo, mas o herói sobe no máximo um nível por dia; o que passa disso paga 10%."""
+    assert P.orcamento_do_dia(9) == 16000 and P.orcamento_do_dia(20) == 50000
+    ficha = {"nivel": 9, "xp": 48562}
+    pagos = []
+    for _ in range(4):  # quatro atos de rank B (6.800 cada) no mesmo dia
+        xp, ficha, motivo = P.aplicar_teto_diario(ficha, 6800, "2026-12-14")
+        pagos.append((xp, bool(motivo)))
+    assert pagos == [(6800, False), (6800, False), (2400 + 440, True), (680, True)]
+    assert ficha["xpDia"] == {"dia": "2026-12-14", "ganho": 16000 + 1120, "nivel": 9}
+    _xp, _f, motivo = P.aplicar_teto_diario(ficha, 6800, "2026-12-14")
+    assert "teto de um nível por dia (16000 XP hoje" in motivo
+    # Dia novo: orçamento novo, pelo nível do começo do dia.
+    xp, ficha, motivo = P.aplicar_teto_diario({**ficha, "nivel": 10}, 6800, "2026-12-15")
+    assert xp == 6800 and not motivo and ficha["xpDia"]["nivel"] == 10
+
+
+def test_teto_diario_nao_vale_no_comeco_do_jogo():
+    ficha = {"nivel": 2}
+    for _ in range(10):
+        xp, ficha, motivo = P.aplicar_teto_diario(ficha, 800, "d")
+        assert xp == 800 and not motivo
+    # Passou do nível 4 no meio do dia: o orçamento é o do nível 5 (7.500), não o de um nível baixo.
+    ficha = {"nivel": 5, "xpDia": {"dia": "d", "ganho": 0, "nivel": 3}}
+    xp, ficha, motivo = P.aplicar_teto_diario(ficha, 7000, "d")
+    assert xp == 7000 and not motivo
+    assert P.aplicar_teto_diario(ficha, 1000, "d")[0] == 500 + 50
+
+
 def test_tabela_publica_vai_para_a_loja():
     t = P.tabela_publica()
+    assert t["tetoDiario"] == {"niveisPorDia": 1, "excedente": 0.1, "aPartirDoNivel": 5}
     assert t["runasPorRank"]["E"] == 50 and t["xpPorRank"]["S"] == 7200 and t["repeticao"] == [1.0, 0.5, 0.1]
 
 
@@ -126,15 +195,18 @@ async def test_api_farol_paga_pelo_rank_e_repetir_paga_metade(tmp_path, dados_no
         sid = await _jogar_farol(client, h, pid)
         xp1, runas1, sheet = _xp_runas(store, uid, pid)
         ganho = xp1 - xp0
-        assert ganho >= 300  # o Chamado do Poço pode somar o dele no mesmo turno
-        assert store.saga_memory(uid, sid)["mundo"]["xpGanho"] == 300
+        # O Guardião foi convencido sem luta (20 natural): 25% a menos de XP (pedido do Erick, 15/12, PR #227).
+        assert ganho >= 225  # o Chamado do Poço pode somar o dele no mesmo turno
+        mundo1 = store.saga_memory(uid, sid)["mundo"]
+        assert mundo1["xpGanho"] == 225
+        assert mundo1["inimigos"][0].get("convencido")
         assert runas1 - runas0 == 50
         assert sheet["conclusoesXp"]["farol-de-vespera"] == 1
 
         sid2 = await _jogar_farol(client, h, pid)
         xp2, runas2, sheet = _xp_runas(store, uid, pid)
         mundo2 = store.saga_memory(uid, sid2)["mundo"]
-        assert mundo2["xpGanho"] == 150  # repetição: metade (o herói, no nível 2, ainda está na faixa E)
+        assert mundo2["xpGanho"] == 112  # repetição: metade de 225 (o herói, no nível 2, ainda está na faixa E)
         assert runas2 - runas1 == 25
         assert sheet["conclusoesXp"]["farol-de-vespera"] == 2
         assert any("reduzido por" in (e.get("titulo") or "") for e in mundo2["eventos"])
@@ -154,7 +226,7 @@ async def test_api_heroi_alto_ganha_um_quarto_no_farol(tmp_path, dados_no_maximo
         personagem.sheet = {**(personagem.sheet or {}), "nivel": 6, "xp": XP_BY_LEVEL[5]}
         store.update_character_sheet(personagem)
         sid = await _jogar_farol(client, h, pid)
-        assert store.saga_memory(uid, sid)["mundo"]["xpGanho"] == 75
+        assert store.saga_memory(uid, sid)["mundo"]["xpGanho"] == 56  # um quarto de 225: Guardião convencido
     app.state.store.close()
 
 

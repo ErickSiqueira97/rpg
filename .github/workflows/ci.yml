@@ -21,7 +21,7 @@ jobs:
       - run: pip install -r requirements.txt pytest-cov==7.1.0
       - name: pytest
         run: pytest -q --cov=app --cov-report=
-      # Fase 4 (R): taxas de vitória por rank no resumo; falha se alguma piorar desde docs/balanceamento.json.
+      # Fase 4 (R): taxas de vitória por rank no resumo; falha se alguma classe ou raça sair de 35–65% ou piorar desde docs/balanceamento.json.
       - name: balanceamento por rank
         if: matrix.python == '3.12'
         run: python scripts/balanceamento.py
@@ -66,14 +66,15 @@ jobs:
       - run: pip install -r requirements.txt
       - name: playwright (fora do repositório)
         run: |
-          npm install --no-save --prefix /tmp/pw playwright@1.63.0
+          npm install --no-save --prefix /tmp/pw playwright@1.63.0 axe-core@4.14.1
           /tmp/pw/node_modules/.bin/playwright install --with-deps chromium
       - name: servidor local em modo falso
         run: |
           DATABASE_PATH=/tmp/rpg-ci.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main > /tmp/servidor.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:8765/api/saude > /dev/null && break; sleep 1; done
       - name: telas
-        run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-ci.mjs /tmp/telas-ci
+        # Plano de 14/12, Fase B: axe-core (WCAG 2.1 A e AA) em cada tela; a base fica em docs/acessibilidade.json.
+        run: NODE_PATH=/tmp/pw/node_modules AXE=/tmp/pw/node_modules/axe-core/axe.min.js node scripts/ux/checar-ci.mjs /tmp/telas-ci
       # Fase 4 (T): um duelo inteiro entre duas contas, uma no celular e outra no computador.
       - name: duelo ao vivo
         run: NODE_PATH=/tmp/pw/node_modules node scripts/ux/checar-duelo-ao-vivo.mjs /tmp/telas-ci/duelo
@@ -97,7 +98,7 @@ jobs:
           python-version: "3.12"
       - run: pip install ruff==0.16.9 mypy==2.3.1
       - run: ruff check app
-      # Catraca: complexidade (C901 acima de 15) e erros do mypy no motor só podem cair (docs/catraca.json).
+      # Catraca: complexidade (C901 acima de 12) e erros do mypy no motor só podem cair (docs/catraca.json).
       - run: python scripts/catraca.py
 
   auditoria:
@@ -133,6 +134,8 @@ jobs:
       - name: subir o container
         run: |
           docker volume create rpg-ci-dados
+          # Volume como o de produção antes de 11/12: pastas de dados criadas pelo root.
+          docker run --rm -v rpg-ci-dados:/dados --entrypoint sh rpg-ci -c "mkdir -p /dados/retratos /dados/vozes && touch /dados/retratos/antigo.png"
           docker run -d --name rpg-ci -p 8000:8000 -v rpg-ci-dados:/app/persist \
             -e RPG_SEMENTE_SEGREDO="ci-${GITHUB_RUN_ID}" rpg-ci
       - name: saudável pelo HEALTHCHECK
@@ -156,6 +159,10 @@ jobs:
           echo "uid do app: $uid"
           test "$uid" = "$(docker exec rpg-ci id -u rpg)"
           test "$(docker exec rpg-ci stat -c %U /app/persist/rpg.sqlite)" = rpg
+          test "$(docker exec rpg-ci stat -c %U /app/persist/retratos)" = rpg
+          test "$(docker exec rpg-ci stat -c %U /app/persist/retratos/antigo.png)" = rpg
+          test "$(docker exec rpg-ci stat -c %U /app/persist/vozes)" = rpg
+          docker exec rpg-ci python -c "open('/app/persist/retratos/teste.png', 'wb').write(b'ok')"
       - name: log do container
         if: always()
         run: docker logs rpg-ci 2>&1 | tail -50

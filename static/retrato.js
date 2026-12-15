@@ -26,7 +26,9 @@
   }
 
   function texto(x, y, conteudo, tamanho, cor) {
-    var t = el("text", { x: x, y: y, "text-anchor": "middle", style: "font:" + tamanho + "px 'IM Fell English SC', Georgia, serif;fill:" + (cor || TINTA) });
+    var t = el("text", { x: x, y: y, "text-anchor": "middle" });
+    // Pelo CSSOM, não pelo atributo style: a CSP (style-src-attr) barra o atributo.
+    t.style.cssText = "font:" + tamanho + "px 'IM Fell English SC', Georgia, serif;fill:" + (cor || TINTA);
     t.textContent = conteudo;
     return t;
   }

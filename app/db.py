@@ -14,6 +14,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
+from app.admin_herois_store import AdminHeroisStoreMixin
 from app.admin_store import AdminStoreMixin
 from app.db_esquema import ESQUEMA_BASE
 from app.echo_store import EchoStoreMixin
@@ -105,7 +106,7 @@ class User:
     pro_ate: int = 0
 
 
-class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin, AdminStoreMixin):
+class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStoreMixin, EchoStoreMixin, PagamentosStoreMixin, AdminStoreMixin, AdminHeroisStoreMixin):
     def __init__(self, path: str):
         if path != ":memory:":
             Path(path).parent.mkdir(parents=True, exist_ok=True)
@@ -120,6 +121,8 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
         self._migrate_runas_to_wallets()
         self._migrate_memory()
         self._migrate_admin()
+        self._migrate_tempo_jogado()
+        self._migrate_robustez_rochoso()
 
     def close(self) -> None:
         with self._lock:
@@ -127,6 +130,19 @@ class Store(CombateStoreMixin, AcervoStoreMixin, CarteiraStoreMixin, MemoryStore
                 return
             self._db.close()
             self._db = None
+
+    def _migrate_robustez_rochoso(self) -> None:
+        """Plano de 15/12, item 7: a Robustez do rochoso para no nível 10. Fichas antigas perdem o PV a mais."""
+        from app.engine.sheet import ajustar_robustez
+
+        with self._lock, self._db:
+            rows = self._db.execute(
+                "SELECT id, sheet_json FROM characters WHERE sheet_json LIKE '%\"rochoso\"%'").fetchall()
+            for row in rows:
+                sheet = json.loads(row["sheet_json"])
+                if isinstance(sheet, dict) and ajustar_robustez(sheet):
+                    self._db.execute("UPDATE characters SET sheet_json = ? WHERE id = ?",
+                                     (json.dumps(sheet, ensure_ascii=False), row["id"]))
 
     def _migrate(self) -> None:
         self._db.executescript(ESQUEMA_BASE)

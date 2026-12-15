@@ -15,6 +15,7 @@ from app.engine.math import (
     modifier,
 )
 from app.engine import antimagia
+from app.engine import chefe
 from app.engine import condicoes as cond
 from app.engine import fontes
 from app.engine import habilidades as habs
@@ -23,6 +24,7 @@ from app.engine.rng import anotar, roll_d20, roll_die, roller
 from app.engine.sheet import proficiency_bonus
 from app.engine.acao_comum import ATTACK_WORDS, SOCIAL, _bonus_and_sides, _fold, _in_combat, _merge_advantage, _roll_d20_for, _save_bonus, _spend_inspiration, _wants_inspiration
 from app.engine.acao_vida import _apply_damage, _finish
+from app.engine.tipos import como_dict
 
 
 def _tick_conditions(world: dict) -> None:
@@ -119,7 +121,7 @@ def _challenge_lookup(world: dict, intent: dict, action: str) -> tuple[str, dict
     skill = testes.grupo_pericia(str(intent.get("pericia") or intent.get("atributo") or "teste"))
     target = _challenge_target(intent, action)
     key = f"{target}|{skill}"
-    challenges = world.get("desafios") if isinstance(world.get("desafios"), dict) else {}
+    challenges = como_dict(world.get("desafios"))
     if key in challenges:
         return key, challenges[key]
     # O árbitro trocou o nome do alvo ("escada" → "degraus") logo depois de uma falha:
@@ -278,7 +280,7 @@ def _maybe_bonus_die(world: dict, sheet: dict, action: str, seed: str) -> dict |
     else:
         roll["pista"] = _clue_grade(new_total - cd)
     key = str(last.get("desafio") or "")
-    challenges = world.get("desafios") if isinstance(world.get("desafios"), dict) else {}
+    challenges = como_dict(world.get("desafios"))
     if key and key in challenges:
         entry = dict(challenges[key])
         entry["ultimo"] = roll["resultado"]
@@ -327,6 +329,7 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
     from app.engine import npcs
 
     contexto = npcs.contexto_do_teste(world, intent, _fold(action))
+    geral = npcs.marcar_olhar_geral(contexto, _fold(action), intent)
     if contexto and contexto.get("cd"):
         dc = int(contexto["cd"])
         world["_ctxNpc"] = contexto
@@ -375,8 +378,8 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
     if _wants_inspiration(action, intent):
         used, insp_line = _spend_inspiration(sheet, seed, used, advantage, disadvantage)
     total = used + flat
-    # 20 e 1 naturais não decidem testes nem salvaguardas.
-    success = total >= dc
+    # 20 e 1 naturais não decidem testes nem salvaguardas; a exceção é convencer o chefe (app/engine/chefe.py).
+    success = chefe.sucesso(total, dc, used, intent)
     if is_influence and not success:
         cooldowns = dict(world.get("influenciarBloqueado") or {})
         cooldowns[target_key] = now
@@ -400,6 +403,8 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
         "total": total, "cd": dc, "resultado": "sucesso" if success else "falha", "margem": total - dc,
         "tipo": "teste", "rotulo": label, "pericia": intent.get("pericia") or "",
         "atributo": ability, "modAtributo": modifier(character.attributes.get(ability, 10)),
+        # Olhar geral da cena: não conta como progresso da missão (app/story_progresso.progresso_do_turno).
+        **({"olharGeral": True} if geral else {}),
     }
     if intent.get("motivoCd"):
         roll["motivoCd"] = intent["motivoCd"]

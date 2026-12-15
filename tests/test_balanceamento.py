@@ -45,6 +45,30 @@ def test_a_base_cobre_todas_as_classes_racas_e_ranks():
                 assert f"raca|{rank}|{raca['id']}" in base
 
 
+def test_a_faixa_derruba_o_ci_e_a_base_esta_toda_nela():
+    """Plano de 15/12 (auditoria nota 90), item 1: toda classe e toda raça entre 35% e 65% em todos os ranks.
+    A faixa deixou de ser só aviso: fora dela o script sai com 1 e o --gravar recusa gravar a base."""
+    assert bal.LIMITES == {"classe": (35, 65), "raca": (35, 65)}
+    base = json.loads((RAIZ / "docs" / "balanceamento.json").read_text(encoding="utf-8"))
+    fora = {k: v for k, v in base.items() if not 35 <= v <= 65}
+    assert fora == {}
+    fonte = (RAIZ / "scripts" / "balanceamento.py").read_text(encoding="utf-8")
+    assert 'return 1 if ruins or r["fora"] else 0' in fonte and "Base não gravada" in fonte
+
+
+def test_main_falha_com_classe_fora_da_faixa(monkeypatch, tmp_path):
+    base = json.loads((RAIZ / "docs" / "balanceamento.json").read_text(encoding="utf-8"))
+    falso = {"classes": {}, "racas": {}, "fora": ["rank B: classe idolo vence 72% (faixa 35–65)"]}
+    monkeypatch.setattr(bal, "relatorio", lambda lutas=40: falso)
+    monkeypatch.setattr(bal, "markdown", lambda r: "")
+    monkeypatch.setattr(bal, "taxas", lambda r: dict(base))
+    monkeypatch.setattr("sys.argv", ["balanceamento.py", "--resumo", str(tmp_path / "r.md")])
+    assert bal.main() == 1
+    monkeypatch.setattr(bal, "BASE", tmp_path / "base.json")
+    monkeypatch.setattr("sys.argv", ["balanceamento.py", "--gravar"])
+    assert bal.main() == 1 and not (tmp_path / "base.json").exists()
+
+
 def test_o_ci_roda_o_balanceamento():
     ci = (RAIZ / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     assert "python scripts/balanceamento.py" in ci
@@ -76,14 +100,15 @@ def test_o_ci_joga_um_duelo_ao_vivo():
     assert 'document.querySelector("#tela-tab-duelos")?.addEventListener("click"' in duelos
 
 
-def test_fontes_do_google_fora_do_head():
-    """Fase 4 (V): o CSS das fontes não bloqueia a primeira pintura; o tema.js o insere por script."""
+def test_fontes_fora_do_head():
+    """Fase 4 (V): o CSS das fontes não bloqueia a primeira pintura; o tema.js o insere por script. Desde o item 2
+    do plano de 15/12 ele vem do próprio servidor, sem preconnect para o Google."""
     for pagina in ("index.html", "admin.html", "changelog.html"):
         html = (RAIZ / "static" / pagina).read_text(encoding="utf-8")
-        assert 'rel="stylesheet" href="https://fonts.googleapis.com' not in html, pagina
-        assert "/static/tema.js" in html and 'rel="preconnect" href="https://fonts.gstatic.com"' in html, pagina
+        assert "fonts.googleapis.com" not in html and "fonts.gstatic.com" not in html, pagina
+        assert "/static/tema.js" in html and 'href="/static/fontes/fontes.css"' not in html, pagina
     tema = (RAIZ / "static" / "tema.js").read_text(encoding="utf-8")
-    assert "family=EB+Garamond" in tema and "display=swap" in tema and "document.head.appendChild(fontes)" in tema
+    assert '"/static/fontes/fontes.css"' in tema and "document.head.appendChild(fontes)" in tema
 
 
 def test_primeira_pintura_sem_bloqueio():
@@ -132,3 +157,17 @@ def test_arena_usa_o_golpe_principal_de_cada_classe():
     assert make_profile("espadachim", bal.atributos("espadachim"), 9, nome="e")["danoExtra"] == 2  # Corte Decisivo no nível 9
     r = fight(grim, alvo, "t|2")
     assert any("✨ g:" in linha for linha in r["linhas"])
+
+
+def test_o_ci_roda_o_axe_nas_telas():
+    """Plano de 14/12, Fase B: axe-core em cada tela do Playwright; o que já falha fica em docs/acessibilidade.json."""
+    import json
+
+    ci = (RAIZ / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    assert "axe-core@4.14.1" in ci and "AXE=/tmp/pw/node_modules/axe-core/axe.min.js node scripts/ux/checar-ci.mjs" in ci
+    script = (RAIZ / "scripts" / "ux" / "checar-ci.mjs").read_text(encoding="utf-8")
+    assert '"wcag2a", "wcag2aa", "wcag21a", "wcag21aa"' in script and 'v.impact === "serious" || v.impact === "critical"' in script
+    base = json.loads((RAIZ / "docs" / "acessibilidade.json").read_text(encoding="utf-8"))
+    # Telas que já passam limpas continuam limpas: lista vazia não pode ganhar item sem revisão.
+    assert base["login"] == [] and base["minha-vitrine"] == []
+    assert sum(len(v) for v in base.values()) <= 17, "a lista de violações aceitas só pode diminuir"

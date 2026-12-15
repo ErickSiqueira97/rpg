@@ -19,6 +19,7 @@ from app.engine.dados import montar_pedido
 from app.engine.rng import registrar_dados
 
 from app.engine.math import SKILL_NAMES  # noqa: F401 (o resto do jogo importa daqui)
+from app.engine.tipos import como_dict
 
 # --- partes do motor em app/engine/acao_*.py (Fase 3 do plano de melhoria) ---
 from app.engine.acao_fontes import (  # noqa: F401 (o resto do jogo importa daqui)
@@ -55,8 +56,8 @@ def parse_intent(raw: str) -> dict:
                 data = loaded
         except json.JSONDecodeError:
             data = {}
-    teste = data.get("teste") if isinstance(data.get("teste"), dict) else {}
-    riscos = data.get("riscos") if isinstance(data.get("riscos"), dict) else {}
+    teste = como_dict(data.get("teste"))
+    riscos = como_dict(data.get("riscos"))
     vantagem = str(teste.get("vantagem") or "nenhuma")
     if vantagem not in {"vantagem", "desvantagem", "nenhuma"}:
         vantagem = "nenhuma"
@@ -486,7 +487,7 @@ def _acoes_livres(c) -> dict | None:
     c.form_lines = [*c.form_lines, *fontes.agua_funda(world, sheet, c.folded)]
     found_amb = re.search(r"\bambicao de (ver|ferro)\b", c.folded)
     if found_amb and fontes.tem(sheet, "ambicao") and (re.search(ATTACK_WORDS, c.folded) or re.search(TECHNIQUE_WORDS, c.folded)):
-        c.form_lines = [*c.form_lines, *fontes.ambicao(world, sheet, found_amb.group(1))]
+        c.form_lines = [*c.form_lines, *(fontes.ambicao(world, sheet, found_amb.group(1)) or [])]
         c.folded = c.folded.replace(found_amb.group(0), " ")
     ordem_lines, resto = sombras.ordem(world, sheet, c.folded)
     if ordem_lines:
@@ -601,9 +602,16 @@ def _atacar(c) -> dict:
 
 
 def _testar(c) -> dict:
-    res = _check(c.character, c.world, c.sheet, c.intent, c.seed, c.mode, c.profile, c.action, c.now)
+    from app.engine import chefe
+
+    # Convencer o chefe cara a cara: só o 20 natural; falhou, ele toma a iniciativa e ataca (app/engine/chefe.py).
+    alvo = chefe.tentativa(c.world, c.intent, c.folded)
+    intent = {**c.intent, "contraOChefe": True} if alvo else c.intent
+    res = _check(c.character, c.world, c.sheet, intent, c.seed, c.mode, c.profile, c.action, c.now)
     if _in_combat(c.world):
         _gastar_acao(res, "teste")
+    if alvo:
+        chefe.depois_da_tentativa(c.character, res, alvo, c.seed, c.mode, c.profile)
     # Teste de perícia não é ataque: na luta, o inimigo usa a vez dele (combate_vivo).
     res["vezDoInimigo"] = True
     return res
@@ -712,11 +720,11 @@ def _segunda_acao(sheet: dict, folded: str) -> str:
     from app.techniques import TECNICAS, deck
 
     for tid in deck(sheet):
-        tecnica = TECNICAS.get(tid) or {}
+        tecnica = como_dict(TECNICAS.get(tid))
         if tecnica.get("modo") == "reacao" or not tecnica.get("nome"):
             continue
-        if re.search(r"(?<!\w)" + re.escape(_fold(tecnica["nome"])) + r"(?!\w)", folded):
-            return tecnica["nome"]
+        if re.search(r"(?<!\w)" + re.escape(_fold(str(tecnica["nome"]))) + r"(?!\w)", folded):
+            return str(tecnica["nome"])
     return ""
 
 

@@ -60,3 +60,10 @@ test("painel Missão: 'Falta: rótulo — como' no marco final do desfecho e nos
   assert.equal(desfecho.faltaDoMarco(recusa, final), "");
   assert.equal(desfecho.faltaDoMarco({}, final), "");
 });
+
+test("fim liberado: o aviso diz que a história já pode terminar", () => {
+  const mundo = { decisaoFinal: { ...NO_DESFECHO.decisaoFinal, liberado: true, contornados: ["Quem viu o ladrão da Brasa descoberto"] } };
+  assert.ok(desfecho.aviso(mundo).startsWith(desfecho.AVISO_LIBERADO));
+  assert.equal(desfecho.ideias(mundo).length, 3);
+  assert.ok(desfecho.aviso(NO_DESFECHO).startsWith(desfecho.AVISO));
+});

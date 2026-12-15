@@ -338,6 +338,36 @@ _EXTRAS = {
                      "Uma vez por aventura.",
         "origem": ["campanha_grupo"], "mecanica": {},
     },
+    "carta_em_branco": {
+        "nome": "Carta em Branco", "categoria": "especial", "raridade": "raro", "empilhavel": False,
+        "descricao": "Uma carta da Torre do Baralho que ninguém desenhou. Na mão de quem a guarda, parece sempre a carta que faltava; se ninguém a usar, volta numa noite qualquer como uma carta contra o grupo. Uma vez por aventura.",
+        "origem": ["campanha_grupo"], "mecanica": {},
+    },
+    "semente_domada": {
+        "nome": "Semente Domada", "categoria": "especial", "raridade": "raro", "empilhavel": False,
+        "descricao": "Uma semente do Avesso que parou de cobrar sozinha. Pulsa no peito quando alguém por perto mente sobre o que perdeu, e a Matriarca, se ainda viver, ouve quem a carrega. Uma vez por aventura.",
+        "origem": ["campanha_grupo"], "mecanica": {},
+    },
+    "medalha_devolvida": {
+        "nome": "Medalha Devolvida", "categoria": "especial", "raridade": "raro", "empilhavel": False,
+        "descricao": "Uma medalha da tropa da Sargenta Benvinda, devolvida e depois dada de presente. Enquanto está com alguém, os soldados que um dia foram abandonados reconhecem quem a carrega. Uma vez por aventura.",
+        "origem": ["campanha_grupo"], "mecanica": {},
+    },
+    "ampulheta_de_amalia": {
+        "nome": "Ampulheta Partida de Amália", "categoria": "especial", "raridade": "raro", "empilhavel": False,
+        "descricao": "Uma ampulheta rachada com os grãos que voltaram da fortaleza das Horas Vazias. Quem a vira lembra, por um instante, uma hora que nunca viveu. Uma vez por aventura.",
+        "origem": ["campanha_grupo"], "mecanica": {},
+    },
+    "plano_em_sete_dobras": {
+        "nome": "Plano em Sete Dobras", "categoria": "especial", "raridade": "raro", "empilhavel": False,
+        "descricao": "O plano do assalto à Bigorna de Mundos, dobrado sete vezes e cheio de anotações de quem voltou. Cada dobra lembra um papel que alguém cumpriu, e pesa mais quando alguém não voltou. Uma vez por aventura.",
+        "origem": ["campanha_grupo"], "mecanica": {},
+    },
+    "fuso_da_ultima_fiandeira": {
+        "nome": "Fuso da Última Fiandeira", "categoria": "especial", "raridade": "raro", "empilhavel": False,
+        "descricao": "O fuso que Marta Lançadeira usou para tecer a fuga da Cidade Afundada do Novelo. Ainda gira sozinho quando um fio de alguém está para se soltar. Uma vez por aventura.",
+        "origem": ["campanha_grupo"], "mecanica": {},
+    },
     "lume_do_viveiro": {
         "nome": "Lume do Viveiro", "categoria": "especial", "raridade": "raro", "empilhavel": False,
         "descricao": "Uma pena do Pavão de Tinta Escura presa num aro de vidro, que guarda um pouco da luz dos "
@@ -388,6 +418,41 @@ _EXTRAS = {
         "nome": "Chave do Porteiro", "categoria": "especial", "raridade": "raro", "empilhavel": False,
         "descricao": "Chave de quem guarda as portas entre mundos. Abre uma porta trancada por missão, sem teste.",
         "origem": ["recompensa"], "mecanica": {"uso": "chave"},
+    },
+    # Os Quatro Mestres Antes do Ocaso, Ato VI: lembrança da saga, sem regra (a regra da chave é a do porteiro).
+    "molho_quatro_torres": {
+        "nome": "Molho das Quatro Torres", "categoria": "especial", "raridade": "raro", "empilhavel": False,
+        "descricao": "Quatro dentes de chave de quatro torres, presos num aro de bronze: vento, brasa, relâmpago e pedra. "
+                     "Não abre mais porta nenhuma, mas esquenta um pouco no fim de toda tarde.",
+        "origem": ["historia"], "mecanica": {},
+    },
+    # A Companhia que Bebe a Terra, Ato VI: lembrança da saga, sem regra.
+    "medalha_memoria_alheia": {
+        "nome": "Medalha de Memória Alheia", "categoria": "especial", "raridade": "raro", "empilhavel": False,
+        "descricao": "Medalha de bronze que o Diretor da Companhia da Seiva usava no peito, com a memória de um mineiro "
+                     "morto dentro. Encostada na testa, mostra por um instante um pomar verde que nunca existiu no Cinzário.",
+        "origem": ["historia"], "mecanica": {},
+    },
+    # O Pacto das Lanternas Acesas, Ato VI: lembrança da saga, sem regra.
+    "vidro_lanterna_apagada": {
+        "nome": "Vidro de Lanterna Apagada", "categoria": "especial", "raridade": "raro", "empilhavel": False,
+        "descricao": "O vidro de uma lanterna de Lanterna da Aquarela, sem cor nenhuma por dentro, com um nome gravado na "
+                     "tampa. Contra a luz, às vezes, passa por ele um fio de cor que não estava lá.",
+        "origem": ["historia"], "mecanica": {},
+    },
+    # A Legião que Ninguém Conta, Ato VI: lembrança da saga, sem regra.
+    "plaqueta_sem_nome": {
+        "nome": "Plaqueta Sem Nome", "categoria": "especial", "raridade": "raro", "empilhavel": False,
+        "descricao": "Uma plaqueta de piloto Sem-Hora, de lata, sem número e sem nome, do jeito que a República as fazia. "
+                     "Quem a guarda risca nela, a ponta de faca, o nome de alguém que ninguém contou.",
+        "origem": ["historia"], "mecanica": {},
+    },
+    # A Descida das Sete Cobranças, Ato VI: lembrança da saga, sem regra.
+    "agulha_do_fundo": {
+        "nome": "Agulha do Fundo", "categoria": "especial", "raridade": "raro", "empilhavel": False,
+        "descricao": "A ponta da agulha da Bússola que Mente, que ficou no bolso depois do fundo do Poço do Avesso. "
+                     "Não aponta para nada; só esquenta, de leve, quando alguém por perto quer muito uma coisa.",
+        "origem": ["historia"], "mecanica": {},
     },
     "livro_caixa": {
         "nome": "Livro-Caixa", "categoria": "especial", "raridade": "epico", "empilhavel": False,
@@ -445,6 +510,9 @@ _HISTORIA_SAGAS = {
                              "escuro. Vantagem em Furtividade; ninguém leva a sério um vulto borrado (desvantagem em Intimidação)."),
     "lasca_brasa": ("raro", "Lasca da Brasa que Não Esfria, presa num engaste de ferro da Casa dos Herdeiros. Quem a "
                             "leva não sente o frio (resistência a frio), mas o peito brilha no escuro (desvantagem em Furtividade)."),
+    "elmo_sem_rosto": ("raro", "Elmo de bronze escuro, forjado com o sino de uma aldeia queimada do Vale. A força pura "
+                               "bate nele e perde o fio (resistência a energia), mas ninguém reconhece quem o usa "
+                               "(desvantagem em Persuasão)."),
     "moldura_prende": ("raro", "Moldura de bolso do Ateliê do Ouvinte, presa a uma corrente. Quem a usa no pescoço mente "
                                "com a cara de um retrato (vantagem em Enganação), mas ela não solta mais e, a cada rodada "
                                "de combate, bebe um pouco da sua cor."),

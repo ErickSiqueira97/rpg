@@ -1,0 +1,46 @@
+{
+  "id": "missao-legiao-ato-1",
+  "roteiroId": "legiao-ato-1",
+  "lugar": "Linha do Setor Oitenta",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Estrada do front",
+    "x": 500,
+    "y": 80,
+    "titulo": "Cartaz da capital"
+  },
+  "objetivos": [
+    {
+      "marco": "linhaAlcancada",
+      "subtitulo": "Trincheira de engrenagens",
+      "x": 300,
+      "y": 240,
+      "pendente": "Chegar à Linha do Setor Oitenta"
+    },
+    {
+      "marco": "vozesDoCapitao",
+      "subtitulo": "Abrigo dos pilotos",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir o que o capitão ouve nas máquinas"
+    },
+    {
+      "marco": "aranhaSuperada",
+      "subtitulo": "Fila das aranhas",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pela Aranha da Legião"
+    },
+    {
+      "marco": "destinoDosNomes",
+      "subtitulo": "Lata de plaquetas",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino dos nomes da linha"
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "id": "missao-mestres-ato-2",
+  "roteiroId": "mestres-ato-2",
+  "lugar": "Torre da Brasa",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Porta da torre",
+    "x": 500,
+    "y": 80,
+    "titulo": "Pátio de cinzas"
+  },
+  "objetivos": [
+    {
+      "marco": "torreDaBrasaAlcancada",
+      "subtitulo": "Pé das chaminés",
+      "x": 300,
+      "y": 240,
+      "pendente": "Entrar na Torre da Brasa"
+    },
+    {
+      "marco": "denteVerdadeiro",
+      "subtitulo": "Forja do alto",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir o que houve com o dente verdadeiro"
+    },
+    {
+      "marco": "serpenteSuperada",
+      "subtitulo": "Boca das chaminés",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pela Serpente de Fuligem"
+    },
+    {
+      "marco": "destinoDeBento",
+      "subtitulo": "Mesa dos mestres",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino de Bento Fuligem"
+    }
+  ]
+}

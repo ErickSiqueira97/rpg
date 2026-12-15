@@ -213,6 +213,7 @@ async def test_endpoint_de_perguntas(tmp_path):
         pid = (await client.post("/api/personagens", headers=h, json=ficha)).json()["id"]
         r = await client.get(f"/api/personagens/{pid}/perguntas", headers=h)
         assert r.status_code == 200 and r.json() == {"perguntas": []}
+        client.cookies.clear()  # sem login: o cookie HttpOnly da sessão também sai
         assert (await client.get(f"/api/personagens/{pid}/perguntas")).status_code == 401
     app.state.store.close()
 

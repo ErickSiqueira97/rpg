@@ -51,6 +51,11 @@ O que ainda aparece como bloqueio:
 - o `tema.js`, que precisa rodar antes da pintura para o tema não piscar;
 - os scripts do fim do `<body>`.
 
+
+## Fontes no próprio servidor (item 2 do plano de 15/12)
+
+As 4 fontes (EB Garamond, com itálico; IM Fell English, com itálico; e IM Fell English SC) agora saem de `static/fontes/`, sem o Google. São 5 arquivos `.woff2` do recorte latino, que cobre o português, num total de cerca de 240 KB, e um `fontes.css` com as regras `@font-face` (`font-display: swap`). O `tema.js` continua inserindo o CSS por script, então nada muda na primeira pintura. O que melhora: o celular não abre mais conexão com dois domínios do Google, nenhum dado do jogador vai para eles, e o CSP perdeu `fonts.googleapis.com` e `fonts.gstatic.com`. As fontes ficam um dia em cache, como as imagens. O navegador só baixa o arquivo de cada fonte quando a tela usa aquela fonte. As licenças (SIL OFL 1.1) estão em `static/fontes/` e no `LICENSES-ASSETS.md`.
+
 ## Primeira pintura sem esperar os scripts (Fase 4, W)
 
 Três mudanças, só no `index.html` e no `tema.js`:
@@ -77,6 +82,14 @@ O que ainda bloqueia: `styles.css`, `gravura.css`, `ux.css` e o `tema.js`.
 - **CSS:** a refatoração em uma camada de tokens (item P da Fase 3) deve tirar regras repetidas do `gravura.css` e do `ux.css`.
 - **JS sob demanda:** duelos, grupo, amigos e bestiário somam cerca de 28 KB gzip. Hoje o `app.js` chama esses módulos ao abrir o lobby, então tirá-los da primeira tela exige mexer no `app.js`. Isso fica para depois que a outra conversa terminar o HUD do turno.
 
+## Loja sob demanda (plano de 15/12, item 9)
+
+O `loja.js` (4,5 KB gzip) saiu do `index.html`. Ele só baixa quando a Loja abre, como já acontecia com o `tecnicas.js` e o `diamantes.js`. A aba Visuais (`colecao.js`) não depende dele, e as abas de Runas desenham depois que ele chega. A primeira tela caiu de 246,7 para 242,3 KB gzip.
+
+O que ficou de fora, e por quê:
+- **Duelos, grupo, amigos e bestiário** (cerca de 29 KB gzip): o lobby chama esses módulos assim que abre, e o bestiário precisa estar carregado no começo de cada combate para avisar o que entrou. Tirá-los daqui exige que o lobby espere por eles, o que vale um PR próprio com o teste de tela do duelo ao vivo.
+- **O fim do `ux.css`** (cerca de 5 KB gzip): a primeira tela não usa nada depois da regra da barra no celular (medido com o rastreio de regras do Chromium, em 375 e 1280 px, nos temas claro e escuro). Mas muitos testes leem o `ux.css` procurando regras, algumas desse trecho, e partir o arquivo mexeria em todos eles.
+
 ## Teto no CI
 
-`tests/test_peso_do_front.py` falha se a primeira tela passar de 262 KB gzip (hoje 260,5), o peso atual com uma folga pequena (era 275 até a compra de Diamantes passar a baixar só quando a aba abre). Desde o PR da primeira pintura (Fase 4, W), `mapa.css` e `mesa.css` chegam com `media="print"` e não seguram a primeira pintura; eles ficam fora dessa conta e têm teto próprio de 10 KB. Baixe o teto sempre que o front ficar mais leve. A meta do plano é 250 KB.
+`tests/test_peso_do_front.py` falha se a primeira tela passar de 244 KB gzip (hoje 242; era 246 até o `loja.js` sair da primeira tela no plano de 15/12, item 9), o peso atual com uma folga pequena (era 275 até a compra de Diamantes passar a baixar só quando a aba abre, e 262 até o `tecnicas.js` sair da primeira tela no plano de 14/12). Desde o PR da primeira pintura (Fase 4, W), `mapa.css` e `mesa.css` chegam com `media="print"` e não seguram a primeira pintura; eles ficam fora dessa conta e têm teto próprio de 10 KB. Baixe o teto sempre que o front ficar mais leve. A meta do plano era 250 KB e foi alcançada.

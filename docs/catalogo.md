@@ -125,7 +125,7 @@ Deslocamento 9 m e tamanho Médio salvo indicação. Traços de espécie conferi
 | --- | --- | --- | --- | --- |
 | Humano | SRD Humano | Qualquer | Versatilidade: Inspiração Heroica a cada descanso longo, +1 perícia e um talento de origem. | Sem visão no escuro nem resistências. |
 | Feral (Lupino, Felino, Anfíbio, Aviano, Aracnídeo) | Original, orçamento de espécie SRD | Exploração, Dano | Sentidos e movimento da variante: faro com Vantagem, escalar ou nadar no deslocamento, respirar na água, planar (voo só no 5), ataque natural 1d6. | Cada variante tem um ponto fraco (Anfíbio resseca longe da água: Desvantagem em salvaguardas de Vigor após um dia seco). |
-| Rochoso | SRD Anão | Tanque | Visão no escuro 36 m, resistência a veneno, +1 PV por nível, sentido sísmico de 18 m. | Nenhuma extra; orçamento SRD. |
+| Rochoso | SRD Anão | Tanque | Visão no escuro 36 m, resistência a veneno, +1 PV por nível até o nível 10 (o SRD dá em todos; cortado para caber na faixa de 35 a 65% nos ranks A e S, plano de 15/12), sentido sísmico de 18 m. | Nenhuma extra; orçamento SRD. |
 | Longevo | SRD Elfo | Exploração, Controle | Visão 18 m, Vantagem contra Enfeitiçado, Percepção, transe de 4 h, linhagem com técnicas nos níveis 1, 3 e 5. | Nenhuma extra. |
 | Miúdo | SRD Gnomo | Controle | Pequeno; Vantagem em salvaguardas de Intelecto, Percepção e Essência; linhagem de ilusão ou engenhoca. | Pequeno: armas Pesadas com Desvantagem. |
 | Meio-Gigante | SRD Golias | Tanque | Ancestralidade gigante (PB usos), Constituição Poderosa; fica Grande a partir do 5. | Chama atenção: Desvantagem em Furtividade em multidões. |
@@ -431,7 +431,7 @@ Rito: Voltar do Julgamento após a morte ou destruir um necromante.
 | Desperto | Feiticeiro (Feitiçaria Dracônica) | Dano, Controle | d6 | Vigor, Essência | Poder inato flexível: Modulações mudam alcance, alvo e força das técnicas. | Poucas técnicas preparadas; d6. |
 | Invocador | Druida (Círculo da Terra) | Suporte, Controle | d8 | Intelecto, Percepção | Forma Bestial e criaturas invocadas lutando junto. | Depende das invocações; sem armadura de metal. |
 | Devoto | Clérigo (Vida) | Suporte | d8 | Percepção, Essência | A melhor cura do jogo e Canalizar Divindade. | Dano baixo; depende de espaços. |
-| Ídolo | Bardo (Saber) | Social, Suporte | d8 | Agilidade, Essência | Social e apoio: Inspiração (d6 a d12) e Pau para Toda Obra. | Frágil; precisa ser visto ou ouvido. |
+| Ídolo | Bardo (Saber) | Social, Suporte | d6 | Agilidade, Essência | Social e apoio: Inspiração (d6 a d12) e Pau para Toda Obra. | Frágil; precisa ser visto ou ouvido. |
 | Cozinheiro de Batalha | Original sobre Monge e Bardo | Suporte, Tanque | d8 | Vigor, Percepção | Buffs antes da luta: Porções dão PV temporários, Vantagem numa salvaguarda ou removem Envenenado. | Precisa de ingredientes e de descanso para cozinhar; em combate é marcial mediano. |
 | Artífice | Original; tabela de meia-conjuração do Paladino | Suporte, Dano | d8 | Vigor, Intelecto | Engenhos com cargas, consertos e armas de fogo (pistola 1d10, mosquete 1d12). | Engenho trava num 1 natural até o próximo descanso curto. |
 

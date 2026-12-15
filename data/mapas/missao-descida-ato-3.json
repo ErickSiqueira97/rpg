@@ -1,0 +1,46 @@
+{
+  "id": "missao-descida-ato-3",
+  "roteiroId": "descida-ato-3",
+  "lugar": "Vila dos Que Subiram",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Escada de corda",
+    "x": 500,
+    "y": 80,
+    "titulo": "Janela da primeira casa"
+  },
+  "objetivos": [
+    {
+      "marco": "vilaAlcancada",
+      "subtitulo": "Casas de pedra",
+      "x": 300,
+      "y": 240,
+      "pendente": "Chegar à Vila dos Que Subiram"
+    },
+    {
+      "marco": "subidaDePaulino",
+      "subtitulo": "Casa de Paulino",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir o que aconteceu com o homem que subiu"
+    },
+    {
+      "marco": "ecoSuperado",
+      "subtitulo": "Lanterna branca",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pelo Eco Invertido"
+    },
+    {
+      "marco": "destinoDePaulino",
+      "subtitulo": "Mesa do mapa",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino de Paulino"
+    }
+  ]
+}
