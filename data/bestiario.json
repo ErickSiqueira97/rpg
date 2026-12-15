@@ -1721,6 +1721,70 @@
    "lore": "O quinto mestre, o mais jovem dos que ergueram as torres, que fez as contas e perdeu a fé no plano dos outros.",
    "pergunta": "Que conta Sabino fez para achar que parar o tempo era melhor do que o escuro?",
    "pista": "Espera diante da Porta do Ocaso, no fundo do Areal das Horas, de espada longa na mão."
+  },
+  "bomba_de_seiva": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "eletrico"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore": "Bomba de ferro do tamanho de uma casa que bebe a seiva da terra até o chão em volta virar cinza.",
+   "pergunta": "Para onde vai a seiva que a Bomba de Seiva bebe?",
+   "pista": "Bate no fim dos trilhos da Estação do Ramal Cinza, no Cinzário."
+  },
+  "mineiro_cinzento": {
+   "tipo": "morto_vivo",
+   "vulnerabilidades": [
+    "radiante"
+   ],
+   "imunidades": [],
+   "lore": "Mineiro que ficou tempo demais perto das bombas e continua descendo para o turno depois de morto.",
+   "pergunta": "Por que os mineiros cinzentos voltam ao turno sozinhos?",
+   "pista": "Desce em fila para a mina da Vila de Carvoal, no Cinzário, quando o apito toca."
+  },
+  "cao_de_fornalha": {
+   "tipo": "monstruosidade",
+   "vulnerabilidades": [
+    "frio"
+   ],
+   "imunidades": [
+    "fogo"
+   ],
+   "lore": "Cão de guarda da Companhia da Seiva, alimentado com carvão vivo, de boca acesa como fornalha.",
+   "pergunta": "Quem eram os cães antes da fornalha?",
+   "pista": "Corre no teto do trem blindado da Ferrovia da Seiva, no Cinzário."
+  },
+  "dutra_carvoeiro": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [],
+   "imunidades": [],
+   "lore": "Líder do Bando do Carvoeiro, que há quinze anos promete que só falta mais um serviço.",
+   "pergunta": "O que a Companhia ofereceu a Dutra que o bando nunca pôde dar?",
+   "pista": "Acampa no Morro do Fole, no Cinzário, de besta pesada no ombro."
+  },
+  "segundo_eloi": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [
+    "eletrico"
+   ],
+   "imunidades": [],
+   "lore": "Cópia feita de seiva, num tanque da Companhia, de um mineiro morto há vinte anos. Tem o rosto e o golpe de um aliado.",
+   "pergunta": "Se há um quarto Elói, onde estão o primeiro e o segundo?",
+   "pista": "Saiu do tanque número 4 da Sala dos Tanques, embaixo da sede da Companhia, no Cinzário."
+  },
+  "draga_mae": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "trovao"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore": "A maior bomba da Companhia da Seiva, do tamanho de um bairro, que bebe o veio mais fundo da terra.",
+   "pergunta": "O que acontece com o Cinzário se a Draga-Mãe parar de uma vez?",
+   "pista": "Bate no coração da Companhia, no Cinzário, e cada batida faz o chão tremer."
   }
  },
  "rotina": {

@@ -101,7 +101,7 @@
     "D": 1,
     "C": 2,
     "B": 2,
-    "A": 2,
+    "A": 3,
     "S": 1,
     "S+": 0
    },
@@ -177,7 +177,7 @@
     "D": 0,
     "C": 0,
     "B": 0,
-    "A": 2,
+    "A": 1,
     "S": 0,
     "S+": 1
    },
@@ -1565,16 +1565,18 @@
    "formato_json": "saga",
    "gancho_trabalho": "A Companhia do Sal Vivo",
    "gancho_trabalho_tem_litoral": true,
-   "status": "sem_uso",
-   "usado_em": [],
+   "status": "jogavel",
+   "usado_em": [
+    "companhia-que-bebe-a-terra"
+   ],
    "uso_parcial": null,
-   "planejado_em": "plan-saga-companhia-da-seiva",
+   "planejado_em": null,
    "tipo": "saga",
    "rank": "A",
    "par": [
     "J15"
    ],
-   "motivo": "Corporação que drena a vida da terra e herói com memória que não viveu: facção e revelação de identidade."
+   "motivo": "Já virou A Companhia que Bebe a Terra: a companhia que bebe a seiva do Cinzário, o último verão do bando e o aliado que é cópia de um morto."
   },
   {
    "id": "J03",
@@ -1849,16 +1851,18 @@
    "formato_json": "saga",
    "gancho_trabalho": "O Último Verão do Bando do Sal",
    "gancho_trabalho_tem_litoral": true,
-   "status": "sem_uso",
-   "usado_em": [],
+   "status": "jogavel",
+   "usado_em": [
+    "companhia-que-bebe-a-terra"
+   ],
    "uso_parcial": null,
-   "planejado_em": "plan-saga-companhia-da-seiva",
+   "planejado_em": null,
    "tipo": "saga",
    "rank": "A",
    "par": [
     "J02"
    ],
-   "motivo": "O último plano do bando, sempre mais um: queda em atos."
+   "motivo": "Já virou A Companhia que Bebe a Terra: a companhia que bebe a seiva do Cinzário, o último verão do bando e o aliado que é cópia de um morto."
   },
   {
    "id": "J16",
@@ -2940,33 +2944,24 @@
    }
   },
   {
-   "id": "plan-saga-companhia-da-seiva",
+   "id": "companhia-que-bebe-a-terra",
    "tipo": "saga",
+   "nome": "A Companhia que Bebe a Terra",
    "rank": "A",
-   "niveis": [
-    11,
-    14
-   ],
-   "atos_ou_noites": 6,
-   "nome_trabalho": "A Companhia que Bebe a Terra",
-   "mundo": "Cinzário",
-   "resumo": "Uma companhia bombeia a seiva da terra e deixa cinza no lugar. Um bando prepara o último golpe contra ela, e o herói tem lembranças de uma vida que não viveu.",
-   "status": "planejado",
-   "registro": null,
+   "rank_no_codigo": "A",
+   "registro": "SAGAS",
+   "status": "jogavel",
    "arcos": [
     "J02",
     "J15"
    ],
-   "obras_par": [],
    "universo": "uni-saga-companhia-da-seiva",
-   "pr": null,
-   "roteiro_id": null,
    "ganchos": {
-    "em_jogo": "",
-    "pergunta": "",
-    "virada": "",
-    "proximo": "",
-    "forma": ""
+    "em_jogo": "O líder do bando vendeu o aliado mais forte à Companhia, e esse aliado é uma cópia de seiva de um mineiro morto.",
+    "pergunta": "Por que Elói lembra de uma aldeia verde que nunca existiu, e quanto ainda custa o último serviço do bando?",
+    "virada": "Elói é o terceiro Segundo feito de um mineiro morto, e Dutra o vendeu ao Diretor em troca de perdão.",
+    "proximo": "grupo-serpe-debaixo-da-prata",
+    "forma": "criatura_foge"
    }
   },
   {
@@ -3808,7 +3803,7 @@
     "J15"
    ],
    "mundo": "Cinzário",
-   "status": "planejado",
+   "status": "jogavel",
    "personagens": [
     {
      "id": "npc-eloi-rescaldo",
@@ -3822,7 +3817,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-saga-companhia-da-seiva"
+      "companhia-que-bebe-a-terra"
      ]
     },
     {
@@ -3837,7 +3832,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-saga-companhia-da-seiva"
+      "companhia-que-bebe-a-terra"
      ]
     },
     {
@@ -3852,7 +3847,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-saga-companhia-da-seiva"
+      "companhia-que-bebe-a-terra"
      ]
     },
     {
@@ -3867,7 +3862,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-saga-companhia-da-seiva"
+      "companhia-que-bebe-a-terra"
      ]
     },
     {
@@ -3882,7 +3877,7 @@
      "regra_nova": false,
      "pronto_jogavel": null,
      "aparece_em": [
-      "plan-saga-companhia-da-seiva"
+      "companhia-que-bebe-a-terra"
      ]
     }
    ],
@@ -5299,9 +5294,9 @@
    "lore_curta": "Máquina que suga a terra até ela virar cinza.",
    "pergunta": "Para onde vai a seiva que ela bebe?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-saga-companhia-da-seiva"
+    "companhia-que-bebe-a-terra"
    ],
    "universo": "uni-saga-companhia-da-seiva"
   },
@@ -5310,8 +5305,8 @@
    "nome": "Mineiro Cinzento",
    "tipo": "morto_vivo",
    "mundo": "Cinzário",
-   "rank": "B",
-   "nivel": 10,
+   "rank": "A",
+   "nivel": 12,
    "chefe": false,
    "resistencias": [
     "necrotico"
@@ -5323,9 +5318,9 @@
    "lore_curta": "Trabalhador que ficou tempo demais perto das bombas.",
    "pergunta": "Por que eles voltam ao turno sozinhos?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-saga-companhia-da-seiva"
+    "companhia-que-bebe-a-terra"
    ],
    "universo": "uni-saga-companhia-da-seiva"
   },
@@ -5347,9 +5342,9 @@
    "lore_curta": "Cão de guarda da Companhia, alimentado com carvão vivo.",
    "pergunta": "Quem eram os cães antes da fornalha?",
    "pode_virar_sombra": true,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-saga-companhia-da-seiva"
+    "companhia-que-bebe-a-terra"
    ],
    "universo": "uni-saga-companhia-da-seiva"
   },
@@ -5369,15 +5364,14 @@
     "trovao"
    ],
    "imunidades": [
-    "veneno",
-    "psiquico"
+    "veneno"
    ],
    "lore_curta": "A maior bomba da Companhia, do tamanho de um bairro.",
    "pergunta": "O que acontece com o Cinzário se ela parar de uma vez?",
    "pode_virar_sombra": false,
-   "status": "planejado",
+   "status": "jogavel",
    "aparece_em": [
-    "plan-saga-companhia-da-seiva"
+    "companhia-que-bebe-a-terra"
    ],
    "universo": "uni-saga-companhia-da-seiva"
   },
@@ -9975,7 +9969,7 @@
    "nota": "Citada nos arcos, mas fora do obras.json (entrou pela curadoria)."
   }
  ],
- "bestiario_hoje": 186,
+ "bestiario_hoje": 192,
  "arquetipos": [
   {
    "categoria": "sistemas_de_poder",

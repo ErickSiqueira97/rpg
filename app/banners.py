@@ -79,6 +79,9 @@ _PREVISTAS: dict[str, str] = {
     # Plano de 15/12, item 1c: Os Quatro Mestres Antes do Ocaso, capa e atos (pinturas pendentes).
     "quatro-mestres-antes-do-ocaso": "quatro-mestres-antes-do-ocaso.webp",
     **{f"quatro-mestres-antes-do-ocaso:{n}": f"quatro-mestres-antes-do-ocaso-{n}.webp" for n in range(1, 7)},
+    # Plano de 15/12, item 1c: A Companhia que Bebe a Terra, capa e atos (pinturas pendentes).
+    "companhia-que-bebe-a-terra": "companhia-que-bebe-a-terra.webp",
+    **{f"companhia-que-bebe-a-terra:{n}": f"companhia-que-bebe-a-terra-{n}.webp" for n in range(1, 7)},
     "farol-de-vespera": "farol-de-vespera.webp",
     "livro-do-sal": "livro-do-sal.webp",
     "grupo-corvo-marinho": "grupo-corvo-marinho.webp",

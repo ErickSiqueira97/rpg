@@ -180,6 +180,10 @@ RECOMPENSAS_PODER = {
     "mestres-ato-3": {"poderes": ["mira_paciente"], "itens": []},
     "mestres-ato-4": {"poderes": ["contra_ataque"], "itens": []},
     "mestres-ato-6": {"poderes": [], "itens": ["Molho das Quatro Torres"]},
+    # Saga 12: A Companhia que Bebe a Terra (o golpe de Elói, a fuga de Marta e a medalha do Diretor no fim)
+    "seiva-ato-1": {"poderes": ["golpe_carregado"], "itens": []},
+    "seiva-ato-2": {"poderes": ["fuga"], "itens": []},
+    "seiva-ato-6": {"poderes": [], "itens": ["Medalha de Memória Alheia"]},
     # Saga 5: A Coroa de Ferrugem (o Arnês do Fio Rubro, peça a peça)
     "ferrugem-ato-3": {"poderes": [], "itens": ["o elmo do fio rubro"]},
     "ferrugem-ato-4": {"poderes": [], "itens": ["as braçadeiras do fio rubro"]},
