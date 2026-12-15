@@ -1,0 +1,46 @@
+{
+  "id": "missao-seiva-ato-1",
+  "roteiroId": "seiva-ato-1",
+  "lugar": "Estação do Ramal Cinza",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Trilhos de cinza",
+    "x": 500,
+    "y": 80,
+    "titulo": "Campo de cinza"
+  },
+  "objetivos": [
+    {
+      "marco": "estacaoAlcancada",
+      "subtitulo": "Fim dos trilhos",
+      "x": 300,
+      "y": 240,
+      "pendente": "Chegar à Estação do Ramal Cinza"
+    },
+    {
+      "marco": "memoriaDeEloi",
+      "subtitulo": "Plataforma da estação",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir o que há de errado com Elói"
+    },
+    {
+      "marco": "bombaSuperada",
+      "subtitulo": "Pé da bomba",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pela Bomba de Seiva"
+    },
+    {
+      "marco": "destinoDaBomba",
+      "subtitulo": "Válvula do alto",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino da bomba da estação"
+    }
+  ]
+}

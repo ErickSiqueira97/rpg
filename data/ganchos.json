@@ -637,6 +637,15 @@
    "proximo": "herdeiro-da-areia-lenta",
    "forma": "consequencia",
    "ecos": []
+  },
+  "companhia-que-bebe-a-terra": {
+   "em_jogo": "O líder do bando vendeu o aliado mais forte à Companhia, e esse aliado é uma cópia de seiva de um mineiro morto.",
+   "pergunta": "Por que Elói lembra de uma aldeia verde que nunca existiu, e quanto ainda custa o último serviço do bando?",
+   "virada": "Elói é o terceiro Segundo feito de um mineiro morto, e Dutra o vendeu ao Diretor em troca de perdão.",
+   "frase": "Na fumaça que sobe da Draga-Mãe, um Cão de Fornalha solto foge pelos túneis de serviço, de boca acesa, na direção das minas de prata do Cinzário.",
+   "proximo": "grupo-serpe-debaixo-da-prata",
+   "forma": "criatura_foge",
+   "ecos": []
   }
  },
  "rotina": {

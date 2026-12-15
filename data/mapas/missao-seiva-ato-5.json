@@ -1,0 +1,46 @@
+{
+  "id": "missao-seiva-ato-5",
+  "roteiroId": "seiva-ato-5",
+  "lugar": "Sala dos Tanques",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Escada de serviço",
+    "x": 500,
+    "y": 80,
+    "titulo": "Porão da sede"
+  },
+  "objetivos": [
+    {
+      "marco": "salaDosTanquesAlcancada",
+      "subtitulo": "Fileira de tanques",
+      "x": 300,
+      "y": 240,
+      "pendente": "Chegar à Sala dos Tanques"
+    },
+    {
+      "marco": "eloiVerdadeiro",
+      "subtitulo": "Mesa da enfermeira",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir quem foi o Elói verdadeiro"
+    },
+    {
+      "marco": "segundoSuperado",
+      "subtitulo": "Tanque aberto",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pelo Segundo Elói"
+    },
+    {
+      "marco": "destinoDosTanques",
+      "subtitulo": "Válvula geral",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino dos tanques"
+    }
+  ]
+}

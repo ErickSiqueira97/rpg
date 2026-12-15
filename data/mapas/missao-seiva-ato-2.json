@@ -1,0 +1,46 @@
+{
+  "id": "missao-seiva-ato-2",
+  "roteiroId": "seiva-ato-2",
+  "lugar": "Vila de Carvoal",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Estrada da mina",
+    "x": 500,
+    "y": 80,
+    "titulo": "Entrada da vila"
+  },
+  "objetivos": [
+    {
+      "marco": "carvoalAlcancada",
+      "subtitulo": "Rua das tábuas",
+      "x": 300,
+      "y": 240,
+      "pendente": "Chegar à Vila de Carvoal"
+    },
+    {
+      "marco": "escolhaDeMarta",
+      "subtitulo": "Escritório do capataz",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir o que Marta esconde do bando"
+    },
+    {
+      "marco": "mineiroSuperado",
+      "subtitulo": "Boca da mina",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pelo Mineiro Cinzento"
+    },
+    {
+      "marco": "destinoDosMineiros",
+      "subtitulo": "Apito do turno",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino dos mineiros de Carvoal"
+    }
+  ]
+}

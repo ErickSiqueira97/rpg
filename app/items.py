@@ -426,6 +426,13 @@ _EXTRAS = {
                      "Não abre mais porta nenhuma, mas esquenta um pouco no fim de toda tarde.",
         "origem": ["historia"], "mecanica": {},
     },
+    # A Companhia que Bebe a Terra, Ato VI: lembrança da saga, sem regra.
+    "medalha_memoria_alheia": {
+        "nome": "Medalha de Memória Alheia", "categoria": "especial", "raridade": "raro", "empilhavel": False,
+        "descricao": "Medalha de bronze que o Diretor da Companhia da Seiva usava no peito, com a memória de um mineiro "
+                     "morto dentro. Encostada na testa, mostra por um instante um pomar verde que nunca existiu no Cinzário.",
+        "origem": ["historia"], "mecanica": {},
+    },
     "livro_caixa": {
         "nome": "Livro-Caixa", "categoria": "especial", "raridade": "epico", "empilhavel": False,
         "descricao": "As contas de alguém que devia demais. Uma vez por missão, revela o segredo de uma pessoa da cena.",

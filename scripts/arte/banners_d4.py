@@ -395,6 +395,27 @@ PROMPTS: dict[str, str] = {
     "quatro-mestres-antes-do-ocaso:6": _p(
         "a lone bronze door standing in the sand, a red sky and a setting sun visible through its open frame",
         "A tall swordsman in a long dusk-colored coat waits before the door as the air around him freezes in place.", "areal", "sword drawn"),
+    "companhia-que-bebe-a-terra": _p(
+        "an endless plain of grey ash under a dull sky, a colossal black iron pump the size of a district drinking from the ground",
+        "Green sap glows through its hoses, and a band of outlaws with coal-blackened faces watches it from a ridge of slag.", "cinzario"),
+    "companhia-que-bebe-a-terra:1": _p(
+        "an iron train platform in a field of grey ash at dusk, a house-sized pump with hoses at the end of the rails",
+        "Iron arms and a drinking nozzle rise from the pump as outlaws arm a charge beside the tracks.", "cinzario", "sword drawn"),
+    "companhia-que-bebe-a-terra:2": _p(
+        "a street of plank houses at the mouth of a mine at night, three pumps looming behind, lanterns swinging",
+        "A line of grey dead miners with picks on their shoulders walks down into the mine, led by a shouting dead foreman.", "cinzario", "sword drawn"),
+    "companhia-que-bebe-a-terra:3": _p(
+        "an armored train racing straight across fields of grey ash, black-painted windows and sealed tanks, smoke trailing",
+        "A hound fed on living coal, its mouth glowing like a furnace, runs along the wagon roofs toward the outlaws.", "cinzario", "sword drawn"),
+    "companhia-que-bebe-a-terra:4": _p(
+        "a hill of slag with old furnace caves and a campfire, company lanterns lighting up one by one all around the hill",
+        "A gang leader with a heavy crossbow stands over an open chest of money while his own band turns to face him.", "cinzario", "sword drawn"),
+    "companhia-que-bebe-a-terra:5": _p(
+        "a church-sized cellar with rows of glass tanks full of glowing green sap, sleeping figures inside each tank",
+        "One tank in the middle stands open and empty, wet footprints leading away to a man who wears the face of an ally.", "cinzario", "sword drawn"),
+    "companhia-que-bebe-a-terra:6": _p(
+        "a colossal black iron pump the size of a district, chimneys and hoses plunging into the dark depths of the ground",
+        "Iron arms unfold to guard its glowing green heart, and a director in a clean coat watches from a command bridge above.", "cinzario", "sword drawn"),
     "missao-casa-das-criancas-de-ferro": _p(
         "a stone orphanage beside a forge town in a cold iron mountain range at dusk, an iron gate at the back of the yard",
         "Children in aprons sing around a long soup table while a giant made of hollow iron molds, voices glowing inside its chest, waits behind the iron gate.", "gume"),

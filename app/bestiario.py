@@ -211,7 +211,8 @@ def _montar() -> tuple[Criatura, ...]:
     padrao_saga = {"cicatriz-do-multiverso": "Véspera", "colmeia-de-bronze": "Metrônomo", "cidade-sem-retrato": "Aquarela",
                    "cerco-de-urdume": "Urdume", "avesso-da-costura": "Avesso", "seis-eras-de-vespera": "Véspera", "herdeiro-da-areia-lenta": "Areal das Horas", "coroa-de-ferrugem": "Gume",
                    "fendas-do-chamado": "Véspera", "herdeiros-do-inverno-parado": "Gume",
-                   "quatro-mestres-antes-do-ocaso": "Areal das Horas"}
+                   "quatro-mestres-antes-do-ocaso": "Areal das Horas",
+                   "companhia-que-bebe-a-terra": "Cinzário"}
     for saga in SAGAS.values():
         for numero, ato in enumerate(saga.atos, 1):
             lista.append(_do_roteiro(ato.script, "sagas", f"{saga.titulo}, Ato {numero}",
