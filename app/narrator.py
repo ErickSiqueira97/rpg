@@ -837,6 +837,13 @@ class Narrator:
                     else:
                         sheet = rotina.marcar_paga(sheet, hoje)
                 xp_ganho = xp_da_missao(world, premio["xp"])
+                # Teto diário: um nível por dia; passando disso, 10% (app/progressao.py).
+                from app.progressao import aplicar_teto_diario
+
+                xp_ganho, sheet, motivo_teto = aplicar_teto_diario(
+                    sheet, xp_ganho, day_key(now, self.settings.day_offset_hours))
+                if motivo_teto:
+                    premio = {**premio, "motivo": "; ".join(m for m in (premio["motivo"], motivo_teto) if m)}
                 sheet = grant_xp(sheet, xp_ganho, character.attributes["vigor"])
                 sheet = recompute_pe(sheet, character.attributes)
                 sheet = marcar_conclusao(sheet, chave_conclusao, ja_concluido=ja_concluido)
