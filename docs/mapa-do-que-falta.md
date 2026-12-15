@@ -290,7 +290,7 @@ Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de re
 - [ ] 3. Usar os arcos de referência que sobraram (+0,3).
 - [x] 4. Limpar o histórico dos vídeos: já feito na rodada anterior (item 10 da seção 5w). Conferido de novo em 15/12 com um clone de todos os branches e tags: nenhum vídeo e nenhum arquivo acima de 1 MB no histórico, então nada foi reescrito. Os 2 vídeos só seguem nas referências somente leitura que o GitHub guarda dos PRs antigos (`refs/pull/*`), que nenhum push apaga; só o suporte do GitHub remove. Registrado no PR #251.
 - [x] 5. Comparador de narradores pronto para as chaves reais (+0,1): roda só com as chaves exportadas no ambiente, sem o `.env` do servidor (a rodada usa um segredo de dados descartável, porque o jogo recusava subir sem `RPG_SEMENTE_SEGREDO`); comando exato para PowerShell e Linux e a lista das variáveis em `docs/narradores-comparacao.md` — PR #251. Falta a Sasa rodar com as chaves.
-- [ ] 6. Roteiros do cartão no sandbox e do piloto de pagamento (+0,36).
+- [x] 6. Roteiros do cartão no sandbox e do piloto de pagamento (+0,36): `docs/pagamentos-roteiros.md`, com o cartão de teste (aprovado, recusado, pendente, clique duplo, conta nova e celular) com o CSP bloqueando, um pagamento real pequeno (Punhado, R$ 4,90, no cartão e no Pix) com a medição de qualidade e o estorno, o piloto de 7 dias por convite e como voltar atrás — PR #252. Falta a Sasa rodar com as credenciais.
 
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
 - [x] Fase C1: Bestiário — PR #78:
