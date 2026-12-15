@@ -1027,7 +1027,7 @@
     colunas.append(esquerda, centro, direita);
 
     const srd = html("p", "tec-srd");
-    srd.append(document.createTextNode("Regras: SRD 5.2 · CC BY 4.0 · "));
+    srd.append(document.createTextNode("Regras: SRD 5.2.1 · CC BY 4.0 · "));
     const link = html("a", null, "créditos");
     link.href = "#credito-srd";
     srd.append(link);

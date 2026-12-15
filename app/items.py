@@ -738,7 +738,8 @@ def catalogo_publico() -> dict:
         "raridades": [dict(item) for item in RARIDADES],
         "categorias": [{"id": key, "nome": nome} for key, nome in CATEGORIAS.items()],
         "itens": [
-            {key: value for key, value in item.items()} | {"raridadeNome": raridade(item["id"])["nome"]}
+            # `origem_srd` (rastreio do SRD 5.2.1, docs/srd52-comparacao.md) fica no servidor.
+            {key: value for key, value in item.items() if key != "origem_srd"} | {"raridadeNome": raridade(item["id"])["nome"]}
             for item in ITEMS.values()
         ],
         # Nomes antigos que ainda podem estar nas mochilas (ex.: "uma lâmina gasta").
