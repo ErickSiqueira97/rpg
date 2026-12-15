@@ -827,6 +827,18 @@ NOTA_OLHAR_GERAL = ("Olhar geral da cena: descreva o lugar e o que já está à 
                     "de perto numa próxima ação.")
 
 
+def _nota_olhar_geral(roll: dict | None) -> list[str]:
+    return [NOTA_OLHAR_GERAL] if roll and roll.get("olharGeral") else []
+
+
+def marcar_olhar_geral(contexto: dict | None, folded: str, intent: dict) -> bool:
+    """Olhar geral da cena (olhar_geral): marca o contexto do NPC, para o crítico trazer só pista de observar."""
+    geral = olhar_geral(folded, intent)
+    if contexto and geral:
+        contexto["geral"] = True
+    return geral
+
+
 def depois_da_acao(world: dict, *, intent: dict, folded: str, roll: dict | None, contexto: dict | None,
                    tipo_acao: str, seed: str) -> dict:
     """Aplica investigação, furtividade e as reações dos NPCs. Devolve linhas visíveis e notas ao narrador.
@@ -840,8 +852,7 @@ def depois_da_acao(world: dict, *, intent: dict, folded: str, roll: dict | None,
     g = grau(roll) if roll and roll.get("tipo") == "teste" else ""
     if not tem_atores(world):
         res = _sem_atores(world, intent, folded, g)
-        if roll and roll.get("olharGeral"):
-            res["narrador"].append(NOTA_OLHAR_GERAL)
+        res["narrador"] += _nota_olhar_geral(roll)
         return res
     alvo = next((a for a in atores(world) if contexto and a["id"] == contexto.get("ator")), None)
     estimulos: dict[str, str] = {}
@@ -875,8 +886,7 @@ def depois_da_acao(world: dict, *, intent: dict, folded: str, roll: dict | None,
             notas.append(_nota_ator(ator))
     if g in GRAU_ROTULO:
         notas.append("Grau do teste: " + GRAU_ROTULO[g] + ".")
-    if roll and roll.get("olharGeral"):
-        notas.append(NOTA_OLHAR_GERAL)
+    notas += _nota_olhar_geral(roll)
     return {"linhas": linhas, "narrador": notas, "grau": g}
 
 
