@@ -176,6 +176,8 @@ _PREVISTAS: dict[str, str] = {
         # Fase C2
         "contrato-lote-sem-mundo", "contrato-caderno-de-cinzas", "contrato-cartas-ao-ontem",
         "contrato-estalagem-sem-nome", "contrato-cacada-do-rasgo",
+        # Plano de 15/12, item 6 (pintura pendente: até ela subir, o contrato usa a gravura gerada)
+        "contrato-pedagio-da-vila-seca",
     )},
     **{f"rotina-{tipo}-{mundo}": f"rotina-{tipo}-{mundo}.webp"
        for tipo in ("praga", "escolta", "achado", "recado")

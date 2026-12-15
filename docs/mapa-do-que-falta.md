@@ -265,14 +265,21 @@ Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de re
     - [x] Saga S "O Pacto das Lanternas Acesas", nova, de duas obras que rendem arco (nomes em `obras_par` no mapeamento), em `app/saga_lanternas.py`: 6 atos do nível 17 ao 20 na Aquarela, 6 criaturas no bestiário, um golpe que já existe e o Vidro de Lanterna Apagada (só por história), gancho, prompts de pintura (pinturas pendentes) e jornada de ponta a ponta em `tests/test_saga_lanternas.py` — PR #238.
     - [x] Saga S "A Legião que Ninguém Conta", nova, de duas obras que rendem arco (nomes em `obras_par` no mapeamento), em `app/saga_legiao.py`: 6 atos do nível 17 ao 20 no Metrônomo, com o fio de A Colmeia de Bronze e o vilão que pode largar a armadura sem luta, 6 criaturas no bestiário, dois golpes que já existem e a Plaqueta Sem Nome (só por história), gancho, prompts de pintura (pinturas pendentes) e jornada de ponta a ponta em `tests/test_saga_legiao.py` — PR #239.
 - [ ] 2. Fontes no próprio servidor (+0,3), depois do ok da Sasa nas licenças OFL.
-- [ ] 3. Dividir `narrator._turno` (complexidade 93) em etapas (+0,3).
-- [ ] 4. Dividir `app/llm.py` e `app/grupo.py` em módulos menores, com as importações antigas funcionando (+0,3).
-- [ ] 5. Pintar as 14 imagens de As Fendas do Chamado e Os Herdeiros do Inverno Parado (+0,3).
-- [ ] 6. Usar os arcos de referência que ainda não viraram conteúdo (+0,3).
-- [ ] 7. Rochoso no A e no S e oni no E na faixa de 35 a 65% (+0,24), com nota no changelog.
+- [x] 3. Dividir `narrator._turno` (complexidade 93) em etapas (+0,3): em 6 passos, sem mudar o comportamento. O corpo virou uma sequência de etapas (cobrança, decisão do árbitro e motor, fatos do motor, contexto, narração, conferência da cena, mundo, ficha, registro e gravação), com as etapas sem IA em `app/turno_etapas.py`. O `_turno` ficou com complexidade 12 e saiu da lista da catraca, e nenhuma etapa nova passa de 12 — PR #240.
+- [x] 4. Dividir `app/llm.py` e `app/grupo.py` em módulos menores, com as importações antigas funcionando (+0,3): `app/llm.py` (1844 linhas) virou `llm_erros`, `llm_provedores`, `llm_respostas`, `llm_fake` e `llm_gateway`, e ficou com 133 linhas (o carregamento do LiteLLM e o `build_gateway`). `app/grupo.py` (1888) virou `grupo_comum`, `grupo_rotas` e quatro partes do `GrupoService` (`grupo_convites`, `grupo_rodada`, `grupo_narracao` e `grupo_mesa`), e ficou com 160. Os dois reexportam tudo, e `tests/test_modulos_divididos.py` confere cada nome antigo — PR #241.
+- [x] 5. Pintar as 14 imagens de As Fendas do Chamado e Os Herdeiros do Inverno Parado (+0,3): capa e 6 atos de cada, no estilo das outras sagas, registradas no `LICENSES-ASSETS.md`, sementes em `docs/arte/banners.md`; as duas saem de `PINTURAS_PENDENTES` — PR #244.
+- [ ] 6. Usar os arcos de referência que ainda não viraram conteúdo (+0,3). O mapeamento de hoje tem 6 arcos sem uso, e não 18:
+  - [x] A10 virou o contrato C "O pedágio da Vila Seca", em `app/contratos.py`: nível 6 no Gume, no balanceamento do Contrapeso, com mapa, chefe no bestiário, gancho, prompt de pintura (pintura pendente) e jornada de ponta a ponta em `tests/test_contrato_pedagio.py` — PR #242.
+  - [ ] A12 + A21 (campanha em grupo S+) e A26 + L00 (saga S+): só se a Ascensão for aprovada, e a decisão é da Sasa.
+  - J17 é ideia de sistema, não de roteiro, e fica de fora.
+- [x] 7. Rochoso no A e no S e oni no E na faixa de 35 a 65% (+0,24), com nota no changelog: a Robustez do rochoso vale só até o nível 10 (fichas antigas ajustadas uma vez), e o teste de raça passou a 640 lutas por célula. Rochoso fica em 62% no A e no S, Oni em 62% no E sem mudar a regra, e todas as raças ficam entre 45% e 62% — PR #243.
 - [ ] 8. Comparar provedores do narrador com 20 turnos fixos (+0,2).
-- [ ] 9. Primeira tela abaixo dos 246 KB (+0,1).
+  - [x] O comparador: `scripts/comparar_narradores.py` joga as mesmas 20 ações de O sinal do farol com cada provedor (um por vez, banco temporário, sem rota paga, dados no máximo) e mostra narrados, reserva, erros, tempos (média e p90), palavras, termos protegidos e marcos, com amostras para ler a qualidade. Como rodar em `docs/narradores-comparacao.md`; teste no modo falso em `tests/test_comparar_narradores.py` — PR #245.
+  - [ ] A rodada com as chaves de verdade, no servidor (a Sasa roda; esta sessão não tem as chaves).
+- [x] 9. Primeira tela abaixo dos 246 KB (+0,1): o `loja.js` só baixa quando a Loja abre, e a primeira tela caiu de 246,7 para 242,3 KB gzip (teto do CI em 244) — PR #246.
 - [ ] 10. `docs/marketing/` fora do git (+0,12), com o ok da Sasa antes de mexer no histórico.
+  - [x] Os 2 vídeos (28 MB) saíram da árvore e entraram no `.gitignore`. A cópia exata (zip conferido por sha256) está nos arquivos do projeto, em `marketing/docs-marketing-videos.zip` — PR #247.
+  - [ ] Limpar o histórico (o commit `0ea9eac`, do PR #227, ainda guarda os vídeos): só com o ok da Sasa, porque reescreve o `main` e quem tem clone precisa clonar de novo.
 - [ ] 11. Pagamentos: roteiros do cartão no sandbox com o CSP bloqueando (passo 5) e da homologação e do piloto (passo 6), que dependem da Sasa (+0,24 e +0,12).
 
 ### 5c. Conteúdo: Parte B do plano completo de 08/12
@@ -309,8 +316,8 @@ Fase C10 (contínua, um arco por PR; cada um mistura pelo menos duas fontes):
 - [x] As Seis Gemas do Rasgo + O Preço da Forja → campanha em grupo "As Seis Lentes do Rasgo" (rank S, nível 17, 2 noites, o Rasgo) — PR #107.
 
 Peças planejadas no mapeamento (Fase 4 do plano de 10/12; nomes de trabalho, nossos e sem litoral):
-- [x] Saga D "As Fendas do Chamado" (A27 + J04), para o Ascendente Solitário: 6 atos do nível 3 ao 6 no Relento de Véspera, 6 criaturas no bestiário, as Vestes do Chamado (só por história) e o gancho para "O ninho raso do Avesso", em `app/saga_fendas.py`. Faltam as 7 pinturas (capa e atos), assunto separado — PR #132.
-- [x] Saga C "Os Herdeiros do Inverno Parado" (L03 + L05): 6 atos do nível 5 ao 8 nas montanhas do Gume e no Vale Parado, 6 criaturas no bestiário, o Avental da Têmpera e a Lasca da Brasa que Não Esfria (só por história) e o gancho para "A Coroa de Ferrugem", em `app/saga_herdeiros.py`. Faltam as 7 pinturas (capa e atos), assunto separado — PR #136.
+- [x] Saga D "As Fendas do Chamado" (A27 + J04), para o Ascendente Solitário: 6 atos do nível 3 ao 6 no Relento de Véspera, 6 criaturas no bestiário, as Vestes do Chamado (só por história) e o gancho para "O ninho raso do Avesso", em `app/saga_fendas.py`. As 7 pinturas (capa e atos) entraram no PR #244 — PR #132.
+- [x] Saga C "Os Herdeiros do Inverno Parado" (L03 + L05): 6 atos do nível 5 ao 8 nas montanhas do Gume e no Vale Parado, 6 criaturas no bestiário, o Avental da Têmpera e a Lasca da Brasa que Não Esfria (só por história) e o gancho para "A Coroa de Ferrugem", em `app/saga_herdeiros.py`. As 7 pinturas (capa e atos) entraram no PR #244 — PR #136.
 - [x] Saga B "Os Quatro Mestres Antes do Ocaso" (A36 + J01), em `app/saga_mestres.py` — PR #234.
 - [x] Saga A "A Companhia que Bebe a Terra" (J02 + J15), em `app/saga_seiva.py` — PR #235.
 - [x] Saga A "O Dia em que Véspera Caiu" (A09 + L09), em `app/saga_queda.py` — PR #236.

@@ -1,0 +1,175 @@
+"""Rotas HTTP da mesa em grupo (/api/grupos/...)."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from fastapi import Request
+from fastapi.responses import JSONResponse
+
+if TYPE_CHECKING:
+    from app.grupo import GrupoService
+from app.grupo_comum import (
+    GrupoErro,
+)
+
+
+def _rotas_aviso_convite(app, servico: GrupoService, run) -> None:
+    """Aviso de convite na tela do amigo: convites ainda não vistos e o "Agora não (5 min)"."""
+    @app.get("/api/grupos/convites-novos")
+    async def grupos_convites_novos(request: Request):
+        async def fn(user):
+            return servico.convites_novos(user)
+        return await run(request, fn)
+
+    @app.post("/api/grupos/{grupo_id}/adiar")
+    async def grupos_adiar(grupo_id: str, request: Request):
+        async def fn(user):
+            return servico.adiar(user, grupo_id)
+        return await run(request, fn)
+
+
+def instalar_rotas(app, servico: GrupoService, *, authenticate, error, read_body) -> None:
+    async def run(request: Request, fn):
+        user = authenticate(request, servico.store)
+        if isinstance(user, JSONResponse):
+            return user
+        try:
+            return await fn(user)
+        except GrupoErro as exc:
+            return error(exc.status, exc.codigo, exc.mensagem)
+
+    @app.get("/api/grupos")
+    async def grupos_lista(request: Request):
+        async def fn(user):
+            return servico.listar(user)
+        return await run(request, fn)
+
+    @app.post("/api/grupos")
+    async def grupos_criar(request: Request):
+        body = await read_body(request)
+
+        async def fn(user):
+            convidados = body.get("convidados") if isinstance(body.get("convidados"), list) else []
+            return servico.criar(user, str(body.get("historiaId") or ""), str(body.get("personagemId") or ""), convidados)
+        return await run(request, fn)
+
+    _rotas_aviso_convite(app, servico, run)  # antes de /api/grupos/{grupo_id}, que pegaria "convites-novos"
+
+    @app.get("/api/grupos/{grupo_id}")
+    async def grupos_ver(grupo_id: str, request: Request):
+        async def fn(user):
+            return servico.ver(user, grupo_id)
+        return await run(request, fn)
+
+    @app.post("/api/grupos/{grupo_id}/convidar")
+    async def grupos_convidar(grupo_id: str, request: Request):
+        body = await read_body(request)
+
+        async def fn(user):
+            return servico.convidar(user, grupo_id, str(body.get("usuario") or ""))
+        return await run(request, fn)
+
+    @app.post("/api/grupos/{grupo_id}/aceitar")
+    async def grupos_aceitar(grupo_id: str, request: Request):
+        body = await read_body(request)
+
+        async def fn(user):
+            return servico.aceitar(user, grupo_id, str(body.get("personagemId") or ""))
+        return await run(request, fn)
+
+    @app.post("/api/grupos/{grupo_id}/sair")
+    async def grupos_sair(grupo_id: str, request: Request):
+        async def fn(user):
+            resposta = servico.sair(user, grupo_id)
+            await servico.depois_de_sair(grupo_id)  # quem ficou não espera por quem saiu
+            return resposta
+        return await run(request, fn)
+
+    @app.post("/api/grupos/{grupo_id}/sozinho")
+    async def grupos_sozinho(grupo_id: str, request: Request):
+        body = await read_body(request)
+
+        async def fn(user):
+            return servico.sozinho(user, grupo_id, str(body.get("escolha") or ""))
+        return await run(request, fn)
+
+    @app.post("/api/grupos/{grupo_id}/iniciar")
+    async def grupos_iniciar(grupo_id: str, request: Request):
+        async def fn(user):
+            return await servico.iniciar(user, grupo_id)
+        return await run(request, fn)
+
+    @app.post("/api/grupos/{grupo_id}/acao")
+    async def grupos_acao(grupo_id: str, request: Request):
+        body = await read_body(request)
+
+        async def fn(user):
+            return await servico.acao(user, grupo_id, str(body.get("texto") or ""), bool(body.get("pronto")), str(body.get("frente") or ""))
+        return await run(request, fn)
+
+    @app.post("/api/grupos/entrar-codigo")
+    async def grupos_entrar_codigo(request: Request):
+        body = await read_body(request)
+
+        async def fn(user):
+            return servico.entrar_codigo(user, str(body.get("codigo") or ""))
+        return await run(request, fn)
+
+    @app.post("/api/grupos/{grupo_id}/remover")
+    async def grupos_remover(grupo_id: str, request: Request):
+        body = await read_body(request)
+
+        async def fn(user):
+            return servico.remover(user, grupo_id, str(body.get("usuario") or ""))
+        return await run(request, fn)
+
+    @app.post("/api/grupos/{grupo_id}/anfitriao")
+    async def grupos_anfitriao(grupo_id: str, request: Request):
+        body = await read_body(request)
+
+        async def fn(user):
+            return servico.passar_anfitriao(user, grupo_id, str(body.get("usuario") or ""))
+        return await run(request, fn)
+
+    @app.post("/api/grupos/{grupo_id}/heroi")
+    async def grupos_heroi(grupo_id: str, request: Request):
+        body = await read_body(request)
+
+        async def fn(user):
+            return servico.trocar_heroi(user, grupo_id, str(body.get("personagemId") or ""))
+        return await run(request, fn)
+
+    @app.post("/api/grupos/{grupo_id}/codigo")
+    async def grupos_codigo(grupo_id: str, request: Request):
+        async def fn(user):
+            return servico.gerar_codigo(user, grupo_id)
+        return await run(request, fn)
+
+    @app.post("/api/grupos/{grupo_id}/chat")
+    async def grupos_chat(grupo_id: str, request: Request):
+        body = await read_body(request)
+
+        async def fn(user):
+            return await servico.chat(user, grupo_id, str(body.get("texto") or ""))
+        return await run(request, fn)
+
+    @app.post("/api/grupos/{grupo_id}/narrar")
+    async def grupos_narrar(grupo_id: str, request: Request):
+        async def fn(user):
+            return await servico.narrar_agora(user, grupo_id)
+        return await run(request, fn)
+
+
+def instalar_rota_ranqueado(app, servico: GrupoService, *, authenticate, error, read_body) -> None:
+    """Liga Ranqueada (Painel de Rankings, Fase 0): o anfitrião liga ou desliga o modo no saguão."""
+    @app.post("/api/grupos/{grupo_id}/ranqueado")
+    async def grupos_ranqueado(grupo_id: str, request: Request):
+        body = await read_body(request)
+        user = authenticate(request, servico.store)
+        if isinstance(user, JSONResponse):
+            return user
+        try:
+            return servico.ranqueado(user, grupo_id, bool(body.get("ligado")))
+        except GrupoErro as exc:
+            return error(exc.status, exc.codigo, exc.mensagem)

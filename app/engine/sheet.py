@@ -86,16 +86,38 @@ def hit_die(class_id: str) -> int:
     return CLASSES.get(class_id, CLASSES["sombra"])["dv"]
 
 
+# Robustez do povo rochoso: +1 PV por nível só até o nível 10 (plano de 15/12, item 7). Com +1 em todos os 20 níveis,
+# o rochoso vencia o humano 71% no rank A e 67% no S (faixa aceita: 35 a 65%, scripts/balanceamento.py).
+ROBUSTEZ_ROCHOSO_ATE = 10
+
+
+def _robustez(race_id: str, level: int) -> int:
+    return 1 if race_id == "rochoso" and level <= ROBUSTEZ_ROCHOSO_ATE else 0
+
+
 def hp_at_level_one(class_id: str, vigor: int, race_id: str = "humano") -> int:
     extra = 1 if race_id == "rochoso" else 0
     return max(1, hit_die(class_id) + modifier(vigor) + extra)
 
 
-def hp_per_level(class_id: str, vigor: int, race_id: str = "humano") -> int:
-    # Média fixa: metade arredondada para cima + modificador de Vigor. Mínimo 1.
+def hp_per_level(class_id: str, vigor: int, race_id: str = "humano", level: int = 2) -> int:
+    """PV ganhos ao chegar ao nível ``level``. Média fixa: metade arredondada para cima + modificador de Vigor.
+    Mínimo 1."""
     average = hit_die(class_id) // 2 + 1
-    extra = 1 if race_id == "rochoso" else 0
+    extra = _robustez(race_id, level)
     return max(1, average + modifier(vigor) + extra)
+
+
+def ajustar_robustez(sheet: dict) -> bool:
+    """Ficha gravada antes da Robustez parar no nível 10: tira o +1 PV dos níveis 11 em diante, uma vez só.
+    Devolve True se a ficha mudou (ganhou a marca e, se passava do 10, perdeu os PV a mais)."""
+    if sheet.get("robustezAte10") or sheet.get("racaId") != "rochoso":
+        return False
+    sheet["robustezAte10"] = True
+    a_mais = max(0, min(20, int(sheet.get("nivel") or 1)) - ROBUSTEZ_ROCHOSO_ATE)
+    if a_mais:
+        sheet["vidaMax"] = max(1, int(sheet.get("vidaMax") or 1) - a_mais)
+    return True
 
 
 def extra_attacks(class_id: str, level: int) -> int:
@@ -143,8 +165,8 @@ def blank_sheet(
     spec = CLASSES[class_id]
     pool, reserva = pe_max(class_id, level, attributes)
     hp = hp_at_level_one(class_id, attributes["vigor"], race_id)
-    for _ in range(2, level + 1):
-        hp += hp_per_level(class_id, attributes["vigor"], race_id)
+    for nivel in range(2, level + 1):
+        hp += hp_per_level(class_id, attributes["vigor"], race_id, nivel)
     expertise = list(spec["pericias"][:2]) if class_id == "sombra" or (class_id == "idolo" and level >= 2) else []
     return {
         "escala": "5e",
@@ -168,6 +190,7 @@ def blank_sheet(
         "estagio": 0,
         "inspiracao": race_id == "humano",
         "migrada": False,
+        "robustezAte10": True,
     }
 
 
@@ -178,9 +201,10 @@ def apply_sheet_traits(sheet: dict, attributes: dict[str, int]) -> dict:
     race_id = updated.get("racaId") or "humano"
     level = max(1, min(20, int(updated.get("nivel") or 1)))
     hp = hp_at_level_one(class_id, attributes["vigor"], race_id)
-    for _ in range(2, level + 1):
-        hp += hp_per_level(class_id, attributes["vigor"], race_id)
+    for nivel in range(2, level + 1):
+        hp += hp_per_level(class_id, attributes["vigor"], race_id, nivel)
     updated["vidaMax"] = hp
+    updated["robustezAte10"] = True
     updated["dado"] = hit_die(class_id)
     updated["salvaguardas"] = list(CLASSES.get(class_id, CLASSES["sombra"])["salv"])
     if class_id == "sombra" and not updated.get("especializacao"):
@@ -242,7 +266,7 @@ def grant_xp(sheet: dict, amount: int, vigor: int) -> dict:
     target = level_for_xp(updated["xp"])
     while level < target and level < 20:
         level += 1
-        updated["vidaMax"] = int(updated.get("vidaMax") or 1) + hp_per_level(updated["classeId"], vigor, race_id)
+        updated["vidaMax"] = int(updated.get("vidaMax") or 1) + hp_per_level(updated["classeId"], vigor, race_id, level)
         updated["dadosVidaMax"] = level
         if level in {4, 8, 12, 16, 19}:
             updated["pendente"] = True
