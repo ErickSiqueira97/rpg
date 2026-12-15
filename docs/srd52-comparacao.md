@@ -4,6 +4,10 @@ Comparação do que o jogo já tem com a versão do catálogo do SRD 5.2.1 (`dat
 Serve para consultar antes de criar ou ajustar conteúdo. **Nada aqui muda regra do jogo**: toda mudança de
 regra, magia ou habilidade continua pedindo o ok do Erick; itens podem ser propostos com mais liberdade.
 
+O filtro do catálogo inteiro (entra, entra adaptado e fica de fora, com o motivo de cada registro) está em
+`data/srd52/filtro.json`; o que fica de fora, guardado para rever depois, em `docs/srd52-fica-de-fora.md`; e o plano
+de implantação por etapas em `docs/referencias/prompt-implantar-srd52.md`.
+
 Como ler: o jogo resolve técnicas pelas fórmulas de `app/techniques.py` (ataque contra a CA com `(c + 2 + c // 2)d6`
 + mod no círculo c e 2d6 no truque; cura `(c + 1)d6` + mod; PV temporários 2d4 + 4, +5 por círculo). O jogo usa
 zonas, não metros, e os atributos do jogo (Agilidade, Vigor, Essência, Percepção) no lugar dos do SRD (Destreza,

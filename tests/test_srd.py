@@ -79,3 +79,23 @@ def test_motor_nao_le_o_catalogo():
             if p.name != "srd.py" and ("app.srd" in p.read_text(encoding="utf-8")
                                        or "from app import srd" in p.read_text(encoding="utf-8"))]
     assert usos == []
+
+
+def test_filtro_cobre_o_catalogo_inteiro():
+    """data/srd52/filtro.json: um status e um motivo para cada registro do catálogo, e a reserva do que fica de fora."""
+    filtro = json.loads((srd.PASTA / "filtro.json").read_text(encoding="utf-8"))
+    assert set(filtro["tipos"]) == set(srd.tipos())
+    fora_md = (RAIZ / "docs" / "srd52-fica-de-fora.md").read_text(encoding="utf-8")
+    totais = {"entra": 0, "adaptado": 0, "fora": 0}
+    for tipo, registros in filtro["tipos"].items():
+        assert [r["index"] for r in registros] == [r["index"] for r in srd.carregar(tipo, "en")], tipo
+        contagem = {"entra": 0, "adaptado": 0, "fora": 0}
+        for r in registros:
+            assert r["status"] in contagem and r["motivo"].strip(), r["index"]
+            contagem[r["status"]] += 1
+            if r["status"] == "fora" and tipo != "levels":
+                assert f"`{r['index']}`" in fora_md, r["index"]
+        assert contagem == filtro["contagem"][tipo], tipo
+        for k, n in contagem.items():
+            totais[k] += n
+    assert totais == {"entra": 919, "adaptado": 695, "fora": 415}
