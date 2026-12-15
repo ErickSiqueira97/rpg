@@ -61,7 +61,8 @@ def test_avatar_redondo_com_status_em_amigos_saguao_e_chamar_o_grupo():
     for status in ("online", "ocupado", "offline"):
         assert f'.avatar-status[data-status="{status}"]' in ux
     assert '"racaId": str(sheet.get("racaId") or "")' in (RAIZ / "app" / "amigos.py").read_text(encoding="utf-8")
-    assert '"racaId": str((ficha.sheet or {}).get("racaId") or "")' in (RAIZ / "app" / "grupo.py").read_text(encoding="utf-8")
+    # A mesa em grupo foi dividida em módulos (plano de 15/12, item 4): a tela da mesa fica em app/grupo_mesa.py.
+    assert '"racaId": str((ficha.sheet or {}).get("racaId") or "")' in (RAIZ / "app" / "grupo_mesa.py").read_text(encoding="utf-8")
 
 
 def test_um_so_fechar_em_todos_os_dialogos():
