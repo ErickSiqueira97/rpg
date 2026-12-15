@@ -7,6 +7,10 @@ Plano aprovado pela Sasa em 07/12/2026 ("Plano de progressão: nível 1 a 20 e r
 - Ritmo-alvo: cerca de 5 contratos por nível a partir do nível 5, uns 88 contratos do nível 1 ao 20.
 - Freios: herói acima do teto da faixa da missão ganha 25%; repetir o mesmo roteiro paga 50% e, da terceira vez
   em diante, 10%. A Implacável (+50%) continua por cima, em app.engine.resolve.xp_da_missao.
+- Paga pelo que foi jogado (15/12, relato do Wendel no cerco de Pedralva, rank B fechado com 4 testes e uma conversa):
+  com o fim liberado (app/desfecho.py), os passos do meio que faltavam fecham como "contornados pela história". Esses
+  passos não pagam: cada passo narrativo contornado tira 25% do XP e o inimigo final contornado (nem derrotado nem
+  superado por teste) tira 50%, com piso de 25%. As Runas não mudam.
 
 Tudo é do servidor: o narrador só recebe o número final para contar a cena.
 """
@@ -29,6 +33,10 @@ MULTIPLICADOR_RUNAS = {"missao": 1.0, "saga": 1.5, "grupo": 1.5, "rotina": 0.5}
 ABAIXO_DO_NIVEL = 0.25
 REPETICAO = (1.0, 0.5, 0.1)  # 1ª vez, 2ª vez, 3ª vez em diante
 
+# Paga pelo que foi jogado (ver o topo): quanto cada passo do meio contornado tira do XP, e o mínimo que sobra.
+CORTE_CONTORNADO = {"narrativo": 0.25, "inimigo": 0.5}
+PISO_CONTORNADO = 0.25
+
 CAMPO_CONCLUSOES = "conclusoesXp"
 MAX_CONCLUSOES = 500
 
@@ -49,13 +57,35 @@ def abaixo_do_nivel(rank: str | None, nivel_heroi: int | None) -> bool:
     return int(nivel_heroi or 1) > TETO_DA_FAIXA[_rank(rank)]
 
 
-def recompensa_de_conclusao(rank: str | None, tipo: str | None, nivel_heroi: int | None, vezes_antes: int = 0) -> dict:
-    """XP e Runas de uma conclusão, antes da Implacável. Devolve também os fatores e a frase do motivo."""
+def contornados(world: dict | None) -> list[dict]:
+    """Os passos do meio (narrativo e inimigo) que fecharam como "contornados pela história" (fim liberado)."""
+    if not isinstance(world, dict):
+        return []
+    from app.desfecho import CONTORNADO
+    from app.story import mission_markers
+
+    progresso = world.get("progressoConclusao") or {}
+    return [m for m in mission_markers(world)
+            if m.get("tipo") in CORTE_CONTORNADO and progresso.get(m["id"]) == CONTORNADO]
+
+
+def fator_jogado(passos_contornados: list[dict] | None) -> float:
+    """Quanto do XP fica quando parte do meio da missão foi contornada (ver o topo)."""
+    corte = sum(CORTE_CONTORNADO.get(str(m.get("tipo")), 0.0) for m in passos_contornados or [])
+    return 1.0 if corte <= 0 else max(PISO_CONTORNADO, 1.0 - corte)
+
+
+def recompensa_de_conclusao(rank: str | None, tipo: str | None, nivel_heroi: int | None, vezes_antes: int = 0,
+                            passos_contornados: list[dict] | None = None) -> dict:
+    """XP e Runas de uma conclusão, antes da Implacável. Devolve também os fatores e a frase do motivo.
+    passos_contornados (de contornados(world)): os passos do meio que a missão pulou, que não pagam XP."""
     r, t = _rank(rank), _tipo(tipo)
     fator = fator_repeticao(vezes_antes)
     abaixo = abaixo_do_nivel(r, nivel_heroi)
     if abaixo:
         fator *= ABAIXO_DO_NIVEL
+    jogado = fator_jogado(passos_contornados)
+    fator *= jogado
     xp = int(round(XP_POR_RANK[r] * MULTIPLICADOR_XP[t] * fator))
     # Runas não sofrem o freio de nível: dinheiro de missão fácil continua útil. A repetição vale para as duas.
     runas = int(round(RUNAS_POR_RANK[r] * MULTIPLICADOR_RUNAS[t] * fator_repeticao(vezes_antes)))
@@ -64,8 +94,11 @@ def recompensa_de_conclusao(rank: str | None, tipo: str | None, nivel_heroi: int
         motivos.append("repetição" if vezes_antes == 1 else "repetida mais de uma vez")
     if abaixo:
         motivos.append(f"abaixo do seu nível (rank {r} vai até o nível {TETO_DA_FAIXA[r]})")
+    if jogado < 1.0:
+        nomes = "; ".join(str(m.get("rotulo") or m.get("id") or "") for m in passos_contornados or [])
+        motivos.append(f"passos pulados ({nomes})")
     return {"rank": r, "tipo": t, "xp": xp, "runas": runas, "fator": fator, "abaixoDoNivel": abaixo,
-            "vezesAntes": int(vezes_antes), "motivo": "; ".join(motivos)}
+            "vezesAntes": int(vezes_antes), "fatorJogado": jogado, "motivo": "; ".join(motivos)}
 
 
 def rank_do_roteiro(roteiro) -> str:
@@ -102,4 +135,6 @@ def tabela_publica() -> dict:
         "tetoDaFaixa": dict(TETO_DA_FAIXA),
         "abaixoDoNivel": ABAIXO_DO_NIVEL,
         "repeticao": list(REPETICAO),
+        "corteContornado": dict(CORTE_CONTORNADO),
+        "pisoContornado": PISO_CONTORNADO,
     }

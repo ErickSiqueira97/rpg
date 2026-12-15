@@ -153,3 +153,17 @@ def test_narrador_recebe_o_que_foi_contornado():
     world["fimLiberado"] = "decisoes"
     linhas = " ".join(desfecho.linhas_narrador(world))
     assert "FIM LIBERADO" in linhas and "Quem viu o ladrão da Brasa descoberto" in linhas
+
+
+def test_inimigo_contornado_no_fim_liberado_paga_metade_do_xp():
+    """Relato do Wendel (15/12, cerco de Pedralva): o fim liberado fechou o ato sem o chefe e o XP veio cheio.
+    O passo contornado não paga (app/progressao.py)."""
+    from app.progressao import contornados, recompensa_de_conclusao
+
+    world = _herdeiros("casaConhecida", "testemunhaIdentificada")
+    world["fimLiberado"] = "recusas"
+    world, _ = _turno(world, "Fujo com o Lúcio atrás da Brasa.")
+    assert world["objetivoStatus"] == "concluida"
+    pulados = contornados(world)
+    assert [m["id"] for m in pulados] == ["loboSuperado"]
+    assert recompensa_de_conclusao("C", "saga", 5, 0, pulados)["xp"] == recompensa_de_conclusao("C", "saga", 5)["xp"] // 2

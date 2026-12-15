@@ -804,7 +804,13 @@ class Narrator:
             ):
                 from app.engine.resolve import xp_da_missao
                 from app.missions import mission_by_id
-                from app.progressao import marcar_conclusao, rank_do_roteiro, recompensa_de_conclusao, vezes_concluido
+                from app.progressao import (
+                    contornados,
+                    marcar_conclusao,
+                    rank_do_roteiro,
+                    recompensa_de_conclusao,
+                    vezes_concluido,
+                )
                 from app.sagas import progresso, saga_do_ato
 
                 # XP e Runas pelo rank da missão (plano de progressão, fase 2), com freio de nível e de repetição.
@@ -819,7 +825,8 @@ class Narrator:
                 # Rotina não tem freio de repetição (ela se repete por natureza): o limite é de 3 pagas por dia.
                 premio = recompensa_de_conclusao(
                     rank_do_roteiro(mission_by_id(roteiro_id)), tipo_conclusao, int(sheet.get("nivel") or 1),
-                    0 if e_rotina else vezes_concluido(sheet, chave_conclusao, ja_concluido=ja_concluido))
+                    0 if e_rotina else vezes_concluido(sheet, chave_conclusao, ja_concluido=ja_concluido),
+                    contornados(world))
                 rotina_sem_pagamento = False
                 if e_rotina:
                     hoje = day_key(now, self.settings.day_offset_hours)

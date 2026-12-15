@@ -1054,7 +1054,8 @@ class GrupoService:
                 # nela; a abertura do ato conta para o anfitrião.
                 self._contar_turnos_ia([grupo["host_user_id"]] if abertura else [a["user_id"] for a in por_assento])
             if terminou:
-                self._recompensar(grupo_id, fichas, now, indice, campanha, ultimo=proximo is None, dados=dados)
+                self._recompensar(grupo_id, fichas, now, indice, campanha, ultimo=proximo is None, dados=dados,
+                                  mundo=mundo)
         except NarratorUnavailable as exc:
             log_narrator_failure(exc, self.settings.secrets)
             raise GrupoErro(503, "narrador", player_failure_text(exc, self.settings)) from exc
@@ -1152,20 +1153,21 @@ class GrupoService:
                     e["estado"] = "destruido"
 
     def _recompensar(self, grupo_id: str, fichas: dict, now: int, indice: int, campanha: CampanhaGrupo, *, ultimo: bool,
-                     dados: dict) -> None:
+                     dados: dict, mundo: dict | None = None) -> None:
         """XP na ficha e Runas/Diamantes na carteira de cada herói, uma vez por ato (chaves idempotentes).
         No fim da campanha, o item de recompensa vai para a mochila e as escolhas sobre os Ecos para a ficha."""
         sufixo = f":{indice}" if len(campanha.atos) > 1 else ""
         item = item_por_id(campanha.recompensa_item) if ultimo and campanha.recompensa_item else None
-        from app.progressao import marcar_conclusao, rank_por_nivel, recompensa_de_conclusao, vezes_concluido
+        from app.progressao import contornados, marcar_conclusao, rank_por_nivel, recompensa_de_conclusao, vezes_concluido
 
         roteiro_ato = campanha.atos[indice].script if indice < len(campanha.atos) else None
         rank_ato = rank_por_nivel((roteiro_ato.recommended_level if roteiro_ato else None) or campanha.recommended_level)
         chave_ato = roteiro_ato.id if roteiro_ato else f"{campanha.id}:{indice}"
+        pulados = contornados(mundo)  # passos do meio contornados pelo fim liberado não pagam XP (app/progressao.py)
         for uid, ficha in fichas.items():
             # XP e Runas pelo rank da noite (plano de progressão, fase 2), conforme o nível de cada herói.
             premio = recompensa_de_conclusao(rank_ato, "grupo", int((ficha.sheet or {}).get("nivel") or 1),
-                                             vezes_concluido(ficha.sheet or {}, chave_ato))
+                                             vezes_concluido(ficha.sheet or {}, chave_ato), pulados)
             sheet = recompute_pe(grant_xp(ficha.sheet or {}, premio["xp"], ficha.attributes["vigor"]), ficha.attributes)
             sheet = marcar_conclusao(sheet, chave_ato)
             # Guilda: o ato vencido em grupo conta como missão do rank dele (uma vez por herói e por ato).

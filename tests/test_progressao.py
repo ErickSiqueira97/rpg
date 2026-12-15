@@ -84,6 +84,44 @@ def test_heroi_novo_no_farol_livro_e_saga_1_termina_entre_o_5_e_o_6():
     assert level_for_xp(xp) == 5
 
 
+def _mundo_pedralva(**progresso):
+    roteiro = mission_by_id("ferrugem-ato-2")
+    return {"roteiroId": roteiro.id, "progressoConclusao": dict(progresso),
+            "marcosConclusao": [{"id": i, "rotulo": r, "tipo": t} for i, r, t in roteiro.markers]}
+
+
+def test_passos_contornados_nao_pagam_xp():
+    """Relato do Wendel (15/12): o cerco de Pedralva (rank B) fechou com 4 testes e uma conversa, o Cavaleiro de
+    Lingote nunca apareceu e o ato pagou cheio. Com o fim liberado, o que foi contornado não paga."""
+    from app.desfecho import CONTORNADO
+
+    cheio = P.recompensa_de_conclusao("B", "saga", 9)
+    assert cheio["xp"] == 6800 and cheio["fatorJogado"] == 1.0
+
+    jogado = _mundo_pedralva(cercoArmado=True, intendenteIdentificado=True, cavaleiroSuperado="caiu",
+                             destinoDePedralva="poupo a cidade")
+    assert P.contornados(jogado) == []
+    assert P.recompensa_de_conclusao("B", "saga", 9, 0, P.contornados(jogado))["xp"] == 6800
+
+    sem_cavaleiro = _mundo_pedralva(cercoArmado=True, intendenteIdentificado=True, cavaleiroSuperado=CONTORNADO,
+                                    destinoDePedralva="poupo a cidade")
+    pulados = P.contornados(sem_cavaleiro)
+    assert [m["id"] for m in pulados] == ["cavaleiroSuperado"]
+    premio = P.recompensa_de_conclusao("B", "saga", 9, 0, pulados)
+    assert premio["xp"] == 3400 and premio["fatorJogado"] == 0.5
+    assert "passos pulados (Cavaleiro de Lingote superado)" in premio["motivo"]
+    assert premio["runas"] == cheio["runas"]  # Runas não mudam
+
+    quase_nada = _mundo_pedralva(cercoArmado=True, intendenteIdentificado=CONTORNADO, cavaleiroSuperado=CONTORNADO,
+                                 destinoDePedralva="poupo a cidade")
+    assert P.recompensa_de_conclusao("B", "saga", 9, 0, P.contornados(quase_nada))["xp"] == 1700  # 25%, piso
+    tudo = _mundo_pedralva(cercoArmado=CONTORNADO, intendenteIdentificado=CONTORNADO, cavaleiroSuperado=CONTORNADO)
+    assert P.recompensa_de_conclusao("B", "saga", 9, 0, P.contornados(tudo))["xp"] == 1700  # nunca abaixo do piso
+    # Os freios se somam: repetição e passo contornado.
+    assert P.recompensa_de_conclusao("B", "saga", 9, 1, pulados)["xp"] == 1700
+    assert P.contornados(None) == [] and P.fator_jogado(None) == 1.0
+
+
 def test_tabela_publica_vai_para_a_loja():
     t = P.tabela_publica()
     assert t["runasPorRank"]["E"] == 50 and t["xpPorRank"]["S"] == 7200 and t["repeticao"] == [1.0, 0.5, 0.1]
