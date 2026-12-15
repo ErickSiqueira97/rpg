@@ -375,89 +375,23 @@ class Narrator:
             sem_ia = False  # nenhum provedor respondeu a tempo: o motor resolve e a narração é a de reserva
             curta = False  # ação sem risco: nada de árbitro, só a narração (curta)
             if resolved is None:
-                mundo_antes = memory["mundo"]
-                caido = int(mundo_antes.get("vida") or 0) <= 0 and not mundo_antes.get("morto")
                 # Sem chamada de decisão (cota): a abertura não rola nada (o motor ignora a intenção); a 0 PV
                 # a ação é sempre teste contra a morte; a repetição responde curto sem IA (v99); ação comum
                 # sem risco (escada, porta, andar, conversar) vai direto à narração.
-                pular = ""
-                if encerrar:
-                    pular = "encerrar"  # botão "Encerrar a missão agora": nada a rolar
-                elif abertura:
-                    pular = "abertura"
-                elif acao_repetida(mundo_antes, texto_acao):
-                    pular = "repetida"
-                elif caido:
-                    pular = "caido"
-                elif acao_sem_risco(mundo_antes, texto_acao):
-                    pular, curta = "sem_risco", True
+                pular, curta = etapas.motivo_para_pular(memory["mundo"], texto_acao, abertura=abertura, encerrar=encerrar)
                 intent_raw = INTENCAO_SEM_TESTE
                 if pular:
                     relogio.marcar("arbitro", pular)
                 else:
                     try:
-                        with relogio.etapa("arbitro"):
-                            if self.settings.narrador_chamada_unica:
-                                relogio.marcar("modo", "unica")
-                                mensagens = self._mensagens_unicas(
-                                    character, memory, script_text=script_text, action=action,
-                                    player_text=texto_acao, saga=memory.get("tipo") == "saga",
-                                )
-                                relogio.marcar("tokensUnica", sum(estimate_tokens(m["content"]) for m in mensagens))
-                                bruto, uso.model, uso.prompt, uso.completion = await self._gather(
-                                    route, mensagens, expect="json", temperature=0.5, prazo=prazo,
-                                    max_tokens=teto_unica(self.settings),
-                                    validar=_unica_valida,
-                                )
-                                unica = ler_resposta_unica(bruto)
-                                if unica is not None:
-                                    intent_raw = unica["intent_raw"]
-                                else:
-                                    # Resposta única inválida: fica a decisão, se der para ler; a narração vem
-                                    # pelo caminho seguro (narrador com o resultado travado, ou reserva).
-                                    relogio.marcar("unica", "invalida")
-                                    lido = extrair_json(bruto)
-                                    intent_raw = (json.dumps(lido, ensure_ascii=False) if isinstance(lido, dict)
-                                                  and isinstance(lido.get("teste"), dict)
-                                                  else intencao_de_reserva(texto_acao))
-                            else:
-                                relogio.marcar("modo", "duas")
-                                arbiter_prompt = ARBITER_PROMPT
-                                if memory.get("tipo") == "saga":
-                                    arbiter_prompt += (
-                                        "\nNesta saga, a classificação de risco, a perícia, o atributo, a CD e o dano "
-                                        "são decididos pelo código; nunca sugira dano como consequência automática de falha."
-                                    )
-                                arbiter = [
-                                    {"role": "system", "content": arbiter_prompt},
-                                    {"role": "user", "content": format_sheet(character) + "\n\n" + format_world(memory["mundo"]) + "\n\nAÇÃO\n" + action},
-                                ]
-                                relogio.marcar("tokensArbitro", sum(estimate_tokens(m["content"]) for m in arbiter))
-                                intent_raw, uso.model, uso.prompt, uso.completion = await self._gather(
-                                    route, arbiter, expect="json", temperature=0.2, prazo=prazo,
-                                    validar=_intencao_valida,
-                                )
+                        intent_raw, unica = await self._decidir(character, memory, script_text=script_text,
+                                                                action=action, texto_acao=texto_acao, route=route,
+                                                                uso=uso, relogio=relogio, prazo=prazo)
                     except NarratorUnavailable as exc:
-                        log_narrator_failure(exc, self.settings.secrets)
-                        motivos = tuple(getattr(exc, "motivos", ()) or ())
-                        relogio.marcar("motivo", ",".join(motivos) or "?")
-                        intent_raw = intencao_de_reserva(texto_acao)
-                        if motivos and set(motivos) <= {"json_invalido", "sem_texto", "stream_cortado"}:
-                            # O provedor respondeu, mas o JSON não deu para ler: o turno segue com a intenção
-                            # tirada do próprio texto (regras simples, ver DECISOES.md, v99).
-                            relogio.marcar("arbitroReserva", ",".join(motivos))
-                        elif parse_intent(intent_raw)["tipo"] != "nenhum":
-                            # Cota/timeout em todos os provedores: sem esperar mais, o motor resolve pela
-                            # intenção do texto e o turno fecha com a narração de reserva (DECISOES.md).
-                            relogio.marcar("arbitroReserva", ",".join(motivos) or "?")
-                            sem_ia = True
-                        else:
+                        intent_raw, sem_ia, erro = self._decisao_de_reserva(exc, texto_acao, relogio)
+                        if erro is not None:
                             relogio.registrar(saga_id, "erro_arbitro")
-                            yield GameEvent(
-                                "erro",
-                                {"codigo": "narrador", "mensagem": player_failure_text(exc, self.settings)},
-                                503,
-                            )
+                            yield erro
                             return
                 relogio.inicio("motor")
                 resolved = resolve_action(
@@ -751,6 +685,76 @@ class Narrator:
             character.sheet = ajustar_reputacao(character.sheet or {}, saga_campanha, registro["echo"]["reputacao"])
             self.store.update_character_sheet(character)
         return registro
+
+    async def _decidir(self, character, memory: dict, *, script_text: str, action: str, texto_acao: str,
+                       route: str, uso: UsoIA, relogio: "_Relogio", prazo: float) -> tuple[str, dict | None]:
+        """A decisão do árbitro (intenção e teste). Devolve (intenção bruta, resposta única válida ou None)."""
+        with relogio.etapa("arbitro"):
+            if self.settings.narrador_chamada_unica:
+                return await self._decidir_unica(character, memory, script_text=script_text, action=action,
+                                                 texto_acao=texto_acao, route=route, uso=uso, relogio=relogio,
+                                                 prazo=prazo)
+            relogio.marcar("modo", "duas")
+            arbiter_prompt = ARBITER_PROMPT
+            if memory.get("tipo") == "saga":
+                arbiter_prompt += (
+                    "\nNesta saga, a classificação de risco, a perícia, o atributo, a CD e o dano "
+                    "são decididos pelo código; nunca sugira dano como consequência automática de falha."
+                )
+            arbiter = [
+                {"role": "system", "content": arbiter_prompt},
+                {"role": "user", "content": format_sheet(character) + "\n\n" + format_world(memory["mundo"]) + "\n\nAÇÃO\n" + action},
+            ]
+            relogio.marcar("tokensArbitro", sum(estimate_tokens(m["content"]) for m in arbiter))
+            intent_raw, uso.model, uso.prompt, uso.completion = await self._gather(
+                route, arbiter, expect="json", temperature=0.2, prazo=prazo,
+                validar=_intencao_valida,
+            )
+            return intent_raw, None
+
+    async def _decidir_unica(self, character, memory: dict, *, script_text: str, action: str, texto_acao: str,
+                             route: str, uso: UsoIA, relogio: "_Relogio", prazo: float) -> tuple[str, dict | None]:
+        relogio.marcar("modo", "unica")
+        mensagens = self._mensagens_unicas(
+            character, memory, script_text=script_text, action=action,
+            player_text=texto_acao, saga=memory.get("tipo") == "saga",
+        )
+        relogio.marcar("tokensUnica", sum(estimate_tokens(m["content"]) for m in mensagens))
+        bruto, uso.model, uso.prompt, uso.completion = await self._gather(
+            route, mensagens, expect="json", temperature=0.5, prazo=prazo,
+            max_tokens=teto_unica(self.settings),
+            validar=_unica_valida,
+        )
+        unica = ler_resposta_unica(bruto)
+        if unica is not None:
+            return unica["intent_raw"], unica
+        # Resposta única inválida: fica a decisão, se der para ler; a narração vem
+        # pelo caminho seguro (narrador com o resultado travado, ou reserva).
+        relogio.marcar("unica", "invalida")
+        lido = extrair_json(bruto)
+        if isinstance(lido, dict) and isinstance(lido.get("teste"), dict):
+            return json.dumps(lido, ensure_ascii=False), None
+        return intencao_de_reserva(texto_acao), None
+
+    def _decisao_de_reserva(self, exc: NarratorUnavailable, texto_acao: str,
+                            relogio: "_Relogio") -> tuple[str, bool, GameEvent | None]:
+        """O árbitro falhou. Devolve (intenção tirada do texto, se o turno segue sem IA, erro para a tela ou None)."""
+        log_narrator_failure(exc, self.settings.secrets)
+        motivos = tuple(getattr(exc, "motivos", ()) or ())
+        relogio.marcar("motivo", ",".join(motivos) or "?")
+        intent_raw = intencao_de_reserva(texto_acao)
+        if motivos and set(motivos) <= {"json_invalido", "sem_texto", "stream_cortado"}:
+            # O provedor respondeu, mas o JSON não deu para ler: o turno segue com a intenção
+            # tirada do próprio texto (regras simples, ver DECISOES.md, v99).
+            relogio.marcar("arbitroReserva", ",".join(motivos))
+            return intent_raw, False, None
+        if parse_intent(intent_raw)["tipo"] != "nenhum":
+            # Cota/timeout em todos os provedores: sem esperar mais, o motor resolve pela
+            # intenção do texto e o turno fecha com a narração de reserva (DECISOES.md).
+            relogio.marcar("arbitroReserva", ",".join(motivos) or "?")
+            return intent_raw, True, None
+        erro = GameEvent("erro", {"codigo": "narrador", "mensagem": player_failure_text(exc, self.settings)}, 503)
+        return intent_raw, False, erro
 
     async def _reescrever(self, conferencia, problemas_cena: dict, parsed, mensagens, raw: list[str], *, route: str,
                           uso: UsoIA, relogio: "_Relogio", prazo: float):
