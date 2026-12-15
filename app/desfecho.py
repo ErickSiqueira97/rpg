@@ -13,7 +13,10 @@ não se revela, inimigo que a história contornou, pista que o narrador esqueceu
 saída: o desfecho nunca abria e o jogador não via como encerrar. Agora, quando a história mostra que chegou ao
 fim e o motor segue recusando, o fim fica liberado: os marcos do meio que faltam passam a contar como
 contornados pela história, os chips da decisão final aparecem e a decisão fecha a missão. Vale para qualquer
-missão, sem caso a caso. Os sinais (um basta), sempre fora de combate:
+missão, sem caso a caso. O CHEFE NUNCA É PULADO (pedido do Erick, 15/12, depois do cerco de Pedralva do Wendel):
+só os passos narrativos ficam contornados. Com o chefe ainda de pé, o fim liberado chama o chefe para a cena, cara
+a cara, e o desfecho só abre depois que ele for vencido (morto, rendido ou convencido com 20 natural,
+app/engine/chefe.py). Os sinais (um basta), sempre fora de combate:
 - o narrador tentou encerrar e o motor recusou RECUSAS_PARA_LIBERAR vezes;
 - o jogador tentou tomar a decisão final DECISOES_PARA_LIBERAR vezes antes da hora;
 - o jogador já tomou uma decisão sem volta (decisaoAntecipada) e nada mais avançou por TURNOS_COM_DECISAO turnos;
@@ -36,7 +39,8 @@ RECUSAS_PARA_LIBERAR = 2
 DECISOES_PARA_LIBERAR = 2
 TURNOS_COM_DECISAO = 2
 TURNOS_PARADO_PARA_LIBERAR = 8
-# Valor gravado no marco do meio que a história contornou (não conta como chefe vencido, app/guilda.py).
+# Valor gravado no marco do meio que a história contornou. Desde 15/12 só passos narrativos; missões salvas antes
+# podem ter o chefe assim (não conta como chefe vencido, app/guilda.py).
 CONTORNADO = "contornado pela história"
 
 # Saídas declaradas por rótulo do marco final (os roteiros que se repetem: contratos de rotina).
@@ -130,7 +134,7 @@ def em_desfecho(world: dict | None) -> bool:
         return False
     if markers_satisfied(world, kinds=("narrativo", "inimigo")):
         return True
-    return fim_liberado(world)
+    return fim_liberado(world) and markers_satisfied(world, kinds=("inimigo",))
 
 
 def _em_combate(world: dict) -> bool:
@@ -145,9 +149,25 @@ def fim_liberado(world: dict | None) -> bool:
 
 
 def contornaveis(world: dict, progresso: dict | None = None) -> list[dict]:
-    """Os marcos do meio (narrativo e inimigo) que ainda faltam: com o fim liberado, a história os contornou."""
+    """Os passos narrativos do meio que ainda faltam: com o fim liberado, a história os contornou. O chefe, nunca."""
     progresso = progresso if progresso is not None else (world.get("progressoConclusao") or {})
+    return [m for m in _marcos(world) if m.get("tipo") == "narrativo" and not progresso.get(m["id"])]
+
+
+def meio_pendente(world: dict) -> list[dict]:
+    """Os marcos do meio (narrativo e inimigo) que ainda faltam: o que pode travar o fim."""
+    progresso = world.get("progressoConclusao") or {}
     return [m for m in _marcos(world) if m.get("tipo") in {"narrativo", "inimigo"} and not progresso.get(m["id"])]
+
+
+def chefe_pendente(world: dict) -> dict | None:
+    """O chefe que ainda não foi vencido (marco de inimigo pendente) e segue de pé."""
+    if not any(m.get("tipo") == "inimigo" for m in meio_pendente(world)):
+        return None
+    chefe = next((e for e in world.get("inimigos") or [] if isinstance(e, dict) and e.get("final")), None)
+    if not chefe or int(chefe.get("vida") or 0) <= 0 or chefe.get("superado"):
+        return None
+    return chefe  # mesmo o que recuou depois da fuga do herói: ele volta para o confronto
 
 
 def _objeto_do_rotulo(rotulo: str) -> str:
@@ -260,7 +280,7 @@ def _motivo_para_liberar(world: dict, antes: dict, updates: dict) -> str:
         return ""
     if world.get("derrota") or world.get("morto") or str(world.get("objetivoStatus") or "ativa") not in {"ativa", "desviada", ""}:
         return ""
-    if marco_final_pendente(world) is None or not contornaveis(world) or _em_combate(world):
+    if marco_final_pendente(world) is None or not meio_pendente(world) or _em_combate(world):
         return ""
     from app.engine import viagem
 
@@ -307,6 +327,7 @@ def linhas_narrador(world: dict) -> list[str]:
                       + "; ".join(falta) + ". Não trate a missão como encerrada. Se a história já resolveu isso por outro "
                       "caminho, mande o marco em \"marcos\"; senão, conduza a cena até isso a partir de onde o "
                       "protagonista está, sem voltar a cenas antigas.")
+    linhas.extend(_linhas_chefe(world))
     if not em_desfecho(world):
         return linhas
     marco = marco_final_pendente(world) or {}
@@ -325,6 +346,23 @@ def linhas_narrador(world: dict) -> list[str]:
         linhas.append("DESFECHO PARADO: o jogador ainda não decidiu. Termine esta resposta com uma pergunta direta "
                       "e curta: qual destas saídas o protagonista escolhe?")
     return linhas
+
+
+def _linhas_chefe(world: dict) -> list[str]:
+    """Fim liberado com o chefe de pé: o chefe não se pula, ele aparece agora (app/engine/chefe.py)."""
+    if not fim_liberado(world) or str(world.get("objetivoStatus") or "ativa") not in {"ativa", "desviada", ""}:
+        return []
+    chefe = chefe_pendente(world)
+    if chefe is None:
+        return []
+    nome = str(chefe.get("nome") or "o chefe")
+    pulados = [str(m.get("rotulo") or m["id"]) for m in contornaveis(world)]
+    contorno = (" O motor dá por contornados: " + "; ".join(pulados) + ".") if pulados else ""
+    return ["FIM LIBERADO, MAS O CHEFE NÃO SE PULA: a história chegou ao fim por outro caminho." + contorno
+            + f" Falta {nome}: ele aparece agora, cara a cara com o protagonista, no lugar onde a cena está. "
+            "Não volte a cenas antigas e não abra investigação nova. O protagonista pode lutar, render ou tentar "
+            f"convencer {nome}; convencer só funciona com um 20 natural no dado, e se falhar ele ataca primeiro. "
+            "Depois disso vem a decisão final."]
 
 
 def publico(world: dict | None) -> dict | None:

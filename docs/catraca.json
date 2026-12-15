@@ -54,7 +54,6 @@
   "app/rotas_comum.py::_character_detail": 26,
   "app/sagas.py::aplicar_entrada": 18,
   "app/sagas.py::registrar_conclusao": 17,
-  "app/story.py::_insistencia_do_narrador": 14,
   "app/story.py::apply_engine_updates": 18,
   "app/story.py::apply_patch": 21,
   "app/story.py::assemble_context": 14,

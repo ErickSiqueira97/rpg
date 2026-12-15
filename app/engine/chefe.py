@@ -1,0 +1,129 @@
+"""O chefe (inimigo final) sempre cara a cara (pedido do Erick, 15/12, no PR #227).
+
+- O fim liberado nunca pula o chefe (app/desfecho.py): ele sempre aparece.
+- Vale vencê-lo matando, rendendo na luta ou convencendo na frente dele. Convencer (persuadir, enganar, intimidar
+  ou atuar) só com um 20 natural no d20: a CD e o bônus não decidem. Na luta, a negociação com o chefe segue a mesma
+  regra (app/engine/combate_vivo.py).
+- Fora da luta, a tentativa que falha puxa a luta: o chefe toma a iniciativa e ataca na hora.
+- Convencer o chefe fora da luta pula a luta com ele: o chefe fica marcado "convencido" e a missão paga 25% a menos
+  de XP (app/progressao.py). Matar ou render na luta paga cheio.
+"""
+
+from __future__ import annotations
+
+import re
+
+from app.engine.acao_comum import SOCIAL, _active_enemies, _enemy_key, _fold
+from app.engine.rng import anotar
+
+NATURAL = 20
+
+
+def chefe_de_pe(world: dict) -> dict | None:
+    """O inimigo final, vivo e ainda obstáculo."""
+    chefe = next((e for e in world.get("inimigos") or [] if isinstance(e, dict) and e.get("final")), None)
+    if not chefe or int(chefe.get("vida") or 0) <= 0 or chefe.get("superado") or chefe.get("recuou"):
+        return None
+    return chefe
+
+
+def citado(chefe: dict, texto: str) -> bool:
+    """O texto fala com o chefe: uma palavra do nome dele (4 letras ou mais), como em story.validate_narrator_patch."""
+    nome = {w for w in re.findall(r"\w+", _fold(str(chefe.get("nome") or ""))) if len(w) >= 4}
+    return bool(nome & set(re.findall(r"\w+", _fold(texto))))
+
+
+def tentativa(world: dict, intent: dict, folded: str) -> dict | None:
+    """O herói tenta convencer o chefe cara a cara, fora da luta: devolve o chefe, ou None."""
+    if intent.get("tipo") != "pericia" or intent.get("pericia") not in SOCIAL:
+        return None
+    if world.get("pvp") or isinstance(world.get("prova"), dict) or _active_enemies(world):
+        return None  # na luta, quem cuida é a negociação (app/engine/combate_vivo.py)
+    chefe = chefe_de_pe(world)
+    if chefe is None or not citado(chefe, f"{folded} {intent.get('alvo') or ''}"):
+        return None
+    return chefe
+
+
+def sucesso(total: int, cd: int, natural: int, intent: dict) -> bool:
+    """Teste comum: o total contra a CD. Contra o chefe: só o 20 natural."""
+    if intent.get("contraOChefe"):
+        return int(natural) == NATURAL
+    return total >= cd
+
+
+def ajustar_negociacao(alvo: dict, teste: dict) -> None:
+    """Negociar na luta: com o chefe, só o 20 natural decide; com os outros, a CD de sempre."""
+    if not alvo.get("final"):
+        return
+    rolagem = teste["rolagem"]
+    rolagem["contraOChefe"] = True
+    teste["sucesso"] = int(rolagem.get("usado") or 0) == NATURAL
+    rolagem["resultado"] = "sucesso" if teste["sucesso"] else "falha"
+    teste["linha"] = re.sub(r"— (sucesso|falha)", "— " + rolagem["resultado"], teste["linha"], count=1)
+    teste["linha"] += f" · {alvo.get('nome') or 'o chefe'} só se rende com um 20 natural"
+
+
+def foi_convencido(world: dict | None) -> dict | None:
+    """O chefe convencido fora da luta nesta missão (para o corte de XP em app/progressao.py), ou None."""
+    for inimigo in (world or {}).get("inimigos") or []:
+        if isinstance(inimigo, dict) and inimigo.get("final") and inimigo.get("convencido"):
+            return inimigo
+    return None
+
+
+def convenceu(rolagem: dict | None) -> bool:
+    """Teste social contra o chefe vencido com o 20 natural (para app/story_progresso._venceu_sem_luta)."""
+    return bool(isinstance(rolagem, dict) and rolagem.get("contraOChefe") and rolagem.get("resultado") == "sucesso"
+                and int(rolagem.get("usado") or 0) == NATURAL)
+
+
+def _marcar_convencido(world: dict) -> None:
+    from app.story import mission_markers
+
+    progresso = world.get("progressoConclusao")
+    if not isinstance(progresso, dict):
+        return
+    for marco in mission_markers(world):
+        if marco.get("tipo") == "inimigo" and not progresso.get(marco["id"]):
+            progresso[marco["id"]] = True
+
+
+def depois_da_tentativa(character, res: dict, chefe: dict, seed: str, mode: str, profile: str) -> None:
+    """Depois do teste contra o chefe: 20 natural, ele é convencido; senão, toma a iniciativa e ataca."""
+    rolagem = res.get("rolagem")
+    world = res.get("mundo")
+    if not isinstance(rolagem, dict) or not isinstance(world, dict):
+        return
+    rolagem["contraOChefe"] = True
+    nome = str(chefe.get("nome") or "O chefe")
+    if rolagem.get("resultado") == "sucesso":
+        chefe.update({"ativo": False, "superado": True, "convencido": True})
+        _marcar_convencido(world)
+        linhas = [f"👑 20 natural: {nome} se deixa convencer e deixa de ser obstáculo."]
+    else:
+        linhas = [f"⚔️ Só um 20 natural convence {nome}. Ele não se deixa convencer e parte para o ataque.",
+                  *_puxa_a_luta(character, world, res.get("sheet") or {}, chefe, seed, mode, profile)]
+    res["linhas"] = [*(res.get("linhas") or []), *linhas]
+    world["ultimaLinhas"] = list(res["linhas"])
+
+
+def _puxa_a_luta(character, world: dict, sheet: dict, chefe: dict, seed: str, mode: str, profile: str) -> list[str]:
+    """O chefe entra na luta, começa a iniciativa e ataca antes da próxima ação do herói."""
+    from app.engine.acao_inimigos import _enemy_turn, _iniciativa_suportada, _rolar_iniciativa
+
+    chefe["ativo"] = True
+    chefe["zona"] = chefe.get("zona") or world.get("zona") or "corpo"
+    if str(world.get("zona") or "corpo") == "longe":
+        world["zona"] = "perto"  # cara a cara: ele alcança
+    chave = _enemy_key(chefe)
+    linhas: list[str] = []
+    if _iniciativa_suportada(world):
+        # A ordem rolada vale da próxima rodada; nesta, quem começa é o chefe (ele ataca logo abaixo).
+        _rolar_iniciativa(character, world, seed + "|chefe")
+        veredito = f"{chefe.get('nome') or 'O chefe'} começa: a conversa falhou."
+        anotar(seed + "|chefe|iniciativa|heroi", veredito=veredito)
+        linhas.append(f"🎲 Iniciativa: {veredito}")
+    world["inimigosAgiram"] = []
+    linhas.extend(_enemy_turn(character, world, sheet, seed + "|chefe|ataque", mode, profile, apenas={chave}))
+    return linhas
