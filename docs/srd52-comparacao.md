@@ -128,6 +128,24 @@ com vantagem em Atletismo; os Manuais e Tomos dão +2 até 20 e não sobem o má
   repetir); os 2 amaldiçoados (Placas do Avesso e Bolsa Faminta) também caem; quem já tem tudo recebe 1.000 Runas. O
   cartão da missão mostra a chance e o painel do herói mostra quantas conclusões faltam para a garantia.
 
+**Etapa 1, Parte 4 (Lendário), PR #PR4.** Os 23 lendários do filtro e as variantes lendárias de famílias (Pedras
+Ioun da Maestria, da Regeneração e da Absorção Maior, Cinturão de Força da tempestade e Poção de Força da tempestade,
+que é a Poção da Força Bruta) estão no jogo, em 32 registros com nome próprio e `origem_srd`
+(`app/engine/itens_srd_lendarios.py`). Ficaram de fora os 11 que o filtro já tirava (planos, desejos, ressurreição,
+tendência e a esfera que apaga tudo). Nenhum teto subiu e a raridade não multiplica poder: a Armadura +3 fica em +2
+na CA, igual à de têmpera dupla, e o Cinturão da tempestade em Força 19. O lendário junta mais efeitos numa peça.
+
+- **Motor novo**: uso que dá Inspiração Heroica (L1, Lâmina do Bom Agouro, no lugar do desejo); reação contra quem
+  usa técnicas, em que o dano entra pela metade 3 vezes por missão (L2, Anel do Encanto Devolvido e Pedra de Órbita da
+  Absorção Maior, no lugar de anular a técnica).
+- **Adaptados**: a Guardiã fica em +2 no ataque e no dano e +1 na CA (sem a troca por rodada); a Veste do
+  Grão-Mestre dá +2 no ataque das técnicas no lugar de +2 na CD; o Bastão do Senhor fica com a forma de maça e o
+  medo; a Espada do Fio Sem Fim dá +2d8 no crítico (o chefe tem de ser vencido no motor); a Pedra da Maestria dá +1
+  nas salvaguardas e nos ataques no lugar de +1 de proficiência; as três Esferas, a Cola e o Solvente são de cena.
+- **Onde aparecem (decisão do Erick)**: no mesmo achado da Parte 3. Quando o achado cai numa conclusão de rank A, 1
+  em 4 vira lendário; no rank S, 1 em 3. A peça é uma que o herói ainda não achou nem tem; sem lendário a dar, fica o
+  épico. O cartão da missão de rank A e S avisa ("1 em 4 vira lendário").
+
 ## Condições
 
 As 15 condições do SRD existem no jogo com o mesmo nome em português (`app/engine/condicoes.py`): Cego,

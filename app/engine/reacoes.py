@@ -42,6 +42,10 @@ REACOES: dict[str, dict] = {
     # Anel da Esquiva: três vezes por missão, o golpe entra pela metade.
     "esquiva_anel": {"nome": "Anel da Esquiva", "evento": "ao_ser_atingido", "efeito": {"tipo": "metade_dano"},
                      "usos": {"limite": 3, "periodo": "missao"}},
+    # Lendários (Parte 4): Anel do Encanto Devolvido e Pedra de Órbita da Absorção Maior. Só contra quem usa
+    # técnicas (app/engine/antimagia.usa_tecnicas), três vezes por missão, o golpe entra pela metade.
+    "encanto_devolvido": {"nome": "Encanto Devolvido", "evento": "ao_ser_atingido", "efeito": {"tipo": "metade_dano"},
+                          "usos": {"limite": 3, "periodo": "missao"}, "soTecnica": True},
 }
 
 
@@ -99,11 +103,12 @@ def conhecidas(sheet: dict, world: dict | None = None) -> list[tuple[str, dict]]
 
 
 def disponivel(world: dict, sheet: dict, evento: str, *, tipo: str | None = None,
-               now: int | None = None) -> tuple[str, dict] | None:
+               now: int | None = None, atacante: dict | None = None) -> tuple[str, dict] | None:
     """Primeira reação do evento que pode ser paga agora (PE e usos), ou None.
 
-    `tipo`: só reações desse efeito. Sem tipo, metade_dano fica de fora: ela dispara depois do dano rolado."""
-    from app.engine import turno, usos
+    `tipo`: só reações desse efeito. Sem tipo, metade_dano fica de fora: ela dispara depois do dano rolado.
+    `atacante`: quem ataca; reação `soTecnica` só vale contra quem usa técnicas."""
+    from app.engine import antimagia, turno, usos
 
     if turno.usado(world, "reacao"):
         return None
@@ -111,6 +116,8 @@ def disponivel(world: dict, sheet: dict, evento: str, *, tipo: str | None = None
     perto = str(world.get("zona") or "corpo") == "corpo"
     for chave, definicao in conhecidas(sheet, world):
         if definicao.get("evento") != evento or (definicao.get("soLonge") and perto):
+            continue
+        if definicao.get("soTecnica") and not antimagia.usa_tecnicas(atacante):
             continue
         tipo_def = (definicao.get("efeito") or {}).get("tipo")
         if (tipo and tipo_def != tipo) or (not tipo and tipo_def == "metade_dano"):

@@ -345,7 +345,7 @@ def _achado_epico(character, world: dict, memory: dict, saga_id: str, sheet: dic
     tipo = "saga" if memory.get("tipo") == "saga" else ("rotina" if e_rotina else "missao")
     pct = achado_epico.chance(tipo, premio.get("rank"), ultimo=tipo == "saga" and achado_epico.ultimo_ato_da_saga(roteiro_id))
     sheet, achado = achado_epico.sortear(sheet, f"epico:{character.id}:{saga_id}:{roteiro_id}", pct,
-                                         achado_epico.ids_que_tem(world))
+                                         achado_epico.ids_que_tem(world), premio.get("rank"))
     if achado is None:
         return sheet, 0
     if achado.get("nome"):

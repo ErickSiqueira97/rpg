@@ -534,11 +534,14 @@ def requisito_para_equipar(item: dict, class_id: str = "", attributes: dict | No
 from app.engine import itens_srd as _itens_srd  # noqa: E402
 from app.engine import itens_srd_raros as _itens_raros  # noqa: E402
 from app.engine import itens_srd_epicos as _itens_epicos  # noqa: E402
+from app.engine import itens_srd_lendarios as _itens_lendarios  # noqa: E402
 
 EQUIPMENT.update(_itens_srd.montar(EQUIPMENT))
 EQUIPMENT.update(_itens_raros.montar(EQUIPMENT))
 EQUIPMENT.update(_itens_epicos.montar(EQUIPMENT))  # Parte 3: os épicos (caem na conclusão; app/achado_epico.py)
-for _pid, _srd in {**_itens_srd.JA_EXISTEM, **_itens_raros.JA_EXISTEM, **_itens_epicos.JA_EXISTEM}.items():
+EQUIPMENT.update(_itens_lendarios.montar(EQUIPMENT))  # Parte 4: os lendários (achado de rank A e S)
+for _pid, _srd in {**_itens_srd.JA_EXISTEM, **_itens_raros.JA_EXISTEM, **_itens_epicos.JA_EXISTEM,
+                   **_itens_lendarios.JA_EXISTEM}.items():
     if _pid in EQUIPMENT:
         EQUIPMENT[_pid]["origem_srd"] = f"magic-items:{_srd}"
 
