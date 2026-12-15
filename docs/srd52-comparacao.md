@@ -104,7 +104,7 @@ Brasas 6d6 em vez de 8d6, CD 15, atributo fixado em 19, dano a mais até 2 dados
 - Tudo é vendido na Loja do Porto (600 a 1.200 Runas; poções a 300), menos os 3 amaldiçoados (Machado da Fúria Rubra,
   Couraça do Preço e Escudo Ímã), que só aparecem por história.
 
-**Etapa 1, Parte 3 (Muito raro, no jogo Épico), PR #PR3.** Os 54 registros muito raros do filtro (com a Arma +3, a
+**Etapa 1, Parte 3 (Muito raro, no jogo Épico), PR #260.** Os 54 registros muito raros do filtro (com a Arma +3, a
 Armadura +2 e o Escudo +3) e as variantes muito raras de famílias (Munição +3, Cinturão de Força do gelo e do fogo,
 Pedras Ioun, Estatueta, Poção de Força das nuvens) estão no jogo, em 73 registros com nome próprio e `origem_srd`
 (`app/engine/itens_srd_epicos.py`). A Poção de Força das nuvens é a Poção da Força Bruta da Parte 2. Nenhum teto
