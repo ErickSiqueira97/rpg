@@ -20,6 +20,7 @@ from app.engine import condicoes as cond
 from app.engine import fontes
 from app.engine import habilidades as habs
 from app.engine import testes
+from app.engine.effects import tem_efeito
 from app.engine.rng import anotar, roll_d20, roll_die, roller
 from app.engine.sheet import proficiency_bonus
 from app.engine.acao_comum import ATTACK_WORDS, SOCIAL, _bonus_and_sides, _fold, _in_combat, _merge_advantage, _roll_d20_for, _save_bonus, _spend_inspiration, _wants_inspiration
@@ -60,7 +61,7 @@ def _round_start(character, world: dict, sheet: dict, seed: str, mode: str, prof
         lines.extend(antimagia.cortar_condicoes(world, rolar_forca))
     if world.get("condicaoSalvar"):
         lines.extend(cond.tentar_sair(world, roller(seed + "|sair"), lambda a: _save_bonus(character, sheet, world, a), "Você",
-                                      resiste_magia=antimagia.ficha_nula(sheet)))
+                                      resiste_magia=antimagia.ficha_nula(sheet) or tem_efeito(world, "resiste_tecnicas")))
     if _in_combat(world) and int(world.get("vida") or 0) > 0:
         from app.engine.effects import custo_maldicao
 

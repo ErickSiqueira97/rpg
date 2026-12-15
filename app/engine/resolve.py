@@ -201,6 +201,7 @@ def resolve_action(
     from app.engine.effects import atributos_com_itens
 
     # Itens que fixam um atributo (SRD 5.2.1, Etapa 1): valem em tudo que o motor resolve neste turno.
+    world.pop("borraoQuebrado", None)  # Manto do Borrão: volta a cada ação do herói
     atributos = getattr(character, "attributes", None)
     if is_dataclass(character) and not isinstance(character, type) and isinstance(atributos, dict):
         character = replace(character, attributes=atributos_com_itens(atributos, world))

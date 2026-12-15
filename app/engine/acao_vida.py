@@ -47,7 +47,9 @@ def _character_resistances(sheet: dict, world: dict) -> dict:
     forma = fontes.dom_ativo(world, sheet)
     if forma:
         resist.add(forma["resistencia"])  # Dom da Forma (Fase C8); molhado, dorme
-    return {"resistencias": sorted(resist), "vulnerabilidades": sorted(vuln), "imunidades": []}
+    from app.engine.effects import imunidades
+
+    return {"resistencias": sorted(resist), "vulnerabilidades": sorted(vuln), "imunidades": sorted(imunidades(world))}
 
 
 def _combat_target(world: dict, intent: dict, folded: str) -> tuple[dict | None, list[str]]:
@@ -201,6 +203,7 @@ def _apply_damage(world: dict, amount: int, *, mode: str, profile: str, crit: bo
     amount = max(0, int(amount))
     if amount > 0:
         world["feridoNaLuta"] = True  # Chamado do Poço: "vencer sem perder PV" (zera quando a luta acaba)
+        world["borraoQuebrado"] = True  # Manto do Borrão: atingido, perde a desvantagem até a próxima ação
     concentracao.registrar_dano(world, amount)
     temp = int(world.get("vidaTemp") or 0)
     if temp:

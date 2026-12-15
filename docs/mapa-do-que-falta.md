@@ -302,7 +302,7 @@ característica de classe só entram com o ok do Erick, lote por lote. O que fic
 - [x] Etapa 0: atribuição do SRD 5.2.1 no rodapé, na Loja e no Bestiário (escolha do Erick) e campo `origem_srd` com teste — PR #257.
 - [ ] Etapa 1: itens mágicos (160 entram, 94 adaptados).
   - [x] Parte 1: Comum e Incomum (83 registros, 9 já existiam) — PR #258.
-  - [ ] Parte 2: Raro.
+  - [x] Parte 2: Raro (85 registros e as variantes raras; 2 já existiam) — PR #259.
   - [ ] Parte 3: Muito raro e Lendário.
 - [ ] Etapa 2: equipamento, venenos e propriedades de arma.
 - [ ] Etapa 3: bestiário (262 entram, 67 adaptados).

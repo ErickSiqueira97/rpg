@@ -35,6 +35,13 @@ REACOES: dict[str, dict] = {
                       "usos": {"limite": 1, "periodo": "missao"}},
     # Esquiva por Instinto (habilidade, Fase C7): o golpe acerta, mas entra pela metade.
     "esquiva_instinto": {"nome": "Esquiva por Instinto", "evento": "ao_ser_atingido", "efeito": {"tipo": "metade_dano"}},
+    # Itens raros (SRD 5.2.1, Etapa 1, Parte 2): a reação vem do item equipado (efeito "reacao").
+    # Escudo Apara-Flechas: +2 na CA só quando o golpe vem de longe (você fora do corpo a corpo).
+    "apara_flechas": {"nome": "Escudo Apara-Flechas", "evento": "ao_ser_atingido", "efeito": {"tipo": "bonus_ca", "valor": 2},
+                      "soLonge": True},
+    # Anel da Esquiva: três vezes por missão, o golpe entra pela metade.
+    "esquiva_anel": {"nome": "Anel da Esquiva", "evento": "ao_ser_atingido", "efeito": {"tipo": "metade_dano"},
+                     "usos": {"limite": 3, "periodo": "missao"}},
 }
 
 
@@ -55,8 +62,8 @@ def validar(reacao: dict) -> list[str]:
     return erros
 
 
-def conhecidas(sheet: dict) -> list[tuple[str, dict]]:
-    """(chave de uso, definição) das reações do herói, na ordem: ficha, depois técnicas do deck."""
+def conhecidas(sheet: dict, world: dict | None = None) -> list[tuple[str, dict]]:
+    """(chave de uso, definição) das reações do herói, na ordem: ficha, técnicas do deck, itens equipados."""
     from app.techniques import TECNICAS, deck
 
     from app.engine.fontes import FONTES, fontes_da_ficha
@@ -83,6 +90,11 @@ def conhecidas(sheet: dict) -> list[tuple[str, dict]]:
             if tecnica.get("usos"):
                 definicao["usos"] = tecnica["usos"]
             saida.append((tid, definicao))
+    from app.engine.effects import efeitos_equipados
+
+    for _nome, efeito in efeitos_equipados(world):
+        if efeito["tipo"] == "reacao" and efeito.get("reacao") in REACOES:
+            saida.append((efeito["reacao"], {**REACOES[efeito["reacao"]], "id": efeito["reacao"]}))
     return saida
 
 
@@ -96,8 +108,9 @@ def disponivel(world: dict, sheet: dict, evento: str, *, tipo: str | None = None
     if turno.usado(world, "reacao"):
         return None
     pe = pe_atual(world)
-    for chave, definicao in conhecidas(sheet):
-        if definicao.get("evento") != evento:
+    perto = str(world.get("zona") or "corpo") == "corpo"
+    for chave, definicao in conhecidas(sheet, world):
+        if definicao.get("evento") != evento or (definicao.get("soLonge") and perto):
             continue
         tipo_def = (definicao.get("efeito") or {}).get("tipo")
         if (tipo and tipo_def != tipo) or (not tipo and tipo_def == "metade_dano"):

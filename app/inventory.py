@@ -216,6 +216,9 @@ def usar(world: dict, item: str, seed: str, chave: str = "") -> dict:
 
         # Poções de efeito (SRD 5.2.1, Etapa 1): valem até o fim da missão.
         linhas.extend(aplicar_temporarios(world, definicao["nome"], list(mecanica["efeitos"])))
+    from app.engine.itens_uso import na_pocao
+
+    linhas.extend(na_pocao(world, mecanica))
     _tirar(mochila, alvo, 1)
     world["inventario"] = mochila
     _lembrar(world, chave)
