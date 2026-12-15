@@ -1,0 +1,39 @@
+{
+  "id": "missao-missao-menina-que-segura-a-tempestade",
+  "roteiroId": "missao-menina-que-segura-a-tempestade",
+  "lugar": "Vidraria da Duna Alta",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Vidraria da Duna Alta",
+    "x": 500,
+    "y": 80,
+    "titulo": "Telhado da vidraria"
+  },
+  "objetivos": [
+    {
+      "marco": "vidreiroDescoberto",
+      "subtitulo": "Escritório do vidreiro",
+      "x": 300,
+      "y": 260,
+      "pendente": "Descobrir por que a tempestade poupa a vidraria"
+    },
+    {
+      "marco": "cervoSuperado",
+      "subtitulo": "Cavas das dunas velhas",
+      "x": 660,
+      "y": 420,
+      "pendente": "Passar pelo Cervo das Dunas Velhas"
+    },
+    {
+      "marco": "destinoDeClara",
+      "subtitulo": "Porão de vidro",
+      "x": 420,
+      "y": 620,
+      "pendente": "Decidir o destino da menina que reza"
+    }
+  ]
+}

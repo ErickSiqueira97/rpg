@@ -1,0 +1,137 @@
+{
+  "id": "saga-quatro-mestres-antes-do-ocaso",
+  "sagaId": "quatro-mestres-antes-do-ocaso",
+  "lugar": "as quatro torres",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "fundo": "/static/art/mapa-local.svg?v=3",
+  "letreiros": [
+    {
+      "texto": "Carta de",
+      "x": 576,
+      "y": 52,
+      "estilo": "subtitulo"
+    },
+    {
+      "texto": "As Quatro Torres",
+      "x": 576,
+      "y": 74,
+      "estilo": "titulo"
+    },
+    {
+      "texto": "Areal das Horas",
+      "x": 720,
+      "y": 330,
+      "estilo": "terra",
+      "rot": -3
+    },
+    {
+      "texto": "Léguas",
+      "x": 476,
+      "y": 663,
+      "estilo": "escala"
+    }
+  ],
+  "locais": [
+    {
+      "id": "vento",
+      "titulo": "Torre do Vento",
+      "x": 200,
+      "y": 540,
+      "revelaNoAto": null,
+      "icone": "cidade"
+    },
+    {
+      "id": "brasa",
+      "titulo": "Torre da Brasa",
+      "x": 360,
+      "y": 440,
+      "revelaNoAto": 2,
+      "icone": "cidade"
+    },
+    {
+      "id": "relampago",
+      "titulo": "Torre do Relâmpago",
+      "x": 520,
+      "y": 360,
+      "revelaNoAto": 3,
+      "icone": "cidade"
+    },
+    {
+      "id": "pedra",
+      "titulo": "Torre da Pedra",
+      "x": 660,
+      "y": 280,
+      "revelaNoAto": 4,
+      "icone": "cidade"
+    },
+    {
+      "id": "mirante",
+      "titulo": "Mirante da Vigília",
+      "x": 780,
+      "y": 200,
+      "revelaNoAto": 5,
+      "icone": "poco"
+    },
+    {
+      "id": "porta",
+      "titulo": "Porta do Ocaso",
+      "x": 870,
+      "y": 130,
+      "revelaNoAto": 6,
+      "icone": "poco"
+    }
+  ],
+  "atos": [
+    {
+      "numero": 1,
+      "x": 240,
+      "y": 580,
+      "locais": [
+        "vento"
+      ]
+    },
+    {
+      "numero": 2,
+      "x": 400,
+      "y": 480,
+      "locais": [
+        "brasa"
+      ]
+    },
+    {
+      "numero": 3,
+      "x": 560,
+      "y": 400,
+      "locais": [
+        "relampago"
+      ]
+    },
+    {
+      "numero": 4,
+      "x": 700,
+      "y": 320,
+      "locais": [
+        "pedra"
+      ]
+    },
+    {
+      "numero": 5,
+      "x": 810,
+      "y": 240,
+      "locais": [
+        "mirante"
+      ]
+    },
+    {
+      "numero": 6,
+      "x": 890,
+      "y": 160,
+      "locais": [
+        "porta"
+      ]
+    }
+  ]
+}

@@ -174,6 +174,27 @@ RECOMPENSAS_PODER = {
     "herdeiros-ato-4": {"poderes": [], "itens": ["as luvas da têmpera"]},
     "herdeiros-ato-5": {"poderes": [], "itens": ["as botas da têmpera"]},
     "herdeiros-ato-6": {"poderes": [], "itens": ["o avental da têmpera", "a Lasca da Brasa que Não Esfria"]},
+    # Saga 11: Os Quatro Mestres Antes do Ocaso (cada mestre ensina o golpe dele; o molho das quatro torres no fim)
+    "mestres-ato-1": {"poderes": ["esquiva_instinto"], "itens": []},
+    "mestres-ato-2": {"poderes": ["golpe_carregado"], "itens": []},
+    "mestres-ato-3": {"poderes": ["mira_paciente"], "itens": []},
+    "mestres-ato-4": {"poderes": ["contra_ataque"], "itens": []},
+    "mestres-ato-6": {"poderes": [], "itens": ["Molho das Quatro Torres"]},
+    # Saga 12: A Companhia que Bebe a Terra (o golpe de Elói, a fuga de Marta e a medalha do Diretor no fim)
+    "seiva-ato-1": {"poderes": ["golpe_carregado"], "itens": []},
+    "seiva-ato-2": {"poderes": ["fuga"], "itens": []},
+    "seiva-ato-6": {"poderes": [], "itens": ["Medalha de Memória Alheia"]},
+    # Saga 13: O Dia em que Véspera Caiu (a dedução de Anunciata, o faro de Ivo e o Elmo sem Rosto no fim)
+    "queda-ato-2": {"poderes": ["deducao"], "itens": []},
+    "queda-ato-4": {"poderes": ["faro"], "itens": []},
+    "queda-ato-6": {"poderes": [], "itens": ["o Elmo sem Rosto"]},
+    # Saga 14: O Pacto das Lanternas Acesas (o comando de Ocre e o vidro de uma lanterna apagada no fim)
+    "lanternas-ato-3": {"poderes": ["comando"], "itens": []},
+    "lanternas-ato-6": {"poderes": [], "itens": ["Vidro de Lanterna Apagada"]},
+    # Saga 15: A Legião que Ninguém Conta (ler o adversário, a fuga da fundição e a plaqueta sem nome no fim)
+    "legiao-ato-1": {"poderes": ["ler_adversario"], "itens": []},
+    "legiao-ato-3": {"poderes": ["fuga"], "itens": []},
+    "legiao-ato-6": {"poderes": [], "itens": ["Plaqueta Sem Nome"]},
     # Saga 5: A Coroa de Ferrugem (o Arnês do Fio Rubro, peça a peça)
     "ferrugem-ato-3": {"poderes": [], "itens": ["o elmo do fio rubro"]},
     "ferrugem-ato-4": {"poderes": [], "itens": ["as braçadeiras do fio rubro"]},

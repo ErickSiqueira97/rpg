@@ -1,0 +1,46 @@
+{
+  "id": "missao-seiva-ato-6",
+  "roteiroId": "seiva-ato-6",
+  "lugar": "Draga-Mãe",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Passarela de ferro",
+    "x": 500,
+    "y": 80,
+    "titulo": "Base das chaminés"
+  },
+  "objetivos": [
+    {
+      "marco": "dragaAlcancada",
+      "subtitulo": "Passarela da Draga",
+      "x": 300,
+      "y": 240,
+      "pendente": "Chegar à Draga-Mãe"
+    },
+    {
+      "marco": "contaDoDiretor",
+      "subtitulo": "Ponte de comando",
+      "x": 680,
+      "y": 340,
+      "pendente": "Ouvir a conta do Diretor"
+    },
+    {
+      "marco": "dragaSuperada",
+      "subtitulo": "Coração da Draga",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pela Draga-Mãe"
+    },
+    {
+      "marco": "destinoDaDraga",
+      "subtitulo": "Alavanca mestra",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino da Draga-Mãe"
+    }
+  ]
+}

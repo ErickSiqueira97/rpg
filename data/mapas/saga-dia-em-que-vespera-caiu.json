@@ -1,0 +1,137 @@
+{
+  "id": "saga-dia-em-que-vespera-caiu",
+  "sagaId": "dia-em-que-vespera-caiu",
+  "lugar": "a cidade de Véspera",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "fundo": "/static/art/mapa-local.svg?v=3",
+  "letreiros": [
+    {
+      "texto": "Carta de",
+      "x": 576,
+      "y": 52,
+      "estilo": "subtitulo"
+    },
+    {
+      "texto": "Véspera Caída",
+      "x": 576,
+      "y": 74,
+      "estilo": "titulo"
+    },
+    {
+      "texto": "Bairro do Arco",
+      "x": 520,
+      "y": 330,
+      "estilo": "terra",
+      "rot": -3
+    },
+    {
+      "texto": "Léguas",
+      "x": 476,
+      "y": 663,
+      "estilo": "escala"
+    }
+  ],
+  "locais": [
+    {
+      "id": "cisterna",
+      "titulo": "Alto da Cisterna",
+      "x": 220,
+      "y": 520,
+      "revelaNoAto": null,
+      "icone": "cidade"
+    },
+    {
+      "id": "oficios",
+      "titulo": "Rua dos Ofícios",
+      "x": 360,
+      "y": 440,
+      "revelaNoAto": 2,
+      "icone": "cidade"
+    },
+    {
+      "id": "arco",
+      "titulo": "Bairro do Arco",
+      "x": 500,
+      "y": 360,
+      "revelaNoAto": 3,
+      "icone": "cidade"
+    },
+    {
+      "id": "muralha",
+      "titulo": "Muralha Velha",
+      "x": 650,
+      "y": 280,
+      "revelaNoAto": 4,
+      "icone": "cidade"
+    },
+    {
+      "id": "cratera",
+      "titulo": "Cratera do Largo",
+      "x": 760,
+      "y": 220,
+      "revelaNoAto": 5,
+      "icone": "poco"
+    },
+    {
+      "id": "boca",
+      "titulo": "Boca do Poço",
+      "x": 870,
+      "y": 140,
+      "revelaNoAto": 6,
+      "icone": "poco"
+    }
+  ],
+  "atos": [
+    {
+      "numero": 1,
+      "x": 260,
+      "y": 560,
+      "locais": [
+        "cisterna"
+      ]
+    },
+    {
+      "numero": 2,
+      "x": 400,
+      "y": 480,
+      "locais": [
+        "oficios"
+      ]
+    },
+    {
+      "numero": 3,
+      "x": 540,
+      "y": 400,
+      "locais": [
+        "arco"
+      ]
+    },
+    {
+      "numero": 4,
+      "x": 690,
+      "y": 320,
+      "locais": [
+        "muralha"
+      ]
+    },
+    {
+      "numero": 5,
+      "x": 800,
+      "y": 260,
+      "locais": [
+        "cratera"
+      ]
+    },
+    {
+      "numero": 6,
+      "x": 890,
+      "y": 170,
+      "locais": [
+        "boca"
+      ]
+    }
+  ]
+}

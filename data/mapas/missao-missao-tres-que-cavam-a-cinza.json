@@ -1,0 +1,39 @@
+{
+  "id": "missao-missao-tres-que-cavam-a-cinza",
+  "roteiroId": "missao-tres-que-cavam-a-cinza",
+  "lugar": "Vale da Brasa Funda",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Vale da Brasa Funda",
+    "x": 500,
+    "y": 80,
+    "titulo": "Entrada do vale"
+  },
+  "objetivos": [
+    {
+      "marco": "inspetoraDescoberta",
+      "subtitulo": "Acampamento abandonado",
+      "x": 300,
+      "y": 260,
+      "pendente": "Descobrir o que a Seiva que Não Esfria é de verdade"
+    },
+    {
+      "marco": "jardineiroSuperado",
+      "subtitulo": "Campo de flores de brasa",
+      "x": 660,
+      "y": 420,
+      "pendente": "Passar pelo Jardineiro de Brasa"
+    },
+    {
+      "marco": "destinoDaSeiva",
+      "subtitulo": "Fundo do vale",
+      "x": 420,
+      "y": 620,
+      "pendente": "Decidir o destino da Seiva que Não Esfria"
+    }
+  ]
+}

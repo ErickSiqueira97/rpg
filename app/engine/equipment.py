@@ -324,6 +324,11 @@ EQUIPMENT.update({
     "lasca_brasa": {"id": "lasca_brasa", "nome": "a Lasca da Brasa que Não Esfria", "slot": "acessorio",
                     "efeitos": [{"tipo": "resistencia", "dano": "frio"},
                                 {"tipo": "desvantagem_pericia", "pericia": "furtividade"}]},
+    # O Dia em que Véspera Caiu, Ato VI: o elmo de Ivo. A força pura perde o fio nele (como o Broche do Anteparo),
+    # mas quem o usa não é reconhecido.
+    "elmo_sem_rosto": {"id": "elmo_sem_rosto", "nome": "o Elmo sem Rosto", "slot": "acessorio",
+                       "efeitos": [{"tipo": "resistencia", "dano": "energia"},
+                                   {"tipo": "desvantagem_pericia", "pericia": "persuasao"}]},
     # A Cidade Sem Retrato, Ato V: o item amaldiçoado com preço. Só pesa em quem o veste.
     "moldura_prende": {"id": "moldura_prende", "nome": "a Moldura que Prende", "slot": "acessorio",
                        "efeitos": [{"tipo": "vantagem_pericia", "pericia": "enganacao"}, {"tipo": "maldicao", "custo_pv": 1}]},

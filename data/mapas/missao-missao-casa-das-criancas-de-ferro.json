@@ -1,0 +1,39 @@
+{
+  "id": "missao-missao-casa-das-criancas-de-ferro",
+  "roteiroId": "missao-casa-das-criancas-de-ferro",
+  "lugar": "Casa do Fole",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Casa do Fole",
+    "x": 500,
+    "y": 80,
+    "titulo": "Pátio da casa"
+  },
+  "objetivos": [
+    {
+      "marco": "adocaoDescoberta",
+      "subtitulo": "Oficina da casa",
+      "x": 300,
+      "y": 260,
+      "pendente": "Descobrir para onde vão as crianças adotadas"
+    },
+    {
+      "marco": "ferreiroSuperado",
+      "subtitulo": "Portão de ferro",
+      "x": 660,
+      "y": 420,
+      "pendente": "Passar pelo Ferreiro de Moldes"
+    },
+    {
+      "marco": "destinoDaCasaDoFole",
+      "subtitulo": "Caminho da Cratera",
+      "x": 420,
+      "y": 620,
+      "pendente": "Decidir o destino da Casa do Fole"
+    }
+  ]
+}

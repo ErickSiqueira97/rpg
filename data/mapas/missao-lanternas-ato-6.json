@@ -1,0 +1,46 @@
+{
+  "id": "missao-lanternas-ato-6",
+  "roteiroId": "lanternas-ato-6",
+  "lugar": "Poço de Tinta",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Boca do poço",
+    "x": 500,
+    "y": 80,
+    "titulo": "Escada de tinta seca"
+  },
+  "objetivos": [
+    {
+      "marco": "pocoAlcancado",
+      "subtitulo": "Paredes de tinta",
+      "x": 300,
+      "y": 240,
+      "pendente": "Chegar ao fundo do Poço de Tinta"
+    },
+    {
+      "marco": "contaDoTinteiro",
+      "subtitulo": "Ilha de papel",
+      "x": 680,
+      "y": 340,
+      "pendente": "Ouvir a conta do Tinteiro"
+    },
+    {
+      "marco": "tinteiroSuperado",
+      "subtitulo": "Tinta que sobe",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pelo Tinteiro"
+    },
+    {
+      "marco": "destinoDoPacto",
+      "subtitulo": "Fio que sobe ao mundo",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino do pacto das Lanternas"
+    }
+  ]
+}
