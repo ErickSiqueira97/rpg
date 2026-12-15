@@ -191,6 +191,10 @@ RECOMPENSAS_PODER = {
     # Saga 14: O Pacto das Lanternas Acesas (o comando de Ocre e o vidro de uma lanterna apagada no fim)
     "lanternas-ato-3": {"poderes": ["comando"], "itens": []},
     "lanternas-ato-6": {"poderes": [], "itens": ["Vidro de Lanterna Apagada"]},
+    # Saga 15: A Legião que Ninguém Conta (ler o adversário, a fuga da fundição e a plaqueta sem nome no fim)
+    "legiao-ato-1": {"poderes": ["ler_adversario"], "itens": []},
+    "legiao-ato-3": {"poderes": ["fuga"], "itens": []},
+    "legiao-ato-6": {"poderes": [], "itens": ["Plaqueta Sem Nome"]},
     # Saga 5: A Coroa de Ferrugem (o Arnês do Fio Rubro, peça a peça)
     "ferrugem-ato-3": {"poderes": [], "itens": ["o elmo do fio rubro"]},
     "ferrugem-ato-4": {"poderes": [], "itens": ["as braçadeiras do fio rubro"]},

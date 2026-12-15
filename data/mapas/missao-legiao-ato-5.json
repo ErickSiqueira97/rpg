@@ -1,0 +1,46 @@
+{
+  "id": "missao-legiao-ato-5",
+  "roteiroId": "legiao-ato-5",
+  "lugar": "Hangar do Andarilho",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Portões do hangar",
+    "x": 500,
+    "y": 80,
+    "titulo": "Trilhos de carga"
+  },
+  "objetivos": [
+    {
+      "marco": "hangarAlcancado",
+      "subtitulo": "Pés do gigante",
+      "x": 300,
+      "y": 240,
+      "pendente": "Chegar ao Hangar do Andarilho"
+    },
+    {
+      "marco": "alvoDoCanhao",
+      "subtitulo": "Mesa de mapas",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir o alvo do canhão"
+    },
+    {
+      "marco": "andarilhoSuperado",
+      "subtitulo": "Juntas dos joelhos",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pelo Andarilho de Ferro"
+    },
+    {
+      "marco": "destinoDoCanhao",
+      "subtitulo": "Cabine do andarilho",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino do canhão"
+    }
+  ]
+}

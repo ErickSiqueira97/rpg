@@ -664,6 +664,15 @@
    "proximo": "missao-pedido-que-vira-vidro",
    "forma": "carta",
    "ecos": []
+  },
+  "legiao-que-ninguem-conta": {
+   "em_jogo": "A República do Compasso diz que a guerra contra a Legião de Bronze não mata ninguém, mas os pilotos dela são os Sem-Hora, que morrem sem entrar no registro.",
+   "pergunta": "Por que a Legião de Bronze não para de lutar?",
+   "virada": "A Legião guarda a mente dos pilotos mortos e luta para que alguém admita que eles morreram, e o gigante da República mira o Setor Oitenta.",
+   "frase": "Entre as caixas de vidro da Câmara das Vozes, uma está rachada e vazia, com um rótulo que não é do Metrônomo: alguém levou dali uma mente para uma bigorna, longe.",
+   "proximo": "grupo-rachadura-na-bigorna",
+   "forma": "bestiario",
+   "ecos": []
   }
  },
  "rotina": {

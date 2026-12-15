@@ -1,0 +1,46 @@
+{
+  "id": "missao-legiao-ato-2",
+  "roteiroId": "legiao-ato-2",
+  "lugar": "Posto do Tubo de Voz",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Ruas da capital",
+    "x": 500,
+    "y": 80,
+    "titulo": "Relógios novos"
+  },
+  "objetivos": [
+    {
+      "marco": "postoAlcancado",
+      "subtitulo": "Corredor do posto",
+      "x": 300,
+      "y": 240,
+      "pendente": "Chegar ao Posto do Tubo de Voz"
+    },
+    {
+      "marco": "listaDaTenente",
+      "subtitulo": "Mesa da tenente",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir o que a tenente esconde"
+    },
+    {
+      "marco": "cacadorSuperado",
+      "subtitulo": "Sala dos tubos",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pelo Caçador de Bronze"
+    },
+    {
+      "marco": "destinoDaLista",
+      "subtitulo": "Quadro de registro",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino da lista da tenente"
+    }
+  ]
+}

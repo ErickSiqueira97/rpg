@@ -1907,6 +1907,76 @@
    "lore": "Criatura pequena de tinta branca, educada e sem pressa, que oferece desejos e repinta a Aquarela.",
    "pergunta": "O que o Tinteiro faz com a cor das Lanternas que apagam?",
    "pista": "Espera numa ilha de papel no fundo do Poço de Tinta, na Aquarela."
+  },
+  "aranha_da_legiao": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "eletrico"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore": "Máquina de guerra de oito pernas de foice, de bronze velho, que se conserta sozinha depois de cada batalha.",
+   "pergunta": "De quem são os nomes riscados a faca nas pernas da Aranha da Legião?",
+   "pista": "Rompe a trincheira da Linha do Setor Oitenta, no Metrônomo."
+  },
+  "cacador_de_bronze": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "eletrico"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore": "Máquina leve e comprida da Legião, feita para entrar por canos e tubos onde as Aranhas não cabem.",
+   "pergunta": "Por que o Caçador de Bronze repete a voz de um piloto morto?",
+   "pista": "Sobe pelos tubos de latão até o Posto do Tubo de Voz, no Metrônomo."
+  },
+  "vigia_de_lentes": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "acido"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore": "Máquina alta de olhos de vidro que veem no escuro, posta para guardar os corredores da Fundição Primeira.",
+   "pergunta": "Quem pôs o Vigia de Lentes na fundição, a Legião ou a República?",
+   "pista": "Gira as lentes no corredor principal da Fundição Primeira, no Metrônomo."
+  },
+  "pastor_de_bronze": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "acido"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore": "A máquina que comanda a Legião de Bronze, de pé no meio da Câmara das Vozes, com uma caixa de vidro acesa no peito.",
+   "pergunta": "De quem é a mente guardada na caixa de vidro do peito do Pastor de Bronze?",
+   "pista": "Espera de pé no meio da Câmara das Vozes, no coração da Legião, no Metrônomo."
+  },
+  "andarilho_de_ferro": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "eletrico"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore": "Gigante de ferro de duas pernas, do tamanho de uma torre, com um canhão no ombro que dispara a hora parada.",
+   "pergunta": "Para onde aponta o canhão do Andarilho de Ferro?",
+   "pista": "Acorda no Hangar do Andarilho, na Fundição Primeira, no Metrônomo."
+  },
+  "coronel_bras_compasso": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [
+    "eletrico"
+   ],
+   "imunidades": [],
+   "lore": "Comandante da guerra contra a Legião, numa armadura de corda que nunca usou no front e que para o tempo à volta dele.",
+   "pergunta": "Que conta o Coronel Brás Compasso carrega sozinho há nove anos?",
+   "pista": "Espera no Gabinete do Coronel, no alto da Torre do Compasso, no Metrônomo."
   }
  },
  "rotina": {

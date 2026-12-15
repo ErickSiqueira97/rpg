@@ -440,6 +440,13 @@ _EXTRAS = {
                      "tampa. Contra a luz, às vezes, passa por ele um fio de cor que não estava lá.",
         "origem": ["historia"], "mecanica": {},
     },
+    # A Legião que Ninguém Conta, Ato VI: lembrança da saga, sem regra.
+    "plaqueta_sem_nome": {
+        "nome": "Plaqueta Sem Nome", "categoria": "especial", "raridade": "raro", "empilhavel": False,
+        "descricao": "Uma plaqueta de piloto Sem-Hora, de lata, sem número e sem nome, do jeito que a República as fazia. "
+                     "Quem a guarda risca nela, a ponta de faca, o nome de alguém que ninguém contou.",
+        "origem": ["historia"], "mecanica": {},
+    },
     "livro_caixa": {
         "nome": "Livro-Caixa", "categoria": "especial", "raridade": "epico", "empilhavel": False,
         "descricao": "As contas de alguém que devia demais. Uma vez por missão, revela o segredo de uma pessoa da cena.",
