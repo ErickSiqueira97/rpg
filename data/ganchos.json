@@ -216,6 +216,15 @@
    "forma": "npc_volta",
    "ecos": []
   },
+  "contrato-pedagio-da-vila-seca": {
+   "em_jogo": "A Vila Seca derrete as próprias ferramentas para pagar um pedágio em ferro que ninguém sabe para onde vai.",
+   "pergunta": "Para onde vai o ferro que a Vila Seca paga na ponte?",
+   "virada": "Rosália Tento trabalha para Bráulio disfarçada de escriturária, porque o pai dela, Seu Amaro, está preso no porão do casarão da ponte.",
+   "frase": "Com a cancela de Bráulio fora do caminho, a Vila Seca volta a ter ferro para as próprias enxadas.",
+   "proximo": "herdeiros-do-inverno-parado",
+   "forma": "objeto",
+   "ecos": []
+  },
   "missao-familia-de-rufino": {
    "em_jogo": "Uma filha sumida e uma família que guarda o que aconteceu dentro de casa.",
    "pergunta": "Onde está Clara, e por que ela não quer voltar?",
