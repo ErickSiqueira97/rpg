@@ -78,7 +78,9 @@ async def test_treino_retorna_log_completo_e_explicacao_da_aula(client):
     assert result["resultado"].endswith(f"em {result['rodadas']} rodadas.")
     assert result["linhas"][0].startswith("Aula: CA (Classe de Armadura)")
     assert any(line.startswith("── Rodada 1 ──") for line in result["linhas"])
-    assert any("Espelho " in line and " → " in line and " PV" in line for line in result["linhas"])
+    # O Espelho aparece numa linha de golpe como alvo ("Espelho 33 → 25 PV") ou como atacante ("⚔️ Espelho:").
+    # Cerca de 1 luta em 600, o Espelho abre com crítico e o herói só defende até cair: não há golpe no Espelho.
+    assert any("Espelho" in line and " → " in line and " PV" in line for line in result["linhas"])
     assert result["linhas"][-1].startswith("PV finais —")
 
     response = await client.post(
