@@ -87,7 +87,7 @@ rastro. Como ficaram:
 - Sem sistema de tesouro, tudo é vendido na Loja do Porto, menos o Frasco Enganoso (só por história).
 - As gravuras reaproveitam as que já existem.
 
-**Etapa 1, Parte 2 (Raro), PR #PRNUM.** Os 85 registros raros do filtro e as variantes raras de famílias
+**Etapa 1, Parte 2 (Raro), PR #259.** Os 85 registros raros do filtro e as variantes raras de famílias
 (Munição +2, Cinturão de Força da colina, Poção de Força, Pena, Estatueta, Pedras Ioun, Arma +2, Armadura +1, Escudo
 +2) estão no jogo, com nome próprio e `origem_srd` (`app/engine/itens_srd_raros.py`). Os anéis de resistência ao
 fogo e ao veneno já existiam e só ganharam o rastro. Nenhum teto subiu: o que passava dele foi cortado (Varinha de
