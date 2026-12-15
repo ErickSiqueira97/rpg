@@ -376,6 +376,28 @@ PERICIA_METODO = {
 }
 
 
+# Olhar geral da cena (botão "Observar a cena": "Observo o lugar com atenção, procurando o que pode me ajudar").
+# Relato do Wendel (15/12, "essa ação é muito roubada"): o teste de Percepção sem alvo tem CD baixa, quase sempre
+# passa no nível alto e contava como progresso real da missão, o que deixava o narrador fechar passos do roteiro.
+# Agora ele só mostra a cena e libera a pista de observar do NPC presente; passo da missão pede ação com alvo.
+_OLHAR_GERAL = re.compile(
+    r"\b(?:(?:o|este|esse|aquele|neste|nesse|no|pelo) (?:lugar|local|ambiente)|a cena|(?:a|na|pela) sala|"
+    r"(?:ao meu|ao) redor(?! d[aeo]s?\b)|(?:a minha|minha|em) volta(?! d[aeo]s?\b)|tudo|qualquer coisa|"
+    r"o que (?:pode|possa|poderia|puder) (?:me )?(?:ajudar|servir|ser util)|algo (?:util|que (?:me )?(?:ajude|sirva))|"
+    r"o que (?:tem|ha|existe) (?:aqui|ali|por aqui|em volta))\b"
+)
+_PERICIAS_DE_OLHAR = frozenset({"percepcao", "investigacao", "sobrevivencia", ""})
+
+
+def olhar_geral(folded: str, intent: dict) -> bool:
+    """A ação é um olhar geral pela cena, sem alvo concreto (ver _OLHAR_GERAL)."""
+    if str(intent.get("pericia") or "") not in _PERICIAS_DE_OLHAR:
+        return False
+    if metodo_principal(folded, intent) not in {"observar", "investigar", "arredores"}:
+        return False
+    return _OLHAR_GERAL.search(folded) is not None
+
+
 def abordagens(folded: str, intent: dict) -> set[str]:
     achadas = {nome for nome, padrao in PADROES.items() if re.search(padrao, folded)}
     pericia = str(intent.get("pericia") or "")
@@ -749,7 +771,10 @@ def _metodo_investigar(world: dict, alvo: dict, contexto: dict, g: str, vendo: b
     if pista_id and g in {"sucesso", "critico", "parcial"}:
         _liberar_pista(world, alvo, pista_id, linhas)
         if g == "critico":
-            extra = next((p for p in alvo.get("pistas") or [] if not p.get("revelada") and p.get("metodo") != "seguir"), None)
+            # Olhar geral: o crítico traz mais um detalhe à vista (observar), não o que pede investigar ou conversar.
+            metodos = {metodo} if contexto.get("geral") else None
+            extra = next((p for p in alvo.get("pistas") or [] if not p.get("revelada") and p.get("metodo") != "seguir"
+                          and (metodos is None or p.get("metodo") in metodos)), None)
             if extra:
                 _liberar_pista(world, alvo, extra["id"], linhas)
     _investigar_parcial_ou_desastre(alvo, metodo, pista_id, g, vendo, estimulos, linhas)
@@ -797,6 +822,11 @@ def _reacao_do_ator(world: dict, ator: dict, alvo, *, intent: dict, folded: str,
         ator["distraido"] = int(ator["distraido"]) - 1
 
 
+NOTA_OLHAR_GERAL = ("Olhar geral da cena: descreva o lugar e o que já está à vista. Não conclua passo da missão, não "
+                    "entregue a resposta do objetivo e não marque marcos; aponte no máximo um detalhe que valha examinar "
+                    "de perto numa próxima ação.")
+
+
 def depois_da_acao(world: dict, *, intent: dict, folded: str, roll: dict | None, contexto: dict | None,
                    tipo_acao: str, seed: str) -> dict:
     """Aplica investigação, furtividade e as reações dos NPCs. Devolve linhas visíveis e notas ao narrador.
@@ -809,7 +839,10 @@ def depois_da_acao(world: dict, *, intent: dict, folded: str, roll: dict | None,
         return {"linhas": linhas, "narrador": notas}
     g = grau(roll) if roll and roll.get("tipo") == "teste" else ""
     if not tem_atores(world):
-        return _sem_atores(world, intent, folded, g)
+        res = _sem_atores(world, intent, folded, g)
+        if roll and roll.get("olharGeral"):
+            res["narrador"].append(NOTA_OLHAR_GERAL)
+        return res
     alvo = next((a for a in atores(world) if contexto and a["id"] == contexto.get("ator")), None)
     estimulos: dict[str, str] = {}
     situacao = furtivo(world)
@@ -842,6 +875,8 @@ def depois_da_acao(world: dict, *, intent: dict, folded: str, roll: dict | None,
             notas.append(_nota_ator(ator))
     if g in GRAU_ROTULO:
         notas.append("Grau do teste: " + GRAU_ROTULO[g] + ".")
+    if roll and roll.get("olharGeral"):
+        notas.append(NOTA_OLHAR_GERAL)
     return {"linhas": linhas, "narrador": notas, "grau": g}
 
 

@@ -329,6 +329,9 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
     from app.engine import npcs
 
     contexto = npcs.contexto_do_teste(world, intent, _fold(action))
+    geral = npcs.olhar_geral(_fold(action), intent)
+    if contexto and geral:
+        contexto["geral"] = True
     if contexto and contexto.get("cd"):
         dc = int(contexto["cd"])
         world["_ctxNpc"] = contexto
@@ -405,6 +408,8 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
     }
     if intent.get("motivoCd"):
         roll["motivoCd"] = intent["motivoCd"]
+    if geral:
+        roll["olharGeral"] = True  # não conta como progresso da missão (app/story_progresso.progresso_do_turno)
     if not success:
         roll["pista"] = _clue_grade(total - dc)
     if challenge_key:
