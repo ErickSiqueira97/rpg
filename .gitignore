@@ -11,3 +11,6 @@ data/*
 *.sqlite-journal
 !data/mapas/
 .coverage
+
+# Vídeos de divulgação: fora do git (plano de 15/12, item 10). Cópia exata nos arquivos do projeto.
+docs/marketing/
