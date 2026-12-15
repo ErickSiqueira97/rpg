@@ -1,0 +1,46 @@
+{
+  "id": "missao-queda-ato-6",
+  "roteiroId": "queda-ato-6",
+  "lugar": "Boca do Poço",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Galeria de pedra",
+    "x": 500,
+    "y": 80,
+    "titulo": "Escada escondida"
+  },
+  "objetivos": [
+    {
+      "marco": "bocaAlcancada",
+      "subtitulo": "Galeria da boca",
+      "x": 300,
+      "y": 240,
+      "pendente": "Chegar à Boca do Poço"
+    },
+    {
+      "marco": "pesoCompreendido",
+      "subtitulo": "Beira da boca",
+      "x": 680,
+      "y": 340,
+      "pendente": "Compreender o que o peso é de verdade"
+    },
+    {
+      "marco": "pesoSuperado",
+      "subtitulo": "Garganta do Poço",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pelo Peso que Cai"
+    },
+    {
+      "marco": "destinoDoPeso",
+      "subtitulo": "Fundo da galeria",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino do peso do Poço"
+    }
+  ]
+}

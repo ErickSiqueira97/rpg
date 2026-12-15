@@ -1,0 +1,137 @@
+{
+  "id": "saga-companhia-que-bebe-a-terra",
+  "sagaId": "companhia-que-bebe-a-terra",
+  "lugar": "os campos de cinza do Cinzário",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "fundo": "/static/art/mapa-local.svg?v=3",
+  "letreiros": [
+    {
+      "texto": "Carta de",
+      "x": 576,
+      "y": 52,
+      "estilo": "subtitulo"
+    },
+    {
+      "texto": "Os Campos de Cinza",
+      "x": 576,
+      "y": 74,
+      "estilo": "titulo"
+    },
+    {
+      "texto": "Ferrovia da Seiva",
+      "x": 520,
+      "y": 330,
+      "estilo": "terra",
+      "rot": -3
+    },
+    {
+      "texto": "Léguas",
+      "x": 476,
+      "y": 663,
+      "estilo": "escala"
+    }
+  ],
+  "locais": [
+    {
+      "id": "estacao",
+      "titulo": "Estação do Ramal Cinza",
+      "x": 200,
+      "y": 540,
+      "revelaNoAto": null,
+      "icone": "cidade"
+    },
+    {
+      "id": "carvoal",
+      "titulo": "Vila de Carvoal",
+      "x": 340,
+      "y": 430,
+      "revelaNoAto": 2,
+      "icone": "poco"
+    },
+    {
+      "id": "ferrovia",
+      "titulo": "Ferrovia da Seiva",
+      "x": 500,
+      "y": 360,
+      "revelaNoAto": 3,
+      "icone": "cidade"
+    },
+    {
+      "id": "fole",
+      "titulo": "Morro do Fole",
+      "x": 640,
+      "y": 290,
+      "revelaNoAto": 4,
+      "icone": "poco"
+    },
+    {
+      "id": "tanques",
+      "titulo": "Sala dos Tanques",
+      "x": 770,
+      "y": 210,
+      "revelaNoAto": 5,
+      "icone": "cidade"
+    },
+    {
+      "id": "draga",
+      "titulo": "Draga-Mãe",
+      "x": 870,
+      "y": 130,
+      "revelaNoAto": 6,
+      "icone": "cidade"
+    }
+  ],
+  "atos": [
+    {
+      "numero": 1,
+      "x": 240,
+      "y": 580,
+      "locais": [
+        "estacao"
+      ]
+    },
+    {
+      "numero": 2,
+      "x": 380,
+      "y": 470,
+      "locais": [
+        "carvoal"
+      ]
+    },
+    {
+      "numero": 3,
+      "x": 540,
+      "y": 400,
+      "locais": [
+        "ferrovia"
+      ]
+    },
+    {
+      "numero": 4,
+      "x": 680,
+      "y": 330,
+      "locais": [
+        "fole"
+      ]
+    },
+    {
+      "numero": 5,
+      "x": 800,
+      "y": 250,
+      "locais": [
+        "tanques"
+      ]
+    },
+    {
+      "numero": 6,
+      "x": 890,
+      "y": 160,
+      "locais": [
+        "draga"
+      ]
+    }
+  ]
+}

@@ -27,6 +27,7 @@ PALETA = {
     "rasgo": "palette of black, deep crimson and molten red, a glowing tear of light splitting the sky, sparks and smoke",
     "gume": "palette of rust red, cold iron grey and dirty snow white, smoke from forges, grey ash snow falling",
     "areal": "palette of pale gold sand, deep indigo dusk and shards of glass catching light, sand flowing uphill, heat haze",
+    "relento": "palette of pale sky blue, faded green hills and chalk white stone, wind-blown grass, a low golden sun",
     "urdume": "palette of ash grey wool, dull ivory and dried-blood red thread, pale moonlight, loose fibers drifting in the wind",
 }
 
@@ -310,6 +311,201 @@ PROMPTS: dict[str, str] = {
         "a towering white stone city wall at dusk above a valley of rising violet mist, a glowing fissure in the valley floor",
         "Giants made of mist with iron brands on their chests walk toward the gate, and the largest one stops below "
         "the wall and calls out, while bells ring in the city behind.", "avesso", "sword drawn"),
+    "grupo-torre-das-cartas-vivas": _p(
+        "a tall clockwork tower in a brass city where the floors are made of giant playing cards stacked to the sky",
+        "Paper-card soldiers march in a line up the stairs, and at the very top a queen card with a woman's face glows in the window.", "metronomo", "sword drawn"),
+    "grupo-torre-cartas-1": _p(
+        "a hall of giant playing cards inside a clockwork tower, a market of card stalls and a winding staircase",
+        "A hooded hunter with a crossbow loaded with ace cards waits on the stairs, a stolen deck at his belt, while card soldiers march below.", "metronomo"),
+    "grupo-torre-cartas-2": _p(
+        "the top floor of a tower of cards, mirrors reflecting cards instead of faces, a bridge of cards over an abyss",
+        "A tall queen card steps out of the deck with a living woman's face, flying ace cards circling her like blades.", "metronomo", "sword drawn"),
+    "grupo-semente-que-cobra": _p(
+        "an inverted twilight world of floating roots, a hidden giant plant whose seeds fall like glowing embers",
+        "Small seeds glow in the chests of travelers, and hounds made of roots sniff the ground while a vast plant matriarch looms in the dark.", "avesso"),
+    "grupo-semente-1": _p(
+        "a crooked clinic in an alley of roots at night, a garden of people half turned into plants",
+        "A doctor in green gloves opens the door with a tired smile, and in the garden an old man covered in roots rises to attack.", "avesso"),
+    "grupo-semente-2": _p(
+        "a tunnel of living roots descending to a vast underground chamber where stolen memories hang like glowing fruit",
+        "A colossal plant matriarch opens her leaves at the heart of the chamber, dropping walking grafts of root and flesh.", "avesso", "sword drawn"),
+    "grupo-saloes-do-avesso": _p(
+        "a dreamlike inverted palace of mirrors and endless halls inside a sleeping man's mind",
+        "A ghostly cursed troop with empty medal ribbons marches down a hall, and on a mirror throne a man identical to the sleeper smiles.", "avesso"),
+    "grupo-saloes-1": _p(
+        "a hall of many doors opening onto memories, a corridor of portraits with a child's face scratched out",
+        "A young woman with a hand mirror leads the way, while an armed memory made of shifting light guards a locked door.", "avesso"),
+    "grupo-saloes-2": _p(
+        "a barracks courtyard inside a dream, guards with borrowed faces turning slowly, a staircase up to a third hall",
+        "The largest guard has the face of a little girl and blocks the stairs, while a cursed troop stands in formation.", "avesso", "sword drawn"),
+    "grupo-saloes-3": _p(
+        "a bridge of hanging medals over a void leading to a mirror throne at the bottom of a dream",
+        "A man identical to the sleeper sits on the mirror throne and strikes the glass, releasing reflections of himself.", "avesso", "sword drawn"),
+    "grupo-horas-vazias-do-areal": _p(
+        "a fortress of sandstone and glass on top of a dune under a still moon, sand flowing uphill toward it",
+        "Numbered guardians with hourglasses in their chests stand on the walls, and a woman looks down from the highest window.", "areal"),
+    "grupo-horas-vazias-1": _p(
+        "a desert caravan at sunset crossing dunes where sand runs uphill, a dry well and a gate of glass in the distance",
+        "Glass jackals hunt silently around the caravan, and at the gate a female guardian with an almost full hourglass in her chest waits.", "areal"),
+    "grupo-horas-vazias-2": _p(
+        "a corridor of numbered stone chambers inside a desert fortress, each door opening onto a duel",
+        "An ancient guardian with an almost empty hourglass in his chest stands in the last chamber, sand pouring from the cracks.", "areal", "sword drawn"),
+    "grupo-horas-vazias-3": _p(
+        "a stair of sand rising to a throne room of hourglasses under a frozen moon, a garden of glowing hours",
+        "A pale lord of empty hours turns the great hourglass of the throne, raising armed mirages from the sand, while a woman watches.", "areal", "sword drawn"),
+    "grupo-rachadura-na-bigorna": _p(
+        "a colossal anvil the size of a city floating in a red tear in the sky, chunks of broken worlds chained around it",
+        "Hammers bigger than towers nail pieces of worlds together, and a thin glowing crack runs down the side of the anvil.", "rasgo"),
+    "grupo-bigorna-1": _p(
+        "a dock of floating wreckage in a red void, chunks of worlds tied with chains, a workshop and a floating prison",
+        "A commander unrolls a map of the giant anvil on a crate, and a war machine shaped like a hammer descends on the dock.", "rasgo"),
+    "grupo-bigorna-2": _p(
+        "an approach platform before a colossal anvil, a bridge of hammers and a signal tower in a red void",
+        "A captain in armor made of fragments of her own world defends the only passage, soldiers of shards behind her.", "rasgo", "sword drawn"),
+    "grupo-bigorna-3": _p(
+        "the hull of a colossal anvil in a red void, a glowing crack splitting its side, a bridge high above",
+        "The anvil itself awakens, releasing hammer machines, while a tyrant in a heavy coat watches from the bridge above.", "rasgo", "sword drawn"),
+    "grupo-fiandeira-atras-das-linhas": _p(
+        "a grey war-torn plain of carded wool at dawn, trenches of wool and a sunken city glowing underground",
+        "Gaunt figures made of loose threads patrol the plain, pulling threads from sleeping soldiers, and a lone weaver's loom glows far below.", "urdume"),
+    "grupo-fiandeira-1": _p(
+        "wool trenches on a grey plain at dawn, a broken bridge and a watchtower of tangled thread, a gate leading underground",
+        "A giant made of tangled threads, faces woven into its body, guards the gate, and a sergeant in a patched cloak checks his map.", "urdume", "sword drawn"),
+    "grupo-fiandeira-2": _p(
+        "a sunken underground city of hanging wool cages, a loom glowing in the middle, a hall of loose threads",
+        "A king made of unraveled thread rises from his hall, loose threads lashing out, while a weaver works the loom among the cages.", "urdume", "sword drawn"),
+    "quatro-mestres-antes-do-ocaso": _p(
+        "four slender towers on four horizons, wind hills, chimney smoke, a lightning spire and glass dunes, all under one huge low red sun",
+        "A lone bronze door stands in the sand in the middle distance, and the sun is about to set behind it.", "areal"),
+    "quatro-mestres-antes-do-ocaso:1": _p(
+        "a slender chalk-white tower on green hills, ringed by weathervanes spinning without wind, a terrace near the top",
+        "An empty suit of armor holding a different weapon on each step guards the spiral stair, and an old woman with a staff waits on the terrace.", "relento"),
+    "quatro-mestres-antes-do-ocaso:2": _p(
+        "a black brick tower rising out of a city of chimneys, a hot forge glowing at the top",
+        "A serpent made of soot and smoke coils around the tower, and a burly smith in a scorched apron watches from the top.", "cinzario", "sword drawn"),
+    "quatro-mestres-antes-do-ocaso:3": _p(
+        "an iron needle tower covered in lightning rods above a city of giant gears, a bolt striking its tip",
+        "A brass clockwork lark the size of a man dives from the rope room, and a nearly blind old man listens at the door.", "metronomo", "sword drawn"),
+    "quatro-mestres-antes-do-ocaso:4": _p(
+        "a sandstone tower among dunes of glass, sand flowing uphill around it, a garden of stone statues at its feet",
+        "A giant of melted glass sand rises from a dune, and a broad woman with a mace on her shoulder guards the door.", "areal", "sword drawn"),
+    "quatro-mestres-antes-do-ocaso:5": _p(
+        "a stone lookout terrace with a bell at the edge of a deep sand valley, a lone bronze door standing in the sand far below",
+        "A shadow as big as a valley walks ahead of the setting sun toward the lookout, and a bell ringer pulls the rope.", "areal"),
+    "quatro-mestres-antes-do-ocaso:6": _p(
+        "a lone bronze door standing in the sand, a red sky and a setting sun visible through its open frame",
+        "A tall swordsman in a long dusk-colored coat waits before the door as the air around him freezes in place.", "areal", "sword drawn"),
+    "companhia-que-bebe-a-terra": _p(
+        "an endless plain of grey ash under a dull sky, a colossal black iron pump the size of a district drinking from the ground",
+        "Green sap glows through its hoses, and a band of outlaws with coal-blackened faces watches it from a ridge of slag.", "cinzario"),
+    "companhia-que-bebe-a-terra:1": _p(
+        "an iron train platform in a field of grey ash at dusk, a house-sized pump with hoses at the end of the rails",
+        "Iron arms and a drinking nozzle rise from the pump as outlaws arm a charge beside the tracks.", "cinzario", "sword drawn"),
+    "companhia-que-bebe-a-terra:2": _p(
+        "a street of plank houses at the mouth of a mine at night, three pumps looming behind, lanterns swinging",
+        "A line of grey dead miners with picks on their shoulders walks down into the mine, led by a shouting dead foreman.", "cinzario", "sword drawn"),
+    "companhia-que-bebe-a-terra:3": _p(
+        "an armored train racing straight across fields of grey ash, black-painted windows and sealed tanks, smoke trailing",
+        "A hound fed on living coal, its mouth glowing like a furnace, runs along the wagon roofs toward the outlaws.", "cinzario", "sword drawn"),
+    "companhia-que-bebe-a-terra:4": _p(
+        "a hill of slag with old furnace caves and a campfire, company lanterns lighting up one by one all around the hill",
+        "A gang leader with a heavy crossbow stands over an open chest of money while his own band turns to face him.", "cinzario", "sword drawn"),
+    "companhia-que-bebe-a-terra:5": _p(
+        "a church-sized cellar with rows of glass tanks full of glowing green sap, sleeping figures inside each tank",
+        "One tank in the middle stands open and empty, wet footprints leading away to a man who wears the face of an ally.", "cinzario", "sword drawn"),
+    "companhia-que-bebe-a-terra:6": _p(
+        "a colossal black iron pump the size of a district, chimneys and hoses plunging into the dark depths of the ground",
+        "Iron arms unfold to guard its glowing green heart, and a director in a clean coat watches from a command bridge above.", "cinzario", "sword drawn"),
+    "dia-em-que-vespera-caiu": _p(
+        "an old stone city at noon with half of its central district collapsed into a crater, a great stone arch broken on the ground",
+        "Hundreds of grey hawks perch silently on the remaining rooftops, and a dark shape rises slowly from deep below the crater.", "vespera"),
+    "dia-em-que-vespera-caiu:1": _p(
+        "an old stone district around a great cistern, hundreds of grey hawks perched silently on every rooftop",
+        "A barefoot girl draws chalk circles on the square while the largest hawk spreads its wings on the cistern tower.", "vespera"),
+    "dia-em-que-vespera-caiu:2": _p(
+        "a long street of workshops at night with open doors, lanterns hanging over the pavement",
+        "A file of grey dead soldiers in old uniforms walks in perfect step, and a woman in a closed cloak calls one of them by name.", "vespera", "sword drawn"),
+    "dia-em-que-vespera-caiu:3": _p(
+        "a city district just collapsed at noon, a great stone arch fallen across the square, dust hanging in the air",
+        "A hunter in a dark bronze helm lifts a beam from the rubble while grey dead figures try to walk out of houses that no longer exist.", "vespera", "sword drawn"),
+    "dia-em-que-vespera-caiu:4": _p(
+        "the walkway on top of a tall cracked old city wall, a collapsed district below and a burnt valley on the horizon",
+        "A hunter in a closed bronze helm with no eye slits waits in the middle of the walkway, a blade in hand.", "vespera", "sword drawn"),
+    "dia-em-que-vespera-caiu:5": _p(
+        "a huge crater in the middle of a city where a market used to be, its edges slowly crumbling",
+        "A young man with a melted bronze necklace sits on a stone at the bottom, ringed by grey dead soldiers, a smaller figure one step behind him.", "vespera", "sword drawn"),
+    "dia-em-que-vespera-caiu:6": _p(
+        "a hidden stone gallery under a city around the mouth of a deep well, stones and dust pulled downward",
+        "A dark shapeless mass the size of a house rises slowly from the well, and everything around it sags under its weight.", "vespera", "sword drawn"),
+    "pacto-das-lanternas-acesas": _p(
+        "a painted world fading to grey, a village of brightly painted houses and windmills at the edge of a colorless ancient forest",
+        "Young guardians with glass lanterns glowing in their chests face shadows without color, and a small white creature watches from a well.", "aquarela"),
+    "pacto-das-lanternas-acesas:1": _p(
+        "a wooden bridge in a painted village of windmills releasing colored dust, a grey forest all around",
+        "A shadow without color tears the paint off the planks, and a woman with a dim glass lantern on her chest raises it to hold the shadow back.", "aquarela", "sword drawn"),
+    "pacto-das-lanternas-acesas:2": _p(
+        "an ancient forest drained of color, grey trunks and white leaves, a single red flower on the ground",
+        "Foxes made of black ink watch from the trees, and a huge crane with shifting colored feathers crosses far in the background.", "aquarela", "sword drawn"),
+    "pacto-das-lanternas-acesas:3": _p(
+        "a great mill of stone wheels grinding tree trunks, clouds of dust of every color in the air",
+        "A construct of stone wheels and pestle arms descends to guard a closed wing, while a tired woman in gloves watches from above.", "aquarela", "sword drawn"),
+    "pacto-das-lanternas-acesas:4": _p(
+        "a tower of shelves full of glass jars with names, many of them empty, lit by a few remaining lanterns",
+        "A woman drained of all color, a dark lantern on her chest, walks between the shelves pulling color out of the jars.", "aquarela", "sword drawn"),
+    "pacto-das-lanternas-acesas:5": _p(
+        "the last colorful lake in a grey forest, green water and yellow reeds, hunters with nets around the shore",
+        "A wounded crane the size of a house, feathers changing color, stands on a rock in the middle of the lake.", "aquarela", "sword drawn"),
+    "pacto-das-lanternas-acesas:6": _p(
+        "a round cavern at the bottom of a well full of ink of every color climbing the walls in threads toward the light",
+        "A small polite white creature waits on an island of paper in the middle, as the ink around it begins to rise.", "aquarela", "sword drawn"),
+    "legiao-que-ninguem-conta": _p(
+        "a front line of trenches made of stopped gears at the edge of a clockwork city, a bright capital with new clocks far behind",
+        "Pilots without numbers on their uniforms climb down from eight-legged war machines, while bronze machines with glass boxes glowing in their chests advance.", "metronomo"),
+    "legiao-que-ninguem-conta:1": _p(
+        "a trench of stopped gears on a clockwork front, eight-legged war machines waiting in a row, a propaganda poster on a wall",
+        "A bronze machine with scythe legs breaks through the trench, and a young captain presses his forehead against a fallen machine as if listening.", "metronomo", "sword drawn"),
+    "legiao-que-ninguem-conta:2": _p(
+        "a round room full of brass speaking tubes descending into the floor, in a bright clockwork capital",
+        "A long thin bronze machine crawls out of a tube, while a young officer hides a locked folder under her desk.", "metronomo", "sword drawn"),
+    "legiao-que-ninguem-conta:3": _p(
+        "a vast foundry among gears the size of houses, furnaces glowing, a smoke duct seen from inside",
+        "A tall machine with glass eyes that see in the dark guards a corridor, and a thin chained engineer with patched glasses works at a bench.", "metronomo", "sword drawn"),
+    "legiao-que-ninguem-conta:4": _p(
+        "a bronze dome whose walls hold hundreds of glass boxes each with a faint light inside, pilot tags arranged in rows on the floor like a cemetery",
+        "A tall standing machine with a single bright glass box in its chest raises its arms in the middle of the dome.", "metronomo", "sword drawn"),
+    "legiao-que-ninguem-conta:5": _p(
+        "an enormous hangar inside a foundry, rails and cranes, a map table covered in calculations",
+        "A two-legged iron giant the size of a tower takes its first step, a cannon on its shoulder glowing with a light that freezes the air.", "metronomo", "sword drawn"),
+    "legiao-que-ninguem-conta:6": _p(
+        "an office at the top of a clock tower over a bright capital full of music, an old propaganda poster on the wall",
+        "An old colonel in a clockwork armor never used in war winds its spring, and the air around him stops in broken pieces.", "metronomo", "sword drawn"),
+    "missao-casa-das-criancas-de-ferro": _p(
+        "a stone orphanage beside a forge town in a cold iron mountain range at dusk, an iron gate at the back of the yard",
+        "Children in aprons sing around a long soup table while a giant made of hollow iron molds, voices glowing inside its chest, waits behind the iron gate.", "gume"),
+    "missao-menina-que-segura-a-tempestade": _p(
+        "a glassworks with tall chimneys on a high dune, a towering sandstorm wall circling the town at dusk",
+        "On the rooftop a kneeling girl whose hands are turning to glass prays and the storm parts around her, while a huge stag of sand with antlers of glass rises from the dug-out dunes.", "areal"),
+    "missao-homem-que-desfia-os-anos": _p(
+        "a wide pale plain of carded wool grass at dawn, an abandoned wool mill with broken sails",
+        "A thin, well-dressed man stands in the mill doorway surrounded by floating grey yarn balls that glow faintly, each holding a lost year.", "urdume"),
+    "missao-casa-que-anda-sobre-a-tinta": _p(
+        "a tall crooked family house walking on legs of dripping paint across a misty painted valley",
+        "Cracks of light run up the walls, and from the open fireplace a flame of every color rises like a living heart, reaching toward a grandmother in an embroidered shawl.", "aquarela"),
+    "missao-palavra-que-o-comendador-levou": _p(
+        "a grand manor of bronze bell towers on a hill above a night city lit by paper lanterns, one tower exploding in the distance",
+        "A masked figure with a smooth faceless bronze mask stands on a rooftop, and below a huge armor shaped like a bell awakens before a vault door.", "vespera", "sword drawn"),
+    "missao-tres-que-cavam-a-cinza": _p(
+        "a deep valley of ash and embers, fields of glowing ember flowers growing over old bones",
+        "Three chained convicts dig in the ash while at the end of the valley a giant of burning roots tends the flowers, and a woman officer watches from a ridge.", "cinzario"),
+    "missao-camaras-do-relogio-que-testa": _p(
+        "a colossal underground chamber of interlocking bronze gears and shifting rooms below a clocktower district",
+        "A heart of gears the size of a house hangs in the center with sharp clock hands for limbs, a calm glowing speaker grille above it, and scratched warnings on the walls.", "metronomo", "sword drawn"),
+    "missao-escada-que-fura-o-teto-do-rasgo": _p(
+        "an impossible staircase of stone bones climbing through the middle of a red tear in the sky",
+        "At the top, a being of cracked light hangs from the ceiling of the tear like a mouth, a girl trapped inside its glow, and a small boy with a pickaxe climbs behind the hero.", "rasgo", "sword drawn"),
+    "missao-pedido-que-vira-vidro": _p(
+        "a palace of clock hands in a golden desert at noon, a giant hourglass turning on top of its tower, glass statues of children weeping sand on the stairs",
+        "A small white creature with glass eyes sits on a ledge, and the tallest glass statue, a girl with a dark jewel in her chest, starts to move.", "areal", "sword drawn"),
     "grupo-caravana-sono-lento": _p(
         "a long caravan of twelve covered wagons on a misty night road, lanterns swaying, every passenger asleep",
         "Grey glowing threads run from the blankets of the sleepers to the last wagon, where a woman weaves by "

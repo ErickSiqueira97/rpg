@@ -1,0 +1,137 @@
+{
+  "id": "saga-legiao-que-ninguem-conta",
+  "sagaId": "legiao-que-ninguem-conta",
+  "lugar": "o front do Metrônomo",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "fundo": "/static/art/mapa-local.svg?v=3",
+  "letreiros": [
+    {
+      "texto": "Carta de",
+      "x": 576,
+      "y": 52,
+      "estilo": "subtitulo"
+    },
+    {
+      "texto": "O Front do Metrônomo",
+      "x": 576,
+      "y": 74,
+      "estilo": "titulo"
+    },
+    {
+      "texto": "Engrenagens do Fundo",
+      "x": 560,
+      "y": 330,
+      "estilo": "terra",
+      "rot": -3
+    },
+    {
+      "texto": "Léguas",
+      "x": 476,
+      "y": 663,
+      "estilo": "escala"
+    }
+  ],
+  "locais": [
+    {
+      "id": "linha",
+      "titulo": "Linha do Setor Oitenta",
+      "x": 220,
+      "y": 520,
+      "revelaNoAto": null,
+      "icone": "cidade"
+    },
+    {
+      "id": "posto",
+      "titulo": "Posto do Tubo de Voz",
+      "x": 380,
+      "y": 430,
+      "revelaNoAto": 2,
+      "icone": "cidade"
+    },
+    {
+      "id": "fundicao",
+      "titulo": "Fundição Primeira",
+      "x": 500,
+      "y": 360,
+      "revelaNoAto": 3,
+      "icone": "cidade"
+    },
+    {
+      "id": "camara",
+      "titulo": "Câmara das Vozes",
+      "x": 640,
+      "y": 290,
+      "revelaNoAto": 4,
+      "icone": "poco"
+    },
+    {
+      "id": "hangar",
+      "titulo": "Hangar do Andarilho",
+      "x": 760,
+      "y": 220,
+      "revelaNoAto": 5,
+      "icone": "cidade"
+    },
+    {
+      "id": "torre",
+      "titulo": "Torre do Compasso",
+      "x": 870,
+      "y": 140,
+      "revelaNoAto": 6,
+      "icone": "cidade"
+    }
+  ],
+  "atos": [
+    {
+      "numero": 1,
+      "x": 260,
+      "y": 560,
+      "locais": [
+        "linha"
+      ]
+    },
+    {
+      "numero": 2,
+      "x": 420,
+      "y": 470,
+      "locais": [
+        "posto"
+      ]
+    },
+    {
+      "numero": 3,
+      "x": 540,
+      "y": 400,
+      "locais": [
+        "fundicao"
+      ]
+    },
+    {
+      "numero": 4,
+      "x": 680,
+      "y": 330,
+      "locais": [
+        "camara"
+      ]
+    },
+    {
+      "numero": 5,
+      "x": 800,
+      "y": 260,
+      "locais": [
+        "hangar"
+      ]
+    },
+    {
+      "numero": 6,
+      "x": 890,
+      "y": 170,
+      "locais": [
+        "torre"
+      ]
+    }
+  ]
+}

@@ -47,6 +47,7 @@ def _indice() -> dict[str, tuple[str, bool]]:
     import app.contratos  # noqa: F401  (registram roteiros no CATALOG)
     import app.missoes_c6  # noqa: F401
     import app.missoes_c10  # noqa: F401
+    import app.missoes_topo  # noqa: F401
     import app.travessias  # noqa: F401
     from app.grupo_historias import HISTORIAS
     from app.missions import CATALOG

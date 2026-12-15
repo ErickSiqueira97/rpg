@@ -1,0 +1,46 @@
+{
+  "id": "missao-legiao-ato-6",
+  "roteiroId": "legiao-ato-6",
+  "lugar": "Torre do Compasso",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Escadaria da torre",
+    "x": 500,
+    "y": 80,
+    "titulo": "Música da capital"
+  },
+  "objetivos": [
+    {
+      "marco": "gabineteAlcancado",
+      "subtitulo": "Porta do gabinete",
+      "x": 300,
+      "y": 240,
+      "pendente": "Chegar ao Gabinete do Coronel"
+    },
+    {
+      "marco": "contaDoCoronel",
+      "subtitulo": "Cartaz original",
+      "x": 680,
+      "y": 340,
+      "pendente": "Ouvir a conta do Coronel"
+    },
+    {
+      "marco": "coronelSuperado",
+      "subtitulo": "Armadura de corda",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pelo Coronel Brás Compasso"
+    },
+    {
+      "marco": "destinoDaRepublica",
+      "subtitulo": "Janela sobre a capital",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino da República do Compasso"
+    }
+  ]
+}

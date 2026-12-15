@@ -76,6 +76,21 @@ _PREVISTAS: dict[str, str] = {
     # Referências F4: Os Herdeiros do Inverno Parado, capa e atos (pinturas pendentes, assunto separado).
     "herdeiros-do-inverno-parado": "herdeiros-do-inverno-parado.webp",
     **{f"herdeiros-do-inverno-parado:{n}": f"herdeiros-do-inverno-parado-{n}.webp" for n in range(1, 7)},
+    # Plano de 15/12, item 1c: Os Quatro Mestres Antes do Ocaso, capa e atos (pinturas pendentes).
+    "quatro-mestres-antes-do-ocaso": "quatro-mestres-antes-do-ocaso.webp",
+    **{f"quatro-mestres-antes-do-ocaso:{n}": f"quatro-mestres-antes-do-ocaso-{n}.webp" for n in range(1, 7)},
+    # Plano de 15/12, item 1c: A Companhia que Bebe a Terra, capa e atos (pinturas pendentes).
+    "companhia-que-bebe-a-terra": "companhia-que-bebe-a-terra.webp",
+    **{f"companhia-que-bebe-a-terra:{n}": f"companhia-que-bebe-a-terra-{n}.webp" for n in range(1, 7)},
+    # Plano de 15/12, item 1c: O Dia em que Véspera Caiu, capa e atos (pinturas pendentes).
+    "dia-em-que-vespera-caiu": "dia-em-que-vespera-caiu.webp",
+    **{f"dia-em-que-vespera-caiu:{n}": f"dia-em-que-vespera-caiu-{n}.webp" for n in range(1, 7)},
+    # Plano de 15/12, item 1c: O Pacto das Lanternas Acesas, capa e atos (pinturas pendentes).
+    "pacto-das-lanternas-acesas": "pacto-das-lanternas-acesas.webp",
+    **{f"pacto-das-lanternas-acesas:{n}": f"pacto-das-lanternas-acesas-{n}.webp" for n in range(1, 7)},
+    # Plano de 15/12, item 1c: A Legião que Ninguém Conta, capa e atos (pinturas pendentes).
+    "legiao-que-ninguem-conta": "legiao-que-ninguem-conta.webp",
+    **{f"legiao-que-ninguem-conta:{n}": f"legiao-que-ninguem-conta-{n}.webp" for n in range(1, 7)},
     "farol-de-vespera": "farol-de-vespera.webp",
     "livro-do-sal": "livro-do-sal.webp",
     "grupo-corvo-marinho": "grupo-corvo-marinho.webp",
@@ -102,6 +117,18 @@ _PREVISTAS: dict[str, str] = {
     "missao-exame-dos-cartografos": "missao-exame-dos-cartografos.webp",
     "missao-torneio-da-taca-rachada": "missao-torneio-da-taca-rachada.webp",
     "missao-muralha-de-brumal": "missao-muralha-de-brumal.webp",
+    # Plano de 15/12, item 1: missões solo dos ranks A e S (pinturas pendentes; prompts em scripts/arte/banners_d4.py).
+    **{m: f"{m}.webp" for m in (
+        "missao-casa-das-criancas-de-ferro",
+        "missao-menina-que-segura-a-tempestade",
+        "missao-homem-que-desfia-os-anos",
+        "missao-casa-que-anda-sobre-a-tinta",
+        "missao-palavra-que-o-comendador-levou",
+        "missao-tres-que-cavam-a-cinza",
+        "missao-camaras-do-relogio-que-testa",
+        "missao-escada-que-fura-o-teto-do-rasgo",
+        "missao-pedido-que-vira-vidro",
+    )},
     "grupo-caravana-sono-lento": "grupo-caravana-sono-lento.webp",
     **{f"grupo-sono-{n}": f"grupo-sono-{n}.webp" for n in range(1, 3)},
     "grupo-feira-virou-pedra": "grupo-feira-virou-pedra.webp",
@@ -118,6 +145,28 @@ _PREVISTAS: dict[str, str] = {
     # Referências F4: O Festival das Academias (pinturas pendentes, assunto separado).
     "grupo-festival-das-academias": "grupo-festival-das-academias.webp",
     **{f"grupo-festival-{n}": f"grupo-festival-{n}.webp" for n in range(1, 3)},
+    # Plano de 15/12, item 1: as 6 campanhas em grupo do topo (pinturas pendentes; prompts em scripts/arte/banners_d4.py).
+    "grupo-torre-das-cartas-vivas": "grupo-torre-das-cartas-vivas.webp",
+    "grupo-torre-cartas-1": "grupo-torre-cartas-1.webp",
+    "grupo-torre-cartas-2": "grupo-torre-cartas-2.webp",
+    "grupo-semente-que-cobra": "grupo-semente-que-cobra.webp",
+    "grupo-semente-1": "grupo-semente-1.webp",
+    "grupo-semente-2": "grupo-semente-2.webp",
+    "grupo-saloes-do-avesso": "grupo-saloes-do-avesso.webp",
+    "grupo-saloes-1": "grupo-saloes-1.webp",
+    "grupo-saloes-2": "grupo-saloes-2.webp",
+    "grupo-saloes-3": "grupo-saloes-3.webp",
+    "grupo-horas-vazias-do-areal": "grupo-horas-vazias-do-areal.webp",
+    "grupo-horas-vazias-1": "grupo-horas-vazias-1.webp",
+    "grupo-horas-vazias-2": "grupo-horas-vazias-2.webp",
+    "grupo-horas-vazias-3": "grupo-horas-vazias-3.webp",
+    "grupo-rachadura-na-bigorna": "grupo-rachadura-na-bigorna.webp",
+    "grupo-bigorna-1": "grupo-bigorna-1.webp",
+    "grupo-bigorna-2": "grupo-bigorna-2.webp",
+    "grupo-bigorna-3": "grupo-bigorna-3.webp",
+    "grupo-fiandeira-atras-das-linhas": "grupo-fiandeira-atras-das-linhas.webp",
+    "grupo-fiandeira-1": "grupo-fiandeira-1.webp",
+    "grupo-fiandeira-2": "grupo-fiandeira-2.webp",
     # Fase D4: a Prova, os contratos e as rotinas da Guilda, cada um com a sua pintura.
     "prova-da-guilda": "prova-da-guilda.webp",
     **{c: f"{c}.webp" for c in (

@@ -1,0 +1,46 @@
+{
+  "id": "missao-queda-ato-2",
+  "roteiroId": "queda-ato-2",
+  "lugar": "Rua dos Ofícios",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Começo da rua",
+    "x": 500,
+    "y": 80,
+    "titulo": "Oficinas abertas"
+  },
+  "objetivos": [
+    {
+      "marco": "ruaAlcancada",
+      "subtitulo": "Calçada das oficinas",
+      "x": 300,
+      "y": 240,
+      "pendente": "Chegar à Rua dos Ofícios"
+    },
+    {
+      "marco": "guerraDaMestra",
+      "subtitulo": "Oficina do sineiro",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir de onde a mestra conhece os corpos"
+    },
+    {
+      "marco": "corpoSuperado",
+      "subtitulo": "Meio da fila",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pelo Corpo Emprestado"
+    },
+    {
+      "marco": "destinoDosCorpos",
+      "subtitulo": "Fim da rua",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino dos corpos emprestados"
+    }
+  ]
+}

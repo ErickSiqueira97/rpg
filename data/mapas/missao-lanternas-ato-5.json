@@ -1,0 +1,46 @@
+{
+  "id": "missao-lanternas-ato-5",
+  "roteiroId": "lanternas-ato-5",
+  "lugar": "Lago da Garça",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Trilha dos juncos",
+    "x": 500,
+    "y": 80,
+    "titulo": "Raposas fracas"
+  },
+  "objetivos": [
+    {
+      "marco": "lagoAlcancado",
+      "subtitulo": "Água verde",
+      "x": 300,
+      "y": 240,
+      "pendente": "Chegar ao Lago da Garça"
+    },
+    {
+      "marco": "precoDaGarca",
+      "subtitulo": "Margem do lago",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir o que acontece se a Garça morrer"
+    },
+    {
+      "marco": "garcaSuperada",
+      "subtitulo": "Pedra da garça",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pela Garça Grande"
+    },
+    {
+      "marco": "destinoDaGarca",
+      "subtitulo": "Redes dos caçadores",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino da Garça Grande"
+    }
+  ]
+}

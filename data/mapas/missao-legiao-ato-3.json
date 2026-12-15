@@ -1,0 +1,46 @@
+{
+  "id": "missao-legiao-ato-3",
+  "roteiroId": "legiao-ato-3",
+  "lugar": "Fundição Primeira",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Duto de fumaça",
+    "x": 500,
+    "y": 80,
+    "titulo": "Fornos acesos"
+  },
+  "objetivos": [
+    {
+      "marco": "fundicaoAlcancada",
+      "subtitulo": "Engrenagens do fundo",
+      "x": 300,
+      "y": 240,
+      "pendente": "Entrar na Fundição Primeira"
+    },
+    {
+      "marco": "quemEncomendou",
+      "subtitulo": "Oficina trancada",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir quem encomendou a arma"
+    },
+    {
+      "marco": "vigiaSuperado",
+      "subtitulo": "Corredor das lentes",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pelo Vigia de Lentes"
+    },
+    {
+      "marco": "destinoDoEngenheiro",
+      "subtitulo": "Saída dos fornos",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino do engenheiro preso"
+    }
+  ]
+}

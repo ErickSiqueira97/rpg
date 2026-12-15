@@ -1,0 +1,46 @@
+{
+  "id": "missao-legiao-ato-4",
+  "roteiroId": "legiao-ato-4",
+  "lugar": "Câmara das Vozes",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Ruínas da Legião",
+    "x": 500,
+    "y": 80,
+    "titulo": "Cúpula de bronze"
+  },
+  "objetivos": [
+    {
+      "marco": "camaraAlcancada",
+      "subtitulo": "Porta da cúpula",
+      "x": 300,
+      "y": 240,
+      "pendente": "Chegar à Câmara das Vozes"
+    },
+    {
+      "marco": "motivoDaLegiao",
+      "subtitulo": "Parede das caixas",
+      "x": 680,
+      "y": 340,
+      "pendente": "Descobrir por que a Legião luta"
+    },
+    {
+      "marco": "pastorSuperado",
+      "subtitulo": "Pé do pastor",
+      "x": 380,
+      "y": 500,
+      "pendente": "Passar pelo Pastor de Bronze"
+    },
+    {
+      "marco": "destinoDoPastor",
+      "subtitulo": "Fileiras de plaquetas",
+      "x": 640,
+      "y": 630,
+      "pendente": "Decidir o destino do Pastor de Bronze"
+    }
+  ]
+}
