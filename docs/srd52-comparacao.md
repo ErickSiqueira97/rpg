@@ -87,6 +87,23 @@ rastro. Como ficaram:
 - Sem sistema de tesouro, tudo é vendido na Loja do Porto, menos o Frasco Enganoso (só por história).
 - As gravuras reaproveitam as que já existem.
 
+**Etapa 1, Parte 2 (Raro), PR #PRNUM.** Os 85 registros raros do filtro e as variantes raras de famílias
+(Munição +2, Cinturão de Força da colina, Poção de Força, Pena, Estatueta, Pedras Ioun, Arma +2, Armadura +1, Escudo
++2) estão no jogo, com nome próprio e `origem_srd` (`app/engine/itens_srd_raros.py`). Os anéis de resistência ao
+fogo e ao veneno já existiam e só ganharam o rastro. Nenhum teto subiu: o que passava dele foi cortado (Varinha de
+Brasas 6d6 em vez de 8d6, CD 15, atributo fixado em 19, dano a mais até 2 dados). Como ficaram:
+
+- **Motor novo** (`app/engine/effects.py` e `app/engine/itens_golpe.py`): imunidade a condição e a dano; dano a mais
+  contra um tipo de criatura do bestiário ou de um tipo próprio; dados no crítico, dreno e ferida que não fecha;
+  reação de item (Escudo Apara-Flechas, Anel da Esquiva); ver o invisível; desvantagem para quem ataca até você ser
+  atingido; vantagem para sair de condição de técnica; +2 num atributo até 20; CA só sem armadura; resistência a todo
+  dano; e no uso: cura, vida temporária, técnica guardada sem PE e sorteio numa tabela de até 6 efeitos.
+- **Adaptados a mais do que o filtro dizia**: o Anel da Esquiva deixa o golpe entrar pela metade, 3 vezes por missão
+  (o jogo quase não pede salvaguarda de Agilidade ao herói); o Anel da Queda Leve é vantagem em Acrobacia e um fato de
+  cena (o jogo não tem dano de queda); o Cajado da Cura e o Colar de Prece curam quem usa.
+- Tudo é vendido na Loja do Porto (600 a 1.200 Runas; poções a 300), menos os 3 amaldiçoados (Machado da Fúria Rubra,
+  Couraça do Preço e Escudo Ímã), que só aparecem por história.
+
 ## Condições
 
 As 15 condições do SRD existem no jogo com o mesmo nome em português (`app/engine/condicoes.py`): Cego,

@@ -64,7 +64,7 @@ CAMPOS_MECANICOS = {
     "escudo": {"slot", "bonusCA", "conjunto", "efeitos"},
     "armadura": {"slot", "tipoArmadura", "caBase", "agiMax", "forcaMin", "efeitos", "conjunto"},
     "acessorio": {"slot", "efeitos", "conjunto"},
-    "consumivel": {"cura", "colateral", "efeitos"},
+    "consumivel": {"cura", "colateral", "efeitos", "condicao", "tiraCondicoes", "vidaTemp"},
     "livro": {"ensina", "uso"},
     "material": {"forja"},
     "especial": {"uso"},
@@ -602,11 +602,11 @@ def _build() -> dict:
         catalog[key] = {"id": key, **_from_equipment(entry)}
     for key, entry in _EXTRAS.items():
         catalog[key] = {"id": key, **entry}
-    from app.engine.itens_srd import CONSUMIVEIS, JA_EXISTEM
+    from app.engine import itens_srd, itens_srd_raros
 
-    for key, entry in CONSUMIVEIS.items():
+    for key, entry in {**itens_srd.CONSUMIVEIS, **itens_srd_raros.CONSUMIVEIS}.items():
         catalog[key] = {"id": key, **entry}
-    for key, srd in JA_EXISTEM.items():
+    for key, srd in {**itens_srd.JA_EXISTEM, **itens_srd_raros.JA_EXISTEM}.items():
         if key in catalog:
             catalog[key]["origem_srd"] = f"magic-items:{srd}"
     catalog.update(_pergaminhos())

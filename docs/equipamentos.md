@@ -77,11 +77,26 @@ Armaduras à venda (preço do SRD): couro, couro batido, gibão de peles, camis�
 | `sem_critico` | acerto crítico de inimigo vira acerto comum |
 | `fecha_feridas` | estável ao cair a 0 PV; descanso curto cura em dobro |
 
+| `imune_condicao` (lista de condições) | a condição não pega (só o herói veste itens) |
+| `imune_dano` (tipo de dano) | dano do tipo zera |
+| `dano_extra` com `contra`, `tipoDano` ou `qtd` (até 2 dados) | dano a mais no acerto da arma, contra um tipo de criatura do bestiário ou de um tipo próprio; fora do limite de 2 fontes |
+| `no_critico` (até 2 dados; `dreno`) | dados a mais no crítico; com dreno, você cura o mesmo |
+| `ferida` | o alvo atingido não cura até o fim do combate |
+| `reacao` (id de `app/engine/reacoes.py`) | reação do item, uma por rodada (Escudo Apara-Flechas, Anel da Esquiva) |
+| `ve_invisivel` | inimigo invisível perde a vantagem contra você |
+| `desvia_ataques` | quem ataca tem desvantagem até você ser atingido na rodada |
+| `resiste_tecnicas` | vantagem para sair de condição que veio de técnica |
+| `atributo_bonus` (+1 a +2) | soma no atributo sem passar de 20 |
+| `ca` com `semArmadura` | só vale sem armadura e sem escudo |
+| `resistencia` com `"todos"` | resistência a todo tipo de dano |
+
 O `uso_por_missao` pode trazer o que o uso faz (`app/engine/itens_uso.py`), e o jogador usa citando o item na ação:
 `condicao` ou `dano` (`[dados, lados]` até 6 dados, com `tipoDano`) em `alvo` `inimigo`, `inimigos` ou `proprio`;
 `salvaguarda` e `cd` (10 a 17; acerto na salvaguarda tira a condição e corta o dano pela metade); `rodadas` (1 a 3);
 `pe` (recupera PE como o tônico); `tiraCondicao`; `empurra` (o inimigo sai do corpo a corpo); `eco` (um aliado
-curto, com o nome que o item der). Poções com `efeitos` aplicam esses efeitos até o fim da missão
+curto, com o nome que o item der); na Parte 2, `cura` (`[dados, 4 ou 8, +mod]`, até 4 dados), `vidaTemp` (até 10),
+`veInvisivel`, `guardaTecnica` (a próxima técnica de círculo até 3 sai sem PE) e `tabela` (sorteia um de 2 a 6
+efeitos). Poções com `efeitos` aplicam esses efeitos até o fim da missão
 (`efeitosTemporarios`), sem acumular a mesma poção.
 
 Itens do plano de poderes que usam estes efeitos: Anel de Cinza Negra (bônus de ataque e maldição), Saco do Contador (espaço na mochila) e a Lâmina do Primeiro Rasgo (dado que cresce com o nível, só para quem tem o feito). Lista completa em `docs/poderes.md`.

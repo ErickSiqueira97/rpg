@@ -10,6 +10,9 @@ equipado, gasta um uso da missão e aplica o que o efeito diz, sem `if` por item
 - `tiraCondicao`: tira a condição do alvo (Invisível dos inimigos, Contido de quem usa);
 - `empurra`: o inimigo da frente vai para longe do corpo a corpo;
 - `eco` (o nome do aliado): chama um aliado com os números do Eco Invocado (3 rodadas, +4, 1d8 + 2);
+- Parte 2 (Raro): `cura` [dados, lados, +mod] cura quem usa; `vidaTemp` dá vida temporária (não soma: fica a
+  maior); `veInvisivel` vale até o fim da missão; `guardaTecnica` guarda a próxima técnica (sai sem PE);
+  `tabela` sorteia um dos efeitos da lista (Varinha do Acaso);
 - sem nada disso, o uso é um fato de cena: a linha vai para o narrador como fato travado.
 
 Os números ficam no teto do catálogo (CD até 17, até 6 dados, até 3 rodadas; app/engine/effects.py).
@@ -25,6 +28,7 @@ from app.engine.rng import anotar, roll_d20, roll_die, roller
 
 VERBOS = r"\b(uso|usar|ativo|aciono|lanco|sopro|toco|jogo|abro|aponto|ergo|acendo|chamo|solto|giro|leio|quebro)\b"
 SALVAGUARDA_PADRAO = "essencia"
+RODADAS_POCAO = 3
 ECO = {"rodadas": 3, "ataque": 4, "dado": 8, "danoMod": 2}  # os números do Eco Invocado (app/engine/fontes.py)
 
 
@@ -125,11 +129,51 @@ def _efeitos_simples(world: dict, efeito: dict, seed: str) -> list[str]:
     if efeito.get("empurra") and str(world.get("zona") or "corpo") == "corpo":
         world["zona"] = "perto"
         linhas.append("  O inimigo é empurrado: você não está mais no corpo a corpo.")
+    linhas.extend(_efeitos_de_apoio(world, efeito, seed))
     if efeito.get("eco"):
         nome_eco = efeito["eco"] if isinstance(efeito["eco"], str) else "Eco"
         world["aliados"] = [*(world.get("aliados") or []), {"nome": nome_eco, **ECO}]
         linhas.append(f"  Um eco luta ao seu lado por {ECO['rodadas']} rodadas (+{ECO['ataque']}, 1d{ECO['dado']} + {ECO['danoMod']}).")
     return linhas
+
+
+def _efeitos_de_apoio(world: dict, efeito: dict, seed: str) -> list[str]:
+    """Cura, vida temporária, ver o invisível e guardar técnica (Parte 2)."""
+    from app.engine import itens_golpe
+
+    linhas = []
+    if efeito.get("cura"):
+        linhas.append(_curar(world, [int(v) for v in efeito["cura"]], seed))
+    if efeito.get("vidaTemp"):
+        world["vidaTemp"] = max(int(world.get("vidaTemp") or 0), int(efeito["vidaTemp"]))
+        linhas.append(f"  Você ganha vida temporária (fica {world['vidaTemp']}).")
+    if efeito.get("veInvisivel"):
+        from app.engine.effects import aplicar_temporarios
+
+        linhas.extend("  " + linha for linha in aplicar_temporarios(world, "o olho claro", [{"tipo": "ve_invisivel"}]))
+    if efeito.get("guardaTecnica"):
+        itens_golpe.guardar_tecnica(world)
+        linhas.append("  A próxima técnica de círculo até 3 sai sem PE.")
+    return linhas
+
+
+def _curar(world: dict, dados: list[int], seed: str) -> str:
+    if cond.cura_bloqueada(world):
+        return f"  A cura não pega: você está {cond.nome(cond.cura_bloqueada(world)).lower()}."
+    qtd, lados, mod = (dados + [0])[:3]
+    cura = sum(roll_die(roller(seed + "|cura"), lados) for _ in range(qtd)) + mod
+    world["vida"] = min(int(world.get("vidaMax") or 0), int(world.get("vida") or 0) + cura)
+    return f"  Você cura {cura} PV. Vida {world['vida']}/{world.get('vidaMax')}."
+
+
+def _sortear(efeito: dict, seed: str) -> dict:
+    """Varinha do Acaso e Bolsa de Sementes: um dos efeitos da tabela, pela semente da ação."""
+    tabela = efeito.get("tabela")
+    if not tabela:
+        return efeito
+    escolha = tabela[roll_die(roller(seed + "|sorteio"), len(tabela)) - 1]
+    base = {k: v for k, v in efeito.items() if k not in {"tabela", "descricao"}}
+    return {**base, **escolha, "descricao": f"{efeito.get('descricao') or 'o item'}: {escolha.get('descricao') or 'algo acontece'}"}
 
 
 def usar_citado(world: dict, sheet: dict, folded: str, seed: str) -> list[str] | None:
@@ -138,6 +182,7 @@ def usar_citado(world: dict, sheet: dict, folded: str, seed: str) -> list[str] |
     if not achado:
         return None
     item, efeito = achado
+    efeito = _sortear(efeito, f"{seed}|item|{item['id']}")
     nome = _nome_limpo(item["nome"])
     nome = nome[:1].upper() + nome[1:]
     alvo = str(efeito.get("alvo") or "")
@@ -156,4 +201,21 @@ def usar_citado(world: dict, sheet: dict, folded: str, seed: str) -> list[str] |
         cond.aplicar(world, efeito["condicao"], rodadas)
         linhas.append(f"  Você fica {cond.nome(efeito['condicao']).lower()} ({rodadas} rodadas).")
     linhas.extend(_efeitos_simples(world, efeito, f"{seed}|item|{item['id']}"))
+    return linhas
+
+
+def na_pocao(world: dict, mecanica: dict) -> list[str]:
+    """Poções da Parte 2: condição em quem bebe (Invisível), tirar várias condições e vida temporária."""
+    linhas = []
+    if mecanica.get("condicao"):
+        cond.aplicar(world, mecanica["condicao"], RODADAS_POCAO)
+        linhas.append(f"Você fica {cond.nome(mecanica['condicao']).lower()} ({RODADAS_POCAO} rodadas).")
+    tiradas = [c for c in mecanica.get("tiraCondicoes") or [] if cond.tem(world, c)]
+    for cid in tiradas:
+        cond.remover(world, cid)
+    if tiradas:
+        linhas.append("Some: " + ", ".join(cond.nome(c).lower() for c in tiradas) + ".")
+    if mecanica.get("vidaTemp"):
+        world["vidaTemp"] = max(int(world.get("vidaTemp") or 0), int(mecanica["vidaTemp"]))
+        linhas.append(f"Vida temporária: {world['vidaTemp']}.")
     return linhas

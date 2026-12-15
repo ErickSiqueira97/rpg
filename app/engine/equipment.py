@@ -530,11 +530,13 @@ def requisito_para_equipar(item: dict, class_id: str = "", attributes: dict | No
             return f"Exige Força {item['forcaMin']} (a ficha tem {forca})."
     return ""
 
-# Itens mágicos do SRD 5.2.1, Etapa 1, Parte 1 (app/engine/itens_srd.py).
+# Itens mágicos do SRD 5.2.1, Etapa 1: Parte 1 (app/engine/itens_srd.py) e Parte 2 (app/engine/itens_srd_raros.py).
 from app.engine import itens_srd as _itens_srd  # noqa: E402
+from app.engine import itens_srd_raros as _itens_raros  # noqa: E402
 
 EQUIPMENT.update(_itens_srd.montar(EQUIPMENT))
-for _pid, _srd in _itens_srd.JA_EXISTEM.items():
+EQUIPMENT.update(_itens_raros.montar(EQUIPMENT))
+for _pid, _srd in {**_itens_srd.JA_EXISTEM, **_itens_raros.JA_EXISTEM}.items():
     if _pid in EQUIPMENT:
         EQUIPMENT[_pid]["origem_srd"] = f"magic-items:{_srd}"
 

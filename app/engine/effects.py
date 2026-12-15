@@ -29,6 +29,18 @@ SRD 5.2.1, Etapa 1 (itens mágicos), todos com teto:
 - uso_por_missao ganha o que o uso faz (app/engine/itens_uso.py): condição num alvo, dano, PE, tirar
   condição, empurrar, Eco Invocado. Sem esses campos, o uso é um fato de cena para o narrador.
 - Consumível com `efeitos` vale até o fim da missão (world["efeitosTemporarios"]).
+SRD 5.2.1, Etapa 1, Parte 2 (raros), a conta em app/engine/itens_golpe.py:
+- imune_condicao   {"tipo": "imune_condicao", "condicoes": [id, ...]}    -> condicoes.aplicar recusa
+- imune_dano       {"tipo": "imune_dano", "dano": tipo}                   -> _character_resistances
+- dano_extra com "contra" (tipo de criatura), "tipoDano" ou "qtd" (até 2 dados) -> itens_golpe.no_acerto
+- no_critico       {"tipo": "no_critico", "dado": 4|6|8, "qtd"?, "dreno"?: bool} -> itens_golpe.no_acerto
+- ferida           {"tipo": "ferida"}  o alvo atingido não cura até o fim do combate
+- reacao           {"tipo": "reacao", "reacao": id de reacoes.REACOES}    -> reacoes.conhecidas
+- ve_invisivel / desvia_ataques                                           -> condicoes.lados_contra
+- resiste_tecnicas vantagem para sair de condição de técnica              -> acao_testes
+- atributo_bonus   {"tipo": "atributo_bonus", "atributo": id, "bonus": 1|2} sem passar de 20
+- ca com "semArmadura": true só vale sem armadura e sem escudo; resistencia "todos" vale por todos os tipos
+- uso_por_missao ganha cura, vidaTemp, veInvisivel, guardaTecnica e tabela (sorteio)
 
 Bônus numéricos são limitados (EFEITO_MAX) para nenhum item inflar o personagem.
 """
@@ -42,14 +54,22 @@ TIPOS_DANO = {
     "perfurante", "veneno", "psiquico", "radiante", "cortante", "trovao",
 }
 EFEITO_MAX = {"iniciativa": 2, "ca": 2, "salvaguarda": 2, "pericia": 5, "bonus_ataque": 3, "espaco_mochila": 10, "custo_pv": 3, "usos": 3,
-              "bonus_dano": 3, "atributo_minimo": 19, "cd_item": 17, "dados_item": 6, "rodadas_item": 3}
+              "bonus_dano": 3, "atributo_minimo": 19, "cd_item": 17, "dados_item": 6, "rodadas_item": 3,
+              # Parte 2 (Raro): dano no golpe até 2 dados, +2 num atributo (nunca passa de 20), cura até 4 dados, vida temporária até 10.
+              "dados_golpe": 2, "atributo_bonus": 2, "dados_cura": 4, "vida_temp": 10, "tabela": 6}
 TIPOS_EFEITO = {
     "ca", "salvaguarda", "pericia", "vantagem_pericia", "desvantagem_pericia", "resistencia",
     "bonus_ataque", "dano_extra", "uso_por_missao", "maldicao", "espaco_mochila", "revelar_mapa", "iniciativa",
     "bonus_dano", "passo_livre", "visao_escuro", "atributo_minimo", "sem_critico", "fecha_feridas",
+    "imune_condicao", "imune_dano", "no_critico", "ferida", "reacao", "ve_invisivel", "desvia_ataques",
+    "resiste_tecnicas", "atributo_bonus",
 }
+# Campos que um efeito pode ter (fora os do uso).
+CAMPOS_EFEITO = {"tipo", "bonus", "atributo", "pericia", "dano", "dado", "usos", "custo_pv", "descricao", "distancia",
+                 "tecnica", "valor", "qtd", "contra", "tipoDano", "dreno", "condicoes", "reacao", "semArmadura"}
 # Campos do que um uso faz (uso_por_missao), validados em _erros_do_uso.
-CAMPOS_USO = {"condicao", "alvo", "cd", "salvaguarda", "rodadas", "dano", "tipoDano", "pe", "tiraCondicao", "empurra", "eco", "tecnica"}
+CAMPOS_USO = {"condicao", "alvo", "cd", "salvaguarda", "rodadas", "dano", "tipoDano", "pe", "tiraCondicao", "empurra", "eco", "tecnica",
+              "cura", "vidaTemp", "tabela", "guardaTecnica", "veInvisivel"}
 ALVOS_USO = {"inimigo", "inimigos", "proprio"}
 
 
@@ -58,7 +78,7 @@ def validar_efeito(efeito: object) -> list[str]:
         return ["efeito não é um objeto"]
     tipo = efeito.get("tipo")
     erros = []
-    if tipo in {"ca", "salvaguarda", "pericia", "bonus_ataque", "espaco_mochila", "iniciativa", "bonus_dano"}:
+    if tipo in {"ca", "salvaguarda", "pericia", "bonus_ataque", "espaco_mochila", "iniciativa", "bonus_dano", "atributo_bonus"}:
         bonus = efeito.get("bonus")
         if not isinstance(bonus, int) or bonus <= 0 or bonus > EFEITO_MAX[tipo]:
             erros.append(f"{tipo}: bônus fora do limite (1 a {EFEITO_MAX[tipo]})")
@@ -67,36 +87,81 @@ def validar_efeito(efeito: object) -> list[str]:
         erros.append(erro)
     if tipo == "uso_por_missao":
         erros.extend(_erros_do_uso(efeito))
-    extras = set(efeito) - {"tipo", "bonus", "atributo", "pericia", "dano", "dado", "usos", "custo_pv", "descricao",
-                            "distancia", "tecnica", "valor"} - (CAMPOS_USO if tipo == "uso_por_missao" else set())
+    extras = set(efeito) - CAMPOS_EFEITO - (CAMPOS_USO if tipo == "uso_por_missao" else set())
     if extras:
         erros.append(f"campos desconhecidos: {sorted(extras)}")
     return erros
 
 
+def _entre(valor: object, minimo: int, maximo: int) -> bool:
+    return isinstance(valor, int) and not isinstance(valor, bool) and minimo <= valor <= maximo
+
+
+def _dano_extra_ok(e: dict) -> bool:
+    """Dano extra de item: um dado; com `contra` (tipo de criatura), `tipoDano` ou `qtd` (até 2 dados)."""
+    from app.engine.itens_golpe import TIPOS_CRIATURA
+
+    return (e.get("dado") in {4, 6, 8} and _entre(e.get("qtd", 1), 1, EFEITO_MAX["dados_golpe"])
+            and set(e.get("contra") or []) <= TIPOS_CRIATURA and e.get("tipoDano", "fogo") in TIPOS_DANO)
+
+
+def _condicoes_ok(lista: object) -> bool:
+    from app.engine.condicoes import CONDICOES
+
+    return isinstance(lista, list) and bool(lista) and set(lista) <= set(CONDICOES)
+
+
+# tipo -> (o campo próprio está certo?, a mensagem de erro). Sem `if` por tipo.
+_CAMPO_DO_TIPO = {
+    "salvaguarda": (lambda e: e.get("atributo") in {*ATTR_NAMES, "todas"}, "salvaguarda: atributo inválido"),
+    "pericia": (lambda e: e.get("pericia") in SKILL_NAMES, "pericia: perícia inválida"),
+    "vantagem_pericia": (lambda e: e.get("pericia") in SKILL_NAMES, "vantagem_pericia: perícia inválida"),
+    "desvantagem_pericia": (lambda e: e.get("pericia") in SKILL_NAMES, "desvantagem_pericia: perícia inválida"),
+    "resistencia": (lambda e: e.get("dano") in TIPOS_DANO | {"todos"}, "resistencia: tipo de dano inválido"),
+    "imune_dano": (lambda e: e.get("dano") in TIPOS_DANO, "imune_dano: tipo de dano inválido"),
+    "imune_condicao": (lambda e: _condicoes_ok(e.get("condicoes")), "imune_condicao: condições inválidas"),
+    "dano_extra": (_dano_extra_ok, "dano_extra: dado 4, 6 ou 8; até 2 dados; contra tipo de criatura do bestiário"),
+    "no_critico": (lambda e: e.get("dado") in {4, 6, 8} and _entre(e.get("qtd", 1), 1, EFEITO_MAX["dados_golpe"]),
+                   "no_critico: dado 4, 6 ou 8 e até 2 dados"),
+    "maldicao": (lambda e: _entre(e.get("custo_pv"), 1, EFEITO_MAX["custo_pv"]),
+                 f"maldicao: custo_pv fora do limite (1 a {EFEITO_MAX['custo_pv']})"),
+    "uso_por_missao": (lambda e: _entre(e.get("usos"), 1, EFEITO_MAX["usos"]), f"uso_por_missao: usos fora do limite (1 a {EFEITO_MAX['usos']})"),
+    "revelar_mapa": (lambda e: _entre(e.get("usos"), 1, EFEITO_MAX["usos"]), f"revelar_mapa: usos fora do limite (1 a {EFEITO_MAX['usos']})"),
+    "atributo_minimo": (lambda e: e.get("atributo") in ATTR_NAMES and e.get("valor") == EFEITO_MAX["atributo_minimo"],
+                        f"atributo_minimo: atributo válido e valor {EFEITO_MAX['atributo_minimo']}"),
+    "atributo_bonus": (lambda e: e.get("atributo") in ATTR_NAMES, "atributo_bonus: atributo inválido"),
+    "reacao": (lambda e: _reacao_conhecida(e.get("reacao")), "reacao: reação desconhecida"),
+}
+
+
+def _reacao_conhecida(rid: object) -> bool:
+    from app.engine.reacoes import REACOES
+
+    return rid in REACOES
+
+
 def _erro_do_tipo(tipo: object, efeito: dict) -> str | None:
     """O erro do campo próprio de cada tipo (atributo, perícia, dado, usos...)."""
-    if tipo == "salvaguarda" and efeito.get("atributo") not in {*ATTR_NAMES, "todas"}:
-        return "salvaguarda: atributo inválido"
-    if tipo in {"pericia", "vantagem_pericia", "desvantagem_pericia"} and efeito.get("pericia") not in SKILL_NAMES:
-        return f"{tipo}: perícia inválida"
-    if tipo == "resistencia" and efeito.get("dano") not in TIPOS_DANO:
-        return "resistencia: tipo de dano inválido"
-    if tipo == "dano_extra" and efeito.get("dado") not in {4, 6, 8}:
-        return "dano_extra: dado inválido (4, 6 ou 8)"
-    if tipo == "maldicao" and not (isinstance(efeito.get("custo_pv"), int) and 1 <= efeito["custo_pv"] <= EFEITO_MAX["custo_pv"]):
-        return f"maldicao: custo_pv fora do limite (1 a {EFEITO_MAX['custo_pv']})"
-    if tipo in {"uso_por_missao", "revelar_mapa"} and not (isinstance(efeito.get("usos"), int) and 1 <= efeito["usos"] <= EFEITO_MAX["usos"]):
-        return f"{tipo}: usos fora do limite (1 a {EFEITO_MAX['usos']})"
-    if tipo == "atributo_minimo" and (efeito.get("atributo") not in ATTR_NAMES or efeito.get("valor") != EFEITO_MAX["atributo_minimo"]):
-        return f"atributo_minimo: atributo válido e valor {EFEITO_MAX['atributo_minimo']}"
     if tipo not in TIPOS_EFEITO:
         return f"tipo de efeito desconhecido: {tipo}"
-    return None
+    confere, mensagem = _CAMPO_DO_TIPO.get(str(tipo), (lambda e: True, ""))
+    return None if confere(efeito) else mensagem
 
 
 def _erros_do_uso(efeito: dict) -> list[str]:
     """O que um uso por missão faz, dentro dos tetos (CD até 17, até 6 dados, até 3 rodadas)."""
+    erros = _erros_do_que_faz(efeito)
+    tabela = efeito.get("tabela")
+    if tabela is not None:
+        if not (isinstance(tabela, list) and 2 <= len(tabela) <= EFEITO_MAX["tabela"]):
+            return [*erros, f"uso: tabela de 2 a {EFEITO_MAX['tabela']} efeitos"]
+        for linha in tabela:
+            extras = set(linha) - CAMPOS_USO - {"descricao"} | ({"tabela"} & set(linha))
+            erros.extend(_erros_do_que_faz(linha) + ([f"uso: campos desconhecidos na tabela: {sorted(extras)}"] if extras else []))
+    return erros
+
+
+def _erros_do_que_faz(efeito: dict) -> list[str]:
     from app.engine.condicoes import CONDICOES
 
     erros = []
@@ -108,16 +173,30 @@ def _erros_do_uso(efeito: dict) -> list[str]:
         erros.append("uso: alvo inválido (inimigo, inimigos ou proprio)")
     if "salvaguarda" in efeito and efeito["salvaguarda"] not in ATTR_NAMES:
         erros.append("uso: salvaguarda inválida")
-    if "cd" in efeito and not (isinstance(efeito["cd"], int) and 10 <= efeito["cd"] <= EFEITO_MAX["cd_item"]):
+    if "cd" in efeito and not _entre(efeito["cd"], 10, EFEITO_MAX["cd_item"]):
         erros.append(f"uso: CD fora do limite (10 a {EFEITO_MAX['cd_item']})")
-    if "rodadas" in efeito and not (isinstance(efeito["rodadas"], int) and 1 <= efeito["rodadas"] <= EFEITO_MAX["rodadas_item"]):
+    if "rodadas" in efeito and not _entre(efeito["rodadas"], 1, EFEITO_MAX["rodadas_item"]):
         erros.append(f"uso: rodadas fora do limite (1 a {EFEITO_MAX['rodadas_item']})")
+    if "vidaTemp" in efeito and not _entre(efeito["vidaTemp"], 1, EFEITO_MAX["vida_temp"]):
+        erros.append(f"uso: vida temporária fora do limite (1 a {EFEITO_MAX['vida_temp']})")
+    erros.extend(_erros_de_dados(efeito))
+    return erros
+
+
+def _dados_ok(dados: object, lados: set[int], maximo: int) -> bool:
+    return (isinstance(dados, list) and len(dados) in {2, 3} and _entre(dados[0], 1, maximo) and dados[1] in lados
+            and _entre(dados[2] if len(dados) == 3 else 0, 0, 4))
+
+
+def _erros_de_dados(efeito: dict) -> list[str]:
+    erros = []
     dano = efeito.get("dano")
-    if dano is not None and not (isinstance(dano, list) and len(dano) == 2 and 1 <= int(dano[0]) <= EFEITO_MAX["dados_item"]
-                                 and int(dano[1]) in {4, 6, 8, 10}):
+    if dano is not None and not _dados_ok(dano, {4, 6, 8, 10}, EFEITO_MAX["dados_item"]):
         erros.append("uso: dano [quantidade até 6, dado 4/6/8/10]")
     if dano is not None and efeito.get("tipoDano") not in TIPOS_DANO:
         erros.append("uso: tipo de dano inválido")
+    if "cura" in efeito and not _dados_ok(efeito["cura"], {4, 8}, EFEITO_MAX["dados_cura"]):
+        erros.append("uso: cura [até 4 dados de 4 ou 8, + até 4]")
     return erros
 
 
@@ -134,10 +213,10 @@ _DESCRICOES = {
     "pericia": _descrever_bonus,
     "vantagem_pericia": lambda e: f"vantagem em {SKILL_NAMES[e['pericia']]}",
     "desvantagem_pericia": lambda e: f"desvantagem em {SKILL_NAMES[e['pericia']]}",
-    "resistencia": lambda e: f"resistência a dano {e['dano']}",
+    "resistencia": lambda e: "resistência a todo dano" if e["dano"] == "todos" else f"resistência a dano {e['dano']}",
     "bonus_ataque": lambda e: f"+{e['bonus']} " + ("no ataque das técnicas" if e.get("tecnica") else "nos ataques"),
     "iniciativa": lambda e: f"+{e['bonus']} na iniciativa",
-    "dano_extra": lambda e: f"+1d{e['dado']} de dano",
+    "dano_extra": lambda e: _descrever_dano_extra(e),
     "uso_por_missao": lambda e: e.get("descricao") or f"{e['usos']} uso(s) por missão",
     "maldicao": lambda e: f"maldito: não sai; -{e['custo_pv']} PV por rodada de combate",
     "espaco_mochila": lambda e: f"+{e['bonus']} espaços na mochila",
@@ -148,7 +227,33 @@ _DESCRICOES = {
     "atributo_minimo": lambda e: f"{ATTR_NAMES[e['atributo']]} pelo menos {e['valor']}",
     "sem_critico": lambda e: "crítico contra você vira acerto normal",
     "fecha_feridas": lambda e: "estabiliza sozinho a 0 PV; dados de vida curam o dobro",
+    "imune_condicao": lambda e: "imune a " + ", ".join(_nome_condicao(c) for c in e["condicoes"]),
+    "imune_dano": lambda e: f"imune a dano {e['dano']}",
+    "no_critico": lambda e: f"+{e.get('qtd', 1)}d{e['dado']} no crítico" + (" (e cura o mesmo)" if e.get("dreno") else ""),
+    "ferida": lambda e: "o golpe abre uma ferida: o alvo não cura até o fim do combate",
+    "reacao": lambda e: "reação: " + _nome_reacao(e["reacao"]),
+    "ve_invisivel": lambda e: "vê o invisível",
+    "desvia_ataques": lambda e: "quem ataca tem desvantagem até você ser atingido na rodada",
+    "resiste_tecnicas": lambda e: "vantagem para sair de condição de técnica",
+    "atributo_bonus": lambda e: f"+{e['bonus']} em {ATTR_NAMES[e['atributo']]} (até 20)",
 }
+
+
+def _nome_condicao(cid: str) -> str:
+    from app.engine.condicoes import nome
+
+    return nome(cid).lower()
+
+
+def _nome_reacao(rid: str) -> str:
+    from app.engine.reacoes import REACOES
+
+    return str((REACOES.get(rid) or {}).get("nome") or rid)
+
+
+def _descrever_dano_extra(e: dict) -> str:
+    texto = f"+{e.get('qtd', 1)}d{e['dado']}" + (f" {e['tipoDano']}" if e.get("tipoDano") else "") + " de dano"
+    return texto + (" contra " + ", ".join(e["contra"]) if e.get("contra") else "")
 
 
 def descrever_efeito(efeito: dict) -> str:
@@ -207,6 +312,11 @@ def atributos_com_itens(atributos: dict, world: dict | None) -> dict:
         if efeito["tipo"] == "atributo_minimo":
             chave = efeito["atributo"]
             saida[chave] = max(int(saida.get(chave, 10)), int(efeito["valor"]))
+    for _nome, efeito in efeitos_equipados(world):
+        if efeito["tipo"] == "atributo_bonus":
+            chave = efeito["atributo"]
+            atual = int(saida.get(chave, 10))
+            saida[chave] = max(atual, min(20, atual + int(efeito["bonus"])))
     return saida
 
 
@@ -217,10 +327,17 @@ def aplicar_temporarios(world: dict, nome: str, efeitos: list[dict]) -> list[str
     return [f"{nome}: {descrever_efeito(e)} até o fim da missão." for e in efeitos]
 
 
+def _veste_armadura(world: dict | None) -> bool:
+    from app.engine.equipment import equipped_item
+
+    return bool(equipped_item(world or {}, "armadura") or equipped_item(world or {}, "escudo"))
+
+
 def bonus_ca(world: dict | None) -> tuple[int, list[str]]:
     total, notas = 0, []
+    sem_armadura = not _veste_armadura(world)
     for nome, efeito in efeitos_equipados(world):
-        if efeito["tipo"] == "ca":
+        if efeito["tipo"] == "ca" and (sem_armadura or not efeito.get("semArmadura")):
             total += efeito["bonus"]
             notas.append(f"{nome} +{efeito['bonus']}")
     return total, notas
@@ -251,7 +368,8 @@ def bonus_teste(world: dict | None, *, kind: str, ability: str, skill: str = "")
 
 def dano_extra_itens(world: dict | None) -> list[tuple[int, str]]:
     """(lados do dado, rótulo) de cada dano extra equipado."""
-    return [(int(efeito["dado"]), f"{nome} 1d{efeito['dado']}") for nome, efeito in efeitos_equipados(world) if efeito["tipo"] == "dano_extra"]
+    return [(int(efeito["dado"]), f"{nome} 1d{efeito['dado']}") for nome, efeito in efeitos_equipados(world)
+            if efeito["tipo"] == "dano_extra" and not set(efeito) & {"contra", "tipoDano", "qtd"}]
 
 
 def custo_maldicao(world: dict | None) -> tuple[int, list[str]]:
@@ -308,4 +426,14 @@ def usar_efeito_item(world: dict, sheet: dict, item_id: str, tipo: str) -> tuple
 
 
 def resistencias(world: dict | None) -> set[str]:
-    return {efeito["dano"] for _nome, efeito in efeitos_equipados(world) if efeito["tipo"] == "resistencia"}
+    """Tipos de dano resistidos; "todos" (Poção da Pele de Pedra) vale por todos."""
+    tipos = {efeito["dano"] for _nome, efeito in efeitos_equipados(world) if efeito["tipo"] == "resistencia"}
+    return set(TIPOS_DANO) if "todos" in tipos else tipos
+
+
+def imunidades(world: dict | None) -> set[str]:
+    return {efeito["dano"] for _nome, efeito in efeitos_equipados(world) if efeito["tipo"] == "imune_dano"}
+
+
+def imune_a_condicao(world: dict | None, cid: str) -> bool:
+    return any(cid in efeito["condicoes"] for _nome, efeito in efeitos_equipados(world) if efeito["tipo"] == "imune_condicao")

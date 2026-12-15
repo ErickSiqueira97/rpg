@@ -112,7 +112,7 @@ def aplicar(alvo: dict, cid: str, rodadas: int = 0, *, cd: int = 0, salvar: str 
     """Aplica (ou renova) a condição. Rodadas 0 = até ser removida. Devolve False se não existe.
 
     `magica`: veio de técnica (o Nulo resiste melhor e o Corte que Desfaz consegue cortar)."""
-    if cid not in CONDICOES:
+    if cid not in CONDICOES or _imune(alvo, cid):
         return False
     if magica and cid not in (alvo.get("condicaoMagica") or []):
         alvo["condicaoMagica"] = [*(alvo.get("condicaoMagica") or []), cid]
@@ -133,6 +133,13 @@ def aplicar(alvo: dict, cid: str, rodadas: int = 0, *, cd: int = 0, salvar: str 
         fontes[cid] = str(fonte)
         alvo["condicaoFonte"] = fontes
     return True
+
+
+def _imune(alvo: dict, cid: str) -> bool:
+    """Item que dá imunidade à condição (SRD 5.2.1, Etapa 1, Parte 2). Só o herói veste itens."""
+    from app.engine.effects import imune_a_condicao
+
+    return imune_a_condicao(alvo, cid)
 
 
 def remover(alvo: dict, cid: str) -> None:
@@ -272,7 +279,10 @@ def lados_contra(defensor: dict | None, *, dano: str = "", corpo: bool = True,
         if fonte and chave_defensor and fonte != chave_defensor:
             desv = True
             notas.append("provocado por outro")
-    return vant, desv, notas
+    from app.engine.itens_golpe import lados_do_heroi_defendendo
+
+    item_desv, item_notas = lados_do_heroi_defendendo(defensor or {}, atacante)
+    return vant, desv or item_desv, [*notas, *item_notas]
 
 
 def publicas(alvo: dict | None) -> list[dict]:

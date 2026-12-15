@@ -11,6 +11,8 @@ from __future__ import annotations
 
 from app.items import ITEMS
 from app.engine import itens_srd as _itens_srd
+from app.engine import itens_srd_raros as _itens_raros
+from app.engine.equipment import EQUIPMENT
 from app.frases import frase
 
 CATEGORIAS_LOJA = {
@@ -103,6 +105,8 @@ _ALQUIMIA = [_oferta("pocao_cura", 50), _oferta("pocao_maior", 200), _oferta("to
              _oferta("pingente_batedor", 300), _oferta("lente_relojoeiro", 300), _oferta("fita_da_promessa", 400),
              # SRD 5.2.1, Etapa 1, Parte 1: itens mágicos comuns e incomuns (app/engine/itens_srd.py).
              *(_oferta(pid, preco) for pid, preco in _itens_srd.PRECOS.items()),
+             # Parte 2: os raros, menos os amaldiçoados (só por história).
+             *(_oferta(pid, preco) for pid, preco in _itens_raros.precos(_itens_raros.montar(EQUIPMENT)).items()),
              *(_oferta(m, 15) for m in ("ferro_velho", "fio_de_cobre", "po_de_vidro", "cinza_assentada", "resina_aquarela", "areia_ampulheta"))]
 
 COMERCIANTES = {
@@ -185,7 +189,7 @@ def _para_personagem(oferta: dict, personagem: dict | None) -> dict:
     """Aba, gênero, ficha e, com personagem, se a classe usa e o que muda em relação ao que veste."""
     if oferta.get("servicoId"):
         return {**oferta, "aba": "servicos", "genero": ""}
-    from app.engine.equipment import EQUIPMENT, comparar, requisito_para_equipar
+    from app.engine.equipment import comparar, requisito_para_equipar
     from app.items import detalhar
 
     ficha = detalhar(oferta["nome"])

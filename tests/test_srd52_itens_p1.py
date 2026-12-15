@@ -51,7 +51,10 @@ def test_catalogo_valido_e_tudo_a_venda_menos_o_frasco():
     assert validar_catalogo() == []
     ofertas = {o.get("itemId") for o in COMERCIANTES["porto_vespera"]["ofertas"]}
     assert set(PRECOS) <= ofertas and "frasco_enganoso" not in ofertas
-    novos = [k for k, item in ITEMS.items() if item.get("origem_srd") and k not in JA_EXISTEM and not k.startswith("pergaminho_")]
+    from app.engine import itens_srd
+
+    parte_1 = set(itens_srd.montar(EQUIPMENT)) | set(CONSUMIVEIS)
+    novos = [k for k, item in ITEMS.items() if item.get("origem_srd") and k in parte_1]
     assert set(novos) == set(PRECOS) | {"frasco_enganoso"}
     for chave in novos:
         assert ITEMS[chave]["raridade"] in {"comum", "incomum"}, chave

@@ -16,6 +16,7 @@ from app.engine import antimagia
 from app.engine import condicoes as cond
 from app.engine import fontes
 from app.engine import habilidades as habs
+from app.engine import itens_golpe
 from app.engine import usos
 from app.engine import tatica
 from app.engine.rng import anotar, roll_d20, roll_die, roller
@@ -249,6 +250,12 @@ def _dano_do_golpe(character, world: dict, sheet: dict, a, g) -> str:
     if a.marco_dano:
         extra_labels = [*extra_labels, *a.marco_dano_notas]
     damage = _somar_bonus_de_dano(world, sheet, a, rng, swing, damage, target, swing_notes)
+    # Itens raros (SRD 5.2.1, Etapa 1, Parte 2): dano contra um tipo de criatura, no crítico, dreno e ferida.
+    golpe_dano, golpe_rotulos, golpe_notas = itens_golpe.no_acerto(world, target, bool(g.crit and sides),
+                                                                  lambda lados: roll_die(rng, lados), str(a.dmg_type))
+    damage += golpe_dano
+    extra_labels = [*extra_labels, *golpe_rotulos]
+    swing_notes.extend(golpe_notas)
     target["vida"] = max(0, int(target.get("vida") or 0) - damage)
     if damage > 0 and cond.quebra_encanto(target, str(world.get("heroiChave") or "heroi")):
         swing_notes.append("o encanto quebra")

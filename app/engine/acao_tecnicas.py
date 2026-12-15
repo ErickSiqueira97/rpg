@@ -18,6 +18,7 @@ from app.engine.math import (
 from app.engine import antimagia
 from app.engine import condicoes as cond
 from app.engine import fontes
+from app.engine import itens_golpe
 from app.engine import usos
 from app.engine import concentracao
 from app.engine import testes
@@ -176,7 +177,8 @@ def _pagar_tecnica(world: dict, sheet: dict, intent: dict, t, mode: str) -> str:
     cost = custo_pe(circle, t.reserva)
     if t.by_pact:
         cost = 0  # Pacto do Avesso: o poder é emprestado; o preço é a marca.
-    t.cost = cost
+    # Anel do Eco Guardado (SRD 5.2.1, Etapa 1, Parte 2): a técnica guardada sai sem PE.
+    t.cost = cost = itens_golpe.custo_com_guardada(world, circle, cost)[0]
     if circle >= 1 and cost > 1 and world.get("tecnicaUsadaNoTurno"):
         return "Só uma técnica de círculo por turno."
     pe_cap = pe_per_turn_cap(level)
