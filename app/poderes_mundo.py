@@ -229,6 +229,12 @@ def recompensa_publica(roteiro_id: str, rank: str | None = None, tipo: str = "mi
 
         base = recompensa_de_conclusao(rank, tipo, None, 0)
         saida.update(xp=base["xp"], runas=base["runas"])
+        from app.achado_epico import chance_do_roteiro, por_cento
+
+        # Chance de achado épico (app/achado_epico.py): 0 abaixo do rank B, e o cartão não mostra.
+        pct = chance_do_roteiro(roteiro_id, rank, tipo)
+        if pct:
+            saida.update(epico=pct, epicoTexto=f"chance de achado épico {por_cento(pct)}")
     return saida
 
 

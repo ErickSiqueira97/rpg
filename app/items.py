@@ -64,8 +64,8 @@ CAMPOS_MECANICOS = {
     "escudo": {"slot", "bonusCA", "conjunto", "efeitos"},
     "armadura": {"slot", "tipoArmadura", "caBase", "agiMax", "forcaMin", "efeitos", "conjunto"},
     "acessorio": {"slot", "efeitos", "conjunto"},
-    "consumivel": {"cura", "colateral", "efeitos", "condicao", "tiraCondicoes", "vidaTemp"},
-    "livro": {"ensina", "uso"},
+    "consumivel": {"cura", "colateral", "efeitos", "condicao", "tiraCondicoes", "vidaTemp", "curaTotal"},
+    "livro": {"ensina", "uso", "sobeAtributo"},
     "material": {"forja"},
     "especial": {"uso"},
     "reliquia": {"reliquia"},
@@ -602,11 +602,12 @@ def _build() -> dict:
         catalog[key] = {"id": key, **_from_equipment(entry)}
     for key, entry in _EXTRAS.items():
         catalog[key] = {"id": key, **entry}
-    from app.engine import itens_srd, itens_srd_raros
+    from app.engine import itens_srd, itens_srd_epicos, itens_srd_raros
 
-    for key, entry in {**itens_srd.CONSUMIVEIS, **itens_srd_raros.CONSUMIVEIS}.items():
+    for key, entry in {**itens_srd.CONSUMIVEIS, **itens_srd_raros.CONSUMIVEIS, **itens_srd_epicos.CONSUMIVEIS,
+                       **itens_srd_epicos.LIVROS}.items():
         catalog[key] = {"id": key, **entry}
-    for key, srd in {**itens_srd.JA_EXISTEM, **itens_srd_raros.JA_EXISTEM}.items():
+    for key, srd in {**itens_srd.JA_EXISTEM, **itens_srd_raros.JA_EXISTEM, **itens_srd_epicos.JA_EXISTEM}.items():
         if key in catalog:
             catalog[key]["origem_srd"] = f"magic-items:{srd}"
     catalog.update(_pergaminhos())
@@ -741,9 +742,11 @@ def descrever(nome: object) -> dict:
         return {"id": "", "nome": str(nome), "categoria": "especial", "categoriaNome": CATEGORIAS["especial"],
                 "raridade": "comum", "raridadeNome": "Comum", "descricao": "Item narrativo, sem efeito mecânico."}
     rar = raridade(key)
+    # `arte`: gravura de item que não está em static/arte-ia.js (os épicos), para não pesar na primeira tela.
     return {
         "id": key, "nome": str(nome), "categoria": item["categoria"], "categoriaNome": CATEGORIAS[item["categoria"]],
         "raridade": rar["id"], "raridadeNome": rar["nome"], "descricao": item["descricao"],
+        **({"arte": item["arte"]} if item.get("arte") else {}),
     }
 
 

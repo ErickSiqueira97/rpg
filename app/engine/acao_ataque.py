@@ -252,7 +252,8 @@ def _dano_do_golpe(character, world: dict, sheet: dict, a, g) -> str:
     damage = _somar_bonus_de_dano(world, sheet, a, rng, swing, damage, target, swing_notes)
     # Itens raros (SRD 5.2.1, Etapa 1, Parte 2): dano contra um tipo de criatura, no crítico, dreno e ferida.
     golpe_dano, golpe_rotulos, golpe_notas = itens_golpe.no_acerto(world, target, bool(g.crit and sides),
-                                                                  lambda lados: roll_die(rng, lados), str(a.dmg_type))
+                                                                  lambda lados: roll_die(rng, lados), str(a.dmg_type),
+                                                                  bool(a.ranged))
     damage += golpe_dano
     extra_labels = [*extra_labels, *golpe_rotulos]
     swing_notes.extend(golpe_notas)

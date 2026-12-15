@@ -161,7 +161,7 @@
   }
   // Gravura do item se houver; senão o ícone SVG pelo nome da forma.
   function figuraDoItem(item, lado) {
-    const base = item && arteDe("itens", item.id);
+    const base = item && (arteDe("itens", item.id) || item.arte);
     const svgItem = () => icone(iconeDoItem(item));
     return base ? imagemArte(base, lado || 64, rotulo(item.nome), svgItem) : svgItem();
   }

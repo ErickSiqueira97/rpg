@@ -89,6 +89,12 @@ Armaduras à venda (preço do SRD): couro, couro batido, gibão de peles, camis�
 | `atributo_bonus` (+1 a +2) | soma no atributo sem passar de 20 |
 | `ca` com `semArmadura` | só vale sem armadura e sem escudo |
 | `resistencia` com `"todos"` | resistência a todo tipo de dano |
+| `dano_extra` com `distancia` (Parte 3) | só vale no golpe à distância (Aljavas Matadoras) |
+| `dano_extra` com `jurado` (Parte 3) | só vale no inimigo jurado pelo uso `jura` (Arco do Juramento) |
+
+Na Parte 3, o escudo com `soltoNasMaos` vale junto com arma de duas mãos (Escudo que Anda Só); a poção com
+`curaTotal` cura toda a vida e zera a exaustão (Poção da Vitalidade); e o livro com `sobeAtributo` dá +2 no atributo
+da ficha, até 20, uma vez por livro em cada herói, lido fora da missão pelo botão Estudar (`app/livros_atributo.py`).
 
 O `uso_por_missao` pode trazer o que o uso faz (`app/engine/itens_uso.py`), e o jogador usa citando o item na ação:
 `condicao` ou `dano` (`[dados, lados]` até 6 dados, com `tipoDano`) em `alvo` `inimigo`, `inimigos` ou `proprio`;
@@ -96,7 +102,7 @@ O `uso_por_missao` pode trazer o que o uso faz (`app/engine/itens_uso.py`), e o 
 `pe` (recupera PE como o tônico); `tiraCondicao`; `empurra` (o inimigo sai do corpo a corpo); `eco` (um aliado
 curto, com o nome que o item der); na Parte 2, `cura` (`[dados, 4 ou 8, +mod]`, até 4 dados), `vidaTemp` (até 10),
 `veInvisivel`, `guardaTecnica` (a próxima técnica de círculo até 3 sai sem PE) e `tabela` (sorteia um de 2 a 6
-efeitos). Poções com `efeitos` aplicam esses efeitos até o fim da missão
+efeitos); na Parte 3, `jura` (o inimigo da frente vira o jurado até o fim da missão). Poções com `efeitos` aplicam esses efeitos até o fim da missão
 (`efeitosTemporarios`), sem acumular a mesma poção.
 
 Itens do plano de poderes que usam estes efeitos: Anel de Cinza Negra (bônus de ataque e maldição), Saco do Contador (espaço na mochila) e a Lâmina do Primeiro Rasgo (dado que cresce com o nível, só para quem tem o feito). Lista completa em `docs/poderes.md`.

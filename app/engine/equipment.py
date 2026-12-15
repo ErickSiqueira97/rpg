@@ -533,10 +533,12 @@ def requisito_para_equipar(item: dict, class_id: str = "", attributes: dict | No
 # Itens mágicos do SRD 5.2.1, Etapa 1: Parte 1 (app/engine/itens_srd.py) e Parte 2 (app/engine/itens_srd_raros.py).
 from app.engine import itens_srd as _itens_srd  # noqa: E402
 from app.engine import itens_srd_raros as _itens_raros  # noqa: E402
+from app.engine import itens_srd_epicos as _itens_epicos  # noqa: E402
 
 EQUIPMENT.update(_itens_srd.montar(EQUIPMENT))
 EQUIPMENT.update(_itens_raros.montar(EQUIPMENT))
-for _pid, _srd in {**_itens_srd.JA_EXISTEM, **_itens_raros.JA_EXISTEM}.items():
+EQUIPMENT.update(_itens_epicos.montar(EQUIPMENT))  # Parte 3: os épicos (caem na conclusão; app/achado_epico.py)
+for _pid, _srd in {**_itens_srd.JA_EXISTEM, **_itens_raros.JA_EXISTEM, **_itens_epicos.JA_EXISTEM}.items():
     if _pid in EQUIPMENT:
         EQUIPMENT[_pid]["origem_srd"] = f"magic-items:{_srd}"
 
@@ -724,11 +726,16 @@ def _two_handed_melee(world: dict) -> bool:
     return bool(weapon and "duas_maos" in weapon.get("propriedades", []))
 
 
+def _escudo_ocupa_mao(escudo: dict | None) -> bool:
+    """Escudo que Anda Só (SRD 5.2.1, Etapa 1, Parte 3): defende sozinho e deixa as mãos livres."""
+    return bool(escudo) and not (escudo or {}).get("soltoNasMaos")
+
+
 def conflito_de_maos(world: dict, item: dict) -> str:
     """Regra 5e de mãos ('' = sem conflito): arma de duas mãos e escudo não cabem juntos."""
-    if item["slot"] == "escudo" and _two_handed_melee(world):
+    if item["slot"] == "escudo" and _escudo_ocupa_mao(item) and _two_handed_melee(world):
         return "Arma de duas mãos equipada: não dá para usar escudo junto."
-    if item["slot"] == "arma" and "duas_maos" in item.get("propriedades", []) and equipped_item(world, "escudo"):
+    if item["slot"] == "arma" and "duas_maos" in item.get("propriedades", []) and _escudo_ocupa_mao(equipped_item(world, "escudo")):
         return "Essa arma exige as duas mãos: desequipe o escudo antes."
     return ""
 

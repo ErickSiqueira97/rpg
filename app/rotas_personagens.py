@@ -29,6 +29,7 @@ from app.items import ITEMS, descrever, raridade
 from app.inventory import BAU_CAPACIDADE, MOCHILA_CAPACIDADE, agrupar, descartar, mover_bau, usar_na_cidade
 from app.shop import COMERCIANTE_PADRAO, comprar as comprar_oferta, vitrine
 from app.techniques import aprender as aprender_tecnica, estado_tecnicas, estudar, preparar_deck
+from app.livros_atributo import atributo_do_livro, ler as ler_livro
 from app.wallet import WalletError, chave_unica
 
 from app.rotas_comum import CORPOS_BONECO, _arma_da_criacao, _body, _build_sheet, _character_cards, _character_detail, _erro, _kit_da_criacao, _missao_ativa, _nome_do_heroi, _public_character, _user, _vagas_publicas
@@ -666,7 +667,29 @@ async def _acao_tecnica(c, request: Request, character_id: str, acao) -> dict | 
 def _rota_estudar_pergaminho(app, c) -> None:
     @app.post("/api/personagens/{character_id}/tecnicas/estudar")
     async def estudar_pergaminho(character_id: str, request: Request):
+        body = await _body(request)
+        if atributo_do_livro(str(body.get("item") or "")) is not None:
+            return _ler_livro_de_atributo(c, request, character_id, str(body.get("item") or ""))
         return await _acao_tecnica(c, request, character_id, lambda sheet, satchel, body, _c: estudar(sheet, satchel, str(body.get("item") or "")))
+
+
+def _ler_livro_de_atributo(c, request: Request, character_id: str, item: str) -> dict | JSONResponse:
+    """Manual ou Tomo épico (SRD 5.2.1, Etapa 1, Parte 3): +2 num atributo da ficha, lido fora da missão."""
+    store = c.store
+    user = _user(request, store)
+    if isinstance(user, JSONResponse):
+        return user
+    character = store.get_character(user.id, character_id)
+    if character is None:
+        return _erro(404, "nao_encontrado", "Ficha não encontrada.")
+    if _missao_ativa(store, user.id, character_id) is not None:
+        return _erro(409, "em_missao", "Um livro destes se lê com calma, fora da missão.")
+    result, atributos, sheet, satchel = ler_livro(character.attributes, character.sheet or {}, character.satchel or {}, item)
+    if not result["ok"]:
+        return _erro(400, "tecnicas", result["linhas"][0])
+    character.attributes, character.sheet, character.satchel = atributos, sheet, satchel
+    store.update_character(character)
+    return {"ok": True, "linhas": result["linhas"], "tecnicas": _payload_tecnicas(c, user.id, character_id)}
 
 
 def _rota_aprender(app, c) -> None:
