@@ -17,6 +17,9 @@ disfarce (o nome da fonte fica só neste comentário):
 - Cartas ao ontem: correio que muda o passado + a noite que se repete.
 - A estalagem dos sem-nome: casa que toma o nome de quem entra + contrato com dilema.
 - A caçada do Rasgo: caçada espectral atrás de uma criança + escolta de quem não confia no herói.
+
+Plano de 15/12, item 6: mais 1 contrato C, do último arco de referência sem uso que cabe no jogo de hoje.
+- O pedágio da Vila Seca: tirano local que cobra a vila + a filha disfarçada para proteger o pai.
 """
 
 from __future__ import annotations
@@ -506,7 +509,45 @@ CACADA = MissionScript(
     abertura=_abertura("O herói encontra Ilka encolhida na entrada da Trilha das Costuras, enquanto trompas soam longe."),
 )
 
-CONTRATOS: tuple[MissionScript, ...] = (HORTO, FEIRA, NINHO, ESTRADA, CONTRAPESO, VALE, POCO, TORRES, FENDA,
+PEDAGIO = MissionScript(
+    id="contrato-pedagio-da-vila-seca",
+    arco_origem=("A10",),
+    kind="missao",
+    title="O pedágio da Vila Seca",
+    place="Vila Seca, Gume",
+    objective="Descobrir para onde vai o ferro que o Senhor Bráulio cobra da Vila Seca e decidir o destino do pedágio.",
+    beats=(
+        _ENTREGA + " A Vila Seca, na serra do Gume, paga pedágio em ferro ao Senhor Bráulio Pedágio desde que ele "
+        "tomou a única ponte da estrada. A vila já derreteu panelas e enxadas para pagar, e o ferro some. "
+        "Contrato de rank C.",
+        "Rosália Tento, escriturária da vila, acompanha o herói com o caderno de cobranças. Conhece cada capanga "
+        "pelo nome, e os mastins de ferro de Bráulio abanam o rabo quando ela passa.",
+        "Para chegar a Bráulio é preciso entender o pedágio: seguir as carroças de ferro até o casarão da ponte, "
+        "ler os recibos que ele assina ou descobrir por que Rosália trabalha para ele às escondidas, com o pai "
+        "preso no porão do casarão.",
+        "Bráulio Pedágio defende a ponte com o machado grande e a pele dura como ferro batido. Pode ser vencido, "
+        "desafiado diante da vila inteira ou deixado sem capangas, se a vila parar de pagar no mesmo dia.",
+        "Com Bráulio superado, falta decidir o pedágio: derrubar a cancela e abrir a ponte para todos, deixar a "
+        "vila cobrar o pedágio para refazer o que derreteu ou entregar a ponte e os recibos à Guilda.",
+    ),
+    span="cerca de 12 a 15 turnos",
+    recommended_level=6,
+    rank_minimo="C",
+    contrato=True,
+    final_enemy=("braulio_pedagio", "Bráulio Pedágio", 60, 15),
+    final_enemy_stats=(("ataque", 6), ("dado", 12), ("danoMod", 3), ("tipoDano", "cortante"),
+                       ("resistencias", ("cortante",))),
+    markers=(
+        ("ferroRastreado", "Destino do ferro do pedágio descoberto", "narrativo"),
+        ("braulioSuperado", "Bráulio Pedágio superado", "inimigo"),
+        ("destinoDoPedagio", "Destino do pedágio decidido", "final"),
+    ),
+    ambiente=(("luz", "claro"), ("cobertura", "parcial")),
+    abertura=_abertura("O herói chega à cancela da ponte da Vila Seca, onde uma fila de moradores espera para "
+                       "pagar em ferro."),
+)
+
+CONTRATOS: tuple[MissionScript, ...] = (HORTO, FEIRA, NINHO, ESTRADA, CONTRAPESO, VALE, PEDAGIO, POCO, TORRES, FENDA,
                                         LOTE, CADERNO, CARTAS, ESTALAGEM, CACADA)
 
 for _contrato in CONTRATOS:
