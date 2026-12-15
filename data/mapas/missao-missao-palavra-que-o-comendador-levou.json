@@ -1,0 +1,39 @@
+{
+  "id": "missao-missao-palavra-que-o-comendador-levou",
+  "roteiroId": "missao-palavra-que-o-comendador-levou",
+  "lugar": "Solar dos Sinos",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Solar dos Sinos",
+    "x": 500,
+    "y": 80,
+    "titulo": "Quarto do Comendador"
+  },
+  "objetivos": [
+    {
+      "marco": "caramujoDescoberto",
+      "subtitulo": "Escritório da secretária",
+      "x": 300,
+      "y": 260,
+      "pendente": "Descobrir o que quer dizer a última palavra do Comendador"
+    },
+    {
+      "marco": "guardiaoDeBronzeSuperado",
+      "subtitulo": "Cofre do Solar",
+      "x": 660,
+      "y": 420,
+      "pendente": "Passar pelo Guardião de Bronze do Solar"
+    },
+    {
+      "marco": "destinoDoSolar",
+      "subtitulo": "Torre do sino",
+      "x": 420,
+      "y": 620,
+      "pendente": "Decidir o destino do Solar dos Sinos"
+    }
+  ]
+}

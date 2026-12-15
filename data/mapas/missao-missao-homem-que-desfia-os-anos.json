@@ -1,0 +1,39 @@
+{
+  "id": "missao-missao-homem-que-desfia-os-anos",
+  "roteiroId": "missao-homem-que-desfia-os-anos",
+  "lugar": "Planície Cardada",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Planície Cardada",
+    "x": 500,
+    "y": 80,
+    "titulo": "Casa do pastor"
+  },
+  "objetivos": [
+    {
+      "marco": "curandeiroDescoberto",
+      "subtitulo": "Cabana do curandeiro",
+      "x": 300,
+      "y": 260,
+      "pendente": "Descobrir quem protege o Desfiador"
+    },
+    {
+      "marco": "desfiadorSuperado",
+      "subtitulo": "Moinho de lã",
+      "x": 660,
+      "y": 420,
+      "pendente": "Passar pelo Desfiador"
+    },
+    {
+      "marco": "destinoDoDesfiador",
+      "subtitulo": "Cela da Casa do Fuso",
+      "x": 420,
+      "y": 620,
+      "pendente": "Decidir o destino do Desfiador"
+    }
+  ]
+}

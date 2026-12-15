@@ -1309,6 +1309,104 @@
    "lore": "A atração final do Festival das Academias, solta antes da hora com uma corda de cera no pescoço.",
    "pergunta": "Quem abriu a jaula da Fera antes do sinal?",
    "pista": "Rondou o Centro da Arena da Final, no Largo do Relento, em Véspera."
+  },
+  "ferreiro_de_moldes": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "frio"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore": "Gigante de moldes ocos que guarda no peito as vozes das crianças levadas.",
+   "pergunta": "De quem são as vozes dentro dos moldes?",
+   "pista": "Busca crianças na casa das crianças de ferro, no Gume."
+  },
+  "cervo_das_dunas_velhas": {
+   "tipo": "elemental",
+   "vulnerabilidades": [
+    "acido"
+   ],
+   "imunidades": [],
+   "lore": "Espírito das dunas velhas, feito de areia, com chifres de vidro.",
+   "pergunta": "O que acontece com as dunas quando ele cai?",
+   "pista": "Desce sobre a vidraria da menina que segura a tempestade, no Areal das Horas."
+  },
+  "desfiador": {
+   "tipo": "humanoide",
+   "vulnerabilidades": [
+    "fogo"
+   ],
+   "imunidades": [],
+   "lore": "Homem educado que desfia um ano da vida de quem encontra e o enrola em novelos cinza.",
+   "pergunta": "Que ano ele procura em cada novelo?",
+   "pista": "Ronda o moinho do homem que desfia os anos, no Urdume."
+  },
+  "coracao_de_pigmento": {
+   "tipo": "elemental",
+   "vulnerabilidades": [
+    "frio"
+   ],
+   "imunidades": [],
+   "lore": "Fogo de tinta de todas as cores que move uma casa da Aquarela e cobra o que empresta.",
+   "pergunta": "Que cor ele cobrou primeiro?",
+   "pista": "Mora na lareira da casa que anda sobre a tinta, na Aquarela."
+  },
+  "guardiao_de_bronze": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "eletrico"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore": "Armadura de sino feita para guardar o cofre de um comendador de Véspera.",
+   "pergunta": "Que nota faz o guardião parar?",
+   "pista": "Guarda o cofre na palavra que o Comendador levou, em Véspera."
+  },
+  "jardineiro_de_brasa": {
+   "tipo": "planta",
+   "vulnerabilidades": [
+    "frio"
+   ],
+   "imunidades": [],
+   "lore": "Gigante de raízes em chamas que cuida das flores que já foram gente.",
+   "pergunta": "Quem eram as flores que ele rega?",
+   "pista": "Cuida do vale dos três que cavam a cinza, no Cinzário."
+  },
+  "nucleo_da_afericao": {
+   "tipo": "constructo",
+   "vulnerabilidades": [
+    "eletrico"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore": "Coração de engrenagens do tamanho de uma casa que confere as horas do mundo.",
+   "pergunta": "De quem é a voz que mora nele?",
+   "pista": "Defende a última das câmaras do relógio que testa, no Metrônomo."
+  },
+  "arauto_do_teto": {
+   "tipo": "celestial",
+   "vulnerabilidades": [
+    "trovao"
+   ],
+   "imunidades": [],
+   "lore": "Ser de luz rachada que é a boca do teto do Rasgo e cobra quem sobe.",
+   "pergunta": "O que segura o teto quando ele cai?",
+   "pista": "Espera no último andar da escada que fura o teto do Rasgo."
+  },
+  "primeira_desejante": {
+   "tipo": "morto_vivo",
+   "vulnerabilidades": [
+    "radiante"
+   ],
+   "imunidades": [
+    "veneno"
+   ],
+   "lore": "A primeira criança que fez um pedido ao Tutor e virou o maior Errante do Vidro.",
+   "pergunta": "Que pedido ela fez há cem anos?",
+   "pista": "Protege a ampulheta no pedido que vira vidro, no Areal das Horas."
   }
  },
  "rotina": {

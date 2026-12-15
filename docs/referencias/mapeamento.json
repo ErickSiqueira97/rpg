@@ -119,8 +119,8 @@
     "D": 2,
     "C": 3,
     "B": 3,
-    "A": 1,
-    "S": 1,
+    "A": 7,
+    "S": 4,
     "S+": 0
    },
    "contrato": {
@@ -233,8 +233,8 @@
     "D": 0,
     "C": 0,
     "B": 0,
-    "A": 6,
-    "S": 3,
+    "A": 0,
+    "S": 0,
     "S+": 2
    },
    "contrato": {
@@ -3249,6 +3249,213 @@
     "virada": "",
     "proximo": "",
     "forma": ""
+   }
+  },
+  {
+   "id": "missao-casa-das-criancas-de-ferro",
+   "tipo": "missao_solo",
+   "nome": "A casa das crianças de ferro",
+   "rank": "A",
+   "rank_no_codigo": "A",
+   "registro": "CATALOG",
+   "nivel": 11,
+   "status": "jogavel",
+   "arcos": [],
+   "obras_par": [
+    "The Promised Neverland",
+    "Pinóquio"
+   ],
+   "universo": null,
+   "ganchos": {
+    "em_jogo": "As crianças da Casa do Fole são adotadas aos doze anos e nunca mandam carta.",
+    "pergunta": "Para onde vão as crianças adotadas da Casa do Fole?",
+    "virada": "A Mãe Rosalva só escapou da adoção porque a mãe de antes trocou o nome dela pelo de outra menina.",
+    "proximo": "missao-menina-que-segura-a-tempestade",
+    "forma": "objeto"
+   }
+  },
+  {
+   "id": "missao-menina-que-segura-a-tempestade",
+   "tipo": "missao_solo",
+   "nome": "A menina que segura a tempestade",
+   "rank": "A",
+   "rank_no_codigo": "A",
+   "registro": "CATALOG",
+   "nivel": 12,
+   "status": "jogavel",
+   "arcos": [],
+   "obras_par": [
+    "Weathering With You",
+    "Princess Mononoke"
+   ],
+   "universo": null,
+   "ganchos": {
+    "em_jogo": "A menina que reza contra a tempestade vira vidro um pouco a cada noite.",
+    "pergunta": "Por que a tempestade de areia nunca toca na Vidraria da Duna Alta?",
+    "virada": "Antes de Clara, quem rezava era a irmã do mestre-vidreiro, que virou vidro inteira e está de pé no porão.",
+    "proximo": "missao-homem-que-desfia-os-anos",
+    "forma": "carta"
+   }
+  },
+  {
+   "id": "missao-homem-que-desfia-os-anos",
+   "tipo": "missao_solo",
+   "nome": "O homem que desfia os anos",
+   "rank": "A",
+   "rank_no_codigo": "A",
+   "registro": "CATALOG",
+   "nivel": 13,
+   "status": "jogavel",
+   "arcos": [],
+   "obras_par": [
+    "Monster",
+    "O Silêncio dos Inocentes"
+   ],
+   "universo": null,
+   "ganchos": {
+    "em_jogo": "Os pastores da Planície Cardada acordam sem um ano inteiro da vida.",
+    "pergunta": "Quem é o Desfiador, e quem o protege?",
+    "virada": "No remendo, o curandeiro usou um ano da própria vida como linha, e é esse ano que o Desfiador procura.",
+    "proximo": "missao-casa-que-anda-sobre-a-tinta",
+    "forma": "bestiario"
+   }
+  },
+  {
+   "id": "missao-casa-que-anda-sobre-a-tinta",
+   "tipo": "missao_solo",
+   "nome": "A casa que anda sobre a tinta",
+   "rank": "A",
+   "rank_no_codigo": "A",
+   "registro": "CATALOG",
+   "nivel": 14,
+   "status": "jogavel",
+   "arcos": [],
+   "obras_par": [
+    "Encanto",
+    "Howl‘s Moving Castle"
+   ],
+   "universo": null,
+   "ganchos": {
+    "em_jogo": "As cores da família Pastel foram emprestadas pela casa, e o prazo acabou.",
+    "pergunta": "Por que a Casa Pastel está rachando e tirando as cores da família?",
+    "virada": "O marido da avó foi a primeira cor que o Coração cobrou, e ainda anda nas paredes como uma mancha cinza.",
+    "proximo": "missao-palavra-que-o-comendador-levou",
+    "forma": "consequencia"
+   }
+  },
+  {
+   "id": "missao-palavra-que-o-comendador-levou",
+   "tipo": "missao_solo",
+   "nome": "A palavra que o Comendador levou",
+   "rank": "A",
+   "rank_no_codigo": "A",
+   "registro": "CATALOG",
+   "nivel": 15,
+   "status": "jogavel",
+   "arcos": [],
+   "obras_par": [
+    "Citizen Kane - O Mundo a seus Pés",
+    "V de Vingança"
+   ],
+   "universo": null,
+   "ganchos": {
+    "em_jogo": "Um mascarado promete derrubar todos os sinos do Comendador na Festa das Lanternas.",
+    "pergunta": "O que o Comendador quis dizer com a palavra Caramujo?",
+    "virada": "A secretária é a mãe de Caramujo e entrou no Solar para ficar perto do Comendador até ele reconhecer o filho.",
+    "proximo": "missao-tres-que-cavam-a-cinza",
+    "forma": "criatura_foge"
+   }
+  },
+  {
+   "id": "missao-tres-que-cavam-a-cinza",
+   "tipo": "missao_solo",
+   "nome": "Os três que cavam a cinza",
+   "rank": "A",
+   "rank_no_codigo": "A",
+   "registro": "CATALOG",
+   "nivel": 16,
+   "status": "jogavel",
+   "arcos": [],
+   "obras_par": [
+    "Hell’s Paradise",
+    "Il buono, il brutto, il cattivo"
+   ],
+   "universo": null,
+   "ganchos": {
+    "em_jogo": "Os três condenados só ganham o perdão se trouxerem a Seiva que Não Esfria.",
+    "pergunta": "O que é de verdade a Seiva que Não Esfria?",
+    "virada": "O diretor da prisão é o pai da inspetora, e as flores que respiram no caminho são as escoltas que ela já mandou.",
+    "proximo": "missao-camaras-do-relogio-que-testa",
+    "forma": "porta_rank"
+   }
+  },
+  {
+   "id": "missao-camaras-do-relogio-que-testa",
+   "tipo": "missao_solo",
+   "nome": "As câmaras do relógio que testa",
+   "rank": "S",
+   "rank_no_codigo": "S",
+   "registro": "CATALOG",
+   "nivel": 18,
+   "status": "jogavel",
+   "arcos": [],
+   "obras_par": [
+    "2001: Odisseia no Espaço",
+    "Portal"
+   ],
+   "universo": null,
+   "ganchos": {
+    "em_jogo": "Doze engenheiros estão presos dentro do Grande Mecanismo de Aferição.",
+    "pergunta": "Por que a Voz da Aferição não deixa ninguém sair?",
+    "virada": "A engenheira-chefe guarda a chave que desliga a Voz, mas não usa porque seria perder a filha uma segunda vez.",
+    "proximo": "missao-escada-que-fura-o-teto-do-rasgo",
+    "forma": "objeto"
+   }
+  },
+  {
+   "id": "missao-escada-que-fura-o-teto-do-rasgo",
+   "tipo": "missao_solo",
+   "nome": "A escada que fura o teto do Rasgo",
+   "rank": "S",
+   "rank_no_codigo": "S",
+   "registro": "CATALOG",
+   "nivel": 19,
+   "status": "jogavel",
+   "arcos": [],
+   "obras_par": [
+    "Gurren Lagann",
+    "Tower of God"
+   ],
+   "universo": null,
+   "ganchos": {
+    "em_jogo": "Quem chega ao último andar da escada nunca volta para a vila dos Cavadores.",
+    "pergunta": "O que acontece com quem sobe a Escada dos Ossos de Pedra?",
+    "virada": "A administradora foi a primeira Cavadora a subir e vive enquanto mandar outros para cima.",
+    "proximo": "missao-pedido-que-vira-vidro",
+    "forma": "bestiario"
+   }
+  },
+  {
+   "id": "missao-pedido-que-vira-vidro",
+   "tipo": "missao_solo",
+   "nome": "O pedido que vira vidro",
+   "rank": "S",
+   "rank_no_codigo": "S",
+   "registro": "CATALOG",
+   "nivel": 20,
+   "status": "jogavel",
+   "arcos": [],
+   "obras_par": [
+    "Puella Magi Madoka Magica",
+    "Monsters, Inc."
+   ],
+   "universo": null,
+   "ganchos": {
+    "em_jogo": "As crianças que fazem pedidos ao Tutor Benévolo viram vidro.",
+    "pergunta": "Por que as crianças do Paço dos Ponteiros viram vidro?",
+    "virada": "A Primeira Desejante é a irmã do regente, que pediu ao Tutor que o irmão nunca envelhecesse.",
+    "proximo": "grupo-seis-lentes-rasgo",
+    "forma": "carta"
    }
   }
  ],
@@ -6391,7 +6598,7 @@
    "triagem": "rende_arco",
    "arcos": [],
    "conteudo_planejado": null,
-   "nota": ""
+   "nota": "Fonte da missão solo missao-casa-das-criancas-de-ferro (plano de 15/12)."
   },
   {
    "id": "O017",
@@ -7117,7 +7324,7 @@
    "triagem": "rende_arco",
    "arcos": [],
    "conteudo_planejado": null,
-   "nota": ""
+   "nota": "Fonte da missão solo missao-escada-que-fura-o-teto-do-rasgo (plano de 15/12)."
   },
   {
    "id": "O080",
@@ -7183,7 +7390,7 @@
    "triagem": "rende_arco",
    "arcos": [],
    "conteudo_planejado": null,
-   "nota": ""
+   "nota": "Fonte da missão solo missao-tres-que-cavam-a-cinza (plano de 15/12)."
   },
   {
    "id": "O086",
@@ -7194,7 +7401,7 @@
    "triagem": "rende_arco",
    "arcos": [],
    "conteudo_planejado": null,
-   "nota": ""
+   "nota": "Fonte da missão solo missao-casa-que-anda-sobre-a-tinta (plano de 15/12)."
   },
   {
    "id": "O087",
@@ -7227,7 +7434,7 @@
    "triagem": "rende_arco",
    "arcos": [],
    "conteudo_planejado": null,
-   "nota": ""
+   "nota": "Fonte da missão solo missao-menina-que-segura-a-tempestade (plano de 15/12)."
   },
   {
    "id": "O090",
@@ -7306,7 +7513,7 @@
    "triagem": "rende_arco",
    "arcos": [],
    "conteudo_planejado": null,
-   "nota": ""
+   "nota": "Fonte da missão solo missao-homem-que-desfia-os-anos (plano de 15/12)."
   },
   {
    "id": "O097",
@@ -7339,7 +7546,7 @@
    "triagem": "rende_arco",
    "arcos": [],
    "conteudo_planejado": null,
-   "nota": ""
+   "nota": "Fonte da missão solo missao-escada-que-fura-o-teto-do-rasgo (plano de 15/12)."
   },
   {
    "id": "O100",
@@ -7427,7 +7634,7 @@
    "triagem": "rende_arco",
    "arcos": [],
    "conteudo_planejado": null,
-   "nota": ""
+   "nota": "Fonte da missão solo missao-pedido-que-vira-vidro (plano de 15/12)."
   },
   {
    "id": "O108",
@@ -7548,7 +7755,7 @@
    "triagem": "rende_arco",
    "arcos": [],
    "conteudo_planejado": null,
-   "nota": ""
+   "nota": "Fonte da missão solo missao-menina-que-segura-a-tempestade (plano de 15/12)."
   },
   {
    "id": "O119",
@@ -7741,7 +7948,7 @@
    "triagem": "rende_arco",
    "arcos": [],
    "conteudo_planejado": null,
-   "nota": ""
+   "nota": "Fonte da missão solo missao-homem-que-desfia-os-anos (plano de 15/12)."
   },
   {
    "id": "O136",
@@ -7833,7 +8040,7 @@
    "triagem": "rende_arco",
    "arcos": [],
    "conteudo_planejado": null,
-   "nota": ""
+   "nota": "Fonte da missão solo missao-casa-das-criancas-de-ferro (plano de 15/12)."
   },
   {
    "id": "O144",
@@ -7844,7 +8051,7 @@
    "triagem": "rende_arco",
    "arcos": [],
    "conteudo_planejado": null,
-   "nota": ""
+   "nota": "Fonte da missão solo missao-palavra-que-o-comendador-levou (plano de 15/12)."
   },
   {
    "id": "O145",
@@ -7955,7 +8162,7 @@
    "triagem": "rende_arco",
    "arcos": [],
    "conteudo_planejado": null,
-   "nota": ""
+   "nota": "Fonte da missão solo missao-tres-que-cavam-a-cinza (plano de 15/12)."
   },
   {
    "id": "O154",
@@ -7988,7 +8195,7 @@
    "triagem": "rende_arco",
    "arcos": [],
    "conteudo_planejado": null,
-   "nota": ""
+   "nota": "Fonte da missão solo missao-casa-que-anda-sobre-a-tinta (plano de 15/12)."
   },
   {
    "id": "O157",
@@ -8060,7 +8267,7 @@
    "triagem": "rende_arco",
    "arcos": [],
    "conteudo_planejado": null,
-   "nota": ""
+   "nota": "Fonte da missão solo missao-camaras-do-relogio-que-testa (plano de 15/12)."
   },
   {
    "id": "O163",
@@ -8134,7 +8341,7 @@
    "triagem": "rende_arco",
    "arcos": [],
    "conteudo_planejado": null,
-   "nota": ""
+   "nota": "Fonte da missão solo missao-pedido-que-vira-vidro (plano de 15/12)."
   },
   {
    "id": "O169",
@@ -8319,7 +8526,7 @@
    "triagem": "rende_arco",
    "arcos": [],
    "conteudo_planejado": null,
-   "nota": ""
+   "nota": "Fonte da missão solo missao-palavra-que-o-comendador-levou (plano de 15/12)."
   },
   {
    "id": "O185",
@@ -8757,7 +8964,7 @@
    "triagem": "rende_arco",
    "arcos": [],
    "conteudo_planejado": null,
-   "nota": ""
+   "nota": "Fonte da missão solo missao-camaras-do-relogio-que-testa (plano de 15/12)."
   },
   {
    "id": "O223",
@@ -9730,7 +9937,7 @@
    "nota": "Citada nos arcos, mas fora do obras.json (entrou pela curadoria)."
   }
  ],
- "bestiario_hoje": 148,
+ "bestiario_hoje": 157,
  "arquetipos": [
   {
    "categoria": "sistemas_de_poder",

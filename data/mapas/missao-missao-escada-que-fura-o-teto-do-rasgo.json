@@ -1,0 +1,39 @@
+{
+  "id": "missao-missao-escada-que-fura-o-teto-do-rasgo",
+  "roteiroId": "missao-escada-que-fura-o-teto-do-rasgo",
+  "lugar": "Escada dos Ossos de Pedra",
+  "coord": {
+    "largura": 1000,
+    "altura": 700
+  },
+  "entrada": {
+    "id": "entrada",
+    "subtitulo": "Escada dos Ossos de Pedra",
+    "x": 500,
+    "y": 80,
+    "titulo": "Fundo do túnel"
+  },
+  "objetivos": [
+    {
+      "marco": "administradoraDescoberta",
+      "subtitulo": "Sala do chá",
+      "x": 300,
+      "y": 260,
+      "pendente": "Descobrir o que acontece com quem sobe a escada"
+    },
+    {
+      "marco": "arautoSuperado",
+      "subtitulo": "Último andar",
+      "x": 660,
+      "y": 420,
+      "pendente": "Passar pelo Arauto do Teto"
+    },
+    {
+      "marco": "destinoDaEscada",
+      "subtitulo": "Teto do Rasgo",
+      "x": 420,
+      "y": 620,
+      "pendente": "Decidir o destino da Escada dos Ossos de Pedra"
+    }
+  ]
+}
