@@ -284,7 +284,7 @@ Só o que não encosta na outra conversa (conteúdo dos ranks A e S, arcos de re
 
 ### 5x. Plano de melhoria de 15/12, segunda rodada (auditoria nota 90, meta 91): um PR por item, todos os portões verdes
 - [ ] 1. As 8 classes fora da faixa entram nela (+0,25).
-- [ ] 2. Pintar as 72 imagens pendentes dos ranks A e S (+0,3). Parcial: 46 pintadas (capa e atos de cinco sagas, as 9 missões solo novas e a Prova dos Novatos), registradas no `LICENSES-ASSETS.md`, e `tests/test_pinturas_completas.py` falha se qualquer saga, campanha, missão, contrato, rotina ou a Prova ficar sem pintura. As 26 que faltam ficaram numa lista de pendentes conferida pelo teste, porque a cota diária do gerador acabou — PR #NUM.
+- [ ] 2. Pintar as 72 imagens pendentes dos ranks A e S (+0,3). Parcial: 46 pintadas (capa e atos de cinco sagas, as 9 missões solo novas e a Prova dos Novatos), registradas no `LICENSES-ASSETS.md`, e `tests/test_pinturas_completas.py` falha se qualquer saga, campanha, missão, contrato, rotina ou a Prova ficar sem pintura. As 26 que faltam ficaram numa lista de pendentes conferida pelo teste, porque a cota diária do gerador acabou — PR #253.
 - [ ] 3. Usar os arcos de referência que sobraram (+0,3).
 - [ ] 4. Limpar o histórico dos vídeos.
 - [ ] 5. Comparador de narradores pronto para as chaves reais (+0,1).
