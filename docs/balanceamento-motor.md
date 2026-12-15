@@ -155,4 +155,6 @@ Arena (vitória contra as outras 14 classes, meta 35% a 65%):
 
 Todas as 90 combinações de classe e rank dentro da faixa (antes 24 fora). Entre as raças, ficam fora o Rochoso no A (71%) e no S (67%) e o Oni no E (66%), como antes desta fase: o teste de raça é um espelho de Espadachim contra Espadachim humano, e a Robustez do Rochoso (+1 PV por nível, SRD) pesa muito nesse espelho.
 
+**Plano de 15/12, item 7:** a Robustez do Rochoso passou a valer só até o nível 10 e o teste de raça passou a 640 lutas por célula (antes 160). Com isso, o Rochoso fica em 62% no A e no S, e o Oni em 62% no E, sem mudar a regra dele: com 160 lutas o erro de amostra passava de 4 pontos, e os 66% eram efeito da semente (a média de 8 sementes dava 63%). Todas as raças ficam entre 45% e 62% em todos os ranks.
+
 Missões no rank S (vitória contra o inimigo típico): todas as classes 60% ou mais (antes de 7% a 100%). O Furioso segue em 100% porque a régua mede uma luta só; os usos da Fúria limitam ele ao longo da missão.

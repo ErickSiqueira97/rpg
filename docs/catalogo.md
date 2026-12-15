@@ -125,7 +125,7 @@ Deslocamento 9 m e tamanho Médio salvo indicação. Traços de espécie conferi
 | --- | --- | --- | --- | --- |
 | Humano | SRD Humano | Qualquer | Versatilidade: Inspiração Heroica a cada descanso longo, +1 perícia e um talento de origem. | Sem visão no escuro nem resistências. |
 | Feral (Lupino, Felino, Anfíbio, Aviano, Aracnídeo) | Original, orçamento de espécie SRD | Exploração, Dano | Sentidos e movimento da variante: faro com Vantagem, escalar ou nadar no deslocamento, respirar na água, planar (voo só no 5), ataque natural 1d6. | Cada variante tem um ponto fraco (Anfíbio resseca longe da água: Desvantagem em salvaguardas de Vigor após um dia seco). |
-| Rochoso | SRD Anão | Tanque | Visão no escuro 36 m, resistência a veneno, +1 PV por nível, sentido sísmico de 18 m. | Nenhuma extra; orçamento SRD. |
+| Rochoso | SRD Anão | Tanque | Visão no escuro 36 m, resistência a veneno, +1 PV por nível até o nível 10 (o SRD dá em todos; cortado para caber na faixa de 35 a 65% nos ranks A e S, plano de 15/12), sentido sísmico de 18 m. | Nenhuma extra; orçamento SRD. |
 | Longevo | SRD Elfo | Exploração, Controle | Visão 18 m, Vantagem contra Enfeitiçado, Percepção, transe de 4 h, linhagem com técnicas nos níveis 1, 3 e 5. | Nenhuma extra. |
 | Miúdo | SRD Gnomo | Controle | Pequeno; Vantagem em salvaguardas de Intelecto, Percepção e Essência; linhagem de ilusão ou engenhoca. | Pequeno: armas Pesadas com Desvantagem. |
 | Meio-Gigante | SRD Golias | Tanque | Ancestralidade gigante (PB usos), Constituição Poderosa; fica Grande a partir do 5. | Chama atenção: Desvantagem em Furtividade em multidões. |
