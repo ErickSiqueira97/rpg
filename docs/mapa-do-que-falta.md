@@ -311,6 +311,15 @@ característica de classe só entram com o ok do Erick, lote por lote. O que fic
   - [x] Parte B: frascos de arremesso, antídoto e 9 venenos (os 5 de copo vão para a Parte C) — PR #269.
   - [x] Parte C: ferramentas, instrumentos, jogos, focos, equipamento de aventura e os 5 venenos de copo — PR #270.
 - [ ] Etapa 3: bestiário (262 entram, 67 adaptados).
+  - [x] PR inicial: conversão das fichas, a Caçada, a ação especial do inimigo e as lutas por rank — PR #PR_B0.
+  - [ ] Lote 1: feras e enxames.
+  - [ ] Lote 2: humanoides e licantropos.
+  - [ ] Lote 3: monstruosidades e aberrações.
+  - [ ] Lote 4: mortos-vivos, limos, plantas e constructos.
+  - [ ] Lote 5: fadas, elementais e gigantes.
+  - [ ] Lote 6: celestiais e corruptores.
+  - [ ] Lote 7: dragões.
+  - [ ] Lote 8: os 20 chefes com ação lendária.
 - [ ] Etapa 4: magias como técnicas (179 entram, 113 adaptadas), lote por lote.
 - [ ] Etapa 5: talentos, traços e linhagens.
 - [ ] Etapa 6: características de classe (226 adaptadas), lote por classe.

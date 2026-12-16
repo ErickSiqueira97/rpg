@@ -138,7 +138,10 @@ def validate_attributes(raw: object) -> dict[str, int]:
 
 
 CAMPOS_FICHA_CHEFE = {"ataque": int, "dado": int, "qtdDados": int, "danoMod": int, "tipoDano": str,
-                      "resistencias": list}
+                      "resistencias": list,
+                      # SRD 5.2.1, Etapa 3 (criaturas da Caçada, app/cacada.py).
+                      "imunidades": list, "vulnerabilidades": list, "imunesCondicao": list, "salvaguardas": dict,
+                      "especial": dict, "tipoCriatura": str}
 
 
 def ficha_do_chefe(stats) -> dict:
@@ -147,7 +150,7 @@ def ficha_do_chefe(stats) -> dict:
     for chave, valor in stats:
         tipo = CAMPOS_FICHA_CHEFE.get(chave)
         if tipo is not None:
-            ficha[chave] = list(valor) if tipo is list else tipo(valor)
+            ficha[chave] = json.loads(json.dumps(valor)) if tipo in (list, dict) else tipo(valor)
     return ficha
 
 

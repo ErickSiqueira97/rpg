@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import hashlib
 
+from app import cacada
 from app.guilda import RANKS, estado as estado_guilda, rank_por_nivel
 from app.missions import MissionScript
 from app.validar_historias import faixa_de_ca, faixa_de_vida
@@ -135,6 +136,48 @@ ROTINAS: dict[str, MissionScript] = {
     s.id: s for s in (_montar(m, l, r) for r in RANKS for m in MODELOS for l in LUGARES)
 }
 
+# SRD 5.2.1, Etapa 3: a Caçada, quinto modelo, com as criaturas do SRD (app/cacada.py). Um contrato por criatura,
+# no rank e no lugar dela. Os 4 modelos de cima não mudam.
+MODELO_CACADA = (
+    "caca", "Caçada {em}",
+    "Seguir o rastro de {inimigo} {em}, enfrentar a criatura e decidir o destino do covil.",
+    ("Na Guilda, um morador {de} conta o que viu: {inimigo} anda por perto e ninguém sai depois do escuro.",
+     "Pegadas, restos e marcas levam ao covil; um teste de rastreio ou de conhecimento diz o que esperar.",
+     "No covil está {inimigo}. Dá para enfrentar, atrair para uma armadilha ou espantar com astúcia.",
+     "Superada a criatura, resta o covil: queimar, selar a entrada ou deixar como está e avisar a Guilda."),
+    (("rastroAchado", "Rastro da criatura encontrado", "narrativo"),
+     ("criaturaVencida", "Criatura da caçada superada", "inimigo"),
+     ("destinoDoCovil", "Destino do covil decidido", "final")),
+    ("Seguir o rastro", "Enfrentar a criatura", "Decidir o destino do covil"),
+)
+
+
+def _montar_cacada(cid: str, c: dict) -> MissionScript | None:
+    lugar = next((item for item in LUGARES if item["id"] == c.get("lugar")), None)
+    if lugar is None or c.get("rank") not in RANKS:
+        return None
+    mid, titulo, objetivo, cenas, marcos, _pendentes = MODELO_CACADA
+    campos = {**{k: v for k, v in lugar.items() if isinstance(v, str)}, "inimigo": c["nome"]}
+    return MissionScript(
+        id=f"{PREFIXO}{mid}-{lugar['id']}-{c['rank'].lower()}-{cid}",
+        kind="missao",
+        title=f"Rotina {c['rank']}: {titulo.format(**campos)} ({c['nome']})",
+        place=lugar["lugar"],
+        objective=objetivo.format(**campos),
+        beats=tuple(cena.format(**campos) for cena in cenas),
+        span="cerca de 6 a 10 turnos",
+        recommended_level=int(c.get("nivel") or NIVEL_DO_RANK[c["rank"]]),
+        final_enemy=(cacada.inimigo_id(cid), c["nome"], int(c["vida"]), int(c["ca"])),
+        final_enemy_stats=cacada.ficha_de_luta(c),
+        markers=marcos,
+    )
+
+
+CACADAS: dict[str, MissionScript] = {
+    s.id: s for s in (_montar_cacada(cid, c) for cid, c in cacada.criaturas().items()) if s is not None
+}
+ROTINAS.update(CACADAS)
+
 
 def eh_rotina(roteiro_id: str | None) -> bool:
     return str(roteiro_id or "").startswith(PREFIXO)
@@ -145,7 +188,7 @@ def mapa(roteiro_id: str) -> dict | None:
     script = ROTINAS.get(roteiro_id)
     if script is None:
         return None
-    modelo = next(m for m in MODELOS if roteiro_id.startswith(f"{PREFIXO}{m[0]}-"))
+    modelo = next(m for m in (*MODELOS, MODELO_CACADA) if roteiro_id.startswith(f"{PREFIXO}{m[0]}-"))
     pontos = ((380, 470), (640, 310), (860, 170))
     return {
         "id": f"missao-{roteiro_id}", "roteiroId": roteiro_id, "lugar": script.place,
@@ -166,13 +209,20 @@ def oferta_do_dia(personagem_id: str, sheet: dict | None, dia: str) -> list[Miss
     """Os 3 contratos de rotina de hoje para este herói, no rank dele, com modelos diferentes."""
     rank = rank_do_heroi(sheet)
     semente = int(hashlib.sha256(f"{personagem_id}|{dia}".encode()).hexdigest(), 16)
-    modelos = list(MODELOS)
+    # A Caçada entra no sorteio só quando há criatura do SRD no rank do herói.
+    cacadas = [s for s in CACADAS.values() if s.id.split("-")[3] == rank.lower()]
+    modelos = list(MODELOS) + ([MODELO_CACADA] if cacadas else [])
     escolhidos = []
     for _ in range(min(POR_DIA, len(modelos))):
         modelo = modelos.pop(semente % len(modelos))
         semente //= 7
         lugar = LUGARES[semente % len(LUGARES)]
         semente //= 7
+        if modelo is MODELO_CACADA:
+            daqui = [s for s in cacadas if s.id.split("-")[2] == lugar["id"]] or cacadas
+            escolhidos.append(daqui[semente % len(daqui)])
+            semente //= 7
+            continue
         escolhidos.append(ROTINAS[f"{PREFIXO}{modelo[0]}-{lugar['id']}-{rank.lower()}"])
     return escolhidos
 

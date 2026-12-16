@@ -1,0 +1,3 @@
+{
+ "_sobre": "SRD 5.2.1, Etapa 3: textos escritos à mão de cada criatura do SRD que entra no jogo, por índice do SRD. Cada lote aprovado pelo Erick acrescenta as suas. Campos: id, nome, lore, pergunta, pista; opcionais: lugar, especial (\"auto\", null ou a ação escrita), especialNome (o nome em português da ação automática), nota. Depois de editar, rode python scripts/srd52_bestiario.py."
+}

@@ -205,9 +205,9 @@ def _strike(rng, attacker, defender, half_damage: bool, vantagem: bool = False, 
         hp = max(0, defender["vida"])
         return 0, f"⚔️ {attacker['nome']}: {attack_roll} + {attacker['ataque']} = {attack_total} vs CA {ac} — erro · {defender['nome']} {previous_hp} → {hp} PV"
     sides = attacker["dado"]
-    dice = [rng.randint(1, sides)]
-    if crit:
-        dice.append(rng.randint(1, sides))
+    # qtdDados: só as criaturas da Caçada (SRD 5.2.1, Etapa 3, scripts/cacada_lutas.py); o herói rola 1 dado.
+    qtd = max(1, int(attacker.get("qtdDados") or 1))
+    dice = [rng.randint(1, sides) for _ in range(qtd * (2 if crit else 1))]
     extra = int(attacker.get("danoExtra") or 0)
     sneak = [rng.randint(1, 6) for _ in range(oculto)]
     fogo = [rng.randint(1, 6) for _ in range(tempero)]

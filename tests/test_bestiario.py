@@ -42,8 +42,12 @@ def test_catalogo_tem_as_criaturas_do_plano():
     assert POR_ID["cao_borrado"].ids == ("cao_borrado_bosque", "cao_borrado_rio")
     assert POR_ID["escalador"].ids == ("escalador_muralha", "escalador_cisterna", "escalador_final")
     assert POR_ID["alferes_queimado"].mundo == POR_ID["escalador"].mundo == "Cinzário"
-    assert len(bestiario.CRIATURAS) == len(POR_ID) == _TOTAL  # nenhuma repetida
-    assert {c.grupo for c in bestiario.CRIATURAS} == {g for g, _ in bestiario.GRUPOS}
+    from app import cacada
+
+    # A Caçada (SRD 5.2.1, Etapa 3) soma uma por criatura do SRD já gravada; o grupo só aparece com alguma.
+    assert len(bestiario.CRIATURAS) == len(POR_ID) == _TOTAL + len(cacada.criaturas())  # nenhuma repetida
+    grupos = {g for g, _ in bestiario.GRUPOS} - (set() if cacada.criaturas() else {"cacadas"})
+    assert {c.grupo for c in bestiario.CRIATURAS} == grupos
 
 
 def test_numeros_sao_os_mesmos_do_combate():

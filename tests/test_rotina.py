@@ -13,7 +13,7 @@ from test_guilda_rank import FICHA_API, _conta
 
 
 def test_120_contratos_validos_nos_seis_ranks():
-    assert len(R.ROTINAS) == 4 * 5 * 6
+    assert len(R.ROTINAS) - len(R.CACADAS) == 4 * 5 * 6  # a Caçada (SRD, Etapa 3) tem um contrato por criatura
     erros = [e for s in R.ROTINAS.values() for e in validar_roteiro(s)]
     assert erros == []
     assert validar_mapas() == []
