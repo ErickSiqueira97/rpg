@@ -323,7 +323,8 @@ característica de classe só entram com o ok do Erick, lote por lote. O que fic
 - [ ] Etapa 4: magias como técnicas (179 entram, 113 adaptadas), lote por lote.
   - [x] Lote M1: os 27 truques (8 técnicas novas nas Vias, 7 pergaminhos, 6 truques que já existiam ligados ao SRD;
     luzes, mãos e sopro juntam magias parecidas) — PR #277.
-  - [ ] Lote M2: círculo 1 (com a varinha).
+  - [x] Lote M2: as 56 magias de círculo 1 (9 técnicas novas nas Vias, 22 pergaminhos, 10 técnicas que já existiam
+    ligadas ao SRD) e a Varinha dos Dardos de Tinta — PR #278.
   - [ ] Lotes M3 a M7: círculos 2 a 9 (o dardo no M4; as convocações viram técnica que chama um aliado).
 - [ ] Etapa 5: talentos, traços e linhagens.
 - [ ] Etapa 6: características de classe (226 adaptadas), lote por classe.
