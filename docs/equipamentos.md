@@ -90,6 +90,24 @@ mesmo resolvedor dos itens de uso por missão; o botão "usar" da mochila recusa
 - Tetos dos itens: até 6 dados, CD 17, 3 rodadas. O sono e a paralisia do SRD viram Atordoado, porque no motor de
   hoje Inconsciente e Paralisado não tiram a vez de um inimigo.
 
+## Ferramentas e aventura (Etapa 2, Parte C)
+
+Itens da aba Aventura da Loja do Porto (pelo custo do SRD em ouro, mínimo 1), em `app/engine/itens_srd_aventura.py`.
+
+- **Ferramentas, instrumentos, jogos e focos** (categoria `ferramenta`): o campo `oficio` lista as perícias. Com o
+  item na mochila e citado na ação ("abro a fechadura com as gazuas"), o teste de uma dessas perícias sai com
+  vantagem (`app/engine/itens_oficio.py`, chamado em `acao_fontes._skill_advantage`). Não se gasta nem ocupa espaço.
+  Foco não dá bônus de técnica nem dano.
+- **Equipamento de aventura** (categoria `aventura`): o narrador usa em cena, e citar o item conta como abordagem
+  nova num obstáculo. Kit de escalada, corda e gancho de escalada (Atletismo), luneta (Percepção) e lupa
+  (Investigação) também dão a vantagem. Tocha, lanterna e lâmpada não mudam a regra do escuro.
+- **Venenos de copo** (consumíveis com `copo`, aba Alquimia): fora da luta, "ponho o sangue amargo no copo do
+  guarda". O motor acha a pessoa da cena, faz a salvaguarda de Vigor e, se falhar, marca `copo` (e `semMentir` no
+  soro da verdade), que vai na nota do narrador. Se a pessoa é um inimigo da missão, o dano baixa a vida e a vida
+  máxima dele (entra na luta mais fraco, sem começar a luta) e a condição fica nele. Na luta ou sem ninguém na
+  cena, o veneno fica na mochila.
+- A arte é provisória: gravuras que já existem, por família.
+
 ## Efeitos tipados (`app/engine/effects.py`)
 
 | Tipo | Onde o motor aplica |

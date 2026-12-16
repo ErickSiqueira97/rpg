@@ -21,7 +21,7 @@ from app.engine import condicoes as cond
 from app.engine.effects import EFEITO_MAX
 
 VERBOS = (r"\b(jogo|jogar|atiro|arremesso|lanco|espalho|derramo|solto|armo|prendo|coloco|sopro|passo|aplico|unto|"
-          r"esfrego|uso|usar|estouro|quebro)\b")
+          r"esfrego|uso|usar|estouro|quebro|ponho|boto|pingo|despejo|misturo)\b")
 CAMPO_LAMINA = "laminaEnvenenada"
 TIPOS_DA_LAMINA = {"cortante", "perfurante"}
 _PALAVRAS_FRACAS = {"de", "do", "da", "dos", "das", "o", "a"}
@@ -45,14 +45,14 @@ def _definicao(nome: str) -> dict | None:
 
 
 def citado(world: dict, folded: str) -> tuple[str, dict, str] | None:
-    """(nome na mochila, item, "arremesso" ou "lamina") do frasco que a ação cita: o que mais casa palavras."""
+    """(nome na mochila, item, "arremesso", "lamina" ou "copo") do frasco que a ação cita: o que mais casa palavras."""
     if not re.search(VERBOS, folded):
         return None
     melhor, pontos = None, 0
     for nome in world.get("inventario") or []:
         item = _definicao(str(nome))
         mecanica = (item or {}).get("mecanica") or {}
-        modo = "arremesso" if mecanica.get("arremesso") else "lamina" if mecanica.get("lamina") else ""
+        modo = next((m for m in ("arremesso", "lamina", "copo") if mecanica.get(m)), "")
         if not item or not modo:
             continue
         casam = sum(1 for p in _palavras(item["nome"]) if re.search(rf"\b{re.escape(p)}\b", folded))
@@ -90,6 +90,8 @@ def usar(world: dict, sheet: dict, attributes: dict, folded: str, seed: str) -> 
 
         world[CAMPO_LAMINA] = {"nome": titulo, "efeito": efeito, "golpes": GOLPES_DA_LAMINA}
         return [f"🧪 {titulo} na lâmina: vale nos próximos {GOLPES_DA_LAMINA} acertos cortantes ou perfurantes."]
+    if modo == "copo":
+        return no_copo(world, folded, nome_na_mochila, item, efeito, seed)
     return _arremessar(world, sheet, attributes, nome_na_mochila, item, efeito, seed)
 
 
@@ -116,6 +118,38 @@ def _arremessar(world: dict, sheet: dict, attributes: dict, nome_na_mochila: str
             continue
         linhas.append(_no_alvo(alvo, efeito, f"{seed}|frasco|{item['id']}|{i}", magica=False))
     return linhas
+
+
+def no_copo(world: dict, folded: str, nome_na_mochila: str, item: dict, efeito: dict, seed: str) -> list[str]:
+    """Veneno de copo (Parte C): fora da luta, na pessoa da cena que a ação cita. Falhou na salvaguarda, o motor
+    marca a pessoa (`copo`, e `semMentir` no soro da verdade) e, se ela é um inimigo da missão, aplica o dano e a
+    condição nele, que valem quando a luta começar."""
+    from app.engine.acao_comum import _active_enemies
+    from app.engine.itens_uso import _no_alvo, _salva
+    from app.engine.npcs import _alvo, _inimigo, _nome
+
+    titulo = item["nome"]
+    if _active_enemies(world):
+        return [f"{titulo}: no meio da luta ninguém aceita um copo. Fica na mochila."]
+    ator = _alvo(world, folded)
+    if not ator:
+        return [f"{titulo}: não há ninguém na cena para beber. Fica na mochila."]
+    _gastar(world, nome_na_mochila)
+    inimigo = _inimigo(world, ator)
+    if inimigo:
+        antes = int(inimigo.get("vida") or 0)
+        linha = _no_alvo(inimigo, efeito, f"{seed}|copo|{item['id']}", magica=False)
+        passou = linha.split("—", 1)[-1].strip().startswith("resiste")
+        # Fora da luta o veneno enfraquece: entra na luta com menos vida, sem contar como ferido (que a começaria).
+        inimigo["vida"] = max(1, int(inimigo.get("vida") or 0))
+        inimigo["vidaMax"] = max(1, int(inimigo.get("vidaMax") or antes) - (antes - inimigo["vida"]))
+    else:
+        passou, conta = _salva(ator, efeito, f"{seed}|copo|{item['id']}")
+        linha = f"  {_nome(ator)}: {conta} — {'resiste' if passou else 'falha'}."
+    if not passou:
+        ator["copo"] = titulo
+        ator["semMentir"] = bool(efeito.get("verdade")) or bool(ator.get("semMentir"))
+    return [f"🧪 {titulo} no copo de {_nome(ator)}.", linha]
 
 
 def na_lamina(world: dict, alvo: dict, rolar: Callable[[int], int], tipo_arma: str) -> tuple[int, list[str], list[str]]:

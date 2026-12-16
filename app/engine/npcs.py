@@ -895,7 +895,16 @@ def _nota_ator(ator: dict) -> str:
     return (
         f"{_nome(ator)}: estado {ator.get('estado')}, percebe o protagonista: {ator.get('percebe')}"
         f"{' (vê como ameaça)' if ator.get('ameaca') else ''}; última reação decidida pelo motor: {reacao}."
+        f"{_nota_copo(ator)}"
     )
+
+
+def _nota_copo(ator: dict) -> str:
+    """Veneno de copo (SRD 5.2.1, Etapa 2, Parte C): o motor marcou, o narrador segue a marca."""
+    if not ator.get("copo"):
+        return ""
+    verdade = " Não consegue mentir até o fim da cena: responde a verdade." if ator.get("semMentir") else ""
+    return f" Bebeu {ator['copo']} e falhou na salvaguarda.{verdade}"
 
 
 # --------------------------------------------------------------------------- ataque surpresa

@@ -187,6 +187,12 @@ def usar_na_cidade(satchel: dict, item: str, vida: int, vida_max: int, seed: str
     return resultado
 
 
+_JEITO_DO_FRASCO = {
+    "lamina": "Isso se usa na luta: escreva, por exemplo, \"passo o veneno na arma\".",
+    "arremesso": "Isso se usa na luta: escreva, por exemplo, \"jogo o frasco no inimigo\".",
+    "copo": "Isso vai no copo de alguém, fora da luta: escreva, por exemplo, \"ponho o veneno no copo do guarda\".",
+}
+
 CAIDO_SEM_ITENS = ("Você está caído e não consegue beber a poção sozinho. Siga com os testes contra a morte: "
                    "com 3 sucessos fica estável e se levanta com 1 PV. Aí a poção funciona.")
 
@@ -209,10 +215,9 @@ def usar(world: dict, item: str, seed: str, chave: str = "") -> dict:
     if not any(chave_item(nome) == alvo for nome in mochila):
         return {"ok": False, "linhas": ["Esse item não está na mochila."]}
     mecanica = definicao.get("mecanica") or {}
-    if mecanica.get("arremesso") or mecanica.get("lamina"):
-        # Frasco e veneno (Etapa 2, Parte B) vão no inimigo ou na arma: a ação da luta é que diz onde.
-        jeito = "passo o veneno na arma" if mecanica.get("lamina") else "jogo o frasco no inimigo"
-        return {"ok": False, "linhas": [f"Isso se usa na luta: escreva, por exemplo, \"{jeito}\"."]}
+    if mecanica.get("arremesso") or mecanica.get("lamina") or mecanica.get("copo"):
+        # Frasco e veneno (Etapa 2, Partes B e C) vão no inimigo, na arma ou no copo: a ação é que diz onde.
+        return {"ok": False, "linhas": [_JEITO_DO_FRASCO[next(m for m in _JEITO_DO_FRASCO if mecanica.get(m))]]}
     cura = tuple(mecanica["cura"]) if mecanica.get("cura") else None
     if cura and mecanica.get("colateral") not in {"limpa"} and int(world.get("vida") or 0) >= int(world.get("vidaMax") or 0):
         return {"ok": False, "linhas": ["A vida já está cheia: a poção ficaria desperdiçada."]}

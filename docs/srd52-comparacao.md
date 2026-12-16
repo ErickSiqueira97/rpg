@@ -164,6 +164,17 @@ por turno); os estrepes não dão o 1 de dano, só seguram na zona; o antídoto 
 SRD, vantagem por 1 hora); o veneno do verme roxo e o de serpe alada ficam no teto de 6d6 e CD 17; sono e paralisia
 viram Atordoado por 1 rodada. Os 5 venenos de copo (ingeridos) e o estojo de curandeiro vão para a Parte C.
 
+**Etapa 2, Parte C (ferramentas e aventura), PR #PR_C.** 103 itens (`app/engine/itens_srd_aventura.py`), na aba
+Aventura da Loja do Porto: 32 ferramentas e instrumentos, 4 jogos (o Dragonchess vira tabuleiro das torres e o
+Three-Dragon Ante, trinca de coroas), 11 focos, o estojo de curandeiro e 55 itens de aventura. Os ofícios não são
+regra do jogo, então a ferramenta citada na ação dá vantagem no teste da perícia do ofício (`app/engine/itens_oficio.py`);
+o foco não dá bônus de técnica, só a vantagem na perícia da Via. Os 55 itens de aventura entram sem regra nova,
+exceto kit de escalada, corda e gancho (Atletismo), luneta (Percepção) e lupa (Investigação). Os 5 venenos de copo
+vão na bebida de alguém da cena, fora da luta: o motor faz a salvaguarda de Vigor e marca a pessoa; se ela é um
+inimigo da missão, entra na luta com menos vida e com a condição. Adaptados: sangue amargo 2d6 (SRD 1d12), torpor
+deixa Lento, lágrimas da meia-noite 6d6 na hora (SRD 9d6 à meia-noite), soro da verdade marca a pessoa como sem
+mentir até o fim da cena e o narrador segue a marca.
+
 ## Condições
 
 As 15 condições do SRD existem no jogo com o mesmo nome em português (`app/engine/condicoes.py`): Cego,
