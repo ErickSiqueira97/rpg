@@ -38,6 +38,31 @@ await api(`/api/sagas/${saga.id}/turnos`, { abertura: true }, token);
 await api(`/api/sagas/${saga.id}/turnos`, { texto: "Olho em volta do cais." }, token);
 ok(Boolean(token && ficha.id && saga.id), `semente: conta, herói e saga (${saga.id || "sem saga"})`);
 
+// Mapa na frente da missão (16/12): no computador, o painel (Missão com o mapa, Mochila, Técnicas, Diário) fica na
+// coluna ao lado e nunca cobre a narração nem a ação. Antes, o "#jogo .mesa" de uma coluna vencia o ".tela-jogo .mesa"
+// e o painel caía embaixo da cena, por cima do campo e do "Agir".
+const corta = (a, b) => a && b && a.w > 0 && b.w > 0 && a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1;
+async function semSobreposicao(p, tag, largura) {
+  await p.setViewportSize({ width: largura, height: 900 });
+  await p.waitForTimeout(400);
+  for (const aba of ["missao", "inventario", "tecnicas", "diario"]) {
+    await p.evaluate((a) => document.querySelector("#tab-" + a)?.click(), aba);
+    await p.waitForTimeout(250);
+    const r = await p.evaluate(() => {
+      const caixa = (sel) => { const e = document.querySelector(sel); if (!e || !e.checkVisibility()) return null;
+        const c = e.getBoundingClientRect(); return { x: c.x, y: c.y, w: c.width, h: c.height }; };
+      return { log: caixa("#jogo .coluna-log"), painel: caixa("#coluna-painel"), acao: caixa("#acao"), narracao: caixa("#jogo .log-moldura"),
+        mapa: caixa("#missao-mapa .mp-quadro") || caixa("#missao-mapa") };
+    });
+    const info = JSON.stringify(r);
+    ok(r.log && r.painel && r.painel.x >= r.log.x + r.log.w - 1, `${tag} mesa (${aba}): o painel fica na coluna ao lado da cena ${info}`);
+    ok(!corta(r.painel, r.acao) && !corta(r.painel, r.narracao), `${tag} mesa (${aba}): o painel não cobre a narração nem a ação`);
+    if (aba === "missao") ok(!corta(r.mapa, r.acao) && !corta(r.mapa, r.narracao), `${tag} mesa: o mapa não cobre a narração nem a ação`);
+  }
+  await p.evaluate(() => document.querySelector("#tab-missao")?.click());
+  await p.screenshot({ path: `${out}/mesa-paineis-${tag}.png` });
+}
+
 const b = await chromium.launch({ executablePath: process.env.CHROME || undefined });
 for (const [w, h] of [[375, 812], [1280, 800]]) for (const tema of ["light", "dark"]) {
   const tag = `${w}-${tema}`;
@@ -109,6 +134,7 @@ for (const [w, h] of [[375, 812], [1280, 800]]) for (const tema of ["light", "da
   await m.p.evaluate(() => [...document.querySelectorAll("button, a")].find((e) => /Continuar/.test(e.textContent) && e.checkVisibility())?.click());
   await m.p.waitForTimeout(1200);
   await tela(m.p, m.erros, "mesa", "#jogo");
+  if (w >= 1280) for (const largura of [1280, 1440]) await semSobreposicao(m.p, `${largura}-${tema}`, largura);
   await m.ctx.close();
 }
 await b.close();
