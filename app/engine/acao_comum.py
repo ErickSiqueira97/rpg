@@ -145,7 +145,8 @@ def _save_bonus(character, sheet: dict, world: dict, ability: str) -> tuple[int,
     flat, adv, dis, _notes = _bonus_and_sides(character, sheet, world, kind="salvaguarda", ability=ability, proficient=proficient)
     from app.engine import magias_srd
 
-    return flat + magias_srd.amparo(world), adv, dis  # Amparo (SRD 5.2.1, Etapa 4): +1d4 guardado, gasto aqui
+    # SRD 5.2.1, Etapa 4: o Amparo guardado (gasto aqui) e o 1d4 da Bênção do Lume.
+    return flat + magias_srd.bonus_salvaguarda(world), adv, dis
 
 
 def _roll_d20_for(sheet: dict, rng, advantage: bool, disadvantage: bool) -> tuple[list[int], int, str]:

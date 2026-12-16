@@ -258,11 +258,14 @@ def _dano_do_golpe(character, world: dict, sheet: dict, a, g) -> str:
     golpe_dano, golpe_rotulos, golpe_notas = itens_golpe.no_acerto(world, target, bool(g.crit and sides),
                                                                   lambda lados: roll_die(rng, lados), str(a.dmg_type),
                                                                   bool(a.ranged))
-    damage += golpe_dano
+    # SRD 5.2.1, Etapa 4, Lote M2: o golpe marcado (Selo no Golpe, Golpe Consagrado, Golpe de Espinho) e o Mau-Olhado.
+    magia_dano, magia_rotulos, magia_notas = magias_srd.no_acerto_arma(world, target, bool(g.crit and sides),
+                                                                       lambda lados: roll_die(rng, lados))
+    damage += golpe_dano + magia_dano
     # A mesa mostra todos os dados deste dano (arma, golpe oculto, tempero...); o número fixo é o resto.
     soma_dos_dados = sum(int(d.get("valor") or 0) for d in (registro or [])[inicio_dos_dados:] if d.get("lados"))
-    extra_labels = [*extra_labels, *golpe_rotulos]
-    swing_notes.extend(golpe_notas)
+    extra_labels = [*extra_labels, *golpe_rotulos, *magia_rotulos]
+    swing_notes.extend([*golpe_notas, *magia_notas])
     target["vida"] = max(0, int(target.get("vida") or 0) - damage)
     if damage > 0 and cond.quebra_encanto(target, str(world.get("heroiChave") or "heroi")):
         swing_notes.append("o encanto quebra")
@@ -339,11 +342,13 @@ def _um_golpe(character, world: dict, sheet: dict, intent: dict, a, swing: int, 
     if vexed:
         g.notes.append("acossar: vantagem")
     dice, used, modo = _roll_d20_for(sheet, g.rng, a.advantage or vs_adv or vexed, a.disadvantage or vs_dis)
+    extra, notas_extra = magias_srd.somar_ataque(world, g.seed)  # Bênção do Lume e Bicho Companheiro (Lote M2)
+    g.notes.extend(notas_extra)
     insp_line = None
     if swing == 0 and _wants_inspiration(action, intent):
         used, insp_line = _spend_inspiration(
             sheet, seed, used, lambda d: not (d >= a.crit_min or (d != 1 and d + a.flat >= g.target_ac)))
-    g.used, g.total = used, used + a.flat
+    g.used, g.total = used, used + a.flat + extra
     g.crit = used >= a.crit_min
     g.fumble = used == 1
     g.hit = g.crit or (not g.fumble and g.total >= g.target_ac)
@@ -352,8 +357,8 @@ def _um_golpe(character, world: dict, sheet: dict, intent: dict, a, swing: int, 
     if g.hit:
         linhas.append(_dano_do_golpe(character, world, sheet, a, g))
     else:
-        extra = "1 natural — erro" if g.fumble else f"{used} + {a.flat} = {g.total} vs CA {g.target_ac} — erro"
-        linhas.append(f"⚔️ Ataque: {extra}")
+        conta = "1 natural — erro" if g.fumble else f"{used} + {a.flat} = {g.total} vs CA {g.target_ac} — erro"
+        linhas.append(f"⚔️ Ataque: {conta}")
     if a.notes and swing == 0:
         linhas[-1] += " · " + ", ".join(a.notes)
     if g.notes:

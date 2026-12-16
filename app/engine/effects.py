@@ -76,7 +76,9 @@ CAMPOS_EFEITO = {"tipo", "bonus", "atributo", "pericia", "dano", "dado", "usos",
 # Campos do que um uso faz (uso_por_missao), validados em _erros_do_uso.
 CAMPOS_USO = {"condicao", "alvo", "cd", "salvaguarda", "rodadas", "dano", "tipoDano", "pe", "tiraCondicao", "empurra", "eco", "tecnica",
               "cura", "vidaTemp", "tabela", "guardaTecnica", "veInvisivel", "jura",
-              "inspiracao"}
+              "inspiracao",
+              # Lote M2 das magias (Varinha dos Dardos de Tinta): dano fixo somado aos dados e ataque que nunca erra.
+              "danoMais", "nuncaErra"}
 ALVOS_USO = {"inimigo", "inimigos", "proprio"}
 
 

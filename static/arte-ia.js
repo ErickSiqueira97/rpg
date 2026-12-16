@@ -661,6 +661,7 @@ window.rpgArteIA = {
   "seixo_bom_agouro": "acessorios/contas-serenas",
   "tiara_intelecto": "cabeca/faixa-serena",
   "varinha_faro_arcano": "especiais/bussola-mente",
+  "varinha_dardos_tinta": "especiais/chave-porteiro",
   "varinha_fio_preso": "especiais/chave-porteiro",
   "varinha_rangido": "acessorios/chaveiro-limiar",
   "vassoura_telhas": "armas/bordao",

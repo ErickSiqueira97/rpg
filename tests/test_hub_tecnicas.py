@@ -81,8 +81,10 @@ def test_api_aditiva_nao_muda_a_lista_antiga():
     trilha = estado["trilha"]
     assert trilha["via"] == "grimorio" and trilha["arte"] == "/static/img/itens/vias/via-grimorio"
     nomes = [n["nome"] for n in trilha["nos"]]
-    # O Lote M1 do SRD 5.2.1 pôs um segundo truque na trilha (Sopro de Geada), no círculo 0.
-    assert nomes[:4] == ["Centelha", "Sopro de Geada", "Raio de Gelo", "Vida Falsa"] and "Relâmpago Acorrentado" in nomes
+    # O Lote M1 do SRD 5.2.1 pôs um segundo truque na trilha (Sopro de Geada), no círculo 0, e o Lote M2 os Dardos de
+    # Tinta no círculo 1.
+    assert nomes[:5] == ["Centelha", "Sopro de Geada", "Dardos de Tinta", "Raio de Gelo", "Vida Falsa"]
+    assert "Relâmpago Acorrentado" in nomes
     assert not set(nomes) & {m["nome"] for m in MAGIAS}  # magias gerais ficam na grade, fora da trilha
     # Com os círculos 3 a 5 preenchidos (plano de progressão), a trilha mostra as técnicas, não marcos vazios.
     assert {"Bola de Brasa", "Muralha de Gelo", "Cadeia de Relâmpagos"} <= set(nomes)

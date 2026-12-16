@@ -6,12 +6,14 @@ quando a reação muda o resultado; o jogador não precisa declarar no meio do t
 Eventos:
 - "ao_ser_atingido": um ataque inimigo acertaria o herói
 - "inimigo_errou":   um ataque inimigo errou o herói
+- "ao_ser_ferido":   um golpe inimigo tirou vida do herói (Lote M2)
 
 Efeitos:
 - {"tipo": "bonus_ca", "valor": int}          +valor na CA contra esse ataque (só dispara se vira erro)
 - {"tipo": "contra_ataque", "desvantagem": bool}  ataque imediato com a arma
 - {"tipo": "erra", ...}                          o ataque erra (previsão de ataque)
 - {"tipo": "metade_dano"}                        o golpe entra com metade do dano (Esquiva por Instinto)
+- {"tipo": "revide"}                             2d10 de fogo em quem feriu (Revide do Rancor, Lote M2)
 
 De onde vêm: sheet["reacoes"] (habilidades, linhagem) e técnicas preparadas de modo "reacao".
 O conteúdo (Escudo de Tinta, Resposta de Aço, Marca de Linhagem) entra nas Etapas 1 a 3.
@@ -21,8 +23,8 @@ from __future__ import annotations
 
 from app.engine.tipos import como_dict, pe_atual
 
-EVENTOS = ("ao_ser_atingido", "inimigo_errou")
-TIPOS = ("bonus_ca", "contra_ataque", "erra", "metade_dano")
+EVENTOS = ("ao_ser_atingido", "inimigo_errou", "ao_ser_ferido")
+TIPOS = ("bonus_ca", "contra_ataque", "erra", "metade_dano", "revide")
 
 # id -> {"nome", "evento", "efeito", "custoPe" (opcional), "usos" (opcional: {"limite", "periodo"})}
 REACOES: dict[str, dict] = {
@@ -46,6 +48,8 @@ REACOES: dict[str, dict] = {
     # técnicas (app/engine/antimagia.usa_tecnicas), três vezes por missão, o golpe entra pela metade.
     "encanto_devolvido": {"nome": "Encanto Devolvido", "evento": "ao_ser_atingido", "efeito": {"tipo": "metade_dano"},
                           "usos": {"limite": 3, "periodo": "missao"}, "soTecnica": True},
+    # Revide do Rancor (SRD 5.2.1, Etapa 4, Lote M2, hellish-rebuke): o golpe te fere e o fogo volta em quem bateu.
+    "revide": {"nome": "Revide do Rancor", "evento": "ao_ser_ferido", "efeito": {"tipo": "revide"}, "custoPe": 2},
 }
 
 

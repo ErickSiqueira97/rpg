@@ -99,11 +99,12 @@ def _no_alvo(alvo: dict, efeito: dict, seed: str, *, magica: bool = True) -> str
     from app.engine.combat import apply_resistance
 
     nome = str(alvo.get("nome") or "o alvo")
-    passou, conta = _salva(alvo, efeito, seed)
+    # Varinha dos Dardos de Tinta (Lote M2): nunca erra, sem salvaguarda.
+    passou, conta = (False, "os dardos nunca erram") if efeito.get("nuncaErra") else _salva(alvo, efeito, seed)
     partes = []
     if efeito.get("dano"):
         qtd, lados = (int(v) for v in efeito["dano"])
-        dano = sum(roll_die(roller(seed + "|dano"), lados) for _ in range(qtd))
+        dano = sum(roll_die(roller(seed + "|dano"), lados) for _ in range(qtd)) + int(efeito.get("danoMais") or 0)
         dano = apply_resistance(dano // 2 if passou else dano, str(efeito["tipoDano"]), alvo)
         alvo["vida"] = max(0, int(alvo.get("vida") or 0) - dano)
         partes.append(f"{dano} de dano {efeito['tipoDano']}")
@@ -112,7 +113,7 @@ def _no_alvo(alvo: dict, efeito: dict, seed: str, *, magica: bool = True) -> str
         cond.aplicar(alvo, efeito["condicao"], rodadas, cd=int(efeito.get("cd") or 13),
                      salvar=str(efeito.get("salvaguarda") or SALVAGUARDA_PADRAO), magica=magica)
         partes.append(f"{cond.nome(efeito['condicao'])} ({rodadas} rodadas)")
-    resultado = "resiste" if passou else "falha"
+    resultado = "resiste" if passou else ("acerta" if efeito.get("nuncaErra") else "falha")
     return f"  {nome}: {conta} — {resultado}" + (f": {', '.join(partes)}." if partes else ".")
 
 

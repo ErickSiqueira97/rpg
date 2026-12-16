@@ -382,6 +382,9 @@ def armor_class_breakdown(attributes: dict[str, int], sheet: dict | None = None,
         else:
             text += f" (melhor que {armor['nome'].removeprefix('um ').removeprefix('uma ')}, que daria {armor_ac})"
 
+    from app.engine.magias_srd import ca_magica, halo_ca
+
+    base, text = ca_magica(world, base, text, agi, armor)  # Casaca de Tinta (SRD 5.2.1, Etapa 4, Lote M2)
     parts = [text]
     if sheet.get("racaId") == "automato":
         base += 1
@@ -421,7 +424,7 @@ def armor_class_breakdown(attributes: dict[str, int], sheet: dict | None = None,
         temp = max(temp, 2 if grade in {"maior", "suprema"} else 1)
     if world.get("defesa"):
         temp += 2
-    temp = min(2, temp)
+    temp = min(2, temp + halo_ca(world))  # Halo de Guarda (Lote M2) entra no teto de +2 do bônus temporário
     if temp:
         parts.append(f"bônus temporário +{temp}")
     total = min(permanent_cap + 2, capped + temp)

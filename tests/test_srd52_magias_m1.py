@@ -68,7 +68,7 @@ def test_os_27_truques_do_srd_estao_no_jogo_e_nenhum_esta_fora():
     assert len(truques) == 27 and "fora" not in truques.values()
     origens = [t.get("origem_srd") for t in TECNICAS.values() if str(t.get("origem_srd") or "").startswith("spells:")]
     juntas = [o for t in TECNICAS.values() for o in t.get("juntaSrd") or []]
-    assert sorted(origens + juntas) == sorted(truques)  # cada truque uma vez só
+    assert sorted(o for o in origens + juntas if o in truques) == sorted(truques)  # cada truque uma vez só
 
 
 def test_tecnicas_novas_validas_com_os_nomes_aprovados():

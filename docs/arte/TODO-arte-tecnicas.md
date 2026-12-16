@@ -9,7 +9,7 @@ Padrão do ícone: ART-BIBLE §14 (gravura em tinta sobre alfa, sem fundo, WebP 
 
 - **Gravura própria (3):** Centelha, Raio de Gelo, Vida Falsa.
 - **Pergaminho do site (30):** cada uma usa a gravura do seu pergaminho, com um selo de cera diferente. Servem, mas o ideal é um ícone do efeito.
-- **Sem arte (75):** usam um glifo provisório próprio (traço SVG em `static/tecnicas.js`, `GLIFOS`), um por técnica. Não é arte final.
+- **Sem arte (106):** usam um glifo provisório próprio (traço SVG em `static/tecnicas.js`, `GLIFOS`), um por técnica. Não é arte final.
 
 ## Precisam de ícone gravado
 
@@ -90,6 +90,37 @@ Padrão do ícone: ART-BIBLE §14 (gravura em tinta sobre alfa, sem fundo, WebP 
 | Luzes e Sinais | `magia_luzes_sinais` | Qualquer Via | Magia (ouros) | `lanterna` | lanterna acesa |
 | Mãos de Ofício | `magia_maos_oficio` | Qualquer Via | Magia (ouros) | `maos_oficio` | chave inglesa e mão |
 | Sopro do Mato | `magia_sopro_mato` | Qualquer Via | Magia (ouros) | `folha` | folha com nervuras |
+| Onda de Aura | `aura_onda_choque` | Aura | Ataque (espadas) | `onda_choque` | ondas de choque saindo de um punho |
+| Bagas da Partilha | `culinaria_bagas_partilha` | Culinária de Batalha | Magia (ouros) | `bagas` | três bagas com uma folha |
+| Graxa de Oficina | `engenho_graxa` | Engenho | Ataque (espadas) | `graxa` | almotolia pingando graxa |
+| Bênção do Lume | `fe_bencao_lume` | Fé | Magia (ouros) | `lume` | chama de vela sobre duas mãos |
+| Selo no Golpe | `folego_selo_golpe` | Fôlego Interior | Magia (ouros) | `selo_golpe` | espada com um selo de fogo na lâmina |
+| Dardos de Tinta | `grimorio_dardos_tinta` | Grimório | Ataque (espadas) | `dardos` | três dardos voando juntos |
+| Mau-Olhado | `rancor_mau_olhado` | Rancor | Magia (ouros) | `olho_torto` | olho torto com sobrancelha franzida |
+| Raio de Náusea | `sangue_raio_nausea` | Sangue | Ataque (espadas) | `nausea` | raio em espiral verde |
+| Raízes Presas | `trans_raizes_presas` | Transmutação | Ataque (espadas) | `raizes` | raízes se fechando em volta de um pé |
+| Esfera Furta-Cor | `magia_esfera_furta_cor` | Grimório | Ataque (espadas) | `esfera` | esfera com faixas de cores |
+| Casaca de Tinta | `magia_casaca_tinta` | Grimório | Magia (ouros) | `casaca` | casaca de botões pintada |
+| Bicho Companheiro | `magia_bicho_companheiro` | Grimório | Magia (ouros) | `bicho` | bichinho de orelhas pontudas |
+| Sussurro Torto | `magia_sussurro_torto` | Rancor | Ataque (espadas) | `sussurro` | boca com ondas tortas |
+| Peso no Ombro | `magia_peso_ombro` | Rancor | Ataque (espadas) | `peso` | peso de ferro com alça |
+| Revide do Rancor | `magia_revide_rancor` | Rancor | Defesa (paus) | `revide` | seta que volta envolta em chama |
+| Palavra que Ergue | `magia_palavra_ergue` | Fé | Magia (ouros) | `ergue` | balão de fala com seta para cima |
+| Halo de Guarda | `magia_halo_guarda` | Fé | Magia (ouros) | `halo` | anel de luz sobre um escudo |
+| Trégua | `magia_tregua` | Fé | Magia (ouros) | `tregua` | bandeira branca num mastro |
+| Golpe Consagrado | `magia_golpe_consagrado` | Fé | Magia (ouros) | `consagrado` | espada erguida com raios de luz |
+| Coragem Acesa | `magia_coragem_acesa` | Aura | Magia (ouros) | `coragem` | coração com uma chama dentro |
+| Gás do Riso | `magia_gas_riso` | Engenho | Magia (ouros) | `riso` | rosto rindo com bolhas de gás |
+| Golpe de Espinho | `magia_golpe_espinho` | Transmutação | Magia (ouros) | `espinho` | ramo com espinhos enrolado |
+| Pó de Vaga-lume | `magia_po_vaga_lume` | Transmutação | Ataque (espadas) | `vaga_lume` | nuvem de pontos de luz |
+| Leque de Fogo | `magia_leque_fogo` | Fôlego Interior | Ataque (espadas) | `leque` | leque aberto de chamas |
+| Fôlego de Névoa | `magia_folego_nevoa` | Fôlego Interior | Magia (ouros) | `nevoa` | névoa em faixas saindo da boca |
+| Ler o Oculto | `magia_ler_oculto` | Qualquer Via | Magia (ouros) | `oculto` | lupa sobre um olho |
+| Véu de Tinta | `magia_veu_tinta` | Qualquer Via | Magia (ouros) | `veu` | véu de pano sobre um rosto |
+| Criado de Ninguém | `magia_criado_ninguem` | Qualquer Via | Magia (ouros) | `criado` | luva vazia carregando uma bandeja |
+| Despensa Limpa | `magia_despensa_limpa` | Qualquer Via | Magia (ouros) | `despensa` | jarra com uma gota limpa |
+| Pernas de Lebre | `magia_pernas_lebre` | Qualquer Via | Magia (ouros) | `lebre` | bota com asinha |
+| Conversa de Bicho | `magia_conversa_bicho` | Qualquer Via | Magia (ouros) | `conversa` | balão de fala com uma pata |
 
 ## Pergaminhos que ganhariam um ícone do efeito
 
