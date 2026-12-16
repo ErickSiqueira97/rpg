@@ -426,13 +426,14 @@
     if (b) disc.append(b);
     // Objetivo e marcos
     const marcos = $("#grupo-marcos");
-    marcos.replaceChildren(el("p", { className: "grupo-objetivo", textContent: d.objetivo || "" }),
-      el("ul", {}, d.marcos.map((m) => el("li", { className: m.feito ? "feito" : "", textContent: m.feito ? "✓ " + m.rotulo : "☐ " + (m.objetivo || m.rotulo) }))));
+    // Objetivo aqui, como na missão; os marcos ficam no painel do herói, aba Missão (static/grupo-ferramentas.js).
+    marcos.replaceChildren(el("p", { className: "grupo-objetivo", textContent: d.objetivo || "" }));
     // Inimigos em cada frente (só os que já entraram em cena).
     if (d.inimigosPorFrente && d.inimigosPorFrente.length) {
       marcos.append(el("ul", { className: "grupo-inimigos" }, d.inimigosPorFrente.map((i) =>
         el("li", { textContent: i.nome + (i.frente ? " · " + i.frente : "") + " · " + i.vida + "/" + i.vidaMax + " PV" }))));
     }
+    desenharCombateDaMesa(d);
     // Seus Ecos: os mortos que voltaram por sua causa (a Grande Contenção).
     const ecos = $("#grupo-ecos");
     // Só a partir da segunda noite: na primeira, quem volta ainda é surpresa.
@@ -840,11 +841,11 @@
   // (static/grupo-ferramentas.js), para a primeira tela não engordar.
   let ferramentasModulo = null;
   function ferramentas(d) {
-    ferramentasModulo = ferramentasModulo || import("/static/grupo-ferramentas.js?v=3").then((m) => {
-      m.ligar({ mesa: () => mesaAtual, acao });
+    ferramentasModulo = ferramentasModulo || import("/static/grupo-ferramentas.js?v=4").then((m) => {
+      m.ligar({ mesa: () => mesaAtual, acao, aoMudar: aplicar });
       return m;
     });
-    ferramentasModulo.then((m) => m.atualizar(d)).catch((erro) => console.warn("Ficha, mochila e mapa não abriram:", erro));
+    ferramentasModulo.then((m) => m.atualizar(d)).catch((erro) => console.warn("O painel do herói não abriu:", erro));
   }
 
   // Rolagens da rodada que este navegador ainda não viu (o id é "mesa|rodada|jogador").
@@ -879,6 +880,27 @@
         if (lerCenas && window.rpgVoz) window.rpgVoz.ler(texto);
       }
     });
+  }
+
+  // Combate no padrão da missão (Fase 0): inimigos da sua cena com PV e CA, mais a ordem da rodada. Na mesa em grupo
+  // cada herói age na ordem dos assentos e os inimigos respondem a cada um; é essa a ordem mostrada.
+  function desenharCombateDaMesa(d) {
+    const host = $("#grupo-combate");
+    if (d.estado !== "ativo" || !d.meuMundo || typeof window.rpgDesenharCombate !== "function") {
+      host.hidden = true;
+      return;
+    }
+    const ordem = el("section", { className: "cena-iniciativa" }, [
+      el("p", { className: "cena-iniciativa-titulo", textContent: "Ordem da rodada" }),
+      el("ol", { className: "cena-iniciativa-ordem" }, d.jogadores.filter((j) => j.estado === "aceito").map((j) => {
+        const li = el("li", { textContent: j.voce ? "Você" : j.nome || j.usuario });
+        li.dataset.heroi = j.voce ? "true" : "false";
+        return li;
+      })),
+      el("small", { textContent: "Cada herói age na ordem dos assentos; os inimigos respondem a cada um." }),
+    ]);
+    ordem.setAttribute("aria-label", "Ordem da rodada");
+    window.rpgDesenharCombate(host, d.meuMundo, undefined, ordem);
   }
 
   // ------------------------------------------------------------------ ações

@@ -29,11 +29,11 @@ def test_preparar_missao_nao_repete_o_heroi_e_tem_um_aviso_so():
 
 
 def test_treinar_e_arena_dizem_a_diferenca():
-    assert ">Treinar (com XP)</button>" in HTML
-    assert ">Arena (sem XP)</button>" in HTML
+    # Plano de 15/12: Treino e Arena só simulam a luta para balanceamento; nenhum dá XP.
+    assert ">Treinar</button>" in HTML and ">Arena</button>" in HTML and "(com XP)" not in HTML
     assert 'id="treino-diferenca"' in HTML and HTML.count('aria-describedby="treino-diferenca"') == 2
     # Reteste do staging e53992b · 02: a diferença virou a linha curta "Arena não dá XP" com o "?".
-    assert '<details class="regra-curta treino-regra">' in HTML and "Arena não dá XP" in HTML
+    assert '<details class="regra-curta treino-regra">' in HTML and "Nenhum dá XP" in HTML
 
 
 def test_campanha_no_computador_tem_seletor_e_uma_linha():

@@ -441,13 +441,13 @@
           </div>
         </div>
         <div class="treino-acoes">
-          <button type="button" id="treinar" class="botao-selo" aria-describedby="treino-diferenca">Treinar (com XP)</button>
-          <button type="button" id="arena" class="botao-contorno" aria-describedby="treino-diferenca">Arena (sem XP)</button>
+          <button type="button" id="treinar" class="botao-selo" aria-describedby="treino-diferenca">Treinar</button>
+          <button type="button" id="arena" class="botao-contorno" aria-describedby="treino-diferenca">Arena</button>
         </div>
         <!-- Ajuste2 · 02: a diferença numa linha curta; o texto inteiro abre no "?" e descreve os dois botões. -->
         <details class="regra-curta treino-regra">
-          <summary>Arena não dá XP <span class="regra-curta-icone" aria-hidden="true">?</span><span class="visually-hidden">: ver a diferença</span></summary>
-          <p id="treino-diferenca" class="muted treino-diferenca">A mesma luta nos dois. Treinar dá XP quando você vence, até o limite do dia; a Arena não dá XP e serve para testar a ficha.</p>
+          <summary>Nenhum dá XP <span class="regra-curta-icone" aria-hidden="true">?</span><span class="visually-hidden">: ver a diferença</span></summary>
+          <p id="treino-diferenca" class="muted treino-diferenca">Os dois só simulam a luta, sem você jogar, para testar a ficha: o Treino no nível e contra o oponente que você escolher, a Arena com fichas nos níveis 5, 11 e 17. Nenhum dá XP.</p>
         </details>
         <pre id="treino-log" aria-live="polite"></pre>
         </section>
@@ -803,7 +803,7 @@
     </form>
   </dialog>
 
-  <section id="jogo" class="gravura" hidden>
+  <section id="jogo" class="gravura tela-jogo" hidden>
     <header class="topo">
       <button type="button" id="inicio">Início</button>
       <h1 id="saga-titulo">Crônica</h1>
@@ -840,6 +840,7 @@
           <button type="button" class="jogo-folha-botao" id="jogo-abrir-mapa" aria-haspopup="dialog">Mapa <span class="jogo-folha-contador" data-contador-mapa></span></button>
           <button type="button" class="jogo-folha-botao" data-folha-aba="tab-missao" aria-controls="painel-missao">Missão</button>
           <button type="button" class="jogo-folha-botao" data-folha-aba="tab-inventario" aria-controls="painel-inventario">Mochila</button>
+          <button type="button" class="jogo-folha-botao" data-folha-aba="tab-tecnicas" aria-controls="painel-tecnicas">Técnicas</button>
           <button type="button" class="jogo-folha-botao" data-folha-aba="tab-diario" aria-controls="painel-diario">Diário</button>
         </nav>
         <div id="cena-combate" class="cena-combate" aria-live="polite" hidden></div>
@@ -913,6 +914,7 @@
         <div role="tablist" aria-label="Informações da mesa">
           <button type="button" role="tab" id="tab-missao" aria-controls="painel-missao" aria-selected="true">Missão</button>
           <button type="button" role="tab" id="tab-inventario" aria-controls="painel-inventario" aria-selected="false">Mochila</button>
+          <button type="button" role="tab" id="tab-tecnicas" aria-controls="painel-tecnicas" aria-selected="false">Técnicas</button>
           <button type="button" role="tab" id="tab-diario" aria-controls="painel-diario" aria-selected="false">Diário</button>
         </div>
         <div role="tabpanel" id="painel-missao" aria-labelledby="tab-missao">
@@ -941,6 +943,7 @@
         <div role="tabpanel" id="painel-inventario" aria-labelledby="tab-inventario" hidden>
           <section id="inventario-missao" class="inventario" aria-label="Inventário"></section>
         </div>
+        <div role="tabpanel" id="painel-tecnicas" aria-labelledby="tab-tecnicas" hidden></div>
         <div role="tabpanel" id="painel-diario" aria-labelledby="tab-diario" hidden>
           <h3 id="painel-pergunta-titulo" hidden>A pergunta desta história</h3>
           <p id="painel-pergunta" class="painel-pergunta" hidden></p>
@@ -967,13 +970,14 @@
       <button type="button" id="grupo-voz-alternar" class="voz-alternar" aria-pressed="false" aria-label="Voz do narrador: desligada" title="Voz do narrador"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9h4l5-4v14l-5-4H4Z"/><path class="voz-onda" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/><path class="voz-mudo" d="M16 9l5 6M21 9l-5 6"/></svg></button>
       <p class="ao-vivo" aria-hidden="true">ao vivo</p>
       <p id="grupo-meta"></p>
-      <div id="grupo-ferramentas" class="grupo-ferramentas" hidden><button type="button">Ficha</button><button type="button">Mochila</button><button type="button" id="grupo-abrir-mapa" hidden>Mapa</button><button type="button">Diário</button></div>
+      <button type="button" id="grupo-ficha" aria-haspopup="dialog" hidden>Ficha</button>
     </header>
     <div class="mesa">
       <div class="coluna-log">
         <div id="grupo-discord-mesa" class="grupo-discord-mesa"></div>
         <section id="grupo-marcos" class="grupo-marcos" aria-label="Objetivo e marcos"></section>
         <section id="grupo-ecos" class="grupo-ecos" aria-label="Seus Ecos" hidden></section>
+        <div id="grupo-combate" class="cena-combate" aria-live="polite" hidden></div>
         <h2 class="visually-hidden">Crônica da campanha</h2>
         <div class="log-moldura"><div id="grupo-log" tabindex="-1" aria-live="polite" aria-relevant="additions"></div></div>
         <div id="grupo-preparo" class="grupo-preparo" hidden>
@@ -1078,7 +1082,7 @@
       <button type="button" id="duelo-voz-alternar" class="voz-alternar" aria-pressed="false" aria-label="Voz do narrador: desligada" title="Voz do narrador"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9h4l5-4v14l-5-4H4Z"/><path class="voz-onda" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/><path class="voz-mudo" d="M16 9l5 6M21 9l-5 6"/></svg></button>
       <p class="ao-vivo" aria-hidden="true">ao vivo</p>
       <p id="duelo-meta"></p>
-      <div id="duelo-ferramentas" class="grupo-ferramentas"><button type="button">Ficha</button><button type="button">Mochila</button></div>
+      <button type="button" id="duelo-ficha" aria-haspopup="dialog">Ficha</button>
     </header>
     <div class="mesa">
       <div class="coluna-log">

@@ -133,12 +133,13 @@ def test_duelo_tambem_le_a_narracao():
 
 
 def test_duelo_tem_ficha_e_mochila_do_seu_heroi():
-    """Relato da Sasa (13/12): no ranqueado não dava para ver o equipamento nem as habilidades."""
+    """Relato da Sasa (13/12): no ranqueado não dava para ver o equipamento nem as habilidades.
+    Fase 0 (15/12): Ficha no topo; Mochila e Técnicas no mesmo painel da missão (static/tela-jogo.js)."""
     html = (STATIC / "index.html").read_text(encoding="utf-8")
     topo = html.split('<section id="duelo"')[1].split("</header>")[0]
-    assert '>Ficha</button>' in topo and '>Mochila</button>' in topo
+    assert '>Ficha</button>' in topo
     duelos = "".join((STATIC / n).read_text(encoding="utf-8") for n in ("duelo-tela.js", "duelos.js", "perfis.js"))
-    assert "m.cliqueNoDuelo(e, dueloAtual)" in duelos
+    assert "m.fichaDoDuelo(" in duelos and "m.painelDoDuelo(d, escreverJogada" in duelos
     modulo = (STATIC / "grupo-ferramentas.js").read_text(encoding="utf-8")
-    assert "export async function cliqueNoDuelo(" in modulo
-    assert "export async function abrirFichaDe(" in modulo and "export async function abrirMochilaDe(" in modulo
+    assert "export async function painelDoDuelo(" in modulo and "export async function fichaDoDuelo(" in modulo
+    assert '"/api/duelos/" + duelo.id + "/usar"' in modulo and "export async function abrirFichaDe(" in modulo

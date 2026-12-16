@@ -377,7 +377,7 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
     dice, used, modo = _roll_d20_for(sheet, rng, advantage, disadvantage)
     insp_line = None
     if _wants_inspiration(action, intent):
-        used, insp_line = _spend_inspiration(sheet, seed, used, advantage, disadvantage)
+        used, insp_line = _spend_inspiration(sheet, seed, used, lambda d: not chefe.sucesso(d + flat, dc, d, intent))
     total = used + flat
     # 20 e 1 naturais não decidem testes nem salvaguardas; a exceção é convencer o chefe (app/engine/chefe.py).
     success = chefe.sucesso(total, dc, used, intent)
@@ -403,7 +403,7 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
         "dados": dice, "modo": modo, "usado": used, "mod": flat, "prof": proficiency_bonus(sheet) if proficient else 0,
         "total": total, "cd": dc, "resultado": "sucesso" if success else "falha", "margem": total - dc,
         "tipo": "teste", "rotulo": label, "pericia": intent.get("pericia") or "",
-        "atributo": ability, "modAtributo": modifier(character.attributes.get(ability, 10)),
+        "atributo": ability, "modAtributo": modifier(character.attributes.get(ability, 10)), "notas": list(notes),
         # Olhar geral da cena: não conta como progresso da missão (app/story_progresso.progresso_do_turno).
         **({"olharGeral": True} if geral else {}),
     }

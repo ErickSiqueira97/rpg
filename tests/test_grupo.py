@@ -181,16 +181,18 @@ async def test_mesa_manda_o_mundo_do_seu_heroi_com_mapa(mesa):
 
 
 def test_ficha_mochila_mapa_e_ideias_na_mesa():
+    """Fase 0 (15/12): a mesa usa a mesma tela de jogo da missão (static/tela-jogo.js)."""
     raiz = Path(__file__).resolve().parent.parent / "static"
     html = (raiz / "index.html").read_text(encoding="utf-8")
     topo = html.split('<section id="grupo-mesa"')[1].split("</header>")[0]
-    caixa = topo.split('id="grupo-ferramentas"')[1].split("</div>")[0]
-    assert [b.split("<")[0].split(">")[-1] for b in caixa.split("<button")[1:]] == ["Ficha", "Mochila", "Mapa", "Diário"]
-    assert "[abrirFicha, abrirMochila, abrirMapa, abrirDiario]" in (raiz / "grupo-ferramentas.js").read_text(encoding="utf-8")
-    assert 'id="grupo-atalhos" class="atalhos"' in html
+    assert '<button type="button" id="grupo-ficha" aria-haspopup="dialog" hidden>Ficha</button>' in topo
+    assert 'id="grupo-atalhos" class="atalhos"' in html and 'id="grupo-combate" class="cena-combate"' in html
     assert 'import("/static/grupo-ferramentas.js?v=' in (raiz / "grupo.js").read_text(encoding="utf-8")
     js = (raiz / "grupo-ferramentas.js").read_text(encoding="utf-8")
-    assert "window.rpgFichaAventura(ficha" in js and "rpgInventario.renderizar(corpo" in js and "rpgMapa.abrir(" in js
-    assert 'id: "grupo-mochila"' in js and 'id: "grupo-diario"' in js and "pistasDoDiario(mundo, true)" in js
-    assert 'escrever("Uso " + nome + ".")' in js and "abrirMochilaDe(meuHeroi(mesa()), escreverAcao)" in js
+    assert 'import { atualizarPainel, montarPainel } from "/static/tela-jogo.js' in js
+    assert 'montarPainel(tela, { prefixo: "grupo"' in js and "usarNaMesa(nome)" in js
+    assert '"/api/grupos/" + atual.id + "/usar"' in js and "window.rpgFichaAventura(" in js
+    painel = (raiz / "tela-jogo.js").read_text(encoding="utf-8")
+    for aba in ('["missao", rotuloMissao]', '["mochila", "Mochila"]', '["tecnicas", "Técnicas"]', '["diario", "Diário"]'):
+        assert aba in painel
     assert "window.rpgFichaAventura = (ficha, mundo) =>" in (raiz / "app.js").read_text(encoding="utf-8")

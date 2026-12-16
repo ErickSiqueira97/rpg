@@ -317,5 +317,26 @@ def test_mundo_publico_tem_recursos_do_turno():
 def test_inspiracao_rerrola_tecnica_de_ataque_pedida_no_mesmo_texto():
     heroi = _grimorista(["grimorio_raio_gelo"])
     heroi.sheet["inspiracao"] = True
-    res = _turno(heroi, _mundo(), "lanço Raio de Gelo no lobo e uso minha inspiração", TECNICA)
+    # SRD 5.2: a Inspiração rerrola depois de ver o dado e o novo vale. Contra CA alta o 8 erraria: gasta.
+    mundo = _mundo()
+    mundo["inimigos"][0]["ca"] = 40
+    res = _turno(heroi, mundo, "lanço Raio de Gelo no lobo e uso minha inspiração", TECNICA)
     assert _texto(res).startswith("✨ Inspiração Heroica gasta: novo d20")
+    assert "vale o novo" in _texto(res) and res["sheet"]["inspiracao"] is False
+
+
+def test_inspiracao_fica_guardada_se_o_dado_ja_bastou():
+    heroi = _grimorista(["grimorio_raio_gelo"])
+    heroi.sheet["inspiracao"] = True
+    res = _turno(heroi, _mundo(), "lanço Raio de Gelo no lobo e uso minha inspiração", TECNICA)
+    assert _texto(res).startswith("✨ Inspiração Heroica guardada: o d20 (8) já bastou.")
+    assert res["sheet"]["inspiracao"] is True
+
+
+def test_classificador_nao_gasta_inspiracao_sozinho():
+    heroi = _grimorista(["grimorio_raio_gelo"])
+    heroi.sheet["inspiracao"] = True
+    mundo = _mundo()
+    mundo["inimigos"][0]["ca"] = 40
+    res = _turno(heroi, mundo, "lanço Raio de Gelo no lobo", {**TECNICA, "usar_inspiracao": True})
+    assert "Inspiração" not in _texto(res) and res["sheet"]["inspiracao"] is True

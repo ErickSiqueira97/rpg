@@ -7,6 +7,8 @@ que o próprio motor montou. A mesa só anima.
 
 from __future__ import annotations
 
+import re
+
 from app.engine.math import ATTRIBUTES
 
 # Origem (sufixo da semente) → rótulo e quem rola. Os títulos dizem de quem é o dado:
@@ -256,7 +258,28 @@ def resumo_mecanico(rolagem: dict | None) -> dict | None:
     if rolagem.get("prof"):
         partes.append({"rotulo": "Proficiência", "valor": int(rolagem["prof"])})
         restante -= int(rolagem["prof"])
+    # "Outros bônus" por origem (plano de 15/12): as notas do motor que trazem número ("aura +2", "exaustão −4").
+    for rotulo, valor in _notas_com_numero(rolagem.get("notas")):
+        partes.append({"rotulo": rotulo, "valor": valor})
+        restante -= valor
+    tem_teto = any(str(n).startswith("teto ") for n in (rolagem.get("notas") or []))
     if restante or not partes:
-        partes.append({"rotulo": "Outros bônus" if partes else "Modificador", "valor": restante})
+        rotulo = "Teto do nível" if tem_teto and restante < 0 else ("Outros bônus" if partes else "Modificador")
+        partes.append({"rotulo": rotulo, "valor": restante})
     resumo["modificadores"] = partes
     return resumo
+
+
+_NOTA_COM_NUMERO = re.compile(r"^(?P<rotulo>[^:]+?) (?P<sinal>[+−-])(?P<valor>\d+)$")
+
+
+def _notas_com_numero(notas: object) -> list[tuple[str, int]]:
+    """Notas com valor somado ao teste. O teto ("teto +7") é limite, não bônus, e fica de fora."""
+    saida = []
+    for nota in notas if isinstance(notas, list) else []:
+        achou = _NOTA_COM_NUMERO.match(str(nota).strip())
+        if not achou or achou["rotulo"].lower() == "teto":
+            continue
+        valor = int(achou["valor"]) * (1 if achou["sinal"] == "+" else -1)
+        saida.append((achou["rotulo"][:1].upper() + achou["rotulo"][1:], valor))
+    return saida

@@ -39,6 +39,7 @@ from app.engine.world import (
 )
 from app.engine.npcs import mundo_publico
 from app.engine.resolve import DIFICULDADES, restaurar_vida
+from app.engine.acao_comum import _in_combat
 from app.inventory import descartar, usar
 from app.wallet import WalletError, chave_unica
 
@@ -479,6 +480,9 @@ def _rota_alterar_equipamento(app, c) -> None:
             return _erro(404, "nao_encontrado", "Saga não encontrada.")
         if mission_terminal(memory["mundo"]):
             return _erro(400, "missao", "A missão já está encerrada.")
+        if _in_combat(memory["mundo"]):
+            # Preparar antes, usar durante (decisão do Erick, plano de 15/12): no combate, só o que já está equipado.
+            return _erro(409, "equipamento_em_combate", "No meio do combate não dá para trocar o equipamento. Use o que já está equipado e os consumíveis; troque quando a luta acabar.")
         body = await _body(request)
         action = str(body.get("acao") or "").strip().lower()
         dono = store.get_character(user.id, memory["personagemId"])

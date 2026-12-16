@@ -7,6 +7,7 @@ Saíram do ``app/engine/resolve.py`` na Fase 3 do plano de melhoria. O ``resolve
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 import unicodedata
 from app.engine.math import (
     modifier,
@@ -48,20 +49,25 @@ def _sync_pe(world: dict, sheet: dict, value: int) -> int:
 
 
 def _wants_inspiration(action: str, intent: dict) -> bool:
-    if intent.get("usar_inspiracao"):
-        return True
+    """Só o jogador gasta a Inspiração, pedindo no texto (plano de 15/12: o classificador não decide por ele).
+    `intent` fica na assinatura porque os chamadores passam; a marca `usar_inspiracao` não gasta mais nada."""
+    del intent
     text = _fold(action)
     return re.search(r"\b(gast\w*|us\w*)\s+(a\s+|minha\s+)?inspiracao\b", text) is not None
 
 
-def _spend_inspiration(sheet: dict, seed: str, current_used: int, advantage: bool, disadvantage: bool) -> tuple[int, str | None]:
+def _spend_inspiration(sheet: dict, seed: str, current_used: int, falhou: Callable[[int], bool]) -> tuple[int, str | None]:
+    """Inspiração Heroica (SRD 5.2): rerrola o dado depois de vê-lo e o novo valor vale, mesmo se for pior.
+
+    Pedida no mesmo texto da ação, ela só é gasta se o d20 que saiu falharia; se o dado já bastou, fica guardada.
+    """
     if not sheet.get("inspiracao"):
         return current_used, None
+    if not falhou(current_used):
+        return current_used, f"✨ Inspiração Heroica guardada: o d20 ({current_used}) já bastou."
     sheet["inspiracao"] = False
-    rng = roller(seed + "|inspiracao")
-    reroll = roll_die(rng, 20)
-    chosen = max(current_used, reroll) if not disadvantage else reroll
-    return chosen, f"✨ Inspiração Heroica gasta: novo d20 = {reroll}"
+    reroll = roll_die(roller(seed + "|inspiracao"), 20)
+    return reroll, f"✨ Inspiração Heroica gasta: novo d20 = {reroll} (antes {current_used}; vale o novo)"
 
 
 def _roll_dominion(character, world: dict, sheet: dict, seed: str, grade: str, mode: str, *, stacked: bool = False) -> tuple[bool, list[str], dict]:

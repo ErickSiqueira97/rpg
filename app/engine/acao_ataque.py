@@ -316,7 +316,8 @@ def _um_golpe(character, world: dict, sheet: dict, intent: dict, a, swing: int, 
     dice, used, modo = _roll_d20_for(sheet, g.rng, a.advantage or vs_adv or vexed, a.disadvantage or vs_dis)
     insp_line = None
     if swing == 0 and _wants_inspiration(action, intent):
-        used, insp_line = _spend_inspiration(sheet, seed, used, a.advantage, a.disadvantage)
+        used, insp_line = _spend_inspiration(
+            sheet, seed, used, lambda d: not (d >= a.crit_min or (d != 1 and d + a.flat >= g.target_ac)))
     g.used, g.total = used, used + a.flat
     g.crit = used >= a.crit_min
     g.fumble = used == 1
@@ -340,6 +341,7 @@ def _um_golpe(character, world: dict, sheet: dict, intent: dict, a, swing: int, 
         "resultado": "sucesso" if g.hit else "falha", "margem": g.total - g.target_ac, "dano": g.damage, "critico": g.crit,
         "tipo": "ataque", "rotulo": "Ataque", "atributo": a.ability,
         "modAtributo": modifier(character.attributes.get(a.ability, 10)), "prof": proficiency_bonus(sheet),
+        "notas": list(a.notes),
     }
 
 
