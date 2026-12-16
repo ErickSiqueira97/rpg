@@ -151,7 +151,7 @@ na CA, igual à de têmpera dupla, e o Cinturão da tempestade em Força 19. O l
 
 ## Equipamento
 
-**Etapa 2, Parte A (armas), PR #PR_A.** As 23 armas do SRD que faltavam e as 2 armas de fogo entram com os números
+**Etapa 2, Parte A (armas), PR #268.** As 23 armas do SRD que faltavam e as 2 armas de fogo entram com os números
 do SRD (`app/engine/itens_srd_armas.py`), à venda na Loja do Porto pelo custo em ouro. As 12 armas, as 12 armaduras
 e o escudo que já existiam ganham só o `origem_srd`. Das propriedades de arma, Alcance vira regra de zona (na zona
 perto, a arma de haste golpeia mesmo com arco equipado) e Recarga vira texto; Distância já era a regra das zonas. A

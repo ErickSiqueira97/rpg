@@ -307,7 +307,7 @@ característica de classe só entram com o ok do Erick, lote por lote. O que fic
   - [x] Parte 4: Lendário (23 registros e as variantes; caem no achado de rank A e S) — PR #261.
   - [x] Livro dos Achados: os épicos e lendários à vista no painel do herói, em cinza até cair, com as chances — PR #262.
 - [ ] Etapa 2: equipamento, venenos e propriedades de arma.
-  - [x] Parte A: as 23 armas que faltavam, pistola e mosquete, Alcance e Recarga — PR #PR_A.
+  - [x] Parte A: as 23 armas que faltavam, pistola e mosquete, Alcance e Recarga — PR #268.
   - [ ] Parte B: itens de arremesso e venenos.
   - [ ] Parte C: ferramentas, instrumentos, jogos, focos e equipamento de aventura.
 - [ ] Etapa 3: bestiário (262 entram, 67 adaptados).
