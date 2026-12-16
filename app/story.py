@@ -500,6 +500,7 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
     # O teste precisa ser com ele: em combate, ou o jogador se dirigiu a ele neste turno.
     citado = bool(enemy and any(w and w in folded for w in (_fold_text(str(enemy.get("nome") or "")).split()[:1])))
     sem_luta = _venceu_sem_luta(progresso, enemy) and (engaged or peaceful or citado)
+    narrativos: list[str] = []
     if isinstance(markers, dict):
         if markers.get("caixaAberta"):
             accepted["caixaAberta"] = True
@@ -520,6 +521,7 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
                 if not avancou:
                     continue  # ação trivial, sem teste nem combate vencido, não completa marco
                 accepted[key] = True
+                narrativos.append(key)
             elif kind == "inimigo" and sem_luta and engaged:
                 # Vencido sem zerar PV, em combate: rendição com teste vencido.
                 accepted[key] = True
@@ -528,6 +530,13 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
                 # Superado sem luta, com teste vencido: convencido, enganado, contornado (5e).
                 accepted[key] = True
                 updates["inimigoSuperado"] = True
+        # Uma ação cumpre só o marco do lugar ou do alvo dela (abrir o baú no cais não fecha o Arquivo e o Poço).
+        from app.desfecho import marco_da_acao
+
+        escolhido = marco_da_acao(world, player_text, narrativos)
+        for key in narrativos:
+            if key != escolhido:
+                accepted.pop(key, None)
         projected = {**progress, **accepted}
         for item in mission_markers(world):
             if item.get("tipo") == "final" and markers.get(item["id"]) and not progress.get(item["id"]):
@@ -577,12 +586,15 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
             # O desfecho só completa o marco narrativo com progresso real neste turno; a escolha
             # final (uma decisão) vem do próprio encerramento quando o resto já está cumprido.
             if avancou:
-                for item in mission_markers(world):
-                    if not progress.get(item["id"]) and item.get("tipo") == "narrativo":
-                        from app.engine.npcs import marco_bloqueado
+                # Encerramento da IA com progresso real: no máximo o marco do lugar ou do alvo desta ação.
+                from app.desfecho import marco_da_acao
+                from app.engine.npcs import marco_bloqueado
 
-                        if not marco_bloqueado(world, item["id"]):
-                            accepted[item["id"]] = True
+                abertos = [item["id"] for item in mission_markers(world) if not progress.get(item["id"])
+                           and item.get("tipo") == "narrativo" and not marco_bloqueado(world, item["id"])]
+                escolhido = marco_da_acao(world, player_text, abertos)
+                if escolhido:
+                    accepted[escolhido] = True
                 progress.update(accepted)
             if pronto_para_decidir(world, progress):
                 for item in mission_markers(world):

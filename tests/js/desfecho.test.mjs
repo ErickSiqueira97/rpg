@@ -67,3 +67,9 @@ test("fim liberado: o aviso diz que a história já pode terminar", () => {
   assert.equal(desfecho.ideias(mundo).length, 3);
   assert.ok(desfecho.aviso(NO_DESFECHO).startsWith(desfecho.AVISO));
 });
+
+test("travada sem marco impossível: o aviso é a dica do marco que falta (rede mínima, 15/12)", () => {
+  const mundo = { decisaoFinal: { ativa: false, falta: [], dica: "Falta: chegar à Boca do Poço, em Salinas do Relento." } };
+  assert.equal(desfecho.aviso(mundo), "Falta: chegar à Boca do Poço, em Salinas do Relento.");
+  assert.deepEqual(desfecho.ideias(mundo), []);
+});

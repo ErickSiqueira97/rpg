@@ -2,8 +2,8 @@
 // mundo.decisaoFinal = { ativa: true, decisao, como, opcoes: [{ rotulo, texto }], podeEncerrar, falta }.
 // A tela mostra as saídas como chips (um toque envia), um aviso fixo acima do campo e, depois de 3
 // turnos sem decisão, o botão "Encerrar a missão agora" (com confirmação). O campo livre continua valendo.
-// Fim liberado (liberado: true): um passo do meio travou e a história o contornou; o aviso diz que já dá para
-// terminar, e os chips aparecem do mesmo jeito.
+// Fim liberado (liberado: true): um passo do meio ficou impossível (NPC morto, objeto destruído) e a história o
+// contornou; o aviso diz que já dá para terminar. Travada sem marco impossível: o aviso é a dica do marco que falta.
 (function (raiz) {
   const AVISO = "Falta uma decisão para encerrar a missão.";
   const AVISO_LIBERADO = "A história já pode terminar: falta só a decisão final.";
@@ -27,7 +27,8 @@
   // Aviso fixo acima do campo: o que falta e como decidir ("" quando não há desfecho).
   function aviso(mundo) {
     const d = estado(mundo);
-    if (!d) return "";
+    // Missão travada e nenhum marco impossível: a dica concreta do marco que falta (o que fazer e onde).
+    if (!d) return (mundo && mundo.decisaoFinal && mundo.decisaoFinal.dica) || "";
     return (d.liberado ? AVISO_LIBERADO : AVISO) + (d.como ? " " + d.como.charAt(0).toUpperCase() + d.como.slice(1) + "." : "");
   }
 

@@ -458,10 +458,28 @@ def _ler_intencao(c, intent: dict) -> dict | None:
     intent = _sanity_intent(intent, c.folded, c.sheet)
     # Marco narrativo sem beco: a ação cita um marco pendente e caiu "sem teste" (app/desfecho.py).
     c.intent = teste_do_marco(world, c.action, intent)
+    confirmar = _confirmar_ataque(c)
+    if confirmar is not None:
+        return confirmar
     if (world.get("contrato") or {}).get("travado") and (world.get("contrato") or {}).get("fuga") is False:
         if c.intent.get("intencao") == "fugir" or re.search(r"\b(fujo|fugir|escapar da luta)\b", c.folded):
             return {"linhas": [*c.form_lines, "Fuga bloqueada pelo contrato da cena."], "rolagem": None, "mundo": world, "sheet": c.sheet}
     return None
+
+
+def _confirmar_ataque(c) -> dict | None:
+    """Ataque fora da luta contra um NPC que não é inimigo: "Isso é um ataque?", sem rolar nem gastar turno."""
+    from app.engine import intencao
+
+    pergunta = intencao.pedir_confirmacao(c.world, c.intent, c.folded)
+    if pergunta is None:
+        return None
+    linhas, botoes = pergunta
+    c.world["opcoesRepeticao"] = botoes
+    res = _fim_livre(c, [*c.form_lines, *linhas], sem_rodada=True)
+    res["repetida"] = True  # resposta curta do motor, sem IA e sem gastar turno do dia
+    res["confirmar"] = True
+    return res
 
 
 def _fim_livre(c, linhas: list[str], sem_rodada: bool = False) -> dict:

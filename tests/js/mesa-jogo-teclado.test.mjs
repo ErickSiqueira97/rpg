@@ -186,7 +186,7 @@ test("faixa do passo: rótulo, conta e valor final; inimigo com o mesmo placar; 
   assert.deepEqual(faixas, [
     ["Passo 1 de 7", "Sua iniciativa", "d20 + 3 (Agilidade)"],
     ["Passo 2 de 7", "Iniciativa de Goblin", "d20 + 0"],
-    ["Passo 4 de 7", "Seu ataque", "d20 + 5"],
+    ["Passo 4 de 7", "Seu ataque", "d20 + 5 contra CA 15"],
     ["Passo 5 de 7", "Seu dano", "1d8"],
     ["Passo 6 de 7", "Ataque de Goblin", "d20 + 3"],
     ["Passo 7 de 7", "Ataque de Lobo", "d20 + 2"],

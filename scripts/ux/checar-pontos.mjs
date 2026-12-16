@@ -1,6 +1,7 @@
-// Pontos de interesse e rumo: conferência num Chrome de verdade em 360×740, 390×844 e 1440×900.
+// Pontos de interesse e rumo: conferência num Chrome de verdade em 360×640, 412×892 e 1440×900.
 // Com a missão do Sal parada há 3 turnos: chip "Pedir um rumo" (um toque escreve a dica no log, sem IA, e o
-// chip some), Diário com "Pistas achadas" (3 + "Ver todas") e "Em aberto", sem rolagem horizontal.
+// chip some), Diário com "Pistas achadas" (3 + "Ver todas") e os objetivos da história, sem rolagem horizontal, e
+// "Ataco Brígida" (NPC que não é inimiga) pergunta "Isso é um ataque?" com os dois botões, sem rolar.
 // Não roda no pytest. Cada tela usa uma semente nova (o rumo gasta o intervalo).
 //   DATABASE_PATH=/tmp/rpg-ux/rpg.sqlite RPG_LLM_FAKE=1 PORT=8765 python -m app.main
 //   node scripts/ux/checar-pontos.mjs [pasta-de-capturas]
@@ -16,7 +17,7 @@ const semear = (nome) => JSON.parse(execFileSync("python3", [path.join(repo, "sc
 const b = await chromium.launch({ executablePath: process.env.CHROME || "/usr/bin/google-chrome", args: ["--no-sandbox"] });
 let falhas = 0;
 const ok = (c, m) => { if (!c) falhas++; console.log((c ? "OK   " : "FALHA") + " " + m); };
-const telas = [["360x740", 360, 740], ["390x844", 390, 844], ["desktop", 1440, 900]];
+const telas = [["360x640", 360, 640], ["412x892", 412, 892], ["desktop", 1440, 900]];
 for (const [nome, width, height] of telas) {
   const seed = semear("uxp" + String(Date.now()).slice(-7));
   const ctx = await b.newContext({ viewport: { width, height } });
@@ -49,12 +50,32 @@ for (const [nome, width, height] of telas) {
     overflow: document.documentElement.scrollWidth > innerWidth + 1,
   }));
   ok(diario.pistas === 3 && diario.todas.startsWith("Ver todas"), `${nome}: 3 pistas + "${diario.todas}"`);
-  ok(diario.titulo === "Em aberto: 1 ponto" && diario.abertos.length === 1, `${nome}: "${diario.titulo}" ${JSON.stringify(diario.abertos)}`);
-  ok(!diario.abertos.join(" ").includes("lacre"), `${nome}: "Em aberto" só com rótulos`);
+  ok(/^Objetivos da história: \d+ de \d+$/.test(diario.titulo) && diario.abertos.length >= 2,
+    `${nome}: "${diario.titulo}" ${JSON.stringify(diario.abertos)}`);
+  ok(!diario.abertos.join(" ").includes("lacre"), `${nome}: objetivos sem entregar pista`);
   ok(!diario.overflow, `${nome}: sem rolagem horizontal`);
   await p.screenshot({ path: `${out}/pontos-diario-${nome}.png` });
-  await p.click("#painel-pistas-todas"); await p.waitForTimeout(300);
+  await p.$eval("#painel-pistas-todas", (el) => el.click()); await p.waitForTimeout(300);
   ok(await p.locator("#painel-pistas li").count() === 4, `${nome}: "Ver todas" mostra as 4 pistas`);
+  // "Isso é um ataque?": nada rolado, dois botões na faixa de sugestões.
+  if (folha && await folha.isVisible()) await p.keyboard.press("Escape");
+  await p.waitForTimeout(300);
+  await p.fill("#texto", "Ataco Brígida Sobrado.");
+  await p.click("#acao button[type=submit]");
+  await p.waitForFunction(() => document.querySelector("#log").textContent.includes("Isso é um ataque"), null, { timeout: 15000 }).catch(() => {});
+  const confirma = await p.evaluate(() => ({
+    log: document.querySelector("#log").textContent.includes("Isso é um ataque contra Brígida Sobrado"),
+    botoes: [...document.querySelectorAll("#atalhos .atalho")].map((el) => el.textContent),
+    dados: document.querySelectorAll("#log .rolagem, #log .mesa-resultado").length,
+  }));
+  ok(confirma.log, `${nome}: "Isso é um ataque contra Brígida Sobrado?" no log`);
+  ok(confirma.botoes.some((t) => t.includes("Sim, atacar Brígida")) && confirma.botoes.some((t) => t.includes("Não, só falar")),
+    `${nome}: botões de confirmação ${JSON.stringify(confirma.botoes)}`);
+  await p.waitForTimeout(2500);
+  for (const fechar of ["#tutorial-dica-pular", "#dicas-primeiro-turno-ok"]) {
+    const botao = await p.$(fechar); if (botao && await botao.isVisible()) await botao.click();
+  }
+  await p.screenshot({ path: `${out}/confirmar-ataque-${nome}.png` });
   ok(!erros.length, `${nome}: sem erro de página ${erros.join(" | ")}`);
   await ctx.close();
 }
