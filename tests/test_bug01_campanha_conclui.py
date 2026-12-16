@@ -142,7 +142,7 @@ async def test_bug01_mesa_ve_o_que_falta_em_vez_de_repetir_a_entrega(mesa2, monk
     assert d["meuMundo"]["progressoConclusao"]["diarioEncontrado"] is False
     d = await _rodada(client, p, gid, ACOES[0][0], "Vigio a entrada da cabine")
     sistema = [m["texto"] for m in d["mensagens"] if m["papel"] == "sistema"]
-    assert any(t.startswith("Rizzo: ↺") and "Mude algo" in t for t in sistema)
+    assert any(t.startswith("Rizzo: ↺") and "Mude algo" in t for t in sistema), sistema
     d = await _rodada(client, p, gid, ACOES[3][0], "Concordo: a carga vai para a guarda de Véspera")
     sistema = [m["texto"] for m in d["mensagens"] if m["papel"] == "sistema"]
     assert d["estado"] == "ativo" and any("Falta:" in t and "Diário de bordo" in t for t in sistema), sistema[-3:]

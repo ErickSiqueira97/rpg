@@ -21,3 +21,20 @@ test("Usar escreve a técnica pelo nome, com alvo só quando ela ataca", () => {
   assert.equal(textoDaTecnica({ nome: "Toque Curativo", modo: "cura" }, "Lobo"), "Uso Toque Curativo.");
   assert.equal(textoDaTecnica({ nome: "Raio de Gelo", modo: "ataque" }, ""), "Uso Raio de Gelo.");
 });
+
+test("bug 4: a sincronização da mesa não redesenha a mochila igual (o detalhe aberto continua aberto)", async () => {
+  const { criarDocumento } = await import("./dom-minimo.mjs");
+  const document = criarDocumento();
+  globalThis.document = document;
+  let desenhos = 0;
+  globalThis.window = { document, rpgInventario: { renderizar: () => { desenhos += 1; } } };
+  const { atualizarPainel } = await import(new URL("../../static/tela-jogo.js", import.meta.url));
+  const corpo = document.createElement("div");
+  const tela = { querySelector: (sel) => (sel === "#grupo-painel-mochila" ? corpo : null) };
+  const dados = (inventario) => ({ prefixo: "grupo", vitais: {}, inventario, mochila: { titulo: "Mochila", usar: () => {} } });
+  atualizarPainel(tela, dados(["Poção de Cura"]));
+  atualizarPainel(tela, dados(["Poção de Cura"]));
+  assert.equal(desenhos, 1);
+  atualizarPainel(tela, dados([]));
+  assert.equal(desenhos, 2);
+});

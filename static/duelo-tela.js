@@ -318,6 +318,8 @@
         : { rotulo: "Usar técnica", nota: "sem PE agora", texto: "", indisponivel: true });
     }
     ideias.push({ rotulo: "Esconder-me", nota: "teste de Furtividade", texto: "Tento me esconder de " + alvo + "." });
+    // Bug 21 (15/12): depois de um teste que falhou, a Inspiração rerrola sem passar a vez.
+    if (eu.podeRerrolar) ideias.unshift({ rotulo: "Rerrolar com Inspiração", nota: "novo d20, vale mesmo se pior · gasta a Inspiração Heroica", texto: "Uso minha inspiração." });
     ideias.forEach((ideia) => {
       const botao = el("button", { type: "button", className: "atalho" });
       botao.append(el("span", { textContent: ideia.rotulo }), el("small", { textContent: ideia.nota }));

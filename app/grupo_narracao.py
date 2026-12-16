@@ -120,6 +120,7 @@ class NarracaoDaMesa:
                                                abertura=False, now=now)
                     resolvidos_rodada.append(resolvido)
                     avisos.extend(_avisos_do_motor(ficha.name, resolvido))
+                    _guardar_inspiracao(self.store, ficha, resolvido)
                     _devolver(mundo, uid, resolvido["mundo"], frente)
                     onde = f" (na frente: {nomes_frente.get(frente, frente)})" if ato.frentes else ""
                     travados.append((ficha.name + onde, acao["texto"], format_locked(resolvido)))
@@ -440,6 +441,25 @@ def _achado_epico_grupo(sheet: dict, semente: str, rank: str, ultimo: bool) -> t
     from app import achado_epico
 
     return achado_epico.sortear(sheet, semente, achado_epico.chance("grupo", rank, ultimo=ultimo), rank=rank)
+
+
+CHAVES_DA_INSPIRACAO = ("inspiracao", "inspiracaoGanha", "inspiracaoOrigem")
+
+
+def _inspiracao_mudou(ficha, resolvido: dict) -> bool:
+    """Bug 21 (15/12): a Inspiração gasta ou ganha na rodada do grupo vai para a ficha. Antes só a recompensa
+    gravava a ficha, e a Inspiração voltava a cada rodada (era infinita no grupo)."""
+    nova = resolvido.get("sheet") or {}
+    atual = ficha.sheet if isinstance(ficha.sheet, dict) else {}
+    mudou = [k for k in CHAVES_DA_INSPIRACAO if k in nova and nova.get(k) != atual.get(k)]
+    if mudou:
+        ficha.sheet = {**atual, **{k: nova[k] for k in mudou}}
+    return bool(mudou)
+
+
+def _guardar_inspiracao(store, ficha, resolvido: dict) -> None:
+    if _inspiracao_mudou(ficha, resolvido):
+        store.update_character_sheet(ficha)
 
 
 def _avisos_do_motor(nome: str, resolvido: dict) -> list[str]:

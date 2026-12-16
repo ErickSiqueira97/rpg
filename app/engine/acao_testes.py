@@ -225,6 +225,20 @@ def _challenge_repeat(world: dict, sheet: dict, action: str, challenge: dict, la
     return {"linhas": [line], "rolagem": roll, "mundo": world, "sheet": sheet}
 
 
+def pode_rerrolar(sheet: dict, world: dict) -> bool:
+    """Inspiração guardada e um teste que acabou de falhar: a tela oferece "Rerrolar com Inspiração" (todo modo)."""
+    last = (world or {}).get("ultimaRolagem") or {}
+    return bool((sheet or {}).get("inspiracao")) and last.get("tipo") == "teste" and last.get("resultado") == "falha" \
+        and not last.get("bonusAplicado") and not last.get("repetida")
+
+
+def _tem_outra_acao(folded: str) -> bool:
+    """Sobra alguma ação no texto depois de tirar o pedido de Inspiração?"""
+    resto = re.sub(HEROIC_WORDS, " ", folded)
+    resto = re.sub(r"\b(eu|vou|quero|agora|entao|e|a|o|minha|meu|de|para|pra|heroica)\b", " ", resto)
+    return len(re.sub(r"[^a-z]", "", resto)) >= 4
+
+
 def _maybe_bonus_die(world: dict, sheet: dict, action: str, seed: str) -> dict | None:
     """Dado de bônus ou Inspiração Heroica aplicados ao último teste que falhou (regras 5e 2024).
 
@@ -238,8 +252,13 @@ def _maybe_bonus_die(world: dict, sheet: dict, action: str, seed: str) -> dict |
     last = world.get("ultimaRolagem") or {}
     eligible = last.get("tipo") == "teste" and last.get("resultado") == "falha" and not last.get("bonusAplicado") and not last.get("repetida")
     if not eligible:
-        if wants_reroll and not wants_bonus:
+        if wants_reroll and not wants_bonus and _tem_outra_acao(folded):
             return None  # inspiração para a ação nova do mesmo texto: o fluxo normal cuida
+        if wants_reroll and not wants_bonus:
+            # Bug 21 (15/12): pedir a Inspiração sozinha, sem teste que falhou, não vira ação nem gasta a rodada.
+            line = ("Não há teste que falhou agora há pouco para rerrolar. "
+                    + ("A Inspiração Heroica continua guardada." if sheet.get("inspiracao") else "Você não tem Inspiração Heroica agora."))
+            return {"linhas": [line], "rolagem": None, "mundo": world, "sheet": sheet}
         line = "Não há teste que falhou agora há pouco para receber o dado de bônus. Nada foi rolado."
         return {"linhas": [line], "rolagem": None, "mundo": world, "sheet": sheet}
 

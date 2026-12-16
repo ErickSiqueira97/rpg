@@ -81,6 +81,8 @@ function desenharIdeias(d) {
     return;
   }
   const ideias = ideiasDaCena(mundo);
+  // Bug 21 (15/12): a rerrolagem com Inspiração aparece na mesa em grupo, como na missão.
+  if (d.podeRerrolar) ideias.unshift({ rotulo: "Rerrolar com Inspiração", nota: "novo d20, vale mesmo se pior · gasta a Inspiração Heroica", texto: "Uso minha inspiração." });
   ideias.forEach((ideia) => {
     const b = el("button", { type: "button", className: "atalho", title: ideia.rotulo + " (" + ideia.nota + ")" });
     b.setAttribute("aria-label", ideia.rotulo);

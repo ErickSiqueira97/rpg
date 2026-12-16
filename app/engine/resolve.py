@@ -580,9 +580,28 @@ def _acao_bonus(c) -> dict | None:
             bonus_lines = _second_wind(world, sheet, c.seed)
         if not re.search(ATTACK_WORDS, folded.replace("retomar folego", " ")):
             return {**so_bonus, "linhas": [*c.form_lines, *c.move_lines, *bonus_lines]}
+    pocao = _beber_pelo_texto(c)
+    if pocao is not None:
+        return pocao
     c.move_lines = [*c.move_lines, *bonus_lines]
     if bonus_lines and re.search(ATTACK_WORDS, folded):
         c.intent = {**c.intent, "tipo": "ataque", "intencao": "atacar"}
+    return None
+
+
+def _beber_pelo_texto(c) -> dict | None:
+    """Bug 8 (15/12): "bebo a Poção" consome e cura pela regra do botão; na luta é ação bônus (SRD 5.2)."""
+    from app.engine import pocao_texto
+
+    nome = pocao_texto.item_citado(c.world, c.folded)
+    if not nome:
+        return None
+    linhas = pocao_texto.beber(c.world, nome, c.seed, _in_combat(c.world))
+    resto = re.sub(pocao_texto.VERBOS_DE_BEBER, " ", c.folded)
+    if not re.search(ATTACK_WORDS, resto) and not re.search(TECHNIQUE_WORDS, resto):
+        return _fim_livre(c, [*c.form_lines, *c.move_lines, *linhas])
+    c.move_lines = [*c.move_lines, *linhas]
+    c.folded = resto
     return None
 
 

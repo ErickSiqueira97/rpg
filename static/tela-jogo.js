@@ -174,7 +174,11 @@ export function atualizarPainel(tela, { prefixo, vitais: v, mapa, abrirMapa, ext
     botaoMapa.onclick = () => (mapa && abrirMapa ? abrirMapa() : window.rpgFolhaJogo.abrir(prefixo + "-tab-missao", tela));
   }
   const corpoMochila = tela.querySelector("#" + prefixo + "-painel-mochila");
-  if (corpoMochila) {
+  // Bug 4 (15/12): a mesa sincroniza a cada poucos segundos. Redesenhar a mochila igual fechava o detalhe do item
+  // que a pessoa tinha aberto; agora ela só é redesenhada quando o que ela mostra mudou.
+  const assinatura = JSON.stringify([inventario || null, mochila && mochila.titulo, mochila && mochila.aviso, !!(mochila && mochila.usar)]);
+  if (corpoMochila && corpoMochila.dataset.assinatura !== assinatura) {
+    corpoMochila.dataset.assinatura = assinatura;
     if (inventario && window.rpgInventario) {
       corpoMochila.replaceChildren(el("section", { className: "inventario" }));
       // Preparar antes, usar durante: na partida, nada de equipar, desequipar ou descartar; só usar consumíveis.
