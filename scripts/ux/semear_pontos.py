@@ -46,6 +46,8 @@ for ator in atores(mundo):
 mundo["pistas"] = [*(mundo.get("pistas") or []), "Grãos de sal grosso no chão da sala da Guilda.",
                    "Um lacre de cera azul no cofre aberto.", *textos]
 mundo["local"] = "Armazém alagado do cais"
+# Uma NPC que não é inimiga, para a pergunta "Isso é um ataque?" (playtest da saga, 15/12).
+mundo["npcs"] = [*(mundo.get("npcs") or []), {"nome": "Brígida Sobrado", "local": "Armazém alagado do cais"}]
 mundo["pontos"] = estados(mundo)
 mundo["turnosSemProgresso"] = 3
 store.save_world(user.id, saga["id"], mundo)

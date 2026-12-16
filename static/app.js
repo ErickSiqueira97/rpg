@@ -5197,7 +5197,7 @@ function preencherPainel(mundo, resumo, ficha) {
       },
     });
   }
-  // Diário: "Pistas achadas" (as 3 últimas + "ver todas") e "Em aberto: N pontos" (static/pontos.js).
+  // Diário: "Pistas achadas" (as 3 últimas + "ver todas") e os objetivos da história (static/pontos.js).
   const pistas = document.querySelector("#painel-pistas");
   pistas.replaceChildren();
   const diarioPistas = rpgPontos.pistasDoDiario(mundo, pistasTodasAbertas);
@@ -5221,7 +5221,7 @@ function preencherPainel(mundo, resumo, ficha) {
     marca.setAttribute("aria-hidden", "true");
     marca.textContent = p.marca;
     item.append(marca, document.createTextNode(" " + p.texto));
-    if (p.estado !== "visto") item.setAttribute("aria-label", p.texto + " (ainda não encontrado)");
+    if (p.estado === "oculto") item.setAttribute("aria-label", p.texto + " (ainda não encontrado)");
     abertosLista.append(item);
   });
   document.querySelector("#painel-abertos-titulo").textContent = abertos.titulo;
@@ -6467,7 +6467,7 @@ function atualizarAtalhos(mundo) {
     // A mesma ação falhou de novo fora de combate: 2 a 3 caminhos concretos da cena, vindos do
     // servidor (quem está ali, o que há no lugar, a última pista). O campo continua livre.
     mundo.opcoesRepeticao.forEach((opcao) => {
-      ideias.push({ rotulo: opcao.rotulo, nota: "outro caminho", texto: opcao.texto });
+      ideias.push({ rotulo: opcao.rotulo, nota: opcao.nota || "outro caminho", texto: opcao.texto });
     });
   } else {
     // Jogador parado: "Pedir um rumo" (grátis, sem IA e sem gastar turno; static/pontos.js).

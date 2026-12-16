@@ -63,6 +63,11 @@ def cena_repetida(parsed):
 def cena_de_reserva(parsed, *, repetida: bool, reserva: bool, encerrar: bool, resolved: dict, mundo: dict,
                     texto_jogador: str, texto_fim: str):
     """A cena curta da ação repetida ou a narração de reserva do próprio resultado. Devolve (cena, se é reserva)."""
+    if repetida and not reserva and resolved.get("confirmar"):
+        # "Isso é um ataque?": a própria pergunta do motor é a cena; nada aconteceu no mundo.
+        pergunta = next((linha for linha in resolved.get("linhas") or [] if "Isso é um ataque" in str(linha)), "")
+        texto = pergunta.replace("⚠️", "").strip() or "Antes de agir: isso é um ataque?"
+        return replace(parsed, narrative=texto, beat="Pediu confirmação antes de atacar.", patch={}), True
     if repetida and not reserva:
         return cena_repetida(parsed), True
     if not reserva:

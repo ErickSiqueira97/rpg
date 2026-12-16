@@ -41,3 +41,21 @@ test("Diário: 'Em aberto: N pontos' só com os rótulos, pontinho no visto e ca
   assert.equal(pontos.emAberto({ pontosDeInteresse: { abertos: [{ id: "a", rotulo: "X", estado: "visto" }] } }).titulo, "Em aberto: 1 ponto");
   assert.deepEqual(pontos.emAberto({}), { titulo: "", itens: [] });
 });
+
+test("Diário: com objetivos da história, eles substituem os pontos genéricos (playtest da saga, 15/12)", () => {
+  const mundo = {
+    pontosDeInteresse: {
+      ...MUNDO.pontosDeInteresse,
+      objetivos: [
+        { id: "registros", feito: true, texto: "Registros da Clepsidra examinados", onde: "", como: "" },
+        { id: "poco", feito: false, texto: "Chegar à Boca do Poço", onde: "Salinas do Relento", como: "" },
+        { id: "caderno", feito: false, texto: "Decidir o destino do caderno", onde: "Boca do Poço do Avesso", como: "entrar, levar ou negociar" },
+      ],
+    },
+  };
+  const aberto = pontos.emAberto(mundo);
+  assert.equal(aberto.titulo, "Objetivos da história: 1 de 3");
+  assert.deepEqual(aberto.itens.map((i) => i.marca), ["✓", "•", "•"]);
+  assert.equal(aberto.itens[1].texto, "Chegar à Boca do Poço (Salinas do Relento)");
+  assert.equal(aberto.itens[2].texto, "Decidir o destino do caderno (Boca do Poço do Avesso): entrar, levar ou negociar");
+});

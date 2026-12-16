@@ -31,6 +31,19 @@ def mesmo_local(a: object, b: object) -> bool:
     return bool(fa and fb and (fa == fb or fa in fb or fb in fa))
 
 
+def _maiuscula(texto: str) -> str:
+    return texto[:1].upper() + texto[1:]
+
+
+def _mesmo_ponto(world: dict, a: object, b: object) -> bool:
+    """Dois nomes do mesmo ponto do mapa da missão ("boca do poço" e "Boca do Poço do Avesso")."""
+    from app.mapas import ponto_do_local
+
+    roteiro = str(world.get("roteiroId") or "")
+    pa, pb = ponto_do_local(roteiro, a), ponto_do_local(roteiro, b)
+    return bool(pa and pb and pa["id"] == pb["id"])
+
+
 def objetos(world: dict) -> list[dict]:
     lista = como_lista(world.get("objetos"))
     return [item for item in lista if isinstance(item, dict) and item.get("id")]
@@ -150,11 +163,12 @@ def processar(world: dict, action: str, turno: int = 0) -> list[str]:
                     linhas.append(f"📦 Você fica com {objeto.get('nome')}, que estava com {dono}.")
                 else:
                     linhas.append(f"📦 {objeto.get('nome')} está com {dono}, não ao seu alcance.")
-            elif mesmo_local(objeto.get("local"), local):
+            elif mesmo_local(objeto.get("local"), local) or _mesmo_ponto(world, objeto.get("local"), local):
                 _mover(objeto, local=local, portador="protagonista", turno=turno)
                 linhas.append(f"📦 Você pega {objeto.get('nome')}.")
             else:
-                linhas.append(f"📦 {objeto.get('nome')} não está aqui (ficou em {objeto.get('local') or 'outro lugar'}).")
+                # Em ficção, sem o estado interno nem o lugar guardado (playtest da saga, 15/12).
+                linhas.append(f"📦 {_maiuscula(str(objeto.get('nome')))} não está ao seu alcance aqui.")
     return linhas
 
 

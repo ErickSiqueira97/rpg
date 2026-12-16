@@ -16,9 +16,22 @@
     return { visiveis, total: lista.length, escondidas: todas ? 0 : Math.max(0, lista.length - ULTIMAS) };
   }
 
-  // "Em aberto: 2 pontos": só rótulos. Visto = pontinho; ainda não encontrado = cadeado.
+  // Diário: os objetivos da história (marcos do ato ou da missão: o que fazer, onde e como). Cumprido = ✓.
+  // Sem objetivos (save antigo), "Em aberto: 2 pontos" só com rótulos: visto = pontinho; não encontrado = cadeado.
   function emAberto(mundo) {
     const d = dados(mundo);
+    const objetivos = (d && d.objetivos) || [];
+    if (objetivos.length) {
+      const feitos = objetivos.filter((o) => o.feito).length;
+      return {
+        titulo: "Objetivos da história: " + feitos + " de " + objetivos.length,
+        itens: objetivos.map((o) => ({
+          texto: o.texto + (o.onde ? " (" + o.onde + ")" : "") + (o.como ? ": " + o.como : ""),
+          marca: o.feito ? "✓" : "•",
+          estado: o.feito ? "feito" : "visto",
+        })),
+      };
+    }
     const abertos = (d && d.abertos) || [];
     const n = abertos.length;
     return {

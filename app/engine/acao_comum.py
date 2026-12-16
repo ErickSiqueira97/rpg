@@ -95,7 +95,11 @@ ATTACK_WORDS = (
 )
 
 
-TECHNIQUE_WORDS = r"\b(tecnica|magia|conjuro|conjurar|lanco|feitico|selos?|encantamento|truque|cura|curo|curar)\b"
+# "Selo" sozinho é objeto da cena (o selo falsificado da Fiel da Balança): só "faço os selos" é técnica.
+TECHNIQUE_WORDS = (
+    r"\b(tecnica|magia|conjuro|conjurar|lanco|feitico|encantamento|truque|cura|curo|curar|"
+    r"(faco|formo|junto|traco|fazendo|formando) (os |uns )?selos)\b"
+)
 
 
 # Movimento declarado pelo jogador. Sem isso, o personagem não muda de zona nem de local.

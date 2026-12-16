@@ -40,6 +40,10 @@ def _sanity_intent(intent: dict, folded: str, sheet: dict | None = None) -> dict
         checked["tipo"] = "pericia" if checked.get("pericia") else "nenhum"
         checked["intencao"] = "teste" if checked["tipo"] != "nenhum" else "nenhum"
         checked["corrigido"] = "tecnica_sem_pedido"
+    # Pergunta honesta não é Enganação; examinar e interrogar não são técnica nem ataque (app/engine/intencao.py).
+    from app.engine import intencao
+
+    checked = intencao.corrigir(checked, folded, cita_deck)
     if checked.get("zona") and not re.search(MOVE_WORDS, folded):
         checked["zona"] = ""
     # Passar sem ser notado é Furtividade (Agilidade), seja qual for a perícia que o árbitro escolheu:

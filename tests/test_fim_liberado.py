@@ -4,7 +4,9 @@ Na missão de descobrir quem viu o ladrão da Brasa e decidir o destino da acusa
 e a opção de finalizar nunca aparecia: o desfecho só abria com todos os marcos do meio cumpridos, e um deles
 (a testemunha, NPC com segredo que só o motor revela) não fechava. Os consertos anteriores eram caso a caso.
 A regra agora é geral (app/desfecho.py): quando a história mostra que chegou ao fim e o motor segue recusando,
-o fim fica liberado, os chips da decisão aparecem e a decisão fecha a missão.
+o fim fica liberado, os chips da decisão aparecem e a decisão fecha a missão. Desde 15/12 (rede mínima, pedido do
+Erick depois do playtest da saga) só libera se um marco ficou impossível (NPC morto sem se revelar, objeto
+destruído); antes disso, a tela mostra a dica concreta do marco que falta.
 
 Sem rede e sem IA: motor puro."""
 
@@ -53,8 +55,27 @@ def test_chips_da_acusacao_vem_do_roteiro_e_nao_do_rotulo():
     assert desfecho.opcoes(world) == ["Defendê-lo diante da Casa", "Entregá-lo para ser julgado", "Fugir com ele atrás da Brasa"]
 
 
-def test_wendel_decide_duas_vezes_com_a_testemunha_travada_e_o_fim_libera():
-    world = _herdeiros("casaConhecida", "loboSuperado")  # Íris nunca se revelou
+def _testemunha_morta(world):
+    """Íris (a testemunha, NPC com segredo) morreu sem se revelar: o marco dela ficou impossível."""
+    world["inimigos"] = [*(world.get("inimigos") or []), {"id": "npc-iris", "nome": "Íris Têmpera", "vida": 0, "vidaMax": 11,
+                                                         "ca": 13, "ativo": False, "deNpc": True}]
+    return world
+
+
+def test_testemunha_travada_viva_nao_libera_e_mostra_a_dica_do_marco():
+    # Rede mínima (Erick, 15/12): decidir antes da hora duas vezes não libera o fim enquanto a testemunha
+    # puder ser achada; a tela mostra o caminho do marco que falta.
+    world = _herdeiros("casaConhecida", "loboSuperado")
+    world, _ = _turno(world, DECIDE)
+    world, _ = _turno(world, "Já disse: defendo o Lúcio, ele fica comigo diante da Casa.")
+    assert not world.get("fimLiberado") and not desfecho.em_desfecho(world)
+    tela = mundo_publico(world)["decisaoFinal"]
+    assert not tela["ativa"] and tela["dica"].startswith("Falta: ")
+    assert "dicaDoMarco" not in mundo_publico(world)
+
+
+def test_wendel_decide_duas_vezes_com_a_testemunha_morta_e_o_fim_libera():
+    world = _testemunha_morta(_herdeiros("casaConhecida", "loboSuperado"))  # Íris morreu sem se revelar
     assert not desfecho.em_desfecho(world)
     world, updates = _turno(world, DECIDE)
     assert updates.get("decisaoAntesDaHora") and not world.get("fimLiberado")
@@ -82,15 +103,16 @@ def test_uma_decisao_antes_da_hora_so_nao_libera():
 def test_narrador_encerrando_duas_vezes_libera_e_a_decisao_seguinte_fecha():
     # Marco narrativo comum pendente: a insistência do narrador não o aceita (pede teste vencido), e antes
     # disso o encerramento era recusado para sempre.
+    # Desde 15/12 (rede mínima) isso não libera mais: o marco comum ainda pode ser cumprido, e o jogo aponta como.
     world = _herdeiros("testemunhaIdentificada", "loboSuperado")
     for _ in range(2):
         world, updates = _turno(world, "Falo com Dona Ferrenha", {"objetivoStatus": "concluida"})
         assert updates.get("encerramentoRecusado")
         assert world.get("objetivoStatus") != "concluida"
-    assert world.get("fimLiberado") == "recusas"
+    assert not world.get("fimLiberado")
+    assert world["dicaDoMarco"].startswith("Falta: ")
     world, _ = _turno(world, "Entrego o Lúcio para ser julgado pela Casa.")
-    assert world["objetivoStatus"] == "concluida"
-    assert world["progressoConclusao"]["casaConhecida"] == desfecho.CONTORNADO
+    assert world.get("objetivoStatus") != "concluida"
 
 
 def test_fim_liberado_nao_pula_o_chefe():
@@ -115,8 +137,16 @@ def test_fim_liberado_nao_pula_o_chefe():
     assert world["objetivoStatus"] == "concluida"
 
 
-def test_missao_parada_muitos_turnos_libera_o_fim():
+def test_missao_parada_muitos_turnos_so_da_dica():
     world = _herdeiros("casaConhecida", "loboSuperado")
+    for _ in range(desfecho.TURNOS_PARADO_PARA_LIBERAR):
+        world, _ = _turno(world, "Ando pelo pátio.")
+    assert not world.get("fimLiberado")
+    assert world["dicaDoMarco"].startswith("Falta: ")
+
+
+def test_missao_parada_muitos_turnos_libera_o_fim_com_marco_impossivel():
+    world = _testemunha_morta(_herdeiros("casaConhecida", "loboSuperado"))
     for _ in range(desfecho.TURNOS_PARADO_PARA_LIBERAR - 1):
         world, _ = _turno(world, "Ando pelo pátio.")
     assert not world.get("fimLiberado")

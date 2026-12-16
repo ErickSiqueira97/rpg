@@ -270,5 +270,30 @@ def publico(world: dict | None) -> dict | None:
         "achados": sum(1 for p in pontos if estado.get(p["id"]) == "achado"),
         "total": len(pontos),
         "rumo": rumo_disponivel(world),
+        "objetivos": objetivos_da_historia(world),
     }
     return dados
+
+
+def objetivos_da_historia(world: dict) -> list[dict]:
+    """Diário: os marcos da missão ou do ato como objetivos da história (o que fazer e onde), no lugar dos pontos
+    genéricos repetidos (playtest da saga, 15/12). Cumprido mostra o rótulo do marco; pendente, a tarefa do mapa."""
+    from app.desfecho import extras_do_marco
+    from app.mapas import objetivo_do_marco, pontos_da_missao
+    from app.story import mission_markers
+
+    roteiro = str(world.get("roteiroId") or "")
+    lugares = {p["id"]: p["nome"] for p in pontos_da_missao(roteiro)}
+    progresso = world.get("progressoConclusao") or {}
+    objetivos = []
+    for marco in mission_markers(world):
+        feito = bool(progresso.get(marco["id"]))
+        rotulo = str(marco.get("rotulo") or marco["id"])
+        tarefa = objetivo_do_marco(roteiro, marco["id"], rotulo)
+        objetivos.append({
+            "id": marco["id"], "feito": feito,
+            "texto": rotulo if feito or tarefa.startswith("A cumprir") else tarefa,
+            "onde": "" if feito else lugares.get("obj-" + marco["id"], ""),
+            "como": "" if feito else str(extras_do_marco(world, marco["id"]).get("como") or ""),
+        })
+    return objetivos
