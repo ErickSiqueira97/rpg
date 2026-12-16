@@ -4979,6 +4979,7 @@ async function abrirSaga(id, opcoes = {}) {
   lobbyEl.hidden = true;
   document.querySelector("#duelo").hidden = true;
   jogoEl.hidden = false;
+  document.querySelector("#acao").prepend(document.querySelector("#voz-faixa")); // volta do duelo ou do grupo (bug 23)
   document.querySelector("#saga-titulo").textContent = saga.titulo + (saga.mundo && saga.mundo.dificuldade === "implacavel" ? " · Implacável" : "");
   mundoAtual = saga.mundo;
   renderizarHistorico(saga.mensagens);

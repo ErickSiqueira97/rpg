@@ -123,6 +123,13 @@
   }
 
   let vozChave;  // última narração do duelo já entregue à voz
+  // Bug 23 (15/12): no duelo, a mesma faixa da missão (Pausar/Continuar e Parar enquanto o narrador lê) fica acima
+  // da jogada. Antes o único controle era o alto-falante, que desliga a voz de vez.
+  function faixaDaVoz() {
+    const faixa = $("#voz-faixa");
+    const form = $("#duelo-acao");
+    if (faixa && form && faixa.parentElement !== form) form.prepend(faixa);
+  }
   async function abrir(id) {
     const d = await api("/api/duelos/" + id);
     dueloAtual = d;
@@ -131,6 +138,7 @@
     $("#duelo").hidden = false;
     cartaoRolagem = null;
     vozChave = undefined;  // ao abrir, a narração que já está na tela não é lida; só as que chegam depois
+    faixaDaVoz();
     await apresentarDuelo(d);
     agendarEspera();
     $("#duelo-log").focus();

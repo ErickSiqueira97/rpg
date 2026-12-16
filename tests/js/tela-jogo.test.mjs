@@ -56,3 +56,11 @@ test("bug 17: as regras do duelo são procuradas dentro do #duelo (o grupo tem o
   assert.ok(!/\$\("\.duelo-regras"\)/.test(fonte));
   assert.ok(fonte.includes('$("#duelo .duelo-regras")'));
 });
+
+test("bug 23: duelo e grupo trazem a faixa de Pausar/Parar da voz; a missão a pega de volta", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const ler = (f) => readFile(new URL("../../static/" + f, import.meta.url), "utf8");
+  assert.match(await ler("duelo-tela.js"), /form\.prepend\(faixa\)/);
+  assert.match(await ler("grupo-ferramentas.js"), /\$\("#grupo-acao"\)\.prepend\(faixa\)/);
+  assert.match(await ler("app.js"), /querySelector\("#acao"\)\.prepend\(document\.querySelector\("#voz-faixa"\)\)/);
+});

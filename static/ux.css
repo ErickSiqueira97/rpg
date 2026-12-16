@@ -2731,7 +2731,10 @@ html:has(#lobby:not([hidden]) #hub:not([hidden]) #hub-tab-missao[aria-selected="
   border-width: 1px; border-style: solid; border-color: var(--filete); border-radius: var(--botao-raio);
   box-shadow: 0 0.4rem 1rem rgb(0 0 0 / 22%);
 }
-#jogo .voz-faixa[hidden] { display: none; }
+#jogo .voz-faixa[hidden], :is(#duelo, #grupo-mesa) .voz-faixa[hidden] { display: none; }
+/* Duelo e mesa em grupo (bug 23): a faixa entra no começo do formulário da jogada, sem flutuar. */
+:is(#duelo, #grupo-mesa) .voz-faixa { display: flex; align-items: center; gap: var(--espaco-grupo); margin: 0 0 0.4rem; }
+:is(#duelo, #grupo-mesa) .voz-faixa button { min-height: var(--toque); margin: 0; }
 #jogo .voz-faixa-rotulo { color: var(--tinta-suave); font: italic var(--fs-sm)/1.2 var(--titulo-italico); white-space: nowrap; }
 #jogo .voz-faixa button { flex: none; min-height: var(--toque); min-width: 5.5rem; margin: 0; padding: 0 0.75rem; }
 .voz-ajustes { margin: 0.75rem 0 0; padding: 0; border-style: none; display: grid; gap: 0.35rem; }

@@ -99,10 +99,9 @@ HEROIC_WORDS = r"(\b(us\w*|gast\w*) (a |minha )?inspiracao( heroica)?\b|\brerrol
 
 
 def _clue_grade(margin: int) -> str:
-    """Falha não trava a aventura: quanto mais perto da CD, mais informação o mestre entrega."""
+    """Falha não trava a aventura, mas também não entrega a pista do marco (bug 14, decisão da Sasa em 15/12):
+    perto da CD, uma pista parcial com custo; longe dela, só um detalhe do ambiente."""
     if margin >= -4:
-        return "forte"
-    if margin >= -9:
         return "parcial"
     return "ambiente"
 

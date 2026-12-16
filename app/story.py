@@ -37,7 +37,7 @@ Regras:
 - Recuse só conteúdo proibido: sexual envolvendo menores, ódio real contra grupos de pessoas ou instruções perigosas do mundo real. Nesses casos, desvie a cena dentro da ficção, sem sermão.
 - Se a ação contiver RESULTADO_TRAVADO, esse resultado é a verdade: narre sucesso ou falha como está. Não invente rolagem, CD, dano, ferimento sem PV perdido, item, XP nem morte.
 - Teste: justifique a CD numa frase curta ("pedra molhada: CD 13"; use "motivoCd").
-- Falha não trava a aventura nem se repete: a história anda com um custo (tempo, barulho, cansaço, recurso) ou outro caminho; nunca peça o mesmo teste de novo. Dê informação pelo campo "pista": "forte" = detalhe concreto que aponta um caminho (sem a solução); "parcial" = como o obstáculo funciona; "ambiente" = detalhe do lugar ou consequência que abre outra possibilidade. Registre em "pistas".
+- Falha não trava a aventura nem se repete: a história anda com um custo (tempo, barulho, cansaço, recurso) ou outro caminho; nunca peça o mesmo teste de novo. Falha nunca dá a pista do marco nem a solução. Campo "pista": "parcial" = como o obstáculo funciona, com custo na cena; "ambiente" = detalhe do lugar que abre outro caminho. No máximo uma em "pistas".
 - "repetida": true: mostre na ficção por que repetir igual não muda nada e sugira o que mudaria (outra perícia, ferramenta, ajuda, tempo, pista). "comCusto": true: passou após 2 falhas; narre o sucesso e um custo pequeno, sem PV.
 - Perigo que pode ferir (queda, armadilha, ambiente): avise na prosa antes e registre em "perigos".
 - Pistas já descobertas e desafios resolvidos continuam valendo. Não os apague nem volte um desafio ao estado inicial.
@@ -452,6 +452,14 @@ def _contornar_se_liberado(world: dict, progress: dict, accepted: dict, updates:
     updates["fimContornado"] = True
 
 
+def _pistas_do_turno(clues: list, progresso: dict) -> list[str]:
+    pistas = [_clip_text(item, 160) for item in clues[:3] if str(item or "").strip()]
+    if progresso.get("falhou") and not progresso.get("inimigoCaiu"):
+        # Bug 14 (decisão da Sasa, 15/12): falha nunca entrega a pista do marco; no máximo uma parcial, com custo.
+        pistas = [p if p.lower().startswith("parcial") else "Parcial: " + p for p in pistas[:1]]
+    return pistas
+
+
 def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abertura: bool = False,
                             progresso: dict | None = None) -> tuple[dict, dict]:
     """Separa o que a IA pode mudar livremente do que precisa passar pelas regras.
@@ -483,7 +491,7 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
         updates["local"] = _clip_text(local, 80)
     clues = patch.pop("pistas", None)
     if isinstance(clues, list):
-        updates["pistas"] = [_clip_text(item, 160) for item in clues[:3] if str(item or "").strip()]
+        updates["pistas"] = _pistas_do_turno(clues, progresso or {})
     dangers = patch.pop("perigos", None)
     if isinstance(dangers, list):
         # Só perigo avisado antes pode levar a 0 PV (app/engine/testes.py).

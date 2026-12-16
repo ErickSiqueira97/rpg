@@ -157,6 +157,9 @@ export function ligar(opcoes) {
 
 export function atualizar(d) {
   const emJogo = d.estado === "ativo" || d.estado === "encerrado";
+  // Bug 23 (15/12): Pausar/Continuar e Parar da voz também na mesa em grupo (a faixa da missão vem para cá).
+  const faixa = $("#voz-faixa");
+  if (emJogo && faixa && faixa.parentElement !== $("#grupo-acao")) $("#grupo-acao").prepend(faixa);
   $("#grupo-ficha").hidden = !emJogo || !meuHeroi(d);
   desenharIdeias(d);
   if (!emJogo || !meuHeroi(d)) return;
