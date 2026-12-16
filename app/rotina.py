@@ -209,8 +209,9 @@ def oferta_do_dia(personagem_id: str, sheet: dict | None, dia: str) -> list[Miss
     """Os 3 contratos de rotina de hoje para este herói, no rank dele, com modelos diferentes."""
     rank = rank_do_heroi(sheet)
     semente = int(hashlib.sha256(f"{personagem_id}|{dia}".encode()).hexdigest(), 16)
-    # A Caçada entra no sorteio só quando há criatura do SRD no rank do herói.
-    cacadas = [s for s in CACADAS.values() if s.id.split("-")[3] == rank.lower()]
+    # A Caçada entra no sorteio só quando há criatura do SRD no rank do herói e até o nível dele.
+    nivel = int((sheet or {}).get("nivel") or 1)
+    cacadas = [s for s in CACADAS.values() if s.id.split("-")[3] == rank.lower() and s.recommended_level <= nivel]
     modelos = list(MODELOS) + ([MODELO_CACADA] if cacadas else [])
     escolhidos = []
     for _ in range(min(POR_DIA, len(modelos))):

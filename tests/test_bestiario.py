@@ -7,7 +7,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from app import bestiario
+from app import bestiario, cacada
 from app.config import Settings
 from app.engine.prova import boneco
 from app.factory import create_app
@@ -42,7 +42,6 @@ def test_catalogo_tem_as_criaturas_do_plano():
     assert POR_ID["cao_borrado"].ids == ("cao_borrado_bosque", "cao_borrado_rio")
     assert POR_ID["escalador"].ids == ("escalador_muralha", "escalador_cisterna", "escalador_final")
     assert POR_ID["alferes_queimado"].mundo == POR_ID["escalador"].mundo == "Cinzário"
-    from app import cacada
 
     # A Caçada (SRD 5.2.1, Etapa 3) soma uma por criatura do SRD já gravada; o grupo só aparece com alguma.
     assert len(bestiario.CRIATURAS) == len(POR_ID) == _TOTAL + len(cacada.criaturas())  # nenhuma repetida
@@ -111,7 +110,7 @@ async def test_bestiario_pela_api_sem_spoiler(tmp_path, dados_no_maximo):  # noq
         # Abriu a missão, mas ainda não enfrentou o Guardião: nenhum nome aparece. O que está ao alcance do rank
         # (Bestiário 2, etapa 0) mostra só silhueta, mundo, rank e pista; o resto é "?".
         b = (await client.get("/api/bestiario", headers=h)).json()
-        assert (b["total"], b["encontradas"]) == (_TOTAL, 0)
+        assert (b["total"], b["encontradas"]) == (_TOTAL + len(cacada.criaturas()), 0)
         texto = json.dumps(b, ensure_ascii=False)
         for c in bestiario.CRIATURAS:
             assert c.nome not in texto

@@ -42,11 +42,11 @@ def test_oferta_do_dia_estavel_no_rank_do_heroi_e_muda_por_dia():
     hoje = R.oferta_do_dia("heroi-1", sheet, "2026-12-08")
     assert hoje == R.oferta_do_dia("heroi-1", sheet, "2026-12-08")  # mesma semente, mesma oferta
     assert len(hoje) == 3 and len({s.id.split("-")[1] for s in hoje}) == 3  # modelos diferentes
-    assert all(s.id.endswith("-c") for s in hoje)  # nível 6 sem rank da Guilda: faixa C
+    assert all(s.id.split("-")[3] == "c" for s in hoje)  # nível 6 sem rank da Guilda: faixa C
     dias = {tuple(s.id for s in R.oferta_do_dia("heroi-1", sheet, f"2026-12-{d:02d}")) for d in range(1, 15)}
     assert len(dias) > 5
     com_rank = {"nivel": 9, "guilda": {"rank": "D", "historico": [], "feitos": []}}
-    assert all(s.id.endswith("-d") for s in R.oferta_do_dia("heroi-1", com_rank, "2026-12-08"))
+    assert all(s.id.split("-")[3] == "d" for s in R.oferta_do_dia("heroi-1", com_rank, "2026-12-08"))
 
 
 def test_limite_pago_por_dia():
@@ -79,9 +79,12 @@ async def _concluir(app, client, h, uid, rid, pid):
     for inimigo in w.get("inimigos") or []:
         inimigo["vida"] = 0
     store.save_world(uid, sid, w)
-    objeto = {"praga": "o ninho", "escolta": "a carga", "achado": "o relicário", "recado": "o recado"}[rid.split("-")[1]]
-    r = await client.post(f"/api/sagas/{sid}/turnos", headers=h,
-                          json={"texto": f"Decido: entrego {objeto} à Guilda do Arremate."})
+    texto = {"praga": "Decido: entrego o ninho à Guilda do Arremate.",
+             "escolta": "Decido: entrego a carga à Guilda do Arremate.",
+             "achado": "Decido: entrego o relicário à Guilda do Arremate.",
+             "recado": "Decido: entrego o recado à Guilda do Arremate.",
+             "caca": "Decido: selo a entrada do covil e aviso a Guilda do Arremate."}[rid.split("-")[1]]
+    r = await client.post(f"/api/sagas/{sid}/turnos", headers=h, json={"texto": texto})
     assert r.status_code == 200, r.text
     mundo = store.saga_memory(uid, sid)["mundo"]
     assert mundo["objetivoStatus"] == "concluida", mundo.get("progressoConclusao")
@@ -107,7 +110,7 @@ async def test_api_quadro_aceite_pagamento_e_limite(tmp_path):
         r = await client.post("/api/sagas", headers=h, json={"personagemId": pid, "roteiroId": fora})
         assert r.status_code == 409 and r.json()["codigo"] == "rotina_fora_do_quadro"
 
-        rid = rotinas[0]["id"]
+        rid = next(m["id"] for m in rotinas if not m["id"].startswith("rotina-caca-"))  # a Caçada tem outro fim
         xp = []
         for _ in range(4):
             antes = int(store.get_character(uid, pid).sheet.get("xp") or 0)
@@ -126,3 +129,14 @@ async def test_api_quadro_aceite_pagamento_e_limite(tmp_path):
         depois = (await client.get(f"/api/missoes?personagemId={pid}", headers=h)).json()["missoes"]
         assert all(m["rotinaRestantesHoje"] == 0 for m in depois if m["rotina"])
     app.state.store.close()
+
+
+async def test_api_cacada_do_quadro_conclui_e_paga(tmp_path, monkeypatch):
+    app = create_app(Settings(database_path=str(tmp_path / "rpg.sqlite"), fake=True, moderation="off"))
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+        h, pid = await _heroi(client, "rotina_caca")
+        uid = app.state.store.user_by_username("rotina_caca").id
+        rid = "rotina-caca-vespera-e-lobo_cinzento"  # Lote 1 do bestiário do SRD
+        monkeypatch.setattr(R, "oferta_do_dia", lambda *_a, **_k: [R.ROTINAS[rid]])
+        mundo = await _concluir(app, client, h, uid, rid, pid)
+        assert mundo["xpGanho"] > 0

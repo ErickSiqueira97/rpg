@@ -174,7 +174,7 @@ def test_distribuicao_hoje_bate_com_os_registros():
     assert sum(hoje["saga"].values()) == len(SAGAS)
     assert sum(hoje["campanha_grupo"].values()) == len(HISTORIAS)
     assert sum(hoje["missao_solo"].values()) + sum(hoje["contrato"].values()) == len(CATALOG)
-    assert MAPA["bestiario_hoje"] == len(CRIATURAS)
+    assert MAPA["bestiario_hoje"] == len([c for c in CRIATURAS if c.grupo != "cacadas"])  # as do SRD contam à parte
 
 
 def test_alvo_nunca_fica_abaixo_do_que_ja_existe():

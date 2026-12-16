@@ -645,7 +645,7 @@ A tabela de XP por nível é a do SRD 5.2 e não muda. O quanto cada conclusão 
 
 O quinto modelo de rotina traz as criaturas do SRD (`app/cacada.py`, fichas em `data/bestiario.json`, seção
 `srd`). Há um contrato por criatura, no rank e no lugar dela (`rotina-caca-<lugar>-<rank>-<id>`), e o quadro só põe
-a Caçada no sorteio quando há criatura no rank do herói. Paga como as outras rotinas.
+a Caçada no sorteio quando há criatura no rank do herói e com nível até o dele. Paga como as outras rotinas.
 
 - As fichas saem de `scripts/srd52_bestiario.py`, que lê o catálogo uma vez: o desafio dá o nível e o rank, e as
   fórmulas do jogo dão vida, CA, ataque e dano (o SRD só diz a posição dentro da faixa do nível). O multiataque
@@ -657,6 +657,7 @@ a Caçada no sorteio quando há criatura no rank do herói. Paga como as outras 
   dano todo e a condição (até 3 rodadas); passou, metade do dano. Depois volta a cada 3 rodadas. Não vale no
   ataque de oportunidade, nem com o inimigo atordoado, provocado ou enfeitiçado.
 - Quem tem ação lendária no SRD entra como chefe, pelas regras de `app/engine/chefe.py`.
+- Enquanto a Caçada não tem pintura própria, o banner é o da praga do mesmo lugar (`app/banners.py`).
 - No bestiário, as criaturas da Caçada ficam no grupo "Caçadas", com a contagem delas à parte: as coleções por
   mundo e por tipo não mudam.
 
