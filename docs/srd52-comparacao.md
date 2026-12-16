@@ -149,6 +149,14 @@ na CA, igual à de têmpera dupla, e o Cinturão da tempestade em Força 19. O l
   épicos e os 32 lendários com a ficha completa, o que este herói já achou (em cor, selo "Achado"), a garantia e as
   chances por tipo de conclusão (`GET /api/personagens/{id}/achados`, `static/achados.js`, que só baixa ao abrir).
 
+## Equipamento
+
+**Etapa 2, Parte A (armas), PR #PR_A.** As 23 armas do SRD que faltavam e as 2 armas de fogo entram com os números
+do SRD (`app/engine/itens_srd_armas.py`), à venda na Loja do Porto pelo custo em ouro. As 12 armas, as 12 armaduras
+e o escudo que já existiam ganham só o `origem_srd`. Das propriedades de arma, Alcance vira regra de zona (na zona
+perto, a arma de haste golpeia mesmo com arco equipado) e Recarga vira texto; Distância já era a regra das zonas. A
+munição continua sem contagem. A lança de montaria fica de fora (combate montado).
+
 ## Condições
 
 As 15 condições do SRD existem no jogo com o mesmo nome em português (`app/engine/condicoes.py`): Cego,

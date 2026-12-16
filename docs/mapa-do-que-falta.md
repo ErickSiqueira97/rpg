@@ -300,13 +300,16 @@ característica de classe só entram com o ok do Erick, lote por lote. O que fic
 - [x] Catálogo do SRD 5.2.1 em `data/srd52/` com a atribuição CC BY 4.0 e a comparação com o jogo — PR #256.
 - [x] Filtro do catálogo inteiro, reserva do que fica de fora e o prompt de implantação — PR #257.
 - [x] Etapa 0: atribuição do SRD 5.2.1 no rodapé, na Loja e no Bestiário (escolha do Erick) e campo `origem_srd` com teste — PR #257.
-- [ ] Etapa 1: itens mágicos (160 entram, 94 adaptados).
+- [x] Etapa 1: itens mágicos (160 entram, 94 adaptados) — PRs #258 a #262.
   - [x] Parte 1: Comum e Incomum (83 registros, 9 já existiam) — PR #258.
   - [x] Parte 2: Raro (85 registros e as variantes raras; 2 já existiam) — PR #259.
   - [x] Parte 3: Muito raro, no jogo Épico (54 registros e as variantes; caem na conclusão, fora da loja) — PR #260.
   - [x] Parte 4: Lendário (23 registros e as variantes; caem no achado de rank A e S) — PR #261.
   - [x] Livro dos Achados: os épicos e lendários à vista no painel do herói, em cinza até cair, com as chances — PR #262.
 - [ ] Etapa 2: equipamento, venenos e propriedades de arma.
+  - [x] Parte A: as 23 armas que faltavam, pistola e mosquete, Alcance e Recarga — PR #PR_A.
+  - [ ] Parte B: itens de arremesso e venenos.
+  - [ ] Parte C: ferramentas, instrumentos, jogos, focos e equipamento de aventura.
 - [ ] Etapa 3: bestiário (262 entram, 67 adaptados).
 - [ ] Etapa 4: magias como técnicas (179 entram, 113 adaptadas), lote por lote.
 - [ ] Etapa 5: talentos, traços e linhagens.

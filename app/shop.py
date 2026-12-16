@@ -12,6 +12,7 @@ from __future__ import annotations
 from app.items import ITEMS
 from app.engine import itens_srd as _itens_srd
 from app.engine import itens_srd_raros as _itens_raros
+from app.engine import itens_srd_armas as _itens_armas
 from app.engine.equipment import EQUIPMENT
 from app.frases import frase
 
@@ -56,6 +57,8 @@ _ARSENAL_PORTO = [
     _oferta("arco_curto", 25), _oferta("arco_longo", 50), _oferta("besta_leve", 25),
     _oferta("besta_pesada", 50), _oferta("broquel", 10),
 ]
+# SRD 5.2.1, Etapa 2, Parte A: as armas que faltavam, pelo custo do SRD em ouro (app/engine/itens_srd_armas.py).
+_ARMAS_SRD = [_oferta(pid, preco) for pid, preco in _itens_armas.PRECOS.items()]
 # Armaduras pelo preço do SRD 5.2; peças mágicas incomuns na faixa de preço do SRD.
 _ARMADURAS_PORTO = [
     _oferta("couro", 10), _oferta("couro_batido", 45), _oferta("gibao_peles", 10), _oferta("camisao_malha", 50),
@@ -112,7 +115,7 @@ _ALQUIMIA = [_oferta("pocao_cura", 50), _oferta("pocao_maior", 200), _oferta("to
 COMERCIANTES = {
     "porto_vespera": {
         "id": "porto_vespera", "nome": "Loja do Porto", "regiao": "Porto de Véspera",
-        "ofertas": _ARSENAL_PORTO + _ARMADURAS_PORTO + _conjuntos() + _ALQUIMIA + _conhecimento() + [_servico("casa", 100)],
+        "ofertas": _ARSENAL_PORTO + _ARMAS_SRD + _ARMADURAS_PORTO + _conjuntos() + _ALQUIMIA + _conhecimento() + [_servico("casa", 100)],
     },
 }
 COMERCIANTE_PADRAO = "porto_vespera"

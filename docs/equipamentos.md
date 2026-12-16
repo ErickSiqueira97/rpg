@@ -53,6 +53,24 @@ Uma conta só (`armor_class_breakdown`) para a ficha, o combate e o duelo:
 
 Armaduras à venda (preço do SRD): couro, couro batido, gibão de peles, camisão de malha, peitoral de aço, meia-armadura, cota de malha e placas. As categorias arcana e especial existem no catálogo, mas ainda sem itens.
 
+## Armas do SRD (Etapa 2, Parte A)
+
+O jogo tem as 37 armas do SRD 5.2.1 (menos a lança de montaria, que ficou de fora com o combate montado): as 12 de
+sempre e as 25 de `app/engine/itens_srd_armas.py`, com dado, propriedades e maestria do SRD. Todas estão na Loja do
+Porto pelo custo do SRD em ouro (o que custa prata ou cobre sai por 1 Runa).
+
+- **Simples**: clava, clava grande, foice, machadinha, martelo leve, azagaia, lança, dardo e funda.
+- **Marciais**: machado de batalha, mangual, maça-estrela, martelo de guerra, picareta de guerra, cimitarra,
+  tridente, marreta (2d6), lâmina de haste, alabarda, pique, chicote, zarabatana (fere 1), besta de mão, pistola e
+  mosquete.
+- **Alcance** (lâmina de haste, alabarda, pique e chicote): na zona perto, o golpe é com a arma de haste mesmo com
+  uma arma à distância equipada (`combat._arma_da_zona`). Sem Alcance, fora do corpo a corpo vale a arma à
+  distância, como antes.
+- **Recarga** (zarabatana, besta de mão, pistola e mosquete): só texto na ficha; o jogo já resolve uma ação por
+  mensagem. A munição continua sem contagem.
+- Na loja, as armas de haste ficam no gênero "Lanças e hastes"; machadinha, machado de batalha, maça-estrela e
+  picareta de guerra em "Machados e maças"; funda, dardo e armas de fogo em "Arcos, bestas e fundas".
+
 ## Efeitos tipados (`app/engine/effects.py`)
 
 | Tipo | Onde o motor aplica |
