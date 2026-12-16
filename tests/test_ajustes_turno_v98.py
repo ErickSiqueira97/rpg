@@ -21,7 +21,9 @@ async def _em_luta(app, client, headers, sid, vida=40):
     mundo = store.saga_memory(user.id, sid)["mundo"]
     for inimigo in mundo.get("inimigos") or []:
         if inimigo.get("id") == "guardiao_farol":
-            inimigo.update({"ativo": True, "vida": vida, "vidaMax": vida})
+            # Dado de 1: a vida do herói vem da ficha (9 PV), não dos 99 abaixo, e um crítico do Guardião antes do
+            # ataque derrubava o herói (o turno virava teste contra a morte, às vezes).
+            inimigo.update({"ativo": True, "vida": vida, "vidaMax": vida, "dado": 1})
     mundo.update({"vida": 99, "vidaMax": 99})  # o herói não cai antes de atacar
     store.save_world(user.id, sid, mundo)
     return store, user
