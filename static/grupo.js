@@ -516,7 +516,10 @@
     if (d.estado === "encerrado") {
       const fins = { vitoria: "Campanha concluída! Cada herói recebeu XP e Runas.", abandonada: "Todos deixaram a mesa. A campanha foi encerrada.",
         inativa: "A campanha foi encerrada depois de 30 minutos sem nenhuma ação.", encerrada: "A campanha foi encerrada." };
-      $("#grupo-fim-texto").textContent = fins[d.resultado] || "A campanha terminou.";
+      // O que o seu herói ganhou, item por item (bug 1 do playtest de 15/12): a linha "Recompensa de <herói>" do registro.
+      const meu = (d.jogadores || []).find((j) => j.voce) || {};
+      const ganho = [...(d.mensagens || [])].reverse().find((m) => m.papel === "sistema" && meu.nome && m.texto.startsWith("Recompensa de " + meu.nome + ":"));
+      $("#grupo-fim-texto").textContent = (fins[d.resultado] || "A campanha terminou.") + (ganho ? " " + ganho.texto : "");
     }
     // Liga Ranqueada: a noite ranqueada fechou e você ainda não viu o resultado (o pós-partida abre por cima).
     if (d.ligaPendente) window.rpgRankings?.posPartida?.();

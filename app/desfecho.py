@@ -81,7 +81,10 @@ _PERICIA_POR_PALAVRA = (
 # o objeto ("subo a escada do farol" não é tentar descobrir a causa do farol).
 _VERBOS_DA_PERICIA = {
     "investigacao": r"\b(investig|examin|analis|estud|vasculh|revist|procur|busc|interrog|descobr|decifr|compar|confer|inspecion)",
-    "percepcao": r"\b(procur|busc|olh|observ|vasculh|escut|espi|rastei|examin)",
+    # Bug 1 (playtest de 15/12, noite): "pego o diário na cabine" é ir atrás do que se procura. Sem estes verbos,
+    # a ação caía sem teste, o marco "encontrado" nunca fechava e a campanha repetia a entrega sem fim.
+    "percepcao": r"\b(procur|busc|olh|observ|vasculh|escut|espi|rastei|examin|peg[oa]|pegamos|apanh|recolh|resgat|"
+                 r"tir[oa]|tiramos|abr[oe]|abrimos|ach[oa]|achamos|encontr)",
     "sobrevivencia": r"\b(sig[ao]|sigo|segu|rastr|trilh|farej)",
     "atletismo": r"\b(escal|atravess|nad|pul|salt|corr|trep|alcan)",
     "persuasao": r"\b(convenc|persuad|pergunt|convers|interrog|pec[oa]|pe[cç]o|negoci)",
