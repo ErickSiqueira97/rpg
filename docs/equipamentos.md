@@ -71,6 +71,25 @@ Porto pelo custo do SRD em ouro (o que custa prata ou cobre sai por 1 Runa).
 - Na loja, as armas de haste ficam no gênero "Lanças e hastes"; machadinha, machado de batalha, maça-estrela e
   picareta de guerra em "Machados e maças"; funda, dardo e armas de fogo em "Arcos, bestas e fundas".
 
+## Frascos e venenos (Etapa 2, Parte B)
+
+Consumíveis da Loja do Porto (aba Alquimia, pelo custo do SRD em ouro), em `app/engine/itens_srd_frascos.py`. Usar
+gasta um da mochila. O jogador cita o item na ação da luta e o motor resolve em `app/engine/itens_frasco.py`, com o
+mesmo resolvedor dos itens de uso por missão; o botão "usar" da mochila recusa e diz como escrever.
+
+- **Arremesso** ("jogo o ácido no lobo"): frasco de ácido (2d6 ácido), fogo de frasco (2d4 fogo), água consagrada
+  (2d8 radiante, só em corruptor e morto-vivo), rede (Impedido), bolinhas de ferro (todos na zona: Caído, CD 10),
+  estrepes (todos: Lento, CD 15), armadilha de caça (1d4 e Impedido), grilhões (só em quem já está Agarrado,
+  Incapacitado ou Impedido) e os venenos de nuvem e contato: fumaça de raiz queimada (3d6 e Envenenado), pó da
+  cegueira (Cego), névoa do sono, muco paralisante e óleo do desmaio (Atordoado por 1 rodada). Sem `cd` no item,
+  a CD é 8 + Agilidade + proficiência de quem joga, até 17. Sem inimigo à frente, o frasco fica na mochila.
+- **Na lâmina** ("passo a peçonha na espada"): veneno simples (+1d4, sem salvaguarda), peçonha de serpente (CD 11,
+  3d6), ferroada de aranha (CD 13, Envenenado), veneno de serpe alada (CD 14, 6d6) e veneno do verme roxo (CD 17,
+  6d6). Vale nos próximos 3 acertos cortantes ou perfurantes; salvaguarda de Vigor, metade do dano se passar.
+- **Antídoto**: bebido pelo botão, tira Envenenado e dá +2 nas salvaguardas de Vigor até o fim da missão.
+- Tetos dos itens: até 6 dados, CD 17, 3 rodadas. O sono e a paralisia do SRD viram Atordoado, porque no motor de
+  hoje Inconsciente e Paralisado não tiram a vez de um inimigo.
+
 ## Efeitos tipados (`app/engine/effects.py`)
 
 | Tipo | Onde o motor aplica |

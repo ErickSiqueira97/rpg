@@ -94,8 +94,8 @@ def _salva(alvo: dict, efeito: dict, seed: str) -> tuple[bool, str]:
     return total >= cd, f"{usado} + {total - usado} = {total} vs CD {cd}"
 
 
-def _no_alvo(alvo: dict, efeito: dict, seed: str) -> str:
-    """Condição e dano num inimigo, com a salvaguarda dele."""
+def _no_alvo(alvo: dict, efeito: dict, seed: str, *, magica: bool = True) -> str:
+    """Condição e dano num inimigo, com a salvaguarda dele. `magica`: False nos frascos comuns (Etapa 2)."""
     from app.engine.combat import apply_resistance
 
     nome = str(alvo.get("nome") or "o alvo")
@@ -110,7 +110,7 @@ def _no_alvo(alvo: dict, efeito: dict, seed: str) -> str:
     if efeito.get("condicao") and not passou:
         rodadas = int(efeito.get("rodadas") or 1)
         cond.aplicar(alvo, efeito["condicao"], rodadas, cd=int(efeito.get("cd") or 13),
-                     salvar=str(efeito.get("salvaguarda") or SALVAGUARDA_PADRAO), magica=True)
+                     salvar=str(efeito.get("salvaguarda") or SALVAGUARDA_PADRAO), magica=magica)
         partes.append(f"{cond.nome(efeito['condicao'])} ({rodadas} rodadas)")
     resultado = "resiste" if passou else "falha"
     return f"  {nome}: {conta} — {resultado}" + (f": {', '.join(partes)}." if partes else ".")
