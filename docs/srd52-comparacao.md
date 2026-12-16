@@ -196,7 +196,7 @@ mula, pônei, camelo) e as 10 marinhas (tubarões, polvo, baleia, plesiossauro, 
 enxame de piranhas), que não cabem numa Caçada nos lugares atuais. O enxame de garras rastejantes e o esqueleto
 de cavalo de guerra vão no Lote 4.
 
-**Lote 2, humanoides e licantropos, PR #PR_L2.** Entram 24 Caçadas: 19 foras da lei (salteadores, seita, capangas,
+**Lote 2, humanoides e licantropos, PR #276.** Entram 24 Caçadas: 19 foras da lei (salteadores, seita, capangas,
 espiões, desertores, mago e arquimago renegados, assassino) e 5 licantropos. Para a Guilda, caçar gente é caçada de
 recompensa, então os nomes dizem por que a pessoa é procurada; pirata e capitão pirata viram Saqueadores. Cada
 licantropo é uma criatura só, com a ficha da forma híbrida, e a mordida maldita é só dano: a maldição não passa
