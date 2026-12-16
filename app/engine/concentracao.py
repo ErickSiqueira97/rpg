@@ -22,8 +22,16 @@ TECNICAS = {
     "magia_invisibilidade": "escondido",    # Manto da Penumbra: herói escondido
     "magia_metamorfose": "pele",            # Pele Emprestada
     "magia_ilusao": "ilusao",               # Aquarela Falsa
+    # SRD 5.2.1, Etapa 4, Lote M2. "estado:<chave>": o efeito vive em world[chave] (app/engine/magias_srd.py).
+    "fe_bencao_lume": "estado:bencao",
+    "rancor_mau_olhado": "estado:marcaAlvo",
+    "magia_halo_guarda": "estado:halo",
+    "magia_coragem_acesa": "estado:coragem",
+    # "condicao_em_area": a condição posta por você em todos os alvos da área (Raízes Presas, Peso no Ombro).
+    "trans_raizes_presas": "condicao_em_area",
+    "magia_peso_ombro": "condicao_em_area",
 }
-CONDICAO_DO_ALVO = {"magia_prender": "impedido"}
+CONDICAO_DO_ALVO = {"magia_prender": "impedido", "trans_raizes_presas": "contido", "magia_peso_ombro": "agourado"}
 
 
 def pede(tecnica_id: str) -> bool:
@@ -44,8 +52,20 @@ def _alvo(world: dict, chave: str) -> dict | None:
     return None
 
 
+def _presos_na_area(world: dict, dados: dict) -> list[dict]:
+    """Inimigos de pé com a condição da área que esta concentração pôs (a fonte fica em ``alvo``)."""
+    cid = CONDICAO_DO_ALVO[str(dados["tecnica"])]
+    fonte = str(dados.get("alvo") or "")
+    return [i for i in world.get("inimigos") or [] if isinstance(i, dict) and int(i.get("vida") or 0) > 0
+            and cond.tem(i, cid) and (i.get("condicaoFonte") or {}).get(cid) == fonte]
+
+
 def _efeito_vivo(world: dict, dados: dict) -> bool:
     tipo = TECNICAS.get(str(dados.get("tecnica")), "")
+    if tipo.startswith("estado:"):
+        return bool(world.get(tipo.removeprefix("estado:")))
+    if tipo == "condicao_em_area":
+        return bool(_presos_na_area(world, dados))
     if tipo == "condicao_no_alvo":
         alvo = _alvo(world, str(dados.get("alvo") or ""))
         return alvo is not None and int(alvo.get("vida") or 0) > 0 and cond.tem(alvo, CONDICAO_DO_ALVO[dados["tecnica"]])
@@ -60,6 +80,13 @@ def _efeito_vivo(world: dict, dados: dict) -> bool:
 
 def _desfazer(world: dict, dados: dict) -> None:
     tipo = TECNICAS.get(str(dados.get("tecnica")), "")
+    if tipo.startswith("estado:"):
+        world.pop(tipo.removeprefix("estado:"), None)
+        return
+    if tipo == "condicao_em_area":
+        for inimigo in _presos_na_area(world, dados):
+            cond.remover(inimigo, CONDICAO_DO_ALVO[str(dados["tecnica"])])
+        return
     if tipo == "condicao_no_alvo":
         alvo = _alvo(world, str(dados.get("alvo") or ""))
         if alvo:
@@ -89,7 +116,11 @@ def iniciar(world: dict, tecnica: dict, alvo: str = "") -> list[str]:
     """Começa a concentração. Se já havia outra, ela acaba antes (só uma por vez)."""
     linhas: list[str] = []
     anterior = atual(world)
-    if anterior:
+    # Lote M2: a mesma técnica de estado ou de área de novo só renova; desfazer a anterior apagaria o efeito que
+    # acabou de sair (o estado é a mesma chave, e a área marca os alvos com a mesma fonte).
+    renova = anterior and anterior.get("tecnica") == tecnica["id"] and TECNICAS.get(tecnica["id"], "").startswith(
+        ("estado:", "condicao_em_area"))
+    if anterior and not renova:
         linhas = encerrar(world, f"você passou a se concentrar em {tecnica['nome']}")
     world["concentracao"] = {"tecnica": tecnica["id"], "nome": tecnica["nome"], "alvo": alvo}
     if _efeito_vivo(world, world["concentracao"]):

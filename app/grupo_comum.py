@@ -70,7 +70,8 @@ RECONVITE_SEGUNDOS = 60
 VITAIS = ("vida", "vidaMax", "vidaTemp", "dadosVida", "pe", "peMax", "energia", "energiaMax", "exaustao", "condicoes",
           "condicaoRodadas", "condicaoSalvar", "condicaoFonte", "usos", "reacaoUsada", "morte", "morto", "causaMorte", "inventario", "equipados", "formas", "zona", "runas",
           "kitInicial", "maiorUsada", "descansoCurto", "elixir", "membroTravado", "local",
-          "ultimaRolagem", "turno", "dadosBonus", "amparo", "armaDaVia", "golpeCerto")
+          "ultimaRolagem", "turno", "dadosBonus", "amparo", "armaDaVia", "golpeCerto", "bencao", "marcaAlvo", "halo", "coragem",
+          "companheiro", "casacaTinta", "tregua", "proximoGolpe")
 
 
 # Ecos de reserva para quem ainda não derrubou ninguém (personagem novo).
@@ -211,16 +212,17 @@ def entregar_auxilios(mundo: dict, nomes: dict[str, str]) -> list[str]:
     herois = (mundo.get("grupo") or {}).get("herois") or {}
     linhas = []
     for aux in mundo.pop("auxilios", None) or []:
-        alvo = _alvo_do_auxilio(aux, herois, nomes, bool((mundo.get("grupo") or {}).get("frentes")))
+        alvos = _alvos_do_auxilio(aux, herois, nomes, bool((mundo.get("grupo") or {}).get("frentes")))
         fonte = str(aux.get("fonte") or "Auxílio")
-        if alvo is None:
+        if not alvos and aux.get("tipo") == "estabilizar":
             linhas.append(f"{fonte}: nenhum aliado caído perto para receber.")
-            continue
-        linhas.append(f"{fonte}: {nomes.get(alvo) or 'o aliado'} {aplicar_auxilio(herois[alvo], aux)}.")
+        linhas.extend(f"{fonte}: {nomes.get(alvo) or 'o aliado'} {aplicar_auxilio(herois[alvo], aux)}." for alvo in alvos)
     return linhas
 
 
-def _alvo_do_auxilio(aux: dict, herois: dict, nomes: dict[str, str], frentes: bool) -> str | None:
+def _alvos_do_auxilio(aux: dict, herois: dict, nomes: dict[str, str], frentes: bool) -> list[str]:
+    """Quem recebe: o citado (sem nome, quem usou); no Gole de Caldo, o primeiro caído; na Bênção do Lume (Lote M2),
+    até N aliados citados (quem usou já tem a dele); nas Bagas da Partilha, quem usou e todos na mesma frente."""
     from app.story import _fold_text
 
     de = str(aux.get("de") or "")
@@ -228,10 +230,16 @@ def _alvo_do_auxilio(aux: dict, herois: dict, nomes: dict[str, str], frentes: bo
     local = (herois.get(de) or {}).get("local") or ""
     perto = [uid for uid in herois if uid != de and (not frentes or (herois[uid].get("local") or "") == local)]
     citados = [uid for uid in perto if _citado(nomes.get(uid) or "", texto)]
-    if aux.get("tipo") != "estabilizar":
-        return citados[0] if citados else (de if de in herois else None)
+    proprio = [de] if de in herois else []
+    tipo = aux.get("tipo")
+    if tipo == "bencao":
+        return citados[: int(aux.get("aliados") or 2)]
+    if tipo == "cura_frente":
+        return [*proprio, *perto]
+    if tipo != "estabilizar":
+        return citados[:1] or proprio
     caidos = [uid for uid in citados or perto if int(herois[uid].get("vida") or 0) <= 0 and not herois[uid].get("morto")]
-    return caidos[0] if caidos else None
+    return caidos[:1]
 
 
 def _citado(nome: str, texto: str) -> bool:

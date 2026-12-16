@@ -15,6 +15,7 @@ from app.engine.math import (
 )
 from app.engine import acao_especial
 from app.engine import antimagia
+from app.engine import magias_srd
 from app.engine import condicoes as cond
 from app.engine.rng import anotar, roll_d20, roll_die, roller
 from app.engine.acao_comum import _active_enemies, _active_enemy, _bonus_and_sides, _enemy_key, _fold, _sync_pe
@@ -138,8 +139,10 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
         if taunter and taunter != str(world.get("heroiChave") or "heroi") and not single_opportunity:
             lines.append(f"📣 {name} está provocado por outro herói e ignora você.")
             continue
-        if cond.consumir_acao(enemy):
-            lines.append(f"⏸️ {name} perde a ação.")
+        # Trégua (SRD 5.2.1, Etapa 4, Lote M2): quem falha a salvaguarda perde o golpe, como quem perde a ação.
+        parado = (cond.consumir_acao(enemy) and f"⏸️ {name} perde a ação.") or magias_srd.tregua(world, enemy, f"{seed}|tregua|{index}")
+        if parado:
+            lines.append(parado)
             continue
         if cond.nao_ataca(enemy, str(world.get("heroiChave") or "heroi")):
             lines.append(f"💗 {name} está enfeitiçado e não ataca você.")
@@ -158,7 +161,8 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
         _dice, used, _modo = roll_d20(rng, ambush or own_adv or vs_adv, disadv or hidden or own_dis or vs_dis or read_ahead)
         if read_ahead:
             head += " (Ambição de Ver: desvantagem)"
-        atk = int(enemy.get("ataque") or 4)
+        agouro, agouro_notas = magias_srd.penalidade(enemy, f"{seed}|agouro|{index}")  # Peso no Ombro (Lote M2)
+        atk = int(enemy.get("ataque") or 4) - agouro
         total = used + atk
         from app.engine.effects import tem_efeito
 
@@ -169,7 +173,7 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
             head += " (você escondido: desvantagem)"
         if ambush:
             head += " (emboscada: vantagem)"
-        cond_notes = [*own_notes, *(note.replace("alvo ", "você ") for note in vs_notes)]
+        cond_notes = [*own_notes, *agouro_notas, *(note.replace("alvo ", "você ") for note in vs_notes)]
         if cond_notes:
             head += f" ({', '.join(cond_notes)})"
         world["ultimoAtacante"] = str(name)
@@ -222,6 +226,7 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
         lines.extend(halve_lines)
         if world.pop("teimosiaAgora", False):
             lines.append("🪨 Teimosia do Vivo: você fica de pé com 1 PV.")
+        lines.extend(_react_revide(character, world, sheet, enemy, damage, f"{seed}|revide|{index}"))
         lines.extend(_conferir_concentracao(character, world, sheet, f"{seed}|concentracao|{index}"))
         lines.extend(_enemy_escape(enemy, f"{seed}|sair|{index}"))
     return lines
@@ -405,13 +410,15 @@ def _sombra_ataca(world: dict, ally: dict, target: dict, lider: bool, seed: str)
 
 
 def _enemy_escape(enemy: dict, seed: str) -> list[str]:
-    """Fim da vez do inimigo: salvaguarda para sair das condições que permitem."""
+    """Fim da vez do inimigo: o dano por rodada que o herói deixou nele (Lote M2) e a salvaguarda para sair das
+    condições que permitem."""
+    arde = magias_srd.dano_continuo(enemy, seed + "|arde")
     if not enemy.get("condicaoSalvar"):
-        return []
+        return arde
     from app.engine.combat import enemy_save_bonus
 
     anotar(seed, nome=str(enemy.get("nome") or "o inimigo"))
-    return cond.tentar_sair(enemy, roller(seed), lambda a: (enemy_save_bonus(enemy, a), False, False), enemy.get("nome") or "O inimigo",
+    return arde + cond.tentar_sair(enemy, roller(seed), lambda a: (enemy_save_bonus(enemy, a), False, False), enemy.get("nome") or "O inimigo",
                             resiste_magia=antimagia.resiste_tecnica(enemy))
 
 
@@ -435,6 +442,24 @@ def _react_on_hit(world: dict, sheet: dict, total: int, player_ac: int) -> tuple
     price = f", -{cost} PE" if cost else ""
     what = f"+{effect['valor']} CA" if effect["tipo"] == "bonus_ca" else "previsto"
     return [f"↺ Reação: {reaction['nome']} ({what}{price}): o golpe não entra."], False
+
+
+def _react_revide(character, world: dict, sheet: dict, enemy: dict, damage: int, seed: str) -> list[str]:
+    """Reação "ao_ser_ferido" (Revide do Rancor, Lote M2): quem feriu o herói leva 2d10 de fogo."""
+    from app.catalog import VIAS
+    from app.engine import reacoes
+    from app.engine.acao_vida import technique_dc
+    from app.engine.sheet import proficiency_bonus
+
+    found = reacoes.disponivel(world, sheet, "ao_ser_ferido", tipo="revide") if damage > 0 else None
+    if not found or int(world.get("vida") or 0) <= 0 or int(enemy.get("vida") or 0) <= 0:
+        return []
+    key, reaction = found
+    _sync_pe(world, sheet, pe_atual(world) - reacoes.pagar(world, sheet, key, reaction))
+    via = next((item for item in VIAS if item["id"] == "rancor"), {})
+    mod = modifier(character.attributes.get(str(via.get("atributo") or "essencia"), 10))
+    cd, _corte = technique_dc(int(sheet.get("nivel") or 1), mod, proficiency_bonus(sheet))
+    return magias_srd.revide(enemy, cd, str(reaction["nome"]), seed)
 
 
 def _react_halve(world: dict, sheet: dict, damage: int, enemy: dict | None = None) -> tuple[int, list[str]]:

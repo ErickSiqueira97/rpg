@@ -235,10 +235,14 @@ def _rolar_tecnica(world: dict, sheet: dict, intent: dict, t, seed: str, action:
         vs_adv, vs_dis, vs_notes = cond.lados_contra(t.target, dano=t.dmg_type, corpo=str(world.get("zona") or "corpo") == "corpo")
         t_adv, t_dis = t_adv or vs_adv, t_dis or vs_dis
         t.side_notes.extend(vs_notes)
+        extra, notas_extra = magias_srd.somar_ataque(world, seed + "|tecnica")  # Bênção do Lume e Bicho Companheiro
+        t.atk_bonus += extra
+        t.side_notes.extend(notas_extra)
     t.dice, t.used, t.modo = roll_d20(t.rng, t_adv, t_dis)
     from app.techniques import dados_de_dano
 
-    t.dice_count = dados_de_dano(t.circle, int(sheet.get("nivel") or 1))
+    # Lote M2: a magia com dados próprios (Dardos de Tinta 3d4, Esfera Furta-Cor 3d8) não segue os d6 do círculo.
+    t.dice_count = t.dados_proprios or dados_de_dano(t.circle, int(sheet.get("nivel") or 1))
     linhas = []
     if ataque and _wants_inspiration(action, intent):
         # Fase 1: Inspiração Heroica também rerrola o d20 de uma técnica de ataque (pedida no mesmo texto).
@@ -302,7 +306,7 @@ def _tecnica_utilidade(character, world, sheet, intent, t, linhas, seed, mode, p
     world["utilidadesUsadas"] = [*(world.get("utilidadesUsadas") or []), tecnica["id"]][-20:]
     linhas.append(f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}): {desc}.")
     linhas.extend(_utility_effect(world, sheet, efeito, intent, action, t.rng, t.dc))
-    linhas.extend(magias_srd.utilidade(world, efeito, tecnica["nome"], t.ability, t.rng, action))
+    linhas.extend(magias_srd.utilidade(world, efeito, tecnica["nome"], t.ability, t.rng, action, mod=t.mod, cd=t.dc))
     if concentracao.pede(tecnica["id"]):
         linhas.extend(concentracao.iniciar(world, tecnica))
     linhas.extend(_recuo_rancor(world, sheet, t.via_id, t.used, seed, mode, profile))
@@ -333,13 +337,15 @@ def _tecnica_condicao(character, world, sheet, intent, t, linhas, seed, mode, pr
         rounds = int(efeito.get("rodadas") or 1)
         cond.aplicar(enemy, efeito["condicao"], rounds, cd=dc if efeito.get("sair") else 0, salvar=str(efeito.get("sair") or ""), fonte=str(world.get("heroiChave") or "heroi"),
                      magica=True)
-        linhas.append(head + f" — falha: fica {cond.nome(efeito['condicao']).lower()} ({rounds} rodada{'s' if rounds > 1 else ''}).")
+        extras = magias_srd.condicoes_extras(enemy, efeito, rounds, dc, str(world.get("heroiChave") or "heroi"))
+        linhas.append(head + f" — falha: fica {cond.nome(efeito['condicao']).lower()}{extras} ({rounds} rodada{'s' if rounds > 1 else ''}).")
         if t.tecnica and concentracao.pede(t.tecnica["id"]):
             linhas.extend(concentracao.iniciar(world, t.tecnica, _enemy_key(enemy)))
         if efeito.get("dano"):
             hurt = apply_resistance(max(1, sum(roll_die(t.rng, 6) for _ in range(int(efeito["dano"])))), t.dmg_type, enemy)
             enemy["vida"] = max(0, int(enemy.get("vida") or 0) - hurt)
             linhas.append(f"  {hurt} {t.dmg_type}.")
+    linhas.extend(magias_srd.hostil(world, None))  # a Trégua acaba
     linhas.extend(_recuo_rancor(world, sheet, t.via_id, t.used, seed, mode, profile))
     linhas.extend(_enemy_turn(character, world, sheet, seed + "|inimigos", mode, profile))
     roll = {**t.base_roll, "total": save_total, "cd": dc, "resultado": "falha" if resisted else "sucesso", "margem": dc - save_total, "efeito": "condicao"}
@@ -362,7 +368,8 @@ def _area_em_um_alvo(world: dict, t, target: dict, index: int, full: int, save_a
     target["vida"] = max(0, int(target.get("vida") or 0) - amount)
     extra = [resistance_note(dmg_type, target)]
     if not saved and efeito.get("condicao"):
-        cond.aplicar(target, efeito["condicao"], int(efeito.get("rodadas") or 1), fonte=str(world.get("heroiChave") or "heroi"), magica=True)
+        cond.aplicar(target, efeito["condicao"], int(efeito.get("rodadas") or 1), cd=t.dc if efeito.get("sair") else 0,
+                     salvar=str(efeito.get("sair") or ""), fonte=str(world.get("heroiChave") or "heroi"), magica=True)
         extra.append(cond.nome(efeito["condicao"]).lower())
     note = " · " + ", ".join(filter(None, extra)) if any(extra) else ""
     if efeito.get("semDano"):
@@ -382,15 +389,16 @@ def _tecnica_area(character, world, sheet, intent, t, linhas, seed, mode, profil
         linhas.append(f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}, CD {t.dc}): área, salvaguarda de {ATTR_NAMES[save_attr]}; "
                       f"quem falha fica {cond.nome(efeito['condicao']).lower()}." + nota)
     else:
-        rolls = [roll_die(t.rng, 6) for _ in range(t.dice_count)]
-        full = max(1, sum(rolls) + t.mod + t.affinity + t.marco_dano)
-        linhas.append(f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}, CD {t.dc}): área, {t.dice_count}d6 + {t.mod + t.marco_dano} = {full} {t.dmg_type}, "
+        rolls = [roll_die(t.rng, t.lados) for _ in range(t.dice_count)]
+        full = max(1, sum(rolls) + t.fixo_base + t.affinity + t.marco_dano)
+        linhas.append(f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}, CD {t.dc}): área, {t.dice_count}d{t.lados} + {t.fixo_base + t.marco_dano} = {full} {t.dmg_type}, "
                       f"salvaguarda de {ATTR_NAMES[save_attr]} para metade." + nota)
     total_damage = 0
     for index, target in enumerate(targets):
         amount, linha = _area_em_um_alvo(world, t, target, index, full, save_attr, seed)
         total_damage += amount
         linhas.append(linha)
+    linhas.extend(magias_srd.hostil(world, t.tecnica))  # a Trégua acaba; Raízes Presas e Peso no Ombro concentram
     linhas.extend(_recuo_rancor(world, sheet, t.via_id, t.used, seed, mode, profile))
     linhas.extend(_enemy_turn(character, world, sheet, seed + "|inimigos", mode, profile))
     roll = {**t.base_roll, "total": full, "resultado": "sucesso", "margem": 0, "dano": total_damage, "efeito": "area"}
@@ -401,12 +409,12 @@ def _dano_do_ataque(world: dict, t, enemy: dict, crit: bool) -> int:
     """Dano da técnica de ataque que acertou: dados, afinidade, marcos, resistência e dreno."""
     from app.engine.combat import apply_resistance, resistance_note
 
-    rolls = [roll_die(t.rng, 6) for _ in range(t.dice_count * (2 if crit else 1))]
-    fixo = t.mod + t.affinity + t.marco_dano
+    rolls = [roll_die(t.rng, t.lados) for _ in range(t.dice_count * (2 if crit else 1))]
+    fixo = t.fixo_base + t.affinity + t.marco_dano
     damage = max(1, sum(rolls) + fixo)
     antes = damage
     # Bug 22 (15/12): a conta inteira do dano, com o modificador à vista ("3d6 + 3 = 13"), na linha e na mesa.
-    t.dano_txt = f"{len(rolls)}d6 {'+' if fixo >= 0 else '-'} {abs(fixo)} = " if fixo else f"{len(rolls)}d6 = "
+    t.dano_txt = f"{len(rolls)}d{t.lados} {'+' if fixo >= 0 else '-'} {abs(fixo)} = " if fixo else f"{len(rolls)}d{t.lados} = "
     if t.affinity:
         t.side_notes.append(f"afinidade +{t.affinity}")
     t.side_notes.extend(t.marco_dano_notas)
@@ -423,6 +431,7 @@ def _dano_do_ataque(world: dict, t, enemy: dict, crit: bool) -> int:
             t.side_notes.append(f"dreno +{bebe} PV")
     # SRD 5.2.1, Etapa 4 (Lote M1): condição posta ou tirada no alvo atingido.
     t.side_notes.extend(magias_srd.ao_acertar(t.efeito, enemy, str(world.get("heroiChave") or "heroi")))
+    t.side_notes.extend(magias_srd.marca_no_acerto(world, enemy, lambda lados: roll_die(t.rng, lados)))  # Mau-Olhado
     return damage
 
 
@@ -432,15 +441,16 @@ def _tecnica_ataque(character, world, sheet, intent, t, linhas, seed, mode, prof
     used, atk_bonus = t.used, t.atk_bonus
     ac = min(int(enemy.get("ca") or 13), armor_class_cap(t.level) + 2)
     total = used + atk_bonus
-    crit = used == 20
-    fumble = used == 1
-    hit = crit or (not fumble and total >= ac)
+    # Dardos de Tinta (Lote M2) nunca erram: sem crítico e sem 1 natural.
+    crit = used == 20 and not t.nunca_erra
+    fumble = used == 1 and not t.nunca_erra
+    hit = t.nunca_erra or crit or (not fumble and total >= ac)
     damage = 0
     if hit:
         damage = _dano_do_ataque(world, t, enemy, crit)
         # Técnica de ataque rola contra a CA do alvo; a CD da técnica só vale para salvaguardas.
         linhas.append(
-            f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}): ataque {used} + {atk_bonus} = {total} contra CA {ac} — {'crítico' if crit else 'acerto'} · dano {getattr(t, 'dano_txt', '')}{damage} {t.dmg_type}"
+            f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}): ataque {used} + {atk_bonus} = {total} contra CA {ac} — {'crítico' if crit else ('nunca erra' if t.nunca_erra else 'acerto')} · dano {getattr(t, 'dano_txt', '')}{damage} {t.dmg_type}"
         )
     else:
         linhas.append(
@@ -476,6 +486,7 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
     if motivo:
         return _sem_rolagem(motivo, world, sheet)
     _numeros_da_tecnica(character, sheet, t)
+    magias_srd.ajustar_tecnica(t, action)  # Lote M2: dados próprios, nunca erra e o tipo dito
     from app.engine.effects import bonus_ataque_tecnica
 
     t.atk_bonus += bonus_ataque_tecnica(world)  # item de foco (SRD 5.2.1, Etapa 1), teto +3

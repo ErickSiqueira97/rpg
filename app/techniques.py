@@ -370,6 +370,178 @@ JA_EXISTEM_M1 = {
 for _tid, _origem in JA_EXISTEM_M1.items():
     TECNICAS[_tid]["origem_srd"] = _origem
 
+# SRD 5.2.1, Etapa 4, Lote M2: as 56 magias de círculo 1 (tabela aprovada pelo Erick em 16/12). Mesmas decisões
+# do Lote M1. Chaves novas do efeito (app/engine/magias_srd.py):
+# - dados: [quantidade, lados] no lugar dos d6 do círculo; fixo: soma fixa no lugar do atributo; nuncaErra: o ataque
+#   acerta sempre (Dardos de Tinta); tipoEscolhido: o herói diz o tipo do dano (Esfera Furta-Cor).
+# - bencao, marca, halo, coragem, companheiro, casaca, tregua: estados do herói (alguns com concentração).
+# - proximoGolpe: o próximo acerto com arma ganha dados, tipo, condição e dano por rodada (arde).
+# - tambem: condições a mais no modo condição (Gás do Riso).
+# - auxilio "bencao", "cura" e "cura_frente": vão para aliados na campanha em grupo.
+TRILHA_M2 = [
+    {"id": "aura_onda_choque", "nome": "Onda de Aura", "via": "aura", "circulo": 1, "modo": "area", "dano": "trovao",
+     "efeito": {"alvos": 2, "salvar": "vigor", "dados": [2, 8], "nota": "quem não resiste é jogado para longe"},
+     "origem_srd": "spells:thunderwave",
+     "descricao": "Área, até 2 alvos: 2d8 + mod de trovão; salvaguarda de Vigor reduz à metade."},
+    {"id": "culinaria_bagas_partilha", "nome": "Bagas da Partilha", "via": "culinaria", "circulo": 1, "modo": "utilidade",
+     "dano": "", "efeito": {"auxilio": "cura_frente", "dados": [1, 4], "descricao": "bagas que alimentam e fecham feridas"},
+     "origem_srd": "spells:goodberry",
+     "descricao": "Cura 1d4 em você e, na campanha em grupo, em cada aliado na mesma frente."},
+    {"id": "engenho_graxa", "nome": "Graxa de Oficina", "via": "engenho", "circulo": 1, "modo": "area", "dano": "",
+     "efeito": {"alvos": 2, "salvar": "agilidade", "semDano": True, "condicao": "caido", "rodadas": 1},
+     "origem_srd": "spells:grease",
+     "descricao": "Área, até 2 alvos, sem dano: salvaguarda de Agilidade ou fica Caído por 1 rodada."},
+    {"id": "fe_bencao_lume", "nome": "Bênção do Lume", "via": "fe", "circulo": 1, "modo": "utilidade", "dano": "",
+     "efeito": {"bencao": {"dado": 4, "rodadas": 10, "aliados": 2}, "descricao": "o lume pousa nos ombros"},
+     "origem_srd": "spells:bless",
+     "descricao": "Concentração, 10 rodadas: +1d4 nos ataques e nas salvaguardas. Na campanha em grupo, também em "
+                  "até 2 aliados que você citar."},
+    {"id": "folego_selo_golpe", "nome": "Selo no Golpe", "via": "folego_interior", "circulo": 1, "modo": "utilidade",
+     "dano": "", "efeito": {"proximoGolpe": {"dados": [1, 6], "tipo": "fogo", "arde": {"dado": 6, "tipo": "fogo", "salvar": "vigor"}},
+                            "descricao": "um selo de fogo se fecha na arma"},
+     "origem_srd": "spells:searing-smite",
+     "descricao": "O próximo acerto com arma soma 1d6 de fogo, e o alvo arde 1d6 por rodada até vencer Vigor."},
+    {"id": "grimorio_dardos_tinta", "nome": "Dardos de Tinta", "via": "grimorio", "circulo": 1, "modo": "ataque",
+     "dano": "energia", "efeito": {"nuncaErra": True, "dados": [3, 4], "fixo": 3},
+     "origem_srd": "spells:magic-missile",
+     "descricao": "Três dardos de 1d4 + 1 de energia que nunca erram."},
+    {"id": "rancor_mau_olhado", "nome": "Mau-Olhado", "via": "rancor", "circulo": 1, "modo": "utilidade", "dano": "",
+     "efeito": {"marca": {"dado": 6, "tipo": "necrotico", "rodadas": 10}, "descricao": "um olhar torto que gruda no alvo"},
+     "origem_srd": "spells:hex", "juntaSrd": ["spells:hunters-mark"],
+     "descricao": "Concentração, 10 rodadas: o inimigo marcado (o citado, ou o primeiro) leva +1d6 necrótico a cada "
+                  "acerto seu."},
+    {"id": "sangue_raio_nausea", "nome": "Raio de Náusea", "via": "sangue", "circulo": 1, "modo": "ataque", "dano": "veneno",
+     "efeito": {"dados": [2, 8], "aoAcertar": {"condicao": "envenenado", "rodadas": 1}},
+     "origem_srd": "spells:ray-of-sickness",
+     "descricao": "Ataque de 2d8 + mod de veneno; acertou, o alvo fica Envenenado por 1 rodada."},
+    {"id": "trans_raizes_presas", "nome": "Raízes Presas", "via": "transmutacao", "circulo": 1, "modo": "area", "dano": "",
+     "efeito": {"alvos": 2, "salvar": "forca", "semDano": True, "condicao": "contido", "rodadas": 3, "sair": "forca"},
+     "origem_srd": "spells:entangle",
+     "descricao": "Concentração, área, até 2 alvos, sem dano: Força ou fica Contido até vencer Força (no máximo 3 rodadas)."},
+]
+for _tecnica_m2 in TRILHA_M2:
+    TECNICAS[_tecnica_m2["id"]] = {"fonte": "via", **_tecnica_m2}
+
+_TIPOS_FURTA_COR = ["fogo", "frio", "acido", "eletrico", "veneno", "trovao"]
+MAGIAS_M2 = [
+    {"id": "magia_esfera_furta_cor", "nome": "Esfera Furta-Cor", "via": "grimorio", "circulo": 1, "modo": "ataque",
+     "dano": "fogo", "efeito": {"dados": [3, 8], "tipoEscolhido": _TIPOS_FURTA_COR}, "origem_srd": "spells:chromatic-orb",
+     "descricao": "Ataque de 3d8 + mod; diga o tipo (fogo, frio, ácido, elétrico, veneno ou trovão). Sem dizer, é fogo."},
+    {"id": "magia_casaca_tinta", "nome": "Casaca de Tinta", "via": "grimorio", "circulo": 1, "modo": "utilidade", "dano": "",
+     "efeito": {"casaca": True, "descricao": "uma casaca de tinta seca sobre a roupa"}, "origem_srd": "spells:mage-armor",
+     "descricao": "Sem armadura vestida, a CA vira 13 + Agilidade (se for melhor) até o descanso longo."},
+    {"id": "magia_bicho_companheiro", "nome": "Bicho Companheiro", "via": "grimorio", "circulo": 1, "modo": "utilidade",
+     "dano": "", "efeito": {"companheiro": {"rodadas": 3, "dado": 4}, "descricao": "um bichinho atende ao chamado"},
+     "usos": {"limite": 1, "periodo": "missao"}, "origem_srd": "spells:find-familiar",
+     "descricao": "Chama um bichinho aliado por 3 rodadas, 1 vez por missão. Ele não ataca: dá +1d4 nos seus ataques e, "
+                  "a cada rodada, aponta o inimigo escondido."},
+    {"id": "magia_sussurro_torto", "nome": "Sussurro Torto", "via": "rancor", "circulo": 1, "modo": "area",
+     "dano": "psiquico", "efeito": {"alvos": 1, "salvar": "essencia", "dados": [3, 6], "condicao": "amedrontado", "rodadas": 1},
+     "origem_srd": "spells:dissonant-whispers",
+     "descricao": "Um alvo: 3d6 + mod psíquico; Essência reduz à metade, e quem falha fica Amedrontado por 1 rodada."},
+    {"id": "magia_peso_ombro", "nome": "Peso no Ombro", "via": "rancor", "circulo": 1, "modo": "area", "dano": "",
+     "efeito": {"alvos": 3, "salvar": "essencia", "semDano": True, "condicao": "agourado", "rodadas": 10},
+     "origem_srd": "spells:bane",
+     "descricao": "Concentração, até 3 inimigos: Essência ou tira 1d4 dos ataques e das salvaguardas por 10 rodadas."},
+    {"id": "magia_revide_rancor", "nome": "Revide do Rancor", "via": "rancor", "circulo": 1, "modo": "reacao", "dano": "fogo",
+     "efeito": {"reacao": "revide"}, "origem_srd": "spells:hellish-rebuke",
+     "descricao": "Reação quando um golpe te fere: 2d10 de fogo em quem bateu; Agilidade reduz à metade (2 PE)."},
+    {"id": "magia_palavra_ergue", "nome": "Palavra que Ergue", "via": "fe", "circulo": 1, "modo": "utilidade", "dano": "",
+     "efeito": {"auxilio": "cura", "dados": [2, 4], "descricao": "uma palavra que levanta"},
+     "origem_srd": "spells:healing-word",
+     "descricao": "Cura 2d4 + mod. Na campanha em grupo, cura o aliado citado na mesma frente, mesmo caído a 0 PV."},
+    {"id": "magia_halo_guarda", "nome": "Halo de Guarda", "via": "fe", "circulo": 1, "modo": "utilidade", "dano": "",
+     "efeito": {"halo": {"ca": 2, "rodadas": 10}, "descricao": "um halo claro gira à sua volta"},
+     "origem_srd": "spells:shield-of-faith",
+     "descricao": "Concentração, +2 na CA por 10 rodadas."},
+    {"id": "magia_tregua", "nome": "Trégua", "via": "fe", "circulo": 1, "modo": "utilidade", "dano": "",
+     "efeito": {"tregua": True, "descricao": "um sinal de paz que pesa em quem quer bater"},
+     "origem_srd": "spells:sanctuary", "juntaSrd": ["spells:protection-from-evil-and-good"],
+     "descricao": "Até você atacar, quem te ataca faz salvaguarda de Essência; se falhar, perde o golpe."},
+    {"id": "magia_golpe_consagrado", "nome": "Golpe Consagrado", "via": "fe", "circulo": 1, "modo": "utilidade", "dano": "",
+     "efeito": {"proximoGolpe": {"dados": [2, 8], "tipo": "radiante", "contra": ["morto_vivo", "corruptor"]},
+                "descricao": "a arma brilha com luz consagrada"},
+     "origem_srd": "spells:divine-smite", "juntaSrd": ["spells:divine-favor"],
+     "descricao": "O próximo acerto com arma soma 2d8 radiante (3d8 contra mortos-vivos e corruptores)."},
+    {"id": "magia_coragem_acesa", "nome": "Coragem Acesa", "via": "aura", "circulo": 1, "modo": "utilidade", "dano": "",
+     "efeito": {"coragem": {"rodadas": 10}, "descricao": "a aura acende a coragem"}, "origem_srd": "spells:heroism",
+     "descricao": "Concentração, 10 rodadas: não fica Amedrontado e, a cada rodada, ganha PV temporários iguais ao mod."},
+    {"id": "magia_gas_riso", "nome": "Gás do Riso", "via": "engenho", "circulo": 1, "modo": "condicao", "dano": "",
+     "efeito": {"condicao": "incapacitado", "tambem": ["caido"], "rodadas": 3, "salvar": "essencia", "sair": "essencia"},
+     "origem_srd": "spells:hideous-laughter",
+     "descricao": "Salvaguarda de Essência; falhou, cai de rir: perde a próxima ação e fica Caído até vencer Essência "
+                  "(no máximo 3 rodadas)."},
+    {"id": "magia_golpe_espinho", "nome": "Golpe de Espinho", "via": "transmutacao", "circulo": 1, "modo": "utilidade",
+     "dano": "", "efeito": {"proximoGolpe": {"tipo": "perfurante", "condicao": "contido", "salvar": "forca",
+                                             "arde": {"dado": 6, "tipo": "perfurante", "preso": "contido"}},
+                            "descricao": "espinhos brotam da arma"},
+     "origem_srd": "spells:ensnaring-strike",
+     "descricao": "O próximo acerto com arma prende o alvo: Força ou fica Contido e leva 1d6 perfurante por rodada até se "
+                  "soltar (Força)."},
+    {"id": "magia_po_vaga_lume", "nome": "Pó de Vaga-lume", "via": "transmutacao", "circulo": 1, "modo": "area", "dano": "",
+     "efeito": {"alvos": 3, "salvar": "agilidade", "semDano": True, "condicao": "iluminado", "rodadas": 10},
+     "origem_srd": "spells:faerie-fire",
+     "descricao": "Área, até 3 alvos: Agilidade ou brilha por 10 rodadas (quem o ataca tem vantagem, e ele não fica "
+                  "Invisível nem Escondido)."},
+    {"id": "magia_leque_fogo", "nome": "Leque de Fogo", "via": "folego_interior", "circulo": 1, "modo": "area", "dano": "fogo",
+     "efeito": {"alvos": 2, "salvar": "agilidade", "dados": [3, 6]}, "origem_srd": "spells:burning-hands",
+     "descricao": "Área, até 2 alvos: 3d6 + mod de fogo; Agilidade reduz à metade."},
+    {"id": "magia_folego_nevoa", "nome": "Fôlego de Névoa", "via": "folego_interior", "circulo": 1, "modo": "utilidade",
+     "dano": "", "efeito": {"condicaoPropria": "escondido", "rodadas": 3, "descricao": "uma névoa sai do seu fôlego"},
+     "origem_srd": "spells:fog-cloud",
+     "descricao": "Uma névoa cobre você: fica Escondido por 3 rodadas."},
+    # Pergaminhos de cena: só descrição. Cada um junta magias parecidas (a primeira em `origem_srd`).
+    {"id": "magia_ler_oculto", "nome": "Ler o Oculto", "via": "*", "circulo": 1, "modo": "utilidade", "dano": "",
+     "efeito": {"descricao": "você sente o que a cena esconde"}, "origem_srd": "spells:detect-magic",
+     "juntaSrd": ["spells:detect-evil-and-good", "spells:detect-poison-and-disease", "spells:identify"],
+     "descricao": "Efeito de cena: sente o que a cena tem de mágico, de profano ou de envenenado, ou entende o que um "
+                  "item faz."},
+    {"id": "magia_veu_tinta", "nome": "Véu de Tinta", "via": "*", "circulo": 1, "modo": "utilidade", "dano": "",
+     "efeito": {"descricao": "a tinta cobre o que você quiser"}, "origem_srd": "spells:silent-image",
+     "juntaSrd": ["spells:disguise-self", "spells:illusory-script"],
+     "descricao": "Efeito de cena: uma imagem maior que a Aquarela Falsa, outro rosto para você, ou um texto que só quem "
+                  "você escolhe lê."},
+    {"id": "magia_criado_ninguem", "nome": "Criado de Ninguém", "via": "*", "circulo": 1, "modo": "utilidade", "dano": "",
+     "efeito": {"descricao": "uma força sem dono trabalha para você"}, "origem_srd": "spells:unseen-servant",
+     "juntaSrd": ["spells:floating-disk", "spells:alarm"],
+     "descricao": "Efeito de cena: uma força que carrega, arruma e serve, um disco que leva peso, ou um aviso se alguém "
+                  "passar por ali."},
+    {"id": "magia_despensa_limpa", "nome": "Despensa Limpa", "via": "*", "circulo": 1, "modo": "utilidade", "dano": "",
+     "efeito": {"descricao": "água limpa e comida boa"}, "origem_srd": "spells:create-or-destroy-water",
+     "juntaSrd": ["spells:purify-food-and-drink"],
+     "descricao": "Efeito de cena: faz ou some com água e deixa comida e bebida boas para consumo."},
+    {"id": "magia_pernas_lebre", "nome": "Pernas de Lebre", "via": "*", "circulo": 1, "modo": "utilidade", "dano": "",
+     "efeito": {"descricao": "as pernas ficam leves"}, "origem_srd": "spells:longstrider",
+     "juntaSrd": ["spells:jump", "spells:feather-fall", "spells:expeditious-retreat"],
+     "descricao": "Efeito de cena: andar mais, saltar longe, cair devagar ou disparar numa fuga."},
+    {"id": "magia_conversa_bicho", "nome": "Conversa de Bicho", "via": "*", "circulo": 1, "modo": "utilidade", "dano": "",
+     "efeito": {"descricao": "o bicho entende você"}, "origem_srd": "spells:speak-with-animals",
+     "juntaSrd": ["spells:animal-friendship"],
+     "descricao": "Efeito de cena: fala com um animal comum ou o acalma para que não ataque."},
+]
+for _magia in MAGIAS_M2:
+    TECNICAS[_magia["id"]] = {"fonte": "pergaminho", **_magia}
+_IDS_MAGIAS |= {m["id"] for m in MAGIAS_M2}
+
+# Magias de círculo 1 que o jogo já tinha com outro nome: só ganham o rastreio (Lança de Luz ganha o efeito do SRD).
+JA_EXISTEM_M2 = {
+    "fe_maos_curam": "spells:cure-wounds",
+    "grimorio_vida_falsa": "spells:false-life",
+    "magia_barreira": "spells:shield",
+    "magia_ordem_mental": "spells:command",
+    "magia_voz_doce": "spells:charm-person",
+    "magia_clarao": "spells:color-spray",
+    "magia_cancao_ninar": "spells:sleep",
+    "fe_lanca_luz": "spells:guiding-bolt",
+    "sangue_dreno": "spells:inflict-wounds",
+    "grimorio_raio_gelo": "spells:ice-knife",
+}
+for _tid, _origem in JA_EXISTEM_M2.items():
+    TECNICAS[_tid]["origem_srd"] = _origem
+TECNICAS["fe_lanca_luz"]["efeito"] = {"aoAcertar": {"condicao": "iluminado", "rodadas": 1}}
+TECNICAS["fe_lanca_luz"]["descricao"] = ("Ataque radiante; acertou, o alvo brilha por 1 rodada e o próximo ataque contra "
+                                          "ele tem vantagem.")
+
 
 def validar_tecnica(tecnica: dict) -> list[str]:
     from app.engine.condicoes import CONDICOES
@@ -405,7 +577,7 @@ def validar_tecnica(tecnica: dict) -> list[str]:
     return erros
 
 
-AUXILIOS = ("dado_teste", "amparo", "estabilizar")
+AUXILIOS = ("dado_teste", "amparo", "estabilizar", "cura", "cura_frente")
 
 
 def _erros_dos_truques(tid: str, efeito: dict) -> list[str]:

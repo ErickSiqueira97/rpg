@@ -419,7 +419,7 @@ def _abrir_rodada(c) -> None:
     if not _in_combat(world):
         tatica.fim_da_luta(world)
     c.form_lines = [*_round_start(c.character, world, c.sheet, c.seed, c.mode, c.profile), *_tick_forms(c.character, world, c.sheet, c.seed, c.mode),
-                    *concentracao.passar_rodada(world), *magias_srd.passar_rodada(world)]
+                    *magias_srd.passar_rodada(world), *concentracao.passar_rodada(world)]
 
 
 def _sem_poder_agir(c) -> dict | None:

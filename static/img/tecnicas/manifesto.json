@@ -615,6 +615,192 @@
    "provisorio": "folha",
    "todo": true,
    "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "aura_onda_choque": {
+   "arte": null,
+   "provisorio": "onda_choque",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "culinaria_bagas_partilha": {
+   "arte": null,
+   "provisorio": "bagas",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "engenho_graxa": {
+   "arte": null,
+   "provisorio": "graxa",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "fe_bencao_lume": {
+   "arte": null,
+   "provisorio": "lume",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "folego_selo_golpe": {
+   "arte": null,
+   "provisorio": "selo_golpe",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "grimorio_dardos_tinta": {
+   "arte": null,
+   "provisorio": "dardos",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "rancor_mau_olhado": {
+   "arte": null,
+   "provisorio": "olho_torto",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "sangue_raio_nausea": {
+   "arte": null,
+   "provisorio": "nausea",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "trans_raizes_presas": {
+   "arte": null,
+   "provisorio": "raizes",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_esfera_furta_cor": {
+   "arte": null,
+   "provisorio": "esfera",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_casaca_tinta": {
+   "arte": null,
+   "provisorio": "casaca",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_bicho_companheiro": {
+   "arte": null,
+   "provisorio": "bicho",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_sussurro_torto": {
+   "arte": null,
+   "provisorio": "sussurro",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_peso_ombro": {
+   "arte": null,
+   "provisorio": "peso",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_revide_rancor": {
+   "arte": null,
+   "provisorio": "revide",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_palavra_ergue": {
+   "arte": null,
+   "provisorio": "ergue",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_halo_guarda": {
+   "arte": null,
+   "provisorio": "halo",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_tregua": {
+   "arte": null,
+   "provisorio": "tregua",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_golpe_consagrado": {
+   "arte": null,
+   "provisorio": "consagrado",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_coragem_acesa": {
+   "arte": null,
+   "provisorio": "coragem",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_gas_riso": {
+   "arte": null,
+   "provisorio": "riso",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_golpe_espinho": {
+   "arte": null,
+   "provisorio": "espinho",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_po_vaga_lume": {
+   "arte": null,
+   "provisorio": "vaga_lume",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_leque_fogo": {
+   "arte": null,
+   "provisorio": "leque",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_folego_nevoa": {
+   "arte": null,
+   "provisorio": "nevoa",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_ler_oculto": {
+   "arte": null,
+   "provisorio": "oculto",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_veu_tinta": {
+   "arte": null,
+   "provisorio": "veu",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_criado_ninguem": {
+   "arte": null,
+   "provisorio": "criado",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_despensa_limpa": {
+   "arte": null,
+   "provisorio": "despensa",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_pernas_lebre": {
+   "arte": null,
+   "provisorio": "lebre",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
+  },
+  "magia_conversa_bicho": {
+   "arte": null,
+   "provisorio": "conversa",
+   "todo": true,
+   "nota": "TODO arte: ícone gravado da técnica"
   }
  },
  "vias": {

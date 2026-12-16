@@ -9,7 +9,8 @@ import pytest
 from app.techniques import TECNICAS
 from test_um_natural_psiquico import ficha, forcar_d20, forcar_d6_do_recuo, mundo, recuo, turno, TECNICA
 
-RANCOR = sorted(t for t, d in TECNICAS.items() if d.get("via") == "rancor")
+# Reação (Revide do Rancor, Lote M2) não se lança: dispara sozinha no evento, sem d20 da técnica.
+RANCOR = sorted(t for t, d in TECNICAS.items() if d.get("via") == "rancor" and d.get("modo") != "reacao")
 OUTRAS = sorted(t for t, d in TECNICAS.items() if d.get("via") and d.get("via") != "rancor")
 
 

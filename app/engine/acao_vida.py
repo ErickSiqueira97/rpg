@@ -594,6 +594,7 @@ def _long_rest(character, world, sheet, mode, now: int) -> dict:
     world["condicaoSalvar"] = {}
     world["condicaoFonte"] = {}
     usos.zerar(world, "descanso_longo")
+    world.pop("casacaTinta", None)  # Casaca de Tinta (Lote M2) dura até o descanso longo
     world["votosQuebrados"] = []
     sheet["inspiracaoGanha"] = False  # o gatilho do sucesso com margem volta a valer
     if sheet.get("racaId") == "humano":
