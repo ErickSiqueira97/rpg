@@ -217,45 +217,48 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
 .mp-ir { min-height: var(--toque); }
 
 /* Atalhos de folha (só no celular): Mapa, Missão, Mochila, Diário. */
-.tela-jogo .jogo-folhas { display: none; }
-.tela-jogo .folha-fechar, .tela-jogo .folha-fundo { display: none; }
+#jogo .jogo-folhas, .tela-jogo .jogo-folhas { display: none; }
+#jogo .folha-fechar, #jogo .folha-fundo, .tela-jogo .folha-fechar, .tela-jogo .folha-fundo { display: none; }
 
-/* Computador: painel da missão ao lado, sempre visível; rola por dentro. */
+/* Computador: painel da missão ao lado, sempre visível; rola por dentro.
+   Cada regra da tela de jogo leva também a versão com #jogo: o "#jogo .mesa" de uma coluna (lá em cima) pesa mais
+   que ".tela-jogo .mesa", e sem o #jogo o painel caía embaixo da cena no computador, por cima da narração e da ação
+   (mapa na frente da missão, 16/12). tests/test_tela_jogo_desktop.py confere. */
 @media (min-width: 60rem) {
-  .tela-jogo .mesa { grid-template-columns: minmax(0, 1fr) clamp(21rem, 30vw, 34rem); }
-  .tela-jogo .coluna-painel {
+  #jogo .mesa, .tela-jogo .mesa { grid-template-columns: minmax(0, 1fr) clamp(21rem, 30vw, 34rem); }
+  #jogo .coluna-painel, .tela-jogo .coluna-painel {
     min-height: 0; overflow-y: auto; overscroll-behavior: contain; border-top: 0; border-left: 1px solid var(--filete);
     padding: 0 0.25rem 1rem 1.25rem; scrollbar-width: thin;
   }
-  .tela-jogo .coluna-painel [role="tablist"] { position: sticky; top: 0; z-index: 3; background-color: var(--papel); }
+  #jogo .coluna-painel [role="tablist"], .tela-jogo .coluna-painel [role="tablist"] { position: sticky; top: 0; z-index: 3; background-color: var(--papel); }
 }
 
 /* Celular e tablet: o painel vira folha de baixo; os atalhos ficam numa faixa sob o HUD. */
 @media (max-width: 59.99rem) {
-  .tela-jogo .jogo-folhas {
+  #jogo .jogo-folhas, .tela-jogo .jogo-folhas {
     display: flex; flex: none; gap: 0.35rem; margin: 0 0 0.4rem; overflow-x: auto; scrollbar-width: none;
   }
-  .tela-jogo .jogo-folhas::-webkit-scrollbar { display: none; }
-  .tela-jogo .jogo-folha-botao { flex: 1 1 0; min-width: max-content; min-height: var(--toque); margin: 0; padding: 0.3rem 0.45rem; white-space: nowrap; font-size: var(--fs-base); }
-  .tela-jogo .jogo-folha-contador:not(:empty) { margin-left: 0.25rem; padding: 0 0.35rem; border-radius: 999px; background: var(--carmim); color: var(--carmim-tinta); font: 700 var(--fs-min)/1.5 var(--texto); }
-  .tela-jogo .coluna-painel {
+  #jogo .jogo-folhas::-webkit-scrollbar, .tela-jogo .jogo-folhas::-webkit-scrollbar { display: none; }
+  #jogo .jogo-folha-botao, .tela-jogo .jogo-folha-botao { flex: 1 1 0; min-width: max-content; min-height: var(--toque); margin: 0; padding: 0.3rem 0.45rem; white-space: nowrap; font-size: var(--fs-base); }
+  #jogo .jogo-folha-contador:not(:empty), .tela-jogo .jogo-folha-contador:not(:empty) { margin-left: 0.25rem; padding: 0 0.35rem; border-radius: 999px; background: var(--carmim); color: var(--carmim-tinta); font: 700 var(--fs-min)/1.5 var(--texto); }
+  #jogo .coluna-painel, .tela-jogo .coluna-painel {
     position: fixed; z-index: 60; left: 0; right: 0; bottom: 0; max-height: 85dvh; overflow-y: auto; overscroll-behavior: contain;
     margin: 0; padding: 0.25rem var(--respiro) calc(1rem + env(safe-area-inset-bottom));
     background-color: var(--papel); background-image: var(--grao); border-top: 2px solid var(--ouro); border-left: 0;
     box-shadow: 0 -0.6rem 1.6rem rgb(0 0 0 / 30%);
     transform: translateY(105%); visibility: hidden; transition: transform 220ms ease-out, visibility 0s linear 220ms;
   }
-  .tela-jogo[data-folha="aberta"] .coluna-painel { transform: none; visibility: visible; transition: transform 220ms ease-out; }
-  .tela-jogo .folha-fundo:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 59; background: rgb(27 18 10 / 45%); }
-  .tela-jogo .folha-fechar {
+  #jogo[data-folha="aberta"] .coluna-painel, .tela-jogo[data-folha="aberta"] .coluna-painel { transform: none; visibility: visible; transition: transform 220ms ease-out; }
+  #jogo .folha-fundo:not([hidden]), .tela-jogo .folha-fundo:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 59; background: rgb(27 18 10 / 45%); }
+  #jogo .folha-fechar, .tela-jogo .folha-fechar {
     display: grid; place-items: center; position: sticky; top: 0; z-index: 4; float: right; width: var(--toque-fino); height: var(--toque-fino);
     min-height: var(--toque-fino); margin: 0 -0.4rem 0 0.25rem; padding: 0; border: 0; background: var(--papel); color: var(--tinta); font: 400 var(--fs-3xl)/1 var(--texto);
   }
-  .tela-jogo .coluna-painel [role="tablist"] { position: sticky; top: 0; z-index: 3; background-color: var(--papel); }
-  .tela-jogo .coluna-painel [role="tab"] { min-height: var(--toque); }
+  #jogo .coluna-painel [role="tablist"], .tela-jogo .coluna-painel [role="tablist"] { position: sticky; top: 0; z-index: 3; background-color: var(--papel); }
+  #jogo .coluna-painel [role="tab"], .tela-jogo .coluna-painel [role="tab"] { min-height: var(--toque); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tela-jogo .coluna-painel { transition: none !important; }
+  #jogo .coluna-painel, .tela-jogo .coluna-painel { transition: none !important; }
 }
 /* Tela de jogo única (Fase 0, plano de 15/12): técnicas e o lugar do mapa no painel do herói (static/tela-jogo.js). */
 .tj-vitais { margin: 0.5rem 0; font-weight: 600; }
@@ -1446,9 +1449,9 @@ body > .barra-superior .aparencia > summary::before {
 
 /* Mapa, Missão, Mochila e Diário: quatro colunas iguais; o selo fica no canto e não empurra o rótulo. */
 @media (max-width: 59.99rem) {
-  .tela-jogo .jogo-folhas { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--espaco-grupo); overflow: visible; padding-top: 0.35rem; }
-  .tela-jogo .jogo-folha-botao { position: relative; min-width: 0; padding: 0.3rem 0.2rem; }
-  .tela-jogo .jogo-folha-contador:not(:empty) {
+  #jogo .jogo-folhas, .tela-jogo .jogo-folhas { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--espaco-grupo); overflow: visible; padding-top: 0.35rem; }
+  #jogo .jogo-folha-botao, .tela-jogo .jogo-folha-botao { position: relative; min-width: 0; padding: 0.3rem 0.2rem; }
+  #jogo .jogo-folha-contador:not(:empty), .tela-jogo .jogo-folha-contador:not(:empty) {
     position: absolute; top: -0.5rem; right: -0.3rem; z-index: 1; margin: 0; padding: 0 0.35rem; line-height: 1.35;
     box-shadow: 0 0 0 2px var(--papel);
   }
@@ -1620,7 +1623,7 @@ body > .barra-superior .avisos > summary::-webkit-details-marker { display: none
 /* Tela de jogo (UX5-02, R7): no celular, Mapa, Missão, Mochila e Diário já abrem a folha no painel certo;
    as abas internas repetiam os mesmos botões. No desktop, a coluna mantém as abas, com os mesmos nomes. */
 @media (max-width: 59.99rem) {
-  .tela-jogo .coluna-painel [role="tablist"] { display: none; }
+  #jogo .coluna-painel [role="tablist"], .tela-jogo .coluna-painel [role="tablist"] { display: none; }
 }
 /* Sem "Atualizar" (UX5-02, R13): o duelo e a sala se atualizam sozinhos; um selo discreto diz isso. */
 .ao-vivo { display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; color: var(--tinta-suave); font: 600 var(--fs-min)/1 var(--texto); letter-spacing: 0.04em; }
