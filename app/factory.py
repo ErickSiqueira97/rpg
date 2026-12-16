@@ -146,7 +146,7 @@ def create_app(
     settings = settings or load_settings()
     clock = now or (lambda: int(time.time()))
     _conferir_semente(settings)
-    store = Store(settings.database_path)
+    store = Store(settings.database_path, settings.database_url)
     store.session_ttl = settings.session_ttl_days * 86400
     store.session_clock = clock
     metricas_narracao.preparar(store)

@@ -642,7 +642,7 @@ class DuelService:
         )
         top = self._rows(
             """SELECT a.user_id, u.username, SUM(a.amount) AS gems FROM ranked_gem_awards a JOIN users u ON u.id = a.user_id
-               WHERE a.season_id = ? GROUP BY a.user_id ORDER BY gems DESC, MIN(a.created_at) LIMIT 10""",
+               WHERE a.season_id = ? GROUP BY a.user_id, u.username ORDER BY gems DESC, MIN(a.created_at) LIMIT 10""",
             (season["id"],),
         )
         return {

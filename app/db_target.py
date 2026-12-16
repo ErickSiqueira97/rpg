@@ -1,8 +1,4 @@
-"""Seleção explícita do banco, sem alterar o comportamento SQLite existente.
-
-A conexão PostgreSQL será integrada em etapas posteriores. Não há fallback
-silencioso para SQLite quando uma URL PostgreSQL é configurada.
-"""
+"""Seleção explícita do banco de dados."""
 from dataclasses import dataclass, field
 from urllib.parse import urlsplit
 
