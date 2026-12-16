@@ -1,0 +1,190 @@
+// Tela de jogo única (Fase 0 do plano de 15/12): missão, saga, campanha em grupo e duelo com os mesmos blocos, no
+// mesmo lugar. No computador, o painel do herói fica na coluna da direita com as abas Missão (ou Duelo), Mochila,
+// Técnicas e Diário; no celular, a faixa Mapa · Missão · Mochila · Técnicas · Diário abre o mesmo painel como folha de
+// baixo (a mesma marcação e o mesmo CSS da missão, pela classe .tela-jogo). O mapa tem sempre o seu lugar: onde o
+// modo ainda não tem mapa, o espaço fica reservado e diz isso.
+// Baixado só quando uma partida abre (fora da primeira tela). Usa o que o app.js deixa no escopo global: api(), say(),
+// rpgInventario, rpgMapa, rpgFolhaJogo e rpgAtivarAba.
+
+const NOMES_MODO = { ataque: "Ataque", area: "Área", cura: "Cura", vigor: "Vigor", reacao: "Reação", condicao: "Condição", utilidade: "Utilidade" };
+
+function el(tag, props, filhos) {
+  const n = document.createElement(tag);
+  Object.assign(n, props || {});
+  (filhos || []).forEach((f) => f && n.append(f));
+  return n;
+}
+
+// Custo em PE de uma técnica como o motor cobra: truque grátis; o resto pelo número da carta.
+export function custoEmPe(tecnica) {
+  if (!tecnica || Number(tecnica.circulo) === 0) return 0;
+  const n = String(tecnica.custo || "").match(/\d+/);
+  return n ? Number(n[0]) : 2;
+}
+
+// O texto que o "Usar" escreve no campo. Citar a técnica do deck pelo nome faz o motor resolver essa técnica
+// (app/engine/acao_fontes.py, _sanity_intent): é o mesmo caminho em todos os modos.
+export function textoDaTecnica(tecnica, alvo) {
+  const semAlvo = ["cura", "vigor", "utilidade"].includes(tecnica.modo) || !alvo;
+  return "Uso " + tecnica.nome + (semAlvo ? "." : " contra " + alvo + ".");
+}
+
+// Lista as técnicas do deck com custo, efeito e "Usar". Sem PE para o custo, o botão fica desligado e diz o motivo.
+export function listaDeTecnicas(dados, { pe, alvo, escrever, bloqueado }) {
+  const porId = Object.fromEntries(((dados && dados.tecnicas) || []).map((t) => [t.id, t]));
+  const deck = ((dados && dados.deck) || []).map((id) => porId[id]).filter(Boolean);
+  const caixa = el("div", { className: "tj-tecnicas" });
+  if (!dados || !dados.usaTecnicas) {
+    caixa.append(el("p", { className: "muted", textContent: "Este herói não usa técnicas (sem Via). Os golpes da classe e as habilidades estão na Ficha." }));
+    return caixa;
+  }
+  if (!deck.length) {
+    caixa.append(el("p", { className: "muted", textContent: "Nenhuma técnica preparada. Monte o deck na aba Técnicas do herói, antes de entrar na partida." }));
+    return caixa;
+  }
+  const lista = el("ul", { className: "tj-tecnicas-lista" });
+  deck.forEach((t) => {
+    const custo = custoEmPe(t);
+    const li = el("li", { className: "tj-tecnica" });
+    li.dataset.modo = t.modo;
+    const cabeca = el("p", { className: "tj-tecnica-nome" }, [el("strong", { textContent: t.nome }),
+      el("small", { textContent: " · " + (NOMES_MODO[t.modo] || t.modoNome || t.modo) + " · " + (custo ? custo + " PE" : "grátis (truque)") })]);
+    li.append(cabeca, el("p", { className: "tj-tecnica-efeito", textContent: t.efeito || "" }));
+    if (t.modo === "reacao") {
+      li.append(el("p", { className: "muted tj-tecnica-nota", textContent: "Reação: dispara sozinha quando o momento chega." }));
+    } else {
+      const falta = custo > Number(pe || 0);
+      const usar = el("button", { type: "button", className: "botao-selo", textContent: "Usar" });
+      usar.disabled = Boolean(bloqueado) || falta;
+      if (falta) li.append(el("p", { className: "muted tj-tecnica-nota", textContent: "Faltam PE: custa " + custo + ", você tem " + Number(pe || 0) + "." }));
+      usar.addEventListener("click", () => escrever(textoDaTecnica(t, alvo)));
+      li.append(usar);
+    }
+    lista.append(li);
+  });
+  caixa.append(lista);
+  return caixa;
+}
+
+const cacheTecnicas = new Map();
+export async function desenharTecnicas(host, { personagemId, pe, alvo, escrever, bloqueado, recarregar }) {
+  if (!host) return;
+  if (!personagemId) {
+    host.replaceChildren(el("p", { className: "muted", textContent: "Seu herói ainda não está na partida." }));
+    return;
+  }
+  try {
+    if (recarregar || !cacheTecnicas.has(personagemId)) cacheTecnicas.set(personagemId, await window.api("/api/personagens/" + personagemId + "/tecnicas"));
+    host.replaceChildren(listaDeTecnicas(cacheTecnicas.get(personagemId), { pe, alvo, escrever, bloqueado }));
+  } catch (erro) {
+    host.replaceChildren(el("p", { className: "muted", textContent: "As técnicas não abriram agora. " + (erro.message || "") }));
+  }
+}
+
+// O lugar do mapa: com mapa, o botão abre o mapa em tela cheia; sem mapa, o espaço fica e diz que é o mapa futuro.
+export function caixaDoMapa(mapa, aoAbrir) {
+  const caixa = el("section", { className: "tj-mapa" });
+  caixa.setAttribute("aria-label", "Mapa");
+  if (mapa && aoAbrir) {
+    caixa.append(el("p", { className: "tj-mapa-titulo", textContent: "Mapa" }));
+    const abrir = el("button", { type: "button", className: "botao-contorno", textContent: "Ver o mapa" });
+    abrir.addEventListener("click", aoAbrir);
+    caixa.append(abrir);
+  } else {
+    caixa.dataset.reservado = "true";
+    caixa.append(el("p", { className: "tj-mapa-titulo", textContent: "Mapa" }),
+      el("p", { className: "muted", textContent: "Este modo ainda não tem mapa. O espaço fica reservado para ele." }));
+  }
+  return caixa;
+}
+
+function vitais(v) {
+  const p = el("p", { className: "tj-vitais" });
+  if (!v) return p;
+  p.textContent = "Vida " + v.vida + "/" + v.vidaMax + (v.peMax ? " · PE " + (v.pe ?? 0) + "/" + v.peMax : "") + (v.ca != null ? " · CA " + v.ca : "");
+  return p;
+}
+
+// Monta (uma vez) a faixa do celular, o fundo da folha e o painel com as abas na tela de grupo ou de duelo.
+export function montarPainel(tela, { prefixo, rotuloMissao, diario, ancora }) {
+  if (tela.querySelector(":scope .mesa > .coluna-painel[data-tela-jogo]")) return tela.querySelector(".coluna-painel[data-tela-jogo]");
+  tela.classList.add("tela-jogo");
+  const mesa = tela.querySelector(".mesa");
+  let painel = mesa.querySelector(":scope > .coluna-painel");
+  if (!painel) {
+    painel = el("div", { className: "coluna-painel" });
+    mesa.append(painel);
+  }
+  painel.dataset.telaJogo = "";
+  const abas = [["missao", rotuloMissao], ["mochila", "Mochila"], ["tecnicas", "Técnicas"], ...(diario ? [["diario", "Diário"]] : [])];
+  const tablist = el("div", { role: "tablist" });
+  tablist.setAttribute("role", "tablist");
+  tablist.setAttribute("aria-label", "Seu herói na partida");
+  const paineis = abas.map(([id, rotulo], i) => {
+    const tab = el("button", { type: "button", id: prefixo + "-tab-" + id, textContent: rotulo });
+    tab.setAttribute("role", "tab");
+    tab.setAttribute("aria-controls", prefixo + "-painel-" + id);
+    tab.setAttribute("aria-selected", i ? "false" : "true");
+    tab.addEventListener("click", () => window.rpgAtivarAba(tab.id));
+    tablist.append(tab);
+    const corpo = el("div", { id: prefixo + "-painel-" + id, hidden: i > 0 });
+    corpo.setAttribute("role", "tabpanel");
+    corpo.setAttribute("aria-labelledby", tab.id);
+    return corpo;
+  });
+  const fechar = el("button", { type: "button", className: "folha-fechar fechar-x", textContent: "×" });
+  fechar.dataset.folhaFechar = "";
+  fechar.setAttribute("aria-label", "Fechar o painel");
+  const antigos = [...painel.childNodes];
+  painel.replaceChildren(fechar, tablist, ...paineis);
+  paineis[0].append(el("div", { className: "tj-missao" }), ...antigos);
+  const fundo = el("div", { className: "folha-fundo", hidden: true });
+  fundo.dataset.folhaFechar = "";
+  mesa.insertBefore(fundo, painel);
+  // Faixa do celular: Mapa primeiro (como na missão), depois as mesmas abas, na mesma ordem.
+  const faixa = el("nav", { className: "jogo-folhas" });
+  faixa.setAttribute("aria-label", "Painéis da partida");
+  const mapa = el("button", { type: "button", className: "jogo-folha-botao", textContent: "Mapa" });
+  mapa.dataset.tjMapa = "";
+  faixa.append(mapa, ...abas.map(([id, rotulo]) => {
+    const b = el("button", { type: "button", className: "jogo-folha-botao", textContent: rotulo });
+    b.dataset.folhaAba = prefixo + "-tab-" + id;
+    b.setAttribute("aria-controls", prefixo + "-painel-" + id);
+    return b;
+  }));
+  ancora.before(faixa);
+  return painel;
+}
+
+// Redesenha o conteúdo do painel com o estado da partida.
+export function atualizarPainel(tela, { prefixo, vitais: v, mapa, abrirMapa, extraMissao, inventario, mochila, tecnicas, diario }) {
+  const missao = tela.querySelector("#" + prefixo + "-painel-missao .tj-missao");
+  if (missao) missao.replaceChildren(vitais(v), caixaDoMapa(mapa, abrirMapa), ...(extraMissao || []));
+  const botaoMapa = tela.querySelector("[data-tj-mapa]");
+  if (botaoMapa) {
+    botaoMapa.onclick = () => (mapa && abrirMapa ? abrirMapa() : window.rpgFolhaJogo.abrir(prefixo + "-tab-missao", tela));
+  }
+  const corpoMochila = tela.querySelector("#" + prefixo + "-painel-mochila");
+  if (corpoMochila) {
+    if (inventario && window.rpgInventario) {
+      corpoMochila.replaceChildren(el("section", { className: "inventario" }));
+      // Preparar antes, usar durante: na partida, nada de equipar, desequipar ou descartar; só usar consumíveis.
+      window.rpgInventario.renderizar(corpoMochila.firstChild, { inventario, titulo: mochila.titulo || "", avisoUsar: mochila.aviso || "",
+        acoes: mochila.usar ? { usar: mochila.usar } : {} });
+    } else {
+      corpoMochila.replaceChildren(el("p", { className: "muted", textContent: "A mochila aparece quando a partida começa." }));
+    }
+  }
+  const corpoTecnicas = tela.querySelector("#" + prefixo + "-painel-tecnicas");
+  if (corpoTecnicas && tecnicas) desenharTecnicas(corpoTecnicas, tecnicas);
+  const corpoDiario = tela.querySelector("#" + prefixo + "-painel-diario");
+  if (corpoDiario && diario) {
+    const lista = (itens, vazio) => (itens.length ? el("ul", {}, itens.map((t) => el("li", { textContent: t }))) : el("p", { className: "muted", textContent: vazio }));
+    corpoDiario.replaceChildren(
+      el("h3", { textContent: "Pessoas" }),
+      lista(diario.pessoas || [], "Ninguém conhecido ainda."),
+      el("h3", { textContent: "Pistas achadas" }),
+      lista(diario.pistas || [], "Nenhuma pista ainda. Observar, perguntar e investigar revelam pistas."),
+    );
+  }
+}

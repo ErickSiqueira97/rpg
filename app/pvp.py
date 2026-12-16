@@ -24,6 +24,8 @@ from app.engine.duel import _hp, profile_from_character
 from app.engine.resolve import _character_resistances, format_locked, parse_intent, resolve_action
 from app.engine.rng import roll_die, roller
 from app.engine.sheet import armor_class, recompute_pe
+from app.inventory import agrupar, usar as usar_item
+from app.items import descrever as descrever_item, item_por_id
 from app.llm import NarratorUnavailable, log_narrator_failure, player_failure_text
 from app.plans import daily_limit, day_key, effective_plan, llm_route
 from app.story import Character, format_sheet, format_world, moralizes, parse_narration, strip_moralizing
@@ -197,8 +199,21 @@ def fighter_snapshot(character: Character, level: int) -> dict:
         "iniciativa": profile["iniciativa"],
         "tipoDano": damage_type,
         "equipados": equipped,
+        # D&D: cada um leva os próprios consumíveis (decisão da Sasa, 15/12). Equipamento não muda no duelo.
+        "consumiveis": _consumiveis(character.satchel),
         "retrato": sheet.get("retrato"),
     }
+
+
+def _consumiveis(satchel: object) -> list[str]:
+    mochila = (satchel or {}).get("inventario") if isinstance(satchel, dict) else None
+    saida = []
+    for nome in mochila or []:
+        info = descrever_item(nome)
+        definicao = item_por_id(info["id"]) if info["id"] else None
+        if definicao and definicao.get("categoria") == "consumivel":
+            saida.append(nome)
+    return saida
 
 
 def _proxy(other: dict, hp: int | None = None) -> dict:
@@ -222,6 +237,13 @@ def _proxy(other: dict, hp: int | None = None) -> dict:
     }
 
 
+def _defesa_do_oponente(world: dict, other: dict, other_world: dict) -> None:
+    """Resistências do defensor com o mundo dele no momento (Fúria, poções, equipamento), como no SRD."""
+    inimigos = world.get("inimigos") or []
+    if inimigos:
+        inimigos[0].update(_character_resistances(other["sheet"], other_world))
+
+
 def _usa_tecnicas(sheet: dict) -> bool:
     if antimagia.ficha_nula(sheet):
         return False
@@ -237,7 +259,7 @@ def seat_world(me: dict, other: dict) -> dict:
     return {
         "vida": me["vidaMax"], "vidaMax": me["vidaMax"], "vidaTemp": 0,
         "pe": pe, "peMax": pe, "energia": pe, "energiaMax": pe,
-        "zona": "corpo", "condicoes": [], "inventario": [], "equipados": me["equipados"],
+        "zona": "corpo", "condicoes": [], "inventario": list(me.get("consumiveis") or []), "equipados": me["equipados"],
         "inimigos": [_proxy(other)], "pvp": True, "perfil": "normal", "kitInicial": True,
         "lugar": "Arena de duelos", "quando": "agora", "objetivo": f"Vencer o duelo contra {other['nome']}",
     }
@@ -632,6 +654,8 @@ class DuelService:
                 "ca": snap["ca"] if snap else None,
                 "pe": world.get("pe"),
                 "peMax": world.get("peMax"),
+                # Só quem joga vê a própria mochila do duelo (os consumíveis que levou).
+                **({"mochila": agrupar(list(world.get("inventario") or []))} if p["user_id"] == user_id else {}),
             })
         your_turn = duel["state"] == "ativo" and duel["turn_seat"] == mine["seat"]
         return {
@@ -683,6 +707,35 @@ class DuelService:
         return self.view(user, duel_id)
 
     # -------------------------------------------------------------- turno
+    def use_item(self, user, duel_id: str, item: str, chave: str = "") -> dict:
+        """Usa um consumível que o herói levou, na própria vez (ação bônus, SRD 5.2: não passa a vez).
+        Gasta a cópia do duelo: a mochila da saga não muda, como o resto do duelo."""
+        duel = self._load(user, duel_id)
+        me = self._seat(duel_id, user.id)
+        if duel["state"] != "ativo":
+            raise DuelError(409, "estado", "Esse duelo não está em andamento.")
+        if duel["turn_seat"] != me["seat"]:
+            raise DuelError(409, "vez", "Itens só na sua vez.")
+        if duel_id in self._busy:
+            raise DuelError(429, "ocupado", "Esse turno está sendo resolvido.")
+        seat = int(me["seat"])
+        now = self.now()
+        with self.store._lock, self.db:
+            state = json.loads(duel["state_json"])
+            world = state["mundos"][str(seat)]
+            resultado = usar_item(world, str(item or ""), f"{duel_id}|{duel['round']}|{seat}|item", str(chave or ""))
+            if not resultado.get("ok"):
+                raise DuelError(400, "item", " ".join(resultado.get("linhas") or ["Não deu para usar esse item."]))
+            if not resultado.get("repetida"):
+                other_world = state["mundos"][str(1 - seat)]
+                if other_world.get("inimigos"):
+                    other_world["inimigos"][0]["vida"] = int(world.get("vida") or 0)
+                nome = json.loads(me["snapshot_json"])["nome"]
+                self._message(duel_id, seat, "sistema", f"{nome}: " + " ".join(resultado.get("linhas") or []), now)
+                self.db.execute("UPDATE duels SET state_json = ?, updated_at = ? WHERE id = ?",
+                                (json.dumps(state, ensure_ascii=False), now, duel_id))
+        return self.view(user, duel_id)
+
     async def turn(self, user, duel_id: str, text: str) -> dict:
         player_text = " ".join(str(text or "").split())
         if not player_text:
@@ -726,6 +779,7 @@ class DuelService:
             parts = {p["seat"]: json.loads(p["snapshot_json"]) for p in self._participants(duel_id)}
             actor = _character_from(parts[seat])
             world = state["mundos"][str(seat)]
+            _defesa_do_oponente(world, parts[other_seat], state["mundos"][str(other_seat)])
             # Vida dos dois antes do turno: a tela mostra o placar antigo enquanto os dados rolam.
             vida_antes = {str(k): int((v or {}).get("vida") or 0) for k, v in (state.get("mundos") or {}).items()}
             history = self._rows(

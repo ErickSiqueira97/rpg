@@ -109,8 +109,9 @@ def test_perfil_aba_e_barra_de_conquista():
 def test_missao_cabecalho_folhas_e_hud():
     assert "#jogo .topo > :is(#inicio, #abrir-ficha-aventura), #jogo .topo .jogo-menu > summary {" in D3
     assert "white-space: normal; overflow: visible; text-overflow: clip;" in D3.split("#jogo .topo h1, #jogo .topo #saga-titulo {")[1]
-    assert "#jogo .jogo-folhas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));" in D3
-    assert "#jogo .jogo-folha-contador:not(:empty) {\n    position: absolute;" in D3
+    # Fase 0 (15/12): a faixa vale nas três telas de jogo e cabe Mapa + 4 ou 5 abas.
+    assert ".tela-jogo .jogo-folhas { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);" in D3
+    assert ".tela-jogo .jogo-folha-contador:not(:empty) {\n    position: absolute;" in D3
     assert '#jogo .hud-medidor[data-tipo="xp"] .barra-pequena { height: 1.75rem; }' in D3
     assert '"até o nível " + (progresso.nivelSeguinte || "")' in JS
     assert "#jogo .cena-objetivo { display: block; -webkit-line-clamp: unset; overflow: visible; }" in D3

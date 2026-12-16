@@ -126,7 +126,7 @@ def test_celular_tem_folha_de_baixo_para_mapa_missao_mochila_e_diario():
     for alvo in ['id="jogo-abrir-mapa"', 'data-folha-aba="tab-missao"', 'data-folha-aba="tab-inventario"', 'data-folha-aba="tab-diario"']:
         assert alvo in folhas
     assert 'class="folha-fechar fechar-x" data-folha-fechar' in html
-    assert '#jogo[data-folha="aberta"] .coluna-painel { transform: none; visibility: visible;' in _ux()
+    assert '.tela-jogo[data-folha="aberta"] .coluna-painel { transform: none; visibility: visible;' in _ux()
 
 
 def test_diario_e_linha_do_tempo_sem_repetir_a_narracao():

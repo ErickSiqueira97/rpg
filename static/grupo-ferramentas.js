@@ -1,7 +1,9 @@
-// Campanha em grupo no padrão da missão (pedido da Sasa, 13/12): a sua ficha, a mochila, o mapa da noite e a
-// faixa de ideias, como na tela da missão. Baixado só quando a mesa em grupo abre (static/grupo.js).
+// Campanha em grupo no padrão da missão (pedido da Sasa, 13/12; tela única na Fase 0 do plano de 15/12): a sua ficha,
+// o painel do herói (static/tela-jogo.js) e a faixa de ideias, como na tela da missão. Baixado só quando a mesa em
+// grupo abre (static/grupo.js). O duelo usa a ficha e o painel daqui também.
 // Usa o que o app.js deixa no escopo global: api(), say(), inimigosEmCombate(), comArtigo(), rpgFichaAventura,
 // rpgInventario, rpgMapa e rpgDesfecho.
+import { atualizarPainel, montarPainel } from "/static/tela-jogo.js?v=1";
 
 const $ = (sel) => document.querySelector(sel);
 let mesa = () => null;
@@ -39,6 +41,7 @@ function escreverAcao(texto) {
   campo.dataset.sujo = "1";
   campo.focus();
   campo.setSelectionRange(campo.value.length, campo.value.length);
+  if (window.rpgFolhaJogo) window.rpgFolhaJogo.fechar($("#grupo-mesa"));
 }
 
 // As mesmas ideias da missão (static/app.js, atualizarAtalhos): combate, decisão final, quem está na cena.
@@ -84,64 +87,22 @@ function desenharIdeias(d) {
     const nota = el("small", { textContent: ideia.nota });
     nota.setAttribute("aria-hidden", "true");
     b.append(el("span", { textContent: ideia.rotulo }), nota);
-    b.addEventListener("click", () => (ideia.mochila ? abrirMochila() : escreverAcao(ideia.texto)));
+    b.addEventListener("click", () => (ideia.mochila ? window.rpgFolhaJogo.abrir("grupo-tab-mochila", $("#grupo-mesa")) : escreverAcao(ideia.texto)));
     lista.append(b);
   });
   caixa.hidden = !ideias.length;
 }
 
-function dialogoMochila() {
-  let dialogo = $("#grupo-mochila");
-  if (dialogo) return dialogo;
-  dialogo = el("dialog", { id: "grupo-mochila", className: "sheet-drawer gravura" });
-  dialogo.setAttribute("aria-labelledby", "grupo-mochila-titulo");
-  const fechar = el("button", { type: "button", className: "fechar-x", textContent: "×" });
-  fechar.setAttribute("aria-label", "Fechar mochila");
-  fechar.addEventListener("click", () => dialogo.close());
-  dialogo.append(
-    el("header", { className: "sheet-drawer-header" }, [
-      el("div", {}, [el("h2", { id: "grupo-mochila-titulo", textContent: "Mochila" }),
-        el("p", { className: "muted", textContent: "Usar um item escreve a ação no campo; ela vale quando você marca pronto." })]),
-      fechar,
-    ]),
-    el("div", { id: "grupo-mochila-corpo", style: "padding: 0 1rem 1rem" }),
-  );
-  document.body.append(dialogo);
-  return dialogo;
-}
-
-function abrirMochila() {
-  return acao(() => abrirMochilaDe(meuHeroi(mesa()), escreverAcao));
-}
-
-// Também no duelo (static/duelos.js): a mesma mochila; usar um item escreve a ação no campo da vez.
-export async function abrirMochilaDe(personagemId, escrever) {
-  {
-    const ficha = await minhaFicha(personagemId);
-    const inventario = ficha.detalhamento && ficha.detalhamento.inventario;
-    if (!window.rpgInventario || !inventario) throw new Error("A mochila não abriu. Tente de novo.");
-    const dialogo = dialogoMochila();
-    const corpo = $("#grupo-mochila-corpo");
-    corpo.replaceChildren();
-    window.rpgInventario.renderizar(corpo, {
-      inventario,
-      titulo: ficha.nome || "",
-      // Na mesa em grupo, usar um item é a sua ação da rodada: o texto vai para o campo (vale no pronto).
-      acoes: { usar: (nome) => { dialogo.close(); escrever("Uso " + nome + "."); } },
-    });
-    dialogo.showModal();
-  }
-}
-
-// A mesma ficha da missão, para qualquer herói seu (mesa em grupo e duelo).
-export async function abrirFichaDe(personagemId, mundo) {
+// A mesma ficha da missão, para qualquer herói seu (mesa em grupo e duelo). Na mesa, com os números da noite.
+export async function abrirFichaDe(personagemId, mundo, detalhamento) {
   const ficha = await minhaFicha(personagemId);
   if (!window.rpgFichaAventura) throw new Error("A ficha não abriu. Tente de novo.");
-  window.rpgFichaAventura(ficha, mundo || null);
+  window.rpgFichaAventura(detalhamento ? { ...ficha, detalhamento } : ficha, mundo || null);
 }
 
 function abrirFicha() {
-  return acao(() => abrirFichaDe(meuHeroi(mesa()), mesa() && mesa().meuMundo));
+  const atual = mesa();
+  return acao(() => abrirFichaDe(meuHeroi(atual), atual && atual.meuMundo, atual && atual.meuDetalhamento));
 }
 
 function abrirMapa() {
@@ -157,66 +118,102 @@ function abrirMapa() {
 }
 
 // Diário, como o da missão: quem você conhece (e quem está na cena agora) e as pistas achadas pela mesa.
-function abrirDiario() {
-  const atual = mesa();
-  const mundo = (atual && atual.meuMundo) || {};
-  let dialogo = $("#grupo-diario");
-  if (!dialogo) {
-    dialogo = el("dialog", { id: "grupo-diario", className: "sheet-drawer gravura" });
-    dialogo.setAttribute("aria-labelledby", "grupo-diario-titulo");
-    const fechar = el("button", { type: "button", className: "fechar-x", textContent: "×" });
-    fechar.setAttribute("aria-label", "Fechar diário");
-    fechar.addEventListener("click", () => dialogo.close());
-    dialogo.append(el("header", { className: "sheet-drawer-header" }, [el("h2", { id: "grupo-diario-titulo", textContent: "Diário" }), fechar]),
-      el("div", { id: "grupo-diario-corpo", style: "padding: 0 1rem 1rem" }));
-    document.body.append(dialogo);
-  }
+function diarioDaMesa(mundo) {
   const npcs = (mundo.npcs || []).filter((n) => n && n.nome);
   const pistas = window.rpgPontos ? window.rpgPontos.pistasDoDiario(mundo, true).visiveis : (mundo.pistas || []).map(String);
-  const lista = (itens, vazio) => (itens.length ? el("ul", {}, itens.map((t) => el("li", { textContent: t }))) : el("p", { className: "muted", textContent: vazio }));
-  $("#grupo-diario-corpo").replaceChildren(
-    el("h3", { className: "inv-bloco-titulo", textContent: "Pessoas" }),
-    lista(npcs.map((n) => n.nome + (n.papel ? " · " + n.papel : "") + (n.presente === false ? "" : " · na cena")), "Ninguém conhecido ainda."),
-    el("h3", { className: "inv-bloco-titulo", textContent: "Pistas achadas" }),
-    lista(pistas, "Nenhuma pista ainda. Observar, perguntar e investigar revelam pistas."),
-  );
-  dialogo.showModal();
+  return { pessoas: npcs.map((n) => n.nome + (n.papel ? " · " + n.papel : "") + (n.presente === false ? "" : " · na cena")), pistas };
 }
 
+// Marcos da noite, no painel Missão (como os marcos da missão solo).
+function marcosDaMesa(d) {
+  const ul = el("ul", { className: "marcos grupo-marcos-lista" }, (d.marcos || []).map((m) =>
+    el("li", { className: m.feito ? "feito" : "", textContent: m.feito ? "✓ " + m.rotulo : "☐ " + (m.objetivo || m.rotulo) })));
+  ul.setAttribute("aria-label", "Marcos da campanha");
+  return ul;
+}
+
+// Usar um consumível pela tela da mesa: o motor aplica na hora, como na missão (POST /api/grupos/{id}/usar).
+async function usarNaMesa(nome) {
+  const atual = mesa();
+  if (!atual) return;
+  const chave = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now());
+  const d = await window.api("/api/grupos/" + atual.id + "/usar", { method: "POST", body: JSON.stringify({ item: nome, chave }) });
+  window.say(nome + ": usado.");
+  if (typeof aoMudar === "function") aoMudar(d);
+}
+
+let aoMudar = null;
 let ligado = false;
 export function ligar(opcoes) {
   mesa = opcoes.mesa;
   acao = opcoes.acao;
+  aoMudar = opcoes.aoMudar || null;
   if (ligado) return;
   ligado = true;
-  // Ficha, Mochila, Mapa e Diário, nessa ordem no HTML (sem ids, para a primeira tela não engordar).
-  const caixa = $("#grupo-ferramentas");
-  caixa.addEventListener("click", (evento) => {
-    const botao = evento.target.closest("button");
-    const abrir = [abrirFicha, abrirMochila, abrirMapa, abrirDiario][[...caixa.children].indexOf(botao)];
-    if (abrir) abrir();
-  });
+  $("#grupo-ficha").addEventListener("click", () => abrirFicha());
 }
 
 export function atualizar(d) {
   const emJogo = d.estado === "ativo" || d.estado === "encerrado";
-  $("#grupo-ferramentas").hidden = !emJogo || !meuHeroi(d);
-  $("#grupo-abrir-mapa").hidden = !(d.meuMundo && d.meuMundo.mapa && window.rpgMapa);
+  $("#grupo-ficha").hidden = !emJogo || !meuHeroi(d);
   desenharIdeias(d);
+  if (!emJogo || !meuHeroi(d)) return;
+  const tela = $("#grupo-mesa");
+  montarPainel(tela, { prefixo: "grupo", rotuloMissao: "Missão", diario: true, ancora: $("#grupo-combate") });
+  const mundo = d.meuMundo || {};
+  const det = d.meuDetalhamento || {};
+  const inimigos = typeof window.inimigosEmCombate === "function" ? window.inimigosEmCombate(mundo) : [];
+  const alvo = inimigos.length && typeof window.comArtigo === "function" ? window.comArtigo(inimigos[0]) : "";
+  const ativo = d.estado === "ativo";
+  atualizarPainel(tela, {
+    prefixo: "grupo",
+    vitais: { vida: mundo.vida, vidaMax: mundo.vidaMax, pe: mundo.pe, peMax: mundo.peMax, ca: ((det.estatisticas || []).find((e) => e.id === "ca") || {}).valor },
+    mapa: mundo.mapa && window.rpgMapa ? mundo.mapa : null,
+    abrirMapa: abrirMapa,
+    extraMissao: [marcosDaMesa(d)],
+    inventario: det.inventario,
+    mochila: { usar: ativo ? (nome) => acao(() => usarNaMesa(nome)) : null, aviso: ativo ? "" : "A campanha acabou." },
+    tecnicas: { personagemId: meuHeroi(d), pe: mundo.pe, alvo, escrever: escreverAcao, bloqueado: !ativo },
+    diario: diarioDaMesa(mundo),
+  });
 }
 
-// Duelo (static/duelos.js): Ficha e Mochila do seu herói. Usar um item escreve a ação no campo da vez.
-export async function cliqueNoDuelo(evento, duelo) {
-  const botao = evento.target.closest("button");
+const mochilaDoDuelo = new Map();
+// Duelo (static/duelo-tela.js): a ficha e o painel do seu herói, no mesmo lugar que na missão e na mesa em grupo.
+export async function painelDoDuelo(duelo, escrever, aoMudarDuelo) {
   const eu = ((duelo && duelo.lutadores) || []).find((f) => f.voce);
-  if (!botao || !eu || !eu.personagemId) return;
-  if (!botao.previousElementSibling) {  // o primeiro botão é a Ficha, o segundo a Mochila
-    await abrirFichaDe(eu.personagemId, { vida: eu.vida, vidaMax: eu.vidaMax, pe: eu.pe, peMax: eu.peMax });
-  } else {
-    await abrirMochilaDe(eu.personagemId, (texto) => {
-      const campo = $("#duelo-texto");
-      campo.value = texto;
-      campo.focus();
-    });
+  const tela = $("#duelo");
+  montarPainel(tela, { prefixo: "duelo", rotuloMissao: "Duelo", diario: false, ancora: $("#duelo-turno") });
+  if (!eu || !eu.personagemId) return;
+  const ele = duelo.lutadores.find((f) => !f.voce) || {};
+  if (!mochilaDoDuelo.has(eu.personagemId)) {
+    try { mochilaDoDuelo.set(eu.personagemId, ((await minhaFicha(eu.personagemId)).detalhamento || {}).inventario || null); } catch (erro) { /* sem ficha */ }
   }
+  // Os espaços vestidos vêm da ficha; a mochila é a do duelo (os consumíveis que o herói levou, D&D).
+  const daFicha = mochilaDoDuelo.get(eu.personagemId) || {};
+  const mochila = eu.mochila || [];
+  const presentes = new Set(mochila.map((linha) => linha.grupo));
+  const inventario = { ...daFicha, mochila, grupos: (daFicha.grupos || []).filter((g) => presentes.has(g.id)) };
+  const suaVez = duelo.estado === "ativo" && duelo.suaVez;
+  const usar = suaVez ? async (nome) => {
+    const chave = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now());
+    try {
+      const novo = await window.api("/api/duelos/" + duelo.id + "/usar", { method: "POST", body: JSON.stringify({ item: nome, chave }) });
+      window.say(nome + ": usado.");
+      if (typeof aoMudarDuelo === "function") aoMudarDuelo(novo);
+    } catch (erro) { window.say(erro.message || "Não deu para usar o item."); }
+  } : null;
+  atualizarPainel(tela, {
+    prefixo: "duelo",
+    vitais: { vida: eu.vida, vidaMax: eu.vidaMax, pe: eu.pe, peMax: eu.peMax, ca: eu.ca },
+    mapa: null,
+    inventario,
+    mochila: { usar, aviso: suaVez ? "Usar um item não passa a vez (ação bônus). A mochila da saga não muda." : "Itens só na sua vez." },
+    tecnicas: { personagemId: eu.personagemId, pe: eu.pe, alvo: ele.nome || "o oponente", escrever, bloqueado: !suaVez },
+  });
+}
+
+export async function fichaDoDuelo(duelo) {
+  const eu = ((duelo && duelo.lutadores) || []).find((f) => f.voce);
+  if (eu && eu.personagemId) await abrirFichaDe(eu.personagemId, { vida: eu.vida, vidaMax: eu.vidaMax, pe: eu.pe, peMax: eu.peMax });
 }

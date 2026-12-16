@@ -27,6 +27,6 @@ def test_treinar_e_arena_lado_a_lado_com_toque():
 def test_diferenca_numa_linha_curta_com_o_texto_inteiro_no_interrogacao():
     regra = HTML[HTML.index('<details class="regra-curta treino-regra">'):]
     regra = regra[:regra.index("</details>")]
-    assert "<summary>Arena não dá XP" in regra and 'class="regra-curta-icone" aria-hidden="true">?</span>' in regra
-    assert '<p id="treino-diferenca"' in regra and "Treinar dá XP quando você vence" in regra
+    assert "<summary>Nenhum dá XP" in regra and 'class="regra-curta-icone" aria-hidden="true">?</span>' in regra
+    assert '<p id="treino-diferenca"' in regra and "Nenhum dá XP." in regra and "dá XP quando" not in regra
     assert HTML.count('aria-describedby="treino-diferenca"') == 2

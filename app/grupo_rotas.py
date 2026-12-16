@@ -39,6 +39,8 @@ def instalar_rotas(app, servico: GrupoService, *, authenticate, error, read_body
         except GrupoErro as exc:
             return error(exc.status, exc.codigo, exc.mensagem)
 
+    _rota_usar_item(app, servico, run, read_body)
+
     @app.get("/api/grupos")
     async def grupos_lista(request: Request):
         async def fn(user):
@@ -173,3 +175,14 @@ def instalar_rota_ranqueado(app, servico: GrupoService, *, authenticate, error, 
             return servico.ranqueado(user, grupo_id, bool(body.get("ligado")))
         except GrupoErro as exc:
             return error(exc.status, exc.codigo, exc.mensagem)
+
+
+def _rota_usar_item(app, servico: GrupoService, run, read_body) -> None:
+    """Consumível da mochila pela tela da mesa (Fase 0, plano de 15/12), à parte para a catraca de complexidade."""
+    @app.post("/api/grupos/{grupo_id}/usar")
+    async def grupos_usar(grupo_id: str, request: Request):
+        body = await read_body(request)
+
+        async def fn(user):
+            return servico.usar_item(user, grupo_id, str(body.get("item") or ""), str(body.get("chave") or ""))
+        return await run(request, fn)

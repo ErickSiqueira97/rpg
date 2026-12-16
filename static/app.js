@@ -2747,8 +2747,23 @@ function no(tag, classe, texto) {
 
 // Mapa da missão em tela cheia (bússola no celular, botão no painel do computador).
 var mapaMissaoAtual = null;
+// Aba Técnicas da missão: o deck com custo e efeito; "Usar" escreve a técnica no campo (static/tela-jogo.js, baixado
+// só quando a partida abre). Mesma lista na campanha em grupo e no duelo.
+let telaJogoModulo = null;
+function desenharTecnicasDaMissao(mundo, ficha) {
+  if (!ficha || !ficha.id) return;
+  const inimigos = inimigosEmCombate(mundo || {});
+  telaJogoModulo = telaJogoModulo || import("/static/tela-jogo.js?v=1");
+  telaJogoModulo.then((m) => m.desenharTecnicas(document.querySelector("#painel-tecnicas"), {
+    personagemId: ficha.id, pe: mundo && mundo.pe, alvo: inimigos.length ? comArtigo(inimigos[0]) : "",
+    bloqueado: missaoEncerrada(mundo),
+    escrever: (texto) => { const campo = document.querySelector("#texto"); campo.value = texto; fecharFolha(); campo.focus(); },
+  })).catch((erro) => console.warn("As técnicas não abriram:", erro));
+}
+
 function abrirMapaMissao() {
-  if (!mapaMissaoAtual || !window.rpgMapa) return;
+  // Sem mapa nesta missão: o botão leva ao lugar reservado do mapa, no painel Missão (Fase 0).
+  if (!mapaMissaoAtual || !window.rpgMapa) return abrirFolha("tab-missao");
   // Abre enquadrado (a carta inteira); o anel dourado mostra onde você está.
   rpgMapa.abrir({ dados: mapaMissaoAtual, onAcao: irParaNoMapa, reduzirMovimento: window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches });
 }
@@ -5068,22 +5083,28 @@ function linhasDoDiario(resumo, pistas) {
 
 // Folha de baixo (celular): Mapa, Mochila e Diário abrem o painel da missão por cima da narração.
 // No computador o painel é a coluna ao lado e a folha não existe (a mesma marcação, outro CSS).
-function abrirFolha(abaId) {
+function abrirFolha(abaId, tela = jogoEl) {
   if (abaId) ativarAba(abaId);
-  jogoEl.dataset.folha = "aberta";
-  document.querySelector("#jogo .folha-fundo").hidden = false;
-  const fechar = document.querySelector("#coluna-painel .folha-fechar");
+  tela.dataset.folha = "aberta";
+  tela.querySelector(".folha-fundo").hidden = false;
+  const fechar = tela.querySelector(".coluna-painel .folha-fechar");
   if (fechar && fechar.offsetParent !== null) fechar.focus({ preventScroll: true });
 }
-function fecharFolha() {
-  if (!jogoEl || jogoEl.dataset.folha !== "aberta") return;
-  delete jogoEl.dataset.folha;
-  document.querySelector("#jogo .folha-fundo").hidden = true;
+function fecharFolha(tela = jogoEl) {
+  if (!tela || tela.dataset.folha !== "aberta") return;
+  delete tela.dataset.folha;
+  tela.querySelector(".folha-fundo").hidden = true;
 }
-document.querySelectorAll("#jogo [data-folha-aba]").forEach((botao) => {
-  botao.addEventListener("click", () => abrirFolha(botao.dataset.folhaAba));
+// A mesma folha na missão, na campanha em grupo e no duelo (static/tela-jogo.js monta as duas últimas).
+document.addEventListener("click", (evento) => {
+  const alvo = evento.target.closest(".tela-jogo [data-folha-aba], .tela-jogo [data-folha-fechar]");
+  if (!alvo) return;
+  const tela = alvo.closest(".tela-jogo");
+  if (alvo.dataset.folhaAba) abrirFolha(alvo.dataset.folhaAba, tela);
+  else fecharFolha(tela);
 });
-document.querySelectorAll("#jogo [data-folha-fechar]").forEach((botao) => botao.addEventListener("click", fecharFolha));
+window.rpgFolhaJogo = { abrir: abrirFolha, fechar: fecharFolha };
+window.rpgAtivarAba = ativarAba;
 // Altura da barra de ação: o cartão de dicas flutua logo acima dela, sem empurrar o "Agir".
 if (window.ResizeObserver) {
   new ResizeObserver(([entrada]) => {
@@ -5128,7 +5149,9 @@ window.addEventListener("resize", acompanharTeclado);
 document.addEventListener("focusin", acompanharTeclado);
 document.addEventListener("focusout", () => setTimeout(acompanharTeclado, 50));
 document.addEventListener("keydown", (evento) => {
-  if (evento.key === "Escape" && jogoEl && jogoEl.dataset.folha === "aberta" && !document.querySelector("dialog[open]")) fecharFolha();
+  // As três telas de jogo (missão, mesa em grupo, duelo) fecham o painel do herói com Esc.
+  const telaAberta = document.querySelector('.tela-jogo[data-folha="aberta"]');
+  if (evento.key === "Escape" && telaAberta && !document.querySelector("dialog[open]")) fecharFolha(telaAberta);
 });
 
 function preencherPainel(mundo, resumo, ficha) {
@@ -5189,7 +5212,8 @@ function preencherPainel(mundo, resumo, ficha) {
       // Caído a 0 PV (SRD 5.2): não bebe a poção sozinho; no lugar do "Usar", o motivo e o caminho.
       avisoUsar: caido ? "Você está caído e não consegue usar itens sozinho. Com 3 sucessos contra a morte fica estável e se levanta com 1 PV." : "",
       titulo: ficha.nome ? ficha.nome + (ficha.arquetipo ? " · " + ficha.arquetipo : "") : "",
-      acoes: {
+      // Preparar antes, usar durante (plano de 15/12): no combate, só consumíveis; trocar equipamento fica para depois.
+      acoes: inimigosEmCombate(mundo).length ? { usar: caido ? null : (nome) => acaoMissao("/usar", { item: nome }) } : {
         equipar: (nome) => alterarEquipamento("equipar", { nome }),
         desequipar: (slot) => alterarEquipamento("desequipar", { slot }),
         usar: caido ? null : (nome) => acaoMissao("/usar", { item: nome }),
@@ -5197,6 +5221,7 @@ function preencherPainel(mundo, resumo, ficha) {
       },
     });
   }
+  desenharTecnicasDaMissao(mundo, ficha);
   // Diário: "Pistas achadas" (as 3 últimas + "ver todas") e os objetivos da história (static/pontos.js).
   const pistas = document.querySelector("#painel-pistas");
   pistas.replaceChildren();
@@ -5298,6 +5323,8 @@ function preencherVitais(mundo) {
     const celular = window.matchMedia && matchMedia("(max-width: 40rem)").matches;
     document.querySelector("#missao-mapa-tela").textContent = celular ? "Abrir mapa" : "Ver em tela cheia";
     const modo = celular ? "leitura" : "interativo";
+    document.querySelector("#missao-mapa-tela").hidden = false;
+    if (alvoMapa.dataset.reservado) { delete alvoMapa.dataset.reservado; delete alvoMapa.dataset.modo; alvoMapa.replaceChildren(); }
     if (alvoMapa.dataset.modo !== modo || !rpgMapa.atualizar(alvoMapa, mundo.mapa)) {
       rpgMapa.montar({ alvo: alvoMapa, dados: mundo.mapa, somenteLeitura: celular, onAcao: irParaNoMapa, reduzirMovimento: window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches });
       alvoMapa.dataset.modo = modo;
@@ -5306,6 +5333,19 @@ function preencherVitais(mundo) {
     return;
   }
   if (window.rpgMapa) rpgMapa.destruir(alvoMapa);
+  // O mapa não some: o espaço fica reservado e diz isso (decisão do Erick, plano de 15/12).
+  if (!alvoMapa.dataset.reservado) {
+    const titulo = document.createElement("p");
+    titulo.className = "tj-mapa-titulo";
+    titulo.textContent = "Mapa";
+    const nota = document.createElement("p");
+    nota.className = "muted";
+    nota.textContent = "Esta missão ainda não tem mapa. O espaço fica reservado para ele.";
+    alvoMapa.replaceChildren(titulo, nota);
+    alvoMapa.dataset.reservado = "true";
+    delete alvoMapa.dataset.modo;
+  }
+  document.querySelector("#missao-mapa-tela").hidden = true;
   bussola.hidden = true;
   marcos.hidden = false;
   const progresso = mundo.progressoConclusao || {};
@@ -6210,9 +6250,7 @@ function atualizarCena(mundo, resumo) {
   }
 
   const combate = document.querySelector("#cena-combate");
-  combate.replaceChildren();
   const inimigos = inimigosEmCombate(mundo);
-  combate.hidden = !inimigos.length;
   // Bestiário 2: ao começar um combate guarda o retrato das etapas; ao terminar, avisa o que entrou ou subiu.
   if (window.rpgBestiario) {
     const emCombate = inimigos.length > 0;
@@ -6223,60 +6261,7 @@ function atualizarCena(mundo, resumo) {
     if (!emCombate && combateEmCurso) rpgBestiario.verificarNovas(document.querySelector("#bestiario-novidade"));
     combateEmCurso = emCombate;
   }
-  if (inimigos.length) {
-    const titulo = document.createElement("p");
-    titulo.className = "cena-combate-titulo";
-    titulo.textContent = "Em combate";
-    combate.append(titulo);
-    const recursos = recursosDoTurno(mundo);
-    if (recursos) combate.append(recursos);
-    // Cartão por inimigo: nome, estado em palavra (não só a barra), vida, CA e condições.
-    const lista = document.createElement("div");
-    lista.className = "cena-inimigos";
-    inimigos.forEach((inimigo) => {
-      const vidaI = Number(inimigo.vida || 0);
-      const maxI = Math.max(1, Number(inimigo.vidaMax || vidaI || 1));
-      const cartao = document.createElement("article");
-      cartao.className = "cena-inimigo";
-      const estadoI = estadoDoInimigo(vidaI, maxI);
-      cartao.dataset.estado = estadoI.id;
-      const nome = document.createElement("h3");
-      nome.className = "cena-inimigo-nome";
-      nome.textContent = inimigo.nome;
-      const selo = document.createElement("span");
-      selo.className = "cena-inimigo-estado";
-      selo.textContent = estadoI.nome;
-      const numeros = document.createElement("p");
-      numeros.className = "cena-inimigo-numeros";
-      numeros.textContent = vidaI + "/" + maxI + " PV" + (inimigo.ca != null ? " · CA " + inimigo.ca : "");
-      cartao.append(nome, selo, barraPequena(vidaI, maxI, "Vida de " + inimigo.nome), numeros);
-      // O motor encerra a luta no golpe que zera o último inimigo; aqui só avisa que falta pouco.
-      if (inimigos.length === 1 && vidaI <= Math.max(2, Math.ceil(maxI * 0.1))) {
-        const ultimo = document.createElement("p");
-        ultimo.className = "cena-inimigo-ultimo";
-        ultimo.textContent = "Último golpe";
-        cartao.append(ultimo);
-      }
-      if ((inimigo.condicoes || []).length) {
-        const conds = document.createElement("p");
-        conds.className = "cena-inimigo-condicoes";
-        conds.textContent = inimigo.condicoes.map((c) => nomeCondicao(inimigo, c)).join(" · ");
-        cartao.append(conds);
-      }
-      lista.append(cartao);
-    });
-    combate.append(lista);
-    // Pastor de Sombras: quem luta ao seu lado, numa linha só (static/sombras.js). O log já conta os golpes.
-    const linhaSombras = window.rpgSombras ? rpgSombras.linhaSombras(mundo) : "";
-    if (linhaSombras) {
-      const sombrasP = document.createElement("p");
-      sombrasP.className = "cena-sombras";
-      sombrasP.textContent = linhaSombras;
-      combate.append(sombrasP);
-    }
-    const ordem = blocoIniciativa(mundo);
-    if (ordem) combate.append(ordem);
-  }
+  desenharCombate(combate, mundo, inimigos);
 
   const linhas = String(resumo || "").split("\n").map((linha) => linha.replace(/^\s*-\s*/, "").trim()).filter(Boolean);
   const ateAqui = document.querySelector("#ate-aqui");
@@ -6291,6 +6276,67 @@ function atualizarCena(mundo, resumo) {
   ateAqui.querySelector("summary").textContent = "Até aqui na missão (" + linhas.length + ")";
   atualizarAtalhos(mundo);
 }
+
+// Bloco de combate (inimigos com PV e CA, recursos do turno, sombras e iniciativa). A missão e a campanha em grupo
+// usam o mesmo (padronização da tela de jogo, Fase 0).
+function desenharCombate(combate, mundo, inimigos = inimigosEmCombate(mundo), ordemDaRodada = null) {
+  combate.replaceChildren();
+  combate.hidden = !inimigos.length;
+  if (!inimigos.length) return;
+  const titulo = document.createElement("p");
+  titulo.className = "cena-combate-titulo";
+  titulo.textContent = "Em combate";
+  combate.append(titulo);
+  const recursos = recursosDoTurno(mundo);
+  if (recursos) combate.append(recursos);
+  // Cartão por inimigo: nome, estado em palavra (não só a barra), vida, CA e condições.
+  const lista = document.createElement("div");
+  lista.className = "cena-inimigos";
+  inimigos.forEach((inimigo) => {
+    const vidaI = Number(inimigo.vida || 0);
+    const maxI = Math.max(1, Number(inimigo.vidaMax || vidaI || 1));
+    const cartao = document.createElement("article");
+    cartao.className = "cena-inimigo";
+    const estadoI = estadoDoInimigo(vidaI, maxI);
+    cartao.dataset.estado = estadoI.id;
+    const nome = document.createElement("h3");
+    nome.className = "cena-inimigo-nome";
+    nome.textContent = inimigo.nome;
+    const selo = document.createElement("span");
+    selo.className = "cena-inimigo-estado";
+    selo.textContent = estadoI.nome;
+    const numeros = document.createElement("p");
+    numeros.className = "cena-inimigo-numeros";
+    numeros.textContent = vidaI + "/" + maxI + " PV" + (inimigo.ca != null ? " · CA " + inimigo.ca : "");
+    cartao.append(nome, selo, barraPequena(vidaI, maxI, "Vida de " + inimigo.nome), numeros);
+    // O motor encerra a luta no golpe que zera o último inimigo; aqui só avisa que falta pouco.
+    if (inimigos.length === 1 && vidaI <= Math.max(2, Math.ceil(maxI * 0.1))) {
+      const ultimo = document.createElement("p");
+      ultimo.className = "cena-inimigo-ultimo";
+      ultimo.textContent = "Último golpe";
+      cartao.append(ultimo);
+    }
+    if ((inimigo.condicoes || []).length) {
+      const conds = document.createElement("p");
+      conds.className = "cena-inimigo-condicoes";
+      conds.textContent = inimigo.condicoes.map((c) => nomeCondicao(inimigo, c)).join(" · ");
+      cartao.append(conds);
+    }
+    lista.append(cartao);
+  });
+  combate.append(lista);
+  // Pastor de Sombras: quem luta ao seu lado, numa linha só (static/sombras.js). O log já conta os golpes.
+  const linhaSombras = window.rpgSombras ? rpgSombras.linhaSombras(mundo) : "";
+  if (linhaSombras) {
+    const sombrasP = document.createElement("p");
+    sombrasP.className = "cena-sombras";
+    sombrasP.textContent = linhaSombras;
+    combate.append(sombrasP);
+  }
+  const ordem = ordemDaRodada || blocoIniciativa(mundo);
+  if (ordem) combate.append(ordem);
+}
+window.rpgDesenharCombate = desenharCombate;
 
 // Ordem de iniciativa rolada pelo motor no começo do combate: nome, valor e de quem é a vez.
 function textoOrdemIniciativa(mundo) {
@@ -6489,7 +6535,7 @@ function atualizarAtalhos(mundo) {
   const inspiracao = (fichaAtual && fichaAtual.detalhamento && fichaAtual.detalhamento.inspiracao) || null;
   const ultima = mundo.ultimaRolagem || {};
   if (inspiracao && inspiracao.disponivel && ultima.tipo === "teste" && ultima.resultado === "falha" && !ultima.bonusAplicado && !ultima.repetida) {
-    ideias.unshift({ rotulo: "Rerrolar com Inspiração", nota: "novo d20 · gasta a Inspiração Heroica", texto: "Uso minha inspiração." });
+    ideias.unshift({ rotulo: "Rerrolar com Inspiração", nota: "novo d20, vale mesmo se pior · gasta a Inspiração Heroica", texto: "Uso minha inspiração." });
   }
   ideias.forEach((ideia) => {
     const botao = document.createElement("button");

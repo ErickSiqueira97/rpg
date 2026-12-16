@@ -333,6 +333,8 @@ def install_pvp_routes(app, store, narrator, *, authenticate, error, read_body) 
         except DuelError as exc:
             return fail(exc)
 
+    _rota_usar_no_duelo(app, duels, run, read_body)
+
     @app.get("/api/duelos")
     async def listar_duelos(request: Request):
         async def act(user):
@@ -422,3 +424,13 @@ def install_pvp_routes(app, store, narrator, *, authenticate, error, read_body) 
         return await run(request, act)
 
     return duels, profiles
+
+
+def _rota_usar_no_duelo(app, duels: DuelService, run, read_body) -> None:
+    """D&D: o herói usa os próprios consumíveis no duelo (Fase 0, plano de 15/12)."""
+    @app.post("/api/duelos/{duel_id}/usar")
+    async def usar_no_duelo(duel_id: str, request: Request):
+        async def act(user):
+            body = await read_body(request)
+            return duels.use_item(user, duel_id, str(body.get("item") or ""), str(body.get("chave") or ""))
+        return await run(request, act)

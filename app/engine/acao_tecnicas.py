@@ -238,7 +238,8 @@ def _rolar_tecnica(world: dict, sheet: dict, intent: dict, t, seed: str, action:
     linhas = []
     if ataque and _wants_inspiration(action, intent):
         # Fase 1: Inspiração Heroica também rerrola o d20 de uma técnica de ataque (pedida no mesmo texto).
-        t.used, insp_line = _spend_inspiration(sheet, seed, t.used, t_adv, t_dis)
+        ca = min(int(t.target.get("ca") or 13), armor_class_cap(t.level) + 2)
+        t.used, insp_line = _spend_inspiration(sheet, seed, t.used, lambda d: not (d == 20 or (d != 1 and d + t.atk_bonus >= ca)))
         if insp_line:
             linhas.append(insp_line)
     if t.by_pact:

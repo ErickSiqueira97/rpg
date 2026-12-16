@@ -108,7 +108,19 @@
   }
 
   // ------------------------------------------------------------------ duelo
-  $("#duelo-ferramentas").onclick = (e) => import("/static/grupo-ferramentas.js?v=3").then((m) => m.cliqueNoDuelo(e, dueloAtual));
+  // Ficha e painel do herói (Mochila, Técnicas e o lugar do mapa), no mesmo lugar que na missão (static/tela-jogo.js).
+  const ferramentas = () => import("/static/grupo-ferramentas.js?v=4");
+  $("#duelo-ficha").onclick = () => ferramentas().then((m) => m.fichaDoDuelo(dueloAtual)).catch((e) => say(e.message));
+  function escreverJogada(texto) {
+    const campo = $("#duelo-texto");
+    campo.value = texto;
+    campo.focus();
+    campo.setSelectionRange(campo.value.length, campo.value.length);
+    if (window.rpgFolhaJogo) window.rpgFolhaJogo.fechar($("#duelo"));
+  }
+  function painel(d) {
+    ferramentas().then((m) => m.painelDoDuelo(d, escreverJogada, (novo) => renderizarDuelo(novo))).catch((e) => console.warn("O painel do herói não abriu:", e));
+  }
 
   let vozChave;  // última narração do duelo já entregue à voz
   async function abrir(id) {
@@ -148,6 +160,7 @@
     aviso.hidden = true;
     renderizarAtalhosDuelo(d, eu, ele);
     renderizarFimDuelo(d);
+    painel(d);
     document.title = ativo && d.suaVez ? "Sua vez · Duelo · RPG Multiverso" : "RPG Multiverso";
   }
 

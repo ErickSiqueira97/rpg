@@ -46,14 +46,12 @@ from app.engine.sheet import (
     apply_sheet_traits,
     blank_sheet,
     class_id_for,
-    grant_xp,
     hit_die,
     hp_at_level_one,
     hp_per_level,
     migrate_legacy,
     proficiency_bonus,
     recompute_pe,
-    training_xp_cap,
 )
 from app.engine.math import ATTR_NAMES, SKILL_NAMES, XP_BY_LEVEL, modifier
 from app.story import clean_line, validate_attributes
@@ -182,21 +180,9 @@ async def _treino(request: Request, store: Store, clock, settings: Settings, *, 
     else:
         return _erro(400, "oponente", "Oponente desconhecido.")
     result = fight(left, right, f"{user.id}|{clock()}|{kind}|{opponent}|{level}", difficulty)
+    # Treino e Arena só simulam a luta para medir a ficha (balanceamento): nenhum dos dois dá XP (pedido do Erick, 15/12).
     sheet = dict(character.sheet or {})
     gained = 0
-    if kind == "professor" and result["vencedor"] == "jogador":
-        day = day_key(clock(), settings.day_offset_hours)
-        if sheet.get("treinoDia") != day:
-            sheet["treinoDia"] = day
-            sheet["treinoXp"] = 0
-        room = training_xp_cap(int(sheet.get("nivel") or 1)) - int(sheet.get("treinoXp") or 0)
-        gained = min(10, max(0, room))
-        if gained:
-            sheet = grant_xp(sheet, gained, character.attributes["vigor"])
-            sheet["treinoXp"] = int(sheet.get("treinoXp") or 0) + gained
-            sheet["treinoDia"] = day
-            character.sheet = recompute_pe(sheet, character.attributes)
-            store.update_character(character)
     store.record_fight(user.id, character.sheet or sheet, opponent, result["vencedor"], kind, clock())
     lines = list(result["linhas"])
     if body.get("aula"):

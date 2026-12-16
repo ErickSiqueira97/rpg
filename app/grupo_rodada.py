@@ -13,7 +13,9 @@ from app.grupo_comum import (
     VITAIS,
     GrupoErro,
     _copia,
+    _devolver,
     _eco,
+    _visao,
 )
 from app.grupo_historias import CampanhaGrupo
 from app.limite_ia import limite_do_jogador, mensagem_limite
@@ -212,6 +214,42 @@ class RodadaDaMesa:
         heroi["local"] = frente
         with self.store._lock, self.db:
             self.db.execute("UPDATE grupos SET world_json = ? WHERE id = ?", (json.dumps(mundo, ensure_ascii=False), grupo["id"]))
+
+    def usar_item(self, user, grupo_id: str, item: str, chave: str = "") -> dict:
+        """Consumível da mochila usado pela tela da mesa, como na missão (/api/sagas/{id}/usar): o motor aplica o efeito
+        na hora e tira uma unidade. Antes, o "Usar" só escrevia "Uso X." no campo e o efeito dependia do classificador."""
+        from app.inventory import usar
+
+        grupo = self._grupo(grupo_id)
+        membro = self._membro(grupo_id, user.id)
+        if grupo["state"] != "ativo" or membro["state"] != "aceito":
+            raise GrupoErro(409, "estado", "Esta mesa não está em jogo.")
+        if grupo_id in self._ocupado:
+            raise GrupoErro(429, "ocupado", "O mestre está narrando a rodada. Espere um instante.")
+        mundo = json.loads(grupo["world_json"] or "{}")
+        heroi = ((mundo.get("grupo") or {}).get("herois") or {}).get(user.id)
+        if not isinstance(heroi, dict):
+            raise GrupoErro(409, "estado", "Seu herói ainda não está na mesa.")
+        frente = heroi.get("local") or ""
+        visao = _visao(mundo, heroi)
+        resultado = usar(visao, str(item or "")[:80], f"{grupo_id}|{grupo['round']}|{user.id}|usar|{self.now()}", str(chave or "")[:80])
+        if not resultado.get("ok"):
+            raise GrupoErro(400, "item", " ".join(resultado.get("linhas") or ["Não deu para usar esse item."]))
+        if resultado.get("repetida"):
+            return self.ver(user, grupo_id)
+        _devolver(mundo, user.id, visao, frente)
+        nome = self._ficha_nome(grupo_id, user.id)
+        with self.store._lock, self.db:
+            self.db.execute("UPDATE grupos SET world_json = ?, updated_at = ? WHERE id = ?",
+                            (json.dumps(mundo, ensure_ascii=False), self.now(), grupo_id))
+            self._mensagem(grupo_id, int(grupo["round"]), "sistema", None,
+                           (nome + ": " if nome else "") + " ".join(resultado.get("linhas") or []), self.now())
+        return self.ver(user, grupo_id)
+
+    def _ficha_nome(self, grupo_id: str, user_id: str) -> str:
+        membro = self._membro(grupo_id, user_id)
+        ficha = self.store.get_character(user_id, membro["character_id"]) if membro["character_id"] else None
+        return ficha.name if ficha else ""
 
     async def narrar_agora(self, user, grupo_id: str) -> dict:
         """O anfitrião narra com quem já está pronto (alguém saiu da call ou demorou)."""
