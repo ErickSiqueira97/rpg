@@ -90,7 +90,11 @@ def no_acerto(world: dict, alvo: dict, critico: bool, rolar: Callable[[int], int
     if dreno:
         world["vida"] = min(int(world.get("vidaMax") or 0), int(world.get("vida") or 0) + dreno)
         notas.append(f"você bebe {dreno} PV do golpe")
-    return total, rotulos, notas
+    # Veneno passado na lâmina (Etapa 2, Parte B; app/engine/itens_frasco.py).
+    from app.engine.itens_frasco import na_lamina
+
+    veneno, veneno_rotulos, veneno_notas = na_lamina(world, alvo, rolar, tipo_arma)
+    return total + veneno, rotulos + veneno_rotulos, notas + veneno_notas
 
 
 def lados_do_heroi_defendendo(world: dict, atacante: dict | None) -> tuple[bool, list[str]]:

@@ -209,6 +209,10 @@ def usar(world: dict, item: str, seed: str, chave: str = "") -> dict:
     if not any(chave_item(nome) == alvo for nome in mochila):
         return {"ok": False, "linhas": ["Esse item não está na mochila."]}
     mecanica = definicao.get("mecanica") or {}
+    if mecanica.get("arremesso") or mecanica.get("lamina"):
+        # Frasco e veneno (Etapa 2, Parte B) vão no inimigo ou na arma: a ação da luta é que diz onde.
+        jeito = "passo o veneno na arma" if mecanica.get("lamina") else "jogo o frasco no inimigo"
+        return {"ok": False, "linhas": [f"Isso se usa na luta: escreva, por exemplo, \"{jeito}\"."]}
     cura = tuple(mecanica["cura"]) if mecanica.get("cura") else None
     if cura and mecanica.get("colateral") not in {"limpa"} and int(world.get("vida") or 0) >= int(world.get("vidaMax") or 0):
         return {"ok": False, "linhas": ["A vida já está cheia: a poção ficaria desperdiçada."]}

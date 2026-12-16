@@ -308,8 +308,8 @@ característica de classe só entram com o ok do Erick, lote por lote. O que fic
   - [x] Livro dos Achados: os épicos e lendários à vista no painel do herói, em cinza até cair, com as chances — PR #262.
 - [ ] Etapa 2: equipamento, venenos e propriedades de arma.
   - [x] Parte A: as 23 armas que faltavam, pistola e mosquete, Alcance e Recarga — PR #268.
-  - [ ] Parte B: itens de arremesso e venenos.
-  - [ ] Parte C: ferramentas, instrumentos, jogos, focos e equipamento de aventura.
+  - [x] Parte B: frascos de arremesso, antídoto e 9 venenos (os 5 de copo vão para a Parte C) — PR #269.
+  - [ ] Parte C: ferramentas, instrumentos, jogos, focos, equipamento de aventura e os 5 venenos de copo.
 - [ ] Etapa 3: bestiário (262 entram, 67 adaptados).
 - [ ] Etapa 4: magias como técnicas (179 entram, 113 adaptadas), lote por lote.
 - [ ] Etapa 5: talentos, traços e linhagens.

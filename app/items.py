@@ -64,7 +64,9 @@ CAMPOS_MECANICOS = {
     "escudo": {"slot", "bonusCA", "conjunto", "efeitos"},
     "armadura": {"slot", "tipoArmadura", "caBase", "agiMax", "forcaMin", "efeitos", "conjunto"},
     "acessorio": {"slot", "efeitos", "conjunto"},
-    "consumivel": {"cura", "colateral", "efeitos", "condicao", "tiraCondicoes", "vidaTemp", "curaTotal"},
+    "consumivel": {"cura", "colateral", "efeitos", "condicao", "tiraCondicoes", "vidaTemp", "curaTotal",
+                   # Etapa 2, Parte B: frasco jogado no inimigo e veneno passado na lâmina (app/engine/itens_frasco.py).
+                   "arremesso", "lamina"},
     "livro": {"ensina", "uso", "sobeAtributo"},
     "material": {"forja"},
     "especial": {"uso"},
@@ -602,10 +604,10 @@ def _build() -> dict:
         catalog[key] = {"id": key, **_from_equipment(entry)}
     for key, entry in _EXTRAS.items():
         catalog[key] = {"id": key, **entry}
-    from app.engine import itens_srd, itens_srd_epicos, itens_srd_raros
+    from app.engine import itens_srd, itens_srd_epicos, itens_srd_frascos, itens_srd_raros
 
     for key, entry in {**itens_srd.CONSUMIVEIS, **itens_srd_raros.CONSUMIVEIS, **itens_srd_epicos.CONSUMIVEIS,
-                       **itens_srd_epicos.LIVROS}.items():
+                       **itens_srd_epicos.LIVROS, **itens_srd_frascos.CONSUMIVEIS}.items():
         catalog[key] = {"id": key, **entry}
     for key, srd in {**itens_srd.JA_EXISTEM, **itens_srd_raros.JA_EXISTEM, **itens_srd_epicos.JA_EXISTEM}.items():
         if key in catalog:
@@ -645,6 +647,20 @@ for _antigo, _key in NOMES_ANTIGOS.items():
     _POR_NOME.setdefault(" ".join(_antigo.casefold().split()), _key)
 
 
+def _erros_do_frasco(mecanica: dict) -> list[str]:
+    """Frasco e veneno (Etapa 2, Parte B): os mesmos campos e tetos do uso por missão."""
+    from app.engine.effects import CAMPOS_USO, _erros_do_que_faz
+
+    erros = []
+    for campo in ("arremesso", "lamina"):
+        efeito = mecanica.get(campo)
+        if efeito is None:
+            continue
+        extras = set(efeito) - CAMPOS_USO - {"contra", "precisa"}
+        erros.extend(_erros_do_que_faz(efeito) + ([f"{campo}: campos desconhecidos {sorted(extras)}"] if extras else []))
+    return erros
+
+
 def validar_catalogo(catalog: dict | None = None) -> list[str]:
     """Erros do catálogo (lista vazia = válido). Rodado nos testes e na carga do módulo."""
     erros = []
@@ -668,6 +684,7 @@ def validar_catalogo(catalog: dict | None = None) -> list[str]:
 
         for efeito in (item.get("mecanica") or {}).get("efeitos") or []:
             erros.extend(f"{key}: {erro}" for erro in validar_efeito(efeito))
+        erros.extend(f"{key}: {erro}" for erro in _erros_do_frasco(item.get("mecanica") or {}))
         conjunto = (item.get("mecanica") or {}).get("conjunto")
         if conjunto:
             from app.engine.equipment import CONJUNTOS

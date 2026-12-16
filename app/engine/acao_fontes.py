@@ -404,8 +404,16 @@ def _item_action(character, world: dict, sheet: dict, folded: str, seed: str) ->
             return ["📘 O Manual da Moldura já ensinou o que podia nesta missão."]
         world["vantagemProximoTeste"] = "Manual da Moldura"
         return ["📘 Manual da Moldura: você vê onde a pintura acaba. Vantagem no próximo teste."]
-    from app.engine import itens_uso
+    return _itens_do_srd(character, world, sheet, folded, seed)
 
+
+def _itens_do_srd(character, world: dict, sheet: dict, folded: str, seed: str) -> list[str] | None:
+    from app.engine import itens_frasco, itens_uso
+
+    # Frascos e venenos da mochila (SRD 5.2.1, Etapa 2, Parte B): gastam um e resolvem pelos dados do campo.
+    frasco = itens_frasco.usar(world, sheet, character.attributes or {}, folded, seed)
+    if frasco is not None:
+        return frasco
     # Itens com uso por missão (SRD 5.2.1, Etapa 1): resolvidos pelos dados do efeito, sem regra por item.
     return itens_uso.usar_citado(world, sheet, folded, seed)
 
