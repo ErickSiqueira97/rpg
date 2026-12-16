@@ -397,12 +397,18 @@ def _dano_do_ataque(world: dict, t, enemy: dict, crit: bool) -> int:
     from app.engine.combat import apply_resistance, resistance_note
 
     rolls = [roll_die(t.rng, 6) for _ in range(t.dice_count * (2 if crit else 1))]
-    damage = max(1, sum(rolls) + t.mod + t.affinity + t.marco_dano)
+    fixo = t.mod + t.affinity + t.marco_dano
+    damage = max(1, sum(rolls) + fixo)
+    antes = damage
+    # Bug 22 (15/12): a conta inteira do dano, com o modificador à vista ("3d6 + 3 = 13"), na linha e na mesa.
+    t.dano_txt = f"{len(rolls)}d6 {'+' if fixo >= 0 else '-'} {abs(fixo)} = " if fixo else f"{len(rolls)}d6 = "
     if t.affinity:
         t.side_notes.append(f"afinidade +{t.affinity}")
     t.side_notes.extend(t.marco_dano_notas)
     damage = apply_resistance(damage, t.dmg_type, enemy)
     t.side_notes.extend(filter(None, [resistance_note(t.dmg_type, enemy)]))
+    anotar(str(getattr(t.rng, "origem", "")), dano={"mod": fixo, "bruto": antes, "final": damage, "tipo": str(t.dmg_type),
+                                                  "fonte": str(t.rotulo)})
     enemy["vida"] = max(0, int(enemy.get("vida") or 0) - damage)
     if t.efeito.get("dreno") and damage > 0:
         # Sede do Avesso (Fase C7): cura metade do dano causado; quem não recebe cura não bebe.
@@ -427,7 +433,7 @@ def _tecnica_ataque(character, world, sheet, intent, t, linhas, seed, mode, prof
         damage = _dano_do_ataque(world, t, enemy, crit)
         # Técnica de ataque rola contra a CA do alvo; a CD da técnica só vale para salvaguardas.
         linhas.append(
-            f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}): ataque {used} + {atk_bonus} = {total} contra CA {ac} — {'crítico' if crit else 'acerto'} · {damage} {t.dmg_type}"
+            f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}): ataque {used} + {atk_bonus} = {total} contra CA {ac} — {'crítico' if crit else 'acerto'} · dano {getattr(t, 'dano_txt', '')}{damage} {t.dmg_type}"
         )
     else:
         linhas.append(

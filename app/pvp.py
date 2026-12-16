@@ -29,6 +29,7 @@ from app.items import descrever as descrever_item, item_por_id
 from app.llm import NarratorUnavailable, log_narrator_failure, player_failure_text
 from app.plans import daily_limit, day_key, effective_plan, llm_route
 from app.engine.acao_testes import pode_rerrolar
+from app.story import separar_nomes_colados
 from app.story import Character, format_sheet, format_world, moralizes, parse_narration, strip_moralizing
 
 TURN_SECONDS = 24 * 3600
@@ -860,7 +861,8 @@ class DuelService:
                     )},
                 ]
                 raw, *_rest = await self.narrator._gather(route, narration, expect="prose")
-            narrative = parse_narration(raw).narrative.strip()
+            narrative = separar_nomes_colados(parse_narration(raw).narrative.strip(),
+                                              [parts[0]["nome"], parts[1]["nome"]])
             if moralizes(narrative):
                 narrative = strip_moralizing(narrative)
             if not narrative:

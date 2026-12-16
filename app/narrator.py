@@ -456,7 +456,8 @@ class Narrator:
                 yield GameEvent("troca", {"texto": narrative})
             world, patch = etapas.montar_mundo(
                 character=character, memory=memory, locked_world=locked_world,
-                patch_narrador={} if recusada else parsed.patch, texto_jogador=texto_jogador,
+                patch_narrador={} if recusada else etapas.com_falantes(parsed, locked_world, texto_jogador, character.name),
+                texto_jogador=texto_jogador,
                 abertura=abertura, progresso=progresso_turno, protegidos=PROTECTED_WORLD,
             )
             linhas_queda, premio_guardiao = self._atualizar_ficha(user, character, memory, locked_world, world,

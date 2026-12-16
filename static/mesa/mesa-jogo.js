@@ -232,6 +232,7 @@ export function partesDoDano(g) {
   let resultado;
   if (d && d.final != null) {
     formula = comMod(base, Number(d.mod) || 0);
+    if (d.fonte) formula = `${d.fonte}: ${formula}`; // bug 12: "Adaga: 2d4 + 3"
     resultado = `${d.final} de dano`;
     if (d.bruto != null && d.bruto !== d.final) resultado += ` (${d.bruto} antes da resistência)`;
   } else {

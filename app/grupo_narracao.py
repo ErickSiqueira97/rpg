@@ -38,6 +38,8 @@ from app.story import (
     progresso_do_turno,
     strip_moralizing,
     validate_narrator_patch,
+    nomes_da_cena,
+    separar_nomes_colados,
 )
 from app.wallet import pagar_recompensa
 
@@ -172,7 +174,8 @@ class NarracaoDaMesa:
                 finally:
                     USO_DO_TURNO.reset(uso_token)
             parsed = parse_narration(bruto)
-            texto = parsed.narrative.strip()
+            texto = separar_nomes_colados(parsed.narrative.strip(), nomes_da_cena(mundo_antes, mundo, extras=tuple(
+                f.name for f in fichas.values())))
             if moralizes(texto):
                 texto = strip_moralizing(texto)
             if not abertura:
