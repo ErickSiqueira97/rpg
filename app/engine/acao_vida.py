@@ -216,6 +216,7 @@ def _apply_damage(world: dict, amount: int, *, mode: str, profile: str, crit: bo
         absorbed = min(temp, amount)
         world["vidaTemp"] = temp - absorbed
         amount -= absorbed
+
     hp = int(world.get("vida") or 0)
     if hp <= 0 and amount > 0:
         fails = 2 if crit else 1

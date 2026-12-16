@@ -183,6 +183,9 @@
     const nome = el("p", { className: "placar-nome", textContent: f.nome || "?" });
     const pv = el("p", { className: "placar-pv" });
     pv.append(el("strong", { textContent: String(vida) }), document.createTextNode("/" + max + " PV"));
+    // PV temporários e Fúria no placar (bugs 18 e 19 do playtest de 15/12).
+    if (Number(f.vidaTemp) > 0) pv.append(document.createTextNode(" +" + f.vidaTemp + " temp."));
+    if (f.furia) pv.append(document.createTextNode(" · 🔥 Fúria"));
     const barra = el("div", { className: "barra-vida" });
     barra.setAttribute("role", "meter");
     barra.setAttribute("aria-label", "Vida de " + (f.nome || ""));

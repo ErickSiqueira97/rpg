@@ -265,9 +265,14 @@ def _rolar_tecnica(world: dict, sheet: dict, intent: dict, t, seed: str, action:
 
 def _tecnica_vigor(character, world, sheet, intent, t, linhas, seed, mode, profile) -> dict:
     # Vida Falsa (SRD 5.2): 2d4 + 4 PV temporários, +5 por círculo acima do 1º. Não somam: fica o maior.
-    temp = sum(roll_die(t.rng, 4) for _ in range(2)) + 4 + 5 * max(0, t.circle - 1)
+    dados = [roll_die(t.rng, 4) for _ in range(2)]
+    bonus = 4 + 5 * max(0, t.circle - 1)
+    temp = sum(dados) + bonus
     world["vidaTemp"] = max(int(world.get("vidaTemp") or 0), temp)
-    linhas.append(f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}): {temp} PV temporários (fica {world['vidaTemp']}).")
+    # Bug 7 do playtest de 15/12: a mesa mostrava "2d4 = 3 + 4" sem somar. Agora a conta fecha: 2d4 + 4 = 11.
+    anotar(seed + "|tecnica", dano={"mod": bonus, "bruto": temp, "final": temp, "tipo": "PV temporários"})
+    linhas.append(f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}): 2d4 ({' + '.join(map(str, dados))}) + {bonus} = {temp} "
+                  f"PV temporários (fica {world['vidaTemp']}).")
     linhas.extend(_recuo_rancor(world, sheet, t.via_id, t.used, seed, mode, profile))
     roll = {"dados": t.dice, "modo": t.modo, "usado": t.used, "total": t.used + t.atk_bonus, "cd": t.dc, "resultado": "sucesso", "margem": 0,
             "custoPe": t.cost, "tipo": "tecnica", "rotulo": t.rotulo, "efeito": "vigor"}

@@ -237,6 +237,27 @@ def _proxy(other: dict, hp: int | None = None) -> dict:
     }
 
 
+def _dano_no_oponente(other_world: dict, proxy: dict) -> int:
+    """Bug 19 do playtest de 15/12: o dano no oponente passa antes pelos PV temporários dele, como no resto do jogo.
+    O motor feriu o retrato do oponente (proxy); aqui o dano vai para o mundo de verdade. Devolve o absorvido."""
+    antes = int(other_world.get("vida") or 0)
+    dano = max(0, antes - max(0, int(proxy.get("vida") or 0)))
+    temp = int(other_world.get("vidaTemp") or 0)
+    absorvido = min(temp, dano)
+    other_world["vidaTemp"] = temp - absorvido
+    other_world["vida"] = max(0, antes - (dano - absorvido))
+    proxy["vida"] = other_world["vida"]
+    return absorvido
+
+
+def _absorver_no_oponente(resolved: dict, alvo: dict, nome: str) -> None:
+    absorvido = _dano_no_oponente(alvo, (resolved["mundo"].get("inimigos") or [{}])[0])
+    if absorvido:
+        resolved["linhas"] = [*(resolved.get("linhas") or []),
+                              f"🛡️ {nome}: {absorvido} de dano nos PV temporários (restam {alvo.get('vidaTemp') or 0}). "
+                              f"Vida {alvo['vida']}."]
+
+
 def _defesa_do_oponente(world: dict, other: dict, other_world: dict) -> None:
     """Resistências do defensor com o mundo dele no momento (Fúria, poções, equipamento), como no SRD."""
     inimigos = world.get("inimigos") or []
@@ -654,6 +675,8 @@ class DuelService:
                 "ca": snap["ca"] if snap else None,
                 "pe": world.get("pe"),
                 "peMax": world.get("peMax"),
+                "vidaTemp": int(world.get("vidaTemp") or 0),
+                "furia": bool(world.get("furiaAtiva")),
                 # Só quem joga vê a própria mochila do duelo (os consumíveis que levou).
                 **({"mochila": agrupar(list(world.get("inventario") or []))} if p["user_id"] == user_id else {}),
             })
@@ -795,6 +818,8 @@ class DuelService:
                     character=actor, world=world, action=player_text, intent=parse_intent(intent_raw),
                     seed=f"{duel_id}|{duel['round']}|{seat}", mode="missao", profile="normal", abertura=False, now=now,
                 )
+                # Antes da narração: o narrador e a mesa já veem o dano que os PV temporários seguraram.
+                _absorver_no_oponente(resolved, state["mundos"][str(other_seat)], parts[other_seat]["nome"])
                 # Os dados já estão decididos: os dois veem a rolagem enquanto o narrador escreve.
                 self._ao_vivo[duel_id] = {
                     "assento": seat, "jogada": player_text, "fase": "narrando",

@@ -98,7 +98,8 @@ class TelaDaMesa:
                 # Avatar redondo do assento (só tela): a gravura da raça quando não há retrato enviado.
                 "racaId": str((ficha.sheet or {}).get("racaId") or "") if ficha else "",
                 "corpo": str((ficha.sheet or {}).get("corpo") or "") if ficha else "",
-                "vida": h.get("vida"), "vidaMax": h.get("vidaMax"), "pe": h.get("pe"), "peMax": h.get("peMax"),
+                "vida": h.get("vida"), "vidaMax": h.get("vidaMax"), "vidaTemp": int(h.get("vidaTemp") or 0),
+                "pe": h.get("pe"), "peMax": h.get("peMax"),
                 "frente": h.get("local") if frentes else None, "frenteNome": nome_frente.get(h.get("local") or "", ""),
                 "pronto": bool(acoes.get(m["user_id"]) and acoes[m["user_id"]]["pronto"]),
                 # Sem turnos com narrador hoje: a mesa não espera por ele ("Faltam" não o lista).

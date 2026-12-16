@@ -167,7 +167,7 @@ export function atualizar(d) {
   const ativo = d.estado === "ativo";
   atualizarPainel(tela, {
     prefixo: "grupo",
-    vitais: { vida: mundo.vida, vidaMax: mundo.vidaMax, pe: mundo.pe, peMax: mundo.peMax, ca: ((det.estatisticas || []).find((e) => e.id === "ca") || {}).valor },
+    vitais: { vida: mundo.vida, vidaMax: mundo.vidaMax, vidaTemp: mundo.vidaTemp, pe: mundo.pe, peMax: mundo.peMax, ca: ((det.estatisticas || []).find((e) => e.id === "ca") || {}).valor },
     mapa: mundo.mapa && window.rpgMapa ? mundo.mapa : null,
     abrirMapa: abrirMapa,
     extraMissao: [marcosDaMesa(d)],
@@ -205,7 +205,7 @@ export async function painelDoDuelo(duelo, escrever, aoMudarDuelo) {
   } : null;
   atualizarPainel(tela, {
     prefixo: "duelo",
-    vitais: { vida: eu.vida, vidaMax: eu.vidaMax, pe: eu.pe, peMax: eu.peMax, ca: eu.ca },
+    vitais: { vida: eu.vida, vidaMax: eu.vidaMax, vidaTemp: eu.vidaTemp, pe: eu.pe, peMax: eu.peMax, ca: eu.ca },
     mapa: null,
     inventario,
     mochila: { usar, aviso: suaVez ? "Usar um item não passa a vez (ação bônus). A mochila da saga não muda." : "Itens só na sua vez." },

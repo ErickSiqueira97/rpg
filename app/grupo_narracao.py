@@ -221,11 +221,9 @@ class NarracaoDaMesa:
                 for acao in por_assento:
                     self._mensagem(grupo_id, rodada, "jogador", acao["user_id"], acao["texto"], now)
                 self._mensagem(grupo_id, rodada, "narrador", None, texto, now)
-                for linha in linhas_sino:
-                    self._mensagem(grupo_id, rodada, "sistema", None, linha, now)
                 # Bug 1 (playtest de 15/12): o que o motor recusou chega à mesa, não só ao narrador. Sem isso, o
                 # grupo repetia "pego o diário" (mesma abordagem) e a entrega sem saber o que faltava, em loop.
-                for linha in [*avisos, *_falta_na_mesa(mundo, terminou)]:
+                for linha in [*linhas_sino, *avisos, *_falta_na_mesa(mundo, terminou)]:
                     self._mensagem(grupo_id, rodada, "sistema", None, linha, now)
                 estado, final, ato_novo = "ativo", "", indice
                 if proximo is not None:

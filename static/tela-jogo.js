@@ -110,7 +110,7 @@ export function caixaDoMapa(mapa, aoAbrir) {
 function vitais(v) {
   const p = el("p", { className: "tj-vitais" });
   if (!v) return p;
-  p.textContent = "Vida " + v.vida + "/" + v.vidaMax + (v.peMax ? " · PE " + (v.pe ?? 0) + "/" + v.peMax : "") + (v.ca != null ? " · CA " + v.ca : "");
+  p.textContent = "Vida " + v.vida + "/" + v.vidaMax + (Number(v.vidaTemp) > 0 ? " +" + v.vidaTemp + " temp." : "") + (v.peMax ? " · PE " + (v.pe ?? 0) + "/" + v.peMax : "") + (v.ca != null ? " · CA " + v.ca : "");
   return p;
 }
 
