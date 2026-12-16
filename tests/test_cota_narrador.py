@@ -412,6 +412,14 @@ async def test_log_do_turno_e_contador_do_dia_no_painel_adm(tmp_path, caplog):
     gw = _gateway(provedor, narrador_provedores="gemini/gemini-3.5-flash-lite,groq")
     async with _mesa(tmp_path, gw, admin_usuarios=("lia",)) as (app, client, headers, sid):
         store, user = await _em_luta(app, client, headers, sid)
+        # A vida do herói vem da ficha (9 PV), não dos 99 que _em_luta põe no mundo. Um crítico do Guardião antes do
+        # ataque derrubava o herói e o turno ia para o caminho seguro, com uma segunda chamada de IA (chamadasIA=2,
+        # cerca de 1 em 15 rodadas). Dado de 1 (no máximo 4 de dano num crítico): o herói fica de pé e o que se mede é só o log.
+        mundo = store.saga_memory(user.id, sid)["mundo"]
+        for inimigo in mundo.get("inimigos") or []:
+            if inimigo.get("id") == "guardiao_farol":
+                inimigo.update({"dado": 1, "danoMod": 0})
+        store.save_world(user.id, sid, mundo)
         provedor.roteiro = ["429", "ok"]  # o Gemini dá cota; o Groq responde a chamada única
         r = await client.post(f"/api/sagas/{sid}/turnos", headers=headers, json={"texto": ATAQUE_TXT})
         assert r.status_code == 200, r.text
