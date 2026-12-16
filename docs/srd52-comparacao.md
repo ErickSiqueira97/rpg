@@ -184,6 +184,18 @@ multiataque vira um golpe com mais dados, e a ação lendária vira chefe. Sopro
 ação especial do inimigo, uma por criatura, com CD até 17 e recarga de 3 rodadas (no SRD, recarga no 5 ou 6 do d6).
 As criaturas aparecem na Caçada, um modelo novo de contrato de rotina.
 
+**Lote 1, feras e enxames, PR #272.** Entram 50 feras e enxames (41 no rank E, 4 no D, 4 no C e o Tiranossauro
+no B), espalhados pelos cinco lugares da rotina conforme o habitat. Os enxames seguem o SRD: resistem a dano
+contundente, perfurante e cortante e são imunes a agarrar, derrubar, paralisar e afins. Mordidas que prendem,
+constrição, teia, rugido, algazarra e pedrada viram a ação especial, com nome em português. A Caçada só aparece
+para herói com nível igual ou maior que o da criatura; nesse nível, cada classe vence cada fera em pelo menos 50%
+das lutas (`tests/test_srd52_bestiario_lote1.py`).
+
+Ficaram para depois, por decisão do Erick: as 23 de CR 0 (gato, rato, coruja e afins), as 6 montarias (cavalos,
+mula, pônei, camelo) e as 10 marinhas (tubarões, polvo, baleia, plesiossauro, arquelônio, caranguejo e cavalo-marinho gigantes e o
+enxame de piranhas), que não cabem numa Caçada nos lugares atuais. O enxame de garras rastejantes e o esqueleto
+de cavalo de guerra vão no Lote 4.
+
 ## Condições
 
 As 15 condições do SRD existem no jogo com o mesmo nome em português (`app/engine/condicoes.py`): Cego,

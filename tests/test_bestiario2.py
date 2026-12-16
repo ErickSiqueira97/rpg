@@ -37,7 +37,7 @@ def _db():
 
 
 def test_toda_criatura_tem_dados_completos():
-    roteiro = {c.id for c in bestiario.CRIATURAS if c.grupo != "rotina"}
+    roteiro = {c.id for c in bestiario.CRIATURAS if c.grupo not in ("rotina", "cacadas")}  # as do SRD: test_srd52_*
     assert set(DADOS["criaturas"]) == roteiro and len(roteiro) == 201  # 107 + Fendas (#132) + Provas (#133) + Herdeiros (#136) + Festival (#137) + 9 missões A e S + 6 campanhas do topo + Quatro Mestres + Companhia + Véspera Caiu + Lanternas + Legião + Pedágio da Vila Seca + Descida das Sete Cobranças + Praça do Patíbulo
     for cid, x in {**DADOS["criaturas"], **DADOS["rotina"]}.items():
         assert x["tipo"] in TIPOS, cid
@@ -82,7 +82,7 @@ def test_rotina_tem_20_especies_comuns_com_todos_os_ranks():
     especies = [c for c in bestiario.CRIATURAS if c.grupo == "rotina"]
     assert len(especies) == 20
     cobertos = {i for c in especies for i in c.ids}
-    assert cobertos == {s.final_enemy[0] for s in ROTINAS.values()}
+    assert cobertos == {s.final_enemy[0] for s in ROTINAS.values() if not s.id.startswith("rotina-caca-")}
 
 
 def test_o_mundo_aplica_a_vulnerabilidade_e_a_imunidade_da_ficha():

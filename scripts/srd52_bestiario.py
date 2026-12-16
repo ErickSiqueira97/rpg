@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -98,6 +99,11 @@ def _media(dados: str) -> float:
 def _dano_da_acao(acao: dict) -> tuple[float, str, int]:
     """(média, tipo principal, dado principal) de um ataque; danos extras de outro tipo somam."""
     total, tipo, dado, vistos = 0.0, "", 6, set()
+    if not acao.get("damage"):
+        # Dano fixo só no texto ("Hit: 1 Slashing damage.").
+        achado = re.search(r"Hit: (\d+)(?: \(([^)]+)\))? (\w+) damage", str(acao.get("desc") or ""))
+        if achado:
+            return float(achado.group(1)), DANO.get(achado.group(3).lower(), "contundente"), 4
     for d in acao.get("damage") or []:
         if "damage_type" not in d or "damage_dice" not in d:
             continue
@@ -116,7 +122,7 @@ def _dano_da_acao(acao: dict) -> tuple[float, str, int]:
 def golpe_do_srd(m: dict) -> tuple[float, str, int, int]:
     """(dano médio por vez, tipo, dado, bônus de ataque) do SRD, com o multiataque somado."""
     acoes = {a["name"]: a for a in m.get("actions") or []}
-    ataques = {n: a for n, a in acoes.items() if a.get("attack_bonus") is not None and a.get("damage")}
+    ataques = {n: a for n, a in acoes.items() if a.get("attack_bonus") is not None}
     if not ataques:
         return 0.0, "contundente", 6, 0
     melhor = max(ataques, key=lambda n: _dano_da_acao(ataques[n])[0])

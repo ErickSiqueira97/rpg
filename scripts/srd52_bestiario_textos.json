@@ -1,3 +1,415 @@
 {
- "_sobre": "SRD 5.2.1, Etapa 3: textos escritos à mão de cada criatura do SRD que entra no jogo, por índice do SRD. Cada lote aprovado pelo Erick acrescenta as suas. Campos: id, nome, lore, pergunta, pista; opcionais: lugar, especial (\"auto\", null ou a ação escrita), especialNome (o nome em português da ação automática), nota. Depois de editar, rode python scripts/srd52_bestiario.py."
+ "_sobre": "SRD 5.2.1, Etapa 3: textos escritos à mão de cada criatura do SRD que entra no jogo, por índice do SRD. Cada lote aprovado pelo Erick acrescenta as suas. Campos: id, nome, lore, pergunta, pista; opcionais: lugar, especial (\"auto\", null ou a ação escrita), especialNome (o nome em português da ação automática), nota. Depois de editar, rode python scripts/srd52_bestiario.py.",
+ "giant-weasel": {
+  "id": "arminho_gigante",
+  "nome": "Arminho Gigante",
+  "lore": "Um arminho do tamanho de um cão, que entra nos galinheiros pela fresta mais estreita e sai sem deixar pena.",
+  "pergunta": "Por que ele só ataca nas noites em que o sino de Véspera atrasa?",
+  "pista": "Rastros finos e compridos perto dos galinheiros dos arredores de Véspera.",
+  "lugar": "vespera"
+ },
+ "blood-hawk": {
+  "id": "falcao_de_sangue",
+  "nome": "Falcão de Sangue",
+  "lore": "Um falcão de penas cor de ferrugem que caça em bando e mergulha sobre quem sangra.",
+  "pergunta": "O que a tinta vermelha das ladeiras tem que atrai o bando?",
+  "pista": "Círculos de aves no céu das ladeiras da Aquarela, sempre sobre alguém ferido.",
+  "lugar": "aquarela"
+ },
+ "mastiff": {
+  "id": "mastim_sem_dono",
+  "nome": "Mastim",
+  "lore": "Um cão de guarda enorme que perdeu o dono e passou a guardar a estrada inteira.",
+  "pergunta": "De quem era a coleira de couro que ele ainda usa, com um nome raspado?",
+  "pista": "Latidos graves na Estrada Velha, perto de uma casa abandonada nos arredores de Véspera.",
+  "lugar": "vespera"
+ },
+ "giant-rat": {
+  "id": "rato_gigante",
+  "nome": "Rato Gigante",
+  "lore": "Um rato gordo como um gato, criado no calor das engrenagens e no óleo que escorre delas.",
+  "pergunta": "Quem deixa queijo nas engrenagens paradas, e por quê?",
+  "pista": "Cabos roídos e pegadas de óleo nas engrenagens do Metrônomo.",
+  "lugar": "metronomo"
+ },
+ "venomous-snake": {
+  "id": "serpente_venenosa",
+  "nome": "Serpente Venenosa",
+  "lore": "Uma cobra pequena e rápida que dorme nas cinzas mornas e morde antes de ser vista.",
+  "pergunta": "Por que ela foge de quem carrega uma brasa acesa?",
+  "pista": "Pele trocada entre as pedras quentes das ruínas de Cinzário.",
+  "lugar": "cinzario"
+ },
+ "elk": {
+  "id": "alce_de_galhada",
+  "nome": "Alce",
+  "lore": "Um alce de galhada larga que defende o vale na época do cio como se fosse dono dele.",
+  "pergunta": "Quantos chifres partidos estão enterrados no vale em que ele brame?",
+  "pista": "Árvores raspadas na altura do peito nos arredores de Véspera.",
+  "lugar": "vespera"
+ },
+ "giant-wolf-spider": {
+  "id": "aranha_lobo_gigante",
+  "nome": "Aranha-Lobo Gigante",
+  "lore": "Uma aranha que não tece teia: corre atrás da presa pelas galerias, rápida como um cão.",
+  "pergunta": "O que ela carrega nas costas que brilha no escuro?",
+  "pista": "Marcas de oito patas na poeira das Galerias do Avesso.",
+  "lugar": "avesso"
+ },
+ "giant-centipede": {
+  "id": "centopeia_gigante",
+  "nome": "Centopeia Gigante",
+  "lore": "Uma centopeia comprida como um braço, de veneno que amolece as pernas de quem é picado.",
+  "pergunta": "Por que ela sobe pelas paredes sempre na direção do teto que não existe?",
+  "pista": "Buracos finos nas paredes das Galerias do Avesso.",
+  "lugar": "avesso"
+ },
+ "constrictor-snake": {
+  "id": "cobra_constritora",
+  "nome": "Cobra Constritora",
+  "lore": "Uma cobra grossa que se enrola no galho, cai sobre a presa e aperta até ela parar.",
+  "pergunta": "Quem pintou listras nas árvores onde ela costuma dormir?",
+  "pista": "Galhos vergados sobre as trilhas das ladeiras da Aquarela.",
+  "lugar": "aquarela",
+  "especialNome": "Abraço que Esmaga"
+ },
+ "swarm-of-ravens": {
+  "id": "revoada_de_corvos",
+  "nome": "Enxame de Corvos",
+  "lore": "Uma revoada de corvos que grita tão alto que quem está no meio dela não ouve nem a própria voz.",
+  "pergunta": "O que os corvos repetem em coro, que parece um nome?",
+  "pista": "Barulho de asas e gritos sobre os campos dos arredores de Véspera.",
+  "lugar": "vespera",
+  "especialNome": "Algazarra"
+ },
+ "swarm-of-bats": {
+  "id": "nuvem_de_morcegos",
+  "nome": "Enxame de Morcegos",
+  "lore": "Uma nuvem de morcegos que sai das galerias ao anoitecer e morde o que encontra no caminho.",
+  "pergunta": "Para onde eles voam todas as noites, e por que voltam um a menos?",
+  "pista": "Guano fresco na boca das Galerias do Avesso.",
+  "lugar": "avesso"
+ },
+ "swarm-of-rats": {
+  "id": "enxurrada_de_ratos",
+  "nome": "Enxame de Ratos",
+  "lore": "Centenas de ratos que se movem como uma só criatura, guiados por um cheiro que ninguém sente.",
+  "pergunta": "Quem os chama com um apito que só eles escutam?",
+  "pista": "Um rio de pelos correndo por baixo das engrenagens do Metrônomo.",
+  "lugar": "metronomo"
+ },
+ "boar": {
+  "id": "javali_bravo",
+  "nome": "Javali",
+  "lore": "Um javali de presas amarelas que derruba cerca e cavalo quando se sente acuado.",
+  "pergunta": "Por que ele sempre volta à mesma roça, mesmo depois de ferido?",
+  "pista": "Terra revirada nas roças dos arredores de Véspera.",
+  "lugar": "vespera"
+ },
+ "giant-lizard": {
+  "id": "lagarto_gigante",
+  "nome": "Lagarto Gigante",
+  "lore": "Um lagarto do tamanho de um potro, que passa o dia ao sol e a noite comendo o que achar.",
+  "pergunta": "De que cor ele fica quando dorme sobre a tinta fresca?",
+  "pista": "Pedras lisas e mornas nas ladeiras da Aquarela, com marcas de cauda.",
+  "lugar": "aquarela"
+ },
+ "wolf": {
+  "id": "lobo_cinzento",
+  "nome": "Lobo",
+  "lore": "Um lobo cinzento que caça em matilha e cerca a presa antes de atacar.",
+  "pergunta": "Quem é o lobo de olho branco que a matilha segue sem nunca rosnar?",
+  "pista": "Uivos ao entardecer nos arredores de Véspera.",
+  "lugar": "vespera"
+ },
+ "giant-bat": {
+  "id": "morcego_gigante",
+  "nome": "Morcego Gigante",
+  "lore": "Um morcego com asas largas como uma capa, que caça no escuro só pelo som.",
+  "pergunta": "O que ele ouve nas galerias que faz ele fugir de lá todo mês?",
+  "pista": "Um bater de asas grave ecoando nas Galerias do Avesso.",
+  "lugar": "avesso"
+ },
+ "panther": {
+  "id": "pantera_da_mata",
+  "nome": "Pantera",
+  "lore": "Uma pantera negra que segue a presa pelas árvores e só desce para o bote.",
+  "pergunta": "Por que ela deixa a presa viva na porta de quem a caçou antes?",
+  "pista": "Arranhões altos nos troncos dos arredores de Véspera.",
+  "lugar": "vespera"
+ },
+ "pteranodon": {
+  "id": "pteranodonte",
+  "nome": "Pteranodonte",
+  "lore": "Um réptil voador de crista longa, que plana sobre as ladeiras e desce de bico aberto.",
+  "pergunta": "De onde veio o primeiro, se ninguém nunca achou um ovo?",
+  "pista": "Sombras grandes passando sobre as ladeiras da Aquarela.",
+  "lugar": "aquarela"
+ },
+ "giant-frog": {
+  "id": "ra_gigante",
+  "nome": "Rã Gigante",
+  "lore": "Uma rã enorme de língua grudenta que puxa a presa para a boca e não larga.",
+  "pergunta": "Por que o coaxar dela muda de tom antes da chuva de tinta?",
+  "pista": "Coaxar grave nos charcos das ladeiras da Aquarela.",
+  "lugar": "aquarela",
+  "especialNome": "Bote que Prende"
+ },
+ "giant-venomous-snake": {
+  "id": "serpente_venenosa_gigante",
+  "nome": "Serpente Venenosa Gigante",
+  "lore": "Uma serpente longa como uma corda de poço, de presas que queimam como brasa.",
+  "pergunta": "O que ela guarda enrolada na cinza, que ninguém conseguiu ver?",
+  "pista": "Rastros largos e sinuosos nas cinzas das ruínas de Cinzário.",
+  "lugar": "cinzario"
+ },
+ "giant-badger": {
+  "id": "texugo_gigante",
+  "nome": "Texugo Gigante",
+  "lore": "Um texugo forte como um urso pequeno, que cava tocas fundas e não recua de briga.",
+  "pergunta": "Quem ele enterrou no fundo da toca, que cheira a flor?",
+  "pista": "Montes de terra fresca nos arredores de Véspera.",
+  "lugar": "vespera"
+ },
+ "giant-goat": {
+  "id": "bode_gigante",
+  "nome": "Bode Gigante",
+  "lore": "Um bode de chifres curvos que desce a ladeira em disparada e derruba quem estiver no caminho.",
+  "pergunta": "Por que ele só investe contra quem veste vermelho?",
+  "pista": "Cascos marcados na pedra das ladeiras da Aquarela.",
+  "lugar": "aquarela"
+ },
+ "crocodile": {
+  "id": "crocodilo",
+  "nome": "Crocodilo",
+  "lore": "Um crocodilo que espera imóvel na beira do charco, morde e arrasta a presa para o fundo.",
+  "pergunta": "Quantos dias ele aguenta sem se mexer, e o que espera?",
+  "pista": "Olhos parados na superfície dos charcos das ladeiras da Aquarela.",
+  "lugar": "aquarela",
+  "especialNome": "Bote que Prende"
+ },
+ "swarm-of-insects": {
+  "id": "nuvem_de_insetos",
+  "nome": "Enxame de Insetos",
+  "lore": "Uma nuvem zumbindo de insetos que entra nas frestas das engrenagens e nas dobras da roupa.",
+  "pergunta": "Por que o zumbido acompanha o tique-taque do relógio grande?",
+  "pista": "Um zumbido constante entre as engrenagens do Metrônomo.",
+  "lugar": "metronomo"
+ },
+ "ape": {
+  "id": "gorila",
+  "nome": "Gorila",
+  "lore": "Um gorila de costas prateadas que bate no peito antes de investir.",
+  "pergunta": "Quem ensinou ele a atirar pedras na direção certa?",
+  "pista": "Ninhos de galhos no alto das árvores dos arredores de Véspera.",
+  "lugar": "vespera"
+ },
+ "black-bear": {
+  "id": "urso_negro",
+  "nome": "Urso Negro",
+  "lore": "Um urso negro que sobe em árvore atrás de mel e desce furioso quando perturbado.",
+  "pergunta": "Por que ele deixa colmeias inteiras intactas na mesma clareira?",
+  "pista": "Colmeias rasgadas nos arredores de Véspera.",
+  "lugar": "vespera"
+ },
+ "giant-wasp": {
+  "id": "vespa_gigante",
+  "nome": "Vespa Gigante",
+  "lore": "Uma vespa do tamanho de um corvo, de ferrão que paralisa a perna de quem é picado.",
+  "pergunta": "Onde fica o ninho, se ela sempre some entre as engrenagens?",
+  "pista": "Zumbido forte e casulos de papel nas engrenagens do Metrônomo.",
+  "lugar": "metronomo"
+ },
+ "giant-spider": {
+  "id": "aranha_gigante",
+  "nome": "Aranha Gigante",
+  "lore": "Uma aranha grande como um cavalo pequeno, que estende teias de corredor a corredor.",
+  "pergunta": "Quem são os viajantes enrolados nos casulos mais antigos?",
+  "pista": "Teias grossas fechando as passagens das Galerias do Avesso.",
+  "lugar": "avesso",
+  "especialNome": "Teia"
+ },
+ "giant-hyena": {
+  "id": "hiena_gigante",
+  "nome": "Hiena Gigante",
+  "lore": "Uma hiena alta como um bezerro, que ri antes de atacar e não larga o que morde.",
+  "pergunta": "Do que ela ri, se está sempre sozinha?",
+  "pista": "Risadas ao longe nas noites das ruínas de Cinzário.",
+  "lugar": "cinzario"
+ },
+ "lion": {
+  "id": "leao_do_capim",
+  "nome": "Leão",
+  "lore": "Um leão de juba escura que ruge para paralisar a presa de medo antes do bote.",
+  "pergunta": "Por que ele poupa quem não corre?",
+  "pista": "Rugidos ao amanhecer nos campos dos arredores de Véspera.",
+  "lugar": "vespera",
+  "especialNome": "Rugido"
+ },
+ "dire-wolf": {
+  "id": "lobo_atroz",
+  "nome": "Lobo Atroz",
+  "lore": "Um lobo do tamanho de um pônei, que derruba a presa com uma mordida na perna.",
+  "pergunta": "Por que a matilha dele nunca passa de três?",
+  "pista": "Pegadas largas como pratos na lama dos arredores de Véspera.",
+  "lugar": "vespera"
+ },
+ "giant-toad": {
+  "id": "sapo_gigante",
+  "nome": "Sapo Gigante",
+  "lore": "Um sapo enorme que engole a presa inteira e só depois pensa se gostou.",
+  "pergunta": "O que ficou na barriga dele que ainda brilha à noite?",
+  "pista": "Coaxar como trovão nos charcos das ladeiras da Aquarela.",
+  "lugar": "aquarela",
+  "especialNome": "Bote que Prende"
+ },
+ "tiger": {
+  "id": "tigre_listrado",
+  "nome": "Tigre",
+  "lore": "Um tigre de listras largas que caça sozinho e some no capim alto.",
+  "pergunta": "Por que ele dorme sempre virado para Véspera?",
+  "pista": "Capim amassado em círculo nos arredores de Véspera.",
+  "lugar": "vespera"
+ },
+ "brown-bear": {
+  "id": "urso_pardo",
+  "nome": "Urso Marrom",
+  "lore": "Um urso pardo pesado, de garras longas, que defende o território com fúria.",
+  "pergunta": "Quem arrancou a garra que falta na pata esquerda dele?",
+  "pista": "Troncos arranhados na altura de um homem nos arredores de Véspera.",
+  "lugar": "vespera"
+ },
+ "allosaurus": {
+  "id": "alossauro",
+  "nome": "Alossauro",
+  "lore": "Um lagarto enorme que anda em duas patas e corre atrás da presa de boca aberta.",
+  "pergunta": "De onde ele saiu, se as ruínas eram só pedra e cinza antes dele?",
+  "pista": "Pegadas de três dedos nas cinzas das ruínas de Cinzário.",
+  "lugar": "cinzario"
+ },
+ "giant-constrictor-snake": {
+  "id": "cobra_constritora_gigante",
+  "nome": "Cobra Constritora Gigante",
+  "lore": "Uma cobra comprida como uma carroça que se enrola na presa e aperta até os ossos estalarem.",
+  "pergunta": "O que fez o volume que ela carrega na barriga há semanas?",
+  "pista": "Trilhas largas de capim deitado nas ladeiras da Aquarela.",
+  "lugar": "aquarela",
+  "especialNome": "Abraço que Esmaga"
+ },
+ "swarm-of-venomous-snakes": {
+  "id": "ninho_de_serpentes",
+  "nome": "Enxame de Serpentes Venenosas",
+  "lore": "Um ninho de serpentes venenosas que se move como um só corpo e morde por todos os lados.",
+  "pergunta": "Quem acordou o ninho, que dormia sob as ruínas há gerações?",
+  "pista": "Um chiado de escamas entre as pedras das ruínas de Cinzário.",
+  "lugar": "cinzario"
+ },
+ "giant-boar": {
+  "id": "javali_gigante",
+  "nome": "Javali Gigante",
+  "lore": "Um javali do tamanho de um boi, que continua investindo mesmo ferido de morte.",
+  "pergunta": "Por que ele marca com as presas as mesmas três árvores?",
+  "pista": "Árvores derrubadas pela raiz nos arredores de Véspera.",
+  "lugar": "vespera"
+ },
+ "rhinoceros": {
+  "id": "rinoceronte",
+  "nome": "Rinoceronte",
+  "lore": "Um rinoceronte de couro grosso que investe com o chifre baixo contra o que se mexe.",
+  "pergunta": "O que ele procura, farejando as cinzas o dia todo?",
+  "pista": "Pedras rachadas por um chifre nas ruínas de Cinzário.",
+  "lugar": "cinzario"
+ },
+ "saber-toothed-tiger": {
+  "id": "tigre_dentes_de_sabre",
+  "nome": "Tigre Dentes-de-Sabre",
+  "lore": "Um tigre de presas longas como facas, que salta do alto sobre a presa.",
+  "pergunta": "Quem guardou as presas do último que morreu, e para quê?",
+  "pista": "Rochas com marcas de garra nos arredores de Véspera.",
+  "lugar": "vespera"
+ },
+ "polar-bear": {
+  "id": "urso_branco",
+  "nome": "Urso Polar",
+  "lore": "Um urso branco e enorme, de pelo tão grosso que o frio não o alcança.",
+  "pergunta": "Como um urso feito para o gelo chegou aos campos de Véspera?",
+  "pista": "Pegadas largas e pelos brancos nos arredores de Véspera.",
+  "lugar": "vespera"
+ },
+ "ankylosaurus": {
+  "id": "anquilossauro",
+  "nome": "Anquilossauro",
+  "lore": "Um lagarto de couraça e cauda em clava, que derruba quem passa por trás dele.",
+  "pergunta": "O que tem dentro da couraça que soa oco quando bate?",
+  "pista": "Pedras quebradas por uma cauda nas ruínas de Cinzário.",
+  "lugar": "cinzario"
+ },
+ "giant-scorpion": {
+  "id": "escorpiao_gigante",
+  "nome": "Escorpião Gigante",
+  "lore": "Um escorpião do tamanho de uma carroça, de pinças que prendem e ferrão que queima.",
+  "pergunta": "Por que ele brilha quando a lua está cheia?",
+  "pista": "Rastros em pares e um buraco largo nas ruínas de Cinzário.",
+  "lugar": "cinzario",
+  "especialNome": "Pinça que Prende"
+ },
+ "elephant": {
+  "id": "elefante",
+  "nome": "Elefante",
+  "lore": "Um elefante enorme que pisa forte quando irritado e investe de presas baixas.",
+  "pergunta": "Do que ele se lembra, que o faz voltar sempre às mesmas ruínas?",
+  "pista": "Árvores partidas e pegadas redondas nas ruínas de Cinzário.",
+  "lugar": "cinzario"
+ },
+ "hippopotamus": {
+  "id": "hipopotamo",
+  "nome": "Hipopótamo",
+  "lore": "Um hipopótamo que parece manso na lama e morde com força de quebrar canoa.",
+  "pergunta": "Quem tingiu o charco onde ele vive de cor de vinho?",
+  "pista": "Bocejos enormes nos charcos das ladeiras da Aquarela.",
+  "lugar": "aquarela"
+ },
+ "giant-crocodile": {
+  "id": "crocodilo_gigante",
+  "nome": "Crocodilo Gigante",
+  "lore": "Um crocodilo antigo e comprido como um barco de rio, que prende a presa e não solta.",
+  "pergunta": "Há quantos anos ele está no mesmo charco, e quem o alimenta?",
+  "pista": "Um tronco que se mexe no maior charco das ladeiras da Aquarela.",
+  "lugar": "aquarela",
+  "especialNome": "Bote que Prende"
+ },
+ "triceratops": {
+  "id": "triceratops",
+  "nome": "Tricerátops",
+  "lore": "Um lagarto de três chifres e gola de osso, que investe como uma muralha andando.",
+  "pergunta": "O que fez a rachadura funda na gola dele?",
+  "pista": "Pegadas como poços nas cinzas das ruínas de Cinzário.",
+  "lugar": "cinzario"
+ },
+ "mammoth": {
+  "id": "mamute",
+  "nome": "Mamute",
+  "lore": "Um elefante peludo de presas curvas, que atropela quem estiver no caminho.",
+  "pergunta": "Por que ele só aparece depois da primeira geada?",
+  "pista": "Pelos longos presos nas cercas dos arredores de Véspera.",
+  "lugar": "vespera"
+ },
+ "giant-ape": {
+  "id": "gorila_gigante",
+  "nome": "Gorila Gigante",
+  "lore": "Um gorila alto como uma casa, que arremessa pedras do tamanho de carroças.",
+  "pergunta": "O que ele guarda no alto do morro, que ninguém deixa ver?",
+  "pista": "Pedras enormes caídas longe de qualquer morro nos arredores de Véspera.",
+  "lugar": "vespera",
+  "especialNome": "Pedrada"
+ },
+ "tyrannosaurus-rex": {
+  "id": "tiranossauro",
+  "nome": "Tiranossauro Rex",
+  "lore": "O maior caçador de duas patas que já se viu: uma bocarra que prende e sacode a presa.",
+  "pergunta": "O que faz ele parar de caçar e ficar olhando para o céu?",
+  "pista": "Chão tremendo e ossos grandes roídos nas ruínas de Cinzário.",
+  "lugar": "cinzario",
+  "especialNome": "Bote que Prende"
+ }
 }

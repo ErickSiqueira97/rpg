@@ -113,6 +113,7 @@ def test_cacada_vira_contrato_de_rotina(monkeypatch):
     assert inimigo["id"] == "srd_lobo_cinzento" and inimigo["especial"]["nome"] == "Uivo"
     assert inimigo["imunesCondicao"] == ["caido"] and inimigo["tipoCriatura"] == "besta"
     # Com caçada no rank, ela entra no sorteio do quadro; sem caçada, o quadro é o de antes.
+    monkeypatch.setattr(R, "CACADAS", {})
     sem = [s.id for s in R.oferta_do_dia("heroi", {"nivel": 1}, "2026-12-16")]
     monkeypatch.setattr(R, "CACADAS", {script.id: script})
     dias = [[s.id for s in R.oferta_do_dia("heroi", {"nivel": 1}, f"2026-12-{d:02d}")] for d in range(1, 29)]

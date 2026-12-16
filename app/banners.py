@@ -193,11 +193,16 @@ _PREVISTAS: dict[str, str] = {
 }
 # Rotina: a pintura é do tipo e do mundo; o rank (sufixo "-e" ... "-s") não muda o lugar nem o serviço.
 _RANK_DA_ROTINA = re.compile(r"^(rotina-[a-z]+-[a-z]+)-[edcbas]$")
+# Caçada (rotina-caca-<mundo>-<rank>-<criatura>): enquanto não tem pintura própria, usa a da praga do mesmo mundo.
+_CACADA = re.compile(r"^rotina-caca-([a-z]+)-[edcbas]-[a-z0-9_]+$")
 
 
 def chave_da_imagem(chave: str) -> str:
     m = _RANK_DA_ROTINA.match(chave)
-    return m.group(1) if m else chave
+    if m:
+        return m.group(1)
+    c = _CACADA.match(chave)
+    return f"rotina-praga-{c.group(1)}" if c else chave
 # Só entra o que já existe no disco: história sem pintura fica com a gravura gerada.
 IMAGENS: dict[str, str] = {chave: arq for chave, arq in _PREVISTAS.items() if (_DISCO / arq).is_file()}
 
