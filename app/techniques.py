@@ -542,6 +542,19 @@ TECNICAS["fe_lanca_luz"]["efeito"] = {"aoAcertar": {"condicao": "iluminado", "ro
 TECNICAS["fe_lanca_luz"]["descricao"] = ("Ataque radiante; acertou, o alvo brilha por 1 rodada e o próximo ataque contra "
                                           "ele tem vantagem.")
 
+# SRD 5.2.1, Etapa 4, Lote M3: as magias de círculo 2 (tabela aprovada pelo Erick em 16/12), em app/tecnicas_m3.py.
+from app.tecnicas_m3 import DESCRICAO_CORROSAO, EFEITO_CORROSAO, JA_EXISTEM_M3, MAGIAS_M3, TRILHA_M3  # noqa: E402
+
+for _tecnica_m3 in TRILHA_M3:
+    TECNICAS[_tecnica_m3["id"]] = {"fonte": "via", **_tecnica_m3}
+for _magia in MAGIAS_M3:
+    TECNICAS[_magia["id"]] = {"fonte": "pergaminho", **_magia}
+_IDS_MAGIAS |= {m["id"] for m in MAGIAS_M3}
+for _tid, _origem in JA_EXISTEM_M3.items():
+    TECNICAS[_tid]["origem_srd"] = _origem
+TECNICAS["trans_corrosao"]["efeito"] = dict(EFEITO_CORROSAO)
+TECNICAS["trans_corrosao"]["descricao"] = DESCRICAO_CORROSAO
+
 
 def validar_tecnica(tecnica: dict) -> list[str]:
     from app.engine.condicoes import CONDICOES
@@ -577,7 +590,9 @@ def validar_tecnica(tecnica: dict) -> list[str]:
     return erros
 
 
-AUXILIOS = ("dado_teste", "amparo", "estabilizar", "cura", "cura_frente")
+AUXILIOS = ("dado_teste", "amparo", "estabilizar", "cura", "cura_frente",
+            # Lote M3: Caldo de Ânimo, Roda de Cura, Chá de Alívio e Ânimo Sereno.
+            "animo", "cura_roda", "alivio", "sereno")
 
 
 def _erros_dos_truques(tid: str, efeito: dict) -> list[str]:
@@ -587,6 +602,10 @@ def _erros_dos_truques(tid: str, efeito: dict) -> list[str]:
     acerto = efeito.get("aoAcertar") or {}
     nomes = [acerto["condicao"]] if acerto.get("condicao") else []
     nomes += list(acerto.get("remove") or [])
+    # Lote M3: as condições da forma contra um inimigo, a escolhida pelo herói e a que o dano por rodada traz.
+    nomes += [str((efeito.get("contraInimigo") or {}).get("condicao") or "")] if efeito.get("contraInimigo") else []
+    nomes += list((efeito.get("condicaoEscolhida") or {}).keys())
+    nomes += [str(arde["condicao"]) for arde in (acerto.get("arde"), efeito.get("arde")) if arde and arde.get("condicao")]
     erros = [f"{tid}: condição inválida ao acertar ({c})" for c in nomes if c not in CONDICOES]
     if efeito.get("auxilio") and efeito["auxilio"] not in AUXILIOS:
         erros.append(f"{tid}: auxílio desconhecido")

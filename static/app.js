@@ -6451,7 +6451,8 @@ const NOMES_CONDICAO = {
   petrificado: "Petrificado", surdo: "Surdo", impedido: "Impedido", desorientado: "Desorientado",
   escondido: "Escondido", exausto: "Exausto", amaldicoado: "Amaldiçoado", molhado: "Molhado",
   provocado: "Provocado", sem_acao: "Sem ação", enfraquecido: "Enfraquecido", lento: "Lento",
-  iluminado: "Iluminado", agourado: "Agourado",
+  iluminado: "Iluminado", agourado: "Agourado", flutuando: "Flutuando", encolhido: "Encolhido",
+  silenciado: "Silenciado",
 };
 
 function nomeDaCondicao(cond) {

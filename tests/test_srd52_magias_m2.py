@@ -68,7 +68,7 @@ def test_tecnicas_novas_validas_com_os_nomes_aprovados():
     assert all(TECNICAS[t["id"]]["fonte"] == "via" for t in TRILHA_M2)
     assert all(TECNICAS[t["id"]]["fonte"] == "pergaminho" for t in MAGIAS_M2)
     assert {tid: TECNICAS[tid]["origem_srd"] for tid in JA_EXISTEM_M2} == JA_EXISTEM_M2
-    assert len(TECNICAS) == 139
+    assert len(TECNICAS) >= 139  # o Lote M3 soma mais (tests/test_srd52_magias_m3.py confere o total)
 
 
 def test_trilha_no_circulo_1_e_pergaminhos_na_loja():

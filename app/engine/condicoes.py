@@ -21,6 +21,8 @@ Campos de efeito de cada condição:
 - curaBloqueada: não recebe cura
 - terminaAoAtacar: sai ao atacar ou falar (escondido)
 - naoAtacaFonte: não ataca quem aplicou a condição (enfeitiçado); sai quando essa fonte o fere
+- danoMenos:     tira 1dN do dano dos golpes dele (encolhido, Lote M3)
+- semEspecial:   não usa a ação especial (silenciado, Lote M3)
 - nota:          texto curto na linha da rolagem
 """
 
@@ -76,6 +78,13 @@ CONDICOES: dict[str, dict] = {
                   "descricao": "Brilha: quem o ataca tem vantagem, e ele não fica Invisível nem Escondido."},
     "agourado": {"nome": "Agourado", "penalidade": 4, "nota": "agourado",
                  "descricao": "Tira 1d4 dos ataques e das salvaguardas."},
+    # Lote M3: Pé no Ar num inimigo (flutuando), Tamanho Trocado num inimigo (encolhido) e Zona Muda (silenciado).
+    "flutuando": {"nome": "Flutuando", "ataque": "desvantagem", "semMovimento": True, "nota": "flutuando",
+                  "descricao": "Solto no ar: desvantagem nos ataques e não troca de zona."},
+    "encolhido": {"nome": "Encolhido", "danoMenos": 4, "nota": "encolhido",
+                  "descricao": "Pequeno: tira 1d4 do dano dos golpes."},
+    "silenciado": {"nome": "Silenciado", "semEspecial": True,
+                   "descricao": "Nenhum som sai dele: não usa a ação especial (sopro, grito, feitiço)."},
 }
 
 NOVAS = ("impedido", "desorientado", "escondido", "exausto", "amaldicoado", "molhado", "provocado", "sem_acao")
@@ -86,7 +95,7 @@ def validar_registro() -> list[str]:
     erros = []
     campos = {"nome", "descricao", "ataque", "atacado", "atacadoCorpo", "atacadoLonge", "testes", "vantagemContra",
               "perdeAcao", "semMovimento", "curaBloqueada", "terminaAoAtacar", "nota", "naoAtacaFonte", "apaga",
-              "penalidade"}
+              "penalidade", "danoMenos", "semEspecial"}
     for cid, dados in CONDICOES.items():
         extras = set(dados) - campos
         if extras:
@@ -239,6 +248,8 @@ def quebra_encanto(alvo: dict | None, chave: str) -> bool:
 def ao_atacar(alvo: dict) -> list[str]:
     """Remove o que termina ao atacar (escondido; e a Trégua do Lote M2, que não é condição)."""
     alvo.pop("tregua", None)
+    if alvo.pop("sumido", None):
+        remover(alvo, "invisivel")  # Sumir de Vista (Lote M3) acaba ao atacar
     saem = [cid for cid in ativas(alvo) if CONDICOES.get(cid, {}).get("terminaAoAtacar")]
     for cid in saem:
         remover(alvo, cid)

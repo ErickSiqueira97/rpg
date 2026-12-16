@@ -44,6 +44,9 @@ def _character_resistances(sheet: dict, world: dict) -> dict:
     from app.engine.effects import resistencias as gear_resistances
 
     resist.update(gear_resistances(world))
+    from app.engine.magias_m3 import resistencias
+
+    resist.update(resistencias(world))  # Chá de Alívio (Lote M3)
     forma = fontes.dom_ativo(world, sheet)
     if forma:
         resist.add(forma["resistencia"])  # Dom da Forma (Fase C8); molhado, dorme
@@ -571,13 +574,15 @@ def _short_rest(character, world, sheet, mode, folded: str = "") -> dict:
 def _long_rest(character, world, sheet, mode, now: int) -> dict:
     if mode != "saga":
         return {"linhas": ["Descanso longo só existe em saga, num lugar seguro."], "rolagem": None, "mundo": world, "sheet": sheet}
-    if not (world.get("seguro") or world.get("casa")):
+    # Abrigo Dobrado (Lote M3): a fresta no ar vale como lugar seguro para um descanso longo.
+    if not (world.get("seguro") or world.get("casa") or world.get("abrigoDobrado")):
         return {"linhas": ["O lugar não é seguro. O descanso longo não acontece."], "rolagem": None, "mundo": world, "sheet": sheet}
     last = int(world.get("ultimoDescansoLongo") or 0)
     if last and now - last < 16 * 3600:
         return {"linhas": ["Ainda não se passaram 16 horas desde o último descanso longo."], "rolagem": None, "mundo": world, "sheet": sheet}
     world["vida"] = int(world.get("vidaMax") or 1)
     world["vidaTemp"] = 0
+    world.pop("abrigoDobrado", None)
     world["dadosVida"] = int(sheet.get("dadosVidaMax") or 1)
     _sync_pe(world, sheet, int(world.get("peMax") or sheet.get("peMax") or 0))
     world["recuperacaoArcana"] = False

@@ -71,7 +71,8 @@ VITAIS = ("vida", "vidaMax", "vidaTemp", "dadosVida", "pe", "peMax", "energia", 
           "condicaoRodadas", "condicaoSalvar", "condicaoFonte", "usos", "reacaoUsada", "morte", "morto", "causaMorte", "inventario", "equipados", "formas", "zona", "runas",
           "kitInicial", "maiorUsada", "descansoCurto", "elixir", "membroTravado", "local",
           "ultimaRolagem", "turno", "dadosBonus", "amparo", "armaDaVia", "golpeCerto", "bencao", "marcaAlvo", "halo", "coragem",
-          "companheiro", "casacaTinta", "tregua", "proximoGolpe")
+          "companheiro", "casacaTinta", "tregua", "proximoGolpe", "turvo", "casca", "talento", "laco", "semRastro", "copias",
+          "sumido", "tamanho", "noAr", "resisteVeneno")
 
 
 # Ecos de reserva para quem ainda não derrubou ninguém (personagem novo).
@@ -210,7 +211,7 @@ def entregar_auxilios(mundo: dict, nomes: dict[str, str]) -> list[str]:
     from app.engine.magias_srd import aplicar_auxilio
 
     herois = (mundo.get("grupo") or {}).get("herois") or {}
-    linhas = []
+    linhas = _dano_do_laco(mundo, herois, nomes)
     for aux in mundo.pop("auxilios", None) or []:
         alvos = _alvos_do_auxilio(aux, herois, nomes, bool((mundo.get("grupo") or {}).get("frentes")))
         fonte = str(aux.get("fonte") or "Auxílio")
@@ -231,15 +232,42 @@ def _alvos_do_auxilio(aux: dict, herois: dict, nomes: dict[str, str], frentes: b
     perto = [uid for uid in herois if uid != de and (not frentes or (herois[uid].get("local") or "") == local)]
     citados = [uid for uid in perto if _citado(nomes.get(uid) or "", texto)]
     proprio = [de] if de in herois else []
-    tipo = aux.get("tipo")
-    if tipo == "bencao":
-        return citados[: int(aux.get("aliados") or 2)]
-    if tipo == "cura_frente":
-        return [*proprio, *perto]
+    tipo = str(aux.get("tipo") or "")
+    if tipo in _QUEM_RECEBE:
+        return _QUEM_RECEBE[tipo](citados, perto, proprio, aux)
     if tipo != "estabilizar":
         return citados[:1] or proprio
     caidos = [uid for uid in citados or perto if int(herois[uid].get("vida") or 0) <= 0 and not herois[uid].get("morto")]
     return caidos[:1]
+
+
+# Quem recebe cada auxílio: (citados, perto, quem usou, auxílio) -> heróis. Os outros: o citado, ou quem usou.
+_QUEM_RECEBE = {
+    "bencao": lambda citados, perto, proprio, aux: citados[: int(aux.get("aliados") or 2)],
+    "cura_frente": lambda citados, perto, proprio, aux: [*proprio, *perto],
+    # Lote M3: Caldo de Ânimo e Roda de Cura (quem usou e mais 2), Ânimo Sereno (a frente toda) e Passo sem Rastro
+    # (quem usou já tem o dele).
+    "animo": lambda citados, perto, proprio, aux: [*proprio, *(citados or perto)[:2]],
+    "cura_roda": lambda citados, perto, proprio, aux: [*proprio, *(citados or perto)[:2]],
+    "sereno": lambda citados, perto, proprio, aux: [*proprio, *perto],
+    "sem_rastro": lambda citados, perto, proprio, aux: perto,
+}
+
+
+def _dano_do_laco(mundo: dict, herois: dict, nomes: dict[str, str]) -> list[str]:
+    """Laço de Guarda (Lote M3): a metade do dano que o aliado mandou chega a quem lançou o laço. O laço nunca
+    derruba: quem lançou fica com 1 PV no mínimo."""
+    linhas = []
+    for parte in mundo.pop("lacoDano", None) or []:
+        heroi = herois.get(str(parte.get("de") or ""))
+        if not heroi or int(heroi.get("vida") or 0) <= 0:
+            continue
+        antes = int(heroi.get("vida") or 0)
+        heroi["vida"] = max(1, antes - int(parte.get("valor") or 0))
+        quem = nomes.get(str(parte.get("de"))) or "quem lançou o laço"
+        linhas.append(f"{parte.get('fonte') or 'Laço de Guarda'}: {quem} leva {antes - heroi['vida']} pelo laço "
+                      f"(vida {heroi['vida']}/{heroi.get('vidaMax') or heroi['vida']}).")
+    return linhas
 
 
 def _citado(nome: str, texto: str) -> bool:

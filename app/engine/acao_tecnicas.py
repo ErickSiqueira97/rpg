@@ -19,6 +19,7 @@ from app.engine import antimagia
 from app.engine import condicoes as cond
 from app.engine import fontes
 from app.engine import itens_golpe
+from app.engine import magias_m3
 from app.engine import magias_srd
 from app.engine import usos
 from app.engine import concentracao
@@ -137,7 +138,7 @@ def _bloqueio_da_tecnica(world: dict, sheet: dict, t, action: str) -> str:
         return f"{tecnica['nome']} só funciona em luz fraca."
     if efeito.get("lacre") and _in_combat(world) and not _weak_enemies(world):
         return "Nenhuma criatura está fraca o bastante para o lacre (abaixo de 25% da vida). Nenhum PE gasto."
-    so_no_grupo = magias_srd.bloqueio(world, tecnica)
+    so_no_grupo = magias_srd.bloqueio(world, tecnica) or magias_m3.bloqueio(world, t, action)
     if so_no_grupo:
         return so_no_grupo
     blocked = cond.cura_bloqueada(world) if t.healing else ""
@@ -159,7 +160,8 @@ def _alvo_da_tecnica(world: dict, intent: dict, t, action: str) -> list[str] | N
             return t.start
     if t.via_id == "folego_interior" and set(world.get("condicoes") or []) & {"agarrado", "contido"}:
         return ["Fôlego Interior exige mãos livres: bloqueado por Agarrado/Contido."]
-    return None
+    fora = magias_m3.bloqueio_do_alvo(t)  # Lote M3: Nó na Garganta só em humanoides; Chapa em Brasa só em quem usa metal
+    return [fora] if fora else None
 
 
 def _pagar_tecnica(world: dict, sheet: dict, intent: dict, t, mode: str) -> str:
@@ -354,15 +356,11 @@ def _tecnica_condicao(character, world, sheet, intent, t, linhas, seed, mode, pr
 
 def _area_em_um_alvo(world: dict, t, target: dict, index: int, full: int, save_attr: str, seed: str) -> tuple[int, str]:
     """Salvaguarda e dano da área num alvo. Devolve (dano, linha)."""
-    from app.engine.combat import apply_resistance, enemy_save_bonus, resistance_note
+    from app.engine.combat import apply_resistance, resistance_note
 
     efeito, dmg_type = t.efeito, t.dmg_type
     target["ativo"] = True
-    bonus = enemy_save_bonus(target, save_attr)
-    wet = dmg_type in sum((cond.CONDICOES.get(c, {}).get("vantagemContra") or [] for c in cond.ativas(target)), [])
-    anotar(f"{seed}|area|{index}", nome=str(target.get("nome") or "o inimigo"))
-    _sd, save_used, _sm = roll_d20(roller(f"{seed}|area|{index}"), antimagia.resiste_tecnica(target), wet)
-    saved = save_used + bonus >= t.dc
+    saved, conta = magias_m3.salvaguarda_da_area(t, target, index, save_attr, seed)  # sem rolagem no semSalvar (Lote M3)
     amount = full // 2 if saved else full
     amount = apply_resistance(amount, dmg_type, target)
     target["vida"] = max(0, int(target.get("vida") or 0) - amount)
@@ -371,10 +369,11 @@ def _area_em_um_alvo(world: dict, t, target: dict, index: int, full: int, save_a
         cond.aplicar(target, efeito["condicao"], int(efeito.get("rodadas") or 1), cd=t.dc if efeito.get("sair") else 0,
                      salvar=str(efeito.get("sair") or ""), fonte=str(world.get("heroiChave") or "heroi"), magica=True)
         extra.append(cond.nome(efeito["condicao"]).lower())
+    extra.extend([] if saved else magias_m3.falhou_na_area(t, target))  # empurra e arde (Lote M3)
     note = " · " + ", ".join(filter(None, extra)) if any(extra) else ""
     if efeito.get("semDano"):
-        return amount, f"  {target.get('nome') or 'Alvo'}: {save_used} + {bonus} = {save_used + bonus} — {'resiste' if saved else 'falha'}{note}"
-    return amount, f"  {target.get('nome') or 'Alvo'}: {save_used} + {bonus} = {save_used + bonus} — {'metade' if saved else 'cheio'} · {amount} {dmg_type}{note}"
+        return amount, f"  {target.get('nome') or 'Alvo'}: {conta} — {'resiste' if saved else ('pega' if efeito.get('semSalvar') else 'falha')}{note}"
+    return amount, f"  {target.get('nome') or 'Alvo'}: {conta} — {'metade' if saved else 'cheio'} · {amount} {dmg_type}{note}"
 
 
 def _tecnica_area(character, world, sheet, intent, t, linhas, seed, mode, profile) -> dict:
@@ -386,18 +385,19 @@ def _tecnica_area(character, world, sheet, intent, t, linhas, seed, mode, profil
     if efeito.get("semDano"):
         # Área sem dano (Canção de Ninar, Fase C7): só a condição em quem falha a salvaguarda.
         full = 0
-        linhas.append(f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}, CD {t.dc}): área, salvaguarda de {ATTR_NAMES[save_attr]}; "
-                      f"quem falha fica {cond.nome(efeito['condicao']).lower()}." + nota)
+        linhas.append(f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}, CD {t.dc}): área, "
+                      f"{magias_m3.cabecalho_da_area(efeito, save_attr)}." + nota)
     else:
         rolls = [roll_die(t.rng, t.lados) for _ in range(t.dice_count)]
         full = max(1, sum(rolls) + t.fixo_base + t.affinity + t.marco_dano)
         linhas.append(f"✨ Técnica ({t.rotulo}, {_preco_pe(t.cost)}, CD {t.dc}): área, {t.dice_count}d{t.lados} + {t.fixo_base + t.marco_dano} = {full} {t.dmg_type}, "
-                      f"salvaguarda de {ATTR_NAMES[save_attr]} para metade." + nota)
+                      f"{magias_m3.cabecalho_da_area(efeito, save_attr)}." + nota)
     total_damage = 0
     for index, target in enumerate(targets):
         amount, linha = _area_em_um_alvo(world, t, target, index, full, save_attr, seed)
         total_damage += amount
         linhas.append(linha)
+    linhas.extend(magias_m3.depois_da_area(world, t))  # empurrão, breu e a zona que fere (Lote M3)
     linhas.extend(magias_srd.hostil(world, t.tecnica))  # a Trégua acaba; Raízes Presas e Peso no Ombro concentram
     linhas.extend(_recuo_rancor(world, sheet, t.via_id, t.used, seed, mode, profile))
     linhas.extend(_enemy_turn(character, world, sheet, seed + "|inimigos", mode, profile))
@@ -432,6 +432,7 @@ def _dano_do_ataque(world: dict, t, enemy: dict, crit: bool) -> int:
     # SRD 5.2.1, Etapa 4 (Lote M1): condição posta ou tirada no alvo atingido.
     t.side_notes.extend(magias_srd.ao_acertar(t.efeito, enemy, str(world.get("heroiChave") or "heroi")))
     t.side_notes.extend(magias_srd.marca_no_acerto(world, enemy, lambda lados: roll_die(t.rng, lados)))  # Mau-Olhado
+    t.side_notes.extend(magias_m3.no_acerto_tecnica(world, t, enemy))  # Chapa em Brasa e Corrosão (Lote M3)
     return damage
 
 
@@ -458,6 +459,8 @@ def _tecnica_ataque(character, world, sheet, intent, t, linhas, seed, mode, prof
         )
     if t.side_notes:
         linhas[-1] += " · " + ", ".join(t.side_notes)
+    linhas.extend(magias_m3.raios_extras(world, t, enemy, seed))  # Riscos de Brasa (Lote M3)
+    linhas.extend(getattr(t, "linhas_depois", []))
     if cond.ao_atacar(world):
         linhas.append("Você atacou: deixa de estar escondido.")
     linhas.extend(_recuo_rancor(world, sheet, t.via_id, used, seed, mode, profile))
@@ -492,6 +495,7 @@ def _technique(character, world: dict, sheet: dict, intent: dict, seed: str, mod
     t.atk_bonus += bonus_ataque_tecnica(world)  # item de foco (SRD 5.2.1, Etapa 1), teto +3
     t.rng = roller(seed + "|tecnica")
     linhas = _rolar_tecnica(world, sheet, intent, t, seed, action)
+    linhas[:0] = magias_m3.ao_lancar(world, t)  # outra técnica desfaz o Sumir de Vista (Lote M3)
     args = (character, world, sheet, intent, t, linhas, seed, mode, profile)
     if t.vigor:
         return _tecnica_vigor(*args)

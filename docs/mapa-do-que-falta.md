@@ -325,7 +325,9 @@ característica de classe só entram com o ok do Erick, lote por lote. O que fic
     luzes, mãos e sopro juntam magias parecidas) — PR #277.
   - [x] Lote M2: as 56 magias de círculo 1 (9 técnicas novas nas Vias, 22 pergaminhos, 10 técnicas que já existiam
     ligadas ao SRD) e a Varinha dos Dardos de Tinta — PR #278.
-  - [ ] Lotes M3 a M7: círculos 2 a 9 (o dardo no M4; as convocações viram técnica que chama um aliado).
+  - [x] Lote M3: as 55 magias de círculo 2 (9 técnicas novas nas Vias, 33 pergaminhos, 3 técnicas que já existiam
+    ligadas ao SRD; a Arma do Lume é a primeira técnica que chama um aliado) — PR #279.
+  - [ ] Lotes M4 a M7: círculos 3 a 9 (o dardo no M4; as convocações viram técnica que chama um aliado).
 - [ ] Etapa 5: talentos, traços e linhagens.
 - [ ] Etapa 6: características de classe (226 adaptadas), lote por classe.
 

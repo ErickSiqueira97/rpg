@@ -9,7 +9,7 @@ Padrão do ícone: ART-BIBLE §14 (gravura em tinta sobre alfa, sem fundo, WebP 
 
 - **Gravura própria (3):** Centelha, Raio de Gelo, Vida Falsa.
 - **Pergaminho do site (30):** cada uma usa a gravura do seu pergaminho, com um selo de cera diferente. Servem, mas o ideal é um ícone do efeito.
-- **Sem arte (106):** usam um glifo provisório próprio (traço SVG em `static/tecnicas.js`, `GLIFOS`), um por técnica. Não é arte final.
+- **Sem arte (148):** usam um glifo provisório próprio (traço SVG em `static/tecnicas.js`, `GLIFOS`), um por técnica. Não é arte final.
 
 ## Precisam de ícone gravado
 
@@ -121,6 +121,48 @@ Padrão do ícone: ART-BIBLE §14 (gravura em tinta sobre alfa, sem fundo, WebP 
 | Despensa Limpa | `magia_despensa_limpa` | Qualquer Via | Magia (ouros) | `despensa` | jarra com uma gota limpa |
 | Pernas de Lebre | `magia_pernas_lebre` | Qualquer Via | Magia (ouros) | `lebre` | bota com asinha |
 | Conversa de Bicho | `magia_conversa_bicho` | Qualquer Via | Magia (ouros) | `conversa` | balão de fala com uma pata |
+| Brado que Racha | `aura_brado_racha` | Aura | Ataque (espadas) | `brado` | boca aberta com rachaduras saindo |
+| Caldo de Ânimo | `culinaria_caldo_animo` | Culinária de Batalha | Magia (ouros) | `caldo` | tigela de caldo fumegando |
+| Rede de Arame | `engenho_rede_arame` | Engenho | Ataque (espadas) | `rede` | rede de arame com nós |
+| Arma do Lume | `fe_arma_lume` | Fé | Magia (ouros) | `arma_lume` | espada de luz flutuando |
+| Corpo Turvo | `folego_corpo_turvo` | Fôlego Interior | Magia (ouros) | `turvo` | silhueta repetida e borrada |
+| Riscos de Brasa | `grimorio_riscos_brasa` | Grimório | Ataque (espadas) | `riscos` | três riscos de fogo em leque |
+| Nó na Garganta | `rancor_no_garganta` | Rancor | Magia (ouros) | `no_garganta` | pescoço com um nó apertado |
+| Sangria Lenta | `sangue_sangria_lenta` | Sangue | Magia (ouros) | `sangria` | gota que pinga devagar de um braço |
+| Casca de Cerne | `trans_casca_cerne` | Transmutação | Magia (ouros) | `casca_cerne` | escudo com textura de casca de árvore |
+| Talento Aceso | `magia_talento_aceso` | Aura | Magia (ouros) | `talento` | estrela acesa sobre um punho |
+| Sopro que Empurra | `magia_sopro_empurra` | Aura | Ataque (espadas) | `empurra` | rajada de vento empurrando |
+| Laço de Guarda | `magia_laco_guarda` | Aura | Magia (ouros) | `laco` | dois anéis ligados por um fio |
+| Chá de Alívio | `magia_cha_alivio` | Culinária de Batalha | Magia (ouros) | `cha` | xícara de chá com uma folha |
+| Chapa em Brasa | `magia_chapa_brasa` | Engenho | Ataque (espadas) | `chapa` | placa de metal em brasa |
+| Gume Desperto | `magia_gume_desperto` | Engenho | Magia (ouros) | `gume` | lâmina com um olho aberto |
+| Ânimo Sereno | `magia_animo_sereno` | Fé | Magia (ouros) | `sereno` | rosto calmo de olhos fechados |
+| Facho Pálido | `magia_facho_palido` | Fé | Ataque (espadas) | `facho` | feixe de luz caindo do céu |
+| Roda de Cura | `magia_roda_cura` | Fé | Magia (ouros) | `roda_cura` | mãos em roda em volta de uma cruz |
+| Golpe Aceso | `magia_golpe_aceso` | Fé | Magia (ouros) | `golpe_aceso` | martelo com brilho na cabeça |
+| Hálito de Fera | `magia_halito_fera` | Fôlego Interior | Ataque (espadas) | `halito` | cabeça de fera soprando |
+| Lâmina de Brasa | `magia_lamina_brasa` | Fôlego Interior | Ataque (espadas) | `lamina_brasa` | lâmina feita de chama |
+| Passo sem Rastro | `magia_passo_sem_rastro` | Fôlego Interior | Magia (ouros) | `sem_rastro` | pegadas que somem |
+| Pé no Ar | `magia_pe_no_ar` | Fôlego Interior | Magia (ouros) | `pe_no_ar` | pé flutuando sobre o chão |
+| Brasa Rolante | `magia_brasa_rolante` | Grimório | Ataque (espadas) | `brasa_rolante` | bola de fogo rolando |
+| Agulha na Mente | `magia_agulha_mente` | Grimório | Ataque (espadas) | `agulha_mente` | agulha entrando numa cabeça |
+| Cópias de Tinta | `magia_copias_tinta` | Grimório | Magia (ouros) | `copias` | três silhuetas iguais lado a lado |
+| Véu nos Olhos | `magia_veu_olhos` | Rancor | Magia (ouros) | `veu_olhos` | olho coberto por uma faixa |
+| Zona Muda | `magia_zona_muda` | Rancor | Ataque (espadas) | `zona_muda` | sino com um risco por cima |
+| Palavra Mansa | `magia_palavra_mansa` | Rancor | Magia (ouros) | `palavra_mansa` | balão de fala com uma pena |
+| Breu | `magia_breu` | Sangue | Ataque (espadas) | `breu` | lua apagada num círculo escuro |
+| Olhos Abertos | `magia_olhos_abertos` | Sangue | Magia (ouros) | `olhos_abertos` | olho bem aberto com raios |
+| Sumir de Vista | `magia_sumir_vista` | Sangue | Magia (ouros) | `sumir` | contorno pontilhado de uma pessoa |
+| Tamanho Trocado | `magia_tamanho_trocado` | Transmutação | Magia (ouros) | `tamanho` | figura pequena e figura grande |
+| Chão de Espinhos | `magia_chao_espinhos` | Transmutação | Ataque (espadas) | `chao_espinhos` | chão coberto de espinhos |
+| Rastro Achado | `magia_rastro_achado` | Qualquer Via | Magia (ouros) | `rastro` | bússola apontando para um objeto |
+| Verdade à Mostra | `magia_verdade_mostra` | Qualquer Via | Magia (ouros) | `verdade` | balança com um olho no meio |
+| Feição Trocada | `magia_feicao_trocada` | Qualquer Via | Magia (ouros) | `feicao` | máscara meio sorrindo meio séria |
+| Recado Alado | `magia_recado_alado` | Qualquer Via | Magia (ouros) | `recado` | carta com asas |
+| Tranca e Chave | `magia_tranca_chave` | Qualquer Via | Magia (ouros) | `tranca` | cadeado com uma chave |
+| Abrigo Dobrado | `magia_abrigo_dobrado` | Qualquer Via | Magia (ouros) | `abrigo` | fresta no ar com uma tenda dentro |
+| Lume Perene | `magia_lume_perene` | Qualquer Via | Magia (ouros) | `lume_perene` | chama fria num castiçal |
+| Voz que Prende | `magia_voz_prende` | Qualquer Via | Magia (ouros) | `voz_prende` | boca falando com ouvidos em volta |
 
 ## Pergaminhos que ganhariam um ícone do efeito
 
