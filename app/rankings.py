@@ -184,7 +184,7 @@ class RankingService:
         conquistas = [c for c in self.profiles.achievements(user_id) if c["desbloqueada"]]
         linhas["conquistas"] = {"valor": sum(HONRA.get(c["raridade"], 0) for c in conquistas), "d1": len(conquistas),
                                 "d2": max((int(c["em"] or 0) for c in conquistas), default=0), "d3": 0, **principal}
-        b = self._rows("""SELECT COUNT(*) AS n, COALESCE(SUM(estudada > 0), 0) AS est, COALESCE(SUM(derrotada > 0), 0) AS ven,
+        b = self._rows("""SELECT COUNT(*) AS n, COALESCE(SUM(CASE WHEN estudada > 0 THEN 1 ELSE 0 END), 0) AS est, COALESCE(SUM(CASE WHEN derrotada > 0 THEN 1 ELSE 0 END), 0) AS ven,
                                  COALESCE(MAX(encontrada_em), 0) AS ult FROM bestiario WHERE user_id = ?""", (user_id,))[0]
         linhas["bestiario"] = {"valor": int(b["n"]), "d1": int(b["est"]), "d2": int(b["ven"]), "d3": int(b["ult"]), **principal}
         d = self.profiles._duel_stats(user_id)

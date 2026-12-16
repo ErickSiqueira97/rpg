@@ -166,3 +166,31 @@ jobs:
       - name: log do container
         if: always()
         run: docker logs rpg-ci 2>&1 | tail -50
+
+  postgresql:
+    name: PostgreSQL 16 e migração
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: rpg
+          POSTGRES_PASSWORD: rpg-ci
+          POSTGRES_DB: rpg_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U rpg -d rpg_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      RPG_TEST_POSTGRES_URL: postgresql://rpg:rpg-ci@127.0.0.1:5432/rpg_ci
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q tests/test_postgresql_migration.py

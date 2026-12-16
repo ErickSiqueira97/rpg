@@ -111,7 +111,7 @@ class ProfileService:
 
     def _best_gems(self, user_id: str) -> int:
         row = self._row(
-            "SELECT MAX(g) AS g FROM (SELECT SUM(amount) AS g FROM ranked_gem_awards WHERE user_id = ? GROUP BY season_id)",
+            "SELECT MAX(g) AS g FROM (SELECT SUM(amount) AS g FROM ranked_gem_awards WHERE user_id = ? GROUP BY season_id) AS totais",
             (user_id,),
         )
         return int(row["g"] or 0) if row else 0

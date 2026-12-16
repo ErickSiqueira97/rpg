@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 
@@ -83,6 +83,7 @@ def expose_provider_errors(settings: Settings) -> bool:
 @dataclass(frozen=True)
 class Settings:
     database_path: str = "data/rpg.sqlite"
+    database_url: str | None = field(default=None, repr=False)
     fake: bool = False
     debug: bool = False
     gemini_api_key: str = ""
@@ -272,6 +273,7 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
     terms = tuple(part.strip() for part in get("MODERATION_TERMS").split(",") if part.strip())
     return Settings(
         database_path=get("DATABASE_PATH", "data/rpg.sqlite"),
+        database_url=get("DATABASE_URL", "") or None,
         fake=_bool(get("RPG_LLM_FAKE")),
         debug=_bool(get("RPG_DEBUG")),
         gemini_api_key=one_secret("GEMINI_API_KEY", get("GEMINI_API_KEY")),
