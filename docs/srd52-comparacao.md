@@ -157,7 +157,7 @@ e o escudo que já existiam ganham só o `origem_srd`. Das propriedades de arma,
 perto, a arma de haste golpeia mesmo com arco equipado) e Recarga vira texto; Distância já era a regra das zonas. A
 munição continua sem contagem. A lança de montaria fica de fora (combate montado).
 
-**Etapa 2, Parte B (arremesso e venenos), PR #PR_B.** 10 itens de aventura com efeito e 9 venenos viram
+**Etapa 2, Parte B (arremesso e venenos), PR #269.** 10 itens de aventura com efeito e 9 venenos viram
 consumíveis (`app/engine/itens_srd_frascos.py`): frasco jogado no inimigo (salvaguarda, dano ou condição) e veneno
 passado na lâmina (3 acertos cortantes ou perfurantes). Adaptados: o fogo de frasco dá 2d4 de uma vez (no SRD, 1d4
 por turno); os estrepes não dão o 1 de dano, só seguram na zona; o antídoto dá +2 em Vigor até o fim da missão (no
