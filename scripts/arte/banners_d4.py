@@ -392,7 +392,7 @@ PROMPTS: dict[str, str] = {
         "A marshal with a greatsword stands on the gallows holding the trapdoor shut, an old locksmith kneeling behind him.", "vespera", "sword drawn"),
     "grupo-patibulo-3": _p(
         "a ruined city square at night, smoke rising from a burning palace, a breach in the city wall, a bell tower against the sky",
-        "A towering emperor from another world walks through the breach with six glowing door handles hanging on his chest, star-bright scouts falling from the sky around him.", "vespera", "sword drawn"),
+        "A giant armored emperor in a radiant crown, twice the height of a man, strides through the broken wall toward the viewer, a chain of six small glowing relics on his breastplate, star-bright scouts falling from the sky behind him.", "vespera", "sword drawn"),
     # Plano de 15/12, segunda rodada, item 2: as duas campanhas das Referências F4 que não tinham prompt.
     "grupo-provas-dos-novatos": _p(
         "a guild training yard of packed earth at dusk below the lighthouse town, banners on poles, a wooden judges' platform",

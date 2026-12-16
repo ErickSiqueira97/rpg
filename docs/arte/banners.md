@@ -98,3 +98,32 @@ Histórias que cruzam mundos (a saga A Cicatriz do Multiverso) misturam a paleta
 | `dia-em-que-vespera-caiu:5` | 1851949881 | `missao-escada-que-fura-o-teto-do-rasgo` | 1542280397 |
 | `dia-em-que-vespera-caiu:6` | 40395465 | `grupo-provas-dos-novatos` | 1673536527 |
 | `pacto-das-lanternas-acesas` | 276713623 | `grupo-provas-1` | 1766601163 |
+
+## Plano de 15/12, segunda rodada, item 2 (fim): as 37 pinturas que ficaram para depois da cota
+
+- 37 pinturas geradas em 16/12/2026, quando a cota do Space voltou: as 26 que faltavam (as 6 campanhas do topo, o Festival das Academias, a segunda noite da Prova dos Novatos e o contrato Pedágio da Vila Seca), a capa e os 6 atos de A Descida das Sete Cobranças e a capa e as 3 noites de A Praça do Patíbulo.
+- Duas foram refeitas depois da folha de contato: a terceira noite do Patíbulo (a primeira versão não mostrava o imperador; o prompt ficou mais explícito) e a primeira noite de A Semente que Cobra (a primeira versão tinha um letreiro pintado).
+- Com elas, nenhuma saga, campanha, missão, contrato, rotina ou a Prova fica sem pintura, e a lista de pendentes de `tests/test_pinturas_completas.py` ficou vazia.
+- Sementes das versões que entraram:
+
+| Chave | Semente | Chave | Semente |
+| --- | --- | --- | --- |
+| `grupo-praca-do-patibulo` | 506637891 | `grupo-fiandeira-2` | 882761224 |
+| `grupo-patibulo-1` | 122486126 | `grupo-fiandeira-atras-das-linhas` | 750884234 |
+| `grupo-patibulo-2` | 1760914800 | `grupo-horas-vazias-1` | 562532207 |
+| `grupo-patibulo-3` | 394887381 | `grupo-horas-vazias-2` | 1787088884 |
+| `descida-das-sete-cobrancas` | 739402657 | `grupo-horas-vazias-3` | 1735493838 |
+| `descida-das-sete-cobrancas:1` | 1093909560 | `grupo-horas-vazias-do-areal` | 914248914 |
+| `descida-das-sete-cobrancas:2` | 1093624977 | `grupo-provas-2` | 1606818821 |
+| `descida-das-sete-cobrancas:3` | 75847634 | `grupo-rachadura-na-bigorna` | 175282196 |
+| `descida-das-sete-cobrancas:4` | 193958361 | `grupo-saloes-1` | 43889824 |
+| `descida-das-sete-cobrancas:5` | 1464630051 | `grupo-saloes-2` | 218277862 |
+| `descida-das-sete-cobrancas:6` | 1529944550 | `grupo-saloes-3` | 669140801 |
+| `contrato-pedagio-da-vila-seca` | 1626280405 | `grupo-saloes-do-avesso` | 1406882822 |
+| `grupo-bigorna-1` | 186260582 | `grupo-semente-1` | 120890617 |
+| `grupo-bigorna-2` | 1603975516 | `grupo-semente-2` | 1852853367 |
+| `grupo-bigorna-3` | 484432177 | `grupo-semente-que-cobra` | 1338470970 |
+| `grupo-festival-1` | 1675234863 | `grupo-torre-cartas-1` | 1039680059 |
+| `grupo-festival-2` | 1275303904 | `grupo-torre-cartas-2` | 1193735508 |
+| `grupo-festival-das-academias` | 1769537584 | `grupo-torre-das-cartas-vivas` | 1771755719 |
+| `grupo-fiandeira-1` | 1411810082 |  |  |
