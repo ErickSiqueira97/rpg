@@ -95,18 +95,25 @@ async def _campanha(client, p, app, monkeypatch, d20: int):
     store._db.commit()
     d = None
     for _ in range(6):
+        # Quem cai a 0 PV não age: a rodada fecharia só com o outro herói e a ação de quem caiu ficaria para a
+        # rodada seguinte, desalinhando o resto do teste. Todos de pé antes de cada golpe.
+        _todos_de_pe(store, gid)
         d = await _rodada(client, p, gid, ACOES[2][0], ACOES[2][0])
         if (d["meuMundo"].get("progressoConclusao") or {}).get("caranguejoSuperado"):
             break
     assert d["meuMundo"]["progressoConclusao"]["caranguejoSuperado"]
     # Quem caiu na luta não age (0 PV): todos de pé, para a conclusão não depender da sorte do combate.
+    _todos_de_pe(store, gid)
+    return gid, d
+
+
+def _todos_de_pe(store, gid):
     mundo = json.loads(store._db.execute("SELECT world_json FROM grupos WHERE id = ?", (gid,)).fetchone()["world_json"])
     for heroi in mundo["grupo"]["herois"].values():
         heroi["vida"] = heroi["vidaMax"]
         heroi.pop("morte", None)
     store._db.execute("UPDATE grupos SET world_json = ? WHERE id = ?", (json.dumps(mundo), gid))
     store._db.commit()
-    return gid, d
 
 
 def _runas(app, p, nome):
