@@ -267,7 +267,9 @@ function renderizarDetalhamento(detalhamento, raiz) {
   periciasLista.replaceChildren();
   (detalhamento.pericias || []).forEach((pericia) => {
     const item = document.createElement("li");
-    item.textContent = pericia.nome + " — fonte: " + pericia.fontes.join(", ");
+    // O total que a mesa usa, já somado, e a conta logo depois (bug 6 do playtest de 15/12).
+    const total = typeof pericia.total === "number" ? " " + (pericia.total >= 0 ? "+" : "") + pericia.total + " (" + pericia.origem + ")" : "";
+    item.textContent = pericia.nome + total + " — fonte: " + pericia.fontes.join(", ");
     periciasLista.append(item);
   });
   if (!periciasLista.childElementCount) {
@@ -2755,7 +2757,7 @@ function desenharTecnicasDaMissao(mundo, ficha) {
   const inimigos = inimigosEmCombate(mundo || {});
   telaJogoModulo = telaJogoModulo || import("/static/tela-jogo.js?v=1");
   telaJogoModulo.then((m) => m.desenharTecnicas(document.querySelector("#painel-tecnicas"), {
-    personagemId: ficha.id, pe: mundo && mundo.pe, alvo: inimigos.length ? comArtigo(inimigos[0]) : "",
+    personagemId: ficha.id, partida: "saga:" + sagaId, pe: mundo && mundo.pe, alvo: inimigos.length ? comArtigo(inimigos[0]) : "",
     bloqueado: missaoEncerrada(mundo),
     escrever: (texto) => { const campo = document.querySelector("#texto"); campo.value = texto; fecharFolha(); campo.focus(); },
   })).catch((erro) => console.warn("As técnicas não abriram:", erro));

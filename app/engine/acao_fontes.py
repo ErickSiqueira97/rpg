@@ -35,6 +35,11 @@ def _sanity_intent(intent: dict, folded: str, sheet: dict | None = None) -> dict
     cita_deck = any(
         re.search(r"\b" + re.escape(_fold(str(como_dict(TECNICAS[tid])["nome"]))) + r"\b", folded) for tid in deck(sheet or {})
     )
+    # Bug 5 do playtest de 15/12: "mantenho Pele de Ferro ativa" fala de uma técnica que já está valendo. Não conjura
+    # de novo nem cobra PE outra vez.
+    if cita_deck and re.search(TECNICA_JA_ATIVA, folded):
+        checked.update({"tipo": "nenhum", "intencao": "nenhum", "corrigido": "tecnica_ja_ativa"})
+        return checked
     if cita_deck and checked.get("tipo") in {"nenhum", "", None, "ataque", "pericia", "atributo"}:
         checked.update({"tipo": "tecnica", "intencao": "tecnica"})
     if (checked.get("tipo") == "tecnica" or checked.get("intencao") == "tecnica") and not cita_deck and not re.search(TECHNIQUE_WORDS, folded):
@@ -53,6 +58,13 @@ def _sanity_intent(intent: dict, folded: str, sheet: dict | None = None) -> dict
             and re.search(STEALTH_WORDS, folded)):
         checked.update({"tipo": "pericia", "pericia": "furtividade", "atributo": "agilidade", "corrigido": "furtividade"})
     return checked
+
+
+# Técnica já ativa citada de passagem: manter não é conjurar.
+TECNICA_JA_ATIVA = (
+    r"\b(mantenho|mantendo|manter|continuo com|continuo|sigo com|seguir com|deixo)\b[^.]{0,40}\bativ[ao]s?\b"
+    r"|\b(ja|ainda)\s+(esta\s+|estao\s+)?ativ[ao]s?\b"
+)
 
 
 # Ação furtiva dita pelo jogador ("tentando não ser notado", "me escondo"). "Rastros escondidos" não conta.

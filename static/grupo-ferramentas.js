@@ -173,7 +173,7 @@ export function atualizar(d) {
     extraMissao: [marcosDaMesa(d)],
     inventario: det.inventario,
     mochila: { usar: ativo ? (nome) => acao(() => usarNaMesa(nome)) : null, aviso: ativo ? "" : "A campanha acabou." },
-    tecnicas: { personagemId: meuHeroi(d), pe: mundo.pe, alvo, escrever: escreverAcao, bloqueado: !ativo },
+    tecnicas: { personagemId: meuHeroi(d), partida: "grupo:" + d.id, pe: mundo.pe, alvo, escrever: escreverAcao, bloqueado: !ativo },
     diario: diarioDaMesa(mundo),
   });
 }
@@ -209,7 +209,7 @@ export async function painelDoDuelo(duelo, escrever, aoMudarDuelo) {
     mapa: null,
     inventario,
     mochila: { usar, aviso: suaVez ? "Usar um item não passa a vez (ação bônus). A mochila da saga não muda." : "Itens só na sua vez." },
-    tecnicas: { personagemId: eu.personagemId, pe: eu.pe, alvo: ele.nome || "o oponente", escrever, bloqueado: !suaVez },
+    tecnicas: { personagemId: eu.personagemId, partida: "duelo:" + duelo.id, pe: eu.pe, alvo: ele.nome || "o oponente", escrever, bloqueado: !suaVez },
   });
 }
 

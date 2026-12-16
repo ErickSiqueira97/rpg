@@ -17,9 +17,11 @@ function el(tag, props, filhos) {
 
 // Custo em PE de uma técnica como o motor cobra: truque grátis; o resto pelo número da carta.
 export function custoEmPe(tecnica) {
-  if (!tecnica || Number(tecnica.circulo) === 0) return 0;
-  const n = String(tecnica.custo || "").match(/\d+/);
-  return n ? Number(n[0]) : 2;
+  // Bug 6 do playtest de 15/12: a API manda o custo em "custoPe" (o mesmo número da Ficha e da cobrança). O painel
+  // lia "custo", que não existe, e mostrava 2 PE para tudo.
+  if (!tecnica) return 0;
+  if (tecnica.custoPe !== undefined && tecnica.custoPe !== null) return Number(tecnica.custoPe) || 0;
+  return Number(tecnica.circulo) === 0 ? 0 : 2;
 }
 
 // O texto que o "Usar" escreve no campo. Citar a técnica do deck pelo nome faz o motor resolver essa técnica
@@ -67,15 +69,22 @@ export function listaDeTecnicas(dados, { pe, alvo, escrever, bloqueado }) {
 }
 
 const cacheTecnicas = new Map();
-export async function desenharTecnicas(host, { personagemId, pe, alvo, escrever, bloqueado, recarregar }) {
+// O deck se prepara fora da partida: a lista vale para uma partida só. Bug 2 do playtest de 15/12: guardada por
+// herói a página inteira, a saga mostrava o deck de antes ("Nenhuma técnica preparada") depois de montá-lo no lobby.
+export function chaveDoDeck(personagemId, partida) {
+  return String(personagemId) + "|" + String(partida || "");
+}
+
+export async function desenharTecnicas(host, { personagemId, partida, pe, alvo, escrever, bloqueado, recarregar }) {
   if (!host) return;
   if (!personagemId) {
     host.replaceChildren(el("p", { className: "muted", textContent: "Seu herói ainda não está na partida." }));
     return;
   }
   try {
-    if (recarregar || !cacheTecnicas.has(personagemId)) cacheTecnicas.set(personagemId, await window.api("/api/personagens/" + personagemId + "/tecnicas"));
-    host.replaceChildren(listaDeTecnicas(cacheTecnicas.get(personagemId), { pe, alvo, escrever, bloqueado }));
+    const chave = chaveDoDeck(personagemId, partida);
+    if (recarregar || !cacheTecnicas.has(chave)) cacheTecnicas.set(chave, await window.api("/api/personagens/" + personagemId + "/tecnicas"));
+    host.replaceChildren(listaDeTecnicas(cacheTecnicas.get(chave), { pe, alvo, escrever, bloqueado }));
   } catch (erro) {
     host.replaceChildren(el("p", { className: "muted", textContent: "As técnicas não abriram agora. " + (erro.message || "") }));
   }

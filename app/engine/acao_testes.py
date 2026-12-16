@@ -404,6 +404,8 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
         "total": total, "cd": dc, "resultado": "sucesso" if success else "falha", "margem": total - dc,
         "tipo": "teste", "rotulo": label, "pericia": intent.get("pericia") or "",
         "atributo": ability, "modAtributo": modifier(character.attributes.get(ability, 10)), "notas": list(notes),
+        # Bug 6 (playtest de 15/12): a especialização dobra a proficiência; aparecia como "Outros bônus".
+        "especializacao": proficiency_bonus(sheet) if (intent.get("pericia") or ability) in set(sheet.get("especializacao") or []) else 0,
         # Olhar geral da cena: não conta como progresso da missão (app/story_progresso.progresso_do_turno).
         **({"olharGeral": True} if geral else {}),
     }

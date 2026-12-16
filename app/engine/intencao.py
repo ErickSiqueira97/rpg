@@ -88,11 +88,24 @@ def _npc_citado(world: dict, intent: dict, folded: str) -> str:
     return ""
 
 
-def pedir_confirmacao(world: dict, intent: dict, folded: str) -> tuple[list[str], list[dict]] | None:
+def tecnica_citada(sheet: dict | None, folded: str) -> dict | None:
+    """A técnica do deck que o texto cita pelo nome (a mais longa, se duas casarem)."""
+    from app.techniques import TECNICAS, deck
+
+    citadas = [TECNICAS[tid] for tid in deck(sheet or {})
+               if re.search(r"\b" + re.escape(_fold(str(TECNICAS[tid]["nome"]))) + r"\b", folded)]
+    return max(citadas, key=lambda t: len(str(t["nome"])), default=None)
+
+
+def pedir_confirmacao(world: dict, intent: dict, folded: str, sheet: dict | None = None) -> tuple[list[str], list[dict]] | None:
     """Ataque ou técnica ofensiva fora da luta contra um NPC que não é inimigo: pergunta antes.
 
-    Devolve (linhas, botões) ou None. Nada é rolado e o turno não é gasto."""
+    Devolve (linhas, botões) ou None. Nada é rolado e o turno não é gasto. Bug 5 do playtest de 15/12: técnica
+    citada que não fere ninguém (Folhear o Amanhã, Pele de Ferro, cura) não é ataque, mesmo citando um NPC."""
     if not _ofensiva(intent) or _active_enemies(world) or re.search(CONFIRMADO, folded):
+        return None
+    citada = tecnica_citada(sheet, folded)
+    if citada and citada.get("modo") not in {"ataque", "area", "condicao"}:
         return None
     nome = _npc_citado(world, intent, folded)
     if not nome:

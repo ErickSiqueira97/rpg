@@ -258,6 +258,9 @@ def resumo_mecanico(rolagem: dict | None) -> dict | None:
     if rolagem.get("prof"):
         partes.append({"rotulo": "Proficiência", "valor": int(rolagem["prof"])})
         restante -= int(rolagem["prof"])
+    if rolagem.get("especializacao"):
+        partes.append({"rotulo": "Especialização", "valor": int(rolagem["especializacao"])})
+        restante -= int(rolagem["especializacao"])
     # "Outros bônus" por origem (plano de 15/12): as notas do motor que trazem número ("aura +2", "exaustão −4").
     for rotulo, valor in _notas_com_numero(rolagem.get("notas")):
         partes.append({"rotulo": rotulo, "valor": valor})

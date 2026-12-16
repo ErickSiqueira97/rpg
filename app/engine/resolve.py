@@ -245,7 +245,12 @@ def _resolve_action_padrao(
 
         world = json.loads(json.dumps(world))
         # Ir a um ponto do mapa já visitado troca a cena antes de tudo: quem está lá passa a ouvir.
-        pre_lines = [*mover_por_texto(world, action),
+        from app.engine.acao_comum import _fold as _dobrar
+        from app.engine.intencao import tecnica_citada
+
+        # Bug 5 do playtest de 15/12: conjurar uma técnica do deck não é viajar ("Folhear o Amanhã" levava à Sede).
+        conjura = tecnica_citada(character.sheet or {}, _dobrar(action))
+        pre_lines = [*([] if conjura else mover_por_texto(world, action)),
                      *objetos.processar(world, action, int(world.get("turnoAtual") or 0)), *objetos.alcance_dialogo(world, action),
                      *ouvidos(world, action)]
     zona_antes = str(world.get("zona") or "corpo")
@@ -471,7 +476,7 @@ def _confirmar_ataque(c) -> dict | None:
     """Ataque fora da luta contra um NPC que não é inimigo: "Isso é um ataque?", sem rolar nem gastar turno."""
     from app.engine import intencao
 
-    pergunta = intencao.pedir_confirmacao(c.world, c.intent, c.folded)
+    pergunta = intencao.pedir_confirmacao(c.world, c.intent, c.folded, c.sheet)
     if pergunta is None:
         return None
     linhas, botoes = pergunta

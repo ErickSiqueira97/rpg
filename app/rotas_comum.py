@@ -451,6 +451,7 @@ def _character_detail(
                 "id": skill,
                 "nome": SKILL_NAMES.get(skill, skill),
                 "fontes": sources_for_skill,
+                **_total_da_pericia(skill, sheet, attributes),
             }
         )
 
@@ -978,3 +979,16 @@ async def _sse(events: AsyncIterator[GameEvent], ping_seconds: float = 0):
             except (asyncio.CancelledError, StopAsyncIteration, Exception):
                 pass
         await events.aclose()
+
+
+def _total_da_pericia(skill: str, sheet: dict, attributes: dict) -> dict:
+    """Bug 6 (playtest de 15/12): a Ficha mostra o total que a mesa usa (atributo + proficiência + especialização),
+    com a origem de cada parte, em vez de só o modificador do atributo."""
+    from app.engine.math import SKILLS
+
+    atributo = SKILLS.get(skill, "")
+    mod = modifier(int(attributes.get(atributo, 10))) if atributo else 0
+    prof = proficiency_bonus(sheet)
+    esp = prof if skill in set(sheet.get("especializacao") or []) else 0
+    partes = [f"{ATTR_NAMES.get(atributo, atributo)} {mod:+d}", f"proficiência {prof:+d}"] + ([f"especialização {esp:+d}"] if esp else [])
+    return {"total": mod + prof + esp, "origem": " · ".join(partes)}
