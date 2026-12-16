@@ -9,7 +9,7 @@ Padrão do ícone: ART-BIBLE §14 (gravura em tinta sobre alfa, sem fundo, WebP 
 
 - **Gravura própria (3):** Centelha, Raio de Gelo, Vida Falsa.
 - **Pergaminho do site (30):** cada uma usa a gravura do seu pergaminho, com um selo de cera diferente. Servem, mas o ideal é um ícone do efeito.
-- **Sem arte (60):** usam um glifo provisório próprio (traço SVG em `static/tecnicas.js`, `GLIFOS`), um por técnica. Não é arte final.
+- **Sem arte (75):** usam um glifo provisório próprio (traço SVG em `static/tecnicas.js`, `GLIFOS`), um por técnica. Não é arte final.
 
 ## Precisam de ícone gravado
 
@@ -75,6 +75,21 @@ Padrão do ícone: ART-BIBLE §14 (gravura em tinta sobre alfa, sem fundo, WebP 
 | Mão do Ressentimento | `rancor_mao_ressentimento` | Rancor | Ataque (espadas) | `mao_sombra` | mão de sombra apertando |
 | Lança da Aurora | `fe_lanca_aurora` | Fé | Ataque (espadas) | `aurora` | sol nascendo no horizonte |
 | Sol Julgador | `fe_sol_julgador` | Fé | Ataque (espadas) | `sol_julgador` | sol com a cruz do juízo |
+| Selo da Brasa | `folego_selo_brasa` | Fôlego Interior | Ataque (espadas) | `brasa` | chama pousada na palma da mão |
+| Estalo de Aura | `aura_estalo` | Aura | Ataque (espadas) | `estalo` | estalo de energia saindo de um ponto |
+| Sopro de Geada | `grimorio_sopro_geada` | Grimório | Ataque (espadas) | `geada` | floco de neve |
+| Escárnio | `rancor_escarnio` | Rancor | Ataque (espadas) | `escarnio` | máscara com sorriso torto |
+| Palavra de Rumo | `fe_palavra_rumo` | Fé | Magia (ouros) | `rumo` | bússola |
+| Toque de Bobina | `engenho_toque_bobina` | Engenho | Ataque (espadas) | `toque_bobina` | mão com faísca |
+| Cuspe de Peçonha | `sangue_cuspe_peconha` | Sangue | Ataque (espadas) | `peconha` | presa pingando gotas |
+| Madeira Firme | `trans_madeira_firme` | Transmutação | Magia (ouros) | `madeira` | porrete de madeira |
+| Fagulha da Vigília | `magia_fagulha_vigilia` | Fé | Ataque (espadas) | `fagulha` | estrela de quatro pontas e uma faísca |
+| Golpe Certo | `magia_golpe_certo` | Qualquer Via | Magia (ouros) | `alvo` | alvo com seta |
+| Amparo | `magia_amparo` | Fé | Magia (ouros) | `amparo` | escudo com cruz |
+| Gole de Caldo | `magia_gole_caldo` | Culinária de Batalha | Magia (ouros) | `gole` | caneca fumegante |
+| Luzes e Sinais | `magia_luzes_sinais` | Qualquer Via | Magia (ouros) | `lanterna` | lanterna acesa |
+| Mãos de Ofício | `magia_maos_oficio` | Qualquer Via | Magia (ouros) | `maos_oficio` | chave inglesa e mão |
+| Sopro do Mato | `magia_sopro_mato` | Qualquer Via | Magia (ouros) | `folha` | folha com nervuras |
 
 ## Pergaminhos que ganhariam um ícone do efeito
 

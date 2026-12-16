@@ -143,7 +143,9 @@ def _in_combat(world: dict) -> bool:
 def _save_bonus(character, sheet: dict, world: dict, ability: str) -> tuple[int, bool, bool]:
     proficient = ability in (sheet.get("salvaguardas") or [])
     flat, adv, dis, _notes = _bonus_and_sides(character, sheet, world, kind="salvaguarda", ability=ability, proficient=proficient)
-    return flat, adv, dis
+    from app.engine import magias_srd
+
+    return flat + magias_srd.amparo(world), adv, dis  # Amparo (SRD 5.2.1, Etapa 4): +1d4 guardado, gasto aqui
 
 
 def _roll_d20_for(sheet: dict, rng, advantage: bool, disadvantage: bool) -> tuple[list[int], int, str]:

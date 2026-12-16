@@ -99,6 +99,7 @@ PROTECTED_WORLD = (
     "oniResistenciaUsada", "dividaFeraUsada", "impetoUsado", "tecnicaUsadaNoTurno",
     "ultimaResolucao", "julgamentoUsado", "custoJulgamento",
     "segredos", "furtivo", "ambiente", "perigosAvisados",
+    "amparo", "armaDaVia", "golpeCerto", "auxilios",
 )
 
 log = logging.getLogger("uvicorn.error")
