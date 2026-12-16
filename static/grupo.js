@@ -415,7 +415,13 @@
     }, 3000);
   }
 
+  let estadoVisto = "";
   function renderizar(d) {
+    // Bug 15 (15/12): o aviso do saguão ("Você entrou na sala…") sai quando a partida começa.
+    if (d.estado !== estadoVisto) {
+      if (estadoVisto === "lobby") say("");
+      estadoVisto = d.estado;
+    }
     $("#grupo-titulo").textContent = d.titulo;
     document.title = d.titulo + " · RPG Multiverso";
     const noite = d.ato && d.ato.total > 1 ? "Noite " + d.ato.numero + " de " + d.ato.total + (d.ato.titulo ? ": " + d.ato.titulo : "") + " · " : "";
@@ -458,7 +464,8 @@
     // Jogadores: quem está pronto, vida
     $("#grupo-jogadores").replaceChildren(...d.jogadores.map((j) => {
       const card = el("div", { className: "grupo-heroi" + (j.voce ? " voce" : "") + (j.pronto ? " pronto" : "") });
-      const vida = j.vidaMax ? j.vida + "/" + j.vidaMax + " PV" : "";
+      // PV temporários à vista (bug 7 do playtest de 15/12).
+      const vida = j.vidaMax ? j.vida + "/" + j.vidaMax + " PV" + (j.vidaTemp ? " +" + j.vidaTemp + " temp." : "") : "";
       card.append(el("p", { className: "grupo-heroi-nome", textContent: (j.nome || j.usuario) + (j.anfitriao ? " · anfitrião" : "") }),
         el("p", { className: "muted", textContent: j.usuario + (vida ? " · " + vida : "") + (j.frenteNome ? " · " + j.frenteNome : "") }),
         el("p", { className: "grupo-selo", textContent: j.estado === "convidado" ? "Convidado" : (d.estado !== "ativo" ? "Na mesa" : (j.pronto ? "Pronto" : "Escrevendo…")) }));
@@ -516,7 +523,10 @@
     if (d.estado === "encerrado") {
       const fins = { vitoria: "Campanha concluída! Cada herói recebeu XP e Runas.", abandonada: "Todos deixaram a mesa. A campanha foi encerrada.",
         inativa: "A campanha foi encerrada depois de 30 minutos sem nenhuma ação.", encerrada: "A campanha foi encerrada." };
-      $("#grupo-fim-texto").textContent = fins[d.resultado] || "A campanha terminou.";
+      // O que o seu herói ganhou, item por item (bug 1 do playtest de 15/12): a linha "Recompensa de <herói>" do registro.
+      const meu = (d.jogadores || []).find((j) => j.voce) || {};
+      const ganho = [...(d.mensagens || [])].reverse().find((m) => m.papel === "sistema" && meu.nome && m.texto.startsWith("Recompensa de " + meu.nome + ":"));
+      $("#grupo-fim-texto").textContent = (fins[d.resultado] || "A campanha terminou.") + (ganho ? " " + ganho.texto : "");
     }
     // Liga Ranqueada: a noite ranqueada fechou e você ainda não viu o resultado (o pós-partida abre por cima).
     if (d.ligaPendente) window.rpgRankings?.posPartida?.();
@@ -996,6 +1006,7 @@
     document.title = "RPG Multiverso";
     $("#grupo-mesa").hidden = true;
     mostrarLobby();
+    atualizarSaguao();
     if (window.irParaTela) irParaTela("grupo");
     carregar().catch((erro) => say(erro.message));
   });

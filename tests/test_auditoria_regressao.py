@@ -96,7 +96,8 @@ def test_caixa_falha_registra_pista_sem_ataque_nem_dano():
     assert res["mundo"]["vida"] == res["mundo"]["vidaMax"]
     assert _sem_ataque(res)
     margin = res["rolagem"]["margem"]
-    expected = "forte" if margin >= -4 else ("parcial" if margin >= -9 else "ambiente")
+    # Bug 14 (decisão da Sasa, 15/12): falha nunca dá pista forte; perto da CD, parcial com custo.
+    expected = "parcial" if margin >= -4 else "ambiente"
     assert res["rolagem"]["pista"] == expected
     assert res["mundo"]["desafios"]  # o obstáculo ficou registrado com CD e tentativa
 

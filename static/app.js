@@ -267,7 +267,9 @@ function renderizarDetalhamento(detalhamento, raiz) {
   periciasLista.replaceChildren();
   (detalhamento.pericias || []).forEach((pericia) => {
     const item = document.createElement("li");
-    item.textContent = pericia.nome + " — fonte: " + pericia.fontes.join(", ");
+    // O total que a mesa usa, já somado, e a conta logo depois (bug 6 do playtest de 15/12).
+    const total = typeof pericia.total === "number" ? " " + (pericia.total >= 0 ? "+" : "") + pericia.total + " (" + pericia.origem + ")" : "";
+    item.textContent = pericia.nome + total + " — fonte: " + pericia.fontes.join(", ");
     periciasLista.append(item);
   });
   if (!periciasLista.childElementCount) {
@@ -1820,6 +1822,9 @@ function mostrarLobby() {
   lobbyEl.hidden = false;
 }
 
+// Bug 11: quem volta do duelo ou da campanha vê nível, XP e PV atuais no saguão, sem recarregar.
+window.atualizarSaguao = () => carregarFichas().then(carregarCidade).catch(() => {});
+
 async function abrirJogo(jogador) {
   authEl.hidden = true;
   if (!jogador) jogador = await api("/api/eu");
@@ -2755,7 +2760,7 @@ function desenharTecnicasDaMissao(mundo, ficha) {
   const inimigos = inimigosEmCombate(mundo || {});
   telaJogoModulo = telaJogoModulo || import("/static/tela-jogo.js?v=1");
   telaJogoModulo.then((m) => m.desenharTecnicas(document.querySelector("#painel-tecnicas"), {
-    personagemId: ficha.id, pe: mundo && mundo.pe, alvo: inimigos.length ? comArtigo(inimigos[0]) : "",
+    personagemId: ficha.id, partida: "saga:" + sagaId, pe: mundo && mundo.pe, alvo: inimigos.length ? comArtigo(inimigos[0]) : "",
     bloqueado: missaoEncerrada(mundo),
     escrever: (texto) => { const campo = document.querySelector("#texto"); campo.value = texto; fecharFolha(); campo.focus(); },
   })).catch((erro) => console.warn("As técnicas não abriram:", erro));
@@ -4977,6 +4982,7 @@ async function abrirSaga(id, opcoes = {}) {
   lobbyEl.hidden = true;
   document.querySelector("#duelo").hidden = true;
   jogoEl.hidden = false;
+  document.querySelector("#acao").prepend(document.querySelector("#voz-faixa")); // volta do duelo ou do grupo (bug 23)
   document.querySelector("#saga-titulo").textContent = saga.titulo + (saga.mundo && saga.mundo.dificuldade === "implacavel" ? " · Implacável" : "");
   mundoAtual = saga.mundo;
   renderizarHistorico(saga.mensagens);
@@ -5212,6 +5218,8 @@ function preencherPainel(mundo, resumo, ficha) {
       // Caído a 0 PV (SRD 5.2): não bebe a poção sozinho; no lugar do "Usar", o motivo e o caminho.
       avisoUsar: caido ? "Você está caído e não consegue usar itens sozinho. Com 3 sucessos contra a morte fica estável e se levanta com 1 PV." : "",
       titulo: ficha.nome ? ficha.nome + (ficha.arquetipo ? " · " + ficha.arquetipo : "") : "",
+      // Bug 16 (15/12): em combate, o detalhe do item diz por que não dá para trocar, em vez de esconder o botão.
+      avisoTroca: inimigosEmCombate(mundo).length ? "Em combate, só Usar: trocar o equipamento fica para depois da luta, ou para a cidade." : "",
       // Preparar antes, usar durante (plano de 15/12): no combate, só consumíveis; trocar equipamento fica para depois.
       acoes: inimigosEmCombate(mundo).length ? { usar: caido ? null : (nome) => acaoMissao("/usar", { item: nome }) } : {
         equipar: (nome) => alterarEquipamento("equipar", { nome }),
@@ -6190,6 +6198,7 @@ function nomeCondicao(alvo, cond) {
 // Estado do inimigo em palavra, para quem não lê a barra (e para leitor de tela).
 function estadoDoInimigo(vida, maximo) {
   const fracao = vida / Math.max(1, maximo);
+  if (vida <= 0) return { id: "caido", nome: "Caído" };
   if (fracao >= 1) return { id: "ileso", nome: "Ileso" };
   if (fracao > 0.5) return { id: "ferido", nome: "Ferido" };
   if (fracao > 0.25) return { id: "muito-ferido", nome: "Muito ferido" };
@@ -6279,13 +6288,22 @@ function atualizarCena(mundo, resumo) {
 
 // Bloco de combate (inimigos com PV e CA, recursos do turno, sombras e iniciativa). A missão e a campanha em grupo
 // usam o mesmo (padronização da tela de jogo, Fase 0).
-function desenharCombate(combate, mundo, inimigos = inimigosEmCombate(mundo), ordemDaRodada = null) {
+// Bug 10 (15/12): o inimigo que caiu nesta ação (o motor o cita nas linhas do turno) fica à vista com 0 PV e a CA.
+// Antes, o Guardião do farol (8 PV, esperando fora da luta) caía no primeiro golpe e a tela nunca mostrava a vida dele.
+function caidosNestaAcao(mundo) {
+  const linhas = (mundo && mundo.ultimaLinhas) || [];
+  return ((mundo && mundo.inimigos) || []).filter((i) => i && i.nome && Number(i.vida || 0) <= 0
+    && linhas.some((linha) => String(linha).includes(i.nome)));
+}
+
+function desenharCombate(combate, mundo, vivos = inimigosEmCombate(mundo), ordemDaRodada = null) {
   combate.replaceChildren();
+  const inimigos = [...vivos, ...caidosNestaAcao(mundo).filter((i) => !vivos.includes(i))];
   combate.hidden = !inimigos.length;
   if (!inimigos.length) return;
   const titulo = document.createElement("p");
   titulo.className = "cena-combate-titulo";
-  titulo.textContent = "Em combate";
+  titulo.textContent = vivos.length ? "Em combate" : "Fim do combate";
   combate.append(titulo);
   const recursos = recursosDoTurno(mundo);
   if (recursos) combate.append(recursos);
@@ -6310,7 +6328,7 @@ function desenharCombate(combate, mundo, inimigos = inimigosEmCombate(mundo), or
     numeros.textContent = vidaI + "/" + maxI + " PV" + (inimigo.ca != null ? " · CA " + inimigo.ca : "");
     cartao.append(nome, selo, barraPequena(vidaI, maxI, "Vida de " + inimigo.nome), numeros);
     // O motor encerra a luta no golpe que zera o último inimigo; aqui só avisa que falta pouco.
-    if (inimigos.length === 1 && vidaI <= Math.max(2, Math.ceil(maxI * 0.1))) {
+    if (inimigos.length === 1 && vidaI > 0 && vidaI <= Math.max(2, Math.ceil(maxI * 0.1))) {
       const ultimo = document.createElement("p");
       ultimo.className = "cena-inimigo-ultimo";
       ultimo.textContent = "Último golpe";

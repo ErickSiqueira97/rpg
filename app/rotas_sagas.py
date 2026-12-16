@@ -572,6 +572,9 @@ def _rota_obter_saga(app, c) -> None:
             return _erro(404, "nao_encontrado", "Saga não encontrada.")
         character = store.get_character(user.id, saga["personagemId"])
         if character:
+            from app.turno_etapas import sincronizar_vida_max
+
+            sincronizar_vida_max(saga["mundo"], character.sheet)
             saga["detalhamentoFicha"] = _character_detail(
                 character.attributes,
                 character.sheet or {},

@@ -17,9 +17,11 @@ function el(tag, props, filhos) {
 
 // Custo em PE de uma técnica como o motor cobra: truque grátis; o resto pelo número da carta.
 export function custoEmPe(tecnica) {
-  if (!tecnica || Number(tecnica.circulo) === 0) return 0;
-  const n = String(tecnica.custo || "").match(/\d+/);
-  return n ? Number(n[0]) : 2;
+  // Bug 6 do playtest de 15/12: a API manda o custo em "custoPe" (o mesmo número da Ficha e da cobrança). O painel
+  // lia "custo", que não existe, e mostrava 2 PE para tudo.
+  if (!tecnica) return 0;
+  if (tecnica.custoPe !== undefined && tecnica.custoPe !== null) return Number(tecnica.custoPe) || 0;
+  return Number(tecnica.circulo) === 0 ? 0 : 2;
 }
 
 // O texto que o "Usar" escreve no campo. Citar a técnica do deck pelo nome faz o motor resolver essa técnica
@@ -67,15 +69,22 @@ export function listaDeTecnicas(dados, { pe, alvo, escrever, bloqueado }) {
 }
 
 const cacheTecnicas = new Map();
-export async function desenharTecnicas(host, { personagemId, pe, alvo, escrever, bloqueado, recarregar }) {
+// O deck se prepara fora da partida: a lista vale para uma partida só. Bug 2 do playtest de 15/12: guardada por
+// herói a página inteira, a saga mostrava o deck de antes ("Nenhuma técnica preparada") depois de montá-lo no lobby.
+export function chaveDoDeck(personagemId, partida) {
+  return String(personagemId) + "|" + String(partida || "");
+}
+
+export async function desenharTecnicas(host, { personagemId, partida, pe, alvo, escrever, bloqueado, recarregar }) {
   if (!host) return;
   if (!personagemId) {
     host.replaceChildren(el("p", { className: "muted", textContent: "Seu herói ainda não está na partida." }));
     return;
   }
   try {
-    if (recarregar || !cacheTecnicas.has(personagemId)) cacheTecnicas.set(personagemId, await window.api("/api/personagens/" + personagemId + "/tecnicas"));
-    host.replaceChildren(listaDeTecnicas(cacheTecnicas.get(personagemId), { pe, alvo, escrever, bloqueado }));
+    const chave = chaveDoDeck(personagemId, partida);
+    if (recarregar || !cacheTecnicas.has(chave)) cacheTecnicas.set(chave, await window.api("/api/personagens/" + personagemId + "/tecnicas"));
+    host.replaceChildren(listaDeTecnicas(cacheTecnicas.get(chave), { pe, alvo, escrever, bloqueado }));
   } catch (erro) {
     host.replaceChildren(el("p", { className: "muted", textContent: "As técnicas não abriram agora. " + (erro.message || "") }));
   }
@@ -101,7 +110,7 @@ export function caixaDoMapa(mapa, aoAbrir) {
 function vitais(v) {
   const p = el("p", { className: "tj-vitais" });
   if (!v) return p;
-  p.textContent = "Vida " + v.vida + "/" + v.vidaMax + (v.peMax ? " · PE " + (v.pe ?? 0) + "/" + v.peMax : "") + (v.ca != null ? " · CA " + v.ca : "");
+  p.textContent = "Vida " + v.vida + "/" + v.vidaMax + (Number(v.vidaTemp) > 0 ? " +" + v.vidaTemp + " temp." : "") + (v.peMax ? " · PE " + (v.pe ?? 0) + "/" + v.peMax : "") + (v.ca != null ? " · CA " + v.ca : "");
   return p;
 }
 
@@ -165,11 +174,17 @@ export function atualizarPainel(tela, { prefixo, vitais: v, mapa, abrirMapa, ext
     botaoMapa.onclick = () => (mapa && abrirMapa ? abrirMapa() : window.rpgFolhaJogo.abrir(prefixo + "-tab-missao", tela));
   }
   const corpoMochila = tela.querySelector("#" + prefixo + "-painel-mochila");
-  if (corpoMochila) {
+  // Bug 4 (15/12): a mesa sincroniza a cada poucos segundos. Redesenhar a mochila igual fechava o detalhe do item
+  // que a pessoa tinha aberto; agora ela só é redesenhada quando o que ela mostra mudou.
+  const assinatura = JSON.stringify([inventario || null, mochila && mochila.titulo, mochila && mochila.aviso, !!(mochila && mochila.usar)]);
+  if (corpoMochila && corpoMochila.dataset.assinatura !== assinatura) {
+    corpoMochila.dataset.assinatura = assinatura;
     if (inventario && window.rpgInventario) {
       corpoMochila.replaceChildren(el("section", { className: "inventario" }));
       // Preparar antes, usar durante: na partida, nada de equipar, desequipar ou descartar; só usar consumíveis.
+      // Na partida a troca de equipamento fica fechada (bug 16): o detalhe do item diz por quê, em vez de esconder o botão.
       window.rpgInventario.renderizar(corpoMochila.firstChild, { inventario, titulo: mochila.titulo || "", avisoUsar: mochila.aviso || "",
+        avisoTroca: "Na partida, só Usar: o equipamento se troca antes de começar (na tela do herói).",
         acoes: mochila.usar ? { usar: mochila.usar } : {} });
     } else {
       corpoMochila.replaceChildren(el("p", { className: "muted", textContent: "A mochila aparece quando a partida começa." }));
@@ -180,11 +195,34 @@ export function atualizarPainel(tela, { prefixo, vitais: v, mapa, abrirMapa, ext
   const corpoDiario = tela.querySelector("#" + prefixo + "-painel-diario");
   if (corpoDiario && diario) {
     const lista = (itens, vazio) => (itens.length ? el("ul", {}, itens.map((t) => el("li", { textContent: t }))) : el("p", { className: "muted", textContent: vazio }));
-    corpoDiario.replaceChildren(
-      el("h3", { textContent: "Pessoas" }),
-      lista(diario.pessoas || [], "Ninguém conhecido ainda."),
-      el("h3", { textContent: "Pistas achadas" }),
-      lista(diario.pistas || [], "Nenhuma pista ainda. Observar, perguntar e investigar revelam pistas."),
-    );
+    // Missão e grupo: pessoas e pistas. Duelo (bug 18): crônica e regras, nas mesmas seções.
+    const secoes = diario.secoes || [
+      { titulo: "Pessoas", itens: diario.pessoas || [], vazio: "Ninguém conhecido ainda." },
+      { titulo: "Pistas achadas", itens: diario.pistas || [], vazio: "Nenhuma pista ainda. Observar, perguntar e investigar revelam pistas." },
+    ];
+    corpoDiario.replaceChildren(...secoes.flatMap((s) => [el("h3", { textContent: s.titulo }), lista(s.itens || [], s.vazio || "")]));
   }
+}
+
+export const REGRAS_DO_DUELO = [
+  "Vence quem levar a vida do oponente a zero.",
+  "Render-se, ou deixar passar o prazo de 24 h do turno, dá a vitória ao outro.",
+  "Cada turno é uma ação. Beber poção e entrar em Fúria são ação bônus e podem vir junto do ataque.",
+  "Rerrolar com a Inspiração Heroica, depois de um teste que falhou, não passa a vez.",
+  "A mochila do duelo é a que o herói levou: o que ele usa aqui não sai da mochila da saga.",
+];
+
+// Bug 18 (15/12): o duelo também tem Diário. A crônica é a linha do motor de cada turno narrado, da mais nova
+// para a mais antiga.
+export function diarioDoDuelo(duelo) {
+  const cronica = ((duelo && duelo.mensagens) || [])
+    .filter((m) => m && m.papel === "narrador" && m.texto)
+    .map((m) => String(m.texto).split("\n").find((linha) => linha.trim()) || "")
+    .filter(Boolean)
+    .slice(-12)
+    .reverse();
+  return { secoes: [
+    { titulo: "Crônica do duelo", itens: cronica, vazio: "Nada aconteceu ainda. O primeiro turno abre a crônica." },
+    { titulo: "Regras", itens: REGRAS_DO_DUELO, vazio: "" },
+  ] };
 }

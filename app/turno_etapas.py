@@ -20,6 +20,7 @@ from app.story import (
     apply_patch,
     cd_do_turno,
     moralizes,
+    nomes_da_cena,
     preencher_cd_vazia,
     repete_abertura,
     separar_nomes_colados,
@@ -142,9 +143,7 @@ def texto_da_cena(narrative: str, personagem: str, usuario: str, locked_world: d
 
     Devolve (texto, se mudou algo que pede trocar o que já foi mostrado)."""
     narrative = use_character_name(narrative, personagem, usuario)
-    separado = separar_nomes_colados(narrative, [personagem, *[
-        n.get("nome") for n in [*(locked_world.get("npcs") or []), *(locked_world.get("inimigos") or [])]
-        if isinstance(n, dict)], str(locked_world.get("local") or locked_world.get("lugar") or "")])
+    separado = separar_nomes_colados(narrative, nomes_da_cena(locked_world, resolved.get("mundo") or {}, extras=(personagem,)))
     cd = cd_do_turno(resolved) or ((locked_world.get("prova") or {}).get("cd") if isinstance(
         locked_world.get("prova"), dict) else None)
     separado = preencher_cd_vazia(separado, cd)
@@ -179,6 +178,23 @@ def campos_do_mundo(world: dict, summary: str, title: str, premio_guardiao: dict
         "objetivoOriginal": world.get("objetivoOriginal"),
         "recompensa": premio_guardiao["linha"] if premio_guardiao else None,
     }
+
+
+def com_falantes(parsed, locked_world: dict, texto_jogador: str, personagem: str) -> dict:
+    """O patch do narrador com quem falou na cena e ele esqueceu de listar (bug 13). Sem lista no patch, a lista
+    nova leva também quem já estava presente, para ninguém sair do painel por isso."""
+    from app.story import falantes_da_cena
+
+    patch = dict(parsed.patch or {})
+    inimigos = [str(i.get("nome")) for i in locked_world.get("inimigos") or [] if isinstance(i, dict)]
+    novos = falantes_da_cena(parsed.narrative, texto_jogador, [personagem, *inimigos])
+    lista = patch.get("npcs") if isinstance(patch.get("npcs"), list) else None
+    base = lista if lista is not None else [n for n in locked_world.get("npcs") or [] if isinstance(n, dict) and n.get("presente")]
+    conhecidos = {str(n.get("nome") or "").casefold() for n in base if isinstance(n, dict)}
+    faltam = [{"nome": nome} for nome in novos if nome.casefold() not in conhecidos]
+    if faltam:
+        patch["npcs"] = [*base, *faltam]
+    return patch
 
 
 # --------------------------------------------------------------------------- mundo depois do narrador
@@ -269,6 +285,22 @@ def derrota_na_guilda(sheet: dict, character, locked_world: dict, saga_id: str, 
 
         sheet, linhas_queda = aplicar_queda(sheet, character.attributes, agora=now)
     return sheet, linhas_queda, True
+
+
+def vida_com_maximo_da_ficha(world: dict, vida_max_ficha) -> tuple[int, int]:
+    """PV da missão com o máximo atual da ficha (bug 11 de 15/12).
+
+    O mundo salvo só reaprende a vida máxima no próximo turno; quem subiu de nível em outra aventura
+    via 5/11 no saguão e 19/19 na ficha. O máximo vem da ficha e a vida não passa dele.
+    """
+    maximo = int(vida_max_ficha or 0) or int(world.get("vidaMax") or 0)
+    return min(int(world.get("vida") or 0), maximo), maximo
+
+
+def sincronizar_vida_max(world: dict, sheet: dict) -> None:
+    """Antes de resolver o turno, o mundo da missão usa a vida máxima atual da ficha."""
+    if world.get("vida") is not None and (sheet or {}).get("vidaMax"):
+        world["vida"], world["vidaMax"] = vida_com_maximo_da_ficha(world, sheet["vidaMax"])
 
 
 # --------------------------------------------------------------------------- guardião

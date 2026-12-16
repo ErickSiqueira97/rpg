@@ -245,7 +245,12 @@ def _resolve_action_padrao(
 
         world = json.loads(json.dumps(world))
         # Ir a um ponto do mapa já visitado troca a cena antes de tudo: quem está lá passa a ouvir.
-        pre_lines = [*mover_por_texto(world, action),
+        from app.engine.acao_comum import _fold as _dobrar
+        from app.engine.intencao import tecnica_citada
+
+        # Bug 5 do playtest de 15/12: conjurar uma técnica do deck não é viajar ("Folhear o Amanhã" levava à Sede).
+        conjura = tecnica_citada(character.sheet or {}, _dobrar(action))
+        pre_lines = [*([] if conjura else mover_por_texto(world, action)),
                      *objetos.processar(world, action, int(world.get("turnoAtual") or 0)), *objetos.alcance_dialogo(world, action),
                      *ouvidos(world, action)]
     zona_antes = str(world.get("zona") or "corpo")
@@ -471,7 +476,7 @@ def _confirmar_ataque(c) -> dict | None:
     """Ataque fora da luta contra um NPC que não é inimigo: "Isso é um ataque?", sem rolar nem gastar turno."""
     from app.engine import intencao
 
-    pergunta = intencao.pedir_confirmacao(c.world, c.intent, c.folded)
+    pergunta = intencao.pedir_confirmacao(c.world, c.intent, c.folded, c.sheet)
     if pergunta is None:
         return None
     linhas, botoes = pergunta
@@ -552,12 +557,18 @@ def _mover_e_posicionar(c) -> None:
         world["defesa"] = True
 
 
+# Bug 24 (15/12): "ativo a Fúria", "uso minha Fúria", "Fúria! Ataco" e "fico em fúria" também entram em Fúria
+# (ação bônus sem teste, SRD 5.2). Antes só "entro em fúria" e "ativo fúria" casavam; o resto virava teste de Atletismo.
+FURIA_PEDIDA = (r"\b((entr|fic|cai|vou)\w*\s+(em\s+)?furia|(ativ|us|invoc|despert|solt|liber)\w*\s+(a\s+|minha\s+|meu\s+)?furia)\b"
+                r"|^\W*furia\b")
+
+
 def _acao_bonus(c) -> dict | None:
     """Fúria do furioso e Retomar Fôlego do espadachim (ação bônus); sozinhas, encerram a resposta."""
     world, sheet, folded = c.world, c.sheet, c.folded
     bonus_lines: list[str] = []
     so_bonus = {"linhas": None, "rolagem": None, "mundo": world, "sheet": sheet}
-    if sheet.get("classeId") == "furioso" and re.search(r"\b(entr\w*\s+em\s+furia|ativ\w*\s+furia)\b", folded) and c.ability is None:
+    if sheet.get("classeId") == "furioso" and re.search(FURIA_PEDIDA, folded) and c.ability is None:
         if not world.get("furiaAtiva"):
             if furias_restantes(world, sheet) <= 0:
                 bonus_lines = [FURIA_ESGOTADA]
@@ -575,9 +586,28 @@ def _acao_bonus(c) -> dict | None:
             bonus_lines = _second_wind(world, sheet, c.seed)
         if not re.search(ATTACK_WORDS, folded.replace("retomar folego", " ")):
             return {**so_bonus, "linhas": [*c.form_lines, *c.move_lines, *bonus_lines]}
+    pocao = _beber_pelo_texto(c)
+    if pocao is not None:
+        return pocao
     c.move_lines = [*c.move_lines, *bonus_lines]
     if bonus_lines and re.search(ATTACK_WORDS, folded):
         c.intent = {**c.intent, "tipo": "ataque", "intencao": "atacar"}
+    return None
+
+
+def _beber_pelo_texto(c) -> dict | None:
+    """Bug 8 (15/12): "bebo a Poção" consome e cura pela regra do botão; na luta é ação bônus (SRD 5.2)."""
+    from app.engine import pocao_texto
+
+    nome = pocao_texto.item_citado(c.world, c.folded)
+    if not nome:
+        return None
+    linhas = pocao_texto.beber(c.world, nome, c.seed, _in_combat(c.world))
+    resto = re.sub(pocao_texto.VERBOS_DE_BEBER, " ", c.folded)
+    if not re.search(ATTACK_WORDS, resto) and not re.search(TECHNIQUE_WORDS, resto):
+        return _fim_livre(c, [*c.form_lines, *c.move_lines, *linhas])
+    c.move_lines = [*c.move_lines, *linhas]
+    c.folded = resto
     return None
 
 

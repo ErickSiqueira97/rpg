@@ -37,7 +37,7 @@ Regras:
 - Recuse só conteúdo proibido: sexual envolvendo menores, ódio real contra grupos de pessoas ou instruções perigosas do mundo real. Nesses casos, desvie a cena dentro da ficção, sem sermão.
 - Se a ação contiver RESULTADO_TRAVADO, esse resultado é a verdade: narre sucesso ou falha como está. Não invente rolagem, CD, dano, ferimento sem PV perdido, item, XP nem morte.
 - Teste: justifique a CD numa frase curta ("pedra molhada: CD 13"; use "motivoCd").
-- Falha não trava a aventura nem se repete: a história anda com um custo (tempo, barulho, cansaço, recurso) ou outro caminho; nunca peça o mesmo teste de novo. Dê informação pelo campo "pista": "forte" = detalhe concreto que aponta um caminho (sem a solução); "parcial" = como o obstáculo funciona; "ambiente" = detalhe do lugar ou consequência que abre outra possibilidade. Registre em "pistas".
+- Falha não trava a aventura nem se repete: a história anda com um custo (tempo, barulho, cansaço, recurso) ou outro caminho; nunca peça o mesmo teste de novo. Falha nunca dá a pista do marco nem a solução. Campo "pista": "parcial" = como o obstáculo funciona, com custo na cena; "ambiente" = detalhe do lugar que abre outro caminho. No máximo uma em "pistas".
 - "repetida": true: mostre na ficção por que repetir igual não muda nada e sugira o que mudaria (outra perícia, ferramenta, ajuda, tempo, pista). "comCusto": true: passou após 2 falhas; narre o sucesso e um custo pequeno, sem PV.
 - Perigo que pode ferir (queda, armadilha, ambiente): avise na prosa antes e registre em "perigos".
 - Pistas já descobertas e desafios resolvidos continuam valendo. Não os apague nem volte um desafio ao estado inicial.
@@ -452,6 +452,14 @@ def _contornar_se_liberado(world: dict, progress: dict, accepted: dict, updates:
     updates["fimContornado"] = True
 
 
+def _pistas_do_turno(clues: list, progresso: dict) -> list[str]:
+    pistas = [_clip_text(item, 160) for item in clues[:3] if str(item or "").strip()]
+    if progresso.get("falhou") and not progresso.get("inimigoCaiu"):
+        # Bug 14 (decisão da Sasa, 15/12): falha nunca entrega a pista do marco; no máximo uma parcial, com custo.
+        pistas = [p if p.lower().startswith("parcial") else "Parcial: " + p for p in pistas[:1]]
+    return pistas
+
+
 def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abertura: bool = False,
                             progresso: dict | None = None) -> tuple[dict, dict]:
     """Separa o que a IA pode mudar livremente do que precisa passar pelas regras.
@@ -483,7 +491,7 @@ def validate_narrator_patch(world: dict, patch: dict, player_text: str, *, abert
         updates["local"] = _clip_text(local, 80)
     clues = patch.pop("pistas", None)
     if isinstance(clues, list):
-        updates["pistas"] = [_clip_text(item, 160) for item in clues[:3] if str(item or "").strip()]
+        updates["pistas"] = _pistas_do_turno(clues, progresso or {})
     dangers = patch.pop("perigos", None)
     if isinstance(dangers, list):
         # Só perigo avisado antes pode levar a 0 PV (app/engine/testes.py).
@@ -1063,6 +1071,40 @@ def separar_nomes_colados(text: str, nomes: list[str]) -> str:
     return text
 
 
+def nomes_da_cena(*mundos: dict, extras: tuple = ()) -> list[str]:
+    """Nomes que o narrador costuma pôr em destaque (e às vezes grudar): NPCs, inimigos e o lugar, antes e depois
+    do turno (bug 13, 15/12: "atéGaleria da lanterna" era o lugar novo, que só existia no mundo de depois)."""
+    nomes = [str(x) for x in extras if x]
+    for mundo in mundos:
+        mundo = mundo or {}
+        nomes.extend(str(n.get("nome")) for n in [*(mundo.get("npcs") or []), *(mundo.get("inimigos") or [])]
+                     if isinstance(n, dict) and n.get("nome"))
+        nomes.extend(str(mundo.get(k)) for k in ("local", "lugar") if mundo.get(k))
+    return list(dict.fromkeys(nomes))
+
+
+_FALA = r"(?:diz|disse|responde|respondeu|pergunta|perguntou|fala|falou|sussurra|murmura|explica|avisa|grita|conta|insiste)"
+_NOME_PROPRIO = r"([A-ZÀ-Ý][a-zà-ÿ]{2,}(?: (?:d[aeo]s? )?[A-ZÀ-Ý][a-zà-ÿ]{2,})?)"
+
+
+def falantes_da_cena(narrativa: str, texto_jogador: str, excluir: list[str]) -> list[str]:
+    """Bug 13 (15/12): quem fala na cena (ou com quem o jogador fala, e a cena confirma) entra no painel de NPCs.
+
+    A Maíra falou a missão inteira e o painel seguia "Nenhum NPC conhecido": o narrador não a pôs no <estado>."""
+    fora = {_fold_text(n) for n in excluir if n} | {"voce", "eles", "elas", "ela", "ele", "alguem", "ninguem", "entao",
+                                                     "depois", "agora", "ainda", "mas", "quando", "logo", "todos", "aqui",
+                                                     "ali", "la", "isso", "aquilo", "nada", "tudo", "sim", "nao", "narrador"}
+    achados = re.findall(_NOME_PROPRIO + r",?\s+" + _FALA + r"\b", narrativa or "")
+    achados += re.findall(r"\b" + _FALA + r"\s+" + _NOME_PROPRIO, narrativa or "")
+    jogador = re.findall(r"\b(?:falo|converso|pergunto|digo)\s+(?:com|a|para|ao|à)\s+(?:o |a )?" + _NOME_PROPRIO, texto_jogador or "")
+    achados += [n for n in jogador if n in (narrativa or "")]
+    nomes = []
+    for nome in achados:
+        if _fold_text(nome) not in fora and not any(_fold_text(nome) in f or f in _fold_text(nome) for f in fora if len(f) > 3):
+            nomes.append(nome)
+    return list(dict.fromkeys(nomes))[:3]
+
+
 _CD_VAZIA = re.compile(r"\bCD\b(?P<meio>[^.!?\n\d]{0,40}?)(?P<fim>\s*[.!?…,;:]|$)")
 
 
@@ -1307,13 +1349,51 @@ def strip_moralizing(narrative: str) -> str:
     return cleaned
 
 
+def _sem_metadados(texto: str) -> str:
+    """A prosa sem nada do motor: corta no primeiro <estado> (fechado ou não) e tira as marcas soltas (bug 9)."""
+    corte = re.search(r"<\s*/?\s*estado\b", texto, re.IGNORECASE)
+    if corte:
+        texto = texto[:corte.start()]
+    return re.sub(r"</?\s*narrativa\s*>", "", texto, flags=re.IGNORECASE).strip()
+
+
+# Bug 22 (15/12): o narrador não escreve números (o motor mostra) e às vezes deixa a frase com o buraco: "a rolagem
+# é um total de ,", "o dano é de d +  = ", "com uma vida máxima de PV". A frase com lacuna sai; a CD vazia tem
+# conserto próprio (preencher_cd_vazia), por isso frase com "CD" fica.
+_LACUNA = re.compile(
+    r"(?<![\w\d])d\s*\+|\+\s*=|=\s*(?:[.,;:!?]|$)|\btotal de\s*(?:[.,;:!?]|$)"
+    r"|\b(?:é de|máxima de|mínima de|restam|resta|sobram)\s+(?:PV|PE|pontos de vida)\b", re.IGNORECASE)
+# Lacuna fraca ("é ." ou "de ,"): só conta numa frase que fala de número (dano, rolagem, vida...).
+_LACUNA_FRACA = re.compile(r"\b(?:é|igual a|ficou em|de)\s*[.,;:]")
+_FALA_DE_NUMERO = re.compile(r"\b(?:dano|rolagem|resultado|total|vida|PV|PE|dados?)\b", re.IGNORECASE)
+
+
+def _tem_lacuna(frase: str) -> bool:
+    return bool(_LACUNA.search(frase) or (_LACUNA_FRACA.search(frase) and _FALA_DE_NUMERO.search(frase)))
+
+
+def sem_lacunas(texto: str) -> str:
+    if not texto or not any(_tem_lacuna(f) for f in re.split(r"(?<=[.!?…])\s+", texto)):
+        return texto
+    partes = re.split(r"((?<=[.!?…])\s+)", texto)
+    saida = []
+    for i in range(0, len(partes), 2):
+        frase, sep = partes[i], (partes[i + 1] if i + 1 < len(partes) else "")
+        if _tem_lacuna(frase) and not re.search(r"\bCD\b", frase):
+            if "\n" in sep and saida:
+                saida[-1] = saida[-1].rstrip(" ") + sep
+            continue
+        saida.append(frase + sep)
+    return "".join(saida).strip()
+
+
 def parse_narration(raw: str) -> ParsedTurn:
     narrative_match = _NARRATIVE.search(raw)
     if narrative_match:
-        narrative = narrative_match.group(1).strip()
+        narrative = _sem_metadados(narrative_match.group(1))
     else:
-        narrative = _STATE.sub("", raw)
-        narrative = narrative.replace("<narrativa>", "").replace("</narrativa>", "").strip()
+        narrative = _sem_metadados(_STATE.sub("", raw))
+    narrative = sem_lacunas(narrative)
     state = _json_object(_STATE.search(raw).group(1) if _STATE.search(raw) else "")
     beat = " ".join(str(state.get("beat") or "").split())[:240]
     if not beat:
@@ -1343,8 +1423,6 @@ class NarrativeExtractor:
         if self.mode == "done":
             self.buffer += text
             return ""
-        if self.mode == "plain":
-            return text
         self.buffer += text
         emitted: list[str] = []
         while True:
@@ -1355,20 +1433,23 @@ class NarrativeExtractor:
                     self.buffer = self.buffer[index + len("<narrativa>") :]
                     self.mode = "narr"
                     continue
-                if len(self.buffer) > 240 and "<" not in self.buffer:
-                    self.mode = "plain"
-                    emitted.append(self.buffer)
-                    self.buffer = ""
+                if len(self.buffer) > 240 and "<narr" not in lowered:
+                    # Sem <narrativa>: a prosa vai direto, mas o <estado> que vier depois continua fora do chat.
+                    self.mode = "narr"
+                    continue
                 break
             if self.mode == "narr":
                 lowered = self.buffer.lower()
-                index = lowered.find("</narrativa>")
-                if index >= 0:
+                # Bug 9 (15/12): o modelo às vezes esquece o </narrativa> e escreve o <estado> logo depois da prosa.
+                # O <estado> também encerra a prosa; antes ele ia para a tela ("<estado>{\"beat\": ...").
+                fins = [i for i in (lowered.find("</narrativa>"), lowered.find("<estado")) if i >= 0]
+                if fins:
+                    index = min(fins)
                     emitted.append(self.buffer[:index])
                     self.buffer = self.buffer[index:]
                     self.mode = "done"
                     break
-                hold = _hold(self.buffer, "</narrativa>")
+                hold = max(_hold(self.buffer, "</narrativa>"), _hold(self.buffer, "<estado"))
                 if hold == len(self.buffer):
                     break
                 emitted.append(self.buffer[:-hold] if hold else self.buffer)

@@ -118,7 +118,10 @@ def progresso_do_turno(resolvidos: list[dict] | dict | None, antes: dict | None 
         for e in ((res or {}).get("mundo") or {}).get("inimigos") or []:
             if isinstance(e, dict) and str(e.get("id") or e.get("nome")) in de_pe_antes and int(e.get("vida") or 0) <= 0:
                 caiu = True
-    return {"testes": testes, "inimigoCaiu": caiu}
+    # Bug 14 (15/12): teste que falhou neste turno (e nenhum vencido): a pista da falha é só parcial, com custo.
+    falhou = not testes and any(((res or {}).get("rolagem") or {}).get("tipo") == "teste"
+                                and ((res or {}).get("rolagem") or {}).get("resultado") == "falha" for res in resolvidos)
+    return {"testes": testes, "inimigoCaiu": caiu, **({"falhou": True} if falhou else {})}
 
 
 def _venceu_sem_luta(progresso: dict | None, enemy: dict | None) -> bool:

@@ -123,6 +123,13 @@
   }
 
   let vozChave;  // última narração do duelo já entregue à voz
+  // Bug 23 (15/12): no duelo, a mesma faixa da missão (Pausar/Continuar e Parar enquanto o narrador lê) fica acima
+  // da jogada. Antes o único controle era o alto-falante, que desliga a voz de vez.
+  function faixaDaVoz() {
+    const faixa = $("#voz-faixa");
+    const form = $("#duelo-acao");
+    if (faixa && form && faixa.parentElement !== form) form.prepend(faixa);
+  }
   async function abrir(id) {
     const d = await api("/api/duelos/" + id);
     dueloAtual = d;
@@ -131,6 +138,7 @@
     $("#duelo").hidden = false;
     cartaoRolagem = null;
     vozChave = undefined;  // ao abrir, a narração que já está na tela não é lida; só as que chegam depois
+    faixaDaVoz();
     await apresentarDuelo(d);
     agendarEspera();
     $("#duelo-log").focus();
@@ -155,7 +163,7 @@
     const ativo = d.estado === "ativo";
     $("#duelo-acao").hidden = !(ativo && d.suaVez);
     $("#duelo-render").hidden = !ativo;
-    $(".duelo-regras").hidden = !ativo;
+    $("#duelo .duelo-regras").hidden = !ativo; // bug 17: sem o #duelo, pegava o "Sair da mesa" do grupo
     const aviso = $("#duelo-espera");
     aviso.hidden = true;
     renderizarAtalhosDuelo(d, eu, ele);
@@ -183,6 +191,9 @@
     const nome = el("p", { className: "placar-nome", textContent: f.nome || "?" });
     const pv = el("p", { className: "placar-pv" });
     pv.append(el("strong", { textContent: String(vida) }), document.createTextNode("/" + max + " PV"));
+    // PV temporários e Fúria no placar (bugs 18 e 19 do playtest de 15/12).
+    if (Number(f.vidaTemp) > 0) pv.append(document.createTextNode(" +" + f.vidaTemp + " temp."));
+    if (f.furia) pv.append(document.createTextNode(" · 🔥 Fúria"));
     const barra = el("div", { className: "barra-vida" });
     barra.setAttribute("role", "meter");
     barra.setAttribute("aria-label", "Vida de " + (f.nome || ""));
@@ -315,6 +326,8 @@
         : { rotulo: "Usar técnica", nota: "sem PE agora", texto: "", indisponivel: true });
     }
     ideias.push({ rotulo: "Esconder-me", nota: "teste de Furtividade", texto: "Tento me esconder de " + alvo + "." });
+    // Bug 21 (15/12): depois de um teste que falhou, a Inspiração rerrola sem passar a vez.
+    if (eu.podeRerrolar) ideias.unshift({ rotulo: "Rerrolar com Inspiração", nota: "novo d20, vale mesmo se pior · gasta a Inspiração Heroica", texto: "Uso minha inspiração." });
     ideias.forEach((ideia) => {
       const botao = el("button", { type: "button", className: "atalho" });
       botao.append(el("span", { textContent: ideia.rotulo }), el("small", { textContent: ideia.nota }));
@@ -481,6 +494,7 @@
     document.title = "RPG Multiverso";
     mostrarLobby();
     window.rpgDuelos.carregar().catch((error) => say(error.message));
+    window.atualizarSaguao();
   });
 
   window.rpgDueloTela = { abrir };

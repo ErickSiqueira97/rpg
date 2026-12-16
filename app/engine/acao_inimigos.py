@@ -207,13 +207,18 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
         anotar(f"{seed}|{index}", nome=str(name), dano={"mod": int(enemy.get("danoMod") or 2), "bruto": raw,
                                                         "final": damage, "tipo": dmg_type})
         vida_antes = int(world.get("vida") or 0)
+        temp_antes = int(world.get("vidaTemp") or 0)
         _apply_damage(world, damage, mode=mode, profile=profile, crit=crit, sheet=sheet)
+        absorvido = temp_antes - int(world.get("vidaTemp") or 0)
         # Só para a mesa: PV do herói antes e depois deste golpe, como o motor deixou.
-        anotar(f"{seed}|{index}", pv={"antes": vida_antes, "depois": int(world.get("vida") or 0)})
+        anotar(f"{seed}|{index}", pv={"antes": vida_antes, "depois": int(world.get("vida") or 0), "absorvido": absorvido})
         if damage > 0:
             enemy["feriuHeroi"] = True
         tag = "crítico" if crit else "acerto"
-        lines.append(f"{head}: {used} + {atk} = {total} vs CA {player_ac} — {tag} · {damage} {dmg_type}. Vida {world.get('vida')}/{world.get('vidaMax')}.")
+        # Bug 7 do playtest de 15/12: o dano que os PV temporários seguraram aparece na linha.
+        segurou = f" ({absorvido} nos PV temporários, restam {world.get('vidaTemp') or 0})" if absorvido else ""
+        lines.append(f"{head}: {used} + {atk} = {total} vs CA {player_ac} — {tag} · {damage} {dmg_type}{segurou}. "
+                     f"Vida {world.get('vida')}/{world.get('vidaMax')}.")
         lines.extend(halve_lines)
         if world.pop("teimosiaAgora", False):
             lines.append("🪨 Teimosia do Vivo: você fica de pé com 1 PV.")

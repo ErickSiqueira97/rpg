@@ -89,7 +89,9 @@
     const t = s("text", { x: dx, y, class: "mp-rotulo", "text-anchor": ancora });
     linhas.forEach((linha, i) => {
       const dy = i ? "1.05em" : acima ? -(linhas.length - 1) * 1.05 + "em" : 0;
-      t.append(s("tspan", { x: dx, dy }, [document.createTextNode(linha)]));
+      // Bug 13 (15/12): espaço no fim de cada linha, para quem lê o texto (leitor de tela, copiar) não ver
+      // "Passar peloGuardião" quando o rótulo quebra em duas linhas.
+      t.append(s("tspan", { x: dx, dy }, [document.createTextNode(i < linhas.length - 1 ? linha + " " : linha)]));
     });
     return t;
   }

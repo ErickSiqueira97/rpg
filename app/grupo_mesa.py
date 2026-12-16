@@ -98,7 +98,8 @@ class TelaDaMesa:
                 # Avatar redondo do assento (só tela): a gravura da raça quando não há retrato enviado.
                 "racaId": str((ficha.sheet or {}).get("racaId") or "") if ficha else "",
                 "corpo": str((ficha.sheet or {}).get("corpo") or "") if ficha else "",
-                "vida": h.get("vida"), "vidaMax": h.get("vidaMax"), "pe": h.get("pe"), "peMax": h.get("peMax"),
+                "vida": h.get("vida"), "vidaMax": h.get("vidaMax"), "vidaTemp": int(h.get("vidaTemp") or 0),
+                "pe": h.get("pe"), "peMax": h.get("peMax"),
                 "frente": h.get("local") if frentes else None, "frenteNome": nome_frente.get(h.get("local") or "", ""),
                 "pronto": bool(acoes.get(m["user_id"]) and acoes[m["user_id"]]["pronto"]),
                 # Sem turnos com narrador hoje: a mesa não espera por ele ("Faltam" não o lista).
@@ -151,6 +152,7 @@ class TelaDaMesa:
             # A ficha do seu herói com os números desta noite (vida, PE, mochila e equipamento do mundo da mesa), a mesma
             # conta que a missão manda em "detalhamentoFicha": a tela da mesa usa na Ficha e na Mochila (Fase 0).
             "meuDetalhamento": self._meu_detalhamento(grupo, user.id),
+            "podeRerrolar": self._pode_rerrolar(grupo, user.id),
             # "voce": a sua rolagem tem o botão de lançar (como na missão); as dos outros rolam sozinhas.
             "rolagens": [{**r, "voce": r.get("userId") == user.id} for r in json.loads(grupo["rolagens_json"] or "[]")],
             "discordUrl": self.settings.discord_url or None,
@@ -181,6 +183,18 @@ class TelaDaMesa:
 
         return _character_detail(ficha.attributes, ficha.sheet or {}, ficha.archetype, name=ficha.name, origin=ficha.origin,
                                  concept=ficha.concept, world=_visao(mundo, heroi))
+
+    def _pode_rerrolar(self, grupo, user_id: str) -> bool:
+        """Bug 21 (15/12): com a última rolagem de cada herói guardada, a mesa oferece a rerrolagem como no solo."""
+        from app.engine.acao_testes import pode_rerrolar
+
+        if grupo["state"] != "ativo":
+            return False
+        mundo = json.loads(grupo["world_json"] or "{}")
+        heroi = ((mundo.get("grupo") or {}).get("herois") or {}).get(user_id)
+        membro = self._membro(grupo["id"], user_id)
+        ficha = self.store.get_character(user_id, membro["character_id"]) if membro["character_id"] else None
+        return isinstance(heroi, dict) and ficha is not None and pode_rerrolar(ficha.sheet or {}, heroi)
 
     def _meu_mundo(self, grupo, user_id: str) -> dict | None:
         if grupo["state"] not in {"ativo", "encerrado"}:

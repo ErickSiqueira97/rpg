@@ -189,7 +189,7 @@ def test_ficha_mochila_mapa_e_ideias_na_mesa():
     assert 'id="grupo-atalhos" class="atalhos"' in html and 'id="grupo-combate" class="cena-combate"' in html
     assert 'import("/static/grupo-ferramentas.js?v=' in (raiz / "grupo.js").read_text(encoding="utf-8")
     js = (raiz / "grupo-ferramentas.js").read_text(encoding="utf-8")
-    assert 'import { atualizarPainel, montarPainel } from "/static/tela-jogo.js' in js
+    assert 'import { atualizarPainel, diarioDoDuelo, montarPainel } from "/static/tela-jogo.js' in js
     assert 'montarPainel(tela, { prefixo: "grupo"' in js and "usarNaMesa(nome)" in js
     assert '"/api/grupos/" + atual.id + "/usar"' in js and "window.rpgFichaAventura(" in js
     painel = (raiz / "tela-jogo.js").read_text(encoding="utf-8")

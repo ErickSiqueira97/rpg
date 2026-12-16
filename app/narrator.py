@@ -366,6 +366,7 @@ class Narrator:
         """Um turno inteiro. reserva=True fecha um turno cujos dados já rolaram sem chamar o narrador
         (narração curta do resultado) e sem gastar turno do dia (cobrar=False)."""
         message_count = len(memory["mensagens"])
+        etapas.sincronizar_vida_max(memory["mundo"], character.sheet)  # bug 11: subiu de nível em outra aventura
         key = turn_key(saga_id, message_count, player_text or action)
         now = self.now()
         plan = effective_plan(user.plan, user.trial_ends_at, now, user.pro_ate)
@@ -456,7 +457,8 @@ class Narrator:
                 yield GameEvent("troca", {"texto": narrative})
             world, patch = etapas.montar_mundo(
                 character=character, memory=memory, locked_world=locked_world,
-                patch_narrador={} if recusada else parsed.patch, texto_jogador=texto_jogador,
+                patch_narrador={} if recusada else etapas.com_falantes(parsed, locked_world, texto_jogador, character.name),
+                texto_jogador=texto_jogador,
                 abertura=abertura, progresso=progresso_turno, protegidos=PROTECTED_WORLD,
             )
             linhas_queda, premio_guardiao = self._atualizar_ficha(user, character, memory, locked_world, world,

@@ -878,6 +878,9 @@
           });
           tirar.setAttribute("aria-label", "Desequipar " + rotulo(item.nome));
           botoes.append(tirar);
+        } else if (!bloqueado && dados.avisoTroca) {
+          // Bug 16 (15/12): em combate o botão não some calado; a tela diz por que não dá para trocar.
+          botoes.append(html("p", "inv-aviso-usar", dados.avisoTroca));
         }
       } else {
         const topo = html("div", "inv-det-topo");
@@ -931,6 +934,8 @@
           b.setAttribute("aria-label", "Equipar " + rotulo(linha.nome) + (atualNome ? " no lugar de " + atualNome : ""));
           if (opcao.permitido === false) b.disabled = true;
           botoes.append(b);
+        } else if (!bloqueado && dados.avisoTroca) {
+          botoes.append(html("p", "inv-aviso-usar", dados.avisoTroca));
         }
       }
       if (!bloqueado) {

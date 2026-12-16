@@ -222,7 +222,9 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
 
 /* Computador: painel da missão ao lado, sempre visível; rola por dentro. */
 @media (min-width: 60rem) {
-  .tela-jogo .mesa { grid-template-columns: minmax(0, 1fr) clamp(21rem, 30vw, 34rem); }
+  /* Bug 3 (15/12): o #jogo .mesa de cima (uma coluna, para o celular) tem mais peso que .tela-jogo .mesa e vencia
+     no computador: o painel ocupava a largura toda e o mapa dele cobria a narração e os botões. */
+  .tela-jogo .mesa, #jogo.tela-jogo .mesa { grid-template-columns: minmax(0, 1fr) clamp(21rem, 30vw, 34rem); }
   .tela-jogo .coluna-painel {
     min-height: 0; overflow-y: auto; overscroll-behavior: contain; border-top: 0; border-left: 1px solid var(--filete);
     padding: 0 0.25rem 1rem 1.25rem; scrollbar-width: thin;
@@ -2729,7 +2731,10 @@ html:has(#lobby:not([hidden]) #hub:not([hidden]) #hub-tab-missao[aria-selected="
   border-width: 1px; border-style: solid; border-color: var(--filete); border-radius: var(--botao-raio);
   box-shadow: 0 0.4rem 1rem rgb(0 0 0 / 22%);
 }
-#jogo .voz-faixa[hidden] { display: none; }
+#jogo .voz-faixa[hidden], :is(#duelo, #grupo-mesa) .voz-faixa[hidden] { display: none; }
+/* Duelo e mesa em grupo (bug 23): a faixa entra no começo do formulário da jogada, sem flutuar. */
+:is(#duelo, #grupo-mesa) .voz-faixa { display: flex; align-items: center; gap: var(--espaco-grupo); margin: 0 0 0.4rem; }
+:is(#duelo, #grupo-mesa) .voz-faixa button { min-height: var(--toque); margin: 0; }
 #jogo .voz-faixa-rotulo { color: var(--tinta-suave); font: italic var(--fs-sm)/1.2 var(--titulo-italico); white-space: nowrap; }
 #jogo .voz-faixa button { flex: none; min-height: var(--toque); min-width: 5.5rem; margin: 0; padding: 0 0.75rem; }
 .voz-ajustes { margin: 0.75rem 0 0; padding: 0; border-style: none; display: grid; gap: 0.35rem; }

@@ -68,7 +68,8 @@ RECONVITE_SEGUNDOS = 60
 # Números de cada herói: ficam fora do mundo comum ("local" é a frente onde ele está).
 VITAIS = ("vida", "vidaMax", "vidaTemp", "dadosVida", "pe", "peMax", "energia", "energiaMax", "exaustao", "condicoes",
           "condicaoRodadas", "condicaoSalvar", "condicaoFonte", "usos", "reacaoUsada", "morte", "morto", "causaMorte", "inventario", "equipados", "formas", "zona", "runas",
-          "kitInicial", "maiorUsada", "descansoCurto", "elixir", "membroTravado", "local")
+          "kitInicial", "maiorUsada", "descansoCurto", "elixir", "membroTravado", "local",
+          "ultimaRolagem", "turno", "dadosBonus")
 
 
 # Ecos de reserva para quem ainda não derrubou ninguém (personagem novo).
@@ -166,7 +167,8 @@ def _copia(valor):
 
 def _visao(mundo: dict, heroi: dict) -> dict:
     """O mundo como o motor vê para um herói: o comum, os números dele e só os inimigos da frente dele."""
-    v = _copia({k: val for k, val in mundo.items() if k != "grupo"})
+    # A última rolagem e a rodada de ações são de cada herói (bug 21, 15/12): a do mundo comum é de antes.
+    v = _copia({k: val for k, val in mundo.items() if k not in {"grupo", "ultimaRolagem", "turno"}})
     v.update(_copia(heroi))
     frente = heroi.get("local") or ""
     if (mundo.get("grupo") or {}).get("frentes"):

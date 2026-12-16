@@ -38,6 +38,8 @@ from app.story import (
     progresso_do_turno,
     strip_moralizing,
     validate_narrator_patch,
+    nomes_da_cena,
+    separar_nomes_colados,
 )
 from app.wallet import pagar_recompensa
 
@@ -91,7 +93,7 @@ class NarracaoDaMesa:
                 dono = self._usuario(por_assento[0]["user_id"])
                 if dono:
                     rota = llm_route(effective_plan(dono.plan, dono.trial_ends_at, now, dono.pro_ate))
-            rolagens, travados = [], []
+            rolagens, travados, avisos = [], [], []
             mundo_antes = json.loads(json.dumps(mundo))
             resolvidos_rodada: list[dict] = []
             # Orçamento da rodada esperando a IA, como no solo (NARRADOR_ORCAMENTO_SEGUNDOS): os árbitros dividem
@@ -119,6 +121,8 @@ class NarracaoDaMesa:
                                                seed=f"{grupo_id}|{rodada}|{uid}", mode="missao", profile="normal",
                                                abertura=False, now=now)
                     resolvidos_rodada.append(resolvido)
+                    avisos.extend(_avisos_do_motor(ficha.name, resolvido))
+                    _guardar_inspiracao(self.store, ficha, resolvido)
                     _devolver(mundo, uid, resolvido["mundo"], frente)
                     onde = f" (na frente: {nomes_frente.get(frente, frente)})" if ato.frentes else ""
                     travados.append((ficha.name + onde, acao["texto"], format_locked(resolvido)))
@@ -170,7 +174,8 @@ class NarracaoDaMesa:
                 finally:
                     USO_DO_TURNO.reset(uso_token)
             parsed = parse_narration(bruto)
-            texto = parsed.narrative.strip()
+            texto = separar_nomes_colados(parsed.narrative.strip(), nomes_da_cena(mundo_antes, mundo, extras=tuple(
+                f.name for f in fichas.values())))
             if moralizes(texto):
                 texto = strip_moralizing(texto)
             if not abertura:
@@ -201,6 +206,11 @@ class NarracaoDaMesa:
 
             atualizar_desfecho(mundo, mundo_antes, updates)
             mundo["lugar"] = mundo.get("lugar") or historia.place
+            # Bug 15 (15/12): cada NPC fica onde foi visto, como no solo (app/turno_etapas.py). Sem isso a Dona Ilda,
+            # vista na praia, seguia "na cena" dentro do casco e a sugestão "Falar com Dona Ilda" não saía.
+            from app.memory import sincronizar_presenca
+
+            sincronizar_presenca(mundo, str(mundo_antes.get("local") or mundo_antes.get("lugar") or ""), patch, acoes_txt)
             terminou = mundo.get("objetivoStatus") == "concluida" and mundo.get("recompensaElegivel")
             caidos = all(int(h.get("vida") or 0) <= 0 for h in mundo["grupo"]["herois"].values())
             proximo = indice + 1 if terminou and indice + 1 < len(campanha.atos) else None
@@ -220,7 +230,9 @@ class NarracaoDaMesa:
                 for acao in por_assento:
                     self._mensagem(grupo_id, rodada, "jogador", acao["user_id"], acao["texto"], now)
                 self._mensagem(grupo_id, rodada, "narrador", None, texto, now)
-                for linha in linhas_sino:
+                # Bug 1 (playtest de 15/12): o que o motor recusou chega à mesa, não só ao narrador. Sem isso, o
+                # grupo repetia "pego o diário" (mesma abordagem) e a entrega sem saber o que faltava, em loop.
+                for linha in [*linhas_sino, *avisos, *_falta_na_mesa(mundo, terminou)]:
                     self._mensagem(grupo_id, rodada, "sistema", None, linha, now)
                 estado, final, ato_novo = "ativo", "", indice
                 if proximo is not None:
@@ -409,6 +421,11 @@ class NarracaoDaMesa:
             self.store.update_character_sheet(ficha)
             pagar_recompensa(self.store, character_id=ficha.id, user_id=uid, tipo="missao", missao_id=f"grupo:{grupo_id}:{uid}{sufixo}", now=now,
                              runas=premio["runas"] + int((achado or {}).get("runas") or 0))
+            # Bug 1 (playtest de 15/12): a tela de fim mostra o que cada herói ganhou, item por item.
+            ganhos = [f"+{xp_pago} XP", f"+{premio['runas'] + int((achado or {}).get('runas') or 0)} Runas",
+                      *[i["nome"] for i in itens], *([achado["nome"]] if achado and achado.get("nome") else [])]
+            with self.store._lock, self.db:
+                self._mensagem(grupo_id, rodada, "sistema", None, f"Recompensa de {ficha.name}: " + ", ".join(ganhos) + ".", now)
             if achado:
                 with self.store._lock, self.db:
                     self._mensagem(grupo_id, rodada, "sistema", None, f"{ficha.name}: {achado['linha']}", now)
@@ -432,3 +449,38 @@ def _achado_epico_grupo(sheet: dict, semente: str, rank: str, ultimo: bool) -> t
     from app import achado_epico
 
     return achado_epico.sortear(sheet, semente, achado_epico.chance("grupo", rank, ultimo=ultimo), rank=rank)
+
+
+CHAVES_DA_INSPIRACAO = ("inspiracao", "inspiracaoGanha", "inspiracaoOrigem")
+
+
+def _inspiracao_mudou(ficha, resolvido: dict) -> bool:
+    """Bug 21 (15/12): a Inspiração gasta ou ganha na rodada do grupo vai para a ficha. Antes só a recompensa
+    gravava a ficha, e a Inspiração voltava a cada rodada (era infinita no grupo)."""
+    nova = resolvido.get("sheet") or {}
+    atual = ficha.sheet if isinstance(ficha.sheet, dict) else {}
+    mudou = [k for k in CHAVES_DA_INSPIRACAO if k in nova and nova.get(k) != atual.get(k)]
+    if mudou:
+        ficha.sheet = {**atual, **{k: nova[k] for k in mudou}}
+    return bool(mudou)
+
+
+def _guardar_inspiracao(store, ficha, resolvido: dict) -> None:
+    if _inspiracao_mudou(ficha, resolvido):
+        store.update_character_sheet(ficha)
+
+
+def _avisos_do_motor(nome: str, resolvido: dict) -> list[str]:
+    """Linhas do motor que o jogador precisa ver na mesa: a mesma abordagem que não rola de novo ("↺")."""
+    return [f"{nome}: {linha}" for linha in resolvido.get("linhas") or [] if str(linha).startswith("↺")]
+
+
+def _falta_na_mesa(mundo: dict, terminou: bool) -> list[str]:
+    """O caminho do marco que falta (app/desfecho.py) quando o narrador tentou encerrar ou o fim está travado."""
+    if terminou:
+        return []
+    falta = mundo.get("faltaParaEncerrar") or []
+    if falta:
+        return ["Ainda não dá para encerrar. Falta: " + ", ".join(str(f) for f in falta) + "."]
+    dica = str(mundo.get("dicaDoMarco") or "")
+    return [dica] if dica else []

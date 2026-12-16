@@ -206,7 +206,8 @@ def montar_pedido(registro: list[dict], base: str, rolagem: dict | None = None) 
             g["conta"] = _conta_do_dano(g["dados"], dano)
             # Os mesmos números em campos, para a mesa escrever "d6 + 2 → 5 de dano".
             g["danoConta"] = {"mod": int(dano.get("mod") or 0), "bruto": int(dano.get("bruto") or 0),
-                              "final": int(dano.get("final") or 0), "tipo": str(dano.get("tipo") or "")}
+                              "final": int(dano.get("final") or 0), "tipo": str(dano.get("tipo") or ""),
+                              **({"fonte": str(dano["fonte"])} if dano.get("fonte") else {})}
     pedido = {"grupos": grupos, "resumo": resumo_mecanico(rolagem)}
     if iniciativa and any(g["quem"] == "iniciativa" for g in grupos):
         pedido["iniciativa"] = {
@@ -258,6 +259,9 @@ def resumo_mecanico(rolagem: dict | None) -> dict | None:
     if rolagem.get("prof"):
         partes.append({"rotulo": "Proficiência", "valor": int(rolagem["prof"])})
         restante -= int(rolagem["prof"])
+    if rolagem.get("especializacao"):
+        partes.append({"rotulo": "Especialização", "valor": int(rolagem["especializacao"])})
+        restante -= int(rolagem["especializacao"])
     # "Outros bônus" por origem (plano de 15/12): as notas do motor que trazem número ("aura +2", "exaustão −4").
     for rotulo, valor in _notas_com_numero(rolagem.get("notas")):
         partes.append({"rotulo": rotulo, "valor": valor})

@@ -99,10 +99,9 @@ HEROIC_WORDS = r"(\b(us\w*|gast\w*) (a |minha )?inspiracao( heroica)?\b|\brerrol
 
 
 def _clue_grade(margin: int) -> str:
-    """Falha não trava a aventura: quanto mais perto da CD, mais informação o mestre entrega."""
+    """Falha não trava a aventura, mas também não entrega a pista do marco (bug 14, decisão da Sasa em 15/12):
+    perto da CD, uma pista parcial com custo; longe dela, só um detalhe do ambiente."""
     if margin >= -4:
-        return "forte"
-    if margin >= -9:
         return "parcial"
     return "ambiente"
 
@@ -225,6 +224,20 @@ def _challenge_repeat(world: dict, sheet: dict, action: str, challenge: dict, la
     return {"linhas": [line], "rolagem": roll, "mundo": world, "sheet": sheet}
 
 
+def pode_rerrolar(sheet: dict, world: dict) -> bool:
+    """Inspiração guardada e um teste que acabou de falhar: a tela oferece "Rerrolar com Inspiração" (todo modo)."""
+    last = (world or {}).get("ultimaRolagem") or {}
+    return bool((sheet or {}).get("inspiracao")) and last.get("tipo") == "teste" and last.get("resultado") == "falha" \
+        and not last.get("bonusAplicado") and not last.get("repetida")
+
+
+def _tem_outra_acao(folded: str) -> bool:
+    """Sobra alguma ação no texto depois de tirar o pedido de Inspiração?"""
+    resto = re.sub(HEROIC_WORDS, " ", folded)
+    resto = re.sub(r"\b(eu|vou|quero|agora|entao|e|a|o|minha|meu|de|para|pra|heroica)\b", " ", resto)
+    return len(re.sub(r"[^a-z]", "", resto)) >= 4
+
+
 def _maybe_bonus_die(world: dict, sheet: dict, action: str, seed: str) -> dict | None:
     """Dado de bônus ou Inspiração Heroica aplicados ao último teste que falhou (regras 5e 2024).
 
@@ -238,8 +251,13 @@ def _maybe_bonus_die(world: dict, sheet: dict, action: str, seed: str) -> dict |
     last = world.get("ultimaRolagem") or {}
     eligible = last.get("tipo") == "teste" and last.get("resultado") == "falha" and not last.get("bonusAplicado") and not last.get("repetida")
     if not eligible:
-        if wants_reroll and not wants_bonus:
+        if wants_reroll and not wants_bonus and _tem_outra_acao(folded):
             return None  # inspiração para a ação nova do mesmo texto: o fluxo normal cuida
+        if wants_reroll and not wants_bonus:
+            # Bug 21 (15/12): pedir a Inspiração sozinha, sem teste que falhou, não vira ação nem gasta a rodada.
+            line = ("Não há teste que falhou agora há pouco para rerrolar. "
+                    + ("A Inspiração Heroica continua guardada." if sheet.get("inspiracao") else "Você não tem Inspiração Heroica agora."))
+            return {"linhas": [line], "rolagem": None, "mundo": world, "sheet": sheet}
         line = "Não há teste que falhou agora há pouco para receber o dado de bônus. Nada foi rolado."
         return {"linhas": [line], "rolagem": None, "mundo": world, "sheet": sheet}
 
@@ -404,6 +422,8 @@ def _check(character, world, sheet, intent, seed, mode, profile, action, now: in
         "total": total, "cd": dc, "resultado": "sucesso" if success else "falha", "margem": total - dc,
         "tipo": "teste", "rotulo": label, "pericia": intent.get("pericia") or "",
         "atributo": ability, "modAtributo": modifier(character.attributes.get(ability, 10)), "notas": list(notes),
+        # Bug 6 (playtest de 15/12): a especialização dobra a proficiência; aparecia como "Outros bônus".
+        "especializacao": proficiency_bonus(sheet) if (intent.get("pericia") or ability) in set(sheet.get("especializacao") or []) else 0,
         # Olhar geral da cena: não conta como progresso da missão (app/story_progresso.progresso_do_turno).
         **({"olharGeral": True} if geral else {}),
     }

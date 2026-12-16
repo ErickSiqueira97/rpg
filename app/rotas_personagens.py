@@ -454,7 +454,9 @@ def _rota_cidade(app, c) -> None:
         # Fase 4: a inatividade é conferida quando o herói volta à cidade.
         if store.guilda_conferir_queda(user.id, character_id):
             character = store.get_character(user.id, character_id)
-        return _cidade_payload(c, character)
+        # JSON direto: a vitrine tem centenas de peças e o jsonable_encoder do FastAPI percorria cada nó
+        # (dobrava o tempo da cidade; o teste de carregamento com turno parado tem teto de 1 s).
+        return JSONResponse(_cidade_payload(c, character))
 
 
 def _rota_guilda_do_heroi(app, c) -> None:

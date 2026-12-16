@@ -19,7 +19,7 @@ from app.engine import habilidades as habs
 from app.engine import itens_golpe
 from app.engine import usos
 from app.engine import tatica
-from app.engine.rng import anotar, roll_d20, roll_die, roller
+from app.engine.rng import _REGISTRO, anotar, roll_d20, roll_die, roller
 from app.engine.sheet import extra_attacks, proficiency_bonus
 from app.engine.acao_comum import _active_enemies, _bonus_and_sides, _enemy_key, _fold, _merge_advantage, _roll_d20_for, _roll_dominion, _signed, _spend_inspiration, _wants_inspiration
 from app.engine.acao_vida import _combat_target, _finish
@@ -231,6 +231,8 @@ def _dano_do_golpe(character, world: dict, sheet: dict, a, g) -> str:
 
     rng, swing, target, swing_notes = g.rng, g.swing, g.target, g.notes
     sides = a.sides
+    registro = _REGISTRO.get()
+    inicio_dos_dados = len(registro) if registro is not None else 0
     if sides:
         # Crítico dobra os dados da arma (SRD 5.2): o Montante rola 2d6, ou 4d6 no crítico.
         rolls = [roll_die(rng, sides) for _ in range(a.weapon_dice * (2 if g.crit else 1))]
@@ -255,6 +257,8 @@ def _dano_do_golpe(character, world: dict, sheet: dict, a, g) -> str:
                                                                   lambda lados: roll_die(rng, lados), str(a.dmg_type),
                                                                   bool(a.ranged))
     damage += golpe_dano
+    # A mesa mostra todos os dados deste dano (arma, golpe oculto, tempero...); o número fixo é o resto.
+    soma_dos_dados = sum(int(d.get("valor") or 0) for d in (registro or [])[inicio_dos_dados:] if d.get("lados"))
     extra_labels = [*extra_labels, *golpe_rotulos]
     swing_notes.extend(golpe_notas)
     target["vida"] = max(0, int(target.get("vida") or 0) - damage)
@@ -266,12 +270,31 @@ def _dano_do_golpe(character, world: dict, sheet: dict, a, g) -> str:
     if a.released and a.dmg_type == "contundente" and target["vida"] > 0 and not cond.tem(target, "caido"):
         cond.aplicar(target, "caido", 1)
         swing_notes.append("liberação: derrubado")
-    dice_label = f"{len(rolls)}d{sides}" if sides else f"{UNARMED_DAMAGE} (desarmado)"
+    fonte = _fonte_do_dano(world, a, sides)
+    # Bug 12 (15/12): a linha e a mesa nomeiam a arma (ou o golpe) e mostram os dados já dobrados no crítico.
+    fixo = damage - soma_dos_dados if registro is not None else ability_mod + a.marco_dano + item_dano
+    anotar(g.seed, dano={"mod": fixo, "bruto": damage, "final": damage,
+                         "tipo": str(a.dmg_type), "fonte": fonte})
+    dice_label = f"{fonte}: {len(rolls)}d{sides}" if sides else f"{UNARMED_DAMAGE} (desarmado)"
     extra_txt = f" ({', '.join(extra_labels)})" if extra_labels else ""
     if g.crit and g.used == 20:
         return f"⚔️ Ataque: 20 natural — crítico · dano {dice_label} + {ability_mod} = {damage} {a.dmg_type}{extra_txt}"
     crit_tag = "crítico" if g.crit else "acerto"
     return f"⚔️ Ataque: {g.used} + {a.flat} = {g.total} vs CA {g.target_ac} — {crit_tag} · dano {dice_label} + {ability_mod} = {damage} {a.dmg_type}{extra_txt}"
+
+
+def _fonte_do_dano(world: dict, a, sides: int) -> str:
+    """De onde vem o dado de dano: a arma equipada ("Adaga"), as Artes Marciais do Punho de Aura ou o golpe da classe."""
+    from app.engine.combat import equipped_weapon
+    from app.engine.itens_uso import _nome_limpo
+
+    item = equipped_weapon(world, str(getattr(a, "zone", "") or world.get("zona") or "corpo")) if sides else None
+    nome = _nome_limpo(str(item["nome"])).capitalize() if item else ""
+    if item and int(item.get("dado") or 0) == sides:
+        return nome
+    if a.class_id == "punho_de_aura":
+        return f"{nome} com Artes Marciais" if nome else "Artes Marciais"
+    return nome or "golpe"
 
 
 def _depois_do_golpe(character, world: dict, sheet: dict, a, g, linhas: list[str], seed: str, mode: str) -> None:
