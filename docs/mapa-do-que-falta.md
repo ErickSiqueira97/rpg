@@ -311,7 +311,7 @@ característica de classe só entram com o ok do Erick, lote por lote. O que fic
   - [x] Parte B: frascos de arremesso, antídoto e 9 venenos (os 5 de copo vão para a Parte C) — PR #269.
   - [x] Parte C: ferramentas, instrumentos, jogos, focos, equipamento de aventura e os 5 venenos de copo — PR #270.
 - [ ] Etapa 3: bestiário (262 entram, 67 adaptados).
-  - [x] PR inicial: conversão das fichas, a Caçada, a ação especial do inimigo e as lutas por rank — PR #PR_B0.
+  - [x] PR inicial: conversão das fichas, a Caçada, a ação especial do inimigo e as lutas por rank — PR #271.
   - [ ] Lote 1: feras e enxames.
   - [ ] Lote 2: humanoides e licantropos.
   - [ ] Lote 3: monstruosidades e aberrações.

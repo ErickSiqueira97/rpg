@@ -177,7 +177,7 @@ mentir até o fim da cena e o narrador segue a marca.
 
 ## Bestiário
 
-**Etapa 3, PR inicial, PR #PR_B0.** Ainda sem criatura: entra o caminho. `scripts/srd52_bestiario.py` converte a
+**Etapa 3, PR inicial, PR #271.** Ainda sem criatura: entra o caminho. `scripts/srd52_bestiario.py` converte a
 ficha do SRD com as fórmulas do jogo (o desafio dá nível e rank; vida, CA, ataque e dano ficam na faixa do nível, e o
 SRD só diz a posição), e as fichas vão para `data/bestiario.json`. O deslocamento some (valem as zonas), o
 multiataque vira um golpe com mais dados, e a ação lendária vira chefe. Sopros e ações com salvaguarda viram a
