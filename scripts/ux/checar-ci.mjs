@@ -111,6 +111,33 @@ for (const [w, h] of [[375, 812], [1280, 800]]) for (const tema of ["light", "da
   await tela(m.p, m.erros, "mesa", "#jogo");
   await m.ctx.close();
 }
+// Bug 3 do playtest de 15/12: em 1920×959 o painel da missão ocupava a largura toda e o mapa cobria a narração e os
+// botões. Na mesa da saga, nenhum botão à vista pode estar coberto por outro elemento.
+{
+  const ctx = await b.newContext({ viewport: { width: 1920, height: 959 }, reducedMotion: "reduce" });
+  await ctx.route(/^(?!http:\/\/127\.0\.0\.1).*/, (r) => r.abort());
+  await ctx.addInitScript((t) => { localStorage.setItem("token", t); localStorage.setItem("mesaQualidade", "2d"); }, token);
+  const p = await ctx.newPage(); p.setDefaultTimeout(8000);
+  await p.goto(BASE + "/"); await p.waitForTimeout(1500);
+  await p.evaluate(() => [...document.querySelectorAll("button, a")].find((e) => /Continuar/.test(e.textContent) && e.checkVisibility())?.click());
+  await p.waitForTimeout(1800);
+  await p.evaluate(() => document.querySelector("#dicas-primeiro-turno-ok")?.click()); await p.waitForTimeout(300);
+  const cobertos = await p.evaluate(() => [...document.querySelectorAll("#jogo button")].filter((e) => {
+    const r = e.getBoundingClientRect();
+    if (!e.checkVisibility() || !r.width || r.bottom < 0 || r.top > innerHeight) return false;
+    const topo = document.elementFromPoint(r.x + r.width / 2, Math.min(r.y + r.height / 2, innerHeight - 1));
+    return topo && topo !== e && !e.contains(topo);
+  }).map((e) => e.id || e.textContent.trim().slice(0, 30)));
+  ok(!cobertos.length, "1920 mesa: nenhum botão coberto pelo painel ou pelo mapa" + (cobertos.length ? " (" + cobertos.join(", ") + ")" : ""));
+  const lado = await p.evaluate(() => {
+    const log = document.querySelector("#jogo .coluna-log").getBoundingClientRect();
+    const painel = document.querySelector("#jogo .coluna-painel").getBoundingClientRect();
+    return painel.left >= log.right - 1 && log.height > 200;
+  });
+  ok(lado, "1920 mesa: o painel fica ao lado da narração, não por cima");
+  await p.screenshot({ path: path.join(out, "mesa-1920.png") });
+  await ctx.close();
+}
 await b.close();
 if (AXE) {
   fs.writeFileSync(path.join(out, "acessibilidade.json"), JSON.stringify(Object.fromEntries(

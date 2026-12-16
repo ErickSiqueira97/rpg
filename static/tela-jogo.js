@@ -182,7 +182,9 @@ export function atualizarPainel(tela, { prefixo, vitais: v, mapa, abrirMapa, ext
     if (inventario && window.rpgInventario) {
       corpoMochila.replaceChildren(el("section", { className: "inventario" }));
       // Preparar antes, usar durante: na partida, nada de equipar, desequipar ou descartar; só usar consumíveis.
+      // Na partida a troca de equipamento fica fechada (bug 16): o detalhe do item diz por quê, em vez de esconder o botão.
       window.rpgInventario.renderizar(corpoMochila.firstChild, { inventario, titulo: mochila.titulo || "", avisoUsar: mochila.aviso || "",
+        avisoTroca: "Na partida, só Usar: o equipamento se troca antes de começar (na tela do herói).",
         acoes: mochila.usar ? { usar: mochila.usar } : {} });
     } else {
       corpoMochila.replaceChildren(el("p", { className: "muted", textContent: "A mochila aparece quando a partida começa." }));

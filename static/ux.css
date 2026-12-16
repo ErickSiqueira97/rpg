@@ -222,7 +222,9 @@ body:has(#jogo:not([hidden])) > #principal { flex: 1 1 auto; min-height: 0; disp
 
 /* Computador: painel da missão ao lado, sempre visível; rola por dentro. */
 @media (min-width: 60rem) {
-  .tela-jogo .mesa { grid-template-columns: minmax(0, 1fr) clamp(21rem, 30vw, 34rem); }
+  /* Bug 3 (15/12): o #jogo .mesa de cima (uma coluna, para o celular) tem mais peso que .tela-jogo .mesa e vencia
+     no computador: o painel ocupava a largura toda e o mapa dele cobria a narração e os botões. */
+  .tela-jogo .mesa, #jogo.tela-jogo .mesa { grid-template-columns: minmax(0, 1fr) clamp(21rem, 30vw, 34rem); }
   .tela-jogo .coluna-painel {
     min-height: 0; overflow-y: auto; overscroll-behavior: contain; border-top: 0; border-left: 1px solid var(--filete);
     padding: 0 0.25rem 1rem 1.25rem; scrollbar-width: thin;

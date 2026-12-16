@@ -415,7 +415,13 @@
     }, 3000);
   }
 
+  let estadoVisto = "";
   function renderizar(d) {
+    // Bug 15 (15/12): o aviso do saguão ("Você entrou na sala…") sai quando a partida começa.
+    if (d.estado !== estadoVisto) {
+      if (estadoVisto === "lobby") say("");
+      estadoVisto = d.estado;
+    }
     $("#grupo-titulo").textContent = d.titulo;
     document.title = d.titulo + " · RPG Multiverso";
     const noite = d.ato && d.ato.total > 1 ? "Noite " + d.ato.numero + " de " + d.ato.total + (d.ato.titulo ? ": " + d.ato.titulo : "") + " · " : "";

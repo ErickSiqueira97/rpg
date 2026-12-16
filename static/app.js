@@ -5214,6 +5214,8 @@ function preencherPainel(mundo, resumo, ficha) {
       // Caído a 0 PV (SRD 5.2): não bebe a poção sozinho; no lugar do "Usar", o motivo e o caminho.
       avisoUsar: caido ? "Você está caído e não consegue usar itens sozinho. Com 3 sucessos contra a morte fica estável e se levanta com 1 PV." : "",
       titulo: ficha.nome ? ficha.nome + (ficha.arquetipo ? " · " + ficha.arquetipo : "") : "",
+      // Bug 16 (15/12): em combate, o detalhe do item diz por que não dá para trocar, em vez de esconder o botão.
+      avisoTroca: inimigosEmCombate(mundo).length ? "Em combate, só Usar: trocar o equipamento fica para depois da luta, ou para a cidade." : "",
       // Preparar antes, usar durante (plano de 15/12): no combate, só consumíveis; trocar equipamento fica para depois.
       acoes: inimigosEmCombate(mundo).length ? { usar: caido ? null : (nome) => acaoMissao("/usar", { item: nome }) } : {
         equipar: (nome) => alterarEquipamento("equipar", { nome }),
@@ -6192,6 +6194,7 @@ function nomeCondicao(alvo, cond) {
 // Estado do inimigo em palavra, para quem não lê a barra (e para leitor de tela).
 function estadoDoInimigo(vida, maximo) {
   const fracao = vida / Math.max(1, maximo);
+  if (vida <= 0) return { id: "caido", nome: "Caído" };
   if (fracao >= 1) return { id: "ileso", nome: "Ileso" };
   if (fracao > 0.5) return { id: "ferido", nome: "Ferido" };
   if (fracao > 0.25) return { id: "muito-ferido", nome: "Muito ferido" };
@@ -6281,13 +6284,22 @@ function atualizarCena(mundo, resumo) {
 
 // Bloco de combate (inimigos com PV e CA, recursos do turno, sombras e iniciativa). A missão e a campanha em grupo
 // usam o mesmo (padronização da tela de jogo, Fase 0).
-function desenharCombate(combate, mundo, inimigos = inimigosEmCombate(mundo), ordemDaRodada = null) {
+// Bug 10 (15/12): o inimigo que caiu nesta ação (o motor o cita nas linhas do turno) fica à vista com 0 PV e a CA.
+// Antes, o Guardião do farol (8 PV, esperando fora da luta) caía no primeiro golpe e a tela nunca mostrava a vida dele.
+function caidosNestaAcao(mundo) {
+  const linhas = (mundo && mundo.ultimaLinhas) || [];
+  return ((mundo && mundo.inimigos) || []).filter((i) => i && i.nome && Number(i.vida || 0) <= 0
+    && linhas.some((linha) => String(linha).includes(i.nome)));
+}
+
+function desenharCombate(combate, mundo, vivos = inimigosEmCombate(mundo), ordemDaRodada = null) {
   combate.replaceChildren();
+  const inimigos = [...vivos, ...caidosNestaAcao(mundo).filter((i) => !vivos.includes(i))];
   combate.hidden = !inimigos.length;
   if (!inimigos.length) return;
   const titulo = document.createElement("p");
   titulo.className = "cena-combate-titulo";
-  titulo.textContent = "Em combate";
+  titulo.textContent = vivos.length ? "Em combate" : "Fim do combate";
   combate.append(titulo);
   const recursos = recursosDoTurno(mundo);
   if (recursos) combate.append(recursos);
@@ -6312,7 +6324,7 @@ function desenharCombate(combate, mundo, inimigos = inimigosEmCombate(mundo), or
     numeros.textContent = vidaI + "/" + maxI + " PV" + (inimigo.ca != null ? " · CA " + inimigo.ca : "");
     cartao.append(nome, selo, barraPequena(vidaI, maxI, "Vida de " + inimigo.nome), numeros);
     // O motor encerra a luta no golpe que zera o último inimigo; aqui só avisa que falta pouco.
-    if (inimigos.length === 1 && vidaI <= Math.max(2, Math.ceil(maxI * 0.1))) {
+    if (inimigos.length === 1 && vidaI > 0 && vidaI <= Math.max(2, Math.ceil(maxI * 0.1))) {
       const ultimo = document.createElement("p");
       ultimo.className = "cena-inimigo-ultimo";
       ultimo.textContent = "Último golpe";

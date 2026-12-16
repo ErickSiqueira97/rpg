@@ -203,6 +203,11 @@ class NarracaoDaMesa:
 
             atualizar_desfecho(mundo, mundo_antes, updates)
             mundo["lugar"] = mundo.get("lugar") or historia.place
+            # Bug 15 (15/12): cada NPC fica onde foi visto, como no solo (app/turno_etapas.py). Sem isso a Dona Ilda,
+            # vista na praia, seguia "na cena" dentro do casco e a sugestão "Falar com Dona Ilda" não saía.
+            from app.memory import sincronizar_presenca
+
+            sincronizar_presenca(mundo, str(mundo_antes.get("local") or mundo_antes.get("lugar") or ""), patch, acoes_txt)
             terminou = mundo.get("objetivoStatus") == "concluida" and mundo.get("recompensaElegivel")
             caidos = all(int(h.get("vida") or 0) <= 0 for h in mundo["grupo"]["herois"].values())
             proximo = indice + 1 if terminou and indice + 1 < len(campanha.atos) else None
