@@ -151,9 +151,14 @@ def equipped_weapon(world: dict | None, zone: str = "corpo") -> dict | None:
 
     if not isinstance(world, dict):
         return None
-    melee = equipped_item(world, "arma")
-    ranged = equipped_item(world, "distancia")
-    return ranged if (zone != "corpo" and ranged) else (melee or ranged)
+    return _arma_da_zona(equipped_item(world, "arma"), equipped_item(world, "distancia"), zone)
+
+
+def _arma_da_zona(melee: dict | None, ranged: dict | None, zone: str) -> dict | None:
+    """Fora do corpo a corpo vale a arma à distância, menos na zona perto com arma de Alcance (SRD Reach)."""
+    if zone != "corpo" and ranged and not (zone == "perto" and melee and "alcance" in (melee.get("propriedades") or [])):
+        return ranged
+    return melee or ranged
 
 
 def weapon_dice_count(world: dict | None, zone: str = "corpo") -> int:
@@ -168,15 +173,9 @@ def _martial_arts_die(level: int) -> int:
 def _equipped_weapon_profile(class_id: str, sheet: dict, world: dict, zone: str, finesse: str, level: int):
     from app.engine.equipment import SHIELD_IN_BASE_AC, equipped_item
 
-    melee = equipped_item(world, "arma")
-    ranged = equipped_item(world, "distancia")
-    if zone != "corpo" and ranged:
-        weapon = ranged
-    elif melee:
-        weapon = melee
-    elif ranged:
-        weapon = ranged  # só arma à distância no corpo a corpo: desvantagem (5e)
-    else:
+    # Só arma à distância no corpo a corpo: desvantagem (5e).
+    weapon = _arma_da_zona(equipped_item(world, "arma"), equipped_item(world, "distancia"), zone)
+    if weapon is None:
         return None
     props = weapon.get("propriedades") or []
     is_ranged = weapon["slot"] == "distancia"

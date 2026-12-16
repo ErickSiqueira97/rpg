@@ -74,7 +74,7 @@ Regras traduzidas e adaptadas. Este resumo não substitui orientação jurídica
 | Magia e itens | Itens mágicos e sintonização | Raridade; no máximo três itens sintonizados. SRD 5.2, Magic Items, p. 204, e Attunement. | Adotar | Itens só entram pela tabela de saque do roteiro. |
 | Equipamento | Armaduras | Leve: + Des. Média: + Des até +2. Pesada: sem Des, pede Força mínima, algumas dão Desvantagem em Furtividade. Escudo: +2. SRD 5.2, Armor, p. 92. | Adotar | |
 | Equipamento | Treino em armadura | Sem treino: Desvantagem em testes de For e Des e não lança magias. SRD 5.2, Armor. | Adotar | |
-| Equipamento | Propriedades de arma | Munição, Acuidade, Pesada, Leve, Recarga, Distância, Alcance, Arremesso, Duas Mãos, Versátil. SRD 5.2, Weapons, p. 89–90. | Adotar | Distância e Alcance viram zonas. |
+| Equipamento | Propriedades de arma | Munição, Acuidade, Pesada, Leve, Recarga, Distância, Alcance, Arremesso, Duas Mãos, Versátil. SRD 5.2, Weapons, p. 89–90. | Adotar | Distância vira as zonas; Alcance: na zona perto, a arma de haste golpeia mesmo com arco equipado; Recarga é só texto (Etapa 2 do SRD 5.2.1). |
 | Equipamento | Maestria de arma | Oito propriedades: Trespassar, Raspão, Golpe Extra, Empurrar, Enfraquecer, Lentidão, Derrubar, Atormentar. Exige traço. SRD 5.2, Mastery Properties, p. 90. | Adaptar | Espadachim e Sentinela ganham duas ou três. |
 | Equipamento | Capacidade de carga | Criatura média: Força × 15 lb para carregar, × 30 para arrastar. SRD 5.2, Rules Glossary. | Adaptar | Inventário por espaços = Força; sem peso. |
 | Equipamento | Moedas e preços | PO, PP, PC e tabelas de preço. SRD 5.2, Equipment. | Adaptar | Runas e moedas do multiverso. |

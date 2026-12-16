@@ -573,11 +573,13 @@ from app.engine import itens_srd as _itens_srd  # noqa: E402
 from app.engine import itens_srd_raros as _itens_raros  # noqa: E402
 from app.engine import itens_srd_epicos as _itens_epicos  # noqa: E402
 from app.engine import itens_srd_lendarios as _itens_lendarios  # noqa: E402
+from app.engine import itens_srd_armas as _itens_armas  # noqa: E402
 
 EQUIPMENT.update(_itens_srd.montar(EQUIPMENT))
 EQUIPMENT.update(_itens_raros.montar(EQUIPMENT))
 EQUIPMENT.update(_itens_epicos.montar(EQUIPMENT))  # Parte 3: os épicos (caem na conclusão; app/achado_epico.py)
 EQUIPMENT.update(_itens_lendarios.montar(EQUIPMENT))  # Parte 4: os lendários (achado de rank A e S)
+EQUIPMENT.update(_itens_armas.montar(EQUIPMENT))  # Etapa 2, Parte A: as armas do SRD que faltavam
 for _pid, _srd in {**_itens_srd.JA_EXISTEM, **_itens_raros.JA_EXISTEM, **_itens_epicos.JA_EXISTEM,
                    **_itens_lendarios.JA_EXISTEM}.items():
     if _pid in EQUIPMENT:
@@ -748,17 +750,16 @@ def equipped_item(world: dict, slot: str) -> dict | None:
 def golpe_do_heroi(world: dict | None) -> dict:
     """Com o que o herói ataca agora, para o atalho "Atacar" e para o narrador não inventar arma.
 
-    Mesma escolha do motor (combat._equipped_weapon_profile): no corpo a corpo a arma de mão;
-    longe, a de distância; sem arma equipada, o golpe desarmado."""
+    Mesma escolha do motor (combat.equipped_weapon): no corpo a corpo a arma de mão; fora dele, a de distância
+    (na zona perto, a arma de Alcance); sem arma equipada, o golpe desarmado."""
+    from app.engine.combat import equipped_weapon
+
     world = world or {}
-    longe = str(world.get("zona") or "corpo") != "corpo"
-    ordem = ("distancia", "arma") if longe else ("arma", "distancia")
-    for slot in ordem:
-        item = equipped_item(world, slot)
-        if item:
-            stored = (world.get("equipados") or {}).get(slot)
-            nome = str(stored.get("nome") if isinstance(stored, dict) and stored.get("nome") else item["nome"])
-            return {"texto": f"com {nome}", "arma": nome, "desarmado": False}
+    item = equipped_weapon(world, str(world.get("zona") or "corpo"))
+    if item:
+        stored = (world.get("equipados") or {}).get(item["slot"])
+        nome = str(stored.get("nome") if isinstance(stored, dict) and stored.get("nome") else item["nome"])
+        return {"texto": f"com {nome}", "arma": nome, "desarmado": False}
     return {"texto": "com os punhos", "arma": "", "desarmado": True}
 
 

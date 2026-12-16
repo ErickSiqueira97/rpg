@@ -786,8 +786,9 @@ _GRUPO_POR_SLOT = {"arma": "armas", "distancia": "armas", "escudo": "vestes", "a
 GENEROS = (
     ("espadas", "Espadas e lâminas"),
     ("machados", "Machados e maças"),
+    ("hastes", "Lanças e hastes"),
     ("cajados", "Cajados"),
-    ("distancia", "Arcos e bestas"),
+    ("distancia", "Arcos, bestas e fundas"),
     ("escudos", "Escudos"),
     ("peitorais", "Peitorais"),
     ("cabeca", "Capacetes e chapéus"),
@@ -800,19 +801,30 @@ _GENERO_POR_SLOT = {"distancia": "distancia", "escudo": "escudos", "armadura": "
                     "maos": "maos", "pes": "pes", "manto": "mantos", "acessorio": "acessorios"}
 
 
+# Etapa 2, Parte A: armas de haste e de arremesso longo; machados e martelos que não são contundentes.
+_HASTES = {"lanca", "azagaia", "tridente", "pique", "alabarda", "lamina_haste", "chicote"}
+_MACHADOS = {"machadinha", "machado_batalha", "maca_estrela", "picareta_guerra"}
+
+
 def genero(item_id: str, mecanica: dict) -> str:
     slot = mecanica.get("slot") or ""
     if slot != "arma":
         return _GENERO_POR_SLOT.get(slot, "")
     if item_id == "bordao":
         return "cajados"
+    if item_id in _HASTES or "alcance" in (mecanica.get("propriedades") or []):
+        return "hastes"
+    if item_id in _MACHADOS:
+        return "machados"
     if item_id.startswith("machado") or mecanica.get("tipoDano") == "contundente":
         return "machados"
     return "espadas"
 
 
 PROPRIEDADES = {"versatil": "Versátil", "duas_maos": "Duas mãos", "pesada": "Pesada", "acuidade": "Acuidade",
-                "leve": "Leve", "arremesso": "Arremesso", "municao": "Munição"}
+                "leve": "Leve", "arremesso": "Arremesso", "municao": "Munição",
+                # Etapa 2, Parte A: Alcance golpeia da zona perto; Recarga é só texto (uma ação por mensagem).
+                "alcance": "Alcance", "recarga": "Recarga"}
 _CATEGORIA_ARMA = {"simples": "simples", "marcial": "marciais"}
 
 
