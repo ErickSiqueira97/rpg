@@ -13,6 +13,7 @@ from app.engine.math import (
     clamp,
     modifier,
 )
+from app.engine import acao_especial
 from app.engine import antimagia
 from app.engine import condicoes as cond
 from app.engine.rng import anotar, roll_d20, roll_die, roller
@@ -125,6 +126,10 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
     player_ac = armor_class(character.attributes, sheet, world)
     disadv = bool(world.get("defesa"))
     lines: list[str] = [] if single_opportunity else _allies_act(world, seed + "|aliados")
+    # SRD 5.2.1, Etapa 3: quem tem a ação especial pronta a usa no lugar do ataque (app/engine/acao_especial.py).
+    targets, especiais = acao_especial.separar(character, world, sheet, targets, seed, mode, profile,
+                                               oportunidade=single_opportunity)
+    lines.extend(especiais)
     for index, enemy in enumerate(targets):
         if int(world.get("vida") or 0) <= 0:
             break

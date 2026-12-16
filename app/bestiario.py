@@ -33,7 +33,7 @@ from app.engine.combat import DANO_NOMES
 PADRAO = {"ataque": 4, "dado": 6, "qtdDados": 1, "danoMod": 2, "tipoDano": "contundente"}
 
 GRUPOS = (("guilda", "Guilda do Arremate"), ("sagas", "Sagas"), ("campanha", "Campanhas em grupo"),
-          ("missoes", "Missões"), ("rotina", "Espécies comuns"))
+          ("missoes", "Missões"), ("rotina", "Espécies comuns"), ("cacadas", "Caçadas"))
 RANKS = ("E", "D", "C", "B", "A", "S")
 VITORIAS_PARA_ESTUDAR = 3
 ARQUIVO = Path(__file__).resolve().parents[1] / "data" / "bestiario.json"
@@ -46,7 +46,8 @@ def dados() -> dict:
 
 def _extra(cid: str) -> dict:
     d = dados()
-    return d["criaturas"].get(cid) or d["rotina"].get(cid) or {}
+    srd = d.get("srd") or {}
+    return d["criaturas"].get(cid) or d["rotina"].get(cid) or srd.get(cid.removeprefix("srd_")) or {}
 
 # Recompensa de mundo completo: o material de Forja (app/items.py) e a linha de lore que se abre.
 MUNDOS = {
@@ -247,7 +248,23 @@ def _montar() -> tuple[Criatura, ...]:
         if not script.contrato and script.final_enemy:
             lista.append(_do_roteiro(script, "missoes", script.title))
     lista.extend(_especies_da_rotina())
+    lista.extend(_criaturas_da_cacada())
     return tuple(c for c in lista if c)
+
+
+def _criaturas_da_cacada() -> list[Criatura]:
+    """SRD 5.2.1, Etapa 3: uma ficha por criatura do SRD, no rank e no lugar dela (app/cacada.py)."""
+    from app import cacada
+    from app.rotina import LUGARES
+
+    lugares = {item["id"]: item["lugar"] for item in LUGARES}
+    lista = []
+    for cid, c in cacada.criaturas().items():
+        lugar = lugares.get(str(c.get("lugar")), "Arredores de Véspera")
+        lista.append(_da_ficha(cacada.inimigo_id(cid), c["nome"], c["vida"], c["ca"], c, grupo="cacadas",
+                               onde=f"Caçada da Guilda: {lugar}", mundo=mundo_do_lugar(lugar), nivel=c.get("nivel"),
+                               rank=c.get("rank"), nota=str(c.get("nota") or "")))
+    return lista
 
 
 def _especies_da_rotina() -> list[Criatura]:
@@ -272,6 +289,9 @@ def _especies_da_rotina() -> list[Criatura]:
 
 CRIATURAS: tuple[Criatura, ...] = _montar()
 _POR_ID: dict[str, Criatura] = {i: c for c in CRIATURAS for i in (c.id, *c.ids)}
+# As coleções por mundo e por tipo (e os prêmios delas) contam só as criaturas de antes da Etapa 3: as da Caçada
+# têm a contagem delas à parte, e quem já completou uma coleção não perde nada.
+COLECIONAVEIS: tuple[Criatura, ...] = tuple(c for c in CRIATURAS if c.grupo != "cacadas")
 
 
 def criatura_do_inimigo(inimigo: dict) -> Criatura | None:
@@ -377,7 +397,7 @@ def _colecao(meus: dict, rank_conta: int, premios: set[str]) -> tuple[list[dict]
 
     mundos, familias = [], []
     for mundo, (material, lore) in MUNDOS.items():
-        delas = [c for c in CRIATURAS if c.mundo == mundo]
+        delas = [c for c in COLECIONAVEIS if c.mundo == mundo]
         vencidas = sum(1 for c in delas if etapa(meus.get(c.id), c.rank, rank_conta) >= 2)
         completo = bool(delas) and vencidas == len(delas)
         item = {"mundo": mundo, "total": len(delas), "vencidas": vencidas, "completo": completo,
@@ -386,7 +406,7 @@ def _colecao(meus: dict, rank_conta: int, premios: set[str]) -> tuple[list[dict]
             item["lore"] = lore
         mundos.append(item)
     for tipo, titulo in TITULOS.items():
-        delas = [c for c in CRIATURAS if c.tipo == tipo]
+        delas = [c for c in COLECIONAVEIS if c.tipo == tipo]
         if not delas:
             continue
         estudadas = sum(1 for c in delas if etapa(meus.get(c.id), c.rank, rank_conta) == 3)
@@ -427,7 +447,11 @@ def visao(db, user_id: str) -> dict:
     total = len(CRIATURAS)
     return {"total": total, "encontradas": sum(1 for c in CRIATURAS if c.id in meus),
             "estudadas": sum(1 for c in CRIATURAS if c.id in meus and etapa(meus[c.id], c.rank, rank_conta) == 3),
-            "grupos": grupos, "mundos": mundos, "familias": familias}
+            "grupos": grupos, "mundos": mundos, "familias": familias,
+            # Etapa 3: a coleção da Caçada, à parte das de mundo e tipo (sem prêmio por enquanto).
+            "cacadas": {"total": sum(1 for c in CRIATURAS if c.grupo == "cacadas"),
+                        "vencidas": sum(1 for c in CRIATURAS if c.grupo == "cacadas"
+                                        and etapa(meus.get(c.id), c.rank, rank_conta) >= 2)}}
 
 
 def estudadas_por_tipo(db, user_id: str) -> dict[str, int]:
@@ -435,7 +459,7 @@ def estudadas_por_tipo(db, user_id: str) -> dict[str, int]:
     meus = _meus(db, user_id)
     rank_conta = _rank_da_conta(_fichas_da_conta(db, user_id))
     contagem = {tipo: 0 for tipo in TITULOS}
-    for c in CRIATURAS:
+    for c in COLECIONAVEIS:
         if c.tipo in contagem and etapa(meus.get(c.id), c.rank, rank_conta) == 3:
             contagem[c.tipo] += 1
     return contagem
@@ -443,7 +467,7 @@ def estudadas_por_tipo(db, user_id: str) -> dict[str, int]:
 
 def total_por_tipo() -> dict[str, int]:
     contagem: dict[str, int] = {}
-    for c in CRIATURAS:
+    for c in COLECIONAVEIS:
         if c.tipo:
             contagem[c.tipo] = contagem.get(c.tipo, 0) + 1
     return contagem
@@ -456,7 +480,7 @@ def resgatar_mundo(db, user_id: str, mundo: str, personagem_id: str, now: int) -
         return None
     meus = _meus(db, user_id)
     rank_conta = _rank_da_conta(_fichas_da_conta(db, user_id))
-    delas = [c for c in CRIATURAS if c.mundo == mundo]
+    delas = [c for c in COLECIONAVEIS if c.mundo == mundo]
     if not delas or any(etapa(meus.get(c.id), c.rank, rank_conta) < 2 for c in delas):
         return None
     nova = db.execute("INSERT OR IGNORE INTO bestiario_premios (user_id, premio, personagem_id, em) VALUES (?, ?, ?, ?)",

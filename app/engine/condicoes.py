@@ -136,10 +136,11 @@ def aplicar(alvo: dict, cid: str, rodadas: int = 0, *, cd: int = 0, salvar: str 
 
 
 def _imune(alvo: dict, cid: str) -> bool:
-    """Item que dá imunidade à condição (SRD 5.2.1, Etapa 1, Parte 2). Só o herói veste itens."""
+    """Item que dá imunidade à condição (SRD 5.2.1, Etapa 1, Parte 2), ou a ficha da criatura (Etapa 3:
+    `imunesCondicao`, as imunidades a condição do SRD)."""
     from app.engine.effects import imune_a_condicao
 
-    return imune_a_condicao(alvo, cid)
+    return cid in (alvo.get("imunesCondicao") or ()) or imune_a_condicao(alvo, cid)
 
 
 def remover(alvo: dict, cid: str) -> None:

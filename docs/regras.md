@@ -641,6 +641,25 @@ A tabela de XP por nível é a do SRD 5.2 e não muda. O quanto cada conclusão 
 - Pagam metade do XP e das Runas do rank; só os 3 primeiros concluídos no dia pagam (`sheet.rotinaDia`).
 - Não viram feito da Guilda (nem missão, nem chefe, nem derrota ou abandono).
 
+### Caçada (SRD 5.2.1, Etapa 3)
+
+O quinto modelo de rotina traz as criaturas do SRD (`app/cacada.py`, fichas em `data/bestiario.json`, seção
+`srd`). Há um contrato por criatura, no rank e no lugar dela (`rotina-caca-<lugar>-<rank>-<id>`), e o quadro só põe
+a Caçada no sorteio quando há criatura no rank do herói. Paga como as outras rotinas.
+
+- As fichas saem de `scripts/srd52_bestiario.py`, que lê o catálogo uma vez: o desafio dá o nível e o rank, e as
+  fórmulas do jogo dão vida, CA, ataque e dano (o SRD só diz a posição dentro da faixa do nível). O multiataque
+  vira um golpe com mais dados; afinidades, salvaguardas e imunidade a condição (`imunesCondicao`) seguem o SRD.
+- `scripts/cacada_lutas.py` confere que um herói sozinho de cada classe vence a criatura típica de cada rank
+  em mais de 50% das lutas.
+- **Ação especial do inimigo** (`app/engine/acao_especial.py`): no máximo uma por criatura (sopro, olhar, grito,
+  mordida venenosa). Pronta, ela sai no lugar do ataque: o herói rola a salvaguarda (CD até 17); falhou, leva o
+  dano todo e a condição (até 3 rodadas); passou, metade do dano. Depois volta a cada 3 rodadas. Não vale no
+  ataque de oportunidade, nem com o inimigo atordoado, provocado ou enfeitiçado.
+- Quem tem ação lendária no SRD entra como chefe, pelas regras de `app/engine/chefe.py`.
+- No bestiário, as criaturas da Caçada ficam no grupo "Caçadas", com a contagem delas à parte: as coleções por
+  mundo e por tipo não mudam.
+
 ## Marcos de classe
 
 Cada classe ganha um marco nos níveis 5, 9, 11, 14 e 20 (`app/marcos_classe.py`). Cada marco é um efeito que o motor aplica, sem depender do narrador, e respeita os tetos de ataque, CA e CD do nível. A fase 4 do balanceamento refez vários marcos para deixar as classes entre 35% e 65% de vitória na arena (veja "Fase 4" abaixo).
