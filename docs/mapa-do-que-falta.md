@@ -132,7 +132,7 @@ Alvo proporcional aos níveis que cada rank cobre (E 1–2, D 3–4, C 5–7, B 
 
 ### 5g. Reteste do staging e53992b (10/12)
 - [x] 01: Saga no celular: "Continuar aventura" sempre dentro do "Enquanto isso" (o título vai numa linha pequena com reticências; vazava a partir de 24 letras em 360 px) — PR #117.
-- [x] 02: Duelos no computador em 3 colunas (Desafiar, Ranqueada, Treino) sem vão, até 1,15 tela em 1440 e 1920; Treinar e Arena lado a lado também no celular, com a diferença numa linha curta ("Arena não dá XP") e o texto inteiro no "?" — PR #118. Desde o plano de 15/12, nenhum dos dois dá XP ("Nenhum dá XP"): só simulam a luta para balancear a ficha — PR #PRFASE0.
+- [x] 02: Duelos no computador em 3 colunas (Desafiar, Ranqueada, Treino) sem vão, até 1,15 tela em 1440 e 1920; Treinar e Arena lado a lado também no celular, com a diferença numa linha curta ("Arena não dá XP") e o texto inteiro no "?" — PR #118. Desde o plano de 15/12, nenhum dos dois dá XP ("Nenhum dá XP"): só simulam a luta para balancear a ficha — PR #267.
 - [x] 03: "Seus heróis" com o mesmo tamanho e a mesma altura nas abas Mochila, Técnicas e Missão no computador (era 46 px, 24 px e 46 px), pelo token `--fs-titulo-secao` (1,45rem) — PR #119.
 - [x] 04: Missão: no celular o aviso da Prova fica a 21 px do "Fazer a Prova" (eram ~59); no computador o CTA fixo reserva a própria altura na rolagem e não cobre mais os "Detalhes"; "Preparar e iniciar" confirma ("Começar agora? Isso gasta 1 turno com IA"), "Continuar missão" não — PR #120; a confirmação vale toda vez que a missão ainda não tem aventura, e os 7 títulos da Saga entraram no script de sobras — PR #121.
 
@@ -380,7 +380,7 @@ Depois das 15 peças, a lacuna do alvo fica toda no topo: 2 sagas S, 1 campanha 
 
 ### 8. Plano de 15/12: tela de jogo única e bugs do playtest
 - [x] Destravar o `main`: a tela do duelo e os perfis saem da primeira tela; teto de 244 para 240 KB — PR #265.
-- [x] Fase 0: a mesma tela de jogo na missão, na saga, na campanha em grupo e no duelo (`static/tela-jogo.js`). Painel do herói com Missão (ou Duelo), Mochila, Técnicas (com custo em PE e "Usar") e Diário; faixa Mapa · Missão · Mochila · Técnicas · Diário no celular; espaço do mapa reservado onde o modo não tem mapa; PV dos inimigos e ordem da rodada no grupo; poção pela tela no grupo; equipamento travado em combate; duelo com os próprios consumíveis (ação bônus, não passa a vez) e Fúria e resistências na defesa; Inspiração Heroica pelo SRD 5.2 (rerrola depois do dado e vale o novo; o classificador não gasta sozinho); "Outros bônus" por origem; Treino sem XP — PR #PRFASE0.
+- [x] Fase 0: a mesma tela de jogo na missão, na saga, na campanha em grupo e no duelo (`static/tela-jogo.js`). Painel do herói com Missão (ou Duelo), Mochila, Técnicas (com custo em PE e "Usar") e Diário; faixa Mapa · Missão · Mochila · Técnicas · Diário no celular; espaço do mapa reservado onde o modo não tem mapa; PV dos inimigos e ordem da rodada no grupo; poção pela tela no grupo; equipamento travado em combate; duelo com os próprios consumíveis (ação bônus, não passa a vez) e Fúria e resistências na defesa; Inspiração Heroica pelo SRD 5.2 (rerrola depois do dado e vale o novo; o classificador não gasta sozinho); "Outros bônus" por origem; Treino sem XP — PR #267.
 - [ ] Fase 1b: bugs do playtest (lista do plano).
 
 ### 7. Obras com ficha estudada (8 de 278) — o resto segue sem ficha
