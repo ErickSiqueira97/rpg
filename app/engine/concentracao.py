@@ -15,6 +15,7 @@ O dano sofrido fica em ``world["_danoConcentracao"]`` (lista) até o motor rolar
 from __future__ import annotations
 
 from app.engine import condicoes as cond
+from app.engine import magias_m3
 
 # Técnicas que pedem concentração e como desfazer o efeito de cada uma.
 TECNICAS = {
@@ -30,8 +31,28 @@ TECNICAS = {
     # "condicao_em_area": a condição posta por você em todos os alvos da área (Raízes Presas, Peso no Ombro).
     "trans_raizes_presas": "condicao_em_area",
     "magia_peso_ombro": "condicao_em_area",
+    # Lote M3 (círculo 2). "aliado", "continuo_no_alvo" e "dupla:<estado>:<condição>": app/engine/magias_m3.py.
+    "engenho_rede_arame": "condicao_em_area",
+    "magia_zona_muda": "condicao_em_area",
+    "magia_breu": "condicao_em_area",
+    "rancor_no_garganta": "condicao_no_alvo",
+    "sangue_sangria_lenta": "condicao_no_alvo",
+    "fe_arma_lume": "aliado",
+    "magia_chapa_brasa": "continuo_no_alvo",
+    "folego_corpo_turvo": "estado:turvo",
+    "magia_talento_aceso": "estado:talento",
+    "magia_passo_sem_rastro": "estado:semRastro",
+    "magia_sumir_vista": "estado:sumido",
+    "magia_palavra_mansa": "estado:ordemAceita",
+    "magia_facho_palido": "estado:zonaFere",
+    "magia_brasa_rolante": "estado:zonaFere",
+    "magia_chao_espinhos": "estado:zonaFere",
+    "magia_pe_no_ar": "dupla:noAr:flutuando",
+    "magia_tamanho_trocado": "dupla:tamanho:encolhido",
 }
-CONDICAO_DO_ALVO = {"magia_prender": "impedido", "trans_raizes_presas": "contido", "magia_peso_ombro": "agourado"}
+CONDICAO_DO_ALVO = {"magia_prender": "impedido", "trans_raizes_presas": "contido", "magia_peso_ombro": "agourado",
+                    "engenho_rede_arame": "contido", "magia_zona_muda": "silenciado", "magia_breu": "cego",
+                    "rancor_no_garganta": "paralisado", "sangue_sangria_lenta": "enfraquecido"}
 
 
 def pede(tecnica_id: str) -> bool:
@@ -62,6 +83,9 @@ def _presos_na_area(world: dict, dados: dict) -> list[dict]:
 
 def _efeito_vivo(world: dict, dados: dict) -> bool:
     tipo = TECNICAS.get(str(dados.get("tecnica")), "")
+    do_m3 = magias_m3.vivo(world, tipo, dados)
+    if do_m3 is not None:
+        return do_m3
     if tipo.startswith("estado:"):
         return bool(world.get(tipo.removeprefix("estado:")))
     if tipo == "condicao_em_area":
@@ -80,6 +104,8 @@ def _efeito_vivo(world: dict, dados: dict) -> bool:
 
 def _desfazer(world: dict, dados: dict) -> None:
     tipo = TECNICAS.get(str(dados.get("tecnica")), "")
+    if magias_m3.desfazer(world, tipo, dados):
+        return
     if tipo.startswith("estado:"):
         world.pop(tipo.removeprefix("estado:"), None)
         return
@@ -119,7 +145,7 @@ def iniciar(world: dict, tecnica: dict, alvo: str = "") -> list[str]:
     # Lote M2: a mesma técnica de estado ou de área de novo só renova; desfazer a anterior apagaria o efeito que
     # acabou de sair (o estado é a mesma chave, e a área marca os alvos com a mesma fonte).
     renova = anterior and anterior.get("tecnica") == tecnica["id"] and TECNICAS.get(tecnica["id"], "").startswith(
-        ("estado:", "condicao_em_area"))
+        ("estado:", "condicao_em_area", "dupla:", "aliado"))
     if anterior and not renova:
         linhas = encerrar(world, f"você passou a se concentrar em {tecnica['nome']}")
     world["concentracao"] = {"tecnica": tecnica["id"], "nome": tecnica["nome"], "alvo": alvo}

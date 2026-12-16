@@ -424,7 +424,10 @@ def armor_class_breakdown(attributes: dict[str, int], sheet: dict | None = None,
         temp = max(temp, 2 if grade in {"maior", "suprema"} else 1)
     if world.get("defesa"):
         temp += 2
-    temp = min(2, temp + halo_ca(world))  # Halo de Guarda (Lote M2) entra no teto de +2 do bônus temporário
+    from app.engine.magias_m3 import ca_extra
+
+    # Halo de Guarda (Lote M2), Casca de Cerne e Laço de Guarda (Lote M3) entram no teto de +2 do bônus temporário.
+    temp = min(2, temp + halo_ca(world) + ca_extra(world))
     if temp:
         parts.append(f"bônus temporário +{temp}")
     total = min(permanent_cap + 2, capped + temp)

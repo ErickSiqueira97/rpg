@@ -15,7 +15,9 @@ from app.engine.math import (
 )
 from app.engine import acao_especial
 from app.engine import antimagia
+from app.engine import magias_m3
 from app.engine import magias_srd
+from app.engine.combat import DANO_NOMES
 from app.engine import condicoes as cond
 from app.engine.rng import anotar, roll_d20, roll_die, roller
 from app.engine.acao_comum import _active_enemies, _active_enemy, _bonus_and_sides, _enemy_key, _fold, _sync_pe
@@ -183,7 +185,7 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
         if hit:
             from app.engine import sombras
 
-            guarda = sombras.guarda_absorve(world)
+            guarda = sombras.guarda_absorve(world) or magias_m3.copia_absorve(world, f"{seed}|copia|{index}")
             if guarda:
                 lines.append(f"{head}: {used} + {atk} = {total} vs CA {player_ac} — acertaria, mas {guarda} entra na frente e absorve o golpe.")
                 lines.extend(_enemy_escape(enemy, f"{seed}|sair|{index}"))
@@ -204,7 +206,7 @@ def _enemy_turn(character, world: dict, sheet: dict, seed: str, mode: str, profi
         # Chefe de rank alto rola mais de um dado (qtdDados, do roteiro); o crítico dobra os dados (SRD 5.2).
         qtd = max(1, min(4, int(enemy.get("qtdDados") or 1)))
         rolls = [roll_die(rng, sides) for _ in range(qtd * (2 if crit else 1))]
-        raw = max(1, sum(rolls) + int(enemy.get("danoMod") or 2))
+        raw = max(1, sum(rolls) + int(enemy.get("danoMod") or 2) - magias_m3.dano_menos(enemy, f"{seed}|encolhido|{index}"))
         damage = apply_resistance(raw, dmg_type, _character_resistances(sheet, world))
         damage, halve_lines = _react_halve(world, sheet, damage, enemy)
         # A mesa mostra a conta inteira do dano: dados + modificador = total (e a resistência, se houver).
@@ -383,9 +385,11 @@ def _allies_act(world: dict, seed: str) -> list[str]:
         if not hit:
             lines.append(head + " — erro.")
             continue
-        damage = apply_resistance(max(1, roll_die(rng, int(ally.get("dado") or 8)) + int(ally.get("danoMod") or 2)), "necrotico", target)
+        # A Arma do Lume (Lote M3) traz o tipo de dano; o Eco fere com necrótico.
+        tipo = str(ally.get("tipoDano") or "necrotico")
+        damage = apply_resistance(max(1, roll_die(rng, int(ally.get("dado") or 8)) + int(ally.get("danoMod") or 2)), tipo, target)
         target["vida"] = max(0, int(target.get("vida") or 0) - damage)
-        lines.append(head + f" — acerto · {damage} necrótico.")
+        lines.append(head + f" — acerto · {damage} {DANO_NOMES.get(tipo, tipo)}.")
     return lines
 
 
@@ -463,6 +467,14 @@ def _react_revide(character, world: dict, sheet: dict, enemy: dict, damage: int,
 
 
 def _react_halve(world: dict, sheet: dict, damage: int, enemy: dict | None = None) -> tuple[int, list[str]]:
+    """O golpe que entra: o Laço de Guarda (Lote M3) manda metade para quem o lançou, e a reação do tipo metade_dano
+    (Esquiva por Instinto) corta à metade o que sobra."""
+    damage, laco = magias_m3.laco_divide(world, damage)
+    damage, reacao = _reacao_metade(world, sheet, damage, enemy)
+    return damage, [*laco, *reacao]
+
+
+def _reacao_metade(world: dict, sheet: dict, damage: int, enemy: dict | None = None) -> tuple[int, list[str]]:
     """Reação "ao_ser_atingido" do tipo metade_dano (Esquiva por Instinto): o golpe entra, com metade do dano."""
     from app.engine import reacoes
 

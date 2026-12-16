@@ -63,7 +63,12 @@ def bloqueio(world: dict, tecnica: dict | None) -> str:
 
 def utilidade(world: dict, efeito: dict, nome: str, atributo: str, rng, texto: str, *, mod: int = 0,
               cd: int = 0) -> list[str]:
-    """O efeito das utilidades dos Lotes M1 e M2. Técnica sem nenhuma dessas chaves devolve []."""
+    """O efeito das utilidades dos Lotes M1, M2 e M3. Técnica sem nenhuma dessas chaves devolve []."""
+    from app.engine import magias_m3
+
+    do_m3 = magias_m3.utilidade(world, efeito, nome, atributo, rng, texto, mod=mod, cd=cd)
+    if do_m3 is not None:
+        return do_m3
     if efeito.get("auxilio"):
         return _auxilio(world, efeito, nome, rng, texto, mod)
     estado = next((chave for chave in _ESTADOS if efeito.get(chave)), "")
@@ -84,6 +89,10 @@ _DESTINO_NO_GRUPO = {
     "estabilizar": "vai para o aliado caído que você citou (sem nome, o primeiro caído perto de você)",
     "cura_frente": "alimenta você e cada aliado na mesma frente",
     "cura": "vai para o aliado que você citou, mesmo caído (sem nome, fica com você)",
+    # Lote M3
+    "animo": "vai para você e até 2 aliados que você citou (sem nome, os 2 primeiros na mesma frente)",
+    "cura_roda": "cura você e até 2 aliados que você citou (sem nome, os 2 primeiros na mesma frente)",
+    "sereno": "acalma você e cada aliado na mesma frente",
 }
 
 
@@ -103,16 +112,23 @@ def _auxilio(world: dict, efeito: dict, nome: str, rng, texto: str, mod: int = 0
 def _valor_do_auxilio(efeito: dict, rng, mod: int) -> int:
     """O número rolado na hora: o d4 do Amparo e a cura (dados da magia + mod; as Bagas não somam o mod)."""
     tipo = efeito["auxilio"]
+    if efeito.get("valor"):
+        return int(efeito["valor"])  # Caldo de Ânimo: PV temporários fixos
     if tipo == "amparo":
         return roll_die(rng, int(efeito.get("dado") or 4))
     qtd, lados = efeito.get("dados") or (0, 4)
     rolado = sum(roll_die(rng, int(lados)) for _ in range(int(qtd)))
-    return max(1, rolado + (mod if tipo == "cura" else 0)) if qtd else 0
+    return max(1, rolado + (mod if tipo in {"cura", "cura_roda"} else 0)) if qtd else 0
 
 
 def aplicar_auxilio(heroi: dict, aux: dict) -> str:
     """Põe o auxílio no herói (o próprio, no solo; o citado, no grupo). Devolve o que aconteceu, sem sujeito."""
+    from app.engine import magias_m3
+
     tipo, fonte = aux.get("tipo"), str(aux.get("fonte") or "auxílio")
+    do_m3 = magias_m3.aplicar(heroi, aux)  # Lote M3: Caldo de Ânimo, Roda de Cura, Chá de Alívio, Laço de Guarda...
+    if do_m3:
+        return do_m3
     if tipo == "dado_teste":
         # Um dado desta fonte por vez: usar de novo renova, não acumula.
         pool = [d for d in heroi.get("dadosBonus") or [] if not (isinstance(d, dict) and d.get("fonte") == fonte)]
@@ -183,8 +199,11 @@ _FIM_DO_ESTADO = {
 
 
 def passar_rodada(world: dict) -> list[str]:
-    """Começo da rodada: Madeira Firme e os estados do Lote M2 perdem uma rodada e se apagam no fim."""
-    linhas = [*_coragem_da_rodada(world), *_companheiro_aponta(world)]
+    """Começo da rodada: Madeira Firme e os estados do Lote M2 perdem uma rodada e se apagam no fim (os do Lote M3
+    estão em app/engine/magias_m3.py)."""
+    from app.engine import magias_m3
+
+    linhas = [*_coragem_da_rodada(world), *_companheiro_aponta(world), *magias_m3.passar_rodada(world)]
     for chave, fim in _FIM_DO_ESTADO.items():
         estado = world.get(chave)
         if not isinstance(estado, dict):
@@ -233,6 +252,9 @@ def tipo_escolhido(efeito: dict, texto: str, padrao: str) -> str:
 def ajustar_tecnica(t, texto: str) -> None:
     """Os números próprios da magia no lugar dos d6 do círculo: ``dados`` [quantidade, lados], ``fixo`` no lugar do
     modificador, ``nuncaErra`` e o tipo de dano dito pelo herói. Sem essas chaves, nada muda."""
+    from app.engine import magias_m3
+
+    magias_m3.ajustar(t, texto)  # Lote M3: Véu nos Olhos troca a condição pela que o herói disse
     efeito = t.efeito
     qtd, lados = efeito.get("dados") or (0, 6)
     t.dados_proprios, t.lados = int(qtd), int(lados)
@@ -317,7 +339,8 @@ def hostil(world: dict, tecnica: dict | None) -> list[str]:
 
     world.pop("tregua", None)
     dados = tecnica or {}
-    if concentracao.TECNICAS.get(str(dados.get("id") or "")) != "condicao_em_area":
+    # A zona que fere (Lote M3) concentra como a área que prende.
+    if concentracao.TECNICAS.get(str(dados.get("id") or "")) not in {"condicao_em_area", "estado:zonaFere"}:
         return []
     return concentracao.iniciar(world, dados, _fonte(world))
 
@@ -354,6 +377,8 @@ def marca_no_acerto(world: dict, alvo: dict, rolar) -> list[str]:
 def _salvou(alvo: dict, golpe: dict, rolar) -> bool:
     from app.engine.combat import enemy_save_bonus
 
+    if not golpe.get("salvar"):
+        return False  # Golpe Aceso (Lote M3): o alvo brilha sem salvaguarda
     return rolar(20) + enemy_save_bonus(alvo, str(golpe.get("salvar") or "forca")) >= int(golpe.get("cd") or 12)
 
 
@@ -378,7 +403,12 @@ def no_acerto_arma(world: dict, alvo: dict, critico: bool, rolar) -> tuple[int, 
     from app.engine.combat import apply_resistance
     from app.engine.itens_golpe import tipo_criatura
 
+    from app.engine import magias_m3
+
     dano_marca, notas = _marca(world, alvo, rolar)
+    crescido, notas_tamanho = magias_m3.dano_arma(world, rolar)  # Tamanho Trocado (Lote M3)
+    dano_marca += crescido
+    notas = [*notas_tamanho, *notas]
     golpe = world.pop("proximoGolpe", None)
     if not isinstance(golpe, dict):
         return dano_marca, [], notas
@@ -391,9 +421,13 @@ def no_acerto_arma(world: dict, alvo: dict, critico: bool, rolar) -> tuple[int, 
     return dano + dano_marca, rotulos, notas
 
 
+_EMOJI_ARDE = {"fogo": "🔥", "acido": "🧪", "psiquico": "🧠"}
+
+
 def dano_continuo(inimigo: dict, origem: str) -> list[str]:
     """Fim da vez do inimigo: o dano por rodada do golpe marcado. O do Selo acaba com a salvaguarda; o do Espinho,
-    quando ele sai do Contido."""
+    quando ele sai do Contido. Lote M3: ``qtd`` dados de cada vez e ``rodadas`` contadas (Chapa em Brasa, Corrosão,
+    Agulha na Mente)."""
     from app.engine.combat import apply_resistance, enemy_save_bonus
 
     arde = inimigo.get("danoContinuo")
@@ -404,18 +438,34 @@ def dano_continuo(inimigo: dict, origem: str) -> list[str]:
     nome, tipo = str(inimigo.get("nome") or "O inimigo"), str(arde.get("tipo") or "fogo")
     anotar(origem, nome=nome)
     rng = roller(origem)
-    dano = apply_resistance(roll_die(rng, int(arde.get("dado") or 6)), tipo, inimigo)
+    dano = apply_resistance(sum(roll_die(rng, int(arde.get("dado") or 6)) for _ in range(int(arde.get("qtd") or 1))), tipo,
+                            inimigo)
     inimigo["vida"] = max(0, int(inimigo.get("vida") or 0) - dano)
-    linha = f"{'🔥' if tipo == 'fogo' else '🌿'} {nome} leva {dano} {DANO_NOMES.get(tipo, tipo)} ({arde.get('fonte') or 'efeito'})."
+    linha = f"{_EMOJI_ARDE.get(tipo, '🌿')} {nome} leva {dano} {DANO_NOMES.get(tipo, tipo)} ({arde.get('fonte') or 'efeito'})."
+    linha += _contar_arde(inimigo, arde)
     salvar = str(arde.get("salvar") or "")
-    if not salvar or inimigo["vida"] <= 0:
+    if not salvar or inimigo["vida"] <= 0 or "danoContinuo" not in inimigo:
         return [linha]
     _dados, usado, _modo = roll_d20(rng, False, False)
     total = usado + enemy_save_bonus(inimigo, salvar)
     if total >= int(arde.get("cd") or 12):
         inimigo.pop("danoContinuo", None)
-        linha += f" {ATTR_NAMES.get(salvar, salvar)} {total}: o fogo se apaga."
+        linha += f" {ATTR_NAMES.get(salvar, salvar)} {total}: {'o fogo' if tipo == 'fogo' else 'o efeito'} se apaga."
     return [linha]
+
+
+def _contar_arde(inimigo: dict, arde: dict) -> str:
+    """O dano por rodada com ``rodadas`` perde uma; na última, acaba (e leva a condição que ele trazia)."""
+    if not arde.get("rodadas"):
+        return ""
+    restam = int(arde["rodadas"]) - 1
+    if restam > 0:
+        inimigo["danoContinuo"] = {**arde, "rodadas": restam}
+        return ""
+    inimigo.pop("danoContinuo", None)
+    if arde.get("condicao"):
+        cond.remover(inimigo, str(arde["condicao"]))
+    return " O efeito acaba."
 
 
 def revide(inimigo: dict, cd: int, nome: str, origem: str) -> list[str]:

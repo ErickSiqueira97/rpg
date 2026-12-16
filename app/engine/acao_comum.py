@@ -282,6 +282,9 @@ def _bonus_and_sides(character, sheet: dict, world: dict, *, kind: str, ability:
     _lados_do_estado(sheet, world, b, kind=kind, skill=skill)
     _lados_da_raca(sheet, world, b, kind=kind, ability=ability, skill=skill)
     _lados_do_traco_e_do_fardo(world, b, skill=skill)
+    from app.engine import magias_m3
+
+    magias_m3.lados_do_teste(world, b, kind=kind, ability=ability, skill=skill)  # Talento Aceso, Tamanho, Passo e Laço
     # Efeitos tipados de equipamento (só o que está equipado; ver app/engine/effects.py).
     gear_flat, gear_adv, gear_dis, gear_notes = bonus_teste(world, kind=kind, ability=ability, skill=skill)
     b.flat += gear_flat
