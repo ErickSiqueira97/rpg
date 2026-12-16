@@ -366,6 +366,7 @@ class Narrator:
         """Um turno inteiro. reserva=True fecha um turno cujos dados já rolaram sem chamar o narrador
         (narração curta do resultado) e sem gastar turno do dia (cobrar=False)."""
         message_count = len(memory["mensagens"])
+        etapas.sincronizar_vida_max(memory["mundo"], character.sheet)  # bug 11: subiu de nível em outra aventura
         key = turn_key(saga_id, message_count, player_text or action)
         now = self.now()
         plan = effective_plan(user.plan, user.trial_ends_at, now, user.pro_ate)

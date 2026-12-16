@@ -494,6 +494,7 @@
     document.title = "RPG Multiverso";
     mostrarLobby();
     window.rpgDuelos.carregar().catch((error) => say(error.message));
+    window.atualizarSaguao();
   });
 
   window.rpgDueloTela = { abrir };

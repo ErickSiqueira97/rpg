@@ -806,9 +806,11 @@ def _character_cards(store: Store, user_id: str) -> list[dict]:
     for card in cards:
         latest = by_character.get(card["id"])
         if latest and latest.get("vida") is not None:
-            card["vida"] = latest["vida"]
-            card["vidaMax"] = latest.get("vidaMax") or card["vidaMax"]
+            from app.turno_etapas import vida_com_maximo_da_ficha
+
+            card["vida"], card["vidaMax"] = vida_com_maximo_da_ficha(latest, card["vidaMax"])
     return cards
+
 
 
 def _saga_em_andamento(saga: dict) -> bool:

@@ -287,6 +287,22 @@ def derrota_na_guilda(sheet: dict, character, locked_world: dict, saga_id: str, 
     return sheet, linhas_queda, True
 
 
+def vida_com_maximo_da_ficha(world: dict, vida_max_ficha) -> tuple[int, int]:
+    """PV da missão com o máximo atual da ficha (bug 11 de 15/12).
+
+    O mundo salvo só reaprende a vida máxima no próximo turno; quem subiu de nível em outra aventura
+    via 5/11 no saguão e 19/19 na ficha. O máximo vem da ficha e a vida não passa dele.
+    """
+    maximo = int(vida_max_ficha or 0) or int(world.get("vidaMax") or 0)
+    return min(int(world.get("vida") or 0), maximo), maximo
+
+
+def sincronizar_vida_max(world: dict, sheet: dict) -> None:
+    """Antes de resolver o turno, o mundo da missão usa a vida máxima atual da ficha."""
+    if world.get("vida") is not None and (sheet or {}).get("vidaMax"):
+        world["vida"], world["vidaMax"] = vida_com_maximo_da_ficha(world, sheet["vidaMax"])
+
+
 # --------------------------------------------------------------------------- guardião
 def pagar_guardiao(store, user, character, world: dict, saga_id: str, sheet: dict) -> tuple[dict, dict | None]:
     """Inimigo final caído ou superado: XP e um item pequeno na hora, com uma linha de resumo."""

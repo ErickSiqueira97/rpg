@@ -1822,6 +1822,9 @@ function mostrarLobby() {
   lobbyEl.hidden = false;
 }
 
+// Bug 11: quem volta do duelo ou da campanha vê nível, XP e PV atuais no saguão, sem recarregar.
+window.atualizarSaguao = () => carregarFichas().then(carregarCidade).catch(() => {});
+
 async function abrirJogo(jogador) {
   authEl.hidden = true;
   if (!jogador) jogador = await api("/api/eu");

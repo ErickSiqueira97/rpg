@@ -1006,6 +1006,7 @@
     document.title = "RPG Multiverso";
     $("#grupo-mesa").hidden = true;
     mostrarLobby();
+    atualizarSaguao();
     if (window.irParaTela) irParaTela("grupo");
     carregar().catch((erro) => say(erro.message));
   });
