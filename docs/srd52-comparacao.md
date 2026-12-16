@@ -184,7 +184,7 @@ multiataque vira um golpe com mais dados, e a ação lendária vira chefe. Sopro
 ação especial do inimigo, uma por criatura, com CD até 17 e recarga de 3 rodadas (no SRD, recarga no 5 ou 6 do d6).
 As criaturas aparecem na Caçada, um modelo novo de contrato de rotina.
 
-**Lote 1, feras e enxames, PR #PR_L1.** Entram 50 feras e enxames (41 no rank E, 4 no D, 4 no C e o Tiranossauro
+**Lote 1, feras e enxames, PR #272.** Entram 50 feras e enxames (41 no rank E, 4 no D, 4 no C e o Tiranossauro
 no B), espalhados pelos cinco lugares da rotina conforme o habitat. Os enxames seguem o SRD: resistem a dano
 contundente, perfurante e cortante e são imunes a agarrar, derrubar, paralisar e afins. Mordidas que prendem,
 constrição, teia, rugido, algazarra e pedrada viram a ação especial, com nome em português. A Caçada só aparece
