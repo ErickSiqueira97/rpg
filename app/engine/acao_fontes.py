@@ -10,6 +10,7 @@ from app.engine import condicoes as cond
 from app.engine import fontes
 from app.engine import habilidades as habs
 from app.engine import usos
+from app.engine import itens_oficio
 from app.engine import tatica, turno
 from app.engine.rng import anotar, roll_d20, roll_die, roller
 from app.engine.acao_comum import ATTACK_WORDS, MOVE_WORDS, TECHNIQUE_WORDS, _active_enemies, _bonus_and_sides, _enemy_key, _fold, _in_combat, _sync_pe
@@ -328,6 +329,8 @@ def _skill_advantage(character, world: dict, sheet: dict, intent: dict, folded: 
         intent["vantagem"] = "vantagem"
         world["ordemDeMarcha"] = None
         lines.append("Ordem de Marcha: vantagem neste teste.")
+    # Etapa 2, Parte C: ferramenta, instrumento, jogo ou foco citado na ação dá vantagem no teste do ofício.
+    lines.extend(itens_oficio.aplicar(world, intent, folded))
     return intent, lines
 
 

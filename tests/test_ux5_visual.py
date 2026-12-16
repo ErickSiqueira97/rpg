@@ -79,7 +79,7 @@ def test_cartoes_por_rank_sem_selo_disponivel():
 def test_abas_internas_em_pilula_com_icone():
     html = _ler("index.html")
     for id_ in ("hub-tab-mochila", "hub-tab-tecnicas", "hub-tab-missao", "loja-tab-mesa", "loja-tab-equipamentos",
-                "loja-tab-pocoes", "loja-tab-pergaminhos", "loja-tab-servicos", "loja-tab-diamantes",
+                "loja-tab-pocoes", "loja-tab-pergaminhos", "loja-tab-aventura", "loja-tab-servicos", "loja-tab-diamantes",
                 "perfil-tab-ver", "perfil-tab-bestiario", "perfil-tab-editar"):
         m = re.search(r'<button[^>]*id="%s"[^>]*><svg class="aba-icone"' % id_, html)
         assert m, id_

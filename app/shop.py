@@ -14,6 +14,7 @@ from app.engine import itens_srd as _itens_srd
 from app.engine import itens_srd_raros as _itens_raros
 from app.engine import itens_srd_armas as _itens_armas
 from app.engine import itens_srd_frascos as _itens_frascos
+from app.engine import itens_srd_aventura as _itens_aventura
 from app.engine.equipment import EQUIPMENT
 from app.frases import frase
 
@@ -26,6 +27,7 @@ CATEGORIAS_LOJA = {
     "cosmeticos": "Cosméticos",
     "reliquias": "Relíquias",
     "especiais": "Especiais",
+    "aventura": "Aventura",
 }
 
 # Categoria do item -> seção da loja.
@@ -33,6 +35,7 @@ _SECAO = {
     "arma": "arsenal", "escudo": "arsenal", "armadura": "armaduras", "acessorio": "armaduras",
     "consumivel": "alquimia", "material": "materiais", "livro": "conhecimento",
     "cosmetico": "cosmeticos", "reliquia": "reliquias", "especial": "especiais",
+    "ferramenta": "aventura", "aventura": "aventura",
 }
 
 SERVICOS = {
@@ -62,6 +65,8 @@ _ARSENAL_PORTO = [
 _ARMAS_SRD = [_oferta(pid, preco) for pid, preco in _itens_armas.PRECOS.items()]
 # Etapa 2, Parte B: frascos, antídoto e venenos (app/engine/itens_srd_frascos.py), na aba Alquimia.
 _FRASCOS = [_oferta(pid, preco) for pid, preco in _itens_frascos.PRECOS.items()]
+# Etapa 2, Parte C: ferramentas, focos, equipamento de aventura e venenos de copo, na aba Aventura.
+_AVENTURA = [_oferta(pid, preco) for pid, preco in _itens_aventura.PRECOS.items()]
 # Armaduras pelo preço do SRD 5.2; peças mágicas incomuns na faixa de preço do SRD.
 _ARMADURAS_PORTO = [
     _oferta("couro", 10), _oferta("couro_batido", 45), _oferta("gibao_peles", 10), _oferta("camisao_malha", 50),
@@ -118,7 +123,7 @@ _ALQUIMIA = [_oferta("pocao_cura", 50), _oferta("pocao_maior", 200), _oferta("to
 COMERCIANTES = {
     "porto_vespera": {
         "id": "porto_vespera", "nome": "Loja do Porto", "regiao": "Porto de Véspera",
-        "ofertas": _ARSENAL_PORTO + _ARMAS_SRD + _ARMADURAS_PORTO + _conjuntos() + _ALQUIMIA + _FRASCOS + _conhecimento() + [_servico("casa", 100)],
+        "ofertas": _ARSENAL_PORTO + _ARMAS_SRD + _ARMADURAS_PORTO + _conjuntos() + _ALQUIMIA + _FRASCOS + _AVENTURA + _conhecimento() + [_servico("casa", 100)],
     },
 }
 COMERCIANTE_PADRAO = "porto_vespera"
@@ -186,9 +191,11 @@ def descrever_oferta(item: dict) -> dict:
 
 
 # Abas da loja em Runas (a aba de Diamantes, a mesa de dados, fica na janela da Loja).
-ABAS_RUNAS = (("equipamentos", "Equipamentos"), ("pocoes", "Alquimia"), ("pergaminhos", "Pergaminhos"), ("servicos", "Serviços"))
+ABAS_RUNAS = (("equipamentos", "Equipamentos"), ("pocoes", "Alquimia"), ("pergaminhos", "Pergaminhos"),
+              ("aventura", "Aventura"), ("servicos", "Serviços"))
 _ABA_POR_CATEGORIA = {"arma": "equipamentos", "escudo": "equipamentos", "armadura": "equipamentos", "acessorio": "equipamentos",
-                      "consumivel": "pocoes", "material": "pocoes", "livro": "pergaminhos"}
+                      "consumivel": "pocoes", "material": "pocoes", "livro": "pergaminhos",
+                      "ferramenta": "aventura", "aventura": "aventura"}
 
 
 def _para_personagem(oferta: dict, personagem: dict | None) -> dict:

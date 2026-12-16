@@ -21,8 +21,8 @@ def test_loja_e_uma_janela_com_abas_e_grade():
     janela = HTML.split('<dialog id="loja-dialog"', 1)[1].split("</dialog>", 1)[0]
     for trecho in ('id="loja-tab-mesa"', 'id="mesa-filtros"', 'id="mesa-encaixes"', 'id="loja-saldo"', 'id="loja-runas"'):
         assert trecho in janela
-    # Uma loja só: as quatro abas de Runas dividem um painel e a cidade não tem mais lista própria.
-    for aba in ("equipamentos", "pocoes", "pergaminhos", "servicos"):
+    # Uma loja só: as cinco abas de Runas dividem um painel e a cidade não tem mais lista própria.
+    for aba in ("equipamentos", "pocoes", "pergaminhos", "aventura", "servicos"):
         assert f'data-aba="{aba}"' in janela and f'id="loja-tab-{aba}"' in janela
     assert 'id="cidade-loja"' not in HTML and 'id="hub-tab-loja"' not in HTML and 'id="hub-abrir-loja"' not in HTML  # Loja num lugar só: o botão do topo
     assert "loja-ir-cidade" not in HTML and "loja-ir-cidade" not in APP
